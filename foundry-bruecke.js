@@ -749,6 +749,12 @@ const foundryKanal = (() => {
             // (fachwerk `VERBAND_GESETZ`: Mauerwerk, Deckung, Putz, Naturstein), trägt die Nummer seiner Zeile — die Welt webt Stein,
             // Fuge und Ton als Funktion (`_verbandStoff`), ohne Karte und ohne uv. Stoffe ohne das Feld bleiben byte-alt.
             if (zweitKern && mat.userData && mat.userData.__verband > 0) out.mat.verband = mat.userData.__verband | 0;
+            // DER VERSCHLEISS REIST MIT (patina5, must-ignore): ein gealterter Stoff (schmiede-core `verschleissStoff`) trägt die
+            // Werte seines Flecks als flache Zahlen (`verschleissWerte`) — die Welt webt daraus denselben Knoten wie das Studio
+            // (`verschleissOrtStoff`: Fleck, Korn, Blase, Loch). Bis hier reiste nur das Mittel des Stoffs (Farbe, Rauheit, Metall).
+            // Stoffe ohne das Feld bleiben byte-alt.
+            if (zweitKern && mat.userData && mat.userData.verschleiss && typeof mat.userData.verschleiss.gestalt === "string")
+                out.mat.verschleiss = Object.assign({}, mat.userData.verschleiss);
             // DAS LEUCHT-GESETZ reist mit (Architektur-Welle 05.10., must-ignore): ein Stoff, der in seiner Vertex-Farbe
             // leuchtet (fachwerk `feuer`: Glut, Flamme, Herdfeuer), trägt die Stärke — die Welt webt emissiveNode = Farbe ×
             // leucht. Stoffe ohne das Feld (Pflanzen, jede andere Glut) bleiben byte-alt.

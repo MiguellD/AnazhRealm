@@ -3824,47 +3824,73 @@
             var kante = A.mul(o.kante, A.k(Math.log(1 / O.kante))), unten = A.mul(A.max(A.k(0), A.sub(A.k(0), o.oben)), A.k(Math.log(O.unten)));
             var oben = A.mul(A.max(A.k(0), o.oben), A.k(Math.log(O.oben))), fleck = A.mul(o.rausch, A.k(O.streu));
             var f = A.exp(A.add(A.add(kante, unten), A.add(oben, fleck)));
-            return { f: f, gang: A.sub(A.k(1), A.exp(A.mul(f, (A.wert || A.k)(Math.log(1 - fl.gang))))) };
+            return { f: f, gang: A.sub(A.k(1), A.exp(A.mul(f, A.wert ? A.wert("lnGang") : A.k(Math.log(1 - fl.gang))))) };
+        }
+        // DIE WERTE DES FLECKS (patina5): der Fleck des Gesetzes (`verschleiss(…).fleck`) und der Wurf des Werks als FLACHE Zahlen —
+        //   reine Daten, die der Stoff im `userData.verschleiss` trägt, die Brücke der Welt wie jede Regler-Zeile reicht
+        //   (foundry-bruecke `out.mat.verschleiss`) und der Knoten als Verweis am Stoff liest (`verschleissKnoten`). `gestalt` nennt,
+        //   was der Graph baut (rost: Band, Blase, Loch · flach: ein Ton), `schluessel` die Werte (die Identität des Stoffs, phyto
+        //   `budgetStoff`). Die Schwelle des Ockers (das Quantil 1 − jung der Streuung `korn`, Tukey-Lambda λ 0,14) steht als Zahl.
+        function verschleissWerte(fl, wurf) {
+            if (!fl) return null;
+            var R = VERSCHLEISS.rost, w = { gestalt: fl.band ? "rost" : "flach" }, r4 = function (x) { return +(+x).toFixed(4); };
+            var v3 = function (n, a) { w[n + "R"] = r4(a[0]); w[n + "G"] = r4(a[1]); w[n + "B"] = r4(a[2]); };
+            v3("neu", fl.neu);
+            v3("ziel", fl.ziel);
+            w.lnGang = r4(Math.log(1 - fl.gang));
+            w.rauN = r4(fl.rauheit[0]); w.rauZ = r4(fl.rauheit[1]); w.metN = r4(fl.metall[0]); w.metZ = r4(fl.metall[1]);
+            w.wurf = r4((wurf == null ? 0.5 : wurf) * 97.3);
+            if (fl.band) {
+                v3("dunkel", fl.band[0]);
+                v3("ocker", fl.band[1]);
+                var p = 1 - Math.min(0.99, Math.max(0.01, fl.jung == null ? 0.5 : fl.jung)), schw = R.korn * 4.91 * (Math.pow(p, 0.14) - Math.pow(1 - p, 0.14));
+                w.schwU = r4(schw - 0.03); w.schwO = r4(schw + 0.03);
+                w.n = r4(fl.n || 0.5); w.rostUm = r4(fl.rostUm || 0);
+            }
+            w.schluessel = Object.keys(w).map(function (k) { return w[k]; }).join(",");
+            return w;
         }
         // DER KNOTEN DES ORTS (TSL der Engine, r184): der Stoff trägt im Mittel das Bild des Gesetzes, der Knoten den Stapel am Ort —
         //   Albedo, Rauheit und Metall mischen neu ↔ Schicht nach dem Anteil g dort (linear, derselbe Raum wie das Mittel), der Klarlack
         //   × (1 − g); die Rostschicht trägt dazu ihre Blasen als Normale und ihre Löcher als Maske. Der Ort liest die Fläche im Raum des Werks
-        //   (`positionLocal`: der Fleck fährt mit dem Wagen), die Normale und die Krümmung in der Welt; `wurf` 0 … 1 (der Same des Werks)
-        //   verschiebt das Rauschen. → { farbe, rauheit, lack } oder null (ohne THREE.TSL — der Faden ohne Engine trägt das Mittel).
-        function verschleissKnoten(fl, wurf) {
+        //   (`positionLocal`: der Fleck fährt mit dem Wagen), die Normale und die Krümmung in der Welt. JEDE ZAHL DES FLECKS IST EIN VERWEIS
+        //   AM STOFF DES ZEICHNENDEN OBJEKTS (`material.userData.verschleiss.<name>`, die Werte `verschleissWerte`; patina5): das Studio und
+        //   die Welt bauen denselben Graphen, Stoffe EINER Gestalt teilen EIN Programm (Unity SRP Batcher: Stoffe einer Variante, die
+        //   Werte je Stoff im Puffer — × 1,23 … 4 CPU; bis patina5 eine Uniform je Stoff und ein Programm je Fleck, der Schlüssel trug
+        //   seine Zahlen). `gestalt` (rost · flach) → { farbe, rauheit, metall, lack, normale, loch } oder null (ohne THREE.TSL: der
+        //   Faden ohne Engine trägt nur die Werte).
+        function verschleissKnoten(gestalt) {
             var T = typeof THREE !== "undefined" && THREE.TSL;
-            if (!T || !fl || !T.mx_noise_float) return null;
-            // jede Zahl des Stoffs (Fleck, Wurf) ist eine UNIFORM, nie eine Konstante: die Engine teilt EIN Programm über die Stoffe
-            // eines Baus (r184: der Schlüssel des Programms trägt die Werte der Konstanten nicht) — mit Konstanten trug der Wagen bei
-            // 20 a das Bild seines ersten Stoffs (80 a), die Fahrt über das Alter stand still
-            var O = VERSCHLEISS.ort, U = function (x) { return T.uniform(x); }, U3 = function (a) { return T.uniform(new THREE.Vector3(a[0], a[1], a[2])); };
-            var w = U((wurf == null ? 0.5 : wurf) * 97.3);
-            var A = { k: T.float, wert: U, add: function (a, b) { return a.add(b); }, mul: function (a, b) { return a.mul(b); }, sub: function (a, b) { return a.sub(b); }, max: T.max, exp: T.exp };
+            if (!T || !gestalt || !T.mx_noise_float || !T.reference) return null;
+            var O = VERSCHLEISS.ort, V = function (n) { return T.reference("material.userData.verschleiss." + n, "float"); };
+            var V3 = function (n) { return T.vec3(V(n + "R"), V(n + "G"), V(n + "B")); };
+            var w = V("wurf");
+            var A = { k: T.float, wert: V, add: function (a, b) { return a.add(b); }, mul: function (a, b) { return a.mul(b); }, sub: function (a, b) { return a.sub(b); }, max: T.max, exp: T.exp };
             var nW = T.normalWorld, pL = T.positionLocal;
             var kr = T.length(T.fwidth(nW)).div(T.max(T.length(T.fwidth(T.positionWorld)), T.float(1e-5)));
             var grob = T.mx_noise_float(pL.mul(1 / O.zelle[0]).add(T.vec3(w, w.mul(0.37), w.mul(0.61)))), fein = T.mx_noise_float(pL.mul(1 / O.zelle[1]).add(T.vec3(w.mul(1.7), w, w.mul(0.3))));
-            var ort = verschleissOrt(A, fl, { oben: nW.y, kante: T.smoothstep(O.kruemm[0], O.kruemm[1], kr), rausch: grob });
+            var ort = verschleissOrt(A, null, { oben: nW.y, kante: T.smoothstep(O.kruemm[0], O.kruemm[1], kr), rausch: grob });
             // die Deckung am Ort ist ein ANTEIL der Fläche: genommen ist die Stelle, deren Schwelle (die feine Skala, 0 … 1) er übersteigt
             // — Rost und Lack stehen nebeneinander, nie gemischt (ein halber Gang war ein Violett zwischen Blau und Rost)
             var u = fein.mul(O.schwelle[1]).add(O.schwelle[0]), g = T.smoothstep(u.sub(O.saum), u.add(O.saum), ort.gang.clamp(0, 1));
             // DIE SCHICHT (patina3): je Ort ABSOLUT — das Bild vor ihr (`neu`) und die Schicht (`ziel` oder ihr Band) mischen nach dem
             // Anteil g linear, wie das Gesetz sein Mittel rechnet; Rauheit und Metall ebenso, nie ein Verhältnis zur Farbe des Stoffs.
-            var R = U3(fl.ziel).mul(grob.mul(O.ton).add(1)), rr = U(fl.rauheit[1]), hoehe = null, loch = null;
-            if (fl.band) {
+            var R = V3("ziel").mul(grob.mul(O.ton).add(1)), rr = V("rauZ"), hoehe = null, loch = null;
+            if (gestalt === "rost") {
                 // das Band der Eisenoxide fleckig aus Saat: grob (`zelle[0]`) und mittel (`blase[1]` × 4), dunkles Braun ↔ Ocker
                 var mit = T.mx_noise_float(pL.mul(1 / (VERSCHLEISS.rost.blase[1] * 4)).add(T.vec3(w.mul(0.53), w.mul(1.3), w)));
                 var bl = T.mx_fractal_noise_float(pL.mul(1 / VERSCHLEISS.rost.blase[1]).add(T.vec3(w.mul(0.2), w.mul(0.9), w.mul(0.4))), 3, 2, 0.5);
                 // der Ocker steht, wo das Rauschen am Ort (grob · mittel · Blase) die Schwelle seines Anteils `jung` übersteigt — hart
                 // (± 0,03), nie ein Mittel: die Schwelle ist das Quantil 1 − jung der Streuung `korn` (Tukey-Lambda, λ 0,14)
-                var p = 1 - Math.min(0.99, Math.max(0.01, fl.jung == null ? 0.5 : fl.jung)), schw = VERSCHLEISS.rost.korn * 4.91 * (Math.pow(p, 0.14) - Math.pow(1 - p, 0.14));
-                var wahl = T.smoothstep(U(schw - 0.03), U(schw + 0.03), grob.mul(0.45).add(mit.mul(0.3)).add(bl.mul(0.25)));
-                R = T.mix(U3(fl.band[0]), U3(fl.band[1]), wahl);
+                // (die Schwelle rechnen die Werte, `verschleissWerte`)
+                var wahl = T.smoothstep(V("schwU"), V("schwO"), grob.mul(0.45).add(mit.mul(0.3)).add(bl.mul(0.25)));
+                R = T.mix(V3("dunkel"), V3("ocker"), wahl);
                 rr = rr.add(bl.mul(VERSCHLEISS.rost.rauschRau));
                 hoehe = T.max(bl, 0).mul(VERSCHLEISS.rost.blase[0]).mul(g);
                 // das Loch: der Abtrag am Ort D · f^n (das Potenzgesetz über die gestreckte Zeit) übersteigt das Blech
-                loch = T.pow(ort.f, U(fl.n || 0.5)).mul(U(fl.rostUm || 0)).greaterThan(fein.mul(0.15).add(1).mul(VERSCHLEISS.rost.blech));
+                loch = T.pow(ort.f, V("n")).mul(V("rostUm")).greaterThan(fein.mul(0.15).add(1).mul(VERSCHLEISS.rost.blech));
             }
-            var farbe = T.mix(U3(fl.neu), R, g), rau = T.mix(U(fl.rauheit[0]), rr, g).clamp(0.02, 1), metall = T.mix(U(fl.metall[0]), U(fl.metall[1]), g);
+            var farbe = T.mix(V3("neu"), R, g), rau = T.mix(V("rauN"), rr, g).clamp(0.02, 1), metall = T.mix(V("metN"), V("metZ"), g);
             return { farbe: farbe, rauheit: rau, metall: metall, lack: g, normale: hoehe ? beule(T, hoehe) : null, loch: loch };
         }
         // die Normale über einer Höhe in Metern (Mikkelsen 2010, „Bump Mapping Unparametrized Surfaces on the GPU“: die Ableitungen am
@@ -3875,23 +3901,30 @@
             var grad = T.sign(det).mul(T.dFdx(h).mul(r1).add(T.dFdy(h).mul(r2)));
             return T.abs(det).mul(N).sub(grad).normalize();
         }
-        // der Stoff trägt den Ort: Farbe, Rauheit und (wo er einen trägt) den Klarlack aus dem Knoten
-        function verschleissOrtStoff(n, fl, wurf) {
-            var k = verschleissKnoten(fl, wurf);
-            if (!k) return n;
-            n.colorNode = k.farbe;
+        // DER STOFF TRÄGT DEN ORT — DER EINE WEG IN STUDIO UND WELT (patina5): der Stoff `n` trägt die Werte seines Flecks
+        //   (`n.userData.verschleiss`, `verschleissWerte`), der Knoten liest sie als Verweis — Farbe, Rauheit, Metall, Blase, Loch und
+        //   (wo er einen trägt) den Klarlack. Das Studio ruft ihn am gebauten Werk (`verschleissStoff`), die Welt am Stoff, den sie aus
+        //   den gereichten Werten baut (stamm/studio-stoff `_foundryTreeMaterial`). Bis patina5 webte nur das Studio: der Faden der
+        //   Welt baut ohne Engine, der Knoten fiel dort auf null und mit ihm die Werte — die Welt trug das Mittel des Stoffs, ohne Fleck,
+        //   Korn und Loch. → die Gestalt des Programms ("verschleiss|rost" · "verschleiss|flach", mit Klarlack "+lack") oder null (ohne Werte, ohne Engine).
+        function verschleissOrtStoff(n) {
+            var W = n && n.userData && n.userData.verschleiss;
+            if (!W) return null;
+            var k = verschleissKnoten(W.gestalt);
+            if (!k) return null;
+            n.colorNode = THREE.TSL.vec4(k.farbe, 1);
             n.roughnessNode = k.rauheit;
             n.metalnessNode = k.metall;
             if (k.normale) n.normalNode = k.normale;
             if (k.loch) n.maskNode = k.loch.not();
-            if (typeof n.clearcoat === "number" && n.clearcoat > 0) n.clearcoatNode = THREE.TSL.materialClearcoat.mul(THREE.TSL.float(1).sub(k.lack));
-            // DER SCHLÜSSEL DES PROGRAMMS trägt den Fleck (patina3): r184 schlüsselt den Bau eines Stoffs über `customProgramCacheKey`
-            //   und die Eigenschaften, ein Knoten zählt dort nur als „{}“ (Renderer `getMaterialCacheKey`) — zwei Stoffe mit Knoten teilten
-            //   EINEN Bau samt seinen Uniforms, der zuerst gebaute gewann: der Wagen bei 20 a trug den Rost von 80 a (ΔBild 20 ↔ 80 a 1,05)
-            var schluessel = "verschleiss|" + JSON.stringify(fl, function (_, x) { return typeof x === "number" ? +x.toFixed(4) : x; }) + "|" + wurf;
-            n.customProgramCacheKey = function () { return schluessel; };
-            n.userData.__verschleissOrt = fl;
-            return n;
+            var lack = typeof n.clearcoat === "number" && n.clearcoat > 0;
+            if (lack) n.clearcoatNode = THREE.TSL.materialClearcoat.mul(THREE.TSL.float(1).sub(k.lack));
+            // DER SCHLÜSSEL DES PROGRAMMS ist die GESTALT, nie der Fleck: r184 schlüsselt den Bau über `customProgramCacheKey` und die
+            //   Eigenschaften, ein Knoten zählt dort nur als „{}“ — Stoffe einer Gestalt teilen EIN Programm, und weil jede Zahl ein
+            //   Verweis am zeichnenden Objekt ist, liest jedes seine eigenen (patina3 schlüsselte je Fleck: ein Programm je Alter und Lack)
+            var gestalt = "verschleiss|" + W.gestalt + (lack ? "+lack" : "");
+            n.customProgramCacheKey = function () { return gestalt; };
+            return gestalt;
         }
         // DAS GEALTERTE WERK: jedes Material eines gebauten Werks (Fahrzeug, Gerät) über sein Stoff-Wort (`userData.__stoff`) durch
         //   das Gesetz — je Material, Alter, Klima und Gebrauch EIN Stoff (ein Gedächtnis der Funktion: sein Schlüssel trägt jede
@@ -3910,7 +3943,11 @@
             n.metalness = v.metall;
             if (typeof n.clearcoat === "number") n.clearcoat *= v.glanz;
             n.userData.__verschleiss = v.anteil;
-            if (v.fleck) verschleissOrtStoff(n, v.fleck, wurf);
+            // die Werte reisen immer (der Faden der Welt baut ohne Engine und reicht sie), der Knoten webt, wo die Engine steht
+            if (v.fleck) {
+                n.userData.verschleiss = verschleissWerte(v.fleck, wurf);
+                verschleissOrtStoff(n);
+            }
             if (VERSCHLEISS_STOFFE.size > 2048) VERSCHLEISS_STOFFE.clear();
             VERSCHLEISS_STOFFE.set(key, n);
             return n;
@@ -3924,7 +3961,7 @@
             return g;
         }
         return {
-            VERSCHLEISS: VERSCHLEISS, verschleiss: verschleiss, verschleissKlasse: verschleissKlasse, verschleissGruppe: verschleissGruppe, rostUm: rostUm, verschleissOrt: verschleissOrt, verschleissKnoten: verschleissKnoten, verschleissOrtStoff: verschleissOrtStoff,
+            VERSCHLEISS: VERSCHLEISS, verschleiss: verschleiss, verschleissKlasse: verschleissKlasse, verschleissGruppe: verschleissGruppe, rostUm: rostUm, verschleissOrt: verschleissOrt, verschleissWerte: verschleissWerte, verschleissKnoten: verschleissKnoten, verschleissOrtStoff: verschleissOrtStoff,
             NASS: NASS, nass: nass, stoffBild: stoffBild, FARBE: FARBE, farbe: farbe,
             HOLZ: HOLZ, holzSpec: holzSpec, holzBild: holzBild, holzWahl: holzWahl, holzStueck: holzStueck, holzDecke: holzDecke, hexLin: hexLin, linHex: linHex, holzMaser: holzMaser, holzSpann: holzSpann, labLin: labLin, linLab: linLab,
             ELEMENTE: ELEMENTE, SPALTEN: SPALTEN, ZEILEN: ZEILEN, LINIE: LINIE, KANAL: KANAL,

@@ -141,6 +141,11 @@
             // w28-haus-stoff: der Verband (fachwerk VERBAND_GESETZ, die Nummer seiner Zeile) ist Teil der Identität — der Stoff
             // webt Stein, Fuge und Ton seiner Zeile (nur wo das Gesetzbuch ihn trägt — sonst byte-alt)
             (mp && mp.verband > 0 ? "|vb:" + (mp.verband | 0) : "") +
+            // patina5: der Verschleiß (schmiede-core `verschleissWerte`) ist Teil der Identität — der Stoff liest seine Werte als
+            // Verweis, zwei Flecken sind zwei Stoffe EINES Programms (nur wo das Gesetzbuch ihn trägt — sonst byte-alt)
+            (mp && mp.verschleiss && typeof mp.verschleiss.schluessel === "string"
+                ? "|vs:" + mp.verschleiss.schluessel
+                : "") +
             // die Seh-Klasse gehört zur Identität: zwei Stoffe gleicher Regler und verschiedener Funktion (Klaue und
             // Pupille, beide 0,2 matt-schwarz) sind zwei Materialien — sonst trüge die Pupille die Klaue in den Stoff
             (budgetSeh(mp) ? "|v:" + mp.seh : "")

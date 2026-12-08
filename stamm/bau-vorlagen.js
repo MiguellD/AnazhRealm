@@ -2462,6 +2462,7 @@ class AnazhRealm_bau_vorlagen {
         for (const m of list) out[m.name] = AnazhRealm._etikett(m);
         // was die Häuser vom Holz dieses Buchs lesen (`_holzStempel`): der Tausch der Schmiede vergleicht es
         this._holzStempelWert = AnazhRealm._holzStempel();
+        this._verschleissStempelWert = AnazhRealm._verschleissStempel();
         return out;
     }
     // DIE STOFFE DES GETAUSCHTEN SCHMIEDE-BUCHS (heiss-tausch, `KERN_TAUSCH.schmiede`, `kernTausch`): jede Zeile der Welt liest ab
@@ -2474,6 +2475,7 @@ class AnazhRealm_bau_vorlagen {
     // jedes Haus im Blick neu (Radeon, 4496: 171 Häuser, 12,2 s bis die Welt stand, der Tausch selbst 0,36 s).
     _stoffeNeu() {
         const holzVorher = this._holzStempelWert;
+        const verschleissVorher = this._verschleissStempelWert;
         const neu = this._defaultMaterials();
         const st = this.state;
         const mats = st.materials || (st.materials = {});
@@ -2489,18 +2491,43 @@ class AnazhRealm_bau_vorlagen {
             }
         const holzNeu = holzVorher !== this._holzStempelWert;
         const haeuser = holzNeu ? this._kernWerkeNeu("fachwerk") : 0;
+        // DER VERSCHLEISS DER WAGEN (patina5): der Wagen altert am Stoff-Gesetz dieses Buchs (vehicle-core `buildInstance` →
+        // `verschleissGruppe`) — gibt das neue Gesetz ein anderes Alter (`_verschleissStempel`), bauen die Wagen im Blick neu; bis hier
+        // trug ein Tausch der Schmiede den Rost nur in die Klingen, die Wagen der Welt standen im alten Alter, bis die Seite neu lud
+        const wagen = verschleissVorher !== this._verschleissStempelWert ? this._kernWerkeNeu("vehicle") : 0;
         this.log(
             `KERN-TAUSCH schmiede: ${Object.keys(neu).length} Stoff-Zeilen neu gebunden, ${kaps} Geräte-Kapseln, ` +
                 (holzNeu
                     ? `das Holz-Gesetz gibt ein neues Bild: ${haeuser} Häuser warten`
-                    : "das Holz-Gesetz gibt dasselbe Bild"),
+                    : "das Holz-Gesetz gibt dasselbe Bild") +
+                (wagen ? `, das Verschleiß-Gesetz gibt ein neues Alter: ${wagen} Wagen warten` : ""),
             "INFO"
         );
-        return haeuser;
+        return haeuser + wagen;
     }
     // DER STEMPEL DES HOLZ-GESETZES (`_stoffeNeu`): was ein Haus vom Holz der Schmiede liest, als EINE Zeichenkette — das Bild jeder
     // Art in jeder Behandlung über die Alter des Baus (`holzBild`), die Wahl jeder Verwendung in jeder Lage und jedem Auftrag
     // (`holzWahl`), die Zeile jeder Art (`zeile`) und das Silber. Gleich vor und nach einem Tausch: kein Haus baut neu.
+    // DER STEMPEL DES VERSCHLEISS-GESETZES (`_stoffeNeu`, patina5): was ein Wagen vom Alter seiner Stoffe liest, als EINE Zeichenkette —
+    // das Gesetz jedes Stoff-Worts über die Alter 0 · 5 · 20 · 80 in zwei Klimata (C3 und Küste), die Werte seines Flecks
+    // (`verschleissWerte`) und der Bau des Knotens (`verschleissKnoten`, `verschleissOrtStoff`: ein neuer Graph ist ein neues Bild).
+    static _verschleissStempel() {
+        const SG = globalThis.__schmiedeCore.STOFF_GESETZ;
+        if (typeof SG.verschleiss !== "function") return "";
+        const teil = [String(SG.verschleissKnoten), String(SG.verschleissOrtStoff)];
+        for (const wort of Object.keys(SG.VERSCHLEISS.wort))
+            for (const klima of [null, { nass: 0.63, salz: 0.5 }])
+                for (const a of [0, 5, 20, 80]) {
+                    const v = SG.verschleiss({ stoff: wort, lin: [0.3, 0.2, 0.1], rauheit: 0.4, metall: 0.5, grund: wort === "lack" ? "eisen" : null }, a, klima, 0); // prettier-ignore
+                    teil.push(
+                        v.hex,
+                        v.rauheit,
+                        v.metall,
+                        v.fleck && SG.verschleissWerte ? SG.verschleissWerte(v.fleck).schluessel : ""
+                    );
+                }
+        return teil.join("|");
+    }
     static _holzStempel() {
         const SG = globalThis.__schmiedeCore.STOFF_GESETZ,
             H = SG.HOLZ,

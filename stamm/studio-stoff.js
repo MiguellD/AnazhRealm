@@ -1874,6 +1874,26 @@ class AnazhRealm_studio_stoff {
             mat.userData = mat.userData || {};
             mat.userData.satzSchluessel = key;
         }
+        // DER VERSCHLEISS AM ORT (patina5, schmiede-core `verschleissOrtStoff`): ein gealterter Stoff trägt die Werte seines Flecks
+        // (`mp.verschleiss`, die Brücke reicht sie) — der Stoff webt DENSELBEN Knoten wie das Studio am gebauten Werk: Fleck, Korn
+        // und Blase des Rosts, sein Loch, Rauheit, Metall und Klarlack am Ort, jede Zahl ein Verweis am zeichnenden Objekt (EIN
+        // Programm je Gestalt, die Werte je Stoff). Bis hier trug die Welt das Mittel des Stoffs (die Farbe je Ecke), ohne Fleck.
+        let _vsGestalt = "";
+        if (mp && mp.verschleiss && typeof mp.verschleiss.gestalt === "string") {
+            const SG = globalThis.__schmiedeCore && globalThis.__schmiedeCore.STOFF_GESETZ;
+            if (!SG || typeof SG.verschleissOrtStoff !== "function")
+                throw this._stoffBruch(
+                    `der gealterte Stoff (${kind})`,
+                    new Error("schmiede-core trägt kein verschleissOrtStoff")
+                );
+            mat.userData.verschleiss = mp.verschleiss;
+            _vsGestalt = SG.verschleissOrtStoff(mat);
+            if (!_vsGestalt)
+                throw this._stoffBruch(
+                    `der gealterte Stoff (${kind})`,
+                    new Error("der Knoten des Verschleißes baut nicht (THREE.TSL)")
+                );
+        }
         // DER VERBAND (w28-haus-stoff, fachwerk VERBAND_GESETZ): Stein, Fuge und Ton der Fläche als Funktion ihrer Lage in der Welt
         // (`_verbandStoff`) — im Satz die Nummer der Zeile je Ecke (die vierte Stelle von `aRegler`: Dach, Sockel und Wand EINES
         // Stoffs tragen je ihren), außerhalb des Satzes die der Ecke (`aVerband` der gefalteten Stufe, `ecken.verband`) oder die
@@ -2054,6 +2074,8 @@ class AnazhRealm_studio_stoff {
             mp && mp.seh === "glut" ? "glut" : "",
             R.op < 1 ? "durch" : "",
             mp && mp.licht ? "licht:" + mp.licht : "",
+            // der Verschleiß webt Farbe, Rauheit, Metall (Rost: Normale, Maske) — seine Gestalt ist ein Zweig (die Werte je Stoff)
+            _vsGestalt,
         ].join("|");
         this._graphTeilen(mat, _sig);
         mat.userData.foundrySignatur = _sig;
