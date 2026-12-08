@@ -2,7 +2,7 @@
  "leiter": "mensch.sport.geistspiel",
  "sprosse": 2,
  "sha": "591b81568592ffb4355b43855dc4de0775c50d8f",
- "datum": "2026-12-08T04:43:50.016Z",
+ "datum": "2026-12-08T04:51:13.914Z",
  "soll": "Elo 800–2 000, Rang ↔ Übung ρ ≥ 0,6",
  "geraete": [
   {
@@ -12,19 +12,19 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: Akt 901256 folge · lesen · Akt 901249 folge · lesen",
+    "fehlt": "das Fenster brach: Akt 901334 folge · lesen · Akt 901329 folge · lesen",
     "fenster": {
-     "bild_p95_ms": 16.92,
-     "bild_max_ms": 48.01,
-     "bilder": 5199,
+     "bild_p95_ms": 19.15,
+     "bild_max_ms": 42.4,
+     "bilder": 4661,
      "sekunden": 60,
      "sauber": false,
      "brach": [
-      "Akt 901256 folge · lesen",
-      "Akt 901249 folge · lesen"
+      "Akt 901334 folge · lesen",
+      "Akt 901329 folge · lesen"
      ],
-     "vram_mb": 212.7,
-     "heap_mb": 544.3
+     "vram_mb": 213.1,
+     "heap_mb": 543.4
     }
    }
   },
@@ -35,27 +35,26 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: Akt 901254 folge · lesen · Akt 901249 folge · lesen",
+    "fehlt": "das Fenster brach: Akt 901324 folge · lesen",
     "fenster": {
-     "bild_p95_ms": 31.15,
-     "bild_max_ms": 44.28,
-     "bilder": 2258,
+     "bild_p95_ms": 34.19,
+     "bild_max_ms": 72.97,
+     "bilder": 2330,
      "sekunden": 60,
      "sauber": false,
      "brach": [
-      "Akt 901254 folge · lesen",
-      "Akt 901249 folge · lesen"
+      "Akt 901324 folge · lesen"
      ],
-     "vram_mb": 305.4,
-     "heap_mb": 1232.1
+     "vram_mb": 297.4,
+     "heap_mb": 1220.5
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.sport.geistspiel.2.591b8156-radeon-a2884085-h00.json",
-   "mensch.sport.geistspiel.2.591b8156-gtx-a2884085-h15.json"
+   "mensch.sport.geistspiel.2.591b8156-radeon-a2884085-h03.json",
+   "mensch.sport.geistspiel.2.591b8156-gtx-a2884085-h18.json"
   ],
   "koepfe": [
    "591b81568592ffb4355b43855dc4de0775c50d8f"
@@ -82,7 +81,7 @@
     "ort": "594043044"
    }
   },
-  "akten": 555,
+  "akten": 557,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

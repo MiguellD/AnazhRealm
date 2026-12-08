@@ -2,7 +2,7 @@
  "leiter": "mensch.geist.tag",
  "sprosse": 2,
  "sha": "591b81568592ffb4355b43855dc4de0775c50d8f",
- "datum": "2026-12-08T04:43:50.016Z",
+ "datum": "2026-12-08T04:51:13.914Z",
  "soll": "7 Tage: Akte je Stunde gegen ATUS-Profil ≤ 20 % je Hauptkategorie",
  "geraete": [
   {
@@ -12,26 +12,26 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: Akt 901256 folge · lesen · Akt 901249 folge · lesen",
+    "fehlt": "das Fenster brach: Akt 901334 folge · lesen · Akt 901329 folge · lesen",
     "fenster": {
-     "bild_p95_ms": 16.92,
-     "bild_max_ms": 48.01,
-     "bilder": 5199,
+     "bild_p95_ms": 19.15,
+     "bild_max_ms": 42.4,
+     "bilder": 4661,
      "sekunden": 60,
      "sauber": false,
      "brach": [
-      "Akt 901256 folge · lesen",
-      "Akt 901249 folge · lesen"
+      "Akt 901334 folge · lesen",
+      "Akt 901329 folge · lesen"
      ],
-     "vram_mb": 212.7,
-     "heap_mb": 544.3
+     "vram_mb": 213.1,
+     "heap_mb": 543.4
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.geist.tag.2.591b8156-radeon-a2884085-h00.json"
+   "mensch.geist.tag.2.591b8156-radeon-a2884085-h03.json"
   ],
   "koepfe": [
    "591b81568592ffb4355b43855dc4de0775c50d8f"
@@ -51,7 +51,7 @@
     "ort": "1939795180"
    }
   },
-  "akten": 771,
+  "akten": 773,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

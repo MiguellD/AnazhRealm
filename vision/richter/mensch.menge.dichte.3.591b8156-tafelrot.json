@@ -2,7 +2,7 @@
  "leiter": "mensch.menge.dichte",
  "sprosse": 3,
  "sha": "591b81568592ffb4355b43855dc4de0775c50d8f",
- "datum": "2026-12-08T04:42:08.541Z",
+ "datum": "2026-12-08T04:49:25.711Z",
  "soll": "v(ρ) ± 15 % der Weidmann-Kurve, 0,5–4 P/m²",
  "geraete": [
   {
@@ -12,26 +12,25 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: Akt 901254 folge · lesen · Akt 901249 folge · lesen",
+    "fehlt": "das Fenster brach: Akt 901324 folge · lesen",
     "fenster": {
-     "bild_p95_ms": 31.15,
-     "bild_max_ms": 44.28,
-     "bilder": 2258,
+     "bild_p95_ms": 34.19,
+     "bild_max_ms": 72.97,
+     "bilder": 2330,
      "sekunden": 60,
      "sauber": false,
      "brach": [
-      "Akt 901254 folge · lesen",
-      "Akt 901249 folge · lesen"
+      "Akt 901324 folge · lesen"
      ],
-     "vram_mb": 305.4,
-     "heap_mb": 1232.1
+     "vram_mb": 297.4,
+     "heap_mb": 1220.5
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.menge.dichte.3.591b8156-gtx-a2884085-h15.json"
+   "mensch.menge.dichte.3.591b8156-gtx-a2884085-h18.json"
   ],
   "koepfe": [
    "591b81568592ffb4355b43855dc4de0775c50d8f"
@@ -57,7 +56,7 @@
     "ort": "2124744580"
    }
   },
-  "akten": 356,
+  "akten": 357,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

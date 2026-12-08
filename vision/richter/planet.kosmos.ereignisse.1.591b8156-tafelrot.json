@@ -1,0 +1,62 @@
+{
+ "leiter": "planet.kosmos.ereignisse",
+ "sprosse": 1,
+ "sha": "591b81568592ffb4355b43855dc4de0775c50d8f",
+ "datum": "2026-12-08T04:48:30.132Z",
+ "soll": "5–10 je Stunde am dunklen Himmel; Spurlängen gegen Meteor-Kamera-Netze ±30 %",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT planet.kosmos.ereignisse S1: stunde_dunklen_himmel_min 4.58 (≥ 5) · stunde_dunklen_himmel_max 4.58 (≤ 10) · spurlaengen_meteor_kamera_netze_abw_pct 3.71 (≤ 30) · am Ort -1105,-567 · das Soll des Buchs reißt: stunde_dunklen_himmel_min 4.58 zahl (≥ 5)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "das Fenster brach: Akt 901304 folge · lesen · Akt 901300 folge · lesen",
+    "fenster": {
+     "bild_p95_ms": 18.8,
+     "bild_max_ms": 44.97,
+     "bilder": 4354,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 901304 folge · lesen",
+      "Akt 901300 folge · lesen"
+     ],
+     "vram_mb": 213.4,
+     "heap_mb": 564.2
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "planet.kosmos.ereignisse.1.591b8156-radeon-366e23de-h00.json"
+  ],
+  "koepfe": [
+   "591b81568592ffb4355b43855dc4de0775c50d8f"
+  ],
+  "richter": "acdb416b39d1",
+  "orte": [
+   "anazh-realm-seed"
+  ],
+  "raum": "welt",
+  "schlechtester": {
+   "stunde_dunklen_himmel_min": {
+    "wert": 4.58,
+    "ort": "anazh-realm-seed"
+   },
+   "stunde_dunklen_himmel_max": {
+    "wert": 4.58,
+    "ort": "anazh-realm-seed"
+   },
+   "spurlaengen_meteor_kamera_netze_abw_pct": {
+    "wert": 3.71,
+    "ort": "anazh-realm-seed"
+   }
+  },
+  "akten": 54,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
