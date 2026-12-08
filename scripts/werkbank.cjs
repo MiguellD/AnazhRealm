@@ -148,6 +148,9 @@
 //                                                           DER IPERKA-STAND des Machers (WERKBANK_AUTOR) an der Tür, das Blatt je Buchstabe
 //                                                           (scripts/lib/schritt.cjs BLATT_FORM); ohne Blatt des Vorgängers weigert sich der Buchstabe
 //   node scripts/werkbank.cjs schritte                     je Macher des Geräts sein Buchstabe, seine Zeile und sein Alter (`/akt` → `schritte`)
+//   node scripts/werkbank.cjs ort [<datei> …] [--kopf <hash>]  DAS WISSEN AM ORT (scripts/lib/brief.cjs `ortWissen`): die Sprossen, die die
+//                                                           Dateien berühren (dasselbe Angebot, mit dem `schritt K` ein Soll-Ist ohne Sprosse verweigert),
+//                                                           die Lehren der Köpfe an ihnen; `--kopf` nimmt die Dateien eines gelandeten Kopfs
 //   node scripts/werkbank.cjs brief <buch> --name <macher> [--baum <pfad>] [--fuenf <datei>] [--blaetter <ordner mit {tag}>]  DER BRIEF eines Buchs aus
 //                                                           den Quellen (scripts/lib/brief.cjs) — der Name, wie seine Zweige heißen (relief, wuchs, werk)
 //   node scripts/werkbank.cjs wort ["<text>" [--an alle|<gerät>|<macher>|<buch>] [--gesetz]] | wort --los <id>  DAS WORT (scripts/lib/wort.cjs):
@@ -12007,6 +12010,7 @@ async function landeBefehl() {
     const rot = (z) => (console.error(`LANDE ROT · ${z} — nichts gelandet (${((Date.now() - t0) / 1000).toFixed(1)} s)${zuruecklegen()}`), process.exit(1)); // prettier-ignore
     const autor = autorName();
     if (!autor) rot("der Macher trägt keinen Namen — WERKBANK_AUTOR=<name>");
+    let eBlatt = null; // (tuer5) das Nutzwert-Blatt des Machers, wie die Tür es zur Landung nennt — es wird die Zeile NUTZWERT im Rumpf
     // DER NERV VOR DER LANDUNG (werkbank1): die Zeile der Welt und die Prozesse neben der Tür, bevor der Zug sie berührt
     {
         const tuer = Number(gitRuf("config", "--get", "werkbank.welt").stdout.trim()) || PORT;
@@ -12022,6 +12026,7 @@ async function landeBefehl() {
         const rotZuerst = landeRotZuerst(`${opt("-m", "") || ""}\n${gitRuf("log", "-1", "--format=%B").stdout || ""}`);
         const st = await werkbankRuf(tuer, "/schritt", { landet: true, ...(rotZuerst ? { rot: rotZuerst } : {}) }, AbortSignal.timeout(2000)).catch(() => null);
         if (st && st.fehler) rot(st.fehler);
+        eBlatt = (st && st.schritt && st.schritt.blaetter && st.schritt.blaetter.E) || null;
     }
     // DAS GEMEINSAME git-VERZEICHNIS OHNE git-RUF (werk 5; Fund 357c8b1603 der OMEN, git 2.30.1: den Schalter path-format von `rev-parse`
     // gibt es erst ab git 2.31 — das alte git druckte den Schalter wörtlich, der Hauptbaum hieß wie der Schalter): aus `.git`
@@ -12068,6 +12073,22 @@ async function landeBefehl() {
         const c = datF ? gs("commit", "-q", "-F", datF) : gs("commit", "-q", "-m", betreff);
         if (c.status !== 0) rot(landeSchlossZeile(c) || `der Kopf entsteht nicht: ${gitZeile(c)}`);
         gemacht = g("log", "-1", "--format=%s").stdout.trim();
+    }
+    // DAS E-BLATT ÜBERLEBT DIE LANDUNG (tuer5; bis hier fiel es mit „A“, scripts/lib/schritt.cjs „nach der Landung fallen die Blätter“): der
+    // eigene Kopf über der Linie trägt die Zeile `NUTZWERT <macher>: <Kriterium> G <g> · … → I … ↔ II …, Sieger …` im Rumpf — der Brief des
+    // nächsten Machers desselben Buchs legt ihre Kriterien mit Median-Gewicht als Startzeilen seines E vor (`eStartzeilen`)
+    {
+        const S = require("./lib/schritt.cjs");
+        const zeile = S.nutzwertZeile(autor, eBlatt);
+        const rumpf = g("log", "-1", "--format=%B").stdout;
+        if (zeile && !/^NUTZWERT /m.test(rumpf) && gitDa("merge-base", "--is-ancestor", "HEAD", "origin/welt").status !== 0) {
+            const tmp = path.join(require("os").tmpdir(), `lande-nutzwert-${autor}.txt`);
+            fs.writeFileSync(tmp, S.rumpfMitNutzwert(rumpf, zeile) + "\n");
+            const c = gs("commit", "-q", "--amend", "-F", tmp);
+            fs.rmSync(tmp, { force: true });
+            if (c.status !== 0) rot(landeSchlossZeile(c) || `die Zeile NUTZWERT kam nicht in den Rumpf: ${gitZeile(c)}`);
+            console.log(`LANDE · ${zeile.slice(0, 200)}`);
+        } else if (!zeile) console.log("LANDE · NUTZWERT: die Tür nennt kein E-Blatt dieses Machers — der Rumpf trägt keine Zeile, der nächste Brief des Buchs keine Startzeile"); // prettier-ignore
     }
     // die Linie in den eigenen FETCH_HEAD (`--refmap=`: kein Schloss auf dem geteilten Ref)
     const hol = g("fetch", "-q", "--refmap=", "origin", "+refs/heads/welt");
@@ -21112,6 +21133,20 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             }
             const n = S.blattNorm(B, blatt); // das Urteil vor dem Ruf: der Fehler steht beim Macher, nie still an der Tür
             if (n.fehler) throw new Absage(n.fehler);
+            // K OHNE SPROSSE WEIGERT SICH (tuer5, `kOhneSprosse`): der Ort des Kopfs — Zeile 5 seines Briefs und was sein Baum über der Linie
+            // ändert — berührt Sprossen der Wortliste (`ortWissen`); nennt das Soll-Ist keine davon (und keine Zeile „ohne Sprosse | <Grund>“),
+            // bucht `lande` nichts: die Weigerung nennt das Angebot mit Wort und Soll, bevor die Tür das Blatt nimmt
+            if (B === "K") {
+                const BR = require("./lib/brief.cjs");
+                const br = briefDesRufers(autor) || {};
+                const basisW = gitRuf("merge-base", "HEAD", "origin/welt").stdout.trim();
+                const eigen = basisW ? gitRuf("diff", "--name-only", basisW).stdout.split("\n") : [];
+                const dateien = [...(String((br.fuenf && br.fuenf.ort) || br.ort || "").match(BR.ORT_DATEI) || []), ...eigen].map((d) => d.trim()).filter((d) => d && fs.existsSync(path.join(root, d))); // prettier-ignore
+                const ow = BR.ortWissen(root, dateien);
+                const nein = S.kOhneSprosse(n.blatt.zeilen, ow.sprossen);
+                if (nein) throw new Absage(nein, { hilfe: "" });
+                console.log(`SPROSSE AM ORT · ${ow.sprossen.length ? ow.sprossen.map(S.sprosseText).join(" | ") : `keine an ${ow.dateien.length} Dateien`}`);
+            }
             // DIE KARTE STEHT AUF DER PLATTE (werk19): jedes ihrer vier Bilder steht, sonst weist der Ruf ab; sie geht ins Abnahme-Buch des
             // Baums — `lande` liest sie dort neben dem Studio-Zug (ein Leser, ein Buch)
             if (B === "A") {
@@ -21161,6 +21196,19 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         else if (String(a[0]).toUpperCase() === "A") for (const s of J.stufen) console.log(`JOURNAL ${HH.journalZeile(s)}`); // an A das ganze Journal: reflektiert wird gegen Zahlen
         else if (J.stufen.length >= 2) console.log(`JOURNAL ${HH.journalZeile(J.stufen[J.stufen.length - 2])}`);
         return null;
+    }
+    // DAS WISSEN AM ORT (tuer5, `ortWissen`): ohne Tür, zwei git-Rufe — die Sprossen und Lehren der Dateien (oder eines gelandeten Kopfs)
+    if (cmd === "ort") {
+        const t = Date.now();
+        const S = require("./lib/schritt.cjs");
+        const kopf = opt("--kopf", "");
+        const dateien = kopf ? gitRuf("show", "--name-only", "--format=", kopf).stdout.split("\n").map((d) => d.trim()).filter(Boolean) : a.filter((x) => !String(x).startsWith("--") && x !== kopf); // prettier-ignore
+        if (!dateien.length) throw new Absage("ort: die Dateien fehlen — `ort <datei> …` oder `ort --kopf <hash>`");
+        const ow = require("./lib/brief.cjs").ortWissen(root, dateien);
+        console.log(`ORT ${dateien.join(" · ")}${kopf ? ` (Kopf ${kopf.slice(0, 10)})` : ""}`);
+        for (const x of ow.sprossen) console.log(`  SPROSSE ${S.sprosseText(x)} · „${x.richter.slice(0, 120)}“`);
+        for (const z of require("./lib/brief.cjs").lehrenZeilen([], ow.lehren)) console.log(`  ${z}`);
+        return console.log(`ORT · ${ow.sprossen.length} Sprossen, ${ow.lehren.length} Lehren aus ${ow.koepfe.length} Köpfen binnen ${S.ORT.tage} Tagen · ${Date.now() - t} ms`); // prettier-ignore
     }
     // DER VERTRAGS-AKT EINES KERNS in einem Griff (`kopfBefehl`): Goldens und Umschlag prägen, die geänderten Fälle beim Namen
     if (cmd === "kopf") return kopfBefehl(a);

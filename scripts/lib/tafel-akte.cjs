@@ -450,4 +450,4 @@ function selbsttest() {
     return f;
 }
 
-module.exports = { TAFEL, holRef, holen, worteAus, heuteAus, richterIn, mappeAkten, bucheMappe, gliederText, karteStandAm, saatAkte, selbsttest }; // prettier-ignore
+module.exports = { TAFEL, SPROSSE_NAME, holRef, holen, worteAus, heuteAus, richterIn, mappeAkten, bucheMappe, gliederText, karteStandAm, saatAkte, selbsttest }; // prettier-ignore

@@ -16,8 +16,11 @@ const BLATT_ZEILEN = require("./schritt.cjs").BLATT.zeilenMax; // die Kachel tr�
 // DIE LEHREN ALLER GERÄTE (werk20): die Worte, deren Text mit „LEHRE “ beginnt — jede Karte legt ihre Lehre als Wort ins Protokoll des
 // Geräts (werkbank.cjs `schritt A`), der Wächter trägt es zu allen Geräten, die Koordinatoren legen sie auch von Hand —, die jüngsten
 // LEHRE_N zuerst; rein über `worte` (Worte der Faltung von scripts/lib/wort.cjs), sonst aus dem Protokoll dieses Geräts
+// (tuer5) DIE LEHREN AM ORT ZUERST: `amOrt` (aus `ortWissen`) sind die LEHRE-Zeilen der Köpfe, die dieselben Dateien berührten — sie stehen
+// vor den jüngsten, zusammen höchstens LEHRE_N, jeder Satz einmal (bis hier lagen nur die fünf jüngsten aller Geräte im Brief: „ein Wert ist
+// erst Gesetz, wenn ein Leser ihn liest“ fand sich 6-mal neu, „der Schlüssel trägt jede Eingabe“ 3-mal im selben Buch)
 const LEHRE_N = 5;
-function lehrenZeilen(worte = null) {
+function lehrenZeilen(worte = null, amOrt = []) {
     let w = worte;
     // (werk21) aus dem PROTOKOLL selbst, nie aus der Faltung: sie trägt nur die jüngsten WORT.max Worte — um 15:00 lag keine der Lehren
     // von 12:39–13:22 mehr in ihr, jeder Brief schrieb „noch keine“
@@ -35,9 +38,45 @@ function lehrenZeilen(worte = null) {
         } catch {
             return ["Die Lehren der anderen: das Protokoll der Worte las sich nicht"];
         }
-    const l = w.filter((x) => /^LEHRE /.test(x.text)).sort((a, b) => b.um - a.um).slice(0, LEHRE_N);
-    if (!l.length) return ["Die Lehren der anderen: noch keine (jede Karte legt ihre Zeile LEHRE als Wort)"];
-    return [`Die Lehren der anderen (die letzten ${l.length}, alle Geräte):`, ...l.map((x) => `- ${x.text.slice(0, 420)} (${x.von}@${x.geraet}, ${new Date(x.um).toISOString().slice(5, 16).replace("T", " ")} UTC)`)]; // prettier-ignore
+    const satz = (t) => String(t).replace(/^LEHRE [\w-]+:\s*/, "").toLowerCase().replace(/\s+/g, " ").trim();
+    const schon = new Set();
+    const neu = (x) => !schon.has(satz(x.text)) && !!schon.add(satz(x.text));
+    const ort = (amOrt || []).filter(neu).slice(0, LEHRE_N);
+    const l = w.filter((x) => /^LEHRE /.test(x.text)).sort((a, b) => b.um - a.um).filter(neu).slice(0, LEHRE_N - ort.length);
+    if (!l.length && !ort.length) return ["Die Lehren der anderen: noch keine (jede Karte legt ihre Zeile LEHRE als Wort)"];
+    const um = (ms) => new Date(ms).toISOString().slice(5, 16).replace("T", " ");
+    return [
+        ort.length ? `Die Lehren am Ort (${ort.length} aus Köpfen an deinen Dateien) und die jüngsten (${l.length}, alle Geräte):` : `Die Lehren der anderen (die letzten ${l.length}, alle Geräte):`, // prettier-ignore
+        ...ort.map((x) => `- AM ORT ${x.text.slice(0, 420)} (Kopf ${String(x.kopf).slice(0, 8)} an ${x.datei}, ${um(x.um)} UTC)`),
+        ...l.map((x) => `- ${x.text.slice(0, 420)} (${x.von}@${x.geraet}, ${um(x.um)} UTC)`),
+    ];
+}
+// DAS WISSEN AM ORT LESEN (tuer5; zwei git-Rufe, sync): die Köpfe der Linie an den Dateien des Orts (ORT.tage), ihre LEHRE-Zeilen, die
+// Sprossen, die der Ort berührt (scripts/lib/schritt.cjs `sprossenAmOrt`) — derselbe Leser für den Brief (I) und `schritt K`.
+// → { dateien, koepfe: [{ h, ms, rumpf, dateien }], sprossen, lehren: [{ text, von, um, kopf, datei }] }
+function ortWissen(root, dateien, worte = undefined) {
+    const S = require("./schritt.cjs");
+    const D = [...new Set(dateien || [])].filter(Boolean);
+    if (!D.length) return { dateien: [], koepfe: [], sprossen: [], lehren: [] };
+    const zeig = (args) => { try { return require("child_process").execFileSync("git", ["-C", root, ...args], { encoding: "utf8", windowsHide: true, maxBuffer: 1 << 27, stdio: ["ignore", "pipe", "ignore"] }); } catch { return ""; } }; // prettier-ignore
+    const koepfe = zeig(["log", "origin/welt", "--no-merges", `--since=${S.ORT.tage} days ago`, "--format=%x01%H%x02%ct%x02%B%x02", "--name-only", "--", ...D]).split("\x01").filter(Boolean).map((blk) => { const [h, t, b, rest] = blk.split("\x02"); return { h: h.trim(), ms: Number(t) * 1000, rumpf: b || "", dateien: (rest || "").split("\n").map((x) => x.trim()).filter(Boolean) }; }); // prettier-ignore
+    let W = worte;
+    if (W === undefined)
+        try {
+            W = JSON.parse(zeig(["show", "origin/punkte-maschine:plan/worte.json"]));
+        } catch {
+            W = null;
+        }
+    const texte = new Map();
+    for (const d of D.filter((x) => !S.ORT.nie.test(x)))
+        try {
+            texte.set(d, fs.readFileSync(path.join(root, d), "utf8"));
+        } catch {}
+    const rumpfe = koepfe.filter((k) => k.dateien.some((d) => !S.ORT.nie.test(d))).map((k) => k.rumpf);
+    const sprossen = S.sprossenAmOrt({ dateien: D, texte, rumpfe, sprossen: (W && W.sprossen) || [] });
+    const lehren = [];
+    for (const k of koepfe) for (const m of k.rumpf.matchAll(/^LEHRE ([\w-]+):\s*(\S.*)$/gm)) lehren.push({ text: `LEHRE ${m[1]}: ${m[2].trim()}`, von: m[1], um: k.ms, kopf: k.h, datei: k.dateien[0] || D[0] }); // prettier-ignore
+    return { dateien: D, koepfe, sprossen, lehren };
 }
 
 // DAS JOURNAL EINES MACHERS ALS ZEILEN (werk21): seine Stufen (haushalt.cjs `journalVon`) und seine Reflexion aus dem Commit-Rumpf seiner
@@ -669,6 +708,13 @@ async function brief(buch, ctx) {
     const bruch = Array.isArray(tuer.zeilen)
         ? [...new Set(tuer.zeilen.filter((roh) => { const z = String(roh).replace(NUR_UMSTAND, ""); return namen.some((n) => new RegExp(`(^|[^\\w-])${n}([^\\w-]|$)`).test(z)) || ctx.nervEigen(z, [...dateien.keys()]) || leiterNamen.some((x) => z.includes(x)); }))] // prettier-ignore
         : null;
+    // DAS WISSEN AM ORT (tuer5, `ortWissen`): die Dateien aus Zeile 5 und die des Buchs → die Sprossen, die der Ort berührt (das K muss eine
+    // nennen, sonst weigert sich `schritt K`), die Lehren der Köpfe an diesen Dateien zuerst, und die Kriterien der E-Blätter des Buchs mit
+    // ihrem Median-Gewicht (die Zeile NUTZWERT im Rumpf seiner Köpfe — ein Kopf des Buchs ist sein Zweig oder sein Betreff „<buch>: …“)
+    const ortDateien = [...new Set([...((fuenf && String(fuenf.fuenf.ort || "").match(ORT_DATEI)) || []), ...dateien.keys()])].filter((d) => fs.existsSync(path.join(root, d))); // prettier-ignore
+    const ow = ortWissen(root, ortDateien, W);
+    const buchRumpfe = [...new Map([...koepfe, ...[...gelandet].filter(([, k]) => String(k.betreff || "").startsWith(`${buch}:`)).map(([h, k]) => ({ ...k, h }))].map((k) => [k.h, k.rumpf || ""])).values()]; // prettier-ignore
+    const eStart = require("./schritt.cjs").eStartzeilen(buchRumpfe);
 
     // ── der Druck ──
     const leise = (z) => String(z).replace(/[❌⛔]\s*/g, "").replace(/(?<![A-Za-zÄÖÜäöüß])ROT(?![A-Za-zÄÖÜäöüß])/g, "rot"); // ein Vermerk heißt nie ROT (urteil-zeile)
@@ -757,6 +803,10 @@ async function brief(buch, ctx) {
             : `kein eindeutiges Maß (${x.s.grund || "der Richter nennt keins"})`;
         p(`- ${x.l} S${x.n} — ${x.gebucht(x.s) ? "gebucht" : x.s.naechste ? "OFFEN, die nächste" : "offen"} (Leiter heute ${x.s.heute}) · „${x.s.richter}“ · Wort: ${w}${x.s.blind && x.s.blind.length ? ` · Blind: ${x.s.blind.join("; ")}` : ""} · genannt: ${x.wo.slice(0, 3).join(", ")}`); // prettier-ignore
     }
+    // (tuer5) die Sprossen, die der Ort berührt — dasselbe Angebot, mit dem `schritt K` ein Soll-Ist ohne Sprosse verweigert
+    p(`**Die Sprossen am Ort** (${ow.dateien.length} Dateien, Köpfe an ihnen binnen ${require("./schritt.cjs").ORT.tage} Tagen ${ow.koepfe.length}; dein K nennt eine als \`<leiter>#<n> <wort> | <Soll> | <vorher> | <nachher>\`, sonst weigert sich \`schritt K\` — misst dein Kopf keine: die Zeile \`ohne Sprosse | <Grund>\`):`); // prettier-ignore
+    if (!ow.sprossen.length) p("- keine: der Ort berührt keine offene Sprosse der Wortliste (kein `_sprosse`, keine Leiter im Rumpf seiner Köpfe, kein Leiter-Name im Dateinamen)"); // prettier-ignore
+    for (const a of ow.sprossen) p(`- ${require("./schritt.cjs").sprosseText(a)} · „${a.richter.slice(0, 160)}“`);
     p();
     // (d) die Wunden
     p("**Die Wunden des Buchs jetzt:**");
@@ -822,7 +872,7 @@ async function brief(buch, ctx) {
     // studio <name> reihe --neben <referenz>“ fiel — das Studio öffnet EINMAL und folgt dem Speichern heiß, seine Wache stößt jede Turbulenz
     p(`${FACH_KOPF.werktisch}${fach("werktisch")} — öffnen EINMAL: \`node scripts/werkbank.cjs studio ${studio || "<name>"} oeffne --tuer <frei>\`, danach nur speichern (\`sieh\` zeigt den Zug): das Studio tauscht heiß, seine Wache stößt dir jede Turbulenz als Wort (STROM …) · die Welt ist Abnahme, nie Werktisch`); // prettier-ignore
     // DIE LEHREN DER ANDEREN (werk20, Koordinator 12:5x): die letzten LEHRE_N Lehren aller Geräte (`lehrenZeilen`)
-    for (const z of lehrenZeilen()) p(z);
+    for (const z of lehrenZeilen(null, ow.lehren)) p(z);
     p(FACH_KOPF.referenz + fach("referenz"));
     // DIE REFERENZ AUS DEM SYSTEM (fluss 34, scripts/lib/referenz.cjs; Schöpfer 6.12. ≈ 15:07 „briefe aus dem system“): die Ordner und
     // Wissens-Tafeln zum Buch, jede ungebrückte Lieferung des Eingangs mit Alter, Offenes und Gebrücktes des Buchs in der Reihe bei Grok
@@ -837,6 +887,9 @@ async function brief(buch, ctx) {
     // (werk 15) das Blatt in EINER Zeile am Ruf — Zeilen mit „;“, Zellen mit „|“; jeder Wechsel trägt das Blatt der Buchstaben davor, sonst
     // nennt die Kachel es beim Namen („P ohne Morphkasten“); nachreichen ohne Zeile, der Stand bleibt
     p(`**Die Blätter** (die Methode des Schöpfers, am Wechsel: \`schritt <B> "<zeile>" --blatt "<Zeilen mit ; · Zellen mit |>"\` — ohne Blatt weigert sich der nächste Buchstabe beim Namen, auch Tausch, Bild und \`lande\`): I Pflichtenheft \`--blatt "M <Forderung> | <Soll mit Zahl> ; W <Wunsch> | <Soll> ; Q <Autor Jahr> | <Zahl mit Einheit> ; REF | <Referenzbild>"\` (die Quelle ist Pflicht) · P Morphkasten \`--blatt "<Teilfunktion> | <Lösung 1> | *<gewählt> ; …"\` · E Nutzwert \`--blatt "I | II ; <Kriterium> | <Gewicht> | <Erfüllung I 0–10> | <Erfüllung II>"\` (die Tür rechnet Σ G × E) · R das Bild der Reihe im Studio · K Soll-Ist \`--blatt "<leiter>#<n> <wort der Liste> | <Soll> | <vorher> | <nachher> ; <Größe> | ≤ 33 ms | <vorher> | <nachher>"\` (die Tür urteilt je Zahl; das Soll aus dem Ort oben — die BUCHUNG: steht die Sprosse mit dem Wort aus plan/worte.json im K und ihre Zahl im Soll der Liste, mit Bild in der Mappe, schreibt \`lande\` ihre Akte und bucht die Karte 2 sofort; ohne Namen bucht nichts) · A das Bild im Spiel — je höchstens ${BLATT_ZEILEN} Zeilen; ein vergessenes Blatt nachreichen: \`schritt <B> --blatt "…"\` ohne Zeile`); // prettier-ignore
+    // (tuer5) DAS E BEGINNT MIT DEM BUCH: die Kriterien der Zeilen NUTZWERT der Köpfe des Buchs, je ihr Median-Gewicht (`eStartzeilen`)
+    if (eStart.length) p(`**Dein E beginnt mit dem Buch** (Kriterien aus ${buchRumpfe.filter((r) => /^NUTZWERT /m.test(r)).length} Köpfen, Median-Gewicht; eine Abweichung trägt ihren Grund in der Zelle des Kriteriums): \`schritt E "…" --blatt "I | II ; ${eStart.map((k) => `${k.kriterium} | ${k.g} | <E I> | <E II>`).join(" ; ")}"\``); // prettier-ignore
+    else p(`**Dein E beginnt mit dem Buch:** noch kein Kopf des Buchs ${buch} trägt eine Zeile NUTZWERT (\`lande\` schreibt sie aus deinem E-Blatt in den Rumpf)`); // prettier-ignore
     return o.join("\n");
 }
 
@@ -1098,6 +1151,9 @@ function briefSelbsttest() {
     const lw = [1, 2, 3, 4, 5, 6].map((i) => ({ text: `LEHRE m${i}: Satz ${i}`, um: i * 1e6, von: `m${i}`, geraet: "G" })).concat([{ text: "STROM :4496 · Aufrufe", um: 9e6, von: "strom", geraet: "G" }]); // prettier-ignore
     const lz = lehrenZeilen(lw);
     if (lz.length !== 6 || !/^- LEHRE m6/.test(lz[1]) || lz.some((z) => /m1:|STROM/.test(z))) f.push(`lehrenZeilen: ${JSON.stringify(lz)}`);
+    // (tuer5) die Lehre am Ort steht vor den jüngsten — auch die älteste (1e5), jeder Satz einmal (m6 am Ort und im Protokoll), zusammen höchstens fünf
+    const lo = lehrenZeilen(lw, [{ text: "LEHRE m9: ein Wert ist erst Gesetz, wenn ein Leser ihn liest", um: 1e5, kopf: "abcdef1234", datei: "schmiede-core.js" }, { text: "LEHRE m6: Satz 6", um: 6e6, kopf: "1234567890", datei: "schmiede-core.js" }]); // prettier-ignore
+    if (lo.length !== 6 || !/^- AM ORT LEHRE m9: .*\(Kopf abcdef12 an schmiede-core\.js/.test(lo[1]) || !/^- AM ORT LEHRE m6/.test(lo[2]) || lo.filter((z) => /Satz 6/.test(z)).length !== 1 || !/^- LEHRE m5/.test(lo[3])) f.push(`die Lehren am Ort zuerst: ${JSON.stringify(lo)}`); // prettier-ignore
     const o = { baum: "C:/mess/himmel7", zweig: "werk2", neu: "werk3" };
     const faelle = [["brief-takt", { wip: 2, vorn: 0, hinten: 5 }, true], ["brief-werk", { wip: 0, vorn: 1, hinten: 3, offen: 2 }, true], ["brief-fluss", { wip: 0, vorn: 0, hinten: 9, offen: 3 }, true], ["leer", { wip: 0, vorn: 0, hinten: 4 }, false], ["ohne Abstand", { wip: 0, offen: 0 }, false]]; // prettier-ignore
     const urteil = (mut) => faelle.filter(([n, x, arbeit]) => { const z = baumZeile({ ...o, ...x }, mut); const w = /git switch -c/.test(z), a = /TRÄGT DIE ARBEIT/.test(z); return arbeit ? w || !a : !w || a; }).map(([n]) => n); // prettier-ignore
@@ -1123,4 +1179,4 @@ function briefSelbsttest() {
     return f;
 }
 
-module.exports = { brief, schlangeLesen, schlangeHier, schlangeText, SCHLANGE, lastTafel, heimWahl, HEIM, PLATZ, platzLebt, platzVon, platzTot, transkriptEndet, briefKoordinator, koordinatorPunkte, planGeraet, journalBlock, lehrenZeilen, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF };
+module.exports = { brief, ortWissen, ORT_DATEI, schlangeLesen, schlangeHier, schlangeText, SCHLANGE, lastTafel, heimWahl, HEIM, PLATZ, platzLebt, platzVon, platzTot, transkriptEndet, briefKoordinator, koordinatorPunkte, planGeraet, journalBlock, lehrenZeilen, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF };
