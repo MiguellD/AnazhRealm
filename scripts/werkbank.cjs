@@ -116,6 +116,7 @@
 //                                                           [--rahmen x0,y0,x1,y1]  der Rahmen um das Motiv in der Referenz (GrabCut)
 //                                                           [--mass "@name[,@name]" | "name=<code>"]  benannte Maße (scripts/lib/referenz-bogen.cjs MASSE)
 //                                                           [--sicht-neu]  die Sicht der Referenz neu suchen (sonst die gemerkte, ~/.anazh-werk-sicht.json)
+//                                                           [--kopf x,y]  der Kopf des Motivs in der Referenz (0 … 1): die Suche nimmt nur die Seite, auf die er schaut; ohne ihn merkt sie nur eine Seite, die der Umriss um 0,05 vorzieht
 //                                                           DER REFERENZ-BOGEN: nennt --neben ein Bild, stellt der Zug das Werk in die Sicht der
 //                                                           Referenz und nennt vier Werte: 1 SICHT · 2 UMRISS (Deckung, Feld der größten Abweichung)
 //                                                           · 3 MASSE · 4 FARBE (ΔE00) — DER STUDIO-GRIFF (`studioBefehl`): die leichte Seite worlds/<name> dieses Baums
@@ -15696,7 +15697,8 @@ function studioSichtGedaechtnis(schluessel, neu, datei = STUDIO_SICHT_DATEI) {
     if (neu === undefined) return m[schluessel] || null;
     m[schluessel] = neu;
     const alle = Object.keys(m).sort((a, b) => String(m[a].wann).localeCompare(String(m[b].wann)));
-    for (const k of alle.slice(0, Math.max(0, alle.length - 400))) delete m[k];
+    for (const k of Object.keys(m)) if (!RB_LIB().sichtGilt(k)) delete m[k]; // der Eintrag eines alten Suchers fällt (werk30: der Wolf von hinten unter Stand 1)
+    for (const k of alle.filter((x) => m[x]).slice(0, Math.max(0, alle.length - 400))) delete m[k];
     fs.writeFileSync(datei, JSON.stringify(m));
     return neu;
 }
@@ -17137,11 +17139,11 @@ async function studioHalter() {
             try {
                 const roh = fs.readFileSync(d);
                 const ref = { b64: roh.toString("base64"), art: studioBildArt(d) };
-                const schluessel = RB_LIB().sichtSchluessel({ ref: require("crypto").createHash("sha256").update(roh).digest("hex"), rahmen: R.rahmen || null, art: la.kind || z.name, preset: la.preset || JSON.stringify(wahl) }); // prettier-ignore
+                const schluessel = RB_LIB().sichtSchluessel({ ref: require("crypto").createHash("sha256").update(roh).digest("hex"), rahmen: R.rahmen || null, kopf: R.kopf || null, art: la.kind || z.name, preset: la.preset || JSON.stringify(wahl) }); // prettier-ignore
                 const gm = R.sichtNeu ? null : studioSichtGedaechtnis(schluessel);
-                const e = await ruf(RB_LIB().EINPASSEN_CODE, { ref, rahmen: R.rahmen || null, nr: i, sicht: gm && gm.sicht });
+                const e = await ruf(RB_LIB().EINPASSEN_CODE, { ref, rahmen: R.rahmen || null, kopf: R.kopf || null, deckungMin: RB_LIB().SICHT_DECKUNG_MIN, nr: i, sicht: gm && gm.sicht });
                 if (e.fehlt) throw new Error(e.fehlt);
-                if (!e.gemerkt && e.sicht) studioSichtGedaechtnis(schluessel, { sicht: e.sicht, datei: path.basename(d), studio: z.name, baum: path.basename(root), gestalt: e.deckungGestalt, wann: new Date().toISOString() }); // prettier-ignore
+                if (!e.gemerkt && e.sicht && e.merkbar) studioSichtGedaechtnis(schluessel, { sicht: e.sicht, datei: path.basename(d), studio: z.name, baum: path.basename(root), gestalt: e.deckungGestalt, wann: new Date().toISOString() }); // prettier-ignore
                 const p = await ruf(STUDIO_POSE, { ort: e.pose.ort, ziel: e.pose.ziel, fov: e.pose.fov, merke: `eingepasst-${i}` });
                 if (p.fehlt) throw new Error(p.fehlt);
                 const f = await ruf(RB_LIB().ZEICHNEN_CODE, { nr: i });
@@ -17410,7 +17412,7 @@ async function studioHalter() {
             // zwei Reihen ohne Änderung drucken dieselben Zahlen
             const vor = reihe && reihe.name === z.name && !neu ? reihe : null;
             const uhr = z.geladen && !neu ? await werte(STUDIO_UHR).catch(() => null) : null; // nur die Seite, die bleibt — nie die Stunde eines anderen Studios
-            reihe = { name: z.name, nach: b.nach || null, sichten: b.sichten || [], fov: b.fov || null, neben: b.neben || [], feld: b.feld || [], rahmen: b.rahmen || null, mass: b.mass || null, welt: b.welt, vorher: {}, vorherZug: null, uhr, phase: vor ? vor.phase : null, sichtNeu: !!b.sichtNeu }; // prettier-ignore
+            reihe = { name: z.name, nach: b.nach || null, sichten: b.sichten || [], fov: b.fov || null, neben: b.neben || [], feld: b.feld || [], rahmen: b.rahmen || null, kopf: b.kopf || null, mass: b.mass || null, welt: b.welt, vorher: {}, vorherZug: null, uhr, phase: vor ? vor.phase : null, sichtNeu: !!b.sichtNeu }; // prettier-ignore
             const amOrt = !neu && !!z.geladen && (uhr == null || /(^|&)uhr=/.test(z.query || "") || z.uhrAdresse === uhr);
             return { zug: await zug(amOrt ? STUDIO_REIHE_AM_ORT : "Reihe", amOrt ? studioGeaendert(gelesen, undefined, true) : []) };
         }
@@ -17834,6 +17836,7 @@ async function studioBefehl(a) {
         // das Maß trägt einen Namen (`massPlan` prüft hier, bevor der Halter es liest): `@name` aus der Bibliothek oder `name=<code>`
         if (opt("--mass") != null) require("./lib/referenz-bogen.cjs").massPlan((b.mass = String(opt("--mass"))));
         b.rahmen = require("./lib/referenz-bogen.cjs").rahmen(opt("--rahmen"));
+        b.kopf = require("./lib/referenz-bogen.cjs").kopf(opt("--kopf"));
         if (hat("sicht-neu")) b.sichtNeu = true; // die Sicht der Referenz neu suchen und im Gedächtnis überschreiben (werk30)
         // DER IMPULS ZUM MEISTER (`studioWeltAkt`): nach jedem Zug der innere Akt in der Hauptwerkbank — die Form steht vor der Tür
         if (opt("--welt") != null) studioWeltAkt((b.welt = String(opt("--welt"))), "x.png");

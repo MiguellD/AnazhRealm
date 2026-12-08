@@ -381,6 +381,18 @@ async function EINPASSEN(a, K, finde) {
     const box = new T.Box3().setFromObject(klon);
     const C = box.getCenter(new T.Vector3()), rad = Math.max(1e-3, box.getSize(new T.Vector3()).length() / 2); // prettier-ignore
     const kam = new T.PerspectiveCamera(30, asp, rad * 0.01, rad * 400);
+    // VORN UND HINTEN (werk30, Fund bf5dc9783e: der weiße Umriss des Wolfs von hinten deckte die Referenz schräg von vorn zu 60 % — ein
+    // Umriss aus der Gegenrichtung ist fast sein Spiegelbild): die Schauseite des Werks ist +z in seinem Rahmen (huelle `studio`: `schau`
+    // ab +z, Vorgabe 0 — der Gang läuft nach +z), sein Kopf der vorderste Punkt auf einem Viertel der Höhe über der Mitte. Nennt die Reihe
+    // den Kopf im Foto (`--kopf x,y`), muss der Kopf des Werks auf derselben Seite seines Umrisses liegen; sonst gilt die Vorgabe der
+    // Fotografen und der Hülle: die Kamera sieht die Schauseite oder die Flanke (≤ 105° aus der Schauseite), nie den Rücken
+    const vorn = new T.Vector3(0, 0, 1).applyQuaternion(klon.quaternion).setY(0);
+    if (vorn.lengthSq() < 1e-6) vorn.set(0, 0, 1);
+    vorn.normalize();
+    const gr = box.getSize(new T.Vector3());
+    const kopfPunkt = C.clone().addScaledVector(vorn, (Math.abs(vorn.x) * gr.x + Math.abs(vorn.z) * gr.z) / 2).add(new T.Vector3(0, gr.y * 0.25, 0)); // prettier-ignore
+    const seiteVon = (az) => Math.sin((az * Math.PI) / 180) * vorn.x + Math.cos((az * Math.PI) / 180) * vorn.z; // 1 = von vorn, −1 = von hinten
+    const kopfWerk = () => kopfPunkt.clone().project(kam).x - C.clone().project(kam).x; // der Kopf links (−) oder rechts (+) der Mitte, im Bild
     const ziele = {};
     const Ziel = R.isWebGPURenderer || R.backend ? T.RenderTarget : T.WebGLRenderTarget || T.RenderTarget;
     const ziel = (w, h) => ziele[w] || (ziele[w] = new Ziel(w, h));
@@ -420,17 +432,38 @@ async function EINPASSEN(a, K, finde) {
         const e = await maske(64);
         kippen = K.flaeche(e.m, e.w, e.h).cy > e.h / 2;
     }
-    const note = async (az, el, fov) => (stelle(az, el, fov, abstand(fov)), K.deckungGestalt(RS.m, RS.w, RS.h, (await maske(SW)).m, SW, RS.h)); // prettier-ignore
+    // der Kopf im Foto (`a.kopf` in Bruchteilen des Bilds) → links (−) oder rechts (+) der Mitte des Umrisses der Referenz, im Maß der Breite
+    const RSF = K.flaeche(RS.m, RS.w, RS.h);
+    const kopfRef = a.kopf ? (((a.kopf[0] * bm.width - aus[0]) / aus[2]) * RS.w - RSF.cx) / (RS.w / 2) : null;
+    const passt = (az, kw) => (kopfRef == null ? seiteVon(az) >= -0.26 : (Math.abs(kopfRef) < 0.08 && Math.abs(kw) < 0.08) || Math.sign(kopfRef) === Math.sign(kw)); // prettier-ignore
+    const note = async (az, el, fov) => {
+        stelle(az, el, fov, abstand(fov));
+        const kw = kopfWerk();
+        return { d: K.deckungGestalt(RS.m, RS.w, RS.h, (await maske(SW)).m, SW, RS.h), ok: passt(az, kw), kw };
+    };
     // DIE GEMERKTE SICHT (werk30): reicht der Halter die Sicht aus dem Gedächtnis (`a.sicht`: Richtung, Höhe, Brennweite, Abstand und
     // Lage in Metern um die Mitte des Werks), steht die Kamera dort — keine Suche, kein Einpassen von Maßstab und Lage: zwei Züge
     // vergleichen gleich mit gleich (fell2 8.12.: die Suche sprang zwischen zwei Zügen 210° → 75°, ΔE00 und Umriss verloren den Sinn)
     const G = a.sicht && [a.sicht.az, a.sicht.el, a.sicht.fov, a.sicht.d, a.sicht.sx, a.sicht.sy].every(Number.isFinite) ? a.sicht : null; // prettier-ignore
-    let best = { d: -1 };
-    if (G) best = { d: await note(G.az, G.el, G.fov), az: G.az, el: G.el, fov: G.fov };
-    if (!G) for (const el of [0, 12, 25, 40]) for (let az = 0; az < 360; az += 15) { const d = await note(az, el, 30); if (d > best.d) best = { d, az, el, fov: 30 }; } // prettier-ignore
-    if (!G) for (const fov of [12, 20, 45, 60]) { const d = await note(best.az, best.el, fov); if (d > best.d) best = { ...best, d, fov }; } // prettier-ignore
-    if (!G) for (const daz of [-10, -5, -2.5, 2.5, 5, 10]) { const d = await note(best.az + daz, best.el, best.fov); if (d > best.d) best = { ...best, d, az: best.az + daz }; } // prettier-ignore
-    if (!G) for (const del of [-6, -3, 3, 6]) { const d = await note(best.az, best.el + del, best.fov); if (d > best.d) best = { ...best, d, el: best.el + del }; } // prettier-ignore
+    // die Suche nimmt nur Sichten, die die Seite der Referenz zeigen; findet sie keine, nimmt sie die beste und sagt es (`seite.ok` false)
+    // je Seite des Kopfs im Bild (links · rechts der Mitte) die beste Note: ohne `--kopf` ist die Seite nur entschieden, wenn der Umriss
+    // eine Seite um SEITE_ABSTAND vorzieht — sonst ist sie ein Spiegel-Raten (der Wolf schräg von vorn: Kopf rechts 0,60 ↔ links ≈ gleich)
+    let best = { d: -1 }, alle = { d: -1 }; // prettier-ignore
+    const jeSeite = { links: -1, rechts: -1 };
+    const nimm = (r, neu) => {
+        if (r.d > alle.d) alle = { ...neu, d: r.d, ok: r.ok };
+        if (r.ok) jeSeite[r.kw < 0 ? "links" : "rechts"] = Math.max(jeSeite[r.kw < 0 ? "links" : "rechts"], r.d);
+        if (r.ok && r.d > best.d) best = { ...neu, d: r.d, ok: true };
+    };
+    if (G) best = { ...(await note(G.az, G.el, G.fov)), az: G.az, el: G.el, fov: G.fov };
+    if (!G) for (const el of [0, 12, 25, 40]) for (let az = 0; az < 360; az += 15) nimm(await note(az, el, 30), { az, el, fov: 30 }); // prettier-ignore
+    if (!G && best.d < 0) best = alle;
+    if (!G) for (const fov of [12, 20, 45, 60]) { const r = await note(best.az, best.el, fov); if (r.d > best.d && r.ok >= best.ok) best = { ...best, d: r.d, fov }; } // prettier-ignore
+    if (!G) for (const daz of [-10, -5, -2.5, 2.5, 5, 10]) { const r = await note(best.az + daz, best.el, best.fov); if (r.d > best.d && r.ok >= best.ok) best = { ...best, d: r.d, az: best.az + daz }; } // prettier-ignore
+    if (!G) for (const del of [-6, -3, 3, 6]) { const r = await note(best.az, best.el + del, best.fov); if (r.d > best.d && r.ok >= best.ok) best = { ...best, d: r.d, el: best.el + del }; } // prettier-ignore
+    const SEITE_ABSTAND = 0.05; // so viel Note trennt die Seiten, bevor der Umriss allein entscheidet (Rauschen zweier gleicher Züge ≤ 0,01)
+    const entschieden = !!G || kopfRef != null || Math.abs(jeSeite.links - jeSeite.rechts) >= SEITE_ABSTAND;
+    const seite = { vorn: +seiteVon(best.az).toFixed(2), kopf: kopfRef == null ? null : +kopfRef.toFixed(2), ok: !!best.ok, entschieden, jeSeite: { links: +jeSeite.links.toFixed(2), rechts: +jeSeite.rechts.toFixed(2) }, besterUmriss: alle.d > best.d + 0.005 ? { az: alle.az, d: +alle.d.toFixed(2) } : null }; // prettier-ignore
     // Maßstab und Lage: der Abstand nach der Wurzel des Flächenverhältnisses, die Verschiebung nach dem Abstand der Schwerpunkte
     const ref = K.flaeche(RF.m, RF.w, RF.h);
     let d = G ? G.d : abstand(best.fov), sx = G ? G.sx : 0, sy = G ? G.sy : 0, pose = null; // prettier-ignore
@@ -471,6 +504,9 @@ async function EINPASSEN(a, K, finde) {
         pose: { ...pose, az: r2(((best.az % 360) + 360) % 360), el: r2(best.el), fov: best.fov, ort: pose.ort.map(r2), ziel: pose.ziel.map(r2) },
         sicht: { az: best.az, el: best.el, fov: best.fov, d: +d.toFixed(4), sx: +sx.toFixed(4), sy: +sy.toFixed(4) },
         gemerkt: !!G,
+        seite,
+        // ins Gedächtnis nur eine Sicht der richtigen Seite mit tragender Deckung (die Note der Gestalt ≥ SICHT_DECKUNG_MIN)
+        merkbar: seite.ok && seite.entschieden && best.d >= a.deckungMin,
         deckung: r2(deckung),
         deckungStudio: r2(deckungStudio),
         deckungGestalt: r2(best.d),
@@ -557,6 +593,17 @@ function rahmen(text) {
     return v;
 }
 
+// die Seite der Sicht in der Zeile (rein): von vorn · Flanke · von hinten, nach dem Kopf im Foto, und warum sie NICHT ins Gedächtnis ging
+function sichtSeite(r) {
+    const s = r.seite;
+    if (!s) return "";
+    const z = (v) => String(v).replace(".", ",");
+    const wo = s.vorn >= 0.5 ? "von vorn" : s.vorn > -0.26 ? "Flanke" : "von hinten";
+    const kopf_ = s.kopf == null ? "" : `, Kopf im Foto ${s.kopf < 0 ? "links" : "rechts"}`;
+    const nicht = r.gemerkt ? "" : !s.ok ? ` · NICHT GEMERKT: keine Sicht zeigt die Seite der Referenz${s.kopf == null ? " (der Rücken gilt nur mit --kopf)" : ""}` : s.entschieden === false ? ` · NICHT GEMERKT: der Umriss entscheidet die Seite nicht (Kopf links ${z(s.jeSeite.links)} ↔ rechts ${z(s.jeSeite.rechts)}) — \`--kopf x,y\` nennt den Kopf im Foto` : r.merkbar === false ? ` · NICHT GEMERKT: Gestalt ${z(r.deckungGestalt)} unter ${z(SICHT_DECKUNG_MIN)}` : ""; // prettier-ignore
+    const umriss = s.besterUmriss ? ` · der Umriss allein wählte ${z(s.besterUmriss.az)}° (${z(s.besterUmriss.d)})` : "";
+    return ` (${wo}${kopf_}${umriss}${nicht})`;
+}
 // DIE ZEILE DES BOGENS (rein): vier Werte, immer in derselben Reihenfolge
 function zeile(r) {
     const p = (v) => `${Math.round(v * 100)} %`;
@@ -566,7 +613,7 @@ function zeile(r) {
     const f = r.farbe || {};
     return [
         `REFERENZ ${r.datei}${r.rahmen ? ` [${r.rahmen.join(",")}]` : ""}`,
-        `1 SICHT ${r.gemerkt ? "gemerkt" : "gesucht"} Richtung ${z(r.pose.az)}° · Höhe ${z(r.pose.el)}° · Brennweite ${r.pose.fov}° (Ort ${r.pose.ort.join(",")} → Ziel ${r.pose.ziel.join(",")})`,
+        `1 SICHT ${r.gemerkt ? "gemerkt" : "gesucht"}${sichtSeite(r)} Richtung ${z(r.pose.az)}° · Höhe ${z(r.pose.el)}° · Brennweite ${r.pose.fov}° (Ort ${r.pose.ort.join(",")} → Ziel ${r.pose.ziel.join(",")})`,
         `2 UMRISS ${p(r.deckung)} gedeckt (Gestalt aus der Sicht des Studios ${p(r.deckungStudio)})${r.feld ? ` · am meisten ${r.feld.fehlt >= r.feld.zuviel ? "FEHLT" : "ZU VIEL"} ${r.feld.name} (${p(r.feld.anteil)} des Felds)` : ""}`, // prettier-ignore
         m ? `3 MASSE L/H ${z(m.streckung[0])} ↔ ${z(m.streckung[1])} · Oberlinie Δ ${z(m.ober.d)} H bei ${zehntel(m.ober.bei)} · Füllung Δ ${z(m.fuell.d)} bei ${zehntel(m.fuell.bei)} (Werk − Referenz, von links)` : "3 MASSE —", // prettier-ignore
         `4 FARBE ΔE00 ${f.gesamt == null ? "—" : z(f.gesamt)} (Drittel ${(f.drittel || []).map((v) => (v == null ? "—" : z(v))).join(" · ")}; L* ${z(f.werkL)} ↔ ${z(f.refL)})`, // prettier-ignore
@@ -579,9 +626,24 @@ function zeile(r) {
 // Toleranz global 0,02 und lokal 0,1 der Pixel — ein Vergleich gilt nur unter gleicher Bedingung. Hier: die Sicht EINMAL je Referenz
 // (Gedächtnis, Schlüssel = Inhalt der Referenz × Rahmen × Art × Preset), die Reihe hält Stunde und Takt-Uhr, jeder Zug trägt seine
 // Bedingung; weicht sie vom Vorher ab, nennt die Fußzeile sie beim Namen und druckt keine Zahl gegen das Vorher ──
-const SICHT_STAND = 1; // steigt, wenn EINPASSEN anders sucht — eine gemerkte Sicht eines alten Suchers gilt dann nicht mehr
-function sichtSchluessel({ ref, rahmen = null, art = null, preset = null }) {
-    return [String(ref || "-").slice(0, 16), rahmen ? rahmen.join(",") : "-", art || "-", preset || "-", `v${SICHT_STAND}`].join("|");
+// steigt, wenn EINPASSEN anders sucht — eine gemerkte Sicht eines alten Suchers fällt beim nächsten Schreiben des Gedächtnisses
+// (2: vorn und hinten, Fund bf5dc9783e — der Wolf von hinten, 202,5°, stand unter Stand 1; 3: die Seite des Kopfs muss entschieden
+// sein — der Wolf von vorn mit dem Kopf rechts, 332,5°, stand unter Stand 2, die Referenz trägt ihn links)
+const SICHT_STAND = 3;
+// die Note der Gestalt, unter der eine Sicht nicht ins Gedächtnis geht: „Back to the Feature“ (arXiv 2609.06726, 2026) verwirft
+// Kandidaten unter IoU 0,2 — gemerkt wird erst das Doppelte, eine Sicht, die das Werk von der Seite der Referenz trägt
+const SICHT_DECKUNG_MIN = 0.4;
+function sichtSchluessel({ ref, rahmen = null, kopf = null, art = null, preset = null }) {
+    return [String(ref || "-").slice(0, 16), rahmen ? rahmen.join(",") : "-", kopf ? `kopf ${kopf.join(",")}` : "-", art || "-", preset || "-", `v${SICHT_STAND}`].join("|"); // prettier-ignore
+}
+// gilt ein Schlüssel des Gedächtnisses dem Sucher dieses Stands? (die anderen fallen beim Schreiben)
+const sichtGilt = (k) => String(k).endsWith(`|v${SICHT_STAND}`);
+// DER KOPF IM FOTO (`--kopf x,y` in Bruchteilen des Bilds): sagt der Suche, wohin das Werk schaut — auch für eine Referenz von hinten
+function kopf(text) {
+    if (text == null || text === "") return null;
+    const v = String(text).split(",").map(Number);
+    if (v.length !== 2 || v.some((x) => !(x >= 0 && x <= 1))) throw new Error(`studio reihe --kopf: „${text}“ — erwartet x,y in 0 … 1, der Kopf des Motivs in der Referenz`); // prettier-ignore
+    return v;
 }
 // die Stunde der Adresse (huelle `uhrDerAdresse`): nennt die Adresse keine, trägt die Reihe ihre — die Heimat nimmt sie ihr dann nicht
 function uhrInAdresse(query, uhr) {
@@ -718,6 +780,13 @@ function selbsttest() {
     if (ab.map((x) => x.was).join(",") !== "STUNDE,PHASE,WAHL,SICHT w.jpg") f.push(`Abweichungen ${ab.map((x) => x.was).join(",")} statt STUNDE,PHASE,WAHL,SICHT w.jpg`); // prettier-ignore
     if (!/keine Zahl/.test(bedingungZeile(b0, ab, 1).text) || bedingungZeile(b0, [], 1).rot) f.push("die Fußzeile der Bedingung nennt die Abweichung nicht");
     if (sichtSchluessel({ ref: "ab", art: "kreatur", preset: "wolf" }) === sichtSchluessel({ ref: "ab", art: "kreatur", preset: "fuchs" })) f.push("der Schlüssel der Sicht trennt die Presets nicht"); // prettier-ignore
+    // vorn und hinten: ein Eintrag des alten Suchers gilt nicht, der Kopf im Foto trennt die Schlüssel, die Zeile nennt den Rücken
+    if (sichtGilt("abc|-|-|kreatur|wolf|v1") || !sichtGilt(sichtSchluessel({ ref: "ab" }))) f.push("ein Eintrag des alten Suchers gilt noch");
+    if (sichtSchluessel({ ref: "ab", kopf: [0.3, 0.4] }) === sichtSchluessel({ ref: "ab" })) f.push("der Kopf im Foto trennt die Schlüssel nicht");
+    if (!/von hinten.*NICHT GEMERKT/.test(sichtSeite({ gemerkt: false, merkbar: false, deckungGestalt: 0.6, seite: { vorn: -0.92, kopf: null, ok: false } }))) f.push("die Zeile nennt die Sicht von hinten nicht"); // prettier-ignore
+    if (!/unter 0,4/.test(sichtSeite({ gemerkt: false, merkbar: false, deckungGestalt: 0.31, seite: { vorn: 0.8, kopf: null, ok: true } }))) f.push("die Zeile nennt die zu kleine Deckung nicht"); // prettier-ignore
+    if (!/entscheidet die Seite nicht/.test(sichtSeite({ gemerkt: false, merkbar: false, deckungGestalt: 0.6, seite: { vorn: 0.8, kopf: null, ok: true, entschieden: false, jeSeite: { links: 0.58, rechts: 0.6 } } }))) f.push("die Zeile nennt die unentschiedene Seite nicht"); // prettier-ignore
+    if (JSON.stringify(kopf("0.3,0.25")) !== "[0.3,0.25]") f.push("--kopf liest sich nicht");
     if (uhrInAdresse("art=wolf", 0.31) !== "art=wolf&uhr=0.31" || uhrInAdresse("uhr=mittag", 0.31) !== "uhr=mittag" || uhrInAdresse("a=1", null) !== "a=1") f.push("die Uhr in der Adresse"); // prettier-ignore
     for (const c of [EINPASSEN_CODE, ZEICHNEN_CODE, massPlan("@kasten,@streckung,@schwebe,@dreiecke").code]) {
         try {
@@ -729,4 +798,4 @@ function selbsttest() {
     return f;
 }
 
-module.exports = { selbsttest, KERN, WERK_FINDEN, EINPASSEN_CODE, ZEICHNEN_CODE, rahmen, zeile, MASSE, massPlan, sichtSchluessel, uhrInAdresse, bedingungVergleich, bedingungZeile }; // prettier-ignore
+module.exports = { selbsttest, KERN, WERK_FINDEN, EINPASSEN_CODE, ZEICHNEN_CODE, rahmen, kopf, zeile, MASSE, massPlan, sichtSchluessel, sichtGilt, SICHT_DECKUNG_MIN, uhrInAdresse, bedingungVergleich, bedingungZeile }; // prettier-ignore
