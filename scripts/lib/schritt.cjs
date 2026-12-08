@@ -215,14 +215,24 @@ const blattZahl = (s) => {
     const m = /-?\d[\d\s  ]*(?:[.,]\d+)?/.exec(String(s == null ? "" : s));
     return m ? Number(m[0].replace(/[\s  ]/g, "").replace(",", ".")) : NaN;
 };
-// ist `ist` im Soll? „≤ 0,25“ · „< 33“ · „≥ 9“ · „> 0“ · „= 0“ (ohne Vergleich: gleich) — null, wenn eins von beiden keine Zahl trägt
+// das Soll in Teilen (tuer7): der Vergleich („≤ · < · ≥ · > · =“, ohne: gleich), seine Zahl und wie eine Zelle daneben zur Zahl wird —
+// „ja · nein“ zählen 1 · 0 (bis hier stand „ja“ ohne Urteil: „Nerv provoziert feuert | ja | ja | ja“ war in keiner Mappe grün)
+const RICHTUNG = Object.freeze({ ja: /^(ja|yes|true|an)$/i, nein: /^(nein|no|false|aus)$/i });
+const sollBool = (x) => (RICHTUNG.ja.test(String(x == null ? "" : x).trim()) ? 1 : RICHTUNG.nein.test(String(x == null ? "" : x).trim()) ? 0 : NaN); // prettier-ignore
+function sollTeile(soll) {
+    const s = zeichenHeil(soll).trim();
+    const v = /^(≤|<|≥|>|=)?/.exec(s)[1] || "=";
+    const rest = s.replace(/^(≤|<|≥|>|=)\s*/, "");
+    const zahl = Number.isFinite(sollBool(rest)) ? sollBool : blattZahl;
+    return { v, a: zahl(rest), zahl };
+}
+const sollVergleich = (v, b, a) => ({ "≤": b <= a, "<": b < a, "≥": b >= a, ">": b > a, "=": b === a })[v];
+// ist `ist` im Soll? „≤ 0,25“ · „< 33“ · „≥ 9“ · „> 0“ · „= 0“ (ohne Vergleich: gleich) · „ja“ — null, wenn eins von beiden keine Zahl trägt
 function sollErfuellt(soll, ist) {
-    const s = String(soll || "").trim();
-    const v = /^(≤|<=|<|≥|>=|>|=)?/.exec(s)[1] || "=";
-    const a = blattZahl(s);
-    const b = blattZahl(ist);
+    const { v, a, zahl } = sollTeile(soll);
+    const b = zahl(ist);
     if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
-    return { "≤": b <= a, "<=": b <= a, "<": b < a, "≥": b >= a, ">=": b >= a, ">": b > a, "=": b === a }[v];
+    return sollVergleich(v, b, a);
 }
 // DAS WISSEN AM ORT (tuer5 8.12.; Wort des Koordinators: „Das Wissen eines Kopfs ist eine Funktion der Linie und nicht des Zufalls, wer
 // zuletzt landete“ — Basis-Köpfe mit Buchung 0 von 4: leib1 · schnee8 · patina7 · ferne1 maßen im K, keiner nannte die Sprosse; eine Lehre
@@ -287,10 +297,12 @@ function nutzwertAus(rumpf) {
     if (!m) return null;
     return { macher: m[1], kriterien: m[2].split(" · ").map((k) => /^(.+) G (\d+(?:[.,]\d+)?)$/.exec(k.trim())).filter(Boolean).map((x) => ({ kriterium: x[1].trim(), g: Number(x[2].replace(",", ".")) })) }; // prettier-ignore
 }
-// der Rumpf mit der Zeile (rein): steht schon eine NUTZWERT-Zeile, bleibt er; sonst vor die Fußzeilen (Co-Authored-By …), sonst ans Ende
-function rumpfMitNutzwert(text, zeile) {
+// der Rumpf mit der Zeile (rein): steht schon eine Zeile ihrer Art (`schon`), bleibt er; sonst vor die Fußzeilen (Co-Authored-By …), sonst
+// ans Ende — NUTZWERT (tuer5) und HALB (tuer7, `landeRichtung`)
+const rumpfMitNutzwert = (text, zeile) => rumpfMit(text, zeile, NUTZWERT_ZEILE);
+function rumpfMit(text, zeile, schon) {
     const t = String(text || "").replace(/\s+$/, "");
-    if (!zeile || NUTZWERT_ZEILE.test(t)) return t;
+    if (!zeile || schon.test(t)) return t;
     const i = t.search(/\n(?:Co-Authored-By|Signed-off-by):/i);
     if (i < 0) return `${t}${t.includes("\n") ? "\n" : "\n\n"}${zeile}`;
     return `${t.slice(0, i).replace(/\s+$/, "")}\n${zeile}\n\n${t.slice(i + 1)}`;
@@ -584,21 +596,52 @@ function kRundeSetzen(e, blatt) {
     const neu = !R.length || (e.zugSeitK && R.length < SCHRITT.versucheMax) ? [...R, blatt] : [...R.slice(0, -1), blatt];
     return { kRunden: neu, zugSeitK: false };
 }
-// (rein) DIE NÄCHSTE RUNDE STATT A: `s` der Stand des Machers (`schrittBild`), `rot` die roten Zeilen seiner Mappe (scripts/lib/mappe.cjs
-// `mappeSoll`) → null (A geht, alles im Soll) · { weiter: true, text } (Runde n + 1: R — was fehlt) · { weiter: false, rest } (nach K3:
-// A geht, der Rest steht offen beim Namen). Band: Deming 1986 (PDCA — Check ohne Act ist kein Zyklus); Boehm 1988 (Spirale: jede Runde
-// endet an ihrem Ziel, sonst die nächste); champion.md DIE RUNDE R → K
-function rundeWeiter(s, rot = []) {
+// DIE LANDUNG IST EINE FUNKTION DER RICHTUNG, NICHT DES ZIELS (tuer7 8.12.; Schöpfer ≈ 23:0x: „ob wir nicht mehr landen, auch wenn die
+// Zwischenstufe schon besser ist als die Gegenwart“ — bis hier verweigerten `lande` und `schritt A` nach K1 außer Soll bis K3 (netz1
+// c0c6925d): leistung2 p95 63,3 → 41,4 ms, Neuaufnahmen 88 → 0, vier Zeilen besser, keine schlechter — ungelandet, sein heißer Tausch
+// hielt die Welt). Band: Google eng-practices 2019 („approve once it definitely improves … there is no perfect code, only better code“);
+// DORA 2023 (Vorlaufzeit elite < 1 Tag: kleine Schübe statt eines gehaltenen großen). Die Runden zählen weiter (K1 · K2 · K3 als Spalten
+// der Mappe, `kRundeSetzen`), sie sperren nie.
+// (rein) DER NERV DER RICHTUNG, O(1) je Zeile — [Größe, Soll, vorher, nachher] → { richtung: "besser" | "gleich" | "schlechter", imSoll,
+// weg } oder null (ohne Zahl, die Zeile „ohne Sprosse“). Die Richtung kommt aus dem Vergleich des Solls: „≤ · <“ kleiner ist besser,
+// „≥ · >“ größer, „=“ (ohne Vergleich) näher am Soll; „ja · nein“ zählen 1 · 0. Schlechter heißt WEITER VOM SOLL ALS VORHER — eine Zahl
+// im Soll ist nie schlechter (das Soll ist der Vertrag). `weg`: der Anteil des Wegs vorher → Soll, den nachher ging (0–1)
+let richtungMutante = null; // „blind“: die Richtung des Solls fällt (größer ist immer besser) — der Selbsttest muss sie sehen
+function richtungZeile(z) {
+    if (!Array.isArray(z) || OHNE_SPROSSE.test(String(z[0] || "").trim())) return null;
+    const { v: v0, a, zahl } = sollTeile(z[1]);
+    const v = richtungMutante === "blind" ? "≥" : v0;
+    const [vor, nach] = [zahl(z[2]), zahl(z[3])];
+    if (![a, vor, nach].every(Number.isFinite)) return null;
+    const imSoll = sollVergleich(v, nach, a);
+    const abstand = (x) => (v === "≤" || v === "<" ? Math.max(0, x - a) : v === "≥" || v === ">" ? Math.max(0, a - x) : Math.abs(x - a));
+    const dVor = abstand(vor);
+    const dNach = imSoll ? 0 : abstand(nach);
+    const richtung = dNach < dVor ? "besser" : dNach > dVor && !imSoll ? "schlechter" : "gleich";
+    return { richtung, imSoll, weg: dVor > 0 ? Math.max(0, Math.min(1, (dVor - dNach) / dVor)) : imSoll ? 1 : 0 };
+}
+// (rein) DAS URTEIL DER RICHTUNG über ein Soll-Ist → { je, schlechter: [Satz], offen: [Satz mit Prozent des Wegs], imSoll, gezaehlt }
+function richtungK(zeilen) {
+    const Z = (zeilen || []).filter(Array.isArray);
+    const je = Z.map(richtungZeile);
+    const satz = (i) => `${Z[i][0]} ${Z[i][2]} → ${Z[i][3]} (Soll ${Z[i][1]})`;
+    const schlechter = je.flatMap((r, i) => (r && r.richtung === "schlechter" ? [satz(i)] : []));
+    const offen = je.flatMap((r, i) => (r && !r.imSoll && r.richtung !== "schlechter" ? [`${satz(i)} ${Math.floor(r.weg * 100)} % des Wegs`] : [])); // prettier-ignore
+    return { je, schlechter, offen, imSoll: je.filter((r) => r && r.imSoll).length, gezaehlt: je.filter(Boolean).length };
+}
+// (rein) DIE LANDUNG NACH DER RICHTUNG: `s` der Stand des Machers (`schrittBild`), `rot` die roten Zeilen seiner Mappe, `autor` sein Name
+// → null (ohne Soll-Ist — das verweigert schon `sprungFehlt` an der Tür — oder alles im Soll) · { nein: true, text } (eine Zeile schlechter:
+// zurücknehmen oder heilen) · { halb: true, zeile } (gleich oder besser, nicht ganz im Soll: die Zeile „HALB <autor>: …“ kommt in den
+// Rumpf, die roten Zeilen offen beim Namen mit dem Prozent ihres Wegs; die Sprosse bucht erst, wenn ihre Wort-Zellen im Soll stehen)
+const HALB_ZEILE = /^HALB \S+: /m;
+function landeRichtung(s, rot = [], autor = "") {
     const K = s && s.blaetter && s.blaetter.K;
-    if (!K || !Array.isArray(K.zeilen)) return null; // ohne Soll-Ist weigert sich A schon (`sprungFehlt`)
-    // eine Tür ohne Zähler (ihr Code ist älter als die Runden, bis zu ihrer nächsten Übergabe) kann keine Runde nennen: die Antwort sagt es, hält nie ewig
-    if (!Array.isArray(s.kRunden) && ((K.rot || []).length || rot.length)) return { weiter: false, runde: 0, rest: ["die Tür zählt noch keine Runden (ihr Code ist älter) — die Runde gilt ab ihrer nächsten Übergabe"] };
-    const runde = Math.max(1, ((s && s.kRunden) || []).length);
-    const zahlen = (K.rot || []).map(([i]) => K.zeilen[i]).filter(Boolean).map((z) => `${z[0]} ${z[3]} (Soll ${z[1]})`);
-    const offen = [...zahlen, ...rot];
+    if (!K || !Array.isArray(K.zeilen)) return null;
+    const r = richtungK(K.zeilen);
+    if (r.schlechter.length) return { nein: true, text: `${r.schlechter.length === 1 ? "eine Zeile ist" : `${r.schlechter.length} Zeilen sind`} schlechter als vorher: ${r.schlechter.join(" · ")} — nimm zurück oder heile, dann landet der Kopf in jeder Runde` }; // prettier-ignore
+    const offen = [...r.offen, ...rot];
     if (!offen.length) return null;
-    if (runde >= SCHRITT.versucheMax) return { weiter: false, runde, rest: offen };
-    return { weiter: true, runde, text: `Runde ${runde + 1}: R — ${offen.join(" · ")} (${zahlen.length ? `K${runde} steht nicht ganz im Soll` : `K${runde} im Soll, die Mappe trägt rote Zeilen`}; erst nach K${SCHRITT.versucheMax} geht A mit dem Rest offen)` }; // prettier-ignore
+    return { halb: true, zeile: `HALB ${autor || "?"}: ${r.imSoll} von ${r.gezaehlt} Zeilen im Soll, keine schlechter · offen: ${offen.join(" · ")}`.slice(0, 900) }; // prettier-ignore
 }
 function schrittFortRoh(e, ev, jetzt, dauern, macher = false, innen = false) {
     // `frisch`: eine neue Aufgabe — Blätter und Verlauf der alten fallen; sonst reisen sie mit, der Verlauf nimmt den Buchstaben auf
@@ -1111,21 +1154,38 @@ function schrittSelbsttest() {
     zp("p3", { art: "tausch" });
     const pw3 = praesentWort("p3", schrittBild(pm, {}, t, {}, brief).p3, "RADEON");
     if (vorP || !pw || pw.an.join() !== "koordinator@RADEON" || !/^ZWISCHENPRÄSENTATION p1 → R \(IPER\) · Ort „Markt Daetert p95 71,6 → ≤ 33 ms“ · I 1 M · 1 W: Bild je Buch → ≤ 33 ms · P Pfad 2 aus 2 Kombinationen: Takt = nach Budget · E I 27 ↔ II 12/.test(pw.text) || pw.um !== praesentWort("p1", schrittBild(pm, {}, t + 60e3, {}, brief).p1, "RADEON").um) f.push(`die Zwischenpräsentation: ${JSON.stringify([vorP, pw])}`); // prettier-ignore
-    // (netz1) DIE RUNDEN: K1 außer Soll → A verweigert „Runde 2: R“; ein Zug, K2 → „Runde 3“; ein K ohne Zug ersetzt die Runde; nach K3
-    // geht A mit dem Rest; „<=“ und „->“ bleiben ihr Zeichen
+    // (netz1) DIE RUNDEN ZÄHLEN: ein K ohne Zug ersetzt die Runde, nach einem Zug die nächste, höchstens drei; „<=“ und „->“ bleiben ihr Zeichen
+    // (tuer7) DIE RICHTUNG LANDET: K1 außer Soll und besser → halb mit Prozent; eine Zeile weiter vom Soll → verweigert; alles im Soll → frei;
+    // leistung2s echtes K1 (Mappe 8.12. 22:54, 55d86f7c) landet halb; die Mutante „blind“ (Richtung des Solls fällt) wird rot
     {
         const kb = (n) => ({ zeilen: [["Leiber", "<= 1", "3", String(n)]] });
         let r = schrittFortRoh({ buchstabe: "R", zeile: "", seit: t, aufgabe: t, versuche: 0, an: [], verlauf: "IPER", blaetter: {} }, { buchstabe: "K", zeile: "k", blatt: kb(3) }, t, {}).e; // prettier-ignore
-        const w1 = rundeWeiter(r);
+        const w1 = landeRichtung(r, [], "p1");
         r = schrittFortRoh(r, { buchstabe: "K", zeile: "k", blatt: kb(2) }, t, {}).e; // ohne Zug: dieselbe Runde
         const n1 = r.kRunden.length;
         r = schrittFortRoh(r, { zug: false }, t, {}).e;
         r = schrittFortRoh(r, { buchstabe: "K", zeile: "k", blatt: kb(2) }, t, {}).e;
-        const w2 = rundeWeiter(r);
-        r = schrittFortRoh(schrittFortRoh(r, { art: "tausch" }, t, {}).e, { buchstabe: "K", zeile: "k", blatt: kb(2) }, t, {}).e;
-        const w3 = rundeWeiter(r, ["fehlt: Studio-Bild neben Referenz"]);
-        const gut = rundeWeiter({ blaetter: { K: blattNorm("K", kb(1)).blatt }, kRunden: [1] });
-        if (!w1 || !/^Runde 2: R — Leiber 3 \(Soll ≤ 1\)/.test(w1.text) || n1 !== 1 || !w2 || !/^Runde 3: R/.test(w2.text) || !w3 || w3.weiter || r.kRunden.length !== 3 || w3.rest.length !== 2 || gut !== null) f.push(`die Runden: ${JSON.stringify([w1, n1, w2, w3, gut])}`); // prettier-ignore
+        const w2 = landeRichtung(r, [], "p1");
+        r = schrittFortRoh(schrittFortRoh(r, { art: "tausch" }, t, {}).e, { buchstabe: "K", zeile: "k", blatt: kb(4) }, t, {}).e;
+        const w3 = landeRichtung(r, ["fehlt: Studio-Bild neben Referenz"], "p1");
+        const gut = landeRichtung({ blaetter: { K: blattNorm("K", kb(1)).blatt }, kRunden: [1] }, [], "p1");
+        if (w1 !== null && !w1.halb) f.push(`gleich und außer Soll landet nicht halb: ${JSON.stringify(w1)}`);
+        if (!w2 || !w2.halb || w2.zeile !== "HALB p1: 0 von 1 Zeilen im Soll, keine schlechter · offen: Leiber 3 → 2 (Soll ≤ 1) 50 % des Wegs" || n1 !== 1 || r.kRunden.length !== 3) f.push(`die Richtung (besser, außer Soll): ${JSON.stringify([w2, n1, r.kRunden.length])}`); // prettier-ignore
+        if (!w3 || !w3.nein || !/^eine Zeile ist schlechter als vorher: Leiber 3 → 4 \(Soll ≤ 1\)/.test(w3.text) || gut !== null) f.push(`die Richtung (schlechter, im Soll): ${JSON.stringify([w3, gut])}`); // prettier-ignore
+        const L2 = blattNorm("K", blattText("K", "ohne Sprosse | same.entfaltung.schirm#1 traegt kein Wort | — | — ; Neuaufnahmen je 100 Bilder | ≤ 5 | 88 | 0 ; p95 Markt Daetert | ≤ 33 ms | 63.3 | 41.4 ; bild-kosten je Bild | ≤ 16 ms | 16.76 | 11.76 ; geometrie-arena ruhend ms je Bild | ≤ 1 ms | 4.23 | 3.26 ; Zeilen Nerv v2 im Bruch-Buch | 0 | 2 | 0 ; Nerv provoziert feuert | ja | ja | ja").roh).blatt; // prettier-ignore
+        const l2 = landeRichtung({ blaetter: { K: L2 } }, [], "leistung2");
+        if (!l2 || !l2.halb || l2.zeile !== "HALB leistung2: 4 von 6 Zeilen im Soll, keine schlechter · offen: p95 Markt Daetert 63.3 → 41.4 (Soll ≤ 33 ms) 72 % des Wegs · geometrie-arena ruhend ms je Bild 4.23 → 3.26 (Soll ≤ 1 ms) 30 % des Wegs") f.push(`leistung2s K1 landet nicht halb: ${JSON.stringify(l2)}`); // prettier-ignore
+        const g = (soll, vor, nach) => (richtungZeile(["x", soll, vor, nach]) || {}).richtung;
+        if (g("≥ 9", "5", "7") !== "besser" || g("≥ 9", "7", "5") !== "schlechter" || g("= 0", "2", "-3") !== "schlechter" || g("ja", "nein", "ja") !== "besser" || g("ja", "ja", "nein") !== "schlechter" || g("≤ 5", "1", "4") !== "gleich" || g("≤ 33 ms", "—", "41") !== undefined || sollErfuellt("ja", "ja") !== true || sollErfuellt("= nein", "ja") !== false || sollErfuellt("<= 33 ms", "33") !== true || sollErfuellt("< 33", "33") !== false) f.push("die Richtung je Vergleich (≥ · = · ja · im Soll · ohne Zahl) oder das Soll mit „ja“ stimmt nicht"); // prettier-ignore
+        richtungMutante = "blind";
+        try {
+            const m = landeRichtung({ blaetter: { K: L2 } }, [], "leistung2");
+            if (!m || !m.nein) f.push("Mutante „blind“ (die Richtung des Solls fällt) blieb grün — der Nerv der Richtung sieht sie nicht");
+        } finally {
+            richtungMutante = null;
+        }
+        const rumpf = rumpfMit("a · 1 → 2\n\nb\n\nCo-Authored-By: X <x@y>", w2.zeile, HALB_ZEILE);
+        if (!/\nHALB p1: 0 von 1 .*\n\nCo-Authored-By: X/.test(rumpf) || rumpfMit(rumpf, "HALB p1: neu", HALB_ZEILE) !== rumpf) f.push(`die Zeile HALB im Rumpf: ${rumpf}`); // prettier-ignore
         if (blattNorm("I", blattText("I", "M Kitz | 0 -> <= 1 ; Q Clutton-Brock 1982 | 8 Wochen").roh).blatt.zeilen[0][2] !== "0 → ≤ 1") f.push("„<=“ und „->“ verlieren ihr Zeichen im Blatt"); // prettier-ignore
     }
     // (netz1) mit der Mappe trägt das Wort ihren Pfad und die Summen — die gekürzten Zeilen der Blätter fallen
@@ -1379,4 +1439,4 @@ function geraetWeckSelbsttest(m = null) {
     return f;
 }
 
-module.exports = { ORT, sprossenAmOrt, sprosseText, kOhneSprosse, OHNE_SPROSSE, nutzwertZeile, nutzwertAus, rumpfMitNutzwert, eStartzeilen, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, geraetKachel, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, rundeWeiter, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme }; // prettier-ignore
+module.exports = { ORT, sprossenAmOrt, sprosseText, kOhneSprosse, OHNE_SPROSSE, nutzwertZeile, nutzwertAus, rumpfMitNutzwert, eStartzeilen, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, geraetKachel, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, landeRichtung, rumpfMit, HALB_ZEILE, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme }; // prettier-ignore

@@ -150,14 +150,17 @@ function kopfRumpf(root, autor, kopf = "") {
     const was = taten.length ? [`--since=@${Math.floor(ab - RUMPF.stundenVor * 3600)}`, ...(kopf ? [kopf] : []), "origin/welt"] : ["-1", kopf];
     return kopfAus(taten.map((t) => t.h), g(["log", "--no-merges", "--format=%x01%H%x02%B", ...was]), kopf);
 }
-// (rein) DAS SOLL-IST JE RUNDE: Größe · Soll · vorher · K1 · K2 · K3 (je Runde ihr „nachher“, grün im Soll, rot daneben)
+// (rein) DAS SOLL-IST JE RUNDE: Größe · Soll · vorher · K1 · K2 · K3 (je Runde ihr „nachher“, grün im Soll, rot daneben) · Richtung der
+// letzten Runde (tuer7, `richtungZeile`: „besser 72 %“ des Wegs zum Soll · „gleich“ · „schlechter“ rot — nur sie hält die Landung)
 function rundenTabelle(K, runden) {
-    const { sollErfuellt } = require("./schritt.cjs");
+    const { sollErfuellt, richtungZeile } = require("./schritt.cjs");
     const R = runden && runden.length ? runden : [K];
-    const kopf = `<tr><th>Größe</th><th>Soll</th><th>vorher</th>${R.map((_, i) => `<th>K${i + 1}</th>`).join("")}</tr>`;
+    const kopf = `<tr><th>Größe</th><th>Soll</th><th>vorher</th>${R.map((_, i) => `<th>K${i + 1}</th>`).join("")}<th>Richtung</th></tr>`;
     const zeilen = (K.zeilen || []).map((z) => {
         const je = R.map((r) => ((r.zeilen || []).find((x) => x[0] === z[0]) || [])[3]);
-        return `<tr><td>${esc(z[0])}</td><td>${esc(z[1])}</td><td>${esc(z[2])}</td>${je.map((v) => { const o = v == null ? null : sollErfuellt(z[1], v); return `<td class="${o === true ? "gut" : o === false ? "rot" : ""}">${esc(v == null ? "—" : v)}</td>`; }).join("")}</tr>`; // prettier-ignore
+        const ri = richtungZeile(z);
+        const richtung = !ri ? "<td>—</td>" : `<td class="${ri.richtung === "schlechter" ? "rot" : ri.richtung === "besser" ? "gut" : ""}">${ri.richtung}${ri.imSoll ? "" : ` ${Math.floor(ri.weg * 100)} %`}</td>`; // prettier-ignore
+        return `<tr><td>${esc(z[0])}</td><td>${esc(z[1])}</td><td>${esc(z[2])}</td>${je.map((v) => { const o = v == null ? null : sollErfuellt(z[1], v); return `<td class="${o === true ? "gut" : o === false ? "rot" : ""}">${esc(v == null ? "—" : v)}</td>`; }).join("")}${richtung}</tr>`; // prettier-ignore
     });
     return `<table>${kopf}${zeilen.join("")}</table>`;
 }
@@ -180,7 +183,7 @@ function mappeHtml(autor, s, { bilder = [], rumpf = null, soll = mappeSoll(s, bi
         if (!x) return `<section><h2>${b} · ${name[b]}</h2><p class="rot">fehlt</p></section>`;
         const unter = b === "I" && x.quelle ? `<p>Quelle: ${esc(x.quelle.join(" | "))}${x.referenz ? ` · Referenz ${esc(x.referenz)}` : ""}</p>` : "";
         const runden = b === "K" ? (s && s.kRunden) || [] : [];
-        const sum = b === "K" && runden.length ? `Runde ${runden.length} von 3 · ${x.summe || ""}` : x.summe || "";
+        const sum = b === "K" && runden.length ? `Runde ${runden.length} · ${x.summe || ""}` : x.summe || "";
         return `<section><h2>${b} · ${name[b]} <small>${esc(sum)}</small></h2>${b === "K" ? rundenTabelle(x, runden) : blattTabelle(x)}${unter}</section>`; // prettier-ignore
     };
     const fehl = soll.filter((z) => !z.ok).length;
@@ -274,7 +277,7 @@ function mappeSelbsttest() {
     const K2 = S.blattNorm("K", S.blattText("K", "Neustarts | ≤ 0 | 1 | 0").roh).blatt;
     const K1 = S.blattNorm("K", S.blattText("K", "Neustarts | ≤ 0 | 1 | 2").roh).blatt;
     const hr = mappeHtml("n1", { ...s, blaetter: { ...s.blaetter, K: K2 }, kRunden: [K1, K2] }, { bilder: [], ordner: "/b", jetzt: 0 });
-    if (!/<th>K1<\/th><th>K2<\/th>/.test(hr) || !/<td class="rot">2<\/td><td class="gut">0<\/td>/.test(hr) || !/Runde 2 von 3/.test(hr)) f.push("die Runden stehen nicht als Spalten K1 · K2 mit Urteil je Zahl");
+    if (!/<th>K1<\/th><th>K2<\/th>/.test(hr) || !/<td class="rot">2<\/td><td class="gut">0<\/td><td class="gut">besser<\/td>/.test(hr) || !/Runde 2 · /.test(hr)) f.push("die Runden stehen nicht als Spalten K1 · K2 mit Urteil je Zahl und der Richtung"); // prettier-ignore
     const P = (stern) => S.blattNorm("P", S.blattText("P", `Tausch-Ort | ${stern ? "*" : ""}Studio x | ${stern ? "" : "*"}Welt 4496`).roh).blatt;
     const wt = (p) => werktischZeile({ werktisch: "2. WERKTISCH: worlds/x neben der Referenz" }, p)[2];
     if (wt(P(false)) !== false || wt(P(true)) !== true) f.push(`Werktisch ↔ Tausch-Ort: Welt ${wt(P(false))}, Studio ${wt(P(true))} (Soll false, true)`);

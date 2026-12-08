@@ -64,13 +64,16 @@ zählt am echten Leser in der laufenden Welt — kein Prüfstand schaltet eine M
 **DIE RUNDE R → K, ECHTZEIT** (Schöpfer 7.12. ≈ 18:05: „er wechselt es nachdem kein nerv im studio feuert, er fertig iteriert hat, in
 die gesamtwelt, liesst das rot aus und geht in R1 über, danach K1, zählt hoch bis 3 … sonst verzögert sich ja alles“): R im Studio,
 bis das Werk neben der Referenz das Wort der Sprosse trägt → EIN Zug in die geteilte Welt (`tausch a b … --aus <baum>`, eine Transaktion) → das Rot dort lesen
-(Strömung, Banner, `schirm`) → R1 (heilen) → K1 (Soll-Ist) → R2 → K2 → R3 → K3. Grün in einem K: `lande`, ohne Wort an den
-Koordinator. Nach K3 noch rot: zurücktauschen, das Rot mit Zahl und Täter ins Blatt, `schritt A`, enden. Zwischen R1 und K3 fragst
-du niemanden („dein Wort entscheidet“ ist der Rückfall) — du entscheidest selbst; den Koordinator brauchst du nur für Spieler-Ort
-und Neu-Laden. Die Tür zählt die Runde ohne Ruf (der erste Tausch nach E ist R1, jeder weitere die nächste Runde). Den freien
-Sprung K → A gibt es nicht: steht ein Soll-Ist nicht ganz im Soll oder trägt deine Mappe rote Zeilen, antworten `schritt A` und
-`lande` mit der nächsten Runde („Runde 2: R — …“); jedes neue K-Blatt nach einem Zug ist K2, K3 — erst nach K3 geht A, der Rest
-steht offen beim Namen in der Mappe.
+(Strömung, Banner, `schirm`) → R1 (heilen) → K1 (Soll-Ist) → R2 → K2 → R3 → K3. Zwischen R1 und K3 fragst du niemanden („dein Wort
+entscheidet“ ist der Rückfall) — du entscheidest selbst; den Koordinator brauchst du nur für Spieler-Ort und Neu-Laden. Die Tür zählt
+die Runde ohne Ruf (der erste Tausch nach E ist R1, jeder weitere die nächste Runde; die Mappe zeigt K1 · K2 · K3 und die Richtung).
+**Die Landung ist eine Funktion der Richtung, nicht des Ziels** (Schöpfer 8.12. ≈ 23:00: „ob wir nicht mehr landen, auch wenn die
+Zwischenstufe schon besser ist als die Gegenwart“): steht jede Zeile deines K gleich oder besser als vorher (keine weiter vom Soll,
+das Bild gleich oder besser), landest du in JEDER Runde mit `lande` — ganz im Soll als Kopf, sonst als ehrliches „halb“: `lande`
+schreibt die Zeile `HALB <macher>: n von m im Soll · offen: <Zeile> <Prozent des Wegs> …` in den Rumpf, die Sprosse bucht erst, wenn
+ihre Wort-Zellen im Soll stehen, der Rest steht offen beim Namen. Verweigert wird nur eine Zeile, die schlechter wurde
+(zurücktauschen oder heilen), ein Siegel im Betreff oder ein fehlendes K. Nach K3 noch schlechter: zurücktauschen, das Rot mit Zahl und
+Täter ins Blatt, `schritt A`, enden.
 
 **DER NERV DER ZELLE — DIE RATSCHE** (Schöpfer 8.12. ≈ 20:15: „teil des machers ist der zelle die er baut, auch einen passiven
 nerv zu integrieren, damit wir nicht rückschritte haben, wie eine ratsche, aber passiv, nichts kostend“): jede Zelle, die du baust,

@@ -12170,12 +12170,15 @@ async function landeBefehl() {
         const nein = halterNein("lande", zug);
         if (nein) rot(nein);
     }
-    // DIE NÄCHSTE RUNDE STATT DER LANDUNG (netz1, scripts/lib/schritt.cjs `rundeWeiter`): steht das Soll-Ist nicht ganz im Soll oder trägt
-    // die Mappe rote Zeilen, ist die Antwort die nächste Runde — erst nach K3 landet der Kopf mit dem Rest offen beim Namen
+    // DIE LANDUNG IST EINE FUNKTION DER RICHTUNG (tuer7, scripts/lib/schritt.cjs `landeRichtung`; bis hier die Runden-Sperre netz1 c0c6925d,
+    // sie hielt leistung2s p95 63,3 → 41,4 ms bis K3 im Baum): wurde eine Zeile des Soll-Ist schlechter, endet lande hier; sind alle gleich
+    // oder besser und nicht alle im Soll, landet der Kopf in JEDER Runde als ehrliches „halb“ — die Zeile HALB mit dem Prozent je roter
+    // Zeile kommt in den Rumpf (unten, mit NUTZWERT)
+    let halb = null;
     if (/\d$/.test(String(autor))) {
-        const r = await rundeNein(autor, Number(gitRuf("config", "--get", "werkbank.welt").stdout.trim()) || PORT);
-        if (r && r.weiter) rot(`lande verweigert — ${r.text}`);
-        if (r) console.log(`LANDE · RUNDE ${r.runde} von 3 vorbei — der Kopf landet, offen beim Namen: ${r.rest.join(" · ")}`);
+        const r = await richtungNein(autor, Number(gitRuf("config", "--get", "werkbank.welt").stdout.trim()) || PORT);
+        if (r && r.nein) rot(`lande verweigert — ${r.text}`);
+        if (r && r.halb) (halb = r.zeile), console.log(`LANDE · ${r.zeile}`);
     }
     if (index) {
         console.log(index);
@@ -12189,15 +12192,18 @@ async function landeBefehl() {
     {
         const S = require("./lib/schritt.cjs");
         const zeile = S.nutzwertZeile(autor, eBlatt);
-        const rumpf = g("log", "-1", "--format=%B").stdout;
-        if (zeile && !/^NUTZWERT /m.test(rumpf) && gitDa("merge-base", "--is-ancestor", "HEAD", "origin/welt").status !== 0) {
+        const rumpf = g("log", "-1", "--format=%B").stdout.replace(/\s+$/, "");
+        // (tuer7) mit ihr die Zeile HALB (`landeRichtung`): die roten Zeilen offen beim Namen mit dem Prozent ihres Wegs — EIN amend für beide
+        const neu = S.rumpfMit(S.rumpfMitNutzwert(rumpf, zeile), halb, S.HALB_ZEILE);
+        if (neu !== rumpf && gitDa("merge-base", "--is-ancestor", "HEAD", "origin/welt").status !== 0) {
             const tmp = path.join(require("os").tmpdir(), `lande-nutzwert-${autor}.txt`);
-            fs.writeFileSync(tmp, S.rumpfMitNutzwert(rumpf, zeile) + "\n");
+            fs.writeFileSync(tmp, neu + "\n");
             const c = gs("commit", "-q", "--amend", "-F", tmp);
             fs.rmSync(tmp, { force: true });
-            if (c.status !== 0) rot(landeSchlossZeile(c) || `die Zeile NUTZWERT kam nicht in den Rumpf: ${gitZeile(c)}`);
-            console.log(`LANDE · ${zeile.slice(0, 200)}`);
-        } else if (!zeile) console.log("LANDE · NUTZWERT: die Tür nennt kein E-Blatt dieses Machers — der Rumpf trägt keine Zeile, der nächste Brief des Buchs keine Startzeile"); // prettier-ignore
+            if (c.status !== 0) rot(landeSchlossZeile(c) || `die Zeilen NUTZWERT · HALB kamen nicht in den Rumpf: ${gitZeile(c)}`);
+            if (zeile && !/^NUTZWERT /m.test(rumpf)) console.log(`LANDE · ${zeile.slice(0, 200)}`);
+        }
+        if (!zeile) console.log("LANDE · NUTZWERT: die Tür nennt kein E-Blatt dieses Machers — der Rumpf trägt keine Zeile, der nächste Brief des Buchs keine Startzeile"); // prettier-ignore
     }
     // die Linie in den eigenen FETCH_HEAD (`--refmap=`: kein Schloss auf dem geteilten Ref)
     const hol = g("fetch", "-q", "--refmap=", "origin", "+refs/heads/welt");
@@ -19419,9 +19425,10 @@ const buchVon = (d, manifest) => {
 // DAS AUSCHECKEN IM MOMENT DER TAT (netz1, scripts/lib/wort.cjs `halterVon`): die Dateien einer Tat (`tausch`, `lande`) gegen das Wunden-Blatt
 // des Geräts (seine Bäume und die Arbeiter der Geräte im Raum) — der Satz der Verweigerung oder null; der Halter hört es im selben Augenblick
 // als Wort (Perforce: „also opened by“ steht bei beiden)
-// DIE RUNDE DES MACHERS (scripts/lib/schritt.cjs `rundeWeiter`): sein Stand an der Tür und die roten Zeilen seiner Mappe (ohne die, die A
-// selbst erst bringt: Karte, Lehre; ohne die Soll-Ist-Zeile, ihre Zahlen nennt die Runde selbst) → null | { weiter, text } | { rest }
-async function rundeNein(autor, tuer) {
+// DIE RICHTUNG DES MACHERS (tuer7, scripts/lib/schritt.cjs `landeRichtung`): sein Stand an der Tür und die roten Zeilen seiner Mappe (ohne
+// die, die A selbst erst bringt: Karte, Lehre; ohne die Soll-Ist-Zeile, ihre Zahlen nennt die Richtung selbst) → null | { nein, text } |
+// { halb, zeile } — eine rote Zeile der Mappe hält nie, sie steht offen in der Zeile HALB
+async function richtungNein(autor, tuer) {
     const S = require("./lib/schritt.cjs");
     const M = require("./lib/mappe.cjs");
     const s = ((await werkbankRuf(tuer, "/akt").catch(() => ({}))) || {}).schritte?.[autor];
@@ -19437,7 +19444,7 @@ async function rundeNein(autor, tuer) {
         const ohneStudio = /ohne Studio/i.test(String(s.werktisch || ""));
         rot = M.mappeSoll(s, M.mappeBilder(s, dateien)).filter((z) => !z.ok && !/^(A Karte|LEHRE|K Soll-Ist|R Fahrt)/.test(z.soll) && !(ohneStudio && /^Studio-Bild/.test(z.soll))).map((z) => `fehlt: ${z.soll}`); // prettier-ignore
     } catch {}
-    return S.rundeWeiter(s, rot);
+    return S.landeRichtung(s, rot, autor);
 }
 function halterNein(tat, dateien) {
     const manifest = jsonLesen("cores.manifest.json");
@@ -21221,12 +21228,12 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // der Buchstabe urteilt beim Rufer, vor jeder Tür (werk 8; Fund Radeon 7.12. 08:06: ohne Argument fragte der Ruf die Tür und stürzte
         // mit Stapel ab — „schritt: weder Buchstabe noch Zug noch Landung“)
         if (!/^[IPERKA]$/i.test(String(a[0] || ""))) throw new Absage(`schritt: ${a[0] ? `„${a[0]}“ ist kein Buchstabe` : "der Buchstabe fehlt"} — einer von I P E R K A, dann die Zeile`, { hilfe: [hilfeZu("schritt"), ...Object.entries(S.BLATT_FORM).map(([b, f]) => `  --blatt ${b}: "${f}"`)].join("\n") }); // prettier-ignore
-        // DER FREIE SPRUNG K → A FÄLLT (netz1, `rundeWeiter`): A nach einem Soll-Ist außer Soll oder mit roten Zeilen der Mappe ist die nächste
-        // Runde (R2 · K2 · R3 · K3); erst nach K3 geht A, der Rest steht offen beim Namen
+        // A NENNT DIE RICHTUNG (tuer7, `landeRichtung`; bis hier verweigerte A nach K außer Soll bis K3, netz1): A sperrt nie — ist der Kopf
+        // gleich oder besser als die Linie, sagt die Antwort, dass er als „halb“ landet; ist eine Zeile schlechter, dass der Tausch zurückgeht
         if (String(a[0]).toUpperCase() === "A" && /\d$/.test(autor)) {
-            const r = await rundeNein(autor, tuer);
-            if (r && r.weiter) throw new Absage(`schritt A verweigert — ${r.text}`, { hilfe: "" });
-            if (r) console.log(`RUNDE ${r.runde} von 3 vorbei — A geht, offen beim Namen: ${r.rest.join(" · ")}`);
+            const r = await richtungNein(autor, tuer);
+            if (r && r.nein) console.log(`A geht — ${r.text.replace(/ — nimm zurück.*$/, "")}: nimm deinen Tausch zurück, so landet der Kopf nicht`); // prettier-ignore
+            if (r && r.halb) console.log(`A geht — dein Kopf ist gleich oder besser als vorher und landet als halb mit \`lande -m "…"\` (${r.zeile})`); // prettier-ignore
         }
         // DAS BLATT DES SCHRITTS (`--blatt <datei.json | {…}>`, scripts/lib/schritt.cjs BLATT): I Pflichtenheft · P Morphkasten · E Nutzwert
         // · K Soll-Ist als Daten — die Tür normt es, die Kachel des Machers zeichnet es an jedem Gerät
