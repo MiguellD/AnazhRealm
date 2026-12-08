@@ -1,0 +1,61 @@
+{
+ "leiter": "mensch.nahrung.flur",
+ "sprosse": 2,
+ "sha": "c7bce974d274e28a9d94a39020487adb1010f89a",
+ "gelandet": true,
+ "datum": "2026-12-08T13:07:09.031Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "3044522844",
+  "saat": "anazh-realm-seed",
+  "stunde": "12:00",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "verteilung_reale_flur_ks": 0.07
+  },
+  "soll": [
+   {
+    "wort": "verteilung_reale_flur_ks",
+    "richtung": "≤",
+    "soll": 0.25,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "22460bfe14d8",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "3044522844",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 12,
+  "orte": 15,
+  "zeile": "GRÜN mensch.nahrung.flur S2: verteilung_reale_flur_ks 0.07 (≤ 0.25) · am Ort 3044522844",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: wald 3476, karten 24, spiegel 5, horizont 8, blende 28, spielZeit 7743 s)",
+  "fenster": {
+   "bild_p95_ms": 110.03,
+   "bild_max_ms": 3297.93,
+   "bilder": 861,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: wald 3476, karten 24, spiegel 5, horizont 8, blende 28, spielZeit 7743 s)",
+   "brach": [
+    "Welt steht nicht (offen: wald 3476, karten 24, spiegel 5, horizont 8, blende 28, spielZeit 7743 s)",
+    "Akt 2643 schnee3 · bild",
+    "Akt 900065 buch · lesen",
+    "Akt 2642 folge · tausch"
+   ],
+   "vram_mb": 414,
+   "heap_mb": 990.2
+  }
+ }
+}
