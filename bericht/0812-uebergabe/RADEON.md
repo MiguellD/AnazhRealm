@@ -27,9 +27,10 @@ Karte 2: 207 von 1 718. main = welt = 652ec929cce4. Die OMEN läuft seit ≈ 14:
 ## Die Schlange (nächster freier Platz, in dieser Reihenfolge)
 
 1. **schloss1** (`fuenf/fuenf-schloss1.txt`): der Tausch checkt aus, der Brief zeigt fremde Halter an Zeile-5-Dateien, Worte an ein sitzungsloses Gerät gehen an den Meister („taub“ fällt). Wartet, bis reise1 `werkbank.cjs` und mappe2 `wort.cjs` freigeben.
-2. Kupferstich der Nacht im Dorf (OMEN, Fund 1dc28119fc an `stamm/bild-himmel.js`) — Buch himmel, ohne Halter.
-3. Fachwerk-Dachneigung hängt einen Schritt hinter dem Regler (Fund 108468b86e).
-4. Buchung riss beim Landen von schnee3 (`punkte.cjs tafel-buch`) — Karte bleibt 207.
+2. **pose1** (`fuenf/fuenf-pose1.txt`): die Referenz trägt Licht und Blick, die Studio-Reihe stellt das Werk danach (sein Wort 8.12. ≈ 14:30 zum Gegenlicht bei patina1).
+3. Kupferstich der Nacht im Dorf (OMEN, Fund 1dc28119fc an `stamm/bild-himmel.js`) — Buch himmel, ohne Halter.
+4. Fachwerk-Dachneigung hängt einen Schritt hinter dem Regler (Fund 108468b86e).
+5. Buchung riss beim Landen von schnee3 (`punkte.cjs tafel-buch`) — Karte bleibt 207.
 
 ## Nicht anfassen ohne sein Wort
 
