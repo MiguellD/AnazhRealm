@@ -1,0 +1,56 @@
+{
+ "leiter": "mensch.kultur.glaube",
+ "sprosse": 1,
+ "sha": "526477a675b19c8398ab2ac28edbbce1f8a319d0",
+ "datum": "2026-12-08T08:48:23.179Z",
+ "soll": "≥ 30 % der Gläubigen im Kultbau; Festtag ≥ 3× Werktag",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.kultur.glaube S1: glaeubigen_kultbau_pct 0 (≥ 30) · festtag_x 0 (≥ 3) · am Ort 4209202968 · das Soll des Buchs reißt: glaeubigen_kultbau_pct 0 % (≥ 30) · das Soll des Buchs reißt: festtag_x 0 × (≥ 3) · Akt 2440 werk33",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "bild_p95_ms": 23.33,
+    "bild_max_ms": 142.64,
+    "bilder": 3507,
+    "sekunden": 60,
+    "vram_mb": 284.4,
+    "heap_mb": 661.3,
+    "fenster": {
+     "sauber": true
+    },
+    "quelle": "passiv: der Bild-Zeit-Ring der Welt (60 s, kein Akt, kein Tausch, kein Neu-Laden im Fenster), VRAM und Heap ohne GC — EIN Lese-Akt"
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.kultur.glaube.1.526477a6-radeon-ef73a1c6-h09.json"
+  ],
+  "koepfe": [
+   "526477a675b19c8398ab2ac28edbbce1f8a319d0"
+  ],
+  "richter": "46d881101c6a",
+  "orte": [
+   "2124744580",
+   "4014218534",
+   "4209202968"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "glaeubigen_kultbau_pct": {
+    "wert": 0,
+    "ort": "4209202968"
+   },
+   "festtag_x": {
+    "wert": 0,
+    "ort": "4209202968"
+   }
+  },
+  "akten": 36,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

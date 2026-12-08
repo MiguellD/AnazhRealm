@@ -5567,10 +5567,10 @@
    "summe": {
     "kriterien": 84,
     "sprossen": 569,
-    "heute": 80,
+    "heute": 79,
     "kern": 0,
     "kernDazu": 0,
-    "anteilHeute": 13.6,
+    "anteilHeute": 13.5,
     "anteilKern": 0
    },
    "perspektiven": [
@@ -10867,7 +10867,7 @@
        "richter": "Hauptgötter ↔ reales Phänomen der Saat ≥ 80 %"
       }
      ],
-     "heute": 1,
+     "heute": 0,
      "kern": 0,
      "fuss": "ungemessen",
      "beleg": "Rolle kirche als Region-Markbau mit 1 Bewohner (fachwerk-core.js:3696–3700, 8163); kein Ritus, kein Kalender, kein Friedhof",
@@ -20102,7 +20102,7 @@
  "summe": {
   "kriterien": 253,
   "sprossen": 1718,
-  "heute": 208,
+  "heute": 207,
   "davonKopplungen": 33,
   "kern": 1,
   "kernDazu": 1,
@@ -20117,7 +20117,7 @@
   },
   "gliederLeitern": 9,
   "beide": 88,
-  "nachwache": 120
+  "nachwache": 119
  },
  "zusammengelegt": [
   {
