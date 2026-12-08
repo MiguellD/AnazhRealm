@@ -1,0 +1,57 @@
+{
+ "leiter": "mensch.menge.bevoelkerung",
+ "sprosse": 2,
+ "sha": "594d8359555529df3189e38f6448aab14ebdaf09",
+ "gelandet": false,
+ "datum": "2026-12-08T19:16:14.214Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "594043044",
+  "saat": "anazh-realm-seed",
+  "stunde": "10:35",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "stichproben_personen_abw_m": 1.3
+  },
+  "soll": [
+   {
+    "wort": "stichproben_personen_abw_m",
+    "richtung": "≤",
+    "soll": 2,
+    "einheit": "Erd-m"
+   }
+  ],
+  "richter": "861e7c12a12c",
+  "wort": "plan/worte.json",
+  "wo": "594043044",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 9,
+  "orte": 1,
+  "zeile": "GRÜN mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 1.3 (≤ 2) · am Ort 594043044 · Akt 1047 schnee8",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 900609 schnee8 · lesen · Akt 1054 schnee8 · tausch stamm/stoff-karte.js · Akt 900608 schnee8 · lesen · Akt 900604 folge · lesen",
+  "fenster": {
+   "bild_p95_ms": 33.51,
+   "bild_max_ms": 648.26,
+   "bilder": 1952,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 900609 schnee8 · lesen",
+    "Akt 1054 schnee8 · tausch stamm/stoff-karte.js",
+    "Akt 900608 schnee8 · lesen",
+    "Akt 900604 folge · lesen"
+   ],
+   "vram_mb": 420.3,
+   "heap_mb": 787.7
+  }
+ }
+}
