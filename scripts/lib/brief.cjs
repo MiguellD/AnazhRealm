@@ -247,8 +247,95 @@ const HEIM = Object.freeze({ geraete: Object.freeze({ Radeon: 4496, OMEN: 4851 }
 // je Tür: die lebenden Macher (Schritte der Tür, ohne die, deren Heim anderswo liegt, plus die jungen Briefe mit Heim hier) und die Reihe
 // (wartende Akte + Halter); die Wahl ist die kleinste Last, bei Gleichstand dieses Gerät (das erste). `schloss`: ein anderer lebender
 // Macher, dessen Schritte aus DEMSELBEN Baum kommen (`baum` der Name, wie ihn `x-baum` trägt)
-function heimWahl(kand, briefe, neu, baum, jetzt) {
-    const istMacher = (a) => /\d$/.test(a) && a !== neu;
+// ═══ DER PLATZ LEBT NUR MIT SEINEM MACHER (tuer3 8.12.; Schöpfer ≈ 16:45: „in der masteransicht scheinen dinge aktiv zu bleiben obwohl
+// fertig, einige macher auf beiden werkbänke gleichzeitig angezeigt“) ═══ Bis hier lebte ein Platz eine Stunde nach dem letzten Kontakt
+// (HEIM.lebtS) — raum1 (gestoppt), tuer2 (gelandet) und patina4 (beendet) zählten in der Last, schnee6 nach seiner Landung, weil A an der
+// Runde scheiterte. Jetzt ist der Agent selbst das Lebenszeichen: sein Transkript (scripts/lib/haushalt.cjs `transkriptVon`) — endet es mit
+// einer Antwort ohne Werkzeug (`stop_reason` end_turn), ist der Agent fertig; schweigt es länger als PLATZ.stillMs, ist er tot. Band:
+// Kubernetes Node Lease (kubernetes.io, Leases / Node Status): die Erneuerung alle 10 s, NotReady nach 40–50 s ohne sie = das 4- bis
+// 5-Fache; die längste Erneuerung eines Agenten ist EIN Werkzeug-Ruf (Deckel 600 s) → 600 s + 2 min. Landung und `schritt A` schließen
+// den Platz ohne Warten (werkbank.cjs `platzEnde`)
+const PLATZ = Object.freeze({ stillMs: 12 * 60e3, schwanzB: 256 * 1024, merkeMs: 20e3, fensterMs: 24 * 3600e3 }); // ohne Transkript binnen 24 h urteilt der Kontakt der Tür (≤ 1 h, HEIM.lebtS)
+// (rein) das Ende eines Transkripts: die letzten Zeilen → true, wenn die jüngste Antwort des Agenten ohne Werkzeug endete
+function transkriptEndet(zeilen) {
+    for (let i = zeilen.length - 1; i >= 0; i--) {
+        let o = null;
+        try {
+            o = JSON.parse(zeilen[i]);
+        } catch {
+            continue;
+        }
+        if (o && o.type === "assistant" && o.message) return o.message.stop_reason === "end_turn";
+        if (o && o.type === "user") return false; // eine Antwort eines Werkzeugs oder ein Wort an ihn: er arbeitet
+    }
+    return false;
+}
+// (rein) `t` { ms, ende } das Transkript oder null (der Macher lebt nicht an diesem Gerät) → { lebt, grund } — ohne Transkript urteilt
+// der Kontakt der Tür wie bis hier
+function platzLebt(t, jetzt) {
+    if (!t) return { lebt: true, grund: "kein Transkript an diesem Gerät" };
+    if (t.ende) return { lebt: false, grund: `der Agent endete vor ${Math.round((jetzt - t.ms) / 60e3)} min` };
+    if (jetzt - t.ms > PLATZ.stillMs) return { lebt: false, grund: `der Agent schweigt seit ${Math.round((jetzt - t.ms) / 60e3)} min (Grenze ${PLATZ.stillMs / 60e3})` }; // prettier-ignore
+    return { lebt: true, grund: "" };
+}
+// (liest) die Transkripte der Agenten dieses Geräts, die binnen PLATZ.fensterMs schrieben → Map Name → jüngste Datei; EIN Gang über die
+// Ordner je PLATZ.merkeMs (an der Radeon 4 305 Agenten in 8 Projekten: je Name ein Gang über alle kostete > 120 s für eine Last)
+let platzIndex = null;
+function platzTranskripte(jetzt, wurzel = path.join(require("os").homedir(), ".claude", "projects")) {
+    if (platzIndex && jetzt - platzIndex.um < PLATZ.merkeMs) return platzIndex.m;
+    const m = new Map();
+    const name = require("./haushalt.cjs").haushaltName;
+    for (const p of fs.existsSync(wurzel) ? fs.readdirSync(wurzel) : [])
+        for (const s of (() => { try { return fs.readdirSync(path.join(wurzel, p)); } catch { return []; } })()) { // prettier-ignore
+            const S = path.join(wurzel, p, s, "subagents");
+            let a = [];
+            try {
+                a = fs.readdirSync(S).filter((x) => x.endsWith(".jsonl"));
+            } catch {
+                continue;
+            }
+            for (const x of a)
+                try {
+                    const f = path.join(S, x);
+                    const ms = fs.statSync(f).mtimeMs;
+                    if (jetzt - ms > PLATZ.fensterMs) continue;
+                    const n = name(JSON.parse(fs.readFileSync(f.replace(/\.jsonl$/, ".meta.json"), "utf8")).description, "").toLowerCase();
+                    if (n && (!m.has(n) || m.get(n).ms < ms)) m.set(n, { f, ms });
+                } catch {}
+        }
+    platzIndex = { um: jetzt, m };
+    return m;
+}
+// (liest) das Transkript eines Machers → { ms, ende } | null, gemerkt PLATZ.merkeMs je Name (der Wächter fragt in jedem Takt)
+const platzGemerkt = new Map();
+function platzVon(name, jetzt = Date.now()) {
+    const m = platzGemerkt.get(name);
+    if (m && jetzt - m.um < PLATZ.merkeMs) return m.v;
+    let v = null;
+    try {
+        const t = platzTranskripte(jetzt).get(String(name).toLowerCase());
+        const f = t && t.f;
+        if (f) {
+            const st = fs.statSync(f);
+            const fd = fs.openSync(f, "r");
+            const n = Math.min(st.size, PLATZ.schwanzB);
+            const b = Buffer.alloc(n);
+            fs.readSync(fd, b, 0, n, st.size - n);
+            fs.closeSync(fd);
+            v = { ms: st.mtimeMs, ende: transkriptEndet(b.toString("utf8").split("\n")), datei: f };
+        }
+    } catch {
+        v = null;
+    }
+    platzGemerkt.set(name, { um: jetzt, v });
+    return v;
+}
+const platzTot = (name, jetzt = Date.now()) => !platzLebt(platzVon(name, jetzt), jetzt).lebt;
+// (liest) die Plätze des Geräts in der Form, die `heimWahl` liest ({ macher: { um, heim } }): `um` ist das jüngere aus Brief und letzter
+// Zeile des Agenten — ein Platz, dessen Agent arbeitet, ist jung; der tote fällt an `tot`
+const plaetzeBriefe = (jetzt) => Object.fromEntries(require("./welt-boot.cjs").plaetzeLesen().map((h) => [h.macher, { um: Math.max(h.um || 0, (platzVon(h.macher, jetzt) || {}).ms || 0), heim: { geraet: h.geraet, port: h.port } }])); // prettier-ignore
+function heimWahl(kand, briefe, neu, baum, jetzt, tot = () => false) {
+    const istMacher = (a) => /\d$/.test(a) && a !== neu && !tot(a);
     const heimVon = (a) => briefe && briefe[a] && briefe[a].heim && typeof briefe[a].heim.geraet === "string" ? briefe[a].heim.geraet : null; // prettier-ignore
     const lasten = kand.map((k, i) => {
         if (!k.akt) return { ...k, last: Infinity };
@@ -289,29 +376,44 @@ function ortHalter({ ort, neu, baum, gefragt = [], lebend = [], fremd = {}, kern
     return o;
 }
 // die Ein- und Ausgabe um `heimWahl`: beide Türen fragen (`aktVon`, welt-boot.cjs), das Schloss als Absage, die Wahl in den Baum
-async function heimBestimmen({ aktVon, port, baum, neu, jetzt }) {
+async function heimBestimmen({ aktVon, port, baum, neu, jetzt, ohneOrt = false }) {
     const WL = require("./wort.cjs");
     const hierName = WL.GERAETE[WL.geraetHier()] || WL.geraetHier();
     const kand = [{ geraet: hierName, host: null, port }, ...Object.entries(HEIM.geraete).filter(([g]) => g !== hierName && HEIM.geraete[hierName]).map(([g, p]) => ({ geraet: g, host: Object.keys(WL.GERAETE).find((h) => WL.GERAETE[h] === g), port: p }))]; // prettier-ignore
     if (!port) return null;
     const gefragt = await Promise.all(kand.map((k) => aktVon(k.host, k.port, HEIM.aktMs).then((akt) => ({ ...k, akt }), (e) => ({ ...k, fehler: e.message }))));
-    let briefe = {};
-    try {
-        briefe = JSON.parse(fs.readFileSync(path.join(require("os").tmpdir(), "anazh-werk-briefe.json"), "utf8"));
-    } catch {
-        /* noch kein Brief */
-    }
-    const r = heimWahl(gefragt, briefe, neu, path.basename(baum), jetzt);
+    const briefe = plaetzeBriefe(jetzt);
+    const r = heimWahl(gefragt, briefe, neu, path.basename(baum), jetzt, (a) => platzTot(a, jetzt));
     if (r.schloss.length) {
         const s = r.schloss[0];
         throw new Absage(`brief: den Baum ${path.basename(baum)} hält ${s.autor} (${s.buchstabe}, seit ${Math.round(s.seitS / 60)} min) — zwei Macher in einem Baum tauschen und landen einander fremde Blobs; ein freier Baum mit \`--baum <pfad>\`, oder ${s.autor} endet erst (\`schritt A\`)`); // prettier-ignore
     }
     if (!r.wahl) return { wahl: null, gefragt, text: `keine Tür antwortet — ${heimLastText(r.lasten)}` };
     const wahl = { geraet: r.wahl.geraet, port: r.wahl.port, um: jetzt, macher: neu, grund: heimLastText(r.lasten).slice(0, 400) };
-    const ort = require("./welt-boot.cjs").heimSchreiben(baum, wahl);
+    // (tuer3) ein Brief ohne `--baum` aus dem Baum des Koordinators legt keinen Platz: dort arbeitet kein Macher (der Test-Brief des
+    // Koordinators 8.12. stand als „Macher ohne Brief“ an der Tür, seine Heim-Datei im Folge-Baum AnazhRealm-mp)
+    const ort = ohneOrt ? null : require("./welt-boot.cjs").heimSchreiben(baum, wahl);
     return { wahl, ort, gefragt, fern: !!r.wahl.host, text: heimLastText(r.lasten) };
 }
 
+// DIE LAST OHNE BRIEF (tuer3; `werkbank.cjs brief last`): dieselbe Frage an beide Türen wie der Brief, ohne Platz und ohne Eintrag —
+// je Tür die lebenden Macher und die Reihe, darunter beim Namen, wen erst der Platz (sein Agent) aus der Last nimmt
+async function lastTafel({ aktVon, port, jetzt = Date.now() }) {
+    const WL = require("./wort.cjs");
+    const hierName = WL.GERAETE[WL.geraetHier()] || WL.geraetHier();
+    const kand = [{ geraet: hierName, host: null, port }, ...Object.entries(HEIM.geraete).filter(([g]) => g !== hierName && HEIM.geraete[hierName]).map(([g, p]) => ({ geraet: g, host: Object.keys(WL.GERAETE).find((h) => WL.GERAETE[h] === g), port: p }))]; // prettier-ignore
+    const gefragt = await Promise.all(kand.map((k) => aktVon(k.host, k.port, HEIM.aktMs).then((akt) => ({ ...k, akt }), (e) => ({ ...k, fehler: e.message }))));
+    const briefe = plaetzeBriefe(jetzt);
+    const tot = (a) => platzTot(a, jetzt);
+    const mit = heimWahl(gefragt, briefe, "—", "—", jetzt, tot);
+    const ohne = heimWahl(gefragt, briefe, "—", "—", jetzt);
+    const z = [`LAST ${heimLastText(mit.lasten)} → die Wahl ${mit.wahl ? `${mit.wahl.geraet} :${mit.wahl.port}` : "keine"}`];
+    for (const k of ohne.lasten) {
+        const weg = (k.macher || []).filter((a) => tot(a));
+        z.push(`  ${k.geraet} :${k.port} — ${weg.length} tote Macher fallen aus der Last${weg.length ? ": " + weg.map((a) => `${a} (${platzLebt(platzVon(a, jetzt), jetzt).grund})`).join(" · ") : ""}`); // prettier-ignore
+    }
+    return z.join("\n");
+}
 async function brief(buch, ctx) {
     const t0 = Date.now();
     const { root, leiterWort } = ctx;
@@ -396,7 +498,7 @@ async function brief(buch, ctx) {
     const ordnerHeute = vorlage.replace("{tag}", heuteTag());
     // DIE HEIM-TÜR UND DAS SCHLOSS DES BAUMS (tuer1): beide Türen nach Last gefragt, der Baum eines lebenden Machers verweigert — vor
     // jedem Satz des Briefs; die Wahl liegt danach im git-Verzeichnis des Baums (welt-boot.cjs `heimSchreiben`)
-    const heim = ctx.aktVon ? await heimBestimmen({ aktVon: ctx.aktVon, port, baum, neu, jetzt }) : null;
+    const heim = ctx.aktVon ? await heimBestimmen({ aktVon: ctx.aktVon, port, baum, neu, jetzt, ohneOrt: !baumArg && path.resolve(baum) === path.resolve(root) }) : null;
 
     // die Dateien des Buchs: was seine Köpfe an der Linie trugen und was seine Bäume offen halten
     const dateien = new Map(); // Datei → Zahl der Köpfe des Buchs, die sie trugen
@@ -537,7 +639,7 @@ async function brief(buch, ctx) {
     p(baumZeile({ baum, zweig: zweigIst, wip, neuDat, vorn, hinten, offen: B0 ? B0.offen.length : 0, neu }));
     // die Heim-Tür (tuer1): wohin jeder Griff dieses Baums ohne Flag geht, und warum — die Lasten beider Türen beim Namen
     if (heim && heim.wahl)
-        p(`**Deine Tür:** ${heim.wahl.geraet} :${heim.wahl.port}${heim.fern ? " über den Raum (der Wächter dort ruft sie; ein Tausch reist als Änderung gegen den Blob der Linie)" : " an diesem Gerät"} — gewählt nach Last: ${heim.text}. Jeder Griff aus deinem Baum ohne Flag geht dorthin (\`akt\` · \`tausch\` · \`bild\` · \`schau\` · \`blick\` · \`lies\`), \`schritt\` und \`lande\` bleiben am Gerät; \`--port\`/\`--geraet\` übersteuern. Liegt in \`${String(heim.ort).replace(/\\/g, "/")}\`.`); // prettier-ignore
+        p(`**Deine Tür:** ${heim.wahl.geraet} :${heim.wahl.port}${heim.fern ? " über den Raum (der Wächter dort ruft sie; ein Tausch reist als Änderung gegen den Blob der Linie)" : " an diesem Gerät"} — gewählt nach Last: ${heim.text}. Jeder Griff aus deinem Baum ohne Flag geht dorthin (jeder Weg der Welt: \`akt\` · \`tausch\` · \`bild\` · \`schau\` · \`blick\` · \`lies\` · \`reise\` · \`fahrt\` · \`probe\` — und \`studio\` öffnet seine Seite dort), \`schritt\` und \`lande\` bleiben am Gerät; \`--port\`/\`--geraet\` übersteuern. ${heim.ort ? `Liegt in \`${String(heim.ort).replace(/\\/g, "/")}\`; der Platz endet mit \`lande\`, \`schritt A\` oder dem Ende deines Agenten.` : "KEIN PLATZ: der Brief nannte keinen Baum (`--baum <pfad>`), die Wahl liegt nirgends."}`); // prettier-ignore
     else if (heim) p(`**Deine Tür:** ${heim.text} — die Griffe gehen an die Welt des Geräts (\`git config werkbank.welt\`)`);
     // DER BETRIEB STEHT IM BRIEF (werk 3): die Regeln der Geräte, die bis hier nur in Briefen von Hand und in Gedächtnissen lagen
     p(`**Der Betrieb** (bindend, an jedem Gerät gleich):`);
@@ -643,7 +745,7 @@ async function brief(buch, ctx) {
         for (const [k, v] of Object.entries(alle)) if (/\d$/.test(k) && !(Date.now() - ((v && v.um) || 0) < 2 * 24 * 3600e3)) delete alle[k];
         alle[buch] = { studio, um: Date.now(), macher: neu };
         // Zeile 5 liest die Tür als Ort (werk 15), die Heim-Tür die Kachel und die nächste Wahl (tuer1)
-        alle[neu] = { studio, um: Date.now(), ...(fuenf ? { fuenf: fuenf.fuenf, ort: fuenf.ort } : {}), ...(heim && heim.wahl ? { heim: { geraet: heim.wahl.geraet, port: heim.wahl.port } } : {}) }; // prettier-ignore
+        alle[neu] = { studio, um: Date.now(), ...(fuenf ? { fuenf: fuenf.fuenf, ort: fuenf.ort } : {}), ...(heim && heim.wahl && heim.ort ? { heim: { geraet: heim.wahl.geraet, port: heim.wahl.port } } : {}) }; // prettier-ignore
         fs.writeFileSync(ort, JSON.stringify(alle));
     } catch {
         /* der Brief steht trotzdem */
@@ -879,6 +981,17 @@ function briefSelbsttest() {
     if (!w4.schloss.length || w4.schloss[0].autor !== "huelle12") f.push("Schloss: der Baum eines lebenden Machers (huelle12) ging an patina1");
     if (heimWahl([radeon, omen], {}, "huelle12", "AnazhRealm-objekt", J).schloss.length) f.push("Schloss: der eigene Baum desselben Machers wurde verweigert");
     if (heimWahl([{ ...radeon, akt: { schritte: { huelle12: s("A", "AnazhRealm-objekt") } } }, omen], {}, "patina1", "AnazhRealm-objekt", J).schloss.length) f.push("Schloss: ein Macher in A hält den Baum"); // prettier-ignore
+    // (tuer3) DER PLATZ LEBT NUR MIT SEINEM MACHER: drei tote Agenten (beendet, still, gelandet ohne A) zählen in keiner Last, halten kein
+    // Schloss; ein Gast an der OMEN (Eintrag <baum>@<gerät>) zählt dort, solange er lebt
+    const toteN = new Set(["nah1", "schnee1", "huelle12"]);
+    const omenGast = { ...omen, akt: { schritte: { schnee6: s("K", "AnazhRealm-kopf@MiguellD") }, reihe: [] } };
+    const w5 = heimWahl([radeon, omenGast], {}, "tuer3", "AnazhRealm-objekt", J, (a) => toteN.has(a) || a === "schnee6");
+    if (w5.lasten[0].last !== 3 || w5.lasten[1].last !== 0 || w5.schloss.length) f.push(`Platz: tote Macher zählten (Last ${w5.lasten.map((k) => k.last).join("/")}, Schloss ${w5.schloss.length})`); // prettier-ignore
+    if (heimWahl([radeon, omenGast], {}, "tuer3", "x", J).lasten[1].last !== 1) f.push("Platz: ein lebender Gast an der OMEN zählte dort nicht");
+    const z = (o) => JSON.stringify(o);
+    if (!transkriptEndet([z({ type: "user" }), z({ type: "assistant", message: { stop_reason: "end_turn" } }), "kaputt"])) f.push("Platz: ein Transkript mit end_turn endete nicht");
+    if (transkriptEndet([z({ type: "assistant", message: { stop_reason: "tool_use" } })]) || transkriptEndet([z({ type: "assistant", message: { stop_reason: "end_turn" } }), z({ type: "user" })])) f.push("Platz: ein arbeitender Agent endete"); // prettier-ignore
+    if (platzLebt({ ms: J - PLATZ.stillMs - 1, ende: false }, J).lebt || !platzLebt({ ms: J - 60e3, ende: false }, J).lebt || !platzLebt(null, J).lebt) f.push("Platz: die Grenze des Schweigens urteilt falsch"); // prettier-ignore
     // die Lehren der anderen: die jüngsten fünf mit „LEHRE “, älteste fallen, ein anderes Wort nie
     const lw = [1, 2, 3, 4, 5, 6].map((i) => ({ text: `LEHRE m${i}: Satz ${i}`, um: i * 1e6, von: `m${i}`, geraet: "G" })).concat([{ text: "STROM :4496 · Aufrufe", um: 9e6, von: "strom", geraet: "G" }]); // prettier-ignore
     const lz = lehrenZeilen(lw);
@@ -908,4 +1021,4 @@ function briefSelbsttest() {
     return f;
 }
 
-module.exports = { brief, heimWahl, HEIM, briefKoordinator, koordinatorPunkte, planGeraet, journalBlock, lehrenZeilen, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF };
+module.exports = { brief, lastTafel, heimWahl, HEIM, PLATZ, platzLebt, platzVon, platzTot, transkriptEndet, briefKoordinator, koordinatorPunkte, planGeraet, journalBlock, lehrenZeilen, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF };

@@ -727,14 +727,18 @@ function prozessWunden(autor, e, je, jetzt, briefe = {}) {
 }
 // das Feld `/akt` → `schritte`: { autor: { buchstabe, zeile, seitSchritt, seitAufgabe, versuche, lang } } (Sekunden) — ohne die
 // beendeten (`schrittAus`; `je` die Akte der Tür je Autor)
-// `nerv` = [{ autor|null, zeile }] vom Ruf des Machers `von`: jede Zeile an die Kachel ihres Machers (kennt die Tür ihn), sonst an den Rufer;
+// `nerv` = [{ autor|null, zeile }] vom Ruf des Machers `von`: jede Zeile an die Kachel ihres Machers (kennt die Tür ihn), sonst an keine;
 // der Rufer und jeder Genannte tragen danach genau, was dieser Ruf sah (ein leerer Nerv löscht den des Rufers). EIN PROZESS HAT EINE
 // PID (fluss 41): eine Zeile ohne `pid <n>` ist kein Prozess neben der Tür — die Werkbank vor fluss 41 schickte „die Prozesse des
 // Rechners lesen sich nicht (wmic: ENOENT)“ als Nerv, und jede Kachel der Radeon stand rot, weil ein Werkzeug fehlte
 function nervSetzen(map, von, nerv, jetzt) {
     const je = new Map([[von, []]]);
     for (const n of nerv.filter((x) => /^pid \d+ /.test(String((x && x.zeile) || ""))).slice(0, 12)) {
-        const an = n && n.autor && map.has(n.autor) ? n.autor : von;
+        // EIN PROZESS STEHT AN DER KACHEL SEINES MACHERS (tuer3; Koordinator 8.12.: schnee7 trug dreimal „Prozess neben der Tür“ — die
+        // Halter von pose2 und tuer3, `karte --buche`, die Folge): einer ohne Macher dieser Tür färbt keine Kachel, der Rufer liest ihn
+        // gedruckt (`nervDrucken`)
+        const an = n && n.autor && map.has(n.autor) ? n.autor : null;
+        if (!an) continue;
         if (!je.has(an)) je.set(an, []);
         je.get(an).push(String((n && n.zeile) || "").slice(0, 200));
     }
@@ -754,11 +758,21 @@ function vererbtVon(briefe) {
     }
     return m;
 }
-function schrittBild(map, dauern, jetzt, je = {}, briefe = {}, warten = {}) {
+// EIN PLATZ ENTSTEHT NUR AUS EINEM BRIEF (tuer3; Koordinator 17:35: `meister`, `folge`, `koordinator` standen als Kacheln der Radeon, schnee7
+// mit OMEN-Heim an beiden Türen): eine Kachel trägt nur ein Macher (Name mit Ziffer, `prozessWunden`) oder ein Gebriefter — und nur an
+// SEINER Heim-Tür (`heimHier(gerät)`: der Brief nennt ein Heim, das dieses Gerät ist); ein Rufer ohne Brief aus einem anderen Gerät steht als
+// „Raum ← <gerät>“, bis sein Brief mit dem ersten Schritt ankommt (werkbank.cjs `briefAnnehmen`)
+function kachelHier(autor, briefe, heimHier) {
+    const br = briefVon(briefe, autor);
+    if (!br && !/d$/.test(autor)) return false;
+    return !(br && !br.fremd && br.heim && br.heim.geraet && !heimHier(br.heim.geraet));
+}
+// (`heimHier` null: ohne Gerät — die reinen Fälle des Selbsttests; die Tür reicht ihn immer)
+function schrittBild(map, dauern, jetzt, je = {}, briefe = {}, warten = {}, heimHier = null) {
     const o = {};
     const erbe = vererbtVon(briefe);
     for (const [autor, e] of map) {
-        if (schrittAus(e, je, autor, jetzt)) continue;
+        if (schrittAus(e, je, autor, jetzt) || (heimHier && !kachelHier(autor, briefe, heimHier))) continue;
         const im = jetzt - e.seit;
         const lang = im > PROZESS.altMs; // ALT: der Leitstand (werkstatt-hud `.iperka.lang`) zeichnet ihn hell
         const prozess = prozessWunden(autor, e, je, jetzt, briefe);
@@ -1101,6 +1115,17 @@ function schrittSelbsttest() {
         const sb = schrittBild(new Map([["patina2", k("K")], ["patina3", k("R")]]), {}, J, {}, bf);
         if (sb.patina2.buchstabe !== "A" || sb.patina2.vererbtAn !== "patina3" || !/^vererbt an patina3/.test(sb.patina2.zeile) || sb.patina2.kachel.stufe !== "klein" || sb.patina2.prozess.length) f.push(`der Vererbte: ${JSON.stringify(sb.patina2).slice(0, 200)}`); // prettier-ignore
         if (sb.patina3.buchstabe !== "R" || sb.patina3.vererbtAn || sb.patina3.kachel.stufe !== "rot") f.push(`der Erbe steht nicht wie bisher: ${sb.patina3.buchstabe} ${sb.patina3.kachel.stufe}`); // prettier-ignore
+    }
+    // (tuer3) ein Platz nur aus einem Brief, nur an seiner Heim-Tür; die Landung verlässt die Kacheln
+    {
+        const J = Date.parse("2026-12-08T17:00:00Z");
+        const e = (b, z = "") => ({ buchstabe: b, zeile: z, seit: J - 60e3, aufgabe: J - 600e3, verlauf: b });
+        const M = new Map([["meister", e("K")], ["folge", e("R")], ["schnee7", e("R")], ["patina5", e("A", "gelandet: b9226aa5 · x")], ["tuer3", e("K")], ["rufer", e("I")]]); // prettier-ignore
+        const B = { schnee7: { um: J - 900e3, heim: { geraet: "OMEN", port: 4851 } }, tuer3: { um: J - 900e3, heim: { geraet: "Radeon", port: 4496 } }, rufer: { um: J - 900e3 } }; // prettier-ignore
+        const rad = Object.keys(schrittBild(M, {}, J, {}, B, {}, (g) => g === "Radeon")).sort().join(",");
+        const omen = Object.keys(schrittBild(M, {}, J, {}, B, {}, (g) => g === "OMEN")).sort().join(",");
+        if (rad !== "rufer,tuer3") f.push(`Kacheln Radeon: ${rad} (Soll rufer,tuer3)`);
+        if (omen !== "rufer,schnee7") f.push(`Kacheln OMEN: ${omen} (Soll rufer,schnee7)`);
     }
     return f;
 }

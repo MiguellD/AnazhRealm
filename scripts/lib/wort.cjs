@@ -249,8 +249,16 @@ function verkuendung(autor, kopf, d, geraete) {
 // der Linie, außerhalb jeder Sitzung, unter dem Namen des Rufers, an seiner Tür) und antwortet mit Ausgang, Ausgabe und Fehlern
 // (werkbank.cjs `wacheBefehl`). `dienste`: Befehle, die einen Dienst des Geräts starten, führt nur sein Wecker aus (`erwachen`), nie ein
 // Ruf. Ein Wächter älteren Codes weist den Weg beim Namen ab, nie still
-const RAUM_RUF = Object.freeze({ stueckZ: 48000, quittungMs: 15000, dateiMax: 12 * 1024 * 1024, wege: Object.freeze(["/akt", "/status", "/bild", "/schau", "/tausch", "/schirm", "/lesen", "/eval"]), befehl: "/befehl", dienste: Object.freeze(["start", "folge", "buch", "nerv", "wache", "reload", "erwachen"]), evalNamen: Object.freeze(["blick-spieler"]) }); // prettier-ignore
-const rufReist = (weg, last) => (RAUM_RUF.wege.includes(weg) || weg === RAUM_RUF.befehl) && (weg !== "/eval" || RAUM_RUF.evalNamen.includes(last && last.name));
+// `amGeraet` (tuer3 8.12.; Fund schnee6: `reise` aus einem Baum mit OMEN-Heim lief an die Meister-Welt :4496, Akt 2724): bis hier reiste
+// nur, was die Liste `wege` nannte — jeder andere Griff der Welt (`/reise`, `/fahrt`, `/probe` und 26 weitere) fiel STILL an die Tür
+// dieses Geräts. Jetzt umgekehrt: JEDER Weg der Welt reist, nur der Stand des Machers und die Dienste des Geräts bleiben (`amGeraet`) —
+// ein vergessener Weg geht an die richtige Welt, nie still an die falsche. DER STAND DES MACHERS IST EIN SATZ (Koordinator 17:35: schnee7
+// an der OMEN führte Schritte und Heim an der Radeon, patina5 stand an der OMEN „ohne Brief gestartet“): `/schritt` reist mit seinem
+// Brief an die Heim-Tür — Brief, Schritte, Heim und Ende stehen an EINER Tür; nur die Zeichnung der Mappe bleibt am Gerät ihrer Blätter
+const RAUM_RUF = Object.freeze({ stueckZ: 48000, quittungMs: 15000, dateiMax: 12 * 1024 * 1024, amGeraet: Object.freeze(["/mappe", "/wort", "/uebergabe", "/neustart", "/stop", "/reload", "/studio", "/sieh", "/welt"]), befehl: "/befehl", dienste: Object.freeze(["start", "folge", "buch", "nerv", "wache", "reload", "erwachen"]), evalNamen: Object.freeze(["blick-spieler"]) }); // prettier-ignore
+// (rein) reist ein Weg ohne Flag an die Heim-Tür? jeder Weg der Welt außer dem Stand und den Diensten des Geräts
+const wegReist = (weg) => /^\/[a-z][\w-]*$/.test(String(weg)) && !RAUM_RUF.amGeraet.includes(weg) && weg !== RAUM_RUF.befehl;
+const rufReist = (weg, last) => (wegReist(weg) || weg === RAUM_RUF.befehl) && (weg !== "/eval" || RAUM_RUF.evalNamen.includes(last && last.name)); // prettier-ignore
 // DER TAUSCH REIST ALS ÄNDERUNG (tuer1 8.12.; Schöpfer: „das es für den macher so ist als obs auf der radeon wäre, nicht träger ist“):
 // die Tür dort trägt die Blobs der Linie schon (ihre Folge zieht sie) — über den Raum geht je Datei nur die Kennung der Basis, die
 // Kennung des Ergebnisses und die Hunks dazwischen; der Wächter dort setzt den Text aus seinem Blob zusammen und prüft die Kennung des
@@ -315,7 +323,7 @@ function tauschAenderung(texte, basisVon) {
     const ganz = {};
     const aenderung = {};
     for (const [d, t] of Object.entries(texte || {})) {
-        const basis = basisVon(d);
+        const basis = typeof t === "string" ? basisVon(d) : null; // eine gelöschte Datei (null) reist als null
         const hunks = typeof basis === "string" ? hunksAus(basis, t) : null;
         if (hunks && hunksAnwenden(basis, hunks) === t && JSON.stringify(hunks).length < t.length / 2) aenderung[d] = { basis: blobKennung(basis), blob: blobKennung(t), hunks }; // prettier-ignore
         else ganz[d] = t;
@@ -379,18 +387,19 @@ const rufDatei = (o) => { const t = rufDateiTraeger(o); return t && /\.(png|jpe?
 // Wächter, ihm fehle eine Basis (`basisFehlt`), geht derselbe Ruf EINMAL mit den ganzen Texten dieser Dateien
 async function raumRuf(r) {
     const { host, weg, nutzlast, basisVon } = r;
-    const ganz = weg === "/tausch" && nutzlast && nutzlast.texte && basisVon ? tauschAenderung(nutzlast.texte, basisVon) : null;
+    const ganz = nutzlast && nutzlast.texte && basisVon ? tauschAenderung(nutzlast.texte, basisVon) : null;
     if (!ganz || !Object.keys(ganz.aenderung).length) return raumRufEinmal(r);
     // die Änderung reist EINGEHÜLLT (`raum`): ein Wächter älteren Codes reicht die Hülle an seine Tür, die sie ohne Ziel abweist
     // (`ohneZiel`, nie ein halber Tausch) — dann reisen die Texte ganz, wie bei der fehlenden Basis
-    const o = await raumRufEinmal({ ...r, nutzlast: { raum: { ...nutzlast, texte: ganz.texte, aenderung: ganz.aenderung } } });
+    // der Ort der Datei am Gerät des Rufers bleibt außen (`raumRufEinmal` liest ihn dort, tuer3: das Blatt eines fernen Studios)
+    const o = await raumRufEinmal({ ...r, nutzlast: { raum: { ...nutzlast, texte: ganz.texte, aenderung: ganz.aenderung }, ...(typeof nutzlast.datei === "string" ? { datei: nutzlast.datei } : {}) } }); // prettier-ignore
     const fehlt = o && Array.isArray(o.basisFehlt) && o.basisFehlt.length ? `dem Wächter fehlt die Basis von ${o.basisFehlt.join(", ")} (seine Folge zog die Linie noch nicht)` : o && o.ohneZiel ? "der Wächter dort trägt die Änderung noch nicht (älterer Code)" : null; // prettier-ignore
     if (!fehlt) return Object.assign(o, { raum: { aenderung: Object.keys(ganz.aenderung).length, ganz: Object.keys(ganz.texte).length } }); // prettier-ignore
     console.error(`FERN · ${host}: ${fehlt} — die Texte reisen ganz`);
     return raumRufEinmal(r);
 }
 function raumRufEinmal({ broker, host, weg, nutzlast, autor, baum, ablage }) {
-    if (!rufReist(weg, nutzlast)) return Promise.reject(new Error(`--geraet ${host}: der Griff ${weg}${weg === "/eval" ? ` „${(nutzlast && nutzlast.name) || ""}“` : ""} reist nicht über den Raum (nur ${[...RAUM_RUF.wege, RAUM_RUF.befehl].join(" ")}; /eval nur als ${RAUM_RUF.evalNamen.join(", ")})`)); // prettier-ignore
+    if (!rufReist(weg, nutzlast)) return Promise.reject(new Error(`--geraet ${host}: der Griff ${weg}${weg === "/eval" ? ` „${(nutzlast && nutzlast.name) || ""}“` : ""} reist nicht über den Raum (jeder Weg der Welt außer ${RAUM_RUF.amGeraet.join(" ")}, dazu ${RAUM_RUF.befehl}; /eval nur als ${RAUM_RUF.evalNamen.join(", ")})`)); // prettier-ignore
     const id = crypto.randomBytes(6).toString("hex");
     const ich = `ruf-${geraetHier().slice(0, 20)}-${process.pid}-${id.slice(0, 4)}`;
     // der Ort am Gerät des RUFERS — die fremde Tür wählt ihren; am `/tausch` ist `datei` das BUCH (tuer1: bis hier fiel es hier heraus,
@@ -759,4 +768,4 @@ function wortSelbsttest() {
     return f;
 }
 
-module.exports = { RAUM_RUF, rufReist, blobKennung, hunksAus, hunksAnwenden, tauschAenderung, tauschZusammen, GERAETE, geraetAufloesen, wacheVon, rufPacken, rufSammeln, rufDatei, raumRuf, rufAntwort, rufBedienen, raumRufSelbsttest, halterVon, halterZeile, GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, wortTaub, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer }; // prettier-ignore
+module.exports = { RAUM_RUF, wegReist, rufReist, blobKennung, hunksAus, hunksAnwenden, tauschAenderung, tauschZusammen, GERAETE, geraetAufloesen, wacheVon, rufPacken, rufSammeln, rufDatei, raumRuf, rufAntwort, rufBedienen, raumRufSelbsttest, halterVon, halterZeile, GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, wortTaub, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer }; // prettier-ignore
