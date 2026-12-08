@@ -158,7 +158,9 @@
 //   node scripts/werkbank.cjs haushalt [eiche <prozent> <hh:mm | TT.MM. hh:mm> | deckel]  DER HAUSHALT aller Geräte aus dem Blatt des Wächters;
 //                                                           `eiche` die zwei Zahlen der App des Kontos (Prozent, Reset), `deckel` liest den Deckel
 //   node scripts/werkbank.cjs referenz [suche "<wort>" | hole <ordner>/<datei> | neu <ordner> <url> --lizenz … --mass … --beleg … | reihe
-//                                                           | bestelle "<was>" --mass … | streiche <punkt> --grund … | bruecke <ordner> | ort <ordner>]
+//                                                           | bestelle "<was>" --mass … | streiche <punkt> --grund … | bruecke <ordner> | ort <ordner>
+//                                                           | pose <ordner>/<datei> --licht "az … el … sonne — Grund" --blick "az … el … [fov …] — Grund"]  das Licht und der Blick der Aufnahme als Daten:
+//                                                           `studio <name> reihe --neben` stellt Werk, Kamera und Sonne danach (referenz.cjs `poseLesen`)
 //                                                           DIE QUELLE ALS ZEILE (scripts/lib/referenz.cjs), das Bild im Speicher des Geräts
 //   node scripts/werkbank.cjs buch [--wache]               DAS HAUPTBUCH DER WERKSTATT aus der lebenden Welt; `--wache` ist der Wächter des Geräts
 //   node scripts/werkbank.cjs praege <art>-s<saat>-L<stufe>-<summer|winter> … --port <tür>  prägt die Mesh-Goldens der Fälle in der Tür
@@ -17781,16 +17783,40 @@ async function studioHalter() {
             try {
                 const roh = fs.readFileSync(d);
                 const ref = { b64: roh.toString("base64"), art: studioBildArt(d) };
-                const schluessel = RB_LIB().sichtSchluessel({ ref: require("crypto").createHash("sha256").update(roh).digest("hex"), rahmen: R.rahmen || null, kopf: R.kopf || null, art: la.kind || z.name, preset: la.preset || JSON.stringify(wahl) }); // prettier-ignore
+                // DIE POSE DER REFERENZ (pose1 8.12., scripts/lib/referenz.cjs `poseZumBild`: die Spalten licht · blick ihres INDEX, gefunden
+                // am sha256 der Bytes): der Blick engt die Suche der Sicht ein, das Licht stellt Uhr, Wetter und die Drehung von Werk und
+                // Kamera der Bühne — der Bogen misst ΔE00 unter dem Licht der Bühne UND unter dem der Referenz, am selben Stoff im selben Zug
+                const sha = require("crypto").createHash("sha256").update(roh).digest("hex");
+                const poseRef = require("./lib/referenz.cjs").poseZumBild(root, sha);
+                const blick = poseRef && poseRef.blick && !poseRef.blick.fehler ? poseRef.blick : null;
+                const licht = poseRef && poseRef.licht && !poseRef.licht.fehler ? poseRef.licht : null;
+                const schluessel = RB_LIB().sichtSchluessel({ ref: sha, rahmen: R.rahmen || null, kopf: R.kopf || null, art: la.kind || z.name, preset: la.preset || JSON.stringify(wahl), blick }); // prettier-ignore
                 const gm = R.sichtNeu ? null : studioSichtGedaechtnis(schluessel);
-                const e = await ruf(RB_LIB().EINPASSEN_CODE, { ref, rahmen: R.rahmen || null, kopf: R.kopf || null, deckungMin: RB_LIB().SICHT_DECKUNG_MIN, nr: i, sicht: gm && gm.sicht });
+                const e = await ruf(RB_LIB().EINPASSEN_CODE, { ref, rahmen: R.rahmen || null, kopf: R.kopf || null, deckungMin: RB_LIB().SICHT_DECKUNG_MIN, nr: i, sicht: gm && gm.sicht, blick }); // prettier-ignore
                 if (e.fehlt) throw new Error(e.fehlt);
                 if (!e.gemerkt && e.sicht && e.merkbar) studioSichtGedaechtnis(schluessel, { sicht: e.sicht, datei: path.basename(d), studio: z.name, baum: path.basename(root), gestalt: e.deckungGestalt, wann: new Date().toISOString() }); // prettier-ignore
                 const p = await ruf(STUDIO_POSE, { ort: e.pose.ort, ziel: e.pose.ziel, fov: e.pose.fov, merke: `eingepasst-${i}` });
                 if (p.fehlt) throw new Error(p.fehlt);
                 const f = await ruf(RB_LIB().ZEICHNEN_CODE, { nr: i });
                 if (f.fehlt) throw new Error(f.fehlt);
-                o.referenz.push({ nr: i, datei: path.basename(d), rahmen: R.rahmen || null, ...e, farbe: f.farbe });
+                let farbe = f.farbe, farbeBuehne = null, L = null; // prettier-ignore
+                if (licht)
+                    try {
+                        L = await ruf(RB_LIB().LICHT_CODE, { licht, ort: e.pose.ort, ziel: e.pose.ziel, fov: e.pose.fov });
+                        if (!L.fehlt) {
+                            const pl = await ruf(STUDIO_POSE, { ort: L.ort, ziel: L.ziel, fov: e.pose.fov, merke: `eingepasst-${i}-licht` });
+                            if (pl.fehlt) throw new Error(pl.fehlt);
+                            const fl = await ruf(RB_LIB().ZEICHNEN_CODE, { nr: i, unter: "licht" });
+                            if (fl.fehlt) throw new Error(fl.fehlt);
+                            [farbeBuehne, farbe] = [f.farbe, fl.farbe];
+                        }
+                    } catch (x) {
+                        L = { fehlt: fehlerText(x).split("\n")[0] };
+                    } finally {
+                        const zr = await ruf(RB_LIB().ZURUECK_CODE, {}).catch((x) => ({ fehlt: fehlerText(x).split("\n")[0] }));
+                        if (zr && zr.fehlt) o.fehler.push(`REFERENZ ${path.basename(d)}: die Bühne kam nicht zurück — ${zr.fehlt}`);
+                    }
+                o.referenz.push({ nr: i, datei: path.basename(d), rahmen: R.rahmen || null, ...e, farbe, farbeBuehne, licht: L, poseRef: poseRef || { name: path.basename(d), licht: null, blick: null } }); // prettier-ignore
             } catch (e) {
                 o.fehler.push(`REFERENZ ${path.basename(d)}: ${fehlerText(e).split("\n")[0]}`);
             }
@@ -17888,7 +17914,8 @@ async function studioHalter() {
             };
         });
         // die Reihe des Referenz-Bogens: das Werk in der eingepassten Sicht · die Referenz im selben Ausschnitt
-        for (const r of o.referenz) reihen.push({ name: `eingepasst ${r.nr + 1}`, feld: [], zellen: [{ titel: `WERK in der Sicht der Referenz · ${Math.round(r.deckung * 100)} % gedeckt`, sicht: `eingepasst-${r.nr}` }, { titel: `REFERENZ ${r.datei}`, sicht: `referenz-eingepasst-${r.nr}` }] }); // prettier-ignore
+        // (pose1: trägt die Referenz ihr Licht, steht das Werk zweimal — unter dem Licht der Bühne und unter dem der Referenz)
+        for (const r of o.referenz) reihen.push({ name: `eingepasst ${r.nr + 1}`, feld: [], zellen: [{ titel: `WERK${r.farbeBuehne ? " im Licht der BÜHNE" : " in der Sicht der Referenz"} · ${Math.round(r.deckung * 100)} % gedeckt${r.farbeBuehne ? ` · ΔE00 ${r.farbeBuehne.gesamt}` : ""}`, sicht: `eingepasst-${r.nr}` }, ...(r.farbeBuehne ? [{ titel: `WERK im Licht der REFERENZ · Sonne ${r.licht.sonne.az}°/${r.licht.sonne.el}° · ΔE00 ${r.farbe.gesamt}`, sicht: `eingepasst-${r.nr}-licht` }] : []), { titel: `REFERENZ ${r.datei}`, sicht: `referenz-eingepasst-${r.nr}` }] }); // prettier-ignore
         // DAS KACHELFENSTER DER FAHRT: je Schritt eine Kachel, der Wert und das ΔBild zur Kachel davor im Titel, die Kachel nach einem Sprung rot
         const fahrtReihe = o.fahrt ? { name: `FAHRT ${o.fahrt.achse.name}`, frei: true, feld: [], zellen: o.fahrt.werte.map((x, i) => { const s = o.fahrt.spruenge.filter((q) => q.i === i - 1); return { titel: `${s.length ? "SPRUNG " : ""}${o.fahrt.achse.name.replace(/^regler:/, "")} ${x}${i ? ` · Δ ${o.fahrt.dBild[i - 1] ?? "—"}` : ""}`, sicht: `fahrt-${i}`, rot: s.length > 0 }; }) } : null; // prettier-ignore
         if (fahrtReihe) reihen.push(fahrtReihe);

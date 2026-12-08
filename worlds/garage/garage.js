@@ -203,7 +203,9 @@ const ERGEBNIS={frame:false,joints:false,cal:false,pkg:true,wheels:true,body:tru
 let fahrSicht=false;
 function sicht(){return fahrSicht?ERGEBNIS:show;}
 let gFrame,gJoints,gBody,gCal,gNeg,gPackage,gWheels;const doors=[];
-const vehicle=new THREE.Group();scene.add(vehicle);
+// die Schauseite des Wagens ist +x (die Fahrt läuft dorthin): `userData.schau` = ihr Azimut ab +z (huelle `studio` o.schau) — der
+// Referenz-Bogen liest so, wo vorn ist, und stellt den Blick der Referenz (Spalte `blick` ihres INDEX) richtig herum (pose1)
+const vehicle=new THREE.Group();vehicle.userData.schau=Math.PI/2;scene.add(vehicle);
 const gSprung=new THREE.Group();vehicle.add(gSprung);   // gefederte Masse (Aufbau) — nickt/wankt/hebt auf den Federn
 // DAS GESPANN AUF DER BÜHNE (Koordinator 6.12., „ohne Rind liest der 牛車 wie ein Stock mit Brett“): vor dem Fuhrwerk stehen die
 // Tiere, die der Kern ihm gibt (vehicle-core `exportDrive.gespann` — dieselbe Quelle wie die Welt, stamm `_verkehrGespannBauen`:

@@ -354,7 +354,9 @@ async function neu(root, ordner, url, f = {}, o = {}) {
     if (!lizenzFrei(f.lizenz)) throw new Absage(`referenz neu: die Lizenz „${f.lizenz || ""}“ ist nicht frei — nur PD · CC0 · CC BY · CC BY-SA (mit Urheber)`); // prettier-ignore
     if (!f.mass) throw new Absage('referenz neu: --mass fehlt — die Zahl, die das Bild belegt (z. B. "Traufhöhe 6,2 m; Gefach 0,9 × 1,1 m")');
     if (!f.beleg) throw new Absage("referenz neu: --beleg fehlt — woher die Zahl kommt (Fachquelle mit Seite, Wikidata-Eigenschaft)");
-    const zeilen = indexLesen(root).filter((z) => z.ordner === ordner);
+    if (f.licht) poseText("licht", f.licht);
+    if (f.blick) poseText("blick", f.blick);
+    const zeilen =indexLesen(root).filter((z) => z.ordner === ordner);
     const doppelt = zeilen.find((z) => z.url === url);
     if (doppelt) throw new Absage(`referenz neu: ${url} steht schon als ${doppelt.name}`);
     const ort = speicherOrt(o);
@@ -371,8 +373,10 @@ async function neu(root, ordner, url, f = {}, o = {}) {
     fs.mkdirSync(path.dirname(idx), { recursive: true });
     if (!fs.existsSync(idx)) fs.writeFileSync(idx, KOPF.join(";") + "\n");
     const kopf = spaltenSichern(idx);
-    const werte = { datei, url, lizenz: f.lizenz, wahrheit: f.wahrheit || f.mass, beleg: f.beleg, status: "ok", mass: f.mass, sha256: sha }; // prettier-ignore
-    const zeile = kopf.map((k) => csvFeld(werte[k] != null ? werte[k] : "")).join(";");
+    const pose = { licht: f.licht ? poseText("licht", f.licht) : "", blick: f.blick ? poseText("blick", f.blick) : "" };
+    const kopfP = pose.licht || pose.blick ? kopfWachsen(idx, POSE_SPALTEN) : kopf;
+    const werte = { datei, url, lizenz: f.lizenz, wahrheit: f.wahrheit || f.mass, beleg: f.beleg, status: "ok", mass: f.mass, sha256: sha, ...pose }; // prettier-ignore
+    const zeile = kopfP.map((k) => csvFeld(werte[k] != null ? werte[k] : "")).join(";");
     if (Buffer.byteLength(zeile) >= REFERENZ.zeileMaxB) throw new Absage(`referenz neu: die Zeile trägt ${Buffer.byteLength(zeile)} Byte — ein Zeiger bleibt unter ${REFERENZ.zeileMaxB} (kürzer: --wahrheit, --beleg)`); // prettier-ignore
     const t = fs.readFileSync(idx, "utf8");
     fs.writeFileSync(idx, t + (t.endsWith("\n") || !t ? "" : "\n") + zeile + "\n");
@@ -380,11 +384,11 @@ async function neu(root, ordner, url, f = {}, o = {}) {
 }
 
 // der Kopf eines INDEX trägt `mass` und `sha256`; fehlen sie, wachsen alle Sätze um zwei leere Felder (die Sätze bleiben Byte für Byte)
-function spaltenSichern(idx) {
+function spaltenSichern(idx, spalten = ["mass", "sha256"]) {
     const t = fs.readFileSync(idx, "utf8");
     const ss = csvTafel(idx, t);
     const kopf = ss[0].felder.map((k) => k.trim());
-    const fehlt = ["mass", "sha256"].filter((k) => !kopf.includes(k));
+    const fehlt = spalten.filter((k) => !kopf.includes(k));
     if (!fehlt.length) return kopf;
     let aus = "";
     let bis = 0;
@@ -394,6 +398,105 @@ function spaltenSichern(idx) {
     }
     fs.writeFileSync(idx, aus + t.slice(bis));
     return kopf.concat(fehlt);
+}
+
+// ── DIE POSE DER AUFNAHME (pose1 8.12.; Schöpfer 8.12. ≈ 14:30: „das fahrzeug gegen das licht … der macher hätte für bessere
+// ergebnisse das objekt besser im raum gedreht“): jede Zeile trägt, unter welchem Licht und aus welchem Blick ihr Bild entstand —
+// zwei Spalten des INDEX, die Zahlen zuerst, die Begründung hinter „—“ (geschätzt aus Schlagschatten, Horizont, Fluchten). Band:
+// Debevec 1998 (SIGGRAPH, „Rendering Synthetic Objects into Real Scenes“): das Licht der Aufnahme ist ein Datum, das Objekt steht
+// darunter; Hold-Geoffroy u. a. 2017 (CVPR §6.1): die Sonne aus EINEM Bild liegt bei 80 % der Bilder binnen 45° — die Schätzung
+// ist einen Quadranten genau, die Bühne stellt sie auf ≤ 5° (`studio <name> reihe --neben`, referenz-bogen.cjs `BUEHNE_LICHT`).
+//   licht  "az <°> el <°> <art> — <Grund>"  az: die Sonne um die Hochachse RELATIV ZUR KAMERA (0 im Rücken des Fotografen =
+//          Vorderlicht, +90 rechts von ihm, −90 links, ±180 Gegenlicht) · el: ihre Höhe über dem Horizont · art: sonne · bedeckt ·
+//          nebel · regen · daemmerung
+//   blick  "az <°> el <°> [fov <°>] — <Grund>"  az: wo die Kamera um das Motiv steht (0 vor seiner Schauseite, 90 Schauseite im
+//          Bild LINKS, 270 Schauseite im Bild RECHTS, 180 von hinten — die Richtung der Sicht des Bogens) · el: die Höhe des Auges
+//          über der Mitte des Motivs · fov: der senkrechte Bildwinkel, nur wenn das Bild ihn trägt
+const POSE_SPALTEN = ["licht", "blick"];
+const LICHT_ART = ["sonne", "bedeckt", "nebel", "regen", "daemmerung"];
+// "az -20 el 50 sonne — Grund" → { az, el, art | fov, grund } (rein); ein Fehler fällt beim Namen (Absage)
+function poseLesen(art, text) {
+    const roh = String(text || "").trim();
+    if (!roh) return null;
+    const [kern, ...g] = roh.split(/\s+—\s+|\s+--\s+/);
+    const zahl = (k) => {
+        const m = new RegExp(`(?:^|\\s)${k}\\s*(-?\\d+(?:[.,]\\d+)?)`).exec(kern);
+        return m ? Number(m[1].replace(",", ".")) : null;
+    };
+    const p = { az: zahl("az"), el: zahl("el"), grund: g.join(" — ").trim() || null };
+    const nein = (w) => {
+        throw new Absage(`referenz ${art}: „${roh}“ — ${w}; Form: ${art === "licht" ? '"az <° relativ zur Kamera, 0 = Sonne im Rücken> el <° über dem Horizont> <sonne|bedeckt|nebel|regen|daemmerung> — <Grund>"' : '"az <° um das Motiv, 0 = vor der Schauseite, 270 = Schauseite im Bild rechts> el <°> [fov <°>] — <Grund>"'}`); // prettier-ignore
+    };
+    if (p.az == null || !(p.az >= -180 && p.az <= 360)) nein("az fehlt oder liegt außerhalb −180 … 360");
+    if (p.el == null || !(p.el >= -30 && p.el <= 90)) nein("el fehlt oder liegt außerhalb −30 … 90");
+    if (art === "licht") {
+        const a = (/[a-zäöü]+$/i.exec(kern.replace(/(?:^|\s)(?:az|el)\s*-?\d+(?:[.,]\d+)?/g, "").trim()) || [])[0];
+        p.art = a ? a.toLowerCase().replace("ä", "ae") : null;
+        if (!LICHT_ART.includes(p.art)) nein(`die Art des Lichts fehlt (${LICHT_ART.join(" · ")})`);
+    } else {
+        p.fov = zahl("fov");
+        if (p.fov != null && !(p.fov > 1 && p.fov < 120)) nein("fov liegt außerhalb 1 … 120");
+    }
+    if (!p.grund) nein("die Begründung fehlt hinter „—“ (woran das Bild es zeigt)");
+    return p;
+}
+// der Kopf eines INDEX wächst um Spalten, die Sätze bleiben Byte für Byte (ein kürzerer Satz liest sich leer) → der Kopf
+function kopfWachsen(idx, spalten) {
+    const t = fs.readFileSync(idx, "utf8");
+    const ss = csvTafel(idx, t);
+    const kopf = ss[0].felder.map((k) => k.trim());
+    const fehlt = spalten.filter((k) => !kopf.includes(k));
+    if (fehlt.length) fs.writeFileSync(idx, t.slice(0, ss[0].ende) + fehlt.map((k) => ";" + k).join("") + t.slice(ss[0].ende));
+    return kopf.concat(fehlt);
+}
+// die Spalte in der EINEN Form (rein, geprüft)
+function poseText(art, text) {
+    const p = poseLesen(art, text);
+    const z = (v) => String(+v.toFixed(1));
+    return art === "licht" ? `az ${z(p.az)} el ${z(p.el)} ${p.art} — ${p.grund}` : `az ${z(p.az)} el ${z(p.el)}${p.fov != null ? ` fov ${z(p.fov)}` : ""} — ${p.grund}`; // prettier-ignore
+}
+// die Pose einer Zeile → { licht, blick } (je null ohne Spalte, { fehler } bei einer Spalte außer Form)
+function poseVon(z) {
+    if (!z) return { licht: null, blick: null };
+    const sicher = (art) => {
+        try {
+            return poseLesen(art, z[art]);
+        } catch (e) {
+            return { fehler: e.message };
+        }
+    };
+    return { licht: sicher("licht"), blick: sicher("blick") };
+}
+// die Pose zum Inhalt eines Bilds (sha256) aus allen INDEX — der Bogen kennt die Referenz als Bytes
+function poseZumBild(root, sha) {
+    const z = indexLesen(root).find((x) => x.sha256 && x.sha256 === sha);
+    return z ? { name: z.name, ...poseVon(z) } : null;
+}
+// NACHTRAGEN (`referenz pose <ordner>/<datei> --licht "…" --blick "…"`): der Kopf wächst um die Spalten, nur dieser Satz ändert sich
+function poseSetzen(root, name, f = {}) {
+    const [ordner, datei] = String(name || "").split("/");
+    const idx = path.join(ankerOrdner(root), ordner || "-", "INDEX.csv");
+    if (!datei || !fs.existsSync(idx)) throw new Absage(`referenz pose: „${name}“ — erwartet <ordner>/<datei> eines INDEX`);
+    const neu_ = {};
+    for (const k of POSE_SPALTEN) if (f[k]) neu_[k] = poseText(k, f[k]);
+    if (!Object.keys(neu_).length) throw new Absage('referenz pose: --licht "…" oder --blick "…" fehlt');
+    // nur der Kopf wächst (ein Satz mit weniger Feldern liest sich leer, `indexLesen`) — die anderen Sätze bleiben Byte für Byte, ein
+    // Nachtrag an EINER Referenz berührt nie die Zeilen der anderen Macher am selben INDEX
+    const t = fs.readFileSync(idx, "utf8");
+    const ss = csvTafel(idx, t);
+    const kopf = ss[0].felder.map((k) => k.trim());
+    const kopfNeu = kopf.concat(POSE_SPALTEN.filter((k) => !kopf.includes(k)));
+    const iD = kopf.indexOf("datei");
+    const s = ss.slice(1).find((x) => (x.felder[iD] || "").trim() === datei);
+    if (!s) throw new Absage(`referenz pose: ${datei} steht nicht in ${path.relative(root, idx).replace(/\\/g, "/")}`);
+    const felder = s.felder.slice();
+    while (felder.length < kopfNeu.length) felder.push("");
+    for (const [k, v] of Object.entries(neu_)) felder[kopfNeu.indexOf(k)] = v;
+    const zeile = felder.map(csvFeld).join(";");
+    if (Buffer.byteLength(zeile) >= REFERENZ.zeileMaxB) throw new Absage(`referenz pose: die Zeile trüge ${Buffer.byteLength(zeile)} Byte — ein Zeiger bleibt unter ${REFERENZ.zeileMaxB} (kürzer begründen)`); // prettier-ignore
+    const kopfZeile = kopfNeu.length > kopf.length ? t.slice(0, ss[0].ende) + kopfNeu.slice(kopf.length).map((k) => ";" + k).join("") : t.slice(0, ss[0].ende); // prettier-ignore
+    fs.writeFileSync(idx, kopfZeile + t.slice(ss[0].ende, s.start) + zeile + t.slice(s.ende));
+    return { index: idx, zeile, ...neu_ };
 }
 
 // ── bruecke: EINE Lieferung (Grok, jede Form) wird Zeilen der EINEN Form; ersetzt das Hand-Werkzeug grok-bruecke.cjs (koordination) ──
@@ -891,8 +994,20 @@ async function referenzBefehl(argv, ctx) {
         return;
     }
     if (verb === "neu") {
-        const r = await neu(root, rest[0], rest[1], { lizenz: optAus(argv, "--lizenz"), mass: optAus(argv, "--mass"), beleg: optAus(argv, "--beleg"), wahrheit: optAus(argv, "--wahrheit") }); // prettier-ignore
+        const r = await neu(root, rest[0], rest[1], { lizenz: optAus(argv, "--lizenz"), mass: optAus(argv, "--mass"), beleg: optAus(argv, "--beleg"), wahrheit: optAus(argv, "--wahrheit"), licht: optAus(argv, "--licht"), blick: optAus(argv, "--blick") }); // prettier-ignore
         return console.log(`NEU ${r.name} · sha256 ${r.sha.slice(0, 16)}… · Bild ${r.pfad}\n  Zeile in ${path.relative(root, r.index).replace(/\\/g, "/")} (${Buffer.byteLength(r.zeile)} Byte) — sie landet mit deinem Kopf`); // prettier-ignore
+    }
+    if (verb === "pose") {
+        if (!rest[0]) throw new Absage('referenz pose: <ordner>/<datei> fehlt — `referenz pose <ordner>/<datei> --licht "az … el … sonne — …" --blick "az … el … — …"`'); // prettier-ignore
+        if (optAus(argv, "--licht") || optAus(argv, "--blick")) {
+            const r = poseSetzen(root, rest[0], { licht: optAus(argv, "--licht"), blick: optAus(argv, "--blick") });
+            console.log(`POSE gesetzt in ${path.relative(root, r.index).replace(/\\/g, "/")} (${Buffer.byteLength(r.zeile)} Byte) — jede \`studio <name> reihe --neben ${rest[0]}\` stellt Werk, Kamera und Sonne danach`); // prettier-ignore
+        }
+        const z = indexLesen(root).find((x) => x.name === rest[0]);
+        if (!z) throw new Absage(`referenz pose: ${rest[0]} steht in keinem INDEX`);
+        const p = poseVon(z);
+        const t = (k, v) => (!v ? `${k.toUpperCase()} — (nachtragen: --${k} "…")` : v.fehler ? `${k.toUpperCase()} FEHLER ${v.fehler}` : `${k.toUpperCase()} az ${v.az}° el ${v.el}°${v.art ? " " + v.art : ""}${v.fov != null ? ` fov ${v.fov}°` : ""} — ${v.grund}`); // prettier-ignore
+        return console.log(`POSE ${rest[0]}\n  ${t("licht", p.licht)}\n  ${t("blick", p.blick)}`);
     }
     if (verb === "reihe") {
         const r = reiheFrisch(root);
@@ -932,7 +1047,7 @@ async function referenzBefehl(argv, ctx) {
         return;
     }
     // ohne (bekannten) Unterbefehl: die Griffe, kein Absturz (Koordinator 6.12.: „ReferenceError: was is not defined“ an dieser Zeile)
-    console.log('REFERENZ — die Griffe: suche "<wort>" | hole <ordner>/<datei> | neu <ordner> <url> --lizenz … --mass … --beleg … | bruecke <lieferordner> | reihe [--n] | bestelle "<was>" --mass … [--buch …] [--sprosse <leiter>#<n>] [--vor] | bildpaar [<art> …] | streiche <punkt> --grund … | ort [<ordner> --eingang <ordner>] | --selbsttest'); // prettier-ignore
+    console.log('REFERENZ — die Griffe: suche "<wort>" | hole <ordner>/<datei> | neu <ordner> <url> --lizenz … --mass … --beleg … [--licht … --blick …] | pose <ordner>/<datei> [--licht "az … el … sonne — Grund" --blick "az … el … — Grund"] | bruecke <lieferordner> | reihe [--n] | bestelle "<was>" --mass … [--buch …] [--sprosse <leiter>#<n>] [--vor] | bildpaar [<art> …] | streiche <punkt> --grund … | ort [<ordner> --eingang <ordner>] | --selbsttest'); // prettier-ignore
     if (verb) process.exitCode = 1;
 }
 
@@ -1010,6 +1125,23 @@ zwei Zeilen";Museum;ok`,
         if (!/steht schon/.test(e9)) f.push(`(9) dieselbe URL zweimal: „${e9}“`);
         const e9b = await neu(root, "haus", `${base}/bild.jpg`, { lizenz: "CC0", beleg: "y" }, { ort }).then(() => "", (e) => e.message);
         if (!/--mass fehlt/.test(e9b)) f.push(`(9) ohne Maß: „${e9b}“`);
+        // (9b) die Pose der Aufnahme: nachgetragen wächst der Kopf um licht · blick, nur ihr Satz ändert sich; ohne Grund, ohne Art fällt sie
+        const vor9 = fs.readFileSync(path.join(ordner, "INDEX.csv"), "utf8");
+        poseSetzen(root, n9.name, { licht: "az -20 el 50 sonne — Flanke zur Kamera hell", blick: "az 270 el 5 — Front im Bild rechts" });
+        const p9 = poseVon(indexLesen(root).find((z) => z.name === n9.name));
+        const nach9 = fs.readFileSync(path.join(ordner, "INDEX.csv"), "utf8");
+        if (!(p9.licht && p9.licht.az === -20 && p9.licht.el === 50 && p9.licht.art === "sonne" && p9.blick && p9.blick.az === 270 && p9.blick.fov == null)) f.push(`(9b) Pose: ${JSON.stringify(p9)}`); // prettier-ignore
+        if (nach9.split("\n")[1] !== vor9.split("\n")[1] || !nach9.split("\n")[0].endsWith(";licht;blick")) f.push("(9b) der Nachtrag änderte fremde Sätze oder den Kopf falsch"); // prettier-ignore
+        if ((poseZumBild(root, sha256(png)) || { licht: {} }).licht.az !== -20) f.push("(9b) die Pose zum Bild las sich nicht über sha256");
+        for (const [art, t, w] of [["licht", "az 10 el 40 — Grund", /Art/], ["licht", "az 10 el 40 sonne", /Begründung/], ["blick", "el 4 — x", /az fehlt/], ["licht", "az 10 el 95 sonne — x", /el fehlt/]]) {
+            let e = "";
+            try {
+                poseLesen(art, t);
+            } catch (x) {
+                e = x.message;
+            }
+            if (!w.test(e)) f.push(`(9b) ${art} „${t}“ fiel nicht beim Namen: „${e}“`);
+        }
         // (10) die Commons-Seite wird ihre Datei, die Lizenzen lesen sich
         if (abrufUrl("https://commons.wikimedia.org/wiki/File:S%C3%A3o_Bento_(1).JPG") !== `https://commons.wikimedia.org/wiki/Special:FilePath/S%C3%A3o_Bento_(1).JPG?width=${REFERENZ.breite}`) f.push(`(10) Commons: ${abrufUrl("https://commons.wikimedia.org/wiki/File:S%C3%A3o_Bento_(1).JPG")}`); // prettier-ignore
         const frei = ["Public domain (Met Open Access)", "Public domain | autor: USDA / ND State Soil Conservation Committee", "CC0", "CC BY-SA 4.0; Urheber: x", "CC BY 2.0 | autor: y", "PD-old", "Urheber: Everglades NPS, Lizenz: Public domain", "Urheber: タクナワン / Lizenz: CC0", "Huangdan2060 / CC BY-SA 4.0"]; // prettier-ignore
@@ -1123,4 +1255,4 @@ zwei Zeilen";Museum;ok`,
 // `--neben <ordner>/<datei>`: ein Name aus einem INDEX (kein Laufwerk, kein Pfad nach oben), den es als Datei nicht gibt
 const istName = (d) => /^[a-z0-9][a-z0-9._-]*\/[^/\\:]+$/i.test(String(d)) && !fs.existsSync(path.resolve(String(d)));
 
-module.exports = { csvTafel, REFERENZ, BILDPAAR, bildpaar, bildpaarBand, bildpaarNaehe, referenzBefehl, referenzSelbsttest, indexLesen, suche, hole, neu, bruecke, raeumen, ortSetzen, speicherOrt, lizenzFrei, abrufUrl, ordnerFuerLeitern, lieferungenOffen, briefZeilen, reiheLesen, reiheFrisch, bestelle, streiche, istName, csvSaetze }; // prettier-ignore
+module.exports = { POSE_SPALTEN, poseLesen, poseText, poseVon, poseZumBild, poseSetzen, csvTafel, REFERENZ, BILDPAAR, bildpaar, bildpaarBand, bildpaarNaehe, referenzBefehl, referenzSelbsttest, indexLesen, suche, hole, neu, bruecke, raeumen, ortSetzen, speicherOrt, lizenzFrei, abrufUrl, ordnerFuerLeitern, lieferungenOffen, briefZeilen, reiheLesen, reiheFrisch, bestelle, streiche, istName, csvSaetze }; // prettier-ignore
