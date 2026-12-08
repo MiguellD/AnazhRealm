@@ -2,7 +2,7 @@
  "leiter": "mensch.menge.dichte",
  "sprosse": 3,
  "sha": "a5754514c92ed078e511025f667015c98d8744b9",
- "datum": "2026-12-08T06:36:10.584Z",
+ "datum": "2026-12-08T06:50:59.577Z",
  "soll": "v(ρ) ± 15 % der Weidmann-Kurve, 0,5–4 P/m²",
  "geraete": [
   {
@@ -12,26 +12,18 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "Welt steht nicht (offen: foundry 1, spielZeit 18058 s)",
+    "fehlt": "das Fenster brach: Akt 900735 folge · lesen",
     "fenster": {
-     "bild_p95_ms": 33.33,
-     "bild_max_ms": 1536.95,
-     "bilder": 2387,
+     "bild_p95_ms": 30.27,
+     "bild_max_ms": 92.25,
+     "bilder": 2554,
      "sekunden": 60,
      "sauber": false,
-     "stehtNicht": "Welt steht nicht (offen: foundry 1, spielZeit 18058 s)",
      "brach": [
-      "Welt steht nicht (offen: foundry 1, spielZeit 18058 s)",
-      "Akt 850 meister · schirm",
-      "Akt 900580 folge · lesen",
-      "Akt 900579 folge · lesen",
-      "Akt 849 folge · tausch",
-      "Akt 900575 folge · lesen",
-      "Akt 900574 folge · lesen",
-      "Akt 900573 folge · lesen"
+      "Akt 900735 folge · lesen"
      ],
-     "vram_mb": 308.5,
-     "heap_mb": 1461.5
+     "vram_mb": 306.8,
+     "heap_mb": 1480.7
     }
    }
   },
@@ -42,27 +34,28 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: Akt 900551 folge · lesen · Akt 900548 buch · lesen",
+    "fehlt": "Welt steht nicht (offen: chunks 4, spielZeit 3593 s)",
     "fenster": {
-     "bild_p95_ms": 43.29,
-     "bild_max_ms": 503.86,
-     "bilder": 2029,
+     "bild_p95_ms": 41.81,
+     "bild_max_ms": 1314.1,
+     "bilder": 2365,
      "sekunden": 60,
      "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: chunks 4, spielZeit 3593 s)",
      "brach": [
-      "Akt 900551 folge · lesen",
-      "Akt 900548 buch · lesen"
+      "Welt steht nicht (offen: chunks 4, spielZeit 3593 s)",
+      "Akt 900716 folge · lesen"
      ],
-     "vram_mb": 259.8,
-     "heap_mb": 682.3
+     "vram_mb": 261.6,
+     "heap_mb": 668.3
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.menge.dichte.3.a5754514-gtx-a2884085-h12.json",
-   "mensch.menge.dichte.3.a5754514-radeon-8577169f-h06.json"
+   "mensch.menge.dichte.3.a5754514-gtx-a2884085-h18.json",
+   "mensch.menge.dichte.3.a5754514-radeon-8577169f-h12.json"
   ],
   "koepfe": [
    "a5754514c92ed078e511025f667015c98d8744b9"
@@ -88,7 +81,7 @@
     "ort": "2124744580"
    }
   },
-  "akten": 378,
+  "akten": 382,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

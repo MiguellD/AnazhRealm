@@ -1,0 +1,87 @@
+{
+ "leiter": "erleben.bild.kamera",
+ "sprosse": 1,
+ "sha": "a5754514c92ed078e511025f667015c98d8744b9",
+ "datum": "2026-12-08T06:50:59.577Z",
+ "soll": "20 Standbilder aus freier Lage: Bild ganz (Lücke ≤ 2 %), Schärfe und Licht wie im Spiel",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT erleben.bild.kamera S1: standbilder 20 (≥ 20) · unscharfe standbilder 0 (≤ 0) · standbilder mit anderem licht 7 (≤ 0) · luecke menschen % 92.45 (≤ 2) · luecke wagen % 0 (≤ 2) · luecke haeuser % 26.36 (≤ 2) · luecke baeume % 11.18 (≤ 2) · luecke wasser % 45.45 (≤ 2) · luecke ware % 0 (≤ 2) · am Ort 128,-26 · das Soll des Buchs reißt: luecke menschen % 92.45 undefined (≤ 2) · das Soll des Buchs reißt: luecke haeuser % 26.36 undefined (≤ 2) · das Soll des Buchs reißt: luecke baeume % 11.18 undefined (≤ 2) · das Soll des Buchs reißt: luecke wasser % 45.45 undefined (≤ 2) · das Soll des Buchs reißt: standbilder mit anderem licht 7 undefined (≤ 0) · Akt 2382 werk32",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: chunks 4, spielZeit 3593 s)",
+    "fenster": {
+     "bild_p95_ms": 41.81,
+     "bild_max_ms": 1314.1,
+     "bilder": 2365,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: chunks 4, spielZeit 3593 s)",
+     "brach": [
+      "Welt steht nicht (offen: chunks 4, spielZeit 3593 s)",
+      "Akt 900716 folge · lesen"
+     ],
+     "vram_mb": 261.6,
+     "heap_mb": 668.3
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "erleben.bild.kamera.1.a5754514-radeon-8892d092-h12.json"
+  ],
+  "koepfe": [
+   "a5754514c92ed078e511025f667015c98d8744b9"
+  ],
+  "richter": "07faede0ea84",
+  "orte": [
+   "anazh-realm-seed"
+  ],
+  "raum": "welt",
+  "schlechtester": {
+   "standbilder": {
+    "wert": 20,
+    "ort": "anazh-realm-seed"
+   },
+   "unscharfe standbilder": {
+    "wert": 0,
+    "ort": "anazh-realm-seed"
+   },
+   "standbilder mit anderem licht": {
+    "wert": 7,
+    "ort": "anazh-realm-seed"
+   },
+   "luecke menschen %": {
+    "wert": 92.45,
+    "ort": "anazh-realm-seed"
+   },
+   "luecke wagen %": {
+    "wert": 0,
+    "ort": "anazh-realm-seed"
+   },
+   "luecke haeuser %": {
+    "wert": 26.36,
+    "ort": "anazh-realm-seed"
+   },
+   "luecke baeume %": {
+    "wert": 11.18,
+    "ort": "anazh-realm-seed"
+   },
+   "luecke wasser %": {
+    "wert": 45.45,
+    "ort": "anazh-realm-seed"
+   },
+   "luecke ware %": {
+    "wert": 0,
+    "ort": "anazh-realm-seed"
+   }
+  },
+  "akten": 28,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
