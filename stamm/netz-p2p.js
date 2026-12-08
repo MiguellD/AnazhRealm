@@ -3814,7 +3814,12 @@ class AnazhRealm_netz_p2p {
                       .map((k) => this._werkGeraetSieben(k, T, Z))
                       .filter(Boolean)
                 : [];
-        return { geraet, rolle: m.rolle === "meister" ? "meister" : "slave", tuer: Z(m.tuer), kopf: T(m.kopf, 12), welt: w, broker: T(m.broker, 64), seit: Z(m.seit), haushalt, arbeiter, beendet, ...(geraete.length ? { geraete } : {}) }; // prettier-ignore
+        // DIE SCHLANGE DES GERÄTS (tuer4, scripts/lib/brief.cjs `schlangeLesen`): A ≤ 10 · B ≤ 10 · C ≤ 5 Zeilen, je Zeile ihr Halter
+        // oder keiner (frei) — gezeichnet unter der Macher-Liste (stamm/werkstatt-hud.js `_werkstattZeichneLeiste`)
+        const ms = m.schlange && typeof m.schlange === "object" ? m.schlange : null;
+        const zs = (v, n) => liste(v, n).map((x) => ({ id: T(x.id, 4), buch: T(x.buch, 24), titel: T(x.titel, 90), sprosse: T(x.sprosse, 40), geraet: T(x.geraet, 8), halter: T(x.halter, 40) })).filter((x) => x.id && /^[ABC]\d{1,2}$/.test(x.id)); // prettier-ignore
+        const schlange = ms ? { A: zs(ms.A, 10), B: zs(ms.B, 10), C: zs(ms.C, 5), vor: T(ms.vor, 4) } : null;
+        return { geraet, rolle: m.rolle === "meister" ? "meister" : "slave", tuer: Z(m.tuer), kopf: T(m.kopf, 12), welt: w, broker: T(m.broker, 64), seit: Z(m.seit), haushalt, arbeiter, beendet, ...(schlange ? { schlange } : {}), ...(geraete.length ? { geraete } : {}) }; // prettier-ignore
     }
 
     // EINE GERÄTE-KACHEL (rein, Teil des Siebs): Name, Stufe aus WERK_KACHEL_STUFEN, Anlässe (Art · Text · Stufe), Zeilen [Feld, Wert] und die

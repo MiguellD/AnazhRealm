@@ -1275,7 +1275,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         const zeilen = [];
         for (const [name, S] of Object.entries(roh.geraete || {})) {
             if (nurEigen && name !== hier) continue;
-            const G = { name, rolle: S.rolle === "meister" ? "meister" : "slave", eigen: !!hier && name === hier, tuer: S.tuer, kopf: S.kopf, welt: S.welt || null, haushalt: S.haushalt || null, alt: !!S.alt, gehoertS: alter(S.gehoert), arbeiter: [], beendet: (S.beendet || []).map((e) => ({ ...e, seitS: alter(e.um) })), geraete: hierMeister && S.rolle === "meister" ? S.geraete || [] : [] }; // prettier-ignore
+            const G = { name, rolle: S.rolle === "meister" ? "meister" : "slave", eigen: !!hier && name === hier, tuer: S.tuer, kopf: S.kopf, welt: S.welt || null, haushalt: S.haushalt || null, alt: !!S.alt, gehoertS: alter(S.gehoert), arbeiter: [], schlange: S.schlange || null, beendet: (S.beendet || []).map((e) => ({ ...e, seitS: alter(e.um) })), geraete: hierMeister && S.rolle === "meister" ? S.geraete || [] : [] }; // prettier-ignore
             for (const a of S.arbeiter || []) {
                 const aktivS = alter(a.aktivUm);
                 const lebt = aktivS != null && aktivS <= RUHE_S;
@@ -2225,6 +2225,22 @@ ${b}: ${l.map(([g, ms]) => `${g} ${ms.toFixed(2)}`).join(" · ")}`).join("")}`; 
             if (ende) zeilen.push({ k: "ende", p: "", t: [["buecher", (auf ? "▾ " : "▸ ") + this._t("ui.werkstatt-ende-n", { n: ende })]], titel: [...G.beendet.map((e) => e.name), ...still.map((A) => A.name)].join("\n"), falte: G.name }); // prettier-ignore
         }
         if (stilleGeraete.length) zeilen.push({ k: "ende", p: "", t: [["buecher", (stillAuf ? "▾ " : "▸ ") + this._t("ui.werkstatt-geraete-still", { namen: stilleGeraete.map((G) => kurz(G.name)).join(" · ") })]], titel: stilleGeraete.map((G) => `${G.name} · ${this._t("ui.werkstatt-arbeiter-n", { n: G.arbeiter.length })}`).join("\n"), falte: STILL_FALTE }); // prettier-ignore
+        // DIE SCHLANGE UNTER DEN MACHERN (tuer4; Brief tuer4: „A ≤ 10 · B ≤ 10 · C ≤ 5, je Zeile ihr Halter oder frei“): die Schlange des
+        // eigenen Geräts (sonst der ersten, die sie trägt — `schlange` im Stand des Wächters, scripts/lib/brief.cjs `schlangeLesen`), je
+        // Block EINE Kopfzeile „A · 3 frei von 9 · vor A1“, ein Klick faltet seine Zeilen auf (A offen, B und C gefaltet)
+        const SG = B.geraete.find((G) => G.schlange && G.name === W.hier) || B.geraete.find((G) => G.schlange);
+        if (SG) {
+            const zu = W.schlangeZu || (W.schlangeZu = new Set(["\u0000schlange-B", "\u0000schlange-C"]));
+            for (const k of ["A", "B", "C"]) {
+                const L = SG.schlange[k] || [];
+                if (!L.length) continue;
+                const falte = `\u0000schlange-${k}`;
+                const auf = !zu.has(falte);
+                const frei = L.filter((x) => !x.halter).length;
+                zeilen.push({ k: "ende", p: "", schlange: falte, t: [["name", `${auf ? "▾" : "▸"} ${k}`], ["buecher", `${frei} frei von ${L.length}${SG.schlange.vor && SG.schlange.vor[0] === k ? ` · vor ${SG.schlange.vor}` : ""}`]], titel: `Schlange ${k} · ${kurz(SG.name)}` }); // prettier-ignore
+                if (auf) for (const x of L) zeilen.push({ k: x.halter ? "" : "hell", p: x.halter ? "" : "hell", t: [["name", x.id], ["zug", x.halter || "frei"], ["buecher", `${x.buch ? x.buch + " · " : ""}${x.titel || x.sprosse || ""}`]], titel: [x.titel, x.sprosse, x.geraet].filter(Boolean).join(" · ") }); // prettier-ignore
+            }
+        }
         const sig = JSON.stringify(zeilen.map((z) => (z.kopf ? z.zeichen : z)));
         if (sig === W.listeSig) {
             for (const z of zeilen) if (z.kopf) this._werkstattKopfPreis([...W.liste.children].find((k) => k.classList.contains("werkstatt-welt-kopf") && k.firstChild && k.firstChild.textContent === z.kopf.firstChild.textContent), z.kopf); // prettier-ignore
@@ -2247,7 +2263,7 @@ ${b}: ${l.map(([g, ms]) => `${g} ${ms.toFixed(2)}`).join(" · ")}`).join("")}`; 
             if (z.kopf) return z.kopf;
             const el = Object.assign(document.createElement("button"), { type: "button", className: "werkstatt-liste-zeile " + z.k, title: z.titel || "" }); // prettier-ignore
             el.append(span("punkt " + z.p, ""), ...z.t.flatMap(([k, t, s, lebt]) => (k === "urteil" ? this._werkstattUrteil({ urteil: t, s }, lebt) : [span(k, t)]))); // prettier-ignore
-            el.addEventListener("click", z.falte ? () => { const F = W.endeAuf || (W.endeAuf = new Set()); if (!F.delete(z.falte)) F.add(z.falte); W.listeSig = null; this._werkstattZeichneLeiste(); } : z.ziel ? folge(z.ziel) : () => {}); // prettier-ignore
+            el.addEventListener("click", z.schlange ? () => { const F = W.schlangeZu || (W.schlangeZu = new Set()); if (!F.delete(z.schlange)) F.add(z.schlange); W.listeSig = null; this._werkstattZeichneLeiste(); } : z.falte ? () => { const F = W.endeAuf || (W.endeAuf = new Set()); if (!F.delete(z.falte)) F.add(z.falte); W.listeSig = null; this._werkstattZeichneLeiste(); } : z.ziel ? folge(z.ziel) : () => {}); // prettier-ignore
             return el;
         });
         // das Feld bleibt derselbe Knoten (wer schreibt, verliert weder Fokus noch Text, wenn die Liste neu entsteht)
