@@ -204,7 +204,7 @@ const lebewesenPose = (k) => {
 // war die des Bodens, auf dem das Reh stand. Die Maske (dieselbe wie zerlege-linse „DIE SICHTUNG“, tiere.K5): drei Schüsse des
 // Ausgabe-Pfads an derselben Pose — G und G2 mit, O ohne jeden Leib (Tiere, Sicht-Kopien, Gespanne, Bewohner); ein Pixel gehört den
 // Leibern, wenn G UND G2 von O abweichen (`__wirkungTeilung`), und unter ihnen dem, dessen Körper-Kugel ihn deckt und dessen Mitte im
-// Bild ihm relativ zum Radius am nächsten liegt (der Schatten am Boden zählt mit). Das Maß: 200 px je 1280 × 720 (leben.tiere.arten#1),
+// Bild ihm relativ zum Radius am nächsten liegt (der Schatten am Boden fällt, `sichtungSchatten`). Das Maß: 200 px je 1280 × 720 (leben.tiere.arten#1),
 // am Bild nach seiner Fläche. Band: Johnson 1958 — Erkennen der Art 4,0 ± 0,8 Linienpaare über die kleine Abmessung (8 px; 200 px ≈
 // 14 × 14 px); Friedman & Jones 2015 (Cryptomatte, Sony Imageworks): die Maske je Objekt kommt aus dem Renderer, nie aus der Geometrie.
 const SICHTUNG_PX = 200;
@@ -213,6 +213,26 @@ const sichtungSoll = (W, H) => Math.max(1, Math.round((SICHTUNG_PX * W * H) / 92
 // Ziel ist erkannt, wenn seine Maske einen vollen Block dieser Seite trägt — 170 px Fell zwischen Halmen (8.12. 09:38, das Reh Lera
 // im hohen Gras, kein Reh fürs Auge) sind gezählt, aber nicht erkannt
 const sichtungBlock = (W, H) => Math.max(2, Math.round(8 * Math.sqrt((W * H) / 921600)));
+// DER SCHATTEN IST NICHT DER LEIB (8.12. 09:49, Hirsch Thal: die Maske trug je Leib einen Streif Gras, über den sein Schatten fiel —
+// ein Ziel hinter dem Stamm stünde GRÜN an seinem Schatten): ein Schatten nimmt dem Boden Licht, nie Farbe — G ist O mal EINEM Faktor
+// je Kanal (Finlayson et al. 2006, „On the removal of shadows from images“: Schatten ändert die Intensität, die Chromatizität bleibt;
+// Band: die drei Verhältnisse G/O ±15 % um ihr Mittel, das Mittel < 0,92). Fell über Gras ändert die Farbe und bleibt. (rein) `g`, `o`
+// RGBA W·H; `teil`, `auch` → Pixel, die nur dunkler sind, fallen aus beiden; gibt ihre Zahl
+function sichtungSchatten(g, o, teil, auch, W, H) {
+    let n = 0;
+    for (let p = 0; p < W * H; p++) {
+        if (!teil[p] && !auch[p]) continue;
+        const i = p * 4;
+        const r0 = (g[i] + 8) / (o[i] + 8);
+        const r1 = (g[i + 1] + 8) / (o[i + 1] + 8);
+        const r2 = (g[i + 2] + 8) / (o[i + 2] + 8);
+        const m = (r0 + r1 + r2) / 3;
+        if (!(m < 0.92) || Math.max(Math.abs(r0 - m), Math.abs(r1 - m), Math.abs(r2 - m)) > 0.15 * m) continue;
+        teil[p] = auch[p] = 0;
+        n++;
+    }
+    return n;
+}
 // (rein) `teil`, `auch` je Pixel ≠ 0, wo G bzw. G2 von O abweicht; `kand` [{ x, y, rp }] die Leiber im Bild (Mitte und Radius in Pixeln)
 // → jeder `kand` trägt `px`; `wem` (optional, W·H) trägt je Pixel den Index des Leibs + 1
 function sichtungTeilen(teil, auch, W, H, kand, wem) {
@@ -329,6 +349,7 @@ async function sichtung(r, ziel, blick) {
         if (window.__bundlesNeu) window.__bundlesNeu();
     }
     const [teil, auch] = G.map((g) => window.__wirkungTeilung(g, [O], W, H, 18).teil);
+    const schatten = window.__sichtungSchatten(G[0], O, teil, auch, W, H);
     const wem = new Uint8Array(W * H);
     window.__sichtungTeilen(teil, auch, W, H, kand.slice(0, 254), wem);
     const s = window.__sichtungBlock(W, H);
@@ -343,7 +364,7 @@ async function sichtung(r, ziel, blick) {
         for (let j = 0; j < 3; j++) bild[p * 4 + j] = c ? c[j] : G[0][p * 4 + j] >> 2;
         bild[p * 4 + 3] = 255;
     }
-    return Object.assign(window.__sichtungUrteil(kand, W, H, frage ? String(ziel) : null), { ms: Math.round(performance.now() - t0), bild: window.__png(bild, W, H) }); // prettier-ignore
+    return Object.assign(window.__sichtungUrteil(kand, W, H, frage ? String(ziel) : null), { schatten, ms: Math.round(performance.now() - t0), bild: window.__png(bild, W, H) }); // prettier-ignore
 }
 
 // DER SELBSTTEST (Node, gestellte Welt): jede gezeichnete Art in jedem Weg ist beim deutschen, beim Kern- und beim Seelen-Namen
@@ -484,6 +505,16 @@ function lebewesenSelbsttest() {
         const G2 = sichtungUrteil(Kg, W, H, "tier reh");
         if (Kg[0].px !== 32 || Kg[0].kern !== 0 || !G2.rot || !/keinen vollen Block/.test(G2.rot)) f.push(`das Reh zerstreut zwischen Halmen: ${Kg[0].px} px, ${Kg[0].kern} Blöcke, ${G2.rot || "GRÜN"} — Soll 32 px, 0 Blöcke, ROT „keinen vollen Block“`); // prettier-ignore
         if (sichtungBlock(1280, 720) !== 8 || sichtungBlock(640, 360) !== 4) f.push(`der Block des Erkennens: ${sichtungBlock(1280, 720)} px an 1280×720, ${sichtungBlock(640, 360)} an 640×360 — Soll 8 und 4`); // prettier-ignore
+        // DER SCHATTEN: Gras (90 140 40) im Schatten auf halbes Licht fällt aus der Maske, das Fell (120 80 50) über demselben Gras
+        // bleibt; die Mutante (jedes abweichende Pixel ist Leib) trüge den Schatten als Reh
+        {
+            const g = new Uint8Array(8);
+            const o = new Uint8Array([90, 140, 40, 255, 90, 140, 40, 255]);
+            g.set([45, 70, 20, 255, 120, 80, 50, 255]);
+            const [t, a] = [new Uint8Array([1, 1]), new Uint8Array([1, 1])];
+            const n = sichtungSchatten(g, o, t, a, 2, 1);
+            if (n !== 1 || t[0] || a[0] || !t[1] || !a[1]) f.push(`der Schatten am Gras fällt ${t[0] ? "nicht" : ""}, das Fell ${t[1] ? "bleibt" : "fällt"} (${n} gefallen) — Soll: der Schatten fällt, das Fell bleibt`); // prettier-ignore
+        }
         if (sichtungSoll(1280, 720) !== 200 || sichtungSoll(640, 360) !== 50) f.push(`das Maß der Maske: ${sichtungSoll(1280, 720)} px an 1280×720, ${sichtungSoll(640, 360)} an 640×360 — Soll 200 und 50`); // prettier-ignore
     }
     if (Date.now() - t0 > 200) f.push(`der Selbsttest brauchte ${Date.now() - t0} ms (Deckel 200)`);
@@ -496,6 +527,7 @@ module.exports = {
     lebewesenSelbsttest,
     SICHTUNG_PX,
     sichtungSoll,
+    sichtungSchatten,
     sichtungTeilen,
     sichtungKern,
     sichtungBlock,
@@ -504,7 +536,7 @@ module.exports = {
     // der Finder und die Sichtung in der Seite (die Tür richtet sie ein, auch in die stehende Seite einer Übergabe)
     LEBEWESEN_INSTALL:
         `window.__lebewesen = ${LEBEWESEN}; window.__lebewesenPose = ${lebewesenPose};` +
-        `window.__sichtungTeilen = ${sichtungTeilen}; window.__sichtungKern = ${sichtungKern}; window.__sichtungBlock = ${sichtungBlock};` +
+        `window.__sichtungSchatten = ${sichtungSchatten}; window.__sichtungTeilen = ${sichtungTeilen}; window.__sichtungKern = ${sichtungKern}; window.__sichtungBlock = ${sichtungBlock};` +
         `window.__sichtungUrteil = (function(){ const SICHTUNG_PX = ${SICHTUNG_PX}; const sichtungSoll = ${sichtungSoll}; const sichtungBlock = ${sichtungBlock}; return ${sichtungUrteil}; })();` +
         `window.__sichtungAbnahme = ${sichtungAbnahme}; window.__sichtung = ${sichtung};`,
 };

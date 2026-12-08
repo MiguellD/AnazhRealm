@@ -6166,7 +6166,7 @@ async function starte() {
                     if (b.ist && sollAblage(String(b.ist).split(",")[0], ".png") !== datei)
                         fs.copyFileSync(begleit, sollAblage(String(b.ist).split(",")[0], ".abnahme.json"));
                     const zeile = o.abnahme.zeile;
-                    if (M) o.maske = { soll: M.soll, block: M.block, ms: M.ms, ziel: M.ziel, arten: M.arten, artenImBild: M.artenImBild, bild: M.bild, je: M.je.slice(0, 8).map((q) => `${q.ziel ? "ZIEL " : ""}${q.name} ${q.px} px${q.kern != null ? ` (${q.kern} Blöcke)` : ""} ${q.abstandM} m`) }; // prettier-ignore
+                    if (M) o.maske = { soll: M.soll, block: M.block, schatten: M.schatten, ms: M.ms, ziel: M.ziel, arten: M.arten, artenImBild: M.artenImBild, bild: M.bild, je: M.je.slice(0, 8).map((q) => `${q.ziel ? "ZIEL " : ""}${q.name} ${q.px} px${q.kern != null ? ` (${q.kern} Blöcke)` : ""} ${q.abstandM} m`) }; // prettier-ignore
                     delete o.abnahme;
                     if (U.u === "ROT") throw new Error(`${zeile} · ROT-Bild ${datei}`);
                     return send(Object.assign(o, { abnahme: zeile, datei, gesamtMs: Date.now() - t0 }));
@@ -9148,7 +9148,7 @@ function schauSelbsttest() {
     {
         const w = {};
         new Function("window", require("./lib/lebewesen.cjs").LEBEWESEN_INSTALL)(w);
-        const fehlt = ["__lebewesen", "__lebewesenPose", "__sichtungTeilen", "__sichtungKern", "__sichtungBlock", "__sichtungUrteil", "__sichtungAbnahme", "__sichtung"].filter((n) => typeof w[n] !== "function"); // prettier-ignore
+        const fehlt = ["__lebewesen", "__lebewesenPose", "__sichtungSchatten", "__sichtungTeilen", "__sichtungKern", "__sichtungBlock", "__sichtungUrteil", "__sichtungAbnahme", "__sichtung"].filter((n) => typeof w[n] !== "function"); // prettier-ignore
         if (fehlt.length) f.push(`die Sichtung trägt in der Seite keine Funktion ${fehlt.join(", ")}`);
         else if (w.__sichtungUrteil([], 1280, 720, "tier reh").soll !== 200 || w.__sichtungUrteil([], 1280, 720, null).block !== 8) f.push("das Urteil der Sichtung in der Seite kennt sein Maß nicht");
     }
