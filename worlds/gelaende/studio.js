@@ -629,6 +629,8 @@ body.gelaende-studio-an #statusbar,body.gelaende-studio-an #fps{display:none!imp
         const S = AnazhHuelle.studio({
             welt: "gelaende",
             buehne: { welt: st.realm },
+            // die Zeile der Bühne (huelle10): Uhr, Wetter und Jahr stellt die Welt selbst mit ihren Schreibern (`zeileFach`)
+            zeile: { liest: ["uhr", "wetter", "jahr"] },
             kern: st.G,
             parameter: haupt.map(hZeile),
             regler: Object.assign({ ort: $(".gruppen") }, reglerOpt),

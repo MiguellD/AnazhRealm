@@ -13,6 +13,29 @@
     // DIE ERKLÄRUNG DER FLUR (huelle3 7.12., Schöpfer: „heben wir alle aufs selbe niveau“): der Tag steht als Regler aus dem Kasten
     // (`AnazhHuelle.studio`, unten in `start`) statt nur in der Adresse; ein Zug rechnet die Flur neu (`rechne`), die Seite lädt nicht
     var FLUR = { tag: Number(new URLSearchParams(location.search).get("tag") || 138) };
+    // DAS WETTER DER ZEILE (huelle10): der Stand des Worts aus der Zeile der Bühne (`zeileFach`: phyto-core WX_GESETZ + WX_LICHT)
+    var LUFT = null,
+        STUDIO_FLUR = null;
+    // DAS LICHT DES WETTERS ÜBER DER KARTE: erst ergraut das Bild um himmelGrau·grey (die Sättigung zum Grau), dann trägt es das ganze
+    // Licht der Zeile sockel + sonne·sun (multipliziert) — dieselben Zahlen, mit denen die Welt ihr Richtlicht dimmt (WX_LICHT);
+    // die Maße des Auges sind vorher genommen (die Gestalt, nie das Wetter)
+    function luftLegen(c) {
+        if (!LUFT) return;
+        var g = c.getContext("2d"),
+            v = Math.round(255 * Math.min(1, LUFT.licht));
+        g.save();
+        if (LUFT.grau > 0) {
+            g.globalCompositeOperation = "saturation";
+            g.globalAlpha = Math.min(1, LUFT.grau);
+            g.fillStyle = "#808080";
+            g.fillRect(0, 0, c.width, c.height);
+        }
+        g.globalAlpha = 1;
+        g.globalCompositeOperation = "multiply";
+        g.fillStyle = "rgb(" + v + "," + v + "," + v + ")";
+        g.fillRect(0, 0, c.width, c.height);
+        g.restore();
+    }
     function streifenFarbe(q) {
         var FL = window.__flurCore,
             P = window.__phytoCore,
@@ -201,9 +224,26 @@
             },
         });
         // der Kasten: der eigene Zeichner ist die 2D-Leinwand der Karte (`buehne`), der Tag ein Regler; ruht der Zug, rechnet die Flur neu
-        window.AnazhHuelle.studio({
+        STUDIO_FLUR = window.AnazhHuelle.studio({
             welt: "flur",
             buehne: { leinwand: document.getElementById("flur") },
+            // DIE ZEILE DER BÜHNE (huelle10, `zeileFach`): Wetter und Jahr der Welt über der Karte — das Jahr stellt den Tag der Flur aus
+            // DEMSELBEN Gesetz wie die Welt (phyto-core `ackerTage`: die Tage seit der Saat des Dorfs zur Phase des Jahrs, stamm
+            // siedlung-wege), das Wetter legt sein Licht über Auge und Plan (`luftLegen`)
+            zeile: {
+                liest: ["wetter", "jahr"],
+                ohne: { uhr: "die Karte von oben zeigt den Plan der Flur, keine Bahn der Sonne" },
+                bei: function (s) {
+                    LUFT = s.wetter;
+                    if (!STUDIO_FLUR) return; // der erste Stand kommt mit der Erklärung: der Tag der Adresse gilt
+                    var tag = Math.floor(window.__phytoCore.ackerTage(s.jahr.phase, 365));
+                    if (tag !== FLUR.tag) {
+                        FLUR.tag = tag;
+                        STUDIO_FLUR.regler.setzen({ tag: tag }, true);
+                    }
+                    buehne.steht = rechne();
+                },
+            },
             parameter: [{ id: "tag", lab: "Tag nach der Sommersaat", min: 0, max: 364, step: 1, def: 138, grp: "JAHR DER FLUR", law: "je Streifen die Stufe seiner Zelge (flur-core flurStreifenZelge, phyto ackerStand)" }],
             regler: {
                 ort: document.getElementById("regler"),
@@ -231,12 +271,14 @@
                     m = r.fl.mass,
                     k = m.keil;
                 var g = document.getElementById("flur").getContext("2d");
+                g.clearRect(0, 0, g.canvas.width, g.canvas.height); // jeder Zug zeichnet die ganze Leinwand neu (das Licht des Wetters liegt einmal)
                 g.save();
                 g.translate(0, AUGE_H); // der Plan unter dem Auge (EINE Leinwand: das Bild des Halters nimmt sie ganz)
                 var w = zeichne(g, P.ort.x, P.ort.z, POSE, r.fl, P, 0, ST);
                 zeichne(g, P.ort.x, P.ort.z, GANZ, r.fl, P, w + 10, ST);
                 g.restore();
                 var auge = augeZeichnen(r.fl, P, ST, r.ctx);
+                luftLegen(g.canvas);
                 var FG = window.__flurCore.FLUR_GESETZ,
                     streifen = r.fl.parzellen.filter(function (q) { return !q.gehre && !q.terrasse; }), // prettier-ignore
                     imBand = streifen.filter(function (q) { return 2 * q.ez >= FG.breiteMinM - 0.01 && 2 * q.ez <= FG.breiteMaxM + 0.01; }).length; // prettier-ignore

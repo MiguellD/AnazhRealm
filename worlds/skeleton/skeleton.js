@@ -31,6 +31,8 @@
     const STUDIO = AnazhHuelle.studio({
         welt: "skeleton",
         buehne: { leinwand: document.body },
+        // die Zeile der Bühne (huelle10, `zeileFach`): die Leere trägt sie nicht — beim Namen
+        zeile: { ohne: "die Leere des Tor-Gerüsts ist kein Ort unter dem Himmel: ihr Schein ist der Ton der Leere (zwei Regler) — Uhr, Wetter und Jahr hätten keinen Leser" },
         parameter: [
             { id: "ton", lab: "Ton der Leere", min: 0, max: 359, step: 1, def: 229, grp: "LEERE", law: "der Farbton des Scheins (hsl, °)" },
             { id: "hell", lab: "Schein", min: 2, max: 40, step: 1, def: 13, grp: "LEERE", law: "die Helligkeit des Scheins in der Mitte (hsl, %)" },

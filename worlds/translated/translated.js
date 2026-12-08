@@ -297,6 +297,8 @@
     window.AnazhHuelle.studio({
         welt: "translated",
         buehne: BUEHNE,
+        // die Zeile der Bühne (huelle10): Uhr, Wetter und Jahr der Welt über dem Diorama — die Bühne der Hülle rechnet sie (`zeileFach`)
+        zeile: { liest: ["uhr", "wetter", "jahr"] },
         parameter: [
             { id: "umlauf", lab: "Umlauf", min: 0, max: 0.6, step: 0.01, def: 0.16, grp: "KAMERA DES DIORAMAS", law: "rad/s um die Mitte" },
             { id: "abstand", lab: "Abstand", min: 60, max: 600, step: 5, def: 230, grp: "KAMERA DES DIORAMAS", law: "m von der Mitte (die Formen stehen im Ring bis 130 m)" },

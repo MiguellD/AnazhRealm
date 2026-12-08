@@ -4198,7 +4198,10 @@ function buildDnaUI(){
   // eigenen Zeichner (der 2D-Leinwand der Wellen, #viz — Klang ist meshfrei); die DNA-Zeilen des Kerns sind die Regler des Kastens,
   // Tempo und Master benannte Sätze desselben Fachs (huelle4 7.12.); Mixer und Welt-Tafel treten mit STUDIO.satz an ihrem Ort hinzu
   const dnaZeilen = KC.PARAMS_BY_KIND.klang.filter(z => z.grp === 'DNA');
-  STUDIO = AnazhHuelle.studio({ welt: 'klang', buehne: { leinwand: document.getElementById('viz') }, kern: KC, parameter: dnaZeilen,
+  // die Zeile der Bühne (huelle10, `zeileFach`): das Studio trägt sie nicht — beim Namen
+  STUDIO = AnazhHuelle.studio({ welt: 'klang', buehne: { leinwand: document.getElementById('viz') },
+    zeile: { ohne: 'ohne Bild: das Studio spielt das Genre seiner DNA; Wetter und Uhr hört die Musik der Welt im Stamm (klang-core MUSIK.schicht: regen, sturm, nacht), ein Leser im Studio fehlt' },
+    kern: KC, parameter: dnaZeilen,
     regler: { ort: document.getElementById('dna'), werte: mods, sitzung: sitz, gruppen: false,
       basis: () => PRESETS[lastPreset] || null,
       format: (z, v) => Math.round(v * 100) + ' %',

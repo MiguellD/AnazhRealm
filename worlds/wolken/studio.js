@@ -235,6 +235,8 @@ body.wolken-buehne-an #statusbar,body.wolken-buehne-an #fps{display:none!importa
         const S = AnazhHuelle.studio({
             welt: "wolken",
             buehne: { welt: st.realm },
+            // die Zeile der Bühne (huelle10): Uhr, Wetter und Jahr stellt die Welt selbst mit ihren Schreibern (`zeileFach`)
+            zeile: { liest: ["uhr", "wetter", "jahr"] },
             kern: st.C,
             parameter: st.C.WOLKEN_REGLER.map(hZeile),
             regler: {

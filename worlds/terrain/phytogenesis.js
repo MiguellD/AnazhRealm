@@ -9,7 +9,7 @@
 // Baum, den die Welt an seiner Stelle zeichnet. Band: Unity HDRP 17.0 (2024), Convert lighting — die Sonne 100 000 lx, EIN
 // globales Volume, eine Szene überschreibt nur, was sie nennt; das Labor trägt kein eigenes Licht.
 // Die Regler sind die Zeilen des Vertrags (foundry-core PARAMS_BY_KIND je Art, dieselben, die der Prüfer der Übergabe klemmt);
-// eine Art ohne Zeilen (Fels, Strauch, Farn …) zeigt ihr Rezept in ihrer Saat. Ein unberührtes Werk reicht keine Zeile: die
+// eine Art ohne Zeilen (Strauch, Farn …) zeigt ihr Rezept in ihrer Saat; der Fels trägt seit huelle10 seine sechs Achsen. Ein unberührtes Werk reicht keine Zeile: die
 // Prägung ist, was die Hand von der Ableitung des Rezepts wegzog.
 //
 // GEFALLEN (FUND cb7acdafe7, 4 661 Zeilen): three r128 und elf Beipack-Skripte, die sechs eigenen Lampen (Himmelslicht, Schlüssel,
@@ -41,14 +41,16 @@
     function basisDer(id, s) {
         const pre = PRESETS[id];
         const zeilen = ZEILEN[pre.kind] || [];
-        const [sD, sR] = [__dials, RNG];
+        const [sD, sR, sS] = [__dials, RNG, SEED];
         __dials = pre.s || null;
         RNG = mulberry32(Math.floor(s) >>> 0);
+        SEED = s;
         let P = {};
         try {
-            if (pre.panel !== "rock") P = deriveParamsPlant(pre);
+            // der Fels leitet wie die Pflanze ab (huelle10: seine sechs Zeilen sind die Achsen von `deriveParamsRock`, dieselbe Saat)
+            P = pre.panel === "rock" ? deriveParamsRock(pre) : deriveParamsPlant(pre);
         } finally {
-            [__dials, RNG] = [sD, sR];
+            [__dials, RNG, SEED] = [sD, sR, sS];
         }
         const b = {};
         for (const z of zeilen) b[z.id] = typeof P[z.id] === "number" ? Math.min(z.max, Math.max(z.min, P[z.id])) : z.def;

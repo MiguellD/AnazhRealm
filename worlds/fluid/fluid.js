@@ -100,6 +100,8 @@ resize();
 const STUDIO = window.AnazhHuelle.studio({
     welt: "fluid",
     buehne: { renderer },
+    // die Zeile der Bühne (huelle10, `zeileFach`): der Strom trägt sie nicht — beim Namen
+    zeile: { ohne: "der Strom hat keinen Himmel: seine Tinte zeichnet die eigene Engine (three r183 + three-fluid-fx, W12) ohne Licht der Welt — Uhr, Wetter und Jahr hätten keinen Leser" },
     parameter: PARAMS,
     regler: {
         ort: document.getElementById("regler"),

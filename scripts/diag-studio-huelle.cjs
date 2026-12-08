@@ -54,6 +54,36 @@ const NEBENWELTEN = ["skeleton", "fluid", "translated"];
 const GELAENDE = "worlds/gelaende/studio.js";
 const SAND = "sandgesichert (CSP default-src 'none'), Protokoll: gate:portal-konformanz";
 const AUSGENOMMEN = { begegnung: SAND, schwarm: SAND };
+// H13 DER FESTE STAND DER REGLER (huelle10 8.12.): je Studio die Regler-Zeilen `{ id, lab }` seiner Dateien vor huelle8 (ee330f2159^,
+// gezählt mit `git grep` über worlds/<studio>) — der Boden, unter den kein Studio fällt. REGLER_KERN: die Zeilen des Vertrags, die
+// ein Studio ganz liest (terrain: `ZEILEN = PARAMS_BY_KIND`, je Art des gewählten Rezepts). REGLER_ERBE: wohin ein Regler des Stands
+// ging — die Zeile, die ihn heute trägt, das Fach der Bühne, oder sein Fall mit Grund.
+const REGLER_STAND = {
+    fachwerk: ["budget", "exp", "leute", "lod", "nH", "wohl"],
+    fluid: ["energie", "verblassen", "wucht"],
+    flur: ["tag"],
+    garage: ["anim", "dreh", "explode"],
+    klang: ["echo", "laenge", "volume"],
+    skeleton: ["hell", "ton"],
+    terrain: ["api", "delta", "elong", "fps", "gen", "jahr", "laub", "leaf", "rgh", "rnd", "sicht", "slim", "sph", "str", "trop"],
+    tetrapoda: ["alter", "tempo"],
+    translated: ["abstand", "hoehe", "umlauf"],
+};
+const REGLER_KERN = { terrain: [["foundry-core.js", "var PARAMS_BY_KIND = {"]] };
+const WALD_FIEL = "der begehbare Wald des Labors fiel mit huelle8 — er ist die Welt selbst („In der Welt ansehen“), kein Zwilling auf der Bühne";
+const REGLER_ERBE = {
+    terrain: {
+        api: { zeile: "apical" }, // die Dials der Pflanze sind die Zeilen des Baums (PARAMS_BY_KIND.tree)
+        leaf: { zeile: "leafD" },
+        rnd: { zeile: "round" }, // die Dials des Felses sind die Zeilen des Felses (PARAMS_BY_KIND.rock, huelle10)
+        rgh: { zeile: "rough" },
+        str: { zeile: "strat" },
+        jahr: { fach: "jahr" }, // das Jahr des Labors ist das Fach Jahr der Bühne (huelle9)
+        fps: { gefallen: WALD_FIEL },
+        laub: { gefallen: WALD_FIEL },
+        sicht: { gefallen: WALD_FIEL },
+    },
+};
 // H4 — die Ofen-Studios (die Welt bäckt ihre Gestalt über BAKERS_BY_KIND); der Gang liest ihre L0 an der Kosten-Leiste (keine Ausnahme).
 const OFEN_STUDIOS = { tetrapoda: 1, koerperstudio: 1 };
 const HAND_RANGE_HTML = /<input\b[^>]*\btype\s*=\s*["']?range\b/gi;
@@ -185,6 +215,7 @@ function baum() {
         }
     }
     for (const rel of WERKSTATT) karte[rel] = ausDatei(rel);
+    for (const id in REGLER_KERN) for (const [rel] of REGLER_KERN[id]) karte[rel] = ausDatei(rel);
     karte[TOR_ZIELE] = liesAus({})(TOR_ZIELE);
     return karte;
 }
@@ -294,7 +325,7 @@ function pruefe(karte) {
         ["Jahr", /dataset\.jahr\s*=/, /B\.jahr\s*=/],
     ])
         if (!rx.test(HUELLE) || !ruf.test(HUELLE)) rot.push(`H13 worlds/huelle/huelle.js: die Zeile der Bühne (B.leiste) trägt das Fach ${fach} nicht — kein Studio stellt es`);
-    Object.assign(zahl, { erklaert: [], seiten: [], faecher: [] });
+    Object.assign(zahl, { erklaert: [], seiten: [], faecher: [], mitGrund: [] });
     for (const rel of Object.keys(karte)) {
         const m = /^worlds\/([^/]+)\/index\.html$/.exec(rel);
         if (!m || m[1] === "huelle" || AUSGENOMMEN[m[1]]) continue;
@@ -305,10 +336,43 @@ function pruefe(karte) {
         else rot.push(`H13 ${rel}: das Studio erklärt sich nicht mit AnazhHuelle.studio() — es steht neben der EINEN Bühne (Licht, Uhr, Regler und Zeit der Hülle)`);
         // die Zeile steht, wo die Kopfzeile der Bühne steht: `studio()` auf der EINEN Bühne (ohne eigenen Zeichner) baut sie selbst, eine
         // Seite mit der Bühne der Hülle in eigener Hand (garage, schmiede: `AnazhHuelle.buehne`) legt sie mit `BUEHNE.leiste`
+        // DER EIGENE ZEICHNER (huelle10 8.12.): er trägt die Fächer über den EINEN Weg der Hülle (`zeile: { liest: [… "wetter", "jahr" …] }`,
+        // huelle.js `zeileFach`) oder nennt seinen Grund (`zeile: { ohne: "…" }`) — ohne beides steht er rot beim Namen
         const dateien = Object.keys(karte).filter((r) => r.startsWith(`worlds/${id}/`) && /\.(js|html)$/.test(r));
-        if ((eigene.length && !eigene.some((r) => /AnazhHuelle\.studio\(\s*\{[^]{0,1600}?[{,\s]buehne\s*:/.test(karte[r]))) || dateien.some((r) => /\bBUEHNE\.leiste\(/.test(karte[r]))) zahl.faecher.push(id);
+        const erkl = eigene.map((r) => (/AnazhHuelle\.studio\(\s*\{[^]{0,1600}/.exec(karte[r]) || [""])[0]).join("\n");
+        const eigenZeichner = eigene.length && /[{,\s]buehne\s*:/.test(erkl);
+        const liest = /[{,\s]zeile\s*:\s*\{[^}]*?liest\s*:\s*\[([^\]]*)\]/.exec(erkl);
+        const grund = /[{,\s]zeile\s*:\s*\{\s*ohne\s*:\s*["'`]([^"'`]{20,})/.exec(erkl);
+        if ((eigene.length && !eigenZeichner) || dateien.some((r) => /\bBUEHNE\.leiste\(/.test(karte[r])) || (liest && /["']wetter["']/.test(liest[1]) && /["']jahr["']/.test(liest[1]))) zahl.faecher.push(id);
+        else if (grund) zahl.mitGrund.push(`${id} (${grund[1].slice(0, 60)} …)`);
+        else if (eigene.length) rot.push(`H13 ${rel}: ein eigener Zeichner ohne die Zeile der Bühne und ohne Grund — \`zeile: { liest: ["wetter", "jahr", …] }\` (huelle.js zeileFach) oder \`zeile: { ohne: "…" }\``);
         if (!STUDIOS.includes(id) && ENGINE_FREMD_SRC.test(karte[rel]) && !ENGINE_RATSCHE[id])
             rot.push(`H13 ${rel}: lädt eine Engine-Kopie (${ENGINE_FREMD_SRC.exec(karte[rel])[0].replace(/^.*src\s*=\s*["']/i, "")}) statt der EINEN der Welt (${ENGINE_EINE}, r184)`);
+    }
+    // H13 KEIN REGLER WENIGER ALS VORHER (huelle10 8.12., dasselbe Wort des Schöpfers: „heben wir alle aufs selbe niveau“ — nie unter
+    // das Niveau, das ein Studio schon trug): je Studio die Regler-Zeilen (`{ id, lab }` in seinen Dateien, beim terrain dazu die Zeilen
+    // des Vertrags foundry-core PARAMS_BY_KIND, die es ganz liest) gegen den festen Stand vor huelle8 (ee330f2159^, als das r128-Labor
+    // fiel). Ein Regler des Stands steht heute, oder sein Erbe ist benannt: die Zeile, die ihn trägt, das Fach der Bühne, oder sein Fall
+    // mit Grund — sonst ROT beim Namen. Bis huelle10 zählte niemand: die sechs Fels-Dials des Labors fielen still (0 statt 6 Regler).
+    const zeilenIn = (text) => [...String(text || "").matchAll(/\{ ?id: ?["']([A-Za-z0-9_]+)["'] ?, ?lab:/g)].map((m) => m[1]);
+    const kernBlock = (rel, von) => {
+        const t = karte[rel] || "";
+        const i = t.indexOf(von);
+        return i < 0 ? "" : t.slice(i, t.indexOf("\n};", i));
+    };
+    zahl.regler = { stand: 0, heute: 0, erbe: 0, gefallen: [] };
+    for (const [id, stand] of Object.entries(REGLER_STAND)) {
+        const heute = new Set(Object.keys(karte).filter((r) => r.startsWith(`worlds/${id}/`) && /\.(js|html)$/.test(r)).flatMap((r) => zeilenIn(karte[r])));
+        for (const [rel, von] of REGLER_KERN[id] || []) zeilenIn(kernBlock(rel, von)).forEach((z) => heute.add(z));
+        zahl.regler.stand += stand.length;
+        for (const z of stand) {
+            const e = (REGLER_ERBE[id] || {})[z];
+            if (heute.has(z)) zahl.regler.heute++;
+            else if (e && e.zeile && heute.has(e.zeile)) zahl.regler.erbe++;
+            else if (e && e.fach && new RegExp(`dataset\\.${e.fach}\\s*=`).test(HUELLE)) zahl.regler.erbe++;
+            else if (e && e.gefallen) zahl.regler.gefallen.push(`${id}.${z}`);
+            else rot.push(`H13 worlds/${id}: der Regler „${z}“ des Stands vor huelle8 (ee330f2159^) fehlt${e && e.zeile ? ` — sein Erbe „${e.zeile}“ steht nicht` : ""} — zurück als Zeile oder sein Erbe in REGLER_ERBE beim Namen`);
+        }
     }
     // H5 — das Ziel-Bild je Welt, gebacken an den Quellen von heute
     let K = null;
@@ -372,6 +436,8 @@ function selbsttest() {
         ["H12 der Flügel-Rückruf verwirft die Ruhe (ruheAnteil bleibt 0)", "worlds/portale/porta.js", "ruheAnteil = ruhe;", "", /^H12 worlds\/portale\/porta\.js: ohne Taste stehen die Flügel bei 0 \/ 0/],
         ["H13 die flur verliert ihre Erklärung (ein Studio neben der Bühne)", "worlds/flur/flur.js", /AnazhHuelle\.studio\(/g, "AnazhHuelle.studioFort(", /^H13 worlds\/flur\/index\.html: das Studio erklärt sich nicht/],
         ["H13 die Zeile der Bühne verliert das Fach Wetter (kein Studio stellt es)", "worlds/huelle/huelle.js", "k.dataset.wetter = wort;", "", /^H13 worlds\/huelle\/huelle\.js: die Zeile der Bühne \(B\.leiste\) trägt das Fach Wetter nicht/],
+        ["H13 der Strom verliert seinen Grund (ein eigener Zeichner ohne Zeile und ohne Grund)", "worlds/fluid/fluid.js", /    zeile: \{ ohne: "[^"]*" \},\n/, "", /^H13 worlds\/fluid\/index\.html: ein eigener Zeichner ohne die Zeile der Bühne und ohne Grund/],
+        ["H13 der Fels verliert seine Zeilen (die Dials des Labors fallen still)", "foundry-core.js", /    rock: \[\n(?:        \{ id: "\w+".*\n)+    \],\n/, "", /^H13 worlds\/terrain: der Regler „gen“ des Stands vor huelle8/],
         ["H13 das bild lädt wieder das r128 einer Labor-Kopie", "worlds/bild/index.html", /<\/head>/, '<script src="lib/three-r128.min.js"></script>\n</head>', /^H13 worlds\/bild\/index\.html: lädt eine Engine-Kopie \(lib\/three-r128/],
         ["H5 eine Quelle der garage ändert sich, ihr Panorama bleibt (veraltet)", "worlds/garage/garage.js", /$/, "\n/* ein neuer Look */", /^H5 garage: das Panorama ist veraltet/], // ankerfrei: ein Kommentar am Ende der Quelle
         ["H5 eine geteilte Quelle (die Hülle) ändert sich — jede Welt veraltet", "worlds/huelle/huelle.js", "function panorama(", "function panoramaNeu() {}\n    function panorama(", /^H5 skeleton: das Panorama ist veraltet/],
@@ -634,7 +700,8 @@ hauptLauf(async () => {
     console.log("Studio-Hülle: H1 Hand-Regler · H2 Brücken-Kopie · H3 Umstieg (Studios: " + STUDIOS.join(", ") + "; Nebenwelten: " + NEBENWELTEN.join(", ") + ")");
     console.log(`  eigene ready-Meldungen: ${zahl.bruecken.length} (${zahl.bruecken.join(", ") || "—"}) + die EINE der Hülle`);
     console.log(`  EINE Bühne (H13): ${zahl.erklaert.length} von ${zahl.seiten.length} Studio-Seiten erklären sich mit AnazhHuelle.studio() · ausgenommen: die Hülle selbst, ${Object.keys(AUSGENOMMEN).join(", ")} (fremde Welten, trust sandboxed)`);
-    console.log(`  Fächer der Bühne (H13): Wetter · Jahr in ${zahl.faecher.length} von ${zahl.seiten.length} Studio-Seiten (${zahl.seiten.filter((x) => !zahl.faecher.includes(x)).join(", ") || "—"} mit eigenem Zeichner)`);
+    console.log(`  Fächer der Bühne (H13): Wetter · Jahr in ${zahl.faecher.length} von ${zahl.seiten.length} Studio-Seiten · mit Grund beim Namen ${zahl.mitGrund.length}: ${zahl.mitGrund.join(" · ") || "—"}`);
+    console.log(`  Regler je Studio (H13): ${zahl.regler.stand} des Stands vor huelle8 (ee330f2159^) — ${zahl.regler.heute} stehen, ${zahl.regler.erbe} im Erbe (Zeile oder Fach der Bühne), ${zahl.regler.gefallen.length} gefallen beim Namen (${zahl.regler.gefallen.join(", ") || "—"})`);
     console.log(`  EINE Engine (H6): ${zahl.eineEngine.length} von ${STUDIOS.length} Studios (${zahl.eineEngine.join(", ")}) · das Werk der Welt auf der Bühne (AnazhHuelle.studio): ${zahl.werkDerWelt.length} von ${STUDIOS.length} (${zahl.werkDerWelt.join(", ") || "—"})`);
     console.log(`  Ziel-Bild (H5): ${zahl.panorama} von ${zahl.soll} Panoramen an den Quellen von heute (${TOR_ZIELE}), ohne: ${Object.keys(OHNE_PANORAMA).join(", ")}`);
     for (const x of veraltet) console.log("⚠ " + x + " (benannt, sperrt nicht)");

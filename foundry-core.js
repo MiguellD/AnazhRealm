@@ -5062,7 +5062,11 @@ function emitColumns(P) {
             vb += 4;
         }
         const capStart = vb;
-        positions.push(cx, h + P.colH * 0.03, cz);
+        // DER KOPF DER SÄULE trägt die Rundung (huelle10, die Zeile `round` des Felses): gegen die Ableitung des Rezepts (`P.basis`)
+        // wölbt ein gerundeter Fels den Kopf um 0,3 Zellabstände je Einheit (die Verwitterung der Kante, „ball-and-socket“), ein
+        // eckiger senkt ihn zur Schüssel — ohne Zug steht der Kopf wie bis hier
+        const kopf = P.basis ? sp * 0.3 * (P.round - P.basis.round) : 0;
+        positions.push(cx, h + P.colH * 0.03 + kopf, cz);
         vb++;
         for (let s = 0; s < M; s++) {
             const q = poly[s];
@@ -5137,7 +5141,7 @@ function emitScree(P) {
     return { bbox: true };
 }
 
-function pushCrystal(geos, base, dir, len, rad, cB, cT) {
+function pushCrystal(geos, base, dir, len, rad, cB, cT, termFrac = 0.3) {
     // DER GETEILTE SAMEN: das Kristall-Prisma lebt in phyto-core.js (buildCrystalPointGeometry) —
     // dieselbe EINE Quelle, die AnazhRealm liest. Das kanonische y-aufrechte Prisma (bottomCap:false
     // = Vorlage-treu, kein Boden-Deckel) wird von y-up nach `dir` orientiert (Quaternion) + so
@@ -5154,7 +5158,7 @@ function pushCrystal(geos, base, dir, len, rad, cB, cT) {
             rX: rad,
             rZ: rad,
             length: len,
-            termFrac: 0.3,
+            termFrac: termFrac,
             shoulderScale: 0.9,
             angleOffset: 0.26,
             bottomCap: false,
@@ -5180,7 +5184,7 @@ function pushCrystal(geos, base, dir, len, rad, cB, cT) {
         u = perp(d),
         v = vnorm(vcross(d, u)),
         M = 6,
-        shF = 0.7;
+        shF = 1 - termFrac;
     const ringAt = (t, rr) => {
         const c = vadd(base, vscl(d, len * t)),
             a = [];
@@ -5244,6 +5248,14 @@ function emitCrystals(P) {
     const cB = vegFarbe(P.rockA).toArray(), // FARB-GESETZ (K17): die Töne des Kristalls sind sRGB-Absichten
         cT = vegFarbe(P.rockC).toArray(),
         dk = vegFarbe(P.rockB).toArray(); // amtMul: ANZAHL skaliert, Cluster-Flaeche ~sqrt -> Einzelkristall konstant
+    // DIE ACHSEN AM KRISTALL (huelle10, die Zeilen des Felses gegen die Ableitung des Rezepts `P.basis`): die Streckung längt jedes
+    // Prisma bei gleichem Radius (colH der Ableitung, 1,9 → 3,2), die Rundung stumpft die Spitze (Anteil der Pyramide 0,3 → 0,06 …
+    // 0,5), die Schichtung zoniert die Spitze zum Ton des Fußes — ohne Zug derselbe Kristall wie bis hier
+    const b = P.basis,
+        streck = b ? P.colH / b.colH : 1,
+        spitze = b ? clamp(0.3 * (1 - 1.1 * (P.round - b.round)), 0.06, 0.5) : 0.3,
+        zs = b ? clamp(P.strat - b.strat, 0, 1) : 0,
+        zone = zs ? cT.map((c, i) => c + (dk[i] - c) * zs) : cT;
     const baseGeo = __phytoCore.eckenVerschmelzen(new THREE.IcosahedronGeometry(P.size * 0.42 * spread, 1));
     baseGeo.deleteAttribute("uv");
     const bp = baseGeo.attributes.position;
@@ -5261,9 +5273,9 @@ function emitCrystals(P) {
         const dir = [Math.sin(tilt) * Math.cos(a), Math.cos(tilt), Math.sin(tilt) * Math.sin(a)];
         const rr = rrange(0, P.size * 0.45 * spread),
             base = [Math.cos(a) * rr, P.size * 0.04 + rrange(0, P.size * 0.07), Math.sin(a) * rr];
-        const len = P.size * rrange(0.42, 1.25),
-            rad = len * rrange(0.1, 0.19);
-        pushCrystal(geos, base, dir, len, rad, cB, cT);
+        const len = P.size * rrange(0.42, 1.25) * streck,
+            rad = (len / streck) * rrange(0.1, 0.19);
+        pushCrystal(geos, base, dir, len, rad, cB, zone, spitze);
     }
     let merged = null;
     try {
@@ -6068,6 +6080,7 @@ function deriveParamsRock(pre) {
     const ph = rockPhenotype(gen, sph, elong, round, rough, strat, IR);
     return {
         kind: ph.rkind,
+        gen: gen, // die Achse der Sorte als Feld (huelle10, die Zeile `gen` des Felses) — kein Emitter liest sie, die Sorte trägt `kind`
         rockA: ph.rockA,
         rockC: ph.rockC,
         rockB: ph.rockB,
@@ -6175,7 +6188,50 @@ var PARAMS_BY_KIND = {
         { id: "whorlSpacing", lab: "Quirl-Abstand", min: 0.09, max: 0.16, step: 0.005, def: 0.12, law: "Abstand der Astquirle als Anteil der Höhe (Nadelbaum: ein Quirl je Jahrestrieb)", grp: "Krone" },
         { id: "flare", lab: "Stammfuß", min: 0, max: 1.2, step: 0.01, def: 0.3, law: "Wurzelanlauf: der Stamm weitet sich zum Boden (Strebepfeiler)", grp: "Stamm" },
     ],
+    // DER FELS (huelle10 8.12., Schöpfer 7.12.: „welche regler nur in gewissen studios definiert … heben wir alle aufs selbe niveau“):
+    // die sechs Achsen der Ableitung (`deriveParamsRock` → `rockPhenotype`), bis huelle8 die Dials des r128-Labors (DIAL_ZEILEN.rock),
+    // seitdem ohne Zeile — die sechs Fels-Rezepte des terrain standen ohne Regler. Jede ist ein P-Feld; ein Zug verschiebt die Achse
+    // des Rezepts um denselben Betrag, und die Ableitung rechnet jedes Feld der Art neu (`felsGepraegt`): Säulen-Feld, Höhe, Zellen,
+    // Töne, Größe und Zahl der Kristalle folgen der Hand, nicht nur die Felder, die der Findling selbst liest.
+    rock: [
+        { id: "gen", lab: "Genese", min: 0, max: 1, step: 0.01, def: 0.55, law: "kristallin < 0,2 ≤ säulig < 0,44 ≤ massiv < 0,74 ≤ klastisch — die Achse wählt die Sorte (rockPhenotype)", grp: "Fels" },
+        { id: "sph", lab: "Sphärizität", min: 0, max: 1, step: 0.01, def: 0.5, law: "Zingg 1935 c/b — plattig (0) bis kugelig (1); Säulen: Feld-Radius 1,45 → 1,9 m, Kristalle: Größe 1,9 → 2,8", grp: "Fels" },
+        { id: "elong", lab: "Streckung", min: 0, max: 1, step: 0.01, def: 0.3, law: "Zingg 1935 b/a — gedrungen bis stängelig; Säulen 3,8 → 5,2 m hoch, Kristalle länger je Radius", grp: "Fels" },
+        { id: "round", lab: "Rundung", min: 0, max: 1, step: 0.01, def: 0.35, law: "Wadell 1932 — eckig (gebrochen) bis gerundet (transportiert); Säulen wölben den Kopf, Kristalle stumpfen die Spitze", grp: "Fels" },
+        { id: "rough", lab: "Rauheit", min: 0, max: 1, step: 0.01, def: 0.5, law: "fraktale Oberfläche (fBm) — Säulen: 40 → 82 Zellen im Feld (Abstand ∝ 1/Front, Goehring et al. 2009 PNAS, Lava Pe 0,3 ± 0,2), Kristalle: 12 → 26", grp: "Fels" },
+        { id: "strat", lab: "Schichtung", min: 0, max: 1, step: 0.01, def: 0.15, law: "Sediment-Bänderung und Simse; Säulen grau → braun, Kristalle zonieren die Spitze zum Fuß", grp: "Fels" },
+    ],
 };
+// DIE ACHSEN DES FELSES (huelle10): das P-Feld der Zeile ↔ der Dial des Rezepts (`pre.s`), den `deriveParamsRock` liest
+var FELS_ACHSE = [
+    ["gen", "gen"],
+    ["sph", "sph"],
+    ["elong", "elong"],
+    ["round", "rnd"],
+    ["rough", "rgh"],
+    ["strat", "str"],
+];
+// DIE PRÄGUNG DES FELSES (huelle10): die Ableitung des Rezepts P0; zieht die Hand eine Achse (ov), verschiebt sie den Dial um den
+// Abstand ihres Werts zu P0 und leitet NEU ab — jedes Feld der Art folgt (das Feld der Säulen, die Zahl der Kristalle), danach gilt
+// die Prägung wie überall (`__praegeP`). `P.basis` ist P0: die Emitter, die eine Achse unmittelbar lesen (der Kopf der Säule, die
+// Spitze des Kristalls), messen den Zug an ihr. Ohne ov bleibt jeder Bau byte-gleich (kein `basis`, dieselbe Ableitung).
+function felsGepraegt(pre, ov) {
+    const P0 = deriveParamsRock(pre);
+    const zug = ov ? FELS_ACHSE.filter(([id]) => typeof ov[id] === "number" && Math.abs(ov[id] - P0[id]) > 1e-9) : [];
+    if (!zug.length) return __praegeP(P0, ov);
+    const D = Object.assign({}, __dials),
+        sD = __dials;
+    for (const [id, dial] of zug) D[dial] = clamp(D[dial] + ov[id] - P0[id], 0, 1);
+    __dials = D;
+    let P;
+    try {
+        P = deriveParamsRock(pre);
+    } finally {
+        __dials = sD;
+    }
+    P.basis = P0;
+    return __praegeP(P, ov);
+}
 // DIE PRÄGUNG AUF DEN P-VEKTOR (stoffe.K5#2, w13-jung-gestalt) — der EINE Weg eines `ov` in die Parameter, für den Körper
 // (buildInstance) wie für den gefühlten Baum (skelettDerGestalt): jeder Schlüssel ersetzt sein Feld NACH der Ableitung (die
 // Regler der Werkstatt, die Wald-Overrides), das Alter nie — `ov.alter` ist der Eingang der Ableitung (phyto-core
@@ -6206,7 +6262,7 @@ function buildInstance(presetId, seed, lod, ov) {
     try {
         const pre = PRESETS[presetId];
         if (pre.panel === "rock") {
-            const P = __praegeP(deriveParamsRock(pre), ov);
+            const P = felsGepraegt(pre, ov);
             __rockKind = P.kind;
             emitRock(P);
         } else {
