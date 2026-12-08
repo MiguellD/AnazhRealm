@@ -2,36 +2,37 @@
  "leiter": "leben.tiere.bewegung",
  "sprosse": 2,
  "sha": "d879ecb1de138fadeb554c0400477db295dfd178",
- "datum": "2026-12-08T09:42:26.186Z",
+ "datum": "2026-12-08T09:51:17.160Z",
  "soll": "Fußfall-Diagramm und St = f·A/U aus dem Ausgabe-Bild",
  "geraete": [
   {
    "geraet": "Radeon 890M",
    "richter": {
-    "wert": "ROT leben.tiere.bewegung S2: strouhal_min 0.52 (≥ 0.2) · strouhal_max 0.53 (≤ 0.4) · fussfall_tastgrad_gehen_min 0.66 (≥ 0.5) · am Ort bestand -6,-3 · das Soll des Buchs reißt: strouhal_max 0.53 zahl (≤ 0.4)",
+    "wert": "ROT leben.tiere.bewegung S2: strouhal_min 0.52 (≥ 0.2) · strouhal_max 0.53 (≤ 0.4) · fussfall_tastgrad_gehen_min 0.65 (≥ 0.5) · am Ort bestand -6,-3 · das Soll des Buchs reißt: strouhal_max 0.53 zahl (≤ 0.4)",
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 393 s)",
+    "fehlt": "das Fenster brach: Akt 900148 folge · lesen · Akt 900137 huelle11 · lesen · Akt 2466 huelle11 · tausch stamm/klang.js",
     "fenster": {
-     "bild_p95_ms": 32.71,
-     "bild_max_ms": 107.77,
-     "bilder": 2470,
+     "bild_p95_ms": 49.38,
+     "bild_max_ms": 192.5,
+     "bilder": 1758,
      "sekunden": 60,
      "sauber": false,
-     "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 393 s)",
      "brach": [
-      "Welt steht nicht (offen: zeichnung 1, spielZeit 393 s)"
+      "Akt 900148 folge · lesen",
+      "Akt 900137 huelle11 · lesen",
+      "Akt 2466 huelle11 · tausch stamm/klang.js"
      ],
-     "vram_mb": 283.3,
-     "heap_mb": 524
+     "vram_mb": 288.2,
+     "heap_mb": 615.3
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "leben.tiere.bewegung.2.d879ecb1-radeon-99e2c73f-h12.json"
+   "leben.tiere.bewegung.2.d879ecb1-radeon-99e2c73f-h18.json"
   ],
   "koepfe": [
    "d879ecb1de138fadeb554c0400477db295dfd178"
@@ -60,7 +61,7 @@
     "ort": "bestand 2,0"
    }
   },
-  "akten": 190,
+  "akten": 192,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

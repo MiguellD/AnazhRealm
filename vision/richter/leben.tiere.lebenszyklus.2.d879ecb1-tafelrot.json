@@ -1,0 +1,56 @@
+{
+ "leiter": "leben.tiere.lebenszyklus",
+ "sprosse": 2,
+ "sha": "d879ecb1de138fadeb554c0400477db295dfd178",
+ "datum": "2026-12-08T09:53:40.133Z",
+ "soll": "Bildpaar Kitz/Hirsch Panel ≥ 0,7; Jungtiere ≥ 10 % einer Herde im Frühsommer",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT leben.tiere.lebenszyklus S2: jungtiere_pct 7.14 (≥ 10) · am Ort deer bestand -6,-4 · das Soll des Buchs reißt: jungtiere_pct 7.14 % (≥ 10)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "das Fenster brach: Akt 900176 buch · lesen",
+    "fenster": {
+     "bild_p95_ms": 50.99,
+     "bild_max_ms": 307.67,
+     "bilder": 1648,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900176 buch · lesen"
+     ],
+     "vram_mb": 288.6,
+     "heap_mb": 575.8
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "leben.tiere.lebenszyklus.2.d879ecb1-radeon-e274a46e-h18.json"
+  ],
+  "koepfe": [
+   "d879ecb1de138fadeb554c0400477db295dfd178"
+  ],
+  "richter": "8e7e27c6293d",
+  "orte": [
+   "deer bestand -6,-4",
+   "deer bestand -7,-3",
+   "reh bestand -6,-4",
+   "reh bestand -7,-3"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "jungtiere_pct": {
+    "wert": 7.14,
+    "ort": "deer bestand -6,-4"
+   }
+  },
+  "akten": 4,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
