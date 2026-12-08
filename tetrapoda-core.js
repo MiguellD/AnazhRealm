@@ -5659,7 +5659,7 @@
         hashB: Object.freeze([39.3468, 11.1351, 83.1559, 24634.6345]),
         hashC: 7.123,
         mitte: 0.4,
-        radius: 0.62,
+        radius: 0.95,
         zulauf: 0.75,
         ende: 0.55,
         endeSpanne: 0.45,
@@ -5711,6 +5711,175 @@
             if (d <= r && t <= h1 * FS.endeSpanne + FS.ende) gew = Math.max(gew, 1 - fellSanft(FS.kern, 1, d / r));
         }
         return gew;
+    }
+    // DAS FELL ZEIGT HAAR (fell3) — zwei Gesetze, die der Stoff der Schale (stamm/studio-stoff.js fellSchale) je Pixel liest:
+    // DER KLUMP (`fellKlump`): das Deckhaar fällt in Strähnen aus mehreren Locken — ein gröberes Raster (`zellen` Locken weit, längs
+    // des Kamms um `strich` gestreckt, flächentreu), je Zelle ein Klump, dessen Radius zur Spitze um `zulauf` schmaler wird: über der
+    // Wolle trägt eine Schale nur dort Haar, wo ein Klump sie deckt. Zwischen den Klumpen klafft der Scheitel, der Blick fällt auf
+    // die tieferen Schalen, und am Umriss stehen die Spitzen der Klumpen als Saum (Lengyel u. a. 2001: Schalen allein lesen an der
+    // Silhouette dünn — dort trägt das Fell seine Strähnen). Der Klump ist viermal breiter als die Locke: am Wolf (79 Haar-Zellen je
+    // Einheit, ⅓ m) 3 × 2,4 Zellen ≈ 30 mm, die Strähne quer ≈ 14 mm — im Spielabstand 6–12 m ein bis zwei Pixel, wo die Locke
+    // (≈ 3 mm) längst im Mittelton des Stapels lag (`aufloesung`). Unter der Auflösung der Locke deckt der Klump GANZ (seine Locken
+    // blenden je Klump ein, `hash` gegen den Anteil der Locke, den das Bild auflöst); so trifft jedes Pixel die oberste Schale des
+    // Klumps, deren Ton es zeigt — kein Rauschen zwischen den Schalen. Unter der Auflösung des Klumps trägt jede Schale den Mittelton.
+    // Der Klump liegt längs des Kamms um `strich` gestreckt (flächentreu: √strich längs, 1 ÷ √strich quer) — die STRÄHNE; das
+    // Fragment fragt die eigene Zelle und ihre Nachbarn ± 1 längs des Kamms (wie die Locke, `nachbarn`). Quer bleibt er in seiner
+    // Zelle: sein größter Radius quer (radius × (1 + spanne ÷ 2) × (1 − zulauf × ½) ÷ √strich = 0,25) plus der Versatz der Mitte
+    // (mitte ÷ 2 = 0,15) bleibt vor der Wand; längs (× √strich = 2,0) reicht die Strähne über die Nachbarn hinaus, ihr Ende fällt
+    // stumpf, wo sie ohnehin am dünnsten ist. Am Studio-Bild (Zug 81–85): rund lasen die Klumpen als Tupfen, mit strich 3 als Netz
+    // wie ein Giraffen-Fell — erst die lange, dünne Strähne (8 : 1) liest wie das Foto als Haar. Längs der Normale misst er nicht:
+    // die Strähne steht als Säule über der Haut, jede Zelle, die die Haut schneidet, trägt sie ganz (als Ellipsoid trug nur jede
+    // dritte Zelle ihren Klump über die Haut — der Scheitel lag über 69 % der Haut).
+    var FELL_KLUMP = Object.freeze({
+        zellen: 3,
+        radius: 0.95,
+        spanne: 0.3,
+        zulauf: 0.7,
+        strich: 8,
+        mitte: 0.3,
+        versatz: Object.freeze([17.31, 5.13, 9.71]),
+        aufloesung: Object.freeze([0.5, 1.5]),
+        // DIE DREHUNG DES RASTERS (Zeilen einer Rotation, Rx 0,61 · Ry 0,83 · Rz 0,37 rad): die Zellen stehen schief zu den Achsen des
+        // Leibs — achsparallel lagen die Strähnen am Rumpf (Kamm ≈ −z) in Reihen wie Ziegel (Studio-Zug 81)
+        dreh: (function () {
+            var a = 0.61, b = 0.83, c = 0.37, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cc = Math.cos(c), sc = Math.sin(c); // prettier-ignore
+            var X = [1, 0, 0, 0, ca, -sa, 0, sa, ca], Y = [cb, 0, sb, 0, 1, 0, -sb, 0, cb], Z = [cc, -sc, 0, sc, cc, 0, 0, 0, 1]; // prettier-ignore
+            var mal = function (A, B) {
+                var M = [];
+                for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++) M.push(A[i * 3] * B[j] + A[i * 3 + 1] * B[3 + j] + A[i * 3 + 2] * B[6 + j]);
+                return M;
+            };
+            return Object.freeze(mal(mal(X, Y), Z));
+        })(),
+    });
+    // die Lage w (aWurzel · aSchale.z, wie fellLocke), die Schale t, der Kamm (Einheit, tangential), die Normale: { deckt, hash } — hash ist
+    // der Wurf des Klumps der eigenen Zelle (er steht, wo das Bild ihn auflöst, seine Locken zeichnen, wo das Bild sie auflöst und
+    // hash darunter liegt). Über der Wolle (t > FELL_SCHALE.wolle).
+    function fellKlump(w, t, kamm, normale, klump) {
+        var K = klump || FELL_KLUMP,
+            FS = FELL_SCHALE,
+            s = 1 / (FS.locke * K.zellen),
+            fr = function (x) {
+                return x - Math.floor(x);
+            };
+        var D = K.dreh,
+            dr = function (v, f, o) {
+                return [0, 1, 2].map(function (i) {
+                    return (D[i * 3] * v[0] + D[i * 3 + 1] * v[1] + D[i * 3 + 2] * v[2]) * f + (o ? o[i] : 0);
+                });
+            };
+        var p = dr(w, s, K.versatz);
+        kamm = dr(kamm, 1);
+        normale = dr(normale, 1);
+        var deckt = 0,
+            eigen = fr(Math.sin(Math.floor(p[0]) * FS.hashB[0] + Math.floor(p[1]) * FS.hashB[1] + Math.floor(p[2]) * FS.hashB[2]) * FS.hashB[3]); // prettier-ignore
+        for (var o = -1; o <= 1; o++) {
+            var zx = Math.floor(p[0] + kamm[0] * o),
+                zy = Math.floor(p[1] + kamm[1] * o),
+                zz = Math.floor(p[2] + kamm[2] * o);
+            var h1 = fr(Math.sin(zx * FS.hashA[0] + zy * FS.hashA[1] + zz * FS.hashA[2]) * FS.hashA[3]);
+            var h2 = fr(Math.sin(zx * FS.hashB[0] + zy * FS.hashB[1] + zz * FS.hashB[2]) * FS.hashB[3]);
+            var h3 = fr((h1 + h2) * FS.hashC);
+            var qx = p[0] - zx - 0.5 - (h1 - 0.5) * K.mitte,
+                qy = p[1] - zy - 0.5 - (h2 - 0.5) * K.mitte,
+                qz = p[2] - zz - 0.5 - (h3 - 0.5) * K.mitte;
+            var qn = qx * normale[0] + qy * normale[1] + qz * normale[2],
+                ql = qx * kamm[0] + qy * kamm[1] + qz * kamm[2];
+            var d2 = Math.max(0, qx * qx + qy * qy + qz * qz - qn * qn - ql * ql) * K.strich + (ql * ql) / K.strich;
+            var r = K.radius * (1 - K.spanne / 2 + K.spanne * h2) * (1 - t * K.zulauf);
+            if (d2 <= r * r) deckt = 1;
+        }
+        return { deckt: deckt, hash: eigen };
+    }
+    // DAS BAND DES HAARS (`fellBand`, Agouti): das Haar wächst und wechselt dabei zwischen Eumelanin (schwarz) und Phäomelanin (der
+    // Ton der Art) — das Deckhaar des Wildtyps trägt einen hellen, blassen Grund, das Band im Ton und die dunkle Spitze (UAF
+    // Geophysical Institute „Hair Color“: der Wechsel im Wachstum, die Spitze zuerst dunkel; Wolf: Rückenhaar 60–70 mm, Heptner &
+    // Naumov 1998). Der Ton am Ort (das Muster der Art an der Haut, die Ecken-Farbe der Schale, linear), die Schale t (0 Wurzel
+    // … 1 Spitze) und die Stärke der Art (`ART_GESTALT.fell.band`: der Wildtyp 1, die einfarbigen Haare der Pferde und Rinder 0)
+    // geben die Farbe: je Abschnitt hell (× Luma) und satt (die Sättigung um die Luma, lumatreu), weich über den Grenzen. Der
+    // Träger: das Band trägt, wo der Ton mittel ist (`traeger`, Luma linear) — die hellen Kehlen, Bäuche und Läufe tragen
+    // ungebänderte helle Haare (das ventrale Agouti), die schwarzen Strümpfe des Fuchses ungebänderte schwarze.
+    var FELL_BAND = Object.freeze({
+        grenzen: Object.freeze([0.42, 0.76]),
+        weich: 0.05,
+        grund: Object.freeze({ hell: 1.25, satt: 0.4 }),
+        band: Object.freeze({ hell: 1.25, satt: 1.08 }),
+        spitze: Object.freeze({ hell: 0.7, satt: 0.6 }),
+        traeger: Object.freeze([0.015, 0.06, 0.36, 0.58]),
+        // DER SCHEITEL: zwischen den Klumpen fällt der Blick in die Tiefe des Fells, das Licht der Wolle dort ist der Anteil, den die
+        // Strähnen ringsum durchlassen (der Stoff: Wolle × mittel.ton × scheitel, wo das Bild den Klump auflöst; fern × 1)
+        scheitel: 0.85,
+    });
+    // die drei Gewichte (grund, band, spitze) an der Schale t (Summe 1) und der Träger an der Luma l
+    function fellBandGewichte(t) {
+        var B = FELL_BAND,
+            a = fellSanft(B.grenzen[0] - B.weich, B.grenzen[0] + B.weich, t),
+            b = fellSanft(B.grenzen[1] - B.weich, B.grenzen[1] + B.weich, t);
+        return [1 - a, a - b, b];
+    }
+    function fellBandTraeger(l) {
+        var T = FELL_BAND.traeger;
+        return fellSanft(T[0], T[1], l) * (1 - fellSanft(T[2], T[3], l));
+    }
+    function fellBand(ton, t, staerke) {
+        var B = FELL_BAND,
+            l = 0.2126 * ton[0] + 0.7152 * ton[1] + 0.0722 * ton[2],
+            g = fellBandGewichte(t),
+            k = fellBandTraeger(l) * staerke,
+            hell = g[0] * B.grund.hell + g[1] * B.band.hell + g[2] * B.spitze.hell,
+            satt = g[0] * B.grund.satt + g[1] * B.band.satt + g[2] * B.spitze.satt;
+        return ton.map(function (c) {
+            return Math.max(0, c + ((l + (c - l) * satt) * hell - c) * k);
+        });
+    }
+    // DER STAPEL UNTER DEM KLUMP (beim Laden, 96 × 96 Proben auf der schiefen Ebene des Rechenmodells): welche Schale das Pixel
+    // trifft — die oberste, die ein Klump deckt, sonst die Wolle (t = ⅓). Leser: der Ton der Schalen (`fellSchalenTon`) und der
+    // Selbsttest „das Fell zeigt Haar“.
+    var FELL_STAPEL = (function () {
+        var N = [0.31, 0.22, 0.92].map(function (v) {
+            return v / Math.hypot(0.31, 0.22, 0.92);
+        });
+        var e1 = [N[1], -N[0], 0].map(function (v) {
+            return v / Math.hypot(N[1], N[0]);
+        });
+        var e2 = [N[1] * e1[2] - N[2] * e1[1], N[2] * e1[0] - N[0] * e1[2], N[0] * e1[1] - N[1] * e1[0]];
+        var schalen = [2 / 6, 3 / 6, 4 / 6, 5 / 6],
+            anteil = [0, 0, 0, 0],
+            n = 96,
+            zpr = (FELL_SCHALE.locke * FELL_KLUMP.zellen * 4) / n;
+        for (var q = 0; q < n * n; q++) {
+            var u = ((q % n) + 0.5) * zpr,
+                v = (Math.floor(q / n) + 0.5) * zpr,
+                w = [37.3 + u * e1[0] + v * e2[0], 11.7 + u * e1[1] + v * e2[1], 5.1 + u * e1[2] + v * e2[2]],
+                top = 0;
+            for (var s = 3; s >= 1; s--)
+                if (fellKlump(w, schalen[s], e1, N).deckt) {
+                    top = s;
+                    break;
+                }
+            anteil[top] += 1 / (n * n);
+        }
+        return Object.freeze({ schalen: Object.freeze(schalen), anteil: Object.freeze(anteil) });
+    })();
+    // DER TON DER SCHALE (fell3; der Ofen schreibt ihn je Schale als Ecken-Farbe, foundry-core __tierFellSchalen): die Wolle (t bis
+    // FELL_SCHALE.wolle) trägt den Ton am Ort — sie zeigt sich im Scheitel und FERN, wo der Stoff die Klumpen unter ihrer Auflösung
+    // fallen lässt: fern liest das Fell wie bis fell3 (Ton × FELL_SCHALE.mittel.ton). Die Schalen darüber tragen das Band, in der
+    // Luma so gewogen, dass der Stapel unter dem Klump im Mittel so hell ist wie der Ton (der Stoff: Wolle × mittel.ton × scheitel, Klump × die
+    // Rampe Wurzel → Spitze) — nah und fern gleich hell, nur nah mit Haar (je Kanal gewogen hellte die Spitze des Fuchses auf).
+    function fellSchalenTon(ton, t, staerke) {
+        var FS = FELL_SCHALE,
+            A = FELL_STAPEL.anteil,
+            S = FELL_STAPEL.schalen,
+            luma = function (c) {
+                return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+            };
+        if (t <= FS.wolle) return [ton[0], ton[1], ton[2]];
+        var summe = 0;
+        for (var i = 1; i < S.length; i++) summe += A[i] * (FS.wurzel + (FS.spitze - FS.wurzel) * S[i]) * luma(fellBand(ton, S[i], staerke));
+        var n = summe > 1e-9 ? ((1 - A[0] * FELL_BAND.scheitel) * FS.mittel.ton * luma(ton)) / summe : 1;
+        return fellBand(ton, t, staerke).map(function (v) {
+            return v * n;
+        });
     }
     // DIE SCHALE IM RECHENMODELL (w10-figur, haar.K1): das Bild des Fells aus dem Gesetz ohne GPU — eine Haut-Ebene, schief im
     // Raster der Wurzeln, Blick senkrecht; je Pixel der Szene (Skala 0,75) EINE Probe in seiner Mitte, die oberste Schale t = s/6
@@ -5871,7 +6040,7 @@
             kopf: { gross: 1.0, nase: 1.0, ohrForm: "spitz", ohrH: 0.1, ohrB: 0.03, schnauzeL: 1.0, schnauzeB: 1.0, schnauzeH: 1.0,
                 schaedelB: 1.0, schaedelH: 1.0, auge: [214, 160, 40], ganasche: 0, kehle: 1 },
             schwanz: { segs: 8, segL: 0.042, wurzel: 0.034, mitte: 0.045, spitze: 0.024, hang: 0.55, fell: 1.6 },
-            fell: { lang: 1.5, lauf: 0.25 },
+            fell: { lang: 1.5, lauf: 0.25, band: 1 },
             // Grauwolf: Agouti-Sattel dunkel, Flanken grau, Kehle/Bauch/Wangen cremeweiß, Läufe hell rahmgrau, die Rutenspitze
             // schwarz. Die Töne am Commons-Foto „Wolves of Brookfield“ (CC BY 2.0, sonnige Flanke, fell2): die Flanke grau mit
             // kaum Rot (R − B ≈ 20 statt 34 — die Bühne malte sie unter der Sonne oliv), die Läufe rahm (vorher lohfarben
@@ -5890,7 +6059,7 @@
             kopf: { gross: 1.0, nase: 1.0, ohrForm: "spitz", ohrH: 0.15, ohrB: 0.042, schnauzeL: 1.12, schnauzeB: 0.82, schnauzeH: 0.9,
                 schaedelB: 0.92, schaedelH: 0.95, auge: [206, 128, 30], ganasche: 0, kehle: 1 },
             schwanz: { segs: 10, segL: 0.058, wurzel: 0.04, mitte: 0.075, spitze: 0.045, hang: 0.3, fell: 2.4 },
-            fell: { lang: 1.6, lauf: 0.25 },
+            fell: { lang: 1.6, lauf: 0.25, band: 1 },
             // Rotfuchs: rostrot, Kehle/Brust/Bauch/Wangen weiß, schwarze „Strümpfe", schwarze Ohr-Rücken, weiße
             // Rutenspitze.
             muster: { basis: [186, 88, 34], ruecken: [168, 76, 30], bauch: [236, 228, 212], beine: [46, 34, 28],
@@ -5907,7 +6076,7 @@
             kopf: { gross: 1.45, nase: 0.72, ohrForm: "rund", ohrH: 0.045, ohrB: 0.03, schnauzeL: 0.78, schnauzeB: 1.35, schnauzeH: 1.3,
                 schaedelB: 1.25, schaedelH: 1.0, auge: [62, 38, 20], ganasche: 0, kehle: 1 },
             schwanz: { segs: 2, segL: 0.03, wurzel: 0.035, mitte: 0.035, spitze: 0.025, hang: 0.25, fell: 1.2 },
-            fell: { lang: 2.0, lauf: 0.6 },
+            fell: { lang: 2.0, lauf: 0.6, band: 0.35 },
             // Braunbär: dunkelbraun, die Läufe dunkler, der Fang heller, kein heller Bauch.
             muster: { basis: [96, 64, 40], ruecken: [86, 58, 38], bauch: [74, 50, 34], beine: [56, 38, 26],
                 maske: [132, 98, 64], spitze: [96, 64, 40], ohr: [82, 56, 36], spiegel: [96, 64, 40], kehle: [74, 50, 34],
@@ -5923,7 +6092,7 @@
             kopf: { gross: 1.1, nase: 0.9, ohrForm: "blatt", ohrH: 0.16, ohrB: 0.042, schnauzeL: 1.3, schnauzeB: 0.8, schnauzeH: 1.45,
                 schaedelB: 0.85, schaedelH: 0.85, auge: [40, 24, 14], ganasche: 1, kehle: 0.45 },
             schwanz: { segs: 3, segL: 0.034, wurzel: 0.032, mitte: 0.034, spitze: 0.022, hang: 1.15, fell: 0.8 },
-            fell: { lang: 0.9, lauf: 0.2 },
+            fell: { lang: 0.9, lauf: 0.2, band: 0.6 },
             // Rothirsch (Fund Radeon 5.12.: „das Fell hat keine Zeichnung, einfarbig orange“): die Decke rotbraun, gedämpft (vorher
             // [156, 92, 50] — unter der Tonkurve orange), der Rücken-Sattel dunkler, Bauch graubeige (nie weiß), Läufe und Gesicht
             // graubraun, der Spiegel um den Wedel rahmgelb, die Kehle dunkel und der Hals des Hirschs dunkelbraun (die Mähne;
@@ -5983,7 +6152,7 @@
             kopf: { gross: 1.15, nase: 0.9, ohrForm: "tuete", ohrH: 0.09, ohrB: 0.03, schnauzeL: 1.8, schnauzeB: 0.85, schnauzeH: 1.5,
                 schaedelB: 0.9, schaedelH: 0.9, auge: [46, 28, 16], ganasche: 1.2, kehle: 0.55, hornL: 0, hornR: 0, hornForm: "", kuhGeweih: 0 },
             schwanz: { segs: 6, segL: 0.05, wurzel: 0.03, mitte: 0.045, spitze: 0.034, hang: 1.3, fell: 2.0 },
-            fell: { lang: 0.7, lauf: 0.2 },
+            fell: { lang: 0.7, lauf: 0.2, band: 0 },
             muster: { basis: [132, 74, 42], ruecken: [112, 62, 36], bauch: [146, 92, 58], beine: [34, 28, 24],
                 maske: [104, 64, 40], spitze: [28, 22, 18], ohr: [80, 50, 32], spiegel: [132, 74, 42], kehle: [126, 72, 44],
                 maehne: [70, 40, 26, 0], kamm: [26, 20, 16, 1], schweif: [26, 20, 16], aal: [0, 0, 0, 0] },
@@ -6002,7 +6171,7 @@
             kopf: { gross: 1.3, nase: 0.9, ohrForm: "tuete", ohrH: 0.13, ohrB: 0.042, schnauzeL: 1.7, schnauzeB: 0.85, schnauzeH: 1.5,
                 schaedelB: 0.92, schaedelH: 0.92, auge: [46, 28, 16], ganasche: 1.2, kehle: 0.55, hornL: 0, hornR: 0, hornForm: "", kuhGeweih: 0 },
             schwanz: { segs: 6, segL: 0.048, wurzel: 0.028, mitte: 0.04, spitze: 0.03, hang: 1.3, fell: 1.8 },
-            fell: { lang: 0.7, lauf: 0.2 },
+            fell: { lang: 0.7, lauf: 0.2, band: 0 },
             muster: { basis: [94, 64, 44], ruecken: [80, 54, 38], bauch: [168, 146, 120], beine: [74, 52, 38],
                 maske: [172, 150, 124], spitze: [40, 30, 24], ohr: [70, 48, 36], spiegel: [94, 64, 44], kehle: [120, 92, 70],
                 maehne: [60, 42, 30, 0], kamm: [52, 36, 26, 1], schweif: [44, 32, 24], aal: [60, 42, 30, 0.05] },
@@ -6020,7 +6189,7 @@
             kopf: { gross: 1.4, nase: 0.9, ohrForm: "tuete", ohrH: 0.19, ohrB: 0.055, schnauzeL: 1.6, schnauzeB: 0.88, schnauzeH: 1.5,
                 schaedelB: 0.95, schaedelH: 0.95, auge: [46, 28, 16], ganasche: 1.2, kehle: 0.55, hornL: 0, hornR: 0, hornForm: "", kuhGeweih: 0 },
             schwanz: { segs: 7, segL: 0.05, wurzel: 0.026, mitte: 0.022, spitze: 0.042, hang: 1.4, fell: 1.4 },
-            fell: { lang: 0.9, lauf: 0.2 },
+            fell: { lang: 0.9, lauf: 0.2, band: 0 },
             muster: { basis: [132, 124, 116], ruecken: [112, 106, 100], bauch: [224, 218, 208], beine: [138, 130, 122],
                 maske: [226, 220, 210], spitze: [52, 48, 44], ohr: [84, 78, 72], spiegel: [132, 124, 116], kehle: [196, 190, 180],
                 maehne: [80, 76, 70, 0], kamm: [70, 64, 60, 1], schweif: [118, 112, 106], aal: [62, 58, 54, 0.07] },
@@ -6040,7 +6209,7 @@
             kopf: { gross: 1.3, nase: 0.9, ohrForm: "tuete", ohrH: 0.17, ohrB: 0.048, schnauzeL: 1.65, schnauzeB: 0.82, schnauzeH: 1.45,
                 schaedelB: 0.9, schaedelH: 0.9, auge: [46, 28, 16], ganasche: 1.2, kehle: 0.55, hornL: 0, hornR: 0, hornForm: "", kuhGeweih: 0 },
             schwanz: { segs: 7, segL: 0.045, wurzel: 0.024, mitte: 0.02, spitze: 0.036, hang: 1.35, fell: 1.2 },
-            fell: { lang: 0.8, lauf: 0.2 },
+            fell: { lang: 0.8, lauf: 0.2, band: 0 },
             muster: { basis: [178, 124, 80], ruecken: [164, 112, 72], bauch: [236, 228, 214], beine: [230, 222, 206],
                 maske: [234, 226, 212], spitze: [44, 34, 28], ohr: [140, 100, 70], spiegel: [232, 224, 208], kehle: [232, 224, 210],
                 maehne: [110, 80, 56, 0], kamm: [74, 52, 38, 1], schweif: [150, 106, 70], aal: [48, 36, 28, 0.06] },
@@ -6061,7 +6230,7 @@
                 schaedelB: 1.1, schaedelH: 0.95, auge: [40, 26, 16], ganasche: 1.2, kehle: 0.8, hornL: 0.2, hornR: 0.028, hornForm: "rind", kuhGeweih: 0,
                 maul: 1.5, maulB: 1.25, stirn: 1.4, ohrKipp: 1.35, tief: 0.05, senke: 0.45 },
             schwanz: { segs: 9, segL: 0.04, wurzel: 0.026, mitte: 0.016, spitze: 0.036, hang: 1.48, fell: 1.2 },
-            fell: { lang: 0.6, lauf: 0.2 },
+            fell: { lang: 0.6, lauf: 0.2, band: 0 },
             muster: { basis: [142, 62, 36], ruecken: [124, 54, 32], bauch: [134, 62, 38], beine: [122, 56, 34],
                 maske: [166, 104, 76], spitze: [64, 36, 26], ohr: [130, 60, 36], spiegel: [142, 62, 36], kehle: [134, 60, 36],
                 maehne: [120, 54, 32, 0], kamm: [0, 0, 0, 0], schweif: [118, 54, 32], aal: [0, 0, 0, 0] },
@@ -6083,7 +6252,7 @@
                 schaedelB: 1.3, schaedelH: 1.0, auge: [40, 26, 16], ganasche: 1.2, kehle: 0.8, hornL: 0.16, hornR: 0.03, hornForm: "rind", kuhGeweih: 0,
                 maul: 1.55, maulB: 1.3, stirn: 1.5, ohrKipp: 1.35, tief: 0.06, senke: 0.6 },
             schwanz: { segs: 9, segL: 0.038, wurzel: 0.026, mitte: 0.016, spitze: 0.036, hang: 1.48, fell: 1.2 },
-            fell: { lang: 0.6, lauf: 0.2 },
+            fell: { lang: 0.6, lauf: 0.2, band: 0 },
             muster: { basis: [34, 30, 28], ruecken: [28, 25, 23], bauch: [42, 38, 35], beine: [30, 27, 25],
                 maske: [46, 41, 38], spitze: [22, 20, 18], ohr: [32, 29, 27], spiegel: [34, 30, 28], kehle: [40, 36, 33],
                 maehne: [30, 27, 25, 0], kamm: [0, 0, 0, 0], schweif: [26, 24, 22], aal: [0, 0, 0, 0] },
@@ -6104,7 +6273,7 @@
             kopf: { gross: 1.3, nase: 1.0, ohrForm: "blatt", ohrH: 0.09, ohrB: 0.04, schnauzeL: 0.8, schnauzeB: 1.5, schnauzeH: 1.6,
                 schaedelB: 1.3, schaedelH: 1.0, auge: [36, 24, 16], ganasche: 1.0, kehle: 0.8, hornL: 0.7, hornR: 0.09, hornForm: "bueffel", kuhGeweih: 0, tief: 0.05, senke: 0.3, maul: 1.7, maulB: 1.5, stirn: 1.6 },
             schwanz: { segs: 8, segL: 0.04, wurzel: 0.026, mitte: 0.016, spitze: 0.03, hang: 1.48, fell: 1.0 },
-            fell: { lang: 0.4, lauf: 0.2 },
+            fell: { lang: 0.4, lauf: 0.2, band: 0 },
             muster: { basis: [82, 84, 90], ruecken: [66, 68, 74], bauch: [96, 98, 104], beine: [70, 72, 78],
                 maske: [92, 94, 100], spitze: [40, 40, 44], ohr: [72, 74, 80], spiegel: [82, 84, 90], kehle: [88, 90, 96],
                 maehne: [66, 68, 74, 0], kamm: [0, 0, 0, 0], schweif: [60, 62, 68], aal: [0, 0, 0, 0] },
@@ -6123,7 +6292,7 @@
             kopf: { gross: 1.15, nase: 0.95, ohrForm: "blatt", ohrH: 0.11, ohrB: 0.04, schnauzeL: 1.3, schnauzeB: 0.9, schnauzeH: 1.45,
                 schaedelB: 0.9, schaedelH: 0.88, auge: [40, 24, 14], ganasche: 1, kehle: 0.5, hornL: 0, hornR: 0, hornForm: "", kuhGeweih: 0.5 },
             schwanz: { segs: 3, segL: 0.034, wurzel: 0.034, mitte: 0.036, spitze: 0.024, hang: 1.1, fell: 0.9 },
-            fell: { lang: 1.3, lauf: 0.2 },
+            fell: { lang: 1.3, lauf: 0.2, band: 0.3 },
             muster: { basis: [116, 98, 80], ruecken: [90, 76, 64], bauch: [214, 206, 190], beine: [84, 70, 58],
                 maske: [104, 90, 76], spitze: [226, 220, 206], ohr: [104, 88, 74], spiegel: [226, 220, 206], kehle: [214, 206, 190],
                 maehne: [210, 202, 186, 0.6], kamm: [0, 0, 0, 0], schweif: [226, 220, 206], aal: [0, 0, 0, 0] },
@@ -6319,6 +6488,42 @@
         if (!(fz && fz.lang > 0 && fz.lauf > 0)) throw new Error("ART_GESTALT." + fzId + ".fell: kein Haar am Lauf (lang " + (fz && fz.lang) + ", lauf " + (fz && fz.lauf) + ")"); // prettier-ignore
         Object.freeze(fz);
     }
+    // DER SELBSTTEST „das Fell zeigt Haar“ (fell3, beim Laden): der Stapel unter dem Klump trifft jede Schale über der Wolle (der
+    // Scheitel zeigt die Wolle, die Klumpen stehen bis zur äußersten Schale — Anteil je Schale > 5 %, die Wolle unter der Hälfte);
+    // jede Art trägt eine Stärke des Bands in [0, 1]; die Schalen einer Art mit Band tragen am Grund-Ton ihres Musters (Rumpf) eine
+    // Spitze, die höchstens 0,6 × so hell ist wie das Band (der Luma-Wechsel längs der Flanke); der Stapel jeder Art zeigt im Mittel
+    // ihren Ton × mittel.ton (nah und fern gleich, Abweichung < 0,1 %); ihre Bäuche heller als Luma 0,6 tragen kein Band.
+    (function () {
+        var A = FELL_STAPEL.anteil,
+            S = FELL_STAPEL.schalen,
+            FS = FELL_SCHALE;
+        if (!(A[0] < 0.5 && A.every(function (a) { return a > 0.05; }))) throw new Error("FELL_STAPEL: der Klump trifft die Schalen nicht (" + A.map(function (a) { return a.toFixed(3); }) + ")"); // prettier-ignore
+        var lin = function (c) {
+            return c.map(function (v) {
+                v /= 255;
+                return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+            });
+        };
+        var luma = function (c) {
+            return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+        };
+        for (var bId in ART_GESTALT) {
+            var mu = ART_GESTALT[bId].muster,
+                st = ART_GESTALT[bId].fell.band;
+            if (!(st >= 0 && st <= 1)) throw new Error("ART_GESTALT." + bId + ".fell.band: keine Stärke des Bands in [0, 1] (" + st + ")"); // prettier-ignore
+            if (!mu) continue;
+            var ton = lin(mu.basis),
+                k = fellBandTraeger(luma(ton)) * st,
+                kontrast = luma(fellSchalenTon(ton, S[3], st)) / luma(fellSchalenTon(ton, S[2], st));
+            if (k > 0.9 && !(kontrast <= 0.6)) throw new Error("fellBand " + bId + ": die Spitze liest " + kontrast.toFixed(2) + " × das Band — kein Wechsel längs des Haars"); // prettier-ignore
+            var lm = 0;
+            S.forEach(function (t, i) {
+                lm += A[i] * (i === 0 ? FS.mittel.ton * FELL_BAND.scheitel : FS.wurzel + (FS.spitze - FS.wurzel) * t) * luma(fellSchalenTon(ton, t, st));
+            });
+            if (Math.abs(lm - luma(ton) * FS.mittel.ton) > 1e-3 * luma(ton)) throw new Error("fellSchalenTon " + bId + ": der Stapel liest im Mittel Luma " + lm.toFixed(4) + " statt " + (luma(ton) * FS.mittel.ton).toFixed(4)); // prettier-ignore
+            if (luma(lin(mu.bauch)) > 0.6 && fellBandTraeger(luma(lin(mu.bauch))) > 0) throw new Error("fellBand " + bId + ": der helle Bauch trägt ein Band"); // prettier-ignore
+        }
+    })();
     // DIE PFOTE DER ART (fell2, die Gestalt folgt der Art): die Spur des Raubtiers ist eine Funktion seiner Art — `bein.spur`
     // [Länge ÷ H, Breite ÷ Länge, Zehen] — Grauwolf: Vorderspur 89–130 × 73–124 mm (NPS Mount Rainier „Carnivore Tracks“ 2021),
     // Mitte 110 × 95 mm am Widerrist 0,75 m: 0,14 H, Breite 0,86 der Länge; Rotfuchs 0,127 H · 0,82 (dieselbe Elle am Widerrist
@@ -8436,6 +8641,14 @@
         FELL_LOOK: FELL_LOOK,
         FELL_SCHALE: FELL_SCHALE,
         fellLocke: fellLocke,
+        FELL_KLUMP: FELL_KLUMP,
+        fellKlump: fellKlump,
+        FELL_BAND: FELL_BAND,
+        fellBand: fellBand,
+        fellBandGewichte: fellBandGewichte,
+        fellBandTraeger: fellBandTraeger,
+        fellSchalenTon: fellSchalenTon,
+        FELL_STAPEL: FELL_STAPEL,
         fellSchaleBild: fellSchaleBild,
         fellStrichProbe: fellStrichProbe,
         DIAL_MAP: DIAL_MAP,

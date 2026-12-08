@@ -11537,6 +11537,7 @@ function __tierFellSchalen(hk, f, nx, ny, nz, lo, vox, zentren, skinJoints, eW2,
         frei = new Float32Array(Vs), // die Dichte der Gelenke ohne Zone (Lab-Strähnen je Fläche)
         zone = new Float32Array(Vs), // Σ Gewicht × `dicht` der Gelenke mit Zone (× der Median, unten)
         fein = new Float32Array(Vs).fill(1), // Σ Gewicht × `lang` (ohne Zone 1): das Raster der Ecke ist Haar-Zellen ÷ fein
+        zonenAnteil = new Float32Array(Vs), // Σ Gewicht der Gelenke mit Zone: das kurze Haar des Laufs trägt kein Band (fell3)
         kamm = new Float32Array(Vs * 3),
         ton = new Float32Array(Vs * 3);
     const reich = TIER_FELL.reich;
@@ -11557,6 +11558,7 @@ function __tierFellSchalen(hk, f, nx, ny, nz, lo, vox, zentren, skinJoints, eW2,
             const j = fellJ(hI[i * 4 + k]);
             D += wj * dichteJe[j];
             if (zoneJe[j]) {
+                zonenAnteil[i] += wj;
                 zone[i] += wj * zoneJe[j].dicht;
                 fein[i] -= wj * (1 - zoneJe[j].lang);
             } else frei[i] += wj * dichteJe[j];
@@ -11609,6 +11611,12 @@ function __tierFellSchalen(hk, f, nx, ny, nz, lo, vox, zentren, skinJoints, eW2,
     ton.set(__tierMusterFarben(fell.kern, fell.P, B.masse, pa, __tierHautGelenke(basis, skinJoints), null));
     // die Lage des Kleids an der Wurzel (das Kitz; die Kopf-Schalen tragen keins)
     const kleid = __tierKleidLagen(fell.kern, fell.P, B.masse, pa, __tierHautGelenke(basis, skinJoints), null);
+    // DAS BAND DES HAARS (tetrapoda `fellSchalenTon`, fell3): jede Schale über der Wolle trägt das Agouti-Band der Art am Ton des
+    // Musters (blasser Grund, das Band im Ton, die dunkle Spitze), die Wolle den Ton selbst — der Stoff zeigt die Klumpen, wo das Bild
+    // sie auflöst, und fern die Wolle. Die Stärke: die der Art (`fell.band`), am Lauf (die Zone) keine.
+    const bandArt = fell.kern.artGestalt(fell.P).fell.band;
+    if (!(bandArt >= 0 && bandArt <= 1)) throw new Error("FELL: die Art trägt keine Stärke des Bands (fell.band " + bandArt + ")");
+    const tonSchale = (i, t) => fell.kern.fellSchalenTon([ton[i * 3], ton[i * 3 + 1], ton[i * 3 + 2]], t, bandArt * (1 - Math.min(1, zonenAnteil[i])));
     // Das Haar-Raster folgt der Gesetz-Dichte: Zellen je Einheit = √(Median Strähnen je Fläche) — der
     // Abstand der Lab-Strähnen (Wolf ~0.012); die lokale Dichte (relativ zum Median) skaliert die Locke.
     const belegt = Array.from(dichte.subarray(0, Vc)) // die grobe Basis (die Ecken der Zone sind ihr hinten angehängt)
@@ -11727,9 +11735,10 @@ function __tierFellSchalen(hk, f, nx, ny, nz, lo, vox, zentren, skinJoints, eW2,
             Wz[v * 3] = pa.getX(i);
             Wz[v * 3 + 1] = pa.getY(i);
             Wz[v * 3 + 2] = pa.getZ(i);
-            C[v * 3] = ton[i * 3];
-            C[v * 3 + 1] = ton[i * 3 + 1];
-            C[v * 3 + 2] = ton[i * 3 + 2];
+            const cS = tonSchale(i, t);
+            C[v * 3] = cS[0];
+            C[v * 3 + 1] = cS[1];
+            C[v * 3 + 2] = cS[2];
             T[v * 3] = t;
             T[v * 3 + 1] = Math.min(1.6, dichte[i] / median);
             T[v * 3 + 2] = zellen / fein[i];
@@ -11784,9 +11793,11 @@ function __tierFellSchalen(hk, f, nx, ny, nz, lo, vox, zentren, skinJoints, eW2,
                 Wz[vK * 3] = kp.getX(i);
                 Wz[vK * 3 + 1] = kp.getY(i);
                 Wz[vK * 3 + 2] = kp.getZ(i);
-                C[vK * 3] = k.ton[i * 3];
-                C[vK * 3 + 1] = k.ton[i * 3 + 1];
-                C[vK * 3 + 2] = k.ton[i * 3 + 2];
+                // das Band des Haars auch am Kopf (fell3, `fellSchalenTon`): dasselbe Gesetz wie am Rumpf
+                const cK = fell.kern.fellSchalenTon([k.ton[i * 3], k.ton[i * 3 + 1], k.ton[i * 3 + 2]], t, bandArt);
+                C[vK * 3] = cK[0];
+                C[vK * 3 + 1] = cK[1];
+                C[vK * 3 + 2] = cK[2];
                 T[vK * 3] = t;
                 T[vK * 3 + 1] = dKopf * k.anteil[i];
                 T[vK * 3 + 2] = zellen;

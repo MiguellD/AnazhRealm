@@ -1607,32 +1607,104 @@ class AnazhRealm_studio_stoff {
                                 );
                                 quer = quer ? TSL.max(quer, g) : g;
                             }
-                            const wolle = TSL.step(t, FS.wolle).mul(TSL.step(FS.wolleAb, aS.y));
-                            // das Gewicht des eigenen Tons: die Wolle 1, die Locke ihr Querschnitt — mal die Auflösung (unten)
-                            const gewicht = wolle.add(TSL.float(1).sub(wolle).mul(quer));
+                            const dicht = TSL.step(FS.wolleAb, aS.y);
+                            const wolle = TSL.step(t, FS.wolle).mul(dicht);
                             // DIE AUFLÖSUNG DER LOCKE (w20-haar-arm, tetrapoda FELL_SCHALE.aufloesung): ihre Breite in Szenen-
                             // Pixeln — die breiteste Locke (t = ½) 2 r / √strich Locken-Zellen durch den Fuß des Pixels im
-                            // Raster (die größere Ableitung) — blendet ihren Ton ein; darunter trägt jede Schale den mittleren
-                            // Ton des Stapels (`mittel`): die Mitte des Pixels träfe die Locke nur zufällig, ihr Ton wäre Rauschen
+                            // Raster (die größere Ableitung); darunter träfe die Mitte des Pixels die Locke nur zufällig
                             const fuss = TSL.max(TSL.dFdx(p).length(), TSL.dFdy(p).length());
                             const breite = aS.y
                                 .sqrt()
                                 .mul((FS.radius * (1 - 0.5 * FS.zulauf) * 2) / Math.sqrt(FS.strich))
                                 .div(fuss.max(1e-6));
-                            zeigt = TSL.smoothstep(FS.aufloesung[0], FS.aufloesung[1], breite).mul(gewicht);
+                            // DER KLUMP (fell3, tetrapoda FELL_KLUMP / `fellKlump`, dieselbe Mathe): das Deckhaar fällt in Strähnen aus
+                            // `zellen` Locken — über der Wolle trägt eine Schale nur, wo ein Klump sie deckt (die 2 × 2 × 2 nächsten
+                            // Zellen, der Radius zur Spitze schmaler); zwischen den Klumpen klafft der Scheitel bis auf die Wolle, am
+                            // Umriss stehen ihre Spitzen als Saum. Der Klump steht, wo das Bild ihn auflöst (`halten`: sein Wurf unter
+                            // dem aufgelösten Anteil), seine Locken zeichnen, wo das Bild sie auflöst (`locken`) — sonst deckt er
+                            // ganz, und jedes Pixel trifft die oberste Schale des Klumps: ihr Ton (das Band der Art, die Ecken-Farbe
+                            // des Ofens, tetrapoda `fellSchalenTon`) zeichnet ohne Rauschen. Fern fallen die Klumpen, die Wolle
+                            // trägt den Ton am Ort × mittel.ton — das Fell liest dort wie bis fell3.
+                            const FK = tkC.FELL_KLUMP;
+                            if (!FK)
+                                throw new Error(
+                                    "FELL: der Stoff der Schale liest den Klump, der Kern trägt kein FELL_KLUMP (tetrapoda-core)"
+                                );
+                            // das Raster schief zu den Achsen des Leibs (FELL_KLUMP.dreh): Lage, Kamm und Normale gedreht
+                            const D = FK.dreh;
+                            const dreh = (v) =>
+                                TSL.vec3(
+                                    v.dot(TSL.vec3(D[0], D[1], D[2])),
+                                    v.dot(TSL.vec3(D[3], D[4], D[5])),
+                                    v.dot(TSL.vec3(D[6], D[7], D[8]))
+                                );
+                            const pk = dreh(p)
+                                .div(FK.zellen)
+                                .add(TSL.vec3(FK.versatz[0], FK.versatz[1], FK.versatz[2]));
+                            const kdK = dreh(kd);
+                            const nK = dreh(TSL.normalGeometry);
+                            const rT = TSL.float(1).sub(t.mul(FK.zulauf)).mul(FK.radius);
+                            let klump = null;
+                            for (let o = -1; o <= 1; o++) {
+                                const zelle = TSL.floor(o === 0 ? pk : pk.add(kdK.mul(o)));
+                                const h1 = TSL.fract(TSL.sin(zelle.dot(TSL.vec3(hA[0], hA[1], hA[2]))).mul(hA[3]));
+                                const h2 = TSL.fract(TSL.sin(zelle.dot(TSL.vec3(hB[0], hB[1], hB[2]))).mul(hB[3]));
+                                const q = pk
+                                    .sub(zelle)
+                                    .sub(0.5)
+                                    .sub(
+                                        TSL.vec3(h1, h2, TSL.fract(h1.add(h2).mul(FS.hashC)))
+                                            .sub(0.5)
+                                            .mul(FK.mitte)
+                                    );
+                                // die Strähne: quer gestaucht, längs gestreckt, längs der Normale eine Säule über der Haut
+                                const qn = q.dot(nK);
+                                const ql = q.dot(kdK);
+                                const d2 = q
+                                    .dot(q)
+                                    .sub(qn.mul(qn))
+                                    .sub(ql.mul(ql))
+                                    .max(0)
+                                    .mul(FK.strich)
+                                    .add(ql.mul(ql).div(FK.strich));
+                                const r = rT.mul(h2.mul(FK.spanne).add(1 - FK.spanne / 2));
+                                const k = TSL.step(d2, r.mul(r));
+                                klump = klump ? TSL.max(klump, k) : k;
+                            }
+                            const wurf = TSL.fract(
+                                TSL.sin(TSL.floor(pk).dot(TSL.vec3(hB[0], hB[1], hB[2]))).mul(hB[3])
+                            );
+                            // die Breite der Strähne quer (t = ½) in Szenen-Pixeln
+                            const breiteK = TSL.float(
+                                (FK.radius * (1 - 0.5 * FK.zulauf) * 2 * FK.zellen) / Math.sqrt(FK.strich)
+                            ).div(fuss.max(1e-6));
+                            const zeigtK = TSL.smoothstep(FK.aufloesung[0], FK.aufloesung[1], breiteK);
+                            const halten = TSL.step(wurf, zeigtK);
+                            const zeigtL = TSL.smoothstep(FS.aufloesung[0], FS.aufloesung[1], breite);
+                            const locken = TSL.step(wurf, zeigtL);
+                            const aussen = klump.mul(TSL.max(haar, TSL.float(1).sub(locken).mul(dicht))).mul(halten);
+                            // der Ton: die Wolle × mittel.ton, im Scheitel (wo das Bild den Klump auflöst) × scheitel — fern der Ton am
+                            // Ort wie bis fell3; die Schale des Klumps × die Rampe Wurzel → Spitze, deren Locke (wo sie zeichnet) zur
+                            // Kante um ein Viertel dunkelt (w20-haar-arm: keine Stufe an der Alpha-Kante, aber kein Mittelton mehr)
+                            // (wo die Locken zeichnen, deckt der Klump nicht mehr ganz: der Scheitel weicht dem Licht der Wolle wie bis fell3)
+                            const tonWolle = TSL.float(FS.mittel.ton).mul(
+                                TSL.mix(
+                                    TSL.float(1),
+                                    TSL.float(tkC.FELL_BAND.scheitel),
+                                    zeigtK.mul(TSL.float(1).sub(zeigtL))
+                                )
+                            );
+                            const eigen = TSL.mix(TSL.float(FS.wurzel), TSL.float(FS.spitze), t).mul(
+                                TSL.mix(TSL.float(1), quer.mul(0.25).add(0.75), locken)
+                            );
+                            zeigt = TSL.float(1).sub(wolle).mul(halten);
                             // Der Ausschnitt lebt in colorNode.a wie jeder Ausschnitt (Lehre 26: der r184-Schattenpass liest
                             // colorNode.a, nie opacityNode) — kein Stoff schneidet über opacityNode, auch keiner, der heute
                             // nicht wirft. Die Kopf-Schalen (K28) tragen dasselbe Raster: Leib und Kopf EIN Stoff.
                             mat.alphaTest = 0.5;
                             mat.colorNode = TSL.vec4(
-                                vcolK.mul(
-                                    TSL.mix(
-                                        TSL.float(FS.mittel.ton),
-                                        TSL.mix(TSL.float(FS.wurzel), TSL.float(FS.spitze), t),
-                                        zeigt
-                                    )
-                                ),
-                                TSL.max(haar, wolle)
+                                vcolK.mul(TSL.mix(eigen, tonWolle, wolle)),
+                                TSL.max(aussen, wolle)
                             );
                         }
                         const sT = schale
