@@ -2,28 +2,29 @@
  "leiter": "mensch.menge.dichte",
  "sprosse": 3,
  "sha": "28432553a44475ae243c01201e06a89f1c3e8b36",
- "datum": "2026-12-08T07:52:21.679Z",
+ "datum": "2026-12-08T08:04:42.030Z",
  "soll": "v(ρ) ± 15 % der Weidmann-Kurve, 0,5–4 P/m²",
  "geraete": [
   {
    "geraet": "GTX 1060",
    "richter": {
-    "wert": "ROT mensch.menge.dichte S3: v_rho_abw_pct 39.81 (≤ 15) · v_rho_weidmann_kurve_min 0.96 (≥ 0.5) · v_rho_weidmann_kurve_max 0.96 (≤ 4) · am Ort 594043044 · das Soll des Buchs reißt: v_rho_abw_pct 39.81 % (≤ 15)",
+    "wert": "ROT mensch.menge.dichte S3: v_rho_abw_pct 44.73 (≤ 15) · v_rho_weidmann_kurve_min 0.76 (≥ 0.5) · v_rho_weidmann_kurve_max 1.18 (≤ 4) · am Ort 594043044 · das Soll des Buchs reißt: v_rho_abw_pct 44.73 % (≤ 15)",
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: Akt 900446 folge · lesen",
+    "fehlt": "das Fenster brach: Akt 900603 folge · lesen · Akt 900595 folge · lesen",
     "fenster": {
-     "bild_p95_ms": 27.75,
-     "bild_max_ms": 147.38,
-     "bilder": 2688,
+     "bild_p95_ms": 31.42,
+     "bild_max_ms": 61.18,
+     "bilder": 2099,
      "sekunden": 60,
      "sauber": false,
      "brach": [
-      "Akt 900446 folge · lesen"
+      "Akt 900603 folge · lesen",
+      "Akt 900595 folge · lesen"
      ],
-     "vram_mb": 303.2,
-     "heap_mb": 1499.7
+     "vram_mb": 303.7,
+     "heap_mb": 1475.8
     }
    }
   },
@@ -34,27 +35,27 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: Akt 900429 folge · lesen · Akt 900423 folge · lesen",
+    "fehlt": "das Fenster brach: Akt 900499 folge · lesen · Akt 900492 folge · lesen",
     "fenster": {
-     "bild_p95_ms": 28.55,
-     "bild_max_ms": 1757.38,
-     "bilder": 2889,
+     "bild_p95_ms": 31.06,
+     "bild_max_ms": 94.67,
+     "bilder": 2941,
      "sekunden": 60,
      "sauber": false,
      "brach": [
-      "Akt 900429 folge · lesen",
-      "Akt 900423 folge · lesen"
+      "Akt 900499 folge · lesen",
+      "Akt 900492 folge · lesen"
      ],
      "vram_mb": 277,
-     "heap_mb": 756.5
+     "heap_mb": 727.7
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.menge.dichte.3.28432553-gtx-a2884085-h18.json",
-   "mensch.menge.dichte.3.28432553-radeon-8577169f-h12.json"
+   "mensch.menge.dichte.3.28432553-gtx-a2884085-h00.json",
+   "mensch.menge.dichte.3.28432553-radeon-8577169f-h15.json"
   ],
   "koepfe": [
    "28432553a44475ae243c01201e06a89f1c3e8b36"
@@ -68,7 +69,7 @@
   "raum": "ort",
   "schlechtester": {
    "v_rho_abw_pct": {
-    "wert": 39.81,
+    "wert": 44.73,
     "ort": "594043044"
    },
    "v_rho_weidmann_kurve_min": {
@@ -76,11 +77,11 @@
     "ort": "4014218534"
    },
    "v_rho_weidmann_kurve_max": {
-    "wert": 0.96,
+    "wert": 1.18,
     "ort": "594043044"
    }
   },
-  "akten": 402,
+  "akten": 405,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

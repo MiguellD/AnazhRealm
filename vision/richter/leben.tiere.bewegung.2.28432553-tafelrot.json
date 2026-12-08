@@ -2,36 +2,39 @@
  "leiter": "leben.tiere.bewegung",
  "sprosse": 2,
  "sha": "28432553a44475ae243c01201e06a89f1c3e8b36",
- "datum": "2026-12-08T07:52:21.679Z",
+ "datum": "2026-12-08T08:07:16.786Z",
  "soll": "Fußfall-Diagramm und St = f·A/U aus dem Ausgabe-Bild",
  "geraete": [
   {
    "geraet": "Radeon 890M",
    "richter": {
-    "wert": "ROT leben.tiere.bewegung S2: strouhal_min 0.27 (≥ 0.2) · strouhal_max 0.91 (≤ 0.4) · fussfall_tastgrad_gehen_min 0.64 (≥ 0.5) · am Ort bestand 0,-1 · das Soll des Buchs reißt: strouhal_max 0.91 zahl (≤ 0.4) · Akt 2360 fell4",
+    "wert": "ROT leben.tiere.bewegung S2: strouhal_min 0.25 (≥ 0.2) · strouhal_max 1.04 (≤ 0.4) · fussfall_tastgrad_gehen_min 0.75 (≥ 0.5) · am Ort bestand 0,0 · das Soll des Buchs reißt: strouhal_max 1.04 zahl (≤ 0.4) · Akt 2360 fell4",
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: Akt 900429 folge · lesen · Akt 900423 folge · lesen",
+    "fehlt": "Welt steht nicht (offen: foundry 31, spiegel 16, leute 774, spielZeit 8088 s)",
     "fenster": {
-     "bild_p95_ms": 28.55,
-     "bild_max_ms": 1757.38,
-     "bilder": 2889,
+     "bild_p95_ms": 57.29,
+     "bild_max_ms": 1800.39,
+     "bilder": 1597,
      "sekunden": 60,
      "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: foundry 31, spiegel 16, leute 774, spielZeit 8088 s)",
      "brach": [
-      "Akt 900429 folge · lesen",
-      "Akt 900423 folge · lesen"
+      "Welt steht nicht (offen: foundry 31, spiegel 16, leute 774, spielZeit 8088 s)",
+      "Akt 2426 herde2 · bild",
+      "Akt 900603 folge · lesen",
+      "Akt 2425 herde2 · schau"
      ],
-     "vram_mb": 277,
-     "heap_mb": 756.5
+     "vram_mb": 279.7,
+     "heap_mb": 725.2
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "leben.tiere.bewegung.2.28432553-radeon-7b68956d-h12.json"
+   "leben.tiere.bewegung.2.28432553-radeon-bd355ad3-h15.json"
   ],
   "koepfe": [
    "28432553a44475ae243c01201e06a89f1c3e8b36"
@@ -40,7 +43,9 @@
   "orte": [
    "bestand -6,-3",
    "bestand 0,-1",
-   "bestand 1,-1"
+   "bestand 0,0",
+   "bestand 1,-1",
+   "bestand 1,0"
   ],
   "raum": "ort",
   "schlechtester": {
@@ -57,7 +62,7 @@
     "ort": "bestand 1,-1"
    }
   },
-  "akten": 63,
+  "akten": 99,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

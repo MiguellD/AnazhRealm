@@ -2,36 +2,41 @@
  "leiter": "erleben.bild.kamera",
  "sprosse": 1,
  "sha": "28432553a44475ae243c01201e06a89f1c3e8b36",
- "datum": "2026-12-08T07:52:21.679Z",
+ "datum": "2026-12-08T08:05:57.211Z",
  "soll": "20 Standbilder aus freier Lage: Bild ganz (Lücke ≤ 2 %), Schärfe und Licht wie im Spiel",
  "geraete": [
   {
    "geraet": "Radeon 890M",
    "richter": {
-    "wert": "ROT erleben.bild.kamera S1: standbilder 20 (≥ 20) · unscharfe standbilder 0 (≤ 0) · standbilder mit anderem licht 5 (≤ 0) · luecke menschen % 93.48 (≤ 2) · luecke wagen % 0 (≤ 2) · luecke haeuser % 3.83 (≤ 2) · luecke baeume % 11.34 (≤ 2) · luecke wasser % 15.38 (≤ 2) · luecke ware % 100 (≤ 2) · am Ort 128,-26 · das Soll des Buchs reißt: luecke menschen % 93.48 undefined (≤ 2) · das Soll des Buchs reißt: luecke haeuser % 3.83 undefined (≤ 2) · das Soll des Buchs reißt: luecke baeume % 11.34 undefined (≤ 2) · das Soll des Buchs reißt: luecke wasser % 15.38 undefined (≤ 2) · das Soll des Buchs reißt: luecke ware % 100 undefined (≤ 2) · das Soll des Buchs reißt: standbilder mit anderem licht 5 undefined (≤ 0) · Akt 2382 werk32",
+    "wert": "ROT erleben.bild.kamera S1: standbilder 20 (≥ 20) · unscharfe standbilder 0 (≤ 0) · standbilder mit anderem licht 5 (≤ 0) · luecke menschen % 93.48 (≤ 2) · luecke wagen % 0 (≤ 2) · luecke haeuser % 3.83 (≤ 2) · luecke baeume % 11.34 (≤ 2) · luecke wasser % 15.38 (≤ 2) · luecke ware % 100 (≤ 2) · am Ort 216,140 · das Soll des Buchs reißt: luecke menschen % 93.48 undefined (≤ 2) · das Soll des Buchs reißt: luecke haeuser % 3.83 undefined (≤ 2) · das Soll des Buchs reißt: luecke baeume % 11.34 undefined (≤ 2) · das Soll des Buchs reißt: luecke wasser % 15.38 undefined (≤ 2) · das Soll des Buchs reißt: luecke ware % 100 undefined (≤ 2) · das Soll des Buchs reißt: standbilder mit anderem licht 5 undefined (≤ 0) · Akt 2382 werk32",
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: Akt 900429 folge · lesen · Akt 900423 folge · lesen",
+    "fehlt": "Welt steht nicht (offen: blende 5, spielZeit 8016 s)",
     "fenster": {
-     "bild_p95_ms": 28.55,
-     "bild_max_ms": 1757.38,
-     "bilder": 2889,
+     "bild_p95_ms": 50.29,
+     "bild_max_ms": 560.86,
+     "bilder": 2109,
      "sekunden": 60,
      "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: blende 5, spielZeit 8016 s)",
      "brach": [
-      "Akt 900429 folge · lesen",
-      "Akt 900423 folge · lesen"
+      "Welt steht nicht (offen: blende 5, spielZeit 8016 s)",
+      "Akt 900594 folge · lesen",
+      "Akt 2424 herde2 · schau",
+      "Akt 900590 buch · lesen",
+      "Akt 2423 herde2 · eval blick-spieler",
+      "Akt 900586 folge · lesen"
      ],
-     "vram_mb": 277,
-     "heap_mb": 756.5
+     "vram_mb": 276.5,
+     "heap_mb": 905.8
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "erleben.bild.kamera.1.28432553-radeon-8892d092-h12.json"
+   "erleben.bild.kamera.1.28432553-radeon-0431e0a6-h15.json"
   ],
   "koepfe": [
    "28432553a44475ae243c01201e06a89f1c3e8b36"
@@ -79,7 +84,7 @@
     "ort": "anazh-realm-seed"
    }
   },
-  "akten": 40,
+  "akten": 42,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

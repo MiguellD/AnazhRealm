@@ -2,28 +2,28 @@
  "leiter": "mensch.menge.bevoelkerung",
  "sprosse": 2,
  "sha": "28432553a44475ae243c01201e06a89f1c3e8b36",
- "datum": "2026-12-08T07:42:21.616Z",
+ "datum": "2026-12-08T07:57:31.967Z",
  "soll": "20 Stichproben-Personen ± 2 m angetroffen",
  "geraete": [
   {
    "geraet": "GTX 1060",
    "richter": {
-    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 119.87 (≤ 2) · am Ort 594043044 · das Soll des Buchs reißt: stichproben_personen_abw_m 119.87 Erd-m (≤ 2)",
+    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 2.06 (≤ 2) · am Ort 594043044 · das Soll des Buchs reißt: stichproben_personen_abw_m 2.06 Erd-m (≤ 2)",
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: Akt 855 meister · schirm",
+    "fehlt": "das Fenster brach: Akt 900517 folge · lesen",
     "fenster": {
-     "bild_p95_ms": 30.57,
-     "bild_max_ms": 562.43,
-     "bilder": 2747,
+     "bild_p95_ms": 40.37,
+     "bild_max_ms": 67.39,
+     "bilder": 2097,
      "sekunden": 60,
      "sauber": false,
      "brach": [
-      "Akt 855 meister · schirm"
+      "Akt 900517 folge · lesen"
      ],
-     "vram_mb": 298.9,
-     "heap_mb": 1480.5
+     "vram_mb": 306,
+     "heap_mb": 1501.4
     }
    }
   },
@@ -54,7 +54,7 @@
  ],
  "nerv": {
   "tafeln": [
-   "mensch.menge.bevoelkerung.2.28432553-gtx-a2884085-h15.json",
+   "mensch.menge.bevoelkerung.2.28432553-gtx-a2884085-h21.json",
    "mensch.menge.bevoelkerung.2.28432553-radeon-8577169f-h06.json"
   ],
   "koepfe": [
@@ -75,7 +75,7 @@
     "ort": "1496180800"
    }
   },
-  "akten": 736,
+  "akten": 739,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
