@@ -188,6 +188,8 @@ const http = require("http");
 const AA = require("./lib/ausgabe-aufnahme.cjs");
 const { AUSGABE_INSTALL, wetterUrteil, buehneSelbsttest, nahFolgtSelbsttest, schussSelbsttest } = AA;
 const LL = require("./lib/licht-linsen.cjs");
+// DER EINE FINDER DER LEBEWESEN (werk 31): Tier und Bewohner in jedem Weg der Welt, gelesen von der Schau und vom Porträt
+const { LEBEWESEN, lebewesenPose, lebewesenSelbsttest } = require("./lib/lebewesen.cjs");
 // die Fälle eines Selbsttests [ist, soll] (soll: Wert oder Muster), die nicht treffen — Nässe und Laub-Licht
 const istSoll = (f) => f.filter(([ist, soll]) => (soll instanceof RegExp ? !soll.test(ist) : ist !== soll));
 const { ZAEHLER_INSTALL, FALTE_INSTALL, gangLauf, heapStichprobe, heapBuecher } = require("./lib/draw-zaehler.cjs");
@@ -5730,7 +5732,7 @@ async function starte() {
                         if (d) window.__schauDing = d.ding;
                         if (d) delete d.ding;
                         return Object.assign(a || {}, { wartS, takte, offen: Object.fromEntries(stufen.filter((k) => z[k] > 0).map((k) => [k, z[k]])), deckel: offen.length > 0 }, d && { ding: Object.assign(d, { dingS: d.steht ? wartS : null }) }); // prettier-ignore
-                    }, stufen, warteMs, ding || null, SCHAU_DING.toString(), bisSteht, SCHAU_RUHT.toString(), SCHAU_RUHE_MS);
+                    }, stufen, warteMs, ding || null, SCHAU_DING_TEXT, bisSteht, SCHAU_RUHT.toString(), SCHAU_RUHE_MS);
                     const aus = { autor: akt.autor, ziel: b.ort || `${ziel.x} ${ziel.z}`, heim: aktOrt || `${Math.round(heim.x)} ${Math.round(heim.z)}`, stufen, ...(b.ziel && { ding: b.ziel }), ...(b.umstellen && { umstellen: "die geteilte Welt fährt dein umstellen als Schau: hin, das Bild am Ort, zurück — für eval oder bild am Ort `schau <x> <z> -- eval|bild …`" }) }; // prettier-ignore
                     try {
                         await banner(`SCHAU ${akt.autor}: ${aus.ziel}${b.ziel ? ` · ${b.ziel}` : ""} — ${b.was || (b.innen ? b.innen.weg.slice(1) : "sehen")}`);
@@ -5748,9 +5750,14 @@ async function starte() {
                         // DAS AUGE GEHT ZUM DING (takt 9: `wagen 0` am Markt stand 162 m vom Spieler — die Gestalt der Nähe entsteht am Spieler,
                         // nie an der Kamera, das Bild hätte das ferne Bild des Wagens gezeigt): der Spieler tritt an die Pose des Dings, die
                         // Schau wartet auf Boden und die Gestalt des Dings dort
+                        // EIN LEBEWESEN (werk 31, `LEBEWESEN`) steht erst in seiner feinen Stufe (Leib mit Fell, Bewohner mit Rig): trägt es
+                        // sie nicht, tritt der Spieler an seine Pose, wie nah es auch ist — die Blase ist das Auge, das schaut —, und die Tiere
+                        // halten ihren Ort (`__halten` tiere, derselbe Halter wie der Schuss: der Fuchs flieht nicht vor dem Auge, das ihn sucht)
+                        const lebt = D && !D.fehler && D.gezeichnet !== undefined;
+                        if (lebt && dingArt === "tier") aus.hieltTiere = await page.evaluate(() => { const h = !!window.__gehalten?.has("tiere"); __halten(["tiere"]); return h; }); // prettier-ignore
                         if (D && !D.fehler && (D.abstandM > SCHAU_NAH_M || !D.steht)) {
                             const t2 = Date.now();
-                            if (D.abstandM > SCHAU_NAH_M) {
+                            if (D.abstandM > SCHAU_NAH_M || lebt) {
                                 const nah = await imAktRuf(akt, "/umstellen", { x: D.pose.px, z: D.pose.pz });
                                 if (nah.fehler) throw new Error(`an das Ding: ${nah.fehler}`);
                             }
@@ -5808,6 +5815,8 @@ async function starte() {
                         if (z.fehler) aus.zurueckRot = `zurück an ${aus.heim}: ${z.fehler}`;
                         await page.evaluate((h) => ((st.yaw = h.gier), (st.pitch = h.nick), h.kamera && st.cameraMode !== h.kamera && r.setCameraMode(h.kamera)), heim).catch(() => {}); // prettier-ignore
                         await page.evaluate(() => void (window.__schauDing = null)).catch(() => {});
+                        if (aus.hieltTiere === false) await page.evaluate(() => void window.__gehalten?.delete("tiere")).catch(() => {}); // der Halt der Tiere geht mit der Schau
+                        delete aus.hieltTiere;
                         aus.zurueck = { umstellenS: sek(t4), speicher: z.speicher || null };
                         if (!z.fehler) {
                             aus.zurueck.ankunft = await warten(heimStufen, null);
@@ -8785,14 +8794,14 @@ async function nervBefehl(wort) {
 // Nah-Wahl ihm den Leib gab, und hält die Bewohner (`__halten`, derselbe Halter wie der Schuss); (2) der Schuss an der Pose ohne Wahl;
 // (3) der Halt fällt. Band (Porträt-Fotografie, 85 mm: Kopf und Schultern aus 1,2–1,5 m ≈ 16° Blickfeld): aus 0,9 m trägt Kopf und
 // Schultern (≈ 0,5 m) ein Blickfeld von 2·atan(0,25/0,9) ≈ 31° — `--fov` 30 ist der Standard des Porträts.
-// DAS TIER (`--portraet tier [--wer <Art|Gattung|Name>]`, werk 7 5.12.): dasselbe Porträt am nächsten Tier der Welt (`state.creatures`),
+// DAS TIER (`--portraet tier [--wer <Art|Gattung|Name>]`, werk 7 5.12.): dasselbe Porträt am nächsten Tier mit Leib (der EINE Finder `LEBEWESEN`: Leib, Satz, Feld, Gespann),
 // das Auge auf Augenhöhe vor dem Kopf (`headGroup` + ¼ der Spanne Richtung Schnauze), vorn = Hals → Kopf (der Kopf wendet sich, der
 // Leib nicht), Profil = seine linke Seite. Der Abstand ∝ dem Tier statt fest: die Kopf-Schulter-Spanne K (`headGroup` ↔ `legFL`, der
 // Fuchs 0,22 m, der Bär 0,51 m) füllt wie am Menschen (Kopf-Gelenk ↔ Schulter ≈ 0,2 m in 0,5 m Bild) 1/2,5 der Bildhöhe:
 // nah = 1,25·K / tan(fov/2). Band (Tier-Porträt, Kopf und Schultern formatfüllend, TechRadar/REI: 200–400 mm aus 5–10 m auf 24 mm
 // Sensorhöhe ⇒ Bildhöhe 0,3–1,2 m): Fuchs 0,55 m, Bär 1,3 m. Der Halt `tiere` (x/z, derselbe Halter wie der Schuss) steht ab der
 // Wahl; die Stufe wählt das Auge der gesetzten Kamera (`_leiberAmAuge`) ohne Takt.
-async function portraetSetzen(r, T, o) {
+async function portraetSetzen(r, T, o, finde) {
     const st = r.state,
         pm = st.playerMesh;
     const kopfVon = (g) => {
@@ -8812,36 +8821,30 @@ async function portraetSetzen(r, T, o) {
         return h && h.getWorldPosition(new T.Vector3());
     };
     const hielt = !!window.__gehalten?.has(o.art === "tier" ? "tiere" : "bewohner");
+    // DER EINE FINDER (`finde` = scripts/lib/lebewesen.cjs `LEBEWESEN`, werk 31): das Porträt nimmt aus ihm, was einen Leib mit Gerüst
+    // trägt — ein Tier, das nur als Zahl im Bestand lebt, nennt seinen Ort (die Schau geht hin, `schau … --ziel "tier <art>"`)
     if (o.art === "tier") {
-        const klein = (w) => String(w ?? "").toLowerCase();
-        let best = null;
-        for (const c of st.creatures || []) {
-            const u = c && c.userData;
-            if (!u || u.dying || u.hp <= 0 || (o.wer && ![u.soul, u.gattung, u.name].some((w) => klein(w) === klein(o.wer)))) continue; // prettier-ignore
-            const d = Math.hypot(c.position.x - pm.position.x, c.position.z - pm.position.z);
-            if (!best || d < best.d) best = { c, d };
+        const L = finde(r, { art: "tier", wer: o.wer }, pm.position);
+        const best = L.find((k) => k.ding && k.ding.userData && k.ding.isObject3D);
+        if (!best) {
+            const z = L.find((k) => k.weg === "bestand" || k.weg === "gau");
+            throw new Error(`--portraet tier: ${o.wer ? `kein Tier „${o.wer}“ (deutsch, Kern, Seele oder Name)` : "kein Tier"} trägt einen Leib (${(st.creatures || []).length} Wesen)${z ? ` — ${z.name} lebt als Zahl ${z.abstandM} m fern bei ${Math.round(z.x)} ${Math.round(z.z)}: \`schau ${Math.round(z.x)} ${Math.round(z.z)} --ziel "tier ${o.wer || z.namen[0]}"\`` : ""}`); // prettier-ignore
         }
-        if (!best) throw new Error(`--portraet tier: ${o.wer ? `kein Tier „${o.wer}“ (Art, Gattung oder Name)` : "kein Tier"} lebt in der Welt (${(st.creatures || []).length} Wesen)`); // prettier-ignore
-        [tier, g] = [best.c, best.c];
+        [tier, g] = [best.ding, best.ding];
         const u = tier.userData;
-        wer = `${u.name || "?"} (${u.soul || u.gattung}, ${best.d.toFixed(1)} m vom Spieler)`;
-        name = u.name;
+        wer = `${u.name || "?"} (${best.namen[2] || u.soul || u.gattung}, ${best.weg}, ${best.abstandM} m vom Spieler)`;
+        name = u.name || o.wer;
         __halten(["tiere"]);
     }
     if (o.art === "bewohner") {
-        let best = null;
-        for (const [ort, S] of r._bewohnerSiedlungen || [])
-            for (const x of S.liste || []) {
-                const l = x.leib;
-                // ohne Namen der stehende Erwachsene: der Sitzende an der Tafel wendet den Kopf dem Gegenüber zu (Koordinator 5.12.:
-                // sein Profil zeigte Ohr und Hinterkopf, der Fehlertext versprach „steht still“)
-                if (!l || x.drinnen || x.amSteuer || (o.wer ? x.vorname !== o.wer : x.weg || x.rolle === "kind" || r._bewohnerSitzen(x))) continue; // prettier-ignore
-                const d = Math.hypot(l.position.x - pm.position.x, l.position.z - pm.position.z);
-                if (!best || d < best.d) best = { x, d, ort };
-            }
-        if (!best) throw new Error(`--portraet bewohner: ${o.wer ? `„${o.wer}“ steht nicht draußen` : "kein Erwachsener steht draußen still"} in einer lebenden Siedlung um den Spieler`); // prettier-ignore
-        [b, g, wer] = [best.x, best.x.leib, `${best.x.vorname} (${best.x.rolle}, ${best.ort}, ${best.d.toFixed(1)} m vom Spieler)`];
-        name = best.x.vorname;
+        // ohne Namen der stehende Erwachsene: der Sitzende an der Tafel wendet den Kopf dem Gegenüber zu (Koordinator 5.12.: sein Profil
+        // zeigte Ohr und Hinterkopf, der Fehlertext versprach „steht still“)
+        const L = finde(r, { art: "leib", wer: o.wer }, pm.position);
+        const best = L.find(({ ding: x }) => x.leib && !x.drinnen && !x.amSteuer && (o.wer || !(x.weg || x.rolle === "kind" || r._bewohnerSitzen(x)))); // prettier-ignore
+        if (!best) throw new Error(`--portraet bewohner: ${o.wer ? `„${o.wer}“ steht nicht draußen mit Leib` : "kein Erwachsener steht draußen still"} in einer lebenden Siedlung um den Spieler${L[0] ? ` — der nächste: ${L[0].name} (${L[0].weg}${L[0].drinnen ? ", drinnen" : ""}) ${L[0].abstandM} m fern` : ""}`); // prettier-ignore
+        const x = best.ding;
+        [b, g, wer] = [x, x.leib, `${x.vorname} (${x.rolle}, ${best.name}, ${best.abstandM} m vom Spieler)`];
+        name = x.vorname;
     }
     // DAS GESICHT VORN (waagrecht): beim Tier Hals → Kopf, beim Menschen +z des Kopf-Gelenks; dazu vorn des Leibs (+z der Gruppe). Die
     // Seite liest es nach dem Schuss noch einmal (`__portraetVorn`): der Winkel Blickachse ↔ Gesicht ist das Gesetz des Bilds
@@ -8903,9 +8906,9 @@ async function portraetSetzen(r, T, o) {
     if (tier) {
         if (!g.visible) throw new Error(`--portraet tier: ${wer} zeichnete in ${Math.round(performance.now() - t0)} ms keinen nahen Leib am Auge (${tier.userData._satz ? "im Satz" : "im Feld"})`); // prettier-ignore
         const q = pose();
-        return { pose: q.p, wer, name, hielt, leibMs: Math.round(performance.now() - t0), K: q.K, nah: q.nah };
+        return { pose: q.p, wer, name, hielt, leibMs: Math.round(performance.now() - t0), K: q.K, nah: q.nah, fell: tier.userData._tierBaum && tier.userData._tierBaum.straehnen && tier.userData._tierBaum.straehnen.length ? tier.userData._tierBaum._fellAn === true : null };
     }
-    if (!(b.nah && g.userData.rig)) throw new Error(`--portraet: ${wer} bekam in ${Math.round(performance.now() - t0)} ms keinen Leib (nah ${!!b.nah}, rig ${!!g.userData.rig}, leibOffen der Welt) — die Nah-Wahl am Auge gab ihn nicht`); // prettier-ignore
+    if (!(b.nah && g.userData.rig)) throw new Error(`--portraet: ${wer} bekam in ${Math.round(performance.now() - t0)} ms keinen Leib (nah ${!!b.nah}, rig ${!!g.userData.rig}, leibOffen der Welt) — den Leib mit Rig trägt nur, wen etwas außer seiner Uhr bewegt (stamm/siedlung-bewohner.js \`_bewohnerBeeinflusst\`: der Spieler auf begegnungM, bewohner20), die Kamera allein trägt ihn im Satz seiner Gestalt; die Schau tritt an seine Pose: \`schau ${Math.round(g.position.x)} ${Math.round(g.position.z)} --ziel "leib ${name}"\``); // prettier-ignore
     __halten(["bewohner"]);
     return { pose: pose().p, wer, name, hielt, leibMs: Math.round(performance.now() - t0) };
 }
@@ -8926,7 +8929,7 @@ async function portraet(art) {
         // wendet ihn, solange der Schuss taktet (das Reh 5.12.: 11° nach 10 s) — darum zielt der Griff bis zu dreimal neu auf
         // denselben Leib (`name`), jeder Versuch steht im Ergebnis; danach ROT mit dem Winkel statt eines stillen falschen Bilds
         for (let k = 0; k < 3; k++) {
-            const ant = await rufe("/eval", { code: `return await (${portraetSetzen})(r, T, ${JSON.stringify(k && vor.name ? { ...arg, wer: vor.name } : arg)});`, name: "portraet" }); // prettier-ignore
+            const ant = await rufe("/eval", { code: `return await (${portraetSetzen})(r, T, ${JSON.stringify(k && vor.name ? { ...arg, wer: vor.name } : arg)}, ${LEBEWESEN});`, name: "portraet" }); // prettier-ignore
             vor = ant.ergebnis;
             if (!vor) throw new Error(`--portraet: die Seite setzte kein Porträt — ${String(ant.fehler || JSON.stringify(ant)).slice(0, 400)}`);
             hielt ??= vor.hielt;
@@ -8958,14 +8961,19 @@ async function portraet(art) {
     }
     if (Math.abs(winkel.kopf - soll) > 10) throw new Error(`ROT --portraet: das Gesicht stand in ${versuche.length} Schüssen ${versuche.join("° · ")}° zur Achse Kopf → Kamera, das ${soll ? "Profil" : "Frontal-Bild"} verlangt ${soll}° ± 10 (Leib ${winkel.leib}°) — das Bild ${ab} zeigt nicht das Gesicht`); // prettier-ignore
     // `kameraKopfM` ist der Abstand des Bilds; der Abstand der Kamera zum SPIELER (`spielerAbstandM`, die Welt lädt um ihn) steht daneben
-    return { portraet: { wer: vor.wer, art, profil: hat("profil"), kameraKopfM: vor.nah ?? arg.nahM, K: vor.K ?? null, winkel, versuche, pose: vor.pose, leibMs: vor.leibMs ?? null, datei: ab }, zeile: o.abnahme && o.abnahme.zeile, spielerAbstandM: o.spieler?.kameraAbstandM ?? null, spielerVerschobenM: o.spieler?.verschobenM ?? null, ...(o.fehler && { fehler: o.fehler }) }; // prettier-ignore
+    return { portraet: { wer: vor.wer, art, profil: hat("profil"), kameraKopfM: vor.nah ?? arg.nahM, K: vor.K ?? null, winkel, versuche, pose: vor.pose, leibMs: vor.leibMs ?? null, fell: vor.fell ?? null, datei: ab }, zeile: o.abnahme && o.abnahme.zeile, spielerAbstandM: o.spieler?.kameraAbstandM ?? null, spielerVerschobenM: o.spieler?.verschobenM ?? null, ...(o.fehler && { fehler: o.fehler }) }; // prettier-ignore
 }
 // DER PLAN EINER FOLGE (rein): je geänderter Datei, was die offene Welt tut — `kerne` tauschen heiß, `laden` lädt die Seite neu
 // DIE LAST EINES BILDS (`bild px py pz lx ly lz` und die Schalter; dieselbe für `bild` und den inneren Akt der `probe`)
 // DAS DING DER SCHAU (takt 9, `/schau --ziel`; läuft in der Seite): der Name, den die Welt schon führt — `wagen <nr>` (`S.verkehr.wagen`,
-// `W.nr`), `leib <name|nr>` (`S.liste`, `b.name`, `b.nr`), `bau <nr|rolle>` (`S.plan.slots`), `tier <art|id>` (`state.creatures`); vorn
-// optional `<Siedlung>:` (`S.plan.name`), sonst die lebende Siedlung nächst dem Spieler, die eins trägt. → { art, name, lage, steht (die
-// Gestalt steht in der Szene), pose (px…lz: das Auge in 2,5 Größen Abstand schräg vor dem Ding, gehoben), ding } oder { fehler }
+// `W.nr`), `bau <nr|rolle>` (`S.plan.slots`), und jedes Lebewesen über den EINEN Finder (scripts/lib/lebewesen.cjs `LEBEWESEN`, werk 31):
+// `tier <art|name|id>` in jedem Weg der Welt (Leib, Satz, Feld, Gespann, Instanz, Bestand — deutsch, Kern oder Seele), `leib
+// <name|nr|beruf>` an seinem Leib oder, ohne ihn, an seinem Ort zur Stunde (`_bewohnerWo`); vorn optional `<Siedlung>:` (`S.plan.name`),
+// sonst die lebende Siedlung nächst dem Spieler, die eins trägt. → { art, name, lage, steht, pose (px…lz: das Auge schräg vor dem Ding,
+// gehoben), ding } oder { fehler }. Ein Lebewesen STEHT erst, wenn seine feine Stufe trägt (`nah`: der Leib mit Fell, der Bewohner mit
+// Rig) — gezeichnet in einem gröberen Weg (Feld, Satz) heißt `gezeichnet`, und die Schau geht an die Pose, bis die Nähe ihn trägt.
+// Bis werk 31 suchte sie Tiere über `t.mesh` (kein Leib trägt eins) und Bewohner an `b.x`/`b.z` (ungesetzt): 0 Tiere, 0 Bewohner im Bild.
+// Läuft als Text in der Seite: `SCHAU_DING_TEXT` trägt den Finder und seine Pose mit
 // so weit darf das Ding vom Spieler stehen, ehe das Auge zu ihm geht (die Gestalt der Nähe entsteht am Spieler)
 const SCHAU_NAH_M = 30;
 const SCHAU_DING = function (ziel) {
@@ -8976,24 +8984,24 @@ const SCHAU_DING = function (ziel) {
     const S = [...(r._bewohnerSiedlungen ? r._bewohnerSiedlungen.values() : [])]
         .filter((s) => s && s.plan && (!sied || String(s.plan.name || "").toLowerCase() === sied.trim().toLowerCase()))
         .sort((a, b) => Math.hypot(a.ox - p.x, a.oz - p.z) - Math.hypot(b.ox - p.x, b.oz - p.z));
+    if (art === "tier" || art === "leib") {
+        const L = LEBEWESEN(r, { art, wer, sied: sied && sied.trim() }, p);
+        const k = L[0];
+        if (!k) return { fehler: `kein ${art} „${wer}“ ${art === "tier" ? "in einem Weg der Welt (Leib, Satz, Feld, Gespann, Instanz, Bestand)" : `in ${sied ? sied : `den ${S.length} lebenden Siedlungen`}`}`, steht: false }; // prettier-ignore
+        return { art, name: k.name, weg: k.weg, lage: [Math.round(k.x), Math.round(k.z)], abstandM: k.abstandM, steht: k.nah, gezeichnet: k.steht, fell: k.fell, ...(k.drinnen && { drinnen: true }), weitere: L.length - 1, pose: lebewesenPose(k), ding: k.ding }; // prettier-ignore
+    }
     let d = null;
-    for (const s of art === "tier" ? [null] : S) {
+    for (const s of S) {
         if (art === "wagen" && s.verkehr) {
             // der Wagen steht, wie die Welt ihn zeichnet (`_archImBild`: Mesh, Instanz oder die Fernform seiner Stufe) — der Wagen der
             // Epoche (`fahrzeug_karren`) trägt diesseits der Mesh-Zone kein `mesh` (6.12. Daetert: 12 von 12 ohne, alle im Bild)
             const W = s.verkehr.wagen.find((w) => String(w.nr) === wer);
             const e = W && W.entry;
             if (e) d = { name: `${s.plan.name} wagen ${W.nr} (${W.typ})`, x: e.position.x, y: e.position.y, z: e.position.z, gier: e.rotationY || 0, gr: 2 * (W.hl || 2.4), hoch: 1.5, steht: typeof r._archImBild === "function" ? r._archImBild(e) : !!(e.mesh && e.mesh.parent), ding: W }; // prettier-ignore
-        } else if (art === "leib" && s.liste) {
-            const b = s.liste.find((x) => x && (String(x.nr) === wer || String(x.name || "").toLowerCase().includes(wer)));
-            if (b) d = { name: `${s.plan.name} ${b.name || "leib " + b.nr} (${b.beruf || b.rolle || ""})`, x: b.x, y: Number.isFinite(b.grundH) ? b.grundH : p.y, z: b.z, gier: b.blick || 0, gr: 1.8, hoch: 0.9, steht: !!(b.leib && (b.leib.parent || b.leib.mesh)), ding: b }; // prettier-ignore
         } else if (art === "bau" && s.plan.slots) {
             const i = /^\d+$/.test(wer) ? +wer : s.plan.slots.findIndex((q) => q && String(q.rolle || "").toLowerCase() === wer);
             const q = s.plan.slots[i];
             if (q) d = { name: `${s.plan.name} bau ${i} (${q.rolle || ""})`, x: s.ox + q.x, y: Number.isFinite(q.y) ? q.y : p.y, z: s.oz + q.z, gier: q.phi || 0, gr: 2 * Math.max((q.obb && q.obb.ex) || 4, (q.obb && q.obb.ez) || 4), hoch: 3, steht: !s.huellenOffen, ding: q }; // prettier-ignore
-        } else if (art === "tier") {
-            const c = (st.creatures || []).filter((t) => t && t.mesh && (String(t.id) === wer || String(t.species || t.art || "").toLowerCase() === wer)).sort((a, b) => Math.hypot(a.mesh.position.x - p.x, a.mesh.position.z - p.z) - Math.hypot(b.mesh.position.x - p.x, b.mesh.position.z - p.z))[0]; // prettier-ignore
-            if (c) d = { name: `tier ${c.species || c.art} ${c.id}`, x: c.mesh.position.x, y: c.mesh.position.y, z: c.mesh.position.z, gier: c.mesh.rotation.y || 0, gr: 2, hoch: 0.8, steht: !!c.mesh.parent, ding: c }; // prettier-ignore
         }
         if (d) break;
     }
@@ -9004,6 +9012,8 @@ const SCHAU_DING = function (ziel) {
     for (const k in pose) pose[k] = +pose[k].toFixed(2);
     return { art, name: d.name, lage: [Math.round(d.x), Math.round(d.z)], abstandM: Math.round(Math.hypot(d.x - p.x, d.z - p.z)), steht: d.steht, pose, ding: d.ding }; // prettier-ignore
 };
+// das Ding der Schau als Text für die Seite: der Finder und seine Pose reisen als Bindungen mit (in Node dieselben Namen aus der lib)
+const SCHAU_DING_TEXT = `((LEBEWESEN, lebewesenPose) => ${SCHAU_DING})(${LEBEWESEN}, ${lebewesenPose})`;
 // DAS WARTEN DER SCHAU ENDET AM PLATEAU, NIE AM DECKEL (takt 13; Schöpfer 6.12.: „die stehen aktuell nur immer und schauen an die
 // selbe wand“): die lebende Welt schließt „bauten“ an Daetert nie ganz (Hüllen 2, Leiber 8 stehen über Minuten), und jede Schau
 // wartete hin wie zurück ihren Deckel von 90 s ab — 11 Schauen am 6.12.: 62–201 s, die Spitzen 183 · 192 · 201 s genau zwei Deckel
@@ -9095,7 +9105,7 @@ function schauDruck(o, innenName) {
     for (const h of [...schauHalter(o.hin), ...schauVerlauf(o.hin)]) console.log("    " + h);
     if (o.nah) console.log("  " + zeile("am Ding", o.nah));
     const D = (o.nah && o.nah.ankunft && o.nah.ankunft.ding) || (o.hin && o.hin.ankunft && o.hin.ankunft.ding);
-    if (D) console.log(`  ziel: ${D.name || o.ding} · ${D.fehler ? D.fehler : `${D.steht ? `steht ${D.dingS} s nach der Ankunft` : "steht nicht"} · ${D.abstandM} m vom Spieler · Lage ${D.lage.join(" ")}`}`); // prettier-ignore
+    if (D) console.log(`  ziel: ${D.name || o.ding} · ${D.fehler ? D.fehler : `${D.steht ? `steht ${D.dingS} s nach der Ankunft` : D.gezeichnet ? "gezeichnet, ohne feine Stufe" : "steht nicht"} · ${D.abstandM} m vom Spieler · Lage ${D.lage.join(" ")}${D.weg ? ` · Weg ${D.weg}` : ""}${D.fell != null ? ` · Fell ${D.fell ? "an" : "aus"}` : ""}${D.weitere ? ` · ${D.weitere} weitere` : ""}`}`); // prettier-ignore
     if (o.ort) console.log(`  ort: Auge ${o.ort.auge.join(" ")} · Ziel ${o.ort.ziel.join(" ")} · ${o.ort.abstandM} m${o.ort.blickGrad != null ? ` · ${o.ort.blickGrad}° neben dem Blick` : ""}${o.ort.wurf ? " · WURF" : " · am Ort"}${o.innen && o.innen.datei ? ` · Bild ${o.innen.datei}` : ""}`); // prettier-ignore
     console.log("  " + zeile("zurück", o.zurueck));
     console.log("  " + schauHeim(o));
@@ -9107,7 +9117,9 @@ function schauDruck(o, innenName) {
     return rot.length > 0;
 }
 function schauSelbsttest() {
-    const f = [];
+    // der EINE Finder der Lebewesen (jede Art in jedem Weg, der Bewohner zur Stunde), und das Ding der Schau trägt ihn als Text in die Seite
+    const f = lebewesenSelbsttest().map((x) => "Finder: " + x);
+    if (typeof (0, eval)("(" + SCHAU_DING_TEXT + ")") !== "function") f.push("das Ding der Schau wird als Text in der Seite keine Funktion");
     // das Plateau: leer trägt sofort, ein fallendes Offenes wartet, ein stehendes trägt nach ruheMs, ein neues Minimum stellt die Uhr neu
     const m = {};
     if (SCHAU_RUHT(m, { boden: 0, bauten: 5 }, 0, 8000).join() !== "bauten") f.push("leere Stufe wartet oder volle trägt sofort");
@@ -19834,7 +19846,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
     // DER BLICK DES SPIELERS (`blickBefehl`): der Frame der Welt mit bekannter Kamera, erst wenn sie steht. Der frühere Blick ohne Akt
     // (Bildschirm-Abzug über den DevTools-Port, ohne Pose und ohne `_weltOffen`) fiel als Befehl — er bleibt allein der Bild-Posten der
     // Folge (`blickNehmen`), dessen Bild ein Urteil ohne Namen sieht, nie ein Befund des Machers
-    if (cmd === "schau" && SELBST) return selbsttestEnde(schauSelbsttest(), "die Schau wartet, bis jede Stufe leer ist oder 8 s ohne neues Minimum trug (nie bis zum Deckel an einer Welt, die nie ganz steht), eine wieder geöffnete Stufe beginnt ihre Ruhe neu; das Bild vom 6.12. 18:13 (der Wagen hinter dem Auge) ist ein Wurf, der Blick auf ihn nicht, ein Auge 181 m neben dem Ort fällt, am Ort nie; die Glieder lesen sich in einer Zeile"); // prettier-ignore
+    if (cmd === "schau" && SELBST) return selbsttestEnde(schauSelbsttest(), "die Schau wartet, bis jede Stufe leer ist oder 8 s ohne neues Minimum trug (nie bis zum Deckel an einer Welt, die nie ganz steht), eine wieder geöffnete Stufe beginnt ihre Ruhe neu; das Bild vom 6.12. 18:13 (der Wagen hinter dem Auge) ist ein Wurf, der Blick auf ihn nicht, ein Auge 181 m neben dem Ort fällt, am Ort nie; die Glieder lesen sich in einer Zeile; der EINE Finder findet jede Art in jedem Weg (Leib, Satz, Feld, Gespann, Instanz, Bestand) beim deutschen, Kern- und Seelen-Namen und den Bewohner ohne Leib an seinem Ort zur Stunde"); // prettier-ignore
     if (cmd === "blick" && SELBST) return selbsttestEnde(blickSelbsttest(), "der Blick gibt kein Bild, solange ein Feld von _weltOffen() offen ist (die Felder beim Namen), ein Bild nur aus der stehenden Welt, und sein Code liest sich"); // prettier-ignore
     if (cmd === "blick") return blickBefehl();
     if (cmd === "karte" && hat("buche")) return karteBucheBefehl();
@@ -20442,6 +20454,22 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         o = await rufe("/lesen", { code: a[0], ...(stundeWort() != null ? { stunde: stundeWort() } : {}) });
         stundeZeile(o);
         if (o && o.lies) console.error(`LIES :${PORT} dein ${o.lies.n}. Lese-Ruf an dieser Tür, zusammen ${o.lies.ms} ms der Welt (\`/akt\` → lesen)`);
+    }
+    // `lebewesen tier|leib [<art|name>] [--sied <Siedlung>]` (werk 31): DER EINE FINDER als Lese-Ruf — jedes Tier in jedem Weg der Welt
+    // (Leib, Satz, Feld, Gespann, Instanz, Bestand), jeder Bewohner an seinem Leib oder Ort zur Stunde, nächste zuerst, je Weg gezählt;
+    // derselbe Text, den Schau und Porträt fahren (scripts/lib/lebewesen.cjs)
+    else if (cmd === "lebewesen") {
+        if (!/^(tier|leib)$/.test(a[0] || "")) throw new Absage("lebewesen tier|leib [<art|name|beruf>] [--sied <Siedlung>] — der EINE Finder der Lebewesen (deutsch, Kern oder Seele)"); // prettier-ignore
+        const frage = { art: a[0], wer: a.slice(1).join(" "), sied: opt("--sied") || null };
+        const code = `const L = (${LEBEWESEN})(r, ${JSON.stringify(frage)}, r.state.playerMesh.position); const je = {}; for (const k of L) je[k.namen[2] || k.namen[0]] = (je[k.namen[2] || k.namen[0]] || 0) + 1; const wege = {}; for (const k of L) wege[k.weg] = (wege[k.weg] || 0) + 1; return { n: L.length, ohneOrt: L.ohneOrt || 0, je, wege, erste: L.slice(0, 12).map((k) => [k.name, k.weg, k.abstandM + " m", Math.round(k.x) + " " + Math.round(k.z), k.nah ? "nah" : k.steht ? "gezeichnet" : "ungezeichnet", k.fell == null ? "" : k.fell ? "Fell an" : "Fell aus", k.drinnen ? "drinnen" : ""].filter(Boolean).join(" · ")), schau: ${frage.wer ? `(() => { const D = (${SCHAU_DING_TEXT})(${JSON.stringify(`${frage.sied ? frage.sied + ":" : ""}${frage.art} ${frage.wer}`)}); delete D.ding; return D; })()` : "null"} };`; // prettier-ignore
+        const L = await rufe("/lesen", { code, name: "lebewesen" });
+        if (!L || !L.ergebnis) throw new Error(`lebewesen: die Seite antwortete nicht — ${String((L && L.fehler) || JSON.stringify(L)).slice(0, 300)}`);
+        const E = L.ergebnis;
+        console.log(`LEBEWESEN ${frage.art} „${frage.wer || "alle"}“${frage.sied ? ` in ${frage.sied}` : ""}: ${E.n} gefunden · je Art ${Object.entries(E.je).map(([k, n]) => `${k} ${n}`).join(", ") || "—"} · je Weg ${Object.entries(E.wege).map(([k, n]) => `${k} ${n}`).join(", ") || "—"}${E.ohneOrt ? ` · ${E.ohneOrt} ohne Ort in diesem Takt (die Frist der Ketten, BEWOHNER.woMs — der nächste Takt rechnet sie)` : ""}`); // prettier-ignore
+        for (const z of E.erste) console.log("  " + z);
+        // das Ding der Schau aus DEMSELBEN Text, den die Tür fährt (`schau … --ziel "<art> <wer>"`): Name, Weg, Stufe und die Pose am Lebewesen
+        if (E.schau) console.log(`  SCHAU --ziel: ${E.schau.fehler || `${E.schau.name} · ${E.schau.weg} · ${E.schau.steht ? "steht (feine Stufe)" : E.schau.gezeichnet ? "gezeichnet, ohne feine Stufe — die Schau tritt an die Pose" : "ungezeichnet — die Schau geht hin"} · Pose ${Object.values(E.schau.pose).join(" ")}`}`); // prettier-ignore
+        return;
     }
     else if (cmd === "probe" && SELBST) {
         selbsttestEnde(gpuSelbsttestAlle(), "die GPU des Akts: die gesunde Schlange ist grün und nennt ihre längste Arbeit mit Aufrufen, Dreiecken, MB und neuen Pipelines, das verlorene Gerät, „Device is lost“ im Akt und ein Auftrag, der die GPU über TdrDelay 2 s hielt, sind ROT, die Schlange über 2 s steht als Zeile mit ihrer Dauer (TdrDelay gilt je Paket), der Auftrag über 500 ms steht ÜBER DEM BAND, der Faden, der hielt, heißt so; zwei Mutanten bestehen nicht (ohne Gerät, das Rot der Schlange)"); // prettier-ignore
