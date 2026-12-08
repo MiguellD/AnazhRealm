@@ -1,0 +1,81 @@
+{
+ "leiter": "mensch.kopplung.kreislauf",
+ "sprosse": 1,
+ "sha": "0a924a9e32ddc2a2f00ced6cedff0bdd0d94cebe",
+ "datum": "2026-12-08T04:13:39.448Z",
+ "soll": "20 Personen: Mahl bis Feld ≥ 90 %",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.kopplung.kreislauf S1: mahl_feld_pct 0 (≥ 90) · am Ort 594043044 · das Soll des Buchs reißt: mahl_feld_pct 0 % (≥ 90)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "das Fenster brach: Akt 900912 folge · lesen · Akt 900906 folge · lesen",
+    "fenster": {
+     "bild_p95_ms": 21.44,
+     "bild_max_ms": 48.47,
+     "bilder": 4231,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900912 folge · lesen",
+      "Akt 900906 folge · lesen"
+     ],
+     "vram_mb": 218.1,
+     "heap_mb": 557
+    }
+   }
+  },
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.kopplung.kreislauf S1: mahl_feld_pct 0 (≥ 90) · am Ort 594043044 · das Soll des Buchs reißt: mahl_feld_pct 0 % (≥ 90)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "das Fenster brach: Akt 900923 folge · lesen · Akt 900919 folge · lesen",
+    "fenster": {
+     "bild_p95_ms": 31.9,
+     "bild_max_ms": 48.76,
+     "bilder": 2361,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900923 folge · lesen",
+      "Akt 900919 folge · lesen"
+     ],
+     "vram_mb": 303.5,
+     "heap_mb": 1151.7
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.kopplung.kreislauf.1.0a924a9e-radeon-a2884085-h12.json",
+   "mensch.kopplung.kreislauf.1.0a924a9e-gtx-a2884085-h03.json"
+  ],
+  "koepfe": [
+   "0a924a9e32ddc2a2f00ced6cedff0bdd0d94cebe"
+  ],
+  "richter": "6ee0a8248098",
+  "orte": [
+   "1496180800",
+   "2124744580",
+   "4014218534",
+   "594043044"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "mahl_feld_pct": {
+    "wert": 0,
+    "ort": "594043044"
+   }
+  },
+  "akten": 686,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
