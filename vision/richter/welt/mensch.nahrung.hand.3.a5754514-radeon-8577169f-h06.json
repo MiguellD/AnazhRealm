@@ -1,0 +1,65 @@
+{
+ "leiter": "mensch.nahrung.hand",
+ "sprosse": 3,
+ "sha": "a5754514c92ed078e511025f667015c98d8744b9",
+ "gelandet": true,
+ "datum": "2026-12-08T06:36:10.584Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "4014218534",
+  "saat": "anazh-realm-seed",
+  "stunde": "06:22",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "erntetag_foto_pct": null,
+   "flaeche_stunde_abw_pct": 33.09
+  },
+  "soll": [
+   {
+    "wort": "erntetag_foto_pct",
+    "richtung": "≤",
+    "soll": 65,
+    "einheit": "%"
+   },
+   {
+    "wort": "flaeche_stunde_abw_pct",
+    "richtung": "≤",
+    "soll": 30,
+    "einheit": "%"
+   }
+  ],
+  "richter": "0e10d3f05a46",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Erntetag gegen Foto ≤ 65 %"
+  ],
+  "wo": "4014218534",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "stunde": 6,
+  "orte": 1,
+  "zeile": "ROT mensch.nahrung.hand S3: erntetag_foto_pct ohne Zahl (≤ 65) · flaeche_stunde_abw_pct 33.09 (≤ 30) · am Ort 4014218534 · das Soll des Buchs reißt: flaeche_stunde_abw_pct 33.09 % (≤ 30)",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 900551 folge · lesen · Akt 900548 buch · lesen",
+  "fenster": {
+   "bild_p95_ms": 43.29,
+   "bild_max_ms": 503.86,
+   "bilder": 2029,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 900551 folge · lesen",
+    "Akt 900548 buch · lesen"
+   ],
+   "vram_mb": 259.8,
+   "heap_mb": 682.3
+  }
+ }
+}
