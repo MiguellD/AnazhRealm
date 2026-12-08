@@ -2,7 +2,7 @@
  "leiter": "leben.tiere.bewegung",
  "sprosse": 2,
  "sha": "0a924a9e32ddc2a2f00ced6cedff0bdd0d94cebe",
- "datum": "2026-12-08T04:13:39.448Z",
+ "datum": "2026-12-08T04:21:18.052Z",
  "soll": "Fußfall-Diagramm und St = f·A/U aus dem Ausgabe-Bild",
  "geraete": [
   {
@@ -12,26 +12,29 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: Akt 900912 folge · lesen · Akt 900906 folge · lesen",
+    "fehlt": "das Fenster brach: Akt 901000 folge · lesen · Akt 900998 buch · lesen · Akt 900997 buch · lesen · Akt 900993 buch · lesen · Akt 900992 buch · lesen",
     "fenster": {
-     "bild_p95_ms": 21.44,
-     "bild_max_ms": 48.47,
-     "bilder": 4231,
+     "bild_p95_ms": 24.65,
+     "bild_max_ms": 74.07,
+     "bilder": 3836,
      "sekunden": 60,
      "sauber": false,
      "brach": [
-      "Akt 900912 folge · lesen",
-      "Akt 900906 folge · lesen"
+      "Akt 901000 folge · lesen",
+      "Akt 900998 buch · lesen",
+      "Akt 900997 buch · lesen",
+      "Akt 900993 buch · lesen",
+      "Akt 900992 buch · lesen"
      ],
-     "vram_mb": 218.1,
-     "heap_mb": 557
+     "vram_mb": 215.4,
+     "heap_mb": 572.3
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "leben.tiere.bewegung.2.0a924a9e-radeon-e1e9cc79-h12.json"
+   "leben.tiere.bewegung.2.0a924a9e-radeon-e1e9cc79-h15.json"
   ],
   "koepfe": [
    "0a924a9e32ddc2a2f00ced6cedff0bdd0d94cebe"
@@ -58,7 +61,7 @@
     "ort": "bestand -7,-4"
    }
   },
-  "akten": 74,
+  "akten": 76,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

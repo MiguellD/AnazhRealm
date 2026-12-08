@@ -2,7 +2,7 @@
  "leiter": "mensch.kopplung.kreislauf",
  "sprosse": 1,
  "sha": "0a924a9e32ddc2a2f00ced6cedff0bdd0d94cebe",
- "datum": "2026-12-08T04:13:39.448Z",
+ "datum": "2026-12-08T04:21:18.052Z",
  "soll": "20 Personen: Mahl bis Feld ≥ 90 %",
  "geraete": [
   {
@@ -12,19 +12,22 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: Akt 900912 folge · lesen · Akt 900906 folge · lesen",
+    "fehlt": "das Fenster brach: Akt 901000 folge · lesen · Akt 900998 buch · lesen · Akt 900997 buch · lesen · Akt 900993 buch · lesen · Akt 900992 buch · lesen",
     "fenster": {
-     "bild_p95_ms": 21.44,
-     "bild_max_ms": 48.47,
-     "bilder": 4231,
+     "bild_p95_ms": 24.65,
+     "bild_max_ms": 74.07,
+     "bilder": 3836,
      "sekunden": 60,
      "sauber": false,
      "brach": [
-      "Akt 900912 folge · lesen",
-      "Akt 900906 folge · lesen"
+      "Akt 901000 folge · lesen",
+      "Akt 900998 buch · lesen",
+      "Akt 900997 buch · lesen",
+      "Akt 900993 buch · lesen",
+      "Akt 900992 buch · lesen"
      ],
-     "vram_mb": 218.1,
-     "heap_mb": 557
+     "vram_mb": 215.4,
+     "heap_mb": 572.3
     }
    }
   },
@@ -35,27 +38,27 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: Akt 900923 folge · lesen · Akt 900919 folge · lesen",
+    "fehlt": "das Fenster brach: Akt 901005 folge · lesen · Akt 900998 folge · lesen",
     "fenster": {
-     "bild_p95_ms": 31.9,
-     "bild_max_ms": 48.76,
-     "bilder": 2361,
+     "bild_p95_ms": 33.44,
+     "bild_max_ms": 61.2,
+     "bilder": 2454,
      "sekunden": 60,
      "sauber": false,
      "brach": [
-      "Akt 900923 folge · lesen",
-      "Akt 900919 folge · lesen"
+      "Akt 901005 folge · lesen",
+      "Akt 900998 folge · lesen"
      ],
-     "vram_mb": 303.5,
-     "heap_mb": 1151.7
+     "vram_mb": 303.6,
+     "heap_mb": 1177.5
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.kopplung.kreislauf.1.0a924a9e-radeon-a2884085-h12.json",
-   "mensch.kopplung.kreislauf.1.0a924a9e-gtx-a2884085-h03.json"
+   "mensch.kopplung.kreislauf.1.0a924a9e-radeon-a2884085-h15.json",
+   "mensch.kopplung.kreislauf.1.0a924a9e-gtx-a2884085-h06.json"
   ],
   "koepfe": [
    "0a924a9e32ddc2a2f00ced6cedff0bdd0d94cebe"
@@ -74,7 +77,7 @@
     "ort": "594043044"
    }
   },
-  "akten": 686,
+  "akten": 688,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
