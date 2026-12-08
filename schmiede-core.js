@@ -3732,8 +3732,12 @@
                 basis = { lin: stoff.lin ? stoff.lin.slice() : stoff.hex != null ? hexLin(stoff.hex) : null, rauheit: +stoff.rauheit || 0, metall: +stoff.metall || 0 };
             }
             var lin = basis.lin, rau = basis.rauheit, met = basis.metall, glanz = 1, A = { rost: 0, patina: 0, grau: 0, schmutz: 0, moos: 0, bleich: 0 }, rostD = 0, abtrag = 0;
+            // DER FLECK (patina2): der EINE Gang des Stoffs, den der Ort verteilt (`verschleissOrt`) — das Bild vor ihm (`neu`), ganz
+            // von ihm genommen (`ziel`), sein Anteil im Mittel der Fläche (`gang`) und die Rauheit an beiden Enden
+            var fleck = null, merke = function (neu, ziel, gang, rN, rZ) { if (neu && gang > 0) fleck = { neu: neu.slice(), ziel: ziel, gang: Math.min(0.999, gang), rauheit: [rN, rZ] }; };
             var rosten = function (anteil, D) {
                 var a = anteil * (1 - Math.exp(-D / V.rost.sicht)) * (1 - 0.8 * g);
+                merke(lin, labLin(V.rost.lab), a, rau, V.rost.rauheit);
                 if (lin) lin = labLin(_mix3(linLab(lin), V.rost.lab, a));
                 met *= 1 - a;
                 rau += (V.rost.rauheit - rau) * a;
@@ -3745,8 +3749,9 @@
                 // das Grau des Holz-Gesetzes (HOLZ.wetter): sein L* im Band `hell` am Wurf, über die Jahrhunderte dunkler; der Ton des Silbers
                 var H = HOLZ.wetter, gang = 1 - Math.exp((-3 * t) / H.jahre), L = H.hell[0] + (H.hell[1] - H.hell[0]) * w - (H.hell[0] - H.dunkel) * Math.min(1, t / H.dunkelJahre);
                 var Y = Math.pow((L + 16) / 116, 3), si = hexLin(HOLZ.silber), sY = 0.2126 * si[0] + 0.7152 * si[1] + 0.0722 * si[2];
-                var a = K.aussen * gang * (1 - 0.5 * g);
-                if (lin) lin = _mix3(lin, [(si[0] * Y) / sY, (si[1] * Y) / sY, (si[2] * Y) / sY], a);
+                var a = K.aussen * gang * (1 - 0.5 * g), silb = [(si[0] * Y) / sY, (si[1] * Y) / sY, (si[2] * Y) / sY];
+                merke(lin, silb, a, rau, rau + (V.holz.rauheit - rau) * 0.5);
+                if (lin) lin = _mix3(lin, silb, a);
                 rau += (V.holz.rauheit - rau) * 0.5 * a;
                 A.grau = a;
                 abtrag = t * (V.holz.abtrag[0] + (V.holz.abtrag[1] - V.holz.abtrag[0]) * w) * K.aussen;
@@ -3754,12 +3759,14 @@
                 var Mi = V.mineral, k = 1 + (Mi.feucht - 1) * Math.min(1, K.nass / 0.63);
                 var f = K.aussen * (1 - Mi.beta) * ((1 - Math.exp((-k * t) / Mi.tau)) / (1 - Math.exp(-Mi.jahre / Mi.tau)));
                 var mo = K.aussen * Math.min(1, K.nass / 0.29) * V.moos.anteil * (1 - Math.exp(-t / V.moos.jahre));
+                merke(lin, [Mi.grund, Mi.grund, Mi.grund], f, rau, rau);
                 if (lin) lin = _mix3(_mix3(lin, [Mi.grund, Mi.grund, Mi.grund], f), hexLin(V.moos.hex), mo);
                 A.schmutz = f;
                 A.moos = mo;
             } else if (klasse === "kupfer") {
                 var Ku = V.kupfer, br = 1 - Math.exp(-t / Ku.braunJahre), gj = Ku.gruenJahre[0] + (Ku.gruenJahre[1] - Ku.gruenJahre[0]) * Math.max(K.salz, Math.min(1, K.nass / 0.63));
                 var gr = (1 - Math.exp(-Math.max(0, t - Ku.braunJahre) / gj)) * (0.3 + 0.7 * K.aussen), ab = 1 - 0.8 * g;
+                if (lin) merke(labLin(_mix3(linLab(lin), Ku.braun, br * ab)), labLin(Ku.gruen), gr * ab, rau, rau);
                 if (lin) lin = labLin(_mix3(_mix3(linLab(lin), Ku.braun, br * ab), Ku.gruen, gr * ab));
                 met *= 1 - br * ab;
                 rau += (0.7 - rau) * br * ab;
@@ -3778,39 +3785,92 @@
                 rau += (1 - rau) * 0.3 * b;
                 A.bleich = b;
             }
-            return { name: name, klasse: klasse, lin: lin, hex: lin ? linHex(lin) : null, rauheit: Math.min(1, rau), metall: met, glanz: glanz, anteil: A, rostUm: rostD, abtragUm: abtrag };
+            return { name: name, klasse: klasse, lin: lin, hex: lin ? linHex(lin) : null, rauheit: Math.min(1, rau), metall: met, glanz: glanz, anteil: A, rostUm: rostD, abtragUm: abtrag, fleck: fleck };
+        }
+        // ════ DER ORT DES VERSCHLEISSES (patina2 8.12.; Schöpfer: „studio wächst zur einheit … die selben regler“) — das Alter steht,
+        //   wo die Physik es hinlegt, nie als EIN Ton je Stoff. Das Gesetz oben nennt je Stoff den Gang im MITTEL der Fläche (`fleck.gang`);
+        //   der Ort verteilt ihn: je Stelle ein Faktor der Bewitterung f (Zeit im Wetter ÷ die des Mittels), der Gang dort ist
+        //   1 − (1 − gang)^f — derselbe, wo f = 1, voll, wo f groß, frisch, wo f klein (ein Vorgang erster Ordnung, gestreckt).
+        //   DIE KANTE: der Lack zieht beim Härten von der scharfen Kante weg und deckt dort 50–70 % der Fläche (MIL-PRF-23236C:
+        //   Kantendeckung im Mittel 70 %, keine Stelle unter 50 %) — mit der Mitte 60 % lebt er dort 1 ÷ 0,6 so kurz (`kante`); die
+        //   Kante liest der Ort aus der Krümmung am Schirm (|∇n| ÷ |∇p| in 1/m, voll ab `kruemm[1]`). DIE UNTERSEITE: dort trocknet der
+        //   Film zuletzt und der Spritz des Bodens sitzt (Dorsey, Pedersen & Hanrahan 1996, SIGGRAPH S. 411–420: das Wasser und was es
+        //   trägt legen fest, wo Patina wächst) — × `unten` je ganz nach unten gewandter Fläche, oben steht das Wasser (× `oben`); beide
+        //   OHNE Messung, am Bild gestellt. DER FLECK: Rost, Grau und Schmutz wachsen in Inseln (Blase, Pore, Lauf) — das Rauschen des
+        //   Orts (die grobe Skala `zelle[0]` m, −1 … 1) streut f lognormal mit σ `streu`; die Stelle ist genommen, wo der Gang ihre Schwelle übersteigt (`schwelle` 0,5 ± 0,25 über die feine Skala `zelle[1]`, ± `saum`: Inseln mit gerissenem Rand, nie ein Gemisch), das Genommene steht in Tönen (± `ton` der Leuchtdichte über die grobe Skala: junger Rost hell, alter dunkel) — alle OHNE Messung, am Bild gestellt.
+        //   Rein über einer Algebra A (k · add · mul · sub · max · exp): Zahlen in jeder Linse, TSL-Knoten im Stoff (`verschleissKnoten`).
+        //   `fl` der Fleck des Gesetzes, `o` { oben: n·y (−1 … 1), kante: 0 … 1, rausch: −1 … 1 } → { f, gang } am Ort.
+        VERSCHLEISS.ort = { kante: 0.6, kruemm: [6, 30], unten: 3, oben: 1.4, streu: 2.5, ton: 0.35, saum: 0.04, schwelle: [0.5, 0.25], zelle: [0.3, 0.05] };
+        function verschleissOrt(A, fl, o) {
+            var O = VERSCHLEISS.ort;
+            var kante = A.mul(o.kante, A.k(Math.log(1 / O.kante))), unten = A.mul(A.max(A.k(0), A.sub(A.k(0), o.oben)), A.k(Math.log(O.unten)));
+            var oben = A.mul(A.max(A.k(0), o.oben), A.k(Math.log(O.oben))), fleck = A.mul(o.rausch, A.k(O.streu));
+            var f = A.exp(A.add(A.add(kante, unten), A.add(oben, fleck)));
+            return { f: f, gang: A.sub(A.k(1), A.exp(A.mul(f, A.k(Math.log(1 - fl.gang))))) };
+        }
+        // DER KNOTEN DES ORTS (TSL der Engine, r184): der Stoff trägt im Mittel das Bild des Gesetzes (seine Farbe `materialColor`; im
+        //   Haus die Palette der Ecke) — der Knoten verteilt es: Farbe × (neu + (ziel − neu) · Gang am Ort) ÷ (neu + (ziel − neu) · gang),
+        //   die Rauheit + (rZ − rN) · (Gang am Ort − gang), der Klarlack × (1 − Gang am Ort). Der Ort liest die Fläche im Raum des Werks
+        //   (`positionLocal`: der Fleck fährt mit dem Wagen), die Normale und die Krümmung in der Welt; `wurf` 0 … 1 (der Same des Werks)
+        //   verschiebt das Rauschen. → { farbe, rauheit, lack } oder null (ohne THREE.TSL — der Faden ohne Engine trägt das Mittel).
+        function verschleissKnoten(fl, wurf) {
+            var T = typeof THREE !== "undefined" && THREE.TSL;
+            if (!T || !fl || !T.mx_noise_float) return null;
+            var O = VERSCHLEISS.ort, w = (wurf == null ? 0.5 : wurf) * 97.3;
+            var A = { k: T.float, add: function (a, b) { return a.add(b); }, mul: function (a, b) { return a.mul(b); }, sub: function (a, b) { return a.sub(b); }, max: T.max, exp: T.exp };
+            var nW = T.normalWorld, pL = T.positionLocal;
+            var kr = T.length(T.fwidth(nW)).div(T.max(T.length(T.fwidth(T.positionWorld)), T.float(1e-5)));
+            var grob = T.mx_noise_float(pL.mul(1 / O.zelle[0]).add(T.vec3(w, w * 0.37, w * 0.61))), fein = T.mx_noise_float(pL.mul(1 / O.zelle[1]).add(T.vec3(w * 1.7, w, w * 0.3)));
+            var ort = verschleissOrt(A, fl, { oben: nW.y, kante: T.smoothstep(O.kruemm[0], O.kruemm[1], kr), rausch: grob });
+            // die Deckung am Ort ist ein ANTEIL der Fläche: genommen ist die Stelle, deren Schwelle (die feine Skala, 0 … 1) er übersteigt
+            // — Rost und Lack stehen nebeneinander, nie gemischt (ein halber Gang war ein Violett zwischen Blau und Rost)
+            var u = fein.mul(O.schwelle[1]).add(O.schwelle[0]), g = T.smoothstep(u.sub(O.saum), u.add(O.saum), ort.gang.clamp(0, 1));
+            var N = T.vec3(fl.neu[0], fl.neu[1], fl.neu[2]), D = T.vec3(fl.ziel[0], fl.ziel[1], fl.ziel[2]).mul(grob.mul(O.ton).add(1)).sub(N);
+            var mittel = T.max(T.vec3(fl.neu[0] + (fl.ziel[0] - fl.neu[0]) * fl.gang, fl.neu[1] + (fl.ziel[1] - fl.neu[1]) * fl.gang, fl.neu[2] + (fl.ziel[2] - fl.neu[2]) * fl.gang), T.vec3(1e-4, 1e-4, 1e-4));
+            return { farbe: T.materialColor.rgb.mul(N.add(D.mul(g)).div(mittel)), rauheit: T.materialRoughness.add(g.sub(fl.gang).mul(fl.rauheit[1] - fl.rauheit[0])).clamp(0.02, 1), lack: g };
+        }
+        // der Stoff trägt den Ort: Farbe, Rauheit und (wo er einen trägt) den Klarlack aus dem Knoten
+        function verschleissOrtStoff(n, fl, wurf) {
+            var k = verschleissKnoten(fl, wurf);
+            if (!k) return n;
+            n.colorNode = k.farbe;
+            n.roughnessNode = k.rauheit;
+            if (typeof n.clearcoat === "number" && n.clearcoat > 0) n.clearcoatNode = THREE.TSL.materialClearcoat.mul(THREE.TSL.float(1).sub(k.lack));
+            n.userData.__verschleissOrt = fl;
+            return n;
         }
         // DAS GEALTERTE WERK: jedes Material eines gebauten Werks (Fahrzeug, Gerät) über sein Stoff-Wort (`userData.__stoff`) durch
         //   das Gesetz — je Material, Alter, Klima und Gebrauch EIN Stoff (ein Gedächtnis der Funktion: sein Schlüssel trägt jede
         //   Eingabe, es ist wegwerfbar). Ein Werk ohne Alter (≤ 0) bleibt wie gebaut. Die Farbe des Materials ist linear (r184).
         var VERSCHLEISS_STOFFE = new Map();
-        function verschleissStoff(m, alter, klima, gebrauch) {
+        function verschleissStoff(m, alter, klima, gebrauch, wurf) {
             var wort = m && m.userData && m.userData.__stoff, kl = wort && VERSCHLEISS.wort[wort];
             if (!kl || !m.color) return m;
-            var key = m.uuid + "|" + m.color.getHex() + "|" + m.roughness + "|" + alter + "|" + JSON.stringify(klima || null) + "|" + (gebrauch || 0);
+            var key = m.uuid + "|" + m.color.getHex() + "|" + m.roughness + "|" + alter + "|" + JSON.stringify(klima || null) + "|" + (gebrauch || 0) + "|" + (wurf == null ? "" : wurf);
             var n = VERSCHLEISS_STOFFE.get(key);
             if (n) return n;
-            var v = verschleiss({ stoff: wort, lin: [m.color.r, m.color.g, m.color.b], rauheit: m.roughness, metall: m.metalness, grund: wort === "lack" ? "eisen" : null }, alter, klima, gebrauch);
+            var v = verschleiss({ stoff: wort, lin: [m.color.r, m.color.g, m.color.b], rauheit: m.roughness, metall: m.metalness, grund: wort === "lack" ? "eisen" : null }, alter, klima, gebrauch, wurf);
             n = m.clone();
             n.color.setRGB(v.lin[0], v.lin[1], v.lin[2]);
             n.roughness = v.rauheit;
             n.metalness = v.metall;
             if (typeof n.clearcoat === "number") n.clearcoat *= v.glanz;
             n.userData.__verschleiss = v.anteil;
+            if (v.fleck) verschleissOrtStoff(n, v.fleck, wurf);
             if (VERSCHLEISS_STOFFE.size > 2048) VERSCHLEISS_STOFFE.clear();
             VERSCHLEISS_STOFFE.set(key, n);
             return n;
         }
-        function verschleissGruppe(g, alter, klima, gebrauch) {
+        function verschleissGruppe(g, alter, klima, gebrauch, wurf) {
             if (!(alter > 0) || !g) return g;
             g.traverse(function (o) {
                 if (!o.isMesh || !o.material) return;
-                o.material = Array.isArray(o.material) ? o.material.map(function (m) { return verschleissStoff(m, alter, klima, gebrauch); }) : verschleissStoff(o.material, alter, klima, gebrauch);
+                o.material = Array.isArray(o.material) ? o.material.map(function (m) { return verschleissStoff(m, alter, klima, gebrauch, wurf); }) : verschleissStoff(o.material, alter, klima, gebrauch, wurf);
             });
             return g;
         }
         return {
-            VERSCHLEISS: VERSCHLEISS, verschleiss: verschleiss, verschleissKlasse: verschleissKlasse, verschleissGruppe: verschleissGruppe, rostUm: rostUm,
+            VERSCHLEISS: VERSCHLEISS, verschleiss: verschleiss, verschleissKlasse: verschleissKlasse, verschleissGruppe: verschleissGruppe, rostUm: rostUm, verschleissOrt: verschleissOrt, verschleissKnoten: verschleissKnoten, verschleissOrtStoff: verschleissOrtStoff,
             NASS: NASS, nass: nass, stoffBild: stoffBild, FARBE: FARBE, farbe: farbe,
             HOLZ: HOLZ, holzSpec: holzSpec, holzBild: holzBild, holzWahl: holzWahl, holzStueck: holzStueck, holzDecke: holzDecke, hexLin: hexLin, linHex: linHex, holzMaser: holzMaser, holzSpann: holzSpann, labLin: labLin, linLab: linLab,
             ELEMENTE: ELEMENTE, SPALTEN: SPALTEN, ZEILEN: ZEILEN, LINIE: LINIE, KANAL: KANAL,
