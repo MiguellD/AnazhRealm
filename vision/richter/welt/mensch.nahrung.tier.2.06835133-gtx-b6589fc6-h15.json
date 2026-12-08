@@ -1,0 +1,63 @@
+{
+ "leiter": "mensch.nahrung.tier",
+ "sprosse": 2,
+ "sha": "068351339ba71f0987169abe77d44ebc080de1bd",
+ "gelandet": true,
+ "datum": "2026-12-08T16:43:06.191Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "0",
+  "saat": "anazh-realm-seed",
+  "stunde": "15:08",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "jagden_je_tag": 1.17,
+   "wildbestand_netto_aenderung": -14
+  },
+  "soll": [
+   {
+    "wort": "jagden_je_tag",
+    "richtung": "≥",
+    "soll": 1,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "wildbestand_netto_aenderung",
+    "richtung": "<",
+    "soll": 0,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "be458f6c9d1c",
+  "wort": "plan/worte.json",
+  "wo": "0",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "welt",
+  "stunde": 15,
+  "orte": 1,
+  "zeile": "GRÜN mensch.nahrung.tier S2: jagden_je_tag 1.17 (≥ 1) · wildbestand_netto_aenderung -14 (< 0) · am Ort 0",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 3, spielZeit 54150 s)",
+  "fenster": {
+   "bild_p95_ms": 48.26,
+   "bild_max_ms": 156,
+   "bilder": 1519,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 3, spielZeit 54150 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 3, spielZeit 54150 s)",
+    "Akt 900969 folge · lesen"
+   ],
+   "vram_mb": 471.7,
+   "heap_mb": 2196.9
+  }
+ }
+}
