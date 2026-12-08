@@ -1,0 +1,59 @@
+{
+ "leiter": "mensch.nahrung.erdbau",
+ "sprosse": 3,
+ "sha": "cf36d45e9dc230b4ce111f6d561b1abbbd0cb1f1",
+ "gelandet": false,
+ "datum": "2026-12-08T15:41:38.669Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "2124744580",
+  "saat": "anazh-realm-seed",
+  "stunde": "13:53",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "terrassen_ueber_schwelle_pct": 99.15
+  },
+  "soll": [
+   {
+    "wort": "terrassen_ueber_schwelle_pct",
+    "richtung": "≥",
+    "soll": 80,
+    "einheit": "%"
+   }
+  ],
+  "richter": "c64248d60c6f",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "2124744580",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 12,
+  "orte": 7,
+  "zeile": "GRÜN mensch.nahrung.erdbau S3: terrassen_ueber_schwelle_pct 99.15 (≥ 80) · am Ort 2124744580",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: chunks 37, spielZeit 50687 s)",
+  "fenster": {
+   "bild_p95_ms": 31.48,
+   "bild_max_ms": 163.74,
+   "bilder": 2308,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: chunks 37, spielZeit 50687 s)",
+   "brach": [
+    "Welt steht nicht (offen: chunks 37, spielZeit 50687 s)",
+    "Akt 900144 folge · lesen"
+   ],
+   "vram_mb": 352.4,
+   "heap_mb": 1826.5
+  }
+ }
+}
