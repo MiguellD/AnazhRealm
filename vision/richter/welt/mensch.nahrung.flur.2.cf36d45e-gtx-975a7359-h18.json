@@ -1,0 +1,65 @@
+{
+ "leiter": "mensch.nahrung.flur",
+ "sprosse": 2,
+ "sha": "cf36d45e9dc230b4ce111f6d561b1abbbd0cb1f1",
+ "gelandet": true,
+ "datum": "2026-12-08T16:04:27.327Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "3044522844",
+  "saat": "anazh-realm-seed",
+  "stunde": "18:02",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "verteilung_reale_flur_ks": 0.06
+  },
+  "soll": [
+   {
+    "wort": "verteilung_reale_flur_ks",
+    "richtung": "≤",
+    "soll": 0.25,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "22460bfe14d8",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "3044522844",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 18,
+  "orte": 9,
+  "zeile": "GRÜN mensch.nahrung.flur S2: verteilung_reale_flur_ks 0.06 (≤ 0.25) · am Ort 3044522844",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 11, chunks 40, karten 22, dorf 1, spielZeit 52037 s)",
+  "fenster": {
+   "bild_p95_ms": 47.47,
+   "bild_max_ms": 1359.08,
+   "bilder": 1500,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 11, chunks 40, karten 22, dorf 1, spielZeit 52037 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 11, chunks 40, karten 22, dorf 1, spielZeit 52037 s)",
+    "Akt 900430 patina5 · lesen",
+    "Akt 930 patina5 · tausch schmiede",
+    "Akt 900428 patina5 · lesen",
+    "Akt 900426 folge · lesen",
+    "Akt 900421 patina5 · lesen",
+    "Akt 929 patina5 · tausch",
+    "Akt 900418 patina5 · lesen"
+   ],
+   "vram_mb": 451.7,
+   "heap_mb": 1897.5
+  }
+ }
+}
