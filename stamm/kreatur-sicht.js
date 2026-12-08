@@ -133,11 +133,14 @@ class AnazhRealm_kreatur_sicht {
 
     // DAS FELL-BILDSCHIRM-GESETZ (Gebot 7: Kosten an den Schirm): das Fell (die Schalen, dazu Rest-Strähnen wie der
     // Nasenrücken) ist eine STUFE der Gestalt — es zeichnet nur, wo die feine Gestalt das Bild trägt (`gestalt`: nicht
-    // jenseits der Gelenk-Grenze, im Satz, im Feld — die Grobstufe ist kahl) und solange die Höhe seines Schalen-Stapels
-    // (`_fellHoehe`) LOD_SCHIRM.px Bildpunkte trägt, über die Brennweite des EINEN Schirms (`_brennweite`) und die
-    // Tiergröße; darunter trägt die Haut mit FELL_LOOK. Die EINE Wahl mit Hysterese und Gedächtnis (`_stufeGemerkt`) am Auge
-    // der Stufen; geschaltet wird nur `visible`. Vorher trugen Satz, Feld und Grobstufe `_fellAn` ungesetzt („an“ in jeder
-    // Ferne, haar.K5 Radeon 5fba36ea). Ohne Schirm bleibt der Zustand der feinen Gestalt.
+    // jenseits der Gelenk-Grenze, im Satz, im Feld — die Grobstufe ist kahl) und solange das Tier am Schirm groß steht: die
+    // Grenze ist die Nah-Stufe des Kerns (tetrapoda `fellNahGrenze`, Unreal ScreenSize: der Durchmesser seiner Schalen-Kugel
+    // `_fellRadius` trägt FELL_NAH.schirm der Schirmhöhe) an der Brennweite des EINEN Schirms (`_brennweite`) × Tiergröße;
+    // darunter trägt die Haut mit FELL_LOOK. Die EINE Wahl mit Hysterese und Gedächtnis (`_stufeGemerkt`) am Auge der Stufen —
+    // im Spiel das des Spielers, im Bild das der Kamera, die es zeichnet (`_leiberAmAuge`); geschaltet wird nur `visible`.
+    // Bis fell4 schaltete die Höhe des Schalen-Stapels gegen einen Bildpunkt (Reh 1,8 mm → 0,42 m an 360 Zeilen, im Tier):
+    // kein Bild der Welt trug Fell. Vorher trugen Satz, Feld und Grobstufe `_fellAn` ungesetzt („an“ in jeder Ferne, haar.K5
+    // Radeon 5fba36ea). Ohne Schirm bleibt der Zustand der feinen Gestalt.
     _fellBildschirmGesetz(creature, tB, auge, gestalt = true) {
         if (!tB.straehnen) {
             tB.straehnen = [];
@@ -154,9 +157,13 @@ class AnazhRealm_kreatur_sicht {
             const pxJeM = this._schirm().pxJeM;
             if (!auge || pxJeM == null) return;
             const z = this._schirm().hoehe;
-            if (!tB._fellG || tB._fellG.z !== this._schirm().wahl || tB._fellG.f !== tB.f) {
-                const ab = (AnazhRealm._fellHoehe(tB) * AnazhRealm._brennweite(z)) / AnazhRealm.LOD_SCHIRM.px;
-                tB._fellG = { erste: 0, grenzen: [{ stufe: 1, ab, h: AnazhRealm.FELL_BILDSCHIRM.hyst }], z: this._schirm().wahl, f: tB.f }; // prettier-ignore
+            // das Gedächtnis der Grenze trägt jede Eingabe: Schirm (Zeilen und Sichtfeld), Guss-Faktor und das Gesetz selbst (die
+            // Tafel FELL_NAH des geladenen Kerns — nach einem Tausch des Kerns oder dieses Buchs rechnet sie neu; bis fell4 hielt
+            // sie über den Tausch die Grenze des alten Gesetzes)
+            const NAH = globalThis.__tetrapodaCore && globalThis.__tetrapodaCore.FELL_NAH;
+            if (!tB._fellG || tB._fellG.z !== this._schirm().wahl || tB._fellG.f !== tB.f || tB._fellG.k !== NAH) {
+                const ab = AnazhRealm._fellNah(tB, z);
+                tB._fellG = { erste: 0, grenzen: [{ stufe: 1, ab, h: NAH.hyst }], z: this._schirm().wahl, f: tB.f, k: NAH }; // prettier-ignore
             }
             const p = creature.position;
             const m = tB._fellWahl || (tB._fellWahl = AnazhRealm._wahlGedaechtnis());
@@ -487,25 +494,24 @@ AnazhRealm.KREATUR_RUHE = Object.freeze({
 // steigt sonst in jedes Kind, auch unter `matrixWorldAutoUpdate = false`) übergeht sein Skelett. Leser ziehen über
 // `_leibMatrix` nach, das Erwachen (`_kreaturErwacht`) nimmt sie wieder ab.
 AnazhRealm._ruhendeWurzel = function ruhendeWurzel() {};
-// `_fellBildschirmGesetz`: das Hysterese-Band (die Strähnen-Breite 0,018 bei 0,1 px fiel: geeicht vor V18.497 bei f ≈ 0,1)
-AnazhRealm.FELL_BILDSCHIRM = Object.freeze({ hyst: 0.1 });
-// DIE HÖHE DES FELLS in m bei Tiergröße 1: der Median von |Lage − Wurzel| über die äußerste Schale (foundry `__tierFellSchalen`:
-// aSchale.x = t, aWurzel die Haar-Wurzel) × Guss-Faktor `tB.f` — je Geometrie EINMAL; ein Fell ohne Schalen-Stapel bricht laut.
-AnazhRealm._fellHoehe = function (tB) {
+// DER RADIUS DES FELLS in m bei Tiergröße 1: die Kugel um seine Schalen in der Bind-Lage (three `computeBoundingSphere` der
+// Geometrie, je Geometrie EINMAL) × Guss-Faktor `tB.f` — die Kugel, deren Durchmesser am Schirm die Nah-Stufe wählt (Unreal
+// ScreenSize: die Kugel des Modells); ein Fell ohne Schalen-Stapel bricht laut.
+AnazhRealm._fellRadius = function (tB) {
     let best = 0;
     for (const { geometry: g } of tB.straehnen) {
-        const A = (g && g.attributes) || {};
-        if (!A.aSchale || !A.aWurzel) continue;
-        const [S, W, P, d] = [A.aSchale, A.aWurzel, A.position, []];
-        let tMax = 0;
-        for (let i = 0; i < S.count && !(g.userData._fellHoehe > 0); i++) tMax = Math.max(tMax, S.getX(i));
-        for (let i = 0; i < S.count && tMax > 0; i++)
-            if (S.getX(i) >= tMax - 1e-4)
-                d.push(Math.hypot(P.getX(i) - W.getX(i), P.getY(i) - W.getY(i), P.getZ(i) - W.getZ(i)));
-        if (d.length) g.userData._fellHoehe = d.sort((x, y) => x - y)[d.length >> 1];
-        best = Math.max(best, g.userData._fellHoehe || 0);
+        if (!g || !g.attributes || !g.attributes.aSchale) continue;
+        if (!g.boundingSphere) g.computeBoundingSphere();
+        best = Math.max(best, g.boundingSphere.radius);
     }
-    if (!(best > 0))
-        throw new Error("FELL: das Fell des Tiers trägt keinen Schalen-Stapel (aSchale/aWurzel) — keine Höhe");
+    if (!(best > 0)) throw new Error("FELL: das Fell des Tiers trägt keinen Schalen-Stapel (aSchale) — keine Kugel");
     return best * (tB.f || 1);
+};
+// DIE GRENZE DER NAH-STUFE DES FELLS in m bei Tiergröße 1 (tetrapoda `fellNahGrenze`) am Schirm von `zeilen` Zeilen (die EINE
+// Brennweite `_brennweite`, ihr Sichtfeld das der Kamera, die zeichnet). Leser: das Fell-Gesetz und die Schirm-Wand.
+AnazhRealm._fellNah = function (tB, zeilen) {
+    const K = globalThis.__tetrapodaCore;
+    if (!K || typeof K.fellNahGrenze !== "function") return AnazhRealm._kernPflichtBruch("tetrapoda:fellNahGrenze");
+    const z = zeilen > 0 ? zeilen : AnazhRealm.LOD_SCHIRM.zeilen;
+    return K.fellNahGrenze(AnazhRealm._fellRadius(tB), AnazhRealm._brennweite(z), z);
 };

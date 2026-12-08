@@ -6524,6 +6524,46 @@
             if (luma(lin(mu.bauch)) > 0.6 && fellBandTraeger(luma(lin(mu.bauch))) > 0) throw new Error("fellBand " + bId + ": der helle Bauch trägt ein Band"); // prettier-ignore
         }
     })();
+    // DIE NAH-STUFE DES FELLS AM SCHIRM (fell4): die Schalen zeichnen, solange das Tier am Schirm, der zeichnet, groß steht — sein
+    // projizierter Durchmesser (die Kugel um die Schalen, Radius `r` in m bei Größe 1) trägt mindestens `schirm` der Schirmhöhe.
+    // Epic, UE 4.26 FSkeletalMeshLODInfo.ScreenSize: der projizierte Durchmesser der Kugel des Modells am Schirm, 0,5 = der halbe
+    // Schirm. Band (fell4, 8.12.): das kleinste Fell-Tier (Reh, r 0,59 m) trägt sein Fell bis 8 m an JEDEM Schirm (≥ 8 m bei 360
+    // Zeilen) → 0,08: Reh 9,6 m · Fuchs (r 0,69) 11,2 m · Wolf (r 0,80) 13,1 m · Hirsch und Bär (r 1,1) 18 m im Sichtfeld 75°, das
+    // Fernglas rückt sie hinaus. Bis fell4 schaltete die Höhe des Schalen-Stapels gegen einen Bildpunkt (`_fellHoehe`, Reh 1,8 mm →
+    // 0,42 m an 360 Zeilen, IM Tier): kein Bild der Welt trug je Fell. `hyst` die Hysterese der Wahl (hinein unter (1 − h), hinaus
+    // über (1 + h) der Grenze), wie jede Stufe am Auge (LOD_AUGE.tafel hyst).
+    var FELL_NAH = Object.freeze({ schirm: 0.08, hyst: 0.1 });
+    // die Grenze der Nah-Stufe in m bei Größe 1: `r` der Radius der Kugel (m), `f` die Brennweite des Schirms in Bildpunkten
+    // (LOD_AUGE.brennweite: Zeilen ÷ 2·tan(Sichtfeld/2)), `zeilen` seine Höhe — der Durchmesser 2·r·f/d trägt schirm × zeilen
+    function fellNahGrenze(r, f, zeilen) {
+        if (!(r > 0 && f > 0 && zeilen > 0)) throw new Error("fellNahGrenze: Radius, Brennweite und Zeilen > 0 (" + r + ", " + f + ", " + zeilen + ")"); // prettier-ignore
+        return (2 * r * f) / (FELL_NAH.schirm * zeilen);
+    }
+    // die Stufe am Abstand `d` (m, Größe 1): 0 = die Schalen, 1 = die Haut allein; `cur` die Stufe davor (ohne: die Grenze selbst)
+    function fellNahStufe(r, d, f, zeilen, cur) {
+        var ab = fellNahGrenze(r, f, zeilen),
+            h = FELL_NAH.hyst;
+        return d > (cur === 1 ? ab * (1 - h) : cur === 0 ? ab * (1 + h) : ab) ? 1 : 0;
+    }
+    // DER SELBSTTEST „das Fell trägt, wo das Tier groß steht“ (fell4, beim Laden): Reh, Fuchs, Wolf (die Radien ihrer Schalen-Kugel,
+    // gemessen am Labor) tragen auf 2 und 8 m Fell und auf 32 m keins — an 360 und an 1080 Zeilen (75°), ob sie von nah oder fern
+    // kommen; das Fernglas (20°) hält das Fell weiter hinaus
+    (function () {
+        var f = function (z, fov) {
+            return z / (2 * Math.tan((fov * Math.PI) / 360));
+        };
+        [["reh", 0.589], ["fuchs", 0.688], ["wolf", 0.805]].forEach(function (a) {
+            [360, 1080].forEach(function (z) {
+                [[2, 0], [8, 0], [32, 1]].forEach(function (e) {
+                    [0, 1].forEach(function (cur) {
+                        var st = fellNahStufe(a[1], e[0], f(z, 75), z, cur);
+                        if (st !== e[1]) throw new Error("FELL_NAH " + a[0] + " auf " + e[0] + " m an " + z + " Zeilen (von " + (cur ? "fern" : "nah") + "): Stufe " + st + " statt " + e[1]); // prettier-ignore
+                    });
+                });
+            });
+            if (!(fellNahGrenze(a[1], f(360, 20), 360) > 3 * fellNahGrenze(a[1], f(360, 75), 360))) throw new Error("FELL_NAH " + a[0] + ": das Fernglas rückt die Grenze nicht hinaus"); // prettier-ignore
+        });
+    })();
     // DIE PFOTE DER ART (fell2, die Gestalt folgt der Art): die Spur des Raubtiers ist eine Funktion seiner Art — `bein.spur`
     // [Länge ÷ H, Breite ÷ Länge, Zehen] — Grauwolf: Vorderspur 89–130 × 73–124 mm (NPS Mount Rainier „Carnivore Tracks“ 2021),
     // Mitte 110 × 95 mm am Widerrist 0,75 m: 0,14 H, Breite 0,86 der Länge; Rotfuchs 0,127 H · 0,82 (dieselbe Elle am Widerrist
@@ -8649,6 +8689,9 @@
         fellBandTraeger: fellBandTraeger,
         fellSchalenTon: fellSchalenTon,
         FELL_STAPEL: FELL_STAPEL,
+        FELL_NAH: FELL_NAH,
+        fellNahGrenze: fellNahGrenze,
+        fellNahStufe: fellNahStufe,
         fellSchaleBild: fellSchaleBild,
         fellStrichProbe: fellStrichProbe,
         DIAL_MAP: DIAL_MAP,

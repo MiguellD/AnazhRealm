@@ -7,8 +7,8 @@
 //      EINE Quelle `_schirmMessen`; die Erzeuger des Puffers und die UI-Lage stehen namentlich in der Erlaubnis — jede
 //      andere Methode ist ein zweiter Weg und wird mit Zeile genannt — auch über einen Alias des Renderer-Canvas (eine
 //      Variable, der `….domElement` zugewiesen wird, und dort `.width/.height`).
-//   K  KONSUM: `_schirm()` folgt dem Fenster, und das Fell-Gesetz liest ihn im echten Takt — derselbe Wolf im selben
-//      Abstand trägt sein Fell im großen Fenster und im kleinen nicht (ein kleinerer Schirm schaltet früher ab); K-fern:
+//   K  KONSUM: `_schirm()` folgt dem Fenster, und das Fell-Gesetz liest ihn im echten Takt als ANTEIL (tetrapoda
+//      `fellNahGrenze`, Unreal ScreenSize, fell4) — derselbe Wolf an d* trägt sein Fell in jedem Fenster; K-fern:
 //      jenseits der Gelenk-Grenze ist sein Fell aus (die Grobstufe ist kahl), zurück an d* kehrt es zurück.
 //   M  MONOTONIE: dieselbe Welt (Bühne Mittag · Sonne · Sommer je Takt gehalten, Tiere still, Regler headless voll,
 //      eingeschwungen, bis sie nicht mehr wächst) in drei Fenstergrößen, gespiegelt (groß → klein → groß), je Größe drei
@@ -19,8 +19,9 @@
 // SELBSTTEST (--selftest, nach der Messung in derselben Welt): (a) ein eingeschmuggeltes Gesetz liest `_schirm()`
 // VERKEHRT (die Probe-Gruppe `schirmProbe` zeichnet mehr Instanzen, je kleiner der Schirm) → M rot, die Klasse genannt;
 // (b) eine eingeschmuggelte Zeile liest die Canvas-Höhe an `_schirm` vorbei → Q rot, die Methode genannt; (d) dieselbe
-// Lesung über einen Alias (`leinwand = renderer.domElement`, `leinwand.height`) → Q rot; (c) die Quelle eingefroren (ein
-// fester Schirm) → K rot; (e) das alte Fell (das Gesetz entscheidet nur an der feinen Gestalt) → K-fern rot.
+// Lesung über einen Alias (`leinwand = renderer.domElement`, `leinwand.height`) → Q rot; (c) das Fell in Bildpunkten (die
+// Grenze wächst mit den Zeilen, das Gesetz bis fell4) → K rot; (e) das alte Fell (das Gesetz entscheidet nur an der feinen
+// Gestalt) → K-fern rot.
 //   node scripts/diag-schirm-monotonie.cjs [--selftest]       (npm run gate:schirm-monotonie)
 "use strict";
 const { statikServer, ROOT: root, hauptLauf, sleep, stammLib, SELBSTTEST, nullWelt } = require("./lib/welt-boot.cjs");
@@ -265,12 +266,10 @@ async function welt() {
             still = waechst() ? 0 : still + 1;
         }
         // erst nach der Stille: der Wolf steht im Abstand d* seines jetzigen Maßes
-        // das Maß des Fells ist die Höhe seines Schalen-Stapels (`_fellHoehe`), die Toleranz die jeder Stufe (LOD_SCHIRM.px)
-        const breite = AnazhRealm._fellHoehe(tB) * w.scale.x;
-        const dStern =
-            (breite * Math.sqrt(groessen[0][1] * groessen[groessen.length - 1][1])) /
-            (2 * Math.tan((cam.fov * Math.PI) / 360)) /
-            AnazhRealm.LOD_SCHIRM.px;
+        // die Nah-Stufe des Fells ist ein ANTEIL des Schirms (tetrapoda `fellNahGrenze`, Unreal ScreenSize — fell4): d* liegt diesseits
+        // ihrer Grenze (× 0,85, unter der Hysterese) und diesseits der Gelenk-Grenze am kleinsten Fenster (die Grobstufe ist kahl)
+        const zKlein = groessen[groessen.length - 1][1];
+        const dStern = 0.85 * Math.min(AnazhRealm._fellNah(tB, zKlein) * w.scale.x, r._gelenkAb(w, zKlein));
         // DAS FELL FOLGT DER STUFE (K-fern, w5-stufen): derselbe Wolf jenseits der Gelenk-Grenze (1,5 × die Grenze der Grobstufe, `_gelenkAb`) — die
         // Grobstufe ist kahl, das Fell aus; zurück an d* trägt er es wieder (K). Vorher trug ein Tier jenseits (im Satz, im Feld)
         // den Zustand seines letzten nahen Takts oder keinen („an“ in jeder Ferne, haar.K5 Radeon 5fba36ea).
@@ -372,21 +371,19 @@ async function welt() {
             window.__schirmProbe = probe;
         });
         selbst.verkehrt = await reihe();
-        // (c) die Quelle EINGEFROREN: ein fester Schirm (der alte Rückfall 1080) — das Fell folgt dem Fenster nicht mehr
-        await page.evaluate(() => {
+        // (c) DAS FELL IN BILDPUNKTEN (das Gesetz bis fell4): die Grenze wächst mit den Zeilen statt mit dem Anteil des Schirms —
+        // das kleine Fenster nimmt dem Wolf an d* sein Fell
+        await page.evaluate((Z) => {
             st.scene.remove(window.__schirmProbe);
-            const roh = Object.getPrototypeOf(r)._schirmMessen;
-            r._schirmMessen = function () {
-                const s = roh.call(this);
-                s.hoehe = 1080;
-                s.pxJeM = 1080 / (2 * Math.tan((this.state.camera.fov * Math.PI) / 360));
-                return s;
-            };
-        });
-        selbst.eingefroren = await reihe();
+            delete r._schirmMessen;
+            const roh = AnazhRealm._fellNah;
+            window.__fellNahRoh = roh;
+            AnazhRealm._fellNah = (tB, z) => (roh(tB, Z) * (z > 0 ? z : Z)) / Z;
+        }, GROESSEN[0][1]);
+        selbst.zeilen = await reihe();
         // (e) DAS ALTE FELL: das Gesetz entscheidet nur an der feinen Gestalt (jenseits bleibt der Zustand stehen) — K-fern rot
         selbst.fern = await page.evaluate(() => {
-            delete r._schirmMessen;
+            AnazhRealm._fellNah = window.__fellNahRoh;
             const roh = Object.getPrototypeOf(r)._fellBildschirmGesetz;
             r._fellBildschirmGesetz = function (c, tB, a, g) {
                 if (g !== false) roh.call(this, c, tB, a);
@@ -398,7 +395,8 @@ async function welt() {
     return { boot, messung, selbst, quelleLiest };
 }
 
-// K: das Fell-Gesetz folgt dem Schirm (Reihe groß → klein → Kontrolle)
+// K: das Fell-Gesetz liest den Schirm als ANTEIL (Reihe groß → klein → Kontrolle): der Schirm folgt dem Fenster, und derselbe
+// Wolf an d* trägt sein Fell in jedem Fenster (Unreal ScreenSize — ein kleineres Fenster zeigt ihn kleiner, nie anteilig kleiner)
 function konsumBefunde(reihe) {
     const [b, [a, , c], kontrolle] = [[], reihe, reihe[reihe.length - 1]];
     if (!(a.schirm.hoehe === GROESSEN[0][1] && c.schirm.hoehe === GROESSEN[2][1]))
@@ -406,8 +404,8 @@ function konsumBefunde(reihe) {
     if (!(a.schirm.pxJeM > c.schirm.pxJeM))
         b.push(`pxJeM fällt mit dem Fenster nicht (${a.schirm.pxJeM} → ${c.schirm.pxJeM})`);
     if (a.fell !== true) b.push(`großes Fenster (${a.groesse}, ${a.dWolf} m) ohne Fell — die Probe ist blind`);
-    if (c.fell !== false)
-        b.push(`kleines Fenster (${c.groesse}, ${c.dWolf} m) noch Fell — das Fell-Gesetz liest den Schirm nicht`);
+    if (c.fell !== true)
+        b.push(`kleines Fenster (${c.groesse}, ${c.dWolf} m) ohne Fell — das Fell folgt den Zeilen statt dem Anteil des Schirms`); // prettier-ignore
     if (kontrolle.fell !== true) b.push(`zurück im großen Fenster kein Fell (${kontrolle.fell})`);
     return b;
 }
@@ -493,10 +491,10 @@ hauptLauf(async () => {
             );
             for (const x of sb.slice(0, 2)) console.log(`      (Selbsttest) ${x}`);
         }
-        const sc = konsumBefunde(w.selbst.eingefroren);
+        const sc = konsumBefunde(w.selbst.zeilen);
         check(
-            "S(c) die Quelle eingefroren (fester Schirm 1080): K rot",
-            sc.some((x) => /noch Fell|folgt dem Fenster nicht/.test(x)) ? [] : ["K blieb blind"]
+            "S(c) das Fell in Bildpunkten (die Grenze wächst mit den Zeilen): K rot",
+            sc.some((x) => /folgt den Zeilen/.test(x)) ? [] : ["K blieb blind"]
         );
         for (const x of sc.slice(0, 2)) console.log(`      (Selbsttest) ${x}`);
         const se = fernBefunde(w.selbst.fern);

@@ -162,9 +162,14 @@ function stufeGrenzen(){var z=renderer.domElement.height,fov=camera.fov;if(_sg&&
 function stufeSchalten(){if(!gestalt)return;var fern,G=stufeGrenzen();
   if(stufeWahl==='auto'){wolf.getWorldPosition(_sp);var cur=gestalt.istFern==null?NaN:gestalt.istFern?1:0;fern=LA.stufe(camera.position.distanceTo(_sp),cur,G,leib.scale.x||1)===1;}
   else fern=stufeWahl==='1';
-  var el=document.getElementById('stufeIst'),tx='zeigt L'+(fern?1:0)+' · Grenze '+Math.round(G.grenzen[0].ab*(leib.scale.x||1))+' m';if(el&&el.textContent!==tx)el.textContent=tx;
-  if(fern===gestalt.istFern)return;gestalt.istFern=fern;
-  STUDIO.buehne.wirt._gelenkStufe(leib,fern?Infinity:0);}
+  var w=STUDIO.buehne.wirt;
+  if(fern!==gestalt.istFern){gestalt.istFern=fern;w._gelenkStufe(leib,fern?Infinity:0);}
+  // DAS FELL AM SCHIRM DER BÜHNE (fell4 — Labor = Welt): dasselbe Gesetz des Wirts (`_fellBildschirmGesetz`: die Nah-Stufe des Kerns,
+  // tetrapoda `fellNahGrenze`, der Durchmesser der Schalen-Kugel als Anteil des Schirms) am Auge der Kamera der Bühne, ihr Schirm
+  // gemessen wie in der Welt (`_schirmMessen`: Zeichenpuffer und Sichtfeld); die Grobstufe ist kahl
+  w._schirmMessen();w._fellBildschirmGesetz(leib,tierBaum,camera.position,!fern);
+  var fA=tierBaum._fellG?tierBaum._fellG.grenzen[0].ab*(leib.scale.x||1):NaN;
+  var el=document.getElementById('stufeIst'),tx='zeigt L'+(fern?1:0)+' · Grenze '+Math.round(G.grenzen[0].ab*(leib.scale.x||1))+' m · Fell '+(tierBaum._fellAn?'an':'aus')+' bis '+(fA>0?fA.toFixed(1).replace('.',','):'–')+' m';if(el&&el.textContent!==tx)el.textContent=tx;}
 function laborStufe(){return gestalt?(gestalt.istFern?1:0):null;}
 /* DIE HÜLLE (K41): die fünf allometrischen Dials leben in T (geschrieben vom EINEN Generator aus PARAMS_BY_KIND.kreatur), nie im DOM. */
 var T={},regler=null,sitz=null,kosten=null,gattungAktiv='wolf';
