@@ -186,16 +186,96 @@
             standEl.textContent = "DER BODEN · FEHLER " + stand.fehler;
         });
     };
+    // DIE KARTEN DER BÜHNE (schnee8 8.12.: „hat gelaende keinen Atlas, ist das ein fehlendes Werkzeug“): ein Laubbaum des Buchs backt
+    // im EINEN Karten-Atlas des Wirts (`_foundryEnsureImpostorRecord` → `_tickImpostorBake`, derselbe Bäcker, dieselben Schichten wie
+    // die Welt) — der Werktisch jedes Schnitts an der Karte und ihrem Jahr: `__boden.karten()` backt die volle und die kahle Schicht,
+    // ein Sprung der Phase (`__boden.phase`) schreibt nur die Präsenz der Art, `__boden.stand().karten` nennt Schichten, Präsenz und
+    // Schlange. GEZEICHNET wird die Karte hier noch nicht: ihr Quad spannt der Stoff über die Instanz-Senke der Welt (`_senkenKnoten`,
+    // die GPU-Wahl der Atlas-Gruppe), die die Bühne nicht fährt — das Bild der Karte prüft die Welt.
+    let karten = null;
+    const kartenStand = (wirt) => {
+        const k = karten;
+        if (!k || !k.z) return k && { fehler: k.fehler || null };
+        const z = k.z;
+        const at = wirt._kartenAtlas;
+        const J = at && at.jahrU && at.jahrU.array[z.idx];
+        return {
+            preset: k.preset,
+            idx: z.idx,
+            zweitIdx: Number.isInteger(z.zweitIdx) ? z.zweitIdx : null,
+            gebacken: !!z.gebacken,
+            liegt: z._liegt ? Object.assign({}, z._liegt) : null,
+            zweitOffen: !!z._zweitOffen,
+            praesenz: J ? +J.w.toFixed(3) : null,
+            vollReihe: at && at.vollU ? at.vollU.array[z.idx] : null,
+            kahlReihe: at && at.kahlU ? at.kahlU.array[z.idx] : null,
+            schlange: (wirt._impostorBakeQueue || []).length,
+            ausloeser: at && at.jahrAusloeser ? Object.assign({}, at.jahrAusloeser) : null,
+        };
+    };
+    const kartenTakt = (wirt) => {
+        const k = karten;
+        if (!k || k.fehler) return false;
+        // die Bühne trägt keine Platte der Schale: jede Schicht backt (`_platte` null), die Frage an die Platte fällt
+        const f = wirt._foundry;
+        if (f.warte) f.warte = f.warte.filter((a) => a.praefix !== "krt");
+        if (k.z._platte === false || k.z._platte === undefined) k.z._platte = null;
+        wirt._tickImpostorBake();
+        const L = k.z._liegt;
+        return !(L && L.voll !== undefined && L.kahl !== undefined);
+    };
+    const kartenLegen = async (wirt, preset) => {
+        const R = wirt._foundry.recipes;
+        const pc = globalThis.__phytoCore;
+        const laub = (id) => R[id] && R[id].kind === "tree" && R[id].s && !pc.artPhaenotyp(R[id].s, R[id]).conifer;
+        const p = preset || Object.keys(R).find(laub);
+        if (!p || !laub(p)) throw new Error(`DIE KARTEN DER BÜHNE: kein Laubbaum im Buch der Welt (${preset || "keine Art"})`);
+        // DIE GESTALT DER KARTE: die Bühne trägt keinen Foundry-Faden der Welt (ihr `_foundry` ist das Buch ihres eigenen Fadens) —
+        // die Höhen-Stufe, aus der die Karte backt (`_karteStufe`), baut DERSELBE Weg wie ein Werk der Bühne (`buehne.werk`: der
+        // Faden, dann `_foundryBuildGroup` des Wirts) und liegt im Cache des Wirts unter dem Schlüssel, den der Bäcker liest
+        const lod = wirt._karteStufe(p);
+        const key = wirt._foundryKoerperKey(p, 0, lod, null);
+        if (wirt._foundryCacheGet(key) === undefined) {
+            const bau = wirt._foundryBuildGroup;
+            let roh = null;
+            wirt._foundryBuildGroup = function (...a) {
+                const g = bau.apply(this, a);
+                if (!roh) roh = g;
+                return g;
+            };
+            try {
+                await STUDIO.buehne.werk({ preset: p, seed: 0, lod });
+            } finally {
+                delete wirt._foundryBuildGroup;
+            }
+            if (!roh) throw new Error(`DIE KARTEN DER BÜHNE: der Faden der Bühne lieferte ${p} L${lod} nicht`);
+            wirt._foundryCacheSet(key, roh);
+        }
+        const z = wirt._foundryEnsureImpostorRecord(p, 0, null);
+        if (!z) throw new Error(`DIE KARTEN DER BÜHNE: die Karte ${p} hat keine Zelle (${z})`);
+        karten = { preset: p, z, fehler: null };
+        // der Loop der Bühne ruht, solange ihr Reiter nicht vorn steht (rAF) — die Bühne treibt den Bäcker der Welt selbst, Takt um
+        // Takt (`_tickImpostorBake`, eine Scheibe je Takt), bis beide Schichten liegen
+        for (const t0 = performance.now(); kartenTakt(wirt); ) {
+            if (performance.now() - t0 > 90000) throw new Error(`DIE KARTEN DER BÜHNE: die Karte ${p} lag nach 90 s nicht ganz`);
+            await new Promise((ok) => setTimeout(ok, 16));
+        }
+        STUDIO.wecke();
+        return kartenStand(wirt);
+    };
     const STUDIO = AnazhHuelle.studio({
         welt: "gelaende",
         ziel: app,
         fov: 75, // die Brennweite der ersten Person der Welt
         werk: (wirt) => ({ preset: rezeptDer(wirt, "ausstattung"), seed: 1 }),
         nachBau: legen,
+        takt: () => karten !== null && !!STUDIO.buehne.wirt && kartenTakt(STUDIO.buehne.wirt),
     });
     window.__boden = {
         studio: STUDIO,
-        stand: () => Object.assign({}, stand),
+        stand: () => Object.assign({}, stand, { karten: STUDIO.buehne.wirt ? kartenStand(STUDIO.buehne.wirt) : null }),
+        // die Karten der Bühne (`kartenLegen`): ein Laubbaum des Buchs (ohne Namen der erste), volle und kahle Schicht
+        karten: (preset) => STUDIO.buehne.engine().then((wirt) => kartenLegen(wirt, preset)),
         // die Phase des Jahrs: eine Zahl (0 die Gleiche des Frühlings) oder ein Name aus `HANG.phasen`
         phase: (p) => STUDIO.buehne.engine().then((wirt) => phase(wirt, typeof p === "string" ? HANG.phasen[p] : p)),
         // DIE ZUNGE AUF DER GPU (schnee7 8.12.): die WGSL-Texte des Schnees (`_schneeZungeTexte`, Leser Halm und Panorama) roh am Gerät

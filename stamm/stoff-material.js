@@ -1410,7 +1410,24 @@ class AnazhRealm_stoff_material {
                                     const _karte = AnazhRealm._senkenKnoten().attribut("aKarte", "vec4");
                                     const _rahmen = _karte.yz;
                                     // die Schicht: ein interpolierter Instanz-Wert kann 2,9999 lesen — gerundet, nie gekappt
-                                    const _schicht = _Ta.floor(_karte.x.add(_Ta.float(0.5)));
+                                    const _voll = _Ta.floor(_karte.x.add(_Ta.float(0.5)));
+                                    // DIE ZWEI SCHICHTEN DES JAHRS (schnee8, stoff-karte `_karteJahrGelegt`): die Zelle trägt voll und
+                                    // kahl (die Reihen `karteVoll`, `karteKahl` am Index ihres Stempels `_voll`); jeder Baum wählt über
+                                    // sein Rauschen am Ursprung (IGN, Jimenez 2014) gegen die Präsenz seiner Art (w der Reihe des Jahrs)
+                                    // — der Wald wird im Herbst Baum um Baum kahl, ein Sprung des Jahrs steht im ersten Bild, keine
+                                    // Karte backt neu
+                                    const _mitteJ = this._instanzMitteNode(_Ta);
+                                    const _rauschJ = _Ta.fract(
+                                        _Ta
+                                            .fract(_Ta.dot(_Ta.floor(_mitteJ), _Ta.vec2(0.06711056, 0.00583715)))
+                                            .mul(_Ta.float(52.9829189))
+                                    );
+                                    this._karteNadel(_Ta); // die Reihen entstehen zusammen (Nadel, Jahr, Kahl)
+                                    const _schicht = _Ta.select(
+                                        _rauschJ.greaterThanEqual(this._karteJahrFarbe(_Ta).element(_voll.toInt()).w),
+                                        this._impostorAtlas().kahlU.element(_voll.toInt()),
+                                        this._impostorAtlas().vollU.element(_voll.toInt())
+                                    );
                                     // ── Instanz-Dekodierung (die Instanz-Matrix, `_instanzMatrixNode`) ──
                                     // r184 setzt den positionNode VOR die Instanzierung (WGSL der Karte gelesen, K20 13.10.): dort
                                     // lasen positionLocal und der Normal-Probe den VORLAGEN-Raum (Skala 1, Drehung 0), die Matrix
