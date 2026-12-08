@@ -19731,6 +19731,16 @@ function werkGeraetStand(staende, je, broker, seit, ort) {
         // EIN ARBEITER HAT EINEN PLATZ ODER EINEN MACHER-NAMEN (tuer3; Koordinator 18:01: die Kachel „main“ trug die ungetrackten Dateien des
         // Haupt-Klons als Bücher): der Klon des Koordinators, der Baum der Folge, ein Landebaum sind kein Macher
         if (!platz && !/\d$/.test(name)) continue;
+        // DIESELBE QUELLE WIE DIE LAST (tuer3; Koordinator 19:00: licht1, gelandet und beendet, zählte in der Last und stand als Kachel): auch
+        // ein Baum ohne Heim-Datei lebt nur mit seinem Agenten — endete sein Transkript an diesem Gerät, steht er beendet (brief.cjs `platzLebt`)
+        if (!platz) {
+            const P = require("./lib/brief.cjs");
+            const u = P.platzLebt(P.platzVon(name), Date.now());
+            if (!u.lebt) {
+                beendet.push({ name, baum, grund: u.grund, um: Date.now() });
+                continue;
+            }
+        }
         const a = je[name] ? { was: String(je[name].was || ""), um: je[name].seit } : null;
         // DER SCHRITT IN IPERKA reist AM ARBEITER (brief2 6.12.: als eigenes Feld `schritte` neben den Arbeitern fiel er im Sieb der Welt,
         // stamm/netz-p2p.js `_werkStandSieben` — kein Arbeiter keines Geräts trug ihn im Leitstand): der Eintrag der Tür unter seinem
