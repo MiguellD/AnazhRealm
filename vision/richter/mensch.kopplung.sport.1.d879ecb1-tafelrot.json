@@ -2,7 +2,7 @@
  "leiter": "mensch.kopplung.sport",
  "sprosse": 1,
  "sha": "d879ecb1de138fadeb554c0400477db295dfd178",
- "datum": "2026-12-08T09:17:11.397Z",
+ "datum": "2026-12-08T09:24:56.504Z",
  "soll": "Anteil im Spiel 5–15 %",
  "geraete": [
   {
@@ -12,26 +12,26 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: Akt 900190 folge · lesen · Akt 900184 folge · lesen",
+    "fehlt": "das Fenster brach: Akt 900271 folge · lesen · Akt 900265 folge · lesen",
     "fenster": {
-     "bild_p95_ms": 23.78,
-     "bild_max_ms": 53.92,
-     "bilder": 3636,
+     "bild_p95_ms": 20.78,
+     "bild_max_ms": 49.86,
+     "bilder": 4076,
      "sekunden": 60,
      "sauber": false,
      "brach": [
-      "Akt 900190 folge · lesen",
-      "Akt 900184 folge · lesen"
+      "Akt 900271 folge · lesen",
+      "Akt 900265 folge · lesen"
      ],
-     "vram_mb": 292.9,
-     "heap_mb": 747.7
+     "vram_mb": 299.3,
+     "heap_mb": 751
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.kopplung.sport.1.d879ecb1-radeon-8577169f-h21.json"
+   "mensch.kopplung.sport.1.d879ecb1-radeon-8577169f-h00.json"
   ],
   "koepfe": [
    "d879ecb1de138fadeb554c0400477db295dfd178"
@@ -56,7 +56,7 @@
     "ort": "594043044"
    }
   },
-  "akten": 676,
+  "akten": 679,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
