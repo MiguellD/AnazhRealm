@@ -10411,7 +10411,7 @@ function __tierHaut(kern, B, root, nodeName, fein, P, matFuer, fell) {
     // Die Kopf-Häute vor den Schalen: jede ist der Boden ihrer Kopf-Schalen (K28).
     const koepfe = fein ? [] : __tierKopfHaeute(hk, B, H, matFuer, kern, P);
     if (fell) {
-        const schalen = __tierFellSchalen(hk, f, nx, ny, nz, lo, vox, zentren, skinJoints, eW * eW, kandidaten, fell, B, root, nodeName, koepfe, leser);
+        const schalen = __tierFellSchalen(hk, f, nx, ny, nz, lo, vox, zentren, skinJoints, eW * eW, kandidaten, fell, B, root, nodeName, koepfe, leser, geo);
         root.add(new THREE.Mesh(schalen, matFuer("fellSchale")));
     }
     return skinJoints;
@@ -11277,7 +11277,69 @@ var TIER_FELL = Object.freeze({
     // 4,0 mm über der Haut (Fessel 4,07 · Röhre 3,98 · Karpus 4,00, Studio-Lesung), auf der Basis-Zelle 16 mm am 24 mm tiefen Lauf —
     // die Sehnen der Zelle hingen 3 mm durch (facettierte Flecken), ihre Ecken am Gelenk standen als Manschette über Fessel und Karpus.
     newton: 6,
+    // die Schalen der Zone (tetrapoda `fellZone`, der Lauf; fell1): das kurze Haar trägt zwei Höhen auf der Haut — s = 1 (t = ⅓, die
+    // Wolle deckt bis 0,34) und s = 3 (t = ⅔, die Locke endet bei 55–100 %); die Dreiecke der Haut sind viermal so dicht wie die grobe
+    // Basis, zwei statt fünf Höhen halten den Stapel im Budget der Zeile
+    zoneSchalen: Object.freeze([1, 3]),
 });
+// DIE BASIS DER ZONE (fell1): die grobe Basis `grob` (basisVox) ohne die Dreiecke, deren Ecken alle zur Zone gehören, dahinter die
+// Dreiecke der Haut `haut` (Raster vox), von denen eine Ecke zur Zone gehört — nur ihre Ecken, angehängt hinter alle Ecken der groben
+// Basis (Vc: der Median des Rasters liest nur sie). anteil(skinIndex, skinWeight, i) = der Anteil der Zone an der Ecke i.
+// Ohne Haut oder ohne Ecke der Zone bleibt die grobe Basis, Bit für Bit.
+function __fellZonenBasis(grob, haut, anteil) {
+    const gI = grob.attributes.skinIndex.array,
+        gW = grob.attributes.skinWeight.array,
+        gX = grob.index.array,
+        Vc = grob.attributes.position.count;
+    const unberuehrt = { geo: grob, Vc, nGrob: gX.length };
+    if (!haut) return unberuehrt;
+    const aI = haut.attributes.skinIndex.array,
+        aW = haut.attributes.skinWeight.array,
+        aX = haut.index.array,
+        aP = haut.attributes.position.array,
+        aN = haut.attributes.normal.array;
+    const halb = 0.5;
+    const gA = new Float32Array(Vc);
+    for (let i = 0; i < Vc; i++) gA[i] = anteil(gI, gW, i);
+    const hA = new Float32Array(haut.attributes.position.count);
+    for (let i = 0; i < hA.length; i++) hA[i] = anteil(aI, aW, i);
+    const keepG = [],
+        keepH = [];
+    for (let q = 0; q < gX.length; q += 3) if (Math.min(gA[gX[q]], gA[gX[q + 1]], gA[gX[q + 2]]) < halb) keepG.push(gX[q], gX[q + 1], gX[q + 2]);
+    for (let q = 0; q < aX.length; q += 3) if (Math.max(hA[aX[q]], hA[aX[q + 1]], hA[aX[q + 2]]) >= halb) keepH.push(aX[q], aX[q + 1], aX[q + 2]);
+    if (!keepH.length) return unberuehrt;
+    const neu = new Map(); // Ecke der Haut → Ecke der Basis
+    for (const v of keepH) if (!neu.has(v)) neu.set(v, Vc + neu.size);
+    const V = Vc + neu.size;
+    const P = new Float32Array(V * 3),
+        Nn = new Float32Array(V * 3),
+        SI = new gI.constructor(V * 4),
+        SW = new gW.constructor(V * 4);
+    P.set(grob.attributes.position.array);
+    Nn.set(grob.attributes.normal.array);
+    SI.set(gI);
+    SW.set(gW);
+    for (const [v, z] of neu) {
+        for (let k = 0; k < 3; k++) {
+            P[z * 3 + k] = aP[v * 3 + k];
+            Nn[z * 3 + k] = aN[v * 3 + k];
+        }
+        for (let k = 0; k < 4; k++) {
+            SI[z * 4 + k] = aI[v * 4 + k];
+            SW[z * 4 + k] = aW[v * 4 + k];
+        }
+    }
+    const X = new Uint32Array(keepG.length + keepH.length);
+    X.set(keepG);
+    for (let q = 0; q < keepH.length; q++) X[keepG.length + q] = neu.get(keepH[q]);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(P, 3));
+    geo.setAttribute("normal", new THREE.BufferAttribute(Nn, 3));
+    geo.setAttribute("skinIndex", new THREE.BufferAttribute(SI, 4));
+    geo.setAttribute("skinWeight", new THREE.BufferAttribute(SW, 4));
+    geo.setIndex(new THREE.BufferAttribute(X, 1));
+    return { geo, Vc, nGrob: keepG.length };
+}
 // die Ecke i der Basis auf das Feld ohne Raster (TIER_FELL.newton): Newton entlang des Feld-Gradienten bis auf clr, je Schritt
 // ≤ ½ Zelle; Lage und Normale rücken um den Anteil a der anliegenden Zeilen
 function __fellAnliegend(pa, na, i, a, leser, clr, zelle) {
@@ -11312,7 +11374,7 @@ function __fellAnliegend(pa, na, i, a, leser, clr, zelle) {
         nl = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
     na.setXYZ(i, nx / nl, ny / nl, nz / nl);
 }
-function __tierFellSchalen(hk, f, nx, ny, nz, lo, vox, zentren, skinJoints, eW2, kandidaten, fell, B, root, nodeName, koepfe, leser) {
+function __tierFellSchalen(hk, f, nx, ny, nz, lo, vox, zentren, skinJoints, eW2, kandidaten, fell, B, root, nodeName, koepfe, leser, haut) {
     const s = TIER_FELL.basisVox;
     const nx2 = Math.floor((nx - 1) / s) + 1,
         ny2 = Math.floor((ny - 1) / s) + 1,
@@ -11321,7 +11383,7 @@ function __tierFellSchalen(hk, f, nx, ny, nz, lo, vox, zentren, skinJoints, eW2,
     for (let k = 0; k < nz2; k++)
         for (let j = 0; j < ny2; j++)
             for (let i = 0; i < nx2; i++) f2[i + nx2 * (j + ny2 * k)] = f[i * s + nx * (j * s + ny * k * s)];
-    const basis = __huelleAusFeld(
+    const grob = __huelleAusFeld(
         hk,
         f2,
         nx2,
@@ -11337,7 +11399,7 @@ function __tierFellSchalen(hk, f, nx, ny, nz, lo, vox, zentren, skinJoints, eW2,
         kandidaten,
         leser // die Basis zeichnet dasselbe Feld wie die Haut (`__aufsFeld`), clr liegt darüber
     );
-    if (!basis) throw new Error("FELL: die Schalen-Basis lieferte keine Fläche");
+    if (!grob) throw new Error("FELL: die Schalen-Basis lieferte keine Fläche");
     // Die Zeilen in den Root-Raum (Ellipsoid-Inverse + Legerichtung), jede an IHREM Gelenk (der Knoten oder sein
     // nächster animierter Ahn — die Wurzel trägt Rumpf und Hals).
     root.updateMatrixWorld(true);
@@ -11356,10 +11418,19 @@ function __tierFellSchalen(hk, f, nx, ny, nz, lo, vox, zentren, skinJoints, eW2,
     const fellJ = (j) => (j === jHals ? jWurzel : j);
     const straehnen = new Float64Array(NJ);
     const zeilenJe = Array.from({ length: NJ }, () => []);
-    const zeile = (node, c, r, sc, d, n, l, an) => {
+    // DIE ZONE (tetrapoda `fellZone`, fell1): ein Gelenk, dessen Zeilen eine Zone tragen (der Lauf), hat die Dichte `dicht` × der
+    // Median des Rasters — nie die Lab-Strähnen je Fläche (am Lauf ein Zehntel bis ein Viertel: die Locke verschwand) — und ein
+    // Raster, das der Länge folgt (Haar-Zellen ÷ `lang`: das kurze Haar trägt feine Locken); null = keine Zone
+    const zoneJe = new Array(NJ).fill(null);
+    const zeile = (node, c, r, sc, d, n, l, an, zo) => {
         if (!(n > 0) || !(l > 0)) return;
         const j = fellJ(gelenkIdx(node));
         if (j < 0) throw new Error("FELL: die Zeile " + (nodeName.get(node) || node.name || "?") + " liegt auf keiner Haut");
+        if (zo) {
+            if (!(zo.dicht > 0) || !(zo.lang > 0) || (zoneJe[j] && (zoneJe[j].dicht !== zo.dicht || zoneJe[j].lang !== zo.lang)))
+                throw new Error("FELL: die Zone der Zeile " + (nodeName.get(node) || "?") + " trägt nicht EINE Länge und Dichte");
+            zoneJe[j] = zo;
+        }
         const M = new THREE.Matrix4().multiplyMatrices(invRoot, node.matrixWorld);
         const dw = new THREE.Vector3(d[0], d[1], d[2]).transformDirection(M);
         const rx = r * sc[0],
@@ -11403,7 +11474,7 @@ function __tierFellSchalen(hk, f, nx, ny, nz, lo, vox, zentren, skinJoints, eW2,
             if (row.n > 0 && l > 0) kopfZeilen.push({ n: row.n, l, d: row.d });
             continue;
         }
-        zeile(node, row.c, row.r, row.sc, row.d, row.n, l, row.anliegend);
+        zeile(node, row.c, row.r, row.sc, row.d, row.n, l, row.anliegend, row.zone);
     }
     // Das Schweif-Gesetz des Ofens (Lab-Streu je Segment: (28 − 2i)·9 Strähnen, Länge 0.047 − 0.003·i im
     // Mittel, nach hinten gekämmt) — dieselben Zahlen wie die gefallenen Schweif-Strähnen.
@@ -11412,36 +11483,57 @@ function __tierFellSchalen(hk, f, nx, ny, nz, lo, vox, zentren, skinJoints, eW2,
         const leib = sw.node.children[0];
         zeile(sw.node, [0, 0, leib.position.z], sw.segR, [0.95, 1.18, 1.18], [0, -0.12, -0.92], (28 - 2 * sw.i) * 9, (0.047 - 0.003 * sw.i) * fell.ks);
     }
+    // Die Haut-Fläche je Gelenk (jedes Dreieck verteilt seine Fläche über die Bone-Gewichte seiner Ecken) und die
+    // Strähnen je Fläche des Gelenks — die Einheit des Lab-Mantels (placeFurOnMesh: N Strähnen über der Fläche); sie
+    // trägt das Haar-Raster. Die Look-Mischung wiegt Mantel und Zeilen in der Einheit der Zeilen-Dichte
+    // n / (rx·ry + ry·rz + rz·rx) = 4π/3 · n / Fläche. Gemessen an der groben Basis (die Zone ändert die Fläche nicht).
+    const flaeche = new Float64Array(NJ);
+    {
+        const hI = grob.attributes.skinIndex.array,
+            hW = grob.attributes.skinWeight.array,
+            hX = grob.index.array,
+            P0 = grob.attributes.position.array;
+        for (let q = 0; q < hX.length; q += 3) {
+            const a = hX[q] * 3,
+                b = hX[q + 1] * 3,
+                c = hX[q + 2] * 3;
+            const ux = P0[b] - P0[a],
+                uy = P0[b + 1] - P0[a + 1],
+                uz = P0[b + 2] - P0[a + 2];
+            const vx = P0[c] - P0[a],
+                vy = P0[c + 1] - P0[a + 1],
+                vz = P0[c + 2] - P0[a + 2];
+            const drittel = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 6;
+            for (const v of [hX[q], hX[q + 1], hX[q + 2]])
+                for (let k = 0; k < 4; k++) flaeche[fellJ(hI[v * 4 + k])] += drittel * hW[v * 4 + k];
+        }
+    }
+    const dichteJe = Float64Array.from(straehnen, (n, j) => (flaeche[j] > 0 ? n / flaeche[j] : 0));
+    for (const m of mantel) m.dichte = ((4 * Math.PI) / 3) * (m.n / flaeche[jWurzel]);
+    // DIE BASIS DER ZONE (fell1): das kurze Haar des Laufs liegt auf der HAUT selbst (`haut`, die Fläche im Raster vox) — die grobe
+    // Basis (basisVox × vox) fasst den schlanken Lauf mit vier bis fünf Ecken im Umfang, ihre Sehnen lagen bis 7 mm unter der runden
+    // Haut, und die Haut stach in Streifen durch das Haar (Lauf-Haar 3,7 mm, die innerste Schale 0,6 mm). Die Dreiecke der Haut tragen,
+    // wo eine Ecke zur Zone gehört, die groben, wo eine Ecke außerhalb liegt (am Ellbogen überlappen sie, keine Fuge) — und nur die
+    // Schalen `zoneSchalen` (das kurze Haar braucht zwei Höhen: Wolle und Locke). Median und Fläche bleiben die der groben Basis.
+    const zb = __fellZonenBasis(grob, haut, (I, Wt, i) => {
+        let a = 0;
+        for (let k = 0; k < 4; k++) if (zoneJe[fellJ(I[i * 4 + k])]) a += Wt[i * 4 + k];
+        return a;
+    });
+    const basis = zb.geo,
+        Vc = zb.Vc,
+        nGrob = zb.nGrob;
     const pa = basis.attributes.position,
         na = basis.attributes.normal,
         Vs = pa.count;
     const hI = basis.attributes.skinIndex.array,
         hW = basis.attributes.skinWeight.array,
         hX = basis.index.array;
-    // Die Haut-Fläche je Gelenk (jedes Dreieck verteilt seine Fläche über die Bone-Gewichte seiner Ecken) und die
-    // Strähnen je Fläche des Gelenks — die Einheit des Lab-Mantels (placeFurOnMesh: N Strähnen über der Fläche); sie
-    // trägt das Haar-Raster. Die Look-Mischung wiegt Mantel und Zeilen in der Einheit der Zeilen-Dichte
-    // n / (rx·ry + ry·rz + rz·rx) = 4π/3 · n / Fläche.
-    const flaeche = new Float64Array(NJ);
-    for (let q = 0; q < hX.length; q += 3) {
-        const a = hX[q] * 3,
-            b = hX[q + 1] * 3,
-            c = hX[q + 2] * 3;
-        const P0 = pa.array;
-        const ux = P0[b] - P0[a],
-            uy = P0[b + 1] - P0[a + 1],
-            uz = P0[b + 2] - P0[a + 2];
-        const vx = P0[c] - P0[a],
-            vy = P0[c + 1] - P0[a + 1],
-            vz = P0[c + 2] - P0[a + 2];
-        const drittel = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 6;
-        for (const v of [hX[q], hX[q + 1], hX[q + 2]])
-            for (let k = 0; k < 4; k++) flaeche[fellJ(hI[v * 4 + k])] += drittel * hW[v * 4 + k];
-    }
-    const dichteJe = Float64Array.from(straehnen, (n, j) => (flaeche[j] > 0 ? n / flaeche[j] : 0));
-    for (const m of mantel) m.dichte = ((4 * Math.PI) / 3) * (m.n / flaeche[jWurzel]);
     const len = new Float32Array(Vs),
         dichte = new Float32Array(Vs),
+        frei = new Float32Array(Vs), // die Dichte der Gelenke ohne Zone (Lab-Strähnen je Fläche)
+        zone = new Float32Array(Vs), // Σ Gewicht × `dicht` der Gelenke mit Zone (× der Median, unten)
+        fein = new Float32Array(Vs).fill(1), // Σ Gewicht × `lang` (ohne Zone 1): das Raster der Ecke ist Haar-Zellen ÷ fein
         kamm = new Float32Array(Vs * 3),
         ton = new Float32Array(Vs * 3);
     const reich = TIER_FELL.reich;
@@ -11461,6 +11553,10 @@ function __tierFellSchalen(hk, f, nx, ny, nz, lo, vox, zentren, skinJoints, eW2,
             if (!(wj > 0)) continue;
             const j = fellJ(hI[i * 4 + k]);
             D += wj * dichteJe[j];
+            if (zoneJe[j]) {
+                zone[i] += wj * zoneJe[j].dicht;
+                fein[i] -= wj * (1 - zoneJe[j].lang);
+            } else frei[i] += wj * dichteJe[j];
             if (j === jWurzel)
                 for (const m of mantel) {
                     const w = wj * m.dichte;
@@ -11488,8 +11584,9 @@ function __tierFellSchalen(hk, f, nx, ny, nz, lo, vox, zentren, skinJoints, eW2,
         dichte[i] = D;
         if (W > 0) {
             len[i] = L / W;
-            // die anliegende Ecke liegt AUF der Haut (Feld-Niveau 0, wie die Haut gezeichnet ist), der Anteil a rückt clr gegen 0
-            if (A > 0) __fellAnliegend(pa, na, i, A / W, leser, TIER_FELL.clr * vox * (1 - A / W), vox * s);
+            // die anliegende Ecke liegt AUF der Haut (Feld-Niveau 0, wie die Haut gezeichnet ist), der Anteil a rückt clr gegen 0;
+            // die Ecke der Zone (i ≥ Vc) IST eine Ecke der Haut
+            if (A > 0 && i < Vc) __fellAnliegend(pa, na, i, A / W, leser, TIER_FELL.clr * vox * (1 - A / W), vox * s);
             // Legerichtung tangential (der Anteil entlang der Normale ist die Länge selbst).
             const nx0 = na.getX(i),
                 ny0 = na.getY(i),
@@ -11511,11 +11608,13 @@ function __tierFellSchalen(hk, f, nx, ny, nz, lo, vox, zentren, skinJoints, eW2,
     const kleid = __tierKleidLagen(fell.kern, fell.P, B.masse, pa, __tierHautGelenke(basis, skinJoints), null);
     // Das Haar-Raster folgt der Gesetz-Dichte: Zellen je Einheit = √(Median Strähnen je Fläche) — der
     // Abstand der Lab-Strähnen (Wolf ~0.012); die lokale Dichte (relativ zum Median) skaliert die Locke.
-    const belegt = Array.from(dichte)
+    const belegt = Array.from(dichte.subarray(0, Vc)) // die grobe Basis (die Ecken der Zone sind ihr hinten angehängt)
         .filter((w) => w > 0)
         .sort((a, b) => a - b);
     const median = belegt.length ? belegt[belegt.length >> 1] : 1;
     const zellen = Math.sqrt(median);
+    // die Zone (oben): ihr Anteil an der Ecke trägt `dicht` × den Median, der Rest die Lab-Strähnen je Fläche — ohne Zone Bit für Bit wie zuvor
+    for (let i = 0; i < Vs; i++) if (zone[i] > 0) dichte[i] = frei[i] + zone[i] * median;
     // Die Lagen der Kopf-Schalen: je starre Kopf-Haut ihre Basis (jeder basisVox-te Punkt ihres Felds, knapp über der
     // Haut) im Root-Raum, ihr Ton (das Muster der Kopf-Haut), ihr Gelenk; Länge und Legerichtung aus den Kopf-Zeilen.
     const kopfLagen = [];
@@ -11592,7 +11691,10 @@ function __tierFellSchalen(hk, f, nx, ny, nz, lo, vox, zentren, skinJoints, eW2,
     // bei 55–100 % der Länge, ihre Spitze liegt unter t = 1; die Wolle deckt nur bis t = 0,34) — das Welt-Material verwarf
     // jedes ihrer Fragmente, sie kostete je Tier ein Sechstel des Stapels (Wolf 4 477 Dreiecke) für kein Pixel.
     const N = TIER_FELL.schalen,
-        NS = N - 1;
+        NS = N - 1,
+        ZS = TIER_FELL.zoneSchalen,
+        nZone = hX.length - nGrob;
+    const XL = nGrob * NS + nZone * ZS.length; // die Indizes des Leibs: die grobe Basis in jeder Schale, die Zone in ihren
     const P = new Float32Array((Vs * NS + VK) * 3),
         Nn = new Float32Array((Vs * NS + VK) * 3),
         C = new Float32Array((Vs * NS + VK) * 3),
@@ -11601,7 +11703,8 @@ function __tierFellSchalen(hk, f, nx, ny, nz, lo, vox, zentren, skinJoints, eW2,
         SI = new Float32Array((Vs * NS + VK) * 4),
         SW = new Float32Array((Vs * NS + VK) * 4),
         KL = kleid ? new Float32Array((Vs * NS + VK) * 4) : null,
-        I = new Uint32Array(hX.length * NS + XK);
+        I = new Uint32Array(XL + XK);
+    let qL = 0;
     for (let sN = 0; sN < NS; sN++) {
         const t = (sN + 1) / N;
         const o = sN * Vs;
@@ -11626,7 +11729,7 @@ function __tierFellSchalen(hk, f, nx, ny, nz, lo, vox, zentren, skinJoints, eW2,
             C[v * 3 + 2] = ton[i * 3 + 2];
             T[v * 3] = t;
             T[v * 3 + 1] = Math.min(1.6, dichte[i] / median);
-            T[v * 3 + 2] = zellen;
+            T[v * 3 + 2] = zellen / fein[i];
             for (let k = 0; k < 4; k++) {
                 SI[v * 4 + k] = hI[i * 4 + k];
                 SW[v * 4 + k] = hW[i * 4 + k];
@@ -11641,11 +11744,12 @@ function __tierFellSchalen(hk, f, nx, ny, nz, lo, vox, zentren, skinJoints, eW2,
                 KL[v * 4 + 3] = kleid[i * 4 + 3];
             }
         }
-        for (let q = 0; q < hX.length; q++) I[sN * hX.length + q] = hX[q] + o;
+        for (let q = 0; q < nGrob; q++) I[qL++] = hX[q] + o;
+        if (ZS.indexOf(sN) >= 0) for (let q = nGrob; q < hX.length; q++) I[qL++] = hX[q] + o;
     }
     // Die Kopf-Schalen: dasselbe Schalen-Gesetz (Höhe (s+1)/N der Länge, Lean ∝ t², Raster √Median), Gewicht 1 am Gelenk.
     let vK = Vs * NS,
-        qK = hX.length * NS;
+        qK = XL;
     for (const k of kopfLagen) {
         const kp = k.b.attributes.position,
             kn = k.b.attributes.normal,
@@ -11690,6 +11794,7 @@ function __tierFellSchalen(hk, f, nx, ny, nz, lo, vox, zentren, skinJoints, eW2,
         k.b.dispose();
     }
     basis.dispose();
+    if (basis !== grob) grob.dispose();
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.BufferAttribute(P, 3));
     geo.setAttribute("normal", new THREE.BufferAttribute(Nn, 3));

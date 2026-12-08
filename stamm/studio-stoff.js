@@ -1726,9 +1726,10 @@ class AnazhRealm_studio_stoff {
                     // Atem-Noise-Displacement der Labs (matFur/matSkin: snoise(pos·freq + t·k)·amp; hier mx_noise, gleiche
                     // Rausch-Klasse) auf fell und skin. Die Tier-Haut (fell) ist seit V18.497 geskinnt: r184
                     // setupPosition fährt das Skinning VOR dem positionNode (Vendor gelesen) — sie atmet gebogen.
-                    // Die haut-Hülle des Menschen bleibt still.
-                    const at = L.atem;
-                    if (at && (kind === "fell" || kind === "skin")) {
+                    // Die haut-Hülle des Menschen bleibt still. Die Fell-Schale atmet mit der Haut darunter (fell1: dieselbe Welle
+                    // am selben Ort — ±0,007 E über dem kurzen Haar des Laufs, 0,0018 E die innerste Schale, stach die Haut durch).
+                    const at = schale ? tkC.FELL_LOOK.koerper.atem : L.atem;
+                    if (at && (kind === "fell" || kind === "skin" || schale)) {
                         mat.positionNode = TSL.positionLocal.add(
                             TSL.normalLocal.mul(
                                 TSL.mx_noise_float(TSL.positionLocal.mul(at.freq).add(TSL.time.mul(at.t))).mul(at.amp)

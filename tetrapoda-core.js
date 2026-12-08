@@ -1344,11 +1344,6 @@
         // zottiges Fell, der Hirsch glattes Sommerhaar).
         var k = H / 2.4,
             kl = k * artGestalt(P).fell.lang;
-        // das Huftier trägt an der Röhre kurzes, anliegendes Haar (HUF_LAUF.haar × die Länge der Art); die Zeile sagt es dem Ofen
-        // — auch ihre Längen-Streuung `lj` (der Ofen legt lj/2 auf l: mit 0,015 ungekürzt trug die Röhre 0,0123 statt 0,0063 kl)
-        // (`anliegend`: ihre Schalen-Basis liegt auf dem Feld ohne Raster, TIER_FELL.newton)
-        var pf = artGestalt(P).bein.pfote,
-            hufHaar = pf === "huf" || pf === "einhuf" ? HUF_LAUF.haar : 1;
         var rows = [];
         var R = function (teil, cx, cy, cz, r, sx, sy2, sz, dx, dy, dz, n, l, t, ton) {
             rows.push({
@@ -1474,10 +1469,9 @@
                 -0.05,
                 -0.7,
                 400,
-                0.024 * hufHaar,
+                0.024,
                 0.005
             );
-            if (hufHaar < 1) Object.assign(rows[rows.length - 1], { anliegend: true, lj: 0.015 * hufHaar });
         });
         // ── Hinterbein-Achsen ──
         var femLen = P.legLen * gliedLaenge(P, "fem") * H,
@@ -1599,10 +1593,9 @@
                 -0.05,
                 -0.7,
                 400,
-                0.024 * hufHaar,
+                0.024,
                 0.005
             );
-            if (hufHaar < 1) Object.assign(rows[rows.length - 1], { anliegend: true, lj: 0.015 * hufHaar });
         });
         // ── Rumpf-Fuzz (Wurzel-Koordinaten — teil "wolf") auf den Rumpf-Stationen des Baus: jede Zeile sitzt auf der
         //    Station, die ihren Körper-Ort trägt (Bauch · Unterbauch · Flanke · Becken · Kruppe), mit deren Ellipsoid —
@@ -1730,6 +1723,12 @@
             0.005,
             "D"
         );
+        // DIE ZONE (fellZone): jede Zeile am Lauf trägt das kurze, dichte, anliegende Haar der Art — Länge × die Zone, ihre
+        // Längen-Streuung `lj` mit (der Ofen legt lj/2 auf l), die Basis auf der Haut; `zone` reicht Länge und Dichte dem Ofen
+        for (var zi = 0; zi < rows.length; zi++) {
+            var zo = rows[zi].teil ? fellZone(P, rows[zi].teil) : null;
+            if (zo) Object.assign(rows[zi], { l: rows[zi].l * zo.lang, lj: 0.015 * zo.lang, anliegend: true, zone: zo });
+        }
         return rows;
     }
 
@@ -3898,8 +3897,8 @@
     // Unterarm oben 67 · Mitte 52 · Vorderfußwurzel 42 · Röhre 29 · Fesselkopf 37 px auf 385 px Lauf; Schienbein 55 · Sprunggelenk 45 ·
     // Röhre 28 · Fesselkopf 35 px auf 495 px; der Fesselkopf sitzt über der Fessel, die zum Huf schmal wird. Die Röhre ist ein
     // Stab gleicher Dicke (zwei Stützen), nie ein Ellipsoid, das in der Mitte schwillt und an den Gelenken zur Knolle abschnürt;
-    // die Haut der Röhre 0,054 des Laufs, das Haar (`haar` × die Fell-Länge der Art: kurz und anliegend) hebt den Umriss auf
-    // 0,072 — beim Alttier ohne Haar am Lauf ist die Haut selbst der Umriss (dasselbe Band, 0,058). `dicke` die Glied-Dicke der Vorlage (der
+    // die Haut der Röhre 0,054 des Laufs, das Haar (die Zone des Fells `fellZone`, ART_GESTALT fell.lauf × die Fell-Länge der Art:
+    // kurz, dicht und anliegend — jede Art trägt es, seit fell1 auch das Raubtier) hebt den Umriss auf 0,072. `dicke` die Glied-Dicke der Vorlage (der
     // Hirsch, ART_GESTALT bein.dicke), `quer` die Breite ÷ Tiefe des Laufs, `ellbogen` der Ellbogen am Brustbein (nie dicker
     // als der Unterarm oben: am Bild steht keine Knolle über ihm; das Alttier ballon 1,57 → 1,42), das Sprunggelenk die letzte
     // Stütze des Schienbeins (am Bild 1,58 × die Röhre), die Sehne darüber verjüngt stetig; `ferse` der Fersenhöcker (Tuber
@@ -3909,7 +3908,6 @@
         dicke: 0.85,
         quer: 0.85,
         ellbogen: 0.05,
-        haar: 0.2,
         ferse: Object.freeze([0.02, 0.022, 0.026]),
         vorn: Object.freeze([[0.06, 0.085], [0.45, 0.066], [1, 0.04]]),
         roehreV: Object.freeze([[0, 0.035], [0.18, 0.028], [0.66, 0.028], [0.84, 0.034], [1, 0.02]]),
@@ -3930,8 +3928,8 @@
     var BEIN_KETTE = Object.freeze({ vorn: Object.freeze(["frU", "frL", "frP"]), hinten: Object.freeze(["hrT", "hrC", "hrP"]) });
     var BEIN_SCHNITT = Object.freeze([0.1, 0.3, 0.5, 0.7, 0.9]);
     // Die Tiefe MIT Fell an einem Schnitt: die Ecken der Fell-Schalen in der Scheibe ±0,02 W um den Schnitt, nahe der Achse (je
-    // Richtung höchstens das Doppelte des Haut-Rings r) — ihre Ausdehnung in u. Die Schalen sind gestapelte Lagen, kein Ring. Trägt
-    // die Stelle kein Haar (das Alttier ohne Schalen am Lauf), ist der Umriss die Haut selbst.
+    // Richtung höchstens das Doppelte des Haut-Rings r) — ihre Ausdehnung in u. Die Schalen sind gestapelte Lagen, kein Ring. Liest
+    // der Schnitt die Haut selbst (S = die Haut), ist der Ring ihr Umriss.
     function fellTiefe(S, c, n, u, r, W) {
         var w = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]],
             a = Infinity,
@@ -5858,7 +5856,7 @@
             kopf: { gross: 1.0, nase: 1.0, ohrForm: "spitz", ohrH: 0.1, ohrB: 0.03, schnauzeL: 1.0, schnauzeB: 1.0, schnauzeH: 1.0,
                 schaedelB: 1.0, schaedelH: 1.0, auge: [214, 160, 40], ganasche: 0, kehle: 1 },
             schwanz: { segs: 8, segL: 0.042, wurzel: 0.034, mitte: 0.045, spitze: 0.024, hang: 0.55, fell: 1.6 },
-            fell: { lang: 1.5 },
+            fell: { lang: 1.5, lauf: 0.25 },
             // Grauwolf: Agouti-Sattel dunkel, Flanken grau-lohfarben, Kehle/Bauch/Wangen cremeweiß, Läufe lohfarben,
             // die Rutenspitze schwarz.
             muster: { basis: [146, 132, 112], ruecken: [86, 80, 72], bauch: [214, 204, 184], beine: [172, 146, 108],
@@ -5875,7 +5873,7 @@
             kopf: { gross: 1.0, nase: 1.0, ohrForm: "spitz", ohrH: 0.15, ohrB: 0.042, schnauzeL: 1.12, schnauzeB: 0.82, schnauzeH: 0.9,
                 schaedelB: 0.92, schaedelH: 0.95, auge: [206, 128, 30], ganasche: 0, kehle: 1 },
             schwanz: { segs: 10, segL: 0.058, wurzel: 0.04, mitte: 0.075, spitze: 0.045, hang: 0.3, fell: 2.4 },
-            fell: { lang: 1.6 },
+            fell: { lang: 1.6, lauf: 0.25 },
             // Rotfuchs: rostrot, Kehle/Brust/Bauch/Wangen weiß, schwarze „Strümpfe", schwarze Ohr-Rücken, weiße
             // Rutenspitze.
             muster: { basis: [186, 88, 34], ruecken: [168, 76, 30], bauch: [236, 228, 212], beine: [46, 34, 28],
@@ -5892,7 +5890,7 @@
             kopf: { gross: 1.45, nase: 0.72, ohrForm: "rund", ohrH: 0.045, ohrB: 0.03, schnauzeL: 0.78, schnauzeB: 1.35, schnauzeH: 1.3,
                 schaedelB: 1.25, schaedelH: 1.0, auge: [62, 38, 20], ganasche: 0, kehle: 1 },
             schwanz: { segs: 2, segL: 0.03, wurzel: 0.035, mitte: 0.035, spitze: 0.025, hang: 0.25, fell: 1.2 },
-            fell: { lang: 2.0 },
+            fell: { lang: 2.0, lauf: 0.6 },
             // Braunbär: dunkelbraun, die Läufe dunkler, der Fang heller, kein heller Bauch.
             muster: { basis: [96, 64, 40], ruecken: [86, 58, 38], bauch: [74, 50, 34], beine: [56, 38, 26],
                 maske: [132, 98, 64], spitze: [96, 64, 40], ohr: [82, 56, 36], spiegel: [96, 64, 40], kehle: [74, 50, 34],
@@ -5908,7 +5906,7 @@
             kopf: { gross: 1.1, nase: 0.9, ohrForm: "blatt", ohrH: 0.16, ohrB: 0.042, schnauzeL: 1.3, schnauzeB: 0.8, schnauzeH: 1.45,
                 schaedelB: 0.85, schaedelH: 0.85, auge: [40, 24, 14], ganasche: 1, kehle: 0.45 },
             schwanz: { segs: 3, segL: 0.034, wurzel: 0.032, mitte: 0.034, spitze: 0.022, hang: 1.15, fell: 0.8 },
-            fell: { lang: 0.9 },
+            fell: { lang: 0.9, lauf: 0.2 },
             // Rothirsch (Fund Radeon 5.12.: „das Fell hat keine Zeichnung, einfarbig orange“): die Decke rotbraun, gedämpft (vorher
             // [156, 92, 50] — unter der Tonkurve orange), der Rücken-Sattel dunkler, Bauch graubeige (nie weiß), Läufe und Gesicht
             // graubraun, der Spiegel um den Wedel rahmgelb, die Kehle dunkel und der Hals des Hirschs dunkelbraun (die Mähne;
@@ -5968,7 +5966,7 @@
             kopf: { gross: 1.15, nase: 0.9, ohrForm: "tuete", ohrH: 0.09, ohrB: 0.03, schnauzeL: 1.8, schnauzeB: 0.85, schnauzeH: 1.5,
                 schaedelB: 0.9, schaedelH: 0.9, auge: [46, 28, 16], ganasche: 1.2, kehle: 0.55, hornL: 0, hornR: 0, hornForm: "", kuhGeweih: 0 },
             schwanz: { segs: 6, segL: 0.05, wurzel: 0.03, mitte: 0.045, spitze: 0.034, hang: 1.3, fell: 2.0 },
-            fell: { lang: 0.7 },
+            fell: { lang: 0.7, lauf: 0.2 },
             muster: { basis: [132, 74, 42], ruecken: [112, 62, 36], bauch: [146, 92, 58], beine: [34, 28, 24],
                 maske: [104, 64, 40], spitze: [28, 22, 18], ohr: [80, 50, 32], spiegel: [132, 74, 42], kehle: [126, 72, 44],
                 maehne: [70, 40, 26, 0], kamm: [26, 20, 16, 1], schweif: [26, 20, 16], aal: [0, 0, 0, 0] },
@@ -5987,7 +5985,7 @@
             kopf: { gross: 1.3, nase: 0.9, ohrForm: "tuete", ohrH: 0.13, ohrB: 0.042, schnauzeL: 1.7, schnauzeB: 0.85, schnauzeH: 1.5,
                 schaedelB: 0.92, schaedelH: 0.92, auge: [46, 28, 16], ganasche: 1.2, kehle: 0.55, hornL: 0, hornR: 0, hornForm: "", kuhGeweih: 0 },
             schwanz: { segs: 6, segL: 0.048, wurzel: 0.028, mitte: 0.04, spitze: 0.03, hang: 1.3, fell: 1.8 },
-            fell: { lang: 0.7 },
+            fell: { lang: 0.7, lauf: 0.2 },
             muster: { basis: [94, 64, 44], ruecken: [80, 54, 38], bauch: [168, 146, 120], beine: [74, 52, 38],
                 maske: [172, 150, 124], spitze: [40, 30, 24], ohr: [70, 48, 36], spiegel: [94, 64, 44], kehle: [120, 92, 70],
                 maehne: [60, 42, 30, 0], kamm: [52, 36, 26, 1], schweif: [44, 32, 24], aal: [60, 42, 30, 0.05] },
@@ -6005,7 +6003,7 @@
             kopf: { gross: 1.4, nase: 0.9, ohrForm: "tuete", ohrH: 0.19, ohrB: 0.055, schnauzeL: 1.6, schnauzeB: 0.88, schnauzeH: 1.5,
                 schaedelB: 0.95, schaedelH: 0.95, auge: [46, 28, 16], ganasche: 1.2, kehle: 0.55, hornL: 0, hornR: 0, hornForm: "", kuhGeweih: 0 },
             schwanz: { segs: 7, segL: 0.05, wurzel: 0.026, mitte: 0.022, spitze: 0.042, hang: 1.4, fell: 1.4 },
-            fell: { lang: 0.9 },
+            fell: { lang: 0.9, lauf: 0.2 },
             muster: { basis: [132, 124, 116], ruecken: [112, 106, 100], bauch: [224, 218, 208], beine: [138, 130, 122],
                 maske: [226, 220, 210], spitze: [52, 48, 44], ohr: [84, 78, 72], spiegel: [132, 124, 116], kehle: [196, 190, 180],
                 maehne: [80, 76, 70, 0], kamm: [70, 64, 60, 1], schweif: [118, 112, 106], aal: [62, 58, 54, 0.07] },
@@ -6025,7 +6023,7 @@
             kopf: { gross: 1.3, nase: 0.9, ohrForm: "tuete", ohrH: 0.17, ohrB: 0.048, schnauzeL: 1.65, schnauzeB: 0.82, schnauzeH: 1.45,
                 schaedelB: 0.9, schaedelH: 0.9, auge: [46, 28, 16], ganasche: 1.2, kehle: 0.55, hornL: 0, hornR: 0, hornForm: "", kuhGeweih: 0 },
             schwanz: { segs: 7, segL: 0.045, wurzel: 0.024, mitte: 0.02, spitze: 0.036, hang: 1.35, fell: 1.2 },
-            fell: { lang: 0.8 },
+            fell: { lang: 0.8, lauf: 0.2 },
             muster: { basis: [178, 124, 80], ruecken: [164, 112, 72], bauch: [236, 228, 214], beine: [230, 222, 206],
                 maske: [234, 226, 212], spitze: [44, 34, 28], ohr: [140, 100, 70], spiegel: [232, 224, 208], kehle: [232, 224, 210],
                 maehne: [110, 80, 56, 0], kamm: [74, 52, 38, 1], schweif: [150, 106, 70], aal: [48, 36, 28, 0.06] },
@@ -6046,7 +6044,7 @@
                 schaedelB: 1.1, schaedelH: 0.95, auge: [40, 26, 16], ganasche: 1.2, kehle: 0.8, hornL: 0.2, hornR: 0.028, hornForm: "rind", kuhGeweih: 0,
                 maul: 1.5, maulB: 1.25, stirn: 1.4, ohrKipp: 1.35, tief: 0.05, senke: 0.45 },
             schwanz: { segs: 9, segL: 0.04, wurzel: 0.026, mitte: 0.016, spitze: 0.036, hang: 1.48, fell: 1.2 },
-            fell: { lang: 0.6 },
+            fell: { lang: 0.6, lauf: 0.2 },
             muster: { basis: [142, 62, 36], ruecken: [124, 54, 32], bauch: [134, 62, 38], beine: [122, 56, 34],
                 maske: [166, 104, 76], spitze: [64, 36, 26], ohr: [130, 60, 36], spiegel: [142, 62, 36], kehle: [134, 60, 36],
                 maehne: [120, 54, 32, 0], kamm: [0, 0, 0, 0], schweif: [118, 54, 32], aal: [0, 0, 0, 0] },
@@ -6068,7 +6066,7 @@
                 schaedelB: 1.3, schaedelH: 1.0, auge: [40, 26, 16], ganasche: 1.2, kehle: 0.8, hornL: 0.16, hornR: 0.03, hornForm: "rind", kuhGeweih: 0,
                 maul: 1.55, maulB: 1.3, stirn: 1.5, ohrKipp: 1.35, tief: 0.06, senke: 0.6 },
             schwanz: { segs: 9, segL: 0.038, wurzel: 0.026, mitte: 0.016, spitze: 0.036, hang: 1.48, fell: 1.2 },
-            fell: { lang: 0.6 },
+            fell: { lang: 0.6, lauf: 0.2 },
             muster: { basis: [34, 30, 28], ruecken: [28, 25, 23], bauch: [42, 38, 35], beine: [30, 27, 25],
                 maske: [46, 41, 38], spitze: [22, 20, 18], ohr: [32, 29, 27], spiegel: [34, 30, 28], kehle: [40, 36, 33],
                 maehne: [30, 27, 25, 0], kamm: [0, 0, 0, 0], schweif: [26, 24, 22], aal: [0, 0, 0, 0] },
@@ -6089,7 +6087,7 @@
             kopf: { gross: 1.3, nase: 1.0, ohrForm: "blatt", ohrH: 0.09, ohrB: 0.04, schnauzeL: 0.8, schnauzeB: 1.5, schnauzeH: 1.6,
                 schaedelB: 1.3, schaedelH: 1.0, auge: [36, 24, 16], ganasche: 1.0, kehle: 0.8, hornL: 0.7, hornR: 0.09, hornForm: "bueffel", kuhGeweih: 0, tief: 0.05, senke: 0.3, maul: 1.7, maulB: 1.5, stirn: 1.6 },
             schwanz: { segs: 8, segL: 0.04, wurzel: 0.026, mitte: 0.016, spitze: 0.03, hang: 1.48, fell: 1.0 },
-            fell: { lang: 0.4 },
+            fell: { lang: 0.4, lauf: 0.2 },
             muster: { basis: [82, 84, 90], ruecken: [66, 68, 74], bauch: [96, 98, 104], beine: [70, 72, 78],
                 maske: [92, 94, 100], spitze: [40, 40, 44], ohr: [72, 74, 80], spiegel: [82, 84, 90], kehle: [88, 90, 96],
                 maehne: [66, 68, 74, 0], kamm: [0, 0, 0, 0], schweif: [60, 62, 68], aal: [0, 0, 0, 0] },
@@ -6108,7 +6106,7 @@
             kopf: { gross: 1.15, nase: 0.95, ohrForm: "blatt", ohrH: 0.11, ohrB: 0.04, schnauzeL: 1.3, schnauzeB: 0.9, schnauzeH: 1.45,
                 schaedelB: 0.9, schaedelH: 0.88, auge: [40, 24, 14], ganasche: 1, kehle: 0.5, hornL: 0, hornR: 0, hornForm: "", kuhGeweih: 0.5 },
             schwanz: { segs: 3, segL: 0.034, wurzel: 0.034, mitte: 0.036, spitze: 0.024, hang: 1.1, fell: 0.9 },
-            fell: { lang: 1.3 },
+            fell: { lang: 1.3, lauf: 0.2 },
             muster: { basis: [116, 98, 80], ruecken: [90, 76, 64], bauch: [214, 206, 190], beine: [84, 70, 58],
                 maske: [104, 90, 76], spitze: [226, 220, 206], ohr: [104, 88, 74], spiegel: [226, 220, 206], kehle: [214, 206, 190],
                 maehne: [210, 202, 186, 0.6], kamm: [0, 0, 0, 0], schweif: [226, 220, 206], aal: [0, 0, 0, 0] },
@@ -6279,6 +6277,31 @@
     // GESETZ rechnet der Ofen). Reine Mathe (MESHFREI §8): Lab und Welt lesen dieselbe Farbe.
     var BEIN_UNTEN = Object.freeze({ flL: 1, flP: 1, frL: 1, frP: 1, hlC: 1, hlP: 1, hrC: 1, hrP: 1 });
     var BEIN_OBEN = Object.freeze({ flU: 1, frU: 1, hlT: 1, hrT: 1, legFL: 1, legFR: 1, legHL: 1, legHR: 1 });
+    // DIE ZONE DES FELLS (fell1, die Haarlänge als Funktion der Lage am Leib): unter Ellbogen und Knie (BEIN_UNTEN — dieselben
+    // Läufe wie das Muster) trägt jede Art kurzes, DICHTES, anliegendes Haar — `fell.lauf` der Art × die Länge ihrer Zeile, die
+    // Dichte `dicht` × der Median des Haar-Rasters (der Ofen, TIER_FELL: das Raster bleibt das der Lab-Strähnen). Quelle: NPS North
+    // Cascades „Wolf Description and Biology“ (das Winterfell 2,5 in ≈ 63 mm dick, Grannen bis 5 in ≈ 127 mm am Rumpf) gegen das
+    // Commons-Foto „Wolves of Brookfield“ (CC BY 2.0, der stehende Wolf: Lauf glatt, Haar ≈ ein Fünftel der Rumpf-Decke) — Band
+    // Lauf ÷ Rumpf 0,15–0,3; das Huftier 0,2 (der Stand von HUF_LAUF.haar, gtx-reh-gestalt), der Bär 0,6 (zottige Läufe). Bis fell1
+    // trugen Wolf, Fuchs und Bär am Lauf die Länge des Rumpfs (Lauf ÷ Rumpf 1,0–1,1) bei einem Zehntel bis einem Viertel der Dichte —
+    // die Locke war unsichtbar, die Wolle lag als glatte Wurst um den Lauf: das Bild las nackte Haut. Das Raster der Locke folgt
+    // der Länge (der Ofen: Haar-Zellen ÷ `lang`): jedes Haar ist etwa vier Zellen lang wie am Rumpf (fellSchaleBild) — mit dem Raster
+    // des Rumpfs lag eine Locke des kurzen Laufs halb so breit wie der Lauf und zeichnete Streifen. Nie null: eine Art mit Fell
+    // ohne Länge am Lauf bricht beim Namen.
+    var FELL_ZONE = Object.freeze({ lauf: Object.freeze({ dicht: 1 }) });
+    function fellZone(P, teil) {
+        if (!BEIN_UNTEN[teil]) return null;
+        var lang = artGestalt(P).fell.lauf;
+        if (!(lang > 0)) throw new Error("fellZone: die Art trägt am Lauf (" + teil + ") kein Haar — fell.lauf " + lang);
+        return { lang: lang, dicht: FELL_ZONE.lauf.dicht };
+    }
+    // DER SELBSTTEST „kein Lauf mit Länge 0“ (fell1): beim Laden des Buchs, an jedem Leser (Welt, Studio, node) — jede Art der
+    // Tafel trägt am Rumpf und am Lauf Haar; `artGestalt` mischt die Arten konvex, also trägt auch jede Mischung Haar am Lauf
+    for (var fzId in ART_GESTALT) {
+        var fz = ART_GESTALT[fzId].fell;
+        if (!(fz && fz.lang > 0 && fz.lauf > 0)) throw new Error("ART_GESTALT." + fzId + ".fell: kein Haar am Lauf (lang " + (fz && fz.lang) + ", lauf " + (fz && fz.lauf) + ")"); // prettier-ignore
+        Object.freeze(fz);
+    }
     // DAS FLECKENKLEID JE PIXEL (Karte 2 leben.tiere.lebenszyklus#2): die Flecken liegen in einem RASTER je Seite des Rumpfs, das
     // ein Shader in wenigen Schritten auswertet — der Ofen schreibt je Ecke nur die Lage im Raster (`kleidLage` → das Attribut
     // aKleid), der Stoff rechnet den Fleck je Pixel (`kleidFeld`; die Welt stamm/studio-stoff.js, das Labor worlds/tetrapoda GLSL,
@@ -8339,6 +8362,8 @@
         STAND_POSE: STAND_POSE,
         VERHALTEN: VERHALTEN,
         fellStreu: fellStreu,
+        fellZone: fellZone,
+        FELL_ZONE: FELL_ZONE,
         TREFFER_ZONE: TREFFER_ZONE,
         trefferZone: trefferZone,
         AUGE_BALL: AUGE_BALL,

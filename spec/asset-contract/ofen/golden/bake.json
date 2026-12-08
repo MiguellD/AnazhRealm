@@ -172,9 +172,9 @@
   },
   "wolf-L0|fellSchale|wolf": {
    "meshes": 1,
-   "verts": 13064,
-   "tris": 26084,
-   "sha256": "49249e973ae393000a4160dcf5e873bf921b72425bede5eb03e5e852049db448"
+   "verts": 25744,
+   "tris": 30144,
+   "sha256": "7772fbf5d5771f80ac2560c4cf9a4b0c68fb086b5bcc915f52f3794f08f41ba3"
   },
   "wolf-L0|gelenk|wolf": {
    "sha256": "4f97437e09ba060e40d214ffd368dd234c96d6a6c141b2843f23bb26df97ef6c"
@@ -610,9 +610,9 @@
   },
   "fox-L0|fellSchale|wolf": {
    "meshes": 1,
-   "verts": 13450,
-   "tris": 26856,
-   "sha256": "763aa94cc71a3540644fcfde94c153eae80278dc706ebffefe73e9ead9c3eef5"
+   "verts": 24435,
+   "tris": 30736,
+   "sha256": "dca6feebff02c353bae8f163dc03ff3bb01b17fbc3a26e2693f615a9e514673d"
   },
   "fox-L0|gelenk|wolf": {
    "sha256": "4f97437e09ba060e40d214ffd368dd234c96d6a6c141b2843f23bb26df97ef6c"
@@ -1030,9 +1030,9 @@
   },
   "bear-L0|fellSchale|wolf": {
    "meshes": 1,
-   "verts": 14334,
-   "tris": 28624,
-   "sha256": "4b91eace6e0250420afc31fc95295d03a4e22f2e21163ab1792599bab5f6a1ba"
+   "verts": 31234,
+   "tris": 34314,
+   "sha256": "9edc30deee1165c09cc2c0e5b44c73bbdc606ad32ee5523a96f83fb0dfc9e11a"
   },
   "bear-L0|gelenk|wolf": {
    "sha256": "4f97437e09ba060e40d214ffd368dd234c96d6a6c141b2843f23bb26df97ef6c"
@@ -1372,9 +1372,9 @@
   },
   "deer-L0|fellSchale|wolf": {
    "meshes": 1,
-   "verts": 11177,
-   "tris": 22220,
-   "sha256": "f240e80e0034e7f70a37237882e8f99def350d9e0edde48a4f7eca52f5a45c1d"
+   "verts": 20677,
+   "tris": 25799,
+   "sha256": "3f4d61847859e6c43583474e76b90042c23ce22d17cc68024dccd2a01ac86909"
   },
   "deer-L0|gelenk|wolf": {
    "sha256": "4f97437e09ba060e40d214ffd368dd234c96d6a6c141b2843f23bb26df97ef6c"
@@ -1714,9 +1714,9 @@
   },
   "reh-L0|fellSchale|wolf": {
    "meshes": 1,
-   "verts": 11117,
-   "tris": 22100,
-   "sha256": "0b9cbc51573e918565e5932c316d99aa8377b3b3574b54b6539aa065aab2dda3"
+   "verts": 20622,
+   "tris": 25673,
+   "sha256": "a85d6414dd3cfbea583b04c431bacd683fefb4f998fd21796ee2257ba4c05851"
   },
   "reh-L0|gelenk|wolf": {
    "sha256": "4f97437e09ba060e40d214ffd368dd234c96d6a6c141b2843f23bb26df97ef6c"
@@ -2086,9 +2086,9 @@
   },
   "wildschwein-L0|fellSchale|wolf": {
    "meshes": 1,
-   "verts": 14078,
-   "tris": 28112,
-   "sha256": "6ee4a37e1a586a19b6753ea0010ecd8c2a655bbd8e0b6058a5fac413979ad453"
+   "verts": 30898,
+   "tris": 33922,
+   "sha256": "71dfbf3eb47ddb0386e2265db31115986fd6010fb46929c63d0a7927383c2611"
   },
   "wildschwein-L0|gelenk|wolf": {
    "sha256": "4f97437e09ba060e40d214ffd368dd234c96d6a6c141b2843f23bb26df97ef6c"
@@ -2416,9 +2416,9 @@
   },
   "pferd-L0|fellSchale|wolf": {
    "meshes": 1,
-   "verts": 11021,
-   "tris": 21928,
-   "sha256": "2093cd87fde8568437789c8b2b5885780fc023daa477ea7f2922d9ac678265ce"
+   "verts": 16946,
+   "tris": 24346,
+   "sha256": "b1b84355de0f0a258ff809fed5632b20549563b2c9bec83d062c8818553baa56"
   },
   "pferd-L0|gelenk|wolf": {
    "sha256": "4f97437e09ba060e40d214ffd368dd234c96d6a6c141b2843f23bb26df97ef6c"
@@ -2764,9 +2764,9 @@
   },
   "maultier-L0|fellSchale|wolf": {
    "meshes": 1,
-   "verts": 10858,
-   "tris": 21532,
-   "sha256": "63423f2648caf96c80b42e4de2d762a7991cf5b9ed9934ab584b17263ecb7e74"
+   "verts": 16523,
+   "tris": 23588,
+   "sha256": "8bad7df2f1c4c790fab85acf3cc768416c495d7619da13b15726c83f309307de"
   },
   "maultier-L0|gelenk|wolf": {
    "sha256": "4f97437e09ba060e40d214ffd368dd234c96d6a6c141b2843f23bb26df97ef6c"
@@ -3112,9 +3112,9 @@
   },
   "esel-L0|fellSchale|wolf": {
    "meshes": 1,
-   "verts": 10354,
-   "tris": 20544,
-   "sha256": "11e65e0f8928f6f114628c8e8f6434213b7ee7997359e5a2650515271a3be32a"
+   "verts": 15504,
+   "tris": 22712,
+   "sha256": "ff567c04ab981d19cd17d7f93ae308813ee962a620d3c82ea741f1ac4855ed1b"
   },
   "esel-L0|gelenk|wolf": {
    "sha256": "4f97437e09ba060e40d214ffd368dd234c96d6a6c141b2843f23bb26df97ef6c"
@@ -3466,9 +3466,9 @@
   },
   "onager-L0|fellSchale|wolf": {
    "meshes": 1,
-   "verts": 10482,
-   "tris": 20760,
-   "sha256": "6b22a0b75fd3460d9daf308a1d57b6dfa2d32204dd2078492b2231c444993385"
+   "verts": 16267,
+   "tris": 23041,
+   "sha256": "dab5b1197349f305a34f2f96c27c0f5169e95f1c62353203bda6769a387bfb9c"
   },
   "onager-L0|gelenk|wolf": {
    "sha256": "4f97437e09ba060e40d214ffd368dd234c96d6a6c141b2843f23bb26df97ef6c"
@@ -3716,12 +3716,6 @@
    "tris": 80,
    "sha256": "00b0f5e561e84ad7bda48874f9a7df1c71637be31a1a699ab7cd37f0c90737e7"
   },
-  "rind-L0|fell|hlP": {
-   "meshes": 1,
-   "verts": 63,
-   "tris": 80,
-   "sha256": "08bac8755bba72b27df51421d79f4d508da641d28977033d296fd7ab6fb9dfad"
-  },
   "rind-L0|klaue|hlP": {
    "meshes": 1,
    "verts": 302,
@@ -3734,12 +3728,6 @@
    "tris": 80,
    "sha256": "00b0f5e561e84ad7bda48874f9a7df1c71637be31a1a699ab7cd37f0c90737e7"
   },
-  "rind-L0|fell|hrP": {
-   "meshes": 1,
-   "verts": 63,
-   "tris": 80,
-   "sha256": "08bac8755bba72b27df51421d79f4d508da641d28977033d296fd7ab6fb9dfad"
-  },
   "rind-L0|klaue|hrP": {
    "meshes": 1,
    "verts": 302,
@@ -3748,33 +3736,33 @@
   },
   "rind-L0|fell|headGroup": {
    "meshes": 1,
-   "verts": 2858,
-   "tris": 5624,
-   "sha256": "7735b1c5f76411d682d59ff1c562ae1365630e9aa7b8b4f2e4232e76e4ded6bc"
+   "verts": 3114,
+   "tris": 6136,
+   "sha256": "047ade0dfc000bae9096d0651ff14324243351d28c50261e0d7c1bea5d2dd1e5"
   },
   "rind-L0|zahnfleisch|headGroup": {
    "meshes": 1,
    "verts": 88,
    "tris": 120,
-   "sha256": "7a797ac34a7aeafba65d347de295c44ce99bd34316fff3f84cd77431eab7c261"
+   "sha256": "7339c19329e8e00e458d9b1a12cd1779e687143b8b37634365d35a742a820954"
   },
-  "rind-L0|nase|headGroup": {
+  "rind-L0|ballen|headGroup": {
    "meshes": 1,
-   "verts": 80,
-   "tris": 108,
-   "sha256": "1c84d9b3d6e0792b121dcf8a649e414ea99b9c725191fcb8481d695f039aa0f1"
+   "verts": 117,
+   "tris": 168,
+   "sha256": "acdf3363e1031c5ac06e42f65f7a02f9a96ad9b2775139750a40b18df6d29106"
   },
   "rind-L0|dunkel|headGroup": {
    "meshes": 1,
    "verts": 814,
    "tris": 720,
-   "sha256": "88a84942946b8e64ea816456160c18369911dcb2c5cd0592e9f1b1637f4d1bb7"
+   "sha256": "12bf0d606448925228c5c9d7ed7c6c7aa4ff9f67089b042741f1eb26f804e4a3"
   },
   "rind-L0|zahnfleisch|jawGroup": {
    "meshes": 1,
    "verts": 70,
    "tris": 90,
-   "sha256": "f1b4a58335051f08ace810c020d23578f948e51044e8918c9e3a0ec13b088cfa"
+   "sha256": "22ba951d471e0dfbeb90848231fad5914be9d88c5d30f12befc6d875cad57002"
   },
   "rind-L0|zahn|jawGroup": {
    "meshes": 1,
@@ -3784,69 +3772,69 @@
   },
   "rind-L0|fell|jawGroup": {
    "meshes": 1,
-   "verts": 908,
-   "tris": 1812,
-   "sha256": "5ae5f2dcbe2a5651c34c88f1493bfb6f05ca41f2be29aca5f9e840cd94903c02"
+   "verts": 1014,
+   "tris": 2024,
+   "sha256": "4a91adf4d99d0b6deac3e42c423f24fa88e00d38c60c470d5925418ca014698d"
   },
   "rind-L0|tierauge|headGroup": {
    "meshes": 1,
    "verts": 126,
    "tris": 160,
-   "sha256": "5074c03e81fb8e5b6cf1058805b5019ca9f698c98bd79dd17fdde23e99dac563"
+   "sha256": "6d120d4cbfd3c4c5c0466eecfdf1bd73ee1119ee1132b87310910b7c64634d73"
   },
   "rind-L0|pupille|headGroup": {
    "meshes": 1,
    "verts": 126,
    "tris": 160,
-   "sha256": "044f5ef4bb53a3828ae73493beadf64e43dd0ff1191945433e173ba33fdce4dd"
+   "sha256": "c4339b973571cb1011cf80ceb63284c4137afb42723ade41ea88cbe46fb49dc8"
   },
   "rind-L0|fell|lidTL": {
    "meshes": 1,
    "verts": 70,
    "tris": 90,
-   "sha256": "0293254adfc9a21e5eacba794af9098b555110b909b87bf38950782b5240dcf7"
+   "sha256": "f9a8ca581bcb5dc771f93ce6639809f2108157a01320a4872cc649a7a84ca0f2"
   },
   "rind-L0|fell|lidTR": {
    "meshes": 1,
    "verts": 70,
    "tris": 90,
-   "sha256": "b20b466e493bfb0ce29be5f6f2ffffd7303355c79dc41b7c213ad167b4ed2226"
+   "sha256": "21e91b4a2a84f3592664ea77a383cadb8cd6ea03fa8e1847c759725d9e3bf6b5"
   },
   "rind-L0|fell|earL": {
    "meshes": 1,
    "verts": 140,
    "tris": 208,
-   "sha256": "7919eafda3fc7d18530bbd96aa561f2bdf6a345f826fda889ceb76e10a08df56"
+   "sha256": "c1d4af70f2cac70c8c06897fe0dee05b54fd0602fd486a53f9a0de1b103d2463"
   },
   "rind-L0|zahnfleisch|earL": {
    "meshes": 1,
    "verts": 130,
    "tris": 192,
-   "sha256": "9dc9dbc483c499cd9042a3a7acf556a2b5f300577307cab0378523837f344882"
+   "sha256": "b8e4119f37afc268f8137929bef524076c880ad9bbc54ab1a519a543a54c7a1c"
   },
   "rind-L0|fell|earR": {
    "meshes": 1,
    "verts": 140,
    "tris": 208,
-   "sha256": "dd8233cd7be2e7642da5fad12a4e9462dd6c5988047b686129439579cd99741a"
+   "sha256": "29ab7564d4ecbe4e74af220b7ebd16f56d04f12b709bbe9350bb12958e04df5e"
   },
   "rind-L0|zahnfleisch|earR": {
    "meshes": 1,
    "verts": 130,
    "tris": 192,
-   "sha256": "30995c760e7badcacd9e09a1cb88b14163e46cf764cc5ee9e3ab5f28ae7ce5e9"
+   "sha256": "4c5b47906f0d3f4a6dc7a57b5fa03b9059a0eae215992a9170438d2eeb9eb89b"
   },
   "rind-L0|fell|wolf": {
    "meshes": 1,
-   "verts": 6102,
-   "tris": 12200,
-   "sha256": "bf30c7eade48bc918002268ef21b6c6e27c889f3e5866c10bb9fdfdcd50ec2bc"
+   "verts": 6248,
+   "tris": 12492,
+   "sha256": "c77435cf97c920e87b21f6631daa27942bfab5f81ce1e3c5263eeaddd50c78b0"
   },
   "rind-L0|fellSchale|wolf": {
    "meshes": 1,
-   "verts": 10359,
-   "tris": 20564,
-   "sha256": "6d47515e01b28d0ce3e238e95f3d5d7e11afdecc80665598b340fb3cc29d26a9"
+   "verts": 15784,
+   "tris": 23517,
+   "sha256": "2c084f97f027aa969f26718ae237100f3a1576f7ac5d08dff02035a3df10d509"
   },
   "rind-L0|gelenk|wolf": {
    "sha256": "4f97437e09ba060e40d214ffd368dd234c96d6a6c141b2843f23bb26df97ef6c"
@@ -3903,22 +3891,22 @@
    "sha256": "adbbea96b55a6de163499e248936381805beb45ce011f9d6609a3335bc6a05dd"
   },
   "rind-L0|gelenk|headGroup": {
-   "sha256": "6189bb1cd84b8391da3ab6e24aba49c853212b4d78646455562496aaccbad1b1"
+   "sha256": "69dffa9902ea49ecde2029a74af3006197c14535822da05163ce71dd4c459389"
   },
   "rind-L0|gelenk|jawGroup": {
-   "sha256": "6e41b3662254cc642f09b1d998a79e59f2c989fab26c46c0ac4a6f3e66091889"
+   "sha256": "09c30286b02d391f834a7e2519474b5bc5a3350cdb1c274ca1ee22c49ddc8d29"
   },
   "rind-L0|gelenk|earL": {
-   "sha256": "111e4e236fe5dea8529147dd9cb7d21c9b03811f005f7928a2bb7bc62f78b8c1"
+   "sha256": "687c8199a6d664ec8d1165205ae94499dbf57ce9973dc6fb83be630f24bb2533"
   },
   "rind-L0|gelenk|earR": {
-   "sha256": "387d2487e051f3f5336afca735f19bf37f7f4cc0262f83a03949ecbf5049bebd"
+   "sha256": "7740ec1cd451b4219349716002fde47098095798cdbb57150320fe4a6cdcae84"
   },
   "rind-L0|gelenk|lidTL": {
-   "sha256": "0cd2e3f4d76fbac62bbe2baa843a9365f1d5816577685a1500273473afe51b6e"
+   "sha256": "fd23d16b6a4dcd9ad944b922504d6ab3e97afab1904a7e7832d9adf2f5510c96"
   },
   "rind-L0|gelenk|lidTR": {
-   "sha256": "e3ef885998f3555ccca840211bb7fbc20c820be199b1209b154ee66927883413"
+   "sha256": "77918a59e996006cc6bdb550a2ba6751ecf2ed2b5897e0d04ee442fc0b79daf0"
   },
   "rind-L0|gelenk|tailRoot": {
    "sha256": "0be424d350cae642aa2bd76eb74d8d08229372075e1e2aa37f61acf7d1a0240a"
@@ -3951,37 +3939,31 @@
    "sha256": "27f68598294c210dbe1e7f59651f109c08fb8ba0582f36dbd358d9290d48d22e"
   },
   "rind-L0|beipack": {
-   "sha256": "cfd404bf024a45b33634acbd440b1a238f402152568b8599d0b65655e0cc20a7"
+   "sha256": "6645eccf721e1944e6b59a3afaaa678a654d465e2f0d44259a31e167cd6cbde4"
   },
   "rind-L1|fell|wolf": {
    "meshes": 1,
-   "verts": 2692,
-   "tris": 4328,
-   "sha256": "f16f7ef233b8a9c83afa7715dfcaeadf8975e4e523acc031b392b1b4f5c4e38e"
-  },
-  "rind-L1|nase|wolf": {
-   "meshes": 1,
-   "verts": 30,
-   "tris": 30,
-   "sha256": "6564e3d94a053d77650788b079a2a19b90aadf5da877e6c55a2638687325ceb4"
+   "verts": 2579,
+   "tris": 4288,
+   "sha256": "e94616965d1cb648286e8b08df6576412f96776c06e57021842be2eb48214627"
   },
   "rind-L1|dunkel|wolf": {
    "meshes": 1,
    "verts": 440,
    "tris": 312,
-   "sha256": "2eb63ce5c47a413215f15da7672b37c494737d55ed386b8f1f6dc1d9bb69e178"
+   "sha256": "1f8ae43eefc1a82b18e27adbc3c0de00ff0925ce0ec11c99a4c6e2f8f7abdc5d"
   },
   "rind-L1|tierauge|wolf": {
    "meshes": 1,
    "verts": 60,
    "tris": 60,
-   "sha256": "0043b8a77b2511375018e090d41e4af990a3bbeec4c574dd74fa1f3425eee7af"
+   "sha256": "645b77e14b7fd3f52b90f324768d1b10acb4b526b431538c26bbbb81fcf349bf"
   },
   "rind-L1|pupille|wolf": {
    "meshes": 1,
    "verts": 60,
    "tris": 60,
-   "sha256": "20e27fc4c26bac74edaf2bbe19401c82c87de2fd70674d2e91be2cd7e4750e3d"
+   "sha256": "bb4695de5c3316cf715da06aac5051b349171611d94471141da104404dce877c"
   },
   "rind-L1|gelenk|wolf": {
    "sha256": "4f97437e09ba060e40d214ffd368dd234c96d6a6c141b2843f23bb26df97ef6c"
@@ -4038,22 +4020,22 @@
    "sha256": "adbbea96b55a6de163499e248936381805beb45ce011f9d6609a3335bc6a05dd"
   },
   "rind-L1|gelenk|headGroup": {
-   "sha256": "6189bb1cd84b8391da3ab6e24aba49c853212b4d78646455562496aaccbad1b1"
+   "sha256": "69dffa9902ea49ecde2029a74af3006197c14535822da05163ce71dd4c459389"
   },
   "rind-L1|gelenk|jawGroup": {
-   "sha256": "6e41b3662254cc642f09b1d998a79e59f2c989fab26c46c0ac4a6f3e66091889"
+   "sha256": "09c30286b02d391f834a7e2519474b5bc5a3350cdb1c274ca1ee22c49ddc8d29"
   },
   "rind-L1|gelenk|earL": {
-   "sha256": "111e4e236fe5dea8529147dd9cb7d21c9b03811f005f7928a2bb7bc62f78b8c1"
+   "sha256": "687c8199a6d664ec8d1165205ae94499dbf57ce9973dc6fb83be630f24bb2533"
   },
   "rind-L1|gelenk|earR": {
-   "sha256": "387d2487e051f3f5336afca735f19bf37f7f4cc0262f83a03949ecbf5049bebd"
+   "sha256": "7740ec1cd451b4219349716002fde47098095798cdbb57150320fe4a6cdcae84"
   },
   "rind-L1|gelenk|lidTL": {
-   "sha256": "0cd2e3f4d76fbac62bbe2baa843a9365f1d5816577685a1500273473afe51b6e"
+   "sha256": "fd23d16b6a4dcd9ad944b922504d6ab3e97afab1904a7e7832d9adf2f5510c96"
   },
   "rind-L1|gelenk|lidTR": {
-   "sha256": "e3ef885998f3555ccca840211bb7fbc20c820be199b1209b154ee66927883413"
+   "sha256": "77918a59e996006cc6bdb550a2ba6751ecf2ed2b5897e0d04ee442fc0b79daf0"
   },
   "rind-L1|gelenk|tailRoot": {
    "sha256": "0be424d350cae642aa2bd76eb74d8d08229372075e1e2aa37f61acf7d1a0240a"
@@ -4086,61 +4068,61 @@
    "sha256": "27f68598294c210dbe1e7f59651f109c08fb8ba0582f36dbd358d9290d48d22e"
   },
   "rind-L1|beipack": {
-   "sha256": "7495d54d93f4f8ee7ea3342df5c18e768b9210733a1ad52e536b3696a351c063"
+   "sha256": "fe4e40a8fe6382ca1b4f5351f784f7612aef4534d64288c1487fd56f213fd0dd"
   },
   "wasserbueffel-L0|klaue|flP": {
    "meshes": 1,
    "verts": 302,
    "tris": 400,
-   "sha256": "377a748404316448f84692586fc77910b2b3d142f40acb4cbfd870ef1e073f83"
+   "sha256": "12832fb5652944ba2c57288327ad7efa52ed86bd9cf33d12265b2894f5fa60dc"
   },
   "wasserbueffel-L0|klaue|frP": {
    "meshes": 1,
    "verts": 302,
    "tris": 400,
-   "sha256": "377a748404316448f84692586fc77910b2b3d142f40acb4cbfd870ef1e073f83"
+   "sha256": "12832fb5652944ba2c57288327ad7efa52ed86bd9cf33d12265b2894f5fa60dc"
   },
   "wasserbueffel-L0|klaue|hlP": {
    "meshes": 1,
    "verts": 302,
    "tris": 400,
-   "sha256": "320312aeca32bf18290bf807774d79a9b8b17edd7554d02a9853e48051cb2875"
+   "sha256": "d43b7d1dcee03e0732c16deef9788358939500d6c40d18813b40c0e4a32c02b4"
   },
   "wasserbueffel-L0|klaue|hrP": {
    "meshes": 1,
    "verts": 302,
    "tris": 400,
-   "sha256": "320312aeca32bf18290bf807774d79a9b8b17edd7554d02a9853e48051cb2875"
+   "sha256": "d43b7d1dcee03e0732c16deef9788358939500d6c40d18813b40c0e4a32c02b4"
   },
   "wasserbueffel-L0|fell|headGroup": {
    "meshes": 1,
-   "verts": 2722,
-   "tris": 5352,
-   "sha256": "60dcdb194bf1bc2ca0535325fde4f734282e1f6541572e67a91dd8f339a59c75"
+   "verts": 3489,
+   "tris": 6888,
+   "sha256": "bd5147c82918aafba78e27283148c22c0b6bd5043d06c8546eb012f0d056f0ff"
   },
   "wasserbueffel-L0|zahnfleisch|headGroup": {
    "meshes": 1,
    "verts": 88,
    "tris": 120,
-   "sha256": "7fecdaea24781860c6128bf3ab30faae33e73922614ab3fc28bd0f8bcde0ea59"
+   "sha256": "ff3a0b5ff9386d6f2258d81dc848214c35dc221355bf96ace8eb0e8005a41c0a"
   },
-  "wasserbueffel-L0|nase|headGroup": {
+  "wasserbueffel-L0|ballen|headGroup": {
    "meshes": 1,
-   "verts": 80,
-   "tris": 108,
-   "sha256": "b472349d6d3b391fb7e17769b8861df41704c6903d82a4dd129605dfb55c916d"
+   "verts": 165,
+   "tris": 252,
+   "sha256": "122b2af1b9484da31a71d24823bf8b364be0c7918fa29235a557ad7c9e048bad"
   },
   "wasserbueffel-L0|dunkel|headGroup": {
    "meshes": 1,
-   "verts": 814,
-   "tris": 720,
-   "sha256": "372d46162ef08b1ed48924c569ab0c014958ba18fd456c827396f2e4693f9e22"
+   "verts": 1070,
+   "tris": 880,
+   "sha256": "58762dd9bfa306be927ba1a5337bc3b14fca39a790dabed135e88a2974f9c168"
   },
   "wasserbueffel-L0|zahnfleisch|jawGroup": {
    "meshes": 1,
    "verts": 70,
    "tris": 90,
-   "sha256": "8b1fd0e6a5511e92cec2b4872d951bfc2a00f27ffd37a35372bfa2af107b3866"
+   "sha256": "f253c583d224a09041416784cf3a42a3bcc03fae68b52d0b5e14e671e157260f"
   },
   "wasserbueffel-L0|zahn|jawGroup": {
    "meshes": 1,
@@ -4150,303 +4132,297 @@
   },
   "wasserbueffel-L0|fell|jawGroup": {
    "meshes": 1,
-   "verts": 908,
-   "tris": 1812,
-   "sha256": "2c30301030499fc7b82bcafc24041bfed014116e8edbeeee94752adbd22308d1"
+   "verts": 894,
+   "tris": 1784,
+   "sha256": "4650d35e236710e082367873daf771136ecad55de6ffec4d724b90389990e087"
   },
   "wasserbueffel-L0|tierauge|headGroup": {
    "meshes": 1,
    "verts": 126,
    "tris": 160,
-   "sha256": "8de8053abc05a61ceb1615961fb9f25661f883a4df6ebf164e54cbadfa9f1e5f"
+   "sha256": "93a2ef2061e1d4566f2c09dd6834d31fba4b6f8114a73f1f1a52e3b6233dc43a"
   },
   "wasserbueffel-L0|pupille|headGroup": {
    "meshes": 1,
    "verts": 126,
    "tris": 160,
-   "sha256": "ea3b140d95056b10966f460b5bba85f657b0d8e42e1f71b5a2a0d547e94e98d0"
+   "sha256": "fb44c5ffd8335170c23420fedf514cd7751df860239b81112dff890b4acd759f"
   },
   "wasserbueffel-L0|fell|lidTL": {
    "meshes": 1,
    "verts": 70,
    "tris": 90,
-   "sha256": "5a2093250c7f5ade1d41153a9cc0f96e30a6aa5c0f555ab53ff53f678b7a88c4"
+   "sha256": "9ee109582b6f01bf7ab2110e5e109dff453aceabc263f5c1d7f994ed3ba09f12"
   },
   "wasserbueffel-L0|fell|lidTR": {
    "meshes": 1,
    "verts": 70,
    "tris": 90,
-   "sha256": "95aa4577941462d98dbc0c1aab6e24414628f74c09b3fe05361b581771124a9a"
+   "sha256": "2c34b4a3681b23ed2b67f75f303eebbc36ac03374ef466a4f2f360dbc18d417c"
   },
   "wasserbueffel-L0|fell|earL": {
    "meshes": 1,
    "verts": 140,
    "tris": 208,
-   "sha256": "a70349ac602e1645043bd82665b238bcf0e22f267e83bef7e79979517ff3db88"
+   "sha256": "089e7347e36eb6e083cced4155e529528d4b373bbbd58e0861e5d8a48f1c9153"
   },
   "wasserbueffel-L0|zahnfleisch|earL": {
    "meshes": 1,
    "verts": 130,
    "tris": 192,
-   "sha256": "fc46cdc800cf63aa616ff8ff1ae8a9541bf6cab3756d9350971dd5d7238e17df"
+   "sha256": "4d20861841e4dd41a5b2057d44edc14ff6949b4b625542eb45ecda00f5b9680c"
   },
   "wasserbueffel-L0|fell|earR": {
    "meshes": 1,
    "verts": 140,
    "tris": 208,
-   "sha256": "3e47a498380ee6eb9032ebfca78964ce8978f1c1e54504143633af3ec9d1071e"
+   "sha256": "e195635aac2a95f5d1032480561393b8c61284b0e733f7beda5e3e93556538f8"
   },
   "wasserbueffel-L0|zahnfleisch|earR": {
    "meshes": 1,
    "verts": 130,
    "tris": 192,
-   "sha256": "f148cb5772fad371448066a755efd689fc1f70a6ae04052d7cd093bd5358256c"
+   "sha256": "5ff3c232642d374dca67150dd765a414c8f2af7e274c255c0ece8b158fb529d3"
   },
   "wasserbueffel-L0|fell|wolf": {
    "meshes": 1,
-   "verts": 6084,
-   "tris": 12164,
-   "sha256": "80a8efeb447bc5765ac2c9f0df5c0a3166148b018b4909659a0f5fbe4fce16ce"
+   "verts": 6864,
+   "tris": 13724,
+   "sha256": "a25945f9788df0b17d7a01e0fee9efbea485d9c88495cc5500d6c0c0fdef60b9"
   },
   "wasserbueffel-L0|fellSchale|wolf": {
    "meshes": 1,
-   "verts": 10186,
-   "tris": 20188,
-   "sha256": "d90b7792aa3c4fed4bfc81b4fd921bbff1aef3db20ef90aeb19db2b2a0699bda"
+   "verts": 19586,
+   "tris": 26227,
+   "sha256": "10aff715c294314b0fe6129828a73996678cdf5376c34bb5898b66c2ed658f2a"
   },
   "wasserbueffel-L0|gelenk|wolf": {
    "sha256": "4f97437e09ba060e40d214ffd368dd234c96d6a6c141b2843f23bb26df97ef6c"
   },
   "wasserbueffel-L0|gelenk|legFL": {
-   "sha256": "d817dd8e607ecf1d9f26c661e7abb985ab8359907bee025b5b1bf2ea806eadff"
+   "sha256": "e4446f6787612302b5d86e5d5549969ecf60b8f49fb83edd09d55da0901d5bc9"
   },
   "wasserbueffel-L0|gelenk|legFR": {
-   "sha256": "86d60f747fecb1c4ce1d066bd7b84f8eb26e403082491168df9dc1a4e6f3f469"
+   "sha256": "fe5b6e541b17fe4ede7ad06a179c1213666a37fe8d5099ce3cd468f0b7c665df"
   },
   "wasserbueffel-L0|gelenk|legHL": {
-   "sha256": "0822869e9558efaad4a8822fa1f8ce8e2a931739275894ebda8c81af890c4c9f"
+   "sha256": "212a0e797d5f8c109ef297530ec7d44ab89643c9eab60b82286ae3f7a77d94a7"
   },
   "wasserbueffel-L0|gelenk|legHR": {
-   "sha256": "64ad069a4e6b376ced267a0cf0518e11c1d77999b71f55b9d0001afef568bf6d"
+   "sha256": "5f2097d9ae493305302ec2e251f69dbb4ff2e82dcce6449ac9dedd1b567e3286"
   },
   "wasserbueffel-L0|gelenk|flU": {
    "sha256": "11b8fc6305ffad6e5804c4f00eaa3ea0475ab55eb825d4e54bab56e22a860824"
   },
   "wasserbueffel-L0|gelenk|flL": {
-   "sha256": "9120aeac06f15a5b976d061b43d16df585931ea3926d18d477938c43bcc17107"
+   "sha256": "6585e4d6e406422493ad85c0d491baa2d271c720038f88ce8c88c64002652b8a"
   },
   "wasserbueffel-L0|gelenk|flP": {
-   "sha256": "46dfb1abc5ad3e839cdc50c830e43b6629133d73da76ac2193a365e4660aff62"
+   "sha256": "819b0b6e938f831b1f715110aac1a80eae4bcff8bdca48fc189b7966b22711aa"
   },
   "wasserbueffel-L0|gelenk|frU": {
    "sha256": "dce69fb4547d9d4dc001aa5a4099d2882b2850ff7b999a0e2fcc1b86f527499c"
   },
   "wasserbueffel-L0|gelenk|frL": {
-   "sha256": "3dc9efbb8260b3bc7d03d4c48aec212c300da809b04022062b675d2e34885ed3"
+   "sha256": "c1fceebd8e84a95ecc96392b96c55dc6c15ba7ef4dc8037dd7d8c800300763e9"
   },
   "wasserbueffel-L0|gelenk|frP": {
-   "sha256": "c8569d710fe1a41a91b2e7853aaad5b99b8c0afa31912223c7a5a436b287f49f"
+   "sha256": "d2d5d0e63857871497412183d96b9a0bf070a4d1685e807724fb05f85124f191"
   },
   "wasserbueffel-L0|gelenk|hlT": {
    "sha256": "cdf2d52c7368af97cac50440ff2e6193ee8f211337363be9951b175b16b6ca99"
   },
   "wasserbueffel-L0|gelenk|hlC": {
-   "sha256": "dbdacfd32530de61940300e870075a34034e65d6a2f3788e4c4e99d8044f09ab"
+   "sha256": "dba74f22cb9f6580098a8c9d1d898923d95d04c73fc5af1d0c97c5a0fc5c5d3d"
   },
   "wasserbueffel-L0|gelenk|hlP": {
-   "sha256": "cce67dd0b892b7d04632e0a19d4f67a0ad8971a1eef8fb3dfd044cb5fb404f46"
+   "sha256": "def188886b4a5d9162115ab1139ab3167e7a5a544ae02835f8cc0b73471e4b14"
   },
   "wasserbueffel-L0|gelenk|hrT": {
    "sha256": "3d03a1bd04c92851f80bc235f04703d38c8d855c850bd2a86c2bbc29b28d3bf9"
   },
   "wasserbueffel-L0|gelenk|hrC": {
-   "sha256": "ccd640780e17f31e22d33f3438618ed3c71559f3eb7d870a31f68cd196b9ee82"
+   "sha256": "1a104ac7cee9dfbcf8c465b3d8938e55cfd0d25ef4561b7924e97cdb3e2941a6"
   },
   "wasserbueffel-L0|gelenk|hrP": {
-   "sha256": "3cafb646143f0bbfb229160523f426752825469468b13eed94ccd00776d35ae3"
+   "sha256": "3569d1f0ba7df537693a50cce28bc00bfa2a5044faa91f7702500b954b146588"
   },
   "wasserbueffel-L0|gelenk|neckRoot": {
-   "sha256": "378fa0881bffb35fcabd62c9361399f25e4af71b95dd3c2e8c7eb168d2c891e1"
+   "sha256": "4dcd957c83dc95e30445d8e38126436545e7e737623eb64a4ecb003e4a363e38"
   },
   "wasserbueffel-L0|gelenk|headGroup": {
-   "sha256": "58faf4bdf3cd9a5cd9ea347bc8e92aaebb9aa2532fdd1230de80a68e4ba6919c"
+   "sha256": "b67f8d6847c4d0f9b30a5374f9d989731e4f19f72d3041d1b6d319ad5c9cc86e"
   },
   "wasserbueffel-L0|gelenk|jawGroup": {
-   "sha256": "c9bcaf70f38bd4437ecf8622e86da704ee98d4c4f6908bb94ab95ecd8bccfeed"
+   "sha256": "644086daadb27247caf5608b7593f6ac97ca20e73fbd1e474f97e9f7ca02354f"
   },
   "wasserbueffel-L0|gelenk|earL": {
-   "sha256": "a826566ea3d68bcfeb53d0c80e1202d051b9b3986fde917ad11c474d0fdbbb6a"
+   "sha256": "ae5d303ebd9681d774efaaedc45913fea173f29d8a9bd58bf136ae5029ad0bc6"
   },
   "wasserbueffel-L0|gelenk|earR": {
-   "sha256": "6d8a38f1082293c31a93b7167f6cee791821ec0f45975dddedfe8aaccabf743b"
+   "sha256": "68c5c4d558541cf47be41eac1ed60a7f2fe2b6607e53c32362ac8f537f27f22f"
   },
   "wasserbueffel-L0|gelenk|lidTL": {
-   "sha256": "d777f87c582a67c3af3dfc6d9708f7b977285d6fe965d478d19b1d9965e03bdc"
+   "sha256": "53f00be5c315e629cf4de6ec76216da6afee8a3d6483f4af1fc553469ee95e33"
   },
   "wasserbueffel-L0|gelenk|lidTR": {
-   "sha256": "9e133709a23121b5e9bf3d4563e8331b05ca3626ddacd9f98aaae118ca0be85c"
+   "sha256": "552a276a14d571c43a5ac7d2e61144afea244bd580dd35a6d12c6e031a8ee218"
   },
   "wasserbueffel-L0|gelenk|tailRoot": {
-   "sha256": "51d99f12ed99acf5686a04b46ab861e7842c2428245c52138a10b1fc12f0fc2c"
+   "sha256": "1bb9accb14f464ff90c1178b45948b6581c387635620b494c5fceef50ff6e1e9"
   },
   "wasserbueffel-L0|gelenk|tailSeg0": {
-   "sha256": "0a4acb5a7270da97fc4e720a3af010eb63f0064632d9e32bffadac6d1e591743"
+   "sha256": "39f9c519382633a99f330631343cec2217a9b22844acea58ee48c46a0027a116"
   },
   "wasserbueffel-L0|gelenk|tailSeg1": {
    "sha256": "0dceea3b11fbb569b476cdb17464f9ae0a13338e2023434940ddf1f38f200453"
   },
   "wasserbueffel-L0|gelenk|tailSeg2": {
-   "sha256": "f38c349172930dc5db614f643ca58ef6c55a09b043a4ce7a41decbb60c186109"
+   "sha256": "989a65e5a3d500bab4e51b18566e98f885e940db65c7733d0ef2cb7c7329f407"
   },
   "wasserbueffel-L0|gelenk|tailSeg3": {
-   "sha256": "dedf4bfad0fd74d33780340f55d038446a0aa9194c7d1968237352aa92a89469"
+   "sha256": "d45666ab577bbedd9d2e12b24c02adb82be17bc0c88071095e7c9f1b903bc081"
   },
   "wasserbueffel-L0|gelenk|tailSeg4": {
-   "sha256": "d4ceb157837481c14e848b3d7bd9edd22ae8431a4595ea5aa0826fe26db6fc4d"
+   "sha256": "15e494b799a70655f91d0358baf045864555c9d93c08493d30c0a90dfd2c6fdb"
   },
   "wasserbueffel-L0|gelenk|tailSeg5": {
-   "sha256": "27c7b1bd9b5c9ac8e0a8903a5e789553480fd38bdcca90930e0469850d0e23ab"
+   "sha256": "b1a8260e5e9753872d67090de4d4bbe86909c3d041d114600bb1e6d4951b74c1"
   },
   "wasserbueffel-L0|gelenk|tailSeg6": {
    "sha256": "b9bff458eef4169ebffbc72c32f56e544f5dc296016138109cc804baac70bd5d"
   },
   "wasserbueffel-L0|gelenk|tailSeg7": {
-   "sha256": "9dab21eb3d35c226709dc6b451d3ecba815bd219317e2e05c7687132709771d9"
+   "sha256": "ff604aabd7c93b71aca8ad9aaf5296381b453650208032397e86b9df81e1fb01"
   },
   "wasserbueffel-L0|beipack": {
-   "sha256": "4f7254a7e97c0bb50e7cfa777446b306d325e2a8cfbbc895495a4358b0cda44e"
+   "sha256": "50d9bf6e536f5edaff5a7666bfcb6c40228e7084ae557436db49c861a5cfcd6d"
   },
   "wasserbueffel-L1|fell|wolf": {
    "meshes": 1,
-   "verts": 2666,
-   "tris": 4340,
-   "sha256": "024bdce6cb4a11bf2b24d60f98bbb8e2ddd8fcb2ceaf1258a92a331a8505fc23"
-  },
-  "wasserbueffel-L1|nase|wolf": {
-   "meshes": 1,
-   "verts": 30,
-   "tris": 30,
-   "sha256": "f1f837874c313f0b19f3731e24072c39e53b001c645c42af7222bb98e1df7c23"
+   "verts": 2242,
+   "tris": 4112,
+   "sha256": "7eaae62b1c445bdf5246c8134965ccd57e646af4d98dd1800333102c793f2688"
   },
   "wasserbueffel-L1|dunkel|wolf": {
    "meshes": 1,
-   "verts": 440,
-   "tris": 312,
-   "sha256": "d1fded585bf6abb891ed64f895d524c130754ddefc63d16525eaa0870f764687"
+   "verts": 600,
+   "tris": 408,
+   "sha256": "111d7dc836121afbbbf357d718a3c455d51cc7ec72e6bf871d715f72ac8a8802"
   },
   "wasserbueffel-L1|tierauge|wolf": {
    "meshes": 1,
    "verts": 60,
    "tris": 60,
-   "sha256": "e9498fb0ec8a50dbc79bf0e80bddd03541d520dc7e1ff033cd984f5ea35ec21c"
+   "sha256": "a8816f1db92b21c4cdf0f299db4955efe93ebef791de87ef2e2752c5d5cbf6b7"
   },
   "wasserbueffel-L1|pupille|wolf": {
    "meshes": 1,
    "verts": 60,
    "tris": 60,
-   "sha256": "6206e7e80d2a7390b1f86dd0a0a7a84c872a4c2908bce73d14fc7835612ff8b9"
+   "sha256": "2f211f057f52f504db778853fdec3d69714803f47add65763da0e80710fc8cfd"
   },
   "wasserbueffel-L1|gelenk|wolf": {
    "sha256": "4f97437e09ba060e40d214ffd368dd234c96d6a6c141b2843f23bb26df97ef6c"
   },
   "wasserbueffel-L1|gelenk|legFL": {
-   "sha256": "d817dd8e607ecf1d9f26c661e7abb985ab8359907bee025b5b1bf2ea806eadff"
+   "sha256": "e4446f6787612302b5d86e5d5549969ecf60b8f49fb83edd09d55da0901d5bc9"
   },
   "wasserbueffel-L1|gelenk|legFR": {
-   "sha256": "86d60f747fecb1c4ce1d066bd7b84f8eb26e403082491168df9dc1a4e6f3f469"
+   "sha256": "fe5b6e541b17fe4ede7ad06a179c1213666a37fe8d5099ce3cd468f0b7c665df"
   },
   "wasserbueffel-L1|gelenk|legHL": {
-   "sha256": "0822869e9558efaad4a8822fa1f8ce8e2a931739275894ebda8c81af890c4c9f"
+   "sha256": "212a0e797d5f8c109ef297530ec7d44ab89643c9eab60b82286ae3f7a77d94a7"
   },
   "wasserbueffel-L1|gelenk|legHR": {
-   "sha256": "64ad069a4e6b376ced267a0cf0518e11c1d77999b71f55b9d0001afef568bf6d"
+   "sha256": "5f2097d9ae493305302ec2e251f69dbb4ff2e82dcce6449ac9dedd1b567e3286"
   },
   "wasserbueffel-L1|gelenk|flU": {
    "sha256": "11b8fc6305ffad6e5804c4f00eaa3ea0475ab55eb825d4e54bab56e22a860824"
   },
   "wasserbueffel-L1|gelenk|flL": {
-   "sha256": "9120aeac06f15a5b976d061b43d16df585931ea3926d18d477938c43bcc17107"
+   "sha256": "6585e4d6e406422493ad85c0d491baa2d271c720038f88ce8c88c64002652b8a"
   },
   "wasserbueffel-L1|gelenk|flP": {
-   "sha256": "46dfb1abc5ad3e839cdc50c830e43b6629133d73da76ac2193a365e4660aff62"
+   "sha256": "819b0b6e938f831b1f715110aac1a80eae4bcff8bdca48fc189b7966b22711aa"
   },
   "wasserbueffel-L1|gelenk|frU": {
    "sha256": "dce69fb4547d9d4dc001aa5a4099d2882b2850ff7b999a0e2fcc1b86f527499c"
   },
   "wasserbueffel-L1|gelenk|frL": {
-   "sha256": "3dc9efbb8260b3bc7d03d4c48aec212c300da809b04022062b675d2e34885ed3"
+   "sha256": "c1fceebd8e84a95ecc96392b96c55dc6c15ba7ef4dc8037dd7d8c800300763e9"
   },
   "wasserbueffel-L1|gelenk|frP": {
-   "sha256": "c8569d710fe1a41a91b2e7853aaad5b99b8c0afa31912223c7a5a436b287f49f"
+   "sha256": "d2d5d0e63857871497412183d96b9a0bf070a4d1685e807724fb05f85124f191"
   },
   "wasserbueffel-L1|gelenk|hlT": {
    "sha256": "cdf2d52c7368af97cac50440ff2e6193ee8f211337363be9951b175b16b6ca99"
   },
   "wasserbueffel-L1|gelenk|hlC": {
-   "sha256": "dbdacfd32530de61940300e870075a34034e65d6a2f3788e4c4e99d8044f09ab"
+   "sha256": "dba74f22cb9f6580098a8c9d1d898923d95d04c73fc5af1d0c97c5a0fc5c5d3d"
   },
   "wasserbueffel-L1|gelenk|hlP": {
-   "sha256": "cce67dd0b892b7d04632e0a19d4f67a0ad8971a1eef8fb3dfd044cb5fb404f46"
+   "sha256": "def188886b4a5d9162115ab1139ab3167e7a5a544ae02835f8cc0b73471e4b14"
   },
   "wasserbueffel-L1|gelenk|hrT": {
    "sha256": "3d03a1bd04c92851f80bc235f04703d38c8d855c850bd2a86c2bbc29b28d3bf9"
   },
   "wasserbueffel-L1|gelenk|hrC": {
-   "sha256": "ccd640780e17f31e22d33f3438618ed3c71559f3eb7d870a31f68cd196b9ee82"
+   "sha256": "1a104ac7cee9dfbcf8c465b3d8938e55cfd0d25ef4561b7924e97cdb3e2941a6"
   },
   "wasserbueffel-L1|gelenk|hrP": {
-   "sha256": "3cafb646143f0bbfb229160523f426752825469468b13eed94ccd00776d35ae3"
+   "sha256": "3569d1f0ba7df537693a50cce28bc00bfa2a5044faa91f7702500b954b146588"
   },
   "wasserbueffel-L1|gelenk|neckRoot": {
-   "sha256": "378fa0881bffb35fcabd62c9361399f25e4af71b95dd3c2e8c7eb168d2c891e1"
+   "sha256": "4dcd957c83dc95e30445d8e38126436545e7e737623eb64a4ecb003e4a363e38"
   },
   "wasserbueffel-L1|gelenk|headGroup": {
-   "sha256": "58faf4bdf3cd9a5cd9ea347bc8e92aaebb9aa2532fdd1230de80a68e4ba6919c"
+   "sha256": "b67f8d6847c4d0f9b30a5374f9d989731e4f19f72d3041d1b6d319ad5c9cc86e"
   },
   "wasserbueffel-L1|gelenk|jawGroup": {
-   "sha256": "c9bcaf70f38bd4437ecf8622e86da704ee98d4c4f6908bb94ab95ecd8bccfeed"
+   "sha256": "644086daadb27247caf5608b7593f6ac97ca20e73fbd1e474f97e9f7ca02354f"
   },
   "wasserbueffel-L1|gelenk|earL": {
-   "sha256": "a826566ea3d68bcfeb53d0c80e1202d051b9b3986fde917ad11c474d0fdbbb6a"
+   "sha256": "ae5d303ebd9681d774efaaedc45913fea173f29d8a9bd58bf136ae5029ad0bc6"
   },
   "wasserbueffel-L1|gelenk|earR": {
-   "sha256": "6d8a38f1082293c31a93b7167f6cee791821ec0f45975dddedfe8aaccabf743b"
+   "sha256": "68c5c4d558541cf47be41eac1ed60a7f2fe2b6607e53c32362ac8f537f27f22f"
   },
   "wasserbueffel-L1|gelenk|lidTL": {
-   "sha256": "d777f87c582a67c3af3dfc6d9708f7b977285d6fe965d478d19b1d9965e03bdc"
+   "sha256": "53f00be5c315e629cf4de6ec76216da6afee8a3d6483f4af1fc553469ee95e33"
   },
   "wasserbueffel-L1|gelenk|lidTR": {
-   "sha256": "9e133709a23121b5e9bf3d4563e8331b05ca3626ddacd9f98aaae118ca0be85c"
+   "sha256": "552a276a14d571c43a5ac7d2e61144afea244bd580dd35a6d12c6e031a8ee218"
   },
   "wasserbueffel-L1|gelenk|tailRoot": {
-   "sha256": "51d99f12ed99acf5686a04b46ab861e7842c2428245c52138a10b1fc12f0fc2c"
+   "sha256": "1bb9accb14f464ff90c1178b45948b6581c387635620b494c5fceef50ff6e1e9"
   },
   "wasserbueffel-L1|gelenk|tailSeg0": {
-   "sha256": "0a4acb5a7270da97fc4e720a3af010eb63f0064632d9e32bffadac6d1e591743"
+   "sha256": "39f9c519382633a99f330631343cec2217a9b22844acea58ee48c46a0027a116"
   },
   "wasserbueffel-L1|gelenk|tailSeg1": {
    "sha256": "0dceea3b11fbb569b476cdb17464f9ae0a13338e2023434940ddf1f38f200453"
   },
   "wasserbueffel-L1|gelenk|tailSeg2": {
-   "sha256": "f38c349172930dc5db614f643ca58ef6c55a09b043a4ce7a41decbb60c186109"
+   "sha256": "989a65e5a3d500bab4e51b18566e98f885e940db65c7733d0ef2cb7c7329f407"
   },
   "wasserbueffel-L1|gelenk|tailSeg3": {
-   "sha256": "dedf4bfad0fd74d33780340f55d038446a0aa9194c7d1968237352aa92a89469"
+   "sha256": "d45666ab577bbedd9d2e12b24c02adb82be17bc0c88071095e7c9f1b903bc081"
   },
   "wasserbueffel-L1|gelenk|tailSeg4": {
-   "sha256": "d4ceb157837481c14e848b3d7bd9edd22ae8431a4595ea5aa0826fe26db6fc4d"
+   "sha256": "15e494b799a70655f91d0358baf045864555c9d93c08493d30c0a90dfd2c6fdb"
   },
   "wasserbueffel-L1|gelenk|tailSeg5": {
-   "sha256": "27c7b1bd9b5c9ac8e0a8903a5e789553480fd38bdcca90930e0469850d0e23ab"
+   "sha256": "b1a8260e5e9753872d67090de4d4bbe86909c3d041d114600bb1e6d4951b74c1"
   },
   "wasserbueffel-L1|gelenk|tailSeg6": {
    "sha256": "b9bff458eef4169ebffbc72c32f56e544f5dc296016138109cc804baac70bd5d"
   },
   "wasserbueffel-L1|gelenk|tailSeg7": {
-   "sha256": "9dab21eb3d35c226709dc6b451d3ecba815bd219317e2e05c7687132709771d9"
+   "sha256": "ff604aabd7c93b71aca8ad9aaf5296381b453650208032397e86b9df81e1fb01"
   },
   "wasserbueffel-L1|beipack": {
-   "sha256": "f80c28dcbd7aac119b733a4453fc057011fbf497e9ea939ced6e886c60433958"
+   "sha256": "f52b329bf4162a4c77121c14d319743662e5736fe64fbda12265055e4659dedd"
   },
   "rentier-L0|klaue|flP": {
    "meshes": 1,
@@ -4582,9 +4558,9 @@
   },
   "rentier-L0|fellSchale|wolf": {
    "meshes": 1,
-   "verts": 10850,
-   "tris": 21556,
-   "sha256": "6ea5423f58d978d1793da8b91907024f9efa5dc2cfdb82fcb31a8f87a35c974d"
+   "verts": 19140,
+   "tris": 24679,
+   "sha256": "7c36a1900045ef03b0ea3a027bf13fee13abf58ff3f5f932da28eb5801940937"
   },
   "rentier-L0|gelenk|wolf": {
    "sha256": "4f97437e09ba060e40d214ffd368dd234c96d6a6c141b2843f23bb26df97ef6c"
@@ -4801,6 +4777,366 @@
   },
   "rentier-L1|beipack": {
    "sha256": "a99009e68c523c0202775a510c21291d57ac6ca74df67e8fd7dd612df1015b6a"
+  },
+  "japanrind-L0|klaue|flP": {
+   "meshes": 1,
+   "verts": 302,
+   "tris": 400,
+   "sha256": "f77283a8d1f29e8e2ef649b2fd18d928fe52890a566c9e59201af947d1c3a497"
+  },
+  "japanrind-L0|klaue|frP": {
+   "meshes": 1,
+   "verts": 302,
+   "tris": 400,
+   "sha256": "f77283a8d1f29e8e2ef649b2fd18d928fe52890a566c9e59201af947d1c3a497"
+  },
+  "japanrind-L0|klaue|hlP": {
+   "meshes": 1,
+   "verts": 302,
+   "tris": 400,
+   "sha256": "f1f86fe11a3d8b58387027e3f83e2cd91e4299da3feb64318433f856f2bdafea"
+  },
+  "japanrind-L0|klaue|hrP": {
+   "meshes": 1,
+   "verts": 302,
+   "tris": 400,
+   "sha256": "f1f86fe11a3d8b58387027e3f83e2cd91e4299da3feb64318433f856f2bdafea"
+  },
+  "japanrind-L0|fell|headGroup": {
+   "meshes": 1,
+   "verts": 3137,
+   "tris": 6180,
+   "sha256": "7d7ffc2e9c863fe541cb952afbcc5dd230954ac1adb1a79af4e19fd09de26ada"
+  },
+  "japanrind-L0|zahnfleisch|headGroup": {
+   "meshes": 1,
+   "verts": 88,
+   "tris": 120,
+   "sha256": "35bbd1efd00a385a5c05c4eb5f18d29c59ab3b65aedb863e969e15c29a0411ee"
+  },
+  "japanrind-L0|ballen|headGroup": {
+   "meshes": 1,
+   "verts": 130,
+   "tris": 192,
+   "sha256": "a0f7827ad1e342ca6fd1364d614d7d422bd7dfab97a11b9b9937bf79e2df34aa"
+  },
+  "japanrind-L0|dunkel|headGroup": {
+   "meshes": 1,
+   "verts": 814,
+   "tris": 720,
+   "sha256": "b76defa20f28f7393a977ec7823faef1a1eecde6b07929af6b9fc545616ac05f"
+  },
+  "japanrind-L0|zahnfleisch|jawGroup": {
+   "meshes": 1,
+   "verts": 70,
+   "tris": 90,
+   "sha256": "450f95e073ea49363e5ffe9881c950e3d0c5cbdac17f113a609d70af1ac44e2a"
+  },
+  "japanrind-L0|zahn|jawGroup": {
+   "meshes": 1,
+   "verts": 192,
+   "tris": 120,
+   "sha256": "e8157fc02e081e1d19d25c12e9fa28c042d28bd601592220ce6a2004ddf45d7b"
+  },
+  "japanrind-L0|fell|jawGroup": {
+   "meshes": 1,
+   "verts": 1030,
+   "tris": 2056,
+   "sha256": "d961f926485c6f254e3c65e6b18676d5922a7ecc37f92040b7f5cf472fdae8e2"
+  },
+  "japanrind-L0|tierauge|headGroup": {
+   "meshes": 1,
+   "verts": 126,
+   "tris": 160,
+   "sha256": "8cda69c1b5550dabd27c18a23cb61214528b63a7fc9c36977f8ad3bc4f951e97"
+  },
+  "japanrind-L0|pupille|headGroup": {
+   "meshes": 1,
+   "verts": 126,
+   "tris": 160,
+   "sha256": "91405d460c93df334dc4ff7b9abcae3adc14e53a291d4bf4ea1fa9cc560f51d2"
+  },
+  "japanrind-L0|fell|lidTL": {
+   "meshes": 1,
+   "verts": 70,
+   "tris": 90,
+   "sha256": "865cbe2e1c10fa928fd39201fca7bfdd68e4628218b3b6b16a3f0d198cd53937"
+  },
+  "japanrind-L0|fell|lidTR": {
+   "meshes": 1,
+   "verts": 70,
+   "tris": 90,
+   "sha256": "8beb19c42397dae3e53745a963fe53c4238dc8f0ef95c6d5fb1f34113661b736"
+  },
+  "japanrind-L0|fell|earL": {
+   "meshes": 1,
+   "verts": 140,
+   "tris": 208,
+   "sha256": "5b22945e21c24d9e7ae89c59cb669344f3f0cb3524677badadfe8bcde8761f97"
+  },
+  "japanrind-L0|zahnfleisch|earL": {
+   "meshes": 1,
+   "verts": 117,
+   "tris": 168,
+   "sha256": "da648b51fb0e710bd416fa7062196d819360c96ab9092ac310fe7719795bccb4"
+  },
+  "japanrind-L0|fell|earR": {
+   "meshes": 1,
+   "verts": 140,
+   "tris": 208,
+   "sha256": "9c87d5ac3609cc5402248b15f56af4ce64bcef8318922bc764eca9362a85e739"
+  },
+  "japanrind-L0|zahnfleisch|earR": {
+   "meshes": 1,
+   "verts": 117,
+   "tris": 168,
+   "sha256": "623e057af8b999fe1f4ebd136b9149de0a66c6bb6a7797c3897d17640cabbcc3"
+  },
+  "japanrind-L0|fell|wolf": {
+   "meshes": 1,
+   "verts": 6412,
+   "tris": 12820,
+   "sha256": "e82756874af3bdef43fd121309d6fc7111c37d74d8c9ad92650ad657a78358ce"
+  },
+  "japanrind-L0|fellSchale|wolf": {
+   "meshes": 1,
+   "verts": 16225,
+   "tris": 23853,
+   "sha256": "df2ff29e2dff64d93f75f1c2fafb64ec467a91ff62e54a70b8a481966cf372d1"
+  },
+  "japanrind-L0|gelenk|wolf": {
+   "sha256": "4f97437e09ba060e40d214ffd368dd234c96d6a6c141b2843f23bb26df97ef6c"
+  },
+  "japanrind-L0|gelenk|legFL": {
+   "sha256": "61dd636d16500c3a8d72fe4121942f9185f74b6cc26538e965630bae05e00dfd"
+  },
+  "japanrind-L0|gelenk|legFR": {
+   "sha256": "a4e002d82c329256a9c2d2f06cc4240607dd99ed37306f7972352e880ce89abe"
+  },
+  "japanrind-L0|gelenk|legHL": {
+   "sha256": "784deb450b3cf9ed4d3a45272fc9fc4a743c04e1638cfe4f42080c27d95b1bc5"
+  },
+  "japanrind-L0|gelenk|legHR": {
+   "sha256": "4a12cd3ba656103fdbb59d4e33e719b6152fd4e3604bef408125039cb098bb85"
+  },
+  "japanrind-L0|gelenk|flU": {
+   "sha256": "11b8fc6305ffad6e5804c4f00eaa3ea0475ab55eb825d4e54bab56e22a860824"
+  },
+  "japanrind-L0|gelenk|flL": {
+   "sha256": "c67a2b9a2718a53552bd41ad96c176de520d83ff3066ae301cc2f49c765eb8b8"
+  },
+  "japanrind-L0|gelenk|flP": {
+   "sha256": "2cfbf677ebb253b440fd33c837936529c4375e45aa17e66279f724f756dd3a51"
+  },
+  "japanrind-L0|gelenk|frU": {
+   "sha256": "dce69fb4547d9d4dc001aa5a4099d2882b2850ff7b999a0e2fcc1b86f527499c"
+  },
+  "japanrind-L0|gelenk|frL": {
+   "sha256": "3b7f5d260a60d92aeb5f0af725d92bbdce93e187097380351e7f3a5d6bc0b026"
+  },
+  "japanrind-L0|gelenk|frP": {
+   "sha256": "6d0904cb98ca2968973a011e6f79ce4b5093246b7e25f377a030310308382a5c"
+  },
+  "japanrind-L0|gelenk|hlT": {
+   "sha256": "cdf2d52c7368af97cac50440ff2e6193ee8f211337363be9951b175b16b6ca99"
+  },
+  "japanrind-L0|gelenk|hlC": {
+   "sha256": "fae30398d2729c090bd8ef55a0032874ac1daadc35b371c5a6de30926037bf7c"
+  },
+  "japanrind-L0|gelenk|hlP": {
+   "sha256": "13393365211030f1b3ce49031c6a485eee1e389463a55a15be8f26258bb24af8"
+  },
+  "japanrind-L0|gelenk|hrT": {
+   "sha256": "3d03a1bd04c92851f80bc235f04703d38c8d855c850bd2a86c2bbc29b28d3bf9"
+  },
+  "japanrind-L0|gelenk|hrC": {
+   "sha256": "fc45578edd90b4f90fd1d72ac46c8374600d64f13f8bdfc5fb8bf60d4ea3761d"
+  },
+  "japanrind-L0|gelenk|hrP": {
+   "sha256": "9b3629cbbe4faa8231408d11ff1ef872f185921110903b4476a09cf6a38941f3"
+  },
+  "japanrind-L0|gelenk|neckRoot": {
+   "sha256": "f9176e40a36e2408ce90b862a7ea5a7adaf4d4bebc7887e46fd8a55a6cf9358b"
+  },
+  "japanrind-L0|gelenk|headGroup": {
+   "sha256": "9140d49c7c0d974104126e093d6b2723556bb5dbbe061bf6db5c921bbcd593db"
+  },
+  "japanrind-L0|gelenk|jawGroup": {
+   "sha256": "45ead1f8325f27083aa76075fd7bff11f1678fc169c49ba2cabbb463cd0b0a5a"
+  },
+  "japanrind-L0|gelenk|earL": {
+   "sha256": "9038d1115801dc7bd6d1a23dcaebbe198afe341681a7a8122a14a478e194c1cf"
+  },
+  "japanrind-L0|gelenk|earR": {
+   "sha256": "3b7ba872873400efc8900ad16b58d25732ca910090a856fb7b5b1728d75aeace"
+  },
+  "japanrind-L0|gelenk|lidTL": {
+   "sha256": "8772cef9babfd8419820b5802b4b48d958fc5165398c863a04315a3b5f8dfbc8"
+  },
+  "japanrind-L0|gelenk|lidTR": {
+   "sha256": "6ddc9b0306257f94e7f5d2ef137b217638a3227d5ca20d101bd870c184f74750"
+  },
+  "japanrind-L0|gelenk|tailRoot": {
+   "sha256": "ebcc3dd80be10548dbf4a56fb91846b0ee76158a884e46bf8b659afc6a5bf45a"
+  },
+  "japanrind-L0|gelenk|tailSeg0": {
+   "sha256": "34733f47f72afdd9b27b104bc796da0884b8dead74fbf37ca35511f4529ffc33"
+  },
+  "japanrind-L0|gelenk|tailSeg1": {
+   "sha256": "8d7d5073b424669b5143ac76677959298f22808bac58713540a052974337ee60"
+  },
+  "japanrind-L0|gelenk|tailSeg2": {
+   "sha256": "0b0a7ed1b0cbed63823342fa5b293140d5d511c3ee9357acccf338e28c9cd830"
+  },
+  "japanrind-L0|gelenk|tailSeg3": {
+   "sha256": "b00a5d0d0c20599befbe96956b4450e47792f432ee5c491bc2026560560481cd"
+  },
+  "japanrind-L0|gelenk|tailSeg4": {
+   "sha256": "e15120375d048302905bfd5a399d5e4ec1906cab2cfc4f71994b6e8fe3e59c2b"
+  },
+  "japanrind-L0|gelenk|tailSeg5": {
+   "sha256": "b4ab825ec43cb974ac16e6faa4c601cb3bbf4083ad4b88f7c1072461a5d262cb"
+  },
+  "japanrind-L0|gelenk|tailSeg6": {
+   "sha256": "c7ed1952a8509ef3ec6a44cff5b4c136f88f942b57f6b91c19710d9df9d5fddf"
+  },
+  "japanrind-L0|gelenk|tailSeg7": {
+   "sha256": "1e49073734b3871b67fa16a4e470c56818f463e8b73e522d842ed0cfb836768a"
+  },
+  "japanrind-L0|gelenk|tailSeg8": {
+   "sha256": "f514b80fdc41ea1ecf4822d3d1fab80e562d14eea027f8d200f363849f8f0633"
+  },
+  "japanrind-L0|beipack": {
+   "sha256": "0f903eab410d86905d2e9ee50ba3a64f8afd6e755921885134a2248e0707586f"
+  },
+  "japanrind-L1|fell|wolf": {
+   "meshes": 1,
+   "verts": 2302,
+   "tris": 4116,
+   "sha256": "7b2593fee6e6dedd600e74153d811b58553f2637db0b090ad6ac0cf82e3485c4"
+  },
+  "japanrind-L1|dunkel|wolf": {
+   "meshes": 1,
+   "verts": 440,
+   "tris": 312,
+   "sha256": "6f510c835b2c2c3a0aba4d4fb25a8305068eb6fee7ed9fb82839e01f4b87380e"
+  },
+  "japanrind-L1|tierauge|wolf": {
+   "meshes": 1,
+   "verts": 60,
+   "tris": 60,
+   "sha256": "3ae2f4b3dcc2673c9166f0a7524c82164c458f96165447c5fcab022683cec234"
+  },
+  "japanrind-L1|pupille|wolf": {
+   "meshes": 1,
+   "verts": 60,
+   "tris": 60,
+   "sha256": "7930bb3b0844a6965b7500e3c1f780ab01cbfce72b25e7c9e9d8e67756f06a31"
+  },
+  "japanrind-L1|gelenk|wolf": {
+   "sha256": "4f97437e09ba060e40d214ffd368dd234c96d6a6c141b2843f23bb26df97ef6c"
+  },
+  "japanrind-L1|gelenk|legFL": {
+   "sha256": "61dd636d16500c3a8d72fe4121942f9185f74b6cc26538e965630bae05e00dfd"
+  },
+  "japanrind-L1|gelenk|legFR": {
+   "sha256": "a4e002d82c329256a9c2d2f06cc4240607dd99ed37306f7972352e880ce89abe"
+  },
+  "japanrind-L1|gelenk|legHL": {
+   "sha256": "784deb450b3cf9ed4d3a45272fc9fc4a743c04e1638cfe4f42080c27d95b1bc5"
+  },
+  "japanrind-L1|gelenk|legHR": {
+   "sha256": "4a12cd3ba656103fdbb59d4e33e719b6152fd4e3604bef408125039cb098bb85"
+  },
+  "japanrind-L1|gelenk|flU": {
+   "sha256": "11b8fc6305ffad6e5804c4f00eaa3ea0475ab55eb825d4e54bab56e22a860824"
+  },
+  "japanrind-L1|gelenk|flL": {
+   "sha256": "c67a2b9a2718a53552bd41ad96c176de520d83ff3066ae301cc2f49c765eb8b8"
+  },
+  "japanrind-L1|gelenk|flP": {
+   "sha256": "2cfbf677ebb253b440fd33c837936529c4375e45aa17e66279f724f756dd3a51"
+  },
+  "japanrind-L1|gelenk|frU": {
+   "sha256": "dce69fb4547d9d4dc001aa5a4099d2882b2850ff7b999a0e2fcc1b86f527499c"
+  },
+  "japanrind-L1|gelenk|frL": {
+   "sha256": "3b7f5d260a60d92aeb5f0af725d92bbdce93e187097380351e7f3a5d6bc0b026"
+  },
+  "japanrind-L1|gelenk|frP": {
+   "sha256": "6d0904cb98ca2968973a011e6f79ce4b5093246b7e25f377a030310308382a5c"
+  },
+  "japanrind-L1|gelenk|hlT": {
+   "sha256": "cdf2d52c7368af97cac50440ff2e6193ee8f211337363be9951b175b16b6ca99"
+  },
+  "japanrind-L1|gelenk|hlC": {
+   "sha256": "fae30398d2729c090bd8ef55a0032874ac1daadc35b371c5a6de30926037bf7c"
+  },
+  "japanrind-L1|gelenk|hlP": {
+   "sha256": "13393365211030f1b3ce49031c6a485eee1e389463a55a15be8f26258bb24af8"
+  },
+  "japanrind-L1|gelenk|hrT": {
+   "sha256": "3d03a1bd04c92851f80bc235f04703d38c8d855c850bd2a86c2bbc29b28d3bf9"
+  },
+  "japanrind-L1|gelenk|hrC": {
+   "sha256": "fc45578edd90b4f90fd1d72ac46c8374600d64f13f8bdfc5fb8bf60d4ea3761d"
+  },
+  "japanrind-L1|gelenk|hrP": {
+   "sha256": "9b3629cbbe4faa8231408d11ff1ef872f185921110903b4476a09cf6a38941f3"
+  },
+  "japanrind-L1|gelenk|neckRoot": {
+   "sha256": "f9176e40a36e2408ce90b862a7ea5a7adaf4d4bebc7887e46fd8a55a6cf9358b"
+  },
+  "japanrind-L1|gelenk|headGroup": {
+   "sha256": "9140d49c7c0d974104126e093d6b2723556bb5dbbe061bf6db5c921bbcd593db"
+  },
+  "japanrind-L1|gelenk|jawGroup": {
+   "sha256": "45ead1f8325f27083aa76075fd7bff11f1678fc169c49ba2cabbb463cd0b0a5a"
+  },
+  "japanrind-L1|gelenk|earL": {
+   "sha256": "9038d1115801dc7bd6d1a23dcaebbe198afe341681a7a8122a14a478e194c1cf"
+  },
+  "japanrind-L1|gelenk|earR": {
+   "sha256": "3b7ba872873400efc8900ad16b58d25732ca910090a856fb7b5b1728d75aeace"
+  },
+  "japanrind-L1|gelenk|lidTL": {
+   "sha256": "8772cef9babfd8419820b5802b4b48d958fc5165398c863a04315a3b5f8dfbc8"
+  },
+  "japanrind-L1|gelenk|lidTR": {
+   "sha256": "6ddc9b0306257f94e7f5d2ef137b217638a3227d5ca20d101bd870c184f74750"
+  },
+  "japanrind-L1|gelenk|tailRoot": {
+   "sha256": "ebcc3dd80be10548dbf4a56fb91846b0ee76158a884e46bf8b659afc6a5bf45a"
+  },
+  "japanrind-L1|gelenk|tailSeg0": {
+   "sha256": "34733f47f72afdd9b27b104bc796da0884b8dead74fbf37ca35511f4529ffc33"
+  },
+  "japanrind-L1|gelenk|tailSeg1": {
+   "sha256": "8d7d5073b424669b5143ac76677959298f22808bac58713540a052974337ee60"
+  },
+  "japanrind-L1|gelenk|tailSeg2": {
+   "sha256": "0b0a7ed1b0cbed63823342fa5b293140d5d511c3ee9357acccf338e28c9cd830"
+  },
+  "japanrind-L1|gelenk|tailSeg3": {
+   "sha256": "b00a5d0d0c20599befbe96956b4450e47792f432ee5c491bc2026560560481cd"
+  },
+  "japanrind-L1|gelenk|tailSeg4": {
+   "sha256": "e15120375d048302905bfd5a399d5e4ec1906cab2cfc4f71994b6e8fe3e59c2b"
+  },
+  "japanrind-L1|gelenk|tailSeg5": {
+   "sha256": "b4ab825ec43cb974ac16e6faa4c601cb3bbf4083ad4b88f7c1072461a5d262cb"
+  },
+  "japanrind-L1|gelenk|tailSeg6": {
+   "sha256": "c7ed1952a8509ef3ec6a44cff5b4c136f88f942b57f6b91c19710d9df9d5fddf"
+  },
+  "japanrind-L1|gelenk|tailSeg7": {
+   "sha256": "1e49073734b3871b67fa16a4e470c56818f463e8b73e522d842ed0cfb836768a"
+  },
+  "japanrind-L1|gelenk|tailSeg8": {
+   "sha256": "f514b80fdc41ea1ecf4822d3d1fab80e562d14eea027f8d200f363849f8f0633"
+  },
+  "japanrind-L1|beipack": {
+   "sha256": "c005a01f717a329979a00297cb5f2c362b34be5ef726e392440ece4f80d289d2"
   },
   "mensch-L0|haut|hand-1": {
    "meshes": 1,
