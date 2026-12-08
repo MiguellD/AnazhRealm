@@ -24,6 +24,10 @@ const WEGE_BAND = Object.freeze({
     deckelS: 30, // der Deckel der Tür je Akt (der Koordinator 8.12.: „Akte ≤ 30 s“)
     bodenM: 1.2, // das Auge am Ding steht mindestens so hoch über dem Boden unter ihm (nah1 8.12.: das Auge einmal auf y = 64 unter dem Boden)
     taktBilder: 900, // die Bilder, die ein Schritt des Takts höchstens läuft (der EINE Deckel der Seite, `__deckel`)
+    // das Warten des gestandenen Bilds, bis die Ankunft nichts mehr offen hat: hin 3,5 + erst 1,5 + Warten der Schau ≤ 8 + dies + Schirm 1,5 +
+    // zurück 2 + Warten ≤ 8 bleibt unter dem Deckel (gemessen an 4496 8.12.: Glieder hin 3,5 · schirm 1,4 · zurück 2)
+    stehtS: 5,
+    stehtTaktMs: 250,
 });
 
 // DAS DING DER BAHN (läuft als Text in der Seite): `ziel` „tier <art>“ · „leib <name>“ (vorn optional „<Siedlung>:“), `id` die Kennung
@@ -73,8 +77,11 @@ async function reise(T, b) {
     const warteS = Math.min(WEGE_BAND.warteMaxS, Number(b.warteS) || WEGE_BAND.warteS);
     const d = b.dateien || {};
     const datei = (wie) => d[wie] || T.ablage(`reise-${T.port}-${wie}.png`);
-    const o = await T.innen("/schau", { x, z, warteS, was: "reise", erst: { weg: "/schirm", last: { datei: datei("erst"), ohneHud: true } }, innen: { weg: "/schirm", last: { datei: datei("steht"), ohneHud: true } } }); // prettier-ignore
-    const offen = (a) => (a && typeof a === "object" && !a.fehler ? a : {});
+    const o = await T.innen("/schau", { x, z, warteS, was: "reise", erst: { weg: "/schirm", last: { datei: datei("erst"), ohneHud: true } }, innen: { weg: "/reise-steht", last: { datei: datei("steht"), warteS: WEGE_BAND.stehtS } } }); // prettier-ignore
+    // eine Stufe trägt eine Zahl, einen Satz oder ein Feld (`terme`: je Term sein Rest) — das Feld reist als Satz seiner offenen Werte,
+    // nie als „[object Object]“ beim Rufer (4496 8.12.)
+    const satz = (v) => (v && typeof v === "object" ? Object.entries(v).filter((e) => e[1]).map(([k, w]) => `${k} ${w && typeof w === "object" ? Object.values(w).filter(Boolean).join(" · ") : w}`).join(", ") : v); // prettier-ignore
+    const offen = (a) => (a && typeof a === "object" && !a.fehler ? Object.fromEntries(Object.entries(a).map(([k, v]) => [k, satz(v)])) : {});
     const E = o.erst || {};
     const S = o.innen || {};
     const halter = Object.entries((o.hin && o.hin.ankunft && o.hin.ankunft.halter) || {}).map(([k, h]) => `${k}: ${h.term} bis ${h.s} s (max ${h.max}) — ${h.halter}`); // prettier-ignore
@@ -84,7 +91,9 @@ async function reise(T, b) {
             ort: [x, z],
             heim: o.heim || null,
             erst: { datei: E.datei || null, offen: offen(E.offen), s: E.erstS ?? null, fehler: E.fehler || null },
-            steht: { datei: S.datei || null, offen: (o.hin && o.hin.ankunft && o.hin.ankunft.offen) || {}, wartS: o.hin ? o.hin.wartS : null, deckel: !!(o.hin && o.hin.ankunft && o.hin.ankunft.deckel), fehler: S.fehler || null }, // prettier-ignore
+            // das gestandene Bild mit DEMSELBEN Leser wie das erste (`_ankunftOffen`; 4496 8.12.: das erste nannte „wald 14, grund 14“, das
+            // gestandene las das Warten der Schau — nur Boden und Bauten — und hieß „nichts offen“ nach 0 s); die Zeit ist beider Warten
+            steht: { datei: S.datei || null, offen: offen(S.offen), wartS: +(((o.hin && o.hin.wartS) || 0) + (S.wartS || 0)).toFixed(1), deckel: !!S.deckel, fehler: S.fehler || null }, // prettier-ignore
             halter,
             glieder: o.glieder || null,
             schauS: o.schauS ?? null,
@@ -92,6 +101,24 @@ async function reise(T, b) {
             zurueckRot: o.zurueckRot || null,
         },
     };
+}
+
+// ── /reise-steht ── (das Innen-Glied der Reise, im Akt der Schau): wartet, bis die Ankunft nichts mehr offen hat — derselbe Leser wie das
+// erste Bild (`_ankunftOffen`), höchstens `warteS` —, und nimmt dann den Schirm ohne HUD → { datei, offen, wartS, deckel }. Ein Feld
+// (`terme`: je Term sein Rest) ist offen, solange einer seiner Werte es ist (4496 8.12.: das leere Feld hielt das Bild bis an den Deckel)
+const ANKUNFT_OFFEN = () => Object.fromEntries(Object.entries((typeof r._ankunftOffen === "function" && r._ankunftOffen()) || {}).filter((e) => e[1] && (typeof e[1] !== "object" || Object.values(e[1]).some((v) => v && (typeof v !== "object" || Object.values(v).some(Boolean)))))); // eslint-disable-line no-undef
+async function reiseSteht(T, b) {
+    const t0 = Date.now();
+    const bisMs = 1000 * Math.min(WEGE_BAND.warteMaxS, Number(b.warteS) || WEGE_BAND.stehtS);
+    let offen = {};
+    for (;;) {
+        offen = (await T.page.evaluate(ANKUNFT_OFFEN).catch((e) => ({ fehler: String(e.message).split("\n")[0] }))) || {};
+        if (offen.fehler || !Object.keys(offen).length || Date.now() - t0 >= bisMs || T.abgebrochen()) break;
+        await new Promise((ja) => require("timers").setTimeout(ja, WEGE_BAND.stehtTaktMs));
+    }
+    const wartS = +((Date.now() - t0) / 1000).toFixed(1);
+    const s = await T.innen("/schirm", { datei: b.datei, ohneHud: true });
+    return Object.assign({}, s, { offen, wartS, deckel: !offen.fehler && Object.keys(offen).length > 0 });
 }
 
 // ── /fahrt ── → { fahrt: { achse, werte, schritte: [{ x, datei, s, ort, ding?, rot? }], bahn?, s, deckelS, nichtGefahren } }
@@ -124,7 +151,7 @@ async function fahrt(T, b) {
     const t0 = Date.now();
     const schritte = [];
     const bahn = a.name === "takt" ? { ziel: String(b.ziel), id: null, lage: [], takt: [] } : null;
-    const uhrVor = a.name === "uhr" ? await T.page.evaluate(() => (typeof window.__uhrVor === "function" ? window.__uhrVor() : null)) : null;
+    const uhrVor = a.name === "uhr" ? await T.page.evaluate(() => (typeof window.__uhrVor === "function" ? window.__uhrVor() : null)) : null; // eslint-disable-line no-undef
     let nichtGefahren = [];
     try {
         for (const [i, x] of werte.entries()) {
@@ -161,7 +188,7 @@ async function fahrt(T, b) {
     } catch (e) {
         schritte.push({ fehler: String((e && e.message) || e) });
     } finally {
-        if (uhrVor) await T.page.evaluate((v) => window.__uhrZurueck && window.__uhrZurueck(v), uhrVor).catch(() => {});
+        if (uhrVor) await T.page.evaluate((v) => window.__uhrZurueck && window.__uhrZurueck(v), uhrVor).catch(() => {}); // eslint-disable-line no-undef
     }
     // die Bahn: der Weg des Dings je Schritt in Metern (die Bewegung, der die Kamera folgte)
     if (bahn) bahn.wegM = bahn.lage.slice(1).map((p, i) => +Math.hypot(p[0] - bahn.lage[i][0], p[1] - bahn.lage[i][1]).toFixed(2));
@@ -170,7 +197,7 @@ async function fahrt(T, b) {
     return { fahrt: { achse: a, werte: werte.slice(0, werte.length - nichtGefahren.length), auf, von, schritte, ...(bahn ? { bahn } : {}), s: sGesamt, deckelS, nichtGefahren } }; // prettier-ignore
 }
 
-const WEGE = Object.freeze({ "/reise": reise, "/fahrt": fahrt });
+const WEGE = Object.freeze({ "/reise": reise, "/reise-steht": reiseSteht, "/fahrt": fahrt });
 
 // DER SELBSTTEST (node, Millisekunden): die Wege gegen eine gestellte Tür — die Reise ist EINE Schau mit zwei Schirmen ohne HUD, die
 // Fahrt am Ort je Schritt EIN Bild im Akt und keine Schau, am fernen Ort EINE Schau mit der Fahrt in ihr; das Ding der Bahn ist Text,
@@ -195,7 +222,23 @@ async function wegeSelbsttest() {
     };
     const R = tuer(true);
     const ro = await reise(R.T, { x: -1410, z: -418, dateien: { erst: "e.png", steht: "s.png" } });
-    if (R.rufe.length !== 1 || R.rufe[0][0] !== "/schau" || !R.rufe[0][1].erst || R.rufe[0][1].erst.last.ohneHud !== true || R.rufe[0][1].innen.last.ohneHud !== true) f.push(`reise: ${JSON.stringify(R.rufe).slice(0, 200)}`); // prettier-ignore
+    if (R.rufe.length !== 1 || R.rufe[0][0] !== "/schau" || !R.rufe[0][1].erst || R.rufe[0][1].erst.last.ohneHud !== true || R.rufe[0][1].innen.weg !== "/reise-steht") f.push(`reise: ${JSON.stringify(R.rufe).slice(0, 200)}`); // prettier-ignore
+    // das gestandene Bild wartet mit dem Leser des ersten, bis nichts offen ist, und nimmt den Schirm ohne HUD
+    {
+        const L = [{ wald: 14 }, { wald: 3 }, {}];
+        const rufe = [];
+        const T = { abgebrochen: () => false, page: { evaluate: async (fn) => (fn === ANKUNFT_OFFEN ? L.shift() : null) }, innen: async (w, l) => (rufe.push([w, l]), { datei: l.datei }) }; // prettier-ignore
+        const s = await reiseSteht(T, { datei: "s.png", warteS: 2 });
+        if (L.length || rufe.length !== 1 || rufe[0][0] !== "/schirm" || rufe[0][1].ohneHud !== true || s.deckel || s.datei !== "s.png") f.push(`reise-steht: ${JSON.stringify({ s, rufe, L })}`); // prettier-ignore
+        const T2 = { ...T, page: { evaluate: async () => ({ wald: 1 }) } };
+        const s2 = await reiseSteht(T2, { datei: "d.png", warteS: 0.3 });
+        if (!s2.deckel || s2.offen.wald !== 1) f.push(`reise-steht am Deckel: ${JSON.stringify(s2)}`);
+        // der Leser in der Seite: ein leeres Feld ist nicht offen, ein Feld mit einem offenen Term ist es
+        const lies = (o) => new Function("r", `return (${ANKUNFT_OFFEN.toString()})()`)({ _ankunftOffen: () => o });
+        const a = lies({ wald: 0, grund: 2, terme: { karten: { n: 0, halter: "" } } });
+        const b = lies({ terme: { karten: { n: 13, halter: "Karten 13" } } });
+        if (JSON.stringify(a) !== '{"grund":2}' || !b.terme) f.push(`der Leser der Ankunft: ${JSON.stringify([a, b])}`);
+    }
     if (ro.reise.erst.datei !== "e.png" || ro.reise.steht.datei !== "s.png" || ro.reise.erst.offen.bauten !== 3) f.push(`reise Antwort: ${JSON.stringify(ro).slice(0, 200)}`);
     if (!(await reise(R.T, { x: "a" })).fehler) f.push("reise ohne Ort lief");
     const N = tuer(true);
