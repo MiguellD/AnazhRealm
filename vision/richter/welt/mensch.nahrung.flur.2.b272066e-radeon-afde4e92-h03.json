@@ -1,0 +1,63 @@
+{
+ "leiter": "mensch.nahrung.flur",
+ "sprosse": 2,
+ "sha": "b272066e79a7a11b3e615c1490a386097d8160ea",
+ "gelandet": true,
+ "datum": "2026-12-08T06:29:20.026Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "2124744580",
+  "saat": "anazh-realm-seed",
+  "stunde": "03:38",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "verteilung_reale_flur_ks": 0.17
+  },
+  "soll": [
+   {
+    "wort": "verteilung_reale_flur_ks",
+    "richtung": "≤",
+    "soll": 0.25,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "22460bfe14d8",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "2124744580",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 3,
+  "orte": 14,
+  "zeile": "GRÜN mensch.nahrung.flur S2: verteilung_reale_flur_ks 0.17 (≤ 0.25) · am Ort 2124744580",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: wald 2, felder 45, spielZeit 2346 s)",
+  "fenster": {
+   "bild_p95_ms": 50.46,
+   "bild_max_ms": 2113.9,
+   "bilder": 1764,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: wald 2, felder 45, spielZeit 2346 s)",
+   "brach": [
+    "Welt steht nicht (offen: wald 2, felder 45, spielZeit 2346 s)",
+    "Akt 2375 fell4 · eval portraet",
+    "Akt 2374 fell4 · eval portraet-frei",
+    "Akt 2373 fell4 · eval portraet-vorn",
+    "Akt 2372 fell4 · bild",
+    "Akt 2371 fell4 · eval portraet"
+   ],
+   "vram_mb": 271.6,
+   "heap_mb": 757
+  }
+ }
+}
