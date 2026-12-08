@@ -1,0 +1,3 @@
+c4e11fa342ecf90c1f87f909ec5f25bd4b5d4fd9c9885ea686c24c4571ea8ffb  ANTWORT.md
+b5a75c067588161fa9d24280cf1359cb1c65554571b0f7051adf087cc10045c3  suchprotokoll_V-mensch.nahrung.frucht-S1_B150a.csv
+bd15a9b6f538d1f99723badb01c014dad091ec10fba7bc95cec83bacd2549843  tafel_V-mensch.nahrung.frucht-S1_B150a.csv

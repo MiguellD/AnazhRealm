@@ -1,0 +1,2 @@
+quelle;url;ergebnis;verwendet;belegdatei;sha256
+Teil-Datei aus Abbruch beim ersten Schreiben der 14c-Tafel (Spaltenfehler in der Lückenzeile, 111 Zeilen geschrieben);(lokal, kein Abruf);"Skript brach mit AssertionError ab, Teil-Datei blieb liegen, wurde nicht gelöscht, sondern in .txt umbenannt; vollständige Tafel danach neu geschrieben (112 Datenzeilen)";nein (Teil-Datei, nur Protokoll);/workspace/anker-fotos-7/wissen/14c-sohlbreite-strahler/abbruch_teildatei_14c_B147c_erster_lauf.txt;0f9db5711c897487559d2ef0ae3eb2cfd6d4dbfdaefa25b74bafef759984fcde

@@ -1,0 +1,3 @@
+2d31a04d3373975884f23b6dd809074ddb909223c6308ab5daeafd4f8873f1ec  ANTWORT.md
+d586ad176ae294edd8213eeb1ff2e9b7460801b906bbabed696bf532ccf044d7  suchprotokoll_V-mensch.stadt.messlatte-S1_B150a.csv
+c67845032a5cb3e046b2e2c9744b7c40478448604fc310432027e0fbf161a859  tafel_V-mensch.stadt.messlatte-S1_B150a.csv

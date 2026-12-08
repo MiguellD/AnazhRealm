@@ -1,0 +1,16 @@
+ZAHLEN_BEREICH flur3-ackerterrasse
+Allgemeine Zahlen ohne direkten Bezug zu einem einzelnen abgelegten Foto.
+Nicht auf INDEX-Zeilen kopiert. Am Foto abgelesene oder einem konkreten Objekt zugeordnete Zahlen stehen in mass/beleg.
+
+Thurgau, Inventar der Ackerterrassen (Stiftung Landschaftsschutz Schweiz im Auftrag des Amtes für Raumplanung Kanton Thurgau, Begleitheft Januar 2011, Kartierung 2009/2010):
+- über 350 Terrassenstandorte, 2275 Terrassenböschungen, Gesamtlänge gegen 250 km
+- Böschungslängen von 10 m bis über 500 m (Maximum genannt: Chaltebrune, Objekt 15.5)
+- abgeschätzte Böschungshöhen von 0,5 m bis 8 m (genannte Beispiele: Etzwilen 52.6 und Langacker 56.1)
+- Böschungstypen: 84 % Grashang, 14 % Hecke, 2 % im Wald
+Quelle: https://raumentwicklung.tg.ch/public/upload/assets/35454/Begleitheft_Inventar_der_Ackerterrassen_Internetversion.pdf
+Die Fotos im Begleitheft sind mit "Archiv SL" gekennzeichnet und nicht frei lizenziert, deshalb nicht abgelegt.
+Die Höhenangaben 0,5–8 m sind Inventar-Abschätzungen, keine am hier abgelegten Foto gemessenen Werte.
+
+Naturdenkmal Stufenrain Lehen, Deckenpfronn, Kennung 81150100009:
+- Fläche 0,2 ha, Verordnung 1.12.1992
+Quelle: Liste der Naturdenkmale in Deckenpfronn, Wikipedia, Stand 31.10.2016 (typischerweise nach LUBW). Ein LUBW-Steckbrief mit Böschungshöhe wurde hier nicht gelesen. Die Fläche steht zusätzlich in mass der Zeilen 02 und 03, weil sie dieses Objekt betrifft, sie ist keine Böschungshöhe.

@@ -1,0 +1,6 @@
+Bereichszahlen, nicht am Foto abgelesen (nicht auf Zeilen kopiert)
+- Hohenzollern (Berg): 858,3 m ü. NHN, Quelle de.wikipedia Artikel Hohenzollern (Berg), Einleitung.
+Am Foto abgelesen (Aufdruck im Bildrahmen der swisstopo-Luftbilder):
+- 294110 (Hohenstoffeln): Maßstab 1:15451, UTC 08:24:22, 20.06.2005
+- 294159 (Hohentwiel): Maßstab 1:15673, UTC 08:48:52, 20.06.2005
+(Bildmaßstab des Films, kein Bodenmaß am Hügel)

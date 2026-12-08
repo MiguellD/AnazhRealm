@@ -1,0 +1,4 @@
+ZAHLEN_BEREICH 03 Licht im Schatten (Fotosucher, 2026-12-06)
+Keine Bereichszahl aus den Bildquellen belegt. Keine der 15 Commons-Beschreibungen nennt Lux, Leuchtdichte oder ein gemessenes Verhaeltnis Sonne zu Schatten.
+Die gedruckten Werte (NBS TN 1148 Figur 7: volle Sonne am Boden zwischen 11 und 12 x 10^4 lux, Figur 6a: offener Schatten bei 1 x 10^4 lux und darueber, jeweils Achsenablesung) stehen in /workspace/anker-fotos-7/wissen/punkt3_licht_schatten_v2.csv und wurden hier nicht wiederholt und nicht an die Zeilen kopiert.
+EXIF-Belichtung, Blende und ISO sind keine Leuchtdichte und stehen nicht in mass.

@@ -1,0 +1,3 @@
+a5c129bbdd20c5d482070e4a9bc926c8b12d2d519f33b17915b24949b4ba7260  ANTWORT.md
+358ed762920707e12ec20b567ce5320b9f42231f5c9f66f698e988eea424a879  suchprotokoll_V-planet.geologie.gebirge-S1_B149a.csv
+eb7f6266d8ca5ffe5518026d26e24d87756f70284736efdb6b78309e989071f3  tafel_V-planet.geologie.gebirge-S1_B149a.csv

@@ -1,0 +1,4 @@
+93ff03b7baba03964c6c19a9165d2cd8abcd2a6001ba2f51d8a78395e0a7587b  ANTWORT.md
+8325bdd881535f6fb5414ecb2de7e8983c7fd19cd9fae087c3719f5a7816fe10  suchprotokoll_V-same.kopplung.gewalt-S1_B151.csv
+755e6ed3b8c9a42ba2203657e9fc1609468d36f6eb75f4ca88d7aebf9e642d90  tafel_V-same.kopplung.gewalt-S1_B151.csv
+fca369f885e0a8a506e99a6f9833b90018fd3f17c94073aa674fec5313d0f5a8  tafel_V-same.kopplung.gewalt-S1_B151_korr.csv

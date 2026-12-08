@@ -1,0 +1,18 @@
+NOTIZ Suchstrings 1009 (V-mensch.stadt.groesse-S2), B149b – neue Datei, keine bestehende Datei geändert (Auftrag Koordi 06.12.2026 19:36)
+
+Herkunft: Feld meta.x_query im jeweiligen OpenAlex-JSON (von OpenAlex selbst zurückgegeben: oql, oqo.filter_rows, url). Shell-Historie und Skript enthalten die Strings nicht (/tmp/q149b*.txt nur mit den ersten 9 Abfragen; ~/.bash_history ohne Treffer).
+
+1) belege/V-mensch.stadt.groesse-S2/oa_plot_frontage_width_planned_town.json
+   SHA256 5db184af084cbffa6af48eaa8ef403c66b12bfc50b30fe60bbcad5688cab5e73
+   Suchstring: plot frontage width planned medieval town metres morphology
+   meta.x_query.url: /works?filter=fulltext.search:plot frontage width planned medieval town metres morphology,open_access.is_oa:true&per_page=8
+   meta.count: 98, Zeitstempel Datei 2026-12-06 19:24:28 (Zürich)
+
+2) belege/V-mensch.stadt.groesse-S2/oa_street_width_medieval_city_metres.json
+   SHA256 9cd2dfdbd791082d92e862bec2e0d7e39831b13103c435d92608b51814094601
+   Suchstring: street widths medieval city measured metres alley lane
+   meta.x_query.url: /works?filter=fulltext.search:street widths medieval city measured metres alley lane,open_access.is_oa:true&per_page=8
+   meta.count: 69, Zeitstempel Datei 2026-12-06 19:24:30 (Zürich)
+
+KORREKTUR zum Suchprotokoll wissen/V-mensch.stadt.groesse-S2/suchprotokoll_V-mensch.stadt.groesse-S2_B149b.csv (Zeilen 4 und 5 ohne Kopf):
+Dort steht als URL „…&filter=is_oa:true,primary_location.license:cc-by“. Laut meta.x_query liefen diese zwei Abfragen OHNE den Lizenzfilter primary_location.license:cc-by (nur open_access.is_oa:true). Die übrigen neun B149b-Abfragen haben den Filter laut meta.x_query. Auswirkung: keine – aus diesen zwei JSON wurde kein Wert übernommen; der Sandwich-Kandidat (DOAB) wurde nicht erreicht. Hinweis: OpenAlex gibt die Suche als fulltext.search wieder; das Skript sendete den Parameter search=.

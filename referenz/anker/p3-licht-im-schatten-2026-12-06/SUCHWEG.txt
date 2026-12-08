@@ -1,0 +1,41 @@
+SUCHWEG 03 Licht im Schatten (Fotosucher, 2026-12-06, Europe/Zurich)
+Auftrag: Koordi 6.12., Punkt 3 bestaetigt als "Licht im Schatten" aus der Bestellung vom 3.12. Gesucht: heller Stein oder Pflaster, halb in der Sonne und halb im Schatten, bei klarem Himmel (harte Schattenkante auf hellem Stein, Pflaster, Fels oder Mauer). Zweck laut /workspace/anker-fotos-7/wissen/PRUEFUNG-punkt3-koordi.md (nur gelesen, nichts geaendert): visuelle Referenz zum Helligkeitsverhaeltnis Sonne/Schatten und zur harten Schattenkante. Die gedruckten Zahlen (NBS TN 1148 u. a.) waren schon geliefert, Fotos fehlten.
+
+Ergebnis: 15 Bilder abgelegt. 13 passend, 2 eingeschraenkt, 0 nicht passend in der Ablage. Spalte mass bei allen leer (keine belegte Zahl).
+
+Abgleich mit Frueherem:
+- Alle INDEX*.csv unter /workspace/anker-fotos-7, -8, -9 und -10 (einschliesslich 12f): 4481 Commons-Dateitel aus den url-Spalten. Keine der 15 Dateien kommt dort vor. Der Abgleich laeuft ueber den Dateitel, nicht den Bildinhalt.
+- Unter den schon gelieferten Titeln stehen Pflasterbilder (Lueneburg, Teltow, Schwerin), aber ohne Sonne-Schatten-Motiv. "Schattenhalb" ist ein Ortsname, kein Motiv.
+
+Suchweg Commons (API, mind. 1,6 s Abstand, User-Agent gesetzt, keine Bot-Checks beruehrt):
+1. Volltextsuche Namespace 6, deutsch und englisch (Auswahl): "Schatten auf Pflaster", "Schatten Pflaster", "Kopfsteinpflaster Schatten", "shadow cobblestones", "shadow on cobblestones", "sunlight shadows pavement", "tree shadow pavement", "Schattenwurf Pflaster", "sharp shadow cobblestones", "building shadow cobblestones", "Marktplatz Schatten Sonne", "shadows on flagstones", "shadows on marble pavement". Trefferlisten plus 809 Dateien aus Kategorien mit imageinfo und Lizenz geprueft.
+2. Kategorien: Shadows of buildings (mit Unterkategorien nach Land, 343 Dateien), Shadows of architectural elements, Shadows of fences, Schattenwurf (16 Dateien einer Installation), Light and shadow in Germany, Light and shadow in architecture. "Dappled light and shadow" bewusst nicht als Hauptquelle (weiches Flecklicht, nicht die harte Kante).
+3. 212 Kandidaten als Kontaktbogen angesehen, 36 gross angesehen, 15 abgelegt.
+Lizenz gelesen aus extmetadata LicenseShortName und UsageTerms. Abgelegt sind CC BY, CC BY-SA und ein Public-domain-Eintrag (Zeile 07). Kein NC, kein ND, keine Google-Art-Project-, Google- oder Gallica-Scans.
+
+Angesehen und nicht abgelegt (Auswahl):
+- Koenigstein Kirchgasse img01 und img02 (CC BY 4.0, Lukas Beck): Gasse mit Pflaster, Himmel klar, Schatten vor allem an den Waenden, Pflaster weitgehend in der Sonne.
+- Esino Lario, Via Montefiori (CC BY-SA 3.0): Kopfstein mit Wandschatten, Ziffern 861 auf dem Boden, Motiv nicht rein.
+- Leipzig Markt (CC BY 4.0, Lukas Beck): klarer Himmel, Pflaster fast ganz in der Sonne, kaum Schattenkante am Boden.
+- Rathenow Am Alten Hafen (CC BY 4.0): klarer Himmel, nur ein schmaler Schattenstreifen am linken Rand.
+- Villa Cavrois Parvis: harter Gebaeudeschatten, aber auf Rasen.
+- Schattenwurf 01-12 (Installation, roter Splitt oder Tenne, nicht Stein/Pflaster/Mauer/Fels): Schattenkanten vorbildlich hart, Belag passt nicht. Kategorie und Suchweg notiert, falls spaeter ein Vergleich gewuenscht ist.
+- Villagarcia de Campos, colegiata detalle 3: gleiche Mauer wie Zeile 12, engerer Ausschnitt.
+- Beit Shturman, Ein Harod (54) und (55): heller Steinplatten-Gang mit Saeulenschatten, gut, aber schon genug Boden- und Mauerbeispiele.
+- Zakopane Jana Pawla II shadows: harte Gitterschatten, Belag wirkt wie Betonplatte.
+- Wilhelmstrasse 10 Bad Cannstatt: Fassade in Sonne und Schatten, weniger klare Kante als Alttrachau und Villagarcia.
+- Beit HaGefen (1) und (11), Haifa Rathaus (32) und (61): Kalkstein, Schatten vorhanden, entweder Wolken, schwache Kante oder Blick steil nach oben.
+- Templer-Anlage Bethlehem ha-Galilit: klarer Himmel, Schatten an Kalksteinmauern, Boden ist Erde.
+- Zahlreiche Baumschatten auf Pflaster (Amsterdam Plantage-kade, Prins Hendrikkade, Sarphatistraat, Nin, Taylor Park): geflecktes Laublicht, nicht die harte Kante.
+- Cobblestones and shadow of photographer: Schatten nur als schmaler Streifen am unteren Rand.
+- Gaslaternen und Nachtbilder: nicht Gegenstand dieses Punkts.
+
+Luecken:
+- Keine Zeile traegt eine Zahl in mass. Keine Commons-Beschreibung nennt Lux, Leuchtdichte oder ein gemessenes Verhaeltnis Sonne/Schatten. EXIF-Belichtung, Blende und ISO sind keine Leuchtdichte und wurden nicht als mass verwendet. Die gedruckten Werte bleiben bei Alexandria bzw. in der schon geprueften punkt3_licht_schatten_v2.csv (volle Sonne am Boden, offener Schatten, Farbtemperaturen).
+- Wetter steht in keiner Beschreibung. "Himmel sichtbar klar" nur, wo der Himmel im Bild wirklich wolkenfrei zu sehen ist (Zeilen 02, 03, 04, 05, 09). Zeile 11 und 14 zeigen Wolken. Bei den Uebrigen ist der Himmel nicht im Bild.
+- Ort ungenannt: Zeile 06 (nur "Strassenpflaster"), Zeile 13 (nur "Tunisia"), Zeile 15 (nur "Switzerland"), Zeile 03 (nur "Imam Ali Square, Iran"). Nichts ergaenzt.
+- Reiner Fels (Felswand halb Sonne halb Schatten, klarer Himmel) mit harter Kante: in dieser Runde nicht in brauchbarer Qualitaet gefunden (gesucht unter "Fels Schatten Sonne klarer Himmel", "hard shadow limestone", "sandstone shadow sun").
+- Aufnahmezeiten: Morgen (02 um 09:27, 15 um 10:16), Mittag (01 und 14 um 12:35-12:36, 04 um 12:44, 08 um 13:37, 10 um 13:37), spaeter Nachmittag (11 um 16:41, 12 um 17:49). Bei 03, 05, 06, 07, 09 nur das Datum, bei 13 nur Monat und Jahr.
+
+Lizenzfrage:
+- Zeile 07 Wiesbaden Schlossplatz: Commons nennt LicenseShortName "Public domain", UsageTerms "Public domain", Copyrighted False, AttributionRequired false, Urheber Bruehl, Credit "Own work", Datum 2009. Ein Foto von 2009 eines namentlich genannten Nutzers als gemeinfrei ist ungewöhnlich. Nur an den Commons-Feldern geprueft, nicht darueber hinaus. Falls Koordi die Zeile nicht will, sie weglassen, die Datei bleibt stehen.

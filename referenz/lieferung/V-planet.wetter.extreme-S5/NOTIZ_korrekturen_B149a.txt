@@ -1,0 +1,6 @@
+NOTIZ Korrekturen B149a (6.12.2026, Zürich MEZ) – CSVs werden nicht überschrieben, Korrektur nur hier
+1) wissen/V-planet.wetter.extreme-S5/tafel_V-planet.wetter.extreme-S5_B149a.csv, Zeile Frontiers feart:
+   Titel steht als „… impacts on sandstorm variation“; laut OpenAlex (oa_sandstorm_visibility_class.json) richtig:
+   „Extreme-wind events in China in the past 50 years and their impacts on sandstorm variations“. Zeile zählt ohnehin nicht (Seitenbild nicht gelesen).
+2) Panne 13e-Nachtrag: https://www.bfs.admin.ch/asset/de/DF_SAKE_MOD_UA_2_ACTIVITY war eine geratene ID (selbst gebaute URL).
+   Antwort 404, Datei belege/13e-zeitverwendung-bfs/bfs_asset_zeitaufwand_art_taetigkeit_nachtrag.html liegt unter Originalnamen, nicht verwendet.

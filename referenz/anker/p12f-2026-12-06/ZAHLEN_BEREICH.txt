@@ -1,0 +1,3 @@
+ZAHLEN_BEREICH 12f (Fotosucher, 2026-12-06)
+Keine Bereichszahl belegt. Die gedruckten Beleuchtungsstärken alter und heutiger Straßenlaternen (Lux am Boden, Abstand der Masten) sind laut Auftrag Sache von Alexandria. Aus den Commons-Beschreibungen der 24 Bilder ist keine Lux-, Masthöhen-, Mastabstands- oder Wattzahl zu lesen.
+Einzige Sachangabe zur Lampenart: Zeile 22 (Mainz-Lerchenberg Hindemithstraße) nennt in der Commons-Beschreibung "Hochdruck-Natriumdampflampen", ohne Zahl.

@@ -1,0 +1,3 @@
+057663fae8e4902bfcc69b0e1eedc61e17895ab69c2d7dc8e49bde175160cbd3  ANTWORT.md
+2b5f963defd93509ea383d3368021f08bc16c873f9d5aa67fadacd31fd23d9a9  suchprotokoll_V-mensch.zukunft.maschinenwesen-S1_B151.csv
+478253b76309f1fcb518b56db7323e20f755d04cd0a0699a01126418c29f1432  tafel_V-mensch.zukunft.maschinenwesen-S1_B151.csv

@@ -1,0 +1,54 @@
+SUCHWEG flur3-ackerterrasse (Fotosucher, 6.12.2026)
+Auftrag: ein bis zwei Fotos (bis etwa 6 Kandidaten) einer mitteleuropäischen Ackerterrasse (Stufenrain, Hochrain, Ackerberg) in Thurgau, Schwäbischer Alb, Eifel oder Kraichgau. Böschung sichtbar, Blick schräg hangaufwärts. Wenn möglich derselbe Ort als Orthofoto mit freier Lizenz.
+
+Quelle der Suche: Wikimedia Commons (API search und Kategorien), dazu frei zugängliche Texte (Wikipedia, Begleitheft Ackerterrassen Kanton Thurgau). Jedes abgelegte Bild wurde angesehen (Vorschaubild und Datei 1600 px), nicht nach Dateiname oder Commons-Titel eingeordnet. 16a-raine unter /workspace/anker-fotos-7/fotos-p12-22/16a-raine/ wurde nicht verändert.
+
+Suchbegriffe und Kategorien (Auswahl):
+Ackerterrasse, Ackerterrassen, Stufenrain, Stufenraine, Hochrain, Ackerberg, Hangterrasse, Agricultural terraces in Germany/Switzerland, Category:Ackerterrassen, Category:Agricultural terraces in Germany, Category:Lynchets, Category:Steinäcker (Schwäbische Alb), Ortsnamen der Thurgauer Schlüsselgebiete (Lustdorf, Thundorf, Boltshausen, Märstetten, Hüttwilen, Oberbussnang, Buhwil, Neunforn, Uerschhausen, Tägerwilen, Seerücken), Nettersheim/Wellenberg/Steinrütsch (Eifel), NSG Kleiner Kraichbach, Beim Reutwald, Brettener Kraichgau, Rinntal bei Alfeld, Feldrain.
+
+Gefunden und abgelegt (8 Dateien):
+01 Eglingen/Hohenstein, Schwäbische Alb: einziger klar passender Boden-Kandidat in einer Zielregion. Hang mit mehreren horizontalen Heckenstufen. Quelle sagt Feldrain bzw. Hecken auf Steinreihen, nicht ausdrücklich "Ackerterrasse".
+02 und 03 Naturdenkmal Stufenrain Lehen, Deckenpfronn (Oberes Gäu, nicht Zielregion): typologisch der klarste benannte Stufenrain, 02 von Südost besser als 03 von Norden.
+04 Feldrain westlich Randenweiler, Stimpfach (Landkreis Schwäbisch Hall, nicht Zielregion): niedriger Stufenrain zwischen zwei Äckern, Blick hangaufwärts. Auch in 16a-raine als Datei 03, hier nur vermerkt, 16a unverändert.
+05 und 08 Stufenraine östlich von Paasdorf (Niederösterreich): typologisch sehr klar, nicht Zielregion.
+06 Ackerterrassen Flur Fischbach, Emsetal (Thüringen): typologisch klare Mehrfachterrassen, nicht Zielregion.
+07 ETH-Luftbild Lustdorf 1954 (Thurgau, Schlüsselgebiet 2): historisches Schrägluftbild, kein Orthofoto, Kulturlandschaft mit streifenförmigen Parzellen und Stufen erkennbar.
+
+Lücken:
+- Thurgau: Im Inventar 2009/2010 sind viele Standorte mit Maßen kartiert (Lustdorf, Boltshausen, Waldegg/Thundorf, Muelershus/Märstetten, Buhwil, Seebachtal, Forebüel bei Tägerwilen u. a.). Die Fotos im Begleitheft sind "Archiv SL", nicht frei. Auf Commons gibt es Dorf- und Landschaftsfotos sowie Weinbergblicke (Ottenberg, Seebachtal), aber kein Bodenfoto mit klarer, naher Ackerterrassen-Böschung hangaufwärts. 07 ist nur ein historisches Schrägluftbild.
+- Eifel: Wikipedia nennt ausgeprägte Ackerterrassen bei Nettersheim (Wellenberg bei Steinrütsch). Auf Commons dazu keine erkennbaren Terrassenfotos gefunden (geprüft u. a. Nettersheim.jpg, Urft valley, Römerstrasse Hang1, Fossilienacker, Wildacker, Category:Nature of Nettersheim).
+- Kraichgau: Schutzgebiete erwähnen Stufenraine (NSG Kleiner Kraichbach, Beim Reutwald, LSG Brettener Kraichgau). Die geprüften Commons-Fotos zeigen Wiesen, Bach, Wald bzw. einen ehemaligen Weinberghang, keine eindeutige Ackerterrassen-Böschung.
+- Schwäbische Alb: außer 01 (Feldrain/Heckenstufen bei Eglingen) kein zweites klares Ackerterrassen-Bodenfoto. Steinriegel im NSG Eichholz bei Eglingen sind andere Formen (nicht abgelegt). "Lauchert Flussterrassen" sind Flussterrassen, nicht Ackerterrassen.
+- Orthofoto desselben Orts: nicht abgelegt. Begründung siehe Lizenzfrage unten.
+
+Angesehen, nicht abgelegt (Auswahl):
+Thundorf 2022 und Thundorf Panorama (Fernblick, Stufen nicht nah), Boltshausen/Ottenberg (Weinberg im Vordergrund, Blick talwärts), Seebachtal Hüttwilen (Rebreihen, Traktor), Oberbussnang und Buhwil (Dorfansichten), Weidmann-Fotos Neunforn (Häuser, Ortsschilder), NSG Kleiner Kraichbach 01–07 (Wiese, Bach), Beim Reutwald (Hangwiese, Stufe nicht eindeutig), LSG Weinberg Dürrenbüchig (kein Ackerterrasse), Ackerterrassen Schuir/Essen (Stufen am Foto nicht erkennbar, Ruhrgebiet), Höëwingen (Stufen laut Text unter der Grasnarbe, am Foto nicht eindeutig, Sauerland), Steupingen (schwache Stufen, nachträglich grün markiert, Drolshagen), Rinntal bei Alfeld 01–17 und Panorama (Infotafeln bzw. Trockental/Hangrasen, die auf der Tafel genannten Ackerterrassen "am gegenüberliegenden Hang" auf den Landschaftsfotos nicht eindeutig, außerdem Fränkische Alb), Hangterrasse.jpg (typologisch möglich, Ort in der Quelle nicht genannt), Kleinterrassen1 (Weinbergterrassen Assmannshausen), Deckenpfronn Blick nach Norden über das Halbtrockenrasen-Steige (Blick vom Naturdenkmal auf gewöhnliche Felder).
+
+Lizenzfrage an Koordi, swisstopo:
+Auf Commons liegen senkrechte Farbluftbilder von Thundorf und Märstetten (u. a. File:Thundorf - Swisstopo colour aerial photograph 294830.tif, 2005-06-19, und 44627.tif, 1991-07-03). LicenseShortName und UsageTerms lauten wörtlich "Attribution-Swisstopo", nicht Public domain, nicht CC0, nicht CC BY, nicht CC BY-SA. Der Permission-Text auf der Dateiseite lautet (Auszug, englisch): "The data made publicly available by swisstopo may be used, distributed and made accessible. Furthermore, they may be enriched and processed and also used commercially. A reference to the source is mandatory. In the case of digital or analogue representations and publications, as well as in the case of dissemination, one of the following source references must be attached in any case: Federal Offic[e of Topography swisstopo]". Die Dateien wurden deshalb nicht abgelegt. Frage: Soll Attribution-Swisstopo für ein Orthofoto/Senkrechtluftbild von Lustdorf bzw. Thundorf trotzdem verwendet werden?
+
+Weitere Hinweise:
+- Commons-Kategorie von Datei 01 lautet "Eglingen (Dischingen)", die Bildbeschreibung nennt jedoch Eglingen, Gemeinde Hohenstein, Landkreis Reutlingen, Weskental, Buttenhausen, Große Lauter. Danach richtet sich die Einordnung (Schwäbische Alb, Hohenstein).
+- Keine Google-Art-Project-, Google- oder Gallica-Scans. Kein NC/ND. Bot-Checks und Paywalls nicht umgangen. 16a nicht verändert. Bruegel und Punkt 23 nicht gesucht.
+
+
+---
+Ergänzung v2 (Fotosucher, 6.12.2026), nach Entscheidung Koordi: Attribution-Swisstopo ist erlaubt (gleichwertig CC BY).
+
+Neue Datei 09_thundorf_lustdorf_swisstopo_2005.jpg
+Commons: File:Thundorf - Swisstopo colour aerial photograph 294788.tif
+Urheber: Federal Office of Topography
+LicenseShortName und UsageTerms wörtlich: Attribution-Swisstopo
+Pflichtvermerk laut Permission-Text: Federal Office of Topography swisstopo
+Aufnahme 19.06.2005, Senkrecht-Farbluftbild, Bildrahmen beschriftet "SWISSIMAGE 2005", Mittelpunkt 47.54833 N, 8.98398 E.
+Das Commons-TIFF ist ein reduzierter Scan (4143x4250 px, ca. 6,2 MiB, unter 100 MiB). Abgelegt als JPEG über Special:FilePath?width=3000 (3840x3939 px, echtes JPEG). Der Vollscan (16574x17001 px) liegt bei swisstopo, wurde nicht geholt.
+
+Bezug: Orthofoto zu Datei 07 (ETH-Schrägluftbild Lustdorf 1954). Auf dem Senkrechtbild liegen Thundorf links und Lustdorf in der Bildmitte rechts. Um Lustdorf sind hangparallele Parzellen- und Heckenlinien als Terrassenstrukturen erkennbar, einzelne Böschungshöhen am Foto nicht gemessen. Das Bild wurde angesehen (Vorschaubild und abgelegte JPEG-Datei).
+
+Weitere geprüfte, nicht abgelegte Senkrechtbilder derselben Serie (alle Attribution-Swisstopo):
+- 112161 (20.03.2000, 47.55017 N, 8.97587 E): ebenfalls Lustdorf oben und Thundorf unten, März, Terrassenstrukturen ähnlich, Lustdorf weniger zentral als in 294788.
+- 294789 (19.06.2005): Thundorf in der Mitte, Lustdorf nur am rechten Rand.
+- 294754, 294787, 112160, 44626, 285645: benachbarte Kacheln, Lustdorf nicht oder nur teilweise im Bildzentrum.
+Es wurde ein Luftbild abgelegt, weil 294788 Lustdorf und Thundorf gemeinsam und Lustdorf zentral zeigt.
+
+Alte Dateien (INDEX.csv, KONTAKTBOGEN.jpg, SUCHWEG.txt, Bilder 01-08) unverändert. Neue Fassung: INDEX_v2.csv, KONTAKTBOGEN_v2.jpg, SUCHWEG_v2.txt.

@@ -1,0 +1,4 @@
+263c691a73f0982b194ccd2f2df922c05e2389fc1d716ea0ef193d65879b977e  ANTWORT.md
+50685be8655487b0b20c3a6eb017d5311361ffd2905bb9d35fdfada56339dc5f  suchprotokoll_V-mensch.kultur.glaube-S2_B150b.csv
+af776ef637368901ed6bff3b0b87172a8391b529428b753c58a911acdf609fb3  tafel_V-mensch.kultur.glaube-S2_B150b.csv
+f0bd0f2ac526e9f6f22b40912fd89f5be669f94b7dae569ea76a1321b909ef63  tafel_V-mensch.kultur.glaube-S2_B150b_korr.csv

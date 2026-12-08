@@ -1,0 +1,4 @@
+c4aac2c660dc1836da56de408101a9c0f0fe2e543bda9acf94400b895173c9ac  ANTWORT.md
+1dfbf37889fbb8a9abbba19ccc3f0ecb759ca04ab282a6e567e199385eb25289  suchprotokoll_V-erleben.sinne.hoeren-S1_B151.csv
+68686777be8486e7d00821029410796246198746717bac17948c8667ea4b7c57  tafel_V-erleben.sinne.hoeren-S1_B151.csv
+67b32ed310ef32d9615d892bd65e376fb4c75284cf6b16240498d9913f2c505e  tafel_V-erleben.sinne.hoeren-S1_B151_korr.csv

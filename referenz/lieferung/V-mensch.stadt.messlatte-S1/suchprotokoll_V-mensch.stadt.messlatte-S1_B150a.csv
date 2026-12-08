@@ -1,0 +1,3 @@
+quelle;url;ergebnis;verwendet;belegdatei;sha256
+Eingang B150a: REIHE.csv und OFFEN_nach_B147.csv (Auftrag Koordi 19:36);(lokale Dateien);Zeile zu V-mensch.stadt.messlatte-S1 gelesen (OFFEN rang 1011). SHA beider Dateien in sha256 (Reihenfolge wie belegdatei).;ja (Auftrag);/workspace/claude-paket-2611/reihe/2026-12-06/REIHE.csv | /workspace/claude-paket-2611/reihe/2026-12-06/OFFEN_nach_B147.csv;442c759ab60f5f29c90ec40595bf53fa254bc9e2e7454771e65205cf2c67cfaa | 2c596ad931b93a6be57de01803d8abf48b5816b78b4097fbedff35a53a0408d4
+(keine Suche);;Ganzer Punkt besteht aus Prüfregeln des Spiels (Blindpaar, Zählungen). Ordner belege/ leer.;nein (Lücke);;

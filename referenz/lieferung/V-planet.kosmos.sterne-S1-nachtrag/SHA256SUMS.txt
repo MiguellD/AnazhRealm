@@ -1,0 +1,3 @@
+ca002b5797a7f9e746668fb0b5940c921b41ed719a1dd46b673c43d065ac32be  ANTWORT.md
+4529cb3a73d8811938dc2d2ea6b5ebbd9c204cc6bea96b8323c301c850ab2d12  suchprotokoll_V-planet.kosmos.sterne-S1_B149b_nachtrag.csv
+72355838038e296cbe64be1b229c490d524220fdc68581567ee7f6e38ec05efd  tafel_V-planet.kosmos.sterne-S1_B149b_nachtrag.csv

@@ -1,0 +1,3 @@
+4446ad3d24464d88a8b011cef6d5a8a9b221434c64bd5381a10c9b4330efc631  ANTWORT.md
+a2219c3fb2b0861a03a844fbddce13eb4861d69b382a54fae636561ef3ee66ea  suchprotokoll_V-planet.wetter.extreme-S5_B149b_nachtrag.csv
+1aef5c42761e17a98454fa7bf2cc228b709c8e4d1c0e0b5af8df577e1ea49496  tafel_V-planet.wetter.extreme-S5_B149b_nachtrag.csv

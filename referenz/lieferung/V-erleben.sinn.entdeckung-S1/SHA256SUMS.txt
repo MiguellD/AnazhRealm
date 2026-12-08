@@ -1,0 +1,3 @@
+60e5fd8fbe5cb13d9dd609b631e9dae28c9bbb6a5203208a535c0424df9488d4  ANTWORT.md
+fdc407a196d009b3889a4a95f82bdbf493661e55f0a978c7e7710b3a062fe4dd  suchprotokoll_V-erleben.sinn.entdeckung-S1_B151.csv
+315852a995ef3bf7e661c961579c1d2c7d41edf25bf421cc5b0e4feb77b15ebd  tafel_V-erleben.sinn.entdeckung-S1_B151.csv

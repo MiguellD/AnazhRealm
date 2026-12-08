@@ -1,0 +1,44 @@
+SUCHWEG ferne-referenz (Fotosucher, 6.12.2026, Europe/Zurich)
+
+Ziel: drei Orte, je ein Paar fern (1.5-3 km, Augenhöhe) und nah/Luft vom selben Hügel, dazu ein Waldrand-Foto mit Abstand um 2 km. Entfernung nur aus belegten Koordinaten.
+
+1) Suchweg
+- Wikipedia-Koordinaten (de.wikipedia, API prop=coordinates) für rund 60 Hügel und Berge in D und CH geholt (u.a. Hohenzollern, Hohentwiel, Hohenstoffeln, Hohenstaufen, Teck, Rechberg, Hohenneuffen, Achalm, Irchel, Bachtel, Kyffhäuser, Staffelberg, Walberla, Hohe Wann).
+- Commons-Geosearch (gscoord, gsradius 3200 m, Namensraum Datei) um jeden Gipfel, Treffer mit 1.5-3.0 km nach Haversine behalten.
+- Wikitext der Treffer gelesen: nur Dateien mit {{Location}} (Kamera, meist mit heading) behalten, Richtung zum Gipfel geprüft, danach jedes Bild angesehen.
+- Nah/Luft: Commons-Geosearch im Umkreis 1.5 km um den Gipfel nach Luftbild-Dateien, dazu Commons-Textsuche.
+- Waldrand: Commons-Suche mit insource nach Dateien, die {{Location}} (Kamera) UND {{Object location}} enthalten und im Titel Waldrand führen, 233 Dateien gelesen, Abstand Kamera-Objekt gerechnet. Nur zwei lagen zwischen 1.5 und 2.6 km (Elstra-Hochstein-Steinberg 1.71 km, nicht geprüft und nicht aufgenommen, Aichelberg Turmberg 2.14 km genommen).
+
+2) Gewählt
+- Ort 1 Hohenzollern (Zollernalb): fern_a Starzeltal 1.70 km, fern_b Bisingen 1.79 km, luft 2017 (Drohne, Burg und Wald).
+- Ort 2 Hohentwiel (Hegau): fern_a Festung 1.61 km, fern_b Straßenschild 1.67 km (12:39 Uhr), luft_a Steger 2021 (Standort 1.02 km horizontal), luft_b Simisa 2008 (1.73 km horizontal, Flughöhe 1014.7 m), luft_c swisstopo 294159.
+- Ort 3 Hohenstoffeln (Hegau): fern_a Baggersee 2007 2.17 km, fern_b Baggersee 2017 2.05 km, luft_a Simisa 2006, luft_b swisstopo 294110 (ganzes Waldmassiv von oben).
+- Waldrand: Aichelberg Turmberg, Kamm als Baumsilhouette, 2.14 km aus Commons-Location (Kamera) und Commons-Object-location derselben Datei.
+
+3) Entfernungen: Rechnung
+Haversine, Erdradius 6371.0088 km. Kamera-Koordinate = {{Location}} der Commons-Datei (bzw. EXIF-GPS bei Simisa-Dateien). Objekt-Koordinate = Gipfelkoordinate de.wikipedia:
+- Hohenzollern (Berg): 48.323194 / 8.967722
+- Hohentwiel: 47.76472222 / 8.81888889
+- Hohenstoffeln: 47.79638889 / 8.74972222
+Die Rechnung steht in INDEX.csv Spalte beleg je Zeile. Die Koordinate ist der Gipfelpunkt, nicht der Bergrand: die Entfernung zum sichtbaren Bergfuß ist kürzer. Bei Luftbildern ist nur der horizontale Abstand gerechnet, die Flughöhe fehlt.
+
+4) swisstopo: Lizenz
+Seite swisstopo.admin.ch/de/nutzungsbedingungen-kostenlose-geodaten-und-geodienste (Version 1.3.2021, veröffentlicht 26. August 2022), Abschnitt 2 wörtlich:
+"Die kostenlosen Geodaten und Geodienste von swisstopo dürfen genutzt, verbreitet und zugänglich gemacht werden. Weiter dürfen sie angereichert, bearbeitet sowie auch kommerziell genutzt werden."
+"Eine Quellenangabe ist Pflicht." (zulässig u.a. "Federal Office of Topography swisstopo" oder "©swisstopo")
+Das ist wörtlich keine der vier Lizenzen (PD, CC0, CC BY, CC BY-SA). Auf Koordis Auskunft (Weitergabe vom 6.12.): Commons-Dateien mit Lizenz "Attribution-Swisstopo" sind erlaubt, gleichwertig CC BY. Deshalb zwei swisstopo-Luftbilder aufgenommen, in lizenz mit dem Wortlaut "Attribution-Swisstopo" und dem Pflichtvermerk "Federal Office of Topography swisstopo", in status mit der Marke lizenz_attribution_swisstopo. Commons LicenseShortName beider Dateien: Attribution-Swisstopo. Beide TIF sind nur 6-7 MiB, also unter 100 MiB. Die JPEG-Datei ist das von Commons gelieferte Rendering (Breite 1920 px), die Original-TIF habe ich nicht geladen.
+Nicht genommen: LGL-BW Orthofotos auf Commons (Landesamt Baden-Württemberg, z.B. "dop20rgb 32 534 5381") - deren Lizenz habe ich nicht gelesen, nicht aufgenommen.
+
+5) Nicht passend oder verworfen
+- Hohe Wann: die Wikipedia-Koordinate gehört zum 1030 ha großen Naturschutzgebiet, nicht zu einem Gipfel, daher kein belegbarer Abstand. Das Foto "Hohe Wann von Süden" (13:57 Uhr, klar) hätte gut gepasst, ist deshalb nicht im Ordner.
+- Teck: "Owen und Teckberg (2007)" 1.72 km und "Panorama Breitenstein" (12:47 Uhr, 2.34 km) gefunden, aber kein passendes Nah- oder Luftfoto der Teck mit Lizenz gesichtet, daher nicht aufgenommen.
+- Hohenzollern "Burg Hohenzollern-101611" (13:26 Uhr, 1.63 km): dichter Nebel, Berg kaum zu sehen, nicht aufgenommen.
+- Hohenzollern Fotos von Steschke (6618, 6620, 6622-2) vom selben Standort wie fern_b: gleiche Aufnahmeserie, Teleausschnitt, kein Gewinn, nicht aufgenommen.
+
+6) Lücken
+- Mittag und klar: Es gibt kein Foto, das alle drei Bedingungen (1.5-3 km, Augenhöhe, Mittag, klar) zugleich erfüllt. Nur ort2_hohentwiel_fern_b_strassenschild ist mittags aufgenommen (12:39 Uhr), aber der Berg ist von Schild und Ampel verdeckt. Alle anderen fern-Bilder wurden zwischen 15:55 und 18:27 Uhr aufgenommen. Die Uhrzeit steht je Zeile in wahrheit.
+- Ort 3 luft_a (Simisa 2006): Kamerakoordinate auf Commons widersprüchlich, deshalb mass nicht belegt.
+- Ort 2 luft_c (swisstopo 294159): dass der dunkelgrüne Hügel links der Mitte der Hohentwiel ist, habe ich aus Gestalt und Lage über Singen geschlossen, nicht aus einer Beschriftung. Commons führt die Datei unter Hilzingen.
+- Hohenzollern luft 2017: Location liegt nur 0.06 km vom Gipfelpunkt, keine belastbare Entfernung.
+- Waldrand: die Object-location ist der Kamm des Turmbergs (Baumsilhouette), nicht ein beschriebener Waldsaum am Feld, Aufnahme bei Sonnenuntergang 18:43 Uhr und Gegenlicht.
+- Nichts als Duplikat gefunden (sha256 aller 13 Dateien verschieden).

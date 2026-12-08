@@ -1,0 +1,3 @@
+dab4cfe11ed7bd79506500324561577376c95bb2fac7647d775b962a920de450  ANTWORT.md
+e81f7c37ec533a66368e4751a29d68127db1f3274ef55141f1b304b9b43d7a7e  suchprotokoll_V-same.physik.stoffe-S1_B151.csv
+bba1bce357ce2d7107db2565aa1d91aaa9a0ebbee8ab0221b387d58c95832ed3  tafel_V-same.physik.stoffe-S1_B151.csv

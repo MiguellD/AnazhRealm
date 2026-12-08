@@ -1,0 +1,3 @@
+81d377656519284f54a6cdffe20a42786620f150faa5b041afac8368bd12d868  ANTWORT.md
+d866bc861b69a60c22c78dde60da13498f9a0606b49bba59aca5f5e648cab231  suchprotokoll_V-mensch.nahrung.erdbau-S3_B150b.csv
+c013a7cd9571b3ce8f2434a5ccf29cc2419f7f2a3002ce9d8a52f8872bbe7d5c  tafel_V-mensch.nahrung.erdbau-S3_B150b.csv
