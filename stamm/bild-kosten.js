@@ -4018,6 +4018,7 @@ fn zensus(@builtin(global_invocation_id) g: vec3<u32>) {
         if (an) {
             if (R && R.__bildPreis === F) this._bildPreisDiaetHaken();
             P.an = ++P.bild % AnazhRealm.BILD_PREIS.jedes === 0;
+            this._buchRuheNerv();
             P.innen = 0;
             P.innenDc = 0;
             P.innenTri = 0;
@@ -4034,6 +4035,32 @@ fn zensus(@builtin(global_invocation_id) g: vec3<u32>) {
             neu.letzt = P.letzt;
             this._bildPreis = neu;
         }
+    }
+
+    // DER NERV DER RUHENDEN BÜCHER (leistung1 8.12., Gebot 7; Gregory 2018 Kap. 8: ein System, dessen Eingang steht, schläft): steht
+    // die Kamera seit `BUCH_RUHE.bilder` Bildern und nimmt ein Buch im zuletzt gefalteten Bild der Buch-Uhr (`acc.jeBuch`, die Werte,
+    // die `_uhrFalten` ohnehin rechnet) mehr als seine Scheibe des Bilds (`BILD_SCHEIBE.je`, ohne eigene `BUCH_RUHE.ms`), rechnet es je
+    // Bild, was sich im Schirm nicht änderte — `_bruchMelden` nennt Buch, ms, Scheibe und Ort: je stehende Periode höchstens EIN Täter
+    // (der größte Riss), jeder einmal. Je Bild 16 Vergleiche; die Bücher nur je `bilder` stehende Bilder. Ein Zeuge: wer im stehenden
+    // Schirm Eigenes bewegt (ein Bewohner geht), steht dort mit seinem Grund — die Zahl richtet, nie der Nerv.
+    _buchRuheNerv() {
+        const K = this.state.camera;
+        const U = this._uhr;
+        const S = this.state.perfSense;
+        if (!K || !U || !S || !S.buch) return; // die Bücher als Mittel je Bild der letzten Sekunde (`_uhrFalten`): ein Stocker ist kein Täter
+        let R = this._buchRuhe;
+        if (!R || R.v !== AnazhRealm.BUCH_RUHE.v) {
+            // eine frühere Fassung des Nervs nannte je Buch über 1 ms (11 Bücher am Markt): ihre Zeilen fallen mit ihr
+            const B = this._bruchBuch;
+            if (B) for (const k of [...B.keys()]) if (k.startsWith("BUCH RECHNET IM STEHENDEN SCHIRM")) B.delete(k);
+            R = this._buchRuhe = AnazhRealm._buchRuheLeer();
+        }
+        const e = K.matrixWorld.elements;
+        for (const [buch, ms, s] of AnazhRealm._buchRuheUrteil(R, e, S.buch))
+            this._bruchMelden(
+                `BUCH RECHNET IM STEHENDEN SCHIRM: ${buch} ${ms.toFixed(2)} ms je Bild über seiner Scheibe ${s} ms, die Kamera stand ${R.still} Bilder bei ${e[12].toFixed(0)} ${e[13].toFixed(0)} ${e[14].toFixed(0)} · Täter: stamm/${buch}.js`, // prettier-ignore
+                new Error("buch-ruhe")
+            );
     }
 
     // DIE HAKEN DES PREISES liegen AUSSEN um die Glieder des Zeichen-Wegs (Render-Lauf · Objekt · Bündel · Prüfen und Auffrischen ·
@@ -4544,6 +4571,8 @@ _stammZonen(AnazhRealm, [AnazhRealm_bild_kosten]);
 // ===== ATLAS · Bild/kosten — Außen-Konstanten =====
 // DER PREIS DES BILDS (`_bildPreisTakt`): `jedes`: das gemessene Bild (jedes n-te); `fenster`: gemessene Bilder je Faltung; `gruppen`: die teuersten im Stand
 // `fassung`: die Fassung der Haken (`_bildPreisHaken`); `diaet`: die Glieder der Diät, die er je Gruppe misst → ihr Feld
+// (leistung1 8.12., gemessen am Markt Daetert, Radeon: das gemessene Bild kostet mit seinen Haken ≈ 0,45 ms mehr als das ungemessene —
+// 22,64 ms Pässe gegen 22,19 — es steht nicht im Schwanz des p95; die Rate bleibt)
 AnazhRealm.BILD_PREIS = Object.freeze({
     jedes: 8,
     fenster: 30,
@@ -4556,6 +4585,78 @@ AnazhRealm.BILD_PREIS = Object.freeze({
         ["_diaetStand", "stand"],
     ]),
 });
+// DER NERV DER RUHENDEN BÜCHER (`_buchRuheNerv`): `bilder` stehende Bilder der Kamera (jedes Element ihrer Welt-Matrix um höchstens
+// `mm`), dann nimmt kein Buch mehr als seine Scheibe des Bilds (`BILD_SCHEIBE.je`, das Budget 33 ms je Buch, dirigent-regler) — ein
+// Buch ohne eigene Scheibe `ms` (≈ 30 Bücher teilen 33 ms, Gregory, Game Engine Architecture 3. Aufl. 2018, Kap. 8); `frei` die Namen
+// der Buch-Uhr, die kein Buch der Welt sind (Schirm, Browser, Tür); `v` die Fassung des Nervs (eine neue legt die alten Zeilen ab)
+AnazhRealm.BUCH_RUHE = Object.freeze({ v: 3, bilder: 60, ms: 1, mm: 0.001, frei: /^(schirm|rest|werkbank|müll|faden|ohne-karte|browser-.*)$/ }); // prettier-ignore
+AnazhRealm._buchRuheLeer = function () {
+    return { v: AnazhRealm.BUCH_RUHE.v, mw: new Float64Array(16).fill(NaN), still: 0, genannt: new Set() };
+};
+// rein: die Scheibe eines Buchs (ms je Bild) — die eigene des Bild-Budgets, sonst `BUCH_RUHE.ms`
+AnazhRealm._buchScheibe = function (buch) {
+    const S = AnazhRealm.BILD_SCHEIBE;
+    const s = S && S.je ? S.je[buch] : undefined;
+    return s > 0 ? s : AnazhRealm.BUCH_RUHE.ms;
+};
+// rein: hält das Buch sein Budget? (`still` stehende Bilder der Kamera, `ms` sein Preis im letzten Bild)
+AnazhRealm.buchImBudget = function (buch, ms, still) {
+    const B = AnazhRealm.BUCH_RUHE;
+    return still < B.bilder || !(ms > AnazhRealm._buchScheibe(buch)) || B.frei.test(buch);
+};
+// rein: ein Bild des Nervs — die Kamera (`mw`, 16 Zahlen) gegen die gemerkte, die Bücher des letzten Bilds (`je`: Name → ms) nur je
+// `bilder` stehende Bilder → der NEU genannte [Buch, ms, Scheibe]: der größte Riss über der Scheibe, jeder Täter einmal
+AnazhRealm._buchRuheUrteil = function (R, mw, je) {
+    const B = AnazhRealm.BUCH_RUHE;
+    let steht = true;
+    for (let i = 0; i < 16; i++) if (!(Math.abs(R.mw[i] - mw[i]) <= B.mm)) steht = false;
+    if (!steht) R.mw.set(mw);
+    R.still = steht ? R.still + 1 : 0;
+    if (R.still < B.bilder || R.still % B.bilder !== 0) return [];
+    let top = null;
+    for (const [buch, ms] of je instanceof Map ? je : Object.entries(je)) {
+        if (R.genannt.has(buch) || AnazhRealm.buchImBudget(buch, ms, R.still)) continue;
+        const s = AnazhRealm._buchScheibe(buch);
+        if (!top || ms - s > top[1] - top[2]) top = [buch, ms, s];
+    }
+    if (!top) return [];
+    R.genannt.add(top[0]);
+    return [top];
+};
+// der Selbsttest (rein): ein Buch mit 2 ms im stehenden Schirm feuert nach 60 Bildern genau einmal; zwei Täter je Periode nur der
+// größere; dieselbe Last bei wandernder Kamera, ein Buch unter seiner Scheibe und das Warten auf den Schirm bleiben still
+AnazhRealm._buchRuheSelbsttest = function () {
+    const f = [];
+    const mw = new Float64Array(16);
+    const lauf = (je, wandert, n) => {
+        const R = AnazhRealm._buchRuheLeer();
+        let z = [];
+        for (let i = 0; i < n; i++) {
+            if (wandert) mw[12] = i * 0.05;
+            z = z.concat(AnazhRealm._buchRuheUrteil(R, mw, je));
+        }
+        return z;
+    };
+    const ein = lauf(new Map([["dirigent-kern", 2]]), false, 181);
+    if (ein.length !== 1 || ein[0][0] !== "dirigent-kern") f.push("provoziert (2 ms, stehend, 181 Bilder): " + JSON.stringify(ein)); // prettier-ignore
+    const zwei = lauf(
+        new Map([
+            ["dirigent-kern", 2],
+            ["bild-kosten", 19],
+        ]),
+        false,
+        61 // das erste Bild merkt die Kamera, 60 stehende danach
+    );
+    if (zwei.length !== 1 || zwei[0][0] !== "bild-kosten") f.push("zwei Täter, eine Periode: " + JSON.stringify(zwei));
+    if (lauf(new Map([["dirigent-kern", 2]]), true, 181).length) f.push("die Kamera wandert, der Nerv feuerte");
+    if (lauf(new Map([["dirigent-kern", 0.5]]), false, 181).length)
+        f.push("0,5 ms unter der Scheibe, der Nerv feuerte");
+    if (AnazhRealm.BILD_SCHEIBE && lauf(new Map([["bild-kosten", 8]]), false, 181).length)
+        f.push("bild-kosten 8 ms unter seiner Scheibe 9 ms, der Nerv feuerte");
+    if (lauf(new Map([["schirm", 16]]), false, 181).length)
+        f.push("das Warten auf den Schirm ist kein Buch, der Nerv feuerte");
+    return f;
+};
 // DIE GLIEDER DER WAHL (`_wahlGliederMessen`): was `_passSicht` (bild-wahl) je Pass ruft, beim Namen
 AnazhRealm.WAHL_GLIEDER = Object.freeze([
     "_kaskadenSchmier",
