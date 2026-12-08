@@ -48,19 +48,42 @@ const LEBEWESEN = function (r, frage, p) {
         const namen = (soul, gattung, name, id) => [soul, gattung || SM[soul], schild(soul) || soul, name, id].map(klein);
         const passt = (N) => !wer || N.includes(wer);
         const fellVon = (u) => (u && u._tierBaum ? (u._tierBaum.straehnen && u._tierBaum.straehnen.length ? u._tierBaum._fellAn === true : null) : null); // prettier-ignore
-        const gezeigt = new Set();
+        // DIE EINE IDENTITÄT (werk 32): ein Tier ist seine Kennung, gleich in welchem Weg die Welt es führt — der Leib eines Tiers des
+        // Bestands heißt `c` + (1e6 + samenHash(t.id) mod 9e8) (stamm/kreatur-leben.js `_bestandLeib`, w28-funktion-welt-2), dieselbe
+        // Kennung trägt seine Sicht-Kopie beim Mitspieler und die Zahl, solange kein Leib sie zeichnet. Je Kennung führt der Finder
+        // EINE Zeile: Leib vor Satz vor Feld vor Zahl. Bis hier galt das Objekt als Identität (ein Set der Datensätze, `t.leib.parent`)
+        // — die Sicht-Kopie trug keinen Datensatz, das Tier stand als Kopie UND als Zahl; und der Name allein trennt nicht: am 8.12. trug
+        // die Welt 4496 drei Rehe „Sai“ in drei Regionen (fell4: „dieselben Namen in zwei Wegen“).
+        const hash = globalThis.__samenCore && globalThis.__samenCore.samenHash;
+        const kennung = (id) => "c" + (1e6 + (hash(String(id)) % 9e8));
+        const RANG = { leib: 0, satz: 1, feld: 2, gespann: 0, instanz: 0, bestand: 5, gau: 5 };
+        const je = new Map();
+        const leiber = new Set(); // jede Kennung, die ein Leib trägt (auch der, den die Frage nicht nennt)
+        const fuehre = (k, id) => {
+            const alt = je.get(id);
+            if (alt && RANG[alt.weg] <= RANG[k.weg]) return void (aus.doppelt = (aus.doppelt || []).concat(`${k.name} · ${k.weg} (geführt als ${alt.weg})`)); // prettier-ignore
+            if (alt) {
+                aus.splice(aus.indexOf(alt), 1);
+                aus.doppelt = (aus.doppelt || []).concat(`${alt.name} · ${alt.weg} (geführt als ${k.weg})`);
+            }
+            je.set(id, Object.assign(k, { id }));
+            aus.push(k);
+        };
         // (1) die Leiber: eigene und die Sicht-Kopien der Mitspieler
         const kopien = st.p2p && st.p2p.remoteCreatures ? Array.from(st.p2p.remoteCreatures.values(), (rc) => (rc && !rc.tq ? rc.mesh : null)) : []; // prettier-ignore
         for (const c of [...(st.creatures || []), ...kopien]) {
             const u = c && c.userData;
             if (!u || !c.position || u.dying || u.hp <= 0) continue;
-            if (u._bestand) gezeigt.add(u._bestand);
-            const N = namen(u.soul, u.gattung, u.name, u.netId);
+            // die Kennung des Leibs IST die seines Tiers — weicht sie ab, bricht das Gesetz der Kennung (ROT beim Namen, nie still)
+            if (u._bestand && u.netId !== kennung(u._bestand.id)) aus.kennungBruch = (aus.kennungBruch || []).concat(`${u.name || "?"}: netId ${u.netId}, Tier ${u._bestand.id} → ${kennung(u._bestand.id)}`); // prettier-ignore
+            const id = u.netId || (u._bestand && kennung(u._bestand.id)) || "leib:" + (c.uuid || c.id);
+            leiber.add(id);
+            const N = namen(u.soul, u.gattung, u.name, id).concat(u._bestand ? klein(u._bestand.id) : []);
             if (!passt(N)) continue;
             const weg = u._satz ? "satz" : u._kzNah === true || !u._kzGlieder ? "leib" : "feld";
             const steht = typeof r._leibGezeichnet === "function" ? r._leibGezeichnet(c) : c.visible !== false;
             const gr = (Number.isFinite(u._koerperLaengeM) ? u._koerperLaengeM : 1.5) * (c.scale ? c.scale.x || 1 : 1);
-            aus.push({ art: "tier", weg, name: `tier ${N[2] || N[0]} ${u.name || u.netId || ""}`.trim(), namen: N, x: c.position.x, y: c.position.y, z: c.position.z, gier: (c.rotation && c.rotation.y) || 0, gr, hoch: 0.35 * gr, steht, nah: steht && weg === "leib" && c.visible !== false && (!u._gelenk || u._gelenk.istFern !== true), fell: fellVon(u), ding: c }); // prettier-ignore
+            fuehre({ art: "tier", weg, name: `tier ${N[2] || N[0]} ${u.name || ""} [${id}]`.replace(/\s+/g, " "), namen: N, x: c.position.x, y: c.position.y, z: c.position.z, gier: (c.rotation && c.rotation.y) || 0, gr, hoch: 0.35 * gr, steht, nah: steht && weg === "leib" && c.visible !== false && (!u._gelenk || u._gelenk.istFern !== true), fell: fellVon(u), ding: c }, id); // prettier-ignore
         }
         // (2) die Gespanne: die Zugtiere am Wagen (Lage = die Welt-Matrix am Wagen)
         for (const S of siedlungen)
@@ -69,14 +92,31 @@ const LEBEWESEN = function (r, frage, p) {
                 if (!G || !G.userData || G.userData.mensch || !G.children) continue;
                 const art = G.userData.art;
                 const steht = typeof r._archIsRendered === "function" && W.entry ? !!r._archIsRendered(W.entry) : G.visible !== false; // prettier-ignore
+                // DIE LAGE DES ZUGTIERS IST EINE FUNKTION SEINES WAGENS (werk 32; siedlung-verkehr `_verkehrGespannStellen`): sein Platz
+                // des Kerns durch die Matrix der Räder (`_archEntryWorldMatrix` ungefedert, jetzt gelesen), um die Mitte seines Rumpfs
+                // zurück, auf dem Boden an seinem Ort. Bis hier las der Finder die Welt-Matrix des Leibs — die zieht nur der Leib nach
+                // (`_leibMatrix`), im Satz steht sie, wo er zuletzt Leib war: am 8.12. nannte er das Pferd am Daetert wagen 1 bei -60 -179,
+                // der Wagen stand bei 6 -30 (die Folge des Bilds schoss 160 m neben ihn)
+                const M = G.userData.M && W.entry && typeof r._archEntryWorldMatrix === "function" ? G.userData.M.clone() : null;
+                if (M) r._archEntryWorldMatrix(W.entry, M, true);
                 G.children.forEach((a, i) => {
                     const u = a.userData || {};
-                    const N = namen(u.soul || art, u.gattung || art, null, `${S.plan.name} wagen ${W.nr} tier ${i}`);
+                    const id = `${S.plan.name} wagen ${W.nr} tier ${i}`;
+                    const N = namen(u.soul || art, u.gattung || art, null, id);
                     if (!passt(N)) return;
-                    const e = a.matrixWorld && a.matrixWorld.elements;
-                    const [x, y, z] = e && (e[12] || e[14]) ? [e[12], e[13], e[14]] : [W.entry.position.x, W.entry.position.y, W.entry.position.z]; // prettier-ignore
+                    const P = u._gespannPlatz;
+                    let [x, y, z] = [W.entry.position.x, W.entry.position.y, W.entry.position.z]; // ohne Platz: am Wagen
+                    if (M && P) {
+                        const m = M.elements;
+                        const h = Math.hypot(m[0], m[2]) || 1;
+                        const zurueck = u._gespannMitte || 0;
+                        [x, y, z] = [m[0] * P.x + m[8] * P.z + m[12] - (m[0] / h) * zurueck, m[1] * P.x + m[9] * P.z + m[13], m[2] * P.x + m[10] * P.z + m[14] - (m[2] / h) * zurueck]; // prettier-ignore
+                        const g = grund(x, z);
+                        if (Number.isFinite(g)) y = g;
+                    }
                     const gr = Number.isFinite(u._koerperLaengeM) ? u._koerperLaengeM : 2.2;
-                    aus.push({ art: "tier", weg: "gespann", name: `tier ${art} am ${S.plan.name} wagen ${W.nr}`, namen: N, x, y, z, gier: (W.entry && W.entry.rotationY) || 0, gr, hoch: 0.4 * gr, steht, nah: steht && G.visible !== false && !(u._gelenk && u._gelenk.istFern), fell: fellVon(u), ding: a }); // prettier-ignore
+                    // nah heißt: die feine Stufe trägt — die Gruppe zeichnet (außerhalb der Blase steht das Tier im Satz, `_verkehrGespannSatz`)
+                    fuehre({ art: "tier", weg: "gespann", name: `tier ${art} ${i + 1} am ${S.plan.name} wagen ${W.nr}`, namen: N, x, y, z, gier: (W.entry && W.entry.rotationY) || 0, gr, hoch: 0.4 * gr, steht, nah: steht && G.visible !== false && !u._satz && !(u._gelenk && u._gelenk.istFern), fell: fellVon(u), ding: a }, id); // prettier-ignore
                 });
             }
         // (3) die Instanzen: je Pool der Welt seine Tiere (Vogel, Fisch, Hummel) — eine Zeile im Puffer, keine feinere Stufe
@@ -85,22 +125,27 @@ const LEBEWESEN = function (r, frage, p) {
             if (!P || !P.art || !Array.isArray(P.tier)) continue;
             for (const t of P.tier) {
                 if (!t || !Number.isFinite(t.x) || !Number.isFinite(t.z)) continue;
-                const N = [klein(P.art), klein(k.replace(/Pool$/, "")), klein(P.art), "", klein(`${k}:${t._platz}`)];
+                const id = `${k}:${t._platz}`;
+                const N = [klein(P.art), klein(k.replace(/Pool$/, "")), klein(P.art), "", klein(id)];
                 if (!passt(N)) continue;
                 const steht = !!(P.mesh && P.mesh.visible !== false && P.mesh.parent);
-                aus.push({ art: "tier", weg: "instanz", name: `tier ${P.art} (${k} ${t._platz})`, namen: N, x: t.x, y: Number.isFinite(t.y) ? t.y : grund(t.x, t.z), z: t.z, gier: t.gier || 0, gr: 0.6, hoch: 0, steht, nah: steht, fell: null, ding: t }); // prettier-ignore
+                fuehre({ art: "tier", weg: "instanz", name: `tier ${P.art} (${k} ${t._platz})`, namen: N, x: t.x, y: Number.isFinite(t.y) ? t.y : grund(t.x, t.z), z: t.z, gier: t.gier || 0, gr: 0.6, hoch: 0, steht, nah: steht, fell: null, ding: t }, id); // prettier-ignore
             }
         }
-        // (4) der Bestand: wer gerade keinen Leib trägt, lebt als Zahl in seiner Region (und im Bild seines Gaus)
+        // (4) der Bestand: wer gerade keinen Leib trägt, lebt als Zahl in seiner Region (und im Bild seines Gaus) — an seinem Ort im
+        // Gesetz: dem Anker (das Verzeichnis `t.x`/`t.z`, der Gau den Anker seines Verbands zur letzten Antwort); trägt er einen Leib,
+        // führt ihn die Zeile des Leibs (dieselbe Kennung)
         const F = st.faunaBestand;
         for (const key of Object.keys((F && F.regionen) || {})) {
             const gau = typeof r._gauRevier === "function" ? r._gauRevier(key) : null;
             for (const [weg, liste] of [["bestand", F.regionen[key].tiere || []], ["gau", (gau && gau.tiere) || []]])
                 for (const t of liste) {
-                    if (!t || gezeigt.has(t) || (t.leib && t.leib.parent) || !Number.isFinite(t.x)) continue;
-                    const N = namen(t.soul, null, t.name, t.id);
+                    if (!t || !Number.isFinite(t.x)) continue;
+                    const id = kennung(t.id);
+                    if (leiber.has(id)) continue; // sein Leib führt ihn (kein Wort: das ist der Normalfall)
+                    const N = namen(t.soul, null, t.name, id).concat(klein(t.id));
                     if (!passt(N)) continue;
-                    aus.push({ art: "tier", weg, name: `tier ${N[2] || N[0]} ${t.name || t.id} (${weg} ${key})`, namen: N, x: t.x, y: grund(t.x, t.z), z: t.z, gier: 0, gr: 1.5, hoch: 0.5, steht: false, nah: false, fell: null, ding: t }); // prettier-ignore
+                    fuehre({ art: "tier", weg, name: `tier ${N[2] || N[0]} ${t.name || ""} [${id}] (${weg} ${key})`.replace(/\s+/g, " "), namen: N, x: t.x, y: grund(t.x, t.z), z: t.z, gier: 0, gr: 1.5, hoch: 0.5, steht: false, nah: false, fell: null, ding: t }, id); // prettier-ignore
                 }
         }
     } else if (frage.art === "leib") {
@@ -133,8 +178,14 @@ const LEBEWESEN = function (r, frage, p) {
             }
     }
     for (const k of aus) k.abstandM = Math.round(ab(k.x, k.z));
-    // die nächste zuerst; drinnen zählt hinter jedem, der draußen steht (das Auge sieht ihn nicht)
-    return aus.sort((a, b) => (a.drinnen ? 1e6 : 0) + a.abstandM - ((b.drinnen ? 1e6 : 0) + b.abstandM));
+    // die nächste zuerst; drinnen zählt hinter jedem, der draußen steht (das Auge sieht ihn nicht), und was die Welt gerade nicht
+    // zeichnet (die Zahl im Bestand, der Bewohner ohne Leib) hinter jedem Gezeichneten: die Schau geht zu dem, was im Bild steht —
+    // am 8.12. ging `schau --ziel "tier reh"` zur Zahl 6 m neben dem Spieler, deren Anker im Blick lag (dort erscheint kein Leib,
+    // `_bestandErscheint`), während drei Leiber derselben Herde 165 m fern standen
+    // (ein Leib, den sein Abstand gerade parkt, steht vor der Zahl: er trägt die Gestalt, sobald das Auge bei ihm ist)
+    const zahl = { bestand: 1, gau: 1, funktion: 1 };
+    const rang = (k) => (k.drinnen ? 1e8 : 0) + (zahl[k.weg] ? 2e6 : k.steht ? 0 : 1e6) + k.abstandM;
+    return aus.sort((a, b) => rang(a) - rang(b));
 };
 
 // DIE POSE AM LEBEWESEN (rein): das Auge schräg vor ihm in ≈ 2,2 Körperlängen, mindestens 3,5 m — Fuchs 3,5 m, Hirsch 4,4 m, ein
@@ -161,23 +212,39 @@ function lebewesenSelbsttest() {
     const schilder = { "wesen.hirsch": "Hirsch", "w.wolf": "Wolf", "w.fuchs": "Fuchs", "w.baer": "Bär", "w.reh": "Reh" };
     const fuchsFeld = leib("fuchs", "fox", "Rotpelz", 40, 0, { _kzNah: false, _kzGlieder: [1] });
     fuchsFeld.visible = false;
-    const pferd = { matrixWorld: { elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 70, 1, 5, 1] }, userData: { _koerperLaengeM: 2.4 } };
+    // das Pferd am Wagen: sein Platz 3 m vor und 0,6 m neben der Achse, die Mitte seines Rumpfs 0,5 m; seine Welt-Matrix steht, wo es
+    // zuletzt Leib war (900 900 — im Satz zieht sie keiner nach), der Wagen bei 70 5
+    const pferd = { matrixWorld: { elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 900, 1, 900, 1] }, userData: { _koerperLaengeM: 2.4, _gespannPlatz: { x: 3, z: 0.6 }, _gespannMitte: 0.5 } }; // prettier-ignore
+    const matrix = () => ({ elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], clone: matrix });
     const wolfZahl = { id: 9, soul: "wolf", name: "Grauer", x: 300, z: 300 };
+    // DIE IDENTITÄT (werk 32): Sai lebt als Zahl in 0,-1 und läuft beim Mitspieler als Leib (seine Sicht-Kopie trägt nur die
+    // Kennung) — EINE Zeile; ein zweites Reh „Sai“ (eine andere Kennung) lebt als Zahl 2 m vor dem Spieler; Rae ist Leib ihrer Zahl;
+    // der Bär trägt einen Datensatz, dessen Kennung nicht die seine ist (das Gesetz der Kennung bricht)
+    require("../../samen-core.js");
+    const kenn = (id) => "c" + (1e6 + (globalThis.__samenCore.samenHash(String(id)) % 9e8));
+    const saiZahl = { id: "0,-1:5:0", soul: "reh", name: "Sai", x: 60, z: 0 };
+    const saiKopie = leib("reh", "reh", "Sai", 62, 0, { netId: kenn(saiZahl.id) });
+    const sai2 = { id: "1,1:7:0", soul: "reh", name: "Sai", x: 2, z: 0 };
+    const raeZahl = { id: "0,-1:9:0", soul: "reh", name: "Rae", x: 140, z: 0 };
+    const rae = leib("reh", "reh", "Rae", 30, 0, { netId: kenn(raeZahl.id), _bestand: raeZahl });
+    raeZahl.leib = rae;
     const schmied = { nr: 3, name: "Gerwin Hamm", vorname: "Gerwin", beruf: "schmied", rolle: "werk", orte: {}, blick: 0 };
     Object.assign(w, {
         state: {
             playerMesh: { position: v(0, 0, 0) },
             timeOfDay: 0.5,
-            creatures: [leib("wesen", "deer", "Kron", 10, 0), fuchsFeld, leib("reh", "reh", "Ricke", 20, 0, { _satz: {} }), leib("baer", "bear", "Brumm", 50, 0)], // prettier-ignore
+            creatures: [leib("wesen", "deer", "Kron", 10, 0), fuchsFeld, leib("reh", "reh", "Ricke", 20, 0, { _satz: {} }), leib("baer", "bear", "Brumm", 50, 0, { _bestand: { id: "b1" } }), rae], // prettier-ignore
+            p2p: { remoteCreatures: new Map([["k", { mesh: saiKopie }]]) },
             vogelPool: { art: "vogel", mesh: { visible: true, parent: {} }, tier: [{ x: 5, y: 9, z: 5, _platz: 0 }] },
-            faunaBestand: { regionen: { "1,1": { tiere: [wolfZahl] } } },
+            faunaBestand: { regionen: { "1,1": { tiere: [wolfZahl, sai2] }, "0,-1": { tiere: [saiZahl, raeZahl] } } },
         },
         _t: (l) => schilder[l] || l,
         _leibGezeichnet: (c) => c.visible !== false || !!c.userData._satz || !!c.userData._kzGlieder,
         _archIsRendered: () => true,
+        _archEntryWorldMatrix: (e, out) => (([out.elements[12], out.elements[13], out.elements[14]] = [e.position.x, e.position.y, e.position.z]), out), // prettier-ignore
         _koerperBodenUnter: () => 2,
         _bewohnerWo: (b, h) => (b === schmied && h === 12 ? { ort: { x: -30, z: 8 }, drinnen: false } : null),
-        _bewohnerSiedlungen: new Map([["m", { plan: { name: "Markt" }, liste: [schmied], verkehr: { wagen: [{ nr: 2, entry: { position: v(70, 1, 5), rotationY: 0 }, gespannBild: { visible: true, userData: { art: "pferd" }, children: [pferd] } }] } }]]), // prettier-ignore
+        _bewohnerSiedlungen: new Map([["m", { plan: { name: "Markt" }, liste: [schmied], verkehr: { wagen: [{ nr: 2, entry: { position: v(70, 1, 5), rotationY: 0 }, gespannBild: { visible: true, userData: { art: "pferd", M: matrix() }, children: [pferd] } }] } }]]), // prettier-ignore
     });
     const t0 = Date.now();
     const p = { x: 0, z: 0 };
@@ -192,7 +259,29 @@ function lebewesenSelbsttest() {
     const hi = eins("tier", "hirsch");
     if (hi && !hi.nah) f.push("der Hirsch als Leib am Auge heißt nicht nah");
     if (LEBEWESEN(w, { art: "tier", wer: "einhorn" }, p).length) f.push("ein Einhorn, das die Welt nicht führt, wird gefunden");
-    if (LEBEWESEN(w, { art: "tier", wer: "" }, p).length !== 7) f.push(`ohne Art stehen ${LEBEWESEN(w, { art: "tier", wer: "" }, p).length} Tiere, Soll 7 (4 Leiber, Gespann, Vogel, Bestand)`); // prettier-ignore
+    const alle = LEBEWESEN(w, { art: "tier", wer: "" }, p);
+    if (alle.length !== 10) f.push(`ohne Art stehen ${alle.length} Tiere, Soll 10 (5 Leiber, die Kopie Sai, Gespann, Vogel, Wolf und das zweite Sai als Zahl)`); // prettier-ignore
+    // je Kennung EINE Zeile, je Zeile ein eigenes Schild; die Zahl einer Kennung, die ein Leib trägt, fällt still
+    for (const [was, liste] of [["Kennung", alle.map((k) => k.id)], ["Schild", alle.map((k) => k.name)]]) {
+        const zwei = liste.filter((x, i) => liste.indexOf(x) !== i);
+        if (zwei.length) f.push(`${zwei.length} ${was} doppelt: ${zwei.join(", ")}`);
+    }
+    if (alle.doppelt) f.push(`der Finder nennt Doppelte, wo die Welt keine führt: ${alle.doppelt.join(" · ")}`);
+    const sai = LEBEWESEN(w, { art: "tier", wer: "sai" }, p);
+    if (sai.length !== 2 || sai[0].weg !== "leib" || sai[0].ding !== saiKopie) f.push(`„tier sai“: ${sai.map((k) => k.name + " " + k.weg).join(" · ")} — Soll 2 (die Kopie als Leib, das andere Sai als Zahl), die Kopie zuerst`); // prettier-ignore
+    // das Zugtier steht an seinem Wagen (Platz durch die Matrix der Räder, Rumpf zurück, auf dem Boden) — nie an der stehenden Welt-Matrix
+    const pf = eins("tier", "pferd");
+    if (pf && (Math.abs(pf.x - 72.5) > 0.01 || Math.abs(pf.z - 5.6) > 0.01 || pf.y !== 2)) f.push(`das Pferd am Wagen steht bei ${pf.x} ${pf.y} ${pf.z}, Soll 72,5 2 5,6 (sein Platz am Wagen 70 5)${pf.x === 900 ? " — die Welt-Matrix seines letzten Leibs" : ""}`); // prettier-ignore
+    const raeK = eins("tier", "0,-1:9:0");
+    if (!raeK || raeK.ding !== rae) f.push(`„tier 0,-1:9:0“ (die Kennung im Bestand) findet ${raeK ? raeK.name + " " + raeK.weg : "nichts"}, Soll den Leib Rae`); // prettier-ignore
+    // die Schau geht zum Gezeichneten: das Reh im Satz (20 m) vor der Zahl 2 m vor dem Spieler
+    const rehK = eins("tier", "reh");
+    if (rehK && rehK.weg === "bestand") f.push(`„tier reh“ nennt zuerst die Zahl ${rehK.name} ${rehK.abstandM} m — Soll das gezeichnete Reh`);
+    if (!alle.kennungBruch || alle.kennungBruch.length !== 1) f.push(`der Bär mit fremdem Datensatz bricht das Gesetz der Kennung ${alle.kennungBruch ? alle.kennungBruch.length : 0}-mal, Soll 1`); // prettier-ignore
+    // die Mutante der Identität: der Finder von vorher (das Objekt als Identität: ein Set der Datensätze, `t.leib.parent`) führte die
+    // Zahl Sai neben ihrer Kopie — zwei Zeilen eines Tiers
+    const altZeilen = [saiZahl].filter((t) => !(t.leib && t.leib.parent) && ![...w.state.creatures, saiKopie].some((c) => c.userData._bestand === t)).length + 1; // prettier-ignore
+    if (altZeilen !== 2) f.push("die Mutante (das Objekt als Identität) führte Sai nicht doppelt — der Selbsttest unterscheidet nicht");
     for (const wer of ["gerwin", "schmied", "3", "hamm"]) {
         const b = eins("leib", wer);
         if (!b) f.push(`„leib ${wer}“ findet den Schmied ohne Leib nicht (sein Ort zur Stunde ist -30 8)`);

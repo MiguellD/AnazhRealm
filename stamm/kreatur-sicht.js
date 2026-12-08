@@ -120,6 +120,13 @@ class AnazhRealm_kreatur_sicht {
     // Vorher lebte die Wahl als Zwilling in der Kreatur-Probe (`stufenAm`, scripts/lib/kreatur-proben.cjs).
     // DIE BAUTEN ZUERST (werk 7 5.12., `_bautenAmAuge`): jeder Rufer dieses Bilds ohne Takt braucht auch ihre Stufen am neuen Auge —
     // der gehaltene Schuss zeigte sonst die Stufe des vorigen Auges unter der Maske des neuen (Reliefs als Geister-Bögen über der Fassade)
+    // JEDER WEG, DEN DER FINDER KENNT (werk 32, scripts/lib/lebewesen.cjs `LEBEWESEN`): die eigenen Leiber und die Sicht-Kopien der
+    // Mitspieler (ihre Sicht, `_leibSicht` — der Satz nahm sie schon), die Zugtiere am Wagen (ihr eigener Takt am Auge des Bilds,
+    // `_verkehrGespannAmAuge`: Blase oder Satz, Stufe, Fell — derselbe Ruf wie im Takt, ohne Klon und ohne Zeit). Bis hier ging die
+    // Liste nur über `state.creatures`: das Gespann-Pferd vor der Kamera einer Pose trug die Stufe am Auge des Spielers (fell4 8.12.,
+    // stamm/siedlung-verkehr.js). Ohne feinere Stufe bleiben die Instanzen (Vogel, Fisch, Hummel: eine Zeile im Puffer, die GPU zeichnet
+    // sie in jeder Ferne gleich) und die Zahl im Bestand — ob sie Leib wird, entscheidet die Zeichnung in ihrer eigenen Rate
+    // (`_bestandVerkoerpern` im Takt, die Kappe `maxCreatures`), nie ein Bild ohne Takt
     _leiberAmAuge() {
         const au = this._lodAuge();
         if (!au) return;
@@ -129,6 +136,10 @@ class AnazhRealm_kreatur_sicht {
         this._tickTierSatz(au);
         this._ruheImBild();
         for (const c of this.state.creatures) if (c && c.userData) this._leibSicht(c, this.isInFrustum(c), au);
+        const kopien = this.state.p2p && this.state.p2p.remoteCreatures;
+        if (kopien)
+            for (const rc of kopien.values()) if (rc.mesh) this._leibSicht(rc.mesh, this.isInFrustum(rc.mesh), au);
+        this._verkehrGespannAmAuge(au);
     }
 
     // DAS FELL-BILDSCHIRM-GESETZ (Gebot 7: Kosten an den Schirm): das Fell (die Schalen, dazu Rest-Strähnen wie der

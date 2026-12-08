@@ -1642,6 +1642,25 @@ class AnazhRealm_siedlung_verkehr {
         return n;
     }
 
+    // DAS GESPANN AM AUGE DES BILDS (werk 32, der Ruf von `_leiberAmAuge` — das Bild ohne Takt: der Schuss, die Pose einer Probe, das
+    // Porträt): jedes gebaute Gespann wählt am Auge der gesetzten Kamera, wie es der nächste Takt täte — Blase oder Satz, die Stufe
+    // jedes Tiers, sein Fell —, über DENSELBEN Takt (`_verkehrGespannTakt`) ohne Klon (Rest 0: kein Leib entsteht im Bild) und ohne
+    // Zeit (dt 0: kein Schritt des Gangs, nur wer aus dem Satz tritt, steht in der Pose seiner Uhr). Bis hier wählte das Gespann nur im
+    // Verkehrs-Takt am Auge des Spielers (`_tickVerkehr`): das Pferd vor der Kamera einer Pose 160 m vom Spieler stand im Bild als
+    // Zeile des Satzes, ohne Fell (fell4 8.12.). → die Zahl der Gespanne, die gewählt haben
+    _verkehrGespannAmAuge(auge) {
+        const alle = this._bewohnerSiedlungen;
+        if (!alle || !auge) return 0;
+        let n = 0;
+        for (const S of alle.values())
+            for (const W of (S.verkehr && S.verkehr.wagen) || [])
+                if (W.entry && W.gespannBild) {
+                    this._verkehrGespannTakt(W, auge, 0, 0, S);
+                    n++;
+                }
+        return n;
+    }
+
     // DER SATZ DES GESPANNS (kreatur-leben `_tierSatzFuer` mit eigenem Bauer: das Gespann hat keine Seele): der Back-Leib ist ein Leib
     // des Gespanns aus den Vorlagen seiner Art (`_verkehrGespannLeib` — derselbe Guss, dieselbe Grobstufe, also derselbe Schlüssel wie
     // das Wild dieser Gestalt). → der fertige Satz mit Platz, sonst null (bis er gebacken ist, bleibt der Leib)
