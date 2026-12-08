@@ -1,0 +1,63 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "572269f81b7595b7309a39d8df88f6b469ddaf3d",
+ "datum": "2026-12-08T07:14:26.852Z",
+ "soll": "Bildpaar vor ↔ nach 30 d: Δ Albedo ≥ 0,02, Nord- und Wetterseite verschieden (ΔE*ab ≥ 2,3), beide Geräte",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT same.gedaechtnis.alter S1: delta_albedo_30d 0.01 (≥ 0.02) · nord_wetterseite_delta_e_ab ohne Zahl (≥ 2.3) · am Ort fraenkisch · das Soll des Buchs reißt: delta_albedo_30d 0.01 zahl (≥ 0.02) · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab null zahl (≥ 2.3)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: foundry 1, spielZeit 4969 s)",
+    "fenster": {
+     "bild_p95_ms": 43.98,
+     "bild_max_ms": 161.73,
+     "bilder": 2266,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: foundry 1, spielZeit 4969 s)",
+     "brach": [
+      "Welt steht nicht (offen: foundry 1, spielZeit 4969 s)",
+      "Akt 900036 folge · lesen"
+     ],
+     "vram_mb": 271.4,
+     "heap_mb": 719.4
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "same.gedaechtnis.alter.1.572269f8-radeon-f4e43b57-h21.json"
+  ],
+  "koepfe": [
+   "572269f81b7595b7309a39d8df88f6b469ddaf3d"
+  ],
+  "richter": "93b491ce4fb2",
+  "orte": [
+   "alemannisch",
+   "fraenkisch",
+   "italienisch",
+   "mittelalterlich",
+   "tudor"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "delta_albedo_30d": {
+    "wert": 0.01,
+    "ort": "tudor"
+   },
+   "nord_wetterseite_delta_e_ab": {
+    "wert": 0.75,
+    "ort": "italienisch"
+   }
+  },
+  "akten": 148,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
