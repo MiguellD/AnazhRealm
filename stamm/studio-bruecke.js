@@ -1763,6 +1763,9 @@ class AnazhRealm_studio_bruecke {
                 "belichtungOrt",
                 "belichtungRaum",
                 "belichtungStufen",
+                // … und der Nerv der Blende (licht3 8.12.): bild-himmel `_blendeNerv` und `_raumBlendeTakt` rufen ihn je Takt
+                "belichtungStetig",
+                "uhrSprung",
             ]),
         }),
     });

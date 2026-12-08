@@ -2139,6 +2139,137 @@ var __weltLicht = (function () {
         const k = belichtung(mit(D == null ? E : himmelE), o.anker, J.s[1], o.stufen) * raum;
         return { J, himmelE, sonneE, E, k };
     }
+    // DER NERV DER BLENDE (licht3 8.12., champion „die Ratsche“; Karte 2 planet.kosmos.himmelsmechanik#1: Sprung ≤ 0,1 EV je Uhrschritt):
+    // die Blende ist eine Funktion der Uhr — zwischen zwei Bildern darf sie nur so weit gehen, wie die Uhr zwischen ihnen ging. Der Gang
+    // der Funktion ist durch das Licht gedeckelt: in der Dämmerung fällt die waagrechte Beleuchtungsstärke 760 lx (0°) → 3,01 lx (−6°),
+    // 8 EV in 6° (USNO Circular 171, Brown 1952), die Sonne steigt höchstens 360° je Tag → `gangEVJeTag` 480 EV je Tag der Uhr. Rein, O(1):
+    // `kVorher`, `kJetzt` die Blenden zweier Bilder, `dtUhr` der Weg der Uhr zwischen ihnen (Bruchteil des Tags, über Mitternacht kurz
+    // gemessen) → null, solange der Sprung im Erlaubten steht, sonst { ev, erlaubt, dtUhr } — ein Nachzieher (die Blende geht, die Uhr
+    // nicht) reißt die Schwelle `sprungEV`, ein Sprung der Uhr trägt seine eigene Erlaubnis (das erste Bild darf die neue Stunde zeigen).
+    const BELICHTUNG_STETIG = Object.freeze({ sprungEV: 0.1, gangEVJeTag: 480 });
+    function uhrWeg(dtUhr) {
+        return Math.abs(((((dtUhr % 1) + 1.5) % 1) - 0.5));
+    }
+    function belichtungStetig(kVorher, kJetzt, dtUhr, S = BELICHTUNG_STETIG) {
+        if (!(kVorher > 0) || !(kJetzt > 0)) return null;
+        const ev = Math.log2(kJetzt / kVorher);
+        const d = uhrWeg(dtUhr);
+        const erlaubt = S.sprungEV + S.gangEVJeTag * d;
+        return Math.abs(ev) > erlaubt ? { ev, erlaubt, dtUhr: d } : null;
+    }
+    // DER SPRUNG DER UHR (rein): ging die Uhr zwischen zwei Bildern weiter, als die Blende in `sprungEV` folgen dürfte — ein Akt, der
+    // Regler, eine Reise in die Zeit —, ist das erste Bild danach ein kaltes Bild der neuen Stunde: wer über die Zeit glättet (die Blende
+    // des Raums), nimmt dort sein Ziel, statt nachzuziehen (DENKWEISE Satz 8)
+    function uhrSprung(dtUhr, S = BELICHTUNG_STETIG) {
+        return S.gangEVJeTag * uhrWeg(dtUhr) > S.sprungEV;
+    }
+    // DER SELBSTTEST DES NERVS (rein, Mikrosekunden): provoziert — der Nachzieher, der um 6 h nach der Reise 0,13 EV in einem Bild
+    // nachholt (die Uhr ging 1/60 s × 0,4 min/s) → feuert; still — dasselbe Bild mit der Funktion der Dämmerung (0,078 EV je s, 20 h),
+    // ein Uhrsprung von 7 h mit 9 EV, die Mitternacht (0,9999 → 0,0001) → { feuert, still, ok }
+    function belichtungStetigProbe() {
+        const bild = 0.4 / 1440 / 60;
+        const feuert = !!belichtungStetig(2.712, 2.712 * 2 ** 0.13, bild);
+        const still = [
+            [564.6, 564.6 * 2 ** (0.078 / 60), bild],
+            [0.6, 0.6 * 2 ** 9, 7 / 24],
+            [1e5, 1e5 * 1.001, 0.0001 - 0.9999],
+        ].every(([a, b, d]) => !belichtungStetig(a, b, d));
+        return { feuert, still, ok: feuert && still && uhrSprung(7 / 24) && !uhrSprung(bild) };
+    }
+    // DAS AUGE DER NACHT IM GEGENFARB-RAUM (licht4 8.12., erleben.bild.nacht): die Stäbchen treten an der GEGENFARB-Stufe ein (Shin,
+    // Matsuki, Yaguchi, Shioiri 2004, Optical Review 11(4) 272–278), im mesopischen Band laufen die Farben zum neutralen Grau (Shin,
+    // Yaguchi, Shioiri 2004, ebd. 265–271), ihr Ton zieht zum Blau oder Grün, nie zum Rot. Bis hier mischte das Auge Zapfen-Farbe und
+    // Stäbchen-Ton linear in RGB: das Orange der Laterne (1900 K) und das Blau der Nacht gaben LACHS und dann VIOLETT (Markt 23 h). Die
+    // Gegenfarb-Stufe ist Oklab (Ottosson 2020, Farbton-linear): die Leuchtdichte bleibt die des CIE-191-Gemischs (`L_mes`), die Buntheit
+    // je Helligkeit geht ÜBER DAS GRAU — die der Quelle schwindet mit dem Anteil der Zapfen an der Leuchtdichte `c` bis zur Mitte
+    // (`NACHT_TON.grau`: Zapfen und Stäbchen tragen gleich), darunter wächst der Ton der Stäbchen. Ein gerades Gemisch der beiden
+    // Buntheiten ginge auch in Oklab am Grau vorbei durch Rot und Violett (1900 K gegen das Blau der Nacht: 0,037 je Helligkeit
+    // bei 20°). Rein, O(1); linear sRGB (D65) ↔ Oklab.
+    const OKLAB = Object.freeze({
+        m1: [0.4122214708, 0.5363325363, 0.0514459929, 0.2119034982, 0.6806995451, 0.1073969566, 0.0883024619, 0.2817188376, 0.6299787005], // prettier-ignore
+        m2: [0.2104542553, 0.793617785, -0.0040720468, 1.9779984951, -2.428592205, 0.4505937099, 0.0259040371, 0.7827717662, -0.808675766], // prettier-ignore
+        m2i: [1, 0.3963377774, 0.2158037573, 1, -0.1055613458, -0.0638541728, 1, -0.0894841775, -1.291485548],
+        m1i: [4.0767416621, -3.3077115913, 0.2309699292, -1.2684380046, 2.6097574011, -0.3413193965, -0.0041960863, -0.7034186147, 1.707614701], // prettier-ignore
+    });
+    const mal3 = (m, v) => [0, 3, 6].map((i) => m[i] * v[0] + m[i + 1] * v[1] + m[i + 2] * v[2]);
+    function oklab(c) {
+        return mal3(OKLAB.m2, mal3(OKLAB.m1, c).map((x) => Math.cbrt(Math.max(0, x))));
+    }
+    function oklabLinear(L) {
+        return mal3(OKLAB.m1i, mal3(OKLAB.m2i, L).map((x) => x * x * x));
+    }
+    // `f` die Farbe der Zapfen (linear), `s` der Stäbchen-Anteil (0 … 1), `w` die skotopischen Gewichte × Stärke, `ton` der Ton der Nacht
+    // (Leuchtdichte 1) → die gesehene Farbe (linear)
+    function nachtAugeTon(f, s, w, ton) {
+        const skot = w[0] * f[0] + w[1] * f[1] + w[2] * f[2];
+        const g = f.map((x, i) => x * (1 - s) + ton[i] * skot * s);
+        const yc = (0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2]) * (1 - s);
+        const yr = (0.2126 * ton[0] + 0.7152 * ton[1] + 0.0722 * ton[2]) * skot * s;
+        if (!(yc + yr > 0)) return g;
+        const [wF, wT] = nachtTonGewichte(yc / (yc + yr));
+        const [F, T, G] = [oklab(f), oklab(ton), oklab(g)];
+        const je = (X, i) => (X[0] > 1e-9 ? X[i] / X[0] : 0);
+        return oklabLinear([G[0], (wF * je(F, 1) + wT * je(T, 1)) * G[0], (wF * je(F, 2) + wT * je(T, 2)) * G[0]]);
+    }
+    // DIESELBE STUFE ALS KNOTEN (TSL, das Auge der Post-Kette `_nachtAuge`): `T` = THREE.TSL; `f` die Zapfen-Farbe, `g` das CIE-191-Gemisch,
+    // `c` der Zapfen-Anteil der Leuchtdichte (Knoten), `ton` der Ton der Nacht (Zahlen) → die gesehene Farbe. Umkehr (`aus` = gesehen,
+    // `f` = das lineare Urbild): die Buntheit der Quelle aus der gesehenen, wo die Zapfen sie zeigen (`wF` ≥ 0,1 wie die Umkehr der Kette)
+    function nachtTonKnoten(T, f, g, c, ton, aus) {
+        const M = (m, i) => T.vec3(m[i], m[i + 1], m[i + 2]);
+        const mal = (m, v) => T.vec3(T.dot(M(m, 0), v), T.dot(M(m, 3), v), T.dot(M(m, 6), v));
+        const lab = (v) => mal(OKLAB.m2, T.pow(mal(OKLAB.m1, v).max(0), T.vec3(1 / 3)));
+        const lin = (L) => {
+            const l = mal(OKLAB.m2i, L);
+            return mal(OKLAB.m1i, l.mul(l).mul(l)).max(0);
+        };
+        const tL = oklab(ton);
+        const abT = T.vec2(tL[1] / tL[0], tL[2] / tL[0]);
+        const g0 = NACHT_TON.grau;
+        const wF = c.sub(g0).div(1 - g0).max(0);
+        const wT = T.float(g0).sub(c).div(g0).max(0);
+        const je = (X) => X.yz.div(X.x.max(1e-6));
+        if (!aus) {
+            const G = lab(g);
+            return lin(T.vec3(G.x, je(lab(f)).mul(wF).add(abT.mul(wT)).mul(G.x)));
+        }
+        const F = lab(f);
+        return lin(T.vec3(F.x, je(lab(aus)).sub(abT.mul(wT)).div(wF.max(0.1)).mul(F.x)));
+    }
+    // die Gewichte der Buntheit von Quelle und Ton beim Zapfen-Anteil `c` der Leuchtdichte (rein): über `grau` die Quelle, darunter der Ton
+    function nachtTonGewichte(c, g = NACHT_TON.grau) {
+        return [Math.max(0, (c - g) / (1 - g)), Math.max(0, (g - c) / g)];
+    }
+    // DER NERV DES TONS DER NACHT (rein, O(1) je Quelle): die Buntheit je Helligkeit, die das Auge einer Quelle `f` über das ganze Band
+    // (s 0 … 1 in `NACHT_TON.schritte`) im Sektor Violett–Rosa (Oklab-Farbton `NACHT_TON.rosa` Grad) gibt — die Schwelle ist die
+    // eben merkliche Differenz von Oklab (W3C CSS Color 4, Gamut-Abbildung: JND 0,02). → { rosa, s } (größte Buntheit, ihr Anteil)
+    const NACHT_TON = Object.freeze({ schritte: 20, rosa: Object.freeze([280, 380]), jnd: 0.02, grau: 0.5 });
+    function nachtTonRosa(f, w, ton, auge = nachtAugeTon) {
+        let [rosa, beiS] = [0, null];
+        for (let i = 0; i <= NACHT_TON.schritte; i++) {
+            const s = i / NACHT_TON.schritte;
+            const L = oklab(auge(f, s, w, ton));
+            if (!(L[0] > 1e-9)) continue;
+            const h = ((Math.atan2(L[2], L[1]) * 180) / Math.PI + 360) % 360;
+            const hr = h < NACHT_TON.rosa[0] ? h + 360 : h;
+            const C = Math.hypot(L[1], L[2]) / L[0];
+            if (hr <= NACHT_TON.rosa[1] && C > rosa) [rosa, beiS] = [C, s];
+        }
+        return { rosa, s: beiS };
+    }
+    // DER SELBSTTEST (rein): provoziert — das lineare Gemisch der alten Kette (f·(1 − s) + Ton·skot·s) an der Laterne 1900 K → feuert;
+    // still — das Auge der Gegenfarb-Stufe an derselben Laterne, an der elektrischen (2700 K) und am Grau → { feuert, still, rosa, ok }
+    function nachtTonProbe(w, ton) {
+        const linear = (f, s, ww, t) => {
+            const skot = ww[0] * f[0] + ww[1] * f[1] + ww[2] * f[2];
+            return f.map((x, i) => x * (1 - s) + t[i] * skot * s);
+        };
+        const [k1900, k2700, grau] = [[1, 0.2269, 0], [1, 0.4179, 0.0953], [0.18, 0.18, 0.18]];
+        const alt = nachtTonRosa(k1900, w, ton, linear).rosa;
+        const neu = [k1900, k2700, grau].map((f) => nachtTonRosa(f, w, ton).rosa);
+        const feuert = alt > NACHT_TON.jnd;
+        const still = neu.every((r) => r <= NACHT_TON.jnd);
+        return { feuert, still, rosa: { alt, neu }, ok: feuert && still };
+    }
     // DIE FAHRT DER UHR GEGEN DIE REF (rein; das Studio bild zeigt sie als Zeile): `n` Stunden der Uhr unter `o` (wie `belichtungDerStunde`),
     // je Stunde die Sonnenhöhe, E in lx und die Belichtung k neben der Belichtung, die DASSELBE Gesetz der Kamera an der gemessenen
     // Beleuchtungsstärke der REF bei derselben Sonnenhöhe stellt (`ref.zeilen` [Grad, lx, …], log-linear in der Höhe) — die Abweichung
@@ -4451,6 +4582,19 @@ var __weltLicht = (function () {
         tafelQuellen,
         belichtungDerStunde,
         belichtungFahrt,
+        belichtungStetig,
+        belichtungStetigProbe,
+        oklab,
+        oklabLinear,
+        nachtAugeTon,
+        nachtTonGewichte,
+        nachtTonKnoten,
+        nachtTonRosa,
+        OKLAB,
+        nachtTonProbe,
+        NACHT_TON,
+        uhrSprung,
+        BELICHTUNG_STETIG,
         umgebungLicht,
         himmelGrau,
         umgebungZeichnen,

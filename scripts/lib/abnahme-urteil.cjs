@@ -220,6 +220,31 @@ function nahtLuma(u8, W, H, [x0, x1, y0, y1], k = Math.max(3, Math.round(H / 100
     const profil = L.filter((_, i) => i % Math.max(1, Math.round(L.length / 12)) === 0).map((v) => Math.round(v));
     return { sprung: +((100 * sprung) / Math.max(1e-6, mittel)).toFixed(1), zeile, mittel: +mittel.toFixed(1), profil };
 }
+// DER FARBTON EINES FLECKS (licht4 8.12., `bild … --fleck "name=x,y,r;…"`, Anteile des Bilds, r in Anteilen der Höhe): das Mittel der
+// linearen Farbe im Kreis → Oklab (Ottosson 2020) — L, die Buntheit C (die eben merkliche Differenz 0,02, W3C CSS Color 4), der Farbton
+// h in Grad (Rot ≈ 29, Orange ≈ 55, Blau ≈ 265, Violett–Rosa 280 … 20) und das sRGB des Mittels
+function fleckOklab(u8, W, H, [x, y, r]) {
+    if (!u8 || !W || !H || u8.length < W * H * 4) return null;
+    const [cx, cy, R] = [x * W, y * H, Math.max(1, r * H)];
+    const lin = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    const s = [0, 0, 0];
+    let n = 0;
+    for (let j = Math.max(0, Math.floor(cy - R)); j <= Math.min(H - 1, Math.ceil(cy + R)); j++)
+        for (let i = Math.max(0, Math.floor(cx - R)); i <= Math.min(W - 1, Math.ceil(cx + R)); i++) {
+            if ((i - cx) ** 2 + (j - cy) ** 2 > R * R) continue;
+            const k = (j * W + i) * 4;
+            for (let c = 0; c < 3; c++) s[c] += lin(u8[k + c]);
+            n++;
+        }
+    if (!n) return null;
+    const [cr, cg, cb] = s.map((v) => v / n);
+    const l = Math.cbrt(0.4122214708 * cr + 0.5363325363 * cg + 0.0514459929 * cb);
+    const m = Math.cbrt(0.2119034982 * cr + 0.6806995451 * cg + 0.1073969566 * cb);
+    const q = Math.cbrt(0.0883024619 * cr + 0.2817188376 * cg + 0.6299787005 * cb);
+    const [L, a, b] = [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * q, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * q, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * q]; // prettier-ignore
+    const srgb = [cr, cg, cb].map((v) => Math.round(255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055)));
+    return { L: +L.toFixed(3), C: +Math.hypot(a, b).toFixed(4), h: Math.round(((Math.atan2(b, a) * 180) / Math.PI + 360) % 360), srgb, n }; // prettier-ignore
+}
 // DIE BÄNDER IM MITTLEREN DRITTEL (fernost6 7.12., der Ort der Vorhänge: „Kontrast Band ↔ Lücke ≥ 15 % Luma im mittleren
 // Drittel“): die Luma je SPALTE des mittleren Drittels (Rec. 709), geglättet über ein Achtzigstel der Breite, davon das helle und
 // das dunkle Zehntel (p90 · p10) und ihr Kontrast (p90 − p10) ÷ p90 — senkrechte Bänder (Regenvorhänge vor ihren Lücken) heben
@@ -3520,6 +3545,7 @@ module.exports = {
     himmelSchwarzSelbsttest,
     baenderLuma,
     nahtLuma,
+    fleckOklab,
     baenderSelbsttest,
     armUrteil,
     klassenMasse,

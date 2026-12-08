@@ -16284,10 +16284,24 @@ function nahtZeile(datei) {
     const n = AU.nahtLuma(px.u8, px.W, px.H, f.split(",").map(Number));
     if (n) console.log(`  NAHT ${f}: Luma-Sprung ${n.sprung} % in Zeile ${n.zeile} (Mittel ${n.mittel}, Profil ${n.profil.join(" ")})`);
 }
+// DER FARBTON DER FLECKEN (licht4 8.12., `bild … --fleck "gras=0.3,0.9,0.03;saeule=0.43,0.5,0.02"`): je Fleck Oklab L · C · h am
+// gespeicherten Bild (abnahme-urteil `fleckOklab`) — die Buntheit, mit der eine Farbe kippt, als Zahl statt als Wort
+function fleckZeile(datei) {
+    const f = opt("--fleck");
+    if (!f || typeof f !== "string" || !datei || !fs.existsSync(datei)) return;
+    const px = AU.pngLesen(fs.readFileSync(datei));
+    const je = f.split(";").map((t) => {
+        const [name, w] = t.includes("=") ? t.split("=") : ["", t];
+        const o = AU.fleckOklab(px.u8, px.W, px.H, w.split(",").map(Number));
+        return o ? `${name || w}: L ${o.L} · C ${o.C} · h ${o.h}° · sRGB ${o.srgb.join(",")}` : `${name || w}: kein Pixel`;
+    });
+    console.log(`  FLECK (Oklab): ${je.join(" | ")}`);
+}
 async function bildBeleg(o) {
     const datei = o && (o.datei || (o.ergebnis && o.ergebnis.datei));
     if (!datei || typeof datei !== "string") return;
     nahtZeile(datei);
+    fleckZeile(datei);
     const abnahme = datei.replace(/\.png$/i, "") + ".abnahme.json";
     if (!fs.existsSync(abnahme)) return;
     const akt = await rufe("/akt").catch(() => null);
@@ -19149,6 +19163,7 @@ async function studioBefehl(a) {
     console.log(kopf);
     if (o.zug && o.zug.lastZeile) console.log("  " + o.zug.lastZeile);
     if (o.bild) console.log(`  BILD ${o.bild}${o.schwarz ? " — ROT: " + o.schwarz : ""}${o.unruhig ? " — UNRUHIG: " + o.unruhig : ` · steht nach ${o.gleichNach} Bildern`} · Abnahme ${o.bild.replace(/\.png$/i, "")}.abnahme.json`); // prettier-ignore
+    if (o.bild && typeof o.bild === "string") fleckZeile(o.bild);
     if (o.sichten && o.sichten.length) console.log(`  SICHTEN der Seite (--sicht): ${o.sichten.join(" · ")}`);
     if ("ergebnis" in o) console.log(JSON.stringify(o.ergebnis, null, 1));
     if (o.fehler && o.fehler.length) console.log(`  FEHLER der Seite: ${[].concat(o.fehler).join(" | ")}`);

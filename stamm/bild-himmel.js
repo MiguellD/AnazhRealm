@@ -3645,6 +3645,10 @@ class AnazhRealm_bild_himmel {
         const k = __weltLicht.belichtungDerStunde(
             Object.assign(r.o, { licht: r.J, leuchten: wp.map((x, c) => x - w[c]) })
         ).k;
+        // der Nerv liest die Blende des HIMMELS (das Gesetz an `w`, ohne die Leuchten des Orts): sie ist die Funktion der Uhr — eine
+        // Laterne, die am Auge brennt oder erlischt, ist Geschichte des Orts, kein Nachzieher (licht4 8.12.: Akt 3041, k 3010 → 2,47
+        // bei stehender Uhr 18,37 h, der Pool am Auge beim Laden — der Zeuge las die Leuchte als Sprung der Blende)
+        this._blendeNerv(gesetz(w), r.o.uhr);
         // DIE ÖRTLICHE ADAPTION (sehen-dunkel, welt-licht `belichtungOrt`): dasselbe Gesetz an den Lesungen ohne und mit den
         // Leuchten des Orts — die Post-Kette sieht jeden Fleck mit der Blende seiner eigenen Lesung dazwischen (`_ortAdaption`)
         this._ortLesung = __weltLicht.belichtungOrt(w, wp, gesetz, AnazhRealm.ORT_ADAPTION.knoten);
@@ -3658,6 +3662,26 @@ class AnazhRealm_bild_himmel {
         const ws = this._belichtungOhneSonne || (this._belichtungOhneSonne = [0, 0, 0]);
         for (let i = 0; i < 3; i++) ws[i] = Math.max(0, wp[i] - so[i]);
         return k * 2 ** (u * Math.log2(gesetz(ws) / k) + a);
+    }
+
+    // DER NERV DER BLENDE (licht3 8.12., welt-licht `belichtungStetig`): an der Stelle, die k SETZT, die Blende dieses Bilds gegen die des
+    // Bilds davor — sie darf nur so weit gehen, wie die Uhr ging. Ein Sprung des Auges über `RAUM.sprungM` (Reise, Sonde, Ankunft) ist
+    // ein neuer Ort: dort beginnt der Nerv neu. Still bis zum Bruch; reißt er, nennt `_bruchMelden` Uhr, k vorher → jetzt, die Schwelle und
+    // das Buch. Der größte Gang seit dem Laden steht in `_himmelBlendeGang` ([EV ohne Uhrsprung, Uhr], die Blende des Himmels ohne
+    // die Leuchten des Orts) — das Maß von himmelsmechanik#1.
+    _blendeNerv(k, uhr) {
+        const p = this.state.camera && this.state.camera.position;
+        const N = this._himmelBlendeStand || (this._himmelBlendeStand = { k: NaN, uhr: NaN, x: NaN, y: NaN, z: NaN });
+        const neu = !p || !(Math.hypot(p.x - N.x, p.y - N.y, p.z - N.z) <= AnazhRealm.RAUM.sprungM);
+        if (!neu && !__weltLicht.uhrSprung(uhr - N.uhr)) {
+            const ev = Math.abs(Math.log2(k / N.k));
+            const G = this._himmelBlendeGang || (this._himmelBlendeGang = [0, null]);
+            if (ev > G[0]) [G[0], G[1]] = [ev, uhr];
+        }
+        const B = neu ? null : __weltLicht.belichtungStetig(N.k, k, uhr - N.uhr);
+        if (B) this._bruchMelden(`BLENDE springt ohne die Uhr (welt-licht belichtungStetig, licht3): Uhr ${(N.uhr * 24).toFixed(3)} → ${(uhr * 24).toFixed(3)} h, k ${N.k.toPrecision(4)} → ${k.toPrecision(4)} (${B.ev.toFixed(3)} EV, erlaubt ${B.erlaubt.toFixed(3)})`); // prettier-ignore
+        [N.k, N.uhr] = [k, uhr];
+        if (p) [N.x, N.y, N.z] = [p.x, p.y, p.z];
     }
 
     // DIE BLENDE DES RAUMS (je Takt, hinter der Belichtung): unter einer Decke (`_raumAmAuge`, null unter offenem Himmel) sind
@@ -3724,7 +3748,12 @@ class AnazhRealm_bild_himmel {
                   );
         const p = st.camera && st.camera.position;
         const o = this._raumBlendeOrt || (this._raumBlendeOrt = new THREE.Vector3(NaN, NaN, NaN));
-        const sprung = !p || !(o.distanceTo(p) <= R.sprungM);
+        // … und ein Sprung der Uhr (welt-licht `uhrSprung`, licht3 8.12.): nach dem Regler, einem Akt, einer Reise in die Zeit steht der
+        // Raum im ersten Bild in der Blende der neuen Stunde, wie kalt geladen — bis hier zog sie ihr mit τ nach (0,8 s, ins Helle 0,3 s)
+        const uhr = st.timeOfDay;
+        const sprung =
+            !p || !(o.distanceTo(p) <= R.sprungM) || __weltLicht.uhrSprung(uhr - (this._raumBlendeUhr ?? uhr));
+        this._raumBlendeUhr = uhr;
         if (p) o.copy(p);
         const folge = (ist, soll) => {
             const n = sprung
