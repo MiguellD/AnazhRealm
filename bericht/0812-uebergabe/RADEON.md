@@ -45,3 +45,11 @@ Bäume `AnazhRealm-leib` (takt35, ungelandet 9ba914441cb) und `AnazhRealm-kosmos
 - Eine Mappe mit grünen Zahlen und schwachem Bild ist HALB; der Nachfolger erbt im selben Zug — vom Commit auf dem Zweig des Vorgängers, in einem freien Baum.
 - Ein Baum ist frei bei `git status` leer UND `rev-list --count origin/welt..HEAD` = 0.
 - Kein Drosseln (sein Wort 8.12.): ein frei gewordener Platz wird im selben Zug besetzt — außer kurz vor dem Kontowechsel, dann sichert jeder Platz Blatt + Commit.
+
+## STAND 8.12. 21:11 (Radeon, Meister-Koordinator)
+**Haushalt:** Wochenbudget 11 % um 21:09, Ziel ≈ 3 %/h (33 h je Woche), gemessen 2,2–2,7 %/h bei 5–7 Machern. Die Zahl der Macher folgt dem Haushalt.
+**Gelandet heute Abend:** a8f20e8f champion „Nerv der Zelle“ · 85139591 patina7 Rost unter Lack · a48e05c0 + 594d8359 tuer4 Geschichte, Schlange im brief · c72cc9e4 tuer4 Treppe 0 und Rücktausch ohne Kosten-Rückzug · 2207e1dd buch8 Buchung aus der Mappe (Karte 207 → 208, Folge-Akten 583/h → 0) · 2e2a8b57 tuer4 Schlange in der Werkstatt · Leinwand-Schnitt ferne1 1ed903c4 (Koordinator landet, Baum linse).
+**Plätze (Agenten an der Radeon, Heim in Klammern):** tuer4 (Radeon, Baum teile: Treppe 0 nimmt den Täter aus dem Stapel statt den jüngsten · Rot-Kopf ohne Studio-Blätter landbar · Karte-2-Zahl in der Leiste) · leib1 (Radeon, heap: Kopf 2880c4e3 landet als EIN Zug Kern+Leser) · schnee8 (OMEN, kopf: Kopf e777922f, zuerst TypeError _karteSchichtReihen heilen, dann --zurueck, heiß gegen Linie, lande) · tiere1 (OMEN, objekt: Gang der Tiere, Nerv fussHaelt) · spur1 (OMEN, licht: A0 SPUR-Fach in worlds/huelle, Leser schwarm + tetrapoda).
+**Frei für den nächsten Platz:** das Horizontband (Naht 61,6 → 7,0 %, Soll ≤ 2 %; Zweig ferne1, Baum linse; Herkunft Himmelskuppel um hor[0], Regen-Vorhang ungeprüft, artifacts/meister-0812/uebergabe-ferne1.md), dann die SCHLANGE in PLAN.md (A0–A9, B1–B11).
+**Fünf Zeilen und Briefe:** artifacts/meister-0812/fuenf/ im Haupt-Klon (noch nicht in koordination).
+**Lehren des Abends:** Die Leinwand stand 20:24–≈ 21:00 still (Render-Ziel des Szenen-Passes), jede Messung an 4496 in der Zeit war falsch · Ein Fehlerpfad (Probe, bild) ließ Tausch und Ziel stehen, beides geschnitten · Eine Zahl des Schöpfers zu Machern ist eine Haushalts-Frage, nie ein Deckel je Gerät.
