@@ -2,35 +2,32 @@
  "leiter": "mensch.menge.bevoelkerung",
  "sprosse": 2,
  "sha": "c6ec1e9fbe0cecb91d04b0828c48038227dfe326",
- "datum": "2026-12-08T14:27:14.422Z",
+ "datum": "2026-12-08T14:44:19.102Z",
  "soll": "20 Stichproben-Personen ± 2 m angetroffen",
  "geraete": [
   {
    "geraet": "GTX 1060",
    "richter": {
-    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 123.2 (≤ 2) · am Ort 594043044 · das Soll des Buchs reißt: stichproben_personen_abw_m 123.2 Erd-m (≤ 2)",
+    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 103.33 (≤ 2) · am Ort 594043044 · das Soll des Buchs reißt: stichproben_personen_abw_m 103.33 Erd-m (≤ 2)",
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: Akt 900572 folge · lesen",
+    "bild_p95_ms": 30.29,
+    "bild_max_ms": 73.3,
+    "bilder": 2342,
+    "sekunden": 60,
+    "vram_mb": 344.3,
+    "heap_mb": 1818.6,
     "fenster": {
-     "bild_p95_ms": 30.04,
-     "bild_max_ms": 57.15,
-     "bilder": 2366,
-     "sekunden": 60,
-     "sauber": false,
-     "brach": [
-      "Akt 900572 folge · lesen"
-     ],
-     "vram_mb": 349.3,
-     "heap_mb": 1817.9
-    }
+     "sauber": true
+    },
+    "quelle": "passiv: der Bild-Zeit-Ring der Welt (60 s, kein Akt, kein Tausch, kein Neu-Laden im Fenster), VRAM und Heap ohne GC — EIN Lese-Akt"
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.menge.bevoelkerung.2.c6ec1e9f-gtx-a2884085-h06.json"
+   "mensch.menge.bevoelkerung.2.c6ec1e9f-gtx-a2884085-h15.json"
   ],
   "koepfe": [
    "c6ec1e9fbe0cecb91d04b0828c48038227dfe326"
@@ -50,7 +47,7 @@
     "ort": "2124744580"
    }
   },
-  "akten": 1046,
+  "akten": 1049,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
