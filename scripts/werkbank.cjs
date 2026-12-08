@@ -126,6 +126,12 @@
 //                                                           als SLAVE der Hauptwerkbank (ein Reiter in der Werkstatt ihrer Welt, `studioHalter`); jede Änderung
 //                                                           einer gelesenen Datei fährt von selbst EINEN Zug: laden → LAST → --nach → Sichten → --mass → Bogen
 //                                                           Vorher · Nachher · Referenz auf artifacts/werkbank/studio-<tür>.jpg
+//                                                           [--fahrt "<achse>=<von>><bis>:<n>" [--stelle "<code mit x>"]]  DIE FAHRT (scripts/lib/fahrt.cjs):
+//                                                           regler:<id> · takt · abstand · <name> mit --stelle — je Schritt eine Kachel im Bogen,
+//                                                           ΔBild/ΔZahl je Übergang, der SPRUNG rot (Iglewicz-Hoaglin M > 3,5), Streifen im Blatt-Ort
+//   node scripts/werkbank.cjs fahrt abstand=300>2:5 | uhr=6>20:5 --auf x,y,z --von x,y,z [--uhr h] [--deckel 30]  DIE FAHRT IN DER WELT: je Schritt ein Akt /bild, ≤ 8 Schritte, der Deckel der Tür in s
+//   node scripts/werkbank.cjs reise <x> <z> [--uhr h]       DER SPRUNG DURCH RAUM UND ZEIT: das erste Bild ↔ das gestandene am selben Ort, ΔBild
+//   node scripts/werkbank.cjs fahrt --selbsttest             die reine Funktion der Fahrt (Achse, Schritte, Sprung, Streifen)
 //   node scripts/werkbank.cjs studio <name> sieh [--seit <zug>]   wartet ≤ 60 s auf den Zug nach dem letzten Speichern: Zeilen + Bild
 //   node scripts/werkbank.cjs studio <name> [eval|lesen "<code>" | bild [--neben r] [--datei f.png] [--kamera x,y,z --ziel x,y,z [--fov f]]
 //                                                           [--sicht <Knopf>] | tausch | ende] [--wort a,b] [--werk '<json>'|null] [--query q]
@@ -9199,6 +9205,98 @@ function schauDruck(o, innenName) {
     for (const f of rot) console.log("  ROT: " + f);
     return rot.length > 0;
 }
+// ── DIE FAHRT UND DIE REISE IN DER WELT (fahrt1 8.12., scripts/lib/fahrt.cjs; Schöpfer: „teleportieren über raum und zeit … fliessende
+// übergänge beim bewegen, zoomen … fotoserien“) ── dieselbe reine Funktion wie die Fahrt des Studios, gefahren aus den Akten, die die
+// Tür schon trägt (sie tauscht ihren eigenen Code nicht heiß): `fahrt abstand=300>2:5 --auf x,y,z --von x,y,z` — je Schritt EIN Akt
+// `/bild` (Kamera auf der Linie Ziel → Ort, `wahl 0`, Regler frei: die Welt, wie sie um den Spieler steht), `fahrt uhr=6>20:5 --auf …
+// --von …` — dieselbe Pose zu n Stunden (der Akt stellt die Uhr und zurück). Der Streifen (`<macher>-fahrt-welt-<achse>.png` + `.json`)
+// liegt im Blatt-Ort, die Mappe zeigt ihn
+async function fahrtBefehl(a) {
+    const F = FAHRT_LIB();
+    let ax;
+    try {
+        ax = F.achse(a[0]);
+    } catch (e) {
+        throw new Absage(e.message);
+    }
+    if (!["abstand", "uhr"].includes(ax.name)) throw new Absage(`fahrt ${ax.name}: die Welt fährt abstand (die Kamera auf das Ziel) und uhr (die Stunde 0–24); Regler, Takt, Alter fährt das Studio (\`studio <name> reihe --fahrt …\`)`); // prettier-ignore
+    if (ax.name === "uhr" && !(Math.min(ax.von, ax.bis) >= 0 && Math.max(ax.von, ax.bis) <= 24)) throw new Absage("fahrt uhr: die Stunde gilt von 0 bis 24");
+    const [auf, von] = ["--auf", "--von"].map((k) => (opt(k) == null ? null : studioDrei(opt(k), k)));
+    if (!auf || !von) throw new Absage("fahrt: --auf x,y,z (das Ziel) und --von x,y,z (die Kamera; beim Abstand nur ihre Richtung) — die Welt bleibt unberührt");
+    const ordner = require("./lib/mappe.cjs").mappeOrdner(root);
+    fs.mkdirSync(ordner, { recursive: true });
+    const stamm = path.join(ordner, `${autorName() || "fahrt"}-fahrt-welt-${ax.name}`);
+    if (ax.n > F.FAHRT.weltMax) throw new Absage(`fahrt ${ax.name}: ${ax.n} Schritte in der geteilten Welt — höchstens ${F.FAHRT.weltMax} (je Schritt ein Akt); mehr fährt das Studio`); // prettier-ignore
+    // DER DECKEL DER TÜR (Akte ≤ 30 s je Fahrt): vor jedem Akt die gefahrene Zeit + das Mittel eines Akts gegen den Deckel; was nicht
+    // mehr passt, steht beim Namen als „nicht gefahren“ — der Griff kann den Deckel nicht still reißen (fahrt1 R1: 5 Akte 65 s)
+    const deckelS = Number(opt("--deckel", F.FAHRT.tuerS));
+    const werteF = F.schritte(ax), bilder = [], daumenF = [], zeilen = [], aktS = [], mb = []; // prettier-ignore
+    let gefahren = werteF.length;
+    for (const [i, x] of werteF.entries()) {
+        const sum = aktS.reduce((s, v) => s + v, 0);
+        if (aktS.length && sum + sum / aktS.length > deckelS) {
+            gefahren = i;
+            zeilen.push(`  DECKEL ${deckelS} s: nach ${sum.toFixed(1)} s in ${i} Akten nicht gefahren ${werteF.slice(i).join(" · ")}${ax.name === "abstand" ? " m" : " h"}`); // prettier-ignore
+            break;
+        }
+        const ort = ax.name === "abstand" ? F.ortImAbstand(von, auf, x) : von;
+        const datei = ablage(`fahrt-${PORT}-${ax.name}-${i}.png`);
+        const h = ax.name === "uhr" ? x : stundeWort();
+        const t0 = Date.now();
+        let r = await rufe("/bild", { px: ort[0], py: ort[1], pz: ort[2], lx: auf[0], ly: auf[1], lz: auf[2], datei, w: Number(opt("--w", 640)), h: Number(opt("--h", 360)), wahl: 0, regler: "frei", ...(h != null ? { uhr: h / 24, stunde: h } : {}) }).catch((e) => ({ fehler: e.message })); // prettier-ignore
+        aktS.push((Date.now() - t0) / 1000);
+        // was der Akt LIEGEN LIESS (die Wirkung der Tür, `liegenZeile`: lebende MB je Buch seit dem Akt davor) — die Summe ist der Speicher der Fahrt
+        const liess = /ließ ([+-]?\d+) MB/.exec(String((r && r.wirkung) || ""));
+        if (liess) mb.push(Number(liess[1]));
+        if (r && r.schauS != null) r = r.innen || { fehler: r.fehler || "die Schau gab kein Bild" };
+        // ein Bild, das die Abnahme der Tür ROT urteilt (das Ziel verdeckt, der Vordergrund zu nah), ist in der Fahrt ein Bild wie jedes:
+        // der Übergang zeigt, was die Kamera dort sieht — das Urteil steht beim Schritt
+        const rotBild = r && r.fehler ? (/ROT-Bild (\S+\.png)/.exec(String(r.fehler)) || [])[1] || null : null;
+        const d = rotBild || (r && r.datei) || datei;
+        const p = r && (!r.fehler || rotBild) && fs.existsSync(d) ? AU.pngLesen(fs.readFileSync(d)) : null;
+        bilder.push(p);
+        daumenF.push(p ? F.daumen(p.u8, p.W, p.H) : null);
+        zeilen.push(`  Schritt ${i + 1} ${ax.name} ${x}${ax.name === "abstand" ? " m" : " h"}: Kamera ${ort.join(" ")} · ${((Date.now() - t0) / 1000).toFixed(1)} s im Akt · ${p ? d : `ROT ${(r && r.fehler) || "kein Bild"}`}${rotBild ? ` · die Abnahme der Tür: ${(/ABNAHME ROT \[([^\]]+)\]/.exec(String(r.fehler)) || [])[1] || "ROT"}` : ""}`); // prettier-ignore
+    }
+    const m = F.fahrtMass(ax, werteF.slice(0, gefahren), daumenF, []);
+    const tuer = { s: +aktS.reduce((s, v) => s + v, 0).toFixed(1), akte: aktS.length, deckelS, nichtGefahren: werteF.slice(gefahren), ...(mb.length ? { liessMb: mb.reduce((s, v) => s + v, 0), liessJe: mb } : {}) }; // prettier-ignore
+    const tuerZeile = `TÜR ${tuer.s} s in ${tuer.akte} Akten (Deckel ${deckelS} s)${tuer.nichtGefahren.length ? ` · nicht gefahren ${tuer.nichtGefahren.length}` : ""}${tuer.liessMb != null ? ` · ließ ${tuer.liessMb > 0 ? "+" : ""}${tuer.liessMb} MB (${mb.join(" · ")})` : " · Speicher ungelesen (die Tür nannte keine Wirkung)"}`; // prettier-ignore
+    fs.writeFileSync(stamm + ".png", F.streifen(bilder, new Set(m.spruenge.map((s) => s.i + 1))));
+    jsonAb(stamm + ".json", { wo: `welt :${PORT}`, wann: new Date().toISOString(), auf, von, achse: ax, werte: werteF.slice(0, gefahren), dBild: m.dBild, spruenge: m.spruenge, zeile: m.zeile, tuer }); // prettier-ignore
+    console.log([`FAHRT DER WELT :${PORT} · ${ax.name} ${ax.von} → ${ax.bis} · Ziel ${auf.join(" ")} · Kamera von ${von.join(" ")}`, ...zeilen, "  " + m.zeile, "  " + tuerZeile, `  STREIFEN ${stamm}.png (Sprung rot umrandet) · ${stamm}.json`].join("\n")); // prettier-ignore
+    if (bilder.some((b) => !b)) process.exitCode = 1;
+}
+// DIE REISE (Satz 8 der Denkweise als Fähigkeit: „nach einem SPRUNG der Uhr, des Orts … steht die Welt im ersten Bild so, wie sie dort
+// kalt geladen stünde“): `reise <x> <z> [--uhr h]` — zwei Schauen an denselben Ort zur selben Stunde, beide mit dem Schirm des Spielers:
+// ERST ohne Warten (das erste Bild nach dem Sprung), dann GESTANDEN (die Schau wartet, bis Boden und Bauten tragen). Das gestandene Bild
+// vertritt das kalt geladene (ein Neu-Laden der geteilten Welt ist dem Macher verwehrt; beide stehen nach dem Laden der Stufen gleich).
+// Die Differenz ΔBild ist die Zahl des Sprungs, was im ersten Bild offen war, steht beim Namen
+async function reiseBefehl(a) {
+    const [x, z] = [Number(a[0]), Number(a[1])];
+    if (!Number.isFinite(x) || !Number.isFinite(z)) throw new Absage("reise <x> <z> [--uhr h] [--warte s] — der Ort fehlt oder ist keine Zahl; die Welt bleibt unberührt");
+    const F = FAHRT_LIB(), st = stundeWort(); // prettier-ignore
+    const ordner = require("./lib/mappe.cjs").mappeOrdner(root);
+    fs.mkdirSync(ordner, { recursive: true });
+    const stamm = path.join(ordner, `${autorName() || "reise"}-reise-${Math.round(x)}-${Math.round(z)}${st != null ? `-${st}h` : ""}`);
+    const schuss = async (wie, warteS) => {
+        const datei = ablage(`reise-${PORT}-${wie}.png`);
+        const t0 = Date.now();
+        const o = await rufe("/schau", { x, z, warteS, innen: { weg: "/schirm", last: { datei } }, stunde: st }).catch((e) => ({ fehler: e.message }));
+        const d = (o && o.innen && o.innen.datei) || datei;
+        const p = o && !o.fehler && fs.existsSync(d) ? AU.pngLesen(fs.readFileSync(d)) : null;
+        return { o, d, p, s: +((Date.now() - t0) / 1000).toFixed(1) };
+    };
+    const erst = await schuss("erst", 0.001);
+    const steht = await schuss("steht", Number(opt("--warte", 90)));
+    const dB = erst.p && steht.p ? F.bildDelta(F.daumen(erst.p.u8, erst.p.W, erst.p.H), F.daumen(steht.p.u8, steht.p.W, steht.p.H)) : null;
+    const offen = (q) => Object.entries((q.o && q.o.hin && q.o.hin.ankunft && q.o.hin.ankunft.offen) || {}).map(([k, n]) => `${k} ${n}`).join(", ") || "nichts";
+    const sprung = dB != null && dB >= F.FAHRT.bodenBild;
+    const zeile = `REISE ${(erst.o && erst.o.heim) || "?"} → ${x} ${z}${st != null ? ` zur Stunde ${st}` : ""} · erstes Bild (offen: ${offen(erst)}) ↔ gestanden nach ${(steht.o && steht.o.hin && steht.o.hin.wartS) ?? "?"} s (offen: ${offen(steht)}) · ΔBild ${dB ?? "—"} (Boden ${F.FAHRT.bodenBild}) — ${dB == null ? "ROT: ein Bild fehlt" : sprung ? "die Welt steht im ersten Bild NICHT, wie sie dort steht: was nachzieht, ist die fehlende Funktion des Orts" : "das erste Bild steht wie das gestandene (Satz 8)"}`; // prettier-ignore
+    fs.writeFileSync(stamm + ".png", F.streifen([erst.p, steht.p], new Set(sprung ? [0] : [])));
+    jsonAb(stamm + ".json", { wo: `welt :${PORT}`, wann: new Date().toISOString(), ort: [x, z], stunde: st, vergleich: "gestanden (die Schau wartete, bis Boden und Bauten tragen) vertritt das kalt geladene Bild", dBild: dB, erst: { bild: erst.d, s: erst.s, offen: offen(erst), fehler: (erst.o && (erst.o.fehler || erst.o.zurueckRot)) || null }, steht: { bild: steht.d, s: steht.s, offen: offen(steht), fehler: (steht.o && (steht.o.fehler || steht.o.zurueckRot)) || null }, zeile }); // prettier-ignore
+    console.log([zeile, `  erst: ${erst.s} s im Akt · ${erst.p ? erst.d : `ROT ${(erst.o && erst.o.fehler) || "kein Bild"}`}`, `  gestanden: ${steht.s} s im Akt · ${steht.p ? steht.d : `ROT ${(steht.o && steht.o.fehler) || "kein Bild"}`}`, `  STREIFEN ${stamm}.png (erst · gestanden) · ${stamm}.json`].join("\n")); // prettier-ignore
+    if (dB == null) process.exitCode = 1;
+}
 function schauSelbsttest() {
     // der EINE Finder der Lebewesen (jede Art in jedem Weg, der Bewohner zur Stunde), und das Ding der Schau trägt ihn als Text in die Seite
     const f = [...lebewesenSelbsttest().map((x) => "Finder: " + x), ...AA.wahlReiheSelbsttest().map((x) => "Blick-Wahl: " + x)];
@@ -15807,6 +15905,7 @@ const STUDIO_SCHLUSS_MS = 3000;
 const STUDIO_STUMM_MS = 10000;
 const STUDIO_GLIED_MS = 300000;
 const RB_LIB = () => require("./lib/referenz-bogen.cjs"); // der Referenz-Bogen (werk17): Einpassen, vier Werte, benannte Maße
+const FAHRT_LIB = () => require("./lib/fahrt.cjs"); // die Fahrt (fahrt1): Achse → Schritte → Maß → Sprung, für Studio und Welt
 // DAS GEDÄCHTNIS DER SICHT (werk30): je Referenz die Sicht, in die EINPASSEN das Werk stellte — EINMAL gesucht, von jeder späteren
 // Reihe jedes Baums am Gerät gelesen (Schlüssel `sichtSchluessel`: Inhalt der Referenz × Rahmen × Art × Preset × Stand des Suchers);
 // wegwerfbar, nie falsch: ein anderer Schlüssel sucht neu, `reihe --sicht-neu` sucht und überschreibt
@@ -16286,6 +16385,38 @@ function STUDIO_SICHT(n) {
     k.click();
     return { sicht: k.textContent.trim() };
 }
+// DER DAUMEN EINER KACHEL (fahrt1, scripts/lib/fahrt.cjs `daumen`): die Leinwand, die STUDIO_POSE mit `merke` ließ, als Luma auf
+// 64 × 36 (dasselbe Maß wie die Ruhe) — der Halter rechnet ΔBild und Sprung in node, mit derselben Funktion wie die Welt
+function STUDIO_DAUMEN(name) {
+    const b = (window.__studioSicht || {})[name];
+    if (!b) return null;
+    const k = new OffscreenCanvas(64, 36), g = k.getContext("2d", { willReadFrequently: true }); // prettier-ignore
+    g.drawImage(b, 0, 0, 64, 36);
+    const d = g.getImageData(0, 0, 64, 36).data, L = []; // prettier-ignore
+    for (let i = 0; i < d.length; i += 4) L.push(Math.round(0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]));
+    return L;
+}
+// DER REGLER ÜBER SEINEN ECHTEN WEG (fahrt1, `reihe --fahrt regler:<id>=a>b:n`): die Zeile der Hülle `[data-regler=id]`, ihr Schieber
+// bekommt den Wert und das Ereignis `input` wie unter der Hand des Spielers (huelle `regler`: Eingabe → Ruhe → nachRuhe → Neubau)
+// DER REGLER WIRKT IM BILD-TAKT (gemessen 8.12., fachwerk pitchDeg 20 → 60: ΔBild 1,41 · 0 · 1,39 · 0 — jeder zweite Schritt zeigte das
+// Haus davor): eine Zeile ohne Ruhe (`ruheMs: 0`) baut erst im nächsten `requestAnimationFrame` (huelle `imBild`), und der verdeckte
+// Reiter gibt ihn nur, solange ein Zug zieht — darum wartet der Regler auf ZWEI Bild-Takte (≤ 3 s) und dann auf eine Ruhe von 250 ms
+// (die Zeilen mit Ruhe: 120–200 ms); kam kein Takt, sagt er es (`takt: false`)
+async function STUDIO_REGLER({ id, x }) {
+    const z = document.querySelector(`[data-regler="${String(id).replace(/"/g, "")}"] input[type=range]`);
+    if (!z) return { fehlt: `die Seite trägt keinen Regler „${id}“ — ${[...document.querySelectorAll("[data-regler]")].map((e) => e.getAttribute("data-regler")).join(" · ") || "keinen"}` }; // prettier-ignore
+    const alt = Number(z.value);
+    z.value = String(x);
+    z.dispatchEvent(new Event("input", { bubbles: true }));
+    const takt = await new Promise((ok) => {
+        let n = 0;
+        const f = () => (++n >= 2 ? ok(true) : requestAnimationFrame(f));
+        requestAnimationFrame(f);
+        setTimeout(() => ok(false), 3000);
+    });
+    await new Promise((ok) => setTimeout(ok, 250));
+    return { alt, ist: Number(z.value), min: Number(z.min), max: Number(z.max), takt };
+}
 // die Pose in einer Zeile (Kopf des Rufers, Etikett des `--neben`-Bilds): gesetzt Ort → Ziel, sonst Ort → Blick der Seite, dazu fov, Sicht
 function studioPoseZeile(p) {
     if (!p || !p.ort) return "Pose unbekannt";
@@ -16295,7 +16426,7 @@ function studioPoseZeile(p) {
 // DER HALTER TRÄGT SEINEN CODE (fluss 5.12.: das Etikett „+ cripts/werkbank.cjs“ der Garage neben dem 911 schrieb ein Halter, dessen
 // Code ein ungebuchter Stand des Griffs war — ein Halter lebt 30 min, der Rufer ändert sich mit jedem Edit): der Stand von werkbank.cjs
 // und welt-boot.cjs beim Start; weicht er vom Stand auf der Platte ab, schließt der Rufer den Halter und weckt einen neuen
-const studioCode = () => [__filename, path.join(__dirname, "lib", "welt-boot.cjs"), path.join(__dirname, "lib", "referenz-bogen.cjs")].map((d) => Math.round(fs.statSync(d).mtimeMs)).join(",");
+const studioCode = () => [__filename, path.join(__dirname, "lib", "welt-boot.cjs"), path.join(__dirname, "lib", "referenz-bogen.cjs"), path.join(__dirname, "lib", "fahrt.cjs")].map((d) => Math.round(fs.statSync(d).mtimeMs)).join(",");
 const STUDIO_CODE = studioCode();
 // die Pose aus dem Ruf: „x,y,z“ → [x, y, z] (drei endliche Zahlen) oder ein Fehler beim Namen
 function studioDrei(wort, was) {
@@ -16376,7 +16507,7 @@ function studioWeltZeilen(a, art, meister, kann = null) {
 // Sicht dieses Zugs (`sicht`: die Leinwand, die STUDIO_POSE mit `merke` in der Seite ließ) oder ein Bild als base64 (über
 // `createImageBitmap(Blob)` gelesen — die CSP der Studios lässt `fetch(data:)` nicht zu); `merke: <name>` gibt die Zelle in ihrer
 // Bogen-Größe als JPEG zurück (Vorher und Referenz reisen so ab dem zweiten Zug klein). → { bild (base64), gemerkt: { name: base64 } }
-async function STUDIO_BOGEN({ reihen, zeilen, hoehe, art = "image/png" }, K) {
+async function STUDIO_BOGEN({ reihen, zeilen, hoehe, art = "image/png", breite = 640 }, K) {
     const b64 = async (blob) => {
         const u = new Uint8Array(await blob.arrayBuffer());
         let s = "";
@@ -16508,14 +16639,20 @@ async function STUDIO_BOGEN({ reihen, zeilen, hoehe, art = "image/png" }, K) {
     const kornText = (k) => `${k.e20 == null ? "" : `E20 ${k.e20} %${k.zuRef == null ? "" : ` = ${k.zuRef} % der Ref`} · `}${k.anteil} % ${k.hell ? "hell" : "dunkel"} · ΔE ${k.dE} · ΔL* ${k.dL > 0 ? "+" : ""}${k.dL} · σC* ${k.sdC} · Streckung ${k.streckung} · rund ${k.rund} · n ${k.n}`; // prettier-ignore
     const korn = [];
     const H = hoehe, KOPF = 18, RAND = 8, ZH = 16; // prettier-ignore
-    const breit = (b) => (b ? Math.round((b.width * H) / b.height) : Math.round(H * 0.6));
+    const breit = (b, h = H) => (b ? Math.round((b.width * h) / b.height) : Math.round(h * 0.6));
+    // DIE FREIE REIHE (fahrt1 8.12., das Kachelfenster: „parallel mehrere perspektiven, positionen, details, änderungen … auf einen
+    // blick“): eine Reihe mit `frei` legt ihre Kacheln selbst nebeneinander, in der Breite des Bogens — sie teilt keine Spalte mit den
+    // anderen und macht den Bogen nie breiter; eine Kachel mit `rot` (der Sprung einer Fahrt) steht rot umrandet
     const spalten = [];
-    reihen.forEach((r, i) => r.zellen.forEach((_, j) => (spalten[j] = Math.max(spalten[j] || 0, breit(bm[i][j])))));
-    const W = Math.max(640, spalten.reduce((a, b) => a + b + RAND, RAND));
+    reihen.forEach((r, i) => !r.frei && r.zellen.forEach((_, j) => (spalten[j] = Math.max(spalten[j] || 0, breit(bm[i][j])))));
+    const W = Math.max(breite, spalten.reduce((a, b) => a + b + RAND, RAND));
+    const hoch = reihen.map((r, i) => (r.frei ? Math.max(40, Math.min(H, Math.floor((W - RAND * (r.zellen.length + 1)) / Math.max(0.1, bm[i].reduce((s, b) => s + (b ? b.width / b.height : 0.6), 0))))) : H)); // prettier-ignore
+    const oben = hoch.map((_, i) => RAND + hoch.slice(0, i).reduce((s, h) => s + KOPF + h + RAND, 0));
     const proZeile = Math.max(40, Math.floor((W - 2 * RAND) / 7.3));
     const umbruch = [];
     for (const z of zeilen) for (let i = 0, t = String(z.text); i < t.length || i === 0; i += proZeile) umbruch.push({ text: t.slice(i, i + proZeile), rot: z.rot });
-    const Ht = RAND + reihen.length * (KOPF + H + RAND) + umbruch.length * ZH + RAND;
+    const fuss = RAND + hoch.reduce((s, h) => s + KOPF + h + RAND, 0);
+    const Ht = fuss + umbruch.length * ZH + RAND;
     const c = new OffscreenCanvas(W, Ht);
     const g = c.getContext("2d");
     g.fillStyle = "#111";
@@ -16525,13 +16662,14 @@ async function STUDIO_BOGEN({ reihen, zeilen, hoehe, art = "image/png" }, K) {
     const gemerkt = {};
     for (let i = 0; i < reihen.length; i++) {
         let x = RAND;
-        const y = RAND + i * (KOPF + H + RAND);
+        const y = oben[i], H = hoch[i], frei = !!reihen[i].frei; // prettier-ignore
         for (let j = 0; j < reihen[i].zellen.length; j++) {
-            const z = reihen[i].zellen[j], b = bm[i][j], w = breit(b); // prettier-ignore
-            g.fillStyle = z.fehlt || !b ? "#f55" : "#ccc";
-            g.fillText(`${reihen[i].name} · ${z.titel}${z.fehlt ? " — " + z.fehlt : b ? "" : " — kein Bild"}`.slice(0, Math.floor(spalten[j] / 7.3)), x, y + 2); // prettier-ignore
+            const z = reihen[i].zellen[j], b = bm[i][j], w = breit(b, H); // prettier-ignore
+            g.fillStyle = z.fehlt || !b || z.rot ? "#f55" : "#ccc";
+            g.fillText(`${frei ? "" : reihen[i].name + " · "}${z.titel}${z.fehlt ? " — " + z.fehlt : b ? "" : " — kein Bild"}`.slice(0, Math.floor((frei ? w : spalten[j]) / 7.3)), x, y + 2); // prettier-ignore
             if (b) g.drawImage(b, x, y + KOPF, w, H);
             else ((g.strokeStyle = "#f55"), g.strokeRect(x + 0.5, y + KOPF + 0.5, w - 1, H - 1));
+            if (b && z.rot) ((g.lineWidth = 4), (g.strokeStyle = "#f33"), g.strokeRect(x + 2, y + KOPF + 2, w - 4, H - 4), (g.lineWidth = 1));
             // die Felder des Korns: der Rahmen im Bild, die Zahl am Fuß der Zelle (gemerkt wird das Bild ohne sie)
             const felder = b && z.rolle ? reihen[i].feld || [] : [];
             felder.forEach((fd, q) => {
@@ -16562,12 +16700,12 @@ async function STUDIO_BOGEN({ reihen, zeilen, hoehe, art = "image/png" }, K) {
                 kg.drawImage(b, 0, 0, w, H);
                 gemerkt[z.merke] = await b64(await k.convertToBlob({ type: "image/jpeg", quality: 0.92 }));
             }
-            x += spalten[j] + RAND;
+            x += (frei ? w : spalten[j]) + RAND;
         }
     }
     umbruch.forEach((z, k) => {
         g.fillStyle = z.rot ? "#f55" : "#eee";
-        g.fillText(z.text, RAND, RAND + reihen.length * (KOPF + H + RAND) + k * ZH);
+        g.fillText(z.text, RAND, fuss + k * ZH);
     });
     return { bild: await b64(await c.convertToBlob(art === "image/png" ? { type: art } : { type: art, quality: 0.92 })), gemerkt, korn };
 }
@@ -17277,6 +17415,55 @@ async function studioHalter() {
         }
         if (R.sichtNeu && R === reihe) R.sichtNeu = false;
         schritt("referenz");
+        // DIE FAHRT (fahrt1 8.12., scripts/lib/fahrt.cjs): EINE Achse in n Schritten — je Schritt der Wert (Regler über seinen echten Weg ·
+        // Takt-Uhr · Abstand der Kamera · `--stelle`), das Bild in der ersten Sicht (sonst der Kamera der Seite), sein Daumen und die
+        // Zahlen von `--mass`; ΔBild und ΔZahl je Übergang, der Sprung beim Namen. Danach steht der Wert wieder, wo er stand
+        if (R.fahrt)
+            try {
+                const F = FAHRT_LIB(), a = F.achse(R.fahrt), werteF = F.schritte(a); // prettier-ignore
+                let v = (R.sichten || []).find((s) => s.ort);
+                if (!v) {
+                    const p = (await werte(STUDIO_STAND)).pose;
+                    if (!p || !p.ort || !p.blick) throw new Error("die Fahrt braucht eine Sicht (--sichten) oder eine Kamera der Seite");
+                    v = { name: "seite", ort: p.ort, ziel: p.ort.map((x, i) => +(x + 5 * p.blick[i]).toFixed(3)) };
+                }
+                const mp = R.mass ? RB_LIB().massPlan(R.mass) : null;
+                const flach = (m) => Object.fromEntries(Object.entries(m && typeof m === "object" ? m : {}).map(([k, x]) => [k, x && typeof x === "object" ? x.wert : x]).filter(([, x]) => typeof x === "number")); // prettier-ignore
+                const stelle = async (x) => {
+                    if (a.art === "regler") {
+                        const r = await ruf(STUDIO_REGLER, { id: a.ziel, x });
+                        if (r.fehlt) throw new Error(r.fehlt);
+                        if (!r.takt) ohneTakt.push(x);
+                        return r.alt;
+                    }
+                    if (a.art === "takt") return werte(`(() => { const U = (window.__studio || {}).takt; if (!U || !U.stelle) throw new Error("die Seite trägt keine Takt-Uhr (o.takt im Studio der Hülle)"); return U.stelle(${Number(phase || 0)} + ${x}); })()`); // prettier-ignore
+                    if (!R.stelle) throw new Error(`die Achse ${a.name} verlangt --stelle "<code mit x>"`);
+                    return wacheHaupt("--stelle", () => werte(`(async (x) => { ${R.stelle}\n})(${x})\n//# sourceURL=werkbank/studio/${z.name}-stelle.js`, 60000)); // prettier-ignore
+                };
+                const daumenF = [], zahlenF = [], ist = [], ohneTakt = []; // prettier-ignore
+                let alt;
+                for (const [i, x] of werteF.entries()) {
+                    const r = a.art === "abstand" ? undefined : await stelle(x);
+                    if (i === 0) alt = r;
+                    if (a.art !== "abstand") await werte(stehtNach(2), 35000).catch(() => {});
+                    const p = await ruf(STUDIO_POSE, { ort: a.art === "abstand" ? F.ortImAbstand(v.ort, v.ziel, x) : v.ort, ziel: v.ziel, fov: R.fov || null, merke: `fahrt-${i}` }); // prettier-ignore
+                    if (p.fehlt) throw new Error(`Schritt ${i + 1} (${a.name} ${x}): ${p.fehlt}`);
+                    const d = await ruf(STUDIO_DAUMEN, `fahrt-${i}`);
+                    daumenF.push(d ? Float32Array.from(d) : null);
+                    zahlenF.push(mp ? flach(await nachEval("mass", mp.code)) : {});
+                    ist.push(x);
+                }
+                if (a.art === "regler" && typeof alt === "number") await ruf(STUDIO_REGLER, { id: a.ziel, x: alt });
+                else if (a.art === "takt") await werte(`(() => { const U = (window.__studio || {}).takt; return U && U.stelle ? U.stelle(${Number(phase || 0)}) : null; })()`); // prettier-ignore
+                else if (a.art === "stelle" && typeof alt === "number") await stelle(alt);
+                o.fahrt = { ...F.fahrtMass(a, ist, daumenF, zahlenF), sicht: v.name, zurueck: alt === undefined ? null : alt };
+                // ein Schritt, dessen Bild dem davor gleicht, obwohl die Achse ging (ΔBild 0), steht beim Namen — ein Regler ohne Bild-Takt dazu
+                const gleich = o.fahrt.dBild.map((d, i) => (d === 0 ? `${a.name} ${ist[i]} → ${ist[i + 1]}` : null)).filter(Boolean);
+                if (gleich.length || ohneTakt.length) o.fahrt.zeile += ` · STEHT: ${gleich.length ? `Bild gleich trotz Achse bei ${gleich.join(", ")}` : ""}${ohneTakt.length ? `${gleich.length ? " · " : ""}kein Bild-Takt nach dem Regler bei ${ohneTakt.join(", ")}` : ""}`; // prettier-ignore
+            } catch (e) {
+                o.fehler.push(`FAHRT ${R.fahrt}: ${fehlerText(e).split("\n")[0]}`);
+            }
+        schritt("fahrt");
         // DIE BEDINGUNG DES ZUGS (werk30): Stunde der Bühne, Phase der Takt-Uhr, Wahl, Sicht je Referenz — dann läuft die Uhr weiter
         if (phase != null) await werte("(() => { const U = (window.__studio || {}).takt; if (U) U.halt = null; return true; })()").catch(() => false); // prettier-ignore
         o.bedingung = { stunde: await werte(STUDIO_UHR).catch(() => null), phase, wahl, sicht: Object.fromEntries(o.referenz.map((r) => [r.datei, r.sicht])) }; // prettier-ignore
@@ -17320,6 +17507,9 @@ async function studioHalter() {
         });
         // die Reihe des Referenz-Bogens: das Werk in der eingepassten Sicht · die Referenz im selben Ausschnitt
         for (const r of o.referenz) reihen.push({ name: `eingepasst ${r.nr + 1}`, feld: [], zellen: [{ titel: `WERK in der Sicht der Referenz · ${Math.round(r.deckung * 100)} % gedeckt`, sicht: `eingepasst-${r.nr}` }, { titel: `REFERENZ ${r.datei}`, sicht: `referenz-eingepasst-${r.nr}` }] }); // prettier-ignore
+        // DAS KACHELFENSTER DER FAHRT: je Schritt eine Kachel, der Wert und das ΔBild zur Kachel davor im Titel, die Kachel nach einem Sprung rot
+        const fahrtReihe = o.fahrt ? { name: `FAHRT ${o.fahrt.achse.name}`, frei: true, feld: [], zellen: o.fahrt.werte.map((x, i) => { const s = o.fahrt.spruenge.filter((q) => q.i === i - 1); return { titel: `${s.length ? "SPRUNG " : ""}${o.fahrt.achse.name.replace(/^regler:/, "")} ${x}${i ? ` · Δ ${o.fahrt.dBild[i - 1] ?? "—"}` : ""}`, sicht: `fahrt-${i}`, rot: s.length > 0 }; }) } : null; // prettier-ignore
+        if (fahrtReihe) reihen.push(fahrtReihe);
         // DER INHALT DES BILDS VORHER → NACHHER (werk19; Fall des Koordinators 7.12. 12:56: Kopf e6fc9503 zeichnete im Studio keine
         // Schatten, takt 34 landete 11:13 ohne ein Wort davon in seiner Antwort): Luma und Anteil der dunklen Fläche (Luma < 48) des
         // Seiten-Bilds auf 64 × 36 (`STUDIO_RUHE`, dasselbe Maß, das „das Bild zeigt nichts“ urteilt), gegen den ersten Zug der Reihe;
@@ -17342,6 +17532,7 @@ async function studioHalter() {
             ...(lastZeile ? [{ text: lastZeile, rot: /ROT/.test(lastZeile) }] : []),
             ...(mz.zeile ? [{ text: mz.zeile, rot: mz.rot }] : []),
             ...o.referenz.map((r) => ({ text: RB_LIB().zeile(r), rot: false })),
+            ...(o.fahrt ? [{ text: o.fahrt.zeile, rot: o.fahrt.spruenge.length > 0 }] : []),
             ...o.fehler.slice(0, 6).map((f) => ({ text: `FEHLER ${f}`, rot: true })),
         ];
         try {
@@ -17362,6 +17553,21 @@ async function studioHalter() {
             o.fehler.push(`der Bogen brach: ${fehlerText(e).split("\n")[0]}`);
         }
         if (reihe) jsonAb(REIHE, { ...reihe, zug: o.nr });
+        // DER STREIFEN DER FAHRT IN DER MAPPE (fahrt1): ein Abzug des Kachelfensters, kein zweiter Weg — im Blatt-Ort des Machers
+        // (`<macher>-fahrt-<studio>-<achse>.jpg` + `.json` mit Werten, ΔBild, ΔZahl, Sprüngen), die Mappe zeigt ihn in Runde R
+        if (fahrtReihe)
+            try {
+                const ML = require("./lib/mappe.cjs"), ordner = ML.mappeOrdner(root); // prettier-ignore
+                fs.mkdirSync(ordner, { recursive: true });
+                const stamm = path.join(ordner, `${autorName() || "studio"}-fahrt-${z.name}-${o.fahrt.achse.name.replace(/[^\w-]+/g, "-")}`);
+                const b = await ruf(STUDIO_BOGEN_CODE(), { reihen: [fahrtReihe], zeilen: [{ text: `STUDIO ${z.name} · Zug ${o.nr} · Baum ${o.baum} · Sicht ${o.fahrt.sicht}`, rot: false }, { text: o.fahrt.zeile, rot: o.fahrt.spruenge.length > 0 }], hoehe: 300, art: "image/jpeg", breite: 1800 }); // prettier-ignore
+                fs.writeFileSync(stamm + ".jpg", Buffer.from(b.bild, "base64"));
+                const { achse: fa, werte: fw, dBild, dZahl, spruenge, zeile } = o.fahrt;
+                jsonAb(stamm + ".json", { wo: `studio ${z.name}`, zug: o.nr, wann: o.wann, baum: o.baum, achse: fa, werte: fw, dBild, dZahl, spruenge, zeile });
+                o.fahrt.bild = stamm + ".jpg";
+            } catch (e) {
+                o.fehler.push(`der Streifen der Fahrt: ${fehlerText(e).split("\n")[0]}`);
+            }
         bogen = o.bild ? { nr: o.nr, reihen, zeilen } : null;
         schritt("bogen");
         // der Bogen steht: die Messung der Seite (die Kosten-Leiste der Hülle) darf wieder bauen — `tausch` hielt sie an (huelle `zugEnde`)
@@ -17534,7 +17740,7 @@ async function studioHalter() {
             // zwei Reihen ohne Änderung drucken dieselben Zahlen
             const vor = reihe && reihe.name === z.name && !neu ? reihe : null;
             const uhr = z.geladen && !neu ? await werte(STUDIO_UHR).catch(() => null) : null; // nur die Seite, die bleibt — nie die Stunde eines anderen Studios
-            reihe = { name: z.name, nach: b.nach || null, sichten: b.sichten || [], fov: b.fov || null, neben: b.neben || [], feld: b.feld || [], rahmen: b.rahmen || null, kopf: b.kopf || null, mass: b.mass || null, welt: b.welt, vorher: {}, vorherZug: null, uhr, phase: vor ? vor.phase : null, sichtNeu: !!b.sichtNeu }; // prettier-ignore
+            reihe = { name: z.name, nach: b.nach || null, sichten: b.sichten || [], fov: b.fov || null, neben: b.neben || [], feld: b.feld || [], rahmen: b.rahmen || null, kopf: b.kopf || null, mass: b.mass || null, fahrt: b.fahrt || null, stelle: b.stelle || null, welt: b.welt, vorher: {}, vorherZug: null, uhr, phase: vor ? vor.phase : null, sichtNeu: !!b.sichtNeu }; // prettier-ignore
             const amOrt = !neu && !!z.geladen && (uhr == null || /(^|&)uhr=/.test(z.query || "") || z.uhrAdresse === uhr);
             return { zug: await zug(amOrt ? STUDIO_REIHE_AM_ORT : "Reihe", amOrt ? studioGeaendert(gelesen, undefined, true) : []) };
         }
@@ -17642,6 +17848,7 @@ function studioZugZeilen(o) {
         ...(o.referenz || []).map((r) => `  ${RB_LIB().zeile(r)} · ${r.ms} ms · Werk: ${r.werkVon}`),
         ...(o.korn || []).map((k) => `  KORN ${k.reihe} · ${k.zelle} · ${k.feld}: ${k.e20 == null ? "" : `E20 ${k.e20} %${k.zuRef == null ? "" : ` = ${k.zuRef} % der Referenz`} · `}${k.anteil} % ${k.hell ? "hell" : "dunkel"} · ΔE ${k.dE} · ΔL* ${k.dL} · σC* ${k.sdC} · Streckung ${k.streckung} · rund ${k.rund} · n ${k.n}`),
         ...(o.strom || []).slice(0, 4).map((z) => `  STROM ${z}`),
+        ...(o.fahrt ? [`  ${o.fahrt.zeile}`, ...Object.entries(o.fahrt.dZahl || {}).map(([k, d]) => `    Δ${k} je Übergang ${d.map((x) => (x == null ? "—" : x)).join(" · ")}`), `    STREIFEN ${o.fahrt.bild || "keiner"}`] : []), // prettier-ignore
         ...(o.fehler && o.fehler.length ? [`  FEHLER ${o.fehler.slice(0, 3).join(" | ")}`] : []),
         `  BILD ${o.bild || "KEINS (der Bogen brach)"}`,
         ...(o.welt ? o.welt.zeilen.map((z) => "  " + z.text) : []),
@@ -17966,6 +18173,12 @@ async function studioBefehl(a) {
         b.fov = fov();
         b.neben = opt("--neben") ? await Promise.all(String(opt("--neben")).split(",").map(bildDatei)) : [];
         b.feld = studioFelder(opt("--feld", ""));
+        // DIE FAHRT (fahrt1): `--fahrt "<achse>=<von>><bis>:<n>"` — die Achse prüft der Rufer, bevor der Halter sie fährt
+        if (opt("--fahrt") != null) {
+            const fa = (() => { try { return FAHRT_LIB().achse((b.fahrt = String(opt("--fahrt")))); } catch (e) { throw new Absage(`studio reihe --fahrt: ${e.message}`); } })(); // prettier-ignore
+            if (opt("--stelle") != null) b.stelle = String(opt("--stelle"));
+            if (fa.art === "stelle" && !b.stelle) throw new Absage(`studio reihe --fahrt ${fa.name}: die Achse ist kein Regler, kein Takt, kein Abstand — \`--stelle "<code mit x>"\` stellt sie (gibt er den alten Wert zurück, steht er danach wieder)`); // prettier-ignore
+        }
     }
     if (verb === "bild") {
         b.datei = zeitAblage(opt("--datei", ""), `studio-${name}`, "png");
@@ -18256,7 +18469,8 @@ async function rundeNein(autor, tuer) {
     try {
         const o = M.mappeOrdner(root);
         const dateien = fs.existsSync(o) ? fs.readdirSync(o).filter((n) => n.startsWith(`${autor}-`)).map((n) => ({ pfad: path.join(o, n), ms: fs.statSync(path.join(o, n)).mtimeMs })) : []; // prettier-ignore
-        rot = M.mappeSoll(s, M.mappeBilder(s, dateien)).filter((z) => !z.ok && !/^(A Karte|LEHRE|K Soll-Ist)/.test(z.soll)).map((z) => `fehlt: ${z.soll}`); // prettier-ignore
+        // die Zeile „R Fahrt“ (fahrt1) steht ROT in der Mappe, hält aber keine Runde: nicht jeder Kopf zeigt einen Übergang
+        rot = M.mappeSoll(s, M.mappeBilder(s, dateien)).filter((z) => !z.ok && !/^(A Karte|LEHRE|K Soll-Ist|R Fahrt)/.test(z.soll)).map((z) => `fehlt: ${z.soll}`); // prettier-ignore
     } catch {}
     return S.rundeWeiter(s, rot);
 }
@@ -20052,7 +20266,10 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
     // (Bildschirm-Abzug über den DevTools-Port, ohne Pose und ohne `_weltOffen`) fiel als Befehl — er bleibt allein der Bild-Posten der
     // Folge (`blickNehmen`), dessen Bild ein Urteil ohne Namen sieht, nie ein Befund des Machers
     if (cmd === "schau" && SELBST) return selbsttestEnde(schauSelbsttest(), "die Schau wartet, bis jede Stufe leer ist oder 8 s ohne neues Minimum trug (nie bis zum Deckel an einer Welt, die nie ganz steht), eine wieder geöffnete Stufe beginnt ihre Ruhe neu; das Bild vom 6.12. 18:13 (der Wagen hinter dem Auge) ist ein Wurf, der Blick auf ihn nicht, ein Auge 181 m neben dem Ort fällt, am Ort nie; die Glieder lesen sich in einer Zeile; der EINE Finder findet jede Art in jedem Weg (Leib, Satz, Feld, Gespann, Instanz, Bestand) beim deutschen, Kern- und Seelen-Namen und den Bewohner ohne Leib an seinem Ort zur Stunde"); // prettier-ignore
-    if (cmd === "blick" && SELBST) return selbsttestEnde(blickSelbsttest(), "der Blick gibt kein Bild, solange ein Feld von _weltOffen() offen ist (die Felder beim Namen), ein Bild nur aus der stehenden Welt, und sein Code liest sich"); // prettier-ignore
+    if (cmd === "fahrt" && SELBST) return selbsttestEnde(FAHRT_LIB().fahrtSelbsttest(), "die Achse liest abstand (log), takt, regler:<id> und jede andere mit --stelle, weist Unsinn ab; der Sprung steht nach Iglewicz-Hoaglin (M > 3,5) bei der Reihe, die einmal springt, nie bei der fließenden und nie unter dem Boden des Bilds; die MUTANTE Mittel+σ verpasst ihn; ΔBild, die Fahrt mit Sprung beim Namen und der Streifen mit rotem Rand lesen sich"); // prettier-ignore
+    if (cmd === "fahrt") return fahrtBefehl(a);
+    if (cmd === "reise") return reiseBefehl(a);
+    if (cmd === "blick" && SELBST) return selbsttestEnde(blickSelbsttest(),"der Blick gibt kein Bild, solange ein Feld von _weltOffen() offen ist (die Felder beim Namen), ein Bild nur aus der stehenden Welt, und sein Code liest sich"); // prettier-ignore
     if (cmd === "blick") return blickBefehl();
     if (cmd === "karte" && hat("buche")) return karteBucheBefehl();
     if (cmd === "karte" && hat("buch")) {

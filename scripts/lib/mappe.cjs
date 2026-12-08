@@ -9,7 +9,7 @@
 const fs = require("fs");
 const path = require("path");
 
-const MAPPE = Object.freeze({ bildMax: 9, bildPx: 380, endung: /\.(png|jpe?g|webp)$/i, rollen: ["Referenz", "vorher", "nachher", "Sicht der Referenz"] }); // prettier-ignore
+const MAPPE = Object.freeze({ bildMax: 9, bildPx: 380, endung: /\.(png|jpe?g|webp)$/i, rollen: ["Referenz", "vorher", "nachher", "Sicht der Referenz"], fahrt: /^[\w.-]+?-(fahrt|reise)-/ }); // prettier-ignore
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); // prettier-ignore
 const tagVon = (jetzt) => { const d = new Date(jetzt); return String(d.getDate()).padStart(2, "0") + String(d.getMonth() + 1).padStart(2, "0"); }; // prettier-ignore
 
@@ -30,9 +30,22 @@ function mappeBilder(s, dateien = []) {
     for (const d of [...dateien].sort((a, b) => b.ms - a.ms)) {
         if (aus.length >= MAPPE.bildMax) break;
         if (!MAPPE.endung.test(d.pfad) || /-mappe\./.test(d.pfad) || da.has(path.resolve(d.pfad).toLowerCase())) continue;
-        aus.push({ pfad: d.pfad, name: path.basename(d.pfad), rolle: "" });
+        const art = (MAPPE.fahrt.exec(path.basename(d.pfad)) || [])[1];
+        aus.push({ pfad: d.pfad, name: path.basename(d.pfad), rolle: art ? (art === "reise" ? "Reise" : "Fahrt") : "", ...(d.fahrt ? { fahrt: d.fahrt } : {}) }); // prettier-ignore
     }
     return aus;
+}
+// (Platte) DAS BLATT EINER FAHRT neben ihrem Streifen (`<macher>-fahrt-….json`, scripts/lib/fahrt.cjs): die Zahl der Sprünge, bei der
+// Reise das ΔBild erst ↔ gestanden
+function fahrtBlatt(pfad) {
+    try {
+        const j = JSON.parse(fs.readFileSync(pfad.replace(MAPPE.endung, ".json"), "utf8"));
+        // die Fahrt: Sprünge, STUMM (die Achse erreicht das Bild nicht), die Tür-Zeit der Welt-Fahrt; die Reise: ΔBild erst ↔ gestanden
+        const tuer = j.tuer ? ` · Tür ${j.tuer.s} s in ${j.tuer.akte} Akten` : "";
+        return Array.isArray(j.spruenge) ? `${j.spruenge.length} Sprung${/STUMM/.test(j.zeile || "") ? " · STUMM" : ""} · ${j.achse ? j.achse.name : ""}${tuer}` : j.dBild != null ? `ΔBild ${j.dBild} erst ↔ gestanden` : null; // prettier-ignore
+    } catch {
+        return null;
+    }
 }
 
 // (rein) SOLL AUS DEM BRIEF ↔ IST: je Forderung des Briefs (champion.md IPERKA, die Form der Karte) eine Zeile — fehlt sie, steht sie ROT
@@ -40,7 +53,8 @@ function mappeSoll(s, bilder = []) {
     const B = (s && s.blaetter) || {};
     const kRot = B.K ? (B.K.rot || []).length : 0;
     const R = (B.A && B.A.reflexion) || {};
-    const studio = bilder.find((b) => /studio|neben/i.test(b.name));
+    const studio = bilder.find((b) => /studio|neben/i.test(b.name) && !/^(Fahrt|Reise)$/.test(b.rolle));
+    const fahrt = bilder.filter((b) => b.rolle === "Fahrt" || b.rolle === "Reise");
     const z = [
         ["Ort und Zahl (Zeile 5 des Briefs)", s && s.ort && String(s.ort).slice(0, 240), !!(s && s.ort)],
         ["I Pflichtenheft mit Quelle (Jahr, Zahl)", B.I && `${B.I.summe} · Q ${(B.I.quelle || []).join(" | ")}`, !!B.I],
@@ -51,6 +65,9 @@ function mappeSoll(s, bilder = []) {
         // Zeile 2 des Briefs ↔ die gewählte Lösung der Teilfunktion „Tausch-Ort · Werktisch · Ort“
         werktischZeile(s, B.P),
         ["Studio-Bild neben Referenz", studio && studio.name, !!studio],
+        // DIE FAHRT (fahrt1 8.12.): ein Übergang zeigt sich als Serie über EINE Achse mit gezählten Sprüngen, nie als Einzelbild
+        // (`studio <name> reihe --fahrt …`, `fahrt …`, `reise …` legen den Streifen in den Blatt-Ort)
+        ["R Fahrt: der Übergang als Streifen einer Achse, Sprünge gezählt", fahrt.map((b) => `${b.name}${b.fahrt ? ` (${b.fahrt})` : ""}`).join(" · "), fahrt.length > 0], // prettier-ignore
         ["A Karte: Referenz · vorher · nachher · Sicht", B.A && `${(B.A.bilder || []).length} Bilder · ${B.A.summe}`, !!B.A && (B.A.bilder || []).length === 4],
         ["LEHRE · UMWEG · QUELLE · GRIFF", B.A && ["LEHRE", ...Object.keys(R).map((k) => k.toUpperCase())].join(" · "), !!B.A && Object.keys(R).length === 3],
     ];
@@ -107,7 +124,7 @@ body{font:13px/1.35 system-ui,Segoe UI,sans-serif;margin:16px;background:#14161a
 h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:14px 0 4px}small{color:#9aa;font-weight:normal}
 table{border-collapse:collapse;margin:2px 0}th,td{border:1px solid #3a3f47;padding:3px 7px;text-align:left;vertical-align:top;max-width:420px}
 th{background:#252a31}.gut{background:#1f4d2c}.rot{background:#6b1f22;color:#fff}p.rot{padding:3px 7px;display:inline-block}
-.bilder{display:flex;flex-wrap:wrap;gap:8px}.bilder figure{margin:0;width:${MAPPE.bildPx}px}.bilder img{width:${MAPPE.bildPx}px;border:1px solid #3a3f47}
+.bilder{display:flex;flex-wrap:wrap;gap:8px}.bilder figure{margin:0;width:${MAPPE.bildPx}px}.bilder img{width:${MAPPE.bildPx}px;border:1px solid #3a3f47}.bilder figure.fahrt,.bilder figure.fahrt img{width:1236px}
 figcaption{color:#aab;font-size:12px}.kopf{color:#aab}
 </style></head><body>
 <h1>Mappe ${esc(autor)} · ${esc((s && s.buchstabe) || "?")} (${esc((s && s.verlauf) || "")})</h1>
@@ -115,7 +132,7 @@ figcaption{color:#aab;font-size:12px}.kopf{color:#aab}
 <section><h2>Soll aus dem Brief ↔ Ist <small>${soll.length - fehl} von ${soll.length}${fehl ? ` · ${fehl} ROT` : ""}</small></h2>
 <table><tr><th>Soll aus dem Brief</th><th>Ist</th></tr>${soll.map((z) => `<tr><td>${esc(z.soll)}</td><td class="${z.ok ? "gut" : "rot"}">${esc(z.ist)}</td></tr>`).join("")}</table></section>
 ${["I", "P", "E", "K", "A"].map(blatt).join("\n")}
-<section><h2>Bilder <small>${bilder.length}</small></h2><div class="bilder">${bilder.map((b) => `<figure><img src="${esc(rel(b.pfad))}"><figcaption>${esc(b.rolle ? `${b.rolle} · ${b.name}` : b.name)}</figcaption></figure>`).join("") || '<p class="rot">kein Bild</p>'}</div></section>
+<section><h2>Bilder <small>${bilder.length}</small></h2><div class="bilder">${bilder.map((b) => `<figure${/^(Fahrt|Reise)$/.test(b.rolle) ? ' class="fahrt"' : ""}><img src="${esc(rel(b.pfad))}"><figcaption>${esc(b.rolle ? `${b.rolle} · ${b.name}` : b.name)}${b.fahrt ? ` · ${esc(b.fahrt)}` : ""}</figcaption></figure>`).join("") || '<p class="rot">kein Bild</p>'}</div></section>
 </body></html>`;
 }
 
@@ -124,7 +141,7 @@ function mappeSchreiben(root, autor, s, o = {}) {
     const jetzt = o.jetzt || Date.now();
     const ordner = o.ordner || mappeOrdner(root, jetzt);
     fs.mkdirSync(ordner, { recursive: true });
-    const dateien = fs.readdirSync(ordner).filter((n) => n.startsWith(`${autor}-`)).map((n) => { const p = path.join(ordner, n); return { pfad: p, ms: fs.statSync(p).mtimeMs }; }); // prettier-ignore
+    const dateien = fs.readdirSync(ordner).filter((n) => n.startsWith(`${autor}-`)).map((n) => { const p = path.join(ordner, n); return { pfad: p, ms: fs.statSync(p).mtimeMs, ...(MAPPE.fahrt.test(n) && MAPPE.endung.test(n) ? { fahrt: fahrtBlatt(p) } : {}) }; }); // prettier-ignore
     const bilder = mappeBilder(s, dateien);
     const soll = mappeSoll(s, bilder);
     const html = path.join(ordner, `${autor}-mappe.html`);
@@ -144,7 +161,11 @@ function mappeSelbsttest() {
     if (bilder.map((b) => b.name).join() !== "n1-studio-neben.jpg,n1-vorher.png") f.push(`Bilder: ${bilder.map((b) => b.name)} (die Mappe nie, neueste zuerst)`);
     const soll = mappeSoll(s, bilder);
     const rot = soll.filter((z) => !z.ok).map((z) => z.soll.split(" ")[0]);
-    if (rot.join() !== "Ort,P,K,Werktisch,A,LEHRE") f.push(`Soll ↔ Ist ROT: ${rot} (Soll Ort,P,K,Werktisch,A,LEHRE — fehlend und das rote Soll-Ist, das Studio-Bild steht)`);
+    if (rot.join() !== "Ort,P,K,Werktisch,R,A,LEHRE") f.push(`Soll ↔ Ist ROT: ${rot} (Soll Ort,P,K,Werktisch,R,A,LEHRE — fehlend und das rote Soll-Ist, das Studio-Bild steht, die Fahrt fehlt)`);
+    // die Fahrt: ein Streifen im Blatt-Ort trägt die Zeile R, mit seiner Zahl der Sprünge
+    const mitFahrt = mappeBilder(s, [{ pfad: "/b/n1-fahrt-tetrapoda-regler-alter.jpg", ms: 4, fahrt: "0 Sprung · regler:alter" }]);
+    const zf = mappeSoll(s, mitFahrt).find((z) => /^R Fahrt/.test(z.soll));
+    if (!zf || !zf.ok || !/0 Sprung/.test(zf.ist) || mitFahrt[0].rolle !== "Fahrt") f.push(`die Fahrt trägt die Zeile R nicht: ${JSON.stringify(zf)}`);
     const h = mappeHtml("n1", s, { bilder, soll, ordner: "/b", jetzt: 0 });
     if (!/<td class="gut">420<\/td>/.test(h) || !/<td class="rot">2<\/td>/.test(h)) f.push("die Tabellen tragen nicht Σ G × E (Sieger grün) und das Soll-Ist (rot je Zahl)");
     if (/<script>/.test(h)) f.push("die Seite trägt eine Zeile des Machers roh (Winkel)");
