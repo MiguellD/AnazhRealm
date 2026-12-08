@@ -2,7 +2,7 @@
  "leiter": "mensch.sport.geistspiel",
  "sprosse": 2,
  "sha": "3d7cd138219dd8c200323a2552e26b58a3ff7709",
- "datum": "2026-12-08T03:09:24.138Z",
+ "datum": "2026-12-08T03:17:11.800Z",
  "soll": "Elo 800–2 000, Rang ↔ Übung ρ ≥ 0,6",
  "geraete": [
   {
@@ -12,25 +12,27 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: Akt 900217 folge · lesen",
+    "fehlt": "Welt steht nicht (offen: horizont 4, spielZeit 6304 s)",
     "fenster": {
-     "bild_p95_ms": 40.61,
-     "bild_max_ms": 264.58,
-     "bilder": 2013,
+     "bild_p95_ms": 44.15,
+     "bild_max_ms": 1528.3,
+     "bilder": 1682,
      "sekunden": 60,
      "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: horizont 4, spielZeit 6304 s)",
      "brach": [
-      "Akt 900217 folge · lesen"
+      "Welt steht nicht (offen: horizont 4, spielZeit 6304 s)",
+      "Akt 840 meister · licht"
      ],
-     "vram_mb": 293.4,
-     "heap_mb": 1089.4
+     "vram_mb": 299.5,
+     "heap_mb": 1079.7
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.sport.geistspiel.2.3d7cd138-gtx-a2884085-h03.json"
+   "mensch.sport.geistspiel.2.3d7cd138-gtx-a2884085-h06.json"
   ],
   "koepfe": [
    "3d7cd138219dd8c200323a2552e26b58a3ff7709"
@@ -56,7 +58,7 @@
     "ort": "594043044"
    }
   },
-  "akten": 528,
+  "akten": 530,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

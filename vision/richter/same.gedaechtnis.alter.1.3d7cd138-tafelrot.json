@@ -2,7 +2,7 @@
  "leiter": "same.gedaechtnis.alter",
  "sprosse": 1,
  "sha": "3d7cd138219dd8c200323a2552e26b58a3ff7709",
- "datum": "2026-12-08T03:04:43.011Z",
+ "datum": "2026-12-08T03:19:25.974Z",
  "soll": "Bildpaar vor ↔ nach 30 d: Δ Albedo ≥ 0,02, Nord- und Wetterseite verschieden (ΔE*ab ≥ 2,3), beide Geräte",
  "geraete": [
   {
@@ -12,26 +12,27 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: Akt 900131 folge · lesen · Akt 900124 folge · lesen",
+    "fehlt": "das Fenster brach: Akt 900283 folge · lesen · Akt 900279 folge · lesen · Akt 900278 buch · lesen",
     "fenster": {
-     "bild_p95_ms": 33.78,
-     "bild_max_ms": 76.13,
-     "bilder": 2590,
+     "bild_p95_ms": 31.34,
+     "bild_max_ms": 59.99,
+     "bilder": 2785,
      "sekunden": 60,
      "sauber": false,
      "brach": [
-      "Akt 900131 folge · lesen",
-      "Akt 900124 folge · lesen"
+      "Akt 900283 folge · lesen",
+      "Akt 900279 folge · lesen",
+      "Akt 900278 buch · lesen"
      ],
-     "vram_mb": 232,
-     "heap_mb": 629.8
+     "vram_mb": 232.2,
+     "heap_mb": 607
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "same.gedaechtnis.alter.1.3d7cd138-radeon-5cac728d-h09.json"
+   "same.gedaechtnis.alter.1.3d7cd138-radeon-5cac728d-h15.json"
   ],
   "koepfe": [
    "3d7cd138219dd8c200323a2552e26b58a3ff7709"
@@ -49,7 +50,7 @@
     "ort": "tudor"
    }
   },
-  "akten": 118,
+  "akten": 119,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
