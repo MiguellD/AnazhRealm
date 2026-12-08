@@ -1,0 +1,67 @@
+{
+ "leiter": "mensch.geist.tag",
+ "sprosse": 2,
+ "sha": "299c9adb7a73f37dacc3cca5858080af51bd8271",
+ "datum": "2026-12-07T04:49:38.774Z",
+ "soll": "7 Tage: Akte je Stunde gegen ATUS-Profil ≤ 20 % je Hauptkategorie",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.geist.tag S2: akte_stunde_atus_profil_pct 34.71 (≤ 20) · am Ort 1496180800 · das Soll des Buchs reißt: akte_stunde_atus_profil_pct 34.71 % (≤ 20) · Akt 1116 fluss52",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: foundry 20, chunks 50, spiegel 14, leiber 3, dorf 28, horizont 2, bau 6, spielZeit 134171 s)",
+    "fenster": {
+     "bild_p95_ms": 92.08,
+     "bild_max_ms": 5239.7,
+     "bilder": 990,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: foundry 20, chunks 50, spiegel 14, leiber 3, dorf 28, horizont 2, bau 6, spielZeit 134171 s)",
+     "brach": [
+      "Welt steht nicht (offen: foundry 20, chunks 50, spiegel 14, leiber 3, dorf 28, horizont 2, bau 6, spielZeit 134171 s)",
+      "Akt 900242 folge · lesen",
+      "Akt 900241 folge · lesen",
+      "Akt 1194 folge · tausch",
+      "Akt 900238 folge · lesen",
+      "Akt 900237 folge · lesen",
+      "Akt 900235 folge · lesen",
+      "Akt 900231 folge · lesen",
+      "Akt 900227 folge · lesen"
+     ],
+     "vram_mb": 382.7,
+     "heap_mb": 1615.8
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.geist.tag.2.299c9adb-radeon-8099255c.json"
+  ],
+  "koepfe": [
+   "299c9adb7a73f37dacc3cca5858080af51bd8271"
+  ],
+  "richter": "1280b0e21930",
+  "orte": [
+   "1496180800",
+   "1939795180",
+   "2124744580",
+   "4014218534",
+   "594043044",
+   "930286066"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "akte_stunde_atus_profil_pct": {
+    "wert": 43.1,
+    "ort": "1939795180"
+   }
+  },
+  "akten": 804,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
