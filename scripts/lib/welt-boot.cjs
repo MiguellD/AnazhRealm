@@ -2549,10 +2549,12 @@ function aktVon(host, port, ms) {
     let frist;
     return Promise.race([ruf, new Promise((_, nein) => (frist = setTimeout(() => nein(new Error(`/akt binnen ${ms} ms nicht`)), ms)))]).finally(() => clearTimeout(frist)); // prettier-ignore
 }
-function werkbankRuf(port, weg, nutzlast, signal, kopfVon = null) {
+// `wahl.hier` (tuer1): der Ruf liest den STAND DES MACHERS (seine Schritte und Blätter an der Tür seines Geräts: `mappe`, `schritte`) —
+// er geht nie an die Heim-Tür, auch wenn sein Weg (`/akt`) ein Weltweg ist (gesehen 8.12. 13:5x: `lande` → „MAPPE fehlt: --geraet OMEN“)
+function werkbankRuf(port, weg, nutzlast, signal, kopfVon = null, wahl = null) {
     const nein = selbsttestTuer(port);
     if (nein) return Promise.reject(Object.assign(new Error(nein), { selbsttest: true }));
-    const fern = kopfVon ? null : fernGeraet(weg);
+    const fern = kopfVon || (wahl && wahl.hier) ? null : fernGeraet(weg);
     if (fern) {
         const WL = require("./wort.cjs");
         const t0 = Date.now();

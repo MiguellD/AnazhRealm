@@ -18880,7 +18880,7 @@ async function mappeGriff(wer, port = null, kopf = "") {
     if (!wer) throw new Absage("mappe <macher> — oder WERKBANK_AUTOR=<name>");
     const tuer = port || Number(gitRuf("config", "--get", "werkbank.welt").stdout.trim()) || PORT;
     const M = require("./lib/mappe.cjs");
-    const s = ((await werkbankRuf(tuer, "/akt")).schritte || {})[wer];
+    const s = ((await werkbankRuf(tuer, "/akt", undefined, undefined, null, { hier: true })).schritte || {})[wer]; // die Blätter liegen am Gerät, nie an der Heim-Tür
     if (!s) throw new Absage(`mappe: ${wer} nannte der Tür :${tuer} keinen Schritt (\`werkbank.cjs schritte\`)`);
     const m = M.mappeSchreiben(root, wer, s, { kopf });
     const b = await werkbankRuf(Number(opt("--zeichne", 0)) || tuer, "/mappe", { html: m.html, datei: m.png }).catch((e) => ({ fehler: e.message }));
@@ -18990,6 +18990,15 @@ function werkGeraetStand(staende, je, broker, seit, ort) {
         const anTuer = !s.stand.bild && a && /^(schirm|bild)\b/.test(a.was) ? (ort.bilder || []).find((b) => b.um >= a.um - 2000 && b.um <= a.um + 120e3) : null; // prettier-ignore
         Object.defineProperty(A, "bild", { value: s.stand.bild || anTuer || null, enumerable: false }); // der Pfad bleibt am Gerät, nur die Vorschau reist
         arbeiter.push(A);
+    }
+    // DER GAST AN DER TÜR (tuer1): ein Macher eines anderen Geräts, dessen Heim-Tür hier steht (sein Eintrag trägt `x-baum` <baum>@<gerät>,
+    // die Kachel „← <gerät>“) — er arbeitet an DIESER Welt, die Kachel des Geräts zählt ihn (Macher, Deckel); bis hier stand die OMEN mit
+    // „Macher 0/3 · unter Deckel“, während ein Macher der Radeon an ihrer Welt tauschte
+    for (const [autor, e] of Object.entries(ort.schritte || {})) {
+        if (!e || !/@/.test(e.baum || "") || e.buchstabe === "A" || arbeiter.some((x) => x.name === autor)) continue;
+        const aktivUm = Math.max(e.kontakt || 0, Date.now() - 1000 * (Number(e.seitSchritt) || 0));
+        if (Date.now() - aktivUm > WERK.arbeitMs) continue;
+        arbeiter.push({ name: autor, baum: e.baum, gast: true, aktivUm: Math.round(aktivUm), akt: je[autor] ? { was: String(je[autor].was || ""), um: je[autor].seit } : null, buecher: [], schritt: e }); // prettier-ignore
     }
     arbeiter.sort((x, y) => y.aktivUm - x.aktivUm);
     const lokal = werkMeister(broker);
@@ -20148,7 +20157,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
     if (cmd === "schritt" || cmd === "schritte") {
         const tuer = hat("port") ? PORT : Number(gitRuf("config", "--get", "werkbank.welt").stdout.trim()) || PORT;
         const S = require("./lib/schritt.cjs");
-        if (cmd === "schritte") return console.log(S.schritteTafel((await werkbankRuf(tuer, "/akt")).schritte));
+        if (cmd === "schritte") return console.log(S.schritteTafel((await werkbankRuf(tuer, "/akt", undefined, undefined, null, { hier: true })).schritte)); // prettier-ignore
         if (!autor) throw new Absage("schritt: WERKBANK_AUTOR=<name> — der Stand gehört einem Macher");
         if (hat("an")) return wortGriff("wort", a, autor); // die Zeile an einen Macher IST das Wort (über alle Geräte, quittiert)
         // der Buchstabe urteilt beim Rufer, vor jeder Tür (werk 8; Fund Radeon 7.12. 08:06: ohne Argument fragte der Ruf die Tür und stürzte
