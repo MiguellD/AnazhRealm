@@ -2263,7 +2263,9 @@ ${b}: ${l.map(([g, ms]) => `${g} ${ms.toFixed(2)}`).join(" · ")}`).join("")}`; 
                         ],
                         titel: GK.fehler,
                     });
-                for (const n of GK.naechste || []) zeilen.push({ k: "hell", p: "", t: [["name", "→"], ["zug", n.punkt], ["buecher", n.was]], titel: `${n.punkt} · ${n.was}` }); // prettier-ignore
+                // die nächsten 3 in EINER Zeile (die Liste ist am Schirm gedeckelt: sechs Zeilen schoben den Block unter den Rand), ihr Was im Titel
+                const NX = GK.naechste || [];
+                if (NX.length) zeilen.push({ k: "hell", p: "", t: [["name", "→"], ["buecher", NX.map((n) => n.punkt).join(" · ")]], titel: NX.map((n) => `${n.punkt} · ${n.was}`).join("\n") }); // prettier-ignore
                 if (GK.lieferung) zeilen.push({ k: "", p: "", t: [["name", "Lief."], ["zug", vor(GK.lieferung.um)], ["buecher", GK.lieferung.text]], titel: GK.lieferung.text }); // prettier-ignore
                 if (GK.wort) zeilen.push({ k: "", p: "orange", t: [["name", "Wort"], ["zug", vor(GK.wort.um)], ["buecher", GK.wort.text]], titel: GK.wort.text }); // prettier-ignore
             }
