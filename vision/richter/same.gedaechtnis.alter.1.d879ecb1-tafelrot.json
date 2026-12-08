@@ -2,7 +2,7 @@
  "leiter": "same.gedaechtnis.alter",
  "sprosse": 1,
  "sha": "d879ecb1de138fadeb554c0400477db295dfd178",
- "datum": "2026-12-08T08:57:49.292Z",
+ "datum": "2026-12-08T09:09:46.791Z",
  "soll": "Bildpaar vor ↔ nach 30 d: Δ Albedo ≥ 0,02, Nord- und Wetterseite verschieden (ΔE*ab ≥ 2,3), beide Geräte",
  "geraete": [
   {
@@ -12,25 +12,26 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: Akt 900031 buch · lesen",
+    "fehlt": "das Fenster brach: Akt 900120 folge · lesen · Akt 900114 folge · lesen",
     "fenster": {
-     "bild_p95_ms": 22.02,
-     "bild_max_ms": 74.96,
-     "bilder": 3843,
+     "bild_p95_ms": 21.5,
+     "bild_max_ms": 90.92,
+     "bilder": 4116,
      "sekunden": 60,
      "sauber": false,
      "brach": [
-      "Akt 900031 buch · lesen"
+      "Akt 900120 folge · lesen",
+      "Akt 900114 folge · lesen"
      ],
-     "vram_mb": 289.2,
-     "heap_mb": 753.3
+     "vram_mb": 296.8,
+     "heap_mb": 743.4
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "same.gedaechtnis.alter.1.d879ecb1-radeon-f4e43b57-h12.json"
+   "same.gedaechtnis.alter.1.d879ecb1-radeon-f4e43b57-h18.json"
   ],
   "koepfe": [
    "d879ecb1de138fadeb554c0400477db295dfd178"
@@ -54,7 +55,7 @@
     "ort": "italienisch"
    }
   },
-  "akten": 213,
+  "akten": 221,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
