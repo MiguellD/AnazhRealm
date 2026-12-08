@@ -36,6 +36,19 @@ const ruf = (port, weg, ms) =>
         q.end("{}");
     });
 const schlaf = (ms) => new Promise((ja) => setTimeout(ja, ms));
+// die Profile der Rauch-Tür (`anazh-<pid>-*` im Temp): ein Chrome, dessen Besitzer tot ist, fällt; das Profil geht → Zahl der Waisen
+function rauchWaisenFegen(pid) {
+    const os = require("os");
+    const fs = require("fs");
+    const WB = require("./welt-boot.cjs");
+    let n = 0;
+    for (const name of fs.readdirSync(os.tmpdir()).filter((x) => x.startsWith(`anazh-${pid}-`))) {
+        const d = path.join(os.tmpdir(), name);
+        if (WB.waiseFegen(d)) n++;
+        try { WB.loesche(d, 0); } catch {} // prettier-ignore
+    }
+    return n;
+}
 
 // DAS URTEIL (rein): der Lauf { tot: Code|null, antworten: [{ weg, fehler? }], ueberFrist, ms, log } → { urteil: GRÜN|ROT|OFFEN, zeile }
 function rauchUrteil(L) {
@@ -45,7 +58,7 @@ function rauchUrteil(L) {
     if (L.tot != null) return { urteil: "ROT", zeile: [`RAUCH DER TÜR ROT · ${s}: die Tür ohne Welt aus diesem Baum starb (Code ${L.tot}) nach ${L.antworten.map((a) => a.weg + (a.fehler ? " ✗" : " ✓")).join(" ")} — dieser Kopf tötet jede Tür beim Zug der Folge`, ...logZeilen].join("\n") }; // prettier-ignore
     if (fehl.length && !L.ueberFrist) return { urteil: "ROT", zeile: [`RAUCH DER TÜR ROT · ${s}: ${fehl.map((a) => `${a.weg} ${a.fehler}`).join(" · ")}`, ...logZeilen].join("\n") }; // prettier-ignore
     if (L.ueberFrist) return { urteil: "OFFEN", zeile: `RAUCH DER TÜR OFFEN · über der Frist ${RAUCH.fristMs / 1000} s (${L.antworten.map((a) => a.weg + (a.fehler ? " ✗" : " ✓")).join(" ") || "keine Antwort"}) — der Schub geht laut` }; // prettier-ignore
-    return { urteil: "GRÜN", zeile: `RAUCH DER TÜR GRÜN · ${s}: die Tür ohne Welt aus diesem Baum beantwortete ${L.antworten.map((a) => a.weg).join(" · ")} ohne Akt und lebt` }; // prettier-ignore
+    return { urteil: "GRÜN", zeile: `RAUCH DER TÜR GRÜN · ${s}: die Tür ohne Welt aus diesem Baum beantwortete ${L.antworten.map((a) => a.weg).join(" · ")} ohne Akt und lebt${L.waisen ? ` · ihr Chrome überlebte sie und fiel beim Namen (${L.waisen})` : ""}` }; // prettier-ignore
 }
 
 // DER LAUF: die Tür starten, fragen, beenden → das Urteil (immer, nie ein Wurf)
@@ -86,6 +99,11 @@ async function tuerRauch({ cwd = path.resolve(__dirname, "../.."), fristMs = RAU
         await Promise.race([ging, schlaf(RAUCH.stopMs)]);
         if (tot == null || kind.exitCode == null) try { BAUM.baumEndeLos([kind]); } catch {} // prettier-ignore
     }
+    // KEIN CHROME ÜBERLEBT DEN RAUCH (netz1 8.12.; 11:28 blieb der kopflose Chrome der Rauch-Tür 374536 als Waise bis 11:45): ihr Browser
+    // ist abgelöst (er überlebt jeden harten Schuss auf node) — der Rauch räumt ihn beim Namen, über die Besitzer-Datei ihres Profils
+    // (welt-boot `waiseFegen`: der Besitzer tot, Chrome mit seiner Startzeit), und löscht das Profil
+    await Promise.race([ging, schlaf(RAUCH.stopMs)]);
+    L.waisen = rauchWaisenFegen(kind.pid);
     L.ms = Date.now() - t0;
     L.log = log;
     return { ...rauchUrteil(L), port, ms: L.ms };

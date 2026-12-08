@@ -7715,7 +7715,13 @@ async function starte() {
     if (UEBERGABE) {
         const u = await werkbankRuf(PORT, "/uebergabe", { pid: process.pid });
         const tAb = Date.now();
-        if (!u.uebergabe) throw new Error(`start --uebergabe: die alte Tür gab nicht ab — ${String(u.fehler || JSON.stringify(u)).slice(0, 300)}`); // prettier-ignore
+        // die alte Tür gab nicht ab (eine zweite Übergabe zugleich, ein Akt hält sie): dieser Prozess löst nur seine Leitung und geht —
+        // die Welt bleibt beim alten Halter, nie ein halber Zustand (welt-boot `anhaengen`: der Besitz beginnt erst mit der Abgabe)
+        if (!u.uebergabe) {
+            await browserAbgeben(browser).catch(() => {});
+            throw new Absage(`start --uebergabe: die alte Tür gab nicht ab, die Welt bleibt bei ihr — ${String(u.fehler || JSON.stringify(u)).slice(0, 300)}`, { hilfe: "" }); // prettier-ignore
+        }
+        browser.besitzen(); // erst jetzt: der Chrome gehört diesem Prozess (Besitzer-Datei, Ende)
         if (!ECHT) await lauscheBis(seiten, SEITEN_PORT);
         await lauscheBis(steuer, PORT);
         const lueckeMs = Date.now() - tAb;
@@ -14581,7 +14587,7 @@ async function tuerUebergeben(sag = (z) => console.log(z)) {
         const tot = n % 4 === 3 && !ER.lebt(kind.pid) ? "sein Prozess endete" : null;
         const z = /^WERKBANK ÜBERNAHM.*$/m.exec(neu);
         if (z) return `${z[0]} (Prozess ${kind.pid}, Log ${path.relative(root, log)}${wartete > 1000 ? `, wartete ${Math.round(wartete / 1000)} s auf die freie Tür` : ""})`; // prettier-ignore
-        if (tot != null || n > 720) throw new Error(`die Übergabe der Tür :${PORT} fiel (${tot != null ? tot : "180 s ohne Übernahme"}): ${neu.trim().split("\n").slice(-3).join(" | ").slice(0, 400)} · ${berichtVon(kind.pid)}`); // prettier-ignore
+        if (tot != null || n > 720) throw new Absage(`die Übergabe der Tür :${PORT} fiel, die Tür bleibt bei ihrem Halter (${tot != null ? tot : "180 s ohne Übernahme"}): ${neu.trim().split("\n").slice(-3).join(" | ").slice(0, 400)} · ${berichtVon(kind.pid)}`); // prettier-ignore
     }
 }
 // DIE ÜBERGABE IM NÄCHSTEN TAKT (fluss 23): trägt die Tür einen anderen Code als die Folge (`werkzeugStempel`, `/status` boot.code; eine

@@ -1781,11 +1781,6 @@ async function anhaengen(profil, ws, pid, o = {}) {
         await cdp.detach().catch(() => {});
         pid = info && (info.processInfo.find((p) => p.type === "browser") || {}).id;
     }
-    // die Übernahme (`browserUebernehmen`) kennt keine Startzeit des Starters: sie liest die des Geräts (`besitzerZeile`)
-    const liste = pid && !Number.isFinite(o.chromeSeit) ? require("./baum-ende.cjs").schnappschuss() : null;
-    const zeile = besitzerZeile(process.pid, pid, o.chromeSeit, liste);
-    if (pid && !Number.isFinite(zeile.chromeSeit)) console.log(`[welt-boot] BESITZER ohne Startzeit an ${profil}: Chrome ${pid} steht in keinem Schnappschuss — ein Waise dieser Tür fällt nicht von selbst`); // prettier-ignore
-    fs.writeFileSync(path.join(profil, BESITZER), JSON.stringify(zeile));
     // das Ende trifft den Chrome nur, solange seine Leitung steht (fluss 31): eine tote Leitung heißt, seine Nummer kann schon ein anderer tragen
     const ende = () => {
         if (pid && browser.isConnected()) {
@@ -1795,17 +1790,29 @@ async function anhaengen(profil, ws, pid, o = {}) {
         }
         if (o.loeschen) loesche(profil);
     };
-    process.on("exit", ende);
+    // DER BESITZ BEGINNT MIT DER ABGABE (netz1 8.12.; Tür 4496 11:45:20: zwei Übergaben zugleich, beide Nachfolger hängten sich an den
+    // lebenden Browser und schrieben sich als Besitzer ein — der abgewiesene stürzte an „die alte Tür gab nicht ab“, sein Ende schoss
+    // den Chrome ab, den der andere eben erbte, die Tür stand ohne Welt): eine Übernahme (`vorlaeufig`) schreibt weder Besitzer noch
+    // Ende, bis die alte Tür abgab (`browser.besitzen()`); fällt die Übergabe, löst sie nur ihre Leitung — nie ein halber Zustand
+    const besitzen = () => {
+        // die Übernahme kennt keine Startzeit des Starters: sie liest die des Geräts (`besitzerZeile`)
+        const liste = pid && !Number.isFinite(o.chromeSeit) ? require("./baum-ende.cjs").schnappschuss() : null;
+        const zeile = besitzerZeile(process.pid, pid, o.chromeSeit, liste);
+        if (pid && !Number.isFinite(zeile.chromeSeit)) console.log(`[welt-boot] BESITZER ohne Startzeit an ${profil}: Chrome ${pid} steht in keinem Schnappschuss — ein Waise dieser Tür fällt nicht von selbst`); // prettier-ignore
+        fs.writeFileSync(path.join(profil, BESITZER), JSON.stringify(zeile));
+        process.off("exit", ende).on("exit", ende);
+    };
+    if (!o.vorlaeufig) besitzen();
     for (const sig of ["SIGINT", "SIGTERM", "SIGHUP"]) process.off(sig, signalEnde).on(sig, signalEnde);
     const zu = browser.close.bind(browser);
     browser.close = (...a) => zu(...a).then((x) => (process.off("exit", ende), o.loeschen && loesche(profil), x));
-    Object.assign(browser, { profil, abgeloest: { pid, profil } });
+    Object.assign(browser, { profil, abgeloest: { pid, profil }, besitzen });
     return browser;
 }
 async function browserUebernehmen(profil, o = {}) {
     const ws = devPort(profil);
     if (!ws) throw new Error(`welt-boot: das Profil ${profil} trägt keinen DevTools-Port — kein Browser zum Übernehmen`);
-    return todesWache(await anhaengen(profil, ws, null, { ...o, loeschen: /[\\/]anazh-\d+-/.test(profil) }), profil);
+    return todesWache(await anhaengen(profil, ws, null, { ...o, vorlaeufig: true, loeschen: /[\\/]anazh-\d+-/.test(profil) }), profil);
 }
 // DER ABGELÖSTE START (`startePuppeteer({ abgeloest: true })`, die Werkbank): Chrome mit Puppeteers eigenen Schaltern (`defaultArgs`,
 // dieselbe Liste wie `launch`), abgelöst und ohne Röhren gestartet, angehängt über `DevToolsActivePort` — er überlebt seinen Starter
