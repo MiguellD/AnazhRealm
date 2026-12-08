@@ -80,18 +80,21 @@ class AnazhRealm_bild_schatten {
     // Fern-Ring trug 17 > 16 (gate:webgl-probe W6: der Rückfall linkt ihn nie). Der Stoff ersetzt den Boden der Atmosphäre
     // (`_rueckstrahlHalbraum`: + (Boden − Atmosphäre) · (1 − n.y)/2, die Bestrahlung einer geneigten Fläche aus dem Halbraum).
     // Ein Boden aus Albedo 0 trägt nichts zurück. Der Pass läuft nach dem Bild (wie der Spiegel): EIN Dreieck über das Ziel.
-    // DIE SICHT DES BILDES (laub-messer, der Lichtmesser der Kamera): hinter der Spalte der Atmosphäre trägt dasselbe Ziel die
-    // Kacheln der unteren Bildhälfte ein zweites Mal — je Kachel den Sonnen-Schatten, den das Bild an ihren Proben zeichnet, und
-    // ihre Zahl (`_rueckstrahlPass`, der zweite Block). DIE PUNKTE DES MESSERS (sonnenbahn 2, abend-brand): ein dritter Block trägt
-    // je Kachel des GANZEN Bilds EINEN Punkt des Bilds (die mittlere Probe der Kachel, gegen das Auge der Messung; der Himmel 0) —
-    // dort liest der Lichtmesser den Pool (`_poolAmBild`), über den ganzen Schirm wie das Histogramm der Profis. Das Ziel misst (3 · Kacheln + 1) × Zeilen; die Lesung trägt `sicht` (das
-    // Flächen-Mittel, ohne Lesung 1), `sichtRichtung` (die Richtung des Lichts, unter der sie maß; 0 vor der ersten) und `punkte`.
+    // DER LICHTMESSER LIEST DAS BILD NICHT MEHR (licht1 8.12.): bis hier trug dasselbe Ziel hinter der Spalte der Atmosphäre die
+    // Sicht der Sonne je Kachel der unteren Bildhälfte (18 432 Schatten-Proben je Messung) und je Kachel des ganzen Bilds einen
+    // Punkt für den Pool der Leuchten — die Blende ist eine Funktion von Uhr, Himmel und Ort (welt-licht `belichtungDerStunde`,
+    // bild-himmel `_lichtDerKarte`, dirigent-kern `_poolAmOrt`), beide Blöcke fielen.
     _rueckstrahlLeser() {
         const st = this.state;
-        if (st.rueckstrahlLeser) return st.rueckstrahlLeser;
-        const T = THREE.TSL;
         const [kx, ky] = AnazhRealm.RUECKSTRAHL.kacheln;
-        const rt = new THREE.RenderTarget(3 * kx + 1, ky, { type: THREE.HalfFloatType, depthBuffer: false });
+        // DER SATZ IST EIN GEDÄCHTNIS MIT SCHLÜSSEL (licht1 8.12.): die Breite seines Ziels ist die Gestalt des Gesetzes, das ihn
+        // baute — trägt der stehende Satz eine andere (der Tausch an 4496 ließ das 97 breite Ziel mit Sicht und Punkten stehen,
+        // das Gesetz von jetzt liest 33), baut ihn sein Faden aus dem Gesetz von jetzt, der Zustand wandert
+        const L = st.rueckstrahlLeser;
+        if (L && L.rt.width === kx + 1) return L;
+        if (L) return (this._rueckstrahlFaden(), st.rueckstrahlLeser);
+        const T = THREE.TSL;
+        const rt = new THREE.RenderTarget(kx + 1, ky, { type: THREE.HalfFloatType, depthBuffer: false });
         rt.name = rt.texture.name = "rueckstrahl:boden";
         rt.texture.minFilter = rt.texture.magFilter = THREE.NearestFilter;
         rt.texture.generateMipmaps = false;
@@ -105,15 +108,8 @@ class AnazhRealm_bild_schatten {
                 rt,
                 lesung: null,
                 lesungLicht: -1,
-                nr: 0,
-                sichtNr: 0,
                 gelesen: false,
                 licht: 0,
-                sicht: 1,
-                sichtRichtung: new THREE.Vector3(),
-                sichtZeit: -Infinity,
-                punkte: null,
-                punkteNr: 0,
             },
             U
         );
@@ -157,6 +153,13 @@ class AnazhRealm_bild_schatten {
             else if (Object.prototype.hasOwnProperty.call(alt, k)) neu[k] = alt[k];
         }
         Promise.resolve(alt.lesung).finally(() => alt.rt.dispose());
+        // DER PASS FÄLLT MIT DEM SATZ (licht1 8.12.): sein Stoff trägt das Gesetz, unter dem er gebaut wurde (die Blöcke, die Breite
+        // seines Ziels) — das nächste Bild baut ihn aus dem Gesetz von jetzt (`_rueckstrahlPass`), der nächste Lauf misst wie ein erster
+        const P = st.rueckstrahlPass;
+        if (P) {
+            st.rueckstrahlPass = null;
+            P.quad.material.dispose();
+        }
         return 1;
     }
 
@@ -165,11 +168,13 @@ class AnazhRealm_bild_schatten {
     // der Art ihres Werts — nie ihr Wert (den trägt der Zustand). Zwei Gesetze, die dieselbe Gestalt bauen, geben dieselbe Zeile.
     _knotenGestalt(satz) {
         const name = new Map(Object.entries(satz).map(([k, v]) => [v, k]));
-        const ohne = new Set(["id", "version", "_cacheKey", "_cacheKeyVersion", "_uuid", "stackTrace", "value"]);
+        // … ohne die Marken, die Renderer und Preis an den Knoten stempeln (`_anazhWRid`, `_preisB`, jedes Feld mit `_`): der stehende
+        // Satz trug sie, der neue noch nicht — die Gestalt wich ab, obwohl das Gesetz dieselbe baut (licht1 8.12.)
+        const ohne = new Set(["id", "version", "stackTrace", "value"]);
         const zahl = (v) => v === null || ["string", "number", "boolean"].includes(typeof v);
         const g = (n, wurzel) => {
             if (!wurzel && name.has(n)) return "@" + name.get(n);
-            const z = Object.entries(n).filter(([k, v]) => !ohne.has(k) && zahl(v));
+            const z = Object.entries(n).filter(([k, v]) => !ohne.has(k) && k[0] !== "_" && zahl(v));
             const wert = n.isUniformNode
                 ? typeof n.value === "number"
                     ? "zahl"
@@ -217,15 +222,14 @@ class AnazhRealm_bild_schatten {
         const st = this.state;
         if (st.rueckstrahlPass) return st.rueckstrahlPass;
         // ZEICHNET DER RENDERER SCHATTEN? Wo nicht (Holz kienspan: r184 baut keine Kaskade, kein Stoff trägt einen Sonnen-Schatten),
-        // entsteht der zweite Block nie und die Sicht ist 1 (`_bildSichtMisst`); wo ja, entsteht der Pass erst mit den Kaskaden
+        // misst er den Boden ohne Schatten; wo ja, entsteht der Pass erst mit den Kaskaden (der Boden im Bild trägt ihren Schatten)
         const wirft = !!(st.renderer && st.renderer.shadowMap && st.renderer.shadowMap.enabled === true);
         const csm = wirft && this._bildSichtKaskaden();
         if (wirft && !csm) return null;
         const T = THREE.TSL;
-        const { Fn, Loop, If, float, vec2, vec3, vec4, ivec2, uniform, select, abs, normalize, cross, dot } = T;
+        const { Fn, Loop, If, float, vec2, vec3, vec4, ivec2, uniform, select, abs, normalize, cross } = T;
         const R = AnazhRealm.RUECKSTRAHL;
         const [KX, KY] = R.kacheln;
-        const KYS = KY >> 1; // die Kachel-Zeilen der unteren Bildhälfte
         const tiefe = T.texture(st.scenePass.getTextureNode("depth").value);
         const farbe = T.texture(st.scenePass.getTextureNode().value);
         const webgpuRaum = st.renderer.coordinateSystem === THREE.WebGPUCoordinateSystem;
@@ -247,20 +251,9 @@ class AnazhRealm_bild_schatten {
         mat.fog = false;
         mat.depthTest = false;
         mat.depthWrite = false;
-        // die Wahl der Kaskade wie `CSMShadowNode._setupFade`: die lineare Tiefe der Ansicht zwischen `camera.near` und der
-        // Schatten-Reichweite, die Brüche der Kaskaden (`_cascades`) — dieselben Größen, die der Knoten der Kaskaden jedem Stoff reicht
-        const nah = csm && T.reference("camera.near", "float", csm).setGroup(T.renderGroup);
-        const kask = csm && T.reference("_cascades", "vec2", csm).setGroup(T.renderGroup);
-        const fern =
-            csm &&
-            uniform("float")
-                .setGroup(T.renderGroup)
-                .onRenderUpdate(() => Math.min(csm.maxFar, csm.camera.far));
-        mat.fragmentNode = Fn((builder) => {
+        mat.fragmentNode = Fn(() => {
             const summe = vec3(0).toVar();
             const n = float(0).toVar();
-            const sicht = float(0).toVar();
-            const sichtN = float(0).toVar();
             // vor jedem Zweig geboren (Lehre 26: ein Knoten steht, wo er zuerst gebaut wird — beide Blöcke lesen die Größe)
             const gr = vec2(tiefe.size()).toVar();
             const welt = (px) => {
@@ -325,105 +318,10 @@ class AnazhRealm_bild_schatten {
                     });
                 });
             });
-            // DIE SICHT DES BILDES (laub-messer, M2 · M6): die Spalten hinter der Atmosphäre tragen die Kacheln der unteren
-            // Bildhälfte ein zweites Mal — dieselben `dichte`² Proben je Kachel (32 × 9 × 8² = 18 432), je Probe der Welt-Punkt aus
-            // der Tiefe und die Frage an DIESELBE Schatten-Funktion, die jeder Stoff des Bilds liest: je Kaskade r184
-            // `setupShadowCoord` + `setupShadowFilter` mit ihrem Filter (`shadow.filterNode` = `_schattenFilter`), ihrer Karte,
-            // ihrer Matrix, ihrem Bias längs der Normale der Fläche (aus der Tiefe, dem Auge zugewandt), gewählt und überblendet
-            // wie `_setupFade`; darüber die Sonnen-Sicht jenseits der Kaskaden (`_sonnenSicht`: Horizont × Wolke — derselbe Knoten,
-            // den die Kaskaden jedem Empfänger reichen). Der Himmel (Tiefe am fernen Ende) zählt nicht. Der Empfänger des Messers
-            // bleibt die waagrechte Karte (M1): die Lesung ist die SICHT 0 … 1, die Neigung trägt `_waagrechtIrradianz` (sin h☉).
-            if (csm) {
-                const imSicht = kachel.x
-                    .greaterThan(KX)
-                    .and(kachel.x.lessThanEqual(2 * KX))
-                    .and(kachel.y.lessThan(KYS));
-                const letzte = csm.cascades - 1;
-                If(imSicht, () => {
-                    const k = kachel.sub(vec2(KX + 1, -KYS)).toVar();
-                    Loop(R.dichte, R.dichte, ({ i, j }) => {
-                        const px = ivec2(
-                            k
-                                .mul(R.dichte)
-                                .add(vec2(float(i), float(j)))
-                                .add(0.5)
-                                .div(vec2(KX * R.dichte, KY * R.dichte))
-                                .mul(gr.sub(3))
-                                .add(1)
-                        );
-                        const p = welt(px).toVar();
-                        If(p.w.lessThan(0.99999), () => {
-                            const ax = welt(px.add(ivec2(1, 0))).xyz.sub(p.xyz);
-                            const ay = welt(px.add(ivec2(0, 1))).xyz.sub(p.xyz);
-                            const rel = p.xyz.sub(U.auge).toVar();
-                            const n0 = normalize(cross(ax, ay)).toVar();
-                            const N = n0.mul(select(dot(n0, rel).greaterThan(0), float(-1), float(1))).toVar();
-                            const lin = dot(rel, U.vor).sub(nah).div(fern.sub(nah)).toVar();
-                            const wert = float(1).toVar();
-                            for (let c = 0; c <= letzte; c++) {
-                                const lw = csm.lights[c];
-                                const sn = csm._shadowNodes[c];
-                                const sh = lw.shadow;
-                                const band = kask.element(c);
-                                const mitte = band.x.add(band.y).div(2);
-                                const kante = select(lin.lessThan(mitte), band.x, band.y);
-                                const rand = float(0.25).mul(kante.mul(kante)).toVar();
-                                const x0 = band.x.sub(rand.div(2)).toVar();
-                                const y0 = (c === letzte ? band.y : band.y.add(rand.div(2))).toVar();
-                                If(lin.greaterThanEqual(x0).and(lin.lessThanEqual(y0)), () => {
-                                    let anteil = T.min(lin.sub(x0), y0.sub(lin)).div(rand).clamp(0, 1);
-                                    if (c === 0) anteil = select(lin.greaterThan(mitte), anteil, float(1));
-                                    const nb = T.reference("normalBias", "float", sh).setGroup(T.renderGroup);
-                                    const pos = T.lightShadowMatrix(lw).mul(vec4(p.xyz.add(N.mul(nb)), 1));
-                                    const s = sn.setupShadowFilter(builder, {
-                                        filterFn: sh.filterNode,
-                                        shadowTexture: sn.shadowMap.texture,
-                                        depthTexture: sn.shadowMap.depthTexture,
-                                        shadowCoord: sn.setupShadowCoord(builder, pos),
-                                        shadow: sh,
-                                        depthLayer: sn.depthLayer,
-                                    });
-                                    wert.subAssign(float(1).sub(s).mul(anteil));
-                                });
-                            }
-                            sicht.addAssign(wert.mul(this._sonnenSicht(p.xyz)));
-                            sichtN.addAssign(1);
-                        });
-                    });
-                });
-            }
-            // DIE PUNKTE DES MESSERS (der dritte Block, auch ohne Schatten — Holz kienspan): je Kachel des GANZEN Bilds die
-            // mittlere ihrer Proben, im Gitter der Proben wie der Block der Sicht — der Welt-Punkt gegen das Auge der Messung (der
-            // Halb-Float trägt die Nähe fein: 1 cm in 16 m), w 1; der Himmel trägt w 0. Der Lichtmesser liest dort den Pool
-            // (`_poolAmBild`). Das ganze Bild, nicht seine untere Hälfte: der Messer der Profis liest den ganzen Schirm (Unreal, das
-            // Histogramm der Auto-Belichtung), ein Himmel und ein Boden ohne Pool zählen mit dem Licht des Himmels allein
-            const punkt = vec4(0).toVar();
-            If(kachel.x.greaterThan(2 * KX), () => {
-                const k = kachel.sub(vec2(2 * KX + 1, 0)).toVar();
-                const px = ivec2(
-                    k
-                        .mul(R.dichte)
-                        .add(vec2(R.dichte >> 1, R.dichte >> 1))
-                        .add(0.5)
-                        .div(vec2(KX * R.dichte, KY * R.dichte))
-                        .mul(gr.sub(3))
-                        .add(1)
-                );
-                const p = welt(px).toVar();
-                If(p.w.lessThan(0.99999), () => punkt.assign(vec4(p.xyz.sub(U.auge), 1)));
-            });
             // je Kachel das Mittel ihres Bodens und die Zahl seiner Proben (die Lesung wiegt die Kacheln nach ihr; eine Kachel
             // ohne Boden trägt 0) — das Mittel, nie die Summe: 64 Proben einer hellen Sonne sprengten den Halb-Float. Die Kachel
             // der Sicht trägt ihr Mittel und die Zahl ihrer Proben ebenso (r, g); die Spalte dazwischen den Boden der Atmosphäre
-            return select(
-                imBild,
-                vec4(summe.div(n.max(1)), n),
-                select(
-                    kachel.x.greaterThan(2 * KX),
-                    punkt,
-                    select(kachel.x.greaterThan(KX), vec4(sicht.div(sichtN.max(1)), sichtN, 0, 1), vec4(atmoBoden, 1))
-                )
-            );
+            return select(imBild, vec4(summe.div(n.max(1)), n), vec4(atmoBoden, 1));
         })();
         const pp = st.postProcessing;
         const Quad = pp && pp._quadMesh && pp._quadMesh.constructor;
@@ -440,68 +338,11 @@ class AnazhRealm_bild_schatten {
             laeufe: 0,
             sig: null,
             sprung: false,
-            sicht: !!csm,
+            wirft: !!csm,
             nachAb: null,
             lichtDir: new THREE.Vector3(),
         };
         return st.rueckstrahlPass;
-    }
-
-    // DIE SICHT DES BILDES FÜR DEN LICHTMESSER (laub-messer; Leser: `_waagrechtIrradianz`, die Belichtung): der Anteil der Sonne,
-    // den der Schatten des Bildes der unteren Bildhälfte lässt — das Flächen-Mittel der letzten Lesung (`_rueckstrahlZeichne`).
-    // EINE Quelle: der Messer führt keine eigene Gestalt der Welt mehr (bis hier Ellipsen im Rahmen der Karten mit fester Dichte,
-    // die Ebene unter dem Auge, das 32-m-Gitter des Grats — die Klasse, an der die Belichtung dem Bild beim Sonnenaufgang um
-    // 0,12–0,16 EV je 0,002 der Uhr davonlief, Tag-Achse Wiese, Radeon). Ohne Lesung gilt die letzte; ganz ohne (das erste Bild
-    // der Welt, der Null-Renderer, kein Wurf des Lichts — `_lichtWirft`, Holz kienspan —, kein Szenen-Pass, ein Bruch des Passes
-    // oder der Post-Kette, der sich beim EINEN Melder nennt) ist sie 1: das Bild zeichnet dort keinen Schatten oder niemand maß.
-    _bildSonnenSicht() {
-        const L = this.state.rueckstrahlLeser;
-        return L && this._bildSichtMisst() ? L.sicht : 1;
-    }
-
-    // MISST DER PASS DIE SICHT? Das Licht wirft (`_lichtWirft`) und der Pass läuft (Szenen-Pass, Post-Kette, kein Bruch)
-    _bildSichtMisst() {
-        const st = this.state;
-        return !!st.scenePass && !st.rueckstrahlBruch && st.postProcessingFailed !== true && this._lichtWirft();
-    }
-
-    // STEHT DIE SICHT DES LICHTS, DAS JETZT GILT? Nach einem Sprung der Uhr (der Uhr-Schreiber, das Laden, die Ankunft) zeichnet
-    // erst das nächste Bild die Schatten der neuen Stunde, seine Lesung kommt ein bis zwei Bilder später — bis dahin trägt die
-    // Belichtung die Sicht der Stunde davor. Leser: die Belichtung der Ankunft (`_belichtungSteht`, der Ladeschirm weicht erst
-    // nach der Lesung) und die Tag-Achse (ASYNC: die Bilder vom Uhr-Wort bis zur Lesung).
-    // DIE SICHT GILT DER RICHTUNG DES LICHTS, nie dem Zähler der Himmels-Sprünge (`licht`, das Maß des Bodens: seine Farbe ist
-    // Sonne × Albedo): sie ist Geometrie — sie steht, wenn das Licht, unter dem sie maß, höchstens `HORIZONT_KARTE.lichtRad`
-    // neben dem Licht von jetzt steht. Unter dem Ladeschirm springt der Himmel an JEDEM Lade-Bild (`tickDayNight`: zwischen zwei
-    // Lade-Bildern liegt über eine Sekunde Spielzeit) — am Zähler verfiel jede Lesung im Flug, das Licht des Orts stand nie und
-    // die Welt hing (Radeon, 1920 × 1080, Umstellen an die Mess-Wiese: „das Licht des Orts wird gemessen“ nach 3 815 Takten;
-    // Genesis in der Welt des Tors 4 070 Sprünge in 89 Bildern).
-    // DIE LESUNG GILT DEM LICHT, FÜR DAS SIE MASS (auge 10, same.preis S1): ihre Richtung und ihre Welt-Uhr (`sichtZeit`). Die
-    // Sonne geht am Gang der Uhr höchstens 2π je Tag (`sonnenRichtung`: cos δ · Stundenwinkel) — die Lesung steht, wenn ihr
-    // Licht höchstens `lichtRad` plus diesem Gang seit ihrer Messung neben dem Licht von jetzt steht. Ein Schreiber der Stunde
-    // (Spieler, Laden) dreht die Sonne ohne Welt-Uhr, ein Sprung der Welt-Uhr (`WELT_UHR_SPRUNG_S`) zählt nie als Gang: beide
-    // warten auf die Lesung ihres Lichts. Bis hier lief die Bedingung ihrem Ziel hinterher: zwischen zwei Lade-Bildern
-    // (`LADE_BILD_MS` 500 ms, die Takte zu 60 Hz) geht die Uhr 0,5 s, die Sonne 0,05° · cos δ — genau `lichtRad`; die Lesung
-    // kommt ein bis zwei Bilder nach ihrer Messung, das Licht stand nur, wenn die Stufe der Sonne (`_sonnenWinkel`) zufällig
-    // hielt (node am echten Code, δ 0°, Takte 16–25 ms: Median 357 Lade-Bilder = 182 s, Meister-Welt 4.12.: 13–30 s allein
-    // auf „das Licht des Orts wird gemessen“). Die Profis stellen die Belichtung beim Schnitt auf ihr Ziel, statt ihr
-    // nachzulaufen (Unity Auto Exposure „Fixed“; Unreal Speed Up 3 EV/s, Speed Down 1 EV/s): der Gang einer Lesung von 1 s
-    // (0,1°) ändert die Sicht des Bildes um keine Hundertstel EV.
-    _bildSichtSteht() {
-        if (!this._bildSichtMisst()) return true;
-        const st = this.state;
-        const L = st.rueckstrahlLeser;
-        if (!L) return false;
-        const dl = st.directionalLight;
-        const l = this._bildSichtLicht || (this._bildSichtLicht = new THREE.Vector3());
-        l.copy(dl.position);
-        if (dl.target) l.sub(dl.target.position);
-        const gangS = st.spielZeit - L.sichtZeit;
-        const gang =
-            gangS >= 0 && gangS < AnazhRealm.WELT_UHR_SPRUNG_S ? (2 * Math.PI * gangS) / this._kalender().tagS : 0;
-        return (
-            l.lengthSq() > 0 &&
-            L.sichtRichtung.dot(l.normalize()) >= Math.cos(Math.min(Math.PI, AnazhRealm.HORIZONT_KARTE.lichtRad + gang))
-        );
     }
 
     // NACH DEM BILD (`_loopRender`, auf der Post-Kette, neben dem Spiegel): der Pass misst den Boden dieses Bilds in seiner
@@ -547,55 +388,12 @@ class AnazhRealm_bild_schatten {
             P.laeufe++;
             const licht = L.licht; // das Licht dieser Messung: springt der Himmel, bis sie zurück ist, verfällt sie
             const [KX, KY] = AnazhRealm.RUECKSTRAHL.kacheln;
-            const mitSicht = P.sicht;
             // die Richtung des Lichts dieser Messung (`_rueckstrahlWach` stellt sie) und ihre Nummer: je Licht EINE Lesung unterwegs
-            const richtung = new THREE.Vector3().copy(P.lichtDir);
-            const zeit = st.spielZeit; // die Welt-Uhr ihres Lichts (`_bildSichtSteht`: der Gang der Sonne seit der Messung)
-            const auge = P.U.auge.value.clone(); // das Auge dieser Messung: die Punkte des Messers stehen gegen es
-            const nr = (L.nr = (L.nr || 0) + 1);
-            const lesung = rend.readRenderTargetPixelsAsync(L.rt, 0, 0, 3 * KX + 1, KY).then(
+            const lesung = rend.readRenderTargetPixelsAsync(L.rt, 0, 0, KX + 1, KY).then(
                 (px) => {
                     if (L.lesung === lesung) L.lesung = null;
                     const w = (i) => (px instanceof Uint16Array ? AnazhRealm._halbZuFloat(px[i]) : px[i]);
-                    const zeile = __weltLicht.zeilenSchritt(px, 3 * KX + 1, KY); // die Zeilen liegen ausgerichtet (bytesPerRow)
-                    // DIE PUNKTE DES MESSERS (der dritte Block): Geometrie wie die Sicht — sie gelten dem Bild ihrer Messung, ein
-                    // Sprung des Himmels im Flug nimmt ihnen nichts; der Himmel (w 0) zählt nicht
-                    if (nr > L.punkteNr) {
-                        L.punkteNr = nr;
-                        const xyz = new Float32Array(3 * KX * KY);
-                        let m = 0;
-                        for (let y = 0; y < KY; y++)
-                            for (let x = 2 * KX + 1; x <= 3 * KX; x++) {
-                                const o = y * zeile + 4 * x;
-                                if (!(w(o + 3) > 0)) continue;
-                                xyz[3 * m] = auge.x + w(o);
-                                xyz[3 * m + 1] = auge.y + w(o + 1);
-                                xyz[3 * m + 2] = auge.z + w(o + 2);
-                                m++;
-                            }
-                        L.punkte = { xyz, n: m, kacheln: KX * KY };
-                    }
-                    // DIE SICHT DES BILDES: das Flächen-Mittel über die Kacheln der unteren Bildhälfte, gewogen nach der Zahl
-                    // ihrer Proben; ohne eine Fläche im Bild (nur Himmel) hält die letzte Lesung. Sie gilt ohne Folge: die
-                    // Kamera misst das Bild, das steht (keine Zeitkonstante — M5 ist zurückgezogen). Sie gilt der Richtung des
-                    // Lichts ihrer Messung (`_bildSichtSteht`) — ein Sprung des Himmels im Flug nimmt ihr nichts, er nimmt den Boden
-                    if (mitSicht && nr > (L.sichtNr || 0)) {
-                        L.sichtNr = nr;
-                        let ss = 0;
-                        let sm = 0;
-                        for (let y = 0; y < KY >> 1; y++)
-                            for (let x = KX + 1; x <= 2 * KX; x++) {
-                                const o = y * zeile + 4 * x;
-                                const k = w(o + 1);
-                                if (k > 0) {
-                                    ss += w(o) * k;
-                                    sm += k;
-                                }
-                            }
-                        if (sm > 0) L.sicht = Math.min(1, Math.max(0, ss / sm));
-                        L.sichtRichtung.copy(richtung);
-                        L.sichtZeit = zeit;
-                    }
+                    const zeile = __weltLicht.zeilenSchritt(px, KX + 1, KY); // die Zeilen liegen ausgerichtet (bytesPerRow)
                     if (L.licht !== licht) return;
                     L.atmo.value.set(w(4 * KX), w(4 * KX + 1), w(4 * KX + 2));
                     // DAS MITTEL DES GEZEICHNETEN BODENS: jede Kachel trägt das Mittel ihres Bodens und die Zahl seiner Proben
@@ -670,7 +468,7 @@ class AnazhRealm_bild_schatten {
         if (!L || !st.rueckstrahlPass) return;
         if (L.lesung) await L.lesung;
         L.an.value = 0;
-        // DIE BELICHTUNG DES SCHUSSES (laub-messer): die Kamera misst die Sicht DIESES Bilds (`_bildSonnenSicht`, dieselbe Lesung) —
+        // DIE BELICHTUNG DES SCHUSSES: die Blende der Stunde (`_lichtDerKarte`, eine Funktion von Uhr, Himmel und Ort) —
         // im Loop wendet der Takt des Tags sie vor jedem Bild an, die Bilder des Schusses zeichnet die Aufnahme ohne Takt
         // (`__loopBild`): ohne diesen Ruf trüge der Schuss die Belichtung der Sicht des Schusses davor. Der EINE Schreiber.
         // NACH JEDER LESUNG (w28-pop-treue), wie der Takt vor jedem Bild: die zweite Messung steht unter der Belichtung der Sicht der
@@ -728,7 +526,7 @@ class AnazhRealm_bild_schatten {
         const K = AnazhRealm.SPIEGEL;
         const dl = this.state.directionalLight;
         const l = P.lichtDir;
-        if (P.sicht && dl && this._lichtWirft()) {
+        if (P.wirft && dl && this._lichtWirft()) {
             l.copy(dl.position);
             if (dl.target) l.sub(dl.target.position);
             l.normalize();
@@ -753,7 +551,7 @@ class AnazhRealm_bild_schatten {
         } else if (P.nachAb != null) {
             const k = this._shadowLast ? this._shadowLast.k : [];
             const csm = this.state.csmNode;
-            const n = P.sicht && csm ? csm.cascades : 0;
+            const n = P.wirft && csm ? csm.cascades : 0;
             let alle = true;
             for (let i = 0; alle && i < n; i++) alle = k[i] >= P.nachAb;
             if (alle) {
@@ -767,7 +565,7 @@ class AnazhRealm_bild_schatten {
     // WIRFT DAS LICHT? Das Richtlicht trägt seinen Wurf (`castShadow`) UND der Renderer zeichnet Schatten (`shadowMap.enabled`:
     // Holz kienspan schaltet sie GANZ aus, dann baut r184 keine Kaskade — `setupShadow` — und mit ihr fällt die Sonnen-Sicht,
     // die `csm.setup` jedem Empfänger des Netzes trägt). Die EINE Frage jedes Lesers eines Sonnen-Schattens: die Takte der
-    // Horizont- und der Wolken-Karte (sonst ruht ihre Sicht) und die Sicht des Bildes im Lichtmesser (`_bildSonnenSicht`). Bis
+    // Horizont- und der Wolken-Karte (sonst ruht ihre Sicht) und der Boden des Rückstrahls (`_rueckstrahlWach`). Bis
     // w20-fern-hang fragten sie nur `castShadow`: unter kienspan lagen Luft, Feld und Himmelsband im Schatten des Grats, der
     // Boden nie, und der Messer nahm dem Boden der Mess-Wiese einen Wurf, den das Bild nie zeichnete (32 von 32 Strahlen).
     _lichtWirft() {

@@ -3213,22 +3213,6 @@ class AnazhRealm_bild_himmel {
         );
     }
 
-    // DER HIMMEL ÜBER DEM ORT, SYNCHRON (S7; rgb, E einer waagrechten Fläche): die Bestrahlungs-Tafel an der Sonne und am Mond
-    // jetzt, das Sternen-Licht — in derselben Zusammensetzung wie die Farbe des Himmels (`himmelFarbe`: E0 × Tönung, der Mond
-    // in `mondE`, die Sterne in `nachtE`, die Uniforms dieser Anwendung). Jede Stunde liest sie im selben Takt, in dem das Licht
-    // steht; die zurückgelesene Umgebung (`_himmelsIrradianz`) bleibt die Quelle des Feld-Passes, der dieselbe IBL zeigt wie die
-    // Stoffe. Der Null-Renderer malt keinen Himmel (Lehre 16): dort 0. Bis die erste Tafel liegt (der erste Takt der
-    // Atmosphäre unter dem Ladeschirm): null — kein Leser schreibt dann.
-    _himmelsBestrahlung(out, flug) {
-        const st = this.state;
-        out[0] = out[1] = out[2] = 0;
-        if (st.renderer && st.renderer._isHeadlessNull) return out;
-        const A = st.atmoLut;
-        const T = A && (flug ? A.tafelFlug : A.tafel);
-        if (!T) return null;
-        return __weltLicht.bestrahlung(T, A.U, out);
-    }
-
     // Skybox-Uniforms: himmelTint aus skyR/G/B + Wolken-Deckung aus dem Wetter (Cross-Fade über die
     // Transition); die Uniforms leben in `state.skyboxUniforms` (uniform-Knoten).
     _dayNightApplySkybox(tint) {
@@ -3494,7 +3478,7 @@ class AnazhRealm_bild_himmel {
             // DAS RICHTLICHT TRÄGT E0 · DURCHLASS (welt-licht `e0`, die Sonne der Zeit `_atmoE0`: × L der Epoche, karte2
             // planet.kosmos.sterne#1). Bis Sonnen-Kopf 2 baute es E0 hier noch einmal ohne L: die Tafeln trugen den Stern der
             // Zeit, das Richtlicht den von heute — Reise +1000 Ma, Breite −51°, Mittag: E0 × 1,0959, Richtlicht × 0,9969,
-            // die Belichtung am Boden (`_waagrechtIrradianz`) × 1,034 statt × L
+            // die Belichtung am Boden (`_lichtDerKarte`) × 1,034 statt × L
             dl.intensity = this._atmoE0(tint) * a.lum * tint.direkt;
         } else {
             const M = AnazhRealm.MOONLIGHT;
@@ -3539,7 +3523,7 @@ class AnazhRealm_bild_himmel {
     }
 
     // DIE BELICHTUNG AUS DEM LICHT (licht.K1, H1): die Kamera ist ein Gesetz in Blenden-Stufen. Sie misst die Beleuchtungsstärke
-    // einer waagrechten Fläche des Orts (`_waagrechtIrradianz`: die Sonne mit dem Sinus ihrer Höhe, der Himmel der Bestrahlungs-
+    // einer waagrechten Fläche des Orts (`_lichtDerKarte`: die Sonne mit dem Sinus ihrer Höhe, der Himmel der Bestrahlungs-
     // Tafel der EINEN Atmosphäre — der Lichtmesser mit der Kalotte nach oben, dieselbe Größe, die die REF-Kurve aus
     // gemessener Beleuchtungsstärke trägt, spec/farbe/tag-ref.json) und legt die 18-%-Karte unter der Zenit-Sonne der klaren Luft
     // auf Mittelgrau (`zielKarte`, der absolute Anker des Mittags). Die Stufen gegen den Anker (`_belichtungStufen`) sind
@@ -3551,19 +3535,17 @@ class AnazhRealm_bild_himmel {
     _dayNightApplyBelichtung(achse) {
         if (achse) {
             this._tonSonneE = achse.e; // die Sonnenhöhe der Stufen hinter dem Fuß der Kurve (unten, `tonStufenSetzen`)
-            const k = this._belichtungAusLicht(achse.e);
+            const k = this._belichtungAusLicht();
             this._raumBlendeTakt();
             if (k == null) return;
             this._belichtungGesetz = k;
-            // die Belichtung steht erst mit der Sicht des Bildes (`_bildSichtSteht`, laub-messer): der Messer misst die Schatten der
-            // Stunde am Bild, seine Lesung kommt ein bis zwei Bilder später — der Ladeschirm der Ankunft weicht nach der Lesung
-            // (`_weltbildLuecken`, Term „licht“), nie mit der Belichtung ohne Schatten; steht sie einmal, bleibt der Term zu
-            // — und erst, wenn die Sonne an ihrem Ort steht (`_sonnenAnker`, sonnenbahn): vor dem Anker steht sie am Ort der Bühne.
+            // die Belichtung steht mit ihrer Funktion (licht1 8.12.: Uhr, Himmel, Tafel, Ort — keine Lesung eines Bilds, auf die sie
+            // wartet) — und erst, wenn die Sonne an ihrem Ort steht (`_sonnenAnker`, sonnenbahn): vor dem Anker steht sie am Ort der Bühne;
+            // der Ladeschirm der Ankunft weicht danach (`_weltbildLuecken`, Term „licht“), steht sie einmal, bleibt der Term zu.
             // Gefragt wird in JEDEM Licht-Takt (EINMAL je Welt, danach ein Feld-Test): auch eine Welt, die am Ort geladen wird und
             // den Term „licht“ der Seite schon zu fand, fragt ihren Anker (sonst stünde ihre Sonne still am Ort der Bühne)
             this._sonnenAnkerFragen();
-            if (!this.state._belichtungSteht)
-                this.state._belichtungSteht = !!this._sonnenAnker && this._bildSichtSteht();
+            if (!this.state._belichtungSteht) this.state._belichtungSteht = !!this._sonnenAnker;
         }
         // die Blende eines Beobachters (`_blendeBestellen`) über dem Gesetz: fest `k` oder das Gesetz mal `mal` — ohne Gesetz (eine
         // Bühne ohne Himmel des Orts) die Blende, die vor der Bestellung stand
@@ -3634,25 +3616,30 @@ class AnazhRealm_bild_himmel {
         if (!o) this._messBlende = null;
     }
 
-    // DIE BELICHTUNG DES ORTS bei der Sonnenhöhe e (sin): das Gesetz der Kamera aus dem Licht, das jetzt gilt — null, solange
-    // Renderer, Richtlicht, der Himmel des Orts oder der Anker fehlen (dann schreibt niemand)
-    _belichtungAusLicht(e) {
+    // DIE BELICHTUNG DES ORTS: die Blende der Stunde (welt-licht `belichtungDerStunde`, licht1 8.12.) — DIESELBE reine Funktion, die
+    // die Bühne jedes Studios rechnet, aus Uhr, Himmel der Welt (Bahn, Licht des Wetters), der Bestrahlungs-Tafel des Mediums und dem
+    // Ort (die Leuchten am Auge, der Raum); null, solange Renderer, Richtlicht, Tafel oder Anker fehlen (dann schreibt niemand). Bis
+    // hier las der Messer die Sicht der Sonne im Bild davor (`_bildSonnenSicht`) und die Leuchten über die Punkte der letzten Lesung:
+    // nach einem Sprung der Uhr oder des Orts trug das erste Bild die Blende des Bilds davor, seine Lesung kam ein bis zwei Bilder später.
+    _belichtungAusLicht() {
         const st = this.state;
         this._ortLesung = null;
         if (!st.renderer || !st.directionalLight) return null;
-        const w = this._waagrechtIrradianz(this._belichtungE || (this._belichtungE = [0, 0, 0]));
-        this._belichtungGelesen = !!w;
-        const EA = w && this._belichtungAnker();
-        if (!EA) return null;
-        // DER MESSER LIEST DIE LICHTER DES ORTS (nacht-lichter): zum Himmel der Licht-Pool am Boden, den das Bild zeigt
-        // (`_poolAmBild`: dieselben Punkte, deren Sonnen-Sicht er liest) — unter der Laterne und am Feuer schließt die Blende, wie
-        // das Auge es tut. `_belichtungE` bleibt die Lesung des Himmels (Regen, Raum und Wurf lesen sie).
-        const wp = this._poolAmBild(w, this._belichtungMitPool || (this._belichtungMitPool = [0, 0, 0]));
+        const r = this._lichtDerKarte();
+        this._belichtungGelesen = !!r;
+        if (!r) return null;
+        const w = this._belichtungE;
+        // DER MESSER LIEST DIE LICHTER DES ORTS (nacht-lichter): zum Himmel der Licht-Pool am Boden um das Auge (`_poolAmOrt`) —
+        // unter der Laterne und am Feuer schließt die Blende, wie das Auge es tut. `_belichtungE` bleibt der Himmel und die Sonne der
+        // Karte (Regen, Raum und Wurf lesen sie).
+        const wp = this._poolAmOrt(w, this._belichtungMitPool || (this._belichtungMitPool = [0, 0, 0]));
         // das Gesetz der Kamera (welt-licht.js `belichtung`) mit den Stufen am Glied der Welt (die Linsen prüfen ihren Schein dort)
-        // und dem Boden des Messers (die Nacht der REF, `belichtung`)
-        const gesetz = (x) =>
-            __weltLicht.belichtung(x, EA, e, (h, q) => AnazhRealm._belichtungStufen(h, q), AnazhRealm.BELICHTUNG);
-        const k = gesetz(wp);
+        // an der Sonnenhöhe der Stunde — die Blende selbst rechnet der Kern mit den Leuchten des Orts
+        const [EA, e] = [r.anker, r.J.s[1]];
+        const gesetz = (x) => __weltLicht.belichtung(x, EA, e, r.stufen, AnazhRealm.BELICHTUNG);
+        const k = __weltLicht.belichtungDerStunde(
+            Object.assign(r.o, { licht: r.J, leuchten: wp.map((x, c) => x - w[c]) })
+        ).k;
         // DIE ÖRTLICHE ADAPTION (sehen-dunkel, welt-licht `belichtungOrt`): dasselbe Gesetz an den Lesungen ohne und mit den
         // Leuchten des Orts — die Post-Kette sieht jeden Fleck mit der Blende seiner eigenen Lesung dazwischen (`_ortAdaption`)
         this._ortLesung = __weltLicht.belichtungOrt(w, wp, gesetz, AnazhRealm.ORT_ADAPTION.knoten);
@@ -3710,7 +3697,7 @@ class AnazhRealm_bild_himmel {
         // ohne Lesung des Himmels hält die Blende (das Gesetz des Raums liest die Leuchtdichte, nicht nur ein Verhältnis) — auch
         // ihr Ort bleibt: der Sprung des Auges gilt mit der ersten Lesung
         if (!w0 || !so0) return;
-        // DER MESSER IM RAUM: `hi` der Himmel auf der Karte, `pool` die Leuchten am Boden des Bilds (`_poolAmBild`, derselbe Pool,
+        // DER MESSER IM RAUM: `hi` der Himmel auf der Karte, `pool` die Leuchten am Boden des Bilds (`_poolAmOrt`, derselbe Pool,
         // den die Belichtung liest: je Kachel des ganzen Bilds) — sie stehen im Raum wie davor; das Feld des Messers (`_raumFeldAmAuge`, der Anteil der Öffnungen an der Oberfläche × Durchlass) mittelt die
         // Öffnungen mit: die Belichtung hält sie im Bild, der Raum ohne Öffnung misst nur sich
         const mp = this._belichtungMitPool;
@@ -3883,61 +3870,37 @@ class AnazhRealm_bild_himmel {
         return (c.wert = gewicht > 0 ? summe / gewicht : 1);
     }
 
-    // DIE BESTRAHLUNG EINER WAAGRECHTEN FLÄCHE (rgb, E): Sonne/Mond auf der Waagrechten + der Himmel über dem Ort
-    // (`_himmelsBestrahlung`, synchron aus der Bestrahlungs-Tafel der EINEN Atmosphäre) — dieselben Lichter,
-    // die jedes Material liest. Die Rechnung der Belichtung (die 18-%-Karte); null, solange der Himmel des Orts noch nicht steht.
-    // DIE TAFEL IM FLUG (licht.K5): jede Stufe des Mediums zeichnet die Tafel neu, ihre Lesung kommt Takte später. Bis dahin trägt
-    // der Himmel der letzten Lesung je Einheit des Lichts (E0 · Tönung, jetzt) die Belichtung — nur solange das Auge in der Höhen-
-    // Stufe der Tafel blieb und das Medium höchstens `ATMO_LUT.flug` Stufen wanderte; jeder Sprung (Höhe, Ort, ein Wort ohne
-    // Übergang) liest nie die Luft von vorher: null, die Belichtung hält. Bis licht.K5 hielt sie an JEDER Stufe — im Zug klar →
-    // Regen stand sie in den Takten ohne Lesung (die Linse: 10 je Spiel-Sekunde) still, das Richtlicht sank weiter, und sie holte
-    // in einem Schlag auf (+0,109 EV in einer Sekunde, swiftshader). DER FLUG IST DIE LETZTE ANGEKOMMENE TAFEL (`tafelFlug`, mit
-    // der Luft, in der sie gezeichnet wurde), nie eine Erinnerung des Lesers: bis zur Nachbesserung merkte sich die Belichtung den
-    // Himmel nur, wenn sie die Tafel selbst gelesen hatte. Seit die Leine die Tafeln fragt (w4-affekt 511a4d50), zeichnet der
-    // freie Takt die gestaute Stufe neu, ehe die Belichtung liest — jede angekommene Lesung fiel ungelesen, der Flug riss nach
-    // 8 Stufen, die Belichtung stand den ganzen Übergang still und holte am Ende in einem Schlag auf (licht.K5#1, Radeon und GTX:
-    // 1,387 EV/s, Hub klar ↔ Regen 1,83 statt 0,79 EV).
-    _waagrechtIrradianz(out) {
+    // DAS LICHT DER KARTE (licht1 8.12.): die waagrechte 18-%-Karte des Orts unter Himmel und Sonne der Stunde — ein Lichtmesser mit
+    // Kalotte im Freien, wie die REF misst (spec/farbe/tag-ref.json, USNO Circular 171) — aus der reinen Funktion des Kerns
+    // (welt-licht `belichtungDerStunde`): die Uhr der Welt, ihre Bahn (`_sonnenBahn`), das Licht ihres Wetters (`_studioLicht`, dieselbe
+    // Zeile, die jede Bühne liest), die Höhe des beleuchteten Orts (`_atmoOrtKm`), die Lichtglocke der Leuchten und die Bestrahlungs-
+    // Tafel — ein Gedächtnis je Medium: die des Mediums jetzt, im Flug die letzte angekommene (`tafelFlug`): die Sonne der Stunde liest
+    // sie in JEDEM Bild, nur ihr Medium kommt mit der Tafel nach (bis hier hielt ein Flug über 8 Stufen des Mediums k ganz fest —
+    // schnee8 an der OMEN: nach dem Sprung der Saison k 1,19 im ersten Bild → 2,60 30 Bilder später); der Null-Renderer
+    // malt keinen Himmel (Lehre 16, `TAFEL_LEER`). → { J, E, himmelE, sonneE, k, anker, stufen, o } oder null; schreibt `_belichtungE`
+    // (Himmel + Sonne), `_belichtungSonne` (ihr Anteil der Sonne: der Raum misst ohne sie) und `_belichtungRichtung` (das Richtlicht).
+    _lichtDerKarte() {
         const st = this.state;
+        const A = st.atmoLut;
         const dl = st.directionalLight;
-        out[0] = out[1] = out[2] = 0;
-        if (!dl) return out;
+        if (!dl) return null;
+        let T = null;
+        if (st.renderer && st.renderer._isHeadlessNull) T = AnazhRealm.TAFEL_LEER;
+        else if (A && A.tafel) T = A.tafel;
+        else if (A && A.tafelFlug) T = A.tafelFlug;
+        const EA = T && this._belichtungAnker();
+        if (!EA) return null;
+        const stufen = (h, q) => AnazhRealm._belichtungStufen(h, q);
+        const himmel = { bahn: this._sonnenBahn(), licht: this._studioLicht() };
+        const o = { uhr: st.timeOfDay, himmel, hKm: this._atmoOrtKm(), tafel: T, anker: EA, glocke: this._atmoGlockeJetzt().rgb, stufen }; // prettier-ignore
+        const r = __weltLicht.belichtungDerStunde(o);
+        const [w, so] = [this._belichtungE || (this._belichtungE = [0, 0, 0]), this._belichtungSonne || (this._belichtungSonne = [0, 0, 0])]; // prettier-ignore
+        for (let c = 0; c < 3; c++) [w[c], so[c]] = [r.E[c], r.sonneE[c]];
         const dir = this._belichtungRichtung || (this._belichtungRichtung = new THREE.Vector3());
         dir.copy(dl.position);
         if (dl.target) dir.sub(dl.target.position);
-        const dy = dir.lengthSq() > 0 ? Math.max(0, dir.normalize().y) : 0;
-        const add = (c, k) => {
-            out[0] += c.r * k;
-            out[1] += c.g * k;
-            out[2] += c.b * k;
-        };
-        // DER EMPFÄNGER IST DIE WAAGRECHTE 18-%-KARTE (M1, der Anker des Mittags): die Sonne mit dem Sinus ihrer Höhe × die Sicht
-        // des BILDES (M2, `_bildSonnenSicht`: der Schatten, den das Bild in seiner unteren Hälfte zeichnet — Kaskaden, Horizont
-        // und Wolke aus derselben Schatten-Funktion wie jeder Stoff, als Flächen-Mittel). Bis laub-messer führte der Messer eine
-        // eigene Gestalt der Welt (der Grat auf dem 32-m-Gitter, Ellipsen im Rahmen der Karten mit fester Dichte, der Boden als
-        // Ebene unter dem Auge mit eigener Neigung): er sah einen anderen Schatten als das Bild, und die Belichtung lief ihm
-        // beim Sonnenaufgang der Mess-Wiese um 0,12–0,16 EV je 0,002 der Uhr davon (Tag-Achse, Radeon, Kopf 6113b27e).
-        add(dl.color, dl.intensity * dy * this._bildSonnenSicht());
-        // der Anteil des Richtlichts an der Lesung (die Blende des Raums liest ihn: im Raum misst der Messer die Sonne nicht)
-        const so = this._belichtungSonne || (this._belichtungSonne = [0, 0, 0]);
-        if (out === this._belichtungE) [so[0], so[1], so[2]] = out;
-        const he = this._himmelE || (this._himmelE = [0, 0, 0]);
-        let himmel = this._himmelsBestrahlung(he);
-        const A = st.atmoLut;
-        const F = A && A.tafelFlug;
-        if (
-            !himmel &&
-            F &&
-            F.stufe === Math.round(A.U.hKm.value * 10) &&
-            Math.abs(Math.log(A.mediumBeta / F.medium)) <=
-                AnazhRealm.ATMO_LUT.flug * AnazhRealm.ATMO_LUT.mediumStufe + 1e-9
-        )
-            himmel = this._himmelsBestrahlung(he, true);
-        if (!himmel) return null;
-        out[0] += himmel[0];
-        out[1] += himmel[1];
-        out[2] += himmel[2];
-        return out;
+        if (dir.lengthSq() > 0) dir.normalize();
+        return Object.assign(r, { anker: EA, stufen, o });
     }
 
     // Das Ambient der Nacht (`_dayNightApplyAmbient`, 0,04 × nacht samt Gefühls-Zuschlag) fiel in licht-eine-skala: eine Zahl
@@ -5585,7 +5548,8 @@ _stammZonen(AnazhRealm, [AnazhRealm_bild_himmel]);
 // Gesetzes an 55 Orten, 220² an 54, 192² an 52, 128² an 51 — der Ring-Stoff trägt 16 von 16 Texturen, den Boden liest er
 // darum aus der Karte, nie aus dem Gitter. Der Lichtmesser der Kamera führt hier keine eigene Messung mehr (laub-messer: bis
 // dahin 4 × 8 Strahlen der unteren Bildhälfte auf die Ebene unter dem Auge, der Grat auf der CPU nachgerechnet, die Höhen des
-// Gitters dazu als Float32 im Main, 2,25 MB) — er liest die Sicht des Bildes (`_bildSonnenSicht`).
+// Gitters dazu als Float32 im Main, 2,25 MB); seit licht1 (8.12.) misst er gar nicht — die Blende ist eine Funktion von Uhr,
+// Himmel und Ort (`_lichtDerKarte`, welt-licht `belichtungDerStunde`).
 AnazhRealm.HORIZONT_KARTE = Object.freeze({
     gitter: 768,
     karte: 320,
@@ -5818,9 +5782,6 @@ AnazhRealm.MOONLIGHT = __weltLicht.MOONLIGHT; // welt-licht.js: der Hue aus `ATM
 // 256×64 und Ψ_ms 32×32 je Medium, die Himmels-Sicht 192×108 je Stufe der Sonne, die Umgebung 128×64 (Equirekt, PMREM).
 // mediumStufe: die Stufe des Mediums im Logarithmus der Extinktion (`_atmoMediumJetzt`) — 2 % halten den Zenit-Durchlass
 // der klaren Luft (Aerosol-Tiefe 0,18) unter einer 8-bit-Stufe; ein Übergang klar → Sturm (Faktor 13) sind 130 Stufen.
-// flug: so viele Stufen darf das Medium wandern, solange die Tafel im Flug ist (`_waagrechtIrradianz`) — der steilste Anstieg im
-// Zug klar → Regen (β ×1,13 je Sekunde, 6 Stufen) bleibt eine Sekunde darunter, der Himmel je E0 folgt ihm mit ≤ β^0,62:
-// 8 Stufen sind ≤ 10 % am Himmel, am Mittag ≤ 0,02 EV an der Karte.
 AnazhRealm.ATMO_LUT = __weltLicht.ATMO_LUT; // welt-licht.js — die Größen und Schritte der Tafeln (`atmoTafeln`)
 // DER BODEN DER ATMOSPHÄRE (D3): die gemessene Welt-Albedo (linear) — das Mittel aus Laub und Wald-Boden der Albedo-Tafel
 // (spec/farbe/albedo-tafel.json, ist.welt; `werkbank albedo --tafel`), nie ein Grau 0,3. Er trägt die untere Hälfte der EINEN
@@ -5848,7 +5809,9 @@ AnazhRealm.LEGACY_LICHT = __weltLicht.LEGACY_LICHT; // welt-licht.js — π
 // Stufen 3,14 EV darunter bei Luma 44; die Dämmerung fällt 1,3 Stufen über 30° — unter 0,1 EV je 0,72° Sonne auch im Fuß der
 // Kurve (6,25·x²), wo das Bild doppelt so steil fällt wie die Stufe. Das Nacht-Auge der Post-Kette (der Kanal `tag`) steht
 // ganz im letzten Anker der Tag-Achse (`GRENZGROESSE`: astronomische Nacht −18°).
-AnazhRealm.BELICHTUNG = __weltLicht.BELICHTUNG; // welt-licht.js — kurve Neutral · zielKarte 0,22 · min 0,05 · steigung 0,75 · gleitung [12, 8] · stufen [10, −0,87] [−20, −2,17]
+AnazhRealm.BELICHTUNG = __weltLicht.BELICHTUNG;
+// DIE LEERE TAFEL (licht1 8.12.): der Null-Renderer malt keinen Himmel (Lehre 16) — die Karte trägt dort die Sonne allein (`_lichtDerKarte`)
+AnazhRealm.TAFEL_LEER = Object.freeze({ W: 3, werte: new Float32Array(9) }); // welt-licht.js — kurve Neutral · zielKarte 0,22 · min 0,05 · steigung 0,75 · gleitung [12, 8] · stufen [10, −0,87] [−20, −2,17]
 // Mindestabstand zwischen zwei Neuzeichnungen der Umgebung (PMREM) in WELT-Zeit (`spielZeit`, ms). E0 und Tönung zeichnen sie
 // nicht mehr neu (`_umgebungLicht`), es bleiben Sonne, Mond, Medium und Höhe des Auges. Bis w4-licht-uhr 6 000 ms Wanduhr: der
 // Himmel je Einheit E0 wächst im Übergang klar → Regen mit dem Medium (0,163 → 0,335, etwa β^0,35), die Umgebung zog ihm in

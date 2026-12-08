@@ -30,7 +30,7 @@
 //       (D3-2, `S0_NACHT`): derselbe Boden ohne das Feuer um Mitternacht ist lesbar (Luma am Gesetz: Licht je Albedo, abgesoffen).
 //       Selbsttest: der Wurf auf dunkles Korn (am Fleck unter der Soll, am Gesetz darüber), der Bruch von z637 (Licht −4 %) und die
 //       Kamera der Nacht 2 Stufen tiefer (seit licht.K1 trägt sie die Nacht, nicht das Sternen-Licht). Dazu DER HIMMEL FOLGT DEM SPRUNG (K10, `himmelProbe`): nach Mittag und Mitternacht über
-//       den Pfad des Spielers trägt die Umgebung den Himmel des Orts (`_himmelsBestrahlung`). Selbsttest: der Maler taub.
+//       den Pfad des Spielers trägt die Umgebung den Himmel des Orts (`_lichtDerKarte`). Selbsttest: der Maler taub.
 //       Die Dämmerung und die Belichtung über den Tag urteilt die Tag-Achse auf der Karte (gate:tag-achse:echt). Dazu DAS
 //       BODEN-PROGRAMM (`S0_MS`): seine Pipeline entstand asynchron; seine Größe (`S0_ZEICHEN`) und die Zeit sind Auskunft.
 //
@@ -169,7 +169,7 @@ async function s4Probe(page, station, schein) {
 // das Auge 2 m vor dem Feuer. Gezählt wird jedes Licht ≤ 10 m um das Feuer, das ein Stoff liest — ein Punktlicht der Szene mit
 // Stärke oder ein Platz des Licht-Pools mit Stärke (`_leuchtPool`) —, einmal mit „Klang: AUS" (der Standard), einmal mit Klang;
 // dazu die Bestrahlung des Pools in 2 m (das EINE Gesetz fachwerk `lichtAbfall`, lineare Farbe nach Luminanz) gegen die der Nacht
-// selbst (`_waagrechtIrradianz`, dieselbe, die die Belichtung liest) und die Fenster-Glut des Zeitplans um Mitternacht und
+// selbst (`_lichtDerKarte`, dieselbe, die die Belichtung liest) und die Fenster-Glut des Zeitplans um Mitternacht und
 // Mittag (`atmoUniforms.fensterGlut`). DIE KLASSE (K11 Runde 2): JEDER beleuchtete Stoff trägt den Pool — der Zensus der Bauer
 // im Stamm (keine Methode baut einen beleuchteten Stoff ohne Knoten) UND jedes beleuchteten Stoffs der Szene
 // (`userData.lichtPool`); EIN Punktlicht-Gesetz (`_lichtPlatz`, der Rumpf des Pools, ruft `_punktLichtBrdf`, kein anderer, kein Szenen-Licht); die
@@ -184,7 +184,7 @@ const S0_LICHT_M = 10; // der Umkreis der gezählten Lichter um das Feuer
 // warmes Licht den Platz auf 2–5 lx, der Rest bleibt im Mondlicht bei 0,1–0,3 lx (2 lx gegen 0,2 lx)
 const S0_E2_NACHT = 10;
 // am Feuer (der Schuss aus 2 m, der Boden um die Glut im Bild) schließt die Blende gegen dieselbe Nacht ohne das Feuer mindestens so
-// viele Stufen (`_poolAmBild`, sonnenbahn 2; bis dahin unter der Laterne am Auge, nacht-lichter: Radeon 0432dd70 1,22 Stufen, k
+// viele Stufen (`_poolAmOrt`, sonnenbahn 2; bis dahin unter der Laterne am Auge, nacht-lichter: Radeon 0432dd70 1,22 Stufen, k
 // 52 802 → 22 675 — die Kurve der Belichtung steigt mit 0,75 je Stufe Licht; der Messer ohne Pool: 0 Stufen)
 const S0_MESSER_EV = 1.0;
 // DER POOL WIEGT IN JEDER DUNKLEN NACHT GLEICH (belichtung-daemmerung): der Pool, den der Messer am Bild des Feuers liest, unter
@@ -345,7 +345,7 @@ async function s0Probe(page, station, schein) {
                     const lum = luma709(p.farbe);
                     e2 += p.staerke * ab * lum;
                 }
-                const en = r._waagrechtIrradianz([0, 0, 0]);
+                const en = (r._lichtDerKarte() || {}).himmelE || [0, 0, 0];
                 const nacht = luma709(en);
                 // vier Ziffern, nie drei Stellen hinter dem Komma (w28-pop-treue): beide stehen in Welt-Einheiten um 1e-5, auf
                 // drei Stellen lasen sie 0 und 0 — die Prüfung „≥ 10× die Nacht" las 0 ≥ 0 und war blind
@@ -386,7 +386,7 @@ async function s0Probe(page, station, schein) {
             uhr(0);
             await takt(45);
             const nachtL = laterneAn();
-            // DER MESSER LIEST DEN POOL AM BODEN DES BILDS (sonnenbahn 2, `_poolAmBild`): der Null-Renderer zeichnet keinen Boden, den
+            // DER MESSER LIEST DEN POOL AM BODEN DES BILDS (sonnenbahn 2, `_poolAmOrt`): der Null-Renderer zeichnet keinen Boden, den
             // der Messer läse — sein Urteil fährt im Licht-Lauf (`--licht`, S0 MESSER: die Belichtung des Schusses mit und ohne Feuer)
             uhr(0.5);
             await takt(45);
@@ -1086,7 +1086,7 @@ async function s0BodenMessung({ hw, selbst, n }) {
 // DER HIMMEL FOLGT DEM SPRUNG (K10, die Nacht der Gasse): die Uhr springt über den Pfad des Spielers (`setTimeOfDay`, sein Satz
 // „nacht") — EIN Anwenden des Tags (`_applyDayNightToScene`) später trägt die Himmels-Umgebung (die IBL jedes Stoffs, ihre
 // Lesung `_himmelsIrradianz`) die Bestrahlung des Himmels, der jetzt gilt: den Himmel des Orts, den die Belichtung und das Wasser
-// synchron lesen (`_himmelsBestrahlung`, S7). Seit D3 lebt der Himmel auf der GPU und kommt EINE Lesung nach der Malung
+// synchron lesen (`_lichtDerKarte`, S7). Seit D3 lebt der Himmel auf der GPU und kommt EINE Lesung nach der Malung
 // auf die CPU (`state._skyEnvLesung`) — die Probe misst darum im Bild-Lauf (der Null-Renderer malt keinen Himmel, Lehre 16): sie
 // wartet auf die Lesung, die der Sprung angestoßen hat; malt der Maler nicht, bleibt die Lesung der vorigen Stunde stehen.
 // Morgen als Ausgang (frisch gemalt), dann Mittag, dann sofort Mitternacht (die zweite Malung liegt in der Raten-Drossel).
@@ -1225,7 +1225,7 @@ async function himmelProbe(page, schein) {
                 }
                 const env = r._himmelsIrradianz();
                 const sprung = env ? Math.PI * lum(env.oben) : 0;
-                const ort = lum(r._himmelsBestrahlung([0, 0, 0]));
+                const ort = lum((r._lichtDerKarte() || {}).himmelE || [0, 0, 0]);
                 const ziffern = (x) => +x.toPrecision(4);
                 const sonneGelesen = r._dayNightSunDirection(r._sonnenWinkel(s.timeOfDay));
                 if (sonneGelesen.distanceTo(sonneGemalt) > 1e-6)
@@ -1689,7 +1689,7 @@ async function lichtLauf() {
                             alt.call(this);
                             for (const u of this.state.atmoUniforms.lichtLage) u.value.w = 0;
                         };
-                    // DIE NACHT OHNE DAS FEUER auch für den Messer (sonnenbahn 2, `_poolAmBild`): der Schuss löscht JEDEN Platz des
+                    // DIE NACHT OHNE DAS FEUER auch für den Messer (sonnenbahn 2, `_poolAmOrt`): der Schuss löscht JEDEN Platz des
                     // Pools im Bild (oben: jede `lichtLage` w 0 — Feuer, Esse, Tor, Laterne), der Messer liest denselben leeren Pool
                     // (`_leuchtQuellen` ohne Quelle). Bis hier war der Messer dem Feuer unter dem Auge blind, die Uniforms allein trugen
                     // es; ein Messer, der nur das Feuer verlor, las Esse (5,7 m) und Tor im leeren Bild: k 35 017, die Nacht am Gesetz 1,55
@@ -1698,7 +1698,7 @@ async function lichtLauf() {
                         if (r._leuchtPool) r._leuchtPool.t = -Infinity;
                     }
                     // der Schein des Messers: er liest den Pool am Boden des Bilds nicht (der Messer des Himmels allein)
-                    if (schein === "messer") r._poolAmBild = (w, aus) => ((aus[0] = w[0]), (aus[1] = w[1]), (aus[2] = w[2]), aus);
+                    if (schein === "messer") r._poolAmOrt = (w, aus) => ((aus[0] = w[0]), (aus[1] = w[1]), (aus[2] = w[2]), aus);
                     // der Schein der Kamera: die Stufen der 18-%-Karte 2 tiefer (`_belichtungStufen`, das EINE Glied der Kamera) —
                     // die Uhr unten wendet die Belichtung an (`_dayNightApplyBelichtung`)
                     const AR = AnazhRealm;
@@ -1904,7 +1904,7 @@ async function lichtLauf() {
                             if (r._leuchtPool) r._leuchtPool.t = -Infinity;
                         }
                         if (halten) r._blendeBestellen(null);
-                        if (schein === "messer") delete r._poolAmBild;
+                        if (schein === "messer") delete r._poolAmOrt;
                         if (schein === "tag" || schein === "farbe") {
                             delete r._applyDayNightToScene;
                             r._applyDayNightToScene();
@@ -2150,7 +2150,7 @@ async function lichtLauf() {
                         poolKnoten: (() => {
                             const [K, e0] = [AnazhRealm.BELICHTUNG.nachtRefE, r._poolE];
                             if (!(K > 0)) return null;
-                            r._poolAmBild([K, K, K], [0, 0, 0]);
+                            r._poolAmOrt([K, K, K], [0, 0, 0]);
                             const e = r._poolE;
                             r._poolE = e0;
                             return typeof e === "number" ? +e.toPrecision(4) : null;
@@ -2245,7 +2245,7 @@ async function lichtLauf() {
                     ? null
                     : `S0 Messer: am Feuer schließt die Belichtung ${ev.toFixed(2)} Stufen gegen die Nacht ohne es (k ${mit.belichtung} ` +
                       `gegen ${ohne.belichtung}, Pool am Boden des Bilds ${mit.poolE} aus ${mit.punkteN} Punkten; Soll ≥ ${S0_MESSER_EV}) — ` +
-                      "der Lichtmesser liest den Pool am Boden des Bilds nicht (`_poolAmBild` in `_belichtungAusLicht`)",
+                      "der Lichtmesser liest den Pool am Boden des Bilds nicht (`_poolAmOrt` in `_belichtungAusLicht`)",
             nacht:
                 nachtEv == null
                     ? "S0 Messer: der Pool am Bild des Feuers fehlt unter dem Himmel der Stunde oder unter der Nacht der REF " +
@@ -2254,7 +2254,7 @@ async function lichtLauf() {
                       ? null
                       : `S0 Messer: der Pool des Feuers wiegt unter dem Himmel der Stunde ${mit.poolE}, unter dem Himmel der Nacht der REF ` +
                         `${mit.poolKnoten} — ${nachtEv.toFixed(2)} Stufen (Soll ± ${S0_MESSER_NACHT_EV}): der Messer wiegt die Leuchten gegen das Dunkel ` +
-                        "des Himmels, in der Nacht ohne Mond brennt der beleuchtete Boden aus (`_poolAmBild`: der Bezug seines Fensters, " +
+                        "des Himmels, in der Nacht ohne Mond brennt der beleuchtete Boden aus (`_poolAmOrt`: der Bezug seines Fensters, " +
                         "`BELICHTUNG.nachtRefE`)",
         };
     };
@@ -2512,7 +2512,7 @@ async function lichtLauf() {
             `  SELBSTTEST S0 NACHT (die Sicht des Mondes): ${sichtGetroffen ? `getroffen — ohne Mond-Sicht „${ohneSicht[0].split(" — ")[0]}“ · schwarz 8 % im Licht → ROT · schwarz 8 % allein im Schatten grün`: "BLIND " + JSON.stringify([ohneSicht, imLicht, imSchatten])}`
         );
         const mm = messerUrteil(ergebnis.messer, nacht);
-        const messerGetroffen = !!mm.befund && /`_poolAmBild`/.test(mm.befund) && mm.ev != null;
+        const messerGetroffen = !!mm.befund && /`_poolAmOrt`/.test(mm.befund) && mm.ev != null;
         console.log(
             `  SELBSTTEST S0 MESSER (der Messer blind für den Pool am Boden des Bilds): ${messerGetroffen ? "getroffen — " + mm.befund.split(" (k ")[0] : "BLIND " + JSON.stringify(mm)}`
         );
@@ -2524,7 +2524,7 @@ async function lichtLauf() {
             messerUrteil({ belichtung: T0.k, poolE: T0.poolKnoten, poolKnoten: T0.poolKnoten, punkteN: T0.n }, { belichtung: T0.kNacht }),
             messerUrteil({ belichtung: T0.k, poolE: T0.poolE, poolKnoten: null, punkteN: T0.n }, { belichtung: T0.kNacht }),
         ];
-        const messerNachtGetroffen = !!sternU.nacht && /`_poolAmBild`.*`BELICHTUNG\.nachtRefE`/.test(sternU.nacht) && knotenU.nacht === null && /blind/.test(blindU.nacht || "");
+        const messerNachtGetroffen = !!sternU.nacht && /`_poolAmOrt`.*`BELICHTUNG\.nachtRefE`/.test(sternU.nacht) && knotenU.nacht === null && /blind/.test(blindU.nacht || "");
         console.log(
             `  SELBSTTEST S0 MESSER (der Pool gewogen gegen das Sternen-Licht): ${messerNachtGetroffen ? "getroffen — " + sternU.nacht.split(" (Soll")[0] + " · an der Nacht der REF gewogen grün · ohne Lesung blind" : "BLIND " + JSON.stringify([sternU.nacht, knotenU.nacht, blindU.nacht])}`
         );

@@ -21,11 +21,10 @@ var __weltLicht = (function () {
     // die Umgebung 128×64 (Equirekt, PMREM).
     // mediumStufe: die Stufe des Mediums im Logarithmus der Extinktion (`_atmoMediumJetzt`) — 2 % halten den Zenit-Durchlass
     // der klaren Luft (Aerosol-Tiefe 0,18) unter einer 8-bit-Stufe; ein Übergang klar → Sturm (Faktor 13) sind 130 Stufen.
-    // flug: so viele Stufen darf das Medium wandern, solange die Tafel im Flug ist (`_waagrechtIrradianz`) — der steilste Anstieg im
-    // Zug klar → Regen (β ×1,13 je Sekunde, 6 Stufen) bleibt eine Sekunde darunter, der Himmel je E0 folgt ihm mit ≤ β^0,62:
-    // 8 Stufen sind ≤ 10 % am Himmel, am Mittag ≤ 0,02 EV an der Karte.
     const ATMO_LUT = Object.freeze({
         mediumStufe: 0.02,
+        // flug: kein Leser mehr (licht1 8.12.: die Tafel im Flug trägt jede Stunde, `_lichtDerKarte`) — die Zahl bleibt, bis welt-licht
+        // das nächste Mal kalt landet (ein geänderter Wert der Tafel lädt jede Welt neu); offen an planet.kosmos.himmelsmechanik#1
         flug: 8,
         durchlass: Object.freeze([256, 64]),
         mehrfach: Object.freeze([64, 32]),
@@ -1468,6 +1467,14 @@ var __weltLicht = (function () {
     // abgelegt 1,4e-2 bei −3° · 1,7e-3 bei −10,6° · 8,6e-4 bei −15,9°) —, danach teilt der Leser das Maß an SEINER Sonnenhöhe zurück.
     const TAFEL_BODEN = 2 ** -24;
     function bestrahlung(T, U, out) {
+        const [m, n, t] = [U.mondE.value, U.nachtE.value, U.toenung.value];
+        const q = { sonneY: U.sonne.value.y, mondY: U.mond.value.y, licht: U.licht.value, sonneE: U.sonneE.value, mondE: [m.x, m.y, m.z], nachtE: [n.x, n.y, n.z], toenung: [t.x, t.y, t.z], grau: U.grau.value }; // prettier-ignore
+        return bestrahlungWerte(T, q, out);
+    }
+    // DIESELBE BESTRAHLUNG AUS ZAHLEN (licht1 8.12.): die Quellen `q` der Stunde ({ sonneY, mondY, licht, sonneE, mondE [3], nachtE [3],
+    // toenung [3], grau } — `tafelQuellen` rechnet sie aus Uhr und Himmel) statt aus den Uniforms; die Uniform-Gestalt oben reicht sie
+    // durch, Bit für Bit dieselbe Rechnung
+    function bestrahlungWerte(T, q, out) {
         const W = T.W,
             w = T.werte;
         const lies = (mu, c) => {
@@ -1478,19 +1485,10 @@ var __weltLicht = (function () {
             const b = Math.max(0, w[(i + 1) * 3 + c]) + TAFEL_BODEN;
             return Math.max(0, a * (b / a) ** f - TAFEL_BODEN) / tafelMass(mu);
         };
-        const ms = U.sonne.value.y,
-            mm = U.mond.value.y;
-        const m = U.mondE.value,
-            n = U.nachtE.value,
-            t = U.toenung.value;
-        for (let c = 0; c < 3; c++) {
-            const k = c === 0 ? "x" : c === 1 ? "y" : "z";
-            out[c] =
-                U.licht.value *
-                t[k] *
-                (U.sonneE.value * lies(ms, c) + m[k] * lies(mm, c) + n[k] * w[(W - 1) * 3 + c]);
-        }
-        return bestrahlungTon(himmelGrau(out, U.grau.value));
+        const [ms, mm, m, n, t] = [q.sonneY, q.mondY, q.mondE, q.nachtE, q.toenung];
+        for (let c = 0; c < 3; c++)
+            out[c] = q.licht * t[c] * (q.sonneE * lies(ms, c) + m[c] * lies(mm, c) + n[c] * w[(W - 1) * 3 + c]);
+        return bestrahlungTon(himmelGrau(out, q.grau));
     }
 
     // DIE UMGEBUNG DER STOFFE (material.K4) — EIN Gesetz der Welt und der Bühne: der Himmel, den jeder Standard- und Physical-Stoff
@@ -1995,6 +1993,138 @@ var __weltLicht = (function () {
         if (m.transparent && m.opacity < 1 && !m.forceSinglePass) durchsicht(m, m.opacity);
     }
 
+    // DIE BELICHTUNG IST EINE FUNKTION DER UHR (licht1 8.12., Schöpfer 7.12.: „jeder ort, eine funktion aus zeit, universum der aktuellen
+    // welt, und durchgeführte änderungen durch spieler … eine rechnung, nicht hunderte parallele“; Prüfstein: nach einem Sprung der Uhr
+    // steht das erste Bild wie kalt geladen). Welt und Bühne rechnen den Stand des Lichts, die Quellen der Tafeln und die Blende der
+    // Kamera mit DENSELBEN drei reinen Funktionen — Eingänge sind nur Uhr, Himmel (Bahn und Licht des Wetters), die Bestrahlungs-Tafel
+    // (ein Gedächtnis je Medium, ihr Schlüssel trägt Luft und Höhe) und der Ort (die Leuchten am Auge, der Raum). Der Messer ist ein
+    // Lichtmesser mit Kalotte im Freien, wie die REF misst (spec/farbe/tag-ref.json: USNO Circular 171, waagrechte Fläche unter klarem
+    // Himmel) und wie die Profis eichen (Lagarde, de Rousiers 2014, „Moving Frostbite to PBR“ §4.4: Sonne 100 000 lx + Himmel
+    // 20 000 lx bei f/16 1/125 s ISO 100 — EV100 15). Bis hier las die Welt die Sicht der Sonne aus dem Bild davor (`_bildSonnenSicht`)
+    // und die Leuchten über die Punkte der letzten Lesung: nach jedem Sprung trug das erste Bild die Blende des Bilds davor.
+    // DER STAND DES LICHTS der Stunde `uhr` (0 Mitternacht · 0,5 Mittag) unter dem Himmel `himmel` ({ bahn, licht } der Welt, ohne ihn
+    // der Ort der Bühne in klarer Luft) in der Höhe `hKm` des Auges: Licht des Wetters, Bahn, Sonne, Mond, Tag-Achse, Medium, Durchlass
+    // und das Richtlicht (über dem Horizont die Sonne, darunter der Mond) — rein, ohne THREE.
+    function lichtDerStunde(uhr, himmel, hKm = 0.001) {
+        const [G, AR] = [KERN.ATMO_GESETZ, KERN.ATMO_RECHNUNG];
+        const L = himmelLicht(himmel, G);
+        const bahn = himmelBahn(himmel);
+        const winkel = sonnenWinkel(uhr);
+        const s = sonnenRichtung(winkel, bahn);
+        const m = mondRichtung(winkel, bahn);
+        const achse = tagAchse(s[1]);
+        const M = AR.medium(G, L.beta, ATMO_BODEN);
+        const N = ATMO_LUT.schritte.durchlass;
+        const a = AR.sonne(G, M, hKm, s[1], N, [0, 0, 0]);
+        // DAS RICHTLICHT wie das der Welt (bild-himmel `_dayNightApplyDirectionalLight`): über dem Horizont die Sonne — E0 · Durchlass
+        // · der Anteil durch die Decke, × die Farbe des Tints —, darunter der MOND: seine Richtung, sein Licht (`MOONLIGHT`) × Licht
+        // und Decke des Wetters × sein Durchlass relativ zum Zenit (`_mondDurchlass`) × seine Phase. Bis hier trug die Bühne nur die
+        // Sonne: in der Nacht stand ihr Richtlicht unter dem Horizont, unter der Belichtung der Nacht strahlte das Werk weiß
+        const lum = (t) => 0.2126 * t[0] + 0.7152 * t[1] + 0.0722 * t[2];
+        const zenit = lum(AR.durchlass(M, hKm, 1, N, [0, 0, 0]));
+        const richt =
+            s[1] >= 0
+                ? { dir: s, col: [a.col.r * L.farbe[0], a.col.g * L.farbe[1], a.col.b * L.farbe[2]], staerke: L.e0 * a.lum * L.direkt }
+                : {
+                      dir: m,
+                      col: [a.col.r, a.col.g, a.col.b],
+                      staerke:
+                          MOONLIGHT.intensity *
+                          L.lichtMul *
+                          L.direkt *
+                          (zenit > 0 ? lum(AR.durchlass(M, hKm, m[1], N, [0, 0, 0])) / zenit : 0) *
+                          mondPhasenLicht(s, m),
+                  };
+        return { uhr, himmel, L, M, bahn, s, m, achse, a, richt, nacht: !(achse.nacht === 0 && achse.daemmerung === 1) };
+    }
+    // DIE QUELLEN DER TAFELN der Stunde (`J` aus `lichtDerStunde`) in der Einheit der Tafeln, wie `tafelLicht` sie in die Uniforms legt:
+    // E0, der Mond (`MOONLIGHT` × Licht des Wetters × Phase), das Sternen-Licht (`nachtHimmel`) + die Lichtglocke `glocke` (rgb) —
+    // → `q` für `bestrahlungWerte`
+    function tafelQuellen(J, glocke = [0, 0, 0]) {
+        const mi = MOONLIGHT.intensity * J.L.lichtMul * mondPhasenLicht(J.s, J.m);
+        const sw = nachtHimmel(J.achse);
+        const u = tafelEinheit(J.L.e0, J.s[1], J.m[1]);
+        const mond = [MOONLIGHT.r * mi, MOONLIGHT.g * mi, MOONLIGHT.b * mi];
+        const nacht = [STERNENLICHT.r * sw + glocke[0], STERNENLICHT.g * sw + glocke[1], STERNENLICHT.b * sw + glocke[2]];
+        return { sonneY: J.s[1], mondY: J.m[1], licht: u, sonneE: J.L.e0 / u, mondE: mond.map((x) => x / u), nachtE: nacht.map((x) => x / u), toenung: [...J.L.toenung], grau: J.L.grau }; // prettier-ignore
+    }
+    // DIE BLENDE DER STUNDE (rein): `o` = { uhr, himmel, hKm, tafel ({ W, werte }, die Bestrahlungs-Tafel des Mediums), anker (E der Karte
+    // unter der Zenit-Sonne, `belichtungAnker`), glocke, leuchten (rgb der Leuchten am Ort auf der waagrechten Karte, oder null), raum
+    // ({ D, feld } unter einer Decke, sonst null), stufen (das Glied der Kamera, sonst `belichtungStufen`), licht (ein schon gerechnetes
+    // `lichtDerStunde`) } → { J, himmelE, sonneE, E (rgb, Welt-Einheiten), k (die Belichtung) }. Die Sonne zählt mit dem Sinus ihrer
+    // Höhe auf der waagrechten Karte, ganz (die Kalotte steht im Freien); im Raum liest der Messer den Himmel allein und die Blende
+    // öffnet um das Gesetz des Raums (`belichtungRaum`).
+    function belichtungDerStunde(o) {
+        const J = o.licht || lichtDerStunde(o.uhr, o.himmel, o.hKm);
+        const himmelE = bestrahlungWerte(o.tafel, tafelQuellen(J, o.glocke), [0, 0, 0]);
+        const I = J.richt.staerke * Math.max(0, J.richt.dir[1]);
+        const sonneE = J.richt.col.map((c) => c * I);
+        const E = himmelE.map((x, c) => x + sonneE[c]);
+        const l = o.leuchten;
+        const mit = (x) => (l ? x.map((v, c) => v + l[c]) : x);
+        const D = o.raum ? o.raum.D : null;
+        const hi = lumaVon(himmelE);
+        const raum = D == null ? 1 : Math.max(1, belichtungRaum(1, hi, D * hi, o.raum.feld || 0, BELICHTUNG));
+        const k = belichtung(mit(D == null ? E : himmelE), o.anker, J.s[1], o.stufen) * raum;
+        return { J, himmelE, sonneE, E, k };
+    }
+    // DIE FAHRT DER UHR GEGEN DIE REF (rein; das Studio bild zeigt sie als Zeile): `n` Stunden der Uhr unter `o` (wie `belichtungDerStunde`),
+    // je Stunde die Sonnenhöhe, E in lx und die Belichtung k neben der Belichtung, die DASSELBE Gesetz der Kamera an der gemessenen
+    // Beleuchtungsstärke der REF bei derselben Sonnenhöhe stellt (`ref.zeilen` [Grad, lx, …], log-linear in der Höhe) — die Abweichung
+    // in EV (log2 k ÷ k_REF, + = die Kamera offener als unter der REF) und der Gang je Schritt. → { zeilen [[uhr, h°, lx, k, ev, evRef, Δ]],
+    // maxAbw (an den gemessenen Zeilen der REF, `punkte` [[Grad, lx REF, lx, Δ]]), maxStunde (an den Stunden), maxGang }
+    function belichtungFahrt(o, ref, n = 24) {
+        const R = [...ref.zeilen].sort((a, b) => b[0] - a[0]);
+        const luxBei = (h) => {
+            if (h >= R[0][0]) return R[0][1];
+            for (let i = 1; i < R.length; i++)
+                if (h >= R[i][0]) {
+                    const t = (h - R[i][0]) / (R[i - 1][0] - R[i][0]);
+                    return 10 ** (Math.log10(R[i][1]) + t * (Math.log10(R[i - 1][1]) - Math.log10(R[i][1])));
+                }
+            return R[R.length - 1][1];
+        };
+        const zeilen = [];
+        let [maxAbw, maxGang, vor] = [0, 0, null];
+        for (let i = 0; i < n; i++) {
+            const uhr = i / n;
+            const r = belichtungDerStunde(Object.assign({}, o, { uhr, licht: null }));
+            const e = r.J.s[1];
+            const h = (Math.asin(Math.max(-1, Math.min(1, e))) * 180) / Math.PI;
+            const eRef = luxBei(h) / EINHEIT_LX;
+            const kRef = belichtung([eRef, eRef, eRef], o.anker, e, o.stufen);
+            const [ev, evRef] = [Math.log2(r.k), Math.log2(kRef)];
+            const d = ev - evRef;
+            maxAbw = Math.max(maxAbw, Math.abs(d));
+            if (vor != null) maxGang = Math.max(maxGang, Math.abs(ev - vor));
+            vor = ev;
+            zeilen.push([uhr, h, lumaVon(r.E) * EINHEIT_LX, r.k, ev, evRef, d]);
+        }
+        // DAS URTEIL AN DEN GEMESSENEN PUNKTEN DER REF (nie an ihrer Zwischenrechnung: zwischen −20° und −90° trägt sie nur zwei Zeilen,
+        // der Mond dazwischen folgt dem Sinus seiner Höhe, nicht dem Logarithmus): je Zeile, deren Höhe die Bahn erreicht, die Uhr dieser
+        // Höhe zwischen Mitternacht und Mittag (halbiert, die Sonne steigt dort) — die Belichtung dort gegen die der Zeile
+        const bahn = himmelBahn(o.himmel);
+        const hBei = (uhr) => (Math.asin(Math.max(-1, Math.min(1, sonnenRichtung(sonnenWinkel(uhr), bahn)[1]))) * 180) / Math.PI;
+        const [hu, ho] = [hBei(0), hBei(0.5)];
+        const punkte = [];
+        let maxPunkt = 0;
+        for (const [g, lx] of R) {
+            if (!(g > hu && g < ho)) continue;
+            let [a, b] = [0, 0.5];
+            for (let i = 0; i < 40; i++) {
+                const m = (a + b) / 2;
+                if (hBei(m) < g) a = m;
+                else b = m;
+            }
+            const r = belichtungDerStunde(Object.assign({}, o, { uhr: (a + b) / 2, licht: null }));
+            const eRef = lx / EINHEIT_LX;
+            const d = Math.log2(r.k) - Math.log2(belichtung([eRef, eRef, eRef], o.anker, r.J.s[1], o.stufen));
+            maxPunkt = Math.max(maxPunkt, Math.abs(d));
+            punkte.push([g, lx, lumaVon(r.E) * EINHEIT_LX, d]);
+        }
+        return { zeilen, maxAbw: maxPunkt, maxStunde: maxAbw, maxGang, punkte };
+    }
+
     // DIE BÜHNE DER WELT (studios.K4, w12-studio-buehne — Studio = Modus der Welt-Engine): ein Studio zeichnet sein Werk im Licht
     // der Welt. Dieselbe Luft (der Kern: `ATMO_GESETZ`, klares Medium über dem Boden `ATMO_BODEN`), dieselben Tafeln
     // (`atmoTafeln`), dieselbe Sonne (E0 · Durchlass, `ATMO_RECHNUNG.sonne`), dieselbe Umgebung (`umgebungZeichnen` und
@@ -2056,37 +2186,8 @@ var __weltLicht = (function () {
         // hier trug die Klasse (Tag · Nacht) ihre eigene Tafel: jeder Wechsel über die Dämmerung (ab Sonne −2,2°) baute die Bühne
         // und jedes Programm neu, auf DERSELBEN GPU wie die Welt (an 4851 dreimal 5–7 s still, studio8), und die Nacht-Bühne stand
         // schwarz.
-        const rechnen = (uhr, himmel) => {
-            const L = himmelLicht(himmel, G);
-            const bahn = himmelBahn(himmel);
-            const winkel = sonnenWinkel(uhr);
-            const s = sonnenRichtung(winkel, bahn);
-            const m = mondRichtung(winkel, bahn);
-            const achse = tagAchse(s[1]);
-            const M = AR.medium(G, L.beta, ATMO_BODEN);
-            const N = ATMO_LUT.schritte.durchlass;
-            const a = AR.sonne(G, M, hKm, s[1], N, [0, 0, 0]);
-            // DAS RICHTLICHT wie das der Welt (bild-himmel `_dayNightApplyDirectionalLight`): über dem Horizont die Sonne — E0 · Durchlass
-            // · der Anteil durch die Decke, × die Farbe des Tints —, darunter der MOND: seine Richtung, sein Licht (`MOONLIGHT`) × Licht
-            // und Decke des Wetters × sein Durchlass relativ zum Zenit (`_mondDurchlass`) × seine Phase. Bis hier trug die Bühne nur die
-            // Sonne: in der Nacht stand ihr Richtlicht unter dem Horizont, unter der Belichtung der Nacht strahlte das Werk weiß
-            const lum = (t) => 0.2126 * t[0] + 0.7152 * t[1] + 0.0722 * t[2];
-            const zenit = lum(AR.durchlass(M, hKm, 1, N, [0, 0, 0]));
-            const richt =
-                s[1] >= 0
-                    ? { dir: s, col: [a.col.r * L.farbe[0], a.col.g * L.farbe[1], a.col.b * L.farbe[2]], staerke: L.e0 * a.lum * L.direkt }
-                    : {
-                          dir: m,
-                          col: [a.col.r, a.col.g, a.col.b],
-                          staerke:
-                              MOONLIGHT.intensity *
-                              L.lichtMul *
-                              L.direkt *
-                              (zenit > 0 ? lum(AR.durchlass(M, hKm, m[1], N, [0, 0, 0])) / zenit : 0) *
-                              mondPhasenLicht(s, m),
-                      };
-            return { uhr, himmel, L, M, bahn, s, m, achse, a, richt, nacht: !(achse.nacht === 0 && achse.daemmerung === 1) };
-        };
+        // der Stand des Lichts der Stunde ist die reine Funktion des Kerns (`lichtDerStunde`): die Welt liest dieselbe
+        const rechnen = (uhr, himmel) => lichtDerStunde(uhr, himmel, hKm);
         let J = rechnen(o.uhr == null ? 0.5 : o.uhr, o.himmel);
         // DER ANKER DER KAMERA IN DER KLAREN LUFT (wie die Welt, bild-himmel `_atmoTakt` `anker`): die Bestrahlungs-Tafel der klaren
         // Luft einmal in ihr eigenes Ziel (`rtAnker`), dann das Medium des Wetters in dieselben Uniforms — die Belichtung misst wie
@@ -2590,16 +2691,16 @@ var __weltLicht = (function () {
         // DIE BELICHTUNG DER STUNDE (je `lichtSetzen`, auf der Tafel, die steht): die waagrechte Fläche des Orts — die Sonne mit dem
         // Sinus ihrer Höhe und der Himmel der Tafel; Hemi und Ambient trägt der Tag nicht (die Tag-Achse oben: nacht 0)
         let [E, himmelE, hi] = [null, null, 0];
+        // DIE BLENDE DER STUNDE (licht1 8.12.): Himmel und Sonne der Karte und die Belichtung aus der reinen Funktion des Kerns
+        // (`belichtungDerStunde`) — dieselbe Rechnung, die die Welt liest; die Bühne reicht ihren Stand, ihre Tafel und ihren Anker
+        const derStunde = (zusatz) => belichtungDerStunde(Object.assign({ licht: J, tafel: A.tafel, anker: A.belichtung, glocke }, zusatz));
         const belichten = () => {
-            E = bestrahlung(A.tafel, U, [0, 0, 0]);
-            const I = staerkeKlar * Math.max(0, J.richt.dir[1]);
+            const r = derStunde();
+            E = r.E;
             // der Boden der Bühne unter derselben Bestrahlung (Himmel, Sonne ohne Wolke): seine Strahldichte für den Rückstrahl
             // (Lambert, E · Albedo / π), die Sonne darin unter dem Wurf (`lichtNachWurf`)
-            B.bestrahlung = [[...E], [sonne.color.r * I, sonne.color.g * I, sonne.color.b * I]];
+            B.bestrahlung = [[...r.himmelE], [...r.sonneE]];
             lichtNachWurf();
-            E[0] += sonne.color.r * I;
-            E[1] += sonne.color.g * I;
-            E[2] += sonne.color.b * I;
             B.tonStufen = tonStufenSetzen(J.s[1]); // die Stufen hinter dem Fuß der Kurve an der Stunde der Bühne (`tonKurve`)
             himmelE = B.bestrahlung[0];
             hi = lumaVon(himmelE);
@@ -2637,8 +2738,7 @@ var __weltLicht = (function () {
             // VOR DER ERSTEN LESUNG DER TAFEL (der Bau, das Erbe der Puffer) misst der Messer nichts: die Belichtung der Kamera bleibt
             // (im Erbe die des Texts davor, sonst keine), nur der Raum am Auge reist zur Lesung
             if (E == null) return (B.raumAmAuge = D == null ? null : D), (B.raumFeld = feld), false;
-            const raum = D == null ? 1 : Math.max(1, belichtungRaum(1, hi, D * hi, feld, BELICHTUNG));
-            B.belichtung = R.toneMappingExposure = belichtung(mitLeuchten(D == null ? E : himmelE), A.belichtung, J.s[1]) * raum;
+            B.belichtung = R.toneMappingExposure = derStunde({ leuchten, raum: D == null ? null : { D, feld } }).k;
             B.raumAmAuge = D == null ? null : D;
             B.raumFeld = feld;
             return B.belichtung !== vorher;
@@ -2688,6 +2788,10 @@ var __weltLicht = (function () {
             B.nacht = J.nacht;
             B.sonneY = J.s[1];
             himmelWerte(z);
+            // DIE BLENDE GILT IM ERSTEN BILD DER STUNDE (licht1 8.12.): sie ist eine Funktion der Uhr auf der Tafel des Mediums, die
+            // steht — bis hier setzte erst das Ende des Auftrags sie (nach Sicht, Umgebung, Tafel-Streifen und Wurf): die Fahrt der Uhr im
+            // Studio bild zeigte die Dämmerung um 4 h und 22 h unter der Blende der Stunde davor rosa ausgebrannt
+            if (A.tafel) belichten();
             return lichtAuftrag(0);
         };
         // → die Zusage des Lichts mit der Glocke `rgb` (nur ein Wechsel der Stufe legt einen Auftrag ab der Sicht; sonst null)
@@ -4271,6 +4375,11 @@ var __weltLicht = (function () {
         tafelAnker,
         tafelMass,
         bestrahlung,
+        bestrahlungWerte,
+        lichtDerStunde,
+        tafelQuellen,
+        belichtungDerStunde,
+        belichtungFahrt,
         umgebungLicht,
         himmelGrau,
         umgebungZeichnen,

@@ -1148,7 +1148,7 @@ function photometer(WL, k, n = 0) {
 // Sonne (das Richtlicht 0, der Rückstrahl der Sonne im Raum 0 über den EINEN Schreiber `_raumSonneTakt(0, …)`), die Blende beim
 // Licht des Raums bestellt (k draußen × 0,25 ÷ Raum-Licht: die Karte in der Mitte der Kurve, das Photometer teilt k). Gelesen der
 // Median der 5 × 5 Pixel der Mitte durch das Photometer: E innen = π · L ÷ 0,18 — gegen E außen, den Himmel auf der waagrechten
-// Karte aus der EINEN Quelle der Beleuchtungsstärke (`_waagrechtIrradianz` bei Richtlicht 0; die Eichung der Tag-Achse liest dieselbe). Dazu je Raum die Zahl des
+// Karte aus der EINEN Quelle der Beleuchtungsstärke (`_lichtDerKarte`, der Himmel waagrecht; die Eichung der Tag-Achse liest dieselbe). Dazu je Raum die Zahl des
 // Gesetzbuchs (fachwerk `raumLicht`, D) und der Boden vor dem Haus (`raumBoden`, g). Danach das Licht der Stunde wieder ganz.
 function tageslichtQuotient(o = {}) {
     return (async () => {
@@ -1205,8 +1205,8 @@ function tageslichtQuotient(o = {}) {
                     for (let x = W / 2 - 2, i; x <= W / 2 + 2; x++) L.push(Ph.cd(lin[u8[(i = (y * W + x) * 4)]], lin[u8[i + 1]], lin[u8[i + 2]]));
                 L.sort((a, b) => (a === a ? (b === b ? a - b : -1) : 1));
                 const innen = (Math.PI * L[12]) / 0.18;
-                // E außen aus der EINEN Quelle (`_waagrechtIrradianz`, Richtlicht hier 0 → der Himmel waagrecht), kein Griff in den Cache
-                const Ea = r._waagrechtIrradianz([0, 0, 0]);
+                // E außen aus der EINEN Quelle (`_lichtDerKarte`: der Himmel waagrecht, dieselbe Rechnung wie die Blende), kein Griff in den Cache
+                const Ea = (r._lichtDerKarte() || {}).himmelE;
                 const aussen = Ea ? luma709(Ea) * WL.EINHEIT_LX : NaN;
                 aus.raeume.push({ name: d.name, D: d.raum, boden: +(st.raumBoden || 0).toFixed(3), hoehe: +(d.y - fuss[d.name]).toFixed(2), innenLx: Math.round(innen), aussenLx: Math.round(aussen), tlq: +(innen / aussen).toFixed(5) });
                 dl.intensity = I0;
@@ -1360,18 +1360,17 @@ function tagKurve(o) {
         let mutant = null;
         let geschichte = null;
         const bild = () => new Promise((ok) => requestAnimationFrame(ok));
-        // DIE LESUNG DER NEUEN UHR (ASYNC, laub-messer): der Messer liest die Sicht des Bildes (`_bildSonnenSicht`) — die Schatten
-        // der neuen Stunde zeichnet erst das nächste Bild, seine Lesung kommt danach. Gezählt die BILDER des Spiels vom Uhr-Wort,
-        // bis die Sicht des neuen Lichts steht (`_bildSichtSteht`): die gezeichneten Bilder (`_shadowFrame`, EINS je `_loopRender` —
+        // DIE BLENDE DER NEUEN UHR (ASYNC): seit licht1 (8.12.) rechnet sie das Licht der Stunde (`_lichtDerKarte`) und liest kein
+        // Bild mehr — gezählt die BILDER des Spiels vom Uhr-Wort, bis die Belichtung des neuen Lichts steht (`_belichtungSteht`): die gezeichneten Bilder (`_shadowFrame`, EINS je `_loopRender` —
         // ein Takt, den die GPU-Leine aussetzt, zeichnet keins: an der Radeon 2 Bilder in 3–9 Takten), dann der ERSTE Takt nach der
         // Lesung: seine Belichtung ist der Tast-Punkt (`nach`). Jeder Takt ist `__seitenTakt` (ein Bild der Seite, dann der Takt von
         // Hand): ein Takt ohne Bild der Seite davor zeichnet nur das Post-Quad (der Node-Frame steht, die Szene und ihre Schatten
         // sind die des Bilds davor) — seine Lesung gälte als die des neuen Lichts (Diagnose: Mittag → Uhr 0,27 Sicht 0,969 statt 0,300)
         const lesen = async () => {
             const b0 = r._shadowFrame | 0;
-            for (let n = 0; n < 240 && !r._bildSichtSteht(); n++) await window.__seitenTakt();
+            for (let n = 0; n < 240 && !r.state._belichtungSteht; n++) await window.__seitenTakt();
             // steht sie nach 240 Takten nicht, trägt die Zeile 99 Bilder (ROT an der Schranke)
-            const bilder = r._bildSichtSteht() ? (r._shadowFrame | 0) - b0 : 99;
+            const bilder = r.state._belichtungSteht ? (r._shadowFrame | 0) - b0 : 99;
             // das erste BILD nach der Lesung: ein Takt ohne Bild (die Leine gespannt) trägt das Licht des Tags nicht
             for (let n = 0, b1 = r._shadowFrame | 0; n < 240 && (r._shadowFrame | 0) === b1; n++) await window.__seitenTakt();
             return bilder;
@@ -1570,7 +1569,7 @@ function tagKurve(o) {
                 }
                 await window.__weltStehtWarten();
                 const u8 = (await window.__ausgabeAufnahme(W, H, 1, { satz: "messung" })).u8;
-                const [kAn, sichtAn] = [k, r._bildSonnenSicht()]; // die Kamera und die Sicht DIESES Schusses (vor der Karte des Ankers)
+                const kAn = k; // die Kamera DIESES Schusses (vor der Karte des Ankers)
                 const s = [0, 0, 0, 0, 0];
                 let [n, weiss] = [0, 0];
                 const vor = roh();
@@ -1616,7 +1615,7 @@ function tagKurve(o) {
                     // DIE EICHUNG DES PHOTOMETERS (EICHUNG): die Karte VON VORN (wie ein Belichtungsmesser die Graukarte liest) —
                     // 3 m zur Sonne hin (aus dem Schatten des Spielers), das Auge 0,75 m über ihr senkrecht nach unten, der Median
                     // 5 × 5 der Mitte in cd/m², E = π · L ÷ 0,18 (Lambert) gegen das Gesetz des Messers für eine Karte ohne Schatten
-                    // (`_waagrechtIrradianz`: die Sonne × Sinus ihrer Höhe × die Sicht des Bilds und der Himmel `_himmelE`) — bricht die
+                    // (`_lichtDerKarte`: die Sonne × Sinus ihrer Höhe und der Himmel der Stunde) — bricht die
                     // Kette (k, die Kurve zurück, `EINHEIT_LX`), liest der Himmel falsch. Bis hier las sie die Karte des ANKERS im
                     // Streifblick (14° über ihrer Ebene): der Fresnel-Glanz des Himmels lag darin, GTX 1060 113 259 gegen 101 081 lx
                     // (+0,16 EV); von vorn trägt er F0 0,04 (GL, dieselbe Uhr: 112 890 → 106 406 lx gegen 101 087, +0,16 → +0,07 EV).
@@ -1645,45 +1644,14 @@ function tagKurve(o) {
                     for (let y = H / 2 - 2; y <= H / 2 + 2; y++)
                         for (let x = W / 2 - 2, j; x <= W / 2 + 2; x++) L.push(P.cd(lin[qv[(j = (y * W + x) * 4)]], lin[qv[j + 1]], lin[qv[j + 2]]));
                     L.sort((a, b) => (a === a ? (b === b ? a - b : -1) : 1));
-                    // der Messer ist die EINE Quelle der Welt (`_waagrechtIrradianz`, die Belichtung liest dieselbe) — kein Nachbau hier
-                    const E = r._waagrechtIrradianz([0, 0, 0]);
+                    // der Messer ist die EINE Quelle der Welt (`_lichtDerKarte`, die Belichtung liest dieselbe) — kein Nachbau hier
+                    const E = (r._lichtDerKarte() || {}).himmelE;
                     eichung = {
                         karteLx: Math.round((Math.PI * L[12]) / 0.18),
                         messerLx: E ? Math.round(luma709(E) * WL.EINHEIT_LX) : null,
-                        sicht: +r._bildSonnenSicht().toFixed(3),
                     };
                     km.geometry.dispose();
                     km.material.dispose();
-                }
-                // SICHT: der Messer dieses Schusses (die Lesung seines Bilds) neben dem Flächen-Mittel des Bild-Schattens
-                if (SICHT_UHREN.includes(u) && r._bildSichtMisst() && r._sonnenRichtung().y > 0) {
-                    const f = await flaeche(u8, kAn);
-                    if (f) [z.sicht, z.flaeche, z.flaecheBand, z.flaecheAnteil] = [+sichtAn.toFixed(4), f[0], f[1], f[2]];
-                }
-            }
-            // DER MUTANT DER LESUNG (live, einmal je Ort — der Lauf mit dem Mittag): die Rück-Lesung des Passes kommt 8 Bilder
-            // später; die Zählung muss es sehen (das Urteil: der Mutant über der Schranke, sonst ist ASYNC blind)
-            if (o.uhren.includes(0.5) && r._bildSichtMisst()) {
-                const ur = rend.readRenderTargetPixelsAsync;
-                const ziel = st.rueckstrahlLeser.rt;
-                rend.readRenderTargetPixelsAsync = function (...a) {
-                    const p = ur.apply(this, a);
-                    if (a[0] !== ziel) return p;
-                    return p.then(async (px) => {
-                        for (let i = 0; i < 8; i++) await bild();
-                        return px;
-                    });
-                };
-                try {
-                    const u0 = st.timeOfDay;
-                    const u1 = u0 === 0.3 ? 0.31 : 0.3;
-                    if (st.rueckstrahlLeser.lesung) await st.rueckstrahlLeser.lesung;
-                    if (r.setTimeOfDay(u1, "human") !== true) throw new Error(`die Uhr nimmt den Spieler nicht (${u1})`);
-                    mutant = { lesung: await lesen() };
-                    if (st.rueckstrahlLeser.lesung) await st.rueckstrahlLeser.lesung;
-                    r.setTimeOfDay(u0, "human");
-                } finally {
-                    rend.readRenderTargetPixelsAsync = ur;
                 }
             }
             // DIE GESCHICHTE NACH DEM WORT DER UHR (GESCHICHTE, belichtung-daemmerung; live, einmal je Ort — der Lauf mit dem Mittag):
@@ -2097,20 +2065,22 @@ function raumBlendeUrteil(fall, root = __dirname + "/../..") {
     const [SONNE, EA, e] = [6, 7.75, Math.sin((74 * Math.PI) / 180)];
     let uhr = 0;
     const [uhrVor, wlVor] = [ctx.performance, ctx.__weltLicht];
-    Object.assign(ctx, { performance: { now: () => uhr }, __weltLicht: WL });
+    // die Blende der Stunde am Wirt: das Gesetz des Orts über dem Licht, das `_lichtDerKarte` reicht (der Himmel ohne Tafel)
+    const belichtungDerStunde = (o) => ({ k: WL0.belichtung(o.E.map((x, c) => x + o.leuchten[c]), EA, e, o.stufen || ((h, q) => A._belichtungStufen(h, q)), A.BELICHTUNG, 0) }); // prettier-ignore
+    Object.assign(ctx, { performance: { now: () => uhr }, __weltLicht: Object.assign({}, WL, { belichtungDerStunde }) });
     try {
         Object.assign(r, {
             state: { renderer: {}, directionalLight: { color: { r: 1, g: 1, b: 1 }, intensity: SONNE }, camera: { position: vm.runInContext("new THREE.Vector3()", ctx) } },
-            _waagrechtIrradianz(out) {
-                const so = this._belichtungSonne || (this._belichtungSonne = [0, 0, 0]);
-                for (let i = 0; i < 3; i++) out[i] = E + (so[i] = SONNE * lage.sicht);
-                return out;
+            // das Licht der Stunde des Wirts: der Himmel des Mittags und die Sonne, wo sie den Messer trifft (`lage.sicht`)
+            _lichtDerKarte() {
+                const [w, so] = [this._belichtungE || (this._belichtungE = [0, 0, 0]), this._belichtungSonne || (this._belichtungSonne = [0, 0, 0])]; // prettier-ignore
+                for (let i = 0; i < 3; i++) w[i] = E + (so[i] = SONNE * lage.sicht);
+                return { anker: EA, J: { s: [0, e] }, stufen: (h, q) => A._belichtungStufen(h, q), o: { E: w } };
             },
             _belichtungAnker: () => EA,
-            _poolAmBild: (w, aus) => Object.assign(aus, w),
+            _poolAmOrt: (w, aus) => Object.assign(aus, w),
             _sonnenAnkerFragen() {},
             _mondDurchlass: () => 1,
-            _bildSichtSteht: () => true,
             _dachTakt() {},
             _raumSonneTakt() {},
             _raumAmAuge() {
@@ -2163,59 +2133,9 @@ function raumBlendeUrteil(fall, root = __dirname + "/../..") {
     }
     return bef.join();
 }
-// DER MESSER VOR DER ERSTEN LESUNG (himmel2, FUND 38a6ef1b59; Familie der Tag-Kurve, derselbe Lader): das Auge steht 4 m neben
-// einer Laterne des Gesetzes (fachwerk `LICHT_GESETZ.laterne`, 3 m hoch) — der Messer im Stamm (`_poolAmBild`) trägt ohne Lesung
-// das Licht am Auge (> 0) und GENAU dasselbe wie nach einer Lesung, deren Bild keine beleuchtete Kachel zeigt (das Fenster 0, das
-// Auge führt); eine Lesung im Licht der Laterne trägt nie weniger. DER TÄTER BEIM NAMEN, in den Messer gespielt: OHNE-LEUCHTEN
-// (main bis himmel2: ohne Punkte der Himmel allein — das erste Nachtbild der GTX 1050 kalt k 391 650 gegen das Gesetz 7 992).
-function messerVorLesungUrteil(fall, root = __dirname + "/../..") {
-    const vm = require("vm");
-    const K = raumWirt && raumWirt.root === root ? raumWirt : (raumWirt = Object.assign(require("./stamm.cjs").ladeKlasse(root), { root }));
-    const { AnazhRealm: A, ctx } = K;
-    const FC = vm.runInContext("globalThis.__fachwerkCore", ctx);
-    const bef = [];
-    try {
-        const r = Object.create(A.prototype);
-        const lat = { quelle: "laterne_dorf", x: 4, y: 3, z: 0, L: FC.LICHT_GESETZ.laterne, masse: 1 };
-        Object.assign(r, {
-            state: { camera: { position: vm.runInContext("new THREE.Vector3(0, 1.7, 0)", ctx) }, rueckstrahlLeser: { punkte: null } },
-            _leuchtPool: { alle: [lat] },
-            _leuchtWahl() {},
-            _zeitplanJetzt: () => ({ nacht: 1, abend: true }),
-        });
-        if (fall === "OHNE-LEUCHTEN")
-            r._poolAmBild = function (w, aus) {
-                const P = this.state.rueckstrahlLeser.punkte;
-                if (P && P.n > 0) return A.prototype._poolAmBild.call(this, w, aus);
-                [aus[0], aus[1], aus[2], this._poolE] = [w[0], w[1], w[2], 0];
-                return aus;
-            };
-        const w = [1e-6, 1e-6, 1e-6];
-        const lies = (punkte) => {
-            r.state.rueckstrahlLeser.punkte = punkte;
-            r._poolBildMerk = null;
-            r._poolAmBild(w, [0, 0, 0]);
-            return r._poolE;
-        };
-        const ohne = lies(null);
-        const dunkel = lies({ xyz: new Float32Array([200, 0, 0]), n: 1, kacheln: 4 });
-        const hell = lies({ xyz: new Float32Array([4, 0, 0, 3, 0, 1]), n: 2, kacheln: 2 });
-        if (!(ohne > 0))
-            bef.push(`MESSER VOR DER LESUNG: ohne Lesung trägt der Messer ${ohne} neben der Laterne in 4 m (nach einer Lesung ohne Licht ${dunkel.toExponential(3)}) — Täter \`_poolAmBild\` (der Ausgang ohne Punkte vor dem Licht am Auge)`);
-        else if (ohne !== dunkel)
-            bef.push(`MESSER VOR DER LESUNG: ohne Lesung ${ohne.toExponential(3)}, nach einer Lesung ohne Licht ${dunkel.toExponential(3)} — zwei Messer`);
-        if (!(hell >= dunkel)) bef.push(`MESSER IM LICHT: die Lesung unter der Laterne trägt ${hell} unter dem Licht am Auge ${dunkel}`);
-    } catch (x) {
-        bef.push(`MESSER VOR DER LESUNG: ${String(x && x.message).slice(0, 160)}`);
-    }
-    return bef.join();
-}
 function raumBlendeSelbsttest(root) {
     const u = (f) => raumBlendeUrteil(f, root);
-    const m = (f) => messerVorLesungUrteil(f, root);
     return [
-        [m(), ""],
-        [m("OHNE-LEUCHTEN"), /^MESSER VOR DER LESUNG: ohne Lesung trägt der Messer 0 neben der Laterne in 4 m .*Täter `_poolAmBild`/],
         [u(), ""],
         [u("ALT"), /(^|,)RAUM 300 lx: die Karte -1\.54 Stufen.*,RAUM LESER 300 lx: die Karte -1\.54 Stufen/],
         [u("VOLL"), /(^|,)RAUM 300 lx: die Karte -?0\.00 Stufen.*,RAUM BODEN: .*,RAUM LESER 10 lx: die Karte -?0\.00 Stufen/],
@@ -4534,7 +4454,6 @@ module.exports = {
     laubLichtUrteil,
     tagKurveUrteil,
     tagKurveSelbsttest,
-    messerVorLesungUrteil,
     photometer,
     klarZenitCd,
     tagHimmel,

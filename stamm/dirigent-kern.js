@@ -2295,9 +2295,11 @@ class AnazhRealm {
         return globalThis.__fachwerkCore.laterneGlasJeLuma(L);
     }
 
-    // DER POOL AM BODEN DES BILDS (sonnenbahn 2, abend-brand — der Lichtmesser): die Beleuchtungsstärke, die die Leuchten des
-    // Orts auf die Flächen werfen, die das Bild zeigt (rgb, Welt-Einheiten, zu `w` addiert in `aus`), gelesen an den Punkten des
-    // Messers (`rueckstrahlLeser.punkte`: je Kachel des GANZEN Bilds EIN Punkt der letzten Messung, der Himmel keiner), je Punkt
+    // DER POOL AM BODEN DES ORTS (licht1 8.12.; sonnenbahn 2, abend-brand — der Lichtmesser): die Beleuchtungsstärke, die die Leuchten
+    // des Orts auf den Boden um das Auge werfen (rgb, Welt-Einheiten, zu `w` addiert in `aus`), gelesen an den Punkten des Orts
+    // (`_poolPunkteAmOrt`: Ringe um das Auge auf der Höhe des Bodens — eine Funktion von Ort und Boden, nie eine Lesung des Bilds;
+    // bis licht1 je Kachel des GANZEN Bilds EIN Punkt der letzten Messung, `rueckstrahlLeser.punkte`: nach jedem Sprung des Orts
+    // trug das erste Bild die Leuchten des Bilds davor, und die Blende hing am Blick, nicht am Ort), je Punkt
     // dieselbe Stärke, derselbe Abfall, dieselbe Farbe wie im Stoff (`_leuchtTakt`, fachwerk `lichtAbfall`), ohne Flackern (der
     // Messer mittelt), auf der waagrechten Karte (× cos θ der Quelle über dem Punkt — M1, wie die Sonne mit dem Sinus ihrer Höhe).
     // Das Licht des Auges und der Himmels-Ersatz zählen nicht: der Messer misst die Lichter des Orts. DAS FENSTER DES MESSERS
@@ -2336,7 +2338,7 @@ class AnazhRealm {
     // Tags) fand die Wahl der alten Stunde: unter der Bühne kamen die Laternen erst mit dem nächsten Schuss in die Belichtung
     // (gate:tag-achse:echt, genesis Uhr 0, Radeon: Bild 1–7 nach dem Wort Pool 0, k 50 721; `frisch` Pool 7,96e-6, k 34 391 —
     // ASYNC 0,56 EV, Soll 0,05).
-    _poolAmBild(w, aus) {
+    _poolAmOrt(w, aus) {
         aus[0] = w[0];
         aus[1] = w[1];
         aus[2] = w[2];
@@ -2378,9 +2380,8 @@ class AnazhRealm {
             const lu = I * (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b);
             eAuge += (lu * FC.lichtAbfall(q.L, d) * (Math.hypot(vx, vz) / d) * lambert) / Math.PI;
         }
-        const L = this.state.rueckstrahlLeser;
-        const P = L && L.punkte;
-        const e = P && P.n > 0 ? Math.max(this._poolFenster(w, P, pool, c, FC), eAuge) : eAuge;
+        const P = this._poolPunkteAmOrt(cp);
+        const e = P.n > 0 ? Math.max(this._poolFenster(w, P, pool, c, FC), eAuge) : eAuge;
         if (!(e > 0)) return aus;
         // der Pool des Messers ist Licht ohne eigene Farbe (die Belichtung liest die Luma): gleich auf jeden Kanal
         aus[0] += e;
@@ -2390,7 +2391,30 @@ class AnazhRealm {
         return aus;
     }
 
-    // DAS FENSTER DES MESSERS über die Punkte der letzten Lesung (`_poolAmBild`): der Pool je Punkt, dann die Blenden zwischen den
+    // DIE PUNKTE DES ORTS (licht1 8.12., Leser `_poolAmOrt`): `POOL_ORT.ringeM` Ringe um das Auge (x, z) mit je `POOL_ORT.je` Punkten
+    // und der Fuß des Auges, jeder auf der Höhe des Bodens (`getTerrainHeightAt`, dieselbe Oberfläche, die Leib und Netz tragen). Je
+    // Ring gleich viele Punkte: wie das Bild zeigt der Kreis den nahen Boden so groß wie den fernen (die Perspektive). Gerechnet je Ruf
+    // — kein Gedächtnis, das ein Erdbau überlebte; der Pool-Merker des Fensters hält nur innerhalb eines Rufs. → { xyz, n, kacheln }
+    _poolPunkteAmOrt(cp) {
+        const R = AnazhRealm.POOL_ORT;
+        const n = R.ringeM.length * R.je + 1;
+        const xyz = new Float32Array(3 * n);
+        const setze = (i, x, z) => (
+            (xyz[3 * i] = x),
+            (xyz[3 * i + 1] = this.getTerrainHeightAt(x, z)),
+            (xyz[3 * i + 2] = z)
+        );
+        setze(0, cp.x, cp.z);
+        let i = 1;
+        for (const r of R.ringeM)
+            for (let j = 0; j < R.je; j++) {
+                const a = ((j + 0.5 * (i & 1)) / R.je) * 2 * Math.PI;
+                setze(i++, cp.x + r * Math.cos(a), cp.z + r * Math.sin(a));
+            }
+        return { xyz, n, kacheln: n };
+    }
+
+    // DAS FENSTER DES MESSERS über die Punkte des Orts (`_poolAmOrt`): der Pool je Punkt, dann die Blenden zwischen den
     // Perzentilen (`MESSER_FENSTER`) — 0 ohne eine Kachel im Licht einer Quelle
     _poolFenster(w, P, pool, c, FC) {
         const X = P.xyz;
@@ -2520,7 +2544,7 @@ class AnazhRealm {
     // DIE STÄRKE einer Quelle zur Bild-Uhr t (K11, A9; licht-eine-skala P8): ihre Lichtstärke in Candela (`L.cd`, lx in 1 m)
     // × Flackern × Schaltplan × Masse ÷ die Einheit der EINEN Skala (`EINHEIT_LX`) — die EINE Stelle, an der ein Pool-Licht in
     // den Maßstab der Welt tritt. Ein Datum ohne `cd` bricht laut. Bis hier lief die Zahl des Labors × π × Zeitplan: das
-    // Herdfeuer trug nachts × 45 (2,3 Mio. lx in 1 m im einen Maßstab). `ruhig`: ohne Flackern (der Lichtmesser, `_poolAmBild`).
+    // Herdfeuer trug nachts × 45 (2,3 Mio. lx in 1 m im einen Maßstab). `ruhig`: ohne Flackern (der Lichtmesser, `_poolAmOrt`).
     _leuchtStaerke(q, t, ruhig) {
         const L = q.L;
         if (!(L.cd >= 0))
@@ -2864,10 +2888,13 @@ AnazhRealm.WELTBILD_TERME = Object.freeze([
     "karten",
     "dorf",
 ]);
-// DAS FENSTER DES LICHTMESSERS (`_poolAmBild`): die Perzentile der Punkte des Bilds, zwischen denen der Messer ihre Blenden
+// DAS FENSTER DES LICHTMESSERS (`_poolAmOrt`): die Perzentile der Punkte des Bilds, zwischen denen der Messer ihre Blenden
 // mittelt — das Band der Profis (Unreal `FCameraExposureSettings`: LowPercent 10, HighPercent 90 — das Log-Histogramm der
 // Belichtung, gemittelt zwischen ihnen)
 AnazhRealm.MESSER_FENSTER = Object.freeze([0.1, 0.9]);
+// DIE PUNKTE DES ORTS (`_poolPunkteAmOrt`, licht1 8.12.): Ringe um das Auge bis 38 m — der Boden, den der Blick der Ego-Sicht im unteren
+// Bild trägt (fov 75°, Auge 1,7 m: die Bildmitte trifft den Boden in ≈ 2 m … ∞, die untere Hälfte 1,3–40 m) —, je Ring 12 Punkte
+AnazhRealm.POOL_ORT = Object.freeze({ ringeM: Object.freeze([1.5, 3, 5, 8, 12, 18, 26, 38]), je: 12 });
 // DER EINE MELDER (`_bruchMelden`, K22): dieselbe Bruch-Meldung wieder meldet sich höchstens alle BRUCH_WIEDER_MS mit ihrem
 // Zähler; das Buch hält die jüngsten BRUCH_BUCH_MAX Meldungen
 AnazhRealm.BRUCH_WIEDER_MS = 2000;

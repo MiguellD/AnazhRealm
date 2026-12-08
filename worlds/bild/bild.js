@@ -93,10 +93,11 @@
         }
         vor = jetzt;
         stand.glieder = A.glieder.length;
+        if (stand.bilder % 120 === 1) fahrt().catch((e) => (stand.fehler = String((e && e.message) || e)));
         if (stand.bilder % 15 === 0)
             standEl.textContent =
                 `DAS BILD · Renderer der Welt\ngeteilte Ladungen je Bild ${stand.jeBild} · Abschnitte ${stand.abschnitteJeBild}\n` +
-                `Leinwände ${document.querySelectorAll("canvas").length} · Glieder der Ansicht ${stand.glieder} · Leiber ${stand.leiber} · Bündel des Markts ${stand.marktGlieder} Glieder${stand.fehler ? "\nFEHLER " + stand.fehler : ""}`;
+                `Leinwände ${document.querySelectorAll("canvas").length} · Glieder der Ansicht ${stand.glieder} · Leiber ${stand.leiber} · Bündel des Markts ${stand.marktGlieder} Glieder${stand.fehler ? "\nFEHLER " + stand.fehler : ""}${stand.fahrt ? "\n" + stand.fahrt : ""}`;
     };
     const STUDIO = AnazhHuelle.studio({
         welt: "bild",
@@ -108,8 +109,30 @@
         // jedes Bild zeichnet (wach), und jedes gezeichnete zählt
         takt: () => (zaehlen(), true),
     });
+    // DIE FAHRT DER UHR (licht1 8.12.): die Belichtung als reine Funktion der Uhr (welt-licht `belichtungFahrt` über
+    // `belichtungDerStunde`) unter Himmel, Tafel, Anker, Glocke und Leuchten DIESER Bühne — 24 Stunden in EINEM Ruf, ohne ein Bild zu
+    // zeichnen, je Stunde EV der Kamera neben dem EV, das dasselbe Gesetz an der gemessenen REF stellt (spec/farbe/tag-ref.json, USNO
+    // Circular 171). Die Zeile des Stands und `--mass` lesen sie: max |Δ| (Soll ≤ 0,3 EV, erleben.bild.himmel S2) und der Gang je Stunde
+    let ref = null;
+    const fahrt = async (n = 24) => {
+        const W = STUDIO.buehne && STUDIO.buehne.welt;
+        if (!W || !W.tafeln || !W.tafeln.tafel || !(W.tafeln.belichtung > 0)) return null;
+        ref = ref || (await (await fetch("spec/farbe/tag-ref.json")).json());
+        // UNTER DER BEDINGUNG DER REF (USNO: klare Luft, der Vollmond der Sonne gegenüber — die Bahn der Bühne, `BUEHNE_BAHN`) und das
+        // Licht des Wetters DIESER Bühne (ihre Tafel gilt seinem Medium); ohne Leuchten und Glocke — die REF misst den Himmel allein
+        const L = window.__weltLicht;
+        const o = { himmel: { bahn: L.BUEHNE_BAHN, licht: W.licht }, tafel: W.tafeln.tafel, anker: W.tafeln.belichtung };
+        const F = L.belichtungFahrt(o, ref, n);
+        F.wetter = W.licht.wetter || "klar";
+        const f = (x, d = 2) => (x >= 0 ? "+" : "") + x.toFixed(d);
+        stand.fahrt = `FAHRT DER UHR ${n} h (Wetter ${F.wetter}, Vollmond gegenüber wie die REF) · max |Δ| an ${F.punkte.length} Messpunkten der REF ${F.maxAbw.toFixed(2)} EV (≤ 0,3), an den Stunden ${F.maxStunde.toFixed(2)} · Gang ${F.maxGang.toFixed(2)} EV/h\n` + F.zeilen.map((z) => `${String(Math.round(z[0] * 24)).padStart(2, "0")}h ${z[1].toFixed(0).padStart(3)}° ${f(z[6], 1)}`).join(" · ").replace(/((?:[^·]+·){6})/g, "$1\n"); // prettier-ignore
+        // die letzte Fahrt für die Werkbank (`studio bild reihe --fahrt uhr=0>1:24 --mass`): die Zeile der Stunde, die die Bühne zeigt
+        window.__bild.letzte = F;
+        return F;
+    };
     window.__bild = {
         studio: STUDIO,
+        fahrt,
         // die Zeile der Werkbank: das Mittel über die Bilder seit dem letzten Ruf
         stand: () => {
             const o = Object.assign({}, stand);
