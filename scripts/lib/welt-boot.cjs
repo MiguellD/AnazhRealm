@@ -2529,10 +2529,42 @@ function plaetzeLesen(baum = ROOT) {
     } catch {}
     return [gemein, ...wt].map((o) => { try { const h = JSON.parse(fs.readFileSync(path.join(o, HEIM_DATEI), "utf8")); return h && typeof h.macher === "string" && typeof h.geraet === "string" ? { ...h, ort: o } : null; } catch { return null; } }).filter(Boolean); // prettier-ignore
 }
+// DER PLATZ SCHLIESST, ER VERSCHWINDET NICHT (tuer3; Koordinator 18:25 und Radeon 18:45: patina7 schrieb `schritt A`, die Heim-Datei fiel,
+// er arbeitete weiter an K — sein Schritt ging an die Radeon statt an seine OMEN, schnee8 fiel am falschen Tod und stand als „?“ an der
+// Radeon): das Ende legt die Heim-Datei als `werkbank-heim-ende.json` mit Grund und Zeit ab; derselbe Macher, der aus dem Baum wieder
+// ruft (binnen HEIM_WIEDER_MS), öffnet ihn an derselben Tür (`heimWieder`) — ein anderer Name (Koordinator, Wächter) nie
+const HEIM_ENDE = "werkbank-heim-ende.json";
+const HEIM_WIEDER_MS = 3 * 3600e3;
+function heimSchliessen(baum, grund, jetzt = Date.now()) {
+    const d = gitVerzeichnis(baum);
+    const h = heimLesen(baum);
+    if (!d || !h) return null;
+    fs.writeFileSync(path.join(d, HEIM_ENDE), JSON.stringify({ ...h, ende: { um: jetzt, grund: String(grund || "").slice(0, 200) } }));
+    fs.rmSync(path.join(d, HEIM_DATEI), { force: true });
+    return h;
+}
+function heimEndeLesen(baum = ROOT) {
+    const d = gitVerzeichnis(baum);
+    try {
+        const h = d && JSON.parse(fs.readFileSync(path.join(d, HEIM_ENDE), "utf8"));
+        return h && h.ende && typeof h.geraet === "string" && Number.isInteger(h.port) ? h : null;
+    } catch {
+        return null;
+    }
+}
+function heimWieder(baum, autor, jetzt = Date.now()) {
+    if (heimLesen(baum)) return null;
+    const h = heimEndeLesen(baum);
+    if (!h || !autor || h.macher !== autor || !(jetzt - h.ende.um < HEIM_WIEDER_MS)) return null;
+    const { ende, ...offen } = h;
+    heimSchreiben(baum, { ...offen, wieder: { um: jetzt, nach: ende.grund } });
+    return offen;
+}
 function heimSchreiben(baum, h) {
     const d = gitVerzeichnis(baum);
     if (!d) throw new Error(`${baum}: kein git-Verzeichnis — die Heim-Tür hat keinen Ort`);
     fs.writeFileSync(path.join(d, HEIM_DATEI), JSON.stringify(h));
+    fs.rmSync(path.join(d, HEIM_ENDE), { force: true }); // ein neuer Platz (Brief, Wiederkehr) löscht das Ende des alten
     return path.join(d, HEIM_DATEI);
 }
 // (rein) wohin ein Griff ohne Flag geht: `argv` · `env` · `heim` (heimLesen) · `hier` der Rechner → { host | null, port | null, quelle }
@@ -2550,7 +2582,8 @@ const heimGilt = (argv, env) => !HEIM_OHNE.includes(argv[2]) && !argv.includes("
 // des Machers (`/schritt`, `/mappe`, `/wort` …) bleibt an der Tür seines Geräts, wo sein Koordinator ihn liest — `--geraet` schickt alles
 let fernZiel;
 const fernGeraet = (weg) => {
-    if (fernZiel === undefined) fernZiel = heimZiel(process.argv, process.env, heimGilt(process.argv, process.env) ? heimLesen() : null, require("./wort.cjs").geraetHier()); // prettier-ignore
+    // (tuer3) ein geschlossener Platz öffnet sich wieder, wenn SEIN Macher aus dem Baum ruft (`heimWieder`)
+    if (fernZiel === undefined) fernZiel = heimZiel(process.argv, process.env, heimGilt(process.argv, process.env) ? heimLesen() || heimWieder(ROOT, werkbankAutor()) : null, require("./wort.cjs").geraetHier()); // prettier-ignore
     return fernZiel.quelle === "--geraet" || require("./wort.cjs").wegReist(weg) ? fernZiel.host : null;
 };
 // (tuer3) das Gerät, an dem dieser Baum ohne Flag arbeitet — der Rechnername oder null (dieses Gerät): `studio` fährt dorthin als Befehl
@@ -2870,6 +2903,11 @@ module.exports = {
     gitVerzeichnis,
     heimLesen,
     heimSchreiben,
+    heimSchliessen,
+    heimEndeLesen,
+    heimWieder,
+    HEIM_ENDE,
+    HEIM_WIEDER_MS,
     plaetzeLesen,
     heimZiel,
     rufOrt,

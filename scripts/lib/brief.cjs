@@ -993,6 +993,23 @@ function briefSelbsttest() {
     if (!transkriptEndet([z({ type: "user" }), z({ type: "assistant", message: { stop_reason: "end_turn" } }), "kaputt"])) f.push("Platz: ein Transkript mit end_turn endete nicht");
     if (transkriptEndet([z({ type: "assistant", message: { stop_reason: "tool_use" } })]) || transkriptEndet([z({ type: "assistant", message: { stop_reason: "end_turn" } }), z({ type: "user" })])) f.push("Platz: ein arbeitender Agent endete"); // prettier-ignore
     if (platzLebt({ ms: J - PLATZ.stillMs - 1, ende: false }, J).lebt || !platzLebt({ ms: J - 60e3, ende: false }, J).lebt || !platzLebt(null, J).lebt || !platzLebt({ ms: J - 60e3, ende: true }, J).lebt) f.push("Platz: die Grenze des Schweigens urteilt falsch"); // prettier-ignore
+    // (tuer3) der Platz schließt und öffnet sich für SEINEN Macher wieder (patina7 18:45: nach `schritt A` arbeitete er weiter, sein Schritt fiel an die Radeon)
+    {
+        const WB = require("./welt-boot.cjs");
+        const b = fs.mkdtempSync(path.join(require("os").tmpdir(), "platz-"));
+        try {
+            fs.mkdirSync(path.join(b, ".git"));
+            WB.heimSchreiben(b, { geraet: "OMEN", port: 4851, um: J, macher: "patina7" });
+            WB.heimSchliessen(b, "A: x", J);
+            if (WB.heimLesen(b) || !WB.heimEndeLesen(b)) f.push("Platz: das Ende ließ die Heim-Datei stehen oder legte kein Ende ab");
+            if (WB.heimWieder(b, "koordinator", J + 60e3) || WB.heimLesen(b)) f.push("Platz: ein fremder Name öffnete den Platz wieder");
+            if (WB.heimWieder(b, "patina7", J + WB.HEIM_WIEDER_MS + 1)) f.push("Platz: ein Ende älter als 3 h öffnete sich wieder");
+            const w = WB.heimWieder(b, "patina7", J + 60e3);
+            if (!w || (WB.heimLesen(b) || {}).port !== 4851 || WB.heimEndeLesen(b)) f.push(`Platz: sein Macher öffnete ihn nicht an derselben Tür: ${JSON.stringify(WB.heimLesen(b))}`);
+        } finally {
+            fs.rmSync(b, { recursive: true, force: true });
+        }
+    }
     // die Lehren der anderen: die jüngsten fünf mit „LEHRE “, älteste fallen, ein anderes Wort nie
     const lw = [1, 2, 3, 4, 5, 6].map((i) => ({ text: `LEHRE m${i}: Satz ${i}`, um: i * 1e6, von: `m${i}`, geraet: "G" })).concat([{ text: "STROM :4496 · Aufrufe", um: 9e6, von: "strom", geraet: "G" }]); // prettier-ignore
     const lz = lehrenZeilen(lw);

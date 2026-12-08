@@ -15144,7 +15144,7 @@ async function platzEnde(baum, grund, autor) {
     const h = WB.heimLesen(baum);
     if (!h) return null;
     const wer = autor || h.macher || "?";
-    fs.rmSync(path.join(WB.gitVerzeichnis(baum), WB.HEIM_DATEI), { force: true });
+    WB.heimSchliessen(baum, grund); // das Ende bleibt lesbar: derselbe Macher, der weiterruft, öffnet den Platz an derselben Tür (`heimWieder`)
     const halter = await studioHalterFallen(new Set([path.basename(baum), `gast-${path.basename(baum)}`]), `der Platz von ${wer} endet (${grund})`).catch(() => []); // prettier-ignore
     const zu = halter.length ? ` · Studio-Halter ${halter.join(", ")} geschlossen` : "";
     const host = WL().geraetAufloesen(h.geraet);
@@ -19701,6 +19701,13 @@ function werkGeraetStand(staende, je, broker, seit, ort) {
         // DER PLATZ DES BAUMS (tuer3, scripts/lib/brief.cjs PLATZ): ist sein Agent tot, endet der Platz hier (die Heim-Datei fällt, die
         // Heim-Tür trägt A) und der Baum steht beendet; arbeitet er an einem anderen Gerät, steht er dort als Gast — nie an zwei Türen
         const platz = require("./lib/welt-boot.cjs").heimLesen(pfad);
+        // ein geschlossener Platz (`heimSchliessen`) steht beendet, nie als Kachel dieses Geräts ohne Buchstaben (Radeon 18:45: patina7 nach
+        // seinem A, schnee8 nach dem falschen Tod) — ruft sein Macher wieder, öffnet er sich an seiner Heim-Tür (`heimWieder`)
+        const zu = !platz && require("./lib/welt-boot.cjs").heimEndeLesen(pfad);
+        if (zu && Date.now() - zu.ende.um < require("./lib/welt-boot.cjs").HEIM_WIEDER_MS) {
+            beendet.push({ name: zu.macher || s.stand.zweig || baum, baum, grund: zu.ende.grund, um: zu.ende.um });
+            continue;
+        }
         if (platz) {
             const P = require("./lib/brief.cjs");
             const wer = platz.macher || s.stand.zweig || baum;
