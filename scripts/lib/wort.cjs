@@ -36,6 +36,50 @@ function wortSieben(w) {
 }
 const wer = (autor, geraet) => `${T(autor, 40) || "?"}@${T(geraet, 40) || "?"}`;
 
+// ═══ DER BRIEF REIST IM WORT-STROM (brief1 8.12.; Koordinator 22:40, Fund bf613b43b3: der Brief lag nur im tmpdir des Geräts, das ihn
+// baute — die OMEN-Tür, an der baum1 arbeitete, meldete „ohne Brief gestartet“ und kannte Ort und Zeile 5 nicht; bis hier reiste er nur
+// mit einem `schritt`, nie vor ihm, nie an ein drittes Gerät) ═══ Der Brief eines Machers ist EIN Ereignis `{ b }` in diesem Protokoll:
+// die Faltung trägt je Macher den jüngsten (`um`), der Wächter trägt ihn mit den Worten durch den Raum (≤ WERK.erneuernMs = 15 s), und
+// jedes Anhängen legt ihn in das Brief-Buch des Geräts (`BRIEFE_ORT`, das eine Register, das Kachel, Prozess-Wunde, Erbe und Last lesen) —
+// ein älterer überschreibt nie einen jüngeren, der volle Eintrag des bauenden Geräts nie durch seine gesiebte Reise. Reisend je Fach
+// höchstens `fachZ` Zeichen (die Kachel liest Ort und Werktisch, das Erbe das Wort „ERBE:“ vorn), die jüngsten `max` binnen `lebenMs`
+const BRIEF_REISE = Object.freeze({ lebenMs: 6 * 3600e3, max: 8, fachZ: 600, faecher: Object.freeze(["gesetz", "werktisch", "referenz", "werkzeug", "ort"]) }); // prettier-ignore
+const BRIEFE_ORT = path.join(os.tmpdir(), "anazh-werk-briefe.json");
+// (rein) ein Brief aus dem Raum oder vom Rand des Protokolls → { macher, um, studio, heim?, fuenf?, ort? } | null
+function briefSieben(b) {
+    if (!b || typeof b !== "object" || typeof b.macher !== "string" || !/^[a-z][a-z-]{0,38}\d+$/.test(b.macher) || !Number.isFinite(Number(b.um))) return null; // prettier-ignore
+    const fuenf = b.fuenf && typeof b.fuenf === "object" ? Object.fromEntries(BRIEF_REISE.faecher.filter((k) => typeof b.fuenf[k] === "string").map((k) => [k, T(b.fuenf[k], BRIEF_REISE.fachZ)])) : null; // prettier-ignore
+    const heim = b.heim && typeof b.heim === "object" && typeof b.heim.geraet === "string" ? { geraet: T(b.heim.geraet, 40), port: Number(b.heim.port) || 0 } : null; // prettier-ignore
+    return { macher: b.macher, um: Number(b.um), studio: typeof b.studio === "string" ? T(b.studio, 60) : null, ...(heim ? { heim } : {}), ...(fuenf && Object.keys(fuenf).length ? { fuenf, ort: T(b.ort, BRIEF_REISE.fachZ) } : {}) }; // prettier-ignore
+}
+// (rein) das Brief-Buch `alle` mit den Briefen `bs` → das neue Buch | null (nichts Jüngeres dabei)
+function briefeLegen(alle, bs) {
+    let neu = null;
+    for (const b of bs) {
+        const alt = (neu || alle)[b.macher];
+        if (alt && (alt.um || 0) >= b.um) continue;
+        const { macher, ...e } = b;
+        (neu = neu || { ...alle })[macher] = e;
+    }
+    return neu;
+}
+// das Brief-Buch des Geräts mit den Briefen `bs` (umbenannt, nie halb gelesen) → Zahl der gelegten
+function briefeProjizieren(bs, ort = BRIEFE_ORT) {
+    if (!bs.length || !ort) return 0;
+    let alle = {};
+    try {
+        alle = JSON.parse(fs.readFileSync(ort, "utf8")) || {};
+    } catch {
+        /* das erste Blatt */
+    }
+    const neu = briefeLegen(alle, bs);
+    if (!neu) return 0;
+    const tmp = `${ort}.${process.pid}.neu`;
+    fs.writeFileSync(tmp, JSON.stringify(neu));
+    fs.renameSync(tmp, ort);
+    return bs.filter((b) => neu[b.macher] && neu[b.macher].um === b.um).length;
+}
+
 // EIN NEUES WORT (rein bis auf die Kennung): die Kennung trägt Gerät, Sender, Zeit und Text
 // `stoss`: das Wort weckt den wartenden Lese-Ruf (`werkbank.cjs wort --warte`) — nur seltene, wahre Anlässe (die rote Kachel)
 function wortNeu({ von, geraet, an, text, gesetz, datei, stoss }, jetzt) {
@@ -46,9 +90,10 @@ function wortNeu({ von, geraet, an, text, gesetz, datei, stoss }, jetzt) {
 // DIE FALTUNG (rein): Ereignis-Zeilen → { worte: Map id → Wort, gelesen: Map id → Map wer → um, los: Set }. Abgelaufen fällt ein
 // Wort nach WORT.lebenMs (ein Gesetz nie), gelöst fällt es ganz; bleiben höchstens WORT.max Worte und WORT.gesetzMax Gesetze (die jüngsten)
 function wortFalten(ereignisse, jetzt) {
-    const F = { worte: new Map(), gelesen: new Map(), los: new Set() };
+    const F = { worte: new Map(), gelesen: new Map(), los: new Set(), briefe: new Map() };
     for (const e of ereignisse) wortEinlegen(F, e);
     for (const id of F.los) F.worte.delete(id);
+    for (const [m, b] of F.briefe) if (!(jetzt - b.um < BRIEF_REISE.lebenMs)) F.briefe.delete(m); // ein Brief reist BRIEF_REISE.lebenMs, das Buch des Geräts hält ihn länger
     const alle = [...F.worte.values()].sort((a, b) => b.um - a.um);
     const bleibt = new Set([
         ...alle.filter((w) => w.gesetz).slice(0, WORT.gesetzMax),
@@ -74,6 +119,12 @@ function wortEinlegen(F, e) {
         return true;
     }
     if (typeof e.los === "string" && /^[0-9a-f]{10}$/.test(e.los) && !F.los.has(e.los)) return F.los.add(e.los), true;
+    if (e.b) {
+        const b = briefSieben(e.b);
+        if (!b || !F.briefe || ((F.briefe.get(b.macher) || {}).um || 0) >= b.um) return false;
+        F.briefe.set(b.macher, b);
+        return true;
+    }
     return false;
 }
 
@@ -96,9 +147,18 @@ function wortLesen(jetzt = Date.now(), datei = WORT_LOG) {
     return wortFalten(ev, jetzt);
 }
 // Ereignisse anhängen (nie ersetzen: jeder Schreiber hängt nur an)
-function wortAnhaengen(ereignisse, datei = WORT_LOG) {
+// (brief1) ein Brief darunter legt sich im selben Zug in das Brief-Buch des Geräts (`briefeProjizieren`) — am Protokoll des Geräts das
+// Buch des Geräts, an einem anderen Protokoll (Selbsttest) nur das genannte `briefeOrt`
+function wortAnhaengen(ereignisse, datei = WORT_LOG, briefeOrt = datei === WORT_LOG ? BRIEFE_ORT : null) {
     if (!ereignisse.length) return 0;
     fs.appendFileSync(datei, ereignisse.map((e) => JSON.stringify(e)).join("\n") + "\n");
+    const bs = ereignisse.map((e) => e && e.b && briefSieben(e.b)).filter(Boolean);
+    if (bs.length && briefeOrt)
+        try {
+            briefeProjizieren(bs, briefeOrt);
+        } catch {
+            /* das Ereignis steht im Protokoll — das nächste Anhängen eines jüngeren Briefs legt das Buch */
+        }
     return ereignisse.length;
 }
 // DER WÄCHTER VERDICHTET das Protokoll, wenn es WORT.logMax überschreitet: die Faltung als Ereignisse, umbenannt (nie halb gelesen)
@@ -112,30 +172,33 @@ function wortVerdichten(jetzt = Date.now(), datei = WORT_LOG) {
     if (st.size <= WORT.logMax) return false;
     const F = wortLesen(jetzt, datei);
     const S = wortStand(F);
-    const ev = [...S.worte.map((w) => ({ w })), ...Object.entries(S.gelesen).flatMap(([g, m]) => Object.entries(m).map(([k, um]) => ({ g, wer: k, um }))), ...S.los.map((id) => ({ los: id }))]; // prettier-ignore
+    const ev = [...S.worte.map((w) => ({ w })), ...Object.entries(S.gelesen).flatMap(([g, m]) => Object.entries(m).map(([k, um]) => ({ g, wer: k, um }))), ...S.los.map((id) => ({ los: id })), ...S.briefe.map((b) => ({ b }))]; // prettier-ignore
     fs.writeFileSync(datei + ".neu", ev.map((e) => JSON.stringify(e)).join("\n") + (ev.length ? "\n" : ""));
     fs.renameSync(datei + ".neu", datei);
     return true;
 }
 
-// DER STAND ZUM REISEN (rein): die Faltung als Daten, gedeckelt auf WORT.sendeB (die ältesten Worte ohne Gesetz fallen zuerst)
+// DER STAND ZUM REISEN (rein): die Faltung als Daten, gedeckelt auf WORT.sendeB (die ältesten Worte ohne Gesetz fallen zuerst, dann die
+// ältesten Briefe) — die jüngsten BRIEF_REISE.max Briefe reisen mit (brief1)
 function wortStand(F) {
     const worte = [...F.worte.values()].sort((a, b) => (b.gesetz ? 1 : 0) - (a.gesetz ? 1 : 0) || b.um - a.um);
-    const S = () => ({ worte, gelesen: Object.fromEntries(worte.filter((w) => F.gelesen.has(w.id)).map((w) => [w.id, Object.fromEntries(F.gelesen.get(w.id))])), los: [...F.los].slice(-200) }); // prettier-ignore
+    const briefe = [...((F.briefe && F.briefe.values()) || [])].sort((a, b) => b.um - a.um).slice(0, BRIEF_REISE.max);
+    const S = () => ({ worte, gelesen: Object.fromEntries(worte.filter((w) => F.gelesen.has(w.id)).map((w) => [w.id, Object.fromEntries(F.gelesen.get(w.id))])), los: [...F.los].slice(-200), briefe }); // prettier-ignore
     let s = S();
-    while (worte.length && JSON.stringify(s).length > WORT.sendeB) (worte.pop(), (s = S()));
+    while ((worte.length || briefe.length) && JSON.stringify(s).length > WORT.sendeB) ((worte.length ? worte : briefe).pop(), (s = S()));
     return s;
 }
 // EIN FREMDER STAND (rein): die Ereignisse, die dieses Gerät noch nicht trägt — der Rufer hängt sie an
 function wortMischen(F, s) {
     const neu = [];
-    const probe = { worte: new Map(F.worte), gelesen: new Map([...F.gelesen].map(([k, m]) => [k, new Map(m)])), los: new Set(F.los) };
+    const probe = { worte: new Map(F.worte), gelesen: new Map([...F.gelesen].map(([k, m]) => [k, new Map(m)])), los: new Set(F.los), briefe: new Map(F.briefe || []) }; // prettier-ignore
     const lege = (e) => wortEinlegen(probe, e) && neu.push(e);
     if (!s || typeof s !== "object") return neu;
     for (const w of Array.isArray(s.worte) ? s.worte.slice(0, 2 * WORT.max) : []) lege({ w });
     for (const [g, m] of Object.entries(s.gelesen && typeof s.gelesen === "object" ? s.gelesen : {}).slice(0, 2 * WORT.max))
         for (const [k, um] of Object.entries(m && typeof m === "object" ? m : {}).slice(0, 64)) lege({ g, wer: k, um });
     for (const id of Array.isArray(s.los) ? s.los.slice(0, 400) : []) lege({ los: id });
+    for (const b of Array.isArray(s.briefe) ? s.briefe.slice(0, 2 * BRIEF_REISE.max) : []) lege({ b });
     return neu.filter((e) => !e.w || !probe.los.has(e.w.id));
 }
 
@@ -786,7 +849,49 @@ function wortSelbsttest() {
     if (hn.map((x) => `${x.wer}@${x.geraet}`).join() !== "jung1@MiguellD,omen-tier@LAPTOP-4BN3RL0L" || hj.length || !/^AUSGECHECKT — tausch verweigert: stamm\/kreatur-leib\.js hält jung1@MiguellD \(Baum jung\) seit 10:00 · worlds\/x\/a\.js hält omen-tier@LAPTOP-4BN3RL0L \(Baum AnazhRealm-t\) seit 10:30 — dein Baum öffnete sie 11:00/.test(zn)) f.push(`der Halter: netz1 ${JSON.stringify(hn.map((x) => x.wer))}, jung1 ${hj.length} · ${zn}`); // prettier-ignore
     if (halterVon(blatt, "C:/b/neu", [{ d: "stamm/kreatur-leib.js", buch: "stamm/kreatur-leib.js" }], J).length !== 2) f.push("ein Baum ohne Augenblick gilt nicht als der Spätere"); // prettier-ignore
     if (!/ — dein Baum hält sie nicht offen;/.test(halterZeile("tausch", halterVon(blatt, "C:/b/neu", [{ d: "stamm/kreatur-leib.js", buch: "stamm/kreatur-leib.js" }], J)))) f.push("wer die Datei nicht hält, liest keinen eigenen Augenblick"); // prettier-ignore
+    f.push(...briefReiseSelbsttest());
+    if (!briefReiseSelbsttest("ohne-brief").length) f.push("Mutante „ohne-brief“ (der Stand trägt keine Briefe) blieb grün — der Selbsttest sieht die Reise nicht");
+    return f;
+}
+// (brief1) DER BRIEF REIST: baum1 gebrieft an der Radeon (Heim OMEN, Zeile 5) — nach EINEM Austausch trägt das Brief-Buch der OMEN ihn mit Ort
+// und Heim, ohne dass ein Schritt ging; ein älterer Brief überschreibt nie den jüngeren, die gesiebte Reise nie den vollen Eintrag des
+// bauenden Geräts; ein Brief älter als BRIEF_REISE.lebenMs reist nicht; `mutante` „ohne-brief“: der Stand trägt keine Briefe (der Stand bis hier)
+function briefReiseSelbsttest(mutante = null) {
+    const f = [];
+    const t = 1.8e12;
+    const ort = "stamm/vegetation-baum.js — Tauschen geht an der OMEN über den Raum";
+    const lang = "x".repeat(2000);
+    const b1 = { macher: "baum1", um: t, studio: "phyto", heim: { geraet: "OMEN", port: 4851 }, fuenf: { ort, werktisch: `Abnahme an EINEM Ort der Welt: OMEN :4851 ${lang}` }, ort }; // prettier-ignore
+    const R = wortFalten([{ b: b1 }, { w: wortNeu({ von: "koordinator", geraet: "RADEON", an: ["baum1"], text: "los" }, t) }], t + 10);
+    const G = wortFalten([], t + 10);
+    const S = wortStand(R);
+    if (mutante === "ohne-brief") delete S.briefe;
+    const zuG = wortMischen(G, S);
+    const d = fs.mkdtempSync(path.join(os.tmpdir(), "brief-reise-"));
+    try {
+        const log = path.join(d, "worte.log");
+        const buch = path.join(d, "briefe.json");
+        fs.writeFileSync(buch, JSON.stringify({ alt7: { um: t - 1, studio: null } }));
+        wortAnhaengen(zuG, log, buch);
+        const B = JSON.parse(fs.readFileSync(buch, "utf8"));
+        const e = B.baum1;
+        if (!e || e.ort !== ort || !e.heim || e.heim.geraet !== "OMEN" || !B.alt7) f.push(`Brief-Reise: das Buch der OMEN trägt baum1 nach einem Austausch nicht mit Ort und Heim (${JSON.stringify(e || null).slice(0, 120)})`); // prettier-ignore
+        else if (e.fuenf.werktisch.length > BRIEF_REISE.fachZ) f.push(`Brief-Reise: ein Fach reist mit ${e.fuenf.werktisch.length} Zeichen (Deckel ${BRIEF_REISE.fachZ})`);
+        // der ältere überschreibt nie, der gleich alte (die gesiebte Reise des vollen Eintrags) nie
+        wortAnhaengen([{ b: { ...b1, um: t - 60e3, ort: "alt" } }], log, buch);
+        fs.writeFileSync(buch, JSON.stringify({ baum1: { ...b1, macher: undefined, fuenf: { ...b1.fuenf } } }));
+        wortAnhaengen([{ b: b1 }], log, buch);
+        const voll = JSON.parse(fs.readFileSync(buch, "utf8")).baum1;
+        if (voll.ort !== ort || voll.fuenf.werktisch.length < 2000) f.push("Brief-Reise: die gesiebte Reise überschrieb den vollen Eintrag des bauenden Geräts");
+        if (wortMischen(wortFalten([...zuG], t + 10), wortStand(R)).length) f.push("Brief-Reise: ein zweiter Austausch trägt den Brief noch einmal");
+        if (wortStand(wortFalten([{ b: b1 }], t + BRIEF_REISE.lebenMs + 1)).briefe.length) f.push("Brief-Reise: ein Brief älter als 6 h reist noch");
+        // das Verdichten des Protokolls behält den Brief
+        const F2 = wortFalten(wortStand(R).briefe.map((b) => ({ b })), t + 10);
+        if (!F2.briefe.has("baum1")) f.push("Brief-Reise: das Verdichten verlor den Brief");
+    } finally {
+        fs.rmSync(d, { recursive: true, force: true });
+    }
     return f;
 }
 
-module.exports = { RAUM_RUF, wegReist, rufReist, blobKennung, hunksAus, hunksAnwenden, tauschAenderung, tauschZusammen, GERAETE, geraetAufloesen, wacheVon, rufPacken, rufSammeln, rufDatei, raumRuf, rufAntwort, rufBedienen, raumRufSelbsttest, halterVon, halterZeile, GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, wortTaub, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortErbe, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer }; // prettier-ignore
+module.exports = { RAUM_RUF, wegReist, rufReist, blobKennung, hunksAus, hunksAnwenden, tauschAenderung, tauschZusammen, GERAETE, geraetAufloesen, wacheVon, rufPacken, rufSammeln, rufDatei, raumRuf, rufAntwort, rufBedienen, raumRufSelbsttest, halterVon, halterZeile, GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, wortTaub, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortErbe, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer, BRIEF_REISE, BRIEFE_ORT, briefSieben, briefeLegen, briefeProjizieren }; // prettier-ignore
