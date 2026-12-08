@@ -2958,9 +2958,22 @@ class AnazhRealm_bild_himmel {
         o[0] = N.r * w;
         o[1] = N.g * w;
         o[2] = N.b * w;
+        const A = this._atmoGlockeJetzt();
+        o[0] += A.rgb[0];
+        o[1] += A.rgb[1];
+        o[2] += A.rgb[2];
+        return o;
+    }
+    // DIE GLOCKE DER LEUCHTEN DES WIRTS (rgb in Welt-Einheiten, `stufe` in `GLOCKE.stufe` EV): EIN Rechner für die Welt (ihr Himmel,
+    // `_atmoSternenLicht`) UND die Bühne der Hülle (`_buehneKette` → welt-licht `B.glockeSetzen`) — bis hier rechnete nur die Welt
+    // die Glocke, die Bühne trug das Sternen-Licht allein (`_atmoGlocke` null): das Studio zeigte nie die Nacht der Welt
+    _atmoGlockeJetzt() {
         const pool = this._leuchtPool;
-        const A = this._atmoGlocke || (this._atmoGlocke = { alle: null, lage: null, stufe: -Infinity, rgb: [0, 0, 0] });
-        if (pool && pool.alle !== A.alle) {
+        const A = this._atmoGlocke || (this._atmoGlocke = { alle: null, kern: null, stufe: -Infinity, rgb: [0, 0, 0] });
+        // der Schlüssel trägt das GESETZ mit (`kern` = welt-licht `lichtGlocke`): ein heißer Tausch von welt-licht rechnet die Glocke im
+        // nächsten Bild aus dem neuen Kern (studio-bruecke `WURZEL_FAEDEN` jeBild) — bis hier hielt der Satz die Glocke des alten
+        // Kerns, bis die Leuchten wechselten, und welt-licht tauschte nicht heiß („GLOCKE ← _atmoGlockeJetzt greift r._atmoGlocke“)
+        if (pool && (pool.alle !== A.alle || A.kern !== __weltLicht.lichtGlocke)) {
             const c = this._atmoGlockeC || (this._atmoGlockeC = new THREE.Color());
             const [q0, rgb, GL] = [[], [0, 0, 0], __weltLicht.GLOCKE];
             let summe = 0;
@@ -2979,14 +2992,12 @@ class AnazhRealm_bild_himmel {
             });
             const L = __weltLicht.lichtGlocke(q0) / __weltLicht.EINHEIT_LX;
             A.alle = pool.alle;
+            A.kern = __weltLicht.lichtGlocke;
             A.stufe = L > 0 ? Math.round(Math.log2(L) / GL.stufe) : -Infinity;
             const Lq = L > 0 ? 2 ** (A.stufe * GL.stufe) : 0;
             for (let k = 0; k < 3; k++) A.rgb[k] = summe > 0 ? (Lq * rgb[k]) / summe : 0;
         }
-        o[0] += A.rgb[0];
-        o[1] += A.rgb[1];
-        o[2] += A.rgb[2];
-        return o;
+        return A;
     }
 
     // DIE TAFELN (EINMAL je Szene): Fragment-Pässe in RenderTargets — EIN Pfad für WebGPU und WebGL (Compute hätte unter

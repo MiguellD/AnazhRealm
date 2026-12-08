@@ -1744,7 +1744,16 @@ class AnazhRealm_studio_bruecke {
         "welt-licht.js": Object.freeze({
             traegt: Object.freeze(["bestrahlung", "bestrahlungTon", "bestrahlungTonKnoten", "himmelGrau"]),
             leser: "_umgebungNeuBauen",
-            jeBild: Object.freeze(["tonKurveSetzen", "tonStufen", "tonStufenSetzen", "tonStand"]),
+            // … und die Lichtglocke (nacht8 8.12.): ihr Leser (bild-himmel `_atmoGlockeJetzt`, aus `_atmoSternenLicht` je Takt) trägt den
+            // Kern im Schlüssel seines Satzes und rechnet sie im ersten Bild nach dem Tausch aus dem neuen Gesetz
+            jeBild: Object.freeze([
+                "tonKurveSetzen",
+                "tonStufen",
+                "tonStufenSetzen",
+                "tonStand",
+                "lichtGlocke",
+                "GLOCKE",
+            ]),
         }),
     });
     // der Satz eines Tauschs ohne Ziel (`kernTausch`, die Tür der Werkbank, die Folge): die Folge lädt an ihm NICHT neu

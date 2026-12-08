@@ -276,8 +276,8 @@ var __weltLicht = (function () {
     // DIE LICHTGLOCKE (nacht-gasse-licht) — DER NACHT-SOCKEL DES HIMMELS ÜBER DEM ORT, ein eigener Term neben dem Sternen-Licht:
     // was die Leuchten des Orts nach oben werfen, streut in DERSELBEN Luft zum Auge zurück (Einfach-Streuung wie Garstang 1986,
     // PASP 98:364, „Model for artificial night-sky illumination“). Je Quelle `[I, s]` — ihre Lichtstärke in cd (die Leuchte des
-    // Gesetzes strahlt nach oben wie nach unten) und ihr waagrechter Abstand zum Auge in m — die Zenit-Leuchtdichte
-    // L = I · ∫ β(z) p(Θ) T(z) (1 + 2 ρ cos ψ) ÷ (s² + z²) dz über die Höhe z: β die Streuung der Luft des Gesetzes (foundry-core
+    // Gesetzes, isotrop; ihre Haube unten, `oben`) und ihr waagrechter Abstand zum Auge in m — die Zenit-Leuchtdichte
+    // L = I · ∫ β(z) p(Θ) T(z) a(ψ) ÷ (s² + z²) dz über die Höhe z (a die Abstrahlung der Haube, unten): β die Streuung der Luft des Gesetzes (foundry-core
     // `ATMO_GESETZ`: Rayleigh `luft.betaRayleigh` mit `rayleighH`; der Dunst der klaren Luft — Koschmieder −ln(`kontrast`) ÷
     // `sichtKlarM` über dem Rayleigh — × `mieAlbedo` mit `luft.skalenHoeheM`), p die Phase (Rayleigh 3 ÷ 16π · (1 + cos² Θ),
     // Henyey-Greenstein `mieG`; cos Θ = −z ÷ √(s² + z²): das Licht geht hinauf, der Blick hinab), T der Durchlass hinauf und
@@ -288,13 +288,22 @@ var __weltLicht = (function () {
     // (sein Licht geht waagrecht hinaus) und die Wolke (unter der Decke wirft sie die Glocke vielfach zurück). Bezug: der klare
     // Stadthimmel 1,1·10⁻² cd/m² (Jechow u. a. 2020), der Himmel ohne Leuchten das Sternen-Licht oben (1,6·10⁻⁴).
     // `stufe`: die Glocke der Welt steht in Viertel-Stufen (EV) — die Himmels-Sicht zeichnet nur, wenn sie eine Stufe wandert.
-    const GLOCKE = Object.freeze({ schritte: 48, s: Object.freeze([1, 20000]), stufen: 64, stufe: 0.25 });
+    // DIE LEUCHTE TRÄGT EINE HAUBE (nacht7 8.12.; Garstang 1986, PASP 98:364, Gl. 2: die Abstrahlung einer Siedlung je Lumen
+    // I(ψ) = [2 G (1 − F) cos ψ + 0,554 F ψ⁴] ÷ 2π, ψ der Zenitwinkel des Strahls, F = 0,10 der Anteil, der unmittelbar nach oben
+    // geht — und der nahe der Waagrechten, ψ⁴ —, G die Albedo des Bodens unter ihr): `oben` = F. Das Licht der Leuchte des
+    // Gesetzes (isotrop, Φ = 4π I) geht so zu 1 − F nach unten und kehrt nur über den Boden zum Himmel zurück, der Kern trägt
+    // 2 · [0,554 F ψ⁴ + 2 ρ (1 − F) cos ψ] statt 1 + 2 ρ cos ψ. Bis hier strahlte sie senkrecht hinauf, wie sie nach unten strahlt:
+    // jede Leuchte nah dem Auge goss ihre volle Stärke in die Säule über ihm (J ~ 1/s), die Glocke des Studios bild stand bei
+    // 4,8·10⁻⁴ cd/m² (das Dreifache des Himmels ohne Leuchten, der Markt der Welt 6,0·10⁻⁵) und färbte die Nacht kupfern, wo
+    // keine Laterne stand. Band: das Dorf trägt 0,1–1 × den natürlichen Himmel (Falchi u. a. 2016, Science Advances 2:e1600377).
+    const GLOCKE = Object.freeze({ schritte: 48, s: Object.freeze([1, 20000]), stufen: 64, stufe: 0.25, oben: 0.1 });
     function glockeKern(s, G) {
         const L = G.luft;
         const bR = L.betaRayleigh;
         const bD = Math.max(0, -Math.log(L.kontrast) / L.sichtKlarM - bR);
         const [hR, hD, g] = [G.rayleighH, L.skalenHoeheM, G.mieG];
         const rho = lumaVon(ATMO_BODEN);
+        const F = GLOCKE.oben;
         // die optische Tiefe von 0 bis z (senkrecht)
         const tau = (z) => bR * hR * (1 - Math.exp(-z / hR)) + bD * hD * (1 - Math.exp(-z / hD));
         const [a, b] = [Math.log(s / 100), Math.log(60000)];
@@ -309,7 +318,10 @@ var __weltLicht = (function () {
             const streu = bR * Math.exp(-z / hR) * pR + bD * G.mieAlbedo * Math.exp(-z / hD) * pD;
             const T = Math.exp(-tau(z) * (1 + d / z));
             // dz = z · du (der Logarithmus der Höhe)
-            J += (streu * T * (1 + 2 * rho * (z / d)) * z * du) / (d * d);
+            // die Haube (`GLOCKE.oben`, Garstang Gl. 2): ψ = atan(s ÷ z), unmittelbar hinauf nur nahe der Waagrechten, sonst der Boden
+            const psi = Math.atan2(s, z);
+            const ab = 2 * (0.554 * F * psi ** 4 + 2 * rho * (1 - F) * (z / d));
+            J += (streu * T * ab * z * du) / (d * d);
         }
         return J;
     }
@@ -2117,6 +2129,10 @@ var __weltLicht = (function () {
             }
             return ganz;
         };
+        // DIE LICHTGLOCKE DES WIRTS (nacht7 8.12., rgb in Welt-Einheiten, stamm `_atmoGlockeJetzt` über `B.glockeSetzen`): der Nacht-
+        // Sockel über den Leuchten, derselbe Term wie im Himmel der Welt (`_atmoSternenLicht`: Sternen-Licht + Glocke in `nachtE`);
+        // das Wort trägt ihn über einen Tausch dieses Texts
+        let glocke = (o.glocke || [0, 0, 0]).slice();
         // die Quellen der Stunde in die Uniforms der Tafeln (Sonne, Mond, Tönung, Ergrauen, E0, Mond- und Sternen-Licht)
         const lichtUniformen = () => {
             U.sonne.value.set(J.s[0], J.s[1], J.s[2]);
@@ -2129,7 +2145,7 @@ var __weltLicht = (function () {
                 U,
                 J.L.e0,
                 [MOONLIGHT.r * mi, MOONLIGHT.g * mi, MOONLIGHT.b * mi],
-                [STERNENLICHT.r * sw, STERNENLICHT.g * sw, STERNENLICHT.b * sw]
+                [STERNENLICHT.r * sw + glocke[0], STERNENLICHT.g * sw + glocke[1], STERNENLICHT.b * sw + glocke[2]]
             );
         };
         lichtUniformen();
@@ -2673,6 +2689,14 @@ var __weltLicht = (function () {
             B.sonneY = J.s[1];
             himmelWerte(z);
             return lichtAuftrag(0);
+        };
+        // → die Zusage des Lichts mit der Glocke `rgb` (nur ein Wechsel der Stufe legt einen Auftrag ab der Sicht; sonst null)
+        B.glockeSetzen = (rgb) => {
+            if (rgb[0] === glocke[0] && rgb[1] === glocke[1] && rgb[2] === glocke[2]) return null;
+            glocke = [rgb[0], rgb[1], rgb[2]];
+            B.wort.glocke = glocke;
+            lichtUniformen();
+            return lichtAuftrag(1);
         };
         const SCHRITT_TAFEL = 3; // die Schritte vor den Streifen: Medium · Sicht · Umgebung
         // der Schritt, der einen halben Teil neu zeichnet (der Anker vor allem: er schreibt Durchlass und Ψ_ms mit klarer Luft)

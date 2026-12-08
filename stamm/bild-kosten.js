@@ -105,6 +105,13 @@ class AnazhRealm_bild_kosten {
     // in `_loopRender`; das Szenen-Ziel trägt danach L × dieses k (`kBild`)
     _buehneBild(szene, K, L) {
         const pp = this._buehneKette(szene, K, L);
+        // DIE LICHTGLOCKE DER WELT AM HIMMEL DER BÜHNE (nacht7 8.12., Gesetz „das Studio trägt den selben Himmel und das Licht der
+        // Welt“): die Glocke der Leuchten des Wirts (die Plätze legte `_leuchtTakt` in der Kette eben) aus DEMSELBEN Rechner wie der
+        // Himmel der Welt (`_atmoGlockeJetzt`) geht in das Licht der Bühne (welt-licht `glockeSetzen`: Sternen-Licht + Glocke in
+        // `nachtE`, ein Auftrag ab der Sicht, nur wenn sie eine Stufe wandert). Hier, nicht im Vorbau: erst die Treue (`buehneZeichnet`)
+        // baut nach einem Tausch von welt-licht das Licht im Gesetz von jetzt. Bis hier rechnete die Bühne die Nacht ohne die Glocke
+        // (`_atmoGlocke` null): das Studio zeigte nie, was die Welt zeigt
+        L.glockeSetzen(this._atmoGlockeJetzt().rgb);
         const R = this.state.renderer;
         const vor = this._renderZustandVor(R);
         this._leinwandWeg(false);
