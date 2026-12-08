@@ -79,8 +79,10 @@ Zahlen an seinen Halter, du gehst weiter, die Runde zählt nicht. Misst ein Nerv
 ein Ladestoß als Kosten deines Buchs, ein Kommentar als Leser), ist das derselbe Fund. Du iterierst nie einem Zeugen zuliebe, und du
 lockerst nie das Werk, damit ein Band grün wird; ein Band ohne Quelle mit Zahl ist eine Vermutung und hält dich nicht.
 
-**A — AUSWERTEN:** Bericht in genau drei Sätzen (Ablauf E), der erste nennt das WERKZEUG, das der Kopf hinterlässt (Bauteil,
-Kennwert, Oberfläche, Nerv, Griff der Werkbank), das Ende, was der Spieler **sieht/hört/fühlt**; Quelle und Band im Commit-Rumpf; `lande` nennt der Tür A von selbst.
+**A — AUSWERTEN:** die Abgabe ist EINE **Mappe** (`node scripts/werkbank.cjs mappe`; `lande` legt sie zum Kopf): je Buchstabe dein
+Blatt als Tabelle, die Bilder nebeneinander, „Soll aus dem Brief ↔ Ist“ — was fehlt, steht dort rot. Der Schlussbericht ist ihr Pfad und
+genau drei Sätze (Ablauf E), der erste nennt das WERKZEUG, das der Kopf hinterlässt (Bauteil, Kennwert, Oberfläche, Nerv, Griff der
+Werkbank), das Ende, was der Spieler **sieht/hört/fühlt**; Quelle und Band im Commit-Rumpf; `lande` nennt der Tür A von selbst.
 
 ---
 

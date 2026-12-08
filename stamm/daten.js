@@ -2351,6 +2351,7 @@ class AnazhRealm_daten {
             "ui.werkstatt-blatt-fehlt": ["{b} ohne {was}", "{b} without {was}"],
             "ui.werkstatt-ort": ["Ort: {ort}", "place: {ort}"],
             "ui.werkstatt-ort-fehlt": ["ohne Ort (Brief ohne fünf Zeilen)", "no place (brief without five lines)"],
+            "ui.werkstatt-mappe": ["Mappe {datei}", "folder {datei}"],
             "ui.werkstatt-beendet":["beendet · Kopf {kopf}", "finished · head {kopf}"],
             "ui.werkstatt-still": ["still seit", "silent for"],
             "ui.werkstatt-buecher-n": ["{n} Bücher", "{n} books"],

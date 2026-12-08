@@ -97,6 +97,7 @@ const BETRIEB = Object.freeze([
     "Engine-Gesetz: fern gilt f(saat, t) auf der GPU, nur die Blase um den Spieler oder ein Werkzeug greift ein; das Bild wird einmal aufgenommen und abgespielt, die CPU schreibt nur Änderungen, Bewegung ist f(t) im Stoff, Entscheiden läuft in eigener Rate.",
     "Nur Werkbank-Wege: keine eigenen Mess-Skripte, Schleifen, `node -e`, kein Debug-Port, kein curl an die Seite — was fehlt, wird ein Griff der Werkbank oder ein `fund`.",
     "Vor jedem Befund: wer hat zuletzt umgestellt, getauscht, geladen? (zweimal 7.12.: ein „Stocker“ war das Bild-Werkzeug, ein „anderes Haus“ die LOD-Stufe)",
+    "Die Abgabe ist EINE Mappe (`werkbank.cjs mappe`; `lande` legt sie zum Kopf, die Zwischenpräsentation nennt sie): dein Schlussbericht ist ihr Pfad und drei Sätze — kein Prosa-Bericht; was die Mappe rot nennt, fehlt dir.",
 ]);
 // je git-Ruf seine Dauer (die langsamsten stehen in der letzten Zeile des Briefs — die Kosten beim Namen)
 const RUFE = [];

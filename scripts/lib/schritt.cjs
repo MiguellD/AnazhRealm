@@ -78,7 +78,9 @@ function kachelWort(autor, s, geraet) {
 // Tor nach dem Konzept ist das billigste). Die Präsentation ist das Time-out, nie ein Tor: die Linie läuft (Andon gelb)
 const BAUEN = /^(R|K|A\?)$/;
 const PRAESENT = Object.freeze({ zelleMax: 60, textMax: 900 });
-function praesentWort(autor, s, geraet) {
+// die Summen der Blätter in einer Zeile („I 2 M · 1 W · P Pfad 2·1 aus 4 Kombinationen · E I 420 ↔ II 360“) — neben der Mappe
+const I_P_E_SUMMEN = (B) => ["I", "P", "E"].filter((b) => B[b]).map((b) => `${b} ${B[b].summe}`).join(" · ");
+function praesentWort(autor, s, geraet, mappe = null) {
     if (!/\d$/.test(autor) || !s || !BAUEN.test(String(s.buchstabe)) || !Number.isFinite(s.aufgabeUm)) return null;
     const B = s.blaetter || {};
     const z = (v) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, PRAESENT.zelleMax);
@@ -93,7 +95,11 @@ function praesentWort(autor, s, geraet) {
     // der Fuß (der Griff der Rückfrage) steht immer ganz; gekürzt wird der Rumpf (am 6.12. schnitt das Maß von 900 Zeichen bei werk 16
     // den Griff `wort --an …` ab — der Koordinator las den Weg, aber nicht, wie er antwortet)
     const fuss = ` — frag nach: \`wort --an ${autor} "…"\` (vorn in seiner nächsten Antwort)`;
-    const rumpf = `ZWISCHENPRÄSENTATION ${autor} → ${s.buchstabe} (${s.verlauf || s.buchstabe}) · ${ort}${teile.length ? ` · ${teile.join(" · ")}` : ""}`; // prettier-ignore
+    // DIE MAPPE STATT DES ABGESCHNITTENEN TEXTS (netz1 8.12.; Schöpfer ≈ 11:55: „bei der zwischenpräsentation ebenfalls … die automatische
+    // bündelung und übersicht fehlt“): trägt das Wort den Pfad der Mappe (scripts/lib/mappe.cjs — alle Blätter als Tabellen, die Bilder,
+    // Soll aus dem Brief ↔ Ist), fallen die gekürzten Blatt-Teile: der Ort und die Summen bleiben, die Seite trägt den Rest ganz
+    const mitte = mappe ? [I_P_E_SUMMEN(B), `Mappe ${String(mappe).replace(/\\/g, "/")}`].filter(Boolean) : teile;
+    const rumpf = `ZWISCHENPRÄSENTATION ${autor} → ${s.buchstabe} (${s.verlauf || s.buchstabe}) · ${ort}${mitte.length ? ` · ${mitte.join(" · ")}` : ""}`; // prettier-ignore
     const platz = PRAESENT.textMax - fuss.length;
     const text = (rumpf.length > platz ? rumpf.slice(0, platz - 1) + "…" : rumpf) + fuss;
     // DIE ZEIT DES WORTS IST DER EINTRITT INS BAUEN (werk 18; Protokoll 6.–7.12.: 9 von 13 Präsentationen standen beim Lesen „vor 11–16
@@ -942,6 +948,9 @@ function schrittSelbsttest() {
     zp("p3", { art: "tausch" });
     const pw3 = praesentWort("p3", schrittBild(pm, {}, t, {}, brief).p3, "RADEON");
     if (vorP || !pw || pw.an.join() !== "koordinator@RADEON" || !/^ZWISCHENPRÄSENTATION p1 → R \(IPER\) · Ort „Markt Daetert p95 71,6 → ≤ 33 ms“ · I 1 M · 1 W: Bild je Buch → ≤ 33 ms · P Pfad 2 aus 2 Kombinationen: Takt = nach Budget · E I 27 ↔ II 12/.test(pw.text) || pw.um !== praesentWort("p1", schrittBild(pm, {}, t + 60e3, {}, brief).p1, "RADEON").um) f.push(`die Zwischenpräsentation: ${JSON.stringify([vorP, pw])}`); // prettier-ignore
+    // (netz1) mit der Mappe trägt das Wort ihren Pfad und die Summen — die gekürzten Zeilen der Blätter fallen
+    const pwm = praesentWort("p1", schrittBild(pm, {}, t + 5e3, {}, brief).p1, "RADEON", "C:\\m\\p1-mappe.html");
+    if (!pwm || !/ · I 1 M · 1 W · P Pfad 2 aus 2 Kombinationen · E I 27 ↔ II 12 · Mappe C:\/m\/p1-mappe\.html — frag nach/.test(pwm.text) || /Bild je Buch/.test(pwm.text)) f.push(`die Präsentation mit Mappe: ${pwm && pwm.text}`); // prettier-ignore
     // (werk 7) ohne Blatt kommt kein Macher ins BAUEN: I → Bild bleibt I, ein Tausch ohne Eintrag bleibt „?“ — die Präsentation schweigt
     if (pw2 || pw3 || pm.get("p2").buchstabe !== "I" || pm.get("p3").buchstabe !== "?") f.push(`die Präsentation ohne Blatt spricht noch: ${JSON.stringify([pw2, pw3, pm.get("p2").buchstabe, pm.get("p3").buchstabe])}`); // prettier-ignore
     const lang = praesentWort("p4", { buchstabe: "K", verlauf: "IPEK", aufgabeUm: t, ort: "x".repeat(300), blaetter: { I: { summe: "9 M", zeilen: Array.from({ length: 30 }, (_, i) => ["M", `Forderung ${i} `.repeat(6), "≥ 1"]) } } }, "RADEON"); // prettier-ignore

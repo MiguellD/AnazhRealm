@@ -5548,6 +5548,23 @@ async function starte() {
                 // dem Neustart des Loops, bei 2,5-s-Bildern vor dem ersten neuen Bild): läuft der Loop (die lebende Welt), nimmt er das
                 // Bild, das der Spieler JETZT sieht, ohne zu warten, ohne den Takt anzufassen; steht er (die Welt ruht zwischen den Akten),
                 // läuft er drei Bilder echten Loop und steht danach wieder, wie er stand. Kein Regler, keine Bühne, keine Ruhe
+                // DIE MAPPE ALS BILD (scripts/lib/mappe.cjs): die Seite des Machers in einem Reiter dieses Browsers, ganz geschossen, der Reiter
+                // geht und die Welt steht wieder vorn — die Welt selbst liest und ändert nichts
+                if (req.url === "/mappe") {
+                    if (!/\.html$/i.test(String(b.html || "")) || !fs.existsSync(b.html) || !/\.png$/i.test(String(b.datei || ""))) return send({ fehler: "/mappe: { html: <seite.html>, datei: <bild.png> }" }); // prettier-ignore
+                    const t0 = Date.now();
+                    const reiter = await browser.newPage();
+                    try {
+                        await reiter.setViewport({ width: 1280, height: 900 });
+                        await reiter.goto(require("url").pathToFileURL(b.html).href, { waitUntil: "load", timeout: 20000 });
+                        ordnerFuer(b.datei);
+                        await reiter.screenshot({ path: b.datei, fullPage: true });
+                    } finally {
+                        await reiter.close().catch(() => {});
+                        await page.bringToFront().catch(() => {});
+                    }
+                    return send({ datei: b.datei, ms: Date.now() - t0 });
+                }
                 if (req.url === "/schirm") {
                     const t0 = Date.now();
                     const lief = await page.evaluate(() => { const R = anazhRealm.state.renderer; return typeof R.getAnimationLoop === "function" && !!R.getAnimationLoop(); }); // prettier-ignore
@@ -11722,6 +11739,9 @@ async function landeBefehl() {
     const landS = (Date.now() - t0) / 1000;
     console.log(`LANDE · ${koepfe.length} Kopf/Köpfe auf welt, Kopf ${kopfNun.slice(0, 10)} über ${Lnun.slice(0, 8)}${Lnun !== L ? ` (die Linie ging ${L.slice(0, 8)} → ${Lnun.slice(0, 8)} weiter)` : ""} · ${autor} · ${landS.toFixed(1)} s`); // prettier-ignore
     console.log(`LANDE · BILANZ ${landS.toFixed(1)} s: Rückbau-Wand · Betreff · Takt im Schub · Rennen ${verloren}`);
+    // DIE MAPPE ZUM KOPF (scripts/lib/mappe.cjs): der Stand des Machers an der Tür → EINE Seite mit dem Kopf im Blatt-Ort — sein Schlussbericht
+    // ist ihr Pfad und drei Sätze (champion.md A); ohne Tür steht der Grund laut, die Landung bleibt
+    await mappeGriff(autor, null, kopfNun.slice(0, 10)).then((z) => console.log(`LANDE · ${z}`), (e) => console.log(`LANDE · MAPPE fehlt: ${String(e.message || e).slice(0, 200)}`)); // prettier-ignore
     // DIE KARTE NACH DER LANDUNG (buch7): gebucht n von 1 718 und wann zuletzt — die Sprosse deines Kopfs bucht die Folge jeder offenen
     // Welt, sobald ihre Zeile dort grün feuert (`karteBuchen`); hier steht, wo die Karte jetzt steht, nie ein Warten
     try {
@@ -18596,6 +18616,18 @@ function werkArbeiterEnde(aktivUm, ende, jetzt = Date.now()) {
 // (werk 16) der Stoß spricht erst im BAUEN (`kachelWort` → null in I · P · E); dazu DIE ZWISCHENPRÄSENTATION (`praesentWort`: EIN Wort je
 // Aufgabe, sobald der Macher R, K oder „A?“ betritt — Ort, Forderungen, Pfad, Sieger, oder das fehlende Blatt beim Namen) und am Meister
 // DAS ROTE GERÄT (`geraete`: die Kacheln, die `buchWache` je gehörtem Gerät rechnet — EIN Wort je rotem Anlass an den Koordinator hier)
+// DIE MAPPE EINES MACHERS (scripts/lib/mappe.cjs): der Stand der Tür (`/akt` → schritte) → die Seite im Blatt-Ort, das PNG zeichnet die
+// Tür in einem Reiter neben der Welt (`/mappe`); ohne Tür steht die Seite allein, laut → die Zeile MAPPE
+async function mappeGriff(wer, port = null, kopf = "") {
+    if (!wer) throw new Absage("mappe <macher> — oder WERKBANK_AUTOR=<name>");
+    const tuer = port || Number(gitRuf("config", "--get", "werkbank.welt").stdout.trim()) || PORT;
+    const M = require("./lib/mappe.cjs");
+    const s = ((await werkbankRuf(tuer, "/akt")).schritte || {})[wer];
+    if (!s) throw new Absage(`mappe: ${wer} nannte der Tür :${tuer} keinen Schritt (\`werkbank.cjs schritte\`)`);
+    const m = M.mappeSchreiben(root, wer, s, { kopf });
+    const b = await werkbankRuf(Number(opt("--zeichne", 0)) || tuer, "/mappe", { html: m.html, datei: m.png }).catch((e) => ({ fehler: e.message }));
+    return b && b.datei ? M.mappeZeile(m) : `${M.mappeZeile(m).replace(/^MAPPE \S+/, `MAPPE ${m.html.replace(/\\/g, "/")}`)} · das PNG fehlt (${(b && b.fehler) || "die Tür zeichnete nicht"})`; // prettier-ignore
+}
 function andonWorte(schritte, jetzt, geraete = []) {
     const W = WL();
     const S = require("./lib/schritt.cjs");
@@ -18610,10 +18642,28 @@ function andonWorte(schritte, jetzt, geraete = []) {
         if (!k || schon(k.um, merk, Number.isFinite(k.aufgabeUm) ? k.aufgabeUm : null)) return;
         const w = W.wortNeu({ von: "andon", geraet, an: k.an, text: k.text, stoss: k.stoss }, k.um);
         if (w) neu.push({ w });
+        return !!w;
     };
+    const M = require("./lib/mappe.cjs");
     for (const [autor, s] of Object.entries(schritte || {})) {
         if (!/\d$/.test(autor) || !s) continue;
-        lege(S.praesentWort(autor, s, geraet), (x) => x.text.includes(`PRÄSENTATION ${autor} → `));
+        // die Präsentation trägt den Pfad der Mappe (statt des abgeschnittenen Texts): die Seite entsteht im Augenblick des Worts
+        // (der Blatt-Ort kostet zwei git-Rufe: nur, wenn das Wort neu ist)
+        const merk = (x) => x.text.includes(`PRÄSENTATION ${autor} → `);
+        const k0 = S.praesentWort(autor, s, geraet);
+        let mappe = null;
+        if (k0 && !schon(k0.um, merk, Number.isFinite(k0.aufgabeUm) ? k0.aufgabeUm : null)) {
+            try {
+                mappe = path.join(M.mappeOrdner(root, jetzt), `${autor}-mappe.html`);
+            } catch {}
+        }
+        if (lege(S.praesentWort(autor, s, geraet, mappe), merk) && mappe) {
+            try {
+                M.mappeSchreiben(root, autor, s, { jetzt });
+            } catch (e) {
+                console.log(`[wache] MAPPE ${autor} fiel: ${e.message}`);
+            }
+        }
         if (s.kachel && s.kachel.stufe === "rot") lege(S.kachelWort(autor, s, geraet), (x) => x.an.includes(autor) && /^ROT /.test(x.text)); // prettier-ignore
     }
     for (const g of geraete) for (const k of S.geraetWort(g, geraet)) lege(k, (x) => x.text.startsWith(`GERÄT ${g.name} ROT — ${k.text.split(" — ")[1].split(" ")[0]}`)); // prettier-ignore
@@ -19827,6 +19877,10 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
     // `wort` allein (die Worte mit ihren Lesern), `fund <datei> "…"` an den, der die Datei hält
     if (cmd === "wort" && SELBST) return selbsttestEnde([...WL().wortSelbsttest(), ...(await WL().raumRufSelbsttest()).map((x) => `RAUM-RUF: ${x}`)],"zwei Geräte tragen nach je einem Austausch dieselben Worte (die Ordnung zählt nicht, ein zweiter Austausch trägt nichts Neues), ein Wort erreicht sein Buch und nie einen Fremden, ein Fund den Baum, der die Datei hält, nie den Sender; die Quittung reist, der Leitstand nennt den Leser; das Gesetz bleibt über die Lebenszeit, gelöst fällt es; das Sieb nimmt kein Wort ohne Kennung oder Text und keine Winkel; zwei Schreiber hängen an, ein Bruchstück zählt nicht"); // prettier-ignore
     if (cmd === "wort" || cmd === "fund") return wortGriff(cmd, a, autor);
+    // DIE MAPPE (scripts/lib/mappe.cjs): `mappe [<macher>]` — EINE Seite aus dem Stand der Tür (HTML + PNG im Blatt-Ort), je IPERKA-Buchstabe
+    // das Blatt als Tabelle, die Bilder, „Soll aus dem Brief ↔ Ist“ (was fehlt, steht ROT, nie eine Weigerung)
+    if (cmd === "mappe" && SELBST) return selbsttestEnde(require("./lib/mappe.cjs").mappeSelbsttest(), "die Mappe zeichnet Σ G × E mit dem Sieger, das Soll-Ist rot je Zahl, ein fehlendes Blatt und jede fehlende Forderung des Briefs ROT, die Bilder neueste zuerst ohne die Mappe selbst, keine Zeile des Machers roh"); // prettier-ignore
+    if (cmd === "mappe") return console.log(await mappeGriff(a[0] || autor, hat("port") ? PORT : null));
     if (cmd === "schritt" || cmd === "schritte") {
         const tuer = hat("port") ? PORT : Number(gitRuf("config", "--get", "werkbank.welt").stdout.trim()) || PORT;
         const S = require("./lib/schritt.cjs");

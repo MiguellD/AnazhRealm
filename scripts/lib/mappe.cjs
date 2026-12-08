@@ -1,0 +1,128 @@
+"use strict";
+// DIE MAPPE (netz1 8.12.; Wort des Schöpfers ≈ 11:55: „am schluss sollten die macher dir eine arbeit übergeben, eine art in tabellenform,
+// bei der zwischenpräsentation ebenfalls, die bilder und diagramme, etc. alles das sie er stellt, auswertung etc. (kompakt quasi IPERKA
+// ausgeben) … Wir machen schon alles als teilschritte aber die automatische bündelung und übersicht fehlt“): die Abgabe eines Machers ist
+// EINE Seite aus dem Stand der Tür — je IPERKA-Buchstabe sein Blatt als Tabelle (Nutzwert mit Σ G × E, Soll-Ist mit Urteil je Zahl), die
+// Bilder nebeneinander, die Karte mit LEHRE · UMWEG · QUELLE · GRIFF, und die Spalte „Soll aus dem Brief ↔ Ist“: was der Brief verlangt
+// und fehlt, steht ROT sichtbar, nie eine Weigerung. Band: Sobek & Smalley 2008 (Toyota A3: die ganze Arbeit auf EINEM Blatt, ≈ 7
+// Felder, lesbar in ≈ 5 min); Tufte 2001 (small multiples: Bilder gleicher Größe nebeneinander, der Vergleich ohne Blättern).
+const fs = require("fs");
+const path = require("path");
+
+const MAPPE = Object.freeze({ bildMax: 9, bildPx: 380, endung: /\.(png|jpe?g|webp)$/i, rollen: ["Referenz", "vorher", "nachher", "Sicht der Referenz"] }); // prettier-ignore
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); // prettier-ignore
+const tagVon = (jetzt) => { const d = new Date(jetzt); return String(d.getDate()).padStart(2, "0") + String(d.getMonth() + 1).padStart(2, "0"); }; // prettier-ignore
+
+// der Blatt-Ort des Geräts (dieselbe Vorlage wie der Brief, scripts/lib/brief.cjs: `git config werkbank.blaetter`, sonst
+// <Hauptbaum>/artifacts/meister-{tag}) → der Ordner von heute
+function mappeOrdner(root, jetzt = Date.now()) {
+    const g = (k) => { try { return require("child_process").execFileSync("git", ["-C", root, ...k], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], windowsHide: true }).trim(); } catch { return ""; } }; // prettier-ignore
+    const v = g(["config", "--get", "werkbank.blaetter"]) || `${path.dirname(path.resolve(root, g(["rev-parse", "--git-common-dir"]) || ".git")).replace(/\\/g, "/")}/artifacts/meister-{tag}`; // prettier-ignore
+    return v.replace("{tag}", tagVon(jetzt));
+}
+
+// (rein) die Bilder der Mappe: die vier der Karte (A) zuerst mit ihrer Rolle, dann die eigenen Bilder des Machers im Blatt-Ort
+// (`<macher>-*.png|jpg`, die neuesten zuerst, ohne die Mappe selbst) — `dateien` [{ pfad, ms }] → [{ pfad, name, rolle }]
+function mappeBilder(s, dateien = []) {
+    const A = (s && s.blaetter && s.blaetter.A) || null;
+    const aus = (A && Array.isArray(A.bilder) ? A.bilder : []).map((p, i) => ({ pfad: p, name: path.basename(p), rolle: MAPPE.rollen[i] || "" })); // prettier-ignore
+    const da = new Set(aus.map((b) => path.resolve(b.pfad).toLowerCase()));
+    for (const d of [...dateien].sort((a, b) => b.ms - a.ms)) {
+        if (aus.length >= MAPPE.bildMax) break;
+        if (!MAPPE.endung.test(d.pfad) || /-mappe\./.test(d.pfad) || da.has(path.resolve(d.pfad).toLowerCase())) continue;
+        aus.push({ pfad: d.pfad, name: path.basename(d.pfad), rolle: "" });
+    }
+    return aus;
+}
+
+// (rein) SOLL AUS DEM BRIEF ↔ IST: je Forderung des Briefs (champion.md IPERKA, die Form der Karte) eine Zeile — fehlt sie, steht sie ROT
+function mappeSoll(s, bilder = []) {
+    const B = (s && s.blaetter) || {};
+    const kRot = B.K ? (B.K.rot || []).length : 0;
+    const R = (B.A && B.A.reflexion) || {};
+    const studio = bilder.find((b) => /studio|neben/i.test(b.name));
+    const z = [
+        ["Ort und Zahl (Zeile 5 des Briefs)", s && s.ort && String(s.ort).slice(0, 240), !!(s && s.ort)],
+        ["I Pflichtenheft mit Quelle (Jahr, Zahl)", B.I && `${B.I.summe} · Q ${(B.I.quelle || []).join(" | ")}`, !!B.I],
+        ["P Morphkasten mit Pfad", B.P && B.P.summe, !!B.P],
+        ["E Nutzwert Σ G × E", B.E && B.E.summe, !!B.E],
+        ["K Soll-Ist, jede Zahl im Soll", B.K && `${B.K.summe}${kRot ? ` · ${kRot} rot` : ""}`, !!B.K && !kRot],
+        ["Studio-Bild neben Referenz", studio && studio.name, !!studio],
+        ["A Karte: Referenz · vorher · nachher · Sicht", B.A && `${(B.A.bilder || []).length} Bilder · ${B.A.summe}`, !!B.A && (B.A.bilder || []).length === 4],
+        ["LEHRE · UMWEG · QUELLE · GRIFF", B.A && ["LEHRE", ...Object.keys(R).map((k) => k.toUpperCase())].join(" · "), !!B.A && Object.keys(R).length === 3],
+    ];
+    return z.map(([soll, ist, ok]) => ({ soll, ist: ist ? String(ist) : "fehlt", ok: !!ok }));
+}
+
+// (rein) ein Blatt als Tabelle: Kopf, Zeilen, grüne (`mark`) und rote (`rot`) Zellen — so, wie die Kachel es zeichnet
+function blattTabelle(b) {
+    const hat = (L, i, j) => (L || []).some((m) => m && m[0] === i && m[1] === j);
+    const kopf = `<tr>${(b.kopf || []).map((k) => `<th>${esc(k)}</th>`).join("")}</tr>`;
+    const zeilen = (b.zeilen || []).map((r, i) => `<tr>${r.map((c, j) => `<td class="${hat(b.rot, i, j) ? "rot" : hat(b.mark, i, j) ? "gut" : ""}">${esc(c)}</td>`).join("")}</tr>`).join(""); // prettier-ignore
+    return `<table>${kopf}${zeilen}</table>`;
+}
+
+// (rein) DIE SEITE → HTML; die Bilder relativ zum Ordner der Mappe (sie liegt neben ihnen), sonst als file-Pfad
+function mappeHtml(autor, s, { bilder = [], soll = mappeSoll(s, bilder), ordner = "", geraet = "", jetzt = Date.now(), kopf = "" } = {}) {
+    const B = (s && s.blaetter) || {};
+    const rel = (p) => { const r = path.relative(ordner || ".", p); return (r.startsWith("..") || path.isAbsolute(r) ? "file:///" + path.resolve(p) : r).replace(/\\/g, "/"); }; // prettier-ignore
+    const zeit = new Date(jetzt).toTimeString().slice(0, 5);
+    const name = { I: "Pflichtenheft", P: "Morphkasten", E: "Nutzwert", K: "Soll-Ist", A: "Karte" };
+    const blatt = (b) => {
+        const x = B[b];
+        if (!x) return `<section><h2>${b} · ${name[b]}</h2><p class="rot">fehlt</p></section>`;
+        const unter = b === "I" && x.quelle ? `<p>Quelle: ${esc(x.quelle.join(" | "))}${x.referenz ? ` · Referenz ${esc(x.referenz)}` : ""}</p>` : "";
+        return `<section><h2>${b} · ${name[b]} <small>${esc(x.summe || "")}</small></h2>${blattTabelle(x)}${unter}</section>`;
+    };
+    const fehl = soll.filter((z) => !z.ok).length;
+    return `<!doctype html><html><head><meta charset="utf-8"><title>Mappe ${esc(autor)}</title><style>
+body{font:13px/1.35 system-ui,Segoe UI,sans-serif;margin:16px;background:#14161a;color:#e8e8e8;width:1240px}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:14px 0 4px}small{color:#9aa;font-weight:normal}
+table{border-collapse:collapse;margin:2px 0}th,td{border:1px solid #3a3f47;padding:3px 7px;text-align:left;vertical-align:top;max-width:420px}
+th{background:#252a31}.gut{background:#1f4d2c}.rot{background:#6b1f22;color:#fff}p.rot{padding:3px 7px;display:inline-block}
+.bilder{display:flex;flex-wrap:wrap;gap:8px}.bilder figure{margin:0;width:${MAPPE.bildPx}px}.bilder img{width:${MAPPE.bildPx}px;border:1px solid #3a3f47}
+figcaption{color:#aab;font-size:12px}.kopf{color:#aab}
+</style></head><body>
+<h1>Mappe ${esc(autor)} · ${esc((s && s.buchstabe) || "?")} (${esc((s && s.verlauf) || "")})</h1>
+<div class="kopf">${esc(geraet)} · ${zeit}${kopf ? ` · Kopf ${esc(kopf)}` : ""} · ${esc((s && s.zeile) || "")}</div>
+<section><h2>Soll aus dem Brief ↔ Ist <small>${soll.length - fehl} von ${soll.length}${fehl ? ` · ${fehl} ROT` : ""}</small></h2>
+<table><tr><th>Soll aus dem Brief</th><th>Ist</th></tr>${soll.map((z) => `<tr><td>${esc(z.soll)}</td><td class="${z.ok ? "gut" : "rot"}">${esc(z.ist)}</td></tr>`).join("")}</table></section>
+${["I", "P", "E", "K", "A"].map(blatt).join("\n")}
+<section><h2>Bilder <small>${bilder.length}</small></h2><div class="bilder">${bilder.map((b) => `<figure><img src="${esc(rel(b.pfad))}"><figcaption>${esc(b.rolle ? `${b.rolle} · ${b.name}` : b.name)}</figcaption></figure>`).join("") || '<p class="rot">kein Bild</p>'}</div></section>
+</body></html>`;
+}
+
+// DIE MAPPE SCHREIBEN: Ordner, Bilder des Machers, Seite → { html, png, soll, fehl } (das PNG zeichnet die Tür, `/mappe`)
+function mappeSchreiben(root, autor, s, o = {}) {
+    const jetzt = o.jetzt || Date.now();
+    const ordner = o.ordner || mappeOrdner(root, jetzt);
+    fs.mkdirSync(ordner, { recursive: true });
+    const dateien = fs.readdirSync(ordner).filter((n) => n.startsWith(`${autor}-`)).map((n) => { const p = path.join(ordner, n); return { pfad: p, ms: fs.statSync(p).mtimeMs }; }); // prettier-ignore
+    const bilder = mappeBilder(s, dateien);
+    const soll = mappeSoll(s, bilder);
+    const html = path.join(ordner, `${autor}-mappe.html`);
+    fs.writeFileSync(html, mappeHtml(autor, s, { bilder, soll, ordner, geraet: o.geraet || require("os").hostname(), jetzt, kopf: o.kopf || "" }));
+    return { html, png: path.join(ordner, `${autor}-mappe.png`), soll, fehl: soll.filter((z) => !z.ok).length, bilder: bilder.length };
+}
+const mappeZeile = (m) => `MAPPE ${m.png.replace(/\\/g, "/")} · Soll aus dem Brief ↔ Ist ${m.soll.length - m.fehl} von ${m.soll.length}${m.fehl ? ` (fehlt: ${m.soll.filter((z) => !z.ok).map((z) => z.soll).join(" · ")})` : ""} · ${m.bilder} Bilder`; // prettier-ignore
+
+function mappeSelbsttest() {
+    const f = [];
+    const S = require("./schritt.cjs");
+    const I = S.blattNorm("I", S.blattText("I", "M Bild über den Raum | ≥ 1000000 ; Q Perforce 2025 | exit 0").roh).blatt;
+    const E = S.blattNorm("E", S.blattText("E", "I | II ; Treue | 40 | 8 | 6 ; Kosten | 20 | 5 | 6").roh).blatt;
+    const K = S.blattNorm("K", S.blattText("K", "Bild B | ≥ 1000000 | 0 | 1300000 ; Neustarts | ≤ 0 | 1 | 2").roh).blatt;
+    const s = { buchstabe: "K", verlauf: "IEK", zeile: "<script>", ort: "", blaetter: { I, E, K } };
+    const bilder = mappeBilder(s, [{ pfad: "/b/n1-vorher.png", ms: 1 }, { pfad: "/b/n1-mappe.png", ms: 3 }, { pfad: "/b/n1-studio-neben.jpg", ms: 2 }]); // prettier-ignore
+    if (bilder.map((b) => b.name).join() !== "n1-studio-neben.jpg,n1-vorher.png") f.push(`Bilder: ${bilder.map((b) => b.name)} (die Mappe nie, neueste zuerst)`);
+    const soll = mappeSoll(s, bilder);
+    const rot = soll.filter((z) => !z.ok).map((z) => z.soll.split(" ")[0]);
+    if (rot.join() !== "Ort,P,K,A,LEHRE") f.push(`Soll ↔ Ist ROT: ${rot} (Soll Ort,P,K,A,LEHRE — fehlend und das rote Soll-Ist, das Studio-Bild steht)`);
+    const h = mappeHtml("n1", s, { bilder, soll, ordner: "/b", jetzt: 0 });
+    if (!/<td class="gut">420<\/td>/.test(h) || !/<td class="rot">2<\/td>/.test(h)) f.push("die Tabellen tragen nicht Σ G × E (Sieger grün) und das Soll-Ist (rot je Zahl)");
+    if (/<script>/.test(h)) f.push("die Seite trägt eine Zeile des Machers roh (Winkel)");
+    if (!/P · Morphkasten<\/h2><p class="rot">fehlt/.test(h)) f.push("ein fehlendes Blatt steht nicht ROT");
+    return f;
+}
+
+module.exports = { MAPPE, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeZeile, mappeSelbsttest };
