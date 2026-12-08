@@ -336,8 +336,12 @@ function rufSammeln(korb, s) {
     if (k.da < k.n) return undefined;
     return JSON.parse(require("zlib").inflateRawSync(Buffer.from(k.teile.join(""), "base64"), { maxOutputLength: 1 << 26 }).toString("utf8"));
 }
-// (rein) die Datei, die ein Akt schrieb (`datei` oben oder im Ergebnis) — nur ein Bild oder JSON dieses Akts reist mit
-const rufDatei = (o) => { const d = o && (typeof o.datei === "string" ? o.datei : o.ergebnis && typeof o.ergebnis.datei === "string" ? o.ergebnis.datei : null); return d && /\.(png|jpe?g|json)$/i.test(d) ? d : null; }; // prettier-ignore
+// (rein) WO DIE DATEI EINES AKTS STEHT: `datei` oben, im Ergebnis (`eval`) oder im inneren Akt einer Schau (`innen`: ein fernes `bild`, das
+// die Tür als Schau fuhr, legt sein Bild dort ab — mappe2 8.12.: es kam ohne Datei an) → das Objekt, das sie trägt, oder null; der Wächter
+// liest dort, der Rufer schreibt dort den Pfad am eigenen Gerät zurück — EIN Ort für beide
+const rufDateiTraeger = (o) => [o, o && o.ergebnis, o && o.innen].find((x) => x && typeof x === "object" && typeof x.datei === "string") || null; // prettier-ignore
+// (rein) die Datei, die ein Akt schrieb — nur ein Bild oder JSON dieses Akts reist mit
+const rufDatei = (o) => { const t = rufDateiTraeger(o); return t && /\.(png|jpe?g|json)$/i.test(t.datei) ? t.datei : null; }; // prettier-ignore
 
 // DER RUFER (`werkbankRuf` mit `--geraet`, scripts/lib/welt-boot.cjs): tritt dem Raum bei, findet den Wächter, schickt den Ruf, wartet auf
 // die Quittung (RAUM_RUF.quittungMs — sonst lebt dort kein Wächter, beim Namen) und dann ohne Frist auf die Antwort; geht der Wächter
@@ -418,8 +422,8 @@ function raumRufEinmal({ broker, host, weg, nutzlast, autor, baum, ablage }) {
                 const aus = ziel ? path.resolve(ziel) : path.join(ablage, `fern-${String(host).toLowerCase()}-${path.basename(w.datei.name).replace(/[^\w.-]/g, "_")}`); // prettier-ignore
                 fs.mkdirSync(path.dirname(aus), { recursive: true });
                 fs.writeFileSync(aus, Buffer.from(w.datei.b64, "base64"));
-                if (typeof o.datei === "string") o.datei = aus;
-                else if (o.ergebnis && typeof o.ergebnis.datei === "string") o.ergebnis.datei = aus;
+                const traeger = rufDateiTraeger(o);
+                if (traeger) traeger.datei = aus;
                 o.fernDatei = { dort: w.datei.name, hier: aus, bytes: w.datei.bytes };
                 // der Beleg des Bilds (`<bild>.abnahme.json`, werkbank.cjs `bildBeleg`) liegt neben ihm — so trägt `lande` ein Bild der fernen Tür
                 if (w.beleg && typeof w.beleg.b64 === "string" && /\.png$/i.test(aus)) fs.writeFileSync(aus.replace(/\.png$/i, "") + ".abnahme.json", Buffer.from(w.beleg.b64, "base64")); // prettier-ignore
@@ -701,6 +705,9 @@ function wortSelbsttest() {
     for (const s of [...st].reverse()) zurueck = rufSammeln(korb, s) ?? zurueck;
     if (st.length < 2 || st.some((s) => s.z.length > RAUM_RUF.stueckZ) || !zurueck || zurueck.datei.b64 !== bildB || zurueck.o.ms !== 4) f.push(`die Stücke des Bilds kommen nicht ganz an (${st.length} Stücke)`); // prettier-ignore
     if (rufSammeln({}, { i: 5, n: 2, z: "x" }) !== undefined || rufDatei({ ergebnis: { datei: "a/b.png" } }) !== "a/b.png" || rufDatei({ datei: "a.exe" }) !== null) f.push("das Sieb der Stücke oder der Datei"); // prettier-ignore
+    // (mappe2) ein fernes `bild`, das die Tür als Schau fuhr: die Datei steht im inneren Akt — sie reist, der Rufer schreibt dort zurück
+    const schauO = { ziel: "10 20", innen: { abnahme: "x", datei: "C:/w/bild-schau.png" } };
+    if (rufDatei(schauO) !== "C:/w/bild-schau.png" || rufDateiTraeger(schauO) !== schauO.innen) f.push(`die Datei der Schau (innen) reist nicht: ${rufDatei(schauO)}`); // prettier-ignore
     // (b) AUSGECHECKT: jung1 öffnete stamm/kreatur-leib.js 10:00 am selben Gerät, netz1 11:00 → netz1 verweigert, jung1 frei; dazu ein Kern am
     // OMEN (still ≥ 120 s fällt er); ohne Augenblick gilt die eigene Datei als jetzt geöffnet
     const T0 = Date.parse("2026-12-08T10:00:00");

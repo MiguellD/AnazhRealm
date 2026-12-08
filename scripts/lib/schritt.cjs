@@ -279,14 +279,13 @@ function blattNorm(buchstabe, roh) {
         const bilder = Array.isArray(roh.bilder) ? roh.bilder.map((p) => String(p || "").trim()) : [];
         const noten = Array.isArray(roh.noten) ? roh.noten.filter(Array.isArray) : [];
         const lehre = String(roh.lehre || "").replace(/[\u0000-\u001f<>]/g, " ").trim(); // eslint-disable-line no-control-regex
-        // DIE REFLEXION (werk21; Wort des Schöpfers 7.12. 14:46: „was hätte ihn effizienter, schneller, qualitativer besser gemacht?“):
-        // höchstens drei Zeilen neben der Lehre — UMWEG (wo ging Zeit hin, die kein Werk wurde) · QUELLE (welche Quelle, welcher Profi
-        // zuerst) · GRIFF (welcher Griff der Werkbank oder des Studios fehlte: er geht von selbst als Fund an das Buch werk)
-        const reflexion = Object.fromEntries(REFLEXION.filter((k) => String((roh.reflexion || {})[k] || "").trim()).map((k) => [k, String(roh.reflexion[k]).replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, 240)])); // eslint-disable-line no-control-regex
-        const rn = Object.keys(reflexion).length;
-        const form = "schritt --blatt A: „B | <Referenz> | <vorher> | <nachher> | <Sicht der Referenz> ; N <Forderung> | <Note> | <Ist> ; LEHRE | <Satz> [; UMWEG | <Satz> ; QUELLE | <Satz> ; GRIFF | <Satz>]“";
+        // DIE REFLEXION (werk21; Wort des Schöpfers 7.12. 14:46: „was hätte ihn effizienter, schneller, qualitativer besser gemacht?“) —
+        // UMWEG · QUELLE · GRIFF stehen EINMAL, im Commit-Rumpf des Kopfs (mappe2 8.12.: tuer1 schrieb sie in den Rumpf, die Mappe las das
+        // Blatt A und stand ROT); die Mappe, der Brief des Nachfolgers und der Koordinator lesen sie dort (scripts/lib/mappe.cjs `kopfRumpf`)
+        if (REFLEXION.some((k) => String((roh.reflexion || {})[k] || "").trim())) return { fehler: `schritt --blatt A: ${REFLEXION.filter((k) => String((roh.reflexion || {})[k] || "").trim()).map((k) => k.toUpperCase()).join(" · ")} stehen im Commit-Rumpf des Kopfs (\`UMWEG <macher>: …\` · \`Quelle: …\` · \`GRIFF <macher>: …\`), nie im Blatt A — die Mappe liest sie dort` }; // prettier-ignore
+        const form = "schritt --blatt A: „B | <Referenz> | <vorher> | <nachher> | <Sicht der Referenz> ; N <Forderung> | <Note> | <Ist> ; LEHRE | <Satz>“ (UMWEG · QUELLE · GRIFF im Commit-Rumpf)"; // prettier-ignore
         if (bilder.length !== 4 || bilder.some((p) => !p)) return { fehler: `${form} — die Karte trägt genau vier Bilder (${bilder.filter(Boolean).length} genannt)` }; // prettier-ignore
-        if (!noten.length || noten.length + 2 + rn > BLATT.zeilenMax) return { fehler: `${form} — 1 bis ${BLATT.zeilenMax - 2 - rn} Forderungen mit Note (neben ${rn} Zeilen der Reflexion)` };
+        if (!noten.length || noten.length + 2 > BLATT.zeilenMax) return { fehler: `${form} — 1 bis ${BLATT.zeilenMax - 2} Forderungen mit Note` };
         if (noten.some((n) => !(Number(n[1]) >= 0 && Number(n[1]) <= BLATT.notenMax))) return { fehler: `schritt --blatt A: jede Note von 0 bis ${BLATT.notenMax}` }; // prettier-ignore
         if (!lehre) return { fehler: `${form} — die Lehre fehlt (ein Satz, den der nächste Macher liest)` };
         if (lehre.length > 240) return { fehler: `schritt --blatt A: die Lehre trägt ${lehre.length} Zeichen — höchstens 240, kürzen` };
@@ -294,7 +293,7 @@ function blattNorm(buchstabe, roh) {
         // (kachel1) das Journal der Stufen mit Tokens, wenn der Rufer es aus dem Transkript las (scripts/lib/haushalt.cjs `journalVon`):
         // [Buchstabe, s, Tokens aus] je Stufe — die Kachel zeichnet es als Streifen; ohne es zeichnet sie die Uhr der Tür (`stufen`)
         const journal = (Array.isArray(roh.journal) ? roh.journal : []).filter((j) => Array.isArray(j) && SCHRITT.buchstaben.includes(String(j[0]))).slice(0, 6).map((j) => [String(j[0]), Math.max(0, Math.round(Number(j[1]) || 0)), Math.max(0, Math.round(Number(j[2]) || 0))]); // prettier-ignore
-        b = { art, ...(journal.length ? { journal } : {}), kopf: ["", "Forderung", "Note", "Ist"], zeilen: [["B", ...bilder.map((p) => Z(name(p)))], ...noten.map((n) => ["N", Z(n[0]), String(Number(n[1])), Z(n[2])]), ["LEHRE", Z(lehre)], ...Object.entries(reflexion).map(([k, v]) => [k.toUpperCase(), Z(v)])], ...(rn ? { reflexion } : {}), bilder: bilder.map((p) => p.slice(0, 260)), lehre, mark: [], rot: noten.map((n, i) => (Number(n[1]) < 5 ? [i + 1, 2] : null)).filter(Boolean) }; // prettier-ignore
+        b = { art, ...(journal.length ? { journal } : {}), kopf: ["", "Forderung", "Note", "Ist"], zeilen: [["B", ...bilder.map((p) => Z(name(p)))], ...noten.map((n) => ["N", Z(n[0]), String(Number(n[1])), Z(n[2])]), ["LEHRE", Z(lehre)]], bilder: bilder.map((p) => p.slice(0, 260)), lehre, mark: [], rot: noten.map((n, i) => (Number(n[1]) < 5 ? [i + 1, 2] : null)).filter(Boolean) }; // prettier-ignore
         b.summe = `Note ${Math.round((noten.reduce((s, n) => s + Number(n[1]), 0) / noten.length) * 10) / 10} über ${noten.length} Forderung(en)`;
     } else {
         // [Größe, Soll, vorher, nachher] — die Tür rechnet, ob „nachher“ im Soll steht (grün) oder nicht (rot); ohne Zahl kein Urteil
@@ -938,6 +937,10 @@ function schrittSelbsttest() {
     for (const s of ["M a | ≥ 1", "M a | ≥ 1 ; Q Few | 3 Bereiche", "M a | ≥ 1 ; Q Few 2006 | viele"]) if (!tx("I", s).fehler) f.push(`„${s}“ gilt als Pflichtenheft (Quelle ohne Jahr oder Zahl)`); // prettier-ignore
     const kJ = blattNorm("A", { bilder: ["a", "b", "c", "d"], noten: [["F", 8, "x"]], lehre: "l", journal: [["I", 180.4, 5000], ["Brief", 60, 1], ["K", -3, 9]] }).blatt; // prettier-ignore
     if (!kJ || JSON.stringify(kJ.journal) !== '[["I",180,5000],["K",0,9]]') f.push(`das Journal der Karte nimmt nur IPERKA mit s und Tokens: ${JSON.stringify(kJ && kJ.journal)}`); // prettier-ignore
+    // (mappe2) UMWEG · QUELLE · GRIFF im Blatt A weist der Ruf ab — sie stehen im Commit-Rumpf, EIN Fach
+    const aR = blattText("A", "B | a | b | c | d ; N F | 8 | x ; LEHRE | l ; GRIFF | g");
+    const aN = aR.roh && blattNorm("A", aR.roh);
+    if (!aN || !aN.fehler || !/GRIFF stehen im Commit-Rumpf/.test(aN.fehler)) f.push(`das Blatt A nimmt GRIFF noch an: ${JSON.stringify(aN)}`);
     // (kachel1) das Journal der Stufen: I 3 min · P 1 min · E 2 min, die laufende R bis jetzt; eine neue Aufgabe beginnt leer
     const jm = new Map();
     const jf = (ev, um) => jm.set("j1", schrittFort(jm.get("j1"), ev, um, {}).e);

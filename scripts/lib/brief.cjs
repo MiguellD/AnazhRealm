@@ -40,29 +40,20 @@ function lehrenZeilen(worte = null) {
     return [`Die Lehren der anderen (die letzten ${l.length}, alle Geräte):`, ...l.map((x) => `- ${x.text.slice(0, 420)} (${x.von}@${x.geraet}, ${new Date(x.um).toISOString().slice(5, 16).replace("T", " ")} UTC)`)]; // prettier-ignore
 }
 
-// DAS JOURNAL EINES MACHERS ALS ZEILEN (werk21): seine Stufen (haushalt.cjs `journalVon`) und die Reflexion seiner jüngsten Karte im
-// Abnahme-Buch seines Baums (`zweig.baum`) — der Leser ist der nächste Macher desselben Buchs und der Koordinator
-function journalBlock(name, zweig = null) {
+// DAS JOURNAL EINES MACHERS ALS ZEILEN (werk21): seine Stufen (haushalt.cjs `journalVon`) und seine Reflexion aus dem Commit-Rumpf seiner
+// gelandeten Köpfe (`koepfe` mit `rumpf`, neueste zuerst; scripts/lib/mappe.cjs `rumpfFelder` — EIN Fach, mappe2) — der Leser ist der
+// nächste Macher desselben Buchs und der Koordinator
+function journalBlock(name, koepfe = []) {
     if (!name) return ["**Das Journal des Vorgängers:** kein Vorgänger in diesem Buch"];
     const H = require("./haushalt.cjs");
     const J = H.journalVon(name);
     const z = [`**Das Journal des Vorgängers** (${name}, je IPERKA-Stufe aus seinem Transkript):`];
     if (J.fehlt) z.push(`- ${J.fehlt}`);
     else for (const s of J.stufen) z.push(`- ${H.journalZeile(s)}`);
-    const R = reflexionVon(zweig && zweig.baum);
-    if (R) for (const k of ["umweg", "quelle", "griff"]) if (R[k]) z.push(`- ${k.toUpperCase()}: ${R[k]}`);
+    const R = {};
+    for (const k of koepfe || []) for (const [f, v] of Object.entries(require("./mappe.cjs").rumpfFelder(k.rumpf))) if (!R[f]) R[f] = v;
+    for (const k of ["umweg", "quelle", "griff"]) if (R[k]) z.push(`- ${k.toUpperCase()}: ${R[k]}`);
     return z;
-}
-function reflexionVon(baum) {
-    if (!baum) return null;
-    try {
-        const L = fs.readFileSync(path.join(baum, "artifacts", "werkbank", "abnahme-buch.jsonl"), "utf8").trim().split("\n").reverse();
-        for (const l of L) {
-            const j = JSON.parse(l);
-            if (j.art === "karte") return j.reflexion || null;
-        }
-    } catch {}
-    return null;
 }
 const BRIEF = Object.freeze({ koepfe: 6, linieTage: 4, zweigH: 24, zweigeMax: 12, tuerMs: 2500, offenZeilen: 10, bereiche: 8 });
 const NIE_BUCH = /^(package(-lock)?\.json|index\.html)$/; // jede Versions-Stufe trägt sie — kein Buch hält sie
@@ -97,7 +88,7 @@ const BETRIEB = Object.freeze([
     "Engine-Gesetz: fern gilt f(saat, t) auf der GPU, nur die Blase um den Spieler oder ein Werkzeug greift ein; das Bild wird einmal aufgenommen und abgespielt, die CPU schreibt nur Änderungen, Bewegung ist f(t) im Stoff, Entscheiden läuft in eigener Rate.",
     "Nur Werkbank-Wege: keine eigenen Mess-Skripte, Schleifen, `node -e`, kein Debug-Port, kein curl an die Seite — was fehlt, wird ein Griff der Werkbank oder ein `fund`.",
     "Vor jedem Befund: wer hat zuletzt umgestellt, getauscht, geladen? (zweimal 7.12.: ein „Stocker“ war das Bild-Werkzeug, ein „anderes Haus“ die LOD-Stufe)",
-    "Die Abgabe ist EINE Mappe (`werkbank.cjs mappe`; `lande` legt sie zum Kopf, die Zwischenpräsentation nennt sie): dein Schlussbericht ist ihr Pfad und drei Sätze — kein Prosa-Bericht; was die Mappe rot nennt, fehlt dir.",
+    "Die Abgabe ist EINE Mappe (`werkbank.cjs mappe`; `lande` legt sie zum Kopf, die Zwischenpräsentation nennt sie): dein Schlussbericht ist ihr Pfad und drei Sätze — kein Prosa-Bericht; was die Mappe rot nennt, fehlt dir. LEHRE · UMWEG · QUELLE · GRIFF stehen EINMAL, im Commit-Rumpf (`LEHRE <macher>: …` · `UMWEG <macher>: …` · `Quelle: …` · `GRIFF <macher>: …`) — die Mappe liest sie dort.",
 ]);
 // je git-Ruf seine Dauer (die langsamsten stehen in der letzten Zeile des Briefs — die Kosten beim Namen)
 const RUFE = [];
@@ -535,7 +526,7 @@ async function brief(buch, ctx) {
     // dazu seine Reflexion aus der Karte. Dafür fiel hier der HAUSHALT-Block (Woche in %, „Platz 0“): für einen Macher keine Handlung
     {
         const vorName = [...zweige.map((z) => z.name), ...blaetter.map((b) => `${buch}${b.n || ""}`)].find((x) => x !== String(ctx.name || "")); // prettier-ignore
-        for (const z of journalBlock(vorName, zweige.find((x) => x.name === vorName))) p(z);
+        for (const z of journalBlock(vorName, koepfe.filter((k) => k.zweig === vorName))) p(z);
         p();
     }
     // (b) der Vorgänger
@@ -692,11 +683,12 @@ async function briefKoordinator(ctx) {
             ctx.ruf(port, "/akt", {}, KOORD.tuerMs).catch((e) => ({ fehler: e.message })),
             ctx.lies(port, BANNER, KOORD.tuerMs).catch((e) => ({ fehler: e.message })),
         ]).then(([akt, b]) => ({ port, akt, b }));
-    const [plan, denk, kopf, baum, ...T] = await Promise.all([
+    const [plan, denk, kopf, baum, rumpfe, ...T] = await Promise.all([
         git(root, "show", "origin/koordination:PLAN.md"),
         git(root, "show", "origin/koordination:DENKWEISE.md"),
         git(root, "log", "-1", "--format=%h · %cd · %an · %s", "--date=format:%d.%m. %H:%M", "origin/welt"),
         git(root, "ls-tree", "--name-only", "-r", "origin/koordination", "bericht"),
+        git(root, "log", "origin/welt", "--no-merges", "--since=2 days ago", "--format=%x01%b"),
         ...tueren.map(tuerLies),
     ]);
     const o = [];
@@ -751,12 +743,10 @@ async function briefKoordinator(ctx) {
         p(`- Anteil je Stufe: ${Su.anteil.join(" · ")} (zusammen ${Math.round(Su.ms / 60000)} min, ${H.usdText(Su.usd)})`);
         p(`- die längsten Wartezeiten: ${Su.warten.join(" · ") || "keine über " + H.JOURNAL.warteMs / 1000 + " s"}`);
     }
-    // die fehlenden Griffe: die Worte „GRIFF FEHLTE“ (die dritte Zeile der Reflexion an A, `schritt A`)
-    let griffe = [];
-    try {
-        griffe = [...require("./wort.cjs").wortLesen().worte.values()].filter((w) => /^GRIFF FEHLTE /.test(w.text)).sort((a, b) => b.um - a.um).slice(0, 5); // prettier-ignore
-    } catch {}
-    p(griffe.length ? `- fehlende Griffe (${griffe.length}): ${griffe.map((w) => w.text.replace(/^GRIFF FEHLTE /, "")).join(" · ").slice(0, 2 * KOORD.zeileMax)}` : "- fehlende Griffe: noch keine Reflexion an A trägt einen (`schritt A --blatt \"… ; GRIFF | <Satz>\"`)"); // prettier-ignore
+    // die fehlenden Griffe: die Zeile GRIFF im Commit-Rumpf der jüngsten Köpfe der Linie (mappe2: EIN Fach, scripts/lib/mappe.cjs `rumpfFelder`)
+    const M = require("./mappe.cjs");
+    const griffe = (rumpfe.ok ? rumpfe.out.split("\x01") : []).map((b) => M.rumpfFelder(b).griff).filter(Boolean).slice(0, 5);
+    p(griffe.length ? `- fehlende Griffe (${griffe.length}, aus dem Rumpf der Köpfe): ${griffe.join(" · ").slice(0, 2 * KOORD.zeileMax)}` : "- fehlende Griffe: kein Kopf der Linie binnen 2 Tagen trägt `GRIFF <macher>: …` im Rumpf"); // prettier-ignore
     p();
     p(`**Der erste Griff:** \`node scripts/werkbank.cjs schirm --port ${tueren[0] || "<tür>"} --datei <bild>\` (das rote Banner zuerst), dann \`wort --warte\` (der Stoß hängt immer), Macher nur mit \`brief <buch> --name <macher> --fuenf <datei>\`.`); // prettier-ignore
     console.error(`(brief koordinator gerechnet in ${Date.now() - t0} ms)`); // die Dauer an stderr: gleiche Eingabe, gleiches Blatt
