@@ -1,0 +1,55 @@
+{
+ "leiter": "mensch.menge.bevoelkerung",
+ "sprosse": 2,
+ "sha": "28432553a44475ae243c01201e06a89f1c3e8b36",
+ "gelandet": true,
+ "datum": "2026-12-08T08:04:42.030Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "594043044",
+  "saat": "anazh-realm-seed",
+  "stunde": "00:00",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "stichproben_personen_abw_m": 0
+  },
+  "soll": [
+   {
+    "wort": "stichproben_personen_abw_m",
+    "richtung": "≤",
+    "soll": 2,
+    "einheit": "Erd-m"
+   }
+  ],
+  "richter": "861e7c12a12c",
+  "wort": "plan/worte.json",
+  "wo": "594043044",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 0,
+  "orte": 1,
+  "zeile": "GRÜN mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 0 (≤ 2) · am Ort 594043044",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 900603 folge · lesen · Akt 900595 folge · lesen",
+  "fenster": {
+   "bild_p95_ms": 31.42,
+   "bild_max_ms": 61.18,
+   "bilder": 2099,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 900603 folge · lesen",
+    "Akt 900595 folge · lesen"
+   ],
+   "vram_mb": 303.7,
+   "heap_mb": 1475.8
+  }
+ }
+}
