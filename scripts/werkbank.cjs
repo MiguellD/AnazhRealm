@@ -19516,7 +19516,13 @@ async function mappeGriff(wer, port = null, kopf = "") {
     if (!wer) throw new Absage("mappe <macher> — oder WERKBANK_AUTOR=<name>");
     const tuer = port || Number(gitRuf("config", "--get", "werkbank.welt").stdout.trim()) || PORT;
     const M = require("./lib/mappe.cjs");
-    const s = ((await werkbankRuf(tuer, "/akt")).schritte || {})[wer]; // der Stand liegt an der Heim-Tür (tuer3: `/schritt` reist), die Blätter am Gerät
+    // DIE MAPPE LIEST DORT, WO DER MACHER SCHRIEB (tuer3; Fund d895457108 patina6: `lande` fand „MAPPE fehlt“ — die Schritte standen an
+    // der Heim-Tür OMEN, die Landung hatte die Heim-Datei schon geschlossen und fragte :4496): die Heim-Tür, dann dieses Gerät, dann
+    // jedes andere Gerät des Raums — der erste Stand unter seinem Namen; die Blätter liegen am Gerät
+    const W = WL();
+    const lesen = (wahl) => werkbankRuf(tuer, "/akt", undefined, undefined, null, wahl).then((o) => ((o && o.schritte) || {})[wer], () => null);
+    let s = (await lesen(undefined)) || (await lesen({ hier: true }));
+    for (const host of Object.keys(W.GERAETE).filter((h) => W.geraetAufloesen(h))) if (!s) s = await lesen({ host });
     if (!s) throw new Absage(`mappe: ${wer} nannte der Tür :${tuer} keinen Schritt (\`werkbank.cjs schritte\`)`);
     const m = M.mappeSchreiben(root, wer, s, { kopf });
     const b = await werkbankRuf(Number(opt("--zeichne", 0)) || tuer, "/mappe", { html: m.html, datei: m.png }).catch((e) => ({ fehler: e.message }));
