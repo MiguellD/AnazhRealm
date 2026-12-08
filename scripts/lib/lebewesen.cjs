@@ -214,10 +214,11 @@ const sichtungSoll = (W, H) => Math.max(1, Math.round((SICHTUNG_PX * W * H) / 92
 // im hohen Gras, kein Reh fürs Auge) sind gezählt, aber nicht erkannt
 const sichtungBlock = (W, H) => Math.max(2, Math.round(8 * Math.sqrt((W * H) / 921600)));
 // DER SCHATTEN IST NICHT DER LEIB (8.12. 09:49, Hirsch Thal: die Maske trug je Leib einen Streif Gras, über den sein Schatten fiel —
-// ein Ziel hinter dem Stamm stünde GRÜN an seinem Schatten): ein Schatten nimmt dem Boden Licht, nie Farbe — G ist O mal EINEM Faktor
-// je Kanal (Finlayson et al. 2006, „On the removal of shadows from images“: Schatten ändert die Intensität, die Chromatizität bleibt;
-// Band: die drei Verhältnisse G/O ±15 % um ihr Mittel, das Mittel < 0,92). Fell über Gras ändert die Farbe und bleibt. (rein) `g`, `o`
-// RGBA W·H; `teil`, `auch` → Pixel, die nur dunkler sind, fallen aus beiden; gibt ihre Zahl
+// ein Ziel hinter dem Stamm stünde GRÜN an seinem Schatten): ein Schatten nimmt dem Boden das Licht der Sonne und lässt ihm das des
+// Himmels — jeder Kanal wird dunkler, Rot am meisten, Blau am wenigsten (Finlayson et al. 2006, „On the removal of shadows from
+// images“, IEEE PAMI 28: der Schatten verschiebt die Farbe entlang des Planck-Zugs, Sonne ≈ 5 500 K → Himmel ≥ 10 000 K; Band: jedes
+// Verhältnis G/O < 0,92 und R/R ≤ G/G ≤ B/B je + 0,1). Fell über Gras hebt Rot oder senkt Grün unter Rot und bleibt. (rein) `g`, `o`
+// RGBA W·H; `teil`, `auch` → Pixel, die nur dunkler und blauer sind, fallen aus beiden; gibt ihre Zahl
 function sichtungSchatten(g, o, teil, auch, W, H) {
     let n = 0;
     for (let p = 0; p < W * H; p++) {
@@ -226,8 +227,7 @@ function sichtungSchatten(g, o, teil, auch, W, H) {
         const r0 = (g[i] + 8) / (o[i] + 8);
         const r1 = (g[i + 1] + 8) / (o[i + 1] + 8);
         const r2 = (g[i + 2] + 8) / (o[i + 2] + 8);
-        const m = (r0 + r1 + r2) / 3;
-        if (!(m < 0.92) || Math.max(Math.abs(r0 - m), Math.abs(r1 - m), Math.abs(r2 - m)) > 0.15 * m) continue;
+        if (!(Math.max(r0, r1, r2) < 0.92) || r0 > r1 + 0.1 || r1 > r2 + 0.1) continue;
         teil[p] = auch[p] = 0;
         n++;
     }
@@ -505,15 +505,18 @@ function lebewesenSelbsttest() {
         const G2 = sichtungUrteil(Kg, W, H, "tier reh");
         if (Kg[0].px !== 32 || Kg[0].kern !== 0 || !G2.rot || !/keinen vollen Block/.test(G2.rot)) f.push(`das Reh zerstreut zwischen Halmen: ${Kg[0].px} px, ${Kg[0].kern} Blöcke, ${G2.rot || "GRÜN"} — Soll 32 px, 0 Blöcke, ROT „keinen vollen Block“`); // prettier-ignore
         if (sichtungBlock(1280, 720) !== 8 || sichtungBlock(640, 360) !== 4) f.push(`der Block des Erkennens: ${sichtungBlock(1280, 720)} px an 1280×720, ${sichtungBlock(640, 360)} an 640×360 — Soll 8 und 4`); // prettier-ignore
-        // DER SCHATTEN: Gras (90 140 40) im Schatten auf halbes Licht fällt aus der Maske, das Fell (120 80 50) über demselben Gras
-        // bleibt; die Mutante (jedes abweichende Pixel ist Leib) trüge den Schatten als Reh
+        // DER SCHATTEN: Gras (90 140 40) auf halbes Licht und sonnig-gelbes Gras (150 170 60) im blauen Licht des Himmels (45 60 35)
+        // fallen aus der Maske; Fell (120 80 50) und dunkles Fell (50 35 25) über demselben Gras bleiben; die Mutante (ein Faktor je
+        // Kanal ±15 %) behielte den Himmels-Schatten als Leib
         {
-            const g = new Uint8Array(8);
-            const o = new Uint8Array([90, 140, 40, 255, 90, 140, 40, 255]);
-            g.set([45, 70, 20, 255, 120, 80, 50, 255]);
-            const [t, a] = [new Uint8Array([1, 1]), new Uint8Array([1, 1])];
-            const n = sichtungSchatten(g, o, t, a, 2, 1);
-            if (n !== 1 || t[0] || a[0] || !t[1] || !a[1]) f.push(`der Schatten am Gras fällt ${t[0] ? "nicht" : ""}, das Fell ${t[1] ? "bleibt" : "fällt"} (${n} gefallen) — Soll: der Schatten fällt, das Fell bleibt`); // prettier-ignore
+            const o = new Uint8Array([90, 140, 40, 255, 150, 170, 60, 255, 90, 140, 40, 255, 150, 170, 60, 255]);
+            const g = new Uint8Array([45, 70, 20, 255, 45, 60, 35, 255, 120, 80, 50, 255, 50, 35, 25, 255]);
+            const [t, a] = [new Uint8Array(4).fill(1), new Uint8Array(4).fill(1)];
+            const n = sichtungSchatten(g, o, t, a, 4, 1);
+            if (n !== 2 || t[0] || t[1] || a[1] || !t[2] || !t[3] || !a[3]) f.push(`Schatten fallen ${2 - t[0] - t[1]} von 2, Fell bleibt ${t[2] + t[3]} von 2 (${n} gefallen) — Soll: 2 und 2`); // prettier-ignore
+            const r = [(53 / 158) * 1, 68 / 178, 43 / 68];
+            const m = (r[0] + r[1] + r[2]) / 3;
+            if (Math.max(...r.map((x) => Math.abs(x - m))) <= 0.15 * m) f.push("die Mutante (ein Faktor je Kanal) ließe den Himmels-Schatten fallen — der Selbsttest unterscheidet nicht");
         }
         if (sichtungSoll(1280, 720) !== 200 || sichtungSoll(640, 360) !== 50) f.push(`das Maß der Maske: ${sichtungSoll(1280, 720)} px an 1280×720, ${sichtungSoll(640, 360)} an 640×360 — Soll 200 und 50`); // prettier-ignore
     }
