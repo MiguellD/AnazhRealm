@@ -72,6 +72,17 @@ Sprung K → A gibt es nicht: steht ein Soll-Ist nicht ganz im Soll oder trägt 
 `lande` mit der nächsten Runde („Runde 2: R — …“); jedes neue K-Blatt nach einem Zug ist K2, K3 — erst nach K3 geht A, der Rest
 steht offen beim Namen in der Mappe.
 
+**DER NERV DER ZELLE — DIE RATSCHE** (Schöpfer 8.12. ≈ 20:15: „teil des machers ist der zelle die er baut, auch einen passiven
+nerv zu integrieren, damit wir nicht rückschritte haben, wie eine ratsche, aber passiv, nichts kostend“): jede Zelle, die du baust,
+trägt ihren Schmerz. An der Stelle, wo dein Gesetz einen Wert SETZT, prüft eine reine Funktion im Kern eine Invariante aus diesem
+Gesetz auf Werten, die das Bild ohnehin rechnet — O(1), kein Takt, keine Stichprobe, still bis zum Bruch; reißt sie, meldet
+`_bruchMelden` im selben Bild Ort, Wert vorher → jetzt, Schwelle und dein Buch als Täter (Vorbild: `leibHuelleHaelt` im Satz der
+Menge, stamm/siedlung-menge.js ≈ :558). Die Schwelle kommt aus der Quelle deines I (nie aus einem gemessenen Vorher). Dein Selbsttest
+provoziert den Bruch → der Nerv feuert, ohne Bruch → still. Die Mappe trägt die Zeile NERV (Name · Gesetz · Schwelle · provoziert →
+feuert); ohne sie fehlt der Mappe ein Blatt. Die Ratsche: feuert nach deinem Zug ein Nerv, der vor ihm still stand, ist das dein Rot
+(Rot zuerst). Dafür fällt die Tafel der Folge, die Klassen der Karte je Takt in der Welt nachmisst, mit dem Kopf von buch8: die Buchung liest
+deine Mappe bei `lande`.
+
 **EIN NERV IST EIN ZEUGE, KEIN RICHTER** (Schöpfer 7.12. ≈ 18:30: „sofern ein Nerv falsch feuert iteriert er dem Nerv zuliebe, oder
 merkt er wen der närv kälte mit hitze verwechselt … immer wieder deckel oder falsche banden“): Richter sind das Gesetz, die Referenz
 mit Zahl und dein Bild — ein Nerv, eine Wand, ein Band, ein Deckel ist nur ein Zeuge. Die Kontrolle kostet keine Probe: sie ist
