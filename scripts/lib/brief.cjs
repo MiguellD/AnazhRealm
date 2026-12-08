@@ -251,7 +251,7 @@ const HEIM = Object.freeze({ geraete: Object.freeze({ Radeon: 4496, OMEN: 4851 }
 // fertig, einige macher auf beiden werkbänke gleichzeitig angezeigt“) ═══ Bis hier lebte ein Platz eine Stunde nach dem letzten Kontakt
 // (HEIM.lebtS) — raum1 (gestoppt), tuer2 (gelandet) und patina4 (beendet) zählten in der Last, schnee6 nach seiner Landung, weil A an der
 // Runde scheiterte. Jetzt ist der Agent selbst das Lebenszeichen: sein Transkript (scripts/lib/haushalt.cjs `transkriptVon`) — endet es mit
-// einer Antwort ohne Werkzeug (`stop_reason` end_turn), ist der Agent fertig; schweigt es länger als PLATZ.stillMs, ist er tot. Band:
+// einer Antwort ohne Werkzeug (`stop_reason` end_turn), wartet er (kein Tod); schweigt es länger als PLATZ.stillMs, ist er tot. Band:
 // Kubernetes Node Lease (kubernetes.io, Leases / Node Status): die Erneuerung alle 10 s, NotReady nach 40–50 s ohne sie = das 4- bis
 // 5-Fache; die längste Erneuerung eines Agenten ist EIN Werkzeug-Ruf (Deckel 600 s) → 600 s + 2 min. Landung und `schritt A` schließen
 // den Platz ohne Warten (werkbank.cjs `platzEnde`)
@@ -274,8 +274,9 @@ function transkriptEndet(zeilen) {
 // der Kontakt der Tür wie bis hier
 function platzLebt(t, jetzt) {
     if (!t) return { lebt: true, grund: "kein Transkript an diesem Gerät" };
-    if (t.ende) return { lebt: false, grund: `der Agent endete vor ${Math.round((jetzt - t.ms) / 60e3)} min` };
-    if (jetzt - t.ms > PLATZ.stillMs) return { lebt: false, grund: `der Agent schweigt seit ${Math.round((jetzt - t.ms) / 60e3)} min (Grenze ${PLATZ.stillMs / 60e3})` }; // prettier-ignore
+    // ein end_turn ist kein Tod: wer auf einen Hintergrund-Lauf (lande) oder ein Wort wartet, endet seine Antwort und lebt (8.12.: schnee8
+    // fiel mitten in Runde 2 aus der Last) — es urteilt allein das Schweigen
+    if (jetzt - t.ms > PLATZ.stillMs) return { lebt: false, grund: `der Agent ${t.ende ? "endete und " : ""}schweigt seit ${Math.round((jetzt - t.ms) / 60e3)} min (Grenze ${PLATZ.stillMs / 60e3})` }; // prettier-ignore
     return { lebt: true, grund: "" };
 }
 // (liest) die Transkripte der Agenten dieses Geräts, die binnen PLATZ.fensterMs schrieben → Map Name → jüngste Datei; EIN Gang über die
@@ -991,7 +992,7 @@ function briefSelbsttest() {
     const z = (o) => JSON.stringify(o);
     if (!transkriptEndet([z({ type: "user" }), z({ type: "assistant", message: { stop_reason: "end_turn" } }), "kaputt"])) f.push("Platz: ein Transkript mit end_turn endete nicht");
     if (transkriptEndet([z({ type: "assistant", message: { stop_reason: "tool_use" } })]) || transkriptEndet([z({ type: "assistant", message: { stop_reason: "end_turn" } }), z({ type: "user" })])) f.push("Platz: ein arbeitender Agent endete"); // prettier-ignore
-    if (platzLebt({ ms: J - PLATZ.stillMs - 1, ende: false }, J).lebt || !platzLebt({ ms: J - 60e3, ende: false }, J).lebt || !platzLebt(null, J).lebt) f.push("Platz: die Grenze des Schweigens urteilt falsch"); // prettier-ignore
+    if (platzLebt({ ms: J - PLATZ.stillMs - 1, ende: false }, J).lebt || !platzLebt({ ms: J - 60e3, ende: false }, J).lebt || !platzLebt(null, J).lebt || !platzLebt({ ms: J - 60e3, ende: true }, J).lebt) f.push("Platz: die Grenze des Schweigens urteilt falsch"); // prettier-ignore
     // die Lehren der anderen: die jüngsten fünf mit „LEHRE “, älteste fallen, ein anderes Wort nie
     const lw = [1, 2, 3, 4, 5, 6].map((i) => ({ text: `LEHRE m${i}: Satz ${i}`, um: i * 1e6, von: `m${i}`, geraet: "G" })).concat([{ text: "STROM :4496 · Aufrufe", um: 9e6, von: "strom", geraet: "G" }]); // prettier-ignore
     const lz = lehrenZeilen(lw);

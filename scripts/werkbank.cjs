@@ -1061,6 +1061,14 @@ function tuerScheinSelbsttest() {
     if (!/mit Ausgang 1/.test((tuerScheinLesen({ ...v, sauber: true, code: 1 }, t, tot, () => "") .tod || {}).text || "")) f.push("ein Wurf (Ausgang 1) hieß kein Tod"); // prettier-ignore
     if (tuerScheinLesen(v, t, () => true).tod) f.push("ein lebender Prozess hieß tot");
     if (tuerScheinLesen({ ...v, um: t - 7 * 3600e3 }, t, tot).gedaechtnis) f.push("ein Schein älter als 6 h trug Gedächtnis");
+    // DIE LAUFENDE ÜBERGABE IST KEIN TOD (tuer3, `tuerScheinLebt`) am Täter Radeon 18:24: die abgebende Tür 383164 ist weg, ihr Kind
+    // 384328 lebt und lauscht gleich — die Folge wartet auf es; vorher urteilte sie an `[treppe.nachfolger, pid]` und belebte 361208
+    const ueber = { pid: 383164, um: t - 1000, sauber: true, code: 0, grund: "Übergabe an den Prozess 384328", nachfolger: 384328, treppe: { stufe: 1, nachfolger: null } }; // prettier-ignore
+    const kind = (p) => p === 384328;
+    if (tuerScheinLebt(ueber, kind, t) !== 384328) f.push(`die laufende Übergabe hieß Tod: die Folge belebt die Tür neben dem Kind ${tuerScheinLebt(ueber, kind, t)}`); // prettier-ignore
+    if ([ueber.treppe.nachfolger, ueber.pid].find((p) => p && kind(p))) f.push("Mutante (das Urteil vor tuer3 nur an Treppe und Nummer) sah das Kind — der Fall prüft nichts");
+    if (tuerScheinLebt({ ...ueber, nachfolger: undefined }, kind, t) !== 384328) f.push("der Schein älteren Codes (das Kind nur im Grund) hieß Tod");
+    if (tuerScheinLebt(ueber, () => false, t) !== null || tuerScheinLebt({ ...ueber, um: t - UEBERGABE_LUECKE_MS - 1 }, kind, t) !== null || tuerScheinLebt({ ...ueber, code: 1 }, kind, t) !== null) f.push("ein totes Kind, eine Lücke über 60 s oder ein Wurf hielten die Folge vom Wiederbeleben ab"); // prettier-ignore
     // die Zeile (g) im Kopf jeder Antwort am Gerät
     if (!wundenZeilen({ um: t, baeume: {}, tuer: { text: (L.tod || {}).text || "", um: t - 60e3 } }, "/x", null, null, t).some((z) => /^TÜR: die Tür \(Prozess 4242/.test(z))) f.push("der Tod der Tür steht nicht vorn in der Antwort"); // prettier-ignore
     // der Wächter beginnt mit dem Gehörten des vorigen (Mutante „leere Karte“): 30 s gehört bleibt, 2 h fällt
@@ -2025,12 +2033,54 @@ async function tuerWacheSelbsttest(mutante = null) {
     if (!mutante && !(await tuerWacheSelbsttest("Heilung dem Leser")).length) f.push("Mutante (der Wechsel der Folge wird nicht erkannt, der wartende Leser trägt die Heilung) blieb grün"); // prettier-ignore
     return f;
 }
+// DER PORT VOR DER WELT (tuer3 8.12.; Radeon 18:24: die Wiederkehr 361208 der Folge öffnete erst ihren Chrome mit einer ganzen Welt und
+// fand dann den Port beim Übergabe-Kind 384328 — EADDRINUSE im Log, ein zweites Fenster der Werkstatt, das erst nach Minuten fiel): ein
+// Start ohne Übergabe HÄLT seinen Port, bevor er einen Browser, ein Profil oder einen Schein berührt — ist er belegt, endet der Start
+// ohne Chrome. Bis die Steuer lauscht, schließt der Halter jede Verbindung sofort (ECONNRESET: „die Tür steht noch nicht“ wie bei jedem
+// Start — der Rauch und jeder Wartende fragen weiter; nie ein ECONNREFUSED, das die Folge als Tod läse und neben ihr wiederbelebte). Band:
+// systemd socket activation (freedesktop.org, sd_listen_fds) — der Sockel ist gebunden, bevor der Dienst startet; ein zweiter Start findet
+// ihn in 0 Schritten belegt statt nach seinem Aufbau. → { frei() } oder wirft beim Namen
+function portVorWelt(port, host = "127.0.0.1") {
+    return new Promise((ja, nein) => {
+        const offen = new Set();
+        const srv = require("net").createServer((s) => s.destroy());
+        srv.on("connection", (s) => (offen.add(s), s.on("close", () => offen.delete(s))));
+        srv.once("error", (e) => nein(e && e.code === "EADDRINUSE" ? new Absage(`start: der Port :${port} gehört schon einer Tür — dieser Start (Prozess ${process.pid}) endet, bevor ein Chrome entsteht`, { hilfe: "" }) : e)); // prettier-ignore
+        srv.listen(port, host, () => ja({ frei: () => new Promise((r) => (srv.close(() => r()), offen.forEach((s) => s.destroy()))) }));
+    });
+}
+// der Selbsttest am Täter (Millisekunden, ohne Chrome): ein gehaltener Port weist den zweiten Start ab, bevor er etwas baut; der Halter
+// schließt jede Verbindung (ECONNRESET); frei gegeben, lauscht die Steuer am selben Port → [Fehler]
+async function portVorWeltSelbsttest() {
+    const f = [];
+    const p = await new Promise((r) => { const s = require("net").createServer().listen(0, "127.0.0.1", () => { const n = s.address().port; s.close(() => r(n)); }); }); // prettier-ignore
+    let halt = null;
+    try {
+        halt = await portVorWelt(p);
+        const zweit = await portVorWelt(p).then((h) => (h.frei(), null), (e) => e);
+        if (!zweit || !/bevor ein Chrome entsteht/.test(zweit.message)) f.push(`der zweite Start am gehaltenen Port :${p} lief weiter: ${zweit && zweit.message}`);
+        const a = await new Promise((r) => http.get({ host: "127.0.0.1", port: p, path: "/akt", agent: false }, (res) => (res.resume(), r({ code: res.statusCode }))).on("error", (e) => r({ code: e.code }))); // prettier-ignore
+        if (a.code !== "ECONNRESET") f.push(`der Halter antwortet ${a.code} statt ECONNRESET — ein Wartender (Rauch, Folge) liest es als Antwort oder als Tod`); // prettier-ignore
+        await halt.frei();
+        halt = null;
+        const s = http.createServer();
+        await new Promise((ja, nein) => (s.once("error", nein), s.listen(p, "127.0.0.1", ja))).catch((e) => f.push(`nach frei() lauscht die Steuer nicht: ${e.code}`)); // prettier-ignore
+        await new Promise((r) => s.close(() => r()));
+    } catch (e) {
+        f.push(`portVorWelt warf: ${e.message}`);
+    } finally {
+        if (halt) await halt.frei();
+    }
+    return f;
+}
 async function starte() {
     startFenster(), echtSeite(); // die Schalter des Starts urteilen vor dem ersten Griff (eine falsche Angabe ist eine Absage)
     // DIE WEICHE DER CI (welt-boot `starteBrowser`): die Werkbank zeichnet — eine CPU-Gruppe der CI trägt sie nie, ihre Stelle ist
     // die Karte (check.yml `echt`). Bis w27-swift-raus fuhren gate:nah-fern und gate:schatten-terminator so still swiftshader.
     if (process.env.CI_KLASSE === "cpu")
         throw new Error("CI_KLASSE=cpu: die Werkbank zeichnet — ihre Stelle ist die Karte");
+    // DER PORT VOR DER WELT (tuer3, `portVorWelt`): ein Start ohne Übergabe hält seinen Port, bevor er Profil, Schein oder Chrome berührt
+    const portHalt = UEBERGABE ? null : await portVorWelt(PORT);
     const { linsenWebGpuArgs, adapterZeile, echteWebGpuArgs } = require("./lib/software-gpu.cjs");
     // DIE KALTE FRACHT (werk29, `kaltFrachtSetzen`): je Datei der Text eines Tauschs, der nicht heiß ging — der Seiten-Server liefert ihn
     // jeder Ladung (Tür, Folge, die Seite selbst, ihre Fäden), solange die Linie die Datei nicht bewegt. datei → { text, blob, amKopf, autor, nr, baum, grund, seit }
@@ -2774,7 +2824,7 @@ async function starte() {
         const kind = require("./lib/erwachen.cjs").dienstStarten({ datei: boot.aufruf.datei, argv: boot.aufruf.argv.filter((x) => x !== "--uebergabe"), cwd: path.resolve(path.dirname(boot.aufruf.datei), ".."), env: { WERKBANK_AUTOR: autor, ...(heil.ort ? { WERKBANK_LADE_ORT: JSON.stringify({ ort: heil.ort, blick: heil.blick }) } : {}) }, log: ablage(`tuer-${PORT}.log`) }); // prettier-ignore
         treppe.nachfolger = kind.pid;
         tod(`NEUSTART DER TÜR: ${text} — Nachfolger Prozess ${kind.pid} mit dem Code ihres Baums`);
-        if (tuerSchein) tuerSchein.ende(`${text} — Nachfolger Prozess ${kind.pid}`);
+        if (tuerSchein) tuerSchein.ende(`${text} — Nachfolger Prozess ${kind.pid}`, { nachfolger: kind.pid });
         process.exit(TREPPE_NEU);
     };
     const treppeTakt = async () => {
@@ -5416,6 +5466,14 @@ async function starte() {
             if (req.url === "/schritt") {
                 const von = String(req.headers["x-autor"] || "unbenannt");
                 if (von === "unbenannt") return send({ fehler: "schritt: der Rufer trägt keinen Namen — WERKBANK_AUTOR=<name>" });
+                // DER PULS DES PLATZES (tuer3, `platzPuls`): der Wächter des Geräts, an dem sein Agent lebt, nennt der Heim-Tür nur „er lebt“ —
+                // der Kontakt rückt, Buchstabe, Blätter und Brief bleiben; ein A oder ein unbekannter Macher bleibt, wie er ist
+                if (b.puls) {
+                    const e = tuer.schritte.get(von);
+                    const lebt = !!(e && e.buchstabe !== "A");
+                    if (lebt) tuer.schritte.set(von, { ...e, kontakt: Date.now() });
+                    return send({ puls: lebt });
+                }
                 const r = SCHRITT_LIB.schrittFort(tuer.schritte.get(von), b.lande !== undefined ? { lande: String(b.lande) } : b.landet ? { art: "landet" } : b.studio ? { art: b.sieh ? "sieh" : "studio" } : { buchstabe: b.buchstabe, zeile: b.zeile, ...(b.blatt !== undefined ? { blatt: b.blatt } : {}) }, Date.now(), tuer.dauern, von); // prettier-ignore
                 if (r.fehler) return send({ fehler: r.fehler });
                 if (b.brief && typeof b.brief === "object") briefAnnehmen(von, b.brief);
@@ -7806,7 +7864,7 @@ async function starte() {
                         a.laut(`DIE TÜR ÜBERGIBT SICH an den Prozess ${b.pid} (Akt ${akt.nr}) — dein Akt ${a.nr} lief nicht; ruf erneut, die neue Tür antwortet am selben Port`); // prettier-ignore
                         a.los(false);
                     }
-                    if (tuerSchein) tuerSchein.ende(`Übergabe an den Prozess ${b.pid}`); // der Schein endet sauber, der Nachfolger schreibt ihn weiter
+                    if (tuerSchein) tuerSchein.ende(`Übergabe an den Prozess ${b.pid}`, { nachfolger: b.pid }); // der Schein endet sauber, der Nachfolger schreibt ihn weiter
                     const stand = { pid: process.pid, welt: { kopf: welt.kopf, ladeKopf: welt.ladeKopf, lebt: !!welt.lebt, geteilt: !!welt.geteilt }, weltTraegt: [...weltTraegt], kaltFracht: [...kaltFracht], tauschSeitLaden, tuer: SCHRITT_LIB.tuerGedaechtnis(tuer, speicher.orte, tuerWiederkehr), heilN: heil.n, ort: heil.ort || null, blick: heil.blick || null, ladungen: boot.ladungen, ladeBuch: boot.ladeBuch, schirmBuch: boot.schirmBuch, serieNeu: boot.serieNeu, abgewiesen: ab.map((a) => a.nr), aufruf: boot.aufruf }; // prettier-ignore
                     res.on("finish", () => {
                         seiten.close();
@@ -7941,7 +7999,14 @@ async function starte() {
         await page.evaluate((l) => { window.__werkAkt = null; try { sessionStorage.removeItem("werkAkt"); } catch {} if (l && window.__loop) (window.__buehneAus && __buehneAus(), __loop(true)); }, !!welt.lebt).catch(() => {}); // prettier-ignore
         console.log(`WERKBANK ÜBERNAHM die Tür :${PORT} vom Prozess ${A.pid} — Lücke ${lueckeMs} ms, Seiten-Ladungen ${boot.ladungen} (unverändert), abgewiesen ${A.abgewiesen.length ? A.abgewiesen.join(", ") : "keiner"}`); // prettier-ignore
         boot.uebernahme = { um: Date.now(), art: "Übergabe", von: A.pid, lueckeMs, gedaechtnis: `${kamen} von ${SCHRITT_LIB.GEDAECHTNIS_FELDER.length} Feldern, ${tuer.je.size} Autoren, ${tuer.schritte.size} IPERKA-Stände (${[...tuer.schritte.values()].reduce((n, e) => n + Object.keys((e && e.blaetter) || {}).length, 0)} Blätter), Akt ab ${tuer.nr}` }; // prettier-ignore
-    } else await new Promise((r) => steuer.listen(PORT, "127.0.0.1", r));
+    } else {
+        // der Halter gibt den Port im selben Augenblick an die Steuer; verliert sie ihn doch, schließt sie ZUERST ihren Chrome und endet
+        await portHalt.frei();
+        await lauscheBis(steuer, PORT).catch(async (e) => {
+            await browser.close().catch(() => {});
+            throw new Absage(`start: die Steuer verlor den Port :${PORT} (${e.code || e.message}) — der eigene Chrome ist zu, dieser Start endet`, { hilfe: "" }); // prettier-ignore
+        });
+    }
     // DER SCHEIN DER TÜR (takt 10, `totenschein`): ab jetzt trägt jede Zeile des Logs den Zustand der Tür an EINEN Ort; ein Start ohne
     // Übergabe liest den Schein der vorigen — ihr Gedächtnis kommt wieder, ihr Tod steht beim Namen in `/akt` (`tuerTod`), im Log und
     // über den Wächter in der nächsten Antwort jedes Machers am Gerät
@@ -7961,7 +8026,7 @@ async function starte() {
         if (L.tod) tod(`WIEDERKEHR DER TÜR: ${L.tod.text}`);
         if (G) console.log(`WERKBANK trägt das Gedächtnis der vorigen Tür weiter: ${boot.uebernahme.gedaechtnis}`);
     }
-    console.log(`WERKBANK bereit: Steuer 127.0.0.1:${PORT} · Seite :${SEITEN_PORT}`);
+    console.log(`WERKBANK bereit: Steuer 127.0.0.1:${PORT} · Seite :${SEITEN_PORT} · Prozess ${process.pid}`); // die Nummer: das Log ist allen Starts der Tür gemein (Wiederkehr, Übergabe)
 }
 
 // DER ABDRUCK DER WELT (`abdruck`, scripts/lib/abdruck.cjs): schreiben (`--datei`), vergleichen (`--gegen <datei|sha>`, je Domäne
@@ -14840,7 +14905,7 @@ function totenschein(name, sag, zustand = null) {
     process.on("exit", (code) => ((s.sauber = true), (s.code = code), schreib()));
     schreib();
     // die Übergabe (`/uebergabe`): der Schein endet sauber mit dem Grund und schweigt danach — der Nachfolger schreibt ihn ab jetzt
-    return { vor, ende: (grund) => ((s.sauber = true), (s.code = 0), (s.grund = grund), schreib(), (still = true)) };
+    return { vor, ende: (grund, mehr = {}) => (Object.assign(s, mehr, { sauber: true, code: 0, grund }), schreib(), (still = true)) };
 }
 // der Schein der vorigen Tür beim Start (rein bis aufs Lesen): ihr Gedächtnis, solange es jünger als TUER_SCHEIN_MS ist, und ihr Tod
 // in EINEM Satz — still, wenn sie sauber mit 0 endete (Übergabe, `/stop`) → { gedaechtnis, tod: { text, um, pid } | null }
@@ -14877,6 +14942,17 @@ const TUER_WIEDERKEHR = { n: 3, fensterMs: 600e3 };
 // DER SCHEIN VON VOR DEM NEUSTART (rein, werkbank1; GTX 6.12. 20:11 neu gebootet): zuletzt geschrieben, bevor das Gerät startete → sein
 // Prozess lebt nicht, gleich welche Nummer heute lebt (Windows vergibt Nummern neu)
 const scheinVorBoot = (v, jetzt = Date.now(), uptimeS = require("os").uptime()) => (v.um || v.seitMs || 0) < jetzt - uptimeS * 1000;
+// DIE LAUFENDE ÜBERGABE IST KEIN TOD (tuer3 8.12.; Radeon 18:24: die Folge startete sich mit dem gelandeten Code neu, im selben Augenblick
+// übergab sich die Tür 383164 → 384328 mit 3,3 s Lücke — die Folge las „tot (Prozess 383164)“, startete ihren Aufruf als 361208 und
+// damit einen ZWEITEN Chrome mit einer ganzen Welt, zwei Fenster der Werkstatt): der Schein der abgebenden Tür endet sauber und nennt
+// ihren Nachfolger (`ende(grund, { nachfolger })`, älterer Code nur im Grund „Übergabe an den Prozess N“) — lebt er, lauscht er binnen
+// UEBERGABE_LUECKE_MS. (rein bis auf `lebt`) der Schein → die Nummer des lebenden Prozesses, auf den die Folge wartet, oder null
+const UEBERGABE_LUECKE_MS = 60e3;
+function tuerScheinLebt(v, lebt = folgeHueterLebt, jetzt = Date.now()) {
+    if (!v || scheinVorBoot(v, jetzt)) return null;
+    const ueber = v.sauber && !v.code && jetzt - (v.um || 0) < UEBERGABE_LUECKE_MS ? v.nachfolger || Number((/Übergabe an den Prozess (\d+)/.exec(v.grund || "") || [])[1]) || null : null; // prettier-ignore
+    return [ueber, v.treppe && v.treppe.nachfolger, v.pid].find((p) => p && lebt(p)) || null;
+}
 async function tuerDa(sag, akt = () => rufe("/akt")) {
     // DIE FOLGE WARTET AUF IHR EREIGNIS (werk19; diag-apparat Klinge 5 stand 7.12. an jedem Nerv rot mit 2 festen Schlafen hier):
     // je 250 ms die Frage, ob der Prozess `pid` noch lebt — endet er oder vergehen `ms`, fragt die Schleife die Tür neu
@@ -14899,9 +14975,9 @@ async function tuerDa(sag, akt = () => rufe("/akt")) {
         // DIE LEBENDE TÜR HAT IHRE TREPPE (fluss 43): ihr Schein nennt ab ihrem ersten Augenblick Nummer und Frist (`treppeBild`), auf
         // Stufe 2 den Nachfolger, der eben startet — die Folge wartet, solange einer lebt und seine Frist läuft; reißt die Frist über
         // die Gnade (die Tür tat ihre Stufe nicht), endet die Folge sie samt Chrome, und die Wiederkehr unten startet sie neu
-        const lebt = scheinVorBoot(v) ? null : [v.treppe && v.treppe.nachfolger, v.pid].find((p) => p && folgeHueterLebt(p));
+        const lebt = tuerScheinLebt(v, folgeHueterLebt, Date.now());
         if (lebt) {
-            if (tuerFristVorbei(v, Date.now())) {
+            if (!(v.sauber && !v.code) && tuerFristVorbei(v, Date.now())) { // ein sauber übergebener Schein trägt die Treppe der ABGEBENDEN Tür — sie urteilt nie über den Nachfolger
                 for (const p of [lebt, v.chrome].filter(Boolean)) try { process.kill(p); } catch {} // prettier-ignore
                 sag(`die Tür :${PORT} (Prozess ${lebt}) lebt und kam in ihrer Frist nicht an (Frist ${v.treppe.fristS} s, Ladung seit ${Math.round((Date.now() - v.treppe.ab) / 1000)} s) — die Folge endet sie samt Chrome ${v.chrome || "—"}`); // prettier-ignore
                 await bisEnde(lebt, 1000);
@@ -14926,7 +15002,8 @@ async function tuerDa(sag, akt = () => rufe("/akt")) {
         sag(`die Tür :${PORT} ist tot (Prozess ${v.pid}, zuletzt ${new Date(v.um || jetzt).toTimeString().slice(0, 8)}) — sie kommt wieder: Prozess ${kind.pid} mit ihrem Aufruf (${argv.join(" ")}), Log ${path.relative(root, log)}`); // prettier-ignore
         for (let n = 0; ; n++, await sleep(250)) {
             const neu = fs.readFileSync(log).subarray(ab).toString("utf8");
-            if (/^WERKBANK bereit/m.test(neu)) return sag(`die Tür :${PORT} ist wieder da nach ${Math.round((Date.now() - jetzt) / 1000)} s (Prozess ${kind.pid})`), null; // prettier-ignore
+            // nur SEIN „bereit“: das Log ist allen Starts gemein (18:24 las die Folge das „bereit“ des Übergabe-Kinds 384328 als das ihres 361208)
+            if (new RegExp(`^WERKBANK bereit.* Prozess ${kind.pid}(?!\\d)`, "m").test(neu)) return sag(`die Tür :${PORT} ist wieder da nach ${Math.round((Date.now() - jetzt) / 1000)} s (Prozess ${kind.pid})`), null; // prettier-ignore
             // sie lädt so lange, wie ihre Treppe es ihr gibt (die Frist steht in ihrem Schein, gelesen je 2 s)
             const frist = n % 8 === 0 && tuerFristVorbei((() => { try { return JSON.parse(fs.readFileSync(datei, "utf8")); } catch { return null; } })(), Date.now()); // prettier-ignore
             const aus = n % 4 === 3 ? ausVon() : null;
@@ -15074,6 +15151,18 @@ async function platzEnde(baum, grund, autor) {
     if (!host) return `${wer} an ${h.geraet} :${h.port} endet (${grund})${zu}`;
     const o = await WB.rufAls(host, "/schritt", { lande: grund }, { autor: wer, baum: path.basename(baum) }).catch((e) => ({ fehler: e.message }));
     return `${wer} an ${h.geraet} :${h.port} endet (${grund})${zu} · ${o && o.fehler ? `die Tür dort nahm A nicht: ${String(o.fehler).slice(0, 160)}` : `A an der Tür dort`}`; // prettier-ignore
+}
+// DER PULS DES PLATZES (tuer3; Koordinator 18:25: die OMEN zeigte keine Kachel, obwohl schnee8 und patina7 dort tauschten — ein Gast
+// zählt nur, solange er binnen WERK.stillMs spricht, und wer liest, sucht, plant, spricht keine 10 min mit der Tür): sein Agent lebt an
+// DIESEM Gerät, das Transkript ist das Lebenszeichen (`platzLebt`) — der Wächter nennt es seiner Heim-Tür je PLATZ_PULS_MS als `/schritt
+// { puls }` (der Kontakt rückt, sonst nichts). Band: Kubernetes Node Lease (kubernetes.io): Erneuerung alle 10 s bei 40 s Frist = ein
+// Viertel; hier 120 s bei 600 s Frist (WERK.stillMs) = ein Fünftel
+const PLATZ_PULS_MS = 120e3;
+const PLATZ_PULS = new Map(); // Macher → ms des letzten Pulses
+function platzPuls(host, wer, pfad) {
+    if (!wer || Date.now() - (PLATZ_PULS.get(wer) || 0) < PLATZ_PULS_MS) return;
+    PLATZ_PULS.set(wer, Date.now());
+    require("./lib/welt-boot.cjs").rufAls(host, "/schritt", { puls: true }, { autor: wer, baum: path.basename(pfad) }).catch((e) => console.log(`[wache] PULS · ${wer}: ${String(e.message || e).slice(0, 160)}`)); // prettier-ignore
 }
 // DER HALTER FÄLLT MIT SEINEM MACHER (tuer3; Koordinator 8.12.: an der Radeon standen die Halter von pose2, gelandet und beendet, an
 // :4480 und :4482 — außerhalb der Liste 4470–4479, die `studio` las): jede Studio-Tür STUDIO_TUEREN, deren Halter einen der Bäume hält,
@@ -19033,7 +19122,7 @@ const WERK_BRIEFE = path.join(require("os").tmpdir(), "anazh-werk-briefe.json");
 // sein Brief im Buch der Radeon lag): die Heim-Tür legt den Eintrag des Machers in das Brief-Buch IHRES Geräts — jeder Leser dort (Kachel,
 // Prozess-Wunde, Erbe, Last) liest ihn wie einen hier geschriebenen; ein älterer Eintrag überschreibt nie einen jüngeren
 function briefAnnehmen(von, brief) {
-    if (!/^[w-]{1,40}$/.test(von) || !Number.isFinite(brief.um)) return;
+    if (!/^[\w-]{1,40}$/.test(von) || !Number.isFinite(brief.um)) return;
     const alle = werkJson(WERK_BRIEFE) || {};
     const alt = alle[von] || {};
     const heim = brief.heim && brief.heim.geraet ? { geraet: String(brief.heim.geraet).slice(0, 40), port: Number(brief.heim.port) || 0 } : null; // prettier-ignore
@@ -19623,8 +19712,13 @@ function werkGeraetStand(staende, je, broker, seit, ort) {
             }
             // ein Platz an einem anderen Gerät steht dort als Gast — außer sein Stand spricht HIER (Koordinator 18:12: ein Baum mit älterem
             // Code schickt seine Schritte noch an diese Tür, und er stand an keiner): er steht dort, wo sein Schritt ankommt
+            // — ein Schritt ist ein Buchstabe I…K, nie das „?“ eines Lesers (Koordinator 18:25: schnee8 stand an der Radeon als „?“)
             const spricht = (ort.schritte || {})[platz.macher || ""];
-            if (WL().geraetAufloesen(platz.geraet) && !(spricht && spricht.buchstabe !== "A")) continue;
+            const host = WL().geraetAufloesen(platz.geraet);
+            if (host && !(spricht && /^[IPERK]$/.test(spricht.buchstabe))) {
+                platzPuls(host, platz.macher, pfad);
+                continue;
+            }
         }
         const name = [s.stand.zweig, baum].find((n) => n && je[n] && Date.now() - je[n].seit < WERK.arbeitMs) || s.stand.zweig || baum; // prettier-ignore
         // EIN ARBEITER HAT EINEN PLATZ ODER EINEN MACHER-NAMEN (tuer3; Koordinator 18:01: die Kachel „main“ trug die ungetrackten Dateien des
@@ -20724,7 +20818,7 @@ hauptLauf(async () => {
     if (cmd === "folge" && !SELBST && !hat("einmal")) gitRuf("config", "werkbank.weltbaum", path.resolve(root).replace(/\\/g, "/")), gitRuf("config", "werkbank.folge", argv.join(" ")); // prettier-ignore
     // DAS GERÄT ERWACHT VON SELBST (scripts/lib/erwachen.cjs): Dienste außerhalb jeder Sitzung heben, die Aufgabe des Geräts, der Haupt-Klon, der Haushalt
     if (cmd === "erwachen") return erwachenBefehl();
-    if (cmd === "start" && SELBST) return selbsttestEnde([...profilVorStartSelbsttest(), ...(await ladeOrtSelbsttest()), ...(await ladeOrtMutanten())], "die Übergabe fasst das Profil des lebenden Browsers nie an (Preferences byte-gleich, Sessions bleibt, serieNeu aus der alten Tür); der Start räumt die alte Sitzung; jede Ladung behält den Ort des Spielers (kalter Weg der Folge, Weg von Hand, Heilung; der Ursprung fällt auf den Start-Ort), zwei Mutanten ROT"); // prettier-ignore
+    if (cmd === "start" && SELBST) return selbsttestEnde([...profilVorStartSelbsttest(), ...(await portVorWeltSelbsttest()), ...(await ladeOrtSelbsttest()), ...(await ladeOrtMutanten())], "die Übergabe fasst das Profil des lebenden Browsers nie an (Preferences byte-gleich, Sessions bleibt, serieNeu aus der alten Tür); der Start räumt die alte Sitzung; jede Ladung behält den Ort des Spielers (kalter Weg der Folge, Weg von Hand, Heilung; der Ursprung fällt auf den Start-Ort), zwei Mutanten ROT"); // prettier-ignore
     if (cmd === "start") return starte();
     // der Autor des Akts (die EINE Tür): `--autor`, `WERKBANK_AUTOR`, die Folge heißt sonst „folge“ — kein Ruf ohne Namen
     if (cmd === "folge" && !process.env.WERKBANK_AUTOR) process.env.WERKBANK_AUTOR = "folge";
