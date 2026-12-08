@@ -62,8 +62,12 @@
         bg.name = "markt";
         const namen = ["haus", "ausstattung", "tree", "vehicle"].flatMap((art) => Object.keys(R).filter((k) => R[k] && R[k].kind === art).slice(0, MARKT[art])); // prettier-ignore
         const werke = await Promise.all(namen.map((preset) => S.buehne.werk({ preset, seed: 7, lod: 0 })));
+        // DER MARKT STEHT VOR DER POSE (nacht8 8.12.): die Häuser (die ersten der Reihe) stehen um −z, wohin die Pose n5 blickt (0,9,−8 →
+        // 0,1,−30) — bis hier hing der Winkel jedes Werks an der Zahl der Rezepte, die das Buch beim Öffnen schon trug: dieselbe Pose
+        // sah je Öffnen Haus und Markt oder den Hain (nacht7: zweimal Haus, zweimal Hain), kein Vergleich stand gleich
+        const nh = namen.filter((k) => R[k].kind === "haus").length;
         werke.forEach((w, i) => {
-            const a = (i / werke.length) * Math.PI * 2;
+            const a = -Math.PI / 2 + ((i - (nh - 1) / 2) / werke.length) * Math.PI * 2;
             for (let k = 0; k < 2; k++) {
                 const x = k === 0 ? w : w.clone();
                 const r = MARKT.ringM + k * MARKT.kloneM;
