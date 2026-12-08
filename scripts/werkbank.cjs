@@ -1019,7 +1019,7 @@ function profilVorStartSelbsttest() {
     if (n !== 3 || m !== 1) fehler.push(`mitGeduld: ${n} Versuche bei EPERM (Soll 3), ${m} bei ENOENT (Soll 1)`);
     // DER WAISE EINER ÜBERNOMMENEN TÜR (werk28): ihr Besitzer trägt die Startzeit des Geräts, der nächste Start fegt ihn
     fehler.push(...require("./lib/welt-boot.cjs").waiseSelbsttest());
-    return [...fehler,...tuerScheinSelbsttest(), ...treppeSelbsttest(), ...tuerStatusSelbsttest(), ...(tuerStatusSelbsttest(true).length ? [] : ["Mutante (/status liest playerMesh.position ohne Prüfung) blieb grün — die Linse sieht die ladende Welt nicht"])]; // prettier-ignore
+    return [...fehler,...tuerScheinSelbsttest(), ...treppeSelbsttest(), ...geschichteSelbsttest(), ...tuerStatusSelbsttest(), ...(tuerStatusSelbsttest(true).length ? [] : ["Mutante (/status liest playerMesh.position ohne Prüfung) blieb grün — die Linse sieht die ladende Welt nicht"])]; // prettier-ignore
 }
 // DER STATUS DER SEITE (tetrapoda2 6.12.): was `/status` aus der Welt-Seite liest — ohne Spieler (die Welt lädt, `playerMesh` null)
 // `spieler: null`. Bis hier warf `/status` „Cannot read properties of null (reading 'position')“, solange die Welt lud (4490 nach dem
@@ -1089,7 +1089,7 @@ function tuerScheinSelbsttest() {
 // die Grenze reißt, gibt nach OBEN ab, nie im Kreis. Die Frist ist 2 × die langsamste der letzten 6 Ankünfte des Geräts, 120–1 800 s;
 // ohne Wissen 600 s (Kubernetes progressDeadlineSeconds) — eine Radeon mit 65–123 s wartet 246 s, eine 1050 bekommt ihre Minuten
 const TREPPE_NEU = 76; // der Ausgang der Tür auf Stufe 2 (ihr Nachfolger läuft schon)
-const TREPPE = Object.freeze({ taktMs: 10000, blickMs: 1000, faktor: 2, minMs: 120e3, maxMs: 1800e3, ohneMs: 600e3, ankuenfte: 6, merkMs: 3600e3, gnadeMs: 60e3 }); // prettier-ignore
+const TREPPE = Object.freeze({ taktMs: 10000, blickMs: 1000, faktor: 2, minMs: 120e3, maxMs: 1800e3, ohneMs: 600e3, ankuenfte: 6, merkMs: 3600e3, gnadeMs: 60e3, wurfTakte: 3, wurfMin: 10 }); // prettier-ignore
 const treppeFrist = (dauernS = []) =>
     dauernS.length ? Math.min(TREPPE.maxMs, Math.max(TREPPE.minMs, TREPPE.faktor * 1000 * Math.max(...dauernS))) : TREPPE.ohneMs;
 // was hält (rein): die Antwort der Seite (`pulsSeite`, null: stumm) → der Term beim Namen
@@ -1112,10 +1112,11 @@ const treppeAngekommen = (t, s) =>
     !!(s && s.bereit === true && !s.lade && !s.nein && !s.gebrochen && (!t.ab || !t.nav || s.herkunft >= t.ab - 2000)); // prettier-ignore
 // DER SCHRITT DER TREPPE (rein): `t` der Stand { stufe, ab, nav, frist, dauern, herkunft }, `s` die Seite, `kannHeilen` (die Tür lauscht,
 // keine Heilung läuft) → { tat: null | "angekommen" | "heilen" | "neustart" | "sperre", text } — `t` wird fortgeschrieben
-function treppeSchritt(t, s, jetzt, kannHeilen) {
+function treppeSchritt(t, s, jetzt, kannHeilen, mutante = null) {
     // eine neue Seite, die keine Ladung der Tür trug (sie lud selbst): ihre Uhr läuft ab ihrer Herkunft
     if (s && s.herkunft && s.herkunft !== t.herkunft) {
         t.herkunft = s.herkunft;
+        Object.assign(t, { wurf: 0, wurfTakte: 0 }); // die Würfe zählt jede Seite ab 0
         if (!t.ab || s.herkunft > t.ab + 5000) Object.assign(t, { ab: s.herkunft, nav: true, frist: treppeFrist(t.dauern) });
     }
     if (!t.ab) return { tat: null };
@@ -1123,9 +1124,21 @@ function treppeSchritt(t, s, jetzt, kannHeilen) {
     if (treppeAngekommen(t, s)) {
         const war = t.stufe;
         t.dauern = [...t.dauern, seitS].slice(-TREPPE.ankuenfte);
-        Object.assign(t, { ab: null, stufe: 0, frist: treppeFrist(t.dauern) });
+        Object.assign(t, { ab: null, stufe: 0, frist: treppeFrist(t.dauern), wurfTakte: 0 });
         return { tat: "angekommen", text: war ? `DIE TREPPE: die Welt kam auf Stufe ${war} an — nach ${seitS} s, die Treppe steht wieder auf 0` : null }; // prettier-ignore
     }
+    // EINE ANKUNFT, DIE IN JEDEM TAKT WIRFT, SCHLIESST NIE (tuer4; OMEN 8.12. 18:53: `belichtungDerStunde is not a function` in jedem Bild
+    // einer halben Seite, die Treppe wartete ihre Frist — bis 1 800 s —, 46 min ohne Ankunft): steigt der Zähler der Fehler-Grenze des
+    // Loops (`_loopErrorCount`, dirigent-takt `_loopErrorBoundary`) in TREPPE.wurfTakte Takten in Folge um mindestens TREPPE.wurfMin
+    // (≥ 1 Wurf je Sekunde: der Takt der Welt wirft, nicht ein Glied einmal — die Radeon trug 0, die OMEN 110 in 30 min), wartet Stufe 0
+    // keine Frist — die GANZE Seite lädt neu (die Heilung: kalte Fracht und Geschichte fallen mit ihr). Band: Kubernetes Liveness-Probe —
+    // periodSeconds 10, failureThreshold 3: drei Fehlschläge in Folge, dann der Neustart, nie die Frist des Starts abwarten
+    if (s && Number.isFinite(s.wurf)) {
+        t.wurfTakte = s.wurf - (t.wurf || 0) >= TREPPE.wurfMin ? (t.wurfTakte || 0) + 1 : 0;
+        t.wurf = s.wurf;
+    }
+    if (mutante !== "ohne Wurf" && t.stufe === 0 && kannHeilen && t.wurfTakte >= TREPPE.wurfTakte)
+        return (t.stufe = 1), (t.wurfTakte = 0), { tat: "heilen", text: `DIE TREPPE 1: die Welt kam ${seitS} s nach ihrer Ladung nicht an und warf in ${TREPPE.wurfTakte} Takten in Folge (${s.wurf} Würfe der Fehler-Grenze des Loops) — sie schließt nie; die ganze Seite lädt neu, ohne die Frist abzuwarten — es hält: ${treppeHaelt(s)}` }; // prettier-ignore
     if (jetzt - t.ab < t.frist || t.stufe >= 3) return { tat: null };
     const kopf = `die Welt kam ${seitS} s nach ihrer Ladung nicht an (Frist dieses Geräts ${Math.round(t.frist / 1000)} s${t.dauern.length ? ` = ${TREPPE.faktor} × ${Math.max(...t.dauern)} s, die langsamste der letzten ${t.dauern.length} Ankünfte` : ", ohne Ankunft im Gedächtnis"}) — es hält: ${treppeHaelt(s)}`; // prettier-ignore
     if (t.stufe === 0 && kannHeilen) return (t.stufe = 1), { tat: "heilen", text: `DIE TREPPE 1: ${kopf} — die Welt lädt am Ort neu` };
@@ -1204,6 +1217,22 @@ function treppeSelbsttest() {
     const selbst = { stufe: 0, ab: null, nav: true, frist: 246e3, dauern: [123], herkunft: D };
     treppeSchritt(selbst, S({ herkunft: D + 6e5, lade: true }), D + 6e5 + 3000, true);
     if (selbst.ab !== D + 6e5 || treppeSchritt({ ...selbst, ab: null, herkunft: D + 6e5 }, S({ herkunft: D + 6e5 }), D + 7e5, true).tat !== null) f.push(`die Seite lud selbst: ab ${selbst.ab}`); // prettier-ignore
+    // (f) OMEN 4851 8.12. 18:53 (tuer4): die halbe Seite wirft in jedem Takt (`belichtungDerStunde is not a function`), der Ladeschirm
+    // steht — Stufe 1 nach 3 Takten (30 s), nie erst nach der Frist (246 s); ein einzelner Wurf je Takt bei 20 Bildern wartet die Frist
+    const wurfLauf = (dw, mutante) => {
+        const t = neu();
+        for (let s = 0; s <= 400; s += TREPPE.taktMs / 1000) {
+            const r = treppeSchritt(t, S({ lade: true, bilder: 2 * s, wurf: dw * (s / 10), ankunft: { steht: null, grund: "bauten", stufen: { licht: null } } }), D + s * 1000, true, mutante); // prettier-ignore
+            if (r.tat) return { tat: r.tat, s, text: r.text };
+        }
+        return { tat: null, s: null };
+    };
+    const fw = wurfLauf(40);
+    const fm = wurfLauf(40, "ohne Wurf");
+    const fe = wurfLauf(1);
+    if (fw.tat !== "heilen" || fw.s !== 30 || !/warf in 3 Takten in Folge \(120 Würfe/.test(fw.text || "")) f.push(`(f) Wurf je Bild: ${fw.tat} nach ${fw.s} s (Soll heilen nach 30 s) ${fw.text || ""}`); // prettier-ignore
+    if (fm.s === 30) f.push("(f) die Mutante „ohne Wurf“ heilte nach 30 s — der Fall misst nichts");
+    if (fe.tat !== "heilen" || fe.s !== 250) f.push(`(f) ein Wurf je Takt: ${fe.tat} nach ${fe.s} s (Soll die Frist, heilen nach 250 s)`);
     // der Stufe-2-Schein verfällt nach Frist + Gnade; die Folge liest die Frist der Tür
     if (treppeVomSchein({ treppe: { stufe: 2, um: D, dauern: [100] } }, D + 300e3).stufe !== 0) f.push("ein alter Stufe-2-Schein galt");
     // DER AUFRUF ERBT (netz1): der Fall 8.12. 06:45 — ein Übergabe-Kind mit „start --port 4496 --uebergabe“ über einer Welt mit Fenster erbt
@@ -1214,7 +1243,33 @@ function treppeSelbsttest() {
     if (er.aufruf.datei !== kind.datei || er.aufruf.argv.join(" ") !== meister.argv.join(" ") || !/„start --port 4496“ → „start --echt/.test(er.anders || "")) f.push(`der Aufruf erbt nicht: ${JSON.stringify(er)}`); // prettier-ignore
     if (tuerAufrufErbe(kind, undefined).aufruf.argv.join(" ") !== "start --port 4496" || tuerAufrufErbe({ ...meister, argv: [...meister.argv, "--uebergabe"] }, meister).anders !== null) f.push("der Aufruf ohne Vorgänger oder gleich"); // prettier-ignore
     if (tuerFristVorbei({ treppe: { bis: D } }, D + 30e3) || !tuerFristVorbei({ treppe: { bis: D } }, D + 61e3) || tuerFristVorbei({ treppe: { bis: null } }, D + 9e9)) f.push("tuerFristVorbei");// prettier-ignore
-    console.log(`  TREPPE (gestellt): (a) stumm → Neustart nach ${a.s} s, Nachfolger steht nach ${a2.s} s · (b) Term → Sperre nach ${b.s} + ${b2.s} s · (c) keine Marke → Neustart nach ${c.s} s`); // prettier-ignore
+    console.log(`  TREPPE (gestellt): (a) stumm → Neustart nach ${a.s} s, Nachfolger steht nach ${a2.s} s · (b) Term → Sperre nach ${b.s} + ${b2.s} s · (c) keine Marke → Neustart nach ${c.s} s · (f) Wurf je Bild → ganze Seite nach ${fw.s} s (Mutante „ohne Wurf“ ${fm.s} s)`); // prettier-ignore
+    return f;
+}
+// DIE GESCHICHTE AM TÄTER (tuer4, `start --selbsttest`, ohne Welt): die echten Blobs von 658ae726 aus git — ein fremder welt-licht.js,
+// getauscht, als die Linie noch 658ae726^ trug, spielt nach dem Laden am Kopf 658ae726 NIE nach (die Linie bewegte ihn); ein fremder
+// Blob, dessen Datei die Linie nicht bewegte, spielt; der Blob der Linie steht in keiner Liste; die Heilung nimmt alles. Die Mutante
+// „ohne Linie“ (die Regel bis tuer4) spielt den Täter — ROT
+function geschichteSelbsttest() {
+    const f = [];
+    const blob = (ref) => gitKennung(ref);
+    const [vor, nach, himmel] = [blob("658ae726^:welt-licht.js"), blob("658ae726:welt-licht.js"), blob("658ae726:stamm/bild-himmel.js")];
+    if (!vor || !nach || !himmel) return ["die Blobs von 658ae726 kennt dieser Klon nicht (git fetch origin welt)"];
+    const linie = (d) => ({ "welt-licht.js": nach, "stamm/bild-himmel.js": himmel, "stamm/x.js": "x0" })[d] || "";
+    const G = [
+        { datei: "welt-licht.js", blob: "a1".repeat(20), amKopf: vor, nr: 7, autor: "licht1", fremd: {} }, // der Täter
+        { datei: "stamm/x.js", blob: "b1".repeat(20), amKopf: "x0", nr: 8, autor: "schnee8", fremd: {} }, // ein WIP, die Linie blieb
+        { datei: "stamm/bild-himmel.js", blob: himmel, amKopf: blob("658ae726^:stamm/bild-himmel.js"), nr: 9, autor: "licht1", fremd: {} }, // gelandet
+    ];
+    const w = geschichteWahl(G, { linie });
+    const namen = (l) => l.map((x) => (x.g || x).datei).join(",");
+    if (namen(w.spielen) !== "stamm/x.js" || namen(w.faellt) !== "welt-licht.js" || !/die Linie bewegte welt-licht\.js seit dem Tausch \(c0dae8e9 → 44d30647\)/.test(w.faellt[0].warum)) f.push(`die Wahl am Täter: spielt [${namen(w.spielen)}], fällt [${w.faellt.map((x) => `${x.g.datei}: ${x.warum}`).join(" · ")}] (Soll spielt stamm/x.js, fällt welt-licht.js)`); // prettier-ignore
+    if (!namen(geschichteWahl(G, { linie, mutante: "ohne Linie" }).spielen).split(",").includes("welt-licht.js")) f.push("die Mutante „ohne Linie“ spielt den Täter nicht — der Fall misst nichts"); // prettier-ignore
+    const h = geschichteWahl(G, { linie, heilung: true });
+    if (h.spielen.length || namen(h.faellt) !== "welt-licht.js,stamm/x.js") f.push(`die Heilung: spielt [${namen(h.spielen)}], fällt [${namen(h.faellt)}]`);
+    const a = geschichteWahl(G, { linie, imAkt: 8 });
+    if (namen(a.spielen) !== "" || !a.faellt.some((x) => x.g.nr === 8 && /Akt 8/.test(x.warum))) f.push(`der Akt, der selbst lud: ${JSON.stringify(a.faellt.map((x) => x.warum))}`); // prettier-ignore
+    console.log(`  GESCHICHTE (658ae726 aus git): welt-licht.js ${vor.slice(0, 8)} → ${nach.slice(0, 8)} — der fremde Blob fällt (${w.faellt.length ? w.faellt[0].warum : "spielt!"}), die Mutante „ohne Linie“ spielt ihn`); // prettier-ignore
     return f;
 }
 
@@ -4713,12 +4768,12 @@ async function starte() {
             console.log(`[tür] GESCHICHTE ${zeile}`);
             z.geschichte = feld;
         };
-        // (werk28) lud die Seite sich SELBST, fällt der Tausch des Akts, in dessen Fenster sie lud (`z.aktNr`): er kann der Täter sein
-        const imAkt = z.aktNr != null ? G.filter((g) => g.nr === z.aktNr) : [];
-        if (imAkt.length) console.log(`[tür] GESCHICHTE FÄLLT mit Akt ${z.aktNr}, in dem die Seite sich selbst lud: ${imAkt.map(name).join(" · ")}`); // prettier-ignore
-        const offen = G.filter((g) => !imAkt.includes(g) && gitKennung(`${kopf}:${g.datei}`) !== g.blob); // was die Linie seither trägt, trägt die Welt schon
-        if (!offen.length) return;
-        if (/Heilung/.test(String(z.klasse || ""))) return laut(`FÄLLT mit der Heilung (ein fremder Blob kann der Täter sein): ${offen.map(name).join(" · ")} — ihr Macher tauscht neu`, { faellt: offen.map(name) }); // prettier-ignore
+        // DIE WAHL (`geschichteWahl`, rein): der Akt, in dem die Seite sich selbst lud (werk28), die Heilung und jede Datei, die die Linie
+        // seit dem Tausch bewegte, fallen beim Namen — ihr Macher tauscht neu; was die Linie trägt, trägt die Welt schon
+        const W = geschichteWahl(G, { linie: (d) => gitKennung(`${kopf}:${d}`), heilung: /Heilung/.test(String(z.klasse || "")), imAkt: z.aktNr != null ? z.aktNr : null }); // prettier-ignore
+        if (W.faellt.length) console.log(`[tür] GESCHICHTE FÄLLT: ${W.faellt.map((x) => `${name(x.g)} (${x.warum})`).join(" · ")} — ihr Macher tauscht neu`); // prettier-ignore
+        const offen = W.spielen;
+        if (!offen.length) return W.faellt.length ? void (z.geschichte = { faellt: W.faellt.map((x) => `${name(x.g)} (${x.warum})`) }) : undefined; // prettier-ignore
         const texte = Object.fromEntries(offen.map((g) => [g.datei, g.text]));
         const luecke = tauschLuecke(texte);
         if (luecke.length) return laut(`FÄLLT: ${offen.map(name).join(" · ")} — ${lueckeText(luecke)}`, { faellt: offen.map(name), fehler: lueckeText(luecke) }); // prettier-ignore
@@ -4736,6 +4791,9 @@ async function starte() {
                 const o = await seitenTausch(x, hinText(x)).catch((e) => ({ fehler: fehlerText(e).split("\n")[0] }));
                 if (o.fehler || o.ok.neuLaden) {
                     fehler = `${x.kern || x.datei}: ${o.fehler || `tauscht nicht heiß (${o.ok.neuLaden})`}`;
+                    // ATOMAR SAMT DEM BUCH, DAS NEIN SAGT (tuer4): ein Buch der Wurzel setzt seinen Namensraum, BEVOR es neuLaden sagt
+                    // (`_wurzelTausch`) — es geht mit zurück, sonst trägt die Seite seinen Text neben den Büchern der Linie (OMEN 18:53)
+                    if (o.ok && o.ok.neuLaden) getauscht.push(x);
                     break;
                 }
                 getauscht.push(x);
@@ -10731,7 +10789,7 @@ const ankunft = r && typeof r._ankunftStufenBild === "function" ? r._ankunftStuf
 const roh = { herkunft, dcl: !!(nav && nav.domContentLoadedEventEnd > 0), abrufe: window.__pulsAbrufe.n, globale: Object.keys(window).length, geo: M ? M.geometries : -1, tex: M ? M.textures : -1, logN: L.length, logLetzte: String(L[L.length - 1] || "").slice(0, 160), ankunft, platte: r && typeof r._platteBild === "function" ? r._platteBild() : null, start: (r && r._startHaengt) || null, wache: window.__stromWache && typeof window.__stromWache.stand === "function" ? window.__stromWache.stand() : null };
 if (typeof THREE === "undefined") return { ...roh, ohneThree: true };
 if (!R || !R.info || !R.info.render) return { ...roh, nein: "der Stamm lebt nicht" };
-return { ...roh, bilder: R.info.render.calls, rufe: R._isHeadlessNull ? null : R.info.render.drawCalls, bereit: st.rendererReady === true, lade: typeof r._ladeschirmSteht === "function" && r._ladeschirmSteht(), tausch: !!r._weltTausch, loop: typeof R.getAnimationLoop === "function" ? !!R.getAnimationLoop() : null, verloren: !!st._deviceLost, verdeckt: document.visibilityState === "hidden", leistung: typeof r._leistung === "function" ? r._leistung() : null, glieder: (${gliederDerSeite})(r, ${STROM.glieder}), werkzeug: window.__werkzeugStempel || null }; })()`; // prettier-ignore
+return { ...roh, bilder: R.info.render.calls, rufe: R._isHeadlessNull ? null : R.info.render.drawCalls, bereit: st.rendererReady === true, lade: typeof r._ladeschirmSteht === "function" && r._ladeschirmSteht(), tausch: !!r._weltTausch, loop: typeof R.getAnimationLoop === "function" ? !!R.getAnimationLoop() : null, verloren: !!st._deviceLost, verdeckt: document.visibilityState === "hidden", leistung: typeof r._leistung === "function" ? r._leistung() : null, glieder: (${gliederDerSeite})(r, ${STROM.glieder}), werkzeug: window.__werkzeugStempel || null, wurf: st._loopErrorCount | 0 }; })()`; // prettier-ignore
 // DIE REGUNG IST DER FORTSCHRITT DER ANKUNFT (rein, werkbank1): aus der rohen Antwort der Seite die Unterschrift ihres Fortschritts
 // (`regt`: Abrufe · Globale · DOMContentLoaded · Geometrien · Texturen · Logbuch · Grund, Stufen und Meistes der Ankunft — nie ihre
 // Sekunden, die liefen auch an einer hängenden Seite) und das Urteil über den Motor: THREE fehlt erst nach DOMContentLoaded
@@ -15837,6 +15895,29 @@ function kaltFrachtLaden(fracht, { heilung = false, linie }) {
     }
     return fiel;
 }
+// DIE GESCHICHTE GEHORCHT DER REGEL DER FRACHT (tuer4; OMEN 8.12. 18:53 nach 658ae726: die Folge tauschte bild-himmel heiß, welt-licht.js
+// sagte neuLaden, die Seite lud GANZ — und die Geschichte spielte danach einen fremden welt-licht-Blob mit den Exporten von 658ae726^
+// heiß über die neue Seite; `_wurzelTausch` setzt den Namensraum, BEVOR es neuLaden sagt, und der Rücktausch ließ das Buch aus:
+// `__weltLicht` alt (94 Exporte), bild-himmel neu, `belichtungDerStunde is not a function` in jedem Bild, das Banner „KERN-TAUSCH
+// welt-licht.js lädt die Welt neu“ über dem Ladeschirm der NEUEN Seite (schirm-omen-1908), 46 min ohne Ankunft): ein fremder Blob
+// spielt nach dem Laden nur nach, solange die Linie seine Datei seit dem Tausch nicht bewegte (`amKopf` = der Blob der Linie damals);
+// bewegte sie sie, gewinnt die Linie und der Macher tauscht neu — nie trägt eine Welt Dateien zweier Köpfe. Band: Vite HMR — ein Modul
+// lebt in der Fassung des letzten Updates, ein volles Laden nimmt den Stand des Servers, nie einen älteren Patch darüber.
+// (rein) `G` die Geschichte, `linie(d)` der Blob der Linie jetzt, `heilung`, `imAkt` die Nummer des Akts, in dem die Seite sich selbst
+// lud → { spielen, faellt: [{ g, warum }] } — was die Linie schon trägt, steht in keinem von beiden. `mutante` „ohne Linie“: die alte Regel
+function geschichteWahl(G, { linie, heilung = false, imAkt = null, mutante = null }) {
+    const spielen = [];
+    const faellt = [];
+    for (const g of G) {
+        const l = linie(g.datei) || "";
+        if (imAkt != null && g.nr === imAkt) faellt.push({ g, warum: `der Akt ${imAkt}, in dem die Seite sich selbst lud` });
+        else if (l === g.blob) continue; // die Linie trägt ihn: die Welt trägt ihn schon
+        else if (heilung) faellt.push({ g, warum: "die Heilung (ein fremder Blob kann der Täter sein)" });
+        else if (mutante !== "ohne Linie" && l !== (g.amKopf || "")) faellt.push({ g, warum: `die Linie bewegte ${g.datei} seit dem Tausch (${String(g.amKopf || "keine Datei").slice(0, 8)} → ${String(l || "keine Datei").slice(0, 8)})` }); // prettier-ignore
+        else spielen.push(g);
+    }
+    return { spielen, faellt };
+}
 // der Haken des Seiten-Servers (`statikServer({ wandle })`): je Pfad die Fracht, solange die Linie die Datei nicht bewegte, sonst der Text
 // des Baums. `mutante` „ohne Fracht“: der Server liefert immer den Baum (der Selbsttest fällt an ihr)
 const kaltFrachtWandle = (fracht, linie, mutante = null) => (p, roh) => {
@@ -20875,7 +20956,7 @@ hauptLauf(async () => {
     if (cmd === "folge" && !SELBST && !hat("einmal")) gitRuf("config", "werkbank.weltbaum", path.resolve(root).replace(/\\/g, "/")), gitRuf("config", "werkbank.folge", argv.join(" ")); // prettier-ignore
     // DAS GERÄT ERWACHT VON SELBST (scripts/lib/erwachen.cjs): Dienste außerhalb jeder Sitzung heben, die Aufgabe des Geräts, der Haupt-Klon, der Haushalt
     if (cmd === "erwachen") return erwachenBefehl();
-    if (cmd === "start" && SELBST) return selbsttestEnde([...profilVorStartSelbsttest(), ...(await portVorWeltSelbsttest()), ...(await ladeOrtSelbsttest()), ...(await ladeOrtMutanten())], "die Übergabe fasst das Profil des lebenden Browsers nie an (Preferences byte-gleich, Sessions bleibt, serieNeu aus der alten Tür); der Start räumt die alte Sitzung; jede Ladung behält den Ort des Spielers (kalter Weg der Folge, Weg von Hand, Heilung; der Ursprung fällt auf den Start-Ort), zwei Mutanten ROT"); // prettier-ignore
+    if (cmd === "start" && SELBST) return selbsttestEnde([...profilVorStartSelbsttest(), ...(await portVorWeltSelbsttest()), ...(await ladeOrtSelbsttest()), ...(await ladeOrtMutanten())], "die Übergabe fasst das Profil des lebenden Browsers nie an (Preferences byte-gleich, Sessions bleibt, serieNeu aus der alten Tür); der Start räumt die alte Sitzung; jede Ladung behält den Ort des Spielers (kalter Weg der Folge, Weg von Hand, Heilung; der Ursprung fällt auf den Start-Ort); die Geschichte spielt nie einen Blob, dessen Datei die Linie seit dem Tausch bewegte (658ae726 aus git), eine Ankunft mit Wurf je Takt lädt nach 3 Takten ganz; vier Mutanten ROT"); // prettier-ignore
     if (cmd === "start") return starte();
     // der Autor des Akts (die EINE Tür): `--autor`, `WERKBANK_AUTOR`, die Folge heißt sonst „folge“ — kein Ruf ohne Namen
     if (cmd === "folge" && !process.env.WERKBANK_AUTOR) process.env.WERKBANK_AUTOR = "folge";
