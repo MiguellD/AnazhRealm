@@ -3115,7 +3115,7 @@ class AnazhRealm_gelaende_fern {
     }
 
     // DIE SCHNEEGRENZE IM HORIZONT (fall-waechter-zeit, Gebot 7): eine Stufe der Grenze (`_schneeTakt`) färbt nur die Punkte, deren
-    // Fläche ihr Band [lo, hi] trifft — dasselbe Band, nach dem `_schneeTakt` die Chunks neu baut. Die Farbe eines Ring-Punkts liest
+    // Fläche ihr Band [lo, hi] trifft — dasselbe Band, das `_schneeTakt` zwischen altem und neuem Versatz der Ferne zieht (die Chunks tragen den Schnee im Stoff, schnee2). Die Farbe eines Ring-Punkts liest
     // den Schnee an SEINER Fläche (voxel-worker „ring“: `fernRingTeile` an `law`, die neun Proben der Masche an derselben Höhe;
     // gelaende-core `schnee` · `schneeHoehe`: Höhe über der Linie + Zungen − Versatz − Band): unter `lo` ist der Schnee zu beiden
     // Versätzen 0, über `hi` 1 — die Teile sind bit-gleich. Bestellt werden die gehängten Punkte im Band (`fr.law`, die Fläche, die

@@ -62,6 +62,8 @@ class AnazhRealm_gelaende_chunks {
                                 felsFeuchte: msg.felsFeuchte,
                                 // die Mulde des Gesetzes je Vertex (wetter.K2, gelaende-core `muldeEcken`)
                                 mulde: new Float32Array(msg.mulde),
+                                // die Zunge der Schneegrenze je Vertex (gelaende-core `schneeZunge`, schnee2): `aZunge`
+                                zunge: new Float32Array(msg.zunge),
                                 // die Boden-Karte des Netzes (w4-b-boden, gelaende-core `bodenKarte` im Faden): undefined heißt,
                                 // der Faden lieferte keine (der Einbau bricht laut), null: das Netz trägt kein Dreieck
                                 karte:
@@ -455,8 +457,9 @@ class AnazhRealm_gelaende_chunks {
             // DIE BODEN-PALETTE reist mit: der Worker färbt mit DENSELBEN linearen Zahlen (`attachFieldColors`),
             // kein hartkodierter Spiegel der Farben.
             bodenPalette: AnazhRealm.BODEN_FARBE,
-            // DER VERSATZ DER SCHNEEGRENZE (stoffe.K3-2), den die Welt trägt (`_schneeGilt`; `_schneeTakt` zieht ihn nach)
-            schneeVersatz: this._schneeGilt(),
+            // DER VERSATZ DER SCHNEEGRENZE (stoffe.K3-2), mit dem der Faden die Ferne färbt (`_schneeFernGilt`; `_schneeTakt` zieht
+            // ihn nach) — der Boden der Chunks trägt keinen, sein Stoff liest das Band der Welt (schnee2)
+            schneeVersatz: (this._schneeFernGilt = this._schneeGilt()),
             // DER PEGEL DER BINNEN-GEWÄSSER (stoffe.K3-2), den die Welt trägt (`_pegelGilt`; `_pegelTakt` zieht ihn nach)
             pegel: this._pegelGilt(),
             // DIE GEZEIT DES MEERS (planet.wasser.gezeiten), die die Welt trägt (`_gezeitGilt`; `_pegelTakt` zieht sie nach)
@@ -1081,15 +1084,14 @@ class AnazhRealm_gelaende_chunks {
     }
     // Der Warm-Start-Key: seed|genese|erbgut[ort]|cx,cz|lod — mehrere Welten teilen den Store; Genese, Erbgut und Ort der Welt
     // stehen im Schlüssel (ein fremdes Erbgut liest nie alte Bytes, keine Welt leert die einer anderen).
-    // Ein Versatz der Schneegrenze (stoffe.K3-2, `_schneeGilt`) färbt den Chunk: er trägt seinen Schlüssel (die Sommer-Mitte 0
-    // den alten); ebenso der Pegel, der sein Wasser hebt (`_pegelMarke`, "" wo nichts steigt).
+    // Der Pegel, der sein Wasser hebt, trägt seinen Schlüssel (`_pegelMarke`, "" wo nichts steigt). Die Schneegrenze nie: der
+    // Chunk trägt nur die Zunge (`aZunge`), der Stoff das Band der Welt (schnee2).
     _chunkIdbKey(cx, cz, lod) {
         const L = this._gelaende();
         const genV = typeof this._genVersion === "function" ? this._genVersion() : 1;
         const welt = `${L.seed}|${genV}|${this._erbgut().hash}${L.ort.marke}`;
-        const schnee = this._schneeGilt();
         const pegel = this._pegelMarke(cx, cz);
-        return `${welt}|${cx},${cz}|${lod}` + (schnee ? `|s${schnee}` : "") + (pegel ? `|p${pegel}` : "");
+        return `${welt}|${cx},${cz}|${lod}` + (pegel ? `|p${pegel}` : "");
     }
     // Warm-Start-Gate (Read UND Write): liegt irgendein Edit in der 3×3-Chunk-Box um (cx,cz)? Wie
     // `_chunkRegionHasCarve`, aber ohne mode-Filter (auch fill ändert die Density). r ≤ 12 < span 43.2
@@ -1140,8 +1142,7 @@ class AnazhRealm_gelaende_chunks {
         if (this.state.voxelMeshPending.has(cacheKey)) return null;
         this.state.voxelMeshPending.add(cacheKey);
         const expectedStateGen = this._voxelStand(cx, cz);
-        const schnee = this._schneeGilt(); // der Faden färbt mit dem Versatz, den er bei diesem Auftrag trägt
-        const pegel = this._pegelMarke(cx, cz); // … und hebt sein Wasser mit dem Pegel, den er trägt
+        const pegel = this._pegelMarke(cx, cz); // der Faden hebt sein Wasser mit dem Pegel, den er trägt
         this.state.voxelMeshGenAtRequest.set(cacheKey, expectedStateGen);
         // die Platte NUR für edit-freie Footprints bei stehender Worldgen-Wahrheit (Lesen und Stiften, auch `empty:true`)
         const platte =
@@ -1151,11 +1152,7 @@ class AnazhRealm_gelaende_chunks {
         this._voxelWorkerComputeChunkMesh(cx, cz, lod, platte)
             .then((meshData) => {
                 this.state.voxelMeshPending.delete(cacheKey);
-                if (
-                    this._voxelStand(cx, cz) !== expectedStateGen ||
-                    this._schneeGilt() !== schnee ||
-                    this._pegelMarke(cx, cz) !== pegel
-                ) {
+                if (this._voxelStand(cx, cz) !== expectedStateGen || this._pegelMarke(cx, cz) !== pegel) {
                     this.state.voxelMeshGenAtRequest.delete(cacheKey);
                     this._bodenFrei(meshData); // der Faden gibt das Netz frei, das hier verfällt
                     return;
@@ -1234,14 +1231,18 @@ class AnazhRealm_gelaende_chunks {
             !meshData.schutt ||
             meshData.schutt.length !== nV ||
             !meshData.mulde ||
-            meshData.mulde.length !== nV
+            meshData.mulde.length !== nV ||
+            !meshData.zunge ||
+            meshData.zunge.length !== nV
         )
             throw new Error(
-                `_buildVoxelChunkDataFromWorkerMesh(${cx},${cz}): der Worker liefert keinen Stoff (Himmels-Sicht · Schutt · Mulde)`
+                `_buildVoxelChunkDataFromWorkerMesh(${cx},${cz}): der Worker liefert keinen Stoff (Himmels-Sicht · Schutt · Mulde · Zunge)`
             );
         geom.setAttribute("aHimmel", attr(meshData.himmel, 1));
         geom.setAttribute("aSchutt", attr(meshData.schutt, 1));
         geom.setAttribute("aMulde", attr(meshData.mulde, 1));
+        // die Zunge der Schneegrenze (schnee2): der Stoff legt den Schnee mit dem Band der Welt über sie (`_bodenStufenKnoten`)
+        geom.setAttribute("aZunge", attr(meshData.zunge, 1));
         if (meshData.felsFeuchte !== undefined) geom.userData.felsFeuchte = meshData.felsFeuchte;
         // Der CPU-Körper des Chunks (gezeichnet wird er als Bereich im Boden-Satz, `_chunkSatzEin`).
         const mat = this._getVoxelChunkMaterial();
@@ -2092,6 +2093,7 @@ class AnazhRealm_gelaende_chunks {
         bg.setAttribute("aHimmel", at(band.HS, 1));
         bg.setAttribute("aSchutt", at(band.SC, 1));
         bg.setAttribute("aMulde", at(band.MU, 1));
+        bg.setAttribute("aZunge", at(band.ZU, 1)); // die Zunge der Schneegrenze ihrer Quell-Vertices (schnee2)
         bg.setIndex(at(band.I, 1));
         bg.userData.satzVorlage = band.satz;
         bg.userData.ausFaden = true; // sein Satz kommt fertig (`_chunkSatzEin` wacht darüber)
@@ -3729,7 +3731,7 @@ AnazhRealm.CHUNK_IDB_MAX = 600;
 // ein alter Chunk trüge die Welle aus dem Wert-Rauschen; seit der Karte hydro-faden legt der Faden seinen rohen Reply ab (die
 // Puffer, das Morph-Ziel als eigene Kopie): ein alter Eintrag trüge die Typ-Arrays des Mains ohne Morph-Ziel; seit w4-b-boden2
 // trägt der Reply Naht und Satz-Vorlage (`naht`, `satz`): ein alter Eintrag ließe den Einbau sie im Haupt-Faden nachrechnen.
-AnazhRealm.CHUNK_IDB_FORM = "faden-reply-satz";
+AnazhRealm.CHUNK_IDB_FORM = "faden-reply-zunge";
 // FERN_FARBE (`fernFarbeTeile` im Fern-Faden, linear): das Kronendach des Waldes aus der Ferne = die Studio-Laubfarbe der Arten
 // am Ort × `kronenSchatten` (die Krone beschattet sich selbst: die Eiche, Blatt-Grün 0,195, trägt so 0,062 — die
 // Satelliten-Bänder geschlossener Laubwald-Kronen im Sommer, grün ~0,05–0,07); die Saison multipliziert der Leser

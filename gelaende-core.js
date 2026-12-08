@@ -2197,11 +2197,26 @@
     }
     // Die Höhe über dem Meer, die die Schneegrenze am Ort liest: das Meer der Lage und die Zungen der Linie (Mulden, Rücken).
     function schneeHoehe(L, y, x, z) {
-        if (!Number.isFinite(x) || !Number.isFinite(z)) throw new Error("gelaende-core schnee: der Ort (x, z) fehlt");
         const wl = Number.isFinite(L.waterLevel) ? L.waterLevel : (L.baseHeight || 0) - GRUND.meerUnterBasis;
+        return y - wl + schneeZunge(L, x, z);
+    }
+    // DIE ZUNGE DER GRENZE AM ORT (schnee2): der Teil der Schneehöhe, der sich nie mit der Zeit ändert — die zwei Oktaven der
+    // Mulden und Rücken (m, ±25). Der Boden-Stoff trägt sie je Ecke (`aZunge`, voxel-worker `schneeZungen`), das Band der Grenze
+    // in Welt-Höhe ist EIN Uniform (Stamm `_eisSchneeBand`): Schnee = glatt(Band, y + Zunge) — ein Sprung der Jahreszeit schreibt
+    // das Band, kein Netz baut neu (Epic 2024, Material Parameter Collection: ein Schreiben, jeder Stoff folgt ohne Neubau).
+    // DAS BAND DER GRENZE IN WELT-HÖHE (schnee3): Beginn und volle Decke, an denen `schnee` den Ort ohne Zunge liest — das Meer
+    // der Lage (mit derselben Ersatz-Höhe wie `schneeHoehe`), das Band des Orts und der Versatz des Pegels. Schnee am Ort =
+    // glatt(Band, y + Zunge). Leser: der Uniform `eisSchnee` des Boden- und Eis-Stoffs (Stamm `_eisSchneeBand`).
+    function schneeBand(L, versatz) {
+        const wl = Number.isFinite(L.waterLevel) ? L.waterLevel : (L.baseHeight || 0) - GRUND.meerUnterBasis;
+        const y0 = wl + ortDer(L).schneeBandM + (versatz || 0);
+        return [y0 + SCHNEE.start, y0 + SCHNEE.voll];
+    }
+    function schneeZunge(L, x, z) {
+        if (!Number.isFinite(x) || !Number.isFinite(z)) throw new Error("gelaende-core schnee: der Ort (x, z) fehlt");
         let zunge = 0;
         for (const o of SCHNEE.zungen) zunge += L.noise.noise2D(x * o.f + o.ox, z * o.f + o.oz) * o.a;
-        return y - wl + zunge;
+        return zunge;
     }
     // DIE HÖHENSTUFE DES WALDS (biome-hoehenstufen, karte2.leben.pflanzen.biome#2): die Höhe am Ort im Maß der EINEN Waldgrenze
     // der Welt — 0 am Meer, 1 dort, wo der Schnee des Sommers beginnt (`SCHNEE.start` über der Linie des Orts, mit ihren Zungen
@@ -7643,7 +7658,8 @@
     // (Lage) zur groben Fläche (das Naht-Ziel). Die feine Kante trägt Morph-Ziel und -Code, Normale und Stoff-Farbe ihres Quell-
     // Vertex (sie wandert mit), die grobe Seite und der Skirt stehen fest (Code 0, Ziel = Lage). `r` das Netz (Lage, Ziel, Code,
     // Normale, Farbe, Himmels-Sicht, Schutt, Mulde, Ziel-Normale, Ziel-Farbe, Naht) · `bandVerts` je Vertex 1 in der Grenz-Zeile ·
-    // `nahtZiel` je Vertex das Naht-Ziel. → { P, N, C, NZ, FZ, MT, MW, HS, SC, MU, I } oder null (kein Band).
+    // `nahtZiel` je Vertex das Naht-Ziel. → { P, N, C, NZ, FZ, MT, MW, HS, SC, MU, ZU, I } oder null (kein Band); ZU die Zunge der
+    // Schneegrenze des Quell-Vertex (`schneeZunge`, schnee2).
     function bodenNahtBand(r, bandVerts, nahtZiel) {
         if (!bandVerts || !bandVerts.includes(1)) return null;
         if (!nahtZiel) throw new Error("bodenNahtBand: kein Naht-Ziel");
@@ -7685,7 +7701,7 @@
         let nV = 0;
         for (let k = 2; k < kanten.length; k += 3) nV += kanten[k] ? 8 : 4;
         const [P, N, C, NZ, FZ, MT] = Array.from({ length: 6 }, () => new Float32Array(nV * 3));
-        const [MW, HS, SC, MU] = Array.from({ length: 4 }, () => new Float32Array(nV));
+        const [MW, HS, SC, MU, ZU] = Array.from({ length: 5 }, () => new Float32Array(nV));
         // der Index in der Form, die `setIndex` aus einer Liste wählte (Uint16 bis 65 535 Ecken)
         const I = nV - 1 >= 65535 ? new Uint32Array((nV / 4) * 6) : new Uint16Array((nV / 4) * 6);
         let o = 0,
@@ -7695,6 +7711,7 @@
             hA = r.him,
             sA = r.sch,
             mA = r.mul,
+            zA = r.zun,
             nZ = r.nZ,
             fZ = r.fZ;
         // die Ecke o: Lage, Quell-Vertex v (Farbe, Himmel, Schutt, die Normale außer am Vorhang); `morph`: Ziel, Code, Ziel-Normale
@@ -7721,6 +7738,7 @@
             HS[o] = hA[v];
             SC[o] = sA[v];
             MU[o] = vorhang ? 0 : mA[v]; // der Vorhang steht senkrecht: keine Pfütze
+            ZU[o] = zA[v];
             o++;
         };
         const quad = () => {
@@ -7754,7 +7772,7 @@
             ecke(tax, tay - SKIRT, taz, a, false, true);
             quad();
         }
-        return { P, N, C, NZ, FZ, MT, MW, HS, SC, MU, I };
+        return { P, N, C, NZ, FZ, MT, MW, HS, SC, MU, ZU, I };
     }
 
     // DIE VORLAGE EINES BODEN-BEREICHS IM SATZ (aus dem Stamm `_chunkSatzLege` · `_chunkSatzViertel` · `_chunkSatzHuelle`): je
@@ -12400,6 +12418,8 @@
         schneePegel: schneePegel,
         schneeLinie: schneeLinie,
         schneeVersatz: schneeVersatz,
+        schneeZunge: schneeZunge,
+        schneeBand: schneeBand,
         schneeJahr: schneeJahr,
         DECKE: DECKE,
         schneeTiefe: schneeTiefe,

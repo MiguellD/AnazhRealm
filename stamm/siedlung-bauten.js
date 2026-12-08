@@ -3710,7 +3710,9 @@ AnazhRealm.CHUNK_SATZ_VERDICHTEN = Object.freeze({ luft: 1.25, schwelle: 1.5, st
 // behält seine Float32-Arrays für jeden CPU-Leser; der Geomorph der Stufe bringt Normale und Stoff-Farbe des Ziels
 // (`aNormalZiel` snorm8x4, `aFarbeZiel` float16x4); die vierte Komponente trägt je einen Skalar des Chunks (die Mulde des
 // Gesetzes in der Normale, gelaende-core `muldeEcken` — wetter.K2, die Pfütze; Morph-Code in der Farbe, Himmels-Sicht im
-// Normal-Ziel, Schutt im Farb-Ziel) — 48 B je Vertex. Leser: der Satz (`_chunkSatzArt`) und der
+// Normal-Ziel, Schutt im Farb-Ziel) und die Zunge der Schneegrenze (`aZunge`, gelaende-core `schneeZunge`, schnee2: das
+// Statische der Grenze, der Stoff legt den Schnee mit dem Band der Welt darüber — ein Sprung der Jahreszeit baut kein Netz) —
+// 52 B je Vertex. Leser: der Satz (`_chunkSatzArt`) und der
 // voxel-worker, der jede Vorlage in DIESEN Formen packt (`_bodenSatzFormen`, gelaende-core `satzVorlage`, w4-b-boden2).
 AnazhRealm.BODEN_SATZ_ATTR = Object.freeze([
     ["position", 3],
@@ -3719,6 +3721,7 @@ AnazhRealm.BODEN_SATZ_ATTR = Object.freeze([
     ["aMorphTarget", 3],
     ["aNormalZiel", 3, "snorm8", "aHimmel"],
     ["aFarbeZiel", 3, "half", "aSchutt"],
+    ["aZunge", 1],
 ]);
 
 // DER ANKER DER REIHE IM BÜNDEL (1310-9): ab diesem Weg des Auges stellen die Bündel ihre Kinder neu nach Abstand (je

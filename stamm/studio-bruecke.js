@@ -3790,7 +3790,7 @@ class AnazhRealm_studio_bruecke {
         // Buch: bis hier trug die Welt nach dem Tausch den Versatz des alten (der Gipfel der Luft 0,375 → 0,329 stand im Bild erst mit
         // der nächsten Phase). Sie fallen, der Faden bekommt mit dem Stand (`_voxelWorkerSyncWorldgenState`) die des neuen.
         this._schneeStand = this._schneeTafelStand = this._pegelStand = null;
-        this._schneeVersatzGilt = this._pegelTafelGilt = undefined;
+        this._schneeFernGilt = this._pegelTafelGilt = undefined;
         const betroffen = new Set((urteil && urteil.betroffen) || []);
         // ein unbekannter alter Text (`welt` ohne Glieder) trifft jeden Eingang — nie grün über einer alten Hydrosphäre
         const hydro =

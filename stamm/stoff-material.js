@@ -2529,10 +2529,32 @@ class AnazhRealm_stoff_material {
         // erst ab der Grenze zum Fels (cvM ± `grenzeCvR`) — Ah, Bv und Cv sind Boden, nie Gestein, wie steil die Wand auch ist;
         // bis hier legte die Steile das Fein des Fels über jedes Band der Wand
         const felsProfil = T.mix(T.smoothstep(BP.cvM - BP.grenzeCvR, BP.cvM + BP.grenzeCvR, tief), T.float(1), decke);
+        // DER SCHNEE IST EIN WERT DES STOFFS (schnee2): die Ecke trägt nur die Zunge der Grenze (`aZunge`, gelaende-core
+        // `schneeZunge` — Mulden und Rücken, fest), die Grenze in Welt-Höhe ist EIN Uniform (`eisSchnee`: Beginn und volle Decke,
+        // Schreiber `_eisSchneeBand`, dasselbe Band trägt das Eis) — Schnee = glatt(Band, y + Zunge), bit-gleich zum Kern
+        // `schnee`. Ein Sprung der Jahreszeit schreibt das Band, das erste Bild trägt den Schnee, den die Welt dort kalt trägt;
+        // kein Chunk baut neu (Epic 2024, Material Parameter Collection: ein Schreiben, jeder Stoff folgt ohne Neubau). Er liegt,
+        // wo der Grund liegt: der Fels der Steile, der Schutt und die Höhle tragen ihn nicht (das Gewicht des Fels-Stoffs, gelaende-
+        // core `felsStoff`: max(1 − Himmel, Steile + Schutt)), wie bis hier, als die Farbe ihn vor dem Fels trug.
+        this._ensureHydroSurfaceMaterial();
+        const HU = this.state.hydroSurfaceUniforms;
+        if (!HU || !HU.eisSchnee)
+            throw new Error("Boden-Stoff: das Band des Schnees fehlt (hydroSurfaceUniforms.eisSchnee)");
+        const FN = AnazhRealm.FELS_STOFF.netz;
+        const schneeAnteil = T.smoothstep(
+            HU.eisSchnee.x,
+            HU.eisSchnee.y,
+            T.positionWorld.y.add(T.attribute("aZunge", "float"))
+        );
+        const felsW = T.max(
+            T.float(1).sub(nZ4.w),
+            T.smoothstep(FN.rockLo, FN.rockHi, T.float(1).sub(nLokal.y)).add(fZ4.w)
+        ).clamp(0, 1);
+        const schnee = schneeAnteil.mul(T.float(1).sub(felsW));
         this._bodenStufenK = {
             f,
             abstand,
-            farbe: T.mix(farbe4.xyz, fZ4.xyz, f).mul(ahFaktor),
+            farbe: T.mix(T.mix(farbe4.xyz, fZ4.xyz, f), T.vec3(...AnazhRealm.BODEN_FARBE.schnee), schnee).mul(ahFaktor),
             normalWelt: T.normalize(T.modelNormalMatrix.mul(nLokal)),
             himmel: nZ4.w,
             schutt: fZ4.w,

@@ -53,20 +53,91 @@
         geo.setAttribute("normal", vier([0, 1, 0, 0])); // die Mulde 0: die Decke liegt auf der Fläche des Gesetzes
         geo.setAttribute("aNormalZiel", vier([0, 1, 0, 1])); // die Himmels-Sicht offen
         geo.setAttribute("aFarbeZiel", vier([erde[0], erde[1], erde[2], 0])); // kein Schutt
+        // die Zunge der Schneegrenze je Ecke (gelaende-core `schneeZunge`, schnee2): der Stoff legt den Schnee mit dem Band der Welt
+        const L = wirt._gelaende();
+        const zunge = new Float32Array(n);
+        for (let i = 0; i < n; i++)
+            zunge[i] = globalThis.__gelaendeCore.schneeZunge(L, geo.attributes.position.getX(i), geo.attributes.position.getZ(i));
+        geo.setAttribute("aZunge", new T.BufferAttribute(zunge, 1));
         const m = new T.Mesh(geo, wirt._getVoxelChunkMaterial());
         m.name = "boden-feld";
         m.position.y = 0.002;
         m.receiveShadow = true;
         return m;
     };
+    // DER HANG DER JAHRESZEIT (schnee3): eine Rampe hinter dem Feld (x −60 … 60, z −40 … −380), die das Band der Schneegrenze über
+    // jede Phase des Jahrs schneidet — vom Beginn des Bands zur tiefsten Phase (`HANG.phasen`, Kern `schneeVersatz`) bis über seine
+    // volle Decke im Sommer. Er trägt den Stoff des Chunk-Bodens mit der Zunge je Ecke (`aZunge`); die Phase schreibt NUR das Band
+    // (`phase(p)`: `seasonPhase` → `_eisSchneeBand` → Uniform `eisSchnee`), kein Netz baut neu — der Werktisch des Sprungs der Welt.
+    const HANG = Object.freeze({ x: 60, z0: -40, z1: -380, nx: 60, nz: 170, rand: 30, phasen: { winter: 0.83, fruehling: 0.05, fruehsommer: 0.216, sommer: 0.329 } }); // prettier-ignore
+    const hang = (wirt) => {
+        const T = window.THREE;
+        const A = wirt.constructor;
+        const K = globalThis.__gelaendeCore;
+        const L = wirt._gelaende();
+        const baender = Object.values(HANG.phasen).map((p) => K.schneeBand(L, K.schneeVersatz(L, p, (y, tr) => wirt._temperaturFeld(y, tr)))); // prettier-ignore
+        const [yLo, yHi] = [Math.min(...baender.map((b) => b[0])) - HANG.rand, Math.max(...baender.map((b) => b[1])) + HANG.rand]; // prettier-ignore
+        const lang = HANG.z0 - HANG.z1;
+        const geo = new T.PlaneGeometry(2 * HANG.x, lang, HANG.nx, HANG.nz);
+        geo.rotateX(-Math.PI / 2); // in der Ebene x-z, z von +lang/2 (nah) … −lang/2 (fern)
+        const p = geo.attributes.position;
+        const n = p.count;
+        const zunge = new Float32Array(n);
+        for (let i = 0; i < n; i++) {
+            const t = (lang / 2 - p.getZ(i)) / lang; // 0 nah … 1 fern
+            p.setXYZ(i, p.getX(i), yLo + t * (yHi - yLo), HANG.z0 - t * lang);
+            zunge[i] = K.schneeZunge(L, p.getX(i), p.getZ(i));
+        }
+        const steil = Math.atan2(yHi - yLo, lang);
+        const nrm = [0, Math.cos(steil), Math.sin(steil)];
+        const erde = A.BODEN_FARBE.dirt;
+        const vier = (f) => {
+            const a = new Float32Array(n * 4);
+            for (let i = 0; i < n; i++) a.set(f, 4 * i);
+            return new T.BufferAttribute(a, 4);
+        };
+        geo.setAttribute("color", vier([erde[0], erde[1], erde[2], 0]));
+        geo.setAttribute("normal", vier([...nrm, 0]));
+        geo.setAttribute("aNormalZiel", vier([...nrm, 1]));
+        geo.setAttribute("aFarbeZiel", vier([erde[0], erde[1], erde[2], 0]));
+        geo.setAttribute("aZunge", new T.BufferAttribute(zunge, 1));
+        // das Ziel der gröberen Stufe ist die Lage selbst: jenseits der Stufen-Grenze wandert der Geomorph sonst zum Ursprung
+        geo.setAttribute("aMorphTarget", new T.BufferAttribute(Float32Array.from(p.array), 3));
+        geo.computeBoundingSphere();
+        const m = new T.Mesh(geo, wirt._getVoxelChunkMaterial());
+        m.name = "boden-hang";
+        m.receiveShadow = true;
+        stand.hang = { yLo: +yLo.toFixed(1), yHi: +yHi.toFixed(1), steilGrad: +((steil * 180) / Math.PI).toFixed(1) };
+        return m;
+    };
+    // DER SPRUNG DER JAHRESZEIT: die Phase durch das Jahr der Bühne (`buehne.jahr`, derselbe Schreiber `_tickSeason` wie die Welt),
+    // ihr Versatz und das Band in Welt-Höhe — EIN Schreiben des Uniforms (in der Welt schreibt es `_dayNightApplyWaterMaterials` je Bild)
+    const phase = async (wirt, p) => {
+        await STUDIO.buehne.jahr(p);
+        wirt._ensureHydroSurfaceMaterial();
+        const band = wirt._eisSchneeBand();
+        wirt.state.hydroSurfaceUniforms.eisSchnee.value.fromArray(band);
+        stand.phase = { p, versatz: wirt._schneeGilt(), band: band.map((v) => +v.toFixed(1)) };
+        STUDIO.wecke();
+        return stand.phase;
+    };
     let gelegt = null;
     const legen = (g, S) => {
         if (gelegt) return;
         gelegt = S.buehne.engine().then((wirt) => {
             malen(wirt);
+            // ein heißer Tausch dieser Datei legt neu: Feld und Hang des alten Laufs fallen (sonst stünden sie doppelt)
+            for (const name of ["boden-feld", "boden-hang"])
+                for (let o; (o = S.szene.getObjectByName(name)); ) {
+                    S.szene.remove(o);
+                    o.geometry.dispose();
+                }
             S.szene.add(feld(wirt));
-            S.wecke();
-            standEl.textContent = `DER BODEN · Stoff des Chunk-Bodens der Welt\nStreifen ${stand.klassen.join(" · ")} (je 8 m, x −16 … 16)`;
+            S.szene.add(hang(wirt));
+            standEl.textContent = `DER BODEN · Stoff des Chunk-Bodens der Welt\nStreifen ${stand.klassen.join(" · ")} (je 8 m, x −16 … 16) · Hang der Jahreszeit (z −40 … −380)`;
+            // die Phase der Adresse (`?jahr=`) oder der Heimat, die die Bühne schon trägt — sonst der Sommer
+            const j = S.buehne.jahrIst();
+            return phase(wirt, Number.isFinite(j) ? j : HANG.phasen.sommer);
         });
         gelegt.catch((e) => {
             stand.fehler = String((e && e.message) || e);
@@ -80,7 +151,12 @@
         werk: (wirt) => ({ preset: rezeptDer(wirt, "ausstattung"), seed: 1 }),
         nachBau: legen,
     });
-    window.__boden = { studio: STUDIO, stand: () => Object.assign({}, stand) };
+    window.__boden = {
+        studio: STUDIO,
+        stand: () => Object.assign({}, stand),
+        // die Phase des Jahrs: eine Zahl (0 die Gleiche des Frühlings) oder ein Name aus `HANG.phasen`
+        phase: (p) => STUDIO.buehne.engine().then((wirt) => phase(wirt, typeof p === "string" ? HANG.phasen[p] : p)),
+    };
     AnazhHuelle.bruecke({
         welt: "gelaende",
         label: "Der Boden",
@@ -96,8 +172,10 @@
                 wirt.state.voxelChunkMaterial = null;
                 wirt._bodenStufenK = null;
                 m.material = wirt._getVoxelChunkMaterial();
+                const h = STUDIO.szene.getObjectByName("boden-hang");
+                if (h) h.material = m.material;
                 if (alt !== m.material) alt.dispose();
-                STUDIO.wecke();
+                return stand.phase ? phase(wirt, stand.phase.p) : STUDIO.wecke(); // der neue Stoff liest dasselbe Band
             }),
         panorama: () => ({ THREE: window.THREE, renderer: STUDIO.buehne.renderer, scene: STUDIO.szene, kamera: STUDIO.kamera }),
     });

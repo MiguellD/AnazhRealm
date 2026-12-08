@@ -1225,6 +1225,9 @@ function chunkAntwort(mesh, lod, cx, cz) {
         felsFeuchte: mesh.felsFeuchte,
         // die Mulde des Gesetzes je Vertex (wetter.K2, gelaende-core `muldeEcken`): wo der Regen als Pfütze steht
         mulde: mesh.mulde.buffer,
+        // die Zunge der Schneegrenze je Vertex (gelaende-core `schneeZunge`, schnee2): der Boden-Stoff legt den Schnee mit dem
+        // Band der Welt darüber (`aZunge`), die Farbe trägt keinen
+        zunge: mesh.zunge.buffer,
         // die Boden-Karte des Netzes (w4-b-boden): Höhe, Grün und je Dreieck sein Zellen-Rechteck — null ohne Dreieck
         karteHoehe: mesh.karte ? mesh.karte.hoehe.buffer : null,
         karteGruen: mesh.karte ? mesh.karte.gruen.buffer : null,
@@ -1334,6 +1337,7 @@ function bodenHalten(a, cx, cz, lod) {
         him: kopieF(a.himmel),
         sch: kopieF(a.schutt),
         mul: kopieF(a.mulde),
+        zun: kopieF(a.zunge),
         nZ: kopieF(a.normalZiel),
         fZ: kopieF(a.farbeZiel),
         karte: a.karteHoehe
@@ -1596,7 +1600,8 @@ function plattePost(msg) {
                     p.zielHoehe === undefined ||
                     !p.naht ||
                     !p.satz ||
-                    !p.mulde)
+                    !p.mulde ||
+                    !p.zunge)
             )
                 p = null;
             if (p) p.vonPlatte = true;
@@ -4467,17 +4472,28 @@ function gradientNormals(positions, density, ox, oy, oz, step, Nx, Ny, Nz) {
 // Per-Vertex-Field-Colors (Mirror von _attachVoxelFieldColors)
 // =============================================================================
 
-function attachFieldColors(positions) {
+// `ohneSchnee` (das Netz des Bodens): die Farbe ohne den Schnee — der Boden-Stoff legt ihn mit dem Band der Welt über die Zunge
+// jeder Ecke (`schneeZungen`, Stamm `_bodenStufenKnoten`); ein Sprung der Jahreszeit baut kein Netz neu (schnee2)
+function attachFieldColors(positions, ohneSchnee) {
     const n = positions.length / 3;
     const colors = new Float32Array(n * 3);
     const c = BODEN_FARBE_TMP;
     for (let i = 0; i < n; i++) {
-        bodenFarbe(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2], c);
+        bodenFarbe(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2], c, undefined, ohneSchnee);
         colors[i * 3] = c[0];
         colors[i * 3 + 1] = c[1];
         colors[i * 3 + 2] = c[2];
     }
     return colors;
+}
+
+// DIE ZUNGE DER SCHNEEGRENZE je Ecke (gelaende-core `schneeZunge`, schnee2): der Teil der Schneehöhe, der nie mit der Zeit
+// wandert — das Attribut `aZunge` des Boden-Stoffs
+function schneeZungen(positions) {
+    const n = positions.length / 3;
+    const z = new Float32Array(n);
+    for (let i = 0; i < n; i++) z[i] = G.schneeZunge(state, positions[i * 3], positions[i * 3 + 2]);
+    return z;
 }
 
 // DIE EINE BODEN-FARBE DES FADENS (Mirror von \`_bodenFarbeAt\`, bit-identisch; gate:worker-dichte): jeder Chunk-Vertex
@@ -4489,7 +4505,7 @@ function attachFieldColors(positions) {
 const BODEN_FARBE_TMP = new Float64Array(3);
 const BODEN_FEUCHTE = { x: NaN, y: NaN, z: NaN, fussM: NaN, f: 0 };
 const KAHL_TMP = [0, 0, 0];
-function bodenFarbe(x, y, z, out, fussM) {
+function bodenFarbe(x, y, z, out, fussM, ohneSchnee) {
     if (!state.bodenPalette) throw new Error("bodenFarbe: die Boden-Palette fehlt im Worker-Zustand (bodenPalette)");
     // die Erde in der Farbe des Klimas (gelaende-core `ortErde`, gemerkt je Ort): DIESELBE Funktion wie der Main
     const P = G.ortErde(state.bodenPalette, state);
@@ -4538,10 +4554,6 @@ function bodenFarbe(x, y, z, out, fussM) {
     let magieFleck = ss(0.6, 0.85, (sandNoise.noise2D(x * 0.09 + 3.1, z * 0.09 - 8.7) + 1) * 0.5);
     if (oktav) magieFleck += (fleckMittel(sandNoise) - magieFleck) * oktav(fussM, 1 / 0.09);
     mix(P.magie, ss(0.55, 1.0, f.magieleitung) * magieFleck * 0.3);
-    // Die Schneegrenze ist Gesetz (gelaende-core \`schnee\`) und liest den Pegel (der Versatz des Mains, stoffe.K3-2).
-    if (!Number.isFinite(state.schneeVersatz))
-        throw new Error("bodenFarbe: der Versatz der Schneegrenze fehlt (schneeVersatz)");
-    mix(P.schnee, G.schnee(state, y, x, z, state.schneeVersatz));
     // Schlick und Strand über beiden Bezügen: See/Meer voll, der Fluss mit seiner Kronen-Blende; mit fussM trägt jedes
     // Fluss-Band das Mittel seiner Kronen-Blende über die Fläche (\`flussAbdruck\`, je Segment sein Spiegel).
     const uf = { see: 0, fluss: null, ufer: 0 };
@@ -4605,6 +4617,14 @@ function bodenFarbe(x, y, z, out, fussM) {
             tf = tw - tj;
         const tc = (k) => WG.farbe[k] * (WG.tint[tj * 3 + k] + (WG.tint[tj * 3 + 3 + k] - WG.tint[tj * 3 + k]) * tf);
         mix([tc(0), tc(1), tc(2)], gruen * (0.5 + 0.5 * fleck));
+    }
+    // DER SCHNEE DECKT ZULETZT (schnee2): die Schneegrenze ist Gesetz (gelaende-core \`schnee\`) und liest den Pegel (der Versatz
+    // des Mains, stoffe.K3-2) — er liegt über allem, was der Grund trägt. Das Netz des Bodens trägt ihn nicht (\`ohneSchnee\`):
+    // sein Stoff legt ihn mit dem Band der Welt über die Zunge der Ecke (`aZunge`), dieselbe Mischung am Ende.
+    if (!ohneSchnee) {
+        if (!Number.isFinite(state.schneeVersatz))
+            throw new Error("bodenFarbe: der Versatz der Schneegrenze fehlt (schneeVersatz)");
+        mix(P.schnee, G.schnee(state, y, x, z, state.schneeVersatz));
     }
     out[0] = c[0];
     out[1] = c[1];
@@ -5088,7 +5108,7 @@ function stufeZielNetz(fein, feinNormal, feinFarbe, ox, oy, oz, grobLod) {
     if (sv.positions.length === 0) return leer();
     const normalen = gradientNormals(sv.positions, dichte, gox, oy, goz, gs, gd + 1, g.dimY + 1, gd + 1);
     const lage = new Float32Array(sv.positions);
-    const farben = attachFieldColors(lage);
+    const farben = attachFieldColors(lage, true);
     const iU = new Uint32Array(idx);
     const nV = lage.length / 3;
     const himmel = G.himmelsSicht(iU, Int32Array.from(triZelle), nV, gs);
@@ -5162,7 +5182,7 @@ function buildChunkMesh(cx, cz, lod, saat = null) {
     // (maxDelta ~1.19e-7, der Float32-Epsilon). Float32-First erzwingt
     // identische Eingangs-Werte für die Color-Mix-Pipeline.
     const positionsF32 = new Float32Array(positions);
-    const colors = attachFieldColors(positionsF32);
+    const colors = attachFieldColors(positionsF32, true);
     // DER STOFF ENTSTEHT, WO DAS NETZ ENTSTEHT (K17-2): Himmels-Sicht, Fels-Stoff (in `colors`) und Schutt aus dem EINEN
     // Gelände-Kern — derselbe Code wie im Sync-Bau des Mains (`_felsStoff`), der Main setzt nur die Attribute. Bis K17-2 rechnete
     // der Main ihn je Chunk nach (Mess-Wiese Σ 59,4 ms je Ring).
@@ -5207,6 +5227,7 @@ function buildChunkMesh(cx, cz, lod, saat = null) {
     // DIE MULDE ENTSTEHT, WO DAS NETZ ENTSTEHT (wetter.K2): gelaende-core `muldeEcken` — die Senke des Gesetzes je Vertex, in der
     // der Regen als Pfütze steht; das Gedächtnis des Gitters teilt der Faden über seine Netze (`muldeMemo`)
     const mulde = G.muldeEcken(state, positionsF32, nV, lod, muldeMemo, unterDecke);
+    const zunge = schneeZungen(positionsF32); // die Zunge der Schneegrenze je Ecke (`aZunge`, schnee2)
     // DAS ZIEL DER GRÖBEREN STUFE (K51-2, Geomorph nach CDLOD): das Netz der Stufe lod+1 desselben Orts, eine grobe Zelle
     // weiter nach unten gepolstert (das Gitter beginnt zwei grobe Schritte vor dem Chunk, der Crop behält die Zelle vor der
     // Kante — sie ist die Saum-Zelle des unteren Nachbarn, so trifft jeder geteilte Vertex in beiden Chunks dieselbe Fläche),
@@ -5263,6 +5284,7 @@ function buildChunkMesh(cx, cz, lod, saat = null) {
         schutt: fels.schutt,
         felsFeuchte: fels.feuchte,
         mulde,
+        zunge,
         karte,
         karteZiel,
         waterCells,

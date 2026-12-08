@@ -3246,20 +3246,26 @@ class AnazhRealm_gelaende_boden {
         }
         return normals;
     }
-    // Welt-Feld-Farbe pro Voxel-Vertex als `color`-Attribut: jeder Vertex durch DIE EINE BODEN-FARBE.
+    // Welt-Feld-Farbe pro Voxel-Vertex als `color`-Attribut: jeder Vertex durch DIE EINE BODEN-FARBE — ohne den Schnee, den der
+    // Boden-Stoff mit dem Band der Welt über die Zunge der Ecke legt (`aZunge`, gelaende-core `schneeZunge`, schnee2; der Faden
+    // ebenso, voxel-worker `schneeZungen`).
     _attachVoxelFieldColors(geom) {
         const pos = geom && geom.getAttribute ? geom.getAttribute("position") : null;
         if (!pos || typeof this.worldFieldAt !== "function") return;
         const n = pos.count;
         const colors = new Float32Array(n * 3);
+        const zunge = new Float32Array(n);
         const out = [0, 0, 0];
+        const L = this._gelaende();
         for (let i = 0; i < n; i++) {
-            this._bodenFarbeAt(pos.getX(i), pos.getY(i), pos.getZ(i), out);
+            this._bodenFarbeAt(pos.getX(i), pos.getY(i), pos.getZ(i), out, true);
             colors[i * 3] = out[0];
             colors[i * 3 + 1] = out[1];
             colors[i * 3 + 2] = out[2];
+            zunge[i] = globalThis.__gelaendeCore.schneeZunge(L, pos.getX(i), pos.getZ(i));
         }
         geom.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+        geom.setAttribute("aZunge", new THREE.Float32BufferAttribute(zunge, 1));
         this._felsStoff(geom);
     }
 
@@ -3348,7 +3354,7 @@ class AnazhRealm_gelaende_boden {
     // folgt den echten Kronen (`_kronenStreuNeu` → `_wegeBodenFarbe`). `out` = [r, g, b] (linear, wie das Vertex-
     // Attribut). Die Ferne (das Mittel der Flecken und Bänder über eine Fläche) rechnet der Fern-Faden (`bodenFarbe` im
     // voxel-worker mit `fussM`, B2) — ohne fussM dieselben Zahlen wie hier.
-    _bodenFarbeAt(x, y, z, out) {
+    _bodenFarbeAt(x, y, z, out, ohneSchnee) {
         this._hydroKachelSteht(x, z, "BANK: _bodenFarbeAt");
         // V9.60-b.2 — Sand-Variation: lazy-laden des deterministischen
         // Welt-Noises (gleiche Instanz wie `_terrainMacroSurfaceY`). Macht
@@ -3417,9 +3423,6 @@ class AnazhRealm_gelaende_boden {
         // Der Magie-Akzent: Flecken (λ ≈ 11 m, ein Sechstel der Fläche, höchstens 30 %) in den Magie-Regionen — nie die Grundfarbe.
         const magieFleck = ss(0.6, 0.85, (sandNoise.noise2D(x * 0.09 + 3.1, z * 0.09 - 8.7) + 1) * 0.5);
         mix(violet, ss(0.55, 1.0, f.magieleitung) * magieFleck * 0.3);
-        // Die Schneegrenze ist Gesetz (gelaende-core `schnee`: die Höhe über dem Meer, dieselbe Funktion ruft der Worker
-        // in `attachFieldColors`) und liest den Pegel des Schnees (stoffe.K3-2): den Versatz, den die Welt trägt (`_schneeGilt`).
-        mix(snow, globalThis.__gelaendeCore.schnee(this._gelaende(), y, x, z, this._schneeGilt()));
         // Der Seegrund: unter JEDEM Wasser (Meer, See, Fluss — der Spiegel des Orts) liegt Schlick, im stehenden voll ab 4 m
         // Tiefe (bis V18.530 nur unter dem Meeresspiegel y < −2: die Bergseen lagen auf Wiese und Streu), im fließenden voll ab
         // 0,3 m (gelaende-core `flussSohle`: unter der Mittelwasser-Linie wurzelt keine Landpflanze).
@@ -3496,6 +3499,11 @@ class AnazhRealm_gelaende_boden {
                 WG.farbe[k] * (WG.tint[tj * 3 + k] + (WG.tint[tj * 3 + 3 + k] - WG.tint[tj * 3 + k]) * tf);
             mix([tc(0), tc(1), tc(2)], gruen * (0.5 + 0.5 * fleck));
         }
+        // DER SCHNEE DECKT ZULETZT (schnee2): die Schneegrenze ist Gesetz (gelaende-core `schnee`: die Höhe über dem Meer, dieselbe
+        // Funktion ruft der Worker in `bodenFarbe`) und liest den Pegel des Schnees (stoffe.K3-2): den Versatz der Welt
+        // (`_schneeGilt`). Er liegt über allem, was der Grund trägt. Das Netz des Bodens trägt ihn nicht (`ohneSchnee`): sein Stoff
+        // legt ihn mit dem Band der Welt über die Zunge der Ecke (`aZunge`, `_bodenStufenKnoten`), dieselbe Mischung am Ende.
+        if (!ohneSchnee) mix(snow, globalThis.__gelaendeCore.schnee(this._gelaende(), y, x, z, this._schneeGilt()));
         out[0] = c[0];
         out[1] = c[1];
         out[2] = c[2];
