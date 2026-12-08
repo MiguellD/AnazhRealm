@@ -2958,6 +2958,16 @@ class AnazhRealm_bild_himmel {
         o[0] = N.r * w;
         o[1] = N.g * w;
         o[2] = N.b * w;
+        const A = this._atmoGlockeJetzt();
+        o[0] += A.rgb[0];
+        o[1] += A.rgb[1];
+        o[2] += A.rgb[2];
+        return o;
+    }
+    // DIE GLOCKE DER LEUCHTEN DES WIRTS (rgb in Welt-Einheiten, `stufe` in `GLOCKE.stufe` EV): EIN Rechner für die Welt (ihr Himmel,
+    // `_atmoSternenLicht`) UND die Bühne der Hülle (`_buehneKette` → welt-licht `B.glockeSetzen`) — bis hier rechnete nur die Welt
+    // die Glocke, die Bühne trug das Sternen-Licht allein (`_atmoGlocke` null): das Studio zeigte nie die Nacht der Welt
+    _atmoGlockeJetzt() {
         const pool = this._leuchtPool;
         const A = this._atmoGlocke || (this._atmoGlocke = { alle: null, lage: null, stufe: -Infinity, rgb: [0, 0, 0] });
         if (pool && pool.alle !== A.alle) {
@@ -2983,10 +2993,7 @@ class AnazhRealm_bild_himmel {
             const Lq = L > 0 ? 2 ** (A.stufe * GL.stufe) : 0;
             for (let k = 0; k < 3; k++) A.rgb[k] = summe > 0 ? (Lq * rgb[k]) / summe : 0;
         }
-        o[0] += A.rgb[0];
-        o[1] += A.rgb[1];
-        o[2] += A.rgb[2];
-        return o;
+        return A;
     }
 
     // DIE TAFELN (EINMAL je Szene): Fragment-Pässe in RenderTargets — EIN Pfad für WebGPU und WebGL (Compute hätte unter
