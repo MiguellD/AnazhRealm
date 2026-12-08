@@ -102,6 +102,8 @@ const STUDIO = AnazhHuelle.studio({ welt: 'koerperstudio', werk: werkDerSeite, l
   // die Stufe ist das Fach der Hülle (huelle12 8.12., `stufeFach`: Auge · L0 · L1 wie Tier, Pflanze und Haus — gefallen die eigene Reihe)
   gang: { ort: document.getElementById('reglerGang'), werte: GANG, achse: 'tempo', min: 0, max: 9, step: 0.1, def: 0, einheit: v => v.toFixed(1).replace('.', ',') + ' m/s', null: 'Tempo des Leibs', law: 'das Tempo von Schritt und Lauf (Rennen) in m/s: der Takt, der Fußweg und der Tastgrad folgen ihm über die Froude-Zahl (tetrapoda gangSchritt, Zweibeiner-Zeile koerper bewegung.gang)' },
   stufe: { ort: document.getElementById('stufen'), stufen: [0, 1], auge: true, bei: w => { stufeWahl = String(w); stufeSchalten(); } },
+  // die Spur des Leibs im Spiel (spur1 8.12., `spurWerteLeib` unten): Lage über die Zeit, Sprünge über 12,4 m/s rot
+  spur: { werte: function () { return spurWerteLeib(); }, achse: 'zeit', uhr: function () { return play.t; }, sprung: { lage: 12.4 }, kanten: [['hips', 'head'], ['schulterL', 'schulterR'], ['schulterL', 'ellbogenL'], ['ellbogenL', 'handL'], ['schulterR', 'ellbogenR'], ['ellbogenR', 'handR'], ['hufteL', 'hufteR'], ['hufteL', 'knieL'], ['knieL', 'knoechelL'], ['hufteR', 'knieR'], ['knieR', 'knoechelR']] },
   saetze: { pose: leibSatz('POSE','reglerPose'), haar: leibSatz('HAAR','reglerHaar') } });
 const scene = STUDIO.szene, camera = STUDIO.kamera, renderer = STUDIO.buehne.renderer, controls = STUDIO.kugel;
 const labor = new THREE.Group(); labor.scale.setScalar(window.__koerperCore.leibMassstab()); scene.add(labor);
@@ -494,6 +496,29 @@ var matrixTafel = AnazhHuelle.matrix({ ziel: document.body, quelle: 'koerper lei
   return { glieder: n, art: play.gs ? play.gs.art : 'stand', S: play.gait.w > 0.05 ? play.gait.S : 0, tast: play.gait.tast, phasen: [w, w + Math.PI], fuesse: f, namen: ['L', 'R'], schwerpunkt: [v.x, v.z], gier: play.faceYaw, meterJe: 1 };
 } });
 matrixTafel.el.style.display = 'none';
+// DIE SPUR DES LEIBS IM SPIEL (spur1 8.12., das Fach Spur der Hülle `spurFach`): was das Bild ohnehin rechnet — die Lage des Leibs
+// (`play.p`, Meter), sein Tempo, die Stütze je Fuß aus dem Takt des Gesetzes (die Phasen der Matrix-Tafel, tetrapoda `gangFuss`)
+// und die Gelenke des Rigs (das Stroboskop, Marey 1882), über die Uhr des Spiels. Der Nerv: keine Lage rückt schneller als der
+// schnellste Mensch (Bolt, Berlin 2009: 12,35 m/s Spitze → 12,4 m/s). Außerhalb des Spiels ruht die Spur, ein neuer Lauf ist ein Schnitt.
+var SPUR_RIG = [['hips', 'hips'], ['head', 'head'], ['schulterL', 'armL', 'shoulder'], ['ellbogenL', 'armL', 'elbow'], ['handL', 'armL', 'wrist'], ['schulterR', 'armR', 'shoulder'], ['ellbogenR', 'armR', 'elbow'], ['handR', 'armR', 'wrist'], ['hufteL', 'legL', 'hip'], ['knieL', 'legL', 'knee'], ['knoechelL', 'legL', 'ankle'], ['hufteR', 'legR', 'hip'], ['knieR', 'legR', 'knee'], ['knoechelR', 'legR', 'ankle']];
+var spurLeib = { rig: null, w: null, glieder: [], v: new THREE.Vector3() };
+function spurWerteLeib() {
+  if (!play.on || !play.rig || !play.gait) return null;
+  var r = play.rig, S = spurLeib, w, i;
+  if (S.rig !== r) {
+    S.rig = r; S.glieder = SPUR_RIG.map(function (z) { return [z[0], z.length === 2 ? r[z[1]] : r[z[1]] && r[z[1]][z[2]]]; }).filter(function (z) { return !!z[1]; });
+    S.w = { lage: [0, 0, 0], v: 0, L: false, R: false }; S.glieder.forEach(function (z) { S.w[z[0]] = [0, 0, 0]; });
+    if (STUDIO.spur) STUDIO.spur.schnitt();
+  }
+  w = S.w; w.lage[0] = play.p[0]; w.lage[1] = play.p[1]; w.lage[2] = play.p[2];
+  w.v = Math.hypot(play.L.playerVel.x(), play.L.playerVel.z());
+  for (i = 0; i < S.glieder.length; i++) { var a = w[S.glieder[i][0]]; S.v.setFromMatrixPosition(S.glieder[i][1].matrixWorld); a[0] = S.v.x; a[1] = S.v.y; a[2] = S.v.z; }
+  var g = play.gait, St = g.w > 0.05 ? g.S : 0, ph = play.halter.walkPhase || 0;
+  // ein Fuß stützt nur am Boden im Gang (wie `playPose`: ohne Verb oder balancierend, nicht in der Luft) — auf Schaukel, Wand, Reck trägt kein Fuß
+  var amBoden = (!play.L.leibVerb || play.L.leibVerb.verb === 'balancieren') && !play.L.isInAir;
+  w.L = amBoden && (!(St > 0) || _TC.gangFuss(ph, St, g.tast).hub === 0); w.R = amBoden && (!(St > 0) || _TC.gangFuss(ph + Math.PI, St, g.tast).hub === 0);
+  return w;
+}
 // der Leib im Spiel: er zieht aus dem Werk der Bühne in die Gruppe des Spiels (Labor-Einheiten; der Leib selbst trägt Meter, seine
 // Sohle steht im Fuß-Punkt der Gruppe — der Wirt stellt sie auf −PLAYER_FOOT_OFFSET seines Rahmens); Boden und Werk der Bühne ruhen,
 // der Park trägt ihn, die Sonne folgt ihm

@@ -406,3 +406,33 @@
     white-space: pre-line;
     margin-top: 4px;
 }
+/* DIE SPUR (spur1 8.12., huelle.js `spurFach`): die Werte über Zeit oder Weg auf eigener Leinwand, neutraler Grund, unten rechts */
+.h-spur {
+    position: fixed;
+    right: 14px;
+    bottom: 14px;
+    padding: 4px 6px 6px;
+    background: #1e1e20;
+    border: 1px solid rgba(200, 200, 200, 0.2);
+    border-radius: 4px;
+    color: #c8c8c8;
+    font: 10px/1.35 monospace;
+    z-index: 56;
+}
+.h-spur-kopf {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+.h-spur-info {
+    color: #9a9a9a;
+}
+.h-spur-bild {
+    display: block;
+    margin-top: 4px;
+}
+.h-spur-schieber {
+    display: block;
+    width: 560px;
+    margin: 4px 0 0;
+}

@@ -456,6 +456,8 @@ const STUDIO=AnazhHuelle.studio({welt:'garage',buehne:BUEHNE,kern:VC,parameter:P
   gang:{ort:document.getElementById('ansichtRegler'),leeren:false,werte:ANS,achse:'anim',min:0,max:2,step:0.05,def:0,einheit:v=>'× '+v.toFixed(2),
     law:'VC.fahrSchritt — die Probefahrt im Tempo × der Uhr: Räder rollen, Federn arbeiten, Lenkung schlägt ein',
     bei:()=>{_wecke();if(mode!=='fahren')animSetzen(ANS.anim>0);}},
+  // die Spur der Fahrt ist das Fach der Hülle (spur1 8.12., `spurFach`, `spurWerteFahrt` unten): über dem Weg der Prüfstrecke
+  spur:{werte:()=>spurWerteFahrt(),achse:'weg',uhr:()=>simT,sprung:{lage:341.1}},
   // der Verschleiß ist das Fach der Hülle (patina1 8.12., `verschleissFach`): Alter · Nässe · Gebrauch reisen als P.alter · P.klima ·
   // P.gebrauch in den Bau der Welt (vehicle-core buildInstance → schmiede-core STOFF_GESETZ.verschleiss) — die Werkstatt zeigt den
   // Wagen am Tag seiner Geburt (0 Jahre), die Welt jede Gestalt im Alter ihres Samens
@@ -689,6 +691,13 @@ let FAHR=VC.FAHR;  // N6.1 — die Fahr-Konstanten leben im KERN: EINE Quelle fu
 function fahrGesetzLab(){return VC.fahrGesetz(VC.exportDrive(P,presetId));}   // die Regler wirken live (P je Frame); der Motor ist der der Gattung (Labor = Welt)
 // DIE PRÜFFAHRT: der Fahrer der Linie (VC.fahrerLinie) steuert; eine Taste (W A S D, Pfeile) nimmt ihm das Steuer
 let pruef=null,ein=input;
+// DIE SPUR DER FAHRT (spur1 8.12., das Fach Spur der Hülle `spurFach`): was der Fahr-Schritt ohnehin rechnet (VC.fahrSchritt) — die
+// Lage des Wagens über dem Weg, Tempo, Nick und Wank des Aufbaus, der Schlupf vorn und hinten, ob der Boden trägt und ob er fliegt;
+// geschrieben im Takt der Bühne (`animate`), nur in der Fahrt. Der Nerv: keine Lage rückt schneller als das schnellste
+// Landfahrzeug (Thrust SSC 1997, 341,1 m/s) — ein Sprung darüber ist ein Versatz, keine Fahrt.
+const spurFahrt={lage:[0,0,0],tempo:0,nick:0,wank:0,schlupfV:0,schlupfH:0,traegt:true,luft:false};
+function spurWerteFahrt(){if(mode!=='fahren')return null;const w=spurFahrt;w.lage[0]=car.x;w.lage[1]=Number.isFinite(car.y)?car.y:0;w.lage[2]=car.z;
+  w.tempo=car.speed;w.nick=car.fNick;w.wank=car.fWank;w.schlupfV=car.slipF;w.schlupfH=car.slipR;w.traegt=!!car.traegt;w.luft=!!car.luft;return w;}
 function updateVehicle(dt,t){
   if(pruef&&(input.throttle||input.brake||input.steer))pruef=null;
   ein=pruef?VC.fahrerLinie(car,fahrGesetzLab(),bahn,pruef):input;
@@ -830,7 +839,7 @@ const _camGleich=K=>{if(K!==_kamAlt)return false;const a=_camAlt.elements,b=K.ma
   for(let i=0;i<16;i++)if(Math.abs(a[i]-b[i])>1e-6||Math.abs(c[i]-d[i])>1e-6)return false;return true;};
 let simT=0,tAlt=0;wachBis=performance.now()+2000;                  // die ersten Bilder nach dem Laden (Stoffe, Panorama)
 function animate(zeit){const dt=tAlt?Math.min(1/30,(zeit-tAlt)/1000):0;tAlt=zeit;simT+=dt;const t=simT;
-  if(mode==='fahren'){readKeys();updateVehicle(dt,t);updateTrack(dt);updateSmoke(dt);updateChaseCam(dt,false);
+  if(mode==='fahren'){readKeys();updateVehicle(dt,t);updateTrack(dt);updateSmoke(dt);updateChaseCam(dt,false);if(STUDIO.spur)STUDIO.spur.schreibe(dt);
     if(hud){const sp=hud.querySelector('#spd');if(sp)sp.textContent=Math.round(Math.abs(car.speed)*FAHR.kmh);}  // Welle L: km/h aus der EINEN Kern-Zeile (×12 zeigte 3,33-fach)
   }else{ansichtSchritt(dt,t);werkOrbit(dt);}
   const open=kin?0.62:0;let tuerZieht=false;                        // Türen — in beiden Modi animiert

@@ -4067,7 +4067,8 @@
         { id: "uhr", lab: "Uhr", buehne: true, schluessel: "uhr" },
         { id: "wetter", lab: "Wetter", buehne: true },
         { id: "jahr", lab: "Jahr", buehne: true },
-        { id: "diagramm", lab: "Diagramm", schluessel: "diagramm", eigen: /getContext\(\s*["']2d["']\s*\)/ },
+        // das Diagramm eines Studios ist die SPUR (spur1 8.12., `spurFach`): eine eigene 2D-Leinwand der Seite steht „eigen“
+        { id: "spur", lab: "Spur", schluessel: "spur", eigen: /getContext\(\s*["']2d["']\s*\)/ },
         { id: "baugruppen", lab: "Baugruppen", schluessel: "baugruppen" },
         { id: "referenz", lab: "Referenz", schluessel: "referenz" },
         { id: "stamm", lab: "Stamm-Buch", schluessel: "stamm" },
@@ -4281,6 +4282,346 @@
         });
         return { regler: r, stand };
     }
+    // DAS FACH SPUR (spur1 8.12., Schöpfer 8.12. ≈ 20:30: „fehlt in dem studio noch ein gutes system um diagramme zu erstellen,
+    // bewegungsanalysen über zeit und distanz … das skelett über zeit“): ein Studio erklärt EINMAL, welche Werte es spurt — Werte,
+    // die sein Bild ohnehin rechnet (Lage, Gelenke, Fußkontakt, Spalt) —, und das Fach schreibt sie im Takt der Bühne in einen Ring
+    // (kein zweiter Rechner, kein eigener Takt) und zeichnet sie auf EIGENER Leinwand mit neutralem Grund, nie über der Szene,
+    // spulbar, in drei Ansichten: (a) Linien je Wert über Zeit oder Weg mit Sprung-Marken, (b) das Stroboskop der Lagen alle Δt,
+    // (c) die Ereignis-Bänder. Der Typ des Werts wählt die Ansicht: eine Zahl ist eine Linie, ein Wahrheitswert ein Band, [x,y,z]
+    // eine Lage im Stroboskop (und eine Linie längs des Wegs, wenn sie kein Glied einer Kante ist). Band: Marey 1882, Fusil
+    // photographique — 12 Bilder/s auf einer Platte (das Stroboskop Δt 1/12 s); Hildebrand 1965, das Fußfall-Diagramm (die Stütze
+    // je Fuß als Balken, der Tastgrad in %); Epic, Unreal Rewind Debugger (jedes Bild aufgezeichnet, spulbar). Kosten: das Schreiben
+    // ≤ 0,1 ms je Bild bei 200 Werten, der Ring ≥ 60 s bei 60 Bildern/s, das Zeichnen nur offen (zu: 0 ms).
+    //   s = { werte() → { name: zahl | bool | [x,y,z] } (null: dieses Bild ohne Spur), achse "zeit" | "weg" (der Weg der ersten
+    //   Lage, waagrecht), uhr() (die Uhr der Seite in s; ohne: die Zeit der Bühne), sprung { name: die schnellste Änderung, die das
+    //   Gesetz erlaubt, je s }, kanten [[a, b]] (die Glieder im Stroboskop), strobo (Δt s), sekunden (der Ring), fenster (s), offen }
+    //   → { schreibe(dt), schnitt(), stand(), oeffne(an), offen(), spule(s), fort() }
+    // DER NERV DER SPUR: ein Wert, der sich in einem Bild um mehr bewegt als `sprung` × Δt dieses Bilds (`spurSprung`), trägt
+    // seine Marke im Ring und meldet sich beim Namen — Wert vorher → jetzt, Schwelle, Bild — über das Bruch-Buch des Wirts der
+    // Bühne (`_bruchMelden`; ein eigener Zeichner ohne Wirt über den Fehler der Seite). O(1) auf dem Wert, den der Ring ohnehin
+    // schreibt; still, solange kein Wert springt. Ein Schnitt der Seite (`schnitt()`: ein neuer Leib, ein Neustart des Laufs)
+    // löst den Vergleich für ein Bild.
+    const SPUR_BILDER_JE_S = 60;
+    const SPUR_FARBEN = ["#e8c86a", "#7fc8e8", "#a8e07a", "#e88ac0", "#c8a0f0", "#f0a060", "#80e0c0", "#e0e0e0"];
+    // der Sprung eines Werts in einem Bild: n Kanäle ab a (vorher) und b (jetzt) im Ring R; → der Abstand, wenn er über g liegt, sonst -1
+    function spurSprung(R, a, b, n, g) {
+        let q = 0;
+        for (let k = 0; k < n; k++) q += (R[b + k] - R[a + k]) * (R[b + k] - R[a + k]);
+        return q > g * g ? Math.sqrt(q) : -1;
+    }
+    function spurFach(s, S, welt) {
+        if (!s || typeof s.werte !== "function") throw new Error("DIE ERKLÄRUNG: spur braucht { werte() }");
+        const achse = s.achse || "zeit";
+        if (achse !== "zeit" && achse !== "weg") throw new Error("DIE ERKLÄRUNG: spur.achse ist „zeit“ oder „weg“, nicht „" + achse + "“");
+        const N = Math.ceil((s.sekunden || 60) * SPUR_BILDER_JE_S);
+        const [strobo, fenster] = [s.strobo || 1 / 12, s.fenster || 8];
+        const gelenk = new Set();
+        for (const k of s.kanten || []) (gelenk.add(k[0]), gelenk.add(k[1]));
+        // die Lage der Kanäle (aus den Namen des ersten Bilds; fehlt ein Name oder wechselt sein Typ, beginnt der Ring neu)
+        let L = null;
+        let [R, marke] = [null, null];
+        const [zeit, weg, neu] = [new Float64Array(N), new Float64Array(N), new Uint8Array(N)];
+        let [n, kopf, vor, uhr, wegJetzt, bildNr, cursor, live] = [0, 0, -1, 0, 0, 0, -1, true];
+        const zahl = { schreibMs: 0, maxMs: 0, zeichenMs: 0, spruenge: 0, bilder: 0, summe: 0 };
+        const gemeldet = new Set();
+        const typVon = (v) => (typeof v === "number" ? 1 : typeof v === "boolean" ? 0 : Array.isArray(v) && v.length === 3 ? 3 : -1);
+        const lage = (w) => {
+            const namen = Object.keys(w);
+            const typ = namen.map((k) => typVon(w[k]));
+            const bad = namen.find((k, i) => typ[i] < 0);
+            if (bad) throw new Error("DIE ERKLÄRUNG: der Wert „" + bad + "“ der Spur ist keine Zahl, kein Wahrheitswert und kein [x,y,z]");
+            const off = [];
+            let C = 0;
+            for (const t of typ) (off.push(C), (C += Math.max(1, t)));
+            const grenze = namen.map((k) => (s.sprung && Number.isFinite(s.sprung[k]) ? s.sprung[k] : NaN));
+            const lagen = namen.map((k, i) => i).filter((i) => typ[i] === 3);
+            const wegI = lagen.find((i) => !gelenk.has(namen[i]));
+            L = { namen, typ, off, C, K: namen.length, grenze, lagen, wegI: wegI != null ? wegI : lagen[0] };
+            [R, marke, n, kopf, vor] = [new Float32Array(N * C), new Uint8Array(N * namen.length), 0, 0, -1];
+        };
+        const passt = (w) => {
+            for (let i = 0; i < L.K; i++) if (typVon(w[L.namen[i]]) !== L.typ[i]) return false;
+            return true;
+        };
+        const fmt = (p, i) => (L.typ[i] === 3 ? "[" + [0, 1, 2].map((k) => R[p * L.C + L.off[i] + k].toFixed(2)).join(", ") + "]" : String(+R[p * L.C + L.off[i]].toFixed(3)));
+        const melden = (i, p, d, dt) => {
+            const name = L.namen[i];
+            const text = gemeldet.has(name)
+                ? `SPUR ${welt}: „${name}“ springt wieder (schneller als ${L.grenze[i]} je s)`
+                : `SPUR ${welt}: „${name}“ sprang in einem Bild ${fmt(vor, i)} → ${fmt(p, i)} (${d.toFixed(3)} > ${L.grenze[i]} je s × ${(dt * 1000).toFixed(1)} ms) — Bild ${bildNr}, t ${uhr.toFixed(2)} s`;
+            gemeldet.add(name);
+            const wirt = S.buehne && S.buehne.wirt;
+            if (wirt && typeof wirt._bruchMelden === "function") wirt._bruchMelden(text);
+            else console.error(text);
+        };
+        // DAS SCHREIBEN (im Takt der Bühne, dt der Bühne): der Ring nimmt das Bild, der Nerv vergleicht es mit dem vorigen
+        const schreibe = (dt) => {
+            const t0 = jetzt();
+            const w = s.werte();
+            if (!w) return void (vor = -1);
+            const u = s.uhr ? s.uhr() : uhr + dt;
+            if (vor >= 0 && u === zeit[vor]) return; // die Uhr der Seite stand: dasselbe Bild
+            if (vor >= 0 && u < zeit[vor]) vor = -1; // die Uhr lief zurück: ein neuer Lauf
+            const gebaut = !L || !passt(w);
+            if (gebaut) lage(w);
+            const p = kopf,
+                C = L.C;
+            for (let i = 0; i < L.K; i++) {
+                const v = w[L.namen[i]];
+                const o = p * C + L.off[i];
+                if (L.typ[i] === 3) {
+                    R[o] = v[0];
+                    R[o + 1] = v[1];
+                    R[o + 2] = v[2];
+                } else R[o] = +v;
+                marke[p * L.K + i] = 0;
+            }
+            const d = vor >= 0 ? u - zeit[vor] : 0;
+            if (vor >= 0 && L.wegI != null) {
+                const [a, b] = [vor * C + L.off[L.wegI], p * C + L.off[L.wegI]];
+                wegJetzt += Math.hypot(R[b] - R[a], R[b + 2] - R[a + 2]);
+            }
+            zeit[p] = uhr = u;
+            weg[p] = wegJetzt;
+            neu[p] = vor < 0 ? 1 : 0;
+            if (vor >= 0)
+                for (let i = 0; i < L.K; i++) {
+                    if (!(L.grenze[i] >= 0)) continue;
+                    const sp = spurSprung(R, vor * C + L.off[i], p * C + L.off[i], Math.max(1, L.typ[i]), L.grenze[i] * d);
+                    if (sp >= 0) ((marke[p * L.K + i] = 1), zahl.spruenge++, melden(i, p, sp, d));
+                }
+            vor = p;
+            kopf = (kopf + 1) % N;
+            bildNr++;
+            if (n < N) n++;
+            // die Kosten je Bild (das Mittel seit dem Bau der Kanäle; das Bild, das den Ring baut, zählt nicht)
+            if (!gebaut) {
+                const ms = jetzt() - t0;
+                zahl.summe += ms;
+                zahl.bilder++;
+                zahl.schreibMs = zahl.summe / zahl.bilder;
+                zahl.maxMs = Math.max(zahl.maxMs, ms);
+            }
+            if (offen && live) zeichne();
+        };
+        // DIE LEINWAND (eigen, neutraler Grund, unten rechts): der Kopf öffnet und schließt, der Schieber spult über den Ring
+        const box = el("div", "h-spur");
+        const leiste = el("div", "h-spur-kopf");
+        const knopf = el("button", "h-knopf", "Spur");
+        knopf.type = "button";
+        const info = el("span", "h-spur-info", "");
+        leiste.appendChild(knopf);
+        leiste.appendChild(info);
+        box.appendChild(leiste);
+        const leib = el("div", "h-spur-leib");
+        const cv = doc.createElement("canvas");
+        cv.className = "h-spur-bild";
+        leib.appendChild(cv);
+        const schieber = doc.createElement("input");
+        schieber.type = "range";
+        schieber.className = "h-spur-schieber";
+        schieber.min = "0";
+        schieber.step = "1";
+        leib.appendChild(schieber);
+        box.appendChild(leib);
+        (s.ort || doc.body).appendChild(box);
+        let offen = s.offen != null ? !!s.offen : new URLSearchParams(wurzel.location.search).has("spur");
+        const zeigen = () => {
+            leib.style.display = offen ? "" : "none";
+            knopf.classList.toggle("an", offen);
+            if (offen) zeichne();
+            else info.textContent = "zu";
+        };
+        knopf.addEventListener("click", () => ((offen = !offen), zeigen()));
+        schieber.addEventListener("input", () => {
+            cursor = +schieber.value;
+            live = cursor >= n - 1;
+            zeichne();
+        });
+        const platz = (k) => (kopf - n + k + N) % N; // das k-te Bild des Rings (0 das älteste) → sein Platz
+        function zeichne() {
+            if (!offen) return;
+            const t0 = jetzt();
+            const dpr = Math.min(2, wurzel.devicePixelRatio || 1);
+            const lin = L ? L.namen.map((k, i) => i).filter((i) => L.typ[i] === 1 || (L.typ[i] === 3 && !gelenk.has(L.namen[i]))) : [];
+            const baender = L ? L.namen.map((k, i) => i).filter((i) => L.typ[i] === 0) : [];
+            const [B, ZH, BH, SH, RAND] = [560, 30, 12, L && L.lagen.length > 1 ? 132 : 0, 64];
+            const H = 6 + lin.length * ZH + (baender.length ? 6 + baender.length * BH : 0) + (SH ? 8 + SH : 0) + 16;
+            if (cv.width !== B * dpr || cv.height !== H * dpr) ([cv.width, cv.height, cv.style.width, cv.style.height] = [B * dpr, H * dpr, B + "px", H + "px"]);
+            const g = cv.getContext("2d");
+            g.setTransform(dpr, 0, 0, dpr, 0, 0);
+            g.fillStyle = "#2b2b2d"; // der neutrale Grund (kein Bild der Szene)
+            g.fillRect(0, 0, B, H);
+            g.font = "10px monospace";
+            if (live) cursor = n - 1;
+            [schieber.max, schieber.value] = [String(Math.max(0, n - 1)), String(Math.max(0, cursor))];
+            if (!L || n < 2) {
+                g.fillStyle = "#b8b8b8";
+                g.fillText("die Spur wartet auf ihr erstes Bild", 10, 20);
+                info.textContent = "0 Bilder";
+                return;
+            }
+            // das Fenster: vom Schieber zurück, bis `fenster` s vergingen oder ein Lauf begann
+            const c = Math.max(1, Math.min(n - 1, cursor));
+            let a = c;
+            while (a > 0 && !neu[platz(a)] && zeit[platz(c)] - zeit[platz(a - 1)] <= fenster) a--;
+            const xVon = (k) => (achse === "weg" ? weg[platz(k)] : zeit[platz(k)]);
+            const [x0, x1] = [xVon(a), Math.max(xVon(c), xVon(a) + 1e-6)];
+            const X = (k) => RAND + ((xVon(k) - x0) / (x1 - x0)) * (B - RAND - 8);
+            // die Richtung des Wegs im Fenster (waagrecht, die erste Lage): die Lage längs, das Stroboskop von der Seite
+            let [rx, rz] = [1, 0];
+            if (L.wegI != null) {
+                const [pa, pc] = [platz(a) * L.C + L.off[L.wegI], platz(c) * L.C + L.off[L.wegI]];
+                const [dx, dz] = [R[pc] - R[pa], R[pc + 2] - R[pa + 2]];
+                const l = Math.hypot(dx, dz);
+                if (l > 1e-4) [rx, rz] = [dx / l, dz / l];
+            }
+            const wert = (k, i) => {
+                const o = platz(k) * L.C + L.off[i];
+                return L.typ[i] === 3 ? R[o] * rx + R[o + 2] * rz : R[o];
+            };
+            // das Raster der Achse: je Sekunde (oder je Meter) ein Strich
+            const schritt = Math.pow(10, Math.floor(Math.log10(Math.max(1e-6, x1 - x0) / 2)));
+            g.strokeStyle = "#3a3a3d";
+            g.lineWidth = 1;
+            for (let x = Math.ceil(x0 / schritt) * schritt; x <= x1; x += schritt) {
+                const px = RAND + ((x - x0) / (x1 - x0)) * (B - RAND - 8);
+                g.beginPath();
+                g.moveTo(px, 4);
+                g.lineTo(px, H - 14);
+                g.stroke();
+            }
+            g.fillStyle = "#8a8a8a";
+            g.fillText((achse === "weg" ? "Weg " + (x1 - x0).toFixed(1) + " m" : "Zeit " + (x1 - x0).toFixed(1) + " s") + " · Raster " + schritt + (achse === "weg" ? " m" : " s"), RAND, H - 4);
+            let y = 6;
+            // (a) DIE LINIEN je Wert, die Sprung-Marken rot
+            lin.forEach((i, r) => {
+                let [lo, hi] = [Infinity, -Infinity];
+                for (let k = a; k <= c; k++) {
+                    const v = wert(k, i);
+                    if (v < lo) lo = v;
+                    if (v > hi) hi = v;
+                }
+                if (hi - lo < 1e-6) [lo, hi] = [lo - 0.5, hi + 0.5];
+                const Y = (v) => y + ZH - 4 - ((v - lo) / (hi - lo)) * (ZH - 8);
+                g.strokeStyle = SPUR_FARBEN[r % SPUR_FARBEN.length];
+                g.beginPath();
+                for (let k = a; k <= c; k++) {
+                    const [px, py] = [X(k), Y(wert(k, i))];
+                    if (k === a || neu[platz(k)] || marke[platz(k) * L.K + i]) g.moveTo(px, py);
+                    else g.lineTo(px, py);
+                }
+                g.stroke();
+                g.fillStyle = "#ff4a3a";
+                for (let k = a; k <= c; k++) if (marke[platz(k) * L.K + i]) g.fillRect(X(k) - 1, y + 1, 2, ZH - 2);
+                g.fillStyle = SPUR_FARBEN[r % SPUR_FARBEN.length];
+                g.fillText(L.namen[i] + (L.typ[i] === 3 ? " längs" : ""), 4, y + 12);
+                g.fillStyle = "#b8b8b8";
+                g.fillText((+wert(c, i).toFixed(2)).toLocaleString("de-DE"), 4, y + 24);
+                y += ZH;
+            });
+            // (c) DIE BÄNDER (Hildebrand 1965): je Wahrheitswert ein Balken, wo er gilt, und sein Anteil im Fenster (der Tastgrad)
+            if (baender.length) {
+                y += 6;
+                baender.forEach((i) => {
+                    let an = 0;
+                    g.fillStyle = "#d8c8a0";
+                    for (let k = a; k <= c; k++) {
+                        if (!R[platz(k) * L.C + L.off[i]]) continue;
+                        an++;
+                        const x2 = k < c ? X(k + 1) : X(k) + 1;
+                        g.fillRect(X(k), y + 2, Math.max(1, x2 - X(k)), BH - 3);
+                    }
+                    g.fillStyle = "#b8b8b8";
+                    g.fillText(L.namen[i] + " " + Math.round((100 * an) / (c - a + 1)) + " %", 4, y + 10);
+                    y += BH;
+                });
+            }
+            // (b) DAS STROBOSKOP (Marey 1882): die Lagen alle Δt, zwölf auf einer Platte wie die seine, von der Seite (längs · hoch), die Kanten
+            // verbunden, die alten blass, ein Bild mit Sprung rot
+            if (SH) {
+                y += 8;
+                const bilder = [];
+                let tN = Infinity;
+                for (let k = c; k >= a && zeit[platz(c)] - zeit[platz(k)] <= 12 * strobo; k--)
+                    if (tN - zeit[platz(k)] >= strobo - 1e-6) (bilder.push(k), (tN = zeit[platz(k)]));
+                let [h0, h1, v0, v1] = [Infinity, -Infinity, Infinity, -Infinity];
+                // DIE PLATTE (Muybridge 1887): jede Lage in ihrer Zelle, längs gemessen von der Lage des Leibs (der Weg-Lage) in diesem
+                // Bild — das älteste links; so steht das Skelett groß, auch wenn der Leib im Fenster Meter läuft
+                bilder.reverse();
+                const anker = (k) => (L.wegI == null ? 0 : R[platz(k) * L.C + L.off[L.wegI]] * rx + R[platz(k) * L.C + L.off[L.wegI] + 2] * rz);
+                const P = (k, i) => {
+                    const o = platz(k) * L.C + L.off[i];
+                    return [R[o] * rx + R[o + 2] * rz - anker(k), R[o + 1]];
+                };
+                for (const k of bilder)
+                    for (const i of L.lagen) {
+                        const [h, v] = P(k, i);
+                        [h0, h1, v0, v1] = [Math.min(h0, h), Math.max(h1, h), Math.min(v0, v), Math.max(v1, v)];
+                    }
+                // die Reihen der Platte (1 … 3, wie Muybridges zwei und drei Reihen): die, in der das Skelett am größten steht
+                const [bw, bh, nb] = [Math.max(1e-6, h1 - h0), Math.max(1e-6, v1 - v0), Math.max(1, bilder.length)];
+                let [reihen, m] = [1, 0];
+                for (let r = 1; r <= 3; r++) {
+                    const mr = Math.min((B - RAND - 16) / Math.ceil(nb / r) / bw, (SH - 4) / r / bh);
+                    if (mr > m) [reihen, m] = [r, mr * 0.92];
+                }
+                const spalten = Math.ceil(nb / reihen);
+                const [zelle, zh] = [(B - RAND - 16) / spalten, (SH - 4) / reihen];
+                let j = 0;
+                const Q = (k, i) => {
+                    const [h, v] = P(k, i);
+                    const [sx, sy] = [j % spalten, Math.floor(j / spalten)];
+                    return [RAND + 4 + sx * zelle + (zelle - bw * m) / 2 + (h - h0) * m, y + (sy + 1) * zh - (zh - bh * m) / 2 - (v - v0) * m];
+                };
+                const idx = new Map(L.namen.map((k, i) => [k, i]));
+                bilder.forEach((k, jj) => {
+                    j = jj;
+                    let rot = false;
+                    for (let i = 0; i < L.K; i++) rot = rot || !!marke[platz(k) * L.K + i];
+                    g.globalAlpha = 0.45 + (0.55 * (j + 1)) / bilder.length;
+                    g.strokeStyle = g.fillStyle = rot ? "#ff4a3a" : "#e8e4d8";
+                    g.beginPath();
+                    for (const [na, nb] of s.kanten || []) {
+                        if (!idx.has(na) || !idx.has(nb)) continue;
+                        const [p1, p2] = [Q(k, idx.get(na)), Q(k, idx.get(nb))];
+                        g.moveTo(p1[0], p1[1]);
+                        g.lineTo(p2[0], p2[1]);
+                    }
+                    g.stroke();
+                    for (const i of L.lagen) {
+                        const q = Q(k, i);
+                        g.fillRect(q[0] - 1.5, q[1] - 1.5, 3, 3);
+                    }
+                });
+                g.globalAlpha = 1;
+                g.fillStyle = "#8a8a8a";
+                g.fillText("Stroboskop", 4, y + 12);
+                g.fillText("Δt " + Math.round(strobo * 1000) + " ms", 4, y + 24);
+                g.fillText(bilder.length + " Lagen", 4, y + 36);
+            }
+            zahl.zeichenMs = jetzt() - t0;
+            info.textContent = `${n} Bilder (${(n / SPUR_BILDER_JE_S).toFixed(0)} s) · ${L.K} Werte · Schreiben ${zahl.schreibMs.toFixed(3)} ms · Sprünge ${zahl.spruenge}${live ? "" : " · gespult"}`;
+        }
+        zeigen();
+        return {
+            schreibe,
+            schnitt: () => void (vor = -1),
+            offen: () => offen,
+            oeffne: (an) => ((offen = an !== false), zeigen()),
+            spule: (sek) => {
+                // sek s vor das jüngste Bild (0: live)
+                let k = n - 1;
+                while (k > 0 && zeit[platz(n - 1)] - zeit[platz(k)] < sek) k--;
+                [cursor, live] = [k, !(sek > 0)];
+                zeichne();
+            },
+            stand: () => ({ bilder: n, ring: N, werte: L ? L.K : 0, kanaele: L ? L.C : 0, schreibMs: zahl.schreibMs, maxMs: zahl.maxMs, zeichenMs: offen ? zahl.zeichenMs : 0, spruenge: zahl.spruenge, offen, live }),
+            // das Bild der Leinwand (PNG) — der Abzug der Bühne nimmt nur ihren Renderer, die Spur reist so daneben
+            bild: () => (offen ? (zeichne(), cv.toDataURL("image/png")) : null),
+            fort: () => box.remove(),
+        };
+    }
     // DIE SÄTZE DES FACHS REGLER (huelle4 7.12., Schöpfer: „welche regler nur in gewissen studios definiert … heben wir alle aufs
     // selbe niveau“): ein Studio trägt neben dem Satz seiner Parameter weitere BENANNTE Sätze — je Modus (Dorf, Explosion, Gang),
     // je Teil (Fels, Pose, Haar), je Bedienung (Tempo, Master, Ansicht). Band: SideFX Houdini `hou.folderType` — EINE
@@ -4312,6 +4653,10 @@
         if (o.gang) S.gang = gangFach(o.gang);
         if (o.verschleiss) S.verschleiss = verschleissFach(o.verschleiss);
         if (o.stufe) S.stufen = stufeFach(Object.assign({ wahl: S.stufen ? S.stufen.wahl() : undefined }, o.stufe));
+        // die Spur (`spurFach`): ein Tausch der Erklärung nimmt die alte Leinwand fort und behält, ob das Fach offen stand
+        const spurOffen = S.spur ? S.spur.offen() : undefined;
+        if (S.spur) S.spur.fort();
+        S.spur = o.spur ? spurFach(Object.assign({ offen: spurOffen }, o.spur), S, o.welt) : null;
         S.saetze = {};
         for (const name in o.saetze || {}) S.saetze[name] = satzBauen(name, o.saetze[name]);
         S.satz = (name, s) => {
@@ -4589,6 +4934,8 @@
                 K.lookAt(orbit.target);
             }
             if (o.takt && o.takt(dt, S)) wach = Math.max(wach, 1);
+            // die Spur schreibt im Takt der Bühne, was das Bild eben rechnete (`spurFach`: kein zweiter Rechner, kein eigener Takt)
+            if (S.spur) S.spur.schreibe(dt);
             const p = K.matrixWorld.elements;
             const pose = p[12].toFixed(4) + p[13].toFixed(4) + p[14].toFixed(4) + p[0].toFixed(5) + p[5].toFixed(5) + p[10].toFixed(5);
             if (pose !== poseAlt) {
