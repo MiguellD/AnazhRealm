@@ -209,6 +209,7 @@ function geraetAusStand(s) {
 function geraetWort(k, meister, fern = GERAET.fern) {
     return k.anlass.filter((a) => a.stufe === "rot" && (k.name === meister || fern.includes(a.art))).map((a) => ({ an: [`koordinator@${meister}`], text: `GERÄT ${k.name} ROT — ${a.text} · ${k.zeilen.slice(0, 5).map(([x, v]) => `${x} ${v}`).join(" · ")} — ein Wort an seinen Koordinator: \`wort --an koordinator@${k.name} "…"\``, um: a.um + KACHEL.rotMs, stoss: true, art: a.art })); // prettier-ignore
 }
+const zeichenHeil = (v) => String(v == null ? "" : v).replace(/<=/g, "≤").replace(/>=/g, "≥").replace(/->/g, "→");
 // eine Zahl aus einem Wort der Methode („1 718“, „0,25“, „≤ 33 ms“ → 1718, 0.25, 33) oder NaN
 const blattZahl = (s) => {
     const m = /-?\d[\d\s  ]*(?:[.,]\d+)?/.exec(String(s == null ? "" : s));
@@ -228,7 +229,9 @@ function blattNorm(buchstabe, roh) {
     const art = BLATT.arten[buchstabe];
     if (!art) return { fehler: `schritt --blatt: ${buchstabe} zeigt das Bild (R das Studio-Auge) — ein Blatt tragen I · P · E · K · A` }; // prettier-ignore
     if (!roh || typeof roh !== "object") return { fehler: "schritt --blatt: das Blatt ist kein Objekt" };
-    const Z = (v) => String(v == null ? "" : v).replace(/[\u0000-\u001f<>]/g, "").slice(0, BLATT.zelleMax); // eslint-disable-line no-control-regex
+    // (netz1 8.12.) „<=“ · „>=“ · „->“ werden ihr Zeichen, BEVOR das Sieb die Winkel streicht — bis hier stand „≤ 1“ als „= 1“ und „0 → 1“ als
+    // „0 - 1“ im Blatt (nah1: „0 - = 1“), und das Urteil las den Vergleich falsch
+    const Z = (v) => zeichenHeil(v).replace(/[\u0000-\u001f<>]/g, "").slice(0, BLATT.zelleMax); // eslint-disable-line no-control-regex
     const zeilen = Array.isArray(roh.zeilen) ? roh.zeilen.filter(Array.isArray) : [];
     const zu = (n, was) => (n > BLATT.zeilenMax ? `schritt --blatt: ${n} ${was} — die Kachel trägt ${BLATT.zeilenMax}` : null);
     let b;
@@ -487,13 +490,40 @@ function stufenJetzt(e, jetzt) {
     const st = stufenFort(e, "", jetzt);
     return Object.fromEntries(Object.entries(st).map(([b, ms]) => [b, Math.round(ms / 1000)]));
 }
-function schrittFortRoh(e, ev, jetzt, dauern, macher = false) {
+// DIE RUNDEN DES SOLL-IST (netz1 8.12.; Schöpfer: „wieso der agent nicht in r1, k1, r2, k2 bis k3 iteriert, wenn er die mängel selbst noch
+// sieht, was vom soll fehlt?“): jedes K-Blatt ist die Zahl EINER Runde — nach einem Zug die nächste (K1 · K2 · K3), ohne Zug ersetzt es die
+// laufende; höchstens drei, das vierte ersetzt K3. → { kRunden, zugSeitK }
+function kRundeSetzen(e, blatt) {
+    const R = (e && e.kRunden) || [];
+    const neu = !R.length || (e.zugSeitK && R.length < SCHRITT.versucheMax) ? [...R, blatt] : [...R.slice(0, -1), blatt];
+    return { kRunden: neu, zugSeitK: false };
+}
+// (rein) DIE NÄCHSTE RUNDE STATT A: `s` der Stand des Machers (`schrittBild`), `rot` die roten Zeilen seiner Mappe (scripts/lib/mappe.cjs
+// `mappeSoll`) → null (A geht, alles im Soll) · { weiter: true, text } (Runde n + 1: R — was fehlt) · { weiter: false, rest } (nach K3:
+// A geht, der Rest steht offen beim Namen). Band: Deming 1986 (PDCA — Check ohne Act ist kein Zyklus); Boehm 1988 (Spirale: jede Runde
+// endet an ihrem Ziel, sonst die nächste); champion.md DIE RUNDE R → K
+function rundeWeiter(s, rot = []) {
+    const K = s && s.blaetter && s.blaetter.K;
+    if (!K || !Array.isArray(K.zeilen)) return null; // ohne Soll-Ist weigert sich A schon (`sprungFehlt`)
+    // eine Tür ohne Zähler (ihr Code ist älter als die Runden, bis zu ihrer nächsten Übergabe) kann keine Runde nennen: die Antwort sagt es, hält nie ewig
+    if (!Array.isArray(s.kRunden) && ((K.rot || []).length || rot.length)) return { weiter: false, runde: 0, rest: ["die Tür zählt noch keine Runden (ihr Code ist älter) — die Runde gilt ab ihrer nächsten Übergabe"] };
+    const runde = Math.max(1, ((s && s.kRunden) || []).length);
+    const zahlen = (K.rot || []).map(([i]) => K.zeilen[i]).filter(Boolean).map((z) => `${z[0]} ${z[3]} (Soll ${z[1]})`);
+    const offen = [...zahlen, ...rot];
+    if (!offen.length) return null;
+    if (runde >= SCHRITT.versucheMax) return { weiter: false, runde, rest: offen };
+    return { weiter: true, runde, text: `Runde ${runde + 1}: R — ${offen.join(" · ")} (${zahlen.length ? `K${runde} steht nicht ganz im Soll` : `K${runde} im Soll, die Mappe trägt rote Zeilen`}; erst nach K${SCHRITT.versucheMax} geht A mit dem Rest offen)` }; // prettier-ignore
+}
+function schrittFortRoh(e, ev, jetzt, dauern, macher = false, innen = false) {
     // `frisch`: eine neue Aufgabe — Blätter und Verlauf der alten fallen; sonst reisen sie mit, der Verlauf nimmt den Buchstaben auf
     const neu = (buchstabe, zeile, aufgabe, frisch) => {
         const alt = !frisch && e ? e : {};
         const verlauf = (alt.verlauf || "") + (SCHRITT.buchstaben.includes(buchstabe) && !(alt.verlauf || "").includes(buchstabe) ? buchstabe : ""); // prettier-ignore
-        return { buchstabe, zeile: String(zeile || "").slice(0, SCHRITT.zeileMax), seit: jetzt, aufgabe, versuche: 0, an: e ? e.an || [] : [], ...(e && e.letzt ? { letzt: e.letzt } : {}), ...(e && e.baum ? { baum: e.baum } : {}), verlauf, blaetter: alt.blaetter || {}, stufen: stufenFort(alt, buchstabe, jetzt) }; // prettier-ignore
+        return { buchstabe, zeile: String(zeile || "").slice(0, SCHRITT.zeileMax), seit: jetzt, aufgabe, versuche: 0, an: e ? e.an || [] : [], ...(e && e.letzt ? { letzt: e.letzt } : {}), ...(e && e.baum ? { baum: e.baum } : {}), verlauf, blaetter: alt.blaetter || {}, ...(alt.kRunden ? { kRunden: alt.kRunden, zugSeitK: !!alt.zugSeitK } : {}), stufen: stufenFort(alt, buchstabe, jetzt) }; // prettier-ignore
     };
+    // ein Zug (Tausch, Studio) nach einem Soll-Ist öffnet die nächste Runde: das nächste K-Blatt ist K2, K3 (`kRundeSetzen`)
+    const gezogen = (r) => (r && r.e && r.e.kRunden ? { ...r, e: { ...r.e, zugSeitK: true } } : r);
+    if (!innen && (ev.zug !== undefined || ev.art === "tausch" || ev.art === "studio")) return gezogen(schrittFortRoh(e, ev, jetzt, dauern, macher, true)); // prettier-ignore
     if (ev.buchstabe) {
         const b = String(ev.buchstabe).toUpperCase();
         if (b.length !== 1 || !SCHRITT.buchstaben.includes(b)) return { fehler: `schritt: „${ev.buchstabe}“ ist kein Buchstabe von IPERKA` };
@@ -504,7 +534,7 @@ function schrittFortRoh(e, ev, jetzt, dauern, macher = false) {
         const i = SCHRITT.buchstaben.indexOf(b);
         if (e && !frisch && ev.blatt !== undefined && !String(ev.zeile || "").trim() && i < SCHRITT.buchstaben.indexOf(String(e.buchstabe).charAt(0))) {
             const n = blattNorm(b, ev.blatt);
-            return n.fehler ? { fehler: n.fehler } : { e: { ...e, blaetter: { ...(e.blaetter || {}), [b]: n.blatt } } };
+            return n.fehler ? { fehler: n.fehler } : { e: { ...e, blaetter: { ...(e.blaetter || {}), [b]: n.blatt }, ...(b === "K" ? kRundeSetzen(e, n.blatt) : {}) } }; // prettier-ignore
         }
         const x = neu(b, ev.zeile, frisch ? jetzt : e.aufgabe, frisch);
         // (werk 7) der Ruf beim Namen über ein fehlendes Blatt: die Weigerung ist die Antwort, der Stand bleibt
@@ -515,7 +545,9 @@ function schrittFortRoh(e, ev, jetzt, dauern, macher = false) {
             const n = blattNorm(b, ev.blatt);
             if (n.fehler) return { fehler: n.fehler };
             x.blaetter = { ...x.blaetter, [b]: n.blatt };
+            if (b === "K") Object.assign(x, kRundeSetzen(frisch ? null : e, n.blatt));
         }
+        if (b === "R" && x.kRunden) x.zugSeitK = true; // das Wort R nach einem K ist die nächste Runde wie ein Zug
         return { e: x };
     }
     // die Art eines Akts (fluss 31): ihre Zeit steht (`letzt`, PROZESS) und sie SETZT den Buchstaben (SCHRITT.abgeleitet) — I nur in „?“
@@ -721,7 +753,7 @@ function schrittBild(map, dauern, jetzt, je = {}, briefe = {}, warten = {}) {
         // Kontakt (der Wächter zählt ihn als Regung: wer liest oder plant, hat noch kein Buch offen und steht doch als Arbeiter)
         // `fehlt` die fälligen Blätter ohne Blatt (`blattFehlt`), `ort` Zeile 5 seines Briefs ("" = Brief ohne fünf Zeilen, fehlt = kein Brief)
         const br = briefVon(briefe, autor);
-        o[autor] = { buchstabe: e.buchstabe, zeile, seitSchritt: Math.round(im / 1000), seitAufgabe: Math.round((jetzt - e.aufgabe) / 1000), versuche: e.versuche || 0, lang, alt: lang, prozess, verlauf: e.verlauf || "", blaetter: e.blaetter || {}, stufen: stufenJetzt(e, jetzt), fehlt: /\d$/.test(autor) ? blattFehlt(e) : "", ...(br && !br.fremd ? { ort: (br.fuenf && br.ort) || "" } : {}), kontakt: kontaktVon(e, je, autor), tuer: tuerSumme(e, jetzt), ...(e.baum ? { baum: e.baum } : {}), schrittUm: e.seit, aufgabeUm: e.aufgabe, kachel: kachelStufe(e, jetzt, (warten && (warten[autor] || warten["*"])) || null) }; // prettier-ignore
+        o[autor] = { buchstabe: e.buchstabe, zeile, seitSchritt: Math.round(im / 1000), seitAufgabe: Math.round((jetzt - e.aufgabe) / 1000), versuche: e.versuche || 0, lang, alt: lang, prozess, verlauf: e.verlauf || "", blaetter: e.blaetter || {}, stufen: stufenJetzt(e, jetzt), fehlt: /\d$/.test(autor) ? blattFehlt(e) : "", ...(br && !br.fremd ? { ort: (br.fuenf && br.ort) || "", werktisch: (br.fuenf && br.fuenf.werktisch) || br.studio || "" } : {}), ...(e.kRunden ? { kRunden: e.kRunden } : {}), kontakt: kontaktVon(e, je, autor), tuer: tuerSumme(e, jetzt), ...(e.baum ? { baum: e.baum } : {}), schrittUm: e.seit, aufgabeUm: e.aufgabe, kachel: kachelStufe(e, jetzt, (warten && (warten[autor] || warten["*"])) || null) }; // prettier-ignore
     }
     return o;
 }
@@ -948,6 +980,23 @@ function schrittSelbsttest() {
     zp("p3", { art: "tausch" });
     const pw3 = praesentWort("p3", schrittBild(pm, {}, t, {}, brief).p3, "RADEON");
     if (vorP || !pw || pw.an.join() !== "koordinator@RADEON" || !/^ZWISCHENPRÄSENTATION p1 → R \(IPER\) · Ort „Markt Daetert p95 71,6 → ≤ 33 ms“ · I 1 M · 1 W: Bild je Buch → ≤ 33 ms · P Pfad 2 aus 2 Kombinationen: Takt = nach Budget · E I 27 ↔ II 12/.test(pw.text) || pw.um !== praesentWort("p1", schrittBild(pm, {}, t + 60e3, {}, brief).p1, "RADEON").um) f.push(`die Zwischenpräsentation: ${JSON.stringify([vorP, pw])}`); // prettier-ignore
+    // (netz1) DIE RUNDEN: K1 außer Soll → A verweigert „Runde 2: R“; ein Zug, K2 → „Runde 3“; ein K ohne Zug ersetzt die Runde; nach K3
+    // geht A mit dem Rest; „<=“ und „->“ bleiben ihr Zeichen
+    {
+        const kb = (n) => ({ zeilen: [["Leiber", "<= 1", "3", String(n)]] });
+        let r = schrittFortRoh({ buchstabe: "R", zeile: "", seit: t, aufgabe: t, versuche: 0, an: [], verlauf: "IPER", blaetter: {} }, { buchstabe: "K", zeile: "k", blatt: kb(3) }, t, {}).e; // prettier-ignore
+        const w1 = rundeWeiter(r);
+        r = schrittFortRoh(r, { buchstabe: "K", zeile: "k", blatt: kb(2) }, t, {}).e; // ohne Zug: dieselbe Runde
+        const n1 = r.kRunden.length;
+        r = schrittFortRoh(r, { zug: false }, t, {}).e;
+        r = schrittFortRoh(r, { buchstabe: "K", zeile: "k", blatt: kb(2) }, t, {}).e;
+        const w2 = rundeWeiter(r);
+        r = schrittFortRoh(schrittFortRoh(r, { art: "tausch" }, t, {}).e, { buchstabe: "K", zeile: "k", blatt: kb(2) }, t, {}).e;
+        const w3 = rundeWeiter(r, ["fehlt: Studio-Bild neben Referenz"]);
+        const gut = rundeWeiter({ blaetter: { K: blattNorm("K", kb(1)).blatt }, kRunden: [1] });
+        if (!w1 || !/^Runde 2: R — Leiber 3 \(Soll ≤ 1\)/.test(w1.text) || n1 !== 1 || !w2 || !/^Runde 3: R/.test(w2.text) || !w3 || w3.weiter || r.kRunden.length !== 3 || w3.rest.length !== 2 || gut !== null) f.push(`die Runden: ${JSON.stringify([w1, n1, w2, w3, gut])}`); // prettier-ignore
+        if (blattNorm("I", blattText("I", "M Kitz | 0 -> <= 1 ; Q Clutton-Brock 1982 | 8 Wochen").roh).blatt.zeilen[0][2] !== "0 → ≤ 1") f.push("„<=“ und „->“ verlieren ihr Zeichen im Blatt"); // prettier-ignore
+    }
     // (netz1) mit der Mappe trägt das Wort ihren Pfad und die Summen — die gekürzten Zeilen der Blätter fallen
     const pwm = praesentWort("p1", schrittBild(pm, {}, t + 5e3, {}, brief).p1, "RADEON", "C:\\m\\p1-mappe.html");
     if (!pwm || !/ · I 1 M · 1 W · P Pfad 2 aus 2 Kombinationen · E I 27 ↔ II 12 · Mappe C:\/m\/p1-mappe\.html — frag nach/.test(pwm.text) || /Bild je Buch/.test(pwm.text)) f.push(`die Präsentation mit Mappe: ${pwm && pwm.text}`); // prettier-ignore
@@ -1124,4 +1173,4 @@ function geraetWeckSelbsttest(m = null) {
     return f;
 }
 
-module.exports = { REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, geraetKachel, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme }; // prettier-ignore
+module.exports = { REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, geraetKachel, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, rundeWeiter, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme }; // prettier-ignore

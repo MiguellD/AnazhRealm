@@ -11554,6 +11554,13 @@ async function landeBefehl() {
         const nein = halterNein("lande", zug);
         if (nein) rot(nein);
     }
+    // DIE NÄCHSTE RUNDE STATT DER LANDUNG (netz1, scripts/lib/schritt.cjs `rundeWeiter`): steht das Soll-Ist nicht ganz im Soll oder trägt
+    // die Mappe rote Zeilen, ist die Antwort die nächste Runde — erst nach K3 landet der Kopf mit dem Rest offen beim Namen
+    if (/\d$/.test(String(autor))) {
+        const r = await rundeNein(autor, Number(gitRuf("config", "--get", "werkbank.welt").stdout.trim()) || PORT);
+        if (r && r.weiter) rot(`lande verweigert — ${r.text}`);
+        if (r) console.log(`LANDE · RUNDE ${r.runde} von 3 vorbei — der Kopf landet, offen beim Namen: ${r.rest.join(" · ")}`);
+    }
     if (index) {
         console.log(index);
         const c = datF ? gs("commit", "-q", "-F", datF) : gs("commit", "-q", "-m", betreff);
@@ -18238,6 +18245,21 @@ const buchVon = (d, manifest) => {
 // DAS AUSCHECKEN IM MOMENT DER TAT (netz1, scripts/lib/wort.cjs `halterVon`): die Dateien einer Tat (`tausch`, `lande`) gegen das Wunden-Blatt
 // des Geräts (seine Bäume und die Arbeiter der Geräte im Raum) — der Satz der Verweigerung oder null; der Halter hört es im selben Augenblick
 // als Wort (Perforce: „also opened by“ steht bei beiden)
+// DIE RUNDE DES MACHERS (scripts/lib/schritt.cjs `rundeWeiter`): sein Stand an der Tür und die roten Zeilen seiner Mappe (ohne die, die A
+// selbst erst bringt: Karte, Lehre; ohne die Soll-Ist-Zeile, ihre Zahlen nennt die Runde selbst) → null | { weiter, text } | { rest }
+async function rundeNein(autor, tuer) {
+    const S = require("./lib/schritt.cjs");
+    const M = require("./lib/mappe.cjs");
+    const s = ((await werkbankRuf(tuer, "/akt").catch(() => ({}))) || {}).schritte?.[autor];
+    if (!s) return null;
+    let rot = [];
+    try {
+        const o = M.mappeOrdner(root);
+        const dateien = fs.existsSync(o) ? fs.readdirSync(o).filter((n) => n.startsWith(`${autor}-`)).map((n) => ({ pfad: path.join(o, n), ms: fs.statSync(path.join(o, n)).mtimeMs })) : []; // prettier-ignore
+        rot = M.mappeSoll(s, M.mappeBilder(s, dateien)).filter((z) => !z.ok && !/^(A Karte|LEHRE|K Soll-Ist)/.test(z.soll)).map((z) => `fehlt: ${z.soll}`); // prettier-ignore
+    } catch {}
+    return S.rundeWeiter(s, rot);
+}
 function halterNein(tat, dateien) {
     const manifest = jsonLesen("cores.manifest.json");
     const h = WL().halterVon(werkJson(WERK_WUNDEN), path.resolve(root), dateien.map((d) => ({ d, buch: buchVon(d, manifest) })), Date.now(), WUNDE_STILL_MS); // prettier-ignore
@@ -19890,6 +19912,13 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // der Buchstabe urteilt beim Rufer, vor jeder Tür (werk 8; Fund Radeon 7.12. 08:06: ohne Argument fragte der Ruf die Tür und stürzte
         // mit Stapel ab — „schritt: weder Buchstabe noch Zug noch Landung“)
         if (!/^[IPERKA]$/i.test(String(a[0] || ""))) throw new Absage(`schritt: ${a[0] ? `„${a[0]}“ ist kein Buchstabe` : "der Buchstabe fehlt"} — einer von I P E R K A, dann die Zeile`, { hilfe: [hilfeZu("schritt"), ...Object.entries(S.BLATT_FORM).map(([b, f]) => `  --blatt ${b}: "${f}"`)].join("\n") }); // prettier-ignore
+        // DER FREIE SPRUNG K → A FÄLLT (netz1, `rundeWeiter`): A nach einem Soll-Ist außer Soll oder mit roten Zeilen der Mappe ist die nächste
+        // Runde (R2 · K2 · R3 · K3); erst nach K3 geht A, der Rest steht offen beim Namen
+        if (String(a[0]).toUpperCase() === "A" && /\d$/.test(autor)) {
+            const r = await rundeNein(autor, tuer);
+            if (r && r.weiter) throw new Absage(`schritt A verweigert — ${r.text}`, { hilfe: "" });
+            if (r) console.log(`RUNDE ${r.runde} von 3 vorbei — A geht, offen beim Namen: ${r.rest.join(" · ")}`);
+        }
         // DAS BLATT DES SCHRITTS (`--blatt <datei.json | {…}>`, scripts/lib/schritt.cjs BLATT): I Pflichtenheft · P Morphkasten · E Nutzwert
         // · K Soll-Ist als Daten — die Tür normt es, die Kachel des Machers zeichnet es an jedem Gerät
         const blattArg = opt("--blatt", null);

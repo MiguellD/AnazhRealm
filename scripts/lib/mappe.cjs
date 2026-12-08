@@ -47,6 +47,9 @@ function mappeSoll(s, bilder = []) {
         ["P Morphkasten mit Pfad", B.P && B.P.summe, !!B.P],
         ["E Nutzwert Σ G × E", B.E && B.E.summe, !!B.E],
         ["K Soll-Ist, jede Zahl im Soll", B.K && `${B.K.summe}${kRot ? ` · ${kRot} rot` : ""}`, !!B.K && !kRot],
+        // DER WERKTISCH (netz1 8.12.; nah1 wählte im Morphkasten „Welt 4496“ als Tausch-Ort, der Brief nannte ein Studio — es stand grün):
+        // Zeile 2 des Briefs ↔ die gewählte Lösung der Teilfunktion „Tausch-Ort · Werktisch · Ort“
+        werktischZeile(s, B.P),
         ["Studio-Bild neben Referenz", studio && studio.name, !!studio],
         ["A Karte: Referenz · vorher · nachher · Sicht", B.A && `${(B.A.bilder || []).length} Bilder · ${B.A.summe}`, !!B.A && (B.A.bilder || []).length === 4],
         ["LEHRE · UMWEG · QUELLE · GRIFF", B.A && ["LEHRE", ...Object.keys(R).map((k) => k.toUpperCase())].join(" · "), !!B.A && Object.keys(R).length === 3],
@@ -54,6 +57,28 @@ function mappeSoll(s, bilder = []) {
     return z.map(([soll, ist, ok]) => ({ soll, ist: ist ? String(ist) : "fehlt", ok: !!ok }));
 }
 
+// (rein) Werktisch aus dem Brief ↔ gewählter Tausch-Ort im Morphkasten → [Soll, Ist, ok]: grün, wenn der Brief „ohne Studio: …“ sagt oder
+// die gewählte Lösung das Studio des Briefs (oder „Studio“) nennt
+function werktischZeile(s, P) {
+    const wt = String((s && s.werktisch) || "").replace(/\s+/g, " ").trim();
+    const i = P ? (P.zeilen || []).findIndex((z) => /tausch-?ort|werktisch|\bort\b/i.test(String(z[0]))) : -1;
+    const j = i >= 0 ? ((P.mark || []).find((m) => m[0] === i) || [])[1] : null;
+    const gewaehlt = i >= 0 && j != null ? String(P.zeilen[i][j] || "") : "";
+    const studio = (/worlds\/([\w-]+)/.exec(wt) || [])[1];
+    const ok = !!gewaehlt && (/ohne Studio/i.test(wt) || /studio/i.test(gewaehlt) || (!!studio && gewaehlt.includes(studio)));
+    return [`Werktisch aus dem Brief (${wt.slice(0, 90) || "kein Brief"}) ↔ Tausch-Ort im Morphkasten`, gewaehlt || (P ? "kein Tausch-Ort im Morphkasten" : ""), ok]; // prettier-ignore
+}
+// (rein) DAS SOLL-IST JE RUNDE: Größe · Soll · vorher · K1 · K2 · K3 (je Runde ihr „nachher“, grün im Soll, rot daneben)
+function rundenTabelle(K, runden) {
+    const { sollErfuellt } = require("./schritt.cjs");
+    const R = runden && runden.length ? runden : [K];
+    const kopf = `<tr><th>Größe</th><th>Soll</th><th>vorher</th>${R.map((_, i) => `<th>K${i + 1}</th>`).join("")}</tr>`;
+    const zeilen = (K.zeilen || []).map((z) => {
+        const je = R.map((r) => ((r.zeilen || []).find((x) => x[0] === z[0]) || [])[3]);
+        return `<tr><td>${esc(z[0])}</td><td>${esc(z[1])}</td><td>${esc(z[2])}</td>${je.map((v) => { const o = v == null ? null : sollErfuellt(z[1], v); return `<td class="${o === true ? "gut" : o === false ? "rot" : ""}">${esc(v == null ? "—" : v)}</td>`; }).join("")}</tr>`; // prettier-ignore
+    });
+    return `<table>${kopf}${zeilen.join("")}</table>`;
+}
 // (rein) ein Blatt als Tabelle: Kopf, Zeilen, grüne (`mark`) und rote (`rot`) Zellen — so, wie die Kachel es zeichnet
 function blattTabelle(b) {
     const hat = (L, i, j) => (L || []).some((m) => m && m[0] === i && m[1] === j);
@@ -72,7 +97,9 @@ function mappeHtml(autor, s, { bilder = [], soll = mappeSoll(s, bilder), ordner 
         const x = B[b];
         if (!x) return `<section><h2>${b} · ${name[b]}</h2><p class="rot">fehlt</p></section>`;
         const unter = b === "I" && x.quelle ? `<p>Quelle: ${esc(x.quelle.join(" | "))}${x.referenz ? ` · Referenz ${esc(x.referenz)}` : ""}</p>` : "";
-        return `<section><h2>${b} · ${name[b]} <small>${esc(x.summe || "")}</small></h2>${blattTabelle(x)}${unter}</section>`;
+        const runden = b === "K" ? (s && s.kRunden) || [] : [];
+        const sum = b === "K" && runden.length ? `Runde ${runden.length} von 3 · ${x.summe || ""}` : x.summe || "";
+        return `<section><h2>${b} · ${name[b]} <small>${esc(sum)}</small></h2>${b === "K" ? rundenTabelle(x, runden) : blattTabelle(x)}${unter}</section>`; // prettier-ignore
     };
     const fehl = soll.filter((z) => !z.ok).length;
     return `<!doctype html><html><head><meta charset="utf-8"><title>Mappe ${esc(autor)}</title><style>
@@ -117,11 +144,19 @@ function mappeSelbsttest() {
     if (bilder.map((b) => b.name).join() !== "n1-studio-neben.jpg,n1-vorher.png") f.push(`Bilder: ${bilder.map((b) => b.name)} (die Mappe nie, neueste zuerst)`);
     const soll = mappeSoll(s, bilder);
     const rot = soll.filter((z) => !z.ok).map((z) => z.soll.split(" ")[0]);
-    if (rot.join() !== "Ort,P,K,A,LEHRE") f.push(`Soll ↔ Ist ROT: ${rot} (Soll Ort,P,K,A,LEHRE — fehlend und das rote Soll-Ist, das Studio-Bild steht)`);
+    if (rot.join() !== "Ort,P,K,Werktisch,A,LEHRE") f.push(`Soll ↔ Ist ROT: ${rot} (Soll Ort,P,K,Werktisch,A,LEHRE — fehlend und das rote Soll-Ist, das Studio-Bild steht)`);
     const h = mappeHtml("n1", s, { bilder, soll, ordner: "/b", jetzt: 0 });
     if (!/<td class="gut">420<\/td>/.test(h) || !/<td class="rot">2<\/td>/.test(h)) f.push("die Tabellen tragen nicht Σ G × E (Sieger grün) und das Soll-Ist (rot je Zahl)");
     if (/<script>/.test(h)) f.push("die Seite trägt eine Zeile des Machers roh (Winkel)");
     if (!/P · Morphkasten<\/h2><p class="rot">fehlt/.test(h)) f.push("ein fehlendes Blatt steht nicht ROT");
+    // die Runden als Spalten: K1 rot, K2 im Soll; der Werktisch „worlds/x“ ↔ gewählt „Welt 4496“ steht rot, „Studio x“ grün
+    const K2 = S.blattNorm("K", S.blattText("K", "Neustarts | ≤ 0 | 1 | 0").roh).blatt;
+    const K1 = S.blattNorm("K", S.blattText("K", "Neustarts | ≤ 0 | 1 | 2").roh).blatt;
+    const hr = mappeHtml("n1", { ...s, blaetter: { ...s.blaetter, K: K2 }, kRunden: [K1, K2] }, { bilder: [], ordner: "/b", jetzt: 0 });
+    if (!/<th>K1<\/th><th>K2<\/th>/.test(hr) || !/<td class="rot">2<\/td><td class="gut">0<\/td>/.test(hr) || !/Runde 2 von 3/.test(hr)) f.push("die Runden stehen nicht als Spalten K1 · K2 mit Urteil je Zahl");
+    const P = (stern) => S.blattNorm("P", S.blattText("P", `Tausch-Ort | ${stern ? "*" : ""}Studio x | ${stern ? "" : "*"}Welt 4496`).roh).blatt;
+    const wt = (p) => werktischZeile({ werktisch: "2. WERKTISCH: worlds/x neben der Referenz" }, p)[2];
+    if (wt(P(false)) !== false || wt(P(true)) !== true) f.push(`Werktisch ↔ Tausch-Ort: Welt ${wt(P(false))}, Studio ${wt(P(true))} (Soll false, true)`);
     return f;
 }
 

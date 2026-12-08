@@ -67,7 +67,10 @@ bis das Werk neben der Referenz das Wort der Sprosse trägt → EIN Zug in die g
 (Strömung, Banner, `schirm`) → R1 (heilen) → K1 (Soll-Ist) → R2 → K2 → R3 → K3. Grün in einem K: `lande`, ohne Wort an den
 Koordinator. Nach K3 noch rot: zurücktauschen, das Rot mit Zahl und Täter ins Blatt, `schritt A`, enden. Zwischen R1 und K3 fragst
 du niemanden („dein Wort entscheidet“ ist der Rückfall) — du entscheidest selbst; den Koordinator brauchst du nur für Spieler-Ort
-und Neu-Laden. Die Tür zählt die Runde ohne Ruf (der erste Tausch nach E ist R1, jeder weitere die nächste Runde).
+und Neu-Laden. Die Tür zählt die Runde ohne Ruf (der erste Tausch nach E ist R1, jeder weitere die nächste Runde). Den freien
+Sprung K → A gibt es nicht: steht ein Soll-Ist nicht ganz im Soll oder trägt deine Mappe rote Zeilen, antworten `schritt A` und
+`lande` mit der nächsten Runde („Runde 2: R — …“); jedes neue K-Blatt nach einem Zug ist K2, K3 — erst nach K3 geht A, der Rest
+steht offen beim Namen in der Mappe.
 
 **EIN NERV IST EIN ZEUGE, KEIN RICHTER** (Schöpfer 7.12. ≈ 18:30: „sofern ein Nerv falsch feuert iteriert er dem Nerv zuliebe, oder
 merkt er wen der närv kälte mit hitze verwechselt … immer wieder deckel oder falsche banden“): Richter sind das Gesetz, die Referenz
