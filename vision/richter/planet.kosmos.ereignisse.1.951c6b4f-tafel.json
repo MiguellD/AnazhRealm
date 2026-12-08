@@ -1,0 +1,66 @@
+{
+ "leiter": "planet.kosmos.ereignisse",
+ "sprosse": 1,
+ "sha": "951c6b4facfddc260a732ec678e23f58f62182f9",
+ "datum": "2026-12-08T05:12:48.765Z",
+ "soll": "5–10 je Stunde am dunklen Himmel; Spurlängen gegen Meteor-Kamera-Netze ±30 %",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "GRÜN planet.kosmos.ereignisse S1: stunde_dunklen_himmel_min 6.28 (≥ 5) · stunde_dunklen_himmel_max 6.28 (≤ 10) · spurlaengen_meteor_kamera_netze_abw_pct 20.61 (≤ 30) · am Ort -1168,-647",
+    "urteil": "GRÜN"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: foundry 9, zeichnung 5, wesen 8, spielZeit 13093 s)",
+    "fenster": {
+     "bild_p95_ms": 275.02,
+     "bild_max_ms": 15236.34,
+     "bilder": 727,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: foundry 9, zeichnung 5, wesen 8, spielZeit 13093 s)",
+     "brach": [
+      "Welt steht nicht (offen: foundry 9, zeichnung 5, wesen 8, spielZeit 13093 s)",
+      "der Ring trägt nur 55.6 s (der Ring ist voll)",
+      "Akt 901592 folge · lesen",
+      "Akt 901591 folge · lesen",
+      "Akt 846 folge · tausch"
+     ],
+     "vram_mb": 345.2,
+     "heap_mb": 1388.4
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "planet.kosmos.ereignisse.1.951c6b4f-gtx-f412ba22-h03.json"
+  ],
+  "koepfe": [
+   "951c6b4facfddc260a732ec678e23f58f62182f9"
+  ],
+  "richter": "acdb416b39d1",
+  "orte": [
+   "anazh-realm-seed"
+  ],
+  "raum": "welt",
+  "schlechtester": {
+   "stunde_dunklen_himmel_min": {
+    "wert": 6.28,
+    "ort": "anazh-realm-seed"
+   },
+   "stunde_dunklen_himmel_max": {
+    "wert": 6.28,
+    "ort": "anazh-realm-seed"
+   },
+   "spurlaengen_meteor_kamera_netze_abw_pct": {
+    "wert": 20.61,
+    "ort": "anazh-realm-seed"
+   }
+  },
+  "akten": 56,
+  "art": "GRÜN",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
