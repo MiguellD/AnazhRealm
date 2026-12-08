@@ -2212,7 +2212,8 @@
     }
 
     // DIE TEMPERATUR (stoffe.K3, Wetter H4): die Luft an der Höhe y in °C — EINE reine Funktion aus der Höhe über dem Meer,
-    // der Saison (`saison`, die Phase der Welt: Sommer-Mitte 0,375, Winter-Mitte 0,875) und der Uhr (`uhr`, Mittag 0,5).
+    // der Saison (`saison`, die Phase der Welt: 0 die Gleiche des Frühlings, der Gipfel der Luft `sommerPhase` 0,329) und der Uhr
+    // (`uhr`, Mittag 0,5).
     // Das Klima ist gemäßigt-kontinental: im Tagesmittel am Meer 18 °C im Sommer, −4 °C im Winter, der Tagesgang ±5 °C, am
     // wärmsten um 15 Uhr. Die Höhe kühlt mit dem Gradienten, der die Null-Grad-Linie des Sommer-Mittels auf die Mitte der
     // SCHNEEGRENZE legt: wo der Schnee liegt, ist es kalt (die Welt staucht die Höhe — ihre 160 m tragen, was in den Alpen
@@ -2224,10 +2225,17 @@
     // DAS FELD IN WELLEN (`temperaturFeld`): an der Höhe y das Mittel, die Kühlung der Höhe und je Welle (Jahr, Tag) die
     // Amplitude, der Gipfel und die Verspätung nach dem Tiefpass — `temperaturAus` wertet es zu Saison und Uhr aus
     // (`temperatur` = beides, bit-gleich zur Formel vor stoffe.K3-2), das Eis integriert seine Jahres-Welle geschlossen.
+    // DER GIPFEL DES JAHRS (`sommerPhase`): das Land folgt der Sonne mit einer Verspätung — Stine, Huybers & Fung 2009 (Nature
+    // 457, 435): die Jahres-Welle der Luft über Land liegt im Mittel 29 Tage (σ 6) hinter der Einstrahlung, über dem Meer 56. Die
+    // Phase 0 ist die Gleiche des Frühlings (20. März), die Sonnwende 0,25 (welt-licht `sonnenLauf`): der Gipfel steht am 20. Juli,
+    // der Tiefpunkt am 18. Januar. Bis schnee1 stand er auf der Mitte der Saison-Worte (0,375, der 5. August: 46 Tage, zwischen Land
+    // und Meer) — der Frühsommer lag um 16 Tage zu kalt, die Schneelinie des 7. Juni 20 m zu tief, die Wiese der Herde weiß.
     const TEMPERATUR = Object.freeze({
         sommer: 18,
         winter: -4,
-        sommerPhase: 0.375,
+        get sommerPhase() {
+            return 0.25 + 29 / this.jahrTage;
+        },
         tagAmp: 5,
         tagGipfel: 0.625,
         // DAS JAHR liest der Planet (E5, einheit5: planet-core `PLANET_ERDE.jahrTage`, das Gemeinjahr 365 d; Band das tropische Jahr
@@ -2467,6 +2475,12 @@
     function schneeVersatz(L, saison, feldAt) {
         const weg = schneeLinie(L, saison, feldAt) - schneeLinie(L, ortDer(L).klimaHeute.sommerPhase, feldAt);
         return Math.round(weg / SCHMELZE.stufe) * SCHMELZE.stufe;
+    }
+    // DIE LINIE ÜBER DAS JAHR (`schneeJahr`, schnee1): je Saison-Phase die Schneelinie in m über dem Meer — dieselbe `schneeLinie`,
+    // keine zweite Rechnung. Leser: der Jahreszeiten-Vertrag (scripts/diag-planet.cjs `ort.jahreszeit`) und das Studio des Geländes.
+    function schneeJahr(L, phasen, feldAt) {
+        const wl = Number.isFinite(L.waterLevel) ? L.waterLevel : (L.baseHeight || 0) - GRUND.meerUnterBasis;
+        return phasen.map((p) => schneeLinie(L, p, feldAt) - wl);
     }
 
     // DIE SCHNEE-DECKE MIT TIEFE (wetter.K4): der Pegel als Schicht — die Höhe der weichen Decke über ihrem Grund in Metern, eine
@@ -12386,6 +12400,7 @@
         schneePegel: schneePegel,
         schneeLinie: schneeLinie,
         schneeVersatz: schneeVersatz,
+        schneeJahr: schneeJahr,
         DECKE: DECKE,
         schneeTiefe: schneeTiefe,
         schneeTritt: schneeTritt,

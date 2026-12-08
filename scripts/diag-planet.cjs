@@ -1985,9 +1985,14 @@ function saatWelle1(Q, samen) { // c3 über 40 000 Adressen, c6 über das Gitter
   return Object.assign(r, { N: NW, endsee: wEnd / wLand, trocken: (tEnd / wEnd) / (tExo / (wLand - wEnd)), abflussKm3a: qMeer / 1e9, kreise });
 }
 const JZ_SAMEN = ['anazh-realm-seed', 'erde-01', '7', '42'], JZ_PLAENE = new Map();
+const JZ_FRUEH = 79 / 365, JZ_PHASEN = [['Winter', 0.83], ['Frühling', 0.125], ['Frühsommer', JZ_FRUEH], ['Gipfel', 0.25 + 29 / 365], ['Herbst', 0.5]];
 function jahreszeit(Q, og, ortVon) { // ortVon (Selbsttest): der gepflanzte Täter an der Stelle von planetOrt
   require(path.join(__dirname, '..', 'gelaende-core.js')); const G = globalThis.__gelaendeCore, RAD = Math.PI / 180, a = ns(), p = {};
-  const F = { land: 0, inv: [], schnee: [], bruch: [], spanneMin: Infinity };
+  const F = { land: 0, inv: [], schnee: [], frueh: [], bruch: [], spanneMin: Infinity };
+  // DER GIPFEL UND DIE LINIE ÜBER DAS JAHR (schnee1): der Gipfel der Luft der Heimat in Tagen nach der Sonnwende (Phase 0,25) im Band
+  // 23–35 d (Stine, Huybers & Fung 2009, Nature 457: Land 29 ± 6 d) und die Schneelinie der Heimat je Jahreszeit (gelaende-core `schneeJahr`)
+  const kh = og.klimaHeute; F.gipfelTage = (kh.sommerPhase - 0.25) * kh.jahrTage;
+  F.kurve = G.schneeJahr({ waterLevel: 0, ort: og }, JZ_PHASEN.map(p => p[1]));
   for (const s of JZ_SAMEN) {
     const key = Q.VERSION + '|' + s; if (!JZ_PLAENE.has(key)) JZ_PLAENE.set(key, Q.planetPlan(s, Q.PLANET_ERDE));   // der Plan des Spiels (voxel-worker `planetPlanVon`)
     const S = Q.planetScheibe(JZ_PLAENE.get(key), 0);
@@ -2003,14 +2008,20 @@ function jahreszeit(Q, og, ortVon) { // ortVon (Selbsttest): der gepflanzte Tät
       if (K.sommer - K.winter < F.spanneMin) F.spanneMin = K.sommer - K.winter;
       if (K.sommer < K.winter) F.inv.push(T);
       if (tOrt > 10 && G.schneePegel({ waterLevel: 0, ort: O }, y, K.sommerPhase) >= G.SCHMELZE.deckt) F.schnee.push(T + ' (am Ort ' + tOrt.toFixed(1) + ' °C auf ' + y.toFixed(0) + ' m)');
+      // der Frühsommer des Orts (DWD 27. Mai – 18. Juni, Mitte Tag 79 nach der Gleiche; auf der Südhalbkugel um sein halbes Jahr verschoben):
+      // wo der Sommer am Ort über 10 °C steigt (kein Tundra-Klima, Köppen), liegt dann kein Schnee
+      const frueh = (((JZ_FRUEH + K.sommerPhase - kh.sommerPhase) % 1) + 1) % 1;
+      if (tOrt > 10 && G.schneePegel({ waterLevel: 0, ort: O }, y, frueh) >= G.SCHMELZE.deckt) F.frueh.push(T + ' (am Ort ' + tOrt.toFixed(1) + ' °C auf ' + y.toFixed(0) + ' m)');
     }
   }
   F.s = (ns() - a) / 1e9; return F;
 }
 function jahreszeitZeile(zeile, F) {
   const nenn = (l) => l.length + (l.length ? ' (' + l.slice(0, 3).join(' · ') + (l.length > 3 ? ' · …' : '') + ')' : '');
-  zeile('ort.jahreszeit', F.inv.length + F.schnee.length + F.bruch.length === 0, 'von ' + F.land + ' Land-Zielen (' + JZ_SAMEN.join(', ') + '; 4° × 10°): Sommer < Winter ' + nenn(F.inv) + ' · Schnee zur Sommer-Mitte bei > 10 °C am Ort ' + nenn(F.schnee) +
-    (F.bruch.length ? ' · vom Ort-Gesetz abgelehnt ' + nenn(F.bruch) : '') + ' · kleinste Spanne ' + F.spanneMin.toFixed(3) + ' K · ' + F.s.toFixed(1) + ' s', '0 · 0 (Jahreszeiten-Vertrag)');
+  const gipfelOk = F.gipfelTage >= 23 && F.gipfelTage <= 35;
+  zeile('ort.jahreszeit', gipfelOk && F.inv.length + F.schnee.length + F.frueh.length + F.bruch.length === 0, 'Gipfel der Luft ' + F.gipfelTage.toFixed(1) + ' d nach der Sonnwende · Schneelinie der Heimat (m ü. M.) ' + JZ_PHASEN.map((p, i) => p[0] + ' ' + F.kurve[i].toFixed(1)).join(' · ') +
+    ' · von ' + F.land + ' Land-Zielen (' + JZ_SAMEN.join(', ') + '; 4° × 10°): Sommer < Winter ' + nenn(F.inv) + ' · Schnee zur Sommer-Mitte bei > 10 °C am Ort ' + nenn(F.schnee) + ' · im Frühsommer ' + nenn(F.frueh) +
+    (F.bruch.length ? ' · vom Ort-Gesetz abgelehnt ' + nenn(F.bruch) : '') + ' · kleinste Spanne ' + F.spanneMin.toFixed(3) + ' K · ' + F.s.toFixed(1) + ' s', 'Gipfel 23–35 d (Stine 2009) · 0 · 0 · 0 (Jahreszeiten-Vertrag)');
 }
 function welle1(Q, text) {
   const U = [], zeile = (name, ok, wert, schwelle) => U.push({ name, urteil: ok ? 'GRÜN' : 'ROT', wert, schwelle }), pc = (v) => (100 * v).toFixed(1) + ' %';
@@ -2062,6 +2073,9 @@ function welle1Selbsttest(zeile) { // der Kern vor der Welle macht jede Welle-1-
   let B; try { B = basisKern(); } catch (e) { zeile('welle1.basis', false, 'Kern ' + WELLE1_BASIS + ' nicht lesbar aus git: ' + e.message.split('\n')[0]); return; }
   // dazu der Schätzer von kosten.platten/radius (G3, 19.11.): main trug +82 % und 1,382 (Zweig zensus-planet, vision/planet: bahnen), an ihm muss er ROT stehen
   for (const u of [...welle1(B.Q, B.text), ...kostenWasser(B.Q), ...kostenSkala(B.Q)]) if (u.name !== 'ort.jahreszeit') zeile(u.name + ' feuert', u.urteil === 'ROT', 'Kern ' + WELLE1_BASIS + ' (' + B.Q.VERSION + '): ' + u.wert);
+  jahreszeitSelbsttest(zeile);
+}
+function jahreszeitSelbsttest(zeile) {
   // ort.jahreszeit: der Kern vor der Welle hält den Vertrag an diesen vier Samen (Rest-Spanne seiner Anker ≤ 0) — gepflanzt werden die
   // Täter selbst. (1) die Spanne gedreht: Heimat + Δ trägt Sommer und Winter getauscht bei gleicher Phase. (2) das Δ am Namen, die
   // Regel bis h2-10: Sommer − Sommer, Winter − Winter, die Phase nach der Halbkugel — die Rest-Spanne des Ankers zieht in den Tropen
@@ -2075,6 +2089,9 @@ function welle1Selbsttest(zeile) { // der Kern vor der Welle macht jede Welle-1-
   const u1 = rot(jahreszeit(P, og, gedreht)), u2 = rot(jahreszeit(P, og, amNamen));
   zeile('ort.jahreszeit feuert', !u1.ok, 'gepflanzt: die Spanne des Jahres-Gangs gedreht → ' + u1.wert);
   zeile('ort.jahreszeit nennt', !u2.ok && /Sommer < Winter [1-9]/.test(u2.wert), 'gepflanzt: das Δ am Namen (Sommer − Sommer, die Regel bis h2-10) → ' + u2.wert);
+  // (3) der Gipfel der Luft auf der Mitte der Saison-Worte (0,375 = 5. August, bis schnee1): 46 d nach der Sonnwende, außerhalb des Bands
+  const alt = Object.assign({}, og, { klimaHeute: Object.assign({}, kh, { sommerPhase: 0.375 }) }), u3 = rot(jahreszeit(P, alt));
+  zeile('ort.jahreszeit gipfel', !u3.ok && /Gipfel der Luft 4[5-6]/.test(u3.wert), 'gepflanzt: der Gipfel 0,375 (bis schnee1) → ' + u3.wert.slice(0, 160));
 }
 
 function drucken(titel, U) { console.log('── ' + titel); for (const u of U) console.log((u.urteil + '     ').slice(0, 6) + ' ' + u.name.padEnd(22) + ' ' + u.wert + (u.schwelle ? '   [Schwelle ' + u.schwelle + ']' : '')); }
@@ -2132,6 +2149,7 @@ if (require.main !== module && isMainThread) { /* als Modul geladen: nur Exporte
   else if (argv[0] === '--orte') orteDrucken(argv[1]);
   else if (argv[0] === '--bytes') drucken('Bytes', bytes());
   else if (argv[0] === '--anker') { const selbst = argv.includes('--selftest') || argv.includes('--selbsttest'), a = ns(), U = ankerWand(selbst); drucken('Anker' + (selbst ? ' Selbsttest' : '') + ' · Kern ' + P.VERSION + ' · ' + ((ns() - a) / 1e9).toFixed(1) + ' s', U); if (U.some(u => u.urteil !== 'GRÜN')) process.exit(1); }
+  else if (argv[0] === '--jahreszeit') { const U = []; if (argv.includes('--selbsttest')) jahreszeitSelbsttest((name, ok, wert) => U.push({ name, urteil: ok ? 'GRÜN' : 'ROT', wert })); jahreszeitZeile((name, ok, wert, schwelle) => U.push({ name, urteil: ok ? 'GRÜN' : 'ROT', wert, schwelle }), jahreszeit(P, ortGesetz())); drucken('Jahreszeiten-Vertrag · Kern ' + P.VERSION, U); if (U.some(u => u.urteil !== 'GRÜN')) process.exit(1); }
   else if (argv[0] === '--selftest' || argv[0] === '--selbsttest') { const U = selbsttest(); drucken('Selbsttest', U); if (U.some(u => u.urteil !== 'GRÜN')) process.exit(1); }
   else if (argv.length === 0) { const a = ns(), U = welle1(P, fs.readFileSync(KERN, 'utf8')); drucken('Richter welle1 · Kern ' + P.VERSION + ' · ' + ((ns() - a) / 1e9).toFixed(0) + ' s', U); if (U.some(u => u.urteil !== 'GRÜN')) process.exit(1); }
   else { console.log('diag-planet: (ohne Argument: Richter welle1) | --karte | --karten | --bildsaaten [--schichten a,b] | --richter bau1|bau2|bau3|gesicht|gegner2|ort | --kosten [bau2 <alt-kern.js>] | --bytes | --anker [--selftest] | --selftest (= --selbsttest)'); process.exit(2); }

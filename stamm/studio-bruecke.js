@@ -3785,6 +3785,12 @@ class AnazhRealm_studio_bruecke {
         this._erbgutCache = null;
         this._erdbauGemerkt = false;
         this._fernMemoGen = (this._fernMemoGen | 0) + 1;
+        // DAS JAHR DES BODENS AUS DEM NEUEN BUCH (schnee1): die Schneegrenze, die Tafel des Tritts und der Pegel sind Gedächtnisse des
+        // Buchs (`schneeVersatz`, `schneeTafel`, `pegelSchmelze` über `temperaturFeld`) — ihr Schlüssel trägt Tag, Feld und Meer, nie das
+        // Buch: bis hier trug die Welt nach dem Tausch den Versatz des alten (der Gipfel der Luft 0,375 → 0,329 stand im Bild erst mit
+        // der nächsten Phase). Sie fallen, der Faden bekommt mit dem Stand (`_voxelWorkerSyncWorldgenState`) die des neuen.
+        this._schneeStand = this._schneeTafelStand = this._pegelStand = null;
+        this._schneeVersatzGilt = this._pegelTafelGilt = undefined;
         const betroffen = new Set((urteil && urteil.betroffen) || []);
         // ein unbekannter alter Text (`welt` ohne Glieder) trifft jeden Eingang — nie grün über einer alten Hydrosphäre
         const hydro =
