@@ -2,23 +2,32 @@
  "leiter": "leben.tiere.bewegung",
  "sprosse": 2,
  "sha": "515369a7568467f0233a5f5ee826645874a78d64",
- "datum": "2026-12-08T00:44:51.944Z",
+ "datum": "2026-12-08T01:02:19.335Z",
  "soll": "Fußfall-Diagramm und St = f·A/U aus dem Ausgabe-Bild",
  "geraete": [
   {
    "geraet": "Radeon 890M",
    "richter": {
-    "wert": "ROT leben.tiere.bewegung S2: strouhal_min 0.24 (≥ 0.2) · strouhal_max 0.53 (≤ 0.4) · fussfall_tastgrad_gehen_min 0.72 (≥ 0.5) · am Ort bestand 1,0 · das Soll des Buchs reißt: strouhal_max 0.53 zahl (≤ 0.4)",
+    "wert": "ROT leben.tiere.bewegung S2: strouhal_min 0.36 (≥ 0.2) · strouhal_max 0.53 (≤ 0.4) · fussfall_tastgrad_gehen_min 0.89 (≥ 0.5) · am Ort bestand 1,0 · das Soll des Buchs reißt: strouhal_max 0.53 zahl (≤ 0.4)",
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "der Ring der Bildzeit gab nichts (THREE is not defined)"
+    "bild_p95_ms": 42.57,
+    "bild_max_ms": 110.61,
+    "bilder": 2456,
+    "sekunden": 60,
+    "vram_mb": 204.1,
+    "heap_mb": 537.1,
+    "fenster": {
+     "sauber": true
+    },
+    "quelle": "passiv: der Bild-Zeit-Ring der Welt (60 s, kein Akt, kein Tausch, kein Neu-Laden im Fenster), VRAM und Heap ohne GC — EIN Lese-Akt"
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "leben.tiere.bewegung.2.515369a7-radeon-69e5f24d-h12.json"
+   "leben.tiere.bewegung.2.515369a7-radeon-69e5f24d-h18.json"
   ],
   "koepfe": [
    "515369a7568467f0233a5f5ee826645874a78d64"
@@ -44,7 +53,7 @@
     "ort": "bestand 0,-1"
    }
   },
-  "akten": 25,
+  "akten": 27,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

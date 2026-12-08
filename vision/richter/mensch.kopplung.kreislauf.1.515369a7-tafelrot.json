@@ -2,7 +2,7 @@
  "leiter": "mensch.kopplung.kreislauf",
  "sprosse": 1,
  "sha": "515369a7568467f0233a5f5ee826645874a78d64",
- "datum": "2026-12-08T00:47:08.469Z",
+ "datum": "2026-12-08T01:01:45.779Z",
  "soll": "20 Personen: Mahl bis Feld ≥ 90 %",
  "geraete": [
   {
@@ -12,26 +12,27 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "Welt steht nicht (offen: karten 1, auge 3, spielZeit 31572 s)",
+    "fehlt": "Welt steht nicht (offen: karten 1, auge 2, spielZeit 32409 s)",
     "fenster": {
-     "bild_p95_ms": 30.9,
-     "bild_max_ms": 61.76,
-     "bilder": 2563,
+     "bild_p95_ms": 43.2,
+     "bild_max_ms": 837.87,
+     "bilder": 1937,
      "sekunden": 60,
      "sauber": false,
-     "stehtNicht": "Welt steht nicht (offen: karten 1, auge 3, spielZeit 31572 s)",
+     "stehtNicht": "Welt steht nicht (offen: karten 1, auge 2, spielZeit 32409 s)",
      "brach": [
-      "Welt steht nicht (offen: karten 1, auge 3, spielZeit 31572 s)"
+      "Welt steht nicht (offen: karten 1, auge 2, spielZeit 32409 s)",
+      "Akt 901455 folge · lesen"
      ],
-     "vram_mb": 342.1,
-     "heap_mb": 461.2
+     "vram_mb": 360.3,
+     "heap_mb": 525.5
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.kopplung.kreislauf.1.515369a7-gtx-a2884085-h06.json"
+   "mensch.kopplung.kreislauf.1.515369a7-gtx-a2884085-h12.json"
   ],
   "koepfe": [
    "515369a7568467f0233a5f5ee826645874a78d64"
@@ -50,7 +51,7 @@
     "ort": "594043044"
    }
   },
-  "akten": 766,
+  "akten": 768,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
