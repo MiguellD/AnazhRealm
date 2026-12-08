@@ -80,7 +80,6 @@ class AnazhRealm_kreatur_fauna {
                     kreise[nk++] = v;
                 }
                 if (!(Math.hypot(x - px, y - py, z - pz) < hw)) continue;
-                this._tierStrouhalFlug(c, x, y, z, fliegt ? b.schlag : null, uhr); // leben.tiere.bewegung S2
                 voegel[n++] = v;
             }
         voegel.length = n;
@@ -274,6 +273,19 @@ class AnazhRealm_kreatur_fauna {
             v.schlag = g.schlag;
             v.sitzt = false;
         }
+        // DER SCHLAG IM REISEFLUG (leben.tiere.bewegung#2, tetrapoda `vogelSchlag` · `stImBand`): zieht der Pulk im Tempo des
+        // Schwarms, liegt St = f·A/U seines Gesetzes im Band des Nervs, sonst ein Bruch im selben Bild (EINE Meldung je Schwarm). Das
+        // erste Glied ist der Zeuge des Bilds (`_tierStrouhalFlug`: Takt aus seinem gezeichneten Schlag, Tempo aus seinem Weg). Flucht,
+        // Anflug und Landung reisen nicht (Taylor et al. 2003: das Band gilt dem Reiseflug).
+        if (!leit || leit.modus === "zieht") {
+            const TC = globalThis.__tetrapodaCore;
+            const Ns = TC.stImBand(TC.vogelSchlag(V, tempo).st);
+            if (Ns.bruch && !c._stBruch) {
+                c._stBruch = true; // (EINE Meldung je Schwarm: der Nerv ist ein Zeuge, keine Flut)
+                this._bruchMelden(`TIER-SCHLAG: der Schwarm bei ${x.toFixed(1)},${z.toFixed(1)} reist mit ${tempo.toFixed(1)} m/s bei St ${Ns.st.toFixed(3)}, Band des Nervs ${TC.ST_NERV.join("–")} · Täter: stamm/kreatur-fauna.js _schwarmVerband (tetrapoda vogelSchlag, Buch tiere)`, new Error("strouhal")); // prettier-ignore
+            }
+            if (nah && n > 0) this._tierStrouhalFlug(c, p[0], p[1], p[2], voegel[n0].schlag, uhr); // leben.tiere.bewegung S2
+        } else c._st = null;
         let paare = 0;
         if (fliegt) {
             const K = AnazhRealm._steuerGesetz();
@@ -517,6 +529,12 @@ class AnazhRealm_kreatur_fauna {
                     const ziel = f.ziel || platz;
                     const eilt = !!f.ziel && Math.hypot(ziel.x - f.x, ziel.z - f.z) > 0.5;
                     FG.schritt(f, ziel, this._waterFlowAt(f.x, f.z), eilt, ph, t, h, F);
+                    // DER NERV DES SCHLAGS (tetrapoda `stImBand`): fischSchritt setzt Takt und Ausschlag aus `fischWelle` (f.st)
+                    const Ns = globalThis.__tetrapodaCore.stImBand(f.st);
+                    if (Ns.bruch && !f._stBruch) {
+                        f._stBruch = true; // (EINE Meldung je Fisch)
+                        this._bruchMelden(`TIER-SCHLAG: der Fisch bei ${f.x.toFixed(1)},${f.z.toFixed(1)} schwimmt mit ${f.tempo.toFixed(2)} m/s bei St ${Ns.st.toFixed(3)}, Band des Nervs ${globalThis.__tetrapodaCore.ST_NERV.join("–")} · Täter: stamm/kreatur-fauna.js (tetrapoda fischSchritt · fischWelle, Buch tiere)`, new Error("strouhal")); // prettier-ignore
+                    }
                     this._tierStrouhalSchwimm(f, h); // leben.tiere.bewegung S2
                     // DIE KÖRPERWELLE: EIN Leib je Fisch, seine Phase biegt ihn im Stoff (`_kleintierStoff`, tetrapoda `fischBiege`)
                     const v = liste[n] || (liste[n] = {});
@@ -922,7 +940,11 @@ class AnazhRealm_kreatur_fauna {
         let P = st[feld];
         const FORM = "kreis-2"; // die Gestalt der Felder je Instanz: ein Pool älterer Gestalt (der Tausch hält ihn) baut neu
         // ein Pool ohne die Gestalt seiner Art (der Tausch hält den Pool des alten Buchs) baut neu wie ein voller
-        if (P && (liste.length > P.cap || P.art !== art || P.form !== FORM)) {
+        // … und ein Pool, dessen Stoff nicht der seines Gesetzes ist (der Kern wurde getauscht), baut neu
+        if (
+            P &&
+            (liste.length > P.cap || P.art !== art || P.form !== FORM || P.mesh.material !== this._kleintierStoff(art))
+        ) {
             st.scene.remove(P.mesh);
             this._instanzAbschied(P.mesh);
             P = st[feld] = null;
@@ -1045,9 +1067,16 @@ class AnazhRealm_kreatur_fauna {
     // Gesetzbuchs mit seinen Zahlen (huelle, wellenL); DER VOGEL dreht jede Flügel-Ecke (aTeil ±1) um die Schulter um ±Schlag
     // (fliegend) oder legt den Flügel an die Flanke, die Länge nach hinten, die Tiefe hoch (sitzend). Die Hummel steht starr.
     _kleintierStoff(art) {
-        const memo = (this._kleintierStoffMemo ??= new Map());
+        // DAS GEDÄCHTNIS TRÄGT SEIN GESETZ (tiere2 8.12., Lehre schnee8): der Stoff backt die Zahlen des Kerns (der Takt der Schwingen
+        // `fluegelTaktHz`, das Tempo des Singflugs, die Welle der Forelle) — sein Schlüssel ist der Kern, aus dem er goss; ein Tausch
+        // des Kerns gießt neu, ein Tausch des Buchs nimmt das Gedächtnis fort (ein Feld, kein Register). Bis hier schlug die Amsel nach
+        // dem Tausch des Kerns weiter im alten Takt, bis die Seite neu lud.
+        const kern = globalThis.__tetrapodaCore;
+        if (!this._kleintierStoffMemo || this._kleintierStoffMemo.kern !== kern)
+            this._kleintierStoffMemo = { kern, stoff: {} };
+        const memo = this._kleintierStoffMemo.stoff;
         const schluessel = art + "|kreis-2"; // die Gestalt der Felder (`_kleintierZeichnen` FORM): nie ein Stoff älterer Gestalt (kreis-2: Neigung, Takt)
-        if (memo.has(schluessel)) return memo.get(schluessel);
+        if (memo[schluessel]) return memo[schluessel];
         const T = THREE.TSL;
         const K = AnazhRealm._kleintierArt(art);
         const m = new THREE.MeshStandardNodeMaterial({ color: 0xffffff, roughness: K.G.rau, metalness: 0 });
@@ -1197,7 +1226,7 @@ class AnazhRealm_kreatur_fauna {
             m.userData.kreisU = U;
         }
         const stoff = this._leuchtStoff(m, null);
-        memo.set(schluessel, stoff);
+        memo[schluessel] = stoff;
         return stoff;
     }
     // DIE ARTEN IM BILD (Karte 2 leben.tiere.arten S1, Wort der Station: „≥ 5 Arten im Bild (Klassen-Maske ≥ 200 px) · Spielgang
@@ -1341,33 +1370,45 @@ class AnazhRealm_kreatur_fauna {
         z.weg += (f.tempo || 0) * dt;
         if (z.t < T.fensterS) return;
         const F = AnazhRealm._fischGesetz().F;
-        const h = F.welle.huelle;
-        const A = 2 * F.leib.groesse[2] * (f.mass > 0 ? f.mass : 1) * (h[0] + h[1] + h[2]);
         const U = z.weg / z.t;
+        const A = globalThis.__tetrapodaCore.fischWelle(U, F, f.mass).A; // der Ausschlag des Gesetzes (der gezeichnete Leib)
         if (U >= F.minMs) this._tierZeileSt(f.x, f.z, ((z.d / (T.tau * z.t)) * A) / U);
         z.d = z.t = z.weg = 0;
     }
-    // DIE STROUHAL-ZAHL DES FLIEGERS: je Singflug über fensterS die Nulldurchgänge seines gezeichneten Flügelschlags (zwei je
-    // Schlag; ein Bild, das ihn nicht auflöst — länger als ein Viertel des Schlags der Zeile —, beginnt das Fenster neu), der
-    // Ausschlag Spitze–Spitze der Flügelspitze (2·Länge·sin schlagRad) und sein Weg im Raum
+    // DIE STROUHAL-ZAHL DES REISENDEN FLIEGERS AUS DEM BILD (der Zeuge von tetrapoda `vogelSchlag`): je Schwarm über fensterS
+    // die Nulldurchgänge des GEZEICHNETEN Flügelschlags seines ersten Glieds (der Schlag um die Schulter, 0 die Ebene) — der Takt zählt nur die
+    // Zeit im Schlag (zwei Durchgänge binnen schlagLueckeS; der Star gleitet zwischen den Stößen, Taylor et al. 2003 zählen f im
+    // Schlag), der Ausschlag ist der des Gesetzes, das Tempo sein Weg im Raum. Ein Bild, das den Schlag nicht auflöst (länger als
+    // ein Viertel des Takts), beginnt das Fenster neu.
     _tierStrouhalFlug(c, x, y, z, schlag, uhr) {
         const T = AnazhRealm.TIER_ZEILEN;
-        const L = AnazhRealm._vogelGesetz().V.leib;
+        const TC = globalThis.__tetrapodaCore;
+        const V = AnazhRealm._vogelGesetz().V;
+        const L = V.leib;
         const s = c._st;
         const dt = s ? uhr - s.uhr : 0;
         if (schlag === null || !s || !(dt > 0) || dt > 1 / (4 * L.schlagHz)) {
-            c._st = schlag === null ? null : { x, y, z, uhr, s: schlag, wechsel: 0, weg: 0, t: 0 };
+            c._st =
+                schlag === null
+                    ? null
+                    : { x, y, z, uhr, s: schlag, wechsel: 0, weg: 0, t: 0, schlagT: 0, zuletzt: -Infinity };
             return;
         }
         s.weg += Math.hypot(x - s.x, y - s.y, z - s.z);
         s.t += dt;
-        if (schlag > 0 !== s.s > 0) s.wechsel++;
+        if (schlag > 0 !== s.s > 0) {
+            if (uhr - s.zuletzt <= T.schlagLueckeS) {
+                s.wechsel++;
+                s.schlagT += uhr - s.zuletzt;
+            }
+            s.zuletzt = uhr;
+        }
         [s.x, s.y, s.z, s.uhr, s.s] = [x, y, z, uhr, schlag];
         if (s.t < T.fensterS) return;
-        const A = 2 * L.fluegel.groesse[0] * Math.sin(L.schlagRad);
         const U = s.weg / s.t;
-        if (U >= T.flugMinMs) this._tierZeileSt(x, z, (s.wechsel / (2 * s.t)) * (A / U));
-        s.wechsel = s.weg = s.t = 0;
+        if (U >= T.flugMinMs && s.schlagT > 0)
+            this._tierZeileSt(x, z, TC.strouhal(s.wechsel / (2 * s.schlagT), TC.vogelSchlag(V, U).A, U));
+        Object.assign(s, { wechsel: 0, weg: 0, t: 0, schlagT: 0 });
     }
     _tierZeileSt(x, z, st) {
         const R = this._tierZeilenOrt(this._bestandKey(x, z));
@@ -1666,6 +1707,8 @@ AnazhRealm.ARTEN_IM_BILD = Object.freeze({
 AnazhRealm.TIER_ZEILEN = Object.freeze({
     tau: 2 * Math.PI,
     fensterS: 2,
+    // zwei Durchgänge des Schlags binnen dieser Frist gehören zu EINEM Stoß (der Star schlägt 12 Hz: ein halber Schlag 0,04 s)
+    schlagLueckeS: 0.1,
     flugMinMs: 0.5,
     schrittMinMs: 0.2,
     fussBilder: 400,

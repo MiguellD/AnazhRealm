@@ -208,7 +208,7 @@ function leibGebaut(g){
 // DER TAKT DES LABORS (takt der Bühne, dt in s): der Leib geht sein Tempo, die Stufe folgt dem Auge, die Matrix-Tafel liest den Kern;
 // der Drehteller ist das Fach Ansicht der Hülle (huelle12 8.12., `ansichtFach` 12°/s): Showcase stellt ihn an — gefallen die eigene Drehung 0,8 U/min
 function laborTakt(dt){if(!leib||!tierBaum)return true;
-  var g=gangTakt(dt);if(g)fussfallTakt(g,dt);if(matrixTafel)matrixTafel.zeichne();stufeSchalten();return true;}
+  for(var i=0;i<stR.je;i++)stRampeTakt(stR.bildS);var g=gangTakt(dt);if(g)fussfallTakt(g,dt);if(matrixTafel)matrixTafel.zeichne();stufeSchalten();return true;}
 // DER FUSSFALL (tiere1 8.12., Hildebrand 1965 — die Stütze je Bein über die Zeit): je Bein [VL VR HL HR] des Leibs, wo sein Fuß
 // trägt (`_gang.fuss[i].an`); dazu DAS FERNE TIER: derselbe Leib im Satz der Welt (stamm `_tierSatzSchritt`) — das gebackene Band
 // seiner Gangart (tetrapoda `gangSatzFroude`, wie stamm KREATUR_SATZ.froude) mischt und rückt nach tetrapoda `gangSatz` am Tempo des Leibs;
@@ -242,7 +242,7 @@ function init(){
   // Takt des Labors; die Parameter des Kerns (PARAMS_BY_KIND.kreatur) sind die Regler des Kastens
   STUDIO=AnazhHuelle.studio({welt:"tetrapoda",werk:werkDerSeite,lod:function(){return 0;},fov:32,nachBau:leibGebaut,takt:laborTakt,kern:__tetrapodaCore,
     // DIE SPUR (spur1 `spurFach`): der Fußfall des Leibs und des fernen Tiers über die Labor-Uhr (Bänder die Stützen, Linien Gleiten und Takt)
-    spur:{werte:function(){return tierBaum&&tierBaum._gang?fussfall.w:null;},achse:'zeit',uhr:function(){return laborUhr;},offen:true},parameter:__tetrapodaCore.PARAMS_BY_KIND.kreatur,
+    spur:{werte:function(){return stR.an?stR.w:tierBaum&&tierBaum._gang?fussfall.w:null;},achse:'zeit',uhr:function(){return stR.an?stR.t:laborUhr;},fenster:13,offen:true},parameter:__tetrapodaCore.PARAMS_BY_KIND.kreatur,
     regler:{ort:document.getElementById("sliders"),werte:T,sitzung:sitz,gruppen:false,ruheMs:200,
       basis:function(){return gattungHier(gattungAktiv);},
       format:function(z,v){return z.id==="diet"?(v>0.7?"Carn":v>0.3?"Omni":"Herb"):z.id==="size"?(+v).toFixed(1):(+v).toFixed(2);},
@@ -281,7 +281,7 @@ var kleintiere=null;
 function kleintierBuehne(o){
   o=o||{};var K=__tetrapodaCore,F=K.FISCH_GESETZ,V=K.VOGEL_GESETZ.leib,B=K.BESTAEUBER_GESETZ.leib,wirt=STUDIO.buehne.wirt,A=wirt.constructor;
   if(kleintiere){kleintiere.parent.remove(kleintiere);kleintiere.traverse(function(n){if(n.geometry)n.geometry.dispose();});kleintiere=null;}
-  if(leib)leib.visible=o.aus===false;
+  if(leib)leib.visible=o.aus===false||!!o.neben;
   if(o.aus===false)return null;
   var phi=o.phi===undefined?1.2:+o.phi,L=F.leib.groesse[2],mass={};
   function tier(art,x,z,weib){
@@ -289,9 +289,9 @@ function kleintierBuehne(o){
     if(art==='vogel')geo.setAttribute('aKreis',new THREE.InstancedBufferAttribute(new Float32Array(4),4));
     var m=new THREE.InstancedMesh(geo,wirt._kleintierStoff(art),1);
     m.setMatrixAt(0,new THREE.Matrix4().makeRotationY(Math.PI/2).setPosition(x,0.15,z));m.setColorAt(0,new THREE.Color(1,1,1));m.castShadow=true;m.receiveShadow=true;return m;}
-  kleintiere=new THREE.Group();
-  kleintiere.add(tier('vogel',0,-0.5,true),tier('fisch',-0.45,0),tier('vogel',0,0),tier('hummel',0.3,0));
-  if(leib)leib.getWorldPosition(_fp);else _fp.set(0,0,0);kleintiere.position.set(_fp.x,0,_fp.z);scene.add(kleintiere);
+  kleintiere=new THREE.Group();var tv=tier('vogel',0,0),tf=tier('fisch',-0.45,0);
+  kleintiere.add(tier('vogel',0,-0.5,true),tf,tv,tier('hummel',0.3,0));kleintiere.userData={vogel:tv,fisch:tf,neben:o.neben?1.2:0};
+  if(leib)leib.getWorldPosition(_fp);else _fp.set(0,0,0);kleintiere.position.set(_fp.x+kleintiere.userData.neben,0,_fp.z);scene.add(kleintiere);
   var gf=K.kleintierGestalt(F.leib.gestalt,L,F.leib.farbe,null),gv=K.kleintierGestalt(V.gestalt,1,V.gestalt.rumpfe[0].farbe,V.fluegel),gh=K.kleintierGestalt(B.gestalt,B.groesse[2],B.farbe,null);
   // das Volumen der Forelle (Divergenz-Satz über ihre geschlossene Gestalt) × ρ → Fulton K = 100·W/L³ [g, cm]
   var Pg=gf.lage,I=gf.index,v=0;for(var j=0;j<I.length;j+=3){var a=3*I[j],b=3*I[j+1],d=3*I[j+2];v+=(Pg[a]*(Pg[b+1]*Pg[d+2]-Pg[b+2]*Pg[d+1])-Pg[a+1]*(Pg[b]*Pg[d+2]-Pg[b+2]*Pg[d])+Pg[a+2]*(Pg[b]*Pg[d+1]-Pg[b+1]*Pg[d]))/6;}
@@ -305,6 +305,57 @@ function kleintierBuehne(o){
   return mass;
 }
 window.kleintierBuehne=kleintierBuehne;
+// DIE STROUHAL-RAMPE (tiere2 8.12., leben.tiere.bewegung#2: „St = f·A/U aus dem Ausgabe-Bild“): der Läufer, der Flieger und der
+// Schwimmer gehen dieselbe Rampe des Tempos (in rampeS der Rampen-Uhr, dann halten sie das Höchste: der Leib v̂ 0,1 → 3,4, die Amsel 4 → 16 m/s, die Forelle 0,2 →
+// 3 m/s). Gezeichnet wird, was die Welt zeichnet: der Schlag der Amsel ist ihr Gesetz (tetrapoda `vogelSchlag`, der Takt aus dem
+// Leib) als Winkel im Feld aKleintier.x, die Forelle biegt mit der Phase ihrer Welle (`fischWelle`) — und ABGELESEN wird aus dem
+// Gezeichneten: f aus zwei Aufwärts-Durchgängen des Winkels (der Phase), A aus der Höhe der Flügelspitze (der Querlage der
+// Schwanzspitze, `fischBiege` bei x = 1) Spitze–Spitze über den letzten Schlag, beim Läufer aus der Höhe der Rumpf-Wurzel über
+// einen Schritt-Zyklus; U ist das Tempo der Rampe. Die Spur zeigt St je Bild als Linie und das Band Taylor (0,2–0,4) als Balken.
+// DIE KAMERA DER RAMPE (Muybridge 1887, die Platte als Reihe fester Abstände): jedes Bild der Bühne rückt die Uhr der Rampe um bildS
+// = 1/60 s, wie lange die Bühne für das Bild auch brauchte — so sieht die Ablesung genau, was ein Spieler bei 60 Bildern/s sieht
+// (ein gedrosseltes Fenster mit 0,07 s je Bild faltete den Schlag der Amsel, 12,4 Hz, auf die Hälfte)
+// je Bild der Bühne rückt die Kamera der Rampe um `je` Bilder (jedes schreibt das Feld des Stoffs und liest es; das gedrosselte Fenster
+// der Werkbank zeichnet ≈ 3 Bilder/s, die Rampe stünde sonst eine halbe Stunde)
+var stR={an:false,t:0,rampeS:12,bildS:1/60,je:8,w:null,sp:{}};
+function stSpurNeu(){return {t1:-1,u1:NaN,U:NaN,lo:Infinity,hi:-Infinity,A:NaN,f:NaN,vor:NaN,zyk:[]};}
+// ein gezeichneter Kanal: der Winkel (die Phase) x, seine Höhe h, das Bild der Uhr t (dt seit dem letzten): ein Aufwärts-Durchgang
+// (zwischen zwei Bildern linear gelegt — der Schlag der Amsel trägt ≈ 5 Bilder) schließt einen Zyklus; f aus den letzten zwei
+// Durchgängen, A aus Spitze–Spitze der letzten sechs Zyklen (je Zyklus fallen die Bilder an andere Stellen des Schlags)
+// u das Tempo jetzt: St teilt durch das Tempo über denselben Zyklus wie f (die Rampe steigt, die Forelle schlägt bei 0,2 m/s 1 Hz)
+function stLies(k,x,h,t,dt,phase,u){var TAU=2*Math.PI,auf=phase?(x<k.vor):(k.vor<0&&x>=0);
+  if(auf){var d=phase?x+TAU-k.vor:x-k.vor,tc=t-dt*x/(d||1);
+    if(k.t1>=0){k.f=1/(tc-k.t1);k.U=(k.u1+u)/2;k.zyk.push([k.lo,k.hi]);if(k.zyk.length>6)k.zyk.shift();
+      var lo=Infinity,hi=-Infinity;k.zyk.forEach(function(z){lo=Math.min(lo,z[0]);hi=Math.max(hi,z[1]);});k.A=hi-lo;}
+    k.t1=tc;k.u1=u;k.lo=Infinity;k.hi=-Infinity;}
+  k.vor=x;k.lo=Math.min(k.lo,h);k.hi=Math.max(k.hi,h);return k;}
+function stRampeTakt(dt){if(!stR.an||!kleintiere)return;var K=__tetrapodaCore,V=K.VOGEL_GESETZ,F=K.FISCH_GESETZ,u=kleintiere.userData;
+  stR.t+=dt;var q=stR.halt!=null?stR.halt:Math.min(1,stR.t/stR.rampeS),Uv=4+12*q,Uf=0.2+2.8*q;gangTempo(0.1+3.3*q);
+  if(leib){leib.getWorldPosition(_fp);kleintiere.position.set(_fp.x+u.neben,0,_fp.z);}
+  var S=K.vogelSchlag(V,Uv),W=K.fischWelle(Uf,F,1),sch=V.leib.schlagRad*Math.sin(2*Math.PI*S.hz*stR.t);
+  stR.phi=((stR.phi||0)+2*Math.PI*W.hz*dt)%(2*Math.PI);
+  var av=u.vogel.geometry.attributes.aKleintier,af=u.fisch.geometry.attributes.aKleintier;av.array[0]=sch;av.needsUpdate=true;af.array[0]=stR.phi;af.needsUpdate=true;
+  // das Gezeichnete lesen: die Spitze des Flügels um die Schulter, die Spitze des Schwanzes quer, die Rumpf-Wurzel des Leibs
+  var b=[0,0];K.fischBiege(1,stR.phi,F,b);
+  var kv=stLies(stR.sp.vogel||(stR.sp.vogel=stSpurNeu()),sch,V.leib.fluegel.groesse[0]*Math.sin(sch),stR.t,dt,false,Uv);
+  var kf=stLies(stR.sp.fisch||(stR.sp.fisch=stSpurNeu()),stR.phi,F.leib.groesse[2]*b[0],stR.t,dt,true,Uf);
+  var g=tierBaum&&tierBaum._gang,stl=NaN;
+  if(g&&wolf&&g.v>0){wolf.getWorldPosition(_fq);var kl=stLies(stR.sp.lauf||(stR.sp.lauf=stSpurNeu()),fussfall.ph%(2*Math.PI),_fq.y,stR.t,dt,true,g.v);stl=kl.f*kl.A/kl.U;}
+  var stv=kv.f*kv.A/kv.U,stf=kf.f*kf.A/kf.U,im=function(x){return x>=K.ST_BAND[0]&&x<=K.ST_BAND[1];};
+  stR.w={st_vogel:isFinite(stv)?stv:0,st_fisch:isFinite(stf)?stf:0,st_lauf:isFinite(stl)?stl:0,u_vogel:Uv,u_fisch:Uf,vogel_im_band:im(stv),fisch_im_band:im(stf)};
+  stR.gesetz={vogel:S.st,fisch:W.st};
+  // die Rampe im Ganzen: je Art die Bilder mit Ablesung, davon im Band, und der größte Abstand Bild ↔ Gesetz
+  var z=stR.z||(stR.z={n:0,v:0,f:0,dv:0,df:0});if(isFinite(stv)&&isFinite(stf)&&(stR.halt!=null||stR.t<=stR.rampeS)){z.n++;z.v+=im(stv);z.f+=im(stf);z.dv=Math.max(z.dv,Math.abs(stv/S.st-1));z.df=Math.max(z.df,Math.abs(stf/W.st-1));}}
+// die Rampe an (an = false: aus, der Fußfall spurt wieder): die Kleintiere neben dem Leib, die Uhr der Rampe von vorn
+window.stRampe=function(an){stR.an=an!==false;stR.halt=null;stR.t=0;stR.sp={};stR.w=null;stR.z=null;
+  if(stR.an){kleintierBuehne({neben:true});emo.set(emoMode);}else{kleintierBuehne({aus:false});gangTempo(0);}
+  if(STUDIO.spur)STUDIO.spur.schnitt();return stR.an;};
+// was der Studio-Griff liest (`--mass`): St je Art aus dem Bild jetzt, daneben die Zahl des Gesetzes am selben Tempo
+// die FAHRT der Rampe (`studio tetrapoda reihe --fahrt "tempo=4>16:7" --stelle "return stStelle(x)"`): die Rampe steht beim Tempo x der Amsel
+// (Forelle und Leib im selben Anteil), das Werk läuft 4 s der Rampen-Uhr (die Forelle schlägt bei 0,2 m/s ≈ 1 Hz: zwei Zyklen fürs f) — St aus dem Bild je Schritt
+window.stStelle=function(x){if(!stR.an)window.stRampe(true);stR.halt=Math.max(0,Math.min(1,(x-4)/12));stR.sp={};stR.z=null;for(var i=0;i<240;i++)stRampeTakt(stR.bildS);return undefined;};
+window.stJetzt=function(){if(!stR.w)return null;var w=stR.w,g=stR.gesetz,d=function(x){return +x.toFixed(3);};
+  return {st_vogel:{wert:d(w.st_vogel),band:[0.2,0.4]},st_vogel_gesetz:d(g.vogel),u_vogel:d(w.u_vogel),st_fisch:{wert:d(w.st_fisch),band:[0.2,0.4]},st_fisch_gesetz:d(g.fisch),u_fisch:d(w.u_fisch),st_lauf:d(w.st_lauf),rampe_bilder:stR.z.n,vogel_im_band_anteil:d(stR.z.v/stR.z.n),fisch_im_band_anteil:d(stR.z.f/stR.z.n),bild_gegen_gesetz_max:{wert:d(Math.max(stR.z.dv,stR.z.df)),band:[0,0.05]}};};
 init();
 
 /* ==================== DIE BRÜCKE ZUR HEIMAT (die Hülle, K41) ==================== */

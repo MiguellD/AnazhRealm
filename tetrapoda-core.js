@@ -2189,6 +2189,24 @@
         if (!(still <= FUSS_GLEIT_MAX) || !(halb > FUSS_GLEIT_MAX) || !(mensch > FUSS_GLEIT_MAX) || !(Math.abs(G.schritt / gs.schritt - 1) < 1e-9))
             throw new Error("tetrapoda fussHaelt: der Nerv des Fußes — Gesetz " + still.toFixed(3) + " m (Soll ≤ " + FUSS_GLEIT_MAX + "), halber Takt " + halb.toFixed(3) + " m, Gewicht des Menschen " + mensch.toFixed(3) + " m (Soll > " + FUSS_GLEIT_MAX + "), Takt gegen das Gesetz " + (gs.schritt / G.schritt).toFixed(3) + " (Soll 1)"); // prettier-ignore
     })();
+    // DIE STROUHAL-ZAHL (tiere2 8.12., leben.tiere.bewegung#2, Schöpfer: „St = f·A/U ist eine Funktion des Gang-Gesetzes … sie wird
+    // gerechnet und nicht geschätzt“): f der Takt (Hz), A der Ausschlag Spitze–Spitze (m: die Flügel- oder Schwanzspitze), U das
+    // Tempo durch Luft oder Wasser (m/s). Zurück St, null ohne Tempo (wer steht, schlägt nicht vorwärts). Jeder Flieger und
+    // Schwimmer rechnet sie aus SEINEM Gesetz (`vogelSchlag`, `fischWelle`) — bis hier schätzte der Stamm A je Art neu (2·L·sin
+    // des Flügels, die Hülle der Forelle) und f aus den Nulldurchgängen des Bilds.
+    // Taylor, Nudds & Thomas 2003 (Nature 425:707): 42 Arten Flieger und Schwimmer reisen bei St 0,2–0,4 (ST_BAND).
+    var ST_BAND = Object.freeze([0.2, 0.4]);
+    function strouhal(f, A, U) {
+        return U > 0 && f >= 0 && A >= 0 ? (f * A) / U : null;
+    }
+    // DER NERV DES SCHLAGS (champion „der Nerv der Zelle“): wo ein Gesetz Takt und Ausschlag eines Reisenden SETZT, liegt St im
+    // Band des Nervs ST_NERV — das Band Taylor, unten um ein Viertel seiner Breite gelockert (die Flucht, das Leittier eilt), oben
+    // um die Hälfte (gebremst steigt St, ehe der Reisende landet) — O(1) auf der Zahl, die das Gesetz ohnehin liefert. Zurück
+    // { st, bruch } (ohne Tempo still). Der Schauflug (der Singflug, Delius 1963: 5 m/s im Kreis) reist nicht und trägt keinen Nerv.
+    var ST_NERV = Object.freeze([0.15, 0.5]);
+    function stImBand(st) {
+        return { st: st, bruch: st !== null && st !== undefined && !(st >= ST_NERV[0] && st <= ST_NERV[1]) };
+    }
 
     // ════════════════════════════════════════════════════════════════════
     // DAS STEUER-GESETZ (Welle L, additiv): EIN Steuer-Schritt je Tier und Takt. Befund der Leben-Prüfung 06.10.: die
@@ -3180,6 +3198,30 @@
     // Drehkörper, der Schwanz als Platte; der Flügel am Schultergelenk (rechts; links gespiegelt) mit der Länge nach außen, sein
     // Schlag schlagHz mit dem Ausschlag ±schlagRad (der Stoff der Welt dreht ihn um die Schulter). Einen Schnabel trägt der
     // Leib nur als Spitze des Kopfs: 8 mm sind ab 2 m unter einem Bildpunkt (die Kosten gehören ins Asset).
+    // DER FLÜGEL DES SINGVOGELS (VOGEL_GESETZ.leib.fluegel, die Gestalt unten): Länge nach außen × Dicke × Tiefe um das
+    // Schultergelenk, der Umriss als Anteile — vor dem Gesetz, weil sein Takt aus ihm gerechnet wird (`fluegelTaktHz`)
+    var VOGEL_FLUEGEL = Object.freeze({
+        groesse: [0.14, 0.006, 0.07],
+        schulter: [0.02, 0.015, 0.01],
+        farbe: 0x22201d,
+        farbeW: 0x45352a,
+        keil: [0.15, 0.3],
+        umriss: [[0, 0.5], [0.55, 0.55], [1, 0.05], [0.8, -0.35], [0.3, -0.5], [0, -0.5]], // prettier-ignore
+        umrissMitte: [0.35, 0],
+    });
+    // DER TAKT DER SCHWINGEN aus dem Leib (tiere2 8.12.; Pennycuick 1990, J Exp Biol 150:171, 32 Arten im Reiseflug:
+    // f = 1,08 · m^⅓ · g^½ · b^−1 · S^−¼ · ρ^−⅓): m die Masse (kg), b die Spannweite (2 · (Schulter + Länge), m), S die Fläche der
+    // Schwingen samt dem Rumpf zwischen ihnen (der Umriss × Länge × Tiefe je Seite + die Schulter × Tiefe, m²), Luft der Heimat
+    // (g 9,81, ρ 1,225). Die Amsel des Gesetzes (0,1 kg — Turdus merula 80–125 g, ADW; b 0,32 m, S 0,019 m²) schlägt 12,4 Hz; bis
+    // hier stand dort die Zahl 12.
+    function fluegelTaktHz(m, F) {
+        var u = F.umriss,
+            a = 0;
+        for (var i = 0; i < u.length; i++) a += u[i][0] * u[(i + 1) % u.length][1] - u[(i + 1) % u.length][0] * u[i][1];
+        var b = 2 * (F.schulter[0] + F.groesse[0]),
+            S = 2 * ((Math.abs(a) / 2) * F.groesse[0] * F.groesse[2] + F.schulter[0] * F.groesse[2]);
+        return 1.08 * Math.cbrt(m) * Math.sqrt(9.81) * Math.pow(b, -1) * Math.pow(S, -0.25) * Math.pow(1.225, -1 / 3);
+    }
     var VOGEL_GESETZ = Object.freeze({
         zelleM: 25,
         proHa: 50,
@@ -3253,16 +3295,9 @@
                     Object.freeze({ ebene: "yz", quer: -0.0188, dicke: 0.001, ecken: [[0.0685, 0.03], [0.065, 0.0335], [0.0615, 0.03], [0.065, 0.0265]], mitte: [0.065, 0.03], farbe: 0xf2b42a, farbeW: 0x46372a, auge: 0x080706 }), // prettier-ignore
                 ]),
             }),
-            fluegel: Object.freeze({
-                groesse: [0.14, 0.006, 0.07],
-                schulter: [0.02, 0.015, 0.01],
-                farbe: 0x22201d,
-                farbeW: 0x45352a,
-                keil: [0.15, 0.3],
-                umriss: [[0, 0.5], [0.55, 0.55], [1, 0.05], [0.8, -0.35], [0.3, -0.5], [0, -0.5]], // prettier-ignore
-                umrissMitte: [0.35, 0],
-            }),
-            schlagHz: 12,
+            fluegel: VOGEL_FLUEGEL,
+            masseKg: 0.1,
+            schlagHz: fluegelTaktHz(0.1, VOGEL_FLUEGEL),
             schlagRad: 0.9,
         }),
         // DER SCHWARM (luftwasser.K5, 27.10., additiv): der Starenschwarm über dem Offenland — fern EIN Agent. Kein Glied wird
@@ -3364,6 +3399,15 @@
     // w = die Würfe des Reviers [Phase, Höhe, Kreis, Drehsinn] (0..1), anteil = vogelLied, t = die Uhr der Welt (s), deckung die
     // Kronen-Deckung der Zelle (0..1). Schreibt out {dx, dz (von der Mitte), h (über dem Boden), gier (rad, Blick +z), schlag
     // (rad)}; liefert, ob er singt (und fliegt).
+    // DER SCHLAG DES FLIEGERS bei dem Tempo U (m/s) durch die Luft: { hz (der Takt aus dem Leib, `fluegelTaktHz`), A (der Ausschlag
+    // Spitze–Spitze der Flügelspitze um die Schulter: 2 · Länge · sin schlagRad, m), st (`strouhal`, null ohne Tempo) }. Der Star
+    // im Schwarm reist mit 13 m/s bei St 0,21 im Band; der Singflug kreist mit 5 m/s bei 0,54 — ein Schauflug wie jeder Vogel im
+    // Langsamflug (Rosén et al. 2004, J Exp Biol 207:4255: Takt und Ausschlag bleiben von 5 bis 10 m/s, St fällt mit dem Tempo).
+    function vogelSchlag(V, U) {
+        var L = V.leib,
+            A = 2 * L.fluegel.groesse[0] * Math.sin(L.schlagRad);
+        return { hz: L.schlagHz, A: A, st: strouhal(L.schlagHz, A, U) };
+    }
     function vogelBahn(w, anteil, t, deckung, V, out) {
         var F = V.flug,
             P = F.periodeS;
@@ -4231,8 +4275,20 @@
             c = u / W.schlupf,
             A = 2 * L * (h[0] + h[1] + h[2]),
             hz = c / lam;
-        return { hz: hz, A: A, lambdaM: lam, cMs: c, st: u > 0 ? (hz * A) / u : null };
+        return { hz: hz, A: A, lambdaM: lam, cMs: c, st: strouhal(hz, A, u) };
     }
+    // DER SELBSTTEST DES NERVS DES SCHLAGS (beim Laden, jeder Leser): die Forelle in ihrem Tempo und der Star im Tempo des Schwarms
+    // reisen im Band Taylor (still); mit doppeltem Takt bei gleichem Tempo (die Provokation) feuert der Nerv an der Forelle.
+    (function () {
+        var Wf = fischWelle(FISCH_GESETZ.tempoMs, FISCH_GESETZ, 1),
+            Wv = vogelSchlag(VOGEL_GESETZ, VOGEL_GESETZ.schwarm.tempoMs),
+            doppelt = stImBand(strouhal(2 * Wf.hz, Wf.A, FISCH_GESETZ.tempoMs));
+        var imBand = function (st) {
+            return st >= ST_BAND[0] && st <= ST_BAND[1];
+        };
+        if (stImBand(Wf.st).bruch || stImBand(Wv.st).bruch || !imBand(Wf.st) || !imBand(Wv.st) || !doppelt.bruch || stImBand(null).bruch)
+            throw new Error("tetrapoda stImBand: der Nerv des Schlags — Forelle St " + Wf.st + ", Star St " + Wv.st + " (Soll " + ST_BAND.join("–") + ", still), doppelter Takt St " + doppelt.st + " (Soll außer " + ST_NERV.join("–") + ")"); // prettier-ignore
+    })();
     // DIE BIEGUNG DES LEIBS an der Stelle x (0 Kopf … 1 Schwanz) bei der Phase phi (rad) der Welle: schreibt out[0] = die
     // Auslenkung quer (Anteil von L, nach rechts = +x des Leibs), out[1] = die Neigung der Achse dy/dz dort (z vorn) — die EINE
     // Formel der Körperwelle; der Stoff der Welt rechnet sie je Ecke der Gestalt (stamm `_kleintierStoff`), die Linse
@@ -4553,7 +4609,8 @@
     // f = der Fisch {x, y, z, gier, vx, vz}, ziel = {x, y, z} sein Platz (oder das Ziel der Flucht), w = die Strömung am Ort
     // des Fischs {x, z} (m/s) oder null, eilt = er flieht, ph = sein Wurf (0..1), t = die Uhr der Welt, dt (s). Schreibt f —
     // dazu f.tempo, sein Tempo durch das Wasser (der Weg des Leibs gegen die Strömung am Ort), und f.welle, die Phase seiner
-    // Körperwelle, die mit f = fischWelle(f.tempo).hz läuft (der erste Takt beginnt beim Wurf ph); liefert die Gier (Blick +z).
+    // Körperwelle, die mit f = fischWelle(f.tempo).hz läuft (der erste Takt beginnt beim Wurf ph), und f.st, ihre Strouhal-Zahl;
+    // liefert die Gier (Blick +z).
     function fischSchritt(f, ziel, w, eilt, ph, t, dt, F) {
         var dx = ziel.x - f.x,
             dz = ziel.z - f.z,
@@ -4571,7 +4628,9 @@
         }
         f.tempo = Math.sqrt(ux * ux + uz * uz);
         if (!(typeof f.welle === "number")) f.welle = ph * 6.283185307179586;
-        f.welle = (f.welle + 6.283185307179586 * fischWelle(f.tempo, F, f.mass).hz * dt) % 6.283185307179586;
+        var Wl = fischWelle(f.tempo, F, f.mass);
+        f.st = Wl.st; // St seines Schlags (`strouhal`): der Nerv des Lesers liest sie (`stImBand`)
+        f.welle = (f.welle + 6.283185307179586 * Wl.hz * dt) % 6.283185307179586;
         var m = w ? Math.sqrt(w.x * w.x + w.z * w.z) : 0;
         var wunsch;
         if (eilt && d > 0.5) wunsch = Math.atan2(dx, dz);
@@ -8734,6 +8793,12 @@
         gangSatzFroude: gangSatzFroude,
         gangSatzFuss: gangSatzFuss,
         fussHaelt: fussHaelt,
+        strouhal: strouhal,
+        ST_BAND: ST_BAND,
+        ST_NERV: ST_NERV,
+        stImBand: stImBand,
+        vogelSchlag: vogelSchlag,
+        fluegelTaktHz: fluegelTaktHz,
         FUSS_GLEIT_MAX: FUSS_GLEIT_MAX,
         lageTempo: lageTempo,
         gangWahl: gangWahl,
