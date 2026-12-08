@@ -3647,7 +3647,170 @@
             }
             return { name: b ? b.art + ":" + b.beh : s, lin: lin, hex: lin ? linHex(lin) : null, rauheit: rau, metall: met };
         }
+        // ════ DER VERSCHLEISS (patina1 8.12., die Achse „Verschleiß · Patina“ der Hülle; Schöpfer: „studio wächst zur einheit …
+        //   die selben regler“) — EIN Gesetz, was Zeit, Wetter und Gebrauch an einem Stoff tun: Stoff × Alter (Jahre: das Jahr der
+        //   Welt minus die Geburt des Werks, nie ein gehaltener Zähler) × Klima des Orts × Gebrauch → das Bild des gealterten Stoffs
+        //   { lin, hex, rauheit, metall, glanz, anteil { rost, patina, grau, schmutz, moos, bleich }, rostUm, abtragUm }. Bis hier
+        //   alterte nur das Holz (`holzBild`, unter Dach) und das Haus-Buch rechnete sein Grau daneben selbst (fachwerk `stoffAlter`);
+        //   Fahrzeug und Gerät standen nach 80 Jahren wie am ersten Tag.
+        //   DIE KLASSE liest der Stoff selbst: eine Zeile der Tafel (Eisen, Stahl, Blech, Ferrit → eisen · Kupfer, Bronze → kupfer ·
+        //   Stein, Kalk, Erde → mineral · die Holzarten und Specs → holz · Leder, Knochen → faser) oder das Stoff-Wort eines Materials
+        //   (`userData.__stoff`, das Wort, das gate:gegenstand-stoff schon urteilt: lack · metall · blank · buntmetall · holz · gummi ·
+        //   kunststoff · polster · leder · schnur). Glas, Licht, Lehre und Ton altern nicht.
+        //   DAS KLIMA (`klima`): nass — der Anteil der Zeit, die die Fläche nass ist (ISO 9223 τ: 0,03 = 250 h/a, 0,29 = 2 500 h/a,
+        //   0,63 = 5 500 h/a) · salz 0 … 1 (Chlorid der Küste) · sonne 0 … 1 (UV) · aussen 0 … 1 (der Anteil der Fläche im Wetter; unter
+        //   Dach 0). Ohne Wort der Ort in C3 (nass 0,16, die Mitte von τ3).
+        //   EISEN rostet nach dem Potenzgesetz D = C1 · tⁿ (µm): C1 aus der Nässe über die Kategorien der ISO 9223:2012 (Kohlenstoff-
+        //   stahl im ersten Jahr: C2 1,3–25 · C3 25–50 · C4 50–80 · C5 80–200 µm), n = 0,49 im Binnenland bis 0,73 an der Küste
+        //   (Morcillo, Chico, Díaz, Cano, de la Fuente 2013, Corros. Sci. 77, 6–24: Mittel des Exponenten für Kohlenstoffstahl).
+        //   Die Schicht deckt die Fläche zu 1 − e^(−D / sicht), `sicht` 5 µm — OHNE Messung (blanker Stahl ist im Freien nach Wochen
+        //   braun); die Farbe des Rosts Lab 38 · 17 · 30 am Munsell-Bogen 5YR 4/6 gestellt, OHNE Messung. Der Lack eines Werks auf
+        //   Eisen (`grund: "eisen"`) schützt `leben` 15 a, danach öffnet er sich im Zeitmaß `oeffnet` 30 a und das Eisen darunter
+        //   rostet (beide OHNE Messung). BLANK (Leichtmetall, Chrom) rostet nicht, es verliert nur den Glanz wie der Lack.
+        //   HOLZ vergraut nach dem Holz-Gesetz (`HOLZ.wetter`: 95 % des Grau nach 4 a, Kržišnik 2018) im Anteil `aussen`, die Fläche
+        //   trägt ab: 33–58 µm je Jahr (Williams, Knaebe, Sotos, Feist 2001, Wood Fiber Sci. 33(1), 31–42 — 3–6 mm je Jahrhundert).
+        //   MINERAL (Putz, Stein, Ziegel) verschmutzt: die Albedo strebt 0,2 zu, nach 3 Jahren ρ = 0,2 + 0,7 · (ρ₀ − 0,2) (Sleiman,
+        //   Ban-Weiss, Gilbert, … Levinson 2011, Sol. Energy Mater. Sol. Cells 95, 3385: die gealterte Reflexion des CRRC), feucht
+        //   2,5 × so schnell wie trocken (ebd.: Florida 2–3 × Arizona); der Gang danach mit τ 3 a — OHNE Messung. Moos wächst auf der
+        //   nassen Fläche bis `moos.anteil` 0,25 in `moos.jahre` 30 (OHNE Messung, die Farbe das Moos des Reets im Haus-Buch).
+        //   KUPFER bräunt in `braunJahre` 1,5 und grünt danach in 10–25 a (die Küste schneller) — OHNE Messung. LACK verliert den
+        //   Glanz in `glanzJahre` 10 und bleicht in der Sonne (Chroma × e^(−t · sonne / 25)) — OHNE Messung. FASER (Gummi, Leder,
+        //   Kunststoff) bleicht im UV nach `bleichJahre` 20 — OHNE Messung. GEBRAUCH 0 … 1 (der Anteil der Fläche unter Hand, Rad und
+        //   Fuß) reibt Rost und Patina ab und poliert das Holz, er raut den Lack.
+        //   Kein Zufall: `wurf` 0 … 1 (der Wurf des Werks aus seinem Samen, Vorgabe 0,5) legt die Lage im Band.
+        var VERSCHLEISS = {
+            klima: { nass: 0.16, salz: 0, sonne: 0.5, aussen: 1 },
+            rost: { tau: [0, 0.003, 0.03, 0.29, 0.63, 1], c1: [0, 1.3, 25, 50, 80, 200], n: [0.49, 0.73], sicht: 5, lab: [38, 17, 30], rauheit: 0.9, dach: 0.1 },
+            holz: { abtrag: [33, 58], rauheit: 0.95 },
+            mineral: { beta: 0.7, jahre: 3, tau: 3, grund: 0.2, feucht: 2.5 },
+            moos: { hex: 0x3f4a2c, anteil: 0.25, jahre: 30 },
+            kupfer: { braunJahre: 1.5, braun: [33, 14, 14], gruenJahre: [25, 10], gruen: [58, -20, 2] },
+            lack: { leben: 15, oeffnet: 30, glanzJahre: 10, bleichJahre: 25, matt: 0.6 },
+            faser: { bleichJahre: 20, grauL: 55 },
+            // das Stoff-Wort eines Materials → die Klasse des Gesetzes (null: altert nicht)
+            wort: { metall: "eisen", blank: "blank", lack: "lack", buntmetall: "kupfer", holz: "holz", gummi: "faser", kunststoff: "faser", polster: "faser", leder: "faser", schnur: "faser", mineral: "mineral", putz: "mineral", stein: "mineral" },
+            // die Zeilen der Tafel → die Klasse (die Holzarten folgen `HOLZ.arten`)
+            zeile: { ferrit: "eisen", zementit: "eisen", stahl: "eisen", eisen: "eisen", blech: "eisen", kupfer: "kupfer", bronze: "kupfer", stein: "mineral", kalk: "mineral", erde: "mineral", leder: "faser", knochen: "faser" }
+        };
+        function _band(x, X, Y) {
+            if (x <= X[0]) return Y[0];
+            for (var i = 1; i < X.length; i++) if (x <= X[i]) return Y[i - 1] + ((Y[i] - Y[i - 1]) * (x - X[i - 1])) / (X[i] - X[i - 1]);
+            return Y[Y.length - 1];
+        }
+        function _mix3(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+        // die Dicke des Rosts (µm) nach t Jahren im Klima K
+        function rostUm(t, K) {
+            var R = VERSCHLEISS.rost, c1 = _band(K.nass, R.tau, R.c1), n = R.n[0] + (R.n[1] - R.n[0]) * Math.min(1, Math.max(0, K.salz));
+            return t > 0 ? c1 * Math.pow(t, n) * (R.dach + (1 - R.dach) * K.aussen) : 0;
+        }
+        function verschleissKlasse(stoff) {
+            var s = String(stoff);
+            if (s.indexOf(":") >= 0 || s === "holz" || HOLZ.arten[s]) return "holz";
+            return VERSCHLEISS.zeile[s] || null;
+        }
+        function verschleiss(stoff, alter, klima, gebrauch, wurf) {
+            var V = VERSCHLEISS, t = Math.max(0, +alter || 0), K = Object.assign({}, V.klima), g = Math.min(1, Math.max(0, +gebrauch || 0));
+            var w = wurf == null ? 0.5 : Math.min(1, Math.max(0, wurf)), basis, klasse, name, grund = null;
+            // das Klima des Orts: jede genannte Zahl gilt, jede fehlende ist die Vorgabe (C3)
+            for (var kk in klima || {}) if (kk in K && Number.isFinite(klima[kk])) K[kk] = Math.min(1, Math.max(0, klima[kk]));
+            if (typeof stoff === "string") {
+                klasse = verschleissKlasse(stoff);
+                if (klasse === "holz") {
+                    var hb = holzBild(stoff, t);
+                    basis = { lin: hexLin(hb.hex), rauheit: hb.rauheit, metall: 0 };
+                    name = hb.art + ":" + hb.beh;
+                } else {
+                    var z = zeile(stoff);
+                    basis = { lin: farbe(stoff), rauheit: z.rauheit, metall: z.metall };
+                    name = stoff;
+                }
+            } else {
+                if (!stoff || typeof stoff !== "object") throw new Error("VERSCHLEISS: der Stoff ist eine Zeile, eine Holz-Spec oder ein Bild { stoff|klasse, lin|hex, rauheit, metall }");
+                klasse = stoff.klasse || V.wort[stoff.stoff] || null;
+                grund = stoff.grund || null;
+                name = stoff.name || stoff.stoff || klasse;
+                basis = { lin: stoff.lin ? stoff.lin.slice() : stoff.hex != null ? hexLin(stoff.hex) : null, rauheit: +stoff.rauheit || 0, metall: +stoff.metall || 0 };
+            }
+            var lin = basis.lin, rau = basis.rauheit, met = basis.metall, glanz = 1, A = { rost: 0, patina: 0, grau: 0, schmutz: 0, moos: 0, bleich: 0 }, rostD = 0, abtrag = 0;
+            var rosten = function (anteil, D) {
+                var a = anteil * (1 - Math.exp(-D / V.rost.sicht)) * (1 - 0.8 * g);
+                if (lin) lin = labLin(_mix3(linLab(lin), V.rost.lab, a));
+                met *= 1 - a;
+                rau += (V.rost.rauheit - rau) * a;
+                A.rost = a;
+                rostD = D;
+            };
+            if (klasse === "eisen") rosten(1, rostUm(t, K));
+            else if (klasse === "holz") {
+                // das Grau des Holz-Gesetzes (HOLZ.wetter): sein L* im Band `hell` am Wurf, über die Jahrhunderte dunkler; der Ton des Silbers
+                var H = HOLZ.wetter, gang = 1 - Math.exp((-3 * t) / H.jahre), L = H.hell[0] + (H.hell[1] - H.hell[0]) * w - (H.hell[0] - H.dunkel) * Math.min(1, t / H.dunkelJahre);
+                var Y = Math.pow((L + 16) / 116, 3), si = hexLin(HOLZ.silber), sY = 0.2126 * si[0] + 0.7152 * si[1] + 0.0722 * si[2];
+                var a = K.aussen * gang * (1 - 0.5 * g);
+                if (lin) lin = _mix3(lin, [(si[0] * Y) / sY, (si[1] * Y) / sY, (si[2] * Y) / sY], a);
+                rau += (V.holz.rauheit - rau) * 0.5 * a;
+                A.grau = a;
+                abtrag = t * (V.holz.abtrag[0] + (V.holz.abtrag[1] - V.holz.abtrag[0]) * w) * K.aussen;
+            } else if (klasse === "mineral") {
+                var Mi = V.mineral, k = 1 + (Mi.feucht - 1) * Math.min(1, K.nass / 0.63);
+                var f = K.aussen * (1 - Mi.beta) * ((1 - Math.exp((-k * t) / Mi.tau)) / (1 - Math.exp(-Mi.jahre / Mi.tau)));
+                var mo = K.aussen * Math.min(1, K.nass / 0.29) * V.moos.anteil * (1 - Math.exp(-t / V.moos.jahre));
+                if (lin) lin = _mix3(_mix3(lin, [Mi.grund, Mi.grund, Mi.grund], f), hexLin(V.moos.hex), mo);
+                A.schmutz = f;
+                A.moos = mo;
+            } else if (klasse === "kupfer") {
+                var Ku = V.kupfer, br = 1 - Math.exp(-t / Ku.braunJahre), gj = Ku.gruenJahre[0] + (Ku.gruenJahre[1] - Ku.gruenJahre[0]) * Math.max(K.salz, Math.min(1, K.nass / 0.63));
+                var gr = (1 - Math.exp(-Math.max(0, t - Ku.braunJahre) / gj)) * (0.3 + 0.7 * K.aussen), ab = 1 - 0.8 * g;
+                if (lin) lin = labLin(_mix3(_mix3(linLab(lin), Ku.braun, br * ab), Ku.gruen, gr * ab));
+                met *= 1 - br * ab;
+                rau += (0.7 - rau) * br * ab;
+                A.patina = Math.max(br, gr) * ab;
+            } else if (klasse === "lack" || klasse === "blank") {
+                var La = V.lack, sonne = K.sonne * (0.2 + 0.8 * K.aussen);
+                glanz = Math.exp(-t / La.glanzJahre) * (1 - 0.5 * g);
+                var lab = lin ? linLab(lin) : null, c = Math.exp((-t * sonne) / La.bleichJahre);
+                if (lab) lin = labLin([lab[0], lab[1] * c, lab[2] * c]);
+                rau += (La.matt - rau) * (1 - glanz);
+                A.bleich = 1 - c;
+                if (grund === "eisen" && t > La.leben) rosten(1 - Math.exp(-(t - La.leben) / La.oeffnet), rostUm(t - La.leben, K));
+            } else if (klasse === "faser") {
+                var Fa = V.faser, b = 1 - Math.exp((-t * K.sonne * (0.2 + 0.8 * K.aussen)) / Fa.bleichJahre), lf = lin ? linLab(lin) : null;
+                if (lf) lin = labLin([lf[0] + (Fa.grauL - lf[0]) * 0.3 * b, lf[1] * (1 - 0.5 * b), lf[2] * (1 - 0.5 * b)]);
+                rau += (1 - rau) * 0.3 * b;
+                A.bleich = b;
+            }
+            return { name: name, klasse: klasse, lin: lin, hex: lin ? linHex(lin) : null, rauheit: Math.min(1, rau), metall: met, glanz: glanz, anteil: A, rostUm: rostD, abtragUm: abtrag };
+        }
+        // DAS GEALTERTE WERK: jedes Material eines gebauten Werks (Fahrzeug, Gerät) über sein Stoff-Wort (`userData.__stoff`) durch
+        //   das Gesetz — je Material, Alter, Klima und Gebrauch EIN Stoff (ein Gedächtnis der Funktion: sein Schlüssel trägt jede
+        //   Eingabe, es ist wegwerfbar). Ein Werk ohne Alter (≤ 0) bleibt wie gebaut. Die Farbe des Materials ist linear (r184).
+        var VERSCHLEISS_STOFFE = new Map();
+        function verschleissStoff(m, alter, klima, gebrauch) {
+            var wort = m && m.userData && m.userData.__stoff, kl = wort && VERSCHLEISS.wort[wort];
+            if (!kl || !m.color) return m;
+            var key = m.uuid + "|" + m.color.getHex() + "|" + m.roughness + "|" + alter + "|" + JSON.stringify(klima || null) + "|" + (gebrauch || 0);
+            var n = VERSCHLEISS_STOFFE.get(key);
+            if (n) return n;
+            var v = verschleiss({ stoff: wort, lin: [m.color.r, m.color.g, m.color.b], rauheit: m.roughness, metall: m.metalness, grund: wort === "lack" ? "eisen" : null }, alter, klima, gebrauch);
+            n = m.clone();
+            n.color.setRGB(v.lin[0], v.lin[1], v.lin[2]);
+            n.roughness = v.rauheit;
+            n.metalness = v.metall;
+            if (typeof n.clearcoat === "number") n.clearcoat *= v.glanz;
+            n.userData.__verschleiss = v.anteil;
+            if (VERSCHLEISS_STOFFE.size > 2048) VERSCHLEISS_STOFFE.clear();
+            VERSCHLEISS_STOFFE.set(key, n);
+            return n;
+        }
+        function verschleissGruppe(g, alter, klima, gebrauch) {
+            if (!(alter > 0) || !g) return g;
+            g.traverse(function (o) {
+                if (!o.isMesh || !o.material) return;
+                o.material = Array.isArray(o.material) ? o.material.map(function (m) { return verschleissStoff(m, alter, klima, gebrauch); }) : verschleissStoff(o.material, alter, klima, gebrauch);
+            });
+            return g;
+        }
         return {
+            VERSCHLEISS: VERSCHLEISS, verschleiss: verschleiss, verschleissKlasse: verschleissKlasse, verschleissGruppe: verschleissGruppe, rostUm: rostUm,
             NASS: NASS, nass: nass, stoffBild: stoffBild, FARBE: FARBE, farbe: farbe,
             HOLZ: HOLZ, holzSpec: holzSpec, holzBild: holzBild, holzWahl: holzWahl, holzStueck: holzStueck, holzDecke: holzDecke, hexLin: hexLin, linHex: linHex, holzMaser: holzMaser, holzSpann: holzSpann, labLin: labLin, linLab: linLab,
             ELEMENTE: ELEMENTE, SPALTEN: SPALTEN, ZEILEN: ZEILEN, LINIE: LINIE, KANAL: KANAL,
@@ -4207,6 +4370,9 @@
             _wickelDetail *= Math.min(0.97, zeile / n);
         }
         _wickelDetail = 1;
+        // DAS GERÄT ALTERT (patina1, `STOFF_GESETZ.verschleiss`): ov.alter (Jahre) · ov.klima · ov.gebrauch — die Klinge rostet, der
+        // Schaft vergraut, das Leder bleicht; ohne Alter das Gerät wie geschmiedet
+        if (ov && ov.alter > 0) STOFF_GESETZ.verschleissGruppe(g, ov.alter, ov.klima, ov.gebrauch);
         g.userData = { kind: "weapon", rezeptId: rezeptId, seed: seed, lod: 0 };
         g.updateMatrixWorld(true);
         return g;

@@ -4243,6 +4243,38 @@
         F.stufen(a.stufen || [0]);
         return F;
     }
+    // DAS FACH VERSCHLEISS (patina1 8.12., die Achse „Verschleiß · Patina“, bis hier ohne jeden Leser): was Zeit, Wetter und
+    // Gebrauch an einem Werk tun, als EIN Satz der Hülle — Alter in Jahren (das Jahr der Welt minus die Geburt des Werks), Nässe
+    // (der Anteil der Zeit, die die Fläche nass ist: ISO 9223 τ, 0,29 = 2 500 h/a) und Gebrauch (der Anteil unter Hand, Rad und
+    // Fuß). Das Gesetz ist EINES für jedes Werk: schmiede-core `STOFF_GESETZ.verschleiss` (Stahl rostet, Holz vergraut, Putz
+    // verschmutzt, Lack bleicht) — die Seite reicht den Stand nur an ihren Bau. Band: SideFX Houdini Labs „Edge Damage“ und
+    // Substance „Smart Materials“ — EIN Satz Alter · Schmutz · Abnutzung über jedes Asset.
+    //   a = { ort, werte (das Objekt der Seite; alter, nass, gebrauch), max (Jahre, Vorgabe 120), bei(stand), nachRuhe(stand), ruheMs,
+    //   leeren, law } → { regler, stand() → { alter, klima: { nass }, gebrauch } }
+    function verschleissFach(a) {
+        if (!a || !a.ort || (typeof a.bei !== "function" && typeof a.nachRuhe !== "function")) throw new Error("DIE ERKLÄRUNG: verschleiss braucht { ort, bei(stand) | nachRuhe(stand) }");
+        const w = a.werte || {};
+        if (w.alter == null) w.alter = 0;
+        if (w.nass == null) w.nass = 0.16;
+        if (w.gebrauch == null) w.gebrauch = 0;
+        const stand = () => ({ alter: w.alter, klima: { nass: w.nass }, gebrauch: w.gebrauch });
+        const zeilen = [
+            { id: "alter", lab: "Alter", min: 0, max: a.max || 120, step: 1, def: w.alter, grp: "VERSCHLEISS", law: a.law || "Jahre seit der Geburt des Werks (das Jahr der Welt minus sein Baujahr)" },
+            { id: "nass", lab: "Nässe", min: 0, max: 1, step: 0.01, def: w.nass, grp: "VERSCHLEISS", law: "der Anteil der Zeit, die die Fläche nass ist (ISO 9223 τ; 0,16 = C3)" },
+            { id: "gebrauch", lab: "Gebrauch", min: 0, max: 1, step: 0.01, def: w.gebrauch, grp: "VERSCHLEISS", law: "der Anteil der Fläche unter Hand, Rad und Fuß (reibt Rost ab, raut Lack)" },
+        ];
+        const r = regler(a.ort, zeilen, {
+            werte: w,
+            ruheMs: a.ruheMs == null ? 120 : a.ruheMs,
+            zuruecksetzen: false,
+            gruppen: false,
+            leeren: a.leeren,
+            format: (z, v) => (z.id === "alter" ? Math.round(v) + " Jahre" : z.id === "nass" ? Math.round(v * 8760).toLocaleString("de-DE") + " h/a" : Math.round(v * 100) + " %"),
+            bei: a.bei ? () => a.bei(stand()) : undefined,
+            nachRuhe: a.nachRuhe ? () => a.nachRuhe(stand()) : undefined,
+        });
+        return { regler: r, stand };
+    }
     // DIE SÄTZE DES FACHS REGLER (huelle4 7.12., Schöpfer: „welche regler nur in gewissen studios definiert … heben wir alle aufs
     // selbe niveau“): ein Studio trägt neben dem Satz seiner Parameter weitere BENANNTE Sätze — je Modus (Dorf, Explosion, Gang),
     // je Teil (Fels, Pose, Haar), je Bedienung (Tempo, Master, Ansicht). Band: SideFX Houdini `hou.folderType` — EINE
@@ -4272,6 +4304,7 @@
         if (o.ansicht || (!o.buehne && ansichtOrt)) S.ansicht = ansichtFach(Object.assign({ werte: S.ansicht && S.ansicht.werte }, o.ansicht), ansichtOrt);
         if (o.alter) S.alter = alterFach(o.alter);
         if (o.gang) S.gang = gangFach(o.gang);
+        if (o.verschleiss) S.verschleiss = verschleissFach(o.verschleiss);
         if (o.stufe) S.stufen = stufeFach(Object.assign({ wahl: S.stufen ? S.stufen.wahl() : undefined }, o.stufe));
         S.saetze = {};
         for (const name in o.saetze || {}) S.saetze[name] = satzBauen(name, o.saetze[name]);

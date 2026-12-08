@@ -10896,6 +10896,21 @@
         return Object.assign({}, BASE_P, pre.s, pre.fx);
     }
 
+    // DAS ALTER EINER GESTALT (patina1): das Wort des Rufers (`alter` in Jahren: die Werkstatt, ein Werk mit Geburt) — sonst das
+    // Alter der Gestalt aus ihrem Samen, gleich verteilt über 0 … 2 × 10,1 Jahre (das mittlere Alter des Pkw-Bestands, KBA,
+    // Fahrzeugbestand 1. 1. 2023: 10,1 Jahre), auf ganze Jahre — eine Funktion der Saat, kein gehaltener Zähler.
+    const ALTER_BESTAND = { mittel: 10.1 };
+    function alterDerGestalt(P, seed) {
+        if (P && Number.isFinite(P.alter)) return Math.max(0, P.alter);
+        const S = globalThis.__samenCore;
+        if (!S || !S.samenOrt) throw new Error("vehicle: das Alter der Gestalt liest den Samen-Kern (samen-core.js lädt vor jedem Kern)");
+        return Math.round(S.samenOrt.alter(Math.floor(Number(seed) || 0), 7) * 2 * ALTER_BESTAND.mittel);
+    }
+    function schmiedeStoff() {
+        const S = globalThis.__schmiedeCore;
+        if (!S || !S.STOFF_GESETZ || !S.STOFF_GESETZ.verschleissGruppe) throw new Error("vehicle: der Wagen altert nach dem Stoff-Gesetz (schmiede-core STOFF_GESETZ.verschleiss) — der Kern ist nicht geladen");
+        return S.STOFF_GESETZ;
+    }
     // ── B2: buildInstance(rezeptId, seed, lod, ov?) — die EINE Bau-Funktion ──
     // Deterministisch (rein aus den Parametern); die GEOMETRIE ist seed-invariant, der Same wählt den LACK der Gestalt
     // (`lackIndex`, W5 — Goldens cv:3 neu gemintet); lod wählt die Stufe (kindStages.vehicle = [0, 1], K43-2: ab 1 die
@@ -10933,6 +10948,11 @@
             });
             if (n <= zeile || i === 4) {
                 g.userData.__mass = gestaltMass(g);
+                // DER WAGEN ALTERT (patina1, schmiede-core `STOFF_GESETZ.verschleiss`): jeder Stoff über sein Wort — der Lack verliert
+                // Glanz und Farbe und öffnet sich nach seinem Leben dem Rost, Stahl rostet, Gummi und Kunststoff bleichen, Holz vergraut
+                const alter = alterDerGestalt(P, seed);
+                if (alter > 0) schmiedeStoff().verschleissGruppe(g, alter, P.klima, P.gebrauch);
+                g.userData.__alter = alter;
                 return g;
             }
             g.traverse((o) => o.geometry && o.geometry.dispose());

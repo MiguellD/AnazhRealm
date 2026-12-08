@@ -497,13 +497,24 @@
     //     Wetters (die Farbe der Deckung, DECKUNG_GESETZ.reet), über seine Zeit wächst Moos (`moos` mit dem Anteil `moosAnteil` ×
     //     Deck-Alter ÷ Leben) — Farben und Gang am Bild gestellt, OHNE Messung.
     // Eingang: der Bau des Plans (Stil, Deckung, Palette, Same, Baujahr, Wohlstand, Rolle) und das Jahr des Orts. Ausgang: seine
-    // Palette (eine neue, wo ein Stoff altert; sonst die der Kultur). Nur der Holzbau (Stil alt · huette · stroh) und das Reet altern
-    // hier; Putz, Gefach, Ziegel und Stein tragen ihr Wetter im Stoff der Welt (GEFUEGE_GESETZ `wetter`, `spritz`, `lauf`).
-    // Leser: DORF (nach dem Deck-Schritt, je Bau und je Fassung) → die Palette des Slots (`ov.col`) → der Bake jeder Stufe (`_colFor`).
+    // Palette (eine neue, wo ein Stoff altert; sonst die der Kultur).
+    //   DAS GESETZ IST DAS DES STOFFS (patina1 8.12., schmiede-core `STOFF_GESETZ.verschleiss`): das Grau des Holzes rechnet das
+    //     Stoff-Gesetz (bis hier stand dieselbe Formel hier daneben), `grau` je Rolle ist sein Klima `aussen` (der Anteil der Fläche
+    //     im Wetter); Putz, Gefach, Lehm, Stein, Backstein und Ziegel jedes Stils verschmutzen und bemoosen nach seiner Klasse
+    //     mineral (Sleiman, Levinson u. a. 2011: nach 3 Jahren ρ = 0,2 + 0,7 · (ρ₀ − 0,2)) — bis hier standen sie nach 289 Jahren wie am
+    //     ersten Tag. Die Tünche (`tuenche`: Putz, Gefach, Lehm) wird erneuert, alle 6–12 Jahre je Bau aus seinem Samen (OHNE
+    //     Messung, wie das Reet): ihr Alter ist das des Baus modulo dieser Spanne. Die Nässe des Orts (`nass`) aus seinem Regen:
+    //     niederschlagMm ÷ 2 400 (700 mm → 0,29, die Grenze τ3/τ4 der ISO 9223 — OHNE Messung); ohne Klima (das Labor) die Vorgabe
+    //     des Gesetzes (C3). Das Moos des Reets ist das Moos des Gesetzes (`VERSCHLEISS.moos`).
+    // Leser: DORF (nach dem Deck-Schritt, je Bau und je Fassung) → die Palette des Slots (`ov.col`) → der Bake jeder Stufe (`_colFor`);
+    // die Werkstatt (worlds/fachwerk, Fach `verschleiss` der Hülle) → dieselbe Palette am Werk der Bühne.
     var STOFF_ALTER = {
         holz: { grau: { blockholz: 0.75, stamm: 0.85, holz: 0.35 } },
         teer: { rollen: { kirche: 1 } },
-        reet: { leben: [25, 40], frisch: 0xcaa44e, grauJahre: 6, moos: 0x3f4a2c, moosAnteil: 0.7 },
+        reet: { leben: [25, 40], frisch: 0xcaa44e, grauJahre: 6, moosAnteil: 0.7 },
+        mineral: { putz: 1, gefach: 1, lehm: 1, stein: 1, backstein: 1, ziegel: 1, ziegel2: 1 },
+        tuenche: { rollen: { putz: 1, gefach: 1, lehm: 1 }, jahre: [6, 12] },
+        nassMm: 2400,
     };
     function _srgbAus(v) { return v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055; }
     function _hexAusLin(c) {
@@ -514,28 +525,35 @@
     function _mischLin(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
     // zwei Würfe je Bau aus seinem Samen (0 … 1), unabhängig vom Strom des Plans
     function _alterWurf(seed, k) { return samenKern().samenOrt.alter(seed, k); }
-    function stoffAlter(b, jetzt) {
+    function stoffAlter(b, jetzt, klima) {
         if (!b || !isFinite(b.baujahr) || !isFinite(jetzt)) throw new Error("fachwerk stoffAlter: der Bau trägt kein Baujahr oder der Ort kein Jahr");
-        var S = STOFF_ALTER, alter = Math.max(0, jetzt - b.baujahr), stil = _stilVon(b), deck = deckungVon(b), col = b.col || {}, neu = null;
+        var S = STOFF_ALTER, SG = _holzGesetz(), alter = Math.max(0, jetzt - b.baujahr), stil = _stilVon(b), deck = deckungVon(b), col = b.col || {}, neu = null;
         var setze = function (rolle, lin) { (neu || (neu = Object.assign({}, col)))[rolle] = _hexAusLin(lin); };
+        var nass = klima && isFinite(klima.niederschlagMm) ? Math.min(1, klima.niederschlagMm / S.nassMm) : undefined;
         var holzbau = stil === "alt" || stil === "huette" || stil === "stroh";
         if (holzbau) {
-            var H = _holzGesetz().HOLZ.wetter, gang = 1 - Math.exp((-3 * alter) / H.jahre), L = H.hell[0] + (H.hell[1] - H.hell[0]) * _alterWurf(b.seed, 0) - (H.hell[0] - H.dunkel) * Math.min(1, alter / H.dunkelJahre), G = S.holz.grau;
-            var Y = Math.pow((L + 16) / 116, 3), si = GEFUEGE_GESETZ.silber, sY = 0.2126 * si[0] + 0.7152 * si[1] + 0.0722 * si[2];
-            var grau = [(si[0] * Y) / sY, (si[1] * Y) / sY, (si[2] * Y) / sY];
+            var G = S.holz.grau, wurf = _alterWurf(b.seed, 0);
             var teer = !!S.teer.rollen[b.rolle];
             var frisch = { holz: _linHex(_holzHex(col.holz != null ? col.holz : DEFCOL.holz, alter)), blockholz: _linHex(_holzHex(col.blockholz != null ? col.blockholz : _wandbrettSpec(col), alter)) };
             frisch.stamm = _linHex(_holzHex(col.stamm != null ? col.stamm : DEFCOL.stamm, alter));
             for (var r in frisch) {
-                if (teer && r !== "stamm") setze(r, _holzGesetz().holzDecke(frisch[r], "geteert"));
-                else setze(r, _mischLin(frisch[r], grau, G[r] * gang));
+                if (teer && r !== "stamm") setze(r, SG.holzDecke(frisch[r], "geteert"));
+                else setze(r, SG.verschleiss({ klasse: "holz", lin: frisch[r] }, alter, { aussen: G[r] }, 0, wurf).lin);
             }
+        }
+        // die mineralischen Rollen jedes Stils: die Tünche im Alter seit ihrer Erneuerung, Stein und Ziegel im Alter des Baus
+        var T = S.tuenche, erneuert = T.jahre[0] + (T.jahre[1] - T.jahre[0]) * _alterWurf(b.seed, 2);
+        for (var m in S.mineral) {
+            var v = col[m] != null ? col[m] : DEFCOL[m];
+            if (typeof v !== "number") continue;
+            var am = T.rollen[m] ? alter % erneuert : alter;
+            if (am > 0) setze(m, SG.verschleiss({ klasse: "mineral", hex: v }, am, { aussen: S.mineral[m], nass: nass }).lin);
         }
         if (DECKUNG_GESETZ[deck].rolle === "stroh") {
             var R = S.reet, leben = R.leben[0] + (R.leben[1] - R.leben[0]) * _alterWurf(b.seed, 1), da = alter % leben, t = da / leben;
             var wetter = _linHex(col.stroh != null ? col.stroh : DECKUNG_GESETZ.reet.farbe[0]);
             var ton = _mischLin(_linHex(R.frisch), wetter, 1 - Math.exp((-3 * da) / R.grauJahre));
-            setze("stroh", _mischLin(ton, _linHex(R.moos), R.moosAnteil * t));
+            setze("stroh", _mischLin(ton, _linHex(SG.VERSCHLEISS.moos.hex), R.moosAnteil * t));
         }
         return neu || b.col || null;
     }
@@ -7621,7 +7639,7 @@
       const G=DECKUNG_GESETZ[d], F=G.farbe; if(d!==d0&&F) b.col=Object.assign({}, b.col||{}, G.rolle==="ziegel"?{ziegel:F[0], ziegel2:F[1]}:{[G.rolle]:F[0]}); };
     alle.forEach((b,ai)=>{ deck(b); for(const f of za[ai].fr) deck(f.v); }); }
   // DER STOFF ALTERT AM BAU (haus-stoff-1, `stoffAlter`): nach der Deckung des Orts trägt jeder Bau und jede Fassung die Palette seines Alters im Jahr des Orts (T) — Holz im Wetter, der Teer des Rangs, das Deck-Alter des Reets
-  alle.forEach((b,ai)=>{ b.col=stoffAlter(b,T); for(const f of za[ai].fr) f.v.col=stoffAlter(f.v,T); });
+  alle.forEach((b,ai)=>{ b.col=stoffAlter(b,T,DP.klima); for(const f of za[ai].fr) f.v.col=stoffAlter(f.v,T,DP.klima); });
   // DER GEHALTENE HIMMEL HEBT DAS DACH (`himmelNeigung`): nach dem Ort der Himmel, den der Spieler hält — jeder Bau und jede Fassung
   if(DP.himmel!=null){ const hebe=b=>{ b.pitchDeg=himmelNeigung(b, b.pitchDeg, DP.himmel); }; alle.forEach((b,ai)=>{ hebe(b); for(const f of za[ai].fr) hebe(f.v); }); }
   return {seed:DP.seed||1, name:ORTSNAME(region, DP.seed||1, DP.mundart), mundart:DP.mundart||null, region, groesse, netzKlasse, kernel, jahr, spanne, staedtisch, houses, lose, nGestalt:alle.length-nBurg-(herr&&!muenze?1:0), grammatik, zugHandwerk, chronik:C,

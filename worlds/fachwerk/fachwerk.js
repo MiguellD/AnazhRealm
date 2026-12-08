@@ -665,7 +665,7 @@ const BED_META=[{id:'leute',lab:'👥 Personen',min:1,max:12,step:1,def:3},{id:'
 // die LOD-Sonde ist das Fach Stufe der Hülle (huelle12 8.12., `stufeFach`: dieselbe Reihe wie Tier, Mensch und Pflanze, je Stufe ihr Wort aus LODNAME; die Kamera bleibt stehen — die Stufen direkt vergleichbar) — gefallen der Schieber 0..4
 const BED_DORF=[{id:'nH',lab:'Häuser',min:4,max:320,step:1,def:12},{id:'budget',lab:'Prim-Budget',min:100000,max:400000,step:10000,def:170000}];
 // die Explosion ist das Fach Ansicht der Hülle (huelle12 8.12., `ansicht`: 0..1 wie Garage, Tier und Mensch — gefallen der Satz 0..100)
-const ANSICHT={explosion:0,dreh:0};
+const ANSICHT={explosion:0,dreh:0}, VS={alter:0,nass:0.16,gebrauch:0};   // VS: der Stand des Fachs Verschleiß (Alter · Nässe · Gebrauch)
 function reglerFmt(z,v){ switch(z.id){
   case 'W': case 'D': return (+v).toFixed(1)+' m'; case 'pitchDeg': return v+'°'; case 'hip': return hipName(v);
   case 'roofCurve': case 'bend': case 'terrAsym': return Math.round(v*100)+' %'; case 'annexN': return v?v+'×':'aus';
@@ -726,6 +726,9 @@ const STUDIO=AnazhHuelle.studio({welt:'fachwerk', werk:werkDerBuehne, lod:stufeD
     dorf:{ort:$('reglerDorf'),zeilen:BED_DORF,werte:RW,sitzung:sitz,format:reglerFmt,gruppen:false,zuruecksetzen:false,nachRuhe:()=>{ if($('pDorf').checked) regen(true); }},
     },
   ansicht:{ort:$('reglerExp'),werte:ANSICHT,explosion:()=>explodeSetzen()},
+  // der Verschleiß ist das Fach der Hülle (patina1 8.12., `verschleissFach`): das Werk der Bühne trägt die Palette seines Alters —
+  // dieselbe Rechnung wie jedes Haus im Dorf der Welt (fachwerk `stoffAlter` → schmiede-core STOFF_GESETZ.verschleiss)
+  verschleiss:{ort:$('reglerExp'),leeren:false,werte:VS,law:'Jahre seit dem Bau (das Jahr des Orts minus das Baujahr)',nachRuhe:()=>regen(true)},
   // LOD-SONDE: Kamera bleibt stehen → Stufen direkt vergleichbar
   stufe:{ort:$('reglerLOD'),stufen:[0,1,2,3,4],namen:LODNAME,wahl:0,bei:(w)=>{ RW.lod=w; if(!($('pDorf')&&$('pDorf').checked)) regen(true); }},
   nachBau:(g)=>werkGebaut(g), takt:(dt)=>laborTakt(dt)});
@@ -766,7 +769,10 @@ function werkDerBuehne(){
   if(aus==='haus'&&WELTWERK&&WELTWERK.k===$('pK').value&&WELTWERK.seed===SEED&&WELTWERK.rw===JSON.stringify(RW)) return WELTWERK.w;
   if(aus!=='haus'&&FC.AUSSTATTUNG[aus]) return {kind:'ausstattung', preset:aus, seed:1+((SEED>>>0)%(FC.AUSSTATTUNG[aus].gestalten||1)), ov:{}};
   const k=$('pK').value, ov={}; FC.PARAMS_BY_KIND.haus.forEach(z=>{ ov[z.id]=RW[z.id]; });
-  return {kind:'haus', preset:FC.PRESETS[k]?k:kulturFromSeed(SEED), seed:SEED, ov}; }
+  const pk=FC.PRESETS[k]?k:kulturFromSeed(SEED);
+  // DAS ALTER DES WERKS (Fach verschleiss): die Palette des Baus im Alter VS.alter, am Regen der Nässe — die Rechnung des Dorfs
+  if(VS.alter>0){ const b=Object.assign({}, bauRezept({bauweise:pk},null,SEED)||{}, ov, {seed:SEED, baujahr:0}); const col=FC.stoffAlter(b, VS.alter, {niederschlagMm:VS.nass*FC.STOFF_ALTER.nassMm}); if(col) ov.col=col; }
+  return {kind:'haus', preset:pk, seed:SEED, ov}; }
 // DAS HAUS EINER STELLE DER WELT (Weltwerke im Studio): reicht die Sitzung ein Haus, wie die Welt es setzt (`welt`: Gestalt,
 // Stufe und Drehung ihres Eintrags; `werkbank studio fachwerk … --werk`), zeigt die Bühne GENAU dieses Haus — Kultur, Samen und
 // Stempel des Eintrags (`ov`: Nutzung, Programm, Farben, Brandwand, Sockel am Hang) in der Stufe und Drehung der Welt. Es gilt,

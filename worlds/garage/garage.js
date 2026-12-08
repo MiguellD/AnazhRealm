@@ -438,7 +438,7 @@ ergB.onclick=()=>{ergOn=!ergOn;ergB.classList.toggle('on',ergOn);
 // Generator schreibt P in place; ein Aufbau je Bild, ruheMs 0, die Dynamik-Regler wirken live ohne Neubau), Kultur und Epoche aus den
 // Bändern der Welt über der Ansicht (`#epocheOrt`: Isometrie, Seite und Explosion zeigen jede Zeit am selben Bau). Die Garage
 // zeichnet selbst auf der EINEN Bühne (`buehne`): Probefahrt, Türen und Explosion bauen im Haupt-Faden.
-const ANS={explosion:0,anim:0,dreh:0};
+const ANS={explosion:0,anim:0,dreh:0},VS={alter:0,nass:0.16,gebrauch:0};P.alter=0;
 const STUDIO=AnazhHuelle.studio({welt:'garage',buehne:BUEHNE,kern:VC,parameter:PARAMS,
   regler:{ort:document.getElementById('sliders'),werte:P,ruheMs:0,sitzung:sitz,
     basis:()=>Object.assign({},VC.DEFAULT_P,VC.presetPatch(presetId)),
@@ -454,6 +454,11 @@ const STUDIO=AnazhHuelle.studio({welt:'garage',buehne:BUEHNE,kern:VC,parameter:P
   gang:{ort:document.getElementById('ansichtRegler'),leeren:false,werte:ANS,achse:'anim',min:0,max:2,step:0.05,def:0,einheit:v=>'× '+v.toFixed(2),
     law:'VC.fahrSchritt — die Probefahrt im Tempo × der Uhr: Räder rollen, Federn arbeiten, Lenkung schlägt ein',
     bei:()=>{_wecke();if(mode!=='fahren')animSetzen(ANS.anim>0);}},
+  // der Verschleiß ist das Fach der Hülle (patina1 8.12., `verschleissFach`): Alter · Nässe · Gebrauch reisen als P.alter · P.klima ·
+  // P.gebrauch in den Bau der Welt (vehicle-core buildInstance → schmiede-core STOFF_GESETZ.verschleiss) — die Werkstatt zeigt den
+  // Wagen am Tag seiner Geburt (0 Jahre), die Welt jede Gestalt im Alter ihres Samens
+  verschleiss:{ort:document.getElementById('ansichtRegler'),leeren:false,werte:VS,
+    nachRuhe:s=>{P.alter=s.alter;P.klima=s.klima;P.gebrauch=s.gebrauch;rebuild();}},
   zeit:{ort:document.getElementById('epocheOrt'),achse:'epoche',jahr:[VC.EPOCHE_GESETZ[0].jahr,VC.EPOCHE_GESETZ[VC.EPOCHE_GESETZ.length-1].jahr,VC.EPOCHE_GESETZ[HEUTE_EPOCHE].jahr],
     bei:z=>sitz.schritt(()=>zeitSetzen(z)),etikett:z=>wagenDerZeit(z).stufe}});
 const regler=STUDIO.regler;
