@@ -1546,6 +1546,11 @@ class AnazhRealm_studio_stoff {
                         const t = TSL.vec3(farbe[0], farbe[1], farbe[2]).mul(knoten);
                         add = add ? add.add(t) : t;
                     };
+                    // der Saum des Fells im Ton der Art (tetrapoda FELL_LOOK `…Ton`, fell2): der Ton des Haars an seinem Ort × Faktor
+                    const termTon = (faktor, knoten) => {
+                        const t = vcolK.mul(faktor).mul(knoten);
+                        add = add ? add.add(t) : t;
+                    };
                     if (strand) {
                         // der Ton-Anker (seine Luminanz) ist ein Stoff-Wert: jeder Fell-/Haar-Ton zeichnet im Programm seiner Art
                         const tonL = _tonA ? this._stoffWert(TSL, "userData.stoffWerte.tonL") : null;
@@ -1640,10 +1645,10 @@ class AnazhRealm_studio_stoff {
                                     .div(Math.max(1e-3, 1 - wA))
                                     .clamp(0.0, 1.0)
                               : TSL.float(1.0);
-                        if (Number.isFinite(L.tipRimPow) && Array.isArray(L.tipRimFarbe))
-                            term(L.tipRimFarbe, rim.pow(L.tipRimPow).mul(sT));
-                        if (Number.isFinite(L.specPow) && Array.isArray(L.specFarbe))
-                            term(L.specFarbe, ndv.max(0.0).pow(L.specPow).mul(sT).mul(L.specAmt));
+                        if (Number.isFinite(L.tipRimPow) && Number.isFinite(L.tipRimTon))
+                            termTon(L.tipRimTon, rim.pow(L.tipRimPow).mul(sT));
+                        if (Number.isFinite(L.specPow) && Number.isFinite(L.specTon))
+                            termTon(L.specTon, ndv.max(0.0).pow(L.specPow).mul(sT).mul(L.specAmt));
                     } else {
                         if (Number.isFinite(L.sssPow) && Array.isArray(L.sssFarbe))
                             term(L.sssFarbe, rim.pow(L.sssPow).mul(L.sssAmt));

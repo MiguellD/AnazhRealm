@@ -3889,6 +3889,16 @@
             bein: Object.freeze({ roehre: [0.04, 0.07], roehreFell: [0.06, 0.085], manschette: [-0.03, 0.005], verjuengung: [1.1, 1.5], unterarm: [1.4, 2.3], schienbein: [1.35, 2.2], knolleV: [1.2, 1.75], knolleH: [1.2, 1.85], ballon: [1.0, 1.45] }),
             kitz: Object.freeze({ lauf: [0.56, 0.7], kopf: [0.26, 0.34], schnauze: [0.44, 0.6], rumpf: [0.92, 1.18], keil: [0.33, 0.48], wange: [0, 0.03], unterlinie: [0, 0.04] }),
         }),
+        // der WOLF (fell2) am Commons-Foto „Wolves of Brookfield“ (CC BY 2.0; der stehende Wolf, linker Vorderlauf von vorn, W ≈ 365 px):
+        // Lauf Ellbogen → Sohle 155 px = 0,42 W (von vorn, die Brust verdeckt den Ellbogen: das Band weit), die Mittelhand MIT Fell
+        // 30 px = 0,19 des Laufs, der Unterarm 45 px = 1,5 × die Mittelhand, die Vorderfußwurzel 33 px = 1,1 × — der Lauf verjüngt
+        // sich zur schlanken Röhre, keine Säule; hinten (rechter Hinterlauf, schräg von hinten) das Sprunggelenk 30 px über dem
+        // Mittelfuß 22 px = 1,36 ×. Toleranz ± 15 % (die Kante am Fell, ein Bild, Perspektive von vorn).
+        wolf: Object.freeze({
+            quelle: "Commons „Wolves of Brookfield“ (CC BY 2.0)",
+            bein: Object.freeze({ roehreFell: [0.15, 0.22], unterarm: [1.3, 1.75], knolleV: [0.95, 1.27], knolleH: [1.15, 1.56] }),
+            kitz: Object.freeze({}),
+        }),
     });
     // DER LAUF DER HUFTIERE (bauTier `hufKette`, die Pfote "huf" · "einhuf"): das Bein der Huftiere ist ab Vorderfußwurzel und
     // Sprunggelenk Knochen und Sehne, der Muskel sitzt oben am Unterarm und am Schienbein (Hammond 1932: der Wachstums-Gradient läuft
@@ -5586,11 +5596,16 @@
     var FELL_LOOK = Object.freeze({
         koerper: Object.freeze({
             rimPow: 4,
-            rimFarbe: Object.freeze([0.55, 0.25, 0.07]),
+            // DER SAUM TRÄGT DEN TON DER ART (fell2): Rim, Sheen, Sparkle, Spitzen-Rim und Glanz sind der Ton des Haars an seinem Ort
+            // (die Ecken-Farbe der Art, fellFarbe) × `…Ton` — Marschner u. a. 2003: die Lappen TT und TRT durchqueren die Faser und
+            // tragen ihr Pigment. Bis fell2 waren es feste Gold-Farben des Labors (`wolf_aureus`: Rim [0,55 0,25 0,07], Sheen [0,45
+            // 0,25 0,08], Sparkle [0,7 0,35 0,1], Spitze [0,55 0,28 0,07], Glanz [0,5 0,25 0,06]) auf JEDER Art — der Grauwolf las
+            // oliv-braun. Die Faktoren halten die Luminanz des alten Saums am alten Wolf-Ton (0,238): Rim 0,30 ÷ 0,238 = 1,26 …
+            rimTon: 1.26,
             rimAmt: 0.5,
             sheenPow: 5,
             sheenAmt: 0.15,
-            sheenFarbe: Object.freeze([0.45, 0.25, 0.08]),
+            sheenTon: 1.18,
             // Vollendung (19.07.): Wrap-Licht ·(0.5+0.5·NdotV), Atem-Noise-
             // Displacement (snoise(pos·1.4 + t·0.14)·0.007) und der microFur-
             // Sparkle (hash-Raster ×500, Schwelle 0.55, Rim³ ×0.3) — verbatim
@@ -5600,16 +5615,16 @@
             microFur: Object.freeze({
                 dichte: 500,
                 schwelle: 0.55,
-                farbe: Object.freeze([0.7, 0.35, 0.1]),
+                ton: 1.7,
                 amt: 0.3,
             }),
         }),
         straehne: Object.freeze({
             tipRimPow: 3,
-            tipRimFarbe: Object.freeze([0.55, 0.28, 0.07]),
+            tipRimTon: 1.35,
             specPow: 8,
             specAmt: 0.4,
-            specFarbe: Object.freeze([0.5, 0.25, 0.06]),
+            specTon: 1.2,
             wurzelAnker: 0.12,
         }),
     });
@@ -5851,24 +5866,26 @@
                 oben:  [0.09, 0.15, 0.19, 0.205, 0.205, 0.215, 0.235, 0.27, 0.285, 0.24, 0.12],
                 unten: [-0.08, -0.12, -0.1, -0.06, -0.07, -0.11, -0.16, -0.19, -0.185, -0.14, -0.04],
                 breit: [0.08, 0.12, 0.135, 0.12, 0.11, 0.125, 0.14, 0.145, 0.135, 0.11, 0.075] },
-            bein: { dicke: 1.0, distal: 1.1, pfote: "zehe", pfoteGross: 1.55, kralle: 1.0 },
+            bein: { dicke: 1.0, distal: 1.1, pfote: "zehe", pfoteGross: 1.55, kralle: 1.0, spur: [0.14, 0.86, 4] },
             hals: { dicke: 1.2, lang: 1.0, tief: 1.0, zulauf: 0.7 },
             kopf: { gross: 1.0, nase: 1.0, ohrForm: "spitz", ohrH: 0.1, ohrB: 0.03, schnauzeL: 1.0, schnauzeB: 1.0, schnauzeH: 1.0,
                 schaedelB: 1.0, schaedelH: 1.0, auge: [214, 160, 40], ganasche: 0, kehle: 1 },
             schwanz: { segs: 8, segL: 0.042, wurzel: 0.034, mitte: 0.045, spitze: 0.024, hang: 0.55, fell: 1.6 },
             fell: { lang: 1.5, lauf: 0.25 },
-            // Grauwolf: Agouti-Sattel dunkel, Flanken grau-lohfarben, Kehle/Bauch/Wangen cremeweiß, Läufe lohfarben,
-            // die Rutenspitze schwarz.
-            muster: { basis: [146, 132, 112], ruecken: [86, 80, 72], bauch: [214, 204, 184], beine: [172, 146, 108],
-                maske: [212, 202, 184], spitze: [38, 34, 30], ohr: [104, 92, 78], spiegel: [146, 132, 112], kehle: [214, 204, 184],
-                maehne: [86, 80, 72, 0] },
+            // Grauwolf: Agouti-Sattel dunkel, Flanken grau, Kehle/Bauch/Wangen cremeweiß, Läufe hell rahmgrau, die Rutenspitze
+            // schwarz. Die Töne am Commons-Foto „Wolves of Brookfield“ (CC BY 2.0, sonnige Flanke, fell2): die Flanke grau mit
+            // kaum Rot (R − B ≈ 20 statt 34 — die Bühne malte sie unter der Sonne oliv), die Läufe rahm (vorher lohfarben
+            // [172, 146, 108], am Bild braun), der Sattel neutral dunkelgrau.
+            muster: { basis: [158, 152, 140], ruecken: [94, 91, 87], bauch: [222, 214, 198], beine: [204, 194, 176],
+                maske: [222, 216, 204], spitze: [38, 34, 30], ohr: [128, 116, 100], spiegel: [158, 152, 140], kehle: [222, 214, 198],
+                maehne: [94, 91, 87, 0] },
         }),
         fox: Object.freeze({
             rumpf: { lang: 1.18, vor: 0.12, hinter: 0.15,
                 oben:  [0.08, 0.14, 0.18, 0.195, 0.195, 0.2, 0.215, 0.245, 0.255, 0.215, 0.11],
                 unten: [-0.07, -0.11, -0.09, -0.055, -0.065, -0.1, -0.15, -0.175, -0.17, -0.13, -0.04],
                 breit: [0.068, 0.1, 0.115, 0.1, 0.093, 0.105, 0.118, 0.123, 0.115, 0.093, 0.064] },
-            bein: { dicke: 0.85, distal: 1.4, pfote: "zehe", pfoteGross: 1.4, kralle: 0.9 },
+            bein: { dicke: 0.85, distal: 1.4, pfote: "zehe", pfoteGross: 1.4, kralle: 0.9, spur: [0.127, 0.82, 4] },
             hals: { dicke: 1.1, lang: 1.0, tief: 1.0, zulauf: 0.7 },
             kopf: { gross: 1.0, nase: 1.0, ohrForm: "spitz", ohrH: 0.15, ohrB: 0.042, schnauzeL: 1.12, schnauzeB: 0.82, schnauzeH: 0.9,
                 schaedelB: 0.92, schaedelH: 0.95, auge: [206, 128, 30], ganasche: 0, kehle: 1 },
@@ -5885,7 +5902,7 @@
                 oben:  [0.1, 0.17, 0.21, 0.22, 0.23, 0.25, 0.29, 0.345, 0.355, 0.29, 0.14],
                 unten: [-0.07, -0.12, -0.16, -0.18, -0.2, -0.22, -0.235, -0.245, -0.235, -0.18, -0.06],
                 breit: [0.12, 0.18, 0.2, 0.2, 0.2, 0.21, 0.22, 0.22, 0.21, 0.17, 0.11] },
-            bein: { dicke: 1.7, distal: 1.0, pfote: "sohle", pfoteGross: 1.9, kralle: 3.2 },
+            bein: { dicke: 1.7, distal: 1.0, pfote: "sohle", pfoteGross: 1.9, kralle: 3.2, spur: [0.14, 1.1, 5] },
             hals: { dicke: 1.3, lang: 0.9, tief: 1.0, zulauf: 0.7 },
             kopf: { gross: 1.45, nase: 0.72, ohrForm: "rund", ohrH: 0.045, ohrB: 0.03, schnauzeL: 0.78, schnauzeB: 1.35, schnauzeH: 1.3,
                 schaedelB: 1.25, schaedelH: 1.0, auge: [62, 38, 20], ganasche: 0, kehle: 1 },
@@ -6220,7 +6237,7 @@
     // DIE FELDER EINER ART ÜBER IHRER VORLAGE (Kopf „Rindskopf“): artGestalt liest nur die Felder der Vorlage (Wolf bzw. Pferd); was
     // nur eine Gruppe trägt, steht hier und geht unverändert durch — das Maul der Rinder (kopf.maul · maulB · stirn · ohrKipp) und
     // ihre Röhre (bein.roehreD), der tiefe Ansatz und die Ruhe-Neigung ihres Kopfs (kopf.tief · senke). Eine Art ohne das Feld bleibt Bit für Bit, wie sie war.
-    var ART_GESTALT_EIGEN = Object.freeze({ kopf: Object.freeze(["maul", "maulB", "stirn", "ohrKipp", "tief", "senke"]), bein: Object.freeze(["roehreD"]) });
+    var ART_GESTALT_EIGEN = Object.freeze({ kopf: Object.freeze(["maul", "maulB", "stirn", "ohrKipp", "tief", "senke"]), bein: Object.freeze(["roehreD", "spur"]) });
     function artGestalt(P) {
         var g = artGewichte(P);
         var mische = function (pfad) {
@@ -6301,6 +6318,95 @@
         var fz = ART_GESTALT[fzId].fell;
         if (!(fz && fz.lang > 0 && fz.lauf > 0)) throw new Error("ART_GESTALT." + fzId + ".fell: kein Haar am Lauf (lang " + (fz && fz.lang) + ", lauf " + (fz && fz.lauf) + ")"); // prettier-ignore
         Object.freeze(fz);
+    }
+    // DIE PFOTE DER ART (fell2, die Gestalt folgt der Art): die Spur des Raubtiers ist eine Funktion seiner Art — `bein.spur`
+    // [Länge ÷ H, Breite ÷ Länge, Zehen] — Grauwolf: Vorderspur 89–130 × 73–124 mm (NPS Mount Rainier „Carnivore Tracks“ 2021),
+    // Mitte 110 × 95 mm am Widerrist 0,75 m: 0,14 H, Breite 0,86 der Länge; Rotfuchs 0,127 H · 0,82 (dieselbe Elle am Widerrist
+    // 0,4 m); Bär fünf Zehen im Bogen vor dem breiten Ballen (Breite 1,1 der Länge, Vermutung bis zur Seite). Vier Zehen der Hunde
+    // stehen symmetrisch, die zwei mittleren vorn, die äußeren zurück; jede Zehe gewölbt über ihrem Ballen, die Kralle vorn. Bis
+    // fell2 lagen vier Fell-Kugeln von 0,016 H im smin der Haut (Verrundung 0,035 H, Raster 0,02 H) — sie schmolzen zu EINEM Fladen,
+    // breiter (0,13 H) als lang (0,09 H). Die Zehen bleiben darum eigene Teile (`__zehe`, der Ofen gießt sie neben der Haut).
+    // Rückgabe in den Einheiten der unskalierten Pfote (bauTier skaliert die Gruppe mit pfoteGross): { L, B, sohle, ballen,
+    // sohleFell, zehen: [{ x, z, r, sc }], kralleR }.
+    var PFOTE = Object.freeze({
+        sohle: Object.freeze([-0.0142, -0.0114]), // die Sohle vorn | hinten (unskaliert; die Ballen-Unterkante vor fell2: der Stand)
+        hinten: 0.9, // die Hinterpfote ÷ die vordere (die Hinterspur des Wolfs ist schmaler und kürzer)
+        // die Lagen × B (quer) · × L (längs) vor dem Ende der Mittelhand (der Ursprung der Pfote): der Ballen unter ihm, die Sohle
+        // reicht bis unter die Zehen, deren hintere Hälfte in ihr sitzt — jede Zehe ein Wulst der Pfote, kein Kiesel davor
+        vier: Object.freeze({ r: 0.13, mitte: Object.freeze([0.165, 0.5]), aussen: Object.freeze([0.4, 0.33]) }),
+        fuenf: Object.freeze({ r: 0.09, weit: 0.2, vorn: 0.45, bogen: 0.12 }),
+        zehe: Object.freeze([0.95, 0.9, 1.25]), // die gewölbte Zehe (sc)
+        ballen: Object.freeze({ r: 0.2, sc: Object.freeze([1.35, 0.35, 1.05]), z: -0.05 }),
+        sohleFell: Object.freeze({ r: 0.3, sc: Object.freeze([1.25, 0.6, 1.2]), z: 0.08 }),
+        kralle: 0.28, // × r der Zehe
+    });
+    // DIE MITTELHAND je Pfote (der Knochen-Radius × rC vorn, × rHk hinten): die Hunde (zehe) tragen eine schlanke Röhre — am Foto
+    // „Wolves of Brookfield“ (CC BY 2.0, fell2) ist der Unterarm 1,5 × die Mittelhand (GESTALT_BAND.wolf unterarm), bis fell2 mit
+    // 0,85 las das Studio 1,2 (die Säule); der Bär (sohle) behält die kräftige Pranke. Die Vorderfußwurzel (`knoten` × rC) steht
+    // am Foto nur 1,1 × über der Röhre (vorher 1,08: mit der schlanken Röhre las sie 1,36, die Knolle), das Sprunggelenk
+    // (`sprung` × rHk) 1,36 × über dem Mittelfuß (vorher 1,14: am Studio 1,64, die Knolle)
+    var MITTELHAND = Object.freeze({
+        zehe: Object.freeze({ roehre: 0.68, knoten: 0.82, sprung: 0.92 }),
+        sohle: Object.freeze({ roehre: 0.85, knoten: 1.08, sprung: 1.14 }),
+    });
+    function pfoteGestalt(A, vorn) {
+        var sp = A.bein.spur;
+        if (!sp || !(sp[0] > 0 && sp[1] > 0 && sp[2] >= 4)) throw new Error("pfoteGestalt: die Art trägt keine Spur (bein.spur " + sp + ")");
+        var L = (sp[0] / A.bein.pfoteGross) * (vorn ? 1 : PFOTE.hinten),
+            B = L * sp[1],
+            ys = PFOTE.sohle[vorn ? 0 : 1],
+            zehen = [];
+        if (sp[2] === 4) {
+            var V = PFOTE.vier,
+                rt = V.r * B;
+            [-V.aussen[0], -V.mitte[0], V.mitte[0], V.aussen[0]].forEach(function (x, i) {
+                var z = (i === 0 || i === 3 ? V.aussen[1] : V.mitte[1]) * L;
+                zehen.push({ x: x * B, z: z, r: rt, y: ys + PFOTE.zehe[1] * rt, sc: PFOTE.zehe });
+            });
+        } else {
+            var Fv = PFOTE.fuenf,
+                r5 = Fv.r * B;
+            for (var i = 0; i < sp[2]; i++) {
+                var u = i - (sp[2] - 1) / 2,
+                    q = u / ((sp[2] - 1) / 2);
+                zehen.push({ x: u * Fv.weit * B, z: (Fv.vorn - Fv.bogen * q * q) * L, r: r5, y: ys + PFOTE.zehe[1] * r5, sc: PFOTE.zehe });
+            }
+        }
+        var bR = PFOTE.ballen.r * B,
+            fR = PFOTE.sohleFell.r * B;
+        return {
+            L: L,
+            B: B,
+            sohle: ys,
+            ballen: { r: bR, sc: PFOTE.ballen.sc, p: [0, ys + PFOTE.ballen.sc[1] * bR, PFOTE.ballen.z * L] },
+            sohleFell: { r: fR, sc: PFOTE.sohleFell.sc, p: [0, ys + PFOTE.sohleFell.sc[1] * fR * 0.9, PFOTE.sohleFell.z * L] },
+            zehen: zehen,
+            kralleR: PFOTE.kralle,
+        };
+    }
+    // DER SELBSTTEST der Pfote (fell2, beim Laden): jede Art mit Pfote trägt ≥ 4 Zehen, die einander nie berühren (die Lücke
+    // zweier Nachbarn in der Sohlen-Ebene > 0 — sonst liest das Bild wieder EINEN Fladen), und ihre Spur liegt im Band der
+    // Feldführer (Länge 0,1–0,18 H, Breite 0,7–1,2 der Länge)
+    for (var pfId in ART_GESTALT) {
+        var pfA = ART_GESTALT[pfId];
+        if (pfA.bein.pfote !== "zehe" && pfA.bein.pfote !== "sohle") continue;
+        [true, false].forEach(function (vorn) {
+            var g = pfoteGestalt(pfA, vorn),
+                s = pfA.bein.pfoteGross,
+                lang = g.L * s * (vorn ? 1 : 1 / PFOTE.hinten);
+            if (!(lang >= 0.1 && lang <= 0.18 && g.B / g.L >= 0.7 && g.B / g.L <= 1.2)) throw new Error("pfoteGestalt " + pfId + ": die Spur " + lang.toFixed(3) + " H × " + (g.B / g.L).toFixed(2) + " liegt nicht im Band"); // prettier-ignore
+            for (var a = 0; a < g.zehen.length; a++)
+                for (var b = a + 1; b < g.zehen.length; b++) {
+                    var p = g.zehen[a], o = g.zehen[b]; // prettier-ignore
+                    var d = Math.hypot(p.x - o.x, p.z - o.z),
+                        ux = (o.x - p.x) / d,
+                        uz = (o.z - p.z) / d;
+                    var halb = function (t) {
+                        return t.r / Math.hypot(ux / t.sc[0], uz / t.sc[2]);
+                    };
+                    if (d - halb(p) - halb(o) <= 0) throw new Error("pfoteGestalt " + pfId + ": Zehe " + a + " und " + b + " berühren sich (Lücke " + (d - halb(p) - halb(o)).toFixed(4) + ")"); // prettier-ignore
+                }
+        });
     }
     // DAS FLECKENKLEID JE PIXEL (Karte 2 leben.tiere.lebenszyklus#2): die Flecken liegen in einem RASTER je Seite des Rumpfs, das
     // ein Shader in wenigen Schritten auswertet — der Ofen schreibt je Ecke nur die Lage im Raster (`kleidLage` → das Attribut
@@ -6827,30 +6933,34 @@
                 }
                 return;
             }
-            var kr = A.bein.kralle;
-            var padMain = s((vorn ? 0.015 : 0.013) * H, "ballen", [1.6, vorn ? 0.28 : 0.26, 1.2]);
-            padMain.position.set(0, (vorn ? -0.01 : -0.008) * H, (vorn ? 0.01 : 0.008) * H);
+            // DIE PFOTE DER ART (`pfoteGestalt`, fell2): Sohle und Ballen aus der Spur der Art, die Zehen als eigene Teile neben der
+            // Haut (`__zehe`) — die Sohle liegt, wo sie lag (PFOTE.sohle)
+            var kr = A.bein.kralle,
+                pg = pfoteGestalt(A, vorn);
+            var padMain = s(pg.ballen.r * H, "ballen", pg.ballen.sc);
+            padMain.position.set(pg.ballen.p[0] * H, pg.ballen.p[1] * H, pg.ballen.p[2] * H);
             paw.add(padMain);
-            var rMx = (vorn ? 0.028 : 0.028) * H * Math.pow(bt, 1.3);
-            var pm = s(rMx * (vorn ? 1.05 : 1.02), "fell", [1.0, vorn ? 0.3 : 0.28, 1.0]);
-            pm.position.set(0, 0.002 * H, 0.012 * H);
+            var pm = s(pg.sohleFell.r * H, "fell", pg.sohleFell.sc);
+            pm.position.set(pg.sohleFell.p[0] * H, pg.sohleFell.p[1] * H, pg.sohleFell.p[2] * H);
             paw.add(pm);
-            for (var i = 0; i < 4; i++) {
-                var tx = (i - 1.5) * (vorn ? 0.022 : 0.018) * H;
-                var toe = s((vorn ? 0.01 : 0.009) * H, "fell", [1.0, vorn ? 0.58 : 0.52, vorn ? 1.5 : 1.4]);
-                toe.position.set(tx, -0.002 * H, (vorn ? 0.024 : 0.022) * H);
+            for (var i = 0; i < pg.zehen.length; i++) {
+                var ze = pg.zehen[i];
+                var toe = s(ze.r * H, "fell", ze.sc);
+                toe.position.set(ze.x * H, ze.y * H, ze.z * H);
+                toe.userData.__zehe = true;
                 paw.add(toe);
-                var claw = s((vorn ? 0.003 : 0.0028) * H, "klaue", [1.0, 1.3 * kr, 1.0]);
-                claw.position.set(tx, -0.012 * H + 0.003 * H * (kr - 1), (vorn ? 0.048 : 0.042) * H + 0.004 * H * (kr - 1));
+                var claw = s(ze.r * pg.kralleR * H, "klaue", [1.0, 1.3 * kr, 1.0]);
+                claw.position.set(ze.x * H, (pg.sohle + 0.5 * ze.r) * H, (ze.z + ze.r * (ze.sc[2] + 0.1 * (kr - 1))) * H);
                 claw.rotation.x = 0.42 + 0.25 * (kr - 1);
                 paw.add(claw);
-                var toePad = s((vorn ? 0.006 : 0.005) * H, "ballen", [vorn ? 1.5 : 1.4, 0.28, 1.2]);
-                toePad.position.set(tx, (vorn ? -0.01 : -0.008) * H, (vorn ? 0.022 : 0.02) * H);
+                var toePad = s(0.6 * ze.r * H, "ballen", [1.2, 0.35, 1.1]);
+                toePad.position.set(ze.x * H, (pg.sohle + 0.35 * 0.6 * ze.r) * H, ze.z * H);
                 paw.add(toePad);
             }
             if (vorn) {
-                var dew = s(0.005 * H, "fell", [1.0, 1.0, 1.0]);
-                dew.position.set(side * 0.024 * H, 0, -0.01 * H);
+                var dew = s(0.06 * pg.B * H, "fell", [1.0, 1.0, 1.0]);
+                dew.position.set(side * 0.42 * pg.B * H, (pg.sohle + 0.25 * pg.L) * H, -0.1 * pg.L * H);
+                dew.userData.__zehe = true;
                 paw.add(dew);
             }
         };
@@ -6965,7 +7075,7 @@
             );
             ext.rotation.x = -radAng;
             lower.add(ext);
-            var carpus = sU(rC * 1.08, "fell", [0.85, 0.65, 1.0]);
+            var carpus = sU(rC * MITTELHAND[A.bein.pfote].knoten, "fell", [0.85, 0.65, 1.0]);
             carpus.position.copy(radVec);
             lower.add(carpus);
             }
@@ -6974,7 +7084,8 @@
             lower.add(pawG);
             if (huf) hufKette(pawG, metaVec, HUF_LAUF.roehreV, radLen + metaLen);
             else {
-            var meta = boneU(rC * 0.85, metaLen, "fell");
+            // die Mittelhand der Hunde ist schlank (GESTALT_BAND.wolf, fell2: am Foto 1,5 × schmaler als der Unterarm; vorher 1,2)
+            var meta = boneU(rC * MITTELHAND[A.bein.pfote].roehre, metaLen, "fell");
             meta.position.copy(metaVec.clone().multiplyScalar(0.5));
             meta.rotation.x = -metaAng;
             pawG.add(meta);
@@ -7117,7 +7228,7 @@
             tf.position.copy(tibVec.clone().multiplyScalar(0.6));
             tf.rotation.x = tibAng;
             calf.add(tf);
-            var hock = sU(rHk * 1.14, "fell", [0.85, 0.68, 1.0]);
+            var hock = sU(rHk * MITTELHAND[A.bein.pfote].sprung, "fell", [0.85, 0.68, 1.0]);
             hock.position.copy(tibVec);
             calf.add(hock);
             }
@@ -7128,7 +7239,7 @@
             calf.add(pawG);
             if (huf) hufKette(pawG, metaTVec, HUF_LAUF.roehreH, tibLen + metaTLen);
             else {
-            var metaT2 = boneU(rHk * 0.85, metaTLen, "fell");
+            var metaT2 = boneU(rHk * MITTELHAND[A.bein.pfote].roehre, metaTLen, "fell");
             metaT2.position.copy(metaTVec.clone().multiplyScalar(0.5));
             metaT2.rotation.x = -metaTAng;
             pawG.add(metaT2);

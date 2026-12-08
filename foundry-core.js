@@ -10385,7 +10385,7 @@ function __tierHaut(kern, B, root, nodeName, fein, P, matFuer, fell) {
     if (fein)
         root.traverse((node) => {
             const kl = node.isMesh && node.material && node.material.userData && node.material.userData.__klasse;
-            if (kl && TIER_HAUT.fernOhne.includes(kl)) node.userData.__nichtGiessen = true;
+            if ((kl && TIER_HAUT.fernOhne.includes(kl)) || (node.isMesh && node.userData.__zehe)) node.userData.__nichtGiessen = true;
         });
     const { f, nx, ny, nz, lo, hi } = feld;
     // Gelenke der Haut in Baum-Ordnung (nur die, die ein Primitiv trägt). Beide Stufen binden (S3, Lehre 19): die
@@ -10720,6 +10720,9 @@ function __tierPrims(baum, ref, nimm, vox, blend, gelenkVon, klassen, zylinder) 
         // E7, der Satz der Vorlage: `userData.__haut` (der Knoten eines Tier-Raums, `__tierRaumLeib`) sagt, ob die Vorlage das
         // Primitiv in ihre Haut nahm — true trägt, false nie; die Schwelle urteilt nur ohne Satz (der Guss, die Vorlage selbst)
         const satz = node.userData.__haut;
+        // die Zehe der Pfote (tetrapoda `pfoteGestalt`, fell2) bleibt ein eigenes Teil: im smin der Haut (Verrundung über ihrem Radius)
+        // schmolzen vier Zehen zu einem Fladen
+        if (node.userData.__zehe) return;
         if (satz === false || (satz !== true && minHalb < TIER_HAUT.minVox * vox)) return;
         const Mi = Float64Array.from(new THREE.Matrix4().copy(M).invert().elements);
         // DAS GESETZ JE SEGMENT (tetrapoda `userData.__quer`, die Schwere der Welt im Glied): die Naht eines Glied-Teils verrundet mit

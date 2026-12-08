@@ -4,57 +4,81 @@
  "klassen": {
   "wolf-L0|ballen|flP": {
    "meshes": 1,
-   "verts": 340,
-   "tris": 440,
-   "sha256": "8db07632fc4e8125c162d25284bb859fc8eefa5823ffa5b6a073f2933908a87a"
+   "verts": 322,
+   "tris": 410,
+   "sha256": "391c7af9eb8c9d61995b33bd29f70292e8f90d9676c8965d45767404ef7ea610"
+  },
+  "wolf-L0|fell|flP": {
+   "meshes": 1,
+   "verts": 315,
+   "tris": 400,
+   "sha256": "8715f691d0c39a9ac0d206b6eab3bcf6481a92b278c1d0a48e800242b82e6ca5"
   },
   "wolf-L0|klaue|flP": {
    "meshes": 1,
    "verts": 252,
    "tris": 320,
-   "sha256": "1722dfb099bd603c6fdc4066352480b88aad019af2e4591e4a03b6f729e96f72"
+   "sha256": "35363b2a0b8a40b27ca0a2de6b4354213f598c1f9a71be83544304d7666f43bc"
   },
   "wolf-L0|ballen|frP": {
    "meshes": 1,
-   "verts": 340,
-   "tris": 440,
-   "sha256": "8db07632fc4e8125c162d25284bb859fc8eefa5823ffa5b6a073f2933908a87a"
+   "verts": 322,
+   "tris": 410,
+   "sha256": "391c7af9eb8c9d61995b33bd29f70292e8f90d9676c8965d45767404ef7ea610"
+  },
+  "wolf-L0|fell|frP": {
+   "meshes": 1,
+   "verts": 315,
+   "tris": 400,
+   "sha256": "17cd4f9ad71cf4523884bd3087da6dbe89801cd943f8e36c8342182464db0da3"
   },
   "wolf-L0|klaue|frP": {
    "meshes": 1,
    "verts": 252,
    "tris": 320,
-   "sha256": "1722dfb099bd603c6fdc4066352480b88aad019af2e4591e4a03b6f729e96f72"
+   "sha256": "35363b2a0b8a40b27ca0a2de6b4354213f598c1f9a71be83544304d7666f43bc"
   },
   "wolf-L0|ballen|hlP": {
    "meshes": 1,
    "verts": 322,
    "tris": 410,
-   "sha256": "52b0f341be8102bf0b9045f42f997f7d7882e4567ce58acc8d710761b2c58640"
+   "sha256": "1811c3cbe316d4276b4bc24f6e4437cfe61e441087c8c5c7a43444d19bc67ea7"
+  },
+  "wolf-L0|fell|hlP": {
+   "meshes": 1,
+   "verts": 252,
+   "tris": 320,
+   "sha256": "b0dd4ba39787b448c83e416aa3c041f10733903ce1fffe1557cbc0421db3b0c8"
   },
   "wolf-L0|klaue|hlP": {
    "meshes": 1,
    "verts": 252,
    "tris": 320,
-   "sha256": "f6c192ee07f39f32b1a2b1e54d19bfd340cc61a52e7aacb3e38174132874e092"
+   "sha256": "dd089cb28173dcc8a637d59419fe008f4aace6fd739a3e5fad0dc82f12c7bf27"
   },
   "wolf-L0|ballen|hrP": {
    "meshes": 1,
    "verts": 322,
    "tris": 410,
-   "sha256": "52b0f341be8102bf0b9045f42f997f7d7882e4567ce58acc8d710761b2c58640"
+   "sha256": "1811c3cbe316d4276b4bc24f6e4437cfe61e441087c8c5c7a43444d19bc67ea7"
+  },
+  "wolf-L0|fell|hrP": {
+   "meshes": 1,
+   "verts": 252,
+   "tris": 320,
+   "sha256": "b0dd4ba39787b448c83e416aa3c041f10733903ce1fffe1557cbc0421db3b0c8"
   },
   "wolf-L0|klaue|hrP": {
    "meshes": 1,
    "verts": 252,
    "tris": 320,
-   "sha256": "f6c192ee07f39f32b1a2b1e54d19bfd340cc61a52e7aacb3e38174132874e092"
+   "sha256": "dd089cb28173dcc8a637d59419fe008f4aace6fd739a3e5fad0dc82f12c7bf27"
   },
   "wolf-L0|fell|headGroup": {
    "meshes": 1,
    "verts": 2592,
    "tris": 5092,
-   "sha256": "c6b62c972eb2d5de71bcd0e2ee4be967501c4b05644f02380ca6942bb5e63483"
+   "sha256": "dedc85c93297847e1402cc18d83f9e50f508b145b2daf24a9d00cd7be38d36c2"
   },
   "wolf-L0|zahnfleisch|headGroup": {
    "meshes": 1,
@@ -66,7 +90,7 @@
    "meshes": 1,
    "verts": 64,
    "tris": 40,
-   "sha256": "ba6569da4c18fa1cd290b7d6381bb08687815c0c2871f4c4bbb17c2702b19a9c"
+   "sha256": "00498a0fbcfe5bcb0641cdfc4379dd3e4a0be6457fd686e4d0ed44d9a8d1d93b"
   },
   "wolf-L0|nase|headGroup": {
    "meshes": 1,
@@ -102,7 +126,7 @@
    "meshes": 1,
    "verts": 258,
    "tris": 512,
-   "sha256": "ae7a521a46aa33101dd6349458d38c5ae89bc70becb3201f6e967c384e8fc13d"
+   "sha256": "2fdb425a18f893961fb4a8c6b457755cfb2a004efcc7335d03ec0903eb84ef48"
   },
   "wolf-L0|tierauge|headGroup": {
    "meshes": 1,
@@ -120,19 +144,19 @@
    "meshes": 1,
    "verts": 70,
    "tris": 90,
-   "sha256": "8fe6607f202ec9d4a0ade2fe07416a980202f755cd04ee205cad8605aa75f10f"
+   "sha256": "46164e71af175e6031ff990e5fde3cc7501a096c89a5d50269b97c67b222804a"
   },
   "wolf-L0|fell|lidTR": {
    "meshes": 1,
    "verts": 70,
    "tris": 90,
-   "sha256": "03543e2545c0c3b21c2305f0cfbc567466302fedb6c75f2722a1b0e3c49ce72d"
+   "sha256": "f03d13f169c8bba643714598c0b99fff05869ff1df3c767c933a72c04f520492"
   },
   "wolf-L0|fell|earL": {
    "meshes": 1,
    "verts": 64,
    "tris": 40,
-   "sha256": "ef17c6f9922d5f8ba13654d3c25f7714e1312c0da26c3643e8351bd3746ff47e"
+   "sha256": "303556dbb2ec6082d6e6d35a51695464a5c7ceb1665270334e01acd64515d9a7"
   },
   "wolf-L0|zahnfleisch|earL": {
    "meshes": 1,
@@ -144,13 +168,13 @@
    "meshes": 1,
    "verts": 64,
    "tris": 40,
-   "sha256": "a55efa27a31247b4528d3284d11cb66c1f082ce6be8e5bf2eaf1f1b5d6a799e4"
+   "sha256": "3d030c507992347351fb30a580b1faeab2ce44715ab97df512ff69f7999430d7"
   },
   "wolf-L0|fell|earR": {
    "meshes": 1,
    "verts": 64,
    "tris": 40,
-   "sha256": "93f0a750cfc22d201aefedf8eb1c850d2fc86b79b964c3dc8230f02b905497d7"
+   "sha256": "4136d06b0f5d0f77c984d89b977275edbbe127d3cbba1ebe71fc37f642a19742"
   },
   "wolf-L0|zahnfleisch|earR": {
    "meshes": 1,
@@ -162,19 +186,19 @@
    "meshes": 1,
    "verts": 64,
    "tris": 40,
-   "sha256": "116f6ffa72dced4e5b53811be60c6738561eea9fcd30742e8da3a0df110b6a87"
+   "sha256": "c7edff8bfbc7b0d4721a27bec01d239640edcf6731fc29980f9a4edb2b6bac71"
   },
   "wolf-L0|fell|wolf": {
    "meshes": 1,
-   "verts": 8904,
-   "tris": 17804,
-   "sha256": "c148e544ef20ac69cd52fd23b90ccc88871f3c1cc8edab108163ef3f5a80c99a"
+   "verts": 8580,
+   "tris": 17156,
+   "sha256": "b13cf4f3af4384e85a31080cac3d830df5fae2aa022cfdabf3c6c2eeda8895e0"
   },
   "wolf-L0|fellSchale|wolf": {
    "meshes": 1,
-   "verts": 25744,
-   "tris": 30144,
-   "sha256": "7772fbf5d5771f80ac2560c4cf9a4b0c68fb086b5bcc915f52f3794f08f41ba3"
+   "verts": 23654,
+   "tris": 28828,
+   "sha256": "0e32e857c054621f8f27a791a0626bde6ec9953b4bc382521e7304b6a1a14b7c"
   },
   "wolf-L0|gelenk|wolf": {
    "sha256": "4f97437e09ba060e40d214ffd368dd234c96d6a6c141b2843f23bb26df97ef6c"
@@ -276,19 +300,19 @@
    "sha256": "6cd4e10586a5fb3cb8c10e1292dde7b88dd879f144a033fad88d513d811ba477"
   },
   "wolf-L0|beipack": {
-   "sha256": "bcd48181cc7445df3656344c76639578ecaef53fc8831320cce234ddd2d2433f"
+   "sha256": "bb5d808d601c6e4c8dc1904b505deafbea88108a13c1f999d77515c9046e1059"
   },
   "wolf-L1|fell|wolf": {
    "meshes": 1,
-   "verts": 3428,
-   "tris": 5584,
-   "sha256": "d99e80b59894449141b1d700f81e5299cff8d738c497c3baf5149be50edda355"
+   "verts": 2810,
+   "tris": 5008,
+   "sha256": "c500482c2c89eebdcf125dd6e2b96863c46c0e31d2138c08c76dc149dc7c1a21"
   },
   "wolf-L1|straehneD|wolf": {
    "meshes": 1,
    "verts": 120,
    "tris": 72,
-   "sha256": "28ee81a27be9db585e19633755fe9778f9a0304f089d6b64fa7c1db4ef88727f"
+   "sha256": "9b8b4ba0b5759171083e8803fc9e66a3c45609da40ecd9e1f7ed020f8eecb62e"
   },
   "wolf-L1|nase|wolf": {
    "meshes": 1,
@@ -414,85 +438,97 @@
    "sha256": "6cd4e10586a5fb3cb8c10e1292dde7b88dd879f144a033fad88d513d811ba477"
   },
   "wolf-L1|beipack": {
-   "sha256": "9be16af2a5f6ee67fd2e48277941851adc6013574374a7c89433983b979e346d"
+   "sha256": "56e7d592d3a0c4af1a6b782eb6dded309140080242bf61882b62ad21d35948d7"
   },
   "fox-L0|fell|flL": {
    "meshes": 1,
    "verts": 88,
    "tris": 120,
-   "sha256": "d7daa06ae862719a261bdeee3f304f1e3b0ffa9a51e44d9119f6bc9172f55bb7"
+   "sha256": "47f0580e9167c19aa1783ea7160a9a43fe15f994c218350da8d1692a4a323eb0"
   },
   "fox-L0|ballen|flP": {
    "meshes": 1,
-   "verts": 340,
-   "tris": 440,
-   "sha256": "73fcf3b9a20c5218fb43063f61c00d9fe12e0220b4ea30a593120140e9b4dafd"
+   "verts": 322,
+   "tris": 410,
+   "sha256": "647be2fe22b346758f568e1a1ff869adec9145d22d9f5269e89c45c6f83e47f5"
+  },
+  "fox-L0|fell|flP": {
+   "meshes": 1,
+   "verts": 315,
+   "tris": 400,
+   "sha256": "2db2aba9a019045cb7d9233090885ad5c2cde2adb4954e236d0607e2d4bb9e53"
   },
   "fox-L0|klaue|flP": {
    "meshes": 1,
    "verts": 252,
    "tris": 320,
-   "sha256": "3fe44c9ec25b7f7e5921910534ba78b10d101ffebe9697eff3f60f97d0d79625"
+   "sha256": "94b64b16871db6b7f5414044913052a1f4d7d08022c933302ca0552631a7b764"
   },
   "fox-L0|fell|frL": {
    "meshes": 1,
    "verts": 88,
    "tris": 120,
-   "sha256": "d7daa06ae862719a261bdeee3f304f1e3b0ffa9a51e44d9119f6bc9172f55bb7"
+   "sha256": "47f0580e9167c19aa1783ea7160a9a43fe15f994c218350da8d1692a4a323eb0"
   },
   "fox-L0|ballen|frP": {
    "meshes": 1,
-   "verts": 340,
-   "tris": 440,
-   "sha256": "73fcf3b9a20c5218fb43063f61c00d9fe12e0220b4ea30a593120140e9b4dafd"
+   "verts": 322,
+   "tris": 410,
+   "sha256": "647be2fe22b346758f568e1a1ff869adec9145d22d9f5269e89c45c6f83e47f5"
+  },
+  "fox-L0|fell|frP": {
+   "meshes": 1,
+   "verts": 315,
+   "tris": 400,
+   "sha256": "6aa231cb50bfef6ad093104270532a36ac3ac4db6a980f5adac7b53b414ac86d"
   },
   "fox-L0|klaue|frP": {
    "meshes": 1,
    "verts": 252,
    "tris": 320,
-   "sha256": "3fe44c9ec25b7f7e5921910534ba78b10d101ffebe9697eff3f60f97d0d79625"
+   "sha256": "94b64b16871db6b7f5414044913052a1f4d7d08022c933302ca0552631a7b764"
   },
   "fox-L0|ballen|hlP": {
    "meshes": 1,
    "verts": 322,
    "tris": 410,
-   "sha256": "efd3339239b0a74097aad28f4d6a4425a8f82fe26845f1d1d04b0c8f89eccc9e"
+   "sha256": "92892e630c9aa21f9dc672738ccb326d450620f9f319a97ab80be9b6c720f3d4"
   },
   "fox-L0|fell|hlP": {
    "meshes": 1,
    "verts": 252,
    "tris": 320,
-   "sha256": "29eb2e8a2f3de3dd982412bbd6dab2e2e9b9ec7e6c2c2c5c848b9d693ae664b5"
+   "sha256": "1bf57e3250bba478b75bb1fda792c7649ef059acd83536a096796402649ba162"
   },
   "fox-L0|klaue|hlP": {
    "meshes": 1,
    "verts": 252,
    "tris": 320,
-   "sha256": "f1eff51581c13e3b35a57be9a2b91ae49b901cbf9b7655fef893ebe701dbee3f"
+   "sha256": "f71a90dfd358ba5181be62ce36cf4353f6ed25f81bb6f79c33394c8c29f53337"
   },
   "fox-L0|ballen|hrP": {
    "meshes": 1,
    "verts": 322,
    "tris": 410,
-   "sha256": "efd3339239b0a74097aad28f4d6a4425a8f82fe26845f1d1d04b0c8f89eccc9e"
+   "sha256": "92892e630c9aa21f9dc672738ccb326d450620f9f319a97ab80be9b6c720f3d4"
   },
   "fox-L0|fell|hrP": {
    "meshes": 1,
    "verts": 252,
    "tris": 320,
-   "sha256": "29eb2e8a2f3de3dd982412bbd6dab2e2e9b9ec7e6c2c2c5c848b9d693ae664b5"
+   "sha256": "1bf57e3250bba478b75bb1fda792c7649ef059acd83536a096796402649ba162"
   },
   "fox-L0|klaue|hrP": {
    "meshes": 1,
    "verts": 252,
    "tris": 320,
-   "sha256": "f1eff51581c13e3b35a57be9a2b91ae49b901cbf9b7655fef893ebe701dbee3f"
+   "sha256": "f71a90dfd358ba5181be62ce36cf4353f6ed25f81bb6f79c33394c8c29f53337"
   },
   "fox-L0|fell|headGroup": {
    "meshes": 1,
    "verts": 2406,
    "tris": 4720,
-   "sha256": "70484ad7ccdbf76062d4d39b578f55c1a009f9a7dfb2c1bebabe3f375a981ad2"
+   "sha256": "1225d382316ee920691be8f445c7516efff679b7791d324d29bc2fe967fed617"
   },
   "fox-L0|zahnfleisch|headGroup": {
    "meshes": 1,
@@ -540,7 +576,7 @@
    "meshes": 1,
    "verts": 258,
    "tris": 512,
-   "sha256": "caecd9d2f56b1ce90723554a6c9a34abcdb87f1c8210f8d04f85bb1e08545759"
+   "sha256": "ff568d921e3181dcfce94f6d28022bfb7115c6596116f5dd9894e5a1a8412d27"
   },
   "fox-L0|tierauge|headGroup": {
    "meshes": 1,
@@ -558,19 +594,19 @@
    "meshes": 1,
    "verts": 70,
    "tris": 90,
-   "sha256": "b35c94627394bcb60764562bced43f6a55fd9cdde992b68fd209f9142db3e57e"
+   "sha256": "f6eb5d41bc0ccecf48055752b4203330c0a60b4c03c93dbf17be492366064434"
   },
   "fox-L0|fell|lidTR": {
    "meshes": 1,
    "verts": 70,
    "tris": 90,
-   "sha256": "fa9001efdfef16868ce20f1ee028f184e1414f980f60fb104720097d51c28ea6"
+   "sha256": "56d447d4f012eeeb9248df18b6b43eefb6ac0dbcd10930d1cf30d0f5b35349d1"
   },
   "fox-L0|fell|earL": {
    "meshes": 1,
    "verts": 64,
    "tris": 40,
-   "sha256": "7abd0f8e6b1e5791d743819d904f938a1718ebc81561728a1509603c12478d75"
+   "sha256": "ef2aed1f91daab19df66ccc17b39487e62fd226a7ab9a1a5bd0962ed27a3ed95"
   },
   "fox-L0|zahnfleisch|earL": {
    "meshes": 1,
@@ -588,7 +624,7 @@
    "meshes": 1,
    "verts": 64,
    "tris": 40,
-   "sha256": "1f576647b34a96e77ebd59fd6a9d79433c4d7d237e590a740b7245ef465ead37"
+   "sha256": "6ee0d717f9ca0be44ff8cb5e8e3a31f625196d8d68b17cb4b287d6bc664e4277"
   },
   "fox-L0|zahnfleisch|earR": {
    "meshes": 1,
@@ -604,15 +640,15 @@
   },
   "fox-L0|fell|wolf": {
    "meshes": 1,
-   "verts": 9412,
-   "tris": 18820,
-   "sha256": "7037f46e6a01c34f60c50c7498c10fc6f9b1a4d0d1c0a056be9a839b6527d29c"
+   "verts": 9126,
+   "tris": 18248,
+   "sha256": "ab8897a39aea131377148021e72a2236fe14236168c0a80f764acf505298adb6"
   },
   "fox-L0|fellSchale|wolf": {
    "meshes": 1,
-   "verts": 24435,
-   "tris": 30736,
-   "sha256": "dca6feebff02c353bae8f163dc03ff3bb01b17fbc3a26e2693f615a9e514673d"
+   "verts": 22835,
+   "tris": 29582,
+   "sha256": "463fde006bee7a948a855a78afdbf6b9b6ebd27ff8acdc27ed90a31f3dfea675"
   },
   "fox-L0|gelenk|wolf": {
    "sha256": "4f97437e09ba060e40d214ffd368dd234c96d6a6c141b2843f23bb26df97ef6c"
@@ -724,9 +760,9 @@
   },
   "fox-L1|fell|wolf": {
    "meshes": 1,
-   "verts": 3602,
-   "tris": 5902,
-   "sha256": "e95031ec681705faab91389f990d59a066b35067020c6d2cf17cbc4fc727546f"
+   "verts": 3008,
+   "tris": 5374,
+   "sha256": "0315eb3b63fa46f3281a417f8ecc080d132b1ed9387fb05bf37d625201020f4d"
   },
   "fox-L1|straehneD|wolf": {
    "meshes": 1,
@@ -868,51 +904,75 @@
   },
   "bear-L0|ballen|flP": {
    "meshes": 1,
-   "verts": 340,
-   "tris": 440,
-   "sha256": "f0846613b34d470a52be4e646119a786c503351342691e7d4d7974ad7e1508e7"
+   "verts": 395,
+   "tris": 508,
+   "sha256": "8e9cca0639000d6f1997688820bec2f02149379d18fdf51b5b3078c08610d004"
+  },
+  "bear-L0|fell|flP": {
+   "meshes": 1,
+   "verts": 378,
+   "tris": 480,
+   "sha256": "ecb3161268720153d68f07cd74e4147faf318ffdfb8eb2613bbcb9a8e5ad2611"
   },
   "bear-L0|klaue|flP": {
    "meshes": 1,
-   "verts": 252,
-   "tris": 320,
-   "sha256": "fd22e3f610d9ea618c60d9f72abb29538904979945d6c67a55a3e096b40bc0e7"
+   "verts": 315,
+   "tris": 400,
+   "sha256": "64c06f663dabdc81f3b83acb04cf344aaefbb08f9f25c35efeda276b3bf7acc3"
   },
   "bear-L0|ballen|frP": {
    "meshes": 1,
-   "verts": 340,
-   "tris": 440,
-   "sha256": "f0846613b34d470a52be4e646119a786c503351342691e7d4d7974ad7e1508e7"
+   "verts": 395,
+   "tris": 508,
+   "sha256": "8e9cca0639000d6f1997688820bec2f02149379d18fdf51b5b3078c08610d004"
+  },
+  "bear-L0|fell|frP": {
+   "meshes": 1,
+   "verts": 378,
+   "tris": 480,
+   "sha256": "5d0e50e12cc85288fe73d41442aab60a1e8abaa92c205878631bcce12bcf86eb"
   },
   "bear-L0|klaue|frP": {
    "meshes": 1,
-   "verts": 252,
-   "tris": 320,
-   "sha256": "fd22e3f610d9ea618c60d9f72abb29538904979945d6c67a55a3e096b40bc0e7"
+   "verts": 315,
+   "tris": 400,
+   "sha256": "64c06f663dabdc81f3b83acb04cf344aaefbb08f9f25c35efeda276b3bf7acc3"
   },
   "bear-L0|ballen|hlP": {
    "meshes": 1,
-   "verts": 322,
-   "tris": 410,
-   "sha256": "433bd8c8e917259a969219261030af729889cafebcb1cb7015f48b256a706b0e"
+   "verts": 385,
+   "tris": 490,
+   "sha256": "a8f4c68be3478de098e715c99c05b427b07b8797b2b320e37997ca00d5075c0c"
+  },
+  "bear-L0|fell|hlP": {
+   "meshes": 1,
+   "verts": 315,
+   "tris": 400,
+   "sha256": "4ec86f2d407cc87c6b56f3b3e88d034ffb13031efefadca44ed9712e5f2f18e7"
   },
   "bear-L0|klaue|hlP": {
    "meshes": 1,
-   "verts": 252,
-   "tris": 320,
-   "sha256": "777e1460ba0daaf7ef631d99cc014c328a4fee420ac618ed3d72d898f94eecbb"
+   "verts": 315,
+   "tris": 400,
+   "sha256": "7f838adb88947b1cc748f3bdd23d3821b8fb8a33a369b64cb0b15ef8b08d3a4c"
   },
   "bear-L0|ballen|hrP": {
    "meshes": 1,
-   "verts": 322,
-   "tris": 410,
-   "sha256": "433bd8c8e917259a969219261030af729889cafebcb1cb7015f48b256a706b0e"
+   "verts": 385,
+   "tris": 490,
+   "sha256": "a8f4c68be3478de098e715c99c05b427b07b8797b2b320e37997ca00d5075c0c"
+  },
+  "bear-L0|fell|hrP": {
+   "meshes": 1,
+   "verts": 315,
+   "tris": 400,
+   "sha256": "4ec86f2d407cc87c6b56f3b3e88d034ffb13031efefadca44ed9712e5f2f18e7"
   },
   "bear-L0|klaue|hrP": {
    "meshes": 1,
-   "verts": 252,
-   "tris": 320,
-   "sha256": "777e1460ba0daaf7ef631d99cc014c328a4fee420ac618ed3d72d898f94eecbb"
+   "verts": 315,
+   "tris": 400,
+   "sha256": "7f838adb88947b1cc748f3bdd23d3821b8fb8a33a369b64cb0b15ef8b08d3a4c"
   },
   "bear-L0|fell|neckRoot": {
    "meshes": 1,
@@ -1024,15 +1084,15 @@
   },
   "bear-L0|fell|wolf": {
    "meshes": 1,
-   "verts": 9604,
-   "tris": 19204,
-   "sha256": "7d4ab87459d2e5b863afa16f9a630a90aa759a19e18c41de50318a6d5bd68843"
+   "verts": 9564,
+   "tris": 19124,
+   "sha256": "00639ddabb9f5db1ef81a6ca4521458500588eee6c28de31ce65087567bc7f77"
   },
   "bear-L0|fellSchale|wolf": {
    "meshes": 1,
-   "verts": 31234,
-   "tris": 34314,
-   "sha256": "9edc30deee1165c09cc2c0e5b44c73bbdc606ad32ee5523a96f83fb0dfc9e11a"
+   "verts": 30104,
+   "tris": 33790,
+   "sha256": "ca433292361550b84ca3392f592ae91ded0cda632c40fae8c080cfa6d7ef2698"
   },
   "bear-L0|gelenk|wolf": {
    "sha256": "4f97437e09ba060e40d214ffd368dd234c96d6a6c141b2843f23bb26df97ef6c"
@@ -1120,9 +1180,9 @@
   },
   "bear-L1|fell|wolf": {
    "meshes": 1,
-   "verts": 3540,
-   "tris": 6088,
-   "sha256": "33063ee4686ef9219103d92b9a9594f8e692ff984ce295ae25c4329eadc07919"
+   "verts": 2890,
+   "tris": 5430,
+   "sha256": "ab445add25630a83599ed9664ad4ace09851c171929c5299cf095b86c5398c12"
   },
   "bear-L1|straehneD|wolf": {
    "meshes": 1,
@@ -1924,51 +1984,75 @@
   },
   "wildschwein-L0|ballen|flP": {
    "meshes": 1,
-   "verts": 340,
-   "tris": 440,
-   "sha256": "22caa28b5ac803d9728fb9be30944551c7a6639c7e5c05232ccf8c278dbe24d4"
+   "verts": 395,
+   "tris": 508,
+   "sha256": "acab4f1d6d79844e3cc4ae6235d1de570068c78093ff27ac5265183bc28dace4"
+  },
+  "wildschwein-L0|fell|flP": {
+   "meshes": 1,
+   "verts": 378,
+   "tris": 480,
+   "sha256": "b14da53c38bf2d28cf1962b190be03d95fe5bbf700398c3184f09c79518808cd"
   },
   "wildschwein-L0|klaue|flP": {
    "meshes": 1,
-   "verts": 252,
-   "tris": 320,
-   "sha256": "95536f0d8462c2f6c833f3d6f3120699d3b6726f41dd2d4e02a11d9bbf5aca26"
+   "verts": 315,
+   "tris": 400,
+   "sha256": "c8e4f2701dc5ee7643bcee9e19f15e0338b182f6bd295e25bde6a2fbf5aaa4bb"
   },
   "wildschwein-L0|ballen|frP": {
    "meshes": 1,
-   "verts": 340,
-   "tris": 440,
-   "sha256": "22caa28b5ac803d9728fb9be30944551c7a6639c7e5c05232ccf8c278dbe24d4"
+   "verts": 395,
+   "tris": 508,
+   "sha256": "acab4f1d6d79844e3cc4ae6235d1de570068c78093ff27ac5265183bc28dace4"
+  },
+  "wildschwein-L0|fell|frP": {
+   "meshes": 1,
+   "verts": 378,
+   "tris": 480,
+   "sha256": "a3c82c3f5c52506223b9cf0639830f7945ec9284f7ce2e8dd2335e4e5a79764e"
   },
   "wildschwein-L0|klaue|frP": {
    "meshes": 1,
-   "verts": 252,
-   "tris": 320,
-   "sha256": "95536f0d8462c2f6c833f3d6f3120699d3b6726f41dd2d4e02a11d9bbf5aca26"
+   "verts": 315,
+   "tris": 400,
+   "sha256": "c8e4f2701dc5ee7643bcee9e19f15e0338b182f6bd295e25bde6a2fbf5aaa4bb"
   },
   "wildschwein-L0|ballen|hlP": {
    "meshes": 1,
-   "verts": 322,
-   "tris": 410,
-   "sha256": "9e0106311ec0a45bd8c4a319b78ffe3d8c7a2983de11d5e1feba277392c056c1"
+   "verts": 385,
+   "tris": 490,
+   "sha256": "32284f4ec2d9cfdd5833f189ae3488d307700b42f2da51ab80266f8769a490c8"
+  },
+  "wildschwein-L0|fell|hlP": {
+   "meshes": 1,
+   "verts": 315,
+   "tris": 400,
+   "sha256": "dec097be120838d806a102178a22b7474a3ec2ad3762baa0a6945a9108c57d54"
   },
   "wildschwein-L0|klaue|hlP": {
    "meshes": 1,
-   "verts": 252,
-   "tris": 320,
-   "sha256": "2ca29c38c28d3bbe7967a15225eb19b602022ca693635c30aa6f617312bf2ced"
+   "verts": 315,
+   "tris": 400,
+   "sha256": "34e1ab438da83faebe2e417b92096a8a174450bc8379e86a219008dd922186a5"
   },
   "wildschwein-L0|ballen|hrP": {
    "meshes": 1,
-   "verts": 322,
-   "tris": 410,
-   "sha256": "9e0106311ec0a45bd8c4a319b78ffe3d8c7a2983de11d5e1feba277392c056c1"
+   "verts": 385,
+   "tris": 490,
+   "sha256": "32284f4ec2d9cfdd5833f189ae3488d307700b42f2da51ab80266f8769a490c8"
+  },
+  "wildschwein-L0|fell|hrP": {
+   "meshes": 1,
+   "verts": 315,
+   "tris": 400,
+   "sha256": "dec097be120838d806a102178a22b7474a3ec2ad3762baa0a6945a9108c57d54"
   },
   "wildschwein-L0|klaue|hrP": {
    "meshes": 1,
-   "verts": 252,
-   "tris": 320,
-   "sha256": "2ca29c38c28d3bbe7967a15225eb19b602022ca693635c30aa6f617312bf2ced"
+   "verts": 315,
+   "tris": 400,
+   "sha256": "34e1ab438da83faebe2e417b92096a8a174450bc8379e86a219008dd922186a5"
   },
   "wildschwein-L0|fell|neckRoot": {
    "meshes": 1,
@@ -2080,15 +2164,15 @@
   },
   "wildschwein-L0|fell|wolf": {
    "meshes": 1,
-   "verts": 9594,
-   "tris": 19184,
-   "sha256": "95e668f28e971730083722117e1b68d93da886af8a47b507a80ec4c631f6c0dd"
+   "verts": 9598,
+   "tris": 19192,
+   "sha256": "15ee15a2c4f587d8e46798a4e7243e89118769d8757dbea0a1d71dc43229f279"
   },
   "wildschwein-L0|fellSchale|wolf": {
    "meshes": 1,
-   "verts": 30898,
-   "tris": 33922,
-   "sha256": "71dfbf3eb47ddb0386e2265db31115986fd6010fb46929c63d0a7927383c2611"
+   "verts": 30238,
+   "tris": 33660,
+   "sha256": "f3bb609c7eb7822273968d29f2127c5b9aa2cb32912b144c7ed251338b35a529"
   },
   "wildschwein-L0|gelenk|wolf": {
    "sha256": "4f97437e09ba060e40d214ffd368dd234c96d6a6c141b2843f23bb26df97ef6c"
@@ -2176,9 +2260,9 @@
   },
   "wildschwein-L1|fell|wolf": {
    "meshes": 1,
-   "verts": 3444,
-   "tris": 5998,
-   "sha256": "1163bfa6f4e995c8eee438ba3fd21a0adbae14ad177f612edc9101c48df17e49"
+   "verts": 2902,
+   "tris": 5454,
+   "sha256": "7766c003f4274daa18ffe7542a8ea5fff9a89abc812aff6331e9c346d70a8083"
   },
   "wildschwein-L1|straehneD|wolf": {
    "meshes": 1,
@@ -5244,13 +5328,13 @@
    "meshes": 1,
    "verts": 4005,
    "tris": 7658,
-   "sha256": "77120c16ad652f93b83d7cb98bf1d44a261af7bf10ab7fcd8685c39909fb758e"
+   "sha256": "cd94281d4cf84d973dcf092969de9faf33518d07adc7521783543fb5c2afdb6f"
   },
   "mensch-L0|stoff_2a2c30|mensch": {
    "meshes": 1,
    "verts": 4378,
    "tris": 8602,
-   "sha256": "862da54ee9b077cd37650a9b80be37afda91bdc44cc23f569372af9c76e4f3bf"
+   "sha256": "20149afa70950fb78f2e84cc9db16f5ceec224d367fbcef04597a54681fa84a2"
   },
   "mensch-L0|gelenk|mensch": {
    "sha256": "bb95e2730d1cdaf22c266a3abd6c293dd5a259ec39a98c2144136da26b7cff85"
@@ -5353,9 +5437,9 @@
   },
   "mensch-L1|haut|mensch": {
    "meshes": 1,
-   "verts": 2355,
-   "tris": 3568,
-   "sha256": "099043e7ea772ad66ef80a3790da21ef748b10f3edf08aac1dab00005c4ce48f"
+   "verts": 2359,
+   "tris": 3570,
+   "sha256": "0240f6c38ba55b1f0cffb7d73f4b04601f2137837be3c3ddf19fabb43062859d"
   },
   "mensch-L1|stoff_e8e6e0|mensch": {
    "meshes": 1,
@@ -5367,13 +5451,13 @@
    "meshes": 1,
    "verts": 1452,
    "tris": 2682,
-   "sha256": "f2f4bf0d7dd8c6608a1affb2aaabfae412b06a7ad477d9d08ab885b30121c872"
+   "sha256": "931b38a0128c0a1f00f9230a883ca8731615e6089837ea61fccb57ca5ea19d45"
   },
   "mensch-L1|stoff_2a2c30|mensch": {
    "meshes": 1,
    "verts": 1553,
    "tris": 3006,
-   "sha256": "ec9a26b2513a07d1312c7d96ece16757ae5976fb5678df621bc2482bbef4a03f"
+   "sha256": "affe1812d510d930e30e61b409750bc6fd16be0ec94344b2d22fd7f1cc69f77d"
   },
   "mensch-L1|gelenk|mensch": {
    "sha256": "bb95e2730d1cdaf22c266a3abd6c293dd5a259ec39a98c2144136da26b7cff85"
@@ -5454,7 +5538,7 @@
    "meshes": 1,
    "verts": 1008,
    "tris": 1700,
-   "sha256": "5c8338335843632b67f9ddf28559c846bbf0045f4500dc7c12ca3f20bcdcb70e"
+   "sha256": "ca9f9b9ff56a5ccc1c38bb09593a74a4e837197aa06752a549bdd55260fc14e6"
   },
   "mensch-L2|gelenk|mensch": {
    "sha256": "bb95e2730d1cdaf22c266a3abd6c293dd5a259ec39a98c2144136da26b7cff85"
@@ -5529,13 +5613,13 @@
    "sha256": "6d628a41b3c38b6741e93683641f1cb7916a7a8e9755f095dd39eb388bdefe4c"
   },
   "mensch-L2|beipack": {
-   "sha256": "05c22fac3a4012905f557358d20558c68f2e64519969463aee52cf0a33320527"
+   "sha256": "0e7c3a0dfbf47f010a98c9f7245ee63fcad669d5a1ecd27d3da836d3c22f0555"
   },
   "mensch-L3|leib|mensch": {
    "meshes": 1,
-   "verts": 237,
+   "verts": 236,
    "tris": 360,
-   "sha256": "3aa9dbbbb9063eff3a2917bf2156cbb1eb24a0f8c2bb5a769735f25e22e9d989"
+   "sha256": "d73e59b1c2f17dd7cbf90e484eb429d4a2156b4de651749e26402c16a93d232d"
   },
   "mensch-L3|gelenk|mensch": {
    "sha256": "bb95e2730d1cdaf22c266a3abd6c293dd5a259ec39a98c2144136da26b7cff85"
@@ -5610,7 +5694,7 @@
    "sha256": "6d628a41b3c38b6741e93683641f1cb7916a7a8e9755f095dd39eb388bdefe4c"
   },
   "mensch-L3|beipack": {
-   "sha256": "a8c7390df2463ed3f04824393a145b809fd8430354b501508f6f37c68e31e0b6"
+   "sha256": "237b3e5614f064ae48674fddfef10181c22688f7aad5f23f7a33a3875a71cd83"
   }
  }
 }
