@@ -2,7 +2,7 @@
  "leiter": "leben.evolution.zivilisation",
  "sprosse": 2,
  "sha": "c6ec1e9fbe0cecb91d04b0828c48038227dfe326",
- "datum": "2026-12-08T14:44:19.102Z",
+ "datum": "2026-12-08T14:58:59.728Z",
  "soll": "Gruppengröße steigt mit Räuberdichte über 100 Saaten",
  "geraete": [
   {
@@ -12,12 +12,12 @@
     "urteil": "ROT"
    },
    "preis": {
-    "bild_p95_ms": 30.29,
-    "bild_max_ms": 73.3,
-    "bilder": 2342,
+    "bild_p95_ms": 26.83,
+    "bild_max_ms": 68.32,
+    "bilder": 2655,
     "sekunden": 60,
-    "vram_mb": 344.3,
-    "heap_mb": 1818.6,
+    "vram_mb": 342.9,
+    "heap_mb": 1804.1,
     "fenster": {
      "sauber": true
     },
@@ -31,26 +31,29 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: Akt 900043 folge · lesen",
+    "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 411 s)",
     "fenster": {
-     "bild_p95_ms": 41.13,
-     "bild_max_ms": 92.05,
-     "bilder": 2383,
+     "bild_p95_ms": 37.35,
+     "bild_max_ms": 64.82,
+     "bilder": 2109,
      "sekunden": 60,
      "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 411 s)",
      "brach": [
-      "Akt 900043 folge · lesen"
+      "Welt steht nicht (offen: zeichnung 1, spielZeit 411 s)",
+      "Akt 900058 folge · lesen",
+      "Akt 900052 folge · lesen"
      ],
-     "vram_mb": 253.7,
-     "heap_mb": 421.8
+     "vram_mb": 280.8,
+     "heap_mb": 562.9
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "leben.evolution.zivilisation.2.c6ec1e9f-gtx-4a1c4cee-h15.json",
-   "leben.evolution.zivilisation.2.c6ec1e9f-radeon-4a1c4cee-h21.json"
+   "leben.evolution.zivilisation.2.c6ec1e9f-gtx-4a1c4cee-h21.json",
+   "leben.evolution.zivilisation.2.c6ec1e9f-radeon-4a1c4cee-h15.json"
   ],
   "koepfe": [
    "c6ec1e9fbe0cecb91d04b0828c48038227dfe326"
@@ -70,7 +73,7 @@
     "ort": "anazh-realm-seed"
    }
   },
-  "akten": 560,
+  "akten": 564,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
