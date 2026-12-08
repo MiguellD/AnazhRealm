@@ -966,7 +966,7 @@ class AnazhRealm_koerper_leib {
             // im Stand ohne Gang hält kein Lock (leib.K2): vorher trug der erste Schritt nach Halt oder Umsetzen den alten
             // Weltpunkt weiter — bis 4 m neben dem Fuß der Pose, die Sohle 3–20 cm neben dem Boden
             lock.on = false;
-            if (Math.abs(probe.g - ik.soleY) < 0.03) return; // ebener Boden im Stand: die Kontrapost-Pose bleibt byte-alt
+            if (Math.abs(probe.g - ik.soleY) < 0.03) return this._fussNerv(av.y - ik.soleH - probe.g, av); // ebener Boden im Stand: die Kontrapost-Pose bleibt byte-alt
         }
         const hv = this._gaitTmpV2 || (this._gaitTmpV2 = new THREE.Vector3());
         leg.hip.getWorldPosition(hv);
@@ -980,12 +980,13 @@ class AnazhRealm_koerper_leib {
         const unten = (hv.y - (probe.g + ik.soleH) - ry) / Math.cos(leg.hip.userData.stossRoll || 0);
         if (!(unten > 0.05)) {
             lock.on = false;
-            return; // Boden über der Hüfte (Klippe/ungebaut) — NaN-Wand
+            return this._fussNerv(av.y - ik.soleH - ry - probe.g, av); // Boden über der Hüfte (Klippe/ungebaut) — NaN-Wand
         }
         if (geht && Math.hypot(vor, unten) > AnazhRealm._gaitReich(ik.l1 + ik.l2) + 1e-6) {
             lock.on = false;
-            return; // das Ziel entläuft der Reichweite → Lock löst, die Pose übernimmt
+            return this._fussNerv(av.y - ik.soleH - ry - probe.g, av); // das Ziel entläuft der Reichweite → Lock löst, die Pose übernimmt
         }
+        this._fussNerv(0, av); // die Kette reicht: die Sohle steht auf der Geraden der Probe (`_twoBoneIK` trifft das Ziel)
         const res = this._twoBoneIK(ik.l1, ik.l2, vor, unten);
         leg.hip.rotation.x = res.hip;
         leg.knee.rotation.x = res.knee;
@@ -993,6 +994,32 @@ class AnazhRealm_koerper_leib {
         const kipp = this._gaitSohlenKipp(tx, tz, ik.yaw, probe.g);
         leg.ankle.rotation.x = (rollt ? rolle.roll : 0) - (res.hip + res.knee) - probe.kipp;
         leg.ankle.rotation.z = kipp.quer - (leg.hip.userData.stossRoll || 0);
+    }
+    // DER NERV DES FUSSES (praesenz1, koerper `fussAmBoden` — die Ratsche der Zelle): wo die Fuß-IK die Lage eines tragenden Fußes
+    // SETZT, misst sie die Sohle (der Knöchel des Bilds − seine Höhe über der Sohle − die Rolle) gegen den Boden, auf dem ihre Gerade
+    // ruht (`probe.g`) — O(1), Werte, die die Kette ohnehin rechnet; die Zahl je Fuß und Bild zählt `_leibAmBodenZahl` (der Anteil
+    // über 3 cm ist das p95 der Sprosse). `d` die Höhe der Sohle über dem Boden (m), `wo` der Knöchel.
+    _fussNerv(d, wo) {
+        const N =
+            this._leibAmBodenZahl || (this._leibAmBodenZahl = { fuss: 0, fussBruch: 0, kamera: 0, kameraBruch: 0 });
+        N.fuss++;
+        const U = AnazhRealm._leibTakt().fussAmBoden(d, 0, true);
+        if (U) this._leibAmBodenNerv("der Fuß", U, wo);
+    }
+    // DER MELDER DER LAGE AM BODEN (praesenz1): ein Bruch des Fußes oder der Kamera geht im selben Bild an `_bruchMelden` — je Glied
+    // EINE Zeile (der Text ist der Schlüssel des Buchs), die erste Tat nennt cm, Schwelle und Ort, die Wiederholung zählt. `U` das
+    // Urteil des Kerns (null: still — nur gezählt).
+    _leibAmBodenNerv(wer, U, wo) {
+        const N =
+            this._leibAmBodenZahl || (this._leibAmBodenZahl = { fuss: 0, fussBruch: 0, kamera: 0, kameraBruch: 0 });
+        const k = wer === "die Kamera" ? "kamera" : "fuss";
+        if (k === "kamera") N.kamera++;
+        if (!U) return;
+        if (k === "kamera") N.kameraBruch++;
+        else N.fussBruch++;
+        const E = this._leibAmBodenErst || (this._leibAmBodenErst = new Map());
+        if (!E.has(k)) E.set(k, `${U.wie || "im Fels"} ${(100 * U.m).toFixed(1)} cm (Schwelle ${(100 * U.schwelle).toFixed(0)} cm) bei ${wo.x.toFixed(1)},${wo.z.toFixed(1)}`); // prettier-ignore
+        this._bruchMelden(`LEIB: ${wer} des Spielers bricht koerper ${k === "kamera" ? "kameraImFels" : "fussAmBoden"}; zuerst ${E.get(k)} · Täter: stamm/koerper-leib.js · stamm/koerper-bewegung.js (praesenz1, der Ort, der die Lage setzt)`); // prettier-ignore
     }
     // DIE SOHLE AM HANG (Gelände H5): die Neigung des gezeichneten Bodens unter dem Fuß (der Stand-Leser je ± 0,12 m längs und
     // quer zur Blick-Achse), bis ± 0,45 rad (das Sprunggelenk) — die Sohle kippt mit. Bis H5 blieb sie waagrecht: am 25°-Hang

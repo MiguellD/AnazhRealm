@@ -549,6 +549,8 @@ function exitPlay() {
   if (document.pointerLockElement) document.exitPointerLock(); emoMode = 'idle'; emo.set('idle'); STUDIO.rahmen();
 }
 function resetRun() {
+  // ein neuer Lauf ist ein SPRUNG des Orts (Satz 8: Geschichte, kein Schritt des Leibs) — die Spur schneidet, ihr Nerv misst nie über ihn hinweg (praesenz1)
+  if (STUDIO.spur) STUDIO.spur.schnitt();
   play.L = KC.leibZustand(); play.p = [0, 0, 0]; play.t = 0; play.yaw = 0; play.leben = { stamina: 100 }; play.halter = { walkPhase: 0 };
   play.L.lastGroundedTime = 0; play.amBoden = true;
   parkAngebote.forEach(function (a) { a.zustand = {}; });
@@ -857,6 +859,8 @@ function _sprint(name, x, z, gier) { return { name: name, kapsel: true, ort: fun
 var VORFUEHRUNG = [
   { name: 'schaukeln', geraet: 'schaukeln', ort: function () { var a = _ang('doppelschaukel', 'schaukeln', 'sitz0'); return { p: [a.sitz[0], 0, a.sitz[2] + 0.3], gier: 0 }; }, skript: [[1, 'C'], [2, ''], [720, 'W'], [1, ''], [720, '']],
     takt: function (st) { var V = play.L.leibVerb; if (!V) return; var z = V.ang.zustand; if (vorf.n === 724) { z.theta = 0.25; z.omega = 0; st.nd = []; st.prev = 0.25; }
+      // (die Messung SETZT die Schaukel: ein Sprung der Geschichte, kein Schritt des Leibs — der Leib zeigt ihn im Schritt danach, dort schneidet die Spur; praesenz1)
+      if (vorf.n === 725 && STUDIO.spur) STUDIO.spur.schnitt();
       if (st.nd) { if (st.prev < 0 && z.theta >= 0) st.nd.push(play.t); st.prev = z.theta; } },
     ende: function (st) { var a = _ang('doppelschaukel', 'schaukeln', 'sitz0'), Lp = a.achse.a[1] - a.sitz[1] - KC.VERB_GESETZ.schaukeln.sitzSchwerpunktM;
       messung.tempo.periode = [st.nd && st.nd.length > 1 ? (st.nd[st.nd.length - 1] - st.nd[0]) / (st.nd.length - 1) : NaN, 2 * Math.PI * Math.sqrt(Lp / G_WELT)]; } },

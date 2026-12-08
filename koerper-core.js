@@ -9598,6 +9598,82 @@
         if (leibStetig(a, { x: 10, z: -4 }, 0, 1.34)) v.push("der Nerv feuert beim Wechsel am selben Ort");
         return v;
     }
+    // DER LEIB DES SPIELERS AM BODEN (praesenz1, Sprosse erleben.spieler.praesenz#1: Fuß p95 ≤ 3 cm, 0 Bilder mit Kamera im Fels;
+    // Schöpfer 8.12.: „Der Leib des Spielers ist EINE Funktion von Eingabe, Boden und Zeit“). Band: Prášák, Hoyet & O'Sullivan 2011
+    // (SCA, „Perceptual evaluation of footskate cleanup“): Fußgleiten ist schon unter 21 mm wahrnehmbar → die Stütze hält ≤ 0,03 m
+    // (das Wort der Sprosse); die Kamera steht nie unter dem gezeichneten Boden (0 m). `hangTan` die Steigung, die der Leib begeht
+    // (fx.bewegung.hang maxSlopeY 0,5 = 60°, tan 1,73): was der Leib je Weg darüber hinaus steigt, ist eine STUFE.
+    var LEIB_AM_BODEN = Object.freeze({ fussM: 0.03, kameraM: 0, hangTan: Math.sqrt(1 / (0.5 * 0.5) - 1) });
+    // DER NERV DES FUSSES (die Ratsche der Zelle): `fussY` die Höhe der Sohle, die das Bild zeigt, `bodenY` der gezeichnete Boden unter
+    // ihr, `stuetz` trägt der Fuß gerade (Stand-Phase) — O(1) auf Werten, die die Fuß-IK ohnehin rechnet. → null (still) oder
+    // { m, schwelle, wie } (der Bruch: m > 0 schwebt, < 0 sinkt; eine Sohle ohne Zahl bricht)
+    function fussAmBoden(fussY, bodenY, stuetz, F) {
+        F = F || LEIB_AM_BODEN;
+        if (!stuetz || !Number.isFinite(bodenY)) return null;
+        var d = fussY - bodenY;
+        if (Math.abs(d) <= F.fussM) return null;
+        return { m: Number.isFinite(d) ? d : NaN, schwelle: F.fussM, wie: !Number.isFinite(d) ? "ohne Zahl" : d > 0 ? "schwebt" : "sinkt" }; // prettier-ignore
+    }
+    // DER NERV DER KAMERA: `kamY` die Höhe des Auges im Bild, `bodenY` der gezeichnete Boden an seinem Ort (NaN: keiner, kein Urteil).
+    // → null oder { m, schwelle } (m < 0: so tief steht sie im Fels)
+    function kameraImFels(kamY, bodenY, F) {
+        F = F || LEIB_AM_BODEN;
+        if (!Number.isFinite(bodenY)) return null;
+        var d = kamY - bodenY;
+        if (d >= -F.kameraM) return null;
+        return { m: Number.isFinite(d) ? d : NaN, schwelle: F.kameraM };
+    }
+    // DAS AUGE DES LEIBS (Satz 8 — Funktion oder Geschichte, nie ein Nachzieher): die Höhe, auf der das Auge den Leib trägt, ist der
+    // Leib selbst, minus der Rest der letzten STUFE — ein Ereignis mit Zeit (`S.h` zur Uhr `S.t0`), dessen Rest h·e^(−K·(t − t0))
+    // schwindet (Source `SmoothViewOnStairs`: nur der Tritt wird gedämpft). Eine Stufe ist, was der Leib seit dem letzten Bild über
+    // den Hang hinaus stieg (|Δy| > hangTan · Weg in der Ebene); am Hang steht das Auge also genau auf dem Leib. `S` das Gedächtnis
+    // ({ y, x, z, h, t0 } oder {} beim ersten Bild), `schnitt` setzt um (Luft, Landung, Teleport). Vorher folgte das Auge dem Leib
+    // als Tiefpass (K 14/s): am 30°-Hang hielt es v·tan 30°/K zurück — beim Gehen (1,4 m/s) 5,8 cm, im Sprint 23 cm. → die Höhe
+    function augeStufe(S, leibY, x, z, t, K, maxM, schnitt, F) {
+        F = F || LEIB_AM_BODEN;
+        var rest = 0;
+        if (!schnitt && Number.isFinite(S.y) && Number.isFinite(S.h)) {
+            rest = S.h * Math.exp(-K * Math.max(0, t - S.t0));
+            var dy = leibY - S.y,
+                hang = F.hangTan * Math.hypot(x - S.x, z - S.z),
+                hub = Math.abs(dy) > hang ? dy - (dy > 0 ? hang : -hang) : 0;
+            if (hub !== 0) [S.h, S.t0, rest] = [rest + hub, t, rest + hub];
+            if (!(Math.abs(rest) <= maxM)) [S.h, rest] = [0, 0];
+        } else [S.h, S.t0] = [0, t];
+        [S.y, S.x, S.z] = [leibY, x, z];
+        return leibY - rest;
+    }
+    // DER SELBSTTEST: die Sohle, die am Hang eingefroren steht, während der Boden unter ihr steigt (der Leib geht 1,4 m/s den 30°-Hang
+    // hinauf, die Sohle bleibt — der alte Fehler „aWegY nie geschrieben“), feuert nach höchstens drei Bildern; die Sohle auf dem Boden
+    // schweigt, der schwingende Fuß schweigt, die Kamera 0,1 m unter dem Boden feuert, darüber schweigt sie; das Auge am 30°-Hang steht
+    // auf dem Leib (Rückstand 0), die Stufe von 0,3 m wird gedämpft (Rest nach einem Bild > 0,2 m) und ist nach 0,5 s fort. → [] oder die Verstöße
+    function leibAmBodenSelbsttest() {
+        var v = [],
+            dt = 1 / 60,
+            tan30 = Math.tan(Math.PI / 6),
+            feuert = 0,
+            fuss = 0;
+        for (var f = 1; f <= 3; f++) if (fussAmBoden(fuss, 1.4 * f * dt * tan30, true)) feuert++;
+        if (!feuert) v.push("der Nerv schweigt bei der eingefrorenen Sohle am Hang");
+        if (fussAmBoden(0.51, 0.5, true)) v.push("der Nerv feuert bei der Sohle 1 cm über dem Boden");
+        if (fussAmBoden(0.9, 0.5, false)) v.push("der Nerv feuert beim schwingenden Fuß");
+        if (!fussAmBoden(NaN, 0.5, true)) v.push("der Nerv schweigt bei einer Sohle ohne Zahl");
+        if (!kameraImFels(0.4, 0.5)) v.push("der Nerv schweigt bei der Kamera 0,1 m im Fels");
+        if (kameraImFels(0.6, 0.5)) v.push("der Nerv feuert bei der Kamera über dem Boden");
+        var S = {},
+            max = 0;
+        for (var i = 0; i <= 120; i++) {
+            var x = 1.4 * i * dt,
+                y = x * tan30;
+            max = Math.max(max, Math.abs(y - augeStufe(S, y, x, 0, i * dt, 14, 0.85, i === 0)));
+        }
+        if (max > 1e-9) v.push("das Auge hält am 30°-Hang " + (max * 100).toFixed(1) + " cm zurück");
+        var T = {};
+        augeStufe(T, 0, 0, 0, 0, 14, 0.85, true);
+        if (!(0.3 - augeStufe(T, 0.3, 0.02, 0, dt, 14, 0.85, false) > 0.2)) v.push("die Stufe von 0,3 m springt ungedämpft ins Auge");
+        if (Math.abs(0.3 - augeStufe(T, 0.3, 0.02, 0, 0.5, 14, 0.85, false)) > 0.001) v.push("der Rest der Stufe ist nach 0,5 s nicht fort");
+        return v;
+    }
     // (leib1: der Zwilling des Nervs `leibStetig` — kein Leser im Stamm mehr; er bleibt, bis die Linie keinen Leser trägt, der ihn
     // liest: der Kern-Tausch hält jeden Pflicht-Schlüssel eines lebenden Lesers, und fällt im nächsten Kern-Kopf)
     // → { m, schritt, vielfach, sprung }: der Versatz (dx, dz) in dt Sekunden bei Tempo v gegen den Schritt des Bilds
@@ -17469,6 +17545,11 @@
         leibVersatzFrei: leibVersatzFrei,
         leibStetig: leibStetig,
         leibStetigSelbsttest: leibStetigSelbsttest,
+        LEIB_AM_BODEN: LEIB_AM_BODEN,
+        fussAmBoden: fussAmBoden,
+        kameraImFels: kameraImFels,
+        augeStufe: augeStufe,
+        leibAmBodenSelbsttest: leibAmBodenSelbsttest,
         leibAufholen: leibAufholen,
         leibZeugenTempo: leibZeugenTempo,
         leibZug: leibZug,

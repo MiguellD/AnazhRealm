@@ -1804,6 +1804,7 @@ class AnazhRealm_koerper_bewegung {
         }
         if (player && camera && this.state.cameraMode === "frei") return this._freieSicht(player, camera);
         if (player && camera) {
+            this._leibSichtLage(player); // der Leib im Bild auf dem Boden, den das Auge sieht (praesenz1) — vor jedem Leser des Bilds
             // Spieler-Mesh in Yaw-Richtung drehen, damit die Seele in
             // Bewegungsrichtung schaut — wichtig für asymmetrische Formen
             // (Drache hat lange Z-Achse) und Vorbereitung für V2-Glieder.
@@ -1885,7 +1886,7 @@ class AnazhRealm_koerper_bewegung {
                 this._kamAb = (gleiten && !_fahrRitt && this.state.cameraMode === "third" && this._kamRigWerk) || null;
                 this._kamRigWerk = _fahrRitt ? _fahrRitt.ent : null;
                 this.state._kamRig = rig;
-                this.state._kamArm = this.state._kamChase = this.state._kamT = this.state._smoothBodyY = undefined;
+                this.state._kamArm = this.state._kamChase = this.state._kamT = this.state._augeStufe = undefined;
                 this.state._kamSteig = this.state._kamSchulter = undefined;
             }
             let tempoFov = 0; // das Tempo der Chase-Cam (H3), nur im Ritt in Third
@@ -2196,6 +2197,16 @@ class AnazhRealm_koerper_bewegung {
             }
             this._kamFov(tempoFov, currentTime);
             this._lodAugeGesetzt(); // das Rig setzte das Auge der Stufen (K36): die Maske und die Wahl messen von hier
+            // DER NERV DER KAMERA (praesenz1, koerper `kameraImFels`): das Auge, das das Rig eben setzte, gegen den gezeichneten Boden an
+            // seinem Ort — nur, wo die Karte im Band über Fuß und Auge liegt (darüber trägt sie die Säule: Höhle, Überhang)
+            const kk = this._standSicht(camera.position.x, camera.position.z, NaN, false);
+            const fy = player.position.y - AnazhRealm.PLAYER_FOOT_OFFSET;
+            if (kk - Math.max(fy, camera.position.y) <= AnazhRealm.STAND_SICHT_BAND)
+                this._leibAmBodenNerv(
+                    "die Kamera",
+                    AnazhRealm._leibTakt().kameraImFels(camera.position.y, kk),
+                    camera.position
+                );
             if (currentTime - this.state.lastCameraLog >= this.state.cameraLogInterval) {
                 this.log(
                     `Kamera: (${camera.position.x.toFixed(2)}, ${camera.position.y.toFixed(2)}, ${camera.position.z.toFixed(2)})`,
@@ -2666,22 +2677,39 @@ class AnazhRealm_koerper_bewegung {
         return [x + (px - x) * k, z + (pz - z) * k];
     }
 
-    // DIE HÖHE DES LEIBS FÜR DAS AUGE — EIN Gesetz für Ego und Third (à la Source `SmoothViewOnStairs`): Füße und Kollision
-    // rasten hart auf den Boden, das Auge gleitet gedämpft nach (`CAMERA_SMOOTH_K`: der Körper federt Stufen und Buckel ab, ein
-    // leichter Lag IST die Dämpfung). Nur am Boden: in der Luft folgt es 1:1 (die Flugkurve); der erste Frame, ein Versatz über
-    // `CAMERA_STEP_MAX_LAG` (Fall, Teleport) und `schnitt` (die Landung in Ego: ihr Dip trägt den Aufprall) setzen es um. Bis
-    // hier glättete nur Ego: trat der Leib in Third eine Stufe (0,59 m auf die Hülle des verlassenen Wagens, gate:fahr-leben
-    // T4), folgte die Kamera in EINEM Bild 0,55 m. Gibt [Höhe, dt] zurück.
+    // DIE HÖHE DES LEIBS FÜR DAS AUGE — EIN Gesetz für Ego und Third (koerper `augeStufe`, Satz 8: Funktion oder Geschichte): das
+    // Auge steht auf dem Leib, nur der Rest der letzten STUFE (was der Leib über den Hang hinaus stieg — ein Ereignis mit Zeit)
+    // schwindet mit `CAMERA_SMOOTH_K` (Source `SmoothViewOnStairs`: nur der Tritt federt). In der Luft, beim ersten Bild, über
+    // `CAMERA_STEP_MAX_LAG` (Fall, Teleport) und mit `schnitt` (die Landung in Ego: ihr Dip trägt den Aufprall) steht es auf dem
+    // Leib. Bis hier (praesenz1) folgte das Auge dem Leib als Tiefpass: am 30°-Hang hielt es v·tan 30°/14 zurück (Gehen 5,8 cm,
+    // Sprint 23 cm) — die gehaltene Lage neben dem Leib, die der Leib auf dem rauen Gesetz brauchte; er steht im Bild jetzt auf dem
+    // gezeichneten Boden (`_leibSichtLage`). Gibt [Höhe, dt] zurück.
     _augeHoehe(bodyY, t, schnitt) {
         const st = this.state;
         const dt = Math.min(0.1, Math.max(0.0001, t - (st._camSmoothT || t)));
         st._camSmoothT = t;
-        let y = st._smoothBodyY;
-        if (schnitt || typeof y !== "number" || st.isInAir || Math.abs(bodyY - y) > AnazhRealm.CAMERA_STEP_MAX_LAG)
-            y = bodyY;
-        else y += (bodyY - y) * (1 - Math.exp(-AnazhRealm.CAMERA_SMOOTH_K * dt));
-        st._smoothBodyY = y;
+        const p = st.playerMesh.position;
+        const S = st._augeStufe || (st._augeStufe = {});
+        const y = AnazhRealm._leibTakt().augeStufe(S, bodyY, p.x, p.z, t, AnazhRealm.CAMERA_SMOOTH_K, AnazhRealm.CAMERA_STEP_MAX_LAG, schnitt || st.isInAir === true); // prettier-ignore
         return [y, dt];
+    }
+
+    // DIE LAGE DES LEIBS IM BILD (praesenz1, erleben.spieler.praesenz#1; Satz 8): der Leib steht im Bild auf dem Boden, den das Auge
+    // sieht — der Stand-Leser der Sicht (`_standSicht`, die Karte des gezeichneten Meshs um den Träger) unter der interpolierten
+    // Lage, eine Funktion des Orts; die Sim (`_stepCharacter`) steht weiter auf dem Gesetz (der nächste Schritt stellt ihre Lage
+    // wieder her: `_fixedRenderPos` nennt, was das Bild setzte). Nur am Boden, nie auf einem Bau, im Wasser oder im Sattel. Bis hier
+    // stand der Leib im Bild auf dem Gesetz neben der Karte (Markt Debaunert, 402 Punkte: p50 1,7 cm, p95 40 cm), die Fuß-IK senkte
+    // das Becken nur („heben macht die Physik“) und das Auge glättete die Rauheit des Gesetzes nach.
+    _leibSichtLage(mesh) {
+        const st = this.state;
+        const p0 = st.player;
+        if (!Number.isFinite(st._kapselTraegerY) || st._kapselStruktur === true || st.isInAir === true) return;
+        if (st.playerUnderwater || (p0 && p0.mountedArch != null)) return;
+        const fuss = mesh.position.y - AnazhRealm.PLAYER_FOOT_OFFSET;
+        const k = this._standSicht(mesh.position.x, mesh.position.z, fuss, false);
+        if (!Number.isFinite(k) || k === fuss) return;
+        mesh.position.y = k + AnazhRealm.PLAYER_FOOT_OFFSET;
+        if (st._fixedRenderPos) st._fixedRenderPos.y = mesh.position.y;
     }
 
     // DAS GEHOBENE AUGE (same.massstab.spanne#1): das Verb `steigen`/`sinken` (Verb-Tafel `steigen`, −1..1, gehalten) hebt das
