@@ -1,0 +1,29 @@
+SUCHWEG 28 Berline des 18. Jh. im Museum (8.12.2026, Europe/Zurich)
+
+REIHE-Zeile (Branch welt, gespeichert /workspace/claude-paket-2611/reihe/2026-12-07-1449/REIHE.csv, SHA256 f0cb4f0e944876c9a272c138de9e26ba87e621922844aef5f46084c6fcf30936):
+501;28;offen;fahrzeuge;mensch.fahrzeug.gestalt#2;Berline des 18. Jh. im Museum (KHM Wagenburg W 7 um 1740 oder Museu Nacional dos Coches Lissabon), reine Seitenansicht, Hinterrad ganz im Bild;Hinterrad-Ø und Höhe des Bedientenbretts über dem Boden in cm (oder L 600 / H 270 cm als Maßstab am Bild);karren4;2026-12-07 14:03;
+
+Gesucht:
+1. Vorhandenes Foto: Berline 18. Jh., KHM Wagenburg Inventar W 7 um 1740 oder Museu Nacional dos Coches Lissabon. Bedingung: reine Seitenansicht, Hinterrad ganz im Bild.
+2. Gedruckte Masse: Hinterrad-Durchmesser und Höhe des Bedientenbretts über dem Boden in cm. Alternativ Maßstab am Bild über L 600 / H 270 cm, nur wenn die Quelle diese Zahlen druckt. Keine eigene Umrechnung, kein Abmessen am Pixel.
+
+Wege Bilder:
+- Wikimedia Commons API (Dateisuche und Kategorien), 8.12.2026: „Wagenburg Berline“, „Prinzengalawagen“, „Rokoko-Berline“, „Berlinda Museu Nacional dos Coches“; Kategorien Coaches / Carriages in the Imperial Carriage Museum, Berlinda da Casa Real (Inv. V 0027, V 0028, V 0034), Berlinda D. Maria I.
+- KHM-Objektseite https://www.khm.at/kunstwerke/rokoko-berline-sogenannter-prinzen-oder-damenwagen-497587 (HTTP 200). Dort acht Abbildungen WGBG_W_7_01 bis _08, _31, _32. WGBG_W_7_01, _02 und _07 sind reine Seitenansichten, Hinterrad ganz im Bild. Nicht geliefert: die Seite sagt wörtlich „Sie können die Abbildung für den privaten Gebrauch herunterladen und nutzen.“ und „Bildrecht Kunsthistorisches Museum, Wagenburg“. Das ist keine freie Lizenz (nicht PD, CC0, CC BY, CC BY-SA).
+- Commons-Datei „Rococo Berlin carriage, 1750-60; Imperial Carriage Museum, Vienna.jpg“ (Richard Mortel, CC BY 2.0): Seitenansicht, Hinterrad rechts ganz im Bild. Das Schild am rechten Rand ist unleserlich. Der Dateiname datiert 1750-60, nicht „um 1740“, und nennt kein Inventar W 7. Nicht als W 7 geliefert.
+- Lissabon, Commons-Kategorie Berlinda da Casa Real (Inv. V 0027): „Berlinda Casa Real, MN Coches.tif“, Urheber Museu Nacional dos Coches, Lizenzvorlage {{cc-zero}}, Beschreibung „Berlin Carriage, 1760-1785, National Coach Museum, Portugal“. Reine Seitenansicht, grosses Hinterrad links ganz im Bild, Vorderräder rechts ganz im Bild. Geliefert als 01.
+- Lissabon, Commons-Kategorie Berlinda da Casa Real (Inv. V 0028): „Lissabon, Museu Nacional dos Coches, Kutsche des Königshauses.JPG“, Dguendel, {{self|cc-by-4.0}}. Seitenansicht, grosses Hinterrad links ganz im Bild, Vorderrad am rechten Rand angeschnitten. Geliefert als 02.
+- Dieselbe Kategorie V 0028: „Carriage in the Museu Nacional dos Coches (29).jpg“, Joseolgon, {{self|cc-by-sa-4.0}}. Seitenansicht, Hinterräder links ganz im Bild, Vorderrad rechts angeschnitten, am rechten Rand ein fremdes Rad. Geliefert als 03.
+
+Wege Masse:
+- KHM-Objektseite W 7 druckt: „Maße: L. 600 cm, H. 270 cm, B. 198 cm“. Das sind die Gesamtmassen L 600 / H 270 aus der REIHE, als Maßstab genannt, nicht als Hinterrad-Ø und nicht als Bedientenbrett-Höhe. Keine Umrechnung.
+- RAIZ Museus e Monumentos, Berlinda da Casa Real, Nº de Inventário V 0028, Datação 1760 - 1785: „Dimensões (cm): Comp. 590 x Alt. 297 x Larg. 226“. Ebenfalls Gesamtmass, kein Raddurchmesser, keine Bedientenbrett-Höhe. Nicht mit W 7 gleichgesetzt.
+- Botto, Promptuario analytico dos carros nobres da Casa Real Portugueza, 1909, Volltext Internet Archive (promptuarioanaly01bott): „diâmetro“ nur einmal, zu Säulen, nicht zu Rädern. Kein Hinterrad-Ø.
+- „Bedientenbrett“: keine Treffer in einer Druckquelle zu einer Kutsche mit Höhenangabe. Botto nennt „Moço da tábua“ (Berlinda D. Maria I-A) ohne Höhenzahl.
+- patrimoniocultural.gov.pt 360: HTTP 403, Seite „Just a moment... Enable JavaScript and cookies to continue“. Nicht umgangen, als Lücke vermerkt.
+
+Ergebnis:
+- 3 gelieferte Fotos, alle Museu Nacional dos Coches, 18. Jh. (V 0027: 1760-1785 laut Commons-Beschreibung; V 0028: 1760-1785 laut RAIZ). Kein frei lizenziertes Foto von KHM W 7.
+- Hinterrad-Ø: Lücke.
+- Höhe des Bedientenbretts über dem Boden: Lücke.
+- L 600 / H 270 cm: auf der KHM-Seite zu W 7 gedruckt, als Maßstab-Angabe übernommen, nicht am Pixel angewandt.
