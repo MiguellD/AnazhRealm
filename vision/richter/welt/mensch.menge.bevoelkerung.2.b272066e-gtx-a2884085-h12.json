@@ -1,0 +1,56 @@
+{
+ "leiter": "mensch.menge.bevoelkerung",
+ "sprosse": 2,
+ "sha": "b272066e79a7a11b3e615c1490a386097d8160ea",
+ "gelandet": true,
+ "datum": "2026-12-08T06:34:46.897Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "594043044",
+  "saat": "anazh-realm-seed",
+  "stunde": "12:02",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "stichproben_personen_abw_m": 41.11
+  },
+  "soll": [
+   {
+    "wort": "stichproben_personen_abw_m",
+    "richtung": "≤",
+    "soll": 2,
+    "einheit": "Erd-m"
+   }
+  ],
+  "richter": "861e7c12a12c",
+  "wort": "plan/worte.json",
+  "wo": "594043044",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "stunde": 12,
+  "orte": 1,
+  "zeile": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 41.11 (≤ 2) · am Ort 594043044 · das Soll des Buchs reißt: stichproben_personen_abw_m 41.11 Erd-m (≤ 2)",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 10, alter 10, spielZeit 18010 s)",
+  "fenster": {
+   "bild_p95_ms": 31.73,
+   "bild_max_ms": 371.8,
+   "bilder": 2615,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 10, alter 10, spielZeit 18010 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 10, alter 10, spielZeit 18010 s)",
+    "Akt 900560 folge · lesen"
+   ],
+   "vram_mb": 307,
+   "heap_mb": 1442.3
+  }
+ }
+}
