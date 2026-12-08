@@ -1,0 +1,62 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "320f89a6974b46a5b8a1afc18f886ea1ba8dee6a",
+ "gelandet": true,
+ "datum": "2026-12-08T17:23:10.714Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "holzhuette",
+  "saat": "anazh-realm-seed",
+  "stunde": "03:05",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "delta_albedo_30d": 0.02,
+   "nord_wetterseite_delta_e_ab": null
+  },
+  "soll": [
+   {
+    "wort": "delta_albedo_30d",
+    "richtung": "≥",
+    "soll": 0.02,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "nord_wetterseite_delta_e_ab",
+    "richtung": "≥",
+    "soll": 2.3,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "93b491ce4fb2",
+  "wort": "plan/worte.json",
+  "wo": "holzhuette",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "stunde": 3,
+  "orte": 5,
+  "zeile": "ROT same.gedaechtnis.alter S1: delta_albedo_30d 0.02 (≥ 0.02) · nord_wetterseite_delta_e_ab ohne Zahl (≥ 2.3) · am Ort holzhuette · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab null zahl (≥ 2.3)",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 900002 folge · lesen · Akt 984 uebergabe · uebergabe",
+  "fenster": {
+   "bild_p95_ms": 47.5,
+   "bild_max_ms": 588.27,
+   "bilder": 1463,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 900002 folge · lesen",
+    "Akt 984 uebergabe · uebergabe"
+   ],
+   "vram_mb": 474.1,
+   "heap_mb": 2303.1
+  }
+ }
+}
