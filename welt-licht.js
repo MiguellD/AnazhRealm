@@ -684,9 +684,18 @@ var __weltLicht = (function () {
                 Fsum.addAssign(F);
             });
             const fms = Fsum.div(64);
+            // DIE SONNEN-SICHT DES STREUPUNKTS (licht2 8.12., erleben.bild.himmel#2): Hillaire 2020 (§5.5, Gl. 7–9) nimmt an, die Luft um
+            // den Punkt stehe im selben Licht wie er — die Reihe 1/(1 − f_ms) baut die höheren Ordnungen aus der Nachbarschaft. Am Rand
+            // des Erdschattens fällt die Annahme: tief im Schatten ist die Nachbarschaft dunkel, die Reihe trug das Licht der fernen
+            // besonnten Schichten trotzdem hinein (Sonne −6°: 4,60 lx gegen USNO 3,01, die Einfachstreuung allein 3,04). Ψ_ms gilt darum
+            // mit der Sicht der Sonne am Punkt: die Höhe des Strahls zur Sonne über dem Boden (z = r·√(1 − μs²) − R, für μs < 0), weich
+            // über eine Skalenhöhe der Luft (`HR`, die Weite der Nachbarschaft) — besonnt und am Tag 1, ab einer Skalenhöhe im Schatten 0.
+            // Quelle: Hulburt 1953, JOSA 43:113 — Einfachstreuung mit Chappuis-Ozon trägt die Dämmerung 0° … −6°
+            const zSonne = r.mul(sqrt(max(float(1).sub(mus.mul(mus)), 0))).sub(RG);
+            const sicht = select(mus.lessThan(0), T.smoothstep(U.HR.negate(), U.HR, zSonne), float(1));
             // der Logarithmus über dem Boden der Ablage (`MS_LOG`, nie darunter): `mehrfach` liest exp(x) − Boden
             return vec4(
-                max(T.log(max(Lsum.div(64).div(max(fms.oneMinus(), vec3(1e-4))), vec3(0)).add(MS_BODEN * (1 - MS_HAUCH))), vec3(MS_LOG)),
+                max(T.log(max(Lsum.div(64).div(max(fms.oneMinus(), vec3(1e-4))).mul(sicht), vec3(0)).add(MS_BODEN * (1 - MS_HAUCH))), vec3(MS_LOG)),
                 1
             );
         });
