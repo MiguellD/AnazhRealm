@@ -2,7 +2,7 @@
  "leiter": "mensch.menge.dichte",
  "sprosse": 3,
  "sha": "591b81568592ffb4355b43855dc4de0775c50d8f",
- "datum": "2026-12-08T04:34:30.981Z",
+ "datum": "2026-12-08T04:42:08.541Z",
  "soll": "v(ρ) ± 15 % der Weidmann-Kurve, 0,5–4 P/m²",
  "geraete": [
   {
@@ -12,30 +12,26 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "Welt steht nicht (offen: foundry 2, spielZeit 10810 s)",
+    "fehlt": "das Fenster brach: Akt 901254 folge · lesen · Akt 901249 folge · lesen",
     "fenster": {
-     "bild_p95_ms": 99.09,
-     "bild_max_ms": 17599.76,
-     "bilder": 674,
+     "bild_p95_ms": 31.15,
+     "bild_max_ms": 44.28,
+     "bilder": 2258,
      "sekunden": 60,
      "sauber": false,
-     "stehtNicht": "Welt steht nicht (offen: foundry 2, spielZeit 10810 s)",
      "brach": [
-      "Welt steht nicht (offen: foundry 2, spielZeit 10810 s)",
-      "der Ring trägt nur 51.9 s (der Ring ist voll)",
-      "Akt 901170 folge · lesen",
-      "Akt 901169 folge · lesen",
-      "Akt 845 folge · tausch"
+      "Akt 901254 folge · lesen",
+      "Akt 901249 folge · lesen"
      ],
-     "vram_mb": 301.2,
-     "heap_mb": 1434.8
+     "vram_mb": 305.4,
+     "heap_mb": 1232.1
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.menge.dichte.3.591b8156-gtx-a2884085-h12.json"
+   "mensch.menge.dichte.3.591b8156-gtx-a2884085-h15.json"
   ],
   "koepfe": [
    "591b81568592ffb4355b43855dc4de0775c50d8f"
@@ -61,7 +57,7 @@
     "ort": "2124744580"
    }
   },
-  "akten": 355,
+  "akten": 356,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
