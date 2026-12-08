@@ -1702,7 +1702,7 @@ class AnazhRealm_siedlung_verkehr {
     // als Hub des ganzen Tiers, `aWegY`), der Stoff rechnet Ort und Phase (`_wegS` im `_gangSatzKnoten`). Gemessen wird an der Uhr der Lage
     // des Wagens (`U.mZeit`, `_verkehrGespannLage`), nie an der Uhr seiner Linie: so trägt dieselbe Zeile den Wagen der Funktion
     // (fern) und den am Steuer (Fahr-Satz) — die FREIGABE hält, solange er dort ist, wo die Zeile ihn hat (`_verkehrGespannWegHaelt`,
-    // die Flugsicherung wie bewohner21). Das Stück gilt, wenn das Gewicht des Gangs jedes Tiers im Satz steht (`wegGangSaum`: nah am Fixpunkt seines Tempos, `_gaitBlendStep` — ein Ochse im langsamen Schritt geht mit halbem Gewicht; das Stück trägt den Fixpunkt) und sein Grund in der Mitte auf
+    // die Flugsicherung wie bewohner21). Das Stück gilt, wenn das Gewicht des Gangs jedes Tiers im Satz steht (`wegGangSaum`: nah am Gewicht, das das Gang-Gesetz seinem Tempo und seiner Beinlänge gibt, tetrapoda `gangSatz`; das Stück trägt es) und sein Grund in der Mitte auf
     // der Geraden liegt (`wegGrundM`, sonst halbiert es sich zweimal). Bis hier stellte jedes Bild jedes Tier an seinen Platz (vier
     // Hang-Proben je Tier) und schrieb seine Zeile im Auge und im Wurf neu: in Nami 3 fahrende Tiere ≈ 31 Zeilen je Sekunde und Tier.
     // → ob das Stück jetzt gilt
@@ -1721,16 +1721,25 @@ class AnazhRealm_siedlung_verkehr {
         U.wegVersuch = [m[12], m[14]];
         const h = Math.hypot(m[0], m[2]) || 1;
         const [ux, uz] = [m[0] / h, m[2] / h];
-        // (das Gewicht des Gangs, das sein Gesetz bei festem Tempo v erreicht — der Fixpunkt von `_gaitBlendStep`, 12 Schritte zu
-        // 0,1 s, Rest < 1e-3 —: es trägt das ganze Stück; das Gewicht des Leibs folgt dem Tempo, das er je Takt aus seiner Lage mißt,
-        // und zittert darum um dieses Ziel — die Freigabe ist der Saum, den das Auge nicht sieht, nie das Zittern)
-        let wZiel = 0.5;
-        for (let i = 0; i < 12; i++) wZiel = this._gaitBlendStep(wZiel, v, 0.1);
+        // (das Gewicht und der Schritt je Tier aus dem EINEN Gang-Gesetz am Tempo des Wagens: tetrapoda `gangSatz`, wie `_tierSatzSchritt`
+        // es je Takt rechnet — bis hier der Fixpunkt des Menschen-Gewichts `_gaitBlendStep`, an keiner Beinlänge)
+        const TC = globalThis.__tetrapodaCore;
+        const gang = new Map();
         for (const a of G.children) {
             const u = a.userData;
             if (u._satz !== Z) return nein("satz");
             if (!(Z.schritt[u._satzBand] > 0)) return nein("schritt");
-            const dw = Math.abs(wZiel - u._satzW);
+            const sc = a.scale.x || 1;
+            const gs = TC.gangSchritt(
+                Math.abs(v),
+                u._tierBaum.beinL * sc,
+                this._gangZeile(false),
+                u._satzWahl && u._satzWahl.art
+            );
+            const GS = TC.gangSatz(gs, Z.schritt[u._satzBand] * sc);
+            if (!(GS.schritt > 0)) return nein("schritt");
+            gang.set(a, GS);
+            const dw = Math.abs(GS.w - u._satzW);
             if (!(dw < VG.wegGangSaum)) return ((Zahl.gangD += Number.isFinite(dw) ? dw : 1), nein("gang"));
         }
         let L = VG.wegStueckM;
@@ -1756,13 +1765,13 @@ class AnazhRealm_siedlung_verkehr {
             const sc = a.scale.z || 1;
             const [x0, y0, z0] = [a.position.x, a.position.y, a.position.z];
             const g = (y1[i] - y0) / L;
-            const F = { t0: U.mZeit, v, L, x0, y0, z0, ux, uz, g, k: 1 / (Z.schritt[u._satzBand] * sc), halb: L / 2 };
+            const F = { t0: U.mZeit, v, L, x0, y0, z0, ux, uz, g, k: 1 / gang.get(a).schritt, halb: L / 2 };
             F.m4 = m4.clone().compose(a.position.set(x0 + (ux * L) / 2, y0 + (g * L) / 2, z0 + (uz * L) / 2), a.quaternion, a.scale); // prettier-ignore
             // (die Höhe des Stücks reist als Versatz des ganzen Tiers, nie als Scherung seiner Tiefe — stoff-gang `aWegY`, bewohner31)
             [F.m4.elements[8], F.m4.elements[9], F.m4.elements[10]] = [ux * sc, 0, uz * sc];
-            F.zeile = [U.mZeit - E, v / sc, L / sc, Z.schritt[u._satzBand] > 0 ? 1 / Z.schritt[u._satzBand] : 0, (g * sc) / (a.scale.y || sc)]; // prettier-ignore
+            F.zeile = [U.mZeit - E, v / sc, L / sc, sc / gang.get(a).schritt, (g * sc) / (a.scale.y || sc)]; // prettier-ignore
             u._satzWeg = F;
-            u._satzW = wZiel;
+            u._satzW = gang.get(a).w;
             u._satzVer = (u._satzVer || 0) + 1;
         });
         U.weg = { t0: U.mZeit, v, L, mx: m[12], mz: m[14], ux, uz, kx: U.kugel.x, kz: U.kugel.z };

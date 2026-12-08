@@ -208,14 +208,41 @@ function leibGebaut(g){
 // DER TAKT DES LABORS (takt der Bühne, dt in s): der Leib geht sein Tempo, die Stufe folgt dem Auge, die Matrix-Tafel liest den Kern;
 // der Drehteller ist das Fach Ansicht der Hülle (huelle12 8.12., `ansichtFach` 12°/s): Showcase stellt ihn an — gefallen die eigene Drehung 0,8 U/min
 function laborTakt(dt){if(!leib||!tierBaum)return true;
-  gangTakt(dt);if(matrixTafel)matrixTafel.zeichne();stufeSchalten();return true;}
+  var g=gangTakt(dt);if(g)fussfallTakt(g,dt);if(matrixTafel)matrixTafel.zeichne();stufeSchalten();return true;}
+// DER FUSSFALL (tiere1 8.12., Hildebrand 1965 — die Stütze je Bein über die Zeit): je Bein [VL VR HL HR] des Leibs, wo sein Fuß
+// trägt (`_gang.fuss[i].an`); dazu DAS FERNE TIER: derselbe Leib im Satz der Welt (stamm `_tierSatzSchritt`) — das gebackene Band
+// seiner Gangart (tetrapoda `gangSatzFroude`, wie stamm KREATUR_SATZ.froude) mischt und rückt nach tetrapoda `gangSatz` am Tempo des Leibs;
+// der Fuß des ersten Beins in der Stütze (`fern`), sein Gleiten (`fussHaelt`, cm) und der Takt des Satzes gegen den des Gesetzes.
+// Gezeichnet wird er vom Fach Spur der Hülle (spur1 `spurFach`, Bänder je Wahrheitswert, Linien je Zahl) — die Seite rechnet nur.
+var fussfall={s:0,ph:0,anker:null,art:null,max:0,w:{VL:false,VR:false,HL:false,HR:false,fern:false,gleit_cm:0,takt:1}};
+function fussfallTakt(g,dt){
+  var K=__tetrapodaCore,L=tierBaum.beinL,v=g.v||0,art=g.art==='stand'?(fussfall.art||'schritt'):g.art,Z={g:K.GANG_GESETZ.g};
+  var B=K.gangSchritt(Math.sqrt(K.gangSatzFroude(art)*Z.g*L),L,Z,art),gs=K.gangSchritt(v,L,Z,g.art),G=K.gangSatz(gs,B.schritt);
+  if(art!==fussfall.art){fussfall.art=art;fussfall.anker=null;}
+  var weg=v*dt;fussfall.s+=weg;if(G.schritt>0)fussfall.ph+=2*Math.PI*weg/G.schritt;
+  var F=K.gangSatzFuss(fussfall.s,fussfall.ph,G.w,B.S,B.tast),N=K.fussHaelt(fussfall.anker,F.lage,F.stuetz);
+  fussfall.anker=N.anker;fussfall.max=Math.max(fussfall.max*Math.exp(-dt/4),N.gleit);
+  var w=fussfall.w,f=g.fuss||[],an=function(i){return !!(f[i]&&f[i].an&&!(f[i].tritt>=0));};
+  w.VL=an(0);w.VR=an(1);w.HL=an(2);w.HR=an(3);w.fern=!!F.stuetz;w.gleit_cm=100*N.gleit;
+  w.takt=G.schritt>0&&gs.omega>0?(v/G.schritt)/(gs.omega/(2*Math.PI)):1;
+}
+// DER LEIB KEHRT UM (die Fahrt der Rampe steht an einer Kamera): die Bühne verschiebt sich um den Weg des Leibs zurück — der Leib,
+// sein Takt der Lage und jeder Fuß, der steht oder landet, um dasselbe dz (die Pfoten bleiben, wo sie zum Leib stehen), dann ein Bild
+window.leibZurueck=function(){if(!leib||!tierBaum)return;var g=tierBaum._gang,dz=leib.position.z;leib.position.z=0;leib.updateMatrixWorld(true);
+  if(g){if(Number.isFinite(g.lageZ))g.lageZ-=dz;(g.fuss||[]).forEach(function(f){['z','az','lz'].forEach(function(k){if(Number.isFinite(f[k]))f[k]-=dz;});});}
+  folgen(0,-dz);laborTakt(1/60);};
+// was der Studio-Griff vom Fußfall liest (`--mass`): das größte Gleiten des fernen Fußes (cm) und der Takt des Satzes gegen das Gesetz
+window.fussfallJetzt=function(){if(!(tierBaum&&tierBaum._gang))return null;
+  return {gleit_cm:{wert:+(100*fussfall.max).toFixed(2),band:[0,2]},takt_gesetz:{wert:+fussfall.w.takt.toFixed(3),band:[0.9,1.1]}};};
 function init(){
   // DIE HÜLLE (K41): Sitzung (Undo/Redo über T samt Gattung) + der EINE Generator + die Kosten-Leiste der Labor-Gestalt.
   sitz=AnazhHuelle.sitzung({werte:T,zustand:function(){return {gattung:gattungAktiv,markiert:!!document.querySelector("#presets button.active")};},zustandSetzen:function(z){gattungAktiv=z.gattung;gattungMarke(z.markiert?z.gattung:null);},anwenden:function(){buildAnimal();}});
   sitz.leiste(document.getElementById("sitzung"),{seed:false});
   // DIE ERKLÄRUNG auf der EINEN Bühne (huelle6 8.12.): das Werk der Seite, die Stufe hält der Schalter des Wirts (Bühne L0), der
   // Takt des Labors; die Parameter des Kerns (PARAMS_BY_KIND.kreatur) sind die Regler des Kastens
-  STUDIO=AnazhHuelle.studio({welt:"tetrapoda",werk:werkDerSeite,lod:function(){return 0;},fov:32,nachBau:leibGebaut,takt:laborTakt,kern:__tetrapodaCore,parameter:__tetrapodaCore.PARAMS_BY_KIND.kreatur,
+  STUDIO=AnazhHuelle.studio({welt:"tetrapoda",werk:werkDerSeite,lod:function(){return 0;},fov:32,nachBau:leibGebaut,takt:laborTakt,kern:__tetrapodaCore,
+    // DIE SPUR (spur1 `spurFach`): der Fußfall des Leibs und des fernen Tiers über die Labor-Uhr (Bänder die Stützen, Linien Gleiten und Takt)
+    spur:{werte:function(){return tierBaum&&tierBaum._gang?fussfall.w:null;},achse:'zeit',uhr:function(){return laborUhr;},offen:true},parameter:__tetrapodaCore.PARAMS_BY_KIND.kreatur,
     regler:{ort:document.getElementById("sliders"),werte:T,sitzung:sitz,gruppen:false,ruheMs:200,
       basis:function(){return gattungHier(gattungAktiv);},
       format:function(z,v){return z.id==="diet"?(v>0.7?"Carn":v>0.3?"Omni":"Herb"):z.id==="size"?(+v).toFixed(1):(+v).toFixed(2);},

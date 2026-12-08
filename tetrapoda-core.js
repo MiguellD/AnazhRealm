@@ -2111,6 +2111,84 @@
         }
         return beste ? ph + beste.d : ph;
     }
+    // DER GANG IM SATZ (tiere1 8.12., Schöpfer: „Der Gang eines Tiers ist EINE Funktion seiner Größe und seines Tempos“): das
+    // ferne Tier spielt EINEN gebackenen Zyklus je Gangart (Schritt lamB, Fußweg Sb = Tastgrad · lamB des Backens) und mischt
+    // ihn mit dem Stand. Das Gewicht w ist der Schritt des Gesetzes bei diesem Tempo gegen den des Bands (gs = gangSchritt am
+    // Tempo und an der Beinlänge des Tiers; Alexander & Jayes 1983 λ/L = 2,3·v̂^0,6): die Phase rückt um Weg / (w · lamB) = Weg /
+    // λ des Gesetzes, der Takt IST der des Gesetzes (ω = 2π·v/λ), und der gemischte Fuß fegt im Stand w · Sb = Tastgrad des Bands
+    // · Weg je Zyklus — der Leib geht in der Stütze genau den Weg, den der Fuß fegt, bei JEDEM w. Das Band ist oben in
+    // seiner Gangart gebacken (`gangSatzFroude`), so bleibt w ≤ 1. Bis hier las der Satz das Gewicht des MENSCHEN
+    // (koerper `leibGangBlend`, Ziel (v − 0,25 m/s) / 0,3 m/s, an keiner Beinlänge) und rückte um Weg / lamB: der Fuchs
+    // schlenderte (0,26 m/s) mit Gewicht 0,04 im Stand-Bild über die Weide, jeder Fuß glitt den ganzen Weg; der Hirsch (0,45 m/s,
+    // Gewicht 0,68) glitt je Stütze 26 cm. Zurück: { w, schritt (m je Zyklus, 0 = die Phase steht) }.
+    function gangSatz(gs, lamB) {
+        if (!(gs && gs.schritt > 0) || !(lamB > 0)) return { w: 0, schritt: 0 };
+        var w = Math.min(1, gs.schritt / lamB);
+        return { w: w, schritt: w * lamB };
+    }
+    // DIE FROUDE-ZAHL DES BANDS je Gangart (das Tempo, an dem der Satz seinen Zyklus backt): eine halbe Hysterese unter der
+    // Schwelle hinauf (GANG_FOLGE) — dort geht jedes Tier diese Gangart, ob es anläuft oder bremst (an der Schwelle selbst trabt
+    // es schon, das Band [von, bis) ist oben offen), und der Schritt des Bands fehlt dem Gesetz darüber höchstens (1 − h/2)^−0,3 =
+    // 3 % (λ ∝ Fr^0,3); der Galopp im Sprint (STEUER_GESETZ, Fr = sprint²). Darunter mischt `gangSatz` mit w ≤ 1.
+    function gangSatzFroude(art) {
+        var h = GANG_FOLGE.hysterese;
+        if (art === "schritt") return GANG_FOLGE.froudeTrab * (1 - h / 2);
+        if (art === "trab") return GANG_FOLGE.froudeGalopp * (1 - h / 2);
+        return STEUER_GESETZ.sprint * STEUER_GESETZ.sprint;
+    }
+    // DER NERV DES FUSSES (champion „der Nerv der Zelle“): wo ein Gang den Fuß in der Stütze SETZT, hält er ihn auf dem Boden.
+    // anker = die Lage des Fußes längs seines Wegs beim Aufsetzen (m, null außerhalb der Stütze), jetzt = seine Lage in diesem
+    // Bild, stuetz = er trägt. Zurück: { anker (für das nächste Bild), gleit (m seit dem Aufsetzen), bruch (gleit > FUSS_GLEIT_MAX) }.
+    // O(1), auf Zahlen, die der Gang ohnehin rechnet. Die Schwelle: Clayton & Hobbs 2019 (Front Vet Sci 6:182): nach Aufsatz und
+    // Rutschen (Stoß) steht der Huf in der Stütze still — das Band des Wegs der Stütze ≤ 2 cm (leben.tiere.bewegung, Gleiten).
+    var FUSS_GLEIT_MAX = 0.02;
+    function fussHaelt(anker, jetzt, stuetz) {
+        if (!stuetz || !isFinite(jetzt)) return { anker: null, gleit: 0, bruch: false };
+        if (!(anker !== null && isFinite(anker))) return { anker: jetzt, gleit: 0, bruch: false };
+        var gleit = Math.abs(jetzt - anker);
+        return { anker: anker, gleit: gleit, bruch: gleit > FUSS_GLEIT_MAX };
+    }
+    // die Lage des Fußes des ersten Beins im Satz längs seines Wegs (m): der Weg des Leibs s plus das Fuß-Ziel des Gesetzes zur
+    // Phase ph (rad) im gemischten Fußweg w · Sb bei Tastgrad tast des Bands (gangFussFlach); stuetz = er steht (Phase im Stand)
+    function gangSatzFuss(s, ph, w, Sb, tast) {
+        var TAU = 2 * Math.PI;
+        var u = ((ph % TAU) + TAU) % TAU;
+        var sw = tast > 0 && tast < 1 && tast !== 0.5 ? TAU * (1 - tast) : Math.PI;
+        return { lage: s + gangFussFlach(ph, w * Sb, tast).dz, stuetz: w > 0 && u >= sw };
+    }
+    // DER SELBSTTEST DES NERVS (beim Laden, jeder Leser): ein Hirsch (L 0,92 m) schlendert 0,45 m/s im Band des Schritts
+    // (gebacken bei gangSatzFroude, Fr 0,45). Mit dem Gesetz (gangSatz) steht der Fuß; mit halbem Takt bei gleichem Tempo (die Provokation) und
+    // mit dem Gewicht des Menschen (vorher) gleitet er über die Schwelle — der Nerv feuert.
+    (function () {
+        var L = 0.92,
+            Zg = { g: 9.81 }, // die Schwere der Heimat als Zahl: beim Laden steht der Planet noch nicht (planet-core)
+            vB = Math.sqrt(gangSatzFroude("schritt") * Zg.g * L),
+            bB = gangSchritt(vB, L, Zg, "schritt"),
+            v = 0.45,
+            gs = gangSchritt(v, L, Zg, "schritt"),
+            dt = 1 / 60;
+        var lauf = function (w, schritt) {
+            var s = 0,
+                ph = 0,
+                anker = null,
+                maxG = 0;
+            for (var i = 0; i < 600; i++) {
+                s += v * dt;
+                if (schritt > 0) ph += (2 * Math.PI * v * dt) / schritt;
+                var F = gangSatzFuss(s, ph, w, bB.S, bB.tast);
+                var N = fussHaelt(anker, F.lage, F.stuetz);
+                anker = N.anker;
+                maxG = Math.max(maxG, N.gleit);
+            }
+            return maxG;
+        };
+        var G = gangSatz(gs, bB.schritt);
+        var still = lauf(G.w, G.schritt),
+            halb = lauf(G.w, 2 * G.schritt),
+            mensch = lauf(Math.min(1, Math.max(0, (v - 0.25) / 0.3)), bB.schritt);
+        if (!(still <= FUSS_GLEIT_MAX) || !(halb > FUSS_GLEIT_MAX) || !(mensch > FUSS_GLEIT_MAX) || !(Math.abs(G.schritt / gs.schritt - 1) < 1e-9))
+            throw new Error("tetrapoda fussHaelt: der Nerv des Fußes — Gesetz " + still.toFixed(3) + " m (Soll ≤ " + FUSS_GLEIT_MAX + "), halber Takt " + halb.toFixed(3) + " m, Gewicht des Menschen " + mensch.toFixed(3) + " m (Soll > " + FUSS_GLEIT_MAX + "), Takt gegen das Gesetz " + (gs.schritt / G.schritt).toFixed(3) + " (Soll 1)"); // prettier-ignore
+    })();
 
     // ════════════════════════════════════════════════════════════════════
     // DAS STEUER-GESETZ (Welle L, additiv): EIN Steuer-Schritt je Tier und Takt. Befund der Leben-Prüfung 06.10.: die
@@ -8652,6 +8730,11 @@
         gangBecken: gangBecken,
         gangReich: gangReich,
         gangPhaseHaelt: gangPhaseHaelt,
+        gangSatz: gangSatz,
+        gangSatzFroude: gangSatzFroude,
+        gangSatzFuss: gangSatzFuss,
+        fussHaelt: fussHaelt,
+        FUSS_GLEIT_MAX: FUSS_GLEIT_MAX,
         lageTempo: lageTempo,
         gangWahl: gangWahl,
         tierBeinMass: tierBeinMass,

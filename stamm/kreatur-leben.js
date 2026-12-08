@@ -3526,7 +3526,7 @@ class AnazhRealm_kreatur_leben {
     }
 
     // DER STEMPEL EINES SATZ-TIERS: rührte es sich seit dem letzten Schreiben (Lage, Drehung, Größe, Band + Phase, Gewicht)?
-    // Der Stempel wird zugleich neu gesetzt. Das Gewicht des Gangs klingt im Stand exponentiell aus (`_gaitBlendStep`): unter
+    // Der Stempel wird zugleich neu gesetzt. Das Gewicht des Gangs folgt dem Tempo (tetrapoda `gangSatz`, das Tempo geglättet): unter
     // `KREATUR_SATZ.gewichtSaum` ist es kein Rühren.
     _tierSatzStempel(cr) {
         const u = cr.userData;
@@ -3726,6 +3726,7 @@ class AnazhRealm_kreatur_leben {
         const band = Math.max(0, K.baender.indexOf(G && G.art));
         u._satz = Z;
         u._satzWeg = null; // (die Zeile eines Stücks gehört dem Satz, in dem es begann)
+        u._satzFuss = null; // (der Nerv des Fußes beginnt mit der nächsten Stütze)
         u._satzBand = band;
         u._satzStand = Math.max(0, K.staende.indexOf(u._gezeigt || null));
         u._satzWahl = { v: G ? G.v || 0 : 0, art: G ? G.art : undefined };
@@ -3762,22 +3763,43 @@ class AnazhRealm_kreatur_leben {
         this._tierSatzSchritt(u, v === null ? 0 : Math.hypot(dx, dz), v || 0, dt, cr);
     }
     // DER SCHRITT IM SATZ: die Gangart aus der Wahl des Leibs (`_gangWahl`, Tempo und Hysterese wie im Leib — das Band; wer
-    // steht, behält es), das Gewicht des Gangs (`_gaitBlendStep`) und die Phase in Zyklen um Weg / Schritt des Bands × Größe
+    // steht, behält es), das Gewicht des Gangs und die Phase in Zyklen aus dem EINEN Gang-Gesetz (tetrapoda `gangSatz`: das
+    // Gewicht = der Fußweg des Gesetzes an Tempo und Beinlänge gegen den des Bands, die Phase rückt um Weg / (Gewicht · Schritt
+    // des Bands) — der Fuß steht in der Stütze, der Takt folgt dem Tempo). Wechselt das Band, läuft das erste Bein in seiner Phase
+    // weiter (die Zeile 0 jedes Bands trägt ihre eigene, `ph0`). DER NERV DES FUSSES (tetrapoda `fussHaelt`): der Fuß des ersten
+    // Beins in der Stütze — sein Weg seit dem Aufsetzen über 2 cm ist ein Bruch im selben Bild. Bis hier las der Satz das Gewicht
+    // des Menschen (`_gaitBlendStep`, (v − 0,25 m/s) / 0,3 m/s) und rückte um Weg / Schritt: der Fuß glitt um (1 − Gewicht) des Wegs.
     _tierSatzSchritt(u, weg, v, dt, cr) {
         const K = AnazhRealm.KREATUR_SATZ;
+        const TC = globalThis.__tetrapodaCore;
         const Z = u._satz;
-        const gs = AnazhRealm._gangWahl(
-            u._satzWahl,
-            v,
-            dt,
-            true,
-            u._tierBaum.beinL * (cr.scale.x || 1),
-            this._gangZeile(false)
-        );
+        const sc = cr.scale.x || 1;
+        const gs = AnazhRealm._gangWahl(u._satzWahl, v, dt, true, u._tierBaum.beinL * sc, this._gangZeile(false));
+        const alt = u._satzBand;
         if (gs.art !== "stand") u._satzBand = Math.max(0, K.baender.indexOf(gs.art));
+        const b = u._satzBand;
+        if (b !== alt && Number.isFinite(alt)) {
+            u._satzPh += (Z.ph0[alt] - Z.ph0[b]) / (2 * Math.PI);
+            u._satzFuss = null;
+        }
         u._satzStand = Math.max(0, K.staende.indexOf(u._gezeigt || null));
-        u._satzW = this._gaitBlendStep(u._satzW, v, dt);
-        u._satzPh += weg / (Z.schritt[u._satzBand] * (cr.scale.x || 1));
+        const B = this._tierSatzBandGang(Z, b, u._tierBaum.beinL);
+        const G = TC.gangSatz(gs, Z.schritt[b] * sc);
+        u._satzW = G.w;
+        if (G.schritt > 0) u._satzPh += weg / G.schritt;
+        u._satzFussWeg = (u._satzFussWeg || 0) + weg; // (der Weg des Leibs längs des Gangs, m — `_satzS` ist der Stempel)
+        const F = TC.gangSatzFuss(u._satzFussWeg, 2 * Math.PI * u._satzPh + Z.ph0[b], G.w, B.S * sc, B.tast);
+        const N = TC.fussHaelt(u._satzFuss === undefined ? null : u._satzFuss, F.lage, F.stuetz);
+        u._satzFuss = N.anker;
+        if (N.bruch && !u._satzGleit)
+            this._bruchMelden(`TIER-GANG: der Fuß gleitet in der Stütze — ${u.soul || "Tier"} bei ${cr.position.x.toFixed(1)},${cr.position.z.toFixed(1)} im ${K.baender[b]} (${v.toFixed(2)} m/s, Gewicht ${G.w.toFixed(2)}): ${(100 * N.gleit).toFixed(1)} cm seit dem Aufsetzen, Schwelle ${(100 * TC.FUSS_GLEIT_MAX).toFixed(0)} cm · Täter: stamm/kreatur-leben.js _tierSatzSchritt (tetrapoda gangSatz)`, new Error("gleit")); // prettier-ignore
+        if (N.bruch) u._satzGleit = true; // (EINE Meldung je Tier: der Nerv ist ein Zeuge, keine Flut)
+    }
+    // DER GANG DES BANDS b (Größe 1): das Gang-Gesetz am Tempo seines Backens (`tempo`, die Froude-Zahl der Gangart) und an der
+    // Beinlänge der Gestalt — Fußweg S und Tastgrad, die der Back-Leib ging (eine Funktion, kein Feld des Satzes: ein Satz, der vor
+    // einem Tausch backte, liest dasselbe)
+    _tierSatzBandGang(Z, b, beinL) {
+        return globalThis.__tetrapodaCore.gangSchritt(Z.tempo[b], beinL, this._gangZeile(false), AnazhRealm.KREATUR_SATZ.baender[b]); // prettier-ignore
     }
     // DER ABSCHIED EINES TIER-SATZES (`_gangSatzAbschied`; ein Back-Leib, der noch backt, fällt mit)
     _tierSatzFort(Z) {
@@ -4444,7 +4466,12 @@ AnazhRealm.KREATUR_SATZ = Object.freeze({
     phasen: 32,
     staende: Object.freeze([null, "nahrung", "ruhen"]),
     baender: Object.freeze(["schritt", "trab", "galopp"]),
-    froude: Object.freeze([0.25, 1.5, 4]),
+    // die Froude-Zahl des Backens je Band aus dem Kern (tiere1 8.12., tetrapoda `gangSatzFroude`): jedes Band oben in seiner Gangart
+    // (eine halbe Hysterese unter der Schwelle hinauf), der Galopp im Sprint. Darunter mischt `gangSatz` mit w = λ des Gesetzes / λ
+    // des Bands ≤ 1, und der Takt des Satzes IST der des Gesetzes. Vorher 0,25 · 1,5 · 4: der Sprint (v̂ 3) galoppierte im Satz mit dem Takt × 1,28 des Gesetzes.
+    get froude() {
+        return ["schritt", "trab", "galopp"].map((art) => globalThis.__tetrapodaCore.gangSatzFroude(art));
+    },
     einschwingen: 150,
     vorlauf: 2,
     backJeTakt: 40,
