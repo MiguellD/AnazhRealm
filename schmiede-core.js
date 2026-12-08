@@ -3664,7 +3664,14 @@
         //   stahl im ersten Jahr: C2 1,3–25 · C3 25–50 · C4 50–80 · C5 80–200 µm), n = 0,49 im Binnenland bis 0,73 an der Küste
         //   (Morcillo, Chico, Díaz, Cano, de la Fuente 2013, Corros. Sci. 77, 6–24: Mittel des Exponenten für Kohlenstoffstahl).
         //   Die Schicht deckt die Fläche zu 1 − e^(−D / sicht), `sicht` 5 µm — OHNE Messung (blanker Stahl ist im Freien nach Wochen
-        //   braun); die Farbe des Rosts Lab 38 · 17 · 30 am Munsell-Bogen 5YR 4/6 gestellt, OHNE Messung. Der Lack eines Werks auf
+        //   braun). DER ROST IST EINE SCHICHT, KEIN TON (patina3; Dorsey & Hanrahan 1996: Patina als Schichtstapel): seine Albedo ist ein
+        //   BAND der Eisenoxide (Scheinost & Schwertmann 1999, SSSAJ 63:1463, Tab. 3, Munsell-Median: Ferrihydrit 6.6YR 4.9/6.3 — der
+        //   junge Rost (Lepidokrokit 6.8YR 5.5/8.2 ist der reine Ocker, im Wrack nie rein) · Hämatit 1.2YR 3.6/5.2 — das alte rote Braun), Lab `band.ocker` ↔ `band.dunkel` aus
+        //   Munsell über L* ≈ 10 · Value gestellt; der Ort zieht ihn fleckig aus Saat (`verschleissKnoten`). Rost ist ein Dielektrikum
+        //   (Filament, Material-Notizen: „rust is not a conductor“ → metallic 0), matt (`rauheit` 0,9 ± `rauschRau`), blasig (Höhe
+        //   `blase[0]` m über `blase[1]` m, OHNE Messung). Wo der Abtrag am Ort das Blech (`blech` µm, Karosserie 0,75–1 mm, OHNE Quelle
+        //   mit Seite) übersteigt, ist die Stelle ein LOCH. Die Fläche mischt nach Anteil — LINEAR in der Albedo (das Mittel einer
+        //   fleckigen Fläche ist das Mittel ihrer Reflexion; die Mischung in Lab ging von Blau über Grau, der Bruch). Der Lack eines Werks auf
         //   Eisen (`grund: "eisen"`) schützt `leben` 15 a, danach öffnet er sich im Zeitmaß `oeffnet` 30 a und das Eisen darunter
         //   rostet (beide OHNE Messung). BLANK (Leichtmetall, Chrom) rostet nicht, es verliert nur den Glanz wie der Lack.
         //   HOLZ vergraut nach dem Holz-Gesetz (`HOLZ.wetter`: 95 % des Grau nach 4 a, Kržišnik 2018) im Anteil `aussen`, die Fläche
@@ -3680,7 +3687,7 @@
         //   Kein Zufall: `wurf` 0 … 1 (der Wurf des Werks aus seinem Samen, Vorgabe 0,5) legt die Lage im Band.
         var VERSCHLEISS = {
             klima: { nass: 0.16, salz: 0, sonne: 0.5, aussen: 1 },
-            rost: { tau: [0, 0.003, 0.03, 0.29, 0.63, 1], c1: [0, 1.3, 25, 50, 80, 200], n: [0.49, 0.73], sicht: 5, lab: [38, 17, 30], rauheit: 0.9, dach: 0.1 },
+            rost: { tau: [0, 0.003, 0.03, 0.29, 0.63, 1], c1: [0, 1.3, 25, 50, 80, 200], n: [0.49, 0.73], sicht: 5, band: { dunkel: [34, 16, 16], ocker: [49, 14, 27] }, rauheit: 0.9, rauschRau: 0.06, metall: 0, blech: 800, blase: [0.0012, 0.012], dach: 0.1 },
             holz: { abtrag: [33, 58], rauheit: 0.95 },
             mineral: { beta: 0.7, jahre: 3, tau: 3, grund: 0.2, feucht: 2.5 },
             moos: { hex: 0x3f4a2c, anteil: 0.25, jahre: 30 },
@@ -3734,13 +3741,15 @@
             var lin = basis.lin, rau = basis.rauheit, met = basis.metall, glanz = 1, A = { rost: 0, patina: 0, grau: 0, schmutz: 0, moos: 0, bleich: 0 }, rostD = 0, abtrag = 0;
             // DER FLECK (patina2): der EINE Gang des Stoffs, den der Ort verteilt (`verschleissOrt`) — das Bild vor ihm (`neu`), ganz
             // von ihm genommen (`ziel`), sein Anteil im Mittel der Fläche (`gang`) und die Rauheit an beiden Enden
-            var fleck = null, merke = function (neu, ziel, gang, rN, rZ) { if (neu && gang > 0) fleck = { neu: neu.slice(), ziel: ziel, gang: Math.min(0.999, gang), rauheit: [rN, rZ] }; };
+            var fleck = null, merke = function (neu, ziel, gang, rN, rZ, schicht) { if (neu && gang > 0) fleck = Object.assign({ neu: neu.slice(), ziel: ziel, gang: Math.min(0.999, gang), rauheit: [rN, rZ], metall: [met, met] }, schicht || {}); };
             var rosten = function (anteil, D) {
-                var a = anteil * (1 - Math.exp(-D / V.rost.sicht)) * (1 - 0.8 * g);
-                merke(lin, labLin(V.rost.lab), a, rau, V.rost.rauheit);
-                if (lin) lin = labLin(_mix3(linLab(lin), V.rost.lab, a));
-                met *= 1 - a;
-                rau += (V.rost.rauheit - rau) * a;
+                var R = V.rost, a = anteil * (1 - Math.exp(-D / R.sicht)) * (1 - 0.8 * g);
+                var bd = labLin(R.band.dunkel), bo = labLin(R.band.ocker), mitte = _mix3(bd, bo, 0.5);
+                // die Schicht: ihr Band, ihr Metall, ihre Dicke am Mittel (µm) und der Exponent, mit dem sie am Ort wächst
+                merke(lin, mitte, a, rau, R.rauheit, { metall: [met, R.metall], band: [bd, bo], rostUm: D, n: R.n[0] + (R.n[1] - R.n[0]) * K.salz });
+                if (lin) lin = _mix3(lin, mitte, a);
+                met += (R.metall - met) * a;
+                rau += (R.rauheit - rau) * a;
                 A.rost = a;
                 rostD = D;
             };
@@ -3766,9 +3775,12 @@
             } else if (klasse === "kupfer") {
                 var Ku = V.kupfer, br = 1 - Math.exp(-t / Ku.braunJahre), gj = Ku.gruenJahre[0] + (Ku.gruenJahre[1] - Ku.gruenJahre[0]) * Math.max(K.salz, Math.min(1, K.nass / 0.63));
                 var gr = (1 - Math.exp(-Math.max(0, t - Ku.braunJahre) / gj)) * (0.3 + 0.7 * K.aussen), ab = 1 - 0.8 * g;
-                if (lin) merke(labLin(_mix3(linLab(lin), Ku.braun, br * ab)), labLin(Ku.gruen), gr * ab, rau, rau);
-                if (lin) lin = labLin(_mix3(_mix3(linLab(lin), Ku.braun, br * ab), Ku.gruen, gr * ab));
+                // das Braun ist ein Anlauf über die ganze Fläche, das Grün eine Schicht nach Anteil (linear wie der Rost, ein Dielektrikum)
+                var kb = lin ? labLin(_mix3(linLab(lin), Ku.braun, br * ab)) : null, kg = labLin(Ku.gruen);
                 met *= 1 - br * ab;
+                if (kb) merke(kb, kg, gr * ab, rau, rau, { metall: [met, 0] });
+                if (kb) lin = _mix3(kb, kg, gr * ab);
+                met *= 1 - gr * ab;
                 rau += (0.7 - rau) * br * ab;
                 A.patina = Math.max(br, gr) * ab;
             } else if (klasse === "lack" || klasse === "blank") {
@@ -3806,28 +3818,52 @@
             var kante = A.mul(o.kante, A.k(Math.log(1 / O.kante))), unten = A.mul(A.max(A.k(0), A.sub(A.k(0), o.oben)), A.k(Math.log(O.unten)));
             var oben = A.mul(A.max(A.k(0), o.oben), A.k(Math.log(O.oben))), fleck = A.mul(o.rausch, A.k(O.streu));
             var f = A.exp(A.add(A.add(kante, unten), A.add(oben, fleck)));
-            return { f: f, gang: A.sub(A.k(1), A.exp(A.mul(f, A.k(Math.log(1 - fl.gang))))) };
+            return { f: f, gang: A.sub(A.k(1), A.exp(A.mul(f, (A.wert || A.k)(Math.log(1 - fl.gang))))) };
         }
-        // DER KNOTEN DES ORTS (TSL der Engine, r184): der Stoff trägt im Mittel das Bild des Gesetzes (seine Farbe `materialColor`; im
-        //   Haus die Palette der Ecke) — der Knoten verteilt es: Farbe × (neu + (ziel − neu) · Gang am Ort) ÷ (neu + (ziel − neu) · gang),
-        //   die Rauheit + (rZ − rN) · (Gang am Ort − gang), der Klarlack × (1 − Gang am Ort). Der Ort liest die Fläche im Raum des Werks
+        // DER KNOTEN DES ORTS (TSL der Engine, r184): der Stoff trägt im Mittel das Bild des Gesetzes, der Knoten den Stapel am Ort —
+        //   Albedo, Rauheit und Metall mischen neu ↔ Schicht nach dem Anteil g dort (linear, derselbe Raum wie das Mittel), der Klarlack
+        //   × (1 − g); die Rostschicht trägt dazu ihre Blasen als Normale und ihre Löcher als Maske. Der Ort liest die Fläche im Raum des Werks
         //   (`positionLocal`: der Fleck fährt mit dem Wagen), die Normale und die Krümmung in der Welt; `wurf` 0 … 1 (der Same des Werks)
         //   verschiebt das Rauschen. → { farbe, rauheit, lack } oder null (ohne THREE.TSL — der Faden ohne Engine trägt das Mittel).
         function verschleissKnoten(fl, wurf) {
             var T = typeof THREE !== "undefined" && THREE.TSL;
             if (!T || !fl || !T.mx_noise_float) return null;
-            var O = VERSCHLEISS.ort, w = (wurf == null ? 0.5 : wurf) * 97.3;
-            var A = { k: T.float, add: function (a, b) { return a.add(b); }, mul: function (a, b) { return a.mul(b); }, sub: function (a, b) { return a.sub(b); }, max: T.max, exp: T.exp };
+            // jede Zahl des Stoffs (Fleck, Wurf) ist eine UNIFORM, nie eine Konstante: die Engine teilt EIN Programm über die Stoffe
+            // eines Baus (r184: der Schlüssel des Programms trägt die Werte der Konstanten nicht) — mit Konstanten trug der Wagen bei
+            // 20 a das Bild seines ersten Stoffs (80 a), die Fahrt über das Alter stand still
+            var O = VERSCHLEISS.ort, U = function (x) { return T.uniform(x); }, U3 = function (a) { return T.uniform(new THREE.Vector3(a[0], a[1], a[2])); };
+            var w = U((wurf == null ? 0.5 : wurf) * 97.3);
+            var A = { k: T.float, wert: U, add: function (a, b) { return a.add(b); }, mul: function (a, b) { return a.mul(b); }, sub: function (a, b) { return a.sub(b); }, max: T.max, exp: T.exp };
             var nW = T.normalWorld, pL = T.positionLocal;
             var kr = T.length(T.fwidth(nW)).div(T.max(T.length(T.fwidth(T.positionWorld)), T.float(1e-5)));
-            var grob = T.mx_noise_float(pL.mul(1 / O.zelle[0]).add(T.vec3(w, w * 0.37, w * 0.61))), fein = T.mx_noise_float(pL.mul(1 / O.zelle[1]).add(T.vec3(w * 1.7, w, w * 0.3)));
+            var grob = T.mx_noise_float(pL.mul(1 / O.zelle[0]).add(T.vec3(w, w.mul(0.37), w.mul(0.61)))), fein = T.mx_noise_float(pL.mul(1 / O.zelle[1]).add(T.vec3(w.mul(1.7), w, w.mul(0.3))));
             var ort = verschleissOrt(A, fl, { oben: nW.y, kante: T.smoothstep(O.kruemm[0], O.kruemm[1], kr), rausch: grob });
             // die Deckung am Ort ist ein ANTEIL der Fläche: genommen ist die Stelle, deren Schwelle (die feine Skala, 0 … 1) er übersteigt
             // — Rost und Lack stehen nebeneinander, nie gemischt (ein halber Gang war ein Violett zwischen Blau und Rost)
             var u = fein.mul(O.schwelle[1]).add(O.schwelle[0]), g = T.smoothstep(u.sub(O.saum), u.add(O.saum), ort.gang.clamp(0, 1));
-            var N = T.vec3(fl.neu[0], fl.neu[1], fl.neu[2]), D = T.vec3(fl.ziel[0], fl.ziel[1], fl.ziel[2]).mul(grob.mul(O.ton).add(1)).sub(N);
-            var mittel = T.max(T.vec3(fl.neu[0] + (fl.ziel[0] - fl.neu[0]) * fl.gang, fl.neu[1] + (fl.ziel[1] - fl.neu[1]) * fl.gang, fl.neu[2] + (fl.ziel[2] - fl.neu[2]) * fl.gang), T.vec3(1e-4, 1e-4, 1e-4));
-            return { farbe: T.materialColor.rgb.mul(N.add(D.mul(g)).div(mittel)), rauheit: T.materialRoughness.add(g.sub(fl.gang).mul(fl.rauheit[1] - fl.rauheit[0])).clamp(0.02, 1), lack: g };
+            // DIE SCHICHT (patina3): je Ort ABSOLUT — das Bild vor ihr (`neu`) und die Schicht (`ziel` oder ihr Band) mischen nach dem
+            // Anteil g linear, wie das Gesetz sein Mittel rechnet; Rauheit und Metall ebenso, nie ein Verhältnis zur Farbe des Stoffs.
+            var R = U3(fl.ziel).mul(grob.mul(O.ton).add(1)), rr = U(fl.rauheit[1]), hoehe = null, loch = null;
+            if (fl.band) {
+                // das Band der Eisenoxide fleckig aus Saat: grob (`zelle[0]`) und mittel (`blase[1]` × 4), dunkles Braun ↔ Ocker
+                var mit = T.mx_noise_float(pL.mul(1 / (VERSCHLEISS.rost.blase[1] * 4)).add(T.vec3(w.mul(0.53), w.mul(1.3), w))), wahl = T.smoothstep(-0.55, 0.55, grob.mul(0.6).add(mit.mul(0.4)));
+                R = T.mix(U3(fl.band[0]), U3(fl.band[1]), wahl);
+                var bl = T.mx_fractal_noise_float(pL.mul(1 / VERSCHLEISS.rost.blase[1]).add(T.vec3(w.mul(0.2), w.mul(0.9), w.mul(0.4))), 3, 2, 0.5);
+                rr = rr.add(bl.mul(VERSCHLEISS.rost.rauschRau));
+                hoehe = T.max(bl, 0).mul(VERSCHLEISS.rost.blase[0]).mul(g);
+                // das Loch: der Abtrag am Ort D · f^n (das Potenzgesetz über die gestreckte Zeit) übersteigt das Blech
+                loch = T.pow(ort.f, U(fl.n || 0.5)).mul(U(fl.rostUm || 0)).greaterThan(fein.mul(0.15).add(1).mul(VERSCHLEISS.rost.blech));
+            }
+            var farbe = T.mix(U3(fl.neu), R, g), rau = T.mix(U(fl.rauheit[0]), rr, g).clamp(0.02, 1), metall = T.mix(U(fl.metall[0]), U(fl.metall[1]), g);
+            return { farbe: farbe, rauheit: rau, metall: metall, lack: g, normale: hoehe ? beule(T, hoehe) : null, loch: loch };
+        }
+        // die Normale über einer Höhe in Metern (Mikkelsen 2010, „Bump Mapping Unparametrized Surfaces on the GPU“: die Ableitungen am
+        //   Schirm, ohne Tangenten) — im Raum der Sicht, wie `normalNode` ihn liest
+        function beule(T, h) {
+            var sx = T.dFdx(T.positionView), sy = T.dFdy(T.positionView), N = T.normalView;
+            var r1 = T.cross(sy, N), r2 = T.cross(N, sx), det = T.dot(sx, r1).mul(T.faceDirection);
+            var grad = T.sign(det).mul(T.dFdx(h).mul(r1).add(T.dFdy(h).mul(r2)));
+            return T.abs(det).mul(N).sub(grad).normalize();
         }
         // der Stoff trägt den Ort: Farbe, Rauheit und (wo er einen trägt) den Klarlack aus dem Knoten
         function verschleissOrtStoff(n, fl, wurf) {
@@ -3835,7 +3871,15 @@
             if (!k) return n;
             n.colorNode = k.farbe;
             n.roughnessNode = k.rauheit;
+            n.metalnessNode = k.metall;
+            if (k.normale) n.normalNode = k.normale;
+            if (k.loch) n.maskNode = k.loch.not();
             if (typeof n.clearcoat === "number" && n.clearcoat > 0) n.clearcoatNode = THREE.TSL.materialClearcoat.mul(THREE.TSL.float(1).sub(k.lack));
+            // DER SCHLÜSSEL DES PROGRAMMS trägt den Fleck (patina3): r184 schlüsselt den Bau eines Stoffs über `customProgramCacheKey`
+            //   und die Eigenschaften, ein Knoten zählt dort nur als „{}“ (Renderer `getMaterialCacheKey`) — zwei Stoffe mit Knoten teilten
+            //   EINEN Bau samt seinen Uniforms, der zuerst gebaute gewann: der Wagen bei 20 a trug den Rost von 80 a (ΔBild 20 ↔ 80 a 1,05)
+            var schluessel = "verschleiss|" + JSON.stringify(fl, function (_, x) { return typeof x === "number" ? +x.toFixed(4) : x; }) + "|" + wurf;
+            n.customProgramCacheKey = function () { return schluessel; };
             n.userData.__verschleissOrt = fl;
             return n;
         }
@@ -3855,6 +3899,9 @@
             n.roughness = v.rauheit;
             n.metalness = v.metall;
             if (typeof n.clearcoat === "number") n.clearcoat *= v.glanz;
+            // die Umgebung eines Lacks (der Glanz des Klarlacks, Lack × 2,6) trägt die Rostschicht nicht: sie sieht die Umgebung wie
+            // jedes Dielektrikum (× 1) — nach Anteil im Mittel (die Engine trägt die Stärke je Stoff, nicht je Ort)
+            if (v.fleck && v.fleck.band && n.envMapIntensity > 1) n.envMapIntensity += (1 - n.envMapIntensity) * v.fleck.gang;
             n.userData.__verschleiss = v.anteil;
             if (v.fleck) verschleissOrtStoff(n, v.fleck, wurf);
             if (VERSCHLEISS_STOFFE.size > 2048) VERSCHLEISS_STOFFE.clear();
