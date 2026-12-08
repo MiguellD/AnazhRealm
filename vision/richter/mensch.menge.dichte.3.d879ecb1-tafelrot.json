@@ -2,7 +2,7 @@
  "leiter": "mensch.menge.dichte",
  "sprosse": 3,
  "sha": "d879ecb1de138fadeb554c0400477db295dfd178",
- "datum": "2026-12-08T09:09:46.791Z",
+ "datum": "2026-12-08T09:19:49.939Z",
  "soll": "v(ρ) ± 15 % der Weidmann-Kurve, 0,5–4 P/m²",
  "geraete": [
   {
@@ -12,19 +12,19 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: Akt 900068 folge · lesen · Akt 900063 folge · lesen",
+    "fehlt": "das Fenster brach: Akt 900221 folge · lesen · Akt 900217 folge · lesen",
     "fenster": {
-     "bild_p95_ms": 31.8,
-     "bild_max_ms": 79.18,
-     "bilder": 2166,
+     "bild_p95_ms": 35.1,
+     "bild_max_ms": 82.65,
+     "bilder": 2085,
      "sekunden": 60,
      "sauber": false,
      "brach": [
-      "Akt 900068 folge · lesen",
-      "Akt 900063 folge · lesen"
+      "Akt 900221 folge · lesen",
+      "Akt 900217 folge · lesen"
      ],
-     "vram_mb": 303.8,
-     "heap_mb": 1468.1
+     "vram_mb": 303.9,
+     "heap_mb": 1489.9
     }
    }
   },
@@ -35,27 +35,27 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: Akt 900120 folge · lesen · Akt 900114 folge · lesen",
+    "fehlt": "das Fenster brach: Akt 900190 folge · lesen · Akt 900184 folge · lesen",
     "fenster": {
-     "bild_p95_ms": 21.5,
-     "bild_max_ms": 90.92,
-     "bilder": 4116,
+     "bild_p95_ms": 23.78,
+     "bild_max_ms": 53.92,
+     "bilder": 3636,
      "sekunden": 60,
      "sauber": false,
      "brach": [
-      "Akt 900120 folge · lesen",
-      "Akt 900114 folge · lesen"
+      "Akt 900190 folge · lesen",
+      "Akt 900184 folge · lesen"
      ],
-     "vram_mb": 296.8,
-     "heap_mb": 743.4
+     "vram_mb": 292.9,
+     "heap_mb": 747.7
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.menge.dichte.3.d879ecb1-gtx-a2884085-h00.json",
-   "mensch.menge.dichte.3.d879ecb1-radeon-8577169f-h18.json"
+   "mensch.menge.dichte.3.d879ecb1-gtx-a2884085-h06.json",
+   "mensch.menge.dichte.3.d879ecb1-radeon-8577169f-h21.json"
   ],
   "koepfe": [
    "d879ecb1de138fadeb554c0400477db295dfd178"
@@ -81,7 +81,7 @@
     "ort": "2124744580"
    }
   },
-  "akten": 373,
+  "akten": 376,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
