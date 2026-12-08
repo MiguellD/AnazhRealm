@@ -1,0 +1,66 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "7a1f73d4d4fad41fac18a9a5f07b4b55180bec82",
+ "datum": "2026-12-08T02:34:38.495Z",
+ "soll": "Bildpaar vor ↔ nach 30 d: Δ Albedo ≥ 0,02, Nord- und Wetterseite verschieden (ΔE*ab ≥ 2,3), beide Geräte",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT same.gedaechtnis.alter S1: delta_albedo_30d 0.01 (≥ 0.02) · nord_wetterseite_delta_e_ab ohne Zahl (≥ 2.3) · am Ort alemannisch · das Soll des Buchs reißt: delta_albedo_30d 0.01 zahl (≥ 0.02) · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab null zahl (≥ 2.3)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 3452 s)",
+    "fenster": {
+     "bild_p95_ms": 39.8,
+     "bild_max_ms": 3530.72,
+     "bilder": 2151,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 3452 s)",
+     "brach": [
+      "Welt steht nicht (offen: zeichnung 1, spielZeit 3452 s)",
+      "Akt 900420 folge · lesen",
+      "Akt 900419 folge · lesen",
+      "Akt 2189 folge · tausch",
+      "Akt 900417 folge · lesen",
+      "Akt 900416 folge · lesen",
+      "Akt 900415 folge · lesen",
+      "Akt 900412 buch · lesen"
+     ],
+     "vram_mb": 222,
+     "heap_mb": 642.4
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "same.gedaechtnis.alter.1.7a1f73d4-radeon-5cac728d-h21.json"
+  ],
+  "koepfe": [
+   "7a1f73d4d4fad41fac18a9a5f07b4b55180bec82"
+  ],
+  "richter": "93b491ce4fb2",
+  "orte": [
+   "alemannisch",
+   "tudor"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "delta_albedo_30d": {
+    "wert": 0.01,
+    "ort": "alemannisch"
+   },
+   "nord_wetterseite_delta_e_ab": {
+    "wert": 0.34,
+    "ort": "tudor"
+   }
+  },
+  "akten": 105,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
