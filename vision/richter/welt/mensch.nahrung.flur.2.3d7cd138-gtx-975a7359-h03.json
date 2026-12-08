@@ -1,0 +1,57 @@
+{
+ "leiter": "mensch.nahrung.flur",
+ "sprosse": 2,
+ "sha": "3d7cd138219dd8c200323a2552e26b58a3ff7709",
+ "gelandet": true,
+ "datum": "2026-12-08T03:09:24.138Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "3044522844",
+  "saat": "anazh-realm-seed",
+  "stunde": "03:07",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "verteilung_reale_flur_ks": 0.07
+  },
+  "soll": [
+   {
+    "wort": "verteilung_reale_flur_ks",
+    "richtung": "≤",
+    "soll": 0.25,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "22460bfe14d8",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "3044522844",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 3,
+  "orte": 9,
+  "zeile": "GRÜN mensch.nahrung.flur S2: verteilung_reale_flur_ks 0.07 (≤ 0.25) · am Ort 3044522844",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 900217 folge · lesen",
+  "fenster": {
+   "bild_p95_ms": 40.61,
+   "bild_max_ms": 264.58,
+   "bilder": 2013,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 900217 folge · lesen"
+   ],
+   "vram_mb": 293.4,
+   "heap_mb": 1089.4
+  }
+ }
+}

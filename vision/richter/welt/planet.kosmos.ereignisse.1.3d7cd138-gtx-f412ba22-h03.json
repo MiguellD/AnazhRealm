@@ -1,0 +1,69 @@
+{
+ "leiter": "planet.kosmos.ereignisse",
+ "sprosse": 1,
+ "sha": "3d7cd138219dd8c200323a2552e26b58a3ff7709",
+ "gelandet": true,
+ "datum": "2026-12-08T03:09:24.138Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "-1168,-647",
+  "saat": "anazh-realm-seed",
+  "stunde": "03:07",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "stunde_dunklen_himmel_min": 4.97,
+   "stunde_dunklen_himmel_max": 4.97,
+   "spurlaengen_meteor_kamera_netze_abw_pct": 20.87
+  },
+  "soll": [
+   {
+    "wort": "stunde_dunklen_himmel_min",
+    "richtung": "≥",
+    "soll": 5,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "stunde_dunklen_himmel_max",
+    "richtung": "≤",
+    "soll": 10,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "spurlaengen_meteor_kamera_netze_abw_pct",
+    "richtung": "≤",
+    "soll": 30,
+    "einheit": "%"
+   }
+  ],
+  "richter": "acdb416b39d1",
+  "wort": "plan/worte.json",
+  "wo": "-1168,-647",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "welt",
+  "stunde": 3,
+  "stundeWort": "Nacht",
+  "orte": 1,
+  "zeile": "ROT planet.kosmos.ereignisse S1: stunde_dunklen_himmel_min 4.97 (≥ 5) · stunde_dunklen_himmel_max 4.97 (≤ 10) · spurlaengen_meteor_kamera_netze_abw_pct 20.87 (≤ 30) · am Ort -1168,-647 · das Soll des Buchs reißt: stunde_dunklen_himmel_min 4.97 zahl (≥ 5)",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 900217 folge · lesen",
+  "fenster": {
+   "bild_p95_ms": 40.61,
+   "bild_max_ms": 264.58,
+   "bilder": 2013,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 900217 folge · lesen"
+   ],
+   "vram_mb": 293.4,
+   "heap_mb": 1089.4
+  }
+ }
+}
