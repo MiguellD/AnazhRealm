@@ -2,41 +2,39 @@
  "leiter": "mensch.menge.bevoelkerung",
  "sprosse": 2,
  "sha": "801de2024e1cc1bfe047b0329ee47b81477f5af1",
- "datum": "2026-12-07T23:47:25.082Z",
+ "datum": "2026-12-07T23:50:14.583Z",
  "soll": "20 Stichproben-Personen ± 2 m angetroffen",
  "geraete": [
   {
    "geraet": "GTX 1060",
    "richter": {
-    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 60.99 (≤ 2) · am Ort 594043044 · das Soll des Buchs reißt: stichproben_personen_abw_m 60.99 Erd-m (≤ 2)",
+    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 10.91 (≤ 2) · am Ort 594043044 · das Soll des Buchs reißt: stichproben_personen_abw_m 10.91 Erd-m (≤ 2)",
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "Welt steht nicht (offen: karten 1, auge 3, zeichnung 21, spielZeit 28194 s)",
+    "fehlt": "Welt steht nicht (offen: foundry 1, chunks 43, karten 22, auge 3, spielZeit 28353 s)",
     "fenster": {
-     "bild_p95_ms": 49.51,
-     "bild_max_ms": 12523.01,
-     "bilder": 1244,
+     "bild_p95_ms": 44.26,
+     "bild_max_ms": 1612.43,
+     "bilder": 1874,
      "sekunden": 60,
      "sauber": false,
-     "stehtNicht": "Welt steht nicht (offen: karten 1, auge 3, zeichnung 21, spielZeit 28194 s)",
+     "stehtNicht": "Welt steht nicht (offen: foundry 1, chunks 43, karten 22, auge 3, spielZeit 28353 s)",
      "brach": [
-      "Welt steht nicht (offen: karten 1, auge 3, zeichnung 21, spielZeit 28194 s)",
-      "Akt 901039 buch · lesen",
-      "Akt 770 nacht2 · schirm",
-      "Akt 901027 folge · lesen",
-      "Akt 769 nacht2 · tausch stamm/bild-sicht.js",
-      "Akt 901020 nacht2 · lesen"
+      "Welt steht nicht (offen: foundry 1, chunks 43, karten 22, auge 3, spielZeit 28353 s)",
+      "Akt 900146 folge · lesen",
+      "Akt 774 nacht2 · eval blick-spieler",
+      "Akt 900099 folge · lesen"
      ],
-     "vram_mb": 378.2,
-     "heap_mb": 742.5
+     "vram_mb": 391.7,
+     "heap_mb": 739.3
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.menge.bevoelkerung.2.801de202-gtx-a2884085-h06.json"
+   "mensch.menge.bevoelkerung.2.801de202-gtx-a2884085-h12.json"
   ],
   "koepfe": [
    "801de2024e1cc1bfe047b0329ee47b81477f5af1"
@@ -56,7 +54,7 @@
     "ort": "2124744580"
    }
   },
-  "akten": 748,
+  "akten": 754,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

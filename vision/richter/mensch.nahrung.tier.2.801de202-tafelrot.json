@@ -2,7 +2,7 @@
  "leiter": "mensch.nahrung.tier",
  "sprosse": 2,
  "sha": "801de2024e1cc1bfe047b0329ee47b81477f5af1",
- "datum": "2026-12-07T23:47:25.082Z",
+ "datum": "2026-12-07T23:51:26.459Z",
  "soll": "8 Saaten: ≥ 1 Jagd je Tag, Wildbestand sinkt",
  "geraete": [
   {
@@ -12,31 +12,27 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "Welt steht nicht (offen: karten 1, auge 3, zeichnung 21, spielZeit 28194 s)",
+    "fehlt": "Welt steht nicht (offen: karten 1, auge 3, spielZeit 28424 s)",
     "fenster": {
-     "bild_p95_ms": 49.51,
-     "bild_max_ms": 12523.01,
-     "bilder": 1244,
+     "bild_p95_ms": 48.03,
+     "bild_max_ms": 157.46,
+     "bilder": 1588,
      "sekunden": 60,
      "sauber": false,
-     "stehtNicht": "Welt steht nicht (offen: karten 1, auge 3, zeichnung 21, spielZeit 28194 s)",
+     "stehtNicht": "Welt steht nicht (offen: karten 1, auge 3, spielZeit 28424 s)",
      "brach": [
-      "Welt steht nicht (offen: karten 1, auge 3, zeichnung 21, spielZeit 28194 s)",
-      "Akt 901039 buch · lesen",
-      "Akt 770 nacht2 · schirm",
-      "Akt 901027 folge · lesen",
-      "Akt 769 nacht2 · tausch stamm/bild-sicht.js",
-      "Akt 901020 nacht2 · lesen"
+      "Welt steht nicht (offen: karten 1, auge 3, spielZeit 28424 s)",
+      "Akt 900225 folge · lesen"
      ],
-     "vram_mb": 378.2,
-     "heap_mb": 742.5
+     "vram_mb": 395.4,
+     "heap_mb": 1051.1
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.nahrung.tier.2.801de202-gtx-b6589fc6-h06.json"
+   "mensch.nahrung.tier.2.801de202-gtx-b6589fc6-h09.json"
   ],
   "koepfe": [
    "801de2024e1cc1bfe047b0329ee47b81477f5af1"
@@ -56,7 +52,7 @@
     "ort": "anazh-realm-seed"
    }
   },
-  "akten": 39,
+  "akten": 41,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

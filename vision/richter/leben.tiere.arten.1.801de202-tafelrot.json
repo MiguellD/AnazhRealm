@@ -2,7 +2,7 @@
  "leiter": "leben.tiere.arten",
  "sprosse": 1,
  "sha": "801de2024e1cc1bfe047b0329ee47b81477f5af1",
- "datum": "2026-12-07T23:48:31.503Z",
+ "datum": "2026-12-07T23:57:14.676Z",
  "soll": "Spielgang 1 h an 3 Biomen: ≥ 5 Arten im Bild (Klassen-Maske ≥ 200 px)",
  "geraete": [
   {
@@ -12,22 +12,25 @@
     "urteil": "ROT"
    },
    "preis": {
-    "bild_p95_ms": 38.07,
-    "bild_max_ms": 80,
-    "bilder": 2966,
-    "sekunden": 60,
-    "vram_mb": 289.8,
-    "heap_mb": 739.7,
+    "fehlt": "das Fenster brach: Akt 900085 folge · lesen",
     "fenster": {
-     "sauber": true
-    },
-    "quelle": "passiv: der Bild-Zeit-Ring der Welt (60 s, kein Akt, kein Tausch, kein Neu-Laden im Fenster), VRAM und Heap ohne GC — EIN Lese-Akt"
+     "bild_p95_ms": 31.74,
+     "bild_max_ms": 171.68,
+     "bilder": 3368,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900085 folge · lesen"
+     ],
+     "vram_mb": 294.1,
+     "heap_mb": 955.4
+    }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "leben.tiere.arten.1.801de202-radeon-1bc48c41-h03.json"
+   "leben.tiere.arten.1.801de202-radeon-1bc48c41-h06.json"
   ],
   "koepfe": [
    "801de2024e1cc1bfe047b0329ee47b81477f5af1"
@@ -55,7 +58,7 @@
     "ort": "gang 0,0"
    }
   },
-  "akten": 5,
+  "akten": 7,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

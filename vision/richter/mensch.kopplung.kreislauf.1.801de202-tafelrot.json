@@ -2,7 +2,7 @@
  "leiter": "mensch.kopplung.kreislauf",
  "sprosse": 1,
  "sha": "801de2024e1cc1bfe047b0329ee47b81477f5af1",
- "datum": "2026-12-07T23:48:31.503Z",
+ "datum": "2026-12-07T23:57:14.676Z",
  "soll": "20 Personen: Mahl bis Feld ≥ 90 %",
  "geraete": [
   {
@@ -12,24 +12,20 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "Welt steht nicht (offen: karten 1, auge 3, zeichnung 21, spielZeit 28194 s)",
+    "fehlt": "Welt steht nicht (offen: karten 1, auge 3, spielZeit 28424 s)",
     "fenster": {
-     "bild_p95_ms": 49.51,
-     "bild_max_ms": 12523.01,
-     "bilder": 1244,
+     "bild_p95_ms": 48.03,
+     "bild_max_ms": 157.46,
+     "bilder": 1588,
      "sekunden": 60,
      "sauber": false,
-     "stehtNicht": "Welt steht nicht (offen: karten 1, auge 3, zeichnung 21, spielZeit 28194 s)",
+     "stehtNicht": "Welt steht nicht (offen: karten 1, auge 3, spielZeit 28424 s)",
      "brach": [
-      "Welt steht nicht (offen: karten 1, auge 3, zeichnung 21, spielZeit 28194 s)",
-      "Akt 901039 buch · lesen",
-      "Akt 770 nacht2 · schirm",
-      "Akt 901027 folge · lesen",
-      "Akt 769 nacht2 · tausch stamm/bild-sicht.js",
-      "Akt 901020 nacht2 · lesen"
+      "Welt steht nicht (offen: karten 1, auge 3, spielZeit 28424 s)",
+      "Akt 900225 folge · lesen"
      ],
-     "vram_mb": 378.2,
-     "heap_mb": 742.5
+     "vram_mb": 395.4,
+     "heap_mb": 1051.1
     }
    }
   },
@@ -40,23 +36,26 @@
     "urteil": "ROT"
    },
    "preis": {
-    "bild_p95_ms": 38.07,
-    "bild_max_ms": 80,
-    "bilder": 2966,
-    "sekunden": 60,
-    "vram_mb": 289.8,
-    "heap_mb": 739.7,
+    "fehlt": "das Fenster brach: Akt 900085 folge · lesen",
     "fenster": {
-     "sauber": true
-    },
-    "quelle": "passiv: der Bild-Zeit-Ring der Welt (60 s, kein Akt, kein Tausch, kein Neu-Laden im Fenster), VRAM und Heap ohne GC — EIN Lese-Akt"
+     "bild_p95_ms": 31.74,
+     "bild_max_ms": 171.68,
+     "bilder": 3368,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900085 folge · lesen"
+     ],
+     "vram_mb": 294.1,
+     "heap_mb": 955.4
+    }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.kopplung.kreislauf.1.801de202-gtx-a2884085-h06.json",
-   "mensch.kopplung.kreislauf.1.801de202-radeon-a2884085-h03.json"
+   "mensch.kopplung.kreislauf.1.801de202-gtx-a2884085-h09.json",
+   "mensch.kopplung.kreislauf.1.801de202-radeon-a2884085-h06.json"
   ],
   "koepfe": [
    "801de2024e1cc1bfe047b0329ee47b81477f5af1"
@@ -75,7 +74,7 @@
     "ort": "594043044"
    }
   },
-  "akten": 753,
+  "akten": 759,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
