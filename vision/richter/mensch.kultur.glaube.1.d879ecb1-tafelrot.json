@@ -1,0 +1,65 @@
+{
+ "leiter": "mensch.kultur.glaube",
+ "sprosse": 1,
+ "sha": "d879ecb1de138fadeb554c0400477db295dfd178",
+ "datum": "2026-12-08T08:58:44.943Z",
+ "soll": "≥ 30 % der Gläubigen im Kultbau; Festtag ≥ 3× Werktag",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.kultur.glaube S1: glaeubigen_kultbau_pct 0 (≥ 30) · festtag_x 0 (≥ 3) · am Ort 4209202968 · das Soll des Buchs reißt: glaeubigen_kultbau_pct 0 % (≥ 30) · das Soll des Buchs reißt: festtag_x 0 × (≥ 3) · Akt 2452 werk33",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: spiegel 4, spielZeit 11094 s)",
+    "fenster": {
+     "bild_p95_ms": 33.47,
+     "bild_max_ms": 518.66,
+     "bilder": 2956,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: spiegel 4, spielZeit 11094 s)",
+     "brach": [
+      "Welt steht nicht (offen: spiegel 4, spielZeit 11094 s)",
+      "Akt 900002 folge · lesen",
+      "Akt 2451 folge · eval",
+      "Akt 2450 uebergabe · uebergabe",
+      "Akt 2449 uebergabe · uebergabe"
+     ],
+     "vram_mb": 295.6,
+     "heap_mb": 759.7
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.kultur.glaube.1.d879ecb1-radeon-ef73a1c6-h12.json"
+  ],
+  "koepfe": [
+   "d879ecb1de138fadeb554c0400477db295dfd178"
+  ],
+  "richter": "46d881101c6a",
+  "orte": [
+   "2124744580",
+   "4014218534",
+   "4209202968",
+   "594043044"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "glaeubigen_kultbau_pct": {
+    "wert": 0,
+    "ort": "4209202968"
+   },
+   "festtag_x": {
+    "wert": 0,
+    "ort": "4209202968"
+   }
+  },
+  "akten": 39,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
