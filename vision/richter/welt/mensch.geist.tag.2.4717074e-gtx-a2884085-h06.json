@@ -1,0 +1,56 @@
+{
+ "leiter": "mensch.geist.tag",
+ "sprosse": 2,
+ "sha": "4717074e0f37044c35a7f29f07cad240667e1828",
+ "gelandet": true,
+ "datum": "2026-12-08T19:03:17.842Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "594043044",
+  "saat": "anazh-realm-seed",
+  "stunde": "06:21",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "akte_stunde_atus_profil_pct": 15.42
+  },
+  "soll": [
+   {
+    "wort": "akte_stunde_atus_profil_pct",
+    "richtung": "≤",
+    "soll": 20,
+    "einheit": "%"
+   }
+  ],
+  "richter": "1280b0e21930",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "wo": "594043044",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 6,
+  "orte": 1,
+  "zeile": "GRÜN mensch.geist.tag S2: akte_stunde_atus_profil_pct 15.42 (≤ 20) · am Ort 594043044",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: chunks 3, spielZeit 60560 s)",
+  "fenster": {
+   "bild_p95_ms": 37.99,
+   "bild_max_ms": 581.5,
+   "bilder": 1806,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: chunks 3, spielZeit 60560 s)",
+   "brach": [
+    "Welt steht nicht (offen: chunks 3, spielZeit 60560 s)",
+    "Akt 1038 schnee8 · reise"
+   ],
+   "vram_mb": 393.2,
+   "heap_mb": 732.2
+  }
+ }
+}
