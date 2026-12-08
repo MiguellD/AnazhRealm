@@ -527,7 +527,7 @@ function schrittFortRoh(e, ev, jetzt, dauern, macher = false, innen = false) {
         const b = String(ev.buchstabe).toUpperCase();
         if (b.length !== 1 || !SCHRITT.buchstaben.includes(b)) return { fehler: `schritt: „${ev.buchstabe}“ ist kein Buchstabe von IPERKA` };
         // eine neue Aufgabe beginnt mit I nach einem A (oder beim ersten Ruf); die Dauer der alten Aufgabe geht in den Tag
-        const frisch = !e || (b === "I" && /^A/.test(e.buchstabe));
+        const frisch = !e || (b === "I" && /^(A|\?$)/.test(e.buchstabe)); // (tuer3) auch nach „?“: die Lese-Akte vor dem Brief sind keine Aufgabe (patina7 an der OMEN „ohne Brief gestartet“)
         // DAS BLATT NACHREICHEN (werk 15): ein Blatt OHNE Zeile für einen Buchstaben vor dem jetzigen hängt sich an, der Stand bleibt
         // (`schritt P --blatt "…"` aus R heraus ist kein Rückschritt nach P)
         const i = SCHRITT.buchstaben.indexOf(b);
@@ -1129,6 +1129,9 @@ function schrittSelbsttest() {
         // der Leser über den Raum (OMEN 18:25: tuer3 „?“ mit Baum …@MiguellD) trägt keine Kachel; derselbe Macher mit Schritt dort schon
         const L = new Map([["tuer3", { ...e("?"), baum: "AnazhRealm-teile@MiguellD" }], ["schnee8", { ...e("R"), baum: "kopf@MiguellD" }]]); // prettier-ignore
         const kl = Object.keys(schrittBild(L, {}, J, {}, B, {}, true)).sort().join(",");
+        // das I nach Lese-Akten („?“) beginnt die Aufgabe — der Brief davor ist kein „ohne Brief gestartet“ (patina7 an der OMEN 19:16)
+        const ri = schrittFort({ ...e("?"), aufgabe: J - 3600e3 }, { buchstabe: "I", zeile: "x" }, J, {}, "patina7");
+        if (!ri.e || ri.e.aufgabe !== J) f.push(`das I nach „?“ beginnt keine Aufgabe: ${JSON.stringify(ri.fehler || (ri.e && ri.e.aufgabe))}`);
         if (kl !== "schnee8") f.push(`Kacheln der Leser: ${kl} (Soll nur schnee8 — der Leser tuer3 ohne Schritt dort fällt)`);
         if (!/SCHRITTE 1/.test(schritteTafel({ x1: undefined, y2: { buchstabe: "R", seitSchritt: 1, seitAufgabe: 2, versuche: 0 } }))) f.push("die Tafel fällt an einem Eintrag ohne Buchstaben");
     }

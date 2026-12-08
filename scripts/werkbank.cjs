@@ -19717,12 +19717,10 @@ function werkGeraetStand(staende, je, broker, seit, ort) {
                 beendet.push({ name: wer, baum, grund: urteil.grund, um: Date.now() });
                 continue;
             }
-            // ein Platz an einem anderen Gerät steht dort als Gast — außer sein Stand spricht HIER (Koordinator 18:12: ein Baum mit älterem
-            // Code schickt seine Schritte noch an diese Tür, und er stand an keiner): er steht dort, wo sein Schritt ankommt
-            // — ein Schritt ist ein Buchstabe I…K, nie das „?“ eines Lesers (Koordinator 18:25: schnee8 stand an der Radeon als „?“)
-            const spricht = (ort.schritte || {})[platz.macher || ""];
+            // ein Platz an einem anderen Gerät steht dort als Gast, nie hier — die Heim-Datei ist die EINE Quelle von Kachel und Last (Radeon
+            // 19:16: patina7 stand an beiden Türen, sein alter Schritt K aus der Zeit ohne Heim-Datei hielt ihn an der Radeon)
             const host = WL().geraetAufloesen(platz.geraet);
-            if (host && !(spricht && /^[IPERK]$/.test(spricht.buchstabe))) {
+            if (host) {
                 platzPuls(host, platz.macher, pfad);
                 continue;
             }
