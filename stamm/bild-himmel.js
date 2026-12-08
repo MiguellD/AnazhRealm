@@ -3982,7 +3982,9 @@ class AnazhRealm_bild_himmel {
         const f = T.select(
             x.lessThan(1e-3),
             T.float(0.5).sub(x.div(12)),
-            T.float(1).div(T.max(x, 1e-3)).sub(T.float(1).div(T.exp(T.min(x, 60)).sub(1)))
+            T.float(1)
+                .div(T.max(x, 1e-3))
+                .sub(T.float(1).div(T.exp(T.min(x, 60)).sub(1)))
         );
         return auge.xz.add(v.xz.mul(f));
     }
