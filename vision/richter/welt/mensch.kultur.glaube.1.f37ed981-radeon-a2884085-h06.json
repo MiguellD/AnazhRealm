@@ -1,0 +1,65 @@
+{
+ "leiter": "mensch.kultur.glaube",
+ "sprosse": 1,
+ "sha": "f37ed981a12c8e9a44d67222eb14bcc6abd38b62",
+ "gelandet": true,
+ "datum": "2026-12-08T17:19:39.456Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "594043044",
+  "saat": "anazh-realm-seed",
+  "stunde": "07:30",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "glaeubigen_kultbau_pct": 53.49,
+   "festtag_x": 23
+  },
+  "soll": [
+   {
+    "wort": "glaeubigen_kultbau_pct",
+    "richtung": "≥",
+    "soll": 30,
+    "einheit": "%"
+   },
+   {
+    "wort": "festtag_x",
+    "richtung": "≥",
+    "soll": 3,
+    "einheit": "×"
+   }
+  ],
+  "richter": "46d881101c6a",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "wo": "594043044",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 6,
+  "orte": 1,
+  "zeile": "GRÜN mensch.kultur.glaube S1: glaeubigen_kultbau_pct 53.49 (≥ 30) · festtag_x 23 (≥ 3) · am Ort 594043044 · Akt 900827 folge",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 9, spielZeit 8556 s)",
+  "fenster": {
+   "bild_p95_ms": 117.52,
+   "bild_max_ms": 15685.83,
+   "bilder": 628,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 9, spielZeit 8556 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 9, spielZeit 8556 s)",
+    "der Ring trägt nur 49.2 s (der Ring ist voll)",
+    "Akt 2781 tuer3 · schirm",
+    "Akt 2780 folge · probe"
+   ],
+   "vram_mb": 367.6,
+   "heap_mb": 1142.4
+  }
+ }
+}
