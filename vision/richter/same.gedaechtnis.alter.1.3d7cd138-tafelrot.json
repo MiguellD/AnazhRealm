@@ -1,0 +1,56 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "3d7cd138219dd8c200323a2552e26b58a3ff7709",
+ "datum": "2026-12-08T02:57:17.650Z",
+ "soll": "Bildpaar vor ↔ nach 30 d: Δ Albedo ≥ 0,02, Nord- und Wetterseite verschieden (ΔE*ab ≥ 2,3), beide Geräte",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT same.gedaechtnis.alter S1: delta_albedo_30d 0.01 (≥ 0.02) · nord_wetterseite_delta_e_ab ohne Zahl (≥ 2.3) · am Ort alemannisch · das Soll des Buchs reißt: delta_albedo_30d 0.01 zahl (≥ 0.02) · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab null zahl (≥ 2.3)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "das Fenster brach: Akt 900061 folge · lesen · Akt 900055 folge · lesen",
+    "fenster": {
+     "bild_p95_ms": 37.44,
+     "bild_max_ms": 79.42,
+     "bilder": 2329,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900061 folge · lesen",
+      "Akt 900055 folge · lesen"
+     ],
+     "vram_mb": 227.9,
+     "heap_mb": 643.2
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "same.gedaechtnis.alter.1.3d7cd138-radeon-5cac728d-h06.json"
+  ],
+  "koepfe": [
+   "3d7cd138219dd8c200323a2552e26b58a3ff7709"
+  ],
+  "richter": "93b491ce4fb2",
+  "orte": [
+   "alemannisch",
+   "mittelalterlich",
+   "tudor"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "delta_albedo_30d": {
+    "wert": 0.01,
+    "ort": "tudor"
+   }
+  },
+  "akten": 117,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

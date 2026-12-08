@@ -1,0 +1,65 @@
+{
+ "leiter": "planet.kosmos.ereignisse",
+ "sprosse": 1,
+ "sha": "3d7cd138219dd8c200323a2552e26b58a3ff7709",
+ "datum": "2026-12-08T02:51:26.172Z",
+ "soll": "5–10 je Stunde am dunklen Himmel; Spurlängen gegen Meteor-Kamera-Netze ±30 %",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT planet.kosmos.ereignisse S1: stunde_dunklen_himmel_min 4.84 (≥ 5) · stunde_dunklen_himmel_max 4.84 (≤ 10) · spurlaengen_meteor_kamera_netze_abw_pct 20.87 (≤ 30) · am Ort -1168,-652 · das Soll des Buchs reißt: stunde_dunklen_himmel_min 4.84 zahl (≥ 5)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: foundry 38, chunks 32, wald 14, karten 24, spiegel 22, horizont 4, auge 2, zeichnung 2, spielZeit 4478 s)",
+    "fenster": {
+     "bild_p95_ms": 51.72,
+     "bild_max_ms": 527.48,
+     "bilder": 1728,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: foundry 38, chunks 32, wald 14, karten 24, spiegel 22, horizont 4, auge 2, zeichnung 2, spielZeit 4478 s)",
+     "brach": [
+      "Welt steht nicht (offen: foundry 38, chunks 32, wald 14, karten 24, spiegel 22, horizont 4, auge 2, zeichnung 2, spielZeit 4478 s)",
+      "Akt 2194 fell3 · eval portraet",
+      "Akt 900106 buch · lesen",
+      "Akt 900093 folge · lesen"
+     ],
+     "vram_mb": 224,
+     "heap_mb": 623.8
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "planet.kosmos.ereignisse.1.3d7cd138-radeon-241e6a70-h03.json"
+  ],
+  "koepfe": [
+   "3d7cd138219dd8c200323a2552e26b58a3ff7709"
+  ],
+  "richter": "acdb416b39d1",
+  "orte": [
+   "anazh-realm-seed"
+  ],
+  "raum": "welt",
+  "schlechtester": {
+   "stunde_dunklen_himmel_min": {
+    "wert": 4.84,
+    "ort": "anazh-realm-seed"
+   },
+   "stunde_dunklen_himmel_max": {
+    "wert": 4.84,
+    "ort": "anazh-realm-seed"
+   },
+   "spurlaengen_meteor_kamera_netze_abw_pct": {
+    "wert": 20.87,
+    "ort": "anazh-realm-seed"
+   }
+  },
+  "akten": 46,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
