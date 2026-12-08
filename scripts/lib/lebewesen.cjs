@@ -209,34 +209,55 @@ const lebewesenPose = (k) => {
 // 14 × 14 px); Friedman & Jones 2015 (Cryptomatte, Sony Imageworks): die Maske je Objekt kommt aus dem Renderer, nie aus der Geometrie.
 const SICHTUNG_PX = 200;
 const sichtungSoll = (W, H) => Math.max(1, Math.round((SICHTUNG_PX * W * H) / 921600));
+// DER BLOCK DES ERKENNENS (Johnson 1958: 4 Linienpaare = 8 px über die kleine Abmessung an 1280 × 720, am Bild nach seiner Seite): das
+// Ziel ist erkannt, wenn seine Maske einen vollen Block dieser Seite trägt — 170 px Fell zwischen Halmen (8.12. 09:38, das Reh Lera
+// im hohen Gras, kein Reh fürs Auge) sind gezählt, aber nicht erkannt
+const sichtungBlock = (W, H) => Math.max(2, Math.round(8 * Math.sqrt((W * H) / 921600)));
 // (rein) `teil`, `auch` je Pixel ≠ 0, wo G bzw. G2 von O abweicht; `kand` [{ x, y, rp }] die Leiber im Bild (Mitte und Radius in Pixeln)
-// → jeder `kand` trägt `px`
-function sichtungTeilen(teil, auch, W, H, kand) {
+// → jeder `kand` trägt `px`; `wem` (optional, W·H) trägt je Pixel den Index des Leibs + 1
+function sichtungTeilen(teil, auch, W, H, kand, wem) {
     for (const k of kand) k.px = 0;
     if (!kand.length) return kand;
     for (let p = 0; p < W * H; p++) {
         if (!teil[p] || !auch[p]) continue;
         const x = p % W;
         const y = (p - x) / W;
-        let q = null;
+        let q = -1;
         let e = 1;
-        for (const k of kand) {
+        for (let i = 0; i < kand.length; i++) {
+            const k = kand[i];
             const d = ((k.x - x) ** 2 + (k.y - y) ** 2) / (k.rp * k.rp);
-            if (d < e) [e, q] = [d, k];
+            if (d < e) [e, q] = [d, i];
         }
-        if (q) q.px++;
+        if (q < 0) continue;
+        kand[q].px++;
+        if (wem) wem[p] = q + 1;
     }
     return kand;
 }
-// (rein) das Urteil der Maske: je Leib seine Pixel, je Art die Summe, die Arten über dem Soll, das Ziel (`kand[i].ziel`) mit seinem ROT
+// (rein) wie viele volle Blöcke s × s trägt der Leib `i` in `wem` (die Tafel der Summen, ein Gang über das Bild)
+function sichtungKern(wem, W, H, i, s) {
+    const S = new Int32Array((W + 1) * (H + 1));
+    for (let y = 0; y < H; y++)
+        for (let x = 0, zeile = 0; x < W; x++) {
+            zeile += wem[y * W + x] === i ? 1 : 0;
+            S[(y + 1) * (W + 1) + x + 1] = S[y * (W + 1) + x + 1] + zeile;
+        }
+    let n = 0;
+    for (let y = s; y <= H; y++) for (let x = s; x <= W; x++) if (S[y * (W + 1) + x] - S[(y - s) * (W + 1) + x] - S[y * (W + 1) + x - s] + S[(y - s) * (W + 1) + x - s] === s * s) n++; // prettier-ignore
+    return n;
+}
+// (rein) das Urteil der Maske: je Leib seine Pixel, je Art die Summe, die Arten über dem Soll, das Ziel (`kand[i].ziel`) mit seinem ROT —
+// zu wenig Pixel, oder (trägt der Leib `kern`, die Blöcke des Erkennens) kein voller Block
 function sichtungUrteil(kand, W, H, zielName) {
     const soll = sichtungSoll(W, H);
+    const block = sichtungBlock(W, H);
     const arten = {};
     for (const k of kand) if (k.px > 0) arten[k.art] = (arten[k.art] || 0) + k.px;
-    const je = kand.filter((k) => k.px > 0 || k.ziel).sort((a, b) => b.px - a.px).map((k) => ({ name: k.name, art: k.art, id: k.id, px: k.px, abstandM: k.abstandM, ...(k.ziel && { ziel: true }) })); // prettier-ignore
+    const je = kand.filter((k) => k.px > 0 || k.ziel).sort((a, b) => b.px - a.px).map((k) => ({ name: k.name, art: k.art, id: k.id, px: k.px, abstandM: k.abstandM, ...(k.kern != null && { kern: k.kern }), ...(k.ziel && { ziel: true }) })); // prettier-ignore
     const z = kand.find((k) => k.ziel) || null;
-    const rot = !zielName ? null : !z ? `Ziel ${zielName}: kein Leib im Blick des Bilds — die Maske kennt es nicht` : z.px < soll ? `Ziel ${zielName} deckt ${z.px} px der Maske, Soll ≥ ${soll} px — das Auge sieht es nicht` : null; // prettier-ignore
-    return { soll, W, H, ziel: zielName ? { name: zielName, ...(z && { leib: z.name, id: z.id, px: z.px, abstandM: z.abstandM }) } : null, arten, artenImBild: Object.values(arten).filter((n) => n >= soll).length, je, rot }; // prettier-ignore
+    const rot = !zielName ? null : !z ? `Ziel ${zielName}: kein Leib im Blick des Bilds — die Maske kennt es nicht` : z.px < soll ? `Ziel ${zielName} deckt ${z.px} px der Maske, Soll ≥ ${soll} px — das Auge sieht es nicht` : z.kern === 0 ? `Ziel ${zielName} deckt ${z.px} px der Maske, doch keinen vollen Block ${block}×${block} px (Johnson: Erkennen 8 px quer an 1280×720) — zerstreut zwischen Verdeckern, das Auge erkennt es nicht` : null; // prettier-ignore
+    return { soll, block, W, H, ziel: zielName ? { name: zielName, ...(z && { leib: z.name, id: z.id, px: z.px, ...(z.kern != null && { kern: z.kern }), abstandM: z.abstandM }) } : null, arten, artenImBild: Object.values(arten).filter((n) => n >= soll).length, je, rot }; // prettier-ignore
 }
 // (rein) die Abnahme des Bilds `m` ({ ok, rot, zeile, ziel }) trägt die Maske `S`: für ein Lebewesen fällt „im Bild … frei/VERDECKT“
 // (Kegel und Tiefe) samt seinem ROT `ziel.imBild` · `ziel.frei` — es zählt das Pixel der Maske; dazu je Bild die Arten
@@ -246,7 +267,7 @@ function sichtungAbnahme(m, S) {
     if (rest.startsWith(kopf(m))) rest = rest.slice(kopf(m).length);
     const rot = (m.rot || []).filter((q) => !(S.ziel && /^ziel\.(imBild|frei)$/.test(q.feld)));
     if (S.rot) rot.push({ feld: "ziel.maske", grund: S.rot });
-    if (S.ziel && m.ziel) rest = rest.replace(`Ziel ${m.ziel.name} ${m.ziel.imBild ? "im Bild" : "NICHT im Bild"} ${m.ziel.frei ? "frei" : "VERDECKT"} ${m.ziel.abstand} m`, `Ziel ${m.ziel.name} ${S.ziel.px || 0} px der Maske (Soll ≥ ${S.soll}) ${m.ziel.abstand} m`); // prettier-ignore
+    if (S.ziel && m.ziel) rest = rest.replace(`Ziel ${m.ziel.name} ${m.ziel.imBild ? "im Bild" : "NICHT im Bild"} ${m.ziel.frei ? "frei" : "VERDECKT"} ${m.ziel.abstand} m`, `Ziel ${m.ziel.name} ${S.ziel.px || 0} px der Maske (Soll ≥ ${S.soll}${S.ziel.kern != null ? `, Blöcke ${S.block}×${S.block}: ${S.ziel.kern}` : ""}) ${m.ziel.abstand} m`); // prettier-ignore
     const arten = Object.entries(S.arten).sort((a, b) => b[1] - a[1]).map(([a, n]) => `${a} ${n}`).join(" · ");
     rest += ` · Maske ${S.W}×${S.H}: ${arten || "kein Leib"} px (Arten ≥ ${S.soll} px: ${S.artenImBild})`;
     m.rot = rot;
@@ -308,8 +329,21 @@ async function sichtung(r, ziel, blick) {
         if (window.__bundlesNeu) window.__bundlesNeu();
     }
     const [teil, auch] = G.map((g) => window.__wirkungTeilung(g, [O], W, H, 18).teil);
-    window.__sichtungTeilen(teil, auch, W, H, kand);
-    return Object.assign(window.__sichtungUrteil(kand, W, H, frage ? String(ziel) : null), { ms: Math.round(performance.now() - t0) });
+    const wem = new Uint8Array(W * H);
+    window.__sichtungTeilen(teil, auch, W, H, kand.slice(0, 254), wem);
+    const s = window.__sichtungBlock(W, H);
+    kand.forEach((k, i) => k.px > 0 && (k.kern = window.__sichtungKern(wem, W, H, i + 1, s)));
+    // DAS BILD DER MASKE (Cryptomatte): das Bild gedämpft, das Ziel rot, jeder andere Leib in der Farbe seiner Art — wer es ansieht,
+    // sieht, was gezählt ist
+    const farbe = (a) => [80 + ((a.charCodeAt(0) * 53) % 176), 80 + ((a.length * 97) % 176), 220];
+    const bild = new Uint8Array(W * H * 4);
+    for (let p = 0; p < W * H; p++) {
+        const k = wem[p] ? kand[wem[p] - 1] : null;
+        const c = k ? (k.ziel ? [255, 40, 40] : farbe(k.art)) : null;
+        for (let j = 0; j < 3; j++) bild[p * 4 + j] = c ? c[j] : G[0][p * 4 + j] >> 2;
+        bild[p * 4 + 3] = 255;
+    }
+    return Object.assign(window.__sichtungUrteil(kand, W, H, frage ? String(ziel) : null), { ms: Math.round(performance.now() - t0), bild: window.__png(bild, W, H) }); // prettier-ignore
 }
 
 // DER SELBSTTEST (Node, gestellte Welt): jede gezeichnete Art in jedem Weg ist beim deutschen, beim Kern- und beim Seelen-Namen
@@ -436,6 +470,20 @@ function lebewesenSelbsttest() {
         if (!B.ok || !/Ziel tier reh 64 px der Maske/.test(B.zeile)) f.push(`das Reh, das die Tiefe verdeckt nennt und die Maske mit 64 px sieht, bleibt ${B.ok ? "" : "ROT"}: ${B.zeile}`); // prettier-ignore
         // die Mutante: das Urteil von vorher — im Kegel und frei in der Tiefe — nennt die leere Pose GRÜN
         if (!(m0().ziel.imBild && m0().ziel.frei)) f.push("die Mutante (Kegel und Tiefe) nennt die leere Pose nicht GRÜN — der Selbsttest unterscheidet nicht");
+        // DER BLOCK DES ERKENNENS: das Reh als voller Block 8 × 8 trägt Blöcke 2 × 2; dasselbe Reh zerstreut zwischen Halmen (jedes zweite
+        // Pixel, 32 px ≥ Soll) trägt keinen — ROT „keinen vollen Block“; `wem` nennt je Pixel den Leib
+        const wem = new Uint8Array(W * H);
+        const K2 = sichtungTeilen(teil, auch, W, H, kand(), wem);
+        K2[0].kern = sichtungKern(wem, W, H, 1, sichtungBlock(W, H));
+        if (!(K2[0].kern > 0) || sichtungUrteil(K2, W, H, "tier reh").rot) f.push(`das Reh als voller Block trägt ${K2[0].kern} Blöcke ${sichtungBlock(W, H)}×${sichtungBlock(W, H)} — Soll > 0 und GRÜN`); // prettier-ignore
+        const gras = new Uint8Array(W * H);
+        for (let y = 14; y < 22; y++) for (let x = 8; x < 16; x++) gras[y * W + x] = (x + y) % 2;
+        const wg = new Uint8Array(W * H);
+        const Kg = sichtungTeilen(gras, gras, W, H, kand(), wg);
+        Kg[0].kern = sichtungKern(wg, W, H, 1, sichtungBlock(W, H));
+        const G2 = sichtungUrteil(Kg, W, H, "tier reh");
+        if (Kg[0].px !== 32 || Kg[0].kern !== 0 || !G2.rot || !/keinen vollen Block/.test(G2.rot)) f.push(`das Reh zerstreut zwischen Halmen: ${Kg[0].px} px, ${Kg[0].kern} Blöcke, ${G2.rot || "GRÜN"} — Soll 32 px, 0 Blöcke, ROT „keinen vollen Block“`); // prettier-ignore
+        if (sichtungBlock(1280, 720) !== 8 || sichtungBlock(640, 360) !== 4) f.push(`der Block des Erkennens: ${sichtungBlock(1280, 720)} px an 1280×720, ${sichtungBlock(640, 360)} an 640×360 — Soll 8 und 4`); // prettier-ignore
         if (sichtungSoll(1280, 720) !== 200 || sichtungSoll(640, 360) !== 50) f.push(`das Maß der Maske: ${sichtungSoll(1280, 720)} px an 1280×720, ${sichtungSoll(640, 360)} an 640×360 — Soll 200 und 50`); // prettier-ignore
     }
     if (Date.now() - t0 > 200) f.push(`der Selbsttest brauchte ${Date.now() - t0} ms (Deckel 200)`);
@@ -449,11 +497,14 @@ module.exports = {
     SICHTUNG_PX,
     sichtungSoll,
     sichtungTeilen,
+    sichtungKern,
+    sichtungBlock,
     sichtungUrteil,
     sichtungAbnahme,
     // der Finder und die Sichtung in der Seite (die Tür richtet sie ein, auch in die stehende Seite einer Übergabe)
     LEBEWESEN_INSTALL:
         `window.__lebewesen = ${LEBEWESEN}; window.__lebewesenPose = ${lebewesenPose};` +
-        `window.__sichtungTeilen = ${sichtungTeilen}; window.__sichtungUrteil = (function(){ const SICHTUNG_PX = ${SICHTUNG_PX}; const sichtungSoll = ${sichtungSoll}; return ${sichtungUrteil}; })();` +
+        `window.__sichtungTeilen = ${sichtungTeilen}; window.__sichtungKern = ${sichtungKern}; window.__sichtungBlock = ${sichtungBlock};` +
+        `window.__sichtungUrteil = (function(){ const SICHTUNG_PX = ${SICHTUNG_PX}; const sichtungSoll = ${sichtungSoll}; const sichtungBlock = ${sichtungBlock}; return ${sichtungUrteil}; })();` +
         `window.__sichtungAbnahme = ${sichtungAbnahme}; window.__sichtung = ${sichtung};`,
 };

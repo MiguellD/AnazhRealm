@@ -6148,14 +6148,20 @@ async function starte() {
                             fs.copyFileSync(kl.maske, sollAblage(ziele[0], ".maske.png"));
                         }
                     }
+                    // die Maske des Bilds (werk 33, `__sichtung`): ihr Bild neben dem Bild (`*.leiber.png`: das Ziel rot, jeder andere Leib in
+                    // der Farbe seiner Art), Ziel, je Art die Pixel und je Leib Pixel und Blöcke ganz im Begleit-JSON
+                    const M = o.abnahme.maske;
+                    if (M && M.bild) {
+                        const png = M.bild;
+                        M.bild = datei.replace(/\.png$/i, "") + ".leiber.png";
+                        pngDatei(M.bild, png);
+                    }
                     const begleit = datei.replace(/\.png$/i, "") + ".abnahme.json";
                     jsonSchreiben(begleit, o.abnahme);
                     if (b.ist && sollAblage(String(b.ist).split(",")[0], ".png") !== datei)
                         fs.copyFileSync(begleit, sollAblage(String(b.ist).split(",")[0], ".abnahme.json"));
                     const zeile = o.abnahme.zeile;
-                    // die Maske des Bilds (werk 33, `__sichtung`): Ziel, je Art die Pixel, die Leiber im Bild — ganz im Begleit-JSON
-                    const M = o.abnahme.maske;
-                    if (M) o.maske = { soll: M.soll, ms: M.ms, ziel: M.ziel, arten: M.arten, artenImBild: M.artenImBild, je: M.je.slice(0, 8).map((q) => `${q.ziel ? "ZIEL " : ""}${q.name} ${q.px} px ${q.abstandM} m`) }; // prettier-ignore
+                    if (M) o.maske = { soll: M.soll, block: M.block, ms: M.ms, ziel: M.ziel, arten: M.arten, artenImBild: M.artenImBild, bild: M.bild, je: M.je.slice(0, 8).map((q) => `${q.ziel ? "ZIEL " : ""}${q.name} ${q.px} px${q.kern != null ? ` (${q.kern} Blöcke)` : ""} ${q.abstandM} m`) }; // prettier-ignore
                     delete o.abnahme;
                     if (U.u === "ROT") throw new Error(`${zeile} · ROT-Bild ${datei}`);
                     return send(Object.assign(o, { abnahme: zeile, datei, gesamtMs: Date.now() - t0 }));
@@ -9137,9 +9143,9 @@ function schauSelbsttest() {
     {
         const w = {};
         new Function("window", require("./lib/lebewesen.cjs").LEBEWESEN_INSTALL)(w);
-        const fehlt = ["__lebewesen", "__lebewesenPose", "__sichtungTeilen", "__sichtungUrteil", "__sichtungAbnahme", "__sichtung"].filter((n) => typeof w[n] !== "function"); // prettier-ignore
+        const fehlt = ["__lebewesen", "__lebewesenPose", "__sichtungTeilen", "__sichtungKern", "__sichtungBlock", "__sichtungUrteil", "__sichtungAbnahme", "__sichtung"].filter((n) => typeof w[n] !== "function"); // prettier-ignore
         if (fehlt.length) f.push(`die Sichtung trägt in der Seite keine Funktion ${fehlt.join(", ")}`);
-        else if (w.__sichtungUrteil([], 1280, 720, "tier reh").soll !== 200) f.push("das Urteil der Sichtung in der Seite kennt sein Maß nicht");
+        else if (w.__sichtungUrteil([], 1280, 720, "tier reh").soll !== 200 || w.__sichtungUrteil([], 1280, 720, null).block !== 8) f.push("das Urteil der Sichtung in der Seite kennt sein Maß nicht");
     }
     // das Plateau: leer trägt sofort, ein fallendes Offenes wartet, ein stehendes trägt nach ruheMs, ein neues Minimum stellt die Uhr neu
     const m = {};
