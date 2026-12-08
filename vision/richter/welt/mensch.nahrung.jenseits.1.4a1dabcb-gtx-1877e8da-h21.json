@@ -1,0 +1,61 @@
+{
+ "leiter": "mensch.nahrung.jenseits",
+ "sprosse": 1,
+ "sha": "4a1dabcb0205ca9c159279fb815c1ee35ede7087",
+ "gelandet": true,
+ "datum": "2026-12-08T09:58:58.849Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "1751349452",
+  "saat": "anazh-realm-seed",
+  "stunde": "21:43",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "anbau_in_ecocrop_klima_pct": 100
+  },
+  "soll": [
+   {
+    "wort": "anbau_in_ecocrop_klima_pct",
+    "richtung": "≥",
+    "soll": 100,
+    "einheit": "%"
+   }
+  ],
+  "richter": "6e67c9c38819",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Bildpaar ≤ 65 %"
+  ],
+  "wo": "1751349452",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 21,
+  "orte": 6,
+  "zeile": "GRÜN mensch.nahrung.jenseits S1: anbau_in_ecocrop_klima_pct 100 (≥ 100) · am Ort 1751349452",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 900654 folge · lesen · Akt 868 folge · tausch · Akt 900651 folge · lesen · Akt 900650 folge · lesen · Akt 900649 folge · lesen",
+  "fenster": {
+   "bild_p95_ms": 44.78,
+   "bild_max_ms": 1303.94,
+   "bilder": 2012,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 900654 folge · lesen",
+    "Akt 868 folge · tausch",
+    "Akt 900651 folge · lesen",
+    "Akt 900650 folge · lesen",
+    "Akt 900649 folge · lesen"
+   ],
+   "vram_mb": 304.4,
+   "heap_mb": 1532.4
+  }
+ }
+}
