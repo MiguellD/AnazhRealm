@@ -2714,13 +2714,20 @@
         const B = { renderer: R, szene, sonne, welt: null, bildN: 0, steht: null, wirt: null };
         // die Uhr: eine Zahl 0..1 oder eine Stunde der Bühne beim Namen (`stunden`: frueh · mittag · spaet · welt)
         let uhr = o.uhr != null ? o.uhr : frage.has("uhr") ? frage.get("uhr") : 0.5;
+        // DIE STUNDE DER ADRESSE HÄLT (huelle7 8.12., Schöpfer 7.12.: „heben wir alle aufs selbe niveau“ — dasselbe Bild zu JEDER
+        // Stunde): nennt die Adresse die Uhr (`?uhr=0.92`, `?uhr=mittag`; die Werkbank `--query uhr=…`), steht die Bühne zu DIESER
+        // Stunde unter dem Himmel, dem Wetter, der Saat und den Leuchten der Welt — die Heimat bringt alles außer der Stunde. Bis hier
+        // nahm jede Heimat (alle 19 s, `_studioHeimatTakt`) dem Reiter die Stunde der Adresse: kein Macher sah sein Werk in der
+        // Nacht, solange die Welt Tag hatte (Studio tetrapoda 8.12.: Uhr 0,92 → 0,28 binnen 2,5 s). Band: Unreal Engine 5 Lookdev —
+        // die Sky Atmosphere der Szene, die Sonnenstellung der Vorschau wählt der Nutzer (Unity HDRP: Time of Day je Volume, 0–24 h)
+        const uhrDerAdresse = frage.has("uhr");
         let himmel = null;
         // DIE HEIMAT (E2, `heimat` oben): kam die Welt vor der Bühne, steht sie schon beim ersten Licht unter ihr — Himmel, Uhr, Saat
         let [weltUhr, weltSaat] = [null, null];
         if (heimatStand) {
             himmel = heimatStand.himmel;
             weltUhr = heimatStand.uhr;
-            if (weltUhr != null) uhr = "welt";
+            if (weltUhr != null && !uhrDerAdresse) uhr = "welt";
             weltSaat = heimatStand.welt && typeof heimatStand.welt.saat === "string" && heimatStand.welt.saat ? heimatStand.welt.saat : null;
         }
         const zielen = () => {
@@ -2887,12 +2894,14 @@
             luftLegen();
             // die Leuchten der Welt am Ort des Spielers (studio9, stamm `_studioHeimat`): der Messer der Bühne liest sie wie die Welt
             if (B.welt && h.leuchten !== undefined) B.welt.leuchtenSetzen(h.leuchten);
+            // die Stunde der Welt gilt der Bühne, wenn die Adresse keine nennt (`uhrDerAdresse` oben)
+            const stundeDerWelt = h.uhr != null && !uhrDerAdresse;
             let z;
             if (!B.welt) {
-                if (h.uhr != null) uhr = "welt";
+                if (stundeDerWelt) uhr = "welt";
                 z = B.steht;
-            } else if (h.uhr != null || (h.himmel && traegtAnderes(h.himmel))) {
-                z = B.uhr(h.uhr != null ? B.stunden().welt : uhr, laufend);
+            } else if (stundeDerWelt || (h.himmel && traegtAnderes(h.himmel))) {
+                z = B.uhr(stundeDerWelt ? B.stunden().welt : uhr, laufend);
             } else {
                 z = h.himmel ? B.welt.himmelSetzen(h.himmel) : B.steht;
                 if (h.himmel && !laufend) B.welt.lichtJetzt();
