@@ -1,0 +1,91 @@
+{
+ "leiter": "mensch.sport.geistspiel",
+ "sprosse": 2,
+ "sha": "5acfcc4bb1fae7748516783511483695ce99dc12",
+ "datum": "2026-12-08T08:15:32.966Z",
+ "soll": "Elo 800–2 000, Rang ↔ Übung ρ ≥ 0,6",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.sport.geistspiel S2: elo_min 1329.52 (≥ 800) · elo_max 1454.33 (≤ 2000) · rang_uebung_rho 0.42 (≥ 0.6) · am Ort 4014218534 · das Soll des Buchs reißt: rang_uebung_rho 0.42 zahl (≥ 0.6)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "bild_p95_ms": 24.33,
+    "bild_max_ms": 71.26,
+    "bilder": 3477,
+    "sekunden": 60,
+    "vram_mb": 273.9,
+    "heap_mb": 697.2,
+    "fenster": {
+     "sauber": true
+    },
+    "quelle": "passiv: der Bild-Zeit-Ring der Welt (60 s, kein Akt, kein Tausch, kein Neu-Laden im Fenster), VRAM und Heap ohne GC — EIN Lese-Akt"
+   }
+  },
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.sport.geistspiel S2: elo_min 1344.17 (≥ 800) · elo_max 1461.03 (≤ 2000) · rang_uebung_rho 0.43 (≥ 0.6) · am Ort 594043044 · das Soll des Buchs reißt: rang_uebung_rho 0.43 zahl (≥ 0.6) · Akt 901170 folge",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: foundry 2, spielZeit 23893 s)",
+    "fenster": {
+     "bild_p95_ms": 33.97,
+     "bild_max_ms": 5931.08,
+     "bilder": 1783,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: foundry 2, spielZeit 23893 s)",
+     "brach": [
+      "Welt steht nicht (offen: foundry 2, spielZeit 23893 s)",
+      "Akt 900708 folge · lesen",
+      "Akt 900707 folge · lesen",
+      "Akt 856 folge · tausch",
+      "Akt 900705 folge · lesen",
+      "Akt 900704 folge · lesen",
+      "Akt 900701 folge · lesen"
+     ],
+     "vram_mb": 303.7,
+     "heap_mb": 1467.3
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.sport.geistspiel.2.5acfcc4b-radeon-8577169f-h21.json",
+   "mensch.sport.geistspiel.2.5acfcc4b-gtx-a2884085-h03.json"
+  ],
+  "koepfe": [
+   "5acfcc4bb1fae7748516783511483695ce99dc12"
+  ],
+  "richter": "c4d60e28b721",
+  "orte": [
+   "1496180800",
+   "2124744580",
+   "4014218534",
+   "594043044"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "elo_min": {
+    "wert": 1327.53,
+    "ort": "1496180800"
+   },
+   "elo_max": {
+    "wert": 1492.39,
+    "ort": "1496180800"
+   },
+   "rang_uebung_rho": {
+    "wert": 0.36,
+    "ort": "1496180800"
+   }
+  },
+  "akten": 619,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

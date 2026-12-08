@@ -1,0 +1,59 @@
+{
+ "leiter": "same.gedaechtnis.alter",
+ "sprosse": 1,
+ "sha": "5acfcc4bb1fae7748516783511483695ce99dc12",
+ "datum": "2026-12-08T08:15:32.966Z",
+ "soll": "Bildpaar vor ↔ nach 30 d: Δ Albedo ≥ 0,02, Nord- und Wetterseite verschieden (ΔE*ab ≥ 2,3), beide Geräte",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT same.gedaechtnis.alter S1: delta_albedo_30d 0.01 (≥ 0.02) · nord_wetterseite_delta_e_ab ohne Zahl (≥ 2.3) · am Ort fraenkisch · das Soll des Buchs reißt: delta_albedo_30d 0.01 zahl (≥ 0.02) · das Soll des Buchs reißt: nord_wetterseite_delta_e_ab null zahl (≥ 2.3)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "bild_p95_ms": 24.33,
+    "bild_max_ms": 71.26,
+    "bilder": 3477,
+    "sekunden": 60,
+    "vram_mb": 273.9,
+    "heap_mb": 697.2,
+    "fenster": {
+     "sauber": true
+    },
+    "quelle": "passiv: der Bild-Zeit-Ring der Welt (60 s, kein Akt, kein Tausch, kein Neu-Laden im Fenster), VRAM und Heap ohne GC — EIN Lese-Akt"
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "same.gedaechtnis.alter.1.5acfcc4b-radeon-f4e43b57-h21.json"
+  ],
+  "koepfe": [
+   "5acfcc4bb1fae7748516783511483695ce99dc12"
+  ],
+  "richter": "93b491ce4fb2",
+  "orte": [
+   "alemannisch",
+   "fraenkisch",
+   "italienisch",
+   "mittelalterlich",
+   "spanisch",
+   "tudor"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "delta_albedo_30d": {
+    "wert": 0,
+    "ort": "alemannisch"
+   },
+   "nord_wetterseite_delta_e_ab": {
+    "wert": 0.75,
+    "ort": "italienisch"
+   }
+  },
+  "akten": 173,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

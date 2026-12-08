@@ -2,36 +2,38 @@
  "leiter": "mensch.nahrung.hand",
  "sprosse": 3,
  "sha": "28432553a44475ae243c01201e06a89f1c3e8b36",
- "datum": "2026-12-08T07:59:43.975Z",
+ "datum": "2026-12-08T08:08:00.802Z",
  "soll": "Erntetag gegen Foto ≤ 65 %; Fläche je Stunde ± 30 %",
  "geraete": [
   {
    "geraet": "Radeon 890M",
    "richter": {
-    "wert": "ROT mensch.nahrung.hand S3: erntetag_foto_pct ohne Zahl (≤ 65) · flaeche_stunde_abw_pct 41.03 (≤ 30) · am Ort 4014218534 · das Soll des Buchs reißt: flaeche_stunde_abw_pct 41.03 % (≤ 30)",
+    "wert": "ROT mensch.nahrung.hand S3: erntetag_foto_pct ohne Zahl (≤ 65) · flaeche_stunde_abw_pct 68.74 (≤ 30) · am Ort 4014218534 · das Soll des Buchs reißt: flaeche_stunde_abw_pct 68.74 % (≤ 30)",
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: Akt 900499 folge · lesen · Akt 900492 folge · lesen",
+    "fehlt": "Welt steht nicht (offen: spiegel 20, auge 6, spielZeit 8131 s)",
     "fenster": {
-     "bild_p95_ms": 31.06,
-     "bild_max_ms": 94.67,
-     "bilder": 2941,
+     "bild_p95_ms": 133.86,
+     "bild_max_ms": 1520.79,
+     "bilder": 1054,
      "sekunden": 60,
      "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: spiegel 20, auge 6, spielZeit 8131 s)",
      "brach": [
-      "Akt 900499 folge · lesen",
-      "Akt 900492 folge · lesen"
+      "Welt steht nicht (offen: spiegel 20, auge 6, spielZeit 8131 s)",
+      "Akt 2427 herde2 · bild",
+      "Akt 2426 herde2 · bild"
      ],
-     "vram_mb": 277,
-     "heap_mb": 727.7
+     "vram_mb": 307.6,
+     "heap_mb": 733.7
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.nahrung.hand.3.28432553-radeon-8577169f-h15.json"
+   "mensch.nahrung.hand.3.28432553-radeon-8577169f-h18.json"
   ],
   "koepfe": [
    "28432553a44475ae243c01201e06a89f1c3e8b36"
@@ -48,7 +50,7 @@
     "ort": "594043044"
    }
   },
-  "akten": 39,
+  "akten": 40,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
