@@ -1,0 +1,36 @@
+{
+ "leiter": "erleben.bild.himmel",
+ "sprosse": 2,
+ "sha": "4717074e0f37044c35a7f29f07cad240667e1828",
+ "datum": "2026-12-08T19:27:19.589Z",
+ "soll": "Belichtungskurve über 24 h gegen Referenzkurve, max. Abweichung ≤ 0,3 EV",
+ "geraete": [
+  {
+   "geraet": "MiguellD",
+   "richter": {
+    "wert": "max_abweichung_ev 0.18 EV (≤ 0.3)",
+    "urteil": "GRÜN"
+   },
+   "preis": {
+    "fehlt": "die Mappe trägt keinen Preis — der Preis ist die Leiter same.preis"
+   }
+  }
+ ],
+ "nerv": {
+  "art": "GRÜN",
+  "quelle": "mappe: das K des Machers bei lande (scripts/lib/tafel-akte.cjs mappeAkten)",
+  "autor": "buch8",
+  "tuer": 4496,
+  "mappe": "../AnazhRealm-profiband/artifacts/meister-0812/buch8-mappe.html",
+  "bild": "C:\\Users\\micha\\AnazhRealm-profiband\\artifacts\\meister-0812\\buch8-vorversuch-licht2-nachher-reise.png",
+  "woerter": [
+   {
+    "wort": "max_abweichung_ev",
+    "wert": 0.18,
+    "richtung": "≤",
+    "soll": 0.3,
+    "einheit": "EV"
+   }
+  ]
+ }
+}
