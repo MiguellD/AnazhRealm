@@ -3320,6 +3320,7 @@ async function starte() {
             const skalaOffen = !k.klasse && k.zeit == null && !(window.__offen ||= new Set()).has("skala") && !!window.__offen.add("skala");
             let auf;
             try {
+                window.__wahlMaske = null;
                 const gewaehlt = wahl > 0 ? await __blickWahl({ ziel, wahl }) : null;
                 lebt("die Blick-Wahl");
                 try {
@@ -3333,7 +3334,11 @@ async function starte() {
                 // Namen; je Bild die Arten mit ihren Pixeln (leben.tiere.arten#1). Fehlt der Griff in der Seite, steht es ROT, nie still
                 if (leben || k.arten) {
                     if (typeof window.__sichtung !== "function") throw new Error("bild: die Seite trägt die Sichtung nicht (`__sichtung`, scripts/lib/lebewesen.cjs LEBEWESEN_INSTALL) — die Tür richtet sie beim nächsten Akt ein"); // prettier-ignore
-                    window.__sichtungAbnahme(auf.abnahme, await window.__sichtung(r, leben ? k.ziel : null, [lx, lz]));
+                    // die Wahl sah die Maske an genau dieser Pose schon (`__wahlMaske`, die Tiere gehalten) — sonst die Sichtung hier
+                    const W0 = window.__wahlMaske;
+                    window.__wahlMaske = null;
+                    const da = leben && W0 && W0.kamera.every((v, i) => Math.abs(v - r.state.camera.position.getComponent(i)) < 1e-3);
+                    window.__sichtungAbnahme(auf.abnahme, da ? W0.maske : await window.__sichtung(r, leben ? k.ziel : null, [lx, lz]));
                     lebt("die Maske");
                 }
                 // DAS SPIELBILD AN DER POSE (erleben.bild.kamera S1, „Licht wie im Spiel“): nahm das Gesetz den Schuss als Standbild

@@ -1268,10 +1268,11 @@ function nahFolgtSelbsttest() {
 // Schuss fand dort die Tanne, die sie dann warf („Blickziel verdeckt von Rinde baum_tanne in 13.35 m“).
 // DIE REIHE DER POSEN (rein, Seite und Node): `P0` [x, y, z] die genannte Pose, `z` das Ziel { x, y, z, leben }, `n` Posen, `boden(x, z)`
 // → [{ k, p, oben }] in der Reihe der Wahl. Je Ring 14 Winkel um das Ziel; am Bau rückt jeder Ring 0,8-mal näher und 4 m höher (über Mauer
-// und Wald). AM LEBEWESEN (werk 33, `z.leben`) bleibt das Auge in seiner Höhe über dem Boden und weicht nach außen (× 1 · 1,4 · 1,8,
-// höchstens 8 m, nie näher als die genannte Pose) — am 8.12. 09:15 wählte die Reihe am Reh (3,6 m, Pose 0 an der Böschung verworfen) die
-// Pose 37 im dritten Ring: 2,2 m daneben und 8 m höher, das Bild sah von 10 m senkrecht durch die Birken auf den Boden. Band: ein Tier im
-// Bild steht in Augenhöhe (Unreal „Find Look at Rotation“ vom Auge des Spielers, der Blick des Jägers ≤ 15° unter der Waagrechten)
+// und Wald). AM LEBEWESEN (werk 33, `z.leben`) bleibt das Auge nahe seiner Höhe über dem Boden (je Ring 0,75 m darüber: ein Stand am Hang,
+// ein Stein) und weicht nach außen (× 1 · 1,4 · 1,8, höchstens 8 m, nie näher als die genannte Pose) — am 8.12. 09:15 wählte die Reihe am
+// Reh (3,6 m, Pose 0 an der Böschung verworfen) die Pose 37 im dritten Ring: 2,2 m daneben und 8 m höher, das Bild sah von 10 m senkrecht
+// durch die Birken auf den Boden. Band: ein Tier im Bild steht in Augenhöhe (Unreal „Find Look at Rotation“ vom Auge des Spielers; der
+// Blick eines Stehenden auf ein Tier 3,5 m vor ihm 17° unter der Waagrechten, höchstens 25°)
 const WAHL_LEBEN_M = 8;
 function wahlReihe(P0, z, n, boden, lebenM = 8) {
     const h0 = Math.max(0.35, P0[1] - boden(P0[0], P0[2]));
@@ -1284,14 +1285,14 @@ function wahlReihe(P0, z, n, boden, lebenM = 8) {
         const a = a0 + (winkel[k % winkel.length] * Math.PI) / 180;
         const d = z.leben ? Math.min(d0 * (1 + 0.4 * ring), Math.max(d0, lebenM)) : d0 * 0.8 ** ring;
         const p = [z.x + Math.cos(a) * d, 0, z.z + Math.sin(a) * d];
-        p[1] = boden(p[0], p[2]) + h0 + (z.leben ? 0 : 4 * ring);
+        p[1] = boden(p[0], p[2]) + h0 + (z.leben ? 0.75 * ring : 4 * ring);
         if (Number.isFinite(p[1])) reihe.push({ k, p, oben: k ? (p[1] - z.y) / d : Infinity });
     }
     // am Lebewesen der nächste Ring zuletzt (in der Höhe des Auges ist „von oben“ kein Vorzug), am Bau der Blick von oben zuerst
     return reihe.sort((a, b) => (z.leben ? 0 : b.oben - a.oben));
 }
 // (Node) die Reihe am Reh von 09:15 auf ebenem Boden: das Ziel 0,5 m über dem Boden, die Pose 3,5 m daneben in 1,55 m — am Bau stieg
-// das Auge bis 9,6 m (Nick −76°), am Lebewesen steht jede Pose ≤ 8 m in 1,55 m
+// das Auge bis 9,6 m (Nick −76°), am Lebewesen steht jede Pose ≤ 8 m und höchstens 25° steil
 function wahlReiheSelbsttest() {
     const f = [];
     const z = { x: 0, y: 0.5, z: 0 };
@@ -1301,8 +1302,8 @@ function wahlReiheSelbsttest() {
     const steilste = (P) => Math.min(...P.map((q) => q.nick));
     if (steilste(bau) > -60) f.push(`die Mutante (die Ringe am Bau) steigt nur bis ${steilste(bau).toFixed(0)}° — der Selbsttest unterscheidet nicht`);
     const weit = Math.max(...leben.map((q) => q.ab));
-    // nie steiler als die genannte Pose (`lebewesenPose`: 0,3 × Abstand über der Mitte, −17° am Reh)
-    if (weit > WAHL_LEBEN_M + 0.1 || steilste(leben) < leben[0].nick - 0.5) f.push(`am Lebewesen steht eine Pose ${weit.toFixed(1)} m fern und ${steilste(leben).toFixed(0)}° steil — Soll ≤ ${WAHL_LEBEN_M} m und nie steiler als die genannte Pose (${leben[0].nick.toFixed(0)}°)`); // prettier-ignore
+    // die genannte Pose (`lebewesenPose`: 0,3 × Abstand über der Mitte) blickt −17° aufs Reh, keine Pose der Reihe steiler als −25°
+    if (weit > WAHL_LEBEN_M + 0.1 || steilste(leben) < -25) f.push(`am Lebewesen steht eine Pose ${weit.toFixed(1)} m fern und ${steilste(leben).toFixed(0)}° steil — Soll ≤ ${WAHL_LEBEN_M} m und höchstens −25°`); // prettier-ignore
     if (Math.min(...leben.map((q) => q.ab)) < 3.5) f.push("am Lebewesen rückt eine Pose näher als die genannte");
     return f;
 }
@@ -1322,6 +1323,7 @@ async function blickWahl(opt) {
     // gezeichneten Boden (`_bodenSichtAt` endlich, die Kamera darüber); trägt keine, bleibt die bestellte Pose und die Abnahme wirft
     // beim Namen — die Wahl wandert nie ins Ungebaute
     let ungebaut = 0;
+    let masken = 0;
     for (const { k, p } of reihe) {
         // an der Frist des Schusses (`__bildBisUm`, die lebende Welt) endet die Wahl beim Namen — der Schuss steht an der bestellten Pose
         if (window.__standFrist && window.__bildBisUm) {
@@ -1340,19 +1342,35 @@ async function blickWahl(opt) {
         cam.updateMatrixWorld(true);
         const nur = { ...opt, nurZiel: true };
         let m = window.__abnahmeMessen(nur);
-        const urteil = (ohne) => window.__abnahmeUrteil(m).rot.filter((q) => !ohne.test(q.feld));
-        let rest = urteil(/^(bild|sicht)\.|^ziel\.frei/);
-        if (!rest.length) (m = await window.__zielMessen(nur, (window.__loopBild(), await window.__spiegelDaten()))), (rest = urteil(/^(bild|sicht)\./)); // prettier-ignore
-        if (!rest.length) (m = window.__abnahmeMessen(opt)), (rest = urteil(/^bild\.|^ziel\.frei/));
+        // AM LEBEWESEN urteilt die Maske, nie der Punkt (werk 33): die Stufen über Kegel und Tiefe am Ziel-Punkt (`ziel.imBild`, `ziel.frei`)
+        // fallen — am 8.12. 09:41 verwarf die Wahl am Hirsch Thal 41 von 42 Posen an „Ziel verdeckt von Boden-Schicht“ (Halme vor seiner
+        // Mitte), während sein Geweih frei stand; was bleibt (Sicht, Vordergrund, Bild), dann die Sichtung an der Pose (`__sichtung`)
+        const L = z.leben ? "|^ziel\\.(frei|imBild)$" : "";
+        const urteil = (ohne) => window.__abnahmeUrteil(m).rot.filter((q) => !new RegExp(ohne + L).test(q.feld));
+        let rest = urteil("^(bild|sicht)\\.|^ziel\\.frei");
+        if (!rest.length && !z.leben) (m = await window.__zielMessen(nur, (window.__loopBild(), await window.__spiegelDaten()))), (rest = urteil("^(bild|sicht)\\.")); // prettier-ignore
+        if (!rest.length) (m = window.__abnahmeMessen(opt)), (rest = urteil("^bild\\.|^ziel\\.frei"));
         if (!rest.length) {
             if (window.__buehneUhr) await window.__weltStehtWarten();
             await window.__ausgabeAufnahme(64, 36, 1, { satz: "messung", tiefe: true });
             m = await window.__zielMessen(opt, await window.__spiegelDaten());
-            rest = urteil(/^bild\./);
+            rest = urteil("^bild\\.");
+        }
+        // höchstens 6 Masken je Wahl (je ≈ 1,6 s an der Radeon) — danach endet sie beim Namen, der Schuss steht an der genannten Pose
+        let maske = null;
+        if (!rest.length && z.leben && typeof window.__sichtung === "function") {
+            if (++masken > 6) {
+                posen.push({ k, kamera: m.pose.kamera, rot: ["die Wahl sah 6 Masken ohne erkanntes Ziel — sie endet"], ms: ms(tk) });
+                break;
+            }
+            maske = await window.__sichtung(r, z.name, [z.x, z.z]);
+            if (maske.rot) rest = [{ feld: "ziel.maske", grund: maske.rot }];
         }
         posen.push({ k, kamera: m.pose.kamera, rot: rest.map((q) => q.grund), ms: ms(tk) });
         if (!rest.length) {
             gewaehlt = k;
+            // die Maske der gewählten Pose reist zum Schuss (dieselbe Pose, die Tiere gehalten — keine zweite Sichtung)
+            if (maske) window.__wahlMaske = { maske, kamera: cam.position.toArray() };
             break;
         }
     }
