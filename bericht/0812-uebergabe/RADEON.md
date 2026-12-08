@@ -21,7 +21,7 @@ Karte 2: 207 von 1 718. main = welt = 60bcb27ec8c1. Die OMEN läuft ohne Claude-
 | Macher | Baum | Zweig | Buch · Tür | Stand |
 |---|---|---|---|---|
 | schloss1 | AnazhRealm-teile | schloss1 | werkbank · OMEN | K (I P E angenommen: Sperre an der Tür am Akt-Beginn) — soll VOR dem Wechsel landen; danach Meister-`uebergabe` an 4496, wenn `/tausch` nicht heiß lädt |
-| patina3 | AnazhRealm-nerv | patina3 | patina · OMEN | ERBE von patina2 (Kopf d68afbdd); bei R ohne Bild zurückgewiesen; sichert Blatt `uebergabe-patina3.md` + Commit auf patina3 |
+| patina3 | AnazhRealm-nerv | patina3 | patina · OMEN | BEENDET, HALB, gesichert 8105a996 (Zweig patina3, nur schmiede-core.js), Blatt `artifacts/meister-0812/uebergabe-patina3.md`: Rost als Schicht (Rauheit 0,9, Metallik 0, blaue Inseln 0, Bildwechsel 20↔80 a 1,05 → 34,9) — offen: ΔE00 80 a 19,0 (Rost zu dunkel, L* 26,9 ↔ 48,7, Ocker Richtung Lepidokrokit), Licht der Fahrt-Kacheln wechselt (nur Alter 2 mit Schatten), Löcher ungesehen, Abnahme an der Welt; Shader-Schlüssel je gealtertem Stoff (three r184 ignoriert Knoten im Cache) braucht Kaltladen; Werkbank-Fehler: Studio im Baum mit OMEN-Heim nur mit WERKBANK_PORT=4496 (Fund welt-boot.cjs). Nachfolger patina4 erbt mit `git switch -c patina4 patina3` |
 | schnee5 | AnazhRealm-heiss2 | schnee5 | gelaende · OMEN | ERBE von schnee4 (Kopf 388a6f2d, ROT: GPU-Verlust bei Reise mit Saisonsprung); Täter im Studio; sichert Blatt + Commit auf schnee5 |
 | — | — | — | — | Platz 4 frei: pose1 (Brief fertig in `artifacts/meister-0712/brief-pose1.txt`, Baum acker, err leer) — bewusst nicht gestartet, erster Zug des nächsten Kontos |
 
