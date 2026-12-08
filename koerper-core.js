@@ -5408,9 +5408,11 @@
         var laenge = function (x, y, z) {
             return Math.sqrt(x * x + y * y + z * z);
         };
-        // die Höhe eines Punkts über dem nächsten Ellipsoid (q: dessen Normale)
+        // die Höhe eines Punkts über dem nächsten Ellipsoid (q: dessen Normale, qe: das Ellipsoid)
+        var qe = null;
         var hoehe = function (E, x, y, z, R) {
             var best = Infinity;
+            qe = null;
             for (var k = 0; k < E.length; k++) {
                 var e = E[k], dx = x - e.t[0], dy = y - e.t[1], dz = z - e.t[2], L = e.li;
                 if (dx * dx + dy * dy + dz * dz > (e.R + R) * (e.R + R)) continue;
@@ -5420,6 +5422,7 @@
                 var g = laenge(gx, gy, gz) || 1e-9, d = (l - e.r) / g;
                 if (d < best) {
                     best = d;
+                    qe = e;
                     q[0] = gx / g;
                     q[1] = gy / g;
                     q[2] = gz / g;
@@ -5432,7 +5435,7 @@
             B.kugeln.forEach(function (kg) {
                 if (A.klassen.indexOf(kg.k) < 0 || !unter(kg.n, P["arm" + sd]) || unter(kg.n, P["deltoid" + sd])) return;
                 var M = _affVon(kg.n, W);
-                E.push({ li: _m3inv(M, 0, new Float64Array(9)), t: [M[9], M[10], M[11]], r: kg.r, R: kg.r * Math.max(laenge(M[0], M[1], M[2]), laenge(M[3], M[4], M[5]), laenge(M[6], M[7], M[8])) });
+                E.push({ kg: kg, li: _m3inv(M, 0, new Float64Array(9)), t: [M[9], M[10], M[11]], r: kg.r, R: kg.r * Math.max(laenge(M[0], M[1], M[2]), laenge(M[3], M[4], M[5]), laenge(M[6], M[7], M[8])) });
             });
             // DIE MULDE GILT AUCH DEM STAND (leib-ruhe 21): der Unterarm samt Hand auch in seiner Lage im Stand der Welt
             // (`leibRigPose`, STAND.ruhe: gebeugt, in der Mittelstellung, der Fall zum Lot — dieselbe Rechnung wie `_armRuhe`) — die
@@ -5445,7 +5448,7 @@
             B.kugeln.forEach(function (kg) {
                 if (A.klassen.indexOf(kg.k) < 0 || !unter(kg.n, P["elbow" + sd])) return;
                 var M = _affVon(kg.n, W);
-                E.push({ li: _m3inv(M, 0, new Float64Array(9)), t: [M[9], M[10], M[11]], r: kg.r, R: kg.r * Math.max(laenge(M[0], M[1], M[2]), laenge(M[3], M[4], M[5]), laenge(M[6], M[7], M[8])) });
+                E.push({ kg: kg, stand: true, li: _m3inv(M, 0, new Float64Array(9)), t: [M[9], M[10], M[11]], r: kg.r, R: kg.r * Math.max(laenge(M[0], M[1], M[2]), laenge(M[3], M[4], M[5]), laenge(M[6], M[7], M[8])) });
             });
             ebS.x = ex;
             ebS.y = ey;
@@ -5474,11 +5477,32 @@
                     return Math.min(1, (((p[i] - S[9]) * ax + (p[i + 1] - S[10]) * ay + (p[i + 2] - S[11]) * az) / l2 - A.naht + A.saum) / (2 * A.saum));
                 },
             };
+            // DIE HÜLLE DES ARMS IST ÖRTLICH (kleid1): je Kugel die größte Höhe der Arm-Ecken, deren nächste Kugel sie ist, auf der
+            // Seite des Rumpfs (waagrecht zur Mitte des Leibs gewandt — dort, wo der Arm aufliegt). Bis hier wich jede Rumpf-Ecke der
+            // größten Höhe des GANZEN Arms: der weite Ärmel der Tunika an Unterarm und Schulter-Außenseite (0,115 E über den Kugeln)
+            // grub die Mulde unter der Achsel so tief wie unter dem Handgelenk — der Rumpf stand als flaches Brett hinter dem Arm,
+            // dazwischen die Lücke. Die Kugel des gestellten Unterarms (`stand`) liest ihre Höhe rundum: der Stand dreht den Unterarm
+            // ein, seine Seite zum Rumpf ist nicht die der Bind-Pose (sonst stachen am schweren Leib im Kleid 3 Arm-Ecken in den
+            // Rumpf). `huelle` bleibt die größte (die Suche und eine Kugel ohne eigene Ecke lesen sie).
             var huelle = 0;
+            var innen = new Map(),
+                rund = new Map();
             huellen.forEach(function (h) {
-                for (var i = 0; i < h.n; i++) if (h.kl[i] === Z.kl && !h.hd[i] && Z.f(h.pos, 3 * i) >= 1) huelle = Math.max(huelle, hoehe(E, h.pos[3 * i], h.pos[3 * i + 1], h.pos[3 * i + 2], 1));
+                for (var i = 0; i < h.n; i++) {
+                    if (h.kl[i] !== Z.kl || h.hd[i] || Z.f(h.pos, 3 * i) < 1) continue;
+                    var px = h.pos[3 * i], py = h.pos[3 * i + 1], pz = h.pos[3 * i + 2], hv = hoehe(E, px, py, pz, 1);
+                    huelle = Math.max(huelle, hv);
+                    if (!qe) continue;
+                    var mu = Z.mitte(px, py, pz);
+                    rund.set(qe.kg, Math.max(rund.get(qe.kg) || 0, hv));
+                    if ((px - qe.t[0]) * mu[0] + (pz - qe.t[2]) * mu[1] > 0) innen.set(qe.kg, Math.max(innen.get(qe.kg) || 0, hv));
+                }
             });
             Z.soll = huelle + A.spalt;
+            Z.sollAn = function (e) {
+                var hk = e && (e.stand ? rund : innen);
+                return (hk && hk.has(e.kg) ? hk.get(e.kg) : huelle) + A.spalt;
+            };
             seiten.push(Z);
         });
         // 1) eine Rumpf-Ecke weicht beiden Armen (bis zu vier Runden) waagrecht zur Mitte des Leibs, je Runde um das Fehlende durch
@@ -5488,30 +5512,44 @@
         // unter dem Saum stach als Sägezahn durch ihn
         // DIE FOLGE DER LAGEN (w28-mensch-samen, ARM_RUHE.durch): der Arm liegt AUSSEN — die äußerste Lage des Rumpfs liegt ihm am
         // nächsten, die Haut am tiefsten. Jede Hülle weicht, bis sie um die Lagen ÜBER ihr tiefer unter dem Arm liegt (`tief`): die
-        // äußerste um ihre Lage (`lageMax`, wie bisher — der Stand der Welt hält den Arm frei), die Haut um zwei, der Stoff
+        // äußerste um ihre Lage (wie bisher — der Stand der Welt hält den Arm frei), die Haut um zwei, der Stoff
         // dazwischen um seinen Rest zur äußersten mehr. Bis hier wich der Stoff um SEINE Lage tiefer als die Haut: in der Mulde unter
         // dem Arm lag die Haut ÜBER dem Hemd (Ofen L0, Ruhe: 52 / 36 Ecken der Rumpf-Haut über dem Stoff an den schweren Körpern
         // von ARM_RUHE.koerper) — die Welt zeigte den Streifen, sobald der Arm die Mulde freigab.
         // (w28-leib-nah: der Zweig des FALLENDEN Stoffs — eine Hülle ab `faelltAb` über der Haut wich dem Arm nicht — fiel mit seinem
         // einzigen Träger, dem Poncho als Hülle über den Teil-Kugeln; der Poncho ist Stoff aus der Haut und liegt unter dem Arm wie jeder)
-        var lageMax = 0;
+        // DIE FOLGE DER LAGEN GILT JE HÖHE (kleid1): die äußerste Lage ist die äußerste der Rumpf-Hüllen, die diese Höhe tragen (ihr
+        // Band der Rumpf-Ecken, um den Saum der Naht erweitert). Bis hier galt die äußerste des GANZEN Rumpfs: der Gürtel (0,085 E,
+        // ein Band von 3 cm) senkte die Tunika von der Achsel bis zur Hüfte um 0,07 E tiefer unter den Arm und die Haut mit ihr.
         huellen.forEach(function (h) {
             var mt = h.m && h.m.material;
             h.haut = !!(mt && mt.userData && mt.userData.__klasse === "haut");
             h.rumpf = false;
-            for (var i = 0; i < h.n && !h.rumpf; i++) h.rumpf = h.kl[i] === 1;
-            if (h.rumpf && h.lage > lageMax) lageMax = h.lage;
+            h.y0 = Infinity;
+            h.y1 = -Infinity;
+            for (var i = 0; i < h.n; i++)
+                if (h.kl[i] === 1) {
+                    h.rumpf = true;
+                    h.y0 = Math.min(h.y0, h.pos[3 * i + 1]);
+                    h.y1 = Math.max(h.y1, h.pos[3 * i + 1]);
+                }
         });
-        huellen.forEach(function (h) {
-            h.tief = lageMax + Math.max(0, lageMax - (h.haut ? 0 : h.lage || 0));
-        });
+        var tiefAn = function (h, y) {
+            var lm = h.haut ? 0 : h.lage || 0;
+            huellen.forEach(function (g) {
+                if (g.rumpf && g.lage > lm && y > g.y0 - A.saum && y < g.y1 + A.saum) lm = g.lage;
+            });
+            return lm + Math.max(0, lm - (h.haut ? 0 : h.lage || 0));
+        };
         var weiche = function (h, o) {
-            var hob = false;
+            var hob = false,
+                tief = tiefAn(h, h.pos[o + 1]);
             for (var s = 0; s < seiten.length; s++) {
-                var Z = seiten[s], f = Z.f(h.pos, o), soll = Z.soll + h.tief;
+                var Z = seiten[s], f = Z.f(h.pos, o), soll = Z.soll + tief;
                 if (f <= 0) continue;
                 for (var runde = 0; runde < 4; runde++) {
                     var d = hoehe(Z.E, h.pos[o], h.pos[o + 1], h.pos[o + 2], soll);
+                    if (qe) soll = Z.sollAn(qe) + tief;
                     if (d >= soll) break;
                     var u = Z.mitte(h.pos[o], h.pos[o + 1], h.pos[o + 2]), ul = Math.sqrt(u[0] * u[0] + u[1] * u[1]) || 1e-9;
                     var k = (f * (soll - d)) / ul / Math.max(0.3, (u[0] * q[0] + u[1] * q[2]) / ul);
