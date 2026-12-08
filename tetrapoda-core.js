@@ -2659,6 +2659,30 @@
         var g = L.gattung[gattung];
         return g && g[klasse] ? g[klasse] * (L.haeufigkeit[gattung] || 0) : 0;
     }
+    // DAS HEIM EINES BESTANDS (Buch Tier, herde1, additiv): der Anker eines Tiers im Bestand ist eine Zahl des Gesetzes (der
+    // Wurf-Ort des Verzeichnisses, die Zelle des Gaus) — er fragt nur die Saat und kann mitten in einer Siedlung oder am Wasser
+    // liegen. Sein HEIM ist der naechste Ort um ihn, an dem die Gattung leben kann: der erste Punkt der Goldwinkel-Spirale
+    // (Vogel 1979: Punkt k im Winkel k × 137,5°, Abstand schrittM × √k — gleich dicht ueber die Scheibe) auf freiem Grund im
+    // Lebensraum (`gilt`, die Leser des Wirts: Wildnis, kein Reich eines Orts, Land, lebensraum > 0), hoechstens sucheM fern.
+    // Das Band: das Reh lebt in einem Aktionsraum von 27,2 ha (σ 11,4, GPS-Halsbaender; Sci. Rep. 2020, 10:11946,
+    // doi 10.1038/s41598-020-68046-7) = ein Kreis von r 294 m, und meidet Haeuser auf 100–300 m (Benitez-Lopez et al. 2010) —
+    // ein Heim bis 200 m um den Anker liegt im Aktionsraum seines Tiers. Der LEIB wird am Heim geboren, hoechstens geburtM von
+    // ihm (die Haelfte des Wegs, ab dem ein Leib als entlaufen gilt: das Revier 113 m × √π ÷ 2 = 100 m), nie 177 m fern.
+    // Liefert { x, z, d } (d = Abstand zum Anker, m) oder null: kein Ort im Umkreis traegt die Gattung.
+    var HEIM_GESETZ = Object.freeze({ schrittM: 8, sucheM: 200, geburtM: 50 });
+    var GOLDWINKEL = Math.PI * (3 - Math.sqrt(5));
+    function heimOrt(x, z, gilt, rM, schrittM) {
+        if (!Number.isFinite(x) || !Number.isFinite(z) || !(rM >= 0) || !(schrittM > 0))
+            throw new Error("heimOrt: Anker " + x + ", " + z + " · Umkreis " + rM + " · Schritt " + schrittM);
+        var n = Math.floor((rM / schrittM) * (rM / schrittM)) + 1;
+        for (var k = 0; k < n; k++) {
+            var r = schrittM * Math.sqrt(k);
+            var px = x + Math.cos(k * GOLDWINKEL) * r;
+            var pz = z + Math.sin(k * GOLDWINKEL) * r;
+            if (gilt(px, pz)) return { x: px, z: pz, d: r };
+        }
+        return null;
+    }
     // DIE GROESSE DER HERDE (leben.tiere.masse#1 · erbe#2, additiv — HERDE_GESETZ wohnt nicht in VERHALTEN; die Kopfzahl
     // [min, max] je Gattung fiel dort aus herde.wurf, dort bleibt nur der Abstand der Geworfenen): die Kopfzahl einer Gruppe ist
     // eine Funktion von ART und LEBENSRAUM, kein Wurf aus einem festen Band. Im offenen Land bilden Pflanzenfresser grosse
@@ -8620,6 +8644,8 @@
         bodenKlasse: bodenKlasse,
         bodenKlasseAm: bodenKlasseAm,
         lebensraum: lebensraum,
+        HEIM_GESETZ: HEIM_GESETZ,
+        heimOrt: heimOrt,
         HERDE_GESETZ: HERDE_GESETZ,
         offenheit: offenheit,
         herdeSpanne: herdeSpanne,

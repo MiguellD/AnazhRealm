@@ -1961,7 +1961,7 @@ class AnazhRealm_kreatur_leben {
                 const gY = this.getTerrainHeightAt(x, z);
                 const y = (Number.isFinite(gY) ? gY : p.y) + 1;
                 const c = tiere
-                    ? this._bestandLeib(tiere[geboren.length], x, y, z)
+                    ? this._bestandLeib(tiere[geboren.length], x, y, z, ort.heim)
                     : this.spawnCreatureAt(x, y, z, emotion, soul, { los, platz: geboren.length });
                 if (!c) break; // die Obergrenze oder die Gestalt: der Rest des Wurfs fällt mit
                 if (!tiere) c.userData.wanderAnchor = { x: ort.x, z: ort.z };
@@ -3007,9 +3007,18 @@ class AnazhRealm_kreatur_leben {
     // Herde, das Verzeichnis sein Tier) — außer Blick geht er, und die Zeichnung setzt ihn an sein Tier. Bis hier hielt die Gruppe
     // ihren Leib, wo er stand: am Hang -146/-106 standen die Rehe 44–152 m, die Bären 197 m, die Füchse 178 m von ihrem Tier, und am
     // Wald 60/0 trugen der Bär 14 m und die Rehe 43 m fern ihre Leiber am Hang, 190 m weit.
+    // DAS MASS IST DAS HEIM (herde1): entlaufen ist ein Leib, der weiter als die halbe Seite vom Heim seines Tiers steht
+    // (`_bestandHeimMemo`) — zog der Gau die Herde, wanderte das Tier, sprang die Saat oder das Gesetz, ist es ein anderes Heim.
+    // Ohne Heim (kein Lebensraum binnen sucheM) ist jeder Leib entlaufen. Bis herde1 maß sie am Anker selbst: lag der in
+    // Daetert (Herde 0,-1, kein freier Grund am Anker), stand der Leib 177 m fern geboren, und jeder Leib galt im ersten Takt
+    // als entlaufen und wurde neu gesetzt.
     _bestandEntlaufen(c) {
         const t = c.userData._bestand;
-        return !!t && Math.hypot(t.x - c.position.x, t.z - c.position.z) > this._bestandSeite() / 2;
+        if (!t) return false;
+        const alt = c.userData._heim;
+        const h = (c.userData._heim = this._bestandHeimMemo(t, alt));
+        if (h !== alt && Number.isFinite(h.x)) c.userData.wanderAnchor = { x: h.x, z: h.z };
+        return !(Math.hypot(h.x - c.position.x, h.z - c.position.z) <= this._bestandSeite() / 2);
     }
     _bestandEntkoerpern(c) {
         const t = c.userData._bestand;
@@ -3043,17 +3052,40 @@ class AnazhRealm_kreatur_leben {
         this._kreaturVerbinden(gruppe.map((t) => t.leib).filter(Boolean));
         return neu;
     }
+    // DAS HEIM DES TIERS `t` (tetrapoda `heimOrt`, HEIM_GESETZ): der nächste Ort um seinen Anker, den die Saat als Wildnis trägt,
+    // den kein Reich eines Orts deckt, der Land ist und an dem seine Gattung lebt — eine Funktion von Anker, Gattung und Welt,
+    // für jede Art des Bestands dieselbe (Verzeichnis und Gau). → { x, z, d } oder null (kein Ort binnen sucheM trägt sie).
+    _bestandHeim(t) {
+        const LG = AnazhRealm._lebensraumGesetz();
+        const gilt = (x, z) =>
+            this._wildnisTraegt(x, z) &&
+            this._landAt(x, z) &&
+            !this._imReichEinesOrts(x, z) &&
+            LG.lebensraum(t.g, this._bodenKlasseAt(x, z), LG.L) > 0;
+        return t.gehege ? { x: t.x, z: t.z, d: 0 } : LG.heimOrt(t.x, t.z, gilt, LG.heim.sucheM, LG.heim.schrittM);
+    }
+    // DAS GEDÄCHTNIS DES HEIMS (Satz 8: wegwerfbar, nie falsch): `h` gilt, solange sein Schlüssel trägt — das Gesetz des
+    // Lebensraums (die Tafel des Kerns, Lehre fell4: ein getauschter Kern ist ein neuer Schlüssel), die Saat der Welt und der
+    // Anker des Tiers; sonst wird es neu gerechnet. Das Gehege ist sein eigenes Heim. x = NaN: kein Heim.
+    _bestandHeimMemo(t, h) {
+        const L = AnazhRealm._lebensraumGesetz();
+        const ws = AnazhRealm._saatJe(this);
+        if (h && h.L === L && h.ws === ws && h.ax === t.x && h.az === t.z) return h;
+        const o = this._bestandHeim(t);
+        return { L, ws, ax: t.x, az: t.z, x: o ? o.x : NaN, z: o ? o.z : NaN };
+    }
+    // DER ORT DES ERSTEN LEIBS: der erste Punkt der Spirale um das Heim seines Tiers auf freiem Grund (`_kreaturGrundFrei`: auch
+    // kein Grundriss, kein Weg) in seinem Lebensraum, höchstens geburtM vom Heim; steht er im Blick, wartet die Gruppe als Zahl.
+    // Liefert den Ort samt dem Heim (`heim`, der Leib trägt es: `_bestandLeib`, `_bestandEntlaufen`). Bis herde1 lief die Spirale
+    // vom Anker bis 198 m: an der Herde 0,-1 (Anker in Daetert) stand der Leib 177 m fern, jenseits der 100 m des Entlaufens.
     _bestandLeibOrt(t) {
         const LG = AnazhRealm._lebensraumGesetz();
-        const lebt = (x, z) => LG.lebensraum(t.g, this._bodenKlasseAt(x, z), LG.L) > 0;
-        const imRaum = lebt(t.x, t.z);
-        for (let k = 0; k < 64; k++) {
-            const x = t.x + Math.cos(k * 2.39996) * 25 * Math.sqrt(k);
-            const z = t.z + Math.sin(k * 2.39996) * 25 * Math.sqrt(k);
-            if (!this._kreaturGrundFrei(x, z) || (imRaum && !lebt(x, z))) continue;
-            return this._bestandErscheint(x, z, t.g, this._bestandBs(t)) ? { x, z } : null;
-        }
-        return null;
+        const heim = this._bestandHeimMemo(t, null);
+        if (!Number.isFinite(heim.x)) return null;
+        const frei = (x, z) => this._kreaturGrundFrei(x, z) && LG.lebensraum(t.g, this._bodenKlasseAt(x, z), LG.L) > 0;
+        const o = LG.heimOrt(heim.x, heim.z, frei, LG.heim.geburtM, LG.heim.schrittM);
+        if (!o || !this._bestandErscheint(o.x, o.z, t.g, this._bestandBs(t))) return null;
+        return { x: o.x, z: o.z, heim };
     }
     // DARF EIN LEIB DES BESTANDS AN (x, z) ERSCHEINEN? KEIN LEIB ERSCHEINT SICHTBAR: nie im Raum des Spielers
     // (CREATURE_SPAWN_CLEAR_M); bei der Ankunft überall (das Bild ist neu, `_bestandAnkunftTakt`); sonst außer Blick (der Leib als
@@ -3107,7 +3139,8 @@ class AnazhRealm_kreatur_leben {
     // EIN TIER WIRD LEIB: sein Stand kehrt wieder (`_restoreCreatureFromSnapshot` — Gedächtnis, Wunde, Bindung), ein Tier ohne
     // Stand wird gegossen (Seele, Größe); Alter, Anker und Name sind die des Tiers. Die Größe ist die seines Erbes zur Zeit
     // (`_bestandBs`), auch für den Stand: er trug die Größe des Augenblicks, in dem der Leib ging.
-    _bestandLeib(t, x, y, z) {
+    _bestandLeib(t, x, y, z, heim) {
+        heim = heim || this._bestandHeimMemo(t, null); // das Gehege ruft ohne Heim: es ist sein eigenes
         // DIE KENNUNG IST DIE DES TIERS (w28-funktion-welt-2): netId, Los-Nummer (Wander-Kurs, Revier-Ziele, erster Ruhe-Pegel) und
         // Verband (`_kreaturVerbinden`) aus der Adresse des Tiers im Bestand (`t.id`, seit leben-erbe `indId`) über den EINEN Text-Hash
         // (samen-core `samenHash`), nie aus `_creatureNetSeq` (A gegen A an ea7885fb `tier:wesen` anders: je Lauf kamen andere Leiber)
@@ -3131,7 +3164,8 @@ class AnazhRealm_kreatur_leben {
         Object.assign(c.userData, {
             netId,
             alterS: t.alterS,
-            wanderAnchor: { x: t.x, z: t.z },
+            wanderAnchor: { x: heim.x, z: heim.z }, // die Leine hält ihn an seinem Heim (`_bestandLeibOrt`), nie am Anker in der Siedlung
+            _heim: heim,
             name: this._bestandName(t),
         });
         [c.userData._bestand, t.leib, t.snap] = [t, c, null];
@@ -4396,7 +4430,9 @@ AnazhRealm._lebensraumGesetz = function () {
         typeof k.stoerung === "function" &&
         k.HERDE_GESETZ &&
         k.HERDE_GESETZ.gattung &&
-        ["offenheit", "herdeSpanne", "herdeKopf"].every((f) => typeof k[f] === "function")
+        ["offenheit", "herdeSpanne", "herdeKopf", "heimOrt"].every((f) => typeof k[f] === "function") &&
+        k.HEIM_GESETZ &&
+        [k.HEIM_GESETZ.schrittM, k.HEIM_GESETZ.sucheM, k.HEIM_GESETZ.geburtM].every(Number.isFinite)
     ) {
         AnazhRealm._lebensraumMemo = Object.freeze({
             L,
@@ -4416,6 +4452,8 @@ AnazhRealm._lebensraumGesetz = function () {
             offenheit: k.offenheit,
             herdeSpanne: k.herdeSpanne,
             herdeKopf: k.herdeKopf,
+            heim: k.HEIM_GESETZ,
+            heimOrt: k.heimOrt,
         });
         return AnazhRealm._lebensraumMemo;
     }

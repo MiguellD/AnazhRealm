@@ -111,6 +111,88 @@ if (process.argv.includes("--gang")) {
     if (process.argv.includes("--json")) console.log(JSON.stringify(neu.roh, null, 1));
     return void urteilEnde(neu.v.length, `\n❌ ROT — ${neu.v.length} Abweichung(en):\n  ` + neu.v.join("\n  "), "\n✅ GRÜN — jede Art schreitet nach dem Gesetz, der Deckel greift erst, wo das Bein nicht weiter reicht."); // prettier-ignore
 }
+// DAS HEIM DES BESTANDS (`--heim` allein, node, Millisekunden; `--heim --selftest`): das Gesetz tetrapoda `heimOrt` (HEIM_GESETZ)
+// über jede Gattung des Lebensraums und 240 Saaten einer Region mit Siedlung (ein Reich von 60–150 m, Reich des Dorfs 112 m),
+// See und Fluss, Wald und Wiese — der Anker liegt wie im Verzeichnis irgendwo in der Region, jeder zweite im Reich. Das Heim
+// liegt nie im Reich und nie im Wasser und trägt die Gattung; der erste Leib steht binnen der halben Seite (100 m, das Maß des
+// Entlaufens `_bestandEntlaufen`) von ihm. --selftest: der Täter ist die Spirale bis 198 m vom Anker ohne Heim (bis herde1,
+// `_bestandLeibOrt`) — sie gebiert entlaufen und lässt den Anker in der Siedlung → ROT beim Namen.
+if (process.argv.includes("--heim")) {
+    require("../planet-core.js");
+    require("../tetrapoda-core.js");
+    const TC = globalThis.__tetrapodaCore,
+        L = TC.LEBENSRAUM_GESETZ,
+        H = TC.HEIM_GESETZ;
+    const S = TC.BESTAND_GESETZ.revierM * Math.sqrt(Math.PI),
+        halb = S / 2;
+    const zug = (s) => () => ((s = (Math.imul(s ^ (s >>> 15), 2246822519) + 0x9e3779b9) | 0), (s >>> 0) / 4294967296);
+    const welt = (saat) => {
+        const u = zug(saat * 7919 + 13);
+        const ort = { x: u() * S, z: u() * S, r: 60 + 90 * u() };
+        const see = { x: u() * S, z: u() * S, r: 30 + 50 * u() };
+        const fluss = { z: (u() - 0.5) * 3 * S, b: 6 + 10 * u() };
+        const ph = u() * 6.283;
+        const sd = (x, z) => 0.5 + 0.45 * Math.sin(x / 70 + ph) * Math.cos(z / 90 - ph);
+        const reich = (x, z) => Math.hypot(x - ort.x, z - ort.z) <= ort.r;
+        const land = (x, z) => Math.hypot(x - see.x, z - see.z) > see.r && Math.abs(z - fluss.z) > fluss.b;
+        const klasse = (x, z) => TC.bodenKlasse(Math.max(0, Math.abs(z - fluss.z) - fluss.b), 0, sd(x, z), L);
+        // der Anker des Gesetzes fragt nur die Saat: jeder zweite liegt im Reich des Orts
+        const a = u() < 0.5 ? { x: ort.x + (u() - 0.5) * ort.r, z: ort.z + (u() - 0.5) * ort.r } : { x: u() * S, z: u() * S };
+        return { reich, land, klasse, a };
+    };
+    const urteil = (alt) => {
+        const v = [],
+            z = { tiere: 0, ankerReich: 0, heimReich: 0, heimWasser: 0, ohneHeim: 0, entlaufen: 0, fernMax: 0 };
+        for (const g of Object.keys(L.gattung))
+            for (let saat = 1; saat <= 240; saat++) {
+                const W = welt(saat);
+                const lebt = (x, z) => TC.lebensraum(g, W.klasse(x, z), L) > 0;
+                const gilt = (x, z) => W.land(x, z) && !W.reich(x, z) && lebt(x, z);
+                z.tiere++;
+                if (W.reich(W.a.x, W.a.z)) z.ankerReich++;
+                let heim, leib;
+                if (alt) {
+                    // der Täter: das Heim ist der Anker, der Leib am ersten freien Punkt der Spirale 25 m × √k (k < 64) um ihn
+                    heim = W.a;
+                    const imRaum = lebt(W.a.x, W.a.z);
+                    for (let k = 0; k < 64 && !leib; k++) {
+                        const [x, zz] = [W.a.x + Math.cos(k * 2.39996) * 25 * Math.sqrt(k), W.a.z + Math.sin(k * 2.39996) * 25 * Math.sqrt(k)]; // prettier-ignore
+                        if (W.land(x, zz) && !W.reich(x, zz) && (!imRaum || lebt(x, zz))) leib = { x, z: zz };
+                    }
+                } else {
+                    heim = TC.heimOrt(W.a.x, W.a.z, gilt, H.sucheM, H.schrittM);
+                    leib = heim && TC.heimOrt(heim.x, heim.z, gilt, H.geburtM, H.schrittM);
+                }
+                if (!heim) {
+                    z.ohneHeim++;
+                    continue;
+                }
+                if (W.reich(heim.x, heim.z)) z.heimReich++;
+                if (!W.land(heim.x, heim.z)) z.heimWasser++;
+                if (!leib) continue;
+                const d = Math.hypot(leib.x - heim.x, leib.z - heim.z);
+                z.fernMax = Math.max(z.fernMax, d);
+                if (d > halb) z.entlaufen++;
+            }
+        if (z.heimReich) v.push(`${z.heimReich} von ${z.tiere} Heimen im Reich eines Orts — Täter: das Heim ist der Anker des Gesetzes`); // prettier-ignore
+        if (z.heimWasser) v.push(`${z.heimWasser} von ${z.tiere} Heimen im Wasser`);
+        if (z.entlaufen) v.push(`${z.entlaufen} von ${z.tiere} Leibern entlaufen geboren (fernster ${z.fernMax.toFixed(0)} m > ${halb.toFixed(0)} m) — Täter: die Spirale bis 198 m vom Anker`); // prettier-ignore
+        return { v, z };
+    };
+    const t0 = Date.now();
+    const neu = urteil(false),
+        alt = urteil(true);
+    if (SELBSTTEST) {
+        console.log("=== SELBST-TEST: die Heim-Linse feuert an der Spirale vom Anker ohne Heim ===");
+        for (const s of alt.v) console.log("  [Selbsttest] ❌ " + s);
+        const muss = [/Heimen im Reich eines Orts/, /Leibern entlaufen geboren/];
+        const fehlt = muss.filter((m) => !alt.v.some((s) => m.test(s)));
+        return void urteilEnde(fehlt.length, `\n❌ SELBST-TEST ROT — der Täter geht unerkannt durch (${fehlt.join(" · ")}).`, "\n✅ SELBST-TEST GRÜN — der Anker als Heim fällt beim Namen."); // prettier-ignore
+    }
+    console.log(`=== DAS HEIM DES BESTANDS: ${Object.keys(L.gattung).length} Gattungen × 240 Saaten, Anker → Heim → Leib (${Date.now() - t0} ms) ===`); // prettier-ignore
+    for (const k of Object.keys(neu.z)) console.log(`  ${k}: ${+alt.z[k].toFixed(1)} → ${+neu.z[k].toFixed(1)}`);
+    return void urteilEnde(neu.v.length, `\n❌ ROT — ${neu.v.length} Abweichung(en):\n  ` + neu.v.join("\n  "), "\n✅ GRÜN — jedes Heim liegt auf freiem Grund im Lebensraum, jeder Leib wird zu Hause geboren."); // prettier-ignore
+}
 
 const NUR_ART = process.argv.indexOf("--art"); // Hand-Lauf einer Art: --art deer
 const ARTEN = NUR_ART > 0 ? [process.argv[NUR_ART + 1]] : ["wolf", "fox", "bear", "deer"];
