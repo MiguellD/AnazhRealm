@@ -1,0 +1,54 @@
+{
+ "leiter": "mensch.kopplung.kreislauf",
+ "sprosse": 1,
+ "sha": "d879ecb1de138fadeb554c0400477db295dfd178",
+ "gelandet": true,
+ "datum": "2026-12-08T08:57:49.292Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "4209202968",
+  "saat": "anazh-realm-seed",
+  "stunde": "13:34",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "mahl_feld_pct": 99.44
+  },
+  "soll": [
+   {
+    "wort": "mahl_feld_pct",
+    "richtung": "≥",
+    "soll": 90,
+    "einheit": "%"
+   }
+  ],
+  "richter": "6ee0a8248098",
+  "wort": "plan/worte.json",
+  "wo": "4209202968",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 12,
+  "orte": 2,
+  "zeile": "GRÜN mensch.kopplung.kreislauf S1: mahl_feld_pct 99.44 (≥ 90) · am Ort 4209202968",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 900031 buch · lesen",
+  "fenster": {
+   "bild_p95_ms": 22.02,
+   "bild_max_ms": 74.96,
+   "bilder": 3843,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 900031 buch · lesen"
+   ],
+   "vram_mb": 289.2,
+   "heap_mb": 753.3
+  }
+ }
+}
