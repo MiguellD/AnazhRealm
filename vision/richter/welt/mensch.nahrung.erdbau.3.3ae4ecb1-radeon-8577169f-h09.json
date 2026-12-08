@@ -1,0 +1,62 @@
+{
+ "leiter": "mensch.nahrung.erdbau",
+ "sprosse": 3,
+ "sha": "3ae4ecb1c2b952762204d553929b12b51f52ad3f",
+ "gelandet": true,
+ "datum": "2026-12-08T13:04:30.267Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "4014218534",
+  "saat": "anazh-realm-seed",
+  "stunde": "09:11",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "terrassen_ueber_schwelle_pct": 100
+  },
+  "soll": [
+   {
+    "wort": "terrassen_ueber_schwelle_pct",
+    "richtung": "≥",
+    "soll": 80,
+    "einheit": "%"
+   }
+  ],
+  "richter": "c64248d60c6f",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "4014218534",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 9,
+  "orte": 11,
+  "zeile": "GRÜN mensch.nahrung.erdbau S3: terrassen_ueber_schwelle_pct 100 (≥ 80) · am Ort 4014218534",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: wald 3402, spiegel 8, blende 32, spielZeit 7617 s)",
+  "fenster": {
+   "bild_p95_ms": 150.71,
+   "bild_max_ms": 11232.6,
+   "bilder": 846,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: wald 3402, spiegel 8, blende 32, spielZeit 7617 s)",
+   "brach": [
+    "Welt steht nicht (offen: wald 3402, spiegel 8, blende 32, spielZeit 7617 s)",
+    "der Ring trägt nur 58.1 s (der Ring ist voll)",
+    "Akt 900033 schnee3 · lesen",
+    "Akt 900031 buch · lesen",
+    "Akt 2638 schnee3 · tausch stamm/bild-himmel.js"
+   ],
+   "vram_mb": 405.5,
+   "heap_mb": 971.2
+  }
+ }
+}
