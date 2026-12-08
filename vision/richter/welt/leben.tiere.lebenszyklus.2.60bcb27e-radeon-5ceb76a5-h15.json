@@ -1,0 +1,61 @@
+{
+ "leiter": "leben.tiere.lebenszyklus",
+ "sprosse": 2,
+ "sha": "60bcb27ec8c1ec70f84297758e5bcdd43bc1ab56",
+ "gelandet": true,
+ "datum": "2026-12-08T14:00:48.532Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "deer bestand -8,-2",
+  "saat": "anazh-realm-seed",
+  "stunde": "15:02",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "jungtiere_pct": 4.35
+  },
+  "soll": [
+   {
+    "wort": "jungtiere_pct",
+    "richtung": "≥",
+    "soll": 10,
+    "einheit": "%"
+   }
+  ],
+  "richter": "8e7e27c6293d",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Bildpaar Kitz/Hirsch Panel ≥ 0,7"
+  ],
+  "wo": "deer bestand -8,-2",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "stunde": 15,
+  "orte": 6,
+  "zeile": "ROT leben.tiere.lebenszyklus S2: jungtiere_pct 4.35 (≥ 10) · am Ort deer bestand -8,-2 · das Soll des Buchs reißt: jungtiere_pct 4.35 % (≥ 10) · Akt 2528 schnee1",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: wald 284, horizont 27, auge 1049, wesen 11, spielZeit 10844 s)",
+  "fenster": {
+   "bild_p95_ms": 519.22,
+   "bild_max_ms": 862.07,
+   "bilder": 119,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: wald 284, horizont 27, auge 1049, wesen 11, spielZeit 10844 s)",
+   "brach": [
+    "Welt steht nicht (offen: wald 284, horizont 27, auge 1049, wesen 11, spielZeit 10844 s)",
+    "Akt 900197 buch · lesen",
+    "Akt 900191 schnee4 · lesen",
+    "Akt 2681 meister · schirm"
+   ],
+   "vram_mb": 319.4,
+   "heap_mb": 1063.2
+  }
+ }
+}
