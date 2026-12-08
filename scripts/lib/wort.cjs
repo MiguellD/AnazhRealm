@@ -244,8 +244,13 @@ function verkuendung(autor, kopf, d, geraete) {
 // `data` auf 65 536 Zeichen → ein Stück ≤ RAUM_RUF.stueckZ
 // `evalNamen` (tuer1 8.12.): ein `/eval` reist nur unter einem dieser Namen und OHNE Code — der Wächter dort baut den Code selbst
 // (`blick-spieler`: der Frame des Spielers, werkbank.cjs BLICK_SPIELER); ein fremder Code läuft nie an einer fremden Welt
-const RAUM_RUF = Object.freeze({ stueckZ: 48000, quittungMs: 15000, dateiMax: 12 * 1024 * 1024, wege: Object.freeze(["/akt", "/status", "/bild", "/schau", "/tausch", "/schirm", "/lesen", "/eval"]), evalNamen: Object.freeze(["blick-spieler"]) }); // prettier-ignore
-const rufReist = (weg, last) => RAUM_RUF.wege.includes(weg) && (weg !== "/eval" || RAUM_RUF.evalNamen.includes(last && last.name));
+// `/befehl` (tuer2 8.12.; Koordinator: „ein Ruf, der JEDEN Werkbank-Befehl an der OMEN ausführt“): DER WÄCHTER FÜHRT EINEN BEFEHL DER
+// WERKBANK AN SEINEM GERÄT AUS — `{ argv }` geht nie an die Tür; der Wächter dort startet `werkbank.cjs <argv>` aus SEINEM Baum (der Code
+// der Linie, außerhalb jeder Sitzung, unter dem Namen des Rufers, an seiner Tür) und antwortet mit Ausgang, Ausgabe und Fehlern
+// (werkbank.cjs `wacheBefehl`). `dienste`: Befehle, die einen Dienst des Geräts starten, führt nur sein Wecker aus (`erwachen`), nie ein
+// Ruf. Ein Wächter älteren Codes weist den Weg beim Namen ab, nie still
+const RAUM_RUF = Object.freeze({ stueckZ: 48000, quittungMs: 15000, dateiMax: 12 * 1024 * 1024, wege: Object.freeze(["/akt", "/status", "/bild", "/schau", "/tausch", "/schirm", "/lesen", "/eval"]), befehl: "/befehl", dienste: Object.freeze(["start", "folge", "buch", "nerv", "wache", "reload", "erwachen"]), evalNamen: Object.freeze(["blick-spieler"]) }); // prettier-ignore
+const rufReist = (weg, last) => (RAUM_RUF.wege.includes(weg) || weg === RAUM_RUF.befehl) && (weg !== "/eval" || RAUM_RUF.evalNamen.includes(last && last.name));
 // DER TAUSCH REIST ALS ÄNDERUNG (tuer1 8.12.; Schöpfer: „das es für den macher so ist als obs auf der radeon wäre, nicht träger ist“):
 // die Tür dort trägt die Blobs der Linie schon (ihre Folge zieht sie) — über den Raum geht je Datei nur die Kennung der Basis, die
 // Kennung des Ergebnisses und die Hunks dazwischen; der Wächter dort setzt den Text aus seinem Blob zusammen und prüft die Kennung des
@@ -385,7 +390,7 @@ async function raumRuf(r) {
     return raumRufEinmal(r);
 }
 function raumRufEinmal({ broker, host, weg, nutzlast, autor, baum, ablage }) {
-    if (!rufReist(weg, nutzlast)) return Promise.reject(new Error(`--geraet ${host}: der Griff ${weg}${weg === "/eval" ? ` „${(nutzlast && nutzlast.name) || ""}“` : ""} reist nicht über den Raum (nur ${RAUM_RUF.wege.join(" ")}; /eval nur als ${RAUM_RUF.evalNamen.join(", ")})`)); // prettier-ignore
+    if (!rufReist(weg, nutzlast)) return Promise.reject(new Error(`--geraet ${host}: der Griff ${weg}${weg === "/eval" ? ` „${(nutzlast && nutzlast.name) || ""}“` : ""} reist nicht über den Raum (nur ${[...RAUM_RUF.wege, RAUM_RUF.befehl].join(" ")}; /eval nur als ${RAUM_RUF.evalNamen.join(", ")})`)); // prettier-ignore
     const id = crypto.randomBytes(6).toString("hex");
     const ich = `ruf-${geraetHier().slice(0, 20)}-${process.pid}-${id.slice(0, 4)}`;
     // der Ort am Gerät des RUFERS — die fremde Tür wählt ihren; am `/tausch` ist `datei` das BUCH (tuer1: bis hier fiel es hier heraus,

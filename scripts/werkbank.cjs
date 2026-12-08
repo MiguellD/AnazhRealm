@@ -2034,12 +2034,48 @@ async function starte() {
     // jeder Ladung (Tür, Folge, die Seite selbst, ihre Fäden), solange die Linie die Datei nicht bewegt. datei → { text, blob, amKopf, autor, nr, baum, grund, seit }
     const kaltFracht = new Map();
     const seiten = statikServer({ wandle: kaltFrachtWandle(kaltFracht, (d) => gitKennung(`HEAD:${d}`) || null) });
+    // DIE TÜR WARTET AUF IHRE SEITE (tuer2 8.12.; Radeon 15:39:41: der save-server :4396 starb mit dem Chrome der Welt, drei Heilungen
+    // fielen binnen 44 s an „net::ERR_CONNECTION_REFUSED at http://localhost:4396“, die Welt lag 7 min tot, bis die Hand sie kalt
+    // startete — der Wecker hob den Server erst 15:44:58): der save-server ist die Abhängigkeit der echten Tür (systemd `Requires=` +
+    // `After=`) — Start und jede Heilung fragen ihn zuerst; schweigt er an einem Port DIESES Geräts, hebt die Tür ihn aus ihrem Baum
+    // (dieselbe Grenze wie der Wecker, `hebungDarf` über `erwachen-hebungen.json`: 3 je 10 min) und wartet gezählte Blicke, bis er
+    // bereit ist. Band: Kubernetes readinessProbe — kein Verkehr vor bereit, Vorgabe periodSeconds 10 × failureThreshold 3 = 30 s;
+    // hier 120 Blicke à 500 ms = 60 s. → null (er war da) · die Zeile (er kam) · wirft beim Namen (er kam nicht)
+    async function seiteBereit() {
+        if (!ECHT) return null;
+        const url = echtSeite();
+        const da = () => new Promise((r) => http.get(url + "/", { agent: false, timeout: 2000 }, (res) => (res.resume(), r(res.statusCode === 200))).on("error", () => r(false)).on("timeout", function () { this.destroy(); r(false); })); // prettier-ignore
+        if (await da()) return null;
+        const t0 = Date.now();
+        const m = /^https?:\/\/(?:localhost|127\.0\.0\.1)(?::(\d+))?$/.exec(url);
+        const sPort = m ? Number(m[1] || 80) : 0;
+        let gehoben = null;
+        if (sPort && fs.existsSync(path.join(root, "save-server.js"))) {
+            const ER = require("./lib/erwachen.cjs");
+            const hebFile = ablage("erwachen-hebungen.json");
+            let heb = {};
+            try {
+                heb = JSON.parse(fs.readFileSync(hebFile, "utf8"));
+            } catch {}
+            const name = `save :${sPort}`;
+            const d = ER.hebungDarf(heb[name], t0);
+            if (d.darf) {
+                heb[name] = [...(heb[name] || []).filter((t) => t0 - t < ER.ERWACHEN.fensterMs), t0];
+                fs.mkdirSync(path.dirname(hebFile), { recursive: true });
+                fs.writeFileSync(hebFile, JSON.stringify(heb));
+                gehoben = ER.dienstStarten({ datei: path.join(root, "save-server.js"), argv: [], cwd: root, env: { PORT: String(sPort) }, log: ablage(`save-${sPort}.log`) }).pid; // prettier-ignore
+            } else gehoben = `nicht gehoben (${d.n}-mal binnen 10 min, der Wecker hält ihn)`;
+        }
+        for (let n = 1; n <= 120; n++) {
+            await sleep(500);
+            if (await da()) return `der save-server ${url} schwieg — ${typeof gehoben === "number" ? `die Tür hob ihn (Prozess ${gehoben}, außerhalb jeder Sitzung)` : "er kam wieder"}, bereit nach ${((Date.now() - t0) / 1000).toFixed(1)} s`; // prettier-ignore
+        }
+        throw new Error(`der save-server ${url} antwortet nicht binnen 60 s (${typeof gehoben === "number" ? `gehoben als Prozess ${gehoben}, Log ${ablage(`save-${sPort}.log`)}` : gehoben || "ein fremdes Gerät, die Tür hebt ihn nicht"})`); // prettier-ignore
+    }
     if (ECHT) {
-        // Der Flugschreiber schreibt nur vom save-server-Ursprung (isSaveServerHost) — ohne ihn kein Echt-Lauf.
-        const da = await new Promise((r) =>
-            http.get(echtSeite() + "/", (res) => (res.resume(), r(res.statusCode === 200))).on("error", () => r(false))
-        );
-        if (!da) throw new Error(`--echt braucht den save-server auf ${echtSeite()} (npm start)`);
+        // Der Flugschreiber schreibt nur vom save-server-Ursprung (isSaveServerHost) — ohne ihn kein Echt-Lauf; schweigt er, wartet der Start
+        const sw = await seiteBereit();
+        if (sw) console.log(`[start] ${sw}`);
     } else if (!UEBERGABE) await seiten.lausche(SEITEN_PORT); // die Übergabe lauscht erst, wenn die alte Tür ging (unten)
     // DIE ÜBERGABE: das Profil des lebenden Browsers nennt die alte Tür (`/status` · `boot.profil`) — die erste Geburt übernimmt ihn
     let uebernimm = null;
@@ -2719,6 +2755,26 @@ async function starte() {
     // eigen, nie der Herzschlag (er ruht, solange ein Akt die Tür hält, und eine hängende Heilung IST ein Akt)
     const treppeSperre = { an: null, los: null };
     const treppeBlick = { offen: null };
+    // STUFE 2 — DER NEUSTART DER TÜR (EIN Weg für die Treppe, die dritte gefallene Heilung und die tote Tür, die `uebergabe` ruft, tuer2):
+    // die Tür startet ihren Nachfolger mit IHREM Aufruf (der Code ihres Baums, `tuerUebergeben` ohne Übergabe) und geht — ihr Schein endet
+    // mit der Stufe (der Nachfolger liest sie, `treppeVomSchein`: fällt auch er, sperrt Stufe 3), ihr Browser stirbt mit ihr (welt-boot
+    // `anhaengen`). Der Wächter hängt nie an der Folge: auch eine Tür ohne `folge --lebt` kommt so zurück (der Schein nennt den
+    // Nachfolger, BEVOR er seinen eigenen schreibt — keine Folge liest dazwischen einen toten Prozess)
+    const tuerNeustart = async (text, autor) => {
+        heil.ende = true;
+        treppe.stufe = Math.max(treppe.stufe, 2);
+        seiten.close();
+        try {
+            steuer.close(); // vor dem Lauschen (Stufe 2 im ersten Laden) steht sie noch nicht
+        } catch {}
+        await Promise.race([browser.close().catch(() => {}), sleep(5000)]);
+        // der Nachfolger außerhalb jeder Sitzung (scripts/lib/erwachen.cjs `dienstStarten`)
+        const kind = require("./lib/erwachen.cjs").dienstStarten({ datei: boot.aufruf.datei, argv: boot.aufruf.argv.filter((x) => x !== "--uebergabe"), cwd: path.resolve(path.dirname(boot.aufruf.datei), ".."), env: { WERKBANK_AUTOR: autor, ...(heil.ort ? { WERKBANK_LADE_ORT: JSON.stringify({ ort: heil.ort, blick: heil.blick }) } : {}) }, log: ablage(`tuer-${PORT}.log`) }); // prettier-ignore
+        treppe.nachfolger = kind.pid;
+        tod(`NEUSTART DER TÜR: ${text} — Nachfolger Prozess ${kind.pid} mit dem Code ihres Baums`);
+        if (tuerSchein) tuerSchein.ende(`${text} — Nachfolger Prozess ${kind.pid}`);
+        process.exit(TREPPE_NEU);
+    };
     const treppeTakt = async () => {
         if (treppe.laeuft || heil.ende || !page || OHNE_WELT || (UEBERGABE && !heil.bereit)) return;
         // DIE UHR RUHT UNTER EINEM AKT, der den Loop gewollt hält (nie ein Umzug: er treibt die Ankunft selbst) — die Frist wartet mit
@@ -2762,21 +2818,7 @@ async function starte() {
                 if (treppeSperre.los) treppeSperre.los();
                 return;
             }
-            // STUFE 2: die Tür startet ihren Nachfolger mit IHREM Aufruf (der Code ihres Baums, `tuerUebergeben` ohne Übergabe) und
-            // geht — ihr Schein endet mit der Stufe (der Nachfolger liest sie), ihr Browser stirbt mit ihr (welt-boot `anhaengen`).
-            // Der Wächter hängt nie an der Folge: auch eine Tür ohne `folge --lebt` kommt so zurück
-            // (der Schein nennt den Nachfolger, BEVOR er seinen eigenen schreibt — keine Folge liest dazwischen einen toten Prozess)
-            heil.ende = true;
-            seiten.close();
-            try {
-                steuer.close(); // vor dem Lauschen (Stufe 2 im ersten Laden) steht sie noch nicht
-            } catch {}
-            await Promise.race([browser.close().catch(() => {}), sleep(5000)]);
-            // der Nachfolger außerhalb jeder Sitzung (scripts/lib/erwachen.cjs `dienstStarten`)
-            const kind = require("./lib/erwachen.cjs").dienstStarten({ datei: boot.aufruf.datei, argv: boot.aufruf.argv.filter((x) => x !== "--uebergabe"), cwd: path.resolve(path.dirname(boot.aufruf.datei), ".."), env: { WERKBANK_AUTOR: "treppe", ...(heil.ort ? { WERKBANK_LADE_ORT: JSON.stringify({ ort: heil.ort, blick: heil.blick }) } : {}) }, log: ablage(`tuer-${PORT}.log`) }); // prettier-ignore
-            treppe.nachfolger = kind.pid;
-            if (tuerSchein) tuerSchein.ende(`${T.text} — Nachfolger Prozess ${kind.pid}`);
-            process.exit(TREPPE_NEU);
+            await tuerNeustart(T.text, "treppe");
         } finally {
             treppe.laeuft = false;
         }
@@ -5153,6 +5195,9 @@ async function starte() {
         await drin;
         let fiel = null;
         try {
+            // die Heilung lädt erst, wenn ihr save-server antwortet (`seiteBereit`: wartet, hebt ihn, nennt ihn beim Namen)
+            const sw = await seiteBereit();
+            if (sw) tod(`HEILUNG ${heil.n}: ${sw}`);
             if (neu) {
                 await browser.close().catch(() => {});
                 if (SERIE) serieOhneWiederkehr(profil);
@@ -5182,7 +5227,13 @@ async function starte() {
             tuerAus(akt);
         }
         if (!fiel) return (heil.tot = null);
-        if (versuch >= 3) return void tod((heil.tot = `DIE WELT IST TOT: drei Heilungen fielen (zuletzt ${fiel}) — die Werkbank braucht die Hand`)); // prettier-ignore
+        // DREI HEILUNGEN FIELEN → DIE TÜR STARTET NEU (tuer2; Radeon 8.12. 15:40:25 stand hier „die Werkbank braucht die Hand“, die Welt
+        // lag 7 min tot, bis der Koordinator sie stoppte und kalt startete): die Grenze der Wiederholung reicht den Fehler eine Stufe
+        // hinauf, wie ein Supervisor, der seine Intensität überschreitet (Erlang/OTP sup_princ: Vorgabe 1 Neustart je 5 s, darüber endet
+        // er und sein Eltern-Supervisor entscheidet) — hier Stufe 2 der Treppe (`tuerNeustart`); fiel schon der Neustart, sperrt die Tür
+        // laut (Stufe 3), und `uebergabe` startet sie neu, wenn ihr Baum neuen Code trägt
+        if (versuch >= 3 && treppe.stufe < 2) return void (await tuerNeustart(`DREI HEILUNGEN FIELEN (zuletzt ${fiel})`, "heilung"));
+        if (versuch >= 3) return void tod((heil.tot = `DIE WELT IST TOT: drei Heilungen fielen auch nach dem Neustart der Tür (zuletzt ${fiel}) — \`uebergabe\` startet sie mit dem Code ihres Baums neu`)); // prettier-ignore
         setTimeout(() => void heilen(grund, { browser: true }, versuch + 1), HEIL_PAUSE_MS).unref();
     }
     // DER HERZSCHLAG DER TÜR (fluss 8, `bildUrteil`): je `BILD_PULS.alleMs` EIN Lese-Wert der Seite (nie ein Akt, nie ein Pixel); ist das
@@ -5383,6 +5434,18 @@ async function starte() {
                 tuer.nachreich.set(baum, { ...b, id, seit: Date.now() });
                 nachreichLauf(tuer.nachreich, baum, id).catch((e) => console.log(`[nachreich] ${b.was} (${baum}) warf: ${fehlerText(e).split("\n")[0]}`)); // prettier-ignore
                 return send({ nachreich: id });
+            }
+            // DIE TOTE TÜR NENNT IHREN AUFRUF UND STARTET NEU (tuer2; Radeon 8.12. 15:47: die tote Tür sperrte auch `/status`, `uebergabe`
+            // fiel an „nennt keinen Aufruf“, der Koordinator stoppte sie und startete sie von Hand): `/status` trägt an der toten Tür
+            // `boot` (ihr Aufruf), ohne die tote Seite zu fragen; `/neustart` nimmt Stufe 2 der Treppe (`tuerNeustart`) — NUR an einer
+            // toten Tür (eine lebende übergibt sich mit ihrem Browser). Die Antwort nennt Log und Schein, an denen der Rufer die Ankunft liest
+            if (heil.tot && req.url === "/status") return send({ tot: heil.tot, boot: Object.assign({ art: bootArt() }, boot) });
+            if (req.url === "/neustart") {
+                if (!heil.tot) return send({ fehler: `/neustart: die Tür :${PORT} lebt — sie übergibt sich (\`uebergabe\`), neu startet nur eine tote` }); // prettier-ignore
+                const log = ablage(`tuer-${PORT}.log`);
+                const wer = String(req.headers["x-autor"] || "unbenannt").slice(0, 40);
+                res.on("finish", () => void tuerNeustart(`die tote Tür startet neu auf Ruf von ${wer} (${String(heil.tot).slice(0, 160)})`, "uebergabe").catch((e) => tod(`NEUSTART fiel: ${fehlerText(e).split("\n")[0]}`))); // prettier-ignore
+                return send({ neustart: true, log, ab: fs.existsSync(log) ? fs.statSync(log).size : 0, schein: ablage(`tuer-${PORT}-letzte.json`) }); // prettier-ignore
             }
             // ein freier Ruf an die Seite, während sie neu entsteht (oder tot steht), fällt laut mit dem Grund — nie ein Wurf der toten Seite
             if ((heil.an || heil.tot) && req.url !== "/stop" && TUER_FREI.has(req.url)) return send({ fehler: heil.an ? `DIE WELT HEILT seit ${heiltBild().seitS} s — ${heil.an.grund}` : heil.tot, heilt: heiltBild() }); // prettier-ignore
@@ -13941,6 +14004,7 @@ async function folgeBefehl() {
             const nie = await tuerFreiAbwarten(() => {}, 300, async () => ({ halter: { nr: 5, autor: "x", was: "bild" }, reihe: [] })).then(() => "frei", (e) => e.message); // prettier-ignore
             if (!/blieb \d+ s belegt \(Akt 5: x · bild\) — kein Kind entstand/.test(nie)) f.push(`tuerFreiAbwarten an belegter Tür: ${nie}`);
             if (!/^[0-9a-f]{12}$/.test(werkzeugStempel())) f.push(`werkzeugStempel: ${werkzeugStempel()}`);
+            f.push(...wacheBefehlSelbsttest());
             // wer den Umzug hält: die Schleife, das Offene ohne die Nullen, der letzte Bruch der Ruhe
             const h1 = umzugHalter({ chunks: 4, foundry: 0, dorf: 27, huellen: 3 }, { name: "Messort hochhaus-dach: das Dach bei 122 m", n: 8400 }, { grund: "Fege-Takt strom" }); // prettier-ignore
             const h2 = umzugHalter({ chunks: 0 }, null, null);
@@ -14891,12 +14955,39 @@ async function raumDa(sag, broker = werkBroker()) {
         if (aus != null || n > 120) throw new Error(`der Signal-Dienst :${port} ist tot und kam nicht wieder (${aus != null ? aus : "30 s ohne „lauscht“"}): ${neu.trim().split("\n").slice(-2).join(" | ").slice(0, 300)}`); // prettier-ignore
     }
 }
-async function tuerUebergeben(sag = (z) => console.log(z)) {
-    const s = await rufe("/status").catch((e) => ({ fehler: e.message }));
+// DIE ÜBERGABE STARTET AM GERÄT DER TÜR (tuer2 8.12.; `uebergabe --geraet omen` fiel an „Win32_Process.Create fiel“: `/status` reiste
+// über den Raum, der Nachfolger aber startete HIER mit dem Pfad der OMEN, D:\omen\wt\offen): antwortet die Tür über den Raum (`fern`),
+// ist die Übergabe EIN Befehl am Gerät der Tür (`dortBefehl` → `/befehl uebergabe` an seinen Wächter, der sie dort mit dem Code seines
+// Baums fährt); ein Wächter älteren Codes weist den Weg beim Namen ab. Eine TOTE Tür (`/status` trägt `tot`) übergibt keinen Browser: sie
+// startet ihren Nachfolger selbst (`/neustart`, Stufe 2 der Treppe) — der Rufer liest dessen „bereit“ in ihrem Log
+async function tuerUebergeben(sag = (z) => console.log(z), { port = PORT } = {}) {
+    const ruf = (weg, last) => werkbankRuf(port, weg, last);
+    const s = await ruf("/status").catch((e) => ({ fehler: e.message }));
+    if (s.fern) {
+        const b = await dortBefehl(["uebergabe"], ruf);
+        const letzt = (t) => t.trim().split("\n").filter(Boolean).slice(-3).join(" | ").slice(0, 400);
+        if (b.code !== 0) throw new Absage(`die Übergabe an ${s.fern.geraet} fiel dort (Ausgang ${b.code} nach ${Math.round(b.ms / 1000)} s): ${letzt(b.err) || letzt(b.aus)}`, { hilfe: "" }); // prettier-ignore
+        return `${letzt(b.aus).split(" | ").pop()} — an ${s.fern.geraet}, gefahren von dessen Wächter in ${Math.round(b.ms / 1000)} s`;
+    }
     const auf = s.boot && s.boot.aufruf;
-    if (!auf || !s.boot.abgeloest) throw new Error(`die Tür :${PORT} ${auf ? "trägt ihren Browser als Kind (er stürbe mit ihr)" : `nennt keinen Aufruf (${String(s.fehler || "ihr Code ist älter als die Übergabe").slice(0, 160)})`} — sie übernimmt neuen Code erst nach EINEM Neustart mit diesem`); // prettier-ignore
-    const wartete = await tuerFreiAbwarten(sag);
-    const log = ablage(`tuer-${PORT}.log`);
+    if (auf && s.tot) {
+        sag(`die Tür :${port} ist tot (${String(s.tot).slice(0, 160)}) — sie startet ihren Nachfolger mit dem Code ihres Baums selbst`);
+        const t0 = Date.now();
+        const n0 = await ruf("/neustart", {});
+        if (!n0 || !n0.neustart) throw new Absage(`die tote Tür :${port} nahm den Neustart nicht: ${String((n0 && n0.fehler) || JSON.stringify(n0)).slice(0, 300)}`, { hilfe: "" }); // prettier-ignore
+        // gezählte Blicke à 250 ms bis „bereit“, höchstens die Frist einer Ladung ohne Gedächtnis (TREPPE.ohneMs, 600 s)
+        let nach = null;
+        for (let n = 0; ; n++, await sleep(250)) {
+            const neu = fs.existsSync(n0.log) ? fs.readFileSync(n0.log).subarray(n0.ab).toString("utf8") : "";
+            if (/^WERKBANK bereit/m.test(neu)) return `die tote Tür :${port} lebt wieder nach ${Math.round((Date.now() - t0) / 1000)} s (Nachfolger Prozess ${nach || "?"}, Log ${n0.log})`; // prettier-ignore
+            if (n % 8 === 7) nach = (() => { try { return JSON.parse(fs.readFileSync(n0.schein, "utf8")).treppe.nachfolger; } catch { return nach; } })(); // prettier-ignore
+            const aus = n % 8 === 7 && nach && !folgeHueterLebt(nach) ? "sein Prozess endete" : null;
+            if (aus || n * 250 > TREPPE.ohneMs) throw new Absage(`der Neustart der toten Tür :${port} fiel (${aus || `${TREPPE.ohneMs / 1000} s ohne „bereit“`}): ${neu.trim().split("\n").slice(-3).join(" | ").slice(0, 400)}${nach ? ` · ${berichtVon(nach)}` : ""}`, { hilfe: "" }); // prettier-ignore
+        }
+    }
+    if (!auf || !s.boot.abgeloest) throw new Error(`die Tür :${port} ${auf ? "trägt ihren Browser als Kind (er stürbe mit ihr)" : `nennt keinen Aufruf (${String(s.fehler || "ihr Code ist älter als die Übergabe").slice(0, 160)})`} — sie übernimmt neuen Code erst nach EINEM Neustart mit diesem`); // prettier-ignore
+    const wartete = await tuerFreiAbwarten(sag, undefined, () => ruf("/akt"));
+    const log = ablage(`tuer-${port}.log`);
     fs.mkdirSync(path.dirname(log), { recursive: true });
     const ab = fs.existsSync(log) ? fs.statSync(log).size : 0;
     const ER = require("./lib/erwachen.cjs");
@@ -14906,8 +14997,48 @@ async function tuerUebergeben(sag = (z) => console.log(z)) {
         const tot = n % 4 === 3 && !ER.lebt(kind.pid) ? "sein Prozess endete" : null;
         const z = /^WERKBANK ÜBERNAHM.*$/m.exec(neu);
         if (z) return `${z[0]} (Prozess ${kind.pid}, Log ${path.relative(root, log)}${wartete > 1000 ? `, wartete ${Math.round(wartete / 1000)} s auf die freie Tür` : ""})`; // prettier-ignore
-        if (tot != null || n > 720) throw new Absage(`die Übergabe der Tür :${PORT} fiel, die Tür bleibt bei ihrem Halter (${tot != null ? tot : "180 s ohne Übernahme"}): ${neu.trim().split("\n").slice(-3).join(" | ").slice(0, 400)} · ${berichtVon(kind.pid)}`); // prettier-ignore
+        if (tot != null || n > 720) throw new Absage(`die Übergabe der Tür :${port} fiel, die Tür bleibt bei ihrem Halter (${tot != null ? tot : "180 s ohne Übernahme"}): ${neu.trim().split("\n").slice(-3).join(" | ").slice(0, 400)} · ${berichtVon(kind.pid)}`); // prettier-ignore
     }
+}
+// DER WÄCHTER FÜHRT JEDEN BEFEHL DER WERKBANK AN SEINEM GERÄT AUS (tuer2 8.12., scripts/lib/wort.cjs `RAUM_RUF.befehl`; Koordinator: „der
+// Raum-Weg am Wächter als Ruf, der JEDEN Werkbank-Befehl an der OMEN ausführt“): `werkbank.cjs dort --geraet <g> <befehl …>` reist als
+// `/befehl { argv }` an den Wächter jenes Geräts; er startet `werkbank.cjs <argv>` aus SEINEM Baum (der Code der Linie, außerhalb jeder
+// Sitzung, unter dem Namen des Rufers, an seiner Tür) und antwortet mit Ausgang, Ausgabe und Fehlern. Die Übergabe ist ein Befehl wie
+// jeder (`uebergabe --geraet` → `dort … uebergabe`), das Studio über den Raum der nächste.
+// die Zeile des Befehls (rein): argv des Rufers, die Tür des Wächters → { argv } | { fehler }
+function wacheBefehlArgv(argv, port) {
+    const R = require("./lib/wort.cjs").RAUM_RUF;
+    if (!Array.isArray(argv) || !argv.length || argv.some((x) => typeof x !== "string" || x.length > 4000)) return { fehler: "/befehl: `argv` ist eine Liste von Texten, der Befehl zuerst" }; // prettier-ignore
+    if (!/^[a-z][\w-]*$/.test(argv[0])) return { fehler: `/befehl: „${argv[0].slice(0, 40)}“ ist kein Befehl der Werkbank` };
+    if (R.dienste.includes(argv[0])) return { fehler: `/befehl: \`${argv[0]}\` startet einen Dienst des Geräts — das tut nur sein Wecker (\`erwachen\`), nie ein Ruf über den Raum` }; // prettier-ignore
+    // das Gerät des Rufers gilt dort nicht (sonst riefe der Wächter sich selbst über den Raum); ohne `--port` die Tür des Wächters
+    const ohne = argv.filter((x, i) => x !== "--geraet" && argv[i - 1] !== "--geraet");
+    return { argv: ohne.includes("--port") ? ohne : [...ohne, "--port", String(port)] };
+}
+async function wacheBefehl({ last, wer, port, sag }) {
+    const z = wacheBefehlArgv(last.argv, port);
+    if (z.fehler) throw new Error(z.fehler);
+    const t0 = Date.now();
+    const r = await new Promise((ja) => require("child_process").execFile(process.execPath, [__filename, ...z.argv], { cwd: root, windowsHide: true, maxBuffer: 1 << 25, env: { ...process.env, WERKBANK_AUTOR: wer.autor, WERKBANK_PORT: "" } }, (e, aus, err) => ja({ code: e ? (Number.isInteger(e.code) ? e.code : 1) : 0, aus: String(aus || ""), err: String(err || "") }))); // prettier-ignore
+    const ms = Date.now() - t0;
+    sag(`BEFEHL für ${wer.autor}: werkbank.cjs ${z.argv.join(" ").slice(0, 160)} · Ausgang ${r.code} · ${ms} ms`);
+    const k = 512 * 1024; // das Ende jeder Ausgabe (der Raum trägt Stücke, die Antwort bleibt unter RAUM_RUF.dateiMax)
+    return { befehl: { argv: z.argv, code: r.code, ms, aus: r.aus.slice(-k), err: r.err.slice(-k) } };
+}
+// der Rufer (`dort`, `uebergabe` an einer fernen Tür): `/befehl` über den Raum → { argv, code, ms, aus, err } oder die Absage beim Namen
+async function dortBefehl(argv, ruf = (weg, last) => werkbankRuf(PORT, weg, last)) {
+    const o = await ruf("/befehl", { argv });
+    if (!o || !o.befehl) throw new Absage(`/befehl ${argv.join(" ").slice(0, 80)}: keine Ausführung — ${String((o && (o.fehler || JSON.stringify(o))) || "keine Antwort").slice(0, 300)}`, { hilfe: "" }); // prettier-ignore
+    return o.befehl;
+}
+function wacheBefehlSelbsttest() {
+    const f = [];
+    const j = (a) => JSON.stringify(wacheBefehlArgv(a, 4851));
+    if (j(["akt", "--geraet", "omen"]) !== JSON.stringify({ argv: ["akt", "--port", "4851"] })) f.push(`ohne --geraet, mit der Tür: ${j(["akt", "--geraet", "omen"])}`); // prettier-ignore
+    if (j(["uebergabe", "--port", "4496"]) !== JSON.stringify({ argv: ["uebergabe", "--port", "4496"] })) f.push(`die genannte Tür bleibt: ${j(["uebergabe", "--port", "4496"])}`); // prettier-ignore
+    for (const a of [["start", "--echt"], ["folge"], ["-e", "x"], [], "akt", [1]]) if (!wacheBefehlArgv(a, 4851).fehler) f.push(`/befehl nahm ${JSON.stringify(a)}`); // prettier-ignore
+    if (require("./lib/wort.cjs").RAUM_RUF.wege.includes("/befehl")) f.push("/befehl ist zugleich ein Weg der Tür");
+    return f;
 }
 // DIE ÜBERGABE IM NÄCHSTEN TAKT (fluss 23): trägt die Tür einen anderen Code als die Folge (`werkzeugStempel`, `/status` boot.code; eine
 // Tür ohne Stempel ist älter), übergibt sie sich, sobald sie frei ist — fällt es, sagt die Folge es und versucht es nach 60 s wieder.
@@ -19677,9 +19808,12 @@ async function buchWache() {
     const fernLast = (weg, last) => (weg === "/eval" ? { ...last, code: BLICK_SPIELER(Number.isFinite(last.gier) ? last.gier : null, Number.isFinite(last.nick) ? last.nick : null, BLICK_BILDER, true) } : last); // prettier-ignore
     // ohne Holen (`gitDa`, werk 1): die Kennung kommt aus einer Nachricht — fehlt der Blob, sagt der Wächter es, der Rufer schickt ganz
     const blobLesen = (k) => (/^[0-9a-f]{40}$/.test(k) ? ((g) => (g.status === 0 ? g.stdout : null))(gitDa("cat-file", "blob", k)) : null);
+    // (tuer2) EIN BEFEHL AM GERÄT (scripts/lib/wort.cjs `RAUM_RUF.befehl`): `/befehl` geht nie an die Tür — DIESER Wächter führt
+    // `werkbank.cjs <argv>` an seinem Gerät aus (`wacheBefehl`, der Code seines Baums, außerhalb jeder Sitzung); jeder andere Weg an seine Tür
+    const tuerRufFern = (weg, last, wer) => (weg === WL().RAUM_RUF.befehl ? wacheBefehl({ last: last || {}, wer, port: ort.tuer, sag }) : werkbankRuf(ort.tuer, weg, fernLast(weg, last), undefined, wer)); // prettier-ignore
     const rufVonFern = (s, von) =>
         WL()
-            .rufBedienen(rufKoerbe, s, von, (weg, last, wer) => werkbankRuf(ort.tuer, weg, fernLast(weg, last), undefined, wer), (data) => offen && ws.send(JSON.stringify({ type: "subworld-net", worldId: WERK.raum, an: von, data: JSON.stringify({ type: "werk-antwort", pv: WERK.pv, id: s.id, ...data }) })), blobLesen) // prettier-ignore
+            .rufBedienen(rufKoerbe, s, von, tuerRufFern, (data) => offen && ws.send(JSON.stringify({ type: "subworld-net", worldId: WERK.raum, an: von, data: JSON.stringify({ type: "werk-antwort", pv: WERK.pv, id: s.id, ...data }) })), blobLesen) // prettier-ignore
             .then((z) => z && sag(`${z} an :${ort.tuer}`), (e) => sag(`RUF von ${von}: ${e.message}`));
     const verbinde = () => {
         ws = new WebSocket(broker);
@@ -20511,6 +20645,16 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
     }
     // DIE TÜR ÜBERGIBT SICH (`uebergabe --port P`): ihr Nachfolger mit dem neuen Code übernimmt den lebenden Browser, die Welt lädt nicht
     if (cmd === "uebergabe") return console.log(await tuerUebergeben());
+    if (cmd === "dort" && SELBST) return selbsttestEnde(wacheBefehlSelbsttest(), "der Befehl am fremden Gerät trägt nie das Gerät des Rufers, nennt die Tür des Wächters, wenn keine genannt ist, und nimmt keinen Dienst, keinen Code, keine leere Zeile"); // prettier-ignore
+    if (cmd === "dort") {
+        // `dort --geraet <g> <befehl …>`: der Befehl läuft am Gerät <g> (sein Wächter, `wacheBefehl`), Ausgabe und Ausgang kommen zurück
+        if (!hat("geraet")) throw new Absage("dort: `--geraet <omen|gtx|radeon>` nennt das Gerät, an dem der Befehl läuft", { hilfe: "" }); // prettier-ignore
+        const b = await dortBefehl(argv.slice(1).filter((x, i, a) => x !== "--geraet" && a[i - 1] !== "--geraet"));
+        if (b.aus) process.stdout.write(b.aus);
+        if (b.err) process.stderr.write(b.err);
+        console.error(`DORT · werkbank.cjs ${b.argv.join(" ")} · Ausgang ${b.code} · ${b.ms} ms`);
+        return void (process.exitCode = b.code);
+    }
     // DAS URTEIL DER WELT JE KOPF (`urteilBefehl`): was die Folge beim Tausch dieses Kopfs spürte, zurück an den Autor
     if (cmd === "urteil") return urteilBefehl(a[0]);
     // DER NERV: `nerv [a,b|lerne]` feuert die berührten Glieder der Statik und spricht ihr Rot in die offene Welt
