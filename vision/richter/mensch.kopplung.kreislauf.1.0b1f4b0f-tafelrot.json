@@ -2,7 +2,7 @@
  "leiter": "mensch.kopplung.kreislauf",
  "sprosse": 1,
  "sha": "0b1f4b0f5055a2a638bfed6f9d506d1341836a76",
- "datum": "2026-12-08T00:22:31.322Z",
+ "datum": "2026-12-08T00:37:26.266Z",
  "soll": "20 Personen: Mahl bis Feld ≥ 90 %",
  "geraete": [
   {
@@ -12,27 +12,29 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "Welt steht nicht (offen: karten 1, horizont 3, auge 3, spielZeit 30174 s)",
+    "fehlt": "Welt steht nicht (offen: karten 1, spiegel 23, auge 3, spielZeit 31062 s)",
     "fenster": {
-     "bild_p95_ms": 58.81,
-     "bild_max_ms": 140.71,
-     "bilder": 1402,
+     "bild_p95_ms": 71.72,
+     "bild_max_ms": 466.35,
+     "bilder": 1412,
      "sekunden": 60,
      "sauber": false,
-     "stehtNicht": "Welt steht nicht (offen: karten 1, horizont 3, auge 3, spielZeit 30174 s)",
+     "stehtNicht": "Welt steht nicht (offen: karten 1, spiegel 23, auge 3, spielZeit 31062 s)",
      "brach": [
-      "Welt steht nicht (offen: karten 1, horizont 3, auge 3, spielZeit 30174 s)",
-      "Akt 900816 folge · lesen"
+      "Welt steht nicht (offen: karten 1, spiegel 23, auge 3, spielZeit 31062 s)",
+      "Akt 900992 folge · lesen",
+      "Akt 781 nacht5 · schirm",
+      "Akt 780 nacht5 · schirm"
      ],
-     "vram_mb": 391.3,
-     "heap_mb": 1063.6
+     "vram_mb": 394.9,
+     "heap_mb": 1058.6
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.kopplung.kreislauf.1.0b1f4b0f-gtx-a2884085-h21.json"
+   "mensch.kopplung.kreislauf.1.0b1f4b0f-gtx-a2884085-h03.json"
   ],
   "koepfe": [
    "0b1f4b0f5055a2a638bfed6f9d506d1341836a76"
@@ -51,7 +53,7 @@
     "ort": "594043044"
    }
   },
-  "akten": 763,
+  "akten": 765,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
