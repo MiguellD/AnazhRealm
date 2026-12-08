@@ -83,7 +83,10 @@ async function tuerRauch({ cwd = path.resolve(__dirname, "../.."), fristMs = RAU
         await schlaf(RAUCH.blickMs);
     }
     if (tot == null && !s.fehler) {
-        L.antworten.push({ weg: "/status", ...(s.json && s.json.fehler ? { fehler: String(s.json.fehler).slice(0, 160) } : {}) });
+        // (reise1) die heißen Wege der Tür (`tuerWegeLader`): sie leben ohne Übergabe — ein Weg, der nicht lädt, hält den Kopf hier, nie
+        // erst am ersten Ruf eines Machers
+        const wege = s.json && s.json.wege && s.json.wege.fehler ? `die Wege der Tür: ${s.json.wege.fehler}` : null;
+        L.antworten.push({ weg: "/status", ...(s.json && s.json.fehler && String(s.json.fehler) ? { fehler: String(s.json.fehler).slice(0, 160) } : wege ? { fehler: wege.slice(0, 200) } : {}) }); // prettier-ignore
         for (const weg of ["/akt", "/status"]) {
             if (tot != null || rest() <= 0) break;
             const a = await ruf(port, weg, Math.max(200, rest()));

@@ -419,15 +419,22 @@ async function uhrHin(a, B) {
         const O = typeof r._weltOffen === "function" ? r._weltOffen() || {} : {};
         const R = st.renderer;
         const fest = !!(r._messBlende && r._messBlende.k != null);
-        return { uhr: st.timeOfDay, himmel: typeof r._lichtAbdruck === "number" || typeof r._lichtAbdruck === "string" ? r._lichtAbdruck : null, sonneE: Number.isFinite(r._tonSonneE) ? r._tonSonneE : null, k: !fest && R && Number.isFinite(R.toneMappingExposure) ? R.toneMappingExposure : null, leute: L ? L.menschen : null, offen: Object.fromEntries(Object.entries(O).filter((e) => e[1])) }; // prettier-ignore
+        return { uhr: st.timeOfDay, saison: st.season || null, phase: Number.isFinite(st.seasonPhase) ? +st.seasonPhase.toFixed(4) : null, himmel: typeof r._lichtAbdruck === "number" || typeof r._lichtAbdruck === "string" ? r._lichtAbdruck : null, sonneE: Number.isFinite(r._tonSonneE) ? r._tonSonneE : null, k: !fest && R && Number.isFinite(R.toneMappingExposure) ? R.toneMappingExposure : null, leute: L ? L.menschen : null, offen: Object.fromEntries(Object.entries(O).filter((e) => e[1])) }; // prettier-ignore
     };
     const bild = () => new Promise((ok) => requestAnimationFrame(() => ok()));
+    // DIE JAHRESZEIT IST EINE EINGABE DES AKTS WIE DIE STUNDE (reise1 8.12.; fahrt1: „die Jahreszeit ist am Akt nicht stellbar“): `saison`
+    // (ein Wort der Welt, `setSeason` — „frühsommer“ springt auf die Mitte seines Fensters) stellt das Jahr über den EINEN Schreiber des
+    // Spielers, bevor der Akt liest; `vor` trägt das Jahr (`__uhrVor`: Anker oder Phase), `__uhrZurueck` stellt es zurück, wie es ohne
+    // den Akt jetzt stünde. Ein Wort, das die Welt nicht kennt, fällt, bevor irgendetwas springt
+    const JZ = typeof AnazhRealm !== "undefined" ? AnazhRealm.JAHRESZEITEN || {} : {}; // eslint-disable-line no-undef
+    if (a.saison != null && !JZ[String(a.saison).toLowerCase()]) return { fehler: `die Jahreszeit „${a.saison}“ kennt die Welt nicht (${Object.keys(JZ).join(", ")})` }; // prettier-ignore
     // hält die Tür den Loop, läuft er für die Bilder des Sprungs (`__loop`, derselbe Griff wie der Schirm) und steht danach wieder
     const lief = !!(st.renderer && typeof st.renderer.getAnimationLoop === "function" && st.renderer.getAnimationLoop());
     if (!lief && typeof window.__loop === "function") window.__loop(true);
-    const vor = { tod: st.timeOfDay, spielZeit: st.spielZeit, tag: st.worldMeta ? st.worldMeta.tag || 0 : null, ...lese() };
-    r._uhrAkt = { nr: a.nr, autor: a.autor, h: a.h, offen: true, t: performance.now() };
-    if (!r.setTimeOfDay((((a.h % 24) + 24) % 24) / 24, "regler")) return (r._uhrAkt.offen = false), !lief && window.__loop && window.__loop(false), { fehler: "die Uhr nahm die Stunde nicht (setTimeOfDay verweigerte)", vor }; // prettier-ignore
+    const vor = { tod: st.timeOfDay, spielZeit: st.spielZeit, tag: st.worldMeta ? st.worldMeta.tag || 0 : null, ...(typeof window.__uhrVor === "function" ? { jahr: window.__uhrVor().jahr } : {}), ...lese() }; // prettier-ignore
+    r._uhrAkt = { nr: a.nr, autor: a.autor, h: a.h, saison: a.saison == null ? null : a.saison, offen: true, t: performance.now() };
+    if (a.h != null && !r.setTimeOfDay((((a.h % 24) + 24) % 24) / 24, "regler")) return (r._uhrAkt.offen = false), !lief && window.__loop && window.__loop(false), { fehler: "die Uhr nahm die Stunde nicht (setTimeOfDay verweigerte)", vor }; // prettier-ignore
+    if (a.saison != null && !r.setSeason(String(a.saison), st.spielZeit)) return (r._uhrAkt.offen = false), !lief && window.__loop && window.__loop(false), { fehler: `die Welt nahm die Jahreszeit „${a.saison}“ nicht (setSeason verweigerte)`, vor }; // prettier-ignore
     await bild();
     await bild();
     const erst = lese();
@@ -435,7 +442,7 @@ async function uhrHin(a, B) {
     for (let i = 0; i < B.bilderNach && performance.now() - t0 < B.nachMs; i++) await bild();
     const nach = lese();
     if (!lief && typeof window.__loop === "function") window.__loop(false);
-    return { h: a.h, lief, vor, erst, nach };
+    return { h: a.h, saison: a.saison == null ? null : a.saison, lief, vor, erst, nach };
 }
 // IN DER SEITE: die Uhr steht wieder, wo sie ohne den Akt stünde
 // — über den EINEN Weg jedes Akts, der die Uhr stellt (`__uhrZurueck`, ausgabe-aufnahme; die Bühne gibt sie ebenso zurück, werk22)
@@ -467,8 +474,10 @@ function uhrUrteil(u, z, B = UHR_BAND) {
     for (const [f, v] of Object.entries(nach.offen || {})) if (!(vor.offen || {})[f]) haelt.push(`offen ${f} ${v} nach dem Sprung (vorher 0)`);
     const zurueckMin = z ? Math.abs(((((z.ist - z.soll) % 1) + 1.5) % 1) - 0.5) * 1440 : null;
     const zurueck = z ? `Uhr zurück ${hm(z.ist)} (Soll ${hm(z.soll)}, Δ ${zurueckMin.toFixed(1)} min${z.tag !== z.tagVor ? `, Tag ${z.tagVor} → ${z.tag}` : ""}${Number.isFinite(z.fremdS) ? `; die Uhr stand ${String(z.fremdS).replace(".", ",")} s fremd` : ""})` : "Uhr NICHT zurückgestellt"; // prettier-ignore
+    // das Jahr: der Sprung der Phase (Wort und Phase vorher → im ersten Bild) und ob es zurück steht (`z.jahr`, die Phase nach dem Akt)
+    const jahr = u.saison != null || (vor.phase != null && erst.phase != null && vor.phase !== erst.phase) ? ` · JAHR ${vor.saison || "?"} ${vor.phase ?? "?"} → ${erst.saison || "?"} ${erst.phase ?? "?"}${z && Number.isFinite(z.jahr) ? ` (zurück ${+z.jahr.toFixed(4)})` : ""}` : ""; // prettier-ignore
     const ok = !!z && zurueckMin <= 1;
-    return { haelt, folgt, ok, zeile: `UHR ${hm(vor.uhr)} → ${hm(erst.uhr)} (Sprung ${sprungH.toFixed(1)} h) · folgte im ersten Bild: ${folgt.join(", ") || "—"} · ${haelt.length ? `HÄLT DIE STUNDE (${haelt.length}): ${haelt.join(" · ")}` : "nichts hält die Stunde"} · ${zurueck}` }; // prettier-ignore
+    return { haelt, folgt, ok, zeile: `UHR ${hm(vor.uhr)} → ${hm(erst.uhr)} (Sprung ${sprungH.toFixed(1)} h)${jahr} · folgte im ersten Bild: ${folgt.join(", ") || "—"} · ${haelt.length ? `HÄLT DIE STUNDE (${haelt.length}): ${haelt.join(" · ")}` : "nichts hält die Stunde"} · ${zurueck}` }; // prettier-ignore
 }
 
 // der Code für den Beginn jedes Dokuments (und für das Einsetzen in eine stehende Seite): die Wache mit ihrem Kern und ihrem Band
@@ -580,6 +589,9 @@ function stromWacheSelbsttest() {
     const U = uhrUrteil({ vor: { uhr: 0.3, himmel: "a", sonneE: 0.2, k: 1.2, leute: 30, offen: {} }, erst: { uhr: 0.5, himmel: "b", sonneE: 0.9, k: 1.2, leute: 30, offen: {} }, nach: { uhr: 0.5, himmel: "b", sonneE: 0.9, k: 1.2, leute: 250, offen: { leute: 3 } } }, { soll: 0.3012, ist: 0.3012, tag: 4, tagVor: 4 }); // prettier-ignore
     if (!U.ok || U.haelt.length !== 3 || !/Leute .* kommt nach: 30 .* → 250/.test(U.zeile) || !/Belichtung k .* steht/.test(U.zeile) || !/folgte im ersten Bild: Himmel-Abdruck, Sonnenhöhe/.test(U.zeile)) f.push(`uhrUrteil: ${U.zeile}`); // prettier-ignore
     if (uhrUrteil({ vor: { uhr: 0.3 }, erst: { uhr: 0.5 }, nach: { uhr: 0.5 } }, { soll: 0.31, ist: 0.5, tag: 1, tagVor: 1 }).ok) f.push("uhrUrteil: eine Uhr, die nicht zurückkam, gilt als gut");
+    // (reise1) der Sprung ins Jahr ohne Stunde: die Zeile nennt Wort und Phase vorher → im ersten Bild und die Phase danach
+    const J = uhrUrteil({ h: null, saison: "frühsommer", vor: { uhr: 0.5, saison: "autumn", phase: 0.62 }, erst: { uhr: 0.5, saison: "spring", phase: 0.2164 }, nach: { uhr: 0.5 } }, { soll: 0.5, ist: 0.5, tag: 1, tagVor: 1, jahr: 0.6201 }); // prettier-ignore
+    if (!J.ok || !/JAHR autumn 0\.62 → spring 0\.2164 \(zurück 0\.6201\)/.test(J.zeile)) f.push(`uhrUrteil Jahr: ${J.zeile}`);
     for (const fn of [uhrHin, uhrZurueck])
         try {
             new Function(`return (${fn})`);

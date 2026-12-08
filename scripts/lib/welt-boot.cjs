@@ -2537,6 +2537,13 @@ const fernGeraet = (weg) => {
     if (fernZiel === undefined) fernZiel = heimZiel(process.argv, process.env, heimGilt(process.argv, process.env) ? heimLesen() : null, require("./wort.cjs").geraetHier()); // prettier-ignore
     return fernZiel.quelle === "--geraet" || require("./wort.cjs").RAUM_RUF.wege.includes(weg) ? fernZiel.host : null;
 };
+// DER WEG NENNT SICH WAHR (reise1; tuer1 8.12.: `blick` und `tausch` eines Baums mit Heim-Tür OMEN nannten „:4496“, gerufen war die
+// OMEN): der Name der Tür, an die ein Ruf ohne Flag WIRKLICH geht — dieselbe Wahl wie `werkbankRuf` (`fernGeraet`), nie die Zahl daneben
+function rufOrt(weg, port) {
+    const fern = fernGeraet(weg);
+    if (!fern) return `:${port}`;
+    return `${require("./wort.cjs").GERAETE[fern] || fern} ${fernZiel.port != null ? `:${fernZiel.port}` : "(die Tür des Geräts)"} über den Raum`;
+}
 // die Linie je Datei für den Tausch über den Raum (wort.cjs `raumRuf` → `tauschAenderung`): ohne Holen — fehlt der Blob, reist der Text ganz
 const basisDerLinie = (d) => { const g = require("child_process").spawnSync("git", ["show", `origin/welt:${d}`], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 28, windowsHide: true, env: { ...process.env, GIT_NO_LAZY_FETCH: "1" } }); return g.status === 0 ? g.stdout : null; }; // prettier-ignore
 const raumBroker = () => String(require("child_process").spawnSync("git", ["config", "--get", "werkbank.broker"], { cwd: ROOT, encoding: "utf8", timeout: 5000, windowsHide: true }).stdout || "").trim() || "ws://127.0.0.1:4313"; // prettier-ignore
@@ -2843,6 +2850,7 @@ module.exports = {
     heimLesen,
     heimSchreiben,
     heimZiel,
+    rufOrt,
     aktVon,
     mass,
     alsSelbsttest,

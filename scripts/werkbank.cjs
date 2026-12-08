@@ -129,9 +129,9 @@
 //                                                           [--fahrt "<achse>=<von>><bis>:<n>" [--stelle "<code mit x>"]]  DIE FAHRT (scripts/lib/fahrt.cjs):
 //                                                           regler:<id> · takt · abstand · <name> mit --stelle — je Schritt eine Kachel im Bogen,
 //                                                           ΔBild/ΔZahl je Übergang, der SPRUNG rot (Iglewicz-Hoaglin M > 3,5), Streifen im Blatt-Ort
-//   node scripts/werkbank.cjs fahrt abstand=300>2:5 | uhr=6>20:5 --auf x,y,z --von x,y,z [--uhr h] [--deckel 30]  DIE FAHRT IN DER WELT: je Schritt ein Akt /bild, ≤ 8 Schritte, der Deckel der Tür in s
-//   node scripts/werkbank.cjs reise <x> <z> [--uhr h]       DER SPRUNG DURCH RAUM UND ZEIT: das erste Bild ↔ das gestandene am selben Ort, ΔBild
-//   node scripts/werkbank.cjs fahrt --selbsttest             die reine Funktion der Fahrt (Achse, Schritte, Sprung, Streifen)
+//   node scripts/werkbank.cjs fahrt abstand=300>2:5 | uhr=6>20:5 --auf x,y,z --von x,y,z | takt=0>4:6 --auf x,y,z --ziel "tier hirsch" [--uhr h] [--saison w] [--deckel 30]  DIE FAHRT IN DER WELT: EIN Akt (ferner Ort: EINE Schau), ≤ 8 Schritte; takt folgt der Bahn des Ziels
+//   node scripts/werkbank.cjs reise <x> <z> [--uhr h] [--saison <wort>] [--warte s]  DER SPRUNG DURCH RAUM UND ZEIT in EINEM Akt: das erste Bild ↔ das gestandene am selben Ort, ohne HUD, ΔBild
+//   node scripts/werkbank.cjs fahrt --selbsttest             die reine Funktion der Fahrt und die heißen Wege der Tür (scripts/lib/tuer-wege.cjs, der Lader)
 //   node scripts/werkbank.cjs studio <name> sieh [--seit <zug>]   wartet ≤ 60 s auf den Zug nach dem letzten Speichern: Zeilen + Bild
 //   node scripts/werkbank.cjs studio <name> [eval|lesen "<code>" | bild [--neben r] [--datei f.png] [--kamera x,y,z --ziel x,y,z [--fov f]]
 //                                                           [--sicht <Knopf>] | tausch | ende] [--wort a,b] [--werk '<json>'|null] [--query q]
@@ -189,7 +189,7 @@
 // Zeit-Urteile (band, gpu-bank) zählen nur mit `--echt` unter dem GPU-Schloss. `bild` nimmt py/ly mit `+` über dem Boden.
 "use strict";
 require("./lib/kein-fenster.cjs"); // KEIN FENSTER: kein Kind dieses Werkzeugs öffnet eine Konsole (Schöpfer 4.12.: „du basht 100 fenster“)
-const { fehlerText, statikServer, startePuppeteer, browserUebernehmen, browserAbgeben, werkbankRuf, werkbankAutor, attrappeAn, selbsttestTuer, werkbankTor, seitenAbbruch, ROOT: root, selbsttestEnde, sleep, hauptLauf, argOpt: opt, pngDatei, WARTEN_SEITE, ausDatei, path, fs, stammLib, jsonLesen, jsonSchreiben, ortZug, halteBis } = require("./lib/welt-boot.cjs");
+const { fehlerText, statikServer, startePuppeteer, browserUebernehmen, browserAbgeben, werkbankRuf, werkbankAutor, attrappeAn, selbsttestTuer, werkbankTor, seitenAbbruch, ROOT: root, selbsttestEnde, sleep, hauptLauf, argOpt: opt, pngDatei, WARTEN_SEITE, ausDatei, path, fs, stammLib, jsonLesen, jsonSchreiben, ortZug, halteBis, rufOrt } = require("./lib/welt-boot.cjs");
 // der Name des Rufers (`--autor`, WERKBANK_AUTOR, sonst der Zweig seines Baums — welt-boot.cjs `werkbankAutor`) oder "" ohne Namen
 const { Absage, fangAntwort, fangSelbsttest, STAPEL_ZEILE } = require("./lib/absage.cjs"); // die EINE Art des Bedienfehlers (werk 8)
 const autorName = () => (werkbankAutor() === "unbenannt" ? "" : werkbankAutor());
@@ -408,6 +408,8 @@ const ABRUF_MUSTER = opt("--abruf-muster", "");
 
 // ── Client ──────────────────────────────────────────────────────────────────────────────────────
 const rufe = (weg, nutzlast) => werkbankRuf(PORT, weg, nutzlast);
+// der Name der Tür, an die ein Ruf ohne Flag WIRKLICH geht (welt-boot `rufOrt`; reise1, tuer1 8.12.: Heim-Tür OMEN hieß „:4496“)
+const tuerOrt = (weg) => rufOrt(weg, PORT);
 const evalRuf = (code) => rufe("/eval", { code });
 // DER RUF NEBEN DEM HALTENDEN AKT (die Tür, koordinator 4.12. „keine warteschlangen“): was die Welt nur LIEST oder nur ihre Stimme
 // setzt (Bruch-Buch, Streifen) — die Karte, die Stimme vor und nach dem Tausch, der Nerv, das Tafel-Lesen der Folge — geht über
@@ -4291,9 +4293,10 @@ async function starte() {
     const QUITT_FRIST_MS = 30000;
     // die Akte, die die Welt zur Stunde h geben (werk21, `--uhr <h>`: `schirm`, `bild`, `blick` über `/eval`; werk23: JEDER lesende Akt —
     // `lies` über `/lesen`, `schau` —, an dieser EINEN Stelle: `uhrHin` vor dem Lesen, das Lesen in der Stunde, `uhrZurueck` in `send`)
-    const UHR_WEG = /^\/(schirm|bild|eval|lesen|schau)$/;
+    // (reise1) die Wege der Tür `reise` und `fahrt` ebenso: Stunde und Jahreszeit sind Eingaben des Akts VOR dem Sprung
+    const UHR_WEG = /^\/(schirm|bild|eval|lesen|schau|reise|fahrt)$/;
     // ein Lesen MIT Stunde stellt die Uhr der geteilten Welt: es hält die Tür als Akt (die Reihe), nie frei neben einem anderen Akt
-    const uhrLesen = (weg, b) => weg === "/lesen" && !!b && b.stunde != null;
+    const uhrLesen = (weg, b) => weg === "/lesen" && !!b && (b.stunde != null || b.saison != null);
     // wie lange der Rücktausch der Probe auf das Ende eines laufenden Hin-Tauschs wartet (fluss 47: 6.12. lief er nach dem Schnitt der
     // Wache noch 53 s) — der Halt der Tür bleibt unter TUER_HALT_MS, der Rest der Frist trägt die Wache
     const PROBE_RUECK_MS = 45000;
@@ -4331,7 +4334,7 @@ async function starte() {
     // tauschte „den Rest“ und nannte den Kopf grün, ein Macher maß 12 min an der halben Stadt, erst ein reload von Hand heilte): ein
     // Tausch kommt GANZ an oder die Welt lädt frisch — er läuft zu Ende wie ein Umzug (laut je TUER_HALT_MS, kein Rufer bricht ihn), und
     // hält er ZUG_HART_MS, lädt die Tür die Seite frisch (`zugFrisch`), nie bleibt eine halb getauschte Welt stehen
-    const UMZUG_WEG = /^\/(umstellen|reload|heilen|tausch|schau)\b/; // die Heilung (`heilen`) ist ein Umzug: sie läuft zu Ende, laut je TUER_HALT_MS
+    const UMZUG_WEG = /^\/(umstellen|reload|heilen|tausch|schau|reise|fahrt)\b/; // die Heilung (`heilen`) ist ein Umzug: sie läuft zu Ende, laut je TUER_HALT_MS
     const ZUG_HART_MS = 3 * TUER_HALT_MS;
     // DIE WACHE DES HAUPT-FADENS (fluss 28, `tuerWache` oben): fragt den Haupt-Faden, solange die Arbeit eines Rufers in der Seite läuft
     let leseNr = 900000; // die Zeichen der lesenden Rufe (`/lesen` ausserhalb eines Akts) — eigener Zahlenraum neben den Akten
@@ -5407,7 +5410,7 @@ async function starte() {
             }
             // ein Tausch ohne Ziel (weder kern noch datei noch zug) kommt von einem Rufer, der neuer ist als diese Tür: sein Wort
             // fällt mit dem Satz statt mit `kernTausch(null)` und dem Wurf des Banners
-            if (req.url === "/tausch" && !b.kern && !b.datei && !b.zug && !b.dateien && !b.selbsttest)
+            if (req.url === "/tausch" && !b.kern && !b.datei && !b.zug && !b.dateien && !b.selbsttest && !b.tuer)
                 return send({ fehler: "Rufer neuer als die Tür — Werkbank neu starten (der Tausch trägt weder kern noch datei)", ohneZiel: true }); // prettier-ignore
             // DIE LADENDE TÜR WEIST DEN TAUSCH AB (OMEN 7.12. 14:06: während 4851 kalt lud, tauschte ein Macher, ein Bild hielt 5,2 s — die
             // Absprache per Wort „kein Tausch, bis ich steht sage“ las er erst danach): solange ein Laden läuft oder wartet oder die Ankunft
@@ -5415,7 +5418,7 @@ async function starte() {
             // (werk23, Koordinator 17:24) die PROBE tauscht wie der Tausch: dieselbe Abweisung; und der ARBEITER beim ersten Laden hält
             // ebenso — nach einem Laden der 4496 hielt der Gau-Faden (`_gauFrage`) seinen ersten Auftrag über 60 s, jede Quittung eines
             // Tauschs wartete dahinter bis zur Frist (28,8 s), bewohner31 fiel zweimal ROT (Akt 1790, 1796) mit sauberem Kern
-            if ((req.url === "/tausch" || req.url === "/probe") && !b.selbsttest && !imAkt) {
+            if ((req.url === "/tausch" || req.url === "/probe") && !b.selbsttest && !imAkt && !b.tuer) {
                 const laden = [tuer.halter, ...tuer.reihe].find((a) => a && a.weg === "/reload");
                 // nur ein LADEN hält (Akt /reload, Ladeschirm, eine Ankunft nach dem Laden) — nie die offene Ankunft eines Tauschs: gemessen
                 // 4496 13:22, nach dem Tausch von bewohner29 stand „leute offen“ 72 s und länger; sein heilender Tausch muss durch
@@ -5551,10 +5554,11 @@ async function starte() {
                 // DIE STUNDE DES BLICKS (werk21, scripts/lib/strom-wache.cjs `uhrHin`): `schirm|bild|blick|lies|schau --uhr <h>` stellt die
                 // Stunde IM Akt, das Gelesene ist die Welt zur Stunde h, `send` stellt die Uhr zurück, bevor die Antwort geht — kein zweiter
                 // Akt dazwischen. Im `try` (werk23): ein Fehler der Stunde endet den Akt wie jeder andere (bis hier hielt er die Tür 60 s)
-                if (akt && b && b.stunde != null && UHR_WEG.test(req.url) && page) {
+                // (reise1) die Jahreszeit (`saison`, ein Wort der Welt) ist dieselbe Eingabe: mit oder ohne Stunde, zurück mit ihr
+                if (akt && b && (b.stunde != null || b.saison != null) && UHR_WEG.test(req.url) && page) {
                     const SW = require("./lib/strom-wache.cjs");
-                    const u = await page.evaluate(SW.uhrHin, { h: Number(b.stunde), nr: akt.nr, autor: akt.autor }, SW.UHR_BAND).catch((e) => ({ fehler: fehlerText(e).split("\n")[0] })); // prettier-ignore
-                    if (u && u.fehler && !u.vor) return akt.laut(`uhr ${b.stunde}: ${u.fehler}`);
+                    const u = await page.evaluate(SW.uhrHin, { h: b.stunde == null ? null : Number(b.stunde), saison: b.saison == null ? null : String(b.saison), nr: akt.nr, autor: akt.autor }, SW.UHR_BAND).catch((e) => ({ fehler: fehlerText(e).split("\n")[0] })); // prettier-ignore
+                    if (u && u.fehler && !u.vor) return akt.laut(`${b.stunde != null ? `uhr ${b.stunde} ` : ""}${b.saison != null ? `saison ${b.saison}` : ""}: ${u.fehler}`);
                     akt.stunde = u;
                 }
                 // DER AKT MISST AM NEUEN BUCH (fluss 25; Meister 5.12.: 18 Tausche „fährt unbestätigt“, die Probe von stadt 3 exportierte den
@@ -5599,7 +5603,14 @@ async function starte() {
                     if (!lief) await page.evaluate(async () => { const R = anazhRealm.state.renderer, n0 = R.info.render.calls; __loop(1); for (const weiter = __deckel("der Schirm zählt drei Bilder", 120, false); R.info.render.calls < n0 + 3 && weiter(); ) await new Promise(requestAnimationFrame); }); // prettier-ignore
                     const datei = zeitAblage(b.datei, "schirm", "png");
                     ordnerFuer(datei);
-                    await page.screenshot({ path: datei });
+                    // DER SCHIRM OHNE HUD (`ohneHud`, reise1 8.12.; fahrt1: „das Reise-Bild trägt das HUD des Spielers“): dieselbe Leinwand, jedes
+                    // andere Element unsichtbar (dieselbe Regel wie `/bedienung`) — nur für diesen Schuss, danach steht das HUD wieder
+                    if (b.ohneHud) await page.evaluate(() => { if (!document.getElementById("__ohne-hud-stil")) { const s = document.createElement("style"); s.id = "__ohne-hud-stil"; s.textContent = "body.__ohne-hud *:not(#world-canvas) { visibility: hidden !important; }"; document.head.appendChild(s); } document.body.classList.add("__ohne-hud"); }); // prettier-ignore
+                    try {
+                        await page.screenshot({ path: datei });
+                    } finally {
+                        if (b.ohneHud) await page.evaluate(() => document.body.classList.remove("__ohne-hud")).catch(() => {});
+                    }
                     const schussMs = Date.now() - t0;
                     if (!lief) await loopAus();
                     // DER LEIB GANZ AM SCHIRM (leib-nah-ganz, ausgabe-aufnahme `leiberMessen`): die Tiefe des letzten Bilds des echten Loops —
@@ -5749,6 +5760,8 @@ async function starte() {
                     return send(
                         Object.assign(s, {
                             boot: Object.assign({ art: bootArt() }, boot),
+                            // die heißen Wege der Tür (reise1): geladen beim Fragen — ein Weg, der nicht lädt, steht hier beim Namen
+                            wege: (() => { try { tuerWege().wege(); return tuerWege().bild(); } catch (e) { return { fehler: e.message, ...tuerWege().bild() }; } })(), // prettier-ignore
                             zerstoert: zerstoert.n,
                             stempel: await stempel(),
                             fehler: fehler.slice(-12),
@@ -5777,6 +5790,9 @@ async function starte() {
                 if (req.url === "/schau") {
                     const t0 = Date.now();
                     const sek = (t) => +((Date.now() - t) / 1000).toFixed(1);
+                    // der Akt der Schau: ihr eigener, oder — ruft ein Weg der Tür sie IM Akt (`/reise`, `/fahrt`, reise1) — der haltende
+                    const sa = akt || (imAkt ? tuer.halter : null);
+                    if (!sa) return send({ fehler: "schau: kein Akt hält die Tür — die Schau läuft nur als Akt" });
                     // DIE SCHAU MIT ZIEL (takt 9; Schöpfer 6.12.: „ein karren kam nur 12m zum spieler, bild habe ich desshalb keine?“): das
                     // Auge folgt einem Ding, das die Welt beim Namen führt (`--ziel "wagen 0"`, `"Nami:wagen 3"`, `"leib Grafre"`, `"bau 12"`,
                     // `"bau markt"`, `"tier hirsch"` — SCHAU_DING, nie ein zweites Verzeichnis). WAS DAS AUGE SIEHT, STEHT ZUERST: ohne Ziel
@@ -5822,17 +5838,25 @@ async function starte() {
                         if (d) delete d.ding;
                         return Object.assign(a || {}, { wartS, takte, offen: Object.fromEntries(stufen.filter((k) => z[k] > 0).map((k) => [k, z[k]])), deckel: offen.length > 0 }, d && { ding: Object.assign(d, { dingS: d.steht ? wartS : null }) }); // prettier-ignore
                     }, stufen, warteMs, ding || null, SCHAU_DING_TEXT, bisSteht, SCHAU_RUHT.toString(), SCHAU_RUHE_MS);
-                    const aus = { autor: akt.autor, ziel: b.ort || `${ziel.x} ${ziel.z}`, heim: aktOrt || `${Math.round(heim.x)} ${Math.round(heim.z)}`, stufen, ...(b.ziel && { ding: b.ziel }), ...(b.umstellen && { umstellen: "die geteilte Welt fährt dein umstellen als Schau: hin, das Bild am Ort, zurück — für eval oder bild am Ort `schau <x> <z> -- eval|bild …`" }) }; // prettier-ignore
+                    const aus = { autor: sa.autor, ziel: b.ort || `${ziel.x} ${ziel.z}`, heim: aktOrt || `${Math.round(heim.x)} ${Math.round(heim.z)}`, stufen, ...(b.ziel && { ding: b.ziel }), ...(b.umstellen && { umstellen: "die geteilte Welt fährt dein umstellen als Schau: hin, das Bild am Ort, zurück — für eval oder bild am Ort `schau <x> <z> -- eval|bild …`" }) }; // prettier-ignore
                     try {
-                        await banner(`SCHAU ${akt.autor}: ${aus.ziel}${b.ziel ? ` · ${b.ziel}` : ""} — ${b.was || (b.innen ? b.innen.weg.slice(1) : "sehen")}`);
+                        await banner(`SCHAU ${sa.autor}: ${aus.ziel}${b.ziel ? ` · ${b.ziel}` : ""} — ${b.was || (b.innen ? b.innen.weg.slice(1) : "sehen")}`);
                         // DER ORT BLEIBT GEHALTEN (takt 14, `_stromHalten` im Stamm): der Markt, den die Schau verlässt, bleibt geladen,
                         // bis sie zurück ist — Boden, Horizont, Bauten und Leute stehen dort, wenn das Auge heimkehrt (bis hier baute
                         // er nach jeder Schau neu: zurück 11,6 + warten 17,9 s). Die Frist deckt beide Warten und das Innen-Glied
                         await page.evaluate((h, s) => r._stromHalten(h.x, h.z, s), heim, (2 * warteMs) / 1000 + 120);
                         const t1 = Date.now();
-                        const hin = await imAktRuf(akt, "/umstellen", ziel);
+                        const hin = await imAktRuf(sa, "/umstellen", ziel);
                         if (hin.fehler) throw new Error(`hin: ${hin.fehler}`);
                         aus.hin = { umstellenS: sek(t1), speicher: hin.speicher };
+                        // DAS ERSTE BILD NACH DEM SPRUNG (`erst`, reise1 8.12.; Satz 8 der Denkweise als Fähigkeit): der innere Ruf gleich
+                        // nach der Ankunft, vor jedem Warten — mit dem, was die Ankunft in diesem Augenblick offen hatte (`_ankunftOffen`);
+                        // das Innen-Glied danach ist das gestandene Bild. Beide im SELBEN Akt, am selben Ort, zur selben Zeit
+                        if (b.erst && b.erst.weg) {
+                            const te = Date.now();
+                            const offen = await page.evaluate(() => Object.fromEntries(Object.entries((typeof r._ankunftOffen === "function" && r._ankunftOffen()) || {}).filter((e) => e[1]))).catch((e) => ({ fehler: fehlerText(e).split("\n")[0] })); // prettier-ignore
+                            aus.erst = Object.assign(await imAktRuf(sa, b.erst.weg, b.erst.last), { offen, erstS: sek(te) });
+                        }
                         aus.hin.ankunft = await warten(stufen, b.ziel);
                         aus.hin.wartS = aus.hin.ankunft.wartS;
                         let D = aus.hin.ankunft.ding;
@@ -5847,7 +5871,7 @@ async function starte() {
                         if (D && !D.fehler && (D.abstandM > SCHAU_NAH_M || !D.steht)) {
                             const t2 = Date.now();
                             if (D.abstandM > SCHAU_NAH_M || lebt) {
-                                const nah = await imAktRuf(akt, "/umstellen", { x: D.pose.px, z: D.pose.pz });
+                                const nah = await imAktRuf(sa, "/umstellen", { x: D.pose.px, z: D.pose.pz });
                                 if (nah.fehler) throw new Error(`an das Ding: ${nah.fehler}`);
                             }
                             aus.nah = { umstellenS: sek(t2) };
@@ -5893,14 +5917,14 @@ async function starte() {
                         if (aus.ort.wurf) throw new Error(`WURF — ${aus.ort.wurf}: das Auge bei ${aus.ort.auge.join(" ")}, das Ziel ${aus.ort.ziel.join(" ")} — kein Bild am falschen Ort`); // prettier-ignore
                         if (innen) {
                             const t3 = Date.now();
-                            aus.innen = await imAktRuf(akt, innen.weg, innen.last);
+                            aus.innen = await imAktRuf(sa, innen.weg, innen.last);
                             [aus.innenS, aus.innenWeg] = [sek(t3), innen.weg.slice(1)];
                         }
                     } catch (e) {
                         aus.fehler = String((e && e.message) || e);
                     } finally {
                         const t4 = Date.now();
-                        const z = await imAktRuf(akt, "/umstellen", zurueckLast).catch((e) => ({ fehler: String(e.message || e) }));
+                        const z = await imAktRuf(sa, "/umstellen", zurueckLast).catch((e) => ({ fehler: String(e.message || e) }));
                         if (z.fehler) aus.zurueckRot = `zurück an ${aus.heim}: ${z.fehler}`;
                         await page.evaluate((h) => ((st.yaw = h.gier), (st.pitch = h.nick), h.kamera && st.cameraMode !== h.kamera && r.setCameraMode(h.kamera)), heim).catch(() => {}); // prettier-ignore
                         await page.evaluate(() => void (window.__schauDing = null)).catch(() => {});
@@ -5918,7 +5942,7 @@ async function starte() {
                     }
                     aus.schauS = sek(t0);
                     aus.glieder = schauGlieder(aus);
-                    console.log(`[tür] Akt ${akt.nr} (${akt.autor} · schau): ${aus.glieder}${aus.ort ? ` · Auge ${aus.ort.abstandM} m vom Ziel${aus.ort.blickGrad != null ? `, ${aus.ort.blickGrad}° neben dem Blick` : ""}` : ""}${aus.fehler ? ` · ROT ${aus.fehler.slice(0, 160)}` : ""}`); // prettier-ignore
+                    console.log(`[tür] Akt ${sa.nr} (${sa.autor} · schau): ${aus.glieder}${aus.ort ? ` · Auge ${aus.ort.abstandM} m vom Ziel${aus.ort.blickGrad != null ? `, ${aus.ort.blickGrad}° neben dem Blick` : ""}` : ""}${aus.fehler ? ` · ROT ${aus.fehler.slice(0, 160)}` : ""}`); // prettier-ignore
                     return send(aus);
                 }
                 if (req.url === "/umstellen") {
@@ -6366,6 +6390,9 @@ async function starte() {
                 // Stamms) und leitet ab, was die Welt aus ihm erzeugt — danach EIN Takt der Werkbank ohne Wurf, und `bild` (das selbst
                 // einschwingt) zeigt die Änderung in derselben Sitzung. Ein Tausch, der bricht,
                 // nennt den Grund (das alte Buch bleibt); eine Linse, die am Wirt das alte Buch findet (`alt`), ebenso.
+                // DER TAUSCH EINES WEGS DER TÜR (reise1, `tuerWegeLader`): `tuer` { datei: text } (oder `zurueck`) — der Code der Tür, nie
+                // ein Buch der Welt: die Seite bleibt unberührt, die Antwort nennt die Wege, die jetzt leben
+                if (req.url === "/tausch" && b.tuer) return send(tuerWege().tausche(b.tuer, { autor: akt ? akt.autor : rufer, baum: (b.aus && b.aus.baum) || null, zurueck: !!b.zurueck })); // prettier-ignore
                 // der Abschied VOR der ersten Lesung (takt 12): die Spitze steht über dem, was nach dem Hergeben blieb
                 if (req.url === "/tausch") tauschMess = await speicherMesser(await tauschAbschied());
                 // DER EIGENE BLOB IN DER LAUFENDEN WELT (huelle 7.12., Wort des Schöpfers „wichtig für die echtzeit … eigene dateien die
@@ -7695,6 +7722,15 @@ async function starte() {
                     // das Scratch-Profil stirbt mit dem Browser (welt-boot `startePuppeteer`), ein benanntes (`--serie`) bleibt
                     await browser.close().catch((e) => tod("close: " + (fehlerText(e))));
                     process.exit(0);
+                }
+                // DIE HEISSEN WEGE DER TÜR (reise1, `tuerWegeLader`): jeder Ruf liest die aktuelle Fassung — der Akt (eigener oder, im Akt
+                // gerufen, der haltende) und die Werkzeuge der Tür reisen als Kontext mit; der Weg selbst hält keinen Zustand
+                const W = tuerWege().wege();
+                if (Object.prototype.hasOwnProperty.call(W, req.url)) {
+                    const wa = akt || (imAkt ? tuer.halter : null);
+                    if (!wa) return send({ fehler: `${req.url}: ein Weg der Tür läuft nur als Akt` });
+                    const kontext = { page, akt: wa, port: PORT, root, innen: (weg, last) => imAktRuf(wa, weg, last), ablage, dingText: SCHAU_DING_TEXT, nahM: SCHAU_NAH_M, pngLesen: AU.pngLesen, abgebrochen: () => !!lauf.tot, log: (z) => console.log(`[tür] Akt ${wa.nr} (${wa.autor} · ${req.url.slice(1)}) ${z}`) }; // prettier-ignore
+                    return send(Object.assign(await W[req.url](kontext, b), { tuerWege: tuerWege().bild() }));
                 }
                 send({ fehler: "unbekannter Weg " + req.url });
             } catch (e) {
@@ -9226,12 +9262,12 @@ function schauDruck(o, innenName) {
     for (const f of rot) console.log("  ROT: " + f);
     return rot.length > 0;
 }
-// ── DIE FAHRT UND DIE REISE IN DER WELT (fahrt1 8.12., scripts/lib/fahrt.cjs; Schöpfer: „teleportieren über raum und zeit … fliessende
-// übergänge beim bewegen, zoomen … fotoserien“) ── dieselbe reine Funktion wie die Fahrt des Studios, gefahren aus den Akten, die die
-// Tür schon trägt (sie tauscht ihren eigenen Code nicht heiß): `fahrt abstand=300>2:5 --auf x,y,z --von x,y,z` — je Schritt EIN Akt
-// `/bild` (Kamera auf der Linie Ziel → Ort, `wahl 0`, Regler frei: die Welt, wie sie um den Spieler steht), `fahrt uhr=6>20:5 --auf …
-// --von …` — dieselbe Pose zu n Stunden (der Akt stellt die Uhr und zurück). Der Streifen (`<macher>-fahrt-welt-<achse>.png` + `.json`)
-// liegt im Blatt-Ort, die Mappe zeigt ihn
+// ── DIE FAHRT UND DIE REISE IN DER WELT (fahrt1 8.12., scripts/lib/fahrt.cjs; reise1 8.12.: je EIN Akt, ihre Wege lädt die Tür heiß,
+// scripts/lib/tuer-wege.cjs) ── der Rufer stellt nur das Wort und legt die Ablage: `fahrt abstand=300>2:5 --auf x,y,z --von x,y,z`
+// (die Kamera auf der Linie Ziel → Ort), `fahrt uhr=6>20:5 --auf … --von …` (dieselbe Pose zu n Stunden, die Uhr kommt zurück),
+// `fahrt takt=0>4:6 --auf x,y,z --ziel "tier hirsch"` (die Welt läuft je Schritt ihre Spiel-Zeit, die Kamera steht am Ding: die Fahrt
+// folgt seiner Bahn, Muybridge). Ein ferner Ort fährt als EINE Schau. Das Maß (ΔBild, Sprung) rechnet der Rufer mit derselben reinen
+// Funktion wie das Studio; der Streifen (`<macher>-fahrt-welt-<achse>.png` + `.json`) liegt im Blatt-Ort, die Mappe zeigt ihn
 async function fahrtBefehl(a) {
     const F = FAHRT_LIB();
     let ax;
@@ -9240,83 +9276,60 @@ async function fahrtBefehl(a) {
     } catch (e) {
         throw new Absage(e.message);
     }
-    if (!["abstand", "uhr"].includes(ax.name)) throw new Absage(`fahrt ${ax.name}: die Welt fährt abstand (die Kamera auf das Ziel) und uhr (die Stunde 0–24); Regler, Takt, Alter fährt das Studio (\`studio <name> reihe --fahrt …\`)`); // prettier-ignore
-    if (ax.name === "uhr" && !(Math.min(ax.von, ax.bis) >= 0 && Math.max(ax.von, ax.bis) <= 24)) throw new Absage("fahrt uhr: die Stunde gilt von 0 bis 24");
-    const [auf, von] = ["--auf", "--von"].map((k) => (opt(k) == null ? null : studioDrei(opt(k), k)));
-    if (!auf || !von) throw new Absage("fahrt: --auf x,y,z (das Ziel) und --von x,y,z (die Kamera; beim Abstand nur ihre Richtung) — die Welt bleibt unberührt");
     const ordner = require("./lib/mappe.cjs").mappeOrdner(root);
     fs.mkdirSync(ordner, { recursive: true });
     const stamm = path.join(ordner, `${autorName() || "fahrt"}-fahrt-welt-${ax.name}`);
-    if (ax.n > F.FAHRT.weltMax) throw new Absage(`fahrt ${ax.name}: ${ax.n} Schritte in der geteilten Welt — höchstens ${F.FAHRT.weltMax} (je Schritt ein Akt); mehr fährt das Studio`); // prettier-ignore
-    // DER DECKEL DER TÜR (Akte ≤ 30 s je Fahrt): vor jedem Akt die gefahrene Zeit + das Mittel eines Akts gegen den Deckel; was nicht
-    // mehr passt, steht beim Namen als „nicht gefahren“ — der Griff kann den Deckel nicht still reißen (fahrt1 R1: 5 Akte 65 s)
-    const deckelS = Number(opt("--deckel", F.FAHRT.tuerS));
-    const werteF = F.schritte(ax), bilder = [], daumenF = [], zeilen = [], aktS = [], mb = []; // prettier-ignore
-    let gefahren = werteF.length;
-    for (const [i, x] of werteF.entries()) {
-        const sum = aktS.reduce((s, v) => s + v, 0);
-        if (aktS.length && sum + sum / aktS.length > deckelS) {
-            gefahren = i;
-            zeilen.push(`  DECKEL ${deckelS} s: nach ${sum.toFixed(1)} s in ${i} Akten nicht gefahren ${werteF.slice(i).join(" · ")}${ax.name === "abstand" ? " m" : " h"}`); // prettier-ignore
-            break;
-        }
-        const ort = ax.name === "abstand" ? F.ortImAbstand(von, auf, x) : von;
-        const datei = ablage(`fahrt-${PORT}-${ax.name}-${i}.png`);
-        const h = ax.name === "uhr" ? x : stundeWort();
-        const t0 = Date.now();
-        let r = await rufe("/bild", { px: ort[0], py: ort[1], pz: ort[2], lx: auf[0], ly: auf[1], lz: auf[2], datei, w: Number(opt("--w", 640)), h: Number(opt("--h", 360)), wahl: 0, regler: "frei", ...(h != null ? { uhr: h / 24, stunde: h } : {}) }).catch((e) => ({ fehler: e.message })); // prettier-ignore
-        aktS.push((Date.now() - t0) / 1000);
-        // was der Akt LIEGEN LIESS (die Wirkung der Tür, `liegenZeile`: lebende MB je Buch seit dem Akt davor) — die Summe ist der Speicher der Fahrt
-        const liess = /ließ ([+-]?\d+) MB/.exec(String((r && r.wirkung) || ""));
-        if (liess) mb.push(Number(liess[1]));
-        if (r && r.schauS != null) r = r.innen || { fehler: r.fehler || "die Schau gab kein Bild" };
-        // ein Bild, das die Abnahme der Tür ROT urteilt (das Ziel verdeckt, der Vordergrund zu nah), ist in der Fahrt ein Bild wie jedes:
-        // der Übergang zeigt, was die Kamera dort sieht — das Urteil steht beim Schritt
-        const rotBild = r && r.fehler ? (/ROT-Bild (\S+\.png)/.exec(String(r.fehler)) || [])[1] || null : null;
-        const d = rotBild || (r && r.datei) || datei;
-        const p = r && (!r.fehler || rotBild) && fs.existsSync(d) ? AU.pngLesen(fs.readFileSync(d)) : null;
-        bilder.push(p);
-        daumenF.push(p ? F.daumen(p.u8, p.W, p.H) : null);
-        zeilen.push(`  Schritt ${i + 1} ${ax.name} ${x}${ax.name === "abstand" ? " m" : " h"}: Kamera ${ort.join(" ")} · ${((Date.now() - t0) / 1000).toFixed(1)} s im Akt · ${p ? d : `ROT ${(r && r.fehler) || "kein Bild"}`}${rotBild ? ` · die Abnahme der Tür: ${(/ABNAHME ROT \[([^\]]+)\]/.exec(String(r.fehler)) || [])[1] || "ROT"}` : ""}`); // prettier-ignore
+    const dateien = F.schritte(ax).map((_, i) => ablage(`fahrt-${PORT}-${ax.name}-${i}.png`));
+    const t0 = Date.now();
+    const o = await rufe("/fahrt", { achse: a[0], auf: opt("--auf"), von: opt("--von"), ziel: opt("--ziel") || undefined, dateien, w: Number(opt("--w", 640)), h: Number(opt("--h", 360)), deckelS: Number(opt("--deckel", F.FAHRT.tuerS)), ...(opt("--warte") != null ? { warteS: Number(opt("--warte")) } : {}), ...(stundeWort() != null ? { stunde: stundeWort() } : {}), ...(saisonWort() ? { saison: saisonWort() } : {}) }); // prettier-ignore
+    const aktS = +((Date.now() - t0) / 1000).toFixed(1);
+    if (!o.fahrt) {
+        console.log(`FAHRT DER WELT ${tuerOrt("/fahrt")} ROT: ${o.fehler || JSON.stringify(o).slice(0, 400)}${o.schau ? ` · Schau ${o.schau.glieder || ""}${o.schau.fehler ? ` ROT ${o.schau.fehler}` : ""}` : ""}`); // prettier-ignore
+        return void (process.exitCode = 1);
     }
-    const m = F.fahrtMass(ax, werteF.slice(0, gefahren), daumenF, []);
-    const tuer = { s: +aktS.reduce((s, v) => s + v, 0).toFixed(1), akte: aktS.length, deckelS, nichtGefahren: werteF.slice(gefahren), ...(mb.length ? { liessMb: mb.reduce((s, v) => s + v, 0), liessJe: mb } : {}) }; // prettier-ignore
-    const tuerZeile = `TÜR ${tuer.s} s in ${tuer.akte} Akten (Deckel ${deckelS} s)${tuer.nichtGefahren.length ? ` · nicht gefahren ${tuer.nichtGefahren.length}` : ""}${tuer.liessMb != null ? ` · ließ ${tuer.liessMb > 0 ? "+" : ""}${tuer.liessMb} MB (${mb.join(" · ")})` : " · Speicher ungelesen (die Tür nannte keine Wirkung)"}`; // prettier-ignore
+    const W = o.fahrt;
+    const bilder = W.schritte.map((s) => (s.datei && fs.existsSync(s.datei) ? AU.pngLesen(fs.readFileSync(s.datei)) : null));
+    const m = F.fahrtMass(ax, W.werte, bilder.map((p) => (p ? F.daumen(p.u8, p.W, p.H) : null)), []);
+    const zeilen = W.schritte.map((s, i) => (s.fehler ? `  ROT ${s.fehler}` : `  Schritt ${i + 1} ${ax.name} ${s.x}${ax.name === "abstand" ? " m" : ax.name === "uhr" ? " h" : " s"}: Kamera ${s.kamera.join(" ")}${s.ding ? ` · Ding ${s.ding.lage.join(" ")} (${s.ding.weg}${s.ding.nah ? ", nah" : ""})` : ""} · ${s.s} s · ${s.datei || "kein Bild"}${s.rot ? ` · die Abnahme der Tür: ${s.rot}` : ""}`)); // prettier-ignore
+    const tuerZeile = `TÜR EIN Akt ${aktS} s (die Fahrt ${W.s} s, Deckel ${W.deckelS} s)${W.nichtGefahren.length ? ` · nicht gefahren ${W.nichtGefahren.join(" · ")}` : ""}${o.wirkung ? ` · ${o.wirkung}` : ""}${o.schau ? ` · eine Schau: ${o.schau.glieder || "—"}` : ""}`; // prettier-ignore
+    const bahn = W.bahn ? `  BAHN ${W.bahn.name || W.bahn.ziel} (${W.bahn.id}): ${W.bahn.lage.map((p) => p.join(" ")).join(" → ")} · Weg je Schritt ${W.bahn.wegM.join(" · ")} m · Spiel-Zeit je Schritt ${W.bahn.takt.join(" · ")} s` : null; // prettier-ignore
     fs.writeFileSync(stamm + ".png", F.streifen(bilder, new Set(m.spruenge.map((s) => s.i + 1))));
-    jsonAb(stamm + ".json", { wo: `welt :${PORT}`, wann: new Date().toISOString(), auf, von, achse: ax, werte: werteF.slice(0, gefahren), dBild: m.dBild, spruenge: m.spruenge, zeile: m.zeile, tuer }); // prettier-ignore
-    console.log([`FAHRT DER WELT :${PORT} · ${ax.name} ${ax.von} → ${ax.bis} · Ziel ${auf.join(" ")} · Kamera von ${von.join(" ")}`, ...zeilen, "  " + m.zeile, "  " + tuerZeile, `  STREIFEN ${stamm}.png (Sprung rot umrandet) · ${stamm}.json`].join("\n")); // prettier-ignore
+    jsonAb(stamm + ".json", { wo: `welt ${tuerOrt("/fahrt")}`, wann: new Date().toISOString(), auf: W.auf, von: W.von, achse: ax, werte: W.werte, dBild: m.dBild, spruenge: m.spruenge, zeile: m.zeile, tuer: { s: aktS, akte: 1, deckelS: W.deckelS, nichtGefahren: W.nichtGefahren }, ...(W.bahn ? { bahn: W.bahn } : {}), ...(o.stunde ? { stunde: o.stunde.zeile } : {}) }); // prettier-ignore
+    console.log([`FAHRT DER WELT ${tuerOrt("/fahrt")} · ${ax.name} ${ax.von} → ${ax.bis} · Ziel ${(W.auf || []).join(" ")}${W.von ? ` · Kamera von ${W.von.join(" ")}` : ""}`, ...zeilen, ...(bahn ? [bahn] : []), "  " + m.zeile, "  " + tuerZeile, ...(o.stunde ? ["  " + o.stunde.zeile] : []), `  STREIFEN ${stamm}.png (Sprung rot umrandet) · ${stamm}.json`, `  WEGE DER TÜR ${o.tuerWege ? `${o.tuerWege.wege.join(" ")} · geladen ${o.tuerWege.ladungen}× seit ${o.tuerWege.geladenUm}${o.tuerWege.fremd.length ? ` · fremd ${o.tuerWege.fremd.map((x) => `${x.datei} von ${x.autor}`).join(", ")}` : ""}` : "—"}`].join("\n")); // prettier-ignore
     if (bilder.some((b) => !b)) process.exitCode = 1;
 }
 // DIE REISE (Satz 8 der Denkweise als Fähigkeit: „nach einem SPRUNG der Uhr, des Orts … steht die Welt im ersten Bild so, wie sie dort
-// kalt geladen stünde“): `reise <x> <z> [--uhr h]` — zwei Schauen an denselben Ort zur selben Stunde, beide mit dem Schirm des Spielers:
-// ERST ohne Warten (das erste Bild nach dem Sprung), dann GESTANDEN (die Schau wartet, bis Boden und Bauten tragen). Das gestandene Bild
-// vertritt das kalt geladene (ein Neu-Laden der geteilten Welt ist dem Macher verwehrt; beide stehen nach dem Laden der Stufen gleich).
-// Die Differenz ΔBild ist die Zahl des Sprungs, was im ersten Bild offen war, steht beim Namen
+// kalt geladen stünde“): `reise <x> <z> [--uhr h] [--saison <wort>] [--warte s]` — EIN Akt: die Tür stellt Stunde und Jahreszeit
+// (`uhrHin`), springt an den Ort (EINE Schau), nimmt das erste Bild gleich nach der Ankunft und das gestandene nach dem Warten (beide
+// ohne HUD) und stellt Ort und Zeit zurück. Das gestandene Bild vertritt das kalt geladene; ΔBild ist die Zahl des Sprungs, was im
+// ersten Bild offen war, steht beim Namen seiner Stufe, der Halter der Ankunft beim Namen seines Buchs
 async function reiseBefehl(a) {
     const [x, z] = [Number(a[0]), Number(a[1])];
-    if (!Number.isFinite(x) || !Number.isFinite(z)) throw new Absage("reise <x> <z> [--uhr h] [--warte s] — der Ort fehlt oder ist keine Zahl; die Welt bleibt unberührt");
-    const F = FAHRT_LIB(), st = stundeWort(); // prettier-ignore
+    if (!Number.isFinite(x) || !Number.isFinite(z)) throw new Absage("reise <x> <z> [--uhr h] [--saison <wort>] [--warte s] — der Ort fehlt oder ist keine Zahl; die Welt bleibt unberührt"); // prettier-ignore
+    const F = FAHRT_LIB(), st = stundeWort(), sa = saisonWort(); // prettier-ignore
     const ordner = require("./lib/mappe.cjs").mappeOrdner(root);
     fs.mkdirSync(ordner, { recursive: true });
-    const stamm = path.join(ordner, `${autorName() || "reise"}-reise-${Math.round(x)}-${Math.round(z)}${st != null ? `-${st}h` : ""}`);
-    const schuss = async (wie, warteS) => {
-        const datei = ablage(`reise-${PORT}-${wie}.png`);
-        const t0 = Date.now();
-        const o = await rufe("/schau", { x, z, warteS, innen: { weg: "/schirm", last: { datei } }, stunde: st }).catch((e) => ({ fehler: e.message }));
-        const d = (o && o.innen && o.innen.datei) || datei;
-        const p = o && !o.fehler && fs.existsSync(d) ? AU.pngLesen(fs.readFileSync(d)) : null;
-        return { o, d, p, s: +((Date.now() - t0) / 1000).toFixed(1) };
-    };
-    const erst = await schuss("erst", 0.001);
-    const steht = await schuss("steht", Number(opt("--warte", 90)));
-    const dB = erst.p && steht.p ? F.bildDelta(F.daumen(erst.p.u8, erst.p.W, erst.p.H), F.daumen(steht.p.u8, steht.p.W, steht.p.H)) : null;
-    const offen = (q) => Object.entries((q.o && q.o.hin && q.o.hin.ankunft && q.o.hin.ankunft.offen) || {}).map(([k, n]) => `${k} ${n}`).join(", ") || "nichts";
+    const stamm = path.join(ordner, `${autorName() || "reise"}-reise-${Math.round(x)}-${Math.round(z)}${st != null ? `-${st}h` : ""}${sa ? `-${sa}` : ""}`); // prettier-ignore
+    const dateien = { erst: ablage(`reise-${PORT}-erst.png`), steht: ablage(`reise-${PORT}-steht.png`) };
+    const t0 = Date.now();
+    const o = await rufe("/reise", { x, z, dateien, ...(opt("--warte") != null ? { warteS: Number(opt("--warte")) } : {}), ...(st != null ? { stunde: st } : {}), ...(sa ? { saison: sa } : {}) }); // prettier-ignore
+    const aktS = +((Date.now() - t0) / 1000).toFixed(1);
+    const R = o.reise;
+    if (!R) {
+        console.log(`REISE ROT: ${o.fehler || JSON.stringify(o).slice(0, 400)}`);
+        return void (process.exitCode = 1);
+    }
+    const lies = (d) => (d && fs.existsSync(d) ? AU.pngLesen(fs.readFileSync(d)) : null);
+    const [pE, pS] = [lies(R.erst.datei), lies(R.steht.datei)];
+    const dB = pE && pS ? F.bildDelta(F.daumen(pE.u8, pE.W, pE.H), F.daumen(pS.u8, pS.W, pS.H)) : null;
+    const offen = (q) => Object.entries(q || {}).map(([k, n]) => `${k} ${n}`).join(", ") || "nichts";
     const sprung = dB != null && dB >= F.FAHRT.bodenBild;
-    const zeile = `REISE ${(erst.o && erst.o.heim) || "?"} → ${x} ${z}${st != null ? ` zur Stunde ${st}` : ""} · erstes Bild (offen: ${offen(erst)}) ↔ gestanden nach ${(steht.o && steht.o.hin && steht.o.hin.wartS) ?? "?"} s (offen: ${offen(steht)}) · ΔBild ${dB ?? "—"} (Boden ${F.FAHRT.bodenBild}) — ${dB == null ? "ROT: ein Bild fehlt" : sprung ? "die Welt steht im ersten Bild NICHT, wie sie dort steht: was nachzieht, ist die fehlende Funktion des Orts" : "das erste Bild steht wie das gestandene (Satz 8)"}`; // prettier-ignore
-    fs.writeFileSync(stamm + ".png", F.streifen([erst.p, steht.p], new Set(sprung ? [0] : [])));
-    jsonAb(stamm + ".json", { wo: `welt :${PORT}`, wann: new Date().toISOString(), ort: [x, z], stunde: st, vergleich: "gestanden (die Schau wartete, bis Boden und Bauten tragen) vertritt das kalt geladene Bild", dBild: dB, erst: { bild: erst.d, s: erst.s, offen: offen(erst), fehler: (erst.o && (erst.o.fehler || erst.o.zurueckRot)) || null }, steht: { bild: steht.d, s: steht.s, offen: offen(steht), fehler: (steht.o && (steht.o.fehler || steht.o.zurueckRot)) || null }, zeile }); // prettier-ignore
-    console.log([zeile, `  erst: ${erst.s} s im Akt · ${erst.p ? erst.d : `ROT ${(erst.o && erst.o.fehler) || "kein Bild"}`}`, `  gestanden: ${steht.s} s im Akt · ${steht.p ? steht.d : `ROT ${(steht.o && steht.o.fehler) || "kein Bild"}`}`, `  STREIFEN ${stamm}.png (erst · gestanden) · ${stamm}.json`].join("\n")); // prettier-ignore
-    if (dB == null) process.exitCode = 1;
+    const zeit = [st != null ? `zur Stunde ${st}` : "", sa ? `im ${sa}` : ""].filter(Boolean).join(" ");
+    const zeile = `REISE ${R.heim || "?"} → ${x} ${z}${zeit ? ` ${zeit}` : ""} in EINEM Akt (${aktS} s) · erstes Bild nach ${R.erst.s ?? "?"} s (offen: ${offen(R.erst.offen)}) ↔ gestanden nach ${R.steht.wartS ?? "?"} s${R.steht.deckel ? " (am Deckel)" : ""} (offen: ${offen(R.steht.offen)}) · ΔBild ${dB ?? "—"} (Boden ${F.FAHRT.bodenBild}) — ${dB == null ? "ROT: ein Bild fehlt" : sprung ? "die Welt steht im ersten Bild NICHT, wie sie dort steht: was nachzieht, ist die fehlende Funktion des Orts" : "das erste Bild steht wie das gestandene (Satz 8)"}`; // prettier-ignore
+    fs.writeFileSync(stamm + ".png", F.streifen([pE, pS], new Set(sprung ? [0] : [])));
+    jsonAb(stamm + ".json", { wo: `welt ${tuerOrt("/reise")}`, wann: new Date().toISOString(), ort: [x, z], stunde: st, saison: sa, akte: 1, aktS, vergleich: "gestanden (die Schau wartete, bis Boden und Bauten tragen) vertritt das kalt geladene Bild", dBild: dB, erst: R.erst, steht: R.steht, halter: R.halter, glieder: R.glieder, uhr: o.stunde ? o.stunde.zeile : null, fehler: R.fehler, zurueckRot: R.zurueckRot, zeile }); // prettier-ignore
+    console.log([zeile, ...R.halter.map((h) => `  hielt ${h}`), `  Glieder: ${R.glieder || "—"}`, ...(o.stunde ? [`  ${o.stunde.zeile}`] : []), ...(R.fehler ? [`  ROT ${R.fehler}`] : []), ...(R.zurueckRot ? [`  ROT ${R.zurueckRot}`] : []), `  erst: ${pE ? R.erst.datei : `ROT ${R.erst.fehler || "kein Bild"}`}`, `  gestanden: ${pS ? R.steht.datei : `ROT ${R.steht.fehler || "kein Bild"}`}`, `  STREIFEN ${stamm}.png (erst · gestanden) · ${stamm}.json`, ...(o.wirkung ? [`  ${o.wirkung}`] : [])].join("\n")); // prettier-ignore
+    if (dB == null || R.fehler || R.zurueckRot) process.exitCode = 1;
 }
 function schauSelbsttest() {
     // der EINE Finder der Lebewesen (jede Art in jedem Weg, der Bewohner zur Stunde), und das Ding der Schau trägt ihn als Text in die Seite
@@ -9385,6 +9398,9 @@ const vorherHimmel = (f) => {
 };
 // DIE STUNDE DES BLICKS (werk21): `--uhr <h>` ist die Stunde 0–24 (`--uhr 12`, `--uhr 22,5`); ein Wert ≤ 1 bleibt der Bruch des Tags, wie
 // `bild --uhr 0,755` ihn seit w4-himmel-uhr schreibt (die Bühne) — die Tür stellt die Welt-Uhr im Akt auf sie und danach zurück (`UHR_WEG`)
+// DIE JAHRESZEIT DES BLICKS (reise1): `--saison <wort>` — ein Wort der Welt (frühling · frühsommer · sommer · herbst · winter), dieselbe
+// Eingabe des Akts wie die Stunde an jedem lesenden Weg (`UHR_WEG`), zurück mit ihr
+const saisonWort = (v = opt("--saison")) => (v == null || v === true || v === "" ? null : String(v));
 const stundeWort = (v = opt("--uhr")) => {
     if (v == null || v === true || v === "") return null;
     const x = Number(String(v).replace(",", "."));
@@ -9403,6 +9419,7 @@ const bildLast = (a) => ({
         datei: opt("--datei"),
         uhr: stundeWort() == null ? null : stundeWort() / 24,
         stunde: stundeWort(),
+        saison: saisonWort(),
         wetter: opt("--wetter"),
         saison: opt("--saison"),
         w: Number(opt("--w", 640)),
@@ -14463,8 +14480,9 @@ async function folgeBefehl() {
         const neu = eigen && eigen();
         if (neu && neu.length) {
             console.log(`FOLGE ${uhr()}: ihr eigenes Werkzeug kam mit der Landung (${neu.join(", ")}) — sie startet mit dem neuen Code neu`); // prettier-ignore
-            // der Code der TÜR kam mit (werkbank.cjs, scripts/lib): die Tür übergibt sich an ihren Nachfolger, die Welt lädt nicht neu
-            if (neu.some((f) => /^scripts\/(werkbank\.cjs|lib\/)/.test(f)))
+            // der Code der TÜR kam mit (werkbank.cjs, scripts/lib): die Tür übergibt sich an ihren Nachfolger, die Welt lädt nicht neu —
+            // nie für ihre heißen Wege (`TUER_HEISS`, reise1): die lädt die Tür beim nächsten Ruf selbst
+            if (neu.some((f) => /^scripts\/(werkbank\.cjs|lib\/)/.test(f) && !TUER_HEISS.includes(f)))
                 await tuerUebergeben((z) => console.log(`FOLGE ${uhr()}: ${z}`)).then(
                     (z) => console.log(`FOLGE ${uhr()}: die Tür lebt mit dem neuen Code — ${z}`),
                     (e) => console.log(`FOLGE ${uhr()}: die Tür übergab sich NICHT — ${e.message}`)
@@ -14531,12 +14549,130 @@ async function tuerFreiAbwarten(sag = (z) => console.log(z), warteMs = TUER_UEBE
 }
 // DER STEMPEL DES WERKZEUGS (fluss 23): der Inhalt von werkbank.cjs und scripts/lib/*.cjs — die Tür trägt ihn ab ihrem Start (`/status`
 // boot.code), die Folge vergleicht ihn mit dem Code, den sie selbst fährt: weicht er ab, übergibt sich die Tür (auch dann, wenn die
-// Übergabe der vorigen Folge fiel)
+// Übergabe der vorigen Folge fiel). Die heißen Wege der Tür (`TUER_HEISS`, reise1) stehen NICHT im Stempel: sie lädt sie selbst
 function werkzeugStempel(dir = root) {
     const h = require("crypto").createHash("sha1");
     const lib = path.join(dir, "scripts", "lib");
-    for (const f of [path.join(dir, "scripts", "werkbank.cjs"), ...fs.readdirSync(lib).filter((x) => x.endsWith(".cjs")).sort().map((x) => path.join(lib, x))]) h.update(fs.readFileSync(f)); // prettier-ignore
+    const heiss = new Set(TUER_HEISS.map((d) => path.basename(d)));
+    for (const f of [path.join(dir, "scripts", "werkbank.cjs"), ...fs.readdirSync(lib).filter((x) => x.endsWith(".cjs") && !heiss.has(x)).sort().map((x) => path.join(lib, x))]) h.update(fs.readFileSync(f)); // prettier-ignore
     return h.digest("hex").slice(0, 12);
+}
+// ── DIE TÜR LÄDT IHRE WEGE HEISS (reise1 8.12.; Schöpfer: „teleportieren über raum und zeit … fliessende übergänge“; fahrt1: „ein
+// `/fahrt` als EIN Akt geht nicht, weil die Tür ihren eigenen Code nicht heiß tauscht — jede Landung in scripts/ braucht eine Übergabe
+// der Tür, heute 4581 ms Lücke“) ── die Wege `TUER_HEISS` (scripts/lib/tuer-wege.cjs `WEGE` und was sie lesen) lebt nicht im Prozess der
+// Tür fest: jeder Ruf an einen ihrer Wege fragt die Signatur der Bücher (Größe + Zeit auf der Platte, oder der fremde Text eines
+// Tauschs) und lädt sie neu, wenn sie sich änderte — der Zustand (Browser, Seite, Reihe, Gedächtnis) bleibt in der Tür, nur der Code
+// des Wegs ist neu. Die Folge übergibt die Tür für sie nicht mehr (`werkzeugStempel` ohne sie), `tausch <weg> --aus <baum>` trägt einen
+// Stand aus dem Baum eines Machers hinein, bis er zurücktauscht oder die Platte (die Landung) denselben Text trägt. Bricht das Laden
+// (ein Wurf beim Lesen des Moduls), bleibt die vorige Fassung und der Ruf fällt beim Namen. Band: Erlang/OTP Code Loading (Ericsson,
+// Reference Manual „Compilation and Code Loading“) — höchstens zwei Fassungen je Modul, ein voll benannter Ruf geht immer an die
+// aktuelle, ein laufender Ruf endet in der alten; webpack/Vite HMR — das Modul tauscht, der Zustand bleibt
+const TUER_HEISS = Object.freeze(["scripts/lib/fahrt.cjs", "scripts/lib/tuer-wege.cjs"]); // die Reihe des Ladens: wer gelesen wird, vor dem Leser
+const tuerHeissSha = (t) => require("crypto").createHash("sha1").update(String(t)).digest("hex").slice(0, 10);
+function tuerWegeLader(dir = root, Mod = require("module")) {
+    const fremd = new Map(); // datei → { text, sha, autor, baum, seit }
+    const abs = (d) => path.join(dir, d);
+    let stand = null, mod = null, geladenUm = null, ladungen = 0; // prettier-ignore
+    const signatur = () =>
+        TUER_HEISS.map((d) => {
+            if (fremd.has(d)) return "f" + fremd.get(d).sha;
+            const s = fs.statSync(abs(d));
+            return `p${s.size}:${s.mtimeMs}`;
+        }).join("|");
+    const laden = () => {
+        // der fremde Text, den die Platte inzwischen selbst trägt (die Landung), ist kein fremder mehr
+        for (const [d, f] of fremd)
+            try {
+                if (tuerHeissSha(fs.readFileSync(abs(d), "utf8")) === f.sha) fremd.delete(d);
+            } catch {}
+        const sig = signatur();
+        if (sig === stand && mod) return mod;
+        const vorher = TUER_HEISS.map((d) => require.cache[abs(d)]);
+        try {
+            for (const d of TUER_HEISS) delete require.cache[abs(d)];
+            for (const d of TUER_HEISS) {
+                if (!fremd.has(d)) continue;
+                const m = new Mod(abs(d), module);
+                [m.filename, m.paths] = [abs(d), Mod._nodeModulePaths(path.dirname(abs(d)))];
+                m._compile(fremd.get(d).text, abs(d));
+                m.loaded = true;
+                require.cache[abs(d)] = m;
+            }
+            const neu = require(abs(TUER_HEISS[TUER_HEISS.length - 1]));
+            if (!neu || !neu.WEGE || typeof neu.WEGE !== "object") throw new Error(`${TUER_HEISS[TUER_HEISS.length - 1]} trägt keine WEGE`);
+            [mod, stand, geladenUm] = [neu, sig, Date.now()];
+            ladungen++;
+            return mod;
+        } catch (e) {
+            TUER_HEISS.forEach((d, i) => (vorher[i] ? (require.cache[abs(d)] = vorher[i]) : delete require.cache[abs(d)]));
+            throw new Error(`die Wege der Tür laden nicht (${String((e && e.message) || e).split("\n")[0]}) — die vorige Fassung bleibt${mod ? "" : " (keine)"}`); // prettier-ignore
+        }
+    };
+    // das Bild der Wege (für `/status` und jede Antwort eines Wegs): welche, seit wann, wie oft geladen, wessen Text fremd lebt
+    const bild = () => ({ wege: mod ? Object.keys(mod.WEGE) : [], geladenUm: geladenUm && new Date(geladenUm).toISOString(), ladungen, fremd: [...fremd].map(([d, f]) => ({ datei: d, sha: f.sha, autor: f.autor, baum: f.baum, seitS: Math.round((Date.now() - f.seit) / 1000) })) }); // prettier-ignore
+    // DER TAUSCH EINES WEGS (`tausch scripts/lib/tuer-wege.cjs --aus <baum>`): die Texte leben ab jetzt, geladen im selben Ruf — bricht
+    // das Laden, fällt der Tausch und die Texte davor bleiben; `zurueck` nimmt die Texte der Platte zurück
+    const tausche = (texte, { autor, baum, zurueck }) => {
+        const dateien = Object.keys(texte || {});
+        const fremdIn = dateien.filter((d) => !TUER_HEISS.includes(d));
+        if (!dateien.length || fremdIn.length) return { fehler: `tausch der Tür: ${fremdIn.length ? `${fremdIn.join(", ")} ist kein Weg der Tür (${TUER_HEISS.join(", ")})` : "keine Datei"}` }; // prettier-ignore
+        const alt = new Map(fremd);
+        for (const d of dateien) zurueck ? fremd.delete(d) : fremd.set(d, { text: String(texte[d]), sha: tuerHeissSha(texte[d]), autor, baum, seit: Date.now() }); // prettier-ignore
+        try {
+            const m = laden();
+            return { tuer: true, zurueck: !!zurueck, wege: Object.keys(m.WEGE), bauten: dateien.map((d) => ({ datei: d, sha: fremd.has(d) ? fremd.get(d).sha : "platte" })), ...bild() }; // prettier-ignore
+        } catch (e) {
+            fremd.clear();
+            for (const [d, f] of alt) fremd.set(d, f);
+            return { fehler: `tausch der Tür: ${e.message}` };
+        }
+    };
+    return { wege: () => laden().WEGE, tausche, bild, signatur };
+}
+let TUER_WEGE = null;
+const tuerWege = () => TUER_WEGE || (TUER_WEGE = tuerWegeLader());
+// der Selbsttest des Laders an einem Wegwerf-Baum (Millisekunden, ohne Tür): die Platte ändert sich → der neue Code antwortet im
+// nächsten Ruf; ein getauschter Text lebt, ein werfender fällt und die Fassung davor bleibt; landet derselbe Text, ist er nicht mehr
+// fremd; der Stempel der Übergabe bleibt bei einer Änderung der heißen Wege stehen und springt bei jeder anderen → [Fehler]
+function tuerWegeSelbsttest() {
+    const f = [];
+    const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "tuer-wege-"));
+    const lib = path.join(dir, "scripts", "lib");
+    const schreib = (n, t, um) => (fs.writeFileSync(path.join(lib, n), t), um && fs.utimesSync(path.join(lib, n), um, um));
+    const weg = (w) => `const F = require("./fahrt.cjs"); module.exports = { WEGE: { "/x": () => ({ v: F.v, w: ${w} }) } };`;
+    try {
+        fs.mkdirSync(lib, { recursive: true });
+        fs.writeFileSync(path.join(dir, "scripts", "werkbank.cjs"), "// die Tür");
+        schreib("fahrt.cjs", "module.exports = { v: 1 };");
+        schreib("tuer-wege.cjs", weg(1));
+        schreib("anders.cjs", "module.exports = 1;");
+        const L = tuerWegeLader(dir);
+        const x = () => JSON.stringify(L.wege()["/x"]());
+        if (x() !== '{"v":1,"w":1}') f.push(`erste Ladung: ${x()}`);
+        const s0 = werkzeugStempel(dir);
+        schreib("tuer-wege.cjs", weg(3), new Date(Date.now() + 5000));
+        if (x() !== '{"v":1,"w":3}') f.push(`die Platte änderte den Weg, der Ruf las die alte Fassung: ${x()} (Mutante: ein Lader ohne frischen Cache)`); // prettier-ignore
+        if (werkzeugStempel(dir) !== s0) f.push("der Stempel der Übergabe sprang an einem heißen Weg — die Folge übergäbe die Tür");
+        schreib("anders.cjs", "module.exports = 2;");
+        if (werkzeugStempel(dir) === s0) f.push("der Stempel der Übergabe blieb bei einer anderen Bibliothek stehen");
+        const t = L.tausche({ "scripts/lib/tuer-wege.cjs": weg(7) }, { autor: "probe", baum: "b" });
+        if (t.fehler || x() !== '{"v":1,"w":7}' || L.bild().fremd.length !== 1) f.push(`der Tausch lebt nicht: ${JSON.stringify(t).slice(0, 160)} · ${x()}`);
+        const kaputt = L.tausche({ "scripts/lib/tuer-wege.cjs": "module.exports = {" }, { autor: "probe" });
+        if (!kaputt.fehler || x() !== '{"v":1,"w":7}') f.push(`ein werfender Tausch: ${JSON.stringify(kaputt).slice(0, 120)} · ${x()}`);
+        if (!L.tausche({ "scripts/werkbank.cjs": "x" }, { autor: "probe" }).fehler) f.push("die Tür nahm ein Buch, das kein heißer Weg ist");
+        schreib("tuer-wege.cjs", weg(7), new Date(Date.now() + 9000)); // die Landung desselben Texts
+        if (x() !== '{"v":1,"w":7}' || L.bild().fremd.length) f.push(`die Landung desselben Texts blieb fremd: ${JSON.stringify(L.bild().fremd)}`);
+        L.tausche({ "scripts/lib/fahrt.cjs": "module.exports = { v: 2 };" }, { autor: "probe" });
+        if (x() !== '{"v":2,"w":7}') f.push(`ein getauschtes Buch, das der Weg liest, kam nicht an: ${x()}`);
+        L.tausche({ "scripts/lib/fahrt.cjs": null }, { autor: "probe", zurueck: true });
+        if (x() !== '{"v":1,"w":7}') f.push(`zurück: ${x()}`);
+    } catch (e) {
+        f.push(`der Lader warf: ${e.message}`);
+    } finally {
+        for (const n of ["fahrt.cjs", "tuer-wege.cjs"]) delete require.cache[path.join(lib, n)];
+        fs.rmSync(dir, { recursive: true, force: true });
+    }
+    return f;
 }
 // DER BERICHT EINES TOTEN KINDS (fluss 23): die Folge und die Tür schalten beim Start den Bericht des tödlichen Fehlers ein
 // (`process.report.reportOnFatalError`, Node schreibt ihn mit nativem und JS-Stapel, nodejs.org/api/report.html); `berichtVon(pid)`
@@ -15428,7 +15564,7 @@ async function tauschAus({ buch, zeile, akt0, weltKopf, mit = [], wort = null })
     const fremd = (o.bauten || []).filter((x) => x.fremd);
     // KALT (werk29, `kaltTauschen`): der Grund, das EINE Laden mit den Blobs des Tauschs und was die neue Seite an ihrer Adresse liest
     if (o.kalt) console.log(`TAUSCH KALT: ${o.kalt} — die Welt lud EINMAL neu mit genau diesen Blobs (die kalte Fracht der Tür); die Seite liest ${Object.entries(o.seite || {}).map(([d, b]) => `${d} ${String(b).slice(0, 8)}`).join(" · ") || "nichts"}${o.ankunft ? ` · Ankunft ${JSON.stringify(o.ankunft).slice(0, 160)}` : ""} — ein \`bild\` belegt sie für \`lande\``); // prettier-ignore
-    console.log(`TAUSCH ${o.kalt ? "KALT " : "HEISS "}${zurueck ? "ZURÜCK auf den Kopf der Welt" : `AUS ${baum}`} an :${PORT}:${(o.bauten || []).map((x) => `${x.datei} ${String(x.blob).slice(0, 8)}${x.fremd ? " (fremd)" : ""}`).join(" · ")} · ${(o.stehtMs / 1000).toFixed(1)} s`); // prettier-ignore
+    console.log(`TAUSCH ${o.kalt ? "KALT " : "HEISS "}${zurueck ? "ZURÜCK auf den Kopf der Welt" : `AUS ${baum}`} an ${tuerOrt("/tausch")}:${(o.bauten || []).map((x) => `${x.datei} ${String(x.blob).slice(0, 8)}${x.fremd ? " (fremd)" : ""}`).join(" · ")} · ${(o.stehtMs / 1000).toFixed(1)} s`); // prettier-ignore
     if (o.schritte) console.log(`  SCHRITTE ${o.schritte.map(schrittText).join(" · ")}`);
     const naht = o.naht || [];
     console.log(`  NAHT ${naht.length ? naht.map((u) => `${u.was || "?"}: ${u.urteil}${u.bilder != null ? ` (${u.rufe}/${u.bilder} Bilder mit Rufen, Boden ${u.bodenVor} → ${u.boden})` : u.grund ? ` (${u.grund})` : ""}`).join(" · ") : "ohne Urteil (die Welt zeichnete in der Frist kein Bild)"}`); // prettier-ignore
@@ -15800,7 +15936,7 @@ async function blickBefehl() {
     const [gier, nick] = [zahl("--gier"), zahl("--nick")];
     if ([gier, nick].some((v) => v !== null && !Number.isFinite(v))) throw new Absage("blick: --gier und --nick nehmen Radiant (Zahl)");
     const akt = await rufe("/akt").catch((e) => ({ fehler: e.message, absage: e instanceof Absage }));
-    if (akt.fehler) throw new (akt.absage ? Absage : Error)(`blick: die Tür :${PORT} antwortet nicht — ${akt.fehler}`, { hilfe: "" });
+    if (akt.fehler) throw new (akt.absage ? Absage : Error)(`blick: die Tür ${tuerOrt("/eval")} antwortet nicht — ${akt.fehler}`, { hilfe: "" });
     const tuer = { welt: akt.welt ? String(akt.welt).slice(0, 10) : null, halter: akt.halter || null, ungebucht: (akt.tausch || []).filter((t) => !t.gebucht).map((t) => `${t.nr} ${t.autor} ${t.datei}`) }; // prettier-ignore
     // DER BLICK WARTET LESEND, NIE ABGEWIESEN (fluss 24; Meister 5.12.: ein Blick fiel 35-mal „die Welt baut noch“ — jeder Versuch ein
     // Akt in der Reihe): solange `_weltOffen()` ein Feld trägt, fragt der Rufer neben der Reihe (`/lesen`, je BLICK_WARTE.alleMs) und
@@ -15814,22 +15950,22 @@ async function blickBefehl() {
         const trotz = Date.now() > warteBis;
         if (!offen || trotz) {
             // `gier`/`nick` reisen beim Namen mit: über den Raum baut der Wächter dort den Code aus ihnen (tuer1, RAUM_RUF.evalNamen)
-            const roh = await rufe("/eval", { code: BLICK_SPIELER(gier, nick, BLICK_BILDER, true), name: "blick-spieler", stunde: stundeWort(), gier, nick }); // prettier-ignore
+            const roh = await rufe("/eval", { code: BLICK_SPIELER(gier, nick, BLICK_BILDER, true), name: "blick-spieler", stunde: stundeWort(), saison: saisonWort(), gier, nick }); // prettier-ignore
             B = Object.assign(blickBefund(roh), { stunde: (roh && roh.stunde) || null });
             if (B.bild || !B.offen || trotz) break;
             abgewiesen++;
         } else if (Date.now() - gesagt > 15000) {
-            console.error(`BLICK :${PORT} wartet lesend auf die stehende Welt — offen ${Object.entries(offen).map(([k, v]) => `${k} ${v}`).join(" · ")} (seit ${Math.round((Date.now() - t0) / 1000)} s, bis ${Math.round((warteBis - t0) / 1000)} s)`); // prettier-ignore
+            console.error(`BLICK ${tuerOrt("/eval")} wartet lesend auf die stehende Welt — offen ${Object.entries(offen).map(([k, v]) => `${k} ${v}`).join(" · ")} (seit ${Math.round((Date.now() - t0) / 1000)} s, bis ${Math.round((warteBis - t0) / 1000)} s)`); // prettier-ignore
             gesagt = Date.now();
         }
         await sleep(BLICK_WARTE.alleMs);
     }
-    if (abgewiesen) console.error(`BLICK :${PORT}: ${abgewiesen}× nach dem Lesen doch offen (die Welt regte sich zwischen Lesen und Akt)`);
+    if (abgewiesen) console.error(`BLICK ${tuerOrt("/eval")}: ${abgewiesen}× nach dem Lesen doch offen (die Welt regte sich zwischen Lesen und Akt)`);
     const e = B.e || {};
     const al = e.alter ? `Welt seit ${e.alter.seitLadenS} s geladen, Spielzeit ${e.alter.spielZeit} s` : "Alter unbekannt";
     const tz = `Tür: Welt ${tuer.welt || "?"}${tuer.halter ? ` · hielt Akt ${tuer.halter.nr} ${tuer.halter.autor} · ${tuer.halter.was}` : ""}${tuer.ungebucht.length ? ` · ungebucht ${tuer.ungebucht.join(", ")}` : " · kein ungebuchter Tausch"}`; // prettier-ignore
     if (!B.bild) {
-        console.log(`BLICK :${PORT} ${B.grund} · ${al} · ${tz} — erneut rufen, wenn die Welt steht`);
+        console.log(`BLICK ${tuerOrt("/eval")} ${B.grund} · ${al} · ${tz} — erneut rufen, wenn die Welt steht`);
         process.exitCode = 2;
         return;
     }
@@ -15854,7 +15990,7 @@ async function blickBefehl() {
     jsonAb(abnahme, zeile);
     const patch = abnahmePatch(basis, eigen);
     abnahmeBuchen({ art: "blick", tuer: PORT, welt: tuer.welt, bild: datei, abnahme, traegt, code, patch });
-    console.log(`BLICK :${PORT} ${datei} (${Math.round(B.bild.length / 1024)} KB, ${Date.now() - t0} ms) · Pose ${p.modus} Gier ${p.gier} Nick ${p.nick} fov ${p.fov} · Kamera ${(p.kamera || []).join(",")} → ${(p.blick || []).join(",")} · Spieler ${(p.spieler || []).join(",")}`); // prettier-ignore
+    console.log(`BLICK ${tuerOrt("/eval")} ${datei} (${Math.round(B.bild.length / 1024)} KB, ${Date.now() - t0} ms) · Pose ${p.modus} Gier ${p.gier} Nick ${p.nick} fov ${p.fov} · Kamera ${(p.kamera || []).join(",")} → ${(p.blick || []).join(",")} · Spieler ${(p.spieler || []).join(",")}`); // prettier-ignore
     const of = Object.entries(B.offen || {}).map(([k, v]) => `${k} ${v}`).join(" · ");
     console.log(`  ${al} · ${of ? `TROTZ OFFEN nach ${Math.round((warteBis - t0) / 1000)} s: ${of}` : `_weltOffen() alle 0 (${Object.keys(e.weltOffen || {}).length} Felder)`} · Sicht ${e.zurueck ? "zurück wie vorher" : "NICHT zurück"} (${e.vor.modus}, Gier ${(+e.vor.gier).toFixed(3)}, Nick ${(+e.vor.nick).toFixed(3)}) · ${tz}`); // prettier-ignore
     stundeZeile(B);
@@ -18491,8 +18627,11 @@ async function rundeNein(autor, tuer) {
     try {
         const o = M.mappeOrdner(root);
         const dateien = fs.existsSync(o) ? fs.readdirSync(o).filter((n) => n.startsWith(`${autor}-`)).map((n) => ({ pfad: path.join(o, n), ms: fs.statSync(path.join(o, n)).mtimeMs })) : []; // prettier-ignore
-        // die Zeile „R Fahrt“ (fahrt1) steht ROT in der Mappe, hält aber keine Runde: nicht jeder Kopf zeigt einen Übergang
-        rot = M.mappeSoll(s, M.mappeBilder(s, dateien)).filter((z) => !z.ok && !/^(A Karte|LEHRE|K Soll-Ist|R Fahrt)/.test(z.soll)).map((z) => `fehlt: ${z.soll}`); // prettier-ignore
+        // die Zeile „R Fahrt“ (fahrt1) steht ROT in der Mappe, hält aber keine Runde: nicht jeder Kopf zeigt einen Übergang; ebenso das
+        // Studio-Bild, wenn der Brief selbst „ohne Studio“ sagt (reise1 8.12.: das Werk ist ein Weg der Tür — die Runde forderte ein Bild,
+        // das der Brief ausschloss, und hielt den Kopf bis K3; der Werktisch steht dann im Morphkasten, `werktischZeile`)
+        const ohneStudio = /ohne Studio/i.test(String(s.werktisch || ""));
+        rot = M.mappeSoll(s, M.mappeBilder(s, dateien)).filter((z) => !z.ok && !/^(A Karte|LEHRE|K Soll-Ist|R Fahrt)/.test(z.soll) && !(ohneStudio && /^Studio-Bild/.test(z.soll))).map((z) => `fehlt: ${z.soll}`); // prettier-ignore
     } catch {}
     return S.rundeWeiter(s, rot);
 }
@@ -20303,7 +20442,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
     // (Bildschirm-Abzug über den DevTools-Port, ohne Pose und ohne `_weltOffen`) fiel als Befehl — er bleibt allein der Bild-Posten der
     // Folge (`blickNehmen`), dessen Bild ein Urteil ohne Namen sieht, nie ein Befund des Machers
     if (cmd === "schau" && SELBST) return selbsttestEnde(schauSelbsttest(), "die Schau wartet, bis jede Stufe leer ist oder 8 s ohne neues Minimum trug (nie bis zum Deckel an einer Welt, die nie ganz steht), eine wieder geöffnete Stufe beginnt ihre Ruhe neu; das Bild vom 6.12. 18:13 (der Wagen hinter dem Auge) ist ein Wurf, der Blick auf ihn nicht, ein Auge 181 m neben dem Ort fällt, am Ort nie; die Glieder lesen sich in einer Zeile; der EINE Finder findet jede Art in jedem Weg (Leib, Satz, Feld, Gespann, Instanz, Bestand) beim deutschen, Kern- und Seelen-Namen und den Bewohner ohne Leib an seinem Ort zur Stunde"); // prettier-ignore
-    if (cmd === "fahrt" && SELBST) return selbsttestEnde(FAHRT_LIB().fahrtSelbsttest(), "die Achse liest abstand (log), takt, regler:<id> und jede andere mit --stelle, weist Unsinn ab; der Sprung steht nach Iglewicz-Hoaglin (M > 3,5) bei der Reihe, die einmal springt, nie bei der fließenden und nie unter dem Boden des Bilds; die MUTANTE Mittel+σ verpasst ihn; ΔBild, die Fahrt mit Sprung beim Namen und der Streifen mit rotem Rand lesen sich"); // prettier-ignore
+    if (cmd === "fahrt" && SELBST) return selbsttestEnde([...FAHRT_LIB().fahrtSelbsttest(), ...(await require("./lib/tuer-wege.cjs").wegeSelbsttest()).map((x) => "Wege der Tür: " + x), ...tuerWegeSelbsttest().map((x) => "Lader: " + x)], "die Wege der Tür (reise1): die Reise ist EINE Schau mit zwei Schirmen ohne HUD, die Fahrt am Ort je Schritt ein Bild im Akt, am fernen Ort EINE Schau, die Bahn folgt dem Ding mit seiner Kennung; der Lader lädt einen getauschten Text, hält die vorige Fassung bei einem Wurf und lässt den Stempel ohne die heißen Wege; die Achse liest abstand (log), takt, regler:<id> und jede andere mit --stelle, weist Unsinn ab; der Sprung steht nach Iglewicz-Hoaglin (M > 3,5) bei der Reihe, die einmal springt, nie bei der fließenden und nie unter dem Boden des Bilds; die MUTANTE Mittel+σ verpasst ihn; ΔBild, die Fahrt mit Sprung beim Namen und der Streifen mit rotem Rand lesen sich"); // prettier-ignore
     if (cmd === "fahrt") return fahrtBefehl(a);
     if (cmd === "reise") return reiseBefehl(a);
     if (cmd === "blick" && SELBST) return selbsttestEnde(blickSelbsttest(),"der Blick gibt kein Bild, solange ein Feld von _weltOffen() offen ist (die Felder beim Namen), ein Bild nur aus der stehenden Welt, und sein Code liest sich"); // prettier-ignore
@@ -20429,7 +20568,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         const pos = hinten.slice(1).filter((x, i, arr) => !x.startsWith("--") && !(i > 0 && arr[i - 1].startsWith("--")));
         const innen = { eval: () => ({ weg: "/eval", last: { code: pos[0] } }), bild: () => ({ weg: "/bild", last: bildLast(pos) }), schirm: () => ({ weg: "/schirm", last: { regler: opt("--regler"), datei: opt("--datei") } }) }; // prettier-ignore
         if (hinten[0] && !innen[hinten[0]]) throw new Absage(`schau: der innere Akt „${hinten[0]}“ ist keiner von eval · bild · schirm`);
-        o = await rufe("/schau", { ort: opt("--ort"), pose: opt("--pose"), sicht: opt("--sicht"), x: vorn[0], z: vorn[1], warteS: opt("--warte"), stufen: opt("--stufen") ? opt("--stufen").split(",") : null, ziel: opt("--ziel"), innen: hinten[0] ? innen[hinten[0]]() : null, stunde: stundeWort() }); // prettier-ignore
+        o = await rufe("/schau", { ort: opt("--ort"), pose: opt("--pose"), sicht: opt("--sicht"), x: vorn[0], z: vorn[1], warteS: opt("--warte"), stufen: opt("--stufen") ? opt("--stufen").split(",") : null, ziel: opt("--ziel"), innen: hinten[0] ? innen[hinten[0]]() : null, stunde: stundeWort(), saison: saisonWort() }); // prettier-ignore
         stundeZeile(o);
         const schauRot = schauDruck(o, hinten[0]);
         if (!schauRot && hinten[0] === "bild") await bildBeleg(o && o.innen);
@@ -20798,6 +20937,21 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         require("./lib/urteil-zeile.cjs").urteiltSelbst();
         // `tausch <datei|kern>`: die Datei nennt ihren Kern über das Manifest (cores.manifest.json `scripts`)
         const w = String(a[0] || "");
+        // DER TAUSCH EINES WEGS DER TÜR (reise1, `tuerWegeLader`): `tausch scripts/lib/tuer-wege.cjs [scripts/lib/fahrt.cjs] --aus <baum>`
+        // trägt den Code der Tür in die laufende Tür, `--zurueck` nimmt die Platte der Tür zurück — die Welt bleibt unberührt
+        const heiss = [w, ...a.slice(1)].map((x) => String(x).replace(/\\/g, "/"));
+        if (heiss.some((d) => TUER_HEISS.includes(d))) {
+            const fremdeBuecher = heiss.filter((d) => !TUER_HEISS.includes(d));
+            if (fremdeBuecher.length) throw new Absage(`tausch: ${fremdeBuecher.join(", ")} ist kein Weg der Tür — die Wege der Tür (${TUER_HEISS.join(", ")}) tauschen ohne die Bücher der Welt`); // prettier-ignore
+            const zurueck = hat("zurueck");
+            if (!zurueck && opt("--aus") == null) throw new Absage("tausch <weg der Tür>: --aus <baum> (dein Stand) oder --zurueck (die Platte der Tür)");
+            const quelle = zurueck ? null : tauschAusBaum(opt("--aus"), root);
+            const tuerTexte = Object.fromEntries(heiss.map((d) => [d, zurueck ? null : fs.readFileSync(path.join(quelle, d), "utf8")]));
+            o = await rufe("/tausch", { tuer: tuerTexte, zurueck, ...(quelle ? { aus: { baum: path.basename(quelle) } } : {}) });
+            console.log(o.fehler ? `TAUSCH DER TÜR ROT: ${o.fehler}` : `TAUSCH DER TÜR ${zurueck ? "zurück auf die Platte" : `aus ${path.basename(quelle)}`}: ${o.bauten.map((x) => `${x.datei} ${x.sha}`).join(" · ")} · die Wege ${o.wege.join(" ")} leben (geladen ${o.ladungen}×)${o.fremd.length ? ` · fremd ${o.fremd.map((x) => `${x.datei} von ${x.autor}`).join(", ")}` : ""} · ${o.ms} ms`); // prettier-ignore
+            if (o.fehler) process.exitCode = 1;
+            return;
+        }
         const zeile = jsonLesen("cores.manifest.json").find((c) => c.id === w || c.scripts.includes(path.basename(w)));
         // ein Buch des Stamms (heiss-tausch-2): `tausch stamm/<buch>.js` — die Seite tauscht sein Gesetz, sein Zustand bleibt
         const wb = w.replace(/\\/g, "/");
@@ -20920,9 +21074,9 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
     // laufenden Bild). Die Art steht am Griff, nie geraten am Text
     else if (cmd === "lesen" || cmd === "lies") {
         // `lies "<code>" --uhr <h>` liest die Welt zur Stunde h (werk23, `UHR_WEG`): ein Akt der Tür, die Uhr danach wie vorher + Lauf
-        o = await rufe("/lesen", { code: a[0], ...(stundeWort() != null ? { stunde: stundeWort() } : {}) });
+        o = await rufe("/lesen", { code: a[0], ...(stundeWort() != null ? { stunde: stundeWort() } : {}), ...(saisonWort() ? { saison: saisonWort() } : {}) });
         stundeZeile(o);
-        if (o && o.lies) console.error(`LIES :${PORT} dein ${o.lies.n}. Lese-Ruf an dieser Tür, zusammen ${o.lies.ms} ms der Welt (\`/akt\` → lesen)`);
+        if (o && o.lies) console.error(`LIES ${tuerOrt("/lesen")} dein ${o.lies.n}. Lese-Ruf an dieser Tür, zusammen ${o.lies.ms} ms der Welt (\`/akt\` → lesen)`);
     }
     // `lebewesen tier|leib [<art|name>] [--sied <Siedlung>]` (werk 31): DER EINE FINDER als Lese-Ruf — jedes Tier in jedem Weg der Welt
     // (Leib, Satz, Feld, Gespann, Instanz, Bestand), jeder Bewohner an seinem Leib oder Ort zur Stunde, nächste zuerst, je Weg gezählt;
@@ -21872,7 +22026,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         if (o.befunde.length) console.log("\nLINSE ROT:\n  " + o.befunde.join("\n  "));
         process.exit(o.befunde.length ? 1 : 0);
     } else if (cmd === "schirm") {
-        o = await rufe("/schirm", { datei: opt("--datei"), regler: opt("--regler", "frei"), stunde: stundeWort() });
+        o = await rufe("/schirm", { datei: opt("--datei"), regler: opt("--regler", "frei"), stunde: stundeWort(), saison: saisonWort() });
         stundeZeile(o);
         // DER SCHIRM-ANTEIL DER OBERFLÄCHE vorn (werk 12, scripts/lib/schirm-proben.cjs `oberflaecheAnteil`): jedes Bild nennt, wie
         // viel die Oberfläche von ihm deckt — lesend neben dem Akt, die Tür bleibt, wie sie ist

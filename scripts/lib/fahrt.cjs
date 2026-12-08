@@ -27,8 +27,9 @@ const FAHRT = Object.freeze({
 // `takt` (die Takt-Uhr des Studios in Sekunden: die Bewegung), `regler:<id>` (ein Regler der Hülle über seinen echten Weg), jeder andere
 // Name verlangt `--stelle "<code mit x>"`. → { name, art, ziel, von, bis, n, log }
 function achse(text) {
-    const m = /^\s*([\w:.-]+)\s*=\s*(-?[\d.]+)\s*>\s*(-?[\d.]+)\s*(?::\s*(\d+))?\s*$/.exec(String(text || "").replace(/,(?=\d)/g, "."));
-    if (!m) throw new Error(`fahrt: „${text}“ — erwartet <achse>=<von>><bis>:<n> (abstand=300>2:6 · takt=0>1:6 · regler:alter=0>1:6 · <name>=a>b:n mit --stelle)`); // prettier-ignore
+    // zwischen von und bis auch „..“, „→“ oder ein Leerzeichen (schnee3 8.12.: `jahr=0 1:8` — ein „>“ ohne Anführung leitet die Shell um)
+    const m = /^\s*([\w:.-]+)\s*=\s*(-?\d+(?:\.\d+)?)\s*(?:>|\.\.|→|\s)\s*(-?\d+(?:\.\d+)?)\s*(?::\s*(\d+))?\s*$/.exec(String(text || "").replace(/,(?=\d)/g, "."));
+    if (!m) throw new Error(`fahrt: „${text}“ — erwartet <achse>=<von>><bis>:<n>, statt „>“ auch „..“ oder ein Leerzeichen — ein „>“ ohne Anführung leitet die Shell um (abstand=300>2:6 · takt=0>1:6 · regler:alter=0>1:6 · <name>=a>b:n mit --stelle)`); // prettier-ignore
     const [name, von, bis, n] = [m[1], Number(m[2]), Number(m[3]), m[4] == null ? 6 : Number(m[4])];
     if (!(n >= 2 && n <= FAHRT.nMax)) throw new Error(`fahrt ${name}: ${n} Schritte — 2 bis ${FAHRT.nMax}`);
     if (von === bis) throw new Error(`fahrt ${name}: von = bis (${von}) — eine Achse ohne Weg`);
@@ -193,6 +194,7 @@ function fahrtSelbsttest() {
     if (w[0] !== 300 || w[5] !== 2 || !(w[2] > 35 && w[2] < 45)) f.push(`schritte abstand log: ${w}`);
     if (schritte(achse("regler:alter=0>1:5")).join() !== "0,0.25,0.5,0.75,1") f.push("schritte linear");
     if (achse("regler:alter=0>1:5").ziel !== "alter" || achse("takt=0>2:4").art !== "takt" || achse("jahr=0>1").art !== "stelle") f.push("achse: Art falsch");
+    for (const t of ["jahr=0 1:8", "jahr=0..1:8", "jahr=0→1:8", "jahr=0,5>1:8"]) if (achse(t).n !== 8 || achse(t).bis !== 1) f.push(`achse: „${t}“ liest sich nicht (der Trenner ohne Shell-Falle)`);
     for (const t of ["abstand=0>2:4", "x=1>1:4", "x=0>1:30", "x"]) {
         try {
             achse(t);
