@@ -2429,7 +2429,7 @@ class AnazhRealm_bild_sicht {
         // → Farbe unter dem Licht der Welt; die Luft legt der Pass-Knoten auf. Rückgabe: rgb + Treffer-Distanz (0 =
         // Himmel → verworfen). textureDimensions braucht f32/i32-Casts (WGSL-Spec).
         const panorama = TSL.wgslFn(
-            "fn feldPanorama(ndc: vec2<f32>, camPos: vec3<f32>, invVP: mat4x4<f32>, elevMax: f32, pano: texture_2d<f32>, panoSchnee: texture_2d<f32>, band: vec2<f32>, schnee: vec3<f32>) -> vec4<f32> {\n" +
+            "fn feldPanorama(ndc: vec2<f32>, camPos: vec3<f32>, invVP: mat4x4<f32>, elevMax: f32, pano: texture_2d<f32>, panoSchnee: texture_2d<f32>, band: vec2<f32>, schnee: vec3<f32>, zungeTafel: texture_2d<f32>) -> vec4<f32> {\n" +
                 "    let fern4 = invVP * vec4<f32>(ndc.x, ndc.y, 1.0, 1.0);\n" +
                 "    let fernP = fern4.xyz / fern4.w;\n" +
                 "    let dir = normalize(fernP - camPos);\n" +
@@ -2466,14 +2466,16 @@ class AnazhRealm_bild_sicht {
                 "    let deck = w00 + w10 + w01 + w11;\n" +
                 "    if (deck < 0.5) { return vec4<f32>(0.0); }\n" +
                 "    let pT = (p00 * w00 + p10 * w10 + p01 * w01 + p11 * w11) / deck;\n" +
-                "    // DER SCHNEE (schnee4, dasselbe Gesetz wie `_schneeAufFarbe`: glatt(Band, y + Zunge) × frei, die Zunge im Mittel der\n" +
-                "    // Masche 0): der Teil, der ihn trägt, an denselben vier Texeln; die Höhe des Treffers aus seiner Distanz\n" +
+                "    // DER SCHNEE (schnee4, dasselbe Gesetz wie `_schneeAufFarbe`: glatt(Band, y + Zunge) × frei; die Zunge des Kerns am\n" +
+                "    // Treffer, schnee7 `_schneeZungeFn` — bis hier 0): der Teil, der ihn trägt, an denselben vier Texeln; der Treffer aus seiner Distanz\n" + // prettier-ignore
                 "    let fT = (textureLoad(panoSchnee, vec2<i32>(x0, y0), 0).r * w00 + textureLoad(panoSchnee, vec2<i32>(x1, y0), 0).r * w10\n" +
                 "        + textureLoad(panoSchnee, vec2<i32>(x0, y1), 0).r * w01 + textureLoad(panoSchnee, vec2<i32>(x1, y1), 0).r * w11) / deck;\n" +
-                "    let decke = smoothstep(band.x, band.y, camPos.y + dir.y * pT.a) * fT;\n" +
+                "    let treffer = camPos + dir * pT.a;\n" +
+                "    let decke = smoothstep(band.x, band.y, treffer.y + schneeZunge(zungeTafel, treffer.xz)) * fT;\n" +
                 "    // die Rampen-Farbe ist Albedo (das Licht der Welt legt der Pass-Knoten auf, die Normale oben)\n" +
                 "    return vec4<f32>(mix(pT.rgb, schnee, decke), pT.a);\n" +
-                "}"
+                "}",
+            [this._schneeZungeFn(TSL)]
         );
         // Der Schirm-Strahl beider Fragmente: NDC aus dem Pixel, derselbe Strahl (invVP · NDC) wie im WGSL — die Luft
         // dunstet Feld und Panorama mit denselben Knoten wie jedes Mesh (`_luftEnsure`), kein Pass-eigener Nebel.
@@ -2577,6 +2579,7 @@ class AnazhRealm_bild_sicht {
             panoSchnee: TSL.texture(panoSchneeTex),
             band: HU.eisSchnee,
             schnee: TSL.vec3(...AnazhRealm.BODEN_FARBE.schnee),
+            zungeTafel: TSL.texture(this._schneeZungeTafel()),
         });
         mat.outputNode = imDunst(TSL.vec4(pano.rgb.mul(WL.at(TSL.vec3(0.0, 1.0, 0.0), punktVon(pano.a))), pano.a));
         const geo = new THREE.BufferGeometry();

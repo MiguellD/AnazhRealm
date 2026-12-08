@@ -4322,6 +4322,8 @@ class AnazhRealm_bild_himmel {
                 uniforms.eisNull.value.fromArray(E.null);
                 uniforms.eisVoll.value.fromArray(E.voll);
                 uniforms.eisSchnee.value.fromArray(this._eisSchneeBand());
+                // die Zunge der Saat (`_schneeZungeTafel`): ein Sprung in eine andere Lage schreibt ihre Perm-Tafel im selben Takt
+                if (this._schneeZungeTex) this._schneeZungeTafel();
             }
         };
         applyToTSL(this.state.hydroSurfaceUniforms);
@@ -4858,17 +4860,118 @@ class AnazhRealm_bild_himmel {
     // DER SCHNEE IM STOFF DER FERNE (schnee4): die Albedo `farbe` (vec3, linear, ohne Schnee) unter der Decke, die das Band der
     // Welt (`eisSchnee`, Schreiber `_eisSchneeBand`) an der Höhe `y` + der Zunge des Orts trägt, auf dem Teil `frei` des Grunds,
     // der ihn trägt — dieselbe Mischung wie der nahe Boden (`_bodenStufenKnoten`: glatt(Band, y + Zunge) × (1 − Fels), bit-gleich
-    // zum Kern `schnee`). Leser: der Fern-Ring (`aSchnee` je Punkt: Zunge, frei), das Feld-Panorama (Gewicht je Texel, Zunge 0)
+    // zum Kern `schnee`). Leser: der Fern-Ring (`aSchnee` je Punkt: Zunge, frei), das Feld-Panorama (Gewicht je Texel, die Zunge am Treffer `_schneeZungeFn`)
     // und der Spiegel der Seen. Ein Sprung der Jahreszeit schreibt das Band, jede Entfernung folgt im selben Bild — bis hier backte
     // der Fern-Faden den Schnee in die Farbe der Ferne, und ein Takt (`_schneeTakt`) bestellte die Punkte im Band und das Feld nach
     // (Losasso & Hoppe 2004, Geometry Clipmaps: jede Stufe teilt Stoff und Parameter, nur das Netz wird gröber).
     _schneeAufFarbe(T, farbe, y, zunge, frei) {
+        return T.mix(farbe, T.vec3(...AnazhRealm.BODEN_FARBE.schnee), this._schneeDecke(T, y, zunge, frei));
+    }
+    // das Gewicht der Decke (0…1) an der Höhe `y` + Zunge auf dem Teil `frei` — der Fern-Ring legt es über den Belag der Wege-Karte
+    // (stoff-material, `_schneeUeberBelag`), wie der Chunk das seines Boden-Stoffs
+    _schneeDecke(T, y, zunge, frei) {
         this._ensureHydroSurfaceMaterial();
         const HU = this.state.hydroSurfaceUniforms;
         if (!HU || !HU.eisSchnee)
             throw new Error("Schnee der Ferne: das Band des Schnees fehlt (hydroSurfaceUniforms.eisSchnee)");
-        const decke = T.smoothstep(HU.eisSchnee.x, HU.eisSchnee.y, y.add(zunge));
-        return T.mix(farbe, T.vec3(...AnazhRealm.BODEN_FARBE.schnee), decke.mul(frei));
+        return T.smoothstep(HU.eisSchnee.x, HU.eisSchnee.y, y.add(zunge)).mul(frei);
+    }
+
+    // DIE ZUNGE DER SCHNEEGRENZE AUF DER GPU (schnee7): der Kern `schneeZunge` — die Oktaven `SCHNEE.zungen` (Mulden und Rücken,
+    // ±25 m) über dem Rauschen der Lage — als EIN WGSL-Text: dasselbe Simplex-Rauschen wie vendor/simplex-noise `noise2D`
+    // (Gustavson 2005, „Simplex noise demystified“: Schrägung F2 = (√3 − 1)/2, drei Ecken mit (0,5 − r²)⁴, Summe × 70) über der
+    // Perm-Tafel der Saat (`_schneeZungeTafel`). In f32 weicht sie vom Kern unter 1 mm ab (Studio gelaende `__boden.zunge()`).
+    // Leser: der Halm (`_schneeDeckeAm` in `_halmImJahr`, Nähe und Ferne) und das Feld-Panorama am Treffer; der Boden trägt
+    // dieselbe Zahl je Ecke (`aZunge`, CPU am selben Kern). Bis hier rechnete das Panorama die Zunge 0 (±25 m neben dem Boden).
+    // → { perm, rausch, zunge } die drei WGSL-Texte (der Leser der Tafel, das Rauschen, die Oktaven des Kerns); `_schneeZungeFn` baut
+    // aus ihnen die Knoten (wgslFn), die Bühne gelaende rechnet sie roh am Gerät gegen den Kern (`__boden.zunge()`)
+    _schneeZungeTexte() {
+        const S = globalThis.__gelaendeCore.SCHNEE;
+        const f = (v) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
+        const oktaven = S.zungen
+            .map(
+                (o) =>
+                    `schneeRausch(tafel, vec2<f32>(p.x * ${f(o.f)} + ${f(o.ox)}, p.y * ${f(o.f)} + ${f(o.oz)})) * ${f(o.a)}`
+            )
+            .join(" + ");
+        return {
+            perm:
+                "fn schneePerm(tafel: texture_2d<f32>, k: i32) -> i32 {\n" +
+                "    return i32(round(textureLoad(tafel, vec2<i32>(k, 0), 0).r * 255.0));\n" +
+                "}",
+            rausch:
+                "fn schneeRausch(tafel: texture_2d<f32>, p: vec2<f32>) -> f32 {\n" +
+                "    let F2 = 0.36602540378443864676;\n" +
+                "    let G2 = 0.21132486540518711775;\n" +
+                "    var G = array<vec2<f32>, 12>(vec2<f32>(1.0, 1.0), vec2<f32>(-1.0, 1.0), vec2<f32>(1.0, -1.0), vec2<f32>(-1.0, -1.0), vec2<f32>(1.0, 0.0), vec2<f32>(-1.0, 0.0), vec2<f32>(1.0, 0.0), vec2<f32>(-1.0, 0.0), vec2<f32>(0.0, 1.0), vec2<f32>(0.0, -1.0), vec2<f32>(0.0, 1.0), vec2<f32>(0.0, -1.0));\n" + // prettier-ignore
+                "    let s = (p.x + p.y) * F2;\n" +
+                "    let i = floor(p.x + s);\n" +
+                "    let j = floor(p.y + s);\n" +
+                "    let t = (i + j) * G2;\n" +
+                "    let x0 = p - vec2<f32>(i - t, j - t);\n" +
+                "    let o = select(vec2<f32>(0.0, 1.0), vec2<f32>(1.0, 0.0), x0.x > x0.y);\n" +
+                "    let x1 = x0 - o + vec2<f32>(G2);\n" +
+                "    let x2 = x0 - vec2<f32>(1.0 - 2.0 * G2);\n" +
+                "    let ii = i32(i) & 255;\n" +
+                "    let jj = i32(j) & 255;\n" +
+                "    let oi = i32(o.x);\n" +
+                "    let oj = i32(o.y);\n" +
+                "    var n = 0.0;\n" +
+                "    let t0 = 0.5 - dot(x0, x0);\n" +
+                "    if (t0 >= 0.0) { n += t0 * t0 * t0 * t0 * dot(G[schneePerm(tafel, ii + schneePerm(tafel, jj)) % 12], x0); }\n" + // prettier-ignore
+                "    let t1 = 0.5 - dot(x1, x1);\n" +
+                "    if (t1 >= 0.0) { n += t1 * t1 * t1 * t1 * dot(G[schneePerm(tafel, ii + oi + schneePerm(tafel, jj + oj)) % 12], x1); }\n" + // prettier-ignore
+                "    let t2 = 0.5 - dot(x2, x2);\n" +
+                "    if (t2 >= 0.0) { n += t2 * t2 * t2 * t2 * dot(G[schneePerm(tafel, ii + 1 + schneePerm(tafel, jj + 1)) % 12], x2); }\n" + // prettier-ignore
+                "    return 70.0 * n;\n" +
+                "}",
+            zunge: "fn schneeZunge(tafel: texture_2d<f32>, p: vec2<f32>) -> f32 {\n" + `    return ${oktaven};\n` + "}",
+        };
+    }
+    // → der Knoten der Zunge (wgslFn, `schneeZunge(tafel, p)`), ein Gedächtnis des Texts (die Oktaven aus dem Kern im Schlüssel)
+    _schneeZungeFn(T) {
+        const W = this._schneeZungeTexte();
+        const M = this._schneeZungeFnStand;
+        if (M && M.text === W.zunge + W.rausch && M.T === T) return M.zunge;
+        const zunge = T.wgslFn(W.zunge, [T.wgslFn(W.rausch, [T.wgslFn(W.perm)])]);
+        this._schneeZungeFnStand = { text: W.zunge + W.rausch, T, zunge };
+        return zunge;
+    }
+    // DIE PERM-TAFEL DER SAAT (schnee7): die 512 Werte `perm` des Rauschens der Lage (vendor/simplex-noise) als EINE Textur 512 × 1
+    // (R8, der Wert × 255) — ein Gedächtnis des Rauschens: ihr Schlüssel ist das Rauschen selbst, eine Reise in eine andere Saat
+    // schreibt die Werte in dieselbe Textur (kein Stoff baut neu). Der Schreiber des Bands (`_eisSchneeBand` je Takt) fragt sie
+    // mit, so trägt das erste Bild nach dem Sprung die Zunge des neuen Orts. Fehlt dem Rauschen die Tafel, bricht sie laut.
+    _schneeZungeTafel() {
+        const n = this._gelaende().noise;
+        if (!n || !n.perm || n.perm.length !== 512)
+            throw new Error(
+                "Zunge des Schnees: das Rauschen der Lage trägt keine Perm-Tafel (vendor/simplex-noise `perm`)"
+            );
+        let t = this._schneeZungeTex;
+        if (!t) {
+            t = this._schneeZungeTex = new THREE.DataTexture(new Uint8Array(512), 512, 1, THREE.RedFormat);
+            t.magFilter = t.minFilter = THREE.NearestFilter;
+            t.generateMipmaps = false;
+            t.name = "schnee-zunge-perm";
+        }
+        if (t.userData.rausch !== n) {
+            t.image.data.set(n.perm);
+            t.userData.rausch = n;
+            t.needsUpdate = true;
+        }
+        return t;
+    }
+    // DIE DECKE DES SCHNEES AM ORT AUF DER GPU (schnee7): glatt(Band, y + Zunge(x, z)) — das Band der Welt (`eisSchnee`, Schreiber
+    // `_eisSchneeBand`) und die Zunge des Kerns (`_schneeZungeFn`), bit-nah zum Kern `schnee` (Anteil 0…1). `y` die Höhe (float),
+    // `xz` der Ort (vec2, Welt). Leser: der Halm (`_halmImJahr`): wo die Decke liegt, steht kein Halm über ihr.
+    _schneeDeckeAm(T, y, xz) {
+        this._ensureHydroSurfaceMaterial();
+        const HU = this.state.hydroSurfaceUniforms;
+        if (!HU || !HU.eisSchnee)
+            throw new Error("Decke des Schnees: das Band des Schnees fehlt (hydroSurfaceUniforms.eisSchnee)");
+        const tafel = this._schneeZungeTafel();
+        const zunge = this._schneeZungeFn(T)({ tafel: T.texture(tafel), p: xz });
+        return T.smoothstep(HU.eisSchnee.x, HU.eisSchnee.y, y.add(zunge));
     }
 
     // DIE LINIEN DES EISES (stoffe.K3): das Gesetz des Kerns (`eisDicke` auf dem Feld dieser Naht) je Knoten der Säule

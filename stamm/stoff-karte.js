@@ -1721,11 +1721,17 @@ class AnazhRealm_stoff_karte {
     }
 
     // DER RECHNER DER ABLAGE: die Compute-Programme (WGSL `KARTE_RECHNER_WGSL`) entstehen asynchron
-    // (createComputePipelineAsync) — bis sie stehen, wartet die Schlange (null).
+    // (createComputePipelineAsync) — bis sie stehen, wartet die Schlange (null). Der Satz ist ein Gedächtnis seines Gesetzes
+    // (`_gpuGedaechtnis`, schnee7 — der sechste Ort des Griffs): Gerät UND Text des Rechners im Schlüssel; bis hier hielt er nur das
+    // Gerät, ein heißer Tausch des Rechners ließ die alten Programme gegen das neue Gesetz laufen (FUND 12b24e1540).
     _karteRechner() {
         const dev = this.state.renderer.backend.device;
-        const R = this._karteRechnerSatz;
-        if (R && R.dev === dev) return R.bereit ? R : null; // je Gerät EIN Satz Programme
+        const R = this._gpuGedaechtnis(this, "_karteRechnerSatz", [dev, AnazhRealm.KARTE_RECHNER_WGSL], () =>
+            this._karteRechnerBau(dev)
+        );
+        return R.bereit ? R : null;
+    }
+    _karteRechnerBau(dev) {
         const S = (b, t) => Object.assign({ binding: b, visibility: GPUShaderStage.COMPUTE }, t);
         const puffer = (b) => S(b, { buffer: { type: "storage" } });
         const tex = (b) => S(b, { texture: { sampleType: "float" } });
@@ -1742,7 +1748,7 @@ class AnazhRealm_stoff_karte {
             ],
         });
         const modul = dev.createShaderModule({ label: "karte-rechner", code: AnazhRealm.KARTE_RECHNER_WGSL });
-        const satz = (this._karteRechnerSatz = { bereit: false, layout, pipes: {}, dev });
+        const satz = { bereit: false, layout, pipes: {}, dev };
         const pl = dev.createPipelineLayout({ bindGroupLayouts: [layout] });
         const namen = ["stufe0", "summeK", "eigenK", "saumK", "grenzeK", "bc1", "normalK", "bc5", "sicht"];
         Promise.all(
@@ -1759,7 +1765,7 @@ class AnazhRealm_stoff_karte {
             () => (satz.bereit = true),
             (e) => this._stoffBruch("die Karte: die Programme ihrer GPU-Ablage kompilieren nicht", e)
         );
-        return null;
+        return satz;
     }
 
     // DER PLAN DER ABLAGE einer Schicht (fest je Atlas-Maß: die Parameter liegen EINMAL im Uniform-Puffer, je Bake ändert
@@ -1980,9 +1986,11 @@ class AnazhRealm_stoff_karte {
         const plan = B.rechen || (B.rechen = this._karteRechenPlan(at));
         const be = rend.backend;
         const quellen = B.ziel.textures.map((t) => be.get(t).texture);
-        if (!plan.gruppe || plan.quellen.some((q, i) => q !== quellen[i])) {
+        // die Gruppe folgt den Quellen UND dem Layout des Satzes (ein neues Gesetz des Rechners trägt ein neues Layout)
+        if (!plan.gruppe || plan.layout !== R.layout || plan.quellen.some((q, i) => q !== quellen[i])) {
             const P = plan.P;
             plan.quellen = quellen;
+            plan.layout = R.layout;
             plan.gruppe = dev.createBindGroup({
                 label: "karte-rechner",
                 layout: R.layout,

@@ -101,7 +101,7 @@ class AnazhRealm_stoff_material {
             const sk = this._foundryWorldScaleMatrix("gras").elements[0];
             // die Gestalt des Halms im Jahr und sein Band am Schirm, wie die Nähe (vegetation.K5#2, `_halmImJahr`): um seinen
             // Fuß, die Breite im Maß der Waagrechten (× breite, s²) — der Halm steht 1 bis `halmBand.px` Pixel breit
-            const ha = this._ensureSeasonUniforms().uLaubPraesenz.z;
+            const ha = this._halmPraesenz(T);
             const sway = this._windSwayOffset(T, { hoehe: T.positionGeometry.y.mul(sk).mul(ha) });
             const jahr = this._halmImJahr(T, T.vec3(c.x, 0, c.z), T.positionLocal, H.breite);
             // die Gestalt um den Fuß des Büschels: waagrecht × breite — die Füße streuen mit der Breite der Halme (keine Klumpung,
@@ -139,12 +139,24 @@ class AnazhRealm_stoff_material {
     // die Waagrechte der Ferne, `_wieseFernHalm`), der Pixel an seinem Abstand vom Auge der Wiese (`_halmFerneAuge`, der Pixel
     // `_halmFernePixel`, beide aus `_wieseAugeTakt`). Bis auge-taeter hielt nur die Ferne den Halm über einem Pixel, die Breite
     // der Stufe L2 (106 mm) und ihr s² stand ungebremst: flache Splitter ab 5 m.
+    // DER HALM UNTER DER DECKE (schnee7): die Präsenz des Halms ist die des Jahrs × (1 − Decke des Schnees an seinem Fuß) —
+    // dieselbe Decke wie der Boden darunter (`_schneeDeckeAm`: das Band der Welt, die Zunge des Kerns am Anker der Instanz). Die Decke
+    // deckt ab 5 cm Wasser (Kern `SCHMELZE.deckt`, ≈ 15–25 cm Schnee) — höher als der Halm der Wiese im Frühling: wo sie ganz liegt,
+    // steht kein Halm über ihr. Bis hier stand die Wiese am Dorf (134 m ü. M., das Band des Frühlings 58–103 m) grün auf weißem Grund,
+    // die Ferne ohne Halm zeigte dieselbe Höhe weiß.
+    // Leser der Präsenz (`_halmPraesenz`): die Gestalt (`_halmImJahr`) und das Wiegen jedes Halms (die Ferne `_halmFerne`; die
+    // Nähe wiegt im Stoff der Senke, studio-stoff).
+    _halmPraesenz(T) {
+        const naht = this._weltNaht(T);
+        const decke = this._schneeDeckeAm(T, naht.anker.y, naht.anker.xz);
+        return this._ensureSeasonUniforms().uLaubPraesenz.z.mul(T.float(1).sub(decke));
+    }
     _halmImJahr(T, fuss, lage, breite = 1) {
-        const ha = this._ensureSeasonUniforms().uLaubPraesenz.z;
+        const naht = this._weltNaht(T);
+        const ha = this._halmPraesenz(T);
         const n = T.normalGeometry;
         this._halmFerneAuge = this._halmFerneAuge || T.uniform(new THREE.Vector4());
         this._halmFernePixel = this._halmFernePixel || T.uniform(0);
-        const naht = this._weltNaht(T);
         const quer = T.vec3(n.z, 0, n.x.negate());
         const ql = quer.length();
         const t = quer.div(ql.max(1e-4)).mul(T.smoothstep(0.02, 0.12, ql));
@@ -1238,16 +1250,24 @@ class AnazhRealm_stoff_material {
                     // Multi-Klassen-Geologie, als Füll-Licht-Albedo UND als colorNode.
                     // der Boden (K51-2): die Stoff-Farbe wandert im Übergangs-Band mit der Lage zur Farbe der gröberen Stufe
                     albedoNode = opts.geomorph ? this._bodenStufenKnoten().farbe : _Ta.attribute("color", "vec3");
-                    // der Fern-Ring trägt den Schnee als Wert je Ecke (schnee4, `opts.schneeVertex`: Zunge, frei) — das Band der
-                    // Welt legt ihn über die Farbe am Boden des Punkts (`_schneeAufFarbe`, der Ring liegt in Welt-Lage)
-                    if (opts.schneeVertex)
-                        albedoNode = this._schneeAufFarbe(
-                            _Ta,
-                            albedoNode,
-                            _Ta.positionGeometry.y,
-                            opts.schneeVertex.x,
-                            opts.schneeVertex.y
-                        );
+                    // DER SCHNEE LIEGT ÜBER DEM BELAG (schnee7): die Decke als Gewicht — am Chunk das des Boden-Stoffs
+                    // (`_bodenStufenKnoten().schnee`), am Fern-Ring der Wert je Ecke (schnee4, `opts.schneeVertex`: Zunge, frei;
+                    // `_schneeDecke`, der Ring liegt in Welt-Lage). Er deckt, was die Wege-Karte malt — Rasen, Pfad, Acker, Stein —,
+                    // die Geologie liest die gedeckte Farbe (unter Schnee kein Halm der Schattierung, kein Grün der Treiber). Bis
+                    // hier mischte er VOR der Wege-Karte: ihr Belag malte über ihn, im Dorf (134 m) lag im Winter grüner Rasen und
+                    // graues Kopfstein unter weißen Hügeln (OMEN, schnee7-omen-winter-wiese).
+                    const _schneeW = opts.geomorph
+                        ? this._bodenStufenKnoten().schnee
+                        : opts.schneeVertex
+                          ? this._schneeDecke(_Ta, _Ta.positionGeometry.y, opts.schneeVertex.x, opts.schneeVertex.y)
+                          : null;
+                    const _schneeUeberBelag = (c) =>
+                        _schneeW ? _Ta.mix(c, _Ta.vec3(...AnazhRealm.BODEN_FARBE.schnee), _schneeW) : c;
+                    const _geoZweig =
+                        !opts.vertexColorAlbedo &&
+                        !opts.pflanzenStoff &&
+                        typeof this._terrainGeologyAlbedo === "function";
+                    if (!_geoZweig) albedoNode = _schneeUeberBelag(albedoNode);
                     if (opts.vertexColorAlbedo) {
                         // FELS: der Stoff am Vertex (das Fels-Gesetz, gelaende-core `felsNetz`) IST die Albedo; der EINE Substanz-Kern legt
                         // Korn + Kavität + Roughness drauf (instanz-stabil via positionLocal). KEIN Terrain-Geologie-Overlay
@@ -1300,7 +1320,7 @@ class AnazhRealm_stoff_material {
                         if (_weg.acker) _ackerKipp = _weg.acker.kipp;
                         let _geo = this._terrainGeologyAlbedo(
                             _Ta,
-                            _bodenVc || albedoNode,
+                            _schneeUeberBelag(_bodenVc || albedoNode),
                             _Ta.positionWorld,
                             _terrRough,
                             opts.felsImVertex === true
@@ -1317,6 +1337,8 @@ class AnazhRealm_stoff_material {
                                 deckung: S.deckung,
                                 stein: S.korn > 0 ? S.deckung.mul(1 - S.korn) : S.deckung,
                             };
+                            // der Stein unter dem Schnee: sein Belag trägt nur, was die Decke frei lässt
+                            if (_schneeW) _steinBelag.stein = _steinBelag.stein.mul(_Ta.float(1).sub(_schneeW));
                             _geo = _Ta.mix(_geo, S.farbe, _steinBelag.stein);
                         }
                         {
@@ -2545,7 +2567,8 @@ class AnazhRealm_stoff_material {
         // `schnee`. Ein Sprung der Jahreszeit schreibt das Band, das erste Bild trägt den Schnee, den die Welt dort kalt trägt;
         // kein Chunk baut neu (Epic 2024, Material Parameter Collection: ein Schreiben, jeder Stoff folgt ohne Neubau). Er liegt,
         // wo der Grund liegt: der Fels der Steile, der Schutt und die Höhle tragen ihn nicht (das Gewicht des Fels-Stoffs, gelaende-
-        // core `felsStoff`: max(1 − Himmel, Steile + Schutt)), wie bis hier, als die Farbe ihn vor dem Fels trug.
+        // core `felsStoff`: max(1 − Himmel, Steile + Schutt)), wie bis hier, als die Farbe ihn vor dem Fels trug. Die Decke ist ein
+        // GEWICHT (`schnee`), die Farbe trägt sie nicht: der Stoff legt sie über den Belag der Wege-Karte (`_schneeUeberBelag`).
         this._ensureHydroSurfaceMaterial();
         const HU = this.state.hydroSurfaceUniforms;
         if (!HU || !HU.eisSchnee)
@@ -2564,7 +2587,8 @@ class AnazhRealm_stoff_material {
         this._bodenStufenK = {
             f,
             abstand,
-            farbe: T.mix(T.mix(farbe4.xyz, fZ4.xyz, f), T.vec3(...AnazhRealm.BODEN_FARBE.schnee), schnee).mul(ahFaktor),
+            farbe: T.mix(farbe4.xyz, fZ4.xyz, f).mul(ahFaktor),
+            schnee,
             normalWelt: T.normalize(T.modelNormalMatrix.mul(nLokal)),
             himmel: nZ4.w,
             schutt: fZ4.w,

@@ -198,6 +198,83 @@
         stand: () => Object.assign({}, stand),
         // die Phase des Jahrs: eine Zahl (0 die Gleiche des Frühlings) oder ein Name aus `HANG.phasen`
         phase: (p) => STUDIO.buehne.engine().then((wirt) => phase(wirt, typeof p === "string" ? HANG.phasen[p] : p)),
+        // DIE ZUNGE AUF DER GPU (schnee7 8.12.): die WGSL-Texte des Schnees (`_schneeZungeTexte`, Leser Halm und Panorama) roh am Gerät
+        // der Bühne über n × n Orten (±r m um den Ursprung) gegen den Kern `schneeZunge` an denselben f32-Orten — die Vorprobe jedes
+        // Schnitts an der Zunge: größte und mittlere Abweichung in m (Soll ≤ 0,1 m, eine Ecke des Rauschens weit daneben zeigt Meter)
+        zunge: (n = 64, r = 4000) =>
+            STUDIO.buehne.engine().then(async (wirt) => {
+                const dev = wirt._feldZeichnerDevice();
+                const W = wirt._schneeZungeTexte();
+                const L = wirt._gelaende();
+                const K = globalThis.__gelaendeCore;
+                const N = n * n;
+                const orte = new Float32Array(N * 2);
+                for (let j = 0; j < n; j++)
+                    for (let i = 0; i < n; i++)
+                        orte.set([-r + (2 * r * i) / (n - 1), -r + (2 * r * j) / (n - 1)], (j * n + i) * 2);
+                const S = globalThis.GPUBufferUsage;
+                const tafel = dev.createTexture({
+                    size: [512, 1],
+                    format: "r8unorm",
+                    usage: globalThis.GPUTextureUsage.TEXTURE_BINDING | globalThis.GPUTextureUsage.COPY_DST,
+                });
+                dev.queue.writeTexture({ texture: tafel }, Uint8Array.from(L.noise.perm), { bytesPerRow: 512 }, [512, 1]);
+                const ein = dev.createBuffer({ size: orte.byteLength, usage: S.STORAGE | S.COPY_DST });
+                dev.queue.writeBuffer(ein, 0, orte);
+                const aus = dev.createBuffer({ size: N * 4, usage: S.STORAGE | S.COPY_SRC });
+                const lesen = dev.createBuffer({ size: N * 4, usage: S.MAP_READ | S.COPY_DST });
+                try {
+                    const code = `@group(0) @binding(0) var tafelT: texture_2d<f32>;
+@group(0) @binding(1) var<storage, read> orte: array<vec2<f32>>;
+@group(0) @binding(2) var<storage, read_write> aus: array<f32>;
+${W.perm}
+${W.rausch}
+${W.zunge}
+@compute @workgroup_size(64)
+fn haupt(@builtin(global_invocation_id) g: vec3<u32>) {
+    if (g.x >= arrayLength(&aus)) { return; }
+    aus[g.x] = schneeZunge(tafelT, orte[g.x]);
+}`;
+                    const pipe = dev.createComputePipeline({
+                        layout: "auto",
+                        compute: { module: dev.createShaderModule({ code }), entryPoint: "haupt" },
+                    });
+                    const gruppe = dev.createBindGroup({
+                        layout: pipe.getBindGroupLayout(0),
+                        entries: [
+                            { binding: 0, resource: tafel.createView() },
+                            { binding: 1, resource: { buffer: ein } },
+                            { binding: 2, resource: { buffer: aus } },
+                        ],
+                    });
+                    const enc = dev.createCommandEncoder();
+                    const pass = enc.beginComputePass();
+                    pass.setPipeline(pipe);
+                    pass.setBindGroup(0, gruppe);
+                    pass.dispatchWorkgroups(Math.ceil(N / 64));
+                    pass.end();
+                    enc.copyBufferToBuffer(aus, 0, lesen, 0, N * 4);
+                    dev.queue.submit([enc.finish()]);
+                    await lesen.mapAsync(globalThis.GPUMapMode.READ);
+                    const gpu = new Float32Array(lesen.getMappedRange().slice(0));
+                    lesen.unmap();
+                    let max = 0,
+                        summe = 0,
+                        spanne = 0;
+                    for (let k = 0; k < N; k++) {
+                        const kern = K.schneeZunge(L, orte[2 * k], orte[2 * k + 1]);
+                        const d = Math.abs(gpu[k] - kern);
+                        max = Math.max(max, d);
+                        summe += d;
+                        spanne = Math.max(spanne, Math.abs(kern));
+                    }
+                    stand.zunge = { orte: N, maxM: +max.toPrecision(3), mittelM: +(summe / N).toPrecision(3), spanneM: +spanne.toFixed(1) }; // prettier-ignore
+                    return stand.zunge;
+                } finally {
+                    for (const b of [ein, aus, lesen]) b.destroy();
+                    tafel.destroy();
+                }
+            }),
         // DER BAKE DES PANORAMAS (schnee6 8.12.): ein Lauf des Feld-Panoramas der Welt (`_feldPanoramaRechnen`, derselbe Rechen-Pass
         // am Gerät der Bühne) über einem leeren Feld — die Vorprobe vor jedem Zug an den Fern-Faden: nach einem heißen Tausch von
         // bild-sicht backt er nach dem Gesetz von jetzt (`neu` 1, wenn die Pipeline neu entstand), ein Bruch kommt laut zurück

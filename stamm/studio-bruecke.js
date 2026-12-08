@@ -1843,6 +1843,10 @@ class AnazhRealm_studio_bruecke {
         // — sein Faden gibt ihn frei, das nächste Bild baut ihn nach dem Gesetz von jetzt (schnee6: bis hier lud jeder Tausch kalt)
         _tiefenAbbild: "_tiefenAbbildFaden",
         _tiefenAbbildFaden: "_tiefenAbbildFaden",
+        // der Halm im Jahr unter der Decke des Schnees (stoff-material `_halmImJahr` · `_halmPraesenz`, schnee7): die Ferne (`_halmFerne`)
+        // und die Nähe (der Stoff der Gestalt, `_foundryTreeMaterial`) bauen ihn — sein Faden fährt beide
+        _halmImJahr: "_halmImJahrFaden",
+        _halmPraesenz: "_halmImJahrFaden",
         // der Fern-Ring (gelaende-fern): seine Geometrie trägt die Zeile, die sein Stoff liest (`FERN_RING_ZEILE`) — ein neues Gesetz
         // seines Baus fällt mit dem stehenden Ring, der nächste Takt rollt ihn aus dem Gesetz von jetzt (schnee4: `aSchnee` kam neu,
         // der stehende Ring trug die alte Zeile, der neue Stoff las ein Attribut, das sein Netz nicht hatte — die Ferne lag flach)
@@ -2408,6 +2412,15 @@ class AnazhRealm_studio_bruecke {
         if (typeof AnazhRealm._gpuFreigeben === "function") AnazhRealm._gpuFreigeben(A); // der Rücktausch trägt die Freigabe nicht
         this._tiefenAbbildGpu = null;
         return 1;
+    }
+    // DER FADEN DES HALMS IM JAHR (schnee7 8.12.; in der NAHT, damit er auch den Rücktausch trägt): die Gestalt des Halms liest die
+    // Präsenz des Jahrs × (1 − Decke des Schnees) — die Ferne baut ihren Knoten neu (`_halmFerneFaden`), die Nähe ihren Stoff der Gestalt
+    // (`_foundryStoffFaden`). → die Zeile der Antwort
+    _halmImJahrFaden() {
+        const fern = typeof this._halmFerneFaden === "function" ? this._halmFerneFaden() : 0;
+        const nah =
+            typeof this._foundryStoffFaden === "function" ? this._foundryStoffFaden() : "ohne Stoff der Gestalt";
+        return `Halm im Jahr: Ferne ${fern} Stoffe · Nähe ${nah}`;
     }
     _luftFaden() {
         const st = this.state;
