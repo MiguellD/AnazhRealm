@@ -20134,7 +20134,30 @@ async function buchWache() {
     };
     let rotGang = null; // der laufende Gang der Roten der Linie (`linieRote` im Kind)
     let rotWunden = []; // seine Wunden am sicheren Täter
+    // MAKE BEFORE BREAK (tuer5; Koordinator 8.12. ≈ 21:55, signal-4313.log: die Wache beider Geräte verließ den Raum zweimal zugleich,
+    // 20:10:40Z/20:11:12Z und 20:21:48Z/20:22:10Z, je direkt nach einer Werkbank-Landung — der alte Wächter schloss seinen Sockel, bevor der
+    // neue nach seinem ersten Abgleich beitrat, 7–40 s, und in der Lücke fielen die Macher des Geräts aus der Werkstatt): wer abgelöst wird,
+    // bleibt im Raum, bis sein Nachfolger (`wache-<Gerät>-<pid>`, die pid ist die Generation) beitritt — dann erst geht er; höchstens
+    // WACHE_UEBERGABE_MS, dann geht er ohnehin. Bis dahin gleicht er nicht mehr ab (zwei Wächter schrieben dasselbe Blatt)
+    const WACHE_UEBERGABE_MS = 90e3;
+    const gehe = (grund) => {
+        sag(grund);
+        try {
+            if (ws) ws.close();
+        } catch {
+            /* schon zu */
+        }
+        setTimeout(() => process.exit(0), 300);
+    };
+    const uebergib = (pid, grund) => {
+        if (ort.abloesung) return;
+        ort.abloesung = { pid, um: Date.now() };
+        sag(`${grund} — dieser bleibt im Raum, bis wache-…-${pid} beitritt (höchstens ${WACHE_UEBERGABE_MS / 1000} s)`);
+        if (!offen) return gehe("kein Sockel offen — dieser endet sofort");
+        setTimeout(() => gehe(`der Nachfolger pid ${pid} trat binnen ${WACHE_UEBERGABE_MS / 1000} s nicht bei — dieser endet`), WACHE_UEBERGABE_MS).unref(); // prettier-ignore
+    };
     const abgleich = async () => {
+        if (ort.abloesung) return; // abgelöst: der Nachfolger gleicht ab, dieser wartet nur noch auf seinen Beitritt
         try {
             const a = await fetch(`http://127.0.0.1:${ort.tuer}/akt`, { signal: AbortSignal.timeout(5000) });
             const t = await a.json();
@@ -20186,11 +20209,9 @@ async function buchWache() {
         // (nur der Wächter des Zeichens — ein zweiter Prozess löst nie den des Geräts ab)
         const imZeichen = (() => { try { return JSON.parse(fs.readFileSync(WERK_ZEICHEN, "utf8")).pid === process.pid; } catch { return false; } })(); // prettier-ignore
         // EIN WÄCHTER JE GERÄT: nennt das Zeichen einen anderen lebenden Wächter (zwei Weckrufe zugleich, `werkWacheWecken`), endet dieser
-        const anderer = (() => { try { const p = JSON.parse(fs.readFileSync(WERK_ZEICHEN, "utf8")).pid; return p !== process.pid && (process.kill(p, 0), true); } catch { return false; } })(); // prettier-ignore
-        if (anderer) {
-            sag(`das Zeichen nennt einen anderen lebenden Wächter — dieser endet`);
-            return void setTimeout(() => process.exit(0), 100);
-        }
+        // (tuer5) … nach seinem Beitritt: dieser bleibt im Raum, bis der Andere beigetreten ist (`uebergib`)
+        const anderer = (() => { try { const p = JSON.parse(fs.readFileSync(WERK_ZEICHEN, "utf8")).pid; return p !== process.pid && (process.kill(p, 0), p); } catch { return false; } })(); // prettier-ignore
+        if (anderer) return void uebergib(anderer, `das Zeichen nennt einen anderen lebenden Wächter (pid ${anderer})`);
         // DER CODE DES WÄCHTERS IST AUCH SEINE BIBLIOTHEK (werk 18): Kachel, Wort, Deckel und Präsentation leben in scripts/lib (schritt ·
         // wort · haushalt …) — bis 7.12. verglich der Wächter nur den Blob von werkbank.cjs, ein Kopf allein an scripts/lib erreichte keinen
         // laufenden Wächter. Rückt die Linie, liest er EINMAL ihre Blobs unter scripts/lib (`ls-tree`) und vergleicht sie mit dem, was er
@@ -20206,14 +20227,7 @@ async function buchWache() {
             const neu = [ort.linie].filter(Boolean).filter((p) => libTraegt(p)).map((p) => path.join(p, "scripts", "werkbank.cjs")).find((d) => { try { return werkBlob(fs.readFileSync(d)) === linieBlob; } catch { return false; } }); // prettier-ignore
             if (neu) {
                 const kind = werkWacheStarte(neu, broker);
-                sag(`die Linie trägt neuen Code des Wächters (${linieBlob.slice(0, 10)}): abgelöst von pid ${kind.pid} aus ${path.basename(path.resolve(path.dirname(neu), ".."))} — dieser endet`); // prettier-ignore
-                try {
-                    if (ws) ws.close();
-                } catch {
-                    /* schon zu */
-                }
-                setTimeout(() => process.exit(0), 500);
-                return;
+                return void uebergib(kind.pid, `die Linie trägt neuen Code des Wächters (${linieBlob.slice(0, 10)}): abgelöst von pid ${kind.pid} aus ${path.basename(path.resolve(path.dirname(neu), ".."))}`); // prettier-ignore
             }
         }
         // die Bilder der Tür (`schirm`/`bild` ohne `--datei`): Name trägt die Zeit
@@ -20360,6 +20374,8 @@ async function buchWache() {
             }
             if (m && m.type === "welcome" && Array.isArray(m.peers)) (imRaum.clear(), m.peers.slice(0, 64).forEach((p) => typeof p === "string" && imRaum.add(p))); // prettier-ignore
             if (m && m.type === "peer-join" && typeof m.peerId === "string") imRaum.add(m.peerId);
+            // (tuer5) der Nachfolger ist im Raum (sein Stand kommt nach seinem ersten Abgleich, mit dem Beitritt): jetzt erst geht dieser
+            if (m && m.type === "peer-join" && ort.abloesung && m.peerId === `wache-${require("os").hostname().slice(0, 20)}-${ort.abloesung.pid}`) return void gehe(`der Nachfolger ${m.peerId} trat bei nach ${Math.round((Date.now() - ort.abloesung.um) / 1000)} s — dieser geht, der Raum blieb ohne Lücke`); // prettier-ignore
             if (m && m.type === "peer-leave" && typeof m.peerId === "string") imRaum.delete(m.peerId);
             // beim Beitritt: der Neue sieht Stand, Bilder und Worte sofort — ein Rufer einer fremden Tür (`ruf-…`, netz1) braucht nichts davon
             if (m && m.type === "peer-join" && !String(m.peerId || "").startsWith("ruf-")) sende(true), sendeBlaetter(), sendeWorte(true);
@@ -20618,12 +20634,8 @@ function werkWacheWecken(linie) {
         const sauber = () => WERK_CODE === L && gitKennung("HEAD") === gitKennung("origin/welt") && !gitRuf("status", "--porcelain", "--untracked-files=no").stdout.trim(); // prettier-ignore
         const von = linie && traegt(linie) ? path.resolve(linie) : sauber() ? root : null;
         if (!von) return null;
+        // (tuer5) kein Abschuss: der alte liest im nächsten Abgleich das Zeichen des neuen und geht erst, wenn dieser im Raum steht (`uebergib`)
         const kind = werkWacheStarte(path.join(von, "scripts", "werkbank.cjs"), z.broker || werkBroker());
-        try {
-            if (require("./lib/baum-ende.cjs").lebtAls({ pid: z.pid, seit: z.seit })) process.kill(z.pid); // nur mit ihrer Startzeit (fluss 31)
-        } catch {
-            /* schon fort oder fremdes Recht */
-        }
         return { alt: z.pid, pid: kind.pid, baum: path.basename(von) };
     }
     const baum = linie && fs.existsSync(path.join(linie, "scripts", "werkbank.cjs")) ? path.resolve(linie) : root;

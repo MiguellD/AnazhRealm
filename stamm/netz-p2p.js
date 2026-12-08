@@ -3491,9 +3491,9 @@ class AnazhRealm_netz_p2p {
             da.add(m.peerId.slice(0, 64));
         else if (m.type === "peer-leave" && typeof m.peerId === "string") {
             da.delete(m.peerId);
-            // der Wächter eines Geräts ging: sein Stand altert sofort (er hält kein Buch mehr im Konflikt)
-            const g = R && R.peers.get(m.peerId);
-            if (g && B.geraete[g]) B.geraete[g].alt = true;
+            // der Wächter eines Geräts ging: sein Stand ist eine Funktion seines letzten Worts mit Alter (`gehoert`, `_werkKonflikte` altert
+            // ihn nach altMs) — nie die Anwesenheit des Sockels (tuer5; 8.12. 20:10/20:21Z: die Ablösung des Wächters nach einer Landung
+            // leerte die Zeilen beider Geräte für 7–40 s, obwohl ihr Stand eine Sekunde alt war)
             if (R) R.peers.delete(m.peerId);
             this._werkKonflikte();
         } else if (m.type === "subworld-net" && m.worldId === AnazhRealm.WERK_RAUM.name && typeof m.data === "string") {
@@ -3991,7 +3991,7 @@ AnazhRealm.SUBWORLD_POSE_PEER_RATE_MAX = 15;
 AnazhRealm.WERK_ZUSTAND = Object.freeze(["steht", "lädt", "heilt", "tot", "ruht", "schweigt"]);
 // die Stufen der Kachel (werk 14; Quelle scripts/lib/schritt.cjs `kachelStufe` — Leser `_werkKachelSieben`)
 AnazhRealm.WERK_KACHEL_STUFEN = Object.freeze(["klein", "orange", "rot", "wartet"]);
-AnazhRealm.WERK_RAUM = Object.freeze({ name: "werkstatt", pv: 1, altMs: 30000, fallMs: 120000, geraeteMax: 8, arbeiterMax: 16, buecherMax: 48 }); // prettier-ignore
+AnazhRealm.WERK_RAUM = Object.freeze({ name: "werkstatt", pv: 1, altMs: 60000, fallMs: 120000, geraeteMax: 8, arbeiterMax: 16, buecherMax: 48 }); // prettier-ignore
 // DAS BLATT DES SCHRITTS im Sieb (`_werkBlattSieben`; die Tür normt es nach scripts/lib/schritt.cjs BLATT — dieselben Deckel)
 AnazhRealm.WERK_BLATT = Object.freeze({ arten: Object.freeze(["pflichtenheft", "morphkasten", "nutzwert", "sollist", "karte"]), zeilen: 7, spalten: 6, zelle: 40 }); // prettier-ignore
 // DER DRAHT DER PLATTE (einheit16, `_drahtVomFaden`, `_drahtNachricht`): Protokoll-Stufe, Zeichen je Stück (der Raum nimmt eine
