@@ -2504,11 +2504,14 @@ function gitVerzeichnis(baum) {
         return null;
     }
 }
+// DER NAME DES GERÄTS IST EINER (tuer4; Koordinator 20:2x: buch8 stand mit Heim „radeon“ an KEINER Tür in der Last — `heimWahl`
+// verglich „radeon“ mit „Radeon“): jede Heim-Datei trägt den Namen aus wort.cjs GERAETE, beim Schreiben wie beim Lesen alter Dateien
+const geraetKanon = (g) => { const W = require("./wort.cjs").GERAETE; const n = String(g || "").trim().toLowerCase(); const h = Object.keys(W).find((k) => k.toLowerCase() === n || W[k].toLowerCase() === n); return h ? W[h] : String(g || ""); }; // prettier-ignore
 function heimLesen(baum = ROOT) {
     const d = gitVerzeichnis(baum);
     try {
         const h = d && JSON.parse(fs.readFileSync(path.join(d, HEIM_DATEI), "utf8"));
-        return h && Number.isInteger(h.port) && h.port > 0 && typeof h.geraet === "string" ? h : null;
+        return h && Number.isInteger(h.port) && h.port > 0 && typeof h.geraet === "string" ? { ...h, geraet: geraetKanon(h.geraet) } : null;
     } catch {
         return null;
     }
@@ -2528,7 +2531,7 @@ function plaetzeLesen(baum = ROOT) {
         wt = fs.readdirSync(path.join(gemein, "worktrees")).map((x) => path.join(gemein, "worktrees", x));
     } catch {}
     // ein geschlossener Platz (die Marke `HEIM_ENDE` neben dem Heim, tuer3 19:35) zählt in Last und Kachel nicht
-    return [gemein, ...wt].filter((o) => !fs.existsSync(path.join(o, HEIM_ENDE))).map((o) => { try { const h = JSON.parse(fs.readFileSync(path.join(o, HEIM_DATEI), "utf8")); return h && typeof h.macher === "string" && typeof h.geraet === "string" ? { ...h, ort: o } : null; } catch { return null; } }).filter(Boolean); // prettier-ignore
+    return [gemein, ...wt].filter((o) => !fs.existsSync(path.join(o, HEIM_ENDE))).map((o) => { try { const h = JSON.parse(fs.readFileSync(path.join(o, HEIM_DATEI), "utf8")); return h && typeof h.macher === "string" && typeof h.geraet === "string" ? { ...h, geraet: geraetKanon(h.geraet), ort: o } : null; } catch { return null; } }).filter(Boolean); // prettier-ignore
 }
 // DER PLATZ SCHLIESST, ER VERSCHWINDET NICHT (tuer3; Koordinator 18:25 und Radeon 18:45: patina7 schrieb `schritt A`, die Heim-Datei fiel,
 // er arbeitete weiter an K — sein Schritt ging an die Radeon statt an seine OMEN, schnee8 fiel am falschen Tod und stand als „?“ an der
@@ -2565,7 +2568,7 @@ function heimWieder(baum, autor, jetzt = Date.now()) {
 function heimSchreiben(baum, h) {
     const d = gitVerzeichnis(baum);
     if (!d) throw new Error(`${baum}: kein git-Verzeichnis — die Heim-Tür hat keinen Ort`);
-    fs.writeFileSync(path.join(d, HEIM_DATEI), JSON.stringify(h));
+    fs.writeFileSync(path.join(d, HEIM_DATEI), JSON.stringify({ ...h, ...(h && h.geraet ? { geraet: geraetKanon(h.geraet) } : {}) }));
     fs.rmSync(path.join(d, HEIM_ENDE), { force: true }); // ein neuer Platz (Brief, Wiederkehr) löscht das Ende des alten
     return path.join(d, HEIM_DATEI);
 }
@@ -2904,6 +2907,7 @@ module.exports = {
     heimGilt,
     gitVerzeichnis,
     heimLesen,
+    geraetKanon,
     heimSchreiben,
     heimSchliessen,
     heimEndeLesen,

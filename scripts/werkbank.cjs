@@ -1112,14 +1112,41 @@ const treppeAngekommen = (t, s) =>
     !!(s && s.bereit === true && !s.lade && !s.nein && !s.gebrochen && (!t.ab || !t.nav || s.herkunft >= t.ab - 2000)); // prettier-ignore
 // DER SCHRITT DER TREPPE (rein): `t` der Stand { stufe, ab, nav, frist, dauern, herkunft }, `s` die Seite, `kannHeilen` (die Tür lauscht,
 // keine Heilung läuft) → { tat: null | "angekommen" | "heilen" | "neustart" | "sperre", text } — `t` wird fortgeschrieben
-function treppeSchritt(t, s, jetzt, kannHeilen, mutante = null) {
+function treppeSchritt(t, s, jetzt, kannHeilen, mutante = null, fremd = []) {
     // eine neue Seite, die keine Ladung der Tür trug (sie lud selbst): ihre Uhr läuft ab ihrer Herkunft
     if (s && s.herkunft && s.herkunft !== t.herkunft) {
         t.herkunft = s.herkunft;
         Object.assign(t, { wurf: 0, wurfTakte: 0 }); // die Würfe zählt jede Seite ab 0
         if (!t.ab || s.herkunft > t.ab + 5000) Object.assign(t, { ab: s.herkunft, nav: true, frist: treppeFrist(t.dauern) });
     }
-    if (!t.ab) return { tat: null };
+    // DIE WÜRFE ZÄHLEN IN JEDEM TAKT (tuer4): auch an einer angekommenen Welt — ein heißer Tausch, der den Takt werfen lässt, kommt nach
+    // der Ankunft (leib1 8.12. `leibStetig is not a function`); bis hier zählte die Treppe nur, solange eine Ladung offen stand
+    if (s && Number.isFinite(s.wurf)) {
+        t.wurfTakte = s.wurf - (t.wurf || 0) >= TREPPE.wurfMin ? (t.wurfTakte || 0) + 1 : 0;
+        t.wurf = s.wurf;
+    }
+    if (!t.wurfTakte) t.nullNr = null; // die Folge der Würfe riss ab: ein neuer Wurf ist eine neue Geschichte
+    // DIE TREPPE 0 — DER LETZTE STABILE STAND (tuer4; Schöpfer 8.12. 20:30: „beim Fehler wird nicht automatisch auf den letzten stabilen
+    // Stand, oder?“ — leib1 `leibStetig is not a function`, ferne1 der rote Horizont: zweimal trug die Meister-Welt einen fremden Tausch,
+    // bis sein Macher selbst zurücktauschte): wirft der Takt (≥ TREPPE.wurfMin je Takt) und trägt die Welt fremde Tausche, nimmt die Tür
+    // im selben Takt GENAU den jüngsten (alle Dateien seines Akts) auf die Linie zurück und sagt es seinem Macher — die Seite bleibt, nur
+    // das fremde Buch fällt. Wirft sie danach weiter, steigt die Treppe nach TREPPE.wurfTakte auf 1 (die ganze Seite). Der Bruch bleibt
+    // ROT beim Macher, nie still: das ist kein fail-soft, die Welt trägt nur sofort wieder, was gelandet ist. Band: Kubernetes Deployment
+    // `rollout undo` (die vorige Revision, nicht der Neustart des Knotens); Erlang/OTP release_handler (eine fehlgeschlagene Installation
+    // fällt auf die alte Version, das System läuft weiter)
+    const F = (fremd || []).filter((x) => x && x.datei && Number.isFinite(x.nr));
+    if (mutante !== "ohne Null" && t.wurfTakte >= 1 && kannHeilen && F.length && t.nullNr == null) {
+        const jung = F.reduce((a, x) => (x.seitS < a.seitS ? x : a));
+        const wer = F.filter((x) => x.nr === jung.nr);
+        t.nullNr = jung.nr;
+        return { tat: "zurueck", nr: jung.nr, autor: jung.autor, dateien: wer.map((x) => x.datei), text: `DIE TREPPE 0: der Takt der Welt wirft (${s.wurf} Würfe der Fehler-Grenze des Loops, ≥ ${TREPPE.wurfMin} je Takt) — der jüngste fremde Tausch fällt auf die Linie: Akt ${jung.nr} von ${jung.autor} (${wer.map((x) => x.datei).join(", ")}, seit ${jung.seitS} s)` }; // prettier-ignore
+    }
+    if (!t.ab) {
+        // die angekommene Welt, die weiter wirft (ohne fremden Tausch, oder nach der Treppe 0): die ganze Seite, wie an der offenen Ladung
+        if (mutante !== "ohne Wurf" && t.stufe === 0 && kannHeilen && t.wurfTakte >= TREPPE.wurfTakte)
+            return (t.stufe = 1), (t.wurfTakte = 0), { tat: "heilen", text: `DIE TREPPE 1: die angekommene Welt warf in ${TREPPE.wurfTakte} Takten in Folge (${s.wurf} Würfe der Fehler-Grenze des Loops)${t.nullNr != null ? ` auch nach der Treppe 0 (Akt ${t.nullNr} zurück auf der Linie)` : ""} — die ganze Seite lädt neu` }; // prettier-ignore
+        return { tat: null };
+    }
     const seitS = Math.round((jetzt - t.ab) / 1000);
     if (treppeAngekommen(t, s)) {
         const war = t.stufe;
@@ -1133,10 +1160,6 @@ function treppeSchritt(t, s, jetzt, kannHeilen, mutante = null) {
     // (≥ 1 Wurf je Sekunde: der Takt der Welt wirft, nicht ein Glied einmal — die Radeon trug 0, die OMEN 110 in 30 min), wartet Stufe 0
     // keine Frist — die GANZE Seite lädt neu (die Heilung: kalte Fracht und Geschichte fallen mit ihr). Band: Kubernetes Liveness-Probe —
     // periodSeconds 10, failureThreshold 3: drei Fehlschläge in Folge, dann der Neustart, nie die Frist des Starts abwarten
-    if (s && Number.isFinite(s.wurf)) {
-        t.wurfTakte = s.wurf - (t.wurf || 0) >= TREPPE.wurfMin ? (t.wurfTakte || 0) + 1 : 0;
-        t.wurf = s.wurf;
-    }
     if (mutante !== "ohne Wurf" && t.stufe === 0 && kannHeilen && t.wurfTakte >= TREPPE.wurfTakte)
         return (t.stufe = 1), (t.wurfTakte = 0), { tat: "heilen", text: `DIE TREPPE 1: die Welt kam ${seitS} s nach ihrer Ladung nicht an und warf in ${TREPPE.wurfTakte} Takten in Folge (${s.wurf} Würfe der Fehler-Grenze des Loops) — sie schließt nie; die ganze Seite lädt neu, ohne die Frist abzuwarten — es hält: ${treppeHaelt(s)}` }; // prettier-ignore
     if (jetzt - t.ab < t.frist || t.stufe >= 3) return { tat: null };
@@ -1233,6 +1256,33 @@ function treppeSelbsttest() {
     if (fw.tat !== "heilen" || fw.s !== 30 || !/warf in 3 Takten in Folge \(120 Würfe/.test(fw.text || "")) f.push(`(f) Wurf je Bild: ${fw.tat} nach ${fw.s} s (Soll heilen nach 30 s) ${fw.text || ""}`); // prettier-ignore
     if (fm.s === 30) f.push("(f) die Mutante „ohne Wurf“ heilte nach 30 s — der Fall misst nichts");
     if (fe.tat !== "heilen" || fe.s !== 250) f.push(`(f) ein Wurf je Takt: ${fe.tat} nach ${fe.s} s (Soll die Frist, heilen nach 250 s)`);
+    // (g) DIE TREPPE 0 (tuer4; leib1 8.12. `leibStetig is not a function` an der angekommenen Welt): ein heißer Tausch lässt den Takt
+    // werfen — im ERSTEN Takt mit Würfen fällt genau der jüngste fremde Akt (beide Dateien), heilt er, steht die Treppe still; wirft die
+    // Welt weiter, lädt Stufe 1 die ganze Seite nach 3 Takten; ohne fremden Tausch dasselbe ohne Stufe 0; die Mutante „ohne Null“ wartet
+    const fremdG = [{ datei: "stamm/kreatur-leib.js", autor: "leib1", nr: 7, seitS: 40 }, { datei: "stamm/siedlung-menge.js", autor: "leib1", nr: 7, seitS: 40 }, { datei: "welt-licht.js", autor: "ferne1", nr: 3, seitS: 900 }]; // prettier-ignore
+    const nullLauf = (heilt, fremd, mutante) => {
+        const t = { ...neu(), ab: null };
+        const z = [];
+        let w = 0;
+        for (let s = 0; s <= 60; s += TREPPE.taktMs / 1000) {
+            if (s >= 10 && !(heilt && z.some((x) => x.tat === "zurueck"))) w += 40;
+            const r = treppeSchritt(t, S({ bilder: 300 * s, wurf: w, ankunft: { steht: true, stufen: {} } }), D + s * 1000, true, mutante, fremd);
+            if (r.tat && r.tat !== "angekommen") z.push({ ...r, s }); // die erste Antwort ist die Ankunft der Seite
+        }
+        return z;
+    };
+    const g1 = nullLauf(true, fremdG);
+    if (g1.length !== 1 || g1[0].tat !== "zurueck" || g1[0].s !== 10 || g1[0].nr !== 7 || g1[0].dateien.join() !== "stamm/kreatur-leib.js,stamm/siedlung-menge.js") f.push(`(g) Treppe 0: ${JSON.stringify(g1.map((x) => [x.tat, x.s, x.nr]))} (Soll EIN zurueck Akt 7 nach 10 s)`); // prettier-ignore
+    const g2 = nullLauf(false, fremdG);
+    if (g2.map((x) => `${x.tat}@${x.s}`).join() !== "zurueck@10,heilen@30") f.push(`(g) wirft weiter nach Treppe 0: ${g2.map((x) => `${x.tat}@${x.s}`).join()} (Soll zurueck@10,heilen@30)`); // prettier-ignore
+    const g3 = nullLauf(false, []);
+    if (g3.map((x) => `${x.tat}@${x.s}`).join() !== "heilen@30") f.push(`(g) ohne fremden Tausch: ${g3.map((x) => `${x.tat}@${x.s}`).join()} (Soll heilen@30)`); // prettier-ignore
+    if (nullLauf(true, fremdG, "ohne Null").some((x) => x.tat === "zurueck")) f.push("(g) die Mutante „ohne Null“ tauschte zurück — der Fall misst nichts");
+    // (h) der teure Rücktausch auf die Linie bleibt (tuer4; schnee8 an der OMEN, Bildzeit 8,4 → 205 ms): der Grund nennt die Kosten, zieht nie zurück
+    const teuer = tauschRueckGrund({ bildMs: 8.4 }, { bildMs: 205, bilder: 30 }, null);
+    if (!teuer) f.push("(h) die Wache nannte 8,4 → 205 ms nicht — der Fall misst nichts");
+    else if (tauschRueckzug(teuer, true) !== null || tauschRueckzug(teuer, false) !== teuer) f.push(`(h) der teure Weg zur Linie: Rückzug ${tauschRueckzug(teuer, true)} (Soll null), weg von ihr ${tauschRueckzug(teuer, false)}`); // prettier-ignore
+    if (tauschRueckzug(teuer, true, "kostet") === null) f.push("(h) die Mutante „kostet“ blieb — der Fall misst nichts");
     // der Stufe-2-Schein verfällt nach Frist + Gnade; die Folge liest die Frist der Tür
     if (treppeVomSchein({ treppe: { stufe: 2, um: D, dauern: [100] } }, D + 300e3).stufe !== 0) f.push("ein alter Stufe-2-Schein galt");
     // DER AUFRUF ERBT (netz1): der Fall 8.12. 06:45 — ein Übergabe-Kind mit „start --port 4496 --uebergabe“ über einer Welt mit Fenster erbt
@@ -1498,6 +1548,12 @@ const TAUSCH_BAND = Object.freeze({ faktor: 2, ms: 50, vor: 6, nach: 20, bis: 40
 // kam am Ort an — die Welt baute neu, „Naht HALB · Boden 81 → 0“, und derselbe Akt tauschte zurück): kam der Tausch am Ort an (`amOrt`),
 // baut die Welt ihren Boden neu wie nach dem Laden — die Ankunft hat ihre eigene Frist und ihr eigenes Urteil (`ankunftOffen`), die
 // Naht urteilt erst danach. Ein Wurf, ein schwarzes Bild bei Zeichen-Rufen und die Bildzeit bleiben Gründe
+// DER WEG ZUR LINIE WIRD NIE ZURÜCKGENOMMEN (tuer4, rein; ferne1 Akt 2881 an der 4496 und schnee8 an der OMEN 8.12.: `tausch --zurueck`
+// zog sich SELBST zurück — Bildzeit 25 → 215,6 ms und 8,4 → 205 ms, das Gesetz der Linie backt einmal alle Karten neu —, die Welt blieb
+// auf dem fremden Stand, eine fertige Landung hing): der Grund der Wache (`tauschRueckGrund`) gilt nur für einen Tausch WEG von der
+// Linie; ihre Kosten an der Linie sind die Kosten der Linie, die Strömung nennt sie — sonst steht die Welt neben der Linie, die halbe
+// Welt. `zurueck` der Rücktausch auf den Kopf (auch der der Treppe 0) → der Grund des Rückzugs oder null. Mutante „kostet“: wie bis hier
+const tauschRueckzug = (grund, zurueck, mutante = null) => (grund && (!zurueck || mutante === "kostet") ? grund : null);
 const tauschRueckGrund = (vor, w, hs, B = TAUSCH_BAND, amOrt = false) => {
     if (!w || w.ruht) return null;
     if (w.wurf > 0) return `das Bild warf ${w.wurf}-mal nach dem Tausch${w.wurfZeile ? ` (${w.wurfZeile})` : ""}`;
@@ -2902,7 +2958,17 @@ async function starte() {
         try {
             if (!treppeBlick.offen) treppeBlick.offen = page.evaluate(BILD_PULS_SEITE).catch(() => null).finally(() => (treppeBlick.offen = null)); // prettier-ignore
             const s = pulsSeite(await Promise.race([treppeBlick.offen, sleep(TREPPE.blickMs).then(() => null)]));
-            const T = treppeSchritt(treppe, s, Date.now(), !!treppe.tuer && !heil.an);
+            const T = treppeSchritt(treppe, s, Date.now(), !!treppe.tuer && !heil.an, null, lebendeHalter().filter((x) => !x.tuer)); // prettier-ignore
+            // DIE TREPPE 0 (tuer4): der jüngste fremde Tausch auf die Linie — ein Akt der Tür wie jeder Rücktausch (`/tausch --zurueck`,
+            // er wartet auf den Halter, tauscht atomar, die Wache nimmt den Weg zur Linie nie zurück), das Wort steht vorn bei seinem Macher
+            if (T.tat === "zurueck") {
+                tod(T.text);
+                const o = await werkbankRuf(PORT, "/tausch", { datei: T.dateien[0], mit: T.dateien.slice(1), zurueck: true }, undefined, { autor: "treppe", baum: "treppe" }).catch((e) => ({ fehler: String(e.message || e) })); // prettier-ignore
+                const z = `${T.text} — ${o && o.fehler ? `der Rücktausch fiel (${String(o.fehler).slice(0, 160)}); wirft sie weiter, lädt die Treppe 1 die ganze Seite` : "zurückgetauscht, die Welt trägt die Linie"}. Dein Tausch bleibt ROT, bis du ihn heilst`; // prettier-ignore
+                tod(z);
+                SCHRITT_LIB.schrittAn(tuer.schritte, T.autor, z, "tür", Date.now());
+                return;
+            }
             if (T.tat === "angekommen") {
                 if (T.text) tod(T.text);
                 // DER RAUM BEI DER TREPPE (fluss 51): die jüngste Ladung durch die Schleuse trägt die Sekunde, in der sie BEREIT war (Renderer
@@ -5528,6 +5594,15 @@ async function starte() {
                 // der Kontakt rückt, Buchstabe, Blätter und Brief bleiben; ein A oder ein unbekannter Macher bleibt, wie er ist
                 if (b.puls) {
                     const e = tuer.schritte.get(von);
+                    // (tuer4; Koordinator 20:15: tiere1 und rad1, Heim OMEN, Agent an der Radeon, fehlten an der OMEN — ein Platz, dessen Macher
+                    // an seiner Heim-Tür noch nichts rief, hatte keinen Eintrag, und der Puls rückte nichts): der Puls eines Gasts (Macher-Name,
+                    // `x-baum` <baum>@<gerät>) ohne Eintrag legt ihn als „?“ — die Kachel zählt ihn ab dem ersten Puls, sein `schritt I` setzt fort
+                    const gast = String(req.headers["x-baum"] || "");
+                    if (!e && /\d$/.test(von) && /@/.test(gast)) {
+                        const t = Date.now();
+                        tuer.schritte.set(von, { buchstabe: "?", zeile: "der Platz lebt — an dieser Tür noch kein Schritt", seit: t, aufgabe: t, versuche: 0, an: [], baum: gast, kontakt: t }); // prettier-ignore
+                        return send({ puls: true, neu: true });
+                    }
                     const lebt = !!(e && e.buchstabe !== "A");
                     if (lebt) tuer.schritte.set(von, { ...e, kontakt: Date.now() });
                     return send({ puls: lebt });
@@ -6699,7 +6774,12 @@ async function starte() {
                     const naht = w.naht || (w.ruht ? [{ urteil: "ohne Bild", grund: w.ungelesen || "der Loop ruht" }] : []);
                     const bild = { vorMs: wv.bildMs, nachMs: w.bildMs, bilder: w.bilder };
                     schritt("wache");
-                    if (grund) {
+                    // DER WEG ZUR LINIE WIRD NIE ZURÜCKGENOMMEN (tuer4; ferne1 8.12. Akt 2881: sein `tausch --zurueck` auf die Linie fiel am
+                    // Band der Bildzeit 25 → 215,6 ms — dieselbe Zahl wie in 2844, 2845, 2846 —, die Wache tauschte ihn zurück auf seinen
+                    // fremden Stand, und der rote Diagnose-Horizont stand weiter in der Meister-Welt, bis ein zweiter Ruf durchging): die
+                    // Linie ist der letzte stabile Stand; was die Wache an ihr misst, ist ihr Rot, nie ein Grund, den fremden Blob zu halten
+                    if (grund && b.zurueck) console.log(`[tür] DIE LINIE BLEIBT Akt ${akt.nr} (${akt.autor} · ${args.map((x) => x.kern || x.datei).join(" + ")} --zurueck): die Wache nannte „${String(grund).slice(0, 200)}“ — das Rot der Linie, kein Rückzug auf den fremden Stand`); // prettier-ignore
+                    if (tauschRueckzug(grund, !!b.zurueck)) {
                         const rf = await tauschZurueck(getauscht, vorText);
                         schritt("zurück (Wache)");
                         await tauschMess.nach();
@@ -19807,6 +19887,21 @@ function werkGeraeteKacheln(fremd, jetzt) {
         return S.geraetKachel({ name, gehoert: F.gehoert, haushalt, welt: z.welt || null, arbeiter, landung: z.landung || null, drossel: drossel(name), taub: taub(name), mass: z.mass }, { deckel: F.unterSeit || null }, jetzt); // prettier-ignore
     });
 }
+// DIE SCHLANGE IM STAND DES GERÄTS (tuer4, scripts/lib/brief.cjs `schlangeLesen`): A · B · C mit Halter je Zeile — die Werkstatt zeigt sie
+// unter der Macher-Liste (stamm/werkstatt-hud.js); gelesen höchstens je WERK_SCHLANGE_MS (zwei `git show` und die Plätze des Geräts)
+const WERK_SCHLANGE_MS = 60e3;
+let werkSchlangeGemerkt = { um: 0, s: null };
+function werkSchlange(jetzt = Date.now()) {
+    if (jetzt - werkSchlangeGemerkt.um < WERK_SCHLANGE_MS) return werkSchlangeGemerkt.s;
+    let s = null;
+    try {
+        const S = require("./lib/brief.cjs").schlangeHier(root);
+        const k = (x) => ({ id: x.id, buch: x.buch, titel: x.titel, ort: x.ort, sprosse: x.sprosse, geraet: x.geraet, halter: x.halter });
+        s = { A: S.A.map(k), B: S.B.map(k), C: S.C.map(k), vor: S.vor ? S.vor.id : null, fehlt: S.fehlt.slice(0, 3) };
+    } catch {}
+    werkSchlangeGemerkt = { um: jetzt, s };
+    return s;
+}
 // DER STAND DES GERÄTS aus den Bäumen und der Tür (`/akt`: je Autor der letzte Akt — der Autor heißt wie sein Zweig oder sein Baum)
 function werkGeraetStand(staende, je, broker, seit, ort) {
     const arbeiter = [];
@@ -19896,7 +19991,7 @@ function werkGeraetStand(staende, je, broker, seit, ort) {
     }
     arbeiter.sort((x, y) => y.aktivUm - x.aktivUm);
     const lokal = werkMeister(broker);
-    return { type: "werk-stand", pv: WERK.pv, geraet: require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), rolle: lokal ? "meister" : "slave", tuer: ort.tuer, kopf: ort.kopf, welt: ort.welt || null, broker, seit, ...(Number.isFinite(ort.mass) ? { mass: ort.mass } : {}), haushalt: ort.haushalt || null, eiche: ort.eiche || null, wunden: (ort.wunden || []).slice(0, 8), arbeiter: arbeiter.slice(0, 16), beendet: beendet.sort((x, y) => y.um - x.um).slice(0, 8), ...(lokal && ort.geraete && ort.geraete.length ? { geraete: ort.geraete.slice(0, 6) } : {}) }; // prettier-ignore
+    return { type: "werk-stand", pv: WERK.pv, geraet: require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), rolle: lokal ? "meister" : "slave", tuer: ort.tuer, kopf: ort.kopf, welt: ort.welt || null, broker, seit, ...(Number.isFinite(ort.mass) ? { mass: ort.mass } : {}), haushalt: ort.haushalt || null, eiche: ort.eiche || null, wunden: (ort.wunden || []).slice(0, 8), arbeiter: arbeiter.slice(0, 16), beendet: beendet.sort((x, y) => y.um - x.um).slice(0, 8), ...(lokal && ort.geraete && ort.geraete.length ? { geraete: ort.geraete.slice(0, 6) } : {}), ...(werkSchlange() ? { schlange: werkSchlange() } : {}) }; // prettier-ignore
 }
 // DIE VERKLEINERTE VORSCHAU (Schöpfer 5.12.: „zwei spalten ganz rechts alle vorschau“): das Bild eines Arbeiters reist als JPEG
 // ≤ WERK.vorschauB im eigenen Umschlag `werk-blatt` (EIN Bild je Nachricht — der Signal-Dienst trägt ≤ 64 KiB) und NUR, wenn sich
