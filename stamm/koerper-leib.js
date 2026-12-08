@@ -966,7 +966,12 @@ class AnazhRealm_koerper_leib {
             // im Stand ohne Gang hält kein Lock (leib.K2): vorher trug der erste Schritt nach Halt oder Umsetzen den alten
             // Weltpunkt weiter — bis 4 m neben dem Fuß der Pose, die Sohle 3–20 cm neben dem Boden
             lock.on = false;
-            if (Math.abs(probe.g - ik.soleY) < 0.03) return this._fussNerv(av.y - ik.soleH - probe.g, av); // ebener Boden im Stand: die Kontrapost-Pose bleibt byte-alt
+            // die Sohle DIESER Pose (nach dem Becken, das für das tiefere Bein sank) ruht auf dem Boden: die Kontrapost-Pose bleibt
+            // byte-alt. Bis hier verglich der Stand den Boden mit der Sohle der Ruhe (`ik.soleY`, vor dem Senken): am 31°-Hang stand der
+            // obere Fuß in ihr, das Becken sank für den unteren um 5 cm, und er blieb 5,0–5,6 cm im Hang (OMEN −1268,−647, Nerv
+            // fussAmBoden 557 von 557 Brüchen im Stand, praesenz2)
+            const d = av.y - ik.soleH - probe.g;
+            if (Math.abs(d) < AnazhRealm._leibTakt().LEIB_AM_BODEN.fussM) return this._fussNerv(d, av);
         }
         const hv = this._gaitTmpV2 || (this._gaitTmpV2 = new THREE.Vector3());
         leg.hip.getWorldPosition(hv);
@@ -998,11 +1003,14 @@ class AnazhRealm_koerper_leib {
     // DER NERV DES FUSSES (praesenz1, koerper `fussAmBoden` — die Ratsche der Zelle): wo die Fuß-IK die Lage eines tragenden Fußes
     // SETZT, misst sie die Sohle (der Knöchel des Bilds − seine Höhe über der Sohle − die Rolle) gegen den Boden, auf dem ihre Gerade
     // ruht (`probe.g`) — O(1), Werte, die die Kette ohnehin rechnet; die Zahl je Fuß und Bild zählt `_leibAmBodenZahl` (der Anteil
-    // über 3 cm ist das p95 der Sprosse). `d` die Höhe der Sohle über dem Boden (m), `wo` der Knöchel.
+    // über 3 cm ist das p95 der Sprosse; `hist` je 0,5 cm von |d| bis 20 cm, das letzte Fach darüber — das p95 in cm ist eine
+    // Lesung dieser Fächer, ohne Takt). `d` die Höhe der Sohle über dem Boden (m), `wo` der Knöchel.
     _fussNerv(d, wo) {
         const N =
             this._leibAmBodenZahl || (this._leibAmBodenZahl = { fuss: 0, fussBruch: 0, kamera: 0, kameraBruch: 0 });
         N.fuss++;
+        const H = N.hist || (N.hist = new Array(41).fill(0));
+        H[Number.isFinite(d) ? Math.min(40, Math.floor(Math.abs(d) * 200)) : 40]++;
         const U = AnazhRealm._leibTakt().fussAmBoden(d, 0, true);
         if (U) this._leibAmBodenNerv("der Fuß", U, wo);
     }
