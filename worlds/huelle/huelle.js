@@ -4244,23 +4244,29 @@
         return F;
     }
     // DAS FACH VERSCHLEISS (patina1 8.12., die Achse „Verschleiß · Patina“, bis hier ohne jeden Leser): was Zeit, Wetter und
-    // Gebrauch an einem Werk tun, als EIN Satz der Hülle — Alter in Jahren (das Jahr der Welt minus die Geburt des Werks), Nässe
-    // (der Anteil der Zeit, die die Fläche nass ist: ISO 9223 τ, 0,29 = 2 500 h/a) und Gebrauch (der Anteil unter Hand, Rad und
-    // Fuß). Das Gesetz ist EINES für jedes Werk: schmiede-core `STOFF_GESETZ.verschleiss` (Stahl rostet, Holz vergraut, Putz
+    // Gebrauch an einem Werk tun, als EIN Satz der Hülle — Alter in Jahren (das Jahr der Welt minus die Geburt des Werks), das
+    // Klima des Orts (patina6: Jahresmittel °C, Niederschlag mm/a, Abstand zum Meer m — dieselben Größen, die die Welt am Ort liest,
+    // gelaende-core `ortKlima`; schmiede-core `klimaStoff` rechnet daraus Feuchte, Chlorid und die Rate der ISO 9223) und Gebrauch
+    // (der Anteil unter Hand, Rad und Fuß). Das Gesetz ist EINES für jedes Werk: schmiede-core `STOFF_GESETZ.verschleiss` (Stahl rostet, Holz vergraut, Putz
     // verschmutzt, Lack bleicht) — die Seite reicht den Stand nur an ihren Bau. Band: SideFX Houdini Labs „Edge Damage“ und
     // Substance „Smart Materials“ — EIN Satz Alter · Schmutz · Abnutzung über jedes Asset.
-    //   a = { ort, werte (das Objekt der Seite; alter, nass, gebrauch), max (Jahre, Vorgabe 120), bei(stand), nachRuhe(stand), ruheMs,
-    //   leeren, law } → { regler, stand() → { alter, klima: { nass }, gebrauch } }
+    //   a = { ort, werte (das Objekt der Seite; alter, tC, niederschlagMm, kuesteM, gebrauch), max (Jahre, Vorgabe 120), bei(stand),
+    //   nachRuhe(stand), ruheMs, leeren, law } → { regler, stand() → { alter, klima: { tC, niederschlagMm, kuesteM }, gebrauch } }
     function verschleissFach(a) {
         if (!a || !a.ort || (typeof a.bei !== "function" && typeof a.nachRuhe !== "function")) throw new Error("DIE ERKLÄRUNG: verschleiss braucht { ort, bei(stand) | nachRuhe(stand) }");
         const w = a.werte || {};
         if (w.alter == null) w.alter = 0;
-        if (w.nass == null) w.nass = 0.16;
+        // die Heimat (gelaende-core `ortGesetz(null)`: 7 °C im Jahr, 547,5 mm), fern vom Meer (ab 5 km steht nur das Binnenland)
+        if (w.tC == null) w.tC = 7;
+        if (w.niederschlagMm == null) w.niederschlagMm = 547.5;
+        if (w.kuesteM == null) w.kuesteM = 5000;
         if (w.gebrauch == null) w.gebrauch = 0;
-        const stand = () => ({ alter: w.alter, klima: { nass: w.nass }, gebrauch: w.gebrauch });
+        const stand = () => ({ alter: w.alter, klima: { tC: w.tC, niederschlagMm: w.niederschlagMm, kuesteM: w.kuesteM }, gebrauch: w.gebrauch });
         const zeilen = [
             { id: "alter", lab: "Alter", min: 0, max: a.max || 120, step: 1, def: w.alter, grp: "VERSCHLEISS", law: a.law || "Jahre seit der Geburt des Werks (das Jahr der Welt minus sein Baujahr)" },
-            { id: "nass", lab: "Nässe", min: 0, max: 1, step: 0.01, def: w.nass, grp: "VERSCHLEISS", law: "der Anteil der Zeit, die die Fläche nass ist (ISO 9223 τ; 0,16 = C3)" },
+            { id: "tC", lab: "Temperatur", min: -15, max: 30, step: 0.5, def: w.tC, grp: "VERSCHLEISS", law: "das Jahresmittel des Orts (°C; die Heimat 7)" },
+            { id: "niederschlagMm", lab: "Niederschlag", min: 0, max: 3000, step: 10, def: w.niederschlagMm, grp: "VERSCHLEISS", law: "der Regen des Orts im Jahr (mm; gegen die Verdunstung die Feuchte)" },
+            { id: "kuesteM", lab: "Küste", min: 0, max: 5000, step: 10, def: w.kuesteM, grp: "VERSCHLEISS", law: "der Abstand zum Meer (m; das Chlorid fällt in den ersten 200 m)" },
             { id: "gebrauch", lab: "Gebrauch", min: 0, max: 1, step: 0.01, def: w.gebrauch, grp: "VERSCHLEISS", law: "der Anteil der Fläche unter Hand, Rad und Fuß (reibt Rost ab, raut Lack)" },
         ];
         const r = regler(a.ort, zeilen, {
@@ -4269,7 +4275,7 @@
             zuruecksetzen: false,
             gruppen: false,
             leeren: a.leeren,
-            format: (z, v) => (z.id === "alter" ? Math.round(v) + " Jahre" : z.id === "nass" ? Math.round(v * 8760).toLocaleString("de-DE") + " h/a" : Math.round(v * 100) + " %"),
+            format: (z, v) => (z.id === "alter" ? Math.round(v) + " Jahre" : z.id === "tC" ? v + " °C" : z.id === "niederschlagMm" ? Math.round(v) + " mm" : z.id === "kuesteM" ? Math.round(v).toLocaleString("de-DE") + " m" : Math.round(v * 100) + " %"),
             bei: a.bei ? () => a.bei(stand()) : undefined,
             nachRuhe: a.nachRuhe ? () => a.nachRuhe(stand()) : undefined,
         });

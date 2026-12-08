@@ -10896,15 +10896,51 @@
         return Object.assign({}, BASE_P, pre.s, pre.fx);
     }
 
-    // DAS ALTER EINER GESTALT (patina1): das Wort des Rufers (`alter` in Jahren: die Werkstatt, ein Werk mit Geburt) — sonst das
-    // Alter der Gestalt aus ihrem Samen, gleich verteilt über 0 … 2 × 10,1 Jahre (das mittlere Alter des Pkw-Bestands, KBA,
-    // Fahrzeugbestand 1. 1. 2023: 10,1 Jahre), auf ganze Jahre — eine Funktion der Saat, kein gehaltener Zähler.
-    const ALTER_BESTAND = { mittel: 10.1 };
+    // DAS ALTER EINER GESTALT (patina1; patina6: der Bestand erneuert sich): das Wort des Rufers (`alter` in Jahren: die Werkstatt,
+    // ein Werk mit Geburt) — sonst das Alter des Wagens, der im Jahr der Welt `P.jahr` (Spieljahre; ohne Wort 0) auf dem Platz
+    // seiner Saat steht. Jeder Platz trägt eine Folge von Wagen: jeder lebt L = λ · (−ln u)^(1/k) Jahre (Weibull, Form k 2,5 —
+    // OHNE Messung, der Abgang eines Bestands ist spät und steil), dann folgt der nächste, neu. Im Jahr 0 steht der Platz im
+    // GLEICHGEWICHT: das Alter des ersten Wagens folgt der Dichte S(a) / E[L] (die Erneuerungstheorie: das Alter eines Bestands, der
+    // sich lange erneuert), sein Rest-Leben der Weibull jenseits dieses Alters. λ aus dem mittleren Alter des Pkw-Bestands (KBA,
+    // Fahrzeugbestand 1. 1. 2023: 10,0 Jahre): E[a] = λ · Γ(1 + 2/k) / (2 · Γ(1 + 1/k)) → λ 19,05 a, das Leben im Mittel 16,9 a;
+    // 10 % des Bestands sind 20 Jahre und älter (bis hier gleich verteilt über 0 … 20,2 a: 2,5 %, kein Wagen über 20 a). Eine
+    // Funktion aus Saat und Jahr der Welt, kein gehaltener Zähler; auf ganze Jahre.
+    const ALTER_BESTAND = { mittel: 10.0, form: 2.5, lambda: 19.05, bis: 80, schritt: 0.25 };
+    let _alterTafel = null;
+    function alterTafel() {
+        if (_alterTafel) return _alterTafel;
+        const B = ALTER_BESTAND, n = Math.round(B.bis / B.schritt), F = new Float64Array(n + 1);
+        for (let i = 1; i <= n; i++) {
+            const S = (a) => Math.exp(-Math.pow(a / B.lambda, B.form));
+            F[i] = F[i - 1] + ((S((i - 1) * B.schritt) + S(i * B.schritt)) * B.schritt) / 2;
+        }
+        for (let i = 1; i <= n; i++) F[i] /= F[n];
+        return (_alterTafel = F);
+    }
     function alterDerGestalt(P, seed) {
         if (P && Number.isFinite(P.alter)) return Math.max(0, P.alter);
         const S = globalThis.__samenCore;
         if (!S || !S.samenOrt) throw new Error("vehicle: das Alter der Gestalt liest den Samen-Kern (samen-core.js lädt vor jedem Kern)");
-        return Math.round(S.samenOrt.alter(Math.floor(Number(seed) || 0), 7) * 2 * ALTER_BESTAND.mittel);
+        const B = ALTER_BESTAND, F = alterTafel(), sd = Math.floor(Number(seed) || 0), u = (k) => Math.min(1 - 1e-9, Math.max(1e-9, S.samenOrt.alter((sd * 40503 + k * 2654435) | 0, 1))); // je Zug k ein eigener Wurf (`alter` liest k nur als Schalter)
+        const jahr = P && Number.isFinite(P.jahr) ? Math.max(0, P.jahr) : 0;
+        // das Alter im Jahr 0 aus der Dichte des Gleichgewichts (die Umkehrung ihrer Summe, linear im Schritt)
+        const q = u(7);
+        let lo = 0, hi = F.length - 1;
+        while (hi - lo > 1) {
+            const m = (lo + hi) >> 1;
+            if (F[m] < q) lo = m;
+            else hi = m;
+        }
+        const a0 = (lo + (q - F[lo]) / Math.max(1e-12, F[hi] - F[lo])) * B.schritt;
+        const L0 = B.lambda * Math.pow(Math.pow(a0 / B.lambda, B.form) - Math.log(u(8)), 1 / B.form);
+        if (jahr < L0 - a0) return Math.round(a0 + jahr);
+        let t = jahr - (L0 - a0);
+        for (let i = 0; i < 64; i++) {
+            const L = B.lambda * Math.pow(-Math.log(u(9 + i)), 1 / B.form);
+            if (t < L) return Math.round(t);
+            t -= L;
+        }
+        return Math.round(t);
     }
     function schmiedeStoff() {
         const S = globalThis.__schmiedeCore;
@@ -11129,6 +11165,7 @@
         epocheAusJahr: epocheAusJahr,
         presetPatch: presetPatch,
         buildInstance: buildInstance,
+        alterDerGestalt: alterDerGestalt, // das Alter des Wagens auf dem Platz seiner Saat im Jahr der Welt (patina6)
         // Mess- & Physik-Fläche (Shell + Wirt lesen dieselben Gesetze)
         derive: derive,
         messen: messen,

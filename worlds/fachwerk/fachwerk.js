@@ -665,7 +665,7 @@ const BED_META=[{id:'leute',lab:'👥 Personen',min:1,max:12,step:1,def:3},{id:'
 // die LOD-Sonde ist das Fach Stufe der Hülle (huelle12 8.12., `stufeFach`: dieselbe Reihe wie Tier, Mensch und Pflanze, je Stufe ihr Wort aus LODNAME; die Kamera bleibt stehen — die Stufen direkt vergleichbar) — gefallen der Schieber 0..4
 const BED_DORF=[{id:'nH',lab:'Häuser',min:4,max:320,step:1,def:12},{id:'budget',lab:'Prim-Budget',min:100000,max:400000,step:10000,def:170000}];
 // die Explosion ist das Fach Ansicht der Hülle (huelle12 8.12., `ansicht`: 0..1 wie Garage, Tier und Mensch — gefallen der Satz 0..100)
-const ANSICHT={explosion:0,dreh:0}, VS={alter:0,nass:0.16,gebrauch:0};   // VS: der Stand des Fachs Verschleiß (Alter · Nässe · Gebrauch)
+const ANSICHT={explosion:0,dreh:0}, VS={alter:0,tC:7,niederschlagMm:547.5,kuesteM:5000,gebrauch:0};   // VS: der Stand des Fachs Verschleiß (Alter · Klima des Orts · Gebrauch)
 function reglerFmt(z,v){ switch(z.id){
   case 'W': case 'D': return (+v).toFixed(1)+' m'; case 'pitchDeg': return v+'°'; case 'hip': return hipName(v);
   case 'roofCurve': case 'bend': case 'terrAsym': return Math.round(v*100)+' %'; case 'annexN': return v?v+'×':'aus';
@@ -771,7 +771,7 @@ function werkDerBuehne(){
   const k=$('pK').value, ov={}; FC.PARAMS_BY_KIND.haus.forEach(z=>{ ov[z.id]=RW[z.id]; });
   const pk=FC.PRESETS[k]?k:kulturFromSeed(SEED);
   // DAS ALTER DES WERKS (Fach verschleiss): die Palette des Baus im Alter VS.alter, am Regen der Nässe — die Rechnung des Dorfs
-  if(VS.alter>0){ const b=Object.assign({}, bauRezept({bauweise:pk},null,SEED)||{}, ov, {seed:SEED, baujahr:0}); const col=FC.stoffAlter(b, VS.alter, {niederschlagMm:VS.nass*FC.STOFF_ALTER.nassMm}); if(col) ov.col=col; }
+  if(VS.alter>0){ const b=Object.assign({}, bauRezept({bauweise:pk},null,SEED)||{}, ov, {seed:SEED, baujahr:0}); const col=FC.stoffAlter(b, VS.alter, {tC:VS.tC, niederschlagMm:VS.niederschlagMm, kuesteM:VS.kuesteM}); if(col) ov.col=col; }
   return {kind:'haus', preset:pk, seed:SEED, ov}; }
 // DAS HAUS EINER STELLE DER WELT (Weltwerke im Studio): reicht die Sitzung ein Haus, wie die Welt es setzt (`welt`: Gestalt,
 // Stufe und Drehung ihres Eintrags; `werkbank studio fachwerk … --werk`), zeigt die Bühne GENAU dieses Haus — Kultur, Samen und

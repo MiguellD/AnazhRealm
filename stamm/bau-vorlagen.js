@@ -2509,14 +2509,14 @@ class AnazhRealm_bau_vorlagen {
     // Art in jeder Behandlung über die Alter des Baus (`holzBild`), die Wahl jeder Verwendung in jeder Lage und jedem Auftrag
     // (`holzWahl`), die Zeile jeder Art (`zeile`) und das Silber. Gleich vor und nach einem Tausch: kein Haus baut neu.
     // DER STEMPEL DES VERSCHLEISS-GESETZES (`_stoffeNeu`, patina5): was ein Wagen vom Alter seiner Stoffe liest, als EINE Zeichenkette —
-    // das Gesetz jedes Stoff-Worts über die Alter 0 · 5 · 20 · 80 in zwei Klimata (C3 und Küste), die Werte seines Flecks
+    // das Gesetz jedes Stoff-Worts über die Alter 0 · 5 · 20 · 80 in zwei Klimata (die Heimat und die nasse Küste), die Werte seines Flecks
     // (`verschleissWerte`) und der Bau des Knotens (`verschleissKnoten`, `verschleissOrtStoff`: ein neuer Graph ist ein neues Bild).
     static _verschleissStempel() {
         const SG = globalThis.__schmiedeCore.STOFF_GESETZ;
         if (typeof SG.verschleiss !== "function") return "";
         const teil = [String(SG.verschleissKnoten), String(SG.verschleissOrtStoff)];
         for (const wort of Object.keys(SG.VERSCHLEISS.wort))
-            for (const klima of [null, { nass: 0.63, salz: 0.5 }])
+            for (const klima of [null, { niederschlagMm: 1200, kuesteM: 50 }])
                 for (const a of [0, 5, 20, 80]) {
                     const v = SG.verschleiss({ stoff: wort, lin: [0.3, 0.2, 0.1], rauheit: 0.4, metall: 0.5, grund: wort === "lack" ? "eisen" : null }, a, klima, 0); // prettier-ignore
                     teil.push(

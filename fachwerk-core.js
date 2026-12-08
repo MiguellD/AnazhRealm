@@ -514,7 +514,6 @@
         reet: { leben: [25, 40], frisch: 0xcaa44e, grauJahre: 6, moosAnteil: 0.7 },
         mineral: { putz: 1, gefach: 1, lehm: 1, stein: 1, backstein: 1, ziegel: 1, ziegel2: 1 },
         tuenche: { rollen: { putz: 1, gefach: 1, lehm: 1 }, jahre: [6, 12] },
-        nassMm: 2400,
     };
     function _srgbAus(v) { return v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055; }
     function _hexAusLin(c) {
@@ -529,7 +528,6 @@
         if (!b || !isFinite(b.baujahr) || !isFinite(jetzt)) throw new Error("fachwerk stoffAlter: der Bau trägt kein Baujahr oder der Ort kein Jahr");
         var S = STOFF_ALTER, SG = _holzGesetz(), alter = Math.max(0, jetzt - b.baujahr), stil = _stilVon(b), deck = deckungVon(b), col = b.col || {}, neu = null;
         var setze = function (rolle, lin) { (neu || (neu = Object.assign({}, col)))[rolle] = _hexAusLin(lin); };
-        var nass = klima && isFinite(klima.niederschlagMm) ? Math.min(1, klima.niederschlagMm / S.nassMm) : undefined;
         var holzbau = stil === "alt" || stil === "huette" || stil === "stroh";
         if (holzbau) {
             var G = S.holz.grau, wurf = _alterWurf(b.seed, 0);
@@ -547,7 +545,7 @@
             var v = col[m] != null ? col[m] : DEFCOL[m];
             if (typeof v !== "number") continue;
             var am = T.rollen[m] ? alter % erneuert : alter;
-            if (am > 0) setze(m, SG.verschleiss({ klasse: "mineral", hex: v }, am, { aussen: S.mineral[m], nass: nass }).lin);
+            if (am > 0) setze(m, SG.verschleiss({ klasse: "mineral", hex: v }, am, Object.assign({}, klima, { aussen: S.mineral[m] })).lin);
         }
         if (DECKUNG_GESETZ[deck].rolle === "stroh") {
             var R = S.reet, leben = R.leben[0] + (R.leben[1] - R.leben[0]) * _alterWurf(b.seed, 1), da = alter % leben, t = da / leben;

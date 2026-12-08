@@ -3657,11 +3657,13 @@
         //   Stein, Kalk, Erde → mineral · die Holzarten und Specs → holz · Leder, Knochen → faser) oder das Stoff-Wort eines Materials
         //   (`userData.__stoff`, das Wort, das gate:gegenstand-stoff schon urteilt: lack · metall · blank · buntmetall · holz · gummi ·
         //   kunststoff · polster · leder · schnur). Glas, Licht, Lehre und Ton altern nicht.
-        //   DAS KLIMA (`klima`): nass — der Anteil der Zeit, die die Fläche nass ist (ISO 9223 τ: 0,03 = 250 h/a, 0,29 = 2 500 h/a,
-        //   0,63 = 5 500 h/a) · salz 0 … 1 (Chlorid der Küste) · sonne 0 … 1 (UV) · aussen 0 … 1 (der Anteil der Fläche im Wetter; unter
-        //   Dach 0). Ohne Wort der Ort in C3 (nass 0,16, die Mitte von τ3).
-        //   EISEN rostet nach dem Potenzgesetz D = C1 · tⁿ (µm): C1 aus der Nässe über die Kategorien der ISO 9223:2012 (Kohlenstoff-
-        //   stahl im ersten Jahr: C2 1,3–25 · C3 25–50 · C4 50–80 · C5 80–200 µm), n = 0,49 im Binnenland bis 0,73 an der Küste
+        //   DAS KLIMA DES ORTS (`klima`, patina6: EIN Eingang für Stoff, Haus und Siedlung) ist die Tafel, die der Wirt am Ort liest
+        //   (gelaende-core `ortKlima`: winter, sommer °C, niederschlagMm) und was der Ort am Werk dazugibt — kuesteM (Meter bis zum
+        //   Meer), sonne 0 … 1 (UV), aussen 0 … 1 (der Anteil der Fläche im Wetter; unter Dach 0); ein Labor darf die Größen des Stoffs
+        //   (tC, rh, cl, so2) selbst nennen. `klimaStoff` rechnet daraus, was der Stoff liest: tC das Jahresmittel, rh die mittlere
+        //   Feuchte aus der Wasser-Bilanz, cl und so2 die Ablagerung (mg/m²·d), nass (ISO-τ) und salz. Ohne Wort die Heimat.
+        //   EISEN rostet nach dem Potenzgesetz D = r · tⁿ (µm): r die Rate des ersten Jahrs aus der Dosis-Wirkung der ISO 9223:2012 am
+        //   Klima des Orts (`korrosionsRate`), n = 0,49 im Binnenland bis 0,73 an der Küste
         //   (Morcillo, Chico, Díaz, Cano, de la Fuente 2013, Corros. Sci. 77, 6–24: Mittel des Exponenten für Kohlenstoffstahl).
         //   Die Schicht deckt die Fläche zu 1 − e^(−D / sicht), `sicht` 5 µm — OHNE Messung (blanker Stahl ist im Freien nach Wochen
         //   braun). DER ROST IST EINE SCHICHT, KEIN TON (patina3; Dorsey & Hanrahan 1996: Patina als Schichtstapel): seine Albedo ist ein
@@ -3692,8 +3694,9 @@
         //   Fuß) reibt Rost und Patina ab und poliert das Holz, er raut den Lack.
         //   Kein Zufall: `wurf` 0 … 1 (der Wurf des Werks aus seinem Samen, Vorgabe 0,5) legt die Lage im Band.
         var VERSCHLEISS = {
-            klima: { nass: 0.16, salz: 0, sonne: 0.5, aussen: 1 },
-            rost: { tau: [0, 0.003, 0.03, 0.29, 0.63, 1], c1: [0, 1.3, 25, 50, 80, 200], n: [0.49, 0.73], sicht: 5, band: { dunkel: [34, 16, 16], ocker: [56, 18, 36] }, jung: [0.5, 0.15], jungJahre: 10, korn: 0.15, rauheit: 0.9, rauschRau: 0.06, metall: 0, blech: 800, blase: [0.0012, 0.012], dach: 0.1 },
+            // die Heimat (gelaende-core `ortGesetz(null)`: −4 / 18 °C, 547,5 mm), fern vom Meer
+            klima: { winter: -4, sommer: 18, niederschlagMm: 547.5, kuesteM: Infinity, sonne: 0.5, aussen: 1 },
+            rost: { n: [0.49, 0.73], sicht: 5, band: { dunkel: [34, 16, 16], ocker: [56, 18, 36] }, jung: [0.5, 0.15], jungJahre: 10, korn: 0.15, rauheit: 0.9, rauschRau: 0.06, metall: 0, blech: 800, blase: [0.0012, 0.012], dach: 0.1 },
             holz: { abtrag: [33, 58], rauheit: 0.95 },
             mineral: { beta: 0.7, jahre: 3, tau: 3, grund: 0.2, feucht: 2.5 },
             moos: { hex: 0x3f4a2c, anteil: 0.25, jahre: 30 },
@@ -3705,16 +3708,49 @@
             // die Zeilen der Tafel → die Klasse (die Holzarten folgen `HOLZ.arten`)
             zeile: { ferrit: "eisen", zementit: "eisen", stahl: "eisen", eisen: "eisen", blech: "eisen", kupfer: "kupfer", bronze: "kupfer", stein: "mineral", kalk: "mineral", erde: "mineral", leder: "faser", knochen: "faser" }
         };
-        function _band(x, X, Y) {
-            if (x <= X[0]) return Y[0];
-            for (var i = 1; i < X.length; i++) if (x <= X[i]) return Y[i - 1] + ((Y[i] - Y[i - 1]) * (x - X[i - 1])) / (X[i] - X[i - 1]);
-            return Y[Y.length - 1];
-        }
         function _mix3(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
-        // die Dicke des Rosts (µm) nach t Jahren im Klima K
+        // ════ DIE KORROSION DES ORTS (patina6; Schöpfer 7.12.: „jeder ort, eine funktion aus zeit, universum der aktuellen welt“) —
+        //   bis hier hing der Rost an EINER Zahl Nässe je Werk (Vorgabe C3, kein Ort las sie): Eisen am Meer und Eisen in der Wüste
+        //   rosteten gleich. Jetzt rechnet der Ort selbst:
+        //   DIE DOSIS-WIRKUNG der ISO 9223:2012 (Kohlenstoffstahl, Verlust im ersten Jahr in µm; wiedergegeben in Materials 2017, 10(4),
+        //   422, Gl. 3): r = 1,77 · Pd^0,52 · e^(0,020 · RH + fSt) + 0,102 · Sd^0,62 · e^(0,033 · RH + 0,040 · T), fSt = 0,150 · (T − 10)
+        //   bei T ≤ 10 °C, sonst −0,054 · (T − 10); Pd die Ablagerung von SO2, Sd die von Chlorid (mg/m²·d), RH %, T °C.
+        //   DIE FEUCHTE aus der Wasser-Bilanz des Orts: rh = 30 + 52 · (1 − e^(−N/PET / 0,5)), PET die Verdunstung der Turc-Form
+        //   (planet-core `petMm`: 400 + 45 · T mm) — am Bild dreier Stationen gestellt (Wüste N/PET 0,1 → 39 %, Steppe 0,4 → 59 %,
+        //   Küste Nordsee 1,2 → 77 %), OHNE Seite. DAS CHLORID fällt vom Meer weg: Sd = 3 + 120 · e^(−kuesteM / 200) (die Küste
+        //   120 mg/m²·d und der starke Abfall in den ersten 200 m: Meira et al. 2010; das Binnenland ISO-Klasse S0 ≤ 3); SO2 die Klasse
+        //   P0 (≤ 4: das Land ohne Industrie, 2). DIE NÄSSE (τ, der Anteil der Zeit mit RH > 80 % über 0 °C) aus der Feuchte: τ =
+        //   Φ((rh − 80) / 8) · Frostfreiheit — Mineral und Kupfer lesen sie; salz 0 … 1 = Sd zwischen S0 (3) und S2 (300).
+        VERSCHLEISS.ort_klima = { pd: [1.77, 0.52, 0.02], sd: [0.102, 0.62, 0.033, 0.04], fst: [0.15, -0.054, 10], rh: [30, 52, 0.5], cl: [3, 120, 200], so2: 2, tau: [80, 8], salz: [3, 300] };
+        function _phi(z) {
+            var t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989423 * Math.exp((-z * z) / 2);
+            var p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+            return z > 0 ? 1 - p : p;
+        }
+        function klimaStoff(klima) {
+            var V = VERSCHLEISS, O = V.ort_klima, H = V.klima, k = klima || {}, zahl = function (n) { return Number.isFinite(k[n]) ? k[n] : null; };
+            var tC = zahl("tC") != null ? k.tC : zahl("sommer") != null && zahl("winter") != null ? (k.sommer + k.winter) / 2 : (H.sommer + H.winter) / 2;
+            var nMm = zahl("niederschlagMm") != null ? k.niederschlagMm : H.niederschlagMm, pet = 400 + 45 * Math.max(0, tC);
+            var rh = zahl("rh") != null ? k.rh : O.rh[0] + O.rh[1] * (1 - Math.exp(-nMm / pet / O.rh[2]));
+            var kM = k.kuesteM != null && k.kuesteM >= 0 ? +k.kuesteM : H.kuesteM, cl = zahl("cl") != null ? k.cl : O.cl[0] + O.cl[1] * Math.exp(-kM / O.cl[2]);
+            var so2 = zahl("so2") != null ? k.so2 : O.so2, frost = Math.min(1, Math.max(0, (tC + 3) / 10));
+            var auf = function (n, d) { return zahl(n) != null ? Math.min(1, Math.max(0, k[n])) : d; };
+            return { tC: tC, rh: Math.min(100, Math.max(0, rh)), cl: Math.max(0, cl), so2: Math.max(0, so2), nass: _phi((rh - O.tau[0]) / O.tau[1]) * frost, salz: Math.min(1, Math.max(0, (cl - O.salz[0]) / (O.salz[1] - O.salz[0]))), sonne: auf("sonne", H.sonne), aussen: auf("aussen", H.aussen) }; // prettier-ignore
+        }
+        // die Rate des ersten Jahrs (µm/a, Kohlenstoffstahl) im Klima des Stoffs K (`klimaStoff`)
+        function korrosionsRate(K) {
+            var O = VERSCHLEISS.ort_klima, T = K.tC, f = T <= O.fst[2] ? O.fst[0] * (T - O.fst[2]) : O.fst[1] * (T - O.fst[2]);
+            return O.pd[0] * Math.pow(K.so2, O.pd[1]) * Math.exp(O.pd[2] * K.rh + f) + O.sd[0] * Math.pow(K.cl, O.sd[1]) * Math.exp(O.sd[2] * K.rh + O.sd[3] * T);
+        }
+        var _rateHeimat = null;
+        function lackOrt(K) {
+            if (_rateHeimat == null) _rateHeimat = korrosionsRate(klimaStoff(null));
+            return Math.sqrt(_rateHeimat / Math.max(1e-6, korrosionsRate(K)));
+        }
+        // die Dicke des Rosts (µm) nach t Jahren im Klima des Stoffs K
         function rostUm(t, K) {
-            var R = VERSCHLEISS.rost, c1 = _band(K.nass, R.tau, R.c1), n = R.n[0] + (R.n[1] - R.n[0]) * Math.min(1, Math.max(0, K.salz));
-            return t > 0 ? c1 * Math.pow(t, n) * (R.dach + (1 - R.dach) * K.aussen) : 0;
+            var R = VERSCHLEISS.rost, n = R.n[0] + (R.n[1] - R.n[0]) * K.salz;
+            return t > 0 ? korrosionsRate(K) * Math.pow(t, n) * (R.dach + (1 - R.dach) * K.aussen) : 0;
         }
         function verschleissKlasse(stoff) {
             var s = String(stoff);
@@ -3722,10 +3758,8 @@
             return VERSCHLEISS.zeile[s] || null;
         }
         function verschleiss(stoff, alter, klima, gebrauch, wurf) {
-            var V = VERSCHLEISS, t = Math.max(0, +alter || 0), K = Object.assign({}, V.klima), g = Math.min(1, Math.max(0, +gebrauch || 0));
+            var V = VERSCHLEISS, t = Math.max(0, +alter || 0), K = klimaStoff(klima), g = Math.min(1, Math.max(0, +gebrauch || 0));
             var w = wurf == null ? 0.5 : Math.min(1, Math.max(0, wurf)), basis, klasse, name, grund = null;
-            // das Klima des Orts: jede genannte Zahl gilt, jede fehlende ist die Vorgabe (C3)
-            for (var kk in klima || {}) if (kk in K && Number.isFinite(klima[kk])) K[kk] = Math.min(1, Math.max(0, klima[kk]));
             if (typeof stoff === "string") {
                 klasse = verschleissKlasse(stoff);
                 if (klasse === "holz") {
@@ -3796,7 +3830,11 @@
                 if (lab) lin = labLin([lab[0], lab[1] * c, lab[2] * c]);
                 rau += (La.matt - rau) * (1 - glanz);
                 A.bleich = 1 - c;
-                if (grund === "eisen" && t > La.leben) rosten(1 - Math.exp(-(t - La.leben) / La.oeffnet), rostUm(t - La.leben, K), t - La.leben);
+                // DER LACK LEBT AM ORT (patina6): Leben und Öffnen schrumpfen mit der Wurzel der Rate gegen die der Heimat (`lackOrt`) —
+                // ISO 12944-1:2017 nennt die Schutzdauer in Klassen (L ≤ 7 · M 7–15 · H 15–25 · VH > 25 a), dasselbe System fällt am
+                // aggressiveren Ort um eine Klasse (gestellt, OHNE Seite); die Heimat byte-gleich (Faktor 1)
+                var fL = lackOrt(K), leben = La.leben * fL;
+                if (grund === "eisen" && t > leben) rosten(1 - Math.exp(-(t - leben) / (La.oeffnet * fL)), rostUm(t - leben, K), t - leben);
             } else if (klasse === "faser") {
                 var Fa = V.faser, b = 1 - Math.exp((-t * K.sonne * (0.2 + 0.8 * K.aussen)) / Fa.bleichJahre), lf = lin ? linLab(lin) : null;
                 if (lf) lin = labLin([lf[0] + (Fa.grauL - lf[0]) * 0.3 * b, lf[1] * (1 - 0.5 * b), lf[2] * (1 - 0.5 * b)]);
@@ -3961,7 +3999,7 @@
             return g;
         }
         return {
-            VERSCHLEISS: VERSCHLEISS, verschleiss: verschleiss, verschleissKlasse: verschleissKlasse, verschleissGruppe: verschleissGruppe, rostUm: rostUm, verschleissOrt: verschleissOrt, verschleissWerte: verschleissWerte, verschleissKnoten: verschleissKnoten, verschleissOrtStoff: verschleissOrtStoff,
+            VERSCHLEISS: VERSCHLEISS, verschleiss: verschleiss, klimaStoff: klimaStoff, korrosionsRate: korrosionsRate, verschleissKlasse: verschleissKlasse, verschleissGruppe: verschleissGruppe, rostUm: rostUm, verschleissOrt: verschleissOrt, verschleissWerte: verschleissWerte, verschleissKnoten: verschleissKnoten, verschleissOrtStoff: verschleissOrtStoff,
             NASS: NASS, nass: nass, stoffBild: stoffBild, FARBE: FARBE, farbe: farbe,
             HOLZ: HOLZ, holzSpec: holzSpec, holzBild: holzBild, holzWahl: holzWahl, holzStueck: holzStueck, holzDecke: holzDecke, hexLin: hexLin, linHex: linHex, holzMaser: holzMaser, holzSpann: holzSpann, labLin: labLin, linLab: linLab,
             ELEMENTE: ELEMENTE, SPALTEN: SPALTEN, ZEILEN: ZEILEN, LINIE: LINIE, KANAL: KANAL,
