@@ -1,0 +1,60 @@
+{
+ "leiter": "leben.tiere.lebenszyklus",
+ "sprosse": 2,
+ "sha": "4a1dabcb0205ca9c159279fb815c1ee35ede7087",
+ "gelandet": true,
+ "datum": "2026-12-08T09:59:49.780Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "deer bestand -8,-3",
+  "saat": "anazh-realm-seed",
+  "stunde": "21:19",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "jungtiere_pct": 26.67
+  },
+  "soll": [
+   {
+    "wort": "jungtiere_pct",
+    "richtung": "≥",
+    "soll": 10,
+    "einheit": "%"
+   }
+  ],
+  "richter": "8e7e27c6293d",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Bildpaar Kitz/Hirsch Panel ≥ 0,7"
+  ],
+  "wo": "deer bestand -8,-3",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 21,
+  "orte": 6,
+  "zeile": "GRÜN leben.tiere.lebenszyklus S2: jungtiere_pct 26.67 (≥ 10) · am Ort deer bestand -8,-3 · Akt 2471 jung1",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 1398 s)",
+  "fenster": {
+   "bild_p95_ms": 117.09,
+   "bild_max_ms": 3205.92,
+   "bilder": 803,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 1398 s)",
+   "brach": [
+    "Welt steht nicht (offen: zeichnung 1, spielZeit 1398 s)",
+    "Akt 900245 buch · lesen",
+    "Akt 2472 jung1 · schau"
+   ],
+   "vram_mb": 335.3,
+   "heap_mb": 876
+  }
+ }
+}
