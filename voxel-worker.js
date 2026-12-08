@@ -879,12 +879,21 @@ function gauFeldBauen(msg, zeit) {
     const kachel = (v) => Math.floor((v + half) / size);
     const [Z, N] = [zn * zn, n * n];
     const [S, LR] = [new Float64Array(N * Z), new Float64Array(N * Z)];
-    // die Leser der Saat für die Boden-Klasse (tetrapoda `bodenKlasseAm`), wie der Stamm sie reicht (`_bodenKlasseAt`)
+    // die Leser der Saat für den Lebensraum am Ort (tetrapoda `lebensraumAm` — dasselbe Gesetz liest das Heim im Stamm,
+    // `_lebensraumAm`): die Boden-Klasse (`bodenKlasseAm`), die Wildnis des Erbguts, die Hüllen der Orte des Gaus (`msg.orte`, der
+    // Stamm reicht sie, `_lebensraumOrte`) und das Land der Saat (Höhe der Saat über dem Spiegel des Lands). Bis herde2 fragte
+    // das Feld nur die Boden-Klasse: die Zellen einer Siedlung und eines Sees trugen die Herde wie eine Wiese.
     const aus = {};
     const welt = {
         flussRand: (x, z) => G.flussRand(state, x, z),
         hang: (x, z) => (G.hoehe(state, x, z, true, aus), aus.hang),
         bestand: (x, z) => self.__phytoCore.forestStandDensity(forestFbm, x, z, undefined, waldOrte(), welt.hang),
+        wildnis: () => !!state.erbgut && state.erbgut.wildnis > 0,
+        orte: T.ortFeld(msg.orte, msg.orteZelleM),
+        land: (x, z) => {
+            const h = G.hoehe(state, x, z, true);
+            return !(h < G.landSpiegel(state, x, z, h));
+        },
     };
     // die Hydro-Wahrheit, die der Faden für die Seite trägt (Heimat, Kacheln, Band — der Grund jedes Chunks und jeder Kachel, die
     // die Seite danach bestellt), steht nach dem Feld wieder, wie sie war: das Feld rechnet in seiner eigenen (Abdruck am Kopf
@@ -918,7 +927,7 @@ function gauFeldBauen(msg, zeit) {
                     for (let b = 0; b < zn; b++) {
                         const [x, z] = [(ix + (a + 0.5) / zn) * seite, (iz + (b + 0.5) / zn) * seite];
                         if (kachel(x) !== rx || kachel(z) !== rz) continue;
-                        const lr = T.lebensraum(msg.beute, T.bodenKlasseAm(welt, x, z, L), L);
+                        const lr = T.lebensraumAm(msg.beute, welt, x, z, L);
                         if (!(lr > 0)) continue;
                         const j = i * Z + a * zn + b;
                         LR[j] = lr;
@@ -943,7 +952,7 @@ function gauFeldAm(K, n, roh) {
 }
 // der Schlüssel des Felds und des Gaus (dieselben im Faden und auf der Platte)
 function gauSchluessel(msg) {
-    const feldKey = JSON.stringify([msg.gx, msg.gz, msg.x0, msg.z0, msg.n, msg.seite, msg.zn, msg.beute]);
+    const feldKey = JSON.stringify([msg.gx, msg.gz, msg.x0, msg.z0, msg.n, msg.seite, msg.zn, msg.beute, msg.orteSig]);
     return { feldKey, key: [feldKey, msg.saat, JSON.stringify(msg.wirt)].join("|") };
 }
 // EIN STAND TRÄGT DEN AUFTRAG (am Takt `takt`, `aktN` Akte gewirkt, ihre Zeilen `gewirkt`), wenn der Auftrag nicht vor ihm liegt,

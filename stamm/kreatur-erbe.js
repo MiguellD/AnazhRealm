@@ -305,6 +305,7 @@ class AnazhRealm_kreatur_erbe {
             beute: G.beute,
             saat: opt.saat === undefined ? this._gauSaat(gx, gz) : opt.saat,
             wirt: this._gauWirt(opt.kg),
+            ...this._lebensraumOrte(gx, gz).auftrag,
             takt,
             akte: akte || [],
         };
@@ -314,6 +315,50 @@ class AnazhRealm_kreatur_erbe {
         if (opt.stand) msg.stand = opt.stand;
         if (opt.spurAb != null) msg.spurAb = opt.spurAb; // die Spur der Beute ab diesem Takt (`_gauSpurAb`)
         return this._fadenQuelle().then(() => this._gauFrage(msg, opt.stand ? [opt.stand.buffer] : []));
+    }
+    // DIE HÜLLEN DER ORTE UM DEN GAU (gx, gz) (Buch Tier, herde2 — der Eingang `welt.orte` des Lebensraums am Ort, tetrapoda
+    // `lebensraumAm`): je Zelle der Siedlung, die das Gesetz trägt (`_autoSettlementCellInfo`: der Anker der Zelle, Viertel einer
+    // Stadt inbegriffen), eine Scheibe um ihren Anker mit dem Reich des Orts (fachwerk `siedlungsReich`) + der weitesten Probe der
+    // Stelle (`siteProbeR`: so weit rückt der gewählte Ort vom Anker) — sie deckt das Reich, wo immer die Stelle liegt, und hängt
+    // nie am Wasser, das eine Seite schon kennt: der Gau bleibt eine Funktion der Saat, kein Ort, der seine Stelle findet, setzt
+    // ihn neu an. Dazu das Start-Dorf aus seinem Gedächtnis. Gesammelt über den Gau samt Rand (das Reich von ORT_REICH_ZELLEN,
+    // die Probe, die Suche des Heims und der Geburt). Vor dem Genesis-Ort und bei kaltem Buch steht kein Ort. Gemerkt je Saat,
+    // Rang-Welt (Trassen, Städte) und Start-Dorf → { orte, feld (tetrapoda `ortFeld`), auftrag: { orte, orteZelleM, orteSig } }.
+    // Leser: das Feld des Gaus im Faden (voxel-worker `gauFeldBauen`) und der Lebensraum am Ort im Stamm (`_lebensraumAm`).
+    _lebensraumOrte(gx, gz) {
+        const S = AnazhRealm._siedlungGesetz();
+        const steht = !!S && !!this._genesisMitte();
+        const [ws, R, staedte] = [AnazhRealm._saatJe(this), steht ? this._siedlungRang() : null, steht ? this._staedte() : null]; // prettier-ignore
+        const cells = (this.state.worldMeta && this.state.worldMeta.settlementCells) || {};
+        const s0 = steht && cells.start && Number.isFinite(cells.start.nH) ? cells.start : null;
+        const s0k = s0 ? s0.x + "," + s0.z + "," + s0.nH : "";
+        let M = this._lebensraumOrteMemo;
+        if (!M || M.ws !== ws || M.R !== R || M.staedte !== staedte || M.s0 !== s0k)
+            M = this._lebensraumOrteMemo = { ws, R, staedte, s0: s0k, je: new Map() };
+        const k = gx + "," + gz;
+        if (M.je.has(k)) return M.je.get(k);
+        const orte = [];
+        const zelleM = S ? S.cellM : AnazhRealm._siedlungZelleM();
+        if (steht) {
+            const reich = AnazhRealm.Gesetz("stadt:siedlungsReich");
+            const probe = Math.max(...AnazhRealm.AUTO_SETTLEMENT.siteProbeR) * S.cellM;
+            const [G, seite, H] = [AnazhRealm.GAU, this._bestandSeite(), AnazhRealm._lebensraumGesetz().heim];
+            const rand = AnazhRealm.ORT_REICH_ZELLEN * S.cellM + probe + H.sucheM + H.geburtM;
+            const [x0, z0] = [(gx * G.n - G.n / 2) * seite - rand, (gz * G.n - G.n / 2) * seite - rand];
+            const w = G.n * seite + 2 * rand;
+            for (let cx = Math.floor(x0 / S.cellM); cx <= Math.floor((x0 + w) / S.cellM); cx++)
+                for (let cz = Math.floor(z0 / S.cellM); cz <= Math.floor((z0 + w) / S.cellM); cz++) {
+                    const q = this._autoSettlementCellInfo(cx, cz);
+                    if (q) orte.push(q.x, q.z, reich(S, q.nH) + probe);
+                }
+            if (s0) orte.push(s0.x, s0.z, reich(S, s0.nH));
+        }
+        let sig = 2166136261;
+        for (const v of orte) sig = Math.imul(sig ^ Math.round(v * 100), 16777619);
+        const LG = AnazhRealm._lebensraumGesetz();
+        const o = { orte, feld: LG.ortFeld(orte, zelleM), auftrag: { orte, orteZelleM: zelleM, orteSig: orte.length / 3 + ":" + (sig >>> 0) } }; // prettier-ignore
+        M.je.set(k, o);
+        return o;
     }
     // EIN GAU GEHT: die Seite hält ihn nicht mehr (er liegt nicht mehr am Schirm) — der Faden lässt Feld und Lauf fallen; kommt
     // er wieder, rechnet der Faden ihn aus der Saat, den Akten und dem Stand, den die Seite hält.
@@ -832,6 +877,8 @@ class AnazhRealm_kreatur_erbe {
             const bis = Math.min(a.takt - 400, R ? R.t / T + 1 : a.takt);
             for (const t of m.keys()) if (t < bis) m.delete(t);
         });
+        // der Anker des Rudels je Revier, gemerkt mit den Hüllen der Orte des Gaus (`_lebensraumOrte`: ein Schlüssel des Lebensraums)
+        const LO = this._lebensraumOrte(b.gx, b.gz);
         const AJ = this._gauJaegerOrt || (this._gauJaegerOrt = new Map());
         const stufen = AnazhRealm.LIFE_FIELD.stufen;
         for (const rv of a.reviere || []) {
@@ -856,15 +903,15 @@ class AnazhRealm_kreatur_erbe {
             for (let c = 0; c < rv.lr.length; c++) if (rv.lr[c] * rv.s[c] > wb) [cb, wb] = [c, rv.lr[c] * rv.s[c]];
             const anker = { beute: zelle(cb), jaeger: null };
             const jaegerAnker = () => {
-                if (anker.jaeger || (anker.jaeger = AJ.get(key))) return anker.jaeger;
-                const LG = AnazhRealm._lebensraumGesetz();
+                const e = AJ.get(key);
+                if (anker.jaeger || (e && e.quelle === LO && (anker.jaeger = e.ort))) return anker.jaeger;
                 let [cj, wj] = [0, -1];
                 for (let c = 0; c < zn * zn; c++) {
                     const o = zelle(c);
-                    const w = LG.lebensraum(G.jaeger, this._bodenKlasseAt(o.x, o.z), LG.L);
+                    const w = this._lebensraumAm(G.jaeger, o.x, o.z); // der Lebensraum am Ort (herde2), wie das Feld des Gaus
                     if (w > wj) [cj, wj] = [c, w];
                 }
-                AJ.set(key, (anker.jaeger = zelle(cj)));
+                AJ.set(key, { quelle: LO, ort: (anker.jaeger = zelle(cj)) });
                 return anker.jaeger;
             };
             if (tode.has(rv.i)) this._gauAas(kopf + "r" + rv.i, tode.get(rv.i), anker.beute, jaegerAnker);
@@ -961,13 +1008,17 @@ class AnazhRealm_kreatur_erbe {
     // je Takt, voxel-worker `spurTod`) legen je Kopf ihren Leichnam als Tat „aas“ — über denselben Schreiber wie jeder Tod des
     // Bestands (`_aasTat`), zur Stunde ihres Takts, die Beute am Anker der Herde, der Jäger am Anker des Rudels (wo die Zeichnung
     // sie führt). Die Kennung ist Revier, Takt und Kopf: eine Spur, die zweimal kommt (ein zweiter Leser, ein Mitspieler),
-    // düngt einmal. Gelesen werden nur die Reviere am Schirm — die Kosten hängen an der Spur, nie am Gau.
+    // düngt einmal. Gelesen werden nur die Reviere am Schirm — die Kosten hängen an der Spur, nie am Gau. DER LEICHNAM LIEGT AM
+    // HEIM (Buch Tier, herde2, `_bestandTodOrt`): der Anker ist eine Zahl der Saat, das Heim der Ort, an dem der Verband lebt —
+    // dasselbe Gesetz des Lebensraums, das sein Heim und die Kapazität seines Gaus trägt.
     _gauAas(vorn, zeilen, beute, jaeger) {
-        const T = AnazhRealm._bestandGesetz().B.taktS;
+        const [T, G] = [AnazhRealm._bestandGesetz().B.taktS, AnazhRealm.GAU];
+        let [b, j] = [null, null];
         for (const [k, nb, nj] of zeilen) {
-            for (let i = 0; i < nb; i++) this._aasTat({ id: vorn + "@" + k + "b" + i, x: beute.x, z: beute.z }, k * T);
-            for (let i = 0, o = nj > 0 && jaeger(); i < nj; i++)
-                this._aasTat({ id: vorn + "@" + k + "j" + i, x: o.x, z: o.z }, k * T);
+            if (nb > 0 && !b) b = this._bestandTodOrt(G.beute, beute.x, beute.z, null);
+            if (nj > 0 && !j) j = ((o) => this._bestandTodOrt(G.jaeger, o.x, o.z, null))(jaeger());
+            for (let i = 0; i < nb; i++) this._aasTat({ id: vorn + "@" + k + "b" + i, x: b.x, z: b.z }, k * T);
+            for (let i = 0; i < nj; i++) this._aasTat({ id: vorn + "@" + k + "j" + i, x: j.x, z: j.z }, k * T);
         }
     }
     // DER STAND EINES GEGANGENEN LEIBS (Gedächtnis, Wunde, Name) überdauert sein Revier am Schirm: je Kennung gemerkt

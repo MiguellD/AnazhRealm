@@ -2659,6 +2659,47 @@
         var g = L.gattung[gattung];
         return g && g[klasse] ? g[klasse] * (L.haeufigkeit[gattung] || 0) : 0;
     }
+    // DER LEBENSRAUM AM ORT (Buch Tier, herde2, additiv): EIN Gesetz für das Heim einer Herde (`heimOrt`), die Kapazität des
+    // Gaus je Zelle (voxel-worker `gauFeldBauen`) und den Ort eines Tods — bis hier fragte das Heim Wildnis, Land und das Reich
+    // eines Orts, das Feld des Gaus nur die Boden-Klasse: die Zellen einer Siedlung und eines Sees zählten dort als Wiese.
+    // Ein Ort trägt die Gattung, wenn die Saat ihn als Wildnis trägt (`welt.wildnis`), keine Hülle eines Orts ihn deckt
+    // (`welt.orte`, `ortFeld`) und er Land der Saat ist (`welt.land`, das teuerste zuletzt); dann gilt `lebensraum` an seiner
+    // Boden-Klasse (`bodenKlasseAm`, dieselben Leser `welt.flussRand`, `welt.hang`, `welt.bestand`). Das Band: Säuger meiden
+    // Infrastruktur, ihre Dichte sinkt mit der Nähe (Benítez-López, Alkemade & Verweij 2010, Biol. Conserv. 143: 1307 —
+    // 49 Studien, 234 Arten, Wirkung bei Säugern bis ≈ 5 km), das Reh meidet Häuser auf 100–300 m.
+    function lebensraumFrei(welt, x, z) {
+        return welt.wildnis(x, z) && !inOrtFeld(welt.orte, x, z) && welt.land(x, z);
+    }
+    function lebensraumAm(gattung, welt, x, z, L) {
+        return lebensraumFrei(welt, x, z) ? lebensraum(gattung, bodenKlasseAm(welt, x, z, L), L) : 0;
+    }
+    // DIE HÜLLEN DER ORTE als Feld: `orte` = [x, z, r, x, z, r, …] (m; je Ort seine Mitte und der Radius seiner Hülle), je Zelle
+    // der Kante `zelleM` die Orte, deren Scheibe sie berührt — die Frage je Punkt kostet die Orte seiner Zelle, nie alle.
+    function ortFeld(orte, zelleM) {
+        if (!(zelleM > 0) || !orte || orte.length % 3) throw new Error("ortFeld: Orte " + (orte && orte.length) + " · Zelle " + zelleM);
+        var je = new Map();
+        for (var i = 0; i < orte.length; i += 3) {
+            var x = orte[i], z = orte[i + 1], r = orte[i + 2];
+            for (var cx = Math.floor((x - r) / zelleM); cx <= Math.floor((x + r) / zelleM); cx++)
+                for (var cz = Math.floor((z - r) / zelleM); cz <= Math.floor((z + r) / zelleM); cz++) {
+                    var k = cx * 1048576 + cz;
+                    var L = je.get(k);
+                    if (L) L.push(i);
+                    else je.set(k, [i]);
+                }
+        }
+        return { orte: orte, zelleM: zelleM, je: je };
+    }
+    function inOrtFeld(F, x, z) {
+        if (!F) return false;
+        var L = F.je.get(Math.floor(x / F.zelleM) * 1048576 + Math.floor(z / F.zelleM));
+        if (!L) return false;
+        for (var j = 0; j < L.length; j++) {
+            var i = L[j], dx = x - F.orte[i], dz = z - F.orte[i + 1];
+            if (dx * dx + dz * dz <= F.orte[i + 2] * F.orte[i + 2]) return true;
+        }
+        return false;
+    }
     // DAS HEIM EINES BESTANDS (Buch Tier, herde1, additiv): der Anker eines Tiers im Bestand ist eine Zahl des Gesetzes (der
     // Wurf-Ort des Verzeichnisses, die Zelle des Gaus) — er fragt nur die Saat und kann mitten in einer Siedlung oder am Wasser
     // liegen. Sein HEIM ist der naechste Ort um ihn, an dem die Gattung leben kann: der erste Punkt der Goldwinkel-Spirale
@@ -8644,6 +8685,10 @@
         bodenKlasse: bodenKlasse,
         bodenKlasseAm: bodenKlasseAm,
         lebensraum: lebensraum,
+        lebensraumFrei: lebensraumFrei,
+        lebensraumAm: lebensraumAm,
+        ortFeld: ortFeld,
+        inOrtFeld: inOrtFeld,
         HEIM_GESETZ: HEIM_GESETZ,
         heimOrt: heimOrt,
         HERDE_GESETZ: HERDE_GESETZ,

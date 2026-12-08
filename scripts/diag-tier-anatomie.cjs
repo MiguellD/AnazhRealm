@@ -116,7 +116,9 @@ if (process.argv.includes("--gang")) {
 // See und Fluss, Wald und Wiese — der Anker liegt wie im Verzeichnis irgendwo in der Region, jeder zweite im Reich. Das Heim
 // liegt nie im Reich und nie im Wasser und trägt die Gattung; der erste Leib steht binnen der halben Seite (100 m, das Maß des
 // Entlaufens `_bestandEntlaufen`) von ihm. --selftest: der Täter ist die Spirale bis 198 m vom Anker ohne Heim (bis herde1,
-// `_bestandLeibOrt`) — sie gebiert entlaufen und lässt den Anker in der Siedlung → ROT beim Namen.
+// `_bestandLeibOrt`) — sie gebiert entlaufen und lässt den Anker in der Siedlung → ROT beim Namen. DAS EINE GESETZ (herde2,
+// tetrapoda `lebensraumAm`): dasselbe trägt die Kapazität des Gaus je Zelle (keine Zelle in Reich oder Wasser) und den Ort
+// jedes Tods (das Heim, ohne Heim der nächste freie Grund) — der Täter des Selbsttests fragt dort nur die Boden-Klasse und den Anker.
 if (process.argv.includes("--heim")) {
     require("../planet-core.js");
     require("../tetrapoda-core.js");
@@ -136,19 +138,31 @@ if (process.argv.includes("--heim")) {
         const reich = (x, z) => Math.hypot(x - ort.x, z - ort.z) <= ort.r;
         const land = (x, z) => Math.hypot(x - see.x, z - see.z) > see.r && Math.abs(z - fluss.z) > fluss.b;
         const klasse = (x, z) => TC.bodenKlasse(Math.max(0, Math.abs(z - fluss.z) - fluss.b), 0, sd(x, z), L);
+        // dieselbe Welt als Leser des Lebensraums am Ort (tetrapoda `lebensraumAm`, herde2): Wildnis, Hülle des Orts, Land, Klasse
+        const leser = { wildnis: () => true, orte: TC.ortFeld([ort.x, ort.z, ort.r], 256), land, flussRand: (x, z) => ({ dist: Math.abs(z - fluss.z), halfW: fluss.b }), hang: () => 0, bestand: sd }; // prettier-ignore
         // der Anker des Gesetzes fragt nur die Saat: jeder zweite liegt im Reich des Orts
         const a = u() < 0.5 ? { x: ort.x + (u() - 0.5) * ort.r, z: ort.z + (u() - 0.5) * ort.r } : { x: u() * S, z: u() * S };
-        return { reich, land, klasse, a };
+        return { reich, land, klasse, a, leser };
     };
     const urteil = (alt) => {
         const v = [],
-            z = { tiere: 0, ankerReich: 0, heimReich: 0, heimWasser: 0, ohneHeim: 0, entlaufen: 0, fernMax: 0 };
+            z = { tiere: 0, ankerReich: 0, heimReich: 0, heimWasser: 0, ohneHeim: 0, entlaufen: 0, fernMax: 0, gauZellen: 0, gauReich: 0, gauWasser: 0, aasReich: 0, aasWasser: 0 }; // prettier-ignore
         for (const g of Object.keys(L.gattung))
             for (let saat = 1; saat <= 240; saat++) {
                 const W = welt(saat);
                 const lebt = (x, z) => TC.lebensraum(g, W.klasse(x, z), L) > 0;
-                const gilt = (x, z) => W.land(x, z) && !W.reich(x, z) && lebt(x, z);
+                const gilt = (x, z) => TC.lebensraumAm(g, W.leser, x, z, L) > 0;
                 z.tiere++;
+                // DIE KAPAZITÄT DES GAUS (voxel-worker `gauFeldBauen`): je Zelle zu 10 m über der Region die Eignung — der Täter fragt nur
+                // die Boden-Klasse (bis herde2), das Gesetz den Lebensraum am Ort; gezählt wird, was in Reich oder Wasser trägt
+                for (let cx = 5; cx < S; cx += 10)
+                    for (let cz = 5; cz < S; cz += 10) {
+                        const lr = alt ? TC.lebensraum(g, W.klasse(cx, cz), L) : TC.lebensraumAm(g, W.leser, cx, cz, L);
+                        if (!(lr > 0)) continue;
+                        z.gauZellen++;
+                        if (W.reich(cx, cz)) z.gauReich++;
+                        else if (!W.land(cx, cz)) z.gauWasser++;
+                    }
                 if (W.reich(W.a.x, W.a.z)) z.ankerReich++;
                 let heim, leib;
                 if (alt) {
@@ -163,6 +177,12 @@ if (process.argv.includes("--heim")) {
                     heim = TC.heimOrt(W.a.x, W.a.z, gilt, H.sucheM, H.schrittM);
                     leib = heim && TC.heimOrt(heim.x, heim.z, gilt, H.geburtM, H.schrittM);
                 }
+                // DER ORT DES TODS (`_bestandTodOrt`): der Täter legt das Aas an den Anker, das Gesetz an das Heim, ohne Heim auf den
+                // nächsten freien Grund (`lebensraumFrei`)
+                const frei = (x, zz) => TC.lebensraumFrei(W.leser, x, zz);
+                const aas = alt ? W.a : heim || TC.heimOrt(W.a.x, W.a.z, frei, H.sucheM, H.schrittM) || W.a;
+                if (W.reich(aas.x, aas.z)) z.aasReich++;
+                else if (!W.land(aas.x, aas.z)) z.aasWasser++;
                 if (!heim) {
                     z.ohneHeim++;
                     continue;
@@ -176,6 +196,8 @@ if (process.argv.includes("--heim")) {
             }
         if (z.heimReich) v.push(`${z.heimReich} von ${z.tiere} Heimen im Reich eines Orts — Täter: das Heim ist der Anker des Gesetzes`); // prettier-ignore
         if (z.heimWasser) v.push(`${z.heimWasser} von ${z.tiere} Heimen im Wasser`);
+        if (z.gauReich || z.gauWasser) v.push(`${z.gauReich} Zellen der Kapazität im Reich eines Orts, ${z.gauWasser} im Wasser (von ${z.gauZellen}) — Täter: das Feld des Gaus fragt nur die Boden-Klasse`); // prettier-ignore
+        if (z.aasReich || z.aasWasser) v.push(`${z.aasReich} Leichname im Reich eines Orts, ${z.aasWasser} im Wasser (von ${z.tiere}) — Täter: das Aas liegt am Anker`); // prettier-ignore
         if (z.entlaufen) v.push(`${z.entlaufen} von ${z.tiere} Leibern entlaufen geboren (fernster ${z.fernMax.toFixed(0)} m > ${halb.toFixed(0)} m) — Täter: die Spirale bis 198 m vom Anker`); // prettier-ignore
         return { v, z };
     };
@@ -185,13 +207,13 @@ if (process.argv.includes("--heim")) {
     if (SELBSTTEST) {
         console.log("=== SELBST-TEST: die Heim-Linse feuert an der Spirale vom Anker ohne Heim ===");
         for (const s of alt.v) console.log("  [Selbsttest] ❌ " + s);
-        const muss = [/Heimen im Reich eines Orts/, /Leibern entlaufen geboren/];
+        const muss = [/Heimen im Reich eines Orts/, /Leibern entlaufen geboren/, /Zellen der Kapazität im Reich/, /Leichname im Reich/];
         const fehlt = muss.filter((m) => !alt.v.some((s) => m.test(s)));
         return void urteilEnde(fehlt.length, `\n❌ SELBST-TEST ROT — der Täter geht unerkannt durch (${fehlt.join(" · ")}).`, "\n✅ SELBST-TEST GRÜN — der Anker als Heim fällt beim Namen."); // prettier-ignore
     }
     console.log(`=== DAS HEIM DES BESTANDS: ${Object.keys(L.gattung).length} Gattungen × 240 Saaten, Anker → Heim → Leib (${Date.now() - t0} ms) ===`); // prettier-ignore
     for (const k of Object.keys(neu.z)) console.log(`  ${k}: ${+alt.z[k].toFixed(1)} → ${+neu.z[k].toFixed(1)}`);
-    return void urteilEnde(neu.v.length, `\n❌ ROT — ${neu.v.length} Abweichung(en):\n  ` + neu.v.join("\n  "), "\n✅ GRÜN — jedes Heim liegt auf freiem Grund im Lebensraum, jeder Leib wird zu Hause geboren."); // prettier-ignore
+    return void urteilEnde(neu.v.length, `\n❌ ROT — ${neu.v.length} Abweichung(en):\n  ` + neu.v.join("\n  "), "\n✅ GRÜN — jedes Heim, jede Zelle der Kapazität und jeder Leichnam liegt auf freiem Grund im Lebensraum, jeder Leib wird zu Hause geboren."); // prettier-ignore
 }
 
 const NUR_ART = process.argv.indexOf("--art"); // Hand-Lauf einer Art: --art deer

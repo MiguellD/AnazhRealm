@@ -1727,6 +1727,9 @@ class AnazhRealm_kreatur_leben {
     _bodenKlasseAt(x, z) {
         const LG = AnazhRealm._lebensraumGesetz();
         // die Leser der Saat; die Formel ist Kern (tetrapoda `bodenKlasseAm` — dieselbe ruft das Feld des Gaus im Faden)
+        return LG.bodenKlasseAm(this._bodenKlasseLeser(), x, z, LG.L);
+    }
+    _bodenKlasseLeser() {
         let W = this._bodenKlasseWelt;
         if (!W) {
             const aus = {};
@@ -1736,7 +1739,35 @@ class AnazhRealm_kreatur_leben {
                 bestand: (x, z) => this._forestStandDensity(x, z),
             };
         }
-        return LG.bodenKlasseAm(W, x, z, LG.L);
+        return W;
+    }
+    // DER LEBENSRAUM DER GATTUNG `g` AM ORT (tetrapoda `lebensraumAm`, Buch Tier herde2): EIN Gesetz für das Heim jeder Herde
+    // (`_bestandHeimAm`), den Ort jedes Tods (`_bestandTodOrt`) und die Kapazität des Gaus (voxel-worker `gauFeldBauen` liest
+    // dasselbe mit den Lesern des Fadens) — die Boden-Klasse der Saat, die Wildnis, die Hüllen der Orte des Gaus, in dem der Ort
+    // liegt (`_lebensraumOrte`), und das Land der Saat (die Höhe der Saat über dem Spiegel des Lands, wie im Faden). → Eignung ≥ 0.
+    _lebensraumAm(g, x, z) {
+        const LG = AnazhRealm._lebensraumGesetz();
+        return LG.lebensraumAm(g, this._lebensraumWelt(x, z), x, z, LG.L);
+    }
+    // die Leser des Lebensraums am Ort (x, z): je Gau EINE Welt (die Hüllen seiner Orte, `_lebensraumOrte`; `welt.quelle` ist
+    // ihr Gedächtnis — ein Schlüssel jedes Merkers, der sie liest)
+    _lebensraumWelt(x, z) {
+        const S = this._bestandSeite();
+        const o = this._gauOrt(Math.floor(x / S), Math.floor(z / S));
+        const O = this._lebensraumOrte(o.gx, o.gz);
+        if (!O.welt) {
+            const W = this._bodenKlasseLeser();
+            O.welt = Object.assign({}, W, {
+                quelle: O,
+                wildnis: (x, z) => this._wildnisTraegt(x, z),
+                orte: O.feld,
+                land: (x, z) => {
+                    const h = this._terrainSaatY(x, z, true);
+                    return !(h < this._landSpiegelAt(x, z, h));
+                },
+            });
+        }
+        return O.welt;
     }
 
     // [ATMOSPHERE] Lifecycle-Tod: Trauer (sorrow), journal-loss-Eintrag (mit der Ursache: hunger · alter), Aura-Pulse (ohne
@@ -2534,17 +2565,24 @@ class AnazhRealm_kreatur_leben {
         if (!kl || kl.seed !== seed || kl.map.size > 4096) kl = this._bestandKlassen = { seed, map: new Map() };
         const merken = this._bestandBereit(key);
         const zellen = [];
+        // DIE KLASSE GILT NUR AUF FREIEM GRUND (Buch Tier, herde2, tetrapoda `lebensraumFrei` — dasselbe Gesetz wie Heim und
+        // Gau): eine Zelle in der Hülle eines Orts, im Wasser oder ohne Wildnis trägt keine Klasse (null: kein Lebensraum jeder
+        // Gattung). Bis herde2 trug der Markt eines Dorfs die Kapazität einer Wiese. Gemerkt mit den Hüllen des Gaus.
+        const [LG, welt] = [AnazhRealm._lebensraumGesetz(), this._lebensraumWelt((ix + 0.5) * S, (iz + 0.5) * S)];
         for (let i = 0; i < BR.zellen; i++)
             for (let j = 0; j < BR.zellen; j++) {
                 const x = (ix + (i + 0.5) / BR.zellen) * S;
                 const z = (iz + (j + 0.5) / BR.zellen) * S;
                 const k = key + ":" + i + "," + j;
-                let klasse = kl.map.get(k);
-                if (klasse === undefined) {
-                    klasse = this._bodenKlasseAt(x, z);
-                    if (merken) kl.map.set(k, klasse);
+                let e = kl.map.get(k);
+                if (!e || e.quelle !== welt.quelle) {
+                    e = {
+                        quelle: welt.quelle,
+                        klasse: LG.lebensraumFrei(welt, x, z) ? this._bodenKlasseAt(x, z) : null,
+                    };
+                    if (merken) kl.map.set(k, e);
                 }
-                zellen.push({ x, z, klasse, aesung: this._kreaturNahrung(x, z, uhr) });
+                zellen.push({ x, z, klasse: e.klasse, aesung: this._kreaturNahrung(x, z, uhr) });
             }
         return { ha: (S / BR.zellen) ** 2 / 1e4, zellen };
     }
@@ -2668,18 +2706,21 @@ class AnazhRealm_kreatur_leben {
     }
 
     // EIN TIER DES BESTANDS STIRBT: es verlässt das Verzeichnis jetzt; der Tod am Hunger und am Alter nährt das Feld an seinem
-    // Anker (dieselbe Gabe, ob gezeichnet oder nicht), der Riss eines Ungezeichneten prägt seine Furcht dort ein. Ist es
+    // Ort (dieselbe Gabe, ob gezeichnet oder nicht), der Riss eines Ungezeichneten prägt seine Furcht dort ein. Ist es
     // gezeichnet, fällt sein Leib nach dem Gesetz aller Regionen (`tode`, `_bestandTode`). JEDER Tod — Riss, Hunger, Alter, im
-    // Gehege wie frei — legt seinen Leichnam in den Boden seines Ankers (`_aasTat`, oeko.zerfall#1).
+    // Gehege wie frei — legt seinen Leichnam in den Boden seines Orts (`_aasTat`, oeko.zerfall#1). DER ORT IST, WO ES LEBT
+    // (`_bestandTodOrt`: der Leib, sonst das Heim; das Gehege ist sein Ort) — bis herde2 der Anker des Gesetzes: die Herde 0,-1
+    // ankerte in Daetert, ihr Aas düngte den Markt, 113 m von ihrem Heim am Waldrand.
     _bestandStirbt(R, t, ursache, tode, jaeger) {
         R.tiere.splice(R.tiere.indexOf(t), 1);
-        this._aasTat(t, R.t);
+        const o = t.gehege ? t : this._bestandTodOrt(t.g, t.x, t.z, t.leib);
+        this._aasTat({ id: t.id, x: o.x, z: o.z }, R.t);
         if (ursache !== "jagd") {
             const leb = Math.min(1, Math.max(0, this._creatureSoulTags(t.soul).lebendig || 0));
-            this._depositLife(t.x, t.z, AnazhRealm.LIFE_FIELD.pulseCenter * (0.8 + leb), R.t);
+            this._depositLife(o.x, o.z, AnazhRealm.LIFE_FIELD.pulseCenter * (0.8 + leb), R.t);
         }
         if (t.leib) tode.push({ R, t, ursache, jaeger });
-        else if (ursache === "jagd") this._depositEmotion(t.x, t.z, AnazhRealm._furchtGesetz().F.riss, R.t);
+        else if (ursache === "jagd") this._depositEmotion(o.x, o.z, AnazhRealm._furchtGesetz().F.riss, R.t);
     }
     // DER TOD DÜNGT (oeko.zerfall#1, stoffe.K5#2): der Leichnam eines Tiers liegt in der 16-m-Zelle seines Ankers ab der
     // Welt-Stunde seines Takts (`uhr`) und nährt sie nach DEMSELBEN Gesetz wie der Leichnam eines Risses (`_naehrstoffAt`:
@@ -3052,27 +3093,46 @@ class AnazhRealm_kreatur_leben {
         this._kreaturVerbinden(gruppe.map((t) => t.leib).filter(Boolean));
         return neu;
     }
-    // DAS HEIM DES TIERS `t` (tetrapoda `heimOrt`, HEIM_GESETZ): der nächste Ort um seinen Anker, den die Saat als Wildnis trägt,
-    // den kein Reich eines Orts deckt, der Land ist und an dem seine Gattung lebt — eine Funktion von Anker, Gattung und Welt,
-    // für jede Art des Bestands dieselbe (Verzeichnis und Gau). → { x, z, d } oder null (kein Ort binnen sucheM trägt sie).
-    _bestandHeim(t) {
-        const LG = AnazhRealm._lebensraumGesetz();
-        const gilt = (x, z) =>
-            this._wildnisTraegt(x, z) &&
-            this._landAt(x, z) &&
-            !this._imReichEinesOrts(x, z) &&
-            LG.lebensraum(t.g, this._bodenKlasseAt(x, z), LG.L) > 0;
-        return t.gehege ? { x: t.x, z: t.z, d: 0 } : LG.heimOrt(t.x, t.z, gilt, LG.heim.sucheM, LG.heim.schrittM);
+    // DAS HEIM DER GATTUNG `g` UM DEN ANKER (x, z) (tetrapoda `heimOrt`, HEIM_GESETZ): der nächste Ort um den Anker, an dem der
+    // Lebensraum am Ort die Gattung trägt (`_lebensraumAm`: Wildnis, keine Hülle eines Orts, Land der Saat, ihre Boden-Klasse) —
+    // eine Funktion von Anker, Gattung und Welt, für jede Art des Bestands dieselbe (Verzeichnis und Gau). DAS GEDÄCHTNIS (Satz 8:
+    // wegwerfbar, nie falsch) gilt, solange sein Schlüssel trägt: die Tafel des Kerns (Lehre fell4), die Saat und die Hüllen der
+    // Orte des Gaus (`_lebensraumOrte`). → { x, z, d } oder null (kein Ort binnen sucheM trägt sie).
+    _bestandHeimAm(g, x, z) {
+        const [LG, ws] = [AnazhRealm._lebensraumGesetz(), AnazhRealm._saatJe(this)];
+        let M = this._bestandHeimJe;
+        if (!M || M.L !== LG || M.ws !== ws || M.je.size > 4096) M = this._bestandHeimJe = { L: LG, ws, je: new Map() };
+        const S = this._bestandSeite();
+        const o = this._gauOrt(Math.floor(x / S), Math.floor(z / S));
+        const O = this._lebensraumOrte(o.gx, o.gz);
+        const k = g + "|" + x + "|" + z;
+        const e = M.je.get(k);
+        if (e && e.O === O) return e.h;
+        const gilt = (px, pz) => this._lebensraumAm(g, px, pz) > 0;
+        const h = LG.heimOrt(x, z, gilt, LG.heim.sucheM, LG.heim.schrittM);
+        M.je.set(k, { O, h });
+        return h;
     }
-    // DAS GEDÄCHTNIS DES HEIMS (Satz 8: wegwerfbar, nie falsch): `h` gilt, solange sein Schlüssel trägt — das Gesetz des
-    // Lebensraums (die Tafel des Kerns, Lehre fell4: ein getauschter Kern ist ein neuer Schlüssel), die Saat der Welt und der
-    // Anker des Tiers; sonst wird es neu gerechnet. Das Gehege ist sein eigenes Heim. x = NaN: kein Heim.
+    // DAS HEIM DES TIERS `t` am Leib (`_bestandEntlaufen` vergleicht es nach seiner Kennung: ein neues Heim legt die Leine neu):
+    // `h` gilt, solange das Heim seines Ankers dasselbe ist. Das Gehege ist sein eigenes Heim. x = NaN: kein Heim.
     _bestandHeimMemo(t, h) {
-        const L = AnazhRealm._lebensraumGesetz();
-        const ws = AnazhRealm._saatJe(this);
-        if (h && h.L === L && h.ws === ws && h.ax === t.x && h.az === t.z) return h;
-        const o = this._bestandHeim(t);
-        return { L, ws, ax: t.x, az: t.z, x: o ? o.x : NaN, z: o ? o.z : NaN };
+        if (t.gehege) return h && h.x === t.x && h.z === t.z ? h : { quelle: null, x: t.x, z: t.z };
+        const o = this._bestandHeimAm(t.g, t.x, t.z);
+        if (h && h.quelle === o && o) return h;
+        return { quelle: o, x: o ? o.x : NaN, z: o ? o.z : NaN };
+    }
+    // DER ORT EINES TIERS IM AUGENBLICK SEINES TODS (Buch Tier, herde2): wo sein Leib steht, sonst sein Heim — der Ort, an dem es
+    // lebt, nie der Anker des Gesetzes (eine Zahl der Saat, Lehre herde1). Ohne Heim (kein Lebensraum seiner Gattung binnen
+    // sucheM) liegt es auf dem nächsten freien Grund um den Anker (tetrapoda `lebensraumFrei`: Wildnis, keine Hülle eines Orts,
+    // Land) — nur wo auch der fehlt, am Anker selbst (Kern, 1 440 Tiere: 0). Leser: der Tod des Bestands (`_bestandStirbt`: Aas,
+    // Leben, Furcht) und der Tod im Gau (`_gauAas`).
+    _bestandTodOrt(g, x, z, leib) {
+        if (leib && leib.position) return { x: leib.position.x, z: leib.position.z };
+        const h = this._bestandHeimAm(g, x, z);
+        if (h) return h;
+        const LG = AnazhRealm._lebensraumGesetz();
+        const frei = (px, pz) => LG.lebensraumFrei(this._lebensraumWelt(px, pz), px, pz);
+        return LG.heimOrt(x, z, frei, LG.heim.sucheM, LG.heim.schrittM) || { x, z };
     }
     // DER ORT DES ERSTEN LEIBS: der erste Punkt der Spirale um das Heim seines Tiers auf freiem Grund (`_kreaturGrundFrei`: auch
     // kein Grundriss, kein Weg) in seinem Lebensraum, höchstens geburtM vom Heim; steht er im Blick, wartet die Gruppe als Zahl.
@@ -3799,7 +3859,7 @@ class AnazhRealm_kreatur_leben {
         if (t && t.gehege) return { x: a.x, z: a.z, revier: true, gehege: t.gehege };
         const LG = AnazhRealm._lebensraumGesetz();
         const g = this._kreaturGattung(creature);
-        const traegt = (x, z) => LG.lebensraum(g, this._bodenKlasseAt(x, z), LG.L) > 0 && !this._nassAt(x, z);
+        const traegt = (x, z) => this._lebensraumAm(g, x, z) > 0 && !this._nassAt(x, z); // der Lebensraum am Ort (herde2: keine Hülle eines Orts)
         if (!LG.L.gattung[g] || !traegt(a.x, a.z)) return { x: a.x, z: a.z, revier: true, frei: true };
         // die Leine als Mitte, Sechseck bei 0,5 und um 30° gedreht bei 0,9 Leinen (gleiche Fläche je Punkt): bis tiere-im-blick
         // nur das Sechseck bei 0,7 — der Rand blieb ungefragt, der erste Bär der Probe tagesbudget ankerte, wo sein Lebensraum
@@ -4430,7 +4490,16 @@ AnazhRealm._lebensraumGesetz = function () {
         typeof k.stoerung === "function" &&
         k.HERDE_GESETZ &&
         k.HERDE_GESETZ.gattung &&
-        ["offenheit", "herdeSpanne", "herdeKopf", "heimOrt"].every((f) => typeof k[f] === "function") &&
+        [
+            "offenheit",
+            "herdeSpanne",
+            "herdeKopf",
+            "heimOrt",
+            "lebensraumAm",
+            "lebensraumFrei",
+            "ortFeld",
+            "inOrtFeld",
+        ].every((f) => typeof k[f] === "function") &&
         k.HEIM_GESETZ &&
         [k.HEIM_GESETZ.schrittM, k.HEIM_GESETZ.sucheM, k.HEIM_GESETZ.geburtM].every(Number.isFinite)
     ) {
@@ -4454,6 +4523,10 @@ AnazhRealm._lebensraumGesetz = function () {
             herdeKopf: k.herdeKopf,
             heim: k.HEIM_GESETZ,
             heimOrt: k.heimOrt,
+            lebensraumAm: k.lebensraumAm,
+            lebensraumFrei: k.lebensraumFrei,
+            ortFeld: k.ortFeld,
+            inOrtFeld: k.inOrtFeld,
         });
         return AnazhRealm._lebensraumMemo;
     }
