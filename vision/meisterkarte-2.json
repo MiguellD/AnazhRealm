@@ -2277,10 +2277,10 @@
    "summe": {
     "kriterien": 9,
     "sprossen": 61,
-    "heute": 3,
+    "heute": 4,
     "kern": 0,
     "kernDazu": 0,
-    "anteilHeute": 5,
+    "anteilHeute": 6.4,
     "anteilKern": 0
    },
    "perspektiven": [
@@ -2373,7 +2373,7 @@
        "richter": "1 000 Saaten × Orte × Zeiten: Sonnen-/Mondstand gegen unabhängige N-Körper-Rechnung ±1° in ≥ 99 %"
       }
      ],
-     "heute": 0,
+     "heute": 1,
      "kern": 0,
      "fuss": "gemessen",
      "beleg": "Mechanik halb: feste Sonnenbahn ohne Breite (welt-licht.js:696-714), Richter der Tag-Kurve 0/2 (licht.K1); Mond immer voll (welt-licht.js:715-719); die Meeus-Bahn fiel am Tag-Achsen-Gate. Bild-Preis in der Szene des Richters an beiden Geräten nicht gemessen.",
@@ -20102,11 +20102,11 @@
  "summe": {
   "kriterien": 253,
   "sprossen": 1718,
-  "heute": 209,
+  "heute": 210,
   "davonKopplungen": 33,
   "kern": 1,
   "kernDazu": 1,
-  "anteilHeute": 11,
+  "anteilHeute": 11.2,
   "anteilKern": 0.1,
   "kapitel": 7,
   "perspektiven": 42,
@@ -20117,7 +20117,7 @@
   },
   "gliederLeitern": 9,
   "beide": 88,
-  "nachwache": 121
+  "nachwache": 122
  },
  "zusammengelegt": [
   {

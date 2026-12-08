@@ -1,0 +1,36 @@
+{
+ "leiter": "planet.kosmos.himmelsmechanik",
+ "sprosse": 1,
+ "sha": "bbafda5bad4277290a422f86a9b6963ceb3a57b3",
+ "datum": "2026-12-08T22:57:40.843Z",
+ "soll": "Sprung ≤ 0,1 EV je Uhrschritt über die ganze Bahn, Ego und Third, beide Geräte",
+ "geraete": [
+  {
+   "geraet": "radeon",
+   "richter": {
+    "wert": "sprung_ev 0.02 EV (≤ 0.1)",
+    "urteil": "GRÜN"
+   },
+   "preis": {
+    "fehlt": "die Mappe trägt keinen Preis — der Preis ist die Leiter same.preis"
+   }
+  }
+ ],
+ "nerv": {
+  "art": "GRÜN",
+  "quelle": "mappe: das K des Machers bei lande (scripts/lib/tafel-akte.cjs mappeAkten)",
+  "autor": "licht5",
+  "tuer": 4496,
+  "mappe": "artifacts/meister-0812/licht5-mappe.html",
+  "bild": "artifacts/meister-0812/licht5-markt-23h-rot.png",
+  "woerter": [
+   {
+    "wort": "sprung_ev",
+    "wert": 0.02,
+    "richtung": "≤",
+    "soll": 0.1,
+    "einheit": "EV"
+   }
+  ]
+ }
+}
