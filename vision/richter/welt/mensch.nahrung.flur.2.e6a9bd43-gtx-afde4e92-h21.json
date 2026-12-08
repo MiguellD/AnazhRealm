@@ -1,0 +1,59 @@
+{
+ "leiter": "mensch.nahrung.flur",
+ "sprosse": 2,
+ "sha": "e6a9bd430a5ab1bae2ec892ab01713f55afcad0f",
+ "gelandet": true,
+ "datum": "2026-12-08T17:07:38.130Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "2124744580",
+  "saat": "anazh-realm-seed",
+  "stunde": "21:13",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "verteilung_reale_flur_ks": 0.17
+  },
+  "soll": [
+   {
+    "wort": "verteilung_reale_flur_ks",
+    "richtung": "≤",
+    "soll": 0.25,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "22460bfe14d8",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "2124744580",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 21,
+  "orte": 9,
+  "zeile": "GRÜN mensch.nahrung.flur S2: verteilung_reale_flur_ks 0.17 (≤ 0.25) · am Ort 2124744580",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 900017 folge · lesen · Akt 968 tuer3 · schirm · Akt 900009 folge · lesen",
+  "fenster": {
+   "bild_p95_ms": 50.23,
+   "bild_max_ms": 637.07,
+   "bilder": 1427,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 900017 folge · lesen",
+    "Akt 968 tuer3 · schirm",
+    "Akt 900009 folge · lesen"
+   ],
+   "vram_mb": 477.5,
+   "heap_mb": 2212.7
+  }
+ }
+}
