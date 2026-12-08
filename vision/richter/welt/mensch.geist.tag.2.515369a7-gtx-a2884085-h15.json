@@ -1,0 +1,56 @@
+{
+ "leiter": "mensch.geist.tag",
+ "sprosse": 2,
+ "sha": "515369a7568467f0233a5f5ee826645874a78d64",
+ "gelandet": true,
+ "datum": "2026-12-08T01:09:37.223Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "594043044",
+  "saat": "anazh-realm-seed",
+  "stunde": "15:11",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "akte_stunde_atus_profil_pct": 15.85
+  },
+  "soll": [
+   {
+    "wort": "akte_stunde_atus_profil_pct",
+    "richtung": "≤",
+    "soll": 20,
+    "einheit": "%"
+   }
+  ],
+  "richter": "1280b0e21930",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "wo": "594043044",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 15,
+  "orte": 1,
+  "zeile": "GRÜN mensch.geist.tag S2: akte_stunde_atus_profil_pct 15.85 (≤ 20) · am Ort 594043044",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: karten 1, auge 2, spielZeit 32881 s)",
+  "fenster": {
+   "bild_p95_ms": 27.59,
+   "bild_max_ms": 41.94,
+   "bilder": 2704,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: karten 1, auge 2, spielZeit 32881 s)",
+   "brach": [
+    "Welt steht nicht (offen: karten 1, auge 2, spielZeit 32881 s)",
+    "Akt 901530 folge · lesen"
+   ],
+   "vram_mb": 362.7,
+   "heap_mb": 772.3
+  }
+ }
+}
