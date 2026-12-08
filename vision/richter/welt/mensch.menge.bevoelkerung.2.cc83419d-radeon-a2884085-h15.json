@@ -1,0 +1,56 @@
+{
+ "leiter": "mensch.menge.bevoelkerung",
+ "sprosse": 2,
+ "sha": "cc83419d5cd03acaf7d5768abb3048a1202c9665",
+ "gelandet": true,
+ "datum": "2026-12-08T15:33:55.289Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "594043044",
+  "saat": "anazh-realm-seed",
+  "stunde": "16:06",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "stichproben_personen_abw_m": 4.48
+  },
+  "soll": [
+   {
+    "wort": "stichproben_personen_abw_m",
+    "richtung": "≤",
+    "soll": 2,
+    "einheit": "Erd-m"
+   }
+  ],
+  "richter": "861e7c12a12c",
+  "wort": "plan/worte.json",
+  "wo": "594043044",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "stunde": 15,
+  "orte": 1,
+  "zeile": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 4.48 (≤ 2) · am Ort 594043044 · das Soll des Buchs reißt: stichproben_personen_abw_m 4.48 Erd-m (≤ 2)",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 900016 buch · lesen · Akt 900015 buch · lesen · Akt 900012 buch · lesen",
+  "fenster": {
+   "bild_p95_ms": 67.17,
+   "bild_max_ms": 166.04,
+   "bilder": 1283,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 900016 buch · lesen",
+    "Akt 900015 buch · lesen",
+    "Akt 900012 buch · lesen"
+   ],
+   "vram_mb": 307.2,
+   "heap_mb": 756.8
+  }
+ }
+}
