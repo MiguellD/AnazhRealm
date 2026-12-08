@@ -2622,7 +2622,7 @@ async function starte() {
         });
         // dazu die Orte aus der Welt (`__weltOrt`: eben · hang · hangfuss · ufer — der Wasser-Ort der Soll-Tafel, K63-n4)
         // die Wache der Strömung auch in die STEHENDE Seite (eine Übergabe der Tür übernimmt ein Dokument, das ihr Haken nie sah)
-        for (const i of [`window.__tierZahl = ${tierZahl};`, STAND.STAND_INSTALL, require("./lib/welt-orte.cjs").WELT_ORTE_INSTALL, ZL.ZERLEGE_INSTALL, SK.SHADER_INSTALL, ZZ.ZIEL_INSTALL, HL.HAENGER_INSTALL, SW_LIB().STROM_WACHE_INSTALL({ quelle: "welt" })])
+        for (const i of [`window.__tierZahl = ${tierZahl};`, STAND.STAND_INSTALL, require("./lib/welt-orte.cjs").WELT_ORTE_INSTALL, require("./lib/lebewesen.cjs").LEBEWESEN_INSTALL, ZL.ZERLEGE_INSTALL, SK.SHADER_INSTALL, ZZ.ZIEL_INSTALL, HL.HAENGER_INSTALL, SW_LIB().STROM_WACHE_INSTALL({ quelle: "welt" })])
             await page.evaluate(i);
         // DER STEMPEL DER WERKZEUGE (fluss 33, `werkzeugeDa`): erst wenn alle stehen — ein neues Dokument oder ein Einrichten, das
         // mittendrin fiel, trägt ihn nicht, und der nächste Akt oder Schlag richtet sie neu ein
@@ -3297,7 +3297,10 @@ async function starte() {
             // dem Gesicht 1,4 m tiefer, haar.K2#1 „Ziel Blickziel nicht im Bild (ndc [0,0])“ auf beiden Geräten —, `fuss: false`
             // `k.fuss === false` (die Zellen am Spawn): das Ziel ist der Anker des Blicks im Ring, kein Werk — sein Fuß ist kein Beweis
             // (die Folge ist ein BENANNTES Ziel: ohne Gestalt an ihm ROT, nie der Blickpunkt als Szene; ihre Pose wählt keine Blick-Wahl um)
-            const ziel = { x: lx, y: ly, z: lz, name: k.ziel || (folge ? folge.name : "Blickziel"), benannt: !!k.ziel || !!folge, punkte: k.punkte, fuss: gpos ? false : k.fuss !== "false" && k.fuss }; // prettier-ignore
+            // EIN LEBEWESEN ALS ZIEL (werk 33, `tier <art>` · `leib <name>`): die Blick-Wahl hält das Auge in seiner Höhe (`wahlReihe` leben),
+            // und „im Bild“ heißt danach: es deckt Pixel der Maske (`__sichtung`, scripts/lib/lebewesen.cjs) — `--arten` nennt sie ohne Ziel
+            const leben = !!k.ziel && /^\s*(?:[^:]+:)?\s*(tier|leib)\s+\S/i.test(String(k.ziel));
+            const ziel = { x: lx, y: ly, z: lz, name: k.ziel || (folge ? folge.name : "Blickziel"), benannt: !!k.ziel || !!folge, punkte: k.punkte, fuss: gpos ? false : k.fuss !== "false" && k.fuss, ...(leben && { leben: true }) }; // prettier-ignore
             const wahl = k.wahl != null ? Number(k.wahl) : folge ? 0 : 42;
             // DAS TIER STEHT (w28-linse-wahr, C): zwischen Wahl und Schuss hält der Halter die Tiere an ihrem Ort (`__halten` tiere, x/z) —
             // bis hier ging das Tier am Ziel fort, ehe der Schuss fiel (nah/tier-wiese, -genesis, -stadt, -dorf: GRÜN ohne Tier)
@@ -3326,6 +3329,13 @@ async function starte() {
                 // wartet auf keine stehende Welt (`bewegt`)
                 auf = await __ausgabeAufnahme(k.w, k.h, 1, { ziel, wahl: gewaehlt, rotBild: true, bewegt: !!k.bewegt });
                 lebt("die Aufnahme");
+                // DIE MASKE AM BILD (werk 33): an der Pose des Schusses, die Tiere noch gehalten — das Ziel deckt Pixel, sonst ROT beim
+                // Namen; je Bild die Arten mit ihren Pixeln (leben.tiere.arten#1). Fehlt der Griff in der Seite, steht es ROT, nie still
+                if (leben || k.arten) {
+                    if (typeof window.__sichtung !== "function") throw new Error("bild: die Seite trägt die Sichtung nicht (`__sichtung`, scripts/lib/lebewesen.cjs LEBEWESEN_INSTALL) — die Tür richtet sie beim nächsten Akt ein"); // prettier-ignore
+                    window.__sichtungAbnahme(auf.abnahme, await window.__sichtung(r, leben ? k.ziel : null, [lx, lz]));
+                    lebt("die Maske");
+                }
                 // DAS SPIELBILD AN DER POSE (erleben.bild.kamera S1, „Licht wie im Spiel“): nahm das Gesetz den Schuss als Standbild
                 // (`_standbildTuer`), zeichnet die Welt EIN Bild wie im Loop an derselben Pose auf die Leinwand — dort bucht es und misst
                 // sein Licht. Bis hier stellte `__bildSichtZurueck` (unten) die Sicht des Spielers zurück, ehe ein Spielbild an der Pose
@@ -6143,6 +6153,9 @@ async function starte() {
                     if (b.ist && sollAblage(String(b.ist).split(",")[0], ".png") !== datei)
                         fs.copyFileSync(begleit, sollAblage(String(b.ist).split(",")[0], ".abnahme.json"));
                     const zeile = o.abnahme.zeile;
+                    // die Maske des Bilds (werk 33, `__sichtung`): Ziel, je Art die Pixel, die Leiber im Bild — ganz im Begleit-JSON
+                    const M = o.abnahme.maske;
+                    if (M) o.maske = { soll: M.soll, ms: M.ms, ziel: M.ziel, arten: M.arten, artenImBild: M.artenImBild, je: M.je.slice(0, 8).map((q) => `${q.ziel ? "ZIEL " : ""}${q.name} ${q.px} px ${q.abstandM} m`) }; // prettier-ignore
                     delete o.abnahme;
                     if (U.u === "ROT") throw new Error(`${zeile} · ROT-Bild ${datei}`);
                     return send(Object.assign(o, { abnahme: zeile, datei, gesamtMs: Date.now() - t0 }));
@@ -9118,8 +9131,16 @@ function schauDruck(o, innenName) {
 }
 function schauSelbsttest() {
     // der EINE Finder der Lebewesen (jede Art in jedem Weg, der Bewohner zur Stunde), und das Ding der Schau trägt ihn als Text in die Seite
-    const f = lebewesenSelbsttest().map((x) => "Finder: " + x);
+    const f = [...lebewesenSelbsttest().map((x) => "Finder: " + x), ...AA.wahlReiheSelbsttest().map((x) => "Blick-Wahl: " + x)];
     if (typeof (0, eval)("(" + SCHAU_DING_TEXT + ")") !== "function") f.push("das Ding der Schau wird als Text in der Seite keine Funktion");
+    // die Sichtung reist als Text in die Seite: jede ihrer Bindungen wird dort eine Funktion (werk 33)
+    {
+        const w = {};
+        new Function("window", require("./lib/lebewesen.cjs").LEBEWESEN_INSTALL)(w);
+        const fehlt = ["__lebewesen", "__lebewesenPose", "__sichtungTeilen", "__sichtungUrteil", "__sichtungAbnahme", "__sichtung"].filter((n) => typeof w[n] !== "function"); // prettier-ignore
+        if (fehlt.length) f.push(`die Sichtung trägt in der Seite keine Funktion ${fehlt.join(", ")}`);
+        else if (w.__sichtungUrteil([], 1280, 720, "tier reh").soll !== 200) f.push("das Urteil der Sichtung in der Seite kennt sein Maß nicht");
+    }
     // das Plateau: leer trägt sofort, ein fallendes Offenes wartet, ein stehendes trägt nach ruheMs, ein neues Minimum stellt die Uhr neu
     const m = {};
     if (SCHAU_RUHT(m, { boden: 0, bauten: 5 }, 0, 8000).join() !== "bauten") f.push("leere Stufe wartet oder volle trägt sofort");
@@ -9200,6 +9221,7 @@ const bildLast = (a) => ({
         ziel: opt("--ziel"),
         wahl: opt("--wahl"),
         klasse: opt("--klasse"),
+        arten: argv.includes("--arten") || undefined,
         ort: opt("--ort"),
         spieler: argv.includes("--spieler"),
         abstand: argv.includes("--abstand"),

@@ -1266,27 +1266,53 @@ function nahFolgtSelbsttest() {
 // Bis w18-abnahme-sicht urteilte ein Strahl über die Dreiecke der CPU: siedlung.K4#2 Radeon f3911ab9 Pose 6 im Wald, „frei 210,41
 // m“, am Ziel-Pixel zeigte das Bild die Karte einer Erle in 33,31 m; Radeon fe57747a wählte Pose 6 in der Welt der vorigen Pose, der
 // Schuss fand dort die Tanne, die sie dann warf („Blickziel verdeckt von Rinde baum_tanne in 13.35 m“).
+// DIE REIHE DER POSEN (rein, Seite und Node): `P0` [x, y, z] die genannte Pose, `z` das Ziel { x, y, z, leben }, `n` Posen, `boden(x, z)`
+// → [{ k, p, oben }] in der Reihe der Wahl. Je Ring 14 Winkel um das Ziel; am Bau rückt jeder Ring 0,8-mal näher und 4 m höher (über Mauer
+// und Wald). AM LEBEWESEN (werk 33, `z.leben`) bleibt das Auge in seiner Höhe über dem Boden und weicht nach außen (× 1 · 1,4 · 1,8,
+// höchstens 8 m, nie näher als die genannte Pose) — am 8.12. 09:15 wählte die Reihe am Reh (3,6 m, Pose 0 an der Böschung verworfen) die
+// Pose 37 im dritten Ring: 2,2 m daneben und 8 m höher, das Bild sah von 10 m senkrecht durch die Birken auf den Boden. Band: ein Tier im
+// Bild steht in Augenhöhe (Unreal „Find Look at Rotation“ vom Auge des Spielers, der Blick des Jägers ≤ 15° unter der Waagrechten)
+const WAHL_LEBEN_M = 8;
+function wahlReihe(P0, z, n, boden, lebenM = 8) {
+    const h0 = Math.max(0.35, P0[1] - boden(P0[0], P0[2]));
+    const d0 = Math.max(0.5, Math.hypot(P0[0] - z.x, P0[2] - z.z));
+    const a0 = Math.atan2(P0[2] - z.z, P0[0] - z.x);
+    const winkel = [0, 15, -15, 30, -30, 45, -45, 60, -60, 90, -90, 135, -135, 180];
+    const reihe = [];
+    for (let k = 0; k < n; k++) {
+        const ring = Math.floor(k / winkel.length);
+        const a = a0 + (winkel[k % winkel.length] * Math.PI) / 180;
+        const d = z.leben ? Math.min(d0 * (1 + 0.4 * ring), Math.max(d0, lebenM)) : d0 * 0.8 ** ring;
+        const p = [z.x + Math.cos(a) * d, 0, z.z + Math.sin(a) * d];
+        p[1] = boden(p[0], p[2]) + h0 + (z.leben ? 0 : 4 * ring);
+        if (Number.isFinite(p[1])) reihe.push({ k, p, oben: k ? (p[1] - z.y) / d : Infinity });
+    }
+    // am Lebewesen der nächste Ring zuletzt (in der Höhe des Auges ist „von oben“ kein Vorzug), am Bau der Blick von oben zuerst
+    return reihe.sort((a, b) => (z.leben ? 0 : b.oben - a.oben));
+}
+// (Node) die Reihe am Reh von 09:15 auf ebenem Boden: das Ziel 0,5 m über dem Boden, die Pose 3,5 m daneben in 1,55 m — am Bau stieg
+// das Auge bis 9,6 m (Nick −76°), am Lebewesen steht jede Pose ≤ 8 m in 1,55 m
+function wahlReiheSelbsttest() {
+    const f = [];
+    const z = { x: 0, y: 0.5, z: 0 };
+    const pose = (L) => wahlReihe([3.5, 1.55, 0], { ...z, leben: L }, 42, () => 0, WAHL_LEBEN_M).map(({ p }) => ({ ab: Math.hypot(p[0], p[1] - 0.5, p[2]), nick: (Math.atan2(0.5 - p[1], Math.hypot(p[0], p[2])) * 180) / Math.PI })); // prettier-ignore
+    const bau = pose(false);
+    const leben = pose(true);
+    const steilste = (P) => Math.min(...P.map((q) => q.nick));
+    if (steilste(bau) > -60) f.push(`die Mutante (die Ringe am Bau) steigt nur bis ${steilste(bau).toFixed(0)}° — der Selbsttest unterscheidet nicht`);
+    const weit = Math.max(...leben.map((q) => q.ab));
+    // nie steiler als die genannte Pose (`lebewesenPose`: 0,3 × Abstand über der Mitte, −17° am Reh)
+    if (weit > WAHL_LEBEN_M + 0.1 || steilste(leben) < leben[0].nick - 0.5) f.push(`am Lebewesen steht eine Pose ${weit.toFixed(1)} m fern und ${steilste(leben).toFixed(0)}° steil — Soll ≤ ${WAHL_LEBEN_M} m und nie steiler als die genannte Pose (${leben[0].nick.toFixed(0)}°)`); // prettier-ignore
+    if (Math.min(...leben.map((q) => q.ab)) < 3.5) f.push("am Lebewesen rückt eine Pose näher als die genannte");
+    return f;
+}
 async function blickWahl(opt) {
     const cam = st.camera;
     const z = opt.ziel;
     const n = Math.max(1, Math.floor(opt.wahl));
     const P0 = cam.position.clone();
     const Q0 = cam.quaternion.clone();
-    const boden = (x, zz) => r._voxelSurfaceY(x, zz);
-    const h0 = Math.max(0.35, P0.y - boden(P0.x, P0.z));
-    const d0 = Math.max(0.5, Math.hypot(P0.x - z.x, P0.z - z.z));
-    const a0 = Math.atan2(P0.z - z.z, P0.x - z.x);
-    const winkel = [0, 15, -15, 30, -30, 45, -45, 60, -60, 90, -90, 135, -135, 180];
-    const reihe = [];
-    for (let k = 0; k < n; k++) {
-        const ring = Math.floor(k / winkel.length);
-        const a = a0 + (winkel[k % winkel.length] * Math.PI) / 180;
-        const d = d0 * 0.8 ** ring;
-        const p = [z.x + Math.cos(a) * d, 0, z.z + Math.sin(a) * d];
-        p[1] = boden(p[0], p[2]) + h0 + 4 * ring;
-        if (Number.isFinite(p[1])) reihe.push({ k, p, oben: k ? (p[1] - z.y) / d : Infinity });
-    }
-    reihe.sort((a, b) => b.oben - a.oben);
+    const reihe = window.__wahlReihe(P0.toArray(), z, n, (x, zz) => r._voxelSurfaceY(x, zz));
     const posen = [];
     const ms = (t) => Math.round(performance.now() - t);
     const t0 = performance.now();
@@ -2739,6 +2765,8 @@ async function bildLinsenSelbsttest() {
 
 module.exports = {
     bildLinsenSelbsttest,
+    wahlReihe,
+    wahlReiheSelbsttest,
     baumStufeUrteil,
     baumFallUrteil,
     stufenUrteil,
@@ -2767,7 +2795,7 @@ module.exports = {
         `window.__leiberNah = ${leiberNah}; window.__leiberMessen = ${leiberMessen};` +
         `window.__schirmRot = ${schirmRot}; window.__stufenZensus = ${stufenZensus}; window.__stufenOhne = ${STUFEN_OHNE};` +
         `window.__baumStufeZensus = ${baumStufeZensus}; window.__baumFallHaken = ${baumFallHaken}; window.__baumFallWarten = ${baumFallWarten};` +
-        `window.__blickWahl = ${blickWahl}; window.__nahFolgt = ${nahFolgt};` +
+        `window.__wahlReihe = ${wahlReihe}; window.__blickWahl = ${blickWahl}; window.__nahFolgt = ${nahFolgt};` +
         // DIE TIEFE DES BILDS an der Kamera (EIN Bild nach dem Neubeginn, `opt.tiefe` der Aufnahme): die Blick-Wahl und der Arm
         `window.__zielMessen = ${zielMessen};` +
         `(${seitenfehlerZaehlen})();` +

@@ -198,6 +198,120 @@ const lebewesenPose = (k) => {
     return pose;
 };
 
+// DIE SICHTUNG — DAS AUGE SIEHT, WAS ES NENNT (werk 33, 8.12.; Schöpfer: „spiele und SIEH selbst — Grep ersetzt nie das Auge“): ein
+// Lebewesen ist im Bild, wenn es Pixel der Klassen-Maske deckt — nie, weil sein Punkt im Kegel liegt und die Tiefe dort stimmt. Am 8.12.
+// 09:15 nannte die Abnahme „Ziel tier reh im Bild frei 9.98 m“ GRÜN über ein Bild von oben durch Birken ohne Reh: die Tiefe am Ziel-Pixel
+// war die des Bodens, auf dem das Reh stand. Die Maske (dieselbe wie zerlege-linse „DIE SICHTUNG“, tiere.K5): drei Schüsse des
+// Ausgabe-Pfads an derselben Pose — G und G2 mit, O ohne jeden Leib (Tiere, Sicht-Kopien, Gespanne, Bewohner); ein Pixel gehört den
+// Leibern, wenn G UND G2 von O abweichen (`__wirkungTeilung`), und unter ihnen dem, dessen Körper-Kugel ihn deckt und dessen Mitte im
+// Bild ihm relativ zum Radius am nächsten liegt (der Schatten am Boden zählt mit). Das Maß: 200 px je 1280 × 720 (leben.tiere.arten#1),
+// am Bild nach seiner Fläche. Band: Johnson 1958 — Erkennen der Art 4,0 ± 0,8 Linienpaare über die kleine Abmessung (8 px; 200 px ≈
+// 14 × 14 px); Friedman & Jones 2015 (Cryptomatte, Sony Imageworks): die Maske je Objekt kommt aus dem Renderer, nie aus der Geometrie.
+const SICHTUNG_PX = 200;
+const sichtungSoll = (W, H) => Math.max(1, Math.round((SICHTUNG_PX * W * H) / 921600));
+// (rein) `teil`, `auch` je Pixel ≠ 0, wo G bzw. G2 von O abweicht; `kand` [{ x, y, rp }] die Leiber im Bild (Mitte und Radius in Pixeln)
+// → jeder `kand` trägt `px`
+function sichtungTeilen(teil, auch, W, H, kand) {
+    for (const k of kand) k.px = 0;
+    if (!kand.length) return kand;
+    for (let p = 0; p < W * H; p++) {
+        if (!teil[p] || !auch[p]) continue;
+        const x = p % W;
+        const y = (p - x) / W;
+        let q = null;
+        let e = 1;
+        for (const k of kand) {
+            const d = ((k.x - x) ** 2 + (k.y - y) ** 2) / (k.rp * k.rp);
+            if (d < e) [e, q] = [d, k];
+        }
+        if (q) q.px++;
+    }
+    return kand;
+}
+// (rein) das Urteil der Maske: je Leib seine Pixel, je Art die Summe, die Arten über dem Soll, das Ziel (`kand[i].ziel`) mit seinem ROT
+function sichtungUrteil(kand, W, H, zielName) {
+    const soll = sichtungSoll(W, H);
+    const arten = {};
+    for (const k of kand) if (k.px > 0) arten[k.art] = (arten[k.art] || 0) + k.px;
+    const je = kand.filter((k) => k.px > 0 || k.ziel).sort((a, b) => b.px - a.px).map((k) => ({ name: k.name, art: k.art, id: k.id, px: k.px, abstandM: k.abstandM, ...(k.ziel && { ziel: true }) })); // prettier-ignore
+    const z = kand.find((k) => k.ziel) || null;
+    const rot = !zielName ? null : !z ? `Ziel ${zielName}: kein Leib im Blick des Bilds — die Maske kennt es nicht` : z.px < soll ? `Ziel ${zielName} deckt ${z.px} px der Maske, Soll ≥ ${soll} px — das Auge sieht es nicht` : null; // prettier-ignore
+    return { soll, W, H, ziel: zielName ? { name: zielName, ...(z && { leib: z.name, id: z.id, px: z.px, abstandM: z.abstandM }) } : null, arten, artenImBild: Object.values(arten).filter((n) => n >= soll).length, je, rot }; // prettier-ignore
+}
+// (rein) die Abnahme des Bilds `m` ({ ok, rot, zeile, ziel }) trägt die Maske `S`: für ein Lebewesen fällt „im Bild … frei/VERDECKT“
+// (Kegel und Tiefe) samt seinem ROT `ziel.imBild` · `ziel.frei` — es zählt das Pixel der Maske; dazu je Bild die Arten
+function sichtungAbnahme(m, S) {
+    const kopf = (u) => (u.ok ? "ABNAHME GRÜN" : `ABNAHME ROT [${u.rot.map((q) => q.grund).join(" · ")}]`);
+    let rest = String(m.zeile || "");
+    if (rest.startsWith(kopf(m))) rest = rest.slice(kopf(m).length);
+    const rot = (m.rot || []).filter((q) => !(S.ziel && /^ziel\.(imBild|frei)$/.test(q.feld)));
+    if (S.rot) rot.push({ feld: "ziel.maske", grund: S.rot });
+    if (S.ziel && m.ziel) rest = rest.replace(`Ziel ${m.ziel.name} ${m.ziel.imBild ? "im Bild" : "NICHT im Bild"} ${m.ziel.frei ? "frei" : "VERDECKT"} ${m.ziel.abstand} m`, `Ziel ${m.ziel.name} ${S.ziel.px || 0} px der Maske (Soll ≥ ${S.soll}) ${m.ziel.abstand} m`); // prettier-ignore
+    const arten = Object.entries(S.arten).sort((a, b) => b[1] - a[1]).map(([a, n]) => `${a} ${n}`).join(" · ");
+    rest += ` · Maske ${S.W}×${S.H}: ${arten || "kein Leib"} px (Arten ≥ ${S.soll} px: ${S.artenImBild})`;
+    m.rot = rot;
+    m.ok = !rot.length;
+    m.zeile = kopf(m) + rest;
+    m.maske = S;
+    return m;
+}
+// (Seite) DIE SICHTUNG AM BILD: die Kamera steht, wo der Schuss stand; `ziel` der Name des Schusses (`tier reh`, `Daetert:leib 3`) oder
+// null (`--arten`), `blick` [x, z] der Punkt, an dem der Finder das Ziel sucht → das Urteil (`sichtungUrteil`) samt `ms`. Die Leiber, die
+// O verbirgt, stehen danach, wie sie standen (ihr `visible`, das Wort `creaturesHidden`)
+async function sichtung(r, ziel, blick) {
+    const t0 = performance.now();
+    const st = r.state;
+    const T = window.THREE;
+    const cam = st.camera;
+    const db = st.renderer.getDrawingBufferSize(new T.Vector2());
+    const [W, H] = [Math.round(db.x), Math.round(db.y)];
+    const m = ziel ? /^\s*(?:([^:]+):)?\s*(tier|leib)\s+(.+?)\s*$/i.exec(String(ziel)) : null;
+    const frage = m ? { art: m[2].toLowerCase(), wer: m[3], sied: m[1] ? m[1].trim() : null } : null;
+    const p = { x: blick[0], z: blick[1] };
+    const zielK = frage ? window.__lebewesen(r, frage, p).find((k) => k.steht) || null : null;
+    const alle = window.__lebewesen(r, { art: "tier", wer: "" }, p).filter((k) => k.steht && k.weg !== "instanz" && k.weg !== "bestand" && k.weg !== "gau"); // prettier-ignore
+    if (frage && frage.art === "leib") alle.push(...window.__lebewesen(r, { art: "leib", wer: "" }, p).filter((k) => k.weg === "leib"));
+    cam.updateMatrixWorld(true);
+    const f = H / (2 * Math.tan((cam.fov * Math.PI) / 360));
+    const v = new T.Vector3();
+    const kand = [];
+    for (const k of alle) {
+        const u = (k.ding && k.ding.userData) || {};
+        const leib = k.art === "leib";
+        const hm = leib ? 0.5 * k.gr : Number.isFinite(u._ruheKugelH) ? u._ruheKugelH : k.hoch;
+        const R = leib ? 0.6 * k.gr : Number.isFinite(u._ruheKugelR) ? u._ruheKugelR : 0.6 * k.gr;
+        v.set(k.x, k.y + hm, k.z);
+        const d = v.distanceTo(cam.position);
+        v.project(cam);
+        if (!(v.z < 1) || Math.abs(v.x) > 1.5 || Math.abs(v.y) > 1.5) continue;
+        kand.push({ name: k.name, art: leib ? "bewohner" : k.namen[2] || k.namen[0], id: k.id || k.name, ding: k.ding, x: ((v.x + 1) * W) / 2, y: ((1 - v.y) * H) / 2, rp: (R * f) / d, abstandM: +d.toFixed(1), ziel: !!zielK && (k.id ? k.id === zielK.id : k.ding === zielK.ding) }); // prettier-ignore
+    }
+    // O: ohne jeden Leib — die Tiere über das Wort des Spiels (Leib, Feld und Satz), dazu jeder Leib im Blick, den es nicht kennt
+    const vor = new Map();
+    for (const c of [...(st.creatures || []), ...(st.leichname || [])]) vor.set(c, c.visible);
+    const verborgen = !!st.creaturesHidden;
+    const schuss = async (rueckstrahl) => (await window.__ausgabeAufnahme(W, H, 1, { satz: "messung", rueckstrahl })).u8;
+    const G = [await schuss(), await schuss()];
+    let O;
+    try {
+        r.toggleCreatures(false);
+        // nur der Leib selbst (das Zugtier, nie sein Wagen; der Bewohner an `b.leib`) — was sonst fiele, zählte als Leib
+        for (const k of kand) {
+            const o = k.ding && (k.ding.isObject3D ? k.ding : k.ding.leib);
+            if (o && o.isObject3D && !vor.has(o)) vor.set(o, o.visible), (o.visible = false);
+        }
+        if (window.__bundlesNeu) window.__bundlesNeu();
+        O = await schuss("halten");
+    } finally {
+        r.toggleCreatures(!verborgen);
+        for (const [o, an] of vor) o.visible = an;
+        if (window.__bundlesNeu) window.__bundlesNeu();
+    }
+    const [teil, auch] = G.map((g) => window.__wirkungTeilung(g, [O], W, H, 18).teil);
+    window.__sichtungTeilen(teil, auch, W, H, kand);
+    return Object.assign(window.__sichtungUrteil(kand, W, H, frage ? String(ziel) : null), { ms: Math.round(performance.now() - t0) });
+}
+
 // DER SELBSTTEST (Node, gestellte Welt): jede gezeichnete Art in jedem Weg ist beim deutschen, beim Kern- und beim Seelen-Namen
 // findbar; ein Bewohner ohne Leib steht an seinem Ort zur Stunde; die Mutante — der Finder von vorher (`t.mesh`, `b.x`) — findet
 // in derselben Welt nichts
@@ -294,8 +408,52 @@ function lebewesenSelbsttest() {
     // die Mutante: der Finder von vorher (Tier mit `t.mesh` und `species`, Bewohner an `b.x`) findet in derselben Welt keinen
     const alt = w.state.creatures.filter((t) => t && t.mesh && String(t.species || t.art || "").toLowerCase() === "fuchs").length + (Number.isFinite(schmied.x) ? 1 : 0); // prettier-ignore
     if (alt !== 0) f.push("die Mutante (der Finder über t.mesh/b.x) fände etwas — der Selbsttest unterscheidet nicht");
+    // DIE SICHTUNG (werk 33): ein Bild 64 × 36 (das Soll nach der Fläche: 1 px), das Reh links (Mitte 12 18, Radius 6 px), der Fuchs rechts (50 18, Radius 4 px); die Leiber-Pixel: ein Block 8 × 8 um das Reh, 3 × 3 am
+    // Fuchs, ein Stoß der Welt (Laub im Wind) bei 30 5, den nur G kennt. Die Pose von 09:15: das Ziel „tier reh“ liegt mitten im Kegel,
+    // die Tiefe stimmt (der Boden unter ihm) — aber das Reh deckt kein Pixel der Maske: ROT; die Mutante (das Urteil aus Kegel und Tiefe)
+    // nennt dieselbe Pose GRÜN
+    {
+        const [W, H] = [64, 36];
+        const teil = new Uint8Array(W * H);
+        const auch = new Uint8Array(W * H);
+        const male = (x0, y0, n, a = true) => { for (let y = y0; y < y0 + n; y++) for (let x = x0; x < x0 + n; x++) (teil[y * W + x] = 1), a && (auch[y * W + x] = 1); }; // prettier-ignore
+        male(8, 14, 8);
+        male(49, 17, 3);
+        male(30, 5, 2, false);
+        const kand = () => [{ name: "tier reh Ricke", art: "reh", id: "c1", x: 12, y: 18, rp: 6, abstandM: 6, ziel: true }, { name: "tier fuchs Rotpelz", art: "fuchs", id: "c2", x: 50, y: 18, rp: 4, abstandM: 7 }]; // prettier-ignore
+        const K = sichtungTeilen(teil, auch, W, H, kand());
+        if (K[0].px !== 64 || K[1].px !== 9) f.push(`die Sichtung teilt Reh ${K[0].px} px und Fuchs ${K[1].px} px zu, Soll 64 und 9 (der Stoß, den nur G kennt, fällt)`);
+        const S = sichtungUrteil(K, W, H, "tier reh");
+        if (S.rot || S.ziel.px !== 64 || S.artenImBild !== 2) f.push(`die Maske mit Reh im Bild: ROT ${S.rot} · Ziel ${S.ziel.px} px · Arten ${S.artenImBild}, Soll GRÜN · 64 · 2`);
+        // die Pose ohne Ziel im Bild (09:15): der Kegel nennt es, die Tiefe stimmt — die Maske hat es nicht
+        const leer = sichtungTeilen(new Uint8Array(W * H), new Uint8Array(W * H), W, H, kand());
+        const L = sichtungUrteil(leer, W, H, "tier reh");
+        if (!L.rot || !/deckt 0 px/.test(L.rot)) f.push(`die Pose ohne Reh im Bild steht ${L.rot ? "ROT mit anderem Grund: " + L.rot : "GRÜN"} — Soll ROT „deckt 0 px“`);
+        const m0 = () => ({ ok: true, rot: [], ziel: { name: "tier reh", imBild: true, frei: true, abstand: 9.98 }, zeile: "ABNAHME GRÜN · beweis · Sicht 0.0 % · Ziel tier reh im Bild frei 9.98 m · Luma 55.7" }); // prettier-ignore
+        const A = sichtungAbnahme(m0(), L);
+        if (A.ok || !A.zeile.startsWith("ABNAHME ROT [Ziel tier reh deckt 0 px der Maske") || /im Bild frei/.test(A.zeile)) f.push(`die Abnahme der Pose von 09:15 trägt die Maske nicht: ${A.zeile}`); // prettier-ignore
+        const B = sichtungAbnahme(Object.assign(m0(), { ok: false, rot: [{ feld: "ziel.frei", grund: "Ziel tier reh verdeckt von Laub in 3 m" }], ziel: { name: "tier reh", imBild: true, frei: false, abstand: 6 }, zeile: "ABNAHME ROT [Ziel tier reh verdeckt von Laub in 3 m] · Ziel tier reh im Bild VERDECKT 6 m" }), S); // prettier-ignore
+        if (!B.ok || !/Ziel tier reh 64 px der Maske/.test(B.zeile)) f.push(`das Reh, das die Tiefe verdeckt nennt und die Maske mit 64 px sieht, bleibt ${B.ok ? "" : "ROT"}: ${B.zeile}`); // prettier-ignore
+        // die Mutante: das Urteil von vorher — im Kegel und frei in der Tiefe — nennt die leere Pose GRÜN
+        if (!(m0().ziel.imBild && m0().ziel.frei)) f.push("die Mutante (Kegel und Tiefe) nennt die leere Pose nicht GRÜN — der Selbsttest unterscheidet nicht");
+        if (sichtungSoll(1280, 720) !== 200 || sichtungSoll(640, 360) !== 50) f.push(`das Maß der Maske: ${sichtungSoll(1280, 720)} px an 1280×720, ${sichtungSoll(640, 360)} an 640×360 — Soll 200 und 50`); // prettier-ignore
+    }
     if (Date.now() - t0 > 200) f.push(`der Selbsttest brauchte ${Date.now() - t0} ms (Deckel 200)`);
     return f;
 }
 
-module.exports = { LEBEWESEN, lebewesenPose, lebewesenSelbsttest };
+module.exports = {
+    LEBEWESEN,
+    lebewesenPose,
+    lebewesenSelbsttest,
+    SICHTUNG_PX,
+    sichtungSoll,
+    sichtungTeilen,
+    sichtungUrteil,
+    sichtungAbnahme,
+    // der Finder und die Sichtung in der Seite (die Tür richtet sie ein, auch in die stehende Seite einer Übergabe)
+    LEBEWESEN_INSTALL:
+        `window.__lebewesen = ${LEBEWESEN}; window.__lebewesenPose = ${lebewesenPose};` +
+        `window.__sichtungTeilen = ${sichtungTeilen}; window.__sichtungUrteil = (function(){ const SICHTUNG_PX = ${SICHTUNG_PX}; const sichtungSoll = ${sichtungSoll}; return ${sichtungUrteil}; })();` +
+        `window.__sichtungAbnahme = ${sichtungAbnahme}; window.__sichtung = ${sichtung};`,
+};

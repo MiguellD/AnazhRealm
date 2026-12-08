@@ -578,11 +578,8 @@ function lauf(k) {
                     const O = await schuss("halten").finally(() => r.toggleCreatures(true)); // das Licht von unten steht wie in G
                     await wieder();
                     const [teil, auch] = G.map((g) => __wirkungTeilung(g, [O], W, H, 18).teil);
-                    for (let p = 0; p < W * H; p++) {
-                        let q = null, e = 1;
-                        if (teil[p] && auch[p]) for (const k of kand) e > (k.e = ((k.x - (p % W)) ** 2 + (k.y - Math.floor(p / W)) ** 2) / k.rp ** 2) && ((e = k.e), (q = k));
-                        if (q) q.px++;
-                    }
+                    // die EINE Zuteilung der Pixel an die Leiber (scripts/lib/lebewesen.cjs `sichtungTeilen`, dieselbe wie das Bild der Tür)
+                    window.__sichtungTeilen(teil, auch, W, H, kand);
                     for (const q of kand)
                         if (q.neu && q.px >= soll) kreis.gesehen.set(q.c, [q.c.userData.soul, Math.round((q.px * 200) / soll) + " px", Math.round(q.d) + " m", Math.round(s) + " s"]);
                 }
