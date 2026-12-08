@@ -1894,13 +1894,13 @@ if (SELBSTTEST) {
     const F = (o) =>
         frontRot(
             Object.assign(
-                { nassTrocken: 0.3, lag: 270, soll: 273, worte: [1, 2, 3, 4, 5], welt: "stormy", labor: "sturm" },
+                { nassTrocken: 0.3, lag: 270, soll: 273, worte: [1, 2, 3, 4, 5], welt: "stormy" },
                 o
             )
         );
     if (
         F({}).length ||
-        [{ nassTrocken: 0 }, { lag: 600 }, { worte: [1, 2, 3] }, { welt: "sunny" }, { labor: "klar" }].some(
+        [{ nassTrocken: 0 }, { lag: 600 }, { worte: [1, 2, 3] }, { welt: "sunny" }].some(
             (o) => F(o).length !== 1
         )
     )
@@ -2097,23 +2097,13 @@ function frontRot(F) {
         [F.nassTrocken > 0, "FRONT: in keinem Takt Regen an A bei trockenem B — die Kante zieht nicht windab"],
         [Math.abs(F.lag - F.soll) <= 0.2 * F.soll, "LAG: B wiederholt A nicht nach Abstand ÷ Zug ±20 %"],
         [F.worte.length === 5, "WORTE: nicht alle 5 Zeilen erreichbar"],
-        [F.welt === "stormy" && F.labor === "sturm", "MUTATION: der Sturm des Kerns zieht Welt und Labor nicht beide"],
+        // das Labor (worlds/terrain) trug sein eigenes Wetterspiel bis huelle8 (8.12.): es steht auf der Bühne der Welt, ihr Wetter bringt die Heimat
+        [F.welt === "stormy", "MUTATION: der Sturm des Kerns zieht die Welt nicht"],
     ]
         .filter(([ok]) => !ok)
         .map(([, t]) => `(F) ${t} (${JSON.stringify(F)})`);
 }
 
-// (F) DAS LABOR (worlds/terrain): sein Wetterspiel ruft denselben Kern — Rechnung ohne Bild (der Null-Renderer trägt kein WebGL,
-// `updateWorld` wählt das Wetter vor jedem Pixel)
-function laborProbe() {
-    const P = window.__phytoCore;
-    const kern = P.wetterAt;
-    WXPLAY = true;
-    P.wetterAt = () => ({ zeile: "sturm" });
-    updateWorld(0.05);
-    P.wetterAt = kern;
-    return WWEATHER;
-}
 
 // (U) das Urteil der Uhr-Wache (rein): jeder Leser steht mit der gehaltenen Bild-Uhr, jede Shader-Zeit zeichnet zu T, die Leser
 // jeder Welt stehen in der Liste, und der Loop schrieb die Bild-Uhr (verweigert).
@@ -2392,10 +2382,6 @@ hauptLauf(async () => {
     const BRAND = await page3.evaluate(brandAbflussProbe, { rho: 1, stundenS: 300, brandM: 400 });
     const KRONE = await page3.evaluate(kroneKlimaProbe, { zuege: 600, schritt: 10 });
     for (const m of [KRONE, KRONE.gepflanzt]) m.median = m.hub.length ? rang(m.hub.slice().sort(aufsteigend)) : NaN; // der EINE Rang der Boot-Lib
-    const lab = await browser.newPage();
-    await server.zeige(lab, 60000, "worlds/terrain/index.html");
-    await lab.waitForFunction("typeof updateWorld === 'function' && typeof camera === 'object' && camera");
-    S.front.labor = await lab.evaluate(laborProbe);
     await browser.close();
     server.close();
     JL.arten = await jahrLaubArten(JL.praesenz);
@@ -2443,7 +2429,7 @@ hauptLauf(async () => {
     const F = S.front;
     console.log(
         `  Front · Regen an A bei trockenem B ${(100 * F.nassTrocken).toFixed(0)} % · Lag ${F.lag} s (Soll ${F.soll.toFixed(0)} s ±20 %)` +
-            ` · Worte ${F.worte.length}/5 (${F.worte.join(" ")}) · Mutation des Kerns: Welt ${F.welt}, Labor ${F.labor}`
+            ` · Worte ${F.worte.length}/5 (${F.worte.join(" ")}) · Mutation des Kerns: Welt ${F.welt}`
     );
     for (const j of KAL)
         console.log(

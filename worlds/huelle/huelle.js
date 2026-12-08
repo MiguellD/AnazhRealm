@@ -1755,7 +1755,14 @@
         };
         // das Werk einer Stelle der Welt (`w.welt`) misst sich in IHRER Gestalt, nicht am Samen des Eintrags
         var gestalt = w.welt && Number.isInteger(w.welt.gestalt) ? w.welt.gestalt : w.seed;
-        return { werk: w.kind + " " + w.preset, buehne: mass(g, true), welt: mass(K.buildInstance(w.preset, gestalt, (g.userData.werk && g.userData.werk.lod) | 0, w.ov), false) };
+        // DIE SKALA DER WELT (huelle8 8.12.): der Kern baut ein Rezept der Pflanzen in seiner Vorlage, die Welt stellt es in ihre Skala je
+        // Rezept (`_foundryWorldScaleMatrix`, die Bühne trägt sie als `_huelleSkala`) — ohne sie stand die Eiche des Labors 3,41-mal
+        // „zu groß“ gegen ihren eigenen Kern (Bühne 10,03 × 21,39 × 10,82 m, Kern 2,94 × 6,27 × 3,17)
+        var kern = mass(K.buildInstance(w.preset, gestalt, (g.userData.werk && g.userData.werk.lod) | 0, w.ov), false);
+        var skala = g._huelleSkala || 1;
+        return { werk: w.kind + " " + w.preset, buehne: mass(g, true), welt: kern && kern.map(function (v) {
+            return +(v * skala).toFixed(2);
+        }) };
     }
     // das Urteil (die Leiste und gate:studio-huelle H9 lesen dasselbe): eine Achse über 2 % des Halbmessers des Werks der Welt
     function werkUrteil(m) {
@@ -2381,7 +2388,7 @@
     // three-OrbitControls, deren Gestalt sie trägt (target · enabled · enableDamping · dampingFactor · minDistance · maxDistance ·
     // minPolarAngle · maxPolarAngle · update). `update()` liest die Lage der Kamera neu: wer die Kamera setzt, setzt den Orbit.
     // Die Engine der Welt (three r184, vendor/) trägt kein Addon — bis hierher lud jede r128-Bühne das OrbitControls der
-    // terrain-Familie (worlds/terrain/lib/OrbitControls.js).
+    // terrain-Familie (worlds/terrain/lib/OrbitControls.js; mit three r128 gefallen, huelle8 8.12.).
     function kugel(kamera, dom) {
         const T = wurzel.THREE;
         const k = {
@@ -3775,8 +3782,8 @@
     //   uhr         das Fach UHR (`uhrFach`): die Stunde 0–24 h als EIN Regler der Hülle (terrain, wolken)
     //   buehne      eine Seite mit eigenem Zeichner erklärt sich mit ihm; ihr fallen die Fächer zu, ohne zweiten Renderer — die
     //               EINE Bühne der Hülle (`buehne()`: Garage, Schmiede, übersetzte Welt) oder der Zeichner, der nicht auf sie zieht
-    //               (`{ renderer }` einer fremden Engine: die Strom-Welt auf three r183, terrain auf r128 — tetrapoda steht seit
-    //               huelle6 8.12. auf der Bühne (`werk`) ·
+    //               (`{ renderer }` einer fremden Engine: die Strom-Welt auf three r183 — tetrapoda steht seit
+    //               huelle6 8.12. auf der Bühne (`werk`), terrain seit huelle8 8.12. ·
     //               `{ leinwand }` einer 2D-Seite: Flur, Skelett-Welt, Klang · `{ welt }`: das Wolken-Panel über der Welt selbst)
     // Die Matrix Studio × Fach der Übersicht (`erklaerungLesen`) liest die Erklärung jeder Seite an ihrem Text.
     const FAECHER = [

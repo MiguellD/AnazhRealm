@@ -268,7 +268,8 @@ if (SELBSTTEST) {
     check("Selbst-Test 2: eigenes Gesetz → F0 rot", roh({ welt: (ph) => (ph === 0.625 ? { r: 1.2, g: 0.9, b: 0.7 } : WELT(ph)) }, "F0"));
     check(
         "Selbst-Test 3: Paletten-Kopie → F2a rot",
-        roh({ shell: (t) => t.replace("const seq = SAISON_GESETZ.stuetzen;", "const seq = [{ ti: 0x6a9a3e }];") }, "F2a")
+        // ankerfrei (huelle8 8.12.: die Saison-Tönung der Shell fiel mit dem Labor-Wald, die Absenz F2a bleibt)
+        roh({ shell: (t) => t + "\nconst seq = [{ ti: 0x6a9a3e }];\n" }, "F2a")
     );
     check("Selbst-Test 5: ohne Leser → F3 rot", roh({ mul: () => null }, "F3"));
     // die Brüche des Befunds (w21): der Takt bestellt nie, die Karte backt Sommer, Ferne und Kamm tragen nur Farbe

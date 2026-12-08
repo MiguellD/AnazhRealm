@@ -11210,15 +11210,19 @@ const NAMEN_BUCH = /^(stamm|worlds)\/.+\.m?js$/;
 // `r.` · `anazhRealm.`). (rein) Text → Map name → "AnazhRealm." | "this."
 const BUCH_METHODE = /^ {4}(?:static\s+)?(?:async\s+)?(?:get\s+|set\s+)?\*?([A-Za-z_]\w*)\s*\([^()]*\)\s*\{/gm;
 const KEIN_GLIED = new Set(["if", "for", "while", "switch", "catch", "function", "return", "with", "constructor"]);
-function buchGlieder(t) {
+// die Methode ist ein Glied nur im Stamm: dort mischt `_stammZonen` die Klasse in die Welt. Die Klasse im Skript eines Studios
+// (`worlds/<x>/*.js`, etwa der Pass eines eigenen Composers) ruft nie die Welt — huelle8 8.12.: terrain/phytogenesis.js verlor
+// `setSize()`/`render()` eines r128-Passes, und der Renderer der Welt (bild-kosten.js:2369) galt als ihr Leser
+function buchGlieder(t, datei = "stamm/") {
     const s = String(t || "");
     const aus = new Map([...s.matchAll(BUCH_GLIED)].map((m) => [m[1], "AnazhRealm."]));
+    if (!datei.startsWith("stamm/")) return aus;
     for (const m of s.matchAll(BUCH_METHODE)) if (!KEIN_GLIED.has(m[1]) && !aus.has(m[1])) aus.set(m[1], "this.");
     return aus;
 }
 // ein Glied fehlt nur, wenn es kein anderes Buch definiert (`anderswo`, der Leser findet die Definition): ein umgezogenes geht durch
 function namenFehlen(alt, neu, leser, mutante = null) {
-    const glieder = (m) => new Map([...m.values()].flatMap((t) => [...buchGlieder(t)]));
+    const glieder = (m) => new Map([...m].flatMap(([d, t]) => [...buchGlieder(t, d)]));
     const da = glieder(neu);
     const art = glieder(alt);
     const weg = [...art.keys()].filter((n) => !da.has(n));
@@ -11639,6 +11643,8 @@ function landeSelbsttest() {
         if (z.length !== 2 || !/_diaetRefresh fällt aus dem Buch, 2 Leser.*diag-kamera-treue\.cjs:590/.test(z[0]) || !/_diaetStoffVerpasst.*diag-vendor-anker/.test(z[1])) f.push(`der gerufene Name (38ff10d8): ${JSON.stringify(z)}`); // prettier-ignore
         if (namenFehlen(alt, alt, leser).length) f.push("ein Kopf ohne Verlust fiel an der Wand der Namen");
         if (namenFehlen(alt, neu, leser, "ohne-leser").length) f.push("Mutante „ohne-leser“ meldete etwas — sie soll 38ff10d8 nehmen");
+        // die Klasse im Skript eines Studios ist kein Glied der Welt (huelle8 8.12., terrain/phytogenesis.js): ihr `render()` fällt still
+        if (namenFehlen(new Map([["worlds/terrain/phytogenesis.js", "class Pass {\n    render(r) {}\n}"]]), new Map([["worlds/terrain/phytogenesis.js", ""]]), () => new Map([["render", ["stamm/bild-kosten.js:2369"]]])).length) f.push("die Methode im Skript eines Studios fiel als Glied der Welt"); // prettier-ignore
         // der Leser: eine Definition im Buch zählt nie, ein Kommentar nie, die Zeile mit Revision liest sich wie ohne
         const L = namenLeser(["_x"], "abc", () => ({ stdout: "abc:stamm/a.js:3:AnazhRealm._x = 1;\nabc:stamm/a.js:9:    // ruft AnazhRealm._x\nabc:scripts/diag-a.cjs:7:const v = AnazhRealm._x;\nabc:stamm/b.js:2:AnazhRealm._y = AnazhRealm._x;\n" })); // prettier-ignore
         if (JSON.stringify(L.get("_x")) !== JSON.stringify(["scripts/diag-a.cjs:7", "stamm/b.js:2"])) f.push(`der Leser der Namen: ${JSON.stringify(L.get("_x"))}`);

@@ -74,7 +74,9 @@ const ENGINE_EINE = "/vendor/three.webgpu.min.js";
 const WELT_GELADEN = /^\/stamm\/dirigent-ankunft\.js$/;
 // Die portale fiel aus ihr mit w28-studio-seiten (AnazhHuelle.studio: das Werk der Welt auf der EINEN Bühne), die fachwerk mit
 // fachwerk-buehne (ihr r128, ihr Licht und die GLSL-Blende fielen in derselben Welle).
-const ENGINE_RATSCHE = { tetrapoda: "r128", terrain: "r128", fluid: "r183" };
+// tetrapoda fiel aus ihr mit huelle6 (8.12.), terrain mit huelle8 (8.12.: r128, elf Beipack-Skripte und sechs Lampen fielen, das Labor
+// zeichnet das Werk der Welt auf der EINEN Bühne)
+const ENGINE_RATSCHE = { fluid: "r183" };
 // H6 OHNE BROWSER (w28-studio-seiten): dieselbe Ratsche am Text der Studio-Seite — ein `<script src>` auf eine Engine-Kopie
 // (`…/lib/three*.js`, das r160-UMD `vendor/three.min.js`) ist fremd; der Gang (--engine) zählt dazu die dynamischen Anfragen.
 // Gezählt: die Studios auf der EINEN Engine und die, deren Werk die Bühne der Welt zeichnet (`AnazhHuelle.studio`).
@@ -274,6 +276,24 @@ function pruefe(karte) {
         if (!fremd && html.includes("three-bootstrap.js")) zahl.eineEngine.push(id);
         if (Object.keys(karte).some((rel) => rel.startsWith(`worlds/${id}/`) && /\.js$/.test(rel) && STUDIO_DER_WELT.test(karte[rel]))) zahl.werkDerWelt.push(id);
     }
+    // H13 JEDES STUDIO STEHT AUF DER EINEN BÜHNE (huelle8 8.12., Schöpfer 7.12. ≈ 22:20: „sind jetzt alles studios einheitlich … heben
+    // wir alle aufs selbe niveau“): jede Seite worlds/<welt>/index.html erklärt sich mit `AnazhHuelle.studio()` (in ihrer Seite oder
+    // einer ihrer Dateien), und keine lädt eine Engine-Kopie (`…/lib/three*.js`, das r160-UMD) außer der Ratsche — gezählt über JEDE
+    // Welt des Baums, nicht nur die Liste STUDIOS. Ausgenommen beim Namen: die Hülle selbst (sie ist der Kasten) und die fremden
+    // Welten (AUSGENOMMEN, trust sandboxed: kein Code der Welt, ihr Kanal ist das Protokoll). Band: Unity HDRP 17.0 (2024), EIN
+    // globales Volume (die Sonne 100 000 lx), keine Szene trägt eine eigene Sonne. Bis hier lud terrain three r128 mit sechs Lampen,
+    // die Wand sah es nicht: sie zählte nur die acht Namen der Liste.
+    Object.assign(zahl, { erklaert: [], seiten: [] });
+    for (const rel of Object.keys(karte)) {
+        const m = /^worlds\/([^/]+)\/index\.html$/.exec(rel);
+        if (!m || m[1] === "huelle" || AUSGENOMMEN[m[1]]) continue;
+        const id = m[1];
+        zahl.seiten.push(id);
+        if (Object.keys(karte).some((r) => r.startsWith(`worlds/${id}/`) && /\.(js|html)$/.test(r) && STUDIO_DER_WELT.test(karte[r]))) zahl.erklaert.push(id);
+        else rot.push(`H13 ${rel}: das Studio erklärt sich nicht mit AnazhHuelle.studio() — es steht neben der EINEN Bühne (Licht, Uhr, Regler und Zeit der Hülle)`);
+        if (!STUDIOS.includes(id) && ENGINE_FREMD_SRC.test(karte[rel]) && !ENGINE_RATSCHE[id])
+            rot.push(`H13 ${rel}: lädt eine Engine-Kopie (${ENGINE_FREMD_SRC.exec(karte[rel])[0].replace(/^.*src\s*=\s*["']/i, "")}) statt der EINEN der Welt (${ENGINE_EINE}, r184)`);
+    }
     // H5 — das Ziel-Bild je Welt, gebacken an den Quellen von heute
     let K = null;
     try {
@@ -326,7 +346,7 @@ function selbsttest() {
         ["H1 ein Werkstatt-Schieber von Hand im Stamm (das Werkstatt-Modul)", stammLib.dateiVon(ROOT, REGLER_GLIED), /(_workshopRenderStudioParams\([^)]*\) \{)/, '$1\n        const _t = document.createElement("input");\n        _t.type = "range";', new RegExp(`^H1 ${stammLib.dateiVon(ROOT, REGLER_GLIED)}:\\d+ .*: ein Hand-Regler`)],
         ["H2 eine eigene ready in der schmiede", "worlds/schmiede/schmiede.js", "AnazhHuelle.bruecke(", 'window.parent.postMessage({ type: "ready", world: "schmiede" }, "*");\nAnazhHuelle.bruecke(', /^H2 worlds\/schmiede\/schmiede\.js:\d+ .*: eine eigene ready/],
         ["H2 der Element-Adapter in der klang (op[0] je Element)", "worlds/klang/klang.js", "AnazhHuelle.bruecke(", 'var __t = function (op) { return String((op && op[0]) || op || ""); };\nAnazhHuelle.bruecke(', /^H2 worlds\/klang\/klang\.js:\d+ .*: Element-Adapter/],
-        ["H1 ein Hand-Regler im Gelände-Studio", GELAENDE, "AnazhHuelle.regler(", 'd.innerHTML = `<input type="range">`;\nAnazhHuelle.regler(', /^H1 worlds\/gelaende\/studio\.js:\d+ .*: ein Hand-Regler/],
+        ["H1 ein Hand-Regler im Gelände-Studio", GELAENDE, "AnazhHuelle.studio(", 'd.innerHTML = `<input type="range">`;\nAnazhHuelle.studio(', /^H1 worlds\/gelaende\/studio\.js:\d+ .*: ein Hand-Regler/],
         ["H2 eine eigene ready im terrain-Labor", "worlds/terrain/phytogenesis.js", "AnazhHuelle.bruecke(", 'foundryPost({ type: "ready", world: "terrain" });\nAnazhHuelle.bruecke(', /^H2 worlds\/terrain\/phytogenesis\.js:\d+ .*: eine eigene ready/],
         ["H11 die schmiede zeichnet an der Bühne der Hülle vorbei (ihr Anschluss bis w28-studio-welt)", "worlds/schmiede/schmiede.js", "BUEHNE.bild(cam);", "if(__weltLicht.buehneZeichnet(BUEHNE.welt,scene,R))R.render(scene,cam);", /^H11 worlds\/schmiede\/schmiede\.js:\d+ .*: ein eigener Bühnen-Anschluss/],
         ["H11 die garage baut ihren Renderer selbst", "worlds/garage/garage.js", "const R=BUEHNE.renderer;", "const R=new THREE.WebGPURenderer({antialias:true});", /^H11 worlds\/garage\/garage\.js:\d+ .*: ein eigener Bühnen-Anschluss/],
@@ -334,6 +354,8 @@ function selbsttest() {
         ["H6 die fachwerk lädt wieder das r128 des Labors (am Text der Seite)", "worlds/fachwerk/index.html", '<script type="importmap">', '<script src="../terrain/lib/three-r128.min.js"></script>\n<script type="importmap">', /^H6 worlds\/fachwerk\/index\.html: lädt eine fremde Engine \(\.\.\/terrain/],
         ["H12 die Tor-Seite schreibt doorAngle 0 in jeden Takt (das Tor steht zu statt in der Fern-Pose)", "worlds/portale/porta.js", "return anteil(t.zf >= 0 ? doorAngle : doorAngleB);", "return (t.zf >= 0 ? doorAngle : doorAngleB) / DOOR_OPEN;",/^H12 worlds\/portale\/porta\.js: ohne Taste stehen die Flügel bei 0 \/ 0 statt in der Ruhe/],
         ["H12 der Flügel-Rückruf verwirft die Ruhe (ruheAnteil bleibt 0)", "worlds/portale/porta.js", "ruheAnteil = ruhe;", "", /^H12 worlds\/portale\/porta\.js: ohne Taste stehen die Flügel bei 0 \/ 0/],
+        ["H13 die flur verliert ihre Erklärung (ein Studio neben der Bühne)", "worlds/flur/flur.js", /AnazhHuelle\.studio\(/g, "AnazhHuelle.studioFort(", /^H13 worlds\/flur\/index\.html: das Studio erklärt sich nicht/],
+        ["H13 das bild lädt wieder das r128 einer Labor-Kopie", "worlds/bild/index.html", /<\/head>/, '<script src="lib/three-r128.min.js"></script>\n</head>', /^H13 worlds\/bild\/index\.html: lädt eine Engine-Kopie \(lib\/three-r128/],
         ["H5 eine Quelle der garage ändert sich, ihr Panorama bleibt (veraltet)", "worlds/garage/garage.js", /$/, "\n/* ein neuer Look */", /^H5 garage: das Panorama ist veraltet/], // ankerfrei: ein Kommentar am Ende der Quelle
         ["H5 eine geteilte Quelle (die Hülle) ändert sich — jede Welt veraltet", "worlds/huelle/huelle.js", "function panorama(", "function panoramaNeu() {}\n    function panorama(", /^H5 skeleton: das Panorama ist veraltet/],
         ["H5 die Version allein macht kein neues Bild (?v= fällt) — die fachwerk bleibt grün", "worlds/fachwerk/index.html", /\?v=[0-9.]+/g, "?v=99.999.9", null, /^H5 fachwerk/],
@@ -593,6 +615,7 @@ hauptLauf(async () => {
     const { rot, zahl, veraltet } = pruefe(baum());
     console.log("Studio-Hülle: H1 Hand-Regler · H2 Brücken-Kopie · H3 Umstieg (Studios: " + STUDIOS.join(", ") + "; Nebenwelten: " + NEBENWELTEN.join(", ") + ")");
     console.log(`  eigene ready-Meldungen: ${zahl.bruecken.length} (${zahl.bruecken.join(", ") || "—"}) + die EINE der Hülle`);
+    console.log(`  EINE Bühne (H13): ${zahl.erklaert.length} von ${zahl.seiten.length} Studio-Seiten erklären sich mit AnazhHuelle.studio() · ausgenommen: die Hülle selbst, ${Object.keys(AUSGENOMMEN).join(", ")} (fremde Welten, trust sandboxed)`);
     console.log(`  EINE Engine (H6): ${zahl.eineEngine.length} von ${STUDIOS.length} Studios (${zahl.eineEngine.join(", ")}) · das Werk der Welt auf der Bühne (AnazhHuelle.studio): ${zahl.werkDerWelt.length} von ${STUDIOS.length} (${zahl.werkDerWelt.join(", ") || "—"})`);
     console.log(`  Ziel-Bild (H5): ${zahl.panorama} von ${zahl.soll} Panoramen an den Quellen von heute (${TOR_ZIELE}), ohne: ${Object.keys(OHNE_PANORAMA).join(", ")}`);
     for (const x of veraltet) console.log("⚠ " + x + " (benannt, sperrt nicht)");
