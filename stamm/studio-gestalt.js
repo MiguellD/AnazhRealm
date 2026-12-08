@@ -1407,6 +1407,34 @@ class AnazhRealm_studio_gestalt {
         }
         return lod;
     }
+    // DER NERV DER KARTE (baum3, leben.pflanzen.arten#2 — die ferne Stufe trägt die Gestalt ihres Baums): wo der Flatten einem Baum
+    // seine Karte reicht, prüft er O(1), ob sie die Zelle SEINER Gestalt ist (Art, Gestalt des Orts, Prägung/Altersform — Stamm
+    // `_foundryKartenKey`, nie das Detail am Bild `__d`, das nur die 3D-Stufen gießen). Trifft die Zelle, kostet er einen Map-Griff;
+    // sonst urteilt der Kern (phyto `karteTraegtGestalt`) und `_bruchMelden` nennt Baum, Ort, beide Schlüssel und das Buch, einmal je
+    // Täter. Schwelle: Gleichheit der Gestalt-Schlüssel (das Gesetz: die Karte ist eine Funktion derselben Gestalt).
+    _karteGestaltNerv(entry, preset, variant, flat) {
+        const at = this._kartenAtlas;
+        if (!at || !flat.leaves) return;
+        const soll = "fimp:" + this._foundryKartenKey(preset, variant, this._artifactStudioOv(entry));
+        const z = at.zellen.get(soll);
+        if (z && z._flat === flat) return;
+        const lf = flat.leaves.find((x) => !x.shadowTwin);
+        let ist = "?";
+        for (const [k, y] of at.zellen)
+            if (y._flat === flat || (lf && y.idx === lf.zelle)) {
+                ist = k;
+                break;
+            }
+        const K = globalThis.__phytoCore;
+        if (!K || typeof K.karteTraegtGestalt !== "function")
+            return AnazhRealm._kernPflichtBruch("phyto:karteTraegtGestalt");
+        const grund = K.karteTraegtGestalt(soll, ist);
+        if (!grund) return;
+        const p = entry.position || entry.wo || { x: NaN, z: NaN };
+        this._bruchMelden(
+            `KARTE OHNE GESTALT (${grund}): ${entry.type || preset} bei ${(+p.x).toFixed(1)},${(+p.z).toFixed(1)} trägt ${ist} statt ${soll} — Buch vegetation (_foundryBuildImpostorFlat)`
+        );
+    }
     // `ohneAuge`: der Guss ohne das Detail am Bild (die Höhen-Stufe des Baums, `_foundryBaumHoehe`: seine Höhe ist die des Kanons)
     _foundryFlattenFor(entry, preset, lodOverride, ohneAuge) {
         const f = this._ensureAssetFoundry();
@@ -1425,7 +1453,11 @@ class AnazhRealm_studio_gestalt {
             // L2 für BÄUME = die Karte des EINEN Bäckers (`_karteWeltBacken`), nie die schwere L2-Geometrie (~15k Verts ×
             // Fernwald = Overdraw); Fels/Kristall/Blume bleiben L2-Geometrie. Der fimp-Key trägt den ov-Hash: ein
             // gestempelter Eintrag zieht seine EIGENE Karte, bis dahin geprägte Geometrie (nie die ungeprägte).
-            if (lod >= 2 && this._foundryPresetIsTree(preset)) return this._foundryBuildImpostorFlat(entry, preset);
+            if (lod >= 2 && this._foundryPresetIsTree(preset)) {
+                const flat = this._foundryBuildImpostorFlat(entry, preset);
+                if (flat) this._karteGestaltNerv(entry, preset, variant, flat);
+                return flat;
+            }
             // DIE EINE STUFEN-KLAMMER (`_foundryDeclaredStage`, Vertrags-Daten `PORTAL_RENDER_CONFIG.lod.kindStages`,
             // live) für JEDE Art, baumartig oder nicht: die GRÖSSTE deklarierte Stufe ≤ der Distanz-Wahl, sonst die
             // kleinste — nie eine Stufe, die das Studio nicht vorsieht. Befund 02.10. (Werkbank, Mess-Wiese): der

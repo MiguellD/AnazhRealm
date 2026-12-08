@@ -1466,6 +1466,111 @@
             zellen: v.length,
         };
     }
+    // DIE SILHOUETTEN-PAARE (baum3, leben.pflanzen.arten#2 „100 Saaten → Wuchsform-Blindtest; Silhouetten-Paare unterscheidbar
+    // ≥ 95 %“): je Gestalt (das Skelett `{segs, leaves}` von `growSkeleton` bzw. foundry `skelettDerGestalt`) ihre Seiten-Ansicht aus
+    // `azimute` Richtungen als Raster n × n, auf ihren Kasten normiert (Höhe bzw. doppelte Halbbreite um die Stamm-Achse, der Fuß
+    // unten) — die Wuchsform, nie die Größe. Ein Paar ist unterscheidbar, wenn es in KEINER Drehung zur Deckung kommt: sein Abstand
+    // ist min über die Azimute k von 1 − IoU(A₀, B_k) (eine gedrehte Kopie ist dieselbe Gestalt) und liegt über `schwelle`.
+    // Quelle: Vision Research 1996 (PubMed 8976999), Unterscheidung des Seitenverhältnisses einer Form 2,7–5,1 % — die Schwelle
+    // nimmt das obere Ende (5 % der Fläche der Vereinigung); Everingham et al. 2010 (PASCAL VOC) zählt IoU ≥ 0,5 als dasselbe Ding.
+    // Die Blätter fallen über `blaetter` in Schritten zusammen, ihre Scheibe wächst um √Schritt (Aggregation statt Ausdünnung, wie
+    // die Stufen: Wahrnehmung ~ n·s²).
+    const SILHOUETTE_PAAR = Object.freeze({ n: 32, azimute: 8, schwelle: 0.05, blaetter: 600 });
+    function silhouetteMaske(nodes, azimut, n, blattMass) {
+        const N = n || SILHOUETTE_PAAR.n,
+            c = Math.cos(azimut),
+            s = Math.sin(azimut),
+            g = new Uint8Array(N * N);
+        let y0 = Infinity,
+            y1 = -Infinity,
+            um = 0;
+        const u = (p) => p[0] * c + p[2] * s;
+        // das Blatt mit dem Kern seines Atlas (der EINE Messer des Schirms, `kronenSchirm`): Halbmaß kern · scale ÷ Blatt-Maß der Stufe
+        const L = nodes.leaves,
+            schritt = Math.max(1, Math.ceil(L.length / SILHOUETTE_PAAR.blaetter)),
+            br = (BLATT_ATLAS_BREIT.kern / (blattMass > 0 ? blattMass : 1)) * Math.sqrt(schritt);
+        for (const q of nodes.segs) {
+            y0 = Math.min(y0, q.p0[1], q.p1[1]);
+            y1 = Math.max(y1, q.p0[1], q.p1[1]);
+            um = Math.max(um, Math.abs(u(q.p0)) + q.r0, Math.abs(u(q.p1)) + q.r1);
+        }
+        for (let i = 0; i < L.length; i += schritt) {
+            const l = L[i];
+            y0 = Math.min(y0, l.pos[1]);
+            y1 = Math.max(y1, l.pos[1] + l.scale * br);
+            um = Math.max(um, Math.abs(u(l.pos)) + l.scale * br);
+        }
+        const H = Math.max(y1 - y0, 2 * um, 1e-6),
+            px = N / H;
+        const scheibe = (x, y, r) => {
+            const cx = x * px + N / 2,
+                cy = (y - y0) * px,
+                R = Math.max(0.5, r * px);
+            for (let j = Math.max(0, Math.floor(cy - R)); j <= Math.min(N - 1, Math.ceil(cy + R)); j++)
+                for (let i = Math.max(0, Math.floor(cx - R)); i <= Math.min(N - 1, Math.ceil(cx + R)); i++)
+                    if ((i + 0.5 - cx) ** 2 + (j + 0.5 - cy) ** 2 <= R * R) g[j * N + i] = 1;
+        };
+        for (const q of nodes.segs) {
+            const [a, b] = [u(q.p0), u(q.p1)];
+            const k = Math.max(1, Math.ceil(Math.hypot(b - a, q.p1[1] - q.p0[1]) * px));
+            for (let t = 0; t <= k; t++)
+                scheibe(a + ((b - a) * t) / k, q.p0[1] + ((q.p1[1] - q.p0[1]) * t) / k, q.r0 + ((q.r1 - q.r0) * t) / k);
+        }
+        for (let i = 0; i < L.length; i += schritt) scheibe(u(L[i].pos), L[i].pos[1], L[i].scale * br);
+        return g;
+    }
+    // die Masken einer Gestalt aus allen Azimuten (Leser: `silhouettenPaare`)
+    function silhouetteMasken(nodes, n, blattMass) {
+        const A = SILHOUETTE_PAAR.azimute,
+            out = [];
+        for (let k = 0; k < A; k++) out.push(silhouetteMaske(nodes, (k * 2 * Math.PI) / A, n, blattMass));
+        return out;
+    }
+    // 1 − IoU zweier Masken (0 = deckungsgleich)
+    function silhouetteAbstand(a, b) {
+        let schnitt = 0,
+            vereint = 0;
+        for (let i = 0; i < a.length; i++) {
+            if (a[i] && b[i]) schnitt++;
+            if (a[i] || b[i]) vereint++;
+        }
+        return vereint ? 1 - schnitt / vereint : 0;
+    }
+    // DER BLINDTEST: `liste` = je Gestalt ihre Masken (`silhouetteMasken`), `gleich` (optional) = je Gestalt ein Schlüssel ihrer Form
+    // (zwei gleiche Schlüssel sind ein Klon, ohne Rechnung). → { paare, unterscheidbar, pct, naechstes: [i, j, abstand] }
+    function silhouettenPaare(liste, schwelle, gleich) {
+        const S = schwelle > 0 ? schwelle : SILHOUETTE_PAAR.schwelle;
+        let paare = 0,
+            unterscheidbar = 0,
+            naechstes = null;
+        for (let i = 0; i < liste.length; i++)
+            for (let j = i + 1; j < liste.length; j++) {
+                paare++;
+                let d = 0;
+                if (!gleich || gleich[i] !== gleich[j]) {
+                    d = Infinity;
+                    for (const b of liste[j]) d = Math.min(d, silhouetteAbstand(liste[i][0], b));
+                }
+                if (d > S) unterscheidbar++;
+                if (!naechstes || d < naechstes[2]) naechstes = [i, j, +d.toFixed(4)];
+            }
+        return { paare, unterscheidbar, pct: paare ? +((100 * unterscheidbar) / paare).toFixed(1) : 100, naechstes };
+    }
+    // DER NERV DER KARTE (baum3, das Gesetz der Wuchsform in jeder Stufe): trägt die Karte die Gestalt ihres Baums? `soll` = der
+    // Karten-Schlüssel aus Art, Gestalt und Prägung des Baums (Stamm `_foundryKartenKey`), `ist` = der Schlüssel der Zelle, die ihm
+    // gegeben wurde. Die Zahl des Tauschs (`|t<n>`) und das Präfix `fimp:` sind kein Teil der Gestalt. → null (trägt sie) oder der
+    // Grund: "art" · "gestalt" · "praegung" (die Altersform/der Stempel fehlt oder ist ein anderer).
+    function karteTraegtGestalt(soll, ist) {
+        const teile = (k) =>
+            String(k)
+                .replace(/^(fimp:)+/, "")
+                .replace(/\|t\d+$/, "")
+                .split("|");
+        const [a, b] = [teile(soll), teile(ist)];
+        if (a[0] !== b[0]) return "art";
+        if (a[1] !== b[1]) return "gestalt";
+        return (a[2] || "") === (b[2] || "") ? null : "praegung";
+    }
     // Der Farb-Wurf eines Paletten-Hex im HSL-Raum — die Arithmetik von three r128 `Color.setHex · offsetHSL · getHex`
     // (der Foundry-Worker rechnete sie über THREE): rein, renderer-frei, byte-gleich.
     function hexOffsetHSL(hex, dh, ds, dl) {
@@ -1988,6 +2093,12 @@
         bahnAmBild: bahnAmBild, // wuchs1 — die Bahn eines Strangs mit 1 px Versatz (Douglas-Peucker)
         verschachtelung: verschachtelung, // wuchs1 — Kennwert: Anteil des kleinen Wuchses im großen an derselben Stelle
         sprungPx: sprungPx, // wuchs1 — Kennwert: der Versatz der Silhouette am Wechsel in px
+        SILHOUETTE_PAAR: SILHOUETTE_PAAR, // baum3 — arten#2: Raster, Azimute, Schwelle des Blindtests
+        silhouetteMaske: silhouetteMaske,
+        silhouetteMasken: silhouetteMasken,
+        silhouetteAbstand: silhouetteAbstand,
+        silhouettenPaare: silhouettenPaare, // baum3 — arten#2: der Anteil unterscheidbarer Paare (drehungsfrei)
+        karteTraegtGestalt: karteTraegtGestalt, // baum3 — der Nerv der Karte: Art, Gestalt, Prägung ihres Baums
         hexOffsetHSL: hexOffsetHSL, // K24 — der Farb-Wurf im HSL-Raum (r128-Arithmetik, renderer-frei)
         bakeLeafAtlasCanvas: bakeLeafAtlasCanvas,
         bakeLeafAtlasBild: bakeLeafAtlasBild, // das Textur-Bild des EINEN Atlas: blutend, Zell-Mittel gleich, deckungstreue Mips, `wert`

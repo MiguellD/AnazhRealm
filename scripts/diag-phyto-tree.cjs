@@ -703,4 +703,52 @@ self.postMessage = (m) => (self.__post = m);
     ok("Kasse im Faden Selbsttest: die Kasse, die die Quelle hält, fällt an wald und kamm", /wald: die Kasse hält/.test(M) && /kamm: die Kasse hält/.test(M), M || "die Mutante blieb grün"); // prettier-ignore
 }
 
+// `--silhouetten` fährt nur diesen Block (der Blindtest allein, ohne die übrigen Wände)
+// DIE SILHOUETTEN-PAARE (baum3, Karte 2 leben.pflanzen.arten#2 „100 Saaten → Wuchsform-Blindtest; Silhouetten-Paare unterscheidbar
+// ≥ 95 %“): je Baum- und Strauch-Art 100 Saaten, je Saat das Skelett der Fern-Stufe (foundry `skelettDerGestalt`, Stufe 2 — die
+// Gestalt, aus der die Karte backt), die Seiten-Ansicht aus 8 Azimuten (phyto `silhouetteMasken`), der Blindtest drehungsfrei
+// (`silhouettenPaare`, Schwelle 1 − IoU > 5 %). GESETZ: die Saat selbst ist die Gestalt. WELT: die Saat wählt ihre Gestalt über die
+// Bestand-Gestalten der Art und ihren Solitär (Stamm `_foundryVariantFor` mit der Zahl `_solitaerVon`, wie der Wirt sie bedient) —
+// zwei gleiche Gestalten sind ein Klon. Der Nerv der Karte (`karteTraegtGestalt`) provoziert: der ov-Baum auf der Karte ohne seine
+// Prägung feuert, dieselbe Gestalt mit der Zahl eines Tauschs schweigt.
+{
+    const A = stammLib.ladeKlasse(ROOT).AnazhRealm;
+    const C = hsb.__phytoCore;
+    const nerv = [C.karteTraegtGestalt("fimp:eiche|3|ov:23ad9926.15", "fimp:eiche|3"), C.karteTraegtGestalt("fimp:eiche|3|ov:23ad9926.15", "fimp:eiche|3|ov:23ad9926.15|t4"), C.karteTraegtGestalt("fimp:eiche|3", "fimp:eiche|1")]; // prettier-ignore
+    ok("Nerv der Karte Selbsttest: ov-Baum auf der Karte ohne Prägung feuert, die Zahl des Tauschs schweigt, die fremde Gestalt feuert", nerv[0] === "praegung" && nerv[1] === null && nerv[2] === "gestalt", JSON.stringify(nerv)); // prettier-ignore
+}
+if (process.argv.includes("--silhouetten")) {
+    const A = stammLib.ladeKlasse(ROOT).AnazhRealm;
+    const t0 = Date.now();
+    const V = A.prototype._foundryVariantFor;
+    const G = vm.runInContext("PORTAL_RENDER_CONFIG.lod.budget.gestalten", hsb);
+    const arten = vm.runInContext("Object.entries(PRESETS).filter(([, p]) => p.kind === 'tree' || p.kind === 'shrub').map(([id]) => id)", hsb); // prettier-ignore
+    hsb.__silArgs = { n: 100 };
+    const je = {};
+    let [pg, ug, pw, uw] = [0, 0, 0, 0];
+    for (const id of arten) {
+        const v = Number.isInteger(G[id]) && G[id] >= 1 ? G[id] : G["*"];
+        const T = A._solitaerVon(id, v) || v;
+        const welt = [];
+        for (let s = 1; s <= 100; s++) welt.push(V.call({}, s, id, T));
+        hsb.__silArgs = { id, welt };
+        const r = vm.runInContext(
+            `(function () {
+                const a = self.__silArgs, C = self.__phytoCore, M = new Map();
+                const m = (s) => M.get(s) || (M.set(s, ((k) => C.silhouetteMasken(k.nodes, 0, k.P._ls))(skelettDerGestalt(a.id, s, 2))), M.get(s));
+                const gesetz = [];
+                for (let s = 1; s <= 100; s++) gesetz.push(m(s));
+                return { gesetz: C.silhouettenPaare(gesetz), welt: C.silhouettenPaare(a.welt.map(m), 0, a.welt) };
+            })()`,
+            hsb
+        );
+        je[id] = { gesetz: r.gesetz.pct, welt: r.welt.pct, formen: T, naechstes: r.gesetz.naechstes };
+        [pg, ug, pw, uw] = [pg + r.gesetz.paare, ug + r.gesetz.unterscheidbar, pw + r.welt.paare, uw + r.welt.unterscheidbar];
+    }
+    const [gP, wP] = [+((100 * ug) / pg).toFixed(1), +((100 * uw) / pw).toFixed(1)];
+    console.log(`      SILHOUETTEN je Art (Gesetz % · Welt % · Formen der Welt): ${Object.entries(je).map(([k, x]) => `${k} ${x.gesetz} · ${x.welt} · ${x.formen}`).join(" | ")} — ${((Date.now() - t0) / 1000).toFixed(1)} s`); // prettier-ignore
+    console.log(`      SILHOUETTEN gesamt: Gesetz ${gP} % · Welt ${wP} % unterscheidbar (Soll ≥ 95 %, Karte 2 leben.pflanzen.arten#2)`);
+    ok("Silhouetten-Paare: das Gesetz der Wuchsform trägt 100 Saaten je Art unterscheidbar (≥ 95 %)", gP >= 95, `Gesetz ${gP} % · Welt ${wP} %`); // prettier-ignore
+}
+
 wandEnde(errs, "PHYTO-KERN: der Wuchs trägt die Gesetze, Main + Worker aus EINER Quelle (Gesetz #0).");
