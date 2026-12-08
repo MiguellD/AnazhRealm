@@ -2,36 +2,38 @@
  "leiter": "mensch.geist.tag",
  "sprosse": 2,
  "sha": "d879ecb1de138fadeb554c0400477db295dfd178",
- "datum": "2026-12-08T09:24:56.504Z",
+ "datum": "2026-12-08T09:36:50.371Z",
  "soll": "7 Tage: Akte je Stunde gegen ATUS-Profil ≤ 20 % je Hauptkategorie",
  "geraete": [
   {
    "geraet": "Radeon 890M",
    "richter": {
-    "wert": "ROT mensch.geist.tag S2: akte_stunde_atus_profil_pct 32.97 (≤ 20) · am Ort 4209202968 · das Soll des Buchs reißt: akte_stunde_atus_profil_pct 32.97 % (≤ 20) · Akt 2452 werk33",
+    "wert": "ROT mensch.geist.tag S2: akte_stunde_atus_profil_pct 82.61 (≤ 20) · am Ort 594043044 · das Soll des Buchs reißt: akte_stunde_atus_profil_pct 82.61 % (≤ 20)",
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: Akt 900271 folge · lesen · Akt 900265 folge · lesen",
+    "fehlt": "Welt steht nicht (offen: foundry 1, spielZeit 79 s)",
     "fenster": {
-     "bild_p95_ms": 20.78,
-     "bild_max_ms": 49.86,
-     "bilder": 4076,
+     "bild_p95_ms": 87.77,
+     "bild_max_ms": 1993.99,
+     "bilder": 1358,
      "sekunden": 60,
      "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: foundry 1, spielZeit 79 s)",
      "brach": [
-      "Akt 900271 folge · lesen",
-      "Akt 900265 folge · lesen"
+      "Welt steht nicht (offen: foundry 1, spielZeit 79 s)",
+      "Akt 900001 folge · lesen",
+      "Akt 2460 folge · eval"
      ],
-     "vram_mb": 299.3,
-     "heap_mb": 751
+     "vram_mb": 285.7,
+     "heap_mb": 880.2
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.geist.tag.2.d879ecb1-radeon-ef73a1c6-h00.json"
+   "mensch.geist.tag.2.d879ecb1-radeon-a2884085-h12.json"
   ],
   "koepfe": [
    "d879ecb1de138fadeb554c0400477db295dfd178"
@@ -48,11 +50,11 @@
   "raum": "ort",
   "schlechtester": {
    "akte_stunde_atus_profil_pct": {
-    "wert": 43.1,
-    "ort": "1939795180"
+    "wert": 82.61,
+    "ort": "594043044"
    }
   },
-  "akten": 677,
+  "akten": 856,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

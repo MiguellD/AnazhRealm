@@ -2,7 +2,7 @@
  "leiter": "erleben.bild.kamera",
  "sprosse": 1,
  "sha": "d879ecb1de138fadeb554c0400477db295dfd178",
- "datum": "2026-12-08T09:30:16.939Z",
+ "datum": "2026-12-08T09:32:23.945Z",
  "soll": "20 Standbilder aus freier Lage: Bild ganz (Lücke ≤ 2 %), Schärfe und Licht wie im Spiel",
  "geraete": [
   {
@@ -12,30 +12,25 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "Welt steht nicht (offen: chunks 5, spiegel 16, auge 4, spielZeit 12944 s)",
+    "fehlt": "das Fenster brach: Akt 900358 folge · lesen",
     "fenster": {
-     "bild_p95_ms": 23.72,
-     "bild_max_ms": 579.54,
-     "bilder": 3523,
+     "bild_p95_ms": 27.48,
+     "bild_max_ms": 72.11,
+     "bilder": 3072,
      "sekunden": 60,
      "sauber": false,
-     "stehtNicht": "Welt steht nicht (offen: chunks 5, spiegel 16, auge 4, spielZeit 12944 s)",
      "brach": [
-      "Welt steht nicht (offen: chunks 5, spiegel 16, auge 4, spielZeit 12944 s)",
-      "Akt 2459 meister · umstellen",
-      "Akt 900336 folge · lesen",
-      "Akt 900333 buch · lesen",
-      "Akt 900326 folge · lesen"
+      "Akt 900358 folge · lesen"
      ],
-     "vram_mb": 311.9,
-     "heap_mb": 800.2
+     "vram_mb": 316.7,
+     "heap_mb": 793.5
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "erleben.bild.kamera.1.d879ecb1-radeon-135f8e1a-h00.json"
+   "erleben.bild.kamera.1.d879ecb1-radeon-135f8e1a-h03.json"
   ],
   "koepfe": [
    "d879ecb1de138fadeb554c0400477db295dfd178"
@@ -83,7 +78,7 @@
     "ort": "anazh-realm-seed"
    }
   },
-  "akten": 65,
+  "akten": 66,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

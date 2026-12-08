@@ -2,56 +2,58 @@
  "leiter": "leben.evolution.zivilisation",
  "sprosse": 2,
  "sha": "d879ecb1de138fadeb554c0400477db295dfd178",
- "datum": "2026-12-08T09:27:36.650Z",
+ "datum": "2026-12-08T09:34:46.273Z",
  "soll": "Gruppengröße steigt mit Räuberdichte über 100 Saaten",
  "geraete": [
   {
    "geraet": "GTX 1060",
    "richter": {
-    "wert": "ROT leben.evolution.zivilisation S2: gruppe_raeuber_rho 0 (> 0) · gruppe_raeuber_p 1 (≤ 0.05) · am Ort saat anazh-realm-seed · das Soll des Buchs reißt: gruppe_raeuber_rho 0 zahl (> 0) · das Soll des Buchs reißt: gruppe_raeuber_p 1 zahl (≤ 0.05)",
+    "wert": "ROT leben.evolution.zivilisation S2: gruppe_raeuber_rho -0.31 (> 0) · gruppe_raeuber_p 0.55 (≤ 0.05) · am Ort saat anazh-realm-seed · das Soll des Buchs reißt: gruppe_raeuber_rho -0.31 zahl (> 0) · das Soll des Buchs reißt: gruppe_raeuber_p 0.55 zahl (≤ 0.05)",
     "urteil": "ROT"
    },
    "preis": {
-    "bild_p95_ms": 28.18,
-    "bild_max_ms": 66.66,
-    "bilder": 2786,
-    "sekunden": 60,
-    "vram_mb": 304.4,
-    "heap_mb": 1489,
+    "fehlt": "das Fenster brach: Akt 867 meister · schirm",
     "fenster": {
-     "sauber": true
-    },
-    "quelle": "passiv: der Bild-Zeit-Ring der Welt (60 s, kein Akt, kein Tausch, kein Neu-Laden im Fenster), VRAM und Heap ohne GC — EIN Lese-Akt"
+     "bild_p95_ms": 31.39,
+     "bild_max_ms": 1230.91,
+     "bilder": 2552,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 867 meister · schirm"
+     ],
+     "vram_mb": 306.2,
+     "heap_mb": 1478
+    }
    }
   },
   {
    "geraet": "Radeon 890M",
    "richter": {
-    "wert": "ROT leben.evolution.zivilisation S2: gruppe_raeuber_rho -0.94 (> 0) · gruppe_raeuber_p 0.06 (≤ 0.05) · am Ort saat anazh-realm-seed · das Soll des Buchs reißt: gruppe_raeuber_rho -0.94 zahl (> 0) · das Soll des Buchs reißt: gruppe_raeuber_p 0.06 zahl (≤ 0.05) · Akt 2439 werk33",
+    "wert": "ROT leben.evolution.zivilisation S2: gruppe_raeuber_rho 0.25 (> 0) · gruppe_raeuber_p 0.49 (≤ 0.05) · am Ort saat anazh-realm-seed · das Soll des Buchs reißt: gruppe_raeuber_p 0.49 zahl (≤ 0.05) · Akt 2439 werk33",
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: Akt 900271 folge · lesen · Akt 900265 folge · lesen",
+    "fehlt": "das Fenster brach: Akt 900358 folge · lesen",
     "fenster": {
-     "bild_p95_ms": 20.78,
-     "bild_max_ms": 49.86,
-     "bilder": 4076,
+     "bild_p95_ms": 27.48,
+     "bild_max_ms": 72.11,
+     "bilder": 3072,
      "sekunden": 60,
      "sauber": false,
      "brach": [
-      "Akt 900271 folge · lesen",
-      "Akt 900265 folge · lesen"
+      "Akt 900358 folge · lesen"
      ],
-     "vram_mb": 299.3,
-     "heap_mb": 751
+     "vram_mb": 316.7,
+     "heap_mb": 793.5
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "leben.evolution.zivilisation.2.d879ecb1-gtx-4a1c4cee-h09.json",
-   "leben.evolution.zivilisation.2.d879ecb1-radeon-4a1c4cee-h00.json"
+   "leben.evolution.zivilisation.2.d879ecb1-gtx-4a1c4cee-h12.json",
+   "leben.evolution.zivilisation.2.d879ecb1-radeon-4a1c4cee-h03.json"
   ],
   "koepfe": [
    "d879ecb1de138fadeb554c0400477db295dfd178"
@@ -71,7 +73,7 @@
     "ort": "anazh-realm-seed"
    }
   },
-  "akten": 453,
+  "akten": 455,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
