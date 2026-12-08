@@ -1,0 +1,69 @@
+{
+ "leiter": "leben.tiere.bewegung",
+ "sprosse": 2,
+ "sha": "0b1f4b0f5055a2a638bfed6f9d506d1341836a76",
+ "gelandet": true,
+ "datum": "2026-12-08T00:18:54.412Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "bestand 1,-1",
+  "saat": "anazh-realm-seed",
+  "stunde": "19:59",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "strouhal_min": 0.47,
+   "strouhal_max": 1.03,
+   "fussfall_tastgrad_gehen_min": 1
+  },
+  "soll": [
+   {
+    "wort": "strouhal_min",
+    "richtung": "≥",
+    "soll": 0.2,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "strouhal_max",
+    "richtung": "≤",
+    "soll": 0.4,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "fussfall_tastgrad_gehen_min",
+    "richtung": "≥",
+    "soll": 0.5,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "9ed944c44843",
+  "wort": "plan/worte.json",
+  "wo": "bestand 1,-1",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "stunde": 18,
+  "orte": 2,
+  "zeile": "ROT leben.tiere.bewegung S2: strouhal_min 0.47 (≥ 0.2) · strouhal_max 1.03 (≤ 0.4) · fussfall_tastgrad_gehen_min 1 (≥ 0.5) · am Ort bestand 1,-1 · das Soll des Buchs reißt: strouhal_max 1.03 zahl (≤ 0.4)",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 900354 buch · lesen · Akt 900349 folge · lesen",
+  "fenster": {
+   "bild_p95_ms": 31.17,
+   "bild_max_ms": 371.7,
+   "bilder": 3592,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 900354 buch · lesen",
+    "Akt 900349 folge · lesen"
+   ],
+   "vram_mb": 203.7,
+   "heap_mb": 641.3
+  }
+ }
+}
