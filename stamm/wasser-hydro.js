@@ -499,6 +499,57 @@ class AnazhRealm_wasser_hydro {
         this._gezeitOrte.set(key, neu);
         return neu;
     }
+    // DER ABSTAND ZUM MEER (patina7, same.physik.reaktion#3 — das Klima des Orts am Werk: der Stoff liest `kuesteM`, schmiede-core
+    // `klimaStoff`, das Chlorid fällt vom Meer weg) an (x, z) in Metern: die Entfernung zur nächsten Zelle des Ozeans der Region
+    // (gelaende-core `hydroRegion`, `waterKind` 1 — ein See trägt kein Salz). Das Feld ist das GEDÄCHTNIS einer Funktion der
+    // Region: eine Abstands-Transformation (Fase, 8 Nachbarn, Gewicht Zelle und Zelle·√2: höchstens 8 % über dem wahren Abstand)
+    // über ihr Wasser-Feld, gemerkt am Feld selbst (`waterKind`; eine neu gerechnete Region ist ein neues Feld, das alte fällt
+    // mit ihr). Ohne Ozean in der Region Infinity: das Meer liegt weiter als ihre Kante (2 048 m) — jenseits von 2 km trägt die
+    // Luft kein Meer-Chlorid über S0 (Chico, de la Fuente, Díaz, Simancas, Morcillo 2017, Materials 10(6) 601: die Stationen
+    // unter 2 km vom Ufer tragen Cl > 3 mg/m²·d). null: die Region rechnet noch, oder die Stelle liegt jenseits jeder
+    // gerechneten Region (dort ist das Meer der Default-Körper, sein Ufer unbekannt). Leser: `_ortKlimaAm` (der Wagen an seinem Platz).
+    _meerAbstandAt(x, z) {
+        const h = globalThis.__gelaendeCore.hydroRegion(this._gelaende(), x, z);
+        if (!(h && h.ready && h.water && h.water.waterKind)) return null;
+        const ci = Math.floor((x - h.originX) / h.cell);
+        const cj = Math.floor((z - h.originZ) / h.cell);
+        if (ci < 0 || cj < 0 || ci >= h.dim || cj >= h.dim) return null;
+        const W = h.water.waterKind;
+        const M = this._meerFelder || (this._meerFelder = new WeakMap());
+        let F = M.get(W);
+        if (!F) M.set(W, (F = AnazhRealm._meerFeld(W, h.dim, h.cell)));
+        return F[ci + cj * h.dim];
+    }
+    static _meerFeld(W, n, d) {
+        const dd = d * Math.SQRT2;
+        const F = new Float32Array(n * n).fill(Infinity);
+        for (let i = 0; i < n * n; i++) if (W[i] === 1) F[i] = 0;
+        for (let j = 0; j < n; j++)
+            for (let i = 0; i < n; i++) {
+                const k = i + j * n;
+                let v = F[k];
+                if (i > 0) v = Math.min(v, F[k - 1] + d);
+                if (j > 0) {
+                    v = Math.min(v, F[k - n] + d);
+                    if (i > 0) v = Math.min(v, F[k - n - 1] + dd);
+                    if (i < n - 1) v = Math.min(v, F[k - n + 1] + dd);
+                }
+                F[k] = v;
+            }
+        for (let j = n - 1; j >= 0; j--)
+            for (let i = n - 1; i >= 0; i--) {
+                const k = i + j * n;
+                let v = F[k];
+                if (i < n - 1) v = Math.min(v, F[k + 1] + d);
+                if (j < n - 1) {
+                    v = Math.min(v, F[k + n] + d);
+                    if (i < n - 1) v = Math.min(v, F[k + n + 1] + dd);
+                    if (i > 0) v = Math.min(v, F[k + n - 1] + dd);
+                }
+                F[k] = v;
+            }
+        return F;
+    }
     _pegelMarkeVon(T, cx, cz) {
         if (!T) return "";
         // DIE MERKER TRAGEN DEN STAND DES ERDBAUS (w28-mp-boden): legt ein Ort seinen Erdbau, fallen Marke und Ort (die Region

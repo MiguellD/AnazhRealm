@@ -2478,6 +2478,22 @@ class AnazhRealm_siedlung_ort {
     _siedlungKlima() {
         return globalThis.__gelaendeCore.ortKlima(this._gelaende().ort);
     }
+    // DAS KLIMA AN EINER STELLE (patina7, same.physik.reaktion#3): die EINE Tafel des Orts (`_siedlungKlima`) und was die Stelle
+    // dazugibt — der Abstand zum Meer (`_meerAbstandAt`, auf die Zelle des Felds gerastert; jenseits `MEER_BIS_M` fehlt er: dort
+    // trägt die Luft kein Meer-Chlorid, Chico et al. 2017). Die Tafel, die schmiede-core `klimaStoff` liest. null: das Wasser der
+    // Stelle rechnet noch. Leser: das Alter des Wagens (`_wagenAlterOv`).
+    static get MEER_BIS_M() {
+        return 2000;
+    }
+    // `sicher`: false, solange das Wasser der Stelle rechnet — dann trägt die Tafel den Ort ohne die Küste (der Leser fragt neu).
+    _ortKlimaAm(x, z) {
+        const m = this._meerAbstandAt(x, z);
+        const k = this._siedlungKlima();
+        const r = (v) => Math.round(v * 10) / 10;
+        const t = { winter: r(k.winter), sommer: r(k.sommer), niederschlagMm: Math.round(k.niederschlagMm) };
+        if (m !== null && m <= AnazhRealm.MEER_BIS_M) t.kuesteM = Math.round(m / 16) * 16;
+        return { tafel: Object.freeze(t), sicher: m !== null };
+    }
     _autoSettlementCellInfo(cx, cz) {
         // ZENSUS 17.07. — Existenz/Raster/Größe sind fachwerk-Gesetz (SIEDLUNG); kaltes Buch → keine Zelle.
         const A = AnazhRealm._siedlungGesetz();

@@ -880,7 +880,11 @@ class AnazhRealm_siedlung_satz {
         return { zeit: zeit * entry._nass, nass: nass * entry._nass };
     }
     _werkAlterOv(entry, ov) {
-        const z = this._werkAlterZeile(this._foundryPresetForEntry(entry));
+        const preset = this._foundryPresetForEntry(entry);
+        const f = this._foundry;
+        const rec = preset && f && f.recipes ? f.recipes[preset] : null;
+        if (rec && rec.kind === "vehicle") return this._wagenAlterOv(entry, ov);
+        const z = this._werkAlterZeile(preset);
         if (!z) return ov;
         const A = AnazhRealm.WERK_ALTER;
         const alter = this._werkAlter(entry);
@@ -899,6 +903,38 @@ class AnazhRealm_siedlung_satz {
         // die Lage des Werks reist mit (der Sektor seiner Gier in Achteln): der Kern kennt seine Nordseite, das Moos sitzt dort
         const nord = ((Math.round((entry.rotationY || 0) / (Math.PI / 4)) % 8) + 8) % 8;
         entry._alter = { k, quelle: ov, ov: Object.freeze(Object.assign({}, ov, { verwitterung: w, nord })) };
+        return entry._alter.ov;
+    }
+    // DER WAGEN DER WELT TRÄGT DAS ALTER UND DAS KLIMA SEINES ORTS (patina7, same.physik.reaktion#3) — aus DERSELBEN Funktion wie
+    // das Studio: vehicle-core `alterDerGestalt` aus dem Jahr der Welt (der Tag der Prozesse `_weltTag` × `jahreJeTag`, das Jahr der
+    // Raffung) und der Saat des Wagens (`entry.seed`: jeder Platz trägt seine Folge von Wagen, der Bestand erneuert sich), dazu das
+    // Klima seines Platzes (`_ortKlimaAm` an der Stelle, an der er zuerst gefragt wird — dort steht er, dort lebt sein Blech: Tafel
+    // des Orts und Abstand zum Meer). Beides reist als `alter` und `klima` im Stempel zum Kern (P.alter, P.klima → schmiede-core
+    // `verschleissGruppe`); der Tag-Takt (`_werkeAltern`) vergleicht den Stempel und baut den Wagen, dessen Jahr sprang. Bis hier
+    // lasen die Wagen der Welt das Alter des Gestalt-Samens (vier Gestalten an der OMEN, vier Alter für jeden Wagen) und das Klima
+    // der Heimat — am Meer und in der Wüste dasselbe Blech. Rechnet das Wasser der Stelle noch (eine ferne Kachel), trägt der Stempel
+    // Alter und Tafel des Orts ohne die Küste, ungemerkt: die nächste Frage (der Tag-Takt) liest das Meer, sobald es steht.
+    _wagenAlterOv(entry, ov) {
+        const V = globalThis.__vehicleCore;
+        if (!V || typeof V.alterDerGestalt !== "function")
+            return AnazhRealm._kernPflichtBruch("vehicle:alterDerGestalt");
+        if (ov && Number.isFinite(ov.alter)) return ov; // ein Werk mit eigenem Alter (die Werkstatt, ein Stempel mit Geburt)
+        let klima = entry._wagenKlima;
+        if (klima === undefined) {
+            const K = this._ortKlimaAm(entry.position.x, entry.position.z);
+            klima = K.tafel;
+            if (K.sicher) entry._wagenKlima = klima;
+        }
+        // ein Werk eines Worts (Bau, Satz, KI: `entry.werk`) ist neu an seinem Tag (`entry.geburt`) und altert ab ihm; der Wagen des
+        // Gesetzes (der Verkehr eines Orts) steht im Bestand seines Platzes
+        const J = AnazhRealm.WELT_GESETZ_ERDE.kalender.jahreJeTag;
+        const tag = this._weltTag();
+        const k = entry.werk
+            ? Math.max(0, Math.floor((tag - (entry.geburt || 0)) * J))
+            : V.alterDerGestalt({ jahr: tag * J }, entry.seed >>> 0);
+        const a = entry._alter;
+        if (a && a.k === k && a.quelle === ov && a.klima === klima) return a.ov;
+        entry._alter = { k, quelle: ov, klima, ov: Object.freeze(Object.assign({}, ov, { alter: k, klima })) };
         return entry._alter.ov;
     }
     // DIE STUFE EINES STOFFS im Alter `alter` (`_werkAlter`): die Antwort seiner Zeile (`zeile.alter`, die Stoff-Tafel) —
