@@ -1,0 +1,68 @@
+{
+ "leiter": "leben.tiere.arten",
+ "sprosse": 1,
+ "sha": "fd3a08319204b9718d4d488e926ed930f3a7d72a",
+ "datum": "2026-12-08T13:44:01.674Z",
+ "soll": "Spielgang 1 h an 3 Biomen: ≥ 5 Arten im Bild (Klassen-Maske ≥ 200 px)",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT leben.tiere.arten S1: arten_bild 3 (≥ 5) · biome 3 (≥ 3) · spielstunden 1 (≥ 1) · klassen_maske_px 200 (≥ 200) · am Ort gang -8,-2 · das Soll des Buchs reißt: arten_bild 3 zahl (≥ 5) · Akt 2560 schnee1",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: karten 1, spielZeit 9818 s)",
+    "fenster": {
+     "bild_p95_ms": 68.67,
+     "bild_max_ms": 138.71,
+     "bilder": 1357,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: karten 1, spielZeit 9818 s)",
+     "brach": [
+      "Welt steht nicht (offen: karten 1, spielZeit 9818 s)"
+     ],
+     "vram_mb": 349.1,
+     "heap_mb": 1029.2
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "leben.tiere.arten.1.fd3a0831-radeon-0a3c58fc-h00.json"
+  ],
+  "koepfe": [
+   "fd3a08319204b9718d4d488e926ed930f3a7d72a"
+  ],
+  "richter": "bfa3cf1b2bd4",
+  "orte": [
+   "gang -6,-4",
+   "gang -8,-2",
+   "gang -8,-3"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "arten_bild": {
+    "wert": 3,
+    "ort": "gang -6,-4"
+   },
+   "biome": {
+    "wert": 3,
+    "ort": "gang -6,-4"
+   },
+   "spielstunden": {
+    "wert": 1,
+    "ort": "gang -8,-2"
+   },
+   "klassen_maske_px": {
+    "wert": 200,
+    "ort": "gang -6,-4"
+   }
+  },
+  "akten": 74,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

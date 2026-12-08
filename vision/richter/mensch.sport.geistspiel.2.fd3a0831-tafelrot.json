@@ -1,0 +1,65 @@
+{
+ "leiter": "mensch.sport.geistspiel",
+ "sprosse": 2,
+ "sha": "fd3a08319204b9718d4d488e926ed930f3a7d72a",
+ "datum": "2026-12-08T13:44:21.802Z",
+ "soll": "Elo 800–2 000, Rang ↔ Übung ρ ≥ 0,6",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.sport.geistspiel S2: elo_min 1332.48 (≥ 800) · elo_max 1459.27 (≤ 2000) · rang_uebung_rho 0.58 (≥ 0.6) · am Ort 594043044 · das Soll des Buchs reißt: rang_uebung_rho 0.58 zahl (≥ 0.6)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "das Fenster brach: Akt 900036 folge · lesen · Akt 900032 folge · lesen",
+    "fenster": {
+     "bild_p95_ms": 37.38,
+     "bild_max_ms": 54.33,
+     "bilder": 1846,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900036 folge · lesen",
+      "Akt 900032 folge · lesen"
+     ],
+     "vram_mb": 357.3,
+     "heap_mb": 1786
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.sport.geistspiel.2.fd3a0831-gtx-a2884085-h15.json"
+  ],
+  "koepfe": [
+   "fd3a08319204b9718d4d488e926ed930f3a7d72a"
+  ],
+  "richter": "c4d60e28b721",
+  "orte": [
+   "1496180800",
+   "2124744580",
+   "4014218534",
+   "594043044"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "elo_min": {
+    "wert": 1327.53,
+    "ort": "1496180800"
+   },
+   "elo_max": {
+    "wert": 1492.39,
+    "ort": "1496180800"
+   },
+   "rang_uebung_rho": {
+    "wert": 0.36,
+    "ort": "1496180800"
+   }
+  },
+  "akten": 776,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
