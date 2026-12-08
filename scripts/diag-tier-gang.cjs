@@ -68,7 +68,7 @@ const SCHLUPF = (spur, leib, ab, bein, uhr) => {
 // Im Seiten-Kontext: eine Gattung läuft mit der Froude-Wurzel v̂ (v = v̂·√(g·L), L die Bein-Länge des Gangs), je Takt die
 // Aufsetz-Punkte und die Uhr des Gangs (der Querhang misst am Hang der Welt: gate:kreatur-takt querhang). Stimmung und Zustand
 // (`emotions`, `zustand`) trägt der Leib in die EINE Brücke `_motionProfileName` — die Kreuz-Probe. Mit `satz` geht das Tier
-// im SATZ seiner Gestalt (Meisterkarte Tiere K3, Staffel 2 — jenseits der `KREATUR_SATZ.nahLeiber` Nächsten): je Takt rückt
+// im SATZ seiner Gestalt (Meisterkarte Tiere K3, Staffel 2 — wo das Stufen-Gesetz L1 gibt oder kein Pixel ihn zeigt, `_tierLeibTraegt`): je Takt rückt
 // sein Weg die Phase (`_tierSatzGang`, der Takt von updateCreatures), der Blick des Bilds schreibt Band, Phase und Gewicht in
 // die Instanz (`_tierSatzPlaetze`); gemessen wird, was der Knoten zeichnet (`_gangSatzKnoten`): je Pfote derselbe Aufsetz-Punkt
 // als Ecke ganz an ihrem Knochen (die Vorlage = (Inverse × Bindung)⁻¹ × der Punkt im Gelenk-Raum der Pfote) aus dem

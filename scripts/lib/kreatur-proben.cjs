@@ -1862,7 +1862,7 @@ async function kreaturProben(r, T, opts) {
                         sch.G = await bild(W, Hh, tiere);
                         // DIE KAMERA N (nah): NAH_M vor dem Leittier auf der Linie H → Leittier, NAH_HOEHE über dem Grund, der Blick
                         // auf das Leittier. Das Stufen-Gesetz wählt am Auge N neu, wie der nächste Takt des Spiels an dieser Kamera:
-                        // der Ziegel (Leib oder Feld, `_kzLeib`), der Tier-Satz (`nahLeiber`), der Blick des Bilds (`_ruheImBild`) —
+                        // der Ziegel (Leib oder Feld, `_kzLeib`), der Tier-Satz (`_tierLeibTraegt`), der Blick des Bilds (`_ruheImBild`) —
                         // bis hier galt am Auge N die Wahl von H (die Flucht jenseits ANALOG_NAH_M von H stand als Kapseln vor N).
                         // S1 (≥ 200 px, Kopf unten) zählt N: die Stufe je Tier, wie sie zeichnet; danach wählt H wieder.
                         // (die EINE Wahl am Auge: `_leiberAmAuge`, Ziegel · Satz · Blick des Bilds · Sicht je Leib — derselbe Ruf
@@ -4289,8 +4289,27 @@ async function kreaturProben(r, T, opts) {
                 }
             return { haupt, wurf, leiber, satz, satzW, jeSeele };
         };
+        // NÄHER NIE GRÖBER (nah1 8.12.): ein Tier im Blick, dem das Stufen-Gesetz der Gelenk-Gestalt L0 gibt (diesseits der Grenze
+        // ab · Größe · (1 − h), `_gelenkGrenzen`), zeichnet nie die Grobstufe (den Satz oder den fernen Klon) — gezählt je Tier
+        const nahGrob = (liste = s.creatures) => {
+            const auge = r._lodAuge();
+            const F = r._frustumCache;
+            const z = r._schirm().hoehe;
+            const grob = [];
+            for (const c of liste) {
+                const u = c && c.userData,
+                    g = u && u._gelenk;
+                if (!g || !auge || (F && r._kreaturAusserBlick(c, F, 0))) continue;
+                const d = Math.hypot(c.position.x - auge.x, c.position.z - auge.z);
+                const ab = r._gelenkGrenzen(g, z).grenzen[0].ab * (c.scale.x || 1);
+                if (d < ab * (1 - g.hyst) && (u._satz || g.istFern)) grob.push(`${u.soul} ${d.toFixed(1)} m`);
+            }
+            return grob;
+        };
         // Täter (Selbsttest): die Menge als Leib (keine Satz-Wahl)
         if (taeter === "tiersatz-kopf") decke("_tierSatzWahl", () => () => null);
+        // · die Reihe statt des Gesetzes: kein Tier trägt nach seiner Stufe den Leib (wie die feste Zahl der Bedeutendsten, die fiel)
+        if (taeter === "tiersatz-reihe") decke("_tierLeibTraegt", () => () => false);
         // · das Auge trägt jedes Satz-Tier (kein Blick) · der Takt schreibt jeden Platz, ob sich etwas rührte oder nicht
         if (taeter === "tiersatz-blick") decke("_kreaturAusserBlick", () => () => false);
         if (taeter === "tiersatz-schreiben") decke("_tierSatzStempel", () => () => true);
@@ -4343,6 +4362,7 @@ async function kreaturProben(r, T, opts) {
         ring(40, 30, 55, 101, -1);
         laufen(240);
         const B50 = befehle();
+        const grob50 = nahGrob();
         // DIE ZEHN ALLEIN IM SELBEN MOMENT (samen-tier-leser 21.11.): die 40 gehen, zwei Takte wählen die Leiber neu, dann zählen
         // die 10 — und die 40 kommen wieder (dieselben Plätze, 240 Takte), für die Proben dahinter. Bis hier zählten die 10 VOR den
         // 40, vier Sekunden früher: mit den Losen des Samen-Baums flohen zwei Füchse der 10 vor den Wölfen unter ihnen (5,8 m/s,
@@ -4418,7 +4438,7 @@ async function kreaturProben(r, T, opts) {
                 ].reduce((n, a) => n + a.byteLength, 0),
             }));
         // DIE SICHT-KOPIEN (dieselbe Klasse): 8 Kopien eines Mitspielers im Ring 20–40 m stehen in der Menge — als Leib zeichnen
-        // höchstens die `nahLeiber` Nächsten aller Tiere, eigene und Kopien zusammen
+        // die Kopien nach demselben Gesetz wie die eigenen Tiere (`_tierLeibTraegt`: im Blick und diesseits der Grenze ein Leib)
         const remote = s.p2p.remoteCreatures;
         restore.push(() => {
             for (const [key, rc] of remote) if (rc.peerId === "linse-satz") r._disposeRemoteCreature(key, rc);
@@ -4442,11 +4462,12 @@ async function kreaturProben(r, T, opts) {
             (rc) => rc.peerId === "linse-satz" && rc.mesh.userData._satz
         ).length;
         const eigenLeib = befehle().leiber;
+        const kopieGrob = nahGrob([...remote.values()].filter((rc) => rc.peerId === "linse-satz").map((rc) => rc.mesh));
         return {
-            kopie: { leib: kopieLeib, satz: kopieSatz, eigenLeib },
+            kopie: { leib: kopieLeib, satz: kopieSatz, eigenLeib, grob: kopieGrob },
             b10: B10,
             b50: B50,
-            nahLeiber: A.KREATUR_SATZ ? A.KREATUR_SATZ.nahLeiber : null,
+            grob50,
             senken: saetze().length,
             ruhe,
             blick,
@@ -4502,8 +4523,8 @@ function urteil(name, z) {
             `Befehle der Tiere hängen an der Kopfzahl: 10 Tiere ${z.b10.haupt} Bild + ${z.b10.wurf} Wurf (Satz ${z.b10.satz} + ${z.b10.satzW}), 50 Tiere ${z.b50.haupt} + ${z.b50.wurf} (${z.b50.satz} + ${z.b50.satzW}) (Soll: die Leiber gleich, je Senke höchstens ein Befehl — ${z.senken} Senken)`
         );
         soll(
-            z.nahLeiber != null && z.b50.leiber <= z.nahLeiber,
-            `${z.b50.leiber} von 50 Tieren als Leib gezeichnet (Soll ≤ nahLeiber ${z.nahLeiber})`
+            Array.isArray(z.grob50) && z.grob50.length === 0,
+            `näher gröber: ${(z.grob50 || []).length} Tiere im Blick diesseits der Grenze ihrer Grobstufe zeichnen L1 (${(z.grob50 || []).slice(0, 4).join(", ")}) — Soll 0`
         );
         const Rh = z.ruhe;
         soll(
@@ -4518,8 +4539,8 @@ function urteil(name, z) {
         soll(B.fehlt === 0, `dem Auge fehlen ${B.fehlt} von ${B.imBlick} Satz-Tieren im Blick (Soll 0)`);
         const Kp = z.kopie;
         soll(
-            Kp.satz >= 4 && Kp.leib + Kp.eigenLeib <= z.nahLeiber,
-            `die Sicht-Kopien zeichnen als Leib: ${Kp.leib} von 8 Kopien als Leib, ${Kp.satz} im Satz, dazu ${Kp.eigenLeib} eigene Leiber (Soll ≥ 4 im Satz, Leiber zusammen ≤ nahLeiber ${z.nahLeiber})`
+            Kp.satz >= 4 && Array.isArray(Kp.grob) && Kp.grob.length === 0,
+            `die Sicht-Kopien zeichnen als Leib: ${Kp.leib} von 8 Kopien als Leib, ${Kp.satz} im Satz, dazu ${Kp.eigenLeib} eigene Leiber, näher gröber ${(Kp.grob || []).length} (Soll ≥ 4 im Satz, 0 Kopien im Blick diesseits ihrer Grenze als L1)`
         );
         const P = z.puffer || [];
         soll(
@@ -5150,6 +5171,7 @@ const TAETER = {
     todlage: [["todlage-takt", /der Tod rechnet seine Lage im Takt: [1-9]/]],
     tiersatz: [
         ["tiersatz-kopf", /hängen an der Kopfzahl/],
+        ["tiersatz-reihe", /näher gröber: [1-9]/],
         ["tiersatz-blick", /Satz außer Blick/],
         ["tiersatz-schreiben", /schreibt ohne Änderung/],
         ["tiersatz-kopie", /Sicht-Kopien zeichnen als Leib/],

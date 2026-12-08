@@ -3369,10 +3369,12 @@ class AnazhRealm_kreatur_leben {
 
     // ═══ DER TIER-SATZ (profiband.K1 „Sturm mit 50 Tieren“: jedes Tier im Nah-Kreis war ein Leib — L0 8, L1 5 Draws je Tier
     // in Bild und Kaskade; an der GTX bei 50 Tieren +42 / +25 Befehle, Render 6,0 → 11,4–13,0 ms) ═══
-    // Im Nah-Kreis (`_kreaturNah`) leben die `KREATUR_SATZ.nahLeiber` Bedeutendsten als Leib (`_bedeutung` am Auge der Stufen:
-    // Größe am Schirm mal Bewegung; ihre Stufe wählt der Stufen-Schalter `_gelenkStufe`; die Wahl hält mit dessen Hysterese) — jedes andere
-    // Tier steht und geht im Satz seiner Gestalt (`_gangSatz`, derselbe Baustein wie der Bewohner): die gelenkige Grobstufe
-    // (L1, das Studio-Mesh) als Senken Fell · Glimmen (das Auge, das leuchtet) · Rest und der Wurf (`wurf.seh` der Kern-Zeile).
+    // NÄHER NIE GRÖBER (nah1 8.12.): im Nah-Kreis (`_kreaturNah`) lebt als Leib, wer im Bild steht und dem das Stufen-Gesetz die
+    // feine Stufe gibt (`_tierLeibTraegt`) — jedes andere Tier steht und geht im Satz seiner Gestalt (`_gangSatz`, derselbe Baustein
+    // wie der Bewohner): die gelenkige Grobstufe (L1, das Studio-Mesh) als Senken Fell · Glimmen (das Auge, das leuchtet) · Rest und
+    // der Wurf (`wurf.seh` der Kern-Zeile). Der Satz trägt also nur, wo der Leib selbst L1 trüge oder kein Pixel ihn zeigt. Bis hier
+    // lebten die vier Bedeutendsten als Leib (`nahLeiber` 4, sortiert nach Größe am Schirm mal Gang): an der Hirsch-Herde
+    // (12 Tiere in 2–20 m) stand das fünfte Tier in 2 m als Grobstufe neben einem Leib in 15 m.
     // Sein Leib zeichnet nicht und geht nicht (`_animateTierBaum` fällt für ihn, `_tierSatzGang`); der Satz geht das EINE
     // Gang-Gesetz in den Bändern der Gangarten (GANG_FOLGE, `_tierSatzBacken`), die Phase rückt mit dem WEG des Leibs — kein
     // Gleiten. Wer beißt, lebt als Leib (der Biss liest den Kopf, `_kreaturBissTakt`). Die Befehle hängen nie an der Kopfzahl.
@@ -3399,20 +3401,13 @@ class AnazhRealm_kreatur_leben {
                 if (u._satz) this._tierSatzAus(cr);
                 continue;
             }
-            const h = u._gelenk.hyst;
-            // die Hysterese der Nah-Wahl: wer lebt, zählt um 1 / (1 − h)² bedeutender — ein Paar an gleichem Abstand tauscht nicht je Takt
-            const dx = cr.position.x - auge.x,
-                dz = cr.position.z - auge.z;
-            const b = this._bedeutung(cr.scale.x || 1, Math.sqrt(dx * dx + dz * dz), u._laufV, cr.position);
-            u._satzB = u._satz ? b : b / ((1 - h) * (1 - h));
             kand.push(cr);
         }
-        kand.sort((a, b) => b.userData._satzB - a.userData._satzB);
-        let leiber = 0;
+        const zeilen = this._schirm().hoehe; // der Schirm des Takts, EINMAL gelesen (`_gelenkGrenzen`)
         for (const cr of kand) {
             const u = cr.userData;
             const VA = u._verhaltenAktion;
-            const nah = leiber < K.nahLeiber || !!(VA && VA.biss);
+            const nah = !!(VA && VA.biss) || this._tierLeibTraegt(cr, auge, zeilen);
             const Z = nah ? null : this._tierSatzWahl(cr);
             if (Z && Z.dabei < Z.satz.cap) {
                 if (u._satz !== Z) {
@@ -3421,10 +3416,7 @@ class AnazhRealm_kreatur_leben {
                 }
                 u._satzTakt = takt;
                 Z.dabei++;
-            } else {
-                if (nah) leiber++;
-                if (u._satz) this._tierSatzAus(cr);
-            }
+            } else if (u._satz) this._tierSatzAus(cr);
         }
         for (const [key, Z] of M) {
             if (!Z) continue;
@@ -3445,6 +3437,23 @@ class AnazhRealm_kreatur_leben {
                 M.delete(key);
             }
         }
+    }
+
+    // TRÄGT DER LEIB? (näher nie gröber) — die Stufe ist eine Funktion des Fehlers am Schirm, nie eines Platzes in einer Reihe: das
+    // Stufen-Gesetz der Gelenk-Gestalt (`_gelenkGrenzen`: der Fehler der Grobstufe ≤ 1 px am Schirm des Takts, Luebke 2003 · Karis
+    // 2021, × Größe, mit der Hysterese ihrer Kern-Zeile — dieselbe Wahl wie `_gelenkStufe` am Leib) gibt die feine Stufe, und die
+    // Körper-Kugel steht im Blick des Takts (`_kreaturAusserBlick`, mit Saum). Jenseits der Grenze trüge der Leib selbst L1 — der
+    // Satz ist dieselbe Stufe für einen Befehl; außer Blick zeigt kein Pixel ihn. Die Zahl der Leiber hängt so am Schirm (wie viele
+    // Tiere ihn mit mehr als einem Pixel Fehler füllen), nie an der Kopfzahl der Welt. `zeilen`: der Schirm des Takts.
+    _tierLeibTraegt(cr, auge, zeilen) {
+        const u = cr.userData;
+        const dx = cr.position.x - auge.x,
+            dz = cr.position.z - auge.z;
+        const G = this._gelenkGrenzen(u._gelenk, zeilen);
+        if (AnazhRealm._stufeNachGrenzen(Math.sqrt(dx * dx + dz * dz), u._satz ? 1 : 0, G, cr.scale.x || 1) !== 0)
+            return false;
+        const F = this._frustumCache; // der Blick des Takts (`_loopFrustumCulling`); vor dem ersten Blick gibt es kein Bild
+        return !F || !this.state.camera || !this._kreaturAusserBlick(cr, F, 0);
     }
 
     // DER BLICK DES BILDS AUF DEN SATZ (im Render-Pfad, `_ruheImBild`: der Frustum DIESES Bilds): das Auge zeichnet jedes
@@ -4424,15 +4433,14 @@ AnazhRealm.BESTAND_REGION = Object.freeze({
     // die Höhe (px am Schirm), bis zu der ein Leib im Blick erscheinen darf (`_bestandErscheint`; Johnson 1958, Erkennen 4 Linienpaare)
     erscheinenPx: 8,
 });
-// DER TIER-SATZ (profiband.K1, `_tickTierSatz`): `nahLeiber` Tiere leben im Nah-Kreis als Leib, jedes andere steht im Satz seiner
-// Gestalt — `phasen` Posen je Band (der Knoten legt zwischen zwei Zeilen linear: mit 16 glitt der Stand-Fuß an den Kanten des
+// DER TIER-SATZ (profiband.K1, `_tickTierSatz`): als Leib lebt im Nah-Kreis, wem das Stufen-Gesetz im Blick L0 gibt
+// (`_tierLeibTraegt`, keine feste Zahl), jedes andere steht im Satz seiner Gestalt — `phasen` Posen je Band (der Knoten legt zwischen zwei Zeilen linear: mit 16 glitt der Stand-Fuß an den Kanten des
 // Stands, gate:tier-gang Satz Wolf im Schritt 0,054, mit 32 0,033), die Bänder sind die Gangarten der GANG_FOLGE, gebacken an der Froude-Zahl `froude` (die Mitte
 // jeder Gangart: Schritt unter froudeTrab 0,5, Trab bis froudeGalopp 2,5, Galopp darüber); `einschwingen` Gang-Schritte vor dem
 // Zyklus, dann `vorlauf` Zyklen im Schritt des Backens (der Einschwung des Schritt-Wechsels liegt vor den Posen, nie in ihnen:
 // gate:tier-gang Satz im Trab Wolf/Fuchs/Bär/Wesen 0,020/0,033/0,036/0,026 → 0,014/0,010/0,015/0,014 an der Hysterese 0,2),
 // `backJeTakt` Schritte je Takt (Lehre 14), `cap` Instanzen je Senke, `leerTakte` bis ein leerer Satz geht.
 AnazhRealm.KREATUR_SATZ = Object.freeze({
-    nahLeiber: 4,
     phasen: 32,
     staende: Object.freeze([null, "nahrung", "ruhen"]),
     baender: Object.freeze(["schritt", "trab", "galopp"]),

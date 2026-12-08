@@ -1756,8 +1756,8 @@ async function checkBandKreaturKosten({ page, check }) {
             }
         };
         for (const tag of Object.keys(probes)) probes[tag].userData._probeTag = tag;
-        // nur die Proben im Nah-Kreis: die Tiere der Welt (der Bestand zeichnet bis zur Kappe) nähmen ihnen die Plätze der
-        // nahLeiber, und eine Probe im Tier-Satz zeichnet keinen Baum
+        // nur die Proben im Nah-Kreis: die Tiere der Welt (der Bestand zeichnet bis zur Kappe) stünden neben ihnen im Blick,
+        // und eine Probe im Tier-Satz (außer Blick oder jenseits ihrer Grenze, `_tierLeibTraegt`) zeichnet keinen Baum
         const welt = s.creatures.filter((c) => !Object.values(probes).includes(c));
         for (const c of welt) s.creatures.splice(s.creatures.indexOf(c), 1);
         pin();
