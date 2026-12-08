@@ -423,17 +423,18 @@ function halterVon(blatt, baum, buecher, jetzt, stillMs = 120e3) {
     const aus = [];
     for (const { d, buch } of buecher) {
         // nie gegen eine eigene Datei ohne Augenblick: wer nicht weiß, seit wann er hält, gilt als JETZT geöffnet (der Spätere)
-        const meinSeit = mein.get(d) ?? meinBuch.get(buch) ?? jetzt;
+        const meinSeit = mein.get(d) ?? meinBuch.get(buch) ?? null;
+        const vor = meinSeit ?? jetzt;
         for (const [p, B] of Object.entries(blatt.baeume || {})) {
             if (norm(p) === norm(baum)) continue;
             const o = (B.offen || []).find((x) => x.d === d || x.buch === buch);
-            if (o && Number.isFinite(o.seit) && o.seit < meinSeit) aus.push({ d, buch, wer: B.name, geraet: blatt.geraet, baum: path.basename(p), seit: o.seit, meinSeit }); // prettier-ignore
+            if (o && Number.isFinite(o.seit) && o.seit < vor) aus.push({ d, buch, wer: B.name, geraet: blatt.geraet, baum: path.basename(p), seit: o.seit, meinSeit }); // prettier-ignore
         }
         for (const [g, F] of Object.entries(blatt.fremd || {})) {
             if (!F || jetzt - F.gehoert >= stillMs) continue;
             for (const a of F.arbeiter || []) {
                 const s = a.seit && a.seit[buch];
-                if ((a.buecher || []).includes(buch) && Number.isFinite(s) && s < meinSeit) aus.push({ d, buch, wer: a.name, geraet: g, baum: a.baum || null, seit: s, meinSeit }); // prettier-ignore
+                if ((a.buecher || []).includes(buch) && Number.isFinite(s) && s < vor) aus.push({ d, buch, wer: a.name, geraet: g, baum: a.baum || null, seit: s, meinSeit }); // prettier-ignore
             }
         }
     }
@@ -444,7 +445,7 @@ function halterZeile(tat, h) {
     const t = (um) => new Date(um).toTimeString().slice(0, 5);
     const je = new Map();
     for (const x of h) je.set(x.d, [...(je.get(x.d) || []), x]);
-    return `AUSGECHECKT — ${tat} verweigert: ${[...je].map(([d, l]) => `${d} hält ${[...new Set(l.map((x) => `${x.wer}@${x.geraet}${x.baum ? ` (Baum ${x.baum})` : ""} seit ${t(x.seit)}`))].join(" · ")}`).join(" · ")} — du öffnetest ${t(Math.min(...h.map((x) => x.meinSeit)))}; frei wird sie, wenn der Halter landet oder seine Änderung zurücknimmt (\`git checkout -- <datei>\` in seinem Baum)`; // prettier-ignore
+    return `AUSGECHECKT — ${tat} verweigert: ${[...je].map(([d, l]) => `${d} hält ${[...new Set(l.map((x) => `${x.wer}@${x.geraet}${x.baum ? ` (Baum ${x.baum})` : ""} seit ${t(x.seit)}`))].join(" · ")}`).join(" · ")} — ${h.some((x) => Number.isFinite(x.meinSeit)) ? `dein Baum öffnete sie ${t(Math.min(...h.filter((x) => Number.isFinite(x.meinSeit)).map((x) => x.meinSeit)))}` : "dein Baum hält sie nicht offen"}; frei wird sie, wenn der Halter landet oder seine Änderung zurücknimmt (\`git checkout -- <datei>\` in seinem Baum)`; // prettier-ignore
 }
 
 // DER SELBSTTEST (rein, und ein Protokoll im Temp): zwei Geräte konvergieren, ein Fund findet den Halter, die Quittung reist, das
@@ -542,8 +543,9 @@ function wortSelbsttest() {
     const hn = halterVon(blatt, "C:\\b\\netz", [{ d: "stamm/kreatur-leib.js", buch: "stamm/kreatur-leib.js" }, { d: "worlds/x/a.js", buch: "worlds/x" }], J);
     const hj = halterVon(blatt, "C:/b/jung", [{ d: "stamm/kreatur-leib.js", buch: "stamm/kreatur-leib.js" }], J);
     const zn = halterZeile("tausch", hn);
-    if (hn.map((x) => `${x.wer}@${x.geraet}`).join() !== "jung1@MiguellD,omen-tier@LAPTOP-4BN3RL0L" || hj.length || !/^AUSGECHECKT — tausch verweigert: stamm\/kreatur-leib\.js hält jung1@MiguellD \(Baum jung\) seit 10:00 · worlds\/x\/a\.js hält omen-tier@LAPTOP-4BN3RL0L \(Baum AnazhRealm-t\) seit 10:30 — du öffnetest 11:00/.test(zn)) f.push(`der Halter: netz1 ${JSON.stringify(hn.map((x) => x.wer))}, jung1 ${hj.length} · ${zn}`); // prettier-ignore
+    if (hn.map((x) => `${x.wer}@${x.geraet}`).join() !== "jung1@MiguellD,omen-tier@LAPTOP-4BN3RL0L" || hj.length || !/^AUSGECHECKT — tausch verweigert: stamm\/kreatur-leib\.js hält jung1@MiguellD \(Baum jung\) seit 10:00 · worlds\/x\/a\.js hält omen-tier@LAPTOP-4BN3RL0L \(Baum AnazhRealm-t\) seit 10:30 — dein Baum öffnete sie 11:00/.test(zn)) f.push(`der Halter: netz1 ${JSON.stringify(hn.map((x) => x.wer))}, jung1 ${hj.length} · ${zn}`); // prettier-ignore
     if (halterVon(blatt, "C:/b/neu", [{ d: "stamm/kreatur-leib.js", buch: "stamm/kreatur-leib.js" }], J).length !== 2) f.push("ein Baum ohne Augenblick gilt nicht als der Spätere"); // prettier-ignore
+    if (!/ — dein Baum hält sie nicht offen;/.test(halterZeile("tausch", halterVon(blatt, "C:/b/neu", [{ d: "stamm/kreatur-leib.js", buch: "stamm/kreatur-leib.js" }], J)))) f.push("wer die Datei nicht hält, liest keinen eigenen Augenblick"); // prettier-ignore
     return f;
 }
 

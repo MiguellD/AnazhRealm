@@ -2487,7 +2487,16 @@ async function starte() {
         // die Uhr der Treppe läuft ab hier (`treppeSchritt`) — vor der Zeile, damit der Schein sie mit ihr trägt
         Object.assign(treppe, { ab: Date.now(), nav: !nav, frist: treppeFrist(treppe.dauern) });
         console.log(`[tür] LADUNG ${boot.ladeBuch.n}: ${z.klasse}${z.text ? ` — ${z.text}` : ""}${z.autor ? ` (${z.autor})` : ""} · Frist der Ankunft ${Math.round(treppe.frist / 1000)} s (Treppe ${treppe.stufe})`);
-        if (OHNE_WELT) return void (await page.goto(LEER_SEITE));
+        // die leere Seite ist die Ladung der Tür, kein Selbst-Laden: `ladend` hält den Bruch-Melder (`framenavigated`) wie bei der Welt —
+        // ohne ihn las er sie nach 1,5 s als BRUCH (8.12. 10:38 und 10:40: tür-rauch ROT im Schub, sobald /status später kam)
+        if (OHNE_WELT) {
+            boot.ladend = true;
+            try {
+                return void (await page.goto(LEER_SEITE));
+            } finally {
+                boot.ladend = false;
+            }
+        }
         const basis = ECHT ? echtSeite() : `http://127.0.0.1:${SEITEN_PORT}`;
         // DER ORT VOR DEM LADEN (`ladeOrt`, werk9): der des Spielers, sonst der Start-Ort der Tür — jeder Weg erbt ihn hier
         const vor = ladeOrt(heil, START_MESSORT, nav);
