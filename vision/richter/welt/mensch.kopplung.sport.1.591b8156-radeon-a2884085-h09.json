@@ -1,0 +1,64 @@
+{
+ "leiter": "mensch.kopplung.sport",
+ "sprosse": 1,
+ "sha": "591b81568592ffb4355b43855dc4de0775c50d8f",
+ "gelandet": true,
+ "datum": "2026-12-08T05:06:52.567Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "594043044",
+  "saat": "anazh-realm-seed",
+  "stunde": "09:06",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "anteil_spiel_min_pct": 2.74,
+   "anteil_spiel_max_pct": 2.74
+  },
+  "soll": [
+   {
+    "wort": "anteil_spiel_min_pct",
+    "richtung": "≥",
+    "soll": 5,
+    "einheit": "%"
+   },
+   {
+    "wort": "anteil_spiel_max_pct",
+    "richtung": "≤",
+    "soll": 15,
+    "einheit": "%"
+   }
+  ],
+  "richter": "9635b991bc91",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "wo": "594043044",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "stunde": 9,
+  "orte": 1,
+  "zeile": "ROT mensch.kopplung.sport S1: anteil_spiel_min_pct 2.74 (≥ 5) · anteil_spiel_max_pct 2.74 (≤ 15) · am Ort 594043044 · das Soll des Buchs reißt: anteil_spiel_min_pct 2.74 % (≥ 5) · Akt 2245 huelle10",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: zeichnung 1, spielZeit 12441 s)",
+  "fenster": {
+   "bild_p95_ms": 28.6,
+   "bild_max_ms": 126.97,
+   "bilder": 3452,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: zeichnung 1, spielZeit 12441 s)",
+   "brach": [
+    "Welt steht nicht (offen: zeichnung 1, spielZeit 12441 s)",
+    "Akt 901574 folge · lesen",
+    "Akt 901566 folge · lesen"
+   ],
+   "vram_mb": 206.4,
+   "heap_mb": 455
+  }
+ }
+}
