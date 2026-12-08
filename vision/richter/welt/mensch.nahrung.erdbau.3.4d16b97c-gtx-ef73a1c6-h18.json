@@ -1,0 +1,58 @@
+{
+ "leiter": "mensch.nahrung.erdbau",
+ "sprosse": 3,
+ "sha": "4d16b97c7b8423ba3f52d7a4ac11676f74bac066",
+ "gelandet": true,
+ "datum": "2026-12-08T18:06:49.457Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "4209202968",
+  "saat": "anazh-realm-seed",
+  "stunde": "19:28",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "terrassen_ueber_schwelle_pct": 100
+  },
+  "soll": [
+   {
+    "wort": "terrassen_ueber_schwelle_pct",
+    "richtung": "≥",
+    "soll": 80,
+    "einheit": "%"
+   }
+  ],
+  "richter": "c64248d60c6f",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "4209202968",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 18,
+  "orte": 7,
+  "zeile": "GRÜN mensch.nahrung.erdbau S3: terrassen_ueber_schwelle_pct 100 (≥ 80) · am Ort 4209202968",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: wald 47, wesen 8, spielZeit 58979 s)",
+  "fenster": {
+   "bild_p95_ms": 508.37,
+   "bild_max_ms": 649.92,
+   "bilder": 119,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: wald 47, wesen 8, spielZeit 58979 s)",
+   "brach": [
+    "Welt steht nicht (offen: wald 47, wesen 8, spielZeit 58979 s)"
+   ],
+   "vram_mb": 153.7,
+   "heap_mb": 339.2
+  }
+ }
+}
