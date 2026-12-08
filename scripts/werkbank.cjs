@@ -19387,7 +19387,18 @@ function geraetStillSelbsttest() {
     const f = [];
     if (z(t - 16 * 60e3, [{ name: "relief7", buecher: [] }]).length !== 1) f.push("ein Gerät mit Macher, 16 min still, steht nicht");
     if (z(t - 14 * 60e3, [{ name: "relief7", buecher: [] }]).length || z(t - 60 * 60e3, []).length) f.push("ein Gerät 14 min still oder ohne Macher steht als still");
+    // (tuer7) der Erbe trägt seinen Namen: Heim-Datei licht4 im Zweig licht3 → licht4; ohne Heim-Datei der Zweig, der zuletzt sprach
+    const je = { licht3: { seit: t - 60e3 } };
+    if (arbeiterName({ macher: "licht4" }, "licht3", "AnazhRealm-kopf", je, t) !== "licht4") f.push("der Erbe licht4 heißt nach dem Zweig seines Erblassers");
+    if (arbeiterName(null, "licht3", "AnazhRealm-kopf", je, t) !== "licht3" || arbeiterName(null, null, "AnazhRealm-kopf", {}, t) !== "AnazhRealm-kopf") f.push("ohne Heim-Datei heißt der Arbeiter nicht nach Zweig oder Baum"); // prettier-ignore
     return f;
+}
+// DER NAME DES ARBEITERS (tuer7; Koordinator 8.12.: „die Kachel des lebenden licht4 heißt licht3, weil das Erbe den Namen des Erblassers
+// trägt“): die Heim-Datei des Baums (`heimLesen`, `macher`) ist die EINE Quelle — Kachel, Platz, Ende und das Wunden-Blatt lesen sie; der
+// Zweig, den der Erbe übernahm, und der Baum gelten nur ohne sie. Band: Codd 1970 (eine Tatsache an genau einem Ort)
+function arbeiterName(platz, zweig, baum, je = {}, jetzt = Date.now()) {
+    if (platz && platz.macher) return platz.macher;
+    return [zweig, baum].find((n) => n && je[n] && jetzt - je[n].seit < WERK.arbeitMs) || zweig || baum;
 }
 function prozessJetzt(jetzt = Date.now()) {
     const P = werkJson(WERK_PROZESS);
@@ -19966,12 +19977,12 @@ function werkGeraetStand(staende, je, broker, seit, ort) {
         // seinem A, schnee8 nach dem falschen Tod) — ruft sein Macher wieder, öffnet er sich an seiner Heim-Tür (`heimWieder`)
         const zu = require("./lib/welt-boot.cjs").heimEndeLesen(pfad);
         if (zu && Date.now() - zu.ende.um < require("./lib/welt-boot.cjs").HEIM_WIEDER_MS) {
-            beendet.push({ name: zu.macher || s.stand.zweig || baum, baum, grund: zu.ende.grund, um: zu.ende.um });
+            beendet.push({ name: arbeiterName(zu, s.stand.zweig, baum), baum, grund: zu.ende.grund, um: zu.ende.um });
             continue;
         }
         if (platz) {
             const P = require("./lib/brief.cjs");
-            const wer = platz.macher || s.stand.zweig || baum;
+            const wer = arbeiterName(platz, s.stand.zweig, baum);
             const urteil = P.platzLebt(P.platzVon(wer), Date.now());
             if (!urteil.lebt) {
                 platzEnde(pfad, urteil.grund, wer).then((z) => z && console.log(`[wache] PLATZ · ${z}`), (e) => console.log(`[wache] PLATZ · ${wer}: das Ende fiel — ${e.message}`)); // prettier-ignore
@@ -19986,7 +19997,7 @@ function werkGeraetStand(staende, je, broker, seit, ort) {
                 continue;
             }
         }
-        const name = [s.stand.zweig, baum].find((n) => n && je[n] && Date.now() - je[n].seit < WERK.arbeitMs) || s.stand.zweig || baum; // prettier-ignore
+        const name = arbeiterName(platz, s.stand.zweig, baum, je);
         // EIN ARBEITER HAT EINEN PLATZ ODER EINEN MACHER-NAMEN (tuer3; Koordinator 18:01: die Kachel „main“ trug die ungetrackten Dateien des
         // Haupt-Klons als Bücher): der Klon des Koordinators, der Baum der Folge, ein Landebaum sind kein Macher
         if (!platz && !/\d$/.test(name)) continue;
@@ -20185,7 +20196,7 @@ async function buchWache() {
     // `welt` im Blatt: Tür und Zustand der Welt des Geräts — jeder schwere Griff wartet daran (welt-boot `griffAufWelt`, fluss 39)
     const schreibeWunden = () => {
         const o = { um: Date.now(), geraet: require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), linie: ort.linie || null, baeume: {}, fremd: Object.fromEntries(fremd), raum: raumWunde, tuer: ort.tuerTod || null, welt: { tuer: ort.tuer || null, zustand: ort.zustand || null } }; // prettier-ignore
-        for (const [p, s] of baeume) if (s.stand && s.stand.lokal) o.baeume[path.resolve(p)] = { name: s.stand.zweig || path.basename(p), ...s.stand.lokal }; // prettier-ignore
+        for (const [p, s] of baeume) if (s.stand && s.stand.lokal) o.baeume[path.resolve(p)] = { name: arbeiterName(require("./lib/welt-boot.cjs").heimLesen(p), s.stand.zweig, path.basename(p)), ...s.stand.lokal }; // prettier-ignore
         o.taeter = wundenAmTaeter([...(ort.wunden || []), ...[...fremd.values()].flatMap((F) => F.wunden || [])], o.baeume, getragen, Date.now());
         try {
             fs.writeFileSync(WERK_WUNDEN + ".neu", JSON.stringify(o));
