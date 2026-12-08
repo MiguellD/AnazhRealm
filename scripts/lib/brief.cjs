@@ -512,10 +512,12 @@ async function lastTafel({ aktVon, port, jetzt = Date.now() }) {
 // viele ihr Heim an einer anderen Tür haben, beim Namen: der Koordinator sieht den Platz am falschen Gerät, bevor die Mappe zerfällt
 const ORT_TUER_H = 12;
 function ortTuerZeile(alle, jetzt) {
-    const je = Object.entries(alle || {}).filter(([k, v]) => /\d$/.test(k) && v && v.fuenf && v.heim && v.heim.geraet && jetzt - (v.um || 0) < ORT_TUER_H * 3600e3); // prettier-ignore
-    const mit = je.map(([k, v]) => ({ k, heim: String(v.heim.geraet), t: tuerVomOrt(v.fuenf) })).filter((x) => x.t);
+    // (brief1) alle Briefe des Buchs — auch die, die der Wort-Strom von einem anderen Gerät brachte; der jüngste beim Namen zeigt, dass er reist
+    const je = Object.entries(alle || {}).filter(([k, v]) => /\d$/.test(k) && v && v.fuenf && jetzt - (v.um || 0) < ORT_TUER_H * 3600e3); // prettier-ignore
+    const mit = je.filter(([, v]) => v.heim && v.heim.geraet).map(([k, v]) => ({ k, heim: String(v.heim.geraet), t: tuerVomOrt(v.fuenf) })).filter((x) => x.t); // prettier-ignore
     const falsch = mit.filter((x) => x.heim.toLowerCase() !== x.t.geraet.toLowerCase());
-    return `ORT ↔ TÜR · ${je.length} Briefe binnen ${ORT_TUER_H} h, ${mit.length} nennen eine Tür, ${falsch.length} mit Heim an einer anderen${falsch.length ? ": " + falsch.map((x) => `${x.k} (Heim ${x.heim}, ${x.t.grund})`).join(" · ") : ""}`; // prettier-ignore
+    const j = je.sort((a, b) => b[1].um - a[1].um)[0];
+    return `ORT ↔ TÜR · ${je.length} Briefe binnen ${ORT_TUER_H} h${j ? ` (der jüngste ${j[0]} vor ${Math.round((jetzt - j[1].um) / 60e3)} min)` : ""}, ${mit.length} mit Heim nennen eine Tür, ${falsch.length} mit Heim an einer anderen${falsch.length ? ": " + falsch.map((x) => `${x.k} (Heim ${x.heim}, ${x.t.grund})`).join(" · ") : ""}`; // prettier-ignore
 }
 // DIE SCHLANGE ZIEHT SICH SELBST (tuer4; Radeon-Schlange 8.12. Zeile 1: „heute zieht sie nur der Koordinator von Hand, und das kann
 // vergessen gehen — Belichtung k stand am 7.12. als ‚kommt nach‘ und ist am 8.12. noch offen“): der Abschnitt `## SCHLANGE` des EINEN
@@ -1214,7 +1216,7 @@ function briefSelbsttest() {
         if (heimWahl([leer, omenVoll], {}, "baum2", "x", J).wahl.geraet === "OMEN") f.push("Ort: die Mutante (Wahl nach Last ohne Ort) wählte trotzdem den Ort — der Fall unterscheidet nicht");
         if (heimWahl([leer, { ...omenVoll, akt: undefined, fehler: "stumm" }], {}, "baum2", "x", J, () => false, tuerVomOrt(fB2)).wahl.geraet !== "Radeon") f.push("Ort: die schweigende Tür des Orts wurde gewählt"); // prettier-ignore
         const zl = ortTuerZeile({ leistung3: { um: J - 60e3, fuenf: fL3, heim: { geraet: "OMEN", port: 4851 } }, baum2: { um: J - 60e3, fuenf: fB2, heim: { geraet: "OMEN", port: 4851 } }, alt9: { um: J - 13 * 3600e3, fuenf: fL3, heim: { geraet: "OMEN" } } }, J); // prettier-ignore
-        if (!/^ORT ↔ TÜR · 2 Briefe binnen 12 h, 2 nennen eine Tür, 1 mit Heim an einer anderen: leistung3 \(Heim OMEN, der Ort \(Gerät mit Tür\) nennt Radeon/.test(zl)) f.push(`Ort: die Zeile ORT ↔ TÜR: ${zl}`); // prettier-ignore
+        if (!/^ORT ↔ TÜR · 2 Briefe binnen 12 h \(der jüngste leistung3 vor 1 min\), 2 mit Heim nennen eine Tür, 1 mit Heim an einer anderen: leistung3 \(Heim OMEN, der Ort \(Gerät mit Tür\) nennt Radeon/.test(zl)) f.push(`Ort: die Zeile ORT ↔ TÜR: ${zl}`); // prettier-ignore
     }
     const z = (o) => JSON.stringify(o);
     if (!transkriptEndet([z({ type: "user" }), z({ type: "assistant", message: { stop_reason: "end_turn" } }), "kaputt"])) f.push("Platz: ein Transkript mit end_turn endete nicht");
