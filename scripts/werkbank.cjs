@@ -1305,6 +1305,29 @@ function treppeSelbsttest() {
     if (!teuer) f.push("(h) die Wache nannte 8,4 → 205 ms nicht — der Fall misst nichts");
     else if (tauschRueckzug(teuer, true) !== null || tauschRueckzug(teuer, false) !== teuer) f.push(`(h) der teure Weg zur Linie: Rückzug ${tauschRueckzug(teuer, true)} (Soll null), weg von ihr ${tauschRueckzug(teuer, false)}`); // prettier-ignore
     if (tauschRueckzug(teuer, true, "kostet") === null) f.push("(h) die Mutante „kostet“ blieb — der Fall misst nichts");
+    // (j) DIE WACHE URTEILT NACH DER ABLEITUNG (tuer6; FUND 24d3603afd, Akt 2984 33,5 → 117,1 ms): eine provozierte lange Ableitung
+    // (30 Bilder à 117 ms, dann 20 à 30 ms) wird getragen; ein echter Rückschritt danach (20 à 117 ms) fällt; eine Ableitung, die in
+    // der Frist nicht schließt, ist das Bild und fällt; ein Tausch ohne Ableitung urteilt wie bis hier ab dem vierten Bild. Die Mutante
+    // „ab Bild 3“ (das Urteil bis tuer6) nimmt die lange Ableitung zurück — ROT; der Nerv feuert an ihr und schweigt am Gesetz
+    const reihe = (...t) => t.flatMap(([n, ms]) => Array(n).fill(ms));
+    const wJ = (d, ende, mutante = false) => {
+        const u = mutante ? { ab: 3, ms: bildNachAbleitung(d, 0).ms } : bildNachAbleitung(d, ende);
+        return { wurf: 0, naht: [], rufe: 0, bildMs: u.ms, bilder: d.length, urteilAb: u.ab, ableitung: { ende, endeMs: ende == null ? null : ende * 117, ms: 20000, offen: "leiber 3, spieler 1" } }; // prettier-ignore
+    };
+    const lang = reihe([30, 117], [20, 30]);
+    const j1 = tauschRueckGrund({ bildMs: 33.5 }, wJ(lang, 30), null);
+    if (j1) f.push(`(j) die lange Ableitung mit gleichem Bild danach fiel: ${j1}`);
+    if (wacheNachAbleitung(wJ(lang, 30))) f.push("(j) der Nerv feuerte am Gesetz");
+    const j2 = tauschRueckGrund({ bildMs: 33.5 }, wJ(reihe([30, 117], [20, 117]), 30), null);
+    if (!j2 || !/nach dem Ende der Ableitung in Bild 30/.test(j2)) f.push(`(j) der echte Rückschritt nach der Ableitung blieb: ${j2}`);
+    const j3 = tauschRueckGrund({ bildMs: 33.5 }, wJ(reihe([100, 117]), null), null);
+    if (!j3 || !/schloss in 20 s nicht/.test(j3)) f.push(`(j) die Ableitung ohne Ende blieb: ${j3}`);
+    if (tauschRueckGrund({ bildMs: 33.5 }, wJ(reihe([100, 117]), null), null, TAUSCH_BAND, true)) f.push("(j) die Ankunft am Ort ohne Ende urteilte die Bildzeit");
+    const ohne = reihe([3, 400], [20, 30]);
+    if (bildNachAbleitung(ohne, 0).ab !== 3 || tauschRueckGrund({ bildMs: 30 }, wJ(ohne, 0), null)) f.push("(j) ohne Ableitung urteilt die Wache nicht ab dem vierten Bild");
+    const jm = wJ(lang, 30, true);
+    if (!tauschRueckGrund({ bildMs: 33.5 }, jm, null)) f.push("(j) die Mutante „ab Bild 3“ trug die lange Ableitung — der Fall misst nichts");
+    if (!wacheNachAbleitung(jm)) f.push("(j) der Nerv schwieg an der Mutante „ab Bild 3“");
     // (i) DER TÄTER STEHT IM STAPEL (tuer4; FUND tiere1 an der OMEN): zwei fremde Tausche, der ÄLTERE (stoff-karte.js) definiert die
     // innerste werfende Funktion — er fällt, der jüngere (kreatur-leben.js) bleibt; ohne Treffer im Stapel der jüngste; Mutante „ohne Stapel“
     const texteI = { "stamm/stoff-karte.js": "class X {\n    _karteSchichtReihen(k) {\n        return k.a.b;\n    }\n    _karteJahrTakt() { this._karteSchichtReihen(); }\n}", "stamm/kreatur-leben.js": "const y = () => this._karteJahrTakt();" }; // prettier-ignore
@@ -1587,6 +1610,99 @@ const TAUSCH_BAND = Object.freeze({ faktor: 2, ms: 50, vor: 6, nach: 20, bis: 40
 // Linie; ihre Kosten an der Linie sind die Kosten der Linie, die Strömung nennt sie — sonst steht die Welt neben der Linie, die halbe
 // Welt. `zurueck` der Rücktausch auf den Kopf (auch der der Treppe 0) → der Grund des Rückzugs oder null. Mutante „kostet“: wie bis hier
 const tauschRueckzug = (grund, zurueck, mutante = null) => (grund && (!zurueck || mutante === "kostet") ? grund : null);
+// DIE WACHE URTEILT NACH DER ABLEITUNG (tuer6; FUND 24d3603afd — praesenz1 Akt 2984 an der 4496: der Tausch des Kerns koerper zog sich
+// SELBST zurück, Bildzeit 33,5 → 117,1 ms, ebenso leib1 Akt 2885 41,8 → 117,1 und der Zug der Folge in 2948–3018 achtmal 8,4–58,5 →
+// 109–207 ms; gemessen in den Bildern 4–40 direkt nach dem Tausch, während das neue Buch die Leiber goss — die Linie 8708f56f stand nie
+// in der Welt): die einmalige Neu-Ableitung (Leute, Leib des Spielers, Tiere, Boden, Bauten) ist GESCHICHTE, keine Bildkosten. Die
+// Seite nennt, was der Tausch offen hält (`ableitungOffenSeite`, eine Funktion des Zustands, gemessen über den Stand davor), die Wache
+// zählt die Bilder bis zum Ende — das Ereignis mit Zeit (`ableitung.ende` Bild, `endeMs`) — und urteilt über die Bilder DANACH
+// (`bildNachAbleitung`). Schließt die Ableitung in `ableitungMs` nicht, IST sie das Bild: es urteilen die letzten `nach` Bilder; nur
+// die Ankunft am Ort (`amOrt`, ihre eigene Frist ANKUNFT_FRIST_S, der Nachreicher urteilt sie) bleibt dann ohne Urteil der Bildzeit.
+// Band: Kubernetes startupProbe (kubernetes.io, „Liveness, Readiness and Startup Probes“) — Liveness urteilt erst, wenn der Start
+// gelang; das Budget des Starts ist failureThreshold × periodSeconds (das Beispiel 30 × 10 s), reißt es, greift der Neustart
+const TAUSCH_ABLEITUNG = Object.freeze({ ms: 20000, blickMs: 250, ruhig: 2, zaehltNie: 3 });
+// (rein) `d` die Bildzeiten ab dem Tausch, `ende` das Bild, in dem die Ableitung schloss (null: nicht in der Frist) → { ab, ms, n }:
+// der Median der Bilder ab `ende` + zaehltNie (ohne Ableitung ist `ende` 0 — genau das Urteil bis hier: Bilder ab dem vierten)
+const bildNachAbleitung = (d, ende, B = TAUSCH_BAND, A = TAUSCH_ABLEITUNG) => {
+    const ab = ende == null ? Math.max(A.zaehltNie, d.length - B.nach) : ende + A.zaehltNie;
+    const s = d.slice(ab).sort((a, b) => a - b);
+    return { ab, ms: s.length ? s[s.length >> 1] : null, n: s.length };
+};
+// DER NERV DER WACHE (tuer6, die Ratsche): das Urteil der Bildzeit steht nie an einem Bild der offenen Ableitung — `w.urteilAb` (das
+// erste geurteilte Bild) liegt hinter `w.ableitung.ende` + zaehltNie, oder die Ableitung schloss nicht und es urteilen die letzten
+// Bilder. Die Schwelle ist das Band selbst (die ersten 3 Bilder nach einem Wechsel zählen nie). → null (still) | die Zeile des Bruchs
+const wacheNachAbleitung = (w, A = TAUSCH_ABLEITUNG) => {
+    if (!w || w.ruht || !w.ableitung || w.urteilAb == null) return null;
+    const e = w.ableitung.ende;
+    if (e != null && w.urteilAb < e + A.zaehltNie) return `NERV wache-ableitung: die Bildzeit ${w.bildMs} ms urteilt ab Bild ${w.urteilAb}, die Ableitung schloss erst in Bild ${e} (Schwelle Ende + ${A.zaehltNie}) — die Wache misst die Ableitung als Rückschritt`; // prettier-ignore
+    return null;
+};
+// DIE BILDER DER WACHE (Seite, `tauschWache` nach dem ersten Takt — beschrieben dort; auf Modul-Ebene, damit `lies` sie am stehenden Bild liest)
+async function tauschWacheBilder(vor, n, B, fristMs, A, offenQuelle) {
+    const st = anazhRealm.state;
+    if (!__loopLaeuft()) return { ruht: true };
+    const neben = (ms) => new Promise((ja) => setTimeout(ja, ms));
+    const wurf = () => (st._loopErrorCount | 0) + ((st._ketteWurf && st._ketteWurf.gesamt) | 0) - vor.wurf;
+    const naht = () => {
+        const U = r._tauschZeichnet || [], v = window.__tauschNahtVor; // prettier-ignore
+        return v && U.includes(v) ? U.slice(U.indexOf(v) + 1) : U.slice();
+    };
+    const offenJetzt = new Function(`return (${offenQuelle})`)();
+    const d = [];
+    let t = performance.now();
+    const t0 = t;
+    // ihr Ende ist das Bild des ersten von `ruhig` geschlossenen Blicken in Folge; `meist` ihr Meistes je Feld
+    let [ende, endeMs, kandidat, ruhig, blickAb] = [null, null, null, 0, -Infinity];
+    const meist = {};
+    const blick = () => {
+        const jetzt = performance.now();
+        if (ende != null || jetzt - blickAb < A.blickMs) return;
+        blickAb = jetzt;
+        const o = offenJetzt(vor.ableitungVor || {});
+        for (const k in o) meist[k] = Math.max(meist[k] | 0, o[k]);
+        if (Object.keys(o).length) return void ([kandidat, ruhig] = [null, 0]);
+        if (kandidat == null) kandidat = { bild: d.length, ms: jetzt - t0 };
+        if (++ruhig >= A.ruhig) [ende, endeMs] = [kandidat.bild, kandidat.ms];
+    };
+    const fertig = () => {
+        if (wurf() > 0) return true;
+        const jetzt = performance.now() - t0;
+        if (ende == null) return jetzt >= A.ms && d.length >= B.nach; // schließt sie nicht, urteilen die letzten Bilder
+        const nach = d.length - ende;
+        return jetzt - endeMs >= fristMs || nach >= B.bis || (naht().length >= Math.min(n, 8) && nach >= B.nach);
+    };
+    for (blick(); !fertig(); blick()) {
+        const j = await Promise.race([new Promise(requestAnimationFrame), neben(200).then(() => performance.now())]);
+        d.push(+(j - t).toFixed(2));
+        t = j;
+    }
+    const neu = [...(r._bruchBuch || new Map()).keys()].slice(vor.bruch);
+    const zeile = neu.find((k) => /Loop-Frame-Fehler|Kette|STOFF/.test(k)) || neu[0] || [...(r._bruchBuch || new Map()).keys()].filter((k) => /Loop-Frame-Fehler/.test(k)).pop() || null; // prettier-ignore
+    const R = st.renderer, cv = R && R.domElement, q = cv && cv.getBoundingClientRect ? cv.getBoundingClientRect() : null; // prettier-ignore
+    const offen = Object.entries(meist).map(([k, v]) => `${k} ${v}`).join(", ");
+    return { wurf: wurf(), wurfZeile: zeile && String(zeile).split("\n")[0].slice(0, 240), naht: naht(), d, ableitung: { ende, endeMs: endeMs == null ? null : Math.round(endeMs), ms: Math.round(performance.now() - t0), offen }, leinwand: q ? [q.x, q.y, q.width, q.height] : null, rufe: R && R.info && R.info.render ? R.info.render.drawCalls | 0 : 0 }; // prettier-ignore
+}
+// WAS DER TAUSCH OFFEN HÄLT (Seite, die Wache vorher und je Blick danach): die Stufen der Ankunft im Blick (`_ankunftOffen`: Boden,
+// Bauten, Wald, Leute, Wagen), die Orte, deren Leiber das neue Körper-Buch noch gießt (`S.koerperNeu`, `_bewohnerKoerperNeu`), der Leib
+// des Spielers (`_deferredAvatarSoul`, `_spielerLeibNeu`) und die Tiere der Wiederkehr (`_pendingCreatureSnapshots`, `_tiereNeu`) — mit
+// `vor` (derselbe Blick vor dem Tausch) nur, was darüber liegt: was schon vorher offen stand, ist nicht die Ableitung dieses Tauschs
+function ableitungOffenSeite(vor) {
+    const st = anazhRealm.state;
+    const z = {};
+    const o = typeof r._ankunftOffen === "function" ? r._ankunftOffen() : null;
+    for (const k of ["boden", "bauten", "wald", "leute", "wagen"]) if (o && o[k] > 0) z[k] = o[k];
+    let leiber = 0;
+    if (r._bewohnerSiedlungen) for (const S of r._bewohnerSiedlungen.values()) if (S && S.koerperNeu && S.liste) leiber++;
+    if (leiber) z.leiber = leiber;
+    if (st._deferredAvatarSoul) z.spieler = 1;
+    if (st._pendingCreatureSnapshots && st._pendingCreatureSnapshots.length) z.tiere = st._pendingCreatureSnapshots.length;
+    if (!vor) return z;
+    const neu = {};
+    for (const k in z) if (z[k] > (vor[k] | 0)) neu[k] = z[k];
+    return neu;
+}
+// die Zeile der Ableitung in der Antwort des Tauschs (rein): „, geurteilt nach dem Ende der Ableitung in Bild e (s, Median ihrer Bilder m ms: …)“
+const ableitungZeile = (A) => (!A || !(A.ende > 0) && A.ende != null ? "" : A.ende == null ? `, die Ableitung schloss in ${Math.round(A.ms / 1000)} s nicht (${A.offen || "?"}) — geurteilt über die letzten Bilder` : `, geurteilt nach dem Ende der Ableitung in Bild ${A.ende} nach ${(A.endeMs / 1000).toFixed(1)} s (ihr Median ${A.mitteMs} ms: ${A.offen || "–"})`); // prettier-ignore
 const tauschRueckGrund = (vor, w, hs, B = TAUSCH_BAND, amOrt = false) => {
     if (!w || w.ruht) return null;
     if (w.wurf > 0) return `das Bild warf ${w.wurf}-mal nach dem Tausch${w.wurfZeile ? ` (${w.wurfZeile})` : ""}`;
@@ -1594,7 +1710,10 @@ const tauschRueckGrund = (vor, w, hs, B = TAUSCH_BAND, amOrt = false) => {
     if (halb) return `die Welt zeichnet nach dem Tausch nicht (Naht HALB · ${halb.was}: ${halb.rufe} Zeichen-Rufe in ${halb.bilder} Bildern, Boden ${halb.bodenVor} → ${halb.boden})`; // prettier-ignore
     const schwarz = hs ? schwarzUrteil(hs, w.rufe) : null;
     if (schwarz) return schwarz;
-    if (!amOrt && vor && vor.bildMs > 0 && w.bildMs > B.faktor * vor.bildMs && w.bildMs > B.ms) return `die Bildzeit stieg über das Band: ${vor.bildMs.toFixed(1)} → ${w.bildMs.toFixed(1)} ms (Band: höchstens ×${B.faktor} oder ${B.ms} ms)`; // prettier-ignore
+    const A = w.ableitung || null;
+    const offen = A && A.ende == null;
+    const nach = A ? (offen ? ` — die Ableitung schloss in ${Math.round(A.ms / 1000)} s nicht (${A.offen || "?"}), ihre Kosten sind das Bild` : A.ende > 0 ? ` (nach dem Ende der Ableitung in Bild ${A.ende}, ${(A.endeMs / 1000).toFixed(1)} s)` : "") : ""; // prettier-ignore
+    if (!(amOrt && (!A || offen)) && vor && vor.bildMs > 0 && w.bildMs > B.faktor * vor.bildMs && w.bildMs > B.ms) return `die Bildzeit stieg über das Band: ${vor.bildMs.toFixed(1)} → ${w.bildMs.toFixed(1)} ms${nach} (Band: höchstens ×${B.faktor} oder ${B.ms} ms)`; // prettier-ignore
     return null;
 };
 // die Zeile (rein): `ms` wie lange der Akt die Tür hielt, `b` die Uhr des Bilds (oder null/ungelesen), `welt` steht · heilt · ist tot,
@@ -4727,10 +4846,12 @@ async function starte() {
     const lueckeText = (l) => `ATOMAR: ${l.join(" · ")} — der Tausch läuft nicht; tausche die Leser im selben Zug mit (\`tausch <a> <b> --aus <baum>\`)`; // prettier-ignore
     // vor dem Tausch (Seite, der Loop läuft noch): die Marke der Naht, die Würfe bis hier, das Bruch-Buch, die Bildzeit der letzten Bilder
     const tauschWacheVor = () =>
-        page.evaluate(async (B) => {
+        page.evaluate(async (B, offenQuelle) => {
             const st = anazhRealm.state;
             const neben = (ms) => new Promise((ja) => setTimeout(ja, ms));
             window.__tauschNahtVor = (r._tauschZeichnet || []).slice(-1)[0] || null;
+            // was vor dem Tausch schon offen stand (`ableitungOffenSeite`): die Ableitung DIESES Tauschs ist nur, was darüber liegt
+            const ableitungVor = new Function(`return (${offenQuelle})`)()(null);
             const d = [];
             if (__loopLaeuft()) {
                 let t = performance.now();
@@ -4742,45 +4863,33 @@ async function starte() {
                 }
             }
             const s = d.slice(1).sort((a, b) => a - b);
-            return { wurf: (st._loopErrorCount | 0) + ((st._ketteWurf && st._ketteWurf.gesamt) | 0), bruch: r._bruchBuch ? r._bruchBuch.size : 0, bildMs: s.length ? s[s.length >> 1] : null }; // prettier-ignore
-        }, TAUSCH_BAND);
-    // nach dem ersten Takt (Seite): die Bilder bis zum Urteil der Naht je Buch (und mindestens `nach`), höchstens `bis` Bilder (die Naht
-    // urteilt nach 30, `_tauschZeichnetNach`; ein Griff ohne Naht hält die Tür so nie länger) und TAUSCH_NAHT_MS — ein Wurf
-    // beendet das Warten sofort. → { wurf, wurfZeile, naht, bildMs, bilder, leinwand, rufe } | { ruht } (der Loop steht: kein Bild urteilt)
-    const tauschWache = (vor, n) =>
-        page.evaluate(
-            async (vor, n, B, fristMs) => {
-                const st = anazhRealm.state;
-                if (!__loopLaeuft()) return { ruht: true };
-                const neben = (ms) => new Promise((ja) => setTimeout(ja, ms));
-                const wurf = () => (st._loopErrorCount | 0) + ((st._ketteWurf && st._ketteWurf.gesamt) | 0) - vor.wurf;
-                const naht = () => {
-                    const U = r._tauschZeichnet || [], v = window.__tauschNahtVor; // prettier-ignore
-                    return v && U.includes(v) ? U.slice(U.indexOf(v) + 1) : U.slice();
-                };
-                const d = [];
-                let t = performance.now();
-                const t0 = t;
-                while (performance.now() - t0 < fristMs && !(wurf() > 0) && !(naht().length >= Math.min(n, 8) && d.length >= B.nach) && d.length < B.bis) {
-                    const j = await Promise.race([new Promise(requestAnimationFrame), neben(200).then(() => performance.now())]);
-                    d.push(j - t);
-                    t = j;
-                }
-                const neu = [...(r._bruchBuch || new Map()).keys()].slice(vor.bruch);
-                const zeile = neu.find((k) => /Loop-Frame-Fehler|Kette|STOFF/.test(k)) || neu[0] || [...(r._bruchBuch || new Map()).keys()].filter((k) => /Loop-Frame-Fehler/.test(k)).pop() || null; // prettier-ignore
-                const s = d.slice(3).sort((a, b) => a - b);
-                const R = st.renderer, cv = R && R.domElement, q = cv && cv.getBoundingClientRect ? cv.getBoundingClientRect() : null; // prettier-ignore
-                return { wurf: wurf(), wurfZeile: zeile && String(zeile).split("\n")[0].slice(0, 240), naht: naht(), bildMs: s.length ? s[s.length >> 1] : null, bilder: d.length, leinwand: q ? [q.x, q.y, q.width, q.height] : null, rufe: R && R.info && R.info.render ? R.info.render.drawCalls | 0 : 0 }; // prettier-ignore
-            },
-            vor,
-            n,
-            TAUSCH_BAND,
-            TAUSCH_NAHT_MS
-        );
+            return { wurf: (st._loopErrorCount | 0) + ((st._ketteWurf && st._ketteWurf.gesamt) | 0), bruch: r._bruchBuch ? r._bruchBuch.size : 0, bildMs: s.length ? s[s.length >> 1] : null, ableitungVor }; // prettier-ignore
+        }, TAUSCH_BAND, String(ableitungOffenSeite));
+    // nach dem ersten Takt (Seite): erst die Bilder der ABLEITUNG (tuer6, `ableitungOffenSeite` je TAUSCH_ABLEITUNG.blickMs über dem
+    // Stand davor; geschlossen, wenn `ruhig` Blicke in Folge nichts offen sehen — das Bild des ersten ist ihr Ende), höchstens
+    // TAUSCH_ABLEITUNG.ms; danach die Bilder bis zum Urteil der Naht je Buch (und mindestens `nach`), höchstens `bis` Bilder und
+    // TAUSCH_NAHT_MS (die Naht urteilt nach 30, `_tauschZeichnetNach`; ein Griff ohne Naht hält die Tür so nie länger) — ein Wurf
+    // beendet das Warten sofort. Die Seite liefert die Bildzeiten (`d`), das Urteil rechnet die Tür (`bildNachAbleitung`).
+    // → { wurf, wurfZeile, naht, d, ableitung: { ende, endeMs, ms, offen }, leinwand, rufe } | { ruht } (der Loop steht: kein Bild urteilt)
+    const tauschWacheSeite = (vor, n) => page.evaluate(tauschWacheBilder, vor, n, TAUSCH_BAND, TAUSCH_NAHT_MS, TAUSCH_ABLEITUNG, String(ableitungOffenSeite)); // prettier-ignore
+    // die Seite liefert die Bilder, die Tür urteilt (`bildNachAbleitung`): `bildMs` der Median nach dem Ende der Ableitung, `urteilAb` das
+    // erste geurteilte Bild, `ableitung.mitteMs` der Median ihrer eigenen Bilder (die Geschichte, beim Namen in der Antwort)
+    const tauschWache = async (vor, n) => {
+        const w = await tauschWacheSeite(vor, n);
+        if (w.ruht) return w;
+        const { d, ...rest } = w;
+        const u = bildNachAbleitung(d, w.ableitung.ende);
+        const e = w.ableitung.ende;
+        const mitte = e > 0 ? d.slice(0, e).sort((a, b) => a - b)[e >> 1] : null;
+        return { ...rest, bildMs: u.ms, bilder: d.length, urteilAb: u.ab, ableitung: { ...w.ableitung, bilder: e == null ? d.length : e, mitteMs: mitte } }; // prettier-ignore
+    };
     // die Wache mit dem Schnappschuss der Mitte (`schwarzLesen`, nur bei Zeichen-Rufen) → { w, grund } — `grund` null: der Tausch bleibt
     const tauschPruefen = async (vor, n, amOrt = false) => {
         const w = await tauschWache(vor, n).catch((e) => ({ ruht: true, ungelesen: fehlerText(e).split("\n")[0] }));
         const hs = !w.ruht && w.rufe > 0 && w.leinwand ? await schwarzLesen(w.leinwand).catch(() => null) : null;
+        // der Nerv der Wache (still bis zum Bruch): ein Urteil an einem Bild der offenen Ableitung steht laut in der Tür und in der Antwort
+        const nerv = wacheNachAbleitung(w);
+        if (nerv) (w.nerv = nerv), console.log(`[tür] ${nerv}`);
         return { w, grund: tauschRueckGrund(vor, w, hs, TAUSCH_BAND, amOrt) };
     };
     // der Rücktausch derselben Transaktion: die getauschten Griffe rückwärts auf ihre Texte davor, bei stehendem Loop → die Brüche
@@ -6805,7 +6914,7 @@ async function starte() {
                     // fällt sie, tauscht DIESER Akt zurück, und die Liste der Tausche trägt ihn nie
                     const { w, grund } = await tauschPruefen(wv, args.length, zug.some((x) => x.amOrt));
                     const naht = w.naht || (w.ruht ? [{ urteil: "ohne Bild", grund: w.ungelesen || "der Loop ruht" }] : []);
-                    const bild = { vorMs: wv.bildMs, nachMs: w.bildMs, bilder: w.bilder };
+                    const bild = { vorMs: wv.bildMs, nachMs: w.bildMs, bilder: w.bilder, ...(w.ableitung ? { ableitung: w.ableitung } : {}), ...(w.nerv ? { nerv: w.nerv } : {}) };
                     schritt("wache");
                     // DER WEG ZUR LINIE WIRD NIE ZURÜCKGENOMMEN (tuer4; ferne1 8.12. Akt 2881: sein `tausch --zurueck` auf die Linie fiel am
                     // Band der Bildzeit 25 → 215,6 ms — dieselbe Zahl wie in 2844, 2845, 2846 —, die Wache tauschte ihn zurück auf seinen
@@ -6897,7 +7006,7 @@ async function starte() {
                     const pr = fehler ? null : await tauschPruefen(wv, getauscht.length, zug.some((x) => x.amOrt));
                     const grund = fehler || (pr && pr.grund ? `SELBST-RÜCKZUG: ${pr.grund}` : null);
                     const naht = pr ? pr.w.naht || [] : [];
-                    const bild = pr ? { vorMs: wv.bildMs, nachMs: pr.w.bildMs, bilder: pr.w.bilder } : null;
+                    const bild = pr ? { vorMs: wv.bildMs, nachMs: pr.w.bildMs, bilder: pr.w.bilder, ...(pr.w.ableitung ? { ableitung: pr.w.ableitung } : {}), ...(pr.w.nerv ? { nerv: pr.w.nerv } : {}) } : null;
                     if (grund) {
                         // ATOMAR JE KOPF: die schon getauschten zurück auf den Stand davor, die Liste der Tausche und die Texte der Welt mit
                         const rf = getauscht.length ? await tauschZurueck(getauscht, vs.vorText) : [];
@@ -16127,7 +16236,7 @@ async function tauschAus({ buch, zeile, akt0, weltKopf, mit = [], wort = null })
     if (o.schritte) console.log(`  SCHRITTE ${o.schritte.map(schrittText).join(" · ")}`);
     const naht = o.naht || [];
     console.log(`  NAHT ${naht.length ? naht.map((u) => `${u.was || "?"}: ${u.urteil}${u.bilder != null ? ` (${u.rufe}/${u.bilder} Bilder mit Rufen, Boden ${u.bodenVor} → ${u.boden})` : u.grund ? ` (${u.grund})` : ""}`).join(" · ") : "ohne Urteil (die Welt zeichnete in der Frist kein Bild)"}`); // prettier-ignore
-    if (o.bild && o.bild.nachMs != null) console.log(`  BILD ${o.bild.vorMs != null ? `${o.bild.vorMs.toFixed(1)} → ` : ""}${o.bild.nachMs.toFixed(1)} ms je Bild (Median, ${o.bild.bilder} Bilder nach dem Tausch) — die Wache blieb unter dem Band (×${TAUSCH_BAND.faktor} oder ${TAUSCH_BAND.ms} ms)`); // prettier-ignore
+    if (o.bild && o.bild.nachMs != null) console.log(`  BILD ${o.bild.vorMs != null ? `${o.bild.vorMs.toFixed(1)} → ` : ""}${o.bild.nachMs.toFixed(1)} ms je Bild (Median, ${o.bild.bilder} Bilder nach dem Tausch${ableitungZeile(o.bild.ableitung)}) — die Wache blieb unter dem Band (×${TAUSCH_BAND.faktor} oder ${TAUSCH_BAND.ms} ms)`); // prettier-ignore
     if (fremd.length) console.log(`  BLEIBT: die Welt läuft mit ${fremd.map((x) => x.datei).join(", ")} aus ${baum}, bis du \`tausch ${buch || zeile.id} --zurueck\` rufst oder landest — ein Neu-Laden spielt ihn wieder ein (die Geschichte der Tür); jede Antwort der Tür nennt es`); // prettier-ignore
     rufGlied("Antwort");
     // DAS STUDIO DIESES BAUMS tauscht mit (sein Halter liest den Baum selbst; ein Rücktausch der Welt lässt es beim Baum)
