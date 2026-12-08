@@ -555,7 +555,7 @@ function schrittFortRoh(e, ev, jetzt, dauern, macher = false, innen = false) {
         const basis = e || { buchstabe: "?", zeile: "", seit: jetzt, aufgabe: jetzt, versuche: 0, an: [] };
         const letzt = { ...(basis.letzt || {}), [ev.art === "sieh" ? "studio" : ev.art]: jetzt };
         // (werk 7) die Landung beginnt nur mit allen Blättern vor „A“ — `lande` liest die Weigerung und endet ROT, bevor es etwas berührt
-        const vorA = macher && ev.art === "landet" ? sprungFehlt(basis.blaetter, "A") : "";
+        const vorA = macher && ev.art === "landet" ? (ev.rot && sprungMutante !== "rot-blind" ? (basis.blaetter && basis.blaetter.K ? "" : "K") : sprungFehlt(basis.blaetter, "A")) : ""; // (tuer4) der Rot-Kopf landet mit dem Soll-Ist allein: Täter im Rumpf, Heilung im K
         if (vorA) return { fehler: sprungText("A", vorA, "lande") };
         const b = SCHRITT.abgeleitet[ev.art];
         // NACH „A“ BEGINNT NUR DAS WORT DES MACHERS EINE NEUE AUFGABE (`schritt I`), nie ein Lese-Akt (werk10; werk9 7.12. 08:49: `lande`
@@ -1149,6 +1149,12 @@ function sprungSelbsttest(m = null) {
         if (r.e) tuer.set(a, r.e);
         return r;
     };
+    // (tuer4) DER ROT-KOPF LANDET MIT DEM SOLL-IST (ferne1 1ed903c4): mit Täter und K-Blatt geht `landet` ohne I · P · E, ohne K nie
+    {
+        const r1 = schrittFort({ buchstabe: "K", seit: t, aufgabe: t, versuche: 0, an: [], blaetter: { K: { art: "sollist", zeilen: [["Leinwand eingefroren", "0", "1", "0"]] } } }, { art: "landet", rot: "FOLGE ROT · 1ed903c4 ferne1" }, t, {}, "ferne1"); // prettier-ignore
+        const r2 = schrittFort({ buchstabe: "R", seit: t, aufgabe: t, versuche: 0, an: [], blaetter: {} }, { art: "landet", rot: "FOLGE ROT · 1ed903c4 ferne1" }, t, {}, "ferne1"); // prettier-ignore
+        if (r1.fehler || !r2.fehler) f.push(`der Rot-Kopf: mit K ${r1.fehler || "geht"} (Soll geht), ohne K ${r2.fehler ? "verweigert" : "geht"} (Soll verweigert)`); // prettier-ignore
+    }
     const ipe = (a) => {
         fort(a, { buchstabe: "I", zeile: "Quelle", blatt: blattText("I", "M Sprünge ohne Blatt | 5 → 0 ; Q Shingo 1986 | 112 Vorrichtungen").roh });
         fort(a, { buchstabe: "P", zeile: "Kasten", blatt: blattText("P", "Ort | Rufer | *Tür").roh });

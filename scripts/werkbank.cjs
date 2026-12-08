@@ -1110,6 +1110,23 @@ function treppeHaelt(s) {
 // keine Ladung, eine neu gemessene Ankunft kein Laden: wer spielt, ist da
 const treppeAngekommen = (t, s) =>
     !!(s && s.bereit === true && !s.lade && !s.nein && !s.gebrochen && (!t.ab || !t.nav || s.herkunft >= t.ab - 2000)); // prettier-ignore
+// DER TÄTER STEHT IM STAPEL (tuer4; FUND tiere1 8.12. an der OMEN: die Treppe 0 nahm stamm/kreatur-leben.js von tiere1 (Akt 1081,
+// der jüngste), die 110 Würfe kamen aus `_karteSchichtReihen` ← `_karteJahrTakt` in stamm/stoff-karte.js von schnee8 (Akt 1032) —
+// ein Unschuldiger fiel, der Täter lief weiter). Ein heiß getauschtes Buch steht im Stapel als blob:-Adresse, nie mit seinem Namen;
+// sein TEXT trägt die Funktion: `wo` die Namen der Wurf-Stapel (`_bruchWo`, die innerste zuerst, „a ← b ← c“), `text(datei)` was die
+// Welt von ihr trägt → je fremdem Eintrag `stapel` = der Rang der innersten Funktion, die sein Text DEFINIERT (Methode, function,
+// Zuweisung), sonst kein Feld. Rein
+function treppeStapel(fremd, wo, text) {
+    const namen = [...new Set((wo || []).flatMap((w) => String(w).split(/\s*←\s*/)).map((n) => n.split(".").pop()).filter((n) => /^[\w$]{3,60}$/.test(n)))]; // prettier-ignore
+    if (!namen.length) return fremd;
+    const esc = (n) => n.replace(/\$/g, () => "\\$");
+    const def = namen.map((n) => new RegExp(String.raw`(?:^|\n)[ \t]*(?:static\s+)?(?:async\s+)?\*?[ \t]*${esc(n)}\s*\([^)]*\)\s*\{|function\s*\*?\s*${esc(n)}\s*\(|\b${esc(n)}\s*[:=]\s*(?:async\s*)?(?:function\b|\([^)]*\)\s*=>|[\w$]+\s*=>)`)); // prettier-ignore
+    return fremd.map((x) => {
+        const t = text(x.datei);
+        const i = typeof t === "string" ? def.findIndex((re) => re.test(t)) : -1;
+        return i >= 0 ? { ...x, stapel: i } : x;
+    });
+}
 // DER SCHRITT DER TREPPE (rein): `t` der Stand { stufe, ab, nav, frist, dauern, herkunft }, `s` die Seite, `kannHeilen` (die Tür lauscht,
 // keine Heilung läuft) → { tat: null | "angekommen" | "heilen" | "neustart" | "sperre", text } — `t` wird fortgeschrieben
 function treppeSchritt(t, s, jetzt, kannHeilen, mutante = null, fremd = []) {
@@ -1136,10 +1153,12 @@ function treppeSchritt(t, s, jetzt, kannHeilen, mutante = null, fremd = []) {
     // fällt auf die alte Version, das System läuft weiter)
     const F = (fremd || []).filter((x) => x && x.datei && Number.isFinite(x.nr));
     if (mutante !== "ohne Null" && t.wurfTakte >= 1 && kannHeilen && F.length && t.nullNr == null) {
-        const jung = F.reduce((a, x) => (x.seitS < a.seitS ? x : a));
+        // der Täter aus dem Stapel (`treppeStapel`: die innerste Funktion, die ein fremder Text definiert), sonst der jüngste
+        const S = mutante === "ohne Stapel" ? [] : F.filter((x) => Number.isFinite(x.stapel));
+        const jung = (S.length ? S : F).reduce((a, x) => ((x.stapel ?? 0) < (a.stapel ?? 0) || ((x.stapel ?? 0) === (a.stapel ?? 0) && x.seitS < a.seitS) ? x : a)); // prettier-ignore
         const wer = F.filter((x) => x.nr === jung.nr);
         t.nullNr = jung.nr;
-        return { tat: "zurueck", nr: jung.nr, autor: jung.autor, dateien: wer.map((x) => x.datei), text: `DIE TREPPE 0: der Takt der Welt wirft (${s.wurf} Würfe der Fehler-Grenze des Loops, ≥ ${TREPPE.wurfMin} je Takt) — der jüngste fremde Tausch fällt auf die Linie: Akt ${jung.nr} von ${jung.autor} (${wer.map((x) => x.datei).join(", ")}, seit ${jung.seitS} s)` }; // prettier-ignore
+        return { tat: "zurueck", nr: jung.nr, autor: jung.autor, dateien: wer.map((x) => x.datei), text: `DIE TREPPE 0: der Takt der Welt wirft (${s.wurf} Würfe der Fehler-Grenze des Loops, ≥ ${TREPPE.wurfMin} je Takt) — ${Number.isFinite(jung.stapel) ? "der fremde Tausch, dessen Text die werfende Funktion trägt," : "der jüngste fremde Tausch"} fällt auf die Linie: Akt ${jung.nr} von ${jung.autor} (${wer.map((x) => x.datei).join(", ")}, seit ${jung.seitS} s)` }; // prettier-ignore
     }
     if (!t.ab) {
         // die angekommene Welt, die weiter wirft (ohne fremden Tausch, oder nach der Treppe 0): die ganze Seite, wie an der offenen Ladung
@@ -1283,6 +1302,17 @@ function treppeSelbsttest() {
     if (!teuer) f.push("(h) die Wache nannte 8,4 → 205 ms nicht — der Fall misst nichts");
     else if (tauschRueckzug(teuer, true) !== null || tauschRueckzug(teuer, false) !== teuer) f.push(`(h) der teure Weg zur Linie: Rückzug ${tauschRueckzug(teuer, true)} (Soll null), weg von ihr ${tauschRueckzug(teuer, false)}`); // prettier-ignore
     if (tauschRueckzug(teuer, true, "kostet") === null) f.push("(h) die Mutante „kostet“ blieb — der Fall misst nichts");
+    // (i) DER TÄTER STEHT IM STAPEL (tuer4; FUND tiere1 an der OMEN): zwei fremde Tausche, der ÄLTERE (stoff-karte.js) definiert die
+    // innerste werfende Funktion — er fällt, der jüngere (kreatur-leben.js) bleibt; ohne Treffer im Stapel der jüngste; Mutante „ohne Stapel“
+    const texteI = { "stamm/stoff-karte.js": "class X {\n    _karteSchichtReihen(k) {\n        return k.a.b;\n    }\n    _karteJahrTakt() { this._karteSchichtReihen(); }\n}", "stamm/kreatur-leben.js": "const y = () => this._karteJahrTakt();" }; // prettier-ignore
+    const fremdI = [{ datei: "stamm/kreatur-leben.js", autor: "tiere1", nr: 1081, seitS: 30 }, { datei: "stamm/stoff-karte.js", autor: "schnee8", nr: 1032, seitS: 600 }]; // prettier-ignore
+    const woI = ["AnazhRealm._karteSchichtReihen ← AnazhRealm._karteJahrTakt ← AnazhRealm._loopTakt"];
+    const iT = (mut, wo = woI) => nullLauf(true, treppeStapel(fremdI, wo, (d) => texteI[d]), mut).find((x) => x.tat === "zurueck");
+    const i1 = iT(null);
+    if (!i1 || i1.nr !== 1032 || i1.dateien.join() !== "stamm/stoff-karte.js") f.push(`(i) der Täter im Stapel: ${i1 ? `Akt ${i1.nr} ${i1.dateien}` : "keiner"} (Soll Akt 1032 stamm/stoff-karte.js)`); // prettier-ignore
+    const i2 = iT(null, ["AnazhRealm._sonstwo"]);
+    if (!i2 || i2.nr !== 1081) f.push(`(i) ohne Treffer im Stapel: Akt ${i2 && i2.nr} (Soll der jüngste, 1081)`);
+    if ((iT("ohne Stapel") || {}).nr === 1032) f.push("(i) die Mutante „ohne Stapel“ traf den Täter — der Fall misst nichts");
     // der Stufe-2-Schein verfällt nach Frist + Gnade; die Folge liest die Frist der Tür
     if (treppeVomSchein({ treppe: { stufe: 2, um: D, dauern: [100] } }, D + 300e3).stufe !== 0) f.push("ein alter Stufe-2-Schein galt");
     // DER AUFRUF ERBT (netz1): der Fall 8.12. 06:45 — ein Übergabe-Kind mit „start --port 4496 --uebergabe“ über einer Welt mit Fenster erbt
@@ -2958,7 +2988,7 @@ async function starte() {
         try {
             if (!treppeBlick.offen) treppeBlick.offen = page.evaluate(BILD_PULS_SEITE).catch(() => null).finally(() => (treppeBlick.offen = null)); // prettier-ignore
             const s = pulsSeite(await Promise.race([treppeBlick.offen, sleep(TREPPE.blickMs).then(() => null)]));
-            const T = treppeSchritt(treppe, s, Date.now(), !!treppe.tuer && !heil.an, null, lebendeHalter().filter((x) => !x.tuer)); // prettier-ignore
+            const T = treppeSchritt(treppe, s, Date.now(), !!treppe.tuer && !heil.an, null, treppeStapel(lebendeHalter().filter((x) => !x.tuer), s && s.wurfWo, (d) => weltTraegt.get(d))); // prettier-ignore
             // DIE TREPPE 0 (tuer4): der jüngste fremde Tausch auf die Linie — ein Akt der Tür wie jeder Rücktausch (`/tausch --zurueck`,
             // er wartet auf den Halter, tauscht atomar, die Wache nimmt den Weg zur Linie nie zurück), das Wort steht vorn bei seinem Macher
             if (T.tat === "zurueck") {
@@ -5607,7 +5637,7 @@ async function starte() {
                     if (lebt) tuer.schritte.set(von, { ...e, kontakt: Date.now() });
                     return send({ puls: lebt });
                 }
-                const r = SCHRITT_LIB.schrittFort(tuer.schritte.get(von), b.lande !== undefined ? { lande: String(b.lande) } : b.landet ? { art: "landet" } : b.studio ? { art: b.sieh ? "sieh" : "studio" } : { buchstabe: b.buchstabe, zeile: b.zeile, ...(b.blatt !== undefined ? { blatt: b.blatt } : {}) }, Date.now(), tuer.dauern, von); // prettier-ignore
+                const r = SCHRITT_LIB.schrittFort(tuer.schritte.get(von), b.lande !== undefined ? { lande: String(b.lande) } : b.landet ? { art: "landet", ...(b.rot ? { rot: String(b.rot).slice(0, 200) } : {}) } : b.studio ? { art: b.sieh ? "sieh" : "studio" } : { buchstabe: b.buchstabe, zeile: b.zeile, ...(b.blatt !== undefined ? { blatt: b.blatt } : {}) }, Date.now(), tuer.dauern, von); // prettier-ignore
                 if (r.fehler) return send({ fehler: r.fehler });
                 if (b.brief && typeof b.brief === "object") briefAnnehmen(von, b.brief);
                 // EIN GELANDETER HALTER HÄLT NICHTS (tuer3, Koordinator 17:35: die OMEN nannte nach der Landung von patina5 noch FREMD LEBT für
@@ -10869,7 +10899,7 @@ const ankunft = r && typeof r._ankunftStufenBild === "function" ? r._ankunftStuf
 const roh = { herkunft, dcl: !!(nav && nav.domContentLoadedEventEnd > 0), abrufe: window.__pulsAbrufe.n, globale: Object.keys(window).length, geo: M ? M.geometries : -1, tex: M ? M.textures : -1, logN: L.length, logLetzte: String(L[L.length - 1] || "").slice(0, 160), ankunft, platte: r && typeof r._platteBild === "function" ? r._platteBild() : null, start: (r && r._startHaengt) || null, wache: window.__stromWache && typeof window.__stromWache.stand === "function" ? window.__stromWache.stand() : null };
 if (typeof THREE === "undefined") return { ...roh, ohneThree: true };
 if (!R || !R.info || !R.info.render) return { ...roh, nein: "der Stamm lebt nicht" };
-return { ...roh, bilder: R.info.render.calls, rufe: R._isHeadlessNull ? null : R.info.render.drawCalls, bereit: st.rendererReady === true, lade: typeof r._ladeschirmSteht === "function" && r._ladeschirmSteht(), tausch: !!r._weltTausch, loop: typeof R.getAnimationLoop === "function" ? !!R.getAnimationLoop() : null, verloren: !!st._deviceLost, verdeckt: document.visibilityState === "hidden", leistung: typeof r._leistung === "function" ? r._leistung() : null, glieder: (${gliederDerSeite})(r, ${STROM.glieder}), werkzeug: window.__werkzeugStempel || null, wurf: st._loopErrorCount | 0 }; })()`; // prettier-ignore
+return { ...roh, bilder: R.info.render.calls, rufe: R._isHeadlessNull ? null : R.info.render.drawCalls, bereit: st.rendererReady === true, lade: typeof r._ladeschirmSteht === "function" && r._ladeschirmSteht(), tausch: !!r._weltTausch, loop: typeof R.getAnimationLoop === "function" ? !!R.getAnimationLoop() : null, verloren: !!st._deviceLost, verdeckt: document.visibilityState === "hidden", leistung: typeof r._leistung === "function" ? r._leistung() : null, glieder: (${gliederDerSeite})(r, ${STROM.glieder}), werkzeug: window.__werkzeugStempel || null, wurf: st._loopErrorCount | 0, wurfWo: typeof r !== "undefined" && r && r._bruchBuch ? [...r._bruchBuch].filter(([t, e]) => /^Loop-Frame-Fehler/.test(t) && e && e.wo).sort((a, b) => b[1].n - a[1].n).slice(0, 3).map(([, e]) => String(e.wo).slice(0, 300)) : [] }; })()`; // prettier-ignore
 // DIE REGUNG IST DER FORTSCHRITT DER ANKUNFT (rein, werkbank1): aus der rohen Antwort der Seite die Unterschrift ihres Fortschritts
 // (`regt`: Abrufe · Globale · DOMContentLoaded · Geometrien · Texturen · Logbuch · Grund, Stufen und Meistes der Ankunft — nie ihre
 // Sekunden, die liefen auch an einer hängenden Seite) und das Urteil über den Motor: THREE fehlt erst nach DOMContentLoaded
@@ -11759,6 +11789,12 @@ function abnahmeBuchLesen(autor, jetzt = Date.now(), text = null) {
 // die Naht sagte „zeichnet“) oder eine grüne Probe (`probe`) — und liest sein `lebt`: lebte das Bild danach, ja oder nein
 const STUDIO_PFLICHT = /^(stamm|worlds)\//;
 const TRAEGER_ARTEN = Object.freeze({ studio: "studioCode", tausch: "traegt", probe: "traegt" });
+// (rein, tuer4) der Täter eines Rot-Kopfs aus Betreff und Rumpf: „Rot zuerst: <Täter>“ (FOLGE ROT · <blob> <macher>, ein FUND, ein Akt) → der
+// Täter oder null — ohne Täter beim Namen ist kein Kopf ein Rot-Kopf
+const landeRotZuerst = (text) => {
+    const m = /\bRot zuerst:\s*([^\n·]{4,200})/i.exec(String(text || ""));
+    return m && /[0-9a-f]{7,}|\bAkt\s+\d+|\bFUND\b|FOLGE ROT/i.test(m[1]) ? m[1].trim() : null;
+};
 function landeAbnahme(dateien, buch, jetzt, mutante = null, studio = null) {
     const k = (b) => String(b || "").slice(0, 8);
     const aus = [];
@@ -11979,7 +12015,12 @@ async function landeBefehl() {
         // die Landung beginnt (werk 14, `kachelStufe`): bis „A“ wartet die Kachel auf sie — Rebase, Haken und Schub sind kein Stillstand
         // (werk 7) DIE LANDUNG BEGINNT NUR MIT ALLEN BLÄTTERN VOR „A“ (scripts/lib/schritt.cjs `sprungFehlt`): fehlt eines, weigert sich die
         // Tür beim Namen, und `lande` endet ROT, bevor es etwas berührt — der Hinweis „METHODE: … ohne …“, der nie sperrte, fiel
-        const st = await werkbankRuf(tuer, "/schritt", { landet: true }, AbortSignal.timeout(2000)).catch(() => null);
+        // DER ROT-KOPF IST LANDBAR (tuer4; Koordinator 8.12.: ferne1 heilte die stehende Leinwand an 4496, 1ed903c4, K 4 von 4 im Soll —
+        // `schritt A` und `lande` verlangten die Blätter seines Studio-Briefs, die Heilung lebte nur als fremder Tausch, und die Treppe 0
+        // hätte sie beim nächsten Wurf zurückgetauscht): nennt der Kopf „Rot zuerst: <Täter>“ (Betreff oder Rumpf), landet er mit dem
+        // K-Blatt allein — der Täter steht im Rumpf, die Heilung im Soll-Ist; die Wand des Studio-Bilds gilt für ihn nicht
+        const rotZuerst = landeRotZuerst(`${opt("-m", "") || ""}\n${gitRuf("log", "-1", "--format=%B").stdout || ""}`);
+        const st = await werkbankRuf(tuer, "/schritt", { landet: true, ...(rotZuerst ? { rot: rotZuerst } : {}) }, AbortSignal.timeout(2000)).catch(() => null);
         if (st && st.fehler) rot(st.fehler);
     }
     // DAS GEMEINSAME git-VERZEICHNIS OHNE git-RUF (werk 5; Fund 357c8b1603 der OMEN, git 2.30.1: den Schalter path-format von `rev-parse`
@@ -12149,7 +12190,8 @@ async function landeBefehl() {
         const art = (d) => (kalt.has(d) ? "kalt" : T.plan.stamm.includes(d) || kernVon(d, T.manifestZiel) ? "heiss" : "werk");
         const pa = abnahmePatch(L, dateienH.filter((d) => art(d) !== "kalt"), H);
         const je = dateienH.map((d) => ({ d, blob: blob.get(d) || ABNAHME_WEG, art: art(d), grund: kalt.get(d), patch: pa[d], linie: linie.get(d) || null }));
-        const ohneStudio = (/ohne Studio: ([^·\n]+)/.exec(betreff) || [])[1];
+        const rotKopf = landeRotZuerst(`${betreff}\n${g("log", "-1", "--format=%B", H).stdout || ""}`); // (tuer4) der Rot-Kopf trägt seinen Täter
+        const ohneStudio = (/ohne Studio: ([^·\n]+)/.exec(betreff) || [])[1] || (rotKopf ? `Rot zuerst: ${rotKopf}` : undefined);
         const buchA = abnahmeBuchLesen(autor);
         if (ohneStudio && je.some((x) => STUDIO_PFLICHT.test(x.d))) {
             abnahmeBuchen({ art: "ohne-studio", grund: ohneStudio.trim(), dateien: je.filter((x) => STUDIO_PFLICHT.test(x.d)).map((x) => x.d) });
