@@ -2,32 +2,35 @@
  "leiter": "leben.evolution.zivilisation",
  "sprosse": 2,
  "sha": "515369a7568467f0233a5f5ee826645874a78d64",
- "datum": "2026-12-08T01:02:19.335Z",
+ "datum": "2026-12-08T01:09:42.740Z",
  "soll": "Gruppengröße steigt mit Räuberdichte über 100 Saaten",
  "geraete": [
   {
    "geraet": "Radeon 890M",
    "richter": {
-    "wert": "ROT leben.evolution.zivilisation S2: gruppe_raeuber_rho -0.54 (> 0) · gruppe_raeuber_p 0.46 (≤ 0.05) · am Ort saat anazh-realm-seed · das Soll des Buchs reißt: gruppe_raeuber_rho -0.54 zahl (> 0) · das Soll des Buchs reißt: gruppe_raeuber_p 0.46 zahl (≤ 0.05)",
+    "wert": "ROT leben.evolution.zivilisation S2: gruppe_raeuber_rho -0.41 (> 0) · gruppe_raeuber_p 0.5 (≤ 0.05) · am Ort saat anazh-realm-seed · das Soll des Buchs reißt: gruppe_raeuber_rho -0.41 zahl (> 0) · das Soll des Buchs reißt: gruppe_raeuber_p 0.5 zahl (≤ 0.05)",
     "urteil": "ROT"
    },
    "preis": {
-    "bild_p95_ms": 42.57,
-    "bild_max_ms": 110.61,
-    "bilder": 2456,
-    "sekunden": 60,
-    "vram_mb": 204.1,
-    "heap_mb": 537.1,
+    "fehlt": "das Fenster brach: Akt 900899 folge · lesen",
     "fenster": {
-     "sauber": true
-    },
-    "quelle": "passiv: der Bild-Zeit-Ring der Welt (60 s, kein Akt, kein Tausch, kein Neu-Laden im Fenster), VRAM und Heap ohne GC — EIN Lese-Akt"
+     "bild_p95_ms": 33.28,
+     "bild_max_ms": 55.63,
+     "bilder": 3051,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900899 folge · lesen"
+     ],
+     "vram_mb": 204.2,
+     "heap_mb": 522
+    }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "leben.evolution.zivilisation.2.515369a7-radeon-4a1c4cee-h18.json"
+   "leben.evolution.zivilisation.2.515369a7-radeon-4a1c4cee-h21.json"
   ],
   "koepfe": [
    "515369a7568467f0233a5f5ee826645874a78d64"
@@ -47,7 +50,7 @@
     "ort": "anazh-realm-seed"
    }
   },
-  "akten": 294,
+  "akten": 295,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
