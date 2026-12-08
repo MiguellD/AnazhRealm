@@ -781,6 +781,9 @@ class AnazhRealm_bild_sicht {
             constructor() {
                 super("vec3");
                 this.umgebungGen = wirt._umgebungGenZahl = (wirt._umgebungGenZahl | 0) + 1;
+                // der Satz der Uniformen, den dieser Knoten in jeden Stoff goss (`himmelDerStoffe`: PMREM × `U.licht`) — der Nerv
+                // `_umgebungTot` liest an ihm, ob ein Stoff auf dem lebenden Satz der Tafeln steht
+                this.atmoU = U;
             }
             setup(builder) {
                 // die Umgebung einer älteren Fassung (die der Szene, `_umgebungNeuBauen`) gießt die von jetzt: ein Stoff, der nach dem
@@ -859,7 +862,9 @@ class AnazhRealm_bild_sicht {
         this._spiegelUmgebungK = null;
         const neu = this._spiegelUmgebung(this._spiegelUmgebungQuelle);
         this._himmelsIrrStempel = null;
-        // die Stoffe, die den Knoten gossen; eine Seite vor diesem Verzeichnis (ihr Faden war älter): jeder Standard-Stoff der Szene
+        // die Stoffe, die den Knoten gossen (das Verzeichnis), und JEDER Standard-Stoff der Szene, der auf einem toten Satz der
+        // Tafeln steht (`_umgebungTot`) — bis hier nahm eine Seite mit Verzeichnis nur dessen Stoffe: an der 4851 standen 47 im
+        // Verzeichnis, 405 Stoffe der Szene lasen die Umgebung, 358 blieben auf den toten Uniformen eines Rücktauschs (nacht2 8.12.)
         const stoffe = new Set();
         const R = this._umgebungStoffe;
         if (R)
@@ -868,11 +873,17 @@ class AnazhRealm_bild_sicht {
                 if (m) stoffe.add(m);
                 else R.delete(ref);
             }
-        else
-            sc.traverse((o) => {
-                for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : [])
-                    if (m.isMeshStandardMaterial) stoffe.add(m);
-            });
+        for (const m of this._umgebungTot().stoffe) stoffe.add(m);
+        // DER KNOTEN DER SZENE BLEIBT (seine Kennung steht im Schlüssel jedes Render-Objekts), aber er trägt die Klasse von jetzt: ein
+        // Knoten aus einer Fassung vor der Weiterleitung (ohne `umgebungGen`) reicht im Bau nie an den neuesten weiter — jeder Stoff,
+        // der später ohne eigene Umgebung baut, goss sonst seine toten Uniformen. Mit der Klasse von jetzt und der Fassung 0 gibt
+        // sein `setup` den neuesten Knoten (`jetzt`), und er nennt dessen Satz
+        const szene = sc.environmentNode;
+        if (!(szene.umgebungGen >= 0)) {
+            Object.setPrototypeOf(szene, Object.getPrototypeOf(neu));
+            szene.umgebungGen = 0;
+        }
+        if (szene !== neu) szene.atmoU = neu.atmoU;
         // nie einen fremden eigenen Knoten der Umgebung (ein Stoff mit eigener envNode behält ihn)
         const reihe = [...stoffe].filter((m) => !m.envNode || unsere(m.envNode));
         const lauf = (this._umgebungLauf = (this._umgebungLauf | 0) + 1);
@@ -889,6 +900,25 @@ class AnazhRealm_bild_sicht {
         };
         scheibe();
         return Z.stoffe;
+    }
+    // DER NERV DER TOTEN UMGEBUNG (nacht2 8.12.): jeder Standard-Stoff der Szene, dessen Umgebung (sein eigener Knoten, sonst der der
+    // Szene) auf einem anderen Satz Uniformen gegossen wurde als dem lebenden der Tafeln (`state.atmoLut.U`, den der Takt schreibt) —
+    // ein Knoten ohne Satz (gegossen vor diesem Nerv) zählt als tot. → { stoffe, n } (n die Zahl der Stoffe auf toten Uniformen)
+    _umgebungTot() {
+        const sc = this.state.scene;
+        const A = this.state.atmoLut;
+        const stoffe = [];
+        if (!sc || !A) return { stoffe, n: 0 };
+        const gesehen = new Set();
+        sc.traverse((o) => {
+            for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) {
+                if (!m || !m.isMeshStandardMaterial || gesehen.has(m)) continue;
+                gesehen.add(m);
+                const k = m.envNode || sc.environmentNode;
+                if (k && k.constructor && k.constructor.name === "SpiegelUmgebung" && k.atmoU !== A.U) stoffe.push(m);
+            }
+        });
+        return { stoffe, n: stoffe.length };
     }
     // DER STOFF GOSS DIE UMGEBUNG (`SpiegelUmgebung.setup`, je Bau einmal): das Verzeichnis, das `_umgebungNeuBauen` neu baut
     _umgebungGoss(m) {
