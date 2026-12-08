@@ -1,0 +1,68 @@
+{
+ "leiter": "leben.tiere.bewegung",
+ "sprosse": 2,
+ "sha": "4d0db4bb633eade2aefd9f96ad824c429a4cb9c9",
+ "gelandet": true,
+ "datum": "2026-12-08T08:38:36.870Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "bestand 2,0",
+  "saat": "anazh-realm-seed",
+  "stunde": "06:09",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "strouhal_min": 0.27,
+   "strouhal_max": 0.29,
+   "fussfall_tastgrad_gehen_min": 0.66
+  },
+  "soll": [
+   {
+    "wort": "strouhal_min",
+    "richtung": "≥",
+    "soll": 0.2,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "strouhal_max",
+    "richtung": "≤",
+    "soll": 0.4,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "fussfall_tastgrad_gehen_min",
+    "richtung": "≥",
+    "soll": 0.5,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "9ed944c44843",
+  "wort": "plan/worte.json",
+  "wo": "bestand 2,0",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 6,
+  "orte": 5,
+  "zeile": "GRÜN leben.tiere.bewegung S2: strouhal_min 0.27 (≥ 0.2) · strouhal_max 0.29 (≤ 0.4) · fussfall_tastgrad_gehen_min 0.66 (≥ 0.5) · am Ort bestand 2,0 · Akt 2360 fell4",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 900018 folge · lesen",
+  "fenster": {
+   "bild_p95_ms": 26.11,
+   "bild_max_ms": 56.62,
+   "bilder": 3559,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 900018 folge · lesen"
+   ],
+   "vram_mb": 284.2,
+   "heap_mb": 686.5
+  }
+ }
+}
