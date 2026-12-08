@@ -1,0 +1,80 @@
+{
+ "leiter": "leben.tiere.arten",
+ "sprosse": 1,
+ "sha": "b272066e79a7a11b3e615c1490a386097d8160ea",
+ "gelandet": true,
+ "datum": "2026-12-08T06:16:27.842Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "gang 0,0",
+  "saat": "anazh-realm-seed",
+  "stunde": "22:53",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "arten_bild": 4,
+   "biome": 3,
+   "spielstunden": 10.31,
+   "klassen_maske_px": 200
+  },
+  "soll": [
+   {
+    "wort": "arten_bild",
+    "richtung": "≥",
+    "soll": 5,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "biome",
+    "richtung": "≥",
+    "soll": 3
+   },
+   {
+    "wort": "spielstunden",
+    "richtung": "≥",
+    "soll": 1
+   },
+   {
+    "wort": "klassen_maske_px",
+    "richtung": "≥",
+    "soll": 200,
+    "einheit": "px"
+   }
+  ],
+  "richter": "bfa3cf1b2bd4",
+  "wort": "plan/worte.json",
+  "wo": "gang 0,0",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "stunde": 21,
+  "orte": 1,
+  "zeile": "ROT leben.tiere.arten S1: arten_bild 4 (≥ 5) · biome 3 (≥ 3) · spielstunden 10.31 (≥ 1) · klassen_maske_px 200 (≥ 200) · am Ort gang 0,0 · das Soll des Buchs reißt: arten_bild 4 zahl (≥ 5) · Akt 2303 fell4",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: felder 3, leute 1, spielZeit 1613 s)",
+  "fenster": {
+   "bild_p95_ms": 94.12,
+   "bild_max_ms": 1410.32,
+   "bilder": 1592,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: felder 3, leute 1, spielZeit 1613 s)",
+   "brach": [
+    "Welt steht nicht (offen: felder 3, leute 1, spielZeit 1613 s)",
+    "Akt 900307 folge · lesen",
+    "Akt 900303 buch · lesen",
+    "Akt 2309 fell4 · eval portraet-frei",
+    "Akt 2308 fell4 · eval portraet-vorn",
+    "Akt 2307 fell4 · bild",
+    "Akt 2306 fell4 · eval portraet"
+   ],
+   "vram_mb": 249.1,
+   "heap_mb": 947.4
+  }
+ }
+}
