@@ -1,0 +1,61 @@
+{
+ "leiter": "leben.evolution.zivilisation",
+ "sprosse": 2,
+ "sha": "540f011f2954e6ee930db533dff35327abc0d74f",
+ "gelandet": true,
+ "datum": "2026-12-08T12:05:57.210Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "saat anazh-realm-seed",
+  "saat": "anazh-realm-seed",
+  "stunde": "00:23",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "gruppe_raeuber_rho": 0,
+   "gruppe_raeuber_p": 1
+  },
+  "soll": [
+   {
+    "wort": "gruppe_raeuber_rho",
+    "richtung": ">",
+    "soll": 0,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "gruppe_raeuber_p",
+    "richtung": "≤",
+    "soll": 0.05,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "4fa5a0aebbcf",
+  "wort": "plan/worte.json",
+  "wo": "saat anazh-realm-seed",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "welt",
+  "stunde": 0,
+  "orte": 1,
+  "zeile": "ROT leben.evolution.zivilisation S2: gruppe_raeuber_rho 0 (> 0) · gruppe_raeuber_p 1 (≤ 0.05) · am Ort saat anazh-realm-seed · das Soll des Buchs reißt: gruppe_raeuber_rho 0 zahl (> 0) · das Soll des Buchs reißt: gruppe_raeuber_p 1 zahl (≤ 0.05)",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 900305 folge · lesen",
+  "fenster": {
+   "bild_p95_ms": 53.1,
+   "bild_max_ms": 127.09,
+   "bilder": 1390,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 900305 folge · lesen"
+   ],
+   "vram_mb": 314.6,
+   "heap_mb": 1597.5
+  }
+ }
+}
