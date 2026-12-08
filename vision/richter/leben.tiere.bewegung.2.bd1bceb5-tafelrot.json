@@ -1,0 +1,64 @@
+{
+ "leiter": "leben.tiere.bewegung",
+ "sprosse": 2,
+ "sha": "bd1bceb5ed95984c5fb5ee99181590b0b6abf922",
+ "datum": "2026-12-08T02:17:57.047Z",
+ "soll": "Fußfall-Diagramm und St = f·A/U aus dem Ausgabe-Bild",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT leben.tiere.bewegung S2: strouhal_min 0.26 (≥ 0.2) · strouhal_max 1.08 (≤ 0.4) · fussfall_tastgrad_gehen_min 0.69 (≥ 0.5) · am Ort bestand 1,0 · das Soll des Buchs reißt: strouhal_max 1.08 zahl (≤ 0.4)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: foundry 27, chunks 1, karten 1, haeuser 13, blende 23, auge 1, zeichnung 1, leute 1, spielZeit 2479 s)",
+    "fenster": {
+     "bild_p95_ms": 49.83,
+     "bild_max_ms": 744.7,
+     "bilder": 2710,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: foundry 27, chunks 1, karten 1, haeuser 13, blende 23, auge 1, zeichnung 1, leute 1, spielZeit 2479 s)",
+     "brach": [
+      "Welt steht nicht (offen: foundry 27, chunks 1, karten 1, haeuser 13, blende 23, auge 1, zeichnung 1, leute 1, spielZeit 2479 s)",
+      "Akt 2187 meister · umstellen",
+      "Akt 900200 folge · lesen"
+     ],
+     "vram_mb": 263.3,
+     "heap_mb": 763.2
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "leben.tiere.bewegung.2.bd1bceb5-radeon-69e5f24d-h12.json"
+  ],
+  "koepfe": [
+   "bd1bceb5ed95984c5fb5ee99181590b0b6abf922"
+  ],
+  "richter": "9ed944c44843",
+  "orte": [
+   "bestand 1,0"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "strouhal_min": {
+    "wert": 0.26,
+    "ort": "bestand 1,0"
+   },
+   "strouhal_max": {
+    "wert": 1.08,
+    "ort": "bestand 1,0"
+   },
+   "fussfall_tastgrad_gehen_min": {
+    "wert": 0.69,
+    "ort": "bestand 1,0"
+   }
+  },
+  "akten": 18,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
