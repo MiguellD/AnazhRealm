@@ -1847,6 +1847,10 @@ class AnazhRealm_studio_bruecke {
         // das nächste Bild der Bühne bindet es nach dem Gesetz von jetzt (`_buehneFaden`; studio13 7.12.: jeder Tausch lud das Studio kalt)
         _buehneKette: "_buehneFaden",
         _buehneFaden: "_buehneFaden",
+        // das Auge der Nacht (bild-kosten `_nachtAuge`, ein Glied jedes Graphen, der es beim Bau las: Post-Kette, Erscheinung, Flamme,
+        // Tor): sein Faden baut jeden Leser aus dem Gesetz von jetzt (`_nachtAugeFaden`; nacht5 8.12.: der Tausch lud das Studio kalt)
+        _nachtAuge: "_nachtAugeFaden",
+        _nachtAugeFaden: "_nachtAugeFaden",
         // die Erst-Zeichnung am Renderer der Welt (bild-kosten `_erstZeichnungEinbau`, ein Abschluss an `_renderObjectDirect`): ihr
         // Faden nimmt den Leib von r184 zurück und legt sie neu, Stand und Warteschlange bleiben (studio16 7.12.: Akt 698 rollte zurück).
         // Er trägt NUR die Erst-Zeichnung: ein Tausch, der einen anderen Eingriff von `_configureRenderer` ändert, erweitert ihn

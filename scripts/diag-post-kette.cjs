@@ -129,7 +129,7 @@ const SAUM_KANTEN_MIN = 10;
 // Mittelgrau ab (0,028 belichtet), die Tonkurve der Ausgabe (BELICHTUNG.kurve, Neutral: Fuß 6,25·x²) gar nicht; 0,05 liegt über beiden.
 const DUNKEL_LUMA_MIN = 3;
 // (h2) DER TON DER NACHT (nacht-farbe): ein Grau tief unter der Stäbchen-Schwelle (`DUNKEL_TON.licht` Szenen-Einheiten bei der
-// Belichtung `k`: L × EINHEIT_LX ≈ 0,002 cd/m² < `NACHT_AUGE.staebchenCd`, am Bild 0,05 — unter `bildZapfen`), nightFactor 1:
+// Belichtung `k`: L × EINHEIT_LX ≈ 0,002 cd/m² < `NACHT_AUGE.staebchenCd`, am Bild 0,05), nightFactor 1:
 // das Auge sieht es ganz mit den Stäbchen — sein Bild trägt den Ton der Nacht (`NACHT_AUGE.ton`, der Purkinje-Mond des
 // Gesetzes, linear b/r 2,06), nie neutrales Grau. Gemessen GTX 1050 (sRGB): main 18be49b7 (das Grau neutral) [37,37,37] b/r 1,00 ·
 // nacht-farbe [26,45,65] b/r 2,50.
@@ -170,7 +170,7 @@ const FLAMME_PROBE = { k: 20000, mantelK: 2350, glimmen: true };
 // (`nachtSatt`, zwischen mit und ohne Umkehr), nicht an Tag = Nacht. Die Bänder (j2) liegen um das Gemessene am Tag.
 // SEIT w28-glut-nacht (das Auge blendet am Bild aus, sein Grau ist skotopisch, die Umkehr folgt dem Urbild — gemessen GTX 1050,
 // echte Karte, Stärke 1,22): KERN Tag [249,184,122] ↔ Nacht [249,184,121], Δ 1 — und OHNE Umkehr [249,184,122], Δ 0: der Kern steht über
-// Bild-Weiß, das Auge sieht ihn mit den Zapfen (`NACHT_AUGE.bildZapfen`). Das ist sein Soll (`blende`): reißt der Kern ohne
+// Bild-Weiß, das Auge sieht ihn mit den Zapfen (seine Leuchtdichte über `NACHT_AUGE.zapfenCd`). Das ist sein Soll (`blende`): reißt der Kern ohne
 // Umkehr, steht der Feuerschein wieder rosa — der Täter von main (Δ 29) ist Selbsttest-Fall. MANTEL Tag [200,118,18] ↔ Nacht
 // [199,116,41] (Sättigung 0,794; das Blau klemmt bei 0) — ohne Umkehr [163,106,59] (0,638): die Ratsche `nachtSatt` 0,53 → 0,75.
 const FLAMME_TOL = 6;
@@ -984,7 +984,7 @@ function urteil(z) {
                 );
             if (band.blende && !(dM <= FLAMME_TOL))
                 v.push(
-                    `FLAMME: ${N} — OHNE die Umkehr (nightFactor 1) zeigt ${JSON.stringify(tn.ohne)} gegen den Tag ${JSON.stringify(tn.tag)} (Δ ${dM} > ${FLAMME_TOL}) — das Auge der Nacht nimmt der Flamme (${tn.cd} cd/m², photopisch) die Farbe: sie steht nicht bei der Leuchtdichte ihres Gesetzes (fachwerk \`FEUER_LEUCHTDICHTE\` ÷ \`EINHEIT_LX\`, die Tafel in stamm/feld-brand.js \`_brandFlammenZeichnen\`), das Auge urteilt nicht in cd/m² (\`NACHT_AUGE.zapfenCd\`), oder die Blende am Bild (\`NACHT_AUGE.bildZapfen\` in \`_nachtAuge\`, stamm/bild-kosten.js) fehlt — der Feuerschein steht rosa`
+                    `FLAMME: ${N} — OHNE die Umkehr (nightFactor 1) zeigt ${JSON.stringify(tn.ohne)} gegen den Tag ${JSON.stringify(tn.tag)} (Δ ${dM} > ${FLAMME_TOL}) — das Auge der Nacht nimmt der Flamme (${tn.cd} cd/m², photopisch) die Farbe: sie steht nicht bei der Leuchtdichte ihres Gesetzes (fachwerk \`FEUER_LEUCHTDICHTE\` ÷ \`EINHEIT_LX\`, die Tafel in stamm/feld-brand.js \`_brandFlammenZeichnen\`), das Auge urteilt nicht in cd/m² (\`NACHT_AUGE.zapfenCd\` in \`_nachtAuge\`, stamm/bild-kosten.js) — der Feuerschein steht rosa`
                 );
             if (!band.nachtSatt && !band.blende && !(dM > FLAMME_TOL))
                 v.push(
@@ -1253,7 +1253,7 @@ function selbsttest() {
         ["Nacht-Probe blind", ["dunkel.nachtFaktor=", 0], /DUNKEL: die Nacht stand bei nightFactor 0/],
         // (j) w28-brand-kern: das Auge der Nacht las den Bild-Ton der Flamme als 0,7 cd/m² und nahm ihr 30 % Farbe (cremeweiß)
         ["Kern nicht vor dem Auge der Nacht (der Stand von main: ohne Blende, ohne Umkehr)", (z) => (z.flamme.toene.kern.nacht = [240, 200, 150]), /FLAMME: KERN \(3000 K\) — .*steht nicht vor dem Auge der Nacht/],
-        ["der Täter von main: das Auge wäscht den Kern über Bild-Weiß (ohne Umkehr Δ 29)", (z) => Object.assign(z.flamme.toene.kern, { tag: [249, 184, 122], nacht: [249, 184, 122], ohne: [240, 200, 151] }), /FLAMME: KERN — OHNE die Umkehr .*Δ 29 > 6.*`NACHT_AUGE\.bildZapfen`.*rosa/],
+        ["der Täter von main: das Auge wäscht den Kern über Bild-Weiß (ohne Umkehr Δ 29)", (z) => Object.assign(z.flamme.toene.kern, { tag: [249, 184, 122], nacht: [249, 184, 122], ohne: [240, 200, 151] }), /FLAMME: KERN — OHNE die Umkehr .*Δ 29 > 6.*`NACHT_AUGE.zapfenCd`.*rosa/],
         ["Kern ohne Umkehr ungemessen", (z) => delete z.flamme.toene.kern.ohne, /FLAMME: KERN — OHNE die Umkehr .*> 6/],
         // licht-eine-skala: der Mantel steht bei der Leuchtdichte des Gesetzes photopisch — fällt er ins mesopische Band (ein Ton
         // ÷ Belichtung wie vor P8, die Luma zweimal geteilt), nimmt ihm das Auge ohne Umkehr die Farbe (die Zahl vor der Welle)
