@@ -1,0 +1,76 @@
+{
+ "leiter": "leben.tiere.arten",
+ "sprosse": 1,
+ "sha": "652ec929cce43950236bd3481daf5a481208a1ab",
+ "gelandet": true,
+ "datum": "2026-12-08T13:34:50.379Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "gang -8,-3",
+  "saat": "anazh-realm-seed",
+  "stunde": "20:37",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "arten_bild": 5,
+   "biome": 3,
+   "spielstunden": 3.32,
+   "klassen_maske_px": 200
+  },
+  "soll": [
+   {
+    "wort": "arten_bild",
+    "richtung": "≥",
+    "soll": 5,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "biome",
+    "richtung": "≥",
+    "soll": 3
+   },
+   {
+    "wort": "spielstunden",
+    "richtung": "≥",
+    "soll": 1
+   },
+   {
+    "wort": "klassen_maske_px",
+    "richtung": "≥",
+    "soll": 200,
+    "einheit": "px"
+   }
+  ],
+  "richter": "bfa3cf1b2bd4",
+  "wort": "plan/worte.json",
+  "wo": "gang -8,-3",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 18,
+  "orte": 3,
+  "zeile": "GRÜN leben.tiere.arten S1: arten_bild 5 (≥ 5) · biome 3 (≥ 3) · spielstunden 3.32 (≥ 1) · klassen_maske_px 200 (≥ 200) · am Ort gang -8,-3 · Akt 2560 schnee1",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: chunks 19, spielZeit 9334 s)",
+  "fenster": {
+   "bild_p95_ms": 125.39,
+   "bild_max_ms": 369.73,
+   "bilder": 789,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: chunks 19, spielZeit 9334 s)",
+   "brach": [
+    "Welt steht nicht (offen: chunks 19, spielZeit 9334 s)",
+    "Akt 900311 buch · lesen",
+    "Akt 900309 buch · lesen"
+   ],
+   "vram_mb": 411.3,
+   "heap_mb": 1099.2
+  }
+ }
+}
