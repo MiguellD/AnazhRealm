@@ -1728,6 +1728,8 @@ class AnazhRealm_dirigent_takt {
         st._loopErrorCount = (st._loopErrorCount || 0) + 1;
         const msg = (err && (err.stack || err.message)) || String(err);
         const bauer = this._bauerFahrt;
+        // der jüngste Wurf, den das Bild beim Namen nennt, wenn er ein Ziel stehen ließ (`_bildZielSetzen`)
+        st._loopWurfZuletzt = (bauer ? bauer + ": " : "") + String(msg).split(/\r?\n/)[0].slice(0, 160);
         this._bauerFahrt = null;
         this._bruchMelden(
             `Loop-Frame-Fehler abgefangen (die Welt läuft weiter${bauer ? `, Bauer „${bauer}“` : ""}): ${msg}`,
@@ -3647,6 +3649,7 @@ class AnazhRealm_dirigent_takt {
         // der Zustand vor dem Bild (`THREE.RendererUtils.saveRendererState`, der Weg, den die Knoten der Vendor selbst nehmen, dazu die
         // Interna des Rufs), ein Wurf stellt ihn zurück. Band: Unreal RDG — der Graph der Kette ist eine Funktion je Bild, kein Zustand
         const R = this.state.renderer;
+        this._bildZielSetzen(R);
         const vorBild = this._renderZustandVor(R);
         if (!direkt) {
             this._leinwandWeg(false);
@@ -3761,6 +3764,70 @@ class AnazhRealm_dirigent_takt {
         }
     }
 
+    // DAS BILD BESITZT SEIN ZIEL (ferne1 8.12., Gesetz des Koordinators „eine Funktion des Bilds, kein gehaltener Wert“): am Anfang
+    // jedes Bilds der Schleife ist das Ziel des Renderers die Leinwand (null; das Ausgabe-Ziel einer Aufnahme setzt
+    // `setOutputRenderTarget`, nie dieses). Steht dort ein fremdes Ziel, fällt es — und der NERV meldet es EINMAL je Täter beim Namen
+    // (`_bruchMelden`): welches Ziel stand und welcher Wurf zuletzt fiel (`_loopWurfZuletzt`, die Fehler-Grenze). Bis hier sicherte
+    // `_renderZustandVor` das stehende Ziel als „Zustand von vorher“ und stellte es nach jedem Wurf wieder her: an der Meister-Welt
+    // 4496 stand ab ≈ 20:24 `scenePass.renderTarget` vor jedem Bild, die Welt rechnete 27 Bilder je s in das Ziel des Szenen-Passes,
+    // die Leinwand zeigte 25 min dasselbe Bild (Welt-Uhr 12:22, 15:30, 19:28 pixelgleich) und `bild` las ein Ziel ohne Textur
+    // („reading 'format'“). → der Täter (Text) oder null, wenn die Leinwand schon stand
+    _bildZielSetzen(R) {
+        if (!R || typeof R.getRenderTarget !== "function") return null;
+        const ziel = R.getRenderTarget();
+        if (ziel === null || ziel === undefined) return null;
+        const sp = this.state && this.state.scenePass;
+        const wer =
+            sp && ziel === sp.renderTarget
+                ? "das Ziel des Szenen-Passes"
+                : `das Ziel ${ziel.name || (ziel.texture && ziel.texture.name) || "ohne Namen"} ${ziel.width}×${ziel.height}`;
+        const zuletzt = (this.state && this.state._loopWurfZuletzt) || "kein Wurf an der Fehler-Grenze";
+        const taeter = `${wer} · zuletzt warf: ${zuletzt}`;
+        R.setRenderTarget(null);
+        const G = this._bildZielGemeldet || (this._bildZielGemeldet = new Set());
+        if (!G.has(taeter)) {
+            G.add(taeter);
+            this._bruchMelden(
+                `DAS BILD BESITZT SEIN ZIEL: am Anfang des Bilds stand ${taeter} — die Leinwand zeichnet wieder`
+            );
+        }
+        return taeter;
+    }
+    // … sein SELBSTTEST (rein, an einem Renderer aus Papier, kein Bild der Welt): ein fremdes Ziel → das nächste Bild steht auf der
+    // Leinwand UND der Nerv meldet genau einmal je Täter; ohne fremdes Ziel → still. → { ok, faelle }
+    static _bildZielSelbsttest() {
+        const papier = (ziel) => ({
+            ziel,
+            getRenderTarget() {
+                return this.ziel;
+            },
+            setRenderTarget(z) {
+                this.ziel = z;
+            },
+        });
+        const welt = (sp) => {
+            const w = { state: { scenePass: sp }, meldungen: [] };
+            w._bruchMelden = (m) => w.meldungen.push(m);
+            w._bildZielSetzen = AnazhRealm.prototype._bildZielSetzen;
+            return w;
+        };
+        const sp = { renderTarget: { name: "", width: 1440, height: 810 } };
+        const w1 = welt(sp);
+        const R1 = papier(sp.renderTarget);
+        w1._bildZielSetzen(R1);
+        w1._bildZielSetzen(R1);
+        R1.setRenderTarget(sp.renderTarget);
+        w1._bildZielSetzen(R1);
+        const w2 = welt(sp);
+        const R2 = papier(null);
+        w2._bildZielSetzen(R2);
+        const faelle = {
+            fremdFaellt: R1.ziel === null,
+            nervEinmal: w1.meldungen.length === 1 && /Szenen-Passes/.test(w1.meldungen[0]),
+            ohneStill: R2.ziel === null && w2.meldungen.length === 0,
+        };
+        return { ok: Object.values(faelle).every(Boolean), faelle };
+    }
     // DER ZUSTAND DES RENDERERS VOR DEM BILD (`_loopRender`): was r184 im Lauf eines Bilds setzt und erst an dessen Ende zurückstellt —
     // der öffentliche Teil über den Weg der Vendor (`RendererUtils.saveRendererState`: Tonkurve, Belichtung, Farbraum, Ziel, MRT,
     // Klar-Farbe, autoClear …), dazu die Interna des Rufs (`_renderScene`: Tiefe, Kontext, Objekt-Funktionen; das offene Bündel; XR)
