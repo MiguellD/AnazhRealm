@@ -2,7 +2,7 @@
  "leiter": "mensch.nahrung.tier",
  "sprosse": 2,
  "sha": "5acfcc4bb1fae7748516783511483695ce99dc12",
- "datum": "2026-12-08T08:13:20.577Z",
+ "datum": "2026-12-08T08:27:26.389Z",
  "soll": "8 Saaten: ≥ 1 Jagd je Tag, Wildbestand sinkt",
  "geraete": [
   {
@@ -12,32 +12,22 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "Welt steht nicht (offen: foundry 2, spielZeit 23893 s)",
+    "bild_p95_ms": 33.72,
+    "bild_max_ms": 58.12,
+    "bilder": 2224,
+    "sekunden": 60,
+    "vram_mb": 308.8,
+    "heap_mb": 1491.7,
     "fenster": {
-     "bild_p95_ms": 33.97,
-     "bild_max_ms": 5931.08,
-     "bilder": 1783,
-     "sekunden": 60,
-     "sauber": false,
-     "stehtNicht": "Welt steht nicht (offen: foundry 2, spielZeit 23893 s)",
-     "brach": [
-      "Welt steht nicht (offen: foundry 2, spielZeit 23893 s)",
-      "Akt 900708 folge · lesen",
-      "Akt 900707 folge · lesen",
-      "Akt 856 folge · tausch",
-      "Akt 900705 folge · lesen",
-      "Akt 900704 folge · lesen",
-      "Akt 900701 folge · lesen"
-     ],
-     "vram_mb": 303.7,
-     "heap_mb": 1467.3
-    }
+     "sauber": true
+    },
+    "quelle": "passiv: der Bild-Zeit-Ring der Welt (60 s, kein Akt, kein Tausch, kein Neu-Laden im Fenster), VRAM und Heap ohne GC — EIN Lese-Akt"
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.nahrung.tier.2.5acfcc4b-gtx-b6589fc6-h03.json"
+   "mensch.nahrung.tier.2.5acfcc4b-gtx-b6589fc6-h09.json"
   ],
   "koepfe": [
    "5acfcc4bb1fae7748516783511483695ce99dc12"
@@ -57,7 +47,7 @@
     "ort": "anazh-realm-seed"
    }
   },
-  "akten": 66,
+  "akten": 68,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

@@ -2,7 +2,7 @@
  "leiter": "leben.tiere.bewegung",
  "sprosse": 2,
  "sha": "5acfcc4bb1fae7748516783511483695ce99dc12",
- "datum": "2026-12-08T08:15:32.966Z",
+ "datum": "2026-12-08T08:23:01.581Z",
  "soll": "Fußfall-Diagramm und St = f·A/U aus dem Ausgabe-Bild",
  "geraete": [
   {
@@ -12,22 +12,28 @@
     "urteil": "ROT"
    },
    "preis": {
-    "bild_p95_ms": 24.33,
-    "bild_max_ms": 71.26,
-    "bilder": 3477,
-    "sekunden": 60,
-    "vram_mb": 273.9,
-    "heap_mb": 697.2,
+    "fehlt": "Welt steht nicht (offen: chunks 4, spielZeit 8997 s)",
     "fenster": {
-     "sauber": true
-    },
-    "quelle": "passiv: der Bild-Zeit-Ring der Welt (60 s, kein Akt, kein Tausch, kein Neu-Laden im Fenster), VRAM und Heap ohne GC — EIN Lese-Akt"
+     "bild_p95_ms": 33.51,
+     "bild_max_ms": 1763.45,
+     "bilder": 2747,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: chunks 4, spielZeit 8997 s)",
+     "brach": [
+      "Welt steht nicht (offen: chunks 4, spielZeit 8997 s)",
+      "Akt 2432 werk33 · schau",
+      "Akt 900779 folge · lesen"
+     ],
+     "vram_mb": 279.5,
+     "heap_mb": 742.9
+    }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "leben.tiere.bewegung.2.5acfcc4b-radeon-bd355ad3-h21.json"
+   "leben.tiere.bewegung.2.5acfcc4b-radeon-bd355ad3-h00.json"
   ],
   "koepfe": [
    "5acfcc4bb1fae7748516783511483695ce99dc12"
@@ -55,7 +61,7 @@
     "ort": "bestand 1,-1"
    }
   },
-  "akten": 111,
+  "akten": 115,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
