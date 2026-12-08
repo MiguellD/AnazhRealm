@@ -19,6 +19,20 @@ Die nächsten Köpfe, aus den Stimmen der Geräte (jedes Gerät entscheidet selb
 | Radeon · flur | Flur-Plan als reine Funktion neben dem Referenz-Bild (sein Studio ist ungelesen) | Kern in node | der Plan ohne Neuladen der Welt |
 | System | Erkennen der Änderung: ein stehender Ort leitet sich neu ab (Mauer, ferne Hülle, Flur, Torplatz) | Spiel | Tausch ohne Neuladen |
 
+## STAND · 8.12. 17:23 (Radeon, Meister) — die SCHLANGE nach Hebel, gelesen von `brief koordinator`; vier Macher, je zwei an jeder Welt
+
+- **Radeon Plätze:** pose2 (Baum acker, Buch referenz: Pose und Licht jeder Referenz als Funktion der Bytes, Gedächtnis je sha) · tuer3 (Baum teile, Buch werkbank: Studio über den Raum, Platz lebt nur mit Agent, `lande` und `schritt A` nach EINER Regel). **OMEN Plätze** (über den Raum): patina5 (Baum nerv, Verschleiß in der Welt) · schnee7 (Baum kopf, Schnee nur, wo die Jahreszeit ihn trägt).
+- **Radeon SCHLANGE, Buch werkbank** (nach tuer3, oben zuerst; Wort des Schöpfers 17:20: „passive nerven statt messloops und proben … das system von innen heraus pulst“):
+  - 1 · Die Schlange zieht sich selbst: `brief` ohne Buch liest diese Zeilen und nennt den obersten freien Eintrag, die A-Antwort eines Machers nennt ihn auch. Heute zieht sie nur der Koordinator von Hand, und das kann vergessen gehen (Beweis: Belichtung k stand am 7.12. als „kommt nach“ und ist am 8.12. noch offen).
+  - 2 · Herkunft-Nerv `wer <x> <y>`: die Herkunft (Datei:Zeile, Gesetz, Buch) hängt beim ERZEUGEN am Mesh, der Griff liest sie nur ab. Gegen 65–80 % Orientierung je Macher (Journal 8.12., grep/sed-Anteil der Werkzeug-Antworten).
+  - 3 · `brief` schlägt die nächste messbare Sprosse vor (Zeile 3 der fünf). 57 Köpfe am 8.12., 3 nannten eine Sprosse, Karte 207 → 207.
+  - 4 · Ein Strom-Fund mit Täter wird ein Eintrag mit Sprosse (Belichtung k, browser-ungenannt 1,15 ↔ 2 502 ms Periode 191 s, Licht-Abdruck).
+  - 5 · `studio <name> hilfe` beschreibt sich selbst (Griffe, Parameter, Referenz).
+- **Radeon SCHLANGE, Buch referenz** (nach pose2): Klassen-Statistik (Masken Himmel · Boden · Vegetation · Objekt; Histogramm und `spektrumUeber` aus referenz-bogen.cjs:246) als reine Funktion des Bilds, das das Studio beim Speichern macht — in derselben Antwort wie die Strömung, kein eigener Lauf. GEFALLEN beim Namen: Passen per CMA-ES (Messen und Korrigieren statt Entfalten) · Blindrichter als eigener Lauf (ein Richter).
+- **Radeon SCHLANGE, Buch licht** (nächster freier Platz): Belichtung k als f(t) (stamm/welt-licht.js, k 52 518 → 153 404 im Strom) und der Sprung des Licht-Abdrucks (stamm/bild-himmel.js) — Sprossen planet.kosmos.himmelsmechanik S1 (≤ 0,1 EV je Uhrschritt) und erleben.bild.himmel S2.
+- **OMEN SCHLANGE, Bild der Welt** (nach patina5 · schnee7): grauer Balken am Horizont (Panorama in bild-sicht.js, Frage an schnee7) · Laub springt bei Reise mit Saison (Buch vegetation) · Kupferstich der Nacht · Dachneigung im Fachwerk · kein Fahrzeug ≥ 30 Jahre (ALTER_BESTAND).
+- **Karte 2:** 207 von 1 718.
+
 ## STAND · 8.12. 15:20 (Radeon, Meister) — Kontowechsel naht: drei Plätze sichern ihren Stand, pose1 liegt als Brief bereit
 
 Linie = main = 60bcb27e (reise1, abgenommen: Reise 1 Akt, Übergaben je Tür-Weg 1 → 0 bestätigt, ΔBild 15,21 → 2,92). Die Welt 4496 hing 14:55–15:02 im Ladeschirm (Täter: ein halber Zug von schnee4, Ring ohne `aSchnee`), Meister lud neu; danach brach derselbe Zug das GPU-Gerät bei einer Reise mit Saisonsprung (24 739 ms) — schnee4 ist HALB, sein Kopf 388a6f2d (Zweig schnee4, ungelandet) ist das ERBE von schnee5, der den Täter IM STUDIO sucht. Plätze und Schlange: `bericht/0812-uebergabe/RADEON.md`. Lehre des Tages für den Koordinator: ein Baum mit dem ungesicherten Stand eines beendeten Machers wird erst als Commit auf seinem Zweig gesichert, dann erbt der Nachfolger in einem freien Baum mit `git switch -c <neu> <alt>` (die Werkbank verweigert den Baum, solange der Vorgänger ihn hält — schloss1 (d) heilt das). Karte 2: 207 von 1 718 (reise1 nannte 208 aus der Folge, `vision/karte-2-stand.json` steht auf 207).
