@@ -3,7 +3,7 @@
 // bei der zwischenpräsentation ebenfalls, die bilder und diagramme, etc. alles das sie er stellt, auswertung etc. (kompakt quasi IPERKA
 // ausgeben) … Wir machen schon alles als teilschritte aber die automatische bündelung und übersicht fehlt“): die Abgabe eines Machers ist
 // EINE Seite aus dem Stand der Tür — je IPERKA-Buchstabe sein Blatt als Tabelle (Nutzwert mit Σ G × E, Soll-Ist mit Urteil je Zahl), die
-// Bilder nebeneinander, die Karte mit LEHRE · UMWEG · QUELLE · GRIFF, und die Spalte „Soll aus dem Brief ↔ Ist“: was der Brief verlangt
+// Bilder nebeneinander, die Karte mit LEHRE · GLIED · QUELLE · GRIFF, dazu GLIED und STÜTZE (kette1), und die Spalte „Soll aus dem Brief ↔ Ist“: was der Brief verlangt
 // und fehlt, steht ROT sichtbar, nie eine Weigerung. Band: Sobek & Smalley 2008 (Toyota A3: die ganze Arbeit auf EINEM Blatt, ≈ 7
 // Felder, lesbar in ≈ 5 min); Tufte 2001 (small multiples: Bilder gleicher Größe nebeneinander, der Vergleich ohne Blättern).
 const fs = require("fs");
@@ -61,7 +61,7 @@ function briefArt(s) {
 // fehlender Brief nicht sagen kann, steht OHNE (grau, zählt nicht). Band: GitHub Checks API (2025) — 8 Schlüsse eines Laufs, rot ist
 // nur `failure` (mit `timed_out`, `action_required`); `neutral` und `skipped` sind eigene Zustände und halten keinen Merge.
 // `kopf` der Rumpf der gelandeten Köpfe (`kopfRumpf`) oder null (noch kein Kopf)
-function mappeSoll(s, bilder = [], kopf = null) {
+function mappeSoll(s, bilder = [], kopf = null, glied = undefined) {
     const B = (s && s.blaetter) || {};
     const art = briefArt(s);
     const kRot = B.K ? (B.K.rot || []).length : 0;
@@ -91,14 +91,39 @@ function mappeSoll(s, bilder = [], kopf = null) {
               ]
             : []),
         ["A Karte: Referenz · vorher · nachher · Sicht", B.A && `${(B.A.bilder || []).length} Bilder · ${B.A.summe}`, !!B.A && (B.A.bilder || []).length === 4],
-        // DIE KARTE DES KOPFS: LEHRE · UMWEG · QUELLE · GRIFF stehen EINMAL, im Commit-Rumpf (`kopfRumpf`) — vor dem ersten Kopf OHNE
+        // DIE KARTE DES KOPFS: LEHRE · GLIED · QUELLE · GRIFF stehen EINMAL, im Commit-Rumpf (`kopfRumpf`) — vor dem ersten Kopf OHNE
         kopf
-            ? ["LEHRE · UMWEG · QUELLE · GRIFF (Commit-Rumpf)", RUMPF.felder.map((k) => `${k.toUpperCase()} ${F[k] ? "✓" : "fehlt"}`).join(" · ") + ` · ${kopf.koepfe.map((h) => h.slice(0, 10)).join(" ")}`, RUMPF.felder.every((k) => F[k])] // prettier-ignore
-            : ["LEHRE · UMWEG · QUELLE · GRIFF (Commit-Rumpf)", "kommt mit dem Kopf — `LEHRE <macher>: …` · `UMWEG …` · `Quelle: …` · `GRIFF …` im Rumpf", "ohne"], // prettier-ignore
+            ? ["LEHRE · GLIED · QUELLE · GRIFF (Commit-Rumpf)", RUMPF.felder.map((k) => `${k.toUpperCase()} ${F[k] ? "✓" : "fehlt"}`).join(" · ") + ` · ${kopf.koepfe.map((h) => h.slice(0, 10)).join(" ")}`, RUMPF.felder.every((k) => F[k])] // prettier-ignore
+            : ["LEHRE · GLIED · QUELLE · GRIFF (Commit-Rumpf)", "kommt mit dem Kopf — `LEHRE <macher>: …` · `GLIED …` · `Quelle: …` · `GRIFF …` im Rumpf", "ohne"], // prettier-ignore
+        // (kette1) DAS GLIED UND SEINE STÜTZE: das Glied der Kette aus dem Rumpf (`GLIED <macher>: <Domäne>/<Glied>`), vor dem Kopf aus Zeile 1
+        // des Briefs; die Stütze ist die gemessene Realität mit Zahl, Quelle und Jahr (Quelle im Rumpf, vor dem Kopf das Q des Pflichtenhefts)
+        gliedZeile(F.glied, glied, !!kopf),
+        stuetzeZeile(F.quelle || (B.I && (B.I.quelle || []).join(" | ")) || "", B.I && B.I.referenz),
     ];
     return z.map(([soll, ist, st]) => ({ soll, ist: ist ? String(ist) : "fehlt", ok: st === true, ...(st === "ohne" ? { ok: true, ohne: true } : {}) })); // prettier-ignore
 }
 
+// (rein, kette1) DIE ZEILE GLIED: `rumpf` das Feld GLIED des Rumpfs, `brief` das Glied aus Zeile 1 des Briefs (undefined: kein Brief an dieser
+// Tür, "": ein Brief ohne Glied — vor dem 9.12.), `mitKopf` ein Kopf ist gelandet → [Soll, Ist, ok]; ein Glied, das kein Glied der neun
+// Ketten ist (scripts/lib/kette.cjs `gliedFinden`), steht ROT
+function gliedZeile(rumpf, brief, mitKopf) {
+    const soll = "GLIED der Kette (Zeile 1 des Briefs · Rumpf `GLIED <macher>: <Domäne>/<Glied>`)";
+    const echt = (t) => !require("./kette.cjs").gliedFinden(String(t).split(/[\s·—,;(]/)[0]).fehler;
+    if (mitKopf) return [soll, rumpf ? rumpf : "fehlt im Rumpf", !!rumpf && echt(rumpf)];
+    if (brief === undefined) return [soll, "kommt mit dem Kopf (kein Brief an dieser Tür)", "ohne"];
+    if (!brief) return [soll, "der Brief nennt kein Glied (Zeile 1 ohne „GLIED:“)", false];
+    return [soll, `${brief} (aus dem Brief, der Rumpf trägt es mit dem Kopf)`, echt(brief) ? "ohne" : false];
+}
+// (rein, kette1) DIE ZEILE STÜTZE: das gemessene Bild der Realität ist die Stütze auf unterster Ebene — eine Quelle mit Jahr UND einer Zahl
+// neben dem Jahr (Pharr et al. 2023, Lagarde & de Rousiers 2014: jede Zahl gemessen) → [Soll, Ist, ok]
+const STUETZE_JAHR = /\b(1[89]\d\d|20\d\d)\b/;
+function stuetzeZeile(quelle, referenz = "") {
+    const q = String(quelle || "").trim();
+    const ohneJahr = q.replace(STUETZE_JAHR, " ");
+    const ok = STUETZE_JAHR.test(q) && /\d/.test(ohneJahr);
+    const ist = q ? `${q.slice(0, 200)}${referenz ? ` · Bild ${String(referenz).slice(0, 80)}` : ""}${ok ? "" : STUETZE_JAHR.test(q) ? " — ohne Zahl neben dem Jahr" : " — ohne Jahr"}` : "";
+    return ["STÜTZE: Messung oder Foto der Realität mit Zahl, Quelle, Jahr", ist, ok];
+}
 // (rein) Werktisch aus dem Brief ↔ gewählter Tausch-Ort im Morphkasten → [Soll, Ist, ok]: grün, wenn der Brief „ohne Studio: …“ sagt (die
 // Werkbank selbst ist der Werktisch, ein Tausch-Ort im Kasten ist dann frei) oder die gewählte Lösung das Studio des Briefs (oder „Studio“) nennt
 function werktischZeile(s, P) {
@@ -112,9 +137,9 @@ function werktischZeile(s, P) {
     return [`Werktisch aus dem Brief (${wt.slice(0, 90) || "Brief ohne Zeile 2"}) ↔ Tausch-Ort im Morphkasten`, gewaehlt || (ohne ? "die Werkbank selbst (ohne Studio)" : P ? "kein Tausch-Ort im Morphkasten" : ""), ok]; // prettier-ignore
 }
 
-// DER RUMPF DES KOPFS (mappe2): die vier Zeilen der Reflexion stehen im Commit-Rumpf — `LEHRE <macher>: …`, `UMWEG …: …`, `GRIFF …: …`
+// DER RUMPF DES KOPFS (mappe2): die vier Zeilen der Reflexion stehen im Commit-Rumpf — `LEHRE <macher>: …`, `GLIED …: …`, `GRIFF …: …`
 // (groß, so trifft kein Satz der Prosa) und `Quelle: …` / `Quelle und Band: …` / `QUELLE …: …`; je Feld die erste Zeile
-const RUMPF = Object.freeze({ felder: ["lehre", "umweg", "quelle", "griff"], zeile: /^\s*(LEHRE|UMWEG|GRIFF|QUELLE|Quelle)(?=[\s/:(])([^:\n`]{0,40}):\s*(\S.*)$/, stundenVor: 1 }); // prettier-ignore
+const RUMPF = Object.freeze({ felder: ["lehre", "glied", "quelle", "griff"], zeile: /^\s*(LEHRE|GLIED|GRIFF|QUELLE|Quelle)(?=[\s/:(])([^:\n`]{0,40}):\s*(\S.*)$/, stundenVor: 1 }); // prettier-ignore
 function rumpfFelder(text) {
     const o = {};
     for (const z of String(text || "").split("\n")) {
@@ -127,7 +152,7 @@ function rumpfFelder(text) {
 // (rein) die gelandeten Köpfe eines Zweigs: `hashes` seine Taten im Ref-Log (Commit, Amend, Ende eines Rebase — nie „Created from“, das ist
 // der Kopf eines anderen; scripts/lib/brief.cjs `reflogTaten`), `linie` der Text von `git log --format=%x01%H%x02%B` über die Linie (und
 // den Kopf) → { koepfe: [hash, neueste zuerst], felder } | null (kein Kopf gelandet). Je Feld gilt der jüngste Kopf, der es trägt (tuer1:
-// LEHRE · UMWEG · GRIFF im ersten Kopf, Quelle in beiden)
+// LEHRE · GLIED · GRIFF im ersten Kopf, Quelle in beiden)
 function kopfAus(hashes, linie, kopf = "") {
     const taten = new Set(hashes || []);
     const koepfe = [];
@@ -220,10 +245,21 @@ function mappeSchreiben(root, autor, s, o = {}) {
     // Zweig an diesem Gerät anders heißt (schnee3 im Baum diaet), steht so nie „kommt mit dem Kopf“, wenn er längst gelandet ist
     const kopfH = o.kopf || (/gelandet: ([0-9a-f]{7,40})\b/.exec(String((s && s.zeile) || "")) || [])[1] || "";
     const rumpf = o.rumpf !== undefined ? o.rumpf : kopfRumpf(root, autor, kopfH);
-    const soll = mappeSoll(s, bilder, rumpf);
+    const soll = mappeSoll(s, bilder, rumpf, o.glied !== undefined ? o.glied : gliedDesBriefs(autor));
     const html = path.join(ordner, `${autor}-mappe.html`);
     fs.writeFileSync(html, mappeHtml(autor, s, { bilder, rumpf, soll, ordner, geraet: o.geraet || require("os").hostname(), jetzt, kopf: o.kopf || "" }));
     return { html, png: path.join(ordner, `${autor}-mappe.png`), soll, fehl: soll.filter((z) => !z.ok).length, bilder: bilder.length, bildPfade: bilder.map((b) => b.pfad) }; // prettier-ignore
+}
+// (kette1) das Glied aus Zeile 1 des Briefs des Machers (der Ort der Briefe, scripts/lib/wort.cjs `BRIEFE_ORT`) → Name | "" | undefined
+function gliedDesBriefs(autor) {
+    try {
+        const b = JSON.parse(fs.readFileSync(require("./wort.cjs").BRIEFE_ORT, "utf8"))[autor];
+        if (!b || !b.fuenf) return undefined;
+        const m = /\bGLIED:\s*([^\s·,;—–()]+)/.exec(String(b.fuenf.gesetz || ""));
+        return m ? m[1] : "";
+    } catch {
+        return undefined;
+    }
 }
 const mappeZeile = (m) => `MAPPE ${m.png.replace(/\\/g, "/")} · Soll aus dem Brief ↔ Ist ${m.soll.length - m.fehl - m.soll.filter((z) => z.ohne).length} von ${m.soll.length - m.soll.filter((z) => z.ohne).length}${m.fehl ? ` (fehlt: ${m.soll.filter((z) => !z.ok).map((z) => z.soll).join(" · ")})` : ""} · ${m.bilder} Bilder`; // prettier-ignore
 
@@ -244,24 +280,24 @@ function mappeSelbsttest() {
     // der Werktisch steht, K steht ROT (nicht n von n), die Karte des Kopfs steht aus dem Rumpf
     const K56 = S.blattNorm("K", S.blattText("K", "a | ≤ 1 | 2 | 0 ; b | ≤ 1 | 2 | ? ").roh).blatt;
     const sT = { ort: "scripts/lib/wort.cjs", werktisch: "ohne Studio: das Werk ist der Weg der Werkbank selbst", blaetter: { I, P: S.blattNorm("P", S.blattText("P", "Heim | *Datei | Env").roh).blatt, E, K: K56 } }; // prettier-ignore
-    const rumpfT = "Betreff\n\nQuelle: Tridgell & Mackerras 1996: 9,4 %\nLEHRE tuer1: Der Weg war blind\nUMWEG tuer1: feste 4490\nGRIFF tuer1: werkbank-heim.json\nGriff `akt`. Gemessen: 1 300 000 B"; // prettier-ignore
+    const rumpfT = "Betreff\n\nQuelle: Tridgell & Mackerras 1996: 9,4 %\nLEHRE tuer1: Der Weg war blind\nGLIED tuer1: Ankunft/Schlange\nGRIFF tuer1: werkbank-heim.json\nGriff `akt`. Gemessen: 1 300 000 B"; // prettier-ignore
     const [h1, h2, hf] = ["a".repeat(40), "b".repeat(40), "f".repeat(40)];
-    const kT = kopfAus([h1, h2],`\x01${h2}\x02Quelle und Band: Perforce 2025\n\x02\x01${hf}\x02LEHRE fremd: nie\nUMWEG x: y\n\x02\x01${h1}\x02${rumpfT}\x02`); // prettier-ignore
+    const kT = kopfAus([h1, h2],`\x01${h2}\x02Quelle und Band: Perforce 2025\n\x02\x01${hf}\x02LEHRE fremd: nie\nGLIED x: y\n\x02\x01${h1}\x02${rumpfT}\x02`); // prettier-ignore
     if (!kT || kT.koepfe.join() !== `${h2},${h1}` || kT.felder.quelle !== "Perforce 2025" || kT.felder.lehre !== "Der Weg war blind" || kT.felder.griff !== "werkbank-heim.json") f.push(`der Rumpf der Köpfe: ${JSON.stringify(kT)} (Soll: nur die Taten des Zweigs, je Feld der jüngste, „Griff \`akt\`“ ist Prosa)`); // prettier-ignore
     const zT = mappeSoll(sT, [], kT);
     const tRot = zT.filter((z) => !z.ok).map((z) => z.soll.split(" ")[0]);
-    if (zT.some((z) => /^(Studio-Bild|R Fahrt)/.test(z.soll)) || tRot.join() !== "K,A" || !zT.find((z) => /^LEHRE/.test(z.soll)).ok) f.push(`ohne Studio (tuer1): ROT ${tRot} · Zeilen ${zT.map((z) => z.soll.split(" ")[0])} (Soll ROT K,A; Studio und Fahrt fallen, LEHRE aus dem Rumpf grün)`); // prettier-ignore
+    if (zT.some((z) => /^(Studio-Bild|R Fahrt)/.test(z.soll)) || tRot.join() !== "K,A,STÜTZE:" || !zT.find((z) => /^LEHRE/.test(z.soll)).ok || !zT.find((z) => /^GLIED/.test(z.soll)).ok) f.push(`ohne Studio (tuer1): ROT ${tRot} · Zeilen ${zT.map((z) => z.soll.split(" ")[0])} (Soll ROT K,A,STÜTZE — „Perforce 2025“ trägt keine Zahl neben dem Jahr; Studio und Fahrt fallen, LEHRE und GLIED aus dem Rumpf grün)`); // prettier-ignore
     if (!/1 ohne Urteil/.test(zT.find((z) => /^K/.test(z.soll)).ist)) f.push("K nennt die Größe ohne Urteil nicht");
     // ein Rumpf ohne GRIFF steht ROT; ohne Kopf steht die Zeile OHNE (grau, zählt nicht, hält keine Runde)
-    const zG = mappeSoll(sT, [], { koepfe: [h1], felder: { lehre: "l", umweg: "u", quelle: "q" } }).find((z) => /^LEHRE/.test(z.soll));
+    const zG = mappeSoll(sT, [], { koepfe: [h1], felder: { lehre: "l", glied: "Licht/Auge", quelle: "q" } }).find((z) => /^LEHRE/.test(z.soll));
     const zO = mappeSoll(sT, []).find((z) => /^LEHRE/.test(z.soll));
     if (zG.ok || !/GRIFF fehlt/.test(zG.ist) || !zO.ohne || !zO.ok) f.push(`die Karte des Kopfs: ohne GRIFF ${zG.ok}, ohne Kopf ohne=${zO.ohne}`);
     // probe1 (kein Brief an dieser Tür): Ort und Werktisch stehen OHNE mit „ohne Brief“, nie „fehlt“; Studio und Fahrt fallen
     const zP = mappeSoll({ blaetter: { I, E, K: K2von2() } }, []);
     const pRot = zP.filter((z) => !z.ok).map((z) => z.soll.split(" ")[0]);
-    if (pRot.join() !== "P,A" || zP.filter((z) => z.ohne).length !== 3 || !/ohne Brief/.test(zP[0].ist) || zP.some((z) => /^Studio/.test(z.soll))) f.push(`ohne Brief (probe1): ROT ${pRot}, ohne ${zP.filter((z) => z.ohne).length} (Soll ROT P,A, ohne 3: Ort, Werktisch, Lehre)`); // prettier-ignore
+    if (pRot.join() !== "P,A" || zP.filter((z) => z.ohne).length !== 4 || !/ohne Brief/.test(zP[0].ist) || zP.some((z) => /^Studio/.test(z.soll))) f.push(`ohne Brief (probe1): ROT ${pRot}, ohne ${zP.filter((z) => z.ohne).length} (Soll ROT P,A, ohne 4: Ort, Werktisch, Lehre, Glied)`); // prettier-ignore
     const hP = mappeHtml("p1", { blaetter: { I, E, K: K2von2() } }, { bilder: [], ordner: "/b", jetzt: 0 });
-    if (!/Soll aus dem Brief ↔ Ist <small>3 von 5 · 2 ROT · 3 ohne<\/small>/.test(hP) || !/<td class="ohne">ohne Brief/.test(hP)) f.push("die Seite zählt OHNE mit oder zeichnet es nicht grau"); // prettier-ignore
+    if (!/Soll aus dem Brief ↔ Ist <small>4 von 6 · 2 ROT · 4 ohne<\/small>/.test(hP) || !/<td class="ohne">ohne Brief/.test(hP)) f.push("die Seite zählt OHNE mit oder zeichnet es nicht grau"); // prettier-ignore
     function K2von2() {
         return S.blattNorm("K", S.blattText("K", "a | ≤ 1 | 2 | 0 ; b | ≥ 3 | 2 | 4").roh).blatt;
     }
@@ -281,7 +317,13 @@ function mappeSelbsttest() {
     const P = (stern) => S.blattNorm("P", S.blattText("P", `Tausch-Ort | ${stern ? "*" : ""}Studio x | ${stern ? "" : "*"}Welt 4496`).roh).blatt;
     const wt = (p) => werktischZeile({ werktisch: "2. WERKTISCH: worlds/x neben der Referenz" }, p)[2];
     if (wt(P(false)) !== false || wt(P(true)) !== true) f.push(`Werktisch ↔ Tausch-Ort: Welt ${wt(P(false))}, Studio ${wt(P(true))} (Soll false, true)`);
+    // (kette1) GLIED und STÜTZE: mit Kopf urteilt der Rumpf, vor dem Kopf der Brief (ohne Brief OHNE, ein Brief ohne Glied ROT, ein Glied
+    // außerhalb der neun Ketten ROT); die Stütze trägt Jahr UND Zahl
+    const gz = [gliedZeile("Licht/Auge", undefined, true)[2], gliedZeile("", "Licht/Auge", true)[2], gliedZeile(null, undefined, false)[2], gliedZeile(null, "", false)[2], gliedZeile(null, "Licht/Auge", false)[2], gliedZeile(null, "Licht/Mond", false)[2], gliedZeile("Licht/Mond", undefined, true)[2]]; // prettier-ignore
+    if (gz.join() !== "true,false,ohne,false,ohne,false,false") f.push(`die Zeile GLIED: ${gz.join()} (Soll true,false,ohne,false,ohne,false,false)`);
+    const sz = [stuetzeZeile("Lagarde & de Rousiers 2014 | Mittag 100 000 lx")[2], stuetzeZeile("Perforce 2025")[2], stuetzeZeile("9,4 %")[2], stuetzeZeile("")[2]];
+    if (sz.join() !== "true,false,false,false") f.push(`die Zeile STÜTZE: ${sz.join()} (Soll true,false,false,false — Jahr und Zahl)`);
     return f;
 }
 
-module.exports = { MAPPE, RUMPF, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeZeile, mappeSelbsttest };
+module.exports = { MAPPE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeZeile, mappeSelbsttest };

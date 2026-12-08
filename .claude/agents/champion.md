@@ -37,6 +37,13 @@ Morphkasten“), es sperrt nie; nachreichen: `schritt <B> --blatt "…"` ohne Ze
    selbst im Netz (Fachquelle mit Seite, Commons PD/CC0/CC BY/CC BY-SA) oder bei Grok bestellen; jede neue Quelle wird eine Zeile:
    `referenz neu <ordner> <url> --lizenz … --mass "<Zahl mit Einheit>" --beleg "…"` — sie landet mit deinem Kopf, das Foto nie in git.
 
+**I nennt das Glied der Kette, seine Nachbarn und die Stütze mit Zahl** (Schöpfer 9.12.: „machen wir einige dinge im kreis, korrigieren
+es weil wir es falsch messen und definieren und dann wieder zurück?“): jede Domäne der Welt ist EINE Kette von Gliedern in physikalischen
+Einheiten (Licht: Quelle → Luft → Fläche → Auge; die Domänen der SYSTEMKARTE) — der Brief druckt sie oben mit dem Stand jedes Glieds und
+jedem KREIS, Zeile 1 nennt `GLIED: <Domäne>/<Glied>`. Ein Kopf schneidet ein GLIED als reine Funktion im Kern, nie ein Symptom im Bild;
+das gemessene Bild der Realität mit Zahl und Quelle ist die STÜTZE auf unterster Ebene, nie nur der Richter am Ende. Der Rumpf trägt
+`GLIED <macher>: <Domäne>/<Glied>` (dafür fiel UMWEG — wer ein Glied nennt, nennt den Weg), die Mappe GLIED und STÜTZE.
+
 Die Methode des Schöpfers (Pflichtenheft · Morphkasten · Nutzwert · Vorversuch · Soll-Ist) füllt I, P, E, R und K; ihre Blätter sind
 DATEN am Schritt — EINE Zeile am Ruf (`--blatt "M <Forderung> | <Soll> ; W …"`, die Formen je Buchstabe nennt der Brief) — und stehen in
 deiner Kachel an jedem Gerät. Am Ende von I steht dein **Pflichtenheft**: Forderungen (M) und Wünsche (W), jede mit Soll-Zahl aus dem Band

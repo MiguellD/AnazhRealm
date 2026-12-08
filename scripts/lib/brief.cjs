@@ -91,7 +91,7 @@ function journalBlock(name, koepfe = []) {
     else for (const s of J.stufen) z.push(`- ${H.journalZeile(s)}`);
     const R = {};
     for (const k of koepfe || []) for (const [f, v] of Object.entries(require("./mappe.cjs").rumpfFelder(k.rumpf))) if (!R[f]) R[f] = v;
-    for (const k of ["umweg", "quelle", "griff"]) if (R[k]) z.push(`- ${k.toUpperCase()}: ${R[k]}`);
+    for (const k of ["glied", "quelle", "griff"]) if (R[k]) z.push(`- ${k.toUpperCase()}: ${R[k]}`);
     return z;
 }
 const BRIEF = Object.freeze({ koepfe: 6, linieTage: 4, zweigH: 24, zweigeMax: 12, tuerMs: 2500, offenZeilen: 10, bereiche: 8 });
@@ -127,7 +127,7 @@ const BETRIEB = Object.freeze([
     "Engine-Gesetz: fern gilt f(saat, t) auf der GPU, nur die Blase um den Spieler oder ein Werkzeug greift ein; das Bild wird einmal aufgenommen und abgespielt, die CPU schreibt nur Änderungen, Bewegung ist f(t) im Stoff, Entscheiden läuft in eigener Rate.",
     "Nur Werkbank-Wege: keine eigenen Mess-Skripte, Schleifen, `node -e`, kein Debug-Port, kein curl an die Seite — was fehlt, wird ein Griff der Werkbank oder ein `fund`.",
     "Vor jedem Befund: wer hat zuletzt umgestellt, getauscht, geladen? (zweimal 7.12.: ein „Stocker“ war das Bild-Werkzeug, ein „anderes Haus“ die LOD-Stufe)",
-    "Die Abgabe ist EINE Mappe (`werkbank.cjs mappe`; `lande` legt sie zum Kopf, die Zwischenpräsentation nennt sie): dein Schlussbericht ist ihr Pfad und drei Sätze — kein Prosa-Bericht; was die Mappe rot nennt, fehlt dir. LEHRE · UMWEG · QUELLE · GRIFF stehen EINMAL, im Commit-Rumpf (`LEHRE <macher>: …` · `UMWEG <macher>: …` · `Quelle: …` · `GRIFF <macher>: …`) — die Mappe liest sie dort.",
+    "Die Abgabe ist EINE Mappe (`werkbank.cjs mappe`; `lande` legt sie zum Kopf, die Zwischenpräsentation nennt sie): dein Schlussbericht ist ihr Pfad und drei Sätze — kein Prosa-Bericht; was die Mappe rot nennt, fehlt dir. LEHRE · GLIED · QUELLE · GRIFF stehen EINMAL, im Commit-Rumpf (`LEHRE <macher>: …` · `GLIED <macher>: <Domäne>/<Glied>` · `Quelle: …` mit Zahl und Jahr — die Stütze · `GRIFF <macher>: …`) — die Mappe liest sie dort.",
 ]);
 // je git-Ruf seine Dauer (die langsamsten stehen in der letzten Zeile des Briefs — die Kosten beim Namen)
 const RUFE = [];
@@ -605,8 +605,20 @@ async function brief(buch, ctx) {
     // Buch ab — vor allem anderen gelesen, eine fehlende Zeile bricht beim Namen, bevor der Brief entsteht
     let fuenf = null;
     if (ctx.fuenf) {
-        const r = require("./schritt.cjs").fuenfLesen(fs.readFileSync(path.resolve(ctx.fuenf), "utf8"));
+        const roh = fs.readFileSync(path.resolve(ctx.fuenf), "utf8");
+        const r = require("./schritt.cjs").fuenfLesen(roh);
         if (r.fehler) throw new Absage(r.fehler);
+        // (kette1) ZEILE 1 NENNT DAS GLIED (scripts/lib/kette.cjs `gliedAusZeile1`; Schöpfer 9.12.: „machen wir einige dinge im kreis …“): wie
+        // Zeile 2 ohne Studio wird Zeile 1 ohne „GLIED: <Domäne>/<Glied>“ abgewiesen — der Kopf schneidet ein Glied der Kette, nie ein Symptom
+        const KT = require("./kette.cjs");
+        const gl = KT.gliedAusZeile1(roh);
+        const d0 = KT.domaeneVon({ buch });
+        const kette0 = d0 ? `die Kette ${KT.kettenText(d0)}` : `die Ketten ${KT.DOMAENEN.map((d) => `${d} ${KT.KETTE[d].name.split(" · ")[0]}`).join(" · ")}`;
+        if (gl.fehlt) throw new Absage(`brief --fuenf: Zeile 1 (gesetz) nennt kein Glied — „GLIED: <Domäne>/<Glied>“ (${kette0}); der Kopf schneidet ein Glied als reine Funktion im Kern, nie ein Symptom im Bild`); // prettier-ignore
+        if (gl.fehler) throw new Absage(`brief --fuenf: Zeile 1 (gesetz) nennt „GLIED: ${gl.roh}“ — ${gl.fehler} (${kette0})`);
+        // „1. GLIED: …“ verlor sein Wort an den Kopf-Schnitt von `fuenfLesen` — es kommt zurück, das Glied steht vorn im Gesetz
+        if (!/\bGLIED:/.test(r.fuenf.gesetz)) r.fuenf.gesetz = r.fuenf.gesetz.startsWith(gl.roh) ? `GLIED: ${r.fuenf.gesetz}` : `GLIED: ${gl.glied.name} · ${r.fuenf.gesetz}`; // prettier-ignore
+        r.glied = gl.glied;
         fuenf = r;
     }
 
@@ -813,6 +825,20 @@ async function brief(buch, ctx) {
         } catch (e) {
             p(`**Das Gesetz der Macher ist alt:** \`${ziel.replace(/\\/g, "/")}\` ließ sich nicht erneuern (${e.message.slice(0, 120)}) — der Macher lädt ein anderes Gesetz als die Linie.`); // prettier-ignore
         }
+    }
+    // (kette1) DIE KETTE OBEN (scripts/lib/kette.cjs): die Domäne des Buchs (das Glied aus Zeile 1, sonst sein Name, sonst die Betreffe
+    // seiner Köpfe) mit jedem Glied und seinem Stand aus Kern, Welt-Dateien und Linie — und der KREIS-Nerv über dieselbe Linie, die der Brief
+    // schon las (kein zweiter git-log); ein Kreis der Kette steht beim Namen, die übrigen gezählt
+    {
+        const KT = require("./kette.cjs");
+        const L = [...gelandet].map(([h, k]) => ({ h, ms: k.ms, betreff: k.betreff, dateien: k.dateien }));
+        const d = KT.domaeneVon({ buch, glied: fuenf && fuenf.glied, betreffe: koepfe.map((k) => k.betreff) });
+        const tK = Date.now();
+        const kreise = KT.kreiseLesen(root, jetzt, L);
+        const stand = d ? KT.ketteStand(root, d, L.filter((k) => k.ms >= jetzt - KT.KREIS.stunden * 3600e3)) : null;
+        for (const z of KT.ketteZeilen(d, stand, { glied: fuenf && fuenf.glied, kreise })) p(z);
+        const fremdK = kreise.filter((k) => k.d !== d);
+        p(`- die Linie trägt ${kreise.length} KREIS${kreise.length === 1 ? "" : "E"}${fremdK.length ? ` (${fremdK.length} in anderen Ketten: ${fremdK.slice(0, 4).map((k) => `${k.glied} an ${k.datei} ×${k.koepfe.length}`).join(" · ")}${fremdK.length > 4 ? " …" : ""})` : ""} · Kette und Nerv ${Date.now() - tK} ms`); // prettier-ignore
     }
     p();
     // (a) der Baum
@@ -1275,6 +1301,10 @@ function briefSelbsttest() {
     const ohText = oh.map((x) => x.zeile).join(" | ");
     if (oh.length !== 3 || !/^stamm\/stoff-material\.js — Blob 55213231 LEBT an Radeon :4496 von schnee3 \(Baum AnazhRealm-diaet\) seit 14 min/.test(oh[0].zeile) || !/offen im Baum AnazhRealm-b \(huelle3\)/.test(ohText) || !/fell4@OMEN hält das Buch/.test(ohText) || /patina2|fell1/.test(oh.map((x) => x.wer).join())) f.push(`die Halter am Ort: ${ohText}`); // prettier-ignore
     if (ortHalter({ ort, neu: "schnee3", baum: "/t/AnazhRealm-diaet", gefragt: [radeonF] }, J).length) f.push("der eigene lebende Blob steht als fremder Halter am Ort");
+    // (kette1) DIE KETTE UND DER KREIS-NERV (scripts/lib/kette.cjs): der Kreis der Blende feuert, eine Kern-Funktion am Glied heilt ihn, Zeile
+    // 1 ohne Glied wird erkannt — und der Betrieb nennt GLIED statt UMWEG im Rumpf
+    for (const x of require("./kette.cjs").ketteSelbsttest()) f.push(`die Kette: ${x}`);
+    if (!/GLIED <macher>: <Domäne>\/<Glied>/.test(BETRIEB.join(" ")) || /UMWEG/.test(BETRIEB.join(" "))) f.push("der Betrieb nennt nicht GLIED statt UMWEG im Rumpf");
     return f;
 }
 
