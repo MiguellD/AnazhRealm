@@ -413,24 +413,31 @@ function spaltenSichern(idx, spalten = ["mass", "sha256"]) {
 //          Bild LINKS, 270 Schauseite im Bild RECHTS, 180 von hinten — die Richtung der Sicht des Bogens) · el: die Höhe des Auges
 //          über der Mitte des Motivs · fov: der senkrechte Bildwinkel, nur wenn das Bild ihn trägt
 const POSE_SPALTEN = ["licht", "blick"];
-const LICHT_ART = ["sonne", "bedeckt", "nebel", "regen", "daemmerung"];
-// "az -20 el 50 sonne — Grund" → { az, el, art | fov, grund } (rein); ein Fehler fällt beim Namen (Absage)
+const LICHT_ART = ["sonne", "bedeckt", "nebel", "regen", "daemmerung", "nacht"];
+// "az -20 el 50 sonne — Grund" → { az, el, art | fov, s, unsicher, grund } (rein); ein Fehler fällt beim Namen (Absage).
+// (pose2) „az ?“ / „el ?“: die Größe trägt das Bild nicht (der Blick um das Motiv, die Sonne unter Wolken) — sie stellt nichts;
+// „s 0,6“: die Sicherheit einer Schätzung (0 … 1); „unsicher“: die Pose stellt nichts, sie steht beim Namen
 function poseLesen(art, text) {
     const roh = String(text || "").trim();
     if (!roh) return null;
     const [kern, ...g] = roh.split(/\s+—\s+|\s+--\s+/);
+    const offen = (k) => new RegExp(`(?:^|\\s)${k}\\s*\\?`).test(kern);
     const zahl = (k) => {
         const m = new RegExp(`(?:^|\\s)${k}\\s*(-?\\d+(?:[.,]\\d+)?)`).exec(kern);
         return m ? Number(m[1].replace(",", ".")) : null;
     };
     const p = { az: zahl("az"), el: zahl("el"), grund: g.join(" — ").trim() || null };
     const nein = (w) => {
-        throw new Absage(`referenz ${art}: „${roh}“ — ${w}; Form: ${art === "licht" ? '"az <° relativ zur Kamera, 0 = Sonne im Rücken> el <° über dem Horizont> <sonne|bedeckt|nebel|regen|daemmerung> — <Grund>"' : '"az <° um das Motiv, 0 = vor der Schauseite, 270 = Schauseite im Bild rechts> el <°> [fov <°>] — <Grund>"'}`); // prettier-ignore
+        throw new Absage(`referenz ${art}: „${roh}“ — ${w}; Form: ${art === "licht" ? '"az <° relativ zur Kamera, 0 = Sonne im Rücken | ?> el <° über dem Horizont | ?> <sonne|bedeckt|nebel|regen|daemmerung|nacht> [s <0…1>] [unsicher] — <Grund>"' : '"az <° um das Motiv, 0 = vor der Schauseite, 270 = Schauseite im Bild rechts | ?> el <° | ?> [fov <°>] [s <0…1>] [unsicher] — <Grund>"'}`); // prettier-ignore
     };
-    if (p.az == null || !(p.az >= -180 && p.az <= 360)) nein("az fehlt oder liegt außerhalb −180 … 360");
-    if (p.el == null || !(p.el >= -30 && p.el <= 90)) nein("el fehlt oder liegt außerhalb −30 … 90");
+    if (p.az == null ? !offen("az") : !(p.az >= -180 && p.az <= 360)) nein("az fehlt oder liegt außerhalb −180 … 360");
+    if (p.el == null ? !offen("el") : !(p.el >= -30 && p.el <= 90)) nein("el fehlt oder liegt außerhalb −30 … 90");
+    const s = zahl("s");
+    if (s != null && !(s >= 0 && s <= 1)) nein("s (Sicherheit) liegt außerhalb 0 … 1");
+    if (s != null) p.s = s;
+    if (/(?:^|\s)unsicher(?:\s|$)/.test(kern)) p.unsicher = true;
     if (art === "licht") {
-        const a = (/[a-zäöü]+$/i.exec(kern.replace(/(?:^|\s)(?:az|el)\s*-?\d+(?:[.,]\d+)?/g, "").trim()) || [])[0];
+        const a = (/[a-zäöü]+$/i.exec(kern.replace(/(?:^|\s)(?:az|el|s)\s*(?:-?\d+(?:[.,]\d+)?|\?)/g, "").replace(/(?:^|\s)unsicher(?=\s|$)/g, "").trim()) || [])[0]; // prettier-ignore
         p.art = a ? a.toLowerCase().replace("ä", "ae") : null;
         if (!LICHT_ART.includes(p.art)) nein(`die Art des Lichts fehlt (${LICHT_ART.join(" · ")})`);
     } else {
@@ -452,8 +459,13 @@ function kopfWachsen(idx, spalten) {
 // die Spalte in der EINEN Form (rein, geprüft)
 function poseText(art, text) {
     const p = poseLesen(art, text);
-    const z = (v) => String(+v.toFixed(1));
-    return art === "licht" ? `az ${z(p.az)} el ${z(p.el)} ${p.art} — ${p.grund}` : `az ${z(p.az)} el ${z(p.el)}${p.fov != null ? ` fov ${z(p.fov)}` : ""} — ${p.grund}`; // prettier-ignore
+    return poseForm(art, p);
+}
+// eine Pose (Objekt) → die Spalte in der EINEN Form (rein; auch für die Schätzung, `referenz pose` zeigt beide gleich)
+function poseForm(art, p) {
+    const z = (v) => (v == null ? "?" : String(+v.toFixed(1)));
+    const zu = `${p.s != null ? ` s ${String(+p.s.toFixed(2))}` : ""}${p.unsicher ? " unsicher" : ""}`;
+    return art === "licht" ? `az ${z(p.az)} el ${z(p.el)} ${p.art}${zu} — ${p.grund}` : `az ${z(p.az)} el ${z(p.el)}${p.fov != null ? ` fov ${z(p.fov)}` : ""}${zu} — ${p.grund}`; // prettier-ignore
 }
 // die Pose einer Zeile → { licht, blick } (je null ohne Spalte, { fehler } bei einer Spalte außer Form)
 function poseVon(z) {
@@ -467,10 +479,29 @@ function poseVon(z) {
     };
     return { licht: sicher("licht"), blick: sicher("blick") };
 }
-// die Pose zum Inhalt eines Bilds (sha256) aus allen INDEX — der Bogen kennt die Referenz als Bytes
-function poseZumBild(root, sha) {
-    const z = indexLesen(root).find((x) => x.sha256 && x.sha256 === sha);
-    return z ? { name: z.name, ...poseVon(z) } : null;
+// die Pose zum Inhalt eines Bilds (sha256) aus allen INDEX — der Bogen kennt die Referenz als Bytes. (pose2) Was die Zeile nicht von
+// Hand trägt, ist eine FUNKTION der Bytes (referenz-pose.cjs `poseAusBytes`): jede Referenz, auch eine ohne Zeile, trägt Licht und
+// Blick; `geschaetzt` nennt, welche Spalte gerechnet ist
+// (die Bytes: gereicht, sonst die Datei der Zeile im Speicher des Geräts). Eine UNSICHERE Schätzung trägt `fehler` beim Namen — jeder
+// Leser, der nur Poses ohne Fehler stellt (`studio … reihe --neben`), stellt sie nicht, und der Bogen nennt sie „unsicher (s …)“
+function poseZumBild(root, sha, bytes = null, zeilen = null) {
+    const z = (zeilen || indexLesen(root)).find((x) => x.sha256 && x.sha256 === sha);
+    const hand = z ? poseVon(z) : { licht: null, blick: null };
+    const fehlt = (p) => !p || p.fehler;
+    if (!fehlt(hand.licht) && !fehlt(hand.blick)) return { name: z.name, ...hand, geschaetzt: { licht: false, blick: false } };
+    if (!bytes && z)
+        try {
+            const p = path.join(speicherOrt(), z.ordner, z.datei);
+            if (fs.existsSync(p)) bytes = fs.readFileSync(p);
+        } catch {
+            /* ohne Speicher: nur von Hand */
+        }
+    if (!bytes) return z ? { name: z.name, ...hand, geschaetzt: { licht: false, blick: false } } : null;
+    const e = require("./referenz-pose.cjs").poseAusBytes(bytes);
+    const name = z ? z.name : null;
+    if (e.fehlt) return { name, ...hand, geschaetzt: { licht: false, blick: false }, unlesbar: e.fehlt };
+    const benannt = (p) => (p.unsicher ? { ...p, fehler: `unsicher (s ${String(p.s).replace(".", ",")}): ${p.grund}` } : p);
+    return { name, licht: fehlt(hand.licht) ? benannt(e.licht) : hand.licht, blick: fehlt(hand.blick) ? benannt(e.blick) : hand.blick, geschaetzt: { licht: fehlt(hand.licht), blick: fehlt(hand.blick) }, spur: e.spur }; // prettier-ignore
 }
 // NACHTRAGEN (`referenz pose <ordner>/<datei> --licht "…" --blick "…"`): der Kopf wächst um die Spalten, nur dieser Satz ändert sich
 function poseSetzen(root, name, f = {}) {
@@ -497,6 +528,103 @@ function poseSetzen(root, name, f = {}) {
     const kopfZeile = kopfNeu.length > kopf.length ? t.slice(0, ss[0].ende) + kopfNeu.slice(kopf.length).map((k) => ";" + k).join("") : t.slice(0, ss[0].ende); // prettier-ignore
     fs.writeFileSync(idx, kopfZeile + t.slice(ss[0].ende, s.start) + zeile + t.slice(s.ende));
     return { index: idx, zeile, ...neu_ };
+}
+
+// ── DIE POSEN ALLER REFERENZEN (pose2): je Zeile die Pose von Hand und die Schätzung aus den Bytes im Speicher des Geräts ──
+function posenRechnen(root, zeilen, o = {}) {
+    const RP = require("./referenz-pose.cjs");
+    let ort = null;
+    try {
+        ort = speicherOrt();
+    } catch {
+        /* ohne Speicher: nur von Hand */
+    }
+    return zeilen.map((z) => {
+        const hand = poseVon(z);
+        const p = ort && path.join(ort, z.ordner, z.datei);
+        if (!p || !fs.existsSync(p)) return { z, hand, fehlt: "ohne Bild an diesem Gerät" };
+        const B = RP.bildLesen(fs.readFileSync(p));
+        if (B.fehlt) return { z, hand, fehlt: B.fehlt };
+        const e = RP.poseSchaetzen(B);
+        return { z, hand, licht: e.licht, blick: e.blick, spur: e.spur, ...(o.mitBild ? { bild: B, himmel: e.himmel } : {}) };
+    });
+}
+// die Schätzung gegen die Posen von Hand (Sonne als Winkel zwischen zwei Richtungen, Blick als Höhe) und gegen die Sonnenhöhe, die
+// eine Zeile aus Zeit und Ort ihrer Aufnahme trägt (tageszeit-licht: „berechnete Sonnenhoehe x Grad“) → Zahlen (rein über `rs`)
+function posenPruefen(rs) {
+    const RP = require("./referenz-pose.cjs");
+    const med = (a) => {
+        if (!a.length) return null;
+        const s = Float64Array.from(a).sort();
+        return (s[Math.floor((s.length - 1) / 2)] + s[Math.ceil((s.length - 1) / 2)]) / 2;
+    };
+    const sonne = [], blick = [], hoehe = [], art = []; // prettier-ignore
+    for (const r of rs) {
+        if (r.fehlt) continue;
+        const H = r.hand;
+        if (H.licht && !H.licht.fehler && H.licht.art === "sonne" && H.licht.az != null && H.licht.el != null) {
+            const e = r.licht;
+            const f = e.az != null && e.el != null ? RP.sonnenFehler(H.licht, e) : 180;
+            sonne.push({ name: r.z.name, f, sicher: !e.unsicher && e.az != null, hand: H.licht, e });
+        }
+        if (H.blick && !H.blick.fehler && H.blick.el != null) blick.push({ name: r.z.name, f: Math.abs(H.blick.el - r.blick.el), sicher: !r.blick.unsicher });
+        const m = /berechnete Sonnenhoehe (-?\d+(?:\.\d+)?) Grad/.exec(r.z.beleg || "");
+        if (m) {
+            const wahr = Number(m[1]);
+            const soll = wahr < -6 ? "nacht" : wahr < 6 ? "daemmerung" : "tag";
+            const ist = r.licht.art === "nacht" ? "nacht" : r.licht.art === "daemmerung" ? "daemmerung" : "tag";
+            art.push({ name: r.z.name, ok: soll === ist, soll, ist });
+            if (wahr > 6 && r.licht.el != null && (r.licht.art === "sonne" || r.licht.art === "daemmerung")) hoehe.push({ name: r.z.name, f: Math.abs(wahr - r.licht.el), sicher: !r.licht.unsicher }); // prettier-ignore
+        }
+    }
+    return {
+        sonne: { n: sonne.length, median: med(sonne.map((x) => x.f)), nSicher: sonne.filter((x) => x.sicher).length, medianSicher: med(sonne.filter((x) => x.sicher).map((x) => x.f)), unter45: sonne.filter((x) => x.f < 45).length, je: sonne }, // prettier-ignore
+        blick: { n: blick.length, median: med(blick.map((x) => x.f)), je: blick },
+        hoehe: { n: hoehe.length, median: med(hoehe.map((x) => x.f)) },
+        tageszeit: { n: art.length, treffer: art.filter((x) => x.ok).length, matrix: art.reduce((m, x) => ((m[`${x.soll}→${x.ist}`] = (m[`${x.soll}→${x.ist}`] || 0) + 1), m), {}) },
+    };
+}
+// `referenz posen [<ordner>[,…] | <ordner>/<datei>[,…]] [--tafel <png>] [--blind] [--n <zahl>]`
+function posenBefehl(root, rest, argv) {
+    const t0 = Date.now();
+    const alle = indexLesen(root);
+    const wahl = rest[0] ? rest[0].split(",") : null;
+    // die Pose rechnet sich, wenn ein Leser die Referenz öffnet (poseZumBild) — nie als Schleife über alle 5 701 (Schöpfer 8.12.
+    // ≈ 17:20: „passive Nerven statt Mess-Loops“); `posen` nimmt Ordner, Namen oder den Prüfsatz von Hand
+    if (!wahl && !argv.includes("--hand")) throw new Absage("referenz posen: <ordner>[,…] | <ordner>/<datei>[,…] | --hand (der Prüfsatz) — keine Reihe über alle Referenzen; jeder Leser rechnet die Pose seiner Referenz selbst"); // prettier-ignore
+    let zeilen = wahl ? alle.filter((z) => wahl.includes(z.ordner) || wahl.includes(z.name)) : alle;
+    if (wahl && wahl.every((w) => w.includes("/"))) zeilen = wahl.map((w) => zeilen.find((z) => z.name === w)).filter(Boolean);
+    if (argv.includes("--hand")) zeilen = zeilen.filter((z) => z.licht || z.blick); // der Prüfsatz: nur Zeilen mit einer Pose von Hand
+    const n = Number(optAus(argv, "--n")) || 0;
+    if (n) zeilen = zeilen.filter((_, i) => i % Math.max(1, Math.floor(zeilen.length / n)) === 0).slice(0, n);
+    const tafel = optAus(argv, "--tafel");
+    const rs = posenRechnen(root, zeilen, { mitBild: !!tafel });
+    const ms = Date.now() - t0;
+    const ok = rs.filter((r) => !r.fehlt);
+    const handL = rs.filter((r) => r.hand.licht && !r.hand.licht.fehler).length;
+    const lichtS = ok.filter((r) => !r.licht.unsicher).length, blickS = ok.filter((r) => !r.blick.unsicher).length; // prettier-ignore
+    const arten = {};
+    for (const r of ok) arten[r.licht.unsicher ? "unsicher" : r.licht.art] = (arten[r.licht.unsicher ? "unsicher" : r.licht.art] || 0) + 1;
+    const fehlt = {};
+    for (const r of rs.filter((x) => x.fehlt)) fehlt[r.fehlt.split(" — ")[0].slice(0, 60)] = (fehlt[r.fehlt.split(" — ")[0].slice(0, 60)] || 0) + 1;
+    const pz = (a, b) => `${a} von ${b} (${b ? ((100 * a) / b).toFixed(1).replace(".", ",") : 0} %)`;
+    console.log(`POSEN ${wahl ? wahl.join(",") : "aller INDEX"}: ${rs.length} Referenzen in ${ms} ms — mit Pose (Licht und Blick, je mit Sicherheit) ${pz(ok.length, rs.length)}, von Hand ${handL}`); // prettier-ignore
+    console.log(`  LICHT sicher ${pz(lichtS, ok.length)} · ${Object.entries(arten).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(" · ")}`); // prettier-ignore
+    console.log(`  BLICK sicher ${pz(blickS, ok.length)} (die Höhe; die Seite um das Motiv trägt kein Bild allein, az ?)`);
+    if (Object.keys(fehlt).length) console.log(`  OHNE POSE beim Namen: ${Object.entries(fehlt).map(([k, v]) => `${k} ${v}`).join(" · ")}`);
+    const P = posenPruefen(rs);
+    const z1 = (v) => (v == null ? "—" : String(+v.toFixed(1)).replace(".", ","));
+    if (P.sonne.n) console.log(`  PRÜFSATZ Sonne (${P.sonne.n} von Hand): Median-Fehler ${z1(P.sonne.median)}° · binnen 45° ${P.sonne.unter45} · sicher ${P.sonne.nSicher}, ihr Median ${z1(P.sonne.medianSicher)}°`); // prettier-ignore
+    for (const x of P.sonne.je) console.log(`    ${x.name}: Hand az ${x.hand.az} el ${x.hand.el} ↔ geschätzt az ${x.e.az ?? "?"} el ${x.e.el ?? "?"} ${x.e.art}${x.e.unsicher ? " unsicher" : ""} s ${x.e.s} → ${z1(x.f)}°`); // prettier-ignore
+    if (P.blick.n) console.log(`  PRÜFSATZ Blick-Höhe (${P.blick.n} von Hand): Median-Fehler ${z1(P.blick.median)}° · ${P.blick.je.map((x) => `${x.name.split("/")[1].slice(0, 12)} ${z1(x.f)}°${x.sicher ? "" : " (unsicher)"}`).join(" · ")}`); // prettier-ignore
+    if (P.tageszeit.n) console.log(`  ZEIT UND ORT der Aufnahme (Sonnenhöhe aus EXIF): Tag/Dämmerung/Nacht getroffen ${pz(P.tageszeit.treffer, P.tageszeit.n)} (${Object.entries(P.tageszeit.matrix).map(([k, v]) => `${k} ${v}`).join(" · ")}) · Sonnenhöhe am Tag Median-Fehler ${z1(P.hoehe.median)}° (n ${P.hoehe.n})`); // prettier-ignore
+    if (tafel) {
+        const RP = require("./referenz-pose.cjs");
+        const ein = rs.map((r) => ({ bild: r.bild, himmel: r.himmel, pose: r.fehlt ? null : r, hand: r.hand.licht && !r.hand.licht.fehler ? r.hand.licht : null })); // prettier-ignore
+        fs.writeFileSync(tafel, RP.tafelPng(ein, { blind: argv.includes("--blind"), zelle: Number(optAus(argv, "--zelle")) || undefined, spalten: Number(optAus(argv, "--spalten")) || undefined }));
+        console.log(`  TAFEL ${tafel}: ${rs.length} Zellen${argv.includes("--blind") ? " blind (nur Bild und Nummer)" : " — Himmel blau, Horizont rot (gestrichelt = unsicher), Kippung weiß, Sonne von oben: gelb geschätzt, grau unsicher, grün von Hand"}`); // prettier-ignore
+        rs.forEach((r, i) => console.log(`    ${i + 1} ${r.z.name}${r.fehlt ? " — " + r.fehlt : ` · LICHT ${r.licht.art} az ${r.licht.az ?? "?"} el ${r.licht.el ?? "?"} s ${r.licht.s} · BLICK el ${r.blick.el} s ${r.blick.s}`}`)); // prettier-ignore
+    }
 }
 
 // ── bruecke: EINE Lieferung (Grok, jede Form) wird Zeilen der EINEN Form; ersetzt das Hand-Werkzeug grok-bruecke.cjs (koordination) ──
@@ -990,6 +1118,10 @@ async function referenzBefehl(argv, ctx) {
         for (const n of rest[0].split(",")) {
             const r = await hole(root, n);
             console.log(`${r.pfad}\n  ${n} · ${r.wie} · sha256 ${r.sha.slice(0, 16)}…`);
+            // (pose2) beim Einlegen trägt die Referenz Licht und Blick — von Hand aus der Zeile, sonst die Funktion ihrer Bytes
+            const p = poseZumBild(root, r.sha, fs.readFileSync(r.pfad));
+            if (p && p.licht && (!p.licht.fehler || p.licht.unsicher)) console.log(`  LICHT ${p.geschaetzt && p.geschaetzt.licht ? "geschätzt" : "von Hand"} ${poseForm("licht", p.licht)}`); // prettier-ignore
+            if (p && p.blick && (!p.blick.fehler || p.blick.unsicher)) console.log(`  BLICK ${p.geschaetzt && p.geschaetzt.blick ? "geschätzt" : "von Hand"} ${poseForm("blick", p.blick)}`); // prettier-ignore
         }
         return;
     }
@@ -1005,10 +1137,12 @@ async function referenzBefehl(argv, ctx) {
         }
         const z = indexLesen(root).find((x) => x.name === rest[0]);
         if (!z) throw new Absage(`referenz pose: ${rest[0]} steht in keinem INDEX`);
-        const p = poseVon(z);
-        const t = (k, v) => (!v ? `${k.toUpperCase()} — (nachtragen: --${k} "…")` : v.fehler ? `${k.toUpperCase()} FEHLER ${v.fehler}` : `${k.toUpperCase()} az ${v.az}° el ${v.el}°${v.art ? " " + v.art : ""}${v.fov != null ? ` fov ${v.fov}°` : ""} — ${v.grund}`); // prettier-ignore
-        return console.log(`POSE ${rest[0]}\n  ${t("licht", p.licht)}\n  ${t("blick", p.blick)}`);
+        const h = poseVon(z);
+        const [e] = posenRechnen(root, [z]);
+        const t = (k, v, wer) => (!v ? `${k.toUpperCase()} ${wer} —` : v.fehler ? `${k.toUpperCase()} ${wer} FEHLER ${v.fehler}` : `${k.toUpperCase()} ${wer} ${poseForm(k, v)}`); // prettier-ignore
+        return console.log(`POSE ${rest[0]}\n  ${t("licht", h.licht, "von Hand")}\n  ${t("blick", h.blick, "von Hand")}${e.fehlt ? `\n  GESCHÄTZT — ${e.fehlt}` : `\n  ${t("licht", e.licht, "geschätzt")}\n  ${t("blick", e.blick, "geschätzt")}${argv.includes("--spur") ? `\n  SPUR ${JSON.stringify(e.spur)}` : ""}`}`); // prettier-ignore
     }
+    if (verb === "posen") return posenBefehl(root, rest, argv);
     if (verb === "reihe") {
         const r = reiheFrisch(root);
         const offen = r.zeilen.filter((z) => z.stand === "offen");
@@ -1142,6 +1276,15 @@ zwei Zeilen";Museum;ok`,
             }
             if (!w.test(e)) f.push(`(9b) ${art} „${t}“ fiel nicht beim Namen: „${e}“`);
         }
+        // (9c, pose2) die Pose als Funktion der Bytes: „az ?“, Sicherheit und „unsicher“ lesen sich und schreiben sich in der EINEN Form;
+        // eine Zeile ohne Pose von Hand trägt die Schätzung aus den Bytes, die Pose von Hand geht vor; die Schätzung prüft sich selbst
+        const q9 = poseLesen("blick", "az ? el 3.5 s 0.65 — Horizont");
+        if (!(q9.az == null && q9.el === 3.5 && q9.s === 0.65 && !q9.unsicher) || poseForm("blick", q9) !== "az ? el 3.5 s 0.65 — Horizont") f.push(`(9c) Blick mit az ?: ${JSON.stringify(q9)}`); // prettier-ignore
+        const q9l = poseLesen("licht", "az ? el ? bedeckt s 0.2 unsicher — grau");
+        if (!(q9l.art === "bedeckt" && q9l.unsicher && q9l.az == null)) f.push(`(9c) Licht unsicher: ${JSON.stringify(q9l)}`);
+        const g9 = poseZumBild(root, sha256(png), png);
+        if (!(g9 && g9.licht.az === -20 && g9.geschaetzt && !g9.geschaetzt.licht)) f.push(`(9c) die Pose von Hand ging der Schätzung nicht vor: ${JSON.stringify(g9 && g9.geschaetzt)}`); // prettier-ignore
+        f.push(...require("./referenz-pose.cjs").selbsttest().map((x) => `(9c) Schätzung: ${x}`));
         // (10) die Commons-Seite wird ihre Datei, die Lizenzen lesen sich
         if (abrufUrl("https://commons.wikimedia.org/wiki/File:S%C3%A3o_Bento_(1).JPG") !== `https://commons.wikimedia.org/wiki/Special:FilePath/S%C3%A3o_Bento_(1).JPG?width=${REFERENZ.breite}`) f.push(`(10) Commons: ${abrufUrl("https://commons.wikimedia.org/wiki/File:S%C3%A3o_Bento_(1).JPG")}`); // prettier-ignore
         const frei = ["Public domain (Met Open Access)", "Public domain | autor: USDA / ND State Soil Conservation Committee", "CC0", "CC BY-SA 4.0; Urheber: x", "CC BY 2.0 | autor: y", "PD-old", "Urheber: Everglades NPS, Lizenz: Public domain", "Urheber: タクナワン / Lizenz: CC0", "Huangdan2060 / CC BY-SA 4.0"]; // prettier-ignore
@@ -1255,4 +1398,4 @@ zwei Zeilen";Museum;ok`,
 // `--neben <ordner>/<datei>`: ein Name aus einem INDEX (kein Laufwerk, kein Pfad nach oben), den es als Datei nicht gibt
 const istName = (d) => /^[a-z0-9][a-z0-9._-]*\/[^/\\:]+$/i.test(String(d)) && !fs.existsSync(path.resolve(String(d)));
 
-module.exports = { POSE_SPALTEN, poseLesen, poseText, poseVon, poseZumBild, poseSetzen, csvTafel, REFERENZ, BILDPAAR, bildpaar, bildpaarBand, bildpaarNaehe, referenzBefehl, referenzSelbsttest, indexLesen, suche, hole, neu, bruecke, raeumen, ortSetzen, speicherOrt, lizenzFrei, abrufUrl, ordnerFuerLeitern, lieferungenOffen, briefZeilen, reiheLesen, reiheFrisch, bestelle, streiche, istName, csvSaetze }; // prettier-ignore
+module.exports = { POSE_SPALTEN, poseLesen, poseText, poseForm, poseVon, poseZumBild, poseSetzen, posenRechnen, posenPruefen, csvTafel, REFERENZ, BILDPAAR, bildpaar, bildpaarBand, bildpaarNaehe, referenzBefehl, referenzSelbsttest, indexLesen, suche, hole, neu, bruecke, raeumen, ortSetzen, speicherOrt, lizenzFrei, abrufUrl, ordnerFuerLeitern, lieferungenOffen, briefZeilen, reiheLesen, reiheFrisch, bestelle, streiche, istName, csvSaetze }; // prettier-ignore

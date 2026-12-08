@@ -463,19 +463,22 @@ async function EINPASSEN(a, K, finde) {
     // der Umriss nur im Band BLICK_BAND um sie (±20° Richtung, ±4° Höhe: ein Blick, von Hand aus Fluchten und Horizont gelesen) — die Seite ist entschieden, der Rücken und die Vogelschau fallen (Rostwagen vorher 330°/25°,
     // die Torscheune 7,5°/49°: Umriss-Treffer von oben und hinten, die das Foto nie zeigte)
     const vornAz = (Math.atan2(vorn.x, vorn.z) * 180) / Math.PI;
-    const BL = a.blick && Number.isFinite(a.blick.az) && Number.isFinite(a.blick.el) ? a.blick : null;
+    // (pose2) ein geschätzter Blick trägt die Höhe aus dem Horizont, die Seite um das Motiv nicht (az ?): er engt nur die Höhe ein
+    const BL = a.blick && Number.isFinite(a.blick.el) ? a.blick : null;
+    const BLaz = BL && Number.isFinite(BL.az);
     const BLICK_BAND = { az: 20, el: 4 };
-    const imBand = (az, el) => !BL || (Math.abs(((((az - vornAz - BL.az) % 360) + 540) % 360) - 180) <= BLICK_BAND.az + 1e-6 && Math.abs(el - BL.el) <= BLICK_BAND.el + 1e-6); // prettier-ignore
+    const imBand = (az, el) => !BL || ((!BLaz || Math.abs(((((az - vornAz - BL.az) % 360) + 540) % 360) - 180) <= BLICK_BAND.az + 1e-6) && Math.abs(el - BL.el) <= BLICK_BAND.el + 1e-6); // prettier-ignore
     if (G && !imBand(G.az, G.el)) G = null; // eine gemerkte Sicht außerhalb des Blicks der Referenz gilt nicht — gesucht wird neu
     if (G) best = { ...(await note(G.az, G.el, G.fov)), az: G.az, el: G.el, fov: G.fov };
-    if (!G && BL) for (const del of [-BLICK_BAND.el, 0, BLICK_BAND.el]) for (let daz = -BLICK_BAND.az; daz <= BLICK_BAND.az; daz += 5) { const az = vornAz + BL.az + daz, el = Math.max(-10, BL.el + del), r = await note(az, el, BL.fov || 30); nimm({ ...r, ok: true }, { az, el, fov: BL.fov || 30 }); } // prettier-ignore
+    if (!G && BL && !BLaz) for (const del of [-BLICK_BAND.el, 0, BLICK_BAND.el]) for (let az = 0; az < 360; az += 15) { const el = Math.max(-10, BL.el + del); nimm(await note(az, el, BL.fov || 30), { az, el, fov: BL.fov || 30 }); } // prettier-ignore
+    if (!G && BLaz) for (const del of [-BLICK_BAND.el, 0, BLICK_BAND.el]) for (let daz = -BLICK_BAND.az; daz <= BLICK_BAND.az; daz += 5) { const az = vornAz + BL.az + daz, el = Math.max(-10, BL.el + del), r = await note(az, el, BL.fov || 30); nimm({ ...r, ok: true }, { az, el, fov: BL.fov || 30 }); } // prettier-ignore
     if (!G && !BL) for (const el of [0, 12, 25, 40]) for (let az = 0; az < 360; az += 15) nimm(await note(az, el, 30), { az, el, fov: 30 }); // prettier-ignore
     if (!G && best.d < 0) best = alle;
     if (!G && !(BL && BL.fov)) for (const fov of [12, 20, 45, 60]) { const r = await note(best.az, best.el, fov); if (r.d > best.d && r.ok >= best.ok) best = { ...best, d: r.d, fov }; } // prettier-ignore
     if (!G) for (const daz of [-10, -5, -2.5, 2.5, 5, 10]) { if (!imBand(best.az + daz, best.el)) continue; const r = await note(best.az + daz, best.el, best.fov); if (r.d > best.d && r.ok >= best.ok) best = { ...best, d: r.d, az: best.az + daz }; } // prettier-ignore
     if (!G) for (const del of [-6, -3, 3, 6]) { if (!imBand(best.az, best.el + del)) continue; const r = await note(best.az, best.el + del, best.fov); if (r.d > best.d && r.ok >= best.ok) best = { ...best, d: r.d, el: best.el + del }; } // prettier-ignore
     const SEITE_ABSTAND = 0.05; // so viel Note trennt die Seiten, bevor der Umriss allein entscheidet (Rauschen zweier gleicher Züge ≤ 0,01)
-    const entschieden = !!G || !!BL || kopfRef != null || Math.abs(jeSeite.links - jeSeite.rechts) >= SEITE_ABSTAND;
+    const entschieden = !!G || !!BLaz || kopfRef != null || Math.abs(jeSeite.links - jeSeite.rechts) >= SEITE_ABSTAND;
     const seite = { vorn: +seiteVon(best.az).toFixed(2), kopf: kopfRef == null ? null : +kopfRef.toFixed(2), ok: !!best.ok, entschieden, jeSeite: { links: +jeSeite.links.toFixed(2), rechts: +jeSeite.rechts.toFixed(2) }, besterUmriss: alle.d > best.d + 0.005 ? { az: alle.az, d: +alle.d.toFixed(2) } : null }; // prettier-ignore
     // Maßstab und Lage: der Abstand nach der Wurzel des Flächenverhältnisses, die Verschiebung nach dem Abstand der Schwerpunkte
     const ref = K.flaeche(RF.m, RF.w, RF.h);
@@ -617,7 +620,7 @@ async function BUEHNE_LICHT(a, finde) {
     const G = 180 / Math.PI;
     const alt = { uhr: B.uhrIst(), wetter: B.wetterIst ? B.wetterIst() : null };
     // die Art → das Wetter der Welt (nur mit Wirt, nur wenn es anders ist)
-    const wort = { sonne: "sunny", bedeckt: "cloudy", nebel: "foggy", regen: "rainy", daemmerung: "sunny" }[a.licht.art];
+    const wort = { sonne: "sunny", bedeckt: "cloudy", nebel: "foggy", regen: "rainy", daemmerung: "sunny", nacht: "sunny" }[a.licht.art];
     let wetter = null;
     if (wort && B.wetter && alt.wetter && alt.wetter !== wort) (await B.wetter(wort), (wetter = wort));
     // die Uhr: Stunden des hellen Tags, an denen die Bahn der Bühne die Höhe el kreuzt
@@ -631,7 +634,9 @@ async function BUEHNE_LICHT(a, finde) {
         if ((h0 - a.licht.el) * (h1 - a.licht.el) <= 0 && h0 !== h1) kand.push(i / 1440 + ((a.licht.el - h0) / (h1 - h0)) / 1440);
         h0 = h1;
     }
-    const uhr = kand.length ? kand.sort((x, y) => Math.abs(x - alt.uhr) - Math.abs(y - alt.uhr))[0] : uMax;
+    // (pose2) ein Licht ohne Höhe (bedeckt, Nebel: „el ?“) lässt die Uhr stehen, eines ohne Richtung („az ?“) dreht nichts
+    const ohneEl = !Number.isFinite(a.licht.el);
+    const uhr = ohneEl ? alt.uhr : kand.length ? kand.sort((x, y) => Math.abs(x - alt.uhr) - Math.abs(y - alt.uhr))[0] : uMax;
     await B.uhr(+uhr.toFixed(5));
     // die Sonne, wie sie steht (die Richtung der Bühne, nach ihrer Drehung der Bahn), und die Kamera der eingepassten Sicht
     const d = B.welt.richtung;
@@ -639,7 +644,7 @@ async function BUEHNE_LICHT(a, finde) {
     const [o, z] = [a.ort, a.ziel];
     const kAz = Math.atan2(o[0] - z[0], o[2] - z[2]) * G;
     // die Drehung: die Kamera muss bei sAz − az stehen, damit die Sonne az zur Kamera steht (Werk und Kamera drehen gemeinsam)
-    const dreh = ((((sAz - a.licht.az - kAz) % 360) + 540) % 360) - 180;
+    const dreh = Number.isFinite(a.licht.az) ? ((((sAz - a.licht.az - kAz) % 360) + 540) % 360) - 180 : 0;
     const th = dreh / G, c = Math.cos(th), s = Math.sin(th); // prettier-ignore
     const rx = o[0] - z[0], rz = o[2] - z[2]; // prettier-ignore
     const ort = [z[0] + rx * c + rz * s, o[1], z[2] - rx * s + rz * c];
@@ -654,7 +659,7 @@ async function BUEHNE_LICHT(a, finde) {
     w.updateMatrixWorld(true);
     const r1 = (v) => +v.toFixed(1);
     const kAz2 = Math.atan2(ort[0] - z[0], ort[2] - z[2]) * G;
-    return { ort: ort.map((v) => +v.toFixed(3)), ziel: z, fov: a.fov, uhr: +uhr.toFixed(4), uhrVor: alt.uhr, mittagHoehe: r1(hMax), ueberMittag: !kand.length, dreh: r1(dreh), wetter, werkVon: W0.von, sonne: { az: r1(((((sAz - kAz2) % 360) + 540) % 360) - 180), el: r1(sEl) } }; // prettier-ignore
+    return { ort: ort.map((v) => +v.toFixed(3)), ziel: z, fov: a.fov, uhr: +uhr.toFixed(4), uhrVor: alt.uhr, mittagHoehe: r1(hMax), ueberMittag: !ohneEl && !kand.length, dreh: r1(dreh), wetter, werkVon: W0.von, sonne: { az: r1(((((sAz - kAz2) % 360) + 540) % 360) - 180), el: r1(sEl) } }; // prettier-ignore
 }
 // die Bühne wie vor BUEHNE_LICHT: Werk, Uhr, Wetter
 async function BUEHNE_ZURUECK() {
@@ -718,16 +723,20 @@ function zeile(r) {
 // DIE ZEILE DER POSE (rein): der Blick der Referenz gegen die Sicht, ihr Licht gegen die Bühne, und ΔE00 unter beiden Lichtern —
 // der Unterschied ist der Anteil des Lichts am Abstand, gemessen am selben Stoff im selben Zug
 function lichtZeile(r) {
-    const z = (v) => String(v).replace(".", ",");
-    const p = r.poseRef;
+    const z = (v) => (v == null ? "?" : String(v).replace(".", ","));
+    const p = r.poseRef ? { ...r.poseRef } : null;
     if (!p) return "";
-    const blick = p.blick && !p.blick.fehler ? `BLICK der Referenz ${z(p.blick.az)}°/${z(p.blick.el)}°${p.blick.fov != null ? ` fov ${z(p.blick.fov)}` : ""} → Sicht zum Werk ${z(r.pose.zumWerk)}°/${z(r.pose.el)}°` : `BLICK der Referenz ${p.blick && p.blick.fehler ? "FEHLER " + p.blick.fehler : "fehlt"}`; // prettier-ignore
-    if (!p.licht || p.licht.fehler) return `${blick} · LICHT der Referenz ${p.licht && p.licht.fehler ? "FEHLER " + p.licht.fehler : `fehlt — die Bühne steht in IHREM Licht (\`referenz pose ${p.name} --licht "az … el … sonne — Grund"\`)`}`; // prettier-ignore
+    // (pose2) die Herkunft: von Hand oder geschätzt mit Sicherheit — eine unsichere Schätzung steht beim Namen und stellt nichts
+    const her = (k) => (p.geschaetzt && p.geschaetzt[k] ? ` (geschätzt s ${z(p[k].s)})` : "");
+    if (p.blick && p.blick.unsicher) p.blick = { fehler: `unsicher (s ${z(p.blick.s)}): ${String(p.blick.grund || "").slice(0, 120)}` };
+    if (p.licht && p.licht.unsicher) p.licht = { fehler: `unsicher (s ${z(p.licht.s)}): ${String(p.licht.grund || "").slice(0, 160)}` };
+    const blick = p.blick && !p.blick.fehler ? `BLICK der Referenz${her("blick")} ${z(p.blick.az)}°/${z(p.blick.el)}°${p.blick.fov != null ? ` fov ${z(p.blick.fov)}` : ""} → Sicht zum Werk ${z(r.pose.zumWerk)}°/${z(r.pose.el)}°` : `BLICK der Referenz ${p.blick && p.blick.fehler ? "FEHLER " + p.blick.fehler : "fehlt"}`; // prettier-ignore
+    if (!p.licht || p.licht.fehler) return `${blick} · LICHT der Referenz ${p.licht && p.licht.fehler ? (/^unsicher/.test(p.licht.fehler) ? "" : "FEHLER ") + p.licht.fehler : `fehlt — die Bühne steht in IHREM Licht (\`referenz pose ${p.name} --licht "az … el … sonne — Grund"\`)`}`; // prettier-ignore
     const L = r.licht;
-    if (!L || L.fehlt) return `${blick} · LICHT der Referenz az ${z(p.licht.az)}° el ${z(p.licht.el)}° ${p.licht.art} — die Bühne stellte es nicht: ${L ? L.fehlt : "kein Licht-Zug"}`; // prettier-ignore
+    if (!L || L.fehlt) return `${blick} · LICHT der Referenz${her("licht")} az ${z(p.licht.az)}° el ${z(p.licht.el)}° ${p.licht.art} — die Bühne stellte es nicht: ${L ? L.fehlt : "kein Licht-Zug"}`; // prettier-ignore
     const fb = r.farbeBuehne || {};
     const d = fb.gesamt != null && r.farbe && r.farbe.gesamt != null ? +(fb.gesamt - r.farbe.gesamt).toFixed(1) : null;
-    return `${blick} · LICHT der Referenz az ${z(p.licht.az)}° el ${z(p.licht.el)}° ${p.licht.art} → Bühne Sonne ${z(L.sonne.az)}°/${z(L.sonne.el)}° zur Kamera (Uhr ${z(L.uhr)}${L.ueberMittag ? `, ÜBER dem Mittag der Bahn ${z(L.mittagHoehe)}°` : ""}${L.wetter ? `, Wetter ${L.wetter}` : ""}), Werk und Kamera um ${z(L.dreh)}° gedreht · ΔE00 unter dem Licht der Bühne ${fb.gesamt == null ? "—" : z(fb.gesamt)} (L* ${z(fb.werkL)}) → unter dem der Referenz ${z(r.farbe.gesamt)} (L* ${z(r.farbe.werkL)})${d == null ? "" : ` — das Licht trug ${z(d)}`}`; // prettier-ignore
+    return `${blick} · LICHT der Referenz${her("licht")} az ${z(p.licht.az)}° el ${z(p.licht.el)}° ${p.licht.art} → Bühne Sonne ${z(L.sonne.az)}°/${z(L.sonne.el)}° zur Kamera (Uhr ${z(L.uhr)}${L.ueberMittag ? `, ÜBER dem Mittag der Bahn ${z(L.mittagHoehe)}°` : ""}${L.wetter ? `, Wetter ${L.wetter}` : ""}), Werk und Kamera um ${z(L.dreh)}° gedreht · ΔE00 unter dem Licht der Bühne ${fb.gesamt == null ? "—" : z(fb.gesamt)} (L* ${z(fb.werkL)}) → unter dem der Referenz ${z(r.farbe.gesamt)} (L* ${z(r.farbe.werkL)})${d == null ? "" : ` — das Licht trug ${z(d)}`}`; // prettier-ignore
 }
 
 // ── GLEICH MIT GLEICH (werk30, 8.12.; Brief Punkt 5: „vorher und nachher an GLEICHER Pose (Kamera, Ziel, Wahl)“ — fell2: die Sicht der
