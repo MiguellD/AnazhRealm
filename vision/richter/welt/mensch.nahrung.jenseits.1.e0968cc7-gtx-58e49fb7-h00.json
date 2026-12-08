@@ -1,0 +1,59 @@
+{
+ "leiter": "mensch.nahrung.jenseits",
+ "sprosse": 1,
+ "sha": "e0968cc7dbeb314b05ac177732243c1c32c6e370",
+ "gelandet": false,
+ "datum": "2026-12-08T17:17:54.403Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "1256336840",
+  "saat": "anazh-realm-seed",
+  "stunde": "01:06",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "anbau_in_ecocrop_klima_pct": 100
+  },
+  "soll": [
+   {
+    "wort": "anbau_in_ecocrop_klima_pct",
+    "richtung": "≥",
+    "soll": 100,
+    "einheit": "%"
+   }
+  ],
+  "richter": "6e67c9c38819",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Bildpaar ≤ 65 %"
+  ],
+  "wo": "1256336840",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 0,
+  "orte": 9,
+  "zeile": "GRÜN mensch.nahrung.jenseits S1: anbau_in_ecocrop_klima_pct 100 (≥ 100) · am Ort 1256336840",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 900116 schnee8 · lesen · Akt 976 schnee8 · tausch stamm/stoff-karte.js · Akt 900113 schnee8 · lesen",
+  "fenster": {
+   "bild_p95_ms": 59.53,
+   "bild_max_ms": 1293.98,
+   "bilder": 1198,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 900116 schnee8 · lesen",
+    "Akt 976 schnee8 · tausch stamm/stoff-karte.js",
+    "Akt 900113 schnee8 · lesen"
+   ],
+   "vram_mb": 474.3,
+   "heap_mb": 2220
+  }
+ }
+}
