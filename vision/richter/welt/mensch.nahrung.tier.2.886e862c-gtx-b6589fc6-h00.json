@@ -1,0 +1,65 @@
+{
+ "leiter": "mensch.nahrung.tier",
+ "sprosse": 2,
+ "sha": "886e862cf7fae2aa8171fa6ea4bb5ecd015eb47a",
+ "gelandet": true,
+ "datum": "2026-12-08T12:06:48.069Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "0",
+  "saat": "anazh-realm-seed",
+  "stunde": "00:43",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "jagden_je_tag": 1.17,
+   "wildbestand_netto_aenderung": -14
+  },
+  "soll": [
+   {
+    "wort": "jagden_je_tag",
+    "richtung": "≥",
+    "soll": 1,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "wildbestand_netto_aenderung",
+    "richtung": "<",
+    "soll": 0,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "be458f6c9d1c",
+  "wort": "plan/worte.json",
+  "wo": "0",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "welt",
+  "stunde": 0,
+  "orte": 1,
+  "zeile": "GRÜN mensch.nahrung.tier S2: jagden_je_tag 1.17 (≥ 1) · wildbestand_netto_aenderung -14 (< 0) · am Ort 0",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 900322 folge · lesen · Akt 900321 folge · lesen · Akt 886 folge · tausch · Akt 900317 folge · lesen · Akt 900316 folge · lesen",
+  "fenster": {
+   "bild_p95_ms": 58.35,
+   "bild_max_ms": 776.41,
+   "bilder": 1256,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 900322 folge · lesen",
+    "Akt 900321 folge · lesen",
+    "Akt 886 folge · tausch",
+    "Akt 900317 folge · lesen",
+    "Akt 900316 folge · lesen"
+   ],
+   "vram_mb": 314.6,
+   "heap_mb": 1472.4
+  }
+ }
+}
