@@ -1,0 +1,62 @@
+{
+ "leiter": "leben.tiere.lebenszyklus",
+ "sprosse": 2,
+ "sha": "60bcb27ec8c1ec70f84297758e5bcdd43bc1ab56",
+ "datum": "2026-12-08T14:00:48.532Z",
+ "soll": "Bildpaar Kitz/Hirsch Panel ≥ 0,7; Jungtiere ≥ 10 % einer Herde im Frühsommer",
+ "geraete": [
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT leben.tiere.lebenszyklus S2: jungtiere_pct 0 (≥ 10) · am Ort reh bestand -8,-2 · das Soll des Buchs reißt: jungtiere_pct 0 % (≥ 10) · Akt 2528 schnee1",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: wald 284, horizont 27, auge 1049, wesen 11, spielZeit 10844 s)",
+    "fenster": {
+     "bild_p95_ms": 519.22,
+     "bild_max_ms": 862.07,
+     "bilder": 119,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: wald 284, horizont 27, auge 1049, wesen 11, spielZeit 10844 s)",
+     "brach": [
+      "Welt steht nicht (offen: wald 284, horizont 27, auge 1049, wesen 11, spielZeit 10844 s)",
+      "Akt 900197 buch · lesen",
+      "Akt 900191 schnee4 · lesen",
+      "Akt 2681 meister · schirm"
+     ],
+     "vram_mb": 319.4,
+     "heap_mb": 1063.2
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "leben.tiere.lebenszyklus.2.60bcb27e-radeon-c6c56579-h15.json"
+  ],
+  "koepfe": [
+   "60bcb27ec8c1ec70f84297758e5bcdd43bc1ab56"
+  ],
+  "richter": "8e7e27c6293d",
+  "orte": [
+   "deer bestand -7,-3",
+   "deer bestand -8,-2",
+   "deer bestand -8,-3",
+   "reh bestand -7,-3",
+   "reh bestand -8,-2",
+   "reh bestand -8,-3"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "jungtiere_pct": {
+    "wert": 0,
+    "ort": "reh bestand -7,-3"
+   }
+  },
+  "akten": 184,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

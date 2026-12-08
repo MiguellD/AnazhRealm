@@ -2,31 +2,9 @@
  "leiter": "mensch.menge.dichte",
  "sprosse": 3,
  "sha": "d879ecb1de138fadeb554c0400477db295dfd178",
- "datum": "2026-12-08T09:34:46.273Z",
+ "datum": "2026-12-08T09:32:23.945Z",
  "soll": "v(ρ) ± 15 % der Weidmann-Kurve, 0,5–4 P/m²",
  "geraete": [
-  {
-   "geraet": "GTX 1060",
-   "richter": {
-    "wert": "ROT mensch.menge.dichte S3: v_rho_abw_pct 28.68 (≤ 15) · v_rho_weidmann_kurve_min 0.59 (≥ 0.5) · v_rho_weidmann_kurve_max 0.59 (≤ 4) · am Ort 594043044 · das Soll des Buchs reißt: v_rho_abw_pct 28.68 % (≤ 15)",
-    "urteil": "ROT"
-   },
-   "preis": {
-    "fehlt": "das Fenster brach: Akt 867 meister · schirm",
-    "fenster": {
-     "bild_p95_ms": 31.39,
-     "bild_max_ms": 1230.91,
-     "bilder": 2552,
-     "sekunden": 60,
-     "sauber": false,
-     "brach": [
-      "Akt 867 meister · schirm"
-     ],
-     "vram_mb": 306.2,
-     "heap_mb": 1478
-    }
-   }
-  },
   {
    "geraet": "Radeon 890M",
    "richter": {
@@ -52,7 +30,6 @@
  ],
  "nerv": {
   "tafeln": [
-   "mensch.menge.dichte.3.d879ecb1-gtx-a2884085-h12.json",
    "mensch.menge.dichte.3.d879ecb1-radeon-8577169f-h03.json"
   ],
   "koepfe": [
@@ -67,19 +44,19 @@
   "raum": "ort",
   "schlechtester": {
    "v_rho_abw_pct": {
-    "wert": 28.68,
-    "ort": "594043044"
+    "wert": 21.66,
+    "ort": "4014218534"
    },
    "v_rho_weidmann_kurve_min": {
     "wert": 0.58,
     "ort": "4014218534"
    },
    "v_rho_weidmann_kurve_max": {
-    "wert": 0.6,
-    "ort": "2124744580"
+    "wert": 0.61,
+    "ort": "594043044"
    }
   },
-  "akten": 441,
+  "akten": 532,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
