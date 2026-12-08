@@ -872,8 +872,14 @@ class AnazhRealm_bild_tiefe {
     // Die Pipelines (einmal je Gerät; explizite Layouts — kein „auto", der Zensus und die Diät lesen jede Bindung).
     _sichtTiefeGpu(dev) {
         const T = this._sichtTiefeZ;
-        if (T.gpu && T.gpu.dev === dev) return T.gpu;
         const W = AnazhRealm.SICHT_TIEFE_WGSL;
+        // ein Gedächtnis seines Gesetzes (`_gpuGedaechtnis`, schnee6): Gerät UND die vier Texte im Schlüssel — ein Tausch der Sicht
+        // baut nach dem Gesetz von jetzt, die Puffer des alten Satzes (Stufen, Pyramide, Lage) fallen
+        return this._gpuGedaechtnis(T, "gpu", [dev, W.gesetz, W.satz, W.buendel, W.bau], () =>
+            this._sichtTiefeGpuBau(dev, W)
+        );
+    }
+    _sichtTiefeGpuBau(dev, W) {
         const C = GPUShaderStage.COMPUTE;
         const puffer = (type) => ({ visibility: C, buffer: { type } });
         const lageLayout = dev.createBindGroupLayout({
@@ -963,7 +969,6 @@ class AnazhRealm_bild_tiefe {
                 { binding: 2, resource: { buffer: G.stufenTafel } },
             ],
         });
-        T.gpu = G;
         return G;
     }
 

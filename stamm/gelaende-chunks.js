@@ -457,9 +457,8 @@ class AnazhRealm_gelaende_chunks {
             // DIE BODEN-PALETTE reist mit: der Worker färbt mit DENSELBEN linearen Zahlen (`attachFieldColors`),
             // kein hartkodierter Spiegel der Farben.
             bodenPalette: AnazhRealm.BODEN_FARBE,
-            // DER VERSATZ DER SCHNEEGRENZE (stoffe.K3-2), mit dem der Faden die Ferne färbt (`_schneeFernGilt`; `_schneeTakt` zieht
-            // ihn nach) — der Boden der Chunks trägt keinen, sein Stoff liest das Band der Welt (schnee2)
-            schneeVersatz: (this._schneeFernGilt = this._schneeGilt()),
+            // (kein Versatz der Schneegrenze: der Faden färbt ohne Schnee, jeder Stoff — Boden, Ferne, Spiegel — legt ihn mit dem
+            // Band der Welt darüber, `eisSchnee`, schnee2/schnee4)
             // DER PEGEL DER BINNEN-GEWÄSSER (stoffe.K3-2), den die Welt trägt (`_pegelGilt`; `_pegelTakt` zieht ihn nach)
             pegel: this._pegelGilt(),
             // DIE GEZEIT DES MEERS (planet.wasser.gezeiten), die die Welt trägt (`_gezeitGilt`; `_pegelTakt` zieht sie nach)

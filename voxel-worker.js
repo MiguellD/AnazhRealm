@@ -2726,8 +2726,6 @@ function standNeu(snap, delta) {
     if (typeof snap.genVersion === "number") neu.genVersion = snap.genVersion;
     // Die Boden-Palette des Mains (Studio PORTAL_GROUND nach dem Farb-Gesetz, linear) — dieselben Zahlen.
     if (snap.bodenPalette) neu.bodenPalette = snap.bodenPalette;
-    // Der Versatz der Schneegrenze (stoffe.K3-2), den der Main trägt (`_schneeGilt`) — dieselbe Zahl.
-    if (typeof snap.schneeVersatz === "number") neu.schneeVersatz = snap.schneeVersatz;
     // Der Pegel der Binnen-Gewässer (stoffe.K3-2), den der Main trägt (`_pegelGilt`) — dieselbe Tafel (null: nichts steigt).
     if (snap.pegel !== undefined) neu.pegel = snap.pegel;
     // Die Gezeit des Meers (planet.wasser.gezeiten), die der Main trägt (`_gezeitGilt`: { stunde, k }) — derselbe Träger.
@@ -4472,14 +4470,15 @@ function gradientNormals(positions, density, ox, oy, oz, step, Nx, Ny, Nz) {
 // Per-Vertex-Field-Colors (Mirror von _attachVoxelFieldColors)
 // =============================================================================
 
-// `ohneSchnee` (das Netz des Bodens): die Farbe ohne den Schnee — der Boden-Stoff legt ihn mit dem Band der Welt über die Zunge
-// jeder Ecke (`schneeZungen`, Stamm `_bodenStufenKnoten`); ein Sprung der Jahreszeit baut kein Netz neu (schnee2)
-function attachFieldColors(positions, ohneSchnee) {
+// Die Farbe trägt keinen Schnee (schnee2 das Netz, schnee4 Ferne und Spiegel): jeder Stoff, der sie liest, legt ihn mit dem Band
+// der Welt (`eisSchnee`) über — der Boden über die Zunge jeder Ecke (`schneeZungen`, Stamm `_bodenStufenKnoten`), der Spiegel am
+// Treffer; ein Sprung der Jahreszeit baut kein Netz und kein Feld neu
+function attachFieldColors(positions) {
     const n = positions.length / 3;
     const colors = new Float32Array(n * 3);
     const c = BODEN_FARBE_TMP;
     for (let i = 0; i < n; i++) {
-        bodenFarbe(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2], c, undefined, ohneSchnee);
+        bodenFarbe(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2], c, undefined);
         colors[i * 3] = c[0];
         colors[i * 3 + 1] = c[1];
         colors[i * 3 + 2] = c[2];
@@ -4505,7 +4504,7 @@ function schneeZungen(positions) {
 const BODEN_FARBE_TMP = new Float64Array(3);
 const BODEN_FEUCHTE = { x: NaN, y: NaN, z: NaN, fussM: NaN, f: 0 };
 const KAHL_TMP = [0, 0, 0];
-function bodenFarbe(x, y, z, out, fussM, ohneSchnee) {
+function bodenFarbe(x, y, z, out, fussM) {
     if (!state.bodenPalette) throw new Error("bodenFarbe: die Boden-Palette fehlt im Worker-Zustand (bodenPalette)");
     // die Erde in der Farbe des Klimas (gelaende-core `ortErde`, gemerkt je Ort): DIESELBE Funktion wie der Main
     const P = G.ortErde(state.bodenPalette, state);
@@ -4618,14 +4617,9 @@ function bodenFarbe(x, y, z, out, fussM, ohneSchnee) {
         const tc = (k) => WG.farbe[k] * (WG.tint[tj * 3 + k] + (WG.tint[tj * 3 + 3 + k] - WG.tint[tj * 3 + k]) * tf);
         mix([tc(0), tc(1), tc(2)], gruen * (0.5 + 0.5 * fleck));
     }
-    // DER SCHNEE DECKT ZULETZT (schnee2): die Schneegrenze ist Gesetz (gelaende-core \`schnee\`) und liest den Pegel (der Versatz
-    // des Mains, stoffe.K3-2) — er liegt über allem, was der Grund trägt. Das Netz des Bodens trägt ihn nicht (\`ohneSchnee\`):
-    // sein Stoff legt ihn mit dem Band der Welt über die Zunge der Ecke (`aZunge`), dieselbe Mischung am Ende.
-    if (!ohneSchnee) {
-        if (!Number.isFinite(state.schneeVersatz))
-            throw new Error("bodenFarbe: der Versatz der Schneegrenze fehlt (schneeVersatz)");
-        mix(P.schnee, G.schnee(state, y, x, z, state.schneeVersatz));
-    }
+    // DER SCHNEE IST KEINE FARBE DES FADENS (schnee2 das Netz, schnee4 Ferne und Spiegel): die Schneegrenze ist Gesetz
+    // (gelaende-core \`schnee\`) und liegt über allem, was der Grund trägt — jeder Stoff legt sie zuletzt mit dem Band der Welt
+    // (`eisSchnee`) über die Zunge des Orts: der Boden je Ecke (`aZunge`), die Ferne je Punkt (`fernFarbeTeile` `schnee`).
     out[0] = c[0];
     out[1] = c[1];
     out[2] = c[2];
@@ -5108,7 +5102,7 @@ function stufeZielNetz(fein, feinNormal, feinFarbe, ox, oy, oz, grobLod) {
     if (sv.positions.length === 0) return leer();
     const normalen = gradientNormals(sv.positions, dichte, gox, oy, goz, gs, gd + 1, g.dimY + 1, gd + 1);
     const lage = new Float32Array(sv.positions);
-    const farben = attachFieldColors(lage, true);
+    const farben = attachFieldColors(lage);
     const iU = new Uint32Array(idx);
     const nV = lage.length / 3;
     const himmel = G.himmelsSicht(iU, Int32Array.from(triZelle), nV, gs);
@@ -5182,7 +5176,7 @@ function buildChunkMesh(cx, cz, lod, saat = null) {
     // (maxDelta ~1.19e-7, der Float32-Epsilon). Float32-First erzwingt
     // identische Eingangs-Werte für die Color-Mix-Pipeline.
     const positionsF32 = new Float32Array(positions);
-    const colors = attachFieldColors(positionsF32, true);
+    const colors = attachFieldColors(positionsF32);
     // DER STOFF ENTSTEHT, WO DAS NETZ ENTSTEHT (K17-2): Himmels-Sicht, Fels-Stoff (in `colors`) und Schutt aus dem EINEN
     // Gelände-Kern — derselbe Code wie im Sync-Bau des Mains (`_felsStoff`), der Main setzt nur die Attribute. Bis K17-2 rechnete
     // der Main ihn je Chunk nach (Mess-Wiese Σ 59,4 ms je Ring).
@@ -5525,9 +5519,14 @@ function fernFelsStoff(x, y, z, out, fussM, schutthang) {
         fm === (BODEN_FEUCHTE.fussM > 0 ? BODEN_FEUCHTE.fussM : 0)
             ? BODEN_FEUCHTE.f
             : feuchteAt(px, pz, py, fm);
-    G.felsStoffPunkt(state, FS.basis, o, x, y, z, ny, out, fe, null, nz, schutthang);
+    G.felsStoffPunkt(state, FS.basis, o, x, y, z, ny, out, fe, FERN_FELS_AUS, nz, schutthang);
+    // der Teil des Grunds, der den Schnee trägt (schnee4): der Schutt trägt ihn nicht, wie am nahen Boden (`_bodenStufenKnoten`:
+    // Schnee × (1 − Fels)); sein Gewicht ist `aus.schutt` × `o.schutt` (gelaende-core `felsStoffPunkt`)
+    const ws = FERN_FELS_AUS.schutt * o.schutt;
+    FERN_FELS_AUS.frei = ws < 1 ? 1 - ws : 0;
     return sl;
 }
+const FERN_FELS_AUS = { fels: 0, schutt: 0, moos: 0, anschnitt: 0, frei: 1 };
 
 // DER FLUSS IN DER MASCHE (K16): der Anteil einer Masche (halbe Kante `hs` m; 0 = ein Punkt), den das Wasser eines Flusses
 // deckt — Kasten-Filter des Querschnitts über das nächste Segment.
@@ -5659,16 +5658,20 @@ function fernFlurBoden(h, out) {
     for (let i = 0; i < 3; i++) out[i] += (wg[i] - out[i]) * k;
     return out;
 }
-function fernFarbeTeile(x, y, z, out, fuss, fussM, schutt, jahr, dicht) {
+// `schnee` (optional, schnee4): DER SCHNEE DES PUNKTS ALS WERT, nie als Farbe — [die Zunge der Grenze (gelaende-core
+// `schneeZunge`, m), der Teil des Grunds, der ihn trägt (1 − Schutt, `fernFelsStoff`)]; der Stoff legt ihn mit dem Band der
+// Welt darüber (`eisSchnee`: glatt(Band, y + Zunge) × frei, Stamm `_schneeAufFarbe`) — ein Sprung der Jahreszeit bestellt nichts.
+function fernFarbeTeile(x, y, z, out, fuss, fussM, schutt, jahr, dicht, schnee) {
     if (schutt == null) schutt = fernSchutthangAt(x, z);
     if (fuss)
         return fernFlussTeil(
             x,
             z,
-            fernFarbeMasche(x, y, z, out, fuss, schutt, jahr, dicht),
+            fernFarbeMasche(x, y, z, out, fuss, schutt, jahr, dicht, schnee),
             Math.max(fuss.ht, fuss.hr)
         );
-    if (fussM === undefined) return fernFlussTeil(x, z, fernFarbeTeile(x, y, z, out, null, 0, schutt, jahr, dicht), 0);
+    if (fussM === undefined)
+        return fernFlussTeil(x, z, fernFarbeTeile(x, y, z, out, null, 0, schutt, jahr, dicht, schnee), 0);
     const core = self.__phytoCore;
     if (
         !core ||
@@ -5680,6 +5683,10 @@ function fernFarbeTeile(x, y, z, out, fuss, fussM, schutt, jahr, dicht) {
     if (!fernLaub) throw new Error("Fern-Farbe: die Studio-Laubfarbe der Arten fehlt im Auftrag (laub)");
     bodenFarbe(x, y, z, out, fussM);
     const steil = fernFelsStoff(x, y, z, out, fussM, schutt);
+    if (schnee) {
+        schnee[0] = G.schneeZunge(state, x, z);
+        schnee[1] = FERN_FELS_AUS.frei;
+    }
     const K = fernK();
     const ctx = fernNischeCtx();
     const B = core.forestBestand(ctx.fbm, x, z, fussM > 0 ? fussM : 0);
@@ -5757,17 +5764,22 @@ const FERN_MASCHE_S = new Float64Array(10);
 const FERN_MASCHE_JS = new Float64Array(FERN_JAHR_T);
 const FERN_MASCHE_D = new Float32Array(5);
 const FERN_MASCHE_DS = new Float64Array(5);
+const FERN_MASCHE_SN = new Float32Array(2);
+const FERN_MASCHE_SNS = new Float64Array(4);
 const FERN_U = [-2 / 3, 0, 2 / 3];
-function fernFarbeMasche(x, y, z, out, fuss, schutt, jahr, dicht) {
+function fernFarbeMasche(x, y, z, out, fuss, schutt, jahr, dicht, schnee) {
     const t = FERN_MASCHE_T;
     const S = FERN_MASCHE_S;
     const tj = jahr ? FERN_MASCHE_J : null;
     const SJ = FERN_MASCHE_JS;
     const td = dicht ? FERN_MASCHE_D : null;
     const SD = FERN_MASCHE_DS;
+    const tn = schnee ? FERN_MASCHE_SN : null;
+    const SN = FERN_MASCHE_SNS;
     S.fill(0);
     SJ.fill(0);
     SD.fill(0);
+    SN.fill(0);
     const dx = x - fuss.ax;
     const dz = z - fuss.az;
     const d = Math.hypot(dx, dz) || 1;
@@ -5779,8 +5791,14 @@ function fernFarbeMasche(x, y, z, out, fuss, schutt, jahr, dicht) {
         for (let j = 0; j < 3; j++) {
             const ur = FERN_U[i] * h;
             const ut = FERN_U[j] * h;
-            fernFarbeTeile(x + rx * ur - rz * ut, y, z + rz * ur + rx * ut, t, null, fussM, schutt, tj, td);
+            fernFarbeTeile(x + rx * ur - rz * ut, y, z + rz * ur + rx * ut, t, null, fussM, schutt, tj, td, tn);
             const a = t[6];
+            // der Schnee des Grunds im Mittel wie seine Farbe (je Probe das Gewicht ihres freien Bodens, 1 − Deckung)
+            if (tn)
+                for (let c = 0; c < 2; c++) {
+                    SN[c] += tn[c] * (1 - a);
+                    SN[2 + c] += tn[c];
+                }
             for (let c = 0; c < 3; c++) {
                 S[c] += t[c];
                 S[3 + c] += t[c] * a;
@@ -5799,13 +5817,15 @@ function fernFarbeMasche(x, y, z, out, fuss, schutt, jahr, dicht) {
     out[6] = a;
     if (jahr) for (let c = 0; c < FERN_JAHR_T; c++) jahr[c] = S[9] > 1e-6 ? SJ[c] / S[9] : 0;
     if (dicht) for (let c = 0; c < 5; c++) dicht[c] = SD[c] / 9;
+    if (schnee) for (let c = 0; c < 2; c++) schnee[c] = frei > 1e-6 ? SN[c] / frei : SN[2 + c] / 9;
     return out;
 }
 
 // DAS GEDÄCHTNIS DER RING-FARBEN (zwei Generationen à `memo` Punkte): Schnapp-Punkte sind ganzzahlig, der Schlüssel trägt die
 // Maschen-Breite in Viertel-Oktaven — ein Re-Anker rechnet nur, was neu ist; die Saat oder die Generation des Mains (`memo`:
 // jeder Abschied des Rings, wie bis B2 das Gedächtnis im Haupt-Faden) leert es.
-// Ein Eintrag trägt die acht Teile, die des Jahrs (`fernFarbeTeile` `jahr`, FERN_JAHR_T) und die fünf der Dichte des Dachs.
+// Ein Eintrag trägt die acht Teile, die des Jahrs (`fernFarbeTeile` `jahr`, FERN_JAHR_T), die fünf der Dichte des Dachs und die
+// zwei des Schnees (`fernFarbeTeile` `schnee`: Zunge, frei — kein Wert der Jahreszeit, der Schlüssel braucht sie nicht).
 let fernMemo = { neu: new Map(), alt: new Map(), seed: null, gen: -1 };
 function fernRingTeile(x, z, law, fuss, schutt, gen) {
     // die Ränder der Siedlungen (`state.orte`, der Saum am Siedlungsrand) tragen die Kronen-Deckung: eine neue Liste leert es
@@ -5821,8 +5841,19 @@ function fernRingTeile(x, z, law, fuss, schutt, gen) {
     if (f) return f;
     if (!(f = fernMemo.alt.get(key))) {
         const J = 8 + FERN_JAHR_T;
-        f = new Float32Array(J + 5);
-        fernFarbeTeile(x, law, z, f.subarray(0, 8), fuss, undefined, schutt, f.subarray(8, J), f.subarray(J, J + 5));
+        f = new Float32Array(J + 7);
+        fernFarbeTeile(
+            x,
+            law,
+            z,
+            f.subarray(0, 8),
+            fuss,
+            undefined,
+            schutt,
+            f.subarray(8, J),
+            f.subarray(J, J + 5),
+            f.subarray(J + 5, J + 7)
+        );
     }
     if (fernMemo.neu.size >= fernK().memo) {
         fernMemo.alt = fernMemo.neu;
@@ -6191,6 +6222,7 @@ function fernAuftrag(msg) {
         const flussSp = new Float64Array(n);
         const teile = new Float32Array(n * 8).fill(NaN);
         const jahr = new Float32Array(n * FERN_JAHR_T); // die Teile des Jahrs je Punkt (`fernFarbeTeile` `jahr`)
+        const schnee = new Float32Array(n * 2); // der Schnee je Punkt als Wert (`fernFarbeTeile` `schnee`: Zunge, frei)
         const krone = new Float64Array(n);
         // DAS DACH DES PUNKTS (B6, `fernDachImBlick`): die Höhe des Walds gegen den Himmel vom Auge (`augeY`) — der Stoff des Rings
         // hebt ihn um sie, wo kein echter Wald zeichnet (`_fernDachLift`), `law` bleibt das Gesetz des Bodens. `dachTol`: um so viele
@@ -6236,6 +6268,7 @@ function fernAuftrag(msg) {
             const f = fernRingTeile(x, z, L, fuss, sh, msg.memo | 0);
             teile.set(f.subarray(0, 8), k * 8);
             jahr.set(f.subarray(8, 8 + FERN_JAHR_T), k * FERN_JAHR_T);
+            schnee.set(f.subarray(13 + FERN_JAHR_T, 15 + FERN_JAHR_T), k * 2);
             fernDachImBlick(
                 f.subarray(8 + FERN_JAHR_T, 13 + FERN_JAHR_T),
                 msg.rad[k],
@@ -6264,6 +6297,7 @@ function fernAuftrag(msg) {
             flussSp,
             teile,
             jahr,
+            schnee,
             krone,
             dach,
             dachTol,
@@ -6272,6 +6306,12 @@ function fernAuftrag(msg) {
     }
     if (msg.art === "feld") {
         const daten = new Float32Array(n * 4);
+        // DER SCHNEE DES TEXELS ALS WERT (schnee4): der Teil der Farbe, den der Grund trägt und der den Schnee trägt — (1 − Dach im
+        // Blick) × (1 − Wasser) × frei (`fernFarbeTeile` `schnee`); das Panorama legt den Schnee mit dem Band der Welt über ihn
+        // (`eisSchnee` an der Höhe des Treffers). Die Zunge trägt die Masche des Felds nicht (418–934 m über Rauschen ohne Mittel).
+        const schnee = new Float32Array(n);
+        const tn = new Float32Array(2);
+        let dBlick = 0;
         let hMax = -Infinity;
         if (!(msg.naht > 0) || !(msg.hr > 0) || !(msg.azN > 0))
             throw new Error("Fern-Feld: die Masche des Felds fehlt (naht · hr · azN)");
@@ -6301,6 +6341,7 @@ function fernAuftrag(msg) {
             const j = pc.kroneImJahr(Z, pr, S, t[3 + c], tj[c], tj[3], tj[4 + c], tj[7 + c], msg.herbst, Sh[c]);
             const jd = Math.max(j.deckung, 1e-4);
             const d = pc.kroneImBlick(Z, t[6] * jd, vn, 1);
+            dBlick = d;
             return (t[c] + (j.farbe / jd - t[c]) * d) * (1 - t[7]) + R[c] * t[7];
         };
         for (let k = 0; k < n; k++) {
@@ -6323,11 +6364,12 @@ function fernAuftrag(msg) {
             let b = R[2];
             let yD = y;
             if (!wet) {
-                fernFarbeTeile(px, y, pz, t, fuss, undefined, s, tj, td);
+                fernFarbeTeile(px, y, pz, t, fuss, undefined, s, tj, td, tn);
                 const vn = (msg.augeY - y) / Math.hypot(dist, msg.augeY - y);
                 r = kanal(0, sai.r, vn);
                 g = kanal(1, sai.g, vn);
                 b = kanal(2, sai.b, vn);
+                schnee[k] = (1 - dBlick) * (1 - t[7]) * tn[1];
                 // DAS DACH DES FELDS (B6): die Fläche des Panoramas trägt den Wald wie der Ring (`fernDachImBlick`)
                 yD = y + fernDachImBlick(td, dist, msg.augeY - y, msg.brennweite, dd, 2 * msg.hr)[0];
             }
@@ -6337,7 +6379,7 @@ function fernAuftrag(msg) {
             daten[k * 4 + 3] = b;
             if (yD > hMax) hMax = yD;
         }
-        return { antwort: { daten, hMax }, transfer: [daten.buffer] };
+        return { antwort: { daten, schnee, hMax }, transfer: [daten.buffer, schnee.buffer] };
     }
     if (msg.art === "krone") {
         const rgba = new Uint8Array(n * 4);

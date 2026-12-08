@@ -92,28 +92,30 @@ class AnazhRealm_bild_sicht {
         }
         rend._textures.updateTexture(abbild);
         const ziel = be.get(abbild).texture;
-        let A = this._tiefenAbbildGpu;
-        if (!A) {
+        // der Satz des Abbilds ist ein Gedächtnis seines Gesetzes (`_gpuGedaechtnis`, schnee6): Gerät UND Text im Schlüssel — bis
+        // hier merkte er sich ohne Schlüssel, ein neues Gerät oder ein Tausch des Texts zeichnete mit der alten Pipeline
+        const code =
+            "@group(0) @binding(0) var tiefe: texture_depth_2d;\n" +
+            "@vertex fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {\n" +
+            "    let p = vec2f(f32((i << 1u) & 2u), f32(i & 2u));\n" +
+            "    return vec4f(p * vec2f(2.0, -2.0) + vec2f(-1.0, 1.0), 0.0, 1.0);\n" +
+            "}\n" +
+            "@fragment fn fs(@builtin(position) p: vec4f) -> @location(0) vec4f {\n" +
+            "    let q = vec2i(textureDimensions(tiefe)) - vec2i(1, 1);\n" +
+            "    let b = vec2i(i32(p.x) * 2, i32(p.y));\n" +
+            "    var d = 0.0;\n" +
+            "    for (var i = 0; i < 2; i++) { d = max(d, textureLoad(tiefe, min(b + vec2i(i, 0), q), 0)); }\n" +
+            "    return vec4f(d, 0.0, 0.0, 1.0);\n" +
+            "}\n";
+        const A = this._gpuGedaechtnis(this, "_tiefenAbbildGpu", [be.device, code], () => {
             const modul = be.device.createShaderModule({
                 label: "szene:tiefenabbild",
-                code:
-                    "@group(0) @binding(0) var tiefe: texture_depth_2d;\n" +
-                    "@vertex fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {\n" +
-                    "    let p = vec2f(f32((i << 1u) & 2u), f32(i & 2u));\n" +
-                    "    return vec4f(p * vec2f(2.0, -2.0) + vec2f(-1.0, 1.0), 0.0, 1.0);\n" +
-                    "}\n" +
-                    "@fragment fn fs(@builtin(position) p: vec4f) -> @location(0) vec4f {\n" +
-                    "    let q = vec2i(textureDimensions(tiefe)) - vec2i(1, 1);\n" +
-                    "    let b = vec2i(i32(p.x) * 2, i32(p.y));\n" +
-                    "    var d = 0.0;\n" +
-                    "    for (var i = 0; i < 2; i++) { d = max(d, textureLoad(tiefe, min(b + vec2i(i, 0), q), 0)); }\n" +
-                    "    return vec4f(d, 0.0, 0.0, 1.0);\n" +
-                    "}\n",
+                code,
             });
             // die 1×1-Attrappe der Szenen-Tiefe: r184 kopiert im Pass-Bruch in sie, die Kopie wird zum Abbild-Pass
             const bruch = new THREE.DepthTexture(1, 1);
             bruch.name = "szene:tiefenabbild:bruch";
-            A = this._tiefenAbbildGpu = {
+            return {
                 pipe: be.device.createRenderPipeline({
                     label: "szene:tiefenabbild",
                     layout: "auto",
@@ -126,7 +128,7 @@ class AnazhRealm_bild_sicht {
                 quelle: null,
                 ziel: null,
             };
-        }
+        });
         if (A.quelle !== quelle || A.ziel !== ziel) {
             A.gruppe = be.device.createBindGroup({
                 layout: A.pipe.getBindGroupLayout(0),
@@ -1329,7 +1331,15 @@ class AnazhRealm_bild_sicht {
                                 ).rgb;
                                 const st0 = stoffZelle.load(zUnten);
                                 const art = st0.a.mul(255);
-                                const albedo = st0.rgb.mul(st0.rgb);
+                                // der Boden (Art 0) trägt den Schnee als Wert (schnee4): das Band der Welt am Treffer, die Zunge im
+                                // Mittel der Zelle (0) — der Faden backt ihn nicht in die Farbe (`attachFieldColors`)
+                                const albedo = this._schneeAufFarbe(
+                                    T,
+                                    st0.rgb.mul(st0.rgb),
+                                    q.y,
+                                    float(0.0),
+                                    select(art.lessThan(0.5), float(1.0), float(0.0))
+                                );
                                 const e = S.texel;
                                 const hx = feld(q.xz.add(vec2(e, 0))).r.sub(feld(q.xz.sub(vec2(e, 0))).r);
                                 const hz = feld(q.xz.add(vec2(0, e))).r.sub(feld(q.xz.sub(vec2(0, e))).r);
@@ -2007,6 +2017,16 @@ class AnazhRealm_bild_sicht {
         panoTex.minFilter = THREE.NearestFilter;
         panoTex.magFilter = THREE.NearestFilter;
         panoTex.needsUpdate = true;
+        // DER SCHNEE DES PANORAMAS ALS WERT (schnee4): je Texel des Felds der Teil seiner Farbe, der den Schnee trägt (der Fern-Faden,
+        // `feld` `schnee`: Grund × frei), je Texel des Panoramas derselbe am Treffer — das Fragment legt den Schnee mit dem Band der
+        // Welt (`eisSchnee`) an der Höhe des Treffers darüber; ein Sprung der Jahreszeit malt kein Feld und kein Panorama neu
+        const datenSchnee = new Float32Array(P.az * P.rad);
+        const panoSchnee = new globalThis.Float16Array(PN.az * PN.elev);
+        const panoSchneeTex = new THREE.DataTexture(panoSchnee, PN.az, PN.elev, THREE.RedFormat, THREE.HalfFloatType);
+        panoSchneeTex.name = "feld-pass-panorama-schnee";
+        panoSchneeTex.minFilter = THREE.NearestFilter;
+        panoSchneeTex.magFilter = THREE.NearestFilter;
+        panoSchneeTex.needsUpdate = true;
         const U = {
             camPos: TSL.uniform(new THREE.Vector3()),
             // Blick-Projektion (ohne TRAA-Versatz, je Takt aus der Kamera) und ihre Inverse: die Stellvertreter
@@ -2409,7 +2429,7 @@ class AnazhRealm_bild_sicht {
         // → Farbe unter dem Licht der Welt; die Luft legt der Pass-Knoten auf. Rückgabe: rgb + Treffer-Distanz (0 =
         // Himmel → verworfen). textureDimensions braucht f32/i32-Casts (WGSL-Spec).
         const panorama = TSL.wgslFn(
-            "fn feldPanorama(ndc: vec2<f32>, camPos: vec3<f32>, invVP: mat4x4<f32>, elevMax: f32, pano: texture_2d<f32>) -> vec4<f32> {\n" +
+            "fn feldPanorama(ndc: vec2<f32>, camPos: vec3<f32>, invVP: mat4x4<f32>, elevMax: f32, pano: texture_2d<f32>, panoSchnee: texture_2d<f32>, band: vec2<f32>, schnee: vec3<f32>) -> vec4<f32> {\n" +
                 "    let fern4 = invVP * vec4<f32>(ndc.x, ndc.y, 1.0, 1.0);\n" +
                 "    let fernP = fern4.xyz / fern4.w;\n" +
                 "    let dir = normalize(fernP - camPos);\n" +
@@ -2446,8 +2466,13 @@ class AnazhRealm_bild_sicht {
                 "    let deck = w00 + w10 + w01 + w11;\n" +
                 "    if (deck < 0.5) { return vec4<f32>(0.0); }\n" +
                 "    let pT = (p00 * w00 + p10 * w10 + p01 * w01 + p11 * w11) / deck;\n" +
+                "    // DER SCHNEE (schnee4, dasselbe Gesetz wie `_schneeAufFarbe`: glatt(Band, y + Zunge) × frei, die Zunge im Mittel der\n" +
+                "    // Masche 0): der Teil, der ihn trägt, an denselben vier Texeln; die Höhe des Treffers aus seiner Distanz\n" +
+                "    let fT = (textureLoad(panoSchnee, vec2<i32>(x0, y0), 0).r * w00 + textureLoad(panoSchnee, vec2<i32>(x1, y0), 0).r * w10\n" +
+                "        + textureLoad(panoSchnee, vec2<i32>(x0, y1), 0).r * w01 + textureLoad(panoSchnee, vec2<i32>(x1, y1), 0).r * w11) / deck;\n" +
+                "    let decke = smoothstep(band.x, band.y, camPos.y + dir.y * pT.a) * fT;\n" +
                 "    // die Rampen-Farbe ist Albedo (das Licht der Welt legt der Pass-Knoten auf, die Normale oben)\n" +
-                "    return pT;\n" +
+                "    return vec4<f32>(mix(pT.rgb, schnee, decke), pT.a);\n" +
                 "}"
         );
         // Der Schirm-Strahl beider Fragmente: NDC aus dem Pixel, derselbe Strahl (invVP · NDC) wie im WGSL — die Luft
@@ -2539,12 +2564,19 @@ class AnazhRealm_bild_sicht {
         mat.fog = false;
         mat.vertexNode = TSL.vec4(TSL.positionGeometry.x, TSL.positionGeometry.y, 0.999999, 1.0);
         // DAS LICHT DER WELT auf der Ferne (`_weltLicht`): das Gelände liegt flach, die Normale oben
+        this._ensureHydroSurfaceMaterial();
+        const HU = st.hydroSurfaceUniforms;
+        if (!HU || !HU.eisSchnee)
+            throw new Error("FELD-PANORAMA: das Band des Schnees fehlt (hydroSurfaceUniforms.eisSchnee)");
         const pano = panorama({
             ndc: ndcNode,
             camPos: U.camPos,
             invVP: U.invVP,
             elevMax: U.elevMax,
             pano: TSL.texture(panoTex),
+            panoSchnee: TSL.texture(panoSchneeTex),
+            band: HU.eisSchnee,
+            schnee: TSL.vec3(...AnazhRealm.BODEN_FARBE.schnee),
         });
         mat.outputNode = imDunst(TSL.vec4(pano.rgb.mul(WL.at(TSL.vec3(0.0, 1.0, 0.0), punktVon(pano.a))), pano.a));
         const geo = new THREE.BufferGeometry();
@@ -2571,6 +2603,9 @@ class AnazhRealm_bild_sicht {
             daten,
             panoTex,
             panoDaten,
+            datenSchnee,
+            panoSchneeTex,
+            panoSchnee,
             U,
             anchorX: null,
             anchorZ: null,
@@ -2645,7 +2680,6 @@ class AnazhRealm_bild_sicht {
         const praesenz = this._fernPraesenz();
         // das Gewicht der Herbst-Stütze (jahreslauf#2): das Dach tönt jede Art in IHREM Herbst (`kroneImJahr` im Faden)
         const herbst = this._fernHerbst();
-        const schnee = this._schneeGilt(); // der Faden färbt mit dem Versatz der Schneegrenze, den er trägt
         // die Masche des Texels: Azimut-Breite am Radius (im Faden je Texel), die radiale Zeile des Felds, die Naht zum Ring
         const hr = (P.rMaxM - rMin) / (2 * P.rad);
         // die Höhe des Auges beim Backen (B4, phyto-core `kroneImBlick`): das Dach jenseits 8 km im Weg des Blicks — der Weg hängt dort
@@ -2675,17 +2709,23 @@ class AnazhRealm_bild_sicht {
                 for (const ix of wahl) spalten[ix] = 1;
                 if (neu) {
                     // der neue Stand: was er nicht bestellte, trägt kein Feld
-                    for (let k = 0; k < P.az * P.rad; k++) if (!spalten[k % P.az]) D[k * 4] = AnazhRealm.KEIN_FELD;
+                    for (let k = 0; k < P.az * P.rad; k++)
+                        if (!spalten[k % P.az]) {
+                            D[k * 4] = AnazhRealm.KEIN_FELD;
+                            fp.datenSchnee[k] = 0;
+                        }
                     [fp.spalten, fp.hMax] = [spalten, -Infinity];
                     fp.anchorX = ankerX;
                     fp.anchorZ = ankerZ;
                     fp.saison = saison;
                     fp.praesenz = praesenz;
                     fp.herbst = herbst;
-                    fp.schnee = schnee;
                 }
                 const d = antwort.daten;
-                for (let k = 0; k < texel.length; k++) D.set(d.subarray(k * 4, k * 4 + 4), texel[k] * 4);
+                for (let k = 0; k < texel.length; k++) {
+                    D.set(d.subarray(k * 4, k * 4 + 4), texel[k] * 4);
+                    fp.datenSchnee[texel[k]] = antwort.schnee[k];
+                }
                 fp.offen = P.az - spalten.reduce((m, v) => m + v, 0);
                 fp.hMax = Math.max(fp.hMax, antwort.hMax);
                 fp.tex.needsUpdate = true;
@@ -2703,10 +2743,10 @@ class AnazhRealm_bild_sicht {
     }
 
     // Ist die Saison seit dem Bild des Feldes gewandert (je Kanal > `FERN_FARBE.saisonDrift`, die Präsenz des Laubs um mehr als
-    // denselben Schritt, das Gewicht der Herbst-Stütze ebenso, oder die Schneegrenze um eine Stufe, `_schneeGilt`)? Ohne Bild nie.
+    // denselben Schritt, das Gewicht der Herbst-Stütze ebenso)? Ohne Bild nie. Die Schneegrenze nie: sie ist ein Wert des Stoffs
+    // (schnee4, das Band `eisSchnee` im Fragment des Panoramas), bis hier malte jede ihrer Stufen das Feld neu.
     _feldSaisonDrift(fp) {
         if (!fp.saison || fp.flug) return false;
-        if (fp.schnee !== this._schneeGilt()) return true;
         const jetzt = this._fernSaison(this._feldSaisonTmp || (this._feldSaisonTmp = { r: 1, g: 1, b: 1 }));
         const d = AnazhRealm.FERN_FARBE.saisonDrift;
         return (
@@ -2723,9 +2763,9 @@ class AnazhRealm_bild_sicht {
     // des Treffers, a = Distanz (0 = Himmel). Nebel NICHT gebacken — er mischt live aus der Distanz
     // (Tag/Nacht kostet kein Re-Bake). Elevation-Zeilen ballen quadratisch am Horizont; Himmels-Texel
     // fallen im Früh-Aus.
+    // Der Text ist eine FUNKTION seines Gesetzes (schnee6): kein Gedächtnis auf der Instanz — bis hier überlebte es den heißen Tausch.
     _feldPanoWgsl() {
-        if (this._feldPanoWgslText) return this._feldPanoWgslText;
-        this._feldPanoWgslText =
+        return (
             "struct PS {\n" +
             "    ankerX: f32, ankerZ: f32, camX: f32, camY: f32,\n" +
             "    camZ: f32, rMin: f32, rMax: f32, hMax: f32,\n" +
@@ -2735,6 +2775,24 @@ class AnazhRealm_bild_sicht {
             "@group(0) @binding(0) var<uniform> S: PS;\n" +
             "@group(0) @binding(1) var<storage, read> feld: array<f32>;\n" +
             "@group(0) @binding(2) var<storage, read_write> pano: array<f32>;\n" +
+            // der Teil der Farbe, der den Schnee trägt (schnee4): je Texel des Felds, gebacken je Treffer als fünfter Wert
+            "@group(0) @binding(3) var<storage, read> feldSchnee: array<f32>;\n" +
+            "fn feldSchneeAn(rel: vec2<f32>, r: f32) -> f32 {\n" +
+            "    let PI = 3.14159265358979;\n" +
+            "    let nAz = i32(S.feldAz);\n" +
+            "    let fx = (atan2(rel.y, rel.x) / (2.0 * PI) + 0.5) * S.feldAz - 0.5;\n" +
+            "    let fy = clamp((r - S.rMin) / (S.rMax - S.rMin) * S.feldRad - 0.5, 0.0, S.feldRad - 1.0);\n" +
+            "    let tx = fx - floor(fx);\n" +
+            "    let ty = fy - floor(fy);\n" +
+            "    let ix0 = ((i32(floor(fx)) % nAz) + nAz) % nAz;\n" +
+            "    let ix1 = (ix0 + 1) % nAz;\n" +
+            "    let iy0 = i32(floor(fy));\n" +
+            "    let iy1 = min(iy0 + 1, i32(S.feldRad) - 1);\n" +
+            "    let w = u32(S.feldAz);\n" +
+            "    let a = mix(feldSchnee[u32(iy0) * w + u32(ix0)], feldSchnee[u32(iy0) * w + u32(ix1)], tx);\n" +
+            "    let b = mix(feldSchnee[u32(iy1) * w + u32(ix0)], feldSchnee[u32(iy1) * w + u32(ix1)], tx);\n" +
+            "    return mix(a, b, ty);\n" +
+            "}\n" +
             "fn feldTexel(ix: i32, iy: i32) -> vec4<f32> {\n" +
             "    let k = (u32(iy) * u32(S.feldAz) + u32(ix)) * 4u;\n" +
             "    return vec4<f32>(feld[k], feld[k + 1u], feld[k + 2u], feld[k + 3u]);\n" +
@@ -2775,8 +2833,8 @@ class AnazhRealm_bild_sicht {
             "    let cosE = cos(e);\n" +
             "    let dir = vec3<f32>(cos(a) * cosE, sin(e), sin(a) * cosE);\n" +
             "    let camPos = vec3<f32>(S.camX, S.camY, S.camZ);\n" +
-            "    let o = idx * 4u;\n" +
-            "    pano[o] = 0.0; pano[o + 1u] = 0.0; pano[o + 2u] = 0.0; pano[o + 3u] = 0.0;\n" +
+            "    let o = idx * 5u;\n" +
+            "    pano[o] = 0.0; pano[o + 1u] = 0.0; pano[o + 2u] = 0.0; pano[o + 3u] = 0.0; pano[o + 4u] = 0.0;\n" +
             "    // HIMMELS-FRÜH-AUS: steigt der Strahl und liegt schon am March-Start über\n" +
             "    // hMax, kann kein Terrain mehr kommen (die Höhe wächst monoton) — kein March.\n" +
             "    if (dir.y >= 0.0 && camPos.y + dir.y * (S.rMin * 0.8) > S.hMax) { return; }\n" +
@@ -2796,21 +2854,23 @@ class AnazhRealm_bild_sicht {
             "            var bB = t;\n" +
             "            var tFein = t;\n" +
             "            var hF = h;\n" +
+            "            var relF = rel;\n" +
+            "            var rF = r;\n" +
             "            for (var k: i32 = 0; k < 5; k = k + 1) {\n" +
             "                let m = (aB + bB) * 0.5;\n" +
             "                let pm = camPos + dir * m;\n" +
             "                let relM = pm.xz - vec2<f32>(S.ankerX, S.ankerZ);\n" +
             "                let rM = length(relM);\n" +
             "                let hM = feldAn(relM, rM);\n" +
-            "                if (pm.y <= hM.x) { bB = m; tFein = m; hF = hM; } else { aB = m; }\n" +
+            "                if (pm.y <= hM.x) { bB = m; tFein = m; hF = hM; relF = relM; rF = rM; } else { aB = m; }\n" +
             "            }\n" +
-            "            pano[o] = hF.y; pano[o + 1u] = hF.z; pano[o + 2u] = hF.w; pano[o + 3u] = tFein;\n" +
+            "            pano[o] = hF.y; pano[o + 1u] = hF.z; pano[o + 2u] = hF.w; pano[o + 3u] = tFein; pano[o + 4u] = feldSchneeAn(relF, rF);\n" +
             "            return;\n" +
             "        }\n" +
             "        tVor = t;\n" +
             "    }\n" +
-            "}\n";
-        return this._feldPanoWgslText;
+            "}\n"
+        );
     }
 
     // EIN Panorama-Bake-Lauf (raw Device, dieselbe Plumbing wie der Zeichner):
@@ -2818,20 +2878,27 @@ class AnazhRealm_bild_sicht {
     async _feldPanoramaRechnen(fp, cx, cy, cz) {
         const device = this._feldZeichnerDevice() || (await this._feldZeichnerEigenDevice());
         if (!device) return null;
+        // die Puffer des Laufs fallen an JEDEM Ausgang (schnee6, `finally`); ein Fehler reist laut an `_feldPanoramaMal` (`_stoffBruch`)
+        // — bis hier gab der Bake still null, der Pass backte im nächsten Takt neu, und je Takt blieben ≈ 5,1 MB liegen (schnee4, :4496)
+        const puffer = [];
+        const neu = (d) => {
+            const b = device.createBuffer(d);
+            puffer.push(b);
+            return b;
+        };
         try {
             const P = AnazhRealm.FELD_PASS;
             const PN = AnazhRealm.FELD_PANO;
             const n = PN.az * PN.elev;
             device.pushErrorScope("validation");
-            if (!this._feldPanoPipe || this._feldPanoPipeDev !== device) {
-                const mod = device.createShaderModule({ code: this._feldPanoWgsl() });
-                this._feldPanoPipe = device.createComputePipeline({
+            // die Pipeline ist ein Gedächtnis ihres Gesetzes (`_gpuGedaechtnis`): Gerät UND Text im Schlüssel
+            const code = this._feldPanoWgsl();
+            const { pipe } = this._gpuGedaechtnis(this, "_feldPanoGpu", [device, code], () => ({
+                pipe: device.createComputePipeline({
                     layout: "auto",
-                    compute: { module: mod, entryPoint: "main" },
-                });
-                this._feldPanoPipeDev = device;
-            }
-            const pipe = this._feldPanoPipe;
+                    compute: { module: device.createShaderModule({ code }), entryPoint: "main" },
+                }),
+            }));
             const uni = new Float32Array(16);
             uni[0] = fp.anchorX;
             uni[1] = fp.anchorZ;
@@ -2846,19 +2913,31 @@ class AnazhRealm_bild_sicht {
             uni[10] = P.rad;
             uni[11] = PN.az;
             uni[12] = PN.elev;
-            const uniBuf = device.createBuffer({ size: 64, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+            const uniBuf = neu({ size: 64, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
             device.queue.writeBuffer(uniBuf, 0, uni.buffer, 0, 64);
-            const feldBuf = device.createBuffer({
+            const feldBuf = neu({
                 size: fp.daten.byteLength,
                 usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
             });
             device.queue.writeBuffer(feldBuf, 0, fp.daten.buffer, fp.daten.byteOffset, fp.daten.byteLength);
-            const outBuf = device.createBuffer({
-                size: n * 16,
+            const schneeBuf = neu({
+                size: fp.datenSchnee.byteLength,
+                usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+            });
+            device.queue.writeBuffer(
+                schneeBuf,
+                0,
+                fp.datenSchnee.buffer,
+                fp.datenSchnee.byteOffset,
+                fp.datenSchnee.byteLength
+            );
+            // je Texel fünf Werte: Farbe, Distanz und der Teil, der den Schnee trägt (schnee4)
+            const outBuf = neu({
+                size: n * 20,
                 usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,
             });
-            const staging = device.createBuffer({
-                size: n * 16,
+            const staging = neu({
+                size: n * 20,
                 usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
             });
             const bind = device.createBindGroup({
@@ -2867,33 +2946,25 @@ class AnazhRealm_bild_sicht {
                     { binding: 0, resource: { buffer: uniBuf } },
                     { binding: 1, resource: { buffer: feldBuf } },
                     { binding: 2, resource: { buffer: outBuf } },
+                    { binding: 3, resource: { buffer: schneeBuf } },
                 ],
             });
             const err = await device.popErrorScope();
-            if (err) {
-                this.log("Feld-Panorama: WGSL-Validierung scheiterte — " + err.message, "ERROR");
-                return null;
-            }
+            if (err) throw new Error("Feld-Panorama: WGSL-Validierung scheiterte — " + err.message);
             const enc = device.createCommandEncoder();
             const pass = enc.beginComputePass();
             pass.setPipeline(pipe);
             pass.setBindGroup(0, bind);
             pass.dispatchWorkgroups(Math.ceil(n / 64));
             pass.end();
-            enc.copyBufferToBuffer(outBuf, 0, staging, 0, n * 16);
+            enc.copyBufferToBuffer(outBuf, 0, staging, 0, n * 20);
             device.queue.submit([enc.finish()]);
             await staging.mapAsync(GPUMapMode.READ);
             const werte = new Float32Array(staging.getMappedRange().slice(0));
             staging.unmap();
-            for (const b of [uniBuf, feldBuf, outBuf, staging]) {
-                try {
-                    b.destroy();
-                } catch (_e) {}
-            }
             return werte;
-        } catch (err) {
-            this.log("Feld-Panorama: Bake scheiterte (" + ((err && err.message) || err) + ")", "WARN");
-            return null;
+        } finally {
+            for (const b of puffer) b.destroy();
         }
     }
 
@@ -2914,8 +2985,19 @@ class AnazhRealm_bild_sicht {
                 if (this.state.feldPass !== fp || fp.panoGen !== gen) return;
                 fp.panoFlug = false;
                 if (!werte) return; // kein Device → der Pass bleibt unsichtbar, die Schalen tragen
-                fp.panoDaten.set(werte);
+                // je Texel fünf Werte (`_feldPanoWgsl`): Farbe und Distanz ins Panorama, der Teil, der den Schnee trägt, daneben
+                const PD = fp.panoDaten;
+                const PS = fp.panoSchnee;
+                for (let k = 0, n = PS.length; k < n; k++) {
+                    const o = k * 5;
+                    PD[k * 4] = werte[o];
+                    PD[k * 4 + 1] = werte[o + 1];
+                    PD[k * 4 + 2] = werte[o + 2];
+                    PD[k * 4 + 3] = werte[o + 3];
+                    PS[k] = werte[o + 4];
+                }
                 fp.panoTex.needsUpdate = true;
+                fp.panoSchneeTex.needsUpdate = true;
                 fp.panoCamX = cx;
                 fp.panoCamY = cy;
                 fp.panoCamZ = cz;
@@ -2924,7 +3006,8 @@ class AnazhRealm_bild_sicht {
                 fp.march.visible = true;
             })
             .catch((e) => {
-                if (this.state.feldPass === fp && fp.panoGen === gen) fp.panoFlug = false;
+                // `panoFlug` bleibt stehen: der gebrochene Pass backt nicht je Takt neu (das war das Leck), er fällt mit dem nächsten
+                // Tausch seines Gesetzes (`_feldPassDispose`) und baut dann nach dem Gesetz von jetzt
                 this._stoffBruch("das Feld-Panorama (Malen)", e);
             });
     }
@@ -3154,6 +3237,7 @@ class AnazhRealm_bild_sicht {
         }
         if (fp.tex && typeof fp.tex.dispose === "function") fp.tex.dispose();
         if (fp.panoTex && typeof fp.panoTex.dispose === "function") fp.panoTex.dispose();
+        if (fp.panoSchneeTex && typeof fp.panoSchneeTex.dispose === "function") fp.panoSchneeTex.dispose();
         this.state.feldPass = null;
     }
 

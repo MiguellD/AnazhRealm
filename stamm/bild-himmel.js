@@ -1995,7 +1995,6 @@ class AnazhRealm_bild_himmel {
         }
         st.season = this._seasonName(st.seasonPhase);
         this._saisonGemalt = { phase: st.seasonPhase, su };
-        this._schneeTakt(); // die Schneegrenze folgt dem Pegel (stoffe.K3-2)
         this._pegelTakt(); // die Schmelze speist See und Fluss (stoffe.K3-2)
         this._karteJahrTakt(); // die Karte backt ihre Stufe des Jahrs (w21-laub-jahr-fern), nie je Bild
     }
@@ -4856,29 +4855,20 @@ class AnazhRealm_bild_himmel {
         return globalThis.__gelaendeCore.schneeBand(this._gelaende(), this._schneeGilt());
     }
 
-    // DER TAKT DER SCHNEEGRENZE IM HORIZONT (stoffe.K3-2, gerufen vom Takt der Saison, wenn die Phase wandert): der Boden der Chunks
-    // trägt den Schnee als Wert seines Stoffs (schnee2: `aZunge` je Ecke, das Band `eisSchnee` der Welt — ein Sprung baut kein
-    // Netz; bis hier baute jede Stufe die Chunks im Band neu). Gebacken trägt ihn nur noch die Ferne: der Faden färbt die Punkte
-    // des Fern-Rings mit dem Versatz, den er trägt (`_schneeFernGilt`, gesetzt mit dem Stand des Fadens) — wandert er um eine
-    // Stufe, bekommt der Faden den neuen (`_voxelZustandPost`), der Ring färbt die Punkte, deren Fläche das Band zwischen altem
-    // und neuem Versatz trifft (Gebot 7), das Feld-Panorama malt neu (`_feldSaisonDrift`).
-    _schneeTakt() {
-        const alt = this._schneeFernGilt;
-        if (alt === undefined) return;
-        const neu = this._schneeVersatz();
-        if (neu === alt) return;
-        this._schneeFernGilt = neu;
-        this._voxelZustandPost({ type: "state-update", delta: { schneeVersatz: neu } });
-        const K = globalThis.__gelaendeCore;
-        const L = this._gelaende();
-        const S = K.SCHNEE;
-        // das Band des Orts (Reise): `schneeBandM` der Tafel `ortGesetz` (die Heimat 0)
-        const wl = L.waterLevel + L.ort.schneeBandM;
-        const zunge = S.zungen.reduce((s, o) => s + o.a, 0);
-        const lo = wl + S.start + Math.min(alt, neu) - zunge;
-        const hi = wl + S.voll + Math.max(alt, neu) + zunge;
-        this._fernMemoGen = (this._fernMemoGen | 0) + 1;
-        if (this.state.fernRing) this._fernRingSchnee(this.state.fernRing, lo, hi); // der Horizont färbt, was das Band trifft
+    // DER SCHNEE IM STOFF DER FERNE (schnee4): die Albedo `farbe` (vec3, linear, ohne Schnee) unter der Decke, die das Band der
+    // Welt (`eisSchnee`, Schreiber `_eisSchneeBand`) an der Höhe `y` + der Zunge des Orts trägt, auf dem Teil `frei` des Grunds,
+    // der ihn trägt — dieselbe Mischung wie der nahe Boden (`_bodenStufenKnoten`: glatt(Band, y + Zunge) × (1 − Fels), bit-gleich
+    // zum Kern `schnee`). Leser: der Fern-Ring (`aSchnee` je Punkt: Zunge, frei), das Feld-Panorama (Gewicht je Texel, Zunge 0)
+    // und der Spiegel der Seen. Ein Sprung der Jahreszeit schreibt das Band, jede Entfernung folgt im selben Bild — bis hier backte
+    // der Fern-Faden den Schnee in die Farbe der Ferne, und ein Takt (`_schneeTakt`) bestellte die Punkte im Band und das Feld nach
+    // (Losasso & Hoppe 2004, Geometry Clipmaps: jede Stufe teilt Stoff und Parameter, nur das Netz wird gröber).
+    _schneeAufFarbe(T, farbe, y, zunge, frei) {
+        this._ensureHydroSurfaceMaterial();
+        const HU = this.state.hydroSurfaceUniforms;
+        if (!HU || !HU.eisSchnee)
+            throw new Error("Schnee der Ferne: das Band des Schnees fehlt (hydroSurfaceUniforms.eisSchnee)");
+        const decke = T.smoothstep(HU.eisSchnee.x, HU.eisSchnee.y, y.add(zunge));
+        return T.mix(farbe, T.vec3(...AnazhRealm.BODEN_FARBE.schnee), decke.mul(frei));
     }
 
     // DIE LINIEN DES EISES (stoffe.K3): das Gesetz des Kerns (`eisDicke` auf dem Feld dieser Naht) je Knoten der Säule

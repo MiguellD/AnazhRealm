@@ -2664,6 +2664,25 @@ class AnazhRealm_bild_kosten {
     // der Kette in der jüngsten Zählung mit Fall. `szene`/`bewegung` > 0 bei `resolve` 0 heißt: das Schott hielt (der Täter ist ein
     // Stoff des Szenen-Passes); `resolve` > 0 heißt: das Schott brach. Die gesunde Welt trägt überall 0. Kosten: ≈ 2 · 10⁶
     // Lesungen je Zählung bei 1080p, einmal in 60 Bildern.
+    // DAS GPU-GEDÄCHTNIS (schnee6 8.12.): ein Satz roher WebGPU-Objekte (Pipeline, Layout, Puffer) ist ein GEDÄCHTNIS seines Gesetzes —
+    // sein Schlüssel trägt jede Eingabe: das Gerät UND den Text des Gesetzes (WGSL). Bis hier merkten fünf Orte ihren Satz nur je
+    // Gerät (Panorama, Schott, Sicht-Tiefe, Tiefen-Abbild; die Wahl trug den Text): ein heißer Tausch ließ die ALTE Pipeline gegen
+    // die Bindungen des NEUEN Gesetzes laufen — schnee4 an :4496, 3 statt 4 Bindungen, je Takt ≈ 5,1 MB liegen, das Gerät verloren.
+    // Wechselt der Schlüssel, gibt der Griff jeden Puffer des alten Satzes frei (W3C WebGPU: `destroy()` statt GC für
+    // vorhersehbare Freigabe; Microsoft TDR: ein Bild über 2 s kostet das Gerät) und baut nach dem Gesetz von jetzt. `halter[feld]`
+    // trägt den Satz (die Leser behalten ihren Namen), `schluessel` ist eine Liste, verglichen Glied für Glied.
+    _gpuGedaechtnis(halter, feld, schluessel, bau) {
+        const alt = halter[feld];
+        const k = alt && alt.__gesetz;
+        if (k && k.length === schluessel.length && k.every((x, i) => x === schluessel[i])) return alt;
+        if (alt) AnazhRealm._gpuFreigeben(alt);
+        halter[feld] = null;
+        const neu = bau();
+        Object.defineProperty(neu, "__gesetz", { value: schluessel.slice(), enumerable: false, configurable: true });
+        halter[feld] = neu;
+        return neu;
+    }
+
     _schottLesen(r, node, aus) {
         const F = AnazhRealm.SCHOTT_FAECHER;
         let S = this._schott;
@@ -2693,17 +2712,7 @@ class AnazhRealm_bild_kosten {
                 ort: U && U.an.value !== 0 && U.ziele ? U.ziele.anpassung.texture : null,
                 godray: G && G.strength.value !== 0 && G.stufe ? G.stufe.ziel.texture : null,
             };
-            if (!S.gpu || S.gpu.dev !== dev) {
-                const C = GPUShaderStage.COMPUTE;
-                const layout = dev.createBindGroupLayout({
-                    label: "schott:zensus",
-                    entries: [
-                        { binding: 0, visibility: C, texture: { sampleType: "unfilterable-float" } },
-                        { binding: 1, visibility: C, buffer: { type: "storage" } },
-                        { binding: 2, visibility: C, buffer: { type: "uniform" } },
-                    ],
-                });
-                const code = `@group(0) @binding(0) var bild: texture_2d<f32>;
+            const code = `@group(0) @binding(0) var bild: texture_2d<f32>;
 @group(0) @binding(1) var<storage, read_write> zahl: array<atomic<u32>, 8>;
 @group(0) @binding(2) var<uniform> fach: vec4<u32>;
 @compute @workgroup_size(8, 8)
@@ -2713,12 +2722,23 @@ fn zensus(@builtin(global_invocation_id) g: vec3<u32>) {
     let e = vec4<u32>(0x7f800000u);
     if (any((bitcast<vec4<u32>>(textureLoad(bild, g.xy, 0)) & e) == e)) { atomicAdd(&zahl[fach.x], 1u); }
 }`;
+            // der Satz des Zensus ist ein Gedächtnis seines Gesetzes (`_gpuGedaechtnis`): Gerät und Text im Schlüssel
+            const P = this._gpuGedaechtnis(S, "gpu", [dev, code], () => {
+                const C = GPUShaderStage.COMPUTE;
+                const layout = dev.createBindGroupLayout({
+                    label: "schott:zensus",
+                    entries: [
+                        { binding: 0, visibility: C, texture: { sampleType: "unfilterable-float" } },
+                        { binding: 1, visibility: C, buffer: { type: "storage" } },
+                        { binding: 2, visibility: C, buffer: { type: "uniform" } },
+                    ],
+                });
                 const zahl = dev.createBuffer({
                     label: "schott:zahl",
                     size: 32,
                     usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST,
                 });
-                S.gpu = {
+                return {
                     dev,
                     layout,
                     pipe: dev.createComputePipeline({
@@ -2745,8 +2765,7 @@ fn zensus(@builtin(global_invocation_id) g: vec3<u32>) {
                         return b;
                     }),
                 };
-            }
-            const P = S.gpu;
+            });
             dev.queue.writeBuffer(P.zahl, 0, new Uint32Array(8));
             const enc = dev.createCommandEncoder({ label: "schott:zensus" });
             const pass = enc.beginComputePass({ label: "schott:zensus" });
@@ -4676,6 +4695,31 @@ AnazhRealm.SCHOTT_TAKT = 60;
 // die Ziele des Zensus in der Folge der Kette: Farbe und Bewegung des Szenen-Passes, die Ausgabe des Resolve (das Schott), die
 // Anpassung des Orts und der Schacht der Godrays — `zuerst` ist das früheste, das fiel
 AnazhRealm.SCHOTT_FAECHER = Object.freeze(["szene", "bewegung", "resolve", "ort", "godray"]);
+// DIE FREIGABE EINES GPU-GEDÄCHTNISSES (`_gpuGedaechtnis`): jeder Puffer des Satzes fällt mit `destroy()`, eine Textur von three
+// (die Attrappe des Abbilds) mit `dispose()` — auch je Glied einer Liste (die Stufen der Sicht-Tiefe, die Fächer des Schotts).
+// Was der Satz nur LIEST, bleibt: eine rohe GPU-Textur gehört three (Quelle und Ziel des Abbilds, das Abbild der Sicht-Tiefe), ein
+// fremder Satz ist ein Objekt mit eigenem Halter (die Sicht-Tiefe in der Wahl).
+// → die Zahl der freigegebenen Stücke
+AnazhRealm._gpuFreigeben = function (satz) {
+    const roh = (v) => typeof globalThis.GPUBuffer === "function" && v instanceof globalThis.GPUBuffer;
+    let n = 0;
+    const eins = (v) => {
+        if (roh(v)) {
+            v.destroy();
+            n++;
+        } else if (v && v.isTexture === true && typeof v.dispose === "function") {
+            v.dispose();
+            n++;
+        }
+    };
+    for (const v of Object.values(satz)) {
+        if (!Array.isArray(v)) eins(v);
+        else
+            for (const x of v)
+                x && Object.getPrototypeOf(x) === Object.prototype ? Object.values(x).forEach(eins) : eins(x);
+    }
+    return n;
+};
 // DAS DECKUNGS-GEDÄCHTNIS des Resolve (A3b, `_zeitAufloesung`): eine Deckungs-Kante ist ein Tiefen-Sprung im 3×3 über `kante`
 // relativ (Δz/z: 0,4 m auf 20 m — Blatt vor Blatt zählt); das Gedächtnis folgt ihr mit `rate` je Frame; zwischen `an[0]` und
 // `an[1]` löst es die Klemme, voll nur in Ruhe (unter `ruhePx` Ausgabe-Pixeln Bewegung je Frame).

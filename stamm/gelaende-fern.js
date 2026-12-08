@@ -773,6 +773,8 @@ class AnazhRealm_gelaende_fern {
                 },
                 wasserVertex: TSL.attribute("aNass", "float"),
                 dachVertex: TSL.attribute("aDach", "float"),
+                // der Schnee des Punkts als Wert (schnee4): Zunge und freier Grund, das Band der Welt legt ihn darüber
+                schneeVertex: TSL.attribute("aSchnee", "vec2"),
                 fernNeigung: masche,
                 fernOrt: treffer,
             });
@@ -923,7 +925,7 @@ class AnazhRealm_gelaende_fern {
             geo.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(per * 3), 3));
             geo.setAttribute("color", new THREE.Float32BufferAttribute(new Float32Array(per * 3), 3));
             // DIE ZEILE DER ECKE IST EIN PUFFER (bewohner3, der Bild-Satz der Ferne): Krone, Jahr (Laub, kahle Krone, Herbst), Wasser
-            // und Dach einer Ecke liegen verschränkt in EINEM Puffer (`FERN_RING_ZEILE`, 16 Floats) — WebGPU zieht je Pipeline höchstens
+            // und Dach einer Ecke liegen verschränkt in EINEM Puffer (`FERN_RING_ZEILE`, 18 Floats) — WebGPU zieht je Pipeline höchstens
             // maxVertexBuffers = 8 Puffer (W3C WebGPU, GPUSupportedLimits, Default 8), und das Jahr der Ferne trug mit aHerbst
             // (43be0395) 9 eigene: die Pipeline des Rings wurde abgewiesen („Vertex buffer count (9) exceeds the maximum (8)“), der
             // Fern-Ring zeichnete an keinem Gerät (Meister-Welt 4496, 4 Render-Objekte, Stoff und Naht). Jetzt 4: Lage, Farbe,
@@ -944,7 +946,7 @@ class AnazhRealm_gelaende_fern {
         const voll0 = geos[0].index.array;
         const teil = (index) => {
             const g = new THREE.BufferGeometry();
-            for (const k of ["position", "color", "aKrone", "aNass", "aDach", "aLaub", "aKahl", "aHerbst", "normal"])
+            for (const k of ["position", "color", "normal", ...Object.keys(AnazhRealm.FERN_RING_ZEILE.felder)])
                 g.setAttribute(k, geos[0].attributes[k]);
             g.setIndex(new THREE.BufferAttribute(index, 1));
             return g;
@@ -1008,6 +1010,8 @@ class AnazhRealm_gelaende_fern {
             teile: new Float32Array(off * 8).fill(NaN),
             // die Teile des Jahrs je Punkt (w21-laub-jahr-fern, `_fernRingSchreibe`; phyto-core `kroneJahrTeile`)
             jahr: new Float32Array(off * globalThis.__phytoCore.KRONE_JAHR.teile),
+            // der Schnee je Punkt als Wert (schnee4, der Fern-Faden `fernFarbeTeile` `schnee`): die Zunge der Grenze, der freie Grund
+            schnee: new Float32Array(off * 2),
             krone: new Float64Array(off).fill(-Infinity), // die Krone der Füll-Edits in der Masche (`fernKrone`, bauen.K4)
             dach: new Float64Array(off), // das Dach des Walds je Punkt (B6: die Höhe des Walds im Blick, der Fern-Faden)
             dachFenster: [-Infinity, Infinity], // das Fenster des Auges, in dem jedes Dach am Schirm ≤ 1 px wandert (`_fernDachAuge`)
@@ -1017,8 +1021,8 @@ class AnazhRealm_gelaende_fern {
             flug: 0,
             einhaengen: [],
             // DER EDIT-STAND DES RINGS (bauen.K4): der Faden rechnet jede Bestellung mit den Edits, die vor ihr reisten — die
-            // Edit-Wache bestellt nur die Ecken um die späteren nach (`_fernRingUmEdits`), die Schneegrenze nur die Punkte in
-            // ihrem Band (`_fernRingSchnee`); ihre Antworten hängt `nachEdit` ein (`_fernRingPunkteBestellen`)
+            // Edit-Wache bestellt nur die Ecken um die späteren nach (`_fernRingUmEdits`); ihre Antworten hängt `nachEdit` ein
+            // (`_fernRingPunkteBestellen`). Die Schneegrenze bestellt nichts: sie ist ein Wert des Stoffs (`aSchnee`, schnee4)
             feldEdits: st.worldMeta && st.worldMeta.voxelEdits,
             feldEditsN: (st.worldMeta && st.worldMeta.voxelEdits && st.worldMeta.voxelEdits.length) | 0,
             feldEin:
@@ -1026,7 +1030,7 @@ class AnazhRealm_gelaende_fern {
                     ? st.worldMeta.voxelEdits.einLog.length
                     : 0, // die Einreihungen, die der Ring kannte (mp-folge)
             nachEdit: [],
-            editFlug: 0, // die Punkt-Bestellungen im Flug (`_fernRingPunkteBestellen`: Edits, Schneegrenze)
+            editFlug: 0, // die Punkt-Bestellungen im Flug (`_fernRingPunkteBestellen`: Edits)
             refreshed: 0, // eingehängte Punkte (Linse)
             ready: false,
         };
@@ -2358,7 +2362,8 @@ class AnazhRealm_gelaende_fern {
             p.li,
             wet ? this._fernRingWasserTeile() : fr.teile.subarray(o, o + 8),
             wet ? AnazhRealm.FERN_JAHR_LEER : fr.jahr.subarray(p.g * JT, p.g * JT + JT),
-            wet ? 0 : fr.dach[p.g]
+            wet ? 0 : fr.dach[p.g],
+            wet ? AnazhRealm.FERN_SCHNEE_LEER : fr.schnee.subarray(p.g * 2, p.g * 2 + 2)
         );
     }
 
@@ -2702,8 +2707,9 @@ class AnazhRealm_gelaende_fern {
 
     // `j` die Teile des Jahrs (der Fern-Faden, `fernFarbeTeile` `jahr`): aLaub = (Laub der Laub werfenden Arten, ihr Anteil),
     // aKahl = ihre Rinde × Anteil, aHerbst = ihr Laub in der Tönung des Herbsts ihrer Art (jahreslauf#2) — der Ring-Stoff legt Präsenz und Tönung darüber (`_fernKroneNahMisch`, `kroneImJahr`).
-    // `dach` das Dach im Blick des Punkts (B6, m; der Stoff hebt die Ecke um es, `_fernDachLift`).
-    static _fernRingSchreibe(geo, li, t, j, dach) {
+    // `dach` das Dach im Blick des Punkts (B6, m; der Stoff hebt die Ecke um es, `_fernDachLift`). `sn` der Schnee des Punkts als
+    // Wert (schnee4: Zunge, frei — der Stoff legt ihn mit dem Band der Welt über den Boden, `_schneeAufFarbe`).
+    static _fernRingSchreibe(geo, li, t, j, dach, sn) {
         geo.attributes.color.setXYZ(li, t[0], t[1], t[2]);
         geo.attributes.aKrone.setXYZW(li, t[3], t[4], t[5], t[6]);
         geo.attributes.aNass.setX(li, t[7]);
@@ -2711,6 +2717,7 @@ class AnazhRealm_gelaende_fern {
         geo.attributes.aLaub.setXYZW(li, j[0], j[1], j[2], j[3]);
         geo.attributes.aKahl.setXYZ(li, j[4], j[5], j[6]);
         geo.attributes.aHerbst.setXYZ(li, j[7], j[8], j[9]);
+        geo.attributes.aSchnee.setXY(li, sn[0], sn[1]);
     }
     static _fernRingAttributeHoch(geo) {
         geo.attributes.color.needsUpdate = true;
@@ -3114,28 +3121,7 @@ class AnazhRealm_gelaende_fern {
         if (gs.size) this._fernRingPunkteBestellen(fr, Int32Array.from(gs), "Edit");
     }
 
-    // DIE SCHNEEGRENZE IM HORIZONT (fall-waechter-zeit, Gebot 7): eine Stufe der Grenze (`_schneeTakt`) färbt nur die Punkte, deren
-    // Fläche ihr Band [lo, hi] trifft — dasselbe Band, das `_schneeTakt` zwischen altem und neuem Versatz der Ferne zieht (die Chunks tragen den Schnee im Stoff, schnee2). Die Farbe eines Ring-Punkts liest
-    // den Schnee an SEINER Fläche (voxel-worker „ring“: `fernRingTeile` an `law`, die neun Proben der Masche an derselben Höhe;
-    // gelaende-core `schnee` · `schneeHoehe`: Höhe über der Linie + Zungen − Versatz − Band): unter `lo` ist der Schnee zu beiden
-    // Versätzen 0, über `hi` 1 — die Teile sind bit-gleich. Bestellt werden die gehängten Punkte im Band (`fr.law`, die Fläche, die
-    // der Faden ihnen gab) und jede Scheibe, die vor der Stufe bestellt war und noch nicht hängt (ihre Fläche kennt der Haupt-Faden
-    // nicht); was danach bestellt wird, rechnet der Faden mit dem neuen Versatz (`_voxelZustandPost` reist vor ihr). Anker, Edits und
-    // Höhen stehen: der Ring rollt nicht neu, die Deck-Wache geht keine Runde. Bis hier bestellte jede Stufe den ganzen Ring
-    // (`_fernRingNeuBestellen(fr, true)`, 13 056 Punkte): gate:fall-waechter auf 2 Kernen 9 472 Warte-Takte im Neu-Rollen des
-    // Rings, nach dem Reload 2 726 von 3 210 (7 Stufen), und jede Stufe weckte die Deck-Wache zu einer vollen Runde.
-    _fernRingSchnee(fr, lo, hi) {
-        if (!(lo <= hi)) throw new Error(`Fern-Ring: das Band der Schneegrenze ist keines (${lo} … ${hi})`);
-        const gs = [];
-        for (let g = 0; g < fr.cursor; g++) if (fr.law[g] >= lo && fr.law[g] <= hi) gs.push(g);
-        for (let g = fr.cursor; g < fr.auftrag; g++) gs.push(g);
-        // in Scheiben, wie der Refresh (`FERN_RING.scheibe`): eine Antwort hängt höchstens eine Scheibe in einem Takt ein
-        const S = AnazhRealm.FERN_RING.scheibe;
-        for (let k = 0; k < gs.length; k += S)
-            this._fernRingPunkteBestellen(fr, Int32Array.from(gs.slice(k, k + S)), "Schnee");
-    }
-
-    // DIE PUNKT-BESTELLUNG (der EINE Weg der Edit-Wache und der Schneegrenze): die Punkte `liste` beim Fern-Faden; die Antwort hängt
+    // DIE PUNKT-BESTELLUNG (der EINE Weg der Edit-Wache): die Punkte `liste` beim Fern-Faden; die Antwort hängt
     // `_fernRingEinhaengen` ein (`nachEdit`), `editFlug` zählt sie im Flug (die Laufzeit-Marke der Linsen, `_weltOffen`).
     _fernRingPunkteBestellen(fr, liste, wer) {
         // `vor`: die Scheiben, die vor der Bestellung bestellt waren (ihre Antworten tragen den Stand ohne sie) — ihre Ecken setzt das
@@ -3156,10 +3142,9 @@ class AnazhRealm_gelaende_fern {
 
     // DER NEUE RING: der Fern-Faden rechnet ihn ganz in Scheiben — laufende Bestellungen (Scheiben UND Punkt-Aufträge) sind
     // überholt. Der EINE Weg jedes Rufers: Re-Anker und neue Edit-Liste (das volle Gesetz der Bau-Zone und die Feld-Fläche der
-    // Naht gehören zum Stand und fallen mit). Die Schneegrenze geht ihn nicht (`_fernRingSchnee`: Anker, Edits und Höhen stehen,
-    // ihre Stufe bestellt nur die Punkte in ihrem Band) — bis heil-horizont setzte der Schnee-Takt die Bestellung selbst zurück
-    // und vergaß den Edit-Auftrag im Flug („Horizont offen 1“, CI 40594858957 · 40608571003; gate:fern-ring 15), bis
-    // fall-waechter-zeit bestellte er hier den ganzen Ring neu.
+    // Naht gehören zum Stand und fallen mit). Die Schneegrenze geht ihn nicht: sie ist ein Wert des Ring-Stoffs (`aSchnee` je
+    // Punkt, das Band `eisSchnee` der Welt, schnee4) — bis heil-horizont setzte der Schnee-Takt die Bestellung zurück, bis
+    // fall-waechter-zeit bestellte er hier den ganzen Ring neu, bis schnee4 die Punkte in ihrem Band (`_fernRingSchnee`).
     _fernRingNeuBestellen(fr) {
         fr.cursor = 0;
         fr.auftrag = 0;
@@ -3194,6 +3179,7 @@ class AnazhRealm_gelaende_fern {
             fr.gezeitPunkt[g] = G.spiegelMitGezeit(a.spiegelTeile, k * TS) ? 1 : 0;
             fr.teile.set(a.teile.subarray(k * 8, k * 8 + 8), g * 8);
             fr.jahr.set(a.jahr.subarray(k * JT, k * JT + JT), g * JT);
+            fr.schnee.set(a.schnee.subarray(k * 2, k * 2 + 2), g * 2);
             const v = a.voll[k];
             if (v === v) fr.vollY[g] = v;
             const p = this._fernRingPunkt(fr, g);
@@ -3378,7 +3364,7 @@ AnazhRealm.FAR_WATER = Object.freeze({
 // DIE ZEILE DER ECKE (der Bild-Satz der Ferne, `_fernRingEnsure`): je Attribut [Breite, Versatz] in EINEM verschränkten Puffer
 // von `stride` Floats — die Pipeline des Rings zieht 4 Puffer statt 9 (WebGPU maxVertexBuffers = 8)
 AnazhRealm.FERN_RING_ZEILE = Object.freeze({
-    stride: 16,
+    stride: 18,
     felder: Object.freeze({
         aKrone: [4, 0],
         aLaub: [4, 4],
@@ -3386,8 +3372,11 @@ AnazhRealm.FERN_RING_ZEILE = Object.freeze({
         aHerbst: [3, 11],
         aNass: [1, 14],
         aDach: [1, 15],
+        aSchnee: [2, 16], // der Schnee des Punkts als Wert (schnee4): die Zunge der Grenze, der freie Grund
     }),
 });
+// DER SCHNEE EINES NASSEN PUNKTS (schnee4): das Wasser trägt den Schnee seines Eises im eigenen Stoff (`_eisSchneeDeckung`)
+AnazhRealm.FERN_SCHNEE_LEER = Object.freeze([0, 0]);
 AnazhRealm.FERN_RING = Object.freeze({
     winkel: 192,
     seite: 3,

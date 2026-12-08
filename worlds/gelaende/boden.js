@@ -110,6 +110,46 @@
         stand.hang = { yLo: +yLo.toFixed(1), yHi: +yHi.toFixed(1), steilGrad: +((steil * 180) / Math.PI).toFixed(1) };
         return m;
     };
+    // DER HANG DER FERNE (schnee4): derselbe Hang daneben (x + `FERN_X`) im Stoff des Fern-Rings — die Farbe ohne Schnee je Ecke, der
+    // Schnee als Wert (`aSchnee`: Zunge, frei), das Band der Welt legt ihn darüber (`_schneeAufFarbe`, Option `schneeVertex` der
+    // EINEN Fabrik). Nah und fern lesen dasselbe Band: an jeder Phase steht die Grenze auf beiden Hängen an derselben Höhe.
+    const FERN_X = 140;
+    const fernStoff = (wirt) => {
+        const TSL = window.THREE.TSL;
+        return wirt._buildToonNodeMaterial({
+            vertexColors: true,
+            side: window.THREE.DoubleSide,
+            schneeVertex: TSL.attribute("aSchnee", "vec2"),
+        });
+    };
+    const fernHang = (wirt, nah) => {
+        const T = window.THREE;
+        const geo = new T.BufferGeometry();
+        const pos = Float32Array.from(nah.geometry.attributes.position.array);
+        const n = pos.length / 3;
+        for (let i = 0; i < n; i++) pos[i * 3] += FERN_X;
+        geo.setAttribute("position", new T.BufferAttribute(pos, 3));
+        geo.setIndex(nah.geometry.index.clone());
+        const erde = wirt.constructor.BODEN_FARBE.dirt;
+        const farbe = new Float32Array(n * 3);
+        const schnee = new Float32Array(n * 2);
+        const K = globalThis.__gelaendeCore;
+        const L = wirt._gelaende();
+        for (let i = 0; i < n; i++) {
+            farbe.set(erde, i * 3);
+            // die Zunge am Ort des NAHEN Hangs: dieselbe Grenze, Punkt für Punkt (frei 1: kein Schutt)
+            schnee[i * 2] = K.schneeZunge(L, pos[i * 3] - FERN_X, pos[i * 3 + 2]);
+            schnee[i * 2 + 1] = 1;
+        }
+        geo.setAttribute("color", new T.BufferAttribute(farbe, 3));
+        geo.setAttribute("aSchnee", new T.BufferAttribute(schnee, 2));
+        geo.computeVertexNormals();
+        geo.computeBoundingSphere();
+        const m = new T.Mesh(geo, fernStoff(wirt));
+        m.name = "boden-hang-fern";
+        m.receiveShadow = true;
+        return m;
+    };
     // DER SPRUNG DER JAHRESZEIT: die Phase durch das Jahr der Bühne (`buehne.jahr`, derselbe Schreiber `_tickSeason` wie die Welt),
     // ihr Versatz und das Band in Welt-Höhe — EIN Schreiben des Uniforms (in der Welt schreibt es `_dayNightApplyWaterMaterials` je Bild)
     const phase = async (wirt, p) => {
@@ -127,13 +167,15 @@
         gelegt = S.buehne.engine().then((wirt) => {
             malen(wirt);
             // ein heißer Tausch dieser Datei legt neu: Feld und Hang des alten Laufs fallen (sonst stünden sie doppelt)
-            for (const name of ["boden-feld", "boden-hang"])
+            for (const name of ["boden-feld", "boden-hang", "boden-hang-fern"])
                 for (let o; (o = S.szene.getObjectByName(name)); ) {
                     S.szene.remove(o);
                     o.geometry.dispose();
                 }
             S.szene.add(feld(wirt));
-            S.szene.add(hang(wirt));
+            const h = hang(wirt);
+            S.szene.add(h);
+            S.szene.add(fernHang(wirt, h));
             standEl.textContent = `DER BODEN · Stoff des Chunk-Bodens der Welt\nStreifen ${stand.klassen.join(" · ")} (je 8 m, x −16 … 16) · Hang der Jahreszeit (z −40 … −380)`;
             // die Phase der Adresse (`?jahr=`) oder der Heimat, die die Bühne schon trägt — sonst der Sommer
             const j = S.buehne.jahrIst();
@@ -156,6 +198,58 @@
         stand: () => Object.assign({}, stand),
         // die Phase des Jahrs: eine Zahl (0 die Gleiche des Frühlings) oder ein Name aus `HANG.phasen`
         phase: (p) => STUDIO.buehne.engine().then((wirt) => phase(wirt, typeof p === "string" ? HANG.phasen[p] : p)),
+        // DER BAKE DES PANORAMAS (schnee6 8.12.): ein Lauf des Feld-Panoramas der Welt (`_feldPanoramaRechnen`, derselbe Rechen-Pass
+        // am Gerät der Bühne) über einem leeren Feld — die Vorprobe vor jedem Zug an den Fern-Faden: nach einem heißen Tausch von
+        // bild-sicht backt er nach dem Gesetz von jetzt (`neu` 1, wenn die Pipeline neu entstand), ein Bruch kommt laut zurück
+        bake: () =>
+            STUDIO.buehne.engine().then(async (wirt) => {
+                const A = wirt.constructor;
+                const P = A.FELD_PASS;
+                const fp = {
+                    anchorX: 0,
+                    anchorZ: 0,
+                    U: { rMin: { value: 40 }, hMax: { value: 400 } },
+                    daten: new Float32Array(P.az * P.rad * 4),
+                    datenSchnee: new Float32Array(P.az * P.rad),
+                };
+                // was liegen bleibt: die Puffer, die das Gerät im Lauf anlegte und die am Ende nicht zerstört sind (MB)
+                const dev = wirt._feldZeichnerDevice();
+                const leben = new Set();
+                const anlegen = dev.createBuffer;
+                const GB = globalThis.GPUBuffer;
+                const zerstoeren = GB.prototype.destroy;
+                dev.createBuffer = function (d) {
+                    const b = anlegen.call(this, d);
+                    leben.add(b);
+                    return b;
+                };
+                GB.prototype.destroy = function () {
+                    leben.delete(this);
+                    return zerstoeren.call(this);
+                };
+                const vor = wirt._feldPanoGpu;
+                const t0 = performance.now();
+                let werte = null;
+                let fehler = 0;
+                try {
+                    werte = await wirt._feldPanoramaRechnen(fp, 0, 2, 0);
+                } catch (_e) {
+                    fehler = 1; // der Bruch steht laut im Log der Welt (`_stoffBruch` des Malens)
+                } finally {
+                    dev.createBuffer = anlegen;
+                    GB.prototype.destroy = zerstoeren;
+                }
+                const ms = performance.now() - t0;
+                let liegen = 0;
+                for (const b of leben) liegen += b.size;
+                return {
+                    ms,
+                    texel: werte ? werte.length / 5 : 0,
+                    neu: wirt._feldPanoGpu !== vor ? 1 : 0,
+                    liegenMB: liegen / 1048576,
+                    fehler,
+                };
+            }),
     };
     AnazhHuelle.bruecke({
         welt: "gelaende",
@@ -175,6 +269,11 @@
                 const h = STUDIO.szene.getObjectByName("boden-hang");
                 if (h) h.material = m.material;
                 if (alt !== m.material) alt.dispose();
+                const f = STUDIO.szene.getObjectByName("boden-hang-fern");
+                if (f) {
+                    f.material.dispose();
+                    f.material = fernStoff(wirt);
+                }
                 return stand.phase ? phase(wirt, stand.phase.p) : STUDIO.wecke(); // der neue Stoff liest dasselbe Band
             }),
         panorama: () => ({ THREE: window.THREE, renderer: STUDIO.buehne.renderer, scene: STUDIO.szene, kamera: STUDIO.kamera }),

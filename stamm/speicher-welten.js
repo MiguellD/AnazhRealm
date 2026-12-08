@@ -2860,9 +2860,7 @@ AnazhRealm.WELT_GRENZE = Object.freeze({
         "_blendeK",
         "_blendeRasterU",
         "_lichtWurfK",
-        "_feldPanoWgslText",
-        "_feldPanoPipe",
-        "_feldPanoPipeDev",
+        "_feldPanoGpu", // die Pipeline des Panorama-Bakes, ein Gedächtnis ihres Gesetzes (`_gpuGedaechtnis`: Gerät und Text im Schlüssel)
         "_tiefenAbbildGpu",
         "_spiegelMass",
         "_rauschAtlasCache",

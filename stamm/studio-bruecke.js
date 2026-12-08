@@ -1839,6 +1839,16 @@ class AnazhRealm_studio_bruecke {
         // der Pass des Felds (bild-sicht, der Welt-March mit seinem WGSL — huelle-fenster): er fällt, der nächste Takt baut ihn aus dem
         // Gesetz von jetzt (`_tickFeldPass` › `_feldPassEnsure`); der Welt-March (`state.weltMarch`, Liste und Kapseln) bleibt
         _feldPassEnsure: "_feldPassDispose",
+        // das Tiefen-Abbild (bild-sicht): sein Satz ist ein GPU-Gedächtnis seines Gesetzes (`_gpuGedaechtnis`, Gerät und Text im Schlüssel)
+        // — sein Faden gibt ihn frei, das nächste Bild baut ihn nach dem Gesetz von jetzt (schnee6: bis hier lud jeder Tausch kalt)
+        _tiefenAbbild: "_tiefenAbbildFaden",
+        _tiefenAbbildFaden: "_tiefenAbbildFaden",
+        // der Fern-Ring (gelaende-fern): seine Geometrie trägt die Zeile, die sein Stoff liest (`FERN_RING_ZEILE`) — ein neues Gesetz
+        // seines Baus fällt mit dem stehenden Ring, der nächste Takt rollt ihn aus dem Gesetz von jetzt (schnee4: `aSchnee` kam neu,
+        // der stehende Ring trug die alte Zeile, der neue Stoff las ein Attribut, das sein Netz nicht hatte — die Ferne lag flach)
+        _fernRingEnsure: "_fernRingDispose",
+        // der Pass des Spiegels (bild-sicht): sein Stoff fällt, der nächste Takt baut ihn aus dem Gesetz von jetzt (`_spiegelPassFaden`)
+        _spiegelPass: "_spiegelPassFaden",
         // das Register der Ofen-Güsse (koerper-leib `_ofenVorlage`): am Tausch des Leib-Gesetzes fällt jede Vorlage, die stehenden
         // Leiber gießen neu (`_leibGussFaden`) — der Schlüssel ist das REGISTER, sein Faden läuft bei jedem Tausch seines Buchs
         _tierOfenMemo: "_leibGussFaden",
@@ -2382,6 +2392,23 @@ class AnazhRealm_studio_bruecke {
     // behalten ihre Bindung. Der Spiegel-Pass und das Feld mit seinem Panorama nahmen die Knoten beim Bau — sie fallen, ihr nächster
     // Takt baut sie aus der Luft von jetzt. Bricht der Bau, steht die alte Luft wieder und der Grund fällt laut.
     // → die Zahl der neu gebauten Stücke
+    _spiegelPassFaden() {
+        const st = this.state;
+        if (!st.spiegelPass) return 0;
+        if (st.spiegelPass.mat && typeof st.spiegelPass.mat.dispose === "function") st.spiegelPass.mat.dispose();
+        st.spiegelPass = null;
+        return 1;
+    }
+    // DER FADEN DES TIEFEN-ABBILDS (schnee6 8.12.; er wohnt in der NAHT, damit er auch den Rücktausch trägt): der Satz (Pipeline,
+    // Attrappe) fällt mit seinen Puffern (`_gpuFreigeben`), das nächste Bild baut ihn aus dem Gesetz von jetzt — die Leser (Pyramide,
+    // weiche Ufer) lesen dasselbe Abbild weiter. → die Zahl der gefallenen Sätze
+    _tiefenAbbildFaden() {
+        const A = this._tiefenAbbildGpu;
+        if (!A) return 0;
+        if (typeof AnazhRealm._gpuFreigeben === "function") AnazhRealm._gpuFreigeben(A); // der Rücktausch trägt die Freigabe nicht
+        this._tiefenAbbildGpu = null;
+        return 1;
+    }
     _luftFaden() {
         const st = this.state;
         const alt = st.luft;
@@ -3399,6 +3426,11 @@ class AnazhRealm_studio_bruecke {
             );
             this._nebenFaden(name);
         }
+        // DER RING IST EIN ERZEUGNIS DES FADENS (schnee4): sein neues Gesetz bestellt den Ring neu beim Faden von jetzt — derselbe
+        // Weg wie ein Re-Anker (`_fernRingNeuBestellen`: die Generation steigt, jede Antwort des alten Fadens fällt; Netz und Stoff
+        // bleiben). Bis hier hing der stehende Ring die Antworten des alten Fadens neben denen des neuen ein: ein Teil, den nur der
+        // neue trägt (`schnee`), fehlte („reading 'subarray'“ im Bauer „horizont“, die Ankunft an :4496 schloss 14:55–15:02 nicht)
+        if (this.state.fernRing) this._fernRingNeuBestellen(this.state.fernRing);
         for (const k of ["_planetFadenStand", "_gauFadenStand"]) {
             const f = this[k];
             if (!f) continue;
@@ -3790,7 +3822,7 @@ class AnazhRealm_studio_bruecke {
         // Buch: bis hier trug die Welt nach dem Tausch den Versatz des alten (der Gipfel der Luft 0,375 → 0,329 stand im Bild erst mit
         // der nächsten Phase). Sie fallen, der Faden bekommt mit dem Stand (`_voxelWorkerSyncWorldgenState`) die des neuen.
         this._schneeStand = this._schneeTafelStand = this._pegelStand = null;
-        this._schneeFernGilt = this._pegelTafelGilt = undefined;
+        this._pegelTafelGilt = undefined;
         const betroffen = new Set((urteil && urteil.betroffen) || []);
         // ein unbekannter alter Text (`welt` ohne Glieder) trifft jeden Eingang — nie grün über einer alten Hydrosphäre
         const hydro =

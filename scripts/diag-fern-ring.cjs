@@ -1437,8 +1437,9 @@ hauptLauf(async () => {
         }
         // ===== (15) DER HORIZONT STEHT NACH DEM SCHNEE (heil-horizont) =====
         // Der Spieler baut (ein Edit: der Ring bestellt die Ecken um ihn, `editFlug` 1) und im SELBEN Takt wandert die
-        // Schneegrenze (`setSeason`, dann der Takt der Saison wie im Frame-Plan nach dem Horizont-Takt: `_schneeTakt` färbt die
-        // Punkte in ihrem Band neu, `_fernRingSchnee`). Geurteilt wird am EREIGNIS: hat der Fern-Faden jede Bestellung beantwortet
+        // Schneegrenze (`setSeason`, dann der Takt der Saison wie im Frame-Plan nach dem Horizont-Takt). Seit schnee4 ist sie ein Wert
+        // des Ring-Stoffs (`aSchnee`, das Band `eisSchnee`): sie bestellt KEINEN Punkt (bis dahin `_schneeTakt` → `_fernRingSchnee`
+        // die Punkte in ihrem Band). Geurteilt wird am EREIGNIS: hat der Fern-Faden jede Bestellung beantwortet
         // und hängt der Ring ganz, zählt er nichts mehr im Flug — [im Flug, Generation vorher, nachher, editFlug, Punkte der
         // Schneegrenze]. Bis heil-horizont setzte der Schnee-Takt die Bestellung neben `_fernRingNeuBestellen` zurück: am Stamm
         // 9e92be45 [1, 0, 1, 1], der Horizont stand nie mehr; bis fall-waechter-zeit bestellte er den ganzen Ring neu (die
@@ -1727,8 +1728,8 @@ hauptLauf(async () => {
     }
     const hz = out.horizont || [];
     check(
-        "15: DER HORIZONT STEHT NACH DEM SCHNEE — ein Edit-Auftrag fliegt, die Schneegrenze färbt ihr Band (`_fernRingSchnee`), der Ring rollt nicht neu",
-        hz[0] > 0 && hz[2] === hz[1] && hz[3] === 0 && hz[4] > 0,
+        "15: DER HORIZONT STEHT NACH DEM SCHNEE — ein Edit-Auftrag fliegt, die Schneegrenze bestellt keinen Punkt (ein Wert des Ring-Stoffs, schnee4), der Ring rollt nicht neu",
+        hz[0] > 0 && hz[2] === hz[1] && hz[3] === 0 && hz[4] === 0,
         `[im Flug, Generation vorher, nachher, editFlug, Punkte der Schneegrenze] ${hz}`
     );
 

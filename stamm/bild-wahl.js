@@ -759,10 +759,9 @@ class AnazhRealm_bild_wahl {
             : "fn verdeckt(lo: vec3f, hi: vec3f, weg: f32, schirm: bool) -> bool { return false; }";
         // ein neues Gesetz der Wahl (der Tausch dieses Buchs: das Gefüge der Lage wuchs um `hoehe`, wuchs5) baut neu
         const code = AnazhRealm.WIESE_WGSL + "\n" + AnazhRealm.PASS_WAHL_WGSL + "\n" + gesetz; // die Gesetze der Ferne (`WIESE_WGSL`)
-        if (!W || W.dev !== dev || W.code !== code || W.tiefe !== tiefe) {
-            if (W && W.lage) W.lage.destroy();
-            if (W && W.lageSpaet) W.lageSpaet.destroy();
-            if (W && W.pufferSpaet) W.pufferSpaet.destroy();
+        // der Satz der Wahl ist ein Gedächtnis seines Gesetzes (`_gpuGedaechtnis`): Gerät, Text und Sicht im Schlüssel — der Wechsel
+        // gibt JEDEN eigenen Puffer frei (bis hier blieben `puffer`, `leer`, `leerRW` dem GC)
+        W = this._gpuGedaechtnis(AnazhRealm, "__wahlGpu", [dev, code, tiefe], () => {
             const lay = dev.createBindGroupLayout({
                 label: "pass-wahl",
                 entries: [
@@ -790,7 +789,7 @@ class AnazhRealm_bild_wahl {
             // der Speicher einer Arena ohne Maß des Fensters (`aH0` · `aH0L` · `aKarte`)
             const leer = dev.createBuffer({ label: "pass-wahl-leer", size: 16, usage: U.STORAGE });
             const leerRW = dev.createBuffer({ label: "pass-wahl-leer-rw", size: 16, usage: U.STORAGE });
-            W = AnazhRealm.__wahlGpu = {
+            return {
                 dev,
                 code,
                 tiefe,
@@ -813,7 +812,7 @@ class AnazhRealm_bild_wahl {
                 f: null,
                 jeKamera: new WeakMap(), // je Kamera die Lage ihres letzten Computes (`lageNeu`)
             };
-        }
+        });
         const al = dev.limits.minStorageBufferOffsetAlignment;
         const nw = this.state.nahWiese,
             N = this.state.nahe;

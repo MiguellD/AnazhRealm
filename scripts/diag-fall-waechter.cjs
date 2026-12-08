@@ -1024,19 +1024,10 @@ async function probe(K) {
             const kopf = kopfAm(t.x, t.z);
             r.dslRun(["voxel_fill", kopf.x, ring.krone, kopf.z, K.turmR], { source: "human" });
             const krone2 = r._voxelSurfaceY(t.x, t.z);
-            // DIE SCHNEEGRENZE IM FLUG: eine Stufe der Grenze (der EINE Weg des Schnee-Takts, `_fernRingSchnee`) vor dem ersten Takt
-            // nach dem Edit und eine nach ihm, während seine Ecken fliegen — das Jahr der Welt-Uhr trägt sie in jeden Lauf (Herbst:
-            // 27 Stufen zwischen zwei Türmen); ihr Band trägt die Flächen der Ecken um den Turm, ihre Bestellung reist also mit
-            // dem Edit um dieselben Punkte. Bis w28-herde-gesetz fiel der Edit mit ihr, und der Turm stand erst mit der letzten
-            // Scheibe des ganzen Rings im Horizont (CI B2 Brücke Ego 91 Takte, 1,52 s)
-            const schnee = () => {
-                const y = ecken.map((p) => F.law[p.g]);
-                r._fernRingSchnee(st.fernRing, Math.min(...y), Math.max(...y));
-            };
-            schnee();
+            // (die Schneegrenze im Flug fiel mit schnee4: sie ist ein Wert des Ring-Stoffs, `aSchnee` und das Band `eisSchnee` —
+            // keine Stufe bestellt mehr Punkte neben dem Edit; bis w28-herde-gesetz fiel der Edit mit ihr, CI B2 Brücke Ego 91 Takte)
             for (let i = 1; i <= 120 && !ring.takte; i++) {
                 takt();
-                if (i === 1) schnee();
                 await sleep();
                 const bytes = lage().reduce((n, b, s) => n + b.filter((x, k) => x !== vor[s][k]).length, 0);
                 if (bytes && ringY() >= krone2 - K.sohleM) Object.assign(ring, { takte: i, bytes });

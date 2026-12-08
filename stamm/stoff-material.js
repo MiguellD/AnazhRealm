@@ -1238,6 +1238,16 @@ class AnazhRealm_stoff_material {
                     // Multi-Klassen-Geologie, als Füll-Licht-Albedo UND als colorNode.
                     // der Boden (K51-2): die Stoff-Farbe wandert im Übergangs-Band mit der Lage zur Farbe der gröberen Stufe
                     albedoNode = opts.geomorph ? this._bodenStufenKnoten().farbe : _Ta.attribute("color", "vec3");
+                    // der Fern-Ring trägt den Schnee als Wert je Ecke (schnee4, `opts.schneeVertex`: Zunge, frei) — das Band der
+                    // Welt legt ihn über die Farbe am Boden des Punkts (`_schneeAufFarbe`, der Ring liegt in Welt-Lage)
+                    if (opts.schneeVertex)
+                        albedoNode = this._schneeAufFarbe(
+                            _Ta,
+                            albedoNode,
+                            _Ta.positionGeometry.y,
+                            opts.schneeVertex.x,
+                            opts.schneeVertex.y
+                        );
                     if (opts.vertexColorAlbedo) {
                         // FELS: der Stoff am Vertex (das Fels-Gesetz, gelaende-core `felsNetz`) IST die Albedo; der EINE Substanz-Kern legt
                         // Korn + Kavität + Roughness drauf (instanz-stabil via positionLocal). KEIN Terrain-Geologie-Overlay
