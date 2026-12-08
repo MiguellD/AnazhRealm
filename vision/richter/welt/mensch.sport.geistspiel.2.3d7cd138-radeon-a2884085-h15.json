@@ -1,0 +1,70 @@
+{
+ "leiter": "mensch.sport.geistspiel",
+ "sprosse": 2,
+ "sha": "3d7cd138219dd8c200323a2552e26b58a3ff7709",
+ "gelandet": true,
+ "datum": "2026-12-08T03:19:25.974Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "594043044",
+  "saat": "anazh-realm-seed",
+  "stunde": "15:05",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "elo_min": 1317.49,
+   "elo_max": 1518.86,
+   "rang_uebung_rho": 0.79
+  },
+  "soll": [
+   {
+    "wort": "elo_min",
+    "richtung": "≥",
+    "soll": 800,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "elo_max",
+    "richtung": "≤",
+    "soll": 2000,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "rang_uebung_rho",
+    "richtung": "≥",
+    "soll": 0.6,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "c4d60e28b721",
+  "wort": "plan/worte.json",
+  "wo": "594043044",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 15,
+  "orte": 1,
+  "zeile": "GRÜN mensch.sport.geistspiel S2: elo_min 1317.49 (≥ 800) · elo_max 1518.86 (≤ 2000) · rang_uebung_rho 0.79 (≥ 0.6) · am Ort 594043044",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 900283 folge · lesen · Akt 900279 folge · lesen · Akt 900278 buch · lesen",
+  "fenster": {
+   "bild_p95_ms": 31.34,
+   "bild_max_ms": 59.99,
+   "bilder": 2785,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 900283 folge · lesen",
+    "Akt 900279 folge · lesen",
+    "Akt 900278 buch · lesen"
+   ],
+   "vram_mb": 232.2,
+   "heap_mb": 607
+  }
+ }
+}
