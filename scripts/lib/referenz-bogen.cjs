@@ -421,15 +421,20 @@ async function EINPASSEN(a, K, finde) {
         kippen = K.flaeche(e.m, e.w, e.h).cy > e.h / 2;
     }
     const note = async (az, el, fov) => (stelle(az, el, fov, abstand(fov)), K.deckungGestalt(RS.m, RS.w, RS.h, (await maske(SW)).m, SW, RS.h)); // prettier-ignore
+    // DIE GEMERKTE SICHT (werk30): reicht der Halter die Sicht aus dem Gedächtnis (`a.sicht`: Richtung, Höhe, Brennweite, Abstand und
+    // Lage in Metern um die Mitte des Werks), steht die Kamera dort — keine Suche, kein Einpassen von Maßstab und Lage: zwei Züge
+    // vergleichen gleich mit gleich (fell2 8.12.: die Suche sprang zwischen zwei Zügen 210° → 75°, ΔE00 und Umriss verloren den Sinn)
+    const G = a.sicht && [a.sicht.az, a.sicht.el, a.sicht.fov, a.sicht.d, a.sicht.sx, a.sicht.sy].every(Number.isFinite) ? a.sicht : null; // prettier-ignore
     let best = { d: -1 };
-    for (const el of [0, 12, 25, 40]) for (let az = 0; az < 360; az += 15) { const d = await note(az, el, 30); if (d > best.d) best = { d, az, el, fov: 30 }; } // prettier-ignore
-    for (const fov of [12, 20, 45, 60]) { const d = await note(best.az, best.el, fov); if (d > best.d) best = { ...best, d, fov }; } // prettier-ignore
-    for (const daz of [-10, -5, -2.5, 2.5, 5, 10]) { const d = await note(best.az + daz, best.el, best.fov); if (d > best.d) best = { ...best, d, az: best.az + daz }; } // prettier-ignore
-    for (const del of [-6, -3, 3, 6]) { const d = await note(best.az, best.el + del, best.fov); if (d > best.d) best = { ...best, d, el: best.el + del }; } // prettier-ignore
+    if (G) best = { d: await note(G.az, G.el, G.fov), az: G.az, el: G.el, fov: G.fov };
+    if (!G) for (const el of [0, 12, 25, 40]) for (let az = 0; az < 360; az += 15) { const d = await note(az, el, 30); if (d > best.d) best = { d, az, el, fov: 30 }; } // prettier-ignore
+    if (!G) for (const fov of [12, 20, 45, 60]) { const d = await note(best.az, best.el, fov); if (d > best.d) best = { ...best, d, fov }; } // prettier-ignore
+    if (!G) for (const daz of [-10, -5, -2.5, 2.5, 5, 10]) { const d = await note(best.az + daz, best.el, best.fov); if (d > best.d) best = { ...best, d, az: best.az + daz }; } // prettier-ignore
+    if (!G) for (const del of [-6, -3, 3, 6]) { const d = await note(best.az, best.el + del, best.fov); if (d > best.d) best = { ...best, d, el: best.el + del }; } // prettier-ignore
     // Maßstab und Lage: der Abstand nach der Wurzel des Flächenverhältnisses, die Verschiebung nach dem Abstand der Schwerpunkte
     const ref = K.flaeche(RF.m, RF.w, RF.h);
-    let d = abstand(best.fov), sx = 0, sy = 0, pose = null; // prettier-ignore
-    for (let n = 0; n < 3; n++) {
+    let d = G ? G.d : abstand(best.fov), sx = G ? G.sx : 0, sy = G ? G.sy : 0, pose = null; // prettier-ignore
+    for (let n = 0; n < (G ? 0 : 3); n++) {
         pose = stelle(best.az, best.el, best.fov, d, sx, sy);
         const W = K.flaeche((await maske(FW)).m, FW, RF.h);
         if (!W.n) break;
@@ -464,6 +469,8 @@ async function EINPASSEN(a, K, finde) {
     const r2 = (v) => +v.toFixed(2);
     return {
         pose: { ...pose, az: r2(((best.az % 360) + 360) % 360), el: r2(best.el), fov: best.fov, ort: pose.ort.map(r2), ziel: pose.ziel.map(r2) },
+        sicht: { az: best.az, el: best.el, fov: best.fov, d: +d.toFixed(4), sx: +sx.toFixed(4), sy: +sy.toFixed(4) },
+        gemerkt: !!G,
         deckung: r2(deckung),
         deckungStudio: r2(deckungStudio),
         deckungGestalt: r2(best.d),
@@ -559,11 +566,59 @@ function zeile(r) {
     const f = r.farbe || {};
     return [
         `REFERENZ ${r.datei}${r.rahmen ? ` [${r.rahmen.join(",")}]` : ""}`,
-        `1 SICHT Richtung ${z(r.pose.az)}° · Höhe ${z(r.pose.el)}° · Brennweite ${r.pose.fov}° (Ort ${r.pose.ort.join(",")} → Ziel ${r.pose.ziel.join(",")})`,
+        `1 SICHT ${r.gemerkt ? "gemerkt" : "gesucht"} Richtung ${z(r.pose.az)}° · Höhe ${z(r.pose.el)}° · Brennweite ${r.pose.fov}° (Ort ${r.pose.ort.join(",")} → Ziel ${r.pose.ziel.join(",")})`,
         `2 UMRISS ${p(r.deckung)} gedeckt (Gestalt aus der Sicht des Studios ${p(r.deckungStudio)})${r.feld ? ` · am meisten ${r.feld.fehlt >= r.feld.zuviel ? "FEHLT" : "ZU VIEL"} ${r.feld.name} (${p(r.feld.anteil)} des Felds)` : ""}`, // prettier-ignore
         m ? `3 MASSE L/H ${z(m.streckung[0])} ↔ ${z(m.streckung[1])} · Oberlinie Δ ${z(m.ober.d)} H bei ${zehntel(m.ober.bei)} · Füllung Δ ${z(m.fuell.d)} bei ${zehntel(m.fuell.bei)} (Werk − Referenz, von links)` : "3 MASSE —", // prettier-ignore
         `4 FARBE ΔE00 ${f.gesamt == null ? "—" : z(f.gesamt)} (Drittel ${(f.drittel || []).map((v) => (v == null ? "—" : z(v))).join(" · ")}; L* ${z(f.werkL)} ↔ ${z(f.refL)})`, // prettier-ignore
     ].join(" · ");
+}
+
+// ── GLEICH MIT GLEICH (werk30, 8.12.; Brief Punkt 5: „vorher und nachher an GLEICHER Pose (Kamera, Ziel, Wahl)“ — fell2: die Sicht der
+// Referenz sprang 210° → 75°, die Wahl Wolf ↔ Fuchs; kleid2: Vorher nachts, Nachher mittags). Profis: Golden-Image-Tests (feste Kamera,
+// feste Frame-Nummer, feste Saat je Vergleich); Epic Games, Unreal AutomationScreenshotOptions (2022): je Aufnahme fester Shot,
+// Toleranz global 0,02 und lokal 0,1 der Pixel — ein Vergleich gilt nur unter gleicher Bedingung. Hier: die Sicht EINMAL je Referenz
+// (Gedächtnis, Schlüssel = Inhalt der Referenz × Rahmen × Art × Preset), die Reihe hält Stunde und Takt-Uhr, jeder Zug trägt seine
+// Bedingung; weicht sie vom Vorher ab, nennt die Fußzeile sie beim Namen und druckt keine Zahl gegen das Vorher ──
+const SICHT_STAND = 1; // steigt, wenn EINPASSEN anders sucht — eine gemerkte Sicht eines alten Suchers gilt dann nicht mehr
+function sichtSchluessel({ ref, rahmen = null, art = null, preset = null }) {
+    return [String(ref || "-").slice(0, 16), rahmen ? rahmen.join(",") : "-", art || "-", preset || "-", `v${SICHT_STAND}`].join("|");
+}
+// die Stunde der Adresse (huelle `uhrDerAdresse`): nennt die Adresse keine, trägt die Reihe ihre — die Heimat nimmt sie ihr dann nicht
+function uhrInAdresse(query, uhr) {
+    const q = String(query || "");
+    if (typeof uhr !== "number" || !(uhr >= 0 && uhr <= 1) || /(^|&)uhr=/.test(q)) return q;
+    return `${q ? q + "&" : ""}uhr=${+uhr.toFixed(4)}`;
+}
+// die Bedingungen zweier Züge (rein) → [{ was, vor, nach }]: Stunde (Tag 0 … 1, Δ > 0,002 ≈ 3 min), Takt-Uhr der Bewegung (Δ > 1/120 s),
+// Wahl (Werk, Parameter ohne Uhr, Worte), Sicht je Referenz (gemerkt oder gesucht, Richtung und Ort)
+function bedingungVergleich(vor, nach) {
+    if (!vor || !nach) return [];
+    const ab = [];
+    const zahl = (was, a, b, tol) => {
+        if (a == null && b == null) return;
+        if (a == null || b == null || Math.abs(a - b) > tol) ab.push({ was, vor: a, nach: b });
+    };
+    zahl("STUNDE", vor.stunde, nach.stunde, 0.002);
+    zahl("PHASE", vor.phase, nach.phase, 1 / 120);
+    if (JSON.stringify(vor.wahl || null) !== JSON.stringify(nach.wahl || null)) ab.push({ was: "WAHL", vor: vor.wahl, nach: nach.wahl });
+    for (const k of new Set([...Object.keys(vor.sicht || {}), ...Object.keys(nach.sicht || {})]))
+        if (JSON.stringify((vor.sicht || {})[k] || null) !== JSON.stringify((nach.sicht || {})[k] || null)) ab.push({ was: `SICHT ${k}`, vor: (vor.sicht || {})[k], nach: (nach.sicht || {})[k] }); // prettier-ignore
+    return ab;
+}
+// die Fußzeile der Bedingung: gleich → was gleich gehalten ist; verschieden → jede Abweichung beim Namen, ohne Zahl gegen das Vorher
+function bedingungZeile(b, ab, vorZug) {
+    const z = (v) => String(v).replace(".", ",");
+    const wert = (was, v) => {
+        if (v == null) return "—";
+        if (was === "STUNDE") return z(+v.toFixed(3));
+        if (was === "PHASE") return `${z(+v.toFixed(2))} s`;
+        if (was === "WAHL") return [v.werk, v.query, (v.worte || []).join("+"), v.gereicht && `gereicht ${v.gereicht.preset || JSON.stringify(v.gereicht).slice(0, 40)}`, v.nach && `--nach ${JSON.stringify(v.nach).slice(0, 40)}`].filter(Boolean).join(" ") || "Vorgabe"; // prettier-ignore
+        return `${z(v.az)}°/${z(v.el)}° fov ${v.fov}`;
+    };
+    if (!b) return { text: "", rot: false };
+    if (ab.length) return { text: `VORHER ≠ NACHHER (Vorher Zug ${vorZug}): ${ab.map((x) => `${x.was.split(" ")[0] === "SICHT" ? x.was : x.was + " VERSCHIEDEN"} ${wert(x.was.split(" ")[0], x.vor)} ↔ ${wert(x.was.split(" ")[0], x.nach)}`).join(" · ")} — keine Zahl gegen das Vorher`, rot: true }; // prettier-ignore
+    const s = Object.entries(b.sicht || {}).map(([k, v]) => `Sicht ${k.split("|")[0]} ${wert("SICHT", v)}`);
+    return { text: `GLEICH MIT GLEICH${vorZug ? ` (Vorher Zug ${vorZug})` : " (dieser Zug ist das Vorher)"}: Stunde ${wert("STUNDE", b.stunde)} · Takt ${wert("PHASE", b.phase)} · Wahl ${wert("WAHL", b.wahl)}${s.length ? " · " + s.join(" · ") : ""}`, rot: false }; // prettier-ignore
 }
 
 // ── DAS BENANNTE MASS (`--mass @name[,@name]` oder `--mass "name=<code>"`): ein Maß, das einen Macher besser machte, liegt HIER mit
@@ -656,6 +711,14 @@ function selbsttest() {
         massPlan("return { a: 1 }");
         f.push("ein Maß ohne Namen ging durch");
     } catch {}
+    // gleich mit gleich: zwei Reihen ohne Änderung → keine Abweichung; Stunde, Takt, Wahl, Sicht je beim Namen; die Uhr in der Adresse
+    const b0 = { stunde: 0.31, phase: 8.5, wahl: { werk: "kreatur wolf Same 1", query: "", worte: [] }, sicht: { "w.jpg": { az: 330, el: 22, fov: 30, d: 2.1, sx: 0, sy: 0 } } }; // prettier-ignore
+    if (bedingungVergleich(b0, JSON.parse(JSON.stringify(b0))).length) f.push("zwei gleiche Bedingungen gelten als verschieden");
+    const ab = bedingungVergleich(b0, { ...b0, stunde: 0.92, phase: 9, wahl: { ...b0.wahl, werk: "kreatur fuchs Same 1" }, sicht: { "w.jpg": { ...b0.sicht["w.jpg"], az: 75 } } }); // prettier-ignore
+    if (ab.map((x) => x.was).join(",") !== "STUNDE,PHASE,WAHL,SICHT w.jpg") f.push(`Abweichungen ${ab.map((x) => x.was).join(",")} statt STUNDE,PHASE,WAHL,SICHT w.jpg`); // prettier-ignore
+    if (!/keine Zahl/.test(bedingungZeile(b0, ab, 1).text) || bedingungZeile(b0, [], 1).rot) f.push("die Fußzeile der Bedingung nennt die Abweichung nicht");
+    if (sichtSchluessel({ ref: "ab", art: "kreatur", preset: "wolf" }) === sichtSchluessel({ ref: "ab", art: "kreatur", preset: "fuchs" })) f.push("der Schlüssel der Sicht trennt die Presets nicht"); // prettier-ignore
+    if (uhrInAdresse("art=wolf", 0.31) !== "art=wolf&uhr=0.31" || uhrInAdresse("uhr=mittag", 0.31) !== "uhr=mittag" || uhrInAdresse("a=1", null) !== "a=1") f.push("die Uhr in der Adresse"); // prettier-ignore
     for (const c of [EINPASSEN_CODE, ZEICHNEN_CODE, massPlan("@kasten,@streckung,@schwebe,@dreiecke").code]) {
         try {
             new Function(`return (async () => { return ${c.startsWith("(") ? c : "(async () => {" + c + "\n})"} })`);
@@ -666,4 +729,4 @@ function selbsttest() {
     return f;
 }
 
-module.exports = { selbsttest, KERN, WERK_FINDEN, EINPASSEN_CODE, ZEICHNEN_CODE, rahmen, zeile, MASSE, massPlan };
+module.exports = { selbsttest, KERN, WERK_FINDEN, EINPASSEN_CODE, ZEICHNEN_CODE, rahmen, zeile, MASSE, massPlan, sichtSchluessel, uhrInAdresse, bedingungVergleich, bedingungZeile }; // prettier-ignore

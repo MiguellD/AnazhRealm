@@ -115,6 +115,7 @@
 //                                                           [--feld "Cv=x0,y0,x1,y1>x0,y0,x1,y1"]  das Korn im Feld (Werk > Referenz): Anteil, ΔE, Streckung, Rundheit im Bild
 //                                                           [--rahmen x0,y0,x1,y1]  der Rahmen um das Motiv in der Referenz (GrabCut)
 //                                                           [--mass "@name[,@name]" | "name=<code>"]  benannte Maße (scripts/lib/referenz-bogen.cjs MASSE)
+//                                                           [--sicht-neu]  die Sicht der Referenz neu suchen (sonst die gemerkte, ~/.anazh-werk-sicht.json)
 //                                                           DER REFERENZ-BOGEN: nennt --neben ein Bild, stellt der Zug das Werk in die Sicht der
 //                                                           Referenz und nennt vier Werte: 1 SICHT · 2 UMRISS (Deckung, Feld der größten Abweichung)
 //                                                           · 3 MASSE · 4 FARBE (ΔE00) — DER STUDIO-GRIFF (`studioBefehl`): die leichte Seite worlds/<name> dieses Baums
@@ -15683,6 +15684,24 @@ const STUDIO_SCHLUSS_MS = 3000;
 const STUDIO_STUMM_MS = 10000;
 const STUDIO_GLIED_MS = 300000;
 const RB_LIB = () => require("./lib/referenz-bogen.cjs"); // der Referenz-Bogen (werk17): Einpassen, vier Werte, benannte Maße
+// DAS GEDÄCHTNIS DER SICHT (werk30): je Referenz die Sicht, in die EINPASSEN das Werk stellte — EINMAL gesucht, von jeder späteren
+// Reihe jedes Baums am Gerät gelesen (Schlüssel `sichtSchluessel`: Inhalt der Referenz × Rahmen × Art × Preset × Stand des Suchers);
+// wegwerfbar, nie falsch: ein anderer Schlüssel sucht neu, `reihe --sicht-neu` sucht und überschreibt
+const STUDIO_SICHT_DATEI = path.join(require("os").homedir(), ".anazh-werk-sicht.json");
+function studioSichtGedaechtnis(schluessel, neu, datei = STUDIO_SICHT_DATEI) {
+    let m = {};
+    try {
+        m = JSON.parse(fs.readFileSync(datei, "utf8"));
+    } catch {}
+    if (neu === undefined) return m[schluessel] || null;
+    m[schluessel] = neu;
+    const alle = Object.keys(m).sort((a, b) => String(m[a].wann).localeCompare(String(m[b].wann)));
+    for (const k of alle.slice(0, Math.max(0, alle.length - 400))) delete m[k];
+    fs.writeFileSync(datei, JSON.stringify(m));
+    return neu;
+}
+// die Stunde der Bühne des Studios (huelle `B.uhrIst`), 0 … 1, sonst null
+const STUDIO_UHR = `(() => { const B = ((window.__studio || {}).buehnen || []).filter((b) => b && typeof b.uhrIst === "function").pop(); const u = B ? Number(B.uhrIst()) : NaN; return u >= 0 && u <= 1 ? +u.toFixed(4) : null; })()`; // prettier-ignore
 const STUDIO_REISE = "anazh.huelle.reise"; // der Schlüssel des reisenden Werks der Hülle (worlds/huelle/huelle.js `REISE`)
 // die Seite des Studios (nur ein Name unter worlds/ mit index.html, nie ein Pfad hinaus)
 function studioSeite(name, wurzel = root) {
@@ -15809,8 +15828,27 @@ function STUDIO_INSTALL() {
             // ohne sie las der Abzug die Leinwand einer Bühne, die nur bei Änderung zeichnet — am OMEN und hier schwarz)
             if (v && typeof v.studio === "function" && !v.studio.__studio) {
                 const u = v.studio;
-                v.studio = Object.assign(function () {
+                v.studio = Object.assign(function (o) {
+                    // DIE TAKT-UHR DES STUDIOS (werk30): jede Bewegung der Seite läuft über `o.takt(dt, S)` — der Haken zählt ihre Uhr
+                    // (`S.takt.uhr`, die Summe der dt) und hält sie auf Zuruf (`stelle(h)`: EIN Schritt dt = h − uhr, dann `ruhe` Schritte
+                    // mit dt 0, bis die Federn der Pose stehen; solange `halt` steht, bekommt jeder Takt dt 0). So zeigt jeder Zug einer
+                    // Reihe die Bewegung in DERSELBEN Phase (kleid2 8.12.: die Figur drehte sich zwischen Vorher und Nachher)
+                    if (o && typeof o.takt === "function" && !o.takt.__studio) {
+                        const takt = o.takt, U = (S.takt = { uhr: 0, halt: null, s: null }); // prettier-ignore
+                        o.takt = Object.assign(function (dt, s) {
+                            if (s) U.s = s;
+                            const d = U.halt != null ? U.halt - U.uhr : dt;
+                            U.uhr += d;
+                            return takt.call(this, d, s);
+                        }, { __studio: true });
+                        U.stelle = (h, ruhe = 60) => {
+                            U.halt = h;
+                            for (let i = 0; i < ruhe; i++) o.takt(0, U.s);
+                            return U.uhr;
+                        };
+                    }
                     const X = u.apply(this, arguments);
+                    if (X && S.takt && !S.takt.s) S.takt.s = X;
                     if (X && X.buehne && !S.buehnen.includes(X.buehne)) S.buehnen.push(X.buehne);
                     return X;
                 }, { __studio: true });
@@ -15871,13 +15909,14 @@ function STUDIO_LAST(a) {
             z.tris += ((o.isInstancedMesh ? o.count : 1) * (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count)) / 3;
         });
         z.tris = Math.round(z.tris);
-        return { werk: name, von, stufen: [z] };
+        return { werk: name, art: { kind: w.kind, preset: w.preset }, von, stufen: [z] };
     }
     const lod = (K.PORTAL_RENDER_CONFIG && K.PORTAL_RENDER_CONFIG.lod) || {};
     const stufen = (lod.kindStages && lod.kindStages[w.kind]) || [0];
     const zeilen = (lod.budget && lod.budget[w.kind]) || {};
     return {
         werk: name,
+        art: { kind: w.kind, preset: w.preset },
         von,
         stufen: stufen.map((s) => {
             const z = { stufe: s, zeile: zeilen[s] && zeilen[s].tris ? zeilen[s].tris : null, ms: Infinity };
@@ -16879,7 +16918,11 @@ async function studioHalter() {
         haken.reise = { source: nurImRahmen(z.werk ? `sessionStorage.setItem(${K}, ${JSON.stringify(JSON.stringify(z.werk))})` : `sessionStorage.removeItem(${K})`), id: null }; // prettier-ignore
         const sr = SR;
         if (sr) haken.reise.id = (await cdp("Page.addScriptToEvaluateOnNewDocument", { source: haken.reise.source }, sr)).identifier;
-        const url = `${ORT}/${studioSeite(z.name)}${z.query ? "?" + z.query : ""}`;
+        // die Stunde der Reihe steht in der Adresse (werk30): eine Reihe zeigt jeden Zug zur Stunde ihres Vorher, die Heimat der Welt nimmt
+        // sie ihr nicht (huelle `uhrDerAdresse`; kleid2 8.12.: Vorher Zug 98 nachts, Nachher Zug 105 mittags)
+        const qy = RB_LIB().uhrInAdresse(z.query, reihe && reihe.name === z.name ? reihe.uhr : null);
+        z.uhrAdresse = qy !== String(z.query || "") ? reihe.uhr : null;
+        const url = `${ORT}/${studioSeite(z.name)}${qy ? "?" + qy : ""}`;
         try {
             const geladen = new Promise((ja, nein) => {
                 const u = setTimeout(() => ((geladenWarter = null), nein(new Error(`studio: ${url} lud nicht binnen 120 s`))), 120000);
@@ -17015,6 +17058,20 @@ async function studioHalter() {
         } catch (e) {
             o.fehler.push(fehlerText(e).split("\n")[0]);
         }
+        // DIE STUNDE DER REIHE (werk30): der erste Zug einer Reihe liest die Stunde seiner Bühne; nennt die Adresse sie nicht, lädt er
+        // EINMAL mit ihr (`uhrInAdresse` in `laden`) — ab da steht jeder Zug der Reihe zu dieser Stunde, auch nach einem Sprung der Welt
+        if (R === reihe && R.uhr == null && !o.fehler.length) {
+            const s = await werte(STUDIO_UHR).catch(() => null);
+            if (s != null) R.uhr = s;
+            if (s != null && !/(^|&)uhr=/.test(z.query || ""))
+                try {
+                    Object.assign(o, await laden());
+                    o.weg = "laden";
+                    o.kalt = [...(o.kalt || []).filter((k) => k.datei !== "-"), { datei: "-", grund: `die Reihe hält die Stunde ${s} in der Adresse` }]; // prettier-ignore
+                } catch (e) {
+                    o.fehler.push(`die Stunde der Reihe: ${fehlerText(e).split("\n")[0]}`);
+                }
+        }
         schritt(o.weg === "laden" ? "laden" : "tausch");
         const nachEval = async (was, code) => {
             try {
@@ -17034,6 +17091,12 @@ async function studioHalter() {
             o.fehler.push(`LAST: ${fehlerText(e).split("\n")[0]}`);
         }
         schritt("last");
+        // DIE PHASE DER REIHE (werk30, der Haken `S.takt`): die Takt-Uhr des Studios steht für Sichten und Referenz auf der Phase des
+        // Vorher (der erste Zug nimmt seine, auf 1/60 s gerundet) — danach läuft sie weiter
+        let phase = null;
+        if (R === reihe)
+            phase = await werte(`(() => { const U = (window.__studio || {}).takt; if (!U || !U.stelle) return null; return +U.stelle(${R.phase == null ? "Math.round(U.uhr * 60) / 60" : Number(R.phase)}).toFixed(4); })()`).catch((e) => (o.fehler.push(`die Phase der Reihe: ${fehlerText(e).split("\n")[0]}`), null)); // prettier-ignore
+        if (phase != null && R.phase == null) R.phase = phase;
         const sichten = R.sichten && R.sichten.length ? R.sichten : [{ name: "seite" }];
         // das Nachher bleibt als Leinwand in der Seite (STUDIO_POSE `merke`); nur die Seite ohne Pose reist als PNG
         const nachher = {};
@@ -17063,11 +17126,22 @@ async function studioHalter() {
         // DER REFERENZ-BOGEN (werk17, scripts/lib/referenz-bogen.cjs): je Referenz das Werk in ihrer Sicht — EINPASSEN (Umriss gegen
         // Umriss) → STUDIO_POSE in dieser Sicht → ZEICHNEN (Farbe, die zwei Zellen) — vier Werte in einer Zeile, für jedes Studio gleich
         o.referenz = [];
+        // die Wahl dieses Zugs: das Werk (Art, Preset, Saat), die Parameter der Seite ohne die Uhr, die Worte, das gereichte Werk
+        const nachArt = o.nach && typeof o.nach === "object" ? Object.fromEntries(["kind", "art", "preset", "rezept", "seed"].filter((k) => o.nach[k] != null).map((k) => [k, o.nach[k]])) : {}; // prettier-ignore
+        // das Werk der Brücke (`bruecke.werk()`, dasselbe, das die Welt durchs Tor bekommt) — die Last kennt es nur, wo ein Kern es baut
+        const bw = await werte("(() => { try { const w = window.__studio.bruecke.werk(); return w ? { kind: w.kind || w.art || null, preset: w.preset || w.rezept || null, seed: w.seed == null ? null : w.seed } : null; } catch (e) { return null; } })()").catch(() => null); // prettier-ignore
+        const bwName = bw && bw.kind ? `${bw.kind} ${bw.preset} Same ${bw.seed == null ? "?" : bw.seed}` : null;
+        const wahl = { werk: (R.nach && o.last && o.last.werk) || bwName || (o.last && o.last.werk) || null, query: String(z.query || "").split("&").filter((p) => p && !/^uhr=/.test(p)).join("&"), worte: z.worte || [], ...(z.werk ? { gereicht: z.werk } : {}), ...(Object.keys(nachArt).length ? { nach: nachArt } : {}) }; // prettier-ignore
+        const la = (R.nach && o.last && o.last.art) || (bw && bw.kind ? bw : null) || (o.last && o.last.art) || {};
         for (const [i, d] of [...new Set(R.neben || [])].slice(0, 3).entries()) {
             try {
-                const ref = { b64: fs.readFileSync(d).toString("base64"), art: studioBildArt(d) };
-                const e = await ruf(RB_LIB().EINPASSEN_CODE, { ref, rahmen: R.rahmen || null, nr: i });
+                const roh = fs.readFileSync(d);
+                const ref = { b64: roh.toString("base64"), art: studioBildArt(d) };
+                const schluessel = RB_LIB().sichtSchluessel({ ref: require("crypto").createHash("sha256").update(roh).digest("hex"), rahmen: R.rahmen || null, art: la.kind || z.name, preset: la.preset || JSON.stringify(wahl) }); // prettier-ignore
+                const gm = R.sichtNeu ? null : studioSichtGedaechtnis(schluessel);
+                const e = await ruf(RB_LIB().EINPASSEN_CODE, { ref, rahmen: R.rahmen || null, nr: i, sicht: gm && gm.sicht });
                 if (e.fehlt) throw new Error(e.fehlt);
+                if (!e.gemerkt && e.sicht) studioSichtGedaechtnis(schluessel, { sicht: e.sicht, datei: path.basename(d), studio: z.name, baum: path.basename(root), gestalt: e.deckungGestalt, wann: new Date().toISOString() }); // prettier-ignore
                 const p = await ruf(STUDIO_POSE, { ort: e.pose.ort, ziel: e.pose.ziel, fov: e.pose.fov, merke: `eingepasst-${i}` });
                 if (p.fehlt) throw new Error(p.fehlt);
                 const f = await ruf(RB_LIB().ZEICHNEN_CODE, { nr: i });
@@ -17077,7 +17151,11 @@ async function studioHalter() {
                 o.fehler.push(`REFERENZ ${path.basename(d)}: ${fehlerText(e).split("\n")[0]}`);
             }
         }
+        if (R.sichtNeu && R === reihe) R.sichtNeu = false;
         schritt("referenz");
+        // DIE BEDINGUNG DES ZUGS (werk30): Stunde der Bühne, Phase der Takt-Uhr, Wahl, Sicht je Referenz — dann läuft die Uhr weiter
+        if (phase != null) await werte("(() => { const U = (window.__studio || {}).takt; if (U) U.halt = null; return true; })()").catch(() => false); // prettier-ignore
+        o.bedingung = { stunde: await werte(STUDIO_UHR).catch(() => null), phase, wahl, sicht: Object.fromEntries(o.referenz.map((r) => [r.datei, r.sicht])) }; // prettier-ignore
         if (weltLadungen !== l0) return Object.assign(o, { weltLud: true });
         if (w.ms >= 1000) o.weltWarten = { s: +(w.ms / 1000).toFixed(1), grund: w.grund };
         const mz = studioMassZeile(o.mass, letzter && letzter.studio === z.name ? letzter.mass : null);
@@ -17122,13 +17200,20 @@ async function studioHalter() {
         // Schatten, takt 34 landete 11:13 ohne ein Wort davon in seiner Antwort): Luma und Anteil der dunklen Fläche (Luma < 48) des
         // Seiten-Bilds auf 64 × 36 (`STUDIO_RUHE`, dasselbe Maß, das „das Bild zeigt nichts“ urteilt), gegen den ersten Zug der Reihe;
         // wandert die dunkle Fläche um INHALT_SCHATTEN_PP Punkte, ist die Zeile ROT — ein Schatten, der fällt, steht in SEINER Antwort
-        const iv = reihe && reihe.name === z.name ? reihe.mitte || null : null;
+        // GLEICH MIT GLEICH (werk30): das Vorher trägt seine Bedingung; weicht die dieses Zugs ab, nennt die Fußzeile sie beim Namen und
+        // der Inhalt druckt keine Zahl gegen das Vorher
+        if (erster) R.bedingung = o.bedingung;
+        const abweichung = R === reihe && !erster ? RB_LIB().bedingungVergleich(R.bedingung, o.bedingung) : [];
+        const bz = R === reihe ? RB_LIB().bedingungZeile(o.bedingung, abweichung, erster ? null : vorherZug) : { text: "" };
+        o.gleich = R === reihe ? { vorherZug, abweichung: abweichung.map((x) => x.was), zeile: bz.text } : null;
+        const iv = reihe && reihe.name === z.name && !abweichung.length ? reihe.mitte || null : null;
         if (o.mitte && reihe && reihe.name === z.name && !reihe.mitte) reihe.mitte = o.mitte;
         const inhaltRot = !!(o.mitte && iv && Math.abs(o.mitte.schatten - iv.schatten) >= INHALT_SCHATTEN_PP);
         const inhaltStudio = o.mitte ? { text: `${inhaltRot ? "ROT " : ""}INHALT · Luma ${iv && iv.mittel !== o.mitte.mittel ? `${iv.mittel} → ` : ""}${o.mitte.mittel} · dunkle Fläche ${iv && iv.schatten !== o.mitte.schatten ? `${iv.schatten} → ` : ""}${o.mitte.schatten} %${iv ? " (gegen den ersten Zug der Reihe)" : ""}`, rot: inhaltRot } : null; // prettier-ignore
         if (inhaltRot) o.fehler.push(inhaltStudio.text);
         const zeilen = [
             { text: `STUDIO ${z.name} · Zug ${o.nr} (${grund}) · Baum ${o.baum}${o.schmutzig.length ? " + " + o.schmutzig.join(", ") : ""} · Speichern → Zug ${o.speichernBisBildS} s · ${studioWegZeile(o)}${o.nach !== undefined ? " · nach → " + JSON.stringify(o.nach).slice(0, 80) : ""}`, rot: false }, // prettier-ignore
+            ...(bz.text ? [bz] : []),
             ...(inhaltStudio && !inhaltRot ? [inhaltStudio] : []),
             ...(lastZeile ? [{ text: lastZeile, rot: /ROT/.test(lastZeile) }] : []),
             ...(mz.zeile ? [{ text: mz.zeile, rot: mz.rot }] : []),
@@ -17321,8 +17406,12 @@ async function studioHalter() {
         const neu = !da || soll.query !== z.query || JSON.stringify(soll.worte) !== JSON.stringify(z.worte) || JSON.stringify(soll.werk) !== JSON.stringify(z.werk); // prettier-ignore
         Object.assign(z, soll);
         if (v === "reihe") {
-            reihe = { name: z.name, nach: b.nach || null, sichten: b.sichten || [], fov: b.fov || null, neben: b.neben || [], feld: b.feld || [], rahmen: b.rahmen || null, mass: b.mass || null, welt: b.welt, vorher: {}, vorherZug: null }; // prettier-ignore
-            const amOrt = !neu && !!z.geladen;
+            // eine neue Reihe an derselben Seite erbt Stunde (die der Bühne, die Adresse trägt sie) und Phase der Reihe davor (werk30):
+            // zwei Reihen ohne Änderung drucken dieselben Zahlen
+            const vor = reihe && reihe.name === z.name && !neu ? reihe : null;
+            const uhr = z.geladen && !neu ? await werte(STUDIO_UHR).catch(() => null) : null; // nur die Seite, die bleibt — nie die Stunde eines anderen Studios
+            reihe = { name: z.name, nach: b.nach || null, sichten: b.sichten || [], fov: b.fov || null, neben: b.neben || [], feld: b.feld || [], rahmen: b.rahmen || null, mass: b.mass || null, welt: b.welt, vorher: {}, vorherZug: null, uhr, phase: vor ? vor.phase : null, sichtNeu: !!b.sichtNeu }; // prettier-ignore
+            const amOrt = !neu && !!z.geladen && (uhr == null || /(^|&)uhr=/.test(z.query || "") || z.uhrAdresse === uhr);
             return { zug: await zug(amOrt ? STUDIO_REIHE_AM_ORT : "Reihe", amOrt ? studioGeaendert(gelesen, undefined, true) : []) };
         }
         const ab = z.geladen ? studioGeaendert(gelesen, undefined, true) : [];
@@ -17422,6 +17511,7 @@ function studioZugZeilen(o) {
     if (!o) return ["STUDIO: noch kein Zug — erst `studio <name> reihe …`"];
     return [
         `STUDIO ${o.studio} · Zug ${o.nr} (${o.grund}${o.vorherZug ? `, Vorher = Zug ${o.vorherZug}` : ""}) · Speichern → Bild ${o.speichernBisBildS} s${o.schritte ? ` (${Object.entries(o.schritte).map(([k, v]) => `${k} ${(v / 1000).toFixed(1)}`).join(" · ")})` : ""} · ${studioWegZeile(o)} · Baum ${o.baum}${o.schmutzig && o.schmutzig.length ? " + " + o.schmutzig.join(", ") : ""}`, // prettier-ignore
+        ...(o.gleich && o.gleich.zeile ? ["  " + o.gleich.zeile] : []),
         ...(o.weltWarten ? [`  WELT LUD: der Zug wartete ${o.weltWarten.s} s, bis die Welt stand${o.weltWarten.grund ? ` — ${o.weltWarten.grund}` : ""}`] : []), // prettier-ignore
         ...(o.lastZeile ? ["  " + o.lastZeile] : []),
         ...(o.massZeile ? ["  " + o.massZeile] : []),
@@ -17744,6 +17834,7 @@ async function studioBefehl(a) {
         // das Maß trägt einen Namen (`massPlan` prüft hier, bevor der Halter es liest): `@name` aus der Bibliothek oder `name=<code>`
         if (opt("--mass") != null) require("./lib/referenz-bogen.cjs").massPlan((b.mass = String(opt("--mass"))));
         b.rahmen = require("./lib/referenz-bogen.cjs").rahmen(opt("--rahmen"));
+        if (hat("sicht-neu")) b.sichtNeu = true; // die Sicht der Referenz neu suchen und im Gedächtnis überschreiben (werk30)
         // DER IMPULS ZUM MEISTER (`studioWeltAkt`): nach jedem Zug der innere Akt in der Hauptwerkbank — die Form steht vor der Tür
         if (opt("--welt") != null) studioWeltAkt((b.welt = String(opt("--welt"))), "x.png");
         b.sichten = studioSichten(opt("--sichten", ""));
