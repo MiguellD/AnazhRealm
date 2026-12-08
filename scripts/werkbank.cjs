@@ -1978,7 +1978,10 @@ async function starte() {
     if (process.env.CI_KLASSE === "cpu")
         throw new Error("CI_KLASSE=cpu: die Werkbank zeichnet — ihre Stelle ist die Karte");
     const { linsenWebGpuArgs, adapterZeile, echteWebGpuArgs } = require("./lib/software-gpu.cjs");
-    const seiten = statikServer();
+    // DIE KALTE FRACHT (werk29, `kaltFrachtSetzen`): je Datei der Text eines Tauschs, der nicht heiß ging — der Seiten-Server liefert ihn
+    // jeder Ladung (Tür, Folge, die Seite selbst, ihre Fäden), solange die Linie die Datei nicht bewegt. datei → { text, blob, amKopf, autor, nr, baum, grund, seit }
+    const kaltFracht = new Map();
+    const seiten = statikServer({ wandle: kaltFrachtWandle(kaltFracht, (d) => gitKennung(`HEAD:${d}`) || null) });
     if (ECHT) {
         // Der Flugschreiber schreibt nur vom save-server-Ursprung (isSaveServerHost) — ohne ihn kein Echt-Lauf.
         const da = await new Promise((r) =>
@@ -2253,10 +2256,19 @@ async function starte() {
     if (START_ORT) await ortZug(page, START_ORT);
     page.on("load", () => {
         const letzt = new Map(tauschSeitLaden.map((t) => [t.datei, t]));
-        for (const t of letzt.values()) if (t.fremd && t.blob && weltTraegt.has(t.datei) && !geschichte.some((g) => g.datei === t.datei)) geschichte.push(Object.assign({}, t, { text: weltTraegt.get(t.datei) })); // prettier-ignore
+        // was die kalte Fracht trägt, lädt die Seite schon (der Seiten-Server) — die Geschichte spielt es nie heiß nach
+        for (const t of letzt.values()) if (t.fremd && t.blob && weltTraegt.has(t.datei) && !kaltFracht.has(t.datei) && !geschichte.some((g) => g.datei === t.datei)) geschichte.push(Object.assign({}, t, { text: weltTraegt.get(t.datei) })); // prettier-ignore
         tauschSeitLaden.splice(0);
         weltTraegt.clear();
         welt.kopf = welt.ladeKopf = gitKennung("HEAD") || null;
+        // DIE KALTE FRACHT STEHT IN DER LISTE DER TAUSCHE (werk29): jede Datei, die der Server dieser Seite statt der Linie lieferte, mit
+        // ihrem Autor, Baum und Grund — `/akt` nennt sie FREMD, die Folge sieht sie, der Beleg eines Bilds trägt sie (`traegtVon`)
+        for (const [d, e] of kaltFracht) {
+            const amKopf = gitKennung(`${welt.kopf}:${d}`) || null;
+            if (amKopf !== e.amKopf) continue; // die Linie bewegte sie: der Server lieferte die Linie
+            weltTraegt.set(d, e.text);
+            tauschSeitLaden.push({ nr: e.nr, autor: e.autor, datei: d, seit: e.seit, kopf: welt.kopf, blob: e.blob, amKopf, fremd: { baum: e.baum }, kalt: e.grund }); // prettier-ignore
+        }
         // auch an der echten Seite (`--echt --seite`: der Server des Baums, 4851 und der Meister): was der Baum beim Laden schmutzig trug, nennt
         // die Tür — eine Seite, die einen anderen Baum liest, trägt höchstens eine Datei zu viel (der Leser schließt dann aus, nie still ein)
         const kopf = gitKennung("HEAD");
@@ -2443,6 +2455,9 @@ async function starte() {
     };
     const lade = async (grund, nav) => {
         boot.ladungen++;
+        // die kalte Fracht vor dem Laden (werk29, `kaltFrachtLaden`): mit einer Heilung fällt sie ganz, sonst, was die Linie bewegte
+        for (const x of kaltFrachtLaden(kaltFracht, { heilung: /Heilung/.test(String((grund && grund.klasse) || "")), linie: (d) => gitKennung(`HEAD:${d}`) || null })) // prettier-ignore
+            console.log(`[tür] KALTE FRACHT FÄLLT: ${x.datei} ${String(x.blob).slice(0, 8)} von ${x.autor} — ${x.warum}`);
         const z = ladeBuchen(boot.ladeBuch, grund);
         // die Uhr der Treppe läuft ab hier (`treppeSchritt`) — vor der Zeile, damit der Schein sie mit ihr trägt
         Object.assign(treppe, { ab: Date.now(), nav: !nav, frist: treppeFrist(treppe.dauern) });
@@ -4489,6 +4504,35 @@ async function starte() {
         weltTraegt.clear();
         for (const [d, t] of s.traegt) weltTraegt.set(d, t);
     };
+    // DER KALTE TAUSCH (werk29, `kaltFrachtSetzen`): ein Tausch aus dem Baum, der nicht heiß geht (die Seite sagt `neuLaden`, sie lud sich im
+    // Akt selbst, oder das Buch ist die Naht des Tauschs), lädt die Welt EINMAL mit GENAU seinen Texten — die Fracht des Seiten-Servers —,
+    // nennt sich als Ladung mit Grund und liest danach an der Adresse der Seite, welchen Blob sie trägt. Bis hier: „ein Blob aus dem Baum
+    // lädt die geteilte Welt nie neu“, oder die Seite lud sich selbst und kam mit der Linie an (Akt 2158). → die Antwort des Akts
+    const kaltTauschen = async ({ texte, akt, aus, grund, zurueck, t0, schritte }) => {
+        if (ECHT) return { fehler: `kalt: ${grund} — die Seite liest den save-server des Baums (--echt), die kalte Fracht reist dort nicht; probiere an einer Tür ohne --echt` }; // prettier-ignore
+        const linie = (d) => gitKennung(`HEAD:${d}`) || null;
+        const { gesetzt, geloest } = kaltFrachtSetzen(kaltFracht, texte, { autor: akt.autor, nr: akt.nr, baum: aus, grund, linie, blob: gitBlob });
+        // die Liste der Tausche trägt den Akt VOR dem Laden: die Geschichte sieht ihn als letzten Tausch je Datei und spielt nie einen älteren nach
+        const kopf = welt.kopf || gitKennung("HEAD");
+        const bauten = Object.entries(texte).map(([d, t]) => ({ datei: d, blob: gitBlob(d, t), fremd: gesetzt.includes(d), kalt: true }));
+        for (const x of bauten) {
+            weltTraegt.set(x.datei, texte[x.datei]);
+            tauschSeitLaden.push({ nr: akt.nr, autor: akt.autor, datei: x.datei, seit: Date.now(), kopf, blob: x.blob, amKopf: linie(x.datei), ...(x.fremd ? { fremd: { baum: aus }, kalt: grund } : {}) }); // prettier-ignore
+        }
+        const name = bauten.map((x) => `${x.datei} ${String(x.blob).slice(0, 8)}`).join(" · ");
+        console.log(`[tür] KALTER TAUSCH Akt ${akt.nr} (${akt.autor}${zurueck ? " · zurück" : ""}): ${grund} — die Welt lädt EINMAL mit ${name}${geloest.length ? ` · die Linie für ${geloest.join(", ")}` : ""}`); // prettier-ignore
+        await lade({ klasse: "kalt: Tausch ohne heißen Weg", text: `${grund} · ${name}`.slice(0, 280), autor: akt.autor });
+        if (schritte) schritte.push(["kalt laden", Date.now() - t0, null]);
+        await loopAus();
+        const ankunft = await ankunftLesen();
+        // DIE SEITE TRÄGT DIE BLOBS: je Datei, was die Seite an ihrer Adresse liest (dieselbe Quelle, aus der sie eben lud)
+        const lies = await page.evaluate(async (ds) => { const o = {}; for (const d of ds) { try { const r = await fetch(d, { cache: "no-store" }); o[d] = r.ok ? await r.text() : null; } catch { o[d] = null; } } return o; }, bauten.map((x) => x.datei)).catch(() => ({})); // prettier-ignore
+        const seite = Object.fromEntries(bauten.map((x) => [x.datei, typeof lies[x.datei] === "string" ? gitBlob(x.datei, lies[x.datei]) : null]));
+        const falsch = bauten.filter((x) => seite[x.datei] !== x.blob);
+        const o = { kern: bauten.map((x) => x.datei).join(" + "), kalt: grund, neuGeladen: true, neuLaden: `kalt: ${grund}`, zug: [], takte: 0, aus, zurueck: !!zurueck, bauten, seite, ankunft, schritte, stehtMs: Date.now() - t0 }; // prettier-ignore
+        if (falsch.length) o.fehler = `KALT: die neu geladene Seite liest ${falsch.map((x) => `${x.datei} als ${String(seite[x.datei]).slice(0, 8)}, der Tausch trug ${String(x.blob).slice(0, 8)}`).join(" · ")}`; // prettier-ignore
+        return o;
+    };
     // DIE GESCHICHTE NACH DEM LADEN (Teil 3; `lade` ruft sie nach dem Einrichten, z die Zeile der Ladung → `z.geschichte`)
     const geschichteSpielen = async (z) => {
         const G = geschichte.splice(0);
@@ -6237,7 +6281,11 @@ async function starte() {
                     const manifest0 = JSON.parse((b.texte && b.texte["cores.manifest.json"]) || traegt("cores.manifest.json"));
                     const zeileK = b.kern ? manifest0.find((c) => c.id === b.kern) : null;
                     if (b.zurueck && b.kern && !zeileK) return send({ kern: b.kern, fehler: `zurück: ${b.kern} ist kein Kern des Manifests` });
-                    const texte = b.zurueck ? Object.fromEntries((b.datei ? [b.datei, ...(Array.isArray(b.mit) ? b.mit : [])] : zeileK.scripts).map((d) => [d, amKopf(d)])) : b.texte; // prettier-ignore
+                    // DER RÜCKTAUSCH JE DATEI (werk29, `zurueckDateien`): eine Datei beim Namen nur sie, ein Kern nur die Dateien, deren letzter Tausch
+                    // DEINER ist — bis hier nahm ein Kern alle seine Dateien zurück, samt fremder Blobs (Akt 2153)
+                    const zd = b.zurueck ? zurueckDateien({ wort: b.datei || b.kern, zeile: b.datei ? null : zeileK, mit: Array.isArray(b.mit) ? b.mit : [], tausch: tauschSeitLaden, autor: akt.autor }) : null; // prettier-ignore
+                    if (zd && zd.fehler) return send({ kern: b.kern, fehler: zd.fehler });
+                    const texte = b.zurueck ? Object.fromEntries(zd.dateien.map((d) => [d, amKopf(d)])) : b.texte;
                     const manifest = b.zurueck ? manifest0 : JSON.parse(texte["cores.manifest.json"] || traegt("cores.manifest.json"));
                     const args = tauschArgs(texte, manifest);
                     if (!args.length) return send({ fehler: "tausch --aus: keine Datei im Akt", ms: Date.now() - t0 });
@@ -6255,31 +6303,44 @@ async function starte() {
                     const zug = [];
                     const getauscht = [];
                     let fehler = null;
+                    // KALT (werk29, `kaltTauschen`): das Buch ist die Naht des Tauschs (der Rufer sagt es, `kaltBuecher`), die Seite sagt
+                    // `neuLaden`, oder sie lud sich in diesem Akt selbst — dann lädt die Welt EINMAL mit genau den Texten des Akts
+                    let kalt = typeof b.kalt === "string" && b.kalt ? b.kalt : null;
                     try {
-                        for (const x of zugReihe(args, manifest, undefined, undefined, umzugStand((d) => texte[d], traegt))) {
-                            const o = await wache.rennen(lauf.wache, seitenTausch(x, hinText(x)));
+                        for (const x of kalt ? [] : zugReihe(args, manifest, undefined, undefined, umzugStand((d) => texte[d], traegt))) {
+                            const o = await wache.rennen(lauf.wache, seitenTausch(x, hinText(x))).catch((e) => ({ fehler: fehlerText(e).split("\n")[0] }));
                             schritt(`tausch ${x.kern || x.datei}`);
-                            if (o.fehler || o.ok.neuLaden) {
-                                fehler = `${x.kern || x.datei}: ${o.fehler || `tauscht nicht heiß (${o.ok.neuLaden}) — ein Blob aus dem Baum lädt die geteilte Welt nie neu`}`; // prettier-ignore
+                            if (akt.selbstGeladen || (o.ok && o.ok.neuLaden)) {
+                                kalt = akt.selbstGeladen ? `${x.kern || x.datei}: die Seite lud sich im Tausch selbst (${String(akt.selbstGeladen).slice(0, 160)})` : `${x.kern || x.datei}: ${o.ok.neuLaden}`; // prettier-ignore
+                                break;
+                            }
+                            if (o.fehler) {
+                                fehler = `${x.kern || x.datei}: ${o.fehler}`;
                                 break;
                             }
                             getauscht.push(x);
                             zug.push({ kern: x.kern || x.datei, ms: o.ok.ms, alt: o.ok.alt || [], ...(o.ok.wartet ? { wartet: o.ok.wartet } : {}), ...(o.ok.amOrt ? { amOrt: o.ok.amOrt } : {}), ...(o.ok.abgeleitet ? { abgeleitet: o.ok.abgeleitet } : {}) }); // prettier-ignore
                         }
-                        // ATOMAR JE KOPF: bricht ein Buch, tauschen die schon getauschten zurück auf den Stand davor (nie ein halber Kopf)
-                        if (fehler) {
+                        // ATOMAR JE KOPF: bricht ein Buch, tauschen die schon getauschten zurück auf den Stand davor (nie ein halber Kopf);
+                        // ein kalter Akt lädt ohnehin die ganze Seite mit allen seinen Texten — kein Rücktausch davor
+                        if (fehler && !kalt) {
                             for (const x of getauscht.reverse()) await seitenTausch(x, vorText[x.kern || x.datei]).catch(() => null);
                             schritt("zurück (atomar)");
                             return send({ kern: args.map((x) => x.kern || x.datei).join(" + "), fehler, zug, schritte, ms: Date.now() - t0 });
                         }
-                        const t = await page.evaluate(async () => ((window.__werkWurf = null), await __werkTakt(), window.__werkWurf));
-                        schritt("takt");
+                        const t = kalt ? null : await page.evaluate(async () => ((window.__werkWurf = null), await __werkTakt(), window.__werkWurf));
+                        if (!kalt) schritt("takt");
                         if (t) {
                             for (const x of getauscht.reverse()) await seitenTausch(x, vorText[x.kern || x.datei]).catch(() => null);
                             return send({ kern: args.map((x) => x.kern || x.datei).join(" + "), fehler: `der erste Takt nach dem Tausch warf: ${t} — zurück auf den Stand davor`, zug, schritte, ms: Date.now() - t0 }); // prettier-ignore
                         }
                     } finally {
-                        if (lebt) await page.evaluate(() => __loop(true)).catch(() => {});
+                        if (lebt && !kalt) await page.evaluate(() => __loop(true)).catch(() => {});
+                    }
+                    if (kalt) {
+                        const o = await kaltTauschen({ texte, akt, aus: (b.aus && b.aus.baum) || null, grund: kalt, zurueck: !!b.zurueck, t0, schritte }); // prettier-ignore
+                        await tauschMess.nach();
+                        return send(o);
                     }
                     // 2. DIE WACHE NACH DEM TAUSCH (`tauschPruefen`: die Naht je Buch, ein Wurf, die schwarze Mitte, die Bildzeit am Band) —
                     // fällt sie, tauscht DIESER Akt zurück, und die Liste der Tausche trägt ihn nie
@@ -6304,6 +6365,8 @@ async function starte() {
                             const fremd = !b.zurueck && blob !== kopfBlob;
                             tauschSeitLaden.push({ nr: akt.nr, autor: akt.autor, datei: d, seit: Date.now(), kopf, blob, amKopf: kopfBlob, ...(fremd ? { fremd: { baum: (b.aus && b.aus.baum) || null } } : {}) }); // prettier-ignore
                             bauten.push({ datei: d, blob, fremd });
+                            // der heiße Tausch einer Datei der kalten Fracht löst sie (die Seite trägt jetzt diesen Text; ein Laden spielt ihn als Geschichte)
+                            if (texte[d] !== undefined && kaltFracht.delete(d)) console.log(`[tür] KALTE FRACHT FÄLLT: ${d} — heiß getauscht in Akt ${akt.nr} (${akt.autor})`); // prettier-ignore
                         }
                     await tauschMess.nach();
                     return send({ zug, takte: 1, aus: (b.aus && b.aus.baum) || null, zurueck: !!b.zurueck, bauten, naht, bild, schritte, stehtMs: Date.now() - t0 }); // prettier-ignore
@@ -6455,7 +6518,7 @@ async function starte() {
                             // die Liste des Rücktauschs; nur ein Schnitt der Wache mitten im Tausch (der Stand ungewiss) lässt es darin
                             if (o.fehler || o.ok.neuLaden) hin.pop();
                             if (o.fehler) throw new Error(`Tausch ${x.kern || x.datei}: ${o.fehler}`);
-                            if (o.ok.neuLaden) throw new Error(`${x.kern || x.datei} tauscht nicht heiß (${o.ok.neuLaden}) — die Probe trägt nur heiß tauschbare Bücher`);
+                            if (o.ok.neuLaden) throw new Error(`${x.kern || x.datei} tauscht nicht heiß (${o.ok.neuLaden}) — die Probe trägt nur heiß tauschbare Bücher; der kalte Weg mit deinen Blobs: \`tausch <datei> --aus <baum>\` (die Welt lädt EINMAL mit genau ihnen, dann \`bild\`)`); // prettier-ignore
                             aus.tausch.push(`${x.kern || x.datei} ${o.ok.ms || ""}`.trim());
                             // ein Bauer der Welt (`stammTausch` → `amOrt`): die Welt kam am Ort neu an, der Zustand reiste — vorher ↔ nachher
                             // stehen in zwei Ankünften, das sagt die Antwort beim Namen (der Rücktausch kommt ebenso am Ort an)
@@ -7509,7 +7572,7 @@ async function starte() {
                         a.los(false);
                     }
                     if (tuerSchein) tuerSchein.ende(`Übergabe an den Prozess ${b.pid}`); // der Schein endet sauber, der Nachfolger schreibt ihn weiter
-                    const stand = { pid: process.pid, welt: { kopf: welt.kopf, ladeKopf: welt.ladeKopf, lebt: !!welt.lebt, geteilt: !!welt.geteilt }, weltTraegt: [...weltTraegt], tauschSeitLaden, tuer: SCHRITT_LIB.tuerGedaechtnis(tuer, speicher.orte, tuerWiederkehr), heilN: heil.n, ort: heil.ort || null, blick: heil.blick || null, ladungen: boot.ladungen, ladeBuch: boot.ladeBuch, schirmBuch: boot.schirmBuch, serieNeu: boot.serieNeu, abgewiesen: ab.map((a) => a.nr) }; // prettier-ignore
+                    const stand = { pid: process.pid, welt: { kopf: welt.kopf, ladeKopf: welt.ladeKopf, lebt: !!welt.lebt, geteilt: !!welt.geteilt }, weltTraegt: [...weltTraegt], kaltFracht: [...kaltFracht], tauschSeitLaden, tuer: SCHRITT_LIB.tuerGedaechtnis(tuer, speicher.orte, tuerWiederkehr), heilN: heil.n, ort: heil.ort || null, blick: heil.blick || null, ladungen: boot.ladungen, ladeBuch: boot.ladeBuch, schirmBuch: boot.schirmBuch, serieNeu: boot.serieNeu, abgewiesen: ab.map((a) => a.nr) }; // prettier-ignore
                     res.on("finish", () => {
                         seiten.close();
                         steuer.close();
@@ -7602,6 +7665,7 @@ async function starte() {
         Object.assign(welt, A.welt);
         for (const [k, v] of A.weltTraegt) weltTraegt.set(k, v);
         tauschSeitLaden.splice(0, tauschSeitLaden.length, ...A.tauschSeitLaden);
+        for (const [k, v] of A.kaltFracht || []) kaltFracht.set(k, v); // die kalte Fracht reist mit (werk29): der neue Server liefert sie weiter
         // DAS GEDÄCHTNIS IN EINEM GEFÄSS (werk10, schritt.cjs `tuerGedaechtnis`): Nummer, Autoren, IPERKA-Stände mit Blättern, Dauern, Orte,
         // Wiederkehren — dieselben Felder wie der Schein; die Tür vor werk10 reichte die Orte daneben (`speicherOrte`), ohne Wiederkehren
         const G = { orte: A.speicherOrte, ...A.tuer };
@@ -9480,7 +9544,7 @@ function seitenTeile(ref = "HEAD", text = null) {
     const kopf = a < 0 ? "" : q.slice(a, q.indexOf("\n    }", a));
     return [...kopf.matchAll(/\/(\^[^\n]+?\$)\/\.test\(/g)].map((m) => new RegExp(m[1]));
 }
-const KALT_WEG = "der kalte Weg: schiebe den Kopf auf welt — die Folge lädt die Seite neu — oder probiere an deiner eigenen Welt (`werkbank.cjs start --port <frei>`, `reload`)"; // prettier-ignore
+const KALT_WEG = "der kalte Weg mit deinen Blobs: `tausch <datei> --aus <baum>` — die Welt lädt EINMAL mit genau ihnen (die kalte Fracht der Tür), die Antwort nennt „kalt: Grund“, das Abnahme-Buch trägt den Beleg, danach `bild`"; // prettier-ignore
 // die Absage ist eine Zeile und Exit 1, nie ein ABSTURZ mit Stapel: die Welt blieb unberührt
 // — die EINE Art (scripts/lib/absage.cjs, werk 8): die kalte Absage ist ein Rufer derselben Absage wie jeder Bedienfehler, ohne Hilfe
 const kaltNein = (text) => {
@@ -11171,7 +11235,7 @@ function landeAbnahme(dateien, buch, jetzt, mutante = null, studio = null) {
             continue;
         }
         const feld = x.art === "heiss" ? "traegt" : "code";
-        const griff = x.art === "heiss" ? `\`werkbank probe ${x.d} -- bild <px py pz lx ly lz>\` (Tausch und Bild in einem Akt)` : "`werkbank blick` aus diesem Baum (der Leser eines Kopfs ohne Seitenbezug ist ein Akt der Tür mit seinem Code)"; // prettier-ignore
+        const griff = x.art === "heiss" ? `\`werkbank probe ${x.d} -- bild <px py pz lx ly lz>\` (Tausch und Bild in einem Akt; geht er nicht heiß: \`tausch ${x.d} --aus .\` lädt die Welt EINMAL mit deinem Blob, dann \`bild\`)` :"`werkbank blick` aus diesem Baum (der Leser eines Kopfs ohne Seitenbezug ist ein Akt der Tür mit seinem Code)"; // prettier-ignore
         const mit = buch.filter((z) => z[feld] && z[feld][x.d] !== undefined);
         // DAS BILD GILT FÜR DIE ÄNDERUNG, NIE FÜR DIE UMGESETZTE DATEI (werk 4; Koordinator 7.12.: vier Runden blick → lande, 7c06b52c ·
         // 78e33005 · 567968b2 · a7a10e3c — jede Landung eines anderen in derselben Datei gab dem rebasten Kopf einen neuen Blob): ein Kopf
@@ -14878,6 +14942,124 @@ function tauschAusBaum(baum, hier, da = fs.existsSync) {
     if (!da(path.join(p, ".git"))) throw new Absage(`tausch --aus: „${w}“ ist kein Baum (${p} trägt kein .git) — ein Name neben ${path.basename(hier)} oder ein Pfad`); // prettier-ignore
     return p;
 }
+// DIE KALTE FRACHT (werk29; Wort des Schöpfers: „was nicht heiß tauscht, ist eine fehlende Fähigkeit — bauen, nicht umgehen“, DENKWEISE
+// Satz 8: „nach einem SPRUNG … eines getauschten Buchs steht die Welt im ersten Bild so, wie sie dort kalt geladen stünde“). Bis hier
+// endete ein Tausch, der nicht heiß ging, auf drei Wegen falsch: `tausch --aus` sagte nein („ein Blob aus dem Baum lädt die geteilte Welt
+// nie neu“), die Seite lud sich mitten im Tausch selbst (8.12., Akte 2080 · 2125 · 2158 an der 4496: `_kernWeltAmOrt` → WELT-WECHSEL brach
+// → `location.reload`) und kam OHNE die Blobs des Tauschs an, oder die Probe sagte „getauscht nichts“ — fell2 (foundry-core.js, Kern mit
+// 22 Top-Level-Bindungen) konnte nie landen. Jetzt lädt ein Tausch, der nicht heiß geht, die Welt EINMAL kalt mit GENAU seinen Blobs: der
+// Seiten-Server der Tür liefert je Datei die Fracht statt der Linie (`kaltFrachtWandle`, der Haken `wandle` des EINEN Statik-Servers),
+// solange die Linie die Datei nicht bewegt; die Antwort nennt „kalt: Grund“, die Ladung steht im Buch der Ladungen, das Abnahme-Buch trägt
+// den Beleg wie nach jedem Tausch. Band: Vite HMR — ein Update ohne accept-Grenze lädt die Seite GANZ und mit dem neuen Stand („[vite]
+// page reload <datei>“); Unreal Live Coding — ein Patch, der Layouts ändert, verlangt den Neustart und sagt es beim Namen; Erlang/OTP —
+// Austausch je Modul, nie je Anwendung (darum `--zurueck` je DATEI, `zurueckDateien`). Die Fracht fällt beim Namen: mit einer Heilung
+// (ein fremder Blob kann der Täter sein, wie die Geschichte), sobald die Linie die Datei bewegt (die Linie gewinnt), mit dem heißen
+// Tausch oder dem Rücktausch derselben Datei.
+// → { gesetzt: [datei], geloest: [datei] } — je Text: trägt die Linie denselben Blob, löst er die Fracht, sonst setzt er sie
+function kaltFrachtSetzen(fracht, texte, { autor, nr, baum = null, grund, linie, blob, jetzt = Date.now() }) {
+    const gesetzt = [];
+    const geloest = [];
+    for (const [d, text] of Object.entries(texte || {})) {
+        const b = blob(d, text);
+        const l = linie(d) || null;
+        if (b && b === l) {
+            if (fracht.delete(d)) geloest.push(d);
+            continue;
+        }
+        fracht.set(d, { text, blob: b, amKopf: l, autor, nr, baum, grund, seit: jetzt });
+        gesetzt.push(d);
+    }
+    return { gesetzt, geloest };
+}
+// vor jedem Laden der Tür (`lade`): mit einer Heilung fällt die ganze Fracht, sonst jede Datei, die die Linie seit dem Tausch bewegte
+// → [{ datei, autor, blob, warum }]
+function kaltFrachtLaden(fracht, { heilung = false, linie }) {
+    const fiel = [];
+    for (const [d, e] of [...fracht]) {
+        const l = heilung ? null : linie(d) || null;
+        if (!heilung && l === e.amKopf) continue;
+        fracht.delete(d);
+        fiel.push({ datei: d, autor: e.autor, blob: e.blob, warum: heilung ? "die Heilung (ein fremder Blob kann der Täter sein)" : `die Linie trägt jetzt ${String(l || "keine Datei").slice(0, 8)}` }); // prettier-ignore
+    }
+    return fiel;
+}
+// der Haken des Seiten-Servers (`statikServer({ wandle })`): je Pfad die Fracht, solange die Linie die Datei nicht bewegte, sonst der Text
+// des Baums. `mutante` „ohne Fracht“: der Server liefert immer den Baum (der Selbsttest fällt an ihr)
+const kaltFrachtWandle = (fracht, linie, mutante = null) => (p, roh) => {
+    const e = mutante === "ohne Fracht" ? null : fracht.get(String(p).replace(/^\/+/, ""));
+    return e && (linie(String(p).replace(/^\/+/, "")) || null) === e.amKopf ? Buffer.from(e.text, "utf8") : roh;
+};
+// DER RÜCKTAUSCH JE DATEI (werk29; Akt 2153 an der 4496: `tausch phyto-wald.js --zurueck` nahm das ganze Buch phyto samt dem fremden
+// foundry-core.js von fell2 zurück): eine genannte Datei → nur sie (und ihre Mitreisenden); ein genannter Kern → nur seine Dateien, deren
+// letzter Tausch an der Welt DEINER ist (`traegtVon`) — jede andere Datei bleibt, wie die Welt sie trägt. `mutante` „je Buch“: der Kern
+// nimmt alle seine Dateien zurück → { dateien } | { fehler }
+function zurueckDateien({ wort, zeile = null, mit = [], tausch = [], autor, mutante = null }) {
+    if (!zeile || (wort !== zeile.id && zeile.scripts.includes(path.basename(String(wort))))) return { dateien: [String(wort).replace(/\\/g, "/"), ...mit] };
+    const meine = Object.keys(traegtVon(tausch, autor));
+    const d = mutante === "je Buch" ? zeile.scripts.slice() : zeile.scripts.filter((x) => meine.includes(x));
+    return d.length ? { dateien: d } : { fehler: `zurück: an ${zeile.id} trägt die Welt keinen Tausch von ${autor} — nichts zurückzunehmen (eine Datei beim Namen nimmt nur sie zurück)` }; // prettier-ignore
+}
+// DER BELEG EINES TAUSCHS (rein; das Abnahme-Buch, `landeAbnahme`): heiß oder kalt, dieselbe Zeile — `traegt` die Blobs der Antwort; kalt
+// trägt den Grund und die Blobs, die die neu geladene Seite an ihrer Adresse las (`seite`), und kein `lebt` (das Bild danach urteilt)
+function tauschBeleg(o, { zurueck = false, port, weltKopf, baum }) {
+    const traegt = Object.fromEntries((o.bauten || []).map((x) => [x.datei, x.blob]));
+    const naht = o.naht || [];
+    return { art: zurueck ? "zurueck" : "tausch", tuer: port, welt: weltKopf, aus: baum, traegt, ...(o.kalt ? { kalt: o.kalt, seite: o.seite || {} } : { lebt: naht.length > 0 && naht.every((u) => u.urteil === "zeichnet") }) }; // prettier-ignore
+}
+// DER SELBSTTEST DES KALTEN TAUSCHS (`tausch --aus --selbsttest`, ohne Welt, Millisekunden): der Seiten-Server der Tür liefert nach einem
+// kalten Tausch von foundry-core.js genau dessen Blob (über http, wie die Seite lädt), die Linie bewegt die Datei → die Linie gewinnt, die
+// Heilung nimmt alles; der Beleg steht im Abnahme-Buch und `lande` nimmt die Datei mit dem Bild danach; `--zurueck` einer Datei lässt jede
+// andere stehen
+async function kaltTauschSelbsttest(mutante = null) {
+    const f = [];
+    const WB = require("./lib/welt-boot.cjs");
+    const fracht = new Map();
+    const kopf = { "foundry-core.js": "a0", "phyto-wald.js": "w0" };
+    const linie = (d) => kopf[d] || null;
+    const blob = (d, t) => werkBlob(Buffer.from(t, "utf8"));
+    const neu = "var __foundryCore = 1;\nconst ZEHE = 2; // die Zehe neben der Haut\n";
+    const s = kaltFrachtSetzen(fracht, { "foundry-core.js": neu }, { autor: "fell2", nr: 2158, baum: "AnazhRealm-nerv", grund: "phyto: sein Zustand reist nicht", linie, blob }); // prettier-ignore
+    if (s.gesetzt.join() !== "foundry-core.js") f.push(`die Fracht: ${JSON.stringify(s)}`);
+    const server = WB.statikServer({ root, wandle: kaltFrachtWandle(fracht, linie, mutante) });
+    await server.lausche(0);
+    const hol = (p) => new Promise((ja) => http.get(`http://127.0.0.1:${server.address().port}/${p}`, (res) => { const t = []; res.on("data", (c) => t.push(c)); res.on("end", () => ja(Buffer.concat(t))); }).on("error", () => ja(Buffer.alloc(0)))); // prettier-ignore
+    try {
+        const b1 = werkBlob(await hol("foundry-core.js?v=1"));
+        if (b1 !== blob("foundry-core.js", neu)) f.push(`die Seite lädt foundry-core.js als ${b1.slice(0, 8)}, der Tausch trug ${blob("foundry-core.js", neu).slice(0, 8)}`); // prettier-ignore
+        const w = await hol("index.html");
+        if (!w.length || werkBlob(w) === b1) f.push("eine Datei ohne Fracht kommt nicht aus dem Baum");
+        kopf["foundry-core.js"] = "a1"; // die Linie landet einen anderen Blob: sie gewinnt, schon an der Adresse
+        if (werkBlob(await hol("foundry-core.js")) === blob("foundry-core.js", neu)) f.push("die Linie bewegte foundry-core.js, die Fracht liefert weiter");
+    } finally {
+        server.close();
+    }
+    const fiel = kaltFrachtLaden(fracht, { linie });
+    if (fiel.length !== 1 || !/die Linie trägt jetzt a1/.test(fiel[0].warum) || fracht.size) f.push(`das Laden nach der Linie: ${JSON.stringify(fiel)}`);
+    kaltFrachtSetzen(fracht, { "foundry-core.js": neu }, { autor: "fell2", nr: 2159, grund: "x", linie, blob });
+    if (kaltFrachtLaden(fracht, { heilung: true, linie }).length !== 1 || fracht.size) f.push("die Heilung ließ die Fracht stehen");
+    // derselbe Blob wie die Linie (der Rücktausch) löst die Fracht, setzt nichts
+    kaltFrachtSetzen(fracht, { "foundry-core.js": neu }, { autor: "fell2", nr: 2160, grund: "x", linie, blob });
+    kopf["foundry-core.js"] = blob("foundry-core.js", "alt\n");
+    const z = kaltFrachtSetzen(fracht, { "foundry-core.js": "alt\n" }, { autor: "fell2", nr: 2161, grund: "zurück", linie, blob });
+    if (z.geloest.join() !== "foundry-core.js" || z.gesetzt.length || fracht.size) f.push(`der Rücktausch löst die Fracht nicht: ${JSON.stringify(z)}`);
+    // der Beleg: kalt mit Grund und den Blobs der Seite; `lande` nimmt die Datei (heiß als Kern) mit dem Bild danach
+    const bn = blob("foundry-core.js", neu);
+    const zeile = tauschBeleg({ kalt: "phyto: sein Zustand reist nicht", bauten: [{ datei: "foundry-core.js", blob: bn, fremd: true }], seite: { "foundry-core.js": bn } }, { port: 4496, weltKopf: "k", baum: "AnazhRealm-nerv" }); // prettier-ignore
+    if (zeile.art !== "tausch" || zeile.traegt["foundry-core.js"] !== bn || !zeile.kalt || "lebt" in zeile) f.push(`der Beleg: ${JSON.stringify(zeile)}`);
+    const J = 1e12;
+    const buch = [{ um: J - 2e5, autor: "fell2", ...zeile }, { um: J - 1e5, autor: "fell2", art: "bild", traegt: { "foundry-core.js": bn }, bild: "b.png", abnahme: "b.abnahme.json" }]; // prettier-ignore
+    const wand = landeAbnahme([{ d: "foundry-core.js", blob: bn, art: "heiss" }], abnahmeBuchLesen("fell2", J, buch.map((x) => JSON.stringify(x)).join("\n")), J); // prettier-ignore
+    if (wand.length) f.push(`lande nimmt den kalten Tausch nicht: ${wand.join(" | ")}`);
+    // `--zurueck` je Datei: phyto-wald.js nimmt foundry-core.js von fell2 nie mit; der Kern beim Namen nur die eigenen Dateien
+    const Z = { id: "phyto", scripts: ["phyto-wald.js", "foundry-core.js", "phyto-core.js"] };
+    const T = [{ datei: "foundry-core.js", autor: "fell2", blob: "f2" }, { datei: "phyto-wald.js", autor: "fell1", blob: "w1" }];
+    const r1 = zurueckDateien({ wort: "phyto-wald.js", zeile: Z, tausch: T, autor: "fell1", mutante });
+    if (JSON.stringify(r1.dateien) !== '["phyto-wald.js"]') f.push(`zurück phyto-wald.js nimmt mit: ${JSON.stringify(r1)}`);
+    const r2 = zurueckDateien({ wort: "phyto", zeile: Z, tausch: T, autor: "fell1", mutante });
+    if (JSON.stringify(r2.dateien) !== '["phyto-wald.js"]') f.push(`zurück phyto (fell1) nimmt fremde Dateien mit: ${JSON.stringify(r2)}`);
+    if (!zurueckDateien({ wort: "phyto", zeile: Z, tausch: T, autor: "werk29", mutante }).fehler) f.push("zurück eines Kerns ohne eigenen Tausch nahm etwas zurück");
+    return f;
+}
 function tauschAusSelbsttest(mutante = null) {
     const f = [];
     const M = [{ id: "fachwerk", scripts: ["fachwerk-core.js"] }, { id: "gelaende", scripts: ["gelaende-core.js", "gelaende-fern.js"] }];
@@ -14938,10 +15120,15 @@ function tauschAusSelbsttest(mutante = null) {
 // dem Baum geht heiß in die Welt der Tür und bleibt; danach dasselbe im Studio dieses Baums (seine Tür 4470–4479, `studio … tausch`:
 // der Halter liest den Baum selbst), und das Abnahme-Buch trägt den Tausch — das Bild danach (`blick`, `bild`, `schau -- bild`) belegt
 // ihn für `lande` (`traegtVon`), aus dem laufenden Spiel statt aus der Probe
-async function tauschAus({ buch, zeile, akt0, weltKopf, mit = [] }) {
+async function tauschAus({ buch, zeile, akt0, weltKopf, mit = [], wort = null }) {
     const zurueck = hat("zurueck");
     if (zurueck && opt("--aus") != null) throw new Absage("tausch: --aus und --zurueck schließen einander aus");
-    const dateien = buch ? [buch, ...mit] : zeile.scripts;
+    // JE DATEI (werk29): eine Datei eines Kerns beim Namen reist allein (der Rest des Kerns bleibt, wie die Welt ihn trägt); der Kern beim
+    // Namen trägt seine Dateien — bis hier trug `tausch foundry-core.js --aus .` die ganze Zeile phyto aus dem Baum, samt fremder Fassungen
+    const datei = !buch && zeile && wort && wort !== zeile.id ? zeile.scripts.find((x) => x === path.basename(String(wort))) || null : null;
+    const dateien = buch ? [buch, ...mit] : datei ? [datei] : zeile.scripts;
+    // DIE NAHT DES TAUSCHS SELBST (`kaltBuecher`) geht nie heiß — der Rufer sagt es, die Tür lädt kalt mit der Fracht (`kaltTauschen`)
+    const kaltD = dateien.filter((d) => kaltBuecher().includes(d));
     const quelle = zurueck ? null : tauschAusBaum(opt("--aus"), root);
     const baum = quelle ? path.basename(quelle) : null;
     const texte = {};
@@ -14955,7 +15142,7 @@ async function tauschAus({ buch, zeile, akt0, weltKopf, mit = [] }) {
         const m = fs.readFileSync(path.join(quelle, "cores.manifest.json"), "utf8");
         if (werkBlob(Buffer.from(m, "utf8")) !== gitKennung(`${weltKopf}:cores.manifest.json`)) texte["cores.manifest.json"] = m; // prettier-ignore
     }
-    const was = `tausch ${buch || zeile.id} ${zurueck ? "--zurueck" : `--aus ${baum}`}`;
+    const was = `tausch ${buch || datei || zeile.id} ${zurueck ? "--zurueck" : `--aus ${baum}`}`;
     // der Reflex und das Delta der Strömung urteilen über DIESEN Baum (sein Feld ist der Baum des Rufers); aus einem fremden Baum schweigen sie
     const eigen = quelle === root;
     rufGlied("Texte");
@@ -14966,7 +15153,7 @@ async function tauschAus({ buch, zeile, akt0, weltKopf, mit = [] }) {
     const namen = dateien.map((d) => path.basename(d).replace(/\.js$/, ""));
     const leitern = eigen ? urteilLeitern(dateien.map((d) => ausDatei(path.join(root, d)))) : null;
     rufGlied("Diff und Leitern");
-    const last = { ...(buch ? { datei: buch, ...(mit.length ? { mit } : {}) } : { kern: zeile.id }), ...(zurueck ? { zurueck: true } : { texte, aus: { baum } }) };
+    const last = { ...(buch ? { datei: buch, ...(mit.length ? { mit } : {}) } : datei ? { kern: zeile.id, datei } : { kern: zeile.id }), ...(zurueck ? { zurueck: true } : { texte, aus: { baum } }), ...(kaltD.length ? { kalt: `${kaltD.join(", ")}: die Naht des Tauschs selbst (stamm/studio-bruecke.js stammTausch)` } : {}) }; // prettier-ignore
     const o = await unterStimme(was, () => rufe("/tausch", last), reflex, kann, namen, leitern).catch(async (e) => {
         if (reflex) await reflex.bericht;
         throw e;
@@ -14976,7 +15163,9 @@ async function tauschAus({ buch, zeile, akt0, weltKopf, mit = [] }) {
         process.exit(1);
     }
     const fremd = (o.bauten || []).filter((x) => x.fremd);
-    console.log(`TAUSCH ${zurueck ? "ZURÜCK auf den Kopf der Welt" : `AUS ${baum}`} an :${PORT}: ${(o.bauten || []).map((x) => `${x.datei} ${String(x.blob).slice(0, 8)}${x.fremd ? " (fremd)" : ""}`).join(" · ")} · ${(o.stehtMs / 1000).toFixed(1)} s`); // prettier-ignore
+    // KALT (werk29, `kaltTauschen`): der Grund, das EINE Laden mit den Blobs des Tauschs und was die neue Seite an ihrer Adresse liest
+    if (o.kalt) console.log(`TAUSCH KALT: ${o.kalt} — die Welt lud EINMAL neu mit genau diesen Blobs (die kalte Fracht der Tür); die Seite liest ${Object.entries(o.seite || {}).map(([d, b]) => `${d} ${String(b).slice(0, 8)}`).join(" · ") || "nichts"}${o.ankunft ? ` · Ankunft ${JSON.stringify(o.ankunft).slice(0, 160)}` : ""} — ein \`bild\` belegt sie für \`lande\``); // prettier-ignore
+    console.log(`TAUSCH ${o.kalt ? "KALT " : "HEISS "}${zurueck ? "ZURÜCK auf den Kopf der Welt" : `AUS ${baum}`} an :${PORT}:${(o.bauten || []).map((x) => `${x.datei} ${String(x.blob).slice(0, 8)}${x.fremd ? " (fremd)" : ""}`).join(" · ")} · ${(o.stehtMs / 1000).toFixed(1)} s`); // prettier-ignore
     if (o.schritte) console.log(`  SCHRITTE ${o.schritte.map(schrittText).join(" · ")}`);
     const naht = o.naht || [];
     console.log(`  NAHT ${naht.length ? naht.map((u) => `${u.was || "?"}: ${u.urteil}${u.bilder != null ? ` (${u.rufe}/${u.bilder} Bilder mit Rufen, Boden ${u.bodenVor} → ${u.boden})` : u.grund ? ` (${u.grund})` : ""}`).join(" · ") : "ohne Urteil (die Welt zeichnete in der Frist kein Bild)"}`); // prettier-ignore
@@ -15001,9 +15190,11 @@ async function tauschAus({ buch, zeile, akt0, weltKopf, mit = [] }) {
     // DER BELEG IM ABNAHME-BUCH: der Tausch selbst (ohne Bild — `lande` will das Bild danach, `blick`/`bild`/`schau -- bild`)
     {
         // die Kennung der getauschten Änderung (werk 5) trägt den Tausch über ein Umsetzen auf eine weitergelaufene Linie
-        const traegt = Object.fromEntries((o.bauten || []).map((x) => [x.datei, x.blob]));
-        // `lebt` (werk20): lebte das Bild nach dem Tausch — jede Naht sagt „zeichnet“ (stamm/studio-bruecke.js), sonst nein
-        abnahmeBuchen({ art: zurueck ? "zurueck" : "tausch", tuer: PORT, welt: weltKopf, aus: baum, traegt, lebt: naht.length > 0 && naht.every((u) => u.urteil === "zeichnet"), ...(!zurueck && { patch: abnahmePatchGetauscht(traegt, weltKopf) }) }); // prettier-ignore
+        // `lebt` (werk20): lebte das Bild nach dem Tausch — jede Naht sagt „zeichnet“ (stamm/studio-bruecke.js), sonst nein; kalt (werk29)
+        // trägt die Zeile den Grund und die Blobs der neuen Seite, das Bild danach urteilt (`tauschBeleg`)
+        const z = tauschBeleg(o, { zurueck, port: PORT, weltKopf, baum });
+        abnahmeBuchen({ ...z, ...(!zurueck && { patch: abnahmePatchGetauscht(z.traegt, weltKopf) }) });
+        if (o.kalt) console.log(`  ABNAHME-BUCH: kalter Tausch ${Object.entries(z.traegt).map(([d, b]) => `${d} ${String(b).slice(0, 8)}`).join(", ")} — \`lande\` nimmt ihn mit dem Bild danach`); // prettier-ignore
     }
     if (naht.some((u) => u.urteil === "HALB")) process.exitCode = 1;
 }
@@ -19877,10 +20068,11 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // DER EIGENE BLOB, DER LEBT (`tausch --aus --selbsttest`, ohne Welt): die Griffe der Texte, der lebende fremde Blob je Datei über
         // einen Tag (laden, Tausch aus dem Baum, fremde Probe, Rücktausch, Folge), die Zeile der Tür, der Beleg des Bilds, der Baum der Quelle
         if (process.argv.includes("--aus")) {
-            const f = tauschAusSelbsttest();
+            const f = [...tauschAusSelbsttest(), ...(await kaltTauschSelbsttest()).map((x) => "KALT: " + x)];
+            for (const m of ["ohne Fracht", "je Buch"]) if (!(await kaltTauschSelbsttest(m)).length) f.push(`die Mutante „${m}“ bleibt grün — der Fall misst nichts`); // prettier-ignore
             if (!tauschAusSelbsttest("bleibt").length) f.push("die Mutante „bleibt“ (ein fremder Blob überlebt jeden späteren Tausch) bleibt grün — der Fall misst nichts"); // prettier-ignore
             if (!tauschAusSelbsttest("landet nie").length) f.push("die Mutante „landet nie“ (ein gelandeter Blob bleibt fremd) bleibt grün — der Fall misst nichts"); // prettier-ignore
-            selbsttestEnde(f, "tausch --aus: je Datei lebt der fremde Blob genau bis zum nächsten Tausch derselben Datei (Rücktausch, Folge, fremde Probe), ein Laden spielt ihn wieder ein (die Geschichte der Tür); Wurf, Naht HALB, schwarze Mitte und Bildzeit über dem Band tauschen zurück; die Tür nennt ihn mit Autor, Baum und Alter; der Beleg des Bilds trägt nur, was die Welt von diesem Autor zuletzt trägt; die Griffe der Texte sind dieselben wie die der Probe");
+            selbsttestEnde(f, "tausch --aus: je Datei lebt der fremde Blob genau bis zum nächsten Tausch derselben Datei (Rücktausch, Folge, fremde Probe), ein Laden spielt ihn wieder ein (die Geschichte der Tür); Wurf, Naht HALB, schwarze Mitte und Bildzeit über dem Band tauschen zurück; die Tür nennt ihn mit Autor, Baum und Alter; der Beleg des Bilds trägt nur, was die Welt von diesem Autor zuletzt trägt; die Griffe der Texte sind dieselben wie die der Probe; KALT: der Seiten-Server liefert nach einem kalten Tausch von foundry-core.js genau dessen Blob, die Linie gewinnt, sobald sie die Datei bewegt, die Heilung nimmt die Fracht, der Beleg steht im Abnahme-Buch und `lande` nimmt ihn mit dem Bild danach, `--zurueck` einer Datei lässt jede andere stehen (Mutanten „ohne Fracht“ und „je Buch“ fallen)"); // prettier-ignore
             process.exit(0);
         }
         // DAS RAUSCHBAND DES ZEUGEN (`tausch --rausch --selbsttest`, werk25): die gespielten Reihen vom 7.12. an 4496
@@ -20023,7 +20215,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // ein Buch der Wurzel (kein Kern des Manifests) prüft die Seite selbst an ihren Skripten (stammTausch)
         const buch = !zeile && (STAMM_BUCH.test(wb) || /^[\w-]+\.js$/.test(wb) || seitenTeile().some((re) => re.test(wb))) ? wb : null;
         if (!zeile && !buch) throw new Absage(`tausch: „${w}" ist weder ein Kern des Manifests (cores.manifest.json) noch ein Buch des Stamms`);
-        if (buch && kaltBuecher().includes(buch)) kaltNein(`tausch: ${buch} tauscht nur kalt (die Naht des Tauschs selbst, stamm/studio-bruecke.js stammTausch) — keine Tür genommen; ${KALT_WEG}`); // prettier-ignore
+        if (buch && kaltBuecher().includes(buch) && opt("--aus") == null && !hat("zurueck")) kaltNein(`tausch: ${buch} tauscht nur kalt (die Naht des Tauschs selbst, stamm/studio-bruecke.js stammTausch) — keine Tür genommen; ${KALT_WEG}`); // prettier-ignore
         // DER TAUSCH TRÄGT NUR DEN KOPF DER WELT (koordinator 4.12.: WIP im Baum der Meister-Welt hielt die Folge viermal an einem Tag):
         // eine Datei dieses Baums, die vom Kopf der Welt abweicht, geht als PROBE in die Welt (Inhalt im Akt, der Kopf kommt zurück)
         const akt0 = await rufe("/akt").catch(() => ({}));
@@ -20036,7 +20228,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         const mit = a.slice(1).map((x) => String(x).replace(/\\/g, "/"));
         const fremdMit = mit.filter((x) => !(STAMM_BUCH.test(x) || /^[\w-]+\.js$/.test(x) || seitenTeile().some((re) => re.test(x))));
         if (mit.length && (!buch || fremdMit.length)) throw new Absage(`tausch: mehrere Griffe nur als Bücher des Stamms — ${!buch ? `„${w}“ ist ein Kern` : fremdMit.join(", ")}`); // prettier-ignore
-        if (opt("--aus") != null || hat("zurueck")) return void (await tauschAus({ buch, zeile, akt0, weltKopf, mit }));
+        if (opt("--aus") != null || hat("zurueck")) return void (await tauschAus({ buch, zeile, akt0, weltKopf, mit, wort: wb }));
         const ab = (buch ? [buch] : zeile.scripts).filter((d) => gitRuf("hash-object", "--", d).stdout.trim() !== gitKennung(`${weltKopf}:${d}`)); // prettier-ignore
         if (ab.length)
             throw new Absage(`tausch: ${ab.join(", ")} weicht vom Kopf der Welt ${weltKopf.slice(0, 8)} ab — ohne Angabe tauscht die Welt nur ihren Kopf; dein Stand geht heiß und BLEIBT mit \`werkbank tausch ${w} --aus .\` (zurück: \`--zurueck\`), oder hin und zurück als Probe: \`werkbank probe ${ab.join(" ")}\` (die Antwort trägt Strom, Glieder und Maße vorher → nachher; ein Bild: \`-- bild …\`)`); // prettier-ignore
