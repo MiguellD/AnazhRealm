@@ -428,7 +428,8 @@ function selbsttest() {
     // H9 — der Täter am Gesetz (Faden-Scope, three r184): ein Licht neben der Sonne (das Haupt der Matrix-Antike) und eine
     // Belichtung neben der des Gesetzes brechen laut beim Namen; dasselbe Bild zeichnet jedes Mesh nach dem Recht der Welt (die
     // Scheibe und die Glut werfen nicht, die Scheibe zeichnet in EINEM Zug, der opake Lack wirft) — den sauberen Fall zeichnen
-    // garage und schmiede im Gang
+    // garage und schmiede im Gang. Die gespielte Bühne trägt die Gestalt einer Bühne DIESES Texts (`gesetz`, wie `buehne` sie setzt):
+    // ohne sie hielt das Gesetz sie für das Licht eines anderen Texts (studio2 7.12.), und der Täter kam nie an die Wand
     const { THREE: T, __weltLicht: L } = fadenScope(["foundry-core.js", "welt-licht.js"]);
     const werfer = (m) => Object.assign(new T.Mesh(new T.BufferGeometry(), m), { castShadow: true });
     const glut = new T.MeshStandardMaterial();
@@ -436,7 +437,7 @@ function selbsttest() {
     const [scheibe, licht, lack] = [werfer(new T.MeshStandardMaterial({ transparent: true, opacity: 0.42, side: T.DoubleSide })), werfer(glut), werfer(new T.MeshStandardMaterial())];
     let h9 = "";
     try {
-        L.buehneZeichnet({ sonne: 0, belichtung: 1 }, new T.Scene().add(new T.PointLight(), scheibe, licht, lack), {});
+        L.buehneZeichnet({ gesetz: L.buehne, sonne: 0, belichtung: 1 }, new T.Scene().add(new T.PointLight(), scheibe, licht, lack), {});
     } catch (e) {
         h9 = e.message;
     }
