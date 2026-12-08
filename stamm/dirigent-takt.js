@@ -3588,15 +3588,9 @@ class AnazhRealm_dirigent_takt {
             if (_lu.uLodAuge && this.state.camera) _lu.uLodAuge.value.copy(this._lodAuge());
             if (_lu.uLodPerf) _lu.uLodPerf.value = this._ankunftsFerne();
             if (_lu.uLodTakt) _lu.uLodTakt.value = this.state.weltTakt; // die Welt-Uhr des Eintritts (`aEin`)
-            // W5.4 (Schritt 3) — die Band-Zahlen spiegeln LIVE die EINE Quelle LOD_DISTANCES
-            // (der Studio-Ingest mutiert sie → die Foundry-Maske folgt ohne Material-Rebuild).
-            const _D = AnazhRealm.LOD_DISTANCES;
-            if (_D && _lu.uLodD0) {
-                if (Number.isFinite(_D.thresh01)) _lu.uLodD0.value = _D.thresh01;
-                if (Number.isFinite(_D.thresh12)) _lu.uLodD1.value = _D.thresh12;
-                if (Number.isFinite(_D.fade)) _lu.uLodFade.value = _D.fade;
-                if (Number.isFinite(_D.fade0)) _lu.uLodFade0.value = _D.fade0;
-            }
+            // W5.4 (Schritt 3) — die Band-Zahlen spiegeln LIVE die EINE Quelle LOD_DISTANCES (der Studio-Ingest mutiert sie → die
+            // Foundry-Maske folgt ohne Material-Rebuild), ihre Bänder zur Mitte geschlossen, sobald das Auge ruht (`_lodBandSpiegeln`)
+            this._lodBandSpiegeln(_lu);
         }
         // DER PEGEL DER GODRAYS (`_godrayTakt`): die Sonne der Welt an ihrem sichtbaren Körper
         if (this.state.godrayUniforms && this.state.sunMesh && this.state.camera) {

@@ -3355,6 +3355,60 @@ class AnazhRealm_vegetation_baum {
             K.wach.add(entry);
         }
     }
+
+    // DER SPIEGEL DER BÄNDER (baum1, Gesetz des Schöpfers 8.12.: „kein Zustand, der stehen bleiben kann“): je Bild aus `_loopRender`
+    // die Band-Zahlen, die jede Maske liest (uLodD0 · uLodD1 · uLodFade · uLodFade0) — die EINE Quelle LOD_DISTANCES, ihre Bänder
+    // zur Mitte geschlossen nach der Ruhe des Auges (`_lodBandRuhe`). Bis hier stand ein Baum, dessen Abstand im Band ruhte, für
+    // immer in zwei Stufen zugleich (OMEN, Markt von Daetert: die Eiche in 25 m mit f1 0,89 — 22 % ihrer L1 im Dither, ihre Karte
+    // deckte die Gestalt nicht, der Baum stand halb durchsichtig). Die Ruhe ist GESCHICHTE: die Welt-Zeit, zu der das Auge (oder
+    // Streck, Bänder) zuletzt wechselte; danach gilt wieder eine Funktion des Abstands. DER NERV DER ZELLE: wo die Zahlen gesetzt
+    // werden, prüft `_deckungVoll` am Gesetz, dass die zwei Stufen jedes Bands zusammen voll decken, und nach der Ruhe, dass keine
+    // Maske mehr überblendet — reißt eins, meldet `_bruchMelden` Band, Abstand und Deckung, einmal je Täter.
+    _lodBandSpiegeln(lu) {
+        const D = AnazhRealm.LOD_DISTANCES;
+        if (!D || !lu || !lu.uLodD0) return;
+        const R = AnazhRealm.LOD_RUHE;
+        const S =
+            this._lodRuheStand || (this._lodRuheStand = { x: NaN, y: 0, z: 0, perf: NaN, band: "", t: 0, cfg: "" });
+        const a = lu.uLodAuge ? lu.uLodAuge.value : null;
+        const t = Number.isFinite(this.state.spielZeit) ? this.state.spielZeit : 0;
+        const perf = lu.uLodPerf ? lu.uLodPerf.value : 1;
+        const band = D.thresh01 + "|" + D.thresh12 + "|" + D.fade + "|" + D.fade0;
+        const bewegt =
+            !a ||
+            !(Math.hypot(a.x - S.x, a.y - S.y, a.z - S.z) <= R.augeM) ||
+            perf !== S.perf ||
+            band !== S.band ||
+            t < S.t;
+        if (bewegt) {
+            if (a) [S.x, S.y, S.z] = [a.x, a.y, a.z];
+            [S.perf, S.band, S.t] = [perf, band, t];
+        }
+        const g = Math.max(0, 1 - (t - S.t) / R.s);
+        const c = AnazhRealm._lodBandRuhe(D, g, this._lodRuheCfg || (this._lodRuheCfg = {}));
+        lu.uLodD0.value = c.d0;
+        lu.uLodD1.value = c.d1;
+        lu.uLodFade.value = c.fade;
+        lu.uLodFade0.value = c.fade0;
+        // DER NERV: das Gesetz deckt jedes Band der Zahlen von jetzt (nur, wenn sie wechselten — O(1) im Stand)
+        const k = c.d0 + "|" + c.d1 + "|" + c.fade + "|" + c.fade0;
+        if (k !== S.cfg) {
+            S.cfg = k;
+            const pc = globalThis.__phytoCore;
+            const loch = pc && pc.lodCrossfadeMask ? AnazhRealm._deckungVoll(pc.lodCrossfadeMask, c, R.deckung) : null;
+            if (loch && S.loch !== loch.band)
+                this._bruchMelden(
+                    `ÜBERBLENDUNG OHNE DECKUNG (vegetation-baum): im Band ${loch.band} decken die zwei Stufen in ${loch.d.toFixed(2)} m nur ${(loch.deckung * 100).toFixed(1)} % (Soll ≥ ${((1 - R.deckung) * 100).toFixed(0)} %) · Täter: stamm/vegetation-baum.js (_lodBandSpiegeln) oder das Gesetz phyto-karte lodCrossfadeMask`
+                );
+            S.loch = loch ? loch.band : null;
+        }
+        if (t - S.t > R.s && (lu.uLodFade.value > R.restM || lu.uLodFade0.value > R.restM) && !S.haengt) {
+            S.haengt = true;
+            this._bruchMelden(
+                `ÜBERBLENDUNG HÄNGT (vegetation-baum): das Auge ruht ${(t - S.t).toFixed(2)} s (Soll ≤ ${R.s} s), die Masken überblenden noch über ${Math.max(lu.uLodFade.value, lu.uLodFade0.value).toFixed(2)} m · Täter: stamm/vegetation-baum.js (_lodBandRuhe schließt das Band nicht)`
+            );
+        } else if (t - S.t <= R.s) S.haengt = false;
+    }
 }
 _stammZonen(AnazhRealm, [AnazhRealm_vegetation_baum]);
 
@@ -3396,6 +3450,50 @@ AnazhRealm.BLATT_FARBE_OKTAVE_ZEIT = 0;
 // DER VERSATZ DES LAUBS (A3, `_laubVersatz`): die Deckung jeder Laub- und Nadel-Karte wandert je Frame im Quadrat ± so
 // viele Eingangs-Pixel — über die zeitliche Auflösung die Deckung eines Fußabdrucks von drei Pixeln.
 AnazhRealm.LAUB_VERSATZ = 1;
+
+// DIE RUHE DER ÜBERBLENDUNG (baum1, `_lodBandSpiegeln`): ruht das Auge (es wandert ≤ `augeM` m, Streck und Bänder stehen), schließt
+// jedes Band der Masken binnen `s` Sekunden zu seiner Mitte — kein Baum steht länger als `s` in zwei Stufen. `deckung`: die
+// Toleranz der Deckung zweier Stufen (1 − deckung), `restM` die Breite, ab der ein ruhendes Band als offen gilt (die Maske klemmt
+// ihre Breite bei 1 mm). Quelle: Unity Technologies 2024, LODGroup.crossFadeAnimationDuration — der Übergang zweier Stufen ist ein
+// Ereignis in der Zeit (SpeedTree-Blende ≤ 0,5 s), nie ein Ort, an dem das Auge im Mischbild stehen bleibt.
+AnazhRealm.LOD_RUHE = Object.freeze({ s: 0.5, augeM: 0.05, deckung: 0.02, restM: 0.001 });
+
+// Die Bänder nach der Ruhe (rein): jedes Band [d − F, d] schließt mit dem Gewicht g (1 offen · 0 geschlossen) zu seiner Mitte —
+// Breite F · g (nie unter `restM`, die Klemme der Maske), Ende d − F (1 − g)/2. Rückgabe { d0, d1, fade, fade0 } (in `out`).
+AnazhRealm._lodBandRuhe = function (D, g, out) {
+    const o = out || {};
+    const w = Math.max(0, Math.min(1, Number.isFinite(g) ? g : 1));
+    const min = AnazhRealm.LOD_RUHE.restM;
+    o.fade = Math.max(D.fade * w, Math.min(D.fade, min));
+    o.fade0 = Math.max(D.fade0 * w, Math.min(D.fade0, min));
+    o.d1 = D.thresh12 - (D.fade * (1 - w)) / 2;
+    o.d0 = D.thresh01 - (D.fade0 * (1 - w)) / 2;
+    return o;
+};
+
+// DECKEN DIE ZWEI STUFEN JEDES BANDS ZUSAMMEN VOLL? (rein, der Nerv von `_lodBandSpiegeln`): am Gesetz `gesetz`
+// (phyto-karte `lodCrossfadeMask`) je Band — L0 ↔ L1 im Laub und in der Rinde, L1 ↔ Karte — an drei Stellen des Bands und 16
+// Dither-Werten der Anteil, den die nahe ODER die ferne Stufe behält. null = jedes Band deckt ≥ 1 − tol, sonst das erste Loch
+// { band, d, deckung }.
+AnazhRealm._deckungVoll = function (gesetz, cfg, tol) {
+    const N = 16;
+    const baender = [
+        ["L0↔L1 Laub", cfg.d0 - cfg.fade0, cfg.fade0, 0, 1, true],
+        ["L0↔L1 Rinde", cfg.d0 - cfg.fade0, cfg.fade0, 0, 1, false],
+        ["L1↔Karte", cfg.d1 - cfg.fade, cfg.fade, 1, 2, true],
+    ];
+    for (const [band, d0, w, nah, fern, laub] of baender)
+        for (const u of [0.25, 0.5, 0.75]) {
+            const d = d0 + w * u;
+            let gedeckt = 0;
+            for (let k = 0; k < N; k++) {
+                const dh = (k + 0.5) / N;
+                if (gesetz(d, dh, cfg, nah, laub, d).keep || gesetz(d, dh, cfg, fern, laub, d).keep) gedeckt++;
+            }
+            if (gedeckt / N < 1 - tol) return { band, d, deckung: gedeckt / N };
+        }
+    return null;
+};
 
 // Krone als VOLUMEN: ein Cluster aus K Karten pro Foliage-Anchor, im Kronen-Volumen gejittert (ein
 // Teil zur Mitte gezogen) → geschlossene Krone. Eine card{cross} ist billig (8 Verts); LOD1/2 dünnen

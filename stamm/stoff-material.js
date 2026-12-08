@@ -1388,6 +1388,10 @@ class AnazhRealm_stoff_material {
                             // Art, fünf Vertex-Puffer (position · normal · uv · aKarte · instanceColor). Normal-Atlas (rg) →
                             // mat.normalNode (VIEW-space) an die EINE PBR-Lichtung.
                             try {
+                                // der Name des Stoffs ist das Label seiner Pipeline (`renderPipeline_<name>_<id>`): eine Absage
+                                // ihres Baus steht in der GPU-Wache als KARTE beim Namen (baum2: bis hier „MeshStandardNodeMaterial_244“
+                                // unter allen Stoffen — die Karte fehlte an jedem Gerät, ohne dass ihr Name fiel)
+                                mat.name = "karte";
                                 const _at = this._impostorAtlas();
                                 if (!this._impostorAtlasTexturen(_at))
                                     throw this._stoffBruch("die Karte: der Karten-Atlas fehlt beim Bau ihres Stoffs");
@@ -1423,10 +1427,18 @@ class AnazhRealm_stoff_material {
                                             .mul(_Ta.float(52.9829189))
                                     );
                                     this._karteNadel(_Ta); // die Reihen entstehen zusammen (Nadel, Jahr, Kahl)
+                                    // DIE SCHICHT IST EINE GANZE ZAHL (baum2): jede Probe des Atlas liest sie als `array_index`, und
+                                    // WGSL nimmt dort nur i32/u32. Die Wahl des Jahrs (`select`) wird ein Var vom Typ ihrer Zweige, und
+                                    // r184 reicht ihn ab dem zweiten Leser OHNE Wandlung (ConditionalNode `generate`: `if (nodeProperty
+                                    // !== undefined) return nodeProperty`, vendor/three.webgpu.min.js) — als f32 trug nur die ERSTE
+                                    // Probe `i32(nodeVar)`, das Programm der Karte übersetzte an keinem Gerät (OMEN: WGSL 599:14 „no
+                                    // matching call to textureSampleLevel“, 8 von 8 Karten-Pipelines ohne GPU-Pipeline), keine Karte
+                                    // zeichnete, jeder Baum im Band stand nur mit dem Anteil seiner L1 im Bild (die Eiche am Markt
+                                    // 22 %). Die Zweige sind ganze Zahlen: der Var IST i32, jeder Leser nimmt ihn, wie er steht.
                                     const _schicht = _Ta.select(
                                         _rauschJ.greaterThanEqual(this._karteJahrFarbe(_Ta).element(_voll.toInt()).w),
-                                        this._impostorAtlas().kahlU.element(_voll.toInt()),
-                                        this._impostorAtlas().vollU.element(_voll.toInt())
+                                        this._impostorAtlas().kahlU.element(_voll.toInt()).toInt(),
+                                        this._impostorAtlas().vollU.element(_voll.toInt()).toInt()
                                     );
                                     // ── Instanz-Dekodierung (die Instanz-Matrix, `_instanzMatrixNode`) ──
                                     // r184 setzt den positionNode VOR die Instanzierung (WGSL der Karte gelesen, K20 13.10.): dort
@@ -3838,6 +3850,16 @@ class AnazhRealm_stoff_material {
         const gen = (this._werkStoffGen = (this._werkStoffGen | 0) + 1);
         const reihe = [...(this._werkStoffe || [])];
         const Z = { stoffe: reihe.length, neu: 0, bruch: 0, fort: 0, scheiben: 0, maxMs: 0 };
+        // DIE KARTE BAUT IHR PROGRAMM NEU (baum2): ihr Stoff ist ein Werk-Stoff, dessen Bau Knoten nach dem Bau weiterschreiben
+        // (Licht des Laubs, Maske) — der Umzug der Plätze trug ihn nie, jeder Tausch dieses Buchs ließ die Karte im alten Programm
+        // (baum1, OMEN: Stoff 244 vor ↔ nach dem Tausch). Ihr EIN Weg ist der Faden ihrer Zelle (stoff-karte `_karteProgrammNeu`):
+        // ein Stoff aus dem Gesetz von jetzt an jedem Netz, das den alten trug, Bild und Wurf.
+        const kat = this._kartenAtlas;
+        const karte = kat && kat.mat && typeof this._karteProgrammNeu === "function" ? kat.mat : null;
+        if (karte) {
+            Z.karte = this._karteProgrammNeu(kat);
+            if (typeof this._karteNerv === "function") this._karteNerv(kat, "Tausch des Stoffs"); // das neue Programm im Maß des Atlas
+        }
         const SCHEIBE = AnazhRealm.STOFF_FADEN_SCHEIBE_MS;
         const scheibe = () => {
             if (gen !== this._werkStoffGen) return;
@@ -3845,7 +3867,7 @@ class AnazhRealm_stoff_material {
             while (reihe.length && performance.now() - t < SCHEIBE) {
                 const ref = reihe.shift();
                 const alt = ref.deref();
-                if (!alt || alt === st.voxelChunkMaterial) {
+                if (!alt || alt === st.voxelChunkMaterial || alt === karte) {
                     if (!alt) (this._werkStoffe.delete(ref), Z.fort++);
                     continue;
                 }
@@ -3871,7 +3893,7 @@ class AnazhRealm_stoff_material {
     }
 
     _werkStoffZeile(Z, offen, boden, ms) {
-        return `Boden neu an ${boden} Netzen · Werk-Stoffe ${Z.stoffe}: neu ${Z.neu} · Bruch ${Z.bruch} · gegangen ${Z.fort} · offen ${offen}${Z.ohne ? ` · ALT ohne Eingabe ${Z.ohne} (bis zu ihrem Neubau)` : ""}${ms != null ? ` · ${Math.round(ms)} ms` : ""} · ${Z.scheiben} Scheibe(n), größte ${Math.round(Z.maxMs)} ms`; // prettier-ignore
+        return `Boden neu an ${boden} Netzen · Werk-Stoffe ${Z.stoffe}: neu ${Z.neu}${Z.karte != null ? ` · Karte neu an ${Z.karte} Netzen` : ""} · Bruch ${Z.bruch} · gegangen ${Z.fort} · offen ${offen}${Z.ohne ? ` · ALT ohne Eingabe ${Z.ohne} (bis zu ihrem Neubau)` : ""}${ms != null ? ` · ${Math.round(ms)} ms` : ""} · ${Z.scheiben} Scheibe(n), größte ${Math.round(Z.maxMs)} ms`; // prettier-ignore
     }
 
     // EIN WERK-STOFF ZIEHT UM (`_werkStoffNeu`): der Bau aus seiner Eingabe ist frisch (die Gestalt des Werks fiel), seine Knoten treten
