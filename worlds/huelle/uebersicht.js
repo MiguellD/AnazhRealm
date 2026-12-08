@@ -173,7 +173,50 @@
         const titel = el("div", "u-m-titel", "MATRIX · STUDIO × FACH — auf studio() " + auf + " von " + studios.length + " · Fächer der Zeile (" + zeileF.map((f) => f.lab).join(" · ") + "): getragen " + zeileF.map((f) => T[f.id].traegt.length).join(" · ") + " von " + studios.length + ", mit Grund ohne " + ohne + ", fehlt " + fehlt + " · direkte Rufe an der Erklärung vorbei " + direkt + " · Eigenbau neben der Hülle " + zahl(eigenbau) + " Zeilen"); // prettier-ignore
         liste.parentNode.insertBefore(titel, liste);
         liste.parentNode.insertBefore(tafel, liste);
-        window.__matrix = { auf, von: studios.length, eigenbau, leser, direkt, tafel: T, fehlt, ohne };
+        const A = achsenBauen(studios, lesungen, T.achsen);
+        window.__matrix = { auf, von: studios.length, eigenbau, leser, direkt, tafel: T, fehlt, ohne, achsen: A };
+    }
+    // ── DIE TAFEL ACHSE × STUDIO (huelle12 8.12., `H.tafel` → achsen): je Gesetz-Achse (`H.ACHSEN`) und Studio „Hülle“ (ein Fach der
+    // Hülle trägt sie), „eigen“ (ein eigener Satz: ROT, sobald ein zweites Studio die Achse liest), „fehlt“ (gelesen ohne Regler) oder
+    // leer; die Kopfzeile nennt den Kern jedes Studios, der Fuß je Achse die Leser — eine Achse ohne Leser steht undefiniert
+    function achsenBauen(studios, lesungen, TA) {
+        const ids = studios.map((s) => s.id).filter((id) => lesungen[id] && lesungen[id].stand.studio === "huelle");
+        const tafel = el("table", "u-matrix");
+        const kopfZeile = el("tr");
+        kopfZeile.appendChild(el("th", "", "Achse"));
+        for (const id of ids) {
+            const th = el("th", "", id);
+            th.title = "Kern: " + (lesungen[id].kern || "keiner an der Erklärung");
+            kopfZeile.appendChild(th);
+        }
+        kopfZeile.appendChild(el("th", "", "Leser"));
+        tafel.appendChild(kopfZeile);
+        const kernZeile = el("tr");
+        kernZeile.appendChild(el("td", "u-m-name", "Kern"));
+        for (const id of ids) kernZeile.appendChild(el("td", "u-m-leer", (lesungen[id].kern || "·").replace(/Core$/, "")));
+        kernZeile.appendChild(el("td", "u-m-zahl", ""));
+        tafel.appendChild(kernZeile);
+        let [zwillinge, fehlt, undef] = [0, 0, []];
+        for (const a of H.ACHSEN) {
+            const z = TA[a.id];
+            const tr = el("tr");
+            tr.appendChild(el("td", "u-m-name", a.lab));
+            for (const id of ids) {
+                const s = lesungen[id].achsen[a.id];
+                const rot = (s === "eigen" && z.zwilling) || s === "liest";
+                tr.appendChild(el("td", "u-m-" + (s === "huelle" ? "huelle" : rot ? "eigen" : s === "eigen" ? "ohne" : "leer"), s === "huelle" ? "Hülle" : s === "liest" ? "fehlt" : s || "·"));
+            }
+            const n = el("td", z.undefiniert ? "u-m-eigen" : z.zwilling || z.fehlt.length ? "u-m-eigen" : "u-m-zahl", z.undefiniert ? "undefiniert" : String(z.leser));
+            tr.appendChild(n);
+            tafel.appendChild(tr);
+            if (z.zwilling) zwillinge++;
+            fehlt += z.fehlt.length;
+            if (z.undefiniert) undef.push(a.lab);
+        }
+        const titel = el("div", "u-m-titel", "TAFEL · ACHSE × STUDIO — Achsen " + H.ACHSEN.length + " · Zwillinge (≥ 2 Leser, ein eigener Satz) " + zwillinge + " · Leser ohne Regler " + fehlt + " · undefiniert " + (undef.join(" · ") || "keine")); // prettier-ignore
+        liste.parentNode.insertBefore(titel, liste);
+        liste.parentNode.insertBefore(tafel, liste);
+        return { zwillinge, fehlt, undefiniert: undef, je: TA };
     }
     async function male() {
         if (malt || !schmutz || !B.welt) return;

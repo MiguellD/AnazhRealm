@@ -88,21 +88,10 @@
         reglerArt = zeilen.length
             ? STUDIO.satz("art", { ort, zeilen, werte: W, sitzung: sitz, gruppen: true, ruheMs: 200, basis: () => BASIS, nachRuhe: bauen })
             : null;
+        // die Stufen der Art in der Reihe der Hülle (huelle12 8.12., `stufeFach`: dieselbe Reihe wie Tier, Mensch und Haus)
         const st = stufenDer(k);
         if (stufe == null || !st.includes(stufe)) stufe = st[0];
-        const leiste = document.getElementById("stufen");
-        leiste.textContent = "";
-        for (const s of st) {
-            const b = document.createElement("button");
-            b.textContent = "L" + s;
-            b.classList.toggle("active", s === stufe);
-            b.addEventListener("click", () => {
-                stufe = s;
-                leiste.querySelectorAll("button").forEach((x) => x.classList.toggle("active", x === b));
-                bauen();
-            });
-            leiste.appendChild(b);
-        }
+        STUDIO.stufen.stufen(st, stufe);
     }
     // DIE KOSTEN JE STUFE: das Werk der Welt in jeder Stufe (der Faden der Bühne, `B.werk`: Gestalt UND Stoff, wie die Welt sie
     // zeichnet, abseits der Szene) gegen die Budget-Zeile der Art; die Karten-Stufe zählt als ihr Achsen-Quad
@@ -164,6 +153,7 @@
         fov: 35,
         werk: () => ({ preset: art, seed: saat, ov: praegung() }),
         lod: () => stufe,
+        stufe: { ort: document.getElementById("stufen"), stufen: [0], bei: (w) => ((stufe = w), bauen()) },
         uhr: {
             ort: document.getElementById("reglerZeit"),
             werte: UHR_W,

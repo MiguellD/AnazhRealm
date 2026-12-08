@@ -3975,8 +3975,9 @@
         wahl.title = "ein anderes Studio";
         wahl.appendChild(Object.assign(el("option", "", o.studio || "Übersicht"), { value: "" }));
         wahl.onchange = () => wahl.value && (wurzel.location.href = wahl.value);
-        const [zeile, kosten, werkOrt] = [el("div", "h-oben-buehne"), el("span", "h-oben-kosten", ""), el("div", "h-oben-werk")];
-        for (const x of [heim, wahl, zeile, kosten, werkOrt]) z.appendChild(x);
+        // die Ansicht (`ansichtFach`: der Drehteller jedes Werks der Bühne) steht neben der Zeile — dieselbe in jedem Studio
+        const [zeile, ansichtOrt, kosten, werkOrt] = [el("div", "h-oben-buehne"), el("div", "h-oben-ansicht"), el("span", "h-oben-kosten", ""), el("div", "h-oben-werk")];
+        for (const x of [heim, wahl, zeile, ansichtOrt, kosten, werkOrt]) z.appendChild(x);
         o.buehne.leiste(zeile, o.beiWechsel);
         studios(o.buehne)
             .then((liste) => {
@@ -3995,6 +3996,7 @@
         return {
             el: z,
             werkOrt,
+            ansichtOrt: o.studio ? ansichtOrt : null,
             // die Kosten des Werks: Dreiecke gegen das Budget seiner Stufe (das Buch), der Neubau
             zahlen: (k) => {
                 const ueber = k.budget > 0 && k.tris - (k.frei || 0) > k.budget;
@@ -4070,6 +4072,26 @@
         { id: "referenz", lab: "Referenz", schluessel: "referenz" },
         { id: "stamm", lab: "Stamm-Buch", schluessel: "stamm" },
     ];
+    // DIE GESETZ-ACHSEN (huelle12 8.12., Schöpfer: „man erkennt welche gesetzgruppen nicht alle regler haben, undefinierten bereiche,
+    // die fehlenden änderungen und verknüpfung“): unter den Fächern liegen die Achsen, die mehrere Studios lesen — je Studio steht
+    // eine Achse „huelle“ (ein Fach der Hülle trägt sie: `fach` an der Erklärung), „eigen“ (ein eigener Satz oder Code der Seite: ein
+    // Zwilling, sobald ein zweites Studio sie liest), „liest“ (die Seite liest die Achse, aber kein Regler stellt sie: es fehlt)
+    // oder leer. Eine Achse ohne jeden Leser ist undefiniert und steht beim Namen. Band: SideFX Houdini Engine, Parameters — 14
+    // Kategorien, EIN Widget je Typ über alle Digital Assets: dieselbe Eigenschaft, dasselbe Bedienelement, in jedem Werkzeug.
+    // Der eigene Satz geht vor dem Fach: eine Seite, die beides trägt, hält den Zwilling.
+    const ACHSEN = [
+        { id: "explosion", lab: "Explosion", fach: /[{,\s]ansicht\s*:\s*\{[^]*?\bexplosion\s*:/, eigen: /\bid\s*:\s*["'](?:explode|exp)["']/ },
+        // jedes Werk der EINEN Bühne trägt den Drehteller der Hülle (`werk:` an der Erklärung, `ansichtFach`)
+        { id: "dreh", lab: "Drehteller", fach: /[{,\s](?:werk|ansicht)\s*:/, eigen: /\bid\s*:\s*["']dreh["']|applyAxisAngle\(\s*_schauY/ },
+        { id: "alter", lab: "Alter", fach: /[{,\s]alter\s*:\s*(?:\{|Object\.assign\()/, eigen: /\bid\s*:\s*["'](?:alter|age)["']/, liest: /\bparams\.age\b|\balterWerte\b/ },
+        { id: "gang", lab: "Gang · Tempo", fach: /[{,\s]gang\s*:\s*\{[^}]*?\bachse\s*:/, eigen: /\bid\s*:\s*["'](?:tempo|anim)["']/, liest: /\bwalkPhase\b|\bfahrSchritt\b|\bgangTakt\b/ },
+        { id: "pose", lab: "Pose · Gelenk", fach: /[{,\s]pose\s*:\s*(?:\{|leibSatz)/, eigen: /\bid\s*:\s*["']pose["']/, liest: /\bposeSetzen\(/ },
+        // die Wahl der Stufe (`stufeFach`: Auge · L0 · L1 …; ohne Reihe wählt die Bühne am Auge, `S.stufeAmAuge`) — eine eigene
+        // Reihe oder Sonde der Seite ist der Zwilling. Das Gesetz am Auge ist überall LOD_AUGE (foundry-core); `lod:` reicht nur die
+        // gewählte Stufe in den Ofen und ist kein Regler
+        { id: "stufe", lab: "Stufe (LOD)", fach: /[{,\s](?:stufe\s*:\s*\{\s*ort|werk\s*:)/, eigen: /\bBED_LOD\b|querySelectorAll\(\s*["']#stufen button|getElementById\(\s*["']stufen["']\s*\);\s*\n\s*leiste\.textContent/ },
+        { id: "verschleiss", lab: "Verschleiß · Patina", fach: /[{,\s]verschleiss\s*:\s*\{/, eigen: /\bid\s*:\s*["'](?:verschleiss|patina|rost)["']/, liest: /\b(?:patina|verschleiss|rost)\w*\s*[=(]/ },
+    ];
     // DIE REGIONEN DER WELT: der Plan eines Orts trägt `region` (fachwerk REGION_HIST — ihre Bauweisen lösen sich in Zeitbändern ab,
     // der Verkehr wählt in ihr den Wagen, vehicle `wagenFuer(…, region)`), dieselbe Tafel liest die Hülle; ohne sie bricht das Fach laut
     function regionenDerWelt() {
@@ -4135,6 +4157,92 @@
             },
         };
     }
+    // DAS FACH ANSICHT (huelle12 8.12., Schöpfer: „die selben regler, wurden um die fehlenden ergänzt, werden zusammengeführt“):
+    // Explosion und Drehteller als EIN Satz der Hülle — bis hier trug die Garage beide als eigene Zeilen (Explosion 0..1, Drehteller
+    // 20°/s), das Fachwerk die Explosion als zweiten Satz (0..100), Tier und Mensch den Drehteller als eigenen Code im Showcase
+    // (0,8 U/min); vier Studios, drei Formate, zwei Tempi. Band: SideFX Houdini Engine, Parameters — 14 Kategorien, EIN Widget je Typ
+    // über alle Digital Assets; das Tempo three.js OrbitControls `autoRotateSpeed` 2,0 = 30 s je Umlauf bei 60 fps (12°/s).
+    //   a = { ort (Vorgabe: die Kopfzeile des Studios), werte (das Objekt der Seite: explosion 0..1, dreh 0/1), explosion(v) → die
+    //   Seite legt ihre Baugruppen aus (ohne: kein Explosions-Regler), dreh(an) (ein eigener Zeichner dreht selbst; auf der EINEN
+    //   Bühne dreht die Hülle die Kamera um das Werk) } → { regler, werte, drehRad, dreht() }
+    const DREH_RAD_S = (12 * Math.PI) / 180;
+    function ansichtFach(a, ort) {
+        const w = a.werte || {};
+        if (w.explosion == null) w.explosion = 0;
+        if (w.dreh == null) w.dreh = 0;
+        const zeilen = [];
+        if (a.explosion) zeilen.push({ id: "explosion", lab: "Explosion", min: 0, max: 1, step: 0.01, def: 0, grp: "ANSICHT", law: "0 zu · 1 ganz: jede Baugruppe gleitet ihre Achse entlang aus dem Werk" });
+        zeilen.push({ id: "dreh", lab: "Drehteller", min: 0, max: 1, step: 1, def: 0, grp: "ANSICHT", law: "12°/s um die Hochachse (30 s je Umlauf)" });
+        const r = regler(ort, zeilen, {
+            werte: w,
+            ruheMs: 0,
+            zuruecksetzen: false,
+            gruppen: false,
+            gesetze: false,
+            leeren: a.leeren,
+            format: (z, v) => (z.id === "explosion" ? Math.round(v * 100) + " %" : v ? "an" : "aus"),
+            bei: (k, v) => (k === "explosion" ? a.explosion(v) : a.dreh && a.dreh(!!v)),
+        });
+        return { regler: r, werte: w, drehRad: DREH_RAD_S, dreht: () => !!w.dreh };
+    }
+    // DAS FACH ALTER (huelle12 8.12.): das Alter eines Leibs als EIN Regler der Hülle in JAHREN — bis hier trug das Tier einen eigenen
+    // Satz (Jahre bis zum Alttier, tetrapoda JUNG_GESTALT), der Mensch die Zeile `age` 0..1 unter seinen Körper-Reglern (18–80 Jahre).
+    // Die Achse bleibt die des Kerns (`achse` in `werte`, seine Einheit), die Hülle zeigt sie in Jahren (`jahre(v)`).
+    //   a = { ort, werte, achse, min, max, step, def, jahre(v) → Jahre, law, sitzung, ruheMs, nachRuhe } → { regler, stand() }
+    function alterFach(a) {
+        if (!a || !a.ort || !a.werte || !a.achse || typeof a.jahre !== "function") throw new Error("DIE ERKLÄRUNG: alter braucht { ort, werte, achse, jahre(v) }");
+        const j = (v) => {
+            const x = a.jahre(v);
+            return (x < 2 ? x.toFixed(1).replace(".", ",") : String(Math.round(x))) + " Jahre";
+        };
+        const def = a.def == null ? a.werte[a.achse] : a.def;
+        const zeile = { id: a.achse, lab: "Alter", min: a.min, max: a.max, step: a.step || 0.01, def, grp: "ALTER", law: a.law || "das Alter des Leibs" };
+        const r = regler(a.ort, [zeile], { werte: a.werte, sitzung: a.sitzung, ruheMs: a.ruheMs == null ? 150 : a.ruheMs, zuruecksetzen: false, gruppen: false, format: (z, v) => j(v), bei: a.bei, nachRuhe: a.nachRuhe });
+        return { regler: r, stand: () => a.werte[a.achse] };
+    }
+    // DAS FACH GANG (huelle12 8.12.): das Tempo einer Bewegung als EIN Regler der Hülle — bis hier trug das Tier einen eigenen Satz
+    // (Tempo v̂, die Froude-Wurzel), die Garage einen Schalter der Fahrt (an/aus). Die Achse bleibt die des Werks (`achse` in `werte`),
+    // 0 heißt Stand; die Einheit nennt die Seite (`einheit(v)`).
+    //   a = { ort, werte, achse, min, max, step, def, einheit(v) → Text, law, bei, nachRuhe, ruheMs, leeren } → { regler, stand() }
+    function gangFach(a) {
+        if (!a || !a.ort || !a.werte || !a.achse || typeof a.einheit !== "function") throw new Error("DIE ERKLÄRUNG: gang braucht { ort, werte, achse, einheit(v) }");
+        const zeile = { id: a.achse, lab: "Gang", min: a.min, max: a.max, step: a.step || 0.05, def: a.def == null ? 0 : a.def, grp: "GANG", law: a.law || "das Tempo der Bewegung (0 = Stand)" };
+        const r = regler(a.ort, [zeile], { werte: a.werte, ruheMs: a.ruheMs == null ? 0 : a.ruheMs, zuruecksetzen: false, gruppen: false, leeren: a.leeren, format: (z, v) => (v > 0 ? a.einheit(v) : a.null || "Stand"), bei: a.bei, nachRuhe: a.nachRuhe });
+        return { regler: r, stand: () => a.werte[a.achse] };
+    }
+    // DAS FACH STUFE (huelle12 8.12.): die Wahl der Stufe eines Werks als EINE Knopfreihe der Hülle — Auge (die Stufe am Auge, das
+    // Gesetz LOD_AUGE der Welt) · L0 · L1 … Bis hier trugen Tier und Mensch je eine eigene Reihe (auto · L0 · L1), das Pflanzen-Labor
+    // eine je Art ohne Auge, das Fachwerk eine LOD-Sonde als Schieber (0..4). a = { ort, stufen [Zahlen], namen (je Stufe ihr Wort),
+    // auge (die Wahl „Auge“ steht), wahl (Start: "auto" oder eine Stufe), bei(wahl) } → { wahl(), stufen(liste, wahl?) baut die Reihe neu }
+    function stufeFach(a) {
+        if (!a || !a.ort || typeof a.bei !== "function") throw new Error("DIE ERKLÄRUNG: stufe braucht { ort, stufen, bei(wahl) }");
+        let wahl = a.wahl != null ? a.wahl : a.auge ? "auto" : (a.stufen || [0])[0];
+        const F = { wahl: () => wahl };
+        F.stufen = (liste, w) => {
+            a.stufen = liste;
+            if (w !== undefined) wahl = w;
+            if (wahl !== "auto" && !liste.includes(wahl)) wahl = a.auge ? "auto" : liste[0];
+            a.ort.textContent = "";
+            const reihe = el("div", "h-stufen");
+            const knopf = (w2, text) => {
+                const b = el("button", "h-knopf" + (w2 === wahl ? " an" : ""), text);
+                b.type = "button";
+                b.dataset.s = String(w2);
+                b.title = w2 === "auto" ? "die Stufe, die die Welt an diesem Auge wählt (LOD_AUGE)" : "die Stufe fest";
+                b.addEventListener("click", () => {
+                    wahl = w2;
+                    for (const x of reihe.children) x.classList.toggle("an", x === b);
+                    a.bei(w2);
+                });
+                reihe.appendChild(b);
+            };
+            if (a.auge) knopf("auto", "Auge");
+            for (const s of liste) knopf(s, a.namen && a.namen[s] != null ? a.namen[s] : "L" + s);
+            a.ort.appendChild(reihe);
+        };
+        F.stufen(a.stufen || [0]);
+        return F;
+    }
     // DIE SÄTZE DES FACHS REGLER (huelle4 7.12., Schöpfer: „welche regler nur in gewissen studios definiert … heben wir alle aufs
     // selbe niveau“): ein Studio trägt neben dem Satz seiner Parameter weitere BENANNTE Sätze — je Modus (Dorf, Explosion, Gang),
     // je Teil (Fels, Pose, Haar), je Bedienung (Tempo, Master, Ansicht). Band: SideFX Houdini `hou.folderType` — EINE
@@ -4154,9 +4262,17 @@
         if (o.parameter) {
             const opt = o.regler || {};
             if (!opt.ort) throw new Error("DIE ERKLÄRUNG: die Parameter brauchen ihren Ort (regler.ort)");
-            const achsen = [o.zeit && o.zeit.achse, o.uhr && o.uhr.achse];
+            const achsen = [o.zeit && o.zeit.achse, o.uhr && o.uhr.achse, o.alter && o.alter.achse, o.gang && o.gang.achse];
             S.regler = regler(opt.ort, o.parameter.filter((z) => !achsen.includes(z.id)), opt);
         }
+        // die Ansicht vor den Sätzen: ein Satz der Seite an demselben Ort (`leeren: false`) reiht sich darunter. Jedes Werk der EINEN
+        // Bühne trägt den Drehteller, ohne Wort der Erklärung (der Ort ist die Kopfzeile); ein eigener Zeichner nur, wenn er
+        // `ansicht` erklärt
+        const ansichtOrt = (o.ansicht && o.ansicht.ort) || (!o.buehne && S.kopf ? S.kopf.ansichtOrt : null);
+        if (o.ansicht || (!o.buehne && ansichtOrt)) S.ansicht = ansichtFach(Object.assign({ werte: S.ansicht && S.ansicht.werte }, o.ansicht), ansichtOrt);
+        if (o.alter) S.alter = alterFach(o.alter);
+        if (o.gang) S.gang = gangFach(o.gang);
+        if (o.stufe) S.stufen = stufeFach(Object.assign({ wahl: S.stufen ? S.stufen.wahl() : undefined }, o.stufe));
         S.saetze = {};
         for (const name in o.saetze || {}) S.saetze[name] = satzBauen(name, o.saetze[name]);
         S.satz = (name, s) => {
@@ -4206,7 +4322,11 @@
             else if (f.schluessel && new RegExp("[{,\\s]" + f.schluessel + "\\s*:").test(erk)) stand[f.id] = "huelle";
             else stand[f.id] = f.eigen && f.eigen.test(text) ? "eigen" : null;
         }
-        return { stand, grund, direkt, zeilen: text.split("\n").length };
+        // die Achsen (`ACHSEN`) und der Kern, den die Erklärung nennt (`kern:`)
+        const achsen = {};
+        for (const a of ACHSEN) achsen[a.id] = i < 0 ? null : a.eigen.test(text) ? "eigen" : a.fach.test(erk) ? "huelle" : a.liest && a.liest.test(text) ? "liest" : null;
+        const k = /[{,\s]kern\s*:\s*([\w$.]+)/.exec(erk);
+        return { stand, grund, direkt, achsen, kern: k ? k[1].replace(/^(?:window\.)?__/, "") : null, zeilen: text.split("\n").length };
     }
     // DIE TAFEL FACH × STUDIO (huelle11 8.12., Schöpfer 7.12. ≈ 22:20: „welche regler nur in gewissen studios definiert, für andere
     // bereiche noch nicht, heben wir alle aufs selbe niveau“; Band: SideFX Houdini Digital Assets — EINE Parameter-Schnittstelle je
@@ -4229,6 +4349,22 @@
                 else if (f.buehne) z.fehlt.push(id);
                 else z.frei.push(id);
             }
+        }
+        // DIE TAFEL ACHSE × STUDIO (huelle12): je Achse wer sie trägt (ein Fach der Hülle), wer einen eigenen Satz hält, wer sie ohne
+        // Regler liest; `zwilling` ist eine Achse mit ≥ 2 Lesern und einem eigenen Satz, `fehlt` ein Leser ohne Regler, `undefiniert`
+        // eine Achse ohne Leser. Die Zahl des Niveaus: Zwillinge + Fehlende = 0.
+        T.achsen = {};
+        for (const a of ACHSEN) {
+            const z = (T.achsen[a.id] = { lab: a.lab, traegt: [], eigen: [], fehlt: [], kerne: {} });
+            for (const id in lesungen) {
+                const s = lesungen[id].achsen && lesungen[id].achsen[a.id];
+                if (!s) continue;
+                (s === "huelle" ? z.traegt : s === "eigen" ? z.eigen : z.fehlt).push(id);
+                if (lesungen[id].kern) z.kerne[id] = lesungen[id].kern;
+            }
+            z.leser = z.traegt.length + z.eigen.length + z.fehlt.length;
+            z.zwilling = z.leser >= 2 && z.eigen.length > 0;
+            z.undefiniert = z.leser === 0;
         }
         return T;
     }
@@ -4266,6 +4402,7 @@
         const R = B.renderer;
         const K = (S.kamera = new T.PerspectiveCamera(o.fov || 35, wurzel.innerWidth / wurzel.innerHeight, 0.05, 600));
         const orbit = (S.kugel = kugel(K, R.domElement));
+        const OBEN = new T.Vector3(0, 1, 0);
         orbit.enableDamping = true;
         let [wach, poseAlt, t0, fertig] = [3, "", 0, null];
         S.wecke = () => (wach = 3);
@@ -4407,6 +4544,11 @@
             const dt = Math.min(0.1, (t - t0) / 1000 || 0);
             t0 = t;
             orbit.update();
+            // der Drehteller der Ansicht (`ansichtFach`): die Kamera kreist um das Ziel, die Hand nimmt sie jederzeit
+            if (S.ansicht && S.ansicht.dreht()) {
+                K.position.sub(orbit.target).applyAxisAngle(OBEN, dt * S.ansicht.drehRad).add(orbit.target);
+                K.lookAt(orbit.target);
+            }
             if (o.takt && o.takt(dt, S)) wach = Math.max(wach, 1);
             const p = K.matrixWorld.elements;
             const pose = p[12].toFixed(4) + p[13].toFixed(4) + p[14].toFixed(4) + p[0].toFixed(5) + p[5].toFixed(5) + p[10].toFixed(5);
@@ -4488,6 +4630,7 @@
         buehne: buehne,
         studio: studio,
         FAECHER: FAECHER,
+        ACHSEN: ACHSEN,
         erklaerungLesen: erklaerungLesen,
         tafel: tafel,
         heimat: heimat,

@@ -438,20 +438,22 @@ ergB.onclick=()=>{ergOn=!ergOn;ergB.classList.toggle('on',ergOn);
 // Generator schreibt P in place; ein Aufbau je Bild, ruheMs 0, die Dynamik-Regler wirken live ohne Neubau), Kultur und Epoche aus den
 // Bändern der Welt über der Ansicht (`#epocheOrt`: Isometrie, Seite und Explosion zeigen jede Zeit am selben Bau). Die Garage
 // zeichnet selbst auf der EINEN Bühne (`buehne`): Probefahrt, Türen und Explosion bauen im Haupt-Faden.
-const ANS={explode:0,anim:0,dreh:0};
+const ANS={explosion:0,anim:0,dreh:0};
 const STUDIO=AnazhHuelle.studio({welt:'garage',buehne:BUEHNE,kern:VC,parameter:PARAMS,
   regler:{ort:document.getElementById('sliders'),werte:P,ruheMs:0,sitzung:sitz,
     basis:()=>Object.assign({},VC.DEFAULT_P,VC.presetPatch(presetId)),
     bei:(id,v,pp)=>{if(!pp.dyn)[...pdiv.children].forEach(c=>c.classList.remove('on'));},
     nachRuhe:(ids,bau)=>{if(bau)rebuild();}},
-  // der Satz der Ansicht (huelle4 7.12.; derselbe Generator wie die Gesetz-Regler, ohne Sitzung: die Ansicht ist kein Bau)
-  saetze:{ansicht:{ort:document.getElementById('ansichtRegler'),zeilen:[
-    {id:'explode',lab:'Explosion',min:0,max:1,step:0.01,def:0,law:'gestaffelt: Haut hebt ab · Baukörper steigt · Räder gleiten aus — die Achsen zeigen die Herkunft'},
-    {id:'anim',lab:'Animation',min:0,max:1,step:1,def:0,law:'VC.fahrSchritt — Räder rollen, Federn arbeiten, Lenkung schlägt ein'},
-    {id:'dreh',lab:'Drehteller',min:0,max:1,step:1,def:0,law:'20°/s um die Hochachse über dem Zifferblatt'}],
-    werte:ANS,ruheMs:0,zuruecksetzen:false,gruppen:false,
-    bei:(id,v)=>{_wecke();if(id==='anim'&&mode!=='fahren')animSetzen(!!v);
-      if(id==='explode'&&v>0&&!explGezeigt){explGezeigt=true;Object.assign(show,{frame:true,pkg:true});applyVis();syncLayerButtons();}}}},
+  // die Ansicht ist das Fach der Hülle (huelle12 8.12., `ansicht`: Explosion und Drehteller wie im Fachwerk, Tier und Mensch —
+  // gefallen die eigenen Zeilen explode 0..1 und Drehteller 20°/s); die Explosion staffelt: Haut hebt ab · Baukörper steigt · Räder
+  // gleiten aus (ohne Sitzung: die Ansicht ist kein Bau)
+  ansicht:{ort:document.getElementById('ansichtRegler'),werte:ANS,dreh:()=>_wecke(),
+    explosion:v=>{_wecke();if(v>0&&!explGezeigt){explGezeigt=true;Object.assign(show,{frame:true,pkg:true});applyVis();syncLayerButtons();}}},
+  // der Gang der Probefahrt ist das Fach der Hülle (huelle12 8.12., `gangFach`: derselbe Regler wie das Tier — 0 Stand, sonst das
+  // Tempo × der Uhr; gefallen der Schalter Animation an/aus)
+  gang:{ort:document.getElementById('ansichtRegler'),leeren:false,werte:ANS,achse:'anim',min:0,max:2,step:0.05,def:0,einheit:v=>'× '+v.toFixed(2),
+    law:'VC.fahrSchritt — die Probefahrt im Tempo × der Uhr: Räder rollen, Federn arbeiten, Lenkung schlägt ein',
+    bei:()=>{_wecke();if(mode!=='fahren')animSetzen(ANS.anim>0);}},
   zeit:{ort:document.getElementById('epocheOrt'),achse:'epoche',jahr:[VC.EPOCHE_GESETZ[0].jahr,VC.EPOCHE_GESETZ[VC.EPOCHE_GESETZ.length-1].jahr,VC.EPOCHE_GESETZ[HEUTE_EPOCHE].jahr],
     bei:z=>sitz.schritt(()=>zeitSetzen(z)),etikett:z=>wagenDerZeit(z).stufe}});
 const regler=STUDIO.regler;
@@ -554,13 +556,13 @@ function animSchritt(dt,t){const z=t%7;inA.throttle=z<3?1:0;inA.brake=z>=3&&z<4.
   gSprung.rotation.z=carA.fNick;gSprung.rotation.x=carA.fWank;gSprung.position.y=carA.fHub;
   corners.forEach(cc=>{cc.wheelSpin.rotation.z=-carA.wheelAng;if(cc.front)cc.grp.rotation.y=carA.steer;});raederSetzen();}
 
-// Die Regler der Ansicht: der Satz `ansicht` der Erklärung (STUDIO.saetze.ansicht, Werte in ANS).
-const ansichtRegler=STUDIO.saetze.ansicht;
+// Die Regler der Ansicht: das Fach der Hülle (STUDIO.ansicht) und der Satz der Fahrt (STUDIO.saetze.fahrt), Werte in ANS.
+const ansichtRegler=STUDIO.ansicht.regler,fahrtRegler=STUDIO.gang.regler;let animT=0;
 let explGezeigt=false;   // die erste Explosion legt die Anatomie frei (Rahmen · Baukörper), danach gehören die Ebenen dem Schöpfer
-function ansichtLebt(){return ANS.anim||ANS.dreh||Math.abs(eZeig-ANS.explode)>1e-4;}
+function ansichtLebt(){return ANS.anim||ANS.dreh||Math.abs(eZeig-ANS.explosion)>1e-4;}
 function ansichtSchritt(dt,t){
-  if(Math.abs(eZeig-ANS.explode)>1e-4){eZeig+=(ANS.explode-eZeig)*(1-Math.exp(-dt*7));if(Math.abs(eZeig-ANS.explode)<2e-3)eZeig=ANS.explode;explosionAnwenden(eZeig);}
-  if(ANS.anim)animSchritt(dt,t);}
+  if(Math.abs(eZeig-ANS.explosion)>1e-4){eZeig+=(ANS.explosion-eZeig)*(1-Math.exp(-dt*7));if(Math.abs(eZeig-ANS.explosion)<2e-3)eZeig=ANS.explosion;explosionAnwenden(eZeig);}
+  if(ANS.anim){animT+=dt*ANS.anim;animSchritt(dt*ANS.anim,animT);}}
 
 // ════════════════════════════════════════════════════════════════════
 // FAHRMODELL — kinematisches Fahrradmodell (Sawicki/Monster, timestep-stabil):
@@ -751,8 +753,8 @@ addEventListener('keydown',e=>{keys[e.code]=true;
   if(map[e.code]==='cal')lehrenSetzen(!show.cal);
   else if(map[e.code]){show[map[e.code]]=!show[map[e.code]];applyVis();const i=order.indexOf(map[e.code]);ldiv.children[i].classList.toggle('on');}
   const pk={Digit8:'persp',Digit9:'iso',Digit0:'seite'}[e.code];if(pk)projSetzen(pk);
-  const ak={KeyX:'explode',KeyN:'anim',KeyT:'dreh'}[e.code];   // X Explosion ganz/zu · N Animation · T Drehteller — über den Regler der Hülle
-  if(ak){const inp=ansichtRegler.eingabe(ak);if(inp.type==='checkbox')inp.click();else{inp.value=String(ANS.explode>0.5?0:1);inp.dispatchEvent(new Event('input',{bubbles:true}));}}
+  const ak={KeyX:'explosion',KeyN:'anim',KeyT:'dreh'}[e.code];   // X Explosion ganz/zu · N Animation · T Drehteller — über den Regler der Hülle
+  if(ak){const inp=(ak==='anim'?fahrtRegler:ansichtRegler).eingabe(ak);if(inp.type==='checkbox')inp.click();else{inp.value=String(ANS[ak]>0.5?0:1);inp.dispatchEvent(new Event('input',{bubbles:true}));}}
   if(e.code==='KeyP'){const names=Object.keys(VC.PRESETS);const cur=[...pdiv.children].findIndex(c=>c.classList.contains('on'));
     pdiv.children[(cur+1+names.length)%names.length].click();}
 });
@@ -766,11 +768,11 @@ const startB=document.getElementById('start'),pruefB=document.getElementById('pr
 // (Zug 2π je Bildhöhe, 5 % je Bild, Rad ×0,95 in 3,5–16 m, rechts schieben) — vendor/ trägt die Engine, kein Addon
 const oc={ziel:new THREE.Vector3(0,0.55,0),az:0,el:0,dist:1,vAz:0,vEl:0,zug:-1},_cr=new THREE.Vector3();
 {const d=cam.position.clone().sub(oc.ziel);oc.dist=d.length();oc.el=Math.asin(d.y/oc.dist);oc.az=Math.atan2(d.z,d.x);}
-// DIE ANSICHT AUF DER KUGEL: der Drehteller dreht az (20°/s); in Isometrie und Seite rastet die Kugel ohne Zug auf die nächste
+// DIE ANSICHT AUF DER KUGEL: der Drehteller der Hülle dreht az (`STUDIO.ansicht.drehRad`, 12°/s); in Isometrie und Seite rastet die Kugel ohne Zug auf die nächste
 // Achse (az0 + k·Schritt: Isometrie 90°, Seite 180°; el der Projektion); das Ziel hebt sich mit der Explosion, die orthografische Bildhöhe ist die der
 // Perspektive im Ziel und wächst mit ihr — die gehobene Haut bleibt im Bild.
 const _ziel=new THREE.Vector3();
-function werkOrbit(dt){dt=dt||0;if(ANS.dreh)oc.az+=0.349*dt;
+function werkOrbit(dt){dt=dt||0;if(ANS.dreh)oc.az+=STUDIO.ansicht.drehRad*dt;
   oc.az+=oc.vAz*0.05;oc.el=Math.max(-1.55,Math.min(1.55,oc.el+oc.vEl*0.05));oc.vAz*=0.95;oc.vEl*=0.95;
   const Q=PROJ[proj];
   if(Q.el!==undefined&&oc.zug<0){const k=1-Math.exp(-dt*9);oc.vAz*=0.5;oc.vEl*=0.5;

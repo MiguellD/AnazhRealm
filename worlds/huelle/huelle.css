@@ -136,6 +136,20 @@
     border-color: var(--h-akzent);
     color: var(--h-akzent);
 }
+/* die Stufe eines Werks (`stufeFach`): Auge · L0 · L1 … — dieselbe Reihe in jedem Studio */
+.h-stufen {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+.h-stufen .h-knopf {
+    padding: 5px 8px;
+    font-family: var(--h-mono);
+}
+.h-stufen .h-knopf.an {
+    border-color: var(--h-akzent);
+    color: var(--h-akzent);
+}
 .h-stand {
     font-family: var(--h-mono);
     font-size: 10px;
@@ -309,6 +323,22 @@
 .h-oben-buehne .h-sitzung {
     margin: 0;
     flex-wrap: nowrap;
+}
+/* die Ansicht der Hülle in der Kopfzeile (`ansichtFach`: der Drehteller) — eine Zeile, Name und Schalter */
+.h-oben-ansicht .h-regler {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+}
+.h-oben-ansicht .h-kopf {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+}
+.h-oben-ansicht .h-wert {
+    display: none;
 }
 .h-oben-kosten {
     font: 11px var(--h-mono);

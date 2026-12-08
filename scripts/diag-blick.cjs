@@ -100,9 +100,9 @@ const STUDIOS = {
                 while (pruef.i < 668) updateVehicle(1 / 60, 0), updateChaseCam(1 / 60);
                 return { R, scene, objekt: vehicle, takt: () => (raederSetzen(), R.render(scene, cam)) };
             }
-            [simT, tAlt, ANS.explode] = [0, 0, +(an === "explosion")];
+            [simT, tAlt, ANS.explosion] = [0, 0, +(an === "explosion")];
             projSetzen(an === "explosion" ? "iso" : an === "vorschau" ? "persp" : an);
-            explosionAnwenden((eZeig = ANS.explode));
+            explosionAnwenden((eZeig = ANS.explosion));
             gCal.visible = false;
             // `vorschau`: die Kamera des Werk-Blicks — der Orbit der Garage trägt sie (Gier = az, Neigung = el, dieselben Achsen)
             if (an === "vorschau") {

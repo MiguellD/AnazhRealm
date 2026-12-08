@@ -32,7 +32,10 @@ function gangFussStudio(ph,gs,sY,cs,Rk){var f=_TC.gangFuss(2*Math.PI*((ph+1-gs.t
 if(!window.__koerperCore.MOTION||!window.__koerperCore.MOTION.idle)throw new Error('Kern-Pflicht: koerper MOTION.idle');
 // DAS TEMPO DES GANGS im Studio (Einheiten/s): das Gesetz der Welt — Gehen und Sprint der Seele (leibWerte der Dials) durch den
 // Massstab; die Arcade-Tempi (NINJA_FEEL 6 / 10,5 / 18) fielen mit w4-koerper-park
-function _tempoStudio(lauf){var W=window.__koerperCore.leibWerte(params);return (lauf?W.sprintSpeed:W.speed)/window.__koerperCore.leibMassstab();}
+// der Gang des Labors (huelle12 8.12., das Fach der Hülle `gangFach`, derselbe Regler wie Tier und Garage): ein Tempo in m/s über 0
+// trägt Schritt und Lauf, 0 das Tempo des Leibs (koerper leibWerte speed · sprintSpeed)
+var GANG={tempo:0};
+function _tempoStudio(lauf){if(GANG.tempo>0)return GANG.tempo/window.__koerperCore.leibMassstab();var W=window.__koerperCore.leibWerte(params);return (lauf?W.sprintSpeed:W.speed)/window.__koerperCore.leibMassstab();}
 var emo={cur:Object.assign({},window.__koerperCore.MOTION.idle),tgt:null,name:'idle',behTimer:0,behType:null,behStart:0,
 presets:window.__koerperCore.MOTION,   // BEWEGUNGS-PROFILE — das motion-Feld lebt im Kern (W-A6, EINE Quelle; emo.set kopiert je Wahl)
 set:function(name){this.tgt=Object.assign({},this.presets[name]);this.name=name;this.behTimer=0;this.behType=null;var sY=standYBase;if(name==='run')sY=standYRun;if(name==='fear')sY=standYBase*0.96;if(name==='sad')sY=standYBase*0.99;if(name!=='run'&&name!=='fight'&&name!=='pwalk'&&name!=='slide'){var zL=0,zR=0;var ikL=solveIK(sY,zL,L1,L2),ikR=solveIK(sY,zR,L1,L2);this.tgt.hipLX=ikL.hip;this.tgt.hipRX=ikR.hip;this.tgt.kneeL=ikL.knee;this.tgt.kneeR=ikR.knee;}},
@@ -91,8 +94,14 @@ let KPARAMS=window.__koerperCore.PARAMS_BY_KIND.koerper;
 // DIE ERKLÄRUNG trägt das Fach Regler ganz (huelle4 7.12.): die Zeilen des Kerns (PARAMS_BY_KIND.koerper) je grp ein Satz — der Leib
 // ist der Satz der Parameter, Pose und Haar sind benannte Sätze; bis hier rief das Labor den Generator dreimal neben der Erklärung.
 const leibSatz=(g,ort)=>({ort:document.getElementById(ort),zeilen:KPARAMS.filter(z=>z.grp===g),werte:params,sitzung:sitz,gruppen:false,zuruecksetzen:false,ruheMs:150,format:z=>fmtVal(z.id),bei:()=>updateLabel(),nachRuhe:()=>gussBald()});
+// das Alter des Leibs ist das Fach der Hülle (huelle12 8.12., `alterFach`: dieselbe Zeile in Jahren wie das Tier) — die Achse bleibt
+// `age` des Kerns (0..1 = 18–80 Jahre), sie steht nicht mehr unter den Körper-Reglern
 const STUDIO = AnazhHuelle.studio({ welt: 'koerperstudio', werk: werkDerSeite, lod: function () { return 0; }, fov: 35, nachBau: leibGebaut, takt: laborTakt,
   parameter: KPARAMS.filter(z=>z.grp==='KOERPER'), regler: leibSatz('KOERPER','reglerKoerper'),
+  alter: Object.assign(leibSatz('KOERPER','reglerAlter'), { werte: params, achse: 'age', min: 0, max: 1, step: 0.01, def: KPARAMS.find(z=>z.id==='age').def, jahre: v=>18+v*62, law: KPARAMS.find(z=>z.id==='age').law }),
+  // die Stufe ist das Fach der Hülle (huelle12 8.12., `stufeFach`: Auge · L0 · L1 wie Tier, Pflanze und Haus — gefallen die eigene Reihe)
+  gang: { ort: document.getElementById('reglerGang'), werte: GANG, achse: 'tempo', min: 0, max: 9, step: 0.1, def: 0, einheit: v => v.toFixed(1).replace('.', ',') + ' m/s', null: 'Tempo des Leibs', law: 'das Tempo von Schritt und Lauf (Rennen) in m/s: der Takt, der Fußweg und der Tastgrad folgen ihm über die Froude-Zahl (tetrapoda gangSchritt, Zweibeiner-Zeile koerper bewegung.gang)' },
+  stufe: { ort: document.getElementById('stufen'), stufen: [0, 1], auge: true, bei: w => { stufeWahl = String(w); stufeSchalten(); } },
   saetze: { pose: leibSatz('POSE','reglerPose'), haar: leibSatz('HAAR','reglerHaar') } });
 const scene = STUDIO.szene, camera = STUDIO.kamera, renderer = STUDIO.buehne.renderer, controls = STUDIO.kugel;
 const labor = new THREE.Group(); labor.scale.setScalar(window.__koerperCore.leibMassstab()); scene.add(labor);
@@ -234,11 +243,10 @@ function updateLabel(){const lbl=document.getElementById('presetLabel');const ag
 function fmtVal(k){if(k==='height')return params.height.toFixed(2);if(k==='age')return Math.round(18+params.age*62);return Math.round(params[k]*100)+'%';}
 var _gussT=null;function gussBald(){clearTimeout(_gussT);_gussT=setTimeout(gestaltNeu,150);}
 const kosten=AnazhHuelle.kosten(document.getElementById('kosten'),{budget:BZ,stufen:STUFEN,renderer:renderer,quelle:'gemessen an der gezeigten Gestalt = dem Welt-Guss (foundry-core BAKERS_BY_KIND.koerper, dieselben Dials und Farben, Saat 0): L0 nah, L1 jenseits '+Math.round(leibAb())+' m am Auge dieser Seite (± '+Math.round(BZ.hyst*100)+' %) und als Wurf'});
-const reglerKoerper=[STUDIO.regler,STUDIO.saetze.pose,STUDIO.saetze.haar];
+const reglerKoerper=[STUDIO.alter.regler,STUDIO.regler,STUDIO.saetze.pose,STUDIO.saetze.haar];
 function syncUI(){reglerKoerper.forEach(r=>r.sync());}
 const HAARSTILE=[...document.querySelectorAll('#hairStyles button')].map(b=>b.dataset.h);
-document.getElementById('btnReset').addEventListener('click',()=>sitz.schritt(()=>{Object.assign(params,window.__koerperCore.START_PARAMS,LEIB_WELT?LEIB_WELT.dials:{});syncUI();gestaltNeu();}));/* der Zufall zieht aus dem Samen der Sitzung (derselbe Same = derselbe Mensch) */document.getElementById('btnRandom').addEventListener('click',()=>{sitz.seedSetzen((Date.now()^((Math.random()*4294967296)>>>0))>>>0,true);const R=AnazhHuelle.zufall(sitz.seed);sitz.schritt(()=>{params.height=0.9+R()*0.25;params.mass=R();params.tone=R();params.age=R()*0.8;params.gender=R();params.hairLen=0.3+R()*1.5;params.hairVol=0.6+R()*1.2;params.arms=R()*0.3;params.hairStyle=HAARSTILE[Math.floor(R()*HAARSTILE.length)];params.hairColor=randKey(HAIR_COLORS,R);params.top=randPick(['tshirt','pullover','tank','poncho','tshirt','pullover'],R);params.topColor=randKey(CLOTH_COLORS,R);params.bottom=randPick(['pants','shorts','pants'],R);params.bottomColor=randKey(CLOTH_COLORS,R);params.shoes=randPick(['sneaker','boot','sneaker'],R);params.shoeColor=randKey(CLOTH_COLORS,R);params.skinTone=randKey(SKIN_TONES,R);syncUI();gestaltNeu();});});document.querySelectorAll('#emotions button').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('#emotions button').forEach(function(b2){b2.classList.remove('active');});b.classList.add('active');emoMode=b.dataset.e;emo.set(emoMode);});});
-document.querySelectorAll('#stufen button').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('#stufen button').forEach(function(b2){b2.classList.toggle('active',b2===b);});stufeWahl=b.dataset.s;stufeSchalten();});});
+document.getElementById('btnReset').addEventListener('click',()=>sitz.schritt(()=>{Object.assign(params,window.__koerperCore.START_PARAMS,LEIB_WELT?LEIB_WELT.dials:{});syncUI();gestaltNeu();}));/* der Zufall zieht aus dem Samen der Sitzung (derselbe Same = derselbe Mensch) */document.getElementById('btnRandom').addEventListener('click',()=>{sitz.seedSetzen((Date.now()^((Math.random()*4294967296)>>>0))>>>0,true);const R=AnazhHuelle.zufall(sitz.seed);sitz.schritt(()=>{params.height=0.9+R()*0.25;params.mass=R();params.tone=R();params.age=R()*0.8;params.gender=R();params.hairLen=0.3+R()*1.5;params.hairVol=0.6+R()*1.2;params.arms=R()*0.3;params.hairStyle=HAARSTILE[Math.floor(R()*HAARSTILE.length)];params.hairColor=randKey(HAIR_COLORS,R);params.top=randPick(['tshirt','pullover','tank','poncho','tshirt','pullover'],R);params.topColor=randKey(CLOTH_COLORS,R);params.bottom=randPick(['pants','shorts','pants'],R);params.bottomColor=randKey(CLOTH_COLORS,R);params.shoes=randPick(['sneaker','boot','sneaker'],R);params.shoeColor=randKey(CLOTH_COLORS,R);params.skinTone=randKey(SKIN_TONES,R);syncUI();gestaltNeu();});});document.querySelectorAll('#emotions button').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('#emotions button').forEach(function(b2){b2.classList.remove('active');});b.classList.add('active');emoMode=b.dataset.e;emo.set(emoMode);STUDIO.ansicht.regler.setzen({dreh:emoMode==='showcase'?1:0});});});
 function randPick(a,R){return a[Math.floor((R||Math.random)()*a.length)];}
 function randKey(o,R){var k=Object.keys(o);return k[Math.floor((R||Math.random)()*k.length)];}
 function buildSwatches(containerId,palette,getKey,onPick){var cont=document.getElementById(containerId);if(!cont)return;cont.innerHTML='';Object.keys(palette).forEach(function(key){var sw=document.createElement('div');sw.className='sw';sw.title=palette[key].name;var hex=(palette[key].base!=null)?palette[key].base:palette[key].hex;sw.style.background='#'+('000000'+hex.toString(16)).slice(-6);if(key===getKey())sw.classList.add('active');sw.addEventListener('click',function(){cont.querySelectorAll('.sw').forEach(function(x){x.classList.remove('active');});sw.classList.add('active');sitz.schritt(function(){onPick(key);});});cont.appendChild(sw);});}
@@ -282,9 +290,9 @@ function mundLidBlatt(){var el=document.getElementById('mundLidIst');if(!el)retu
 // mensch · torso · head · arm/elbow/hand · hip/knee/ankle · Lider · Iris) — was die Welt nicht als Gelenk trägt (Atem-Skalen
 // der Brust, Muskel-Spannung, Finger-Faust, Brauen, Lippen), bewegt auch das Labor nicht mehr.
 // die Schau dreht die Kamera um ihr Ziel (die Kugel der Bühne kennt kein Selbst-Drehen; 0,8 Umläufe je Minute wie zuvor)
-var _schauV=new THREE.Vector3(),_schauY=new THREE.Vector3(0,1,0);function _schauDreh(dt){_schauV.copy(camera.position).sub(controls.target).applyAxisAngle(_schauY,dt*0.8*2*Math.PI/60);camera.position.copy(controls.target).add(_schauV);camera.lookAt(controls.target);}
+// der Drehteller ist das Fach Ansicht der Hülle (huelle12 8.12., `ansichtFach` 12°/s): Showcase stellt ihn an — gefallen die eigene Drehung 0,8 U/min
 // der Takt der Bühne (`takt` des Studios, nach ihrer Kugel) — true hält ihr Bild wach: der Leib lebt in jedem Bild
-function laborTakt(dtB){var dt=1/60;laborT+=dtB;var t=laborT;if(emoMode==='showcase')_schauDreh(dtB);if(!character)return true;
+function laborTakt(dtB){var dt=1/60;laborT+=dtB;var t=laborT;if(!character)return true;
 // DAS SPIEL FÜHRT ALLEIN (Labor = Welt): der Schritt des EINEN Gesetzes, die Pose der Welt, die Kamera — das PD-Rig des Studios ruht
 if(play.on){playTakt(dt);stufeSchalten();tuchTakt(dt);return true;}
 emo.update(dt,t);var bm=emo.getBeh(t);var e=emo.cur;

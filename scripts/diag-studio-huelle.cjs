@@ -83,6 +83,11 @@ const REGLER_ERBE = {
         laub: { gefallen: WALD_FIEL },
         sicht: { gefallen: WALD_FIEL },
     },
+    // die Ansicht und das Alter sind Fächer der Erklärung (huelle12 8.12., huelle `ansichtFach`, `alterFach`): dieselbe Zeile in jedem
+    // Studio, das die Achse liest
+    garage: { explode: { fach: "ansicht" }, dreh: { fach: "ansicht" }, anim: { fach: "gang" } },
+    fachwerk: { exp: { fach: "ansicht" }, lod: { fach: "stufe" } },
+    tetrapoda: { alter: { fach: "alter" }, tempo: { fach: "gang" } },
 };
 // H4 — die Ofen-Studios (die Welt bäckt ihre Gestalt über BAKERS_BY_KIND); der Gang liest ihre L0 an der Kosten-Leiste (keine Ausnahme).
 const OFEN_STUDIOS = { tetrapoda: 1, koerperstudio: 1 };
@@ -377,7 +382,7 @@ function pruefe(karte) {
             const e = (REGLER_ERBE[id] || {})[z];
             if (heute.has(z)) zahl.regler.heute++;
             else if (e && e.zeile && heute.has(e.zeile)) zahl.regler.erbe++;
-            else if (e && e.fach && new RegExp(`dataset\\.${e.fach}\\s*=`).test(HUELLE)) zahl.regler.erbe++;
+            else if (e && e.fach && new RegExp(`dataset\\.${e.fach}\\s*=|function ${e.fach}Fach\\(`).test(HUELLE)) zahl.regler.erbe++; // das Fach der Zeile oder der Erklärung
             else if (e && e.gefallen) zahl.regler.gefallen.push(`${id}.${z}`);
             else rot.push(`H13 worlds/${id}: der Regler „${z}“ des Stands vor huelle8 (ee330f2159^) fehlt${e && e.zeile ? ` — sein Erbe „${e.zeile}“ steht nicht` : ""} — zurück als Zeile oder sein Erbe in REGLER_ERBE beim Namen`);
         }

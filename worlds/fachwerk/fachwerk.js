@@ -662,14 +662,15 @@ let HAUS_PARAMS=FC.PARAMS_BY_KIND.haus;
 // Gesetz, das jedes Los des Dorfs baut. Jahr und Klima fielen mit dem Labor-Meta-Gesetz (w28-bau-rezept): keine Zeile liest sie, bis der rahmen
 // Klima trägt.
 const BED_META=[{id:'leute',lab:'👥 Personen',min:1,max:12,step:1,def:3},{id:'wohl',lab:'💰 Wohlstand',min:0,max:100,step:1,def:50}];
-const BED_LOD=[{id:'lod',lab:'🔍 LOD-Sonde',min:0,max:4,step:1,def:0,law:'Kamera bleibt stehen — die Stufen direkt vergleichbar (Editor · Ring A · Chunk 1–3)'}];
+// die LOD-Sonde ist das Fach Stufe der Hülle (huelle12 8.12., `stufeFach`: dieselbe Reihe wie Tier, Mensch und Pflanze, je Stufe ihr Wort aus LODNAME; die Kamera bleibt stehen — die Stufen direkt vergleichbar) — gefallen der Schieber 0..4
 const BED_DORF=[{id:'nH',lab:'Häuser',min:4,max:320,step:1,def:12},{id:'budget',lab:'Prim-Budget',min:100000,max:400000,step:10000,def:170000}];
-const BED_EXP=[{id:'exp',lab:'Explosionszeichnung',min:0,max:100,step:1,def:0}];
+// die Explosion ist das Fach Ansicht der Hülle (huelle12 8.12., `ansicht`: 0..1 wie Garage, Tier und Mensch — gefallen der Satz 0..100)
+const ANSICHT={explosion:0,dreh:0};
 function reglerFmt(z,v){ switch(z.id){
   case 'W': case 'D': return (+v).toFixed(1)+' m'; case 'pitchDeg': return v+'°'; case 'hip': return hipName(v);
   case 'roofCurve': case 'bend': case 'terrAsym': return Math.round(v*100)+' %'; case 'annexN': return v?v+'×':'aus';
   case 'wohl': return v<33?'arm':v>66?'reich':'mittel';
-  case 'lod': return LODNAME[v|0]; case 'budget': return Math.round(v/1000)+'k'; case 'exp': return v+' %'; }
+  case 'budget': return Math.round(v/1000)+'k'; }
   return null; }
 function readParams(){
   return Object.assign({}, kulturForm, { W:RW.W, D:RW.D, pitchDeg:RW.pitchDeg, hip:RW.hip, storeys:RW.storeys, brace:$('pB').value, grundriss:$('pG').value, stil:$('pStil').value,
@@ -722,12 +723,13 @@ const STUDIO=AnazhHuelle.studio({welt:'fachwerk', werk:werkDerBuehne, lod:stufeD
   saetze:{
     // META-GESETZ treibt alle Form-Regler — Zug + Folge sind EIN Rückgängig-Schritt
     haushalt:{ort:$('reglerMeta'),zeilen:BED_META,werte:RW,sitzung:sitz,format:reglerFmt,gruppen:false,zuruecksetzen:false,nachRuhe:()=>{ applyMeta(); regen(true); }},
-    // LOD-SONDE: Kamera bleibt stehen → Stufen direkt vergleichbar
-    lod:{ort:$('reglerLOD'),zeilen:BED_LOD,werte:RW,sitzung:sitz,format:reglerFmt,gruppen:false,zuruecksetzen:false,nachRuhe:()=>{ if(!($('pDorf')&&$('pDorf').checked)) regen(true); }},
     dorf:{ort:$('reglerDorf'),zeilen:BED_DORF,werte:RW,sitzung:sitz,format:reglerFmt,gruppen:false,zuruecksetzen:false,nachRuhe:()=>{ if($('pDorf').checked) regen(true); }},
-    explosion:{ort:$('reglerExp'),zeilen:BED_EXP,werte:RW,format:reglerFmt,gruppen:false,zuruecksetzen:false,ruheMs:0,bei:()=>explodeSetzen()}},
+    },
+  ansicht:{ort:$('reglerExp'),werte:ANSICHT,explosion:()=>explodeSetzen()},
+  // LOD-SONDE: Kamera bleibt stehen → Stufen direkt vergleichbar
+  stufe:{ort:$('reglerLOD'),stufen:[0,1,2,3,4],namen:LODNAME,wahl:0,bei:(w)=>{ RW.lod=w; if(!($('pDorf')&&$('pDorf').checked)) regen(true); }},
   nachBau:(g)=>werkGebaut(g), takt:(dt)=>laborTakt(dt)});
-const formRegler=STUDIO.regler, dorfRegler=STUDIO.saetze.dorf, expRegler=STUDIO.saetze.explosion;
+const formRegler=STUDIO.regler, dorfRegler=STUDIO.saetze.dorf, expRegler=STUDIO.ansicht.regler;
 const scene=STUDIO.szene, camera=STUDIO.kamera, renderer=STUDIO.buehne.renderer, sun=STUDIO.buehne.sonne;
 // DER SCHNITT (halbes Haus): die Ebene x = 0 an der Gruppe der Anatomie (r184: `ClippingGroup`, die Engine der Welt kennt kein
 // `renderer.clippingPlanes`). Der Bootstrap reicht die Klasse nicht ins globale THREE: sie kommt aus demselben Modul der Import-Karte
@@ -997,7 +999,7 @@ $('pDorf').addEventListener('change',()=>{ wahlSchritt('pDorf'); regen(false); }
 $('pEpoche').addEventListener('change',()=>{ if($('pDorf').checked) regen(false); });
 
 // Explosion / Schnitt
-function explodeSetzen(){ explode=RW.exp/100; if(haus)ORDER.forEach(k=>{if(haus.subsystems[k])haus.subsystems[k].position.y=explode*(EXPL[k]||0);}); ansicht(); }
+function explodeSetzen(){ explode=ANSICHT.explosion; if(haus)ORDER.forEach(k=>{if(haus.subsystems[k])haus.subsystems[k].position.y=explode*(EXPL[k]||0);}); ansicht(); }
 $('cut').onchange=e=>{ schnitt.enabled=e.target.checked; ansicht(); };   // der Schnitt: die ClippingGroup der Anatomie (r184 kennt keine renderer.clippingPlanes)
 
 // ════════════════ Kamera: die Kugel der Bühne & Begehung ════════════════
@@ -1060,7 +1062,7 @@ function enterWalk(){walkVor={pos:camera.position.clone(),ziel:STUDIO.kugel.targ
   mode='walk';$('ui').style.display='none'; STUDIO.kugel.enabled=false; STUDIO.teller.rotation.y=0;   // begangen wird in den Achsen des Hauses
   $('hud').style.display='block';$('esc').style.display='block';
   if(haus)ORDER.forEach(k=>{if(haus.subsystems[k]){haus.subsystems[k].visible=true;haus.subsystems[k].position.y=0;}checks[k].checked=true;});
-  schnitt.enabled=false;$('cut').checked=false;expRegler.setzen({exp:0},true);explode=0; ansicht();
+  schnitt.enabled=false;$('cut').checked=false;expRegler.setzen({explosion:0},true);explode=0; ansicht();
   const sp=dorf?dorf.spawn:(haus?haus.spawn:(lodSpawn||{x:0,z:-8}));                        // LOD-SONDE: begehbar ohne Kollision (durchlaufen = inspizieren)
   player.pos.set(sp.x,(dorf&&dorfBodenY)?dorfBodenY(sp.x,sp.z):0,sp.z);player.vy=0;player.groundY=player.pos.y;yaw=Math.PI;pitch=0;
   AnazhHuelle.zeiger(cv);}

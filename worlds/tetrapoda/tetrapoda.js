@@ -206,10 +206,8 @@ function leibGebaut(g){
   var el=document.getElementById('loading');if(el)el.style.display='none';
 }
 // DER TAKT DES LABORS (takt der Bühne, dt in s): der Leib geht sein Tempo, die Stufe folgt dem Auge, die Matrix-Tafel liest den Kern;
-// die Schau dreht die Kamera um den Leib (eine Runde in 75 s)
-var _schauV=new THREE.Vector3(),_schauY=new THREE.Vector3(0,1,0);
+// der Drehteller ist das Fach Ansicht der Hülle (huelle12 8.12., `ansichtFach` 12°/s): Showcase stellt ihn an — gefallen die eigene Drehung 0,8 U/min
 function laborTakt(dt){if(!leib||!tierBaum)return true;
-  if(emoMode==='showcase'){_schauV.copy(camera.position).sub(controls.target).applyAxisAngle(_schauY,dt*0.8*2*Math.PI/60);camera.position.copy(controls.target).add(_schauV);camera.lookAt(controls.target);}
   gangTakt(dt);if(matrixTafel)matrixTafel.zeichne();stufeSchalten();return true;}
 function init(){
   // DIE HÜLLE (K41): Sitzung (Undo/Redo über T samt Gattung) + der EINE Generator + die Kosten-Leiste der Labor-Gestalt.
@@ -222,19 +220,20 @@ function init(){
       basis:function(){return gattungHier(gattungAktiv);},
       format:function(z,v){return z.id==="diet"?(v>0.7?"Carn":v>0.3?"Omni":"Herb"):z.id==="size"?(+v).toFixed(1):(+v).toFixed(2);},
       bei:function(){gattungMarke(null);},nachRuhe:function(){buildAnimal();}},
-    // die zwei Sätze der Bewegung im selben Fach (huelle4 7.12.): der Gang (Tempo v̂, die Froude-Wurzel) und das Alter des Leibs
-    saetze:{
-      gang:{ort:document.getElementById("gang"),zeilen:[{id:"tempo",lab:"Tempo v̂ (Froude-Wurzel)",min:0,max:4,step:0.05,def:0}],werte:gangWerte,gruppen:false,ruheMs:0},
-      alter:{ort:document.getElementById("alter"),zeilen:[{id:"alter",lab:"Alter (Jahre) — ab "+alterWerte.alter+" das Alttier",min:0,max:alterWerte.alter,step:0.05,def:alterWerte.alter}],werte:alterWerte,gruppen:false,ruheMs:200,nachRuhe:function(){buildAnimal();}}}});
-  regler=STUDIO.regler;gangRegler=STUDIO.saetze.gang;alterRegler=STUDIO.saetze.alter;
+    // der Gang (Tempo v̂, die Froude-Wurzel) und die Stufe sind Fächer der Hülle (huelle12 8.12., `gangFach`, `stufeFach`: derselbe
+    // Regler wie die Garage, dieselbe Reihe Auge · L0 · L1 wie Mensch, Pflanze und Haus — gefallen der Satz gang und die eigene Reihe)
+    gang:{ort:document.getElementById("gang"),werte:gangWerte,achse:"tempo",min:0,max:4,step:0.05,def:0,einheit:function(v){return "v̂ "+v.toFixed(2);},law:"das Tempo des Leibs als Froude-Wurzel v̂ = v / √(g·l): unter 0,7 Schritt, darüber Trab, über 1,6 Galopp"},
+    stufe:{ort:document.getElementById("stufen"),stufen:[0,1],auge:true,bei:function(w){stufeWahl=String(w);stufeSchalten();}},
+    alter:{ort:document.getElementById("alter"),werte:alterWerte,achse:"alter",min:0,max:ALTER_BIS,step:0.05,def:ALTER_BIS,jahre:function(v){return v;},ruheMs:200,
+      law:"tetrapoda JUNG_GESTALT: unter "+ALTER_BIS+" Jahren die Gestalt des Alters (Lauf und Kopf relativ zum Rumpf, das Geweih der Jahre), ab "+ALTER_BIS+" das Alttier",nachRuhe:function(){buildAnimal();}}});
+  regler=STUDIO.regler;gangRegler=STUDIO.gang.regler;alterRegler=STUDIO.alter.regler;
   scene=STUDIO.szene;camera=STUDIO.kamera;renderer=STUDIO.buehne.renderer;controls=STUDIO.kugel;
   STUDIO.buehne.steht.then(function(){buehneSteht=true;});
   kosten=AnazhHuelle.kosten(document.getElementById("kosten"),{budget:BZ,stufen:STUFEN,renderer:function(){return renderer;},
     quelle:"gemessen an der gezeigten Gestalt = dem Leib der Welt (der Ofen des Wirts, foundry-core BAKERS_BY_KIND.kreatur, dieselben Dials, Saat 0): L0 nah, L1 jenseits der Grenze am Schirm (foundry-core LOD_AUGE: der Fehler der Grobstufe ≤ 1 px, ± "+Math.round(BZ.hyst*100)+" %) und als Wurf"});
   P=deriveParams();
   document.querySelectorAll('#presets button').forEach(function(b){b.addEventListener('click',function(){sitz.schritt(function(){gattungMarke(b.dataset.p);var p=gattungHier(b.dataset.p);weltZeile();regler.setzen({size:p.size,neck:p.neck,leg:p.leg,diet:p.diet,build:p.build},true);buildAnimal();});});});
-  document.querySelectorAll('#stufen button').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('#stufen button').forEach(function(b2){b2.classList.toggle('active',b2===b);});stufeWahl=b.dataset.s;stufeSchalten();});});
-  document.querySelectorAll('#emotions button').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('#emotions button').forEach(function(b2){b2.classList.remove('active');});b.classList.add('active');emoMode=b.dataset.e;emo.set(emoMode);});});
+  document.querySelectorAll('#emotions button').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('#emotions button').forEach(function(b2){b2.classList.remove('active');});b.classList.add('active');emoMode=b.dataset.e;emo.set(emoMode);STUDIO.ansicht.regler.setzen({dreh:emoMode==='showcase'?1:0});});});
   // DAS FENSTER IN DEN KERN (die EINE Matrix-Tafel der Hülle, dieselbe im Körper-Studio): die Phasen des Leibs, die Pfoten,
   // das Lot der Rumpf-Wurzel über der Stützfläche der stehenden Pfoten
   matrixTafel=AnazhHuelle.matrix({ziel:document.body,quelle:'tetrapoda tierPose — der Leib der Welt',lesen:function(){

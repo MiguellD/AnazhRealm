@@ -422,7 +422,7 @@ hauptLauf(async () => {
         for (const n of ANSICHTEN) {
             projSetzen(n === "seite" ? n : "iso");
             // die Explosion über ihren Regler (die erste legt Rahmen und Baukörper frei, wie der Schöpfer sie sieht)
-            if (n === "explosion") Object.assign(ansichtRegler.eingabe("explode"), { value: 1 }).dispatchEvent(new Event("input", { bubbles: true }));
+            if (n === "explosion") Object.assign(ansichtRegler.eingabe("explosion"), { value: 1 }).dispatchEvent(new Event("input", { bubbles: true }));
             explosionAnwenden((eZeig = +(n === "explosion")));
             for (let i = 0; i < 40; i++) werkOrbit(0.1), n === "animation" && animSchritt(1 / 30, i / 30);
             const ohne = (await bild(false))[1],
