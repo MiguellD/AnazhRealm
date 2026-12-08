@@ -19,6 +19,31 @@ Die nächsten Köpfe, aus den Stimmen der Geräte (jedes Gerät entscheidet selb
 | Radeon · flur | Flur-Plan als reine Funktion neben dem Referenz-Bild (sein Studio ist ungelesen) | Kern in node | der Plan ohne Neuladen der Welt |
 | System | Erkennen der Änderung: ein stehender Ort leitet sich neu ab (Mauer, ferne Hülle, Flur, Torplatz) | Spiel | Tausch ohne Neuladen |
 
+## SCHLANGE
+Gilt ab 8.12. 20:15 (Radeon, Meister). Die Werkstatt zeigt sie unter der Macher-Liste. `brief` ohne Buch und jeder frei werdende Platz nehmen die oberste freie A-, dann B-Zeile des Geräts. C rechnet die Tür aus `plan/worte.json` (naechste, nicht gebucht), nie von Hand. Der Halter kommt aus Heim und Platz, nie aus diesem Blatt. Vor den Sprossen stehen A (Aufträge, die das System selbst trägt) und B (Themen, die nie ganz integriert wurden: Bewegung, Animation, Interaktion, Bild).
+
+- A1 · werkbank · Buchung aus der Mappe bei lande, die Tafel-Akten der Folge fallen · Ort scripts/werkbank.cjs · — · Gerät beide
+- A2 · werkbank · halbe Welt nach kaltem Kopf und Treppe zur ganzen Seite · Ort scripts/werkbank.cjs · — · Gerät beide
+- A3 · werkbank · Speichern bis Bild 14,7 s auf ≤ 10 s · Ort scripts/werkbank.cjs · — · Gerät beide
+- A4 · werkbank · Übergabe der OMEN-Tür stürzt ab · Ort scripts/lib/welt-boot.cjs · — · Gerät omen
+- A5 · werkbank · tote Tür heilt sich selbst, bewiesen am Bild · Ort scripts/werkbank.cjs · — · Gerät beide
+- A6 · werkbank · reise an fremder Tür rechnet ΔBild aus lokalen Bildern (FUND f79a9167fc) · Ort scripts/werkbank.cjs · — · Gerät omen
+- A7 · werkbank · halbe Zweige ohne Besitzer (schnee4 388a6f2d) erben oder fallen beim Namen · Ort scripts/werkbank.cjs · — · Gerät beide
+- A8 · stoff · stoff-gang, speicher-laden, stoff-material tauschen heiß statt neu zu laden · Ort stamm/studio-bruecke.js · — · Gerät beide
+- A9 · stoff · Gedächtnis von _karteRechner trägt jede Eingabe im Schlüssel · Ort stamm/stoff-karte.js · — · Gerät beide
+- B1 · ankunft · Ankunft 46 bis 133 s, die Welt steht im ersten Bild · Ort stamm/dirigent-ankunft.js · Sprosse same.preis.ankunft S2 · Gerät beide
+- B2 · menge · Leiber stetig fern zu nah, Menschen gehen nicht durch Spieler und Bänke · Ort stamm/siedlung-menge.js · Sprosse mensch.menge.dichte S3 · Gerät radeon
+- B3 · spieler · Spieler gleitet am Hang (aWegY ungeschrieben), Fuß und Leib antworten · Ort stamm/siedlung-bewohner.js · Sprosse erleben.spieler.praesenz S1 · Gerät beide
+- B4 · tiere · Gang der Tiere nach Strouhal und Fußfall, Herden · Ort stamm/koerper-fahrt.js · Sprosse leben.tiere.bewegung S2 · Gerät omen
+- B5 · hand · Greifen mit IK, die Hand trifft · Ort stamm/bau-teile.js · Sprosse erleben.spieler.hand S1 · Gerät beide
+- B6 · licht · Nachtfarbe violett, Dämmerung im Bild, Blende 0,13 EV nach Uhrsprung, Reise ΔBild 2,46 · Ort stamm/welt-licht.js · Sprosse planet.kosmos.himmelsmechanik S1 · Gerät radeon
+- B7 · fahrzeug · Rad am Boden, Gänge der Maschine · Ort stamm/koerper-fahrt.js · Sprosse mensch.fahrzeug.maschine S2 · Gerät omen
+- B8 · leistung · Bildzeit am Markt 53 bis 55 ms auf ≤ 33 ms · Ort stamm/bild-kosten.js · — · Gerät beide
+- B9 · bau · Baumodus in der Werkstatt, mit der KI erschaffen (LLM-Lauf) · Ort stamm/werkstatt-bauen.js · Sprosse mensch.bau.bauen S1 · Gerät radeon
+- B10 · teilen · Werk benutzen und teilen · Ort stamm/werkstatt-bauen.js · Sprosse erleben.schoepfen.teilen S2 · Gerät beide
+
+Nach B10, ohne Zeile, bis ein Platz frei wird: Kleidung folgt dem Leib nicht · Schatten · Sonne der pose2 47° statt ≤ 20° · Dachneigung als gehaltener Wert · Schulterkappe · Kitz · Rost-Gesetz (hält patina7) · Sprache · freie Kamera · Gänge der Fahrzeuge.
+
 ## STAND · 8.12. 17:23 (Radeon, Meister) — die SCHLANGE nach Hebel, gelesen von `brief koordinator`; vier Macher, je zwei an jeder Welt
 
 - **Radeon Plätze (18:05):** licht1 (Baum diaet, Buch licht: Belichtung als f(Uhr), Sprosse himmelsmechanik S1) · tuer3 (Baum teile, Buch werkbank: Studio über den Raum, Platz lebt nur mit Agent, `lande` und `schritt A` nach EINER Regel). **OMEN Plätze** (über den Raum, 18:05): patina6 (Baum objekt, Rost aus dem Klima des Orts, Sprosse same.physik.reaktion S3) · schnee8 (Baum kopf, Jahr-Sprung: Karten tragen die Phase; zuerst FOLGE ROT ec931fd2). Gelandet 17:25–17:55: patina5 b9226aa5 · pose2 06835133 (halb: Sonne Median 47° statt ≤ 20°) · schnee7 ec931fd2.
