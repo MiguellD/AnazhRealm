@@ -2,35 +2,41 @@
  "leiter": "leben.tiere.bewegung",
  "sprosse": 2,
  "sha": "b272066e79a7a11b3e615c1490a386097d8160ea",
- "datum": "2026-12-08T05:45:33.402Z",
+ "datum": "2026-12-08T06:29:20.026Z",
  "soll": "Fußfall-Diagramm und St = f·A/U aus dem Ausgabe-Bild",
  "geraete": [
   {
    "geraet": "Radeon 890M",
    "richter": {
-    "wert": "ROT leben.tiere.bewegung S2: strouhal_min 0.23 (≥ 0.2) · strouhal_max 1.18 (≤ 0.4) · fussfall_tastgrad_gehen_min 0.66 (≥ 0.5) · am Ort bestand -6,-3 · das Soll des Buchs reißt: strouhal_max 1.18 zahl (≤ 0.4)",
+    "wert": "ROT leben.tiere.bewegung S2: strouhal_min 0.27 (≥ 0.2) · strouhal_max 0.91 (≤ 0.4) · fussfall_tastgrad_gehen_min 0.63 (≥ 0.5) · am Ort bestand 0,-1 · das Soll des Buchs reißt: strouhal_max 0.91 zahl (≤ 0.4) · Akt 2360 fell4",
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: Akt 901985 folge · lesen",
+    "fehlt": "Welt steht nicht (offen: wald 2, felder 45, spielZeit 2346 s)",
     "fenster": {
-     "bild_p95_ms": 25.67,
-     "bild_max_ms": 52.78,
-     "bilder": 3329,
+     "bild_p95_ms": 50.46,
+     "bild_max_ms": 2113.9,
+     "bilder": 1764,
      "sekunden": 60,
      "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: wald 2, felder 45, spielZeit 2346 s)",
      "brach": [
-      "Akt 901985 folge · lesen"
+      "Welt steht nicht (offen: wald 2, felder 45, spielZeit 2346 s)",
+      "Akt 2375 fell4 · eval portraet",
+      "Akt 2374 fell4 · eval portraet-frei",
+      "Akt 2373 fell4 · eval portraet-vorn",
+      "Akt 2372 fell4 · bild",
+      "Akt 2371 fell4 · eval portraet"
      ],
-     "vram_mb": 236.8,
-     "heap_mb": 572.6
+     "vram_mb": 271.6,
+     "heap_mb": 757
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "leben.tiere.bewegung.2.b272066e-radeon-99e2c73f-h12.json"
+   "leben.tiere.bewegung.2.b272066e-radeon-7b68956d-h03.json"
   ],
   "koepfe": [
    "b272066e79a7a11b3e615c1490a386097d8160ea"
@@ -38,7 +44,8 @@
   "richter": "9ed944c44843",
   "orte": [
    "bestand -6,-3",
-   "bestand -6,-4"
+   "bestand -6,-4",
+   "bestand 0,-1"
   ],
   "raum": "ort",
   "schlechtester": {
@@ -51,11 +58,11 @@
     "ort": "bestand -6,-3"
    },
    "fussfall_tastgrad_gehen_min": {
-    "wert": 0.66,
-    "ort": "bestand -6,-3"
+    "wert": 0.63,
+    "ort": "bestand 0,-1"
    }
   },
-  "akten": 60,
+  "akten": 71,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

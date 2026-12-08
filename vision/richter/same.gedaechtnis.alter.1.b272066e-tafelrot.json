@@ -2,7 +2,7 @@
  "leiter": "same.gedaechtnis.alter",
  "sprosse": 1,
  "sha": "b272066e79a7a11b3e615c1490a386097d8160ea",
- "datum": "2026-12-08T06:20:10.798Z",
+ "datum": "2026-12-08T06:29:20.026Z",
  "soll": "Bildpaar vor ↔ nach 30 d: Δ Albedo ≥ 0,02, Nord- und Wetterseite verschieden (ΔE*ab ≥ 2,3), beide Geräte",
  "geraete": [
   {
@@ -12,32 +12,31 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "Welt steht nicht (offen: foundry 4, chunks 1, spielZeit 1808 s)",
+    "fehlt": "Welt steht nicht (offen: wald 2, felder 45, spielZeit 2346 s)",
     "fenster": {
-     "bild_p95_ms": 33.39,
-     "bild_max_ms": 1593.78,
-     "bilder": 3031,
+     "bild_p95_ms": 50.46,
+     "bild_max_ms": 2113.9,
+     "bilder": 1764,
      "sekunden": 60,
      "sauber": false,
-     "stehtNicht": "Welt steht nicht (offen: foundry 4, chunks 1, spielZeit 1808 s)",
+     "stehtNicht": "Welt steht nicht (offen: wald 2, felder 45, spielZeit 2346 s)",
      "brach": [
-      "Welt steht nicht (offen: foundry 4, chunks 1, spielZeit 1808 s)",
-      "Akt 900366 folge · lesen",
-      "Akt 2328 fell4 · eval portraet-frei",
-      "Akt 2327 fell4 · eval portraet-vorn",
-      "Akt 2326 fell4 · bild",
-      "Akt 2325 fell4 · eval portraet",
-      "Akt 900359 folge · lesen"
+      "Welt steht nicht (offen: wald 2, felder 45, spielZeit 2346 s)",
+      "Akt 2375 fell4 · eval portraet",
+      "Akt 2374 fell4 · eval portraet-frei",
+      "Akt 2373 fell4 · eval portraet-vorn",
+      "Akt 2372 fell4 · bild",
+      "Akt 2371 fell4 · eval portraet"
      ],
-     "vram_mb": 253,
-     "heap_mb": 694.8
+     "vram_mb": 271.6,
+     "heap_mb": 757
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "same.gedaechtnis.alter.1.b272066e-radeon-f4e43b57-h00.json"
+   "same.gedaechtnis.alter.1.b272066e-radeon-f4e43b57-h03.json"
   ],
   "koepfe": [
    "b272066e79a7a11b3e615c1490a386097d8160ea"
@@ -61,7 +60,7 @@
     "ort": "italienisch"
    }
   },
-  "akten": 139,
+  "akten": 140,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

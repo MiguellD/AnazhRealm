@@ -1,0 +1,57 @@
+{
+ "leiter": "mensch.nahrung.tier",
+ "sprosse": 2,
+ "sha": "b272066e79a7a11b3e615c1490a386097d8160ea",
+ "datum": "2026-12-08T06:29:07.966Z",
+ "soll": "8 Saaten: ≥ 1 Jagd je Tag, Wildbestand sinkt",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.nahrung.tier S2: jagden_je_tag 1 (≥ 1) · wildbestand_netto_aenderung 1 (< 0) · am Ort 0 · das Soll des Buchs reißt: wildbestand_netto_aenderung 1 zahl (< 0)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "das Fenster brach: Akt 900500 folge · lesen",
+    "fenster": {
+     "bild_p95_ms": 26.01,
+     "bild_max_ms": 57.52,
+     "bilder": 2925,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900500 folge · lesen"
+     ],
+     "vram_mb": 306.6,
+     "heap_mb": 1458.8
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.nahrung.tier.2.b272066e-gtx-b6589fc6-h09.json"
+  ],
+  "koepfe": [
+   "b272066e79a7a11b3e615c1490a386097d8160ea"
+  ],
+  "richter": "be458f6c9d1c",
+  "orte": [
+   "anazh-realm-seed"
+  ],
+  "raum": "welt",
+  "schlechtester": {
+   "jagden_je_tag": {
+    "wert": 1,
+    "ort": "anazh-realm-seed"
+   },
+   "wildbestand_netto_aenderung": {
+    "wert": 1,
+    "ort": "anazh-realm-seed"
+   }
+  },
+  "akten": 48,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

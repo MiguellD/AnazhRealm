@@ -2,7 +2,7 @@
  "leiter": "leben.evolution.zivilisation",
  "sprosse": 2,
  "sha": "b272066e79a7a11b3e615c1490a386097d8160ea",
- "datum": "2026-12-08T06:20:10.798Z",
+ "datum": "2026-12-08T06:29:20.026Z",
  "soll": "Gruppengröße steigt mit Räuberdichte über 100 Saaten",
  "geraete": [
   {
@@ -12,19 +12,16 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: Akt 900385 folge · lesen",
+    "bild_p95_ms": 28.82,
+    "bild_max_ms": 56.75,
+    "bilder": 2786,
+    "sekunden": 60,
+    "vram_mb": 306.9,
+    "heap_mb": 1457.8,
     "fenster": {
-     "bild_p95_ms": 31.75,
-     "bild_max_ms": 52.49,
-     "bilder": 2411,
-     "sekunden": 60,
-     "sauber": false,
-     "brach": [
-      "Akt 900385 folge · lesen"
-     ],
-     "vram_mb": 305.8,
-     "heap_mb": 1413.4
-    }
+     "sauber": true
+    },
+    "quelle": "passiv: der Bild-Zeit-Ring der Welt (60 s, kein Akt, kein Tausch, kein Neu-Laden im Fenster), VRAM und Heap ohne GC — EIN Lese-Akt"
    }
   },
   {
@@ -34,33 +31,32 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "Welt steht nicht (offen: foundry 4, chunks 1, spielZeit 1808 s)",
+    "fehlt": "Welt steht nicht (offen: wald 2, felder 45, spielZeit 2346 s)",
     "fenster": {
-     "bild_p95_ms": 33.39,
-     "bild_max_ms": 1593.78,
-     "bilder": 3031,
+     "bild_p95_ms": 50.46,
+     "bild_max_ms": 2113.9,
+     "bilder": 1764,
      "sekunden": 60,
      "sauber": false,
-     "stehtNicht": "Welt steht nicht (offen: foundry 4, chunks 1, spielZeit 1808 s)",
+     "stehtNicht": "Welt steht nicht (offen: wald 2, felder 45, spielZeit 2346 s)",
      "brach": [
-      "Welt steht nicht (offen: foundry 4, chunks 1, spielZeit 1808 s)",
-      "Akt 900366 folge · lesen",
-      "Akt 2328 fell4 · eval portraet-frei",
-      "Akt 2327 fell4 · eval portraet-vorn",
-      "Akt 2326 fell4 · bild",
-      "Akt 2325 fell4 · eval portraet",
-      "Akt 900359 folge · lesen"
+      "Welt steht nicht (offen: wald 2, felder 45, spielZeit 2346 s)",
+      "Akt 2375 fell4 · eval portraet",
+      "Akt 2374 fell4 · eval portraet-frei",
+      "Akt 2373 fell4 · eval portraet-vorn",
+      "Akt 2372 fell4 · bild",
+      "Akt 2371 fell4 · eval portraet"
      ],
-     "vram_mb": 253,
-     "heap_mb": 694.8
+     "vram_mb": 271.6,
+     "heap_mb": 757
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "leben.evolution.zivilisation.2.b272066e-gtx-4a1c4cee-h06.json",
-   "leben.evolution.zivilisation.2.b272066e-radeon-4a1c4cee-h00.json"
+   "leben.evolution.zivilisation.2.b272066e-gtx-4a1c4cee-h09.json",
+   "leben.evolution.zivilisation.2.b272066e-radeon-4a1c4cee-h03.json"
   ],
   "koepfe": [
    "b272066e79a7a11b3e615c1490a386097d8160ea"
@@ -80,7 +76,7 @@
     "ort": "anazh-realm-seed"
    }
   },
-  "akten": 387,
+  "akten": 389,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
