@@ -1,0 +1,64 @@
+{
+ "leiter": "mensch.nahrung.flur",
+ "sprosse": 2,
+ "sha": "572269f81b7595b7309a39d8df88f6b469ddaf3d",
+ "gelandet": true,
+ "datum": "2026-12-08T07:08:33.350Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "3044522844",
+  "saat": "anazh-realm-seed",
+  "stunde": "01:32",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "verteilung_reale_flur_ks": 0.05
+  },
+  "soll": [
+   {
+    "wort": "verteilung_reale_flur_ks",
+    "richtung": "≤",
+    "soll": 0.25,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "22460bfe14d8",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "3044522844",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 0,
+  "orte": 9,
+  "zeile": "GRÜN mensch.nahrung.flur S2: verteilung_reale_flur_ks 0.05 (≤ 0.25) · am Ort 3044522844",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "das Fenster brach: Akt 900960 folge · lesen · Akt 900959 folge · lesen · Akt 851 folge · tausch · Akt 900956 folge · lesen · Akt 900955 folge · lesen · Akt 900954 folge · lesen · Akt 900951 folge · lesen · Akt 900947 folge · lesen",
+  "fenster": {
+   "bild_p95_ms": 32.31,
+   "bild_max_ms": 970.39,
+   "bilder": 2026,
+   "sekunden": 60,
+   "sauber": false,
+   "brach": [
+    "Akt 900960 folge · lesen",
+    "Akt 900959 folge · lesen",
+    "Akt 851 folge · tausch",
+    "Akt 900956 folge · lesen",
+    "Akt 900955 folge · lesen",
+    "Akt 900954 folge · lesen",
+    "Akt 900951 folge · lesen",
+    "Akt 900947 folge · lesen"
+   ],
+   "vram_mb": 303.4,
+   "heap_mb": 1463.8
+  }
+ }
+}
