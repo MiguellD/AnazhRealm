@@ -2,36 +2,36 @@
  "leiter": "leben.tiere.bewegung",
  "sprosse": 2,
  "sha": "951c6b4facfddc260a732ec678e23f58f62182f9",
- "datum": "2026-12-08T05:21:49.067Z",
+ "datum": "2026-12-08T05:29:33.812Z",
  "soll": "Fußfall-Diagramm und St = f·A/U aus dem Ausgabe-Bild",
  "geraete": [
   {
    "geraet": "Radeon 890M",
    "richter": {
-    "wert": "ROT leben.tiere.bewegung S2: strouhal_min 0.23 (≥ 0.2) · strouhal_max 1.06 (≤ 0.4) · fussfall_tastgrad_gehen_min 0.66 (≥ 0.5) · am Ort bestand -6,-3 · das Soll des Buchs reißt: strouhal_max 1.06 zahl (≤ 0.4)",
+    "wert": "ROT leben.tiere.bewegung S2: strouhal_min 0.23 (≥ 0.2) · strouhal_max 1.18 (≤ 0.4) · fussfall_tastgrad_gehen_min 0.66 (≥ 0.5) · am Ort bestand -6,-3 · das Soll des Buchs reißt: strouhal_max 1.18 zahl (≤ 0.4)",
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: Akt 901721 folge · lesen · Akt 901713 folge · lesen",
+    "fehlt": "das Fenster brach: Akt 901803 folge · lesen · Akt 901798 folge · lesen",
     "fenster": {
-     "bild_p95_ms": 19.8,
-     "bild_max_ms": 211.12,
-     "bilder": 4260,
+     "bild_p95_ms": 21.67,
+     "bild_max_ms": 258.83,
+     "bilder": 3930,
      "sekunden": 60,
      "sauber": false,
      "brach": [
-      "Akt 901721 folge · lesen",
-      "Akt 901713 folge · lesen"
+      "Akt 901803 folge · lesen",
+      "Akt 901798 folge · lesen"
      ],
-     "vram_mb": 201.7,
-     "heap_mb": 462.3
+     "vram_mb": 201.4,
+     "heap_mb": 447
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "leben.tiere.bewegung.2.951c6b4f-radeon-99e2c73f-h15.json"
+   "leben.tiere.bewegung.2.951c6b4f-radeon-99e2c73f-h18.json"
   ],
   "koepfe": [
    "951c6b4facfddc260a732ec678e23f58f62182f9"
@@ -50,15 +50,15 @@
     "ort": "bestand -6,-3"
    },
    "strouhal_max": {
-    "wert": 1.08,
-    "ort": "bestand 1,0"
+    "wert": 1.18,
+    "ort": "bestand -6,-3"
    },
    "fussfall_tastgrad_gehen_min": {
     "wert": 0.63,
     "ort": "bestand -7,-4"
    }
   },
-  "akten": 92,
+  "akten": 93,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
