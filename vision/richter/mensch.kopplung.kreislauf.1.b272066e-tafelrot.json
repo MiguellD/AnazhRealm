@@ -2,7 +2,7 @@
  "leiter": "mensch.kopplung.kreislauf",
  "sprosse": 1,
  "sha": "b272066e79a7a11b3e615c1490a386097d8160ea",
- "datum": "2026-12-08T06:04:53.909Z",
+ "datum": "2026-12-08T06:19:43.245Z",
  "soll": "20 Personen: Mahl bis Feld ≥ 90 %",
  "geraete": [
   {
@@ -12,18 +12,18 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: Akt 900212 folge · lesen",
+    "fehlt": "das Fenster brach: Akt 900385 folge · lesen",
     "fenster": {
-     "bild_p95_ms": 31.31,
-     "bild_max_ms": 75.61,
-     "bilder": 2110,
+     "bild_p95_ms": 31.75,
+     "bild_max_ms": 52.49,
+     "bilder": 2411,
      "sekunden": 60,
      "sauber": false,
      "brach": [
-      "Akt 900212 folge · lesen"
+      "Akt 900385 folge · lesen"
      ],
      "vram_mb": 305.8,
-     "heap_mb": 1464.4
+     "heap_mb": 1413.4
     }
    }
   },
@@ -52,7 +52,7 @@
  ],
  "nerv": {
   "tafeln": [
-   "mensch.kopplung.kreislauf.1.b272066e-gtx-a2884085-h00.json",
+   "mensch.kopplung.kreislauf.1.b272066e-gtx-a2884085-h06.json",
    "mensch.kopplung.kreislauf.1.b272066e-radeon-a2884085-h12.json"
   ],
   "koepfe": [
@@ -72,7 +72,7 @@
     "ort": "594043044"
    }
   },
-  "akten": 718,
+  "akten": 722,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
