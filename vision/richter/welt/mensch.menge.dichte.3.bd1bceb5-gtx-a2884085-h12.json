@@ -1,0 +1,73 @@
+{
+ "leiter": "mensch.menge.dichte",
+ "sprosse": 3,
+ "sha": "bd1bceb5ed95984c5fb5ee99181590b0b6abf922",
+ "gelandet": true,
+ "datum": "2026-12-08T02:29:20.348Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "594043044",
+  "saat": "anazh-realm-seed",
+  "stunde": "12:09",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "v_rho_abw_pct": null,
+   "v_rho_weidmann_kurve_min": null,
+   "v_rho_weidmann_kurve_max": null
+  },
+  "soll": [
+   {
+    "wort": "v_rho_abw_pct",
+    "richtung": "≤",
+    "soll": 15,
+    "einheit": "%"
+   },
+   {
+    "wort": "v_rho_weidmann_kurve_min",
+    "richtung": "≥",
+    "soll": 0.5,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "v_rho_weidmann_kurve_max",
+    "richtung": "≤",
+    "soll": 4,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "349aa96cf422",
+  "wort": "plan/worte.json",
+  "wo": "594043044",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "stunde": 12,
+  "orte": 0,
+  "zeile": "ROT mensch.menge.dichte S3: v_rho_abw_pct ohne Zahl (≤ 15) · v_rho_weidmann_kurve_min ohne Zahl (≥ 0.5) · v_rho_weidmann_kurve_max ohne Zahl (≤ 4) · am Ort 594043044 · das Soll des Buchs reißt: v_rho_abw_pct null % (≤ 15) · das Soll des Buchs reißt: v_rho_weidmann_kurve_min null zahl (≥ 0.5) · das Soll des Buchs reißt: v_rho_weidmann_kurve_max null zahl (≤ 4)",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: chunks 38, horizont 6, spielZeit 3627 s)",
+  "fenster": {
+   "bild_p95_ms": 62.12,
+   "bild_max_ms": 835.34,
+   "bilder": 1549,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: chunks 38, horizont 6, spielZeit 3627 s)",
+   "brach": [
+    "Welt steht nicht (offen: chunks 38, horizont 6, spielZeit 3627 s)",
+    "Akt 900338 folge · lesen",
+    "Akt 900332 nacht8 · lesen",
+    "Akt 821 nacht8 · tausch stamm/bild-kosten.js",
+    "Akt 900330 nacht8 · lesen"
+   ],
+   "vram_mb": 364.8,
+   "heap_mb": 1032.5
+  }
+ }
+}
