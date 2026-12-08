@@ -2,7 +2,7 @@
  "leiter": "mensch.kopplung.sport",
  "sprosse": 1,
  "sha": "951c6b4facfddc260a732ec678e23f58f62182f9",
- "datum": "2026-12-08T05:14:37.390Z",
+ "datum": "2026-12-08T05:21:49.067Z",
  "soll": "Anteil im Spiel 5–15 %",
  "geraete": [
   {
@@ -12,26 +12,26 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: Akt 901658 folge · lesen · Akt 901648 folge · lesen",
+    "fehlt": "das Fenster brach: Akt 901721 folge · lesen · Akt 901713 folge · lesen",
     "fenster": {
-     "bild_p95_ms": 19.77,
-     "bild_max_ms": 58.6,
-     "bilder": 4435,
+     "bild_p95_ms": 19.8,
+     "bild_max_ms": 211.12,
+     "bilder": 4260,
      "sekunden": 60,
      "sauber": false,
      "brach": [
-      "Akt 901658 folge · lesen",
-      "Akt 901648 folge · lesen"
+      "Akt 901721 folge · lesen",
+      "Akt 901713 folge · lesen"
      ],
-     "vram_mb": 201.3,
-     "heap_mb": 432.3
+     "vram_mb": 201.7,
+     "heap_mb": 462.3
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.kopplung.sport.1.951c6b4f-radeon-a2884085-h12.json"
+   "mensch.kopplung.sport.1.951c6b4f-radeon-a2884085-h15.json"
   ],
   "koepfe": [
    "951c6b4facfddc260a732ec678e23f58f62182f9"
@@ -55,7 +55,7 @@
     "ort": "594043044"
    }
   },
-  "akten": 782,
+  "akten": 784,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
