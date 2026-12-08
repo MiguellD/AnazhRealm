@@ -758,21 +758,19 @@ function vererbtVon(briefe) {
     }
     return m;
 }
-// EIN PLATZ ENTSTEHT NUR AUS EINEM BRIEF (tuer3; Koordinator 17:35: `meister`, `folge`, `koordinator` standen als Kacheln der Radeon, schnee7
-// mit OMEN-Heim an beiden Türen): eine Kachel trägt nur ein Macher (Name mit Ziffer, `prozessWunden`) oder ein Gebriefter — und nur an
-// SEINER Heim-Tür (`heimHier(gerät)`: der Brief nennt ein Heim, das dieses Gerät ist); ein Rufer ohne Brief aus einem anderen Gerät steht als
-// „Raum ← <gerät>“, bis sein Brief mit dem ersten Schritt ankommt (werkbank.cjs `briefAnnehmen`)
-function kachelHier(autor, briefe, heimHier) {
-    const br = briefVon(briefe, autor);
-    if (!br && !/d$/.test(autor)) return false;
-    return !(br && !br.fremd && br.heim && br.heim.geraet && !heimHier(br.heim.geraet));
+// EIN PLATZ ENTSTEHT NUR AUS EINEM BRIEF (tuer3; Koordinator 17:35: `meister`, `folge`, `koordinator` standen als Kacheln der Radeon): eine
+// Kachel trägt nur ein Macher (Name mit Ziffer, `prozessWunden`) oder ein Gebriefter. WO er steht, sagt die Tür, an der er spricht — sein
+// Schritt reist mit seinem Brief an die Heim-Tür (wort.cjs RAUM_RUF), ein Heim im Brief filtert nie (Koordinator 18:12: das Heim des
+// Briefs und das der Heim-Datei wichen ab, schnee8 und patina6 standen an keiner Tür)
+function kachelHier(autor, briefe) {
+    return !!briefVon(briefe, autor) || /\d$/.test(autor);
 }
-// (`heimHier` null: ohne Gerät — die reinen Fälle des Selbsttests; die Tür reicht ihn immer)
-function schrittBild(map, dauern, jetzt, je = {}, briefe = {}, warten = {}, heimHier = null) {
+// (`nurPlaetze` false: die reinen Fälle des Selbsttests und die Antwort an den Rufer selbst; `/akt` der Tür filtert)
+function schrittBild(map, dauern, jetzt, je = {}, briefe = {}, warten = {}, nurPlaetze = false) {
     const o = {};
     const erbe = vererbtVon(briefe);
     for (const [autor, e] of map) {
-        if (schrittAus(e, je, autor, jetzt) || (heimHier && !kachelHier(autor, briefe, heimHier))) continue;
+        if (schrittAus(e, je, autor, jetzt) || (nurPlaetze && !kachelHier(autor, briefe))) continue;
         const im = jetzt - e.seit;
         const lang = im > PROZESS.altMs; // ALT: der Leitstand (werkstatt-hud `.iperka.lang`) zeichnet ihn hell
         const prozess = prozessWunden(autor, e, je, jetzt, briefe);
@@ -798,7 +796,7 @@ function schrittBild(map, dauern, jetzt, je = {}, briefe = {}, warten = {}, heim
 // die Tafel `werkbank.cjs schritte` (rein): eine Zeile je Macher, der längste Schritt zuerst
 function schritteTafel(s) {
     const t = (x) => (x < 90 ? `${x} s` : x < 5400 ? `${Math.round(x / 60)} min` : `${(x / 3600).toFixed(1)} h`);
-    const z = Object.entries(s || {}).sort((a, b) => b[1].seitSchritt - a[1].seitSchritt);
+    const z = Object.entries(s || {}).filter(([, e]) => e && e.buchstabe).sort((a, b) => b[1].seitSchritt - a[1].seitSchritt); // ein Eintrag ohne Buchstaben fällt, nie die Tafel (Fund schnee8 18:1x)
     if (!z.length) return "SCHRITTE: kein Macher nannte der Tür einen Schritt (`werkbank.cjs schritt <I|P|E|R|K|A> \"…\"`)";
     return [`SCHRITTE ${z.length}`, ...z.map(([a, e]) => `  ${e.buchstabe.padEnd(2)} ${a.padEnd(14)} im Schritt ${t(e.seitSchritt).padEnd(7)} gesamt ${t(e.seitAufgabe).padEnd(7)} Versuche ${e.versuche}${e.lang ? " · LANG" : ""}${e.fehlt ? ` · ${fehltText(e.fehlt)}` : ""} · ${e.zeile || "—"}`)].join("\n"); // prettier-ignore
 }
@@ -1116,16 +1114,15 @@ function schrittSelbsttest() {
         if (sb.patina2.buchstabe !== "A" || sb.patina2.vererbtAn !== "patina3" || !/^vererbt an patina3/.test(sb.patina2.zeile) || sb.patina2.kachel.stufe !== "klein" || sb.patina2.prozess.length) f.push(`der Vererbte: ${JSON.stringify(sb.patina2).slice(0, 200)}`); // prettier-ignore
         if (sb.patina3.buchstabe !== "R" || sb.patina3.vererbtAn || sb.patina3.kachel.stufe !== "rot") f.push(`der Erbe steht nicht wie bisher: ${sb.patina3.buchstabe} ${sb.patina3.kachel.stufe}`); // prettier-ignore
     }
-    // (tuer3) ein Platz nur aus einem Brief, nur an seiner Heim-Tür; die Landung verlässt die Kacheln
+    // (tuer3) ein Platz nur aus einem Brief oder einem Macher-Namen; die Tafel trägt einen leeren Eintrag
     {
         const J = Date.parse("2026-12-08T17:00:00Z");
         const e = (b, z = "") => ({ buchstabe: b, zeile: z, seit: J - 60e3, aufgabe: J - 600e3, verlauf: b });
         const M = new Map([["meister", e("K")], ["folge", e("R")], ["schnee7", e("R")], ["patina5", e("A", "gelandet: b9226aa5 · x")], ["tuer3", e("K")], ["rufer", e("I")]]); // prettier-ignore
         const B = { schnee7: { um: J - 900e3, heim: { geraet: "OMEN", port: 4851 } }, tuer3: { um: J - 900e3, heim: { geraet: "Radeon", port: 4496 } }, rufer: { um: J - 900e3 } }; // prettier-ignore
-        const rad = Object.keys(schrittBild(M, {}, J, {}, B, {}, (g) => g === "Radeon")).sort().join(",");
-        const omen = Object.keys(schrittBild(M, {}, J, {}, B, {}, (g) => g === "OMEN")).sort().join(",");
-        if (rad !== "rufer,tuer3") f.push(`Kacheln Radeon: ${rad} (Soll rufer,tuer3)`);
-        if (omen !== "rufer,schnee7") f.push(`Kacheln OMEN: ${omen} (Soll rufer,schnee7)`);
+        const k = Object.keys(schrittBild(M, {}, J, {}, B, {}, true)).sort().join(",");
+        if (/meister|folge/.test(k) || !/schnee7/.test(k) || !/rufer/.test(k) || !/tuer3/.test(k)) f.push(`Kacheln: ${k} (Soll ohne meister und folge, mit rufer, schnee7, tuer3)`);
+        if (!/SCHRITTE 1/.test(schritteTafel({ x1: undefined, y2: { buchstabe: "R", seitSchritt: 1, seitAufgabe: 2, versuche: 0 } }))) f.push("die Tafel fällt an einem Eintrag ohne Buchstaben");
     }
     return f;
 }
