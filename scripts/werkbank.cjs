@@ -16138,9 +16138,20 @@ async function tauschAus({ buch, zeile, akt0, weltKopf, mit = [], wort = null })
 // DER BELEG EINES BILDS AUS DEM LAUFENDEN SPIEL (huelle 7.12., Abnahme-Buch `landeAbnahme`): ein grünes Bild (`bild`, `schau -- bild`)
 // mit seinem `*.abnahme.json`, während die Welt Blobs DIESES Autors trägt (`traegtVon`: je Datei sein Tausch als letzter) — die Zeile
 // belegt sie für `lande` wie die Probe mit Bild, nur aus dem Spiel, das weiterläuft. Ohne eigenen Tausch schreibt es nichts
+// DIE NAHT AM HORIZONT (ferne2 8.12., `bild … --naht x0,x1,y0,y1` und `probe … -- bild … --naht …`, Anteile des Bilds): der Rufer liest
+// das gespeicherte Bild und nennt den größten Luma-Sprung je Zeile im Fenster (abnahme-urteil `nahtLuma`) — ein Himmel aus EINER Luft
+// steigt glatt, ein Balken springt (Markt Daetert 8.12.: 61,6 %)
+function nahtZeile(datei) {
+    const f = opt("--naht");
+    if (!f || typeof f !== "string" || !datei || !fs.existsSync(datei)) return;
+    const px = AU.pngLesen(fs.readFileSync(datei));
+    const n = AU.nahtLuma(px.u8, px.W, px.H, f.split(",").map(Number));
+    if (n) console.log(`  NAHT ${f}: Luma-Sprung ${n.sprung} % in Zeile ${n.zeile} (Mittel ${n.mittel}, Profil ${n.profil.join(" ")})`);
+}
 async function bildBeleg(o) {
     const datei = o && (o.datei || (o.ergebnis && o.ergebnis.datei));
     if (!datei || typeof datei !== "string") return;
+    nahtZeile(datei);
     const abnahme = datei.replace(/\.png$/i, "") + ".abnahme.json";
     if (!fs.existsSync(abnahme)) return;
     const akt = await rufe("/akt").catch(() => null);
@@ -21923,6 +21934,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         const rot = [...(n ? [...stimmeNeu(v, n), ...strom.rot] : []), ...((o.gpu && o.gpu.rot) || []).map((z) => `GPU · ${z}`)];
         for (const z of rot) console.log("  ROT: " + z.split("\n")[0].slice(0, 300));
         if (o.innen) console.log("  " + hinten[0] + ": " + JSON.stringify(o.innen.ergebnis !== undefined ? o.innen.ergebnis : o.innen).slice(0, 2000));
+        if (hinten[0] === "bild" && o.innen && o.innen.datei) nahtZeile(String(o.innen.datei));
         rufGlied("Urteil");
         await reflexEnde(reflex.was, reflex, n ? v : null, n);
         rufGlied("Reflex-Ende");

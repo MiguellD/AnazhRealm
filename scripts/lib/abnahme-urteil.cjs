@@ -195,6 +195,31 @@ function drittelLuma(u8, W, H) {
     }
     return s.map((v, d) => +(v / Math.max(1, n[d])).toFixed(1));
 }
+// DIE NAHT AM HORIZONT (ferne1 8.12., `bild --naht x0,x1,y0,y1`, Anteile des Bilds): je Zeile des Fensters die Luma (Rec. 709) im
+// Mittel der Spalten x0…x1, davon der größte Sprung über `k` Zeilen (1 % der Bildhöhe) in % des Mittels des Fensters — ein Himmel aus EINER Luft steigt
+// glatt (Koschmieder: der Restkontrast fällt stetig mit dem Weg), ein Balken oder eine Kante springt. → { sprung, zeile, mittel, profil }
+function nahtLuma(u8, W, H, [x0, x1, y0, y1], k = Math.max(3, Math.round(H / 100))) {
+    if (!u8 || !W || !H || u8.length < W * H * 4) return null;
+    const [a, b] = [Math.floor(x0 * W), Math.max(Math.floor(x0 * W) + 1, Math.ceil(x1 * W))];
+    const [c, d] = [Math.floor(y0 * H), Math.max(Math.floor(y0 * H) + k + 1, Math.ceil(y1 * H))];
+    const L = [];
+    for (let y = c; y < Math.min(d, H); y++) {
+        let s = 0;
+        for (let x = a; x < Math.min(b, W); x++) {
+            const i = (y * W + x) * 4;
+            s += 0.2126 * u8[i] + 0.7152 * u8[i + 1] + 0.0722 * u8[i + 2];
+        }
+        L.push(s / (Math.min(b, W) - a));
+    }
+    const mittel = L.reduce((p, q) => p + q, 0) / Math.max(1, L.length);
+    let [sprung, zeile] = [0, c];
+    for (let i = k; i < L.length; i++) {
+        const j = Math.abs(L[i] - L[i - k]);
+        if (j > sprung) [sprung, zeile] = [j, c + i];
+    }
+    const profil = L.filter((_, i) => i % Math.max(1, Math.round(L.length / 12)) === 0).map((v) => Math.round(v));
+    return { sprung: +((100 * sprung) / Math.max(1e-6, mittel)).toFixed(1), zeile, mittel: +mittel.toFixed(1), profil };
+}
 // DIE BÄNDER IM MITTLEREN DRITTEL (fernost6 7.12., der Ort der Vorhänge: „Kontrast Band ↔ Lücke ≥ 15 % Luma im mittleren
 // Drittel“): die Luma je SPALTE des mittleren Drittels (Rec. 709), geglättet über ein Achtzigstel der Breite, davon das helle und
 // das dunkle Zehntel (p90 · p10) und ihr Kontrast (p90 − p10) ÷ p90 — senkrechte Bänder (Regenvorhänge vor ihren Lücken) heben
@@ -3494,6 +3519,7 @@ module.exports = {
     himmelUrteil,
     himmelSchwarzSelbsttest,
     baenderLuma,
+    nahtLuma,
     baenderSelbsttest,
     armUrteil,
     klassenMasse,

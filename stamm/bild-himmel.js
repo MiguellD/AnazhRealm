@@ -465,9 +465,14 @@ class AnazhRealm_bild_himmel {
         // `H.frontHier`, den die Sicht einmal hält und Muster, Dicke und Licht der Wolke teilen (welt-licht `himmelSicht`)
         // … und sucht unter der Decke den Regen der Front (die Vorhänge, `H.amOrt`)
         const front = this._frontAm(this._frontOrt(vDir));
+        // … und die Luft vor ihr die Front am Schwerpunkt ihrer Streuung (`_luftOrt`) längs des Wegs bis zur Schicht (am Horizont
+        // bis `hor[0]` geklemmt, 53 km) — dieselbe Funktion, mit der jeder Stoff seine Luft liest (`_luftEnsure`)
+        const T = THREE.TSL;
+        const auge = this._himmelUniformen().auge;
+        const weg = vDir.mul(T.float(AnazhRealm.WOLKEN_SCHICHT.hoeheM).div(T.max(vDir.y, T.float(HG.hor[0]))));
         const H = Object.assign(
             this._himmelAm(front.x, (wp) => this._frontAm(wp)),
-            { frontHier: front }
+            { frontHier: front, frontLuft: this._frontAm(this._luftOrt(auge, weg, this._luftEnsure().U)) }
         );
         const k = __weltLicht.himmelSicht(this._atmoLutBau(), HG, H, vDir).add(this._polarlicht(vDir));
         (this._polarlichtKnoten || (this._polarlichtKnoten = new WeakSet())).add(k);
@@ -3964,6 +3969,26 @@ class AnazhRealm_bild_himmel {
     // k = Δy/H, k→0: 1 − k/2), `farbe(auge, punkt)` = die Himmels-Sicht der EINEN Atmosphäre in Blickrichtung.
     // `scene.fogNode` ist der Leser jedes Materials (r184 `getFogNode`: es liest `output`), der Feld-Pass ruft dieselben
     // Fn; r184 `fog()` mischt mit `factor.toFloat()` — darum mischt der Knoten selbst, je Kanal.
+    // DER ORT DER LUFT (ferne1 8.12.): der Schwerpunkt ihrer Streuung längs des Wegs `v` vom Auge — je Meter streut sie σ, und vom
+    // Meter in s erreicht das Auge e^{−σs}: s̄ = ∫ s·σe^{−σs} ds ÷ ∫ σe^{−σs} ds = L·(1/x − 1/(eˣ − 1)), x = σL (Koschmieder 1924:
+    // V = 3,912/σ — bei der klaren Sicht 20 km liegt der Schwerpunkt eines langen Wegs bei 1/σ ≈ 5,1 km, eines kurzen in seiner
+    // Mitte). σ ist die Dichte der EINEN Luft am Auge (`faktor`: β · Spektrum grün · e^{−(y − y0)/H}). → der Ort (vec2 xz), dessen
+    // Front die Luft beleuchtet — die Kuppel (`_himmelSicht`, `frontLuft`) und jeder Stoff, Feld und Panorama (`frontDerLuft`)
+    // lesen ihn; bis hier las die Kuppel den Ort der Wolke (bis 53 km) und die Stoffe die Mitte des Wegs: das Band über dem Horizont.
+    _luftOrt(auge, v, U) {
+        const T = THREE.TSL;
+        const sigma = U.beta.mul(U.spektrum.y).mul(T.exp(auge.y.sub(U.bezugY).div(U.hoehe).negate()));
+        const x = sigma.mul(v.length()).toVar();
+        const f = T.select(
+            x.lessThan(1e-3),
+            T.float(0.5).sub(x.div(12)),
+            T.float(1)
+                .div(T.max(x, 1e-3))
+                .sub(T.float(1).div(T.exp(T.min(x, 60)).sub(1)))
+        );
+        return auge.xz.add(v.xz.mul(f));
+    }
+
     _luftEnsure() {
         const st = this.state;
         if (st.luft) return st.luft;
@@ -4074,7 +4099,9 @@ class AnazhRealm_bild_himmel {
         // einem hellen Schleier, die Kuppel darüber schieferdunkel (Nami, Sicht der Referenz Foggdam, a67ebbfa16)
         // Das Licht auf der Wolke hängt an keinem Ort (welt-licht `wolkeLicht`): es steht an den Ecken jedes Stoffs und Passes, exakt —
         // im Fragment bänden seine Tafeln (Durchlass, Himmels-Sicht) Texturen, die der Ring-Stoff nicht trägt (16 von 16)
-        const frontDerLuft = (auge, punkt) => this._frontAm(auge.xz.add(punkt.xz).mul(0.5));
+        // DER ORT IST DER SCHWERPUNKT DER STREUUNG (`_luftOrt`, ferne1 8.12.) — bis hier die Mitte des Wegs: das Panorama in 40 km las
+        // die Front in 20 km, die Kuppel davor die am Ort der Wolke; jetzt lesen beide denselben Ort aus derselben Dichte
+        const frontDerLuft = (auge, punkt) => this._frontAm(this._luftOrt(auge, punkt.sub(auge), U));
         const lichtDecke = T.varying(__weltLicht.wolkeLicht(A), "vLuftDecke");
         const farbeMit = T.Fn(([auge, punkt, sicht, hier]) => {
             const dir = punkt.sub(auge).normalize();
@@ -4191,6 +4218,12 @@ class AnazhRealm_bild_himmel {
             if (luft.spektrumFuer !== fuer) {
                 this._luftSpektrum(U.beta.value, wasser, U.spektrum.value);
                 luft.spektrumFuer = fuer;
+                // DER NERV DER LUFT (ferne2 8.12., welt-licht `luftHaelt`): je neuem β die zwei Gesetze der Luftperspektive — nie
+                // klarer als reine Luft, Blau verlischt zuerst; reißt eins, ist es ein Bruch im selben Bild, einmal je Grund
+                const grund = wasser ? null : __weltLicht.luftHaelt(U.beta.value, U.spektrum.value.toArray());
+                if (grund && luft.bruch !== grund)
+                    this._bruchMelden(`LUFT: die Ferne trägt keine Luftperspektive — ${grund} · Täter: stamm/bild-himmel.js (_luftBeta, _luftSpektrum)`, new Error("luft")); // prettier-ignore
+                luft.bruch = grund;
             }
         }
         // Unterwasser-Pass: das Wasser rendert als einseitige Oberseite (BackSide + Top-Cull) → von unten
