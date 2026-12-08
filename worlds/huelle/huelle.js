@@ -2754,6 +2754,8 @@
             const st = B.stunden();
             uhr = uhr in st ? st[uhr] : +uhr;
             if (!(uhr >= 0 && uhr <= 1)) throw new Error("DIE BÜHNE: die Uhr ist eine Zahl 0..1 oder frueh · mittag · spaet");
+            if (wetterHand) himmel = mitWetter(himmel);
+            jahrLegen();
             // DIE NACHT DER WELT IST DIE NACHT DER BÜHNE (studio7 7.12.), und sie ist ein Wert (studio9): EIN Licht für Tag und Nacht
             // (welt-licht `buehne`), mit dem Band der Galaxie des Wirts (sein `an` folgt der Stunde, `bandLegen`) — bis studio9 baute
             // jeder Wechsel über die Dämmerung das Licht und jedes Programm neu
@@ -2769,9 +2771,62 @@
         // bleibt Text, die Bühne findet die Horizont-Karte im Bild); neue Tafeln (ein Tausch von welt-licht) bauen nur die Luft der Bühne
         // neu. Eine Bühne ohne Wirt (ohne Stamm) und eine Seite ohne Welt tragen sie nicht.
         const luftLegen = () => {
-            const l = heimatStand && heimatStand.luft;
-            const d = heimatStand && heimatStand.himmel ? heimatStand.himmel.deckung : null;
+            const w = wetterJetzt();
+            const l = w ? w.luft : heimatStand && heimatStand.luft;
+            const d = w ? w.deckung : heimatStand && heimatStand.himmel ? heimatStand.himmel.deckung : null;
             if (l && B.wirt && B.welt) B.wirt._luftDerWelt(l, B.welt.tafeln, d);
+        };
+        // DAS WETTER DER BÜHNE — EIN FACH DER HÜLLE FÜR JEDES STUDIO (huelle9 8.12., Schöpfer 7.12. ≈ 22:20: „welche regler nur in
+        // gewissen studios definiert, für andere bereiche noch nicht, heben wir alle aufs selbe niveau“): bis hier trug nur das
+        // r128-Labor des terrain ein Wetter (sein WX-Spiel, gefallen mit huelle8), jede Bühne stand im Wetter der Heimat oder klar.
+        // Jetzt stellt die Zeile der Bühne (`B.leiste`, dieselbe über jedem Studio) eines der fünf Wörter der Welt (`WEATHER_INTENSITY`:
+        // sunny · cloudy · foggy · rainy · stormy), die Adresse ebenso (`?wetter=rainy`, die Werkbank `--query`), und die Bühne steht
+        // darunter, wie die Welt dort KALT stünde — EIN Gesetz, der Wirt der Bühne rechnet es mit den Gliedern der Welt: die Decke aus
+        // der Achse der Wolken-Schicht (`WOLKEN_SCHICHT.deckung` [klar, regen] über `_weatherBlendedValue`; Band: WMO CIMO-Guide 2018,
+        // Teil I Kap. 15 — 0 Okta klar, 8 Okta bedeckt: klar 0,12 ≈ 1 Okta, Regen 0,90 ≈ 7 Okta), das Licht des Worts (`_studioLicht`:
+        // Medium, E0, Decke, Farbe; das Ergrauen aus dem Tint des Worts, nie der Rest der letzten Heimat), die Luft (`_luftStand`) und
+        // die Nässe am Fixpunkt des Worts (stamm `_naesseTakt`: Film 1 und Regen = rain der Zeile, wo sie über `NAESSE.regenAb` regnet,
+        // sonst trocken) — ein Sprung des Worts ist ein Sprung der Uhr, das erste Bild steht am Ziel, nie im Übergang. Die Hand hält
+        // gegen die Heimat wie die Stunde der Adresse (huelle7): die laufende Welt reicht weiter ihren Himmel, ihr Wetter nicht.
+        let wetterHand = frage.has("wetter") ? frage.get("wetter") : null;
+        const wetterJetzt = () => {
+            if (!wetterHand || !B.wirt) return null;
+            const W = B.wirt,
+                A = W.constructor,
+                st = W.state;
+            const wort = A.WETTER_WORT[wetterHand] || wetterHand; // das Wort der Zeile (klar, regen …) oder der Welt (sunny …)
+            if (!(wort in A.WEATHER_INTENSITY))
+                throw new Error("DIE BÜHNE: kein Wetter der Welt „" + wetterHand + "“ — " + Object.keys(A.WEATHER_INTENSITY).join(" · "));
+            [st.weather, st.weatherTransition] = [wort, null];
+            const [klar, regen] = A.WOLKEN_SCHICHT.deckung;
+            const zeile = A.WEATHER_FIELD[wort];
+            const nass = zeile.rain > A.NAESSE.regenAb ? 1 : 0;
+            st.naesse = nass;
+            const luft = W._luftStand();
+            return {
+                deckung: Math.min(1, W._weatherBlendedValue(klar, regen)),
+                licht: Object.assign(W._studioLicht(), { grau: W._dayNightComputeTint().grau }),
+                luft: Object.assign(luft, { naesse: nass, weg: nass ? 0 : Math.max(1, luft.weg), regen: nass ? zeile.rain : 0 }),
+            };
+        };
+        const mitWetter = (h) => {
+            const w = wetterJetzt();
+            return w ? Object.assign({}, h, { deckung: w.deckung, licht: w.licht }) : h;
+        };
+        // DAS JAHR DER BÜHNE — das zweite Fach der Hülle für jedes Studio (huelle9 8.12.): die Phase des Jahrs (0 Frühlingsanfang,
+        // 0,375 Mitte Sommer, 0,625 Mitte Herbst, 0,875 Mitte Winter — stamm `_seasonName`) am Wirt der Bühne durch DENSELBEN Schreiber
+        // wie die Welt (`_tickSeason` mit angehaltenem Jahr: `uSeasonMul` färbt Laub und Gras, `uLaubPraesenz` lässt das Laub fallen,
+        // `uHerbst`, die Schneegrenze — „das Studio trägt sein Jahr genauso“, stamm bild-himmel). Bis hier stand jedes Werk der
+        // Bühne im Sommer der Vorgabe (0,375), auch wenn die Heimat Winter reichte (`welt.jahr` las nur das Geweih in tetrapoda), und
+        // das Labor des terrain trug die einzige Saison (SAISON · Jahr, gefallen mit huelle8). Die Phase kommt aus der Hand (die Zeile
+        // der Bühne, `?jahr=0.625`), sonst aus der Heimat; die Hand hält gegen die Heimat.
+        let jahrHand = frage.has("jahr") && Number.isFinite(+frage.get("jahr")) ? +frage.get("jahr") : null;
+        const jahrLegen = () => {
+            const j = jahrHand != null ? jahrHand : heimatStand && heimatStand.welt ? heimatStand.welt.jahr : null;
+            if (!B.wirt || !Number.isFinite(j)) return;
+            const st = B.wirt.state;
+            [st.autoSeason, st.seasonPhase] = [false, ((j % 1) + 1) % 1];
+            B.wirt._tickSeason();
         };
         // der Wirt zuerst: er initialisiert den Renderer nach dem Gesetz der Welt (`B.engine` steht unten), dann das Licht
         // DER NERV DES KALTEN BAUS (studio10 7.12.): je Stufe bis `steht` die ms seit dem Ruf (`B.kalt`: engine · renderer · licht ·
@@ -2800,7 +2855,8 @@
             const L = wurzel.__weltLicht;
             return JSON.stringify(L.himmelBahn(z)) !== JSON.stringify(B.welt.bahn) || !L.gleichesLicht(L.himmelLicht(z), B.welt.licht);
         };
-        B.himmel = (z) => {
+        B.himmel = (z0) => {
+            const z = mitWetter(z0);
             const neu = !!B.welt && traegtAnderes(z);
             himmel = z;
             if (!B.welt) return;
@@ -2896,9 +2952,14 @@
             const saatNeu = !!s && s !== weltSaat;
             if (s) weltSaat = s;
             if (saatNeu && B.wirt) B.wirt.state.worldMeta.seed = s;
-            if (h.himmel) himmel = h.himmel;
+            // das Wetter der Hand hält gegen die Heimat (`wetterHand` oben): ihr Himmel kommt, Decke und Licht bleiben die des Worts
+            const hHimmel = h.himmel ? mitWetter(h.himmel) : null;
+            if (hHimmel) himmel = hHimmel;
+            // ohne Hand trägt der Wirt das Wort der Heimat (die Zeile der Bühne markiert es, `B.wetterIst`)
+            if (!wetterHand && B.wirt && hHimmel && hHimmel.licht && hHimmel.licht.wetter in B.wirt.constructor.WEATHER_INTENSITY) B.wirt.state.weather = hHimmel.licht.wetter;
             if (h.uhr != null) weltUhr = h.uhr;
             luftLegen();
+            jahrLegen();
             // die Leuchten der Welt am Ort des Spielers (studio9, stamm `_studioHeimat`): der Messer der Bühne liest sie wie die Welt
             if (B.welt && h.leuchten !== undefined) B.welt.leuchtenSetzen(h.leuchten);
             // die Stunde der Welt gilt der Bühne, wenn die Adresse keine nennt (`uhrDerAdresse` oben)
@@ -2907,11 +2968,11 @@
             if (!B.welt) {
                 if (stundeDerWelt) uhr = "welt";
                 z = B.steht;
-            } else if (stundeDerWelt || (h.himmel && traegtAnderes(h.himmel))) {
+            } else if (stundeDerWelt || (hHimmel && traegtAnderes(hHimmel))) {
                 z = B.uhr(stundeDerWelt ? B.stunden().welt : uhr, laufend);
             } else {
-                z = h.himmel ? B.welt.himmelSetzen(h.himmel) : B.steht;
-                if (h.himmel && !laufend) B.welt.lichtJetzt();
+                z = hHimmel ? B.welt.himmelSetzen(hHimmel) : B.steht;
+                if (hHimmel && !laufend) B.welt.lichtJetzt();
                 zielen();
             }
             return z.then(() => {
@@ -2920,6 +2981,28 @@
                 return B;
             });
         };
+        // DAS WORT DES WETTERS (oben, `wetterJetzt`): die Bühne steht unter ihm im selben Zug — Decke, Licht, Luft und Nässe; null gibt
+        // das Wetter des Worts, bis ein anderes Wort kommt (die Heimat stellt es nicht zurück). → die Zusage des Lichts
+        B.wetterIst = () => (B.wirt ? B.wirt.state.weather : null);
+        B.wetter = (wort) =>
+            B.steht.then(() => {
+                wetterHand = wort;
+                const z = mitWetter(himmel || B.welt.himmel);
+                const neu = traegtAnderes(z);
+                himmel = z;
+                luftLegen();
+                if (neu) return B.uhr(uhr);
+                return Promise.resolve(B.welt.himmelSetzen(z)).then(() => (B.welt.lichtJetzt(), zielen(), B));
+            });
+        // DIE PHASE DES JAHRS (oben, `jahrLegen`): die Stoffe der Bühne tragen sie im nächsten Bild, kein Werk baut neu
+        B.jahrIst = () => (B.wirt && Number.isFinite(B.wirt.state.seasonPhase) ? B.wirt.state.seasonPhase : null);
+        B.jahr = (phase) =>
+            B.steht.then(() => {
+                if (!Number.isFinite(phase)) throw new Error("DIE BÜHNE: das Jahr ist eine Phase 0..1 (0,375 Mitte Sommer), nie " + phase);
+                jahrHand = phase;
+                jahrLegen();
+                return B;
+            });
         // NACKT: jedes Mesh in der 18-%-Karte, matt — die Form allein im Licht der Welt
         // (je Mesh, nie als Stoff der ganzen Szene: Linien, Schilder und Maße eines Studios behalten ihren Stoff; ein Teil, das
         // ein Studio nach dem Schalten baut, kleidet das nächste Bild)
@@ -3546,6 +3629,40 @@
                 const m = Math.round((((u % 1) + 1) % 1) * 1440) % 1440;
                 return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
             };
+            // DAS FACH WETTER (`B.wetter` oben): die fünf Wörter der Welt, in jedem Studio dieselben
+            const wetterKnoepfe = {};
+            for (const [wort, text, titel] of [
+                ["sunny", "Klar", "klar — Decke 0,12 (≈ 1 Okta), volle Sonne"],
+                ["cloudy", "Bewölkt", "bewölkt — die Decke der Welt, gedämpfte Sonne"],
+                ["foggy", "Nebel", "Nebel — die Luft der Welt dicht, die Sonne im Dunst"],
+                ["rainy", "Regen", "Regen — Decke 0,90 (≈ 7 Okta), jeder Stoff nass"],
+                ["stormy", "Sturm", "Sturm — die Decke geschlossen, der Regen der Sturm-Zeile"],
+            ]) {
+                const k = (wetterKnoepfe[wort] = el("button", "h-knopf", text));
+                k.title = titel + " (das Wetter der Welt: Decke, Licht, Luft und Nässe aus ihrem Gesetz)";
+                k.dataset.wetter = wort;
+                k.onclick = () => B.wetter(wort).then(() => (wetterMarke(), beiWechsel && beiWechsel()));
+                z.appendChild(k);
+            }
+            // DAS FACH JAHR (`B.jahr` oben): die Mitte jeder Jahreszeit, in jedem Studio dieselbe
+            const JAHR = [
+                ["fruehling", "Frühling", 0.125],
+                ["sommer", "Sommer", 0.375],
+                ["herbst", "Herbst", 0.625],
+                ["winter", "Winter", 0.875],
+            ];
+            for (const [id, text, phase] of JAHR) {
+                const k = (wetterKnoepfe[id] = el("button", "h-knopf", text));
+                k.title = "die Mitte des " + text + "s (Phase " + phase + " — Laub, Blüte, Halm und Schnee aus dem Jahr der Welt)";
+                k.dataset.jahr = id;
+                k.onclick = () => B.jahr(phase).then(() => (wetterMarke(), beiWechsel && beiWechsel()));
+                z.appendChild(k);
+            }
+            const wetterMarke = () => {
+                const [ist, j] = [B.wetterIst(), B.jahrIst()];
+                const jz = j == null ? null : JAHR[Math.floor((((j % 1) + 1) % 1) * 4) % 4][0];
+                for (const w in wetterKnoepfe) wetterKnoepfe[w].style.borderColor = w === ist || w === jz ? "var(--h-akzent)" : "";
+            };
             const weltKnopf = () => {
                 const w = B.weltStunde();
                 knoepfe.welt.style.display = w ? "" : "none";
@@ -3558,7 +3675,7 @@
             knopf("nackt", "Nackt", "die Form allein: jedes Teil in der 18-%-Karte", () => B.nackt(!B.istNackt()));
             ziel.appendChild(z);
             knoepfe.welt.style.display = "none";
-            B.leisteNeu = () => B.steht.then(() => (weltKnopf(), marke()));
+            B.leisteNeu = () => B.steht.then(() => (weltKnopf(), marke(), wetterMarke()));
             B.leisteNeu();
             return z;
         };
@@ -3791,6 +3908,10 @@
         { id: "parameter", lab: "Regler", schluessel: "(?:parameter|saetze)", direkt: /AnazhHuelle\.regler\(|\bH\.regler\(/g },
         { id: "zeit", lab: "Kultur · Epoche", schluessel: "zeit", eigen: /CULTURES|KULTNAMES|applyKultur|pEpoche|epocheSetzen|EPOCHEN\b/ },
         { id: "uhr", lab: "Uhr f(t)", schluessel: "uhr" },
+        // die Fächer der EINEN Bühne (huelle9 8.12.): jedes Studio auf ihr trägt sie in seiner Zeile (`B.leiste`), ohne ein Wort der
+        // Erklärung — nur ein Studio mit eigenem Zeichner (`buehne:`) steht ohne sie
+        { id: "wetter", lab: "Wetter", buehne: true },
+        { id: "jahr", lab: "Jahr", buehne: true },
         { id: "diagramm", lab: "Diagramm", schluessel: "diagramm", eigen: /getContext\(\s*["']2d["']\s*\)/ },
         { id: "baugruppen", lab: "Baugruppen", schluessel: "baugruppen" },
         { id: "referenz", lab: "Referenz", schluessel: "referenz" },
@@ -3907,6 +4028,7 @@
         for (const f of FAECHER) {
             direkt[f.id] = f.direkt ? (text.match(f.direkt) || []).length : 0;
             if (f.ruf) stand[f.id] = i >= 0 ? "huelle" : null;
+            else if (f.buehne) stand[f.id] = i >= 0 && !/[{,\s]buehne\s*:/.test(erk) ? "huelle" : null;
             else if (direkt[f.id]) stand[f.id] = "direkt";
             else if (f.schluessel && new RegExp("[{,\\s]" + f.schluessel + "\\s*:").test(erk)) stand[f.id] = "huelle";
             else stand[f.id] = f.eigen && f.eigen.test(text) ? "eigen" : null;

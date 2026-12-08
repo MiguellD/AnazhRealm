@@ -19,6 +19,15 @@
         "geroell",
         "kristalle",
         "neu",
+        "klar",
+        "bewoelkt",
+        "nebel",
+        "regen",
+        "sturm",
+        "fruehling",
+        "sommer",
+        "herbst",
+        "winter",
         "tag",
         "nacht"
     ]

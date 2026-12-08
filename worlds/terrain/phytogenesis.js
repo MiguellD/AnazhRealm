@@ -16,7 +16,11 @@
 // Rand, Füller, Gegenlicht, das Albedo-Licht des Karten-Bakes), Bloom, FXAA, TAA, die Lichtschäfte (Froxel-Volumen), der eigene
 // Himmel, Nebel und Mond; die Zwillinge der Welt — der begehbare Wald (Pflanzung, Pfade, Lichtung, Höhle, Berg), das Wasser
 // (Spiegelung, Bach, Küste), das Wetter (WX_GESETZ-Spiel), die Jahreszeit und der Wind des Labors; die Labor-Dials (DIAL_ZEILEN,
-// der Zwilling der Zeilen des Vertrags) und der eigene Guss (emitGestalt). Wald, Wetter und Jahr bringt die Heimat der Bühne.
+// der Zwilling der Zeilen des Vertrags) und der eigene Guss (emitGestalt).
+// ZURÜCK ALS FÄCHER DER HÜLLE (huelle9 8.12.): das Wetter (fünf Wörter der Welt, ihre Decke, ihr Licht, ihre Luft und Nässe; der
+// Wind ist der Kanal `wind` der Zeile) und das Jahr (vier Jahreszeiten, Laub, Blüte und Schnee der Welt) stehen in der Zeile der
+// Bühne JEDES Studios (`buehne.wetter`, `buehne.jahr`; die Wörter der Brücke und `?wetter=` · `?jahr=` der Adresse ebenso). Der
+// begehbare Wald fällt beim Namen: er ist die Welt selbst — „In der Welt ansehen“ trägt das Werk dorthin.
 (function () {
     "use strict";
     const frage = new URLSearchParams(location.search);
@@ -150,6 +154,7 @@
     });
     sitz.leiste(document.getElementById("sitzung"));
     // DIE STUNDE DER BÜHNE (das Fach UHR der Hülle): die Adresse nennt sie (`?uhr=`), sonst die Stunde, die die Bühne zuerst stellt
+    let gerahmt = null;
     const UHR_W = { stunde: frage.has("uhr") && Number.isFinite(+frage.get("uhr")) ? +frage.get("uhr") * 24 : 12 };
     STUDIO = AnazhHuelle.studio({
         welt: "terrain",
@@ -166,6 +171,12 @@
         nachBau: () => {
             const ld = document.getElementById("loading");
             if (ld) ld.style.display = "none";
+            // EIN NEUES REZEPT STEHT IM RAHMEN (huelle9 8.12.): die Bühne rahmt nur das erste Werk (`S.rahmen`) — der Findling von 1,6 m
+            // stand nach der Eiche von 21 m als Punkt im Bild; ein Zug am Regler oder eine neue Saat behält die Kamera
+            if (gerahmt !== art) {
+                gerahmt = art;
+                STUDIO.rahmen();
+            }
             subject = STUDIO.wurzel; // eslint-disable-line no-undef
             kostenMessen();
         },
@@ -213,7 +224,9 @@
     );
 
     // DIE PORTAL-BRÜCKE (W12, die EINE der Hülle): die Wörter gehen in die echten Knöpfe; „tag" und „nacht" stellen die Stunde der
-    // Bühne. Das Werk der Übergabe ist das Werk der Bühne, sobald seine Art Zeilen des Vertrags trägt (sonst nimmt die Welt keins).
+    // Bühne, die Wetter-Wörter ihr Wetter, die Jahreszeiten ihr Jahr. Das Werk der Übergabe ist das Werk der Bühne, sobald seine Art
+    // Zeilen des Vertrags trägt (sonst nimmt die Welt keins).
+    const JAHR_MITTE = { fruehling: 0.125, sommer: 0.375, herbst: 0.625, winter: 0.875 }; // die Mitte je Jahreszeit (stamm `_seasonName`)
     const B = AnazhHuelle.bruecke({
         welt: "terrain",
         // DAS ZIEL-BILD (D8): die Hülle rendert diese Welt als Panorama aus dem Blick ihrer Kamera — die Tor-Membran der Heimat zeigt es
@@ -231,6 +244,15 @@
             } else if (op === "neu") {
                 document.querySelector('#ui [data-x="seed"]').click();
                 B.ereignis("Eine neue Saat keimte im Morphologie-Labor.");
+            } else if (JAHR_MITTE[op] != null) {
+                // DAS WETTER UND DAS JAHR SIND FÄCHER DER BÜHNE (huelle9 8.12.): die vier Jahreszeiten stellen die Phase des Jahrs
+                // (`buehne.jahr`), jedes andere Wort ist eine Zeile des Wetters der Welt (klar · bewoelkt · nebel · regen · sturm,
+                // stamm `WETTER_ZEILE`; ein fremdes Wort bricht dort laut) — bis huelle8 das WX-Spiel und die SAISON des r128-Labors
+                STUDIO.buehne.jahr(JAHR_MITTE[op]).then(() => STUDIO.wecke());
+                B.ereignis("Das Labor steht im " + op + ".");
+            } else {
+                STUDIO.buehne.wetter(op).then(() => STUDIO.wecke());
+                B.ereignis("Über dem Labor: " + op + ".");
             }
         },
         enter: (avatar) => {

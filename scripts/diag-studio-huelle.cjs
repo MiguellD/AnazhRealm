@@ -283,14 +283,30 @@ function pruefe(karte) {
     // Welten (AUSGENOMMEN, trust sandboxed: kein Code der Welt, ihr Kanal ist das Protokoll). Band: Unity HDRP 17.0 (2024), EIN
     // globales Volume (die Sonne 100 000 lx), keine Szene trägt eine eigene Sonne. Bis hier lud terrain three r128 mit sechs Lampen,
     // die Wand sah es nicht: sie zählte nur die acht Namen der Liste.
-    Object.assign(zahl, { erklaert: [], seiten: [] });
+    // DIE FÄCHER DER BÜHNE (huelle9 8.12., dasselbe Wort des Schöpfers: „welche regler nur in gewissen studios definiert, für andere
+    // bereiche noch nicht“): Wetter und Jahr stehen in der Zeile der EINEN Bühne (`B.leiste`, huelle.js) — jedes Studio auf ihr trägt
+    // sie, ohne ein Wort seiner Erklärung; nur ein Studio mit eigenem Zeichner (`buehne:` in seiner Erklärung) steht ohne sie. Bis
+    // huelle9 trug nur das r128-Labor des terrain ein Wetter und eine Saison, und sie fielen mit ihm (huelle8). Die Wand nennt das Fach
+    // beim Namen, das die Zeile verliert, und zählt die Studios, die es tragen.
+    const HUELLE = karte["worlds/huelle/huelle.js"] || "";
+    for (const [fach, rx, ruf] of [
+        ["Wetter", /dataset\.wetter\s*=/, /B\.wetter\s*=/],
+        ["Jahr", /dataset\.jahr\s*=/, /B\.jahr\s*=/],
+    ])
+        if (!rx.test(HUELLE) || !ruf.test(HUELLE)) rot.push(`H13 worlds/huelle/huelle.js: die Zeile der Bühne (B.leiste) trägt das Fach ${fach} nicht — kein Studio stellt es`);
+    Object.assign(zahl, { erklaert: [], seiten: [], faecher: [] });
     for (const rel of Object.keys(karte)) {
         const m = /^worlds\/([^/]+)\/index\.html$/.exec(rel);
         if (!m || m[1] === "huelle" || AUSGENOMMEN[m[1]]) continue;
         const id = m[1];
         zahl.seiten.push(id);
-        if (Object.keys(karte).some((r) => r.startsWith(`worlds/${id}/`) && /\.(js|html)$/.test(r) && STUDIO_DER_WELT.test(karte[r]))) zahl.erklaert.push(id);
+        const eigene = Object.keys(karte).filter((r) => r.startsWith(`worlds/${id}/`) && /\.(js|html)$/.test(r) && STUDIO_DER_WELT.test(karte[r]));
+        if (eigene.length) zahl.erklaert.push(id);
         else rot.push(`H13 ${rel}: das Studio erklärt sich nicht mit AnazhHuelle.studio() — es steht neben der EINEN Bühne (Licht, Uhr, Regler und Zeit der Hülle)`);
+        // die Zeile steht, wo die Kopfzeile der Bühne steht: `studio()` auf der EINEN Bühne (ohne eigenen Zeichner) baut sie selbst, eine
+        // Seite mit der Bühne der Hülle in eigener Hand (garage, schmiede: `AnazhHuelle.buehne`) legt sie mit `BUEHNE.leiste`
+        const dateien = Object.keys(karte).filter((r) => r.startsWith(`worlds/${id}/`) && /\.(js|html)$/.test(r));
+        if ((eigene.length && !eigene.some((r) => /AnazhHuelle\.studio\(\s*\{[^]{0,1600}?[{,\s]buehne\s*:/.test(karte[r]))) || dateien.some((r) => /\bBUEHNE\.leiste\(/.test(karte[r]))) zahl.faecher.push(id);
         if (!STUDIOS.includes(id) && ENGINE_FREMD_SRC.test(karte[rel]) && !ENGINE_RATSCHE[id])
             rot.push(`H13 ${rel}: lädt eine Engine-Kopie (${ENGINE_FREMD_SRC.exec(karte[rel])[0].replace(/^.*src\s*=\s*["']/i, "")}) statt der EINEN der Welt (${ENGINE_EINE}, r184)`);
     }
@@ -355,6 +371,7 @@ function selbsttest() {
         ["H12 die Tor-Seite schreibt doorAngle 0 in jeden Takt (das Tor steht zu statt in der Fern-Pose)", "worlds/portale/porta.js", "return anteil(t.zf >= 0 ? doorAngle : doorAngleB);", "return (t.zf >= 0 ? doorAngle : doorAngleB) / DOOR_OPEN;",/^H12 worlds\/portale\/porta\.js: ohne Taste stehen die Flügel bei 0 \/ 0 statt in der Ruhe/],
         ["H12 der Flügel-Rückruf verwirft die Ruhe (ruheAnteil bleibt 0)", "worlds/portale/porta.js", "ruheAnteil = ruhe;", "", /^H12 worlds\/portale\/porta\.js: ohne Taste stehen die Flügel bei 0 \/ 0/],
         ["H13 die flur verliert ihre Erklärung (ein Studio neben der Bühne)", "worlds/flur/flur.js", /AnazhHuelle\.studio\(/g, "AnazhHuelle.studioFort(", /^H13 worlds\/flur\/index\.html: das Studio erklärt sich nicht/],
+        ["H13 die Zeile der Bühne verliert das Fach Wetter (kein Studio stellt es)", "worlds/huelle/huelle.js", "k.dataset.wetter = wort;", "", /^H13 worlds\/huelle\/huelle\.js: die Zeile der Bühne \(B\.leiste\) trägt das Fach Wetter nicht/],
         ["H13 das bild lädt wieder das r128 einer Labor-Kopie", "worlds/bild/index.html", /<\/head>/, '<script src="lib/three-r128.min.js"></script>\n</head>', /^H13 worlds\/bild\/index\.html: lädt eine Engine-Kopie \(lib\/three-r128/],
         ["H5 eine Quelle der garage ändert sich, ihr Panorama bleibt (veraltet)", "worlds/garage/garage.js", /$/, "\n/* ein neuer Look */", /^H5 garage: das Panorama ist veraltet/], // ankerfrei: ein Kommentar am Ende der Quelle
         ["H5 eine geteilte Quelle (die Hülle) ändert sich — jede Welt veraltet", "worlds/huelle/huelle.js", "function panorama(", "function panoramaNeu() {}\n    function panorama(", /^H5 skeleton: das Panorama ist veraltet/],
@@ -617,6 +634,7 @@ hauptLauf(async () => {
     console.log("Studio-Hülle: H1 Hand-Regler · H2 Brücken-Kopie · H3 Umstieg (Studios: " + STUDIOS.join(", ") + "; Nebenwelten: " + NEBENWELTEN.join(", ") + ")");
     console.log(`  eigene ready-Meldungen: ${zahl.bruecken.length} (${zahl.bruecken.join(", ") || "—"}) + die EINE der Hülle`);
     console.log(`  EINE Bühne (H13): ${zahl.erklaert.length} von ${zahl.seiten.length} Studio-Seiten erklären sich mit AnazhHuelle.studio() · ausgenommen: die Hülle selbst, ${Object.keys(AUSGENOMMEN).join(", ")} (fremde Welten, trust sandboxed)`);
+    console.log(`  Fächer der Bühne (H13): Wetter · Jahr in ${zahl.faecher.length} von ${zahl.seiten.length} Studio-Seiten (${zahl.seiten.filter((x) => !zahl.faecher.includes(x)).join(", ") || "—"} mit eigenem Zeichner)`);
     console.log(`  EINE Engine (H6): ${zahl.eineEngine.length} von ${STUDIOS.length} Studios (${zahl.eineEngine.join(", ")}) · das Werk der Welt auf der Bühne (AnazhHuelle.studio): ${zahl.werkDerWelt.length} von ${STUDIOS.length} (${zahl.werkDerWelt.join(", ") || "—"})`);
     console.log(`  Ziel-Bild (H5): ${zahl.panorama} von ${zahl.soll} Panoramen an den Quellen von heute (${TOR_ZIELE}), ohne: ${Object.keys(OHNE_PANORAMA).join(", ")}`);
     for (const x of veraltet) console.log("⚠ " + x + " (benannt, sperrt nicht)");
