@@ -2,7 +2,7 @@
  "leiter": "leben.evolution.zivilisation",
  "sprosse": 2,
  "sha": "28432553a44475ae243c01201e06a89f1c3e8b36",
- "datum": "2026-12-08T07:44:57.500Z",
+ "datum": "2026-12-08T07:52:21.679Z",
  "soll": "Gruppengröße steigt mit Räuberdichte über 100 Saaten",
  "geraete": [
   {
@@ -12,18 +12,18 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: Akt 855 meister · schirm",
+    "fehlt": "das Fenster brach: Akt 900446 folge · lesen",
     "fenster": {
-     "bild_p95_ms": 30.57,
-     "bild_max_ms": 562.43,
-     "bilder": 2747,
+     "bild_p95_ms": 27.75,
+     "bild_max_ms": 147.38,
+     "bilder": 2688,
      "sekunden": 60,
      "sauber": false,
      "brach": [
-      "Akt 855 meister · schirm"
+      "Akt 900446 folge · lesen"
      ],
-     "vram_mb": 298.9,
-     "heap_mb": 1480.5
+     "vram_mb": 303.2,
+     "heap_mb": 1499.7
     }
    }
   },
@@ -34,27 +34,27 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: Akt 900352 folge · lesen · Akt 900348 folge · lesen",
+    "fehlt": "das Fenster brach: Akt 900429 folge · lesen · Akt 900423 folge · lesen",
     "fenster": {
-     "bild_p95_ms": 28.46,
-     "bild_max_ms": 64.94,
-     "bilder": 3131,
+     "bild_p95_ms": 28.55,
+     "bild_max_ms": 1757.38,
+     "bilder": 2889,
      "sekunden": 60,
      "sauber": false,
      "brach": [
-      "Akt 900352 folge · lesen",
-      "Akt 900348 folge · lesen"
+      "Akt 900429 folge · lesen",
+      "Akt 900423 folge · lesen"
      ],
      "vram_mb": 277,
-     "heap_mb": 697.7
+     "heap_mb": 756.5
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "leben.evolution.zivilisation.2.28432553-gtx-4a1c4cee-h15.json",
-   "leben.evolution.zivilisation.2.28432553-radeon-4a1c4cee-h09.json"
+   "leben.evolution.zivilisation.2.28432553-gtx-4a1c4cee-h18.json",
+   "leben.evolution.zivilisation.2.28432553-radeon-4a1c4cee-h12.json"
   ],
   "koepfe": [
    "28432553a44475ae243c01201e06a89f1c3e8b36"
@@ -74,7 +74,7 @@
     "ort": "anazh-realm-seed"
    }
   },
-  "akten": 414,
+  "akten": 416,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
