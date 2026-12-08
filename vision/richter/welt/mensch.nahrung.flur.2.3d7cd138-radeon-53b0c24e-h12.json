@@ -1,0 +1,66 @@
+{
+ "leiter": "mensch.nahrung.flur",
+ "sprosse": 2,
+ "sha": "3d7cd138219dd8c200323a2552e26b58a3ff7709",
+ "gelandet": true,
+ "datum": "2026-12-08T02:54:15.037Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "551844462",
+  "saat": "anazh-realm-seed",
+  "stunde": "12:00",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "verteilung_reale_flur_ks": 0.17
+  },
+  "soll": [
+   {
+    "wort": "verteilung_reale_flur_ks",
+    "richtung": "≤",
+    "soll": 0.25,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "22460bfe14d8",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Blindurteil ≤ 65 %"
+  ],
+  "wo": "551844462",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 12,
+  "orte": 15,
+  "zeile": "GRÜN mensch.nahrung.flur S2: verteilung_reale_flur_ks 0.17 (≤ 0.25) · am Ort 551844462",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 8, chunks 27, karten 24, spiegel 20, spielZeit 4633 s)",
+  "fenster": {
+   "bild_p95_ms": 84.25,
+   "bild_max_ms": 1724.54,
+   "bilder": 1314,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 8, chunks 27, karten 24, spiegel 20, spielZeit 4633 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 8, chunks 27, karten 24, spiegel 20, spielZeit 4633 s)",
+    "Akt 2210 fell3 · eval portraet-frei",
+    "Akt 2209 fell3 · eval portraet-vorn",
+    "Akt 2208 fell3 · bild",
+    "Akt 2207 fell3 · eval portraet",
+    "Akt 2206 fell3 · eval portraet-frei",
+    "Akt 2205 fell3 · eval portraet-vorn",
+    "Akt 2204 fell3 · bild",
+    "Akt 2203 fell3 · eval portraet"
+   ],
+   "vram_mb": 302.2,
+   "heap_mb": 635.1
+  }
+ }
+}
