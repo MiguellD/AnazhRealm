@@ -6657,7 +6657,9 @@ async function starte() {
                             const kopfBlob = gitKennung(`${kopf}:${d}`);
                             const fremd = !b.zurueck && blob !== kopfBlob;
                             tauschSeitLaden.push({ nr: akt.nr, autor: akt.autor, datei: d, seit: Date.now(), kopf, blob, amKopf: kopfBlob, ...(fremd ? { fremd: { baum: (b.aus && b.aus.baum) || null } } : {}) }); // prettier-ignore
-                            bauten.push({ datei: d, blob, fremd });
+                            // `von` (tuer3): der Blob, den die Welt VOR diesem Tausch trug — heiß gilt nur gegen ihn; `lande` verlangt ihn gleich der Linie
+                            const vt = (vorText[x.kern || x.datei] || {})[d];
+                            bauten.push({ datei: d, blob, fremd, von: vt == null ? null : gitBlob(d, vt) });
                             // der heiße Tausch einer Datei der kalten Fracht löst sie (die Seite trägt jetzt diesen Text; ein Laden spielt ihn als Geschichte)
                             if (texte[d] !== undefined && kaltFracht.delete(d)) console.log(`[tür] KALTE FRACHT FÄLLT: ${d} — heiß getauscht in Akt ${akt.nr} (${akt.autor})`); // prettier-ignore
                         }
@@ -6788,7 +6790,7 @@ async function starte() {
                     // und die Antwort nennt beim Namen, was zurückkam (`gedaechtnis`)
                     await page.evaluate(() => { const w = r.state.worldMeta || {}; window.__probeGedaechtnis = Object.fromEntries(Object.keys(w).map((k) => [k, JSON.stringify(w[k])])); }); // prettier-ignore
                     const hin = [];
-                    const aus = { kopf: kopf.slice(0, 10), baum: b.baum || null, tausch: [], vorher: vor };
+                    const aus = { kopf: kopf.slice(0, 10), baum: b.baum || null, tausch: [], vorher: vor, von: Object.fromEntries(Object.keys(texte).map((d) => { const t = traegt(d); return [d, t == null ? null : gitBlob(d, t)]; })) }; // prettier-ignore
                     try {
                         // DIE ANKUNFT IST EIN URTEIL ÜBER DIE ÄNDERUNG (fluss 19, `kernUrteil` der Seite über DIESE Texte, nie die Zeile):
                         // verlangt ein geänderter Bauer der Welt die Ankunft am Ort, stünden vorher ↔ nachher nicht in derselben Welt, und der
@@ -10148,7 +10150,8 @@ function stammRegelSelbsttest(teile) {
         // die Kette der Rufer reicht über 8 Glieder“): mit den Merkern der Welt (die Stoffe der Foundry, die Satz-Stoffe — an der Welt
         // Verzeichnisse von Gebautem) steigt sie ohne Zahl bis an ihre Grenzen und kommt am Ort an; der Zähler der Klasse
         // (`AnazhRealm._ofenTakt`) greift nichts, der Rückruf des Leerlaufs (`_gliederVorratTick`) gibt `_gliederBestellen` nichts
-        // … und `lande` liest DASSELBE Urteil an derselben Stelle (`stammKopfUrteil`, die Gefäße der Welt leer): f7d8f590 kommt am Ort an
+        // … das Urteil des Bauers über `stammKopfUrteil` (die Gefäße der Welt leer; `lande` liest es seit tuer3 nicht mehr, dort urteilt die
+        // Seite im Tausch gegen die Linie): f7d8f590 kommt am Ort an
         const fs7 = (ref) => gitRuf("show", `${ref}:stamm/studio-stoff.js`).stdout;
         const ku = fs7("f7d8f590") ? stammKopfUrteil([{ datei: "stamm/studio-stoff.js", alt: fs7("f7d8f590^"), neu: fs7("f7d8f590") }], K) : []; // prettier-ignore
         const ft = ku.find((x) => x.bauer === "_foundryTreeMaterial");
@@ -11665,6 +11668,19 @@ function landeAbnahme(dateien, buch, jetzt, mutante = null, studio = null) {
             else aus.push(letzt ? `${x.d}: dein letztes Bild lief mit ${k(letzt.code[x.d])}, dein Kopf trägt ${k(x.blob)} — ${griff}` : `${x.d}: kein Bild nach dem Kopf — ${griff}`); // prettier-ignore
             continue;
         }
+        // HEISS HEISST HEISS GEGEN DIE LINIE (tuer3; Koordinator 19:18, Täter 658ae726: licht1 tauschte welt-licht.js an der Radeon heiß —
+        // gegen seinen EIGENEN vorigen Tausch; gegen den Blob der Linie war der Zug „geänderte Exporte ohne Faden“, die Folge der OMEN lud
+        // kalt und die OMEN lag ab 18:53 tot). Ein Tausch belegt eine heiße Datei nur, wenn die Welt VOR ihm den Blob der Linie trug (`von`)
+        // und er heiß ging; ein Eintrag ohne `von` (gebucht vor tuer3) staut niemanden
+        const getauscht = gleich.filter((z) => z.art === "tausch" || z.art === "probe");
+        const alt = getauscht.filter((z) => !z.von || z.von[x.d] === undefined);
+        const linieHeiss = getauscht.filter((z) => z.von && z.von[x.d] !== undefined && z.von[x.d] === (x.linie || null) && !z.kalt);
+        if (mutante !== "ohne-linie" && x.art === "heiss" && x.linie !== undefined && getauscht.length && !alt.length && !linieHeiss.length) {
+            const z = getauscht[getauscht.length - 1];
+            const vonL = z.von[x.d] === (x.linie || null);
+            aus.push(vonL ? `${x.d} (${k(x.blob)}) tauscht gegen die Linie ${x.linie ? k(x.linie) : "(neu)"} NICHT heiß (${z.kalt}) — der fehlende Faden; jede Welt der Folge lüde kalt. Webe ihn (\`tausch ${x.d} --aus .\` nennt ihn), bis der Zug von der Linie heiß geht, dann \`bild\`` : `${x.d} (${k(x.blob)}) tauschte heiß nur gegen ${z.von[x.d] ? k(z.von[x.d]) : "eine leere Datei"} (den Stand der Welt deiner Tür), nie gegen die Linie ${x.linie ? k(x.linie) : "(neu)"} — jede andere Welt tauscht von der Linie: \`tausch ${x.d} --zurueck\`, dann \`tausch ${x.d} --aus .\` (geht er nicht heiß, nennt die Antwort den fehlenden Faden), dann \`bild\``); // prettier-ignore
+            continue;
+        }
         if (mutante === "ohne-bild" || gleich.some((z) => z.bild)) continue;
         const ab = Math.min(...gleich.map((z) => z.um));
         aus.push(`kein Bild nach dem Tausch von ${x.d} (${k(x.blob)}, getauscht vor ${Math.round((jetzt - ab) / 60000)} min) — ${griff}`);
@@ -11970,7 +11986,7 @@ async function landeBefehl() {
     }
     // DIE WAND DES TAUSCHS UND DES BILDS (werk 2; Wort des Schöpfers: „der Umweg ist nicht verboten, sondern unmöglich“). Bis hier
     // SAGTE die Tafel der Ladung (takt 15) nur an, dass ein Kopf jede Welt neu lädt, und ließ ihn durch — sie fällt in diese Wand: je
-    // Datei des Kopfs EIN Urteil derselben Tafel (`ladeTafel`, `stammKopfUrteil`) und EIN Beleg aus dem Abnahme-Buch des Baums
+    // Datei des Kopfs EIN Urteil derselben Tafel (`ladeTafel`; heiß nur gegen die Linie, tuer3) und EIN Beleg aus dem Abnahme-Buch des Baums
     // (`landeAbnahme`): heiß → derselbe Autor tauschte DIESEN Blob in die Welt seiner Tür und ein Bild steht danach; kalt → die
     // fehlende Fähigkeit beim Namen, kein Schalter; ohne Seitenbezug → ein Bild aus diesem Baum, dessen Code den Blob trug.
     // Band: Rossi, Facebook 2017 („Rapid release at massive scale“) — jede Änderung läuft zuerst bei den Mitarbeitern, dann bei 2 %
@@ -11984,13 +12000,17 @@ async function landeBefehl() {
             rot(`die Tafel der Ladung liest sich nicht (${String(e.message).split("\n")[0]}) — ohne ihr Urteil je Datei nimmt die Wand des Bilds keinen Kopf`); // prettier-ignore
         }
         if (T.plan.dienste.length) console.log(`LANDE · dein Kopf ändert einen Dienst, den keine Seite lädt: ${T.plan.dienste.join(", ")} — er trägt den neuen Code erst nach seinem Neustart`); // prettier-ignore
-        const bs = T.plan.stamm.filter((d) => STAMM_BUCH.test(d)).map((d) => ({ datei: d, alt: g("show", `${L}:${d}`).stdout || "", neu: g("show", `${H}:${d}`).stdout || "" })); // prettier-ignore
-        const kalt = new Map((bs.length ? stammKopfUrteil(bs) : []).filter((x) => x.grund).map((x) => [x.datei, `${x.bauer} — ${x.grund}`]));
+        // ES FÄLLT DIE REGEL „DAS ABBILD DER SEITE AM HAKEN“ (tuer3, Koordinator 19:18): `stammKopfUrteil` urteilte im vm nur die Bücher
+        // des Stamms, nie die Exporte eines Kerns — 658ae726 (welt-licht.js) ging an ihm vorbei. Es urteilt die Seite selbst: der Tausch
+        // des Macher trägt `von` (den Blob, den die Welt vor ihm hatte), `landeAbnahme` nimmt eine heiße Datei nur heiß gegen die Linie
+        const kalt = new Map();
         if (T.grund) for (const d of T.plan.laden) kalt.set(d, T.grund);
-        const blob = new Map(g("ls-tree", H, "--", ...dateienH).stdout.split("\n").filter(Boolean).map((z) => [z.split("\t")[1], z.split(/\s+/)[2]])); // prettier-ignore
+        const lsBlob = (ref) => new Map(g("ls-tree", ref, "--", ...dateienH).stdout.split("\n").filter(Boolean).map((z) => [z.split("\t")[1], z.split(/\s+/)[2]])); // prettier-ignore
+        const blob = lsBlob(H);
+        const linie = lsBlob(L);
         const art = (d) => (kalt.has(d) ? "kalt" : T.plan.stamm.includes(d) || kernVon(d, T.manifestZiel) ? "heiss" : "werk");
         const pa = abnahmePatch(L, dateienH.filter((d) => art(d) !== "kalt"), H);
-        const je = dateienH.map((d) => ({ d, blob: blob.get(d) || ABNAHME_WEG, art: art(d), grund: kalt.get(d), patch: pa[d] }));
+        const je = dateienH.map((d) => ({ d, blob: blob.get(d) || ABNAHME_WEG, art: art(d), grund: kalt.get(d), patch: pa[d], linie: linie.get(d) || null }));
         const ohneStudio = (/ohne Studio: ([^·\n]+)/.exec(betreff) || [])[1];
         const buchA = abnahmeBuchLesen(autor);
         if (ohneStudio && je.some((x) => STUDIO_PFLICHT.test(x.d))) {
@@ -12193,6 +12213,21 @@ function landeSelbsttest() {
         fall("docs/x.md", b1, "werk", /^docs\/x\.md: kein Bild nach dem Kopf — `werkbank blick`/);
         if (landeAbnahme([{ d: "stamm/a.js", blob: b1, art: "heiss" }], buch, J, "ohne-bild").length) f.push("Mutante „ohne-bild“ (der Tausch allein genügt) nimmt den Kopf ohne Bild nicht — der Fall misst nichts"); // prettier-ignore
         if (!landeAbnahme([{ d: "stamm/a.js", blob: b1, art: "heiss" }], buch, J).length) f.push("die Landung ohne Bild nach dem Tausch geht durch");
+        // HEISS GEGEN DIE LINIE (tuer3, Täter 658ae726 von licht1, 8.12.): welt-licht.js tauschte an der Radeon heiß gegen seinen vorigen
+        // Tausch (von ≠ Linie), das Bild stand — die Wand nahm ihn, die OMEN lud gegen die Linie kalt und lag tot. Die Blobs sind die echten
+        // aus git (Linie 658ae726^, Kopf 658ae726), sonst synthetisch; die Mutante „ohne-linie“ (das alte Urteil) nimmt ihn
+        {
+            const [lin, kop] = [gitKennung("658ae726^:welt-licht.js") || "1a".padEnd(40, "0"), gitKennung("658ae726:welt-licht.js") || "2b".padEnd(40, "0")]; // prettier-ignore
+            const zw = "3c".padEnd(40, "0");
+            const t = (von, kalt = null) => abnahmeBuchLesen("licht1", J, [{ um: J - 3e5, autor: "licht1", art: "tausch", traegt: { "welt-licht.js": kop }, von: { "welt-licht.js": von }, ...(kalt ? { kalt } : { lebt: true }) }, { um: J - 2e5, autor: "licht1", art: "bild", traegt: { "welt-licht.js": kop }, bild: "l.png", abnahme: "l.abnahme.json" }].map((z) => JSON.stringify(z)).join("\n")); // prettier-ignore
+            const w = (b, mut = null) => landeAbnahme([{ d: "welt-licht.js", blob: kop, art: "heiss", linie: lin }], b, J, mut);
+            const taeter = w(t(zw));
+            if (!(taeter.length === 1 && /tauschte heiß nur gegen 3c000000 \(den Stand der Welt deiner Tür\), nie gegen die Linie/.test(taeter[0]))) f.push(`Täter 658ae726: der heiße Tausch gegen den eigenen vorigen Stand landet (${JSON.stringify(taeter)})`); // prettier-ignore
+            if (w(t(zw), "ohne-linie").length) f.push("Mutante „ohne-linie“ hält den Täter auch — der Fall misst nichts");
+            if (w(t(lin)).length) f.push(`der heiße Tausch gegen die Linie mit Bild danach fällt: ${w(t(lin)).join(" | ")}`);
+            const kaltL = w(t(lin, "geänderte Exporte ohne Faden: belichtungDerStunde"));
+            if (!(kaltL.length === 1 && /NICHT heiß \(geänderte Exporte ohne Faden: belichtungDerStunde\) — der fehlende Faden/.test(kaltL[0]))) f.push(`der kalte Zug gegen die Linie nennt den fehlenden Faden nicht: ${JSON.stringify(kaltL)}`); // prettier-ignore
+        }
         // DIE STRÖMUNG IN LANDE (werk20): der letzte Tausch des Blobs entscheidet — lebte das Bild nicht, fällt er beim Namen; lebte es,
         // will die Wand die Karte danach, nie einen Studio-Zug
         {
@@ -15142,7 +15177,7 @@ async function wacheBefehl({ last, wer, port, sag }) {
 async function platzEnde(baum, grund, autor) {
     const WB = require("./lib/welt-boot.cjs");
     const h = WB.heimLesen(baum);
-    if (!h) return null;
+    if (!h || WB.heimEndeLesen(baum)) return null; // ein geschlossener Platz endet nie zweimal (das Heim bleibt, tuer3 19:35)
     const wer = autor || h.macher || "?";
     WB.heimSchliessen(baum, grund); // das Ende bleibt lesbar: derselbe Macher, der weiterruft, öffnet den Platz an derselben Tür (`heimWieder`)
     const halter = await studioHalterFallen(new Set([path.basename(baum), `gast-${path.basename(baum)}`]), `der Platz von ${wer} endet (${grund})`).catch(() => []); // prettier-ignore
@@ -15823,7 +15858,8 @@ function zurueckDateien({ wort, zeile = null, mit = [], tausch = [], autor, muta
 function tauschBeleg(o, { zurueck = false, port, weltKopf, baum }) {
     const traegt = Object.fromEntries((o.bauten || []).map((x) => [x.datei, x.blob]));
     const naht = o.naht || [];
-    return { art: zurueck ? "zurueck" : "tausch", tuer: port, welt: weltKopf, aus: baum, traegt, ...(o.kalt ? { kalt: o.kalt, seite: o.seite || {} } : { lebt: naht.length > 0 && naht.every((u) => u.urteil === "zeichnet") }) }; // prettier-ignore
+    const von = (o.bauten || []).filter((x) => x.von !== undefined);
+    return { art: zurueck ? "zurueck" : "tausch", tuer: port, welt: weltKopf, aus: baum, traegt, ...(von.length ? { von: Object.fromEntries(von.map((x) => [x.datei, x.von])) } : {}), ...(o.kalt ? { kalt: o.kalt, seite: o.seite || {} } : { lebt: naht.length > 0 && naht.every((u) => u.urteil === "zeichnet") }) }; // prettier-ignore
 }
 // DER SELBSTTEST DES KALTEN TAUSCHS (`tausch --aus --selbsttest`, ohne Welt, Millisekunden): der Seiten-Server der Tür liefert nach einem
 // kalten Tausch von foundry-core.js genau dessen Blob (über http, wie die Seite lädt), die Linie bewegt die Datei → die Linie gewinnt, die
@@ -19703,7 +19739,7 @@ function werkGeraetStand(staende, je, broker, seit, ort) {
         const platz = require("./lib/welt-boot.cjs").heimLesen(pfad);
         // ein geschlossener Platz (`heimSchliessen`) steht beendet, nie als Kachel dieses Geräts ohne Buchstaben (Radeon 18:45: patina7 nach
         // seinem A, schnee8 nach dem falschen Tod) — ruft sein Macher wieder, öffnet er sich an seiner Heim-Tür (`heimWieder`)
-        const zu = !platz && require("./lib/welt-boot.cjs").heimEndeLesen(pfad);
+        const zu = require("./lib/welt-boot.cjs").heimEndeLesen(pfad);
         if (zu && Date.now() - zu.ende.um < require("./lib/welt-boot.cjs").HEIM_WIEDER_MS) {
             beendet.push({ name: zu.macher || s.stand.zweig || baum, baum, grund: zu.ende.grund, um: zu.ende.um });
             continue;
@@ -20575,11 +20611,17 @@ function worteKopf(extra = {}, kopf = "WORTE") {
     const blatt = werkJson(WERK_WUNDEN);
     const baum = path.resolve(root);
     const B = blatt && blatt.baeume ? blatt.baeume[baum] : null;
-    const ich = { autor, geraet: W.geraetHier(), namen: [B && B.name, path.basename(baum)].filter(Boolean), dateien: B ? [...B.offen.map((o) => o.d), ...B.gelandet.flatMap((g) => g.dateien || [])] : [], ...extra }; // prettier-ignore
+    // (tuer3, 19:27) der Rückweg erbt: ein Wort an einen toten Macher meines Buchs ist meins (`wortErbe`, das Urteil `platzTot`)
+    const totU = new Map();
+    const tot = (n) => (totU.has(n) ? totU.get(n) : (totU.set(n, require("./lib/brief.cjs").platzTot(n, jetzt)), totU.get(n)));
+    const ich = { autor, geraet: W.geraetHier(), namen: [B && B.name, path.basename(baum)].filter(Boolean), dateien: B ? [...B.offen.map((o) => o.d), ...B.gelandet.flatMap((g) => g.dateien || [])] : [], tot, ...extra }; // prettier-ignore
     const neu = W.wortFuer(W.wortLesen(jetzt), ich);
     if (!neu.length) return 0;
     console.log(`${kopf} ${neu.length} an ${autor}${kopf === "WORTE" ? "" : `@${ich.geraet}`}`);
-    for (const w of neu) console.log("  " + vermerk(W.wortZeile(w, jetzt)));
+    for (const w of neu) {
+        const erbe = W.wortErbe(w, ich);
+        console.log("  " + (erbe ? `ERBE von ${erbe} (sein Agent endete, du hältst sein Buch) · ` : "") + vermerk(W.wortZeile(w, jetzt)));
+    }
     console.log("");
     W.wortAnhaengen(neu.map((w) => ({ g: w.id, wer: W.wer(autor, ich.geraet), um: jetzt })));
     return neu.length;
@@ -21819,7 +21861,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         if (!o.fehler && !o.rueckRot && !rot.length && !(o.innen && o.innen.fehler) && (o.tausch || []).length) {
             const bild = hinten[0] === "bild" && o.innen && o.innen.datei ? String(o.innen.datei) : null;
             const traegt = Object.fromEntries(Object.entries(texte).map(([d, t]) => [d, werkBlob(Buffer.from(t, "utf8"))]));
-            abnahmeBuchen({ art: "probe", tuer: PORT, welt: o.kopf, traegt, lebt: true, patch: abnahmePatchGetauscht(traegt, o.kopf), ...(bild && { bild, abnahme: bild.replace(/\.png$/i, "") + ".abnahme.json" }) }); // prettier-ignore
+            abnahmeBuchen({ art: "probe", tuer: PORT, welt: o.kopf, traegt, lebt: true, patch: abnahmePatchGetauscht(traegt, o.kopf), ...(o.von ? { von: o.von } : {}), ...(bild && { bild, abnahme: bild.replace(/\.png$/i, "") + ".abnahme.json" }) }); // prettier-ignore
             console.log(`  ABNAHME-BUCH: ${Object.keys(texte).join(", ")} getauscht${bild ? `, Bild ${bild}` : " — ohne Bild: `lande` nimmt den Kopf erst mit `probe … -- bild …`"}`); // prettier-ignore
         }
         if (o.fehler || o.rueckRot || rot.length || (o.innen && o.innen.fehler)) {

@@ -2527,20 +2527,23 @@ function plaetzeLesen(baum = ROOT) {
     try {
         wt = fs.readdirSync(path.join(gemein, "worktrees")).map((x) => path.join(gemein, "worktrees", x));
     } catch {}
-    return [gemein, ...wt].map((o) => { try { const h = JSON.parse(fs.readFileSync(path.join(o, HEIM_DATEI), "utf8")); return h && typeof h.macher === "string" && typeof h.geraet === "string" ? { ...h, ort: o } : null; } catch { return null; } }).filter(Boolean); // prettier-ignore
+    // ein geschlossener Platz (die Marke `HEIM_ENDE` neben dem Heim, tuer3 19:35) zählt in Last und Kachel nicht
+    return [gemein, ...wt].filter((o) => !fs.existsSync(path.join(o, HEIM_ENDE))).map((o) => { try { const h = JSON.parse(fs.readFileSync(path.join(o, HEIM_DATEI), "utf8")); return h && typeof h.macher === "string" && typeof h.geraet === "string" ? { ...h, ort: o } : null; } catch { return null; } }).filter(Boolean); // prettier-ignore
 }
 // DER PLATZ SCHLIESST, ER VERSCHWINDET NICHT (tuer3; Koordinator 18:25 und Radeon 18:45: patina7 schrieb `schritt A`, die Heim-Datei fiel,
 // er arbeitete weiter an K — sein Schritt ging an die Radeon statt an seine OMEN, schnee8 fiel am falschen Tod und stand als „?“ an der
 // Radeon): das Ende legt die Heim-Datei als `werkbank-heim-ende.json` mit Grund und Zeit ab; derselbe Macher, der aus dem Baum wieder
 // ruft (binnen HEIM_WIEDER_MS), öffnet ihn an derselben Tür (`heimWieder`) — ein anderer Name (Koordinator, Wächter) nie
+// DAS HEIM BLEIBT, NUR DER PLATZ SCHLIESST (tuer3; Koordinator 19:35: patina7 schrieb `schritt A`, die Heim-Datei fiel, sein nächster
+// `tausch` ohne Flag ging an die Radeon :4496 statt an seine OMEN): das Ende ist eine Marke NEBEN der Heim-Datei — der Weg jedes Griffs
+// (`heimLesen`) bleibt, nur Kachel und Last (`plaetzeLesen`, der Wächter) lesen den Platz geschlossen
 const HEIM_ENDE = "werkbank-heim-ende.json";
 const HEIM_WIEDER_MS = 3 * 3600e3;
 function heimSchliessen(baum, grund, jetzt = Date.now()) {
     const d = gitVerzeichnis(baum);
     const h = heimLesen(baum);
-    if (!d || !h) return null;
+    if (!d || !h || heimEndeLesen(baum)) return null;
     fs.writeFileSync(path.join(d, HEIM_ENDE), JSON.stringify({ ...h, ende: { um: jetzt, grund: String(grund || "").slice(0, 200) } }));
-    fs.rmSync(path.join(d, HEIM_DATEI), { force: true });
     return h;
 }
 function heimEndeLesen(baum = ROOT) {
@@ -2553,11 +2556,10 @@ function heimEndeLesen(baum = ROOT) {
     }
 }
 function heimWieder(baum, autor, jetzt = Date.now()) {
-    if (heimLesen(baum)) return null;
     const h = heimEndeLesen(baum);
     if (!h || !autor || h.macher !== autor || !(jetzt - h.ende.um < HEIM_WIEDER_MS)) return null;
     const { ende, ...offen } = h;
-    heimSchreiben(baum, { ...offen, wieder: { um: jetzt, nach: ende.grund } });
+    heimSchreiben(baum, { ...(heimLesen(baum) || offen), wieder: { um: jetzt, nach: ende.grund } });
     return offen;
 }
 function heimSchreiben(baum, h) {
@@ -2583,7 +2585,7 @@ const heimGilt = (argv, env) => !HEIM_OHNE.includes(argv[2]) && !argv.includes("
 let fernZiel;
 const fernGeraet = (weg) => {
     // (tuer3) ein geschlossener Platz öffnet sich wieder, wenn SEIN Macher aus dem Baum ruft (`heimWieder`)
-    if (fernZiel === undefined) fernZiel = heimZiel(process.argv, process.env, heimGilt(process.argv, process.env) ? heimLesen() || heimWieder(ROOT, werkbankAutor()) : null, require("./wort.cjs").geraetHier()); // prettier-ignore
+    if (fernZiel === undefined) fernZiel = heimZiel(process.argv, process.env, heimGilt(process.argv, process.env) ? (heimWieder(ROOT, werkbankAutor()), heimLesen()) : null, require("./wort.cjs").geraetHier()); // prettier-ignore
     return fernZiel.quelle === "--geraet" || require("./wort.cjs").wegReist(weg) ? fernZiel.host : null;
 };
 // (tuer3) das Gerät, an dem dieser Baum ohne Flag arbeitet — der Rechnername oder null (dieses Gerät): `studio` fährt dorthin als Befehl

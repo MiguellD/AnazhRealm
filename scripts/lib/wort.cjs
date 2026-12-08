@@ -172,7 +172,18 @@ function wortAnMich(w, ich) {
     if (koord) return true;
     const adr = new Set(["alle", ich.geraet, ich.autor, buchVon(ich.autor), ...(ich.namen || [])].filter(Boolean).map((x) => String(x).toLowerCase())); // prettier-ignore
     if (w.an.some((a) => adr.has(a.toLowerCase()))) return true;
+    if (wortErbe(w, ich)) return true;
     return !!(w.datei && (ich.dateien || []).includes(w.datei));
+}
+// DER RÜCKWEG ERBT (tuer3; Koordinator 19:27: schnee8 schickte den FUND e52be0fc27 an licht1, dessen Agent mit vollem Kontext geendet hatte —
+// niemand las ihn, licht2 hielt dasselbe Buch): ein Wort an einen Macher, dessen Platz tot ist (`ich.tot`, scripts/lib/brief.cjs `platzTot`),
+// geht passiv an jeden lebenden Macher DESSELBEN Buchs (`buchVon`). Band: Erlang/OTP Supervisor („Supervision Trees“, Design Principles):
+// stirbt ein Kind, übernimmt ein Geschwister unter demselben Aufseher seine Arbeit — keine Meldung fällt ins Leere. (rein) → der Name des
+// Toten oder null
+function wortErbe(w, ich) {
+    if (!ich.tot || !/\d$/.test(String(ich.autor || ""))) return null;
+    const mein = buchVon(ich.autor).toLowerCase();
+    return w.an.find((a) => /\d$/.test(a) && a.toLowerCase() !== String(ich.autor).toLowerCase() && buchVon(a).toLowerCase() === mein && ich.tot(a)) || null; // prettier-ignore
 }
 // die ungelesenen Worte an mich, älteste zuerst
 function wortFuer(F, ich, jetzt = Date.now()) {
@@ -680,6 +691,16 @@ function wortSelbsttest() {
     if (!wortFuer(G2, { autor: "relief7", geraet: "OMEN", namen: [], dateien: ["stamm/leib.js"] }).some((w) => w.id === d.id)) f.push("der Fund findet den Baum, der die Datei offen hält, nicht"); // prettier-ignore
     if (wortFuer(G2, { autor: "holz3", geraet: "GTX", namen: [], dateien: ["stamm/leib.js"] }).some((w) => w.id === d.id)) f.push("der eigene Fund kam zum Sender zurück"); // prettier-ignore
     if (wortFuer(R2, { autor: "verkehr2", geraet: "OMEN", namen: [], dateien: [] }).some((w) => w.id === a.id)) f.push("ein Wort an „fluss“ erreichte verkehr2");
+    // (tuer3, FUND e52be0fc27) der Rückweg erbt: ein Fund an licht1, dessen Platz tot ist, hört licht2 (dasselbe Buch); lebt licht1, nie;
+    // patina7 (ein anderes Buch) nie; ohne `tot` (die Mutante, das alte Urteil) fällt er ins Leere
+    {
+        const fu = wortNeu({ von: "schnee8", geraet: "OMEN", an: ["licht1"], text: "belichtungDerStunde is not a function", datei: "welt-licht.js" }, t + 3); // prettier-ignore
+        const F = wortFalten([{ w: fu }], t + 10);
+        const hoert = (autor, tot) => wortFuer(F, { autor, geraet: "RADEON", namen: [autor], dateien: [], ...(tot ? { tot } : {}) }).some((w) => w.id === fu.id); // prettier-ignore
+        if (!hoert("licht2", (n) => n === "licht1")) f.push("Rückweg: der Fund an den toten licht1 erreicht licht2 (dasselbe Buch) nicht");
+        if (hoert("licht2", () => false) || hoert("patina7", (n) => n === "licht1") || hoert("licht2")) f.push("Rückweg: ein Fund erreicht einen Erben, obwohl licht1 lebt, das Buch fremd ist oder niemand urteilt"); // prettier-ignore
+        if (wortErbe(fu, { autor: "licht2", tot: (n) => n === "licht1" }) !== "licht1") f.push("Rückweg: der Erbe nennt den Toten nicht");
+    }
     // die Quittung: gelesen an RADEON reist zu GTX, dort ist es für fluss31 gelesen, für einen anderen nicht
     const R3 = wortFalten([{ w: a }, { w: g }, ...zuR, { g: a.id, wer: "fluss31@RADEON", um: t + 20 }], t + 30);
     const G3 = wortFalten([{ w: d }, ...zuG, ...wortMischen(G2, wortStand(R3))], t + 30);
@@ -768,4 +789,4 @@ function wortSelbsttest() {
     return f;
 }
 
-module.exports = { RAUM_RUF, wegReist, rufReist, blobKennung, hunksAus, hunksAnwenden, tauschAenderung, tauschZusammen, GERAETE, geraetAufloesen, wacheVon, rufPacken, rufSammeln, rufDatei, raumRuf, rufAntwort, rufBedienen, raumRufSelbsttest, halterVon, halterZeile, GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, wortTaub, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer }; // prettier-ignore
+module.exports = { RAUM_RUF, wegReist, rufReist, blobKennung, hunksAus, hunksAnwenden, tauschAenderung, tauschZusammen, GERAETE, geraetAufloesen, wacheVon, rufPacken, rufSammeln, rufDatei, raumRuf, rufAntwort, rufBedienen, raumRufSelbsttest, halterVon, halterZeile, GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, wortTaub, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortErbe, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer }; // prettier-ignore

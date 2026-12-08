@@ -1003,11 +1003,14 @@ function briefSelbsttest() {
             fs.mkdirSync(path.join(b, ".git"));
             WB.heimSchreiben(b, { geraet: "OMEN", port: 4851, um: J, macher: "patina7" });
             WB.heimSchliessen(b, "A: x", J);
-            if (WB.heimLesen(b) || !WB.heimEndeLesen(b)) f.push("Platz: das Ende ließ die Heim-Datei stehen oder legte kein Ende ab");
-            if (WB.heimWieder(b, "koordinator", J + 60e3) || WB.heimLesen(b)) f.push("Platz: ein fremder Name öffnete den Platz wieder");
+            // (19:35) das Heim bleibt nach A: der nächste Griff ohne Flag geht an die OMEN, nie an die Tür dieses Geräts; Last und Kachel zählen ihn nicht
+            if ((WB.heimLesen(b) || {}).port !== 4851 || !WB.heimEndeLesen(b)) f.push("Platz: das Ende nahm dem Baum sein Heim (der nächste Griff ohne Flag fiel an dieses Gerät) oder legte kein Ende ab"); // prettier-ignore
+            if (WB.plaetzeLesen(b).length) f.push("Platz: ein geschlossener Platz zählt in Last und Kachel");
+            if (WB.heimSchliessen(b, "A: y", J + 1)) f.push("Platz: ein geschlossener Platz endete zweimal");
+            if (WB.heimWieder(b, "koordinator", J + 60e3) || !WB.heimEndeLesen(b)) f.push("Platz: ein fremder Name öffnete den Platz wieder");
             if (WB.heimWieder(b, "patina7", J + WB.HEIM_WIEDER_MS + 1)) f.push("Platz: ein Ende älter als 3 h öffnete sich wieder");
             const w = WB.heimWieder(b, "patina7", J + 60e3);
-            if (!w || (WB.heimLesen(b) || {}).port !== 4851 || WB.heimEndeLesen(b)) f.push(`Platz: sein Macher öffnete ihn nicht an derselben Tür: ${JSON.stringify(WB.heimLesen(b))}`);
+            if (!w || (WB.heimLesen(b) || {}).port !== 4851 || WB.heimEndeLesen(b) || WB.plaetzeLesen(b).length !== 1) f.push(`Platz: sein Macher öffnete ihn nicht an derselben Tür: ${JSON.stringify(WB.heimLesen(b))}`); // prettier-ignore
         } finally {
             fs.rmSync(b, { recursive: true, force: true });
         }
