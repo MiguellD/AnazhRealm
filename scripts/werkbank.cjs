@@ -2,6 +2,9 @@
 // dem Arbeitsbaum wird in die laufende Seite getauscht, das Bild ist in Sekunden da.
 //
 //   node scripts/werkbank.cjs start [--port 4490] [--holz voll|nah|kienspan] [--ort <id>]  Welt + Steuer-Server (bleibt offen)
+//   node scripts/werkbank.cjs akt [--geraet omen|gtx|radeon]  DIE TÜR JETZT: Halter, Reihe, Kopf der Welt, die letzten Tausche — `--geraet` an
+//                                                           JEDEM Tür-Griff (akt status bild schau tausch schirm lies) fährt über den Raum an
+//                                                           die Tür jenes Geräts (scripts/lib/wort.cjs `raumRuf`), die Antwort samt Bild kommt zurück
 //   node scripts/werkbank.cjs umstellen <x> <z>            Spieler setzen, einschwingen (ein Macher an der geteilten Welt: die Tür fährt
 //                                                           es als Schau — hin, der Schirm am Ort, zurück; ein fernes `bild` ebenso)
 //   node scripts/werkbank.cjs schau <x> <z> | --ort <id> [--ziel "wagen 3"] [--stufen …] [-- eval|bild|schirm]  mein Werk an seinem Ort:
@@ -1092,6 +1095,17 @@ function treppeSchritt(t, s, jetzt, kannHeilen) {
     if (t.stufe <= 1) return (t.stufe = 2), { tat: "neustart", text: `DIE TREPPE 2: ${kopf} — die Tür startet neu mit dem Code ihres Baums` }; // prettier-ignore
     return (t.stufe = 3), { tat: "sperre", text: `DIE TREPPE 3 — GESPERRT: ${kopf} — auch nach dem Neustart der Tür; sie startet nicht wieder, die Welt hängt an diesem Term (Buch der Terme: stamm/dirigent-ankunft.js), die Hand ist dran` }; // prettier-ignore
 }
+// DER AUFRUF ERBT (rein, netz1): `eigen` der Aufruf des Nachfolgers, `vor` der des Vorgängers aus der Übergabe → { aufruf, anders } — die
+// Schalter (`--echt`, `--seite`, `--ort`, `--serie` …) sind die des Vorgängers, nur die Datei (der Baum des neuen Codes) die eigene;
+// `--uebergabe` gehört keinem Aufruf. Ein Vorgänger älteren Codes reicht keinen Aufruf: dann der eigene, wie er kam
+function tuerAufrufErbe(eigen, vor) {
+    const ohne = (a) => (Array.isArray(a) ? a.filter((x) => x !== "--uebergabe").map(String) : null);
+    const v = vor && ohne(vor.argv);
+    if (!v || v[0] !== "start") return { aufruf: { datei: eigen.datei, argv: ohne(eigen.argv) }, anders: null };
+    const e = ohne(eigen.argv);
+    const anders = e.join(" ") === v.join(" ") ? null : `„${e.join(" ")}“ → „${v.join(" ")}“`;
+    return { aufruf: { datei: eigen.datei, argv: v }, anders };
+}
 // der Stand des Vorgängers (rein): Gedächtnis der Ankünfte (≤ merkMs) und die Stufe 2, die er eben nahm (≤ seine Frist + gnadeMs)
 function treppeVomSchein(v, jetzt) {
     const T = v && v.treppe;
@@ -1155,7 +1169,14 @@ function treppeSelbsttest() {
     if (selbst.ab !== D + 6e5 || treppeSchritt({ ...selbst, ab: null, herkunft: D + 6e5 }, S({ herkunft: D + 6e5 }), D + 7e5, true).tat !== null) f.push(`die Seite lud selbst: ab ${selbst.ab}`); // prettier-ignore
     // der Stufe-2-Schein verfällt nach Frist + Gnade; die Folge liest die Frist der Tür
     if (treppeVomSchein({ treppe: { stufe: 2, um: D, dauern: [100] } }, D + 300e3).stufe !== 0) f.push("ein alter Stufe-2-Schein galt");
-    if (tuerFristVorbei({ treppe: { bis: D } }, D + 30e3) || !tuerFristVorbei({ treppe: { bis: D } }, D + 61e3) || tuerFristVorbei({ treppe: { bis: null } }, D + 9e9)) f.push("tuerFristVorbei"); // prettier-ignore
+    // DER AUFRUF ERBT (netz1): der Fall 8.12. 06:45 — ein Übergabe-Kind mit „start --port 4496 --uebergabe“ über einer Welt mit Fenster erbt
+    // `--echt --seite …` des Vorgängers, behält seine Datei; ein Vorgänger ohne Aufruf (älterer Code) lässt den eigenen
+    const meister = { datei: "C:/mp/scripts/werkbank.cjs", argv: ["start", "--echt", "--seite", "http://localhost:4396", "--port", "4496", "--ort", "dorf"] }; // prettier-ignore
+    const kind = { datei: "C:/mp2/scripts/werkbank.cjs", argv: ["start", "--port", "4496", "--uebergabe"] };
+    const er = tuerAufrufErbe(kind, meister);
+    if (er.aufruf.datei !== kind.datei || er.aufruf.argv.join(" ") !== meister.argv.join(" ") || !/„start --port 4496“ → „start --echt/.test(er.anders || "")) f.push(`der Aufruf erbt nicht: ${JSON.stringify(er)}`); // prettier-ignore
+    if (tuerAufrufErbe(kind, undefined).aufruf.argv.join(" ") !== "start --port 4496" || tuerAufrufErbe({ ...meister, argv: [...meister.argv, "--uebergabe"] }, meister).anders !== null) f.push("der Aufruf ohne Vorgänger oder gleich"); // prettier-ignore
+    if (tuerFristVorbei({ treppe: { bis: D } }, D + 30e3) || !tuerFristVorbei({ treppe: { bis: D } }, D + 61e3) || tuerFristVorbei({ treppe: { bis: null } }, D + 9e9)) f.push("tuerFristVorbei");// prettier-ignore
     console.log(`  TREPPE (gestellt): (a) stumm → Neustart nach ${a.s} s, Nachfolger steht nach ${a2.s} s · (b) Term → Sperre nach ${b.s} + ${b2.s} s · (c) keine Marke → Neustart nach ${c.s} s`); // prettier-ignore
     return f;
 }
@@ -7600,7 +7621,7 @@ async function starte() {
                         a.los(false);
                     }
                     if (tuerSchein) tuerSchein.ende(`Übergabe an den Prozess ${b.pid}`); // der Schein endet sauber, der Nachfolger schreibt ihn weiter
-                    const stand = { pid: process.pid, welt: { kopf: welt.kopf, ladeKopf: welt.ladeKopf, lebt: !!welt.lebt, geteilt: !!welt.geteilt }, weltTraegt: [...weltTraegt], kaltFracht: [...kaltFracht], tauschSeitLaden, tuer: SCHRITT_LIB.tuerGedaechtnis(tuer, speicher.orte, tuerWiederkehr), heilN: heil.n, ort: heil.ort || null, blick: heil.blick || null, ladungen: boot.ladungen, ladeBuch: boot.ladeBuch, schirmBuch: boot.schirmBuch, serieNeu: boot.serieNeu, abgewiesen: ab.map((a) => a.nr) }; // prettier-ignore
+                    const stand = { pid: process.pid, welt: { kopf: welt.kopf, ladeKopf: welt.ladeKopf, lebt: !!welt.lebt, geteilt: !!welt.geteilt }, weltTraegt: [...weltTraegt], kaltFracht: [...kaltFracht], tauschSeitLaden, tuer: SCHRITT_LIB.tuerGedaechtnis(tuer, speicher.orte, tuerWiederkehr), heilN: heil.n, ort: heil.ort || null, blick: heil.blick || null, ladungen: boot.ladungen, ladeBuch: boot.ladeBuch, schirmBuch: boot.schirmBuch, serieNeu: boot.serieNeu, abgewiesen: ab.map((a) => a.nr), aufruf: boot.aufruf }; // prettier-ignore
                     res.on("finish", () => {
                         seiten.close();
                         steuer.close();
@@ -7704,6 +7725,12 @@ async function starte() {
         if (ladeOrtPaar(A.ort)) [heil.ort, heil.blick] = [A.ort, ladeOrtPaar(A.blick) ? A.blick : null];
         heil.bereit = true; // erst jetzt hält kein Akt der alten Tür mehr die Seite
         [boot.ladungen, boot.serieNeu] = [A.ladungen, A.serieNeu];
+        // DIE TÜR BEHÄLT IHR FENSTER (netz1; Radeon 8.12. 06:47: die Wiederkehr startete die Meister-Welt „mit ihrem Aufruf (start --port 4496)“
+        // — ohne `--echt` und `--seite`, kopflos an der Seite der Tür, vier Stunden): die Übergabe übernimmt Browser, Seite UND Aufruf des
+        // Vorgängers — nur der Baum des Codes ist der eigene. Jede spätere Stufe (Treppe 2, Wiederkehr, nächste Übergabe) liest diesen Aufruf
+        const erbe = tuerAufrufErbe(boot.aufruf, A.aufruf);
+        if (erbe.anders) console.log(`[tür] DER AUFRUF ERBT vom Prozess ${A.pid}: ${erbe.anders} — die Tür startet künftig so, wie die Welt lebt`); // prettier-ignore
+        boot.aufruf = erbe.aufruf;
         if (A.ladeBuch && A.ladeBuch.je) boot.ladeBuch = A.ladeBuch; // das Buch der Ladungen reist mit der Tür
         if (A.schirmBuch && A.schirmBuch.je) boot.schirmBuch = A.schirmBuch; // das Buch der Ladeschirme ebenso
         // … und das Buch der Orte (takt 8; Meister 6.12.: die Übergabe 13:59 zwischen Hin- und Rückreise ließ es fallen, die Rückkehr zum
@@ -11487,6 +11514,14 @@ async function landeBefehl() {
     if (index && !betreff) rot("der Index trägt einen Zug ohne Betreff — `-m \"<Betreff mit Zahl>\"`");
     const offenB = g("diff", "--name-only").stdout.trim();
     if (offenB) rot(`dein Baum trägt Ungesichertes außerhalb des Index (${offenB.split("\n").slice(0, 4).join(", ")}) — nimm es in den Zug (\`git add\`) oder lege es ab, die Linie stellt nur einen sauberen Baum um`); // prettier-ignore
+    // DAS AUSCHECKEN IM MOMENT DER TAT (netz1): hält ein anderer lebender Macher eine Datei dieses Zugs früher offen, endet `lande` hier —
+    // vor dem Kopf, vor dem Rebase; bis hier zeigte sich derselbe Fall erst als Konflikt im Rebase
+    {
+        const basisW = g("merge-base", "HEAD", "origin/welt").stdout.trim();
+        const zug = [...new Set([...g("diff", "--cached", "--name-only").stdout.split("\n"), ...(basisW ? g("diff", "--name-only", basisW, "HEAD").stdout.split("\n") : [])].map((d) => d.trim()).filter(Boolean))]; // prettier-ignore
+        const nein = halterNein("lande", zug);
+        if (nein) rot(nein);
+    }
     if (index) {
         console.log(index);
         const c = datF ? gs("commit", "-q", "-F", datF) : gs("commit", "-q", "-m", betreff);
@@ -18165,6 +18200,22 @@ const buchVon = (d, manifest) => {
     const w = /^worlds\/([\w.-]+)\//.exec(d);
     return w ? `worlds/${w[1]}` : d;
 };
+// DAS AUSCHECKEN IM MOMENT DER TAT (netz1, scripts/lib/wort.cjs `halterVon`): die Dateien einer Tat (`tausch`, `lande`) gegen das Wunden-Blatt
+// des Geräts (seine Bäume und die Arbeiter der Geräte im Raum) — der Satz der Verweigerung oder null; der Halter hört es im selben Augenblick
+// als Wort (Perforce: „also opened by“ steht bei beiden)
+function halterNein(tat, dateien) {
+    const manifest = jsonLesen("cores.manifest.json");
+    const h = WL().halterVon(werkJson(WERK_WUNDEN), path.resolve(root), dateien.map((d) => ({ d, buch: buchVon(d, manifest) })), Date.now(), WUNDE_STILL_MS); // prettier-ignore
+    if (!h.length) return null;
+    const zeile = WL().halterZeile(tat, h);
+    const ich = autorName() || path.basename(root);
+    try {
+        WL().wortAnhaengen([...new Set(h.map((x) => x.wer))].map((wer) => ({ w: WL().wortNeu({ von: ich, geraet: WL().geraetHier(), an: [wer], text: `${ich} wollte „${tat}“ und wurde verweigert — du hältst ${[...new Set(h.filter((x) => x.wer === wer).map((x) => x.d))].join(", ")} (seit du sie öffnetest); lande sie oder nimm sie zurück, dann ist sie frei` }, Date.now()) }))); // prettier-ignore
+    } catch {
+        /* das Wort reist mit dem nächsten Ruf — die Verweigerung steht trotzdem */
+    }
+    return zeile;
+}
 // der Broker des Raums: `--broker` (bleibt in `git config werkbank.broker`, alle Bäume des Klons), sonst der Dienst am Gerät
 function werkBroker() {
     const neu = opt("--broker", "");
@@ -18230,8 +18281,16 @@ function fetchZweig(g, zweig) {
         return null;
     }
 }
-function werkBaum(pfad, manifest, admin = null) {
+// `seitVorher` (netz1, das Auschecken): Datei → der Augenblick, seit dem sie in diesem Baum offen ist — aus dem Wunden-Blatt des vorigen
+// Wächters; ein neu offenes Speichern trägt seine Zeit, eine Datei, die zur Linie zurückkehrt, fällt aus der Karte (die Geschichte endet)
+function werkBaum(pfad, manifest, admin = null, seitVorher = null) {
     const g = (...a) => new Promise((ja) => require("child_process").execFile("git", ["--no-optional-locks", "-C", pfad, ...a], { encoding: "utf8", maxBuffer: 1 << 26, windowsHide: true }, (e, out) => ja(e ? "" : out))); // prettier-ignore
+    const seit = new Map(seitVorher || []);
+    const seitFolgen = (B) => {
+        for (const [d, um] of B.offen) if (!seit.has(d)) seit.set(d, Math.min(Date.now(), um || Date.now()));
+        for (const d of [...seit.keys()]) if (!B.offen.has(d)) seit.delete(d);
+        B.seit = seit;
+    };
     // offen: Datei → mtime; kenn: Datei → {mt, blob}; alt: Datei → { h: die jüngste Landung an ihr, blobs: ihre Stände VOR den Landungen };
     // zurueck: Datei → die Landung, die ihr Stand zurückdrehen würde (DIE GEGENPROBE)
     // vor: Datei → { h, wer } die jüngste FREMDE Landung der Linie seit der Basis an einer offenen Datei; gelandet: die eigenen Köpfe
@@ -18375,13 +18434,16 @@ function werkBaum(pfad, manifest, admin = null) {
         B.ende = werkBaumEnde({ offen: B.offen.size, zuletztEigen, kopf: B.kopf, basis: B.basis, um: B.gelandet[0] && B.gelandet[0].um }); // prettier-ignore
         return true;
     };
-    return { voll, datei, stand: () => (B.basis ? werkBaumStand(pfad, manifest, B) : null) };
+    return { voll, datei, stand: () => (B.basis ? (seitFolgen(B), werkBaumStand(pfad, manifest, B)) : null) };
 }
 function werkBaumStand(pfad, manifest, B) {
     const je = new Map();
+    const seitJe = new Map(); // Buch → der früheste Augenblick, seit dem eine seiner Dateien offen ist (das Auschecken, netz1)
     for (const [d, um] of B.offen) {
         const b = buchVon(d, manifest);
         je.set(b, Math.max(je.get(b) || 0, um || 0) || null);
+        const s = B.seit && B.seit.get(d);
+        if (Number.isFinite(s)) seitJe.set(b, Math.min(seitJe.get(b) ?? s, s));
     }
     const zweig = B.zweig || "HEAD";
     const zj = new Map();
@@ -18412,10 +18474,10 @@ function werkBaumStand(pfad, manifest, B) {
     } catch {
         /* ohne Ablage kein Bild */
     }
-    const S = { zweig: zweig === "HEAD" ? null : zweig, buecher: [...je].map(([buch, um]) => ({ buch, um, ...(zj.has(buch) ? { zurueck: zj.get(buch) } : {}) })).sort((a, b) => (b.um || 0) - (a.um || 0)), reiter, bild }; // prettier-ignore
+    const S = { zweig: zweig === "HEAD" ? null : zweig, buecher: [...je].map(([buch, um]) => ({ buch, um, ...(seitJe.has(buch) ? { seit: seitJe.get(buch) } : {}), ...(zj.has(buch) ? { zurueck: zj.get(buch) } : {}) })).sort((a, b) => (b.um || 0) - (a.um || 0)), reiter, bild }; // prettier-ignore
     // was am Gerät bleibt (nie im Raum): die Dateien des Baums mit Rückbau und fremder Landung, seine eigenen Köpfe — der Wunden-Kopf
     Object.defineProperty(S, "ende", { enumerable: false, value: B.ende || null }); // `werkBaumEnde`: gelandet und ruhig
-    Object.defineProperty(S, "lokal", { enumerable: false, value: { offen: [...B.offen.keys()].slice(0, 200).map((d) => ({ d, buch: buchVon(d, manifest), ...(B.zurueck.has(d) ? { zurueck: B.zurueck.get(d) } : {}), ...(B.vor.has(d) ? { vor: B.vor.get(d) } : {}) })), gelandet: B.gelandet.slice(0, 12) } }); // prettier-ignore
+    Object.defineProperty(S, "lokal", { enumerable: false, value: { offen: [...B.offen.keys()].slice(0, 200).map((d) => ({ d, buch: buchVon(d, manifest), ...(B.seit && Number.isFinite(B.seit.get(d)) ? { seit: B.seit.get(d) } : {}), ...(B.zurueck.has(d) ? { zurueck: B.zurueck.get(d) } : {}), ...(B.vor.has(d) ? { vor: B.vor.get(d) } : {}) })), gelandet: B.gelandet.slice(0, 12) } }); // prettier-ignore
     return S;
 }
 // die gespürten Dateien eines Baums `b` ({ regung, admin, baum }): regte sich git, urteilt der volle Blick, sonst jede Datei (`gespuert`)
@@ -19001,7 +19063,9 @@ async function buchWache() {
             regsam.add(t.pfad);
             let b = alt;
             if (!b) {
-                b = { regung: -1, admin: t.admin, baum: werkBaum(t.pfad, manifest, t.admin), stand: null, wacht: null, frist: null, fremd: 0, dateien: new Set() }; // prettier-ignore
+                // der Augenblick des Öffnens überlebt die Ablösung des Wächters (netz1): aus dem Wunden-Blatt des vorigen
+                const vorher = (((werkJson(WERK_WUNDEN) || {}).baeume || {})[path.resolve(t.pfad)] || {}).offen || [];
+                b = { regung: -1, admin: t.admin, baum: werkBaum(t.pfad, manifest, t.admin, vorher.filter((o) => Number.isFinite(o.seit)).map((o) => [o.d, o.seit])), stand: null, wacht: null, frist: null, fremd: 0, dateien: new Set() }; // prettier-ignore
                 baeume.set(t.pfad, b);
                 try {
                     b.wacht = fs.watch(t.pfad, { recursive: true }, (_, f) => {
@@ -19036,6 +19100,13 @@ async function buchWache() {
             }
         sende();
     };
+    // DER WÄCHTER IST DIE TÜR DES GERÄTS IM RAUM (netz1): ein `werk-ruf` von fern — quittiert sofort, dann der Griff an der eigenen Tür
+    // unter dem Namen des Rufers (`x-autor`, `x-baum` = <baum>@<gerät>), die Antwort samt der Datei des Akts in Stücken zurück an den Rufer
+    const rufKoerbe = new Map();
+    const rufVonFern = (s, von) =>
+        WL()
+            .rufBedienen(rufKoerbe, s, von, (weg, last, wer) => werkbankRuf(ort.tuer, weg, last, undefined, wer), (data) => offen && ws.send(JSON.stringify({ type: "subworld-net", worldId: WERK.raum, an: von, data: JSON.stringify({ type: "werk-antwort", pv: WERK.pv, id: s.id, ...data }) }))) // prettier-ignore
+            .then((z) => z && sag(`${z} an :${ort.tuer}`), (e) => sag(`RUF von ${von}: ${e.message}`));
     const verbinde = () => {
         ws = new WebSocket(broker);
         ws.addEventListener("open", () => {
@@ -19057,7 +19128,8 @@ async function buchWache() {
             if (m && m.type === "welcome" && Array.isArray(m.peers)) (imRaum.clear(), m.peers.slice(0, 64).forEach((p) => typeof p === "string" && imRaum.add(p))); // prettier-ignore
             if (m && m.type === "peer-join" && typeof m.peerId === "string") imRaum.add(m.peerId);
             if (m && m.type === "peer-leave" && typeof m.peerId === "string") imRaum.delete(m.peerId);
-            if (m && m.type === "peer-join") sende(true), sendeBlaetter(), sendeWorte(true); // beim Beitritt: der Neue sieht Stand, Bilder und Worte sofort
+            // beim Beitritt: der Neue sieht Stand, Bilder und Worte sofort — ein Rufer einer fremden Tür (`ruf-…`, netz1) braucht nichts davon
+            if (m && m.type === "peer-join" && !String(m.peerId || "").startsWith("ruf-")) sende(true), sendeBlaetter(), sendeWorte(true);
             // ein neuer WÄCHTER hört die Urteile der letzten Stunden (eine Seite, die beitritt, liest sie nie — sie bekommt keine)
             if (m && m.type === "peer-join" && typeof m.peerId === "string" && m.peerId.startsWith("wache-")) sendeUrteile(GL().urteilJuengste(WERK_URTEIL.nachMs)); // prettier-ignore
             // der Stand eines ANDEREN Geräts: seine Bücher gehen ins Wunden-Blatt (der Konflikt an einem eigenen Buch)
@@ -19070,6 +19142,8 @@ async function buchWache() {
                 }
                 const ich = require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40);
                 if (s && s.type === "werk-urteil" && typeof s.geraet === "string" && s.geraet !== ich) empfangeUrteile(s);
+                // DER RUF EINES ANDEREN GERÄTS AN DIESE TÜR (netz1, scripts/lib/wort.cjs `raumRuf`): nur an diesen Wächter adressiert (`an`)
+                if (s && s.type === "werk-ruf" && typeof s.id === "string" && typeof m.peerId === "string") rufVonFern(s, m.peerId);
                 if (s && s.type === "werk-wort" && s.pv === WERK.pv) empfangeWorte(s); // auch vom eigenen Gerät: das Eingabefeld des Leitstands
                 // der Stoß eines anderen Geräts: ein Kopf, den dieser Klon nicht kennt, weckt die Folge hier (ein Echo kennt er schon)
                 // (werk 4: die Frage läuft am Glied des Wächters, nie als spawnSync im Takt der Nachrichten — bis hier stand der Wächter ≈ 1,2 s je Stoß)
@@ -19084,7 +19158,7 @@ async function buchWache() {
                     const zeug = require("./lib/schritt.cjs").geraetAusStand(s);
                     const vorher = fremd.get(s.geraet.slice(0, 40));
                     const unter = zeug.haushalt && Number.isInteger(zeug.haushalt.deckel) && zeug.arbeiter.length < zeug.haushalt.deckel;
-                    fremd.set(s.geraet.slice(0, 40), { zeug, unterSeit: unter ? (vorher && vorher.unterSeit) || Date.now() : null, gehoert: Date.now(), haushalt: s.haushalt && typeof s.haushalt === "object" && Number.isFinite(s.haushalt.usd) ? s.haushalt : null, wunden: folgeWundenSieben(s.wunden), arbeiter: s.arbeiter.slice(0, 16).map((a) => ({ name: String(a.name || "?").slice(0, 40), buecher: (Array.isArray(a.buecher) ? a.buecher : []).slice(0, 48).map((b) => String((b && b.buch) || "").slice(0, 100)).filter(Boolean) })) }); // prettier-ignore
+                    fremd.set(s.geraet.slice(0, 40), { zeug, unterSeit: unter ? (vorher && vorher.unterSeit) || Date.now() : null, gehoert: Date.now(), haushalt: s.haushalt && typeof s.haushalt === "object" && Number.isFinite(s.haushalt.usd) ? s.haushalt : null, wunden: folgeWundenSieben(s.wunden), arbeiter: s.arbeiter.slice(0, 16).map((a) => { const bs = (Array.isArray(a.buecher) ? a.buecher : []).slice(0, 48).filter((b) => b && typeof b.buch === "string"); return { name: String(a.name || "?").slice(0, 40), baum: typeof a.baum === "string" ? a.baum.slice(0, 60) : null, buecher: bs.map((b) => b.buch.slice(0, 100)).filter(Boolean), seit: Object.fromEntries(bs.filter((b) => Number.isFinite(b.seit)).map((b) => [b.buch.slice(0, 100), b.seit])) }; }) }); // prettier-ignore
                     schreibeWunden();
                 }
             }
@@ -19646,7 +19720,7 @@ hauptLauf(async () => {
     // `werkbankAutor` fiel still auf das Wort zurück, kein Macher setzte ihn): ohne `--autor`/`WERKBANK_AUTOR` hält der Ruf vor
     // dem ersten Griff. Frei: die eigene Welt (`--eigen`, das Tor der Gates ruft über WERKBANK_PORT), der Selbsttest, CI
     const autor = autorName();
-    if (argv.includes("--port") && !hat("eigen") && !SELBST && !process.env.CI && !["start", "abdruck", "wer", "ziel", "urteil"].includes(cmd) && (!autor || autor === "unbenannt"))
+    if ((argv.includes("--port") || argv.includes("--geraet")) && !hat("eigen") && !SELBST && !process.env.CI && !["start", "abdruck", "wer", "ziel", "urteil"].includes(cmd) && (!autor || autor === "unbenannt"))
         throw new Absage(`${cmd}: der Rufer trägt keinen Namen — \`--autor <name>\` oder WERKBANK_AUTOR=<name> (dein Präfix auf der Linie: leib, wege, holz, karte …); die Welt bleibt unberührt`); // prettier-ignore
     const a = argv.slice(1).filter((x, i, arr) => !x.startsWith("--") && !(i > 0 && arr[i - 1].startsWith("--")));
     // DIE HILFE (`hilfe [<befehl>]`): die Zeilen des Befehls im Kopf dieser Datei; `hilfe --selbsttest` die Probe der Fragen
@@ -19736,7 +19810,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
     }
     // DAS WORT UND DER FUND (scripts/lib/wort.cjs, fluss 31): `wort "…" [--an alle|<gerät>|<macher>|<buch>] [--gesetz]`, `wort --los <id>`,
     // `wort` allein (die Worte mit ihren Lesern), `fund <datei> "…"` an den, der die Datei hält
-    if (cmd === "wort" && SELBST) return selbsttestEnde(WL().wortSelbsttest(), "zwei Geräte tragen nach je einem Austausch dieselben Worte (die Ordnung zählt nicht, ein zweiter Austausch trägt nichts Neues), ein Wort erreicht sein Buch und nie einen Fremden, ein Fund den Baum, der die Datei hält, nie den Sender; die Quittung reist, der Leitstand nennt den Leser; das Gesetz bleibt über die Lebenszeit, gelöst fällt es; das Sieb nimmt kein Wort ohne Kennung oder Text und keine Winkel; zwei Schreiber hängen an, ein Bruchstück zählt nicht"); // prettier-ignore
+    if (cmd === "wort" && SELBST) return selbsttestEnde([...WL().wortSelbsttest(), ...(await WL().raumRufSelbsttest()).map((x) => `RAUM-RUF: ${x}`)],"zwei Geräte tragen nach je einem Austausch dieselben Worte (die Ordnung zählt nicht, ein zweiter Austausch trägt nichts Neues), ein Wort erreicht sein Buch und nie einen Fremden, ein Fund den Baum, der die Datei hält, nie den Sender; die Quittung reist, der Leitstand nennt den Leser; das Gesetz bleibt über die Lebenszeit, gelöst fällt es; das Sieb nimmt kein Wort ohne Kennung oder Text und keine Winkel; zwei Schreiber hängen an, ein Bruchstück zählt nicht"); // prettier-ignore
     if (cmd === "wort" || cmd === "fund") return wortGriff(cmd, a, autor);
     if (cmd === "schritt" || cmd === "schritte") {
         const tuer = hat("port") ? PORT : Number(gitRuf("config", "--get", "werkbank.welt").stdout.trim()) || PORT;
@@ -19980,7 +20054,11 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         return;
     }
     if (cmd === "status") o = await rufe("/status");
-    else if (cmd === "umstellen") {
+    // `akt [--geraet <name>]` (netz1): wer die Tür jetzt hält, wer wartet, welchen Kopf die Welt trägt, ob sie lebt und die letzten Tausche
+    else if (cmd === "akt") {
+        const t = await rufe("/akt");
+        o = { halter: t.halter || null, reihe: t.reihe || [], welt: t.welt || null, lebt: !!t.lebt, bild: t.bild || null, tausch: (t.tausch || []).slice(-5), ...(t.fern ? { fern: t.fern } : {}) }; // prettier-ignore
+    } else if (cmd === "umstellen") {
         // die Stelle fällt schon am Rufer (wie `bild`): ohne `--ort` sind x und z Zahlen. „umstellen stadt-voll“ (das `--ort` vergessen)
         // setzte den Spieler an NaN NaN — die Seite hing 600 s („Messort NaN NaN: der Ring 4“) und stand danach nie (Meister 4.12., dreimal)
         if (opt("--ort") == null && !([0, 1].every((i) => a[i] != null && Number.isFinite(Number(a[i])))))
@@ -20387,6 +20465,12 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         const mit = a.slice(1).map((x) => String(x).replace(/\\/g, "/"));
         const fremdMit = mit.filter((x) => !(STAMM_BUCH.test(x) || /^[\w-]+\.js$/.test(x) || seitenTeile().some((re) => re.test(x))));
         if (mit.length && (!buch || fremdMit.length)) throw new Absage(`tausch: mehrere Griffe nur als Bücher des Stamms — ${!buch ? `„${w}“ ist ein Kern` : fremdMit.join(", ")}`); // prettier-ignore
+        // DAS AUSCHECKEN IM MOMENT DER TAT (netz1, `halterNein`): hält ein anderer lebender Macher eines der Bücher früher offen, verweigert der
+        // Tausch beim Namen des Halters — auch der Kopf der Welt überschriebe seinen Blob dort; nur `--zurueck` (der Kopf der Welt zurück) ist frei
+        if (!hat("zurueck")) {
+            const nein = halterNein(`tausch ${wb}${mit.length ? " " + mit.join(" ") : ""}`, buch ? [buch, ...mit] : zeile.scripts);
+            if (nein) throw new Absage(nein, { hilfe: "" });
+        }
         if (opt("--aus") != null || hat("zurueck")) return void (await tauschAus({ buch, zeile, akt0, weltKopf, mit, wort: wb }));
         const ab = (buch ? [buch] : zeile.scripts).filter((d) => gitRuf("hash-object", "--", d).stdout.trim() !== gitKennung(`${weltKopf}:${d}`)); // prettier-ignore
         if (ab.length)

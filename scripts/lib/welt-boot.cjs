@@ -2462,16 +2462,50 @@ const attrappeAn = (port) => (ATTRAPPEN.add(Number(port)), Number(port));
 const selbsttestTuer = (port, ist = SELBSTTEST_PROZESS, ci = !!process.env.CI) =>
     ist && !ci && !ATTRAPPEN.has(Number(port)) ? `werkbankRuf: ein Selbsttest ruft nie eine lebende Tür (:${port}) — er spricht mit seiner Attrappe (\`attrappeAn(port)\`) oder rechnet ohne Port` : null; // prettier-ignore
 const FREMD_GESAGT = new Set();
-function werkbankRuf(port, weg, nutzlast, signal) {
+// was jeder Rufer aus der Antwort der Tür vorn liest (die eigene und die fremde Tür über den Raum gleich)
+function antwortLesen(o) {
+    // was der Koordinator dem Autor legte (`werkbank.cjs schritt --an`), steht vorn in seiner Antwort (scripts/lib/schritt.cjs)
+    if (o && Array.isArray(o.koordinator)) for (const z of o.koordinator) console.log(`KOORDINATOR · ${z}`);
+    // was der Akt an der Welt ließ (fluss 48, `wirkungZeile` der Tür): das längste Bild während des Akts — jeder Rufer sieht es
+    if (o && typeof o.wirkung === "string") console.log(`WIRKUNG · Akt ${o.akt} · ${o.wirkung}`);
+    // ein fremder Blob lebt in dieser Welt (`tausch --aus`, die Tür trägt `fremdZeile` in jeder Antwort): einmal je Prozess und Stand, auf stderr
+    if (o && typeof o.fremdZeile === "string") {
+        const k = o.fremdZeile.replace(/seit \d+ (s|min)/g, "");
+        if (!FREMD_GESAGT.has(k)) (FREMD_GESAGT.add(k), console.error(o.fremdZeile));
+    }
+    // die GPU im Akt (treiber 1, werkbank.cjs `gpuUrteil`): ein verlorenes Gerät oder eine Schlange über TdrDelay steht ROT bei jedem Rufer
+    if (o && o.gpu && Array.isArray(o.gpu.rot)) for (const z of o.gpu.rot) console.log(`ROT · GPU · Akt ${o.akt} · ${z}`);
+    return o;
+}
+// DIE FREMDE TÜR (netz1, scripts/lib/wort.cjs `raumRuf`): `--geraet <name>` an jedem Griff fährt den Ruf über den Raum der Werkstatt an den
+// Wächter jenes Geräts — der Rechnername oder null (dieses Gerät); gelesen EINMAL je Prozess
+let fernHost;
+const fernGeraet = () => {
+    if (fernHost !== undefined) return fernHost;
+    const i = process.argv.indexOf("--geraet");
+    return (fernHost = i > 0 && process.argv[i + 1] ? require("./wort.cjs").geraetAufloesen(process.argv[i + 1]) : null);
+};
+const raumBroker = () => String(require("child_process").spawnSync("git", ["config", "--get", "werkbank.broker"], { cwd: ROOT, encoding: "utf8", timeout: 5000, windowsHide: true }).stdout || "").trim() || "ws://127.0.0.1:4313"; // prettier-ignore
+function werkbankRuf(port, weg, nutzlast, signal, kopfVon = null) {
     const nein = selbsttestTuer(port);
     if (nein) return Promise.reject(Object.assign(new Error(nein), { selbsttest: true }));
+    const fern = kopfVon ? null : fernGeraet();
+    if (fern) {
+        const WL = require("./wort.cjs");
+        const t0 = Date.now();
+        return WL.raumRuf({ broker: raumBroker(), host: fern, weg, nutzlast, autor: werkbankAutor(), baum: path.basename(ROOT), ablage: path.join(ROOT, "artifacts", "werkbank") }).then((o) => { // prettier-ignore
+            console.error(`FERN · ${weg} an ${WL.GERAETE[fern] || fern} über den Raum (${o.fern.wache}) · ${Date.now() - t0} ms, davon die Tür dort ${o.fern.ms} ms${o.fernDatei ? ` · Datei ${o.fernDatei.bytes} B → ${o.fernDatei.hier}` : ""}`); // prettier-ignore
+            return antwortLesen(o);
+        }, (e) => Promise.reject(new Absage(e.message, { hilfe: "" }))); // die fremde Tür, die nicht antwortet, ist EINE Zeile beim Namen (werk 8)
+    }
     const id =`${process.pid}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
     const frist = Number(process.env.WERKBANK_FRIST) || 0;
     let wache = null;
     const ende = () => wache && (clearInterval(wache), (wache = null));
     return new Promise((res, rej) => {
         // `x-baum`: der Baum des Rufers — die Tür hält EINEN Macher je Baum (scripts/lib/schritt.cjs `schrittBaum`, kein Geist)
-        const kopf = { "Content-Type": "application/json", "x-rufer": "traegt", "x-autor": werkbankAutor(), "x-baum": path.basename(ROOT).replace(/[^\w.-]/g, "-").slice(0, 60), "x-akt-id": id }; // prettier-ignore
+        // `kopfVon` (der Wächter für einen Rufer eines anderen Geräts, `werk-ruf`): Autor und Baum des Rufers, nie der des Wächters
+        const kopf = { "Content-Type": "application/json", "x-rufer": "traegt", "x-autor": (kopfVon && kopfVon.autor) || werkbankAutor(), "x-baum": String((kopfVon && kopfVon.baum) || path.basename(ROOT)).replace(/[^\w.@-]/g, "-").slice(0, 60), "x-akt-id": id }; // prettier-ignore
         // EINE VERBINDUNG JE RUF (`agent: false`; die Tafel der Meister-Folge 4.12.: neunmal „read ECONNRESET“, je nach einem Neuladen):
         // der globale Agent von Node ≥ 19 hält Verbindungen offen (keepAlive) und nimmt eine ruhende wieder, die der Server nach seinem
         // keepAliveTimeout (5 s) schließt — die Tafel ruft nach drei `git fetch` (spawnSync, ≈ 5 s ohne Schleife) genau in diesem
@@ -2484,24 +2518,13 @@ function werkbankRuf(port, weg, nutzlast, signal) {
                 ende();
                 // KEIN RUF ENDET MIT 0 BYTE (die Tür B): eine leere Antwort ist ein Fehler beim Namen, nie ein stilles `{ roh: "" }`
                 if (!d) return rej(new Error(`${weg}: die Werkbank :${port} schloss ohne Antwort (0 byte, Status ${r.statusCode}) — der Akt endete ohne Ergebnis und ohne Grund`)); // prettier-ignore
+                let o;
                 try {
-                    const o = JSON.parse(d);
-                    // was der Koordinator dem Autor legte (`werkbank.cjs schritt --an`), steht vorn in seiner Antwort (scripts/lib/schritt.cjs)
-                    if (o && Array.isArray(o.koordinator)) for (const z of o.koordinator) console.log(`KOORDINATOR · ${z}`);
-                    // was der Akt an der Welt ließ (fluss 48, `wirkungZeile` der Tür): das längste Bild während des Akts — jeder Rufer sieht es
-                    if (o && typeof o.wirkung === "string") console.log(`WIRKUNG · Akt ${o.akt} · ${o.wirkung}`);
-                    // ein fremder Blob lebt in dieser Welt (`tausch --aus`, die Tür trägt `fremdZeile` in jeder Antwort): einmal je Prozess und Stand, auf stderr
-                    if (o && typeof o.fremdZeile === "string") {
-                        const k = o.fremdZeile.replace(/seit \d+ (s|min)/g, "");
-                        if (!FREMD_GESAGT.has(k)) (FREMD_GESAGT.add(k), console.error(o.fremdZeile));
-                    }
-                    // die GPU im Akt (treiber 1, werkbank.cjs `gpuUrteil`): ein verlorenes Gerät oder eine Schlange über TdrDelay steht
-                    // ROT bei jedem Rufer, beim Namen
-                    if (o && o.gpu && Array.isArray(o.gpu.rot)) for (const z of o.gpu.rot) console.log(`ROT · GPU · Akt ${o.akt} · ${z}`);
-                    res(o);
+                    o = JSON.parse(d);
                 } catch {
-                    res({ roh: d });
+                    o = undefined;
                 }
+                res(o === undefined ? { roh: d } : kopfVon ? o : antwortLesen(o));
             });
         });
         // ein Riss nennt seinen Weg, seine Dauer und ob die Verbindung wiederverwendet war — nie nur „read ECONNRESET“
@@ -2514,7 +2537,7 @@ function werkbankRuf(port, weg, nutzlast, signal) {
         });
         req.setTimeout(0);
         req.end(JSON.stringify(nutzlast || {}));
-        if (["/akt", "/stop", "/lesen", "/status", "/weltkopf"].includes(weg)) return; // frei an der Tür: kein Warten zu melden
+        if (kopfVon || ["/akt", "/stop", "/lesen", "/status", "/weltkopf"].includes(weg)) return; // frei an der Tür (oder ein Ruf von fern): kein Warten zu melden
         const t0 = Date.now();
         let gesagt = "";
         let zuletzt = 0;

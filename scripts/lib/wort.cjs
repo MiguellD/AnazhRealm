@@ -211,6 +211,242 @@ function verkuendung(autor, kopf, d, geraete) {
     return { an: [...new Set(geraete)].slice(0, 8).map((g) => `koordinator@${g}`), text: T(text, WORT.textMax), stoss: true };
 }
 
+// ═══ EINE WERKBANK ÜBER ALLE GERÄTE (netz1, 8.12.; Schöpfer: „die macher können die sitzung, die werkbank über p2p nutzen … wir brauchen ja
+// eine stabile und geniale p2p sitzung“ · „konflikte bei parallelen arbeiter, noch nicht wie die profis sauber … mit auschecken“) ═══
+// (a) DER RUF AN EINE FREMDE TÜR: `werkbank.cjs <griff> --geraet <name>` fährt den Ruf über den Raum der Werkstatt an den Wächter jenes
+// Geräts (`an: <peerId>`, signaling-server.js), der Wächter ruft SEINE Tür und schickt die Antwort zurück — samt der Datei, die der Akt
+// schrieb (das Bild), gepackt in Stücken; keine Claude-Sitzung am fremden Gerät. Band: Unreal Multi-User Editing (Concert: EINE Sitzung
+// auf einem Server, jeder Client tritt bei, Transaktionen reisen über den Server); RFC 6455 trägt jede Länge, der Dienst deckelt
+// `data` auf 65 536 Zeichen → ein Stück ≤ RAUM_RUF.stueckZ
+const RAUM_RUF = Object.freeze({ stueckZ: 48000, quittungMs: 15000, dateiMax: 12 * 1024 * 1024, wege: Object.freeze(["/akt", "/status", "/bild", "/schau", "/tausch", "/schirm", "/lesen"]) }); // prettier-ignore
+// die Namen der Geräte (dieselbe Tafel wie scripts/lib/brief.cjs GERAET_NAME): der Rufer nennt „omen“, „gtx“, „radeon“ oder den Rechnernamen
+const GERAETE = Object.freeze({ MiguellD: "Radeon", "LAPTOP-4BN3RL0L": "OMEN", "DESKTOP-23QVBVH": "GTX" });
+// (rein) `--geraet <name>` → der Rechnername, oder null für DIESES Gerät; ein unbekannter Name wirft beim Namen
+function geraetAufloesen(name, hier = geraetHier()) {
+    const n = String(name || "").trim().toLowerCase();
+    if (!n) return null;
+    const host = Object.keys(GERAETE).find((h) => h.toLowerCase() === n || GERAETE[h].toLowerCase() === n) || (/^[\w.-]{1,40}$/.test(String(name)) ? String(name) : null); // prettier-ignore
+    if (!host) throw new Error(`--geraet „${name}“: kein Gerät (${Object.entries(GERAETE).map(([h, g]) => `${g.toLowerCase()} = ${h}`).join(", ")})`); // prettier-ignore
+    return host.toLowerCase() === String(hier).toLowerCase() ? null : host;
+}
+// (rein) der Wächter jenes Geräts unter den Teilnehmern des Raums (`wache-<Rechner 20>-<pid>`, buchWache): der jüngste (zuletzt beigetreten)
+const wacheVon = (host, peers) => [...peers].reverse().find((p) => typeof p === "string" && p.startsWith(`wache-${String(host).slice(0, 20)}-`)) || null; // prettier-ignore
+// (rein) PACKEN: ein Wert → Stücke { i, n, z } (deflateRaw · base64), jedes ≤ RAUM_RUF.stueckZ; SAMMELN: die Stücke einer Kennung → der Wert
+function rufPacken(wert) {
+    const z = require("zlib").deflateRawSync(Buffer.from(JSON.stringify(wert))).toString("base64");
+    const n = Math.max(1, Math.ceil(z.length / RAUM_RUF.stueckZ));
+    return Array.from({ length: n }, (_, i) => ({ i, n, z: z.slice(i * RAUM_RUF.stueckZ, (i + 1) * RAUM_RUF.stueckZ) }));
+}
+function rufSammeln(korb, s) {
+    if (!s || !Number.isInteger(s.i) || !Number.isInteger(s.n) || s.n < 1 || s.n > 4096 || s.i < 0 || s.i >= s.n || typeof s.z !== "string") return undefined; // prettier-ignore
+    const k = korb.n === s.n ? korb : Object.assign(korb, { n: s.n, teile: new Array(s.n), da: 0 });
+    if (k.teile[s.i] == null) (k.teile[s.i] = s.z), k.da++;
+    if (k.da < k.n) return undefined;
+    return JSON.parse(require("zlib").inflateRawSync(Buffer.from(k.teile.join(""), "base64"), { maxOutputLength: 1 << 26 }).toString("utf8"));
+}
+// (rein) die Datei, die ein Akt schrieb (`datei` oben oder im Ergebnis) — nur ein Bild oder JSON dieses Akts reist mit
+const rufDatei = (o) => { const d = o && (typeof o.datei === "string" ? o.datei : o.ergebnis && typeof o.ergebnis.datei === "string" ? o.ergebnis.datei : null); return d && /\.(png|jpe?g|json)$/i.test(d) ? d : null; }; // prettier-ignore
+
+// DER RUFER (`werkbankRuf` mit `--geraet`, scripts/lib/welt-boot.cjs): tritt dem Raum bei, findet den Wächter, schickt den Ruf, wartet auf
+// die Quittung (RAUM_RUF.quittungMs — sonst lebt dort kein Wächter, beim Namen) und dann ohne Frist auf die Antwort; geht der Wächter
+// fort, fällt der Ruf beim Namen. Die mitgereiste Datei liegt danach am Gerät des Rufers (`ablage`), `datei` nennt sie
+function raumRuf({ broker, host, weg, nutzlast, autor, baum, ablage }) {
+    if (!RAUM_RUF.wege.includes(weg)) return Promise.reject(new Error(`--geraet ${host}: der Griff ${weg} reist nicht über den Raum (nur ${RAUM_RUF.wege.join(" ")})`)); // prettier-ignore
+    const id = crypto.randomBytes(6).toString("hex");
+    const ich = `ruf-${geraetHier().slice(0, 20)}-${process.pid}-${id.slice(0, 4)}`;
+    const ziel = nutzlast && typeof nutzlast.datei === "string" ? nutzlast.datei : null; // der Ort am Gerät des RUFERS — die fremde Tür wählt ihren
+    const last = ziel ? { ...nutzlast, datei: undefined } : nutzlast || {};
+    return new Promise((ja, nein) => {
+        const ws = new WebSocket(broker);
+        let wache = null, quittiert = false, korb = {}, frist = null; // prettier-ignore
+        const ende = (fehler, wert) => {
+            clearTimeout(frist);
+            try {
+                ws.close();
+            } catch {}
+            return fehler ? nein(fehler) : ja(wert);
+        };
+        frist = setTimeout(() => ende(new Error(`--geraet ${host}: ${wache ? `der Wächter ${wache} quittierte den Ruf ${weg} nicht in ${RAUM_RUF.quittungMs / 1000} s (sein Code trägt den Raum-Ruf noch nicht?)` : `kein Wächter von ${host} im Raum am ${broker} binnen ${RAUM_RUF.quittungMs / 1000} s`}`)), RAUM_RUF.quittungMs); // prettier-ignore
+        ws.addEventListener("open", () => ws.send(JSON.stringify({ type: "join", room: "werkstatt", peerId: ich })));
+        ws.addEventListener("error", () => ende(new Error(`--geraet ${host}: der Raum am ${broker} antwortet nicht`)));
+        ws.addEventListener("message", (ev) => {
+            let m = null;
+            try {
+                m = JSON.parse(String(ev.data));
+            } catch {
+                return;
+            }
+            if (m.type === "welcome" && Array.isArray(m.peers)) {
+                wache = wacheVon(host, m.peers);
+                if (!wache) return ende(new Error(`--geraet ${host}: kein Wächter dieses Geräts im Raum am ${broker} (Teilnehmer: ${m.peers.filter((p) => String(p).startsWith("wache-")).join(", ") || "keine Wächter"})`)); // prettier-ignore
+                const teile = rufPacken({ weg, last, autor, baum });
+                if (teile.length > 1) return ende(new Error(`--geraet ${host}: der Ruf ${weg} ist größer als ein Stück (${RAUM_RUF.stueckZ} Zeichen)`)); // prettier-ignore
+                return ws.send(JSON.stringify({ type: "subworld-net", worldId: "werkstatt", an: wache, data: JSON.stringify({ type: "werk-ruf", pv: 1, id, von: geraetHier(), ...teile[0] }) })); // prettier-ignore
+            }
+            if (m.type === "peer-leave" && m.peerId === wache) return ende(new Error(`--geraet ${host}: der Wächter ${wache} verließ den Raum mitten im Ruf ${weg}`)); // prettier-ignore
+            if (m.type !== "subworld-net" || m.peerId !== wache || typeof m.data !== "string") return;
+            let s = null;
+            try {
+                s = JSON.parse(m.data);
+            } catch {
+                return;
+            }
+            if (!s || s.type !== "werk-antwort" || s.id !== id) return;
+            if (s.quittung) return (quittiert = true), clearTimeout(frist);
+            let w;
+            try {
+                w = rufSammeln(korb, s);
+            } catch (e) {
+                return ende(new Error(`--geraet ${host}: die Antwort ließ sich nicht entpacken — ${e.message}`));
+            }
+            if (w === undefined) return;
+            if (w.fehler && !w.o) return ende(new Error(`--geraet ${host}: ${w.fehler}`));
+            const o = w.o;
+            if (w.datei && typeof w.datei.b64 === "string") {
+                const aus = ziel ? path.resolve(ziel) : path.join(ablage, `fern-${String(host).toLowerCase()}-${path.basename(w.datei.name).replace(/[^\w.-]/g, "_")}`); // prettier-ignore
+                fs.mkdirSync(path.dirname(aus), { recursive: true });
+                fs.writeFileSync(aus, Buffer.from(w.datei.b64, "base64"));
+                if (typeof o.datei === "string") o.datei = aus;
+                else if (o.ergebnis && typeof o.ergebnis.datei === "string") o.ergebnis.datei = aus;
+                o.fernDatei = { dort: w.datei.name, hier: aus, bytes: w.datei.bytes };
+            }
+            o.fern = { geraet: host, wache, quittiert, ms: w.ms };
+            return ende(null, o);
+        });
+    });
+}
+
+// DER WÄCHTER ANTWORTET (rein bis auf das Lesen der Datei): die Antwort der eigenen Tür → die Stücke zurück; `fehler` ohne Antwort
+function rufAntwort(o, fehler, ms) {
+    const w = { o: o || null, ...(fehler ? { fehler: String(fehler).slice(0, 600) } : {}), ms };
+    const d = rufDatei(o);
+    if (d)
+        try {
+            const st = fs.statSync(d);
+            if (st.size <= RAUM_RUF.dateiMax) w.datei = { name: d, bytes: st.size, b64: fs.readFileSync(d).toString("base64") };
+            else w.o.fernDateiZuGross = `${d}: ${st.size} B über ${RAUM_RUF.dateiMax} B — sie bleibt am Gerät`;
+        } catch {
+            /* der Akt nannte eine Datei, die nicht da ist: die Antwort reist ohne sie */
+        }
+    return rufPacken(w);
+}
+
+// DER WÄCHTER BEDIENT DEN RUF (`buchWache`, und der Selbsttest am echten Dienst): `koerbe` Map id → Korb, `s` das Stück, `von` der Rufer,
+// `tuerRuf(weg, last, { autor, baum })` die eigene Tür, `zurueck(daten)` sendet an den Rufer → die Zeile fürs Log, oder null (Stück fehlt noch)
+async function rufBedienen(koerbe, s, von, tuerRuf, zurueck) {
+    const k = koerbe.get(s.id) || koerbe.set(s.id, {}).get(s.id);
+    let r;
+    try {
+        r = rufSammeln(k, s);
+    } catch (e) {
+        koerbe.delete(s.id);
+        for (const t of rufAntwort(null, `der Ruf ließ sich nicht entpacken: ${e.message}`, 0)) zurueck(t);
+        return `RUF von ${von}: unlesbar`;
+    }
+    if (r === undefined) return null;
+    koerbe.delete(s.id);
+    zurueck({ quittung: true });
+    const t0 = Date.now();
+    const autor = String(r.autor || "fern").replace(/[^\w.-]/g, "").slice(0, 40) || "fern";
+    let o = null, fehler = null; // prettier-ignore
+    if (!RAUM_RUF.wege.includes(r.weg)) fehler = `der Griff ${r.weg} reist nicht über den Raum`;
+    else
+        try {
+            o = await tuerRuf(r.weg, r.last || {}, { autor, baum: `${String(r.baum || "?").slice(0, 30)}@${String(s.von || "?").slice(0, 20)}` });
+        } catch (e) {
+            fehler = `die Tür an ${geraetHier()}: ${e.message}`;
+        }
+    const teile = rufAntwort(o, fehler, Date.now() - t0);
+    for (const t of teile) zurueck(t);
+    return `RUF von ${autor}@${String(s.von || "?").slice(0, 40)}: ${r.weg} · ${Date.now() - t0} ms · ${teile.length} Stück${teile.length === 1 ? "" : "e"}${fehler ? ` · FEHLER ${fehler.slice(0, 160)}` : ""}`; // prettier-ignore
+}
+// DER SELBSTTEST AM ECHTEN DIENST (async): signaling-server.js an einem freien Port in diesem Prozess, ein Wächter `wache-<Gerät>-…` mit einer
+// Attrappe der Tür, die ein Bild von 1,3 MB schreibt — `raumRuf` holt Antwort und Bild ganz; ein Gerät ohne Wächter fällt beim Namen in der
+// Frist; ein Griff außerhalb der Liste (`/eval`) reist nie
+async function raumRufSelbsttest() {
+    const f = [];
+    const port = 45000 + (process.pid % 2000);
+    process.env.ANAZH_SIGNALING_PORT = String(port);
+    const S = require(path.join(__dirname, "..", "..", "signaling-server.js"));
+    const broker = `ws://127.0.0.1:${port}`;
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "raum-ruf-"));
+    const bild = path.join(tmp, "bild-1.png");
+    const bytes = crypto.randomBytes(1300000);
+    fs.writeFileSync(bild, bytes);
+    const W = new WebSocket(broker);
+    const koerbe = new Map();
+    const gerufen = [];
+    try {
+        await new Promise((ja, nein) => (W.addEventListener("open", ja), W.addEventListener("error", () => nein(new Error(`kein Dienst an ${broker}`))))); // prettier-ignore
+        W.send(JSON.stringify({ type: "join", room: "werkstatt", peerId: "wache-TESTGERAET-1" }));
+        W.addEventListener("message", (ev) => {
+            const m = JSON.parse(String(ev.data));
+            if (m.type !== "subworld-net") return;
+            const s = JSON.parse(m.data);
+            if (s.type === "werk-ruf") rufBedienen(koerbe, s, m.peerId, async (weg, last, wer) => (gerufen.push([weg, last, wer]), { datei: bild, ms: 7 }), (d) => W.send(JSON.stringify({ type: "subworld-net", worldId: "werkstatt", an: m.peerId, data: JSON.stringify({ type: "werk-antwort", pv: 1, id: s.id, ...d }) }))); // prettier-ignore
+        });
+        await new Promise((ja) => setTimeout(ja, 150));
+        const o = await raumRuf({ broker, host: "TESTGERAET", weg: "/bild", nutzlast: { px: 1 }, autor: "netz1", baum: "AnazhRealm-diaet", ablage: tmp }); // prettier-ignore
+        const hier = o.fernDatei && o.fernDatei.hier;
+        if (!hier || !fs.readFileSync(hier).equals(bytes) || o.datei !== hier || o.ms !== 7 || !o.fern.quittiert) f.push(`das Bild kam nicht ganz über den Raum: ${JSON.stringify({ ...o, fern: o.fern })}`); // prettier-ignore
+        if (!gerufen.length || gerufen[0][0] !== "/bild" || gerufen[0][1].px !== 1 || gerufen[0][2].autor !== "netz1" || !/^AnazhRealm-diaet@/.test(gerufen[0][2].baum)) f.push(`die Tür dort hörte den Rufer nicht beim Namen: ${JSON.stringify(gerufen)}`); // prettier-ignore
+        const ohne = await raumRuf({ broker, host: "KEINGERAET", weg: "/akt", nutzlast: {}, autor: "netz1", baum: "x", ablage: tmp }).then(() => "kam an", (e) => e.message); // prettier-ignore
+        if (!/kein Wächter dieses Geräts im Raum/.test(ohne)) f.push(`ein Gerät ohne Wächter: ${ohne}`);
+        const ev = await raumRuf({ broker, host: "TESTGERAET", weg: "/eval", nutzlast: {}, autor: "netz1", baum: "x", ablage: tmp }).then(() => "kam an", (e) => e.message); // prettier-ignore
+        if (!/reist nicht über den Raum/.test(ev) || gerufen.length !== 1) f.push(`ein /eval reiste: ${ev}`);
+    } catch (e) {
+        f.push(`der Raum-Ruf am echten Dienst warf: ${e.message}`);
+    } finally {
+        try {
+            W.close();
+        } catch {}
+        S.server.close();
+        if (S.server.closeAllConnections) S.server.closeAllConnections();
+        fs.rmSync(tmp, { recursive: true, force: true });
+    }
+    return f;
+}
+
+// (b) AUSGECHECKT IST, WAS IM BAUM EINES LEBENDEN MACHERS GEGEN DIE LINIE GEÄNDERT IST (eine Tatsache im Raum, kein Schloss von Hand): das
+// Wunden-Blatt des Wächters trägt je Baum des Geräts seine offenen Dateien mit dem Augenblick, seit dem sie offen sind (`seit`), und je
+// fremdem Gerät die Bücher seiner Arbeiter mit demselben Augenblick. Halter einer Datei ist, wer sie FRÜHER öffnete; `tausch` und `lande`
+// eines anderen nennen ihn im Moment der Tat und verweigern. Band: Perforce `+l` (p4 edit: „can't edit exclusive file already opened for
+// edit — also opened by user@workspace“; classmethod 2025: der Block endet dort mit Exit 0 — hier Exit 1); `p4 lock` (öffnen dürfen alle,
+// einreichen nur der Halter) — genau das Maß hier: ändern darf jeder, tauschen und landen nur der Halter
+// `blatt` das Wunden-Blatt, `baum` der Pfad des Rufers, `buecher` [{ d, buch }] die Dateien der Tat → [{ d, buch, wer, geraet, baum, seit, meinSeit }]
+function halterVon(blatt, baum, buecher, jetzt, stillMs = 120e3) {
+    if (!blatt || !buecher.length) return [];
+    const norm = (p) => String(p).replace(/\\/g, "/").toLowerCase();
+    const ich = blatt.baeume && Object.entries(blatt.baeume).find(([p]) => norm(p) === norm(baum));
+    const mein = new Map(((ich && ich[1].offen) || []).map((o) => [o.d, o.seit]));
+    const meinBuch = new Map(((ich && ich[1].offen) || []).map((o) => [o.buch, o.seit]));
+    const aus = [];
+    for (const { d, buch } of buecher) {
+        // nie gegen eine eigene Datei ohne Augenblick: wer nicht weiß, seit wann er hält, gilt als JETZT geöffnet (der Spätere)
+        const meinSeit = mein.get(d) ?? meinBuch.get(buch) ?? jetzt;
+        for (const [p, B] of Object.entries(blatt.baeume || {})) {
+            if (norm(p) === norm(baum)) continue;
+            const o = (B.offen || []).find((x) => x.d === d || x.buch === buch);
+            if (o && Number.isFinite(o.seit) && o.seit < meinSeit) aus.push({ d, buch, wer: B.name, geraet: blatt.geraet, baum: path.basename(p), seit: o.seit, meinSeit }); // prettier-ignore
+        }
+        for (const [g, F] of Object.entries(blatt.fremd || {})) {
+            if (!F || jetzt - F.gehoert >= stillMs) continue;
+            for (const a of F.arbeiter || []) {
+                const s = a.seit && a.seit[buch];
+                if ((a.buecher || []).includes(buch) && Number.isFinite(s) && s < meinSeit) aus.push({ d, buch, wer: a.name, geraet: g, baum: a.baum || null, seit: s, meinSeit }); // prettier-ignore
+            }
+        }
+    }
+    return aus;
+}
+// (rein) die Zeile der Verweigerung — Datei, Halter, seit wann, was frei macht
+function halterZeile(tat, h) {
+    const t = (um) => new Date(um).toTimeString().slice(0, 5);
+    const je = new Map();
+    for (const x of h) je.set(x.d, [...(je.get(x.d) || []), x]);
+    return `AUSGECHECKT — ${tat} verweigert: ${[...je].map(([d, l]) => `${d} hält ${[...new Set(l.map((x) => `${x.wer}@${x.geraet}${x.baum ? ` (Baum ${x.baum})` : ""} seit ${t(x.seit)}`))].join(" · ")}`).join(" · ")} — du öffnetest ${t(Math.min(...h.map((x) => x.meinSeit)))}; frei wird sie, wenn der Halter landet oder seine Änderung zurücknimmt (\`git checkout -- <datei>\` in seinem Baum)`; // prettier-ignore
+}
+
 // DER SELBSTTEST (rein, und ein Protokoll im Temp): zwei Geräte konvergieren, ein Fund findet den Halter, die Quittung reist, das
 // Gesetz bleibt, das Gelöste fällt, das Eigene kommt nicht zurück, ein Bruchstück im Protokoll bricht nichts
 function wortSelbsttest() {
@@ -287,7 +523,28 @@ function wortSelbsttest() {
     if (tb[0] || tb[1] || !tb[2] || tb[2].n !== 2 || tb[2].um !== t + 2 || wortFuer(S2, gtx).length !== 3) f.push(`taub: Post ${JSON.stringify(tb[0])} · nach EINEM Lesen ${JSON.stringify(tb[1])} · Gegenfall ${JSON.stringify(tb[2])}`); // prettier-ignore
     const v2 = verkuendung("werk16", "de674e9aff00", [{ datei: ".claude/agents/champion.md", plus: 3, minus: 0, neu: [], kopf: "6ac941d1157a" }], ["RADEON"]); // prettier-ignore
     if (!/landete 6ac941d115:/.test(v2.text) || !v2.text.includes("`git show 6ac941d115 -- .claude/agents/champion.md`") || v2.text.includes("de674e9aff")) f.push(`die Verkündung nennt den Kopf der Spitze statt den der Datei: ${v2.text}`); // prettier-ignore
+    // (a) DER RUF AN EINE FREMDE TÜR: der Name findet das Gerät (Name der Tafel, Rechnername, dieses Gerät → null), der Wächter den jüngsten
+    // Teilnehmer seines Rechners; ein Bild von 1,3 MB reist in Stücken ≤ RAUM_RUF.stueckZ und kommt in jeder Ordnung ganz an
+    if (geraetAufloesen("omen", "MiguellD") !== "LAPTOP-4BN3RL0L" || geraetAufloesen("Radeon", "MiguellD") !== null || geraetAufloesen("DESKTOP-23QVBVH", "MiguellD") !== "DESKTOP-23QVBVH") f.push("geraetAufloesen nennt das Gerät nicht"); // prettier-ignore
+    if (wacheVon("LAPTOP-4BN3RL0L", ["wache-MiguellD-1", "wache-LAPTOP-4BN3RL0L-7", "w-x", "wache-LAPTOP-4BN3RL0L-9"]) !== "wache-LAPTOP-4BN3RL0L-9" || wacheVon("DESKTOP-23QVBVH", ["wache-MiguellD-1"]) !== null) f.push("wacheVon findet den jüngsten Wächter des Geräts nicht"); // prettier-ignore
+    const bildB = crypto.randomBytes(1300000).toString("base64");
+    const st = rufPacken({ o: { datei: "C:/x/bild-1.png", ms: 4 }, datei: { name: "bild-1.png", b64: bildB } });
+    const korb = {};
+    let zurueck;
+    for (const s of [...st].reverse()) zurueck = rufSammeln(korb, s) ?? zurueck;
+    if (st.length < 2 || st.some((s) => s.z.length > RAUM_RUF.stueckZ) || !zurueck || zurueck.datei.b64 !== bildB || zurueck.o.ms !== 4) f.push(`die Stücke des Bilds kommen nicht ganz an (${st.length} Stücke)`); // prettier-ignore
+    if (rufSammeln({}, { i: 5, n: 2, z: "x" }) !== undefined || rufDatei({ ergebnis: { datei: "a/b.png" } }) !== "a/b.png" || rufDatei({ datei: "a.exe" }) !== null) f.push("das Sieb der Stücke oder der Datei"); // prettier-ignore
+    // (b) AUSGECHECKT: jung1 öffnete stamm/kreatur-leib.js 10:00 am selben Gerät, netz1 11:00 → netz1 verweigert, jung1 frei; dazu ein Kern am
+    // OMEN (still ≥ 120 s fällt er); ohne Augenblick gilt die eigene Datei als jetzt geöffnet
+    const T0 = Date.parse("2026-12-08T10:00:00");
+    const blatt = { geraet: "MiguellD", baeume: { "C:/b/jung": { name: "jung1", offen: [{ d: "stamm/kreatur-leib.js", buch: "stamm/kreatur-leib.js", seit: T0 }] }, "C:/b/netz": { name: "netz1", offen: [{ d: "stamm/kreatur-leib.js", buch: "stamm/kreatur-leib.js", seit: T0 + 3600e3 }, { d: "worlds/x/a.js", buch: "worlds/x", seit: T0 + 3600e3 }] } }, fremd: { "LAPTOP-4BN3RL0L": { gehoert: T0 + 7200e3 - 5e3, arbeiter: [{ name: "omen-tier", baum: "AnazhRealm-t", buecher: ["worlds/x"], seit: { "worlds/x": T0 + 1800e3 } }] }, "DESKTOP-23QVBVH": { gehoert: T0, arbeiter: [{ name: "gtx1", buecher: ["worlds/x"], seit: { "worlds/x": T0 } }] } } }; // prettier-ignore
+    const J = T0 + 7200e3;
+    const hn = halterVon(blatt, "C:\\b\\netz", [{ d: "stamm/kreatur-leib.js", buch: "stamm/kreatur-leib.js" }, { d: "worlds/x/a.js", buch: "worlds/x" }], J);
+    const hj = halterVon(blatt, "C:/b/jung", [{ d: "stamm/kreatur-leib.js", buch: "stamm/kreatur-leib.js" }], J);
+    const zn = halterZeile("tausch", hn);
+    if (hn.map((x) => `${x.wer}@${x.geraet}`).join() !== "jung1@MiguellD,omen-tier@LAPTOP-4BN3RL0L" || hj.length || !/^AUSGECHECKT — tausch verweigert: stamm\/kreatur-leib\.js hält jung1@MiguellD \(Baum jung\) seit 10:00 · worlds\/x\/a\.js hält omen-tier@LAPTOP-4BN3RL0L \(Baum AnazhRealm-t\) seit 10:30 — du öffnetest 11:00/.test(zn)) f.push(`der Halter: netz1 ${JSON.stringify(hn.map((x) => x.wer))}, jung1 ${hj.length} · ${zn}`); // prettier-ignore
+    if (halterVon(blatt, "C:/b/neu", [{ d: "stamm/kreatur-leib.js", buch: "stamm/kreatur-leib.js" }], J).length !== 2) f.push("ein Baum ohne Augenblick gilt nicht als der Spätere"); // prettier-ignore
     return f;
 }
 
-module.exports = { GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, wortTaub, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer }; // prettier-ignore
+module.exports = { RAUM_RUF, GERAETE, geraetAufloesen, wacheVon, rufPacken, rufSammeln, rufDatei, raumRuf, rufAntwort, rufBedienen, raumRufSelbsttest, halterVon, halterZeile, GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, wortTaub, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer }; // prettier-ignore
