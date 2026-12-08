@@ -16091,9 +16091,23 @@ async function tauschAus({ buch, zeile, akt0, weltKopf, mit = [], wort = null })
 // DER BELEG EINES BILDS AUS DEM LAUFENDEN SPIEL (huelle 7.12., Abnahme-Buch `landeAbnahme`): ein grünes Bild (`bild`, `schau -- bild`)
 // mit seinem `*.abnahme.json`, während die Welt Blobs DIESES Autors trägt (`traegtVon`: je Datei sein Tausch als letzter) — die Zeile
 // belegt sie für `lande` wie die Probe mit Bild, nur aus dem Spiel, das weiterläuft. Ohne eigenen Tausch schreibt es nichts
+// DIE NAHT AM HORIZONT (`bild|studio <name> bild … --naht x0,x1,y0,y1`, ferne1 8.12.; abnahme-urteil `nahtLuma`): der größte Luma-Sprung
+// über 1 % der Bildhöhe im Fenster (Anteile des Bilds), in % seines Mittels — gelesen am PNG, das eben hier liegt; ohne `--naht` nichts
+function nahtZeile(datei, fenster = opt("--naht")) {
+    if (!fenster || !datei || !fs.existsSync(datei)) return null;
+    const f = String(fenster).split(",").map(Number);
+    if (f.length !== 4 || f.some((v) => !(v >= 0 && v <= 1))) throw new Absage(`--naht ${fenster}: vier Anteile 0…1 (x0,x1,y0,y1)`);
+    const px = AU.pngLesen(fs.readFileSync(datei));
+    const n = AU.nahtLuma(px.u8, px.W, px.H, f);
+    console.log(`NAHT ${f.join(",")} · Sprung ${n.sprung} % bei Zeile ${n.zeile} von ${px.H} · Mittel ${n.mittel} · Profil ${n.profil.join(" ")}`); // prettier-ignore
+    return n;
+}
 async function bildBeleg(o) {
     const datei = o && (o.datei || (o.ergebnis && o.ergebnis.datei));
     if (!datei || typeof datei !== "string") return;
+    // DIE NAHT AM HORIZONT (`bild … --naht x0,x1,y0,y1`, ferne1 8.12.; abnahme-urteil `nahtLuma`): der größte Luma-Sprung über 3 Zeilen
+    // im Fenster (Anteile des Bilds), in % seines Mittels — gelesen am PNG, das eben hier liegt
+    nahtZeile(datei);
     const abnahme = datei.replace(/\.png$/i, "") + ".abnahme.json";
     if (!fs.existsSync(abnahme)) return;
     const akt = await rufe("/akt").catch(() => null);
@@ -18955,6 +18969,7 @@ async function studioBefehl(a) {
     console.log(kopf);
     if (o.zug && o.zug.lastZeile) console.log("  " + o.zug.lastZeile);
     if (o.bild) console.log(`  BILD ${o.bild}${o.schwarz ? " — ROT: " + o.schwarz : ""}${o.unruhig ? " — UNRUHIG: " + o.unruhig : ` · steht nach ${o.gleichNach} Bildern`} · Abnahme ${o.bild.replace(/\.png$/i, "")}.abnahme.json`); // prettier-ignore
+    if (verb === "bild") nahtZeile(o.bild || b.datei);
     if (o.sichten && o.sichten.length) console.log(`  SICHTEN der Seite (--sicht): ${o.sichten.join(" · ")}`);
     if ("ergebnis" in o) console.log(JSON.stringify(o.ergebnis, null, 1));
     if (o.fehler && o.fehler.length) console.log(`  FEHLER der Seite: ${[].concat(o.fehler).join(" | ")}`);
