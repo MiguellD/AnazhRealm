@@ -230,18 +230,25 @@
     var KLEID_UEBERLAPP = 0.12; // so weit (E, ~3,4 cm) reicht die Hose unter den Saum des Oberteils
     // DIE STÜCKE DER TRACHT VOR DEM 16. JH. (fachwerk TRACHT; Hurstwic „Clothing in the Viking Age“: die Tunika des Mannes bis ans Knie,
     // die Hose aus Wolle, der Wendeschuh aus Leder): der Saum der Tunika `tiefer` E unter dem Bund — der Beckenkamm liegt bei 0,59 H,
-    // das Knie bei 0,285 H (Drillis & Contini 1966), 1 E ≈ 0,16 H: 0,3 H ≈ 1,9 E, knapp über dem Knie; ihre Weite fällt von der Hüfte
-    // (1,6 E unter der Hals-Wurzel) bis zum Saum um 0,12 E über die Dicke.
+    // das Knie bei 0,285 H (Drillis & Contini 1966), 1 E ≈ 0,16 H: 0,3 H ≈ 1,9 E, knapp über dem Knie.
     // DER UMHANG (`ueber`: er liegt ÜBER dem Oberteil, nie statt seiner — Hurstwic ebd.: der Mantel über der Tunika, an der Schulter
     // gefibelt): von der Hals-Wurzel weit fallend, sein Saum `tiefer` unter dem Bund, 0,3 E unter dem der Tunika (ANGENOMMEN), dicker
     // (Wolle über Wolle). Der Wendeschuh: flach (`dicke` 0,015 E ≈ 4 mm, eine Lage Leder — ANGENOMMEN), knöchelhoch (`schaft`).
     // DIE SILHOUETTE (leib-ruhe-1 14): JEDER ROCK FÄLLT (`faellt`, der Ofen `__stoffFaellt`) — unter dem Schritt als EINE Röhre über
     // beide Beine, `ab` E unter dem Bund beginnend, zum Saum um `mehr` E weiter, `luft` über dem Stoff (die Tunika las als kurze Hose:
     // der Stoff aus der Haut folgte jedem Bein). Weite des Saums: der Pskov-Trägerrock ≥ 150 cm Umfang über ~100 cm Hüfte (Thunem,
-    // „The Viking apron dress“) — Radius +8 cm ≈ 0,28 E; die Tunika mit vier Keilen ANGENOMMEN 0,18 E.
+    // „The Viking apron dress“) — Radius +8 cm ≈ 0,28 E; die Tunika mit vier Keilen 0,18 E (die Rekonstruktion Stavanger, Wolfmann
+    // 2015, Commons CC BY-SA: Saum ÷ Hüfte 1,23 — der Rock trägt sie allein, ohne Weite darüber).
+    // DER STOFF FOLGT DEM QUERSCHNITT DES LEIBS (kleid2, gemessen `kleidQuerschnitt`): kein Oberteil mit Ärmel trägt eine Weite um die
+    // Hals-Wurzel (`weite` — nur Poncho und Umhang hängen vom Hals): ihr Abstand reichte über die Schulter in den Ärmel und weitete
+    // ihn zur Glocke (der Unterarm der Tunika 0,087 E über der Haut, des Pullovers 0,033), und über der Hüfte hob sie den Stoff vor
+    // den Beginn der Röhre (die Stufe zum Rock, die Seite 0,094 E an der schweren Tunika). Die Weite des Rocks trägt die Röhre allein
+    // (`faellt.mehr`), der Ärmel liegt um die Dicke am Arm. Die Dicke ist die Bequemlichkeitszugabe: Brust 4–8 cm Umfang (IJCST
+    // 2020) ⇒ ≤ 1,27 cm über der Haut, die Tunika `dicke` 0,045 E (bis hier 0,05 — über dem Band); der Bizeps 2,5–7,6 cm (Cashmerette
+    // 2016) ⇒ ≤ 1,2 cm. Der Trägerrock liegt um 0,02 E über dem Unterkleid (die untere Zugabe, 4 cm ÷ 2π): `dicke` 0,06.
     // DER GÜRTEL (`guertel`): ein Band Leder um die Taille über der Tunika, `hoch` E über dem Bund (die Taille ~0,63 H über dem
     // Beckenkamm 0,59 H, Drillis & Contini 1966: 0,04 H ≈ 0,25 E), `breit` 0,11 E ≈ 3 cm (die Gürtel der Birka-Gräber 1,5–3 cm,
-    // ANGENOMMEN die obere Grenze), `dicke` über der Haut (die Tunika 0,05 + Leder 0,035).
+    // ANGENOMMEN die obere Grenze), `dicke` über der Haut (die Tunika 0,045 + Leder 0,035).
     // DIE TRACHT DER FRAU UM 900 (`kleid`, fachwerk TRACHT `frau`): das Unterkleid mit langem Ärmel bis an den Knöchel (Priest-Dorman,
     // „Women's Garments in the Viking Age“: das Unterkleid voller Länge; der Knöchel 0,039 H, Drillis & Contini — der Saum bei 0,05 H:
     // (0,59 − 0,05) / 0,16 ≈ 3,4 E unter dem Bund) — und darüber der Trägerrock (`traeger`): sein oberer Rand unter der Achsel
@@ -249,7 +256,7 @@
     // 3,2 E unter dem Bund — das Unterkleid sieht eine Handbreit darunter hervor.
     // DER UMHANG STEHT VORN OFFEN (`offen`): an der rechten Schulter gefibelt, damit der Schwertarm frei bleibt (Hurstwic ebd.) — die
     // lotrechte Ebene mit der Normale `n` (x, z: vorn und rechts) `vor` E vor der Achse, der Stoff bleibt dahinter.
-    var KLEID = Object.freeze({ tunika: Object.freeze({ tiefer: 1.9, weite: Object.freeze({ um: "neckBase", ab: 1.6, bis: 3.6, mehr: 0.12 }), faellt: Object.freeze({ ab: 0.5, mehr: 0.18, luft: 0.01 }), guertel: Object.freeze({ hoch: 0.25, breit: 0.11, dicke: 0.085, farbe: "leder" }) }), kleid: Object.freeze({ tiefer: 3.4, weite: Object.freeze({ um: "neckBase", ab: 1.6, bis: 4.6, mehr: 0.1 }), faellt: Object.freeze({ ab: 0.5, mehr: 0.22, luft: 0.01 }), traeger: Object.freeze({ oben: 0.8, tiefer: 3.2, dicke: 0.075, faellt: Object.freeze({ ab: 0.5, mehr: 0.28, luft: 0.02 }) }) }), umhang: Object.freeze({ ueber: true, tiefer: 2.2, dicke: 0.09, weite: Object.freeze({ um: "neckBase", ab: 0.45, bis: 2.6, mehr: 0.2 }), faellt: Object.freeze({ ab: 0.3, mehr: 0.25, luft: 0.03 }), offen: Object.freeze({ n: Object.freeze([-0.6, 1]), vor: 0.05 }) }), wendeschuh: Object.freeze({ schaft: 0.08, dicke: 0.015 }), sakko: Object.freeze({ tiefer: 1.1, dicke: 0.05, rough: 0.86, webe: "wool", weite: Object.freeze({ um: "neckBase", ab: 1.6, bis: 2.6, mehr: 0.05 }), faellt: Object.freeze({ ab: 0.6, mehr: 0.06, luft: 0.01 }) }), rock: Object.freeze({ tiefer: 2.2, dicke: 0.04, rough: 0.85, webe: "cotton", weite: Object.freeze({ um: "neckBase", ab: 1.6, bis: 3.7, mehr: 0.12 }), faellt: Object.freeze({ ab: 0.5, mehr: 0.2, luft: 0.01 }) }), mantel: Object.freeze({ ueber: true, lang: true, tiefer: 2.0, dicke: 0.09, weite: Object.freeze({ um: "neckBase", ab: 1.2, bis: 3.5, mehr: 0.1 }), faellt: Object.freeze({ ab: 0.5, mehr: 0.16, luft: 0.03 }) }), hose: Object.freeze({ rough: 0.88, webe: "wool" }), halbschuh: Object.freeze({ schaft: 0.03, dicke: 0.04 }) }); // prettier-ignore
+    var KLEID = Object.freeze({ tunika: Object.freeze({ tiefer: 1.9, dicke: 0.045, faellt: Object.freeze({ ab: -0.195, mehr: 0.18, luft: 0.01 }), guertel: Object.freeze({ hoch: 0.25, breit: 0.11, dicke: 0.08, farbe: "leder" }) }), kleid: Object.freeze({ tiefer: 3.4, faellt: Object.freeze({ ab: -0.25, mehr: 0.22, luft: 0.01 }), traeger: Object.freeze({ oben: 0.8, tiefer: 3.2, dicke: 0.06, faellt: Object.freeze({ ab: -0.25, mehr: 0.28, luft: 0.02 }) }) }), umhang: Object.freeze({ ueber: true, tiefer: 2.2, dicke: 0.09, weite: Object.freeze({ um: "neckBase", ab: 0.45, bis: 2.6, mehr: 0.2 }), faellt: Object.freeze({ ab: 0.3, mehr: 0.25, luft: 0.03 }), offen: Object.freeze({ n: Object.freeze([-0.6, 1]), vor: 0.05 }) }), wendeschuh: Object.freeze({ schaft: 0.08, dicke: 0.015 }), sakko: Object.freeze({ tiefer: 1.1, dicke: 0.05, rough: 0.86, webe: "wool", faellt: Object.freeze({ ab: -0.25, mehr: 0.06, luft: 0.01 }) }), rock: Object.freeze({ tiefer: 2.2, dicke: 0.04, rough: 0.85, webe: "cotton", faellt: Object.freeze({ ab: -0.25, mehr: 0.2, luft: 0.01 }) }), mantel: Object.freeze({ ueber: true, lang: true, tiefer: 2.0, dicke: 0.09, faellt: Object.freeze({ ab: -0.25, mehr: 0.16, luft: 0.03 }) }), hose: Object.freeze({ rough: 0.88, webe: "wool" }), halbschuh: Object.freeze({ schaft: 0.03, dicke: 0.04 }) }); // prettier-ignore
     // DIE STÜCKE DES ANZUGS (fachwerk TRACHT ab 1900 bis zur Jeans): der Mann im Sakko (`sakko`) über der Stoffhose aus Wolle (`hose`,
     // nie Denim) und dem Halbschuh aus Leder (`halbschuh`, sein Schaft unter dem Knöchel), die Frau im Kleid mit langem Ärmel (`rock`),
     // darüber in der Kälte der Mantel mit Ärmel bis ans Handgelenk (`mantel`, `lang`). DER SAUM DES KLEIDS: L-85 (War Production
@@ -316,9 +323,10 @@
                 // (`weite`: ab `ab` Körper-Einheiten linear bis `bis`, dort `mehr` über der Dicke — er hängt von Hals und
                 // Schulter und fällt weit), er ist dicker (Wolle) und länger (`saum.tiefer`).
                 // DIE TUNIKA (fachwerk TRACHT, das Gewand vor dem 16. Jh.): der lange Ärmel des Pullovers, Wolle, und ihr Saum am Knie —
-                // `KLEID.tunika`: so tief (E) unter dem Bund, mit der Weite, in der sie vom Gürtel über die Schenkel fällt
-                dicke: KO && KO.dicke ? KO.dicke : top === "poncho" || top === "tunika" ? 0.05 : top === "kleid" ? 0.04 : 0.032,
-                weite: top === "poncho" ? { um: "neckBase", ab: 0.45, bis: 2.2, mehr: 0.2 } : KO ? KO.weite : null,
+                // `KLEID.tunika`: so tief (E) unter dem Bund, ihr Rock fällt vom Gürtel über die Schenkel (`faellt`)
+                dicke: KO && KO.dicke ? KO.dicke : top === "poncho" ? 0.05 : top === "kleid" ? 0.04 : 0.032,
+                // (ein Oberteil mit Ärmel trägt keine Weite: die Röhre `faellt` trägt den Rock, der Ärmel liegt am Arm — KLEID)
+                weite: top === "poncho" ? { um: "neckBase", ab: 0.45, bis: 2.2, mehr: 0.2 } : null,
                 saum: bund ? { bund: bund, tiefer: top === "poncho" ? 0.55 : KO ? KO.tiefer : 0.3 } : null,
                 // (der Rock fällt als EINE Röhre über beide Beine, KLEID `faellt`)
                 faellt: KO ? KO.faellt : null,
@@ -362,7 +370,7 @@
                 rough: 0.9,
                 webe: "wool",
                 dicke: U.dicke,
-                weite: U.weite,
+                weite: U.weite || null,
                 saum: bund ? { bund: bund, tiefer: U.tiefer } : null,
                 faellt: U.faellt || null,
                 offen: U.offen || null,
@@ -3974,6 +3982,104 @@
                     return r.y > a.y ? r : a;
                 }).sigma;
         });
+        return m;
+    }
+
+    // DER QUERSCHNITT DES KLEIDS (kleid2; Leser: gate:mensch-anatomie KLEID): am Guss `g` (Ofen L0, Ruhe) gegen den Guss `nackt`
+    // desselben Leibs — je Glied und Höhe die Hülle des Stoffs über der Hülle der Haut, jede im Raum ihres eigenen Skeletts (die Ruhe
+    // der Arme hängt an der Dicke des Stoffs, `_armLuft`: ein Vergleich im Raum des Gusses mäße die Drehung des Arms mit). Je Fach
+    // (Ärmel: 8 Stücke längs Schulter → Ellbogen bzw. Ellbogen → Hand × 12 Winkel um die Achse; Hüfte: `huefte` um das Hüftgelenk
+    // in Schritten von 0,1 E × 36 Winkel um die Lotrechte durch die Mitte der Hüftgelenke) der größte Abstand von der Achse, Stoff
+    // minus Haut; das Maß ist das 90. Perzentil über die Fächer (die Hüfte: nur die seitlichen, |cos| ≥ 0,8 — vorn und hinten
+    // spannt der Rock zwischen den Schenkeln). aermelOben · aermelUnten · rockHuefte in E; guertelRund = der Anteil der 36 Winkel
+    // um die Mitte, die der Gürtel trägt (`d` die Dials: ohne Gürtel NaN). Band: Bequemlichkeitszugabe Brust 4–8 cm Umfang (IJCST
+    // 2020) und Bizeps 2,5–7,6 cm (Cashmerette 2016) ⇒ Stoff–Haut ≤ 2 cm, 0,07 E; der Gürtel schließt (1).
+    // prettier-ignore
+    var KLEID_QUERSCHNITT = Object.freeze({ huefte: Object.freeze([-0.25, 0.35]), soll: Object.freeze({ aermelOben: [0, 0.07], aermelUnten: [0, 0.07], rockHuefte: [0, 0.07], guertelRund: [1, 1] }) });
+    function kleidQuerschnitt(g, nackt, d) {
+        var Q = KLEID_QUERSCHNITT,
+            m = { aermelOben: NaN, aermelUnten: NaN, rockHuefte: NaN, guertelRund: NaN };
+        var huelle = function (gg, istStoff) {
+            var sk = gg.userData.__skelett,
+                L = gussNetze(gg, false),
+                F = {};
+            var lage = L.lage;
+            var hh = [lage("hip1"), lage("hip-1")],
+                c = [0.5 * (hh[0][0] + hh[1][0]), 0.5 * (hh[0][1] + hh[1][1]), 0.5 * (hh[0][2] + hh[1][2])];
+            var glied = {};
+            ["1", "-1"].forEach(function (sd) {
+                var S = lage("arm" + sd), E = lage("elbow" + sd), H = lage("hand" + sd); // prettier-ignore
+                [["o", S, E], ["u", E, H]].forEach(function (x) {
+                    var a = _sub(x[2], x[1]), u = _norm(a), v1 = _sub([0, 0, 1], _mul(u, u[2])); // prettier-ignore
+                    v1 = _norm(v1);
+                    glied[x[0] + sd] = { p: x[1], a: a, l2: _dot(a, a), v1: v1, v2: _cross(u, v1) };
+                });
+            });
+            var fach = function (key, r) {
+                if (!(F[key] >= r)) F[key] = r;
+            };
+            L.forEach(function (n) {
+                var k = String(n.k || "");
+                if (!n.haut || (istStoff ? k.indexOf("stoff_") !== 0 : k !== "haut")) return;
+                var at = n.o.geometry.attributes;
+                if (!at.skinIndex) return;
+                for (var i = 0; i < n.P.length / 3; i++) {
+                    var w = { o: 0, u: 0, h: 0, r: 0 };
+                    for (var q = 4 * i; q < 4 * i + 4; q++) {
+                        var nm = sk.skinJoints[at.skinIndex.array[q]];
+                        w[/^arm-?1$/.test(nm) ? "o" : /^elbow-?1$/.test(nm) ? "u" : /^hand/.test(nm) ? "h" : "r"] += at.skinWeight.array[q];
+                    }
+                    var kl = "r";
+                    for (var cc in w) if (w[cc] > w[kl]) kl = cc;
+                    var p = [n.P[3 * i], n.P[3 * i + 1], n.P[3 * i + 2]];
+                    if (kl === "o" || kl === "u") {
+                        var G = glied[kl + (p[0] > 0 ? "1" : "-1")], s = _sub(p, G.p), t = _dot(s, G.a) / G.l2; // prettier-ignore
+                        if (t < 0 || t >= 1) continue;
+                        var rv = _sub(s, _mul(G.a, t)), th = Math.atan2(_dot(rv, G.v2), _dot(rv, G.v1)); // prettier-ignore
+                        fach(kl + (p[0] > 0 ? "1" : "-1") + ":" + Math.floor(t * 8) + ":" + (Math.floor(((th / (2 * Math.PI)) + 1) * 12) % 12), _len(rv));
+                    } else if (kl === "r") {
+                        var dy = p[1] - c[1];
+                        if (dy < Q.huefte[0] || dy >= Q.huefte[1]) continue;
+                        var x = p[0] - c[0], z = p[2] - c[2], rr = Math.hypot(x, z); // prettier-ignore
+                        if (Math.abs(x) < 0.8 * rr) continue;
+                        fach("h:" + (Math.floor(((Math.atan2(z, x) / (2 * Math.PI)) + 1) * 36) % 36) + ":" + Math.floor(dy / 0.1), rr);
+                    }
+                }
+            });
+            return { F: F, L: L, c: c };
+        };
+        var K = huelle(g, true),
+            N = huelle(nackt, false),
+            je = { o: [], u: [], h: [] },
+            auf = {};
+        // (die Hüfte: je Winkel die Stelle, an der der Rock aufliegt — der kleinste Abstand über die Höhen; darunter fällt er lotrecht
+        // vom weitesten Umfang, darüber spannt er vom Gürtel: beides ist Fall, keine Zugabe)
+        for (var key in K.F)
+            if (key in N.F) {
+                if (key.charAt(0) !== "h") je[key.charAt(0)].push(K.F[key] - N.F[key]);
+                else {
+                    var wk = key.split(":")[1];
+                    auf[wk] = Math.min(auf[wk] === undefined ? Infinity : auf[wk], K.F[key] - N.F[key]);
+                }
+            }
+        for (var wk2 in auf) je.h.push(auf[wk2]);
+        var p90 = function (a) {
+            if (!a.length) return NaN;
+            a.sort(function (x, y) { return x - y; }); // prettier-ignore
+            return a[Math.min(a.length - 1, Math.floor(0.9 * a.length))];
+        };
+        m.aermelOben = p90(je.o);
+        m.aermelUnten = p90(je.u);
+        m.rockHuefte = p90(je.h);
+        var gz = kleidZonen(d || {}).filter(function (z) { return z.schnitt === "guertel"; })[0]; // prettier-ignore
+        if (gz) {
+            var bin = new Uint8Array(36);
+            K.L.forEach(function (n) {
+                if (n.k !== "stoff_" + (gz.hex >>> 0).toString(16)) return;
+                for (var i = 0; i < n.P.length; i += 3) if (n.P[i + 1] > K.c[1]) bin[Math.floor((Math.atan2(n.P[i + 2] - K.c[2], n.P[i] - K.c[0]) / (2 * Math.PI) + 1) * 36) % 36] = 1;
+            });
+            m.guertelRund = bin.reduce(function (s, v) { return s + v; }, 0) / 36; // prettier-ignore
+        }
         return m;
     }
 
@@ -17119,6 +17225,8 @@
         leibUrteil: leibUrteil,
         // w28-leib-nah — das Urteil des Kleids am Guss und seine Bänder (Leser: die Linse gate:mensch-anatomie KLEID)
         kleidUrteil: kleidUrteil,
+        kleidQuerschnitt: kleidQuerschnitt,
+        KLEID_QUERSCHNITT: KLEID_QUERSCHNITT,
         KLEID_SOLL: KLEID_SOLL,
         leibKanon: leibKanon,
         gussNetze: gussNetze,

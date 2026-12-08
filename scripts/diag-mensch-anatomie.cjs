@@ -666,6 +666,35 @@ const messeKleid = (
 const urteileKleid = (so, m) =>
     Object.entries(m).flatMap(([t, x]) => urteile(so, x, "KLEID_SOLL").map((f) => `kleid.${t} ${f}`));
 
+// DER QUERSCHNITT DES KLEIDS (kleid2, koerper-core `kleidQuerschnitt` — Band KLEID_QUERSCHNITT.soll): je Oberteil mit Ärmel und
+// Rock (die Tunika des Manns über der Hose, das Kleid und der Rock der Frau, das Sakko, der Pullover) an zwei Massen der Stoff über
+// der Haut desselben Leibs nackt — Ärmel oben und unten, die Seite des Rocks an der Hüfte, der Gürtel rund. Täter: `{ kern }`.
+const QUERSCHNITT_TRACHTEN = [["tunika", 1, "hose"], ["kleid", 0, "none"], ["rock", 0, "none"], ["sakko", 1, "hose"], ["pullover", 1, "pants"]]; // prettier-ignore
+const messeQuerschnitt = (so, taeter = {}, massen = [0.5, 0.9], K = taeter.kern ? taeter.kern(so.__koerperCore) : so.__koerperCore) => {
+    const guss = (dials) => so.BAKERS_BY_KIND.koerper(K, "mensch", 1, 0, { dials });
+    const nackt = new Map(),
+        m = {};
+    for (const mass of massen)
+        for (const [top, gender, bottom] of QUERSCHNITT_TRACHTEN) {
+            const kg = `${mass}:${gender}`;
+            if (!nackt.has(kg)) nackt.set(kg, guss({ mass, gender, top: "none", bottom: "none", shoes: "none" }));
+            const d = { mass, gender, top, bottom, shoes: "none" };
+            m[`${top}.${mass}`] = so.__koerperCore.kleidQuerschnitt(guss(d), nackt.get(kg), d);
+            if (top !== "tunika") delete m[`${top}.${mass}`].guertelRund;
+        }
+    return m;
+};
+const urteileQuerschnitt = (so, m) => Object.entries(m).flatMap(([t, x]) => Object.entries(x).filter(([n, v]) => { const b = so.__koerperCore.KLEID_QUERSCHNITT.soll[n]; return !(v >= b[0] && v <= b[1]); }).map(([n, v]) => `querschnitt.${t} ${n} ${Number.isFinite(v) ? v.toFixed(3) : v} außer [${so.__koerperCore.KLEID_QUERSCHNITT.soll[n].join(", ")}]`)); // prettier-ignore
+if (process.argv.includes("--querschnitt")) {
+    const so = ladeOfen(),
+        t0 = Date.now(),
+        mq = messeQuerschnitt(so);
+    for (const [t, x] of Object.entries(mq)) console.log(`  querschnitt.${t}:`, Object.entries(x).map(([n, v]) => `${n} ${+v.toFixed(3)}`).join(" · ")); // prettier-ignore
+    const f = urteileQuerschnitt(so, mq);
+    console.log(`  (${Date.now() - t0} ms) ${f.length ? "ROT " + f.join(" | ") : "GRÜN"}`);
+    process.exit(0);
+}
+
 // DIE HAND DER MENGE (w28-satz-hand): der Satz trägt die Hand des nahen Leibs. Am Ofen derselbe Leib (der Mann im Hemd, im
 // Pullover und im Poncho, die Frau im Pullover — die langen Ärmel nennen den Ellbogen, unter dem die Hand hängt) nah (L0: die
 // Hand-Haut am Gelenk) und in der Menge (L2: die Dreiecke, deren Ecken mehrheitlich am Gelenk der Hand hängen), je Hand entlang
@@ -1517,7 +1546,7 @@ if (SELBSTTEST) {
     const pruefe = (name, verzerre, muster, kopf) => {
         const sb = kopf ? ladeOfen() : ladeWelt();
         const f =
-            kopf === "handMenge" ? urteileHandMenge(messeHandMenge(sb, verzerre)) : kopf === "flankeMenge" ? urteileFlankeMenge(messeFlankeMenge(sb, verzerre)) : kopf === "bau" ? urteileBau(sb, messeBau(verzerre, 1)) : kopf === "menge" ? urteileMenge(messeMenge(verzerre)) : kopf === "form" ? urteileForm(sb, messeForm(sb, verzerre)) : kopf === "formFrau" ? urteileFormFrau(sb, messeFormFrau(sb, verzerre)) : kopf === "kanon" ? urteileKanon(sb, messeKanon(sb, verzerre)) : kopf === "schnitte" ? kopfJe(sb, verzerre.kern) : kopf === "stand" ? urteileRuhe(sb, messeStand(sb, verzerre, 1)) : kopf === "ruhe" ? urteileRuhe(sb, messeRuhe(sb, verzerre.kern, undefined, verzerre.dials)) : kopf === "leib" ? urteile(sb, messeLeib(sb, verzerre), "LEIB_SOLL") : kopf === "kalotte" ? urteileKalotte(sb, messeKalotte(sb, verzerre)) : kopf === "grob" ? urteileKopf(sb, messeGrob(sb, verzerre)) : /^kleid/.test(kopf) ? urteileKleid(sb, messeKleid(sb, verzerre, { kleid: "guss", kleidMenge: "menge", kleidSchuh: "schuh" }[kopf])) : kopf ? urteileKopf(sb, messeKopf(sb, verzerre)) : urteile(sb, messe(sb, verzerre)); // prettier-ignore
+            kopf === "querschnitt" ? urteileQuerschnitt(sb, messeQuerschnitt(sb, verzerre, [0.9])) : kopf === "handMenge" ? urteileHandMenge(messeHandMenge(sb, verzerre)) : kopf === "flankeMenge" ? urteileFlankeMenge(messeFlankeMenge(sb, verzerre)) : kopf === "bau" ? urteileBau(sb, messeBau(verzerre, 1)) : kopf === "menge" ? urteileMenge(messeMenge(verzerre)) : kopf === "form" ? urteileForm(sb, messeForm(sb, verzerre)) : kopf === "formFrau" ? urteileFormFrau(sb, messeFormFrau(sb, verzerre)) : kopf === "kanon" ? urteileKanon(sb, messeKanon(sb, verzerre)) : kopf === "schnitte" ? kopfJe(sb, verzerre.kern) : kopf === "stand" ? urteileRuhe(sb, messeStand(sb, verzerre, 1)) : kopf === "ruhe" ? urteileRuhe(sb, messeRuhe(sb, verzerre.kern, undefined, verzerre.dials)) : kopf === "leib" ? urteile(sb, messeLeib(sb, verzerre), "LEIB_SOLL") : kopf === "kalotte" ? urteileKalotte(sb, messeKalotte(sb, verzerre)) : kopf === "grob" ? urteileKopf(sb, messeGrob(sb, verzerre)) : /^kleid/.test(kopf) ? urteileKleid(sb, messeKleid(sb, verzerre, { kleid: "guss", kleidMenge: "menge", kleidSchuh: "schuh" }[kopf])) : kopf ? urteileKopf(sb, messeKopf(sb, verzerre)) : urteile(sb, messe(sb, verzerre)); // prettier-ignore
         const ok = f.some((x) => muster.test(x));
         console.log(`  ${ok ? "✅" : "❌"} ${name}${ok ? " — " + f.find((x) => muster.test(x)) : ""}`);
         if (!ok) rot++;
@@ -1638,6 +1667,7 @@ if (SELBSTTEST) {
     pruefe("KL2 das Oberteil ohne die Linie seines Saums (der Rand um die Schenkel: der Body) wird erkannt", zonen((z) => (z.saum ? { saum: null, reicht: [] } : {})), /^kleid\.tshirt saum(Ring 0 < 1|Eben .* > )/, "kleid"); // prettier-ignore
     pruefe("KL3 die Hose ohne die Linie ihres Bunds (der gezackte Rand der Haut-Region) wird erkannt", zonen((z) => (z.bund ? { bund: null } : {})), /^kleid\.\w+ bundEben .* > /, "kleid"); // prettier-ignore
     pruefe("KL4 der Poncho ohne Weite (ein zweiter Pullover) wird im Guss erkannt", zonen(() => ({ weite: null })), /^kleid\.tracht ponchoWeiter .* < /, "kleid"); // prettier-ignore
+    pruefe("KL6 die Tunika mit der Weite um die Hals-Wurzel (der Ärmel als Glocke, bis kleid2) wird erkannt", zonen((z) => (z.schnitt === "tunika" ? { weite: { um: "neckBase", ab: 1.6, bis: 3.6, mehr: 0.12 } } : {})), /^querschnitt.tunika.0.9 aermelUnten .* außer/, "querschnitt"); // prettier-ignore
     pruefe("KL5 der Poncho ohne Weite wird im Satz der Menge erkannt (die Menge liest dasselbe Gesetz)", zonen(() => ({ weite: null })), /^kleid\.tracht ponchoMengeWeiter .* < /, "kleidMenge"); // prettier-ignore
     pruefe("HM1 der Ärmel, der die Hand schluckt (die Zone des Oberteils nennt die Hand: die Faust), wird im Satz der Menge erkannt", { kern: (K) => ({ ...K, kleidZonen: (d) => (K.kleidZonen(d) || []).map((z) => ((z.teile || []).includes("elbow1") ? { ...z, teile: [...z.teile, "hand1", "hand-1"] } : z)) }) }, /^menge.hand (frau)?[pP]ullover[RL] (vorn|seite) /, "handMenge"); // prettier-ignore
     pruefe("FM1 die Anlage, die an der dichten Hülle der Menge nichts rechnet (der Rumpf weicht dem Arm nicht: die Lappen des Ponchos schließen die Luft), wird im Satz der Menge erkannt", { kern: (K) => ({ ...K, armAnlage: (B, H, G) => (H.length === 1 && H[0].n > 4000 ? 0 : K.armAnlage(B, H, G)) }) }, /^menge.flanke poncho (breit|zu) /, "flankeMenge"); // prettier-ignore
@@ -1819,6 +1849,8 @@ zeige(ml);
 const ms = messeStand(so);
 zeige(Object.fromEntries(ms.map((r, i) => ["innenStand" + i, r.innenStand])));
 const mkl = messeKleid(so);
+const mq = messeQuerschnitt(so, {}, [0.9]);
+for (const [t, x] of Object.entries(mq)) console.log(`  querschnitt.${t}:`, Object.entries(x).map(([n, v]) => `${n} ${+v.toFixed(3)}`).join(" · ")); // prettier-ignore
 const mhm = messeHandMenge(so);
 console.log("  menge.hand (Satz gegen die nahe Hand, %):", Object.entries(mhm).map(([w, x]) => `${w} L ${x.laenge} vorn ${x.vorn} Seite ${x.seite}`).join(" · ")); // prettier-ignore
 const mfm = messeFlankeMenge(so);
@@ -1842,7 +1874,7 @@ console.log(
 console.log("  form.frau:", Object.entries(mfF).filter(([, x]) => typeof x === "number").map(([n, x]) => `${n} ${x.toFixed(2)}`).join(" · ")); // prettier-ignore
 const iKanon = process.argv.indexOf("--kanon");
 if (iKanon > 0) kanonBilder(mkn, process.argv[iKanon + 1] || "artifacts/kanon", so.__koerperCore.LEIB_SOLL.kanon);
-const fehler = urteile(sb, m).concat(urteileKopf(so, mk), urteileKopf(so, mmg), urteileKopf(so, mof).map((x) => "orbita.frau " + x), urteileMenge(mm), urteileHandMenge(mhm), urteileFlankeMenge(mfm), urteileBau(so, mb), urteileHaltung(so, mh), mhs, urteileGang(mga), mgs, kopfJe(so), urteileRuhe(so, mr), urteileRuhe(so, ms), urteile(so, ml, "LEIB_SOLL"), urteileKleid(so, mkl), urteileKalotte(so, mka), urteileKopf(so, mgr), urteileKopf(so, mof).map((x) => "orbita.frau " + x), urteileKanon(so, mkn), urteileForm(so, mf), urteileFormFrau(so, mfF), urteileForm(so, mf2, ["schenkelZuKnie", "wadeZuKnoechel"])); // prettier-ignore
+const fehler = urteile(sb, m).concat(urteileKopf(so, mk), urteileKopf(so, mmg), urteileKopf(so, mof).map((x) => "orbita.frau " + x), urteileMenge(mm), urteileHandMenge(mhm), urteileFlankeMenge(mfm), urteileBau(so, mb), urteileHaltung(so, mh), mhs, urteileGang(mga), mgs, kopfJe(so), urteileRuhe(so, mr), urteileRuhe(so, ms), urteile(so, ml, "LEIB_SOLL"), urteileKleid(so, mkl), urteileQuerschnitt(so, mq), urteileKalotte(so, mka), urteileKopf(so, mgr), urteileKopf(so, mof).map((x) => "orbita.frau " + x), urteileKanon(so, mkn), urteileForm(so, mf), urteileFormFrau(so, mfF), urteileForm(so, mf2, ["schenkelZuKnie", "wadeZuKnoechel"])); // prettier-ignore
 urteilEnde(
     fehler.length,
     `\n❌ ROT — ${fehler.length} Abweichung(en):\n  ` + fehler.join("\n  "),
