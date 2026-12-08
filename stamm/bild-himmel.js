@@ -2197,20 +2197,25 @@ class AnazhRealm_bild_himmel {
         return (((A.anker + (this._kalenderZeit(t) - A.k) / this._kalender().jahrK) % 1) + 1) % 1;
     }
     // Explizit setzen (Chat/DSL): "fruehling/sommer/herbst/winter" — die Phase springt auf die Saison-Mitte, die
-    // Tönung folgt im nächsten Tick (kein Neubau).
+    // Tönung folgt im nächsten Tick (kein Neubau). Ein Wort der phänologischen Jahreszeiten (`JAHR_PHAENO`, „frühsommer“) springt
+    // auf die Mitte SEINES Fensters, die Saison ist die der Phase (`_seasonName`) — der Sprung der Uhr ins Jahr als Wort des Spielers.
     setSeason(name, uhr) {
-        const key = AnazhRealm.JAHRESZEITEN[String(name || "").toLowerCase()];
-        if (!key) return false;
+        const wort = String(name || "").toLowerCase();
+        const key0 = AnazhRealm.JAHRESZEITEN[wort];
+        if (!key0) return false;
         const phaseFor = { spring: 0.125, summer: 0.375, autumn: 0.625, winter: 0.875 };
+        const P = AnazhRealm.JAHR_PHAENO[wort.replace("ü", "ue")];
+        const phase = P ? (P[0] + P[1]) / 2 / this._kalender().jahrTage : phaseFor[key0];
+        const key = this._seasonName(phase);
         // EIN SPRUNG NUR BEI ÄNDERUNG (erleben.bild.kamera): dasselbe Wort zur selben Phase lässt den Himmel stehen. Bis hier
         // sprang er bei jedem Ruf — die Bühne der Werkbank ruft je Takt, und jeder Sprung startete die Glättung neu
         // (`_lichtSprung` → `_traaReprojektion`): 100 Neustarts je 100 Werk-Takte, kein Werkbank-Bild war je gemittelt.
-        const neu = this.state.season !== key || this.state.seasonPhase !== phaseFor[key];
-        this.state.seasonPhase = phaseFor[key];
+        const neu = this.state.season !== key || this.state.seasonPhase !== phase;
+        this.state.seasonPhase = phase;
         this.state.season = key;
         // der Anker des Jahrs zur Zeit des Worts (`uhr`, die Tat-Uhr seines Akts — beim Mitspieler dieselbe, feld.K2#2)
         const k = this._kalenderZeit(Number.isFinite(uhr) ? uhr : this.state.spielZeit);
-        this._saisonAnker = { anker: phaseFor[key], k, phase: phaseFor[key] };
+        this._saisonAnker = { anker: phase, k, phase };
         // die Deklination der Sonne sprang mit der Phase (`_sonnenBahn`): der Himmel malt neu, der Licht-Pool wählt neu
         if (neu) {
             this._himmelSprung = true;
@@ -5830,7 +5835,15 @@ AnazhRealm.JAHRESZEITEN = Object.freeze({
     herbst: "autumn",
     autumn: "autumn",
     winter: "winter",
+    // die phänologischen Wörter (`JAHR_PHAENO`): ihre Saison ist die ihrer Phase — der Frühsommer liegt vor der Sonnenwende
+    fruehsommer: "spring",
+    frühsommer: "spring",
 });
+// DIE PHÄNOLOGISCHEN JAHRESZEITEN (lebenszyklus#2, jung1): das Fenster einer Zeit des Pflanzenjahrs in Tagen nach dem
+// Frühlings-Äquinoktium (20. März, Phase 0 — `_seasonName`) — ein Wort des Spielers springt auf seine Mitte (`setSeason`), die
+// Jungtier-Zeile der Herden zählt in ihm (`_tierJungZeile`). Frühsommer: Blüte des Schwarzen Holunders bis Blüte der Sommerlinde,
+// Mittel 1991–2020 27. Mai – 18. Juni (DWD, Phänologische Uhr 2021) = Tag 68–90, Mitte Tag 79 (Phase 0,216).
+AnazhRealm.JAHR_PHAENO = Object.freeze({ fruehsommer: Object.freeze([68, 90]) });
 // DAS GESETZ DES POLARLICHTS AM HIMMEL (`_polarlicht`, erleben.sinne.feld S1) — die Bänder der Profis:
 // · die Linien: grün 557,7 nm (atomarer Sauerstoff O(¹S)) mit dem Fuß bei ≈ 100 km und der Spitze um 110 km, darüber abklingend;
 //   rot 630,0 nm (O(¹D)) über 200 km (≈ 200–400 km) — darunter löschen Stöße den langlebigen Zustand (NASA ARES „Auroras“; NOAA SWPC

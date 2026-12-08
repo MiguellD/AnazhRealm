@@ -982,12 +982,16 @@ function zeigeJung(art, roh) {
 // ihrer Mutter`, `bear: 412 Junge in 6 Jahren ∉ ±15 % am Bezug 227 — der Wurf bricht die Bilanz`, `fox: Wurf am Tag 300 außerhalb
 // des Fensters [12, 71]`, `fox: Lebensdauer 0,55 a ∉ [3, 15]`. `taeter`: die Mutante am Text des Stamms (`ladeTaeter`),
 // `eingriff(TC, ctx)` am Kern (im vm des Stamms).
-const BESTAND_BAND = { fox: [4, 6], bear: [1.66, 2.66] };
+const BESTAND_BAND = { fox: [4, 6], bear: [1.66, 2.66], reh: [1.5, 2] }; // Reh: Bayern 1,73 Kitze (30 · 67 · 3 %), UK ~75 % Zwillinge
 const JAHRE_BESTAND = 6;
 const LEBEN_BAND = { fox: [3, 15], wolf: [6, 14], bear: [20, 35] };
-const LEBEN_KG = { fox: 6, wolf: 64, bear: 200 };
+const LEBEN_KG = { fox: 6, wolf: 64, bear: 200, reh: 22 }; // Reh 20–30 kg (Ricke ~ 22)
 const BILANZ_TOL = 0.15;
-const KAP_BESTAND = { fox: 16, bear: 8 };
+const KAP_BESTAND = { fox: 16, bear: 8, reh: 12 };
+// DIE ARTEN DES LAUFS (`opt.arten`): Fuchs und Bär teilen EINEN Lauf (ihre Selbsttests S20–S26), das Reh (jung1, der Ablieger mit
+// Zwillingen, WURF_GESETZ.reh) läuft allein — sein Strom verschöbe sonst die Würfe von Fuchs und Bär
+const BESTAND_ARTEN = ["fox", "bear"];
+const BESTAND_SEELE = { fox: "fuchs", bear: "baer", reh: "reh" };
 // DIE GEBURT IM BAU (gtx-wolf-jahr): je Wurf der Tag der Geburt = Tag des Austritts − das Alter der Jungen (ihr alterS, wie der
 // Stamm sie setzt), im Fenster `geburt` des Gesetzes; dazu der Monat der Geburt und des Erscheinens (Tag 0 = 20. März).
 // DER TAKT IST FREI (S25, gtx-wolf-jahr): derselbe Lauf mit doppeltem Takt (`opt.faktor` 2: der Stamm liest das Gesetz mit taktS
@@ -997,7 +1001,7 @@ const BESTAND_RATEN = ["geburt", "tod", "riss", "fress"];
 const OHNE_TAKT = { taktProbe: false }; // die Selbsttests S20–S24, S26 urteilen ohne den Lauf am doppelten Takt (S25 trägt ihn)
 const MONAT = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"]; // prettier-ignore
 const monatVon = (tag) => MONAT[new Date(Date.UTC(2026, 2, 20) + Math.round(tag) * 864e5).getUTCMonth()];
-let bestandBezug = null; // der Lauf ohne Wurf-Gesetz, einmal (deterministisch: der Strom ist ein Hash)
+const bestandBezug = {}; // je Satz der Arten der Lauf ohne Wurf-Gesetz, einmal (deterministisch: der Strom ist ein Hash)
 function bestandUrteil(taeter = null, eingriff = null, bezug = false, opt = {}) {
     const { AnazhRealm: KL, ctx } = require("./lib/stamm.cjs").ladeTaeter(require("path").join(__dirname, ".."), taeter);
     const vm = require("vm");
@@ -1006,6 +1010,7 @@ function bestandUrteil(taeter = null, eingriff = null, bezug = false, opt = {}) 
     if (eingriff) for (const k of Object.keys(TC)) alt[k] = TC[k];
     if (eingriff) eingriff(TC, ctx);
     const faktor = opt.faktor || 1;
+    const arten = opt.arten || BESTAND_ARTEN;
     if (faktor !== 1)
         vm.runInContext(
             `(() => { const G = AnazhRealm._bestandGesetz(); AnazhRealm._bestandGesetzMemo = Object.freeze(Object.assign({}, G, { B: Object.create(G.B, { taktS: { value: ${faktor} * G.B.taktS } }) })); })()`,
@@ -1026,7 +1031,7 @@ function bestandUrteil(taeter = null, eingriff = null, bezug = false, opt = {}) 
         _wildnisTraegt: () => true,
         worldFieldAt: () => ({}),
         _creatureSoulTags: () => ({}),
-        _pickFaunaSoulAtPlayer: () => (wahl++ % 2 ? "fuchs" : "baer"),
+        _pickFaunaSoulAtPlayer: () => BESTAND_SEELE[arten[wahl++ % arten.length]],
         _offenheitAt: () => 0,
         _faunaRng: (k) => strom(k),
         _gattungKg: (g) => LEBEN_KG[g],
@@ -1038,19 +1043,19 @@ function bestandUrteil(taeter = null, eingriff = null, bezug = false, opt = {}) 
     const KEYS = Array.from({ length: 64 }, (_, i) => i + ",0"); // 64 Regionen: Würfe genug für die Bilanz ±15 %
     const rng = strom("bestand");
     // die Gründer: je Region ein Fuchs und ein Bär, erwachsen (ohne reife Mutter tritt die Gruppe des Orts ein)
-    for (const key of KEYS) r._creatureNaturalBirth({ fox: { geburt: 1 }, bear: { geburt: 1 } }, key, rng, false, 0);
+    for (const key of KEYS) r._creatureNaturalBirth(Object.fromEntries(arten.map((g) => [g, { geburt: 1 }])), key, rng, false, 0);
     const gruender = KEYS.reduce((s, k) => s + F.regionen[k].tiere.length, 0);
     const jahrS = K.jahrK * (K.tagS / K.normS);
     const wuerfe = [];
-    const kopfzahl = { fox: [Infinity, 0], bear: [Infinity, 0] };
-    const spaet = { fox: [], bear: [] }; // die Kopfzahl je Takt in der zweiten Hälfte (der Bestand an seiner Kapazität)
+    const kopfzahl = Object.fromEntries(arten.map((g) => [g, [Infinity, 0]]));
+    const spaet = Object.fromEntries(arten.map((g) => [g, []])); // die Kopfzahl je Takt in der zweiten Hälfte (der Bestand an seiner Kapazität)
     for (let t = B.taktS; t <= JAHRE_BESTAND * jahrS; t += B.taktS)
         for (const key of KEYS) {
             const R = F.regionen[key];
             for (const x of R.tiere) x.alterS += B.taktS;
             R.t = t;
             const bilanz = {};
-            for (const g of ["fox", "bear"]) {
+            for (const g of arten) {
                 const von = R.tiere.filter((x) => x.g === g);
                 bilanz[g] = TC.bestandBilanz(von.length, KAP_BESTAND[g], B);
                 if (bilanz[g].tod > 0 && rng() < bilanz[g].tod) R.tiere.splice(R.tiere.indexOf(von[Math.floor(rng() * von.length)]), 1);
@@ -1090,8 +1095,9 @@ function bestandUrteil(taeter = null, eingriff = null, bezug = false, opt = {}) 
         roh.leben[g] = a;
         if (!bezug && !(a >= LEBEN_BAND[g][0] && a <= LEBEN_BAND[g][1])) v.push(`${g}: Lebensdauer ${a.toFixed(2)} a ∉ [${LEBEN_BAND[g].join(", ")}]`);
     }
-    if (!bezug && !bestandBezug) bestandBezug = bestandUrteil(null, (T) => (T.WURF_GESETZ = {}), true).roh;
-    for (const g of ["fox", "bear"]) {
+    const sb = arten.join("+");
+    if (!bezug && !bestandBezug[sb]) bestandBezug[sb] = bestandUrteil(null, (T) => (T.WURF_GESETZ = {}), true, { arten }).roh;
+    for (const g of arten) {
         const ws = wuerfe.filter((w) => w.g === g);
         const kopf = ws.map((w) => w.kinder.length);
         const mittel = kopf.reduce((a, b) => a + b, 0) / Math.max(1, kopf.length);
@@ -1107,10 +1113,11 @@ function bestandUrteil(taeter = null, eingriff = null, bezug = false, opt = {}) 
         const alter = ws.length ? ws[0].alterS / jahrS : NaN;
         const tage = ws.map((w) => w.tag);
         const geburt = ws.map((w) => w.geburt);
-        const stufe = TC.jungStufe(g, alter);
-        roh.art[g] = { koepfe: kopfzahl[g], junge: kopf.reduce((a, b) => a + b, 0), wuerfe: ws.length, mittel, kopf: [Math.min(...kopf), Math.max(...kopf)], spaet: spaet[g].reduce((a, b) => a + b, 0) / Math.max(1, spaet[g].length), tage: [Math.min(...tage), Math.max(...tage)], geburt: [Math.min(...geburt), Math.max(...geburt)], muetter: zuletzt.size, luecke, fremd, abstand, alter, stufe }; // prettier-ignore
+        const art = TC.artGestalt(TC.deriveTierParams(TC.GATTUNGEN[g])).art; // die Gestalt der Art (das Reh trägt die des Hirschs, wie `_jungGuss`)
+        const stufe = TC.jungStufe(art, alter);
+        roh.art[g] = { koepfe: kopfzahl[g], junge: kopf.reduce((a, b) => a + b, 0), wuerfe: ws.length, mittel, kopf: [Math.min(...kopf), Math.max(...kopf)], spaet: spaet[g].reduce((a, b) => a + b, 0) / Math.max(1, spaet[g].length), tage: [Math.min(...tage), Math.max(...tage)], geburt: [Math.min(...geburt), Math.max(...geburt)], muetter: zuletzt.size, luecke, fremd, abstand, alter, art, stufe }; // prettier-ignore
         if (bezug) continue;
-        const Z = bestandBezug.art[g];
+        const Z = bestandBezug[sb].art[g];
         roh.art[g].bezug = { junge: Z.junge, koepfe: Z.koepfe, spaet: Z.spaet };
         const a = roh.art[g];
         if (Math.abs(a.junge - Z.junge) > BILANZ_TOL * Z.junge)
@@ -1133,7 +1140,7 @@ function bestandUrteil(taeter = null, eingriff = null, bezug = false, opt = {}) 
         if (luecke < jahrS) v.push(`${g}: eine Mutter wirft nach ${luecke} s wieder, vor dem Jahr ${jahrS} s`);
         if (fremd) v.push(`${g}: ${fremd} Junge außerhalb der Familie ihrer Mutter`);
         if (abstand > 0) v.push(`${g}: Junges ${abstand.toFixed(1)} m fern der Mutter bei der Geburt`);
-        if (!(stufe === TC.JUNG_GESTALT[g].stufen[0])) v.push(`${g}: das Junge tritt in der Stufe ${stufe} (${alter.toFixed(3)} J), nicht als Junges ${TC.JUNG_GESTALT[g].stufen[0]}`); // prettier-ignore
+        if (!(stufe === TC.JUNG_GESTALT[a.art].stufen[0])) v.push(`${g}: das Junge tritt in der Stufe ${stufe} (${alter.toFixed(3)} J), nicht als Junges ${TC.JUNG_GESTALT[a.art].stufen[0]}`); // prettier-ignore
     }
     if (!bezug && opt.taktProbe !== false) {
         // S25 DER TAKT IST FREI: die Rate je Jahr jeder Zeile des Gesetzes bei taktS und 2 × taktS, und die Jungen des Laufs mit
@@ -1142,9 +1149,9 @@ function bestandUrteil(taeter = null, eingriff = null, bezug = false, opt = {}) 
         const jeJahr = (X, k) => (X[k] * jahrS) / X.taktS;
         const fest = BESTAND_RATEN.filter((k) => Math.abs(jeJahr(B2, k) - jeJahr(B, k)) > 1e-9 * Math.abs(jeJahr(B, k)));
         for (const k of fest) v.push(`BESTAND_GESETZ.${k} steht je Takt fest (${jeJahr(B, k).toFixed(3)} je Jahr bei ${B.taktS} s, ${jeJahr(B2, k).toFixed(3)} bei ${B2.taktS} s)`); // prettier-ignore
-        const D = bestandUrteil(taeter, eingriff, true, { faktor: 2 }).roh;
+        const D = bestandUrteil(taeter, eingriff, true, { faktor: 2, arten }).roh;
         roh.takt = {};
-        for (const g of ["fox", "bear"]) {
+        for (const g of arten) {
             const [a, b] = [roh.art[g].junge, D.art[g].junge];
             roh.takt[g] = b;
             if (Math.abs(b - a) > BILANZ_TOL * a)
@@ -1152,6 +1159,11 @@ function bestandUrteil(taeter = null, eingriff = null, bezug = false, opt = {}) 
         }
     }
     return { v, roh };
+}
+// DER WURF ALLER ARTEN MIT ZEILE: der Lauf von Fuchs und Bär und der des Rehs, EIN Urteil
+function bestandUrteilAlle() {
+    const [a, b] = [bestandUrteil(), bestandUrteil(null, null, false, { arten: ["reh"] })];
+    return { v: a.v.concat(b.v), roh: Object.assign({}, a.roh, { gruender: a.roh.gruender + b.roh.gruender, art: Object.assign({}, a.roh.art, b.roh.art), takt: Object.assign({}, a.roh.takt, b.roh.takt) }) }; // prettier-ignore
 }
 function zeigeBestand(roh) {
     const f = (x, n = 2) => (Number.isFinite(x) ? x.toFixed(n) : "–");
@@ -1812,7 +1824,7 @@ if (SELBSTTEST) {
 // `--kalb`: nur das Kalb (der Hand-Lauf der Alters-Gestalt, Sekunden)
 // `--bestand`: nur der Wurf im Bestand (Sekunden)
 if (process.argv.includes("--bestand")) {
-    const r = bestandUrteil();
+    const r = bestandUrteilAlle();
     zeigeBestand(r.roh);
     urteilEnde(r.v.length, `\n❌ ROT — ${r.v.length} Abweichung(en):\n  ` + r.v.join("\n  "), "\n✅ GRÜN — jede Mutter wirft einmal im Jahr den Wurf ihrer Art, ihre Jungen in ihrer Familie, die Bilanz bleibt.");
 }
@@ -1899,7 +1911,7 @@ const faeden = Promise.all(
     )
 );
 // der Wurf im Bestand rechnet im Haupt-Faden, während die Fäden gießen (Sekunden)
-const bestand = bestandUrteil();
+const bestand = bestandUrteilAlle();
 faeden.then((teile) => {
     const ergebnis = Object.assign({}, ...teile.map((t) => t.ergebnis));
     const fehler = [].concat(...teile.map((t) => t.fehler));

@@ -193,6 +193,16 @@ function nachricht(e) {
             try {
                 if (msg.name && QUELLE.spaet[msg.name]) QUELLE.spaet[msg.name] = msg.url;
                 if (self[msg.ns]) importScripts(msg.url);
+                // DER GAU FOLGT SEINEM GESETZ (jung1, lebenszyklus#2): der Kern des Gaus (`gauKerne`) ist eine Schließung über das
+                // Buch, das ihn baute, sein Lauf (`gaue`) und sein Feld (`gauFelder`, tetrapoda `lebensraumAm`) sind Gedächtnisse
+                // dieses Buchs — sie fallen mit ihm; der nächste Auftrag rechnet unter dem neuen Gesetz ab der Platte seines Stempels
+                // oder ab Takt 0, wie ein kalt geladener Faden. Bis hier rechnete der Gau nach dem Tausch von leben-core mit dem
+                // alten Kern weiter (die Setzzeit der Kuh erreichte die Welt erst nach einem Neu-Laden)
+                if (msg.ns === "__lebenCore" || msg.ns === "__tetrapodaCore") {
+                    gauKerne.clear();
+                    gaue.clear();
+                    if (msg.ns === "__tetrapodaCore") gauFelder.clear();
+                }
                 gelaendeBinden(); // die Bindungen beim Laden folgen dem neuen Buch (sonst rechnet der Faden gemischt alt + neu)
                 // das Gedächtnis der Mulden rechnete das alte Gelände-Buch (`muldeEcken`) — es fällt mit ihm (takt 4, `_bodenNeu`)
                 if (msg.ns === "__gelaendeCore") muldeMemo.clear();
@@ -202,7 +212,10 @@ function nachricht(e) {
                 if (msg.ns === "__gelaendeCore" && state.erdbauJe) Object.assign(state, erdbauGanz(state.erdbauJe));
                 if (msg.ns === "__gelaendeCore") [state.erdbauBau, state.erdbauBauVon] = [null, null];
                 // das Gesetz der neuen Tafel (die Quelle rechnet es über den neuen Text): der Stempel der Platte trägt es (`platteAuf`)
+                // — und der Schlüssel der Platte des Gaus mit ihm: bis hier hielt `gauPlatte.gesetz` den Stempel des ersten Öffnens,
+                // der Gau las nach dem Tausch von leben-core die Punkte des alten Gesetzes von der Platte (jung1, lebenszyklus#2)
                 if (typeof msg.gesetz === "string") QUELLE.gesetz = msg.gesetz;
+                if (typeof msg.gesetz === "string" && gauPlatte.gesetz) gauPlatte.gesetz = msg.gesetz;
             } catch (e) {
                 if (msg.port) msg.port.postMessage({ fehler: String((e && e.message) || e) });
                 throw e;
@@ -1002,6 +1015,9 @@ function gauAuftrag(msg, vorrat) {
         gauFelder.set(feldKey, roh);
     }
     let e = gaue.get(key);
+    // EIN GAU TRÄGT EINEN LAUF: der Lauf desselben Felds unter einer anderen Saat oder einem anderen Wirt (das Jahr sprang,
+    // `setSeason`) ist das Gedächtnis einer anderen Eingabe — er fällt, die Platte hält ihn für die Rückkehr (jung1, lebenszyklus#2)
+    if (!e) for (const k of gaue.keys()) if (k.startsWith(feldKey + "|")) gaue.delete(k);
     if (!e) gaue.set(key, (e = Object.assign(gauFeldAm(K, msg.n, roh), { gx: msg.gx, gz: msg.gz, g: null, akte: [], spurErst: 0 }))); // prettier-ignore
     const N = msg.n * msg.n;
     // die Köpfe der Beute je Takt ab `spurUnten` lückenlos (je Takt und Revier 2 Byte — ein Tag der Welt 69 kB je Gau), der Fraß

@@ -3306,6 +3306,7 @@ class AnazhRealm_daten {
             "chat.satz.verneint": ["„{wort}“ — der Satz verneint: es entsteht nichts.", "“{wort}” — the sentence negates: nothing is made."],
             "chat.satz.trinkt": ["die nächste Kreatur sucht Wasser und trinkt", "the nearest creature looks for water and drinks"],
             "chat.satz.uhr": ["Uhrzeit gesetzt: {wort} ({n})", "Time set: {wort} ({n})"],
+            "chat.satz.jahreszeit": ["Das Jahr springt: {wort}", "The year jumps: {wort}"],
             "chat.satz.vor-dir": ["vor dir", "in front of you"],
             "chat.satz.vor-dir-gebaut": ["{was} vor dir gebaut", "{was} built in front of you"],
             "chat.satz.waffe": ["Waffe: {was}", "Weapon: {was}"],

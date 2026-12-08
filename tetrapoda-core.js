@@ -253,6 +253,15 @@
     // (eintritt − geburt) ÷ die Tage des Jahrs des Planeten — keine eigene Zahl. Braunbär: geboren am 26. Januar ± 12 Tage (Friebe
     // et al. 2014, Mittel ± 1,9 SD: 4. Januar bis 18. Februar = Tag −75 bis −30) → 87 Tage im Bau. Rotfuchs: geworfen 1. März bis
     // 29. April (Tag −19 bis 40, FEIS) → 31 Tage im Bau. Bis hier trug das Gesetz nur das Erscheinen und ein Alter 0,235 · 0,085 a.
+    // DAS REH (jung1, lebenszyklus#2) ist ein Nestflüchter, der ABLIEGT: das Kitz liegt in den ersten 2–3 Wochen versteckt im Gras,
+    // die Ricke kommt nur zum Säugen (die strenge Ablieger-Phase, Kauffert et al. 2023) — `geburt` ist das Setzen, `eintritt` der Tag,
+    // an dem es der Ricke folgt (14 Tage). Gesetzt im Mittel am 22. Mai bzw. 5. Juni, 80 % binnen 24–26 Tagen (Linnell & Andersen
+    // 1998, J. Zool. 244:497; Bayern im Mittel am 15. Mai) → 5. Mai bis 4. Juni (Tag 46 bis 76), es folgt ab dem 19. Mai. Der Wurf:
+    // 30 % eins, 67 % Zwillinge, 3 % Drillinge (Bayern, Embryonen) → 1,73 Kitze. Ohne Zeile warf die Ricke zu jeder Zeit EIN Kitz.
+    // DER HIRSCH (jung1): das Kalb fällt Ende Mai bis Anfang Juni (Rum, Clutton-Brock & Guinness 1975, Behaviour 55; Clutton-
+    // Brock et al. 1982) — 20. Mai bis 19. Juni (Tag 61 bis 91: 80 % binnen 24 Tagen, wie das Reh bei Linnell & Andersen) — und
+    // liegt die erste Woche ab, dann folgt es dem Tier (Tag 68 bis 98). EIN Kalb (Zwillinge < 1 %). Der Gau liest dieselbe Zeile
+    // (stamm `_gauWirt` → leben-core `wirt.beute.setz`); die Kälber je Kuh und Jahr trägt dort die Rate der Beute (Verme 1969).
     function wurfZeile(kopf, geburt, eintritt) {
         if (!(geburt[1] - geburt[0] === eintritt[1] - eintritt[0] && eintritt[0] > geburt[0])) throw new Error("WURF_GESETZ: Geburt " + geburt + " und Eintritt " + eintritt + " sind nicht gleich breit"); // prettier-ignore
         return Object.freeze({
@@ -270,6 +279,8 @@
     var WURF_GESETZ = Object.freeze({
         fox: wurfZeile(Object.freeze({ ab: 4, anteil: Object.freeze([1 / 3, 1 / 3, 1 / 3]) }), [-19, 40], [12, 71]),
         bear: wurfZeile(Object.freeze({ ab: 1, anteil: Object.freeze([0.2, 0.45, 0.35]) }), [-75, -30], [12, 57]),
+        reh: wurfZeile(Object.freeze({ ab: 1, anteil: Object.freeze([0.3, 0.67, 0.03]) }), [46, 76], [60, 90]),
+        deer: wurfZeile(Object.freeze({ ab: 1, anteil: Object.freeze([1]) }), [61, 91], [68, 98]),
     });
     // DAS TEMPO DES LEBENS je Art (lebenszyklus#2): leben-core trägt die Zeit des Lebens allometrisch (lebensdauerS ∝ M^0,2 am
     // Wolf-Anker, reifeS, das Wachstum τ ∝ M^¼) — keiner Gattung gehörend. Die Bären leben langsamer als ihre Masse sagt (Winterruhe):

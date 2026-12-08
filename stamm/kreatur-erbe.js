@@ -225,7 +225,17 @@ class AnazhRealm_kreatur_erbe {
     // trägt kein offen(i), OFFEN in tier-herde 1) und der Fraß; der Jäger dazu Beute-Masse und jagdKg.
     // `kg` (nur die Linse „Bestand = Gesetz“: die Masse von Lauf 4) ersetzt die Masse des Gusses.
     _gauWirt(kg) {
-        if (!kg && this._gauWirtMemo) return this._gauWirtMemo;
+        // das Jahr des Kalenders zur Welt-Uhr 0 (lebenszyklus#2: der Wurf-Tag des Wolfs, der Setz-Tag der Kuh) — die Phase, die
+        // `_saisonPhaseZu` liest. Es ist eine EINGABE des Wirts: das Gedächtnis gilt nur zu seinem Jahr. Bis jung1 hielt es das Jahr
+        // des ersten Auftrags, ein Sprung der Jahreszeit (`setSeason`, „frühsommer“) erreichte den Gau nie; jetzt trägt der Wirt das
+        // neue Jahr, der Faden rechnet den Gau unter ihm (sein Schlüssel trägt den Wirt) — wie kalt geladen. Das Buch, das ihn baute
+        // (`von`), ist die andere Eingabe: nach dem Tausch dieses Buchs fällt das Gedächtnis des alten (es trug keine Setzzeit, der
+        // Gau warf an 4496 je Takt).
+        const st = this.state;
+        const laeuft = st.autoSeason !== false;
+        const jahr = { phase0: laeuft ? this._saisonPhaseZu(0) : st.seasonPhase, laeuft };
+        const [memo, von] = [this._gauWirtMemo, this._gauWirt];
+        if (!kg && memo && memo.von === von && memo.phase0 === jahr.phase0 && memo.laeuft === laeuft) return memo.wirt;
         const [G, BG, V, LF] = [
             AnazhRealm.GAU,
             AnazhRealm._bestandGesetz(),
@@ -238,12 +248,9 @@ class AnazhRealm_kreatur_erbe {
         const seite = this._bestandSeite();
         const TJ = L.gesetz().refS / B.taktS / L.zeitJagd().jahreRef;
         const M = kg || { [G.beute]: this._gattungKg(G.beute), [G.jaeger]: this._gattungKg(G.jaeger) };
-        // das Jahr des Kalenders zur Welt-Uhr 0 (lebenszyklus#2: der Wurf-Tag des Wolfs) — die Phase, die `_saisonPhaseZu` liest
-        const st = this.state;
-        const laeuft = st.autoSeason !== false;
         const wirt = {
             taktS: B.taktS,
-            jahr: { phase0: laeuft ? this._saisonPhaseZu(0) : st.seasonPhase, laeuft },
+            jahr,
             revierSeiteM: seite,
             feld: {
                 zellen: zn * zn,
@@ -259,6 +266,7 @@ class AnazhRealm_kreatur_erbe {
                 M: M[G.beute],
                 verband: LH.herdeSpanne(G.beute, 0, LH.H),
                 frassJeJahr: BG.frass(diet[G.beute], B) * TJ,
+                setz: this._gauSetz(G.beute),
             },
             jaeger: {
                 M: M[G.jaeger],
@@ -267,7 +275,15 @@ class AnazhRealm_kreatur_erbe {
                 jagdKg: V.temperament.gattung.jagdKg,
             },
         };
-        return kg ? wirt : (this._gauWirtMemo = wirt);
+        if (!kg) this._gauWirtMemo = { von, phase0: jahr.phase0, laeuft, wirt };
+        return wirt;
+    }
+    // DIE SETZZEIT DER BEUTE IM GAU (lebenszyklus#2): die Zeile der Gattung im EINEN Gesetz des Wurfs (tetrapoda WURF_GESETZ, das auch
+    // der Bestand liest) als Zahlen für den Faden — das Fenster, an dem das Kalb der Mutter folgt, und sein Alter dann (Jahre).
+    _gauSetz(g) {
+        const W = globalThis.__tetrapodaCore.WURF_GESETZ[g];
+        if (!W) return AnazhRealm._kernPflichtBruch("tetrapoda:WURF_GESETZ." + g);
+        return { tage: [W.eintritt[0], W.eintritt[1]], alter: W.alter };
     }
     // DER ORT EINER REGION IM RASTER DER GAUE: Region (ix, iz) → { gx, gz, x0, z0, revier } — der Gau (gx, gz) beginnt an der
     // Region (x0, z0) = (gx · n − n / 2, gz · n − n / 2): der Ursprung der Welt ist die Mitte des Gaus (0, 0); `revier` ist die
@@ -548,6 +564,7 @@ class AnazhRealm_kreatur_erbe {
                 wartet: null, // die Antwort des Fadens, bis der nächste Takt des Lesers sie wirken lässt (`_gauTakt`)
                 sig: "",
                 aktN: -1,
+                wirt: null, // der Wirt der letzten Bestellung (`_gauWirt`, sein Jahr) — ein neuer bestellt neu
                 sperre: -1,
                 reviere: new Map(),
                 tiere: new Map(),
@@ -805,12 +822,14 @@ class AnazhRealm_kreatur_erbe {
             else if (ud._gauWartet && (ud._gauWartetOrt || ud.wanderAnchor)) ort((ud._gauWartetOrt || ud.wanderAnchor).x, (ud._gauWartetOrt || ud.wanderAnchor).z); // prettier-ignore
         }
         const H = this._gauHalt();
+        const W = this._gauWirt(); // ein neuer Wirt (das Jahr sprang, `setSeason`) bestellt neu, auch zum selben Takt
         for (const e of je.values()) {
             const b = this._gauBild(e.gx, e.gz);
             const lesen = [...e.lesen].sort((p, q) => p - q);
             const sig = lesen.join();
             const aktN = (H.get(e.gx + "," + e.gz) || []).length;
-            if (b.flug || b.sperre === takt || (b.takt === takt && b.sig === sig && b.aktN === aktN)) continue;
+            if (b.flug || b.sperre === takt || (b.takt === takt && b.sig === sig && b.aktN === aktN && b.wirt === W)) continue; // prettier-ignore
+            b.wirt = W;
             b.flug = true;
             b.bestellt = Math.max(b.bestellt, takt);
             this._gauBis(e.gx, e.gz, takt, { lesen }).then(

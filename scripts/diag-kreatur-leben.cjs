@@ -3877,19 +3877,24 @@ const LAUF4 = {
     // jedem Tag des Jahrs, ihre Zählung trug Welpen jeden Alters. Im Mittel über das Jahr 8 wächst der Wolf wie die Vorlage: Saat 1
     // 61,2 → 63,3, Saat 2 54,9 → 51,0, acht Saaten 488,7 → 494,1 (am Äquinoktium 484 → 387). Die Vorlage: der Kern vor gtx-ein-jahr
     // (V18.546.479, Jahr 26,25 Takte), gemittelt über die Takte seines Jahrs 8.
+    // DIE SETZZEIT DER BEUTE (jung1, lebenszyklus#2, tetrapoda WURF_GESETZ.deer, im Gau `wirt.beute.setz`): die Kuh setzt einmal im
+    // Jahr an ihrem Tag 61–91, das Kalb tritt nach der Woche im Versteck in den Gau (Tag 68–98, 7 Tage alt) statt zu jedem Takt mit
+    // Alter 0 — am Kern neu gemünzt. Die Beute am Äquinoktium zählt keine Kälber jünger als neun Monate mehr: Saat 1 J8 16 966 →
+    // 16 414, Saat 2 16 723 → 16 423 (−3 · −2 %); der Wolf im Mittel des Jahrs 8 gegen die Vorlage: Saat 1 61,2 → 66,7 (+9 %),
+    // Saat 2 54,9 → 59,0 (+7 %) — die Kälber des Junis füttern das Rudel im Sommer (Mech & Boitani 2003).
     jahresmittel: { 1: 61.2, 2: 54.9 },
     spur: {
         1: {
-            wolf: [25, 30, 37, 45, 38, 45, 39, 45, 49],
-            reh: [11640, 13906, 14023, 14044, 14629, 15307, 15775, 16326, 16966],
+            wolf: [25, 35, 40, 44, 40, 50, 40, 47, 53],
+            reh: [11602, 13433, 13499, 13908, 14506, 15158, 15536, 15982, 16414],
         },
         2: {
-            wolf: [23, 33, 29, 35, 32, 43, 41, 46, 38],
-            reh: [11648, 13996, 14124, 14280, 14714, 15221, 15603, 16025, 16723],
+            wolf: [23, 35, 32, 39, 38, 47, 52, 51, 46],
+            reh: [11614, 13543, 13660, 14039, 14689, 15146, 15565, 15927, 16423],
         },
     },
 };
-function bestandTreiber(T, L, gesetz) {
+function bestandTreiber(T, L, gesetz, setz) {
     const B = T.BESTAND_GESETZ;
     const TG = T.VERHALTEN.temperament.gattung;
     const dietVon = (g) => {
@@ -3926,6 +3931,8 @@ function bestandTreiber(T, L, gesetz) {
                 M: M_ART.deer,
                 verband: T.herdeSpanne("deer", 0, T.HERDE_GESETZ), // die Spalte wald (HERDE_GESETZ): der Gau-Leser trägt kein offen(i)
                 frassJeJahr: T.bestandFrass(DIET.deer, B) * TJ,
+                // die Setzzeit: die Zeile des Hirschs im EINEN Gesetz des Wurfs (tetrapoda WURF_GESETZ.deer, wie stamm `_gauSetz`)
+                setz: setz || { tage: T.WURF_GESETZ.deer.eintritt.slice(), alter: T.WURF_GESETZ.deer.alter },
             },
             jaeger: {
                 M: M_ART.wolf,
@@ -3988,11 +3995,21 @@ function bestandTreiber(T, L, gesetz) {
     function spur(saat, takte, je, W = 48) {
         const feld = welt(W, W);
         let z = K.anfang({ W, H: W, saat }, feld);
-        const aus = { wolf: [], reh: [], mittel: [] };
+        const aus = { wolf: [], reh: [], mittel: [], setz: [], doppelt: 0 };
+        const wurfJahr = new Map(); // je Mutter der Beute: Jahr → Takt ihres Wurfs (zwei Takte in einem Jahr: doppelt)
+        const JT = global.__planetCore.PLANET_ERDE.jahrTage;
         for (let k = 0; k < takte; k++) {
             feld.takt();
             z = K.schritt(z, saat, k, feld);
             feld.aesen(z.frass);
+            // DIE SETZZEIT (lebenszyklus#2): je geborenes Kalb der Tag seines Takts im Jahr (phase0 0: Tag 0 = Äquinoktium)
+            for (const t of z.ereignis.geburt) {
+                if (t.g !== "beute") continue;
+                aus.setz.push(((k / TJ) % 1) * JT - (t.alterS / (TJ * B.taktS)) * JT); // der Tag der Geburt: der Eintritt − sein Alter
+                const schl = t.m + "@" + Math.floor(k / TJ);
+                if (wurfJahr.has(schl) && wurfJahr.get(schl) !== k) aus.doppelt++;
+                wurfJahr.set(schl, k);
+            }
             const j = Math.floor(k / je);
             if (k < Math.floor(takte / je) * je) aus.mittel[j] = (aus.mittel[j] || 0) + zaehl(z)[1] / je;
             if (!(k % je)) {
@@ -4020,8 +4037,27 @@ function bestandUrteil(L, gesetz) {
         const [m, v] = [ist.mittel[7], LAUF4.jahresmittel[saat]];
         if (!(Math.abs(m - v) <= 0.15 * v))
             fehl.push("Saat " + saat + ": Wölfe im Mittel des Jahrs 8 " + m.toFixed(1) + " ∉ ±15 % an der Vorlage " + v + " — der Wolf wächst nicht wie die Vorlage"); // prettier-ignore
+        const s = setzUrteil(ist);
+        if (s) fehl.push("Saat " + saat + ": " + s);
     }
     return fehl.join(" · ");
+}
+// DIE SETZZEIT DER BEUTE (lebenszyklus#2, tetrapoda WURF_GESETZ.deer, im Gau `wirt.beute.setz`) gegen die QUELLE, nie gegen das Gesetz selbst: jedes Kalb fällt
+// zwischen dem 15. Mai und dem 30. Juni (Tag 56–103 nach dem Äquinoktium; Rum: Ende Mai bis Anfang Juni, Clutton-Brock & Guinness
+// 1975 — Reh im Mittel 22. Mai bzw. 5. Juni, Linnell & Andersen 1998), 80 % der Kälber binnen ≤ 26 Tagen (Linnell & Andersen 1998:
+// 24–26 d), je Mutter höchstens EIN Wurf im Jahr. Rot nennt den Täter: „Kalb am Tag 140 (Mitte August) außerhalb der Setzzeit“.
+const SETZ_QUELLE = { tage: [56, 103], achtzigTage: 26 };
+function setzUrteil(ist) {
+    const T = ist.setz.slice().sort((a, b) => a - b);
+    if (!T.length) return "kein Kalb in acht Jahren";
+    const raus = T.filter((d) => !(d >= SETZ_QUELLE.tage[0] && d <= SETZ_QUELLE.tage[1]));
+    const f = [];
+    if (raus.length) f.push(`${raus.length} von ${T.length} Kälbern außerhalb der Setzzeit [${SETZ_QUELLE.tage.join(", ")}] (Tag ${raus[0].toFixed(0)})`); // prettier-ignore
+    const q = (p) => T[Math.min(T.length - 1, Math.floor(p * T.length))];
+    const spanne = q(0.9) - q(0.1);
+    if (!(spanne <= SETZ_QUELLE.achtzigTage)) f.push(`80 % der Kälber binnen ${spanne.toFixed(1)} Tagen > ${SETZ_QUELLE.achtzigTage}`); // prettier-ignore
+    if (ist.doppelt) f.push(`${ist.doppelt} Mütter werfen zweimal im Jahr`);
+    return f.join(", ");
 }
 // B4 — DIE WELT-BINDUNG (`--bestand-welt [--aus <datei>]`): derselbe Lauf wie der Gesetz-Beweis (48 × 48 Reviere, 40 Jahre, Saaten
 // 1–4), aber land und futter kommen vom ECHTEN Äsungs-Leser der Heimat um den Start-Anker — eine Seite ohne GPU liest je Revier
@@ -4596,6 +4632,15 @@ if (process.argv.includes("--bestand")) {
             "Bestand = Gesetz, Selbsttest: der Mutant V½ 246 → 300 fällt ROT",
             mutant !== "",
             mutant !== "" ? "" : "die Spur blieb gleich"
+        );
+        // der Mutant der Setzzeit: die Kuh setzt zu jedem Tag des Jahrs (die Welt vor lebenszyklus#2) — fällt ROT an der Quelle
+        const JT = global.__planetCore.PLANET_ERDE.jahrTage;
+        const MT = bestandTreiber(core, LK, null, { tage: [0, JT], alter: core.WURF_GESETZ.deer.alter }); // zwei Jahre, Saat 1, 24 × 24 Reviere: der Täter zeigt sich im ersten Wurf
+        const ganzjahr = setzUrteil(MT.spur(1, Math.round(2 * MT.TJ) + 1, Math.round(MT.TJ), 24));
+        check(
+            "Bestand = Gesetz, Selbsttest: die Kuh, die zu jedem Tag des Jahrs setzt, fällt ROT an der Setzzeit der Quelle",
+            /außerhalb der Setzzeit/.test(ganzjahr),
+            /außerhalb der Setzzeit/.test(ganzjahr) ? "" : "die Setzzeit blieb grün: " + ganzjahr.slice(0, 200)
         );
     }
 }

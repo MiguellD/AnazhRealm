@@ -65,6 +65,18 @@ class AnazhRealm_feld_sprache {
                 },
             },
             {
+                // DER SPRUNG INS JAHR (lebenszyklus#2, jung1): ein Wort der EINEN Tafel der Jahreszeiten (`JAHRESZEITEN`, mit den
+                // phänologischen `JAHR_PHAENO`) durch den Welt-Akt `set_season` — dasselbe Programm, das die Welt-KI zu „fruehling“
+                // schreibt, ohne die KI. Bis hier sprang das Jahr nur über die KI oder die Bühne der Werkbank.
+                example: "setze jahreszeit frühsommer",
+                re: /^setze\s+jahreszeit\s+(\S+)\s*$/i,
+                build: (m) => {
+                    const wort = m[1].toLowerCase();
+                    if (!AnazhRealm.JAHRESZEITEN[wort]) return null;
+                    return { program: ["set_season", wort], describe: ["chat.satz.jahreszeit", { wort }] };
+                },
+            },
+            {
                 // Position zur Build-Zeit einbetten — sonst spawnt der Empfänger die Kreaturen an SEINER Position.
                 // Kein Seed: Kreaturen bewegen sich ohnehin selbst, Seed-Variation ist akzeptabel.
                 example: "spawne kreaturen 10",

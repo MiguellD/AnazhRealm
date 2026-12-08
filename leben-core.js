@@ -596,6 +596,30 @@
         const WURF_TAGE = ZJ.jaeger.wurfTage;
         const JAHR_TAGE = globalThis.__planetCore.PLANET_ERDE.jahrTage;
         const NIE = Number.MAX_SAFE_INTEGER;
+        // DIE SETZZEIT DER BEUTE (lebenszyklus#2) ist EIN Gesetz der Art, das Gau und Bestand lesen: tetrapoda WURF_GESETZ der
+        // Gattung, vom Wirt gereicht (`wirt.beute.setz` { tage: das Fenster, an dem das Kalb der Mutter FOLGT, Tage nach dem
+        // Frühlings-Äquinoktium · alter: sein Alter dann in Jahren } — stamm `_gauWirt`). Das Kalb tritt an diesem Tag in den Gau,
+        // so alt, wie es aus dem Versteck kommt. DER SETZ-TAG DER KUH: ihr Tag im Fenster ist eine Zahl ihrer Kennung (`setzU`,
+        // Art 8 des Stroms am Anfang — ein Gedächtnis, kein Stand: fehlt er, rechnet die Kennung ihn neu), ihr Wurf fällt auf den
+        // EINEN Takt des Jahrs, der ihren Tag trägt: B_k = ⌈basis + k·TJ⌉ = takt. Im stehenden Jahr setzt sie, wenn die stehende
+        // Phase im Fenster liegt, je TJ Takte einmal (am Takt ihres Bruchteils). Bis lebenszyklus#2 gebar jede reife Kuh zu JEDEM
+        // Takt mit der Rate des Jahrs ÷ TJ — Kälber im August, im Winter, jeden Alters im Frühsommer.
+        const SETZ = wirt.beute.setz;
+        if (!(SETZ && Array.isArray(SETZ.tage) && SETZ.tage[1] > SETZ.tage[0] && SETZ.alter >= 0))
+            throw new Error("leben-core bestand: der Wirt reicht keine Setzzeit der Beute (wirt.beute.setz { tage, alter })");
+        const SETZ_TAGE = SETZ.tage;
+        const SETZ_ALTER_S = SETZ.alter * ZEIT.jahrS;
+        const setzU = (t, saat) => (t.su === undefined ? (t.su = strom(saat, -1, 8, kennZahl(t.id), SAMEN)()) : t.su);
+        function setzt(t, saat, takt) {
+            const u = setzU(t, saat);
+            if (!JAHR.laeuft) {
+                const tag = (((JAHR.phase0 % 1) + 1) % 1) * JAHR_TAGE;
+                const TJr = Math.round(TJ);
+                return tag >= SETZ_TAGE[0] && tag < SETZ_TAGE[1] && takt % TJr === Math.floor(u * TJr);
+            }
+            const basis = ((SETZ_TAGE[0] + u * (SETZ_TAGE[1] - SETZ_TAGE[0])) / JAHR_TAGE - JAHR.phase0) * TJ;
+            return basis + Math.floor((takt - basis) / TJ) * TJ > takt - 1;
+        }
         function wurfTakt(ab, u) {
             if (!JAHR.laeuft) {
                 const tag = (((JAHR.phase0 % 1) + 1) % 1) * JAHR_TAGE;
@@ -1148,11 +1172,15 @@
                         stirbAn(ev, list, k, "alter", i);
                         continue;
                     }
-                    if (t.r && t.w) {
-                        // die Rate der Quelle × das Erbe-Gewicht der Mutter (leben-core: Wurf-Gewicht kg^−0,25 relativ zur Art × Eignung,
-                        // jede Achse jenseits der Größe relativ zu ihrem Mittel: EIGNUNG_EICH, erbe-geburt)
+                    if (t.r && t.w && setzt(t, saat, takt)) {
+                        // DER WURF AM SETZ-TAG (wirt.beute.setz): die Kitze des Jahrs = die Rate der Quelle × das Erbe-Gewicht der
+                        // Mutter (leben-core: Wurf-Gewicht kg^−0,25 relativ zur Art × Eignung, jede Achse jenseits der Größe relativ
+                        // zu ihrem Mittel: EIGNUNG_EICH, erbe-geburt), ihr Bruch-Teil fällt als Bernoulli (wie die Welpen des Rudels)
                         const p = ((t.alterS < t.reif + ZEIT.jahrS ? rJ : rA) * t.eig * EIGNUNG_EICH * t.Mw) / t.ww;
-                        if (rng() < p) (muetter || (muetter = [])).push(t);
+                        const r = p * TJ;
+                        let kitze = Math.floor(r);
+                        if (rng() < r - kitze) kitze++;
+                        for (let c = 0; c < kitze; c++) (muetter || (muetter = [])).push(t);
                     }
                 }
                 if (muetter) {
@@ -1173,7 +1201,7 @@
                         const id = indId(String(i), tS, j++);
                         const ax = adresse(saat, takt, id);
                         const a = kind(mu.a, va.a, normale(rng, ax), normale(rng, ax), normale(rng, ax));
-                        const t = tier("beute", id, a, umwelt(normale(rng, ax)), mu.id, 0, rng() < BEUTE.weiblich);
+                        const t = tier("beute", id, a, umwelt(normale(rng, ax)), mu.id, SETZ_ALTER_S, rng() < BEUTE.weiblich);
                         list.push(t);
                         ev.geburt.push(t);
                     }

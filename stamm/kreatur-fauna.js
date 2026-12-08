@@ -1416,6 +1416,47 @@ class AnazhRealm_kreatur_fauna {
         this._tierStreifTakt(t);
         this._tierGruppenTakt(t);
         this._fremdePhysikZeile(t);
+        this._tierJungZeile();
+    }
+    // DIE JUNGTIERE DER HERDE IM FRÜHSOMMER (leben.tiere.lebenszyklus S2, „Jungtiere ≥ 10 % einer Herde im Frühsommer“): je
+    // Herden-Art mit Setzzeit (tetrapoda WURF_GESETZ: der Hirsch im Gau über `wirt.beute.setz` und im Bestand, das Reh im Bestand) — der
+    // Anteil der Jungen DIESES Jahrs (geboren nach dem Frühlings-Äquinoktium: alterS < Phase × Jahr) am lebenden Bestand, den die
+    // Seite hält (die Bilder der Gaue, die Regionen des Bestands; gezeichnet oder nicht), im phänologischen Frühsommer
+    // (`JAHR_PHAENO.fruehsommer`, das Fenster, in das auch das Wort „frühsommer“ springt). Der Ort ist die Kachel des Auges. Unter jungMin Köpfen einer Art schweigt sie (ein Anteil ohne Herde).
+    _tierJungZeile() {
+        const T = AnazhRealm.TIER_ZEILEN;
+        const auge = this._daseinAuge();
+        if (!auge) return;
+        const phase = this._saisonPhaseZu(this.state.spielZeit);
+        const tag = phase * this._kalender().jahrTage;
+        const F = AnazhRealm.JAHR_PHAENO.fruehsommer;
+        if (!(tag >= F[0] && tag < F[1])) return;
+        const L = AnazhRealm._lebenKern();
+        // DAS JAHR DER JUNGEN ist das Jahr des Gesetzes: im laufenden die Zeit seit dem Äquinoktium (Phase × Jahr), im GEHALTENEN
+        // (`autoSeason` false) die Zeit seit dem Beginn seines Takt-Jahrs (die Spiel-Zeit modulo Jahr) — dort setzt jede Kuh einmal
+        // je Takt-Jahr an ihrem Takt (leben-core `setzt`), der Tag steht. Mit der Phase gezählt hielt ein gehaltener Frühsommer nur die
+        // letzten 0,22 seines Jahrs: 4496, 8.12., Takt 102 des Takt-Jahrs, 1 Kalb unter 14 Köpfen (7,1 %) — die Kälber der Kühe mit
+        // Setz-Takt 0–55 zählten nicht, obwohl sie in diesem Takt-Jahr geboren waren.
+        const jahrS = L.gesetz().refS / L.zeitJagd().jahreRef;
+        const bisS = this.state.autoSeason === false ? (((this.state.spielZeit % jahrS) + jahrS) % jahrS) : phase * jahrS; // prettier-ignore
+        const z = {};
+        const zaehle = (g, t) => {
+            const e = z[g] || (z[g] = { n: 0, jung: 0 });
+            e.n++;
+            if (t.alterS < bisS) e.jung++;
+        };
+        const beute = AnazhRealm.GAU.beute;
+        for (const b of this._gauBilder().values())
+            for (const t of b.tiere.values()) if (t.g === beute) zaehle(beute, t);
+        const WG = globalThis.__tetrapodaCore.WURF_GESETZ;
+        for (const R of Object.values(this._bestandRegionen().regionen || {}))
+            for (const t of R.tiere || []) if (T.herde.includes(t.g) && WG[t.g]) zaehle(t.g, t);
+        const kachel = this._bestandKey(auge.x, auge.z);
+        for (const g of Object.keys(z).sort())
+            if (z[g].n >= T.jungMin)
+                this._sprosse("leben.tiere.lebenszyklus", 2, [
+                    { wort: "jungtiere_pct", wert: (100 * z[g].jung) / z[g].n, richtung: "≥", soll: 10, einheit: "%" },
+                ], g + " bestand " + kachel, { art: g, jung: z[g].jung, koepfe: z[g].n, tag: Math.round(tag) }); // prettier-ignore
     }
     // DAS STREIFGEBIET AM LEBENDEN TIER (leben.tiere.wanderung S3, „Spur über 7 Spieltage: Streifgebiet im Band der Telemetrie
     // ±Faktor 2“): je Tier eine Ortung je Spielstunde (ein Vierundzwanzigstel des Tags der Welt-Uhr); nach tageStreif Spieltagen
@@ -1632,6 +1673,9 @@ AnazhRealm.TIER_ZEILEN = Object.freeze({
     tageStreif: 7,
     fremdeS: 10,
     fremdeLogG: 0.05,
+    // die Herden-Arten der Jungtier-Zeile (`_tierJungZeile`, im Frühsommer `JAHR_PHAENO`); die Köpfe, ab denen sie spricht
+    herde: Object.freeze(["deer", "reh"]),
+    jungMin: 10,
 });
 // DER VOGEL (tetrapoda VOGEL_GESETZ + vogelWurf · vogelRevier · vogelLied · vogelBahn, Klang K1): Revier, Lied, Singflug und
 // Leib — gelesen vom Vogel-Takt und vom Klang-Zensus (die Teile je Vogel); dazu der Schwarm (schwarmRevier · schwarmZentrum ·
