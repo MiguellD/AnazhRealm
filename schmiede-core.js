@@ -3680,8 +3680,8 @@
         //   `blase[0]` m über `blase[1]` m, OHNE Messung). Wo der Abtrag am Ort das Blech (`blech` µm, Karosserie 0,75–1 mm, OHNE Quelle
         //   mit Seite) übersteigt, ist die Stelle ein LOCH. Die Fläche mischt nach Anteil — LINEAR in der Albedo (das Mittel einer
         //   fleckigen Fläche ist das Mittel ihrer Reflexion; die Mischung in Lab ging von Blau über Grau, der Bruch). Der Lack eines Werks auf
-        //   Eisen (`grund: "eisen"`) schützt `leben` 15 a, danach öffnet er sich im Zeitmaß `oeffnet` 30 a und das Eisen darunter
-        //   rostet (beide OHNE Messung). BLANK (Leichtmetall, Chrom) rostet nicht, es verliert nur den Glanz wie der Lack.
+        //   Eisen (`grund: "eisen"`) rostet UNTER sich, wo er Fehlstellen hat: die Rostfläche ist eine Funktion des Abtrags, nie eine
+        //   Stufe nach einer Frist (patina7, `lack.ri3`; ISO 4628-3:1982 Tab. 1 + ISO 12944-1:2017: Ri3 = 1 % Rostfläche am Ende der Schutzdauer). BLANK (Leichtmetall, Chrom) rostet nicht, es verliert nur den Glanz wie der Lack.
         //   HOLZ vergraut nach dem Holz-Gesetz (`HOLZ.wetter`: 95 % des Grau nach 4 a, Kržišnik 2018) im Anteil `aussen`, die Fläche
         //   trägt ab: 33–58 µm je Jahr (Williams, Knaebe, Sotos, Feist 2001, Wood Fiber Sci. 33(1), 31–42 — 3–6 mm je Jahrhundert).
         //   MINERAL (Putz, Stein, Ziegel) verschmutzt: die Albedo strebt 0,2 zu, nach 3 Jahren ρ = 0,2 + 0,7 · (ρ₀ − 0,2) (Sleiman,
@@ -3701,7 +3701,7 @@
             mineral: { beta: 0.7, jahre: 3, tau: 3, grund: 0.2, feucht: 2.5 },
             moos: { hex: 0x3f4a2c, anteil: 0.25, jahre: 30 },
             kupfer: { braunJahre: 1.5, braun: [33, 14, 14], gruenJahre: [25, 10], gruen: [58, -20, 2] },
-            lack: { leben: 15, oeffnet: 30, glanzJahre: 10, bleichJahre: 25, matt: 0.6 },
+            lack: { leben: 15, ri3: 0.01, glanzJahre: 10, bleichJahre: 25, matt: 0.6 },
             faser: { bleichJahre: 20, grauL: 55 },
             // das Stoff-Wort eines Materials → die Klasse des Gesetzes (null: altert nicht)
             wort: { metall: "eisen", blank: "blank", lack: "lack", buntmetall: "kupfer", holz: "holz", gummi: "faser", kunststoff: "faser", polster: "faser", leder: "faser", schnur: "faser", mineral: "mineral", putz: "mineral", stein: "mineral" },
@@ -3742,10 +3742,16 @@
             var O = VERSCHLEISS.ort_klima, T = K.tC, f = T <= O.fst[2] ? O.fst[0] * (T - O.fst[2]) : O.fst[1] * (T - O.fst[2]);
             return O.pd[0] * Math.pow(K.so2, O.pd[1]) * Math.exp(O.pd[2] * K.rh + f) + O.sd[0] * Math.pow(K.cl, O.sd[1]) * Math.exp(O.sd[2] * K.rh + O.sd[3] * T);
         }
-        var _rateHeimat = null;
-        function lackOrt(K) {
-            if (_rateHeimat == null) _rateHeimat = korrosionsRate(klimaStoff(null));
-            return Math.sqrt(_rateHeimat / Math.max(1e-6, korrosionsRate(K)));
+        // DER UNTERROST (patina7, same.physik.reaktion#3; ISO 4628-3:1982 Tab. 1 — Ri3 1 %, Ri4 8 %, Ri5 40–50 % Rostfläche; ISO 12944-1:2017 —
+        //   die Schutzdauer endet bei Ri3): der Lack auf Eisen bricht nicht nach einer Frist auf, er rostet an seinen Fehlstellen von
+        //   Anfang an, und die Fläche wächst mit dem Abtrag des Eisens darunter (die Kriech-Front frisst Stahl, nicht Jahre): Fläche =
+        //   1 − e^(−k · D), D = `rostUm(t, K)`. k ist das EINE Maß: in der Heimat erreicht der Lack nach `leben` 15 a Ri3 (`ri3` 1 %).
+        //   Darum folgt die Fläche am Ort der Rate (Wüste ÷ Küste wie die Raten, solange die Fläche klein ist) — die Stufe `leben` →
+        //   `oeffnet` (beide OHNE Messung, die Wüste blieb 27 a rostfrei, die Küste sättigte) und ihr Faktor `lackOrt` sind gefallen.
+        var _kUnterrost = null;
+        function kUnterrost() {
+            if (_kUnterrost == null) _kUnterrost = -Math.log(1 - VERSCHLEISS.lack.ri3) / rostUm(VERSCHLEISS.lack.leben, klimaStoff(null));
+            return _kUnterrost;
         }
         // die Dicke des Rosts (µm) nach t Jahren im Klima des Stoffs K
         function rostUm(t, K) {
@@ -3782,8 +3788,9 @@
             // DER FLECK (patina2): der EINE Gang des Stoffs, den der Ort verteilt (`verschleissOrt`) — das Bild vor ihm (`neu`), ganz
             // von ihm genommen (`ziel`), sein Anteil im Mittel der Fläche (`gang`) und die Rauheit an beiden Enden
             var fleck = null, merke = function (neu, ziel, gang, rN, rZ, schicht) { if (neu && gang > 0) fleck = Object.assign({ neu: neu.slice(), ziel: ziel, gang: Math.min(0.999, gang), rauheit: [rN, rZ], metall: [met, met] }, schicht || {}); };
-            var rosten = function (anteil, D, alt) {
-                var R = V.rost, a = anteil * (1 - Math.exp(-D / R.sicht)) * (1 - 0.8 * g);
+            // `flaeche`: der Anteil IST schon die sichtbare Rostfläche (Ri, unter Lack) — die Deckung der Schicht `sicht` gilt dem blanken Eisen
+            var rosten = function (anteil, D, alt, flaeche) {
+                var R = V.rost, a = anteil * (flaeche ? 1 : 1 - Math.exp(-D / R.sicht)) * (1 - 0.8 * g);
                 var jung = R.jung[1] + (R.jung[0] - R.jung[1]) * Math.exp(-Math.max(0, alt) / R.jungJahre), bd = labLin(R.band.dunkel), bo = labLin(R.band.ocker), mitte = _mix3(bd, bo, jung);
                 // die Schicht: ihr Band, ihr Metall, ihre Dicke am Mittel (µm) und der Exponent, mit dem sie am Ort wächst
                 merke(lin, mitte, a, rau, R.rauheit, { metall: [met, R.metall], band: [bd, bo], jung: jung, rostUm: D, n: R.n[0] + (R.n[1] - R.n[0]) * K.salz });
@@ -3830,11 +3837,9 @@
                 if (lab) lin = labLin([lab[0], lab[1] * c, lab[2] * c]);
                 rau += (La.matt - rau) * (1 - glanz);
                 A.bleich = 1 - c;
-                // DER LACK LEBT AM ORT (patina6): Leben und Öffnen schrumpfen mit der Wurzel der Rate gegen die der Heimat (`lackOrt`) —
-                // ISO 12944-1:2017 nennt die Schutzdauer in Klassen (L ≤ 7 · M 7–15 · H 15–25 · VH > 25 a), dasselbe System fällt am
-                // aggressiveren Ort um eine Klasse (gestellt, OHNE Seite); die Heimat byte-gleich (Faktor 1)
-                var fL = lackOrt(K), leben = La.leben * fL;
-                if (grund === "eisen" && t > leben) rosten(1 - Math.exp(-(t - leben) / (La.oeffnet * fL)), rostUm(t - leben, K), t - leben);
+                // DER UNTERROST (`kUnterrost`): die Fläche aus dem Abtrag am Ort, Ri3 in der Heimat nach `leben`
+                var Du = grund === "eisen" ? rostUm(t, K) : 0;
+                if (Du > 0) rosten(1 - Math.exp(-kUnterrost() * Du), Du, t, true);
             } else if (klasse === "faser") {
                 var Fa = V.faser, b = 1 - Math.exp((-t * K.sonne * (0.2 + 0.8 * K.aussen)) / Fa.bleichJahre), lf = lin ? linLab(lin) : null;
                 if (lf) lin = labLin([lf[0] + (Fa.grauL - lf[0]) * 0.3 * b, lf[1] * (1 - 0.5 * b), lf[2] * (1 - 0.5 * b)]);
