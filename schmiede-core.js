@@ -3666,8 +3666,14 @@
         //   Die Schicht deckt die Fläche zu 1 − e^(−D / sicht), `sicht` 5 µm — OHNE Messung (blanker Stahl ist im Freien nach Wochen
         //   braun). DER ROST IST EINE SCHICHT, KEIN TON (patina3; Dorsey & Hanrahan 1996: Patina als Schichtstapel): seine Albedo ist ein
         //   BAND der Eisenoxide (Scheinost & Schwertmann 1999, SSSAJ 63:1463, Tab. 3, Munsell-Median: Ferrihydrit 6.6YR 4.9/6.3 — der
-        //   junge Rost (Lepidokrokit 6.8YR 5.5/8.2 ist der reine Ocker, im Wrack nie rein) · Hämatit 1.2YR 3.6/5.2 — das alte rote Braun), Lab `band.ocker` ↔ `band.dunkel` aus
-        //   Munsell über L* ≈ 10 · Value gestellt; der Ort zieht ihn fleckig aus Saat (`verschleissKnoten`). Rost ist ein Dielektrikum
+        //   junge Rost · Lepidokrokit 6.8YR 5.5/8.2 (Lab über Value 5,5 → L* 56, Chroma 8,2 → C* ≈ 40 am Farbton 63°) — der helle Ocker, das erste Produkt der Korrosion an der Luft (patina4: das
+        //   Ende `ocker` stand am Ferrihydrit L* 49, der Wagen bei 80 a lag am Bild L* 28 ↔ Referenz 49) · Hämatit 1.2YR 3.6/5.2 — das alte rote Braun), Lab `band.ocker` ↔ `band.dunkel` aus
+        //   Munsell über L* ≈ 10 · Value gestellt; der Ort zieht ihn fleckig aus Saat (`verschleissKnoten`). DER ROST REIFT: der Anteil des
+        //   hellen Lepidokrokits fällt mit dem Alter der Schicht von `jung[0]` 0,5 (in den ersten Jahren stehen Lepidokrokit und das
+        //   amorphe Oxid etwa gleich, Morcillo et al. 2013) nach `jung[1]` 0,15 (die alte Schicht im Mössbauer-Spektrum: 80 % Goethit,
+        //   15 % Lepidokrokit, 5 % Maghemit, OSTI 350040) im Zeitmaß `jungJahre` 10 (OHNE Messung) — die innere Schicht aus Goethit und
+        //   Magnetit ist grau-braun, das Ende `dunkel`; das Korn ist hart (`korn`: die Streuung des Rauschens am Ort, aus der die
+        //   Schwelle des Anteils folgt, am Bild gestellt). Rost ist ein Dielektrikum
         //   (Filament, Material-Notizen: „rust is not a conductor“ → metallic 0), matt (`rauheit` 0,9 ± `rauschRau`), blasig (Höhe
         //   `blase[0]` m über `blase[1]` m, OHNE Messung). Wo der Abtrag am Ort das Blech (`blech` µm, Karosserie 0,75–1 mm, OHNE Quelle
         //   mit Seite) übersteigt, ist die Stelle ein LOCH. Die Fläche mischt nach Anteil — LINEAR in der Albedo (das Mittel einer
@@ -3687,7 +3693,7 @@
         //   Kein Zufall: `wurf` 0 … 1 (der Wurf des Werks aus seinem Samen, Vorgabe 0,5) legt die Lage im Band.
         var VERSCHLEISS = {
             klima: { nass: 0.16, salz: 0, sonne: 0.5, aussen: 1 },
-            rost: { tau: [0, 0.003, 0.03, 0.29, 0.63, 1], c1: [0, 1.3, 25, 50, 80, 200], n: [0.49, 0.73], sicht: 5, band: { dunkel: [34, 16, 16], ocker: [49, 14, 27] }, rauheit: 0.9, rauschRau: 0.06, metall: 0, blech: 800, blase: [0.0012, 0.012], dach: 0.1 },
+            rost: { tau: [0, 0.003, 0.03, 0.29, 0.63, 1], c1: [0, 1.3, 25, 50, 80, 200], n: [0.49, 0.73], sicht: 5, band: { dunkel: [34, 16, 16], ocker: [56, 18, 36] }, jung: [0.5, 0.15], jungJahre: 10, korn: 0.15, rauheit: 0.9, rauschRau: 0.06, metall: 0, blech: 800, blase: [0.0012, 0.012], dach: 0.1 },
             holz: { abtrag: [33, 58], rauheit: 0.95 },
             mineral: { beta: 0.7, jahre: 3, tau: 3, grund: 0.2, feucht: 2.5 },
             moos: { hex: 0x3f4a2c, anteil: 0.25, jahre: 30 },
@@ -3742,18 +3748,18 @@
             // DER FLECK (patina2): der EINE Gang des Stoffs, den der Ort verteilt (`verschleissOrt`) — das Bild vor ihm (`neu`), ganz
             // von ihm genommen (`ziel`), sein Anteil im Mittel der Fläche (`gang`) und die Rauheit an beiden Enden
             var fleck = null, merke = function (neu, ziel, gang, rN, rZ, schicht) { if (neu && gang > 0) fleck = Object.assign({ neu: neu.slice(), ziel: ziel, gang: Math.min(0.999, gang), rauheit: [rN, rZ], metall: [met, met] }, schicht || {}); };
-            var rosten = function (anteil, D) {
+            var rosten = function (anteil, D, alt) {
                 var R = V.rost, a = anteil * (1 - Math.exp(-D / R.sicht)) * (1 - 0.8 * g);
-                var bd = labLin(R.band.dunkel), bo = labLin(R.band.ocker), mitte = _mix3(bd, bo, 0.5);
+                var jung = R.jung[1] + (R.jung[0] - R.jung[1]) * Math.exp(-Math.max(0, alt) / R.jungJahre), bd = labLin(R.band.dunkel), bo = labLin(R.band.ocker), mitte = _mix3(bd, bo, jung);
                 // die Schicht: ihr Band, ihr Metall, ihre Dicke am Mittel (µm) und der Exponent, mit dem sie am Ort wächst
-                merke(lin, mitte, a, rau, R.rauheit, { metall: [met, R.metall], band: [bd, bo], rostUm: D, n: R.n[0] + (R.n[1] - R.n[0]) * K.salz });
+                merke(lin, mitte, a, rau, R.rauheit, { metall: [met, R.metall], band: [bd, bo], jung: jung, rostUm: D, n: R.n[0] + (R.n[1] - R.n[0]) * K.salz });
                 if (lin) lin = _mix3(lin, mitte, a);
                 met += (R.metall - met) * a;
                 rau += (R.rauheit - rau) * a;
                 A.rost = a;
                 rostD = D;
             };
-            if (klasse === "eisen") rosten(1, rostUm(t, K));
+            if (klasse === "eisen") rosten(1, rostUm(t, K), t);
             else if (klasse === "holz") {
                 // das Grau des Holz-Gesetzes (HOLZ.wetter): sein L* im Band `hell` am Wurf, über die Jahrhunderte dunkler; der Ton des Silbers
                 var H = HOLZ.wetter, gang = 1 - Math.exp((-3 * t) / H.jahre), L = H.hell[0] + (H.hell[1] - H.hell[0]) * w - (H.hell[0] - H.dunkel) * Math.min(1, t / H.dunkelJahre);
@@ -3790,7 +3796,7 @@
                 if (lab) lin = labLin([lab[0], lab[1] * c, lab[2] * c]);
                 rau += (La.matt - rau) * (1 - glanz);
                 A.bleich = 1 - c;
-                if (grund === "eisen" && t > La.leben) rosten(1 - Math.exp(-(t - La.leben) / La.oeffnet), rostUm(t - La.leben, K));
+                if (grund === "eisen" && t > La.leben) rosten(1 - Math.exp(-(t - La.leben) / La.oeffnet), rostUm(t - La.leben, K), t - La.leben);
             } else if (klasse === "faser") {
                 var Fa = V.faser, b = 1 - Math.exp((-t * K.sonne * (0.2 + 0.8 * K.aussen)) / Fa.bleichJahre), lf = lin ? linLab(lin) : null;
                 if (lf) lin = labLin([lf[0] + (Fa.grauL - lf[0]) * 0.3 * b, lf[1] * (1 - 0.5 * b), lf[2] * (1 - 0.5 * b)]);
@@ -3846,9 +3852,13 @@
             var R = U3(fl.ziel).mul(grob.mul(O.ton).add(1)), rr = U(fl.rauheit[1]), hoehe = null, loch = null;
             if (fl.band) {
                 // das Band der Eisenoxide fleckig aus Saat: grob (`zelle[0]`) und mittel (`blase[1]` × 4), dunkles Braun ↔ Ocker
-                var mit = T.mx_noise_float(pL.mul(1 / (VERSCHLEISS.rost.blase[1] * 4)).add(T.vec3(w.mul(0.53), w.mul(1.3), w))), wahl = T.smoothstep(-0.55, 0.55, grob.mul(0.6).add(mit.mul(0.4)));
-                R = T.mix(U3(fl.band[0]), U3(fl.band[1]), wahl);
+                var mit = T.mx_noise_float(pL.mul(1 / (VERSCHLEISS.rost.blase[1] * 4)).add(T.vec3(w.mul(0.53), w.mul(1.3), w)));
                 var bl = T.mx_fractal_noise_float(pL.mul(1 / VERSCHLEISS.rost.blase[1]).add(T.vec3(w.mul(0.2), w.mul(0.9), w.mul(0.4))), 3, 2, 0.5);
+                // der Ocker steht, wo das Rauschen am Ort (grob · mittel · Blase) die Schwelle seines Anteils `jung` übersteigt — hart
+                // (± 0,03), nie ein Mittel: die Schwelle ist das Quantil 1 − jung der Streuung `korn` (Tukey-Lambda, λ 0,14)
+                var p = 1 - Math.min(0.99, Math.max(0.01, fl.jung == null ? 0.5 : fl.jung)), schw = VERSCHLEISS.rost.korn * 4.91 * (Math.pow(p, 0.14) - Math.pow(1 - p, 0.14));
+                var wahl = T.smoothstep(U(schw - 0.03), U(schw + 0.03), grob.mul(0.45).add(mit.mul(0.3)).add(bl.mul(0.25)));
+                R = T.mix(U3(fl.band[0]), U3(fl.band[1]), wahl);
                 rr = rr.add(bl.mul(VERSCHLEISS.rost.rauschRau));
                 hoehe = T.max(bl, 0).mul(VERSCHLEISS.rost.blase[0]).mul(g);
                 // das Loch: der Abtrag am Ort D · f^n (das Potenzgesetz über die gestreckte Zeit) übersteigt das Blech
@@ -3899,9 +3909,6 @@
             n.roughness = v.rauheit;
             n.metalness = v.metall;
             if (typeof n.clearcoat === "number") n.clearcoat *= v.glanz;
-            // die Umgebung eines Lacks (der Glanz des Klarlacks, Lack × 2,6) trägt die Rostschicht nicht: sie sieht die Umgebung wie
-            // jedes Dielektrikum (× 1) — nach Anteil im Mittel (die Engine trägt die Stärke je Stoff, nicht je Ort)
-            if (v.fleck && v.fleck.band && n.envMapIntensity > 1) n.envMapIntensity += (1 - n.envMapIntensity) * v.fleck.gang;
             n.userData.__verschleiss = v.anteil;
             if (v.fleck) verschleissOrtStoff(n, v.fleck, wurf);
             if (VERSCHLEISS_STOFFE.size > 2048) VERSCHLEISS_STOFFE.clear();
