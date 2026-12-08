@@ -2820,8 +2820,15 @@
         // `lichtSetzen`) — die Bühne zeichnet weiter, Tag wie Nacht (studio9: die Nacht ist ein Wert, kein Neubau). Die laufende Welt
         // (`laufend`: die Heimat, ihr Himmel) setzt nur Werte, der Takt des Lichts zieht die Tafeln je Bild nach (`takt` unten); ein
         // Werkzeug (Knopf, Sonde) nimmt die Stunde ganz in seinem Zug (`lichtJetzt`). Nur eine Bühne ohne Licht baut es (`lichtAn`).
+        // DIE UHR STELLT DIE BÜHNE (nacht3 8.12.; Schöpfer 7.12. Radeon 22:30: „nie auf die Welt-Uhr warten, die Uhr stellt die
+        // Bühne“): eine Stunde, die ein Werkzeug stellt (Knopf Früh · Mittag · Spät · Nacht, Sonde), HÄLT gegen die laufende Welt —
+        // die Heimat reicht weiter Himmel, Wetter und Leuchten, die Stunde aber erst wieder, wenn der Knopf Welt sie nimmt. Bis hier
+        // holte die nächste Heimat (je Spalte der Sonne, ≈ 19 s) jede gestellte Stunde zurück: die Nacht stand am Tag der Welt nie
+        // lange genug für ein Bild, die Belichtung der Nacht fiel auf das Licht des Tags (nacht3-studio-nacht-vorher.png, weiß)
+        let uhrGestellt = false;
         B.uhrIst = () => uhr;
         B.uhr = (u, laufend = false) => {
+            if (!laufend) uhrGestellt = !(u === "welt" || (weltUhr != null && u === weltUhr));
             const wechsel = B.steht.then(() => {
                 const [alt, vor] = [B.welt, uhr];
                 const zahl = typeof u === "number" ? u : B.stunden()[u];
@@ -2859,14 +2866,16 @@
         B.stunden = (hoehe) => {
             const L = wurzel.__weltLicht;
             const [tag, licht] = [[], []];
+            let [nacht, tief] = [0, Infinity]; // die Mitte der Nacht: die Stunde der tiefsten Sonne
             for (let i = 0; i <= 400; i++) {
                 const s = L.sonnenRichtung(L.sonnenWinkel(i / 400), L.himmelBahn(himmel)); // die Bahn der Welt (`himmelBahn`)
+                if (s[1] < tief) [nacht, tief] = [i / 400, s[1]];
                 const a = L.tagAchse(s[1]);
                 if (a.nacht !== 0 || a.daemmerung !== 1) continue;
                 licht.push(i / 400);
                 if ((Math.asin(s[1]) * 180) / Math.PI >= (hoehe == null ? 15 : hoehe)) tag.push(i / 400);
             }
-            const st = { frueh: tag[0], mittag: 0.5, spaet: tag[tag.length - 1] };
+            const st = { frueh: tag[0], mittag: 0.5, spaet: tag[tag.length - 1], nacht };
             if (weltUhr == null) return st;
             st.welt = weltUhr;
             return st;
@@ -2892,7 +2901,7 @@
                 if (h.uhr != null) uhr = "welt";
                 z = B.steht;
             } else if (h.uhr != null || (h.himmel && traegtAnderes(h.himmel))) {
-                z = B.uhr(h.uhr != null ? B.stunden().welt : uhr, laufend);
+                z = B.uhr(h.uhr != null && !uhrGestellt ? B.stunden().welt : uhr, laufend);
             } else {
                 z = h.himmel ? B.welt.himmelSetzen(h.himmel) : B.steht;
                 if (h.himmel && !laufend) B.welt.lichtJetzt();
@@ -3525,6 +3534,7 @@
             knopf("spaet", "Spät", "Streiflicht des Abends (die Sonne 15° über dem Horizont)", () => B.uhr(B.stunden().spaet));
             // DIE STUNDE DER WELT (E2): der Knopf steht, sobald die Heimat eine Uhr reichte; sein Titel nennt die Stunde der Welt und,
             // steht sie in der Nacht, die Stunde des Tags, die die Bühne statt ihrer zeigt
+            knopf("nacht", "Nacht", "die Mitte der Nacht (die Sonne am tiefsten) — sie hält, bis der Knopf Welt die Stunde der Welt nimmt", () => B.uhr(B.stunden().nacht)); // prettier-ignore
             knopf("welt", "Welt", "die Stunde der Welt", () => B.uhr(B.stunden().welt));
             const hhmm = (u) => {
                 const m = Math.round((((u % 1) + 1) % 1) * 1440) % 1440;
