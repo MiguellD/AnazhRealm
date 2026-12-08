@@ -154,8 +154,14 @@ class AnazhRealm_siedlung_menge {
     // `F.s0`), dem Zug des Bilds (`b.bildZug`) oder dem Stand, die es zuletzt trug; y im Raum der Matrix. Leser: der Satz
     // (`_bewohnerSatzSchreiben`: Zug und Zeile beginnen hier) und der Wechsel in die Nah-Wahl (`_tickBewohner`: der Gelenk-Leib
     // beginnt hier). → {x, y, z, ph} oder null
+    // EINE LAGE FÜR BEIDE DARSTELLUNGEN (leib1, Satz 8 — der Wechsel ändert das WIE, nie das WO): zeigte das Bild ihn zuletzt als
+    // Nah-Leib (`b.bildWie` „nah“, der Takt davor: `b.bildNah`), ist DAS der gezeigte Ort — der Satz beginnt seinen Zug dort, wo der
+    // Gelenk-Leib stand, nie am Zug des Wurfs, der ihm einen Takt nachlief; zeigte ihn der Satz, ist es dessen Funktion der Uhr.
+    // Der Nerv (`_leibStetigNerv`) liest dieselbe Funktion.
     _bewohnerGezeigt(b, jetzt = this.state.spielZeit) {
         const g = b.leib;
+        const N = b.bildWie === "nah" ? b.bildNah : null;
+        if (N && g) return { x: N.x, y: N.y + AnazhRealm.PLAYER_FOOT_OFFSET * (b.raumSkala - g.scale.y), z: N.z, ph: b.walkPhase || 0 }; // prettier-ignore
         const F = b.zugFp;
         if (F) {
             const s0 = F.s0 || 0;
@@ -514,7 +520,6 @@ class AnazhRealm_siedlung_menge {
             // er als Zug vom Boden auf die Bank (2–5 cm in 0,45 m Höhe) und behielt ihn, solange er saß
             if (!D || b.sitzBox) return null;
             const Zg = KC.leibZug(ex - D.x, ez - D.z, b.schrittDt || 1 / 30, b.gesehen !== false);
-            if (Zg.sofort) this._bewohnerVersatz(S, b, ex - D.x, ez - D.z, D);
             if (Zg.sofort || !(Zg.L >= KC.LEIB_STETIG.epsM)) return null;
             const kRad = b._gait && b.tempoBand > 0 ? b._gait.omega / b.tempoBand : 0;
             return (b.bildZug = { x0: D.x, y0: D.y, z0: D.z, ux: Zg.ux, uz: Zg.uz, L: Zg.L, v: Zg.v, t0: jetzt, gef: (ey - D.y) / Zg.L, ph0: D.ph, kRad, ex, ey, ez }); // prettier-ignore
@@ -534,7 +539,8 @@ class AnazhRealm_siedlung_menge {
                 const a = dx * F.ux + dz * F.uz;
                 if (
                     a < 0 &&
-                    Math.abs(dx * F.uz - dz * F.ux) < 0.1 &&
+                    Math.abs(dx * F.uz - dz * F.ux) < KC.LEIB_STETIG.epsM && // (leib1: neben der Geraden bis 0,1 m sprang er
+                    // quer auf sie — der Nerv nannte am Markt 15 Sprünge „satz gang“ von 0,05 m; daneben trägt ihn der Zug)
                     -a <= KC.LEIB_STETIG.vMaxMS * KC.LEIB_STETIG.zugMaxS
                 )
                     s0 = a;
@@ -550,17 +556,27 @@ class AnazhRealm_siedlung_menge {
                     }
                 }
             }
-            if (D && s0 === 0 && Math.hypot(F.x0 - D.x, F.z0 - D.z) >= KC.LEIB_STETIG.epsM)
-                this._bewohnerVersatz(S, b, F.x0 - D.x, F.z0 - D.z, D); // (die Zeile beginnt an ihrem Abgang: ein Sprung)
-            F.s0 = s0;
+            F.s0 = s0; // (beginnt sie an ihrem Abgang fern vom gezeigten Ort, ist es ein Sprung: ihn nennt der Nerv in `lage`)
             [b.zugFp, b.bildZug, b.zugStand] = [F, null, null];
         };
         // DER NERV DES RISSES (bewohner31; Schöpfer 7.12.: „die haut zerreist und kein nerv feuert, schmerzt?“): wo der Satz die
         // Matrix eines Leibs SETZT, fragt er den Kern, ob sie seine Hülle hält (koerper `leibHuelleHaelt`: jede Zahl endlich, der
         // Kasten des Leibs — Höhe 1,7, Breite 0,5, Tiefe 0,3 in seinem Maß — höchstens 1,5× so hoch wie aufrecht); reißt sie, ist es
         // ein Bruch des Spiels im selben Bild (`_bruchMelden`, die Wunde) mit Leib, Ort, Haltung und dem Buch als Täter
+        // DER NERV DER STETIGKEIT (leib1, koerper `leibStetig`): zeigte das Bild den Leib bis hier im Satz, steht er vor dem Setzen
+        // dort, wo seine Funktion ihn JETZT zeigt (`gezeigt`, dieselbe Uhr: dt 0); zeigte es ihn als Nah-Leib, dort, wo er im Takt
+        // davor stand — nach dem Setzen fragt der Nerv, ob der Satz ihn am selben Ort weiterzeichnet (`_leibStetigNerv`)
         const lage = (g, b) => {
+            const so = b.satzOrt;
+            const imSatz = !!so && (so[1] >= 0 || so[2] >= 0) && !b.nah;
+            const A = imSatz && b.bildWie ? gezeigt(g, b) : null;
             const m = lageM(g, b);
+            if (imSatz) {
+                const wieA = b.bildWie;
+                b.bildWie = "satz"; // (ab hier zeigt ihn der Satz: `gezeigt` liest dessen Funktion)
+                const D = gezeigt(g, b);
+                if (A && D) this._leibStetigNerv(S, b, A, D, wieA === "nah" ? jetzt - b.bildNah.t : 0, wieA, "satz");
+            }
             const grund = KC.leibHuelleHaelt(m.elements, 1.7, 0.5, 0.3);
             if (grund && b.riss !== grund) {
                 const nm = AnazhRealm._bewohnerStaende()[Math.floor((b.standZeile || 0) / (KC.STAND.zeilen * KC.STAND.seiten))]; // prettier-ignore
@@ -658,13 +674,18 @@ class AnazhRealm_siedlung_menge {
             g.userData._satz = !!b.kreis && !b.nah && !!Z;
             b.satzWar = !!(b.satzOrt && b.satzOrt.some((i) => i >= 0)); // (zeigte ihn das Bild bis hier — `gezeigt`)
             b.satzOrt = null;
-            if (!b.kreis || !Z) continue;
+            if (!b.kreis || !Z) {
+                if (!b.nah) b.bildWie = null;
+                continue;
+            }
             b.satzOrt = ARTEN.map((k) => {
                 if (k !== "wurf" && (b.nah || (k === "fern") !== !!b.satzFern)) return -1;
                 if (b.gesehen === false && (k !== "wurf" || !((b.dA2 || 0) < wurfR2))) return -1;
                 (je[senke(k, b)] || (je[senke(k, b)] = [])).push(b);
                 return 0;
             });
+            // (zeigt das Bild seinen Leib weder im Satz noch nah, ist seine nächste Lage frei — der Nerv vergisst die letzte)
+            if (!b.nah && b.satzOrt[1] < 0 && b.satzOrt[2] < 0) b.bildWie = null;
         }
         if (!Z) return;
         for (const m of Z.senken) {
@@ -943,42 +964,47 @@ class AnazhRealm_siedlung_menge {
         if (S.sichtOffen) S.sichtRest = offen.slice(i);
         return anders;
     }
-    // DER VERSATZ FÄLLT BEIM ZEICHNEN AB (bewohner30; das Werkzeug von bewohner29: `/akt` leistung.leute.versatz und die Zeile der
-    // Leute in der Antwort jedes Tauschs): der Satz selbst entscheidet, wo das Bild einen Leib zeigt — als Zug oder Zeile stetig
-    // (`leibZug`), oder als Wechsel des Orts in EINEM Bild (`sofort`, die Zeile an ihrem Abgang). Nur dieser Wechsel ist ein Versatz:
-    // er zählt hier, im Bild, in dem er fällt, mit dem Zweig, der den Leib stellte (`versatzWer`) — der größte je Bild in m und
-    // Schritten (koerper `leibVersatz`), und ein Sprung, wenn ihn ein Auge sieht (`_sieht` frisch am alten ODER neuen Ort, am Schirm
-    // ≥ `LEIB_STETIG.pxFehler`). Bis hier ging ein eigener Mess-Takt je Takt über die ganze Liste (`_bewohnerVersatzTakt`, las die
-    // Matrix jedes gezeigten Leibs gegen den Takt davor): am Markt Daetert 4496 das teuerste Glied der Leute bei leerem Markt
-    // (0,19 ms von 1,76) — gemessen wurde, was das Zeichnen schon wusste. (D: der gezeigte Ort, dx/dz: der Wechsel)
-    _bewohnerVersatz(S, b, dx, dz, D) {
+    // DER NERV DER ZELLE (leib1; Schöpfer 8.12. 20:15: „einen passiven nerv integrieren, damit wir nicht rückschritte haben, wie eine
+    // ratsche, aber passiv, nichts kostend“): wo der Wirt die Lage eines Leibs SETZT — der Satz (`lage` in `_bewohnerSatzSchreiben`:
+    // Zug, Zeile, Stand) und der Nah-Leib (`_tickBewohner`, je Takt) —, fragt er koerper `leibStetig` mit dem Ort, den das Bild
+    // zuvor zeigte (`A`, Darstellung `wieA`), und dem, den es jetzt zeigt (`D`, `wieD`), nach dt Sekunden; O(1), still bis zum Bruch.
+    // Reißt die Lage vor einem Auge (`_sieht` am alten ODER neuen Ort, am Schirm ≥ `LEIB_STETIG.pxFehler`), meldet `_bruchMelden`
+    // im selben Bild Leib, Ort, Darstellung vorher → nachher, Weg in m und den Zweig, der ihn stellte (`versatzWer`) — und dieselbe
+    // Zeile „Versatz“ der Antwort jedes Tauschs zählt ihn (`S.versatz`). Bis hier zählte ein eigener Rufer (`_bewohnerVersatz`) nur
+    // den Wechsel, den der Zug des Satzes selbst „sofort“ nannte: der Sprung beim Eintritt in die Nah-Wahl und beim Austritt fiel
+    // ungezählt — „Sprünge im Blick 0/min“, während der Schöpfer die Leute am Rand der Nähe springen sah.
+    _leibStetigNerv(S, b, A, D, dt, wieA, wieD) {
         const C = window.__koerperCore;
         const BW = AnazhRealm.BEWOHNER;
         const t = this.state.spielZeit || 0;
-        const V = S.versatz || (S.versatz = { t: NaN, dt: 1 / 30, eimer: [], spruenge: [] });
-        if (t !== V.t) [V.dt, V.t] = [t - V.t > 0 && t - V.t < 1 ? t - V.t : V.dt, t]; // (die Bildzeit: die Uhr zwischen zwei Bildern)
+        const V = S.versatz || (S.versatz = { eimer: [], spruenge: [] });
+        if (!V.erst) V.erst = new Map(); // (die erste Tat je Zweig)
+        const wer = b.versatzWer || "sonst";
+        b.versatzWer = null;
+        const v = Math.max(b.tempo || 0, b.tempoJetzt || 0, C.LEIB_STETIG.vMinMS) * (1 + BW.aufholen);
+        const U = C.leibStetig(A, D, dt, Math.min(v, C.LEIB_STETIG.vMaxMS));
+        if (!U) return;
         const e = V.eimer.length && t - V.eimer[V.eimer.length - 1].t0 < 10 ? V.eimer[V.eimer.length - 1] : null;
         const E = e || (V.eimer.push({ t0: t, m: 0, vielfach: 0, wer: null }), V.eimer[V.eimer.length - 1]);
         while (V.eimer.length && t - V.eimer[0].t0 > 60) V.eimer.shift();
         while (V.spruenge.length && t - V.spruenge[0].t > 60) V.spruenge.shift();
-        const wer = b.versatzWer || "sonst";
-        b.versatzWer = null;
-        const v = Math.max(b.tempo || 0, b.tempoJetzt || 0) * (1 + BW.aufholen);
-        const U = C.leibVersatz(dx, dz, V.dt, v);
-        if (U.vielfach > E.vielfach) [E.m, E.vielfach, E.wer] = [U.m, U.vielfach, wer];
-        const K = U.sprung && b.gesehen !== false ? this._sichtStand() : null;
+        const zweig = wieA === wieD ? `${wieD} ${wer}` : `${wieA}→${wieD} ${wer}`;
+        if (U.vielfach > E.vielfach) [E.m, E.vielfach, E.wer] = [U.m, U.vielfach, zweig];
+        const K = b.gesehen !== false ? this._sichtStand() : null;
         if (!K) return;
         const sk = b.leib.scale.y || 1;
         const [y, h] = [b.leib.position.y - AnazhRealm.PLAYER_FOOT_OFFSET * sk, BW.kopfM * sk];
-        const [x, z] = [D.x + dx, D.z + dz];
         const d = Math.max(
             0.1,
-            Math.min(Math.hypot(x - K.auge.x, z - K.auge.z), Math.hypot(D.x - K.auge.x, D.z - K.auge.z))
+            Math.min(Math.hypot(D.x - K.auge.x, D.z - K.auge.z), Math.hypot(A.x - K.auge.x, A.z - K.auge.z))
         );
         const px = (U.m * K.brenn) / d;
-        if (C.leibVersatzFrei(dx, dz, V.dt, v, this._sieht(D.x, y, D.z, h), this._sieht(x, y, z, h), px)) return;
-        V.spruenge.push({ t, m: U.m, px, d, wer, nr: b.nr, rolle: b.rolle });
+        if (!(px >= C.LEIB_STETIG.pxFehler) || !(this._sieht(A.x, y, A.z, h) || this._sieht(D.x, y, D.z, h))) return;
+        V.spruenge.push({ t, m: U.m, px, d, wer: zweig, nr: b.nr, rolle: b.rolle });
         if (V.spruenge.length > 200) V.spruenge.shift();
+        // (der Text ist der Schlüssel des Buchs: je Siedlung und Zweig EINE Zeile, die erste Tat nennt ihn — die Wiederholung zählt)
+        if (!V.erst.has(zweig)) V.erst.set(zweig, `#${b.nr} ${b.rolle} ${U.m.toFixed(2)} m (erlaubt ${U.erlaubt.toFixed(2)}) in ${dt.toFixed(3)} s, ${Math.round(px)} px in ${Math.round(d)} m, bei ${D.x.toFixed(1)},${D.z.toFixed(1)}`); // prettier-ignore
+        this._bruchMelden(`LEUTE: ein Leib springt im Bild von „${S.plan.name || S.key}“ (${zweig}) — die Lage bricht koerper leibStetig; zuerst ${V.erst.get(zweig)} · Täter: stamm/siedlung-menge.js · stamm/siedlung-bewohner.js (der Ort, der die Lage setzt)`); // prettier-ignore
     }
 }
 _stammZonen(AnazhRealm, [AnazhRealm_siedlung_menge]);

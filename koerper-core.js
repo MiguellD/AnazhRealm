@@ -9551,10 +9551,10 @@
     // sieht — weder am alten noch am neuen Ort (das Urteil frisch, nie gemerkt) — oder wo er am Schirm unter `pxFehler` Bildpunkten
     // bleibt (der Trickfilm auf Zweien, `LEUTE_BUDGET.pxFehler`). Band: Bohannon 1997 (Age and Ageing 26:15–19, n = 230): Gehen
     // bequem 1,27–1,46 m/s, schnell bis 2,53 m/s — je Bild von 33 ms 0,05 m, mit dem Spielraum 1,5 ≈ 0,07 m; Muybridge 1887 (Platte 1:
-    // gleiche Schrittlänge von Phase zu Phase). Leser: der Wirt (`_bewohnerVersatzTakt` misst den Ort, den der Satz zeichnet;
-    // `_bewohnerZeugen` urteilt vor jedem Versatz über den Schritt).
+    // gleiche Schrittlänge von Phase zu Phase). Leser: der Zug des Bilds (`leibZug`), der Nerv (`leibStetig`, `sprungM` der
+    // Spielraum je Bild) und der Wirt am Eintritt in die Nah-Wahl.
     // `huelleMal` (bewohner31): so viel höher als aufrecht darf die gezeichnete Hülle eines Leibs werden, bevor sie reißt.
-    var LEIB_STETIG = Object.freeze({ faktor: 1.5, vMinMS: 1.46, vMaxMS: 2.53, zugMaxS: 8, epsM: 0.02, pxFehler: 2, huelleMal: 1.5 }); // prettier-ignore
+    var LEIB_STETIG = Object.freeze({ faktor: 1.5, vMinMS: 1.46, vMaxMS: 2.53, zugMaxS: 8, epsM: 0.02, sprungM: 0.05, pxFehler: 2, huelleMal: 1.5 }); // prettier-ignore
     // HÄLT DIE HÜLLE? (bewohner31, der Nerv des Risses): die Matrix `e` (16 Zahlen, Spalten zuerst — wie THREE) eines Leibs der Höhe
     // `h`, Breite `w` und Tiefe `d` (in seinen Einheiten vor der Matrix): jede Zahl endlich, und die gezeichnete Höhe seines Kastens
     // (|e1|·w + |e5|·h + |e9|·d) höchstens `huelleMal` × die aufrechte (|e5|·h) — eine Haltung, die ihre eigene Hülle verlässt (Scherung,
@@ -9568,6 +9568,38 @@
         if (hoch > F.huelleMal * auf + 1e-9) return "Hülle " + (hoch / Math.max(auf, 1e-9)).toFixed(1) + "× so hoch wie aufrecht (Scherung " + (Math.abs(e[9]) / Math.max(Math.abs(e[10]), 1e-9)).toFixed(2) + ")"; // prettier-ignore
         return null;
     }
+    // DER NERV DER STETIGKEIT (leib1; Schöpfer 8.12.: „die bewegungen der fernen körper, oder wenn sie in den nahen bereich kommen,
+    // laggen noch, teleportieren“ · „einen passiven nerv integrieren … wie eine ratsche, aber passiv, nichts kostend“): der Ort,
+    // den das Bild von einem Leib zeigt, rückt in dt Sekunden höchstens um vMax · dt + `sprungM` — gleich, ob er fern (Satz, Zug,
+    // Zeile) oder nah (Gelenk-Leib) gezeichnet wird; der Wechsel der Darstellung ändert nur das WIE, nie das WO. `vorher`, `jetzt`
+    // {x, z} (die Lage, die das Bild zuvor und jetzt zeigt). Band: Bohannon 1997 (Age and Ageing 26:15–19, n = 230): bequem
+    // 1,27–1,46 m/s, schnell bis 2,53 m/s — bei 60 Bildern ≤ 0,04 m Weg je Bild, mit 0,05 m Spielraum ≤ 0,09 m; bei dt = 0 (zwei
+    // Darstellungen zur selben Uhr) ≤ 0,05 m. O(1) auf Werten, die das Bild ohnehin rechnet. Leser: der Wirt, wo er eine Lage
+    // SETZT (`_leibStetigNerv`: der Satz der Leute und der Nah-Leib), das Körper-Studio (die Reihe des Wechsels).
+    // → null (stetig) oder { m, erlaubt, vielfach } (der Bruch: Weg m gegen das Erlaubte)
+    function leibStetig(vorher, jetzt, dt, vMax, F) {
+        F = F || LEIB_STETIG;
+        if (!vorher || !jetzt) return null;
+        var m = Math.hypot(jetzt.x - vorher.x, jetzt.z - vorher.z),
+            v = vMax > 0 ? vMax : F.vMaxMS,
+            erlaubt = v * (dt > 0 ? dt : 0) + F.sprungM;
+        if (m <= erlaubt) return null;
+        return { m: Number.isFinite(m) ? m : Infinity, erlaubt: erlaubt, vielfach: Number.isFinite(m) ? m / erlaubt : Infinity };
+    }
+    // DER SELBSTTEST DES NERVS: ein Leib mit gesetztem Versatz von 3 m feuert, ein Schritt des Gehens (1,34 m/s, 1/60 s) bleibt
+    // still, ein Ort ohne Zahl feuert, zwei Darstellungen am selben Ort zur selben Uhr bleiben still. → [] oder die Verstöße
+    function leibStetigSelbsttest() {
+        var v = [],
+            a = { x: 10, z: -4 },
+            dt = 1 / 60;
+        if (!leibStetig(a, { x: 13, z: -4 }, dt, 1.34)) v.push("der Nerv schweigt beim provozierten Versatz von 3 m");
+        if (leibStetig(a, { x: 10 + 1.34 * dt, z: -4 }, dt, 1.34)) v.push("der Nerv feuert beim Schritt des Gehens");
+        if (!leibStetig(a, { x: NaN, z: -4 }, dt, 1.34)) v.push("der Nerv schweigt bei einem Ort ohne Zahl");
+        if (leibStetig(a, { x: 10, z: -4 }, 0, 1.34)) v.push("der Nerv feuert beim Wechsel am selben Ort");
+        return v;
+    }
+    // (leib1: der Zwilling des Nervs `leibStetig` — kein Leser im Stamm mehr; er bleibt, bis die Linie keinen Leser trägt, der ihn
+    // liest: der Kern-Tausch hält jeden Pflicht-Schlüssel eines lebenden Lesers, und fällt im nächsten Kern-Kopf)
     // → { m, schritt, vielfach, sprung }: der Versatz (dx, dz) in dt Sekunden bei Tempo v gegen den Schritt des Bilds
     function leibVersatz(dx, dz, dt, v, F) {
         F = F || LEIB_STETIG;
@@ -17435,6 +17467,8 @@
         LEIB_STETIG: LEIB_STETIG,
         leibVersatz: leibVersatz,
         leibVersatzFrei: leibVersatzFrei,
+        leibStetig: leibStetig,
+        leibStetigSelbsttest: leibStetigSelbsttest,
         leibAufholen: leibAufholen,
         leibZeugenTempo: leibZeugenTempo,
         leibZug: leibZug,

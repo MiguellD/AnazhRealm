@@ -3326,6 +3326,7 @@ class AnazhRealm_siedlung_bewohner {
                         lap("_bewohnerSpielerAbstand");
                         if (b.amSteuer) this._verkehrAussteigen(S, b, true);
                         this._bewohnerAnkunft(S, b, stunde);
+                        b.bildWie = null; // (leib1: die Ankunft ist Geschichte — nach dem Sprung der Uhr steht er, wo er kalt stünde; der Nerv vergisst die Lage davor)
                         lap("_bewohnerAnkunft");
                         b.ankunft = false;
                         b.lageNeu = true;
@@ -3617,7 +3618,11 @@ class AnazhRealm_siedlung_bewohner {
                 // Schritts der CPU — seine Uhr holt den Rest auf (`_bewohnerGehen`). Bis hier sprang er beim Eintritt in die Nah-Wahl
                 // um den Rest des Zugs (Markt Daetert 4496 17,9 Uhr: fahrer #602 0,93 m in 4 m, die letzten 2 Sprünge im Blick)
                 const so = b.satzOrt;
-                if (istNah && !b.nah && b.weg && !b.drinnen && so && (so[1] >= 0 || so[2] >= 0)) {
+                // (der Ort, den der Satz in diesem Bild zeigte — der Nerv liest ihn gegen den Ort des Nah-Leibs, `_leibStetigNerv`)
+                const zeigte = istNah && !b.nah && b.bildWie === "satz" ? { ...this._bewohnerGezeigt(b, jetzt) } : null;
+                // (leib1: auch wer eben ankam und dessen Zug im Bild noch läuft, `b.bildZug` — bis hier trat nur der Gehende am
+                // gezeigten Ort an, der eben Stehende sprang um den Rest seines Zugs an den Ort der CPU)
+                if (istNah && !b.nah && (b.weg || b.bildZug) && !b.drinnen && so && (so[1] >= 0 || so[2] >= 0)) {
                     if (b.fp) this._bewohnerWegAb(b, jetzt);
                     const D = this._bewohnerGezeigt(b, jetzt);
                     const LS = window.__koerperCore.LEIB_STETIG;
@@ -3716,6 +3721,13 @@ class AnazhRealm_siedlung_bewohner {
                 if (this._bewohnerKopf(b, delta, p, gepost)) neu = true; // die Begegnung: Kopf und Rumpf über der Pose
                 if (neu) this._leibMatrix(g);
                 if (neu && (b.weg || b._gaitW > 0)) bewegt.push(b); // sein Wurf geht im Satz mit
+                // DER NERV DES NAH-LEIBS (leib1, koerper `leibStetig`): sein Ort in diesem Takt gegen den Ort des Takts davor — oder,
+                // beim Eintritt, gegen den Ort, den der Satz eben zeigte (dieselbe Uhr: dt 0)
+                const wie = b.bildWie;
+                const A = wie === "nah" ? b.bildNah : wie === "satz" ? zeigte : null;
+                if (A) this._leibStetigNerv(S, b, A, g.position, wie === "nah" ? jetzt - A.t : 0, wie, "nah");
+                const N = b.bildNah || (b.bildNah = { x: 0, y: 0, z: 0, t: 0 });
+                [N.x, N.y, N.z, N.t, b.bildWie] = [g.position.x, g.position.y, g.position.z, jetzt, "nah"];
                 lap("_animateHuman");
             }
             [S.wegVmax, S.wegV1] = [Math.max(S.wegV1 ?? vDraussen, vDraussen), vDraussen];
@@ -4354,7 +4366,7 @@ class AnazhRealm_siedlung_bewohner {
         // DIE KOSTEN IN DER ZEILE (bewohner28, das Werkzeug): die Zeile der Leute, die jede Tausch-Antwort druckt, nennt die ms der
         // Bücher der Leute, die ms ihres Takts über alle Bücher und die drei teuersten Glieder beim Namen — wer tauscht, sieht in
         // derselben Zeile, ob er den Tag der Menschen brach UND was das Buch kostet (bis hier stand beides in getrennten Feldern)
-        // DER VERSATZ IM BILD (bewohner29; seit bewohner30 fällt er beim Zeichnen ab, `_bewohnerVersatz`): der größte Wechsel eines Leibs
+        // DER VERSATZ IM BILD (bewohner29; seit leib1 der Nerv `_leibStetigNerv` an jeder Stelle, die eine Lage setzt): der größte Bruch eines Leibs
         // je Bild der letzten Minute (m und Schritte, der Zweig, der ihn stellte) und die Sprünge, die ein Auge sah, je Minute mit
         // ihren Zweigen und dem weitesten — dieselbe Zeile nennt die Antwort jedes Tauschs
         const VZ = { m: 0, vielfach: 0, wer: null, je_min: 0, zweige: {}, weitester: null };

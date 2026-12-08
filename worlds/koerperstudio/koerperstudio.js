@@ -1076,8 +1076,8 @@ async function reiheDerTracht(o) {
 // Budgets auf Achten — sein Schritt der CPU trägt k Bilder Weg, und der Satz zeichnete ihn erst danach. Zeile 1 k = 8, Zeile 2
 // k = 24 (die Scheibe am Abend), Zeile 3 der Ferne, 12 m hinter seiner Uhr, ungesehen. `regel` 'alt' zeichnet den Ort der CPU,
 // 'neu' den Zug des Bilds (koerper `leibZug`: vom gezeigten Ort zum Ort der CPU in der Zeit seines Schritts, f(t) im Stoff; was
-// darüber springt, steht sofort — nur ungesehen frei). Jeder Versatz misst koerper `leibVersatz`, jeder Sprung vor einem Auge
-// `leibVersatzFrei` — grün der Schritt, rot der Sprung vor Zeugen, grau der Sprung, den keiner sieht.
+// darüber springt, steht sofort — nur ungesehen frei). Jeden Versatz urteilt der Nerv koerper `leibStetig` (leib1) —
+// grün der Schritt, rot der Sprung vor Zeugen, grau der Sprung, den keiner sieht.
 // Aufruf: `studio koerperstudio reihe --nach "return reiheDesVersatzes()"` (die Regel trägt ihr Vorgabewert)
 async function reiheDesVersatzes(o) {
   o = o || {};
@@ -1117,10 +1117,10 @@ async function reiheDesVersatzes(o) {
         }
       }
       q = zug ? zug.x0 + Math.min(zug.L, zug.v * (t - zug.t0)) : cpu;
-      var d = q - q0, U = KC.leibVersatz(d, 0, dt, v), frei = KC.leibVersatzFrei(d, 0, dt, v, Zl.sieht, Zl.sieht, Infinity);
+      var d = q - q0, U = KC.leibStetig({ x: q0, z: 0 }, { x: q, z: 0 }, dt, v), frei = !U || !Zl.sieht;
       if (!frei) spr++;
-      if (Zl.sieht) weit = Math.max(weit, U.vielfach);
-      var art = !U.sprung ? 'schritt' : frei ? 'frei' : 'sprung';
+      if (Zl.sieht && U) weit = Math.max(weit, U.vielfach);
+      var art = !U ? 'schritt' : frei ? 'frei' : 'sprung';
       if (art !== 'schritt') kasten(stoff[art], q0 + d / 2, 0.25, z, Math.max(0.06, Math.abs(d)), 0.5, 0.14);
       else if (f % 3 === 0) kasten(stoff.schritt, q, 0.125, z, 0.05, 0.25, 0.12);
     }
@@ -1136,6 +1136,84 @@ async function reiheDesVersatzes(o) {
   return (window.__reiheMass = mass);
 }
 window.reiheDesVersatzes = reiheDesVersatzes;
+// DIE REIHE DES WECHSELS (leib1, mensch.menge.bild#4 „0 Ploppen am Übergang“ — Schöpfer 8.12.: „wenn sie in den nahen bereich
+// kommen, laggen noch, teleportieren“): je Zeile ein Leib, der von fern über die Nah-Grenze (x = 0) läuft, je Bild (1/60 s) seine
+// gezeigte Lage als Linie über der Zeit (x = Ort, y = Bild) — fern zeigt ihn der Satz als Zug (koerper `leibZug`: vom gezeigten
+// Ort zum Ort der CPU in der Zeit ihres Schritts, die Scheibe auf `k` Bilder), nah der Gelenk-Leib am Ort der CPU (jedes Bild).
+// Je Bild urteilt der Nerv koerper `leibStetig` (vMax 2,53 m/s nach Bohannon 1997 + 0,05 m): grün stetig, rot der Bruch; gezählt
+// die Sprünge über 0,08 m. `regel` 'alt': der Nah-Leib tritt nur als Gehender am gezeigten Ort an, der Satz beginnt nach der Nähe
+// am Zug des Wurfs; 'neu': EINE Lage für beide Darstellungen (`_bewohnerGezeigt`: wer eben ankam, tritt am gezeigten Ort an,
+// der Satz beginnt am Ort des Nah-Leibs). Zeile 3 provoziert den Nerv: ein Versatz von 3 m im Nah-Leib — er MUSS feuern.
+// Aufruf: `studio koerperstudio reihe --nach "return reiheDesWechsels({ regel: 'neu' })" --mass "return window.__reiheMass"`
+async function reiheDesWechsels(o) {
+  o = o || {};
+  STUDIO.steht.then(function () { if (STUDIO.wurzel) STUDIO.wurzel.visible = false; });
+  var scheibe = function () { return window.__scheibe ? window.__scheibe() : new Promise(function (ok) { setTimeout(ok, 0); }); };
+  var regel = o.regel || 'neu', M = KC.leibMassstab(), dt = 1 / 60, v = 1.34, bilder = o.bilder || 150, LS = KC.LEIB_STETIG;
+  var _reihe = window.__reiheTeile || [];
+  reiheFort(_reihe);
+  _reihe = window.__reiheTeile = [];
+  if (STUDIO.wurzel) STUDIO.wurzel.visible = false;
+  await scheibe();
+  // nahAb/nahBis: die Bilder in der Nah-Wahl; halt: ab diesem Bild steht die CPU (er kam an); versatz: das Bild des provozierten Sprungs
+  var zeilen = [
+    { n: 'Gehender fern → nah → fern (Scheibe 8)', k: 8, nahAb: 60, nahBis: 110, halt: Infinity, versatz: 0 },
+    { n: 'Ankommender: hält, sein Zug läuft noch (Scheibe 24)', k: 24, nahAb: 60, nahBis: Infinity, halt: 48, versatz: 0 },
+    { n: 'provoziert: Versatz 3 m im Nah-Leib', k: 8, nahAb: 60, nahBis: Infinity, halt: Infinity, versatz: 90 },
+  ];
+  var zeileZ = 5.0, start = -1.34 * 1.0, hoch = 0.02; // (je Bild 2 cm hoch: 150 Bilder = 3 m)
+  var stoff = { schritt: new THREE.MeshBasicMaterial({ color: 0x7fd860 }), nah: new THREE.MeshBasicMaterial({ color: 0x60b8ff }), sprung: new THREE.MeshBasicMaterial({ color: 0xff4a3a }), grenze: new THREE.MeshBasicMaterial({ color: 0xffd040, transparent: true, opacity: 0.35 }), boden: new THREE.MeshStandardMaterial({ color: 0x55575a, roughness: 0.95 }) };
+  var wuerfel = new THREE.BoxGeometry(1, 1, 1);
+  var kasten = function (mat, x, y, z, w, h, d) { var m = new THREE.Mesh(wuerfel, mat); m.scale.set(w / M, h / M, d / M); m.position.set(x / M, y / M, z / M); labor.add(m); _reihe.push(m); return m; };
+  var schild = function (txt, rot, w, x, y, z) {
+    var cv = document.createElement('canvas'); cv.width = 768; cv.height = 96; var c2 = cv.getContext('2d');
+    c2.fillStyle = 'rgba(0,0,0,0.65)'; c2.fillRect(0, 0, 768, 96); c2.fillStyle = rot ? '#ff7060' : '#9fe870'; c2.font = 'bold 30px sans-serif';
+    String(txt).split('\n').forEach(function (l, i) { c2.fillText(l, 12, 38 + i * 40); });
+    var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthTest: false })); sp.scale.set(w / M, (w / M) * 96 / 768, 1); sp.position.set(x / M, y / M, z / M); labor.add(sp); _reihe.push(sp); };
+  var mass = { regel: regel, bilder: bilder, spruenge08: 0, nerv: 0, zeilen: [] };
+  for (var zi = 0; zi < zeilen.length; zi++) {
+    var Zl = zeilen[zi], ox = (zi - 1) * zeileZ, z = 0, uhr = start, cpu = start, zug = null, wurf = null, q = start, spr = 0, nerv = 0, weit = 0, warNah = false, vorNah = null;
+    kasten(stoff.grenze, ox, (bilder * hoch) / 2, z, 0.02, bilder * hoch, 1.0);
+    for (var f = 1; f <= bilder; f++) {
+      var t = f * dt, q0 = q, nah = f >= Zl.nahAb && f < Zl.nahBis, geht = f < Zl.halt;
+      if (geht) uhr += v * dt;
+      if (f === Zl.versatz) uhr += 3; // (der provozierte Sprung: die Lage der CPU um 3 m versetzt)
+      var faellig = nah || f % Zl.k === 0 || f === Zl.versatz;
+      if (faellig && (geht || cpu !== uhr)) {
+        var dtS = nah ? dt : Zl.k * dt, von = q;
+        cpu = uhr;
+        // der Wurf (der Satz zeichnet seinen Schatten auch nah): sein Zug vom gezeigten Ort zum Ort der CPU
+        if (nah) { von = regel === 'alt' && wurf ? wurf.x0 + Math.min(wurf.L, wurf.v * (t - wurf.t0)) * wurf.u : vorNah != null ? vorNah : q; var Zw = KC.leibZug(cpu - von, 0, dtS, true); wurf = Zw.sofort ? null : { x0: von, u: Zw.ux, t0: t - dt, v: Zw.v, L: Zw.L }; }
+        else { if (warNah && regel === 'alt' && wurf) von = wurf.x0 + Math.min(wurf.L, wurf.v * (t - wurf.t0)) * wurf.u; var Zg = KC.leibZug(cpu - von, 0, dtS, true); zug = Zg.sofort ? null : { x0: von, u: Zg.ux, t0: t - dt, v: Zg.v, L: Zg.L }; }
+      }
+      var imZug = !!zug && zug.v * (t - zug.t0) < zug.L;
+      if (nah && !warNah) {
+        // der Eintritt in die Nah-Wahl: 'alt' stellt nur den Gehenden an den gezeigten Ort, 'neu' jeden, dessen Zug im Bild noch läuft
+        var D = zug ? zug.x0 + Math.min(zug.L, zug.v * (t - zug.t0)) * zug.u : q;
+        if ((geht || (regel !== 'alt' && imZug)) && Math.abs(D - cpu) >= LS.epsM) cpu = uhr = D;
+        zug = null;
+      }
+      if (nah) { q = cpu; vorNah = q; } else q = zug ? zug.x0 + Math.min(zug.L, zug.v * (t - zug.t0)) * zug.u : cpu;
+      warNah = nah;
+      var U = KC.leibStetig({ x: q0, z: 0 }, { x: q, z: 0 }, dt, LS.vMaxMS), d = q - q0;
+      if (Math.abs(d) > 0.08) spr++;
+      if (U) { nerv++; weit = Math.max(weit, U.m); }
+      var y = (f - 0.5) * hoch;
+      if (U || Math.abs(d) > 0.08) kasten(stoff.sprung, ox + q0 + d / 2, y, z, Math.max(0.03, Math.abs(d)), hoch * 1.5, 0.3);
+      else kasten(nah ? stoff.nah : stoff.schritt, ox + q0 + d / 2, y, z, Math.max(0.025, Math.abs(d)), hoch * 1.05, 0.12);
+    }
+    mass.spruenge08 += spr; mass.nerv += nerv;
+    mass.zeilen.push({ zeile: Zl.n, spruenge08: spr, nerv: nerv, weitM: +weit.toFixed(2) });
+    schild(Zl.n + '\nSprünge > 0,08 m: ' + spr + ' · Nerv feuert ' + nerv + '×' + (weit ? ' (' + weit.toFixed(2) + ' m)' : ''), zi === 2 ? nerv === 0 : spr > 0, 4.4, ox, bilder * hoch + 0.45 + (zi % 2) * 0.45, z);
+    await scheibe();
+  }
+  schild('Regel ' + regel + ' · Wechsel fern ↔ nah (gelb: die Nah-Grenze)\nBohannon 1997: ≤ 2,53 m/s · je Bild ≤ v·dt + 0,05 m', mass.spruenge08 - (mass.zeilen[2].spruenge08) > 0, 6, 0, -0.6, 0);
+  mass.nervProvoziert = mass.zeilen[2].nerv > 0;
+  mass.selbsttest = KC.leibStetigSelbsttest(); // (der Nerv im Kern: provoziert 3 m → feuert, der Schritt → still; [] heißt heil)
+  mass.ohneVersatz = mass.zeilen[0].spruenge08 + mass.zeilen[1].spruenge08;
+  return (window.__reiheMass = mass);
+}
+window.reiheDesWechsels = reiheDesWechsels;
 // DIE REIHE DES SITZENS (bewohner10, „das Sitzen folgt aus dem Möbel“, koerper `leibSitzLage`): derselbe Leib an Sitzflächen
 // verschiedener Höhe — Stufe, Schemel, die Bank der Tafel, Hocker —, je Zeile ein Leib (Mann, Frau, Kind), die letzte Zeile das
 // Hinsetzen des Manns an der Bank (zur Uhr 0 · ⅓ · ⅔ · 1 von SITZ.hinS). Jeder Leib im Rig der Welt (`leibRig`) in der Pose der
