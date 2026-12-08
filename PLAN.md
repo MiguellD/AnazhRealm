@@ -19,6 +19,10 @@ Die nächsten Köpfe, aus den Stimmen der Geräte (jedes Gerät entscheidet selb
 | Radeon · flur | Flur-Plan als reine Funktion neben dem Referenz-Bild (sein Studio ist ungelesen) | Kern in node | der Plan ohne Neuladen der Welt |
 | System | Erkennen der Änderung: ein stehender Ort leitet sich neu ab (Mauer, ferne Hülle, Flur, Torplatz) | Spiel | Tausch ohne Neuladen |
 
+## STAND · 8.12. 14:27 (Radeon, Meister) — das Vorgehen des Koordinators steht im System, die OMEN läuft ohne Sitzung, vier Plätze besetzt
+
+Sein Wort 14:24: „wir wollen vorgehen festigen und optimieren, nicht mehr so stark schwanken, damit wir die wahren schwächen erkennen … im flow bleiben.“ Darum: der erprobte Griff (fünf Zeilen → Brief mit err ganz gelesen → Unter-Agent → Mappe als Bild je Zwischenpräsentation → halb heißt Nachfolger mit ERBE → Platz im selben Zug neu) steht in `DENKWEISE.md` § Der Koordinator 3 · 4 · 6 · 7, der Kontowechsel dort in 7; dafür fiel „drosseln mit Zahl“ (sein Wort 8.12.: nicht drosseln, 30–33 h je Konto). Die fünf Zeilen jedes Kopfs liegen ab heute im System: `bericht/0812-uebergabe/fuenf/`. Tabelle der Plätze, Schlange und Landungen: `bericht/0812-uebergabe/RADEON.md`. Heute gelandet 10 Köpfe (main 652ec929); Apparat-Schnitte: Heim-Tür nach Last (OMEN-Tür trägt Macher der Radeon, Raum/lokal 0,96–1,08 ×), Tür lädt ihre Wege heiß (Übergabe je Landung in scripts/ 1 → 0, Bestätigung offen). Was das System als nächstes selbst tragen muss, statt eines Worts: schloss1 (Tausch checkt aus, Brief zeigt fremde Halter, „taub“ fällt für ein sitzungsloses Gerät). Karte 2: 207 von 1 718.
+
 ## STAND · 7.12. 15:48 (K59 · Radeon) — die Tür brach an einer Landung und steht wieder, ein Konto für zwei Geräte, der Werkzeugkasten der Studios ist ein Kopf
 
 - **Linie:** `origin/welt` = `origin/main` = 98977097e06 (OMEN welt-licht, 15:45). Davor 06e3b388707 (15:29, die Wache vor `aktLiegen` kam zurück), 12b881f70b7 (werk21), 93972898d3f (bewohner30, `_leibGrund`), 9a7f13b3f8f (huelle2, Garage auf `studio()`).
