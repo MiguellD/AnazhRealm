@@ -5283,12 +5283,29 @@ async function starte() {
             if (schnappOffen === p) schnappOffen = null;
         }
     };
-    const schnappStand = { kam: false, aus: 0, mitte: null }; // ob das kleine Bild in dieser Tür schon kam, wie oft es in Folge ausblieb, Luma und Schwarz der letzten Mitte
+    // ob das kleine Bild in dieser Tür schon kam, wie oft es in Folge ausblieb, Luma und Schwarz der letzten Mitte, und DAS URTEIL DER
+    // LETZTEN MITTE (wache1, `/akt` → `schwarz`): { tot, luma, schwarz, um, akt, tausch } — die Wache des Geräts liest es im eigenen Takt
+    const schnappStand = { kam: false, aus: 0, mitte: null, urteil: null, leinwand: null };
     // DER TÄTER-KANDIDAT EINES TOTEN BILDS: der letzte Tausch seit dem Laden (Akt, Autor, seine Dateien) → die Zeile
-    const tauschKandidat = () => {
+    const tauschLetzt = () => {
         const n = Math.max(0, ...tauschSeitLaden.map((t) => t.nr || 0));
         const l = tauschSeitLaden.filter((t) => n > 0 && t.nr === n);
-        return l.length ? `der letzte Tausch, Akt ${n} (${l[0].autor}): ${l.map((t) => t.datei).join(", ")}` : "kein Tausch seit dem Laden der Seite";
+        return l.length ? { nr: n, autor: l[0].autor, dateien: l.map((t) => t.datei) } : null;
+    };
+    const tauschKandidat = () => {
+        const l = tauschLetzt();
+        return l ? `der letzte Tausch, Akt ${l.nr} (${l.autor}): ${l.dateien.join(", ")}` : "kein Tausch seit dem Laden der Seite";
+    };
+    // DAS SCHWARZ-URTEIL BLEIBT STEHEN, BIS EIN BILD ES WIDERLEGT (wache1; Radeon 8.12. 23:26:40: „DAS BILD IST TOT … am Ende von Akt 3214“
+    // stand nur in der Antwort des Akts und im Log — die Welt blieb schwarz, bis der schirm des Koordinators es fand): jedes kleine Bild der
+    // Mitte bucht sein Urteil; der Akt, der es zuerst schwarz sah, bleibt beim Urteil, bis ein Bild es widerlegt. `hs` die Helligkeiten,
+    // `rufe` die Zeichen-Rufe, `akt` { nr, autor, was } | null (der Herzschlag liest nach, ohne eigenen Akt)
+    const schwarzBuchen = (hs, rufe, akt) => {
+        const m = mitteWert(hs);
+        if (!m) return;
+        const tot = schwarzUrteil(hs, rufe);
+        const vor = schnappStand.urteil && schnappStand.urteil.tot ? schnappStand.urteil : null;
+        schnappStand.urteil = { tot, luma: m.luma, schwarz: m.schwarz, um: Date.now(), akt: tot && vor ? vor.akt : akt, tausch: tauschLetzt(), seit: tot ? (vor ? vor.seit : Date.now()) : null }; // prettier-ignore
     };
     const sprossenRot = new Map(); // je Sprosse der letzte Augenblick, an dem die Welt sie ROT trug (`speicherLesen`, `/probe`)
     const speicherLesen = async () => {
@@ -5589,6 +5606,10 @@ async function starte() {
             puls.stand = u.stand;
             if (!(ruht || spaet)) schirmBuchen(boot.schirmBuch, s, { jetzt: Date.now(), ladeBuch: boot.ladeBuch, akt: puls.letzterAkt, selbst: selbstLaden.letzt });
             puls.jetzt = u.bild;
+            // DAS SCHWARZE BILD WIRD NACHGELESEN, NUR SOLANGE ES SCHWARZ STEHT (wache1): der Schlag liest die Mitte, wenn das letzte Urteil tot
+            // war — so steht das Urteil in `/akt` frisch (die Wache urteilt zwei Lesungen) und fällt, sobald die Welt wieder zeichnet; eine
+            // lebende Welt kostet den Schlag kein Bild (Kosten an der Änderung, nie im Takt)
+            if (!(ruht || spaet) && s && s.rufe > 0 && schnappStand.urteil && schnappStand.urteil.tot && schnappStand.leinwand) schwarzBuchen(await schwarzLesen(schnappStand.leinwand).catch(() => null), s.rufe, null); // prettier-ignore
             // DIE LEISTUNG DER WELT (werk11): `_leistung` der Seite (FPS · Bildzeit · p95 · leitstand_ms), derselbe Wert wie die Leiste — `/akt` → `leistung`
             if (s && s.leistung) puls.leistung = s.leistung;
             // DIE WACHE ALS EIGENES BUCH (Koordinator 14:05): ihr Preis je Bild steht neben der Leistung der Welt — `/akt.leistung.wache`
@@ -5704,7 +5725,7 @@ async function starte() {
                 const liegen = lebt.then(() => Promise.race([aktLiegen(akt), sleep(WIRKUNG_LESEN_MS).then(() => null)]));
                 const bild = lebt.then(() => Promise.race([page.evaluate(BILD_DES_AKTS, akt.nr, akt.weg === "/tausch"), sleep(WIRKUNG_LESEN_MS).then(() => ({ ungelesen: `die Seite antwortete nicht binnen ${WIRKUNG_LESEN_MS} ms` }))]).catch((e) => ({ ungelesen: fehlerText(e).split("\n")[0].slice(0, 120) }))); // prettier-ignore
                 // das Bild der Leinwand am Ende des Akts (`schwarzLesen`, ein Schnappschuss — ein zweiter nur, wenn der erste schwarz war)
-                const schwarz = bild.then((u) => (u && u.leinwand && u.rufe > 0 ? schwarzLesen(u.leinwand).then((hs) => ({ urteil: schwarzUrteil(hs, u.rufe), mitte: mitteWert(hs) })) : null)).catch(() => null); // prettier-ignore
+                const schwarz = bild.then((u) => (u && u.leinwand && u.rufe > 0 ? schwarzLesen(u.leinwand).then((hs) => ((schnappStand.leinwand = u.leinwand), schwarzBuchen(hs, u.rufe, { nr: akt.nr, autor: akt.autor, was: akt.was }), { urteil: schwarzUrteil(hs, u.rufe), mitte: mitteWert(hs) })) : null)).catch(() => null); // prettier-ignore
                 const gpu = lebt.then(() => Promise.race([page.evaluate(GPU_DES_AKTS, akt.seit, GPU_BAND.schlangeMs), sleep(GPU_BAND.schlangeMs + 1000).then(() => ({ ungelesen: `die Seite antwortete nicht binnen ${GPU_BAND.schlangeMs + 1000} ms` }))]).catch((e) => ({ ungelesen: fehlerText(e).split("\n")[0].slice(0, 120) }))); // prettier-ignore
                 Promise.all([bild, liegen, schwarz, gpu]).then(([b, l, s, g]) => ende(b, l, s, g)); // prettier-ignore
             };
@@ -5726,7 +5747,7 @@ async function starte() {
             const weltLaedt = () => (boot.schirmBuch && boot.schirmBuch.jetzt ? `welt lädt (${schirmKurz(boot.schirmBuch.jetzt)})` : puls.ankunft && puls.ankunft.steht == null ? `welt lädt (${puls.ankunft.art || "Ankunft"})` : null); // prettier-ignore
             const tuerWarten = () => ({ ...(weltLaedt() ? { "*": weltLaedt() } : {}), ...Object.fromEntries(tuer.reihe.filter((a) => a !== tuer.halter && a.autor).map((a) => [a.autor, `tür (${tuer.halter ? tuer.halter.autor : "frei"})`])), ...(heil.an ? { "*": "welt heilt" } : {}) }); // prettier-ignore
             if (req.url === "/akt") SCHRITT_LIB.schrittAltern(tuer.schritte, Object.fromEntries(tuer.je), Date.now()); // der Beendete verlässt das Gedächtnis
-            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), nachreich: [...tuer.nachreich].map(([baum, n]) => ({ baum, ich: n.ich || null, was: n.was, seitS: Math.round((Date.now() - n.seit) / 1000) })), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, tuerTod: boot.tuerTod || null, uebernahme: boot.uebernahme || null, bild: puls.jetzt, werkzeuge: werk.letzt, leistung: puls.leistung || puls.wache ? { ...(puls.leistung || {}), wache: puls.wache || null } : null, glieder: puls.glieder || null, ankunft: puls.ankunft ? { ...puls.ankunft, ladung: ladungKurz(boot.ladeBuch) } : null, lebt: !!welt.lebt, ladungen: ladeBild(boot.ladeBuch), treppe: { ...treppeBild(), steht: !treppe.ab }, ladeschirm: schirmBild(boot.schirmBuch, puls), profil: boot.profil || null, speicher: speicherBild(), haushalt: werkJson(WERK_HL().HAUSHALT_BLATT), karte: { stand: werkJson(KARTE_STAND), buchung: werkJson(KARTE_BUCHUNG) }, landungen: landungenBild(), wunden: ((werkJson(WERK_WUNDEN) || {}).taeter || []).map((w) => ({ kopf: w.kopf, baum: path.basename(w.baum), geraet: w.geraet, s: w.s, um: w.um })), zeugen: zeugenBild(werkJson(ZEUGEN_FALSCH), Date.now()), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je), werkJson(WERK_BRIEFE) || {}, tuerWarten(), true), mass: SCHRITT_LIB.geraetMass(tuer.schritte), lesen: Object.fromEntries(tuer.lesen) }); // prettier-ignore
+            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), nachreich: [...tuer.nachreich].map(([baum, n]) => ({ baum, ich: n.ich || null, was: n.was, seitS: Math.round((Date.now() - n.seit) / 1000) })), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, schwarz: schnappStand.urteil, tuerTod: boot.tuerTod || null, uebernahme: boot.uebernahme || null, bild: puls.jetzt, werkzeuge: werk.letzt, leistung: puls.leistung || puls.wache ? { ...(puls.leistung || {}), wache: puls.wache || null } : null, glieder: puls.glieder || null, ankunft: puls.ankunft ? { ...puls.ankunft, ladung: ladungKurz(boot.ladeBuch) } : null, lebt: !!welt.lebt, ladungen: ladeBild(boot.ladeBuch), treppe: { ...treppeBild(), steht: !treppe.ab }, ladeschirm: schirmBild(boot.schirmBuch, puls), profil: boot.profil || null, speicher: speicherBild(), haushalt: werkJson(WERK_HL().HAUSHALT_BLATT), karte: { stand: werkJson(KARTE_STAND), buchung: werkJson(KARTE_BUCHUNG) }, landungen: landungenBild(), wunden: ((werkJson(WERK_WUNDEN) || {}).taeter || []).map((w) => ({ kopf: w.kopf, baum: path.basename(w.baum), geraet: w.geraet, s: w.s, um: w.um })), zeugen: zeugenBild(werkJson(ZEUGEN_FALSCH), Date.now()), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je), werkJson(WERK_BRIEFE) || {}, tuerWarten(), true), mass: SCHRITT_LIB.geraetMass(tuer.schritte), lesen: Object.fromEntries(tuer.lesen) }); // prettier-ignore
             // DER IPERKA-STAND (`werkbank.cjs schritt`): { buchstabe, zeile } vom Macher, { studio } vom Studio-Griff, { lande } vom Griff `lande`
             // (die Zeile an einen Macher ist das WORT, `werkbank.cjs wort --an` — scripts/lib/wort.cjs, über alle Geräte)
             if (req.url === "/schritt") {
@@ -19953,6 +19974,82 @@ function andonWorte(schritte, jetzt, geraete = []) {
     W.wortAnhaengen(neu);
     return neu.length;
 }
+// ═══ DER BRUCH MELDET SICH SELBST (wache1; Schöpfer 9.12. ≈ 00:3x: „evt. automatisch 1x alle 30min … oder hilft das nicht und weckt dich nur
+// unnötig?“ — Radeon 8.12. 23:26:40 stand „DAS BILD IST TOT … Täter-Kandidat 2: der letzte Tausch, Akt 3211 (licht6)“ nur im Log und in
+// den Antworten der Akte, die Welt blieb schwarz, bis der schirm des Koordinators sie fand) ═══ Kein Takt, der den Koordinator weckt: ein
+// Ereignis-Nerv in der Wache, die die Tür ohnehin im eigenen Takt liest (WERK.erneuernMs = 15 s, `/akt`). Tot ist das Bild, das der Herzschlag
+// der Tür tot nennt (`bild.tot`, `tot`: steht, 0 Zeichen-Rufe, verlorenes Gerät, drei Heilungen) oder dessen Mitte schwarz ist bei
+// Zeichen-Rufen (`schwarz`, `schwarzBuchen`: zwei Bilder ≥ 95 % Luma 0); ein Wort mit Stoß geht erst, wenn ZWEI Lesungen mit je neuem Beleg
+// in Folge tot sind (Prometheus Alerting Rules `for:` — ein Ausschlag ist Rauschen), dann EINMAL je Täter und Fall an den Autor des Akts,
+// der es zuerst sah, an den Autor des letzten Tauschs (mit dem Griff zurück) und an `koordinator@<Gerät>`; das Ende des Falls sagt
+// GEHEILT ohne Stoß. Band: Prometheus Alertmanager (group_wait 30 s: vom ersten Signal bis zur Benachrichtigung ≤ 30 s); Google SRE Book
+// 2016 Kap. 6 (Beyer et al., „Monitoring Distributed Systems“: der Alarm am SYMPTOM, nie ein Mensch, der periodisch schaut)
+const BILD_NERV = Object.freeze({ folge: 2 });
+const nervMacher = (n) => typeof n === "string" && /^[a-z][\w-]*\d$/i.test(n);
+// (rein) `/akt` der Tür → die Lesung { tot, beleg, fall, grund, akt, tausch } | { ruht } | null (die Tür schwieg — keine Lesung)
+function bildLesung(t, jetzt) {
+    if (!t || typeof t !== "object") return null;
+    if (t.heilt) return { ruht: "die Welt heilt" };
+    const b = t.bild || null;
+    const sw = t.schwarz && t.schwarz.tot ? t.schwarz : null;
+    const herz = t.tot || (b && b.tot) || null;
+    const liste = Array.isArray(t.tausch) ? t.tausch : [];
+    const n = Math.max(0, ...liste.map((x) => x.nr || 0));
+    const letzt = n ? { nr: n, autor: liste.find((x) => x.nr === n).autor, dateien: liste.filter((x) => x.nr === n).map((x) => x.datei) } : null; // prettier-ignore
+    if (!herz && !sw) return { tot: null, beleg: jetzt };
+    if (sw) return { tot: sw.tot, beleg: sw.um, fall: sw.seit || sw.um, akt: sw.akt || null, tausch: sw.tausch || letzt, luma: sw.luma, schwarz: sw.schwarz };
+    return { tot: String(herz), beleg: jetzt, fall: Math.round((jetzt - 1000 * ((b && b.seitS) || 0)) / 60000) * 60000, akt: null, tausch: letzt };
+}
+// (rein) der Nerv: `v` der Zustand der letzten Lesungen, `l` die neue Lesung, `o` = { tuer, geraet } → { zustand, worte: [{ an, text, stoss }] }
+function bildLebt(v, l, o, B = BILD_NERV) {
+    const z0 = v || { folge: 0, beleg: null, fall: null, gemeldet: [], seit: null };
+    if (!l || l.ruht) return { zustand: z0, worte: [] };
+    const koord = `koordinator@${o.geraet}`;
+    if (!l.tot) {
+        const geheilt = z0.gemeldet.length ? [{ an: z0.gemeldet, text: `GEHEILT WELT :${o.tuer} — das Bild lebt wieder nach ${Math.round((l.beleg - z0.seit) / 1000)} s (Fall ${o.tuer}·${z0.fall}); die Wache meldete ${z0.gemeldet.join(", ")}`, stoss: false }] : []; // prettier-ignore
+        return { zustand: { folge: 0, beleg: null, fall: null, gemeldet: [], seit: null }, worte: geheilt };
+    }
+    if (l.beleg === z0.beleg) return { zustand: z0, worte: [] }; // derselbe Beleg ist keine zweite Lesung
+    const z = { ...z0, folge: z0.folge + 1, beleg: l.beleg, fall: l.fall, seit: z0.seit || l.fall || l.beleg };
+    if (z.folge < B.folge) return { zustand: z, worte: [] };
+    const taeter = [...new Set([l.akt && l.akt.autor, l.tausch && l.tausch.autor].filter(nervMacher))];
+    const an = [...taeter, koord].filter((x) => !z0.gemeldet.includes(x));
+    if (!an.length) return { zustand: z, worte: [] };
+    z.gemeldet = [...z0.gemeldet, ...an];
+    const sah = l.akt ? ` · zuerst gesehen am Ende von Akt ${l.akt.nr} (${l.akt.autor} · ${String(l.akt.was).slice(0, 60)})` : "";
+    const zurueck = l.tausch ? ` · der letzte Tausch: Akt ${l.tausch.nr} (${l.tausch.autor}) ${l.tausch.dateien.join(", ")} — zurück: \`tausch ${l.tausch.dateien.join(" ")} --zurueck\` (${l.tausch.autor})` : " · kein Tausch seit dem Laden der Seite"; // prettier-ignore
+    const text = `ROT WELT :${o.tuer} — DAS BILD IST TOT seit ${Math.round((l.beleg - z.seit) / 1000)} s, ${z.folge} Lesungen der Wache in Folge: ${String(l.tot).slice(0, 200)}${sah}${zurueck} (Fall ${o.tuer}·${z.fall}, einmal je Täter)`; // prettier-ignore
+    return { zustand: z, worte: [{ an, text, stoss: true }] };
+}
+// der Selbsttest am Fall der Radeon 8.12. 23:26:40 (Akt 3214 sah es, Akt 3211 licht6 tauschte): eine Lesung schweigt, die zweite mit neuem
+// Beleg feuert genau EIN Wort an licht6 und den Koordinator, dieselbe Lesung noch einmal nichts, die nächste nichts (einmal je Täter),
+// die lebende Welt sagt GEHEILT; reines Rauschen (lebt · ein schwarzes Bild · lebt) und eine heilende Welt feuern nie
+function bildNervSelbsttest(mutante = null) {
+    const f = [];
+    const o = { tuer: 4496, geraet: "MiguellD" };
+    const B = mutante === "eine" ? { folge: 1 } : BILD_NERV;
+    const tausch = [{ nr: 3211, autor: "licht6", datei: "welt-licht.js" }, { nr: 3211, autor: "licht6", datei: "stamm/dirigent-kern.js" }];
+    const akt = (um, tot) => ({ bild: { bilder: 9, rufe: 1880229, seitS: 0, tot: null }, tausch, schwarz: { tot: tot ? "das Bild ist schwarz bei 1880229 Zeichen-Rufen (Luma 0 auf 99 % der Mitte, 2 Bilder in Folge)" : null, luma: tot ? 0 : 41, schwarz: tot ? 99 : 3, um, akt: { nr: 3214, autor: "licht6", was: "bild" }, seit: tot ? 1000 : null } }); // prettier-ignore
+    const lauf = (reihe) => {
+        let z = null;
+        return reihe.map((t, i) => {
+            const r = bildLebt(z, bildLesung(t, 1000 + i * 15000), o, B);
+            z = r.zustand;
+            return r.worte;
+        });
+    };
+    const echt = lauf([akt(1000, true), akt(11000, true), akt(11000, true), akt(21000, true), akt(31000, false)]);
+    const n = echt.map((w) => w.length).join(" ");
+    if (n !== "0 1 0 0 1") f.push(`der Fall 3211: Worte je Lesung ${n}, Soll 0 1 0 0 1`);
+    const rot = echt[1][0];
+    if (rot && (!rot.stoss || rot.an.join(",") !== "licht6,koordinator@MiguellD" || !/tausch welt-licht\.js stamm\/dirigent-kern\.js --zurueck/.test(rot.text) || !/Akt 3214/.test(rot.text))) f.push(`das Wort trägt Täter, Griff und Akt nicht: ${JSON.stringify(rot)}`); // prettier-ignore
+    if (echt[4][0] && (echt[4][0].stoss || !/^GEHEILT/.test(echt[4][0].text))) f.push(`das Ende des Falls: ${JSON.stringify(echt[4][0])}`);
+    const rauschen = lauf([akt(1000, false), akt(11000, true), akt(21000, false), { heilt: { grund: "x", seitS: 3 } }, { heilt: { grund: "x", seitS: 18 } }, null, null]); // prettier-ignore
+    if (rauschen.some((w) => w.length)) f.push(`Rauschen feuerte: ${JSON.stringify(rauschen.flat())}`);
+    const herz = lauf([{ tot: null, bild: { tot: "kein neues Bild seit 21 s bei bereiter Welt", seitS: 21 }, tausch }, { bild: { tot: "kein neues Bild seit 36 s bei bereiter Welt", seitS: 36 }, tausch }]); // prettier-ignore
+    if (herz.map((w) => w.length).join(" ") !== "0 1") f.push(`der stehende Herzschlag: ${herz.map((w) => w.length).join(" ")}, Soll 0 1`);
+    return f;
+}
 // STEHT DIESER WÄCHTER AM MEISTER? Sein Raum hängt am Signal-Dienst des eigenen Geräts (dieselbe Regel wie stamm/netz-p2p.js `_werkRaumHier`)
 function werkMeister(broker) {
     const host = (/^wss?:\/\/([^:/]+)/.exec(broker || "") || [])[1] || "";
@@ -20658,6 +20755,31 @@ async function buchWache() {
         sag(`die Linie ohne Wache (${e.message}) — sie folgt dem Abgleich`);
     }
     setInterval(() => sende(true), WERK.erneuernMs);
+    // DER NERV DES BILDS (wache1, `bildLebt`): im Takt der Erneuerung EIN `/akt` der eigenen Tür — nur der sprechende Wächter, nie der
+    // abgelöste; das Wort reist mit den Worten des Geräts (`sendeWorte`), der Koordinator wacht an `wort --warte` nur bei Rot auf
+    let bildNerv = null, nervLaeuft = false; // prettier-ignore
+    const nervTakt = async () => {
+        if (!ort.bereit || ort.geht || ort.abloesung || nervLaeuft) return;
+        nervLaeuft = true;
+        try {
+            const t = await fetch(`http://127.0.0.1:${ort.tuer}/akt`, { signal: AbortSignal.timeout(5000) }).then((r) => r.json()).catch(() => null);
+            const geraet = WL().geraetHier();
+            const r = bildLebt(bildNerv, bildLesung(t, Date.now()), { tuer: ort.tuer, geraet });
+            bildNerv = r.zustand;
+            if (!r.worte.length) return;
+            const F = WL().wortLesen();
+            // derselbe Fall an denselben Empfänger steht schon im Protokoll (ein Vorgänger dieses Wächters sprach ihn): kein zweites Wort
+            const neu = r.worte.map((x) => ({ ...x, an: x.an.filter((a) => ![...F.worte.values()].some((w) => w.von === "andon" && w.text.slice(0, 7) === x.text.slice(0, 7) && w.text.includes((/Fall [^ ,)]+/.exec(x.text) || [""])[0]) && w.an.includes(a))) })).filter((x) => x.an.length); // prettier-ignore
+            const ws = neu.map((x) => ({ w: WL().wortNeu({ von: "andon", geraet, an: x.an, text: x.text, stoss: x.stoss }, Date.now()) })).filter((e) => e.w);
+            if (!ws.length) return;
+            WL().wortAnhaengen(ws);
+            for (const e of ws) sag(`NERV BILD → ${e.w.an.join(", ")}: ${e.w.text.slice(0, 200)}`);
+            sendeWorte();
+        } finally {
+            nervLaeuft = false;
+        }
+    };
+    setInterval(() => void nervTakt().catch((e) => sag(`Nerv des Bilds: ${e.message}`)), WERK.erneuernMs);
     sag(`wacht über ${baeume.size} regsame Bäume (pid ${process.pid})`);
     await new Promise(() => {});
 }
@@ -20693,6 +20815,14 @@ function werkWacheStarte(datei, broker) {
     fs.writeFileSync(WERK_ZEICHEN, JSON.stringify({ pid: kind.pid, broker, baum: path.basename(path.resolve(path.dirname(datei), "..")), code: werkBlob(fs.readFileSync(datei)), seit: Date.now() })); // prettier-ignore
     return kind;
 }
+// DER BAUM DER WACHE IST DER BAUM DER LINIE (wache1; Übergabe tuer8: die Wache pid 345452 lief seit 9.12. 00:11 aus AnazhRealm-bewohner,
+// einem Macher-Baum — `buch` startete sie aus dem Baum des RUFERS, `__filename`, und das Wecken fiel ohne Linie auf `root` zurück; ein
+// Macher-Baum trägt WIP und wechselt unter dem Wächter, werk11 5.12.: der Nachfolger starb binnen 1 s stumm): jeder Start nimmt den Baum
+// der Welt — die Linie im Wunden-Blatt (der Baum der Tür, `ort.linie`), sonst `git config werkbank.weltbaum` (die Folge schreibt ihn,
+// `erwachen` liest ihn) —, nie den des Rufers. Kennt das Gerät keinen, startet kein Wächter: ein lebender löst sich selbst ab (`abgleich`),
+// ein toter hebt `erwachen`. (rein) `kandidaten` Pfade in Rang-Folge, `da(p)` trägt p scripts/werkbank.cjs → der Pfad | null
+const wacheBaumWahl = (kandidaten, da) => kandidaten.filter((p) => typeof p === "string" && p.trim()).map((p) => path.resolve(p)).find((p) => da(p)) || null; // prettier-ignore
+const wacheBaum = (linie = null) => wacheBaumWahl([linie, (werkJson(WERK_WUNDEN) || {}).linie, gitRuf("config", "--get", "werkbank.weltbaum").stdout.trim()], (p) => fs.existsSync(path.join(p, "scripts", "werkbank.cjs"))); // prettier-ignore
 function werkWacheSichern(broker) {
     let alt = null;
     try {
@@ -20704,14 +20834,15 @@ function werkWacheSichern(broker) {
     } catch {
         /* kein lebender Wächter */
     }
-    const kind = werkWacheStarte(__filename, broker);
-    if (alt && require("./lib/baum-ende.cjs").lebtAls(alt))
-        try {
-            process.kill(alt.pid);
-        } catch {
-            /* schon fort */
-        }
-    return { pid: kind.pid, neu: true, abgeloest: alt };
+    // (wache1) kein Abschuss und kein Start aus dem Baum des Rufers: der Nachfolger kommt aus dem Baum der Linie, der alte liest sein
+    // Zeichen im nächsten Abgleich und geht, sobald er im Raum steht (`uebergib`, tuer5)
+    const baum = wacheBaum();
+    if (!baum) {
+        if (alt) return { pid: alt.pid, neu: false };
+        throw new Absage("buch: kein Wächter lebt, und das Gerät nennt keinen Baum der Linie (Wunden-Blatt ohne `linie`, `git config werkbank.weltbaum` leer) — `werkbank.cjs erwachen` hebt ihn aus dem Baum der Welt", { hilfe: "" }); // prettier-ignore
+    }
+    const kind = werkWacheStarte(path.join(baum, "scripts", "werkbank.cjs"), broker);
+    return { pid: kind.pid, neu: true, abgeloest: alt, baum: path.basename(baum) };
 }
 const werkVor = (um, jetzt) => (um ? (jetzt - um < 90e3 ? `vor ${Math.round((jetzt - um) / 1000)} s` : jetzt - um < 5400e3 ? `vor ${Math.round((jetzt - um) / 60e3)} min` : `vor ${((jetzt - um) / 3600e3).toFixed(1)} h`) : "—"); // prettier-ignore
 // DIE TABELLE DES HAUPTBUCHS (rein): Geräte mit ihren Arbeitern, dann Buch · wer · Gerät · zuletzt · Zug/Urteil, dann die Konflikte
@@ -20849,15 +20980,15 @@ function werkWacheWecken(linie) {
         if (z.code === WERK_CODE || z.pid === process.pid) return null;
         const L = gitKennung("origin/welt:scripts/werkbank.cjs");
         if (!/^[0-9a-f]{40}$/.test(L) || z.code === L) return null;
-        const traegt = (b) => gitRuf("hash-object", path.join(b, "scripts", "werkbank.cjs")).stdout.trim() === L;
-        const sauber = () => WERK_CODE === L && gitKennung("HEAD") === gitKennung("origin/welt") && !gitRuf("status", "--porcelain", "--untracked-files=no").stdout.trim(); // prettier-ignore
-        const von = linie && traegt(linie) ? path.resolve(linie) : sauber() ? root : null;
-        if (!von) return null;
+        // (wache1) nur der Baum der Linie (`wacheBaum`) — ein Macher-Baum, der eben sauber auf der Linie steht, wechselt im nächsten Zug
+        const von = wacheBaum(linie);
+        if (!von || gitRuf("hash-object", path.join(von, "scripts", "werkbank.cjs")).stdout.trim() !== L) return null;
         // (tuer5) kein Abschuss: der alte liest im nächsten Abgleich das Zeichen des neuen und geht erst, wenn dieser im Raum steht (`uebergib`)
         const kind = werkWacheStarte(path.join(von, "scripts", "werkbank.cjs"), z.broker || werkBroker());
         return { alt: z.pid, pid: kind.pid, baum: path.basename(von) };
     }
-    const baum = linie && fs.existsSync(path.join(linie, "scripts", "werkbank.cjs")) ? path.resolve(linie) : root;
+    const baum = wacheBaum(linie);
+    if (!baum) return null; // (wache1) ohne Baum der Linie weckt keine Antwort — `erwachen` hebt ihn aus dem Baum der Welt
     const kind = werkWacheStarte(path.join(baum, "scripts", "werkbank.cjs"), z.broker || werkBroker());
     return { tot: z.pid, pid: kind.pid, baum: path.basename(baum) };
 }
@@ -21204,7 +21335,7 @@ hauptLauf(async () => {
     if (cmd === "studio" && SELBST) return selbsttestEnde(studioSelbsttest(), "der Studio-Griff nimmt nur Namen unter worlds/ mit index.html (kein Pfad hinaus, kein leerer), sieht die geänderte, verschwundene und entstandene Datei, nie die gleiche, und fährt EINEN Zug erst nach 150 ms Ruhe; Sichten und Maß lesen sich, ROT außerhalb des Bands"); // prettier-ignore
     if (cmd === "studio") return hat("halter") ? studioHalter() : studioBefehl(a);
     // DAS HAUPTBUCH DER WERKSTATT (`buchBefehl`): die Tabelle aus der lebenden Welt; `--wache` ist der Wächter des Geräts
-    if (cmd === "buch" && SELBST) return selbsttestEnde([...raumUrteilSelbsttest(), ...geraetHierSelbsttest(), ...(geraetHierSelbsttest(true).length ? [] : ["Mutante (ein Slave ohne hier zeigt alle Kacheln) blieb grün — die Linse sieht das unbekannte Gerät nicht"]), ...werkStandSelbsttest(), ...["generation", "taub"].filter((m) => !werkStandSelbsttest(m).length).map((m) => `Mutante „${m}“ blieb grün — der Selbsttest der Übergabe sieht sie nicht`), ...(await werkOffenSelbsttest())], "der Stand eines älteren Wächters ersetzt den eines jüngeren nie, ein leerer Stand ohne Ende seiner Macher lässt den Nerv der Stetigkeit feuern; ein Slave ohne hier zeigt keine fremde Kachel, nur „Gerät unbekannt“, mit hier sein Gerät, der Meister alle; offen ist nur die ungelandete eigene Änderung (rebast auf FETCH_HEAD bei altem origin/welt: nur die eigene Datei; ein checkout über fremde Landungen: nichts; derselbe ungelandete Schnitt in zwei Bäumen: beide); der Wächter erkennt die Seite ohne Raum (Profil gelöscht, Wunsch ohne Sockel, dem Dienst unbekannt) als Wunde mit Neu-Beitritt, den ringenden Sockel als Wort ohne Eingriff, die haltende Seite als still; ein gelandeter Macher reist als „beendet · Kopf“, ein 10 min stiller als „still“, nie als Arbeiter, ein frischer Checkout nie als beendet"); // prettier-ignore
+    if (cmd === "buch" && SELBST) return selbsttestEnde([...bildNervSelbsttest(), ...(bildNervSelbsttest("eine").length ? [] : ["Mutante „eine Lesung genügt“ blieb grün — der Nerv des Bilds feuert am Rauschen"]), ...(wacheBaumWahl(["", null, "C:/linie"], (p) => /linie$/.test(p)) === path.resolve("C:/linie") && wacheBaumWahl([null, ""], () => true) === null ? [] : ["wacheBaumWahl: ohne Baum der Linie fiel die Wahl auf einen anderen"]), ...raumUrteilSelbsttest(), ...geraetHierSelbsttest(), ...(geraetHierSelbsttest(true).length ? [] : ["Mutante (ein Slave ohne hier zeigt alle Kacheln) blieb grün — die Linse sieht das unbekannte Gerät nicht"]), ...werkStandSelbsttest(), ...["generation", "taub"].filter((m) => !werkStandSelbsttest(m).length).map((m) => `Mutante „${m}“ blieb grün — der Selbsttest der Übergabe sieht sie nicht`), ...(await werkOffenSelbsttest())], "der Stand eines älteren Wächters ersetzt den eines jüngeren nie, ein leerer Stand ohne Ende seiner Macher lässt den Nerv der Stetigkeit feuern; ein Slave ohne hier zeigt keine fremde Kachel, nur „Gerät unbekannt“, mit hier sein Gerät, der Meister alle; offen ist nur die ungelandete eigene Änderung (rebast auf FETCH_HEAD bei altem origin/welt: nur die eigene Datei; ein checkout über fremde Landungen: nichts; derselbe ungelandete Schnitt in zwei Bäumen: beide); der Wächter erkennt die Seite ohne Raum (Profil gelöscht, Wunsch ohne Sockel, dem Dienst unbekannt) als Wunde mit Neu-Beitritt, den ringenden Sockel als Wort ohne Eingriff, die haltende Seite als still; ein gelandeter Macher reist als „beendet · Kopf“, ein 10 min stiller als „still“, nie als Arbeiter, ein frischer Checkout nie als beendet"); // prettier-ignore
     if (cmd === "buch") return hat("wache") ? buchWache() : buchBefehl();
     // DER BRIEF ALS GRIFF (scripts/lib/brief.cjs, brief1 5.12.): der stehende Teil eines Briefs aus den Quellen, die fünf Fächer leer
     if (cmd === "referenz") return require("./lib/referenz.cjs").referenzBefehl(argv.slice(1), { root, selbsttestEnde }); // die Quelle als Zeile, das Bild im Speicher des Geräts (fluss 34)
