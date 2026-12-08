@@ -9674,6 +9674,52 @@
         if (Math.abs(0.3 - augeStufe(T, 0.3, 0.02, 0, 0.5, 14, 0.85, false)) > 0.001) v.push("der Rest der Stufe ist nach 0,5 s nicht fort");
         return v;
     }
+    // DIE LEIB-ANTWORT IM SELBEN TAKT (praesenz3, Sprosse erleben.spieler.praesenz#1: Taste → erstes Bild mit Leib ≤ 50 ms). Band:
+    // Claypool & Claypool 2006 („On Latency and Player Actions in Online Games“): der Avatar in der eigenen Sicht ist die
+    // empfindlichste Klasse, Eingabe ≤ 50 ms — ein fester Sim-Schritt (1/60 s = 16,7 ms) ist ein Drittel davon, die Taste darf auf
+    // keine Schrittgrenze warten. Die Sim läuft der Wanduhr bis zu einem Schritt voraus; dieser vorausliegende Schritt trug die
+    // Eingabe seines Beginns. Ging der Leib in ihm zu Fuß am Boden (kein Sattel, kein Wasser, kein Verb, kein Rutsch, kein Stoß,
+    // kein Sprung), ist er eine Funktion von Lage, Tempo und Tafel davor und nimmt die geänderte Tafel des Takts neu.
+    // `msMax` die Toleranz der Uhr (Rundung des Akkumulators).
+    var LEIB_ANTWORT = Object.freeze({ msMax: 0.5 });
+    // → wahr, wenn der vorausliegende Schritt die Tafel des Takts neu nimmt: `vorher` die Tafel, die er trug, `jetzt` die des Takts
+    // (je [vor, quer, sprint, sprung, rutsch]), `frei` der Leib vor und nach ihm zu Fuß am Boden. Sprung und Rutsch sind Ereignisse
+    // mit Puffer (Coyote, Gleiten): sie warten auf ihren Schritt.
+    function leibSchrittNeu(vorher, jetzt, frei) {
+        if (!frei || !vorher || !jetzt || vorher[3] || vorher[4] || jetzt[3] || jetzt[4]) return false;
+        return vorher[0] !== jetzt[0] || vorher[1] !== jetzt[1] || !vorher[2] !== !jetzt[2];
+    }
+    // DER NERV DER ANTWORT (die Ratsche der Zelle): `neu` der Takt sah eine Tafel, die der vorausliegende freie Schritt nicht trug,
+    // `genommen` ein Schritt dieses Takts nahm sie, `vorausS` wie weit der letzte Schritt der Wanduhr voraus liegt (s, −Akkumulator).
+    // O(1) auf Werten, die der Akkumulator ohnehin rechnet. → null (still) oder { ms, schwelle } (so lange wartet die Taste)
+    function eingabeImSchritt(neu, genommen, vorausS, F) {
+        F = F || LEIB_ANTWORT;
+        if (!neu || genommen) return null;
+        var ms = 1000 * vorausS;
+        if (Number.isFinite(ms) && ms <= F.msMax) return null;
+        return { ms: Number.isFinite(ms) ? ms : NaN, schwelle: F.msMax };
+    }
+    // DER SELBSTTEST: die Taste kommt, während der Schritt im Stand 9 ms voraus liegt; wartet sie auf die Grenze (der alte Weg),
+    // feuert der Nerv mit 9 ms; nimmt der Schritt sie neu, schweigt er; liegt kein Schritt voraus, schweigt er; Anfahrt, Halt und
+    // Sprint nimmt der freie Schritt neu, Sprung, Luft und dieselbe Tafel nie. → [] oder die Verstöße
+    function leibAntwortSelbsttest() {
+        var v = [],
+            u = eingabeImSchritt(true, false, 0.009),
+            steh = [0, 0, false, false, false],
+            geh = [1, 0, false, false, false];
+        if (!u || Math.abs(u.ms - 9) > 1e-6) v.push("der Nerv schweigt, wenn die Taste 9 ms auf die Schrittgrenze wartet");
+        if (eingabeImSchritt(true, true, 0.009)) v.push("der Nerv feuert, obwohl der Schritt die Taste neu nahm");
+        if (eingabeImSchritt(true, false, 0)) v.push("der Nerv feuert ohne vorausliegenden Schritt");
+        if (eingabeImSchritt(false, false, 0.009)) v.push("der Nerv feuert ohne neue Tafel");
+        if (!eingabeImSchritt(true, false, NaN)) v.push("der Nerv schweigt bei einem Akkumulator ohne Zahl");
+        if (!leibSchrittNeu(steh, geh, true)) v.push("die Anfahrt aus dem Stand wartet");
+        if (!leibSchrittNeu(geh, steh, true)) v.push("der Halt wartet");
+        if (!leibSchrittNeu(geh, [1, 0, true, false, false], true)) v.push("der Sprint wartet");
+        if (leibSchrittNeu(steh, steh, true)) v.push("dieselbe Tafel nimmt den Schritt neu");
+        if (leibSchrittNeu(steh, [1, 0, false, true, false], true)) v.push("der Sprung nimmt den Schritt neu");
+        if (leibSchrittNeu(steh, geh, false)) v.push("der Leib in der Luft nimmt den Schritt neu");
+        return v;
+    }
     // (leib1: der Zwilling des Nervs `leibStetig` — kein Leser im Stamm mehr; er bleibt, bis die Linie keinen Leser trägt, der ihn
     // liest: der Kern-Tausch hält jeden Pflicht-Schlüssel eines lebenden Lesers, und fällt im nächsten Kern-Kopf)
     // → { m, schritt, vielfach, sprung }: der Versatz (dx, dz) in dt Sekunden bei Tempo v gegen den Schritt des Bilds
@@ -17550,6 +17596,12 @@
         kameraImFels: kameraImFels,
         augeStufe: augeStufe,
         leibAmBodenSelbsttest: leibAmBodenSelbsttest,
+        // praesenz3 — DIE LEIB-ANTWORT IM SELBEN TAKT: der freie Schritt nimmt die Tafel neu, der Nerv der wartenden Taste (Leser:
+        // _loopFixedStep, Körper-Studio)
+        LEIB_ANTWORT: LEIB_ANTWORT,
+        leibSchrittNeu: leibSchrittNeu,
+        eingabeImSchritt: eingabeImSchritt,
+        leibAntwortSelbsttest: leibAntwortSelbsttest,
         leibAufholen: leibAufholen,
         leibZeugenTempo: leibZeugenTempo,
         leibZug: leibZug,

@@ -2091,6 +2091,7 @@ class AnazhRealm_dirigent_takt {
             } else {
                 st._fixedSimPos.copy(mesh.position);
                 st._fixedPrevPos = null; // Teleport → kein Interpolations-Schweif über den Sprung
+                st._freierSchritt = null; // … und kein Schritt, der an der Lage vor dem Sprung neu nähme
             }
         }
         // prev = die Sim-Position VOR DEM LETZTEN SCHRITT (Fiedler: das Bild liegt zwischen den zwei jüngsten Zuständen, um den
@@ -2102,6 +2103,41 @@ class AnazhRealm_dirigent_takt {
         // lag das Bild um zwei Schritte zurück, ohne Schritt sprang es auf den Zustand; der gezeichnete Wagen lief je Bild
         // 0,56–2,3-mal so weit, wie die Physik ihn trug (Spielgang, Null-Renderer, p95 der Abweichung).
         if (!st._fixedPrevPos) st._fixedPrevPos = mesh.position.clone();
+        // DIE LEIB-ANTWORT IM SELBEN TAKT (praesenz3, koerper `leibSchrittNeu` · `eingabeImSchritt`; Claypool & Claypool 2006: Eingabe
+        // ≤ 50 ms): die Sim läuft bis zu einem Schritt voraus, und der vorausliegende Schritt trug die Tafel seines Beginns — jede Taste
+        // wartete bis 16,7 ms auf die nächste Schrittgrenze (OMEN, Markt Debaunert, Taste bis 1 cm im Bild Third p95 66,9 ms, `warten`
+        // 35–48 ms: erst das zweite Bild). Ging der Leib im letzten Schritt zu Fuß am Boden (`_freierSchritt`, unten), ist der Schritt
+        // eine Funktion von Lage, Tempo, Ausdauer und Tafel davor: er nimmt die geänderte Tafel dieses Takts neu — Anfahrt, Halt,
+        // Richtung, Sprint — und nur der Leib-Teil (Tafel, Plan, Kontakt-Löser) läuft noch einmal; Geräte, Verkehr, Tiere und Körper
+        // der Welt liefen ihren Schritt und laufen ihn nie zweimal. Spur, Lockstep und der Fahrer tragen die Eingabe je Schritt (der
+        // Schritt n sieht, was vor ihm ankam): dort wartet sie auf die Grenze, wie ihr Gesetz es will.
+        const KL = AnazhRealm._leibTakt();
+        const R = st._freierSchritt;
+        const T = st.verbTafel;
+        const p2p = st.p2p;
+        const jeSchritt =
+            !!this._spur || !!this._fahrer || !!(p2p && p2p.enabled && p2p.connected && p2p.lockstep !== false);
+        let neu = false;
+        const pl0 = st.player;
+        if (R && !jeSchritt && !(pl0 && pl0.mountedArch != null) && !st.leibVerb && st.cameraMode !== "frei") {
+            this._verbTafelSammeln(); // die Tafel dieses Takts (der nächste Schritt sammelt dieselbe)
+            neu = KL.leibSchrittNeu(R.tafel, [T.vor, T.quer, T.sprint, T.sprung, T.rutsch], true);
+        }
+        let genommen = false;
+        if (neu) {
+            mesh.position.copy(st._fixedPrevPos);
+            st.playerVel.setValue(R.vx, R.vy, R.vz);
+            st._fieldVy = R.fvy;
+            if (st.player && Number.isFinite(R.ausdauer)) st.player.stamina = R.ausdauer;
+            this._loopPlayerMovement(R.t, FIXED_DT);
+            this._loopPhysicsSync(FIXED_DT, R.t);
+            if (st._replayRec && st._replayRec.frames.length) {
+                st._replayRec.frames.pop(); // die Aufnahme trägt den Schritt mit der Tafel, die er nun trug
+                this._replayCaptureFrame(FIXED_DT);
+            }
+            R.tafel = [T.vor, T.quer, T.sprint, T.sprung, T.rutsch];
+            genommen = true;
+        }
         // den Akkumulator füllen — der Takt ist an der Wurzel gedeckelt (`TAKT_DECKEL_S` in startEternalLoop, kein Spiral-of-Death)
         st._fixedAccumulator = (st._fixedAccumulator || 0) + realDt;
         // DIE SIM-UHR BEGINNT AUF DER SPIEL-ZEIT (w28-welt-uhr): bis hier auf dem rAF-Stempel des ersten Takts — die Uhr jedes Schritts
@@ -2111,11 +2147,40 @@ class AnazhRealm_dirigent_takt {
         while (st._fixedAccumulator > 0 && steps < AnazhRealm.FIXED_MAX_STEPS) {
             st._fixedPrevPos.copy(mesh.position);
             st._stossImSchritt = false; // der Stoß gehört seinem Schritt (`_stossEreignis` setzt ihn)
+            // DER FREIE SCHRITT (oben): was ihn neu nehmen lässt — Tempo, Ausdauer und Luft davor, seine Tafel und seine Uhr
+            const v0 = st.playerVel;
+            const pl = st.player;
+            const vor = {
+                vx: v0.x(),
+                vy: v0.y(),
+                vz: v0.z(),
+                fvy: st._fieldVy || 0,
+                ausdauer: pl ? pl.stamina : NaN,
+                t: simTime,
+            };
+            const luft0 = st.isInAir === true || !!st.isJumping;
             this._stepFixedSim(simTime, FIXED_DT);
+            const frei =
+                !luft0 &&
+                st.isInAir !== true &&
+                !st.isJumping &&
+                !(pl && pl.mountedArch !== null && pl.mountedArch !== undefined) &&
+                !st.playerUnderwater &&
+                !st.leibVerb &&
+                !st._parkourSlide &&
+                !st.leibStoss &&
+                st.cameraMode !== "frei";
+            st._freierSchritt = frei
+                ? Object.assign(vor, { tafel: [T.vor, T.quer, T.sprint, T.sprung, T.rutsch] })
+                : null;
             st._fixedAccumulator -= FIXED_DT;
             simTime += FIXED_DT;
             steps++;
         }
+        // DER NERV DER ANTWORT: sah der Takt eine neue Tafel und nahm sie kein Schritt, wartet die Taste auf die Grenze
+        const U = KL.eingabeImSchritt(neu, genommen, -st._fixedAccumulator);
+        if (U)
+            this._bruchMelden(`LEIB: die Taste des Spielers wartet auf die Schrittgrenze, koerper eingabeImSchritt (Schwelle ${U.schwelle} ms) · Täter: stamm/dirigent-takt.js _loopFixedStep (praesenz3)`); // prettier-ignore
         // bei hartem Cap den Rest-Akkumulator verwerfen (Zeit fallen lassen statt einholen → kein Spiral)
         if (steps >= AnazhRealm.FIXED_MAX_STEPS && st._fixedAccumulator > 0) st._fixedAccumulator = 0;
         st._fixedSimTime = simTime;
