@@ -2,26 +2,29 @@
  "leiter": "mensch.menge.dichte",
  "sprosse": 3,
  "sha": "572269f81b7595b7309a39d8df88f6b469ddaf3d",
- "datum": "2026-12-08T07:21:35.906Z",
+ "datum": "2026-12-08T07:34:58.517Z",
  "soll": "v(ρ) ± 15 % der Weidmann-Kurve, 0,5–4 P/m²",
  "geraete": [
   {
    "geraet": "GTX 1060",
    "richter": {
-    "wert": "ROT mensch.menge.dichte S3: v_rho_abw_pct 34.05 (≤ 15) · v_rho_weidmann_kurve_min 0.57 (≥ 0.5) · v_rho_weidmann_kurve_max 0.57 (≤ 4) · am Ort 594043044 · das Soll des Buchs reißt: v_rho_abw_pct 34.05 % (≤ 15)",
+    "wert": "ROT mensch.menge.dichte S3: v_rho_abw_pct 28.54 (≤ 15) · v_rho_weidmann_kurve_min 0.72 (≥ 0.5) · v_rho_weidmann_kurve_max 0.72 (≤ 4) · am Ort 594043044 · das Soll des Buchs reißt: v_rho_abw_pct 28.54 % (≤ 15)",
     "urteil": "ROT"
    },
    "preis": {
-    "bild_p95_ms": 27.73,
-    "bild_max_ms": 136.53,
-    "bilder": 2659,
-    "sekunden": 60,
-    "vram_mb": 298.9,
-    "heap_mb": 1495.6,
+    "fehlt": "das Fenster brach: Akt 900274 folge · lesen",
     "fenster": {
-     "sauber": true
-    },
-    "quelle": "passiv: der Bild-Zeit-Ring der Welt (60 s, kein Akt, kein Tausch, kein Neu-Laden im Fenster), VRAM und Heap ohne GC — EIN Lese-Akt"
+     "bild_p95_ms": 32.88,
+     "bild_max_ms": 566.6,
+     "bilder": 2336,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900274 folge · lesen"
+     ],
+     "vram_mb": 305.8,
+     "heap_mb": 1458.7
+    }
    }
   },
   {
@@ -31,27 +34,29 @@
     "urteil": "ROT"
    },
    "preis": {
-    "fehlt": "das Fenster brach: Akt 900104 folge · lesen · Akt 900098 folge · lesen",
+    "fehlt": "Welt steht nicht (offen: chunks 6, spielZeit 5854 s)",
     "fenster": {
-     "bild_p95_ms": 28.23,
-     "bild_max_ms": 94.91,
-     "bilder": 3090,
+     "bild_p95_ms": 32.9,
+     "bild_max_ms": 529.85,
+     "bilder": 2661,
      "sekunden": 60,
      "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: chunks 6, spielZeit 5854 s)",
      "brach": [
-      "Akt 900104 folge · lesen",
-      "Akt 900098 folge · lesen"
+      "Welt steht nicht (offen: chunks 6, spielZeit 5854 s)",
+      "Akt 900195 folge · lesen",
+      "Akt 900189 folge · lesen"
      ],
-     "vram_mb": 271.3,
-     "heap_mb": 714
+     "vram_mb": 271,
+     "heap_mb": 743.3
     }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.menge.dichte.3.572269f8-gtx-a2884085-h06.json",
-   "mensch.menge.dichte.3.572269f8-radeon-8577169f-h00.json"
+   "mensch.menge.dichte.3.572269f8-gtx-a2884085-h12.json",
+   "mensch.menge.dichte.3.572269f8-radeon-8577169f-h03.json"
   ],
   "koepfe": [
    "572269f81b7595b7309a39d8df88f6b469ddaf3d"
@@ -73,11 +78,11 @@
     "ort": "594043044"
    },
    "v_rho_weidmann_kurve_max": {
-    "wert": 0.6,
-    "ort": "2124744580"
+    "wert": 0.72,
+    "ort": "594043044"
    }
   },
-  "akten": 392,
+  "akten": 395,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

@@ -2,7 +2,7 @@
  "leiter": "mensch.kopplung.kreislauf",
  "sprosse": 1,
  "sha": "572269f81b7595b7309a39d8df88f6b469ddaf3d",
- "datum": "2026-12-08T07:20:04.415Z",
+ "datum": "2026-12-08T07:34:58.517Z",
  "soll": "20 Personen: Mahl bis Feld ≥ 90 %",
  "geraete": [
   {
@@ -12,22 +12,25 @@
     "urteil": "ROT"
    },
    "preis": {
-    "bild_p95_ms": 27.73,
-    "bild_max_ms": 136.53,
-    "bilder": 2659,
-    "sekunden": 60,
-    "vram_mb": 298.9,
-    "heap_mb": 1495.6,
+    "fehlt": "das Fenster brach: Akt 900274 folge · lesen",
     "fenster": {
-     "sauber": true
-    },
-    "quelle": "passiv: der Bild-Zeit-Ring der Welt (60 s, kein Akt, kein Tausch, kein Neu-Laden im Fenster), VRAM und Heap ohne GC — EIN Lese-Akt"
+     "bild_p95_ms": 32.88,
+     "bild_max_ms": 566.6,
+     "bilder": 2336,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900274 folge · lesen"
+     ],
+     "vram_mb": 305.8,
+     "heap_mb": 1458.7
+    }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.kopplung.kreislauf.1.572269f8-gtx-a2884085-h06.json"
+   "mensch.kopplung.kreislauf.1.572269f8-gtx-a2884085-h12.json"
   ],
   "koepfe": [
    "572269f81b7595b7309a39d8df88f6b469ddaf3d"
@@ -46,7 +49,7 @@
     "ort": "594043044"
    }
   },
-  "akten": 741,
+  "akten": 744,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

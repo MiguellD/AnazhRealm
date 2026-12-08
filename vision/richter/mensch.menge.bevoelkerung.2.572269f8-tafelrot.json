@@ -2,7 +2,7 @@
  "leiter": "mensch.menge.bevoelkerung",
  "sprosse": 2,
  "sha": "572269f81b7595b7309a39d8df88f6b469ddaf3d",
- "datum": "2026-12-08T07:21:35.906Z",
+ "datum": "2026-12-08T07:34:58.517Z",
  "soll": "20 Stichproben-Personen ± 2 m angetroffen",
  "geraete": [
   {
@@ -27,11 +27,34 @@
      "heap_mb": 714
     }
    }
+  },
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.menge.bevoelkerung S2: stichproben_personen_abw_m 97.25 (≤ 2) · am Ort 594043044 · das Soll des Buchs reißt: stichproben_personen_abw_m 97.25 Erd-m (≤ 2)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "das Fenster brach: Akt 900274 folge · lesen",
+    "fenster": {
+     "bild_p95_ms": 32.88,
+     "bild_max_ms": 566.6,
+     "bilder": 2336,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900274 folge · lesen"
+     ],
+     "vram_mb": 305.8,
+     "heap_mb": 1458.7
+    }
+   }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.menge.bevoelkerung.2.572269f8-radeon-8577169f-h00.json"
+   "mensch.menge.bevoelkerung.2.572269f8-radeon-8577169f-h00.json",
+   "mensch.menge.bevoelkerung.2.572269f8-gtx-a2884085-h12.json"
   ],
   "koepfe": [
    "572269f81b7595b7309a39d8df88f6b469ddaf3d"
@@ -51,7 +74,7 @@
     "ort": "1496180800"
    }
   },
-  "akten": 726,
+  "akten": 729,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
