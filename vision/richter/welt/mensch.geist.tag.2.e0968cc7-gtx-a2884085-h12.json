@@ -1,0 +1,59 @@
+{
+ "leiter": "mensch.geist.tag",
+ "sprosse": 2,
+ "sha": "e0968cc7dbeb314b05ac177732243c1c32c6e370",
+ "gelandet": true,
+ "datum": "2026-12-08T17:19:36.436Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "594043044",
+  "saat": "anazh-realm-seed",
+  "stunde": "12:04",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "akte_stunde_atus_profil_pct": 79.64
+  },
+  "soll": [
+   {
+    "wort": "akte_stunde_atus_profil_pct",
+    "richtung": "≤",
+    "soll": 20,
+    "einheit": "%"
+   }
+  ],
+  "richter": "1280b0e21930",
+  "wort": "AnazhRealm.SPROSSE_RICHTER",
+  "wo": "594043044",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "stunde": 12,
+  "orte": 1,
+  "zeile": "ROT mensch.geist.tag S2: akte_stunde_atus_profil_pct 79.64 (≤ 20) · am Ort 594043044 · das Soll des Buchs reißt: akte_stunde_atus_profil_pct 79.64 % (≤ 20)",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: karten 45, spielZeit 56313 s)",
+  "fenster": {
+   "bild_p95_ms": 129.93,
+   "bild_max_ms": 1220.66,
+   "bilder": 888,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: karten 45, spielZeit 56313 s)",
+   "brach": [
+    "Welt steht nicht (offen: karten 45, spielZeit 56313 s)",
+    "Akt 982 schnee8 · reise",
+    "Akt 900012 patina6 · lesen",
+    "Akt 980 schnee8 · tausch stamm/stoff-karte.js",
+    "Akt 900008 schnee8 · lesen"
+   ],
+   "vram_mb": 544.4,
+   "heap_mb": 2262.7
+  }
+ }
+}
