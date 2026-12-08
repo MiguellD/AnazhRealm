@@ -1,0 +1,68 @@
+{
+ "leiter": "mensch.menge.dichte",
+ "sprosse": 3,
+ "sha": "9d6b34597b860a0757a3a4c403e7f1b10348c54d",
+ "datum": "2026-12-08T03:51:48.693Z",
+ "soll": "v(ρ) ± 15 % der Weidmann-Kurve, 0,5–4 P/m²",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.menge.dichte S3: v_rho_abw_pct 15.34 (≤ 15) · v_rho_weidmann_kurve_min 0.57 (≥ 0.5) · v_rho_weidmann_kurve_max 0.57 (≤ 4) · am Ort 594043044 · das Soll des Buchs reißt: v_rho_abw_pct 15.34 % (≤ 15)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: foundry 1, spielZeit 8333 s)",
+    "fenster": {
+     "bild_p95_ms": 99.97,
+     "bild_max_ms": 27130.55,
+     "bilder": 657,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: foundry 1, spielZeit 8333 s)",
+     "brach": [
+      "Welt steht nicht (offen: foundry 1, spielZeit 8333 s)",
+      "der Ring trägt nur 58.7 s (der Ring ist voll)",
+      "Akt 900700 folge · lesen",
+      "Akt 900699 folge · lesen",
+      "Akt 843 folge · tausch"
+     ],
+     "vram_mb": 297.4,
+     "heap_mb": 1115
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.menge.dichte.3.9d6b3459-gtx-a2884085-h18.json"
+  ],
+  "koepfe": [
+   "9d6b34597b860a0757a3a4c403e7f1b10348c54d"
+  ],
+  "richter": "349aa96cf422",
+  "orte": [
+   "2124744580",
+   "4014218534",
+   "594043044"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "v_rho_abw_pct": {
+    "wert": 23.7,
+    "ort": "4014218534"
+   },
+   "v_rho_weidmann_kurve_min": {
+    "wert": 0.57,
+    "ort": "594043044"
+   },
+   "v_rho_weidmann_kurve_max": {
+    "wert": 0.6,
+    "ort": "2124744580"
+   }
+  },
+  "akten": 348,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}
