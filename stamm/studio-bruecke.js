@@ -1847,6 +1847,11 @@ class AnazhRealm_studio_bruecke {
         // das nächste Bild der Bühne bindet es nach dem Gesetz von jetzt (`_buehneFaden`; studio13 7.12.: jeder Tausch lud das Studio kalt)
         _buehneKette: "_buehneFaden",
         _buehneFaden: "_buehneFaden",
+        // das Auge der Nacht (bild-kosten `_nachtAuge`; nacht5 8.12.: der Tausch lud das Studio kalt): sein Faden wohnt in dieser Naht
+        // (er trägt auch den Rücktausch) und setzt NUR das Auge in der stehenden Post-Kette neu — Pass, Ziele, Kuppel und Uniformen
+        // erbt er (`_nachtAugeFaden`; nacht6 8.12.: der Neubau von Kette und Kuppel ließ die 4851 tote Ziele lesen, Akt 792)
+        _nachtAuge: "_nachtAugeFaden",
+        _nachtAugeFaden: "_nachtAugeFaden",
         // die Erst-Zeichnung am Renderer der Welt (bild-kosten `_erstZeichnungEinbau`, ein Abschluss an `_renderObjectDirect`): ihr
         // Faden nimmt den Leib von r184 zurück und legt sie neu, Stand und Warteschlange bleiben (studio16 7.12.: Akt 698 rollte zurück).
         // Er trägt NUR die Erst-Zeichnung: ein Tausch, der einen anderen Eingriff von `_configureRenderer` ändert, erweitert ihn
@@ -2278,6 +2283,67 @@ class AnazhRealm_studio_bruecke {
             n++;
         }
         return n + this._himmelSatzFaden();
+    }
+    // DER FADEN DES AUGES DER NACHT (nacht6 8.12.; er wohnt in der NAHT wie `_kuppelFaden`, damit er auch den Rücktausch trägt): ein
+    // neues Gesetz des Auges (bild-kosten `_nachtAuge`) zieht in den EINEN Knoten, der es in der STEHENDEN Post-Kette trägt — die
+    // Summe `gesehen = combined + nurBeiStaerke(auge, nightFactor)` (`_ensurePostProcessing`): ihr Auge baut neu aus `combined` nach
+    // dem Gesetz, das jetzt gilt (hin wie zurück), alles andere ERBT: Pass, Ziele, TRAA, Bloom, Kuppel, Uniform-Objekte (die Uniform
+    // der Nacht `_nachtAugeU` bleibt dasselbe Objekt, ihr Schreiber schreibt weiter). Neu kompiliert nur das Ausgabe-Quad. Bis hier
+    // (nacht5, Akt 792 an der 4851) baute der Faden Post-Kette und Kuppel NEU und gab die alten frei: die Welt las danach tote
+    // Ziele, das Bild stand schwarz, und der Rücktausch heilte nicht. Die Stoffe der Erscheinung (Umkehr `vor`: Mond-Scheibe,
+    // Tor, Flamme, Aura) behalten das Auge ihres Baus — ihr nächster Bau liest das jetzige; beim Namen in der Zeile. Band: Unreal
+    // Engine Live Coding — Render Targets, Uniform Buffer und Post-Process-Volumes überleben als dieselben Objekte, nur der Code
+    // des geänderten Knotens wechselt. → die Zeile der Antwort
+    _nachtAugeFaden() {
+        const st = this.state;
+        const [pp, u] = [st.postProcessing, st.postProcessingUniforms];
+        const rest = "Stoffe der Erscheinung (Mond-Scheibe, Tor, Flamme, Aura) behalten das Auge ihres Baus";
+        if (!pp || !u) return `keine Post-Kette (die nächste baut nach dem Gesetz von jetzt) · ${rest}`;
+        const N = u.nightFactor;
+        const wurzeln = [pp.outputNode, ...Object.values(u.ausgabe || {})].filter((n) => n && n.isNode === true);
+        // die Summe, deren zweiter Summand der Ruf der Stufe mit der Stärke `nightFactor` ist — der EINE Ort des Auges (je Knoten
+        // seine id: ein Knoten reist als Hülle von TSL und roh, wie in der Zerleg-Linse `ketteKante`)
+        // … und durch die Hülle der Absicht (r184: jeder Ruf einer `Fn` und jeder Operator kommt als `toVarIntent()`, ein VarNode um
+        // den Knoten) bis zum Kern: der Ruf der Stufe ist ein ShaderCallNodeInternal mit den Eingängen [stufe, staerke]
+        const kern = (x) => {
+            for (let i = 0; x && i < 8 && (x.isVarNode === true || x.isContextNode === true) && x.node; i++) x = x.node;
+            return x;
+        };
+        const nId = kern(N).id;
+        const treffer = new Map();
+        const gesehen = new Set();
+        const stapel = [...wurzeln];
+        while (stapel.length) {
+            const n = stapel.pop();
+            if (!n || gesehen.has(n.id)) continue;
+            gesehen.add(n.id);
+            const b = n.isOperatorNode === true && n.op === "+" ? kern(n.bNode) : null;
+            const s =
+                b && b.isShaderCallNodeInternal === true && Array.isArray(b.rawInputs) ? kern(b.rawInputs[1]) : null;
+            if (s && s.id === nId) treffer.set(n.id, [n, b]);
+            for (const key of Object.getOwnPropertyNames(n)) {
+                if (key[0] === "_") continue;
+                const v = n[key];
+                if (v && v.isNode === true) stapel.push(v);
+                else if (Array.isArray(v)) for (const x of v) if (x && x.isNode === true) stapel.push(x);
+            }
+        }
+        // fail-closed: ohne genau EINEN Ort bleibt die Kette, wie sie steht — der Bruch beim Namen
+        if (treffer.size !== 1)
+            throw new Error(
+                `DAS AUGE DER NACHT: die stehende Post-Kette trägt ${treffer.size} Summen des Auges (combined + nurBeiStaerke(auge, nightFactor)) statt einer — die Kette bleibt`
+            );
+        const [[g, ruf]] = treffer.values();
+        const alt = ruf.rawInputs[0];
+        ruf.rawInputs[0] = this._nachtAuge(g.aNode);
+        if (!ruf.rawInputs[0] || ruf.rawInputs[0].isNode !== true) {
+            ruf.rawInputs[0] = alt;
+            throw new Error("DAS AUGE DER NACHT: das Gesetz von jetzt gibt keinen Knoten — die Kette bleibt");
+        }
+        // die Graph-Schlüssel rechnen neu (die Wurzel trägt die Version, wie die Zerleg-Linse), das Ausgabe-Quad baut sein Programm
+        for (const w of wurzeln) w.needsUpdate = true;
+        pp.needsUpdate = true;
+        return `Auge der Post-Kette neu (1 Knoten in ${gesehen.size}, Pass, Ziele, Kuppel und Uniformen geerbt) · ${rest}`;
     }
     // DER FADEN DES WURFS (takt 34, 7.12.; er wohnt in der NAHT wie `_kuppelFaden`, damit er auch den Rücktausch trägt): ein neues
     // Gesetz des Wurfs des Feuers (bild-schatten `_lichtWurf`) stellt den STEHENDEN Wurf (`_lichtWurfK`) auf das Gesetz von jetzt.

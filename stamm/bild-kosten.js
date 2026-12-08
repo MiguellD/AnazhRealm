@@ -3054,11 +3054,13 @@ fn zensus(@builtin(global_invocation_id) g: vec3<u32>) {
             )
                 .div(T.float(Math.log(NA.zapfenCd / NA.staebchenCd)))
                 .clamp(0, 1);
-            // … und am BILD (w28-glut-nacht): ein Pixel, das die Belichtung der Nacht über Mittelgrau hebt, sieht das Auge mit
-            // den Zapfen — der Anteil blendet von `bildZapfen[0]` bis `bildZapfen[1]` (Leuchtdichte × Belichtung) aus. Die
-            // Skala der Leuchtdichte allein legt die Zapfen-Schwelle auf das 29-Fache von Bild-Weiß: der Feuerschein stand rosa
-            const hell = T.smoothstep(NA.bildZapfen[0], NA.bildZapfen[1], lin(l).mul(T.toneMappingExposure));
-            return T.float(1).sub(zapfen).mul(nacht).mul(T.float(1).sub(hell));
+            // NUR AUS DER LEUCHTDICHTE DER SZENE (nacht5 8.12.; CIE 191:2010, Kirk & O'Brien 2011 „Perceptually Based Tone Mapping
+            // for Low-Light Conditions“: der Anteil der Stäbchen folgt der Netzhaut, nie dem belichteten Pixel). Bis hier blendete
+            // ein zweiter Term (`bildZapfen`, w28-glut-nacht) jedes Pixel, das die Blende der Nacht über Mittelgrau hob, zum
+            // Zapfen-Sehen: der Boden 20 m vor der Laterne (≈ 0,003 cd/m², tief skotopisch) stand unter k ≈ 43 000 in VOLLER Farbe —
+            // ein flaches Orange über den ganzen Platz (Studio bild, nacht4-k0). Die Quellen selbst (Flamme 15 000 cd/m², Glut,
+            // Fenster) liegen über `zapfenCd` oder gehen über die Umkehr (`vor`): ihnen nimmt das Auge nichts.
+            return T.float(1).sub(zapfen).mul(nacht);
         };
         // DAS GRAU DER STÄBCHEN IST SKOTOPISCH (w28-glut-nacht; CIE 191:2010: L_mes = m·L_p + (1 − m)·L_s): die Stäbchen sehen
         // Rot-Orange kaum (V′, Gipfel 507 nm) — ihr Grau ist die skotopische Leuchtdichte der Farbe (`NACHT_AUGE.skotopisch`),
@@ -3127,8 +3129,8 @@ fn zensus(@builtin(global_invocation_id) g: vec3<u32>) {
     // Quelle); die EINE Stelle des Zurücknehmens das Ende der Post-Kette (÷ k, die Tonkurve des Renderers belichtet). `k` IST die
     // Belichtung des Renderers (EIN Schreiber, `_dayNightApplyBelichtung`) — kein zweiter Wert. Wer das Ziel als Strahldichte
     // zurückliest (Spiegel-Pass, Rückstrahl), teilt durch das k, mit dem es geschrieben wurde; die Geschichte der zeitlichen
-    // Auflösung rechnet beim Wechsel um (`_zeitAufloesung`). Schwellen der Post-Kette (Streulicht, Godrays, Flimmer-Dämpfung,
-    // `NACHT_AUGE.bildZapfen`) stehen damit im BELICHTETEN Raum.
+    // Auflösung rechnet beim Wechsel um (`_zeitAufloesung`). Schwellen der Post-Kette (Streulicht, Godrays, Flimmer-Dämpfung)
+    // stehen damit im BELICHTETEN Raum; das Auge der Nacht urteilt in L (÷ k, `_nachtAuge`).
     _vorBelichtung() {
         const T = THREE.TSL;
         return (
@@ -4630,8 +4632,6 @@ AnazhRealm._atmoKern = function () {
 // der CIE 191:2010 — unter `staebchenCd` sieht das Auge ohne Farbe (Stäbchen), über `zapfenCd` voll (Zapfen); eine
 // Leuchtdichte der Welt (Albedo/π · Bestrahlung) mal die EINE Skala (`__weltLicht.EINHEIT_LX`) ist cd/m² — bis
 // licht-eine-skala trug die Nacht dafür eine eigene Eichung (1,16 lx je Einheit).
-// `bildZapfen`: die Helligkeit am Bild (Leuchtdichte × Belichtung), von der an bis zu der das Auge ganz mit den Zapfen
-// sieht — Mittelgrau (die Eichung der Belichtung, Lehre 21) bis Weiß.
 // `skotopisch`: die Gewichte der skotopischen Leuchtdichte für lineares sRGB — die Zeile V′ = −0,702·X + 1,039·Y + 0,433·Z
 // (Pattanaik et al. 1998, auch Jensen et al. 2000 „Night Rendering") durch die sRGB→XYZ-Matrix (D65): R −0,0603 · G 0,5437 ·
 // B 0,3599; das Rot steht auf 0 (eine Erregung ist nie negativ).
@@ -4642,7 +4642,6 @@ AnazhRealm._atmoKern = function () {
 AnazhRealm.NACHT_AUGE = Object.freeze({
     staebchenCd: 0.005,
     zapfenCd: 5,
-    bildZapfen: Object.freeze([0.18, 1]),
     skotopisch: Object.freeze([0, 0.5437, 0.3599]),
     staebchenStaerke: 1.22,
     umkehrSchritte: 3,
