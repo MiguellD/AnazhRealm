@@ -1,0 +1,104 @@
+{
+ "leiter": "erleben.bild.kamera",
+ "sprosse": 1,
+ "sha": "a5754514c92ed078e511025f667015c98d8744b9",
+ "gelandet": true,
+ "datum": "2026-12-08T06:50:16.631Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "128,-26",
+  "saat": "anazh-realm-seed",
+  "stunde": "11:58",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "standbilder": 20,
+   "unscharfe standbilder": 0,
+   "standbilder mit anderem licht": 7,
+   "luecke menschen %": 92.45,
+   "luecke wagen %": 0,
+   "luecke haeuser %": 26.36,
+   "luecke baeume %": 11.18,
+   "luecke wasser %": 45.45,
+   "luecke ware %": 0
+  },
+  "soll": [
+   {
+    "wort": "standbilder",
+    "richtung": "≥",
+    "soll": 20
+   },
+   {
+    "wort": "unscharfe standbilder",
+    "richtung": "≤",
+    "soll": 0
+   },
+   {
+    "wort": "standbilder mit anderem licht",
+    "richtung": "≤",
+    "soll": 0
+   },
+   {
+    "wort": "luecke menschen %",
+    "richtung": "≤",
+    "soll": 2
+   },
+   {
+    "wort": "luecke wagen %",
+    "richtung": "≤",
+    "soll": 2
+   },
+   {
+    "wort": "luecke haeuser %",
+    "richtung": "≤",
+    "soll": 2
+   },
+   {
+    "wort": "luecke baeume %",
+    "richtung": "≤",
+    "soll": 2
+   },
+   {
+    "wort": "luecke wasser %",
+    "richtung": "≤",
+    "soll": 2
+   },
+   {
+    "wort": "luecke ware %",
+    "richtung": "≤",
+    "soll": 2
+   }
+  ],
+  "richter": "07faede0ea84",
+  "wort": "plan/worte.json",
+  "wo": "128,-26",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "welt",
+  "stunde": 9,
+  "orte": 1,
+  "zeile": "ROT erleben.bild.kamera S1: standbilder 20 (≥ 20) · unscharfe standbilder 0 (≤ 0) · standbilder mit anderem licht 7 (≤ 0) · luecke menschen % 92.45 (≤ 2) · luecke wagen % 0 (≤ 2) · luecke haeuser % 26.36 (≤ 2) · luecke baeume % 11.18 (≤ 2) · luecke wasser % 45.45 (≤ 2) · luecke ware % 0 (≤ 2) · am Ort 128,-26 · das Soll des Buchs reißt: luecke menschen % 92.45 undefined (≤ 2) · das Soll des Buchs reißt: luecke haeuser % 26.36 undefined (≤ 2) · das Soll des Buchs reißt: luecke baeume % 11.18 undefined (≤ 2) · das Soll des Buchs reißt: luecke wasser % 45.45 undefined (≤ 2) · das Soll des Buchs reißt: standbilder mit anderem licht 7 undefined (≤ 0) · Akt 2382 werk32",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: chunks 4, spielZeit 3593 s)",
+  "fenster": {
+   "bild_p95_ms": 41.9,
+   "bild_max_ms": 1497.48,
+   "bilder": 2554,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: chunks 4, spielZeit 3593 s)",
+   "brach": [
+    "Welt steht nicht (offen: chunks 4, spielZeit 3593 s)",
+    "Akt 2382 werk32 · bild",
+    "Akt 900698 folge · lesen"
+   ],
+   "vram_mb": 262.2,
+   "heap_mb": 857.6
+  }
+ }
+}
