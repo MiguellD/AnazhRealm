@@ -218,7 +218,99 @@ function verkuendung(autor, kopf, d, geraete) {
 // schrieb (das Bild), gepackt in Stücken; keine Claude-Sitzung am fremden Gerät. Band: Unreal Multi-User Editing (Concert: EINE Sitzung
 // auf einem Server, jeder Client tritt bei, Transaktionen reisen über den Server); RFC 6455 trägt jede Länge, der Dienst deckelt
 // `data` auf 65 536 Zeichen → ein Stück ≤ RAUM_RUF.stueckZ
-const RAUM_RUF = Object.freeze({ stueckZ: 48000, quittungMs: 15000, dateiMax: 12 * 1024 * 1024, wege: Object.freeze(["/akt", "/status", "/bild", "/schau", "/tausch", "/schirm", "/lesen"]) }); // prettier-ignore
+// `evalNamen` (tuer1 8.12.): ein `/eval` reist nur unter einem dieser Namen und OHNE Code — der Wächter dort baut den Code selbst
+// (`blick-spieler`: der Frame des Spielers, werkbank.cjs BLICK_SPIELER); ein fremder Code läuft nie an einer fremden Welt
+const RAUM_RUF = Object.freeze({ stueckZ: 48000, quittungMs: 15000, dateiMax: 12 * 1024 * 1024, wege: Object.freeze(["/akt", "/status", "/bild", "/schau", "/tausch", "/schirm", "/lesen", "/eval"]), evalNamen: Object.freeze(["blick-spieler"]) }); // prettier-ignore
+const rufReist = (weg, last) => RAUM_RUF.wege.includes(weg) && (weg !== "/eval" || RAUM_RUF.evalNamen.includes(last && last.name));
+// DER TAUSCH REIST ALS ÄNDERUNG (tuer1 8.12.; Schöpfer: „das es für den macher so ist als obs auf der radeon wäre, nicht träger ist“):
+// die Tür dort trägt die Blobs der Linie schon (ihre Folge zieht sie) — über den Raum geht je Datei nur die Kennung der Basis, die
+// Kennung des Ergebnisses und die Hunks dazwischen; der Wächter dort setzt den Text aus seinem Blob zusammen und prüft die Kennung des
+// Ergebnisses, ehe die Tür ihn sieht. Fehlt ihm die Basis, sagt er es beim Namen und der Rufer schickt den ganzen Text (Bazel Remote
+// Execution: FindMissingBlobs, dann nur das Fehlende). Band: Tridgell & Mackerras 1996 (rsync, tech report Tab. 1): 24 MB tar
+// 1.99.10 → 2.0.0, übertragen 2,26 MB (9,4 %) bei Blöcken von 500 B — hier: die Änderung ≤ 10 % des Texts
+const blobKennung = (text) => { const b = Buffer.from(text, "utf8"); return crypto.createHash("sha1").update(`blob ${b.length}\0`).update(b).digest("hex"); }; // prettier-ignore
+// (rein) Geduld-Diff (Bram Cohen, patience diff): gemeinsamer Anfang und Schluss, dann die Zeilen, die in beiden Mitten genau einmal
+// stehen, als Anker in steigender Folge (längste steigende Teilfolge) — dazwischen rekursiv; ohne Anker ist die Mitte EIN Hunk.
+// → Hunks [[ab, n, [zeilen]]]: ab der Zeile `ab` (0-basiert in der Basis) fallen `n` Zeilen, `zeilen` stehen an ihrer Stelle
+function hunksAus(basis, neu) {
+    const a = String(basis).split("\n");
+    const b = String(neu).split("\n");
+    const h = [];
+    const geh = (a0, a1, b0, b1, tiefe) => {
+        while (a0 < a1 && b0 < b1 && a[a0] === b[b0]) a0++, b0++;
+        while (a0 < a1 && b0 < b1 && a[a1 - 1] === b[b1 - 1]) a1--, b1--;
+        if (a0 === a1 && b0 === b1) return;
+        if (a0 === a1 || b0 === b1 || tiefe > 64) return void h.push([a0, a1 - a0, b.slice(b0, b1)]);
+        const zaehl = (x, v0, v1) => { const m = new Map(); for (let i = v0; i < v1; i++) { const e = m.get(x[i]); m.set(x[i], e ? [e[0] + 1, e[1]] : [1, i]); } return m; }; // prettier-ignore
+        const ma = zaehl(a, a0, a1);
+        const mb = zaehl(b, b0, b1);
+        const paare = [];
+        for (const [z, [n, i]] of ma) { const o = mb.get(z); if (n === 1 && o && o[0] === 1) paare.push([i, o[1]]); } // prettier-ignore
+        if (!paare.length) return void h.push([a0, a1 - a0, b.slice(b0, b1)]);
+        paare.sort((x, y) => x[1] - y[1]);
+        // längste steigende Teilfolge in `ab` (Geduld-Sortierung mit Rückzeigern)
+        const stapel = [];
+        const zurueck = new Array(paare.length);
+        for (let k = 0; k < paare.length; k++) {
+            let lo = 0, hi = stapel.length; // prettier-ignore
+            while (lo < hi) { const m = (lo + hi) >> 1; if (paare[stapel[m]][0] < paare[k][0]) lo = m + 1; else hi = m; } // prettier-ignore
+            zurueck[k] = lo ? stapel[lo - 1] : -1;
+            stapel[lo] = k;
+        }
+        const anker = [];
+        for (let k = stapel[stapel.length - 1]; k >= 0; k = zurueck[k]) anker.unshift(paare[k]);
+        let pa = a0, pb = b0; // prettier-ignore
+        for (const [i, j] of anker) geh(pa, i, pb, j, tiefe + 1), (pa = i + 1), (pb = j + 1);
+        geh(pa, a1, pb, b1, tiefe + 1);
+    };
+    geh(0, a.length, 0, b.length, 0);
+    return h.sort((x, y) => x[0] - y[0]);
+}
+// (rein) die Hunks auf die Basis → der Text
+function hunksAnwenden(basis, hunks) {
+    const a = String(basis).split("\n");
+    const aus = [];
+    let p = 0;
+    for (const [ab, n, z] of hunks) {
+        if (!(Number.isInteger(ab) && Number.isInteger(n) && ab >= p && n >= 0 && ab + n <= a.length && Array.isArray(z))) throw new Error(`Hunk ${ab}+${n} passt nicht auf die Basis (${a.length} Zeilen, ab ${p})`); // prettier-ignore
+        for (let i = p; i < ab; i++) aus.push(a[i]);
+        for (const x of z) aus.push(String(x));
+        p = ab + n;
+    }
+    for (let i = p; i < a.length; i++) aus.push(a[i]);
+    return aus.join("\n");
+}
+// (rein bis auf `basisVon`) die Texte eines Tauschs → { texte (nur, was ganz reisen muss), aenderung: { d: { basis, blob, hunks } } };
+// `basisVon(d)` → der Text, den die Linie trägt, oder null (neue Datei: sie reist ganz); die Änderung reist nur, wenn sie kleiner ist
+function tauschAenderung(texte, basisVon) {
+    const ganz = {};
+    const aenderung = {};
+    for (const [d, t] of Object.entries(texte || {})) {
+        const basis = basisVon(d);
+        const hunks = typeof basis === "string" ? hunksAus(basis, t) : null;
+        if (hunks && hunksAnwenden(basis, hunks) === t && JSON.stringify(hunks).length < t.length / 2) aenderung[d] = { basis: blobKennung(basis), blob: blobKennung(t), hunks }; // prettier-ignore
+        else ganz[d] = t;
+    }
+    return { texte: ganz, aenderung };
+}
+// (rein bis auf `blobLesen`) am Wächter: die Änderungen → die ganzen Texte, jede Kennung geprüft; `fehlt` nennt die Basen, die er nicht trägt
+function tauschZusammen(last, blobLesen) {
+    const texte = { ...(last.texte || {}) };
+    const fehlt = [];
+    for (const [d, x] of Object.entries(last.aenderung || {})) {
+        const basis = blobLesen(String(x.basis));
+        if (typeof basis !== "string" || blobKennung(basis) !== x.basis) {
+            fehlt.push(d);
+            continue;
+        }
+        const t = hunksAnwenden(basis, x.hunks);
+        if (blobKennung(t) !== x.blob) throw new Error(`${d}: das Ergebnis trägt ${blobKennung(t).slice(0, 10)} statt ${String(x.blob).slice(0, 10)} — die Hunks passen nicht`); // prettier-ignore
+        texte[d] = t;
+    }
+    const aus = { ...last, texte };
+    delete aus.aenderung;
+    return { last: aus, fehlt };
+}
 // die Namen der Geräte (dieselbe Tafel wie scripts/lib/brief.cjs GERAET_NAME): der Rufer nennt „omen“, „gtx“, „radeon“ oder den Rechnernamen
 const GERAETE = Object.freeze({ MiguellD: "Radeon", "LAPTOP-4BN3RL0L": "OMEN", "DESKTOP-23QVBVH": "GTX" });
 // (rein) `--geraet <name>` → der Rechnername, oder null für DIESES Gerät; ein unbekannter Name wirft beim Namen
@@ -250,15 +342,32 @@ const rufDatei = (o) => { const d = o && (typeof o.datei === "string" ? o.datei 
 // DER RUFER (`werkbankRuf` mit `--geraet`, scripts/lib/welt-boot.cjs): tritt dem Raum bei, findet den Wächter, schickt den Ruf, wartet auf
 // die Quittung (RAUM_RUF.quittungMs — sonst lebt dort kein Wächter, beim Namen) und dann ohne Frist auf die Antwort; geht der Wächter
 // fort, fällt der Ruf beim Namen. Die mitgereiste Datei liegt danach am Gerät des Rufers (`ablage`), `datei` nennt sie
-function raumRuf({ broker, host, weg, nutzlast, autor, baum, ablage }) {
-    if (!RAUM_RUF.wege.includes(weg)) return Promise.reject(new Error(`--geraet ${host}: der Griff ${weg} reist nicht über den Raum (nur ${RAUM_RUF.wege.join(" ")})`)); // prettier-ignore
+// `basisVon(d)` (tuer1): der Text der Linie je Datei — ein `/tausch` mit Texten reist dann als Änderung (`tauschAenderung`); sagt der
+// Wächter, ihm fehle eine Basis (`basisFehlt`), geht derselbe Ruf EINMAL mit den ganzen Texten dieser Dateien
+async function raumRuf(r) {
+    const { host, weg, nutzlast, basisVon } = r;
+    const ganz = weg === "/tausch" && nutzlast && nutzlast.texte && basisVon ? tauschAenderung(nutzlast.texte, basisVon) : null;
+    if (!ganz || !Object.keys(ganz.aenderung).length) return raumRufEinmal(r);
+    // die Änderung reist EINGEHÜLLT (`raum`): ein Wächter älteren Codes reicht die Hülle an seine Tür, die sie ohne Ziel abweist
+    // (`ohneZiel`, nie ein halber Tausch) — dann reisen die Texte ganz, wie bei der fehlenden Basis
+    const o = await raumRufEinmal({ ...r, nutzlast: { raum: { ...nutzlast, texte: ganz.texte, aenderung: ganz.aenderung } } });
+    const fehlt = o && Array.isArray(o.basisFehlt) && o.basisFehlt.length ? `dem Wächter fehlt die Basis von ${o.basisFehlt.join(", ")} (seine Folge zog die Linie noch nicht)` : o && o.ohneZiel ? "der Wächter dort trägt die Änderung noch nicht (älterer Code)" : null; // prettier-ignore
+    if (!fehlt) return Object.assign(o, { raum: { aenderung: Object.keys(ganz.aenderung).length, ganz: Object.keys(ganz.texte).length } }); // prettier-ignore
+    console.error(`FERN · ${host}: ${fehlt} — die Texte reisen ganz`);
+    return raumRufEinmal(r);
+}
+function raumRufEinmal({ broker, host, weg, nutzlast, autor, baum, ablage }) {
+    if (!rufReist(weg, nutzlast)) return Promise.reject(new Error(`--geraet ${host}: der Griff ${weg}${weg === "/eval" ? ` „${(nutzlast && nutzlast.name) || ""}“` : ""} reist nicht über den Raum (nur ${RAUM_RUF.wege.join(" ")}; /eval nur als ${RAUM_RUF.evalNamen.join(", ")})`)); // prettier-ignore
     const id = crypto.randomBytes(6).toString("hex");
     const ich = `ruf-${geraetHier().slice(0, 20)}-${process.pid}-${id.slice(0, 4)}`;
-    const ziel = nutzlast && typeof nutzlast.datei === "string" ? nutzlast.datei : null; // der Ort am Gerät des RUFERS — die fremde Tür wählt ihren
-    const last = ziel ? { ...nutzlast, datei: undefined } : nutzlast || {};
+    // der Ort am Gerät des RUFERS — die fremde Tür wählt ihren; am `/tausch` ist `datei` das BUCH (tuer1: bis hier fiel es hier heraus,
+    // die Tür dort sagte „der Tausch trägt weder kern noch datei“ — kein Tausch eines Buchs beim Namen reiste je über den Raum)
+    const ziel = weg !== "/tausch" && nutzlast && typeof nutzlast.datei === "string" ? nutzlast.datei : null;
+    // ein `/eval` reist ohne Code: der Wächter dort baut ihn unter dem Namen (RAUM_RUF.evalNamen)
+    const last = { ...(nutzlast || {}), ...(ziel ? { datei: undefined } : {}), ...(weg === "/eval" ? { code: undefined } : {}) };
     return new Promise((ja, nein) => {
         const ws = new WebSocket(broker);
-        let wache = null, quittiert = false, korb = {}, frist = null; // prettier-ignore
+        let wache = null, quittiert = false, korb = {}, frist = null, hin = null; // prettier-ignore
         const ende = (fehler, wert) => {
             clearTimeout(frist);
             try {
@@ -279,9 +388,12 @@ function raumRuf({ broker, host, weg, nutzlast, autor, baum, ablage }) {
             if (m.type === "welcome" && Array.isArray(m.peers)) {
                 wache = wacheVon(host, m.peers);
                 if (!wache) return ende(new Error(`--geraet ${host}: kein Wächter dieses Geräts im Raum am ${broker} (Teilnehmer: ${m.peers.filter((p) => String(p).startsWith("wache-")).join(", ") || "keine Wächter"})`)); // prettier-ignore
+                // ALLE STÜCKE (tuer1): der Wächter sammelt sie (`rufSammeln`) — bis hier fiel jeder Ruf über ein Stück beim Namen, also
+                // jeder Tausch eines Buchs über ≈ 150 kB (stamm/siedlung-bewohner.js 712 kB); die Antwort reiste schon in Stücken
                 const teile = rufPacken({ weg, last, autor, baum });
-                if (teile.length > 1) return ende(new Error(`--geraet ${host}: der Ruf ${weg} ist größer als ein Stück (${RAUM_RUF.stueckZ} Zeichen)`)); // prettier-ignore
-                return ws.send(JSON.stringify({ type: "subworld-net", worldId: "werkstatt", an: wache, data: JSON.stringify({ type: "werk-ruf", pv: 1, id, von: geraetHier(), ...teile[0] }) })); // prettier-ignore
+                hin = { stuecke: teile.length, zeichen: teile.reduce((n, t) => n + t.z.length, 0) }; // was über den Raum ging (die FERN-Zeile nennt es)
+                for (const t of teile) ws.send(JSON.stringify({ type: "subworld-net", worldId: "werkstatt", an: wache, data: JSON.stringify({ type: "werk-ruf", pv: 1, id, von: geraetHier(), ...t }) })); // prettier-ignore
+                return;
             }
             if (m.type === "peer-leave" && m.peerId === wache) return ende(new Error(`--geraet ${host}: der Wächter ${wache} verließ den Raum mitten im Ruf ${weg}`)); // prettier-ignore
             if (m.type !== "subworld-net" || m.peerId !== wache || typeof m.data !== "string") return;
@@ -309,8 +421,10 @@ function raumRuf({ broker, host, weg, nutzlast, autor, baum, ablage }) {
                 if (typeof o.datei === "string") o.datei = aus;
                 else if (o.ergebnis && typeof o.ergebnis.datei === "string") o.ergebnis.datei = aus;
                 o.fernDatei = { dort: w.datei.name, hier: aus, bytes: w.datei.bytes };
+                // der Beleg des Bilds (`<bild>.abnahme.json`, werkbank.cjs `bildBeleg`) liegt neben ihm — so trägt `lande` ein Bild der fernen Tür
+                if (w.beleg && typeof w.beleg.b64 === "string" && /\.png$/i.test(aus)) fs.writeFileSync(aus.replace(/\.png$/i, "") + ".abnahme.json", Buffer.from(w.beleg.b64, "base64")); // prettier-ignore
             }
-            o.fern = { geraet: host, wache, quittiert, ms: w.ms };
+            o.fern = { geraet: host, wache, quittiert, ms: w.ms, hin, her: korb.n || 1 };
             return ende(null, o);
         });
     });
@@ -325,6 +439,9 @@ function rufAntwort(o, fehler, ms) {
             const st = fs.statSync(d);
             if (st.size <= RAUM_RUF.dateiMax) w.datei = { name: d, bytes: st.size, b64: fs.readFileSync(d).toString("base64") };
             else w.o.fernDateiZuGross = `${d}: ${st.size} B über ${RAUM_RUF.dateiMax} B — sie bleibt am Gerät`;
+            // (tuer1) der Beleg eines Bilds reist mit ihm: bis hier lag `<bild>.abnahme.json` nur am Gerät der Tür, `lande` sah kein fernes Bild
+            const beleg = /\.png$/i.test(d) ? d.replace(/\.png$/i, "") + ".abnahme.json" : null;
+            if (w.datei && beleg && fs.existsSync(beleg)) w.beleg = { b64: fs.readFileSync(beleg).toString("base64") };
         } catch {
             /* der Akt nannte eine Datei, die nicht da ist: die Antwort reist ohne sie */
         }
@@ -333,7 +450,8 @@ function rufAntwort(o, fehler, ms) {
 
 // DER WÄCHTER BEDIENT DEN RUF (`buchWache`, und der Selbsttest am echten Dienst): `koerbe` Map id → Korb, `s` das Stück, `von` der Rufer,
 // `tuerRuf(weg, last, { autor, baum })` die eigene Tür, `zurueck(daten)` sendet an den Rufer → die Zeile fürs Log, oder null (Stück fehlt noch)
-async function rufBedienen(koerbe, s, von, tuerRuf, zurueck) {
+// `blobLesen(kennung)` → der Text des Blobs am Gerät des Wächters oder null: ein Tausch, der als Änderung reist, wird hier ganz
+async function rufBedienen(koerbe, s, von, tuerRuf, zurueck, blobLesen = () => null) {
     const k = koerbe.get(s.id) || koerbe.set(s.id, {}).get(s.id);
     let r;
     try {
@@ -349,10 +467,11 @@ async function rufBedienen(koerbe, s, von, tuerRuf, zurueck) {
     const t0 = Date.now();
     const autor = String(r.autor || "fern").replace(/[^\w.-]/g, "").slice(0, 40) || "fern";
     let o = null, fehler = null; // prettier-ignore
-    if (!RAUM_RUF.wege.includes(r.weg)) fehler = `der Griff ${r.weg} reist nicht über den Raum`;
+    if (!rufReist(r.weg, r.last)) fehler = `der Griff ${r.weg} reist nicht über den Raum`;
     else
         try {
-            o = await tuerRuf(r.weg, r.last || {}, { autor, baum: `${String(r.baum || "?").slice(0, 30)}@${String(s.von || "?").slice(0, 20)}` });
+            const z = r.last && r.last.raum && r.last.raum.aenderung ? tauschZusammen(r.last.raum, blobLesen) : { last: r.last || {}, fehlt: [] }; // prettier-ignore
+            o = z.fehlt.length ? { basisFehlt: z.fehlt } : await tuerRuf(r.weg, z.last, { autor, baum: `${String(r.baum || "?").slice(0, 30)}@${String(s.von || "?").slice(0, 20)}` }); // prettier-ignore
         } catch (e) {
             fehler = `die Tür an ${geraetHier()}: ${e.message}`;
         }
@@ -365,6 +484,19 @@ async function rufBedienen(koerbe, s, von, tuerRuf, zurueck) {
 // Frist; ein Griff außerhalb der Liste (`/eval`) reist nie
 async function raumRufSelbsttest() {
     const f = [];
+    // die Hunks (rein): 200 zufällige Änderungen (Zeilen fallen, kommen, tauschen, Anfang und Ende) setzen sich genau wieder zusammen
+    for (let k = 0; k < 200; k++) {
+        const a = Array.from({ length: 5 + (k % 40) }, (_, i) => (i % 7 === 3 ? "}" : `z${(i * 7919 + k) % 97}`));
+        const b = a.slice();
+        for (let n = 0; n < 1 + (k % 5); n++) {
+            const p = (k * 31 + n * 17) % (b.length + 1);
+            if (n % 3 === 0) b.splice(p, 1);
+            else if (n % 3 === 1) b.splice(p, 0, `neu${k}-${n}`, "}");
+            else b[p % b.length] = `anders${n}`;
+        }
+        const [A, B] = [a.join("\n") + (k % 2 ? "\n" : ""), b.join("\n")];
+        if (hunksAnwenden(A, hunksAus(A, B)) !== B) f.push(`Hunks ${k}: der Text setzt sich nicht wieder zusammen`);
+    }
     const port = 45000 + (process.pid % 2000);
     process.env.ANAZH_SIGNALING_PORT = String(port);
     const S = require(path.join(__dirname, "..", "..", "signaling-server.js"));
@@ -373,6 +505,7 @@ async function raumRufSelbsttest() {
     const bild = path.join(tmp, "bild-1.png");
     const bytes = crypto.randomBytes(1300000);
     fs.writeFileSync(bild, bytes);
+    fs.writeFileSync(path.join(tmp, "bild-1.abnahme.json"), '{"beleg":1}');
     const W = new WebSocket(broker);
     const koerbe = new Map();
     const gerufen = [];
@@ -383,17 +516,50 @@ async function raumRufSelbsttest() {
             const m = JSON.parse(String(ev.data));
             if (m.type !== "subworld-net") return;
             const s = JSON.parse(m.data);
-            if (s.type === "werk-ruf") rufBedienen(koerbe, s, m.peerId, async (weg, last, wer) => (gerufen.push([weg, last, wer]), { datei: bild, ms: 7 }), (d) => W.send(JSON.stringify({ type: "subworld-net", worldId: "werkstatt", an: m.peerId, data: JSON.stringify({ type: "werk-antwort", pv: 1, id: s.id, ...d }) }))); // prettier-ignore
+            if (s.type === "werk-ruf") rufBedienen(koerbe, s, m.peerId, async (weg, last, wer) => (gerufen.push([weg, last, wer]), weg === "/tausch" ? { ms: 3 } : { datei: bild, ms: 7 }), (d) => W.send(JSON.stringify({ type: "subworld-net", worldId: "werkstatt", an: m.peerId, data: JSON.stringify({ type: "werk-antwort", pv: 1, id: s.id, ...d }) })), (k) => blobs.get(k) || null); // prettier-ignore
         });
+        // die Linie am Gerät des Wächters: ein Buch von ≈ 600 kB, dessen Blob er trägt (der Zufall macht es unpackbar klein)
+        const zeilen = Array.from({ length: 9000 }, (_, i) => `const z${i} = "${crypto.randomBytes(24).toString("base64")}";`);
+        const basis = zeilen.join("\n") + "\n";
+        const blobs = new Map([[blobKennung(basis), basis]]);
+        const neu = [...zeilen.slice(0, 40), "// neu", ...zeilen.slice(41, 8000), "const k = 1;", ...zeilen.slice(8000)].join("\n") + "\n";
         await new Promise((ja) => setTimeout(ja, 150));
         const o = await raumRuf({ broker, host: "TESTGERAET", weg: "/bild", nutzlast: { px: 1 }, autor: "netz1", baum: "AnazhRealm-diaet", ablage: tmp }); // prettier-ignore
         const hier = o.fernDatei && o.fernDatei.hier;
         if (!hier || !fs.readFileSync(hier).equals(bytes) || o.datei !== hier || o.ms !== 7 || !o.fern.quittiert) f.push(`das Bild kam nicht ganz über den Raum: ${JSON.stringify({ ...o, fern: o.fern })}`); // prettier-ignore
+        const belegHier = hier ? hier.replace(/\.png$/i, "") + ".abnahme.json" : "";
+        if (!belegHier || !fs.existsSync(belegHier) || fs.readFileSync(belegHier, "utf8") !== '{"beleg":1}') f.push("der Beleg des Bilds (`.abnahme.json`) blieb an der fernen Tür — `lande` sähe das Bild nicht"); // prettier-ignore
         if (!gerufen.length || gerufen[0][0] !== "/bild" || gerufen[0][1].px !== 1 || gerufen[0][2].autor !== "netz1" || !/^AnazhRealm-diaet@/.test(gerufen[0][2].baum)) f.push(`die Tür dort hörte den Rufer nicht beim Namen: ${JSON.stringify(gerufen)}`); // prettier-ignore
         const ohne = await raumRuf({ broker, host: "KEINGERAET", weg: "/akt", nutzlast: {}, autor: "netz1", baum: "x", ablage: tmp }).then(() => "kam an", (e) => e.message); // prettier-ignore
         if (!/kein Wächter dieses Geräts im Raum/.test(ohne)) f.push(`ein Gerät ohne Wächter: ${ohne}`);
         const ev = await raumRuf({ broker, host: "TESTGERAET", weg: "/eval", nutzlast: {}, autor: "netz1", baum: "x", ablage: tmp }).then(() => "kam an", (e) => e.message); // prettier-ignore
         if (!/reist nicht über den Raum/.test(ev) || gerufen.length !== 1) f.push(`ein /eval reiste: ${ev}`);
+        // der Blick reist unter seinem Namen und OHNE Code — der Wächter baut ihn
+        await raumRuf({ broker, host: "TESTGERAET", weg: "/eval", nutzlast: { name: "blick-spieler", code: "fremder Code", gier: 1 }, autor: "tuer1", baum: "x", ablage: tmp }); // prettier-ignore
+        const bl = gerufen[gerufen.length - 1];
+        if (!bl || bl[0] !== "/eval" || bl[1].code !== undefined || bl[1].gier !== 1) f.push(`der Blick reiste nicht ohne Code: ${JSON.stringify(bl && bl[1])}`);
+        // der Tausch eines großen Buchs reist als Änderung in mehreren Stücken nie — in EINEM, die Tür dort sieht den ganzen Text
+        const ganzStuecke = rufPacken({ texte: { "stamm/a.js": neu } }).length;
+        const vor = gerufen.length;
+        const ta = await raumRuf({ broker, host: "TESTGERAET", weg: "/tausch", nutzlast: { datei: "stamm/a.js", texte: { "stamm/a.js": neu } }, autor: "tuer1", baum: "x", ablage: tmp, basisVon: () => basis }); // prettier-ignore
+        const tt = gerufen[vor];
+        if (!tt || !tt[1].texte || tt[1].texte["stamm/a.js"] !== neu || tt[1].aenderung || tt[1].raum || !ta.raum || ta.raum.aenderung !== 1) f.push(`der Tausch als Änderung kam nicht ganz an (${tt ? typeof tt[1].texte["stamm/a.js"] : "kein Ruf"})`); // prettier-ignore
+        const ae = tauschAenderung({ "stamm/a.js": neu }, () => basis);
+        const anteil = JSON.stringify(ae.aenderung).length / neu.length;
+        if (ganzStuecke < 2 || anteil > 0.1) f.push(`die Änderung trägt ${(100 * anteil).toFixed(1)} % des Texts (Band ≤ 10 %, rsync 1996) bei ${ganzStuecke} Stücken ganz`); // prettier-ignore
+        // fehlt dem Wächter die Basis, reist derselbe Tausch ganz (in Stücken) — die Tür sieht denselben Text
+        const vor2 = gerufen.length;
+        await raumRuf({ broker, host: "TESTGERAET", weg: "/tausch", nutzlast: { datei: "stamm/a.js", texte: { "stamm/a.js": neu } }, autor: "tuer1", baum: "x", ablage: tmp, basisVon: () => basis + "anders" }); // prettier-ignore
+        if (gerufen.length !== vor2 + 1 || gerufen[vor2][1].texte["stamm/a.js"] !== neu || gerufen[vor2][1].datei !== "stamm/a.js" || tt[1].datei !== "stamm/a.js") f.push("ohne Basis am Wächter kam der ganze Text nicht an, oder das Buch (`datei`) fiel unterwegs"); // prettier-ignore
+        // Mutante: ein Hunk, der nicht passt, fällt beim Namen am Wächter, nie still
+        const falsch = { aenderung: { "stamm/a.js": { ...ae.aenderung["stamm/a.js"], hunks: [[0, 0, ["x"]]] } } };
+        let wurf = "";
+        try {
+            tauschZusammen(falsch, (k) => blobs.get(k) || null);
+        } catch (e) {
+            wurf = e.message;
+        }
+        if (!/passen nicht/.test(wurf)) f.push("Mutante (falscher Hunk) blieb still");
     } catch (e) {
         f.push(`der Raum-Ruf am echten Dienst warf: ${e.message}`);
     } finally {
@@ -549,4 +715,4 @@ function wortSelbsttest() {
     return f;
 }
 
-module.exports = { RAUM_RUF, GERAETE, geraetAufloesen, wacheVon, rufPacken, rufSammeln, rufDatei, raumRuf, rufAntwort, rufBedienen, raumRufSelbsttest, halterVon, halterZeile, GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, wortTaub, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer }; // prettier-ignore
+module.exports = { RAUM_RUF, rufReist, blobKennung, hunksAus, hunksAnwenden, tauschAenderung, tauschZusammen, GERAETE, geraetAufloesen, wacheVon, rufPacken, rufSammeln, rufDatei, raumRuf, rufAntwort, rufBedienen, raumRufSelbsttest, halterVon, halterZeile, GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, wortTaub, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer }; // prettier-ignore

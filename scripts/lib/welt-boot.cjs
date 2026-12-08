@@ -2486,22 +2486,78 @@ function antwortLesen(o) {
 }
 // DIE FREMDE TÜR (netz1, scripts/lib/wort.cjs `raumRuf`): `--geraet <name>` an jedem Griff fährt den Ruf über den Raum der Werkstatt an den
 // Wächter jenes Geräts — der Rechnername oder null (dieses Gerät); gelesen EINMAL je Prozess
-let fernHost;
-const fernGeraet = () => {
-    if (fernHost !== undefined) return fernHost;
-    const i = process.argv.indexOf("--geraet");
-    return (fernHost = i > 0 && process.argv[i + 1] ? require("./wort.cjs").geraetAufloesen(process.argv[i + 1]) : null);
+// DIE HEIM-TÜR DES BAUMS (tuer1 8.12.; Schöpfer: „verteilt die queue über die beiden geräte falls mehrere macher die gesamtwelt nutzen“ ·
+// „das es für den macher so ist als obs auf der radeon wäre“): `brief` wählt sie nach Last (scripts/lib/brief.cjs `heimWahl`) und legt
+// sie in das git-Verzeichnis des Baums (`werkbank-heim.json` { geraet, port, um, macher, grund }) — jeder Griff aus diesem Baum ohne
+// `--port`/`--geraet`/WERKBANK_PORT geht dorthin, an dieses Gerät beim Port, an ein anderes über den Raum. Bis hier fiel jeder Griff ohne
+// Flag an die feste Tür 4490 (an der Radeon steht dort nichts: `akt`, `bild` ECONNREFUSED), und die OMEN-Welt nahm nur, wer `--geraet`
+// tippte. `--geraet` und `--port` bleiben die Übersteuerung
+const HEIM_DATEI = "werkbank-heim.json";
+// (rein bis aufs Lesen) das git-Verzeichnis eines Baums: `.git` als Ordner (der Klon) oder als Datei `gitdir: …` (ein Arbeitsbaum)
+function gitVerzeichnis(baum) {
+    const g = path.join(baum, ".git");
+    try {
+        if (fs.statSync(g).isDirectory()) return g;
+        const m = /^gitdir:\s*(.+)$/m.exec(fs.readFileSync(g, "utf8"));
+        return m ? path.resolve(baum, m[1].trim()) : null;
+    } catch {
+        return null;
+    }
+}
+function heimLesen(baum = ROOT) {
+    const d = gitVerzeichnis(baum);
+    try {
+        const h = d && JSON.parse(fs.readFileSync(path.join(d, HEIM_DATEI), "utf8"));
+        return h && Number.isInteger(h.port) && h.port > 0 && typeof h.geraet === "string" ? h : null;
+    } catch {
+        return null;
+    }
+}
+function heimSchreiben(baum, h) {
+    const d = gitVerzeichnis(baum);
+    if (!d) throw new Error(`${baum}: kein git-Verzeichnis — die Heim-Tür hat keinen Ort`);
+    fs.writeFileSync(path.join(d, HEIM_DATEI), JSON.stringify(h));
+    return path.join(d, HEIM_DATEI);
+}
+// (rein) wohin ein Griff ohne Flag geht: `argv` · `env` · `heim` (heimLesen) · `hier` der Rechner → { host | null, port | null, quelle }
+function heimZiel(argv, env, heim, hier) {
+    const i = argv.indexOf("--geraet");
+    if (i >= 0 && argv[i + 1]) return { host: require("./wort.cjs").geraetAufloesen(argv[i + 1], hier), port: null, quelle: "--geraet" };
+    if (argv.includes("--port") || env.WERKBANK_PORT) return { host: null, port: null, quelle: "--port" };
+    if (!heim) return { host: null, port: null, quelle: "ohne Heim" };
+    return { host: require("./wort.cjs").geraetAufloesen(heim.geraet, hier), port: heim.port, quelle: `Heim ${heim.geraet} :${heim.port}` };
+}
+// wer eine Welt startet, stoppt, lädt oder übergibt, und jeder Selbsttest, fragt nie die Heim-Tür (werkbank.cjs PORT_OHNE_FLAG ebenso)
+const HEIM_OHNE = Object.freeze(["start", "stop", "reload", "folge", "uebergabe", "erwachen", "abdruck"]);
+const heimGilt = (argv, env) => !HEIM_OHNE.includes(argv[2]) && !argv.includes("--selbsttest") && !env.CI;
+// die Heim-Tür nimmt nur die Wege der WELT (RAUM_RUF.wege: akt · status · bild · schau · tausch · schirm · lesen · der Blick); der Stand
+// des Machers (`/schritt`, `/mappe`, `/wort` …) bleibt an der Tür seines Geräts, wo sein Koordinator ihn liest — `--geraet` schickt alles
+let fernZiel;
+const fernGeraet = (weg) => {
+    if (fernZiel === undefined) fernZiel = heimZiel(process.argv, process.env, heimGilt(process.argv, process.env) ? heimLesen() : null, require("./wort.cjs").geraetHier()); // prettier-ignore
+    return fernZiel.quelle === "--geraet" || require("./wort.cjs").RAUM_RUF.wege.includes(weg) ? fernZiel.host : null;
 };
+// die Linie je Datei für den Tausch über den Raum (wort.cjs `raumRuf` → `tauschAenderung`): ohne Holen — fehlt der Blob, reist der Text ganz
+const basisDerLinie = (d) => { const g = require("child_process").spawnSync("git", ["show", `origin/welt:${d}`], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 28, windowsHide: true, env: { ...process.env, GIT_NO_LAZY_FETCH: "1" } }); return g.status === 0 ? g.stdout : null; }; // prettier-ignore
 const raumBroker = () => String(require("child_process").spawnSync("git", ["config", "--get", "werkbank.broker"], { cwd: ROOT, encoding: "utf8", timeout: 5000, windowsHide: true }).stdout || "").trim() || "ws://127.0.0.1:4313"; // prettier-ignore
+// (tuer1) `/akt` einer Tür beim Gerät: `host` null → dieses Gerät beim Port, sonst über den Raum an seinen Wächter — für die Wahl der
+// Heim-Tür im Brief (`heimBestimmen`); nie über die Heim-Tür des rufenden Baums (der Brief fragt BEIDE Türen beim Namen)
+function aktVon(host, port, ms) {
+    const ruf = host
+        ? require("./wort.cjs").raumRuf({ broker: raumBroker(), host, weg: "/akt", nutzlast: {}, autor: werkbankAutor() || "brief", baum: path.basename(ROOT), ablage: path.join(ROOT, "artifacts", "werkbank") }) // prettier-ignore
+        : werkbankRuf(port, "/akt", {}, AbortSignal.timeout(ms), { autor: werkbankAutor() || "brief", baum: path.basename(ROOT) });
+    let frist;
+    return Promise.race([ruf, new Promise((_, nein) => (frist = setTimeout(() => nein(new Error(`/akt binnen ${ms} ms nicht`)), ms)))]).finally(() => clearTimeout(frist)); // prettier-ignore
+}
 function werkbankRuf(port, weg, nutzlast, signal, kopfVon = null) {
     const nein = selbsttestTuer(port);
     if (nein) return Promise.reject(Object.assign(new Error(nein), { selbsttest: true }));
-    const fern = kopfVon ? null : fernGeraet();
+    const fern = kopfVon ? null : fernGeraet(weg);
     if (fern) {
         const WL = require("./wort.cjs");
         const t0 = Date.now();
-        return WL.raumRuf({ broker: raumBroker(), host: fern, weg, nutzlast, autor: werkbankAutor(), baum: path.basename(ROOT), ablage: path.join(ROOT, "artifacts", "werkbank") }).then((o) => { // prettier-ignore
-            console.error(`FERN · ${weg} an ${WL.GERAETE[fern] || fern} über den Raum (${o.fern.wache}) · ${Date.now() - t0} ms, davon die Tür dort ${o.fern.ms} ms${o.fernDatei ? ` · Datei ${o.fernDatei.bytes} B → ${o.fernDatei.hier}` : ""}`); // prettier-ignore
+        return WL.raumRuf({ broker: raumBroker(), host: fern, weg, nutzlast, autor: werkbankAutor(), baum: path.basename(ROOT), ablage: path.join(ROOT, "artifacts", "werkbank"), basisVon: basisDerLinie }).then((o) => { // prettier-ignore
+            console.error(`FERN · ${weg} an ${WL.GERAETE[fern] || fern} über den Raum (${o.fern.wache}) · ${Date.now() - t0} ms, davon die Tür dort ${o.fern.ms} ms${o.fern.hin ? ` · hin ${o.fern.hin.zeichen} Zeichen in ${o.fern.hin.stuecke} Stück${o.fern.hin.stuecke === 1 ? "" : "en"}, her ${o.fern.her}` : ""}${o.raum ? ` · ${o.raum.aenderung} Datei${o.raum.aenderung === 1 ? "" : "en"} als Änderung, ${o.raum.ganz} ganz` : ""}${o.fernDatei ? ` · Datei ${o.fernDatei.bytes} B → ${o.fernDatei.hier}` : ""}`); // prettier-ignore
             return antwortLesen(o);
         }, (e) => Promise.reject(new Absage(e.message, { hilfe: "" }))); // die fremde Tür, die nicht antwortet, ist EINE Zeile beim Namen (werk 8)
     }
@@ -2778,6 +2834,14 @@ function frageJa() {
 }
 
 module.exports = {
+    HEIM_DATEI,
+    HEIM_OHNE,
+    heimGilt,
+    gitVerzeichnis,
+    heimLesen,
+    heimSchreiben,
+    heimZiel,
+    aktVon,
     mass,
     alsSelbsttest,
     eichMs,

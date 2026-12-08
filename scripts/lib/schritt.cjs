@@ -635,7 +635,8 @@ function sprungBleibt(basis, b, f, art) {
 // Einträge ohne lebenden Macher, EIN Name je Baum. → die Namen, die fielen
 function schrittBaum(map, autor, baum) {
     const e = map.get(autor);
-    if (!e || typeof baum !== "string" || !/^[\w.-]{1,60}$/.test(baum)) return [];
+    // `@` (tuer1): der Baum eines Rufers über den Raum heißt <baum>@<gerät> — er ist ein eigener Baum, nie der gleichnamige hier
+    if (!e || typeof baum !== "string" || !/^[\w.@-]{1,60}$/.test(baum)) return [];
     if (e.baum !== baum) map.set(autor, { ...e, baum });
     if (!/\d$/.test(autor)) return [];
     const fiel = [];
@@ -753,7 +754,11 @@ function schrittBild(map, dauern, jetzt, je = {}, briefe = {}, warten = {}) {
         // Kontakt (der Wächter zählt ihn als Regung: wer liest oder plant, hat noch kein Buch offen und steht doch als Arbeiter)
         // `fehlt` die fälligen Blätter ohne Blatt (`blattFehlt`), `ort` Zeile 5 seines Briefs ("" = Brief ohne fünf Zeilen, fehlt = kein Brief)
         const br = briefVon(briefe, autor);
-        o[autor] = { buchstabe: e.buchstabe, zeile, seitSchritt: Math.round(im / 1000), seitAufgabe: Math.round((jetzt - e.aufgabe) / 1000), versuche: e.versuche || 0, lang, alt: lang, prozess, verlauf: e.verlauf || "", blaetter: e.blaetter || {}, stufen: stufenJetzt(e, jetzt), fehlt: /\d$/.test(autor) ? blattFehlt(e) : "", ...(br && !br.fremd ? { ort: (br.fuenf && br.ort) || "", werktisch: (br.fuenf && br.fuenf.werktisch) || br.studio || "" } : {}), ...(e.kRunden ? { kRunden: e.kRunden } : {}), kontakt: kontaktVon(e, je, autor), tuer: tuerSumme(e, jetzt), ...(e.baum ? { baum: e.baum } : {}), schrittUm: e.seit, aufgabeUm: e.aufgabe, kachel: kachelStufe(e, jetzt, (warten && (warten[autor] || warten["*"])) || null) }; // prettier-ignore
+        // DIE TÜR DES MACHERS IN DER KACHEL (tuer1): seine Heim-Tür aus dem Brief („OMEN :4851“), oder — an der Tür, die ein Rufer eines
+        // anderen Geräts erreicht (`x-baum` <baum>@<gerät>, wort.cjs `rufBedienen`) — „Raum ← <gerät>“
+        const heim = br && !br.fremd && br.heim && br.heim.geraet ? `${br.heim.geraet} :${br.heim.port}` : /@/.test(e.baum || "") ? `Raum ← ${String(e.baum).split("@")[1]}` : null; // prettier-ignore
+        if (heim) o[autor] = { heim };
+        o[autor] = { ...(o[autor] || {}), buchstabe: e.buchstabe, zeile, seitSchritt: Math.round(im / 1000), seitAufgabe: Math.round((jetzt - e.aufgabe) / 1000), versuche: e.versuche || 0, lang, alt: lang, prozess, verlauf: e.verlauf || "", blaetter: e.blaetter || {}, stufen: stufenJetzt(e, jetzt), fehlt: /\d$/.test(autor) ? blattFehlt(e) : "", ...(br && !br.fremd ? { ort: (br.fuenf && br.ort) || "", werktisch: (br.fuenf && br.fuenf.werktisch) || br.studio || "" } : {}), ...(e.kRunden ? { kRunden: e.kRunden } : {}), kontakt: kontaktVon(e, je, autor), tuer: tuerSumme(e, jetzt), ...(e.baum ? { baum: e.baum } : {}), schrittUm: e.seit, aufgabeUm: e.aufgabe, kachel: kachelStufe(e, jetzt, (warten && (warten[autor] || warten["*"])) || null) }; // prettier-ignore
     }
     return o;
 }

@@ -336,7 +336,26 @@ function rufUhrAn(was) {
 }
 const hat = (k) => argv.includes("--" + k);
 const SELBST = hat("selbsttest"); // `<befehl> --selbsttest`: das Urteil ohne Welt
-const PORT = Number(opt("--port", process.env.WERKBANK_PORT || 4490));
+// DIE TÜR OHNE FLAG (tuer1 8.12.): die Heim-Tür des Baums (scripts/lib/welt-boot.cjs `heimLesen`, gelegt von `brief`), wenn sie an
+// DIESEM Gerät steht — sonst die stehende Welt des Geräts (`werkbank.welt` aus der config des Klons, ohne git-Ruf) — sonst 4490. Bis hier
+// fiel jeder Griff ohne `--port` an 4490, wo an der Radeon nichts steht (`akt`, `bild`: ECONNREFUSED, gemessen 8.12. 13:2x). Wer eine
+// Welt startet, stoppt, lädt oder übergibt, und jeder Selbsttest, bleibt bei 4490 — nie trifft ein `stop` ohne Flag die Meister-Welt
+const PORT_OHNE_FLAG = (() => {
+    const WB = require("./lib/welt-boot.cjs");
+    if (!WB.heimGilt(process.argv, process.env)) return 4490;
+    const h = WB.heimLesen(root);
+    if (h && WB.heimZiel([], {}, h, require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40)).host === null) return h.port;
+    try {
+        const g = WB.gitVerzeichnis(root);
+        const gemein = fs.existsSync(path.join(g, "commondir")) ? path.resolve(g, fs.readFileSync(path.join(g, "commondir"), "utf8").trim()) : g; // prettier-ignore
+        const m = /\[werkbank\][^[]*?^\s*welt\s*=\s*(\d+)/m.exec(fs.readFileSync(path.join(gemein, "config"), "utf8"));
+        if (m) return Number(m[1]);
+    } catch {
+        /* ohne Klon-config: 4490 */
+    }
+    return 4490;
+})();
+const PORT = Number(opt("--port", process.env.WERKBANK_PORT || PORT_OHNE_FLAG));
 const SEITEN_PORT = PORT - 1;
 // Das Holz-Profil der Welt: ohne Wahl erkennt sie swiftshader und fährt „kienspan" (ohne Schatten,
 // kleiner Ring) — Kosten-Fragen für das Schöpfer-Holz stellen `--holz voll`.
@@ -5445,7 +5464,9 @@ async function starte() {
                 for (const art of [wartete > 500 && tuer.schritte.has(akt.autor) ? "gewartet" : null, artAkt].filter(Boolean)) {
                     const r = SCHRITT_LIB.schrittFort(tuer.schritte.get(akt.autor), { art }, Date.now(), tuer.dauern, akt.autor);
                     tuer.schritte.set(akt.autor, r.e);
-                    if (r.zeile) SCHRITT_LIB.schrittAn(tuer.schritte, akt.autor, r.zeile, "tür", Date.now());
+                    // (tuer1) ein Rufer eines anderen Geräts (`x-baum` <baum>@<gerät>) führt seine Blätter an der Tür SEINES Geräts — hier
+                    // fehlen sie immer; die Weigerung „R ohne Pflichtenheft“ wäre ein falscher Zeuge in jeder seiner Antworten
+                    if (r.zeile && !/@/.test(String(req.headers["x-baum"] || ""))) SCHRITT_LIB.schrittAn(tuer.schritte, akt.autor, r.zeile, "tür", Date.now()); // prettier-ignore
                 }
                 SCHRITT_LIB.schrittBaum(tuer.schritte, akt.autor, req.headers["x-baum"]); // ein Baum, ein Macher: der Geist und der alte Name fallen
                 prozessSchreiben(tuer);
@@ -15792,7 +15813,8 @@ async function blickBefehl() {
         const offen = w && w.ergebnis && Object.keys(w.ergebnis).length ? w.ergebnis : null;
         const trotz = Date.now() > warteBis;
         if (!offen || trotz) {
-            const roh = await rufe("/eval", { code: BLICK_SPIELER(gier, nick, BLICK_BILDER, true), name: "blick-spieler", stunde: stundeWort() });
+            // `gier`/`nick` reisen beim Namen mit: über den Raum baut der Wächter dort den Code aus ihnen (tuer1, RAUM_RUF.evalNamen)
+            const roh = await rufe("/eval", { code: BLICK_SPIELER(gier, nick, BLICK_BILDER, true), name: "blick-spieler", stunde: stundeWort(), gier, nick }); // prettier-ignore
             B = Object.assign(blickBefund(roh), { stunde: (roh && roh.stunde) || null });
             if (B.bild || !B.offen || trotz) break;
             abgewiesen++;
@@ -19404,9 +19426,14 @@ async function buchWache() {
     // DER WÄCHTER IST DIE TÜR DES GERÄTS IM RAUM (netz1): ein `werk-ruf` von fern — quittiert sofort, dann der Griff an der eigenen Tür
     // unter dem Namen des Rufers (`x-autor`, `x-baum` = <baum>@<gerät>), die Antwort samt der Datei des Akts in Stücken zurück an den Rufer
     const rufKoerbe = new Map();
+    // (tuer1) ein Tausch, der als Änderung reist, setzt sich aus dem Blob dieses Klons zusammen (`blobLesen`); ein `/eval` reist nur als
+    // Blick (`blick-spieler`) und ohne Code — den Code baut DIESER Wächter (BLICK_SPIELER), nie der Rufer
+    const fernLast = (weg, last) => (weg === "/eval" ? { ...last, code: BLICK_SPIELER(Number.isFinite(last.gier) ? last.gier : null, Number.isFinite(last.nick) ? last.nick : null, BLICK_BILDER, true) } : last); // prettier-ignore
+    // ohne Holen (`gitDa`, werk 1): die Kennung kommt aus einer Nachricht — fehlt der Blob, sagt der Wächter es, der Rufer schickt ganz
+    const blobLesen = (k) => (/^[0-9a-f]{40}$/.test(k) ? ((g) => (g.status === 0 ? g.stdout : null))(gitDa("cat-file", "blob", k)) : null);
     const rufVonFern = (s, von) =>
         WL()
-            .rufBedienen(rufKoerbe, s, von, (weg, last, wer) => werkbankRuf(ort.tuer, weg, last, undefined, wer), (data) => offen && ws.send(JSON.stringify({ type: "subworld-net", worldId: WERK.raum, an: von, data: JSON.stringify({ type: "werk-antwort", pv: WERK.pv, id: s.id, ...data }) }))) // prettier-ignore
+            .rufBedienen(rufKoerbe, s, von, (weg, last, wer) => werkbankRuf(ort.tuer, weg, fernLast(weg, last), undefined, wer), (data) => offen && ws.send(JSON.stringify({ type: "subworld-net", worldId: WERK.raum, an: von, data: JSON.stringify({ type: "werk-antwort", pv: WERK.pv, id: s.id, ...data }) })), blobLesen) // prettier-ignore
             .then((z) => z && sag(`${z} an :${ort.tuer}`), (e) => sag(`RUF von ${von}: ${e.message}`));
     const verbinde = () => {
         ws = new WebSocket(broker);
@@ -20042,7 +20069,8 @@ hauptLauf(async () => {
         const lies = (port, code, ms) => werkbankRuf(port, "/lesen", { code }, AbortSignal.timeout(ms));
         // DAS AUFWACH-BLATT DES KOORDINATORS (werk21, scripts/lib/brief.cjs `briefKoordinator`): EIN Ruf, aus dem Stand gerechnet
         if (a[0] === "koordinator") return console.log(await require("./lib/brief.cjs").briefKoordinator({ root, port: tuer, lies, ruf: (port, weg, last, ms) => werkbankRuf(port, weg, last, AbortSignal.timeout(ms)) })); // prettier-ignore
-        const ctx = { root, baum: opt("--baum", ""), blaetter: opt("--blaetter", ""), fuenf: opt("--fuenf", ""), name: opt("--name", ""), port: tuer, lies, wundenBlatt: WERK_WUNDEN, wundenZeilen, nervEigen, werkVor, leiterWort: LEITER_WORT, landungen: landungenBild() }; // prettier-ignore
+        // `aktVon` (tuer1): beide Türen nach Last fragen — die Heim-Tür des Machers und das Schloss seines Baums (brief.cjs `heimBestimmen`)
+        const ctx = { root, baum: opt("--baum", ""), blaetter: opt("--blaetter", ""), fuenf: opt("--fuenf", ""), name: opt("--name", ""), port: tuer, lies, aktVon: require("./lib/welt-boot.cjs").aktVon, wundenBlatt: WERK_WUNDEN, wundenZeilen, nervEigen, werkVor, leiterWort: LEITER_WORT, landungen: landungenBild() }; // prettier-ignore
         return console.log(await require("./lib/brief.cjs").brief(a[0], ctx));
     }
     // DER IPERKA-STAND (scripts/lib/schritt.cjs): `schritt <I|P|E|R|K|A> "<zeile>"` nennt der Tür den Übergang, `schritt --an <autor>
