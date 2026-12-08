@@ -3818,7 +3818,8 @@ class AnazhRealm_netz_p2p {
         // oder keiner (frei) — gezeichnet unter der Macher-Liste (stamm/werkstatt-hud.js `_werkstattZeichneLeiste`)
         const ms = m.schlange && typeof m.schlange === "object" ? m.schlange : null;
         const zs = (v, n) => liste(v, n).map((x) => ({ id: T(x.id, 4), buch: T(x.buch, 24), titel: T(x.titel, 90), sprosse: T(x.sprosse, 40), geraet: T(x.geraet, 8), halter: T(x.halter, 40) })).filter((x) => x.id && /^[ABC]\d{1,2}$/.test(x.id)); // prettier-ignore
-        const schlange = ms ? { A: zs(ms.A, 10), B: zs(ms.B, 10), C: zs(ms.C, 5), vor: T(ms.vor, 4) } : null;
+        const mk = ms && ms.karte && typeof ms.karte === "object" && Number.isFinite(Z(ms.karte.heute)) ? { heute: Z(ms.karte.heute), sprossen: Z(ms.karte.sprossen), wer: T(ms.karte.wer, 40) } : null; // prettier-ignore
+        const schlange = ms ? { A: zs(ms.A, 10), B: zs(ms.B, 10), C: zs(ms.C, 5), vor: T(ms.vor, 4), ...(mk ? { karte: mk } : {}) } : null; // prettier-ignore
         return { geraet, rolle: m.rolle === "meister" ? "meister" : "slave", tuer: Z(m.tuer), kopf: T(m.kopf, 12), welt: w, broker: T(m.broker, 64), seit: Z(m.seit), haushalt, arbeiter, beendet, ...(schlange ? { schlange } : {}), ...(geraete.length ? { geraete } : {}) }; // prettier-ignore
     }
 

@@ -266,6 +266,10 @@ function transkriptEndet(zeilen) {
             continue;
         }
         if (o && o.type === "assistant" && o.message) return o.message.stop_reason === "end_turn";
+        // DER GESTOPPTE AGENT (tuer4; Koordinator 20:40: rad1 stand nach seinem Stopp 20:22 als lebend an der OMEN — sein Transkript endet
+        // mit dem Wort der Hülle „[Request interrupted by user…]“, nie mit end_turn, und galt bis PLATZ.stillMs als arbeitend): die
+        // Unterbrechung ist das Ende; weckt ihn sein Koordinator, steht danach ein neues Wort an ihn und er lebt wieder
+        if (o && o.type === "user" && o.message && Array.isArray(o.message.content) && o.message.content.some((c) => c && c.type === "text" && /^\[Request interrupted by user/.test(String(c.text || "")))) return true; // prettier-ignore
         if (o && o.type === "user") return false; // eine Antwort eines Werkzeugs oder ein Wort an ihn: er arbeitet
     }
     return false;
@@ -1065,6 +1069,10 @@ function briefSelbsttest() {
     const z = (o) => JSON.stringify(o);
     if (!transkriptEndet([z({ type: "user" }), z({ type: "assistant", message: { stop_reason: "end_turn" } }), "kaputt"])) f.push("Platz: ein Transkript mit end_turn endete nicht");
     if (transkriptEndet([z({ type: "assistant", message: { stop_reason: "tool_use" } })]) || transkriptEndet([z({ type: "assistant", message: { stop_reason: "end_turn" } }), z({ type: "user" })])) f.push("Platz: ein arbeitender Agent endete"); // prettier-ignore
+    const halt = (t) => z({ type: "user", message: { role: "user", content: [{ type: "text", text: t }] } });
+    if (!transkriptEndet([z({ type: "assistant", message: { stop_reason: "tool_use" } }), halt("[Request interrupted by user for tool use]")])) f.push("Platz: ein gestoppter Agent (rad1 20:22) lebte weiter"); // prettier-ignore
+    if (transkriptEndet([halt("[Request interrupted by user]"), z({ type: "assistant", message: { stop_reason: "end_turn" } }), halt("weiter, bitte")])) f.push("Platz: ein geweckter Agent blieb tot"); // prettier-ignore
+    if (heimWahl([{ geraet: "Radeon", port: 1, akt: { schritte: { buch8: { buchstabe: "K", seitSchritt: 60 } } } }], { buch8: { um: 0, heim: { geraet: require("./welt-boot.cjs").geraetKanon("radeon") } } }, "neu9", "b", 1e9).lasten[0].macher.join() !== "buch8") f.push("Last: ein Heim „radeon“ fehlte an der Radeon (buch8 20:2x)"); // prettier-ignore
     if (platzLebt({ ms: J - PLATZ.stillMs - 1, ende: false }, J).lebt || !platzLebt({ ms: J - 60e3, ende: false }, J).lebt || !platzLebt(null, J).lebt || platzLebt({ ms: J - 60e3, ende: true }, J).lebt) f.push("Platz: die Grenze des Schweigens urteilt falsch"); // prettier-ignore
     // (tuer3) der Platz schließt und öffnet sich für SEINEN Macher wieder (patina7 18:45: nach `schritt A` arbeitete er weiter, sein Schritt fiel an die Radeon)
     {

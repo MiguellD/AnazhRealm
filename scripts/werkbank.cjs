@@ -19745,6 +19745,10 @@ function werkSchlange(jetzt = Date.now()) {
         const S = require("./lib/brief.cjs").schlangeHier(root);
         const k = (x) => ({ id: x.id, buch: x.buch, titel: x.titel, ort: x.ort, sprosse: x.sprosse, geraet: x.geraet, halter: x.halter });
         s = { A: S.A.map(k), B: S.B.map(k), C: S.C.map(k), vor: S.vor ? S.vor.id : null, fehlt: S.fehlt.slice(0, 3) };
+        // DIE KARTE IM KOPF DER SCHLANGE (tuer4; buch8 8.12.: `/akt` → karte.stand.heute trug 208, kein Leser in stamm/ zeigte es): was die
+        // Schlange abarbeitet und was gebucht ist, in EINEM Bild — der Stand, den die Folge dieses Geräts schreibt (KARTE_STAND)
+        const K = werkJson(KARTE_STAND);
+        if (K && Number.isFinite(K.heute)) s.karte = { heute: K.heute, sprossen: K.sprossen, wer: K.wer || null, um: K.um || null };
     } catch {}
     werkSchlangeGemerkt = { um: jetzt, s };
     return s;

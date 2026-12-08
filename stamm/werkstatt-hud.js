@@ -2230,6 +2230,9 @@ ${b}: ${l.map(([g, ms]) => `${g} ${ms.toFixed(2)}`).join(" · ")}`).join("")}`; 
         // Block EINE Kopfzeile „A · 3 frei von 9 · vor A1“, ein Klick faltet seine Zeilen auf (A offen, B und C gefaltet)
         const SG = B.geraete.find((G) => G.schlange && G.name === W.hier) || B.geraete.find((G) => G.schlange);
         if (SG) {
+            // die Karte über der Schlange (tuer4; buch8): „Karte 2 · 208 / 1 718 · zuletzt buch8“ — was gebucht ist neben dem, was ansteht
+            const KS = SG.schlange.karte;
+            if (KS) zeilen.push({ k: "", p: "", t: [["name", "Karte 2"], ["buecher", `${KS.heute.toLocaleString("de-DE")} / ${(KS.sprossen || 1718).toLocaleString("de-DE")}${KS.wer ? ` · zuletzt ${KS.wer}` : ""}`]], titel: `Karte 2 · gebucht ${KS.heute} von ${KS.sprossen || 1718} (Stand der Folge ${kurz(SG.name)})` }); // prettier-ignore
             const zu = W.schlangeZu || (W.schlangeZu = new Set(["\u0000schlange-B", "\u0000schlange-C"]));
             for (const k of ["A", "B", "C"]) {
                 const L = SG.schlange[k] || [];
