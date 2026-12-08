@@ -2,7 +2,7 @@
  "leiter": "mensch.menge.dichte",
  "sprosse": 3,
  "sha": "b272066e79a7a11b3e615c1490a386097d8160ea",
- "datum": "2026-12-08T05:57:44.443Z",
+ "datum": "2026-12-08T06:04:53.909Z",
  "soll": "v(ρ) ± 15 % der Weidmann-Kurve, 0,5–4 P/m²",
  "geraete": [
   {
@@ -12,22 +12,49 @@
     "urteil": "ROT"
    },
    "preis": {
-    "bild_p95_ms": 28.2,
-    "bild_max_ms": 69.52,
-    "bilder": 2554,
-    "sekunden": 60,
-    "vram_mb": 304.5,
-    "heap_mb": 1428.5,
+    "fehlt": "das Fenster brach: Akt 900212 folge · lesen",
     "fenster": {
-     "sauber": true
-    },
-    "quelle": "passiv: der Bild-Zeit-Ring der Welt (60 s, kein Akt, kein Tausch, kein Neu-Laden im Fenster), VRAM und Heap ohne GC — EIN Lese-Akt"
+     "bild_p95_ms": 31.31,
+     "bild_max_ms": 75.61,
+     "bilder": 2110,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900212 folge · lesen"
+     ],
+     "vram_mb": 305.8,
+     "heap_mb": 1464.4
+    }
+   }
+  },
+  {
+   "geraet": "Radeon 890M",
+   "richter": {
+    "wert": "ROT mensch.menge.dichte S3: v_rho_abw_pct 18.16 (≤ 15) · v_rho_weidmann_kurve_min 0.6 (≥ 0.5) · v_rho_weidmann_kurve_max 0.6 (≤ 4) · am Ort 4014218534 · das Soll des Buchs reißt: v_rho_abw_pct 18.16 % (≤ 15)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "das Fenster brach: Akt 900158 folge · lesen · Akt 900154 folge · lesen",
+    "fenster": {
+     "bild_p95_ms": 27.63,
+     "bild_max_ms": 65.82,
+     "bilder": 3223,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900158 folge · lesen",
+      "Akt 900154 folge · lesen"
+     ],
+     "vram_mb": 229.3,
+     "heap_mb": 606.9
+    }
    }
   }
  ],
  "nerv": {
   "tafeln": [
-   "mensch.menge.dichte.3.b272066e-gtx-a2884085-h21.json"
+   "mensch.menge.dichte.3.b272066e-gtx-a2884085-h00.json",
+   "mensch.menge.dichte.3.b272066e-radeon-8577169f-h18.json"
   ],
   "koepfe": [
    "b272066e79a7a11b3e615c1490a386097d8160ea"
@@ -50,10 +77,10 @@
    },
    "v_rho_weidmann_kurve_max": {
     "wert": 0.6,
-    "ort": "2124744580"
+    "ort": "4014218534"
    }
   },
-  "akten": 367,
+  "akten": 369,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }

@@ -2,7 +2,7 @@
  "leiter": "leben.evolution.zivilisation",
  "sprosse": 2,
  "sha": "b272066e79a7a11b3e615c1490a386097d8160ea",
- "datum": "2026-12-08T05:57:44.443Z",
+ "datum": "2026-12-08T06:04:53.909Z",
  "soll": "Gruppengröße steigt mit Räuberdichte über 100 Saaten",
  "geraete": [
   {
@@ -12,16 +12,19 @@
     "urteil": "ROT"
    },
    "preis": {
-    "bild_p95_ms": 28.2,
-    "bild_max_ms": 69.52,
-    "bilder": 2554,
-    "sekunden": 60,
-    "vram_mb": 304.5,
-    "heap_mb": 1428.5,
+    "fehlt": "das Fenster brach: Akt 900212 folge · lesen",
     "fenster": {
-     "sauber": true
-    },
-    "quelle": "passiv: der Bild-Zeit-Ring der Welt (60 s, kein Akt, kein Tausch, kein Neu-Laden im Fenster), VRAM und Heap ohne GC — EIN Lese-Akt"
+     "bild_p95_ms": 31.31,
+     "bild_max_ms": 75.61,
+     "bilder": 2110,
+     "sekunden": 60,
+     "sauber": false,
+     "brach": [
+      "Akt 900212 folge · lesen"
+     ],
+     "vram_mb": 305.8,
+     "heap_mb": 1464.4
+    }
    }
   },
   {
@@ -49,7 +52,7 @@
  ],
  "nerv": {
   "tafeln": [
-   "leben.evolution.zivilisation.2.b272066e-gtx-4a1c4cee-h21.json",
+   "leben.evolution.zivilisation.2.b272066e-gtx-4a1c4cee-h00.json",
    "leben.evolution.zivilisation.2.b272066e-radeon-4a1c4cee-h12.json"
   ],
   "koepfe": [
@@ -70,7 +73,7 @@
     "ort": "anazh-realm-seed"
    }
   },
-  "akten": 382,
+  "akten": 383,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
