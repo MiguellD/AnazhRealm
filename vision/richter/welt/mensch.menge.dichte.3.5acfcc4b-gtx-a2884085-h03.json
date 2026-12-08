@@ -1,0 +1,75 @@
+{
+ "leiter": "mensch.menge.dichte",
+ "sprosse": 3,
+ "sha": "5acfcc4bb1fae7748516783511483695ce99dc12",
+ "gelandet": true,
+ "datum": "2026-12-08T08:13:20.577Z",
+ "welt": {
+  "stehend": true,
+  "port": 4851,
+  "geraet": "gtx",
+  "ort": "594043044",
+  "saat": "anazh-realm-seed",
+  "stunde": "03:25",
+  "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 (0x00001C60) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "v_rho_abw_pct": 44.73,
+   "v_rho_weidmann_kurve_min": 0.76,
+   "v_rho_weidmann_kurve_max": 1.18
+  },
+  "soll": [
+   {
+    "wort": "v_rho_abw_pct",
+    "richtung": "≤",
+    "soll": 15,
+    "einheit": "%"
+   },
+   {
+    "wort": "v_rho_weidmann_kurve_min",
+    "richtung": "≥",
+    "soll": 0.5,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "v_rho_weidmann_kurve_max",
+    "richtung": "≤",
+    "soll": 4,
+    "einheit": "zahl"
+   }
+  ],
+  "richter": "349aa96cf422",
+  "wort": "plan/worte.json",
+  "wo": "594043044",
+  "saat": "anazh-realm-seed",
+  "urteil": "ROT",
+  "raum": "ort",
+  "stunde": 3,
+  "orte": 1,
+  "zeile": "ROT mensch.menge.dichte S3: v_rho_abw_pct 44.73 (≤ 15) · v_rho_weidmann_kurve_min 0.76 (≥ 0.5) · v_rho_weidmann_kurve_max 1.18 (≤ 4) · am Ort 594043044 · das Soll des Buchs reißt: v_rho_abw_pct 44.73 % (≤ 15)",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: foundry 2, spielZeit 23893 s)",
+  "fenster": {
+   "bild_p95_ms": 33.97,
+   "bild_max_ms": 5931.08,
+   "bilder": 1783,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: foundry 2, spielZeit 23893 s)",
+   "brach": [
+    "Welt steht nicht (offen: foundry 2, spielZeit 23893 s)",
+    "Akt 900708 folge · lesen",
+    "Akt 900707 folge · lesen",
+    "Akt 856 folge · tausch",
+    "Akt 900705 folge · lesen",
+    "Akt 900704 folge · lesen",
+    "Akt 900701 folge · lesen"
+   ],
+   "vram_mb": 303.7,
+   "heap_mb": 1467.3
+  }
+ }
+}
