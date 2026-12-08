@@ -19620,6 +19620,9 @@ function werkGeraetStand(staende, je, broker, seit, ort) {
             if (WL().geraetAufloesen(platz.geraet)) continue;
         }
         const name = [s.stand.zweig, baum].find((n) => n && je[n] && Date.now() - je[n].seit < WERK.arbeitMs) || s.stand.zweig || baum; // prettier-ignore
+        // EIN ARBEITER HAT EINEN PLATZ ODER EINEN MACHER-NAMEN (tuer3; Koordinator 18:01: die Kachel „main“ trug die ungetrackten Dateien des
+        // Haupt-Klons als Bücher): der Klon des Koordinators, der Baum der Folge, ein Landebaum sind kein Macher
+        if (!platz && !/\d$/.test(name)) continue;
         const a = je[name] ? { was: String(je[name].was || ""), um: je[name].seit } : null;
         // DER SCHRITT IN IPERKA reist AM ARBEITER (brief2 6.12.: als eigenes Feld `schritte` neben den Arbeitern fiel er im Sieb der Welt,
         // stamm/netz-p2p.js `_werkStandSieben` — kein Arbeiter keines Geräts trug ihn im Leitstand): der Eintrag der Tür unter seinem
@@ -19651,9 +19654,11 @@ function werkGeraetStand(staende, je, broker, seit, ort) {
     // die Kachel „← <gerät>“) — er arbeitet an DIESER Welt, die Kachel des Geräts zählt ihn (Macher, Deckel); bis hier stand die OMEN mit
     // „Macher 0/3 · unter Deckel“, während ein Macher der Radeon an ihrer Welt tauschte
     for (const [autor, e] of Object.entries(ort.schritte || {})) {
-        if (!e || !/@/.test(e.baum || "") || e.buchstabe === "A" || arbeiter.some((x) => x.name === autor)) continue;
+        // (tuer3; Koordinator 18:01: die OMEN zählte „4/3 Arbeiter“ — schnee7 tot, patina5 gelandet, `koordinator`, patina6): ein Gast ist ein
+        // Macher (Name mit Ziffer), und er schweigt nie länger als WERK.stillMs — sein Agent lebt an einem anderen Gerät, hier zählt sein Laut
+        if (!e || !/\d$/.test(autor) || !/@/.test(e.baum || "") || e.buchstabe === "A" || arbeiter.some((x) => x.name === autor)) continue;
         const aktivUm = Math.max(e.kontakt || 0, Date.now() - 1000 * (Number(e.seitSchritt) || 0));
-        if (Date.now() - aktivUm > WERK.arbeitMs) continue;
+        if (Date.now() - aktivUm > WERK.stillMs) continue;
         arbeiter.push({ name: autor, baum: e.baum, gast: true, aktivUm: Math.round(aktivUm), akt: je[autor] ? { was: String(je[autor].was || ""), um: je[autor].seit } : null, buecher: [], schritt: e }); // prettier-ignore
     }
     arbeiter.sort((x, y) => y.aktivUm - x.aktivUm);
