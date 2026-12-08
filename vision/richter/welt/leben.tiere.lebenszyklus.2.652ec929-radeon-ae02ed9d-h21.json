@@ -1,0 +1,60 @@
+{
+ "leiter": "leben.tiere.lebenszyklus",
+ "sprosse": 2,
+ "sha": "652ec929cce43950236bd3481daf5a481208a1ab",
+ "gelandet": true,
+ "datum": "2026-12-08T13:36:31.789Z",
+ "welt": {
+  "stehend": true,
+  "port": 4496,
+  "geraet": "radeon",
+  "ort": "deer bestand -8,-3",
+  "saat": "anazh-realm-seed",
+  "stunde": "21:16",
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) 890M Graphics (0x0000150E) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+ },
+ "tafel": {
+  "masse": {
+   "jungtiere_pct": 19.35
+  },
+  "soll": [
+   {
+    "wort": "jungtiere_pct",
+    "richtung": "≥",
+    "soll": 10,
+    "einheit": "%"
+   }
+  ],
+  "richter": "8e7e27c6293d",
+  "wort": "plan/worte.json",
+  "blind": [
+   "Bildpaar Kitz/Hirsch Panel ≥ 0,7"
+  ],
+  "wo": "deer bestand -8,-3",
+  "saat": "anazh-realm-seed",
+  "urteil": "GRÜN",
+  "raum": "ort",
+  "stunde": 21,
+  "orte": 6,
+  "zeile": "GRÜN leben.tiere.lebenszyklus S2: jungtiere_pct 19.35 (≥ 10) · am Ort deer bestand -8,-3 · Akt 2528 schnee1",
+  "quelle": "werkbank folge (Ort-Akte der Gesetz-Zeile `_sprosse`, je Ort, den die Seite sah)"
+ },
+ "preis": {
+  "fehlt": "Welt steht nicht (offen: karten 1, spielZeit 9422 s)",
+  "fenster": {
+   "bild_p95_ms": 136.77,
+   "bild_max_ms": 766.97,
+   "bilder": 971,
+   "sekunden": 60,
+   "sauber": false,
+   "stehtNicht": "Welt steht nicht (offen: karten 1, spielZeit 9422 s)",
+   "brach": [
+    "Welt steht nicht (offen: karten 1, spielZeit 9422 s)",
+    "Akt 2663 reise1 · reise",
+    "Akt 2662 mappe2 · mappe"
+   ],
+   "vram_mb": 345.4,
+   "heap_mb": 1062
+  }
+ }
+}
