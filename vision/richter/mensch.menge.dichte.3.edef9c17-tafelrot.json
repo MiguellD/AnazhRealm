@@ -1,0 +1,66 @@
+{
+ "leiter": "mensch.menge.dichte",
+ "sprosse": 3,
+ "sha": "edef9c1766331f8611a811b6ac55278ae7ce95ba",
+ "datum": "2026-12-08T00:14:18.234Z",
+ "soll": "v(ρ) ± 15 % der Weidmann-Kurve, 0,5–4 P/m²",
+ "geraete": [
+  {
+   "geraet": "GTX 1060",
+   "richter": {
+    "wert": "ROT mensch.menge.dichte S3: v_rho_abw_pct 32.39 (≤ 15) · v_rho_weidmann_kurve_min 0.58 (≥ 0.5) · v_rho_weidmann_kurve_max 0.58 (≤ 4) · am Ort 594043044 · das Soll des Buchs reißt: v_rho_abw_pct 32.39 % (≤ 15)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "Welt steht nicht (offen: karten 1, auge 4, spielZeit 29709 s)",
+    "fenster": {
+     "bild_p95_ms": 54.56,
+     "bild_max_ms": 138.19,
+     "bilder": 1584,
+     "sekunden": 60,
+     "sauber": false,
+     "stehtNicht": "Welt steht nicht (offen: karten 1, auge 4, spielZeit 29709 s)",
+     "brach": [
+      "Welt steht nicht (offen: karten 1, auge 4, spielZeit 29709 s)",
+      "Akt 900758 buch · lesen",
+      "Akt 900737 folge · lesen"
+     ],
+     "vram_mb": 389.7,
+     "heap_mb": 1012.8
+    }
+   }
+  }
+ ],
+ "nerv": {
+  "tafeln": [
+   "mensch.menge.dichte.3.edef9c17-gtx-a2884085-h18.json"
+  ],
+  "koepfe": [
+   "edef9c1766331f8611a811b6ac55278ae7ce95ba"
+  ],
+  "richter": "349aa96cf422",
+  "orte": [
+   "2124744580",
+   "4014218534",
+   "594043044"
+  ],
+  "raum": "ort",
+  "schlechtester": {
+   "v_rho_abw_pct": {
+    "wert": 32.39,
+    "ort": "594043044"
+   },
+   "v_rho_weidmann_kurve_min": {
+    "wert": 0.57,
+    "ort": "4014218534"
+   },
+   "v_rho_weidmann_kurve_max": {
+    "wert": 0.6,
+    "ort": "2124744580"
+   }
+  },
+  "akten": 331,
+  "art": "ROT",
+  "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
+ }
+}

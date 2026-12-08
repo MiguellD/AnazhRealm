@@ -6,30 +6,6 @@
  "soll": "Anteil im Spiel 5–15 %",
  "geraete": [
   {
-   "geraet": "GTX 1060",
-   "richter": {
-    "wert": "ROT mensch.kopplung.sport S1: anteil_spiel_min_pct 3.7 (≥ 5) · anteil_spiel_max_pct 3.7 (≤ 15) · am Ort 594043044 · das Soll des Buchs reißt: anteil_spiel_min_pct 3.7 % (≥ 5)",
-    "urteil": "ROT"
-   },
-   "preis": {
-    "fehlt": "Welt steht nicht (offen: karten 1, auge 3, spielZeit 28424 s)",
-    "fenster": {
-     "bild_p95_ms": 48.03,
-     "bild_max_ms": 157.46,
-     "bilder": 1588,
-     "sekunden": 60,
-     "sauber": false,
-     "stehtNicht": "Welt steht nicht (offen: karten 1, auge 3, spielZeit 28424 s)",
-     "brach": [
-      "Welt steht nicht (offen: karten 1, auge 3, spielZeit 28424 s)",
-      "Akt 900225 folge · lesen"
-     ],
-     "vram_mb": 395.4,
-     "heap_mb": 1051.1
-    }
-   }
-  },
-  {
    "geraet": "Radeon 890M",
    "richter": {
     "wert": "ROT mensch.kopplung.sport S1: anteil_spiel_min_pct 1.55 (≥ 5) · anteil_spiel_max_pct 1.55 (≤ 15) · am Ort 4014218534 · das Soll des Buchs reißt: anteil_spiel_min_pct 1.55 % (≥ 5)",
@@ -54,7 +30,6 @@
  ],
  "nerv": {
   "tafeln": [
-   "mensch.kopplung.sport.1.801de202-gtx-a2884085-h09.json",
    "mensch.kopplung.sport.1.801de202-radeon-8577169f-h06.json"
   ],
   "koepfe": [
@@ -76,11 +51,11 @@
     "ort": "4014218534"
    },
    "anteil_spiel_max_pct": {
-    "wert": 10.3,
+    "wert": 10.96,
     "ort": "594043044"
    }
   },
-  "akten": 836,
+  "akten": 838,
   "art": "ROT",
   "quelle": "tafel-buch: die Gesetz-Zeile feuert in der lebenden Welt (werkbank folge --tafel, Kern-Lauf je Saat) — der Nerv bucht, kein Stations-Lauf"
  }
