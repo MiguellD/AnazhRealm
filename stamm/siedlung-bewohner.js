@@ -5217,7 +5217,8 @@ class AnazhRealm_siedlung_bewohner {
         // (das Raster des Felds und die Kunden des Abends rechnen über Bilder, `_spielFeldRaster` · `_spielKunden`: bis sie stehen,
         // steht das Programm, das schon stand)
         const ku = S.spielTag !== tag || S.spielSek !== sek || S.spielListe !== S.liste || S.feldWartet || S.spielSchluessel !== sl ? this._spielFeldRaster(S) && this._spielKunden(S, tag) : null; // prettier-ignore
-        if (ku) [S.spielTag, S.spielSek, S.spielListe, S.spielSchluessel, S.spiel] = [tag, sek, S.liste, sl, this._spielProgramm(S, tag, sek, ku)]; // prettier-ignore
+        const sp = ku ? this._spielProgramm(S, tag, sek, ku, sl) : undefined;
+        if (sp !== undefined) [S.spielTag, S.spielSek, S.spielListe, S.spielSchluessel, S.spiel] = [tag, sek, S.liste, sl, sp]; // prettier-ignore
         lap("_spielProgramm");
         const g = S.spiel && KC.spielGeschehen(S.spiel.programm, stunde, sek);
         S.spielJetzt = g ? Object.assign(S.spiel.welt(g.x, g.z), { jubel: g.jubel === true }) : null;
@@ -5282,7 +5283,7 @@ class AnazhRealm_siedlung_bewohner {
     // Übung ρ ≥ 0,6“): der Verein des Orts wertet jede Partie seiner Tische (koerper `spielEloAbend`, Elo 1978 mit dem K der FIDE) —
     // das Buch ist eine FUNKTION seiner Abende: die `tage` Abende vor dem heutigen sind dasselbe Programm des Kerns an ihrem Tag
     // (`spielProgramm`, die Gäste von heute, gepaart nach dem Buch jenes Abends); der Abend, den die Welt spielte, geht so ins Buch,
-    // wie er stand. Je Takt höchstens EIN Abend unter dem Eimer der Siedlung (`eimerDarf`, die Kosten an der Änderung, nie am Takt). Leser: die Paarung des nächsten
+    // wie er stand. Je Takt Schritte eines Abends unter dem Eimer der Siedlung (`abendSchritte`, `scheibeFahren`: die Kosten an der Änderung, nie am Takt). Leser: die Paarung des nächsten
     // Abends (`_spielProgramm` → koerper `spielProgramm`: die obere Hälfte der Wertung gegen die untere) — und ist das Buch bis
     // gestern voll, nennt es seine Sprosse (`_sprosse`, je Ort und Tag EINE Zeile)
     _spielEloTakt(S, tag, sek) {
@@ -5315,33 +5316,38 @@ class AnazhRealm_siedlung_bewohner {
         for (const d of B.live.keys()) if (d <= B.bis) B.live.delete(d);
         for (const d of B.ball.keys()) if (d < tag - E.tage) B.ball.delete(d);
         const wert = (g) => (B.buch[g.same >>> 0] || { r: E.start }).r;
-        // DAS BUCH RECHNET UNTER DEM EIMER (platz5, Schlange A16; Gebot 7): höchstens EIN Abend je Takt — der Abend, den die Welt spielte
-        // (`live`, sein Programm steht: Bruchteile einer ms), sofort; einer, den das Programm des Kerns erst rechnet (≈ 32 ms, OMEN Daetert
-        // 76 Gäste), nur, wenn der Eimer der Siedlung seine Kosten trägt oder die Frist der Leute ihn frei hat (`eimerDarf`). Das Buch liegt
-        // nicht im Bild, es paart nur die Tische. Bis hier rechnete jeder Takt einen Abend ohne Rücksicht auf die Frist (k === 0) und bis zu
-        // drei in ihr: nach einem Tausch, der ein Glied der Abende traf, 30 Takte je ≈ 32–60 ms (FUND d010f814ae)
-        const T = S.eloEimer || (S.eloEimer = { marken: 0, kosten: 0 });
-        const frei = this._fristRest("bewohner");
-        const darf = AnazhRealm.eimerDarf(T, frei, performance.now()); // (der Eimer füllt sich je Takt, auch wenn das Buch voll ist — gedeckelt bei einer Einheit)
+        // DAS BUCH RECHNET UNTER DEM EIMER (platz5, Schlange A16 · A16a; Gebot 7): der nächste Abend in Schritten (`abendSchritte`: das
+        // Programm des Kerns, je Tisch die Partie, die Wertung), je Takt bis `GEDAECHTNIS_EIMER.msJeBild` (`scheibeFahren`) — der Abend,
+        // den die Welt spielte (`live`), trägt sein Programm schon. Das Buch liegt nicht im Bild, es paart nur die Tische. Bis A16 rechnete
+        // jeder Takt einen ganzen Abend (≈ 32 ms, nach einem Tausch der erste 57–68 ms), davor bis zu drei (FUND d010f814ae)
+        const T = S.eloEimer || (S.eloEimer = {});
+        if (B.abend && B.abend.d !== B.bis + 1) B.abend = null; // (die Uhr sprang über den Abend, der rechnete)
         let einheiten = 0;
-        if (B.bis < tag - 1 && (B.live.has(B.bis + 1) || darf)) {
+        if (B.bis < tag - 1) {
             const t0 = performance.now();
-            const d = ++B.bis;
-            const L = B.live.get(d);
-            B.live.delete(d);
-            const G = (L || sp).gaeste.map((g) => Object.assign({}, g, { elo: wert(g) }));
-            const P = L ? L.programm : KC.spielProgramm(S.plan.seed >>> 0, d, G, sp.feld, sek);
-            if (P) KC.spielEloAbend(B.buch, P, L ? L.gaeste : G);
-            // (DAS BALLSPIEL des Abends geht in dasselbe Buch: seine Bilanz je Tag, `_spielBallSprossen`)
-            const bil = P && KC.spielBallBilanz(P, L ? L.gaeste : G, sek);
-            if (bil) B.ball.set(d, bil);
+            let A = B.abend;
+            if (!A) {
+                const d = B.bis + 1;
+                const L = B.live.get(d);
+                const G = L ? L.gaeste : sp.gaeste.map((g) => Object.assign({}, g, { elo: wert(g) }));
+                A = B.abend = { d, it: AnazhRealm.abendSchritte(KC, S.plan.seed >>> 0, d, G, L ? L.programm : null, sp.feld, sek, B.buch) }; // prettier-ignore
+            }
+            const r = AnazhRealm.scheibeFahren(A.it, AnazhRealm.GEDAECHTNIS_EIMER.msJeBild);
             const ms = performance.now() - t0;
-            if (!L) AnazhRealm.eimerZahlt(T, ms, frei);
-            einheiten++;
-            // (der Kennwert des Buchs, `/akt` über `lies`: Abende seit dem Fall des Buchs, ihre ms, das größte, von wann bis wann)
+            // (der Kennwert des Buchs, `/akt` über `lies`: Abende seit dem Fall des Buchs, ihre ms, die größte Scheibe, von wann bis wann)
             const K = T.lauf && T.lauf.schluessel === B.schluessel ? T.lauf : (T.lauf = { schluessel: B.schluessel, n: 0, ms: 0, max: 0, von: t0, bis: t0, voll: null }); // prettier-ignore
-            [K.n, K.ms, K.max, K.bis] = [K.n + 1, K.ms + ms, Math.max(K.max, ms), t0 + ms];
-            if (B.bis >= tag - 1) K.voll = t0 + ms;
+            if (ms > K.max) [K.max, K.maxBei] = [ms, K.scheiben || 0]; // (die größte Scheibe und ihre Nummer im Lauf)
+            [K.ms, K.bis, K.scheiben, K.ueber] = [K.ms + ms, t0 + ms, (K.scheiben || 0) + 1, (K.ueber || 0) + (ms > 2 * AnazhRealm.GEDAECHTNIS_EIMER.msJeBild)]; // prettier-ignore
+            if (ms > 2 * AnazhRealm.GEDAECHTNIS_EIMER.msJeBild) (K.grosse || (K.grosse = [])).length < 8 && K.grosse.push([K.scheiben - 1, Math.round(ms * 10) / 10, Math.round(t0 - K.von)]); // prettier-ignore
+            if (r.done) {
+                [B.abend, B.bis] = [null, A.d];
+                B.live.delete(A.d);
+                // (DAS BALLSPIEL des Abends geht in dasselbe Buch: seine Bilanz je Tag, `_spielBallSprossen`)
+                if (r.value) B.ball.set(A.d, r.value);
+                einheiten++;
+                K.n++;
+                if (B.bis >= tag - 1) K.voll = t0 + ms;
+            }
         }
         const riss = AnazhRealm.eimerBruch("das Buch der Abende", einheiten);
         if (riss) this._bruchMelden(riss);
@@ -5761,17 +5767,40 @@ class AnazhRealm_siedlung_bewohner {
         M.fertig = true;
         return M.runden;
     }
-    _spielProgramm(S, tag, sek, ku) {
+    // DAS PROGRAMM RECHNET ÜBER BILDER (platz5, Schlange A16; Gebot 7): der Kern rechnet es in Schritten (koerper `spielProgrammSchritte`),
+    // der Wirt zahlt je Takt Schritte, bis `GEDAECHTNIS_EIMER.scheibeMs` verbraucht ist (wenigstens einer) — gemerkt in `S.spielBau`
+    // unter Tag, Sekunden der Stunde, Liste, Kunden und Schlüssel; bis es steht, steht das Programm, das schon stand (undefined). Die
+    // Gäste sehen ihre Orte ohne die Stände des alten Programms (`spiel: null`), erst das fertige setzt sie. Bis hier rechnete
+    // `spielProgramm` den Abend von Daetert in EINEM Bild: 48–77 ms (OMEN 9.12.)
+    _spielProgramm(S, tag, sek, ku, sl) {
+        const L0 = S.liste || [];
+        let Z = S.spielBau;
+        if (!Z || Z.tag !== tag || Z.sek !== sek || Z.liste !== L0 || Z.ku !== ku || Z.sl !== sl) {
+            Z = S.spielBau = this._spielProgrammBeginn(S, tag, sek, ku);
+            if (!Z.it) {
+                S.spielBau = null;
+                for (const b of L0) b.orte.spiel = null;
+                return null;
+            }
+            Object.assign(Z, { tag, sek, liste: L0, ku, sl });
+        }
+        const r = AnazhRealm.scheibeFahren(Z.it, AnazhRealm.GEDAECHTNIS_EIMER.scheibeMs);
+        if (!r.done) return undefined;
+        S.spielBau = null;
+        for (const b of L0) b.orte.spiel = null;
+        return r.value ? this._spielProgrammFertig(S, Z, r.value) : null;
+    }
+    // der Beginn des Programms: Feld, Gäste, Grund und Kunden — → { it } (der Schritt des Kerns und was sein Ende braucht) | { it: null }
+    _spielProgrammBeginn(S, tag, sek, ku) {
         const KC = window.__koerperCore;
         const pz = S.plan.platz;
         const L0 = S.liste || [];
-        for (const b of L0) b.orte.spiel = null;
-        if (!pz || !L0.length) return null;
+        if (!pz || !L0.length) return { it: null };
         // DAS FELD IST FREI (koerper `spielFeldWahl`, `_spielFeld`): der Ort des Spiels ist das nächste freie Rechteck um den Platz —
         // nie die Tafeln des Platzes; fehlt eine Höhe des Bodens noch, wartet der Abend (der nächste Takt fragt neu)
         const FW = this._spielFeld(S);
         S.feldWartet = !!(FW && FW.wartet);
-        if (!FW || FW.wartet) return null;
+        if (!FW || FW.wartet) return { it: null };
         const { L, B } = FW;
         const [pc, ps, mx, mz] = [Math.cos(pz.phi || 0), Math.sin(pz.phi || 0), S.ox + pz.cx, S.oz + pz.cz];
         // das Feld (u längs, w quer) um seine Mitte im Raster des Platzes (`_spielFeld`: FW.u, FW.w) und in der Welt
@@ -5785,6 +5814,8 @@ class AnazhRealm_siedlung_bewohner {
         const RO = KC.TAGES_GESETZ.rollen;
         const [gaeste, wer] = [[], []];
         const kand = L0.filter((b) => b.koennen && b.genom && !(RO[b.rolle] && RO[b.rolle].regenfest));
+        // (die Orte des Tags ohne die Stände des Programms, das noch steht — der Kern fragt den Tag ohne sie)
+        const ohne = new Map(kand.map((b) => [b, Object.assign({}, b.orte, { spiel: null })]));
         // (die Wertung des Buchs, ist es bis gestern voll: die Tische paaren nach ihr — `_spielEloTakt`, koerper `spielProgramm`)
         const EB = S.elo && S.elo.liste === L0 && S.elo.bis >= tag - 1 ? S.elo.buch : null;
         const elo = (b) => (EB ? (EB[b.same >>> 0] || { r: KC.SPIEL_GESETZ.arten.brett.elo.start }).r : undefined);
@@ -5794,7 +5825,7 @@ class AnazhRealm_siedlung_bewohner {
             heim: b.orte.heim,
             same: b.same,
             rolle: b.rolle,
-            orte: b.orte,
+            orte: ohne.get(b),
         }));
         for (const i of KC.spielGaesteWahl(wo, mx, mz, R)) {
             const b = kand[i];
@@ -5802,7 +5833,7 @@ class AnazhRealm_siedlung_bewohner {
             const P = KC.labProportionen(d);
             const U = b.uebung;
             // die Klasse nach dem Geschlecht, das sein Leib zeigt (`_bewohnerZeigt`); Masse, Beine und Kraft sind die seines Genoms
-            gaeste.push({ same: b.same, rolle: b.rolle, mann: this._bewohnerZeigt(b).sex <= 0.5, alterJ: b.alter, masse: d.mass, beinM: (P.thighLen + P.calfLen) * KC.leibMassstab(), kraft: b.koennen.kraft, kampf: U.kampf.koennen, brett: U.brett.koennen, elo: elo(b), orte: b.orte }); // prettier-ignore
+            gaeste.push({ same: b.same, rolle: b.rolle, mann: this._bewohnerZeigt(b).sex <= 0.5, alterJ: b.alter, masse: d.mass, beinM: (P.thighLen + P.calfLen) * KC.leibMassstab(), kraft: b.koennen.kraft, kampf: U.kampf.koennen, brett: U.brett.koennen, elo: elo(b), orte: ohne.get(b) }); // prettier-ignore
             wer.push(b);
         }
         // DER GRUND TRÄGT DEN STAND (leib-ruhe 2): Land, kein Stück des Platzes, kein Bau — und keine Wand am Leib (die EINE Frage
@@ -5831,8 +5862,12 @@ class AnazhRealm_siedlung_bewohner {
         // Acker und die Tafel tragen keine Traube)
         const frei = (u, w) =>
             ((q) => FW.frei(q.x, q.z) && traegt(q) && !kunden.some((p) => Math.hypot(p.x - q.x, p.z - q.z) < raum))(welt(u, w)); // prettier-ignore
-        const programm = KC.spielProgramm(S.plan.seed >>> 0, tag, gaeste, { L, B, frei }, sek);
-        if (!programm) return null;
+        const it = KC.spielProgrammSchritte(S.plan.seed >>> 0, tag, gaeste, { L, B, frei }, sek);
+        return { it, welt, blick, traegt, wer, gaeste, feld: { L, B } };
+    }
+    // das Ende des Programms: die Auftritte des Kerns werden Stände in der Welt → { programm, welt, wer, gaeste, feld }
+    _spielProgrammFertig(S, Z, programm) {
+        const { welt, blick, traegt, wer } = Z;
         programm.auftritte.forEach((A, i) => {
             const auf = [];
             for (const e of A) {
@@ -5855,7 +5890,7 @@ class AnazhRealm_siedlung_bewohner {
             wer[i].orte.spiel = auf;
             this._bewohnerWecken(S, wer[i]);
         });
-        return { programm, welt, wer, gaeste, feld: { L, B } };
+        return { programm, welt, wer, gaeste: Z.gaeste, feld: Z.feld };
     }
 
     // DER ORT DES WEICHENS (`_bewohnerWeichen`), ohne ihn zu setzen: wohin der Zeuge b vor der Tat am Ort o wiche — `{ ort, soll }`
@@ -9748,31 +9783,37 @@ AnazhRealm.gedaechtnisFielBruch = (name, alt, liste, schluessel) =>
     alt && alt.liste === liste && alt.schluessel === schluessel
         ? `NERV GEDÄCHTNIS FIEL: ${name} der Leute rechnet neu unter demselben Schlüssel „${String(schluessel).slice(0, 80) || "Boot"}“ — Täter: wer es ohne Treffer wegwarf (stamm/siedlung-bewohner.js _bewohnerKoerperAlle)`
         : null;
-// DAS GUTHABEN EINES GEDÄCHTNISSES, DESSEN EINHEIT TEURER IST ALS DAS BILD (rein, platz5 9.12., Schlange A16; Gebot 7): ein Abend des Buchs
-// der Abende kostet ≈ 32 ms (koerper `spielProgramm`, OMEN Daetert 76 Gäste) — mehr als jede Scheibe eines Bilds, teilbar ist er nicht.
-// Der Eimer (`E = { marken, kosten }`) füllt sich je Takt um `msJeBild` und fasst höchstens EINE Einheit (b = ihre gemessenen Kosten);
-// eine Einheit läuft, wenn der Eimer ihre Kosten trägt oder die Frist des Takts sie ohnehin frei hat — so bleibt das Mittel unter der
-// Rate, ein Stoß unter einer Einheit, und kein Takt rechnet zwei. Quelle: Token Bucket (Turner 1986; Mittel ≤ r, Stoß ≤ b) · Havok 2026
-// „Asynchronous Navigation Processing“ (≈ 3 ms Vordergrund-Budget je Bild für Arbeit, die über Bilder verteilt rechnet) · Epic Animation
-// Budget Allocator a.Budget.BudgetMs 1,0 ms (Band 1,0–2,5): das Buch 1,5 ms je Bild, eine teilbare Arbeit (`scheibeMs`, die Kunden des
-// Abends) 1,0 ms — zusammen 2,5 ms, beide unter dem Maß eines Glieds (ein Zehntel des Bilds, 3,3 ms). Bis R2 trug die Frist die Kunden
-// mit: 4,21 ms je Bild über 1 s, das Buch der Leute rot über seinem Band (OMEN Akt 559).
-// Der Eimer füllt sich an der Wanduhr (`bildMs` = ein Bild bei 30 Hz, Chou 2021): wer selten fragt, findet ihn voll, nie überlaufen
-AnazhRealm.GEDAECHTNIS_EIMER = Object.freeze({ msJeBild: 1.5, scheibeMs: 1, bildMs: 1000 / 30, glatt: 0.5 });
-// (rein) füllt den Eimer bis `jetzt` (ms der Wanduhr) und sagt, ob EINE Einheit jetzt laufen darf (`frei`: die Rest-Frist des Takts in ms)
-AnazhRealm.eimerDarf = (E, frei, jetzt) => {
-    const G = AnazhRealm.GEDAECHTNIS_EIMER;
-    const dt = E.t == null ? G.bildMs : Math.max(0, jetzt - E.t);
-    E.t = jetzt;
-    E.marken = Math.min(E.marken + (G.msJeBild * dt) / G.bildMs, Math.max(E.kosten, G.msJeBild));
-    return frei >= E.kosten || E.marken >= E.kosten;
+// DER EIMER JE BILD (rein, platz5 9.12., Schlange A16 · A16a; Gebot 7): jedes Gedächtnis der Leute, dessen Neurechnen teurer ist als
+// ein Bild, rechnet in Schritten — der Kern als Generator (koerper `spielProgrammSchritte`), der Wirt fährt je Takt Schritte, bis seine
+// Scheibe verbraucht ist (`scheibeFahren`, wenigstens einer): das Buch der Abende 1,5 ms, die Kunden, das Raster und das Programm des
+// Abends 1,0 ms. Quelle: Token Bucket (Turner 1986; Mittel ≤ r, Stoß ≤ b = ein Schritt) · Havok 2026 „Asynchronous Navigation
+// Processing“ (≈ 3 ms Vordergrund-Budget je Bild für Arbeit, die über Bilder verteilt rechnet) · Epic Animation Budget Allocator
+// a.Budget.BudgetMs 1,0 ms (Band 1,0–2,5) — zusammen 2,5 ms, unter dem Maß eines Glieds (ein Zehntel des Bilds, 3,3 ms). Bis A16
+// zahlte der Eimer ganze Abende (≈ 32 ms, nach einem Tausch der erste 57–68 ms in einem Bild), bis A16a das Programm in einem Stück
+// (48–77 ms, OMEN 9.12.)
+AnazhRealm.GEDAECHTNIS_EIMER = Object.freeze({ msJeBild: 1.5, scheibeMs: 1 });
+// (rein bis auf die Uhr) fährt den Schritt `it` (ein Generator), bis `budgetMs` verbraucht ist — wenigstens einen Schritt → { done, value }
+AnazhRealm.scheibeFahren = (it, budgetMs, uhr = () => performance.now()) => {
+    const t0 = uhr();
+    let r;
+    do r = it.next();
+    while (!r.done && uhr() - t0 < budgetMs);
+    return r;
 };
-// (rein) bucht eine gelaufene Einheit: `ms` gemessen, `frei` die Rest-Frist vor ihr — lief sie in freier Frist, kostet sie keine Marke
-AnazhRealm.eimerZahlt = (E, ms, frei) => {
-    if (frei < E.kosten) E.marken -= ms;
-    E.kosten = E.kosten ? E.kosten + (ms - E.kosten) * AnazhRealm.GEDAECHTNIS_EIMER.glatt : ms;
+// DER ABEND DES BUCHS IN SCHRITTEN (rein bis auf das Buch `B.buch`, das er am Ende schreibt): das Programm des Tags `d` (steht es schon —
+// der Abend, den die Welt spielte —, `P0`; sonst die Schritte des Kerns), je Tisch seine Partie (`spielTischPartie`, gemerkt am Tisch),
+// dann die Wertung (`spielEloAbend`) → die Bilanz des Ballspiels (`spielBallBilanz`) | null
+AnazhRealm.abendSchritte = function* (KC, seed, d, G, P0, feld, sek, buch) {
+    const P = P0 || (yield* KC.spielProgrammSchritte(seed, d, G, feld, sek));
+    if (!P) return null;
+    for (const T of P.tische) {
+        KC.spielTischPartie(T);
+        yield;
+    }
+    KC.spielEloAbend(buch, P, G);
+    return KC.spielBallBilanz(P, G, sek);
 };
-// DER NERV DES EIMERS (rein, O(1); die Ratsche „ein Gedächtnis rechnet mehrere Einheiten in einem Bild“): Schwelle b = 1 Einheit je Takt
+// DER NERV DES EIMERS (rein, O(1); die Ratsche „ein Gedächtnis rechnet mehrere Abende in einem Bild“): Schwelle b = 1 Abend je Takt
 // (Turner 1986: ein Stoß ist nie größer als der Eimer) → null | die Zeile des Bruchs
 AnazhRealm.eimerBruch = (name, einheiten) =>
     einheiten > 1
@@ -9801,17 +9842,17 @@ AnazhRealm._bewohnerGedaechtnisSelbsttest = () => {
     const L = [];
     if (!AnazhRealm.gedaechtnisFielBruch("spiel", { liste: L, schluessel: boot }, L, boot)) f.push("NERV gedaechtnisFielBruch: provoziert still"); // prettier-ignore
     if (AnazhRealm.gedaechtnisFielBruch("spiel", { liste: L, schluessel: "a" }, L, "b") || AnazhRealm.gedaechtnisFielBruch("spiel", null, L, boot) || AnazhRealm.gedaechtnisFielBruch("spiel", { liste: [], schluessel: boot }, L, boot)) f.push("NERV gedaechtnisFielBruch: feuert ohne Bruch"); // prettier-ignore
-    // der Eimer: eine Einheit von 32 ms läuft bei 1,5 ms je Bild (30 Hz) jedes ≈ 22. Bild, in freier Frist sofort, nie zwei in einem
-    // Takt; wer nach einer Minute fragt, findet EINE Einheit, nie mehr
-    const E = { marken: 0, kosten: 32 };
-    const bild = AnazhRealm.GEDAECHTNIS_EIMER.bildMs;
-    let lief = 0;
-    for (let i = 0; i < 64; i++) if (AnazhRealm.eimerDarf(E, 0, i * bild)) (AnazhRealm.eimerZahlt(E, 32, 0), lief++);
-    if (lief < 2 || lief > 3)
-        f.push(`eimerDarf: ${lief} Einheiten zu 32 ms in 64 Bildern bei 1,5 ms je Bild statt 2–3`);
-    if (!AnazhRealm.eimerDarf({ marken: 0, kosten: 32 }, 40, 0)) f.push("eimerDarf: die freie Frist trägt die Einheit nicht"); // prettier-ignore
-    const R = { marken: 0, kosten: 32, t: 0 };
-    if (!AnazhRealm.eimerDarf(R, 0, 60000) || R.marken > 32) f.push(`eimerDarf: nach einer Minute ${R.marken} Marken statt einer Einheit (32)`); // prettier-ignore
+    // der Eimer: zehn Schritte zu 0,4 ms auf einer Uhr der Probe — je Scheibe von 1 ms drei (der dritte reißt sie), fertig in der
+    // vierten; ein Schritt ohne Halt ist in der ersten fertig, und der Wert des Endes kommt heraus
+    let t = 0;
+    const zehn = (function* () {
+        for (let i = 0; i < 10; i++) ((t += 0.4), yield);
+        return "ende";
+    })();
+    const fahrten = [];
+    for (let r = null, k = 0; k < 6 && !(r && r.done); k++) (r = AnazhRealm.scheibeFahren(zehn, 1, () => t)), fahrten.push(r.done ? r.value : Math.round(t / 0.4)); // prettier-ignore
+    if (fahrten.join() !== "3,6,9,ende") f.push(`scheibeFahren: ${fahrten.join()} statt 3,6,9,ende`);
+    if (AnazhRealm.scheibeFahren({ next: () => ({ done: true, value: 7 }) }, 1, () => 0).value !== 7) f.push("scheibeFahren: ein Schritt ohne Halt kommt nicht heraus"); // prettier-ignore
     if (!AnazhRealm.eimerBruch("das Buch der Abende", 2)) f.push("NERV eimerBruch: provoziert still");
     if (AnazhRealm.eimerBruch("das Buch der Abende", 1) || AnazhRealm.eimerBruch("das Buch der Abende", 0)) f.push("NERV eimerBruch: feuert ohne Bruch"); // prettier-ignore
     return f;

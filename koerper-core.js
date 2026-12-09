@@ -11122,6 +11122,16 @@
     // zeiten, rang; der Zweikampf: kampf; das Brett: partien), auftritte[gi] = die Auftritte des Gasts gi [{von, bis, akt, x, z, blick,
     // tempo?}] in Koordinaten des Felds; null, wo der Treff zu klein ist oder das Feld keinen Lauf trägt.
     function spielProgramm(same, tag, gaeste, feld, stundeSek) {
+        var it = spielProgrammSchritte(same, tag, gaeste, feld, stundeSek),
+            r = it.next();
+        while (!r.done) r = it.next();
+        return r.value;
+    }
+    // DAS PROGRAMM IN SCHRITTEN (platz5, Schlange A16; Gebot 7): dieselbe Rechnung als fortsetzbarer Schritt — ein Generator, der nach
+    // jeder Frage an den Tag eines Gasts (`traegt`, `tagesGaenge` ≈ 0,7 ms) und nach jeder Traube anhält; der Wirt zahlt die Schritte
+    // mit seinem Eimer (Turner 1986, je Bild ≈ 1 ms), `spielProgramm` fährt sie in einem Stück — Zustand rein, Zustand raus, das
+    // Ergebnis ist dasselbe. Bis hier rechnete der Abend von Daetert in EINEM Bild: 48–77 ms (OMEN 9.12.)
+    function* spielProgrammSchritte(same, tag, gaeste, feld, stundeSek) {
         var S = SPIEL_GESETZ,
             P = S.programm,
             AL = S.arten.lauf,
@@ -11190,9 +11200,12 @@
                 };
                 // (wer bis zum Ziel des Langsamsten frei ist)
                 var bisWahl = start + h(L / Math.min.apply(null, wahl.map(tempo)) + P.pauseS);
-                var teil = wahl.filter(function (gi) {
-                    return kann(gi, von, bisWahl) && traegt(gi, [{ von: von, bis: start }, { von: start, bis: bisWahl }]);
-                });
+                var teil = [];
+                for (var wi = 0; wi < wahl.length; wi++) {
+                    if (!kann(wahl[wi], von, bisWahl)) continue;
+                    if (traegt(wahl[wi], [{ von: von, bis: start }, { von: start, bis: bisWahl }])) teil.push(wahl[wi]);
+                    yield;
+                }
                 if (teil.length < AL.teil[0]) continue;
                 var v = teil.map(tempo);
                 var zeiten = v.map(function (x) {
@@ -11228,6 +11241,7 @@
         for (var f = 0; f < folge.length && nR < AR.gaenge && t < P.bis; f++) {
             var Q = paare[folge[f]];
             for (var p = 0; p + 1 < Q.length && nR < AR.gaenge && t < P.bis; p += 2) {
+                yield;
                 var a = Q[p],
                     b = Q[p + 1];
                 var sa = spielLeistung("ringen", gaeste[a], tag),
@@ -11260,7 +11274,9 @@
         var amTisch = [];
         for (var li = 0; li < los.length && amTisch.length < 2 * AB.tische; li++) {
             var gT0 = los[li][1];
-            if (!belegt[gT0].length && gaeste[gT0].alterJ >= 12 && kann(gT0, P.ab, ende) && traegt(gT0, [{ von: P.ab, bis: ende }])) amTisch.push(gT0); // prettier-ignore
+            if (!(!belegt[gT0].length && gaeste[gT0].alterJ >= 12 && kann(gT0, P.ab, ende))) continue;
+            if (traegt(gT0, [{ von: P.ab, bis: ende }])) amTisch.push(gT0);
+            yield;
         }
         // DIE PAARUNG NACH WERTUNG (geistspiel S2, `elo`): wer an die Tische kommt, sagt das Los (die ersten 2 · tische Freien);
         // tragen alle eine Wertung (`elo`, das Buch des Wirts), spielen sie nach dem holländischen System des Schweizer Turniers
@@ -11318,9 +11334,12 @@
                 })
             );
         for (var vB = t; vB === t || vB + dauerB <= P.bis; vB += 0.25) {
-            var kB = alleB.filter(function (gi) {
-                return kann(gi, vB, vB + dauerB) && traegt(gi, [{ von: vB, bis: vB + dauerB }]);
-            });
+            var kB = [];
+            for (var kbi = 0; kbi < alleB.length; kbi++) {
+                if (!kann(alleB[kbi], vB, vB + dauerB)) continue;
+                if (traegt(alleB[kbi], [{ von: vB, bis: vB + dauerB }])) kB.push(alleB[kbi]);
+                yield;
+            }
             if (Math.min(AF.teil[1], kB.length >> 1) > Math.min(AF.teil[1], kandB.length >> 1)) ((kandB = kB), (vonB = vB));
             // (die volle Mannschaft schlägt keine spätere Viertelstunde mehr — nur ein Mehr wechselt den Anstoß)
             if (kandB.length >> 1 >= AF.teil[1]) break;
@@ -11336,9 +11355,13 @@
             wahlB.forEach(function (gi, i) {
                 MB[i % 4 === 0 || i % 4 === 3 ? 0 : 1].push(gi);
             });
-            kandB.slice(2 * nB).concat(los.map(function (e) { return e[1]; })).forEach(function (gi) { // prettier-ignore
-                if (schiri === null && wahlB.indexOf(gi) < 0 && !belegt[gi].length && gaeste[gi].alterJ >= AF.schiri.alterJ && kann(gi, vonB, vonB + dauerB) && traegt(gi, [{ von: vonB, bis: vonB + dauerB }])) schiri = gi; // prettier-ignore
-            });
+            var schiriAus = kandB.slice(2 * nB).concat(los.map(function (e) { return e[1]; })); // prettier-ignore
+            for (var sci = 0; sci < schiriAus.length && schiri === null; sci++) {
+                var gS = schiriAus[sci];
+                if (!(wahlB.indexOf(gS) < 0 && !belegt[gS].length && gaeste[gS].alterJ >= AF.schiri.alterJ && kann(gS, vonB, vonB + dauerB))) continue; // prettier-ignore
+                if (traegt(gS, [{ von: vonB, bis: vonB + dauerB }])) schiri = gS;
+                yield;
+            }
             if (schiri !== null) {
                 var partie = spielBallPartie(
                     MB[0].map(function (gi) {
@@ -11425,7 +11448,11 @@
                     return gaeste[b].alterJ - gaeste[a].alterJ || a - b;
                 }),
             ge = -1;
-        for (var ei = 0; ei < alteE.length && ge < 0; ei++) if (kann(alteE[ei], ende, bisE) && traegt(alteE[ei], [{ von: ende, bis: bisE }])) ge = alteE[ei]; // prettier-ignore
+        for (var ei = 0; ei < alteE.length && ge < 0; ei++) {
+            if (!kann(alteE[ei], ende, bisE)) continue;
+            if (traegt(alteE[ei], [{ von: ende, bis: bisE }])) ge = alteE[ei];
+            yield;
+        }
         if (ge >= 0) {
             gaenge.push({ art: "erzaehlen", von: ende, start: startE, bis: bisE, teil: [ge], stueck: stueck });
             auftritte[ge].push({ von: ende, bis: bisE, akt: "besuch", x: 0, z: 0, blick: 0 });
@@ -11460,9 +11487,9 @@
         };
         // wer zuschaut (in der Folge des Loses), mit den Stücken seines Abends
         var schauer = [];
-        los.forEach(function (e) {
-            var gi = e[1];
-            if (!(frei[gi][0] < endeRing)) return;
+        for (var lsi = 0; lsi < los.length; lsi++) {
+            var gi = los[lsi][1];
+            if (!(frei[gi][0] < endeRing)) continue;
             // (wer heute spielt, schaut in den Stunden seines Spiels nicht zu — er spielt, `_spielHeute`; bis hier stellte der Ring jedes
             // Kind des Treffs für den ganzen Abend an den Rand: an Nami spielten 8,3 % der Kinder-Halbstunden statt der Hälfte des Fensters)
             var a0 = Math.max(P.ab, frei[gi][0]),
@@ -11477,9 +11504,14 @@
                 if (m < B0.length) a0 = Math.max(a0, B0[m][1]);
             }
             // (nur, wo der Tag ihn trägt: das früheste Stück fällt zuerst, wer antrat, schaut danach zu)
-            while (stuecke.length && !traegt(gi, stuecke)) stuecke.shift();
+            while (stuecke.length) {
+                var traegtS = traegt(gi, stuecke);
+                yield;
+                if (traegtS) break;
+                stuecke.shift();
+            }
             if (stuecke.length) schauer.push({ gi: gi, stuecke: stuecke, los: schauer.length });
-        });
+        }
         // (wer dieselben Stunden schaut, steht zusammen: die Folge nach Beginn und Ende des Zuschauens, darin das Los — eine Traube
         // steht ganz, solange sie steht; nach dem Los allein standen an stadt-voll um 19,2 Uhr 6 von 43 nicht bei ihrer Traube)
         schauer.sort(function (a, b) {
@@ -11543,6 +11575,7 @@
                 ring.push(R0);
                 for (var su = 0; su < gT.stuecke.length; su++) auftritte[gT.gi].push({ von: gT.stuecke[su].von, bis: gT.stuecke[su].bis, akt: "zuschauen", x: R0.x, z: R0.z, blick: R0.blick, ring: true, traube: gr }); // prettier-ignore
             }
+            yield;
         }
         auftritte.forEach(function (A) {
             A.sort(function (x, y) {
@@ -18707,6 +18740,7 @@
         spielFeldWahl: spielFeldWahl,
         spielSchiriZ: spielSchiriZ,
         spielProgramm: spielProgramm,
+        spielProgrammSchritte: spielProgrammSchritte,
         TRAUBE: TRAUBE,
         spielTischPartie: spielTischPartie,
         spielEloErwartung: spielEloErwartung,
