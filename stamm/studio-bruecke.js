@@ -1918,6 +1918,12 @@ class AnazhRealm_studio_bruecke {
         _buildStarField: "_kosmosFaden",
         _sternPunkt: "_kosmosFaden",
         _kosmosBandFuellen: "_kosmosFaden",
+        // der Knoten des Gangs (stoff-gang `_gangSatzKnoten`, je Seite EINER: Pose, Weg, Hub der Weg-Zeile) und der Satz, der die Kugel
+        // seines Wegs misst: ihr Faden baut je Seite den Knoten neu, jeder Stoff ihrer Sätze nimmt ihn am Ort (platz4 9.12.: ohne ihn
+        // fuhr jeder Tausch des Gang-Stoffs die Ankunft am Ort, ≈ 40 s und 5 Brüche)
+        _gangSatzKnoten: "_gangSatzFaden",
+        _gangSatz: "_gangSatzFaden",
+        _gangSatzFaden: "_gangSatzFaden",
         _tickBewohner: "_bewohnerSpielerFaden", // der Bewohner-Takt: er hält den Leib des Spielers (`_bewohnerSpieler`)
         _ensureHydroSurfaceMaterial: "_tiefenKnotenTausch", // der Stoff des Wassers: neu gebaut aus dem Gesetz von jetzt, an jedem Netz
         _ackerKoerperTakt: "_ackerKoerperFaden", // der Körper des Ackers: seine Pools fallen, der nächste Takt legt sie aus dem Plan neu

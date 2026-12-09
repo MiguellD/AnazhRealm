@@ -215,7 +215,7 @@ class AnazhRealm_stoff_gang {
             if (weg) geo.setAttribute("aWeg", new T.InstancedBufferAttribute(new Float32Array(spec.cap * 4), 4));
             geo.setIndex(new T.BufferAttribute(AnazhRealm._indexSchmal(Uint32Array.from(I), n), 1));
             geo.computeBoundingSphere();
-            geo.boundingSphere.radius += weg;
+            AnazhRealm._gangSatzKugelWeg(geo, weg, 0);
             satz.geos.push(geo);
             const m = AnazhRealm._instanzMesh(geo, stoff, spec.cap);
             m.__wahlGpu = this._instanzWahlArt({ geom: geo }, !!sk.wurf, false) === "gpu";
@@ -306,7 +306,17 @@ class AnazhRealm_stoff_gang {
         const t = Math.min(0.999, Math.max(0, standT || 0));
         a.setXYZW(i, x, 2 * stand + Math.min(1, w), zeilen ? zeilen[0] : 0, (zeilen ? zeilen[1] : 0) + t);
         const wA = m.geometry.attributes.aWeg;
-        if (wA) wA.setXYZW(i, weg ? weg[0] : 0, weg ? weg[1] : 0, weg ? weg[2] : 0, weg ? weg[3] : 0);
+        if (!wA) return;
+        if (!weg) return void wA.setXYZW(i, 0, 0, 0, 0);
+        // DER HUB REIST IN DER ZEILE (platz4, B3; koerper `wegZeileW`): die vierte Zahl trägt die Gang-Zyklen je Einheit als Stufe und
+        // das Gefälle (`weg[4]`, Höhe je Einheit der Tiefe) im Bruch — bis hier fiel der fünfte Wert, und jeder Gehende stand am Hang
+        // auf der Höhe der Mitte seines Stücks. Der Nerv fragt am Schreiben, ob der Stoff den Hub liest, den das Gesetz gab
+        const KC = window.__koerperCore;
+        const w4 = KC.wegZeileW(weg[3], weg[4]);
+        wA.setXYZW(i, weg[0], weg[1], weg[2], w4);
+        const riss = KC.wegHubHaelt(w4, weg[4], weg[2] / 2, Math.abs(m4.elements[5]));
+        if (riss && globalThis.anazhRealm)
+            globalThis.anazhRealm._bruchMelden(`WEG-ZEILE: der Hub reist nicht — ${m.name || "Satz"} steht am Ende seines Stücks ${(riss.m * 100).toFixed(1)} cm neben dem Grund (Gefälle ${Number(weg[4]).toFixed(3)} je Einheit, Schwelle ${riss.schwelle * 100} cm) · Täter: stamm/stoff-gang.js (_gangSatzInstanz) · koerper-core.js (wegZeileW)`); // prettier-ignore
     }
     // DER ORT AUF DEM STÜCK (der Weg als Zeile, `_bewohnerWegAn`): s = clamp(v · (T − t0), 0, L) — EIN Gesetz über einer Algebra:
     // der Stoff rechnet es in TSL (`_windTsl`, `_gangSatzKnoten`), die CPU in Zahlen (`WEG_ZAHLEN`, `_bewohnerWegOrt`), nie ein
@@ -692,8 +702,15 @@ class AnazhRealm_stoff_gang {
             const wg0 = weg ? K.attribut("aWeg", "vec4") : null;
             const A = weg ? AnazhRealm._windTsl(T) : null;
             const s = weg ? AnazhRealm._wegS(A, wg0.x, wg0.y, wg0.z, weg.jetzt).toVar() : null;
+            // (die vierte Zahl der Zeile: Gang-Zyklen je Einheit und der Hub je Einheit, koerper `wegZeileLesen` — dieselbe Algebra)
+            const hub = weg
+                ? window.__koerperCore.wegZeileLesen(
+                      { ...A, floor: (x) => T.floor(x), abs: (x) => T.abs(x), div: (a, b) => a.div(b) },
+                      wg0.w
+                  )
+                : null;
             const band = T.floor(a.x).mul(n);
-            const f = (weg ? T.fract(T.fract(a.x).add(s.mul(wg0.w))) : T.fract(a.x)).mul(n);
+            const f = (weg ? T.fract(T.fract(a.x).add(s.mul(hub.k))) : T.fract(a.x)).mul(n);
             const k0 = T.floor(f);
             const t = f.sub(k0).toVar();
             const hs = T.floor(a.y.mul(0.5));
@@ -724,18 +741,67 @@ class AnazhRealm_stoff_gang {
                 nrm.addAssign(T.vec3(T.dot(R[0].xyz, rohN), T.dot(R[1].xyz, rohN), T.dot(R[2].xyz, rohN)).mul(kw[c]));
             }
             if (weg) {
-                lage.addAssign(T.vec3(0, 0, s.sub(wg0.z.mul(0.5))));
+                // (der ganze Leib steigt mit dem Gefälle seines Stücks — Hub, nie Scherung: am Ende g · L/2 über der Mitte)
+                const d = s.sub(wg0.z.mul(0.5)).toVar();
+                lage.addAssign(T.vec3(0, d.mul(hub.g), d));
                 // (der WebGL2-Rückfall trägt keine Bewegung der Instanz, `_senkenKnoten`)
                 const gl = !!(builder.renderer && builder.renderer.backend && builder.renderer.backend.isWebGLBackend);
                 const bew = gl ? null : AnazhRealm._bewegungBau(builder);
                 if (bew) {
                     const sVor = AnazhRealm._wegS(A, wg0.x, wg0.y, wg0.z, weg.vor);
-                    bew.lokal.addAssign(K.matrix.mul(T.vec4(0, 0, sVor.sub(s), 0)).xyz);
+                    const ds = sVor.sub(s);
+                    bew.lokal.addAssign(K.matrix.mul(T.vec4(0, ds.mul(hub.g), ds, 0)).xyz);
                 }
             }
             T.normalLocal.assign(T.normalize(nrm));
             return lage;
         })();
+    }
+    // DIE KUGEL DES WEGS (`_gangSatz`, der Faden): ein Satz mit Weg-Zeile steht in der Mitte seines Stücks — sein Ende liegt `weg`
+    // Einheiten längs z daneben und der Hub hebt es um g · weg (koerper `WEG_HUB`: die Kugel nimmt das Knie als Steigung, |g| ≤ 2 ·
+    // knie trägt jeden begehbaren Hang). Der Faktor, um den die Kugel schon geweitet ist, steht an der Geometrie (`ohne`: der Faktor
+    // einer Geometrie, die ihn nicht nennt — 0 frisch gemessen, 1 vom Gesetz ohne Hub), so weitet der Faden nur die Differenz
+    static _gangSatzKugelWeg(geo, weg, ohne = 1) {
+        if (!(weg > 0) || !geo.boundingSphere) return;
+        const F = Math.hypot(1, 2 * window.__koerperCore.WEG_HUB.knie);
+        const alt = Number.isFinite(geo.userData.wegKugel) ? geo.userData.wegKugel : ohne;
+        geo.boundingSphere.radius += weg * (F - alt);
+        geo.userData.wegKugel = F;
+    }
+    // DER FADEN DES GANG-KNOTENS (STAMM_FAEDEN `_gangSatzKnoten`, platz4 B3c): ein Tausch des Gesetzes, das der Knoten jeder Seite
+    // trägt (Pose, Weg, Hub), baut je Seite den Knoten aus dem Gesetz von jetzt — derselbe Ruf wie `_gangSeite`, die Familie aus dem
+    // Schlüssel der Seite — und jeder Stoff ihrer Sätze nimmt ihn am Ort (das Programm baut neu, Netz, Puffer und Plätze bleiben);
+    // die Kugel jedes Satzes mit Weg folgt dem Hub. Bis hier fuhr jeder solche Tausch die Ankunft der Welt am Ort (≈ 40 s, 5 Brüche,
+    // Meister-Welt 9.12.). Rückgabe: „<Seiten> Seiten · <Stoffe> Stoffe“
+    _gangSatzFaden() {
+        const S = this._gangSeiten;
+        let [seiten, stoffe] = [0, 0];
+        for (const [key, liste] of S || []) {
+            const f = key.split("|");
+            const [n, baender, standZeilen, weg] = [+f[f.length - 7], +f[f.length - 6], +f[f.length - 4], f[f.length - 1] === "weg"]; // prettier-ignore
+            for (const seite of liste) {
+                const k = AnazhRealm._gangSatzKnoten(
+                    seite.tex,
+                    n,
+                    baender,
+                    seite.ziel && seite.ziel.knoten(this._tonTafel()),
+                    standZeilen,
+                    weg ? this._wegUhr() : null
+                );
+                seite.knoten = k;
+                seiten++;
+                for (const satz of seite.saetze) {
+                    for (const st of satz.stoffe) {
+                        st.positionNode = k;
+                        st.needsUpdate = true;
+                        stoffe++;
+                    }
+                    for (const geo of satz.geos) AnazhRealm._gangSatzKugelWeg(geo, satz.weg);
+                    for (const m of satz.senken) m.boundingSphere = null;
+                }
+            }
+        }
+        return `${seiten} Seiten · ${stoffe} Stoffe`;
     }
     // DIE WELT-UHR DES WEGS (`_gangSatzKnoten`): die Uhr der Welt im Bild (`_bildZeit` = `spielZeit`) ab ihrer Epoche `E` — Float32
     // trägt die Uhr der Meister-Welt (124 326 s, 7.12.) nur auf 7,8 ms, ein Gehender spränge je Bild um einen Zentimeter; ab der

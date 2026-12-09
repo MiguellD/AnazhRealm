@@ -9761,6 +9761,82 @@
         F = F || FUSS_GLEITEN;
         return Number.isFinite(m) && m > F.schwelleM ? { m: m, schwelle: F.schwelleM } : null;
     }
+    // DER HUB DER WEG-ZEILE (platz4, B3c der Schlange — GLIED Mensch/Bewegung, Sprosse erleben.spieler.praesenz#1): wer als Funktion der
+    // Uhr geht (stoff-gang `_gangSatzKnoten`, Bewohner als Zeile und als Zug des Bilds, Gespann), steht in der Mitte seines Stücks und geht
+    // längs seiner Tiefe; am Hang hebt ihn jeder Schritt um sein Gefälle (`g`, Höhe je Einheit der Tiefe im Maß der Instanz) — der Leib
+    // bleibt lotrecht, der GANZE Leib steigt (Hub, nie Scherung, nie Neigung). Bis hier fiel `g` als fünfter Wert der Zeile (stoff-gang
+    // schrieb vier): ein Gehender stand am Hang auf der Höhe der Mitte seines Stücks, an seinen Enden um g · L/2 neben dem Grund (6 m bei
+    // 10 % = 30 cm). Die Zeile trägt vier Zahlen je Instanz (ein vec4 im Speicher-Puffer der Wahl; ein fünfter Puffer bräche die 8 je Stufe
+    // des WebGPU-Standards): die Gang-Zyklen je Einheit `k` reisen als ganze Stufe (1/`stufen`), das Gefälle im Bruch derselben Zahl, mit
+    // einem KNIE gestaucht (u = g / (|g| + knie)): am Hang fein (10 % auf 0,03 mm über 3 m), der Zug des Bilds über eine Stufe (g 9,6 über
+    // 0,1 Einheit) grob, aber kurz — der Fehler am Ende ist δg · L/2, und große g tragen nur kurze L. Band: Leroux, Fung & Barbeau 2002
+    // (Gait & Posture 15, Steigung 0/5/10 %: im Stand bleiben Rumpf und Becken lotrecht) · Clavet GDC 2016 (Motion Matching, For Honor:
+    // Fuß-Gleiten ≤ 1 cm je Schritt) → Hub-Fehler ≤ 3 cm (Sprosse: Fuß p95 ≤ 3 cm).
+    var WEG_HUB = Object.freeze({ stufen: 1024, knie: 0.5, uMax: 0.996, schwelleM: 0.03 });
+    // DIE PACKUNG (CPU, am Schreiben der Zeile): `k` Gang-Zyklen je Einheit (≥ 0), `g` Gefälle je Einheit → die vierte Zahl der Zeile
+    function wegZeileW(k, g, H) {
+        H = H || WEG_HUB;
+        var g0 = Number.isFinite(g) ? g : 0,
+            u = Math.max(-H.uMax, Math.min(H.uMax, g0 / (Math.abs(g0) + H.knie)));
+        return Math.round(Math.max(0, Number.isFinite(k) ? k : 0) * H.stufen) + 0.5 + 0.5 * u;
+    }
+    // DAS LESEN (EIN Gesetz über einer Algebra: `A` die Zahlen der CPU oder TSL des Stoffs — k · add · mul · div · abs · floor) → { k, g }
+    function wegZeileLesen(A, w, H) {
+        H = H || WEG_HUB;
+        var K = A.floor(w),
+            u = A.mul(A.add(A.add(w, A.mul(K, A.k(-1))), A.k(-0.5)), A.k(2));
+        return { k: A.mul(K, A.k(1 / H.stufen)), g: A.div(A.mul(u, A.k(H.knie)), A.add(A.k(1), A.mul(A.abs(u), A.k(-1)))) };
+    }
+    var WEG_HUB_ZAHLEN = Object.freeze({
+        k: function (n) {
+            return n;
+        },
+        add: function (a, b) {
+            return a + b;
+        },
+        mul: function (a, b) {
+            return a * b;
+        },
+        div: function (a, b) {
+            return a / b;
+        },
+        abs: Math.abs,
+        floor: Math.floor,
+    });
+    // DER NERV „DIE ZEILE TRÄGT DEN HUB NICHT“ (die Ratsche der Zelle, O(1) am Schreiben): was der Stoff aus der Zahl liest, wie die GPU
+    // sie hält (Float32), gegen das Gefälle des Gesetzes über die halbe Länge des Stücks (`halb` in Einheiten, `m` Meter je Einheit der
+    // Höhe) → null (still) oder { m, schwelle } (so weit steht der Leib am Ende seines Stücks neben dem Grund)
+    function wegHubHaelt(w, g, halb, m, H) {
+        H = H || WEG_HUB;
+        if (!Number.isFinite(g) || !(halb > 0)) return null;
+        var L = wegZeileLesen(WEG_HUB_ZAHLEN, Math.fround(w), H),
+            d = Math.abs(L.g - g) * halb * (m > 0 ? m : 1);
+        return d > H.schwelleM || !Number.isFinite(d) ? { m: d, schwelle: H.schwelleM } : null;
+    }
+    // DER SELBSTTEST: die Zeile am 10-%-Hang (k 0,71, Stück 6 Einheiten) trägt Gefälle und Zyklen (Hub ≤ 1 mm am Ende, Phase ≤ 0,1 %
+    // eines Zyklus über das Stück), jedes Gefälle −0,5 … +0,5 kommt über 3 Einheiten auf 1 mm zurück; der Zug über eine Stufe (g −9,6
+    // über 0,115 Einheiten, Welt 4496 Akt 4419) trägt seinen Hub unter der Schwelle — die lineare Packung bis ±0,5 riss dort 52 cm; die
+    // Zeile ohne Hub (der Schreiber ließ das Gefälle fallen, wie bis hier) feuert am 10-%-Hang mit 30 cm, die ebene Zeile schweigt; ein
+    // Gefälle jenseits des Lesbaren (10⁴ über eine Einheit) feuert; die leere Zeile (alles 0) schweigt. → [] oder die Verstöße
+    function wegHubSelbsttest() {
+        var v = [],
+            w = wegZeileW(0.71, 0.1),
+            L = wegZeileLesen(WEG_HUB_ZAHLEN, Math.fround(w));
+        if (Math.abs(L.g - 0.1) * 3 > 0.001) v.push("der Hub am 10-%-Hang kommt um " + (Math.abs(L.g - 0.1) * 300).toFixed(2) + " cm falsch zurück");
+        if (Math.abs(L.k - 0.71) * 6 > 0.001) v.push("die Gang-Zyklen weichen über 6 Einheiten um " + (Math.abs(L.k - 0.71) * 6).toFixed(4) + " Zyklen ab");
+        for (var g = -0.5; g <= 0.5; g += 0.05) {
+            var Lg = wegZeileLesen(WEG_HUB_ZAHLEN, Math.fround(wegZeileW(2, g)));
+            if (Math.abs(Lg.g - g) * 3 > 0.001) v.push("das Gefälle " + g.toFixed(2) + " kommt als " + Lg.g.toFixed(4) + " zurück");
+        }
+        if (wegHubHaelt(wegZeileW(0.7, -9.631), -9.631, 0.0575, 1)) v.push("der Zug über die Stufe (g −9,6) reißt den Hub");
+        if (wegHubHaelt(w, 0.1, 3, 1)) v.push("der Nerv feuert bei der Zeile, die den Hub trägt");
+        var alt = wegHubHaelt(wegZeileW(0.71, 0), 0.1, 3, 1);
+        if (!alt || Math.abs(alt.m - 0.3) > 0.01) v.push("der Nerv schweigt bei der alten Zeile ohne Hub am 10-%-Hang");
+        if (wegHubHaelt(wegZeileW(0.71, 0), 0, 3, 1)) v.push("der Nerv feuert bei der ebenen Zeile");
+        if (!wegHubHaelt(wegZeileW(0.71, 1e4), 1e4, 0.5, 1)) v.push("der Nerv schweigt beim Gefälle jenseits des Lesbaren");
+        if (wegHubHaelt(0, NaN, 0, 1)) v.push("der Nerv feuert bei der leeren Zeile");
+        return v;
+    }
     // DIE SENKE DES BECKENS ÜBER ZWEI STEHENDEN FÜSSEN (Welt `_gaitApplyFussIK`, Körper-Studio `playFussAmBoden` — EIN Gesetz): `dyL`/`dyR`
     // der Boden unter jedem Fuß gegen die Sohle der Kapsel (m, + höher), `reich` das Bein (l1 + l2, m). Das Becken sinkt nur (heben
     // tut die Kapsel) um 0,9 des tieferen Fußes, höchstens 0,3 Bein — so reicht das Bein am Hang den tieferen Boden. → m (≤ 0)
@@ -18479,6 +18555,14 @@
         leibHangVor: leibHangVor,
         leibFussRolle: leibFussRolle,
         fussGleitenSelbsttest: fussGleitenSelbsttest,
+        // platz4 — DER HUB DER WEG-ZEILE: Packung, Lesen über einer Algebra, der Nerv (Leser: stoff-gang _gangSatzInstanz ·
+        // _gangSatzKnoten, die Zeilen der Bewohner und der Gespanne)
+        WEG_HUB: WEG_HUB,
+        wegZeileW: wegZeileW,
+        wegZeileLesen: wegZeileLesen,
+        WEG_HUB_ZAHLEN: WEG_HUB_ZAHLEN,
+        wegHubHaelt: wegHubHaelt,
+        wegHubSelbsttest: wegHubSelbsttest,
         // praesenz3 — DIE LEIB-ANTWORT IM SELBEN TAKT: der freie Schritt nimmt die Tafel neu, der Nerv der wartenden Taste (Leser:
         // _loopFixedStep, Körper-Studio)
         LEIB_ANTWORT: LEIB_ANTWORT,
