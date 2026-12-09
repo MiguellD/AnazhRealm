@@ -22121,7 +22121,7 @@ async function mappeLesen(wer, port = null, kopf = "") {
     const zeile = b && b.datei ? M.mappeZeile(m) : `${M.mappeZeile(m).replace(/^MAPPE \S+/, `MAPPE ${m.html.replace(/\\/g, "/")}`)} · das PNG fehlt (${(b && b.fehler) || "die Tür zeichnete nicht"})`; // prettier-ignore
     return { zeile, s, m, tuer };
 }
-function andonWorte(schritte, jetzt, geraete = [], beendet = []) {
+function andonWorte(schritte, jetzt, geraete = []) {
     const W = WL();
     const S = require("./lib/schritt.cjs");
     const geraet = W.geraetHier();
@@ -22172,8 +22172,9 @@ function andonWorte(schritte, jetzt, geraete = [], beendet = []) {
         if (s.kachel && s.kachel.stufe === "rot") lege(S.kachelWort(autor, s, geraet), (x) => x.an.includes(autor) && /^ROT /.test(x.text)); // prettier-ignore
     }
     for (const g of geraete) for (const k of S.geraetWort(g, geraet)) lege(k, (x) => x.text.startsWith(`GERÄT ${g.name} ROT — ${k.text.split(" — ")[1].split(" ")[0]}`)); // prettier-ignore
-    // (platz8, A15) DER PLATZ IN RENTE OHNE NACHFOLGER: EIN Wort je Ende eines Agenten ohne `lande` und ohne `schritt A`
-    for (const b of beendet) lege(W.renteWort(b, (schritte || {})[b.name], geraet, jetzt), (x) => x.text.startsWith(`RENTE ${b.name} `) && Math.abs(x.um - b.um) < 5 * 60e3); // prettier-ignore
+    // (ankunft2, A15) RENTE FIEL: das Ende eines Agenten meldet sein Ergebnis dem Koordinator, der ihn startete (9 von 9 RENTE der Stunde
+    // 19:13–20:13 waren dieses Doppel, auch nach `lande` und nach seinem Stopp); der freie Platz, den der Haushalt trägt, ist „GERÄT … unter
+    // Deckel“ oben (die Kachel drosselt mit dem Haushalt, scripts/lib/schritt.cjs `geraetKachel`)
     W.wortAnhaengen(neu);
     return neu.length;
 }
@@ -22865,7 +22866,7 @@ async function buchWache() {
         schreibeWunden();
         sendeWorte();
         const S = werkGeraetStand(baeume, je, broker, seit, ort);
-        ort.beendet = S.beendet; // (platz8, A15) wessen Agent endete — `andonWorte` legt das Wort RENTE
+        ort.beendet = S.beendet; // (platz8, A15) wessen Agent endete — die Wache liest es (`wacheLebend`: die Rente gibt seine Blobs frei)
         ort.arbeiterNamen = S.arbeiter.map((a) => a.name); // (wache1) wer an diesem Gerät lebt — der Nerv des verwaisten Blobs liest es
         vorschauen(S);
         let data = JSON.stringify(S);
@@ -22955,7 +22956,7 @@ async function buchWache() {
             ort.mass = Number.isFinite(t.mass) ? t.mass : null; // das Maß des Geräts (werk 6, `geraetMass`) reist im Stand
             // am Meister: die Kachel je gehörtem Gerät (werk 16) — sie reist im eigenen Stand zum Leitstand, ein rotes Gerät spricht hier
             ort.geraete = werkMeister(broker) ? werkGeraeteKacheln(fremd, Date.now()) : [];
-            andonWorte(ort.schritte, Date.now(), ort.geraete, ort.beendet || []);
+            andonWorte(ort.schritte, Date.now(), ort.geraete);
             ort.tuerTod = t.tuerTod || null; // der Tod der vorigen Tür (takt 10, `tuerScheinLesen`): vorn in jeder Antwort am Gerät, eine Stunde lang
             // DER ZUSTAND UND DIE GLIEDER DER WELT (fluss 38) aus demselben `/akt` — auch, wenn die Seite lädt und keinen Lese-Ruf nimmt
             ort.zustand = weltZustand(t);
@@ -23585,19 +23586,30 @@ function worteKopf(extra = {}, kopf = "WORTE") {
     const ich = { autor, geraet: W.geraetHier(), namen: [B && B.name, path.basename(baum)].filter(Boolean), dateien: B ? [...B.offen.map((o) => o.d), ...B.gelandet.flatMap((g) => g.dateien || [])] : [], tot, zeilenVon, ...extra }; // prettier-ignore
     const F = W.wortLesen(jetzt);
     // (platz8, A15) EINMAL je Hörer: ein zweites Wort desselben Schlüssels (`koordKlasse`) quittiert der Koordinator still mit
-    const { neu, doppel } = W.wortFuerDoppel(F, ich, jetzt);
-    if (!neu.length && !doppel.length) return 0;
-    if (neu.length) console.log(`${kopf} ${neu.length} an ${autor}${kopf === "WORTE" ? "" : `@${ich.geraet}`}${doppel.length ? ` (${doppel.length} doppelt, still quittiert)` : ""}`); // prettier-ignore
+    let r = W.wortFuerDoppel(F, ich, jetzt);
+    // (ankunft2, A15) DAS WORT GEHÖRT DEM LEBEN, IN DAS ES GING: ein Macher liest nur, was nach der Geburt seines Agenten kam (`lebenSeit`,
+    // gelesen erst, wenn ein ungelesenes Wort da ist) — das Wort an ein früheres Leben desselben Namens quittiert er still
+    if (r.neu.length && !W.istKoordinator(ich)) {
+        const seit = W.lebenSeit(autor);
+        if (Number.isFinite(seit)) r = W.wortFuerDoppel(F, { ...ich, lebenSeit: seit }, jetzt);
+    }
+    const { neu, doppel, vorher = [] } = r;
+    if (!neu.length && !doppel.length && !vorher.length) return 0;
+    const nStoss = W.istKoordinator(ich) ? neu.filter(W.koordStoss).length : null;
+    if (neu.length) console.log(`${kopf} ${neu.length} an ${autor}${kopf === "WORTE" ? "" : `@${ich.geraet}`}${nStoss != null ? ` (${nStoss} Stoß · ${neu.length - nStoss} Post)` : ""}${doppel.length ? ` (${doppel.length} doppelt, still quittiert)` : ""}`); // prettier-ignore
     for (const w of neu) {
         const erbe = W.wortErbe(w, ich);
         const kl = W.istKoordinator(ich) ? W.koordKlasse(w) : null;
-        console.log("  " + (erbe ? `ERBE von ${erbe} (sein Agent endete, du hältst sein Buch) · ` : "") + (kl ? `[${kl.klasse}] ` : "") + vermerk(W.wortZeile(w, jetzt))); // prettier-ignore
+        // (ankunft2) am Koordinator EINE Zeile je Wort: STOSS oder POST, die Klasse, der Text, der Griff (steht keiner im Text, der der Klasse)
+        const griff = kl ? W.koordGriff(w) : null;
+        console.log("  " + (erbe ? `ERBE von ${erbe} (sein Agent endete, du hältst sein Buch) · ` : "") + (kl ? `${kl.stoss ? "STOSS" : "POST"} [${kl.klasse}] ` : "") + vermerk(W.wortZeile(w, jetzt)) + (griff ? ` → GRIFF ${griff}` : "")); // prettier-ignore
     }
-    // DER NERV DES OHRS (platz8, A15; EEMUA 191): mehr als KOORD.flutN Worte seiner Klassen in 10 min — eine Klasse spricht zu oft, ihr Erzeuger heißt
-    const flut = neu.length && W.istKoordinator(ich) ? W.wortFlut(F, ich.geraet, jetzt) : null;
-    if (flut) console.log(`  FLUT ${flut.n} Worte deiner Klassen in ${W.KOORD.flutMs / 60e3} min (EEMUA 191: über ${W.KOORD.flutN} ist Flut) — die meisten ${flut.je} × ${flut.klasse} von ${flut.von}: \`fund scripts/lib/wort.cjs "…"\` an den Halter von koordKlasse`); // prettier-ignore
+    // DER NERV DES OHRS (platz8, A15; EEMUA 191): mehr als KOORD.flutN STÖSSE in 10 min — eine Klasse weckt zu oft, ihr Erzeuger heißt; (ankunft2)
+    // EINMAL je Übertritt: nur, wenn erst die eben gelesenen Worte die Schwelle reißen (bis hier stand die Zeile vorn in JEDER Antwort)
+    const flut = neu.length && W.istKoordinator(ich) && W.wortFlut(F, ich.geraet, jetzt) && !W.wortFlut(F, ich.geraet, jetzt, W.KOORD, new Set(neu.map((w) => w.id))) ? W.wortFlut(F, ich.geraet, jetzt) : null; // prettier-ignore
+    if (flut) console.log(`  FLUT ${flut.n} Stöße in ${W.KOORD.flutMs / 60e3} min (EEMUA 191: über ${W.KOORD.flutN} ist Flut) — die meisten ${flut.je} × ${flut.klasse} von ${flut.von}: \`fund scripts/lib/wort.cjs "…"\` an den Halter von koordKlasse`); // prettier-ignore
     if (neu.length) console.log("");
-    W.wortAnhaengen([...neu, ...doppel].map((w) => ({ g: w.id, wer: W.wer(autor, ich.geraet), um: jetzt })));
+    W.wortAnhaengen([...neu, ...doppel, ...vorher].map((w) => ({ g: w.id, wer: W.wer(autor, ich.geraet), um: jetzt })));
     return neu.length;
 }
 // DER GRIFF DES WORTS: ein Wort, ein Fund (an die Halter der Datei: die Bäume dieses Geräts und die Arbeiter der anderen, die ihr Buch
@@ -23623,19 +23635,30 @@ function wortGriff(cmd, a, autor) {
         // (platz8, A15) GEWECKT WIRD VON JEDEM WORT SEINER KLASSEN (`koordKlasse`: Tor 1 · Tor 2 · Wort eines Machers · ROT WELT beider
         // Türen · Rente), mit oder ohne Stoß — das Wort eines Machers trägt keinen und lag bis hier, bis ein STROM ihn mitnahm; was nicht
         // seine Klasse ist, erreicht ihn nie (das Sieb, scripts/lib/wort.cjs)
-        const stoesse = () => W.wortFuer(W.wortLesen(Date.now()), ich);
+        // (ankunft2, A15) GEWECKT WIRD NUR VON EINER ENTSCHEIDUNG (`koordStoss`: Tor 1 · Welt oder Tür steht · ein Platz frei, den der Haushalt
+        // trägt · das Wort eines Menschen mit Stoß); die Post (Tor 2, das Wort eines Machers) liest er vorn in seiner nächsten Antwort. Der
+        // erste Stoß wartet KOORD.gruppeMs auf seine Nachbarn, eine Klasse, die ihn eben weckte, KOORD.intervallMs (`stossFaellig`,
+        // Alertmanager group_wait 30 s · group_interval 5 m); das Wecken liest ALLE offenen Worte. `--immer`: der Ruf endet nie und druckt
+        // je Wecken einen Block — EIN Monitor statt eines Neustarts je Wort
+        const immer = hat("immer");
         return new Promise((ja) => {
             let w = null;
+            let uhr = null;
             // gelesen und quittiert wird an der EINEN Stelle (`worteKopf`), je Schlüssel EINMAL
             const pruefe = () => {
-                if (!stoesse().length) return false;
-                if (w) w.close();
+                clearTimeout(uhr);
+                const F = W.wortLesen(Date.now());
+                const wann = W.stossFaellig(W.wortFuer(F, ich).filter(W.koordStoss), W.stossLetzt(F, ich));
+                if (wann == null) return;
+                if (wann > Date.now()) return void (uhr = setTimeout(pruefe, wann - Date.now() + 50));
                 worteKopf({ koordinator: true }, "STOSS");
-                return ja(), true;
+                if (immer) return;
+                if (w) w.close();
+                ja();
             };
-            if (pruefe()) return;
-            console.log(`WORT --warte: ${autor}@${geraet} hält, bis ein Wort seiner Klassen spricht (${W.KOORD.klassen.join(" · ")}; ${W.WORT_LOG})`);
+            console.log(`WORT --warte${immer ? " --immer" : ""}: ${autor}@${geraet} hält, bis eine Entscheidung fällig ist (${W.KOORD.stoss.join(" · ")} · das Wort eines Menschen mit Stoß; gebündelt ${W.KOORD.gruppeMs / 1000} s, Tor 1 und Platz höchstens je ${W.KOORD.intervallMs.tor1 / 60e3} min; die Post steht vorn in deiner nächsten Antwort; ${W.WORT_LOG})`); // prettier-ignore
             w = fs.watch(path.dirname(W.WORT_LOG), (_, f) => String(f || "") === path.basename(W.WORT_LOG) && pruefe());
+            pruefe();
         });
     }
     let text = String(a[0] || "");
@@ -23655,7 +23678,7 @@ function wortGriff(cmd, a, autor) {
         // (platz8, A15) DAS OHR in einer Zeile: was an den Koordinator ging ↔ was er hört, dieselbe Stunde, dasselbe Protokoll
         if (W.istKoordinator({ autor }) || hat("ohr")) {
             const o = W.wortOhr(geraet, jetzt);
-            console.log(`OHR koordinator@${geraet} · letzte Stunde: an seine Adresse ${o.adressiert} Worte (außerhalb seiner Klassen ${o.ausser}, doppelt ${o.doppeltVorher}) → er hört ${o.gehoert} (${Object.entries(o.je).map(([k, n]) => `${k} ${n}`).join(" · ") || "—"}; außerhalb 0, doppelt ${o.doppelt}) · das Fenster der Faltung reicht ${o.fensterMin ?? "–"} min zurück (Band EEMUA 191: ≤ 12 je Stunde)\n`); // prettier-ignore
+            console.log(`OHR koordinator@${geraet} · letzte Stunde: an seine Adresse ${o.adressiert} Worte (außerhalb seiner Klassen ${o.ausser}, doppelt ${o.doppeltVorher}) → er hört ${o.gehoert} (${Object.entries(o.je).map(([k, n]) => `${k} ${n}`).join(" · ") || "—"}; außerhalb 0, doppelt ${o.doppelt}), davon Stöße ${o.stoesse} → ${o.wecken} Wecken (gebündelt ${W.KOORD.gruppeMs / 1000} s, je Klasse ${W.KOORD.intervallMs.tor1 / 60e3} min), höchstens ${o.stossMax} in ${W.KOORD.flutMs / 60e3} min (Band EEMUA 191: manageable 2–4 je 10 min) · das Fenster der Faltung reicht ${o.fensterMin ?? "–"} min zurück\n`); // prettier-ignore
             if (hat("ohr")) return null;
         }
         const L = W.wortLeitstand(W.wortLesen(jetzt), 24);
@@ -23664,9 +23687,12 @@ function wortGriff(cmd, a, autor) {
     }
     const lang = W.wortZuLang(text); // (platz8, A20) über der Grenze verweigert, nie still gekappt
     if (lang) throw new Absage(`${cmd}: ${lang}`);
-    const w = W.wortNeu({ von: autor, geraet, an, text, gesetz: hat("gesetz"), datei: d }, jetzt);
+    // (ankunft2, A15) `--stoss`: das Wort eines Menschen weckt den wartenden Koordinator — nur für eine Entscheidung, die nur er fällt
+    // (Neu-Laden, der Ort des Spielers); ohne Stoß ist es Post, vorn in seiner nächsten Antwort
+    const w = W.wortNeu({ von: autor, geraet, an, text, gesetz: hat("gesetz"), datei: d, stoss: hat("stoss") }, jetzt);
     W.wortAnhaengen([{ w }]);
-    console.log(`${vermerk(W.wortZeile(w, jetzt))}\n→ an ${w.an.join(" · ")}${d && an[0] === "halter" ? ` (kein Arbeiter hält ${d} jetzt offen — jeder Baum, der sie offen hat oder zuletzt landete, hört es)` : ""} — der Wächter trägt es binnen ${WERK.erneuernMs / 1000} s zu allen Geräten; vorn in der nächsten Antwort des Empfängers, gelesen = quittiert (\`werkbank.cjs wort\` nennt die Leser)`); // prettier-ignore
+    const anK = w.an.some((a) => /^koordinator(@.*)?$/i.test(a));
+    console.log(`${vermerk(W.wortZeile(w, jetzt))}\n→ an ${w.an.join(" · ")}${d && an[0] === "halter" ? ` (kein Arbeiter hält ${d} jetzt offen — jeder Baum, der sie offen hat oder zuletzt landete, hört es)` : ""} — der Wächter trägt es binnen ${WERK.erneuernMs / 1000} s zu allen Geräten; vorn in der nächsten Antwort des Empfängers, gelesen = quittiert (\`werkbank.cjs wort\` nennt die Leser)${anK ? (W.koordStoss(w) ? " · STOSS: es weckt den Koordinator" : " · POST: es weckt den Koordinator nicht — eine Entscheidung, die nur er fällt (Neu-Laden, Ort des Spielers), trägt `--stoss`") : ""}`); // prettier-ignore
     return null;
 }
 // DER HALTER EINER DATEI (`fund`, der Zähler der Zeugen): jeder Baum, der sie offen hat oder zuletzt landete, jeder fremde Arbeiter an
