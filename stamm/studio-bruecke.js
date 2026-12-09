@@ -609,6 +609,17 @@ class AnazhRealm_studio_bruecke {
         const abgeleitet = [];
         if (urteil.fall === "bauer")
             for (const p of T.produkte) {
+                // DIE GESTALT DES ERZEUGNISSES (umbau1 9.12., `gestaltGleich` am Kern): nennt die Zeile die Glieder, aus denen die
+                // Gestalt ihres Erzeugnisses folgt (`gestalt`), und erreicht die Änderung keines (`urteil.betroffen`), liest jede
+                // Instanz die neue Funktion beim nächsten Ruf — der Leser baut nichts neu (stadt: ankunft1 Bildzeit 33 → 117 ms je Tausch)
+                if (
+                    p.gestalt &&
+                    Array.isArray(urteil.betroffen) &&
+                    !p.gestalt.some((g) => urteil.betroffen.includes(g))
+                ) {
+                    abgeleitet.push(`${p.leser} Gestalt gleich (${p.gestalt.join(", ")} unberührt)`);
+                    continue;
+                }
                 schritt(`leser ${p.leser}`);
                 const n = await this[p.leser](id, urteil);
                 abgeleitet.push(`${p.leser}${n != null && typeof n !== "object" ? ` ${n}` : ""}`);
@@ -1349,6 +1360,21 @@ class AnazhRealm_studio_bruecke {
         // wenn sein Bauer sich ändert; was ein Register hält, goss das GANZE Buch (Genom, Dials, Schlüssel, Guss). Hält das Register
         // danach kein altes Stück mehr, steht es nicht als alt (`nochAlt`, unten)
         const registerFaeden = new Set();
+        // DIE GESTALT DES REGISTERS (umbau1 9.12., `gestaltGleich`): sein Faden läuft nur, wenn der Tausch einen seiner Gießer ändert —
+        // sonst bleibt das Gegossene, und es ist nicht alt (das neue Gesetz gösse dasselbe). Bis hier lief er bei JEDEM Tausch des Buchs
+        const vorText = new Map();
+        for (const [, k, d] of T.rueck) if (!vorText.has(String(k))) vorText.set(String(k), d && typeof d.value === "function" ? String(d.value) : null); // prettier-ignore
+        const textJetzt = (k) =>
+            typeof AnazhRealm.prototype[k] === "function"
+                ? String(AnazhRealm.prototype[k])
+                : typeof A[k] === "function"
+                  ? String(A[k])
+                  : null;
+        const textVor = (k) => (vorText.has(k) ? vorText.get(k) : textJetzt(k));
+        let texteJetzt = null; // die Texte der Klasse, EINMAL je Tausch (`_stammTexte`)
+        const stammTexte = () => texteJetzt || (texteJetzt = AnazhRealm._stammTexte());
+        const gestaltGleichJe = [];
+        let gestaltAnders = 0;
         for (const f of faul) {
             const [wer, k] = f.split(".");
             const o = wer === "this" ? this : A;
@@ -1356,6 +1382,14 @@ class AnazhRealm_studio_bruecke {
             const name = f.replace(/^this\./, "r.");
             const reg = o[k] instanceof Map || o[k] instanceof Set;
             if (reg && !o[k].size) continue;
+            if (reg && haeltGuss(o[k]) && A.STAMM_FAEDEN[k]) {
+                const g = AnazhRealm.gestaltGleich(textVor, textJetzt, AnazhRealm.gestaltWurzeln(stammTexte(), k)); // prettier-ignore
+                if (g.gleich) {
+                    gestaltGleichJe.push(`${name} (${o[k].size}, ${g.glieder} Glieder der Gießer gleich)`);
+                    continue;
+                }
+                gestaltAnders++;
+            }
             if (reg && haeltGuss(o[k])) {
                 const fd = A.STAMM_FAEDEN[k];
                 if (fd && typeof this[fd] === "function") registerFaeden.add(fd);
@@ -1383,7 +1417,11 @@ class AnazhRealm_studio_bruecke {
             // … es sei denn, das Feld nennt seinen Faden (`STAMM_FAEDEN`, das Register als Schlüssel: `_foundryMats` →
             // `_foundryStoffFaden`): er baut, was das neue Gesetz anders gießt, am Ort neu — dann steht es nicht als alt
             const fd = AnazhRealm.STAMM_FAEDEN[k];
-            if (wer === "this" && fd && typeof this[fd] === "function") registerFaeden.add(fd);
+            // … und auch er nur, wenn der Tausch einen Gießer des Felds ändert (`gestaltGleich`, wie das Register oben)
+            const g = wer === "this" && fd ? AnazhRealm.gestaltGleich(textVor, textJetzt, AnazhRealm.gestaltWurzeln(stammTexte(), k)) : null; // prettier-ignore
+            if (g && g.gleich)
+                gestaltGleichJe.push(`r.${k} (${n} Stoff${n > 1 ? "e" : ""}, ${g.glieder} Glieder der Gießer gleich)`); // prettier-ignore
+            else if (wer === "this" && fd && typeof this[fd] === "function") (registerFaeden.add(fd), gestaltAnders++);
             else bleibt.push(merkeAlt(`${f.replace(/^this\./, "r.")} (${n} Stoff${n > 1 ? "e" : ""})`, o, k));
         }
         // DAS GEBAUTE EINER GEÄNDERTEN METHODE (Bruch 3.12.: ein Tausch meldete GRÜN, das Bild blieb byte-alt): eine Methode, deren
@@ -1547,13 +1585,20 @@ class AnazhRealm_studio_bruecke {
             this._bruchMelden(
                 `STAMM-TAUSCH ${datei}: alt bleibt, was das alte Gesetz schon goss — ${bleibt.join(", ")}; es trägt das alte Gesetz bis zum Abschied seines Halters`
             );
+        // DIE GESTALT DES TAUSCHS (umbau1 9.12.): `gleich`, wenn er keinen Gießer änderte (kein geänderter Bauer, kein Register mit anderer
+        // Gestalt) und nichts neu baute — die Seite nimmt ihn dann ohne Neubau an (huelle `tausch`), jeder Leib liest beim nächsten
+        // Schritt die neue Funktion. Der Nerv an derselben Stelle: gebaut ohne geänderten Gießer ist die Klasse „ein Tausch baut alle neu“
+        const gebaut = faeden.size + neuBau.length + (welt ? 1 : 0);
+        const nerv = AnazhRealm.tauschBautNeuBruch(datei, gestaltAnders + bauer.size, gebaut, [...faeden, ...neuBau.map(([k]) => k)].join(", ")); // prettier-ignore
+        if (nerv) this._bruchMelden(nerv);
+        const gestalt = gestaltAnders + bauer.size + gebaut ? "neu" : "gleich";
         this._kernBanner("kern-tausch-banner", null);
         const ms = Math.round(performance.now() - t0);
         this.log(
-            `STAMM-TAUSCH ${datei}: ${T.rueck.length} Griffe, ${zustand} Zustand bleibt${neu.length ? `, neu gebaut: ${neu.join(", ")}` : ""}${bleibt.length ? `, Register bleiben: ${bleibt.join(", ")}` : ""} (${ms} ms)`,
+            `STAMM-TAUSCH ${datei}: ${T.rueck.length} Griffe, ${zustand} Zustand bleibt, Gestalt ${gestalt}${gestaltGleichJe.length ? ` (bleibt: ${gestaltGleichJe.join(", ")})` : ""}${neu.length ? `, neu gebaut: ${neu.join(", ")}` : ""}${bleibt.length ? `, Register bleiben: ${bleibt.join(", ")}` : ""} (${ms} ms)`,
             "INFO"
         );
-        return { datei, griffe: T.rueck.length, zustand, neu, bleibt, ms, alt: [], ...(verdeckt.length ? { verdeckt } : {}), ...(welt ? { amOrt: welt } : {}) }; // prettier-ignore
+        return { datei, griffe: T.rueck.length, zustand, neu, bleibt, ms, alt: [], gestalt, ...(gestaltGleichJe.length ? { gestaltBleibt: gestaltGleichJe } : {}), ...(verdeckt.length ? { verdeckt } : {}), ...(welt ? { amOrt: welt } : {}) }; // prettier-ignore
     }
     // DER TAUSCH EINES BUCHS DER WURZEL (welt-licht.js: `var __weltLicht = (function () { … })()`, das Licht der Welt und der Bühne):
     // sein Text läuft ein zweites Mal und setzt seinen Namensraum neu — jeder Leser, der ihn beim Ruf liest (`__weltLicht.himmelSicht`),
@@ -1889,10 +1934,7 @@ class AnazhRealm_studio_bruecke {
         // der Boden-Stoff blieb am alten Programm): der Namensraum kommt als Eingang (`_wegeBodenFarbe(_T, …)`, `_kleidFarbe(TSL, …)`)
         // — sein Knoten-Bau (`T.vec3(`, `_T.mix(`, `TSL.positionWorld`) ist Bauen wie `THREE.TSL`. Bis hier sah die Regel 41 solcher
         // Bauer der Seite nicht, ihr Tausch ließ jeden gebauten Stoff still alt
-        const warum =
-            /\bnew THREE\.\w*(?:Mesh|Geometry|Material|Texture|Attribute|Points|Line|Sprite)\b|\bTHREE\.TSL\b|\.nodeObject\(|\b(?:_?T[a-z]?|TSL)\.(?:(?:vec[234]|float|int|uint|bool|mix|Fn|If|select|step|smoothstep|texture|uniform|attribute|fract)\(|(?:positionWorld|positionLocal|normalWorld\w*|cameraPosition)\b)/.test(q) // prettier-ignore
-                ? ["baut"]
-                : [];
+        const warum = AnazhRealm.BAUT.test(q) ? ["baut"] : [];
         // EIN ABSCHLUSS AM RENDERER IST GEBAUTES (studio18 7.12.): wer eine Funktion an den Renderer legt (`renderer._renderObjectDirect =
         // function …`, die Erst-Zeichnung), hält darin sein Gesetz von damals — bis hier sah die Regel ihn nicht, der Tausch von
         // bild-kosten.js meldete GRÜN, die Erst-Zeichnung zeichnete im Studio bild weiter nach dem alten Text (Zug 328: der neue Nerv
@@ -7832,6 +7874,86 @@ AnazhRealm.stammPfadBruch = (srcs, datei, basis) => {
     }
     return null;
 };
+// WAS GIESST (die EINE Regel, `_bauerWarum` und `gestaltGleich` lesen sie): ein Netz, eine Geometrie, ein Stoff, eine Textur, ein
+// Attribut (`new THREE.…`) oder ein Knoten aus TSL, wie der Stamm ihn schreibt (`T.vec3(`, `_T.mix(`, `TSL.positionWorld`)
+AnazhRealm.BAUT =
+    /\bnew THREE\.\w*(?:Mesh|Geometry|Material|Texture|Attribute|Points|Line|Sprite)\b|\bTHREE\.TSL\b|\.nodeObject\(|\b(?:_?T[a-z]?|TSL)\.(?:(?:vec[234]|float|int|uint|bool|mix|Fn|If|select|step|smoothstep|texture|uniform|attribute|fract)\(|(?:positionWorld|positionLocal|normalWorld\w*|cameraPosition)\b)/; // prettier-ignore
+// EIN TAUSCH TAUSCHT DIE FUNKTION, NICHT DIE INSTANZEN (rein, umbau1 9.12., Schlange A3): eine Gestalt im Gedächtnis (die Vorlagen des
+// Ofens, die Leiber, die sie tragen) ist eine Funktion ihrer GIESSER — sie bleibt, solange der Code jeder Methode, die ihre Wurzeln
+// (`wurzeln`) rufen oder nennen, bis hinab gleich ist; jede andere Methode (der Gang, der Nerv, der Takt) liest der Leib beim nächsten
+// Schritt in ihrer neuen Fassung. Bis hier goss der Register-Faden bei JEDEM Tausch von koerper-leib.js alle Leiber der Welt neu (Leute,
+// Spieler, Tiere: FADEN-UMGANGEN `_tierSatzFuer`, spieler1 Akt 3427) und die Seite des Körper-Studios ihren Leib (8 599 ms an `_gaitTick`).
+// DIE HÜLLE: jede Wurzel und jedes Glied, das sie ruft; weiter hinab steigt sie nur durch ein Glied, das selbst GIESST (`BAUT`: Netz,
+// Geometrie, Stoff, Textur, Knoten) — ein Glied, das nur rechnet, ist ein Gehilfe des Gusses, seine Rufe sind es nicht mehr. Eine Hülle
+// über JEDEN Ruf trug am Buch 4 462 Glieder bis zum Gang (der Ruf-Graph der Klasse ist zusammenhängend, gemessen 9.12.).
+// Quelle: Erlang/OTP 2024, Compilation and Code Loading (erlang.org/doc/system/code_loading) — höchstens 2 Fassungen eines Moduls, ein Prozess wechselt beim nächsten voll qualifizierten Ruf, sein Zustand bleibt (0 Neubau)
+// `alt`, `neu`: Name → Text der Methode | null (die Fassung vor und nach dem Tausch), `wurzeln`: die Namen der Gießer
+// → { gleich, anders: [die geänderten Glieder der Hülle], glieder: Zahl der Glieder der Hülle, weg: Wurzel → erstes geändertes }
+AnazhRealm.gestaltGleich = (alt, neu, wurzeln) => {
+    const ruft = /\b(?:this|AnazhRealm|A)\.(\w+)\b/g;
+    const wurzel = new Set(wurzeln || []);
+    const [von, offen, anders] = [new Map(), [...wurzel].map((w) => [w, null]), []];
+    while (offen.length) {
+        const [k, vor] = offen.pop();
+        if (von.has(k)) continue;
+        const [a, n] = [alt(k), neu(k)];
+        if (a == null && n == null) continue;
+        von.set(k, vor);
+        if (a !== n && (a == null || n == null || AnazhRealm._codeKern(a) !== AnazhRealm._codeKern(n))) anders.push(k);
+        if (!wurzel.has(k) && ![a, n].some((t) => t && AnazhRealm.BAUT.test(t))) continue; // ein Gehilfe: seine Rufe gießen nicht
+        for (const t of a === n ? [n] : [a, n])
+            if (t) for (const m of String(t).matchAll(ruft)) if (!von.has(m[1])) offen.push([m[1], k]);
+    }
+    // der Weg von einer Wurzel zum ersten geänderten Glied (wer die Hülle bis zu ihm trägt — der Name in jedem Urteil „neu“)
+    const weg = [];
+    for (let k = anders[0]; k != null && weg.length < 40; k = von.get(k)) weg.unshift(k);
+    return { gleich: !anders.length, anders, glieder: von.size, weg };
+};
+// DIE GIESSER EINES REGISTERS (rein): jede Methode, die das Feld `register` füllt (`this.R = …`, `AnazhRealm.R || (AnazhRealm.R = new
+// Map())` — Leeren mit null/undefined/false ist kein Füllen), und jede, die einen dieser Schreiber ruft: sie reicht ihm den Guss
+// (`_ofenVorlage(key, eigen, giessen)`). DIE GRENZE: was ein Rufer weiter oben als Eingang rechnet (die Dials), trägt der Schlüssel
+// des Gedächtnisses — ein neuer Eingang gießt unter neuem Schlüssel, nie über dem alten. `code`: Map Name → Code der Methode
+AnazhRealm.gestaltWurzeln = (code, register) => {
+    const schreibt = new RegExp(
+        `\\b(?:this|AnazhRealm)\\.${register}\\s*(?:\\|\\||\\?\\?)?=(?!=)(?!\\s*(?:null|undefined|false)\\b)`
+    );
+    const schreiber = [...code].filter(([, q]) => schreibt.test(q)).map(([k]) => k.replace(/^AnazhRealm\./, ""));
+    if (!schreiber.length) return [];
+    // der Guss, den ein Rufer reicht, steht in den ARGUMENTEN seines Rufs (`this._ofenVorlage(key, eigen, () => this._giess(d))`):
+    // nur ihre Namen sind Gießer, nie der Rest des Rufers (er ist ein Dirigent der Welt, seine Hülle wäre die ganze Klasse)
+    const ruf = new RegExp(`\\.(?:${schreiber.join("|")})\\(`, "g");
+    const namen = /\b(?:this|AnazhRealm|A)\.(\w+)\b/g;
+    const gereicht = new Set();
+    for (const [, q] of code)
+        for (const m of q.matchAll(ruf)) {
+            let [i, tiefe] = [m.index + m[0].length, 1];
+            while (i < q.length && tiefe > 0) tiefe += q[i] === "(" ? 1 : q[i] === ")" ? -1 : 0, i++; // prettier-ignore
+            for (const n of q.slice(m.index + m[0].length, i).matchAll(namen)) gereicht.add(n[1]);
+        }
+    return [...new Set([...schreiber, ...gereicht])];
+};
+// die Texte der Methoden der Klasse, wie sie jetzt stehen (Name → Text; die statischen unter `AnazhRealm.<name>`) — roh, ohne `_codeKern`:
+// die Suche der Gießer liest nur, wer ein Feld füllt oder einen Schreiber ruft (ein Kommentar macht die Hülle nur weiter, nie enger)
+AnazhRealm._stammTexte = () => {
+    const m = new Map();
+    for (const [ort, vor] of [
+        [AnazhRealm.prototype, ""],
+        [AnazhRealm, "AnazhRealm."],
+    ])
+        for (const k of Object.getOwnPropertyNames(ort)) {
+            const d = Object.getOwnPropertyDescriptor(ort, k);
+            if (k !== "constructor" && d && typeof d.value === "function") m.set(vor + k, String(d.value));
+        }
+    return m;
+};
+// DER NERV DER KLASSE (rein, O(1); die Ratsche „ein Tausch baut alle Leiber neu“): an der Stelle, wo `stammTausch` seine Fäden laufen
+// ließ — hat der Tausch KEINEN Gießer geändert (`gestaltAnders` 0: kein geänderter Bauer, kein Register mit anderer Gestalt) und
+// trotzdem etwas neu gebaut (`neuGebaut` Fäden, Neubauten, Ankunft), baute er Instanzen statt die Funktion zu tauschen. Schwelle 0
+// (Erlang/OTP: der Wechsel der Fassung baut keinen Prozess neu) → null | die Zeile des Bruchs
+AnazhRealm.tauschBautNeuBruch = (datei, gestaltAnders, neuGebaut, was) =>
+    gestaltAnders === 0 && neuGebaut > 0
+        ? `NERV TAUSCH BAUT NEU: ${datei} änderte keinen Gießer und baute ${neuGebaut} neu (${was || "?"}) — Täter: der Faden ohne Gestalt-Urteil (stamm/studio-bruecke.js stammTausch, gestaltGleich)`
+        : null;
 // DIE GRENZE DES RUFS ZUR RUFZEIT (`_rufHalter`, laut in jeder Antwort eines Tauschs mit Ruf): was weder Text noch Linse sieht
 AnazhRealm.RUF_GRENZE =
     "Grenze: ein Closure, das den Namensraum selbst über seinen Ruf hinaus fängt, sieht kein Text, die Linse sieht nur Felder";

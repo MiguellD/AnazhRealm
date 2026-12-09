@@ -2597,6 +2597,8 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
             Object.freeze({
                 was: "die Leute der wachen Orte: ihre Listen (Köpfe je Haus, leuteVon)",
                 leser: "_bewohnerFortAlle",
+                // ihre Gestalt folgt aus den Köpfen je Haus — erreicht die Änderung `leuteVon` nicht, bleiben die Leute (umbau1 9.12.)
+                gestalt: Object.freeze(["leuteVon"]),
             }),
         ]),
     }),

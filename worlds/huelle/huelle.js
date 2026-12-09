@@ -2284,14 +2284,20 @@
                 try {
                     var st = await wirt.stammTausch(sd);
                     if (st && st.neuLaden) return aus({ kalt: [{ datei: sd, grund: "die Naht des Stamms lädt neu: " + st.neuLaden }] });
-                    stammGetauscht.push({ datei: sd, ns: "AnazhRealm" });
+                    stammGetauscht.push({ datei: sd, ns: "AnazhRealm", gestalt: (st && st.gestalt) || "neu" });
                 } catch (e) {
                     return aus({ getauscht: stammGetauscht, fehler: ["der Stamm — " + ((e && e.message) || e)] });
                 }
             }
             schritt("stamm");
             if (!(heiss.length || nurFaden.length)) {
-                // die Seite nimmt an, wenn sie kann (`bruecke({ tausch })`: sie baut, was das neue Gesetz zum ersten Mal sieht)
+                // die Seite nimmt an, wenn sie kann (`bruecke({ tausch })`: sie baut, was das neue Gesetz zum ersten Mal sieht) — und nur,
+                // wenn ein Tausch eine GESTALT änderte (umbau1 9.12., stamm `gestaltGleich`: ein Gießer oder ein Bauer). Ein Tausch der
+                // Funktion (der Gang, der Nerv, ein Buch, das das Werk nicht liest) baut nichts: der Leib der Bühne liest sie beim nächsten
+                // Schritt. Bis hier goss das Körper-Studio an jedem Stamm-Tausch seinen Leib neu — 8 599 ms an `_gaitTick`, an
+                // siedlung-ort.js über 60 s (Fund 3121c65153). Band: Erlang/OTP Code Loading — der Wechsel der Fassung baut keinen Prozess neu
+                var gleich = stammGetauscht.every((x) => x.gestalt === "gleich");
+                if (gleich) return aus({ getauscht: stammGetauscht, annahme: "Gestalt gleich — das Werk liest die neue Funktion beim nächsten Schritt" }); // prettier-ignore
                 if (tauschAnnahme)
                     try {
                         await tauschAnnahme({ dateien: stammHeiss.slice(), ns: ["AnazhRealm"], kerne: [] });

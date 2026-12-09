@@ -10736,6 +10736,33 @@ function stammRegelSelbsttest(teile) {
         if (A.stammPfadBruch(srcs, "stamm/koerper-leib.js", o)) f.push("NERV stammPfad: feuert an der Wurzel des Kerns");
         if (A.stammPfadBruch(srcs, "stamm/siedlung-ort.js", o)) f.push("NERV stammPfad: feuert an einem Buch, das die Seite nicht trägt");
     }
+    // EIN TAUSCH TAUSCHT DIE FUNKTION, NICHT DIE INSTANZEN (umbau1 9.12.): die Gestalt bleibt, solange kein Gießer (die Hülle der Wurzeln)
+    // seinen Code ändert; der Mutant „nur die Wurzel selbst“ übersieht einen geänderten Gehilfen und fällt
+    if (typeof A.gestaltGleich !== "function" || typeof A.gestaltWurzeln !== "function" || typeof A.tauschBautNeuBruch !== "function") f.push("die Naht trägt gestaltGleich/gestaltWurzeln/tauschBautNeuBruch nicht — jeder Tausch gösse alle Leiber neu"); // prettier-ignore
+    else {
+        const alt = new Map([["_giess", "_giess(d) { return this._form(d) + this._farbe(d); }"], ["_form", "_form(d) { return d * 2; }"], ["_farbe", "_farbe(d) {\n    // alt\n    return 1;\n}"], ["_gang", "_gang(t) { return t; }"]]); // prettier-ignore
+        const je = (m) => (k) => (m.has(k) ? m.get(k) : null);
+        const mit = (k, t) => new Map([...alt, [k, t]]);
+        const G = (neu, w = ["_giess"]) => A.gestaltGleich(je(alt), je(neu), w);
+        if (!G(mit("_gang", "_gang(t) { return t * 3; }")).gleich) f.push("gestaltGleich: der Gang ist kein Gießer — er baut nichts neu");
+        if (G(mit("_form", "_form(d) { return d * 3; }")).gleich) f.push("gestaltGleich: ein geänderter Gehilfe des Gießers (_form) bleibt unerkannt");
+        if (!G(mit("_farbe", "_farbe(d) {\n    // neu, zwei Zeilen\n    // lang\n    return 1;\n}")).gleich) f.push("gestaltGleich: ein Kommentar ändert die Gestalt");
+        if (G(mit("_farbe", "_farbe(d) { return this._neu(d); }")).gleich) f.push("gestaltGleich: ein neuer Ruf des Gießers bleibt unerkannt");
+        const mutant = (neu) => !["_giess"].some((k) => A._codeKern(je(alt)(k) || "") !== A._codeKern(je(neu)(k) || "")); // nur die Wurzel
+        if (mutant(mit("_form", "_form(d) { return d * 3; }")) === G(mit("_form", "_form(d) { return d * 3; }")).gleich) f.push("gestaltGleich: der Mutant (nur die Wurzel) urteilt wie das Gesetz — der Selbsttest sieht die Hülle nicht"); // prettier-ignore
+        const code = new Map([["_vorlage", "_vorlage(k, g) { const m = AnazhRealm._memo || (AnazhRealm._memo = new Map()); m.set(k, g()); }"], ["_mensch", "_mensch(d) { this.state.leute.push(d); return this._vorlage(d, () => this._giess(d)); }"], ["_fort", "_fort() { AnazhRealm._memo = null; }"], ["_gang", "_gang(t) { return t; }"]]); // prettier-ignore
+        const W = A.gestaltWurzeln(code, "_memo");
+        if (W.slice().sort().join() !== "_giess,_vorlage") f.push(`gestaltWurzeln: ${W.join(", ")}, Soll _giess, _vorlage (der gereichte Guss, nie der Rufer; Leeren ist kein Füllen)`);
+        if (!A.tauschBautNeuBruch("stamm/koerper-leib.js", 0, 1, "_leibGussFaden")) f.push("NERV TAUSCH BAUT NEU: gebaut ohne geänderten Gießer feuert nicht");
+        if (A.tauschBautNeuBruch("stamm/koerper-leib.js", 0, 0) || A.tauschBautNeuBruch("stamm/koerper-leib.js", 1, 1)) f.push("NERV TAUSCH BAUT NEU: feuert ohne Bruch");
+        // am echten Buch: die Gießer der Ofen-Vorlagen (`_tierOfenMemo`) tragen den Gang nicht — sein Tausch gießt keinen Leib neu
+        const echt = typeof A._stammTexte === "function" ? A._stammTexte() : new Map();
+        const WO = A.gestaltWurzeln(echt, "_tierOfenMemo");
+        const T = (k) => (echt.has(k) ? echt.get(k) : echt.has("AnazhRealm." + k) ? echt.get("AnazhRealm." + k) : null);
+        const H = A.gestaltGleich(T, (k) => (k === "_gaitTick" ? "_gaitTick() { return 0; }" : T(k)), WO);
+        if (!WO.includes("_ofenVorlage")) f.push(`gestaltWurzeln(_tierOfenMemo): ${WO.slice(0, 6).join(", ")} — der Schreiber _ofenVorlage fehlt`);
+        else if (!H.gleich) f.push(`gestaltGleich am echten Buch: der Gang (_gaitTick) steht in der Hülle der Gießer der Ofen-Vorlagen (${H.glieder} Glieder, Weg ${H.weg.join(" → ")}, Wurzeln ${WO.join(", ")}) — jeder Tausch des Gangs gösse alle Leiber neu`); // prettier-ignore
+    }
     const gleich = (a, b, soll, was) => (A._codeKern(a) === A._codeKern(b)) === soll || f.push(`_codeKern: ${was}`);
     gleich("f() {\n    // alt\n    return 1; // x\n}", "f() {\n    // neu, zwei Zeilen\n    // lang\n    return 1;\n}", true, "nur Kommentar und Umbruch trennt sie — derselbe Code");
     gleich("f() { return 1; }", "f() { return 2; }", false, "eine Zahl ändert den Code");
