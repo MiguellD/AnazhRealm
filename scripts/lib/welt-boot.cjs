@@ -2663,6 +2663,14 @@ function werkbankRuf(port, weg, nutzlast, signal, kopfVon = null, wahl = null) {
             ende();
             if (e && e.code === "ECONNRESET") e.message = `${weg}: ${e.message} nach ${Date.now() - beginn} ms (Verbindung ${req.reusedSocket ? "wiederverwendet" : "neu"}) — die Werkbank :${port} schloss sie`; // prettier-ignore
             // die Tür, die nicht steht, ist eine Frage an den falschen Ort (werk 8): EINE Zeile mit dem Weg, nie ein Stapel aus node:net
+            // DIE LÜCKE DER ÜBERGABE KOSTET KEINEN RUF (tuer10, scripts/lib/tuer-uebergabe.cjs; 9.12. 01:13:43: die Vorschau der Wache fiel an
+            // ECONNREFUSED in den 4,5 s zwischen dem Schließen der alten Tür und dem Lauschen der neuen): solange eine Übergabe dieser Tür
+            // ihre lebende Sperre hält, ruft der Ruf in Blicken à 100 ms erneut — wie systemd socket activation: der Port verliert nichts
+            const laeuft = e && e.code === "ECONNREFUSED" && !(signal && signal.aborted) && require("./tuer-uebergabe.cjs").uebergabeLaeuft(port); // prettier-ignore
+            if (laeuft) {
+                if (!(wahl && wahl.bruecke)) console.error(`[tür] :${port} übergibt sich (${laeuft.wer || "?"}, Prozess ${laeuft.pid}) — ${weg} wartet auf den Nachfolger, statt an ECONNREFUSED zu fallen`); // prettier-ignore
+                return void setTimeout(() => werkbankRuf(port, weg, nutzlast, signal, kopfVon, { ...(wahl || {}), hier: true, bruecke: true }).then(res, rej), require("./tuer-uebergabe.cjs").UEBERGABE.brueckeBlickMs); // prettier-ignore
+            }
             if (e && e.code === "ECONNREFUSED") return rej(Object.assign(new Absage(`${weg}: an :${port} steht keine Werkbank (ECONNREFUSED) — die Welt des Geräts nennt \`git config werkbank.welt\`, eine andere Tür \`--port <tür>\``, { hilfe: "" }), { code: e.code })); // prettier-ignore
             rej(e);
         });

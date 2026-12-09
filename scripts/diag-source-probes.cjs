@@ -84,6 +84,9 @@ const LESER = {
     datei: new RegExp("(?:readFileSync|ausDatei)" + ARG, "g"), // der EINE Datei-Leser (welt-boot `ausDatei`) ist ein Leser wie readFileSync
 };
 const SPIEL_DATEI = /\.(?:c|m)?js["'`]|index\.html|versionsDatei/;
+// (tuer10) ein `require("./x.cjs")` IM Argument nennt ein Modul, dessen Wert (ein Pfad) gelesen wird — nie den Quelltext der Spiel-Datei
+// (Fall scripts/lib/mappe.cjs `readFileSync(require("./wort.cjs").BRIEFE_ORT)`: das Brief-Buch in os.tmpdir(), kein Quelltext)
+const OHNE_MODUL = /\brequire\(\s*["'`][^"'`\n]+["'`]\s*\)/g;
 const HELFER = /__fehlt\(|(?<!function )\bfehlt\(/g;
 function leserIn(text) {
     const out = [];
@@ -92,7 +95,7 @@ function leserIn(text) {
         .forEach((z, i) => {
             for (const [art, rx] of Object.entries(LESER))
                 for (const m of z.matchAll(rx))
-                    if (art !== "datei" || SPIEL_DATEI.test(m[0])) out.push({ art, zeile: i + 1, was: m[0].slice(0, 70) });
+                    if (art !== "datei" || SPIEL_DATEI.test(m[0].replace(OHNE_MODUL, ""))) out.push({ art, zeile: i + 1, was: m[0].slice(0, 70) });
         });
     return out;
 }

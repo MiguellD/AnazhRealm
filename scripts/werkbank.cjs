@@ -2503,7 +2503,7 @@ async function starte() {
     const WERKZEUG_STEMPEL = `${process.pid}:${Date.now()}`;
     const werk = { n: 0, letzt: null, laeuft: false };
     // `aufruf`: Baum und Schalter dieser Tür — die Übergabe (`tuerUebergeben`) startet den Nachfolger genau so
-    const boot = { serie: SERIE || null, profil: profil || null, serieNeu, ladungen: 0, ladeBuch: ladeBuchNeu(), schirmBuch: schirmBuchNeu(), aufruf: { datei: __filename, argv: process.argv.slice(2) }, code: werkzeugStempel() }; // prettier-ignore
+    const boot = { serie: SERIE || null, profil: profil || null, serieNeu, ladungen: 0, ladeBuch: ladeBuchNeu(), schirmBuch: schirmBuchNeu(), aufruf: { datei: __filename, argv: process.argv.slice(2) }, code: werkzeugStempel(), pid: process.pid, kopf: require("./lib/tuer-uebergabe.cjs").codeKopf(root) }; // prettier-ignore
     berichtEin(); // der Bericht des tödlichen Fehlers (fluss 23): die Tür schreibt ihn, `berichtVon` nennt ihn
     let tuerWiederkehr = []; // die Wiederkehren der Tür in den letzten 10 min (die Folge trägt sie in den Schein, `tuerWiederkehrFolge`)
     // DIE TREPPE DER RÜCKKEHR (fluss 43, `treppeSchritt`): die Uhr jeder Ladung, ihr Gedächtnis aus dem Schein des Vorgängers
@@ -5782,7 +5782,7 @@ async function starte() {
             const weltLaedt = () => (boot.schirmBuch && boot.schirmBuch.jetzt ? `welt lädt (${schirmKurz(boot.schirmBuch.jetzt)})` : puls.ankunft && puls.ankunft.steht == null ? `welt lädt (${puls.ankunft.art || "Ankunft"})` : null); // prettier-ignore
             const tuerWarten = () => ({ ...(weltLaedt() ? { "*": weltLaedt() } : {}), ...Object.fromEntries(tuer.reihe.filter((a) => a !== tuer.halter && a.autor).map((a) => [a.autor, `tür (${tuer.halter ? tuer.halter.autor : "frei"})`])), ...(heil.an ? { "*": "welt heilt" } : {}) }); // prettier-ignore
             if (req.url === "/akt") SCHRITT_LIB.schrittAltern(tuer.schritte, Object.fromEntries(tuer.je), Date.now()); // der Beendete verlässt das Gedächtnis
-            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), nachreich: [...tuer.nachreich].map(([baum, n]) => ({ baum, ich: n.ich || null, was: n.was, seitS: Math.round((Date.now() - n.seit) / 1000) })), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, schwarz: schnappStand.urteil, schwarzHeil: puls.schwarz, erdbau: erdbauBuch, tuerTod: boot.tuerTod || null, uebernahme: boot.uebernahme || null, bild: puls.jetzt, werkzeuge: werk.letzt, leistung: puls.leistung || puls.wache ? { ...(puls.leistung || {}), wache: puls.wache || null } : null, glieder: puls.glieder || null, ankunft: puls.ankunft ? { ...puls.ankunft, ladung: ladungKurz(boot.ladeBuch) } : null, lebt: !!welt.lebt, ladungen: ladeBild(boot.ladeBuch), treppe: { ...treppeBild(), steht: !treppe.ab }, ladeschirm: schirmBild(boot.schirmBuch, puls), profil: boot.profil || null, speicher: speicherBild(), haushalt: werkJson(WERK_HL().HAUSHALT_BLATT), karte: { stand: werkJson(KARTE_STAND), buchung: werkJson(KARTE_BUCHUNG) }, landungen: landungenBild(), wunden: ((werkJson(WERK_WUNDEN) || {}).taeter || []).map((w) => ({ kopf: w.kopf, baum: path.basename(w.baum), geraet: w.geraet, s: w.s, um: w.um })), zeugen: zeugenBild(werkJson(ZEUGEN_FALSCH), Date.now()), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je), werkJson(WERK_BRIEFE) || {}, tuerWarten(), true), mass: SCHRITT_LIB.geraetMass(tuer.schritte), lesen: Object.fromEntries(tuer.lesen) }); // prettier-ignore
+            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), nachreich: [...tuer.nachreich].map(([baum, n]) => ({ baum, ich: n.ich || null, was: n.was, seitS: Math.round((Date.now() - n.seit) / 1000) })), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, schwarz: schnappStand.urteil, schwarzHeil: puls.schwarz, erdbau: erdbauBuch, tuerTod: boot.tuerTod || null, uebernahme: boot.uebernahme || null, tuer: { pid: process.pid, kopf: boot.kopf || null, code: boot.code || null }, bild: puls.jetzt, werkzeuge: werk.letzt, leistung: puls.leistung || puls.wache ? { ...(puls.leistung || {}), wache: puls.wache || null } : null, glieder: puls.glieder || null, ankunft: puls.ankunft ? { ...puls.ankunft, ladung: ladungKurz(boot.ladeBuch) } : null, lebt: !!welt.lebt, ladungen: ladeBild(boot.ladeBuch), treppe: { ...treppeBild(), steht: !treppe.ab }, ladeschirm: schirmBild(boot.schirmBuch, puls), profil: boot.profil || null, speicher: speicherBild(), haushalt: werkJson(WERK_HL().HAUSHALT_BLATT), karte: { stand: werkJson(KARTE_STAND), buchung: werkJson(KARTE_BUCHUNG) }, landungen: landungenBild(), wunden: ((werkJson(WERK_WUNDEN) || {}).taeter || []).map((w) => ({ kopf: w.kopf, baum: path.basename(w.baum), geraet: w.geraet, s: w.s, um: w.um })), zeugen: zeugenBild(werkJson(ZEUGEN_FALSCH), Date.now()), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je), werkJson(WERK_BRIEFE) || {}, tuerWarten(), true), mass: SCHRITT_LIB.geraetMass(tuer.schritte), lesen: Object.fromEntries(tuer.lesen) }); // prettier-ignore
             // DER IPERKA-STAND (`werkbank.cjs schritt`): { buchstabe, zeile } vom Macher, { studio } vom Studio-Griff, { lande } vom Griff `lande`
             // (die Zeile an einen Macher ist das WORT, `werkbank.cjs wort --an` — scripts/lib/wort.cjs, über alle Geräte)
             if (req.url === "/schritt") {
@@ -8198,6 +8198,10 @@ async function starte() {
                 // Welt, was sie trägt, die Tausche seit dem Laden, das Gedächtnis je Autor, die Heilungen, die Ladungen), schließt Tür und
                 // Seiten-Server, nimmt die Hörer ihres Endes ab, löst den Browser und endet 0 — der neue lauscht im selben Augenblick
                 if (req.url === "/uebergabe") {
+                    // DIE EPOCHE (tuer10, scripts/lib/tuer-uebergabe.cjs `tuerAbgabeDarf`): die Tür gibt nur an das Kind ab, das für SIE kam —
+                    // ein zweites Kind derselben Lage (Fall 8.12. 23:52) erhält ein Wort, die Tür bleibt, wie sie ist
+                    const epoche = require("./lib/tuer-uebergabe.cjs").tuerAbgabeDarf({ pid: process.pid, abgegeben: heil.abgegeben || null, von: (boot.uebernahme && boot.uebernahme.von) || null }, b); // prettier-ignore
+                    if (!epoche.darf) return console.log(`[tür] ÜBERGABE ABGEWIESEN: ${epoche.wort}`), send({ fehler: `/uebergabe: ${epoche.wort}` });
                     heil.ende = true; // die Heilung gehört jetzt dem neuen Prozess
                     heil.abgegeben = b.pid;
                     const ab = tuer.reihe.splice(0);
@@ -8206,7 +8210,7 @@ async function starte() {
                         a.los(false);
                     }
                     if (tuerSchein) tuerSchein.ende(`Übergabe an den Prozess ${b.pid}`, { nachfolger: b.pid }); // der Schein endet sauber, der Nachfolger schreibt ihn weiter
-                    const stand = { pid: process.pid, welt: { kopf: welt.kopf, ladeKopf: welt.ladeKopf, lebt: !!welt.lebt, geteilt: !!welt.geteilt }, weltTraegt: [...weltTraegt], kaltFracht: [...kaltFracht], tauschSeitLaden, tuer: SCHRITT_LIB.tuerGedaechtnis(tuer, speicher.orte, tuerWiederkehr), heilN: heil.n, ort: heil.ort || null, blick: heil.blick || null, ladungen: boot.ladungen, ladeBuch: boot.ladeBuch, schirmBuch: boot.schirmBuch, serieNeu: boot.serieNeu, abgewiesen: ab.map((a) => a.nr), aufruf: boot.aufruf }; // prettier-ignore
+                    const stand = { pid: process.pid, welt: { kopf: welt.kopf, ladeKopf: welt.ladeKopf, lebt: !!welt.lebt, geteilt: !!welt.geteilt }, weltTraegt: [...weltTraegt], kaltFracht: [...kaltFracht], tauschSeitLaden, tuer: SCHRITT_LIB.tuerGedaechtnis(tuer, speicher.orte, tuerWiederkehr), heilN: heil.n, ort: heil.ort || null, blick: heil.blick || null, ladungen: boot.ladungen, ladeBuch: boot.ladeBuch, schirmBuch: boot.schirmBuch, serieNeu: boot.serieNeu, abgewiesen: ab.map((a) => a.nr), aufruf: boot.aufruf, kopf: boot.kopf || null, code: boot.code || null }; // prettier-ignore
                     res.on("finish", () => {
                         seiten.close();
                         steuer.close();
@@ -8298,7 +8302,10 @@ async function starte() {
             versuch();
         });
     if (UEBERGABE) {
-        const u = await werkbankRuf(PORT, "/uebergabe", { pid: process.pid });
+        // das Kind nennt die Tür, für die es kam (`von`, die Epoche: der Prozess, den sein Übergeber in `/status` sah) und den Kopf, den es trägt
+        const von = Number(process.env.WERKBANK_UEBERGABE_VON) || null;
+        delete process.env.WERKBANK_UEBERGABE_VON; // die Epoche gilt diesem einen Ruf, nie einem Kind dieses Prozesses
+        const u = await werkbankRuf(PORT, "/uebergabe", { pid: process.pid, von, kopf: boot.kopf || null });
         const tAb = Date.now();
         // die alte Tür gab nicht ab (eine zweite Übergabe zugleich, ein Akt hält sie): dieser Prozess löst nur seine Leitung und geht —
         // die Welt bleibt beim alten Halter, nie ein halber Zustand (welt-boot `anhaengen`: der Besitz beginnt erst mit der Abgabe)
@@ -8338,8 +8345,8 @@ async function starte() {
         if (Array.isArray(G.orte)) speicher.orte = G.orte;
         // der Akt der Übergabe endet in der Seite (die alte Tür ging vor seinem Ende), die lebende Welt läuft weiter
         await page.evaluate((l) => { window.__werkAkt = null; try { sessionStorage.removeItem("werkAkt"); } catch {} if (l && window.__loop) (window.__buehneAus && __buehneAus(), __loop(true)); }, !!welt.lebt).catch(() => {}); // prettier-ignore
-        console.log(`WERKBANK ÜBERNAHM die Tür :${PORT} vom Prozess ${A.pid} — Lücke ${lueckeMs} ms, Seiten-Ladungen ${boot.ladungen} (unverändert), abgewiesen ${A.abgewiesen.length ? A.abgewiesen.join(", ") : "keiner"}`); // prettier-ignore
-        boot.uebernahme = { um: Date.now(), art: "Übergabe", von: A.pid, lueckeMs, gedaechtnis: `${kamen} von ${SCHRITT_LIB.GEDAECHTNIS_FELDER.length} Feldern, ${tuer.je.size} Autoren, ${tuer.schritte.size} IPERKA-Stände (${[...tuer.schritte.values()].reduce((n, e) => n + Object.keys((e && e.blaetter) || {}).length, 0)} Blätter), Akt ab ${tuer.nr}` }; // prettier-ignore
+        console.log(`WERKBANK ÜBERNAHM die Tür :${PORT} vom Prozess ${A.pid} — Lücke ${lueckeMs} ms, Seiten-Ladungen ${boot.ladungen} (unverändert), abgewiesen ${A.abgewiesen.length ? A.abgewiesen.join(", ") : "keiner"} · Kopf ${A.kopf || (A.code ? `Code ${A.code}` : "?")} → ${boot.kopf || "?"} (Code ${boot.code})`); // prettier-ignore
+        boot.uebernahme = { um: Date.now(), art: "Übergabe", von: A.pid, lueckeMs, vorKopf: A.kopf || null, kopf: boot.kopf || null, gedaechtnis: `${kamen} von ${SCHRITT_LIB.GEDAECHTNIS_FELDER.length} Feldern, ${tuer.je.size} Autoren, ${tuer.schritte.size} IPERKA-Stände (${[...tuer.schritte.values()].reduce((n, e) => n + Object.keys((e && e.blaetter) || {}).length, 0)} Blätter), Akt ab ${tuer.nr}` }; // prettier-ignore
     } else {
         // der Halter gibt den Port im selben Augenblick an die Steuer; verliert sie ihn doch, schließt sie ZUERST ihren Chrome und endet
         await portHalt.frei();
@@ -15420,19 +15427,36 @@ async function tuerUebergeben(sag = (z) => console.log(z), { port = PORT } = {})
             if (aus || n * 250 > TREPPE.ohneMs) throw new Absage(`der Neustart der toten Tür :${port} fiel (${aus || `${TREPPE.ohneMs / 1000} s ohne „bereit“`}): ${neu.trim().split("\n").slice(-3).join(" | ").slice(0, 400)}${nach ? ` · ${berichtVon(nach)}` : ""}`, { hilfe: "" }); // prettier-ignore
         }
     }
+    // die Tür, die nicht antwortet, ist kein „Code älter als die Übergabe“ (wache1 9.12. 00:13Z: ECONNREFUSED in der Lücke eines anderen
+    // Übergebers hieß „nennt keinen Aufruf“) — die Lücke einer laufenden Übergabe überbrückt `werkbankRuf` selbst (welt-boot.cjs)
+    if (s.fehler && !s.boot) throw new Absage(`die Tür :${port} antwortet nicht (${String(s.fehler).slice(0, 160)}) — es gibt nichts zu übergeben; eine tote Tür hebt ihr Wecker`, { hilfe: "" }); // prettier-ignore
     if (!auf || !s.boot.abgeloest) throw new Error(`die Tür :${port} ${auf ? "trägt ihren Browser als Kind (er stürbe mit ihr)" : `nennt keinen Aufruf (${String(s.fehler || "ihr Code ist älter als die Übergabe").slice(0, 160)})`} — sie übernimmt neuen Code erst nach EINEM Neustart mit diesem`); // prettier-ignore
-    const wartete = await tuerFreiAbwarten(sag, undefined, () => ruf("/akt"));
-    const log = ablage(`tuer-${port}.log`);
-    fs.mkdirSync(path.dirname(log), { recursive: true });
-    const ab = fs.existsSync(log) ? fs.statSync(log).size : 0;
-    const ER = require("./lib/erwachen.cjs");
-    const kind = ER.dienstStarten({ datei: auf.datei, argv: [...auf.argv.filter((x) => x !== "--uebergabe"), "--uebergabe"], cwd: path.resolve(path.dirname(auf.datei), ".."), env: { WERKBANK_AUTOR: "uebergabe" }, log }); // prettier-ignore
-    for (let n = 0; ; n++, await sleep(250)) {
-        const neu = fs.readFileSync(log).subarray(ab).toString("utf8");
-        const tot = n % 4 === 3 && !ER.lebt(kind.pid) ? "sein Prozess endete" : null;
-        const z = /^WERKBANK ÜBERNAHM.*$/m.exec(neu);
-        if (z) return `${z[0]} (Prozess ${kind.pid}, Log ${path.relative(root, log)}${wartete > 1000 ? `, wartete ${Math.round(wartete / 1000)} s auf die freie Tür` : ""})`; // prettier-ignore
-        if (tot != null || n > 720) throw new Absage(`die Übergabe der Tür :${port} fiel, die Tür bleibt bei ihrem Halter (${tot != null ? tot : "180 s ohne Übernahme"}): ${neu.trim().split("\n").slice(-3).join(" | ").slice(0, 400)} · ${berichtVon(kind.pid)}`); // prettier-ignore
+    // GENAU EIN ÜBERGEBER JE TÜR (tuer10, scripts/lib/tuer-uebergabe.cjs `sperreNimm`): die Sperre mit Besitzer liegt am EINEN Ort des
+    // Geräts; ein zweiter Übergeber zugleich (die Folge nach ihrer Landung, ihr Nachfolger im ersten Takt, der Wächter, eine Hand) erhält
+    // ein Wort statt eines zweiten Kinds. Das Kind nennt der Tür ihre Epoche (WERKBANK_UEBERGABE_VON: der Prozess aus `/status`)
+    const TU = require("./lib/tuer-uebergabe.cjs");
+    const sperre = TU.sperreNimm(port, { pid: process.pid, wer: `${autorName() || "?"} (${path.basename(root)})` });
+    if (!sperre.darf) throw new Absage(`die Übergabe der Tür :${port} entfällt: ${sperre.wort}`, { hilfe: "" });
+    if (sperre.wort) sag(sperre.wort);
+    const vorKopf = s.boot.kopf ? `Kopf ${s.boot.kopf}` : `Code ${s.boot.code || "?"}`;
+    try {
+        const wartete = await tuerFreiAbwarten(sag, undefined, () => ruf("/akt"));
+        const log = ablage(`tuer-${port}.log`);
+        fs.mkdirSync(path.dirname(log), { recursive: true });
+        const ab = fs.existsSync(log) ? fs.statSync(log).size : 0;
+        const ER = require("./lib/erwachen.cjs");
+        const kind = ER.dienstStarten({ datei: auf.datei, argv: [...auf.argv.filter((x) => x !== "--uebergabe"), "--uebergabe"], cwd: path.resolve(path.dirname(auf.datei), ".."), env: { WERKBANK_AUTOR: "uebergabe", WERKBANK_UEBERGABE_VON: String(s.boot.pid || "") }, log }); // prettier-ignore
+        sperre.setze(kind.pid);
+        for (let n = 0; ; n++, await sleep(250)) {
+            const neu = fs.readFileSync(log).subarray(ab).toString("utf8");
+            const tot = n % 4 === 3 && !ER.lebt(kind.pid) ? "sein Prozess endete" : null;
+            const z = /^WERKBANK ÜBERNAHM.*$/m.exec(neu);
+            const nach = z && /· Kopf .* → (\S+) \(Code (\w+)\)/.exec(z[0]);
+            if (z) return `${z[0]} (Prozess ${kind.pid}, Log ${path.relative(root, log)}${wartete > 1000 ? `, wartete ${Math.round(wartete / 1000)} s auf die freie Tür` : ""}) · VORHER ${vorKopf} (Prozess ${s.boot.pid || "?"}) → NACHHER ${nach ? `Kopf ${nach[1]} (Code ${nach[2]})` : "ein Nachfolger älteren Codes (ohne Kopf)"}`; // prettier-ignore
+            if (tot != null || n > 720) throw new Absage(`die Übergabe der Tür :${port} fiel, die Tür bleibt bei ihrem Halter (${tot != null ? tot : "180 s ohne Übernahme"}): ${neu.trim().split("\n").slice(-3).join(" | ").slice(0, 400)} · ${berichtVon(kind.pid)}`); // prettier-ignore
+        }
+    } finally {
+        sperre.frei();
     }
 }
 // DER WÄCHTER FÜHRT JEDEN BEFEHL DER WERKBANK AN SEINEM GERÄT AUS (tuer2 8.12., scripts/lib/wort.cjs `RAUM_RUF.befehl`; Koordinator: „der
@@ -21809,6 +21833,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         return console.log(`TÄTER · ${r.length} Rote an der Linie, ${r.filter((x) => x.taeter.kopf).length} mit Täter (${r.filter((x) => x.taeter.sicher).length} sicher) · ${Date.now() - t} ms`); // prettier-ignore
     }
     // DIE TÜR ÜBERGIBT SICH (`uebergabe --port P`): ihr Nachfolger mit dem neuen Code übernimmt den lebenden Browser, die Welt lädt nicht
+    if (cmd === "uebergabe" && SELBST) return selbsttestEnde(require("./lib/tuer-uebergabe.cjs").uebergabeSelbsttest(), "genau EIN Übergeber je Tür (frei · besetzt · verwaist · eigen), die Tür gibt nur an das Kind ihrer Epoche ab (Fall 8.12. 23:52: das zweite Kind abgewiesen), die Sperre an der Platte hält zwei Nehmer auseinander und fällt verwaist"); // prettier-ignore
     if (cmd === "uebergabe") return console.log(await tuerUebergeben());
     if (cmd === "dort" && SELBST) return selbsttestEnde(wacheBefehlSelbsttest(), "der Befehl am fremden Gerät trägt nie das Gerät des Rufers, nennt die Tür des Wächters, wenn keine genannt ist, und nimmt keinen Dienst, keinen Code, keine leere Zeile"); // prettier-ignore
     if (cmd === "dort") {
@@ -21956,7 +21981,9 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
     // `akt [--geraet <name>]` (netz1): wer die Tür jetzt hält, wer wartet, welchen Kopf die Welt trägt, ob sie lebt und die letzten Tausche
     else if (cmd === "akt") {
         const t = await rufe("/akt");
-        o = { halter: t.halter || null, reihe: t.reihe || [], welt: t.welt || null, lebt: !!t.lebt, bild: t.bild || null, tausch: (t.tausch || []).slice(-5), ...(t.fern ? { fern: t.fern } : {}) }; // prettier-ignore
+        // `tuer` (tuer10): der Prozess der Tür, der Kopf und Stempel des Codes, den er trägt, und seine letzte Übernahme — ob eine Übergabe den
+        // neuen Code brachte, steht hier, nicht nur im Log des fremden Geräts (eine Tür vor tuer10 nennt nur die Übernahme)
+        o = { halter: t.halter || null, reihe: t.reihe || [], welt: t.welt || null, tuer: { ...(t.tuer || {}), uebernahme: t.uebernahme || null }, lebt: !!t.lebt, bild: t.bild || null, tausch: (t.tausch || []).slice(-5), ...(t.fern ? { fern: t.fern } : {}) }; // prettier-ignore
     } else if (cmd === "umstellen") {
         // die Stelle fällt schon am Rufer (wie `bild`): ohne `--ort` sind x und z Zahlen. „umstellen stadt-voll“ (das `--ort` vergessen)
         // setzte den Spieler an NaN NaN — die Seite hing 600 s („Messort NaN NaN: der Ring 4“) und stand danach nie (Meister 4.12., dreimal)
