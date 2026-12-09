@@ -1001,8 +1001,16 @@ class AnazhRealm_stoff_karte {
         // (swiftshader, Mess-Wiese: ein Bild 10,7 s GPU, die Karte mit vier Ringen 3,3 s; je Ring gefragt stand das Weltbild
         // der 19 Karten nach 701,7 s und 82 Bildern, je Karte nach 243,4 s und 31). Steht einer ihrer Ringe nicht ganz
         // (`at.offen.frage`), fragt sie wieder: die Queue wächst je Karte um höchstens ihre Ringe.
-        const nurHalbe = this._gpuLeineStraff();
-        if (nurHalbe && !(at.offen && !at.offen.frage)) return 0;
+        const nurHalbe = this._karteLeineStraff(at);
+        const buch = this._karteWechselBuch(at);
+        if (buch) {
+            buch.takte++;
+            this._karteWechselStand(at, buch);
+        }
+        if (nurHalbe && !(at.offen && !at.offen.frage)) {
+            if (buch) buch.leine++;
+            return 0;
+        }
         const frist = this._bauFrist("karte"); // vor der Arbeit gefragt
         // DIE ZWEITE SCHICHT BACKT IM HINTERGRUND (schnee8, `_jahrDrift`): die Schicht, die die Welt zeigt, backt jede Zelle zuerst in der
         // ganzen Frist; die andere Gestalt des Jahrs (`_karteZweiteBeginnt`) backt aus dem Konto der Scheibe des Buchs (`karteDriftKonto`),
@@ -1042,11 +1050,15 @@ class AnazhRealm_stoff_karte {
     }
     // die Reihe eines Takts (`_tickKarteWelt`): die Karten der Schlange bis `bis`, die nächste zuerst
     _karteWeltReihe(at, q, bis, frist, nurHalbe) {
+        const buch = this._karteWechselBuch(at);
         const d2 = (k) => {
             const z = at.zellen.get(k);
             // ein wartender Abzug (das Labor im Tor, `_karteAbzug`) zuerst, die zweite Schicht des Jahrs (`_jahrDrift`) zuletzt
             if (z && z._abzug) return -1;
-            return (z && z._jahrDrift === true ? 2e30 : 0) + (z && Number.isFinite(z._bedarfD2) ? z._bedarfD2 : 1e30);
+            // … und vor allen anderen die Karten im Schirm (platz8, A9; Satz 8: das erste Bild nach dem Sprung wie kalt geladen — an der
+            // OMEN, Akt 556, stand die letzte Karte im Schirm nach 10,9 s neu, im selben Takt wie die letzte außer Blick)
+            const rang = z && z._jahrDrift === true ? 2 : z && z._imBlick !== true ? 1 : 0;
+            return rang * 1e31 + (z && Number.isFinite(z._bedarfD2) ? Math.min(z._bedarfD2, 1e30) : 1e30);
         };
         q.sort((a, b) => d2(a) - d2(b));
         // die halbe Karte zuerst
@@ -1069,7 +1081,7 @@ class AnazhRealm_stoff_karte {
         // zweite Karte erst 3 s nach der ersten, das Weltbild +1,19 s, a1e54bc9).
         const jeKarte = !Number.isFinite(frist);
         let v = gezeichnet();
-        const binden = () => gezeichnet() !== v && (this._gpuLeineBinden(), (v = gezeichnet()));
+        const binden = () => gezeichnet() !== v && (this._karteLeineBinden(at), (v = gezeichnet()));
         for (let i = 0; i < q.length;) {
             const z = at.zellen.get(q[i]);
             if (!z || z.gescheitert || (z.gebacken && !z._weltNeu)) {
@@ -1077,8 +1089,9 @@ class AnazhRealm_stoff_karte {
                 continue;
             }
             // an gespannter Leine nur die begonnene Karte
-            if (!(at.offen && at.offen.z === z) && (nurHalbe || (jeKarte && this._gpuLeineStraff()))) break;
+            if (!(at.offen && at.offen.z === z) && (nurHalbe || (jeKarte && this._karteLeineStraff(at)))) break;
             const e = this._karteWeltBacken(at, z, bis);
+            if (buch) this._karteWechselWarte(buch, z, e);
             if (jeKarte) binden();
             // null: die L1 reist, ein Bürger der Bühne wartet auf seine Pipeline oder die Bühne trägt eine halbe Karte;
             // 0: ein Ring steht — im Budget backt derselbe Takt den nächsten
@@ -1095,6 +1108,80 @@ class AnazhRealm_stoff_karte {
         }
         binden();
         return n;
+    }
+    // DIE KARTE HAT IHREN EIGENEN PLATZ AN DER LEINE (platz8, A9): die Leine der Bilder hält GPU_FRAMES_IM_FLUG Bilder unterwegs, und der
+    // Takt zeichnet das nächste, sobald eines quittiert ist (`_gpuLeineNachholen`) — sie steht so fast immer gespannt. Fragte die Karte
+    // DIESE Leine an ihrem Beginn, begann sie nie: nach einem Gesetz-Wechsel an der OMEN (Akt 551, Markt) hielt sie 11 718 von 11 874
+    // Takten (98,7 %), 32 Karten im Schirm standen nach 10 s alt, 0,27 Karten/s. Ihr Platz ist EIN Auftrag der Karte unterwegs
+    // (`at.imFlug`): eine Karte beginnt, wenn ihr letzter Auftrag quittiert ist und nicht mehr Bilder unterwegs sind, als die Leine
+    // trägt — die Schlange der GPU hält höchstens die Bilder und eine Karte (Forsyth 2001, Impostors: neu gebacken verteilt, eine Karte je
+    // 5–50 Bilder; nie so viele, dass das Bild hinter ihnen verhungert)
+    _karteLeineStraff(at) {
+        const L = this._gpuLeine;
+        if (!L || !this._gpuLeineQueue()) return false;
+        return (at.imFlug | 0) > 0 || L.imFlug > AnazhRealm.GPU_FRAMES_IM_FLUG;
+    }
+    // … was sie zeichnete, bindet sich an die Leine der Bilder (das Buch der GPU, das nächste Bild wartet) UND an ihren Platz
+    _karteLeineBinden(at) {
+        const q = this._gpuLeineQueue();
+        this._gpuLeineBinden();
+        if (!q) return;
+        at.imFlug = (at.imFlug | 0) + 1;
+        const los = () => (at.imFlug = Math.max(0, (at.imFlug | 0) - 1));
+        try {
+            q.onSubmittedWorkDone().then(los, los);
+        } catch (_e) {
+            los();
+        }
+    }
+    // DAS BUCH EINES GESETZ-WECHSELS (platz8, A9): solange eine Karte unter dem alten Gesetz steht, zählt der Takt, worauf sie wartet —
+    // die Leine der GPU, die Platte, ihre L1-Gestalt, die Bühne (Programme, eine halbe Karte) — und wann jede neu liegt. → das Buch | null
+    _karteWechselBuch(at) {
+        const W = at.gesetzWechsel;
+        if (!W || !(W.neu > 0) || W.fertigS != null) return null;
+        return (
+            W.buch ||
+            (W.buch = {
+                takte: 0,
+                leine: 0,
+                platte: 0,
+                l1: 0,
+                buehne: 0,
+                frist: 0,
+                gelegt: [],
+                backMs: [],
+            })
+        );
+    }
+    // die ms je neu gebackener Karte (der Bake, `_karteWeltBacken`: ein Ruf, dessen Wert niemand nimmt — nie ein Glied des Gesetzes)
+    _karteWechselGebacken(at, z, ms) {
+        const W = at.gesetzWechsel;
+        if (W && W.buch) W.buch.backMs.push(z._imBlick === true ? Math.round(ms) : -Math.round(ms)); // negativ: außer Blick
+    }
+    _karteWechselWarte(buch, z, e) {
+        if (e === true) return;
+        if (e === 0) return void buch.frist++;
+        const key = this._foundryKoerperKey(z.preset, z.variant, this._karteStufe(z.preset), z.ov);
+        if (z._platte === false) buch.platte++;
+        else if (this._foundryCacheGet(key) === undefined) buch.l1++;
+        else buch.buehne++;
+    }
+    // der Stand nach dem Takt (`karteWechselOffen`, rein): die Sekunde, in der die letzte Karte im Schirm und die letzte überhaupt neu liegt
+    _karteWechselStand(at, buch) {
+        const W = at.gesetzWechsel;
+        const s = +((performance.now() - W.t0) / 1000).toFixed(1);
+        const o = AnazhRealm.karteWechselOffen(at.zellen.values(), W.zu);
+        for (let k = (W.offenJetzt == null ? W.neu : W.offenJetzt) - o.offen; k > 0; k--) buch.gelegt.push(s);
+        [W.offenJetzt, W.imSchirmJetzt] = [o.offen, o.imSchirm];
+        if (o.imSchirm === 0 && W.imSchirmS == null) W.imSchirmS = s;
+        if (o.offen === 0) W.fertigS = s;
+        // DER NERV DES WECHSELS (`karteWechselRiss`, rein, O(1)): steht eine Karte im Schirm nach der Grenze noch unter dem alten Gesetz,
+        // meldet er sich EINMAL je Wechsel mit der Zahl
+        const riss = !W.riss && AnazhRealm.karteWechselRiss(s, o.imSchirm, W.imSchirm);
+        if (riss) {
+            W.riss = true;
+            this._bruchMelden(`KARTE IM SCHIRM ALT: ${riss} (Gesetz ${W.von} → ${W.zu}) · Täter: stamm/stoff-karte.js _tickKarteWelt`); // prettier-ignore
+        }
     }
 
     // Die Bühne ruht: ist die Schlange leer, geben ihre Ziele und Rechen-Puffer (~19 MB VRAM mit den Hebungs-Ringen: die
@@ -1313,7 +1400,11 @@ class AnazhRealm_stoff_karte {
             jahr: j.stufe,
         };
         const wort = `FOUNDRY TIMEOUT: karte(${z.key}) nach 45 s Arbeit ohne Reply → sie backt`;
+        const g = z._platteGesetz;
         this._foundryAuftrag(this._foundry, "krt", frage, z._bedarfD2, 45000, wort).then((m) => {
+            // DIE ANTWORT TRÄGT DAS GESETZ IHRER FRAGE (platz8, A9): wechselte das Gesetz, während sie reiste, fragte die Zelle neu
+            // (`_karteGesetzFolgt`) — die alte Antwort legte sonst die Bytes des alten Gesetzes unter dem Namen des neuen
+            if (z._platteGesetz !== g || z._platte !== false) return;
             z._platte = (m && m.karte) || null;
             z._platteJahr = j;
             z._liefer = m && m.liefer;
@@ -1627,6 +1718,7 @@ class AnazhRealm_stoff_karte {
         B.zuletzt = performance.now();
         this._foundryLiefer(this._foundry, "haupt", "karte", z._liefer, summe + B.zuletzt - t0);
         (at.weltMs || (at.weltMs = [])).push(+(summe + B.zuletzt - t0).toFixed(2));
+        this._karteWechselGebacken(at, z, summe + B.zuletzt - t0);
         this._karteJahrGelegt(z, jahr, gF);
         if (!z.gebacken) this._karteGebacken(z, fr);
         return true;
@@ -2564,6 +2656,27 @@ AnazhRealm.gedaechtnisTraegt = function (vorher, jetzt, gerechnet) {
     if (vorher !== jetzt && !gerechnet) return "Schlüssel " + vorher + " → " + jetzt + " ohne Rechnung";
     return "";
 };
+// DER STAND EINES GESETZ-WECHSELS (platz8, A9; rein, O(Zellen)): eine gebackene Karte ist OFFEN, solange keine ihrer Schichten unter dem
+// Gesetz `F` liegt — sie zeichnet die alte; `imSchirm` die offenen im Blick (Satz 8: das erste Bild nach dem Sprung wie kalt geladen)
+AnazhRealm.karteWechselOffen = (zellen, F) => {
+    let [offen, imSchirm] = [0, 0];
+    for (const z of zellen) {
+        if (!z || !z.gebacken || z.gescheitert || z._abzug) continue;
+        const GJ = z._gesetzJe || {};
+        if (Object.keys(GJ).some((s) => GJ[s] === F)) continue;
+        offen++;
+        if (z._imBlick === true) imSchirm++;
+    }
+    return { offen, imSchirm };
+};
+// DIE GRENZE DES WECHSELS (Nielsen 1993, Usability Engineering: 10 s hält die Aufmerksamkeit an einer Aufgabe) — so lange darf eine Karte im
+// Schirm nach einem Gesetz-Wechsel ihre alte Schicht zeigen
+AnazhRealm.KARTE_WECHSEL_S = 10;
+// der Nerv (rein, O(1)): `s` Sekunden seit dem Wechsel, `imSchirm` jetzt alt im Schirm, `anfang` alt im Schirm beim Wechsel → "" oder der Bruch
+AnazhRealm.karteWechselRiss = (s, imSchirm, anfang) =>
+    s >= AnazhRealm.KARTE_WECHSEL_S && imSchirm > 0
+        ? `${imSchirm} von ${anfang} Karten im Schirm nach ${s} s unter dem alten Gesetz (Grenze ${AnazhRealm.KARTE_WECHSEL_S} s)`
+        : "";
 // der Selbsttest (rein): beide Brüche provoziert feuern, die zwei Wahrheiten bleiben still; das Konto der EINEN Scheibe hält das
 // Mittel unter der Gutschrift bei Schritten von 4–27 ms (die Reihe der OMEN) und lässt den Schritt alle 5–50 Bilder fallen
 AnazhRealm._karteDriftSelbsttest = function () {
@@ -2573,6 +2686,20 @@ AnazhRealm._karteDriftSelbsttest = function () {
     if (!G("-", "kahl@m1", false)) f.push("provoziert (neuer Schlüssel, nicht gerechnet): der Nerv schwieg");
     if (G("-", "kahl@m1", true) || G("kahl@m1", "kahl@m1", false))
         f.push("die Wahrheit (neu gerechnet · gleich still): der Nerv feuerte");
+    // der Stand des Wechsels (platz8, A9): offen ist, was keine Schicht unter dem Gesetz trägt; der Nerv feuert nach 10 s mit Karten im
+    // Schirm, davor und ohne sie schweigt er
+    const Z = [
+        { gebacken: true, _gesetzJe: { voll: "a1" }, _imBlick: true },
+        { gebacken: true, _gesetzJe: { voll: "a1", kahl: "b2" }, _imBlick: true },
+        { gebacken: true, _gesetzJe: { voll: "a1" } },
+        { gebacken: false, _imBlick: true },
+    ];
+    const o = AnazhRealm.karteWechselOffen(Z, "b2");
+    if (o.offen !== 2 || o.imSchirm !== 1) f.push(`karteWechselOffen ${o.offen}/${o.imSchirm} statt 2/1`);
+    const R = AnazhRealm.karteWechselRiss;
+    if (!R(12, 3, 32)) f.push("provoziert (3 im Schirm alt nach 12 s): der Nerv des Wechsels schwieg");
+    if (R(5, 30, 32) || R(12, 0, 32))
+        f.push("die Wahrheit (vor der Grenze · Schirm neu): der Nerv des Wechsels feuerte");
     const reihe = [
         20.7, 7.71, 6.85, 7.07, 17.52, 6.54, 7.85, 7.61, 16.59, 6.83, 5.41, 5.61, 11.83, 6.97, 7.08, 4.78, 27.43, 4.5,
     ];
