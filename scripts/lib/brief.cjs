@@ -496,7 +496,7 @@ function zeileBelegt({ ids = null, neu = null, briefe = {}, leben = new Map(), k
         if (!/\d$/.test(m) || m === neu || auf.includes(m) || !b || !b.fuenf || !(b.um <= jetzt)) continue;
         const nennt = zeileVon(b.fuenf.gesetz).filter((id) => !ids || ids.includes(id));
         if (!nennt.length || (mutante !== "ohne Leben" && !lebtVon(leben, m, jetzt))) continue;
-        const kopf = (koepfe || []).find((k) => k.ms > b.um && new RegExp(`^(?:SCHLANGE|LEHRE|GLIED|HALB|NUTZWERT|GRIFF) ${m}: `, "m").test(k.rumpf || "")); // prettier-ignore
+        const kopf = (koepfe || []).find((k) => k.ms > b.um && new RegExp(`^(?:SCHLANGE|LEHRE|GLIED|HALB|URTEIL|NUTZWERT|GRIFF) ${m}: `, "m").test(k.rumpf || "")); // prettier-ignore
         if (kopf && mutante !== "Landung hält") continue;
         for (const id of nennt) o.push({ id, wer: m, um: b.um });
     }
@@ -637,11 +637,12 @@ const rumpfMitSchlange = (text, zeile) => require("./schritt.cjs").rumpfMit(text
 // dessen Brief (`briefe`, der Wort-Strom der Briefe, wort.cjs BRIEFE_ORT: { <macher>: { um, fuenf: { gesetz } } }), älter als der Kopf,
 // nennt die Zeile (`zeileVon`) — an die Kennung gebunden, `schluessel` null. `mutante` „halb schließt“ schließt auch halb
 // → [{ schluessel, id, macher, kopf, halb }]
-const RUMPF_MACHER = /^(?:LEHRE|GLIED|HALB|NUTZWERT|GRIFF) ([\w-]+\d): /gm;
+const RUMPF_MACHER = /^(?:LEHRE|GLIED|HALB|URTEIL|NUTZWERT|GRIFF) ([\w-]+\d): /gm;
 function schliesseZeile(kopf, briefe = null, mutante = null) {
     const rumpf = String((kopf && kopf.rumpf) || "");
     const h = String((kopf && kopf.h) || "");
-    const halb = mutante !== "halb schließt" && /^HALB \S+: /m.test(rumpf);
+    // (lauf1) URTEIL STUFE hält die Zeile oben offen wie das alte HALB — sein Nachher ist das Vorher des nächsten Laufs; GRÜN schließt
+    const halb = mutante !== "halb schließt" && /^(?:HALB \S+: |URTEIL \S+: STUFE\b)/m.test(rumpf);
     const m = SCHLANGE_RUMPF.exec(rumpf);
     if (m) return (m[2].match(/S-[AB]\d{1,2}-[0-9a-f]{6}/g) || []).map((s) => ({ schluessel: s, id: s.split("-")[1], macher: m[1], kopf: h, halb })); // prettier-ignore
     const o = [];
@@ -755,7 +756,7 @@ function schlangeHier(root, o = {}) {
         const git = (...a) => require("child_process").execFileSync("git", ["-C", root, ...a], { encoding: "utf8", windowsHide: true, maxBuffer: 1 << 26, stdio: ["ignore", "pipe", "ignore"] }); // prettier-ignore
         const spitze = git("rev-parse", "origin/welt").trim();
         if (schlangeKoepfeGemerkt.spitze !== spitze) {
-            const out = git("log", spitze, "--no-merges", `--since=${SCHLANGE_TAGE} days ago`, "-E", "--grep=^(SCHLANGE|LEHRE|GLIED|HALB|NUTZWERT|GRIFF) [^ ]+: ", "--format=%x01%H%x02%ct%x02%B"); // prettier-ignore
+            const out = git("log", spitze, "--no-merges", `--since=${SCHLANGE_TAGE} days ago`, "-E", "--grep=^(SCHLANGE|LEHRE|GLIED|HALB|URTEIL|NUTZWERT|GRIFF) [^ ]+: ", "--format=%x01%H%x02%ct%x02%B"); // prettier-ignore
             schlangeKoepfeGemerkt = { spitze, koepfe: out.split("\x01").filter(Boolean).map((b) => { const [h, ct, rumpf] = b.split("\x02"); return { h: h.trim(), ms: Number(ct) * 1000, rumpf }; }) }; // prettier-ignore
         }
         koepfe = schlangeKoepfeGemerkt.koepfe;
@@ -1455,6 +1456,11 @@ function schlangeGesetzSelbsttest(worte = null) {
     const sk = SK();
     if (sk.zu.map((x) => `${x.id}:${x.kopf}`).join() !== "A2:29bf41b5dd" || sk.A.map((x) => x.id).join() !== "A1,A10,A11" || !sk.A[1].halb || sk.A[1].halb.kopf !== "b2b2b2b2c3" || !/ZU \(1, geschlossen von der Landung\): A2 29bf41b5 \(treppe1\)/.test(schlangeText(sk)) || !/A10 · brief2 · halb b2b2b2b2 \(brief2\)/.test(schlangeText(sk))) f.push(`Schlange A10: Schluss zu ${sk.zu.map((x) => x.id)} · offen ${sk.A.map((x) => x.id)} (Soll zu A2 · offen A1,A10 halb,A11)`); // prettier-ignore
     if (SK("halb schließt").zu.map((x) => x.id).join() === "A2") f.push("Schlange A10: die Mutante „halb schließt“ blieb grün — A10 wäre mit dem halben Kopf zu");
+    // (lauf1) das Urteil im Rumpf: STUFE hält die Zeile offen, GRÜN schließt sie
+    {
+        const u = (w) => schliesseZeile({ h: "u", rumpf: `x\n\nURTEIL p1: ${w} · 1 von 2 im Soll\nSCHLANGE p1: ${kA10}` });
+        if (!u("STUFE")[0] || !u("STUFE")[0].halb || !u("GRÜN")[0] || u("GRÜN")[0].halb) f.push(`Schlange: URTEIL STUFE hält die Zeile nicht offen oder GRÜN schließt sie nicht: ${JSON.stringify([u("STUFE"), u("GRÜN")])}`); // prettier-ignore
+    }
     // „ohne Titel“: der Schlüssel nur aus der Kennung — die neue A2 mit anderem Titel fiele an den alten Kopf
     const planN = planH.replace("halbe Welt nach kaltem Kopf", "neue Aufgabe unter alter Kennung");
     const sN = schlangeLesen(planN, worte, pl, "Radeon", koepfe);

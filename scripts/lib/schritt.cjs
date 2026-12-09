@@ -300,7 +300,7 @@ function nutzwertAus(rumpf) {
     return { macher: m[1], kriterien: m[2].split(" · ").map((k) => /^(.+) G (\d+(?:[.,]\d+)?)$/.exec(k.trim())).filter(Boolean).map((x) => ({ kriterium: x[1].trim(), g: Number(x[2].replace(",", ".")) })) }; // prettier-ignore
 }
 // der Rumpf mit der Zeile (rein): steht schon eine Zeile ihrer Art (`schon`), bleibt er; sonst vor die Fußzeilen (Co-Authored-By …), sonst
-// ans Ende — NUTZWERT (tuer5) und HALB (tuer7, `landeRichtung`)
+// ans Ende — NUTZWERT (tuer5) und URTEIL (lauf1, `landeUrteil`)
 const rumpfMitNutzwert = (text, zeile) => rumpfMit(text, zeile, NUTZWERT_ZEILE);
 function rumpfMit(text, zeile, schon) {
     const t = String(text || "").replace(/\s+$/, "");
@@ -631,47 +631,48 @@ function richtungK(zeilen) {
     const offen = je.flatMap((r, i) => (r && !r.imSoll && r.richtung !== "schlechter" ? [`${satz(i)} ${Math.floor(r.weg * 100)} % des Wegs`] : [])); // prettier-ignore
     return { je, schlechter, offen, imSoll: je.filter((r) => r && r.imSoll).length, gezaehlt: je.filter(Boolean).length };
 }
-// (rein) DIE LANDUNG NACH DER RICHTUNG: `s` der Stand des Machers (`schrittBild`), `rot` die roten Zeilen seiner Mappe, `autor` sein Name
-// → null (ohne Soll-Ist — das verweigert schon `sprungFehlt` an der Tür — oder alles im Soll) · { nein: true, text } (eine Zeile schlechter:
-// zurücknehmen oder heilen) · { halb: true, zeile } (gleich oder besser, nicht ganz im Soll: die Zeile „HALB <autor>: …“ kommt in den
-// Rumpf, die roten Zeilen offen beim Namen mit dem Prozent ihres Wegs; die Sprosse bucht erst, wenn ihre Wort-Zellen im Soll stehen)
-const HALB_ZEILE = /^HALB \S+: /m;
-function landeRichtung(s, rot = [], autor = "") {
+// DAS URTEIL DES LAUFS (lauf1 9.12.; Schöpfer 9.12. ≈ 11:2x, der Lauf eines Machers: „GRÜN · BESSER · NICHT BESSER“ — bis hier landete
+// jeder Kopf halb, dessen Zeilen alle GLEICH außer Soll standen (die Richtung, tuer7), und die Halb-Wand (platz1 f62482d7, `landeBlocker`)
+// hielt jeden BESSER-Kopf an, der keinen fremden Blocker nannte — sie kannte kein „besser“, und ein Passierschein ist keine Zahl).
+// Band: Cooper 1990 (Stage-Gate: am Tor genau ein Urteil — Go · Kill · Hold · Recycle); Russell & Norvig 2010 (Hill-Climbing: 14 % der
+// Starts erreichen den Gipfel, 86 % stehen auf einem Plateau — ein Schritt ohne Gewinn ist kein Schritt; die Ratsche hält jeden Gewinn);
+// Toyota/BBC 2007 (Georgetown ≈ 2000 Andon-Züge je Woche, die Linie hält nur beim Fehler, nie am fremden). Gebot 10: die Halb-Wand fällt.
+// (rein) `s` der Stand des Machers (`schrittBild`, sein K), `autor` sein Name, `pfad` der gewählte Entwurf (`pfadAus`), `rot` die roten
+// Zeilen seiner Mappe (sie urteilen nie, sie stehen offen beim Namen) → null (ohne K-Blatt — das verweigert schon `sprungFehlt`) |
+// { urteil: "GRÜN" | "STUFE" | "VERWORFEN", zeile (die Zeile `URTEIL <autor>: …` im Rumpf), grund, verworfen (`verworfen: <Pfad> weil <Zahl>`) }:
+//   GRÜN       jede gezählte Zeile des Soll-Ist im Soll — der Kopf landet, die Zeile der Schlange ist zu
+//   STUFE      mindestens eine Zeile besser, keine schlechter (ein neuer Bruch steht als Zeile im K und ist dort schlechter) — der Kopf
+//              landet, die Zeile der Schlange bleibt oben offen, sein Nachher (die K-Zahlen der Zeile URTEIL) ist ihr neues Vorher
+//   VERWORFEN  eine Zeile schlechter, keine besser oder keine Zahl mit Soll, vorher und nachher — `lande` verweigert, der Zug geht mit
+//              `tausch … --zurueck`, der Pfad steht im Erbe der Zeile
+// Mutanten: „gleich landet“ (alles gleich außer Soll wird STUFE — der Fall bis hier) · „schlechter landet“ (eine schlechtere Zeile hält nicht)
+const URTEIL_ZEILE = /^URTEIL \S+: /m;
+const URTEIL = Object.freeze({ zeileMax: 900, pfadMax: 240 });
+// (rein) der gewählte Entwurf aus den Blättern: je Teilfunktion des Morphkastens die markierte Lösung, dazu der Sieger des Nutzwerts
+function pfadAus(B) {
+    const P = B && B.P;
+    const E = B && B.E;
+    const teile = P && P.art === "morphkasten" ? (P.mark || []).map(([i, j]) => (P.zeilen[i] ? `${P.zeilen[i][0]}: ${P.zeilen[i][j]}` : "")).filter(Boolean) : []; // prettier-ignore
+    const j = E && E.art === "nutzwert" ? ((E.mark || [])[0] || [])[1] : null;
+    const sieger = j != null && E.kopf ? E.kopf[j] : null;
+    return [...(sieger ? [`Sieger ${sieger}`] : []), ...teile].join(" · ").slice(0, URTEIL.pfadMax) || "ohne Morphkasten";
+}
+function landeUrteil(s, autor = "", pfad = "", rot = [], mutante = null) {
     const K = s && s.blaetter && s.blaetter.K;
     if (!K || !Array.isArray(K.zeilen)) return null;
-    const r = richtungK(K.zeilen);
-    if (r.schlechter.length) return { nein: true, text: `${r.schlechter.length === 1 ? "eine Zeile ist" : `${r.schlechter.length} Zeilen sind`} schlechter als vorher: ${r.schlechter.join(" · ")} — nimm zurück oder heile, dann landet der Kopf in jeder Runde` }; // prettier-ignore
-    const offen = [...r.offen, ...rot];
-    if (!offen.length) return null;
-    // `kOffen` (platz1): wie viele Zeilen des SOLL-IST außer Soll stehen — nur sie fordern den Blocker (`landeBlocker`), die roten Zeilen der Mappe nie
-    return { halb: true, kOffen: r.offen.length, zeile: `HALB ${autor || "?"}: ${r.imSoll} von ${r.gezaehlt} Zeilen im Soll, keine schlechter · offen: ${offen.join(" · ")}`.slice(0, 900) }; // prettier-ignore
-}
-// DIE HALB-WAND (platz1 9.12.; Schöpfer 9.12.: „die Maschine selbst verhindert die zwei Fehler von heute, nicht eine Regel im Prompt“ — am
-// 9.12. bis 09:30 landeten 43 Köpfe mit der Zeile HALB, keiner nannte einen fremden Blocker; die Richtung (tuer7) ließ jede Runde halb
-// landen, der Brief-Satz „landest du in JEDER Runde … als ehrliches halb“ trug sie): ein Kopf mit K-Zeilen außer Soll landet nur, wenn sein
-// Rumpf einen BLOCKER nennt — eine Datei AUSSERHALB der Dateien des Kopfs UND eine FUND-Kennung (die zehn Zeichen des Wort-Stroms) oder einen
-// Täter mit Zahl; sonst iteriert er bis ins Soll. Band: Scrum Guide 2020 (ein Stück außerhalb der Definition of Done wird nicht
-// ausgeliefert); Maddila et al. 2021 (ConE, Microsoft: 775 Warnungen auf 26 000 Pull-Requests, > 70 % nützlich — der fremde Halter beim Namen).
-// (rein) `text` Betreff und Rumpf, `dateien` die Dateien des Kopfs → { ok: true, zeile, datei } | { ok: false, warum }.
-// Mutanten: „eigene Datei“ (die Datei des Kopfs zählt als fremd) · „ohne Beleg“ (Datei allein genügt)
-const BLOCKER_ZEILE = /^BLOCKER\b[^:\n]*:[ \t]*(.+)$/gm;
-const BLOCKER_DATEI = /(?:[\w.-]+\/)*[\w-][\w.-]*\.(?:c?js|json|html|wgsl|css|md|sh)\b/g;
-const BLOCKER_BELEG = /\bFUND\s*[:#]?\s*[0-9a-f]{10}\b|\bT(?:ä|ae)ter\s+\S+[^\n]*?(?<![\w.])\d+(?:[.,]\d+)?(?![\w])/i;
-const BLOCKER_FORM = "BLOCKER <macher>: <datei außerhalb deines Kopfs> · FUND <kennung> | Täter <wer> <zahl>";
-function landeBlocker(text, dateien = [], mutante = null) {
-    const norm = (d) => String(d || "").replace(/\\/g, "/").replace(/^\.\//, "").trim();
-    const eigen = new Set((dateien || []).map(norm).filter(Boolean));
-    const zeilen = [...String(text || "").matchAll(BLOCKER_ZEILE)].map((m) => m[1].trim());
-    if (!zeilen.length) return { ok: false, warum: "der Rumpf nennt keine Zeile „BLOCKER …“" };
-    const warum = [];
-    for (const z of zeilen) {
-        const alle = (z.match(BLOCKER_DATEI) || []).map(norm);
-        const fremd = alle.filter((d) => mutante === "eigene Datei" || !eigen.has(d));
-        const beleg = mutante === "ohne Beleg" || BLOCKER_BELEG.test(z);
-        if (fremd.length && beleg) return { ok: true, zeile: z.slice(0, 300), datei: fremd[0] };
-        warum.push(!alle.length ? "nennt keine Datei" : !fremd.length ? `nennt nur Dateien deines Kopfs (${alle.join(", ")}) — dein Kopf ist kein fremder Blocker` : "nennt weder FUND-Kennung noch Täter mit Zahl"); // prettier-ignore
-    }
-    return { ok: false, warum: `„BLOCKER ${zeilen[0].slice(0, 120)}“ ${warum[0]}` };
+    const Z = K.zeilen.filter(Array.isArray);
+    const r = richtungK(Z);
+    const je = Z.map((z, i) => [z, r.je[i]]).filter(([, x]) => x);
+    const tafel = je.map(([z, x]) => `${z[0]} ${z[2]} → ${z[3]} (Soll ${z[1]}${x.imSoll ? ", im Soll" : `, ${x.richtung} ${Math.floor(x.weg * 100)} %`})`).join(" · "); // prettier-ignore
+    const besser = je.filter(([, x]) => x.richtung === "besser").length;
+    const mappe = (rot || []).length ? ` · Mappe offen: ${rot.join(" · ")}` : "";
+    const P = String(pfad || "ohne Morphkasten").replace(/\s+/g, " ");
+    const nein = (grund) => ({ urteil: "VERWORFEN", grund, verworfen: `verworfen: ${P} weil ${grund}`.slice(0, URTEIL.zeileMax), zeile: null });
+    if (!r.gezaehlt) return nein("keine Zeile des Soll-Ist trägt Soll, vorher und nachher als Zahl (ein neues Werk: vorher 0 oder nein)");
+    if (r.schlechter.length && mutante !== "schlechter landet") return nein(`${r.schlechter.length === 1 ? "eine Zeile ist" : `${r.schlechter.length} Zeilen sind`} schlechter als vorher: ${r.schlechter.join(" · ")}`); // prettier-ignore
+    const urteil = r.imSoll === r.gezaehlt ? "GRÜN" : besser || mutante === "gleich landet" ? "STUFE" : null;
+    if (!urteil) return nein(`keine Zahl besser: ${r.offen.join(" · ")}`);
+    return { urteil, grund: `${r.imSoll} von ${r.gezaehlt} im Soll, ${besser} besser, keine schlechter`, zeile: `URTEIL ${autor || "?"}: ${urteil} · ${r.imSoll} von ${r.gezaehlt} im Soll, ${besser} besser · Pfad ${P} · K ${tafel}${mappe}`.slice(0, URTEIL.zeileMax) }; // prettier-ignore
 }
 function schrittFortRoh(e, ev, jetzt, dauern, macher = false, innen = false) {
     // `frisch`: eine neue Aufgabe — Blätter und Verlauf der alten fallen; sonst reisen sie mit, der Verlauf nimmt den Buchstaben auf
@@ -1185,59 +1186,48 @@ function schrittSelbsttest() {
     const pw3 = praesentWort("p3", schrittBild(pm, {}, t, {}, brief).p3, "RADEON");
     if (vorP || !pw || pw.an.join() !== "koordinator@RADEON" || !/^ZWISCHENPRÄSENTATION p1 → R \(IPER\) · Ort „Markt Daetert p95 71,6 → ≤ 33 ms“ · I 1 M · 1 W: Bild je Buch → ≤ 33 ms · P Pfad 2 aus 2 Kombinationen: Takt = nach Budget · E I 27 ↔ II 12/.test(pw.text) || pw.um !== praesentWort("p1", schrittBild(pm, {}, t + 60e3, {}, brief).p1, "RADEON").um) f.push(`die Zwischenpräsentation: ${JSON.stringify([vorP, pw])}`); // prettier-ignore
     // (netz1) DIE RUNDEN ZÄHLEN: ein K ohne Zug ersetzt die Runde, nach einem Zug die nächste, höchstens drei; „<=“ und „->“ bleiben ihr Zeichen
-    // (tuer7) DIE RICHTUNG LANDET: K1 außer Soll und besser → halb mit Prozent; eine Zeile weiter vom Soll → verweigert; alles im Soll → frei;
-    // leistung2s echtes K1 (Mappe 8.12. 22:54, 55d86f7c) landet halb; die Mutante „blind“ (Richtung des Solls fällt) wird rot
+    // (tuer7 → lauf1) DAS URTEIL: K gleich und außer Soll → VERWORFEN (der Fall bis hier: halb gelandet); besser außer Soll → STUFE; eine
+    // Zeile weiter vom Soll → VERWORFEN mit dem Pfad; alles im Soll → GRÜN, auch neben roten Zeilen der Mappe; leistung2s echtes K1 (Mappe
+    // 8.12. 22:54, 55d86f7c) → STUFE; die Mutanten „blind“ (die Richtung des Solls fällt) · „gleich landet“ · „schlechter landet“ werden rot
     {
         const kb = (n) => ({ zeilen: [["Leiber", "<= 1", "3", String(n)]] });
         let r = schrittFortRoh({ buchstabe: "R", zeile: "", seit: t, aufgabe: t, versuche: 0, an: [], verlauf: "IPER", blaetter: {} }, { buchstabe: "K", zeile: "k", blatt: kb(3) }, t, {}).e; // prettier-ignore
-        const w1 = landeRichtung(r, [], "p1");
+        const w1 = landeUrteil(r, "p1", "Sieger I");
         r = schrittFortRoh(r, { buchstabe: "K", zeile: "k", blatt: kb(2) }, t, {}).e; // ohne Zug: dieselbe Runde
         const n1 = r.kRunden.length;
         r = schrittFortRoh(r, { zug: false }, t, {}).e;
         r = schrittFortRoh(r, { buchstabe: "K", zeile: "k", blatt: kb(2) }, t, {}).e;
-        const w2 = landeRichtung(r, [], "p1");
+        const w2 = landeUrteil(r, "p1", "Sieger I");
         r = schrittFortRoh(schrittFortRoh(r, { art: "tausch" }, t, {}).e, { buchstabe: "K", zeile: "k", blatt: kb(4) }, t, {}).e;
-        const w3 = landeRichtung(r, ["fehlt: Studio-Bild neben Referenz"], "p1");
-        const gut = landeRichtung({ blaetter: { K: blattNorm("K", kb(1)).blatt }, kRunden: [1] }, [], "p1");
-        if (w1 !== null && !w1.halb) f.push(`gleich und außer Soll landet nicht halb: ${JSON.stringify(w1)}`);
-        if (!w2 || !w2.halb || w2.zeile !== "HALB p1: 0 von 1 Zeilen im Soll, keine schlechter · offen: Leiber 3 → 2 (Soll ≤ 1) 50 % des Wegs" || n1 !== 1 || r.kRunden.length !== 3) f.push(`die Richtung (besser, außer Soll): ${JSON.stringify([w2, n1, r.kRunden.length])}`); // prettier-ignore
-        if (!w3 || !w3.nein || !/^eine Zeile ist schlechter als vorher: Leiber 3 → 4 \(Soll ≤ 1\)/.test(w3.text) || gut !== null) f.push(`die Richtung (schlechter, im Soll): ${JSON.stringify([w3, gut])}`); // prettier-ignore
+        const w3 = landeUrteil(r, "p1", "Sieger I", ["fehlt: Studio-Bild neben Referenz"]);
+        const gut = landeUrteil({ blaetter: { K: blattNorm("K", kb(1)).blatt }, kRunden: [1] }, "p1", "Sieger I", ["fehlt: Studio-Bild"]);
+        if (!w1 || w1.urteil !== "VERWORFEN" || w1.verworfen !== "verworfen: Sieger I weil keine Zahl besser: Leiber 3 → 3 (Soll ≤ 1) 0 % des Wegs") f.push(`gleich und außer Soll ist nicht VERWORFEN: ${JSON.stringify(w1)}`); // prettier-ignore
+        if (!w2 || w2.urteil !== "STUFE" || w2.zeile !== "URTEIL p1: STUFE · 0 von 1 im Soll, 1 besser · Pfad Sieger I · K Leiber 3 → 2 (Soll ≤ 1, besser 50 %)" || n1 !== 1 || r.kRunden.length !== 3) f.push(`das Urteil (besser, außer Soll): ${JSON.stringify([w2, n1, r.kRunden.length])}`); // prettier-ignore
+        if (!w3 || w3.urteil !== "VERWORFEN" || w3.zeile || !/^verworfen: Sieger I weil eine Zeile ist schlechter als vorher: Leiber 3 → 4 \(Soll ≤ 1\)$/.test(w3.verworfen)) f.push(`das Urteil (schlechter): ${JSON.stringify(w3)}`); // prettier-ignore
+        if (!gut || gut.urteil !== "GRÜN" || !/^URTEIL p1: GRÜN · 1 von 1 im Soll, 1 besser · Pfad Sieger I · K Leiber 3 → 1 \(Soll ≤ 1, im Soll\) · Mappe offen: fehlt: Studio-Bild$/.test(gut.zeile)) f.push(`alles im Soll ist nicht GRÜN: ${JSON.stringify(gut)}`); // prettier-ignore
         const L2 = blattNorm("K", blattText("K", "ohne Sprosse | same.entfaltung.schirm#1 traegt kein Wort | — | — ; Neuaufnahmen je 100 Bilder | ≤ 5 | 88 | 0 ; p95 Markt Daetert | ≤ 33 ms | 63.3 | 41.4 ; bild-kosten je Bild | ≤ 16 ms | 16.76 | 11.76 ; geometrie-arena ruhend ms je Bild | ≤ 1 ms | 4.23 | 3.26 ; Zeilen Nerv v2 im Bruch-Buch | 0 | 2 | 0 ; Nerv provoziert feuert | ja | ja | ja").roh).blatt; // prettier-ignore
-        const l2 = landeRichtung({ blaetter: { K: L2 } }, [], "leistung2");
-        if (!l2 || !l2.halb || l2.zeile !== "HALB leistung2: 4 von 6 Zeilen im Soll, keine schlechter · offen: p95 Markt Daetert 63.3 → 41.4 (Soll ≤ 33 ms) 72 % des Wegs · geometrie-arena ruhend ms je Bild 4.23 → 3.26 (Soll ≤ 1 ms) 30 % des Wegs") f.push(`leistung2s K1 landet nicht halb: ${JSON.stringify(l2)}`); // prettier-ignore
+        const l2 = landeUrteil({ blaetter: { K: L2 } }, "leistung2", "Sieger I");
+        if (!l2 || l2.urteil !== "STUFE" || !/^URTEIL leistung2: STUFE · 4 von 6 im Soll, 5 besser · Pfad Sieger I · K Neuaufnahmen je 100 Bilder 88 → 0 \(Soll ≤ 5, im Soll\) · p95 Markt Daetert 63\.3 → 41\.4 \(Soll ≤ 33 ms, besser 72 %\)/.test(l2.zeile)) f.push(`leistung2s K1 ist keine STUFE: ${JSON.stringify(l2)}`); // prettier-ignore
+        const ohne = landeUrteil({ blaetter: { K: blattNorm("K", blattText("K", "ohne Sprosse | ein Apparat-Kopf misst keine | — | — ; Selbsttest Fehler | 0 | – | 0").roh).blatt } }, "p1", ""); // prettier-ignore
+        if (!ohne || ohne.urteil !== "VERWORFEN" || !/keine Zeile des Soll-Ist trägt Soll, vorher und nachher als Zahl/.test(ohne.grund)) f.push(`ein K ohne Zahl urteilt: ${JSON.stringify(ohne)}`); // prettier-ignore
+        if (landeUrteil({ blaetter: {} }, "p1") !== null) f.push("ohne K-Blatt urteilt das Urteil (das verweigert `sprungFehlt`)");
         const g = (soll, vor, nach) => (richtungZeile(["x", soll, vor, nach]) || {}).richtung;
         if (g("≥ 9", "5", "7") !== "besser" || g("≥ 9", "7", "5") !== "schlechter" || g("= 0", "2", "-3") !== "schlechter" || g("ja", "nein", "ja") !== "besser" || g("ja", "ja", "nein") !== "schlechter" || g("≤ 5", "1", "4") !== "gleich" || g("≤ 33 ms", "—", "41") !== undefined || sollErfuellt("ja", "ja") !== true || sollErfuellt("= nein", "ja") !== false || sollErfuellt("<= 33 ms", "33") !== true || sollErfuellt("< 33", "33") !== false) f.push("die Richtung je Vergleich (≥ · = · ja · im Soll · ohne Zahl) oder das Soll mit „ja“ stimmt nicht"); // prettier-ignore
         richtungMutante = "blind";
         try {
-            const m = landeRichtung({ blaetter: { K: L2 } }, [], "leistung2");
-            if (!m || !m.nein) f.push("Mutante „blind“ (die Richtung des Solls fällt) blieb grün — der Nerv der Richtung sieht sie nicht");
+            const m = landeUrteil({ blaetter: { K: L2 } }, "leistung2", "Sieger I");
+            if (!m || m.urteil !== "VERWORFEN") f.push("Mutante „blind“ (die Richtung des Solls fällt) blieb grün — der Nerv der Richtung sieht sie nicht");
         } finally {
             richtungMutante = null;
         }
-        const rumpf = rumpfMit("a · 1 → 2\n\nb\n\nCo-Authored-By: X <x@y>", w2.zeile, HALB_ZEILE);
-        if (!/\nHALB p1: 0 von 1 .*\n\nCo-Authored-By: X/.test(rumpf) || rumpfMit(rumpf, "HALB p1: neu", HALB_ZEILE) !== rumpf) f.push(`die Zeile HALB im Rumpf: ${rumpf}`); // prettier-ignore
-        // (platz1) DIE HALB-WAND am Fall 9.12.: der halbe Kopf von ankunft2 (88e357fd, stamm/dirigent-ankunft.js) ohne BLOCKER → ROT; mit
-        // fremder Datei und FUND-Kennung oder Täter mit Zahl → frei; die eigene Datei, eine Datei ohne Beleg, die Ziffer im Namen des Täters → ROT.
-        // `kOffen` zählt nur das Soll-Ist: eine rote Zeile der Mappe allein fordert keinen Blocker
-        {
-            const kopf = ["stamm/dirigent-ankunft.js", "scripts/werkbank.cjs"];
-            const halbText = "ankunft: ein Sprung … 6,23 → 1,64\n\nHALB ankunft2: 3 von 5 Zeilen im Soll, keine schlechter · offen: ganzes Bild nach 7.2 → 5.0 (Soll ≤ 3 s) 52 % des Wegs"; // prettier-ignore
-            const B = (z, m) => landeBlocker(`${halbText}\n${z}`, kopf, m).ok;
-            const faelle = [
-                ["ohne Zeile", "", false],
-                ["fremde Datei + FUND", "BLOCKER ankunft2: stamm/studio-bruecke.js · FUND e646fe5221 (umbau3 hält die Naht)", true],
-                ["fremde Datei + Täter mit Zahl", "BLOCKER ankunft2: voxel-worker.js:4544 — Täter vorlauf1 hält 3 Hunks seit 40 min", true],
-                ["eigene Datei + FUND", "BLOCKER ankunft2: stamm/dirigent-ankunft.js · FUND e646fe5221", false],
-                ["fremde Datei ohne Beleg", "BLOCKER ankunft2: stamm/studio-bruecke.js ist schuld", false],
-                ["Ziffer nur im Namen des Täters", "BLOCKER ankunft2: stamm/studio-bruecke.js · Täter umbau3", false],
-            ];
-            for (const [was, z, soll] of faelle) if (B(z) !== soll) f.push(`die Halb-Wand (${was}): ${B(z) ? "frei" : "ROT"}, Soll ${soll ? "frei" : "ROT"} — ${JSON.stringify(landeBlocker(`${halbText}\n${z}`, kopf))}`); // prettier-ignore
-            if (!B(faelle[3][1], "eigene Datei")) f.push("Mutante „eigene Datei“ blieb grün — die Halb-Wand nimmt die Datei des Kopfs nicht als Blocker an");
-            if (!B(faelle[4][1], "ohne Beleg")) f.push("Mutante „ohne Beleg“ blieb grün — die Halb-Wand verlangt keine FUND-Kennung und keinen Täter mit Zahl");
-            if (!/keine Zeile „BLOCKER/.test(landeBlocker(halbText, kopf).warum) || !/BLOCKER <macher>: <datei/.test(BLOCKER_FORM)) f.push(`die Halb-Wand nennt die Form des Blockers nicht: ${landeBlocker(halbText, kopf).warum}`); // prettier-ignore
-            const nurMappe = landeRichtung({ blaetter: { K: blattNorm("K", kb(1)).blatt } }, ["fehlt: Studio-Bild"], "p1");
-            if (!w2.kOffen || !nurMappe || !nurMappe.halb || nurMappe.kOffen !== 0) f.push(`kOffen zählt nicht das Soll-Ist allein: ${JSON.stringify([w2.kOffen, nurMappe])}`); // prettier-ignore
-        }
+        if ((landeUrteil({ blaetter: { K: blattNorm("K", kb(3)).blatt } }, "p1", "", [], "gleich landet") || {}).urteil !== "STUFE") f.push("Mutante „gleich landet“ blieb ohne Wirkung — der Selbsttest sieht das Halb-Landen nicht"); // prettier-ignore
+        const mix = { blaetter: { K: blattNorm("K", { zeilen: [["Leiber", "<= 1", "3", "2"], ["ms je Bild", "<= 5", "4", "9"]] }).blatt } };
+        if ((landeUrteil(mix, "p1") || {}).urteil !== "VERWORFEN" || (landeUrteil(mix, "p1", "", [], "schlechter landet") || {}).urteil !== "STUFE") f.push("Mutante „schlechter landet“ blieb ohne Wirkung — der Selbsttest sieht die Ratsche nicht"); // prettier-ignore
+        // der Pfad: die markierten Lösungen des Morphkastens und der Sieger des Nutzwerts
+        const pB = { P: blattNorm("P", blattText("P", "Urteil | Halb-Wand | *reine Funktion ; Erbe | *Wort | Datei").roh).blatt, E: blattNorm("E", blattText("E", "I | II ; Kosten | 20 | 9 | 4").roh).blatt }; // prettier-ignore
+        if (pfadAus(pB) !== "Sieger I · Urteil: reine Funktion · Erbe: Wort" || pfadAus({}) !== "ohne Morphkasten") f.push(`der Pfad: ${pfadAus(pB)} · ${pfadAus({})}`); // prettier-ignore
+        const rumpf = rumpfMit("a · 1 → 2\n\nb\n\nCo-Authored-By: X <x@y>", w2.zeile, URTEIL_ZEILE);
+        if (!/\nURTEIL p1: STUFE · 0 von 1 .*\n\nCo-Authored-By: X/.test(rumpf) || rumpfMit(rumpf, "URTEIL p1: neu", URTEIL_ZEILE) !== rumpf) f.push(`die Zeile URTEIL im Rumpf: ${rumpf}`); // prettier-ignore
         if (blattNorm("I", blattText("I", "M Kitz | 0 -> <= 1 ; Q Clutton-Brock 1982 | 8 Wochen").roh).blatt.zeilen[0][2] !== "0 → ≤ 1") f.push("„<=“ und „->“ verlieren ihr Zeichen im Blatt"); // prettier-ignore
     }
     // (netz1) mit der Mappe trägt das Wort ihren Pfad und die Summen — die gekürzten Zeilen der Blätter fallen
@@ -1495,4 +1485,4 @@ function geraetWeckSelbsttest(m = null) {
     return f;
 }
 
-module.exports = { ORT, sprossenAmOrt, sprosseText, kOhneSprosse, OHNE_SPROSSE, nutzwertZeile, nutzwertAus, rumpfMitNutzwert, eStartzeilen, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, geraetKachel, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, landeRichtung, landeBlocker, BLOCKER_FORM, rumpfMit, HALB_ZEILE, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme }; // prettier-ignore
+module.exports = { ORT, sprossenAmOrt, sprosseText, kOhneSprosse, OHNE_SPROSSE, nutzwertZeile, nutzwertAus, rumpfMitNutzwert, eStartzeilen, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, geraetKachel, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, landeUrteil, pfadAus, URTEIL, URTEIL_ZEILE, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme }; // prettier-ignore

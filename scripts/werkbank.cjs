@@ -13153,31 +13153,36 @@ async function landeBefehl() {
     if (offenB) rot(`dein Baum trägt Ungesichertes außerhalb des Index (${offenB.split("\n").slice(0, 4).join(", ")}) — nimm es in den Zug (\`git add\`) oder lege es ab, die Linie stellt nur einen sauberen Baum um`); // prettier-ignore
     // DAS AUSCHECKEN IM MOMENT DER TAT (netz1): hält ein anderer lebender Macher eine Datei dieses Zugs früher offen, endet `lande` hier —
     // vor dem Kopf, vor dem Rebase; bis hier zeigte sich derselbe Fall erst als Konflikt im Rebase
-    let zugDateien = []; // (platz1) die Dateien des Kopfs — die Halb-Wand nimmt nur einen Blocker AUSSERHALB von ihnen
+    let zugDateien = []; // (platz1) die Dateien des Kopfs — das Urteil nennt sie im Rückweg `tausch … --zurueck`
     {
         const basisW = g("merge-base", "HEAD", "origin/welt").stdout.trim();
         const zug = (zugDateien = [...new Set([...g("diff", "--cached", "--name-only").stdout.split("\n"), ...(basisW ? g("diff", "--name-only", basisW, "HEAD").stdout.split("\n") : [])].map((d) => d.trim()).filter(Boolean))]); // prettier-ignore
         const nein = halterNein("lande", zug);
         if (nein) rot(nein);
     }
-    // DIE LANDUNG IST EINE FUNKTION DER RICHTUNG (tuer7, scripts/lib/schritt.cjs `landeRichtung`; bis hier die Runden-Sperre netz1 c0c6925d,
-    // sie hielt leistung2s p95 63,3 → 41,4 ms bis K3 im Baum): wurde eine Zeile des Soll-Ist schlechter, endet lande hier; sind alle gleich
-    // oder besser und nicht alle im Soll, landet der Kopf halb — die Zeile HALB mit dem Prozent je roter Zeile kommt in den Rumpf (unten,
-    // mit NUTZWERT). DIE HALB-WAND (platz1, scripts/lib/schritt.cjs `landeBlocker`; am 9.12. bis 09:30 landeten 43 Köpfe halb, keiner nannte
-    // einen fremden Blocker): steht eine Zeile des SOLL-IST außer Soll, landet der Kopf nur mit der Zeile „BLOCKER …“ im Rumpf — eine Datei
-    // außerhalb seiner Dateien und eine FUND-Kennung oder ein Täter mit Zahl; sonst iteriert er bis ins Soll
-    let halb = null;
+    // DAS URTEIL DES LAUFS (lauf1, scripts/lib/schritt.cjs `landeUrteil`; bis hier die Richtung, tuer7, mit der Halb-Wand, platz1 f62482d7:
+    // ein Kopf mit allen Zeilen GLEICH außer Soll landete halb, ein BESSERER ohne fremden Blocker gar nicht) — aus der K-Tafel vorher ↔
+    // nachher: GRÜN landet und schließt die Zeile der Schlange · STUFE landet, die Zeile bleibt oben offen, ihr Vorher ist das Nachher dieses
+    // Kopfs (die Zeile URTEIL im Rumpf trägt Pfad und K) · VERWORFEN verweigert: der Zug geht mit `tausch … --zurueck`, der Pfad geht als
+    // Wort „VERWORFEN <macher> <schlüssel>: verworfen: <Pfad> weil <Zahl>“ ins Erbe der Zeile. Kein fremder Blocker ist ein Passierschein:
+    // ein fremder Bruch ist ein Wort an seinen Halter (`fund`), er hält den Lauf nicht
+    let urteil = null;
     if (/\d$/.test(String(autor))) {
-        const r = await richtungNein(autor, Number(gitRuf("config", "--get", "werkbank.welt").stdout.trim()) || PORT);
-        if (r && r.nein) rot(`lande verweigert — ${r.text}`);
-        if (r && r.halb && r.kOffen) {
-            const S = require("./lib/schritt.cjs");
-            const text = `${betreff}\n${datF ? fs.readFileSync(datF, "utf8") : ""}\n${index ? "" : g("log", "-1", "--format=%B").stdout}`;
-            const b = S.landeBlocker(text, zugDateien);
-            if (!b.ok) rot(`lande verweigert — HALB ohne fremden Blocker: ${b.warum}. Iteriere bis Soll oder nenne den fremden Blocker: die Zeile „${S.BLOCKER_FORM}“ im Rumpf (\`lande -F <datei>\`) · ${r.zeile.slice(0, 300)}`); // prettier-ignore
-            console.log(`LANDE · BLOCKER ${b.datei}: ${b.zeile}`);
+        const u = await urteilVon(autor, Number(gitRuf("config", "--get", "werkbank.welt").stdout.trim()) || PORT);
+        if (u && u.urteil === "VERWORFEN") {
+            const W = require("./lib/wort.cjs");
+            let schl = [];
+            try {
+                schl = require("./lib/brief.cjs").landeSchluessel(root, autor).schluessel;
+            } catch {}
+            const text = `VERWORFEN ${autor}${schl.length ? ` ${schl.join(" · ")}` : ""}: ${u.verworfen}`.slice(0, W.WORT.textMax);
+            try {
+                // ein Fall, ein Wort: derselbe Satz desselben Machers steht schon im Strom → kein zweites
+                if (![...W.wortLesen().worte.values()].some((w) => w.von === autor && w.text === text)) W.wortAnhaengen([{ w: W.wortNeu({ von: autor, geraet: W.geraetHier(), an: ["koordinator"], text }, Date.now()) }]); // prettier-ignore
+            } catch {}
+            rot(`lande verweigert — NICHT BESSER: ${u.grund}. Nimm deinen Zug zurück (\`tausch ${zugDateien.join(" ") || "<datei>"} --zurueck\`); im Erbe der Zeile steht „${u.verworfen.slice(0, 240)}“`); // prettier-ignore
         }
-        if (r && r.halb) (halb = r.zeile), console.log(`LANDE · ${r.zeile}`);
+        if (u && u.zeile) (urteil = u), console.log(`LANDE · ${u.zeile}`);
     }
     if (index) {
         console.log(index);
@@ -13192,21 +13197,21 @@ async function landeBefehl() {
         const S = require("./lib/schritt.cjs");
         const zeile = S.nutzwertZeile(autor, eBlatt);
         const rumpf = g("log", "-1", "--format=%B").stdout.replace(/\s+$/, "");
-        // (tuer7) mit ihr die Zeile HALB (`landeRichtung`): die roten Zeilen offen beim Namen mit dem Prozent ihres Wegs — EIN amend für beide
+        // (lauf1) mit ihr die Zeile URTEIL (`landeUrteil`): GRÜN oder STUFE, der Pfad und die K-Tafel vorher → nachher — EIN amend für alle
         // (brief2) und die Zeile SCHLANGE: die Schlüssel der Zeilen, die der Brief dieses Platzes nannte (Heim-Datei `schluessel`) — der
-        // Kopf auf welt schließt sie (scripts/lib/brief.cjs `schliesseZeile`), mit HALB bleibt sie halb; PLAN.md führt niemand von Hand
+        // Kopf auf welt schließt sie (scripts/lib/brief.cjs `schliesseZeile`), mit URTEIL STUFE bleibt sie oben offen; PLAN.md führt niemand von Hand
         const BR = require("./lib/brief.cjs");
         // DER NERV DER ZELLE (brief2): nennt der Brief eine Zeile, die die Schlange nicht offen trägt (schon zu, neuer Titel, nie geschrieben),
         // steht sie hier beim Namen — der Kopf schließt sie nicht (`briefZeilen` → fremd, derselbe Wert, den die Rechnung ohnehin liefert)
         const schlZ = (() => { try { const L = BR.landeSchluessel(root, autor); if (L.fremd.length) console.log(`LANDE · NERV SCHLANGE: dein Brief nennt ${L.fremd.join(", ")} — die Schlange trägt sie nicht offen (zu, neuer Titel oder nie geschrieben), dein Kopf schließt sie nicht`); return BR.schlangeRumpfZeile(autor, L.schluessel); } catch (e) { console.log(`LANDE · SCHLANGE: die Zeile rechnet nicht (${String((e && e.message) || e).slice(0, 120)}) — der Rumpf trägt keine`); return null; } })(); // prettier-ignore
-        if (schlZ) console.log(`LANDE · ${schlZ}${halb ? " (halb — die Zeile bleibt offen)" : " — der Kopf schließt sie"}`);
-        const neu = BR.rumpfMitSchlange(S.rumpfMit(S.rumpfMitNutzwert(rumpf, zeile), halb, S.HALB_ZEILE), schlZ);
+        if (schlZ) console.log(`LANDE · ${schlZ}${urteil && urteil.urteil === "STUFE" ? " (STUFE — die Zeile bleibt oben offen, dein Nachher ist ihr Vorher)" : " — der Kopf schließt sie"}`);
+        const neu = BR.rumpfMitSchlange(S.rumpfMit(S.rumpfMitNutzwert(rumpf, zeile), urteil && urteil.zeile, S.URTEIL_ZEILE), schlZ);
         if (neu !== rumpf && gitDa("merge-base", "--is-ancestor", "HEAD", "origin/welt").status !== 0) {
             const tmp = path.join(require("os").tmpdir(), `lande-nutzwert-${autor}.txt`);
             fs.writeFileSync(tmp, neu + "\n");
             const c = gs("commit", "-q", "--amend", "-F", tmp);
             fs.rmSync(tmp, { force: true });
-            if (c.status !== 0) rot(landeSchlossZeile(c) || `die Zeilen NUTZWERT · HALB · SCHLANGE kamen nicht in den Rumpf: ${gitZeile(c)}`);
+            if (c.status !== 0) rot(landeSchlossZeile(c) || `die Zeilen NUTZWERT · URTEIL · SCHLANGE kamen nicht in den Rumpf: ${gitZeile(c)}`);
             if (zeile && !/^NUTZWERT /m.test(rumpf)) console.log(`LANDE · ${zeile.slice(0, 200)}`);
         }
         if (!zeile) console.log("LANDE · NUTZWERT: die Tür nennt kein E-Blatt dieses Machers — der Rumpf trägt keine Zeile, der nächste Brief des Buchs keine Startzeile"); // prettier-ignore
@@ -13864,15 +13869,33 @@ function landeSelbsttest() {
         const B = landungenFalte([JSON.stringify({ um: j - 1e3, autor: "a", s: 100, neu: 5, inhalt: 20, rennen: 0 }), "kaputt", JSON.stringify({ um: j - 2e3, autor: "b", s: 300, neu: 1, inhalt: 9, rennen: 2 }), JSON.stringify({ um: j - 7 * 3600e3, autor: "alt", s: 999 })].join("\n"), j); // prettier-ignore
         if (!B || B.n !== 2 || B.mittelS !== 200 || B.rennen !== 2 || B.neu !== 6 || B.inhalt !== 29) f.push(`landungenFalte: ${JSON.stringify(B)}`);
     }
-    // (platz1) DIE HALB-WAND AM BESTAND (scripts/lib/schritt.cjs `landeBlocker`, ihre Fälle und Mutanten im Selbsttest von `schritt`): die
-    // halben Köpfe der Linie binnen 24 h — wie viele die Wand gestoppt hätte (ohne fremden Blocker im Rumpf), EIN git-Ruf
+    // (lauf1) DAS URTEIL AM BESTAND (scripts/lib/schritt.cjs `landeUrteil`, Fälle und Mutanten im Selbsttest von `schritt`; davor die
+    // Halb-Wand am Bestand, platz1): (1) die Mappen des Tags (`mappeK` liest ihre K-Tafel, die letzte Runde ist nachher) — wie viele GRÜN,
+    // STUFE, VERWORFEN gewesen wären; (2) die halben Köpfe der Linie binnen 24 h (EIN git-Ruf) — wie viele die Halb-Wand anhielt, die jetzt
+    // als STUFE landen (eine offene Zeile mit mehr als 0 % des Wegs), und wie viele nur gleich standen
     {
-        const out = gitRuf("log", "origin/welt", "--no-merges", "--since=24 hours ago", "-E", "--grep=^HALB [^ ]+: ", "--format=%x01%h%x02%B%x02", "--name-only").stdout || ""; // prettier-ignore
-        const K = out.split("\x01").filter(Boolean).map((b) => { const [h, rumpf, rest] = b.split("\x02"); return { h, rumpf, dateien: String(rest || "").split("\n").map((x) => x.trim()).filter(Boolean) }; }); // prettier-ignore
-        // eine Zeile des Soll-Ist steht offen, wenn die Zeile HALB „… (Soll …) n % des Wegs“ trägt — „fehlt: …“ der Mappe allein fordert keinen Blocker
-        const kOffen = K.filter((k) => /^HALB [^\n]*\(Soll [^\n]*% des Wegs/m.test(k.rumpf));
-        const frei = kOffen.filter((k) => require("./lib/schritt.cjs").landeBlocker(k.rumpf, k.dateien).ok);
-        console.log(`HALB-WAND am Bestand: ${K.length} halbe Köpfe der Linie binnen 24 h, ${kOffen.length} mit Soll-Ist außer Soll, davon ${kOffen.length - frei.length} ohne fremden Blocker — die Wand hätte sie gestoppt${frei.length ? ` (frei: ${frei.map((k) => k.h).join(" · ")})` : ""}`); // prettier-ignore
+        const S = require("./lib/schritt.cjs");
+        const M = require("./lib/mappe.cjs");
+        const n = { GRÜN: 0, STUFE: 0, VERWORFEN: 0 };
+        const warum = { schlechter: 0, gleich: 0, ohne: 0 };
+        let ohneK = 0;
+        try {
+            const o = M.mappeOrdner(root);
+            for (const d of fs.readdirSync(o).filter((x) => /-mappe\.html$/.test(x))) {
+                const K = M.mappeK(fs.readFileSync(path.join(o, d), "utf8"));
+                const u = K && K.length ? S.landeUrteil({ blaetter: { K: { zeilen: K } } }, d.replace(/-mappe\.html$/, ""), "") : null;
+                if (!u) ohneK++;
+                else (n[u.urteil]++, u.urteil === "VERWORFEN" && warum[/schlechter/.test(u.grund) ? "schlechter" : /keine Zahl besser/.test(u.grund) ? "gleich" : "ohne"]++); // prettier-ignore
+            }
+            console.log(`URTEIL am Bestand der Mappen (${o}): GRÜN ${n.GRÜN} · STUFE ${n.STUFE} · VERWORFEN ${n.VERWORFEN} (schlechter ${warum.schlechter} · gleich ${warum.gleich} · ohne Zahl ${warum.ohne}) · ohne K-Tafel ${ohneK}`); // prettier-ignore
+        } catch (e) {
+            console.log(`URTEIL am Bestand der Mappen: liest sich nicht (${String((e && e.message) || e).slice(0, 120)})`);
+        }
+        const out = gitRuf("log", "origin/welt", "--no-merges", "--since=24 hours ago", "-E", "--grep=^HALB [^ ]+: ", "--format=%x01%h%x02%B").stdout || ""; // prettier-ignore
+        const H = out.split("\x01").filter(Boolean).map((b) => { const [h, rumpf] = b.split("\x02"); const z = (/^HALB [^\n]*/m.exec(rumpf) || [""])[0]; return { h, blocker: /^BLOCKER\b/m.test(rumpf), weg: [...z.matchAll(/\(Soll [^)]*\) (\d+) % des Wegs/g)].map((m) => Number(m[1])) }; }); // prettier-ignore
+        const kOffen = H.filter((k) => k.weg.length);
+        const wand = kOffen.filter((k) => !k.blocker);
+        console.log(`URTEIL am Bestand der Linie 24 h: ${H.length} halbe Köpfe, ${kOffen.length} mit Soll-Ist außer Soll — die Halb-Wand hätte ${wand.length} angehalten; davon STUFE ${wand.filter((k) => k.weg.some((w) => w > 0)).length} (eine offene Zeile ging Weg), nur gleich in den offenen Zeilen ${wand.filter((k) => !k.weg.some((w) => w > 0)).length} (VERWORFEN, wenn auch keine Zeile im Soll besser wurde)`); // prettier-ignore
     }
     return f;
 }
@@ -20774,10 +20797,11 @@ const buchVon = (d, manifest) => {
 // DAS AUSCHECKEN IM MOMENT DER TAT (netz1, scripts/lib/wort.cjs `halterVon`): die Dateien einer Tat (`tausch`, `lande`) gegen das Wunden-Blatt
 // des Geräts (seine Bäume und die Arbeiter der Geräte im Raum) — der Satz der Verweigerung oder null; der Halter hört es im selben Augenblick
 // als Wort (Perforce: „also opened by“ steht bei beiden)
-// DIE RICHTUNG DES MACHERS (tuer7, scripts/lib/schritt.cjs `landeRichtung`): sein Stand an der Tür und die roten Zeilen seiner Mappe (ohne
-// die, die A selbst erst bringt: Karte, Lehre; ohne die Soll-Ist-Zeile, ihre Zahlen nennt die Richtung selbst) → null | { nein, text } |
-// { halb, zeile } — eine rote Zeile der Mappe hält nie, sie steht offen in der Zeile HALB
-async function richtungNein(autor, tuer) {
+// DAS URTEIL DES MACHERS (lauf1, scripts/lib/schritt.cjs `landeUrteil`; davor die Richtung, tuer7): sein Stand an der Tür, sein Pfad
+// (`pfadAus`: Morphkasten und Sieger) und die roten Zeilen seiner Mappe (ohne die, die A selbst erst bringt: Karte, Lehre; ohne die
+// Soll-Ist-Zeile, ihre Zahlen nennt das Urteil selbst) → null | { urteil: GRÜN | STUFE | VERWORFEN, zeile, grund, verworfen } — eine rote
+// Zeile der Mappe urteilt nie, sie steht offen in der Zeile URTEIL
+async function urteilVon(autor, tuer) {
     const S = require("./lib/schritt.cjs");
     const M = require("./lib/mappe.cjs");
     const s = ((await werkbankRuf(tuer, "/akt").catch(() => ({}))) || {}).schritte?.[autor];
@@ -20793,7 +20817,7 @@ async function richtungNein(autor, tuer) {
         const ohneStudio = /ohne Studio/i.test(String(s.werktisch || ""));
         rot = M.mappeSoll(s, M.mappeBilder(s, dateien)).filter((z) => !z.ok && !/^(A Karte|LEHRE|K Soll-Ist|R Fahrt)/.test(z.soll) && !(ohneStudio && /^Studio-Bild/.test(z.soll))).map((z) => `fehlt: ${z.soll}`); // prettier-ignore
     } catch {}
-    return S.landeRichtung(s, rot, autor);
+    return S.landeUrteil(s, autor, S.pfadAus(s.blaetter), rot);
 }
 function halterNein(tat, dateien) {
     const manifest = jsonLesen("cores.manifest.json");
@@ -22984,12 +23008,12 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // der Buchstabe urteilt beim Rufer, vor jeder Tür (werk 8; Fund Radeon 7.12. 08:06: ohne Argument fragte der Ruf die Tür und stürzte
         // mit Stapel ab — „schritt: weder Buchstabe noch Zug noch Landung“)
         if (!/^[IPERKA]$/i.test(String(a[0] || ""))) throw new Absage(`schritt: ${a[0] ? `„${a[0]}“ ist kein Buchstabe` : "der Buchstabe fehlt"} — einer von I P E R K A, dann die Zeile`, { hilfe: [hilfeZu("schritt"), ...Object.entries(S.BLATT_FORM).map(([b, f]) => `  --blatt ${b}: "${f}"`)].join("\n") }); // prettier-ignore
-        // A NENNT DIE RICHTUNG (tuer7, `landeRichtung`; bis hier verweigerte A nach K außer Soll bis K3, netz1): A sperrt nie — ist der Kopf
-        // gleich oder besser als die Linie, sagt die Antwort, dass er als „halb“ landet; ist eine Zeile schlechter, dass der Tausch zurückgeht
+        // A NENNT DAS URTEIL (lauf1, `landeUrteil`; davor die Richtung, tuer7): A sperrt nie — die Antwort sagt GRÜN (landet, die Zeile ist
+        // zu), STUFE (landet, die Zeile bleibt oben offen) oder VERWORFEN (der Zug geht zurück, der Pfad ins Erbe der Zeile)
         if (String(a[0]).toUpperCase() === "A" && /\d$/.test(autor)) {
-            const r = await richtungNein(autor, tuer);
-            if (r && r.nein) console.log(`A geht — ${r.text.replace(/ — nimm zurück.*$/, "")}: nimm deinen Tausch zurück, so landet der Kopf nicht`); // prettier-ignore
-            if (r && r.halb) console.log(`A geht — dein Kopf ist gleich oder besser als vorher und landet als halb mit \`lande -m "…"\` (${r.zeile})`); // prettier-ignore
+            const u = await urteilVon(autor, tuer);
+            if (u && u.urteil === "VERWORFEN") console.log(`A geht — URTEIL VERWORFEN: ${u.grund}. Nimm deinen Tausch zurück (\`tausch <datei> --zurueck\`), \`lande\` verweigert; im Erbe der Zeile steht „${u.verworfen.slice(0, 240)}“`); // prettier-ignore
+            else if (u) console.log(`A geht — URTEIL ${u.urteil}: ${u.urteil === "GRÜN" ? "landet mit `lande -m \"…\"`, die Zeile der Schlange ist zu" : "landet als STUFE mit `lande -m \"…\"`, die Zeile bleibt oben offen, dein Nachher ist ihr Vorher"} (${u.zeile})`); // prettier-ignore
         }
         // DAS BLATT DES SCHRITTS (`--blatt <datei.json | {…}>`, scripts/lib/schritt.cjs BLATT): I Pflichtenheft · P Morphkasten · E Nutzwert
         // · K Soll-Ist als Daten — die Tür normt es, die Kachel des Machers zeichnet es an jedem Gerät

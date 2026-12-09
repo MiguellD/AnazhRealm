@@ -189,6 +189,15 @@ function rundenTabelle(K, runden) {
     });
     return `<table>${kopf}${zeilen.join("")}</table>`;
 }
+// (rein, lauf1) DIE K-TAFEL ZURÜCK AUS DER MAPPE (`rundenTabelle`): die Seite → [[Größe, Soll, vorher, nachher]] (nachher = die letzte Runde)
+// oder null (keine K-Tafel) — so urteilt `lande --selbsttest` am Bestand der Mappen mit derselben Funktion wie `lande` (`landeUrteil`)
+const unEsc = (s) => String(s).replace(/<[^>]*>/g, "").replace(/&(lt|gt|quot|amp);/g, (_, x) => ({ lt: "<", gt: ">", quot: '"', amp: "&" })[x]); // prettier-ignore
+function mappeK(html) {
+    const m = /<h2>K · Soll-Ist[^]*?<table>([^]*?)<\/table>/.exec(String(html || ""));
+    if (!m) return null;
+    const zeilen = [...m[1].matchAll(/<tr>([^]*?)<\/tr>/g)].map((r) => [...r[1].matchAll(/<td[^>]*>([^]*?)<\/td>/g)].map((c) => unEsc(c[1]).trim())).filter((z) => z.length >= 5); // prettier-ignore
+    return zeilen.map((z) => [z[0], z[1], z[2], z[z.length - 2]]);
+}
 // (rein) ein Blatt als Tabelle: Kopf, Zeilen, grüne (`mark`) und rote (`rot`) Zellen — so, wie die Kachel es zeichnet
 function blattTabelle(b) {
     const hat = (L, i, j) => (L || []).some((m) => m && m[0] === i && m[1] === j);
@@ -457,6 +466,8 @@ function mappeSelbsttest() {
     const K1 = S.blattNorm("K", S.blattText("K", "Neustarts | ≤ 0 | 1 | 2").roh).blatt;
     const hr = mappeHtml("n1", { ...s, blaetter: { ...s.blaetter, K: K2 }, kRunden: [K1, K2] }, { bilder: [], ordner: "/b", jetzt: 0 });
     if (!/<th>K1<\/th><th>K2<\/th>/.test(hr) || !/<td class="rot">2<\/td><td class="gut">0<\/td><td class="gut">besser<\/td>/.test(hr) || !/Runde 2 · /.test(hr)) f.push("die Runden stehen nicht als Spalten K1 · K2 mit Urteil je Zahl und der Richtung"); // prettier-ignore
+    // (lauf1) die K-Tafel kommt aus der Seite zurück, mit der letzten Runde als nachher — das Urteil am Bestand liest sie so
+    if (JSON.stringify(mappeK(hr)) !== JSON.stringify([["Neustarts", "≤ 0", "1", "0"]]) || JSON.stringify(mappeK(h)) !== JSON.stringify([["Bild B", "≥ 1000000", "0", "1300000"], ["Neustarts", "≤ 0", "1", "2"]]) || mappeK("<p>") !== null) f.push(`mappeK: ${JSON.stringify([mappeK(hr), mappeK(h)])}`); // prettier-ignore
     const P = (stern) => S.blattNorm("P", S.blattText("P", `Tausch-Ort | ${stern ? "*" : ""}Studio x | ${stern ? "" : "*"}Welt 4496`).roh).blatt;
     const wt = (p) => werktischZeile({ werktisch: "2. WERKTISCH: worlds/x neben der Referenz" }, p)[2];
     if (wt(P(false)) !== false || wt(P(true)) !== true) f.push(`Werktisch ↔ Tausch-Ort: Welt ${wt(P(false))}, Studio ${wt(P(true))} (Soll false, true)`);
@@ -496,4 +507,4 @@ function mappeSelbsttest() {
     return f;
 }
 
-module.exports = { MAPPE, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, BUCHUNG_FAELLE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeZeile, mappeSelbsttest };
+module.exports = { MAPPE, mappeK, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, BUCHUNG_FAELLE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeZeile, mappeSelbsttest };
