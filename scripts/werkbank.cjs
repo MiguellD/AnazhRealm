@@ -16612,11 +16612,13 @@ async function wacheBefehl({ last, wer, port, sag }) {
     if (gast && gast.fehler) throw new Error(gast.fehler);
     const g = gast ? studioGastBaum(gast, last.texte || {}) : null;
     const gastMs = Date.now() - t0;
-    const argv = g ? [...gast.argv, ...(gast.argv.includes("--meister") ? [] : ["--meister", String(port)])] : z.argv;
+    // (platz6, A22) der Gast-Baum trägt jeden Griff der Hand (scripts/lib/raum-halter.cjs HAND.griffe) — nur das Studio nimmt die Welt als Meister
+    const studio = !!g && gast.argv[0] === "studio";
+    const argv = studio ? [...gast.argv, ...(gast.argv.includes("--meister") ? [] : ["--meister", String(port)])] : g ? gast.argv : z.argv;
     const datei = g ? path.join(g.pfad, "scripts", "werkbank.cjs") : __filename;
     // SIEH OHNE KIND (der heiße Weg: Speichern → Bild): steht der Halter des Gast-Baums, fragt der Wächter ihn selbst — ein Kind
     // `werkbank.cjs` kostete ≈ 3 s Start, bevor der Zug überhaupt gefragt war
-    const halter = g && gast.argv[2] === "sieh" ? await studioAkt(gast.tuer, 1500) : null;
+    const halter = studio && gast.argv[2] === "sieh" ? await studioAkt(gast.tuer, 1500) : null;
     if (halter && halter.baum === path.basename(g.pfad)) {
         const o = await werkbankRuf(gast.tuer, "/sieh", { ohneWelt: gast.argv.includes("--ohne-welt"), autor: wer.autor }, undefined, null, STUDIO_HIER).catch((e) => ({ fehler: e.message })); // prettier-ignore
         const fehlt = typeof o.fehler === "string" ? o.fehler : null;
@@ -16628,14 +16630,16 @@ async function wacheBefehl({ last, wer, port, sag }) {
         const abnahme = (!fehlt && o.zug && o.zug.abnahme) || gastZugAbnahme(g.pfad, gast.tuer); // (platz8) der Rufer bucht sie im Buch seines Baums
         return { befehl: { argv, code, ms, aus, err: fehlt ? `studio sieh: ${fehlt}\n` : "", gast: `${g.zeile} in ${gastMs} ms · sieh am Halter ohne Kind ${ms - gastMs} ms`, ...(abnahme ? { abnahme } : {}) }, ...(fs.existsSync(blatt) ? { datei: blatt } : {}) }; // prettier-ignore
     }
-    const r = await new Promise((ja) => require("child_process").execFile(process.execPath, [datei, ...argv], { cwd: g ? g.pfad : root, windowsHide: true, maxBuffer: 1 << 25, env: { ...process.env, WERKBANK_AUTOR: wer.autor, WERKBANK_PORT: "" } }, (e, aus, err) => ja({ code: e ? (Number.isInteger(e.code) ? e.code : 1) : 0, aus: String(aus || ""), err: String(err || "") }))); // prettier-ignore
+    // WERKBANK_BAUM (platz6, A22): das Kind nennt der Tür den Baum des RUFERS (`<baum>@<gerät>`, wie jeder Ruf über den Raum), nie den Gast-Baum
+    const r = await new Promise((ja) => require("child_process").execFile(process.execPath, [datei, ...argv], { cwd: g ? g.pfad : root, windowsHide: true, maxBuffer: 1 << 25, env: { ...process.env, WERKBANK_AUTOR: wer.autor, WERKBANK_PORT: "", WERKBANK_BAUM: String(wer.baum || "") } }, (e, aus, err) => ja({ code: e ? (Number.isInteger(e.code) ? e.code : 1) : 0, aus: String(aus || ""), err: String(err || "") }))); // prettier-ignore
     const ms = Date.now() - t0;
     sag(`BEFEHL für ${wer.autor}: werkbank.cjs ${argv.join(" ").slice(0, 160)}${g ? ` · ${g.zeile}` : ""} · Ausgang ${r.code} · ${ms} ms`);
     const k = 512 * 1024; // das Ende jeder Ausgabe (der Raum trägt Stücke, die Antwort bleibt unter RAUM_RUF.dateiMax)
-    // das Blatt des Studios reist zurück (`rufDatei`): das Bild von `bild`, sonst das Blatt der Tür (`studio-<tür>.jpg`)
-    const bildZ = g && /^\s*BILD (\S+\.png)/m.exec(r.aus);
-    const blatt = g ? (bildZ ? bildZ[1] : path.join(g.pfad, "artifacts", "werkbank", `studio-${gast.tuer}.jpg`)) : null;
-    const abnahme = g ? gastZugAbnahme(g.pfad, gast.tuer) : null; // (platz8) der jüngste Zug des Gast-Baums, gebucht beim Rufer
+    // das Bild reist zurück (`rufDatei`): das Bild, das der Griff nennt (`BILD <pfad>` · `BLICK <tür> <pfad> (…)`, jeder Griff — platz6, A22),
+    // sonst das Blatt der Studio-Tür (`studio-<tür>.jpg`)
+    const bildZ = /^\s*(?:BILD|BLICK)\b[^\n]*?\s(\S+\.(?:png|jpe?g))(?:\s|$)/m.exec(r.aus);
+    const blatt = bildZ ? path.resolve(g ? g.pfad : root, bildZ[1]) : studio ? path.join(g.pfad, "artifacts", "werkbank", `studio-${gast.tuer}.jpg`) : null;
+    const abnahme = studio ? gastZugAbnahme(g.pfad, gast.tuer) : null; // (platz8) der jüngste Zug des Gast-Baums, gebucht beim Rufer
     return { befehl: { argv, code: r.code, ms, aus: r.aus.slice(-k), err: r.err.slice(-k), ...(g ? { gast: g.zeile } : {}), ...(abnahme ? { abnahme } : {}) }, ...(blatt && fs.existsSync(blatt) ? { datei: blatt } : {}) }; // prettier-ignore
 }
 // DAS ENDE EINES PLATZES (tuer3, scripts/lib/brief.cjs PLATZ — `lande`, `schritt A`, der Wächter beim toten Agenten): die Heim-Datei des
@@ -16688,7 +16692,7 @@ function wacheGastArgv(argv) {
     if (i < 0) return null;
     const j = argv.indexOf("--stand");
     const baum = argv[i + 1], stand = j >= 0 ? argv[j + 1] : ""; // prettier-ignore
-    if (argv[0] !== "studio") return { fehler: `/befehl: --gast gilt nur für \`studio\`, nicht für \`${argv[0]}\`` };
+    if (argv[0] !== "studio" && !HALTER_LIB().HAND.griffe.includes(argv[0])) return { fehler: `/befehl: --gast gilt nur für \`studio\` und die Griffe der Hand (${HALTER_LIB().HAND.griffe.join(" · ")}), nicht für \`${argv[0]}\`` }; // prettier-ignore
     if (!/^[\w-]{1,60}$/.test(String(baum || ""))) return { fehler: `/befehl: der Gast-Baum „${String(baum).slice(0, 60)}“ taugt nicht als Name` };
     if (!/^[0-9a-f]{40}$/.test(String(stand || ""))) return { fehler: "/befehl: --stand <kennung der Linie, 40 Zeichen> fehlt" };
     const t = argv.indexOf("--tuer");
@@ -16778,7 +16782,10 @@ function wacheBefehlSelbsttest() {
     // der Gast-Baum: nur `studio`, ein Name, eine Kennung der Linie; beide Paare fallen aus dem Befehl, die Tür des Studios bleibt
     const G = wacheGastArgv(["studio", "garage", "sieh", "--tuer", "4473", "--gast", "AnazhRealm-teile", "--stand", "a".repeat(40), "--port", "4851"]); // prettier-ignore
     if (!G || G.fehler || G.baum !== "AnazhRealm-teile" || G.tuer !== 4473 || JSON.stringify(G.argv) !== JSON.stringify(["studio", "garage", "sieh", "--tuer", "4473", "--port", "4851"])) f.push(`Gast: ${JSON.stringify(G)}`); // prettier-ignore
-    for (const a of [["akt", "--gast", "x", "--stand", "a".repeat(40)], ["studio", "g", "--gast", "../x", "--stand", "a".repeat(40)], ["studio", "g", "--gast", "x"]]) if (!(wacheGastArgv(a) || {}).fehler) f.push(`Gast nahm ${JSON.stringify(a)}`); // prettier-ignore
+    for (const a of [["lande", "--gast", "x", "--stand", "a".repeat(40)], ["studio", "g", "--gast", "../x", "--stand", "a".repeat(40)], ["studio", "g", "--gast", "x"]]) if (!(wacheGastArgv(a) || {}).fehler) f.push(`Gast nahm ${JSON.stringify(a)}`); // prettier-ignore
+    // (platz6, A22) der Griff der Hand rechnet im Gast-Baum: der Tausch trägt ihn, die Tür bleibt
+    const H = wacheGastArgv(["tausch", "stamm/x.js", "--port", "4851", "--gast", "AnazhRealm-teile", "--stand", "b".repeat(40)]);
+    if (!H || H.fehler || H.baum !== "AnazhRealm-teile" || JSON.stringify(H.argv) !== JSON.stringify(["tausch", "stamm/x.js", "--port", "4851"])) f.push(`Gast der Hand: ${JSON.stringify(H)}`); // prettier-ignore
     if (wacheGastArgv(["studio", "g", "oeffne"]) !== null) f.push("ein Studio ohne --gast wurde ein Gast");
     return f;
 }
@@ -22251,6 +22258,7 @@ async function buchWache() {
         if (ort.geht) return;
         ort.geht = true;
         sag(grund);
+        if (ort.hand) ort.hand.zu(); // (platz6) wer geht, nimmt keinen Griff der Hand mehr — der Nachfolger lauscht am selben Port
         const zu = (n) => {
             if (ort.rufe > 0 && n * 250 < WACHE_LEEREN_MS) return void setTimeout(() => zu(n + 1), 250);
             if (n) sag(ort.rufe > 0 ? `${ort.rufe} Rufe liefen nach ${WACHE_LEEREN_MS / 1000} s noch — dieser geht ohne sie` : `die laufenden Rufe sind beantwortet nach ${((n * 250) / 1000).toFixed(1)} s — dieser geht`); // prettier-ignore
@@ -22556,6 +22564,9 @@ async function buchWache() {
     const gleicheAb = () => laeuft || (laeuft = abgleich().catch((e) => sag(`Abgleich: ${e.message}`)).finally(() => (laeuft = null))); // prettier-ignore
     await gleicheAb();
     verbinde();
+    // DIE HAND (platz6, A22, scripts/lib/raum-halter.cjs `handTuer`): der Griff eines Machers mit Heim an einem anderen Gerät rechnet dort —
+    // `scripts/hand.ps1` spricht aus der PowerShell des Agenten mit dieser Tür, sie reicht ihn als `/befehl` an den Wächter des Heims
+    ort.hand = HALTER_LIB().handTuer({ ruf: (host, nutzlast, wer, ablage) => WL().raumRuf({ broker, host, weg: WL().RAUM_RUF.befehl, nutzlast, autor: wer.autor, baum: wer.baum, ablage }), heim: (b) => require("./lib/welt-boot.cjs").heimLesen(b), hier: WL().geraetHier(), aufloesen: (g) => WL().geraetAufloesen(g), sag }); // prettier-ignore
     urteilWache();
     setInterval(gleicheAb, WERK.abgleichMs);
     try {
@@ -23282,7 +23293,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
     }
     // DAS WORT UND DER FUND (scripts/lib/wort.cjs, fluss 31): `wort "…" [--an alle|<gerät>|<macher>|<buch>] [--gesetz]`, `wort --los <id>`,
     // `wort` allein (die Worte mit ihren Lesern), `fund <datei> "…"` an den, der die Datei hält
-    if (cmd === "wort" && SELBST) return selbsttestEnde([...WL().wortSelbsttest(), ...(await WL().raumRufSelbsttest()).map((x) => `RAUM-RUF: ${x}`), ...(await HALTER_LIB().halterSelbsttest()).map((x) => `RAUM-HALTER: ${x}`)],"zwei Geräte tragen nach je einem Austausch dieselben Worte (die Ordnung zählt nicht, ein zweiter Austausch trägt nichts Neues), ein Wort erreicht sein Buch und nie einen Fremden, ein Fund den Baum, der die Datei hält, nie den Sender; die Quittung reist, der Leitstand nennt den Leser; das Gesetz bleibt über die Lebenszeit, gelöst fällt es; das Sieb nimmt kein Wort ohne Kennung oder Text und keine Winkel; zwei Schreiber hängen an, ein Bruchstück zählt nicht"); // prettier-ignore
+    if (cmd === "wort" && SELBST) return selbsttestEnde([...WL().wortSelbsttest(), ...(await WL().raumRufSelbsttest()).map((x) => `RAUM-RUF: ${x}`), ...(await HALTER_LIB().halterSelbsttest()).map((x) => `RAUM-HALTER: ${x}`), ...(await HALTER_LIB().handSelbsttest()).map((x) => `HAND: ${x}`)],"zwei Geräte tragen nach je einem Austausch dieselben Worte (die Ordnung zählt nicht, ein zweiter Austausch trägt nichts Neues), ein Wort erreicht sein Buch und nie einen Fremden, ein Fund den Baum, der die Datei hält, nie den Sender; die Quittung reist, der Leitstand nennt den Leser; das Gesetz bleibt über die Lebenszeit, gelöst fällt es; das Sieb nimmt kein Wort ohne Kennung oder Text und keine Winkel; zwei Schreiber hängen an, ein Bruchstück zählt nicht"); // prettier-ignore
     if (cmd === "wort" || cmd === "fund") return wortGriff(cmd, a, autor);
     // DIE MAPPE (scripts/lib/mappe.cjs): `mappe [<macher>]` — EINE Seite aus dem Stand der Tür (HTML + PNG im Blatt-Ort), je IPERKA-Buchstabe
     // das Blatt als Tabelle, die Bilder, „Soll aus dem Brief ↔ Ist“ (was fehlt, steht ROT, nie eine Weigerung)

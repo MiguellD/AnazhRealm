@@ -1,0 +1,45 @@
+# DIE HAND (platz6 9.12., Schlange A22; Schoepfer 9.12.: "Die macher die ueber die omen laufen duerfen hier kaum last erzeugen").
+# Ein Griff der Werkbank aus der PowerShell des Agenten an das Geraet seines Heims - ohne Kind-Prozess an diesem Geraet: die Tuer am
+# stehenden Waechter (scripts/lib/raum-halter.cjs `handTuer`, 127.0.0.1:4312) reicht ihn als /befehl an den Waechter dort, der ihn im
+# Gast-Baum des Machers rechnet. Gemessen 9.12.: `akt --geraet omen` aus node an der Radeon 1 165 ms (davon ~890 ms node-Start hier),
+# an der OMEN gerechnet 453 ms.
+#   & scripts/hand.ps1 <griff> [argumente]      (WERKBANK_AUTOR gesetzt; der Baum ist der dieses Skripts)
+# Griffe der Welt: akt lies blick bild schau tausch reise fahrt probe. Was den Stand des Agenten liest (schritt, mappe, lande, brief,
+# studio), bleibt `node scripts/werkbank.cjs ...` an diesem Geraet. Achtung: PowerShell verschluckt ein alleinstehendes `--`.
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
+$baum = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$port = if ($env:WERKBANK_HAND) { [int]$env:WERKBANK_HAND } else { 4312 }
+$argv = @($args | ForEach-Object { [string]$_ })
+$koerper = [Text.Encoding]::UTF8.GetBytes((@{ argv = $argv; autor = $env:WERKBANK_AUTOR; baum = $baum } | ConvertTo-Json -Compress -Depth 4))
+$t0 = Get-Date
+$o = $null
+for ($n = 0; $null -eq $o; $n++) {
+    try {
+        $o = Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:$port/hand" -Body $koerper -ContentType 'application/json; charset=utf-8' -TimeoutSec 0
+    } catch {
+        $r = $_.Exception.Response
+        if ($r) {
+            # die Absage der Tuer beim Namen (400 · 502); ein leerer Koerper ist ihr Status, nie ein zweiter Versuch
+            $text = ''
+            try { $text = (New-Object IO.StreamReader($r.GetResponseStream(), [Text.Encoding]::UTF8)).ReadToEnd() } catch { }
+            $o = if ($text) { $text | ConvertFrom-Json } else { [pscustomobject]@{ fehler = "die Hand: $([int]$r.StatusCode) $($_.Exception.Message)" } }
+        } elseif ($n -ge 30) {
+            [Console]::Error.WriteLine("die Hand: an 127.0.0.1:$port lauscht seit 30 s kein Waechter - $($_.Exception.Message)")
+            exit 2
+        } else {
+            Start-Sleep -Seconds 1
+        }
+    }
+}
+if ($o.fehler) {
+    [Console]::Error.WriteLine($o.fehler)
+    exit 2
+}
+if ($o.aus) { Write-Output $o.aus.TrimEnd() }
+if ($o.err) { Write-Output $o.err.TrimEnd() }
+$ms = [int]((Get-Date) - $t0).TotalMilliseconds
+$bild = if ($o.datei) { " - BILD hier $($o.datei)" } else { '' }
+$gast = if ($o.gast) { " - $($o.gast)" } else { '' }
+$nerv = if ($o.nerv) { " - $($o.nerv)" } else { '' }
+Write-Output ("HAND $($argv[0]) an $($o.host): $ms ms, davon dort $($o.dortMs) ms - an diesem Geraet kein Prozess - $($o.texte) Datei(en) gereist$gast$bild$nerv")
+exit $o.code
