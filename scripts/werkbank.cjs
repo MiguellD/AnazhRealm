@@ -1090,9 +1090,18 @@ function tuerScheinSelbsttest() {
 // Band: Kubernetes Startprobe (kubernetes.io, Probes 2024) — Takt periodSeconds 10 s, die Frist failureThreshold × period bemisst der
 // Betreiber am gewöhnlichen Start, ein Fall ist ein Neustart; Erlang/OTP Aufseher (Armstrong 2003; Vorgabe Intensität 1 je 5 s): wer
 // die Grenze reißt, gibt nach OBEN ab, nie im Kreis. Die Frist ist 2 × die langsamste der letzten 6 Ankünfte des Geräts, 120–1 800 s;
-// ohne Wissen 600 s (Kubernetes progressDeadlineSeconds) — eine Radeon mit 65–123 s wartet 246 s, eine 1050 bekommt ihre Minuten
+// ohne Wissen 400 s = failureThreshold 3 × die langsamste kalte Ankunft der Linie (133 s, Schlange B1 9.12.; Kubernetes Startprobe:
+// „failureThreshold * periodSeconds long enough to cover the worst case startup time“) — eine Radeon mit 65–123 s wartet 246 s, eine
+// 1050 bekommt ihre Minuten. DIE HÄNGENDE ANKUNFT (platz2, Schlange A5; OMEN :4851 9.12. ≈ 08:30–09:25 und ab 09:20 wieder: jedes Bild
+// warf „KERN-PFLICHT … Hand-Mitte (leibKette)“, der Ladeschirm stand über eine Stunde, niemand hörte es): (a) das Gedächtnis der Ankünfte
+// trug das ALTER jeder Seite, die eine Übergabe adoptierte (18 223 … 25 543 s), die Frist stand am Deckel 1 800 s — die Dauer einer
+// Ankunft ist jetzt die der Seite (`weltbild`, ihr erstes Weltbild ab der Navigation), eine adoptierte Seite ohne sie trägt keine, und
+// keine Dauer über maxMs ist je eine Ankunft; (b) nach der Heilung lud die Treppe über einer ANTWORTENDEN Seite noch einmal (Neustart
+// der Tür) und die Wiederkehr fing bei 0 an — jetzt sperrt sie laut, sobald die geheilte Seite wieder wirft oder die Frist reißt, und die
+// Stufe einer offenen Ladung reist mit dem Schein (einmal je Fall); (c) jede Stufe ist ein Wort an den Koordinator und den Täter
+// („ROT WELT :<tür> — ANKUNFT HÄNGT seit n s · wartet: … · Täter: …“), nie nur eine Zeile im Log
 const TREPPE_NEU = 76; // der Ausgang der Tür auf Stufe 2 (ihr Nachfolger läuft schon)
-const TREPPE = Object.freeze({ taktMs: 10000, blickMs: 1000, faktor: 2, minMs: 120e3, maxMs: 1800e3, ohneMs: 600e3, ankuenfte: 6, merkMs: 3600e3, gnadeMs: 60e3, wurfTakte: 3, wurfMin: 10 }); // prettier-ignore
+const TREPPE = Object.freeze({ taktMs: 10000, blickMs: 1000, faktor: 2, minMs: 120e3, maxMs: 1800e3, ohneMs: 400e3, ankuenfte: 6, merkMs: 3600e3, gnadeMs: 60e3, wurfTakte: 3, wurfMin: 10 }); // prettier-ignore
 const treppeFrist = (dauernS = []) =>
     dauernS.length ? Math.min(TREPPE.maxMs, Math.max(TREPPE.minMs, TREPPE.faktor * 1000 * Math.max(...dauernS))) : TREPPE.ohneMs;
 // was hält (rein): die Antwort der Seite (`pulsSeite`, null: stumm) → der Term beim Namen
@@ -1105,6 +1114,41 @@ function treppeHaelt(s) {
     const offen = a ? Object.entries(a.stufen || {}).filter(([, v]) => v == null).map(([k]) => k) : [];
     const term = a && a.grund ? `offen: ${a.grund}` : null;
     return [s.lade ? "der Ladeschirm steht" : null, s.bereit === false ? "der Renderer ist nicht bereit" : null, term, offen.length ? `Stufen offen: ${offen.join(", ")}` : null].filter(Boolean).join(" · ") || "die Ankunft schließt nicht"; // prettier-ignore
+}
+// DER TÄTER DER HÄNGENDEN ANKUNFT (platz2, rein): wirft der Takt (`wirft`), ist es der Wurf, der das Bild vor der Frage der Ankunft
+// abbricht (`_ankunftsBild` steht am Ende des Bilds, dirigent-takt) — seine Datei und Zeile aus dem Stapel (`wurfWas` der Seite, die
+// Fehler-Grenze des Loops), sonst der Halter der ersten offenen Stufe („(<buch> _funktion: …)“ → stamm/<buch>.js). → { datei, text } | null
+function ankunftTaeter(s, wirft) {
+    const t = wirft && s && Array.isArray(s.wurfWas) && s.wurfWas[0];
+    if (t) {
+        const was = (/(?:Error|TypeError|ReferenceError|RangeError):\s*([^\n]+)/.exec(t) || [null, String(t).split("\n")[0]])[1].trim();
+        const at = /\bat [^\n]*?(?:https?:\/\/[^/\s)]+\/)([\w./-]+\.(?:c?js))(?:\?[^:\s)]*)?:(\d+)/.exec(t);
+        const wo = Array.isArray(s.wurfWo) && s.wurfWo[0] ? ` (${String(s.wurfWo[0]).slice(0, 120)})` : "";
+        return { datei: at ? at[1] : null, text: `${at ? `${at[1]}:${at[2]} ` : ""}${was.slice(0, 160)}${wo}` };
+    }
+    const a = s && s.ankunft;
+    const k = a && Object.entries(a.stufen || {}).find(([, v]) => v == null);
+    const h = k && a.halter && a.halter[k[0]] ? String(a.halter[k[0]].halter || "") : a && a.grund ? String(a.grund) : "";
+    const m = /\(([a-z][\w-]+) (_[\w$]+)/.exec(h);
+    return m ? { datei: `stamm/${m[1]}.js`, text: `stamm/${m[1]}.js ${m[2]}${k ? ` (Stufe ${k[0]})` : ""}` } : null;
+}
+// die Zeile des Falls (rein): seit wann, worauf die Welt wartet, wer hält — dieselbe Zeile im Log, im Wort und in `/akt`
+function ankunftHaengtZeile(s, seitS, wirft) {
+    const T = ankunftTaeter(s, wirft);
+    const wartet = wirft && s ? `das erste Weltbild — jedes Bild wirft (${s.wurf} Würfe der Fehler-Grenze des Loops), bevor die Ankunft gefragt wird` : treppeHaelt(s); // prettier-ignore
+    return `ANKUNFT HÄNGT seit ${seitS} s · wartet: ${wartet} · Täter: ${T ? T.text : "ohne Täter in der Lesung (die Seite nennt keinen Stapel und keinen Halter)"}`; // prettier-ignore
+}
+// DAS WORT DER STUFE (platz2, rein): jede Tat der Treppe (heilen · neustart · sperre) ist ein Wort mit Stoß an den Koordinator des Geräts,
+// an den Macher des jüngsten Kopfs an der Datei des Täters (`kopf` { kurz, macher } aus git) und an jeden Autor eines fremden Blobs, der
+// lebt — bis hier stand sie nur im Log der Tür (OMEN 9.12.: über eine Stunde Ladeschirm, kein Wort). → { an, text } | null
+const NERV_MACHER = /^[a-z][\w-]*\d$/i;
+function treppeWortVon(T, port, fremd = [], kopf = null) {
+    if (!T || !/^(heilen|neustart|sperre)$/.test(T.tat)) return null;
+    const F = (fremd || []).filter((x) => x && x.autor && x.datei);
+    const an = [...new Set([kopf && kopf.macher, ...F.map((x) => x.autor)].filter((x) => typeof x === "string" && NERV_MACHER.test(x)))];
+    const am = kopf && T.taeter && T.taeter.datei ? ` · der jüngste Kopf an ${T.taeter.datei}: ${kopf.kurz}${kopf.macher ? ` (${kopf.macher})` : ""}` : ""; // prettier-ignore
+    const fr = F.length ? ` · fremd lebend: ${F.slice(0, 4).map((x) => `${x.datei} von ${x.autor}`).join(", ")}${T.tat === "sperre" ? "" : " (die Heilung lässt sie fallen)"}` : ""; // prettier-ignore
+    return { an, text: `ROT WELT :${port} — ${T.text}${am}${fr}`.slice(0, 900) };
 }
 // ist die Welt dieser Ladung angekommen? (rein) — eine navigierende Ladung zählt erst die neue Seite (`herkunft` ab ihrem Beginn).
 // DASSELBE URTEIL WIE DIE FOLGE (`FOLGE_BEREIT`: der Renderer bereit, der Ladeschirm weg, die Seite sagt kein Nein) — fluss 45 für
@@ -1150,11 +1194,17 @@ function treppeVon(stufe, t, mutante = null) {
     const halb = !!t.halb && stufe === 0;
     const fristMs = halb && D.length && mutante !== "halb wie ganz" ? Math.min(TREPPE.maxMs, Math.max(TREPPE.minMs, 1000 * Math.max(...D))) : treppeFrist(D); // prettier-ignore
     const r = (tat, ziel, warum) => ({ tat, ziel, fristMs, bisS: null, halb, warum });
-    if (mutante !== "ohne Wurf" && stufe === 0 && t.kann && t.wurfS != null && t.wurfS * 1000 >= (TREPPE.wurfTakte - 0.5) * TREPPE.taktMs) return r("heilen", 1, "wurf"); // prettier-ignore
+    const wirft = mutante !== "ohne Wurf" && t.wurfS != null && t.wurfS * 1000 >= (TREPPE.wurfTakte - 0.5) * TREPPE.taktMs;
+    if (wirft && stufe === 0 && t.kann) return r("heilen", 1, "wurf");
     if (t.ladeS == null || stufe >= 3) return r(null, stufe, null);
+    // NACH DER HEILUNG KEIN KREIS (platz2): die geheilte Seite antwortet und wirft wieder — der Fehler steht im Code der Welt, kein
+    // zweites Laden heilt ihn; die Treppe sperrt laut, ohne die Frist abzuwarten (Erlang/OTP: intensity 1, darüber nach oben)
+    if (wirft && stufe >= 1 && t.antwortet && mutante !== "im Kreis") return r("sperre", 3, "wurf");
     if (t.ladeS * 1000 < fristMs) return { ...r(null, stufe, null), bisS: fristMs / 1000 };
     if (stufe === 0 && t.kann) return r("heilen", 1, "frist");
-    if (stufe <= 1) return r("neustart", 2, "frist");
+    // der Neustart der Tür heilt eine STUMME Seite (Haupt-Faden, Browser, Tür) — über einer antwortenden, die nach der Heilung wieder
+    // hängt, wäre er das zweite Laden desselben Falls (OMEN 9.12.: Heilung → Neustart → Wiederkehr → …, über eine Stunde)
+    if (stufe === 0 || (stufe === 1 && !(t.antwortet && mutante !== "im Kreis"))) return r("neustart", 2, "frist");
     return r("sperre", 3, "frist");
 }
 // DER NERV DER TREPPE (still bis zum Bruch, O(1) auf den Werten, die der Schritt ohnehin setzt): die Stufe steigt nur mit einer Tat und
@@ -1172,7 +1222,9 @@ function treppeSchritt(t, s, jetzt, kannHeilen, mutante = null, fremd = []) {
     if (s && s.herkunft && s.herkunft !== t.herkunft) {
         t.herkunft = s.herkunft;
         Object.assign(t, { wurf: 0, wurfAb: null }); // die Würfe zählt jede Seite ab 0
-        if (!t.ab || s.herkunft > t.ab + 5000) Object.assign(t, { ab: s.herkunft, nav: true, frist: treppeVon(t.stufe, t).fristMs });
+        // (platz2) `fremd`: die Tür sah diese Seite nicht laden (eine Übergabe, eine Wiederkehr) — ihre Uhr ab der Herkunft ist ihr ALTER,
+        // nie die Dauer ihrer Ankunft
+        if (!t.ab || s.herkunft > t.ab + 5000) Object.assign(t, { fremd: !t.ab, ab: s.herkunft, nav: true, frist: treppeVon(t.stufe, t).fristMs }); // prettier-ignore
     }
     // DIE WÜRFE ZÄHLEN IN JEDEM TAKT (tuer4): auch an einer angekommenen Welt — ein heißer Tausch, der den Takt werfen lässt, kommt nach
     // der Ankunft (leib1 8.12. `leibStetig is not a function`); bis hier zählte die Treppe nur, solange eine Ladung offen stand
@@ -1182,7 +1234,7 @@ function treppeSchritt(t, s, jetzt, kannHeilen, mutante = null, fremd = []) {
         t.wurf = s.wurf;
     }
     if (t.wurfAb == null) t.nullNr = null; // die Folge der Würfe riss ab: ein neuer Wurf ist eine neue Geschichte
-    const lage = (ladeS) => ({ ladeS, wurfS: t.wurfAb == null ? null : (jetzt - t.wurfAb + TREPPE.taktMs) / 1000, dauern: t.dauern, halb: t.halb, kann: kannHeilen }); // prettier-ignore
+    const lage = (ladeS) => ({ ladeS, wurfS: t.wurfAb == null ? null : (jetzt - t.wurfAb + TREPPE.taktMs) / 1000, dauern: t.dauern, halb: t.halb, kann: kannHeilen, antwortet: !!s }); // prettier-ignore
     // DIE TREPPE 0 — DER LETZTE STABILE STAND (tuer4; Schöpfer 8.12. 20:30: „beim Fehler wird nicht automatisch auf den letzten stabilen
     // Stand, oder?“ — leib1 `leibStetig is not a function`, ferne1 der rote Horizont: zweimal trug die Meister-Welt einen fremden Tausch,
     // bis sein Macher selbst zurücktauschte): wirft der Takt (≥ TREPPE.wurfMin je Takt) und trägt die Welt fremde Tausche, nimmt die Tür
@@ -1209,8 +1261,12 @@ function treppeSchritt(t, s, jetzt, kannHeilen, mutante = null, fremd = []) {
     const seitS = Math.round((jetzt - t.ab) / 1000);
     if (treppeAngekommen(t, s)) {
         const war = t.stufe;
-        t.dauern = [...t.dauern, seitS].slice(-TREPPE.ankuenfte);
-        Object.assign(t, { ab: null, stufe: 0, frist: treppeFrist(t.dauern), wurfAb: null });
+        // DIE DAUER IST DIE DER SEITE (platz2): ihr erstes Weltbild ab der Navigation (`weltbild`); ohne sie die Uhr der Ladung — nie das
+        // Alter einer Seite, die die Tür nicht laden sah (`fremd`: an der OMEN 9.12. stand so 18 223 … 25 543 s im Gedächtnis, die Frist am
+        // Deckel 1 800 s). Mutante „Alter als Dauer“: die Regel bis platz2
+        const dauer = Number.isFinite(s.weltbild) && mutante !== "Alter als Dauer" ? Math.round(s.weltbild) : t.fremd && mutante !== "Alter als Dauer" ? null : seitS; // prettier-ignore
+        if (dauer != null && (dauer * 1000 <= TREPPE.maxMs || mutante === "Alter als Dauer")) t.dauern = [...t.dauern, dauer].slice(-TREPPE.ankuenfte);
+        Object.assign(t, { ab: null, stufe: 0, frist: treppeFrist(t.dauern), wurfAb: null, fremd: false });
         return { tat: "angekommen", text: war ? `DIE TREPPE: die Welt kam auf Stufe ${war} an — nach ${seitS} s, die Treppe steht wieder auf 0` : null }; // prettier-ignore
     }
     // EINE ANKUNFT, DIE IN JEDEM TAKT WIRFT, SCHLIESST NIE (tuer4; OMEN 8.12. 18:53: `belichtungDerStunde is not a function` in jedem Bild
@@ -1221,13 +1277,19 @@ function treppeSchritt(t, s, jetzt, kannHeilen, mutante = null, fremd = []) {
     // periodSeconds 10, failureThreshold 3: drei Fehlschläge in Folge, dann der Neustart, nie die Frist des Starts abwarten
     const V = treppeVon(t.stufe, lage(seitS), mutante);
     t.frist = V.fristMs;
-    if (V.tat === "heilen" && V.warum === "wurf")
-        return (t.stufe = 1), (t.wurfAb = null), { tat: "heilen", text: `DIE TREPPE 1: die Welt kam ${seitS} s nach ihrer Ladung nicht an und warf in ${TREPPE.wurfTakte} Takten in Folge (${s.wurf} Würfe der Fehler-Grenze des Loops) — sie schließt nie; die ganze Seite lädt neu, ohne die Frist abzuwarten — es hält: ${treppeHaelt(s)}` }; // prettier-ignore
     if (!V.tat) return { tat: null };
-    const kopf = `die ${V.halb ? "halbe " : ""}Welt kam ${seitS} s nach ihrer Ladung nicht an (Frist dieses Geräts ${Math.round(t.frist / 1000)} s${t.dauern.length ? ` = ${V.halb ? 1 : TREPPE.faktor} × ${Math.max(...t.dauern)} s, die langsamste der letzten ${t.dauern.length} Ankünfte${V.halb ? " — sie trägt fremde Fracht oder Geschichte, steht sie nicht im Band des Geräts, ist die Fracht der Verdacht" : ""}` : ", ohne Ankunft im Gedächtnis"}) — es hält: ${treppeHaelt(s)}`; // prettier-ignore
-    if (V.tat === "heilen") return (t.stufe = 1), { tat: "heilen", text: `DIE TREPPE 1: ${kopf} — ${V.halb ? "die ganze Seite lädt am Ort neu, Fracht und Geschichte fallen" : "die Welt lädt am Ort neu"}` }; // prettier-ignore
-    if (V.tat === "neustart") return (t.stufe = 2), { tat: "neustart", text: `DIE TREPPE 2: ${kopf} — die Tür startet neu mit dem Code ihres Baums` }; // prettier-ignore
-    return (t.stufe = 3), { tat: "sperre", text: `DIE TREPPE 3 — GESPERRT: ${kopf} — auch nach dem Neustart der Tür; sie startet nicht wieder, die Welt hängt an diesem Term (Buch der Terme: stamm/dirigent-ankunft.js), die Hand ist dran` }; // prettier-ignore
+    const vor = t.stufe;
+    const zeile = ankunftHaengtZeile(s, seitS, V.warum === "wurf");
+    const wurf = `warf in ${TREPPE.wurfTakte} Takten in Folge (${s && s.wurf} Würfe der Fehler-Grenze des Loops)`;
+    if (V.tat === "heilen" && V.warum === "wurf")
+        return (t.stufe = 1), (t.wurfAb = null), { tat: "heilen", taeter: ankunftTaeter(s, true), text: `DIE TREPPE 1: ${zeile} — die Welt kam ${seitS} s nach ihrer Ladung nicht an und ${wurf}, sie schließt nie: die ganze Seite lädt am Ort neu, ohne die Frist abzuwarten, Fracht und Geschichte fallen — einmal je Fall` }; // prettier-ignore
+    if (V.tat === "sperre" && V.warum === "wurf")
+        return (t.stufe = 3), (t.wurfAb = null), { tat: "sperre", taeter: ankunftTaeter(s, true), text: `DIE TREPPE 3 — GESPERRT: ${zeile} — die geheilte Seite antwortet und ${wurf}: der Fehler steht im Code der Welt, kein zweites Laden desselben Falls (Stufe ${vor} → 3), der Täter ist dran` }; // prettier-ignore
+    const kopf = `${zeile} — die ${V.halb ? "halbe " : ""}Welt kam ${seitS} s nach ihrer Ladung nicht an (Frist dieses Geräts ${Math.round(t.frist / 1000)} s${t.dauern.length ? ` = ${V.halb ? 1 : TREPPE.faktor} × ${Math.max(...t.dauern)} s, die langsamste der letzten ${t.dauern.length} Ankünfte${V.halb ? " — sie trägt fremde Fracht oder Geschichte, steht sie nicht im Band des Geräts, ist die Fracht der Verdacht" : ""}` : `, ohne Ankunft im Gedächtnis: ${TREPPE.ohneMs / 1000} s = 3 × die langsamste kalte Ankunft der Linie`})`; // prettier-ignore
+    const taeter = ankunftTaeter(s, false);
+    if (V.tat === "heilen") return (t.stufe = 1), { tat: "heilen", taeter, text: `DIE TREPPE 1: ${kopf} — ${V.halb ? "die ganze Seite lädt am Ort neu, Fracht und Geschichte fallen" : "die Welt lädt am Ort neu, Fracht und Geschichte fallen"} — einmal je Fall` }; // prettier-ignore
+    if (V.tat === "neustart") return (t.stufe = 2), { tat: "neustart", taeter, text: `DIE TREPPE 2: ${kopf} — ${s ? "" : "die Seite ist stumm: "}die Tür startet neu mit dem Code ihres Baums` }; // prettier-ignore
+    return (t.stufe = 3), { tat: "sperre", taeter, text: `DIE TREPPE 3 — GESPERRT: ${kopf} — auch nach ${vor >= 2 ? "dem Neustart der Tür" : "der Heilung"}; sie lädt nicht wieder, die Welt hängt an diesem Term (Buch der Terme: stamm/dirigent-ankunft.js), der Täter ist dran` }; // prettier-ignore
 }
 // DER AUFRUF ERBT (rein, netz1): `eigen` der Aufruf des Nachfolgers, `vor` der des Vorgängers aus der Übergabe → { aufruf, anders } — die
 // Schalter (`--echt`, `--seite`, `--ort`, `--serie` …) sind die des Vorgängers, nur die Datei (der Baum des neuen Codes) die eigene;
@@ -1245,9 +1307,17 @@ function treppeVomSchein(v, jetzt) {
     const T = v && v.treppe;
     const t = { stufe: 0, ab: null, nav: true, frist: TREPPE.ohneMs, dauern: [], herkunft: null };
     if (!T || !Number.isFinite(T.um) || jetzt - T.um > TREPPE.merkMs) return t;
-    t.dauern = (T.dauern || []).filter(Number.isFinite).slice(-TREPPE.ankuenfte);
+    // (platz2) keine Dauer über maxMs ist je eine Ankunft — die Treppe hätte an ihrer Frist gehandelt; was dort steht, ist das Alter einer
+    // adoptierten Seite (der Schein der OMEN 9.12.: 18 223 … 25 543 s; der Radeon 10 538, 13 993, 1 261, 1 361, 2 796, 4 190 s). Ein
+    // Gedächtnis, das EIN Alter trägt, trägt auch die kleineren (1 261 s an einer Radeon mit 46–133 s): es ist wegwerfbar und nie falsch
+    // (DENKWEISE Satz 8) — es fällt beim Lesen ganz, die nächsten Ankünfte messen die Seite selbst (`weltbild`)
+    const D0 = (T.dauern || []).filter(Number.isFinite);
+    t.dauern = D0.some((x) => x * 1000 > TREPPE.maxMs) ? [] : D0.slice(-TREPPE.ankuenfte);
     t.frist = treppeFrist(t.dauern);
     if (T.stufe === 2 && jetzt - T.um < t.frist + TREPPE.gnadeMs) t.stufe = 2;
+    // DIE STUFE EINES OFFENEN FALLS REIST MIT (platz2): stand die Ladung des Vorgängers noch offen (`ab`), erbt der Nachfolger ihre Stufe —
+    // eine Übergabe oder Wiederkehr ist kein neuer Fall (OMEN 9.12.: jede Wiederkehr fing bei 0 an und lud dieselbe hängende Welt neu)
+    if (Number.isFinite(T.ab) && T.stufe >= 1 && T.stufe <= 3 && jetzt - T.um < TREPPE.merkMs) t.stufe = Math.max(t.stufe, T.stufe);
     return t;
 }
 // DER WÄCHTER DER TÜR LIEST IHRE FRIST (rein, die Folge): eine Tür, die lebt und nicht lauscht, hat ihre Treppe — vorbei ist sie
@@ -1332,7 +1402,7 @@ function treppeSelbsttest() {
         return { tat, s: null, t };
     };
     const neu = (o = {}) => ({ stufe: 0, ab: D, nav: true, frist: treppeFrist([65, 70, 123]), dauern: [65, 70, 123], herkunft: null, ...o }); // prettier-ignore
-    if (treppeFrist([65, 70, 123]) !== 246e3 || treppeFrist([]) !== 600e3 || treppeFrist([20]) !== 120e3 || treppeFrist([1500]) !== 1800e3) f.push(`die Frist des Geräts: ${[treppeFrist([65, 70, 123]), treppeFrist([]), treppeFrist([20]), treppeFrist([1500])]}`); // prettier-ignore
+    if (treppeFrist([65, 70, 123]) !== 246e3 || treppeFrist([]) !== 400e3 || treppeFrist([20]) !== 120e3 || treppeFrist([1500]) !== 1800e3) f.push(`die Frist des Geräts: ${[treppeFrist([65, 70, 123]), treppeFrist([]), treppeFrist([20]), treppeFrist([1500])]}`); // prettier-ignore
     // (a) Radeon 22:58: die Seite stumm nach der Navigation — Stufe 1 nach der Frist, ihre Heilung ebenso stumm → Stufe 2 (Neustart)
     const a = lauf(() => null, neu());
     if (a.tat.join() !== "heilen,neustart" || a.s !== 500) f.push(`(a) Seite stumm: ${a.tat} nach ${a.s} s (Soll heilen,neustart nach 500 s)`); // prettier-ignore
@@ -1345,11 +1415,12 @@ function treppeSelbsttest() {
     const b = lauf(term, neu({ dauern: [300, 500], frist: treppeFrist([300, 500]) }));
     const b2 = lauf(term, { ...treppeVomSchein({ treppe: { stufe: 2, um: D, dauern: [300, 500] } }, D), ab: D });
     const bt = treppeSchritt({ ...b2.t, ab: D, stufe: 2 }, term(), D + 1e7, true);
-    if (b.tat.join() !== "heilen,neustart" || b2.tat.join() !== "sperre" || b2.s !== 1000 || !/GESPERRT.*1 Bäume und Bauten wachsen.*Stufen offen: weltbild/.test(bt.text || "")) f.push(`(b) Term schließt nie: ${b.tat} · Nachfolger ${b2.tat} nach ${b2.s} s · ${bt.text}`); // prettier-ignore
+    // (platz2) die Seite antwortet nach der Heilung und hängt wieder: die Treppe sperrt laut, kein Neustart über ihr (kein zweites Laden)
+    if (b.tat.join() !== "heilen,sperre" || b2.tat.join() !== "sperre" || b2.s !== 1000 || !/GESPERRT.*1 Bäume und Bauten wachsen.*Stufen offen: weltbild/.test(bt.text || "")) f.push(`(b) Term schließt nie: ${b.tat} (Soll heilen,sperre) · Nachfolger ${b2.tat} nach ${b2.s} s · ${bt.text}`); // prettier-ignore
     if (treppeSchritt(b2.t, term(), D + 2e7, true).tat !== null) f.push("(b) die Sperre sprach zweimal (Soll EINE Zeile)");
-    // (c) OMEN 22:34: keine Marke vor `quelle` — die Tür lauscht noch nicht (keine Heilung), Stufe 2 nach der Frist ohne Wissen (600 s)
+    // (c) OMEN 22:34: keine Marke vor `quelle` — die Tür lauscht noch nicht (keine Heilung), Stufe 2 nach der Frist ohne Wissen (400 s)
     const c = lauf(() => S({ bereit: undefined, nein: "die Seite lädt ihre Bücher (vor DOMContentLoaded, THREE kommt mit dem Modul)" }), { ...treppeVomSchein(null, D), ab: D }, false); // prettier-ignore
-    if (c.tat.join() !== "neustart" || c.s !== 600) f.push(`(c) keine Marke: ${c.tat} nach ${c.s} s (Soll neustart nach 600 s)`);
+    if (c.tat.join() !== "neustart" || c.s !== 400) f.push(`(c) keine Marke: ${c.tat} nach ${c.s} s (Soll neustart nach 400 s)`);
     // (d) Meister 4496 6.12. 23:57: `seite` 0,99 s, `heimat` nie — die Seite nennt ihre Stufe (`_startHaengt`), die Sperre trägt sie
     const d = treppeHaelt(S({ lade: true, start: { stufe: "faden", ab: "seite", abS: 0.99, frist: 90, was: "die Geburt des Voxel-Fadens" } })); // prettier-ignore
     if (!/Stufe „faden“ .*90 s nach „seite“ bei 0\.99 s.*Voxel-Fadens/.test(d)) f.push(`(d) die Stufe des Starts: ${d}`);
@@ -1415,7 +1486,7 @@ function treppeSelbsttest() {
         return z.join();
     };
     const kh = halbLauf();
-    if (kh !== "heilen@130·halb,neustart@380") f.push(`(k) die halbe Welt nach dem kalten Kopf: ${kh} (Soll heilen@130·halb,neustart@380)`);
+    if (kh !== "heilen@130·halb,sperre@380") f.push(`(k) die halbe Welt nach dem kalten Kopf: ${kh} (Soll heilen@130·halb,sperre@380 — die geheilte Seite antwortet)`);
     if (halbLauf("halb wie ganz") === kh) f.push("(k) die Mutante „halb wie ganz“ stieg wie das Gesetz — der Fall misst nichts");
     // die reine Funktion an ihren Kanten: Ladestufe × Zeit, ohne Stand
     const tv = (stufe, o, m) => treppeVon(stufe, { dauern: [65, 70, 123], kann: true, ladeS: null, wurfS: null, ...o }, m);
@@ -1423,7 +1494,9 @@ function treppeSelbsttest() {
         [tv(0, { ladeS: 122, halb: true }).tat, null], [tv(0, { ladeS: 123, halb: true }).tat, "heilen"], [tv(0, { ladeS: 123 }).tat, null],
         [tv(0, { ladeS: 246 }).tat, "heilen"], [tv(0, { ladeS: 246, kann: false }).tat, "neustart"], [tv(1, { ladeS: 246, halb: true }).tat, "neustart"],
         [tv(2, { ladeS: 246 }).tat, "sperre"], [tv(3, { ladeS: 9e6 }).tat, null], [tv(0, { wurfS: 20 }).tat, null], [tv(0, { wurfS: 30 }).tat, "heilen"],
-        [tv(1, { wurfS: 300 }).tat, null], [tv(0, { wurfS: 30 }, "ohne Wurf").tat, null], [tv(0, { ladeS: 10, halb: true }).bisS, 123], [tv(0, { ladeS: 10, halb: true, dauern: [20] }).bisS, 120],
+        [tv(1, { wurfS: 300 }).tat, null], [tv(0, { wurfS: 30 }, "ohne Wurf").tat, null],
+        [tv(1, { ladeS: 246, antwortet: true }).tat, "sperre"], [tv(1, { ladeS: 246, antwortet: true }, "im Kreis").tat, "neustart"], [tv(1, { ladeS: 40, wurfS: 30, antwortet: true }).tat, "sperre"],
+        [tv(2, { ladeS: 40, wurfS: 30, antwortet: true }).tat, "sperre"], [tv(1, { ladeS: 40, wurfS: 30 }).tat, null], [tv(0, { ladeS: 40, wurfS: 30, antwortet: true, kann: false }).tat, null], [tv(0, { ladeS: 10, halb: true }).bisS, 123], [tv(0, { ladeS: 10, halb: true, dauern: [20] }).bisS, 120],
     ]; // prettier-ignore
     const kf = kanten.findIndex(([ist, soll]) => ist !== soll);
     if (kf >= 0) f.push(`(k) treppeVon an Kante ${kf}: ${kanten[kf][0]} (Soll ${kanten[kf][1]})`);
@@ -1479,6 +1552,54 @@ function treppeSelbsttest() {
     if (er.aufruf.datei !== kind.datei || er.aufruf.argv.join(" ") !== meister.argv.join(" ") || !/„start --port 4496“ → „start --echt/.test(er.anders || "")) f.push(`der Aufruf erbt nicht: ${JSON.stringify(er)}`); // prettier-ignore
     if (tuerAufrufErbe(kind, undefined).aufruf.argv.join(" ") !== "start --port 4496" || tuerAufrufErbe({ ...meister, argv: [...meister.argv, "--uebergabe"] }, meister).anders !== null) f.push("der Aufruf ohne Vorgänger oder gleich"); // prettier-ignore
     if (tuerFristVorbei({ treppe: { bis: D } }, D + 30e3) || !tuerFristVorbei({ treppe: { bis: D } }, D + 61e3) || tuerFristVorbei({ treppe: { bis: null } }, D + 9e9)) f.push("tuerFristVorbei");// prettier-ignore
+    // (l) DER FALL OMEN :4851 9.12. (platz2, Schlange A5): ab ≈ 08:30 und ab 09:20 hing die kalte Ankunft im Ladeschirm, jedes Bild warf
+    // „KERN-PFLICHT … Hand-Mitte (leibKette, Ofen L0)“ (35 174 Würfe in 665 s); die Tür trug aus ihrem Schein Stufe 2 und das Gedächtnis
+    // 18 223 … 25 543 s — die Frist am Deckel 1 800 s, die Wurf-Regel nur auf Stufe 0, kein Wort. Soll: das Gift fällt beim Lesen, eine
+    // adoptierte Seite trägt die Dauer ihres Weltbilds, die erbende Tür sperrt nach 30 s laut mit Täter, ein frischer Fall heilt EINMAL
+    // nach 30 s und sperrt, wenn die geheilte Seite wieder wirft; das Wort nennt Täter und Glied. Mutanten „Alter als Dauer“ und „im Kreis“ ROT
+    const L0 = "Loop-Frame-Fehler abgefangen (die Welt läuft weiter): Error: KERN-PFLICHT verletzt: der Guss trägt keine Hand-Mitte (leibKette, Ofen L0)\n    at Object.leibKette (http://localhost:4347/koerper-core.js?v=18.546.658:15451:84)\n    at AnazhRealm._leibKette (http://localhost:4347/stamm/koerper-bewegung.js"; // prettier-ignore
+    const gift = { treppe: { stufe: 2, um: D, ab: D - 900e3, dauern: [18223, 20630, 21126, 21419, 22230, 25543] } };
+    const lG = treppeVomSchein(gift, D + 5000);
+    const lR = treppeVomSchein({ treppe: { stufe: 0, um: D, dauern: [10538, 13993, 1261, 1361, 2796, 4190] } }, D + 5000); // der Schein der Radeon 9.12.
+    const lE = treppeVomSchein({ treppe: { stufe: 0, um: D, dauern: [65, 70, 123] } }, D + 5000);
+    if (lR.dauern.length || lR.frist !== 400e3 || lE.dauern.join() !== "65,70,123") f.push(`(l) das Gift der Radeon: [${lR.dauern}] Frist ${lR.frist / 1000} s · ein echtes Gedächtnis [${lE.dauern}] (Soll leer, 400 s · 65,70,123)`); // prettier-ignore
+    if (lG.dauern.length || lG.frist !== 400e3 || lG.stufe !== 2) f.push(`(l) das Gift im Schein: dauern ${lG.dauern} · Frist ${lG.frist / 1000} s · Stufe ${lG.stufe} (Soll keine Dauer, 400 s, Stufe 2 geerbt)`); // prettier-ignore
+    // die adoptierte Seite, seit 5 h angekommen: ihre Dauer ist ihr Weltbild (64 s), nie ihr Alter; ohne Weltbild keine
+    const adopt = (o, m) => { const t = treppeVomSchein(null, D); treppeSchritt(t, S({ herkunft: D - 18e6, ...o }), D, true, m); return t.dauern.join(); }; // prettier-ignore
+    if (adopt({ weltbild: 64 }) !== "64" || adopt({}) !== "") f.push(`(l) die adoptierte Seite: mit Weltbild [${adopt({ weltbild: 64 })}] (Soll 64), ohne [${adopt({})}] (Soll leer)`); // prettier-ignore
+    if (adopt({}, "Alter als Dauer") === "") f.push("(l) die Mutante „Alter als Dauer“ trug kein Alter — der Fall misst nichts");
+    const haengt = (abS) => (s0, t) => S({ herkunft: D + abS(t) * 1000, lade: true, bereit: true, wurf: Math.max(0, 580 * (s0 - abS(t)) / 10), wurfWas: [L0], wurfWo: ["leibKette ← _leibKette ← _greifTakt ← _animateHuman"], ankunft: { steht: null, grund: "Fege-Takt nahWiese wartet, nahStreu wartet", stufen: { boden: 9.5, wald: 286 } } }); // prettier-ignore
+    // die erbende Tür an der Seite der OMEN (seit 900 s im Schirm, über der Frist 400 s): sie sperrt im ersten Takt; an einer jungen
+    // Seite (100 s) nach drei werfenden Takten — beide ohne zweites Laden
+    const erbe = lauf(haengt(() => -900), { ...lG }, true, 2000);
+    const erbeJung = lauf(haengt(() => -100), { ...treppeVomSchein(gift, D + 5000) }, true, 2000);
+    const fallZ = (m) => {
+        const t = treppeVomSchein(null, D);
+        t.ab = D;
+        const z = [];
+        for (let s0 = 0; s0 <= 900 && z.length < 3; s0 += TREPPE.taktMs / 1000) {
+            const r = treppeSchritt(t, haengt((tt) => (tt.heilAb == null ? 0 : tt.heilAb))(s0, t), D + s0 * 1000, true, m);
+            if (r.tat === "heilen") Object.assign(t, { ab: D + s0 * 1000, heilAb: s0 });
+            if (r.tat) z.push({ ...r, s: s0 });
+            if (r.tat === "sperre" || r.tat === "neustart") break;
+        }
+        return z;
+    };
+    const lf = fallZ();
+    const lk = fallZ("im Kreis");
+    const kurz = (z) => z.map((x) => `${x.tat}@${x.s}`).join();
+    if (erbe.tat.join() !== "sperre" || erbe.s !== 0 || erbeJung.tat.join() !== "sperre" || erbeJung.s !== 20) f.push(`(l) die erbende Tür (Stufe 2, Gift): ${erbe.tat} nach ${erbe.s} s, junge Seite ${erbeJung.tat} nach ${erbeJung.s} s (Soll sperre nach 0 und 20 s — die erste Lesung wirft schon, drei Takte — bis platz2 nach 1 800 s, ohne Wort)`); // prettier-ignore
+    if (kurz(lf) !== "heilen@30,sperre@60") f.push(`(l) der frische Fall: ${kurz(lf)} (Soll heilen@30,sperre@60 — einmal heilen, dann laut)`);
+    if (kurz(lk) === kurz(lf)) f.push("(l) die Mutante „im Kreis“ fuhr wie das Gesetz — der Fall misst nichts");
+    const lw = lf[0] && treppeWortVon(lf[0], 4851, [{ datei: "stamm/koerper-bewegung.js", autor: "giesserei1", nr: 9 }], { kurz: "b639ff0c koerper: …", macher: "giesserei1" }); // prettier-ignore
+    const lw3 = lf[1] && treppeWortVon(lf[1], 4851, [], null);
+    if (!lw || !/^ROT WELT :4851 — DIE TREPPE 1: ANKUNFT HÄNGT seit \d+ s · wartet: das erste Weltbild — jedes Bild wirft .* · Täter: koerper-core\.js:15451 KERN-PFLICHT verletzt: der Guss trägt keine Hand-Mitte \(leibKette, Ofen L0\) \(leibKette ← /.test(lw.text) || lw.an.join() !== "giesserei1" || !/der jüngste Kopf an koerper-core\.js: b639ff0c/.test(lw.text)) f.push(`(l) das Wort der Heilung: ${lw && lw.text} → ${lw && lw.an}`); // prettier-ignore
+    if (!lw3 || !/^ROT WELT :4851 — DIE TREPPE 3 — GESPERRT: ANKUNFT HÄNGT .*Täter: koerper-core\.js:15451 .*kein zweites Laden desselben Falls \(Stufe 1 → 3\)/.test(lw3.text)) f.push(`(l) das Wort der Sperre: ${lw3 && lw3.text}`); // prettier-ignore
+    if (treppeWortVon({ tat: "angekommen", text: "x" }, 4851) || treppeWortVon({ tat: "zurueck", text: "x" }, 4851)) f.push("(l) eine Ankunft oder die Treppe 0 sprach ein Wort der Stufe");
+    // der Halter der offenen Stufe ohne Wurf: der Wald-Plan beim Namen
+    const lt = ankunftTaeter(S({ lade: true, ankunft: { steht: null, stufen: { boden: 9, wald: null }, halter: { wald: { halter: "Plan 43 Zellen im Blick (vegetation-wiese _tickWaldPlan: Schlange 43)" } } } }), false); // prettier-ignore
+    if (!lt || lt.datei !== "stamm/vegetation-wiese.js" || !/_tickWaldPlan \(Stufe wald\)/.test(lt.text)) f.push(`(l) der Halter der offenen Stufe: ${JSON.stringify(lt)}`);
+    console.log(`  ANKUNFT HÄNGT (Fall OMEN 9.12.): erbende Tür → ${erbe.tat} nach ${erbe.s} s, an junger Seite nach ${erbeJung.s} s (bis platz2: Sperre nach 1 800 s, ohne Wort) · frischer Fall ${kurz(lf)} (Mutante „im Kreis“ ${kurz(lk)}) · Gift ${gift.treppe.dauern.length} Dauern → ${lG.dauern.length}, Frist 1 800 → ${lG.frist / 1000} s · Wort: ${lw ? lw.text.slice(0, 420) : "—"}`); // prettier-ignore
     console.log(`  TREPPE (gestellt): (a) stumm → Neustart nach ${a.s} s, Nachfolger steht nach ${a2.s} s · (b) Term → Sperre nach ${b.s} + ${b2.s} s · (c) keine Marke → Neustart nach ${c.s} s · (f) Wurf je Bild → ganze Seite nach ${fw.s} s (Mutante „ohne Wurf“ ${fm.s} s) · (k) halbe Welt nach dem kalten Kopf → ${kh} (Mutante „halb wie ganz“ ${halbLauf("halb wie ganz")}), treppeVon an ${kanten.length} Kanten, Nerv der Treppe feuert am provozierten Sprung`); // prettier-ignore
     return f;
 }
@@ -2123,6 +2244,8 @@ function weltZeile(akt) {
     const fort = (g, r) => [r != null ? `letzte Regung vor ${r} s` : null, g ? `offen: ${g}` : null].filter(Boolean).join(" · ");
     if (akt.heilt) return `WELT HEILT seit ${akt.heilt.seitS} s: ${String(akt.heilt.grund).slice(0, 160)}`;
     if (akt.tot) return `WELT TOT: ${String(akt.tot).slice(0, 200)}`;
+    // (platz2) die Sperre, die ein Nachfolger mit der offenen Ladung erbte: der Fall steht, das Wort ging schon
+    if (akt.treppe && akt.treppe.stufe >= 3 && !akt.treppe.steht) return `WELT GESPERRT (Treppe 3, die Ankunft hängt seit ${akt.treppe.ab ? Math.round((Date.now() - akt.treppe.ab) / 1000) : "?"} s) — die Tür lädt nicht wieder, der Täter ist dran`; // prettier-ignore
     if (L) return `WELT LADESCHIRM seit ${L.seitS} s — ${L.klasse}: ${L.ursache}${fort(L.grund, L.regungVorS) ? ` · ${fort(L.grund, L.regungVorS)}` : ""}`; // prettier-ignore
     if (a && a.steht == null) return `WELT LÄDT seit ${Math.round(a.seitS)} s (${a.art}) — Stufen ${Object.entries(a.stufen || {}).map(([k, v]) => `${k} ${v == null ? "offen" : `${Math.round(v)} s`}`).join(" · ")}${a.grund ? ` · offen: ${a.grund}` : ""}`; // prettier-ignore
     return `WELT STEHT${a ? ` (Ankunft ${a.art} stand nach ${Math.round(a.steht)} s)` : ""}`;
@@ -3008,7 +3131,7 @@ async function starte() {
         // die Ladung trägt fremde Texte über der Linie — die kalte Fracht des Seiten-Servers oder fremde Tausche, die die Geschichte nachspielt;
         // eine Heilung trägt keine (Fracht und Geschichte fallen mit ihr)
         const halb = !/Heilung/.test(String((grund && grund.klasse) || "")) && (kaltFracht.size > 0 || geschichte.length > 0 || tauschSeitLaden.some((x) => x.fremd)); // prettier-ignore
-        Object.assign(treppe, { ab: Date.now(), nav: !nav, halb });
+        Object.assign(treppe, { ab: Date.now(), nav: !nav, halb, fremd: false });
         treppe.frist = treppeVon(treppe.stufe, { ladeS: 0, dauern: treppe.dauern, halb }).fristMs;
         console.log(`[tür] LADUNG ${boot.ladeBuch.n}: ${z.klasse}${z.text ? ` — ${z.text}` : ""}${z.autor ? ` (${z.autor})` : ""} · Frist der Ankunft ${Math.round(treppe.frist / 1000)} s (Treppe ${treppe.stufe}${treppe.halb ? ", die halbe Welt: fremde Fracht oder Geschichte über der Linie" : ""})`);
         // die leere Seite ist die Ladung der Tür, kein Selbst-Laden: `ladend` hält den Bruch-Melder (`framenavigated`) wie bei der Welt —
@@ -3307,6 +3430,19 @@ async function starte() {
             const klasse = { heilen: "Treppe 1: am Ort neu", neustart: "Treppe 2: Neustart der Tür", sperre: "Treppe 3: gesperrt" }[T.tat];
             ladeBuchen(boot.ladeBuch, { klasse, text: T.text, autor: "treppe" });
             tod(T.text);
+            // DAS WORT DER STUFE (platz2, `treppeWortVon`): an den Koordinator, den Macher am Kopf der Datei des Täters und die fremden Autoren
+            try {
+                const W = WL();
+                const d = T.taeter && T.taeter.datei;
+                const g = d ? gitRuf("log", "-1", "--format=%h %s%x00%b", "--", d) : null;
+                const [kurz, rumpf] = g && g.status === 0 && g.stdout.trim() ? g.stdout.split("\0") : [null, ""];
+                const kopf = kurz ? { kurz: kurz.trim().slice(0, 90), macher: (/^(?:GLIED|NERV|LEHRE|GRIFF|SCHLANGE) ([a-z][\w-]*\d+):/m.exec(rumpf || "") || [])[1] || null } : null; // prettier-ignore
+                const z = treppeWortVon(T, PORT, lebendeHalter().filter((x) => !x.tuer), kopf);
+                tod(`${z.text} → ${[...z.an, `koordinator@${W.geraetHier()}`].join(", ")}`);
+                W.wortAnhaengen([{ w: W.wortNeu({ von: "tuer", geraet: W.geraetHier(), an: [...z.an, `koordinator@${W.geraetHier()}`], text: z.text, stoss: true, fall: W.fallSchluessel({ klasse: `ankunft${T.tat}`, tuer: PORT, seit: treppe.ab }) }, Date.now()) }]); // prettier-ignore
+            } catch (e) {
+                tod(`TREPPE: das Wort fiel (${fehlerText(e).split("\n")[0]}) — die Zeile steht nur hier`);
+            }
             if (T.tat === "heilen") return void heilen(T.text, { browser: !s });
             if (T.tat === "sperre") {
                 heil.tot = treppeSperre.an = T.text;
@@ -11537,7 +11673,7 @@ const ankunft = r && typeof r._ankunftStufenBild === "function" ? r._ankunftStuf
 const roh = { herkunft, dcl: !!(nav && nav.domContentLoadedEventEnd > 0), abrufe: window.__pulsAbrufe.n, globale: Object.keys(window).length, geo: M ? M.geometries : -1, tex: M ? M.textures : -1, logN: L.length, logLetzte: String(L[L.length - 1] || "").slice(0, 160), ankunft, platte: r && typeof r._platteBild === "function" ? r._platteBild() : null, start: (r && r._startHaengt) || null, wache: window.__stromWache && typeof window.__stromWache.stand === "function" ? window.__stromWache.stand() : null };
 if (typeof THREE === "undefined") return { ...roh, ohneThree: true };
 if (!R || !R.info || !R.info.render) return { ...roh, nein: "der Stamm lebt nicht" };
-return { ...roh, bilder: R.info.render.calls, rufe: R._isHeadlessNull ? null : R.info.render.drawCalls, bereit: st.rendererReady === true, lade: typeof r._ladeschirmSteht === "function" && r._ladeschirmSteht(), tausch: !!r._weltTausch, loop: typeof R.getAnimationLoop === "function" ? !!R.getAnimationLoop() : null, verloren: !!st._deviceLost, verdeckt: document.visibilityState === "hidden", leistung: typeof r._leistung === "function" ? r._leistung() : null, glieder: (${gliederDerSeite})(r, ${STROM.glieder}), werkzeug: window.__werkzeugStempel || null, wurf: st._loopErrorCount | 0, wurfWo: typeof r !== "undefined" && r && r._bruchBuch ? [...r._bruchBuch].filter(([t, e]) => /^Loop-Frame-Fehler/.test(t) && e && e.wo).sort((a, b) => b[1].n - a[1].n).slice(0, 3).map(([, e]) => String(e.wo).slice(0, 300)) : [] }; })()`; // prettier-ignore
+return { ...roh, bilder: R.info.render.calls, rufe: R._isHeadlessNull ? null : R.info.render.drawCalls, bereit: st.rendererReady === true, lade: typeof r._ladeschirmSteht === "function" && r._ladeschirmSteht(), tausch: !!r._weltTausch, loop: typeof R.getAnimationLoop === "function" ? !!R.getAnimationLoop() : null, verloren: !!st._deviceLost, verdeckt: document.visibilityState === "hidden", leistung: typeof r._leistung === "function" ? r._leistung() : null, glieder: (${gliederDerSeite})(r, ${STROM.glieder}), werkzeug: window.__werkzeugStempel || null, wurf: st._loopErrorCount | 0, wurfWo: typeof r !== "undefined" && r && r._bruchBuch ? [...r._bruchBuch].filter(([t, e]) => /^Loop-Frame-Fehler/.test(t) && e && e.wo).sort((a, b) => b[1].n - a[1].n).slice(0, 3).map(([, e]) => String(e.wo).slice(0, 300)) : [], wurfWas: typeof r !== "undefined" && r && r._bruchBuch ? [...r._bruchBuch].filter(([t, e]) => /^Loop-Frame-Fehler/.test(t) && e && e.wo).sort((a, b) => b[1].n - a[1].n).slice(0, 1).map(([t]) => String(t).slice(0, 400)) : [], weltbild: st._weltbildDa ? +(st._weltbildDa / 1000).toFixed(1) : null }; })()`; // prettier-ignore
 // DIE REGUNG IST DER FORTSCHRITT DER ANKUNFT (rein, werkbank1): aus der rohen Antwort der Seite die Unterschrift ihres Fortschritts
 // (`regt`: Abrufe · Globale · DOMContentLoaded · Geometrien · Texturen · Logbuch · Grund, Stufen und Meistes der Ankunft — nie ihre
 // Sekunden, die liefen auch an einer hängenden Seite) und das Urteil über den Motor: THREE fehlt erst nach DOMContentLoaded
@@ -22884,6 +23020,9 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // `tuer` (tuer10): der Prozess der Tür, der Kopf und Stempel des Codes, den er trägt, und seine letzte Übernahme — ob eine Übergabe den
         // neuen Code brachte, steht hier, nicht nur im Log des fremden Geräts (eine Tür vor tuer10 nennt nur die Übernahme)
         o = { halter: t.halter || null, reihe: t.reihe || [], welt: t.welt || null, tuer: { ...(t.tuer || {}), uebernahme: t.uebernahme || null }, lebt: !!t.lebt, bild: t.bild || null, tausch: (t.tausch || []).slice(-5), ...(t.fern ? { fern: t.fern } : {}) }; // prettier-ignore
+        // DIE HEILUNG DER TÜR (platz2, A5): Treppe, stehender Ladeschirm, die hängende Ankunft und das Gedächtnis des Falls — wer die Welt
+        // jetzt heilt oder warum keiner, in derselben Antwort
+        o.heilung = { treppe: t.treppe || null, ladeschirm: (t.ladeschirm && t.ladeschirm.jetzt) || null, heilt: t.heilt || null, tot: t.tot || null, ankunftHaengt: t.ankunftHaengt || null, fall: t.schwarzHeil || null }; // prettier-ignore
     } else if (cmd === "umstellen") {
         // die Stelle fällt schon am Rufer (wie `bild`): ohne `--ort` sind x und z Zahlen. „umstellen stadt-voll“ (das `--ort` vergessen)
         // setzte den Spieler an NaN NaN — die Seite hing 600 s („Messort NaN NaN: der Ring 4“) und stand danach nie (Meister 4.12., dreimal)
