@@ -774,6 +774,46 @@ class AnazhRealm_gelaende_chunks {
         f.worker.postMessage(Object.assign({ requestId }, msg, { koerper: this._planetKoerper(msg.koerper) })); // der Leib der Welt reist mit
         return promise;
     }
+    // DER TEILUNGS-FADEN (ankunft2 B1b): die Teilung der Schale 0 (`_fernRingTeilung`, voxel-worker `fernTeilung`) ist eine reine
+    // Funktion ihres Auftrags — Maske, Lage und Muster reisen mit, sie liest keinen Stand der Welt. Sie steht auf dem kritischen
+    // Pfad der Ankunft (der Horizont hält das erste Bild, bis sie den Boden des Bilds trägt) und rechnet Millisekunden; auf einer
+    // Ring-Bahn wartete sie hinter allem, was der Faden ungezählt trägt (Stand, Regionen, Krone). Darum ein schlanker Faden aus der
+    // EINEN Quelle (`_quelleStand`, wie Planet und Gau) OHNE Stand, in dem nichts anderes wartet. Band: Gyrling 2015 (GDC, Naughty
+    // Dog: ein billiger Auftrag des kritischen Pfads steht in einer Reihe mit Vorrang, nie hinter den teuren). Geboren, während der
+    // Ring wächst (`_fernRingRefresh`): seine Geburt (die Quelle laden, OMEN 1,2 s) liegt so unter dem Wachsen, nie vor der ersten
+    // Teilung; der Tausch des Fadens (`_fadenTausch`) lässt ihn fallen, der nächste Ring gebiert ihn neu. → das Versprechen der
+    // Antwort; ein Wurf bricht beim Namen.
+    _teilungAuftrag(msg, transfer) {
+        const f = this._teilungFaden();
+        const requestId = f.next++;
+        const promise = new Promise((resolve, reject) => f.pending.set(requestId, { resolve, reject, nach: null }));
+        f.worker.postMessage(Object.assign(msg, { requestId }), transfer || []);
+        return promise;
+    }
+    _teilungFaden() {
+        let f = this._teilungFadenStand;
+        if (!f) {
+            const worker = new Worker(this._quelleStand().url, { name: "teilung" });
+            f = this._teilungFadenStand = { worker, pending: new Map(), next: 1 };
+            worker.onmessage = (e) => {
+                const m = e.data;
+                const p = m && m.requestId ? f.pending.get(m.requestId) : null;
+                if (m && m.type === "error")
+                    this._bruchMelden(`TEILUNG: der Teilungs-Faden warf (${m.op}) — ${m.message}`, m.stapel);
+                if (!p) return;
+                f.pending.delete(m.requestId);
+                if (m.type === "error") p.reject(new Error(m.message));
+                else p.resolve(m);
+            };
+            worker.onerror = (err) => {
+                this._bruchMelden("TEILUNG: der Teilungs-Faden brach — " + (err && err.message), err);
+                for (const p of f.pending.values()) p.reject(new Error("der Teilungs-Faden brach"));
+                f.pending.clear();
+                this._teilungFadenStand = null;
+            };
+        }
+        return f;
+    }
     // DER GAU-FADEN: ein schlanker Faden aus der EINEN Quelle (`_fadenQuelle`, wie der Planet-Faden) — sein Stand trägt NUR die
     // Saat der Welt (`_gauSaatStand`: kein Erdbau, keine Edits, kein Pegel — das Feld eines Gaus liest nur die Saat), seine
     // Hydro-Kacheln rechnet er selbst über dem Gau und lässt sie nach dem Feld fallen. Geboren mit der ersten Frage; eine andere
@@ -912,7 +952,7 @@ class AnazhRealm_gelaende_chunks {
     }
 
     // DIE RING-BAHNEN (ankunft2 9.12.): die Scheiben des Fern-Rings rechnen auf `FERN_RING.bahnen` Fäden zugleich — der erste ist der
-    // Fern-Faden („fern“, er trägt Teilung und Krone), die übrigen „fern-2“ … tragen nur Scheiben; je Scheibe die Bahn mit den wenigsten
+    // Fern-Faden („fern“, er trägt die Krone; die Teilung hat ihren eigenen Faden, `_teilungAuftrag`), die übrigen „fern-2“ … tragen nur Scheiben; je Scheibe die Bahn mit den wenigsten
     // offenen Aufträgen. Bis hier rechnete der EINE Fern-Faden die 27 Scheiben nach einem Sprung nacheinander (~200 ms je Scheibe): der
     // Horizont hielt das erste Bild 5,5 s, bevor die Teilung begann (Radeon 9.12., Sprung 600 −650, 24 Kerne). → die Namen der Bahnen
     static fernRingBahnen() {

@@ -362,7 +362,11 @@ function nachricht(e) {
             const r = fernAuftrag(msg);
             self.postMessage(Object.assign({ type: "fern-result", requestId: msg.requestId }, r.antwort), r.transfer);
         } else if (msg.type === "fern-teilung") {
+            // die Uhr der Teilung (ankunft2 B1b): Ankunft und Ende im Faden auf der Uhr der Seite (`timeOrigin`) — der Wirt
+            // trennt Warten und Rechnen (`T.uhr`, der Halter des Horizonts)
+            const an = performance.timeOrigin + performance.now();
             const r = fernTeilung(msg);
+            r.antwort.uhr = [an, performance.timeOrigin + performance.now()];
             self.postMessage(
                 Object.assign({ type: "fern-teilung-result", requestId: msg.requestId }, r.antwort),
                 r.transfer
@@ -5361,6 +5365,16 @@ const flussAbdruckMemo = {
     mu: new Float64Array(32),
     bank: new Float64Array(32),
 };
+// der Stempel je Segment eines Kanals (`flussAbdruck`): je Anfrage eine neue Zahl, ein Segment mit ihr ist geurteilt — gemerkt je
+// Kanal (ein neuer Kanal, eine neue Liste); läuft die Zahl über, beginnt die Marke von vorn
+const KANAL_STEMPEL = new WeakMap();
+function kanalStempel(kanal) {
+    let S = KANAL_STEMPEL.get(kanal);
+    const n = (kanal.seg.length / KANAL_FELDER) | 0;
+    if (!S || S.marke.length < n) KANAL_STEMPEL.set(kanal, (S = { marke: new Uint32Array(n), n: 0 }));
+    if (++S.n > 0xfffffffe) (S.marke.fill(0), (S.n = 1));
+    return S;
+}
 function flussAbdruck(x, z, F) {
     const A = flussAbdruckMemo;
     const h = hydroFor(x, z);
@@ -5381,13 +5395,25 @@ function flussAbdruck(x, z, F) {
     const bi0 = Math.floor((x - h.originX) / bs);
     const bj0 = Math.floor((z - h.originZ) / bs);
     const nb = Math.ceil(F / 2 / bs);
+    // EIN SEGMENT, EIN URTEIL JE ABDRUCK (ankunft2 B1b): das Segment steht in jedem Bucket seiner Reichweite (gelaende-core
+    // `addSeg`: Kasten + Krone + Damm + Böschung), der Abdruck läuft (2·nb + 1)² Buckets — ohne Stempel urteilte er dasselbe
+    // Segment je Bucket neu (Fern-Ring nach dem Sprung 600 −650 an der OMEN: die Suche 3,8 s Faden von 14,3 s, die Farbe hielt den
+    // Horizont bis 4,6–7,8 s). Der Stempel je Segment (`kanalStempel`) urteilt es einmal: ein verworfenes fällt beim nächsten
+    // Bucket genauso (Abstand und Reichweite hängen nur an Punkt und Segment), ein genommenes stand schon in der Liste — die Menge
+    // ist dieselbe, die Leser nehmen das Maximum (byte-gleich). Band: Ericson 2005, Real-Time Collision Detection §7.7.1 — ein
+    // Objekt in mehreren Zellen eines Rasters wird je Anfrage mit einem Zeitstempel nur einmal geprüft.
+    const S = kanalStempel(kanal);
+    const stempel = S.n;
     for (let bj = bj0 - nb; bj <= bj0 + nb; bj++) {
         if (bj < 0 || bj >= bd) continue;
         for (let bi = bi0 - nb; bi <= bi0 + nb; bi++) {
             if (bi < 0 || bi >= bd) continue;
             const kb = bj * bd + bi;
             for (let q = kanal.ab[kb]; q < kanal.ab[kb + 1]; q++) {
-                const o = kanal.idx[q] * KANAL_FELDER;
+                const si = kanal.idx[q];
+                if (S.marke[si] === stempel) continue;
+                S.marke[si] = stempel;
+                const o = si * KANAL_FELDER;
                 const ax = kanal.seg[o];
                 const az = kanal.seg[o + 1];
                 const bx = kanal.seg[o + 2];
@@ -5408,13 +5434,6 @@ function flussAbdruck(x, z, F) {
                 const hw = hwA + (hwB - hwA) * t;
                 const kappa = Math.max(1e-3, (dA + (dB - dA) * t) / state.hydroGesetz.bankNeigung);
                 if (dist - F / 2 >= Math.max(Math.max(1, hw) + reich, hw + kappa + weite)) continue;
-                let schon = false;
-                for (let k = 0; k < A.n; k++)
-                    if (A.seg[k] === kanal.idx[q]) {
-                        schon = true;
-                        break;
-                    }
-                if (schon) continue;
                 if (A.n === A.dist.length)
                     for (const key of ["dist", "hw", "kappa", "sp", "mu", "bank"]) {
                         const neu = new Float64Array(A[key].length * 2);
@@ -5422,7 +5441,7 @@ function flussAbdruck(x, z, F) {
                         A[key] = neu;
                     }
                 const n = A.n++;
-                A.seg[n] = kanal.idx[q];
+                A.seg[n] = si;
                 A.dist[n] = dist;
                 A.hw[n] = hw;
                 A.kappa[n] = kappa;
@@ -6236,15 +6255,27 @@ function fernAuftrag(msg) {
         const fuss = { ax: msg.ax, az: msg.az, ht: 0, hr: 0 };
         const deck = msg.deckZoneRad;
         const kronen = new Map();
+        // DIE UHR DER SCHEIBE (ankunft2 B1b, der Halter des Horizonts): ms je Glied des Punkts — Boden · Krone · Nass und Fluss · Farbe
+        // und Dach — die Antwort trägt sie, der Wirt summiert sie je Ring (`fr._fadenMs`)
+        const uhr = new Float64Array(4);
+        let tu = performance.now();
+        const lap = (i) => {
+            const t = performance.now();
+            uhr[i] += t - tu;
+            tu = t;
+        };
         for (let k = 0; k < n; k++) {
             const x = p[k * 2];
             const z = p[k * 2 + 1];
+            tu = performance.now();
             let L = G.hoehe(state, x, z, false, aus);
             const s = fernSchuttVon(aus);
             const sh = fernSchutthang(aus);
             const zone = msg.zone[k] === 1;
+            lap(0);
             // die Krone der Füll-Edits in der Masche hebt das Gesetz; der Ring legt sie auch über Naht und Feld (`_fernRingY`)
             krone[k] = fernKrone(msg.ax, msg.az, msg.rad[k], msg.ang[k], msg.ht[k], msg.q[k], kronen);
+            lap(1);
             if (zone) {
                 const V = G.hoehe(state, x, z, true);
                 voll[k] = V;
@@ -6256,6 +6287,7 @@ function fernAuftrag(msg) {
             }
             law[k] = L = Math.max(L, krone[k]);
             schutt[k] = s;
+            lap(0);
             fernNass(x, z, L, wl, nass, spiegelTeile, k * TS);
             nassY[k] = nass.y;
             spiegel[k] = nass.spiegel;
@@ -6263,6 +6295,7 @@ function fernAuftrag(msg) {
             fuss.hr = msg.hr[k];
             flussC[k] = fernFlussDeckung(x, z, Math.max(fuss.ht, fuss.hr), fl);
             flussSp[k] = fl.spiegel;
+            lap(2);
             // die Farbe des Bodens trägt jeder Punkt, den eine Stunde der Gezeit freilegt (nur der immer nasse spart sie)
             if (!zone && nass.y < G.spiegelNiedrigst(spiegelTeile, k * TS, nass.y, wl)) continue;
             const f = fernRingTeile(x, z, L, fuss, sh, msg.memo | 0);
@@ -6285,8 +6318,10 @@ function fernAuftrag(msg) {
             const halb = Math.max(fuss.ht, fuss.hr);
             dach[k] = dd[0] * Math.min(1, Math.max(0, waldOrt(x, z) / halb - 1));
             if (!zone && dd[1] < dachTol[0]) dachTol[0] = dd[1];
+            lap(3);
         }
         const antwort = {
+            uhr,
             law,
             voll,
             schutt,

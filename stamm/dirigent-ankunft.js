@@ -1182,7 +1182,10 @@ class AnazhRealm_dirigent_ankunft {
         const G = fr._bodenGanz || {};
         const g = fr.teilung.geteilt;
         const ganz = G[rundum ? "rundum" : "blick"];
-        return `Teilung der Schale 0 (gelaende-fern _fernRingTeilung: Maske ${fr.maske.ver | 0} · geteilt ${g ? g[0] : "nie"}${g && g[1] !== (fr.xzGen | 0) ? " (andere Lage)" : ""} · Boden des Bilds ganz ${ganz == null ? "nicht" : `bei ${ganz}`}${fr.teilung.flug ? " · im Flug" : ""})`; // prettier-ignore
+        const T = fr.teilung;
+        const U = fr._fadenMs;
+        const s = (t) => (t != null ? ((performance.now() - t) / 1000).toFixed(1) : "?");
+        return `Teilung der Schale 0 (gelaende-fern _fernRingTeilung: Maske ${fr.maske.ver | 0} · geteilt ${g ? g[0] : "nie"}${g && g[1] !== (fr.xzGen | 0) ? " (andere Lage)" : ""} · Boden des Bilds ganz ${ganz == null ? "nicht" : `bei ${ganz}`}${T.flug ? ` · im Flug seit ${s(T.flugT0)} s an ${T.bahn} hinter ${T.vorIhr | 0}` : ""}${T.uhr ? ` · die letzte wartete ${Math.round(T.uhr[0])} ms, rechnete ${Math.round(T.uhr[1])}, zurück ${Math.round(T.uhr[2])}` : ""} · Ring ganz seit ${s(fr._bereitT)} s, gewachsen in ${fr._bereitT && fr._bestelltT ? ((fr._bereitT - fr._bestelltT) / 1000).toFixed(1) : "?"} s (die letzte Antwort des Fadens nach ${fr._alleDaT && fr._bestelltT ? ((fr._alleDaT - fr._bestelltT) / 1000).toFixed(1) : "?"} s; ${U ? `Faden ms Boden ${Math.round(U[0])} · Krone ${Math.round(U[1])} · Nass+Fluss ${Math.round(U[2])} · Farbe+Dach ${Math.round(U[3])} in ${U[4]} Scheiben` : "Faden ms ?"}) · Runde ${T.runden | 0})`; // prettier-ignore
     }
 
     // DIE TERME DES ERSTEN WELTBILDS (K60): je Leser des ersten Frames EIN Term mit Namen aus der Liste `WELTBILD_TERME` und
@@ -1244,10 +1247,19 @@ class AnazhRealm_dirigent_ankunft {
             const fr = st.fernRing;
             const fp = st.feldPass;
             if (!fr || !fr.ready)
-                luecke("horizont", [
-                    "ankunft.horizont-waechst",
-                    { pct: fr && fr.totalVerts ? Math.floor((100 * fr.cursor) / fr.totalVerts) : 0 },
-                ]);
+                luecke(
+                    "horizont",
+                    [
+                        "ankunft.horizont-waechst",
+                        { pct: fr && fr.totalVerts ? Math.floor((100 * fr.cursor) / fr.totalVerts) : 0 },
+                    ],
+                    false,
+                    1,
+                    undefined,
+                    fr
+                        ? `Ring wächst (gelaende-fern _fernRingRefresh: seit ${((performance.now() - (fr._bestelltT || 0)) / 1000).toFixed(1)} s · Cursor ${fr.cursor} von ${fr.totalVerts} · bestellt ${fr.auftrag | 0} · im Flug ${fr.flug | 0} · hängen ${fr.einhaengen.length})` // prettier-ignore
+                        : "kein Ring"
+                );
             // die Teilung der Schale 0 im Fern-Faden (`_fernRingTeilung`, w14-ankunft-weg): bis sie den Boden des Bilds trägt,
             // zeichnete der Ring frei über dem Gebauten (`_horizontOffen`)
             else if (this._horizontOffen(fr, boden, rundum))
@@ -2004,7 +2016,26 @@ AnazhRealm._vorhangSelbsttest = function () {
     const halb = AnazhRealm._vorhangUrteil(["wald 4"], V.deckelS, V.deckelS);
     if (!halb.faellt || !/ERSTES BILD HALB/.test(halb.halb || "")) bruch.push("vorhangUrteil: der Deckel mit offenem Wald weckt den Nerv nicht"); // prettier-ignore
     if (!AnazhRealm._vorhangUrteil(["boden 1"], NaN, V.deckelS).faellt) bruch.push("vorhangUrteil: eine Uhr ohne Zahl hält den Vorhang für immer"); // prettier-ignore
+    if (!AnazhRealm._horizontWaechstZuLang(0, 10500, V.deckelS)) bruch.push("horizontWaechstZuLang: ein Ring, der 10,5 s wuchs, weckt den Nerv nicht"); // prettier-ignore
+    if (AnazhRealm._horizontWaechstZuLang(0, 4900, V.deckelS) || AnazhRealm._horizontWaechstZuLang(null, 4900, V.deckelS)) bruch.push("horizontWaechstZuLang: ein Ring in der Frist (oder ohne Uhr) feuert"); // prettier-ignore
+    const W = AnazhRealm.TEILUNG_WARTEN_MS;
+    if (!AnazhRealm._teilungWartetZuLang([1600, 4, 1], W)) bruch.push("teilungWartetZuLang: eine Teilung, die 1,6 s vor ihrem Faden wartete, weckt den Nerv nicht"); // prettier-ignore
+    if (AnazhRealm._teilungWartetZuLang([3, 900, 1], W) || AnazhRealm._teilungWartetZuLang(null, W)) bruch.push("teilungWartetZuLang: eine Teilung, die rechnete statt wartete (oder ohne Uhr), feuert"); // prettier-ignore
     return bruch;
+};
+// DER NERV „TEILUNG WARTET“ (ankunft2 B1b, die Ratsche des Teilungs-Fadens `_teilungAuftrag`): in seinem Faden wartet nichts vor
+// der Teilung der Schale 0 — wartete sie länger als die Grenze des Flusses (Nielsen 1993: 1 s), kam ein anderer Auftrag hinein.
+// Vor dem Schnitt stand sie auf einer Ring-Bahn: OMEN Sprung 600 −650, der Horizont hielt 5,5 s. `uhr` = [Warten, Rechnen, zurück] ms.
+AnazhRealm.TEILUNG_WARTEN_MS = 1000;
+AnazhRealm._teilungWartetZuLang = function (uhr, schwelleMs) {
+    return !!uhr && uhr[0] > schwelleMs;
+};
+// DER NERV „HORIZONT WÄCHST LÄNGER ALS DER VORHANG“ (ankunft2 B1b, die Ratsche der Uhr der Scheibe): wuchs der Fern-Ring von seiner
+// Bestellung bis ganz länger als der Deckel des Vorhangs (ANKUNFT_VORHANG.deckelS — so lange hält höchstens ein Sprung sein Bild),
+// hält der Horizont das erste Bild über den Vorhang hinaus; der Satz nennt die Faden-Zeit je Glied des Punkts. O(1) je Ring.
+// Gemessen an der OMEN (Sprung 600 −650): 4,7–9,8 s gewachsen, die Farbe trug 93 % der Faden-Zeit.
+AnazhRealm._horizontWaechstZuLang = function (bestelltT, bereitT, deckelS) {
+    return Number.isFinite(bestelltT) && Number.isFinite(bereitT) && (bereitT - bestelltT) / 1000 > deckelS;
 };
 AnazhRealm.RUNDBLICK_BILDER = 120;
 // Der Takt der Stufen-Wahl in der Ankunft (`_tickArchitectureLOD`, `_tickScatterLod`, vor dem Weltbild): Wechsel der Bauten,

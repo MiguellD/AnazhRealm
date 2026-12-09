@@ -3546,7 +3546,7 @@ class AnazhRealm_studio_bruecke {
         // bleiben). Bis hier hing der stehende Ring die Antworten des alten Fadens neben denen des neuen ein: ein Teil, den nur der
         // neue trägt (`schnee`), fehlte („reading 'subarray'“ im Bauer „horizont“, die Ankunft an :4496 schloss 14:55–15:02 nicht)
         if (this.state.fernRing) this._fernRingNeuBestellen(this.state.fernRing);
-        for (const k of ["_planetFadenStand", "_gauFadenStand"]) {
+        for (const k of ["_planetFadenStand", "_gauFadenStand", "_teilungFadenStand"]) {
             const f = this[k];
             if (!f) continue;
             this[k] = null;
@@ -3691,6 +3691,7 @@ class AnazhRealm_studio_bruecke {
             "gau",
             this._gauFadenStand && this._gauFadenStand.pending
         );
+        dazu(this._teilungFadenStand && this._teilungFadenStand.worker, "teilung", this._teilungFadenStand && this._teilungFadenStand.pending); // prettier-ignore
         return je;
     }
     _fadenQuittRegister() {

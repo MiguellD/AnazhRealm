@@ -445,6 +445,7 @@ class AnazhRealm_vegetation_streu {
             _px: playerPos ? playerPos.x : 0,
             _pz: playerPos ? playerPos.z : 0,
             _weiter: 0,
+            _takt0: this._streuTakt | 0, // der Takt der Streu bei ihrem ersten Ruf (der Halter zählt, wie viele sie seither sah)
             _t0: performance.now(), // ihr erster Ruf (der Halter der offenen Scheibe nennt ihr Alter, `_streuScheibeStand`)
         };
         // DER VORHANG BAUT IM FADEN (ankunft2 9.12., B1): der Scheiben-Modus gilt unter JEDER Frist, auch der unendlichen des
@@ -1745,7 +1746,7 @@ class AnazhRealm_vegetation_streu {
         const jetzt = performance.now();
         const s = (t) => ((jetzt - t) / 1000).toFixed(1);
         const f = reg._frist;
-        const alt = `${reg._t0 != null ? `, Region ${s(reg._t0)} s alt` : ""}, ${reg._scheiben | 0} Scheiben, Frist ${f == null ? "keine" : Number.isFinite(f) ? `${f.toFixed(1)} ms` : "∞"}`; // prettier-ignore
+        const alt = `${reg._t0 != null ? `, Region ${s(reg._t0)} s alt` : ""}, ${reg._scheiben | 0} Scheiben in ${(this._streuTakt | 0) - (reg._takt0 | 0)} Takten der Streu, Frist ${f == null ? "keine" : Number.isFinite(f) ? `${f.toFixed(1)} ms` : "∞"}`; // prettier-ignore
         if (!C.darts) return C.flug ? `Würfe im Faden seit ${s(C.flugT0)} s${alt}` : `Auftrag wartet auf Hydro${alt}`;
         const li = C.layerIdx | 0;
         const S = reg._schicht[li];

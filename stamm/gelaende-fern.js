@@ -993,6 +993,7 @@ class AnazhRealm_gelaende_fern {
             // die Fläche des FELDES am Rand der Naht (`_fernRingFeldY`): NaN = noch nicht gemessen
             feldY: new Float32Array(off).fill(NaN),
             cursor: 0, // der budgetierte Höhen-Refresh beginnt am Vertex 0
+            _bestelltT: performance.now(), // seit wann er wächst (der Halter des Horizonts, `_horizontHalter`)
             totalVerts: off,
             // DAS GESETZ JE PUNKT AUS DEM FERN-FADEN (B2, `_fernRingEinhaengen`): die Höhe (in der Bau-Zone deck-gemischt), der
             // Schutt, Fläche und Spiegel des Bodens, der Fluss der Masche (Anteil, Spiegel) und die acht Teile der Farbe
@@ -2276,7 +2277,7 @@ class AnazhRealm_gelaende_fern {
         const T = fr.teilung;
         const M = fr.maske;
         const schluessel = `${M.ver | 0}|${fr.xzGen | 0}`;
-        if (!fr.ready || T.flug || T.schluessel === schluessel || !this._nebenFaden("fern")) return;
+        if (!fr.ready || T.flug || T.schluessel === schluessel) return;
         T.schluessel = schluessel;
         const stand = [M.ver | 0, fr.xzGen | 0]; // der Stand, den diese Teilung urteilt (`T.geteilt`, die Ankunft `_horizontOffen`)
         // DER TAKT KOSTET, WAS IHN BETRIFFT (K51-4, Lehre 25): regte sich nur die Maske (die Lage der Schale steht), urteilt die
@@ -2300,15 +2301,25 @@ class AnazhRealm_gelaende_fern {
             alt,
         };
         T.flug = true;
-        // (die Teilung trägt alles, was sie urteilt, im Auftrag — sie geht an die freieste Ring-Bahn, nie hinter die Rodung der Streu,
-        // die den Fern-Faden nach dem Sprung 600 −650 9,8 s hielt)
-        this._nebenAuftrag(
-            this._fernRingBahn(),
-            auftrag,
-            [daten.buffer, P.buffer, I.buffer].concat(alt ? [alt.klasse.buffer] : [])
-        ).then(
+        // (die Teilung trägt alles, was sie urteilt, im Auftrag — sie geht an den Teilungs-Faden (`_teilungAuftrag`), in dem nichts
+        // anderes wartet: auf der freiesten Ring-Bahn wartete sie hinter dem ungezählten Stand der Bahn, nach dem Sprung 600 −650 an
+        // der OMEN bis der Boden des Bilds ganz war und dann im Flug, der Horizont hielt 5,5 s)
+        const fb = this._teilungFadenStand;
+        [T.flugT0, T.bahn, T.vorIhr, T.runden] = [
+            performance.now(),
+            "teilung",
+            fb ? fb.pending.size : 0,
+            (T.runden | 0) + 1,
+        ];
+        this._teilungAuftrag(auftrag, [daten.buffer, P.buffer, I.buffer].concat(alt ? [alt.klasse.buffer] : [])).then(
             (a) => {
                 T.flug = false;
+                // die Uhr der Teilung (der Halter): Warten vor dem Faden · Rechnen in ihm · der Weg zurück, je in ms
+                const zu = performance.timeOrigin + performance.now();
+                const ab = performance.timeOrigin + T.flugT0;
+                T.uhr = a.uhr ? [a.uhr[0] - ab, a.uhr[1] - a.uhr[0], zu - a.uhr[1]] : null;
+                if (AnazhRealm._teilungWartetZuLang(T.uhr, AnazhRealm.TEILUNG_WARTEN_MS))
+                    this._bruchMelden(`TEILUNG WARTET: die Teilung der Schale 0 wartete ${Math.round(T.uhr[0])} ms vor ihrem Faden (Schwelle ${AnazhRealm.TEILUNG_WARTEN_MS} ms), rechnete ${Math.round(T.uhr[1])} ms — in den Teilungs-Faden kam ein anderer Auftrag (Täter: stamm/gelaende-chunks.js _teilungAuftrag)`); // prettier-ignore
                 if (this.state.fernRing !== fr) return; // der Ring fiel (Neubau): seine Teilung mit ihm
                 T.sMax = a.sMax;
                 T.geteilt = stand; // die Schale 0 trägt eine Teilung zu Maske und Lage dieses Stands
@@ -2332,7 +2343,7 @@ class AnazhRealm_gelaende_fern {
             (e) => {
                 T.flug = false;
                 this._bruchMelden(
-                    `HORIZONT: der Fern-Faden teilte die Schale 0 nicht — ${e && e.message ? e.message : e}`,
+                    `HORIZONT: der Teilungs-Faden teilte die Schale 0 nicht — ${e && e.message ? e.message : e}`,
                     e
                 );
             }
@@ -2974,6 +2985,7 @@ class AnazhRealm_gelaende_fern {
     _fernRingRefresh() {
         const fr = this.state.fernRing;
         if (!fr) return 0;
+        if (!fr.ready) this._teilungFaden(); // der Teilungs-Faden wird geboren, während der Ring wächst (`_teilungAuftrag`)
         const done = this._fernRingEinhaengen(fr);
         if (fr.cursor >= fr.totalVerts) {
             fr.stehtGanz = true;
@@ -3010,6 +3022,12 @@ class AnazhRealm_gelaende_fern {
                     if (this.state.fernRing !== fr || (fr.gen | 0) !== gen) return; // überholt (Re-Anker/Dispose)
                     fr.flug--;
                     fr.einhaengen.push({ von, antwort });
+                    // die Uhr der Scheibe (voxel-worker `fernAuftrag`): ms je Glied des Punkts, je Ring summiert — der Halter des
+                    // Horizonts nennt sie (`_horizontHalter`), der Nerv liest sie, wenn der Ring ganz steht
+                    const U = fr._fadenMs || (fr._fadenMs = [0, 0, 0, 0, 0]);
+                    for (let i = 0; i < 4; i++) U[i] += antwort.uhr[i];
+                    U[4]++;
+                    if (!fr.flug && fr.auftrag >= fr.totalVerts) fr._alleDaT = performance.now(); // die letzte Antwort (der Halter)
                 })
                 .catch((e) => {
                     if (this.state.fernRing === fr && (fr.gen | 0) === gen) fr.flug--;
@@ -3148,6 +3166,7 @@ class AnazhRealm_gelaende_fern {
     // Punkt, das Band `eisSchnee` der Welt, schnee4) — bis heil-horizont setzte der Schnee-Takt die Bestellung zurück, bis
     // fall-waechter-zeit bestellte er hier den ganzen Ring neu, bis schnee4 die Punkte in ihrem Band (`_fernRingSchnee`).
     _fernRingNeuBestellen(fr) {
+        [fr._bestelltT, fr._alleDaT, fr._fadenMs] = [performance.now(), null, null];
         fr.cursor = 0;
         fr.auftrag = 0;
         fr.flug = 0;
@@ -3228,6 +3247,11 @@ class AnazhRealm_gelaende_fern {
         fr.refreshed += done;
         if (!fr.ready && fr.cursor >= fr.totalVerts) {
             fr.ready = true;
+            fr._bereitT = performance.now(); // seit wann er ganz steht (der Halter des Horizonts, `_horizontHalter`)
+            if (AnazhRealm._horizontWaechstZuLang(fr._bestelltT, fr._bereitT, AnazhRealm.ANKUNFT_VORHANG.deckelS)) {
+                const U = fr._fadenMs || [0, 0, 0, 0, 0];
+                this._bruchMelden(`HORIZONT WÄCHST LÄNGER ALS DER VORHANG: ${((fr._bereitT - fr._bestelltT) / 1000).toFixed(1)} s über ${AnazhRealm.ANKUNFT_VORHANG.deckelS} s, Faden ms Boden ${Math.round(U[0])} · Krone ${Math.round(U[1])} · Nass+Fluss ${Math.round(U[2])} · Farbe+Dach ${Math.round(U[3])} in ${U[4]} Scheiben (Täter: voxel-worker.js fernAuftrag)`); // prettier-ignore
+            }
             // der Ring steht: er nimmt seinen Raum (die Ecken sind Welt-Koordinaten) und zeichnet als Bürger
             for (const m of fr.meshes) {
                 delete m.__vorbauGast;
