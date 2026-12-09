@@ -488,8 +488,8 @@ const STROM_TAUSCH_FRISCH_MS = 15e3;
 const STROM_WACHE_INSTALL = ({ quelle, bindung = STROM_BINDUNG }) => `(${stromWacheSeite})(${JSON.stringify({ v: STROM_BAND.v, quelle, bindung })}, ${stromSchritt}, ${JSON.stringify(STROM_BAND)});`; // prettier-ignore
 
 // DIE ZEILE AN DEN MENSCHEN (rein): die gestoßene Zeile der Seite + wer zuletzt tauschte → der Text des Worts und seine Adressen
-// (`tausch` = { autor, was, um } oder null; `geraet` der Name dieses Geräts)
-function stromWort(zeile, { ort, tausch, geraet, jetzt }) {
+// (`tausch` = { autor, was, um } oder null; `halter` der Halter des Orts — am Studio sein Macher, an der Welt keiner)
+function stromWort(zeile, { ort, tausch, halter = null, jetzt }) {
     // ein Tausch älter als STROM_TAUSCH_FRISCH_MS ist nicht der Täter (die Seite stieß aus sich selbst, beim Namen ohne Tauschenden)
     const t = tausch && tausch.autor && Number.isFinite(tausch.um) && jetzt - tausch.um <= STROM_TAUSCH_FRISCH_MS ? tausch : null;
     // DER PREIS DES TAUSCHS GEHÖRT DEM TAUSCHENDEN (Koordinator 7.12.: „werkbank ms je Bild 0,3 → 18–20 nach einem Tausch sind der
@@ -500,7 +500,11 @@ function stromWort(zeile, { ort, tausch, geraet, jetzt }) {
     const teile = String(zeile).split(" · seit ")[0].split(" · ");
     if (t && teile.length && teile.every((x) => /^werkbank ms je Bild /.test(x))) return { text: `STROM ${ort} · ${String(zeile).slice(0, 400)} · während des Tauschs von ${t.autor} vor ${Math.max(0, Math.round((jetzt - t.um) / 1000))} s`, an: [], still: "nur das Buch werkbank sprang: der Akt des Lesers selbst, kein Preis eines Buchs" }; // prettier-ignore
     const wer = t ? ` · nach dem Tausch von ${t.autor}${t.was ? ` (${String(t.was).slice(0, 120)})` : ""} vor ${Math.max(0, Math.round((jetzt - t.um) / 1000))} s` : ` · ohne Tausch (keiner in den letzten ${STROM_TAUSCH_FRISCH_MS / 1000} s)`; // prettier-ignore
-    return { text: `STROM ${ort} · ${String(zeile).slice(0, 400)}${wer}`, an: [...(t ? [t.autor] : []), `koordinator@${geraet}`] };
+    // (platz8, A15) STROM GEHT AN DEN, DER TAUSCHTE, NIE AN DEN KOORDINATOR (DENKWEISE „Der Koordinator“ 2; 9.12.: 210 STROM-Worte in einer
+    // Stunde an den Koordinator der Radeon, 80 % ohne Tausch): ohne Tausch hat die Zeile keinen Täter — sie steht im Log der Tür, die
+    // Scheibe der Wache spricht zum Halter des Buchs (`scheibeRiss`), ein totes Bild der Nerv des Bilds (`bildLebt`, ROT WELT)
+    if (!t && !halter) return { text: `STROM ${ort} · ${String(zeile).slice(0, 400)}${wer}`, an: [], still: "ohne Tausch kein Täter — die Zeile steht im Log, die Scheibe der Wache spricht zum Halter des Buchs" }; // prettier-ignore
+    return { text: `STROM ${ort} · ${String(zeile).slice(0, 400)}${wer}`, an: [t ? t.autor : halter] };
 }
 
 function stromWacheSelbsttest() {
@@ -598,16 +602,17 @@ function stromWacheSelbsttest() {
         } catch (e) {
             f.push(`der Code ${fn.name} lässt sich nicht lesen: ${e.message}`);
         }
-    // die Zeile an den Menschen: an den Tauschenden UND den Koordinator; ohne Tausch nur an ihn
-    const w = stromWort("Aufrufe 150 → 95", { ort: ":4496 welt", tausch: { autor: "bewohner29", was: "tausch stamm/x.js", um: 1000 }, geraet: "G", jetzt: 13000 }); // prettier-ignore
-    if (w.an.join() !== "bewohner29,koordinator@G" || !/nach dem Tausch von bewohner29 .* vor 12 s$/.test(w.text)) f.push(`stromWort: ${JSON.stringify(w)}`);
-    if (stromWort("x", { ort: "o", tausch: null, geraet: "G", jetzt: 0 }).an.join() !== "koordinator@G") f.push("stromWort ohne Tausch: nur an den Koordinator");
-    if (stromWort("x", { ort: "o", tausch: { autor: "alt1", um: 0 }, geraet: "G", jetzt: 16e3 }).an.join() !== "koordinator@G") f.push("stromWort: ein Tausch vor 16 s ist nicht der Täter (Fenster Sekunden, Koordinator 14:05)");
+    // die Zeile an den Menschen (platz8, A15): an den Tauschenden allein, nie an den Koordinator; ohne Tausch an niemanden (still, mit Grund)
+    const w = stromWort("Aufrufe 150 → 95", { ort: ":4496 welt", tausch: { autor: "bewohner29", was: "tausch stamm/x.js", um: 1000 }, jetzt: 13000 }); // prettier-ignore
+    if (w.an.join() !== "bewohner29" || !/nach dem Tausch von bewohner29 .* vor 12 s$/.test(w.text)) f.push(`stromWort: ${JSON.stringify(w)}`);
+    const ohne = stromWort("x", { ort: "o", tausch: null, jetzt: 0 });
+    if (ohne.an.length || !ohne.still) f.push(`stromWort ohne Tausch: an ${ohne.an.join() || "niemanden, aber ohne Grund"} (Soll: niemand, still)`);
+    if (stromWort("x", { ort: "o", tausch: { autor: "alt1", um: 0 }, jetzt: 16e3 }).an.length) f.push("stromWort: ein Tausch vor 16 s ist nicht der Täter (Fenster Sekunden, Koordinator 14:05)");
     // nur das Buch der Werkbank sprang im Fenster eines Tauschs: der Akt des Lesers, kein Wort (werk26); springt daneben ein anderes, an
-    // den Tauschenden und den Koordinator
-    const wp = stromWort("werkbank ms je Bild 0,3 → 19,2 (+6300 %) ±0,1 · seit 3 s · zugleich: nichts sonst", { ort: "o", tausch: { autor: "bewohner30", was: "tausch stamm/x.js", um: 1000 }, geraet: "G", jetzt: 4000 }); // prettier-ignore
+    // den Tauschenden
+    const wp = stromWort("werkbank ms je Bild 0,3 → 19,2 (+6300 %) ±0,1 · seit 3 s · zugleich: nichts sonst", { ort: "o", tausch: { autor: "bewohner30", was: "tausch stamm/x.js", um: 1000 }, jetzt: 4000 }); // prettier-ignore
     if (wp.an.length || !wp.still) f.push(`stromWort: der Akt des Lesers weckt ${wp.an.join() || "niemanden, aber ohne Grund"}`);
-    if (stromWort("werkbank ms je Bild 0,3 → 19,2 · Aufrufe 150 → 95 · seit 3 s", { ort: "o", tausch: { autor: "b", um: 1000 }, geraet: "G", jetzt: 4000 }).an.join() !== "b,koordinator@G") f.push("stromWort: ein Sprung neben dem Preis des Tauschs erreicht den Koordinator nicht"); // prettier-ignore
+    if (stromWort("werkbank ms je Bild 0,3 → 19,2 · Aufrufe 150 → 95 · seit 3 s", { ort: "o", tausch: { autor: "b", um: 1000 }, jetzt: 4000 }).an.join() !== "b") f.push("stromWort: ein Sprung neben dem Preis des Tauschs erreicht den Tauschenden nicht"); // prettier-ignore
     // DIE BILDRATE IST state.fps (die Quelle von `/akt`): springen nur die Rufe von render() (ein Tausch ändert die Passe je Bild), schweigt sie;
     // fällt fps, spricht sie mit der Zahl von fps
     const rf = reihe(200, (i, rnd) => ({ ...rauschen(i, rnd), fps: 45 + rnd(), bilderJeTakt: i >= 100 ? 230 : 45 }));

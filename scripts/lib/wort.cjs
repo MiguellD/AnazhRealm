@@ -30,10 +30,48 @@ function wortSieben(w) {
     const text = T(w.text, WORT.textMax);
     const um = Number(w.um);
     if (!id || !text || !Number.isFinite(um)) return null;
-    const an = (Array.isArray(w.an) ? w.an : [w.an]).map((x) => T(x, 100)).filter(Boolean).slice(0, 8);
-    const datei = T(w.datei, 160);
+    const von = T(w.von, 40) || "?";
     const fall = typeof w.fall === "string" && FALL.form.test(w.fall) ? w.fall : null;
-    return { id, von: T(w.von, 40) || "?", geraet: T(w.geraet, 40) || "?", an: an.length ? an : ["alle"], text, um, ...(w.gesetz === true ? { gesetz: true } : {}), ...(w.stoss === true ? { stoss: true } : {}), ...(datei ? { datei } : {}), ...(fall ? { fall } : {}) }; // prettier-ignore
+    const roh = (Array.isArray(w.an) ? w.an : [w.an]).map((x) => T(x, 100)).filter(Boolean).slice(0, 8);
+    // (platz8, A15) DAS OHR: die Adresse eines Koordinators trägt nur ein Wort seiner Klassen (`koordKlasse`); war er der einzige
+    // Empfänger, wird das Wort nicht geboren — an jedem Gerät, für jeden Erzeuger, auch für ein Wort aus altem Code im Raum
+    const an = koordKlasse({ id, von, text, um, fall }) ? roh : roh.filter((a) => !KOORD_ADRESSE.test(a));
+    if (roh.length && !an.length) return null;
+    const datei = T(w.datei, 160);
+    return { id, von, geraet: T(w.geraet, 40) || "?", an: an.length ? an : ["alle"], text, um, ...(w.gesetz === true ? { gesetz: true } : {}), ...(w.stoss === true ? { stoss: true } : {}), ...(datei ? { datei } : {}), ...(fall ? { fall } : {}) }; // prettier-ignore
+}
+// ═══ DAS OHR DES KOORDINATORS (platz8 9.12., Schlange A15; DENKWEISE „Der Koordinator“ 2: „der Stoß ist der Push-Kanal, keine Schleife“ —
+// am 9.12. 13:17 trug `wort --warte` 63 Worte, ≈ 55 davon STROM ohne Tausch und ohne Täter; das Protokoll der Radeon zählte 13:30 in der
+// letzten Stunde 210 STROM-Worte an den Koordinator, das Fenster der Faltung (WORT.max = 120) reichte nur 25 min zurück, und der
+// Koordinator hörte über eine Hand-Schleife mit eigener Liste gehörter Kennungen, zwischen zwei Starts 47 min taub) ═══ EINE Funktion sagt,
+// welche Worte ein Koordinator hört: Tor 1 (die Zwischenpräsentation beim Eintritt ins Bauen nach E) · Tor 2 (Abschluss, VERWORFEN,
+// ZERLEGEN) · das Wort eines Machers, eines Koordinators oder des Schöpfers · rot WELT und hängende Ankunft beider Türen (ROT WELT …,
+// die Welt KREIST, ein fernes Gerät offline oder taub) · ein Platz in Rente ohne Nachfolger (RENTE …, ein Gerät unter Deckel). Alles
+// andere — STROM, Grok, VERWAIST, SCHEIBE, ERDBAU, GEHEILT, die Präsentation einer zweiten Runde — geht an seinen Täter oder an niemanden.
+// Der Schlüssel macht EINMAL: dieselbe Präsentation desselben Machers zur selben Zeit (drei Wächter-Generationen legten am 9.12. 10:49:34
+// drei Worte „platz1 → R“) hört er einmal. Band: EEMUA 191 / ANSI/ISA-18.2-2016 / IEC 62682 (höchstens 12 Alarme je Stunde je Bediener,
+// Ziel 1–2 je 10 min; Flut = mehr als 10 neue in 10 min); Beyer et al. 2016 (Google SRE Kap. 6: jeder Ruf verlangt eine Handlung)
+const KOORD = Object.freeze({ flutN: 10, flutMs: 10 * 60e3, klassen: Object.freeze(["tor1", "tor2", "wort", "welt", "rente"]) });
+const KOORD_ADRESSE = /^koordinator(@.*)?$/i;
+// die Stimmen der Maschine (kein Mensch, kein Macher): sie sprechen nur mit einer Klasse ihres Texts zum Koordinator
+const MASCHINE = new Set(["strom", "tuer", "andon", "grok", "schloss", "halter", "folge", "buch", "nachreicher", "studio", "unbenannt", "rauch", "verwaist", "treppe", "wache", "werkbank", "?"]); // prettier-ignore
+// (rein) ein Wort ({ id, von, text, um, fall }) → { klasse, schluessel } | null
+function koordKlasse(w) {
+    const v = String((w && w.von) || "");
+    const t = String((w && w.text) || "");
+    const k = (klasse, schluessel) => ({ klasse, schluessel });
+    if (/\d$/.test(v) || v === "schoepfer" || (/^[a-z]+$/.test(v) && !MASCHINE.has(v))) return k("wort", w.id);
+    if (v !== "andon" && v !== "tuer") return null;
+    let m = /^ZWISCHENPRÄSENTATION (\S+) → (R|K|A\?) \(([A-Z?]*)\)/.exec(t);
+    // Tor 1 ist der Eintritt ins Bauen unmittelbar nach E (der Verlauf endet „E“ oder „E“ + Buchstabe: IPER → R, IPEK → K); eine spätere
+    // Runde oder ein Wieder-Eintritt nach A (IPERK → R, IPERKA → R, IPERKA → K) ist kein Tor — sein Tor hörte er schon
+    if (m) return m[3].endsWith("E") || m[3].endsWith(`E${m[2]}`) ? k("tor1", `tor1·${m[1]}·${w.um}`) : null;
+    if ((m = /^ABSCHLUSSPRÄSENTATION (\S+)/.exec(t))) return k("tor2", `tor2·${m[1]}·${w.um}`);
+    if ((m = /^(VERWORFEN|ZERLEG\S*) (\S+)/.exec(t))) return k("tor2", `${m[1]}·${m[2]}·${w.um}`);
+    if ((m = /^RENTE (\S+)/.exec(t))) return k("rente", w.fall || `rente·${m[1]}·${w.um}`);
+    if ((m = /^GERÄT (\S+) ROT — (offline|unter Deckel|taub)/.exec(t))) return k(m[2] === "unter Deckel" ? "rente" : "welt", w.fall || `geraet·${m[1]}·${m[2]}·${w.um}`); // prettier-ignore
+    if (/^ROT WELT :\d+ — /.test(t) || /^WELT :\d+ — \S+(?: \S+)? KREIST/.test(t)) return k("welt", w.fall || w.id);
+    return null;
 }
 // ═══ DER BRUCH IST EIN EREIGNIS MIT TÄTER, ZEIT UND KLASSE (bruch1 9.12.; Schlange A11: „Gemeldet wird einmal je Fall, nie alle paar Minuten
 // neu“ — die Nacht 9.12. 01:33–01:54 sprach die Wache „VERWAIST WELT :4496 — 15 fremde Blobs“ fünfmal neu: der Fall stand nur als „(Fall …)“
@@ -255,6 +293,8 @@ function wortVertritt(F, jetzt = Date.now()) {
 }
 function wortAnMich(w, ich) {
     if (w.von === ich.autor && w.geraet === ich.geraet) return false;
+    // (platz8, A15) ein Koordinator hört nur seine Klassen — auch, was an „alle“, an sein Gerät oder an seinen Namen ging
+    if (istKoordinator(ich) && !koordKlasse(w)) return false;
     const vertritt = istMeisterGeraet(ich.geraet) && ich.vertritt ? ich.vertritt : new Set();
     const koord = istKoordinator(ich) && w.an.some((a) => koordGeraet(a) === String(ich.geraet).toLowerCase() || vertritt.has(koordGeraet(a))); // prettier-ignore
     if (koord) return true;
@@ -275,10 +315,74 @@ function wortErbe(w, ich) {
 }
 // die ungelesenen Worte an mich, älteste zuerst
 function wortFuer(F, ich, jetzt = Date.now()) {
+    return wortFuerDoppel(F, ich, jetzt).neu;
+}
+// (platz8, A15) EINMAL je Hörer: ein Koordinator hört je Schlüssel (`koordKlasse`) das älteste Wort; ein späteres mit demselben Schlüssel,
+// oder eines, dessen Schlüssel er schon quittierte, ist `doppel` — der Leser quittiert es still mit (sonst zählte es `wortTaub`)
+function wortFuerDoppel(F, ich, jetzt = Date.now()) {
     const k = wer(ich.autor, ich.geraet);
     // der Koordinator des Meisters hört die Geräte ohne Sitzung mit (schloss1, `wortVertritt`)
     const mit = istMeisterGeraet(ich.geraet) && istKoordinator(ich) ? { ...ich, vertritt: wortVertritt(F, jetzt) } : ich;
-    return [...F.worte.values()].filter((w) => wortAnMich(w, mit) && !(F.gelesen.get(w.id) || new Map()).has(k)).sort((a, b) => a.um - b.um); // prettier-ignore
+    const gelesen = (w) => (F.gelesen.get(w.id) || new Map()).has(k);
+    const an = [...F.worte.values()].filter((w) => wortAnMich(w, mit)).sort((a, b) => a.um - b.um);
+    if (!istKoordinator(ich)) return { neu: an.filter((w) => !gelesen(w)), doppel: [] };
+    const schl = (w) => koordKlasse(w).schluessel;
+    const gehoert = new Set(an.filter(gelesen).map(schl));
+    const neu = [];
+    const doppel = [];
+    for (const w of an.filter((x) => !gelesen(x))) (gehoert.has(schl(w)) ? doppel : neu).push(w), gehoert.add(schl(w));
+    return { neu, doppel };
+}
+// DIE ZEILE DES OHRS (platz8, A15; `werkbank.cjs wort` am Koordinator): dasselbe Protokoll, dieselbe Stunde, zwei Gesetze — was an seine
+// Adresse ging (das Gesetz bis 9.12.: wer adressiert, weckt) ↔ was er hört (`koordKlasse`, je Schlüssel einmal), dazu das Fenster der
+// Faltung (wie weit sie zurückreicht). (liest das Protokoll) → { adressiert, ausser, gehoert, doppelt, je, fensterMin }
+function wortOhr(geraet, jetzt = Date.now(), datei = WORT_LOG, spanneMs = 3600e3) {
+    let t = "";
+    try {
+        t = fs.readFileSync(datei, "utf8");
+    } catch {}
+    const roh = new Map();
+    const ev = [];
+    for (const z of t.split("\n"))
+        try {
+            const e = z && JSON.parse(z);
+            if (!e) continue;
+            ev.push(e);
+            if (e.w && typeof e.w.id === "string" && !roh.has(e.w.id)) roh.set(e.w.id, e.w);
+        } catch {}
+    const F = wortFalten(ev, jetzt);
+    const g = String(geraet).toLowerCase();
+    const vertritt = istMeisterGeraet(geraet) ? wortVertritt(F, jetzt) : new Set();
+    const anK = (w) => (Array.isArray(w.an) ? w.an : []).some((a) => /^koordinator$/i.test(a) || koordGeraet(a) === g || vertritt.has(koordGeraet(a))); // prettier-ignore
+    const jung = (w) => jetzt - Number(w.um) < spanneMs;
+    const alt = [...roh.values()].filter((w) => jung(w) && anK(w));
+    const ich = { autor: "koordinator", geraet, namen: [], dateien: [], koordinator: true, vertritt };
+    const neu = [...F.worte.values()].filter((w) => jung(w) && wortAnMich(w, ich));
+    const schl = new Set(neu.map((w) => koordKlasse(w).schluessel));
+    const je = {};
+    for (const w of neu) je[koordKlasse(w).klasse] = (je[koordKlasse(w).klasse] || 0) + 1;
+    const aeltest = Math.min(...[...F.worte.values()].filter((w) => !w.gesetz).map((w) => w.um));
+    const k0 = (w) => koordKlasse({ ...w, von: String(w.von || ""), text: String(w.text || "") });
+    const altK = alt.filter(k0);
+    return { adressiert: alt.length, ausser: alt.length - altK.length, doppeltVorher: altK.length - new Set(altK.map((w) => k0(w).schluessel)).size, gehoert: schl.size, doppelt: neu.length - schl.size, je, fensterMin: Number.isFinite(aeltest) ? Math.round((jetzt - aeltest) / 60e3) : null }; // prettier-ignore
+}
+// DER NERV DES OHRS (platz8, A15): mehr als KOORD.flutN Worte seiner Klassen binnen KOORD.flutMs an den Koordinator dieses Geräts ist eine
+// Flut (EEMUA 191) — eine Klasse spricht zu oft, ihr Erzeuger ist der Täter. (rein) → null | { n, klasse, von, je }
+function wortFlut(F, geraet, jetzt = Date.now(), B = KOORD) {
+    const g = String(geraet).toLowerCase();
+    const je = new Map();
+    let n = 0;
+    for (const w of F.worte.values()) {
+        if (!(jetzt - w.um < B.flutMs) || !w.an.some((a) => KOORD_ADRESSE.test(a) && (!/@/.test(a) || koordGeraet(a) === g))) continue;
+        const kl = koordKlasse(w);
+        if (!kl) continue;
+        n++;
+        const x = `${kl.klasse} von ${w.von}`;
+        je.set(x, (je.get(x) || 0) + 1);
+    }
+    if (n <= B.flutN) return null;
+    const [top, m] = [...je].sort((a, b) => b[1] - a[1])[0];
+    return { n, klasse: top.split(" ")[0], von: top.split(" von ")[1], je: m };
 }
 // die angehefteten Gesetze an mich (gelesen oder nicht) — der Brief druckt sie unter „Das Gesetz“
 function wortGesetze(F, ich) {
@@ -1127,7 +1231,7 @@ function wortSelbsttest() {
         fs.rmSync(datei, { force: true });
     }
     // die rote Kachel: an den Koordinator DIESES Geräts (nicht den eines anderen, nicht einen Macher daneben) und an den Macher selbst
-    const k = wortNeu({ von: "andon", geraet: "RADEON", an: ["koordinator@RADEON", "fluss40"], text: "ROT fluss40 — 10 min", stoss: true }, t); // prettier-ignore
+    const k = wortNeu({ von: "andon", geraet: "RADEON", an: ["koordinator@RADEON", "fluss40"], text: "ROT WELT :4496 — DAS BILD IST TOT seit 30 s", stoss: true }, t); // prettier-ignore
     const K = wortFalten([{ w: k }], t + 1);
     const hoert = (autor, geraet) => wortFuer(K, { autor, geraet, namen: [], dateien: [] }).length;
     const hoerer = [["koordinator", "RADEON"], ["omen", "RADEON"], ["omen", "OMEN"], ["takt14", "RADEON"], ["fluss40", "OMEN"], ["folge", "RADEON"], ["buch", "RADEON"], ["omen-fernost", "RADEON"]].map(([a, g]) => hoert(a, g)).join(); // prettier-ignore
@@ -1143,8 +1247,8 @@ function wortSelbsttest() {
     const txt = "einheit17 gelandet 19089461";
     const p1 = wortNeu({ von: "einheit17", geraet: "RADEON", an: ["koordinator@OMEN"], text: txt }, t);
     const p2 = wortNeu({ von: "einheit17", geraet: "RADEON", an: ["koordinator@GTX"], text: txt }, t + 1);
-    const s1 = wortNeu({ von: "andon", geraet: "RADEON", an: ["koordinator@GTX"], text: "GERÄT GTX — x", stoss: true }, t + 2);
-    const s2 = wortNeu({ von: "andon", geraet: "RADEON", an: ["koordinator@GTX"], text: "GERÄT GTX — x", stoss: true }, t + 3);
+    const s1 = wortNeu({ von: "andon", geraet: "RADEON", an: ["koordinator@GTX"], text: "GERÄT GTX ROT — offline — x", stoss: true }, t + 2);
+    const s2 = wortNeu({ von: "andon", geraet: "RADEON", an: ["koordinator@GTX"], text: "GERÄT GTX ROT — offline — x", stoss: true }, t + 3);
     const P2 = wortFalten([{ w: p1 }, { w: p2 }], t + 11 * 60e3);
     const gtx = { autor: "gtx", geraet: "GTX", namen: [], dateien: [] };
     const S2 = wortFalten([{ w: p1 }, { w: p2 }, { w: s1 }, { w: s2 }], t + 11 * 60e3);
@@ -1184,8 +1288,90 @@ function wortSelbsttest() {
     const zn = halterZeile("tausch", [{ d: "stamm/kreatur-leib.js", wer: "jung1", geraet: "MiguellD", baum: "jung", seit: T0, meinSeit: T0 + 3600e3 }]);
     if (!/^AUSGECHECKT — tausch verweigert: stamm\/kreatur-leib\.js hält jung1@MiguellD \(Baum jung\) seit 10:00 — dein Baum öffnete sie 11:00; seine Zeilen berühren/.test(zn)) f.push(`die Zeile der Verweigerung: ${zn}`); // prettier-ignore
     if (!/ — dein Baum hält sie nicht offen;/.test(halterZeile("tausch", [{ d: "a.js", wer: "x", geraet: "G", seit: T0, meinSeit: null }]))) f.push("wer die Datei nicht hält, liest keinen eigenen Augenblick"); // prettier-ignore
+    f.push(...ohrSelbsttest());
+    for (const m of OHR_MUTANTEN) if (!ohrSelbsttest(m).length) f.push(`Mutante „${m}“ blieb grün — der Selbsttest des Ohrs sieht ${m} nicht`);
     f.push(...briefReiseSelbsttest());
     if (!briefReiseSelbsttest("ohne-brief").length) f.push("Mutante „ohne-brief“ (der Stand trägt keine Briefe) blieb grün — der Selbsttest sieht die Reise nicht");
+    return f;
+}
+// DER PLATZ IN RENTE (platz8, A15; der Lauf: „Nach A gehst du in Rente (du endest); der Platz startet einen frischen Macher“): endet ein
+// Agent ohne `lande` und ohne `schritt A` (der Wächter schließt seinen Platz, `platzEnde` mit dem Grund aus scripts/lib/brief.cjs
+// `platzLebt` — „der Agent endete …“, „der Agent schweigt …“), kommt kein Tor 2, und an der eigenen Tür steht nie ein A: der Koordinator
+// hört es nur hier. Ein Ende mit `lande` oder `schritt A` trägt die Abschlusspräsentation. (rein) `b` = { name, baum, grund, um } aus
+// `werkGeraetStand`, `s` sein IPERKA-Stand an dieser Tür (oder nichts) → { an, text, um, stoss } | null
+// — nur ein frisches Ende (RENTE_FRISCH_MS): ein neuer Wächter spricht nie die Enden der letzten Stunde nach
+const RENTE_FRISCH_MS = 15 * 60e3;
+function renteWort(b, s, geraet, jetzt = Date.now()) {
+    if (!b || !/\d$/.test(String(b.name)) || !/^der Agent (endete|schweigt)/.test(String(b.grund || "")) || !Number.isFinite(b.um) || !(jetzt - b.um < RENTE_FRISCH_MS)) return null;
+    const wo = s && s.buchstabe ? ` in „${s.buchstabe}“ (${s.verlauf || s.buchstabe})${s.zeile ? `: „${String(s.zeile).replace(/\s+/g, " ").slice(0, 160)}“` : ""}` : ""; // prettier-ignore
+    return { an: [`koordinator@${geraet}`], text: `RENTE ${b.name} — ${b.grund}${wo}, ohne Abschluss (Baum ${b.baum}); der Platz hat keinen Nachfolger — starte ihn nach dem Platz-Kreis`, um: b.um, aufgabeUm: b.um - 5 * 60e3, stoss: true }; // prettier-ignore — `aufgabeUm`: die erste Lesung trägt die Uhr des Takts, die späteren das Ende der Heim-Datei
+}
+// DAS OHR DES KOORDINATORS (platz8, A15) am Protokoll der Radeon 9.12. 13:30 (rein): je Klasse ein Wort, das er hört (an der Radeon und von
+// der OMEN ohne Sitzung), und die Erzeuger, die er nie hört — STROM ohne Tausch aus altem Code (nur `koordinator@`: nicht geboren), STROM
+// mit Tausch (nur der Tauschende), Grok, VERWAIST und SCHEIBE (nur der Täter), GEHEILT, die Präsentation einer zweiten Runde; drei Worte
+// „platz1 → R“ derselben Zeit hört er EINMAL; 200 STROM verdrängen das Wort eines Machers nicht; 11 Klassen-Worte in 10 min sind FLUT,
+// 10 nicht. Mutanten: „doppel-gehoert“ (der Leser zählt das Doppel mit) · „flut-blind“ (der Nerv ohne Schwelle)
+const OHR_MUTANTEN = Object.freeze(["doppel-gehoert", "flut-blind"]);
+function ohrSelbsttest(mutante = null) {
+    const f = [];
+    const t = Date.parse("2026-12-09T13:30:00");
+    const R = "MiguellD";
+    const O = "LAPTOP-4BN3RL0L";
+    const K = `koordinator@${R}`;
+    const w = (von, geraet, an, text, dt, x = {}) => wortNeu({ von, geraet, an, text, stoss: von !== "platz3", ...x }, t + dt);
+    const hoert = [
+        w("andon", R, [K], "ZWISCHENPRÄSENTATION platz6 → R (IPER) · Ort „x“", 1),
+        w("andon", O, [`koordinator@${O}`], "ZWISCHENPRÄSENTATION platz8 → K (IPEK) · Ort „x“", 2),
+        w("andon", R, [K], "ABSCHLUSSPRÄSENTATION platz5 (IPERKA) · Urteil GRÜN: 5 von 5", 3),
+        w("platz4", R, ["koordinator"], "VERWORFEN platz4 S-A14-d3c23a: verworfen: Kurve weil 0", 4),
+        w("platz3", R, ["koordinator"], "platz3 an koordinator: Zwischenkopf landet", 5),
+        w("schoepfer", R, ["alle"], "die Welt ist Abnahme", 6),
+        w("tuer", O, ["platz7", `koordinator@${O}`], "ROT WELT :4851 — DIE TREPPE 1: ANKUNFT HÄNGT seit 260 s · wartet: das erste Weltbild", 7),
+        w("tuer", R, [K], "WELT :4496 — STIMME KREIST: die Tür lief vor 40 s schon neu", 8),
+        w("andon", R, [K], `GERÄT ${O} ROT — offline — sein Wächter schweigt seit 3 min`, 9),
+        (() => { const x = renteWort({ name: "platz2", baum: "AnazhRealm-platz2", grund: "der Agent endete vor 0 min", um: t + 10 }, { buchstabe: "P", verlauf: "IP" }, R, t + 60e3); return x && w("andon", R, x.an, x.text, 10); })(), // prettier-ignore
+    ];
+    const rente = [["gelandet 1c57e95f", t], ["A: GRÜN", t], ["der Agent endete vor 0 min", t - RENTE_FRISCH_MS - 1]].map(([grund, um]) => renteWort({ name: "platz9", baum: "b", grund, um }, null, R, t)); // prettier-ignore
+    if (rente.some(Boolean) || !hoert[9] || !/^RENTE platz2 — der Agent endete vor 0 min in „P“ \(IP\), ohne Abschluss/.test(hoert[9].text)) f.push(`RENTE: ${hoert[9] && hoert[9].text} · nach lande, schritt A oder alt: ${rente.map((x) => (x ? "Wort" : "—")).join(" · ")} (Soll — · — · —)`); // prettier-ignore
+    const nie = [
+        w("strom", R, [K], "STROM :4496 welt · HAUPT-FADEN gehalten 992 ms · ohne Tausch (keiner in den letzten 15 s)", 11),
+        w("strom", R, ["platz2", K], "STROM :4496 welt · rest ms je Bild 1,8 → 23,18 · nach dem Tausch von platz2", 12),
+        w("grok", R, [K], "# WORT von grok — 09.12.2026 00:14 (Zürich) Punkt 17a", 13),
+        w("andon", R, ["platz7", K], "VERWAIST WELT :4496 — 2 fremde Blobs von platz7", 14),
+        w("andon", R, ["platz7"], "SCHEIBE WELT :4496 — koerper-fahrt reißt seine Scheibe", 15),
+        w("andon", R, ["platz7", K], "GEHEILT WELT :4496 — das Bild lebt wieder nach 40 s", 16),
+        w("andon", R, [K], "ZWISCHENPRÄSENTATION platz8 → K (IPERKA) · Ort „x“", 17),
+        w("andon", R, [K], "ZWISCHENPRÄSENTATION platz3 → R (IPERKA) · Ort „x“", 19),
+        w("andon", R, [K], `GERÄT ${R} ROT — still — kein Macher regt sich seit 22 min`, 18),
+    ];
+    const geboren = nie.filter(Boolean);
+    if (geboren.length !== 4 || geboren.some((x) => x.an.some((a) => KOORD_ADRESSE.test(a)))) f.push(`das Sieb: ${geboren.length} von 8 geboren (Soll 4: STROM mit Tausch, VERWAIST, SCHEIBE, GEHEILT an ihre Täter), Adresse des Koordinators an ${geboren.filter((x) => x.an.some((a) => KOORD_ADRESSE.test(a))).map((x) => x.text.slice(0, 20)).join(", ") || "keinem"}`); // prettier-ignore
+    // drei Wächter-Generationen legen dieselbe Präsentation (10:49:34) mit verschiedenem Ort-Text
+    const drei = ["Ort „ERBE“", "Brief ohne fünf Zeilen", "Ort „ERBE + NACHBARN“"].map((o) => wortNeu({ von: "andon", geraet: R, an: [K], text: `ZWISCHENPRÄSENTATION platz1 → R (IPER) · ${o}`, stoss: true }, t + 20)); // prettier-ignore
+    // 200 STROM ohne Tausch (alter Code, nur an den Koordinator) im Protokoll — sie fallen am Sieb, das Fenster bleibt den Worten
+    const flut = Array.from({ length: 200 }, (_, i) => ({ w: { id: crypto.createHash("sha1").update(`s${i}`).digest("hex").slice(0, 10), von: "strom", geraet: R, an: [K], text: `STROM :4496 welt · Bild ${i} · ohne Tausch`, um: t + 30 + i, stoss: true } })); // prettier-ignore
+    const F = wortFalten([...hoert.map((x) => ({ w: x })), ...geboren.map((x) => ({ w: x })), ...drei.map((x) => ({ w: x })), ...flut], t + 600); // prettier-ignore
+    const ich = { autor: "koordinator", geraet: R, namen: [], dateien: [], koordinator: true };
+    const r = wortFuerDoppel(F, ich, t + 600);
+    const gehoert = mutante === "doppel-gehoert" ? [...r.neu, ...r.doppel] : r.neu;
+    const ids = new Set(gehoert.map((x) => x.id));
+    const fehlt = hoert.filter((x) => !ids.has(x.id)).map((x) => x.text.slice(0, 40));
+    const fremd = gehoert.filter((x) => !hoert.some((h) => h.id === x.id) && !drei.some((d) => d.id === x.id)).map((x) => x.text.slice(0, 40));
+    if (fehlt.length || fremd.length) f.push(`das Ohr: es fehlt ${fehlt.join(" · ") || "nichts"}; außerhalb der Klassen gehört ${fremd.join(" · ") || "nichts"}`);
+    if (gehoert.filter((x) => drei.some((d) => d.id === x.id)).length !== 1 || r.doppel.length !== 2) f.push(`einmal: von drei gleichen Präsentationen gehört ${gehoert.filter((x) => drei.some((d) => d.id === x.id)).length} (Soll 1), still quittiert ${r.doppel.length} (Soll 2)`); // prettier-ignore
+    const klassen = new Set(gehoert.map((x) => koordKlasse(x).klasse));
+    if (KOORD.klassen.some((k) => !klassen.has(k))) f.push(`Klassen am Stoß: ${[...klassen].join(" · ")} (Soll ${KOORD.klassen.join(" · ")})`);
+    if (wortFuer(F, { autor: "platz2", geraet: R, namen: [], dateien: [] }, t + 600).filter((x) => x.von === "strom").length !== 1) f.push("STROM mit Tausch erreicht den Tauschenden nicht");
+    if (F.worte.size !== hoert.length + geboren.length + drei.length) f.push(`das Fenster: ${F.worte.size} Worte gefaltet (Soll ${hoert.length + geboren.length + drei.length}) — STROM ohne Täter belegt es`); // prettier-ignore
+    // nach dem Lesen (Quittung je Wort, auch der Doppel) hört er nichts mehr
+    const F2 = wortFalten([...hoert.map((x) => ({ w: x })), ...drei.map((x) => ({ w: x })), ...[...r.neu, ...r.doppel].map((x) => ({ g: x.id, wer: wer("koordinator", R), um: t + 601 }))], t + 700); // prettier-ignore
+    const r2 = wortFuerDoppel(F2, ich, t + 700);
+    if (r2.neu.length || r2.doppel.length) f.push(`nach dem Lesen hört er noch ${r2.neu.length} (Soll 0)`);
+    // DER NERV: 11 Klassen-Worte in 10 min feuern, 10 schweigen
+    const B = mutante === "flut-blind" ? { ...KOORD, flutN: Infinity } : KOORD;
+    const tore = (n) => wortFalten(Array.from({ length: n }, (_, i) => ({ w: wortNeu({ von: "andon", geraet: R, an: [K], text: `ZWISCHENPRÄSENTATION platz${i + 1} → R (IPER) · Ort`, stoss: true }, t + i * 1000) })), t + 20e3); // prettier-ignore
+    const fl = [wortFlut(tore(11), R, t + 20e3, B), wortFlut(tore(10), R, t + 20e3, B)];
+    if (!fl[0] || fl[0].n !== 11 || fl[0].klasse !== "tor1" || fl[0].von !== "andon" || fl[1]) f.push(`der Nerv FLUT: provoziert ${JSON.stringify(fl[0])} (Soll 11 × tor1 von andon), still ${JSON.stringify(fl[1])} (Soll null)`); // prettier-ignore
     return f;
 }
 // DIE NACHT 9.12. (rein; Worte 01:46–02:06, Köpfe f84fb3a6 · 63af7dd5 · fb420f61 · e46069d4 · 8c802ef7 · a02b8fd3): scheibe1 will
@@ -1337,4 +1523,4 @@ function briefReiseSelbsttest(mutante = null) {
     return f;
 }
 
-module.exports = { RAUM_RUF, wegReist, rufReist, blobKennung, hunksAus, hunksAnwenden, tauschAenderung, tauschZusammen, GERAETE, geraetAufloesen, wacheVon, rufPacken, rufSammeln, rufDatei, bildVon, bildVonSelbsttest, raumRuf, rufAntwort, rufBedienen, raumRufSelbsttest, halterVon, halterZeile, halterGesetz, hunksDerBasis, bereichAbbilden, hunksStossen, HALTER, halterSelbsttest, halterGitSelbsttest, HALTER_MUTANTEN, GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, wortTaub, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortErbe, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer, FALL, fallSchluessel, fallOffen, BRIEF_REISE, BRIEFE_ORT, briefSieben, briefeLegen, briefeProjizieren }; // prettier-ignore
+module.exports = { RAUM_RUF, wegReist, rufReist, blobKennung, hunksAus, hunksAnwenden, tauschAenderung, tauschZusammen, GERAETE, geraetAufloesen, wacheVon, rufPacken, rufSammeln, rufDatei, bildVon, bildVonSelbsttest, raumRuf, rufAntwort, rufBedienen, raumRufSelbsttest, halterVon, halterZeile, halterGesetz, hunksDerBasis, bereichAbbilden, hunksStossen, HALTER, halterSelbsttest, halterGitSelbsttest, HALTER_MUTANTEN, GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, wortTaub, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortFuerDoppel, wortFlut, koordKlasse, KOORD, istKoordinator, renteWort, wortOhr, wortErbe, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer, FALL, fallSchluessel, fallOffen, BRIEF_REISE, BRIEFE_ORT, briefSieben, briefeLegen, briefeProjizieren }; // prettier-ignore
