@@ -1,0 +1,11 @@
+KHM-Objektseite: https://www.khm.at/kunstwerke/rokoko-berline-sogenannter-prinzen-oder-damenwagen-497587
+Abruf: 9.12.2026, ca. 13:05 Uhr (Europe/Zurich), HTTP 200
+Titel: Rokoko-Berline, sogenannter „Prinzen“- oder „Damenwagen“
+Wörtlich: "Zeit: um 1740"
+Wörtlich: "Maße: L. 600 cm, H. 270 cm, B. 198 cm"
+Wörtlich: "Inv. Nr. Wagenburg, W 7"
+Kein Raddurchmesser, keine Höhe eines Bedientenbretts auf der Seite.
+
+Europeana-Datensatz desselben Objekts: https://www.europeana.eu/item/15502/WB_W_7
+Wörtlich dctermsExtent: "L. 600 cm, H. 270 cm, B. 198 cm"
+Wörtlich dcRights: "CC BY-NC-SA 4.0" (NC, für diese Bestellung nicht erlaubt; daher nur Zitat der Masszeile)

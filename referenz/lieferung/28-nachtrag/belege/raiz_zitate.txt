@@ -1,0 +1,46 @@
+Auszüge aus der Sammlungsdatenbank RAIZ (Museus e Monumentos de Portugal), Feld "Dimensões (cm)".
+Lizenz der Quelle: keine freie Lizenz. Die Seite Termos e condições (https://raiz.museusemonumentos.pt/Termos) sagt wörtlich: "© Museus e Monumentos de Portugal, E.P.E. Todos os direitos reservados." und "Os materiais são disponibilizados para usos não comerciais limitados."
+Hier nur Zitat der Masszeile, kein Seitenbild.
+
+RAIZ-Datensatz: https://raiz.museusemonumentos.pt/DetalhesObra?id=148028&tipo=OBJ
+Abruf: 9.12.2026, ca. 13:00 Uhr (Europe/Zurich)
+Titel: Berlinda da Casa Real
+Nº de Inventário: V 0027
+Datação: 1760 - 1785
+Wörtlich: Dimensões (cm): Comp. 575 x Alt. 290 x Larg. 214
+
+RAIZ-Datensatz: https://raiz.museusemonumentos.pt/DetalhesObra?id=148029&tipo=OBJ
+Abruf: 9.12.2026, ca. 13:00 Uhr (Europe/Zurich)
+Titel: Berlinda da Casa Real
+Nº de Inventário: V 0028
+Datação: 1760 - 1785
+Wörtlich: Dimensões (cm): Comp. 590 x Alt. 297 x Larg. 226
+
+RAIZ-Datensatz: https://raiz.museusemonumentos.pt/DetalhesObra?id=148036&tipo=OBJ
+Abruf: 9.12.2026, ca. 13:00 Uhr (Europe/Zurich)
+Titel: Berlinda com armas da família Lencastres e Mascarenhas
+Nº de Inventário: V 0035
+Datação: 1745 - 1769
+Wörtlich: Dimensões (cm): Comp. 525 x Alt. 277 x Larg. 191 x Diâm. 90 / 174 (rodas dianteiras e traseiras) x Esp. 5,2 / 5,5 (rodas dianteiras e traseiras)
+
+RAIZ-Datensatz: https://raiz.museusemonumentos.pt/DetalhesObra?id=148039&tipo=OBJ
+Abruf: 9.12.2026, ca. 13:00 Uhr (Europe/Zurich)
+Titel: Berlinda dos Patriarcas
+Nº de Inventário: V 0038
+Datação: 1730 - 1755
+Wörtlich: Dimensões (cm): Comp. 580 x Alt. 267 x Larg. 210 x Diâm. 80 / 180 (rodas dianteiras e traseiras) x Esp. 5,8 (rodas dianteiras e traseiras)
+
+RAIZ-Datensatz: https://raiz.museusemonumentos.pt/DetalhesObra?id=148040&tipo=OBJ
+Abruf: 9.12.2026, ca. 13:00 Uhr (Europe/Zurich)
+Titel: Berlinda de D. Maria I
+Nº de Inventário: V 0039
+Datação: 1780 - 1790
+Wörtlich: Dimensões (cm): Comp. 568 x Alt. 275 x Larg. 189 x Diâm. 82 / 166 (rodas dianteiras e traseiras)
+Wörtlich (Beschreibung, Auszug zum "moço da tábua"): "Tanto os montantes como a moldura superior são decorados com bustos femininos alados e mascarões, sendo esta última parcialmente revestida de couro castanho com pequenos pregos cónicos e cinzelados, pois servia de assento ao "moço da tábua"."
+
+RAIZ-Datensatz: https://raiz.museusemonumentos.pt/DetalhesObra?id=148041&tipo=OBJ
+Abruf: 9.12.2026, ca. 13:00 Uhr (Europe/Zurich)
+Titel: Berlinda de D. Maria I
+Nº de Inventário: V 0041
+Datação: 1780 - 1785
+Wörtlich: Dimensões (cm): Comp. 515 x Alt. 263 x Larg. 206 x Diâm. 174 / 87 (rodas traseiras e dianteiras) x Esp. 6 (rodas traseiras e dianteiras)

@@ -1,0 +1,27 @@
+SUCHWEG 28-nachtrag — Berline des 18. Jh. im Museum (9.12.2026, Europe/Zurich)
+
+Auftrag Koordi: gedruckte Werte für (a) Hinterrad-Durchmesser und (b) Höhe des Bedientenbretts über dem Boden. Museumsblatt, Katalog oder Inventar. Nur gedruckte Zahlen, Lizenz wörtlich. antwort/28 nicht ändern. Neuer Ordner 28-nachtrag.
+
+Vorher schon erfolglos (antwort/28/SUCHWEG.txt): KHM-Objektseite W 7 (nur L 600, H 270, B 198 cm), RAIZ V 0028 (nur Comp./Alt./Larg.), Botto 1909 Promptuario (Internet Archive), patrimoniocultural.gov.pt (Bot-Check 403, nicht umgangen).
+
+Neue Wege am 9.12.2026:
+1. KHM-Objektseite W 7 erneut abgerufen (HTTP 200): wieder nur "Maße: L. 600 cm, H. 270 cm, B. 198 cm". Kein Link zu einer Sammlungsdatenbank mit weiteren Einzelfeldern auf der Seite. Beleg belege/khm_w7_zitat.txt.
+2. Europeana-API, Datensatz /15502/WB_W_7 (KHM Wagenburg): dctermsExtent "L. 600 cm, H. 270 cm, B. 198 cm". Rechte "CC BY-NC-SA 4.0" (NC). Andere Wagenburg-Datensätze in Europeana (z. B. WB_D_48 Berline der Grafen Harrach, WB_W_1 Imperialwagen) ohne Raddurchmesser; WB_W_1 nur "677 cm × 355 cm × 212 cm".
+3. RAIZ (raiz.museusemonumentos.pt), Suche "berlinda", 56 Treffer, davon die Berlinen des Museu Nacional dos Coches einzeln geöffnet: V 0027, V 0028, V 0029, V 0030, V 0031, V 0032, V 0033, V 0034, V 0035, V 0036, V 0037, V 0038, V 0039, V 0040, V 0041, V 0042, V 0061, V 0063.
+   - V 0027 und V 0028: kein Diâm.-Feld.
+   - Diâm.-Feld vorhanden bei anderen Berlinen: V 0035, V 0038, V 0039, V 0041 (18. Jh.) und bei den Prozessionsberlinden V 0061, V 0063 (Prozessionsberlinden, nicht in die Tafel aufgenommen).
+   - Bedientenbrett-Höhe: in keinem RAIZ-Datensatz. V 0039 nennt den "moço da tábua" ohne Höhe.
+   Beleg belege/raiz_zitate.txt (nur Zitat, RAIZ nicht frei lizenziert).
+4. Internet Archive, Catalogo do Museu Nacional dos Coches, 2.ª edição 1950 (dli.ernet.535542), OCR: Berlinen Nr. 27 bis 42 beschrieben, keine Massangaben, kein "diâmetro".
+5. Internet Archive, Botto, Promptuario analytico, tomo I, 1909 (promptuarioanaly01bott, Getty-Scan), OCR: "Moço da tábua" einmal (Berlinda D. Maria I-A), ohne Höhenzahl; kein Raddurchmesser.
+6. Lehrbücher:
+   - Garsault, Traité des voitures, 1756 (traitedesvoiture00gars, Getty-Scan): S. 113 "Les roues ont chacune 4 pieds ½ de diamètre." Am Seitenbild abgelesen. Bezieht sich auf die "Inversable", eine neue Berline als Entwurf, kein Museumsobjekt. S. 71 nennt "Planches de derrière pour les laquais" ohne Höhe.
+   - Roubo, L'art du menuisier, Bd. 3 (gri_33125009321973, Getty-Scan), OCR: Beschreibung der Berline, kein Raddurchmesser der Berline. Gefundene Raddurchmesser betreffen Brouettes und Gartenstühle.
+   - Ginzrot, Die Wagen und Fahrwerke, Bd. 1 und 2, 1830 (11216423bsb, 11216424bsb, BSB-Scan): S. 256 "e. e. ist das Bedientenbret." als Legende, ohne Höhe. Räderhöhen in Schuh nur für Phaeton, Wurstwagen, Eilwagen, nicht für eine Berline.
+   - Ramée, La locomotion, 1856 (lalocomotionhist00ram): "quatre pieds" nur zu einem antiken Wegmesser (Vitruvius), nicht zu einer Berline. Eine zweite Fassung (bnf-bpt6k65822621) ist ein Gallica-Scan und wurde nicht verwendet.
+7. Österreichische Nationalbibliothek, Katalog (SRU): Wagenburg-Führer 1931, 1974, 1977, 1980 und "Die Wiener Wagenburg" 1952 sind verzeichnet, aber nicht digitalisiert.
+8. Commons-Beschreibungen der Kategorien Berlinda da Casa Real (Inv. V 0027, V 0028): keine Massangaben.
+9. Websuche nach "Bedientenbrett"/"Bedientenbret" mit Höhe und nach Raddurchmesser der Rokoko-Berline W 7: keine Druckquelle mit Zahl.
+10. Repositório da Universidade de Lisboa, Dissertation Dargent (Museu Nacional dos Coches): Download-Seite mit Bot-Check ("Making sure you're not a bot!", CAPTCHA), nicht umgangen. Die PDF wurde über die öffentliche Repository-Schnittstelle geladen: nur Gesamtmasse des coche principal, kein Raddurchmesser einer Berline.
+
+Ergebnis: Für die Zielobjekte W 7, V 0027, V 0028 kein gedruckter Hinterrad-Durchmesser. Für andere Lissaboner Berlinen des 18. Jh. (V 0035, V 0038, V 0039, V 0041) druckt RAIZ einen Durchmesser für Vorder- und Hinterräder in cm. Ein Lehrbuchmass in pieds bei Garsault 1756 für einen Entwurf. Höhe des Bedientenbretts: nicht gefunden.
