@@ -71,8 +71,13 @@ class AnazhRealm_bau_teile {
                 const cleanOps = [];
                 for (const op of p.opChain.slice(0, 32)) {
                     if (!op || typeof op !== "object") continue;
-                    const tool = typeof op.tool === "string" ? op.tool.replace(/[^a-z0-9_-]/gi, "").slice(0, 40) : null;
-                    const opName = typeof op.op === "string" ? op.op.replace(/[^a-z0-9_-]/gi, "").slice(0, 40) : null;
+                    // DER NAME ÜBERLEBT DIE REISE (teilen 2, platz6): das Sieb hält Buchstaben jeder Schrift — `[^a-z0-9]` strich das ä
+                    // des Werkzeugs der Hand („hände“ → „hnde“, sein eigener Vorgabe-Name unten): jedes Teil kam beim Empfänger mit einem
+                    // Werkzeug an, das seine Welt nicht kennt (7 von 7 Teilen eines geteilten Marktstands)
+                    const tool =
+                        typeof op.tool === "string" ? op.tool.replace(/[^\p{L}\p{N}_-]/gu, "").slice(0, 40) : null;
+                    const opName =
+                        typeof op.op === "string" ? op.op.replace(/[^\p{L}\p{N}_-]/gu, "").slice(0, 40) : null;
                     const cap = Number(op.cap);
                     if (!Number.isFinite(cap)) continue;
                     cleanOps.push({

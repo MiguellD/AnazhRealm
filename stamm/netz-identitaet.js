@@ -596,10 +596,30 @@ class AnazhRealm_netz_identitaet {
     // EIGENER Bauplan als define_blueprint davor (sonst kennt der Empfänger ihn nicht). Was das Buch jedem Empfänger selbst
     // registriert (`_foundryAutoSpecies`, fahrzeug_gt), reist nie als Teile — bis hier schickte der Bau eines Studio-Wagens die
     // Donor-Teile mit (Code > 4 KB), und define_blueprint überschrieb beim Mitspieler den Bauplan seines Buchs.
+    // DIE GANZE SUBSTANZ (teilen 2, platz6): ein eigener Bauplan reist mit allem, was sein Bild und seinen Körper bestimmt — die Teile,
+    // dazu als Slot 3 die Gestalt des Studios (`studioGestalt`, die Render-Schicht: der Klon eines Marktstands ZEIGT den Marktstand des
+    // Studios, seine Teile sind unsichtbare Substanz) und die Gelenke (`connections`). Bis hier reisten nur die Teile: B setzte Kisten,
+    // wo A einen Marktstand sah (Abdruck A ≠ B, der Nerv out of sync an der ersten Seite, die ihn je las). Ohne beides bleibt das
+    // Programm byte-gleich wie seit v1.
     _werkProgramm(name, posNode, seed, archId, stamp, dreh) {
         const spawn = ["spawn_blueprint", name, posNode, seed, archId, stamp || null, dreh];
         const bp = this.state.blueprints[name];
-        return this._werkEigen(bp) ? ["chain", ["define_blueprint", name, bp.parts], spawn] : spawn;
+        if (!this._werkEigen(bp)) return spawn;
+        const mehr = this._werkSubstanz(bp);
+        return [
+            "chain",
+            mehr ? ["define_blueprint", name, bp.parts, mehr] : ["define_blueprint", name, bp.parts],
+            spawn,
+        ];
+    }
+
+    // (rein am Bauplan) die Substanz neben den Teilen → { gestalt?, verbindungen? } | null
+    _werkSubstanz(bp) {
+        const mehr = {};
+        if (typeof bp.studioGestalt === "string" && /^[a-z0-9_-]{1,40}$/i.test(bp.studioGestalt))
+            mehr.gestalt = bp.studioGestalt;
+        if (Array.isArray(bp.connections) && bp.connections.length) mehr.verbindungen = bp.connections;
+        return Object.keys(mehr).length ? mehr : null;
     }
 
     _werkEigen(bp) {
@@ -745,7 +765,10 @@ class AnazhRealm_netz_identitaet {
                 ? "op:chain"
                 : (def && verb(def, "define_blueprint")) || verb(spawn, "spawn_blueprint");
         if (bruch) return ab(bruch);
-        if (spawn.length > 7 || spawn[2] != null || spawn[4] != null || (def && def.length !== 3)) return ab("form");
+        // Slot 3 der Definition (teilen 2): genau die Substanz neben den Teilen, jede andere Form fällt beim Namen
+        const mehr = def && def.length === 4 ? def[3] : null;
+        const mehrForm = (m) => m && typeof m === "object" && !Array.isArray(m) && Object.keys(m).every((k) => k === "gestalt" || k === "verbindungen") && (m.gestalt === undefined || (typeof m.gestalt === "string" && /^[a-z0-9_-]{1,40}$/i.test(m.gestalt))) && (m.verbindungen === undefined || Array.isArray(m.verbindungen)); // prettier-ignore
+        if (spawn.length > 7 || spawn[2] != null || spawn[4] != null || (def && def.length !== 3 && def.length !== 4) || (def && def.length === 4 && !mehrForm(mehr))) return ab("form"); // prettier-ignore
         const name = spawn[1];
         if (typeof name !== "string" || !/^[a-z0-9_-]{1,40}$/i.test(name) || (def && def[1] !== name))
             return ab("name");
@@ -771,7 +794,7 @@ class AnazhRealm_netz_identitaet {
         for (let n = 1; def && this.state.blueprints[ziel]; n++) ziel = `${name.slice(0, 30)}-geteilt${n > 1 ? n : ""}`;
         const s = spawn.slice();
         [s[1], s[2]] = [ziel, opts.pos || ["at_player_forward", W.abstand]];
-        const lauf = this.dslRun(def ? ["chain", ["define_blueprint", ziel, def[2]], s] : s, { source: "teilen" });
+        const lauf = this.dslRun(def ? ["chain", mehr ? ["define_blueprint", ziel, def[2], mehr] : ["define_blueprint", ziel, def[2]], s] : s, { source: "teilen" }); // prettier-ignore
         const steht = lauf.log.find((e) => e.event === "spawned_blueprint" && e.id != null);
         if (!steht) return ab("steht_nicht:" + ziel);
         // DER NERV OUT OF SYNC (teilen 1; Bettner & Terrano 2001: jede Abweichung der Prüfsumme heißt out of sync): wo der Empfang

@@ -1411,13 +1411,25 @@ class AnazhRealm_feld_dsl {
             },
             // Schöpfer-Werkzeuge: LLM oder Chat erschaffen eigene Baupläne. Whitelist: nur die acht bekannten
             // Shapes + blueprint-Referenz, parts-Cap 32, kein Built-in überschreiben.
-            define_blueprint: ([name, parts], ctx) => {
+            // Slot 3 (teilen 2): die Substanz neben den Teilen, die ein geteiltes Werk trägt (`_werkProgramm`) — die Gestalt des Studios
+            // (`studioGestalt`, ein Name des Rezept-Buchs) und die Gelenke (`validateBlueprintConnections` an den Teilen)
+            define_blueprint: ([name, parts, mehr], ctx) => {
                 const valid = this.validateBlueprintParts(parts);
                 if (!valid.ok) {
                     ctx.log.push({ event: "blueprint_validation_failed", reason: valid.reason });
                     return;
                 }
                 const result = this.createOrUpdateBlueprintFromDsl(name, valid.parts);
+                const neu =
+                    result.ok && mehr && typeof mehr === "object" && !Array.isArray(mehr)
+                        ? this.state.blueprints[result.name]
+                        : null;
+                if (neu && typeof mehr.gestalt === "string" && /^[a-z0-9_-]{1,40}$/i.test(mehr.gestalt))
+                    neu.studioGestalt = mehr.gestalt;
+                if (neu && Array.isArray(mehr.verbindungen)) {
+                    const v = this.validateBlueprintConnections(mehr.verbindungen, valid.parts.length);
+                    if (v.length) neu.connections = v;
+                }
                 ctx.log.push({
                     event: result.ok ? "defined_blueprint" : "define_blueprint_failed",
                     name: result.name,

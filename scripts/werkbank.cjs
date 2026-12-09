@@ -18071,6 +18071,63 @@ function blickSelbsttest() {
     return f;
 }
 
+// ── DAS TEILEN AN DER ZWEITEN SEITE (`teilen [<bauplan>] [--an <gerät>] [--provoziere] [--datei f.jpg]`, platz6, Schlange B10a;
+// scripts/lib/teilen.cjs): A (diese Tür) baut in der Werkstatt einen eigenen Bauplan aus <bauplan> + einem Teil und teilt ihn
+// (`teileWerk`), B (`--an omen`: die Tür des Geräts über den Raum, sonst dieselbe Tür) empfängt den Code mit der Geste des Empfängers
+// (`empfangeWerk`) und nimmt das erste Bild mit dem Werk und dasselbe ohne — Abdruck A = B, Pixel des Werks, Teilen → Bild; beide
+// Seiten nehmen Werk und Bauplan danach fort. `--provoziere` signiert bei A den Abdruck von Same + 1: der Nerv out of sync bei B feuert.
+const TEILEN_LIB = () => require("./lib/teilen.cjs");
+async function teilenBefehl(a) {
+    const T = TEILEN_LIB(), WL = require("./lib/wort.cjs");
+    const an = opt("--an", null);
+    const host = an ? Object.keys(WL.GERAETE).find((h) => h === an || WL.GERAETE[h].toLowerCase() === String(an).toLowerCase()) : null;
+    if (an && !host) throw new Absage(`teilen --an ${an}: kein Gerät dieses Namens (${Object.values(WL.GERAETE).join(" · ")})`);
+    if (host && host === WL.geraetHier()) throw new Absage(`teilen --an ${an}: das ist dieses Gerät — ohne --an empfängt dieselbe Tür`);
+    const quelle = a[1] && !String(a[1]).startsWith("--") ? a[1] : undefined;
+    const t0 = Date.now();
+    const A = ergebnis(await rufe("/eval", { code: T.teilenCodeA({ quelle, provoziere: hat("provoziere") }), name: "werk-teilen" }));
+    const msA = Date.now() - t0;
+    if (!A.ok) {
+        console.log(`TEILEN A ${tuerOrt("/eval")}: teilt nicht — ${A.grund || A.fehler}`);
+        process.exitCode = 1;
+        return;
+    }
+    console.log(`TEILEN A ${tuerOrt("/eval")} · Bauplan ${A.name} (${A.quelle} + 1 Teil = ${A.teile} Teile, Autor ${A.autor}) · Code ${A.laenge} Zeichen · Gestalt ${A.gestalt || "—"} · Abdruck ${A.abdruck} · ${A.ms} ms in der Seite, ${msA} ms Ruf`); // prettier-ignore
+    const gierB = opt("--gier", null) == null ? null : Number(opt("--gier"));
+    const tB = Date.now();
+    const rb = host ? await werkbankRuf(PORT, "/eval", { name: "werk-empfang", werkCode: A.code, gier: gierB }, undefined, null, { host }) : await rufe("/eval", { code: T.teilenCodeB(A.code, gierB), name: "werk-empfang", werkCode: A.code, gier: gierB }); // prettier-ignore
+    const wandB = Date.now() - tB;
+    const B = ergebnis(rb);
+    const wo = host ? `${WL.GERAETE[host]} über den Raum` : tuerOrt("/eval");
+    // Teilen → Bild: die Geste bei A bis zum ersten Bild mit Werk bei B — die Geste in der Seite von A (ohne die Reihe der Tür davor), der Weg zu B und zurück ganz (wandB − Dauer in der
+    // Seite von B), dazu die Zeit in B bis zum Bild: eine obere Schranke
+    const msTeilen = B.ok && B.ganz ? A.ms + Math.max(0, wandB - B.dauer) + B.ganz.ms : null;
+    const u = T.teilenUrteil({ a: A, b: B, msTeilen });
+    let datei = null;
+    if (B.bild) {
+        datei = zeitAblage(opt("--datei", ""), "teilen", "jpg");
+        ordnerFuer(datei);
+        fs.writeFileSync(datei, Buffer.from(String(B.bild).split(",")[1] || "", "base64"));
+        jsonAb(datei.replace(/\.(jpe?g|png)$/i, "") + ".abnahme.json", { bild: datei, wann: new Date().toISOString(), autor: autorName(), a: { ...A, code: undefined, teileRoh: undefined }, b: { ...B, bild: undefined }, msTeilen, wo, urteil: u }); // prettier-ignore
+    }
+    if (!B.ok) console.log(`TEILEN B ${wo}: empfängt nicht — ${B.grund || B.fehler} (${wandB} ms)`);
+    else console.log(`TEILEN B ${wo} · Empfang ${B.msEmpfang} ms · erstes Bild mit Werk: ${B.erstes ? `Bild ${B.erstes.bild} nach ${B.erstes.ms} ms` : `keines in ${B.bilder} Bildern`} · ganz: ${B.ganz ? `Bild ${B.ganz.bild} nach ${B.ganz.ms} ms (${B.ganz.zug})` : "nie"} · Rahmen ${(B.rahmen || []).join(",")} · Werk-Pixel ${B.pixel} (${B.anteil == null ? "?" : (100 * B.anteil).toFixed(2)} %, Rauschen ohne Werk ${B.rausch}) · Abdruck A ${A.abdruck} → B ${B.abdruck} (gesehen ${B.gesehen}${B.abdruck !== A.abdruck ? `` : ""}) · Teile A ≠ B ${T.teileAbweichung(A, B).length}${T.teileAbweichung(A, B).length ? ` (${T.teileAbweichung(A, B).slice(0, 4).join(" · ")})` : ""} · Gestalt B ${(B.empfangen && B.empfangen.gestalt) || "—"} · Ort ${(B.ort || []).join(",")} · Spur ${B.spur ? `${B.spur.baupl} Baupläne, ${B.spur.werke} Werke` : "?"} · Sicht ${B.zurueck ? "zurück" : "NICHT zurück"}${datei ? ` · Bild ${datei}` : ""}`); // prettier-ignore
+    console.log(`TEILEN → BILD ${msTeilen == null ? "—" : `${Math.round(msTeilen)} ms`} (Soll ≤ ${T.TEILEN.sollMs}) · ${u.gruen ? "GRÜN" : `ROT: ${u.rot.join(" · ")}`}`); // prettier-ignore
+    if (!u.gruen || !B.zurueck) process.exitCode = 1;
+}
+function teilenSelbsttestGanz() {
+    const f = TEILEN_LIB().teilenSelbsttest();
+    try {
+        new Function("r", "T", "return (async () => {" + TEILEN_LIB().teilenCodeA() + "\n})()");
+        new Function("r", "T", "return (async () => {" + TEILEN_LIB().teilenCodeA({ provoziere: true }) + "\n})()");
+        new Function("r", "T", "return (async () => {" + TEILEN_LIB().teilenCodeB("anazh-werk:abc") + "\n})()");
+    } catch (e) {
+        f.push(`der Code des Teilens lässt sich nicht lesen: ${e.message}`);
+    }
+    if (!require("./lib/wort.cjs").RAUM_RUF.evalNamen.includes("werk-empfang")) f.push("werk-empfang reist nicht über den Raum");
+    return f;
+}
+
 // ── DER STUDIO-GRIFF (fluss, Schöpfer 5.12.: „wieso nicht die dinge im leichten studio … und erst am schluss im gesamtsystem“ ·
 // 13:53: „Studio headless, wieso nicht als slaves in der hauptwerkbank? … wieso nicht echtzeit“) ──
 // `studio <name> [reihe|sieh|eval|lesen|bild|tausch|ende]`: die leichte Seite `worlds/<name>/index.html` DIESES Baums als SLAVE der
@@ -22368,7 +22425,8 @@ async function buchWache() {
     const rufKoerbe = new Map();
     // (tuer1) ein Tausch, der als Änderung reist, setzt sich aus dem Blob dieses Klons zusammen (`blobLesen`); ein `/eval` reist nur als
     // Blick (`blick-spieler`) und ohne Code — den Code baut DIESER Wächter (BLICK_SPIELER), nie der Rufer
-    const fernLast = (weg, last) => (weg === "/eval" ? { ...last, code: BLICK_SPIELER(Number.isFinite(last.gier) ? last.gier : null, Number.isFinite(last.nick) ? last.nick : null, BLICK_BILDER, true) } : last); // prettier-ignore
+    // (platz6) `werk-empfang` trägt einen Werk-Code als DATEN — der Code des Empfangs entsteht HIER aus ihm (scripts/lib/teilen.cjs `teilenCodeB`)
+    const fernLast = (weg, last) => (weg === "/eval" ? { ...last, code: last.name === "werk-empfang" ? TEILEN_LIB().teilenCodeB(last.werkCode, Number.isFinite(last.gier) ? last.gier : null) : BLICK_SPIELER(Number.isFinite(last.gier) ? last.gier : null, Number.isFinite(last.nick) ? last.nick : null, BLICK_BILDER, true) } : last); // prettier-ignore
     // ohne Holen (`gitDa`, werk 1): die Kennung kommt aus einer Nachricht — fehlt der Blob, sagt der Wächter es, der Rufer schickt ganz
     const blobLesen = (k) => (/^[0-9a-f]{40}$/.test(k) ? ((g) => (g.status === 0 ? g.stdout : null))(gitDa("cat-file", "blob", k)) : null);
     // (tuer2) EIN BEFEHL AM GERÄT (scripts/lib/wort.cjs `RAUM_RUF.befehl`): `/befehl` geht nie an die Tür — DIESER Wächter führt
@@ -23394,6 +23452,8 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
     if (cmd === "reise") return reiseBefehl(a);
     if (cmd === "blick" && SELBST) return selbsttestEnde(blickSelbsttest(),"der Blick gibt kein Bild, solange ein Feld von _weltOffen() offen ist (die Felder beim Namen), ein Bild nur aus der stehenden Welt, und sein Code liest sich"); // prettier-ignore
     if (cmd === "blick") return blickBefehl();
+    if (cmd === "teilen" && SELBST) return selbsttestEnde(teilenSelbsttestGanz(), "das Urteil des Teilens nennt out of sync, ein Werk ohne Pixel, Teilen → Bild über 5 s und jede Spur beim Namen; der Empfang nimmt nur einen Werk-Code als JSON-Text, und beide Codes lesen sich"); // prettier-ignore
+    if (cmd === "teilen") return teilenBefehl(a);
     if (cmd === "karte" && hat("buche")) throw new Absage("karte --buche fiel (buch8 8.12.): die Karte bucht bei `lande` aus der Mappe — für einen gelandeten Kopf `karte --mappe <macher> [--kopf <hash>]`"); // prettier-ignore
     if (cmd === "karte" && hat("mappe")) return karteMappeBefehl(String(opt("--mappe", "") || "").replace(/^--.*$/, "") || autorName());
     if (cmd === "karte" && hat("buch")) {

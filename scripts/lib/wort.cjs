@@ -447,6 +447,8 @@ function verkuendung(autor, kopf, d, geraete) {
 // `data` auf 65 536 Zeichen → ein Stück ≤ RAUM_RUF.stueckZ
 // `evalNamen` (tuer1 8.12.): ein `/eval` reist nur unter einem dieser Namen und OHNE Code — der Wächter dort baut den Code selbst
 // (`blick-spieler`: der Frame des Spielers, werkbank.cjs BLICK_SPIELER); ein fremder Code läuft nie an einer fremden Welt
+// `werk-empfang` (platz6, Schlange B10a): ein geteiltes Werk reist als DATEN (`werkCode`, der Code des Teilens) — der Wächter dort baut den
+// Empfang aus ihm (scripts/lib/teilen.cjs `teilenCodeB`, die Geste des Empfängers `empfangeWerk`), die Wände des Spiels prüfen ihn
 // `/befehl` (tuer2 8.12.; Koordinator: „ein Ruf, der JEDEN Werkbank-Befehl an der OMEN ausführt“): DER WÄCHTER FÜHRT EINEN BEFEHL DER
 // WERKBANK AN SEINEM GERÄT AUS — `{ argv }` geht nie an die Tür; der Wächter dort startet `werkbank.cjs <argv>` aus SEINEM Baum (der Code
 // der Linie, außerhalb jeder Sitzung, unter dem Namen des Rufers, an seiner Tür) und antwortet mit Ausgang, Ausgabe und Fehlern
@@ -458,7 +460,7 @@ function verkuendung(autor, kopf, d, geraete) {
 // ein vergessener Weg geht an die richtige Welt, nie still an die falsche. DER STAND DES MACHERS IST EIN SATZ (Koordinator 17:35: schnee7
 // an der OMEN führte Schritte und Heim an der Radeon, patina5 stand an der OMEN „ohne Brief gestartet“): `/schritt` reist mit seinem
 // Brief an die Heim-Tür — Brief, Schritte, Heim und Ende stehen an EINER Tür; nur die Zeichnung der Mappe bleibt am Gerät ihrer Blätter
-const RAUM_RUF = Object.freeze({ stueckZ: 48000, quittungMs: 15000, wiederMs: 10000, gedaechtnisMs: 600000, dateiMax: 12 * 1024 * 1024, amGeraet: Object.freeze(["/mappe", "/wort", "/uebergabe", "/neustart", "/stop", "/reload", "/studio", "/sieh", "/welt"]), befehl: "/befehl", dienste: Object.freeze(["start", "folge", "buch", "nerv", "wache", "reload", "erwachen"]), evalNamen: Object.freeze(["blick-spieler"]) }); // prettier-ignore
+const RAUM_RUF = Object.freeze({ stueckZ: 48000, quittungMs: 15000, wiederMs: 10000, gedaechtnisMs: 600000, dateiMax: 12 * 1024 * 1024, amGeraet: Object.freeze(["/mappe", "/wort", "/uebergabe", "/neustart", "/stop", "/reload", "/studio", "/sieh", "/welt"]), befehl: "/befehl", dienste: Object.freeze(["start", "folge", "buch", "nerv", "wache", "reload", "erwachen"]), evalNamen: Object.freeze(["blick-spieler", "werk-empfang"]) }); // prettier-ignore
 // (rein) reist ein Weg ohne Flag an die Heim-Tür? jeder Weg der Welt außer dem Stand und den Diensten des Geräts
 const wegReist = (weg) => /^\/[a-z][\w-]*$/.test(String(weg)) && !RAUM_RUF.amGeraet.includes(weg) && weg !== RAUM_RUF.befehl;
 const rufReist = (weg, last) => (wegReist(weg) || weg === RAUM_RUF.befehl) && (weg !== "/eval" || RAUM_RUF.evalNamen.includes(last && last.name)); // prettier-ignore
