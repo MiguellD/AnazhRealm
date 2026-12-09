@@ -1629,4 +1629,4 @@ function briefSelbsttest() {
     return f;
 }
 
-module.exports = { brief, ortWissen, ORT_DATEI, schlangeLesen, schlangeHier, schlangeText, SCHLANGE, zeileVon, schliesseZeile, schlussVon, briefZeilen, schlangeSchluessel, schlangeRumpfZeile, rumpfMitSchlange, leistungsZeile, landeSchluessel, lastTafel, heimWahl, HEIM, PLATZ, platzLebt, platzVon, platzTot, transkriptEndet, briefKoordinator, koordinatorPunkte, planGeraet, journalBlock, lehrenZeilen, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF };
+module.exports = { brief, ortWissen, ORT_DATEI, schlangeLesen, schlangeHier, schlangeText, SCHLANGE, zeileVon, schliesseZeile, schlussVon, briefZeilen, schlangeSchluessel, schlangeRumpfZeile, rumpfMitSchlange, leistungsZeile, landeSchluessel, lastTafel, heimWahl, HEIM, PLATZ, platzLebt, platzVon, platzTot, transkriptEndet, briefKoordinator, koordinatorPunkte, planGeraet, journalBlock, lehrenZeilen, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF, lebenszeichen, lebtVon, BELEGT };

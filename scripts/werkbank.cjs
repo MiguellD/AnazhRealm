@@ -3409,7 +3409,7 @@ async function starte() {
             // er wartet auf den Halter, tauscht atomar, die Wache nimmt den Weg zur Linie nie zurück), das Wort steht vorn bei seinem Macher
             if (T.tat === "zurueck") {
                 tod(T.text);
-                const o = await werkbankRuf(PORT, "/tausch", { datei: T.dateien[0], mit: T.dateien.slice(1), zurueck: true }, undefined, { autor: "treppe", baum: "treppe" }).catch((e) => ({ fehler: String(e.message || e) })); // prettier-ignore
+                const o = await werkbankRuf(PORT, "/tausch", { datei: T.dateien[0], mit: T.dateien.slice(1), zurueck: true, auf: T.autor }, undefined, { autor: "treppe", baum: "treppe" }).catch((e) => ({ fehler: String(e.message || e) })); // prettier-ignore
                 const z = `${T.text} — ${o && o.fehler ? `der Rücktausch fiel (${String(o.fehler).slice(0, 160)}); wirft sie weiter, lädt die Treppe 1 die ganze Seite` : "zurückgetauscht, die Welt trägt die Linie"}. Dein Tausch bleibt ROT, bis du ihn heilst`; // prettier-ignore
                 tod(z);
                 SCHRITT_LIB.schrittAn(tuer.schritte, T.autor, z, "tür", Date.now());
@@ -5965,7 +5965,7 @@ async function starte() {
                 void seiteZurueck(a).catch((e) => tod(`STIMME: der Rücktausch warf: ${fehlerText(e).split("\n")[0]}`));
                 continue;
             }
-            void werkbankRuf(PORT, "/tausch", { datei: a.dateien[0], mit: a.dateien.slice(1), zurueck: true }, undefined, { autor: "schwarz", baum: "schwarz" }) // prettier-ignore
+            void werkbankRuf(PORT, "/tausch", { datei: a.dateien[0], mit: a.dateien.slice(1), zurueck: true, auf: a.autor }, undefined, { autor: "schwarz", baum: "schwarz" }) // prettier-ignore
                 .then((o) => tod(`SCHWARZ: Akt ${a.nr} (${a.autor}) ${o && o.fehler ? `— der Rücktausch fiel: ${String(o.fehler).slice(0, 200)}` : "liegt auf der Linie"}`)) // prettier-ignore
                 .catch((e) => tod(`SCHWARZ: der Rücktausch von Akt ${a.nr} warf: ${fehlerText(e).split("\n")[0]}`));
         }
@@ -16911,12 +16911,14 @@ function halterSperre(lebend, griff, autor, auf = [], mutante = null) {
 const halterSperreZeile = (h, port) =>
     `HALTER: ${h.map((x) => `${x.datei} ${String(x.blob).slice(0, 8)} lebt an :${port} von ${x.autor}${x.baum ? ` (Baum ${x.baum})` : ""} seit ${x.seitS >= 120 ? `${Math.round(x.seitS / 60)} min` : `${x.seitS} s`}`).join(" · ")} — dein Griff überschriebe ${h.length === 1 ? "seinen Blob" : "ihre Blobs"}, die Tür tauschte nichts; warte, bis ${[...new Set(h.map((x) => x.autor))].join(" und ")} landet oder zurücktauscht, oder übernimm beim Namen: \`--auf ${[...new Set(h.map((x) => x.autor))].join(",")}\``; // prettier-ignore
 // was ein Griff an der Tür schreibt (rein; `/tausch`, `/probe`): der Tür-Weg seine Texte, `--aus` und die Probe ihre Texte, die Linie die
-// Dateien ihres Kerns, ihrer Datei oder ihres Zugs; der eigene Rücktausch nichts Fremdes (`zurueckDateien` nimmt nur, was dein letzter
-// Tausch war). `blob(d, text)` rechnet erst, wenn ein Halter die Datei trägt → [{ datei, blob }]
-function halterGriff(weg, b, manifest, traegt, blob) {
+// Dateien ihres Kerns, ihrer Datei oder ihres Zugs; der Rücktausch eines Kerns nichts Fremdes (`zurueckDateien` nimmt nur, was dein letzter
+// Tausch war), der Rücktausch einer Datei beim NAMEN aber die Linie über ihren Halter (platz1 9.12.: die Hand des Koordinators nahm mit
+// `tausch … --zurueck` platz3s lebende Datei mit — der Name traf, nicht der Blob; ein Rücktausch fremder Blobs geht nur mit `--auf`).
+// `blob(d, text)` rechnet erst, wenn ein Halter die Datei trägt → [{ datei, blob }]
+function halterGriff(weg, b, manifest, traegt, blob, mutante = null) {
     if (weg !== "/tausch" && weg !== "/probe") return [];
     if (b.tuer) return Object.keys(b.tuer).filter(traegt).map((d) => ({ datei: d, blob: b.zurueck ? "platte" : tuerHeissSha(b.tuer[d]) }));
-    if (b.zurueck) return [];
+    if (b.zurueck) return b.datei && mutante !== "Rücktausch blind" ? [b.datei, ...(Array.isArray(b.mit) ? b.mit : [])].map((d) => String(d).replace(/\\/g, "/")).filter(traegt).map((d) => ({ datei: d, blob: null })) : []; // prettier-ignore
     if (b.texte) return Object.keys(b.texte).filter(traegt).map((d) => ({ datei: d, blob: blob(d, b.texte[d]) }));
     const von = (x) => (x.kern ? ((manifest || []).find((c) => c.id === x.kern) || {}).scripts || [] : x.datei ? [x.datei, ...(Array.isArray(x.mit) ? x.mit : [])] : []); // prettier-ignore
     return (Array.isArray(b.zug) ? b.zug : [b]).flatMap(von).filter(traegt).map((d) => ({ datei: d, blob: null }));
@@ -17140,7 +17142,7 @@ function tauschAusSelbsttest(mutante = null) {
     const HM = mutante;
     const HL = [{ datei: "stamm/stoff-material.js", autor: "schnee3", baum: "AnazhRealm-diaet", blob: "55213231ab", seitS: 840 }, { datei: "scripts/lib/tuer-wege.cjs", autor: "reise1", blob: "0a1b2c3d4e", seitS: 60, tuer: true }]; // prettier-ignore
     const hb = (d) => HL.some((x) => x.datei === d);
-    const G = (b, weg = "/tausch") => halterGriff(weg, b, [{ id: "stoff", scripts: ["stamm/stoff-material.js", "stoff-core.js"] }], hb, (d, t) => (t === "gleich" ? "55213231ab99" : "ffff0000aa")); // prettier-ignore
+    const G = (b, weg = "/tausch") => halterGriff(weg, b, [{ id: "stoff", scripts: ["stamm/stoff-material.js", "stoff-core.js"] }], hb, (d, t) => (t === "gleich" ? "55213231ab99" : "ffff0000aa"), HM); // prettier-ignore
     const hz = halterSperre(HL, G({ datei: "stamm/stoff-material.js", texte: { "stamm/stoff-material.js": "anders" } }), "patina2", [], HM);
     if (hz.length !== 1 || hz[0].autor !== "schnee3" || !/^HALTER: stamm\/stoff-material\.js 55213231 lebt an :4496 von schnee3 \(Baum AnazhRealm-diaet\) seit 14 min — .*`--auf schnee3`/.test(halterSperreZeile(hz, 4496))) f.push(`der fremde lebende Blob fällt nicht beim Namen: ${JSON.stringify(hz)} · ${hz.length ? halterSperreZeile(hz, 4496) : ""}`); // prettier-ignore
     const frei = [
@@ -17148,7 +17150,9 @@ function tauschAusSelbsttest(mutante = null) {
         ["derselbe Blob", halterSperre(HL, G({ texte: { "stamm/stoff-material.js": "gleich" } }), "patina2", [], HM)],
         ["der eigene", halterSperre(HL, G({ texte: { "stamm/stoff-material.js": "anders" } }), "schnee3", [], HM)],
         ["die Folge", halterSperre(HL, G({ kern: "stoff" }), "folge", [], HM)],
-        ["der eigene Rücktausch", halterSperre(HL, G({ datei: "stamm/stoff-material.js", zurueck: true }), "patina2", [], HM)],
+        ["der eigene Rücktausch", halterSperre(HL, G({ datei: "stamm/stoff-material.js", zurueck: true }), "schnee3", [], HM)],
+        ["der Rücktausch des toten Halters mit --auf", halterSperre(HL, G({ datei: "stamm/stoff-material.js", zurueck: true }), "verwaist", ["schnee3"], HM)],
+        ["der Rücktausch eines Kerns", halterSperre(HL, G({ kern: "stoff", zurueck: true }), "patina2", [], HM)],
         ["eine andere Datei", halterSperre(HL, G({ texte: { "stamm/anders.js": "x" } }), "patina2", [], HM)],
     ].filter(([, x]) => x.length);
     if (frei.length) f.push(`die Sperre hält, wo nichts überschrieben wird: ${frei.map(([n]) => n).join(", ")}`);
@@ -17157,6 +17161,8 @@ function tauschAusSelbsttest(mutante = null) {
         ["eine Probe", G({ texte: { "stamm/stoff-material.js": "anders" } }, "/probe")],
         ["der Tür-Weg", G({ tuer: { "scripts/lib/tuer-wege.cjs": "neu" } })],
         ["das fremde --zurueck eines Tür-Wegs", G({ tuer: { "scripts/lib/tuer-wege.cjs": null }, zurueck: true })],
+        // die Hand am 9.12.: `tausch … --zurueck` beim Namen nahm platz3s lebende Datei mit (`halterGriff` gab dem Rücktausch keinen Griff)
+        ["das fremde --zurueck einer Datei beim Namen", G({ datei: "stamm/anders.js", mit: ["stamm\\stoff-material.js"], zurueck: true })],
     ].filter(([, g]) => halterSperre(HL, g, "patina2", [], HM).length !== 1);
     if (zu.length) f.push(`die Sperre lässt überschreiben: ${zu.map(([n]) => n).join(", ")}`);
     // der Baum der Quelle
@@ -21163,52 +21169,76 @@ function erdbauLebt(v, t, o) {
     });
     return { zustand, worte };
 }
-// DER VERWAISTE FREMDE BLOB FÄLLT SELBST AUF DIE LINIE (tuer9, rein — die Entscheidung neben `weltHeilen`; wache1 ff60676f sprach ihn nur
-// aus; OMEN 9.12.: 15 fremde Blobs lebten 129 min ohne lebenden Autor, der Koordinator tauschte sie um 01:22 von Hand zurück): ein Tausch
-// eines Machers, der nicht landete (`/akt` → `tausch`, `gebucht` false), lebt länger als NERV_WACHE.verwaistMs an der Welt, und sein Autor
-// tat an DIESER Tür binnen der Frist keinen Akt und keinen Kontakt (`o.lebendHier`) —
-//   · lebt er an einem Gerät (`o.lebend`: ein Arbeiter dieses oder eines gehörten Geräts) → nur das Wort an ihn und den Koordinator;
-//   · lebt er nirgends → die Tür tauscht seine Dateien selbst auf die Linie zurück (`zurueck`, je Akt, der Weg `/tausch --zurueck`), wenn
-//     die Linie die Datei seit dem Tausch nicht bewegte oder seine Fassung landete (`o.linie(x)` → "unverändert" | "gelandet" | "bewegt")
-//     und der Rücktausch heiß geht (`o.kalt(x)` → Grund | null — ein kalter lüde die Welt neu); was bleibt, steht im Wort beim Namen.
+/// DER VERWAISTE FREMDE BLOB FÄLLT SELBST AUF DIE LINIE (tuer9, rein — die Entscheidung neben `weltHeilen`; wache1 ff60676f sprach ihn nur
+// aus; OMEN 9.12.: 15 fremde Blobs lebten 129 min ohne lebenden Autor, der Koordinator tauschte sie um 01:22 von Hand zurück).
+// NACH AUTOR UND BLOB, NIE NACH DATEINAME (platz1, Wort des Koordinators 9.12. 09:56: „Lebt der Autor an keinem Gerät, tauscht andon GENAU
+// dessen Blobs … selbst zur Linie zurück, einmal je Fall“; der Fall 4496 9.12.: horizont1 09:48 „die Tür tauscht nichts zurück“ — drei
+// Blobs hielt die bewegte Linie; umbau3 10:01 verlor tetrapoda-core.js, obwohl er um 09:48 quittierte; die Wache tauschte
+// tetrapoda-core.js aus der Geschichte der Akte viermal zurück, Akt 3806 · 3807 · 3813 · 3814; die Hand des Koordinators nahm beim
+// Rücktausch platz3s lebende Datei mit): der Kandidat ist der Blob, den die Tür JETZT je Datei trägt (`/akt` → `fremd`, `fremdLebt` —
+// nie die Geschichte `tausch`), er lebt länger als NERV_WACHE.verwaistMs, und sein Autor lebt nicht (`wacheLebend`: Akt oder Schritt an
+// der Tür, Arbeiter eines Geräts, Wort, Quittung oder Brief binnen BELEGT.lebenMs — dieselbe Funktion wie Zeile und Ort des Briefs) —
+//   · lebt er → nur das Wort an ihn und den Koordinator;
+//   · lebt er nirgends → die Tür tauscht GENAU seine Dateien in EINEM Zug zur Linie zurück (`zurueck`, der Weg `/tausch --zurueck` mit
+//     `--auf <autor>`: die Sperre des einen Halters an der Tür, `halterSperre`, lässt nur seinen Blob fallen — hält inzwischen ein anderer
+//     die Datei, fällt der Rücktausch beim Namen), wenn er heiß geht (`o.kalt(x)` → Grund | null); die bewegte Linie hält nicht mehr
+//     (der Rücktausch nimmt den Kopf, dem die Welt folgt). Danach trägt die Tür den Blob nicht mehr — kein zweiter Rücktausch, auch
+//     nach einer Ablösung der Wache mit leerem Gedächtnis.
 // Einmal je Fall (Autor und Blob), das Wort an den Autor (ein toter Platz erbt an den lebenden Macher seines Buchs, scripts/lib/wort.cjs
 // `wortErbe`) und den Koordinator. Band: Kubernetes Garbage Collection (ownerReferences: ein Objekt, dessen Besitzer fehlt, räumt der
-// Sammler — Vordergrund oder Hintergrund, nie die Hand); Erlang/OTP supervisor (der Aufseher räumt das Kind seines toten Elternteils).
-// `v` der Zustand, `t` das `/akt`, `o` { tuer, geraet, lebend, lebendHier, linie, kalt } → { zustand, worte, zurueck: [{ nr, autor, dateien }] }.
-// Mutanten: „ohne Leben“ (der lebende Autor verliert seinen Blob) · „ohne Linie“ (die bewegte Linie zählt nicht)
+// Sammler — beim Objekt und seiner uid, nie beim Namen; Vordergrund oder Hintergrund, nie die Hand); Erlang/OTP supervisor (der Aufseher
+// räumt das Kind seines toten Elternteils). `v` der Zustand, `t` das `/akt`, `o` { tuer, geraet, lebend, lebendHier, kalt } →
+// { zustand, worte, zurueck: [{ autor, nr: [Akte], dateien, wege, blobs }] }. Mutanten: „ohne Leben“ (der lebende Autor verliert seinen
+// Blob) · „nach Dateiname“ (der Kandidat kommt aus der Geschichte der Akte)
 function verwaistHeilen(v, t, o, mutante = null) {
     const gemeldet = new Set((v && v.gemeldet) || []);
     const hier = o.lebendHier || o.lebend;
+    const k8 = (b) => String(b || "").slice(0, 8);
+    const traegt = mutante === "nach Dateiname" ? (t && Array.isArray(t.tausch) ? t.tausch : []).filter((x) => x && x.gebucht === false) : t && Array.isArray(t.fremd) ? t.fremd : []; // prettier-ignore
     const je = new Map();
-    for (const x of (t && Array.isArray(t.tausch) ? t.tausch : []).filter((x) => x && x.gebucht === false && nervMacher(x.autor) && 1000 * x.seitS >= NERV_WACHE.verwaistMs && !hier.has(x.autor) && !gemeldet.has(`${x.autor}|${x.blob}`))) je.set(x.autor, [...(je.get(x.autor) || []), x]); // prettier-ignore
+    for (const x of traegt.filter((x) => x && nervMacher(x.autor) && 1000 * x.seitS >= NERV_WACHE.verwaistMs && !hier.has(x.autor) && !gemeldet.has(`${x.autor}|${k8(x.blob)}`))) je.set(x.autor, [...(je.get(x.autor) || []), x]); // prettier-ignore
     const worte = [];
     const zurueck = [];
     for (const [autor, l] of je) {
         // DER FALL IST EIN FELD (bruch1, `fallSchluessel`): Klasse · Tür · Täter · Blobs je einmal — der Text nennt jede Datei mit ihrem Blob EINMAL,
         // höchstens sechs (die Nacht 9.12.: 15 Akte trugen 6 Paare, der Text riss die 900 Zeichen und mit ihnen den Fall)
-        const paare = [...new Set(l.map((x) => `${x.datei} ${String(x.blob).slice(0, 8)}`))];
-        const fall = WL().fallSchluessel({ klasse: "verwaist", tuer: o.tuer, taeter: [autor], blobs: l.map((x) => x.blob) });
+        const paare = [...new Set(l.map((x) => `${x.datei} ${k8(x.blob)}`))];
+        const fall = WL().fallSchluessel({ klasse: "verwaist", tuer: o.tuer, taeter: [autor], blobs: l.map((x) => k8(x.blob)) });
         const fallZ = `(Fall ${fall})`;
-        const kopf = `VERWAIST WELT :${o.tuer} — ${paare.length} fremde${paare.length === 1 ? "r Blob lebt" : " Blobs leben"} seit ${Math.round(Math.max(...l.map((x) => x.seitS)) / 60)} min ohne Akt seines Autors an dieser Tür: ${paare.slice(0, 6).join(", ")}${paare.length > 6 ? ` +${paare.length - 6}` : ""} von ${autor} (Akt ${[...new Set(l.map((x) => x.nr))].join(", ")})`; // prettier-ignore
+        const akte = [...new Set(l.map((x) => x.nr).filter((n) => n != null))];
+        const kopf = `VERWAIST WELT :${o.tuer} — ${paare.length} fremde${paare.length === 1 ? "r Blob lebt" : " Blobs leben"} seit ${Math.round(Math.max(...l.map((x) => x.seitS)) / 60)} min ohne Akt seines Autors an dieser Tür: ${paare.slice(0, 6).join(", ")}${paare.length > 6 ? ` +${paare.length - 6}` : ""} von ${autor}${akte.length ? ` (Akt ${akte.join(", ")})` : ""}`; // prettier-ignore
         if (mutante !== "ohne Leben" && o.lebend.has(autor)) {
-            worte.push({ an: [autor, `koordinator@${o.geraet}`], fall, stoss: true, text: `${kopf} — du lebst an einem Gerät: \`tausch ${[...new Set(l.map((x) => x.datei))].join(" ")} --zurueck\` oder lande die Datei ${fallZ}` }); // prettier-ignore
+            worte.push({ an: [autor, `koordinator@${o.geraet}`], fall, stoss: true, text: `${kopf} — du lebst: \`tausch ${[...new Set(l.map((x) => x.datei))].join(" ")} --zurueck\` oder lande die Datei ${fallZ}` }); // prettier-ignore
             continue;
         }
         const bleibt = [];
         const nimm = [];
         for (const x of l) {
-            const s = o.linie(x);
-            const k = s === "bewegt" && mutante !== "ohne Linie" ? null : o.kalt(x);
-            if (s === "bewegt" && mutante !== "ohne Linie") bleibt.push(`${x.datei} (die Linie bewegte sie seit dem Tausch)`);
-            else if (k) bleibt.push(`${x.datei} (der Rücktausch ginge kalt — ${String(k).slice(0, 120)})`);
+            const k = x.tuer ? null : o.kalt(x);
+            if (k) bleibt.push(`${x.datei} (der Rücktausch ginge kalt — ${String(k).slice(0, 120)})`);
             else nimm.push(x);
         }
-        for (const nr of [...new Set(nimm.map((x) => x.nr))]) zurueck.push({ nr, autor, dateien: nimm.filter((x) => x.nr === nr).map((x) => x.datei) });
-        const tat = nimm.length ? `die Tür tauscht ${nimm.map((x) => x.datei).join(", ")} selbst auf die Linie zurück` : "die Tür tauscht nichts zurück";
+        const nimmD = [...new Set(nimm.map((x) => x.datei))];
+        if (nimm.length) zurueck.push({ autor, nr: [...new Set(nimm.map((x) => x.nr).filter((n) => n != null))], dateien: nimmD.filter((d) => !nimm.some((x) => x.tuer && x.datei === d)), wege: nimmD.filter((d) => nimm.some((x) => x.tuer && x.datei === d)), blobs: Object.fromEntries(nimm.map((x) => [x.datei, k8(x.blob)])) }); // prettier-ignore
+        const tat = nimm.length ? `die Tür tauscht GENAU seine Blobs ${nimm.map((x) => `${x.datei} ${k8(x.blob)}`).join(", ")} in einem Zug auf die Linie zurück` : "die Tür tauscht nichts zurück"; // prettier-ignore
         worte.push({ an: [autor, `koordinator@${o.geraet}`], fall, stoss: true, text: `${kopf} — ${autor} lebt an keinem Gerät: ${tat}${bleibt.length ? `; es bleibt ${bleibt.join(" · ")} — die Hand` : ""} ${fallZ}` }); // prettier-ignore
     }
-    for (const l of je.values()) for (const x of l) gemeldet.add(`${x.autor}|${x.blob}`);
+    for (const l of je.values()) for (const x of l) gemeldet.add(`${x.autor}|${k8(x.blob)}`);
     return { zustand: { gemeldet: [...gemeldet].slice(-64) }, worte, zurueck };
+}
+// WER LEBT FÜR DIE WACHE (rein; `verwaistHeilen`, platz1 9.12.: umbau3 quittierte um 09:48, die Wache nannte ihn um 10:01 „lebt an keinem
+// Gerät“ und nahm tetrapoda-core.js — sie las nur Akt, Schritt und Arbeiter): `hier` ein Akt (`/akt` → je) oder ein Schritt (nicht A) an
+// DIESER Tür binnen NERV_WACHE.verwaistMs; `lebend` dazu die Arbeiter dieses und der gehörten Geräte und jedes Lebenszeichen des Stroms
+// (Wort, Quittung, Brief — scripts/lib/brief.cjs `lebenszeichen`, binnen BELEGT.lebenMs, dieselbe Funktion wie Zeile und Ort des Briefs).
+// Mutante „ohne Wort“: der Strom zählt nicht
+function wacheLebend({ t = null, jetzt = Date.now(), arbeiter = [], F = null, briefe = {} } = {}, mutante = null) {
+    const B = require("./lib/brief.cjs");
+    const lebendHier = new Set();
+    for (const [n, a] of Object.entries((t && t.je) || {})) if (a && jetzt - a.seit < NERV_WACHE.verwaistMs) lebendHier.add(n);
+    for (const [n, s] of Object.entries((t && t.schritte) || {})) if (s && s.buchstabe && s.buchstabe !== "A" && (jetzt - (s.kontakt || 0) < NERV_WACHE.verwaistMs || 1000 * (s.seitSchritt || Infinity) < NERV_WACHE.verwaistMs)) lebendHier.add(n); // prettier-ignore
+    const lebend = new Set([...lebendHier, ...arbeiter]);
+    if (mutante !== "ohne Wort") for (const [n, um] of B.lebenszeichen({ F, briefe }, jetzt)) if (B.lebtVon(new Map([[n, um]]), n, jetzt)) lebend.add(n); // prettier-ignore
+    return { lebend, lebendHier };
 }
 // DIE GERISSENE SCHEIBE (`scheibeRiss`, Koordinator 9.12.: „liest /akt.leistung.scheiben.reisst … in der Wache EIN Leser, kein zweiter Nerv“):
 // ein Buch, das seine Scheibe des Bilds reißt (stamm/dirigent-regler.js BILD_SCHEIBE), und das in der Lesung davor noch hielt, wird nach
@@ -21233,32 +21263,48 @@ function scheibeRiss(v, t, o) {
     }
     return { zustand: { folge, gemeldet: [...gemeldet].slice(-64) }, worte };
 }
-// der Selbsttest der Entscheidung (`verwaistHeilen`) an der Nacht der OMEN 9.12. (15 Blobs, 129 min ohne Autor): je Fall genau eine Tat
-function verwaistHeilenSelbsttest() {
+// der Selbsttest der Entscheidung (`verwaistHeilen`, `wacheLebend`): die Nacht der OMEN 9.12. (15 Blobs, 129 min ohne Autor) und der Fall
+// 4496 9.12. 09:48–10:01 (horizont1 tot, die bewegte Linie hielt seine drei Blobs; umbau3 quittierte und verlor tetrapoda-core.js; die
+// Geschichte der Akte tauschte viermal zurück) — je Fall genau eine Tat, nach Autor und Blob, nie nach Dateiname
+function verwaistHeilenSelbsttest(mutante = null) {
     const f = [];
-    const o = { tuer: 4851, geraet: "OMEN", lebend: new Set(["baum3", "schnee8"]), lebendHier: new Set(["baum3"]), linie: (x) => (x.datei === "stamm/bewegt.js" ? "bewegt" : x.datei === "c.js" ? "gelandet" : "unverändert"), kalt: (x) => (x.datei === "foundry-core.js" ? "foundry-core.js: 22 Top-Level-Bindungen (const · let · class)" : null) }; // prettier-ignore
-    const B = (nr, autor, datei, seitS, gebucht = false) => ({ nr, autor, datei, blob: `${nr}${datei.length}abcdef`, seitS, gebucht });
-    const tausch = [B(1032, "licht6", "welt-licht.js", 7740), B(1032, "licht6", "stamm/stoff-karte.js", 7740), B(1040, "licht6", "stamm/bewegt.js", 7000), B(1041, "licht6", "c.js", 6900), B(1050, "fell2", "foundry-core.js", 7200), B(1060, "schnee8", "x.js", 3000), B(1070, "baum3", "stamm/studio-gestalt.js", 1300), B(1080, "kette1", "a.js", 120), B(1000, "patina3", "b.js", 3000, true)]; // prettier-ignore
-    const r1 = verwaistHeilen(null, { tausch }, o);
-    const r2 = verwaistHeilen(r1.zustand, { tausch }, o);
-    const zk = (r) => r.zurueck.map((z) => `${z.nr}:${z.dateien.join("+")}`).join(" ");
+    const o = { tuer: 4851, geraet: "OMEN", lebend: new Set(["baum3", "schnee8"]), lebendHier: new Set(["baum3"]), kalt: (x) => (x.datei === "foundry-core.js" ? "foundry-core.js: 22 Top-Level-Bindungen (const · let · class)" : null) }; // prettier-ignore
+    const B = (nr, autor, datei, seitS, x = {}) => ({ nr, autor, datei, blob: `${nr}${datei.length}abcdef`.slice(0, 10), seitS, ...x });
+    // (1) die Nacht der OMEN: was die Tür JETZT trägt (`fremd`) — licht6 tot, die bewegte Datei und sein Tür-Weg fallen mit, EIN Zug
+    const fremd = [B(1032, "licht6", "welt-licht.js", 7740), B(1032, "licht6", "stamm/stoff-karte.js", 7740), B(1040, "licht6", "stamm/bewegt.js", 7000), B(null, "licht6", "scripts/lib/tuer-wege.cjs", 6950, { tuer: true }), B(1050, "fell2", "foundry-core.js", 7200), B(1060, "schnee8", "x.js", 3000), B(1070, "baum3", "stamm/studio-gestalt.js", 1300), B(1080, "kette1", "a.js", 120)]; // prettier-ignore
+    const r1 = verwaistHeilen(null, { fremd }, o, mutante);
+    const r2 = verwaistHeilen(r1.zustand, { fremd }, o, mutante);
+    const zk = (r) => r.zurueck.map((z) => `${z.autor}:${z.dateien.join("+")}${z.wege.length ? `|${z.wege.join("+")}` : ""}`).join(" ");
     const an = (r) => r.worte.map((w) => w.an[0]).join(",");
-    // licht6 lebt nirgends: Akt 1032 (zwei Dateien) und die gelandete c.js fallen auf die Linie, die bewegte Datei bleibt beim Namen
-    if (zk(r1) !== "1032:welt-licht.js+stamm/stoff-karte.js 1041:c.js") f.push(`der Rücktausch der Nacht: ${zk(r1)} (Soll 1032:welt-licht.js+stamm/stoff-karte.js 1041:c.js)`); // prettier-ignore
+    if (zk(r1) !== "licht6:welt-licht.js+stamm/stoff-karte.js+stamm/bewegt.js|scripts/lib/tuer-wege.cjs") f.push(`der Rücktausch der Nacht: ${zk(r1)} (Soll licht6 in EINEM Zug samt der bewegten Datei und dem Tür-Weg)`); // prettier-ignore
     const w = Object.fromEntries(r1.worte.map((x) => [x.an[0], x]));
     if (an(r1) !== "licht6,fell2,schnee8" || r1.worte.some((x) => x.an[1] !== "koordinator@OMEN" || !x.stoss)) f.push(`die Worte: ${an(r1)} (Soll licht6,fell2,schnee8, je mit koordinator@OMEN und Stoß)`); // prettier-ignore
-    if (!w.licht6 || !/lebt an keinem Gerät: die Tür tauscht .*selbst auf die Linie zurück; es bleibt stamm\/bewegt\.js \(die Linie bewegte/.test(w.licht6.text)) f.push(`das Wort an licht6: ${w.licht6 && w.licht6.text}`); // prettier-ignore
-    // fell2: der Rücktausch ginge kalt (die Welt lüde neu) — nichts zurück, das Wort nennt es; schnee8 lebt an einem Gerät — nur das Wort
+    if (!w.licht6 || !/lebt an keinem Gerät: die Tür tauscht GENAU seine Blobs welt-licht\.js 103213ab, .* in einem Zug auf die Linie zurück \(Fall/.test(w.licht6.text)) f.push(`das Wort an licht6: ${w.licht6 && w.licht6.text}`); // prettier-ignore
     if (!w.fell2 || !/tauscht nichts zurück; es bleibt foundry-core\.js \(der Rücktausch ginge kalt/.test(w.fell2.text)) f.push(`der kalte Rücktausch: ${w.fell2 && w.fell2.text}`); // prettier-ignore
-    if (!w.schnee8 || !/du lebst an einem Gerät: `tausch x\.js --zurueck`/.test(w.schnee8.text)) f.push(`der lebende Autor: ${w.schnee8 && w.schnee8.text}`);
-    // einmal je Fall; baum3 (Akt an dieser Tür), der junge und der gebuchte Blob schweigen
+    if (!w.schnee8 || !/du lebst: `tausch x\.js --zurueck`/.test(w.schnee8.text)) f.push(`der lebende Autor: ${w.schnee8 && w.schnee8.text}`);
     if (r2.worte.length || r2.zurueck.length) f.push(`derselbe Fall zweimal: ${an(r2)} ${zk(r2)}`);
-    if (/baum3|kette1|patina3/.test(an(r1) + zk(r1))) f.push("ein lebender, junger oder gebuchter Blob sprach");
-    // die Mutanten werden rot
-    if (zk(verwaistHeilen(null, { tausch }, o, "ohne Leben")) === zk(r1)) f.push("Mutante „ohne Leben“ fuhr wie das Gesetz");
-    if (zk(verwaistHeilen(null, { tausch }, o, "ohne Linie")) === zk(r1)) f.push("Mutante „ohne Linie“ fuhr wie das Gesetz");
+    if (/baum3|kette1/.test(an(r1) + zk(r1))) f.push("ein lebender oder junger Blob sprach");
+    // (2) der Fall 4496 9.12.: 10:01:55, umbau3 quittierte 09:48:47 (Strom), horizont1 schwieg seit 08:51 — Akt 3733/3734 von umbau3 und
+    // ein früher Tausch von vorlauf9 an stamm/siedlung-bewohner.js, den platz3 um 09:57 mit SEINEM Blob überschrieb
+    const J = Date.UTC(2026, 11, 9, 9, 1, 55);
+    const F = { worte: new Map([["a1", { von: "horizont1", um: J - 70 * 60e3 }]]), gelesen: new Map([["w1", new Map([["umbau3@MiguellD", J - 788e3]])]]) }; // prettier-ignore
+    const L = wacheLebend({ t: { je: {}, schritte: { platz3: { buchstabe: "R", seitSchritt: 240 } } }, jetzt: J, arbeiter: [], F, briefe: {} }, mutante); // prettier-ignore
+    const o2 = { tuer: 4496, geraet: "MiguellD", ...L, kalt: () => null };
+    const G = (nr, autor, datei, blob, seitS) => ({ nr, autor, datei, blob, seitS });
+    const tausch = [G(3692, "horizont1", "stamm/bild-himmel.js", "9f75f75b8a", 3420), G(3693, "horizont1", "welt-licht.js", "af1b2e8b11", 3410), G(3700, "horizont1", "planet-core.js", "9adc535422", 3300), G(3701, "vorlauf9", "stamm/siedlung-bewohner.js", "77aa00bb11", 3200), G(3733, "umbau3", "tetrapoda-core.js", "0496ba1300", 2640), G(3734, "umbau3", "tetrapoda-core.js", "0496ba1300", 2630), G(3799, "platz3", "stamm/siedlung-bewohner.js", "c2e6558e91", 240)].map((x) => ({ ...x, gebucht: false })); // prettier-ignore
+    const traegt = (T) => [...new Map(T.map((x) => [x.datei, x])).values()]; // die Tür: je Datei der letzte Tausch (`fremdLebt`)
+    const h1 = verwaistHeilen(null, { tausch, fremd: traegt(tausch) }, o2, mutante);
+    if (zk(h1) !== "horizont1:stamm/bild-himmel.js+welt-licht.js+planet-core.js") f.push(`der Fall 4496: ${zk(h1) || "nichts zurück"} (Soll horizont1:stamm/bild-himmel.js+welt-licht.js+planet-core.js — umbau3 lebt, platz3s Datei bleibt)`); // prettier-ignore
+    const wu = h1.worte.find((x) => x.an[0] === "umbau3");
+    if (!wu || !/du lebst/.test(wu.text)) f.push(`umbau3 quittierte vor 13 min und hört nicht „du lebst“: ${wu && wu.text}`);
+    // die Ablösung der Wache nach dem Rücktausch: die Tür trägt horizont1s Blobs nicht mehr — leeres Gedächtnis, kein zweiter Zug
+    const nach = [...tausch, ...["stamm/bild-himmel.js", "welt-licht.js", "planet-core.js"].map((d, i) => ({ nr: 3810 + i, autor: "verwaist", datei: d, blob: "11", seitS: 60, gebucht: true }))]; // prettier-ignore
+    const h2 = verwaistHeilen(null, { tausch: nach, fremd: traegt(nach).filter((x) => !x.gebucht) }, { ...o2, lebend: new Set([...o2.lebend, "umbau3"]) }, mutante); // prettier-ignore
+    if (h2.zurueck.length) f.push(`nach der Ablösung noch einmal zurück: ${zk(h2)} (Soll nichts — die Tür trägt den Blob nicht mehr)`);
     return f.map((x) => `VERWAIST: ${x}`);
 }
+// die Mutanten der Waise werden rot: der lebende Autor verliert seinen Blob · die Geschichte statt des getragenen Blobs · der Strom zählt nicht
+const verwaistMutanten = () => ["ohne Leben", "nach Dateiname", "ohne Wort"].filter((m) => !verwaistHeilenSelbsttest(m).length).map((m) => `VERWAIST: Mutante „${m}“ fuhr wie das Gesetz`); // prettier-ignore
 // der Selbsttest der drei: je eine Provokation feuert genau ein Wort, dieselbe Lesung noch einmal nichts, das Normale schweigt
 function wacheNervSelbsttest() {
     const f = [];
@@ -21271,7 +21317,7 @@ function wacheNervSelbsttest() {
     const gewollt = erdbauLebt(null, { erdbau: [{ ...grube, was: "erdbau graben" }] }, o).worte;
     if (gewollt.length !== 1 || gewollt[0].stoss) f.push(`der gewollte Erdbau stößt: ${JSON.stringify(gewollt)}`);
     // der verwaiste Blob (`verwaistHeilen`, tuer9): die Nacht an der OMEN 9.12. — Rücktausch, Wort, Rauschen, Mutanten
-    f.push(...verwaistHeilenSelbsttest());
+    f.push(...verwaistHeilenSelbsttest(), ...verwaistMutanten());
     // die Scheibe: bild-kosten riss schon beim ersten Blick (kein Ereignis), siedlung-verkehr reißt neu → nach zwei Lesungen EIN Wort an leistung4
     const L = (r) => ({ leistung: { scheiben: { bild_ms: 33, reisst: r } } });
     let z = null;
@@ -21303,15 +21349,15 @@ function bruchFallSelbsttest(mutante = null) {
     const rot = (reihe[0] || [])[0];
     if (rot && (!/^ROT WELT :4496 — DIE STIMME IST TOT/.test(rot.text) || !rot.an.includes("ankunft1") || !rot.an.includes("koordinator@MiguellD") || !rot.stoss || !/^stimme·4496·[0-9a-f]{10}$/.test(rot.fall || ""))) f.push(`das Wort der Stimme: ${JSON.stringify(rot).slice(0, 300)}`); // prettier-ignore
     if (reihe[3][0] && !/^GEHEILT WELT :4496 — die Stimme antwortet/.test(reihe[3][0].text)) f.push(`das Ende der Stimme: ${reihe[3][0].text}`);
-    // (2) die Nacht der Wiederholungen: 15 Akte von scheibe1, 8 Paare aus Datei und Blob, der Autor lebt an einem Gerät, nicht an dieser Tür
+    // (2) die Nacht der Wiederholungen: 15 Akte von scheibe1, 8 Dateien trägt die Tür mit seinem Blob, der Autor lebt an einem Gerät, nicht an dieser Tür
     const blobs = ["09cc0399", "bc544b44", "6e65780f", "bc544b44", "c49a299b", "bc544b44", "aa11bb22", "bc544b44", "cc33dd44", "bc544b44", "09cc0399", "6e65780f", "c49a299b", "aa11bb22", "cc33dd44"]; // prettier-ignore
-    const tausch = blobs.map((b, i) => ({ nr: 3100 + i, autor: "scheibe1", datei: i % 2 ? "stamm/werkstatt-hud.js" : "stamm/dirigent-regler.js", blob: `${b}00112233445566778899aabbccdd`, seitS: 5160 + i, gebucht: false })); // prettier-ignore
-    const ov = { ...o, lebend: new Set(["scheibe1"]), lebendHier: new Set(), linie: () => "unverändert", kalt: () => null };
+    const fremd = [...new Map(blobs.map((b, i) => [`stamm/werkstatt-${i % 8}.js`, { nr: 3100 + i, autor: "scheibe1", datei: `stamm/werkstatt-${i % 8}.js`, blob: `${b}00`, seitS: 5160 + i }])).values()]; // prettier-ignore
+    const ov = { ...o, lebend: new Set(["scheibe1"]), lebendHier: new Set(), kalt: () => null };
     const log = [];
     let gesprochen = 0;
     for (let a = 0; a < 5; a++) {
         const jetzt = D + 600e3 + a * 300e3;
-        const r = verwaistHeilen(null, { tausch }, ov); // jede Ablösung beginnt mit leerem Gedächtnis
+        const r = verwaistHeilen(null, { fremd }, ov); // jede Ablösung beginnt mit leerem Gedächtnis
         const F = W.wortFalten(log, jetzt);
         for (const x of r.worte) {
             const an = mutante === "ohne Feld" ? x.an : W.fallOffen(F, x, jetzt);
@@ -21321,7 +21367,7 @@ function bruchFallSelbsttest(mutante = null) {
         }
     }
     if (gesprochen !== 1) f.push(`VERWAIST 15 Blobs über 5 Ablösungen: ${gesprochen} Worte, Soll 1`);
-    const r1 = verwaistHeilen(null, { tausch }, ov).worte[0];
+    const r1 = verwaistHeilen(null, { fremd }, ov).worte[0];
     if (!r1 || r1.text.length > W.WORT.textMax || !/8 fremde Blobs leben .* \+2 von scheibe1/.test(r1.text)) f.push(`der Text des Falls: ${r1 ? `${r1.text.length} Zeichen` : "fehlt"} (Soll ≤ ${W.WORT.textMax}, 8 Paare je einmal, 6 genannt)`); // prettier-ignore
     const spaet = W.fallOffen(W.wortFalten(log, D + 600e3 + W.FALL.wiederMs + 1), r1, D + 600e3 + W.FALL.wiederMs + 1);
     if (mutante === null && spaet.length !== 2) f.push(`nach ${W.FALL.wiederMs / 3600e3} h steht der Fall wieder an: ${spaet.length} Empfänger, Soll 2`);
@@ -22048,21 +22094,12 @@ async function buchWache() {
             const t = await fetch(`http://127.0.0.1:${ort.tuer}/akt`, { signal: AbortSignal.timeout(5000) }).then((r) => r.json()).catch(() => null);
             const geraet = WL().geraetHier();
             const jetzt = Date.now();
-            // wer lebt (`verwaistHeilen`): ein Akt oder ein Kontakt binnen der Frist an dieser Tür (`hier`), dazu ein Arbeiter dieses oder eines
-            // gehörten Geräts (`lebend`)
-            const lebend = new Set();
-            for (const [n, a] of Object.entries((t && t.je) || {})) if (a && jetzt - a.seit < NERV_WACHE.verwaistMs) lebend.add(n);
-            for (const [n, s] of Object.entries((t && t.schritte) || {})) if (s && s.buchstabe && s.buchstabe !== "A" && (jetzt - (s.kontakt || 0) < NERV_WACHE.verwaistMs || 1000 * (s.seitSchritt || Infinity) < NERV_WACHE.verwaistMs)) lebend.add(n); // prettier-ignore
-            const lebendHier = new Set(lebend);
-            for (const n of ort.arbeiterNamen || []) lebend.add(n);
-            for (const F of fremd.values()) if (jetzt - F.gehoert < WUNDE_STILL_MS) for (const a of F.arbeiter || []) lebend.add(a.name);
-            // die Linie je verwaistem Blob (`verwaistHeilen`, nur für Kandidaten gefragt): der Blob der Datei am Kopf des Baums der Linie gegen
-            // den am Kopf seines Tauschs, und ob der Rücktausch dorthin heiß geht (`kaltVorab` über dem Text der Linie)
-            const linie = (x) => {
-                const l = gitKennung(`HEAD:${x.datei}`);
-                if (l && x.blob && l.startsWith(String(x.blob))) return "gelandet";
-                return l && x.kopf && l === gitKennung(`${x.kopf}:${x.datei}`) ? "unverändert" : "bewegt";
-            };
+            // wer lebt (`wacheLebend`): Akt oder Schritt an dieser Tür (`hier`), dazu die Arbeiter dieses und der gehörten Geräte und jedes
+            // Lebenszeichen des Stroms (Wort, Quittung, Brief)
+            const arbeiter = [...(ort.arbeiterNamen || [])];
+            for (const F of fremd.values()) if (jetzt - F.gehoert < WUNDE_STILL_MS) for (const a of F.arbeiter || []) arbeiter.push(a.name);
+            const { lebend, lebendHier } = wacheLebend({ t, jetzt, arbeiter, F: WL().wortLesen(), briefe: werkJson(WERK_BRIEFE) || {} });
+            // ob der Rücktausch eines verwaisten Blobs heiß geht (`verwaistHeilen`, nur für Kandidaten gefragt): `kaltVorab` über dem Text der Linie
             const kalt = (x) => {
                 const g = gitRuf("show", `HEAD:${x.datei}`);
                 const m = gitRuf("show", "HEAD:cores.manifest.json");
@@ -22071,15 +22108,20 @@ async function buchWache() {
             // wer ein Buch hält (`scheibeRiss`): der Autor eines fremden Tauschs seiner Datei, der Baum, der sie offen hält
             const blatt = werkJson(WERK_WUNDEN) || {};
             const halter = (b) => [...new Set([...((t && t.tausch) || []).filter((x) => x.gebucht === false && path.basename(String(x.datei), ".js") === b).map((x) => x.autor), ...Object.values(blatt.baeume || {}).filter((B) => (B.offen || []).some((x) => path.basename(String(x.d), ".js") === b)).map((B) => B.name)])]; // prettier-ignore
-            const o = { tuer: ort.tuer, geraet, jetzt, lebend, lebendHier, linie, kalt, halter };
+            const o = { tuer: ort.tuer, geraet, jetzt, lebend, lebendHier, kalt, halter };
             const rb = bildLebt(nerven.bild, bildLesung(t, jetzt), o);
             const re = t ? erdbauLebt(nerven.erdbau, t, o) : { zustand: nerven.erdbau, worte: [] };
             const rv = t ? verwaistHeilen(nerven.verwaist, t, o) : { zustand: nerven.verwaist, worte: [], zurueck: [] };
-            // DER VERWAISTE BLOB FÄLLT SELBST (tuer9): je Akt ein Rücktausch als Akt der Tür (Autor „verwaist“) — die Tür tauscht, die Wache entschied
-            for (const z of rv.zurueck)
-                void werkbankRuf(ort.tuer, "/tausch", { datei: z.dateien[0], mit: z.dateien.slice(1), zurueck: true }, undefined, { autor: "verwaist", baum: "verwaist" }) // prettier-ignore
-                    .then((a) => sag(`VERWAIST: Akt ${z.nr} von ${z.autor} (${z.dateien.join(", ")}) ${a && a.fehler ? `— der Rücktausch fiel: ${String(a.fehler).slice(0, 200)}` : a && a.kalt ? `ging kalt (${String(a.kalt).slice(0, 120)})` : "liegt auf der Linie"}`)) // prettier-ignore
-                    .catch((e) => sag(`VERWAIST: der Rücktausch von Akt ${z.nr} warf: ${String(e.message || e).slice(0, 200)}`));
+            // DER VERWAISTE BLOB FÄLLT SELBST (tuer9, platz1): je toter Autor EIN Rücktausch als Akt der Tür (Autor „verwaist“, `--auf <autor>`:
+            // die Sperre des einen Halters lässt nur SEINEN Blob fallen) — die Tür tauscht, die Wache entschied
+            for (const z of rv.zurueck) {
+                const zug = [...(z.dateien.length ? [{ datei: z.dateien[0], mit: z.dateien.slice(1), zurueck: true, auf: z.autor }] : []), ...(z.wege.length ? [{ tuer: Object.fromEntries(z.wege.map((d) => [d, null])), zurueck: true, auf: z.autor }] : [])]; // prettier-ignore
+                const was = `${z.autor} (${[...z.dateien, ...z.wege].map((d) => `${d} ${z.blobs[d]}`).join(", ")}${z.nr.length ? `, Akt ${z.nr.join(", ")}` : ""})`;
+                for (const b of zug)
+                    void werkbankRuf(ort.tuer, "/tausch", b, undefined, { autor: "verwaist", baum: "verwaist" }) // prettier-ignore
+                        .then((a) => sag(`VERWAIST: ${was} ${a && a.fehler ? `— der Rücktausch fiel: ${String(a.fehler).slice(0, 200)}` : a && a.kalt ? `ging kalt (${String(a.kalt).slice(0, 120)})` : "liegt auf der Linie"}`)) // prettier-ignore
+                        .catch((e) => sag(`VERWAIST: der Rücktausch von ${was} warf: ${String(e.message || e).slice(0, 200)}`));
+            }
             const rs = t ? scheibeRiss(nerven.scheibe, t, o) : { zustand: nerven.scheibe, worte: [] };
             nerven = { bild: rb.zustand, erdbau: re.zustand, verwaist: rv.zustand, scheibe: rs.zustand };
             const r = { worte: [...rb.worte, ...re.worte, ...rv.worte, ...rs.worte] };
@@ -23318,6 +23360,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             for (const m of ["ohne Fracht", "je Buch"]) if (!(await kaltTauschSelbsttest(m)).length) f.push(`die Mutante „${m}“ bleibt grün — der Fall misst nichts`); // prettier-ignore
             if (!tauschAusSelbsttest("bleibt").length) f.push("die Mutante „bleibt“ (ein fremder Blob überlebt jeden späteren Tausch) bleibt grün — der Fall misst nichts"); // prettier-ignore
             if (!tauschAusSelbsttest("landet nie").length) f.push("die Mutante „landet nie“ (ein gelandeter Blob bleibt fremd) bleibt grün — der Fall misst nichts"); // prettier-ignore
+            if (!tauschAusSelbsttest("Rücktausch blind").length) f.push("die Mutante „Rücktausch blind“ (ein Rücktausch beim Namen nimmt den fremden lebenden Blob mit) bleibt grün — der Fall misst nichts"); // prettier-ignore
             if (!tauschAusSelbsttest("überschreibt").length) f.push("die Mutante „überschreibt“ (die Tür sieht keinen lebenden Halter) bleibt grün — der Fall misst nichts"); // prettier-ignore
             // DER ZUG AUS KERN UND BUCH (zug1, `zugOrdnung`): Kerne → Pflicht → Bücher; die Mutante „buch vor kern“ (der Fall der Nacht) fällt
             f.push(...zugOrdnungSelbsttest().map((x) => "ZUG: " + x));
