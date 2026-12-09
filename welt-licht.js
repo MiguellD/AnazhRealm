@@ -2332,6 +2332,78 @@ var __weltLicht = (function () {
         ].every(([a, b, d]) => !belichtungStetig(a, b, d));
         return { feuert, still, ok: feuert && still && uhrSprung(7 / 24) && !uhrSprung(bild) };
     }
+    // DER SPRUNG JE UHRSCHRITT ÜBER DIE GANZE BAHN (platz3 9.12., Karte 2 planet.kosmos.himmelsmechanik#1 „Sprung ≤ 0,1 EV je
+    // Uhrschritt über die ganze Bahn“): der Nerv `belichtungStetig` sieht nur die Bilder, die die Uhr gerade zeigt — ob die Blende als
+    // Funktion der Uhr irgendwo zwischen Mitternacht und Mitternacht springt, ist selbst eine reine Funktion. Der Uhrschritt ist der
+    // Gang der Uhr in EINEM Bild (`uhrschritt`: das Budget des Bilds `bildS` 33,3 ms, die Ziellinie p95, am Tag des Spielers; am Tag
+    // der Vorgabe 60 min 0,8 s der Uhr). Das Licht selbst geht dort höchstens um die Dämmerung der Quelle: USNO Circular 171 (1987) /
+    // Brown 1952, 0,4–0,5 Dekaden je Grad, die Sonne sinkt ≤ 0,25°/min → ≤ 0,42 EV/min, 0,006 EV je Bild — was darüber liegt, ist
+    // ein Sprung. Raster `raster` Felder über den Tag; ein Feld, dessen Gang über `ruhig` × `sprungEV` liegt, halbiert sich zur Hälfte
+    // mit dem größeren Gang, bis es einen Uhrschritt breit ist (ein Sprung bleibt in seiner Hälfte, ein glatter Gang schrumpft mit dem
+    // Feld); ein ruhiges Feld zählt mit seinem Gang je Uhrschritt. Rein: `kVon(uhr)` eine positive Funktion der Uhr (die Blende
+    // `belichtungDerStunde(…).k`, ein Ton, ein Nebel), `schritt` der Uhrschritt (Tag) → { ev (der größte Gang je Uhrschritt in EV; ein
+    // Wert ohne Zahl: Infinity), uhr (Beginn des Schritts), schritt, auswertungen } — ≈ 500 Auswertungen statt 108 000 im Raster
+    // der Bilder.
+    const BLENDE_SPRUNG = Object.freeze({ raster: 96, ruhig: 0.5, bildS: 1 / 30, tagMinuten: 60, budgetMs: 1 });
+    function uhrschritt(tagMinuten = BLENDE_SPRUNG.tagMinuten, R = BLENDE_SPRUNG) {
+        return R.bildS / (tagMinuten * 60);
+    }
+    // DERSELBE GANG IN TEILEN (die Welt, Kosten an den Schirm gebunden): ein Generator, der nach jedem Feld abgibt — der Wirt treibt
+    // ihn je Bild, solange sein Budget reicht; sein Ende ist das Ergebnis von `blendeSprung`, Bit für Bit
+    function* blendeSprungGang(kVon, schritt, S = BELICHTUNG_STETIG, R = BLENDE_SPRUNG) {
+        let n = 0;
+        const ev = (u) => (n++, Math.log2(kVon(((u % 1) + 1) % 1)));
+        const h = 1 / R.raster;
+        const e = [];
+        for (let i = 0; i <= R.raster; i++) {
+            e.push(ev(i * h));
+            if (i % 8 === 7) yield n;
+        }
+        yield n;
+        let [max, wo] = [0, 0];
+        for (let i = 0; i < R.raster; i++) {
+            let [a, b, ea, eb] = [i * h, (i + 1) * h, e[i], e[i + 1]];
+            if (!Number.isFinite(ea) || !Number.isFinite(eb)) return { ev: Infinity, uhr: a, schritt, auswertungen: n };
+            if (Math.abs(eb - ea) <= S.sprungEV * R.ruhig) {
+                const g = (Math.abs(eb - ea) * schritt) / h;
+                if (g > max) [max, wo] = [g, a];
+                continue;
+            }
+            while (b - a > schritt) {
+                const m = (a + b) / 2;
+                const em = ev(m);
+                if (!Number.isFinite(em)) return { ev: Infinity, uhr: m, schritt, auswertungen: n };
+                if (Math.abs(em - ea) >= Math.abs(eb - em)) [b, eb] = [m, em];
+                else [a, ea] = [m, em];
+            }
+            // das Fenster eines ganzen Uhrschritts, das das letzte Feld trägt
+            const g = Math.abs(eb - ev(b - schritt));
+            if (g > max) [max, wo] = [g, b - schritt];
+            yield n;
+        }
+        return { ev: max, uhr: wo, schritt, auswertungen: n };
+    }
+    function blendeSprung(kVon, schritt, S = BELICHTUNG_STETIG, R = BLENDE_SPRUNG) {
+        const g = blendeSprungGang(kVon, schritt, S, R);
+        for (;;) {
+            const r = g.next();
+            if (r.done) return r.value;
+        }
+    }
+    // DER SELBSTTEST (rein, ≈ 1 ms, Uhrschritt des Tags der Vorgabe): Tag und Nacht nach USNO (8 EV, steilster Gang 0,27 EV/min um 5 h
+    // und 19 h wie die Welt) → still; dieselbe
+    // mit einer Stufe von 0,2 EV in der Nacht (2,1 h), einer von 0,15 EV mitten in der Dämmerung (19,1 h) oder einer Blende ohne Zahl
+    // → feuert → { feuert, still, ok }
+    function blendeSprungProbe() {
+        const glatt = (u) => 2 ** (4 * (Math.tanh((u - 19 / 24) / (15 / 1440)) - Math.tanh((u - 5 / 24) / (15 / 1440))));
+        const still = blendeSprung(glatt, uhrschritt()).ev <= BELICHTUNG_STETIG.sprungEV;
+        const feuert = [
+            (u) => glatt(u) * (u > 2.1 / 24 ? 2 ** 0.2 : 1),
+            (u) => glatt(u) * (u > 19.1 / 24 ? 2 ** 0.15 : 1),
+            (u) => (u > 0.5 ? NaN : glatt(u)),
+        ].every((f) => blendeSprung(f, uhrschritt()).ev > BELICHTUNG_STETIG.sprungEV);
+        return { feuert, still, ok: feuert && still };
+    }
     // DAS AUGE DER NACHT IM GEGENFARB-RAUM (licht4 8.12., erleben.bild.nacht): die Stäbchen treten an der GEGENFARB-Stufe ein (Shin,
     // Matsuki, Yaguchi, Shioiri 2004, Optical Review 11(4) 272–278), im mesopischen Band laufen die Farben zum neutralen Grau (Shin,
     // Yaguchi, Shioiri 2004, ebd. 265–271), ihr Ton zieht zum Blau oder Grün, nie zum Rot. Bis hier mischte das Auge Zapfen-Farbe und
@@ -2430,7 +2502,7 @@ var __weltLicht = (function () {
     // je Stunde die Sonnenhöhe, E in lx und die Belichtung k neben der Belichtung, die DASSELBE Gesetz der Kamera an der gemessenen
     // Beleuchtungsstärke der REF bei derselben Sonnenhöhe stellt (`ref.zeilen` [Grad, lx, …], log-linear in der Höhe) — die Abweichung
     // in EV (log2 k ÷ k_REF, + = die Kamera offener als unter der REF) und der Gang je Schritt. → { zeilen [[uhr, h°, lx, k, ev, evRef, Δ]],
-    // maxAbw (an den gemessenen Zeilen der REF, `punkte` [[Grad, lx REF, lx, Δ]]), maxStunde (an den Stunden), maxGang }
+    // maxAbw (an den gemessenen Zeilen der REF, `punkte` [[Grad, lx REF, lx, Δ]]), maxStunde (an den Stunden), maxGang, sprung (`blendeSprung`) }
     function belichtungFahrt(o, ref, n = 24) {
         const R = [...ref.zeilen].sort((a, b) => b[0] - a[0]);
         const luxBei = (h) => {
@@ -2480,7 +2552,9 @@ var __weltLicht = (function () {
             maxPunkt = Math.max(maxPunkt, Math.abs(d));
             punkte.push([g, lx, lumaVon(r.E) * EINHEIT_LX, d]);
         }
-        return { zeilen, maxAbw: maxPunkt, maxStunde: maxAbw, maxGang, punkte };
+        // DER SPRUNG JE UHRSCHRITT (platz3 9.12., `blendeSprung`): dieselbe Blende über die ganze Bahn bis zum Uhrschritt des Nervs
+        const sprung = blendeSprung((uhr) => belichtungDerStunde(Object.assign({}, o, { uhr, licht: null })).k, uhrschritt());
+        return { zeilen, maxAbw: maxPunkt, maxStunde: maxAbw, maxGang, punkte, sprung };
     }
 
     // DIE BÜHNE DER WELT (studios.K4, w12-studio-buehne — Studio = Modus der Welt-Engine): ein Studio zeichnet sein Werk im Licht
@@ -4756,6 +4830,11 @@ var __weltLicht = (function () {
         QUELLE_WIRKT,
         belichtungStetig,
         belichtungStetigProbe,
+        BLENDE_SPRUNG,
+        blendeSprung,
+        blendeSprungGang,
+        uhrschritt,
+        blendeSprungProbe,
         oklab,
         oklabLinear,
         nachtAugeTon,

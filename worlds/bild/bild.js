@@ -125,7 +125,7 @@
         const F = L.belichtungFahrt(o, ref, n);
         F.wetter = W.licht.wetter || "klar";
         const f = (x, d = 2) => (x >= 0 ? "+" : "") + x.toFixed(d);
-        stand.fahrt = `FAHRT DER UHR ${n} h (Wetter ${F.wetter}, Vollmond gegenüber wie die REF) · max |Δ| an ${F.punkte.length} Messpunkten der REF ${F.maxAbw.toFixed(2)} EV (≤ 0,3), an den Stunden ${F.maxStunde.toFixed(2)} · Gang ${F.maxGang.toFixed(2)} EV/h\n` + F.zeilen.map((z) => `${String(Math.round(z[0] * 24)).padStart(2, "0")}h ${z[1].toFixed(0).padStart(3)}° ${f(z[6], 1)}`).join(" · ").replace(/((?:[^·]+·){6})/g, "$1\n"); // prettier-ignore
+        stand.fahrt = `FAHRT DER UHR ${n} h (Wetter ${F.wetter}, Vollmond gegenüber wie die REF) · max |Δ| an ${F.punkte.length} Messpunkten der REF ${F.maxAbw.toFixed(2)} EV (≤ 0,3), an den Stunden ${F.maxStunde.toFixed(2)} · Gang ${F.maxGang.toFixed(2)} EV/h · Sprung je Uhrschritt (${(F.sprung.schritt * 86400).toFixed(0)} s) ${F.sprung.ev.toFixed(3)} EV um ${(F.sprung.uhr * 24).toFixed(2)} h (≤ 0,1; ${F.sprung.auswertungen} Auswertungen)\n` + F.zeilen.map((z) => `${String(Math.round(z[0] * 24)).padStart(2, "0")}h ${z[1].toFixed(0).padStart(3)}° ${f(z[6], 1)}`).join(" · ").replace(/((?:[^·]+·){6})/g, "$1\n"); // prettier-ignore
         // die letzte Fahrt für die Werkbank (`studio bild reihe --fahrt uhr=0>1:24 --mass`): die Zeile der Stunde, die die Bühne zeigt
         window.__bild.letzte = F;
         return F;
