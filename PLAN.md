@@ -26,7 +26,7 @@ Gilt ab 8.12. 20:15 (Radeon, Meister). Die Werkstatt zeigt sie unter der Macher-
 - A1 · werkbank · Buchung aus der Mappe bei lande, die Tafel-Akten der Folge fallen · Ort scripts/werkbank.cjs · — · Gerät beide
 - A2 · werkbank · halbe Welt nach kaltem Kopf und Treppe zur ganzen Seite · Ort scripts/werkbank.cjs · — · Gerät beide
 - A3 · werkbank · Speichern bis Bild 14,7 s auf ≤ 10 s · Ort scripts/werkbank.cjs · halb 49002453 (schlange1): Studio-Zug KALT 2 → 0, Speichern → Bild 7,05 → 6,5 s; offen kaltVorab in werkbank.cjs (FUND e646fe5221), koerperstudio kalt · Gerät beide
-- A4 · werkbank · Übergabe der OMEN-Tür stürzt ab · Ort scripts/lib/welt-boot.cjs · — · Gerät omen
+- A4 · werkbank · Übergabe der OMEN-Tür stürzt ab · Ort scripts/lib/welt-boot.cjs · erfüllt 63af7dd5 (tuer10): Sperre je Tür, Epoche am Vorgänger, Brücke über die Lücke, tuer.kopf in /akt; drei OMEN-Übergaben ohne Absturz · Gerät omen
 - A5 · werkbank · tote Tür heilt sich selbst, bewiesen am Bild · Ort scripts/werkbank.cjs · — · Gerät beide
 - A6 · werkbank · reise an fremder Tür rechnet ΔBild aus lokalen Bildern (FUND f79a9167fc) · Ort scripts/werkbank.cjs · — · Gerät omen
 - A7 · werkbank · halbe Zweige ohne Besitzer (schnee4 388a6f2d) erben oder fallen beim Namen · Ort scripts/werkbank.cjs · — · Gerät beide
