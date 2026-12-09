@@ -1109,7 +1109,24 @@ const TREPPE = Object.freeze({ taktMs: 10000, blickMs: 1000, faktor: 2, minMs: 1
 // DIE UHR DES GEDÄCHTNISSES (platz1 9.12., A17): die Dauern im Schein zählen ab der Herkunft der WELT (`_weltAnfang` im Puls) — ein
 // Schein ohne diese Uhr trägt Dauern ab der Navigation (OMEN 9.12.: 1 149 s für einen Welt-Wechsel am Ort, Frist 128 → 1 800 s); sein
 // Gedächtnis fällt beim Lesen ganz (DENKWEISE Satz 8: der Schlüssel eines Gedächtnisses trägt jede Eingabe, auch die Uhr)
-const TREPPE_UHR = "welt";
+// (A17 zweiter Lauf) „kalt“: das Gedächtnis trägt nur kalte Ankünfte — ein Schein der Uhr „welt“ trug die Dauern der Welt-Wechsel am Ort
+// (OMEN 9.12. 18:58: [42, 67, 67, 67, 41, 41], Frist 134 s), er fällt beim Lesen ganz
+const TREPPE_UHR = "kalt";
+// DER BEGINN EINER LADUNG IST GESCHICHTE, DIE RUHE IST EIN EIGENER TERM (platz1 9.12., A17 zweiter Lauf; OMEN :4851 18:15 und 18:27:
+// „TREPPE 1: ANKUNFT HÄNGT seit 136 s · die Ankunft schließt nicht · ohne Täter“ über einer Seite, die bereit war, ohne Ladeschirm, die
+// Ankunft stand): bis hier rückte der Takt unter einem Akt den BEGINN `ab` je Takt um 10 s vor — seit jeder Welt-Wechsel am Ort eine
+// Ladung ab seiner Herkunft öffnet (faac8f99c7), lag nach dem ersten Blick unter der offenen Ladung die Herkunft der Seite 10 s vor
+// ihrem Beginn, `treppeAngekommen` (Herkunft ≥ Beginn − 2 s) wurde unerfüllbar, und nach der Frist lud die Treppe eine stehende Welt neu.
+// Jetzt wartet die Frist um `ruhtMs`, der Beginn bleibt die Herkunft der Ladung. Band: Kubernetes Deployment (2024) — „If you pause a
+// Deployment rollout, Kubernetes does not check progress against your specified deadline“ (progressDeadlineSeconds 600 s): die Pause
+// hält die Frist an, der Rollout bleibt derselbe. Mutante „Ruhe schiebt den Beginn“: die Regel bis hier. Rein
+function treppeRuht(t, mutante = null) {
+    if (!t.ab) return;
+    if (mutante === "Ruhe schiebt den Beginn") t.ab += TREPPE.taktMs;
+    else t.ruhtMs = (t.ruhtMs || 0) + TREPPE.taktMs;
+}
+// die Sekunden, die die Frist der offenen Ladung zählt (rein): ab ihrem Beginn, ohne die Ruhe unter den Akten
+const treppeLadeS = (t, jetzt) => (t.ab ? (jetzt - t.ab - (t.ruhtMs || 0)) / 1000 : null);
 const treppeFrist = (dauernS = []) =>
     dauernS.length ? Math.min(TREPPE.maxMs, Math.max(TREPPE.minMs, TREPPE.faktor * 1000 * Math.max(...dauernS))) : TREPPE.ohneMs;
 // was hält (rein): die Antwort der Seite (`pulsSeite`, null: stumm) → der Term beim Namen
@@ -1121,7 +1138,22 @@ function treppeHaelt(s) {
     const a = s.ankunft;
     const offen = a ? Object.entries(a.stufen || {}).filter(([, v]) => v == null).map(([k]) => k) : [];
     const term = a && a.grund ? `offen: ${a.grund}` : null;
-    return [s.lade ? "der Ladeschirm steht" : null, s.bereit === false ? "der Renderer ist nicht bereit" : null, term, offen.length ? `Stufen offen: ${offen.join(", ")}` : null].filter(Boolean).join(" · ") || "die Ankunft schließt nicht"; // prettier-ignore
+    // (A17 zweiter Lauf) die offene Stufe mit ihrem Halter und das Offene der Ankunft beim Namen (`offen`: foundry 4 seit 5 s …) — bis
+    // hier stand im Wort der OMEN 18:15 „die Ankunft schließt nicht“, während die Seite ihren Halter kannte
+    const halter = offen.length && a.halter && a.halter[offen[0]] && a.halter[offen[0]].halter ? `es hält: ${String(a.halter[offen[0]].halter).slice(0, 200)}` : null; // prettier-ignore
+    const rest = a && a.offen && typeof a.offen === "object" ? Object.entries(a.offen).map(([k, v]) => `${k} ${v}`).join(", ") : "";
+    const steht = s.bereit === true && !s.lade ? "die Seite steht (bereit, kein Ladeschirm), doch ihre Herkunft ist nicht die dieser Ladung" : null; // prettier-ignore
+    return [s.lade ? "der Ladeschirm steht" : null, s.bereit === false ? "der Renderer ist nicht bereit" : null, term, offen.length ? `Stufen offen: ${offen.join(", ")}` : null, halter, rest ? `offen in der Seite: ${rest}` : null, steht].filter(Boolean).join(" · ") || "die Ankunft schließt nicht"; // prettier-ignore
+}
+// DER NERV DER BLINDEN TREPPE (A17 zweiter Lauf, still bis zum Bruch, O(1) auf den Werten, die der Schritt ohnehin liest): eine Ladung, die
+// die Tür an der Herkunft ihrer Seite öffnete (`seite`), sieht genau diese Seite stehen (bereit, kein Ladeschirm, kein Nein) und zählt sie
+// nicht als Ankunft — dann misst die Uhr der Treppe eine Welt, die es so nicht gibt (OMEN 9.12. 18:15: der Beginn rückte unter drei
+// Blicken über die Herkunft). Schwelle: die 2 s des Urteils (`treppeAngekommen`). → Text des Bruchs | null
+function treppeBlind(t, s) {
+    if (!t.ab || !s) return null;
+    const steht = s.bereit === true && !s.lade && !s.nein && !s.gebrochen;
+    if (!steht || t.seite == null || s.herkunft !== t.seite || treppeAngekommen(t, s)) return null;
+    return `NERV DER TREPPE (A17): die Seite der Ladung steht (Herkunft ${new Date(t.seite).toISOString().slice(11, 19)}), doch die Treppe zählt sie nicht an — der Beginn der Ladung liegt ${Math.round((t.ab - t.seite) / 1000)} s nach ihrer Herkunft (Schwelle 2 s) — Täter scripts/werkbank.cjs treppeSchritt`; // prettier-ignore
 }
 // DER TÄTER DER HÄNGENDEN ANKUNFT (platz2, rein): wirft der Takt (`wirft`), ist es der Wurf, der das Bild vor der Frage der Ankunft
 // abbricht (`_ankunftsBild` steht am Ende des Bilds, dirigent-takt) — seine Datei und Zeile aus dem Stapel (`wurfWas` der Seite, die
@@ -1232,7 +1264,11 @@ function treppeSchritt(t, s, jetzt, kannHeilen, mutante = null, fremd = []) {
         Object.assign(t, { wurf: 0, wurfAb: null }); // die Würfe zählt jede Seite ab 0
         // (platz2) `fremd`: die Tür sah diese Seite nicht laden (eine Übergabe, eine Wiederkehr) — ihre Uhr ab der Herkunft ist ihr ALTER,
         // nie die Dauer ihrer Ankunft
-        if (!t.ab || s.herkunft > t.ab + 5000) Object.assign(t, { fremd: !t.ab, ab: s.herkunft, nav: true, frist: treppeVon(t.stufe, t).fristMs }); // prettier-ignore
+        // (A17) `seite`: die Herkunft der Seite DIESER Ladung — der Nerv `treppeBlind` liest sie; die Ruhe beginnt mit jeder Ladung bei 0
+        // (A17) `wechsel`: die Herkunft ist ein Welt-Wechsel am Ort (`_weltAnfang` > 0) — er trägt die Frist der kalten Ladung, schreibt sie
+        // aber nie: seine Dauer (OMEN 9.12.: 41 s) ist keine kalte Ankunft und drückte die Frist der nächsten kalten Ladung auf 120–134 s
+        if (!t.ab || s.herkunft > t.ab + 5000) Object.assign(t, { fremd: !t.ab, ab: s.herkunft, ruhtMs: 0, seite: s.herkunft, wechsel: !!s.wechsel, nav: true, frist: treppeVon(t.stufe, t).fristMs }); // prettier-ignore
+        else if (s.herkunft >= t.ab - 2000) t.seite = s.herkunft;
     }
     // DIE WÜRFE ZÄHLEN IN JEDEM TAKT (tuer4): auch an einer angekommenen Welt — ein heißer Tausch, der den Takt werfen lässt, kommt nach
     // der Ankunft (leib1 8.12. `leibStetig is not a function`); bis hier zählte die Treppe nur, solange eine Ladung offen stand
@@ -1266,15 +1302,15 @@ function treppeSchritt(t, s, jetzt, kannHeilen, mutante = null, fremd = []) {
             return (t.stufe = 1), (t.wurfAb = null), { tat: "heilen", text: `DIE TREPPE 1: die angekommene Welt warf in ${TREPPE.wurfTakte} Takten in Folge (${s.wurf} Würfe der Fehler-Grenze des Loops)${t.nullNr != null ? ` auch nach der Treppe 0 (Akt ${t.nullNr} zurück auf der Linie)` : ""} — die ganze Seite lädt neu` }; // prettier-ignore
         return { tat: null };
     }
-    const seitS = Math.round((jetzt - t.ab) / 1000);
+    const seitS = Math.round(treppeLadeS(t, jetzt)); // (A17) ohne die Ruhe unter den Akten — der Beginn selbst bewegt sich nie
     if (treppeAngekommen(t, s)) {
         const war = t.stufe;
         // DIE DAUER IST DIE DER SEITE (platz2): ihr erstes Weltbild ab der Navigation (`weltbild`); ohne sie die Uhr der Ladung — nie das
         // Alter einer Seite, die die Tür nicht laden sah (`fremd`: an der OMEN 9.12. stand so 18 223 … 25 543 s im Gedächtnis, die Frist am
         // Deckel 1 800 s). Mutante „Alter als Dauer“: die Regel bis platz2
         const dauer = Number.isFinite(s.weltbild) && mutante !== "Alter als Dauer" ? Math.round(s.weltbild) : t.fremd && mutante !== "Alter als Dauer" ? null : seitS; // prettier-ignore
-        if (dauer != null && (dauer * 1000 <= TREPPE.maxMs || mutante === "Alter als Dauer")) t.dauern = [...t.dauern, dauer].slice(-TREPPE.ankuenfte);
-        Object.assign(t, { ab: null, stufe: 0, frist: treppeFrist(t.dauern), wurfAb: null, fremd: false });
+        if (dauer != null && !(t.wechsel && mutante !== "Wechsel als Ladung") && (dauer * 1000 <= TREPPE.maxMs || mutante === "Alter als Dauer")) t.dauern = [...t.dauern, dauer].slice(-TREPPE.ankuenfte); // prettier-ignore
+        Object.assign(t, { ab: null, ruhtMs: 0, seite: null, wechsel: false, stufe: 0, frist: treppeFrist(t.dauern), wurfAb: null, fremd: false });
         return { tat: "angekommen", text: war ? `DIE TREPPE: die Welt kam auf Stufe ${war} an — nach ${seitS} s, die Treppe steht wieder auf 0` : null }; // prettier-ignore
     }
     // EINE ANKUNFT, DIE IN JEDEM TAKT WIRFT, SCHLIESST NIE (tuer4; OMEN 8.12. 18:53: `belichtungDerStunde is not a function` in jedem Bild
@@ -1699,6 +1735,37 @@ function treppeSelbsttest() {
     // der Halter der offenen Stufe ohne Wurf: der Wald-Plan beim Namen
     const lt = ankunftTaeter(S({ lade: true, ankunft: { steht: null, stufen: { boden: 9, wald: null }, halter: { wald: { halter: "Plan 43 Zellen im Blick (vegetation-wiese _tickWaldPlan: Schlange 43)" } } } }), false); // prettier-ignore
     if (!lt || lt.datei !== "stamm/vegetation-wiese.js" || !/_tickWaldPlan \(Stufe wald\)/.test(lt.text)) f.push(`(l) der Halter der offenen Stufe: ${JSON.stringify(lt)}`);
+    // (m) DER WECHSEL AM ORT UNTER DREI BLICKEN (A17 zweiter Lauf; OMEN :4851 9.12. 18:13:33 platz7 tauscht planet-core.js, drei Blicke bis
+    // 18:14:50 sehen eine stehende Welt, 18:15:49 „TREPPE 1: ANKUNFT HÄNGT seit 136 s · die Ankunft schließt nicht“ und Neu-Laden; ≈ 18:27
+    // derselbe Fall nach 130 s): der Wechsel öffnet die Ladung an seiner Herkunft, drei Takte ruhen unter Akten, ab 40 s steht die Seite.
+    // Soll: angekommen im ersten stehenden Takt, keine Stufe, der Nerv still; Mutante „Ruhe schiebt den Beginn“ (die Regel bis hier): keine
+    // Ankunft, die Treppe 1 lädt die stehende Welt nach ihrer Frist, der Nerv feuert
+    const wechsel = (m) => {
+        const t = { ...treppeVomSchein({ treppe: { stufe: 0, um: D, uhr: TREPPE_UHR, dauern: [64, 63, 42, 67, 67, 64] } }, D), herkunft: D - 9e5 }; // prettier-ignore
+        const seite = (s0) => S({ herkunft: D, wechsel: true, lade: s0 < 40, weltbild: s0 < 40 ? null : 40, ankunft: { steht: s0 < 40 ? null : 40, grund: null, stufen: { boden: 9, wald: s0 < 40 ? null : 38 }, offen: { foundry: "1 seit 5 s" } } }); // prettier-ignore
+        const z = { tat: [], s: null, nerv: null, text: null };
+        for (let s0 = 0; s0 <= 400; s0 += TREPPE.taktMs / 1000) {
+            if (s0 >= 10 && s0 <= 30) {
+                treppeRuht(t, m); // drei Blicke halten die Tür (`treppeTakt` ruht)
+                continue;
+            }
+            const r = treppeSchritt(t, seite(s0), D + s0 * 1000, true, m);
+            z.nerv = z.nerv || treppeBlind(t, seite(s0));
+            if (r.tat === "angekommen") return { ...z, s: s0, t };
+            if (r.tat) return { ...z, tat: [r.tat], s: s0, text: r.text, t };
+        }
+        return { ...z, t };
+    };
+    const mW = wechsel();
+    const mA = wechsel("Ruhe schiebt den Beginn");
+    if (mW.tat.length || mW.s !== 40 || mW.nerv || mW.t.dauern.join() !== "64,63,42,67,67,64") f.push(`(m) der Wechsel am Ort unter drei Blicken: ${mW.tat} an ${mW.s} s, Nerv ${mW.nerv}, Gedächtnis [${mW.t.dauern}] (Soll angekommen an 40 s, keine Stufe, Nerv still, das Gedächtnis der kalten Ladung unberührt)`); // prettier-ignore
+    // der Wechsel schreibt die Frist der kalten Ladung nie (Mutante „Wechsel als Ladung“: 40 s ins Gedächtnis); die kalte Seite schon
+    const mL = wechsel("Wechsel als Ladung");
+    if (mL.t.dauern.at(-1) !== 40) f.push(`(m) die Mutante „Wechsel als Ladung“ schrieb nichts ins Gedächtnis — der Fall misst nichts: [${mL.t.dauern}]`); // prettier-ignore
+    if (mA.tat.join() !== "heilen" || !mA.nerv || !/die Seite steht \(bereit, kein Ladeschirm\)/.test(mA.text || "")) f.push(`(m) die Mutante „Ruhe schiebt den Beginn“ fuhr nicht wie der Fall OMEN 18:15: ${mA.tat} an ${mA.s} s, Nerv ${mA.nerv && mA.nerv.slice(0, 80)}`); // prettier-ignore
+    const mH = treppeHaelt(S({ lade: true, ankunft: { steht: null, stufen: { wald: null }, halter: { wald: { halter: "Plan 5 Zellen im Blick (vegetation-wiese _tickWaldPlan)" } }, offen: { foundry: "1 seit 5 s" } } })); // prettier-ignore
+    if (!/Stufen offen: wald · es hält: Plan 5 Zellen .* · offen in der Seite: foundry 1 seit 5 s/.test(mH)) f.push(`(m) der Halter im Wort: ${mH}`);
+    console.log(`  WECHSEL AM ORT UNTER DREI BLICKEN (Fall OMEN 18:15): angekommen an ${mW.s} s nach drei ruhenden Takten, Nerv ${mW.nerv ? "FEUERT" : "still"} · Mutante „Ruhe schiebt den Beginn“ → ${mA.tat} an ${mA.s} s, Nerv ${mA.nerv ? "feuert" : "STILL"}`); // prettier-ignore
     console.log(`  ANKUNFT HÄNGT (Fall OMEN 9.12.): erbende Tür → ${erbe.tat} nach ${erbe.s} s, an junger Seite nach ${erbeJung.s} s (bis platz2: Sperre nach 1 800 s, ohne Wort) · frischer Fall ${kurz(lf)} (Mutante „im Kreis“ ${kurz(lk)}) · Gift ${gift.treppe.dauern.length} Dauern → ${lG.dauern.length}, Frist 1 800 → ${lG.frist / 1000} s · Wort: ${lw ? lw.text.slice(0, 420) : "—"}`); // prettier-ignore
     console.log(`  TREPPE (gestellt): (a) stumm → Neustart nach ${a.s} s, Nachfolger steht nach ${a2.s} s · (b) Term → Sperre nach ${b.s} + ${b2.s} s · (c) keine Marke → Neustart nach ${c.s} s · (f) Wurf je Bild → ganze Seite nach ${fw.s} s (Mutante „ohne Wurf“ ${fm.s} s) · (k) halbe Welt nach dem kalten Kopf → ${kh} (Mutante „halb wie ganz“ ${halbLauf("halb wie ganz")}), treppeVon an ${kanten.length} Kanten, Nerv der Treppe feuert am provozierten Sprung`); // prettier-ignore
     return f;
@@ -2914,7 +2981,7 @@ async function starte() {
     let tuerWiederkehr = []; // die Wiederkehren der Tür in den letzten 10 min (die Folge trägt sie in den Schein, `tuerWiederkehrFolge`)
     // DIE TREPPE DER RÜCKKEHR (fluss 43, `treppeSchritt`): die Uhr jeder Ladung, ihr Gedächtnis aus dem Schein des Vorgängers
     let treppe = treppeVomSchein(null, Date.now());
-    const treppeBild = () => ({ stufe: treppe.stufe, nachfolger: treppe.nachfolger || null, um: Date.now(), uhr: TREPPE_UHR, dauern: treppe.dauern, fristS: Math.round(treppe.frist / 1000), ab: treppe.ab, bis: treppe.ab ? treppe.ab + treppe.frist : null }); // prettier-ignore
+    const treppeBild = () => ({ stufe: treppe.stufe, nachfolger: treppe.nachfolger || null, um: Date.now(), uhr: TREPPE_UHR, dauern: treppe.dauern, fristS: Math.round(treppe.frist / 1000), ab: treppe.ab, ruhtS: Math.round((treppe.ruhtMs || 0) / 1000), bis: treppe.ab ? treppe.ab + (treppe.ruhtMs || 0) + treppe.frist : null }); // prettier-ignore
     // DER SCHEIN DER TÜR AB IHREM ERSTEN AUGENBLICK (fluss 43; GTX 6.12. 23:11, 23:21, 23:23: der Schein nannte bis zum Lauschen — nach
     // dem Laden, an der 1050 Minuten — den TOTEN Vorgänger 7196; jede Folge las ihn als frischen Tod und startete neben der ladenden Tür
     // eine weitere, drei Browserfenster): ein Start ohne Übergabe schreibt ihn sofort mit SEINER Nummer, seinem Aufruf, seinem Chrome
@@ -3276,7 +3343,7 @@ async function starte() {
         // die Ladung trägt fremde Texte über der Linie — die kalte Fracht des Seiten-Servers oder fremde Tausche, die die Geschichte nachspielt;
         // eine Heilung trägt keine (Fracht und Geschichte fallen mit ihr)
         const halb = !/Heilung/.test(String((grund && grund.klasse) || "")) && (kaltFracht.size > 0 || geschichte.length > 0 || tauschSeitLaden.some((x) => x.fremd)); // prettier-ignore
-        Object.assign(treppe, { ab: Date.now(), nav: !nav, halb, fremd: false });
+        Object.assign(treppe, { ab: Date.now(), ruhtMs: 0, seite: null, wechsel: false, nav: !nav, halb, fremd: false });
         treppe.frist = treppeVon(treppe.stufe, { ladeS: 0, dauern: treppe.dauern, halb }).fristMs;
         console.log(`[tür] LADUNG ${boot.ladeBuch.n}: ${z.klasse}${z.text ? ` — ${z.text}` : ""}${z.autor ? ` (${z.autor})` : ""} · Frist der Ankunft ${Math.round(treppe.frist / 1000)} s (Treppe ${treppe.stufe}${treppe.halb ? ", die halbe Welt: fremde Fracht oder Geschichte über der Linie" : ""})`);
         // die leere Seite ist die Ladung der Tür, kein Selbst-Laden: `ladend` hält den Bruch-Melder (`framenavigated`) wie bei der Welt —
@@ -3529,11 +3596,8 @@ async function starte() {
     const treppeTakt = async () => {
         if (treppe.laeuft || heil.ende || !page || OHNE_WELT || (UEBERGABE && !heil.bereit)) return;
         // DIE UHR RUHT UNTER EINEM AKT, der den Loop gewollt hält (nie ein Umzug: er treibt die Ankunft selbst) — die Frist wartet mit
-        // (je Takt rückt ihr Beginn um ihn vor), statt eine Welt neu zu starten, die ein Macher eben anhält
-        if (treppe.tuer && tuer.halter && !UMZUG_WEG.test(tuer.halter.weg || "")) {
-            if (treppe.ab) treppe.ab += TREPPE.taktMs;
-            return;
-        }
+        // (je Takt wächst ihre Ruhe `ruhtMs`, der Beginn bleibt — `treppeRuht`, A17), statt eine Welt neu zu starten, die ein Macher eben anhält
+        if (treppe.tuer && tuer.halter && !UMZUG_WEG.test(tuer.halter.weg || "")) return void treppeRuht(treppe);
         // DIE ANKUNFT TREIBT SICH SELBST (Koordinator 6.12. 23:45: nach dem Start von Hand 23:36 ruhte die Meister-Welt „zwischen den
         // Akten (ohne folge --lebt)“, die Folge stand stumm — boden 447,8 s statt 95,7 s; „eine Welt, die lädt, darf nicht davon
         // abhängen, dass ein Leser sie tickt“): solange eine Ladung nicht ankam und kein Akt die Tür hält, läuft ihr Loop — ohne lebende
@@ -3550,6 +3614,9 @@ async function starte() {
             const T = treppeSchritt(treppe, s, Date.now(), !!treppe.tuer && !heil.an, null, treppeStapel(lebendeHalter().filter((x) => !x.tuer), s && s.wurfWo, (d) => weltTraegt.get(d))); // prettier-ignore
             const nerv = treppeStieg(stufeVor, treppe.stufe, T.tat);
             if (nerv) tod(nerv);
+            // DER NERV DER BLINDEN TREPPE (A17, `treppeBlind`): einmal je Ladung, im Log der Tür und im Bruch-Buch der Seite
+            const blind = treppe.blindAb !== treppe.ab ? treppeBlind(treppe, s) : null;
+            if (blind) (treppe.blindAb = treppe.ab), tod(blind), void page.evaluate((t) => r._bruchMelden(t), blind).catch(() => {}); // prettier-ignore
             // DIE TREPPE 0 (tuer4): der jüngste fremde Tausch auf die Linie — ein Akt der Tür wie jeder Rücktausch (`/tausch --zurueck`,
             // er wartet auf den Halter, tauscht atomar, die Wache nimmt den Weg zur Linie nie zurück), das Wort steht vorn bei seinem Macher
             if (T.tat === "zurueck") {
@@ -5419,7 +5486,7 @@ async function starte() {
         const falsch = bauten.filter((x) => seite[x.datei] !== x.blob);
         // DIE TREPPE DER HALBEN WELT (treppe1, `treppeVon`): die Antwort nennt, bis wann die halbe Welt im Band des Geräts stehen muss —
         // steht sie dann nicht, lädt die Treppe 1 die ganze Seite (die Fracht fällt), der Macher liest es hier statt im Log der Tür
-        const V = treppeVon(treppe.stufe, { ladeS: treppe.ab ? (Date.now() - treppe.ab) / 1000 : null, dauern: treppe.dauern, halb: treppe.halb, kann: true }); // prettier-ignore
+        const V = treppeVon(treppe.stufe, { ladeS: treppeLadeS(treppe, Date.now()), dauern: treppe.dauern, halb: treppe.halb, kann: true }); // prettier-ignore
         const treppeZeile = { stufe: treppe.stufe, halb: V.halb, fristS: Math.round(V.fristMs / 1000), steht: !treppe.ab, text: treppe.ab ? `die ${V.halb ? "halbe " : ""}Welt hat ${Math.round(V.fristMs / 1000)} s ab ihrer Ladung — steht sie dann nicht, ${V.halb ? "lädt die Treppe 1 die ganze Seite, die Fracht fällt" : "lädt die Treppe 1 am Ort neu"}` : `die ${V.halb ? "halbe " : ""}Welt kam an (Treppe ${treppe.stufe})` }; // prettier-ignore
         const o = { kern: bauten.map((x) => x.datei).join(" + "), kalt: grund, neuGeladen: true, neuLaden: `kalt: ${grund}`, zug: [], takte: 0, aus, zurueck: !!zurueck, bauten, seite, ankunft, treppe: treppeZeile, schritte, stehtMs: Date.now() - t0 }; // prettier-ignore
         if (falsch.length) o.fehler = `KALT: die neu geladene Seite liest ${falsch.map((x) => `${x.datei} als ${String(seite[x.datei]).slice(0, 8)}, der Tausch trug ${String(x.blob).slice(0, 8)}`).join(" · ")}`; // prettier-ignore
@@ -11817,7 +11884,7 @@ const BILD_PULS_SEITE = `(() => { const r = window.anazhRealm, st = r && r.state
 const M = R && R.info && R.info.memory, L = (st && st.logBuffer) || [], nav = performance.getEntriesByType("navigation")[0];
 if (!window.__pulsAbrufe) { window.__pulsAbrufe = { n: 0 }; try { new PerformanceObserver((l) => (window.__pulsAbrufe.n += l.getEntries().length)).observe({ type: "resource", buffered: true }); } catch (e) { window.__pulsAbrufe.n = -1; } }
 const ankunft = r && typeof r._ankunftStufenBild === "function" ? r._ankunftStufenBild(1)[0] || null : null;
-const roh = { herkunft, dcl: !!(nav && nav.domContentLoadedEventEnd > 0), abrufe: window.__pulsAbrufe.n, globale: Object.keys(window).length, geo: M ? M.geometries : -1, tex: M ? M.textures : -1, logN: L.length, logLetzte: String(L[L.length - 1] || "").slice(0, 160), ankunft, platte: r && typeof r._platteBild === "function" ? r._platteBild() : null, start: (r && r._startHaengt) || null, wache: window.__stromWache && typeof window.__stromWache.stand === "function" ? window.__stromWache.stand() : null };
+const roh = { herkunft, wechsel: anfang > 0, dcl: !!(nav && nav.domContentLoadedEventEnd > 0), abrufe: window.__pulsAbrufe.n, globale: Object.keys(window).length, geo: M ? M.geometries : -1, tex: M ? M.textures : -1, logN: L.length, logLetzte: String(L[L.length - 1] || "").slice(0, 160), ankunft, platte: r && typeof r._platteBild === "function" ? r._platteBild() : null, start: (r && r._startHaengt) || null, wache: window.__stromWache && typeof window.__stromWache.stand === "function" ? window.__stromWache.stand() : null };
 if (typeof THREE === "undefined") return { ...roh, ohneThree: true };
 if (!R || !R.info || !R.info.render) return { ...roh, nein: "der Stamm lebt nicht" };
 return { ...roh, bilder: R.info.render.calls, rufe: R._isHeadlessNull ? null : R.info.render.drawCalls, bereit: st.rendererReady === true, lade: typeof r._ladeschirmSteht === "function" && r._ladeschirmSteht(), tausch: !!r._weltTausch, loop: typeof R.getAnimationLoop === "function" ? !!R.getAnimationLoop() : null, verloren: !!st._deviceLost, verdeckt: document.visibilityState === "hidden", leistung: typeof r._leistung === "function" ? r._leistung() : null, glieder: (${gliederDerSeite})(r, ${STROM.glieder}), werkzeug: window.__werkzeugStempel || null, wurf: st._loopErrorCount | 0, wurfWo: typeof r !== "undefined" && r && r._bruchBuch ? [...r._bruchBuch].filter(([t, e]) => /^Loop-Frame-Fehler/.test(t) && e && e.wo).sort((a, b) => b[1].n - a[1].n).slice(0, 3).map(([, e]) => String(e.wo).slice(0, 300)) : [], wurfWas: typeof r !== "undefined" && r && r._bruchBuch ? [...r._bruchBuch].filter(([t, e]) => /^Loop-Frame-Fehler/.test(t) && e && e.wo).sort((a, b) => b[1].n - a[1].n).slice(0, 1).map(([t]) => String(t).slice(0, 400)) : [], weltbild: st._weltbildDa > 0 && st._weltbildDa >= anfang ? +((st._weltbildDa - anfang) / 1000).toFixed(1) : null }; })()`; // prettier-ignore
