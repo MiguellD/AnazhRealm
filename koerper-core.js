@@ -14190,7 +14190,7 @@
     // (270°/s: ≤ 9° je Bild bei 30 Bildern/s — der Sprung je Bild ≤ 10°, `handSpringt`). Die Zelle des Treffers ist trefferM (1 cm). Was die
     // Faust umfasst: Edgren et al. 2004 (Hum Factors 46:244) — die Griffkraft steigt bis 38 mm und fällt bis 76 mm monoton, Seo et al. 2007 griffen
     // Zylinder bis 83 mm → dickeMax 0,1 m (der Pfosten des Markts, 9 cm, ist ein Griff; der Laternenpfahl, 14 cm, und die Wand, 30 cm, nicht).
-    var GREIF_GESETZ = Object.freeze({ dauer: 0.6, spitze: 1.875, drehMax: (270 * Math.PI) / 180, wegMax: 1.5, sprungGrad: 10, blickM: 0.12, haltM: 0.25, wirkungM: 0.001, zelleM: ARM_IK.trefferM, dickeMax: 0.1 }); // prettier-ignore
+    var GREIF_GESETZ = Object.freeze({ dauer: 0.6, spitze: 1.875, drehMax: (270 * Math.PI) / 180, wegMax: 1.5, sprungGrad: 10, blickM: 0.12, haltM: 0.25, zelleM: ARM_IK.trefferM, dickeMax: 0.1 }); // prettier-ignore
     function _qSlerp(a, b, t) {
         var d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3],
             sg = d < 0 ? -1 : 1,
@@ -14328,6 +14328,75 @@
         if (!Number.isFinite(g)) return { grad: NaN, schwelle: s };
         return g > s ? { grad: g, schwelle: s } : null;
     }
+    // DIE WIRKUNG IM BILD (platz2, erleben.spieler.hand#1 „Eingabe → erstes Bild mit Wirkung p95 ≤ 50 ms“ — B5): die Eingabe ist das
+    // Ereignis, das die Absicht wechseln ließ — der Stempel des Geräts (`event.timeStamp` der Maus, die den Blick drehte, oder der Taste,
+    // die den Leib trug), nie ein geschätztes Bild davor; die Wirkung ist das erste Bild, in dem die Hand um EIN PIXEL des Schirms von
+    // ihrer Lage im Bild des Wechsels steht — die Länge eines Pixels an der Hand ist 2 · d · tan(fov/2) / Bildhöhe (d der Abstand der
+    // Kamera, fov senkrecht; an 0,5 m, 75°, 1 440 px 0,53 mm, in der Sicht von hinten aus 3 m 3,2 mm). Die feste 1 mm maß im Bild der
+    // nahen Hand zwei Pixel, das Bild der fernen einen Bruchteil — sie maß den Weg, nie das Bild. Das Gesetz der Anfahrt bleibt der
+    // Minimum-Ruck aus Ruhe (Flash & Hogan 1985): bis zum ersten Pixel vergeht τ = (px / (10 · weg))^⅓ der Dauer. Band: Claypool &
+    // Claypool 2006 (CACM 49(11), Tab. 1): Handlungen des Avatars in der eigenen Sicht vertragen 100 ms, das Soll der Karte ist 50 ms.
+    // Gezählt je `fachMs` ein Fach (das letzte: darüber), das p95 liest `faecherP`; nur eine frische Eingabe (≤ frischMs vor dem Bild
+    // des Wechsels) beginnt eine Probe, eine Absicht ohne Eingabe (die Welt kam zum Spieler) ist keine.
+    var HAND_WIRKUNG = Object.freeze({ msMax: 50, fachMs: 1, faecher: 200, nMin: 20, frischMs: 250, ohneMs: 1000, pxMin: 1 }); // prettier-ignore
+    // die Länge (m) von `px` Pixeln an einem Punkt im Abstand d (m) vor der Kamera mit dem senkrechten Öffnungswinkel fovRad und der
+    // Bildhöhe hoehePx → m; ohne Zahl NaN (dann misst die Probe nicht)
+    function bildPixelM(d, fovRad, hoehePx, px) {
+        if (!(d > 0) || !(fovRad > 0) || !(hoehePx > 0)) return NaN;
+        return ((px == null ? 1 : px) * 2 * d * Math.tan(fovRad / 2)) / hoehePx;
+    }
+    // DER WECHSEL DER ABSICHT (Geschichte mit Uhr): `A` das Gedächtnis der Zelle ({} beim ersten Ruf), `eingabeT` der Stempel der
+    // jüngsten Eingabe (ms, dieselbe Uhr wie performance.now), `jetzt` das Bild des Wechsels, `p` die Hand in diesem Bild
+    // → wahr, wenn eine Probe beginnt (die Eingabe ist frisch und neu)
+    function handWirkungWechsel(A, eingabeT, jetzt, p, F) {
+        F = F || HAND_WIRKUNG;
+        A.t0 = NaN;
+        if (!(eingabeT > (Number.isFinite(A.genommen) ? A.genommen : -Infinity)) || !(jetzt - eingabeT <= F.frischMs) || !(jetzt >= eingabeT)) return false; // prettier-ignore
+        [A.genommen, A.t0, A.p0] = [eingabeT, eingabeT, [p[0], p[1], p[2]]];
+        return true;
+    }
+    // DAS BILD: `t` die Uhr dieses Bilds, `p` die gezeigte Hand, `pixelM` die Länge eines Pixels an ihr (`bildPixelM`) → die ms der
+    // Wirkung, wenn dieses Bild sie als erstes zeigt (gezählt in `A.hist`, `A.n`), sonst null
+    function handWirkungBild(A, t, p, pixelM, F) {
+        F = F || HAND_WIRKUNG;
+        var H = A.hist,
+            ms = null;
+        if (!H) {
+            H = A.hist = [];
+            for (var i = 0; i <= F.faecher; i++) H.push(0);
+        }
+        if (!Number.isFinite(A.t0) || !(pixelM > 0)) return null;
+        if (Math.hypot(p[0] - A.p0[0], p[1] - A.p0[1], p[2] - A.p0[2]) >= F.pxMin * pixelM) {
+            ms = t - A.t0;
+            H[Math.min(F.faecher, Math.max(0, Math.floor(ms / F.fachMs)))]++;
+            [A.n, A.letzt, A.t0] = [(A.n || 0) + 1, ms, NaN];
+        } else if (t - A.t0 > F.ohneMs) [A.ohne, A.t0] = [(A.ohne || 0) + 1, NaN];
+        return ms;
+    }
+    // DER NERV DER WIRKUNG (die Ratsche der Zelle): gerufen, wenn eine Probe fällt — O(Fächer), selten; ab nMin Proben ist das p95 das
+    // Wort der Sprosse → null (still) oder { ms, schwelle, n }
+    function handWirkungSpaet(A, F) {
+        F = F || HAND_WIRKUNG;
+        if (!(A.n >= F.nMin)) return null;
+        var p = faecherP(A.hist, F.fachMs, 0.95);
+        return p <= F.msMax ? null : { ms: p, schwelle: F.msMax, n: A.n };
+    }
+    // der Lauf einer Probe wie im Spiel (für den Selbsttest und das Studio): ein Griff über `weg` m (die Dauer aus dem Gesetz),
+    // Bilder je `bildMs`, die Eingabe `vorMs` vor dem Bild des Wechsels, die Bewegung beginnt im Bild davor (`G.t0 = tVor`,
+    // koerper-bewegung `_greifTakt`), das Pixel `pixelM` → die ms der Wirkung (oder null, wenn sie binnen ohneMs nicht kam)
+    function handWirkungLauf(A, weg, bildMs, vorMs, pixelM, F, ruck) {
+        var dauer = GREIF_GESETZ.dauer * 1000,
+            t = 1000 + (A.n || 0) * 5000,
+            s = ruck || greifRuck,
+            p = function (k) { return [weg * s(Math.min(1, ((k + 1) * bildMs) / dauer)), 0, 0]; }; // prettier-ignore
+        handWirkungWechsel(A, t - vorMs, t, p(0), F);
+        for (var k = 1; k * bildMs <= (F || HAND_WIRKUNG).ohneMs + bildMs; k++) {
+            var ms = handWirkungBild(A, t + k * bildMs, p(k), pixelM, F);
+            if (ms != null) return ms;
+            if (!Number.isFinite(A.t0)) return null;
+        }
+        return null;
+    }
     // DER SELBSTTEST: der Pfosten des Markts (gedreht, gestreckt) wird dort genommen, wo der Blick ihn trifft (≤ 1e-9 m), über seinem Kopf
     // an seinem Ende, längs des Pfostens endlich; der Weg beginnt und endet in Ruhe (s′ = 0) mit der Spitze 1,875 bei ½; der Wechsel um
     // 180° bei 30 Bildern/s springt nie über 10° je Bild, der erste Schritt bleibt unter 1 % des Wegs, Lage und Drehung enden genau im Griff.
@@ -14387,6 +14456,28 @@
             "die Drehung im ersten Bild": { springt: true },
         }; // prettier-ignore
         for (var mk in MUT) if (!lauf(Object.assign({}, GREIF_GESETZ, MUT[mk])).length) v.push("der Selbsttest zeigt den Mutanten „" + mk + "“ nicht");
+        // DIE WIRKUNG IM BILD: das Pixel an der nahen Hand (0,5 m, 75°, 1 440 px) 0,53 mm, an der fernen (3 m) 3,2 mm; ein Griff über 0,4 m
+        // bei 60 Bildern/s, die Eingabe ein halbes Bild vor dem Wechsel: das p95 bleibt unter 50 ms (der Nerv still), bei 20 Bildern/s
+        // feuert er; eine Eingabe älter als frischMs, dieselbe Eingabe zweimal und ein Griff ohne Pixel beginnen keine Probe
+        var fov = (75 * Math.PI) / 180,
+            pxNah = bildPixelM(0.5, fov, 1440),
+            wl = function (bildMs, pixelM, ruck, n) {
+                var A = {};
+                for (var i = 0; i < (n || 20); i++) handWirkungLauf(A, 0.4, bildMs, bildMs / 2, pixelM, null, ruck);
+                return A;
+            };
+        if (Math.abs(pxNah - 5.3e-4) > 1e-5 || Math.abs(bildPixelM(3, fov, 1440) - 3.2e-3) > 1e-4 || !isNaN(bildPixelM(0, fov, 1440))) v.push("das Pixel an der Hand ist " + pxNah + " m"); // prettier-ignore
+        var A60 = wl(1000 / 60, pxNah),
+            A20 = wl(50, pxNah);
+        if (A60.n !== 20 || handWirkungSpaet(A60)) v.push("bei 60 Bildern/s ist die Wirkung spät (p95 " + faecherP(A60.hist, 1) + " ms aus " + A60.n + " Proben)");
+        if (!handWirkungSpaet(A20)) v.push("bei 20 Bildern/s schweigt der Nerv der Wirkung (p95 " + faecherP(A20.hist, 1) + " ms)");
+        var Aa = {};
+        if (handWirkungWechsel(Aa, 0, 300, [0, 0, 0]) || handWirkungWechsel(Aa, 400, 300, [0, 0, 0])) v.push("eine alte oder künftige Eingabe beginnt eine Probe");
+        if (!handWirkungWechsel(Aa, 290, 300, [0, 0, 0]) || handWirkungWechsel(Aa, 290, 320, [0, 0, 0])) v.push("dieselbe Eingabe beginnt zweimal");
+        if (handWirkungBild({ t0: 0, p0: [0, 0, 0] }, 10, [1, 0, 0], NaN) != null) v.push("ein Bild ohne Pixel misst");
+        // die Mutanten: die Wirkung erst ab der Zelle des Treffers (1 cm — ein Weg, kein Bild) und die Anfahrt, die erst spät Weg nimmt (τ⁶)
+        if (!handWirkungSpaet(wl(1000 / 60, GREIF_GESETZ.zelleM))) v.push("der Selbsttest zeigt den Mutanten „die Wirkung in der Zelle des Treffers“ nicht");
+        if (!handWirkungSpaet(wl(1000 / 60, pxNah, function (t) { return t * t * t * t * t * t; }))) v.push("der Selbsttest zeigt den Mutanten „die späte Anfahrt“ nicht"); // prettier-ignore
         return v;
     }
     // DER GANG-TAKT je Bild: die Phase am Halter (der stehende Fuß hält, tetrapoda gangPhaseHaelt), das Blend-Gewicht, die
@@ -18439,6 +18530,12 @@
         greifPose: greifPose,
         handSpringt: handSpringt,
         greifSelbsttest: greifSelbsttest,
+        HAND_WIRKUNG: HAND_WIRKUNG,
+        bildPixelM: bildPixelM,
+        handWirkungWechsel: handWirkungWechsel,
+        handWirkungBild: handWirkungBild,
+        handWirkungSpaet: handWirkungSpaet,
+        handWirkungLauf: handWirkungLauf,
         leibGangTakt: leibGangTakt,
         leibRig: leibRig,
         leibRigNeutral: leibRigNeutral,

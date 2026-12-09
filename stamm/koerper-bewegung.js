@@ -239,14 +239,22 @@ class AnazhRealm_koerper_bewegung {
         const KC = AnazhRealm._leibTakt();
         const GG = KC.GREIF_GESETZ;
         let G = st._greif;
-        if (!G || G.rig !== rg)
-            G = st._greif = { rig: rg, ziel: null, G: null, t0: 0, los: null, letzt: null, zeig: null, tVor: -1, msVor: 0, kand: [], kandT: -Infinity, wirk: null, wirkMs: [], fehlerCm: 0, fehlerMaxCm: 0, sprungGrad: 0, sprungMaxGrad: 0, abwZellen: 0, abwMaxZellen: 0, treffer: 0, wechsel: 0, gemeldet: false }; // prettier-ignore
+        // das Gedächtnis gilt nur für SEIN Rig und in der Gestalt dieses Buchs (ein heißer Tausch erbt das Feld der Instanz: ohne `wirk`
+        // als Zelle der Wirkung ist es das Gedächtnis eines älteren Buchs und fällt)
+        if (!G || G.rig !== rg || !G.wirk || typeof G.wirk !== "object")
+            G = st._greif = { rig: rg, ziel: null, G: null, t0: 0, los: null, letzt: null, zeig: null, tVor: -1, kand: [], kandT: -Infinity, wirk: {}, fehlerCm: 0, fehlerMaxCm: 0, sprungGrad: 0, sprungMaxGrad: 0, abwZellen: 0, abwMaxZellen: 0, treffer: 0, wechsel: 0, gemeldet: false }; // prettier-ignore
         const t = st._simZeit;
         // die linke Hand hält schon ein Gerät (der Bogen, eine Fackel): sie greift nichts Zweites
         if (frei && rg.armL.wrist.children.some((c) => c.userData && c.userData.foundryHeld)) frei = false;
         const ms = performance.now();
-        const dtMs = G.msVor ? ms - G.msVor : 0;
-        G.msVor = ms;
+        // DIE EINGABE (platz2, die Wirkung im Bild): der Stempel der Maus, die den Blick drehte — die Taste stempelt der Hörer der
+        // Leib-Antwort (`_tasteT`, dirigent-takt); der Hörer hängt einmal, vor jedem Hörer des Spiels (Capture)
+        if (!this._blickHoerer && typeof window !== "undefined") {
+            this._blickHoerer = (e) => {
+                if (e.movementX || e.movementY) this._blickT = e.timeStamp;
+            };
+            window.addEventListener("mousemove", this._blickHoerer, true);
+        }
         // die Hand des vorigen Bilds gilt nur, wenn die Uhr fortlief (ein Sprung der Uhr oder des Orts ist Geschichte: neu von der Gang-Pose)
         const vor = t > G.tVor && t - G.tVor < 1 && G.zeig && G.zeig.qL ? G.zeig : null;
         const tVor = G.tVor;
@@ -326,7 +334,14 @@ class AnazhRealm_koerper_bewegung {
                 const qv = vor ? V.k.fromArray(basis.wurzel.q).multiply(V.q.fromArray(vor.qL)) : null;
                 const von = vor ? Object.assign({}, vor, { q: [qv.x, qv.y, qv.z, qv.w] }) : jetzt;
                 G.G = KC.greifBeginn(K, basis, "hand1", von, { punkt: wahl.punkt, achse: wahl.achse });
-                G.wirk = { ms, dtMs, p: von.p };
+                // die Probe der Wirkung beginnt an der Eingabe, die diesen Wechsel trug (koerper `handWirkungWechsel`), gemessen ab der Hand,
+                // wie das Bild davor sie zeigte
+                KC.handWirkungWechsel(
+                    G.wirk,
+                    Math.max(this._blickT || -Infinity, this._tasteT || -Infinity),
+                    ms,
+                    von.p
+                );
                 G.los = null;
                 G.wechsel++;
                 G.gemeldet = false;
@@ -422,9 +437,10 @@ class AnazhRealm_koerper_bewegung {
         }
         return aus;
     }
-    // die Spur der Hand je Bild: ihre Drehung gegen das vorige Bild (der Nerv `handSpringt`), das erste Bild mit Wirkung nach dem Wechsel
-    // (die Hand verlässt ihren Ort um wirkungM: die Zeit seit dem Bild des Wechsels plus dessen Dauer — die Eingabe kam spätestens ein Bild
-    // davor), der Nerv `handVerfehlt` — gemeldet einmal je Absicht beim Bruch-Buch
+    // die Spur der Hand je Bild: ihre Drehung gegen das vorige Bild (der Nerv `handSpringt`), das erste Bild mit Wirkung nach der Eingabe
+    // (koerper `handWirkungBild`: die Hand steht EIN Pixel des Schirms von ihrer Lage vor dem Wechsel — das Pixel an ihr aus Abstand,
+    // Öffnung und Höhe des Bilds, `bildPixelM`; der Nerv `handWirkungSpaet` urteilt, wenn eine Probe fällt), der Nerv `handVerfehlt` —
+    // gemeldet einmal je Absicht beim Bruch-Buch
     _greifSpur(G, KC, vor, z, ms, nerv, dtS) {
         if (vor && !vor.qL) vor = null; // die Hand eines Bilds vor dem Tausch trägt keine Drehung im Becken
         const sp = vor ? KC.handSpringt(vor.qL, z.qL, dtS) : null;
@@ -435,11 +451,16 @@ class AnazhRealm_koerper_bewegung {
             // dieselbe Drehung auf ein Bild von 1/30 s gerechnet (die Zahl, gegen die der Nerv urteilt: 10° je Bild)
             G.sprung30MaxGrad = Math.max(G.sprung30MaxGrad || 0, G.sprungGrad / Math.max(1, dtS * 30));
         }
-        const W = G.wirk;
-        if (W && Math.hypot(z.p[0] - W.p[0], z.p[1] - W.p[1], z.p[2] - W.p[2]) >= KC.GREIF_GESETZ.wirkungM) {
-            G.wirkMs.push(ms - W.ms + W.dtMs);
-            if (G.wirkMs.length > 32) G.wirkMs.shift();
-            G.wirk = null;
+        if (Number.isFinite(G.wirk.t0)) {
+            const cam = this.state.camera;
+            const el = this.state.renderer && this.state.renderer.domElement;
+            const d = cam ? Math.hypot(z.p[0] - cam.position.x, z.p[1] - cam.position.y, z.p[2] - cam.position.z) : NaN;
+            const px = KC.bildPixelM(d, cam ? (cam.fov * Math.PI) / 180 : NaN, el ? el.height : NaN);
+            if (KC.handWirkungBild(G.wirk, ms, z.p, px) != null) {
+                const U = KC.handWirkungSpaet(G.wirk);
+                if (U)
+                    this._bruchMelden(`HAND: die Wirkung im Bild bricht koerper handWirkungSpaet — p95 ${U.ms} ms über ${U.schwelle} ms in ${U.n} Proben (Bild ${(dtS * 1000).toFixed(0)} ms) · Täter: die Bildzeit der Welt (stamm/dirigent-takt.js _loopRender) oder die Anfahrt (koerper greifLage) · platz2`); // prettier-ignore
+            }
         }
         if ((nerv || sp) && !G.gemeldet) {
             G.gemeldet = true;
