@@ -14324,12 +14324,16 @@
     // DIE GREIFENDE HAND (hand2, erleben.spieler.hand#1 — B5): das Teil im Blick gibt den Griffpunkt (`griffZiel`), der Wechsel der Absicht
     // ist Geschichte mit Uhr (`greifBeginn`: von wo — Lage, Drehung, Ellbogen der gezeigten Hand —, wohin, wie lange), Lage UND Drehung der
     // Hand sind danach eine Funktion der Zeit (`greifLage`), der EINE Löser legt den Arm (`greifPose` → leibPose). Band: Flash & Hogan 1985
-    // (J Neurosci 5:1688): Minimum-Ruck s(τ) = 10τ³ − 15τ⁴ + 6τ⁵, die Hand gerade, die Geschwindigkeit glockenförmig mit der Spitze
-    // 1,875 × Mittel bei τ = ½, Greifbewegung 0,5–1 s → dauer 0,6 s; die Drehung wächst die Dauer, bis ihre Spitze drehMax nicht übersteigt
+    // (J Neurosci 5:1688): die Hand gerade, die Geschwindigkeit glockenförmig, Greifbewegung 0,5–1 s → dauer 0,6 s; die Glocke mit der
+    // Spitze bei 39 % der Dauer (`greifRuck`, Frontiers Neurol 10:408, 2019); die Drehung wächst die Dauer, bis ihre Spitze drehMax nicht übersteigt
     // (270°/s: ≤ 9° je Bild bei 30 Bildern/s — der Sprung je Bild ≤ 10°, `handSpringt`). Die Zelle des Treffers ist trefferM (1 cm). Was die
     // Faust umfasst: Edgren et al. 2004 (Hum Factors 46:244) — die Griffkraft steigt bis 38 mm und fällt bis 76 mm monoton, Seo et al. 2007 griffen
     // Zylinder bis 83 mm → dickeMax 0,1 m (der Pfosten des Markts, 9 cm, ist ein Griff; der Laternenpfahl, 14 cm, und die Wand, 30 cm, nicht).
-    var GREIF_GESETZ = Object.freeze({ dauer: 0.6, spitze: 1.875, drehMax: (270 * Math.PI) / 180, wegMax: 1.5, fittsB: 0.095, sprungGrad: 10, blickM: 0.12, haltM: 0.25, zelleM: ARM_IK.trefferM, dickeMax: 0.1 }); // prettier-ignore
+    // DIE SPITZE FRÜH (ankunft2, B5a): gemessene Griffe erreichen die Spitze der Geschwindigkeit bei 39 % (SE 2) der Dauer, nicht bei
+    // der Hälfte (Frontiers in Neurology 10:408, 2019, Tab. 2: 361 von 937 ms) — spitzeT; die Spitze ist dann (b + 1)(1 − 1/b)^(b − 1)
+    // × Mittel mit b = 1/spitzeT (1,64 statt 1,875, `greifRuck`)
+    var GREIF_B = 1 / 0.39;
+    var GREIF_GESETZ = Object.freeze({ dauer: 0.6, spitzeT: 1 / GREIF_B, spitze: (GREIF_B + 1) * Math.pow(1 - 1 / GREIF_B, GREIF_B - 1), drehMax: (270 * Math.PI) / 180, wegMax: 1.5, fittsB: 0.095, sprungGrad: 10, blickM: 0.12, haltM: 0.25, zelleM: ARM_IK.trefferM, dickeMax: 0.1 }); // prettier-ignore
     // DIE DAUER DES GRIFFS (platz2, B5a) aus Drehung (rad) und Weg (m): die Drehung wächst sie, bis ihre Spitze drehMax nicht übersteigt
     // (ADL-Band 182–300 °/s, arXiv 2408.14361, 2024); der Weg hält die Dauer gleich bis zur Reichweite des Grundgriffs a0 = dauer ·
     // wegMax / spitze (0,48 m: Spitze 1,5 m/s) — Isochronie, Viviani & McCollum 1983 (Neuroscience 10:211): die Geschwindigkeit wächst
@@ -14364,10 +14368,16 @@
         var d = Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]);
         return 2 * Math.acos(Math.min(1, d));
     }
-    // der Weg des Minimum-Rucks (Flash & Hogan 1985): s(0) = 0, s(1) = 1, s′ und s″ an beiden Enden 0
-    function greifRuck(tau) {
-        var t = Math.max(0, Math.min(1, tau));
-        return t * t * t * (10 - 15 * t + 6 * t * t);
+    // DER WEG DES GRIFFS (ankunft2, B5a): s(τ) = 1 − (1 − τ)^b (1 + bτ), die Geschwindigkeit b(b + 1) τ (1 − τ)^(b − 1) — die Glocke
+    // der Beta-Verteilung (2, b) mit der Spitze bei τ = 1/b = spitzeT (39 %, Frontiers Neurol 10:408, 2019); s(0) = s′(0) = 0, am Ende
+    // s′ = s″ = 0. Sie beginnt mit Beschleunigung b(b + 1) statt aus Ruhe dritter Ordnung: bis hier lief der Minimum-Ruck (Flash & Hogan
+    // 1985, s = 10τ³ − 15τ⁴ + 6τ⁵, Spitze bei ½), und der erste Schritt eines Griffs über 0,89 m in 0,67 s nahm bei 17 ms je Bild
+    // 0,12 mm — weniger als ein Pixel an der Hand, die Wirkung stand erst im zweiten Bild. Der Profi tut dasselbe: Bollo 2018 (GDC,
+    // Inertialization) beginnt den Übergang mit a0 = −20 x0/t1² (b = 4). F.spitzeT ersetzt die Quelle (die Mutanten)
+    function greifRuck(tau, F) {
+        var t = Math.max(0, Math.min(1, tau)),
+            b = 1 / ((F && F.spitzeT) || GREIF_GESETZ.spitzeT);
+        return 1 - Math.pow(1 - t, b) * (1 + b * t);
     }
     // DAS TEIL IM BLICK: teil {punkt (Bauplan-lokal, der Griff von `_attachPointFor(bp, "griff")`), groesse [x, y, z] (das Teil, lokal),
     // dreh {x, y, z} (seine Euler-Drehung, XYZ) | null, lage {p (Welt, m), gier (rad, die Drehung des Werks um y), skala}}, blick {o, d}
@@ -14502,8 +14512,8 @@
     // die den Leib trug), nie ein geschätztes Bild davor; die Wirkung ist das erste Bild, in dem die Hand um EIN PIXEL des Schirms von
     // ihrer Lage im Bild des Wechsels steht — die Länge eines Pixels an der Hand ist 2 · d · tan(fov/2) / Bildhöhe (d der Abstand der
     // Kamera, fov senkrecht; an 0,5 m, 75°, 1 440 px 0,53 mm, in der Sicht von hinten aus 3 m 3,2 mm). Die feste 1 mm maß im Bild der
-    // nahen Hand zwei Pixel, das Bild der fernen einen Bruchteil — sie maß den Weg, nie das Bild. Das Gesetz der Anfahrt bleibt der
-    // Minimum-Ruck aus Ruhe (Flash & Hogan 1985): bis zum ersten Pixel vergeht τ = (px / (10 · weg))^⅓ der Dauer. Band: Claypool &
+    // nahen Hand zwei Pixel, das Bild der fernen einen Bruchteil — sie maß den Weg, nie das Bild. Die Anfahrt ist `greifRuck` (Spitze
+    // bei 39 %, Anfang mit Beschleunigung): bis zum ersten Pixel vergeht τ ≈ (2 px / (b (b + 1) weg))^½ der Dauer. Band: Claypool &
     // Claypool 2006 (CACM 49(11), Tab. 1): Handlungen des Avatars in der eigenen Sicht vertragen 100 ms, das Soll der Karte ist 50 ms.
     // Gezählt je `fachMs` ein Fach (das letzte: darüber), das p95 liest `faecherP`; nur eine frische Eingabe (≤ frischMs vor dem Bild
     // des Wechsels) beginnt eine Probe, eine Absicht ohne Eingabe (die Welt kam zum Spieler) ist keine.
@@ -14565,18 +14575,38 @@
     // jedes gezeigten Bilds ist `G.zeig`); `nachher` der Mutant, der sie erst im Bild des Wechsels beginnt (die Ruhe ohne gezeigte
     // Hand). Das Pixel `pixelM` → die ms der Wirkung (oder null, wenn sie binnen ohneMs nicht kam); `dauerS` die Dauer des Griffs aus
     // `greifBeginn` (die Drehung streckt sie), ohne Angabe GREIF_GESETZ.dauer
+    // `bildMs` ist eine Zahl oder eine Folge von Bildzeiten (ms, ankunft2): das Bild des Wechsels dauert die Zeit ab dem Bild davor (der
+    // Anfang der Bewegung), jede Probe beginnt ein Bild weiter in der Folge — so trifft ein kurzes Bild des Wechsels auf ein langes danach
     function handWirkungLauf(A, weg, bildMs, vorMs, pixelM, F, ruck, nachher, dauerS) {
         var dauer = (dauerS > 0 ? dauerS : GREIF_GESETZ.dauer) * 1000,
-            t = 1000 + ((A.n || 0) + (A.ohne || 0)) * 5000,
+            i0 = (A.n || 0) + (A.ohne || 0),
+            t = 1000 + i0 * 5000,
             s = ruck || greifRuck,
-            p = function (k) { return [weg * s(Math.min(1, ((k + (nachher ? 0 : 1)) * bildMs) / dauer)), 0, 0]; }; // prettier-ignore
+            T = function (k) { return Array.isArray(bildMs) ? bildMs[(i0 + k) % bildMs.length] : bildMs; }, // prettier-ignore
+            seit = nachher ? 0 : T(0),
+            bis = 0;
         handWirkungWechsel(A, t - vorMs, t, [0, 0, 0], F);
-        for (var k = 0; k * bildMs <= (F || HAND_WIRKUNG).ohneMs + bildMs; k++) {
-            var ms = handWirkungBild(A, t + k * bildMs, p(k), pixelM, F);
+        for (var k = 0; bis <= (F || HAND_WIRKUNG).ohneMs + T(k); k++) {
+            if (k > 0) [bis, seit] = [bis + T(k), seit + T(k)];
+            var ms = handWirkungBild(A, t + bis, [weg * s(Math.min(1, seit / dauer)), 0, 0], pixelM, F);
             if (ms != null) return ms;
             if (!Number.isFinite(A.t0)) return null;
         }
         return null;
+    }
+    // DIE REIHE DER WIRKUNG (ankunft2, das Werkzeug für jede Hand, jedes Tier, jedes Werkzeug): n Proben eines Griffs über `weg` m bei
+    // den Bildzeiten `bildMs` (Zahl oder Folge), die Eingabe gleich verteilt über das Bild vor dem Wechsel, das Pixel `pixelM`, die Dauer
+    // dauerS (ohne Angabe aus `greifDauer` über den Weg), `ruck` der Weg (ohne Angabe `greifRuck`) → {p95 (ms), erstes (Anteil der Proben
+    // mit der Wirkung im ersten Bild), n}
+    function handWirkungReihe(bildMs, weg, pixelM, n, ruck, dauerS) {
+        var A = {},
+            m = n || 20,
+            d = dauerS > 0 ? dauerS : greifDauer(0, weg);
+        for (var i = 0; i < m; i++) {
+            var T0 = Array.isArray(bildMs) ? bildMs[((A.n || 0) + (A.ohne || 0)) % bildMs.length] : bildMs;
+            handWirkungLauf(A, weg, bildMs, (T0 * (i + 0.5)) / m, pixelM, null, ruck, false, d);
+        }
+        return { p95: faecherP(A.hist, HAND_WIRKUNG.fachMs, 0.95), erstes: A.n ? A.bilder[1] / A.n : NaN, n: A.n || 0 };
     }
     // DER SELBSTTEST: der Pfosten des Markts (gedreht, gestreckt) wird dort genommen, wo der Blick ihn trifft (≤ 1e-9 m), über seinem Kopf
     // an seinem Ende, längs des Pfostens endlich; der Weg beginnt und endet in Ruhe (s′ = 0) mit der Spitze 1,875 bei ½; der Wechsel um
@@ -14600,10 +14630,14 @@
         if (!Number.isFinite(q.punkt[1]) || !Number.isFinite(q.abstand)) v.push("längs des Pfostens ohne Zahl");
         var liegt = griffZiel({ punkt: [0, 0, 0], groesse: [0.03, 0.03, 0.3], dreh: { x: 0, y: Math.PI / 2, z: 0 }, lage: { p: [0, 0, 0], gier: 0, skala: 1 } }, { o: [0.1, 1, 0], d: [0, -1, 0] }); // prettier-ignore
         if (_len(_sub(liegt.punkt, [0.1, 0, 0])) > 1e-9 || Math.abs(Math.abs(liegt.achse[0]) - 1) > 1e-9) v.push("der gedrehte Stiel liegt nicht längs x");
-        if (greifRuck(0) !== 0 || greifRuck(1) !== 1 || Math.abs(greifRuck(0.5) - 0.5) > 1e-12) v.push("der Weg beginnt, endet oder halbiert sich falsch");
-        var h = 1e-6;
-        if (Math.abs((greifRuck(0.5 + h) - greifRuck(0.5 - h)) / (2 * h) - GREIF_GESETZ.spitze) > 1e-6) v.push("die Spitze der Geschwindigkeit ist nicht 1,875 × Mittel");
-        if (greifRuck(h) / h > 1e-6 || (1 - greifRuck(1 - h)) / h > 1e-6) v.push("der Weg beginnt oder endet nicht in Ruhe");
+        // der Weg (ankunft2): die Spitze der Geschwindigkeit liegt bei spitzeT (39 %) mit GREIF_GESETZ.spitze × Mittel, davor und danach
+        // langsamer; er beginnt und endet ohne Geschwindigkeit
+        var h = 1e-6,
+            tS = GREIF_GESETZ.spitzeT,
+            vS = function (t) { return (greifRuck(t + h) - greifRuck(t - h)) / (2 * h); }; // prettier-ignore
+        if (greifRuck(0) !== 0 || greifRuck(1) !== 1) v.push("der Weg beginnt oder endet falsch");
+        if (Math.abs(vS(tS) - GREIF_GESETZ.spitze) > 1e-5 || !(vS(tS - 0.05) < vS(tS)) || !(vS(tS + 0.05) < vS(tS))) v.push("die Spitze der Geschwindigkeit liegt nicht bei " + tS + " mit " + GREIF_GESETZ.spitze.toFixed(3) + " × Mittel"); // prettier-ignore
+        if (greifRuck(h) / h > 1e-4 || (1 - greifRuck(1 - h)) / h > 1e-4) v.push("der Weg beginnt oder endet nicht in Ruhe");
         var lauf = function (F) {
             var bruch = [],
                 von = { p: [0, 1.2, 0.3], q: [0, 0, 0, 1], ell: [0.25, 1.1, 0], s: [0.2, 1.4, 0] },
@@ -14663,7 +14697,8 @@
         if (handWirkungBild({ t0: 0, p0: [0, 0, 0] }, 10, [1, 0, 0], NaN) != null) v.push("ein Bild ohne Pixel misst");
         // die Mutanten: die Wirkung erst ab der Zelle des Treffers (1 cm — ein Weg, kein Bild), die Anfahrt, die erst spät Weg nimmt (τ⁶),
         // und der Griff aus der Ruhe, der erst im Bild des Wechsels beginnt (bei 20 Bildern/s ein Bild zu spät: Täter die Hand)
-        if (!handWirkungSpaet(wl(1000 / 60, GREIF_GESETZ.zelleM))) v.push("der Selbsttest zeigt den Mutanten „die Wirkung in der Zelle des Treffers“ nicht");
+        // (die Zelle bei 30 Bildern/s: seit die Anfahrt mit Beschleunigung beginnt, liegt 1 cm bei 60 Bildern/s schon im dritten Bild)
+        if (!handWirkungSpaet(wl(1000 / 30, GREIF_GESETZ.zelleM))) v.push("der Selbsttest zeigt den Mutanten „die Wirkung in der Zelle des Treffers“ nicht");
         if (!handWirkungSpaet(wl(1000 / 60, pxNah, function (t) { return t * t * t * t * t * t; }))) v.push("der Selbsttest zeigt den Mutanten „die späte Anfahrt“ nicht"); // prettier-ignore
         var Un = handWirkungSpaet(wl(50, pxNah, null, 20, true));
         if (!Un || Un.taeter !== "hand") v.push("der Selbsttest zeigt den Mutanten „der Griff aus der Ruhe beginnt ein Bild zu spät“ nicht (" + JSON.stringify(Un) + ")"); // prettier-ignore
@@ -14682,11 +14717,12 @@
             Gf = greifBeginn(Kw, bw, "hand1", vonW, ziel, Object.assign({}, GREIF_GESETZ, { wahlFest: true })),
             gn = (_qWinkel(vonW.q, Gn.nach.q) * 180) / Math.PI,
             gf = (_qWinkel(vonW.q, Gf.nach.q) * 180) / Math.PI;
-        var dWeg = greifDauer(0, _len(_sub(Gn.nach.p, vonW.p)));
-        // die Dauer aus dem Weg: bis 0,48 m gleich (Isochronie), ein Griff über 0,96 m eine Verdopplung länger (0,695 s); der Mutant „die
-        // Spitze gedeckelt“ (fittsB 0: die Spitze 1,5 m/s für jede Strecke) dehnt ihn auf 1,2 s
-        if (Math.abs(greifDauer(0, 0.3) - 0.6) > 1e-9 || Math.abs(greifDauer(0, 0.96) - 0.695) > 1e-9) v.push("die Dauer aus dem Weg ist " + greifDauer(0, 0.3) + " s / " + greifDauer(0, 0.96) + " s"); // prettier-ignore
-        if (!(greifDauer(0, 0.96, Object.assign({}, GREIF_GESETZ, { fittsB: 0 })) > 1.19)) v.push("der Selbsttest zeigt den Mutanten „die Spitze gedeckelt“ nicht");
+        var dWeg = greifDauer(0, _len(_sub(Gn.nach.p, vonW.p))),
+            a0 = (GREIF_GESETZ.dauer * GREIF_GESETZ.wegMax) / GREIF_GESETZ.spitze;
+        // die Dauer aus dem Weg: bis a0 (0,55 m) gleich (Isochronie), ein Griff über 2 a0 eine Verdopplung länger (0,695 s); der Mutant
+        // „die Spitze gedeckelt“ (fittsB 0: die Spitze 1,5 m/s für jede Strecke) dehnt ihn auf 1,2 s
+        if (Math.abs(greifDauer(0, 0.3) - 0.6) > 1e-9 || Math.abs(greifDauer(0, 2 * a0) - 0.695) > 1e-9) v.push("die Dauer aus dem Weg ist " + greifDauer(0, 0.3) + " s / " + greifDauer(0, 2 * a0) + " s"); // prettier-ignore
+        if (!(greifDauer(0, 2 * a0, Object.assign({}, GREIF_GESETZ, { fittsB: 0 })) > 1.19)) v.push("der Selbsttest zeigt den Mutanten „die Spitze gedeckelt“ nicht");
         if (!(gn <= 10.001) || Math.abs(Gn.dauer - dWeg) > 1e-9) v.push("die Hand nimmt nicht den nächsten Griff (" + gn.toFixed(1) + "°, Dauer " + Gn.dauer.toFixed(3) + " s)"); // prettier-ignore
         if (!(gf >= 150) || !(Gf.dauer > 1)) v.push("der Selbsttest zeigt den Mutanten „die feste Wahl“ nicht (" + gf.toFixed(1) + "°, Dauer " + Gf.dauer.toFixed(3) + " s)"); // prettier-ignore
         var wd = function (dauerS) {
@@ -14694,10 +14730,31 @@
             for (var i = 0; i < 20; i++) handWirkungLauf(A, 0.4, 23, (23 * (i + 0.5)) / 20, pxNah, null, null, false, dauerS);
             return A;
         };
-        var Uw = handWirkungSpaet(wd(Gn.dauer)),
-            Uf = handWirkungSpaet(wd(Gf.dauer));
+        var Uw = handWirkungSpaet(wd(Gn.dauer));
         if (Uw) v.push("aus der Ruhe bei 23 ms je Bild ist die Wirkung des nächsten Griffs spät (" + JSON.stringify(Uw) + ")");
-        if (!Uf || Uf.taeter !== "hand") v.push("der Selbsttest zeigt die feste Wahl im Nerv der Wirkung nicht (" + JSON.stringify(Uf) + ")");
+        // DIE WIRKUNG IM ERSTEN BILD (ankunft2, B5a): ein Griff über 0,89 m aus der Ruhe (der Marktstand), das Pixel der Hand im Ego (0,5 m,
+        // 75°, 1 080 px) und in der Sicht von hinten (1,35 m): bei 17, 23 und 33 ms je Bild und in der Folge der Radeon (kurze Bilder
+        // vor langen) steht die Wirkung in ≥ 90 % der Proben im ersten Bild. Der Mutant „die Ruhe dritter Ordnung“ (der Minimum-Ruck,
+        // s = 10τ³ am Anfang) schiebt sie bei 17 ms in das zweite Bild, und in der Folge der Radeon nennt der Nerv die Hand als Täter
+        var px1080 = [bildPixelM(0.5, fov, 1080), bildPixelM(1.35, fov, 1080)],
+            folge = [17, 17, 17, 20, 23, 25, 30, 40, 60, 100],
+            minRuck = function (t) { return t * t * t * (10 - 15 * t + 6 * t * t); }; // prettier-ignore
+        for (var pi = 0; pi < 2; pi++)
+            for (var bm of [1000 / 60, 23, 1000 / 30, folge]) {
+                var R1 = handWirkungReihe(bm, 0.89, px1080[pi], 20);
+                if (!(R1.erstes >= HAND_WIRKUNG.erstesMin)) v.push("bei " + (Array.isArray(bm) ? "der Folge der Radeon" : bm.toFixed(1) + " ms je Bild") + " steht die Wirkung nur in " + (100 * R1.erstes).toFixed(0) + " % im ersten Bild (" + (pi ? "Sicht" : "Ego") + ")"); // prettier-ignore
+            }
+        if (!(handWirkungReihe(1000 / 60, 0.89, px1080[0], 20, minRuck).erstes < HAND_WIRKUNG.erstesMin)) v.push("der Selbsttest zeigt den Mutanten „die Ruhe dritter Ordnung“ bei 60 Bildern/s nicht"); // prettier-ignore
+        var Af = {},
+            Am = {};
+        for (var fi = 0; fi < 20; fi++) {
+            handWirkungLauf(Af, 0.89, folge, (folge[fi % 10] * (fi + 0.5)) / 20, px1080[0], null, null, false, greifDauer(0, 0.89));
+            handWirkungLauf(Am, 0.89, folge, (folge[fi % 10] * (fi + 0.5)) / 20, px1080[0], null, minRuck, false, greifDauer(0, 0.89));
+        }
+        var Uff = handWirkungSpaet(Af),
+            Umm = handWirkungSpaet(Am);
+        if (Uff && Uff.taeter !== "bild") v.push("in der Folge der Radeon nennt der Nerv der Wirkung die Hand (" + JSON.stringify(Uff) + ")");
+        if (!Umm || Umm.taeter !== "hand") v.push("der Selbsttest zeigt die Ruhe dritter Ordnung im Nerv der Wirkung nicht (" + JSON.stringify(Umm) + ")"); // prettier-ignore
         return v;
     }
     // DER GANG-TAKT je Bild: die Phase am Halter (der stehende Fuß hält, tetrapoda gangPhaseHaelt), das Blend-Gewicht, die
@@ -18767,6 +18824,7 @@
         handWirkungBild: handWirkungBild,
         handWirkungSpaet: handWirkungSpaet,
         handWirkungLauf: handWirkungLauf,
+        handWirkungReihe: handWirkungReihe,
         leibGangTakt: leibGangTakt,
         leibRig: leibRig,
         leibRigNeutral: leibRigNeutral,

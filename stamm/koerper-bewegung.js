@@ -228,8 +228,8 @@ class AnazhRealm_koerper_bewegung {
     // nimmt die linke Hand das Teil im Blick — der Stiel eines gesetzten Werks (bau-buch `_attachPointFor(bp, "griff")`, der stiel-
     // artigste Teil), den der Strahl des Auges (Gier, Nick) am nächsten streift und den die Pose des Griffs erreicht (koerper leibPose
     // `reicht`). Gegriffen wird, wo das Auge den Stiel trifft (koerper `griffZiel`); der Wechsel der Absicht ist Geschichte mit Uhr
-    // (`greifBeginn`: die Hand, wie das Bild sie eben zeigte), Lage UND Drehung der Hand sind danach f(t) im Minimum-Ruck (`greifPose`,
-    // Flash & Hogan 1985) über der Gang-Pose; lässt die Absicht los, kehren Schulter, Ellbogen und Hand im selben Profil in die Gang-
+    // (`greifBeginn`: die Hand, wie das Bild sie eben zeigte), Lage UND Drehung der Hand sind danach f(t) in der Glocke mit früher Spitze
+    // (`greifPose` → koerper `greifRuck`) über der Gang-Pose; lässt die Absicht los, kehren Schulter, Ellbogen und Hand im selben Profil in die Gang-
     // Pose zurück. Dasselbe Gesetz greift im Körper-Studio. Die Spur (`state._greif`) trägt, was das Bild ohnehin rechnet: die Hand
     // gegen ihr Ziel, ihre Drehung je Bild, die Zeit vom Wechsel zum ersten Bild mit Wirkung; die Nerven `handVerfehlt` und
     // `handSpringt` melden beim Bruch-Buch. Entschieden wird je Bild unter den Werken im Umkreis, die je GREIF_UMKREIS_TAKT_S
@@ -329,7 +329,10 @@ class AnazhRealm_koerper_bewegung {
                 G.ziel = wahl;
                 // die Eingabe kam im Lauf des vorigen Bilds (das Auge traf den Stiel zwischen zwei Bildern): die Bewegung beginnt dort, das
                 // erste Bild nach der Eingabe zeigt schon die Wirkung s(dt / dauer) — erleben.spieler.hand#1 „Eingabe → erstes Bild mit Wirkung“
-                G.t0 = vor ? tVor : t;
+                // (ankunft2, B5a): auch ohne gezeigte Hand des vorigen Bilds (der Leib ging noch, der Umkreis war leer, die Hand wartete
+                // auf ihre Mitte), solange die Uhr fortlief — die Hand jenes Bilds war die Gang-Pose, `jetzt` ist ihr nächstes Bild; bis hier
+                // begann ein solcher Griff im Bild des Wechsels mit s(0) = 0, und seine Wirkung stand ein Bild zu spät
+                G.t0 = vor || (t > tVor && t - tVor < 1) ? tVor : t;
                 // die Hand des vorigen Bilds in der Wurzel DIESES Bilds (ihre Drehung im Becken): wandte sich der Leib dazwischen, springt sie nicht
                 const qv = vor ? V.k.fromArray(basis.wurzel.q).multiply(V.q.fromArray(vor.qL)) : null;
                 const von = vor ? Object.assign({}, vor, { q: [qv.x, qv.y, qv.z, qv.w] }) : jetzt;
