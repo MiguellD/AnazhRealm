@@ -1,8 +1,0 @@
-2026-12-09 (Zeiten Europe/Zurich, UTC+1)
-1. Fair-Use-Seite https://phenocam.nau.edu/webcam/fairuse_statement/ gelesen und gesichert (belege/fairuse_statement.html/.txt).
-2. Station gewählt: harvard (primary_veg_type DB, secondary EN = Laubmischwald, Bildarchiv seit 2008, aktuelle ROI DB_1000). bartlettir als Alternative geprüft: gleiche Lizenzlage (Metadatei mit NC-Alttext).
-3. Mittagsbilder: Liste https://phenocam.nau.edu/data/archive/harvard/ROI/harvard-midday.txt, Jahr 2023 (liegt im Zeitraum von Datensatz v3.0, 2000-2023). Raster: jeder 7. Tag ab 2023-01-01; nur Bilder mit Uhrzeit 11-12 im Dateinamen; fehlt eins, Nachbartag (+1, -1, +2, -2, +3).
-4. Bilder: https://phenocam.nau.edu/data/archive/harvard/2023/MM/<datei>.jpg, Metadaten gleiche URL mit .meta.
-5. GCC: https://phenocam.nau.edu/data/archive/harvard/ROI/ -> harvard_DB_1000_1day.csv, _3day.csv, _1day_transition_dates.csv, _3day_transition_dates.csv (unverändert).
-6. Lizenzwiderspruch gefunden in https://phenocam.nau.edu/data/archive/harvard/harvard_meta.txt (Alttext NC), Gegenprobe bartlettir/harvardbarn/dukehw: gleich.
-7. Alle 52 Bilder selbst angesehen (Übersichten in 3 Blöcken, Detailansicht 15/16/17/40/41/42).

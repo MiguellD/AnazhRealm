@@ -1,9 +1,0 @@
-phase_wie_katalogisiert;richtung;gcc_groesse;transition_10;transition_25;transition_50;quelle;vermerk
-Übergangsdatum rising;rising;gcc_90;2023-04-26;2023-05-02;2023-05-09;daten/harvard_DB_1000_3day_transition_dates.csv (PhenoCam ROI DB_1000);wie geliefert, keine Zuordnung zu Bildern gerechnet
-Übergangsdatum rising;rising;gcc_75;2023-04-26;2023-05-02;2023-05-09;daten/harvard_DB_1000_3day_transition_dates.csv (PhenoCam ROI DB_1000);wie geliefert, keine Zuordnung zu Bildern gerechnet
-Übergangsdatum rising;rising;gcc_50;2023-04-26;2023-05-02;2023-05-09;daten/harvard_DB_1000_3day_transition_dates.csv (PhenoCam ROI DB_1000);wie geliefert, keine Zuordnung zu Bildern gerechnet
-Übergangsdatum rising;rising;gcc_mean;2023-04-25;2023-05-02;2023-05-09;daten/harvard_DB_1000_3day_transition_dates.csv (PhenoCam ROI DB_1000);wie geliefert, keine Zuordnung zu Bildern gerechnet
-Übergangsdatum falling;falling;gcc_90;2023-10-30;2023-10-26;2023-10-19;daten/harvard_DB_1000_3day_transition_dates.csv (PhenoCam ROI DB_1000);wie geliefert, keine Zuordnung zu Bildern gerechnet
-Übergangsdatum falling;falling;gcc_75;2023-10-30;2023-10-26;2023-10-19;daten/harvard_DB_1000_3day_transition_dates.csv (PhenoCam ROI DB_1000);wie geliefert, keine Zuordnung zu Bildern gerechnet
-Übergangsdatum falling;falling;gcc_50;2023-10-30;2023-10-26;2023-10-19;daten/harvard_DB_1000_3day_transition_dates.csv (PhenoCam ROI DB_1000);wie geliefert, keine Zuordnung zu Bildern gerechnet
-Übergangsdatum falling;falling;gcc_mean;2023-10-30;2023-10-26;2023-10-18;daten/harvard_DB_1000_3day_transition_dates.csv (PhenoCam ROI DB_1000);wie geliefert, keine Zuordnung zu Bildern gerechnet

@@ -1,6 +1,0 @@
-Alle CSV unverändert wie am 2026-12-09 heruntergeladen:
-https://phenocam.nau.edu/data/archive/harvard/ROI/harvard_DB_1000_1day.csv
-https://phenocam.nau.edu/data/archive/harvard/ROI/harvard_DB_1000_3day.csv
-https://phenocam.nau.edu/data/archive/harvard/ROI/harvard_DB_1000_3day_transition_dates.csv
-https://phenocam.nau.edu/data/archive/harvard/ROI/harvard_DB_1000_1day_transition_dates.csv
-Lizenz wie Fair-Use-Seite (CC BY 4.0), Vorbehalt siehe ANTWORT.md

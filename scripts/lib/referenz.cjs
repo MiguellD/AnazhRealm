@@ -116,15 +116,29 @@ function indexLesen(root) {
 }
 
 // frei heißt: gemeinfrei, CC0, CC BY, CC BY-SA — nie NC, nie ND, nie ohne Lizenz
-function lizenzFrei(l) {
-    // nur der Lizenz-Teil zählt, nie der Urheber („ND State Soil Conservation“ ist kein NoDerivs): „Lizenz: Y“ hinter dem
-    // Urheber, sonst der Teil vor „| autor:“/„; Urheber“, und in „Urheber / Lizenz“ der Teil hinter dem letzten „ / “
-    const roh = String(l || "").toLowerCase();
+// nur der Lizenz-Teil zählt, nie der Urheber („ND State Soil Conservation“ ist kein NoDerivs): „Lizenz: Y“ hinter dem
+// Urheber, sonst der Teil vor „| autor:“/„; Urheber“, und in „Urheber / Lizenz“ der Teil hinter dem letzten „ / “
+// (A19) eine Verneinung ist kein Name: „CC BY 4.0, nicht NC/ND“ (V-mensch.sport.arena-S3) nennt keine unfreie Lizenz
+const lizenzRoh = (l) => String(l || "").toLowerCase().replace(/(^|[^a-zäöü])(nicht|kein|keine|ohne|not|no)\s+(nc|nd)(\s*(\/|,|und|oder|or|and)\s*(nc|nd))?(?![a-z])/g, "$1"); // prettier-ignore
+const lizenzTeil = (l) => {
+    const roh = lizenzRoh(l);
     const hinter = /lizenz:\s*(.*)$/.exec(roh);
-    const s = hinter ? hinter[1] : roh.split(/\s*\|\s*|;\s*urheber|autor:/)[0].split(" / ").pop();
-    if (/(^|[^a-z])(nc|nd)([^a-z]|$)|non-?commercial|no-?deriv|all rights|fair use/.test(s)) return false;
+    return hinter ? hinter[1] : roh.split(/\s*\|\s*|;\s*urheber|autor:/)[0].split(" / ").pop();
+};
+const UNFREI_WORT = /(^|[^a-z])(nc|nd)([^a-z]|$)|non-?commercial|no-?deriv|all rights|fair use/;
+function lizenzFrei(l) {
+    const s = lizenzTeil(l);
+    if (UNFREI_WORT.test(s)) return false;
     return /^\s*(public domain|gemeinfrei|pd([^a-z]|$)|cc0|cc[ -]?by(-sa)?([^a-z]|$))/.test(s);
 }
+// (A19) unfrei BENANNT: die Lizenz nennt NC · ND · non-commercial · fair use · alle Rechte — im GANZEN Lizenz-Teil (hinter „Lizenz:“ bis
+// „|“, sonst vor „| autor:“/„; Urheber“), nie nur hinter dem letzten „ / “ (18a: „CC BY‐NC ‐ … / …“ las sich zur Hälfte frei). Eine leere
+// oder unbekannte Angabe ist nicht frei, aber kein Urteil über eine Quelle — sie hält nur ihre eigene Zeile an
+const lizenzUnfrei = (l) => {
+    const roh = lizenzRoh(l);
+    const hinter = /lizenz:\s*(.*)$/.exec(roh);
+    return UNFREI_WORT.test((hinter ? hinter[1] : roh).split(/\s*\|\s*|;\s*urheber|autor:/)[0]);
+};
 
 // die URL des Abrufs: eine Commons-Dateiseite wird ihre Datei in der Normstufe (Special:FilePath leitet auf upload.wikimedia.org)
 function abrufUrl(url) {
@@ -486,7 +500,7 @@ function poseLesen(art, text) {
     };
     const p = { az: zahl("az"), el: zahl("el"), grund: g.join(" — ").trim() || null };
     const nein = (w) => {
-        throw new Absage(`referenz ${art}: „${roh}“ — ${w}; Form: ${art === "licht" ? '"az <° relativ zur Kamera, 0 = Sonne im Rücken | ?> el <° über dem Horizont | ?> <sonne|bedeckt|nebel|regen|daemmerung|nacht> [s <0…1>] [unsicher] — <Grund>"' : '"az <° um das Motiv, 0 = vor der Schauseite, 270 = Schauseite im Bild rechts | ?> el <° | ?> [fov <°>] [s <0…1>] [unsicher] — <Grund>"'}`); // prettier-ignore
+        throw new Absage(`referenz ${art}: „${roh}“ — ${w}; Form: ${art === "licht" ? '"az <° relativ zur Kamera, 0 = Sonne im Rücken | ?> el <° über dem Horizont | ?> <sonne|bedeckt|nebel|regen|daemmerung|nacht> [s <0…1>] [unsicher] — <Grund>"' : '"az <° um das Motiv, 0 = vor der Schauseite, 270 = Schauseite im Bild rechts | ?> el <° | ?> [fov <°>] [d <m Abstand>] [h <m Augenhöhe>] [takt <s>] [s <0…1>] [unsicher] — <Grund>"'}`); // prettier-ignore
     };
     if (p.az == null ? !offen("az") : !(p.az >= -180 && p.az <= 360)) nein("az fehlt oder liegt außerhalb −180 … 360");
     if (p.el == null ? !offen("el") : !(p.el >= -30 && p.el <= 90)) nein("el fehlt oder liegt außerhalb −30 … 90");
@@ -501,6 +515,13 @@ function poseLesen(art, text) {
     } else {
         p.fov = zahl("fov");
         if (p.fov != null && !(p.fov > 1 && p.fov < 120)) nein("fov liegt außerhalb 1 … 120");
+        // (A19) der Platz der Bildkarte: Abstand zum Gegenstand d, Augenhöhe h (beide m), der Takt einer Reihe oder eines Videos (s)
+        for (const [k, lo, hi] of [["d", 0.01, 1e6], ["h", -100, 1e4], ["takt", 1e-4, 1e7]]) {
+            const v = zahl(k);
+            if (v == null) continue;
+            if (!(v >= lo && v <= hi)) nein(`${k} liegt außerhalb ${lo} … ${hi}`);
+            p[k] = v;
+        }
     }
     if (!p.grund) nein("die Begründung fehlt hinter „—“ (woran das Bild es zeigt)");
     return p;
@@ -523,7 +544,7 @@ function poseText(art, text) {
 function poseForm(art, p) {
     const z = (v) => (v == null ? "?" : String(+v.toFixed(1)));
     const zu = `${p.s != null ? ` s ${String(+p.s.toFixed(2))}` : ""}${p.unsicher ? " unsicher" : ""}`;
-    return art === "licht" ? `az ${z(p.az)} el ${z(p.el)} ${p.art}${zu} — ${p.grund}` : `az ${z(p.az)} el ${z(p.el)}${p.fov != null ? ` fov ${z(p.fov)}` : ""}${zu} — ${p.grund}`; // prettier-ignore
+    return art === "licht" ? `az ${z(p.az)} el ${z(p.el)} ${p.art}${zu} — ${p.grund}` : `az ${z(p.az)} el ${z(p.el)}${p.fov != null ? ` fov ${z(p.fov)}` : ""}${["d", "h", "takt"].map((k) => (p[k] != null ? ` ${k} ${+p[k].toPrecision(4)}` : "")).join("")}${zu} — ${p.grund}`; // prettier-ignore
 }
 // die Pose einer Zeile → { licht, blick } (je null ohne Spalte, { fehler } bei einer Spalte außer Form)
 function poseVon(z) {
@@ -685,12 +706,93 @@ function posenBefehl(root, rest, argv) {
     }
 }
 
+// ── DIE BILDKARTE (A19, Schöpfer 9.12. ≈ 17:00: „grok sollte bilderkarten erstellen von objekten aus guten perspektiven, unterschiedlichen
+// distanzen oder bewegung, je nach thema“): je Thema feste PLÄTZE — NAH · MITTEL · FERN · BEWEGUNG · LICHT —, gefüllt aus der EINEN Form
+// (Spalte `blick` mit d/h/takt, Spalte `licht`), keine neue Datei-Art. Band: Unity Photogrammetry Workflow (Lachambre, Lagarde, Jover
+// 2017) — zuerst die Umgebung (S. 33), der Gegenstand aus 1–2 m mit 90 % Überdeckung, Boden 2 × 2 m mit 5-cm-Maßstab im Bild, das Detail
+// am Nahpunkt; daraus NAH 0,2–2 m mit Maßstab · MITTEL 2–100 m aus Augenhöhe · FERN ≥ 100 m.
+const BILDKARTE = Object.freeze({
+    plaetze: [
+        { platz: "nah", d: [0.2, 2], soll: "Korn, Faser, Kante aus 0,3–1 m mit Maßstab (5-cm-Lineal) im Bild" },
+        { platz: "mittel", d: [2, 100], soll: "der Gegenstand im Zusammenhang aus Augenhöhe (h ≈ 1,6 m), 3–20 m" },
+        { platz: "fern", d: [100, Infinity], soll: "Landschaft bis zum Horizont, ≥ 100 m" },
+        { platz: "bewegung", soll: "Reihe oder Video mit Takt (blick … takt <s>), der Gegenstand im Wandel" },
+        { platz: "licht", soll: "derselbe Gegenstand unter einer zweiten Art des Lichts (Spalte licht)" },
+    ],
+    themen: {
+        schnee: {
+            wort: /schnee|snow|firn|harsch/i,
+            soll: {
+                nah: "Korn und Kruste auf Pflaster, 0,3–1 m mit Maßstab — Korngröße in mm, Krustendicke in cm",
+                mittel: "verschneiter Platz mit Spuren und schneefreiem Grund unter Dächern, 5–20 m aus Augenhöhe — Breite des freien Streifens unter der Traufe in m",
+                fern: "die Schneegrenze am Hang, km — Höhe der Grenze in m ü. M.",
+                bewegung: "ein Schritt sinkt ein: Reihe ≥ 3 Bilder mit Takt — Einsinktiefe in cm bei Neuschnee und bei Altschnee",
+                licht: "Schnee unter Sonne und unter bedecktem Himmel — Albedo oder Helligkeit beider",
+            },
+        },
+    },
+});
+const bildkarteThemen = (text) => Object.keys(BILDKARTE.themen).filter((k) => k === String(text).toLowerCase() || BILDKARTE.themen[k].wort.test(String(text || ""))); // prettier-ignore
+// der Platz einer Zeile (rein): BEWEGUNG trägt takt, sonst entscheidet d; ohne d kein Platz (die Zeile ist ungeortet)
+function bildkartePlatz(blick) {
+    if (!blick || blick.fehler) return null;
+    if (blick.takt != null) return "bewegung";
+    if (blick.d == null) return null;
+    return (BILDKARTE.plaetze.find((p) => p.d && blick.d >= p.d[0] && blick.d < p.d[1]) || {}).platz || null;
+}
+// die Karte eines Themas aus den INDEX-Zeilen und der Reihe (`K-<thema>-<platz>`) → { thema, zeilen, ungeortet, plaetze: [{ platz, soll,
+// belegt: [name], bestellt: [punkt], leer }] }
+function bildkarte(root, thema, { zeilen = indexLesen(root), reihe = fs.existsSync(reiheDatei(root)) ? reiheLesen(root) : [] } = {}) {
+    const T = BILDKARTE.themen[thema];
+    if (!T) throw new Absage(`referenz karte: kein Thema „${thema}“ — Themen: ${Object.keys(BILDKARTE.themen).join(" · ")}`);
+    const zs = zeilen.filter((z) => T.wort.test(`${z.ordner} ${z.datei} ${z.wahrheit} ${z.mass}`));
+    const je = new Map(BILDKARTE.plaetze.map((p) => [p.platz, []]));
+    const lichter = new Map();
+    let ungeortet = 0;
+    for (const z of zs) {
+        const p = poseVon(z);
+        const pl = bildkartePlatz(p.blick);
+        if (pl) je.get(pl).push(`${z.ordner}/${z.datei}${p.blick.d != null ? ` (d ${p.blick.d} m)` : ` (takt ${p.blick.takt} s)`}`);
+        else ungeortet++;
+        if (pl && p.licht && !p.licht.fehler && p.licht.art) lichter.set(p.licht.art, `${z.ordner}/${z.datei} (${p.licht.art})`);
+    }
+    if (lichter.size >= 2) je.set("licht", [...lichter.values()]);
+    const plaetze = BILDKARTE.plaetze.map((p) => {
+        const punkt = `K-${thema}-${p.platz}`;
+        const r = reihe.filter((z) => z.punkt === punkt && !String(z.stand).startsWith("gestrichen"));
+        return { platz: p.platz, soll: T.soll[p.platz] || p.soll, belegt: je.get(p.platz), bestellt: r.map((z) => `${z.punkt} ${z.stand}`), leer: !je.get(p.platz).length }; // prettier-ignore
+    });
+    return { thema, zeilen: zs.length, ungeortet, plaetze };
+}
+function bildkarteText(k) {
+    const leer = k.plaetze.filter((p) => p.leer).length;
+    return [
+        `- BILDKARTE ${k.thema.toUpperCase()} (${k.plaetze.length - leer} von ${k.plaetze.length} Plätzen belegt; ${k.zeilen} Zeilen zum Thema, ${k.ungeortet} ohne Platz — ihr \`blick\` nennt kein d/takt):`,
+        ...k.plaetze.map((p) => `  ${p.leer ? GROK_ZEICHEN.fehlt : GROK_ZEICHEN.liegt} ${p.platz.toUpperCase()}: ${p.leer ? `LEER — Soll: ${p.soll}` : p.belegt.slice(0, 2).map((x) => `\`${x}\``).join(" · ")}${p.bestellt.length ? ` · Reihe: ${p.bestellt.join(" · ")}` : p.leer ? ` · nicht bestellt (\`referenz karte ${k.thema} --bestelle\`)` : ""}`), // prettier-ignore
+    ];
+}
+// die leeren Plätze einer Karte als Zeilen der Reihe `K-<thema>-<platz>` (Grok sieht sie im PULS) → [punkt]
+function bildkarteBestellen(root, thema, f = {}) {
+    const k = bildkarte(root, thema);
+    const zeilen = reiheLesen(root);
+    const offen = zeilen.filter((z) => z.stand === "offen");
+    let rang = Math.max(REIHE_RANG.macher, ...offen.filter((z) => z.rang < REIHE_RANG.vorlauf).map((z) => z.rang));
+    const neu = [];
+    for (const p of k.plaetze.filter((x) => x.leer && !x.bestellt.length)) {
+        const punkt = `K-${thema}-${p.platz}`;
+        zeilen.push({ rang: ++rang, punkt, stand: "offen", buch: f.buch || thema, sprosse: f.sprosse || "", was: `Bildkarte ${thema}, Platz ${p.platz.toUpperCase()}: ${p.soll} (Ordner \`${punkt}\`, je Foto die Spalte blick „az … el … d <m> h <m>${p.platz === "bewegung" ? " takt <s>" : ""} — Grund“ und licht; Lizenz PD · CC0 · CC BY · CC BY-SA)`, mass: p.soll.split(" — ").pop(), von: f.von || "bildkarte", seit: lokal(), lieferung: "" }); // prettier-ignore
+        neu.push(punkt);
+    }
+    if (neu.length) reiheSchreiben(root, zeilen, { puls: f.puls, repo: f.repo });
+    return neu;
+}
+
 // ── bruecke: EINE Lieferung (Grok, jede Form) wird Zeilen der EINEN Form; ersetzt das Hand-Werkzeug grok-bruecke.cjs (koordination) ──
 // Gegenprobe vor jedem Schreiben: SHA256SUMS der Lieferung (Pfad nach dem Namen der Lieferung), Lizenz ohne NC/ND (unfreie Zeilen
 // fallen beim Namen), jede Datei da. Ein Ordner mit INDEX(_v<n>).csv ist ein Foto-Ordner (die höchste Fassung gilt); seine Fotos
-// ziehen in den Speicher (umbenannt, nie doppelt), sein Text neben den INDEX; jeder andere Text an referenz/lieferung/<lieferung>/.
+// gehen als KOPIE in den Speicher (nie doppelt, die Lieferung bleibt ganz), sein Text neben den INDEX; jeder andere Text an referenz/lieferung/<lieferung>/.
 // Skripte einer Lieferung sind DATEN: nie ausgeführt, nie an die Linie — sie stehen gezählt in LIEFERUNGEN.csv.
-const LIEF_KOPF = ["lieferung", "um", "ordner", "zeilen", "bilder", "mb", "ohne_datei", "unfrei", "summen", "texte", "skripte", "geliefert"];
+const LIEF_KOPF = ["lieferung", "um", "ordner", "zeilen", "bilder", "mb", "ohne_datei", "unfrei", "summen", "texte", "skripte", "geliefert", "lizenz"];
 function zeileNormal(kopf, felder) {
     const k = kopf.map((x) => x.trim().toLowerCase());
     const g = (...namen) => {
@@ -755,22 +857,96 @@ function indexMischen(idx, zeilen) {
     fs.writeFileSync(idx, aus);
     return z;
 }
-const ziehen = (von, nach) => {
-    fs.mkdirSync(path.dirname(nach), { recursive: true });
-    try {
-        fs.renameSync(von, nach);
-    } catch (e) {
-        if (e.code !== "EXDEV") throw e;
-        fs.copyFileSync(von, nach);
-        fs.rmSync(von);
+// (A19) DIE LIZENZ EINER LIEFERUNG UND JE DATEI (rein über den Ordner `q`, Schöpfer 9.12. 15:50: „NC bleibt verboten … bei Widerspruch die
+// strengere Fassung“). Bis hier urteilte die Brücke nur je FOTO-Zeile eines INDEX: die 14 Lieferungen von 9.12. 15:28–15:44 trugen ihre
+// Lizenz in Tafeln, ANTWORT und Beleg-Dateien, ihre Daten (harvard_DB_1000_1day.csv, 6 845 Zeilen) und ganzen Texte gingen an die Linie.
+// Jetzt sammelt die Brücke jede ANGABE der Lieferung — die Lizenz-Spalte jeder Tafel und jedes INDEX, die Zeilen „Lizenz…:“ der ANTWORT,
+// jede Beleg-Datei der Lizenz (Name mit lizenz · license · fairuse) — und urteilt: nennt sie unfreie Angaben und keine freie, fällt die
+// Lieferung GANZ (nichts an die Linie, kein Foto in den Speicher, ihre Zahlen kommen nur als Zitat mit Autor und Jahr in einen Kopf);
+// sonst fällt je DATEI, was eine unfreie Zeile nennt (Belegdatei, Quelle) oder als Beleg einer unfreien Lizenz liegt. → { frei, unfrei, ohne,
+// ganz, dateien: Set(rel) }
+function lieferungLizenz(q) {
+    const r = { frei: [], unfrei: [], ohne: 0, ganz: false, dateien: new Set() };
+    const alle = [];
+    const lauf = (d, rel) => {
+        for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+            const n = rel ? `${rel}/${e.name}` : e.name;
+            if (e.isDirectory()) {
+                if (!e.name.startsWith(".")) lauf(path.join(d, e.name), n);
+            } else alle.push(n);
+        }
+    };
+    lauf(q, "");
+    const da = new Set(alle);
+    const angabe = (l, quelle, nennt = []) => {
+        const v = String(l || "").trim();
+        if (!v || /^[—–-]$/.test(v)) return void r.ohne++;
+        if (lizenzUnfrei(v)) {
+            r.unfrei.push({ lizenz: v.slice(0, 160), quelle });
+            for (const x of nennt) r.dateien.add(x);
+        } else if (lizenzFrei(v)) r.frei.push({ lizenz: v.slice(0, 160), quelle });
+        else r.ohne++;
+    };
+    for (const n of alle) {
+        const p = path.join(q, n);
+        const dir = path.posix.dirname(n);
+        if (/(^|\/)(tafel[^/]*|INDEX(_v\d+)?)\.csv$/i.test(n)) {
+            let T = [];
+            try {
+                T = csvTafel(p);
+            } catch {
+                continue; // die Gegenprobe der Tafel fällt in `bruecke` laut
+            }
+            if (!T.length) continue;
+            const kopf = T[0].felder.map((k) => k.trim().toLowerCase());
+            const iL = kopf.findIndex((k) => k.startsWith("lizenz"));
+            if (iL < 0) continue;
+            for (const s of T.slice(1)) {
+                // die Dateien, die der Satz nennt: jedes Feld, in Stücke an „|“, „;“, „,“ und Leerraum, das eine Datei der Lieferung ist
+                const nennt = new Set();
+                for (const feld of s.felder)
+                    for (const t of String(feld || "").split(/\s*[|;,]\s*|\s+/)) {
+                        const k = t.replace(/^\.\//, "").replace(/\\/g, "/");
+                        for (const c of [k, dir === "." ? k : `${dir}/${k}`]) if (c && da.has(c)) nennt.add(c);
+                    }
+                angabe(s.felder[iL], n, [...nennt]);
+            }
+        } else if (/\.md$/i.test(n)) {
+            const t = fs.statSync(p).size <= REFERENZ.textMaxB ? fs.readFileSync(p, "utf8") : "";
+            for (const z of t.split(/\r?\n/)) {
+                const m = /^[\s*_>#-]*lizenz[^:\n]{0,40}:\**\s*(.+)$/i.exec(z);
+                if (m) angabe(m[1].replace(/\*+/g, ""), n);
+            }
+        } else if (/(lizenz|license|licence|fairuse|rights)[^/]*\.(txt|md|html?|json)$/i.test(n)) {
+            const t = fs.statSync(p).size <= REFERENZ.textMaxB ? fs.readFileSync(p, "utf8") : "";
+            // eine Beleg-Datei der Lizenz ist nie selbst ein Freibrief und nie ein Urteil über die Lieferung: nennt sie Unfreies (die Kopie
+            // einer Seite unter NC), fällt SIE — die Suchweg-Ordner (…-ersatz) bleiben, ihre Kopie der PhenoCam-Bedingungen nicht
+            const m = /[^.\n]*(non-?commercial|by-nc|no-?deriv|by-nd)[^.\n]*/i.exec(t);
+            if (m) (r.belege = r.belege || []).push({ lizenz: m[0].trim().slice(0, 160), quelle: n }), r.dateien.add(n);
+        }
     }
-};
+    // GANZ: die Lieferung nennt unfreie Angaben, keine freie, und die unfreien überwiegen die unbestimmten (19b-nachtrag: EINE Zeile
+    // IPCC „non-commercial use“ neben 60 Zeilen ohne Angabe fällt nur mit ihren Dateien)
+    r.ganz = r.unfrei.length > 0 && r.frei.length === 0 && r.unfrei.length >= r.ohne;
+    if (r.ganz) for (const n of alle) r.dateien.add(n);
+    return r;
+}
+// der Nerv der Brücke (rein): was sie gleich schreibt, gegen das Urteil der Lizenz → null | der Riss beim Namen
+function lizenzHaelt(L, q, raus, unfreiBild = new Set()) {
+    for (const x of raus) {
+        const rel = path.relative(q, x.von).replace(/\\/g, "/");
+        if (L.ganz) return `die ganz unfreie Lieferung schriebe ${rel} (${L.unfrei.length} unfreie Angaben → 0 Dateien)`;
+        if (L.dateien.has(rel)) return `${rel} nennt eine unfreie Zeile und ginge hinaus`;
+        if (unfreiBild.has(path.resolve(x.von))) return `das Foto ${rel} einer unfreien Zeile ginge in den Speicher`;
+    }
+    return null;
+}
 function bruecke(root, quelle, o = {}) {
     const q = path.resolve(String(quelle || ""));
     if (!quelle || !fs.existsSync(q) || !fs.statSync(q).isDirectory()) throw new Absage(`referenz bruecke: ${q} ist kein Ordner`);
     const lief = path.basename(q);
     const ort = speicherOrt(o);
-    const r = { lieferung: lief, ordner: [], zeilen: 0, bilder: 0, bytes: 0, ohne: [], unfrei: [], summen: { ok: 0, anders: [], fehlt: [] }, texte: 0, skripte: [], zuGross: [], gezogen: 0, index: { gepraegt: 0, schon: 0, angehaengt: 0, anders: [] } }; // prettier-ignore
+    const r = { lieferung: lief, ordner: [], zeilen: 0, bilder: 0, bytes: 0, ohne: [], unfrei: [], summen: { ok: 0, anders: [], fehlt: [] }, texte: 0, skripte: [], zuGross: [], kopiert: 0, index: { gepraegt: 0, schon: 0, angehaengt: 0, anders: [] } }; // prettier-ignore
     // (1) die Prüfsummen der Lieferung
     const sums = path.join(q, "SHA256SUMS.txt");
     const shaJe = new Map(); // rel → sha (einmal gerechnet)
@@ -793,12 +969,18 @@ function bruecke(root, quelle, o = {}) {
             else if (e.isFile() && /^INDEX(_v\d+)?\.csv$/i.test(e.name)) csvTafel(path.join(d, e.name));
     };
     tafeln(q);
+    // (2b, A19) die Lizenz je Lieferung und je Datei: eine unfreie Lieferung fällt GANZ, sonst fällt jede Datei, die eine unfreie Zeile
+    // nennt oder Unfreies belegt — vor dem ersten Byte
+    const L = lieferungLizenz(q);
+    r.lizenz = L.ganz ? `ganz unfrei: ${L.unfrei[0].lizenz.replace(/[;\r\n]+/g, " ").slice(0, 90)}` : L.dateien.size ? `${L.dateien.size} Dateien unfrei` : "frei"; // prettier-ignore
     // (3) die Dateien der Lieferung, je Ordner
     const ordnerIndex = (d) => {
         const n = fs.readdirSync(d).filter((f) => /^INDEX(_v\d+)?\.csv$/i.test(f));
         return n.sort((a, b) => Number((/_v(\d+)/i.exec(a) || [0, 1])[1]) - Number((/_v(\d+)/i.exec(b) || [0, 1])[1])).pop() || null;
     };
     const texte = [];
+    const unfreiBild = new Set(); // die Fotos unfreier Zeilen: nie in den Speicher
+    const fotos = [];
     const lauf = (d, rel) => {
         const idxName = ordnerIndex(d);
         const fotoOrdner = idxName && rel !== "" ? path.basename(d) : idxName ? lief : null;
@@ -811,6 +993,7 @@ function bruecke(root, quelle, o = {}) {
                 r.zeilen++;
                 if (!lizenzFrei(z.lizenz)) {
                     r.unfrei.push(`${fotoOrdner}/${z.datei}`);
+                    unfreiBild.add(path.resolve(d, z.datei));
                     continue;
                 }
                 const f = path.join(d, z.datei);
@@ -837,19 +1020,33 @@ function bruecke(root, quelle, o = {}) {
             }
             if (fotoOrdner && /^INDEX(_v\d+)?\.csv$/i.test(e.name)) continue;
             if (SKRIPT_ENDUNG.test(e.name)) r.skripte.push(n);
+            else if (L.dateien.has(n) && !o.nervProbe) r.unfrei.push(`${lief}/${n}`);
             else if (fotoOrdner && BILD_ENDUNG.test(e.name)) {
+                // (A19) die Lieferung bleibt beim Lieferer ganz und prüfbar gegen ihre SHA256SUMS: die Brücke KOPIERT, sie zieht nie (bis
+                // hier zog sie 814 Fotos aus Groks Ordnern, 203 davon aus unfreien Lieferungen)
                 const nach = path.join(ort, fotoOrdner, e.name);
-                if (path.resolve(p) === path.resolve(nach)) continue;
-                if (!fs.existsSync(nach)) ziehen(p, nach), r.gezogen++;
-                else if (shaDatei(nach) === shaDatei(p)) fs.rmSync(p), r.gezogen++;
-                else r.index.anders.push(`${fotoOrdner}/${e.name} (im Speicher anders)`);
+                if (path.resolve(p) === path.resolve(nach) || (unfreiBild.has(path.resolve(p)) && !o.nervProbe)) continue;
+                fs.mkdirSync(path.dirname(nach), { recursive: true });
+                if (!fs.existsSync(nach)) fotos.push({ von: p, nach });
+                else if (shaDatei(nach) !== shaDatei(p)) r.index.anders.push(`${fotoOrdner}/${e.name} (im Speicher anders)`);
             } else if (TEXT_ENDUNG.test(e.name)) {
                 if (fs.statSync(p).size > REFERENZ.textMaxB) r.zuGross.push(n);
                 else texte.push({ von: p, nach: fotoOrdner ? path.join(ankerOrdner(root), fotoOrdner, e.name) : path.join(root, "referenz", "lieferung", lief, ...n.split("/")) }); // prettier-ignore
             }
         }
     };
-    lauf(q, "");
+    if (L.ganz) r.unfrei.push(`${lief} (ganz: ${L.unfrei.length} unfreie Angaben, keine freie)`);
+    if (!L.ganz || o.nervProbe) lauf(q, "");
+    // DER NERV lizenzHaelt (A19): bevor ein Byte die Lieferung verlässt — keine Datei einer ganz unfreien Lieferung, keine Datei, die eine
+    // unfreie Zeile nennt, kein Foto einer unfreien Zeile (Schwelle 0, Gesetz: CC-Lizenzen, NC = „not primarily intended for commercial
+    // advantage“, Creative Commons 4.0 §1(i)); still bis zum Bruch, O(Dateien der Lieferung), die die Brücke ohnehin trägt
+    const riss = lizenzHaelt(L, q, [...texte, ...fotos], unfreiBild);
+    if (riss) throw new Absage(`NERV lizenzHaelt (referenz.cjs bruecke, Buch referenz): ${riss} — vor dem ersten Byte, nichts geschrieben`);
+    for (const ft of fotos) {
+        fs.mkdirSync(path.dirname(ft.nach), { recursive: true });
+        fs.copyFileSync(ft.von, ft.nach);
+        r.kopiert++;
+    }
     for (const t of texte) {
         fs.mkdirSync(path.dirname(t.nach), { recursive: true });
         fs.copyFileSync(t.von, t.nach);
@@ -858,7 +1055,7 @@ function bruecke(root, quelle, o = {}) {
     // (3) die Buchung der Lieferung: der Brief nennt jede Lieferung des Eingangs, die hier fehlt
     const lb = path.join(root, "referenz", "LIEFERUNGEN.csv");
     const alt = fs.existsSync(lb) ? csvTafel(lb).slice(1).filter((s) => s.felder[0] !== lief).map((s) => s.roh) : []; // prettier-ignore
-    const zeile = [lief, lokal(), r.ordner.join(" "), r.zeilen, r.bilder, (r.bytes / 2 ** 20).toFixed(1), r.ohne.length, r.unfrei.length, fs.existsSync(sums) ? `${r.summen.ok} ok · ${r.summen.anders.length} anders · ${r.summen.fehlt.length} fehlt` : "keine", r.texte, r.skripte.join(" "), lokal(fs.statSync(q).mtimeMs)].map(csvFeld).join(";"); // prettier-ignore
+    const zeile = [lief, lokal(), r.ordner.join(" "), r.zeilen, r.bilder, (r.bytes / 2 ** 20).toFixed(1), r.ohne.length, r.unfrei.length, fs.existsSync(sums) ? `${r.summen.ok} ok · ${r.summen.anders.length} anders · ${r.summen.fehlt.length} fehlt` : "keine", r.texte, r.skripte.join(" "), lokal(fs.statSync(q).mtimeMs), r.lizenz].map(csvFeld).join(";"); // prettier-ignore
     fs.mkdirSync(path.dirname(lb), { recursive: true });
     fs.writeFileSync(lb, [LIEF_KOPF.join(";"), ...alt, zeile].join("\n") + "\n");
     r.speicher = raeumen(ort, { deckelMB: o.deckelMB });
@@ -964,6 +1161,7 @@ function briefZeilen(root, { leitern = [], buch = "", sprossen = [], text = "" }
     const offen = reihe.filter((z) => z.stand === "offen");
     const zu = reihe.filter((z) => z.stand === "gebrückt");
     if (reihe.length) o.push(`- Reihe bei Grok (referenz/REIHE.csv): offen ${offen.length}${offen.length ? ` — ${offen.slice(0, 3).map((z) => `${z.punkt} (Rang ${z.rang}, seit ${z.seit}): ${z.was.slice(0, 90)}`).join(" · ")}` : ""} · gebrückt ${zu.length}${zu.length ? ` — ${zu.slice(0, 3).map((z) => `${z.punkt} → ${z.lieferung}`).join(" · ")}` : ""}`); // prettier-ignore
+    for (const th of bildkarteThemen([buch, ...leitern].join(" "))) o.push(...bildkarteText(bildkarte(root, th, { zeilen, reihe: reiheAlle })));
     o.push('- fehlt eine Zahl: `referenz bestelle "<was, mit Pose>" --mass "<die Zahl, die fehlt>" --buch <buch> [--sprosse <leiter>#<n>]` (Grok sieht sie mit deinem Kopf)'); // prettier-ignore
     o.push('- der Griff: `referenz suche "<wort>"` → `studio <name> reihe --neben <ordner>/<datei>` · fehlt es: selbst im Netz (Fachquelle mit Seite, Commons PD/CC0/CC-BY/CC-BY-SA) → `referenz neu <ordner> <url> --lizenz … --mass "…" --beleg "…"`'); // prettier-ignore
     return o;
@@ -1023,7 +1221,8 @@ function pulsText(zeilen, brief, jetzt = lokal()) {
         "",
         "- je Punkt EIN Ordner in `antwort/`, benannt nach dem Punkt ganz (`V-planet.wasser.tiefsee-S2`, `S-A3-1a2b3c`, `17a-…`; ein Nachtrag `<punkt>-nachtrag`) — der Name schließt den Punkt",
         "- darin `ANTWORT.md` (was, wo, Zweifel) · Zahlen als `tafel_<punkt>.csv` (Wert und Einheit wie gedruckt, Quelle, Jahr, URL, Lizenz wörtlich, Fundstelle mit Seite) · Fotos mit `INDEX.csv` (`" + KOPF.join(";") + "`) · `SHA256SUMS.txt` mit relativen Pfaden", // prettier-ignore
-        "- nur freie Lizenzen (PD, CC0, CC BY, CC BY-SA) — eine NC/ND-Zeile fällt; Skripte werden nie ausgeführt und nicht übernommen",
+        "- nur freie Lizenzen (PD, CC0, CC BY, CC BY-SA) — eine Lieferung, die nur NC/ND nennt (Tafel, ANTWORT, Beleg), fällt GANZ und schließt keinen Punkt; in einer gemischten fällt jede Datei einer NC/ND-Zeile. Eine unfreie Quelle mit Zahl schick nicht: nenne ihre Zahl mit Autor und Jahr in der Tafel einer FREIEN Quelle oder in `WORT.md`; Skripte werden nie ausgeführt und nicht übernommen", // prettier-ignore
+        "- nur Gegenstände der Wirklichkeit: was draußen steht und sich messen oder fotografieren lässt — nie ein Maß des Programms (Frame, Saat, Panel, Bildpaar); eine BILDKARTE (`K-<thema>-<platz>`) füllt einen Platz NAH (0,2–2 m mit Maßstab) · MITTEL (2–100 m aus Augenhöhe) · FERN (≥ 100 m) · BEWEGUNG (Reihe oder Video mit Takt) · LICHT (zweite Art des Lichts): je Foto `blick` „az … el … d <m> h <m> [takt <s>] — Grund“ und `licht` im INDEX", // prettier-ignore
         "- die Brücke läuft von selbst, sobald der Ordner liegt (die Wache des Geräts, ≤ 60 s); ihr Ergebnis kommt als Wort zurück",
         "- freier Text an uns (Zweifel, Fund, Rückfrage): `antwort/WORT.md` — jede neue Fassung wird ein `WORT von grok` in unserer Leitung",
         "",
@@ -1048,11 +1247,13 @@ function pulsSchreiben(repo, zeilen, eingang = null) {
 function lieferKennungen(root, l) {
     const ids = new Set();
     // die Punkte aus dem Backlog tragen ihren Namen ganz: `V-<leiter>-S<n>` (Sprosse) und `S-<A|B><n>-<6 hex>` (Schlange) — Grok legt sie
-    // als Ordner `V-erleben.sinn.ziele-S2[-nachtrag]` und Datei `tafel_V-…-S2_B151.csv` (6.12.: 31 Lieferungen, keine schloss ihren Punkt)
+    // als Ordner `V-erleben.sinn.ziele-S2[-nachtrag]` und Datei `tafel_V-…-S2_B151.csv` (6.12.: 31 Lieferungen, keine schloss ihren Punkt);
+    // (A19) eine Leiter trägt Bindestriche (`leben-formt-planet`, `ein-ereignis`: sechs Lieferungen schlossen ihren Punkt nie), und der Platz
+    // einer Bildkarte heißt `K-<thema>-<platz>`
     const nimm = (n) => {
         const m = /^(\d+[a-z]?)-/.exec(n) || /^punkt(\d+[a-z]?)[_.-]/i.exec(n);
         if (m) ids.add(m[1].toLowerCase());
-        for (const b of String(n).matchAll(/(?:^|[^a-z0-9.])(v-[a-z][a-z0-9.]*[a-z0-9]-s\d+|s-[ab]\d+-[0-9a-f]{6})(?=$|[^a-z0-9])/gi)) ids.add(b[1].toLowerCase()); // prettier-ignore
+        for (const b of String(n).matchAll(/(?:^|[^a-z0-9.])(v-[a-z][a-z0-9.-]*?[a-z0-9]-s\d+|s-[ab]\d+-[0-9a-f]{6}|k-[a-z]+-[a-z]+)(?=$|[^a-z0-9])/gi)) ids.add(b[1].toLowerCase()); // prettier-ignore
     };
     nimm(l.lieferung);
     for (const o of String(l.ordner || "").split(/\s+/)) nimm(o);
@@ -1069,7 +1270,8 @@ function lieferKennungen(root, l) {
     return ids;
 }
 function reiheSchliessen(root, zeilen = reiheLesen(root)) {
-    const lief = csvObjekte(path.join(root, "referenz", "LIEFERUNGEN.csv")).map((l) => ({ ...l, ids: lieferKennungen(root, l) }));
+    // (A19) eine unfreie Lieferung schließt keinen Punkt: sie kam nie an die Linie
+    const lief = csvObjekte(path.join(root, "referenz", "LIEFERUNGEN.csv")).filter((l) => !/^ganz unfrei/.test(l.lizenz || "")).map((l) => ({ ...l, ids: lieferKennungen(root, l) })); // prettier-ignore
     let n = 0;
     for (const z of zeilen.filter((x) => x.stand === "offen")) {
         const id = z.punkt.toLowerCase();
@@ -1089,6 +1291,23 @@ const sprossenReihe = (worte) => {
     const sp = ((worte && worte.sprossen) || []).filter((s) => s.naechste && !s.gebucht);
     return [...sp.filter((s) => (s.woerter || []).length), ...sp.filter((s) => !(s.woerter || []).length)];
 };
+// (A19) DER GEGENSTAND DER WIRKLICHKEIT (Schöpfer 9.12. ≈ 17:00: „seine liste mit offen 69 dinge … die nichts für ihn sind, er quellen und
+// bildreferenzsucher“): Grok bestellt nur, was in der Welt draußen steht und sich messen oder fotografieren lässt. Ein Satz (Richter einer
+// Sprosse, Titel einer Zeile) zerfällt an „;“ in Glieder; ein Glied, das das Programm misst (Saat, Frame, Heap, Panel, Bildpaar, Zeugen …),
+// ist nie Grok's — wirklich ist der Satz, wenn ein Glied OHNE Programm-Wort einen Gegenstand draußen nennt (Nebel, Blühzeit, Donner,
+// Feld-Ethogramm, Video). `streng` (die abgeleiteten Zeilen) verlangt den Gegenstand; ohne `streng` (die Hand) fällt nur der Satz, dessen
+// Glieder alle das Programm messen. Geeicht an Groks eigener Liste vom 9.12. (WORT.md, 13 „Prüfregel ohne Ordner“) und an den 69 offenen
+// Zeilen von 17:00: 10 bleiben, 59 fallen. → { ja, grund, glied }
+const PROGRAMM_WORT = /\bsaat|saaten|spiel|frame|\bp9\d|heap|vram|\bboot|\bpx\b|pixel|korpus|panel|prüf|tagebuch|gerät|studio|werkbank|station|mutante|third|ausgabe|posen|stufenwechsel|gang-bahn|zufall|zeugen|neuling|würfe|verben|klick|mitschnitt|bildpaar|im bild|tote minuten|grabung|\bbyte|\bkern\b|labor|speichern|injektion/i; // prettier-ignore
+const WIRKLICH_WORT = /video|foto|zeitraffer|feld-|ethogramm|gemessen|\breale?n?\b|nebel|blüh|laich|mondphase|sturm|fisch|erosion|rutsch|donner|blitz|regen|schnee|wind|strömung|küste|wüste|boden|fluss|flur|gezeiten|brandung|wald|ernte|vogel|herde|schwarm|korn|kruste|pflaster|dach/i; // prettier-ignore
+function gegenstandWirklich(text, { streng = true } = {}) {
+    const glieder = String(text || "").split(/\s*;\s*/).map((g) => g.trim()).filter(Boolean);
+    const frei = glieder.filter((g) => !PROGRAMM_WORT.test(g));
+    const glied = streng ? frei.find((g) => WIRKLICH_WORT.test(g)) : frei[0];
+    if (glied) return { ja: true, glied };
+    const p = glieder.map((g) => (PROGRAMM_WORT.exec(g) || [])[0]).filter(Boolean);
+    return { ja: false, grund: p.length ? `misst das Programm („${[...new Set(p.map((x) => x.toLowerCase()))].slice(0, 3).join("“, „")}“)` : "nennt keinen Gegenstand draußen" }; // prettier-ignore
+}
 const hex6 = (t) => crypto.createHash("sha1").update(String(t)).digest("hex").slice(0, 6);
 function reiheAusBacklog(zeilen, { schlange = null, worte = null, belegt = () => null, jetzt = lokal() } = {}) {
     const lebt = (z) => !String(z.stand).startsWith("gestrichen");
@@ -1099,16 +1318,23 @@ function reiheAusBacklog(zeilen, { schlange = null, worte = null, belegt = () =>
     for (const x of schlangeLas ? [...schlange.A, ...schlange.B] : []) {
         const sid = x.sprosse ? String(x.sprosse).trim().replace(/\s+S(\d+)$/, "#$1") : "";
         const s = je.get(sid);
-        posten.push({ punkt: `S-${x.id}-${hex6(x.titel)}`, id: x.id, von: REIHE_VON.schlange, sprosse: sid, buch: x.buch || "", frei: !x.halter, was: `Quelle mit Zahl für: ${x.titel} (Schlange ${x.id}, Buch ${x.buch}, Ort ${x.ort}${s ? `; Sprosse ${sid}: ${s.richter}` : ""})`, mass: massText(s) }); // prettier-ignore
+        const w = /^A/i.test(x.id) ? { ja: false, grund: "Zeile des Blocks A (die Werkbank selbst)" } : gegenstandWirklich(s ? `${x.titel}; ${s.richter}` : x.titel); // prettier-ignore
+        posten.push({ wirklich: w, punkt: `S-${x.id}-${hex6(x.titel)}`, id: x.id, von: REIHE_VON.schlange, sprosse: sid, buch: x.buch || "", frei: !x.halter, was: `Quelle mit Zahl für: ${x.titel} (Schlange ${x.id}, Buch ${x.buch}, Ort ${x.ort}${s ? `; Sprosse ${sid}: ${s.richter}` : ""})`, mass: massText(s) }); // prettier-ignore
     }
     const sp = sprossenReihe(worte);
-    for (const s of sp) posten.push({ punkt: `V-${s.leiter}-S${s.n}`, id: null, von: REIHE_VON.vorlauf, sprosse: `${s.leiter}#${s.n}`, buch: "", frei: true, was: `Quelle mit Zahl für: ${s.richter}`, mass: massText(s) }); // prettier-ignore
-    const r = { neu: 0, gefallen: 0, belegt: 0, posten: [] };
+    for (const s of sp) posten.push({ wirklich: gegenstandWirklich(s.richter), punkt: `V-${s.leiter}-S${s.n}`, id: null, von: REIHE_VON.vorlauf, sprosse: `${s.leiter}#${s.n}`, buch: "", frei: true, was: `Quelle mit Zahl für: ${s.richter}`, mass: massText(s) }); // prettier-ignore
+    const r = { neu: 0, gefallen: 0, belegt: 0, kein: 0, posten: [] };
     const traeger = new Set();
     const vonSprosse = new Map();
     let rang = REIHE_RANG.vorlauf;
     for (const p of posten) {
         const q = { punkt: p.punkt, id: p.id, frei: p.frei, sprosse: p.sprosse, vorher: false, traeger: null };
+        if (!p.wirklich.ja) {
+            // kein Posten für Grok: keine Bestellung, kein rotes Zeichen; die abgeleitete offene Zeile fällt mit Grund
+            for (const z of zeilen.filter((y) => y.stand === "offen" && abgeleitet(y) && y.punkt === p.punkt))
+                (z.stand = `gestrichen: kein Gegenstand der Wirklichkeit — ${p.wirklich.grund}`), r.gefallen++, r.kein++;
+            continue;
+        }
         r.posten.push(q);
         if (p.sprosse && vonSprosse.has(p.sprosse)) {
             q.traeger = vonSprosse.get(p.sprosse);
@@ -1185,6 +1411,8 @@ function reiheFrisch(root, o = {}) {
 function bestelle(root, was, f = {}) {
     if (!String(was || "").trim()) throw new Absage('referenz bestelle: was fehlt — `referenz bestelle "<was, mit Pose>" --mass "<die Zahl, die fehlt>"`');
     if (!f.mass) throw new Absage("referenz bestelle: --mass fehlt — die EINE Zahl mit Einheit, die das Foto oder die Tafel belegen soll");
+    const w = gegenstandWirklich(`${was}; ${f.mass}`, { streng: false });
+    if (!w.ja) throw new Absage(`referenz bestelle: „${String(was).slice(0, 80)}“ ${w.grund} — Grok liefert Bildkarten und Messtafeln der Wirklichkeit, nie ein Maß des Programms; das misst der Macher selbst`); // prettier-ignore
     const zeilen = reiheLesen(root);
     const nr = Math.max(0, ...zeilen.map((z) => Number((/^(\d+)/.exec(z.punkt) || [])[1] || 0))) + 1;
     const offen = zeilen.filter((z) => z.stand === "offen");
@@ -1469,7 +1697,7 @@ async function referenzBefehl(argv, ctx) {
     const root = ctx.root;
     const pos = argv.filter((x, i) => !x.startsWith("--") && !(i > 0 && argv[i - 1].startsWith("--") && !["--selbsttest", "--vor"].includes(argv[i - 1])));
     const [verb, ...rest] = pos;
-    if (argv.includes("--selbsttest")) return ctx.selbsttestEnde(await referenzSelbsttest(), "die Zeile ist der Zeiger: ein Satz über zwei Zeilen liest sich ganz, die Suche verlangt jedes Wort, der Treffer im Speicher steht nur mit passendem sha256 (die veränderte Datei fällt beim Namen), der fehlende kommt per GET von 127.0.0.1 und trägt danach die eigene Abholung, eine NC-Lizenz fällt vor dem ersten Byte, eine Seite statt eines Bilds fällt, `neu` schreibt die Zeile mit sha256 unter 1024 Byte und nie dieselbe URL zweimal, `bruecke` überführt jede Form (auch die 8 Spalten, INDEX_v2 gilt) in die EINE mit sha256, prüft SHA256SUMS am Pfad nach dem Lieferungs-Namen, zieht die Fotos in den Speicher, den Text an die Linie, kein Skript, und der Eingang nennt sie danach nicht mehr; über dem Deckel weicht das längst Ungenutzte, die Reihe trägt den Einschub über allem, den Macher hinter dem Bestand, darunter die Funktion des Backlogs (jede freie Schlangen-Zeile und nächste Sprosse genau eine Bestellung, die freie ohne Bestellung rot, das Doppelte und das Alte fallen beim Namen, ein zweiter Lauf ändert nichts), eine Lieferung schließt nur, was vor ihr bestellt war, und ein neuer Ordner im Eingang wird ohne Hand in einem Wegwerf-Baum gebrückt und als EIN Kopf geschoben, sein WORT.md ein Wort"); // prettier-ignore
+    if (argv.includes("--selbsttest")) return ctx.selbsttestEnde(await referenzSelbsttest(), "die Zeile ist der Zeiger: ein Satz über zwei Zeilen liest sich ganz, die Suche verlangt jedes Wort, der Treffer im Speicher steht nur mit passendem sha256 (die veränderte Datei fällt beim Namen), der fehlende kommt per GET von 127.0.0.1 und trägt danach die eigene Abholung, eine NC-Lizenz fällt vor dem ersten Byte, eine Seite statt eines Bilds fällt, `neu` schreibt die Zeile mit sha256 unter 1024 Byte und nie dieselbe URL zweimal, `bruecke` überführt jede Form (auch die 8 Spalten, INDEX_v2 gilt) in die EINE mit sha256, prüft SHA256SUMS am Pfad nach dem Lieferungs-Namen, kopiert die Fotos in den Speicher (die Lieferung bleibt ganz), den Text an die Linie, kein Skript, eine Lieferung, die nur Unfreies nennt, fällt ganz und eine gemischte je Datei, und der Eingang nennt sie danach nicht mehr; über dem Deckel weicht das längst Ungenutzte, die Reihe trägt den Einschub über allem, den Macher hinter dem Bestand, darunter die Funktion des Backlogs (jede freie Schlangen-Zeile und nächste Sprosse genau eine Bestellung, die freie ohne Bestellung rot, das Doppelte und das Alte fallen beim Namen, ein zweiter Lauf ändert nichts), eine Lieferung schließt nur, was vor ihr bestellt war, und ein neuer Ordner im Eingang wird ohne Hand in einem Wegwerf-Baum gebrückt und als EIN Kopf geschoben, sein WORT.md ein Wort"); // prettier-ignore
     if (verb === "ort") {
         if (!rest[0]) {
             const s = standLesen();
@@ -1549,6 +1777,14 @@ async function referenzBefehl(argv, ctx) {
         const z = bestelle(root, rest.join(" "), { mass: optAus(argv, "--mass"), buch: optAus(argv, "--buch"), sprosse: optAus(argv, "--sprosse"), vor: argv.includes("--vor"), von: process.env.WERKBANK_AUTOR, puls: true }); // prettier-ignore
         return console.log(`BESTELLT Punkt ${z.punkt} · Rang ${z.rang} (Platz ${z.oben} der Reihe) · ${z.was.slice(0, 100)} · MASS ${z.mass} — die Zeile landet mit deinem Kopf, Grok liest referenz/REIHE.csv von oben`); // prettier-ignore
     }
+    if (verb === "karte") {
+        const th = rest[0] || "";
+        if (!BILDKARTE.themen[th]) throw new Absage(`referenz karte <thema> [--bestelle] — Themen: ${Object.keys(BILDKARTE.themen).join(" · ")}`);
+        const neu = argv.includes("--bestelle") ? bildkarteBestellen(root, th, { buch: optAus(argv, "--buch"), von: process.env.WERKBANK_AUTOR, puls: true }) : []; // prettier-ignore
+        for (const z of bildkarteText(bildkarte(root, th))) console.log(z);
+        if (neu.length) console.log(`BESTELLT ${neu.join(" · ")} — die Zeilen landen mit deinem Kopf, Grok liest sie im PULS`);
+        return;
+    }
     if (verb === "bildpaar") {
         const t0 = Date.now();
         const z = bildpaar(root, rest);
@@ -1571,7 +1807,7 @@ async function referenzBefehl(argv, ctx) {
         const n = (l) => (l.length ? `${l.length} (${l.slice(0, 3).join(", ")}${l.length > 3 ? " …" : ""})` : "0");
         console.log(`BRÜCKE ${r.lieferung}: ${r.ordner.length} Foto-Ordner · ${r.zeilen} Zeilen · ${r.bilder} Bilder · ${(r.bytes / 2 ** 20).toFixed(1)} MB · ohne Datei ${n(r.ohne)} · unfrei (NC/ND/ohne) ${n(r.unfrei)}`); // prettier-ignore
         console.log(`  Prüfsummen ${r.summen.ok} ok · anders ${n(r.summen.anders)} · fehlt ${n(r.summen.fehlt)} · INDEX: sha256 neu ${r.index.gepraegt}, schon ${r.index.schon}, Zeilen neu ${r.index.angehaengt}, anders ${n(r.index.anders)}`); // prettier-ignore
-        console.log(`  Text an die Linie ${r.texte} · Fotos in den Speicher ${r.gezogen}${r.geschlossen != null ? ` · Punkte der Reihe gebrückt ${r.geschlossen}` : ""} · Skripte (Daten, nie ausgeführt, nicht übernommen) ${n(r.skripte)}${r.zuGross.length ? ` · zu groß ${n(r.zuGross)}` : ""} · Speicher ${r.speicher.nachherMB} von ${r.speicher.deckelMB} MB${r.speicher.gewichen.length ? `, gewichen ${r.speicher.gewichen.length}` : ""}`); // prettier-ignore
+        console.log(`  Text an die Linie ${r.texte} · Fotos in den Speicher kopiert ${r.kopiert} · Lizenz ${r.lizenz}${r.geschlossen != null ? ` · Punkte der Reihe gebrückt ${r.geschlossen}` : ""} · Skripte (Daten, nie ausgeführt, nicht übernommen) ${n(r.skripte)}${r.zuGross.length ? ` · zu groß ${n(r.zuGross)}` : ""} · Speicher ${r.speicher.nachherMB} von ${r.speicher.deckelMB} MB${r.speicher.gewichen.length ? `, gewichen ${r.speicher.gewichen.length}` : ""}`); // prettier-ignore
         if (r.summen.anders.length || r.unfrei.length || r.index.anders.length) process.exitCode = 1;
         return;
     }
@@ -1626,7 +1862,7 @@ zwei Zeilen";Museum;ok`,
         const u = bruecke(root, path.join(ort, "haus"), { ort });
         const roh1 = fs.readFileSync(path.join(ordner, "INDEX.csv"), "utf8");
         const erwartet = roh0.replace("beleg;status\n", "beleg;status;mass;sha256\n").split(";ok\n").join(";ok;;\n").replace(";ok;;\n", `;ok;;${shaJpg}\n`); // prettier-ignore
-        if (u.index.gepraegt !== 1 || u.ohne.length !== 2 || u.unfrei.length !== 1 || u.gezogen !== 0 || roh1 !== erwartet) f.push(`(3) bruecke im Speicher: ${JSON.stringify({ g: u.index.gepraegt, o: u.ohne, u: u.unfrei, z: u.gezogen })} · ${JSON.stringify(roh1.slice(0, 300))}`); // prettier-ignore
+        if (u.index.gepraegt !== 1 || u.ohne.length !== 2 || u.unfrei.length !== 1 || u.kopiert !== 0 || roh1 !== erwartet) f.push(`(3) bruecke im Speicher: ${JSON.stringify({ g: u.index.gepraegt, o: u.ohne, u: u.unfrei, z: u.kopiert })} · ${JSON.stringify(roh1.slice(0, 300))}`); // prettier-ignore
         // (4) der Treffer mit passendem sha256
         const h1 = await hole(root, "haus/001_fachwerk.jpg", { ort });
         if (!/sha256 der Zeile/.test(h1.wie)) f.push(`(4) Treffer: ${h1.wie}`);
@@ -1713,12 +1949,54 @@ zwei Zeilen";Museum;ok`,
             (z12.length !== 2 || z12[0].sha256 !== shaJpg || z12[0].lizenz !== "CC BY-SA 4.0 | autor: Fischer" || !/Ort: Hagen/.test(z12[0].wahrheit) || z12[1].sha256) && `Zeilen ${JSON.stringify(z12)}`,
             (b12.zeilen !== 2 || b12.bilder !== 1 || b12.ohne.join() !== "12c-bach/02_fehlt.jpg") && `Zahlen ${b12.zeilen}/${b12.bilder}/${b12.ohne}`,
             (b12.summen.ok !== 1 || b12.summen.fehlt.join() !== "12c-bach/02_fehlt.jpg") && `Summen ${JSON.stringify(b12.summen)}`,
-            (!fs.existsSync(path.join(ort, "12c-bach", "01_a.jpg")) || !fs.existsSync(path.join(ort, "12c-bach", "KONTAKTBOGEN.jpg")) || fs.existsSync(path.join(lf, "01_a.jpg"))) && "das Foto zog nicht in den Speicher",
+            (!fs.existsSync(path.join(ort, "12c-bach", "01_a.jpg")) || !fs.existsSync(path.join(ort, "12c-bach", "KONTAKTBOGEN.jpg"))) && "das Foto kam nicht in den Speicher",
+            (!fs.existsSync(path.join(lf, "01_a.jpg")) || b12.kopiert !== 2) && `die Brücke zog das Foto aus der Lieferung (kopiert ${b12.kopiert}) — sie kopiert, die Lieferung bleibt ganz`, // prettier-ignore
             (!fs.existsSync(path.join(root, "referenz", "anker", "12c-bach", "SUCHWEG.txt")) || !fs.existsSync(path.join(root, "referenz", "lieferung", "fotos-x", "ANTWORT.md"))) && "der Text fehlt an der Linie",
             (b12.skripte.join() !== "pruefe.py" || fs.existsSync(path.join(root, "referenz", "lieferung", "fotos-x", "pruefe.py"))) && "das Skript kam an die Linie",
             lieferungenOffen(root, { eingang: ein }).offen.length && "danach noch offen",
         ].filter(Boolean);
         if (fehl12.length) f.push(`(12) bruecke 8 Spalten: ${fehl12.join(" · ")}`);
+        // (12b, A19) die Lizenz je Lieferung und je Datei: eine Lieferung, die nur Unfreies nennt (Tafel CC BY-NC mit ihrer Daten-Datei,
+        // ANTWORT „Lizenz: CC BY-NC-SA“, ein Foto-Ordner unter NC), fällt GANZ — kein Text an der Linie, kein Foto im Speicher, die
+        // Buchung nennt sie; eine gemischte fällt je Datei (die Daten der NC-Zeile und die Kopie der NC-Seite), die freie Datei kommt
+        const l12b = path.join(ein, "p99-nc");
+        fs.mkdirSync(path.join(l12b, "daten"), { recursive: true });
+        fs.mkdirSync(path.join(l12b, "99-foto"), { recursive: true });
+        fs.writeFileSync(path.join(l12b, "tafel_99.csv"), "groesse;wert;lizenz (wörtlich);belegdatei\nsitzhoehe;457 mm;CC BY-NC 4.0;daten/harvard_1day.csv\n");
+        fs.writeFileSync(path.join(l12b, "daten", "harvard_1day.csv"), "date;gcc\n2023-05-09;0.41\n");
+        fs.writeFileSync(path.join(l12b, "ANTWORT.md"), "# Antwort\n**Lizenz:** CC BY-NC-SA 4.0 (die strengere von zwei Angaben)\n");
+        fs.writeFileSync(path.join(l12b, "99-foto", "INDEX.csv"), `${KOPF.join(";")}\na.jpg;u;CC BY-NC 4.0;Wald;b;ok;;\n`);
+        fs.writeFileSync(path.join(l12b, "99-foto", "a.jpg"), jpg);
+        const l12m = path.join(ein, "p98-mix");
+        fs.mkdirSync(path.join(l12m, "daten"), { recursive: true });
+        fs.mkdirSync(path.join(l12m, "belege"), { recursive: true });
+        fs.writeFileSync(path.join(l12m, "tafel_98.csv"), "groesse;wert;lizenz;belegdatei\nhoehe;6 m;CC BY 4.0;daten/frei.csv\nsitz;45 cm;CC BY-NC 4.0;daten/unfrei.csv | belege/seite.html\n"); // prettier-ignore
+        for (const n of ["daten/frei.csv", "daten/unfrei.csv", "belege/seite.html"]) fs.writeFileSync(path.join(l12m, n), "x");
+        fs.writeFileSync(path.join(l12m, "belege", "lizenz_woertlich.txt"), "imagery is available for non-commercial scientific purposes");
+        let nerv12 = "";
+        try {
+            const l12p = path.join(tmp, "probe", "p97-nc");
+            fs.cpSync(l12b, l12p, { recursive: true });
+            fs.renameSync(path.join(l12p, "99-foto"), path.join(l12p, "97-foto"));
+            bruecke(root, l12p, { ort, nervProbe: true }); // der Bruch provoziert: die ganz unfreie Lieferung liefe an den Toren vorbei
+        } catch (e) {
+            nerv12 = String(e.message);
+        }
+        const b12b = bruecke(root, l12b, { ort });
+        const b12m = bruecke(root, l12m, { ort });
+        const lief12 = csvObjekte(path.join(root, "referenz", "LIEFERUNGEN.csv"));
+        const an = (lief, n) => fs.existsSync(path.join(root, "referenz", "lieferung", lief, ...n.split("/")));
+        const fehl12b = [
+            (fs.existsSync(path.join(root, "referenz", "lieferung", "p99-nc")) || fs.existsSync(path.join(ankerOrdner(root), "99-foto"))) && "die unfreie Lieferung kam an die Linie (Daten-Datei, ANTWORT oder INDEX)", // prettier-ignore
+            fs.existsSync(path.join(ort, "99-foto", "a.jpg")) && "das Foto der unfreien Lieferung kam in den Speicher",
+            !/^ganz unfrei: CC BY-NC/.test((lief12.find((l) => l.lieferung === "p99-nc") || {}).lizenz || "") && `die Buchung nennt die unfreie Lieferung nicht: ${JSON.stringify(lief12.find((l) => l.lieferung === "p99-nc"))}`, // prettier-ignore
+            (!an("p98-mix", "daten/frei.csv") || !an("p98-mix", "tafel_98.csv")) && "die freie Datei der gemischten Lieferung fehlt",
+            (an("p98-mix", "daten/unfrei.csv") || an("p98-mix", "belege/seite.html") || an("p98-mix", "belege/lizenz_woertlich.txt")) && `eine unfreie Datei der gemischten Lieferung kam an die Linie (${b12m.unfrei.join(", ")})`, // prettier-ignore
+            (lizenzUnfrei("CC BY 4.0, nicht NC/ND") || !lizenzUnfrei("Creative Commons ‐ CC BY‐NC ‐ Namensnennung ‐ Nicht kommerziell 4.0 / Haas")) && "die Lizenz-Wörter lesen sich falsch (Verneinung, Teil hinter „ / “)", // prettier-ignore
+            !fs.existsSync(path.join(l12b, "daten", "harvard_1day.csv")) && "die Brücke löschte in der Lieferung",
+            !/^NERV lizenzHaelt .*ganz unfreie Lieferung schriebe/.test(nerv12) && `der Nerv schwieg beim provozierten Bruch: „${nerv12.slice(0, 120)}“`,
+        ].filter(Boolean);
+        if (fehl12b.length) f.push(`(12b) Lizenz je Lieferung und je Datei: ${fehl12b.join(" · ")} · ${JSON.stringify(b12b.unfrei)}`);
         // (13) der Deckel: über ihm weicht das längst Ungenutzte, das Geschonte nie
         const r13 = raeumen(ort, { deckelMB: 60 / 2 ** 20, schone: ["haus/005_neu.png"] });
         if (!r13.gewichen.length || r13.gewichen.includes("haus/005_neu.png") || !fs.existsSync(path.join(ort, "haus", "005_neu.png")) || r13.nachherMB * 2 ** 20 > 60) f.push(`(13) Deckel: ${JSON.stringify(r13)}`); // prettier-ignore
@@ -1730,7 +2008,7 @@ zwei Zeilen";Museum;ok`,
             { rang: 102, punkt: "12c", stand: "offen", buch: "", sprosse: "", was: "Flur und Ernte", mass: "", von: "k", seit: "2026-12-04 17:31", lieferung: "" },
         ];
         reiheSchreiben(root, zr);
-        const wl = { sprossen: [{ leiter: "mensch.nahrung.flur", n: 2, naechste: true, richter: "Feldgrößen gegen reale Flur", woerter: [{ wort: "ks", richtung: "≤", soll: 0.25 }] }, { leiter: "mensch.bau.huelle", n: 3, naechste: true, richter: "Blindpaar gegen Foto" }, { leiter: "x.y.z", n: 1, naechste: true, richter: "Zahl im Kern" }] }; // prettier-ignore
+        const wl = { sprossen: [{ leiter: "mensch.nahrung.flur", n: 2, naechste: true, richter: "Feldgrößen gegen reale Flur", woerter: [{ wort: "ks", richtung: "≤", soll: 0.25 }] }, { leiter: "mensch.bau.huelle", n: 3, naechste: true, richter: "Blindpaar gegen Foto" }, { leiter: "x.y.z", n: 1, naechste: true, richter: "Nebelhäufigkeit am Ostrand gegen Küstenmessung" }, { leiter: "p.r.g", n: 1, naechste: true, richter: "Frame p95 je Gerät, Wiese und Genesis" }] }; // prettier-ignore
         const lbz = path.join(root, "referenz", "LIEFERUNGEN.csv");
         fs.appendFileSync(lbz, "wissen-2026-12-06-p24;2026-12-06 15:00;;0;0;0.0;0;0;keine;1;;2026-12-06 08:17\n");
         const f14 = reiheFrisch(root, { worte: wl, schlange: null });
@@ -1740,7 +2018,7 @@ zwei Zeilen";Museum;ok`,
         const oben = reiheLesen(root).filter((z) => z.stand === "offen").map((z) => z.punkt).join(",");
         const fehl14 = [
             (st["24"] !== "gebrückt" || st["24b"] !== "offen" || st["12c"] !== "gebrückt") && `Schließen ${JSON.stringify(st)}`,
-            (f14.neu !== 2 || !st["V-mensch.nahrung.flur-S2"] || !st["V-x.y.z-S1"] || st["V-mensch.bau.huelle-S3"]) && `Backlog ${f14.neu} ${Object.keys(st).join(",")}`,
+            (f14.neu !== 2 || !st["V-mensch.nahrung.flur-S2"] || !st["V-x.y.z-S1"] || st["V-mensch.bau.huelle-S3"] || st["V-p.r.g-S1"]) && `Backlog ${f14.neu} ${Object.keys(st).join(",")}`,
             oben !== `${e14.punkt},24b,${b14.punkt},V-mensch.nahrung.flur-S2,V-x.y.z-S1` && `Reihe von oben ${oben}`,
             reiheDesBuchs(root, { buch: "fluss", leitern: ["mensch.nahrung.flur"] }).length !== 3 && "die Reihe des Buchs",
         ].filter(Boolean);
@@ -1789,17 +2067,17 @@ zwei Zeilen";Museum;ok`,
             { rang: 1001, punkt: "V-alt.x.y-S1", stand: "offen", buch: "", sprosse: "alt.x.y#1", was: "alt", mass: "", von: REIHE_VON.vorlauf, seit: "2026-12-01 10:00", lieferung: "" }, // prettier-ignore
             { rang: 1002, punkt: "V-a.b.c-S1", stand: "offen", buch: "", sprosse: "a.b.c#1", was: "doppelt", mass: "", von: REIHE_VON.vorlauf, seit: "2026-12-01 10:00", lieferung: "" }, // prettier-ignore
         ];
-        const S17 = { A: [{ id: "A1", buch: "werkbank", titel: "Speichern bis Bild ≤ 10 s", ort: "x.cjs", sprosse: null, halter: null }, { id: "A2", buch: "w", titel: "gehalten", ort: "y", sprosse: null, halter: "tuer6" }], B: [{ id: "B1", buch: "menge", titel: "Leiber", ort: "z", sprosse: "a.b.c S1", halter: null }], fehlt: [] }; // prettier-ignore
-        const w17 = { sprossen: [{ leiter: "a.b.c", n: 1, naechste: true, richter: "R1", woerter: [{ wort: "k", richtung: "≤", soll: 1 }] }, { leiter: "d.e.f", n: 2, naechste: true, richter: "R2" }] }; // prettier-ignore
-        const p0 = reiheAusBacklog(zs.map((z) => ({ ...z })), { schlange: S17, worte: w17 }).posten.find((p) => p.id === "A1");
+        const S17 = { A: [{ id: "A1", buch: "werkbank", titel: "Speichern bis Bild ≤ 10 s", ort: "x.cjs", sprosse: null, halter: null }, { id: "A2", buch: "w", titel: "gehalten", ort: "y", sprosse: null, halter: "tuer6" }], B: [{ id: "B4", buch: "wetter", titel: "Donner-Verzug gegen Blitzortung", ort: "w.js", sprosse: null, halter: null }, { id: "B5", buch: "w", titel: "Frame p95 im Sturm", ort: "w.js", sprosse: null, halter: null }, { id: "B1", buch: "menge", titel: "Leiber", ort: "z", sprosse: "a.b.c S1", halter: null }], fehlt: [] }; // prettier-ignore
+        const w17 = { sprossen: [{ leiter: "a.b.c", n: 1, naechste: true, richter: "Fischdichte je Stunde gegen Feldzählung", woerter: [{ wort: "k", richtung: "≤", soll: 1 }] }, { leiter: "d.e.f", n: 2, naechste: true, richter: "Blühzeit je Breitengrad gegen Beobachtung" }] }; // prettier-ignore
+        const p0 = reiheAusBacklog(zs.map((z) => ({ ...z })), { schlange: S17, worte: w17 }).posten.find((p) => p.id === "B4");
         const r17 = reiheAusBacklog(zs, { schlange: S17, worte: w17 });
         const s17 = Object.fromEntries(zs.map((z) => [z.punkt, z]));
-        const a1 = zs.find((z) => z.punkt.startsWith("S-A1-"));
+        const a1 = zs.find((z) => z.punkt.startsWith("S-B4-"));
         const r17b = reiheAusBacklog(zs, { schlange: S17, worte: w17 });
         const puls = pulsText(zs, "## 8.12. Koordinator → Grok — die Reihe wächst aus dem Backlog");
         const fehl17 = [
             !(p0 && p0.frei && !p0.vorher) && "die freie Zeile ohne Bestellung steht nicht rot",
-            (r17.neu !== 2 || !a1 || a1.rang !== 1001 || zs.some((z) => z.punkt.startsWith("S-A2-")) || !s17["V-d.e.f-S2"] || s17["V-d.e.f-S2"].rang !== 1004) && `neu ${r17.neu} ${zs.map((z) => `${z.punkt}:${z.rang}`).join(",")}`, // prettier-ignore
+            (r17.neu !== 2 || !a1 || a1.rang !== 1001 || zs.some((z) => /^S-(A1|A2|B5)-/.test(z.punkt)) || r17.posten.some((q) => /^(A1|B5)$/.test(q.id)) || !s17["V-d.e.f-S2"] || s17["V-d.e.f-S2"].rang !== 1003) && `neu ${r17.neu} ${zs.map((z) => `${z.punkt}:${z.rang}`).join(",")}`, // prettier-ignore
             s17.H1.stand !== "offen" && "die Hand fiel",
             !/^gestrichen: doppelt zu H1/.test(s17["V-a.b.c-S1"].stand) && `doppelt: ${s17["V-a.b.c-S1"].stand}`,
             !/nicht mehr die nächste/.test(s17["V-alt.x.y-S1"].stand) && `alt: ${s17["V-alt.x.y-S1"].stand}`,
@@ -1856,7 +2134,7 @@ zwei Zeilen";Museum;ok`,
 // `--neben <ordner>/<datei>`: ein Name aus einem INDEX (kein Laufwerk, kein Pfad nach oben), den es als Datei nicht gibt
 const istName = (d) => /^[a-z0-9][a-z0-9._-]*\/[^/\\:]+$/i.test(String(d)) && !fs.existsSync(path.resolve(String(d)));
 
-module.exports = { refZeile, ankerFuer, ankerText, refNein, ANKER, POSE_SPALTEN, poseLesen, poseText, poseForm, poseVon, poseZumBild, poseSetzen, posenRechnen, posenPruefen, csvTafel, REFERENZ, BILDPAAR, bildpaar, bildpaarBand, bildpaarNaehe, referenzBefehl, referenzSelbsttest, indexLesen, suche, hole, neu, bruecke, raeumen, ortSetzen, speicherOrt, lizenzFrei, abrufUrl, ordnerFuerLeitern, lieferungenOffen, briefZeilen, reiheLesen, reiheFrisch, reiheAusBacklog, grokBlock, einholen, einholenFaellig, einholenAnstossen, pulsText, GROK_ZEICHEN, bestelle, streiche, istName, csvSaetze }; // prettier-ignore
+module.exports = { refZeile, ankerFuer, ankerText, refNein, ANKER, POSE_SPALTEN, poseLesen, poseText, poseForm, poseVon, poseZumBild, poseSetzen, posenRechnen, posenPruefen, csvTafel, REFERENZ, BILDPAAR, bildpaar, bildpaarBand, bildpaarNaehe, referenzBefehl, referenzSelbsttest, indexLesen, suche, hole, neu, bruecke, raeumen, ortSetzen, speicherOrt, lizenzFrei, abrufUrl, ordnerFuerLeitern, lieferungenOffen, briefZeilen, reiheLesen, reiheFrisch, reiheAusBacklog, grokBlock, einholen, einholenFaellig, einholenAnstossen, pulsText, GROK_ZEICHEN, bestelle, streiche, istName, csvSaetze, BILDKARTE, bildkarte, bildkarteText, bildkarteBestellen, bildkartePlatz, gegenstandWirklich, lieferungLizenz, lizenzUnfrei }; // prettier-ignore
 
 // das Kind der Wache (`einholenAnstossen`): `node scripts/lib/referenz.cjs einholen` im Baum der Wache — eine Zeile ins Log
 if (require.main === module && process.argv[2] === "einholen") {

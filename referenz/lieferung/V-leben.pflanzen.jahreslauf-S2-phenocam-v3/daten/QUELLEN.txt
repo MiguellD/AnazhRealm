@@ -1,4 +1,0 @@
-Vier Dateien aus Datensatz A (PhenoCam v3.0 Phenology, DOI 10.3334/ORNLDAAC/2389), unverändert wie vom ORNL DAAC mit Earthdata-Login geladen (09.12.2026, Downloads):
-harvard_DB_1000_1day.csv, harvard_DB_1000_1day_transition_dates.csv, harvard_DB_1000_roi.csv, harvard_meta.txt
-Bilder aus Datensatz B (DOI 10.3334/ORNLDAAC/2364): Monatspakete harvard_2019_01/05/07/10.tar.gz, Originalbilder ohne Neukodierung.
-Lizenz: CC BY-NC-SA 4.0 (NC), siehe belege/LIZENZ_WOERTLICH.txt

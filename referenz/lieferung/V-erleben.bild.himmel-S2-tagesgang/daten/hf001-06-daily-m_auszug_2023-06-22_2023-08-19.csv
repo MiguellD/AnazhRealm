@@ -1,3 +1,0 @@
-date,jd,airt,f.airt,airtmax,f.airtmax,airtmin,f.airtmin,rh,f.rh,rhmax,f.rhmax,rhmin,f.rhmin,dewp,f.dewp,dewpmax,f.dewpmax,dewpmin,f.dewpmin,prec,f.prec,slrt,f.slrt,part,f.part,netr,f.netr,bar,f.bar,wspd,f.wspd,wres,f.wres,wdir,f.wdir,wdev,f.wdev,gspd,f.gspd,s10t,f.s10t,s10tmax,f.s10tmax,s10tmin,f.s10tmin
-2023-06-22,173,16.4,,23.3,,9.7,,74,,100,,38,,11,,15.5,,7.6,,0,,28.5,,62.1,,177.6,,1024,,1.7,,1.4,,85,,34,,6.5,,19.9,,21.7,,18.2,
-2023-08-19,231,15.9,,18.3,,13,,80,,88,,68,,12.4,,15,,10.2,,0,,6.2,,13.2,,28,,1014,,1,,0.8,,248,,36,,7.3,,20.9,,21.8,,20.6,
