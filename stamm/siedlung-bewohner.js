@@ -7384,17 +7384,14 @@ class AnazhRealm_siedlung_bewohner {
             Math.min(v0 + SG.beschl * gE * dt, gr < 1 ? b.tempo * gr : b.tempo + Math.sign(rueck) * mehr)
         );
         b.tempoTag = Math.max(b.tempo * Math.min(0.5, gr), Math.min(b.tempo * (1 + BW.aufholen), soll));
-        // DIE DICHTE BREMST DEN SCHRITT (Meisterkarte 2 mensch.menge.dichte S3, das EINE Fundamental-Diagramm menge-core `tempo`,
+        // DIE DICHTE BREMST DEN SCHRITT (Meisterkarte 2 mensch.menge.dichte S3, das EINE Fundamental-Diagramm menge-core `schritt`,
         // Weidmann 1993: v(ρ) = 1,34 · (1 − e^(−1,913 · (1/ρ − 1/5,4)))): wer draußen geht, liest die Dichte um sich — die Leiber
         // draußen binnen `dichteM` (er selbst mit) durch die Fläche des Kreises — und geht höchstens sein Tempo mal v(ρ) ÷ v(0); bei
         // 1 P/m² 79 %, bei 2 P/m² 45 % seines freien Schritts. Bis hier ging er im Gedränge sein freies Tempo und wich nur aus.
         this._leuteLap("_bewohnerGehen");
         const rho = b.drinnen || !b.weg || !S.raster ? 0 : this._bewohnerDichte(S, x0, z0);
         this._leuteLap("_bewohnerDichte");
-        if (rho > 0) {
-            const W = AnazhRealm.Gesetz("menge:tempo");
-            b.tempoTag = Math.min(b.tempoTag, (b.tempo * W(rho)) / W(1e-6));
-        }
+        if (rho > 0) b.tempoTag = Math.min(b.tempoTag, AnazhRealm.Gesetz("menge:schritt")(b.tempo, rho));
         b.rho = rho;
         const dtW = (dt * b.tempoTag) / b.tempo;
         const [weg0, rest0] = [b.weg, b.wegRest];
@@ -7456,7 +7453,7 @@ class AnazhRealm_siedlung_bewohner {
                 for (const o of S.raster.get(i * 2097152 + j) || [])
                     if (!o.drinnen && o.leib && (o.leib.position.x - x) ** 2 + (o.leib.position.z - z) ** 2 <= R * R)
                         n++;
-        return Math.max(1, n) / (Math.PI * R * R);
+        return AnazhRealm.Gesetz("menge:dichte")(n, R);
     }
     // DIE KURVE DER MENGE (Meisterkarte 2 mensch.menge.dichte S3 „v(ρ) ± 15 % der Weidmann-Kurve, 0,5–4 P/m²“): je `dichteS`
     // Sekunden der Welt EINE Zeile je Ort aus der Probe des Gangs (`_bewohnerGehen`): je Klasse von 0,5 P/m² zwischen 0,5 und 4 mit

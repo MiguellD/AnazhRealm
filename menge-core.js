@@ -74,6 +74,18 @@
         return Math.max(0, W.v0 * (1 - Math.exp(-W.gamma * (1 / rho - 1 / W.rhoMax))));
     }
 
+    // DIE DICHTE UM EINEN GEHENDEN (P/m²): die n Leiber binnen R m (er selbst mit, wenigstens er) durch die Fläche des Kreises — die
+    // Zählung der Welt (siedlung-bewohner `_bewohnerDichte`, R = BEWOHNER.dichteM 1,5 m) und der Reihe der Menge im Körperstudio
+    function dichte(n, R) {
+        return Math.max(1, n) / (Math.PI * R * R);
+    }
+
+    // DER SCHRITT BEI DER DICHTE ρ: das freie Tempo eines Gehenden mal v(ρ) ÷ v(0) — bei 1 P/m² 79 %, bei 2 P/m² 45 % seines freien
+    // Schritts (Weidmann 1993); ohne Dichte sein freies Tempo. Dieselbe Rechnung liest die Welt (`_bewohnerGehen`) und das Studio
+    function schritt(frei, rho, W = ZUG.weidmann) {
+        return rho > 0 ? (frei * tempo(rho, W)) / tempo(1e-6, W) : frei;
+    }
+
     // DER KALENDER DES FESTS am Tag der Prozesse `tag` zur Stunde: Fest-Tag, im Fenster des Zugs, im Marsch
     function fenster(tag, stunde) {
         const fest = ((Math.floor(tag) % ZUG.jeTage) + ZUG.jeTage) % ZUG.jeTage === ZUG.festTag;
@@ -189,6 +201,8 @@
         if (Math.abs(tempo(G.dichte, G.weidmann) - 0.81) > 0.01) bruch.push("tempo: Weidmann bei 1,5 P/m² trägt 0,81 m/s, nicht " + tempo(G.dichte, G.weidmann));
         if (tempo(G.weidmann.rhoMax, G.weidmann) !== 0) bruch.push("tempo: bei ρmax steht der Zug nicht");
         if (!(tempo(0.5, G.weidmann) > tempo(1.5, G.weidmann) && tempo(1.5, G.weidmann) > tempo(3, G.weidmann))) bruch.push("tempo: fällt nicht mit der Dichte");
+        if (Math.abs(schritt(G.weidmann.v0, 1, G.weidmann) - 1.06) > 0.01) bruch.push("schritt: Weidmann bei 1 P/m² trägt 1,06 m/s, nicht " + schritt(G.weidmann.v0, 1, G.weidmann)); // prettier-ignore
+        if (Math.abs(dichte(7, 1.5) - 7 / (Math.PI * 2.25)) > 1e-12 || dichte(0, 1.5) !== dichte(1, 1.5)) bruch.push("dichte: der Kreis zählt nicht wenigstens den Gehenden"); // prettier-ignore
         const f = form(1000, 1e4);
         if (Math.abs(f.reiheM * ZUG.spuren * ZUG.querM * ZUG.dichte - ZUG.spuren) > 1e-9) bruch.push("form: die Aufstellung trägt die Dichte nicht");
         if (Math.abs(f.L0 * ZUG.dichte * ZUG.spuren * ZUG.querM - 1000) > ZUG.spuren * 2) bruch.push("form: L0 × Dichte × Breite ≠ n");
@@ -207,6 +221,8 @@
         GRUPPE,
         LEHREN,
         tempo,
+        dichte,
+        schritt,
         fenster,
         form,
         platzImZug,

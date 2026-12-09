@@ -13212,8 +13212,11 @@ async function landeBefehl() {
         }
         const je = dateienH.map((d) => ({ d, blob: blob.get(d) || ABNAHME_WEG, art: art(d), grund: kalt.get(d), patch: pa[d], linie: linie.get(d) || null, ...(ueber.has(d) ? { uebergang: ueber.get(d) } : {}) })); // prettier-ignore
         if (ueber.size) console.log(`LANDE · DER LETZTE KALTE WEG: ${[...new Set(ueber.values())].join(" · ")}`);
-        const rotKopf = landeRotZuerst(`${betreff}\n${g("log", "-1", "--format=%B", H).stdout || ""}`); // (tuer4) der Rot-Kopf trägt seinen Täter
-        const ohneStudio = (/ohne Studio: ([^·\n]+)/.exec(betreff) || [])[1] || (rotKopf ? `Rot zuerst: ${rotKopf}` : undefined);
+        const kopfText = `${betreff}\n${g("log", "-1", "--format=%B", H).stdout || ""}`;
+        const rotKopf = landeRotZuerst(kopfText); // (tuer4) der Rot-Kopf trägt seinen Täter
+        // (platz3 9.12.) der Lauf mit dem Code der Linie trägt kein -m/-F: sein Betreff ist der des Kopfs H — bis hier fiel „ohne Studio“
+        // in jedem Neu-Lauf nach einem Umsetzen, und die Wand des Bilds stand rot trotz der Ausnahme im Betreff
+        const ohneStudio = (/ohne Studio: ([^·\n]+)/.exec(kopfText.split("\n").find((z) => z.trim()) || "") || [])[1] || (rotKopf ? `Rot zuerst: ${rotKopf}` : undefined); // prettier-ignore
         const buchA = abnahmeBuchLesen(autor);
         if (ohneStudio && je.some((x) => STUDIO_PFLICHT.test(x.d))) {
             abnahmeBuchen({ art: "ohne-studio", grund: ohneStudio.trim(), dateien: je.filter((x) => STUDIO_PFLICHT.test(x.d)).map((x) => x.d) });
@@ -18140,7 +18143,9 @@ async function STUDIO_RUHE({ hoechstens, art, takt, schwarz, leer }) {
         if (L) {
             // DIE SPUR NEBEN DEM BILD (spur2 9.12., huelle `spurFach`): steht das Fach offen, steht seine Leinwand unter der Szene im
             // Abzug, wie im Fenster des Studios — der Renderer allein zeigt keine Zeit (LEHRE spur1); nie über der Szene
-            const sp = [...document.querySelectorAll(".h-spur-bild")].find((c) => c.width > 0 && c.offsetParent !== null);
+            // (offen heißt: der Leib des Fachs steht nicht auf „none“ — `offsetParent` ist in einem verdeckten Reiter immer null, die Seite hat
+            // dort kein Layout; so fiel die offene Spur aus jedem Abzug, außer der Reiter lag vorn)
+            const sp = [...document.querySelectorAll(".h-spur-bild")].find((c) => c.width > 0 && c.parentNode && c.parentNode.style.display !== "none");
             const m = sp ? Math.max(1, Math.min(3, (0.6 * L.width) / sp.width)) : 1; // die Spur lesbar: ≈ 60 % der Breite, höchstens 3-fach
             [q.width, q.height] = [L.width, L.height + (sp ? Math.round(sp.height * m) + 8 : 0)];
             const g = q.getContext("2d", { willReadFrequently: true });

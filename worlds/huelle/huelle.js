@@ -4544,8 +4544,26 @@
         }
         return -1;
     }
+    // DAS PAAR (platz3 9.12., A0 der Schlange: „Fundamentaldiagramm der Menge … wie PedPy“): zwei Zahlen der Spur gegeneinander — je
+    // Bild EIN Punkt (x, y), nie über die Zeit —, neben der Kurve des Gesetzes, das sie tragen soll, und ihrem Band. So liest jedes Studio
+    // ein Zustands-Diagramm gegen seinen Kern: Dichte ↔ Tempo der Menge gegen Weidmann 1993 (PedPy, das Fundamentaldiagramm je Bild
+    // aus der Messfläche), Tempo ↔ Kadenz, Winkel ↔ Winkel.
+    //   s.paare = [{ x, y (Namen zweier Zahlen der Werte), kurve(x) (das Gesetz), band (relativ, 0,15 = ± 15 %), von, bis (der Bereich
+    //   von x, in dem das Band gilt), schwelle (der Anteil außer Band, ab dem der Nerv spricht), mindest (Bilder), name, achsen, xMax, yMax }]
+    // DER NERV DES PAARS (`spurPaarAb`): je Bild die Abweichung des Punkts von der Kurve, O(1) auf den Werten, die der Ring ohnehin
+    // schreibt; liegt seit dem Beginn des Laufs über `mindest` Bildern mehr als `schwelle` der Punkte außer Band, meldet er beim Namen.
+    // Ein einzelner Punkt ist Streuung (Weidmann 1993: die Messungen von 25 Studien streuen um die Kurve), nie ein Bruch.
+    // → die Abweichung |y − k(x)| ÷ k(x), oder -1, wenn x außerhalb [von, bis] liegt oder die Kurve dort nicht trägt
+    function spurPaarAb(P, x, y) {
+        if (typeof P.kurve !== "function" || !(x >= (P.von != null ? P.von : -Infinity) && x <= (P.bis != null ? P.bis : Infinity))) return -1;
+        const k = P.kurve(x);
+        return k > 0 ? Math.abs(y - k) / k : -1;
+    }
     function spurFach(s, S, welt) {
         if (!s || typeof s.werte !== "function") throw new Error("DIE ERKLÄRUNG: spur braucht { werte() }");
+        for (const P of s.paare || [])
+            if (!P || typeof P.x !== "string" || typeof P.y !== "string" || !(P.band == null || P.band > 0))
+                throw new Error("DIE ERKLÄRUNG: ein Paar der Spur braucht { x, y } (Namen zweier Zahlen) und ein Band > 0");
         const achse = s.achse || "zeit";
         if (achse !== "zeit" && achse !== "weg") throw new Error("DIE ERKLÄRUNG: spur.achse ist „zeit“ oder „weg“, nicht „" + achse + "“");
         const N = Math.ceil((s.sekunden || 60) * SPUR_BILDER_JE_S);
@@ -4558,7 +4576,7 @@
         const [zeit, weg, neu] = [new Float64Array(N), new Float64Array(N), new Uint8Array(N)];
         const [bms, bnamen] = [new Float32Array(N * SPUR_BUECHER), []]; // die Bücher je Bild (ms, `spurBuecherSetzen`)
         let [n, kopf, vor, uhr, wegJetzt, bildNr, cursor, live] = [0, 0, -1, 0, 0, 0, -1, true];
-        const zahl = { schreibMs: 0, maxMs: 0, zeichenMs: 0, spruenge: 0, bilder: 0, summe: 0, haltBrueche: 0 };
+        const zahl = { schreibMs: 0, maxMs: 0, zeichenMs: 0, spruenge: 0, bilder: 0, summe: 0, haltBrueche: 0, paarBrueche: 0 };
         let haltGemeldet = false; // der Nerv des Zeigers meldet je Pause einmal (`spurHaltBruch`)
         const gemeldet = new Set();
         const typVon = (v) => (typeof v === "number" ? 1 : typeof v === "boolean" ? 0 : Array.isArray(v) && v.length === 3 ? 3 : -1);
@@ -4573,7 +4591,11 @@
             const grenze = namen.map((k) => (s.sprung && Number.isFinite(s.sprung[k]) ? s.sprung[k] : NaN));
             const lagen = namen.map((k, i) => i).filter((i) => typ[i] === 3);
             const wegI = lagen.find((i) => !gelenk.has(namen[i]));
-            L = { namen, typ, off, C, K: namen.length, grenze, lagen, wegI: wegI != null ? wegI : lagen[0], nerv: namen.map((k) => !gelenk.has(k)) };
+            // die Paare, deren beide Namen Zahlen dieses Bilds sind (`spurPaarAb`); ihr Zähler gilt je Lauf
+            const paare = (s.paare || [])
+                .map((P) => ({ P, xi: namen.indexOf(P.x), yi: namen.indexOf(P.y), drin: 0, aus: 0, gemeldet: false }))
+                .filter((q) => q.xi >= 0 && q.yi >= 0 && typ[q.xi] === 1 && typ[q.yi] === 1);
+            L = { namen, typ, off, C, K: namen.length, grenze, lagen, wegI: wegI != null ? wegI : lagen[0], nerv: namen.map((k) => !gelenk.has(k)), paare }; // prettier-ignore
             [R, marke, n, kopf, vor] = [new Float32Array(N * C), new Uint8Array(N * namen.length), 0, 0, -1];
         };
         const passt = (w) => {
@@ -4643,6 +4665,22 @@
                     const sp = spurSprung(R, vor * C + L.off[i], p * C + L.off[i], Math.max(1, L.typ[i]), L.grenze[i] * d);
                     if (sp >= 0) ((marke[p * L.K + i] = 1), zahl.spruenge++, melden(i, p, sp, d));
                 }
+            // der Nerv der Paare: ein neuer Lauf zählt neu, ein Bild ist ein Punkt
+            for (const q of L.paare) {
+                if (vor < 0) [q.drin, q.aus] = [0, 0];
+                const ab = spurPaarAb(q.P, R[p * C + L.off[q.xi]], R[p * C + L.off[q.yi]]);
+                if (ab < 0) continue;
+                if (ab > (q.P.band || Infinity)) q.aus++;
+                else q.drin++;
+                const m = q.drin + q.aus;
+                if (q.gemeldet || m < (q.P.mindest || SPUR_BILDER_JE_S) || q.aus <= (q.P.schwelle != null ? q.P.schwelle : 0.1) * m) continue;
+                q.gemeldet = true;
+                zahl.paarBrueche++;
+                const text = `SPUR ${welt}: das Paar „${q.P.x}“ ↔ „${q.P.y}“ liegt in ${q.aus} von ${m} Bildern außer dem Band ± ${Math.round(100 * q.P.band)} % ${q.P.name ? "von " + q.P.name : "der Kurve"} (Schwelle ${Math.round(100 * (q.P.schwelle != null ? q.P.schwelle : 0.1))} %) — jetzt ${fmt(p, q.xi)} → ${fmt(p, q.yi)}, Kurve ${+q.P.kurve(R[p * C + L.off[q.xi]]).toFixed(3)}, Bild ${bildNr}, t ${u.toFixed(2)} s`; // prettier-ignore
+                const wirt = S.buehne && S.buehne.wirt;
+                if (wirt && typeof wirt._bruchMelden === "function") wirt._bruchMelden(text);
+                else console.error(text);
+            }
             vor = p;
             kopf = (kopf + 1) % N;
             bildNr++;
@@ -4766,8 +4804,9 @@
             const dpr = Math.min(2, wurzel.devicePixelRatio || 1);
             const lin = L ? L.namen.map((k, i) => i).filter((i) => L.typ[i] === 1 || (L.typ[i] === 3 && !gelenk.has(L.namen[i]))) : [];
             const baender = L ? L.namen.map((k, i) => i).filter((i) => L.typ[i] === 0) : [];
-            const [B, ZH, BH, SH, RAND, MH] = [560, 30, 12, L && L.lagen.length > 1 ? 132 : 0, 64, bnamen.length ? 44 : 0];
-            const H = 6 + lin.length * ZH + (baender.length ? 6 + baender.length * BH : 0) + (MH ? 14 + MH : 0) + (SH ? 8 + SH : 0) + 16;
+            const [B, ZH, BH, SH, RAND, MH, PH] = [560, 30, 12, L && L.lagen.length > 1 ? 132 : 0, 64, bnamen.length ? 44 : 0, 176];
+            const PP = L ? L.paare.length : 0;
+            const H = 6 + lin.length * ZH + (baender.length ? 6 + baender.length * BH : 0) + (MH ? 14 + MH : 0) + (PP ? PP * (PH + 8) : 0) + (SH ? 8 + SH : 0) + 16; // prettier-ignore
             if (cv.width !== B * dpr || cv.height !== H * dpr) ([cv.width, cv.height, cv.style.width, cv.style.height] = [B * dpr, H * dpr, B + "px", H + "px"]);
             const g = cv.getContext("2d");
             g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -4913,6 +4952,78 @@
                 });
                 y += MH + 8;
             }
+            // (e) DAS PAAR (`spurPaarAb`, PedPy: das Fundamentaldiagramm je Bild): je Bild des Laufs bis zum Zeiger EIN Punkt (x, y), im
+            // Band grün, außer Band rot, außerhalb [von, bis] grau; die Kurve des Gesetzes hell, ihr Band als Fläche, der Zeiger als Ring
+            if (PP) {
+                let a0 = c;
+                while (a0 > 0 && !neu[platz(a0)]) a0--;
+                for (const q of L.paare) {
+                    y += 8;
+                    const P = q.P;
+                    const [px0, px1, py0, py1] = [RAND, B - 8, y + 4, y + PH - 18];
+                    g.fillStyle = "#2b2b2d"; // (der Grund ohne das Raster der Zeit: das Paar hat keine Zeit-Achse)
+                    g.fillRect(0, y, B, PH);
+                    let [xm, ym] = [P.xMax || 0, P.yMax || 0];
+                    for (let k = a0; k <= c && !(P.xMax && P.yMax); k++) {
+                        const o = platz(k) * L.C;
+                        [xm, ym] = [P.xMax || Math.max(xm, R[o + L.off[q.xi]]), P.yMax || Math.max(ym, R[o + L.off[q.yi]])];
+                    }
+                    [xm, ym] = [Math.max(xm, 1e-6) * (P.xMax ? 1 : 1.1), Math.max(ym, 1e-6) * (P.yMax ? 1 : 1.15)];
+                    const Xp = (v) => px0 + (v / xm) * (px1 - px0);
+                    const Yp = (v) => py1 - (Math.max(0, Math.min(v, ym)) / ym) * (py1 - py0);
+                    g.strokeStyle = "#3a3a3d";
+                    g.strokeRect(px0, py0, px1 - px0, py1 - py0);
+                    // das Band und die Kurve des Gesetzes (je 2 px eine Stütze)
+                    if (typeof P.kurve === "function") {
+                        const xs = [];
+                        for (let px = px0; px <= px1; px += 2) xs.push(((px - px0) / (px1 - px0)) * xm);
+                        if (P.band) {
+                            g.fillStyle = "rgba(168, 224, 122, 0.16)";
+                            g.beginPath();
+                            xs.forEach((x, j) => (j ? g.lineTo : g.moveTo).call(g, Xp(x), Yp(P.kurve(x) * (1 + P.band))));
+                            for (let j = xs.length - 1; j >= 0; j--) g.lineTo(Xp(xs[j]), Yp(P.kurve(xs[j]) * (1 - P.band)));
+                            g.closePath();
+                            g.fill();
+                        }
+                        g.strokeStyle = "#e8e4d8";
+                        g.beginPath();
+                        xs.forEach((x, j) => (j ? g.lineTo : g.moveTo).call(g, Xp(x), Yp(P.kurve(x))));
+                        g.stroke();
+                        // der Bereich des Bands [von, bis] als Striche am Boden
+                        g.fillStyle = "#6a6a6d";
+                        if (P.von != null) g.fillRect(Xp(P.von), py1 - 6, 1, 6);
+                        if (P.bis != null) g.fillRect(Xp(P.bis), py1 - 6, 1, 6);
+                    }
+                    let [drin, aus] = [0, 0];
+                    for (let k = a0; k <= c; k++) {
+                        const o = platz(k) * L.C;
+                        const [vx, vy] = [R[o + L.off[q.xi]], R[o + L.off[q.yi]]];
+                        const ab = spurPaarAb(P, vx, vy);
+                        if (ab >= 0) ab > (P.band || Infinity) ? aus++ : drin++;
+                        g.fillStyle = ab < 0 ? "#8a8a8a" : ab > (P.band || Infinity) ? "#ff4a3a" : "#a8e07a";
+                        g.fillRect(Xp(vx) - 1, Yp(vy) - 1, 2, 2);
+                    }
+                    const oc = platz(c) * L.C;
+                    g.strokeStyle = "#7fe8ff";
+                    g.beginPath();
+                    g.arc(Xp(R[oc + L.off[q.xi]]), Yp(R[oc + L.off[q.yi]]), 4, 0, 2 * Math.PI);
+                    g.stroke();
+                    const [ax, ay] = P.achsen || [P.x, P.y];
+                    const de = (v) => (+v.toFixed(2)).toLocaleString("de-DE");
+                    g.fillStyle = "#b8b8b8";
+                    g.fillText(ay, 4, py0 + 10);
+                    g.fillText("↑ " + de(ym), 4, py0 + 22);
+                    g.fillText(ax + " → " + de(xm), px1 - g.measureText(ax + " → " + de(xm)).width, py1 + 12);
+                    const m = drin + aus;
+                    g.fillStyle = m && aus > (P.schwelle != null ? P.schwelle : 0.1) * m ? "#ff4a3a" : "#a8e07a";
+                    g.fillText(m ? Math.round((100 * drin) / m) + " % im Band" : "kein Punkt im Bereich", 4, py0 + 40);
+                    g.fillStyle = "#8a8a8a";
+                    g.fillText("± " + Math.round(100 * (P.band || 0)) + " %", 4, py0 + 52);
+                    g.fillText(c - a0 + 1 + " Bilder", 4, py0 + 64);
+                    if (P.name) g.fillText(P.name, px0 + 6, py0 + 12);
+                    y += PH;
+                }
+            }
             // (b) DAS STROBOSKOP (Marey 1882): die Lagen alle Δt, zwölf auf einer Platte wie die seine, von der Seite (längs · hoch), die Kanten
             // verbunden, die alten blass, ein Bild mit Sprung rot
             if (SH) {
@@ -4993,7 +5104,7 @@
             },
             // der Zeiger steht zurück: die Bühne hält den Takt der Seite an (`takt`), der Ring hält die Geschichte
             haelt: () => !live,
-            stand: () => ({ bilder: n, ring: N, werte: L ? L.K : 0, kanaele: L ? L.C : 0, buecher: bnamen.slice(), schreibMs: zahl.schreibMs, maxMs: zahl.maxMs, zeichenMs: offen ? zahl.zeichenMs : 0, spruenge: zahl.spruenge, haltBrueche: zahl.haltBrueche, offen, live, zeiger: live || n < 1 ? null : { bild: cursor, t: zeit[platz(cursor)], zurueckS: zeit[platz(n - 1)] - zeit[platz(cursor)], geist: !!geist } }), // prettier-ignore
+            stand: () => ({ bilder: n, ring: N, werte: L ? L.K : 0, kanaele: L ? L.C : 0, buecher: bnamen.slice(), schreibMs: zahl.schreibMs, maxMs: zahl.maxMs, zeichenMs: offen ? zahl.zeichenMs : 0, spruenge: zahl.spruenge, haltBrueche: zahl.haltBrueche, paarBrueche: zahl.paarBrueche, paare: L ? L.paare.map((q) => ({ x: q.P.x, y: q.P.y, drin: q.drin, aus: q.aus, imBand: q.drin + q.aus ? q.drin / (q.drin + q.aus) : null })) : [], offen, live, zeiger: live || n < 1 ? null : { bild: cursor, t: zeit[platz(cursor)], zurueckS: zeit[platz(n - 1)] - zeit[platz(cursor)], geist: !!geist } }), // prettier-ignore
             // das Bild der Leinwand (PNG) — der Abzug der Bühne nimmt nur ihren Renderer, die Spur reist so daneben
             bild: () => (offen ? (zeichne(), cv.toDataURL("image/png")) : null),
             fort: () => (geistFort(), box.remove()),

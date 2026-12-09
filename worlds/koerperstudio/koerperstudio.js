@@ -96,14 +96,20 @@ let KPARAMS=window.__koerperCore.PARAMS_BY_KIND.koerper;
 const leibSatz=(g,ort)=>({ort:document.getElementById(ort),zeilen:KPARAMS.filter(z=>z.grp===g),werte:params,sitzung:sitz,gruppen:false,zuruecksetzen:false,ruheMs:150,format:z=>fmtVal(z.id),bei:()=>updateLabel(),nachRuhe:()=>gussBald()});
 // das Alter des Leibs ist das Fach der Hülle (huelle12 8.12., `alterFach`: dieselbe Zeile in Jahren wie das Tier) — die Achse bleibt
 // `age` des Kerns (0..1 = 18–80 Jahre), sie steht nicht mehr unter den Körper-Reglern
+// DIE MENGE DER REIHE (`reiheDerMenge` unten) und ihr Paar in der Spur: Dichte ↔ Tempo je Bild gegen die Kurve des Kerns (menge-core
+// `tempo`, Weidmann 1993: v0 1,34 m/s, γ 1,913, ρmax 5,4 P/m²) mit dem Band der Sprosse mensch.menge.dichte S3 (± 15 %, 0,5–4 P/m²);
+// der Nerv des Paars spricht, liegen mehr als 10 % der Bilder außer Band (die Sprosse verlangt ≥ 90 % im Band)
+var MENGE = { an: false, fertig: false, L: 10, stufen: [0.25, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4], jeS: 5, t: 0, n: 0, x: [], z: [], v: [], w: { dichte: 0, tempo: 0 }, gruppe: null, mesh: null, zahn: 0 };
+var MENGE_PAAR = { x: 'dichte', y: 'tempo', kurve: function (r) { return window.__mengeCore.tempo(r); }, band: 0.15, von: 0.5, bis: 4, schwelle: 0.1, name: 'Weidmann 1993 · v(ρ) ± 15 %', achsen: ['ρ P/m²', 'v m/s'], xMax: 5.4, yMax: 1.5 };
 const STUDIO = AnazhHuelle.studio({ welt: 'koerperstudio', werk: werkDerSeite, lod: function () { return 0; }, fov: 35, nachBau: leibGebaut, takt: laborTakt,
   parameter: KPARAMS.filter(z=>z.grp==='KOERPER'), regler: leibSatz('KOERPER','reglerKoerper'),
   alter: Object.assign(leibSatz('KOERPER','reglerAlter'), { werte: params, achse: 'age', min: 0, max: 1, step: 0.01, def: KPARAMS.find(z=>z.id==='age').def, jahre: v=>18+v*62, law: KPARAMS.find(z=>z.id==='age').law }),
   // die Stufe ist das Fach der Hülle (huelle12 8.12., `stufeFach`: Auge · L0 · L1 wie Tier, Pflanze und Haus — gefallen die eigene Reihe)
   gang: { ort: document.getElementById('reglerGang'), werte: GANG, achse: 'tempo', min: 0, max: 9, step: 0.1, def: 0, einheit: v => v.toFixed(1).replace('.', ',') + ' m/s', null: 'Tempo des Leibs', law: 'das Tempo von Schritt und Lauf (Rennen) in m/s: der Takt, der Fußweg und der Tastgrad folgen ihm über die Froude-Zahl (tetrapoda gangSchritt, Zweibeiner-Zeile koerper bewegung.gang)' },
   stufe: { ort: document.getElementById('stufen'), stufen: [0, 1], auge: true, bei: w => { stufeWahl = String(w); stufeSchalten(); } },
-  // die Spur des Leibs im Spiel (spur1 8.12., `spurWerteLeib` unten): Lage über die Zeit, Sprünge über 12,4 m/s rot
-  spur: { werte: function () { return spurWerteLeib(); }, achse: 'zeit', uhr: function () { return play.t; }, sprung: { lage: 12.4 }, kanten: [['hips', 'head'], ['schulterL', 'schulterR'], ['schulterL', 'ellbogenL'], ['ellbogenL', 'handL'], ['schulterR', 'ellbogenR'], ['ellbogenR', 'handR'], ['hufteL', 'hufteR'], ['hufteL', 'knieL'], ['knieL', 'knoechelL'], ['hufteR', 'knieR'], ['knieR', 'knoechelR']] },
+  // die Spur des Leibs im Spiel (spur1 8.12., `spurWerteLeib` unten): Lage über die Zeit, Sprünge über 12,4 m/s rot; läuft die Menge
+  // (`reiheDerMenge`, platz3 9.12.), spurt sie Dichte und Tempo — ihr Paar ist das Fundamentaldiagramm neben Weidmann 1993 (menge-core `tempo`)
+  spur: { werte: function () { return MENGE.an ? mengeWerte() : spurWerteLeib(); }, achse: 'zeit', uhr: function () { return MENGE.an ? MENGE.t : play.t; }, paare: [MENGE_PAAR], sprung: { lage: 12.4 }, kanten: [['hips', 'head'], ['schulterL', 'schulterR'], ['schulterL', 'ellbogenL'], ['ellbogenL', 'handL'], ['schulterR', 'ellbogenR'], ['ellbogenR', 'handR'], ['hufteL', 'hufteR'], ['hufteL', 'knieL'], ['knieL', 'knoechelL'], ['hufteR', 'knieR'], ['knieR', 'knoechelR']] },
   saetze: { pose: leibSatz('POSE','reglerPose'), haar: leibSatz('HAAR','reglerHaar') } });
 const scene = STUDIO.szene, camera = STUDIO.kamera, renderer = STUDIO.buehne.renderer, controls = STUDIO.kugel;
 const labor = new THREE.Group(); labor.scale.setScalar(window.__koerperCore.leibMassstab()); scene.add(labor);
@@ -294,7 +300,7 @@ function mundLidBlatt(){var el=document.getElementById('mundLidIst');if(!el)retu
 // die Schau dreht die Kamera um ihr Ziel (die Kugel der Bühne kennt kein Selbst-Drehen; 0,8 Umläufe je Minute wie zuvor)
 // der Drehteller ist das Fach Ansicht der Hülle (huelle12 8.12., `ansichtFach` 12°/s): Showcase stellt ihn an — gefallen die eigene Drehung 0,8 U/min
 // der Takt der Bühne (`takt` des Studios, nach ihrer Kugel) — true hält ihr Bild wach: der Leib lebt in jedem Bild
-function laborTakt(dtB){var dt=1/60;laborT+=dtB;var t=laborT;if(!character)return true;
+function laborTakt(dtB){var dt=1/60;laborT+=dtB;var t=laborT;if(MENGE.an)return mengeTakt(dtB);if(!character)return true;
 // DAS SPIEL FÜHRT ALLEIN (Labor = Welt): der Schritt des EINEN Gesetzes, die Pose der Welt, die Kamera — das PD-Rig des Studios ruht
 if(play.on){if(play.steht)return true;playTakt(dt);stufeSchalten();tuchTakt(dt);return true;}
 emo.update(dt,t);var bm=emo.getBeh(t);var e=emo.cur;
@@ -1251,6 +1257,7 @@ async function laborMensch(d) {
 }
 // die Teile einer Reihe fort: der Leib der Welt über den Wirt (seine Stoffe teilt er mit jedem Leib der Bühne), Schild und Brett ganz
 function reiheFort(liste) {
+  if (MENGE.an) Object.assign(MENGE, { an: false, n: 0, mesh: null }); // (die Menge ruht mit ihren Teilen: der Leib spurt wieder)
   liste.forEach(function (g) { labor.remove(g);
     if (g.userData.__weltLeib) return STUDIO.buehne.wirt._disposeSoulGroup(g.userData.__weltLeib);
     g.traverse(function (x) { if (x.isMesh || x.isSprite) { if (x.geometry && !x.isSprite) x.geometry.dispose(); if (x.material.map) x.material.map.dispose(); x.material.dispose(); } }); });
@@ -1527,6 +1534,77 @@ async function reiheDerBank(o) {
   return (window.__reiheMass = mass);
 }
 window.reiheDerBank = reiheDerBank;
+// DIE REIHE DER MENGE (platz3 9.12., A0 der Schlange — das Fundamentaldiagramm im Fach Spur, `spur.paare`): Gehende auf einer
+// periodischen Fläche L × L, alle in +x mit dem freien Tempo der Kurve (v0 1,34 m/s). Je Bild zählt jeder die Leiber binnen R (er selbst
+// mit, menge-core `dichte`, R = BEWOHNER.dichteM 1,5 m wie die Welt) und geht menge-core `schritt` — dieselbe Rechnung wie die Welt
+// (`_bewohnerGehen`). Die Messfläche ist die ganze Fläche (die klassische Dichte N ÷ A, PedPy/Seyfried 2005), das Tempo das Mittel
+// aller; die Dichte steigt in Stufen 0,25 … 4 P/m² zu je 5 s. Die Spur schreibt je Bild (ρ, v̄), ihr Paar zeichnet es neben Weidmann.
+// Die Bühne fährt die Reihe von Hand (`STUDIO.schritt`, 1/60 s), denn ein verdeckter Reiter gibt keinen Bild-Takt; danach steht sie.
+// Aufruf: `studio koerperstudio reihe --nach "return reiheDerMenge()" --mass "return window.__reiheMass"`
+var MENGE_R = 1.5; // (die Welt: AnazhRealm.BEWOHNER.dichteM, siedlung-bewohner — der Kreis der Zählung)
+function mengeZufall(s) { return function () { s = (s + 0x6d2b79f5) | 0; var t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function mengeWerte() { return MENGE.n ? MENGE.w : null; }
+// der Takt der Menge (im Takt der Bühne, `laborTakt`): die Stufe der Dichte aus der Uhr, je Gehender die Zählung und der Schritt
+function mengeTakt(dt) {
+  var G = MENGE, MC = window.__mengeCore, L = G.L, i, j;
+  if (G.fertig || !(dt > 0)) return false;
+  G.t += dt;
+  var k = Math.min(G.stufen.length - 1, Math.floor(G.t / G.jeS)), soll = Math.round(G.stufen[k] * L * L);
+  if (G.t >= G.stufen.length * G.jeS) G.fertig = true;
+  while (G.n < soll) { G.x[G.n] = (G.zufall() - 0.5) * L; G.z[G.n] = (G.zufall() - 0.5) * L; G.n++; }
+  G.n = Math.min(G.n, soll);
+  var R2 = MENGE_R * MENGE_R, summe = 0;
+  for (i = 0; i < G.n; i++) {
+    var c = 0;
+    for (j = 0; j < G.n; j++) { var dx = G.x[j] - G.x[i], dz = G.z[j] - G.z[i]; dx -= L * Math.round(dx / L); dz -= L * Math.round(dz / L); if (dx * dx + dz * dz <= R2) c++; }
+    G.v[i] = MC.schritt(MC.ZUG.weidmann.v0, MC.dichte(c, MENGE_R)) * G.biege; // (`biege` ≠ 1 nur im Selbsttest des Nervs)
+    summe += G.v[i];
+  }
+  for (i = 0; i < G.n; i++) { G.x[i] += G.v[i] * dt; if (G.x[i] >= L / 2) G.x[i] -= L; }
+  G.w.dichte = G.n / (L * L); G.w.tempo = G.n ? summe / G.n : 0;
+  var je = G.je[k] || (G.je[k] = { b: 0, v: 0 }); je.b++; je.v += G.w.tempo;
+  // das Bild: je Gehender eine Säule (Schulterbreite 0,46 m, Fruin 1971), die Farbe sein Tempo (hell frei, rot gestaut); jedes sechste Bild
+  var M = G.mesh, m4 = new THREE.Matrix4(), col = new THREE.Color();
+  M.count = G.n;
+  for (i = 0; i < G.n; i++) { m4.makeTranslation(G.x[i], 0, G.z[i]); M.setMatrixAt(i, m4); col.setRGB(1 - G.v[i] / 1.34 * 0.4, 0.35 + 0.6 * G.v[i] / 1.34, 0.35 + 0.5 * G.v[i] / 1.34); M.setColorAt(i, col); }
+  M.instanceMatrix.needsUpdate = true; if (M.instanceColor) M.instanceColor.needsUpdate = true;
+  return G.fertig || (G.zahn = (G.zahn + 1) % 6) === 0;
+}
+async function reiheDerMenge(o) {
+  o = o || {};
+  await STUDIO.steht;
+  if (!window.__mengeCore || typeof window.__mengeCore.schritt !== 'function') throw new Error('KÖRPERSTUDIO: menge-core `schritt` fehlt (die Reihe der Menge liest das Gesetz der Welt)');
+  var _reihe = window.__reiheTeile || [];
+  reiheFort(_reihe);
+  _reihe = window.__reiheTeile = [];
+  if (STUDIO.wurzel) STUDIO.wurzel.visible = false;
+  play.on = false;
+  var G = MENGE, L = G.L, dt = o.dt || 1 / 60;
+  if (o.stufen) G.stufen = o.stufen;
+  Object.assign(G, { an: true, fertig: false, t: 0, n: 0, x: [], z: [], v: [], je: [], zahn: 0, biege: o.biege || 1, zufall: mengeZufall(o.same || 1) });
+  // die Sicht von oben auf die Fläche (die Kugel der Bühne nimmt sie, die Hand jederzeit)
+  camera.position.set(0, 15, 13); controls.target.set(0, 0, 0); controls.update();
+  // die Fläche in Metern (der Labor-Teller trägt das Maß des Leibs): Boden, Rand, die Säulen der Gehenden
+  var gr = new THREE.Group(); gr.scale.setScalar(1 / M_E); labor.add(gr); _reihe.push(gr);
+  var boden = new THREE.Mesh(new THREE.PlaneGeometry(L, L), new THREE.MeshStandardMaterial({ color: 0x55575a, roughness: 0.95 })); boden.rotation.x = -Math.PI / 2; gr.add(boden);
+  var rand = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(L, 0.02, L)), new THREE.LineBasicMaterial({ color: 0x7fe8ff })); rand.position.y = 0.01; gr.add(rand);
+  var saeule = new THREE.CylinderGeometry(0.23, 0.23, 1.7, 10); saeule.translate(0, 0.85, 0);
+  var nMax = Math.round(Math.max.apply(null, G.stufen) * L * L);
+  G.mesh = new THREE.InstancedMesh(saeule, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 }), nMax); G.mesh.count = 0; G.mesh.frustumCulled = false; gr.add(G.mesh);
+  if (STUDIO.spur) { STUDIO.spur.oeffne(false); STUDIO.spur.schnitt(); }
+  var t0 = performance.now(), bilder = 0;
+  while (!G.fertig) { for (var q = 0; q < 60 && !G.fertig; q++) { STUDIO.schritt(dt); bilder++; } await new Promise(function (ok) { setTimeout(ok, 0); }); }
+  var ms = performance.now() - t0;
+  if (STUDIO.spur) STUDIO.spur.oeffne(true);
+  var st = STUDIO.spur ? STUDIO.spur.stand() : null, P = st && st.paare.find(function (p) { return p.x === 'dichte'; });
+  // je Stufe das mittlere Tempo gegen Weidmann (die Zahl der Sprosse: die größte Abweichung in 0,5–4 P/m²)
+  var MC = window.__mengeCore;
+  var mass = { gehende: G.n, flaecheM2: L * L, bilder: bilder, sekunden: +G.t.toFixed(2), reiheMs: Math.round(ms), imBand: P && P.imBand != null ? +(100 * P.imBand).toFixed(1) : null, drin: P ? P.drin : 0, aus: P ? P.aus : 0, paarBrueche: st ? st.paarBrueche : null, schreibMs: st ? +st.schreibMs.toFixed(4) : null, selbsttest: MC.selbsttest() };
+  mass.stufen = G.je.map(function (c, k) { var r = G.stufen[k], W = MC.tempo(r), v = c.v / c.b; return r + ': v ' + v.toFixed(3) + ' W ' + W.toFixed(3) + ' (' + (100 * (v - W) / W).toFixed(1) + ' %)'; }).join(' · ');
+  mass.abwMaxPct = +Math.max.apply(null, G.je.map(function (c, k) { var r = G.stufen[k], W = MC.tempo(r); return r >= 0.5 && r <= 4 ? Math.abs(100 * (c.v / c.b - W) / W) : 0; })).toFixed(1);
+  return (window.__reiheMass = mass);
+}
+window.reiheDerMenge = reiheDerMenge;
 // DIE REIHE DES HANGS (spieler1, B3 der Schlange: „der Spieler gleitet am Hang“): der Leib des Spiels geht den 30°-Hang des Parks
 // hinauf (Taste W, 1/60 s je Schritt über die Bühne — die Spur schreibt mit), je Regel: `alt` die Pose allein (die Kapsel trägt den
 // Fuß), `neu` der stehende Fuß als Ort der Welt (`playFussAmBoden`). Das Maß je Regel: die Schritte am Hang (aufgesetzt über 0,3 m),
