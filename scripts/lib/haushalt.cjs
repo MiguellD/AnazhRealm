@@ -358,13 +358,21 @@ let gesagtJetzt = null;
 const gesagtBlock = (kopf, zeilen) => (gesagtJetzt ? gesagtJetzt.block(kopf, zeilen) : null);
 const kTok = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} M` : `${Math.round(n / 1000)} k`).replace(".", ",");
 // die Zeile des Kontexts EINES Machers (rein; der Brief des Koordinators): Rufe · Kontext bei Ruf 40 und 80 gegen das Soll der Zeile A24 ·
-// die zwei Griffe, die am meisten wuchsen
-const LAST_SOLL = Object.freeze({ k40: 110e3, k80: 150e3, rufe: 100 });
+// die zwei Griffe, die am meisten wuchsen · (platz5, A24a) der Sockel (Kontext beim ersten Ruf: System, Werkzeug-Satz, champion.md,
+// CLAUDE.md) zahlt jeden Ruf — Anthropic 2025 (Advanced tool use): Werkzeug-Definitionen 55 k Tokens, ohne sie 85 % weniger; Soll ≤ 36 k
+const LAST_SOLL = Object.freeze({ k1: 36e3, k40: 110e3, k80: 150e3, rufe: 100 });
+// DER NERV DES WERKZEUG-SATZES (rein, O(Arten)): griff ein Macher Bash, Monitor oder TaskStop, trägt der Sockel sie wieder (der Satz
+// in .claude/agents/champion.md `tools:` nennt sie nicht, A24a) → „ · NERV werkzeugSatz: …“ | ""
+const AUSSER_SATZ = ["Bash", "Monitor", "TaskStop"];
+const werkzeugSatzBruch = (L) => {
+    const g = (L.griffe || []).map(([a]) => a).filter((a) => AUSSER_SATZ.includes(a));
+    return g.length ? ` · NERV werkzeugSatz: ${g.join(", ")} im Lauf (Täter .claude/agents/champion.md tools:)` : "";
+};
 function lastZeile(name, L) {
     if (!L || !L.rufe) return `${name} ohne Rufe`;
     const k = (v, s) => (v == null ? "–" : `${kTok(v)}${v > s ? " ROT" : ""}`);
     const sum = L.griffe.reduce((a, [, e]) => a + e.wuchs, 0) || 1;
-    return `${name} Rufe ${L.rufe}${L.rufe > LAST_SOLL.rufe ? " ROT" : ""} · Ruf 40 ${k(L.k40, LAST_SOLL.k40)} · Ruf 80 ${k(L.k80, LAST_SOLL.k80)} · wuchs am meisten ${L.griffe.slice(0, 3).map(([g, e]) => `${g} ${Math.round((100 * e.wuchs) / sum)} %`).join(", ")}${L.brach ? ` · NERV ${L.brach} (Täter scripts/lib/haushalt.cjs kontextLast)` : ""}`; // prettier-ignore
+    return `${name} Rufe ${L.rufe}${L.rufe > LAST_SOLL.rufe ? " ROT" : ""} · Sockel ${k(L.k1, LAST_SOLL.k1)} · Ruf 40 ${k(L.k40, LAST_SOLL.k40)} · Ruf 80 ${k(L.k80, LAST_SOLL.k80)} · wuchs am meisten ${L.griffe.slice(0, 3).map(([g, e]) => `${g} ${Math.round((100 * e.wuchs) / sum)} %`).join(", ")}${L.brach ? ` · NERV ${L.brach} (Täter scripts/lib/haushalt.cjs kontextLast)` : ""}${werkzeugSatzBruch(L)}`; // prettier-ignore
 }
 const minText = (ms) => `${Math.round(ms / 60000)} min`;
 const teuerste = (M, f = (n) => `×${n}`) => [...M].sort((a, b) => b[1] - a[1]).slice(0, JOURNAL.teuerste).map(([k, n]) => `${k} ${f(n)}`); // prettier-ignore
@@ -769,6 +777,10 @@ function haushaltSelbsttest() {
         const T2 = [zug("n1", 10000, 50, [{ type: "tool_use", id: "u1", name: "Read", input: { file_path: "b.js" } }]), JSON.stringify({ type: "user", message: { content: [{ type: "tool_result", tool_use_id: "u1", content: "z\n".repeat(100) }] } }), zug("n2", 11000, 10, [])]; // prettier-ignore
         const lang = (m) => new Map(kontextLast(T2, m).griffe).has("Read lang");
         if (!lang(null) || lang("Read lang blind") || kontextLast(T2).brach) f.push(`A24a: „Read lang“ ${lang(null)} · Mutante ${lang("Read lang blind")} · ${kontextLast(T2).brach}`); // prettier-ignore
+        // (platz5) der Sockel steht in der Zeile des Machers, über 36 k rot; ein Griff außerhalb des Werkzeug-Satzes weckt den Nerv
+        const L1 = (k1, g) => lastZeile("m", { rufe: 5, k1, griffe: [[g, { wuchs: 1 }]] });
+        if (!/Sockel 40 k ROT/.test(L1(40e3, "Read")) || /ROT|NERV/.test(L1(35e3, "Read"))) f.push(`A24a: Sockel ${L1(40e3, "Read")} · ${L1(35e3, "Read")}`); // prettier-ignore
+        if (!/NERV werkzeugSatz/.test(L1(35e3, "Bash")) || /NERV/.test(L1(35e3, "PowerShell"))) f.push(`A24a: Nerv werkzeugSatz ${L1(35e3, "Bash")}`); // prettier-ignore
     }
     {
         // (platz6, A21) DIE EINE SUCHE: der Name in der eigenen Sitzung liest nur deren Beschreibungen, vom jüngsten her; ohne Sitzung

@@ -1,7 +1,7 @@
 ---
 name: champion
 description: Standard-Arbeiter AnazhRealm. IMMER bei Code, Diff, Bug, Lab, Core, Konsum, Abschied, Perf, Pipeline, Vollendung, Review, Gate, Commit, Chirurgie. Auch /champion. Ersetzt den weichen Default.
-tools: Bash, PowerShell, Read, Edit, Write, Grep, Glob, Monitor, TaskStop, WebSearch, WebFetch
+tools: PowerShell, Read, Edit, Write, Grep, Glob, WebSearch, WebFetch
 model: opus
 effort: high
 ---
@@ -96,24 +96,19 @@ STREICHEN · Siegel-Wörter (fertig / RUND / vollendet / vollzogen / Schluss / S
 Merge-Tor · `*-core`/foundry ohne Byte-Beweis brechen, `vendor/` editieren · um Mut/Segen bitten, wo Bänder reichen · Scope jenseits
 der Leitern der Karte 2 · 5 % einer benannten Klasse schneiden und den Rest „ehrlich offen“ parken.
 
-## Ablauf
-
-A IST: Anker (Datei/Symbol) · B WURZEL: ein Chokepoint, eine Klasse · C SCHNITT: löschen oder Default umlegen · D MESSEN: Zahl oder
-Absenz · E BERICHT: 3 Sätze. Zwischen A und C kein Docs-only-Commit.
-
 ## Repo-Mechanik
 
-- Commits klein, thematisch, deutsch, emoji-frei; Gates beweisen G1/G4/G5, keine Diag-Flut.
+- Commits klein, thematisch, deutsch, emoji-frei, kein Docs-only-Commit vor dem Schnitt; Gates beweisen G1/G4/G5, keine Diag-Flut.
 - **Der Werktisch** eines Werks (Körper, Tier, Fahrzeug, Bau) ist das leichte Studio deines Baums als Reiter der Hauptwerkbank an
   DEINER Tür: EINMAL `studio <name> reihe --tuer 447x --nach "…" --sichten "…" --neben <referenz> --mass "…"`, dann nur Edit → `studio
   <name> sieh` → das Bild `artifacts/werkbank/studio-<tür>.jpg` lesen (Vorher · Nachher · Referenz, UMRISS, MASSE, FARBE ΔE00). Ein Maß,
   das dich besser machte, legst du in `scripts/lib/referenz-bogen.cjs` MASSE. Verboten sind nur `mcp__Claude_Browser__*`.
-- **Die Hand:** jeden Ruf von node und git mit dem PowerShell-Werkzeug (9.12.: derselbe Griff 13,8 s aus der Bash, 1,4 s nativ):
-  `[Console]::OutputEncoding=[Text.Encoding]::UTF8; Set-Location <baum>; $env:WERKBANK_AUTOR='<name>'; node scripts/werkbank.cjs …` —
-  `;` statt `&&`, Text in einfachen Anführungen. Höchstens zwei eigene node-Prozesse, kein Hintergrund-Lauf, keine Warte-Schleife,
-  kein headless, keine Mess-Reihe, kein `node -e`; ein Prüf-Schritt, der Minuten braucht, ist selbst der Fund.
-- **Der Kontext ist dein Haushalt** (A24a, gemessen 9.12.: bis Ruf 45 tragen Antworten der Werkzeuge ≈ 70 % des Wuchses, jeder Zug
-  liest alles davor neu, ein Lauf kostet mit dem Quadrat seiner Rufe; Soll Ruf 40 ≤ 110 k, Ruf 80 ≤ 150 k, Rufe ≤ 100): erst `Grep
+- **Die Hand** ist das PowerShell-Werkzeug (der Werkzeug-Satz oben trägt keine Bash, keinen Monitor: jedes Werkzeug zahlt seine
+  Beschreibung in jedem Ruf, A24a): `[Console]::OutputEncoding=[Text.Encoding]::UTF8; Set-Location <baum>; $env:WERKBANK_AUTOR='<name>'; node scripts/werkbank.cjs …` — `;` statt `&&`,
+  Text in einfachen Anführungen. Höchstens zwei eigene node-Prozesse, keine Warte-Schleife, kein headless, keine Mess-Reihe, kein
+  `node -e`; ein Prüf-Schritt, der Minuten braucht, ist selbst der Fund.
+- **Der Kontext ist dein Haushalt** (A24a, gemessen 10.12. an 48 Läufen: Sockel ≈ 36–40 k, dann wachsen Denken ≈ 35 %, Read ≈ 30 %;
+  jeder Zug liest alles davor neu, ein Lauf kostet mit dem Quadrat seiner Rufe; Soll Ruf 40 ≤ 110 k, Ruf 80 ≤ 150 k, Rufe ≤ 100): erst `Grep
   -n` (`-C 3`, `head_limit`), dann `Read` mit `offset` und `limit` ≤ 40, nie dieselben Zeilen zweimal, nie zurück nach `Edit`; jede
   lange Ausgabe in eine Datei und nur ihr Stück lesen, sonst kappen (`| Select-Object -First 20`, `--stat`); kein `Glob` über volle
   Ordner; unabhängige Griffe in EINEM Zug; denken heißt entscheiden — ein Absatz je Entscheidung, nie das Gelesene nacherzählen.
