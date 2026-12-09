@@ -1,0 +1,5 @@
+V-leben.tiere.verhalten-S2 Suchweg (09.12.2026, Zürich)
+1. Websuche „time budget ethogram percentage grazing resting walking … open access CC BY table behaviours frequencies“. Treffer: Semenye 1988, Maasai cattle (CGSpace, Item 10568/50015): Lizenzfeld „Usage Rights: Other“, also nicht als frei belegt, nicht übernommen; Sensors 2021 (MDPI, CC BY, gelesen); weitere (Rinder auf Weiden, ScienceDirect Zusammenfassung) nicht frei belegt.
+2. Europe PMC Volltext-XML PMC8540528: Lizenz aus dem XML gelesen (CC BY); Tabelle 1 und 2 aus dem XML.
+3. Keine Quelle mit gedruckter Rangkorrelation von Häufigkeiten gegen ein Ethogramm gefunden.
+Ergebnis: Häufigkeiten je Verhaltensklasse geliefert; die Rangkorrelation 0,7 ist keine gedruckte Zahl.

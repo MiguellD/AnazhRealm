@@ -1,0 +1,5 @@
+V-leben.pflanzen.kraft-S3 Suchweg (09.12.2026, Zürich)
+1. REIHE-Zeile und Git-Suche nach „kraft#3“ und „Bildreihe Durchgang“ im Repo (Stand origin/welt): keine weitere Beschreibung des Punktes außer der Zeile „Quelle mit Zahl für: Bildreihe Durchgang gegen Video derselben Lage“. Vorlauf: kraft#2 (Böe, wind-saison) und S1 (Wind-Videos, früher geliefert).
+2. Websuche „video analysis tree sway frequency wind gust canopy motion optical flow open access“: Treffer Ammatelli et al. 2025 (CC BY, gelesen), Py et al. 2006 (Agricultural and Forest Meteorology 134, Bildkorrelation an Luzerne; Zusammenfassung nur, Lizenz nicht frei belegt, nicht übernommen), „The Motion of Trees in the Wind: a Data Synthesis“ (UMass ScholarWorks, Lizenz nicht geprüft, nicht übernommen), Kulkarni 2026 „Seeing Gusty Winds“ (Meteorological Applications, Lizenz nicht geprüft, nicht übernommen).
+3. Nicht gefunden: eine freie Arbeit, die eine **Bildreihe** (Standbilder in festem Abstand) gegen ein Video derselben Lage mit einer Zahl vergleicht.
+Ergebnis: Zahlen zu Video gegen Messgerät geliefert (Eignung für S3 offen); die Bildreihe selbst ist eine Lücke.

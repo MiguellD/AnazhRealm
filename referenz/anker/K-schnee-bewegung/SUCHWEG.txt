@@ -1,0 +1,5 @@
+K-schnee-bewegung Suchweg (09.12.2026, Zürich)
+1. Commons-Textsuche (Bilddateien): „boot print snow depth measured“, „footsteps in deep snow centimetres“, „footprint snow depth cm“, „footprint snow ruler“, „footprints fresh snow depth“, „footprint snow ruler depth cm“, „snow crust footprint“, „walking in snow sequence“. Treffer ohne gedrucktes Maß der Einsinktiefe (ein Marder-Foto „Stoat footprints in snow“, CC0, ohne Zahl).
+2. Commons-Textsuche (Video): „snow walking“. Treffer: Videos zu Schneeschuhwandern und Spaziergängen, ohne Tiefe in der Beschreibung.
+3. Websuche „footprint sinking depth cm fresh snow old snow walking“: Pandolf et al. 1976 (Ergonomics 19(6):683–690; Zusammenfassung nennt Einsinktiefen) liegt auf der Verlagsseite beziehungsweise bei einem Zusammenfasser, Lizenz nicht als frei erkennbar; eine DTIC-Arbeit (AD1145596) gab auf curl HTTP 403; NASA/ORNL-Datensatz „Snow Properties and Wildlife Tracks“ (Tiere, nicht Mensch) trägt „usa.gov/government-works“, wurde nicht heruntergeladen, weil er Tierspuren misst, nicht einen Schritt des Menschen.
+Ergebnis: Lücke, endgültig für diese Runde.

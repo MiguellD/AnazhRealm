@@ -1,0 +1,1366 @@
+Agricultural and Forest Meteorology 373 (2025) 110751
+
+Contents lists available at ScienceDirect
+
+Agricultural and Forest Meteorology
+journal homepage: www.elsevier.com/locate/agrformet
+
+Measuring tree sway frequency with videos for ecohydrologic applications:
+Assessing the efficacy of Eulerian processing algorithms
+Joseph H. Ammatelli a,b,* , Ethan D. Gutmann c , Sidney A. Bush d,g ,
+Holly R. Barnard d , Dominick M. Ciruzzi e,f,h , Steven P. Loheide II e,f ,
+Mark S. Raleigh g , Jessica D. Lundquist a
+a
+
+Department of Civil and Environmental Engineering, University of Washington, Seattle, WA, USA
+Division of Hydrologic Sciences, Desert Research Institute, Reno, NV, USA
+National Center for Atmospheric Research, Boulder, CO, USA
+d
+Department of Geography, Institute of Arctic and Alpine Research, University of Colorado, Boulder, CO, USA
+e
+Department of Civil & Environmental Engineering, University of Wisconsin-Madison, Madison, WI, USA
+f
+Geological Engineering, University of Wisconsin-Madison, Madison, WI, USA
+g
+College of Earth, Ocean, and Atmospheric Sciences, Oregon State University, Corvallis, OR, USA
+h
+Department of Geology, William & Mary, Williamsburg, VA, USA
+b
+c
+
+A R T I C L E I N F O
+
+A B S T R A C T
+
+Keywords:
+Tree sway
+Video
+Accelerometer
+Drought stress
+Interception
+
+Measurements of tree sway frequency can be used to quantify important ecohydrologic processes, such as
+drought stress and canopy interception, that otherwise require expensive measurement techniques. However,
+existing instruments used to measure tree sway lack spatial scalability. We investigate whether the virtual vision
+sensor and multilevel binary thresholding video processing algorithms can be used to accurately extract tree
+sway frequency at multiple points in a video camera field of view to enable scalable measurements of ecohy­
+drologic processes. Comparing sway frequencies extracted from video and accelerometer data at three sites, we
+show that for 30–60 second videos, the video processing algorithms can reproduce 30-minute accelerometer
+sway frequencies with ±0.02 Hz accuracy. The results suggest that video processing algorithms may be suitable
+for applications where changes in sway frequency are on the order of tenths of hertz or larger, for example the
+measurement of snow intercepted in tree canopies. Further work is needed to clarify the accuracy of the algo­
+rithms when applied to longer videos, which may be required to monitor processes that result in more subtle
+changes in sway frequency, such as diurnal changes in tree water content and impacts from drought stress.
+
+1. Introduction
+Understanding the timing and magnitude of ecohydrologic pro­
+cesses, such as evapotranspiration and precipitation interception, at tree
+and stand scales is critical for monitoring the impact of disturbances,
+such as fire, logging, or drought (e.g., Clark et al., 2016), and for
+improving models that consider water and energy fluxes across forested
+areas. The current lack of measurements is a factor limiting progress,
+especially for snow models (Lundquist et al., 2021). Despite its impor­
+tance to modeling and monitoring efforts, measuring tree water status
+and precipitation interception across space and time is challenging.
+Existing measurement techniques exhibit tradeoffs between measure­
+ment type (point vs. aggregated), spatial resolution/scalability, and time
+
+resolution (episodic vs. continuous). In situ point measurements are
+often invasive (e.g., sap flow), episodic (e.g., leaf water potential),
+hampered by spatial variability (e.g., precipitation interception), and/or
+lack spatial scalability [e.g., weighing a tree as in Storck et al. (2002)].
+Meanwhile, airborne and satellite remote sensing products are often too
+coarse in either space or time and provide only limited, indirect
+measurements.
+Measurements of natural tree sway frequency offer a relatively
+inexpensive method for quantifying certain ecohydrologic processes.
+When excited by the wind, trees are forced into oscillatory motion. The
+resulting vibration has a dominant frequency defined as the natural
+frequency, henceforward referred to as the sway frequency. The sway
+frequency is an intrinsic feature of the properties of the tree, is largely
+
+* Corresponding author at: Division of Hydrologic Sciences, Desert Research Institute, Reno, NV, USA.
+E-mail address: Joseph.Ammatelli@dri.edu (J.H. Ammatelli).
+https://doi.org/10.1016/j.agrformet.2025.110751
+Received 6 March 2025; Received in revised form 9 July 2025; Accepted 16 July 2025
+Available online 22 July 2025
+0168-1923/© 2025 The Authors. Published by Elsevier B.V. This is an open access article under the CC BY license (http://creativecommons.org/licenses/by/4.0/).
+
+J.H. Ammatelli et al.
+
+Agricultural and Forest Meteorology 373 (2025) 110751
+
+independent of wind speed in the absence of crown collisions (Rudnicki
+et al., 2008), and is sensitive to temperature (Granucci et al., 2013;
+Raleigh et al., 2022). A tree can be modeled as a damped harmonic
+oscillator, and the sway frequency can be related to biophysical prop­
+erties including mass and stiffness (Jackson et al., 2019). Measuring
+changes in these biophysical properties over time enables the quantifi­
+cation of multiple processes. In recent decades, tree sway has been used
+to classify tree health (Baker, 1997), identify changes in phenology
+(Gougherty et al., 2018; Jaeger et al., 2022), monitor plant water status
+(Ciruzzi and Loheide, 2019; Kooreman, 2013), detect precipitation
+interception events (Ciruzzi and Loheide, 2021a; Raleigh et al., 2022;
+van Emmerick et al., 2017), and estimate changes in canopy mass
+(Raleigh et al., 2022; Selker et al., 2011).
+Among the many approaches used to measure tree motion (see
+Zanotto et al. 2024), contact sensors, including strain gauges, in­
+clinometers, and accelerometers/inertial measurement units (IMUs), are
+the most common (Jackson et al., 2021; Zanotto et al. 2024). Despite
+their low cost, suitability for long term monitoring, and ability to cap­
+ture tree motion along multiple axes, these sensors can be invasive (e.g.,
+strain gauges), difficult or dangerous to install (e.g., accelerometers in
+the higher extents of a tree), and only describe tree motion at one point.
+In response to these limitations, non-contact sensors (e.g., Barbacci
+et al., 2014; Chau et al., 2022) and sensor networks (e.g., Kolbe and
+Schindler, 2021; Kolbe et al., 2022) have been employed to provide a
+more holistic view of tree dynamics. However, such systems can be
+expensive or require considerable effort to install and maintain (e.g., on
+steep hillslopes, in dense forest, on tall trees). Thus, existing sensors can
+provide useful data for a small number of trees, but it can be expensive
+and prohibitively laborious to resolve complete single tree dynamics or
+scale measurements to community and stand scales.
+Recent work has demonstrated the potential of using a video camera
+to simultaneously observe mechanical vibrations at different points in
+space associated with groups of pixels (Barbacci et al., 2014; Chen et al.,
+2017; Ferrer et al., 2013; Schumacher and Shariati, 2013; Wang et al.,
+2022). Videos encode changes in brightness across space and time for
+the entire camera field of view (FOV), effectively providing an array of
+motion sensors. Temporal variations in brightness correspond with local
+motion, presuming changes in lighting, changes to the visual properties
+of objects in the FOV, camera motion, and camera noise are all negli­
+gible. As a result, vibration signals, here tree sway, can be extracted from
+videos using Lagrangian or Eulerian frameworks. In the Lagrangian
+framework, a feature is tracked across space and time. Despite demon­
+strated success measuring the motion of tree features (Wang et al.,
+2022), Lagrangian vibration analysis can only resolve pixel scale motion
+for individual features and suffers from issues such as target occlusion.
+In the Eulerian framework, the evolution of the brightness of a fixed
+pixel (or cluster of pixels) is analyzed over time, representing the
+movement of objects into and out of a region. Eulerian video processing
+methods can resolve sub-pixel motion across large spatial extents (Chen
+et al., 2017; Ferrer et al., 2013; Schumacher and Shariati, 2013),
+showing promise for measuring sway frequency for multiple trees in a
+camera FOV.
+Here, we develop and demonstrate three Eulerian video processing
+algorithms, based on the methods of Schumacher and Shariati (2013)
+and Ferrer et al. (2013), that can be used to capture the frequencies of
+swaying trees. We focus our efforts on four trees from three different
+sites as a proof-of-concept for this methodology. Comparing video and
+accelerometer approaches to measuring tree sway, we provide recom­
+mendations for collecting and analyzing tree sway video data and sug­
+gest directions for future work. While our results are constrained by the
+data available at the time of publication, we propose that our findings
+are a step towards the development of a relatively low effort and
+cost-effective method to analyze ecohydrologic processes over greater
+spatial extents.
+
+2. Materials and methods
+2.1. Video and accelerometer datasets
+We collected videos of swaying trees (input data) and co-located
+accelerometer data (validation data) from three existing studies. All
+datasets used for the subsequent analysis are freely available in public
+repositories. Full details are given in the Data Availability section.
+Supporting wind speed data for each site are also provided in S1 of the
+Supplementary Material.
+For single-tree validation, we processed video and accelerometer
+data from Ciruzzi and Loheide (2019) and Raleigh et al. (2022). Ciruzzi
+and Loheide (2019) collected sway data for a red oak tree (Quercus
+rubra) in the Trout Lake Watershed in northern Wisconsin. A video
+camera (Bushnell TrophyCam, 30 fps, 1080p resolution, 45◦ FOV) was
+tilted upwards at a slightly oblique angle towards the target tree and
+fastened with straps to the base of an adjacent tree so camera motion
+could be assumed negligible (Fig. 1a). Five, 60-second videos were
+recorded over a two-hour period on 15 August 2019. A 3-axis acceler­
+ometer (Gulf Coast Data Concepts MEL-X2, ±2 g, 20-bit, 16 Hz contin­
+uous sampling) was positioned beneath the main branching of the target
+tree at ~8 m (total tree height ~22 m, diameter at breast height [DBH]
+56 cm).
+Raleigh et al. (2022) instrumented an Engelmann spruce (Picea
+engelmannii) and subalpine fir (Abies lasiocarpa) near the Niwot Ridge
+Long-Term Ecological Research site in Colorado, recording tree sway for
+both trees from November 2014–August 2020 using 3-axis accelerom­
+eters (Gulf Coast Data Concepts X16–1D, ±16 g, 16-bit, 12 Hz contin­
+uous sampling). During field visits to service the accelerometers, videos
+of tree sway were recorded by hand with an iPhone 6 (30 fps, 1080p
+resolution, 63.5◦ FOV) from an adjacent Ameriflux tower (Fig. 1b). While
+such videos were recorded under non-ideal conditions and contain
+artificial sway signals from camera motion, we assumed that changes in
+brightness associated with camera motion were (1) smaller and (2)
+significantly higher in frequency than those associated with tree sway.
+The former preserves the assumption that changes in brightness corre­
+spond primarily with tree motion, and the latter can be addressed with
+appropriate frequency filtering. We evaluated a 53-second video of the
+subalpine fir (height 11 m, DBH 18.5 cm, accelerometer ~3 m from
+crown) recorded on 21 November 2015 at 9:50 AM MST, as it is the only
+video sample that overlaps with at least 30 min of accelerometer data
+(needed for validation). An in-depth description of the field set up is
+provided in Raleigh et al. (2022).
+For multitree validation, we processed video and accelerometer data
+recorded by Bush (2022) at the Manitou Experimental Forest (MEF) in
+Colorado. Bush (2022) equipped ponderosa pine trees (Pinus ponderosa,
+PIPO) with 3-axis accelerometers (Gulf Coast Data Concepts MEL-X2,
+±2 g, 20-bit, 16 Hz continuous sampling) and mounted a GoPro cam­
+era (30 fps, 1080p resolution, 155◦ FOV) at the top of a nearby meteo­
+rological tower to capture the motion of the study trees (Fig. 1c).
+Accelerometers were installed ~6–8 m above the ground (total tree
+height ~8–10 m). Videos were recorded every 15–30 min for 30 s be­
+tween May and September 2020. Here we evaluate three 30-second
+videos for two of the monitored trees, tree 1 (height 21.6 m, DBH 34.9
+cm) and tree 2 (19.9 m, DBH 50.1 cm).
+2.2. Video data processing
+Our analysis included two end-to-end video processing algorithms
+(vvs_avg_spectrum and vvs_modal) based on the virtual vision sensor
+(VVS) algorithm from Schumacher and Shariati (2013) and one
+end-to-end video processing algorithm (mbt_avg_spectrum) based on the
+multilevel binary thresholding (MBT) algorithm from Ferrer et al.
+(2013). For each end-to-end algorithm, we decomposed the video pro­
+cessing logic into four generalized steps: (1) select a region of interest
+(ROI), (2) translate the video into vibration signals, (3) estimate the
+2
+
+J.H. Ammatelli et al.
+
+Agricultural and Forest Meteorology 373 (2025) 110751
+
+Fig. 1. Conceptual diagram of the camera-target configuration for (a) Trout Lake, (b) Niwot Ridge, and (c) Manitou Experimental Forest. Dotted lines represent the
+approximate camera orientation and FOV. Dimension lines represent approximate camera height and distance to the target(s).
+
+power spectral density (PSD) of each vibration signal, and (4) aggregate
+the frequency content across vibration spectra. The algorithms differ
+primarily in how vibration signals are extracted from videos (step 2) and
+how the vibration spectra are aggregated across the ROI (step 4). For the
+VVS-based algorithms, pixel brightness time series are treated as vi­
+bration signals and aggregation is completed by either averaging the
+vibration spectra (vvs_avg_spectrum) or finding the most commonly
+occurring frequency peak (vvs_modal). The MBT-based algorithm
+(mbt_avg_spectrum) constructs vibration signals by counting the num­
+ber of pixels in the ROI that are below a brightness threshold for each
+frame in the video and performs an average spectrum aggregation. An
+overview of the three algorithms is presented in Fig. 2. In the following
+sections, we describe how each step is implemented and provide specific
+explanations when the VVS- and MBT-based algorithms differ. The
+software toolkit developed for this analysis is freely available in a public
+
+repository (see Software Availability section).
+2.2.1. Step 1: select regions of interest (ROIs)
+For all three end-to-end algorithms, ROIs were manually selected
+following Schumacher and Shariati (2013) and Ferrer et al. (2013), who
+emphasize the importance of selecting areas of high contrast. To maxi­
+mize brightness fluctuations and evaluate pixels most representative of
+tree motion, we visually inspected the FOV of each video to identify
+areas of exposed trunk with high-contrast backgrounds (e.g., the sky or
+the ground). The vertical range of the bounding box was chosen so that it
+spanned the longest vertical portion of the exposed trunk with a
+high-contrast background. The horizontal range was chosen so it
+included one edge of the trunk, approximately equal parts of trunk and
+background at equilibrium, and enough background pixels to maintain a
+baseline signal for the MBT when the trunk reaches its maximum
+
+Fig. 2. Overview of the end-to-end VVS and MBT video processing algorithms. The logic for all three algorithms can be decomposed into four steps: (1) select regions
+of interest (Section 2.2.1), (2) translate the video into vibration signals (Section 2.2.2), (3) estimate the power spectral density of each vibration signal (Section
+2.2.3), and (4) aggregate the frequency content across vibration spectra (Section 2.2.4).
+3
+
+J.H. Ammatelli et al.
+
+Agricultural and Forest Meteorology 373 (2025) 110751
+
+displacement while swaying. ROIs high on the trunk, where larger sway
+displacements result in greater changes in pixel brightnesses, were
+preferred over ROIs lower on the trunk. When the trunk was difficult to
+identify or the trunk sway was observed to be insignificant, ROIs on the
+crown with high contrast were evaluated.
+
+signals represent how much an object of a particular brightness occupies
+the ROI at each time step. The MBT video to vibration translation is
+predicated upon the motion of some high-contrast boundary. Therefore,
+unlike the VVS-based algorithms, the MBT-based algorithm requires a
+distinct boundary between the vibrating object and the background. For
+the mbt_avg_spectrum algorithm, we generated eight vibration signals
+using the MBT video-to-vibration translation, with eight thresholds
+evenly spaced between the minimum and maximum brightnesses in the
+ROI across all frames.
+
+2.2.2. Step 2: translate the video into vibration signals
+2.2.2.1. VVS-based algorithms. The VVS algorithm (Schumacher and
+Shariati, 2013) treats each pixel as a “virtual vision sensor,” whose
+brightness time series captures the temporal evolution of local motion.
+For the vvs_avg_spectrum and vvs_modal algorithms, we extracted a
+vibration signal for each pixel in the ROI by loading each pixel’s gray­
+scale brightness time series (Fig. 3b, 3c).
+
+2.2.3. Step 3: estimate the power spectral density (PSD) of each vibration
+signal
+For all three video processing algorithms, we estimated the PSD of
+each vibration signal using the periodogram technique (Oppenheim and
+Schafer, 2010), as illustrated for the VVS algorithm in Fig. 3e and the
+MBT algorithm in Fig. 4d. For a given input signal, prior to computing
+the PSD, standard periodogram pre-processing steps were applied: we
+removed a linear trend if present, subtracted the mean, applied the Hann
+windowing function to reduce spectral leakage, and zero padded the
+signal (to 8x the nearest power of two) for high-quality interpolation
+
+2.2.2.2. MBT-based algorithm. The MBT algorithm (Ferrer et al., 2013)
+generates vibration signals by counting the number of pixels in the ROI
+whose grayscale brightness is below a particular threshold at each time
+step (Fig. 4a-c). Each threshold emits one vibration signal, so multiple
+vibration signals are generated using a suite of thresholds. The resultant
+
+Fig. 3. Trout Lake (video Trout-D) VVS pixel vibration signal in the time and frequency domains. (a) Camera field of view. (b) ROI with a sample pixel marked in
+green. (c) Brightness time series (vibration signal) of the sample pixel. (d) Unmasked frequency heat map for the ROI with the sample pixel marked in green. (e)
+Power spectrum of pixel vibration signal (the peak of spectrum corresponds with frequency of the sample pixel in (d).
+4
+
+J.H. Ammatelli et al.
+
+Agricultural and Forest Meteorology 373 (2025) 110751
+
+Fig. 4. Trout Lake (video Trout-D) MBT vibration signal in time and frequency domains. (a) Grayscale ROI from three different frames in the video. (b) ROIs from (a)
+after a threshold is applied. Pixels whose brightness is less than or equal to 93 are black (white otherwise). A subtle shift in the white-black boundary can be observed
+between frames. (c) MBT vibration signal constructed by counting the number of black pixels (pixels less than the threshold) in each thresholded ROI across all
+frames. Vertical dashed lines correspond with the frames in (a) and (b). (d) Power spectrum of the MBT vibration signal.
+
+between frequency samples. The frequency resolution, given by the in­
+verse of the video duration in seconds, equivalently describes the un­
+certainty in peak estimates and the magnitude of frequency fluctuations
+that can be resolved. Spectra from the Trout Lake and Niwot Ridge
+videos had frequency resolutions of 0.016 Hz and 0.019 Hz, respec­
+tively, while MEF spectra had a frequency resolution of 0.033 Hz. As
+dictated by the Nyquist-Shannon sampling theorem, the spectra for all
+videos initially included frequencies from 0–15 Hz. To simplify peak
+selection and reduce the memory burden, we trimmed the PSDs to a
+range of plausible candidate frequencies (0.15–0.5 Hz for Trout Lake
+and MEF, 0.4–0.9 Hz for Niwot Ridge) using the empirical relationship
+between sway frequency, tree height, and tree DBH described by Moore
+and Maguire (2004) and Jackson et al. (2019, 2021).
+
+the aggregations. To identify pixels in the ROI with a low SNR (i.e., weak
+sway signals), we first computed the topographic prominence of the
+peak frequency within the vibration spectrum for each pixel. We used
+the standard definition for topographic prominence (i.e., the least drop
+in magnitude necessary to get from the peak to any higher point along
+the curve), as implemented within the scipy.signal.find_peaks
+function. We then masked out any pixels below the 75th percentile of all
+peak prominences in the ROI, thereby retaining only the 25 % of pixels
+with the strongest signal. Then, for vvs_avg_spectrum, we computed the
+unweighted, bin-wise average of the remaining (unmasked) pixel
+spectra and determined the peak frequency of the resulting average
+spectrum. For vvs_modal, we counted the number of times each peak
+frequency occurred, building a histogram of spectra peak frequencies,
+where each histogram bin represents a frequency bin in the PSD. Here,
+the mode frequency (peak of the histogram) was chosen as the dominant
+sway frequency for the ROI. Because the VVS spectra were associated
+with pixels, the peak frequencies were also used to create a heat map (e.
+g., Fig. 3d) to assess the spatial distribution of peak frequencies.
+
+2.2.4. Step 4: aggregate the frequency content across vibration spectra
+2.2.4.1. VVS-based algorithms. Whereas Schumacher and Shariati
+(2013) analyzed individual pixels, we aggregated frequency content
+from a subset of pixels in the ROI with high SNRs using two methods: (1)
+calculating the average vibration spectrum (vvs_avg_spectrum), and (2)
+counting the number of times each pixel peak frequency occurred in the
+ROI, thereby building a histogram of pixel peak frequencies (vvs_mo­
+dal). For both methods, we first found the peak frequency of each pixel
+vibration spectrum, defined as the frequency of the local maximum with
+the greatest magnitude (Fig. 3e, 4d). We then masked any pixels in the
+ROI with a low SNR, so only the strongest sway signals were included in
+
+2.2.4.2. MBT-based algorithm. To aggregate the MBT vibration spectra,
+we computed the unweighted average spectrum of all eight input spectra
+(same as vvs_avg_spectrum). Given the small number of vibration sig­
+nals, we did not construct a peak frequency histogram or compute the
+mode peak frequency. As with vvs_avg_spectrum, the peak of the
+average spectrum was chosen to represent the dominant sway frequency
+of the ROI.
+5
+
+J.H. Ammatelli et al.
+
+Agricultural and Forest Meteorology 373 (2025) 110751
+
+2.3. Accelerometer data processing
+
+Lake dataset, we focused our analysis on a 30 × 30 pixel ROI spanning
+the sky-trunk boundary and applied all three end-to-end video pro­
+cessing algorithms: vvs_avg_spectrum, vvs_modal, and mbt_avg_spec­
+trum. For the Niwot Ridge dataset, we evaluated a 100 × 800 pixel ROI
+enclosing the trunk and accelerometer and applied all three video pro­
+cessing methods. For the MEF dataset, we extracted sway frequencies for
+two target trees, Tree 1 and Tree 2, using 30 × 80 and 70 × 175 pixel
+ROIs, respectively. We also generated a frequency map for the entire
+camera FOV (> 30 trees) as a visual example. Since ROIs enclosing the
+target trees included mostly crown features that lacked distinct bound­
+aries, we only applied the vvs_avg_spectrum and vvs_modal algorithms.
+For all video and accelerometer data, we assumed tree sway frequency
+did not change substantially over a 30-minute interval. However, this
+assumption is invalid during some events (e.g., precipitation intercep­
+tion/unloading) when tree mass or temperature can change substan­
+tially in less than 30-minute (e.g., Ciruzzi and Loheide 2021a).
+
+The aggregated spectra and sway frequencies generated by each
+video processing algorithm were compared against spectra and sway
+frequencies extracted from two lengths of accelerometer data. A “short”
+segment of accelerometer data with the same start time and duration as
+the video was used to assess the accuracy of the video processing algo­
+rithms relative to accelerometer data capturing the same period of tree
+motion. In practice, longer segments of vibration data are preferred for
+spectral analysis since uncertainty can be reduced using longer time
+series (increased frequency resolution) and more robust methods (e.g.,
+that aggregate more signals and thereby reduce noise). Therefore, a
+“long” 30-minute segment of accelerometer data centered on the video
+start time was also used to compare the video processing output to sway
+frequencies of greater quality and to assess how representative the
+video-derived sway frequencies are relative to a longer period of tree
+motion.
+For the short-segment accelerometer data, the PSD was generated by
+averaging the spectra of the two horizontal axes, which were computed
+using the same periodogram method and parameters applied to the
+video vibration signals. For the long-segment accelerometer data, the
+PSD of each horizontal axis was estimated using Welch’s method
+(Welch, 1967), with 50 % overlapping 5-minute segments, to reduce the
+output spectrum noise. The PSD of each segment was computed using
+the same method and parameters applied to the video vibration signals.
+As with the short-segment accelerometer data, the spectra from the two
+horizontal accelerometer axes were averaged together. The 30-minute
+accelerometer spectra had a frequency resolution of 0.003 Hz, while
+the 30-, 53-, and 60- second video and accelerometer data segments had
+frequency resolutions of 0.033, 0.019, and 0.016 Hz, respectively.
+
+3. Results
+Sway frequencies extracted from video and accelerometer data for all
+sites are compiled in Table 1. Video IDs are assigned for Trout Lake
+(Trout-A, -B, -C, -D, -E), Niwot Ridge (Niwot-A), and MEF (MEF-A1, -B1,
+and -C1 for Tree 1 and MEF-A2, -B2, and -C2 for Tree 2). Values were
+rounded to two decimal places to be consistent with the frequency res­
+olution associated with the video data length at each site. In general,
+sway frequencies measured using the video processing methods
+exhibited excellent agreement with sway frequencies extracted from the
+long-segment accelerometer data. Across all trees, sites, and video pro­
+cessing methods, the median and maximum observed absolute differ­
+ences between video and 30-minute accelerometer sway frequencies
+were 0.01 Hz and 0.02 Hz, respectively. Meanwhile, owing to two
+accelerometer sway frequency outliers (Trout-C and Niwot-A), video
+processing agreement with the short-segment accelerometer data was
+more limited. The median and maximum absolute differences between
+video and short-segment accelerometer sway frequencies were 0.035 Hz
+and 0.26 Hz, respectively.
+
+2.4. Video processing validation
+We validated the video processing methods using five videos from
+the Trout Lake dataset, one video from the Niwot Ridge dataset, and
+three videos from the MEF dataset. ROIs were manually selected in re­
+gions where we observed high contrast between the tree and sur­
+rounding pixels, following the guidelines in Section 2.2.1. For the Trout
+
+Table 1
+Video and accelerometer sway frequency by site and tree. Video-derived sway frequencies are reported for the VVS algorithm with average spectrum and modal
+aggregations, and the MBT algorithm with average spectrum aggregation. Accelerometer-derived sway frequencies are given for a short accelerometer segment, which
+matches the video length and start time, and a long accelerometer segment, which is 30 min long and centered on the video. The video/short-segment accelerometer
+frequency resolution, which describes the uncertainty of the periodogram peak, is 0.016 Hz at Trout Lake, 0.019 Hz at Niwot Ridge, and 0.033 Hz at MEF. The longsegment accelerometer frequency resolution is 0.003 Hz.
+Video identification
+
+Video processing peak frequency (Hz)
+
+Video ID
+
+vvs_avg_spectrum
+
+vvs_modal
+
+mbt_avg_spectrum
+
+Short segment
+(same length as video)
+
+Long segment
+(30 min)
+
+0.21
+0.24
+0.23
+0.24
+0.24
+
+0.21
+0.23
+0.24
+0.24
+0.24
+
+0.21
+0.25
+0.23
+0.24
+0.24
+
+0.26
+0.29
+0.49
+0.31
+0.23
+
+0.23
+0.25
+0.24
+0.24
+0.24
+
+0.71
+
+0.70
+
+0.70
+
+0.77
+
+0.71
+
+0.29
+0.30
+0.30
+
+0.29
+0.30
+0.31
+
+–
+–
+–
+
+0.29
+0.27
+0.29
+
+0.29
+0.29
+0.30
+
+0.38
+0.37
+0.38
+
+0.39
+0.37
+0.38
+
+–
+–
+–
+
+0.37
+0.39
+0.37
+
+0.37
+0.38
+0.38
+
+Video timestamp
+(local time)
+
+Accelerometer peak frequency (Hz)
+
+Trout Lake (60-second videos)
+Trout-A
+Trout-B
+Trout-C
+Trout-D
+Trout-E
+
+2019–8–15 17:07:18
+2019–8–15 17:30:01
+2019–08–15 17:32:34
+2019–08–15 18:00:01
+2019–08–15 18:09:06
+
+Niwot Ridge (53-second video)
+Niwot-A
+
+2015–11–21 16:50:20
+
+MEF, Tree 1 (30-second videos)
+MEF-A1
+MEF-B1
+MEF-C1
+
+2020–08–15 12:06:00
+2020–08–20 17:28:00
+2020–08–31 11:50:00
+
+MEF, Tree 2 (30-second videos)
+MEF-A2
+MEF-B2
+MEF-C2
+
+2020–08–15 12:06:00
+2020–08–20 17:28:00
+2020–08–31 11:50:00
+
+6
+
+J.H. Ammatelli et al.
+
+Agricultural and Forest Meteorology 373 (2025) 110751
+
+3.1. Single tree validation – Trout Lake and Niwot Ridge
+
+Considering video sample Trout-D as an example (Fig. 5), the VVS
+peak frequency heat maps show that pixels with relatively prominent
+frequency peaks were concentrated around the trunk-sky boundary.
+Masking removed the pixels that overlapped with the sky and regions of
+the trunk with poor contrast. The vvs_avg_spectrum, vvs_modal, and
+mbt_avg_spectrum algorithms all yielded the same peak frequency of
+0.24 Hz. The 60-second and 30-minute accelerometer segments yielded
+sway frequencies of 0.31 Hz and 0.24 Hz, respectively. Even when the
+accelerometer signals had spectra with no obvious dominant peak (e.g.,
+the 60-second accelerometer spectrum in Fig. 5e), the video processing
+methods had spectra with a distinct peak. An analogous plot for the
+Niwot-A video sample is available in S2 of the supplement.
+
+Single tree validation including five videos from Trout Lake and one
+video from Niwot Ridge demonstrated that all three video processing
+methods can measure the sway frequency of a tree spanning the camera
+FOV to within hundredths of hertz of the long-segment accelerometer
+data. At Trout Lake and Niwot Ridge, the median and maximum abso­
+lute differences between video and 30-minute accelerometer sway fre­
+quencies were 0.01 Hz and 0.02 Hz, respectively. Despite visible camera
+shake in the video from Niwot Ridge, the video processing methods were
+still skillful in reproducing the long-segment accelerometer frequency.
+For single tree validation, the video processing algorithms showed
+weaker agreement and greater variability with respect to sway fre­
+quencies extracted from the short-segment accelerometer data. Here, the
+median and maximum absolute differences were 0.06 Hz and 0.26 Hz,
+respectively. All three video processing algorithms performed similarly,
+yielding the same output frequency for three of the six videos and
+differing by at most 0.02 Hz in the rest.
+
+3.2. Multitree validation – MEF
+For the MEF dataset, we examined video output for a stand of trees,
+as illustrated for the MEF-B video sample in Fig. 6. Coherent sway fre­
+quency was mapped for the entire camera FOV (Fig. 6a). Across the ~30
+
+Fig. 5. Output for Trout-D. For comparison, all spectra/distributions have been normalized such that the area under the curve is one. (a) Camera FOV. (b) Grayscale
+region of interest. (c) Unmasked frequency heat map. (d) Masked frequency heat map where only pixels whose peak prominence is above the 75th percentile of all
+prominences are shown. (e) Video and accelerometer spectra. (f) Peak frequency and corresponding frequency resolution by method.
+
+7
+
+J.H. Ammatelli et al.
+
+Agricultural and Forest Meteorology 373 (2025) 110751
+
+Fig. 6. Output for MEF-B. Only the VVS methods are reported since MBT was not suitable for the ROI enclosing the crown. For comparison, all spectra/distributions
+have been normalized such that the area under the curve is one. (a) Masked frequency heat map for the entire camera FOV. Tree 1 and Tree 2 ROIs are shown in lime
+and cyan, respectively. (b) Video and accelerometer spectra for Tree 1. (c) Peak frequency and frequency resolution by method for Tree 1. (d) Video and acceler­
+ometer spectra for Tree 2. (e) Peak frequency and frequency resolution by method for Tree 2.
+
+distinct trees in the FOV, sway frequency varied from ~0.20 Hz to ~0.45
+Hz, while Tree 1 and Tree 2 (marked in Fig. 6) had sway frequencies of
+0.30 Hz and 0.37 Hz, respectively. Sway frequencies extracted for Tree 1
+and Tree 2 from three video samples differed from accelerometer sway
+frequencies on the order of hundredths of hertz. The maximum absolute
+difference between video and 30-second accelerometer sway fre­
+quencies for Tree 1 and Tree 2 were 0.03 Hz and 0.02 Hz, respectively.
+The maximum absolute difference between video and 30-minute
+accelerometer sway frequencies for Tree 1 and Tree 2 were 0.01 Hz
+and 0.02 Hz, respectively. The two VVS algorithms performed similarly,
+agreeing exactly for four of the six videos and differing by 0.01 Hz in the
+remaining two videos.
+
+4. Discussion
+4.1. Video processing performance
+Despite inconsistent agreement with short-segment accelerometer
+sway frequencies, discussed further below, the video processing output
+agreed well with 30-minute accelerometer sway frequencies in all cases
+(maximum absolute difference of 0.02 Hz). Assuming stationarity of
+sway frequency over a 30-minute period, the 30-minute accelerometer
+sway frequencies provide a robust estimate of the tree’s sway frequency.
+Thus, the results suggest that when applied to 30–60 second videos, the
+video processing methods can capture tree sway for one or more trees
+with approximately tenth of hertz accuracy relative to accelerometers.
+The contrast in agreement between the video processing output and
+8
+
+J.H. Ammatelli et al.
+
+Agricultural and Forest Meteorology 373 (2025) 110751
+
+the output from the two lengths of accelerometer data can partially be
+explained by the signal lengths and aggregation approaches applied in
+each method. SNR generally improves when using longer signals or
+when aggregating multiple signals together. The lengths (in seconds) of
+the video and short-segment accelerometer vibration signals were quite
+small, leading to relatively unstable frequency analysis for each indi­
+vidual vibration signal. However, the video processing methods aggre­
+gated (in most cases) dozens of vibration spectra together, while only
+two axes of the short-segment accelerometer data were combined.
+Meanwhile, the long-segment accelerometer processing involved both
+longer vibration signals (5-minute segments) and aggregation of spectra
+from overlapping windows of data. Thus, the video and 30-minute
+accelerometer output likely showed better agreement because of the
+increase in SNR achieved by using longer signals and/or aggregating
+more signals.
+Differences between sway frequencies extracted from videos and the
+short-segment accelerometer segments (same start time, duration, and
+processing parameters as the videos) can also be attributed to several
+site-specific factors. For the Trout Lake dataset, the accelerometer vi­
+bration signals were observed to have poor SNRs, leading to spectra with
+no single dominant peak and the extraction of spurious sway frequencies
+(e.g., in Trout-C). Poor accelerometer SNRs may have been due to
+insufficient tree displacement relative to the accelerometer sensitivity,
+chaotic motion before the natural sway oscillation, or the tree’s broad­
+leaf canopy architecture (Jackson et al., 2019). Despite weak acceler­
+ometer signals, the video processing methods were still able to generate
+spectra with prominent peaks, highlighting the benefit of spatial ag­
+gregation. At Niwot Ridge, the video processing error with respect to the
+short-segment accelerometer sway frequency may have been due to
+different axes of motion dominating the sway signal of each instrument.
+Ellipsoidal sway motion was observed in the video, and two distinct
+nearby peaks, including the frequency resolved by the video processing
+methods, were evident in the frequency spectra of both accelerometer
+axes. Thus, it appears the accelerometer sway signal may have been
+dominated by the axis of motion perpendicular to the image during the
+53-second period, while the video processing sway signals were domi­
+nated by motion parallel to the image. We hypothesize that over a
+30-minute period, the axis of motion observed by the camera dominated
+the accelerometer sway signal as well, leading to better agreement be­
+tween the video processing and long-segment accelerometer output. For
+the MEF dataset, the maximum error (0.03 Hz) between video and
+30-second accelerometer sway frequencies can be partially explained by
+the frequency resolution (0.033 Hz). However, the video vibration sig­
+nals also tended to be noisier, and we speculate that this was likely
+impacted by differences in ROI and accelerometer positions, branch
+interference, and pixel size.
+
+smaller, longer videos are needed (see Section 4.4). This may be
+necessary, for example, to characterize diurnal variations in tree water
+content (Ciruzzi and Loheide, 2019), minor phenology changes
+(Gougherty et al., 2018), and rain interception (van Emmerick et al.,
+2017). S3 of the supplement describes a case study in which video
+processing was used to investigate changes in trunk and branch sway
+frequency across a snow unloading event.
+Results from the MEF dataset suggest the video processing methods
+scale well to multiple trees and provide a spatial advantage over ac­
+celerometers and other contact sensors. For example, in Fig. 6b, we can
+clearly identify the sway frequency of over 20 trees and observe that
+Tree 1 has a lower sway frequency than its neighbors. The identification
+of distinct sway frequencies in the unmonitored trees, coupled with the
+accuracy of extracted sway frequencies relative to those extracted from
+accelerometer data, demonstrates the promise of using videos to mea­
+sure sway frequency across a stand.
+However, the video processing methods have several key limitations.
+First, the assumption linking changes in pixel brightness to tree
+motion—that changes in lighting, changes to the visual properties of the
+target trees, camera motion, and camera noise are all negligible—is
+often violated. Clouds, shadows, and branch motion all alter the
+observed tree brightness and thus alter the sway signal. As observed in
+the Niwot Ridge and MEF video data, camera motion can also be nonnegligible and introduce potentially spurious sway signals. Changes in
+pixel brightness associated with lighting changes and camera motion are
+typically smaller in magnitude and markedly different in frequency than
+those associated with tree motion and therefore can be removed with
+filtering (as evidenced by the video processing performance at Niwot
+Ridge and MEF). However, periodic changes in brightness near a target
+tree’s sway frequency, for example from branch motion, a shadow from
+an adjacent swaying tree, or camera motion, can introduce misleading
+signals. Second, visible light video data is only useful during daylight
+hours and in clear conditions (e.g., no fog). Third, the video processing
+can not explicitly differentiate between sway along different axes.
+Fourth, given the memory demands of collecting video data, obtaining
+sway frequency measurements with high temporal resolution requires
+considerable storage and/or real time processing of video data such that
+only the relevant outputs are stored. Finally, when no suitable trunk ROI
+is available, it can be difficult to disentangle crown signals and interpret
+the output frequency. Therefore, while video processing offers a cost
+effective way of collecting sway data for a large number of trees, ac­
+celerometers or other contact sensors may be preferable when contin­
+uous monitoring, temporal resolution, or sway data along multiple axes
+is a priority. Tradeoffs between using video processing and accelerom­
+eters for measuring tree sway are summarized in Table 2.
+4.3. Deployment and processing considerations
+
+4.2. Ecohydrology capabilities and limitations
+
+The capacity to extract meaningful sway frequency values from
+video data depends heavily on how the video data are collected and
+what computational resources are available. Simultaneously, field site
+constraints and the memory burden associated with video data impose
+considerable practical limitations. To reduce the storage and processing
+overhead while preserving the desired signal processing properties,
+special care must be taken when choosing the video parameters, camera
+position, target tree(s), video processing algorithm, and computational
+resources. In Table 3, we provide guidelines for collecting and pro­
+cessing tree sway video data.
+
+The applicability of the video processing methods to ecohydrologic
+studies depends on the expected magnitude of sway frequency changes
+and the length of videos that can be recorded. The existing videos were
+limited to 30–60 second segments, which meant we could only achieve
+frequency resolutions between 0.016 and 0.033 Hz. We used zeropadding to interpolate the spectra to a finer resolution and improve
+our peak estimates, but we were unable to reliably measure frequency
+with 0.01 Hz precision. The observed video processing accuracy of 0.02
+Hz paired with our frequency resolutions implies that using the video
+processing algorithms with 30–60 second videos provides enough ac­
+curacy to resolve changes in sway frequency on the order of 0.1 Hz. For
+some trees, this is sufficient for observing drought stress (Ciruzzi and
+Loheide, 2019), estimating the timing of major phenological changes
+(Jaeger et al., 2022), and quantifying the timing and magnitude of snow
+interception/unloading (Raleigh et al., 2022). Currently, few methods
+exist to observe these processes at the stand scale (e.g., Friesen et al.,
+2015). To observe changes in sway frequency an order of magnitude
+
+4.4. Directions for future work
+Future work should focus on validating the video processing methods
+with carefully collected video and accelerometer (or other contact
+sensor) time series. We recommend analysis of: 1) longer videos in
+conjunction with accelerometers with appropriate sensitivity and
+placement to determine how well small changes in sway frequency can
+9
+
+J.H. Ammatelli et al.
+
+Agricultural and Forest Meteorology 373 (2025) 110751
+
+Table 2
+Tradeoffs between using video processing and accelerometers to measure tree
+sway.
+Eulerian Video
+Processing
+
+Accelerometer (indicative
+of most contact sensors)
+
+Number of trees
+monitored
+
+~1–50 trees per camera
+(depending on camera
+placement and stand
+characteristics)
+
+1 tree per accelerometer
+
+Approximate cost to
+measure multiple trees
+simultaneously (as of
+2025)
+
+~$200 for a time lapse
+video camera
+
+≥ ~$300 per tree
+
+Installation and
+maintenance
+requirements
+
+Camera installed with an
+unobstructed view of the
+target trees and secured
+to an object with
+negligible or known sway
+(e.g., mounted near the
+ground with an uplooking
+view or mounted in a
+tower with a stationary
+object in the FOV so
+camera sway can be
+calculated). Long-term
+power supply and routine
+visits to download data if
+the camera memory is
+small.
+
+Accelerometer placed
+sufficiently high in tree
+(often many meters off the
+ground). Datalogger and
+long-term power supply
+or routine visits to replace
+batteries and download
+data.
+
+Memory requirements
+for long term
+deployment or
+measurements with
+high temporal
+resolution (assuming
+no real-time
+processing)
+
+100 s of GBs
+
+10 s of GBs
+
+Continuous
+measurements
+
+No, can only measure
+during daylight hours.
+
+Yes, can measure any time
+of day.
+
+Measurements along
+multiple axes of
+motion
+
+No, sway direction
+cannot be determined
+from the changes in
+brightness alone;
+multiple cameras are
+required to infer
+direction.
+
+Yes
+
+Can measure
+displacement
+
+The methods presented
+herein are not adapted for
+displacement
+measurements. However,
+Euelerian video
+processing techniques (e.
+g., Chen at el., 2015) can
+be used to measure
+displacement. Multiple
+cameras would be needed
+to resolve displacement
+across different axes.
+
+Yes
+
+Can resolve frequency of
+specific tree features
+(e.g., the trunk, a
+branch)
+
+Yes, can resolve the
+frequency of any pixel or
+ROI in the FOV. However,
+the vibration signals can
+be challenging to
+interpret when there are
+complex ROIs (e.g., when
+the trunk cannot be
+identified and sway must
+be approximated using
+crown motion) or when
+there are environmental
+changes (e.g., changes in
+lighting due to clouds).
+
+Yes, but requires
+installing an
+accelerometer for every
+feature of interest,
+increasing the cost and
+installation burden. In
+some cases, the
+accelerometer also has a
+non-negligible impact on
+the sway (e.g., a small
+branch). However, the
+vibration signals are more
+straightforward to
+interpret than the video
+vibration signals.
+
+Table 2 (continued )
+Eulerian Video
+Processing
+
+Accelerometer (indicative
+of most contact sensors)
+
+Weather limitations
+
+Sensitive to changes to
+lighting in the FOV (e.g.,
+clouds, shadows) and
+obstructions (e.g., fog,
+snow/water on camera
+lens).
+
+Capable of providing
+useful data in most
+conditions but less robust
+to short durations with
+minimal wind.
+
+Processing time required
+to extract sway
+frequency of multiple
+trees
+Provides other
+environmental data
+
+On the order of minutes
+
+On the order of seconds
+
+Video contains visual
+information about the
+environment and target
+trees (e.g., precipitation,
+snow unloading event).
+
+None
+
+be measured, 2) video time series over large time scales (weeks, months)
+to clarify when and where video processing can infer tree properties
+such as drought stress, and 3) quantification of when and where the
+sway frequency of branches, which have complex sway behavior, can be
+measured.
+Additional work is also needed to investigate improving the camera
+systems and processing algorithms: 1) cameras with real-time processing
+algorithms could be used to reduce the memory burden and enable
+collection of high temporal resolution sway data, 2) more advanced
+spectral analysis techniques could be applied to improve sway frequency
+estimation (e.g., Chen et al., 2015; Davis et al., 2017), 3) cameras
+recording at the near-infrared could extend data collection into low light
+conditions and/or provide high-contrast ROIs through use of the
+Normalized Difference Vegetation Index (NDVI), and 4) joint
+camera-accelerometer systems could be created to leverage the advan­
+tages of both sensors in time (accelerometers) and space (cameras).
+5. Conclusions
+We demonstrate that using 30–60 second videos, VVS and MBT
+Eulerian video processing algorithms can measure tree sway frequency
+to within approximately 0.02 Hz of 30-minute accelerometer sway fre­
+quencies at multiple points in a camera FOV. Therefore, video process­
+ing can be used to collect tree sway data over greater spatial extents,
+improving upon a key limitation of accelerometers and other contact
+sensors. Our analysis suggests that when applied to 30–60 second
+videos, the technology is suitable for detecting changes in sway fre­
+quency on the order of 0.1 Hz, which is sufficient to resolve changes due
+to snow interception and phenology variations but perhaps not diurnal
+drought stress, as based on currently published values (Raleigh et al.,
+2022; Jaeger et al., 2022; Ciruzzi and Loheide, 2019). For best results,
+we recommend recording long videos (~10 min), choosing trees with
+unobstructed segments of trunk, and positioning the camera so that
+contrast between the trunk and background is maximized.
+Data availability
+All datasets used for this study are freely available in public
+repositories.
+• Trout Lake: Video samples, accelerometer data, and extracted sway
+frequencies (Table 1) for the oak tree in Trout Lake, Wisconsin
+(Ammatelli, Ciruzzi, et al., 2023) are available at https://zenodo.
+org/records/7988211. More accelerometer data for the Trout Lake
+target tree (Ciruzzi and Loheide, 2021b) can be found using the
+TL_Tree1 identifier in the repository https://www.hydroshare.
+org/resource/38ae9d9fb88d49f9ad2eed1ee07475c0/.
+
+10
+
+J.H. Ammatelli et al.
+
+Agricultural and Forest Meteorology 373 (2025) 110751
+
+Table 3
+Recommendations for collecting and processing tree sway video data.
+Processing Considerations
+Video Duration
+
+Camera
+Specifications
+
+Frame Rate
+Resolution
+Other
+Target Trees
+
+Camera
+Deployment
+
+Camera Distance to
+Target Trees
+Mounting Position
+
+Processor
+Requirements
+Memory (RAM)
+Requirements
+Video
+Processing
+When there is
+ample RAM
+When RAM is
+limited
+
+For Best Results
+
+Avoid
+
+Videos at least 100-seconds long (needed to resolve 0.01 Hz changes
+in frequency). We recommend recording 10-minute videos to
+improve the SNR and enable use of more robust spectral methods (e.
+g., Welch’s method). Prioritize video duration over video resolution
+and frequency.
+Smallest available framerate that is at least twice the largest
+frequency of interest (by Shannon-Nyquist sampling theorem).
+
+Videos less than 100-seconds, which are not suitable for
+measuring changes in sway frequency needed for most
+applications.
+
+Highest resolution that memory constraints allow (after first
+selecting video duration and frequency) and camera resolves in
+practice.
+Record in grayscale and omit audio to save memory (if possible).
+
+Excessively high framerates (e.g., 30 fps, 60 fps), since they
+increase the memory demand by a factor of 5–10 (for trunk
+analysis) without improving the frequency estimate.
+–
+
+If interested in trunk sway: tall, slender trees that are well
+represented by the cantilever beam model and whose trunk sway
+dominates branch sway (Jackson et al., 2019).
+Trees with significant portions of unobstructed trunk
+(straightforward to interpret and usually less noisy).
+As close to the target tree(s) as possible to maximize the magnitude
+of observed sway.
+Mount in a position that maximizes tree-background contrast. Good
+choices include positioning the camera near the ground looking up
+toward the target tree(s) (e.g., Trout Lake) or above the tree(s)
+looking down (e.g., MEF).
+
+–
+
+In our experience, most modern multi-core processors are adequate.
+RAM tends to be the rate-limiting factor.
+For a 100-second video recorded on a common camera (30 fps,
+1080p resolution)
+• 64 GB of RAM recommended to process entire FOV
+• 8–32 GB of RAM sufficient for processing small ROIs (individual
+trees)
+Apply any of the video processing algorithms (where applicable) to
+ROIs of any size.
+Choose small ROIs and/or favor the MBT video processing method
+to save memory.
+
+If interested in trunk sway: bushy trees with no obvious stem (e.g.,
+pinyon) and, when no trunk ROI is available, trees with lots of
+branch motion (complicates interpretation of sway signals).
+
+–
+Mounting camera in exposed location where wind can cause the
+camera to shake or move.
+
+​
+<8 GB of RAM, which requires modified processing algorithms
+and results in longer processing times.
+
+–
+Processing large ROIs.
+
+• Niwot Ridge: Video samples and extracted sway frequencies
+(Table 1) for the fir in Niwot Ridge, CO (Ammatelli et al., 2025) are
+available at https://zenodo.org/records/14977623. The accelerom­
+eter data associated with the video (Raleigh, 2021) can be found at
+https://zenodo.org/records/5149308.
+• MEF: Video samples, accelerometer data, and extracted sway fre­
+quencies (Table 1) for the two ponderosa pine trees at MEF
+(Ammatelli, Bush, et al., 2023) are available at https://zenodo.
+org/records/7988227.
+• Snoqualmie Pass (in Supplement): Video samples before, during, and
+after the snow unloading event on Snoqualmie Pass (Ammatelli and
+Lundquist, 2025) can be found at https://zenodo.org/records
+/14983546.
+
+Resources, Data curation, Conceptualization. Mark S. Raleigh: Writing
+– review & editing, Data curation, Conceptualization. Jessica D.
+Lundquist: Writing – review & editing, Supervision, Resources, Project
+administration, Methodology, Investigation, Funding acquisition,
+Formal analysis, Conceptualization.
+
+Software availability
+
+Joseph Ammatelli and Jessica Lundquist received funding support
+from The National Aeronautics and Space Administration (NASA Grant
+NNX17AL59G). Joseph Ammatelli received additional support from the
+Desert Research Institute (New Faculty Support, Knowledge Fund). For
+Ethan Gutmann, this material is based upon work supported by the
+National Center for Atmospheric Research, which is a major facility
+sponsored by the National Science Foundation under Cooperative
+Agreement No. 1852977. Holly Barnard and Sidney Bush received
+funding support from the National Science Foundation (NSF 2012669)
+and the University of Colorado – Boulder Research and Innovation Of­
+fice. Contributions from Dominick Ciruzzi and Steven Loheide II were
+sponsored by the National Science Foundation (NSF EAR-1700983 and
+NSF DEB-2025982). Mark Raleigh was supported by the National Sci­
+ence Foundation (NSF EAR Award 1761441). We would like to thank
+John Stimberis (Washington Department of Transportation) for allowing
+us to collect tree sway video data at the Snoqualmie Pass study site.
+
+Declaration of competing interest
+The authors declare that they have no known competing financial
+interests or personal relationships that could have appeared to influence
+the work reported in this paper.
+Acknowledgements and funding sources
+
+The Python tree sway toolkit used in this study is hosted at https
+://github.com/j-amma/swayfreq. The exact code used for the analysis
+and plotting in this study is preserved at https://zenodo.org/records
+/14940621 (Ammatelli, 2025).
+CRediT authorship contribution statement
+Joseph H. Ammatelli: Writing – review & editing, Writing – original
+draft, Visualization, Validation, Software, Methodology, Investigation,
+Formal analysis, Data curation, Conceptualization. Ethan D. Gutmann:
+Writing – review & editing, Visualization, Software, Project adminis­
+tration, Methodology, Conceptualization. Sidney A. Bush: Writing –
+review & editing, Data curation, Conceptualization. Holly R. Barnard:
+Writing – review & editing, Supervision, Funding acquisition. Dominick
+M. Ciruzzi: Writing – review & editing, Data curation, Conceptualiza­
+tion. Steven P. Loheide: Writing – review & editing, Supervision,
+11
+
+J.H. Ammatelli et al.
+
+Agricultural and Forest Meteorology 373 (2025) 110751
+
+Supplementary materials
+
+Granucci, D., Rudnicki, M., Hiscox, A., Miller, D., Su, H.B., 2013. Quantifying the effects
+of freezing on tree sway frequencies. Agric. For. Meteorol. 168, 10–14. https://doi.
+org/10.1016/j.agrformet.2012.07.016.
+Jackson, T.D., Shenkin, A., Moore, J., Bunce, A., van Emmerik, T., Kane, B., Burcham, D.,
+James, K., Selker, J., Calders, K., Origo, N., Disney, M., Burt, A., Wilkes, P.,
+Raumonen, P., Gonzalez de Tanago Menaca, J., Lau, A., Herold, M., Goodman, R.C.,
+Malhi, Y., 2019. An architectural understanding of natural sway frequencies in trees.
+J. R. Soc. Interface 16 (155), 20190116. https://doi.org/10.1098/rsif.2019.0116.
+Jackson, T.D., Sethi, S., Dellwik, E., Angelou, N., Bunce, A., van Emmerik, T.,
+Duperat, M., Ruel, J.C., Wellpott, A., Van Bloem, S., Achim, A., Kane, B., Ciruzzi, D.
+M., Loheide II, S.P., James, K., Burcham, D., Moore, J., Schindler, D., Kolbe, S.,
+Gardiner, B., 2021. The motion of trees in the wind: a data synthesis. Biogeosciences.
+18 (13), 4059–4072. https://doi.org/10.5194/bg-18-4059-2021.
+Jaeger, D.M., Looze, A.C.M., Raleigh, M.S., Miller, B.W., Friedman, J.M., Wessman, C.A.,
+2022. From flowering to foliage: accelerometers track tree sway to provide highresolution insights into tree phenology. Agric. For. Meteorol. 318, 108900. https://
+doi.org/10.1016/j.agrformet.2022.108900.
+Kolbe, S., Schindler, D., 2021. TreeMMoSys: a low cost sensor network to measure windinduced tree response. HardwareX 9, e00180. https://doi.org/10.1016/j.ohx.2021.
+e00180.
+Kolbe, S., Mohr, M., Maier, M., Osterholt, L., Gardiner, B., Schindler, D., 2022. On the
+potential of using air pressure fluctuations to estimate wind-induced tree motion in a
+planted scots pine forest. Forests 13 (2). https://doi.org/10.3390/f13020225. Article
+2.
+Kooreman, B. (2013). Measuring weight fluctuations in trees based on natural frequency
+[Master’s Thesis, Delft University of Technology]. https://repository.tudelft.nl/islan
+dora/object/uuid%3Ab5c5466b-8165-4871-81a3-db8574cf1fd1.
+Lundquist, J.D., Dickerson-Lange, S., Gutmann, E., Jonas, T., Lumbrazo, C., Reynolds, D.,
+2021. Snow interception modelling: isolated observations have led to many land
+surface models lacking appropriate temperature sensitivities. Hydrol. Process. 35
+(7), e14274. https://doi.org/10.1002/hyp.14274.
+Moore, J.R., Maguire, D.A., 2004. Natural sway frequencies and damping ratios of trees:
+concepts, review and synthesis of previous studies. Trees 18 (2), 195–203. https://
+doi.org/10.1007/s00468-003-0295-6.
+Oppenheim, A.V., Schafer, R.W., 2010. Discrete-time Signal Processing, 3rd ed. Pearson,
+Upper Saddle River, NJ.
+Raleigh, M.S. (2021). Multi-year measurements of tree motion from an accelerometer on
+a fir tree near Niwot Ridge, Colorado (1.0.0) [Data set]. Zenodo. 10.5281/zenodo.51
+49308.
+Raleigh, M.S., Gutmann, E.D., Van Stan II, J.T., Burns, S.P., Blanken, P.D., Small, E.E,
+2022. Challenges and capabilities in estimating snow mass intercepted in conifer
+canopies with tree sway monitoring. Water Resour. Res. 58, e2021WR030972.
+https://doi.org/10.1029/2021WR030972.
+Rudnicki, M., Meyer, T.H., Lieffers, V.J., Silins, U., Webb, V.A., 2008. The periodic
+motion of lodgepole pine trees as affected by collisions with neighbors. Trees 22 (4),
+475–482. https://doi.org/10.1007/s00468-007-0207-2.
+Schumacher, T., Shariati, A., 2013. Monitoring of structures and mechanical systems
+using virtual visual sensors for video analysis: fundamental concept and proof of
+feasibility. Sensors 13 (12), 16551–16564. https://doi.org/10.3390/s131216551.
+Selker, J.S., Lane, J.W., Rupp, D.E., Hut, R., Abou Najm, M.R., Stewart, R.D., Van De
+Giesen, N., Selker, F., 2011. The Answer is Blowing in the wind: Using wind Induced
+Resonance of Trees to Measure Time Varying Canopy mass, Including Interception
+[conference presentation Abstract]. American Geophysical Union. Fall Meeting
+2011, abstract id. H11G-1155.
+Storck, P., Lettenmaier, D.P., Bolton, S.M., 2002. Measurement of snow interception and
+canopy effects on snow accumulation and melt in a mountainous maritime climate,
+Oregon, United States. Water Resour. Res. 38 (11). https://doi.org/10.1029/
+2002WR001281, 5-1-5-16.
+van Emmerik, T., Steele-Dunne, S., Hut, R., Gentine, P., Guerin, M., Oliveira, R.S.,
+Wagner, J., Selker, J., Van de Giesen, N., 2017. Measuring tree properties and
+responses using low-cost accelerometers. Sensors 17 (5), 1098. https://doi.org/
+10.3390/s17051098.
+Wang, A., Yang, X., Xin, D., 2022. The tracking and frequency measurement of the sway
+of leafless deciduous trees by adaptive tracking window based on MOSSE. Forests 13
+(1), 81. https://doi.org/10.3390/f13010081.
+Welch, P., 1967. The use of fast Fourier transform for the estimation of power spectra: a
+method based on time averaging over short, modified periodograms. IEEE Trans.
+Audio Electroacoust. 15 (2), 70–73. https://doi.org/10.1109/TAU.1967.1161901.
+Zanotto, F., Marchi, L., Grigolato, S., 2024. Wind-tree interaction: technologies,
+measurement systems for tree motion studies and future trends. Biosyst. Eng. 237,
+128–141. https://doi.org/10.1016/j.biosystemseng.2023.12.005.
+
+Supplementary material associated with this article can be found, in
+the online version, at doi:10.1016/j.agrformet.2025.110751.
+References
+Ammatelli, J.H., 2025. j-amma/swayfreq: v2.0.0 [Software]. Zenodo. https://doi.org/
+10.5281/zenodo.14940621.
+Ammatelli, J.H., Bush, S.A., Barnard, H.R., Lundquist, J.D., 2023a. Video and
+Accelerometer Tree Sway Data For Two Ponderosa Pine Trees in the Manitou
+Experimental Forest, Colorado (Version 1). Zenodo. https://doi.org/10.5281/
+zenodo.7988227. </Dataset>.
+Ammatelli, J.H., Ciruzzi, D.M., Loheide II, S.P., Lundquist, J.D, 2023b. Video and
+Accelerometer Tree Sway Data For an Oak Tree in Trout Lake, Wisconsin (Version 1).
+Zenodo. https://doi.org/10.5281/zenodo.7988211. </Dataset>.
+Ammatelli, J.H., Lundquist, J.D., 2025. Videos of Tree Sway Before, During, and After a
+Snow Unloading Event On Snoqualmie Pass, WA. Zenodo. https://doi.org/10.5281/
+zenodo.14983546. </Dataset>.
+Ammatelli, J.H., Raleigh, M., Lundquist, J., 2025. Video Tree Sway Data For a Subalpine
+Fir Tree in Niwot Ridge, Colorado. Zenodo. https://doi.org/10.5281/
+zenodo.14977623. </Dataset>.
+Baker, C.J., 1997. Measurements of the natural frequencies of trees. J. Exp. Bot. 48 (5),
+1125–1132. https://doi.org/10.1093/jxb/48.5.1125.
+Barbacci, A., Diener, J., Hémon, P., Adam, B., Donès, N., Reveret, L., Moulia, B., 2014.
+A robust videogrametric method for the velocimetry of wind-induced motion in
+trees. Agric. For. Meteorol. 184, 220–229. https://doi.org/10.1016/j.
+agrformet.2013.10.003.
+Bush, S.A., 2022. Ecohydrologic Processes in the Montane Headwaters of the Upper
+South Platte River (Publication No. 29996195) [Doctoral dissertation, University of
+Colorado Boulder]. ProQuest Dissertations Publishing.
+Chau, W.Y., Loong, C.N., Wang, Y.H., Chiu, S.W., Tan, T.J., Wu, J., Leung, M.L., Tan, P.
+S., Ooi, G.L., 2022. Understanding the dynamic properties of trees using the motions
+constructed from multi-beam flash light detection and ranging measurements. J. R.
+Soc. Interface 19 (193), 20220319. https://doi.org/10.1098/rsif.2022.0319.
+Chen, J.G., Wadhwa, N., Cha, Y.J., Durand, F., Freeman, W.T., Buyukozturk, O., 2015.
+Modal identification of simple structures with high-speed video using motion
+magnification. J. Sound Vib. 345, 58–71. https://doi.org/10.1016/j.
+jsv.2015.01.024.
+Chen, J.G., Davis, A., Wadhwa, N., Durand, F., Freeman, W.T., Büyüköztürk, O., 2017.
+Video camera–based vibration measurement for civil infrastructure applications.
+J. Infrastruct. Syst. 23 (3), B4016013. https://doi.org/10.1061/(ASCE)IS.1943555X.0000348.
+Ciruzzi, D.M., Loheide II, S.P., 2019. Monitoring tree sway as an indicator of water stress.
+Geophys. Res. Lett. 46 (21), 12021–12029. https://doi.org/10.1029/
+2019GL084122.
+Ciruzzi, D.M., Loheide II, S.P., 2021a. Monitoring tree sway as an indicator of
+interception dynamics before, during, and following a storm. Geophys. Res. Lett. 48
+(20), e2021GL094980. https://doi.org/10.1029/2021GL094980.
+Ciruzzi, D.M., Loheide II, S.P., 2021b. Continuous Acceleration Time Series For Tree
+Sway Monitoring in a temperate, Humid Environment. HydroShare. http://www.
+hydroshare.org/resource/38ae9d9fb88d49f9ad2eed1ee07475c0. </Dataset>.
+Clark, J.S., Iverson, L., Woodall, C.W., Allen, C.D., Bell, D.M., Bragg, D.C., D’Amato, A.
+W., Davis, F.W., Hersh, M.H., Ibanez, I., Jackson, S.T., Matthews, S., Pederson, N.,
+Peters, M., Schwartz, M.W., Waring, K.M., Zimmermann, N.E., 2016. The impacts of
+increasing drought on forest dynamics, structure, and biodiversity in the United
+States. Glob. Change Biol. 22 (7), 2329–2352. https://doi.org/10.1111/gcb.13160.
+Davis, A., Bouman, K.L., Chen, J.G., Rubinstein, M., Büyüköztürk, O., Durand, F.,
+Freeman, W.T., 2017. Visual vibrometry: estimating material properties from small
+motions in video. IEEE Trans. Pattern Anal. Mach. Intell. 39 (4), 732–745. https://
+doi.org/10.1109/TPAMI.2016.2622271.
+Ferrer, B., Espinosa, J., Roig, A.B., Perez, J., Mas, D., 2013. Vibration frequency
+measurement using a local multithreshold technique. Opt. Express 21 (22),
+26198–26208. https://doi.org/10.1364/OE.21.026198.
+Friesen, J., Lundquist, J., Van Stan II, J.T., 2015. Evolution of forest precipitation water
+storage measurement methods. Hydrol. Process. 29 (11), 2504–2520. https://doi.
+org/10.1002/hyp.10376.
+Gougherty, A.V., Keller, S.R., Kruger, A., Stylinski, C.D., Elmore, A.J., Fitzpatrick, M.C.,
+2018. Estimating tree phenology from high frequency tree movement data. Agric.
+For. Meteorol. 263, 217–224. https://doi.org/10.1016/j.agrformet.2018.08.020.
+
+12
+
+

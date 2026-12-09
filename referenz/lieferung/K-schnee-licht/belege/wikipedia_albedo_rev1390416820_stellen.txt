@@ -1,0 +1,14 @@
+Wikipedia (en), Albedo — Revision 1390416820 vom 2026-12-09T07:19:12Z
+URL: https://en.wikipedia.org/w/index.php?title=Albedo&oldid=1390416820
+Textlizenz der Wikipedia laut API (siteinfo/rightsinfo): „Creative Commons Attribution-Share Alike 4.0“ (https://creativecommons.org/licenses/by-sa/4.0/deed.en)
+Wikitext dieser Revision, unverändert. Keine Seitenzahlen; Fundstelle ist der Abschnitt.
+
+=== Abschnitt „Terrestrial albedo“ (Tabelle der Albedo-Werte, Zeile „Fresh snow“)
+| Fresh snow || 0.80<ref name="markvart" /><ref name="Perovich">{{cite journal |last1=Perovich |first1=Donald K. |last2=Polashenski |first2=Christopher |title=Albedo evolution of seasonal Arctic sea ice |journal=Geophysical Research Letters |date=April 2012 |volume=39 |issue=8 |article-number=2012GL051432 |doi=10.1029/2012GL051432 |bibcode=2012GeoRL..39.8501P }}</ref>
+
+=== Abschnitt „Terrestrial albedo“
+The albedo in visible light ranges from about 0.9 to 0.95 for fresh snow to about 0.04 for charcoal, one of the darkest substances. Deeply shadowed cavities can achieve an effective albedo approaching the zero of a [[black body]]. When seen from a distance, the ocean surface has a low albedo, as do most forests, whereas desert areas have some of the highest albedos among landforms. Most land areas are in an albedo range of 0.1 to 0.4.<ref name="PhysicsWorld">{{cite web|url=http://scienceworld.wolfram.com/physics/Albedo.html |title=Albedo – from Eric Weisstein's World of Physics |publisher=Scienceworld.wolfram.com |access-date=19 August 2011}}</ref> The average albedo of [[Earth]] is about 0.3.<ref name="Goode" /> This is far higher than for the ocean primarily because of the contribution of clouds.
+
+=== Abschnitt „Snow“
+Snow albedo is highly variable, ranging from as high as 0.9 for freshly fallen snow, to about 0.4 for melting snow, and as low as 0.2 for dirty snow.<ref>{{cite book |last1=Hall |first1=Dorothy K. |author-link1=Dorothy Hall (scientist) |last2=Martinec |first2=Jaroslav |title=Remote Sensing of Ice and Snow |date=1985 |doi=10.1007/978-94-009-4842-6 |isbn=978-94-010-8647-9 }}{{pn|date=November 2026}}</ref> Over [[Antarctica]], snow albedo averages a little more than 0.8. If a marginally snow-covered area warms, snow tends to melt, lowering the albedo, and hence leading to more snowmelt because more radiation is being absorbed by the snowpack (referred to as the [[Ice–albedo feedback|ice–albedo]] [[positive feedback]]).
+

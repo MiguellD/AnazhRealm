@@ -1,0 +1,6 @@
+K-schnee-nah Suchweg (09.12.2026, Zürich)
+Commons-Textsuche (API, nur Bilddateien) mit: „snow ruler“, „snow crust ruler“, „snow grains scale mm“, „snow cobblestone ruler“, „snow crystals millimeter / millimetre grid / scale“, „sun crust snow“, „ice crust snow“, „depth hoar“, „snow grains coin“, „rime frost millimetres crystals“, „crust snow thick cm“, „snow crystals on pavement“.
+Treffer mit gedrucktem Maß: nur die Schneeflocke (4 oder 5 mm, Datei 001) und das Colbeck-Mikrobild (Datei 002). Fotos mit Lineal im Schnee (Commons: „Snow Ruler“, „Measure a snow“, „Snowfall measurement with a ruler …“) zeigen die Schneehöhe auf Brett oder Rasen, nicht Korn oder Kruste auf Pflaster; ihre gedruckten Maße (Zoll der Schneehöhe) sind für diesen Platz nicht gefragt und nicht übernommen. Zwei Schneebilder („Dept Hoar“ aus Grönland, „Schwimmschnee“) nennen kein Maß in der Beschreibung.
+Mehrere Suchen kamen leer zurück oder die Commons-Schnittstelle antwortete nicht; ich habe nicht beliebig oft wiederholt.
+Nicht verfügbar: die Websuche nannte eine Arbeit auf apps.dtic.mil (AD1145596) zum Einsinken beim Gehen im Schnee; der Abruf mit curl gab HTTP 403, kein Umgehen versucht.
+Ergebnis: Korngröße geliefert, Krustendicke auf Pflaster Lücke.

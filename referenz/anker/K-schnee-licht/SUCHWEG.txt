@@ -1,0 +1,5 @@
+K-schnee-licht Suchweg (09.12.2026, Zürich)
+1. Wikipedia (en) „Albedo“, Wikitext der Revision 1390416820 über die API geholt, nach „snow“, „cloud“, „overcast“, „diffuse“ durchsucht: Schnee-Zahlen wie in der Tafel; eine Angabe, die Schnee unter klarem und unter bedecktem Himmel trennt, steht nicht.
+2. Commons: keine gezielte Suche nach einem Foto derselben Fläche unter Sonne und unter bedecktem Himmel mit gedrucktem Maß gelungen; die Fotos mit Schnee, die ich sah, tragen keine gedruckte Albedo oder Helligkeit.
+3. NSIDC- und NASA-Seiten wurden nicht kopiert: ihre Nutzungsbedingungen sind nicht eine der vier erlaubten Lizenzen oder mir nicht belegt.
+Ergebnis: Zahlen je Schneezustand geliefert, Trennung Sonne gegen bedeckt ist eine Lücke, endgültig für diese Runde.
