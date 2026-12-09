@@ -1000,7 +1000,7 @@ class AnazhRealm_stoff_karte {
         if (nurHalbe && !(at.offen && !at.offen.frage)) return 0;
         const frist = this._bauFrist("karte"); // vor der Arbeit gefragt
         // DIE ZWEITE SCHICHT BACKT IM HINTERGRUND (schnee8, `_jahrDrift`): die Schicht, die die Welt zeigt, backt jede Zelle zuerst in der
-        // ganzen Frist; die andere Gestalt des Jahrs (`_karteZweiteBeginnt`) backt in einer Scheibe von `KARTE_JAHR.nachMs` je Takt,
+        // ganzen Frist; die andere Gestalt des Jahrs (`_karteZweiteBeginnt`) backt aus dem Konto der Scheibe des Buchs (`karteDriftKonto`),
         // solange NUR solche warten — ein heißer Tausch, der allen Zellen ihre zweite Schicht gibt, stellt die Welt nie still (Akt 1025
         // an der OMEN: alle 44 eilig gebacken → Bildzeit 25,0 → 204,8 ms). (karte-puls1: als die Karten jede Stufe neu backten, pulsierte
         // das Buch an 4496 0 ↔ 6,05 ms je Bild.)
@@ -1014,7 +1014,27 @@ class AnazhRealm_stoff_karte {
         // … EINE Scheibe je Bild: der Zwischen-Takt des Planers (2,3 Takte je Bild) backt den Drift nie — je Takt gefragt nahm die Karte
         // 3,8 ms je Bild (4496, nach dem ersten Tausch dieser Scheibe)
         if (nach && this._bauFristTakt && this._bauFristTakt.zwischen === true) return 0;
-        const bis = nach ? Math.min(frist, performance.now() + AnazhRealm.KARTE_JAHR.nachMs) : frist;
+        // DAS KONTO DER ZWEITEN SCHICHT (karte1 9.12.): ein Ring-Schritt ist unteilbar und kostet 4–27 ms (`at.schrittMs`, OMEN Markt) —
+        // die feste Scheibe von 1 ms prüfte die Frist erst NACH ihm, und das Buch nahm im stehenden Schirm 1,12 ms je Bild über seiner
+        // Scheibe (der Nerv der ruhenden Bücher, `buchImBudget`). Jetzt schreibt jedes Bild des Drifts dem Konto die halbe Scheibe des
+        // Buchs gut (`_buchScheibe`, dieselbe Zahl, die der Nerv liest), ein Schritt beginnt erst, wenn das Konto den erwarteten trägt,
+        // und das Konto zahlt den ganzen Takt: das Mittel bleibt unter der Scheibe, der Schritt fällt alle 5–50 Bilder
+        const D = nach ? at.drift || (at.drift = { konto: 0 }) : null;
+        if (D) {
+            const erwartet = AnazhRealm.karteDriftErwartet(at.schrittMs);
+            D.konto = AnazhRealm.karteDriftKonto(D.konto, AnazhRealm._karteDriftGut(), erwartet);
+            if (!AnazhRealm.karteDriftDarf(D.konto, erwartet)) return 0;
+        }
+        const t0 = performance.now();
+        const bis = D ? Math.min(frist, t0 + D.konto) : frist;
+        try {
+            return this._karteWeltReihe(at, q, bis, frist, nurHalbe);
+        } finally {
+            if (D) D.konto -= performance.now() - t0;
+        }
+    }
+    // die Reihe eines Takts (`_tickKarteWelt`): die Karten der Schlange bis `bis`, die nächste zuerst
+    _karteWeltReihe(at, q, bis, frist, nurHalbe) {
         const d2 = (k) => {
             const z = at.zellen.get(k);
             // ein wartender Abzug (das Labor im Tor, `_karteAbzug`) zuerst, die zweite Schicht des Jahrs (`_jahrDrift`) zuletzt
@@ -2214,6 +2234,15 @@ class AnazhRealm_stoff_karte {
         const lage = z._zweitOffen === true ? this._karteZweitLage(z) : z.idx;
         this._karteJahrSetzen(z, jahr, lage);
         const L = z._liegt || (z._liegt = {});
+        // DER NERV DES GEDÄCHTNISSES (karte1, `gedaechtnisTraegt`): der Schlüssel einer Schicht ist ihre Gestalt im Maß des Atlas — lag
+        // sie schon im Maß von jetzt, rechnete der Bake bei gleichem Schlüssel (der Abzug des Labors backt bewusst neu)
+        const M = this._kartenAtlas && this._kartenAtlas.masse;
+        const vorher = L[schicht] !== undefined && z._gelegt === M ? schicht : "-";
+        const riss = z._abzug ? "" : AnazhRealm.gedaechtnisTraegt(vorher, schicht, true);
+        if (riss)
+            this._bruchMelden(
+                `KARTE RECHNET OHNE ÄNDERUNG: ${z.key} ${riss} (Schicht ${lage}) · Täter: stamm/stoff-karte.js`
+            );
         for (const k of Object.keys(L)) if (L[k] === lage) delete L[k]; // die Schicht trug eine andere Gestalt (der Abzug)
         L[schicht] = lage;
         z._zweitOffen = false;
@@ -2352,6 +2381,14 @@ class AnazhRealm_stoff_karte {
                 (L.voll === undefined || L.kahl === undefined)
             )
                 this._karteZweiteBeginnt(z, L.voll === undefined ? "voll" : "kahl");
+            // der Nerv des Gedächtnisses (`gedaechtnisTraegt`): fehlt die Gestalt, die das Jahr jetzt braucht, und rechnet keiner an
+            // ihr (weder offen noch in der Schlange), wechselte der Schlüssel ohne Rechnung — eine Gestalt ohne Jahr braucht keine
+            if (L[braucht] === undefined && !z._abzug && (!z._jahrArten || z._jahrArten.length)) {
+                const q = this._impostorBakeQueue;
+                const rechnet = z._zweitOffen === true || !!(q && q.includes(z.key));
+                const riss = AnazhRealm.gedaechtnisTraegt("-", braucht, rechnet);
+                if (riss) this._bruchMelden(`KARTE RECHNET NICHT NACH: ${z.key} ${riss} · Täter: stamm/stoff-karte.js`);
+            }
             n += this._karteJahrPraesenz(z, this.state.seasonPhase);
         }
         at.jahrAusloeser = {
@@ -2409,9 +2446,63 @@ AnazhRealm.KARTE_RELIEF = Object.freeze({ gaenge: 3, texel: 4, start: 0.48, halt
 // Wert, den Bühne und Platte tragen. Die Karte backt genau zwei: `sommer` (die Mitte des Sommers, Präsenz 1, Tönung ×1) in die volle
 // Schicht und `kahl` (die Mitte des Winters, ein halbes Jahr weiter) in die kahle; dazwischen wählt der Stoff je Baum
 // (`_karteJahrPraesenz`), kein Bake je Stufe.
-// `nachMs`: die Scheibe je Takt, in der die kahlen Schichten backen, solange kein Baum sie wählt (`_tickKarteWelt`) — unter dem
-// Band der Strömung (1 ms je Bild); mindestens eine Ansicht je Takt (p50 1 ms, Radeon 4496).
-AnazhRealm.KARTE_JAHR = Object.freeze({ stufen: 32, sommer: 0.375, kahl: 0.875, nachMs: 1 });
+// `driftAnteil`: der Teil der Scheibe des Buchs (`_buchScheibe("stoff-karte")`), den jedes Bild dem Konto der zweiten Schicht gutschreibt
+// (`_tickKarteWelt`) — die andere Hälfte trägt die Arbeit, die je Bild ohnehin läuft (Ruhe, Jahres-Takt, die erste Schicht im Blick).
+AnazhRealm.KARTE_JAHR = Object.freeze({ stufen: 32, sommer: 0.375, kahl: 0.875, driftAnteil: 0.5 });
+// DAS KONTO DER ZWEITEN SCHICHT (karte1 9.12., rein): ein Ring-Schritt der Karte ist unteilbar (4–27 ms, `at.schrittMs` an der OMEN),
+// eine feste Scheibe je Bild hält ihn nie. Band der Profis: ein Impostor backt verteilt neu, alle 5–50 Bilder statt jedes (Forsyth
+// 2001, Game Programming Gems 2, „Impostors“); das Budget des Buchs ist seine Scheibe des Bilds (Gregory 2018, GEA 3. Aufl. Kap. 8).
+// Der erwartete Schritt: der Median der letzten 16 (ohne Messung 0 — der erste Schritt lehrt ihn)
+AnazhRealm.karteDriftErwartet = function (schrittMs) {
+    if (!Array.isArray(schrittMs) || !schrittMs.length) return 0;
+    const s = schrittMs.slice(-16).sort((a, b) => a - b);
+    return s[s.length >> 1];
+};
+// die Gutschrift eines Bilds: das Konto wächst höchstens bis zum erwarteten Schritt (gespartes über ihn hinaus verfällt — sonst
+// zahlte ein langer Halt eine Salve von Schritten in einem Bild)
+AnazhRealm.karteDriftKonto = function (konto, gut, erwartet) {
+    return Math.min((Number.isFinite(konto) ? konto : 0) + gut, Math.max(gut, erwartet));
+};
+AnazhRealm.karteDriftDarf = (konto, erwartet) => konto > 0 && konto >= erwartet;
+AnazhRealm._karteDriftGut = () => AnazhRealm._buchScheibe("stoff-karte") * AnazhRealm.KARTE_JAHR.driftAnteil;
+// DER NERV DES GEDÄCHTNISSES (karte1 9.12., Satz 8: ein Gedächtnis trägt jede Eingabe im Schlüssel und rechnet bei gleichem Schlüssel
+// nichts) — rein, O(1): rechnete es bei gleichem Schlüssel, oder änderte sich der Schlüssel, ohne dass es rechnet? → "" oder der Bruch
+AnazhRealm.gedaechtnisTraegt = function (vorher, jetzt, gerechnet) {
+    if (vorher === jetzt && gerechnet) return "rechnet bei gleichem Schlüssel " + jetzt;
+    if (vorher !== jetzt && !gerechnet) return "Schlüssel " + vorher + " → " + jetzt + " ohne Rechnung";
+    return "";
+};
+// der Selbsttest (rein): beide Brüche provoziert feuern, die zwei Wahrheiten bleiben still; das Konto hält das Mittel unter der
+// Gutschrift bei Schritten von 4–27 ms (die Reihe der OMEN) und lässt den Schritt alle 5–50 Bilder fallen
+AnazhRealm._karteDriftSelbsttest = function () {
+    const f = [];
+    const G = AnazhRealm.gedaechtnisTraegt;
+    if (!G("voll@m1", "voll@m1", true)) f.push("provoziert (gleicher Schlüssel, gerechnet): der Nerv schwieg");
+    if (!G("-", "kahl@m1", false)) f.push("provoziert (neuer Schlüssel, nicht gerechnet): der Nerv schwieg");
+    if (G("-", "kahl@m1", true) || G("kahl@m1", "kahl@m1", false))
+        f.push("die Wahrheit (neu gerechnet · gleich still): der Nerv feuerte");
+    const reihe = [
+        20.7, 7.71, 6.85, 7.07, 17.52, 6.54, 7.85, 7.61, 16.59, 6.83, 5.41, 5.61, 11.83, 6.97, 7.08, 4.78, 27.43, 4.5,
+    ];
+    const gut = 0.5;
+    let [konto, summe, schritte] = [0, 0, 0];
+    const gemessen = reihe.slice(0, 4);
+    const N = 3600;
+    for (let i = 0; i < N; i++) {
+        const e = AnazhRealm.karteDriftErwartet(gemessen);
+        konto = AnazhRealm.karteDriftKonto(konto, gut, e);
+        if (!AnazhRealm.karteDriftDarf(konto, e)) continue;
+        const ms = reihe[schritte++ % reihe.length];
+        gemessen.push(ms);
+        konto -= ms;
+        summe += ms;
+    }
+    const mittel = summe / N;
+    const je = N / Math.max(1, schritte);
+    if (!(mittel <= gut)) f.push(`das Mittel ${mittel.toFixed(3)} ms je Bild über der Gutschrift ${gut}`);
+    if (!(je >= 5 && je <= 50)) f.push(`ein Schritt je ${je.toFixed(1)} Bilder, außerhalb 5–50 (Forsyth 2001)`);
+    return f;
+};
 // Die Bühne gibt ihren Speicher frei, wenn die Schlange so lange leer ist (ms; `_karteBuehneRuhe`).
 AnazhRealm.KARTE_BUEHNE_RUHE_MS = 3000;
 // DIE SONNEN-SICHT DER KRONE (A7-Term, `_karteBuehne`): die Richtungen, aus denen die Bühne die Sicht misst, als (Höhe,
