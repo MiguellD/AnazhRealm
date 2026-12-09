@@ -3218,6 +3218,7 @@ class AnazhRealm_koerper_bewegung {
             if (!gp) st._pad = null;
         }
         if (this._portalOverlay) return; // die Heimat ruht — nur der Zurück-Knopf (`_verbTaste`) verlässt das Portal
+        if (st._handeln) this._handelnTakt(T);
         if (gp) {
             T.blickGier -= p.rx * P.blickRadS * dt;
             T.blickNeig -= p.ry * P.neigRadS * dt;
@@ -3227,6 +3228,66 @@ class AnazhRealm_koerper_bewegung {
             st.pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, st.pitch + T.blickNeig));
             T.blickGier = T.blickNeig = 0;
         }
+    }
+
+    // DAS HANDELN (ankunft2 B5b; Koordinator 9.12.: „der Spieler HANDELT per Akt, greifen auf ein Ziel … derselbe Weg der Eingabe wie
+    // eine Taste des Spielers“, dazu FUND 1c4c1571ea „gehen mit Richtung, Gleiten je Schritt“): eine Absicht als Folge der Eingaben des
+    // Spielers — der Blick dreht über die Tafel der Maus (`verbTafel.blickGier/blickNeig`, gestempelt wie `mousemove`), die Taste „vor“
+    // hält über den EINEN Auslöser (`_verbTaste`), bis der Leib am Ziel steht (`ziel` [x,y,z], `bisM` waagrecht) oder den Weg ging
+    // (`richtung` [x,z], `wegM`); dann ruht die Taste, und am Ziel legt sich das Auge auf den Punkt — ob die Hand greift, entscheidet
+    // `_greifTakt` wie bei jedem Spieler. `state._handeln` trägt den Stand (`fertig`, `grund`, `ms`, `weg`, je Bild der Schritt in `spur`);
+    // ein Werkzeug jedes Machers über `lies`/die Folge, `handeln(null)` lässt los
+    handeln(H) {
+        const st = this.state;
+        if (st._handeln && st._handeln.vor) this._verbTaste("vor", false);
+        if (!H) return (st._handeln = null);
+        const p = st.playerMesh.position;
+        return (st._handeln = Object.assign({ bisM: 0.35, wegM: 5, maxS: 20 }, H, { von: [p.x, p.z], t0: performance.now(), fertig: false, grund: null, vor: false, weg: 0, spur: [] })); // prettier-ignore
+    }
+    _handelnTakt(T) {
+        const st = this.state;
+        const H = st._handeln;
+        if (H.fertig) return;
+        const p = st.playerMesh.position;
+        const jetzt = performance.now();
+        H.weg = Math.hypot(p.x - H.von[0], p.z - H.von[1]);
+        if (H.spur.length < 600) H.spur.push([+p.x.toFixed(3), +p.y.toFixed(3), +p.z.toFixed(3)]);
+        const ende = (grund) => {
+            if (H.vor) this._verbTaste("vor", false);
+            Object.assign(H, { vor: false, fertig: true, grund, ms: Math.round(jetzt - H.t0), bei: [p.x, p.y, p.z] });
+        };
+        // die Richtung als Gier des Blicks: die Seite der Drehung aus `_blickVorn` selbst (keine Annahme über die Achsen der Kamera)
+        const gierZu = (dx, dz) => {
+            const a = Math.atan2(dx, dz);
+            const v = this._blickVorn(a, 0);
+            return v.x * dx + v.z * dz >= 0 ? a : Math.atan2(-dx, -dz);
+        };
+        const dreh = (gier, neig) => {
+            const w = (x) => Math.atan2(Math.sin(x), Math.cos(x));
+            T.blickGier += w(gier - st.yaw);
+            if (neig !== null) T.blickNeig += neig - st.pitch;
+            this._blickT = jetzt; // der Stempel der Eingabe, wie ihn der Hörer der Maus setzt (`_greifTakt`)
+        };
+        if (jetzt - H.t0 > H.maxS * 1000) return ende("frist");
+        const [dx, dz] = H.ziel ? [H.ziel[0] - p.x, H.ziel[2] - p.z] : H.richtung;
+        const rest = H.ziel ? Math.hypot(dx, dz) - H.bisM : H.wegM - H.weg;
+        if (rest > 0) {
+            dreh(gierZu(dx, dz), H.ziel ? 0 : null);
+            if (!H.vor) this._verbTaste("vor", (H.vor = true));
+            return;
+        }
+        if (H.vor) this._verbTaste("vor", (H.vor = false));
+        if (!H.ziel) return ende("weg");
+        // am Ziel: das Auge auf den Punkt (die Neigung mit der Seite aus `_blickVorn`, wie die Gier)
+        const rg = st._greif && st._greif.rig;
+        const ay = rg
+            ? rg.head.getWorldPosition(this._handelnV || (this._handelnV = new THREE.Vector3())).y
+            : p.y + 1.6;
+        const hz = Math.hypot(dx, dz);
+        const n = Math.atan2(H.ziel[1] - ay, hz);
+        const g = gierZu(dx, dz);
+        dreh(g, this._blickVorn(g, 0.1).y > 0 ? n : -n);
+        ende("ziel");
     }
 
     // Die Taste → ihre Aktion: die freie Belegung (`state.keybindings`, die EINE Tasten-Tafel — Gehen, Sprint, Sprung, Rutschen,
