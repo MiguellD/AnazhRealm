@@ -499,23 +499,29 @@ function blattNorm(buchstabe, roh) {
     let b;
     if (art === "pflichtenheft") {
         // [M|W, Anforderung, Soll] — ohne eine Forderung (M) ist es kein Pflichtenheft
-        if (!zeilen.length || zu(zeilen.length, "Anforderungen")) return { fehler: zu(zeilen.length, "Anforderungen") || 'schritt --blatt I: {"zeilen":[["M","<Anforderung>","<Soll mit Zahl>"],["W",…]]}' }; // prettier-ignore
-        if (zeilen.some((z) => !/^[MW]$/.test(String(z[0])))) return { fehler: "schritt --blatt I: jede Zeile beginnt mit M (Forderung) oder W (Wunsch)" };
-        if (!zeilen.some((z) => z[0] === "M")) return { fehler: "schritt --blatt I: keine Forderung (M) — das Pflichtenheft nennt mindestens eine" };
+        // (platz8, A20) ALLE MÄNGEL IN EINER ABSAGE: bis hier wies der Schritt je Ruf EINEN ab (der Lauf A20 9.12.: fünf Rufe bis zum I-Blatt —
+        // Zahl, Quelle, REF, PROFI, eine Zeile ohne M —, jeder ein Zug in der Stufe „Brief“, die 64 % der Macher-Zeit trägt). Band: Shingo 1986
+        // (Poka-Yoke: der Fehler wird an der Quelle ganz angezeigt, nicht Stück für Stück entdeckt)
+        const mangel = [];
+        if (!zeilen.length || zu(zeilen.length, "Anforderungen")) mangel.push(zu(zeilen.length, "Anforderungen") || 'schritt --blatt I: {"zeilen":[["M","<Anforderung>","<Soll mit Zahl>"],["W",…]]}'); // prettier-ignore
+        const ohneMW = zeilen.filter((z) => !/^[MW]$/.test(String(z[0])));
+        if (ohneMW.length) mangel.push(`schritt --blatt I: jede Zeile beginnt mit M (Forderung) oder W (Wunsch) — nicht: ${ohneMW.slice(0, 3).map((z) => `„${String(z.join(" | ")).slice(0, 60)}“`).join(" · ")} (ein „;“ im Text teilt die Zeile)`); // prettier-ignore
+        if (zeilen.length && !zeilen.some((z) => z[0] === "M")) mangel.push("schritt --blatt I: keine Forderung (M) — das Pflichtenheft nennt mindestens eine");
         // DIE QUELLE STEHT AM PFLICHTENHEFT (kachel1 7.12.; Schöpfer ≈ 18:15: „nichts einheitliches bei I wie referenzbilder und quellen“):
         // die äußere Quelle mit Jahr und Zahl (champion.md IPERKA 4 — aus ihr wird das Band) ist Pflicht, das Referenzbild ein Name
         // daneben; die Kachel zeichnet beide unter den Forderungen. Ohne Quelle kein I-Blatt — der Sprung nach P weigert sich beim Namen
         const q = Array.isArray(roh.quelle) ? roh.quelle.map(Z) : [];
-        if (!/\b(1[5-9]|20)\d\d\b/.test(q[0] || "") || !/\d/.test(q[1] || "")) return { fehler: `schritt --blatt I: die Quelle fehlt — „Q <Autor Jahr> | <Zahl mit Einheit>“ (IPERKA 4: eine äußere Quelle mit Jahr und Zahl, aus ihr wird das Band)${q[0] ? ` — genannt „${q.join(" | ")}“` : ""}` }; // prettier-ignore
+        if (!/\b(1[5-9]|20)\d\d\b/.test(q[0] || "") || !/\d/.test(q[1] || "")) mangel.push(`schritt --blatt I: die Quelle fehlt — „Q <Autor Jahr> | <Zahl mit Einheit>“ (IPERKA 4: eine äußere Quelle mit Jahr und Zahl, aus ihr wird das Band)${q[0] ? ` — genannt „${q.join(" | ")}“` : ""}`); // prettier-ignore
         // DIE REFERENZ WIRD KONSUMIERT (platz8 9.12., Schlange A18 — es fällt „REF | <Referenzbild>“ als bloßer Name, gekürzt auf den
         // Dateinamen): REF ist der Name einer Zeile eines INDEX unter referenz/anker („<ordner>/<datei>“; ob es sie gibt, prüft der Griff
         // `schritt I` am Baum, scripts/lib/referenz.cjs `refNein`, und nennt die passenden Anker beim Pfad), dazu PROFI — wie löst Weltklasse
         // es, mit Quelle und Jahr (champion.md I-4). Die Mappe legt das Foto dieser Zeile neben das Nachher-Bild (scripts/lib/mappe.cjs).
         // Ein laufendes I-Blatt der Tür bleibt, wie es ist — nur ein neues weist ab
         const ref = REF_NAME.test(String(roh.referenz || "").trim().replace(/\\/g, "/").replace(/^referenz\/anker\//, "")) ? String(roh.referenz).trim().replace(/\\/g, "/").replace(/^referenz\/anker\//, "").slice(0, 200) : ""; // prettier-ignore
-        if (!ref) return { fehler: `schritt --blatt I: REF ist eine Zeile eines INDEX unter referenz/anker — „REF | <ordner>/<datei>“ (\`referenz suche "<wort>"\`; passt keiner: \`referenz neu <ordner> <url> --lizenz … --mass "…" --beleg "…"\`)${roh.referenz ? ` — genannt „${String(roh.referenz).slice(0, 80)}“` : ""}` }; // prettier-ignore
+        if (!ref) mangel.push(`schritt --blatt I: REF ist eine Zeile eines INDEX unter referenz/anker — „REF | <ordner>/<datei>“ (\`referenz suche "<wort>"\`; passt keiner: \`referenz neu <ordner> <url> --lizenz … --mass "…" --beleg "…"\`)${roh.referenz ? ` — genannt „${String(roh.referenz).slice(0, 80)}“` : ""}`); // prettier-ignore
         const pr = Array.isArray(roh.profi) ? roh.profi.map(Z) : [];
-        if (!pr[0] || !/\b(1[5-9]|20)\d\d\b/.test(pr.join(" "))) return { fehler: `schritt --blatt I: PROFI fehlt — „PROFI | <wie löst Weltklasse es> | <Quelle mit Jahr>“ (champion.md I-4: die Profis, nie nur das eigene Bild)${pr[0] ? ` — genannt „${pr.join(" | ")}“` : ""}` }; // prettier-ignore
+        if (!pr[0] || !/\b(1[5-9]|20)\d\d\b/.test(pr.join(" "))) mangel.push(`schritt --blatt I: PROFI fehlt — „PROFI | <wie löst Weltklasse es> | <Quelle mit Jahr>“ (champion.md I-4: die Profis, nie nur das eigene Bild)${pr[0] ? ` — genannt „${pr.join(" | ")}“` : ""}`); // prettier-ignore
+        if (mangel.length) return { fehler: mangel.length === 1 ? mangel[0] : `schritt --blatt I: ${mangel.length} Mängel in einer Absage — ${mangel.map((m, i) => `(${i + 1}) ${m.replace(/^schritt --blatt I: /, "")}`).join(" · ")}` }; // prettier-ignore
         const ri = roh.ref && typeof roh.ref === "object" ? { url: String(roh.ref.url || "").slice(0, 200), lizenz: Z(roh.ref.lizenz), mass: String(roh.ref.mass || "").replace(/[\u0000-\u001f<>]/g, " ").slice(0, 160) } : null; // eslint-disable-line no-control-regex
         b = { art, kopf: ["", "Anforderung", "Soll"], zeilen: zeilen.map((z) => [z[0], Z(z[1]), Z(z[2])]), mark: zeilen.map((z, i) => (z[0] === "M" ? [i, 0] : null)).filter(Boolean), rot: [], quelle: [q[0], q[1]], referenz: ref, profi: [pr[0], pr.slice(1).join(" | ")], ...(ri ? { ref: ri } : {}) }; // prettier-ignore
         b.summe = `${zeilen.filter((z) => z[0] === "M").length} M · ${zeilen.filter((z) => z[0] === "W").length} W`;
@@ -700,9 +706,13 @@ function fuenfLesen(text, mutante = null) {
             const k = FUENF.namen[Number(teile[i]) - 1];
             if (!o[k]) o[k] = teile[i + 1];
         }
+        // (platz8, A20) FÜNF ZEILEN OHNE NUMMER in ihrer Reihenfolge — PLATZ-KREIS Schritt 2 nennt sie so („Zeile 1 … · 2 WERKTISCH · …“),
+        // bis hier wies der Griff sie ab („es fehlt gesetz · werktisch · …“), ein Zug je Macher in der Stufe „Brief“
+        const roheZeilen = t.split("\n").map((z) => z.trim()).filter(Boolean);
+        if (teile.length === 1 && roheZeilen.length === FUENF.namen.length) FUENF.namen.forEach((k, i) => (o[k] = roheZeilen[i]));
     }
     const f = {};
-    for (const k of FUENF.namen) f[k] = String(o[k] == null ? "" : o[k]).trim().replace(/^[A-ZÄÖÜ][A-ZÄÖÜ ,-]{2,40}:\s*/, ""); // prettier-ignore
+    for (const k of FUENF.namen) f[k] = String(o[k] == null ? "" : o[k]).trim().replace(/^[A-ZÄÖÜ][A-ZÄÖÜ ,-]{2,40}(?::|\s+—)\s*/, ""); // prettier-ignore
     // EINE ZEILE ÜBER IHRER LÄNGE WIRD ABGEWIESEN, NIE STILL GEKAPPT (werk19, Wort des Koordinators 7.12.): bis hier schnitt `.slice` jedes
     // Fach bei FUENF.zeichenMax ab, der Macher las einen halben Satz ohne Zeichen
     const lang = FUENF.namen.filter((k) => f[k].length > FUENF.zeichenMax);
@@ -1522,6 +1532,12 @@ function schrittSelbsttest() {
         const rumpf = rumpfMit("a · 1 → 2\n\nb\n\nCo-Authored-By: X <x@y>", w2.zeile, URTEIL_ZEILE);
         if (!/\nURTEIL p1: STUFE · 0 von 1 .*\n\nCo-Authored-By: X/.test(rumpf) || rumpfMit(rumpf, "URTEIL p1: neu", URTEIL_ZEILE) !== rumpf) f.push(`die Zeile URTEIL im Rumpf: ${rumpf}`); // prettier-ignore
         if (blattNorm("I", blattText("I", "M Kitz | 0 -> <= 1 ; Q Clutton-Brock 1982 | 8 Wochen ; REF | haus/a.jpg ; PROFI | Bild neben Referenz | ISO 3664 2009").roh).blatt.zeilen[0][2] !== "0 → ≤ 1") f.push("„<=“ und „->“ verlieren ihr Zeichen im Blatt"); // prettier-ignore
+        // (platz8, A20) alle Mängel in einer Absage: ohne Quelle, REF und PROFI, mit einer Zeile ohne M/W — EIN Ruf nennt alle vier
+        const vier = blattNorm("I", blattText("I", "M a | ≥ 1 ; Rest des Satzes | x").roh).fehler || "";
+        if (!/4 Mängel in einer Absage — \(1\) jede Zeile beginnt mit M .*„Rest des Satzes \| x“.* · \(2\) die Quelle fehlt .* · \(3\) REF ist .* · \(4\) PROFI fehlt/.test(vier)) f.push(`A20: das I-Blatt nennt nicht alle Mängel in einer Absage: ${vier.slice(0, 200)}`); // prettier-ignore
+        // (platz8, A20) fünf Zeilen ohne Nummer, wie PLATZ-KREIS sie nennt, lesen sich in ihrer Reihenfolge
+        const ohneNr = fuenfLesen(["GESETZ — GLIED: D9/Schlange. A20 der Schlange", "WERKTISCH — ohne Studio: node im Baum", "REFERENZ: Shingo 1985, Rüstzeit < 10 min", "WERKZEUG: der Brief", "DER EINE ORT: scripts/lib/brief.cjs"].join("\n")); // prettier-ignore
+        if (!ohneNr.fuenf || ohneNr.ort !== "scripts/lib/brief.cjs" || !/^GLIED: D9\/Schlange/.test(ohneNr.fuenf.gesetz) || !/^ohne Studio/.test(ohneNr.fuenf.werktisch)) f.push(`A20: fünf Zeilen ohne Nummer: ${JSON.stringify(ohneNr).slice(0, 200)}`); // prettier-ignore
     }
     // (netz1) mit der Mappe trägt das Wort ihren Pfad und die Summen — die gekürzten Zeilen der Blätter fallen
     const pwm = praesentWort("p1", schrittBild(pm, {}, t + 5e3, {}, brief).p1, "RADEON", "C:\\m\\p1-mappe.html");

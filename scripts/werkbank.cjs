@@ -22990,7 +22990,10 @@ function worteKopf(extra = {}, kopf = "WORTE") {
     // (tuer3, 19:27) der Rückweg erbt: ein Wort an einen toten Macher meines Buchs ist meins (`wortErbe`, das Urteil `platzTot`)
     const totU = new Map();
     const tot = (n) => (totU.has(n) ? totU.get(n) : (totU.set(n, require("./lib/brief.cjs").platzTot(n, jetzt)), totU.get(n)));
-    const ich = { autor, geraet: W.geraetHier(), namen: [B && B.name, path.basename(baum)].filter(Boolean), dateien: B ? [...B.offen.map((o) => o.d), ...B.gelandet.flatMap((g) => g.dateien || [])] : [], tot, ...extra }; // prettier-ignore
+    // (platz8, A20) das Erbe folgt der Zeile (`wortErbe`): die Zeilen der Briefe, gelesen erst, wenn ein Toter adressiert ist
+    let zv = null;
+    const zeilenVon = (n) => (zv || (zv = ((BR, b) => (m) => BR.zeileVon(((b[m] || {}).fuenf || {}).gesetz))(require("./lib/brief.cjs"), require("./lib/brief.cjs").briefeJetzt(jetzt).briefe)))(n); // prettier-ignore
+    const ich = { autor, geraet: W.geraetHier(), namen: [B && B.name, path.basename(baum)].filter(Boolean), dateien: B ? [...B.offen.map((o) => o.d), ...B.gelandet.flatMap((g) => g.dateien || [])] : [], tot, zeilenVon, ...extra }; // prettier-ignore
     const F = W.wortLesen(jetzt);
     // (platz8, A15) EINMAL je Hörer: ein zweites Wort desselben Schlüssels (`koordKlasse`) quittiert der Koordinator still mit
     const { neu, doppel } = W.wortFuerDoppel(F, ich, jetzt);
@@ -23070,6 +23073,8 @@ function wortGriff(cmd, a, autor) {
         if (!L.length) return console.log("WORTE: keine an diesem Gerät (die letzten 3 Tage, dazu die angehefteten Gesetze)");
         return console.log(L.map((w) => `${vermerk(W.wortZeile(w, jetzt))}\n    → an ${w.an.join(" · ")} · ${w.gelesen.length ? `gelesen von ${w.gelesen.join(" · ")}` : "ungelesen"}`).join("\n")); // prettier-ignore
     }
+    const lang = W.wortZuLang(text); // (platz8, A20) über der Grenze verweigert, nie still gekappt
+    if (lang) throw new Absage(`${cmd}: ${lang}`);
     const w = W.wortNeu({ von: autor, geraet, an, text, gesetz: hat("gesetz"), datei: d }, jetzt);
     W.wortAnhaengen([{ w }]);
     console.log(`${vermerk(W.wortZeile(w, jetzt))}\n→ an ${w.an.join(" · ")}${d && an[0] === "halter" ? ` (kein Arbeiter hält ${d} jetzt offen — jeder Baum, der sie offen hat oder zuletzt landete, hört es)` : ""} — der Wächter trägt es binnen ${WERK.erneuernMs / 1000} s zu allen Geräten; vorn in der nächsten Antwort des Empfängers, gelesen = quittiert (\`werkbank.cjs wort\` nennt die Leser)`); // prettier-ignore

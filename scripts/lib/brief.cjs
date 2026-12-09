@@ -604,7 +604,7 @@ function zugWahl(S, { neu, briefe = {}, leben = new Map(), koepfe = [], hier = n
     if (zeile && mutante !== "Name überhört") {
         const x = zeilenAlle(S, mutante).find((y) => y.id === zeile);
         const zu = ((S && S.zu) || []).find((y) => y.id === zeile);
-        if (!x) return { nein: zu ? `${zeile} ist ZU (Kopf ${String(zu.kopf).slice(0, 10)}, ${zu.macher})` : `${zeile} steht nicht in der SCHLANGE von PLAN.md` }; // prettier-ignore
+        if (!x) return { nein: zu ? `${zeile} ist ZU (Kopf ${String(zu.kopf).slice(0, 10)}, ${zu.macher})` : `${zeile} steht nicht in der SCHLANGE von PLAN.md${((S && S.fehlt) || []).filter((t) => new RegExp(`„-\\s*${zeile}\\s*·`).test(t)).map((t) => ` — ${t}`).join("")}` }; // prettier-ignore
         const h = zeileBelegt({ ids: [x.id], neu, briefe, leben, koepfe }, jetzt, mutante)[0];
         if (h) return { nein: `${zeile} hält ${h.wer} (Brief ${new Date(h.um).toTimeString().slice(0, 5)}, lebt) — übernimm beim Namen mit \`--auf ${h.wer}\`` }; // prettier-ignore
         const mein = briefe[neu];
@@ -650,7 +650,9 @@ const zugText = (z) =>
           : [
                 `DEIN ZUG${z.beimNamen ? " BEIM NAMEN" : ""}${z.schon ? " (schon gezogen)" : ""}: ${z.x.id} · ${z.x.buch} · ${z.x.titel}${z.x.ort ? ` · Ort ${z.x.ort}` : ""} — belegt für ${z.macher} seit ${new Date(z.um).toTimeString().slice(0, 8)} (vorläufiger Brief im Wort-Strom, reist ≤ 15 s an jedes Gerät; ein späterer Zug derselben Zeile verweigert beim Namen). Zeile 1 deiner fünf nennt „${z.x.id} der Schlange“, dann \`brief ${z.x.buch} --name ${z.macher} --baum ${z.baum || "<baum>"} --zeile ${z.x.id} --fuenf <datei>\``, // prettier-ignore
                 ...((z.x.erbe || []).length ? [`DAS ERBE DER ZEILE ${z.x.id} (${z.x.erbe.length} Läufe, der jüngste zuerst — sein Nachher ist dein Vorher, ein verworfener Pfad ist im E rot):`, ...z.x.erbe.slice(0, 4).map((l) => `- ${l.urteil} · ${l.macher}${l.kopf ? ` · Kopf ${l.kopf}` : ""} · ${l.zeile.slice(0, 300)}`)] : [`DAS ERBE DER ZEILE ${z.x.id}: kein früherer Lauf`]), // prettier-ignore
-                ...erbeZeilen(z.erbe, z.macher),
+                ...laufAuftrag(z.x.erbe, z.x.id),
+                // derselbe Kopf wie der jüngste Lauf der Zeile: DEIN LAUF trägt sein Offen schon — das Erbe des Platzes nennt nur Kopf und Lehre
+                ...erbeZeilen(z.erbe && (z.x.erbe || []).some((l) => l.kopf && l.kopf === z.erbe.kopf) ? { ...z.erbe, offen: "", urteil: "" } : z.erbe, z.macher),
                 ...plaetzeZeilen(z.plaetze, z.macher),
             ].join("\n");
 // rein: DAS ERBE DES PLATZES (platz8, A20; bis hier tippte der Koordinator es in jeden Start: „ERBE dieses Platzes: <kopf> (…)“) — der jüngste
@@ -788,7 +790,16 @@ const SCHLANGE_TAGE = 14; // so weit zurück liest die Schlange die Köpfe der L
 // wird nie als Stand gelesen: Belegung und Schluss rechnen `zeileVon` und `schliesseZeile`. Bis hier fiel jede Zeile mit Notiz als „liest
 // sich nicht“ (9.12. 03:2x: A0–A10 und B8, 12 von 23 — die ganze A-Spalte war unsichtbar, A11 stand als einzige). Der Titel läuft bis
 // zum ersten „· Ort“ (B8 trägt „BILD_SCHEIBE · GPU_SCHEIBE“ im Titel)
-const SCHLANGE_ZEILE = /^-\s*([AB])(\d+[a-z]?)\s*·\s*([a-z][\w-]*)\s*·\s*(.+?)\s*·\s*Ort\s+(\S+)\s*(?:·\s*(.*))?$/i; // prettier-ignore
+// (platz8, A20; Fund des Koordinators 9.12.: A23 und B13 lasen sich nicht — „Ort  pfad   mehr Worte“ ohne „·“ — und `brief --zeile` sagte nur
+// „steht nicht in der SCHLANGE“): Worte hinter dem Pfad ohne „·“ sind Notiz; was dann noch bricht, nennt `schlangeBruch` beim Feld
+const SCHLANGE_ZEILE = /^-\s*([AB])(\d+[a-z]?)\s*·\s*([a-z][\w-]*)\s*·\s*(.+?)\s*·\s*Ort\s+(\S+)\s*(?:·?\s*(.*))?$/i; // prettier-ignore
+// rein: die Stelle der Form, an der eine Zeile der Schlange bricht → Text
+function schlangeBruch(z) {
+    if (!/^-\s*[AB]\d+[a-z]?\s*·/i.test(z)) return "die Kennung A<n>/B<n> mit „·“ fehlt am Anfang";
+    if (!/^-\s*[AB]\d+[a-z]?\s*·\s*[a-z][\w-]*\s*·/i.test(z)) return "das Buch hinter der Kennung fehlt — ein Wort in Kleinbuchstaben, dann „·“";
+    if (!/·\s*Ort\s+\S/i.test(z)) return "das Feld „· Ort <datei>“ hinter dem Titel fehlt";
+    return "die Form „- A1 · <buch> · <titel> · Ort <datei> · Gerät radeon|omen|beide“ trägt sie nicht";
+}
 // rein: die Felder hinter „Ort“ → { sprosse, geraet (null: die Zeile liest sich nicht), notiz }
 function schlangeFelder(rest) {
     const o = { sprosse: null, geraet: null, notiz: [] };
@@ -858,7 +869,9 @@ function erbeVon(x, koepfe = [], briefe = null, worte = []) {
         if (!schliesseZeile(k, briefe).some((y) => (y.schluessel ? y.schluessel === x.schluessel : y.id === x.id))) continue;
         const z = /^(URTEIL|HALB) (\S+): (.*)$/m.exec(String(k.rumpf || ""));
         const urteil = z ? (z[1] === "HALB" ? "HALB" : /^GRÜN\b/.test(z[3]) ? "GRÜN" : "STUFE") : "GRÜN";
-        L.push({ kopf: String(k.h || "").slice(0, 10), macher: z ? z[2] : (RUMPF_MACHER.exec(k.rumpf || "") || [])[1] || "?", urteil, zeile: z ? z[3].slice(0, 600) : "", ms: k.ms || 0 }); // prettier-ignore
+        // (platz8, A20 zweiter Lauf) das Offen des Laufs ganz — DEIN LAUF liest es (`laufAuftrag`), bis hier tippte es der Koordinator
+        const offen = ((/^Offen:\s*(.*)$/m.exec(String(k.rumpf || "")) || [])[1] || "").slice(0, LAUF.offenMax);
+        L.push({ kopf: String(k.h || "").slice(0, 10), macher: z ? z[2] : (RUMPF_MACHER.exec(k.rumpf || "") || [])[1] || "?", urteil, zeile: z ? z[3].slice(0, 600) : "", offen, ms: k.ms || 0 }); // prettier-ignore
         RUMPF_MACHER.lastIndex = 0;
     }
     for (const w of worte || []) {
@@ -883,6 +896,24 @@ function hindernisVon(laeufe) {
             if (!best || weg < best.weg) best = { weg, text: `${m[1].replace(/^(?:K|offen|weil keine Zahl besser|weil eine Zeile ist schlechter als vorher)\s*/, "").trim()} ${m[2]} → ${m[3]} (Soll ${m[4]})` }; // prettier-ignore
         }
     return best ? best.text : null;
+}
+// DEIN LAUF — DER AUFTRAG IST EINE FUNKTION DES ERBES (platz8, A20 zweiter Lauf; Schöpfer 9.12. 17:3x: „wo hebeln wir noch manuel“ — der
+// Start von A20 trug nach dem ersten Lauf noch 669 Zeichen von Hand: die offenen Punkte des Vorgängers, seine Zahlen außer Soll, das Tempo;
+// das ERBE DER ZEILE kappte beide bei 300 Zeichen). Gerechnet aus dem jüngsten Lauf der Zeile: sein Offen ganz, jede K-Zahl außer Soll mit
+// ihrem Nachher als neuem Vorher, dazu das Tempo des Kreises. Band: Shingo 1985 (SMED) — was vor dem Start feststeht, ist externes Rüsten
+// und liegt beim Start bereit (Rüstzeit < 10 min). (rein) → [Zeile]
+const LAUF = Object.freeze({ offenMax: 1200, erstKopfMin: 60 });
+function laufAuftrag(erbe, id, mutante = null) {
+    const l = (erbe || []).find((x) => x.urteil !== "VERWORFEN");
+    const tempo = `- TEMPO: lande in Stufen, den ersten Kopf nach spätestens ${LAUF.erstKopfMin} min; fehlt dir im Brief etwas, das du brauchst, ist genau das dein Fund — bau es in den Brief oder \`fund scripts/lib/brief.cjs "…"\`, nie eine Frage an den Koordinator`; // prettier-ignore
+    if (!l || mutante === "Auftrag von Hand") return [`DEIN LAUF ${id}: der erste — das Gesetz der Zeile steht oben`, tempo];
+    const aus = [...String(l.zeile || "").matchAll(K_STUECK)].filter((m) => !m[7]).map((m) => `${m[1].trim().replace(/^(?:K|offen)\s+/, "")} ${m[3]} (Soll ${m[4]}, vorher ${m[2]})`); // prettier-ignore
+    return [
+        `DEIN LAUF ${id} (der Auftrag, gerechnet aus dem jüngsten Lauf ${l.kopf || "?"} von ${l.macher} · ${l.urteil} — sein Nachher ist dein Vorher):`,
+        ...(aus.length ? [`- die Zahlen außer Soll: ${aus.join(" · ")}`] : []),
+        ...(l.offen ? [`- offen: ${l.offen}`] : []),
+        tempo,
+    ];
 }
 // KEINE ENDLOSSCHLEIFE (lauf1; der Auftrag 9.12.: „Nach ZWEI Läufen an einer Zeile ohne GRÜN schreibt die Schlange diese Zeile als
 // ‚zerlegen‘ aus und lässt sie für den Kreis ruhen … Kein dritter blinder Lauf“). Band: Russell & Norvig 2010 (Hill-Climbing mit Neustart:
@@ -961,7 +992,7 @@ function schlangeLesen(plan, worte, plaetze = [], geraet = null, koepfe = [], br
         const m = SCHLANGE_ZEILE.exec(z);
         const F = m ? schlangeFelder(m[6]) : null;
         if (!m || !F.geraet) {
-            S.fehlt.push(`Zeile ${i + 1} liest sich nicht${m ? " (kein Feld „Gerät radeon|omen|beide“)" : ""}: „${z.slice(0, 80)}“`);
+            S.fehlt.push(`Zeile ${i + 1} liest sich nicht (${m ? "kein Feld „Gerät radeon|omen|beide“" : schlangeBruch(z)}): „${z.slice(0, 80)}“`);
             continue;
         }
         const [, blk, n, buch, titel, ort] = m;
@@ -1929,6 +1960,16 @@ function schlangeGesetzSelbsttest(worte = null) {
         const gefragtP = [{ akt: { fremd: [{ datei: "stamm/bild-himmel.js", autor: "p7" }] } }];
         const PJ = plaetzeJetzt({ briefe: brP, leben: lebenszeichen({ briefe: brP }, J + 10), koepfe: [{ h: "k", ms: J + 5, rumpf: "x\n\nLEHRE p6: y" }], lebend: lebendP, gefragt: gefragtP }, "p8", ["scripts/lib/brief.cjs"], J + 10); // prettier-ignore
         const pt = plaetzeZeilen(PJ, "p8").join("\n");
+        // (A20 zweiter Lauf) die Zeile mit Worten hinter dem Pfad liest sich, die ohne „· Ort“ nennt ihre Stelle, und der Zug beim Namen sagt sie
+        const SB = schlangeLesen("## SCHLANGE\n\n- A23 · werkbank · Titel · Ort  scripts/lib/a.cjs   mehr Worte · Gerät radeon\n- B13 · werkbank · Titel ohne Ort · Gerät radeon", {}); // prettier-ignore
+        const nB = (zugWahl(SB, { neu: "p9", zeile: "B13" }) || {}).nein || "";
+        if (SB.A.map((x) => x.id).join() !== "A23" || SB.A[0].notiz !== "mehr Worte" || !/B13 steht nicht in der SCHLANGE von PLAN\.md — Zeile 4 liest sich nicht \(das Feld „· Ort <datei>“ hinter dem Titel fehlt\)/.test(nB)) f.push(`Zeile A20: die Schlange liest A23 nicht oder nennt die Stelle von B13 nicht: ${SB.A.map((x) => x.id)} · ${nB}`); // prettier-ignore
+        // (A20 zweiter Lauf) DEIN LAUF: Offen ganz, die Zahl außer Soll mit ihrem Nachher als Vorher, die im Soll fehlt; Mutante „Auftrag von Hand“ druckt nichts davon
+        const offenLang = "Punkte 4–6 " + "x".repeat(500) + " ENDE";
+        const eL = erbeVon({ id: "A20", schluessel: "S-A20-da6ce0" }, [{ h: "5b4af2a4fb00", ms: 9, rumpf: `brief: …\n\nOffen: ${offenLang}\nURTEIL p8: STUFE · 4 von 5 im Soll · K Hand-Zeichen je Start 2802 → 669 (Soll ≤ 300, besser 85 %) · falsch gezogen 4 → 0 (Soll ≤ 0, im Soll)\nSCHLANGE p8: S-A20-da6ce0` }]); // prettier-ignore
+        const la = laufAuftrag(eL, "A20").join("\n");
+        if (!/die Zahlen außer Soll: Hand-Zeichen je Start 669 \(Soll ≤ 300, vorher 2802\)$/m.test(la) || /falsch gezogen/.test(la) || !/x ENDE$/m.test(la) || !/TEMPO: lande in Stufen, den ersten Kopf nach spätestens 60 min/.test(la)) f.push(`Zeile A20: DEIN LAUF — ${la.slice(0, 300)}`); // prettier-ignore
+        if (/offen: |außer Soll/.test(laufAuftrag(eL, "A20", "Auftrag von Hand").join("\n"))) f.push("Zeile A20: die Mutante „Auftrag von Hand“ blieb grün");
         if (PJ.map((x) => x.macher).join() !== "p1,p7" || !/^- TEILT DEINEN ORT scripts\/lib\/brief\.cjs · p1 · A21 · Baum AnazhRealm-platz1 · hält scripts\/lib\/brief\.cjs$/m.test(pt) || !/^- p7 · B6a · hält stamm\/bild-himmel\.js$/m.test(pt)) f.push(`Zeile A20: die Plätze jetzt — ${pt}`); // prettier-ignore
     }
     // die Leistungs-Zeile: außerhalb leistung die Scheibe, nie das Profi-Band
@@ -2104,7 +2145,7 @@ function briefSelbsttest() {
     return f;
 }
 
-module.exports = { planZuMarken, brief, ortWissen, ORT_DATEI, schlangeLesen, schlangeHier, schlangeText, SCHLANGE, zeileVon, schliesseZeile, schlussVon, briefZeilen, schlangeSchluessel, schlangeRumpfZeile, rumpfMitSchlange, leistungsZeile, landeSchluessel, lastTafel, heimWahl, HEIM, PLATZ, platzLebt, platzVon, platzTot, transkriptEndet, briefKoordinator, koordinatorPunkte, planGeraet, journalBlock, lehrenZeilen, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF, lebenszeichen, lebtVon, BELEGT };
+module.exports = { planZuMarken, brief, briefeJetzt, laufAuftrag, ortWissen, ORT_DATEI, schlangeLesen, schlangeHier, schlangeText, SCHLANGE, zeileVon, schliesseZeile, schlussVon, briefZeilen, schlangeSchluessel, schlangeRumpfZeile, rumpfMitSchlange, leistungsZeile, landeSchluessel, lastTafel, heimWahl, HEIM, PLATZ, platzLebt, platzVon, platzTot, transkriptEndet, briefKoordinator, koordinatorPunkte, planGeraet, journalBlock, lehrenZeilen, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF, lebenszeichen, lebtVon, BELEGT };
 // (platz6) DIE PROBE DES SCHLOSSES (Selbsttest „Zug A13“ (4)): ein Kind wartet bis zur gemeinsamen ms, zieht aus dem Buch die erste freie
 // Zeile, hält sie 150 ms zwischen Lesen und Schreiben (das Fenster des Briefs, gestaucht) und nennt sie — mit `ohne` am Schloss vorbei
 if (require.main === module && process.env.ANAZH_ZUG_PROBE) {

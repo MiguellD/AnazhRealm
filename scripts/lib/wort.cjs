@@ -308,11 +308,29 @@ function wortAnMich(w, ich) {
 // geht passiv an jeden lebenden Macher DESSELBEN Buchs (`buchVon`). Band: Erlang/OTP Supervisor („Supervision Trees“, Design Principles):
 // stirbt ein Kind, übernimmt ein Geschwister unter demselben Aufseher seine Arbeit — keine Meldung fällt ins Leere. (rein) → der Name des
 // Toten oder null
-function wortErbe(w, ich) {
+// DAS ERBE FOLGT DER ZEILE, NICHT DEM NAMEN (platz8, A20 zweiter Lauf; der Brief von platz8 9.12. 18:4x trug 13 Worte, 11 davon „ERBE von
+// platz4 / platz6 / platz1“ — Rot ihrer Kerne, Forderungen an A21/A22 —, alle im selben Zug quittiert, ihr Nachfolger am Platz las sie nie):
+// seit dem Kreis heißen alle Plätze `platz<n>`, `buchVon` ist für alle „platz“. Kennt der Leser die Zeilen der Briefe (`ich.zeilenVon`,
+// scripts/lib/brief.cjs `zeileVon`), erbt nur, wer eine Zeile des Toten hält; ohne Zeilen auf beiden Seiten gilt das Buch wie bis hier.
+// Band: Jeong, Kim & Zimmermann 2009 (ESEC/FSE, „bug tossing“: 37–44 % der Berichte gehen an den Falschen, der Graph zum Halter senkt das
+// um bis 72 %). `mutante` „Erbe am Namen“ ist die Regel bis hier
+function wortErbe(w, ich, mutante = null) {
     if (!ich.tot || !/\d$/.test(String(ich.autor || ""))) return null;
     const mein = buchVon(ich.autor).toLowerCase();
-    return w.an.find((a) => /\d$/.test(a) && a.toLowerCase() !== String(ich.autor).toLowerCase() && buchVon(a).toLowerCase() === mein && ich.tot(a)) || null; // prettier-ignore
+    const zeile = (a) => {
+        if (!ich.zeilenVon || mutante === "Erbe am Namen") return true;
+        const d = ich.zeilenVon(a) || [];
+        const m = ich.zeilenVon(ich.autor) || [];
+        return d.length || m.length ? d.some((z) => m.includes(z)) : true;
+    };
+    return w.an.find((a) => /\d$/.test(a) && a.toLowerCase() !== String(ich.autor).toLowerCase() && buchVon(a).toLowerCase() === mein && ich.tot(a) && zeile(a)) || null; // prettier-ignore
 }
+// EIN WORT ÜBER DER GRENZE WIRD VERWEIGERT, NIE STILL GEKAPPT (platz8, A20 Punkt 5; das Wort 242b8ce516 des Koordinators kam mit 900 von
+// ≈ 1 500 Zeichen an, „STEHT oder IM ÜBE“ — das Sieb `T` kürzt auf WORT.textMax, der Auftrag (2)/(3) fehlte dem Macher). (rein) → Absage | null
+const wortZuLang = (text) => {
+    const n = String(text || "").replace(/[\u0000-\u001f<>]/g, " ").trim().length; // eslint-disable-line no-control-regex
+    return n > WORT.textMax ? `das Wort trägt ${n} Zeichen — der Strom trägt höchstens ${WORT.textMax} (WORT.textMax, scripts/lib/wort.cjs); kürzen oder in zwei Worte teilen, nie still gekappt` : null; // prettier-ignore
+};
 // die ungelesenen Worte an mich, älteste zuerst
 function wortFuer(F, ich, jetzt = Date.now()) {
     return wortFuerDoppel(F, ich, jetzt).neu;
@@ -1206,6 +1224,12 @@ function wortSelbsttest() {
         if (!hoert("licht2", (n) => n === "licht1")) f.push("Rückweg: der Fund an den toten licht1 erreicht licht2 (dasselbe Buch) nicht");
         if (hoert("licht2", () => false) || hoert("patina7", (n) => n === "licht1") || hoert("licht2")) f.push("Rückweg: ein Fund erreicht einen Erben, obwohl licht1 lebt, das Buch fremd ist oder niemand urteilt"); // prettier-ignore
         if (wortErbe(fu, { autor: "licht2", tot: (n) => n === "licht1" }) !== "licht1") f.push("Rückweg: der Erbe nennt den Toten nicht");
+        // (platz8, A20) das Erbe folgt der Zeile: platz4 (B3c) ruht — platz8 (A20) erbt nichts, platz9, der B3c übernahm, erbt; die Mutante „Erbe am Namen“ erbt falsch
+        const zv = (n) => ({ platz4: ["B3c"], platz8: ["A20"], platz9: ["B3c"] })[n] || [];
+        const ich8 = { autor: "platz8", tot: (n) => n === "platz4", zeilenVon: zv };
+        const an4 = { an: ["platz4"] };
+        if (wortErbe(an4, ich8) || wortErbe(an4, { ...ich8, autor: "platz9" }) !== "platz4" || wortErbe(an4, ich8, "Erbe am Namen") !== "platz4") f.push("Rückweg A20: das Erbe eines Platzes folgt nicht seiner Zeile (oder die Mutante „Erbe am Namen“ fällt nicht)"); // prettier-ignore
+        if (wortZuLang("x".repeat(WORT.textMax)) || !/trägt 901 Zeichen — der Strom trägt höchstens 900/.test(wortZuLang("y".repeat(WORT.textMax + 1)) || "")) f.push("Wort A20: die Grenze verweigert nicht beim Namen"); // prettier-ignore
     }
     // die Quittung: gelesen an RADEON reist zu GTX, dort ist es für fluss31 gelesen, für einen anderen nicht
     const R3 = wortFalten([{ w: a }, { w: g }, ...zuR, { g: a.id, wer: "fluss31@RADEON", um: t + 20 }], t + 30);
@@ -1529,4 +1553,4 @@ function briefReiseSelbsttest(mutante = null) {
     return f;
 }
 
-module.exports = { RAUM_RUF, wegReist, rufReist, blobKennung, hunksAus, hunksAnwenden, tauschAenderung, tauschZusammen, GERAETE, geraetAufloesen, wacheVon, rufPacken, rufSammeln, rufDatei, bildVon, bildVonSelbsttest, raumRuf, rufAntwort, rufBedienen, raumRufSelbsttest, halterVon, halterZeile, halterGesetz, hunksDerBasis, bereichAbbilden, hunksStossen, HALTER, halterSelbsttest, halterGitSelbsttest, HALTER_MUTANTEN, GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, wortTaub, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortFuerDoppel, wortFlut, koordKlasse, KOORD, istKoordinator, renteWort, wortOhr, wortErbe, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer, FALL, fallSchluessel, fallOffen, BRIEF_REISE, BRIEFE_ORT, briefSieben, briefeLegen, briefeProjizieren }; // prettier-ignore
+module.exports = { RAUM_RUF, wegReist, rufReist, blobKennung, hunksAus, hunksAnwenden, tauschAenderung, tauschZusammen, GERAETE, geraetAufloesen, wacheVon, rufPacken, rufSammeln, rufDatei, bildVon, bildVonSelbsttest, raumRuf, rufAntwort, rufBedienen, raumRufSelbsttest, halterVon, halterZeile, halterGesetz, hunksDerBasis, bereichAbbilden, hunksStossen, HALTER, halterSelbsttest, halterGitSelbsttest, HALTER_MUTANTEN, GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, wortTaub, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortFuerDoppel, wortFlut, koordKlasse, KOORD, istKoordinator, renteWort, wortOhr, wortErbe, wortZuLang, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer, FALL, fallSchluessel, fallOffen, BRIEF_REISE, BRIEFE_ORT, briefSieben, briefeLegen, briefeProjizieren }; // prettier-ignore
