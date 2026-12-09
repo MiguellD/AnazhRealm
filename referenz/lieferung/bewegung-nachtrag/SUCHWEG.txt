@@ -1,0 +1,7 @@
+bewegung-nachtrag — Suchweg 09.12.2026 (Zürich)
+Platten-Nummern aus referenz/anker/bewegung/INDEX.csv (origin/welt), Spalte wahrheit „Platte N“: 201 Nummern.
+Katalog: archive.org cu31924024580353 (Cornell), PDF 64 Seiten, SHA256 bc940779df417d34932c0d33e15d98764d3144a7839b3605161f3f5964239557. Textschicht unbrauchbar; jede Katalogseite als Bild (220 und 300 dpi) gelesen, Zahlenspalten als Streifen vergrössert.
+Scan enthält zwei Seiten doppelt (PDF 48 = 46, PDF 49 = 47).
+Notes 1–24: S. 16–17 (PDF 24–25).
+Gegenprobe: 574 = 42, 669 = 48, 672 = 56, 719 = 28, 732 = 63 wie in V-leben.tiere.bewegung-S1-muybridge-phasen; Platte 14 = 120 wie im Text S. 10.
+Smithsonian (WebFetch ok): NMAH zeigt mit Filter CC0 2,235 Muybridge-Treffer, darunter Gruppen „Eadweard Muybridge Cyanotypes“ 772 und „glass plate positive“ 557. Nicht geladen; Kandidat für Einzelbilder je Phase.

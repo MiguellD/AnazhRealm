@@ -1,0 +1,109 @@
+{
+ "title": "File:Tylicki 365 days may.jpg",
+ "api": {
+  "pageid": 7399272,
+  "ns": 6,
+  "title": "File:Tylicki 365 days may.jpg",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 2120668,
+    "width": 1816,
+    "height": 2159,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/2/21/Tylicki_365_days_may.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Tylicki_365_days_may.jpg",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/7399272",
+    "sha1": "5826455c8e044abcfa651014ee3bca372c3eec6e",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2009-07-27 08:48:41",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Tylicki 365 days may",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "GFDL|License migration redundant|Self-published work|A Horse-chestnut tree in Lund, Sweden, through a year",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "\"365 days\" 1979. Day 121 - 150. One photo a day of a Horse-chestnut tree.  Lund, Sweden.\nEach Panel consisting of 30 photographs size: 65 cm x 55 cm plus one panel of 5 photographs (last 5 days of 1979).",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "Day 121 - 150, 1979",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a href=\"//commons.wikimedia.org/wiki/User:Tylicki\" title=\"User:Tylicki\">Tylicki</a>",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "CC BY-SA 3.0",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Creative Commons Attribution-Share Alike 3.0",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "true",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "LicenseUrl": {
+      "value": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "commons-desc-page"
+     },
+     "Copyrighted": {
+      "value": "True",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "cc-by-sa-3.0",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "image/jpeg"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 1108283026,
+    "parentid": 1088081574,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "== {{int:filedesc}} ==\n{{Information\n|Description={{en|1=\"365 days\" 1979. Day 121 - 150. One photo a day of a Horse-chestnut tree.  Lund, Sweden.\nEach Panel consisting of 30 photographs size: 65 cm x 55 cm plus one panel of 5 photographs (last 5 days of 1979).}}\n|Source={{Own}}\n|Author=[[User:Tylicki|Tylicki]]\n|Date=Day 121 - 150, 1979\n|Permission=\n|other_versions= }}\n\n== {{int:license-header}} ==\n{{self|cc-by-sa-3.0|GFDL}}\n\n[[Category:A Horse-chestnut tree in Lund, Sweden, through a year|05]]"
+     }
+    }
+   }
+  ]
+ }
+}

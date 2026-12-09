@@ -1,0 +1,123 @@
+{
+ "title": "File:Sunset on Avenue Marie-José, Woluwe-Saint-Lambert (DSC 1895 - DSC 1926).webm",
+ "api": {
+  "pageid": 100936770,
+  "ns": 6,
+  "title": "File:Sunset on Avenue Marie-José, Woluwe-Saint-Lambert (DSC 1895 - DSC 1926).webm",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 99553026,
+    "width": 6063,
+    "height": 4039,
+    "duration": 5.125,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/7/76/Sunset_on_Avenue_Marie-Jos%C3%A9%2C_Woluwe-Saint-Lambert_%28DSC_1895_-_DSC_1926%29.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Sunset_on_Avenue_Marie-Jos%C3%A9,_Woluwe-Saint-Lambert_(DSC_1895_-_DSC_1926).webm",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/100936770",
+    "sha1": "73297f4f26d55c64f2d8eaa9277b4cd07bf6619b",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2021-03-04 00:38:25",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Sunset on Avenue Marie-José, Woluwe-Saint-Lambert (DSC 1895 - DSC 1926)",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "Self-published work|Sunsets of Belgium|Photographs by Trougnouf in 2021|Files with coordinates missing SDC location of creation (50° N, 4° E)|Time-lapse videos of sunsets|Houses in Woluwe-Saint-Lambert|Nature of Woluwe-Saint-Lambert|Apartment buildings in Woluwe-Saint-Lambert",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "GPSLatitude": {
+      "value": "50.845661",
+      "source": "commons-desc-page"
+     },
+     "GPSLongitude": {
+      "value": "4.411370",
+      "source": "commons-desc-page"
+     },
+     "GPSMapDatum": {
+      "value": "WGS-84",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "Sunset on Avenue Marie-José, Woluwe-Saint-Lambert. Timelapse of 32 photographs taken every 5 minutes during golden hour, civil twilight, nautical twilight, astronomical twilight, and at night. Assembled with slowmoVideo",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2021-03-03",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a href=\"//commons.wikimedia.org/wiki/User:Trougnouf\" title=\"User:Trougnouf\">Trougnouf</a>",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "CC BY 4.0",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Creative Commons Attribution 4.0",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "true",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "LicenseUrl": {
+      "value": "https://creativecommons.org/licenses/by/4.0",
+      "source": "commons-desc-page"
+     },
+     "Copyrighted": {
+      "value": "True",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "cc-by-4.0",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "video/webm"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 1099251688,
+    "parentid": 1090125654,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "=={{int:filedesc}}==\n{{Information\n|description={{en|1=Sunset on Avenue Marie-José, Woluwe-Saint-Lambert. Timelapse of 32 photographs taken every 5 minutes during golden hour, civil twilight, nautical twilight, astronomical twilight, and at night. Assembled with slowmoVideo}}\n|date=2021-03-03\n|source={{own}}\n|author=[[User:Trougnouf|Trougnouf]]\n|permission=\n|other versions=\n}}\n{{location|50.845660648689986|4.411370169275232}}\n\n=={{int:license-header}}==\n{{self|cc-by-4.0}}\n\n[[Category:Time-lapse videos of sunsets]]\n[[Category:Sunsets of Belgium]]\n[[Category:Houses in Woluwe-Saint-Lambert]]\n[[Category:Apartment buildings in Woluwe-Saint-Lambert]]\n[[Category:Nature of Woluwe-Saint-Lambert]]\n[[Category:Photographs by Trougnouf in 2021|2021:03:03]]"
+     }
+    }
+   }
+  ]
+ }
+}

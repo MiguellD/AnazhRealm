@@ -1,0 +1,109 @@
+{
+ "title": "File:Deutsche Eiche Jahreszeiten.jpg",
+ "api": {
+  "pageid": 107122179,
+  "ns": 6,
+  "title": "File:Deutsche Eiche Jahreszeiten.jpg",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 1242447,
+    "width": 1600,
+    "height": 1200,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/c/c7/Deutsche_Eiche_Jahreszeiten.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Deutsche_Eiche_Jahreszeiten.jpg",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/107122179",
+    "sha1": "ad61446bc20722873fe1558eaa8b37861185d6b6",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2021-06-30 15:27:03",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Deutsche Eiche Jahreszeiten",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "Quercus in Germany|Self-published work|Unidentified Quercus|Solitary Quercus robur|Nature of Velbert|Trees in all seasons",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "Eiche im Felderbachtal bei Velbert-Nierenhof im Wandel der Jahreszeiten.<br>\nDem digitalen Zeitalter mit seiner Forderung nach Kompatibilität entsprechend, beginnt die Reihenfolge der Jahreszeiten mit dem Winter: Januar.",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2021-06-27 13:27:30",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a href=\"//commons.wikimedia.org/wiki/User:J.hagel%C3%BCken\" title=\"User:J.hagelüken\">J.hagelüken</a>",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "CC BY-SA 4.0",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Creative Commons Attribution-Share Alike 4.0",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "true",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "LicenseUrl": {
+      "value": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "commons-desc-page"
+     },
+     "Copyrighted": {
+      "value": "True",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "cc-by-sa-4.0",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "image/jpeg"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 1202711940,
+    "parentid": 578709821,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "=={{int:filedesc}}==\n{{Information\n|description={{de|1=Eiche im Felderbachtal bei Velbert-Nierenhof im Wandel der Jahreszeiten.<br>\nDem digitalen Zeitalter mit seiner Forderung nach Kompatibilität entsprechend, beginnt die Reihenfolge der Jahreszeiten mit dem Winter: Januar.}}\n|date=2021-06-27 13:27:30\n|source={{own}}\n|author=[[User:J.hagelüken|J.hagelüken]]\n|permission=\n|other versions=\n}}\n\n=={{int:license-header}}==\n{{self|cc-by-sa-4.0}}\n\n[[Category:Unidentified Quercus]]\n[[Category:Quercus in Germany]]\n[[Category:Trees in all seasons]]\n[[Category:Solitary Quercus robur]]\n[[Category:Nature of Velbert]]"
+     }
+    }
+   }
+  ]
+ }
+}

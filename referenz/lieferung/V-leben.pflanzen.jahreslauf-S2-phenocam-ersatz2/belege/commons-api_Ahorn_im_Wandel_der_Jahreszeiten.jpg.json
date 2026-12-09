@@ -1,0 +1,105 @@
+{
+ "title": "File:Ahorn im Wandel der Jahreszeiten.jpg",
+ "api": {
+  "pageid": 11247779,
+  "ns": 6,
+  "title": "File:Ahorn im Wandel der Jahreszeiten.jpg",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 2435134,
+    "width": 6798,
+    "height": 1490,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/5/5f/Ahorn_im_Wandel_der_Jahreszeiten.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Ahorn_im_Wandel_der_Jahreszeiten.jpg",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/11247779",
+    "sha1": "fdc0cab2158e609f1605fa5c7647286ee74def94",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2012-01-21 14:43:08",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Ahorn im Wandel der Jahreszeiten",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "Self-published work|PD-self|Unidentified Acer|Trees in all seasons",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "Ahorn im Wandel der Jahreszeiten",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2010-08-22",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a href=\"//commons.wikimedia.org/wiki/User:Agnostizi\" title=\"User:Agnostizi\">Agnostizi</a>",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "Public domain",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Public domain",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "false",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Copyrighted": {
+      "value": "False",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "pd",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "image/jpeg"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 786554105,
+    "parentid": 650273899,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "== {{int:filedesc}} ==\n{{Information\n|Description={{de|1=Ahorn im Wandel der Jahreszeiten}}\n|Source={{own}}\n|Author=[[User:Agnostizi|Agnostizi]]\n|Date=2010-08-22\n|Permission=\n|other_versions=\n}}\n\n== {{int:license-header}} ==\n{{PD-self}}\n\n[[Category:Unidentified Acer]]\n[[Category:Trees in all seasons]]"
+     }
+    }
+   }
+  ]
+ }
+}

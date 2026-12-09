@@ -1,0 +1,115 @@
+{
+ "title": "File:Solstice Timelapse - Day and Night in the Midnight Sun.webm",
+ "api": {
+  "pageid": 37464906,
+  "ns": 6,
+  "title": "File:Solstice Timelapse - Day and Night in the Midnight Sun.webm",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 5251278,
+    "width": 542,
+    "height": 360,
+    "duration": 29.562,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/0/00/Solstice_Timelapse_-_Day_and_Night_in_the_Midnight_Sun.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Solstice_Timelapse_-_Day_and_Night_in_the_Midnight_Sun.webm",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/37464906",
+    "sha1": "a4e806584cee8eee6052315a5206fcc741d6fe8a",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2014-12-23 19:43:09",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Solstice Timelapse - Day and Night in the Midnight Sun",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "Videos from YouTube|Videos from Alaska|Time-lapse videos from the United States|Videos of 2012 from the United States|Videos of nature|Midnight sun in Alaska",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "This is a one-day timelapse, with one shot every 2 minutes, of a deck in Fairbanks Alaska during the summer solstice. It starts last night, about 6pm, and runs overnight and through morning to this afternoon.",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2012-06-21",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<bdi lang=\"en\" dir=\"ltr\"><a href=\"//commons.wikimedia.org/wiki/Commons:YouTube_files\" title=\"Commons:YouTube files\">YouTube</a>: <a rel=\"nofollow\" class=\"external text\" href=\"https://www.youtube.com/watch?v=ELOwR4WMD6w\"><bdi lang=\"\">https://www.youtube.com/watch?v=ELOwR4WMD6w</bdi></a> – View/save archived versions on <a rel=\"nofollow\" class=\"external text\" href=\"https://web.archive.org/web/*/https://www.youtube.com/watch?v=ELOwR4WMD6w\">archive.org</a></bdi>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "Orion Lawlor",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "CC BY 3.0",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Creative Commons Attribution 3.0",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "true",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Attribution": {
+      "value": "Orion Lawlor",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "LicenseUrl": {
+      "value": "https://creativecommons.org/licenses/by/3.0",
+      "source": "commons-desc-page"
+     },
+     "Copyrighted": {
+      "value": "True",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "cc-by-3.0",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "video/webm"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 1202080862,
+    "parentid": 1035751637,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "=={{int:filedesc}}==\n{{Information\n|description={{en|1=This is a one-day timelapse, with one shot every 2 minutes, of a deck in Fairbanks Alaska during the summer solstice. It starts last night, about 6pm, and runs overnight and through morning to this afternoon.}}\n|date=2012-06-21\n|source={{From YouTube|1=ELOwR4WMD6w|2=https://www.youtube.com/watch?v=ELOwR4WMD6w}}\n|author=Orion Lawlor\n|permission=\n|other versions=\n}}\n\n=={{int:license-header}}==\n {{YouTube|Orion Lawlor}}\n\n[[Category:Videos of nature]]\n[[Category:Midnight sun in Alaska]]\n[[Category:Videos from Alaska]]\n[[Category:Time-lapse videos from the United States]]\n[[Category:Videos of 2012 from the United States]]"
+     }
+    }
+   }
+  ]
+ }
+}

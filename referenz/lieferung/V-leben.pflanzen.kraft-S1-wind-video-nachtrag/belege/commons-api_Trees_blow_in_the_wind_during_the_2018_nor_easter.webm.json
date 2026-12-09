@@ -1,0 +1,110 @@
+{
+ "title": "File:Trees blow in the wind during the 2018 nor easter.webm",
+ "api": {
+  "pageid": 67090364,
+  "ns": 6,
+  "title": "File:Trees blow in the wind during the 2018 nor easter.webm",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 31398645,
+    "width": 1920,
+    "height": 1080,
+    "duration": 31.5,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/d/df/Trees_blow_in_the_wind_during_the_2018_nor_easter.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Trees_blow_in_the_wind_during_the_2018_nor_easter.webm",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/67090364",
+    "sha1": "7eca0ba24cfeb0ede5a4d848ed99160edf4aa7b1",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2018-06-12 22:11:31",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Trees blow in the wind during the 2018 nor easter",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "Fort Hunt, Virginia|Self-published work|March 1–3, 2018 nor'easter in Fairfax County, Virginia",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "Trees blow in the wind during the March 2018 nor easter",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2018-03-02",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a href=\"//commons.wikimedia.org/wiki/User:Ser_Amantio_di_Nicolao\" title=\"User:Ser Amantio di Nicolao\">Ser Amantio di Nicolao</a>",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "CC BY-SA 4.0",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Creative Commons Attribution-Share Alike 4.0",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "true",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "LicenseUrl": {
+      "value": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "commons-desc-page"
+     },
+     "Copyrighted": {
+      "value": "True",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "cc-by-sa-4.0",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "video/webm"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 498367676,
+    "parentid": 306119723,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "=={{int:filedesc}}==\n{{Information\n|description={{en|1=Trees blow in the wind during the March 2018 nor easter}}\n|date=2018-03-02\n|source={{own}}\n|author=[[User:Ser Amantio di Nicolao|Ser Amantio di Nicolao]]\n|permission=\n|other versions=\n}}\n\n=={{int:license-header}}==\n{{self|cc-by-sa-4.0}}\n\n[[Category:March 1–3, 2018 nor'easter in Fairfax County, Virginia]]\n[[Category:Fort Hunt, Virginia]]"
+     }
+    }
+   }
+  ]
+ }
+}

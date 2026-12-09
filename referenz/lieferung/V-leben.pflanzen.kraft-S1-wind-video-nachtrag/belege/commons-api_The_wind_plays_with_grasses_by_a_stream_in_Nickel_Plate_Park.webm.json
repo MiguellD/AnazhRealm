@@ -1,0 +1,110 @@
+{
+ "title": "File:The wind plays with grasses by a stream in Nickel Plate Park.webm",
+ "api": {
+  "pageid": 61344054,
+  "ns": 6,
+  "title": "File:The wind plays with grasses by a stream in Nickel Plate Park.webm",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 41163541,
+    "width": 1280,
+    "height": 720,
+    "duration": 20.027,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/c/c9/The_wind_plays_with_grasses_by_a_stream_in_Nickel_Plate_Park.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:The_wind_plays_with_grasses_by_a_stream_in_Nickel_Plate_Park.webm",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/61344054",
+    "sha1": "4aa9b0c9883e266800d316af1c67155df1bbf09c",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2017-07-28 08:40:35",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "The wind plays with grasses by a stream in Nickel Plate Park",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "CC-Zero|Nickel Plate Provincial Park|Self-published work|Nickel Plate Lake|Videos from the Okanagan",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "The wind plays with grasses by a stream in Nickel Plate Provincial Park, British Columbia, Canada.",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2017-07-27",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a href=\"//commons.wikimedia.org/wiki/User:Extemporalist\" title=\"User:Extemporalist\">Extemporalist</a>",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "CC0",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Creative Commons Zero, Public Domain Dedication",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "false",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "LicenseUrl": {
+      "value": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "source": "commons-desc-page"
+     },
+     "Copyrighted": {
+      "value": "True",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "cc0",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "video/webm"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 473585537,
+    "parentid": 269815883,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "=={{int:filedesc}}==\n{{Information\n|description={{en|1=The wind plays with grasses by a stream in Nickel Plate Provincial Park, British Columbia, Canada.}}\n|date=2017-07-27\n|source={{own}}\n|author=[[User:Extemporalist|Extemporalist]]\n|permission=\n|other versions=\n}}\n\n=={{int:license-header}}==\n{{self|cc-zero}}\n\n[[Category:Videos from the Okanagan]]\n[[Category:Nickel Plate Lake]]\n[[Category:Nickel Plate Provincial Park]]"
+     }
+    }
+   }
+  ]
+ }
+}

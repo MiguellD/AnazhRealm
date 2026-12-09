@@ -1,0 +1,6 @@
+V-leben.pflanzen.jahreslauf-S2-phenocam-ersatz2 — Suchweg 09.12.2026 (Zürich), Ersatz für die zurückgezogenen PhenoCam-Ordner (Lizenz nur nichtkommerziell)
+Commons-API: „filetype:video time-lapse one year seasons“, „timelapse year tree“, „seasons timelapse“, „filetype:bitmap same tree four seasons“; Kategorien „Trees in all seasons“ und „A Horse-chestnut tree in Lund, Sweden, through a year“ (16 Dateien, alle CC BY-SA 3.0).
+Übernommen: Tylicki „365 days“ (13 Tafeln, ein Foto je Tag 1979), NPS Mount Rainier Webcam (Public domain), Ginkgo Schönbrunn (CC BY-SA 3.0), Eiche Velbert (CC BY-SA 4.0), Ahorn (Public domain).
+Vorgemerkt: „One Year. One Tree. One Drone.webm“ (CC BY 3.0, 110 MB, Drohne, „The composition is far from perfect“), „365 days tree.ogv“ (CC BY-SA 3.0, 200 px), „Four Poplars in four seasons.JPG“ (Public domain, 821 px).
+Openverse (license=cc0,by,by-sa,pdm): „same tree four seasons“ 17 Treffer, davon passend nur der Ginkgo (Commons); „tree through the seasons“ 240 Treffer, die ersten 8 ohne Bezug.
+iNaturalist API (photo_license=cc0,cc-by,cc-by-sa, Phänologie-Feld „Flowering“): 1,665,831 Beobachtungen blühender Pflanzen, aber jede an einem Tag; Rosskastanie in Schweden mit Feld: 0. Für „derselbe Ort über ein Jahr“ nicht geeignet.

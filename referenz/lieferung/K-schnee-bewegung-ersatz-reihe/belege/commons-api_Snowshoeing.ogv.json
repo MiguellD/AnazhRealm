@@ -1,0 +1,110 @@
+{
+ "title": "File:Snowshoeing.ogv",
+ "api": {
+  "pageid": 14033028,
+  "ns": 6,
+  "title": "File:Snowshoeing.ogv",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 2657636,
+    "width": 640,
+    "height": 480,
+    "duration": 19.9,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/8/8c/Snowshoeing.ogv?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Snowshoeing.ogv",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/14033028",
+    "sha1": "992a931056def29d2006e83f97bc01aee4fd7ce1",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2011-02-27 14:03:09",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Snowshoeing",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "Snowshoes|Self-published work|Media of the day|Videos from Finland|Ogv videos|Video display resolution 640 x 480|Videos of 2011|Videos of human-powered transport",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "A video demonstrating <a href=\"//commons.wikimedia.org/wiki/Snowshoe\" title=\"Snowshoe\">snowshoeing</a>, walking on snow using snowshoes.",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2011-04-26",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "Uploaded by <a href=\"//commons.wikimedia.org/wiki/User:Uusijani\" title=\"User:Uusijani\">Uusijani</a> with permission from author (a friend of mine who wishes to remain anonymous).",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "CC BY 3.0",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Creative Commons Attribution 3.0",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "true",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "LicenseUrl": {
+      "value": "https://creativecommons.org/licenses/by/3.0",
+      "source": "commons-desc-page"
+     },
+     "Copyrighted": {
+      "value": "True",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "cc-by-3.0",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "application/ogg"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 505557675,
+    "parentid": 482228835,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "== {{int:filedesc}} ==\n{{Information\n|Description    ={{mld\n|en=A video demonstrating [[snowshoe]]ing, walking on snow using snowshoes.\n|fi=Lumikenkäilyä eli [[:wikipedia:fi:Lumikenkä|lumikengät]] jalassa lumessa kävelemistä havainnollistava video.\n|fr=Démonstration de marche avec des [[:w:fr:Raquette à neige|raquettes à neige]].\n}}\n|Source         ={{own}}\n|Author         =Uploaded by [[User:Uusijani|Uusijani]] with permission from author (a friend of mine who wishes to remain anonymous).\n|Date           =2011-04-26\n|Permission     =\n|other_versions =\n}}\n\n== {{int:license-header}} ==\n{{own}}\n{{self|cc-by-3.0}}\n\n\n{{Media of the day|year=2011|month=09|day=21}}\n\n[[Category:Videos of human-powered transport]]\n[[Category:Videos of 2011]]\n[[Category:Ogv videos]]\n[[Category:Video display resolution 640 x 480]]\n[[Category:Videos from Finland]]\n[[Category:Snowshoes]]"
+     }
+    }
+   }
+  ]
+ }
+}

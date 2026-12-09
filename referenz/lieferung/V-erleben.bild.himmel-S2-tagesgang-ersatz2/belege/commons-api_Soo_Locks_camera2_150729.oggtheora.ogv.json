@@ -1,0 +1,106 @@
+{
+ "title": "File:Soo Locks camera2 150729.oggtheora.ogv",
+ "api": {
+  "pageid": 48211209,
+  "ns": 6,
+  "title": "File:Soo Locks camera2 150729.oggtheora.ogv",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 738059,
+    "width": 584,
+    "height": 480,
+    "duration": 28.8,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/5/59/Soo_Locks_camera2_150729.oggtheora.ogv?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Soo_Locks_camera2_150729.oggtheora.ogv",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/48211209",
+    "sha1": "f664ad59e424677e76f3a51abad4fba27f90d692",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2016-04-16 04:27:27",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Soo Locks camera2 150729.oggtheora",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "Soo Locks|PD US Army USACE|Time-lapse videos from the United States",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "Time lapse assembly of images captured over the course of a day at the Soo Locks, looking towards the International Bridge. Converted from the mp4 file by the uploader.",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2015-07-29",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "US Army Corps of Engineers, <a rel=\"nofollow\" class=\"external free\" href=\"https://webcam.erdc.dren.mil/soo/vid2/\">https://webcam.erdc.dren.mil/soo/vid2/</a>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<p>USACE Cold Regions Research and Engineering Laboratory\n72 Lyme Road, Hanover, New Hampshire, 03755 USA\nCRREL Public Affairs Office: info@crrel.usace.army.mil or 603-646-4386\n</p>\nPagemaster : webcam@crrel.usace.army.mil or 603-646-4186",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "Public domain",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Public domain",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "false",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Copyrighted": {
+      "value": "False",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "pd",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "application/ogg"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 911953826,
+    "parentid": 479207252,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "=={{int:filedesc}}==\n{{Information\n|description={{en|1=Time lapse assembly of images captured over the course of a day at the Soo Locks, looking towards the International Bridge. Converted from the mp4 file by the uploader.}}\n|date=2015-07-29\n|source=US Army Corps of Engineers, https://webcam.erdc.dren.mil/soo/vid2/\n|author=USACE Cold Regions Research and Engineering Laboratory\n72 Lyme Road, Hanover, New Hampshire, 03755 USA\nCRREL Public Affairs Office: info@crrel.usace.army.mil or 603-646-4386\nPagemaster : webcam@crrel.usace.army.mil or 603-646-4186\n\n|permission=\n|other versions=\n}}\n\n=={{int:license-header}}==\n{{PD-USGov-Military-Army-USACE}}\n\n[[Category:Soo Locks]]\n[[Category:Time-lapse videos from the United States]]"
+     }
+    }
+   }
+  ]
+ }
+}
