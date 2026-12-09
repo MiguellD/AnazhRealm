@@ -9714,6 +9714,98 @@
         if (Math.abs(0.3 - augeStufe(T, 0.3, 0.02, 0, 0.5, 14, 0.85, false)) > 0.001) v.push("der Rest der Stufe ist nach 0,5 s nicht fort");
         return v;
     }
+    // DER STEHENDE FUSS GLEITET NIE (spieler1, B3 der Schlange — GLIED Mensch/Bewegung, Sprosse erleben.spieler.praesenz#1): ein Fuß
+    // im Kontakt ist ein ORT der Welt — er setzt auf und steht, bis er abhebt; der Leib verschiebt sich über ihn nur durch den Schritt,
+    // nie trägt die Kapsel ihn mit (am Hang hob sie den stehenden Fuß um v · tan θ je Sekunde: 1,4 m/s am 30°-Hang 0,81 m/s). Band:
+    // OmniMoGen 2025 / NVIDIA Kimodo 2025 (der Fuß im Kontakt, Sohle ≤ 0,05 m, gleitet ab 0,075 m/s waagrecht) · Clavet GDC 2016
+    // (Motion Matching, For Honor: Fuß-Gleiten ≤ 1 cm je Schritt) → Schwelle 0,01 m je Stand.
+    var FUSS_GLEITEN = Object.freeze({ schwelleM: 0.01 });
+    // DAS GEDÄCHTNIS EINES STANDS: `G` je Fuß ({} beim ersten Ruf), `kontakt` trägt er gerade, x/y/z der Knöchel im Bild (m). Setzt er
+    // auf, merkt G den Ort; im Stand nennt die Funktion den Weg seit dem Aufsetzen (m, räumlich) und hält das Größte des Stands
+    // (`G.max`); hebt er ab, steht `G.letzt` (das Gleiten des letzten Schritts) und `G.schritte` zählt. → m oder NaN (schwingt)
+    function fussGleiten(G, kontakt, x, y, z) {
+        if (!kontakt || !Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) {
+            if (G.an) [G.an, G.letzt, G.schritte] = [false, G.max, (G.schritte || 0) + 1];
+            return NaN;
+        }
+        if (!G.an) {
+            [G.an, G.x, G.y, G.z, G.max] = [true, x, y, z, 0];
+            return 0;
+        }
+        var m = Math.hypot(x - G.x, y - G.y, z - G.z);
+        if (m > G.max) G.max = m;
+        return m;
+    }
+    // DER NERV „FUSS GLEITET“ (die Ratsche der Zelle): `m` der Weg des stehenden Fußes seit dem Aufsetzen (fussGleiten) → null (still,
+    // auch ohne Zahl: der Fuß schwingt) oder { m, schwelle }
+    function fussGleitet(m, F) {
+        F = F || FUSS_GLEITEN;
+        return Number.isFinite(m) && m > F.schwelleM ? { m: m, schwelle: F.schwelleM } : null;
+    }
+    // DIE SENKE DES BECKENS ÜBER ZWEI STEHENDEN FÜSSEN (Welt `_gaitApplyFussIK`, Körper-Studio `playFussAmBoden` — EIN Gesetz): `dyL`/`dyR`
+    // der Boden unter jedem Fuß gegen die Sohle der Kapsel (m, + höher), `reich` das Bein (l1 + l2, m). Das Becken sinkt nur (heben
+    // tut die Kapsel) um 0,9 des tieferen Fußes, höchstens 0,3 Bein — so reicht das Bein am Hang den tieferen Boden. → m (≤ 0)
+    function leibBeckenSenke(dyL, dyR, reich) {
+        var d = Math.min(Math.max(-0.7, Math.min(0.7, dyL)), Math.max(-0.7, Math.min(0.7, dyR)), 0) * 0.9;
+        return d < -0.3 * reich ? -0.3 * reich : d;
+    }
+    // DER BEDARF EINES STEHENDEN FUSSES AN R (Welt `_gaitLockBedarf`, Körper-Studio `playFussAmBoden`): `vor` sein Ort vor der Hüfte, `unten`
+    // die Hüfte über seiner Sohle (m, im lotrechten Maß der Kette), `R` die Reichweite (tetrapoda `gangReich`) — wie weit das Becken
+    // sinken muss, damit die Kette ihn reicht. → m (0: er liegt in R) oder Infinity (vorn/hinten jenseits von R, kein Senken hilft)
+    function leibBeckenBedarf(vor, unten, R) {
+        if (!Number.isFinite(unten) || !(Math.abs(vor) < R)) return Infinity;
+        return Math.max(0, unten - Math.sqrt(R * R - vor * vor));
+    }
+    // DIE ROLLE DES STEHENDEN FUSSES IN DER EBENE SEINER SOHLE (Welt `_gaitRollung`, Körper-Studio `playFussAmBoden` — EIN Gesetz, leib.K2 ·
+    // nerv-schwung): `F` der Fuß des Gesetzes (tetrapoda `gangFuss`: roll, rollDx, heb im Gelenk-Maß), `ue` der Überstand der Spitze über die
+    // vorderste tragende Stelle (Gelenk-Maß; 0 auf stetigem Boden), `kipp` die Neigung der Sohle (rad), `wpl` m je Gelenk-Einheit. Der
+    // Knöchel des rollenden Fußes steigt und rückt vor längs der Geraden, auf der die Sohle ruht — Ferse beim Aufsetzen, Ballen beim
+    // Abheben; ohne die Rolle griffe der Lock den flachen Knöchel jenseits von R und risse an beiden Enden des Stands. → [vor, hinauf] m
+    function leibFussRolle(F, ue, kipp, wpl) {
+        if (!(F && F.roll)) return [0, 0];
+        var u = F.roll > 0 && Number.isFinite(ue) ? ue : 0;
+        var dx = F.rollDx - u * (1 - Math.cos(F.roll)),
+            dy = F.heb - u * Math.sin(F.roll),
+            c = Math.cos(kipp || 0),
+            s = Math.sin(kipp || 0);
+        return [(dx * c - dy * s) * wpl, (dy * c + dx * s) * wpl];
+    }
+    // DER STAND AM HANG LIEGT BERGAUF (spieler1, die Wurzel des Gleitens): am Hang liegen die Orte des stehenden Fußes auf der Geraden
+    // des Hangs, nicht auf der Waagrechten — die Kette (R) reicht sie in einer Sehne, deren Mitte um h · sin θ · cos θ bergauf vor der
+    // Hüfte liegt (der Fußpunkt des Lots von der Hüfte auf die Gerade; h die Hüfte über dem Boden, θ die Steigung längs der Fahrt, +
+    // bergauf). Der Fußweg des Gesetzes lag mittig unter der Hüfte: am 30°-Hang (h 0,75 m) 0,32 m zu weit hinten — der Lock riss nach
+    // der Hälfte des Stands, und der Fuß glitt mit dem Leib hinauf. McIntosh et al. 2006 (J Biomech 39, „Gait dynamics on an inclined
+    // walkway“): die Hüfte beugt beim Aufsetzen mehr, je steiler bergauf (−10° … +10°), bergab weniger. → m (vor der Hüfte, + bergauf)
+    function leibHangVor(hoeheM, hangRad) {
+        var t = Number.isFinite(hangRad) ? Math.max(-0.6, Math.min(0.6, hangRad)) : 0;
+        return Number.isFinite(hoeheM) && hoeheM > 0 ? hoeheM * Math.sin(t) * Math.cos(t) : 0;
+    }
+    // DER SELBSTTEST: der Fuß, den die Kapsel am 30°-Hang drei Bilder lang mitnimmt (1,4 m/s), feuert; der stehende Fuß an seinem Ort
+    // schweigt, der schwingende schweigt, das Abheben schließt den Schritt mit seinem Gleiten; das Becken sinkt um 0,9 des tieferen
+    // Fußes, nie mehr als 0,3 Bein, und nie für einen höheren. → [] oder die Verstöße
+    function fussGleitenSelbsttest() {
+        var v = [],
+            G = {},
+            dt = 1 / 60,
+            tan30 = Math.tan(Math.PI / 6),
+            U = null;
+        for (var f = 0; f <= 3; f++) U = fussGleitet(fussGleiten(G, true, 0.1, 0.09 + 1.4 * f * dt * tan30, 1.4 * f * dt)) || U;
+        if (!U) v.push("der Nerv schweigt beim Fuß, den die Kapsel am Hang mitnimmt");
+        fussGleiten(G, false, 0, 0, 0);
+        if (!(G.letzt > 0.05) || G.schritte !== 1) v.push("das Abheben schließt den Schritt nicht mit seinem Gleiten");
+        var H = {},
+            still = true;
+        for (var g = 0; g < 30; g++) if (fussGleitet(fussGleiten(H, true, 0.1, 0.09, 0.4 + (g % 2) * 0.004))) still = false;
+        if (!still) v.push("der Nerv feuert beim stehenden Fuß an seinem Ort");
+        if (fussGleitet(fussGleiten({}, false, 0.1, 0.5, 0.9))) v.push("der Nerv feuert beim schwingenden Fuß");
+        if (Math.abs(leibBeckenSenke(-0.2, 0.1, 0.9) + 0.18) > 1e-9) v.push("das Becken sinkt nicht um 0,9 des tieferen Fußes");
+        if (Math.abs(leibBeckenSenke(-0.6, -0.5, 0.9) + 0.27) > 1e-9) v.push("das Becken sinkt tiefer als 0,3 Bein");
+        if (leibBeckenSenke(0.2, 0.1, 0.9) !== 0) v.push("das Becken sinkt für einen höheren Fuß");
+        if (Math.abs(leibBeckenBedarf(0.3, 0.9, 0.85) - (0.9 - Math.sqrt(0.85 * 0.85 - 0.09))) > 1e-12) v.push("der Bedarf an R ist nicht unten − √(R² − vor²)");
+        if (Math.abs(leibHangVor(0.75, Math.PI / 6) - 0.75 * Math.sin(Math.PI / 6) * Math.cos(Math.PI / 6)) > 1e-12 || leibHangVor(0.75, 0) !== 0 || !(leibHangVor(0.75, -0.3) < 0)) v.push("der Stand am Hang liegt nicht um h · sin θ · cos θ bergauf");
+        if (leibBeckenBedarf(0.1, 0.5, 0.85) !== 0 || leibBeckenBedarf(0.9, 0.5, 0.85) !== Infinity) v.push("der Bedarf an R irrt in R oder jenseits");
+        return v;
+    }
     // DIE LEIB-ANTWORT IM SELBEN TAKT (praesenz3, Sprosse erleben.spieler.praesenz#1: Taste → erstes Bild mit Leib ≤ 50 ms). Band:
     // Claypool & Claypool 2006 („On Latency and Player Actions in Online Games“): der Avatar in der eigenen Sicht ist die
     // empfindlichste Klasse, Eingabe ≤ 50 ms — ein fester Sim-Schritt (1/60 s = 16,7 ms) ist ein Drittel davon, die Taste darf auf
@@ -14373,6 +14465,9 @@
             // das Becken trägt den gebauten Fuß (Zs), sonst den der Zeile
             var tief = L12 - Rtd + TC.gangBecken(walkPhase, Sl, tast, Rtd, gait.omega, Zs || Zf, MM.wpl, R);
             r._gangSenke = tief;
+            // AM HANG liegt der Fußweg bergauf vor der Hüfte (spieler1, `leibHangVor`: `gait.hangRad` die Steigung längs der Fahrt, +
+            // bergauf; ohne sie 0 — der Bewohner und die Ebene byte-alt), im längs Maß der Kette
+            var vh = gait.hangRad ? leibHangVor((L12 - tief) * MM.wpl, gait.hangRad) / MM.wz : 0;
             var auf = 2 * Math.PI * (1 - tast);
             var uu = function (p) {
                 return ((p % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
@@ -14388,16 +14483,16 @@
                 swPh = 2 * Math.PI * (1 - tast);
             var unten = function (F, h, ph) {
                 var u = uu(ph),
-                    y = Math.min(L12 - tief - h, Math.sqrt(Math.max(0, R * R - F.dz * F.dz)));
+                    y = Math.min(L12 - tief - h, Math.sqrt(Math.max(0, R * R - (F.dz + vh) * (F.dz + vh))));
                 if (u < swPh && SW.knie > 0) {
                     var k = SW.knie * Math.sin(Math.PI * Math.pow(u / swPh, gam)),
                         d2 = MM.l1 * MM.l1 + MM.l2 * MM.l2 + 2 * MM.l1 * MM.l2 * Math.cos(k);
-                    y = Math.min(y, Math.sqrt(Math.max(0, d2 - F.dz * F.dz)));
+                    y = Math.min(y, Math.sqrt(Math.max(0, d2 - (F.dz + vh) * (F.dz + vh))));
                 }
                 return y;
             };
-            var ikL = root.__koerperCore.leibZweiKnochen(MM.l1, MM.l2, FL.dz, unten(FL, FL.hub * hubL + FL.heb, walkPhase));
-            var ikR = root.__koerperCore.leibZweiKnochen(MM.l1, MM.l2, FR.dz, unten(FR, FR.hub * hubL + FR.heb, walkPhase + Math.PI));
+            var ikL = root.__koerperCore.leibZweiKnochen(MM.l1, MM.l2, FL.dz + vh, unten(FL, FL.hub * hubL + FL.heb, walkPhase));
+            var ikR = root.__koerperCore.leibZweiKnochen(MM.l1, MM.l2, FR.dz + vh, unten(FR, FR.hub * hubL + FR.heb, walkPhase + Math.PI));
             add(r.legL.hip, "x", ikL.hip * w);
             add(r.legL.knee, "x", ikL.knee * w);
             add(r.legL.ankle, "x", (FL.roll - ikL.hip - ikL.knee) * w);
@@ -17642,6 +17737,16 @@
         kameraImFels: kameraImFels,
         augeStufe: augeStufe,
         leibAmBodenSelbsttest: leibAmBodenSelbsttest,
+        // spieler1 — DER STEHENDE FUSS GLEITET NIE: das Gedächtnis des Stands, der Nerv, die Senke des Beckens (Leser: koerper-leib
+        // _gaitApplyFussIK · _gaitLegIK, Körper-Studio playFussAmBoden · Spur)
+        FUSS_GLEITEN: FUSS_GLEITEN,
+        fussGleiten: fussGleiten,
+        fussGleitet: fussGleitet,
+        leibBeckenSenke: leibBeckenSenke,
+        leibBeckenBedarf: leibBeckenBedarf,
+        leibHangVor: leibHangVor,
+        leibFussRolle: leibFussRolle,
+        fussGleitenSelbsttest: fussGleitenSelbsttest,
         // praesenz3 — DIE LEIB-ANTWORT IM SELBEN TAKT: der freie Schritt nimmt die Tafel neu, der Nerv der wartenden Taste (Leser:
         // _loopFixedStep, Körper-Studio)
         LEIB_ANTWORT: LEIB_ANTWORT,

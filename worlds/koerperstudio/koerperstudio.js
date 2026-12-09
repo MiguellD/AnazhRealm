@@ -296,7 +296,7 @@ function mundLidBlatt(){var el=document.getElementById('mundLidIst');if(!el)retu
 // der Takt der Bühne (`takt` des Studios, nach ihrer Kugel) — true hält ihr Bild wach: der Leib lebt in jedem Bild
 function laborTakt(dtB){var dt=1/60;laborT+=dtB;var t=laborT;if(!character)return true;
 // DAS SPIEL FÜHRT ALLEIN (Labor = Welt): der Schritt des EINEN Gesetzes, die Pose der Welt, die Kamera — das PD-Rig des Studios ruht
-if(play.on){playTakt(dt);stufeSchalten();tuchTakt(dt);return true;}
+if(play.on){if(play.steht)return true;playTakt(dt);stufeSchalten();tuchTakt(dt);return true;}
 emo.update(dt,t);var bm=emo.getBeh(t);var e=emo.cur;
 var targetY=bm.jumpY||0;var dy=targetY-bodyPhys.y;bodyPhys.vy+=dy*300*dt;bodyPhys.vy-=25*dt;bodyPhys.vy*=0.88;bodyPhys.y+=bodyPhys.vy*dt;if(bodyPhys.y<0){bodyPhys.y=0;if(bodyPhys.vy<0)bodyPhys.vy*=-0.15;}
 // V18.491.141 KPMUL_VIS.lab=pd-gain
@@ -419,6 +419,8 @@ var PARK_PLAN = [
   { id: 'balkenwippe', x: 0.5, z: 18.0, gier: 0 },
 ];
 var parkTeile = [], parkAngebote = [], parkSchwenk = [], parkGroup = new THREE.Group();
+// der Hang: Neigung rx um x (−30°: steigt nach +z), Dicke 2 m, die Deckfläche y = 0 bei z 1,5 und 5,20 m bei z 10,5 (tan 30° · 9 m)
+var HANG = (function () { var a = -Math.PI / 6, h1 = 1, zm = 6, s = Math.sin(a), c = Math.cos(a); return { rx: a, h: [1.5, h1, 5.8], c: [-14, -(h1 + 4.5 * s) / c, zm], x: -14, z0: 1.5, z1: 10.5 }; })();
 parkGroup.visible = false; parkGroup.scale.setScalar(1 / M_E); labor.add(parkGroup);
 // ein Punkt bzw. eine Richtung des Werks in den Welt-Rahmen (die Lage des Plans: Gier um y wie THREE rotation.y, die Höhe y)
 function _parkPunkt(P, q) { var c = Math.cos(P.gier), s = Math.sin(P.gier); return [P.x + q[0] * c + q[2] * s, (P.y || 0) + q[1], P.z - q[0] * s + q[2] * c]; }
@@ -444,6 +446,12 @@ function buildPark() {
     parkGroup.add(g);
     parkSubstanz(P);
   });
+  // DER HANG (spieler1, B3 der Schlange): eine Rampe aus Rindenmulch, 30° (die steilste Neigung, die der Gang der Welt noch geht, bevor
+  // `hang.maxSlopeY` rutscht), 9 m waagrecht von z 1,5 nach 10,5 bei x −14 — ein geneigtes Tritt-Teil wie die Bahn der Rutsche: die
+  // Kapsel steht auf ihrer Ebene (`_boxOben`), der Fuß auf dem Boden unter ihm (`playFussAmBoden`)
+  var H = HANG, hm = new THREE.Mesh(new THREE.BoxGeometry(2 * H.h[0], 2 * H.h[1], 2 * H.h[2]), new THREE.MeshStandardMaterial({ color: 0x6b5843, roughness: 0.97, metalness: 0 }));
+  hm.position.set(H.c[0], H.c[1], H.c[2]); hm.rotation.x = H.rx; hm.castShadow = true; hm.receiveShadow = true; parkGroup.add(hm);
+  parkTeile.push({ c: H.c.slice(), h: H.h.slice(), gier: 0, rx: H.rx, tritt: true, werk: 'hang' });
   parkSchwenk.forEach(function (S) { S.ang = parkAngebote.find(function (a) { return a.werk === S.plan.id && a.teil === S.info.teil; }) || null; if (!S.ang) throw new Error('Labor: das schwingende Teil ' + S.info.teil + ' von ' + S.plan.id + ' hat kein Angebot'); });
 }
 // ein Welt-Punkt in den Rahmen der Box (Gier um y, dann Neigung rx um x)
@@ -513,6 +521,10 @@ function spurWerteLeib() {
   w = S.w; w.lage[0] = play.p[0]; w.lage[1] = play.p[1]; w.lage[2] = play.p[2];
   w.v = Math.hypot(play.L.playerVel.x(), play.L.playerVel.z());
   for (i = 0; i < S.glieder.length; i++) { var a = w[S.glieder[i][0]]; S.v.setFromMatrixPosition(S.glieder[i][1].matrixWorld); a[0] = S.v.x; a[1] = S.v.y; a[2] = S.v.z; }
+  // die Hüfte ist die Mitte der Hüft-Gelenke (das Becken), nicht die Wurzel des Rigs auf Fußhöhe (spur2 FUND d917ba9c8c, spieler1)
+  if (w.hufteL && w.hufteR) for (i = 0; i < 3; i++) w.hips[i] = (w.hufteL[i] + w.hufteR[i]) / 2;
+  // das Gleiten des stehenden Fußes seit seinem Aufsetzen (cm, koerper `fussGleiten`; 0 im Schwung) — der Nerv „FUSS GLEITET“ über 1 cm
+  w.gleitenL = 100 * gleiten.letzt.L; w.gleitenR = 100 * gleiten.letzt.R;
   var g = play.gait, St = g.w > 0.05 ? g.S : 0, ph = play.halter.walkPhase || 0;
   // ein Fuß stützt nur am Boden im Gang (wie `playPose`: ohne Verb oder balancierend, nicht in der Luft) — auf Schaukel, Wand, Reck trägt kein Fuß
   var amBoden = (!play.L.leibVerb || play.L.leibVerb.verb === 'balancieren') && !play.L.isInAir;
@@ -553,6 +565,7 @@ function resetRun() {
   if (STUDIO.spur) STUDIO.spur.schnitt();
   play.L = KC.leibZustand(); play.p = [0, 0, 0]; play.t = 0; play.yaw = 0; play.leben = { stamina: 100 }; play.halter = { walkPhase: 0 };
   play.L.lastGroundedTime = 0; play.amBoden = true;
+  play.steht = false; FUSS.L.on = FUSS.R.on = false; gleiten.L = {}; gleiten.R = {}; gleiten.letzt.L = gleiten.letzt.R = 0;
   parkAngebote.forEach(function (a) { a.zustand = {}; });
   play.camX = 0; play.camY = 5; play.camZ = -9;
 }
@@ -673,6 +686,10 @@ function playPose(dt) {
   var gs = _TC.gangSchritt(tempo, play.M.L, play.Z);
   var gait = KC.leibGangTakt(_TC, play.halter, gs, tempo, dt, 1, Math.max(1, play.werte.speed), play.M.L);
   play.gs = gs; play.gait = gait; // was die Matrix-Tafel vom Gang liest
+  // die Steigung längs der Fahrt (+ bergauf, rad): der Boden 0,3 m vor und hinter der Kapsel — der Fußweg liegt bergauf vor der Hüfte
+  // (koerper `leibHangVor` in `leibRigPose`; die Welt liest sie aus den Proben der Füße, `ik.hang`); `alt` zeigt den Gang ohne sie
+  var hs = Math.sin(play.faceYaw) * 0.3, hc = Math.cos(play.faceYaw) * 0.3, hv = _bodenUnter(play.p[0] + hs, play.p[2] + hc), hh = _bodenUnter(play.p[0] - hs, play.p[2] - hc);
+  gait.hangRad = play.fussRegel !== 'alt' && amGang && !L.isInAir && isFinite(hv) && isFinite(hh) ? Math.atan2(hv - hh, 0.6) : 0;
   KC.leibRigPose(r, play.t, play.halter.walkPhase, tempo > 0.05, gait, KC.MOTION.idle, KC.MOTION.idle, play.M, play.Z, _TC);
   KC.leibStossPose(r, L, play.faceYaw, play.M); // der Ausfallschritt (physik.K5), wie die Welt
   var lehne = KC.leibLuftPose(r, L, play.t);
@@ -697,6 +714,92 @@ function playPose(dt) {
   play.posY = play.p[1] / M_E; play.vx = v.x(); play.vy = v.y(); play.vz = v.z(); play.onGround = play.amBoden;
   return P;
 }
+// DER STEHENDE FUSS IST EIN ORT DER WELT (spieler1, B3 der Schlange — dasselbe Gesetz wie die Welt `_gaitApplyFussIK` · `_gaitLegIK`):
+// nach der Pose des Gangs sinkt das Becken für den tieferen Fuß (koerper `leibBeckenSenke`), jeder stehende Fuß friert beim Aufsetzen
+// seinen Ort ein — waagrecht, wo die Pose ihn hinstellt, lotrecht der Boden unter ihm (`_bodenUnter`, die Deckflächen des Parks) —, und
+// die Kette reicht ihn (koerper `leibZweiKnochen`, in Metern; längs im Maß der Hüfte wie die Welt); reicht sie nicht, löst der Lock und
+// die Pose führt. Im Stand ohne Gang ruht die Sohle der Pose auf dem Boden. Vorher trug die Kapsel den Fuß: am 30°-Hang stieg der
+// stehende Fuß mit dem Leib um v · tan 30° je Sekunde (`play.fussRegel = 'alt'` zeigt es).
+var FUSS = { L: { on: false, x: 0, y: 0, z: 0 }, R: { on: false, x: 0, y: 0, z: 0 } }, _FV = new THREE.Vector3(), _FH = new THREE.Vector3();
+function _bodenUnter(x, z) {
+  var y0 = play.p[1] + KAPSEL.stufeM, best = -Infinity;
+  for (var i = 0; i < parkTeile.length; i++) { var b = parkTeile[i]; if (b.rx && !b.tritt) continue; var y = _boxOben(b, x, z, 0); if (y !== null && y <= y0 && y > best) best = y; }
+  return best;
+}
+// die Neigung des Bodens längs der Fahrt unter einem Fuß (± 0,1 m), bis ± 0,45 rad (das Sprunggelenk, wie die Welt)
+function _bodenKipp(x, z, sy, cy) { var k = Math.atan2(_bodenUnter(x + 0.1 * sy, z + 0.1 * cy) - _bodenUnter(x - 0.1 * sy, z - 0.1 * cy), 0.2); return isFinite(k) ? Math.max(-0.45, Math.min(0.45, k)) : 0; }
+function playFussAmBoden() {
+  var r = play.rig, g = play.gait, L = play.L;
+  if (!r || !g || L.leibVerb || L.isInAir || !play.amBoden || play.fussRegel === 'alt') { FUSS.L.on = FUSS.R.on = false; return; }
+  leibGruppe.updateMatrixWorld(true);
+  var M = play.fussMass;
+  if (!M) { r.legL.hip.getWorldScale(_FV); var wpl = Math.abs(_FV.y), wz = Math.abs(_FV.z) || wpl; r.hips.parent.getWorldScale(_FH);
+    M = play.fussMass = { l1: play.M.l1 * wpl, l2: play.M.l2 * wpl, wpl: wpl, wz: wz, k: Math.abs(_FH.y), soleH: play.sohle[1][1] * wpl * r.legL.knee.scale.y * r.legL.ankle.scale.y }; }
+  var geht = g.w >= 0.35, st = r._gangStand, roll = r._gangRoll || [null, null], sy = Math.sin(play.faceYaw), cy = Math.cos(play.faceYaw);
+  var beine = [[r.legL, FUSS.L, !geht || !st || st[0], roll[0]], [r.legR, FUSS.R, !geht || !st || st[1], roll[1]]];
+  // der Fuß, der eben aufsetzt, friert seinen Ort ein, BEVOR das Becken sinkt — so trägt der Bedarf an R auch ihn (sonst löste der Lock
+  // im ersten Bild des Stands, und ein Bild später griff er daneben: 1,5 cm je Schritt auf der Ebene)
+  if (geht) beine.forEach(function (b) {
+    if (!b[2]) { b[1].on = false; return; }
+    if (b[1].on) return;
+    b[0].ankle.getWorldPosition(_FV);
+    var r0 = KC.leibFussRolle(b[3] && b[3].roll ? b[3] : null, 0, _bodenKipp(_FV.x, _FV.z, sy, cy), M.wpl)[0] * (M.wz / M.wpl);
+    b[1].on = true; b[1].x = _FV.x - r0 * sy; b[1].z = _FV.z - r0 * cy; b[1].y = _bodenUnter(b[1].x, b[1].z);
+  });
+  // der Boden unter jedem Fuß (der stehende an seinem Ort, sonst unter dem Knöchel der Pose) gegen die Sohle der Kapsel
+  var dy = beine.map(function (b) { b[0].ankle.getWorldPosition(_FV); var x = geht && b[2] && b[1].on ? b[1].x : _FV.x, z = geht && b[2] && b[1].on ? b[1].z : _FV.z; return _bodenUnter(x, z) - play.p[1]; });
+  var senke = KC.leibBeckenSenke(dy[0], dy[1], M.l1 + M.l2);
+  if (senke < -0.005) { r.hips.position.y += senke / M.k; leibGruppe.updateMatrixWorld(true); }
+  // liegt ein stehender Fuß jenseits von R, sinkt das Becken um den Fehlbetrag (koerper `leibBeckenBedarf`), höchstens um den Deckel
+  // (die Welt: 0,05 Bein — darüber tritt der Fuß, Stufe und Kante)
+  var R = _TC.gangReich(M.l1 + M.l2);
+  if (geht) {
+    var mehr = 0;
+    beine.forEach(function (b) { if (!b[2] || !b[1].on) return; b[0].hip.getWorldPosition(_FH); var rb = KC.leibFussRolle(b[3], 0, _bodenKipp(b[1].x, b[1].z, sy, cy), M.wpl); mehr = Math.max(mehr, KC.leibBeckenBedarf(((b[1].x - _FH.x) * sy + (b[1].z - _FH.z) * cy) * (M.wpl / M.wz) + rb[0], _FH.y - (b[1].y + M.soleH) - rb[1], R)); });
+    if (mehr > 0 && mehr <= (play.fussDeckel != null ? play.fussDeckel : 0.05) * (M.l1 + M.l2)) { r.hips.position.y -= mehr / M.k; leibGruppe.updateMatrixWorld(true); }
+  }
+  beine.forEach(function (b) {
+    var leg = b[0], lock = b[1], stand = b[2];
+    if (!stand) { lock.on = false; return; }
+    leg.ankle.getWorldPosition(_FV);
+    var tx = _FV.x, tz = _FV.z, ty, rol = geht && b[3] && b[3].roll ? b[3] : null;
+    // die Rolle des Fußes (koerper `leibFussRolle`, wie die Welt): der Lock hält den FLACHEN Knöchel — beim Aufsetzen zieht die Rolle ab,
+    // jedes Bild legt sie wieder an
+    if (geht) { if (!lock.on) { var r0 = KC.leibFussRolle(rol, 0, _bodenKipp(_FV.x, _FV.z, sy, cy), M.wpl)[0] * (M.wz / M.wpl); lock.on = true; lock.x = _FV.x - r0 * sy; lock.z = _FV.z - r0 * cy; lock.y = _bodenUnter(lock.x, lock.z); } tx = lock.x; tz = lock.z; ty = lock.y; }
+    else { lock.on = false; ty = _bodenUnter(tx, tz); if (Math.abs(_FV.y - M.soleH - ty) < KC.LEIB_AM_BODEN.fussM) return; }
+    if (!isFinite(ty)) { lock.on = false; return; }
+    leg.hip.getWorldPosition(_FH);
+    var kipp = _bodenKipp(tx, tz, sy, cy);
+    var rr = KC.leibFussRolle(rol, 0, kipp, M.wpl);
+    var vor = ((tx - _FH.x) * sy + (tz - _FH.z) * cy) * (M.wpl / M.wz) + rr[0], unten = _FH.y - (ty + M.soleH) - rr[1];
+    var res = KC.leibZweiKnochen(M.l1, M.l2, vor, unten);
+    if (geht && Math.hypot(vor, unten) > R + 1e-6) res.reached = false; // die EINE Schwelle der Welt (K07)
+    var Z = play.fussZahl || (play.fussZahl = { stand: 0, reicht: 0, fehlM: 0 });
+    if (geht) Z.stand++;
+    if (!res.reached) { lock.on = false; return; } // das Ziel entläuft der Reichweite: die Pose übernimmt (wie die Welt)
+    if (geht) Z.reicht++;
+    leg.hip.rotation.x = res.hip; leg.knee.rotation.x = res.knee;
+    leg.ankle.rotation.x = (rol ? rol.roll : 0) - (res.hip + res.knee) - kipp;
+    if (geht) { leg.hip.updateMatrixWorld(true); leg.ankle.getWorldPosition(_FV); Z.fehlM = Math.max(Z.fehlM, Math.hypot(_FV.x - tx - rr[0] * (M.wz / M.wpl) * sy, _FV.y - ty - M.soleH - rr[1], _FV.z - tz - rr[0] * (M.wz / M.wpl) * cy)); }
+  });
+}
+// DAS MASS DES GLEITENS (spieler1, koerper `fussGleiten` · der Nerv `fussGleitet`): je Fuß der Weg seines Knöchels vom Aufsetzen bis zum
+// Abheben, im Gang am Boden (der Stand des Gesetzes, `r._gangStand`); je Schritt eine Zeile — wo er aufsetzte, wie weit er glitt
+var gleiten = { L: {}, R: {}, schritte: [], letzt: { L: 0, R: 0 } };
+function playGleiten() {
+  var r = play.rig, g = play.gait; if (!r || !g) return;
+  var amBoden = (!play.L.leibVerb || play.L.leibVerb.verb === 'balancieren') && !play.L.isInAir && g.w >= 0.35, st = r._gangStand, roll = r._gangRoll || [null, null];
+  var sy = Math.sin(play.faceYaw), cy = Math.cos(play.faceYaw), M = play.fussMass || { wpl: play.M.wpl, wz: play.M.wz };
+  [['L', r.legL, 0], ['R', r.legR, 1]].forEach(function (f) {
+    // der FLACHE Knöchel (die Rolle des Gesetzes zieht ab, koerper `leibFussRolle`): er steht, solange der Fuß steht — die Rolle selbst ist kein Gleiten
+    var G = gleiten[f[0]], war = G.an; f[1].ankle.getWorldPosition(_FV);
+    var rf = KC.leibFussRolle(roll[f[2]], 0, _bodenKipp(_FV.x, _FV.z, sy, cy), M.wpl), rv = rf[0] * (M.wz / M.wpl);
+    _FV.x -= rv * sy; _FV.z -= rv * cy; _FV.y -= rf[1];
+    var m = KC.fussGleiten(G, amBoden && (!st || st[f[2]]), _FV.x, _FV.y, _FV.z);
+    gleiten.letzt[f[0]] = isFinite(m) ? m : 0;
+    if (war && !G.an) { gleiten.schritte.push({ fuss: f[0], x: G.x, y: G.y, z: G.z, m: G.letzt, nerv: !!KC.fussGleitet(G.letzt) }); if (gleiten.schritte.length > 400) gleiten.schritte.shift(); }
+  });
+}
 function playHud() {
   var h = document.getElementById('hud'); if (!h || !play.on) return;
   var L = play.L, V = L.leibVerb, v = L.playerVel, sp = Math.hypot(v.x(), v.z());
@@ -713,7 +816,9 @@ function playTakt(dt) {
   playSchritt(T, dt);
   play.leben.stamina = Math.min(100, play.leben.stamina + (play.L.leibVerb || play.L._parkourKletter > 0 ? 0 : 8 * dt));
   var P = playPose(dt);
+  if (!P) playFussAmBoden();
   leibGruppe.updateMatrixWorld(true);
+  playGleiten();
   STUDIO.buehne.sonneUeber(play.p[0], play.p[1], play.p[2]);
   if (messung) playMessen(P);
   playKamera(dt);
@@ -1112,7 +1217,9 @@ async function reiheDesVersatzes(o) {
   o = o || {};
   // ohne Warten auf das erste Werk: sein Bau (die Bühne der Welt) hielt den Haupt-Faden 1,8 s unter der Wache des --nach
   STUDIO.steht.then(function () { if (STUDIO.wurzel) STUDIO.wurzel.visible = false; });
-  var scheibe = function () { return window.__scheibe ? window.__scheibe() : new Promise(function (ok) { setTimeout(ok, 0); }); };
+  // je Schritt eine neue Aufgabe (setTimeout, nicht `scheduler.yield`): der Studio-Rahmen rechnet im Haupt-Faden der Welt — erst eine neue
+  // Aufgabe lässt die Wache der Tür (ihr Ping) zwischen zwei Schritte, auch wenn die Welt eben selbst lange Bilder zeichnet
+  var scheibe = function () { return new Promise(function (ok) { setTimeout(ok, 0); }); };
   var regel = o.regel || 'neu', M = KC.leibMassstab(), dt = 1 / 30, v = 1.34, bilder = o.bilder || 72;
   var _reihe = window.__reiheTeile || [];
   reiheFort(_reihe);
@@ -1318,6 +1425,40 @@ async function reiheDerBank(o) {
   return (window.__reiheMass = mass);
 }
 window.reiheDerBank = reiheDerBank;
+// DIE REIHE DES HANGS (spieler1, B3 der Schlange: „der Spieler gleitet am Hang“): der Leib des Spiels geht den 30°-Hang des Parks
+// hinauf (Taste W, 1/60 s je Schritt über die Bühne — die Spur schreibt mit), je Regel: `alt` die Pose allein (die Kapsel trägt den
+// Fuß), `neu` der stehende Fuß als Ort der Welt (`playFussAmBoden`). Das Maß je Regel: die Schritte am Hang (aufgesetzt über 0,3 m),
+// ihr Gleiten (cm, koerper `fussGleiten`) p50/p95/max und wie viele den Nerv `fussGleitet` (> 1 cm) reißen; danach steht der Leib der
+// letzten Regel am Hang. Aufruf: `studio koerperstudio reihe --nach "return reiheDesHangs()"`
+// die Regel, die das Bild zeigt (die andere misst davor): `alt` → `neu` ist der Zug Vorher → Nachher der Reihe
+var HANG_ZEIGT = 'neu';
+async function reiheDesHangs(o) {
+  o = o || {};
+  await STUDIO.steht;
+  var regeln = o.regel ? [o.regel] : [HANG_ZEIGT === 'alt' ? 'neu' : 'alt', HANG_ZEIGT], n = o.bilder || 240, je = {};
+  var scheibe = function () { return window.__scheibe ? window.__scheibe() : new Promise(function (ok) { setTimeout(ok, 0); }); };
+  await scheibe();
+  if (!play.on) enterPlay();
+  // die kalte Seite gießt den Leib nach: erst mit Rig und Gang zählt ein Schritt (höchstens 20 s)
+  for (var w = 0; w < 2000 && !(play.rig && play.gait); w++) await new Promise(function (ok) { setTimeout(ok, 10); });
+  var q = function (a, f) { if (!a.length) return NaN; var b = a.slice().sort(function (x, y) { return x - y; }); return b[Math.min(b.length - 1, Math.floor(f * b.length))]; };
+  for (var ri = 0; ri < regeln.length; ri++) {
+    var regel = regeln[ri];
+    play.fussRegel = regel; play.fussDeckel = o.deckel != null ? o.deckel : null;
+    resetRun(); play.p = [HANG.x, 0, HANG.z0 - 4]; play.yaw = play.faceYaw = 0; gleiten.schritte = []; play.fussZahl = null;
+    vorf = { tasten: 'W', szene: null };
+    // je Schritt die Scheibe der Tür (`__scheibe`: gibt ab, wenn der Faden 40 ms hielt) — der Haupt-Faden der Seite bleibt frei
+    for (var i = 0; i < n; i++) { await scheibe(); vorf = vorf || { tasten: 'W', szene: null }; STUDIO.schritt(1 / 60); }
+    vorf = null; play.steht = true; // der Leib hält im Schritt: das Bild zeigt ihn im Gang am Hang
+    var am = gleiten.schritte.filter(function (x) { return x.y > 0.3; }), flach = gleiten.schritte.filter(function (x) { return x.y < 0.15 && x.z < HANG.z0 - 0.3; });
+    var cm = am.map(function (x) { return 100 * x.m; }), cf = flach.map(function (x) { return 100 * x.m; });
+    je[regel] = { schritteAmHang: am.length, gleitenP50cm: +q(cm, 0.5).toFixed(2), gleitenP95cm: +q(cm, 0.95).toFixed(2), gleitenMaxCm: +Math.max.apply(null, cm.concat([0])).toFixed(2), nerv: am.filter(function (x) { return x.nerv; }).length, flachSchritte: flach.length, flachMaxCm: +Math.max.apply(null, cf.concat([0])).toFixed(2), hoeheM: +play.p[1].toFixed(2), zM: +play.p[2].toFixed(2), lockReicht: play.fussZahl ? +(play.fussZahl.reicht / Math.max(1, play.fussZahl.stand)).toFixed(3) : null, ikFehlCm: play.fussZahl ? +(100 * play.fussZahl.fehlM).toFixed(2) : null };
+  }
+  var mass = { selbsttest: KC.fussGleitenSelbsttest().length };
+  Object.keys(je).forEach(function (r) { Object.keys(je[r]).forEach(function (k) { if (je[r][k] != null) mass[r + '_' + k] = je[r][k]; }); });
+  return (window.__reiheMass = mass);
+}
+window.reiheDesHangs = reiheDesHangs;
 // DIE REIHE DES SITZENS (bewohner10, „das Sitzen folgt aus dem Möbel“, koerper `leibSitzLage`): derselbe Leib an Sitzflächen
 // verschiedener Höhe — Stufe, Schemel, die Bank der Tafel, Hocker —, je Zeile ein Leib (Mann, Frau, Kind), die letzte Zeile das
 // Hinsetzen des Manns an der Bank (zur Uhr 0 · ⅓ · ⅔ · 1 von SITZ.hinS). Jeder Leib im Rig der Welt (`leibRig`) in der Pose der
