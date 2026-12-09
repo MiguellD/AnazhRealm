@@ -1,0 +1,36 @@
+{
+ "leiter": "same.preis.ankunft",
+ "sprosse": 2,
+ "sha": "61082fa7cafd16a72c6aae219f94db5f3b9c3a31",
+ "datum": "2026-12-09T23:33:48.216Z",
+ "soll": "t(Kontrolle) + Bild-Diff gegen 60 s Ruhe, ≥ 4 Boots je Gerät",
+ "geraete": [
+  {
+   "geraet": "radeon",
+   "richter": {
+    "wert": "boots_geraet 0 (≥ 4)",
+    "urteil": "ROT"
+   },
+   "preis": {
+    "fehlt": "die Mappe trägt keinen Preis — der Preis ist die Leiter same.preis"
+   }
+  }
+ ],
+ "nerv": {
+  "art": "ROT",
+  "quelle": "mappe: das K des Machers bei lande (scripts/lib/mappe.cjs buchtAus → tafel-akte.cjs mappeAkten)",
+  "autor": "ankunft2",
+  "tuer": 4496,
+  "mappe": "artifacts/meister-1012/ankunft2-mappe.html",
+  "bild": "../AnazhRealm-falte/artifacts/werkbank/ankunft2-nachher.png",
+  "woerter": [
+   {
+    "wort": "boots_geraet",
+    "wert": 0,
+    "richtung": "≥",
+    "soll": 4,
+    "einheit": "zahl"
+   }
+  ]
+ }
+}
