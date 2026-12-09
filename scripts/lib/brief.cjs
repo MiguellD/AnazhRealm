@@ -993,6 +993,27 @@ function zeileVon(gesetz, mutante = null) {
     return ids;
 }
 // rein: die Zeile des Rumpfs, die `lande` schreibt — `SCHLANGE <macher>: S-A10-1a2b3c · …` (die Schlüssel aus der Heim-Datei des Platzes)
+// DIE KARTE DES ORTS (platz7 10.12., Schlange A24a; Koordinator, Tor 1: „der Brief nennt je Datei Zeile und Spanne“): an 6 Läufen trug
+// der Read 23–41 % des Wuchses des Kontexts, davon „Read lang“ (ein Stück über 60 Zeilen, scripts/lib/haushalt.cjs kontextLast) 8–20 % —
+// der Macher las seinen Ort ganz, um ihn zu finden, und jeder folgende Ruf las es neu. Die Karte nennt je Datei der Zeile 5 die
+// Deklarationen der obersten Ebene (Überschriften in .md) mit Spanne von–bis, die Namen der fünf zuerst, dann die größten: der Read trifft
+// mit offset/limit. Quelle: Anthropic 2025, Context management — 84 % weniger Tokens in 100 Zügen ohne alte Antworten der Werkzeuge.
+// Rein: (Text, Worte der fünf) → { zeilen, text, weg, brach } · der Nerv: jede Spanne liegt in der Datei und überlappt die nächste nicht
+const KARTE = Object.freeze({ max: 6, dateien: 3, minZeilen: 5 }); // je Datei ≈ 170 Zeichen: der Brief bleibt ≤ BRIEF_MAX
+const DEKL = /^(?:(?:async\s+)?function\*?\s+([\w$]+)|class\s+([\w$]+)|(?:const|let|var)\s+([\w$]+)\s*=|#{1,3}\s+(.{1,40}))/;
+function ortKarte(text, worte = "", mutante = null) {
+    const z = String(text || "").split("\n");
+    const d = [];
+    z.forEach((l, i) => { const m = DEKL.exec(l); if (m) d.push({ name: (m[1] || m[2] || m[3] || m[4]).trim(), von: i + 1 }); }); // prettier-ignore
+    d.forEach((x, i) => (x.bis = mutante === "Spanne kippt" && i === 0 ? z.length + 1 : d[i + 1] ? d[i + 1].von - 1 : z.length));
+    const gross = d.filter((x) => x.bis - x.von + 1 >= KARTE.minZeilen);
+    const w = String(worte || "");
+    const genannt = gross.filter((x) => w.includes(x.name));
+    const rest = gross.filter((x) => !genannt.includes(x) && !/selbsttest/i.test(x.name)).sort((a, b) => b.bis - b.von - (a.bis - a.von));
+    const wahl = [...genannt, ...rest].slice(0, KARTE.max).sort((a, b) => a.von - b.von);
+    const brach = wahl.find((x, i) => x.von > x.bis || x.bis > z.length || (wahl[i + 1] && x.bis >= wahl[i + 1].von));
+    return { zeilen: z.length, text: wahl.map((x) => `${x.name} ${x.von}–${x.bis}`).join(" · "), weg: gross.length - wahl.length, brach: brach ? `ortKarteHaelt: ${brach.name} ${brach.von}–${brach.bis} bei ${z.length} Zeilen` : null }; // prettier-ignore
+}
 const SCHLANGE_RUMPF = /^SCHLANGE (\S+): (.+)$/m;
 const schlangeRumpfZeile = (macher, schluessel) => ((schluessel || []).length ? `SCHLANGE ${macher}: ${schluessel.join(" · ")}` : null);
 const rumpfMitSchlange = (text, zeile) => require("./schritt.cjs").rumpfMit(text, zeile, SCHLANGE_RUMPF);
@@ -1853,6 +1874,12 @@ async function brief(buch, ctx) {
     const selbst = !!(fuenf && ctx.fuenf && ctx.name && path.basename(String(ctx.fuenf)).startsWith(`fuenf-${ctx.name}-`));
     const fachP = (k) => (selbst ? null : p(FACH_KOPF[k] + fach(k)));
     if (selbst) p(`**Deine fünf** stehen in \`${path.basename(String(ctx.fuenf))}\` (von dir geschrieben, hier nicht wiederholt)`);
+    // (platz7, A24a) die Karte des Orts: je Datei der Zeile 5 Symbol und Spanne — der Read trifft mit offset/limit statt die Datei ganz
+    const karteD = ((fuenf && String(fuenf.fuenf.ort || "").match(ORT_DATEI)) || []).filter((d) => fs.existsSync(path.join(root, d))).slice(0, KARTE.dateien); // prettier-ignore
+    for (const d of karteD) {
+        const k = ortKarte(fs.readFileSync(path.join(root, d), "utf8"), JSON.stringify(fuenf.fuenf));
+        if (k.text) p(`**Karte** \`${path.basename(d)}\` ${k.zeilen} Z. (Read offset/limit): ${k.text}${k.weg ? ` · +${k.weg}` : ""}${k.brach ? ` · NERV ${k.brach}` : ""}`); // prettier-ignore
+    }
     fachP("gesetz");
     // DAS ANGEHEFTETE GESETZ (fluss 31, scripts/lib/wort.cjs): jedes `wort --gesetz` an alle, an das Buch oder sein Gerät steht hier wörtlich
     const WL = require("./wort.cjs");
@@ -2562,6 +2589,12 @@ function briefSelbsttest() {
     if (lz.length !== LEHRE_N + 1 || !/^- LEHRE m6/.test(lz[1]) || lz.some((z) => /m3:|STROM/.test(z))) f.push(`lehrenZeilen: ${JSON.stringify(lz)}`);
     // (platz8, A24a) der Nerv des Briefs: still unter der Schwelle, über ihr nennt er den größten Block beim Namen
     const bu = `**A** kurz\n**Blätter** (x) ${"y".repeat(17)}\n- ${"z".repeat(10)}`;
+    {
+        // (platz7, A24a) die Karte des Orts: Spannen von–bis, der genannte Name trägt auch als kleiner, die Mutante bricht den Nerv
+        const t = ["// kopf", "function a() {", ...Array(9).fill("  x;"), "}", "const B = 1;", "function klein() {", "  y;", "  y;", "  y;", "}"].join("\n"); // prettier-ignore
+        const k = ortKarte(t, "klein"), m = ortKarte(t, "", "Spanne kippt");
+        if (k.text !== "a 2–12 · klein 14–18" || k.brach || !m.brach) f.push(`ortKarte: ${JSON.stringify(k)} · Mutante ${m.brach}`); // prettier-ignore
+    }
     if (briefUeber("**A** kurz\nx") !== null || !/die größten Blöcke: Blätter 47 · A kurz 11/.test(briefUeber(bu, 20) || "")) f.push(`briefUeber: ${briefUeber(bu, 20)}`); // prettier-ignore
     // (platz8, A24a) eine lange Lehre steht gekürzt — jedes Zeichen zahlt jeder folgende Ruf
     if (lehrenZeilen([{ text: `LEHRE m7: ${"x".repeat(500)}`, um: 1, von: "m7", geraet: "G" }])[1].length > LEHRE_ZEICHEN + 40) f.push("lehrenZeilen: eine lange Lehre stand ungekürzt"); // prettier-ignore

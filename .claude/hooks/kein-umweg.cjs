@@ -188,7 +188,10 @@ function selbsttest() {
             F2.writeFileSync(P.join(eb, ".git", "werkbank-heim.json"), JSON.stringify({ geraet: "TESTGERAET", port: 4851 }));
             const u = urteil(ruf("platz6", "blick --port 4851"), ja, (c) => handVorDemRuf(c, "C:/z", {}));
             if (!u || u.regel !== "hand" || !/^HAND · die Hand ist dein Weg/.test(u.grund) || !/hand\.ps1 blick`/.test(u.grund)) rot.push(`die Hand vor dem Ruf ließ den Griff eines fernen Machers durch: ${JSON.stringify(u)}`); // prettier-ignore
-            if (handVorDemRuf(ruf("koordinator", "akt"), "C:/z", {}) || handVorDemRuf(ruf("platz6", "schritt R"), "C:/z", {}) || handVorDemRuf(ruf("platz6", "akt"), "C:/z", { CI: "1" })) rot.push("die Hand vor dem Ruf verweigerte Koordinator, einen Griff des Stands oder CI"); // prettier-ignore
+            if (handVorDemRuf(ruf("koordinator", "akt"), "C:/z", {}) || handVorDemRuf(ruf("platz6", "akt"), "C:/z", { CI: "1" })) rot.push("die Hand vor dem Ruf verweigerte Koordinator oder CI"); // prettier-ignore
+            // (platz7, A24a) seit A22b (raum-halter.cjs `handPflichtAmEingang`, Selbsttest „Griff des Stands eines fernen Machers über node“)
+            // geht auch der Stand-Griff eines fernen Machers über die Hand — die alte Erwartung „schritt geht durch“ stand ROT an der Linie
+            if (!/hand\.ps1 schritt/.test(handVorDemRuf(ruf("platz6", "schritt R"), "C:/z", {}) || "")) rot.push("die Hand vor dem Ruf ließ den Stand-Griff eines fernen Machers über node"); // prettier-ignore
             // ein Platz mit Heim an DIESEM Gerät, der als Gast `--geraet omen` ruft (Koordinator 9.12., Tor 1), geht unverändert durch
             F2.writeFileSync(P.join(eb, ".git", "werkbank-heim.json"), JSON.stringify({ geraet: require("os").hostname(), port: 4496 }));
             if (handVorDemRuf(ruf("karte4", "akt --geraet omen"), "C:/z", {}) || handVorDemRuf(ruf("platz1", "blick --geraet omen --port 4851"), "C:/z", {})) rot.push("die Hand vor dem Ruf lenkte einen Platz mit Heim an diesem Gerät, der als Gast --geraet ruft"); // prettier-ignore

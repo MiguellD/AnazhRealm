@@ -165,7 +165,8 @@ function journalAus(zeilen) {
 // ein Lauf kostet darum mit dem QUADRAT seiner Rufe. Gerechnet aus dem Transkript (rein): Kontext bei Ruf 40 und 80, Rufe, und je
 // Griff (werkbank <sub> · hand <sub> · Read · Grep …) Zahl und Tokens seiner Antworten (Zeichen / 4). Band: Anthropic, „Effective
 // context engineering for AI agents“ (2025) — das kleinste Set hoch-signaliger Tokens; Soll der Zeile: Ruf 40 ≤ 110 k, Ruf 80 ≤ 150 k.
-const LAST = Object.freeze({ zeichenJeToken: 4, ruf: Object.freeze([40, 80]), wiederMin: 60e3 });
+const LAST = Object.freeze({ zeichenJeToken: 4, ruf: Object.freeze([40, 80]), wiederMin: 60e3, leseMax: 60 });
+const zeilenIn = (x) => (typeof x === "string" ? x.split("\n").length : Array.isArray(x) ? x.reduce((a, y) => a + (y && y.type === "text" ? zeilenIn(y.text) : 0), 0) : 0); // prettier-ignore
 const griffName = (c) => {
     const cmd = String((c.input || {}).command || "");
     const w = /werkbank\.cjs\s+([a-z][a-z-]*)/.exec(cmd);
@@ -189,6 +190,7 @@ function kontextLast(zeilen, mutante = null) {
     const gelesen = new Map(); // Datei → [[von, bis]]
     const griffeVon = new Map(); // message.id → [Griff]
     const griffVon = new Map(); // tool_use_id → Griff
+    const ortVon = new Map(); // tool_use_id → [Griffe seines Zugs, Stelle]
     const G = new Map(); // Griff → { n, tok, wuchs, bilder }
     const lesName = (c) => {
         const e = c.input || {};
@@ -218,13 +220,19 @@ function kontextLast(zeilen, mutante = null) {
                 if (c.type === "text") a.sicht += String(c.text || "").length;
                 if (c.type !== "tool_use") continue;
                 const g = c.name === "Read" ? lesName(c) : griffName(c);
-                griffVon.set(c.id, g), gs.push(g), (a.sicht += JSON.stringify(c.input || {}).length);
+                griffVon.set(c.id, g), ortVon.set(c.id, [gs, gs.length]), gs.push(g), (a.sicht += JSON.stringify(c.input || {}).length);
             }
             aus.set(m.id, a), griffeVon.set(m.id, gs);
         } else if (j.type === "user")
             for (const c of m.content) {
                 if (!c || c.type !== "tool_result") continue;
-                const g = griffVon.get(c.tool_use_id) || "?";
+                let g = griffVon.get(c.tool_use_id) || "?";
+                // (platz7, A24a) ein erster Read, der mehr als LAST.leseMax Zeilen in den Kontext legte, heißt „Read lang“ — die Klasse, die
+                // die Karte des Orts im Brief (scripts/lib/brief.cjs ortKarte: Symbol und Spanne je Datei) ersetzt. Mutante „Read lang blind“
+                if (g === "Read" && mutante !== "Read lang blind" && zeilenIn(c.content) > LAST.leseMax) {
+                    const [gs, i] = ortVon.get(c.tool_use_id);
+                    (g = "Read lang"), (gs[i] = g), griffVon.set(c.tool_use_id, g);
+                }
                 const e = G.get(g) || { n: 0, tok: 0, wuchs: 0, bilder: 0 };
                 (e.n += 1), (e.tok += Math.round(textLaenge(c.content) / LAST.zeichenJeToken)), G.set(g, e);
                 if (Array.isArray(c.content)) e.bilder += c.content.filter((y) => y && y.type === "image").length;
@@ -757,6 +765,10 @@ function haushaltSelbsttest() {
         if (!(G.get("Denken") || {}).wuchs || !G.has("Read wieder") || L.brach) f.push(`A24a: Denken ${JSON.stringify(G.get("Denken"))} · Read wieder ${G.has("Read wieder")} · ${L.brach}`); // prettier-ignore
         if (M.has("Denken")) f.push("A24a: die Mutante „Denken unter Griff“ blieb grün");
         if (!kontextLast(T, "Art fällt").brach) f.push("A24a: der Nerv kontextLastHaelt schweigt, obwohl eine Art ihren Wuchs verlor");
+        // (platz7) ein erster Read mit 100 Zeilen heißt „Read lang“, die Mutante sieht ihn nicht
+        const T2 = [zug("n1", 10000, 50, [{ type: "tool_use", id: "u1", name: "Read", input: { file_path: "b.js" } }]), JSON.stringify({ type: "user", message: { content: [{ type: "tool_result", tool_use_id: "u1", content: "z\n".repeat(100) }] } }), zug("n2", 11000, 10, [])]; // prettier-ignore
+        const lang = (m) => new Map(kontextLast(T2, m).griffe).has("Read lang");
+        if (!lang(null) || lang("Read lang blind") || kontextLast(T2).brach) f.push(`A24a: „Read lang“ ${lang(null)} · Mutante ${lang("Read lang blind")} · ${kontextLast(T2).brach}`); // prettier-ignore
     }
     {
         // (platz6, A21) DIE EINE SUCHE: der Name in der eigenen Sitzung liest nur deren Beschreibungen, vom jüngsten her; ohne Sitzung
