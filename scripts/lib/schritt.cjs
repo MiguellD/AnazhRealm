@@ -796,6 +796,26 @@ function pfadAus(B) {
     const sieger = j != null && E.kopf ? E.kopf[j] : null;
     return [...(sieger ? [`Sieger ${sieger}`] : []), ...teile].join(" · ").slice(0, URTEIL.pfadMax) || "ohne Morphkasten";
 }
+// (platz6) JEDE FORDERUNG TRÄGT IHRE K-ZEILE (Schlange A13 (2); 9.12.: B1 von platz4 und B10 von platz6 schlossen GRÜN, obwohl Boot-Zeit und
+// Empfang an zweiter Seite aus I nie gemessen standen — GRÜN hieß „jede GEMESSENE Zeile im Soll“): eine Forderung (M) des Pflichtenhefts
+// ist gedeckt, wenn eine Zeile des Soll-Ist dasselbe Soll trägt oder ihr Name die Forderung nennt (oder umgekehrt). Eine ungedeckte
+// Forderung macht aus GRÜN eine STUFE — die Zeile bleibt oben offen, bis ein Lauf sie misst. Band: Cooper 1990 (Stage-Gate: ein Tor
+// ohne gemessenes Kriterium ist kein Go); VDI 2221 (jede Forderung wird geprüft, ein Wunsch darf offen bleiben). (rein) → [Anforderung]
+const kNorm = (s) => String(s == null ? "" : s).toLowerCase().replace(/<=/g, "≤").replace(/>=/g, "≥").replace(/[\s„“"'`]+/g, "");
+// die tragenden Wörter einer Zelle (≥ 5 Buchstaben, Umlaute gefaltet) — die K-Zelle ist auf 40 Zeichen geschnitten, ein Wort gilt auch
+// als Anfang des anderen (`wirku` ↔ `wirkung`)
+const K_LEER = new Set(["gleich", "nicht", "einer", "seite", "zeile", "durch", "unter", "ueber", "keine", "jeder", "allen"]);
+const kWorte = (s) => String(s == null ? "" : s).toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").split(/[^a-z0-9]+/).filter((w) => w.length >= 5 && !K_LEER.has(w)); // prettier-ignore
+function forderungOhneK(s, Z = null, mutante = null) {
+    const I = s && s.blaetter && s.blaetter.I;
+    if (mutante === "Forderung blind" || !I || !Array.isArray(I.zeilen)) return [];
+    // nur eine GEMESSENE Zeile deckt (Soll, vorher und nachher als Zahl, `richtungK`) — „ohne Sprosse | Rot zuerst, OMEN-Ladeschirm“ nie
+    const Zs = (Z || ((s.blaetter.K && s.blaetter.K.zeilen) || [])).filter(Array.isArray);
+    const r = richtungK(Zs);
+    const K = Zs.filter((_, i) => r.je[i]).map((z) => ({ soll: kNorm(z[1]), worte: kWorte(z[0]) }));
+    const teilt = (a, b) => a.some((x) => b.some((y) => x.startsWith(y) || y.startsWith(x)));
+    return I.zeilen.filter((z) => Array.isArray(z) && z[0] === "M").filter((z) => !K.some((k) => (kNorm(z[2]) && k.soll === kNorm(z[2])) || teilt(k.worte, kWorte(z[1])))).map((z) => String(z[1])); // prettier-ignore
+}
 function landeUrteil(s, autor = "", pfad = "", rot = [], mutante = null) {
     const K = s && s.blaetter && s.blaetter.K;
     if (!K || !Array.isArray(K.zeilen)) return null;
@@ -809,9 +829,12 @@ function landeUrteil(s, autor = "", pfad = "", rot = [], mutante = null) {
     const nein = (grund) => ({ urteil: "VERWORFEN", grund, verworfen: `verworfen: ${P} weil ${grund}`.slice(0, URTEIL.zeileMax), zeile: null });
     if (!r.gezaehlt) return nein("keine Zeile des Soll-Ist trägt Soll, vorher und nachher als Zahl (ein neues Werk: vorher 0 oder nein)");
     if (r.schlechter.length && mutante !== "schlechter landet") return nein(`${r.schlechter.length === 1 ? "eine Zeile ist" : `${r.schlechter.length} Zeilen sind`} schlechter als vorher: ${r.schlechter.join(" · ")}`); // prettier-ignore
-    const urteil = r.imSoll === r.gezaehlt ? "GRÜN" : besser || mutante === "gleich landet" ? "STUFE" : null;
+    const ohneK = forderungOhneK(s, Z, mutante);
+    const ganz = r.imSoll === r.gezaehlt;
+    const urteil = ganz && !ohneK.length ? "GRÜN" : ganz || besser || mutante === "gleich landet" ? "STUFE" : null;
     if (!urteil) return nein(`keine Zahl besser: ${r.offen.join(" · ")}`);
-    return { urteil, grund: `${r.imSoll} von ${r.gezaehlt} im Soll, ${besser} besser, keine schlechter`, zeile: `URTEIL ${autor || "?"}: ${urteil} · ${r.imSoll} von ${r.gezaehlt} im Soll, ${besser} besser · Pfad ${P} · K ${tafel}${mappe}`.slice(0, URTEIL.zeileMax) }; // prettier-ignore
+    const offenI = ohneK.length ? ` · Forderung ohne K-Zeile: ${ohneK.join(" · ")}` : "";
+    return { urteil, ohneK, ganz, grund: `${r.imSoll} von ${r.gezaehlt} im Soll, ${besser} besser, keine schlechter${offenI}`, zeile: `URTEIL ${autor || "?"}: ${urteil} · ${r.imSoll} von ${r.gezaehlt} im Soll, ${besser} besser · Pfad ${P} · K ${tafel}${offenI}${mappe}`.slice(0, URTEIL.zeileMax) }; // prettier-ignore
 }
 // DAS ENDE DES LAUFS (lauf1 9.12.; der Lauf: „Höchstens DREI Runden“ · „Nach A gehst du in Rente (du endest)“): die Weigerung der vierten
 // Runde (`schrittFortRoh`) und der Satz nach A (`schritt A`, `lande`) — ein Macher, ein Leben, eine Zeile, ein Lauf
@@ -874,6 +897,8 @@ function schrittFortRoh(e, ev, jetzt, dauern, macher = false, innen = false) {
         if (b === "K" && ev.blatt !== undefined) {
             const u = landeUrteil(x, "", "");
             if (u && u.urteil === "GRÜN") return { e: x, zeile: `SOLL STEHT in K${x.kRunden.length} (${u.grund}) — geh sofort zu A: \`schritt A "…"\`, dann \`lande\`` }; // prettier-ignore
+            // (platz6) gemessen ganz im Soll, aber eine Forderung aus I ohne Zeile: das Urteil wäre STUFE — die nächste Runde misst sie
+            if (u && (u.ohneK || []).length && x.kRunden.length < SCHRITT.versucheMax) return { e: x, zeile: `K${x.kRunden.length}: Forderung ohne K-Zeile: ${u.ohneK.join(" · ")} — ohne ihre Zahl ist das Urteil STUFE, nie GRÜN; miss sie in der nächsten Runde (gleiches Soll wie in I oder ein Wort der Forderung im Namen der Zeile)` }; // prettier-ignore
             if (x.kRunden.length >= SCHRITT.versucheMax) return { e: x, zeile: `${LAUF_ENDE} — das Urteil jetzt: ${u ? u.urteil : "ohne Zahl"}` };
         }
         return { e: x };
@@ -1394,6 +1419,19 @@ function schrittSelbsttest() {
         if ((landeUrteil({ blaetter: { K: blattNorm("K", kb(3)).blatt } }, "p1", "", [], "gleich landet") || {}).urteil !== "STUFE") f.push("Mutante „gleich landet“ blieb ohne Wirkung — der Selbsttest sieht das Halb-Landen nicht"); // prettier-ignore
         const mix = { blaetter: { K: blattNorm("K", { zeilen: [["Leiber", "<= 1", "3", "2"], ["ms je Bild", "<= 5", "4", "9"]] }).blatt } };
         if ((landeUrteil(mix, "p1") || {}).urteil !== "VERWORFEN" || (landeUrteil(mix, "p1", "", [], "schlechter landet") || {}).urteil !== "STUFE") f.push("Mutante „schlechter landet“ blieb ohne Wirkung — der Selbsttest sieht die Ratsche nicht"); // prettier-ignore
+        // (platz6) JEDE FORDERUNG TRÄGT IHRE K-ZEILE: B10 (platz6 9.12.) — zwei Forderungen, gemessen nur der Empfang: STUFE mit der Boot-Zeit
+        // beim Namen; mit ihrer Zeile (gleiches Soll, anderer Name) GRÜN; die Antwort des K nennt sie; Mutante „Forderung blind“ schließt GRÜN
+        {
+            const I = blattNorm("I", blattText("I", "M Empfang an zweiter Seite | = 1 ; M Boot-Zeit | ≤ 46 s ; W Tönung | ΔE00 ≤ 2 ; Q Few 2006 | 2–5 Bereiche").roh).blatt; // prettier-ignore
+            const K1 = blattNorm("K", { zeilen: [["Empfang an zweiter Seite", "= 1", "0", "1"]] }).blatt;
+            const K2 = blattNorm("K", { zeilen: [["Empfang an zweiter Seite", "= 1", "0", "1"], ["Ankunft s", "<= 46 s", "60", "40"]] }).blatt;
+            const u1 = landeUrteil({ blaetter: { I, K: K1 } }, "p1", "Sieger I") || {};
+            const u2 = landeUrteil({ blaetter: { I, K: K2 } }, "p1", "Sieger I") || {};
+            if (u1.urteil !== "STUFE" || (u1.ohneK || []).join() !== "Boot-Zeit" || !/Forderung ohne K-Zeile: Boot-Zeit/.test(u1.zeile || "") || u2.urteil !== "GRÜN") f.push(`Forderung ohne K-Zeile: ${u1.urteil} ${JSON.stringify(u1.ohneK)} · mit Zeile ${u2.urteil} (Soll STUFE [Boot-Zeit] · GRÜN)`); // prettier-ignore
+            if ((landeUrteil({ blaetter: { I, K: K1 } }, "p1", "", [], "Forderung blind") || {}).urteil !== "GRÜN") f.push("Mutante „Forderung blind“ blieb ohne Wirkung");
+            const rI = schrittFortRoh({ buchstabe: "R", zeile: "", seit: 1e6, aufgabe: 1e6, versuche: 0, an: [], verlauf: "IPER", blaetter: { I } }, { buchstabe: "K", zeile: "k", blatt: { zeilen: K1.zeilen } }, 1e6, {}) || {}; // prettier-ignore
+            if (/SOLL STEHT/.test(rI.zeile || "") || !/Forderung ohne K-Zeile: Boot-Zeit/.test(rI.zeile || "")) f.push(`die Antwort des K nennt die Forderung ohne Zeile nicht: ${rI.zeile || rI.fehler}`);
+        }
         // (lauf1) DREI RUNDEN: nach K3 verweigert R und K nach einem Zug „Lauf zu Ende“, ein K ohne Zug ersetzt K3; GRÜN früher nennt A; die
         // Mutante „vierte Runde“ fällt. DIE ZWEI TORE: die Abschlusspräsentation geht bei A an den Koordinator, nie davor, nie ohne E
         {

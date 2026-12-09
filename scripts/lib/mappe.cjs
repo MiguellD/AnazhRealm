@@ -167,9 +167,9 @@ function kopfAus(hashes, linie, kopf = "") {
     return koepfe.length ? { koepfe, felder } : null;
 }
 // DER RUMPF LESEN (zwei git-Rufe): Ref-Log des Zweigs <macher> im gemeinsamen Klon, die Linie seit seiner ersten Tat → `kopfAus`
-function kopfRumpf(root, autor, kopf = "") {
+function kopfRumpf(root, autor, kopf = "", seit = 0) {
     const g = (k) => { try { return require("child_process").execFileSync("git", ["-C", root, ...k], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], windowsHide: true, maxBuffer: 1 << 26 }); } catch { return ""; } }; // prettier-ignore
-    const taten = require("./brief.cjs").reflogTaten(path.join(path.resolve(root, g(["rev-parse", "--git-common-dir"]).trim() || ".git"), "logs", "refs", "heads", autor)); // prettier-ignore
+    const taten = require("./brief.cjs").reflogTaten(path.join(path.resolve(root, g(["rev-parse", "--git-common-dir"]).trim() || ".git"), "logs", "refs", "heads", autor)).filter((t) => !(t.ms < seit)); // prettier-ignore
     if (!taten.length && !kopf) return null;
     const ab = Math.min(...taten.map((t) => t.ms)) / 1000;
     const was = taten.length ? [`--since=@${Math.floor(ab - RUMPF.stundenVor * 3600)}`, ...(kopf ? [kopf] : []), "origin/welt"] : ["-1", kopf];
@@ -250,16 +250,38 @@ function mappeSchreiben(root, autor, s, o = {}) {
     const jetzt = o.jetzt || Date.now();
     const ordner = o.ordner || mappeOrdner(root, jetzt);
     fs.mkdirSync(ordner, { recursive: true });
-    const dateien = fs.readdirSync(ordner).filter((n) => n.startsWith(`${autor}-`)).map((n) => { const p = path.join(ordner, n); return { pfad: p, ms: fs.statSync(p).mtimeMs, ...(MAPPE.fahrt.test(n) && MAPPE.endung.test(n) ? { fahrt: fahrtBlatt(p) } : {}) }; }); // prettier-ignore
+    // (platz6) DIE MAPPE IST DIE DES LAUFS (Schlange A13 (1); 9.12.: platz1 trug in der B9-Mappe die Tafeln von 66d7bb55, dem Kopf seines
+    // vorigen Lebens an B11 — der Name eines Platzes lebt viele Läufe): Bilder und Köpfe zählen erst ab dem Beginn des Laufs (`laufSeit`)
+    const seit = o.seit !== undefined ? o.seit : laufSeit(autor, s);
+    const dateien = fs.readdirSync(ordner).filter((n) => n.startsWith(`${autor}-`)).map((n) => { const p = path.join(ordner, n); return { pfad: p, ms: fs.statSync(p).mtimeMs, ...(MAPPE.fahrt.test(n) && MAPPE.endung.test(n) ? { fahrt: fahrtBlatt(p) } : {}) }; }).filter((d) => !(d.ms < seit)); // prettier-ignore
     const bilder = mappeBilder(s, dateien);
     // der Kopf: der von `lande`, sonst der, den die Tür als gelandet nennt (`gelandet: <hash>` in der Zeile des Stands) — ein Macher, dessen
     // Zweig an diesem Gerät anders heißt (schnee3 im Baum diaet), steht so nie „kommt mit dem Kopf“, wenn er längst gelandet ist
     const kopfH = o.kopf || (/gelandet: ([0-9a-f]{7,40})\b/.exec(String((s && s.zeile) || "")) || [])[1] || "";
-    const rumpf = o.rumpf !== undefined ? o.rumpf : kopfRumpf(root, autor, kopfH);
+    const rumpf = o.rumpf !== undefined ? o.rumpf : kopfRumpf(root, autor, kopfH, seit);
     const soll = mappeSoll(s, bilder, rumpf, o.glied !== undefined ? o.glied : gliedDesBriefs(autor));
     const html = path.join(ordner, `${autor}-mappe.html`);
     fs.writeFileSync(html, mappeHtml(autor, s, { bilder, rumpf, soll, ordner, geraet: o.geraet || require("os").hostname(), jetzt, kopf: o.kopf || "" }));
     return { html, png: path.join(ordner, `${autor}-mappe.png`), soll, fehl: soll.filter((z) => !z.ok).length, bilder: bilder.length, bildPfade: bilder.map((b) => b.pfad) }; // prettier-ignore
+}
+// (rein bis auf das Brief-Buch) DER BEGINN DES LAUFS: der jüngere von Brief (das Brief-Buch des Geräts) und Aufgabe (`s.aufgabe`, das I
+// nach einem A) — ein Platz ohne A hält seine alte Aufgabe, sein neuer Brief beginnt den Lauf; ohne beide 0
+function laufSeit(autor, s, briefe = null) {
+    let b = briefe;
+    if (!b)
+        try {
+            b = JSON.parse(fs.readFileSync(require("./wort.cjs").BRIEFE_ORT, "utf8"));
+        } catch {
+            b = {};
+        }
+    return Math.max(Number(b && b[autor] && b[autor].um) || 0, Number(s && s.aufgabe) || 0);
+}
+// (rein, platz6) DAS PFLICHTENHEFT ZURÜCK AUS DER MAPPE (`blattTabelle` unter „I · Pflichtenheft“) → [[M|W, Anforderung, Soll]] | null —
+// das Urteil am Bestand prüft so jede Forderung gegen die K-Tafel (scripts/lib/schritt.cjs `forderungOhneK`)
+function mappeI(html) {
+    const m = /<h2>I · Pflichtenheft[^]*?<table>([^]*?)<\/table>/.exec(String(html || ""));
+    if (!m) return null;
+    return [...m[1].matchAll(/<tr>([^]*?)<\/tr>/g)].map((r) => [...r[1].matchAll(/<td[^>]*>([^]*?)<\/td>/g)].map((c) => unEsc(c[1]).trim())).filter((z) => z.length >= 3 && /^[MW]$/.test(z[0])); // prettier-ignore
 }
 // (kette1) das Glied aus Zeile 1 des Briefs des Machers (der Ort der Briefe, scripts/lib/wort.cjs `BRIEFE_ORT`) → Name | "" | undefined
 function gliedDesBriefs(autor) {
@@ -508,7 +530,24 @@ function mappeSelbsttest() {
     const wl = [[["planet.wetter.fremde-atmosphaeren#2 farb", "≤ 10", "14", "6"]], [["erleben.bild.kamera#1 luecke menschen %", "≤ 2", "5", "1"]], [["planet.geologie.platten#6 superkontinent", "≥ 1", "0", "1"], ["planet.geologie.platten#6 superkontinent", "≥ 30", "0", "40"]], [["a.b#1 x", "≤ 0", "1", "0"]]].map((zeilen) => buchtAus({ zeilen }, WL, { bild: "b.png" }).sprossen.map((s) => s.urteil || s.grund.slice(0, 30)).join()).join(" | "); // prettier-ignore
     if (wl !== "GRÜN | GRÜN | GRÜN | die Wortliste trägt ein Wort o") f.push(`die Liste, wie sie liegt: ${wl} (Soll GRÜN | GRÜN | GRÜN | ein Wort ohne Namen)`);
     for (const [k, z] of Object.entries(soll1)) if (!buchungZeile(b(k)).startsWith(z)) f.push(`Zeile 1 von ${k}: ${buchungZeile(b(k))} (Soll: ${z}…)`);
+    // (platz6) DIE MAPPE DES LAUFS: ein Bild und ein Kopf aus dem vorigen Leben desselben Namens zählen nie — ab dem Beginn des Laufs
+    // (`laufSeit`: der jüngere von Brief und Aufgabe); das Pflichtenheft kommt aus der Mappe zurück (`mappeI`)
+    {
+        if (laufSeit("p1", { aufgabe: 300 }, { p1: { um: 500 } }) !== 500 || laufSeit("p1", { aufgabe: 800 }, { p1: { um: 500 } }) !== 800 || laufSeit("p2", null, {}) !== 0) f.push("der Beginn des Laufs ist nicht der jüngere von Brief und Aufgabe"); // prettier-ignore
+        const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "anazh-mappe-"));
+        try {
+            for (const n of ["p1-alt.png", "p1-neu.png"]) fs.writeFileSync(path.join(dir, n), "x");
+            fs.utimesSync(path.join(dir, "p1-alt.png"), 1000, 1000);
+            const m = mappeSchreiben(dir, "p1", { blaetter: { I: { zeilen: [["M", "Boot-Zeit", "≤ 46 s"]], kopf: ["", "Anforderung", "Soll"] } } }, { ordner: dir, seit: 5e6, rumpf: null, glied: "" }); // prettier-ignore
+            const mI = mappeI(fs.readFileSync(m.html, "utf8"));
+            const alle = mappeSchreiben(dir, "p1", { blaetter: {} }, { ordner: dir, seit: 0, rumpf: null, glied: "" });
+            if (m.bildPfade.map((p) => path.basename(p)).join() !== "p1-neu.png" || alle.bilder !== 2) f.push(`die Mappe des Laufs trägt ${m.bildPfade.map((p) => path.basename(p))} (Soll p1-neu.png; ohne Beginn beide: ${alle.bilder})`); // prettier-ignore
+            if (JSON.stringify(mI) !== JSON.stringify([["M", "Boot-Zeit", "≤ 46 s"]])) f.push(`das Pflichtenheft kommt nicht aus der Mappe zurück: ${JSON.stringify(mI)}`);
+        } finally {
+            fs.rmSync(dir, { recursive: true, force: true });
+        }
+    }
     return f;
 }
 
-module.exports = { MAPPE, mappeK, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, BUCHUNG_FAELLE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeZeile, mappeSelbsttest };
+module.exports = { MAPPE, mappeK, mappeI, laufSeit, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, BUCHUNG_FAELLE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeZeile, mappeSelbsttest };

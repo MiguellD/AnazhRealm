@@ -74,13 +74,17 @@ bis das Werk neben der Referenz das Wort der Sprosse trägt → EIN Zug in die g
 (Strömung, Banner, `schirm`) → R1 (heilen) → K1 (Soll-Ist) → R2 → K2 → R3 → K3. Zwischen R1 und K3 fragst du niemanden („dein Wort
 entscheidet“ ist der Rückfall) — du entscheidest selbst; den Koordinator brauchst du nur für Spieler-Ort und Neu-Laden. Die Tür zählt
 die Runde ohne Ruf (der erste Tausch nach E ist R1, jeder weitere die nächste Runde; die Mappe zeigt K1 · K2 · K3 und die Richtung).
-**Die Landung ist eine Funktion der Richtung, nicht des Ziels** (Schöpfer 8.12. ≈ 23:00: „ob wir nicht mehr landen, auch wenn die
-Zwischenstufe schon besser ist als die Gegenwart“): steht jede Zeile deines K gleich oder besser als vorher (keine weiter vom Soll,
-das Bild gleich oder besser), landest du in JEDER Runde mit `lande` — ganz im Soll als Kopf, sonst als ehrliches „halb“: `lande`
-schreibt die Zeile `HALB <macher>: n von m im Soll · offen: <Zeile> <Prozent des Wegs> …` in den Rumpf, die Sprosse bucht erst, wenn
-ihre Wort-Zellen im Soll stehen, der Rest steht offen beim Namen. Verweigert wird nur eine Zeile, die schlechter wurde
-(zurücktauschen oder heilen), ein Siegel im Betreff oder ein fehlendes K. Nach K3 noch schlechter: zurücktauschen, das Rot mit Zahl und
-Täter ins Blatt, `schritt A`, enden.
+**DER LAUF — EIN LEBEN, EINE ZEILE** (Schöpfer 9.12., Gesetz; die Werkbank führt ihn, `artifacts/meister-0812/platz-kreis.md` erklärt
+ihn): ZIEHEN — `brief` ohne Buch mit `WERKBANK_AUTOR` belegt dir atomar die oberste freie Zeile der Schlange (zwei Plätze in derselben
+Sekunde bekommen zwei Zeilen; ist sie trocken, sagt er es, und du endest) · das EINE Tor vor dem Bauen ist die Zwischenpräsentation
+nach E, du wartest nicht · höchstens DREI Runden R → K, steht das Soll früher, gehst du sofort zu A · bei A fällt das **Urteil** aus der
+K-Tafel, vorher ↔ nachher unter gleicher Bedingung, und `lande` rechnet es selbst: **GRÜN** — jede Zeile im Soll UND jede Forderung (M)
+aus I trägt ihre gemessene K-Zeile (gleiches Soll oder ein Wort der Forderung im Namen) → `lande`, die Zeile schließt; **STUFE** —
+mindestens eine Zahl besser, keine schlechter, kein neuer Bruch, oder ganz im Soll mit einer Forderung ohne K-Zeile → `lande`, die Zeile
+bleibt oben offen und dein Nachher ist das Vorher des nächsten Laufs; **VERWORFEN** — nichts besser oder eine Zeile schlechter → NICHT
+landen, alles `tausch … --zurueck`, dein Pfad steht als „verworfen: <Pfad> weil <Zahl>“ im Erbe der Zeile, kein Nachfolger geht ihn
+wieder. Die Mappe ist die des LAUFS (Bilder und Köpfe ab deinem Brief) und die Abschlusspräsentation; danach drei Sätze per
+`wort --an koordinator` mit ihrem Pfad — dann gehst du in **Rente** (du endest), der Platz startet einen frischen Macher.
 
 **DER NERV DER ZELLE — DIE RATSCHE** (Schöpfer 8.12. ≈ 20:15: „teil des machers ist der zelle die er baut, auch einen passiven
 nerv zu integrieren, damit wir nicht rückschritte haben, wie eine ratsche, aber passiv, nichts kostend“): jede Zelle, die du baust,

@@ -14046,15 +14046,20 @@ function landeSelbsttest() {
         const n = { GRÜN: 0, STUFE: 0, VERWORFEN: 0 };
         const warum = { schlechter: 0, gleich: 0, ohne: 0 };
         let ohneK = 0;
+        const ohneI = [];
         try {
             const o = M.mappeOrdner(root);
             for (const d of fs.readdirSync(o).filter((x) => /-mappe\.html$/.test(x))) {
-                const K = M.mappeK(fs.readFileSync(path.join(o, d), "utf8"));
-                const u = K && K.length ? S.landeUrteil({ blaetter: { K: { zeilen: K } } }, d.replace(/-mappe\.html$/, ""), "") : null;
+                // (platz6) mit dem Pflichtenheft der Mappe (`mappeI`): ganz im Soll, aber eine Forderung ohne K-Zeile, ist STUFE, nie GRÜN
+                const html = fs.readFileSync(path.join(o, d), "utf8");
+                const K = M.mappeK(html);
+                const I = M.mappeI(html);
+                const u = K && K.length ? S.landeUrteil({ blaetter: { K: { zeilen: K }, ...(I && I.length ? { I: { zeilen: I } } : {}) } }, d.replace(/-mappe\.html$/, ""), "") : null; // prettier-ignore
+                if (u && u.ganz && (u.ohneK || []).length) ohneI.push(`${d.replace(/-mappe\.html$/, "")} (${u.ohneK.join(" · ").slice(0, 60)})`);
                 if (!u) ohneK++;
                 else (n[u.urteil]++, u.urteil === "VERWORFEN" && warum[/schlechter/.test(u.grund) ? "schlechter" : /keine Zahl besser/.test(u.grund) ? "gleich" : "ohne"]++); // prettier-ignore
             }
-            console.log(`URTEIL am Bestand der Mappen (${o}): GRÜN ${n.GRÜN} · STUFE ${n.STUFE} · VERWORFEN ${n.VERWORFEN} (schlechter ${warum.schlechter} · gleich ${warum.gleich} · ohne Zahl ${warum.ohne}) · ohne K-Tafel ${ohneK}`); // prettier-ignore
+            console.log(`URTEIL am Bestand der Mappen (${o}): GRÜN ${n.GRÜN} · STUFE ${n.STUFE} · VERWORFEN ${n.VERWORFEN} (schlechter ${warum.schlechter} · gleich ${warum.gleich} · ohne Zahl ${warum.ohne}) · ohne K-Tafel ${ohneK} · Forderung ohne K-Zeile (GRÜN → STUFE) ${ohneI.length}${ohneI.length ? `: ${ohneI.join(" · ")}` : ""}`); // prettier-ignore
         } catch (e) {
             console.log(`URTEIL am Bestand der Mappen: liest sich nicht (${String((e && e.message) || e).slice(0, 120)})`);
         }
