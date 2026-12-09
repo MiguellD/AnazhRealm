@@ -836,6 +836,15 @@ class AnazhRealm_koerper_leib {
         }
         ik.soleY = soleY;
         ik.yaw = Number.isFinite(yaw) ? yaw : 0;
+        // DAS SETZEN IST EIN EREIGNIS (praesenz5, koerper `stuetzGleiten`): übernahm der Sim-Takt eine Lage, die externer Code setzte
+        // (`_leibSetzen`, `_loopFixedStep`: Reise, Rückkehr an den Start, Rettung, Spawn), lösen beide Locks — die Füße setzen am neuen
+        // Ort neu auf, die Strecke des Stands endet am Ereignis
+        const ud = mesh.userData;
+        if ((ud._leibSetzen || 0) !== (ik.setzen || 0)) {
+            ik.setzen = ud._leibSetzen || 0;
+            ik.lockL.on = ik.lockR.on = false;
+        }
+        ik.lockL.setzen = ik.lockR.setzen = ik.setzen || 0;
         // der stehende Fuß liest am Ort, an dem er aufsetzte (`_gaitSetzen`) — einmal je Stand und Blick —, der schwingende
         // unter dem Knöchel der Pose
         for (const [p, l, f] of [
@@ -943,6 +952,7 @@ class AnazhRealm_koerper_leib {
         const stance = (geht ? imStand : true) && !leg.hip.userData.stossSchwung; // Idle: beide Füße geplantet
         if (!stance) {
             lock.on = false;
+            lock.schwang = geht; // er setzt aus dem Schwung auf (koerper `leibAufsatzVor`, praesenz5)
             this._fussGleitenNerv(lock, false);
             return; // Schwung-Bein: die Pose bleibt (nur die Stance ankert)
         }
@@ -957,8 +967,19 @@ class AnazhRealm_koerper_leib {
                     geht && rolle && rolle.roll
                         ? this._gaitRollung(rolle, probe, ik)[0] * ((ik.wz || ik.wpl) / ik.wpl)
                         : 0;
-                lock.x = foot.x - r0 * Math.sin(ik.yaw);
-                lock.z = foot.z - r0 * Math.cos(ik.yaw);
+                // DER AUFSATZ IM EINBLENDEN (praesenz5, koerper `leibAufsatzVor` — dasselbe im Körper-Studio): der Fuß, der aus dem
+                // Schwung aufsetzt, steht, wo der volle Gang ihn hinstellt — die Pose trägt den Gang nur mit dem Gewicht w und stellte
+                // ihn um 1 − w zu kurz vor die Hüfte (der zweite Schritt aus dem Stand glitt 5,9 cm am Ende seines Stands)
+                let dv = 0;
+                if (lock.schwang && w < 1) {
+                    const hw = this._gaitTmpV2 || (this._gaitTmpV2 = new THREE.Vector3());
+                    leg.hip.getWorldPosition(hw);
+                    const fv = (foot.x - hw.x) * Math.sin(ik.yaw) + (foot.z - hw.z) * Math.cos(ik.yaw);
+                    dv = AnazhRealm._leibTakt().leibAufsatzVor(fv, w) - fv;
+                }
+                lock.schwang = false;
+                lock.x = foot.x + (dv - r0) * Math.sin(ik.yaw);
+                lock.z = foot.z + (dv - r0) * Math.cos(ik.yaw);
                 this._gaitSetzen(ik, probe, lock);
             }
             tx = lock.x;
@@ -966,7 +987,7 @@ class AnazhRealm_koerper_leib {
         } else {
             // im Stand ohne Gang hält kein Lock (leib.K2): vorher trug der erste Schritt nach Halt oder Umsetzen den alten
             // Weltpunkt weiter — bis 4 m neben dem Fuß der Pose, die Sohle 3–20 cm neben dem Boden
-            lock.on = false;
+            lock.on = lock.schwang = false;
             // die Sohle DIESER Pose (nach dem Becken, das für das tiefere Bein sank) ruht auf dem Boden: die Kontrapost-Pose bleibt
             // byte-alt. Bis hier verglich der Stand den Boden mit der Sohle der Ruhe (`ik.soleY`, vor dem Senken): am 31°-Hang stand der
             // obere Fuß in ihr, das Becken sank für den unteren um 5 cm, und er blieb 5,0–5,6 cm im Hang (OMEN −1268,−647, Nerv
@@ -1021,7 +1042,7 @@ class AnazhRealm_koerper_leib {
         const U = AnazhRealm._leibTakt().fussAmBoden(d, 0, true);
         if (U) this._leibAmBodenNerv("der Fuß", U, wo);
     }
-    // DER NERV „FUSS GLEITET“ (spieler1, koerper `fussGleiten` · `fussGleitet` — die Ratsche der Zelle): wo die Fuß-IK den stehenden
+    // DER NERV „FUSS GLEITET“ (spieler1, koerper `stuetzGleiten` · `fussGleitet` — die Ratsche der Zelle): wo die Fuß-IK den stehenden
     // Fuß SETZT, merkt das Gedächtnis des Stands (am Lock, `lock.gleiten`) seinen Ort beim Aufsetzen und misst den Weg des flachen
     // Fußes bis zum Abheben — hält der Lock, steht er auf seinem Ort; löst er im Stand (Reichweite, Boden über der Hüfte), steht er, wo
     // die Pose ihn trägt, und der Weg dorthin ist das Gleiten. Hebt er ab, zählt `_fussGleitenZahl` den Schritt; über 1 cm meldet
@@ -1029,11 +1050,12 @@ class AnazhRealm_koerper_leib {
     _fussGleitenNerv(lock, kontakt, x, y, z) {
         const C = AnazhRealm._leibTakt();
         const G = lock.gleiten || (lock.gleiten = {});
-        const war = G.an;
-        C.fussGleiten(G, kontakt, x, y, z);
-        if (!war || G.an) return;
-        const N = this._fussGleitenZahl || (this._fussGleitenZahl = { schritte: 0, gleiten: 0, maxM: 0 });
+        const [n0, s0] = [G.schritte || 0, G.gesetzt || 0];
+        C.stuetzGleiten(G, kontakt, x, y, z, lock.setzen); // ein Setzen des Leibs trennt die Strecken (praesenz5)
+        if ((G.schritte || 0) === n0) return;
+        const N = this._fussGleitenZahl || (this._fussGleitenZahl = { schritte: 0, gleiten: 0, maxM: 0, gesetzt: 0 });
         N.schritte++;
+        N.gesetzt = (N.gesetzt || 0) + (G.gesetzt || 0) - s0;
         if (G.letzt > N.maxM) N.maxM = G.letzt;
         const U = C.fussGleitet(G.letzt);
         if (!U) return;

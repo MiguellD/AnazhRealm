@@ -9723,7 +9723,16 @@
     // DAS GEDÄCHTNIS EINES STANDS: `G` je Fuß ({} beim ersten Ruf), `kontakt` trägt er gerade, x/y/z der Knöchel im Bild (m). Setzt er
     // auf, merkt G den Ort; im Stand nennt die Funktion den Weg seit dem Aufsetzen (m, räumlich) und hält das Größte des Stands
     // (`G.max`); hebt er ab, steht `G.letzt` (das Gleiten des letzten Schritts) und `G.schritte` zählt. → m oder NaN (schwingt)
-    function fussGleiten(G, kontakt, x, y, z) {
+    // EIN SETZEN IST EIN EREIGNIS, KEIN GLEITEN (praesenz5): `ereignis` zählt die Setzen des Leibs (eine Lage, die kein Gesetz der
+    // Bewegung schrieb — Reise, Rückkehr an den Start, Rettung, Spawn: stamm `_loopFixedStep` übernimmt sie). Wechselt die Zahl im Stand, endet die Strecke mit dem,
+    // was sie bis dahin glitt (`G.gesetzt` zählt), und eine neue beginnt am neuen Ort — der Sprung dazwischen ist nie Weg des Fußes.
+    // NVIDIA Kimodo 2025 (Benchmark „foot skate“): Kontakt gilt nur zwischen zwei Bildern mit der Sohle unter 0,05 m — das Gleiten
+    // ist eine Größe zwischen zwei Bildern desselben Stands, nie über ein Ereignis hinweg. Vorher zählte `latenz` die Rückkehr des
+    // Leibs an den Start als 42,6 cm Gleiten (praesenz4).
+    function stuetzGleiten(G, kontakt, x, y, z, ereignis) {
+        var e = Number.isFinite(ereignis) ? ereignis : 0;
+        if (G.an && G.ereignis !== e) [G.an, G.letzt, G.schritte, G.gesetzt] = [false, G.max, (G.schritte || 0) + 1, (G.gesetzt || 0) + 1];
+        G.ereignis = e;
         if (!kontakt || !Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) {
             if (G.an) [G.an, G.letzt, G.schritte] = [false, G.max, (G.schritte || 0) + 1];
             return NaN;
@@ -9736,7 +9745,17 @@
         if (m > G.max) G.max = m;
         return m;
     }
-    // DER NERV „FUSS GLEITET“ (die Ratsche der Zelle): `m` der Weg des stehenden Fußes seit dem Aufsetzen (fussGleiten) → null (still,
+    // DER AUFSATZ IM EINBLENDEN DES GANGS (praesenz5, der zweite Schritt aus dem Stand): die Pose trägt die Winkel des Gangs mit dem
+    // Gewicht w (`leibRigPose`: Hüfte, Knie, Knöchel × w) — der Fuß, der aus dem Schwung aufsetzt, steht so um den Faktor w zu kurz vor
+    // der Hüfte, während der Leib den vollen Schritt des Gesetzes geht (`gaitS`). Sein Stand endete hinter der Hüfte jenseits von R,
+    // und die Pose zog ihn mit (Studio `reiheDesHangs`: w 0,86 beim Aufsetzen, 5,9 cm in den letzten 6 Bildern). Der Lock setzt den
+    // Fuß dort auf, wo der volle Gang ihn hinstellt: der Weg vor der Hüfte geteilt durch w — Stride Warping (Epic, UE5 Animation
+    // Warping 2022: die Schrittweite folgt dem Verhältnis von Tempo des Leibs zu Tempo der Pose). `vorPose` der Fuß der Pose vor der
+    // Hüfte (m, längs der Fahrt), `w` das Gewicht des Gangs. → m (bei w ≥ 1 byte-gleich `vorPose`)
+    function leibAufsatzVor(vorPose, w) {
+        return Number.isFinite(vorPose) && w >= 0.35 && w < 1 ? vorPose / w : vorPose;
+    }
+    // DER NERV „FUSS GLEITET“ (die Ratsche der Zelle): `m` der Weg des stehenden Fußes seit dem Aufsetzen (stuetzGleiten) → null (still,
     // auch ohne Zahl: der Fuß schwingt) oder { m, schwelle }
     function fussGleitet(m, F) {
         F = F || FUSS_GLEITEN;
@@ -9789,21 +9808,38 @@
             dt = 1 / 60,
             tan30 = Math.tan(Math.PI / 6),
             U = null;
-        for (var f = 0; f <= 3; f++) U = fussGleitet(fussGleiten(G, true, 0.1, 0.09 + 1.4 * f * dt * tan30, 1.4 * f * dt)) || U;
+        for (var f = 0; f <= 3; f++) U = fussGleitet(stuetzGleiten(G, true, 0.1, 0.09 + 1.4 * f * dt * tan30, 1.4 * f * dt)) || U;
         if (!U) v.push("der Nerv schweigt beim Fuß, den die Kapsel am Hang mitnimmt");
-        fussGleiten(G, false, 0, 0, 0);
+        stuetzGleiten(G, false, 0, 0, 0);
         if (!(G.letzt > 0.05) || G.schritte !== 1) v.push("das Abheben schließt den Schritt nicht mit seinem Gleiten");
         var H = {},
             still = true;
-        for (var g = 0; g < 30; g++) if (fussGleitet(fussGleiten(H, true, 0.1, 0.09, 0.4 + (g % 2) * 0.004))) still = false;
+        for (var g = 0; g < 30; g++) if (fussGleitet(stuetzGleiten(H, true, 0.1, 0.09, 0.4 + (g % 2) * 0.004))) still = false;
         if (!still) v.push("der Nerv feuert beim stehenden Fuß an seinem Ort");
-        if (fussGleitet(fussGleiten({}, false, 0.1, 0.5, 0.9))) v.push("der Nerv feuert beim schwingenden Fuß");
+        if (fussGleitet(stuetzGleiten({}, false, 0.1, 0.5, 0.9))) v.push("der Nerv feuert beim schwingenden Fuß");
         if (Math.abs(leibBeckenSenke(-0.2, 0.1, 0.9) + 0.18) > 1e-9) v.push("das Becken sinkt nicht um 0,9 des tieferen Fußes");
         if (Math.abs(leibBeckenSenke(-0.6, -0.5, 0.9) + 0.27) > 1e-9) v.push("das Becken sinkt tiefer als 0,3 Bein");
         if (leibBeckenSenke(0.2, 0.1, 0.9) !== 0) v.push("das Becken sinkt für einen höheren Fuß");
         if (Math.abs(leibBeckenBedarf(0.3, 0.9, 0.85) - (0.9 - Math.sqrt(0.85 * 0.85 - 0.09))) > 1e-12) v.push("der Bedarf an R ist nicht unten − √(R² − vor²)");
         if (Math.abs(leibHangVor(0.75, Math.PI / 6) - 0.75 * Math.sin(Math.PI / 6) * Math.cos(Math.PI / 6)) > 1e-12 || leibHangVor(0.75, 0) !== 0 || !(leibHangVor(0.75, -0.3) < 0)) v.push("der Stand am Hang liegt nicht um h · sin θ · cos θ bergauf");
         if (leibBeckenBedarf(0.1, 0.5, 0.85) !== 0 || leibBeckenBedarf(0.9, 0.5, 0.85) !== Infinity) v.push("der Bedarf an R irrt in R oder jenseits");
+        // DAS SETZEN (praesenz5): der Fuß steht 10 Bilder an seinem Ort, der Leib wird 0,43 m versetzt (Ereignis 0 → 1), der Fuß steht
+        // am neuen Ort weiter — der Stand vor dem Setzen schließt mit 0, der neue misst vom neuen Ort; die Mutante (dasselbe ohne
+        // Ereignis) feuert mit dem Sprung
+        var K = {},
+            M = {},
+            n0 = 0,
+            mut = null,
+            ok = true;
+        for (var k = 0; k < 20; k++) {
+            var zk = k < 10 ? 0.4 : 0.83,
+                ek = k < 10 ? 0 : 1;
+            if (fussGleitet(stuetzGleiten(K, true, 0.1, 0.09, zk, ek))) ok = false;
+            mut = fussGleitet(stuetzGleiten(M, true, 0.1, 0.09, zk, 0)) || mut;
+            if (k === 10) n0 = K.schritte;
+        }
+        if (!ok || n0 !== 1 || K.gesetzt !== 1 || !(K.letzt < 1e-9)) v.push("das Setzen des Leibs zählt als Gleiten des stehenden Fußes");
+        if (!mut || Math.abs(mut.m - 0.43) > 1e-9) v.push("die Mutante ohne Ereignis feuert nicht mit dem Sprung");
         return v;
     }
     // DIE LEIB-ANTWORT IM SELBEN TAKT (praesenz3, Sprosse erleben.spieler.praesenz#1: Taste → erstes Bild mit Leib ≤ 50 ms). Band:
@@ -18218,7 +18254,8 @@
         // spieler1 — DER STEHENDE FUSS GLEITET NIE: das Gedächtnis des Stands, der Nerv, die Senke des Beckens (Leser: koerper-leib
         // _gaitApplyFussIK · _gaitLegIK, Körper-Studio playFussAmBoden · Spur)
         FUSS_GLEITEN: FUSS_GLEITEN,
-        fussGleiten: fussGleiten,
+        stuetzGleiten: stuetzGleiten,
+        leibAufsatzVor: leibAufsatzVor,
         fussGleitet: fussGleitet,
         leibBeckenSenke: leibBeckenSenke,
         leibBeckenBedarf: leibBeckenBedarf,

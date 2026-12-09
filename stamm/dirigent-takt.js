@@ -2090,6 +2090,9 @@ class AnazhRealm_dirigent_takt {
                 mesh.position.copy(st._fixedSimPos);
             } else {
                 st._fixedSimPos.copy(mesh.position);
+                // DAS SETZEN IST EIN EREIGNIS (praesenz5, koerper `stuetzGleiten`): die Füße setzen am neuen Ort neu auf (`_gaitIKPrep`),
+                // kein Weg über den Sprung gilt als Gleiten des stehenden Fußes
+                mesh.userData._leibSetzen = (mesh.userData._leibSetzen || 0) + 1;
                 st._fixedPrevPos = null; // Teleport → kein Interpolations-Schweif über den Sprung
                 st._freierSchritt = null; // … und kein Schritt, der an der Lage vor dem Sprung neu nähme
             }

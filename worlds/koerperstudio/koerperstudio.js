@@ -523,7 +523,7 @@ function spurWerteLeib() {
   for (i = 0; i < S.glieder.length; i++) { var a = w[S.glieder[i][0]]; S.v.setFromMatrixPosition(S.glieder[i][1].matrixWorld); a[0] = S.v.x; a[1] = S.v.y; a[2] = S.v.z; }
   // die Hüfte ist die Mitte der Hüft-Gelenke (das Becken), nicht die Wurzel des Rigs auf Fußhöhe (spur2 FUND d917ba9c8c, spieler1)
   if (w.hufteL && w.hufteR) for (i = 0; i < 3; i++) w.hips[i] = (w.hufteL[i] + w.hufteR[i]) / 2;
-  // das Gleiten des stehenden Fußes seit seinem Aufsetzen (cm, koerper `fussGleiten`; 0 im Schwung) — der Nerv „FUSS GLEITET“ über 1 cm
+  // das Gleiten des stehenden Fußes seit seinem Aufsetzen (cm, koerper `stuetzGleiten`; 0 im Schwung) — der Nerv „FUSS GLEITET“ über 1 cm
   w.gleitenL = 100 * gleiten.letzt.L; w.gleitenR = 100 * gleiten.letzt.R;
   var g = play.gait, St = g.w > 0.05 ? g.S : 0, ph = play.halter.walkPhase || 0;
   // ein Fuß stützt nur am Boden im Gang (wie `playPose`: ohne Verb oder balancierend, nicht in der Luft) — auf Schaukel, Wand, Reck trägt kein Fuß
@@ -834,12 +834,16 @@ function playFussAmBoden() {
   // der Fuß, der eben aufsetzt, friert seinen Ort ein, BEVOR das Becken sinkt — so trägt der Bedarf an R auch ihn (sonst löste der Lock
   // im ersten Bild des Stands, und ein Bild später griff er daneben: 1,5 cm je Schritt auf der Ebene)
   if (geht) beine.forEach(function (b) {
-    if (!b[2]) { b[1].on = false; return; }
+    if (!b[2]) { b[1].on = false; b[1].schwang = true; return; }
     if (b[1].on) return;
     b[0].ankle.getWorldPosition(_FV);
+    // der Fuß, der aus dem Schwung aufsetzt, steht, wo der volle Gang ihn hinstellt (praesenz5, koerper `leibAufsatzVor` — wie die Welt)
+    if (b[1].schwang) { b[0].hip.getWorldPosition(_FH); var fv = (_FV.x - _FH.x) * sy + (_FV.z - _FH.z) * cy, dv = KC.leibAufsatzVor(fv, g.w) - fv; _FV.x += dv * sy; _FV.z += dv * cy; }
+    b[1].schwang = false;
     var r0 = KC.leibFussRolle(b[3] && b[3].roll ? b[3] : null, 0, _bodenKipp(_FV.x, _FV.z, sy, cy), M.wpl)[0] * (M.wz / M.wpl);
     b[1].on = true; b[1].x = _FV.x - r0 * sy; b[1].z = _FV.z - r0 * cy; b[1].y = _bodenUnter(b[1].x, b[1].z);
   });
+  if (!geht) FUSS.L.schwang = FUSS.R.schwang = false; // im Stand setzt kein Fuß aus dem Schwung auf
   // der Boden unter jedem Fuß (der stehende an seinem Ort, sonst unter dem Knöchel der Pose) gegen die Sohle der Kapsel
   var dy = beine.map(function (b) { b[0].ankle.getWorldPosition(_FV); var x = geht && b[2] && b[1].on ? b[1].x : _FV.x, z = geht && b[2] && b[1].on ? b[1].z : _FV.z; return _bodenUnter(x, z) - play.p[1]; });
   var senke = KC.leibBeckenSenke(dy[0], dy[1], M.l1 + M.l2);
@@ -870,14 +874,14 @@ function playFussAmBoden() {
     if (geht && Math.hypot(vor, unten) > R + 1e-6) res.reached = false; // die EINE Schwelle der Welt (K07)
     var Z = play.fussZahl || (play.fussZahl = { stand: 0, reicht: 0, fehlM: 0 });
     if (geht) Z.stand++;
-    if (!res.reached) { lock.on = false; return; } // das Ziel entläuft der Reichweite: die Pose übernimmt (wie die Welt)
+    if (!res.reached) { if (geht) lock.los = (lock.los || 0) + 1; lock.on = false; return; } // das Ziel entläuft der Reichweite: die Pose übernimmt (wie die Welt)
     if (geht) Z.reicht++;
     leg.hip.rotation.x = res.hip; leg.knee.rotation.x = res.knee;
     leg.ankle.rotation.x = (rol ? rol.roll : 0) - (res.hip + res.knee) - kipp;
     if (geht) { leg.hip.updateMatrixWorld(true); leg.ankle.getWorldPosition(_FV); Z.fehlM = Math.max(Z.fehlM, Math.hypot(_FV.x - tx - rr[0] * (M.wz / M.wpl) * sy, _FV.y - ty - M.soleH - rr[1], _FV.z - tz - rr[0] * (M.wz / M.wpl) * cy)); }
   });
 }
-// DAS MASS DES GLEITENS (spieler1, koerper `fussGleiten` · der Nerv `fussGleitet`): je Fuß der Weg seines Knöchels vom Aufsetzen bis zum
+// DAS MASS DES GLEITENS (spieler1, koerper `stuetzGleiten` · der Nerv `fussGleitet`): je Fuß der Weg seines Knöchels vom Aufsetzen bis zum
 // Abheben, im Gang am Boden (der Stand des Gesetzes, `r._gangStand`); je Schritt eine Zeile — wo er aufsetzte, wie weit er glitt
 var gleiten = { L: {}, R: {}, schritte: [], letzt: { L: 0, R: 0 } };
 function playGleiten() {
@@ -889,9 +893,11 @@ function playGleiten() {
     var G = gleiten[f[0]], war = G.an; f[1].ankle.getWorldPosition(_FV);
     var rf = KC.leibFussRolle(roll[f[2]], 0, _bodenKipp(_FV.x, _FV.z, sy, cy), M.wpl), rv = rf[0] * (M.wz / M.wpl);
     _FV.x -= rv * sy; _FV.z -= rv * cy; _FV.y -= rf[1];
-    var m = KC.fussGleiten(G, amBoden && (!st || st[f[2]]), _FV.x, _FV.y, _FV.z);
+    var m = KC.stuetzGleiten(G, amBoden && (!st || st[f[2]]), _FV.x, _FV.y, _FV.z, 0);
     gleiten.letzt[f[0]] = isFinite(m) ? m : 0;
-    if (war && !G.an) { gleiten.schritte.push({ fuss: f[0], x: G.x, y: G.y, z: G.z, m: G.letzt, nerv: !!KC.fussGleitet(G.letzt) }); if (gleiten.schritte.length > 400) gleiten.schritte.shift(); }
+    // je Schritt das Gewicht des Gangs beim Aufsetzen (w0) und wie oft der Lock im Stand die Reichweite verlor (los) — warum ein Schritt gleitet (praesenz5)
+    var F_ = FUSS[f[0]]; if (!war && G.an) { G.w0 = g.w; F_.los = 0; }
+    if (war && !G.an) { gleiten.schritte.push({ fuss: f[0], x: G.x, y: G.y, z: G.z, m: G.letzt, nerv: !!KC.fussGleitet(G.letzt), w0: G.w0, los: F_.los || 0 }); if (gleiten.schritte.length > 400) gleiten.schritte.shift(); }
   });
 }
 function playHud() {
@@ -1524,7 +1530,7 @@ window.reiheDerBank = reiheDerBank;
 // DIE REIHE DES HANGS (spieler1, B3 der Schlange: „der Spieler gleitet am Hang“): der Leib des Spiels geht den 30°-Hang des Parks
 // hinauf (Taste W, 1/60 s je Schritt über die Bühne — die Spur schreibt mit), je Regel: `alt` die Pose allein (die Kapsel trägt den
 // Fuß), `neu` der stehende Fuß als Ort der Welt (`playFussAmBoden`). Das Maß je Regel: die Schritte am Hang (aufgesetzt über 0,3 m),
-// ihr Gleiten (cm, koerper `fussGleiten`) p50/p95/max und wie viele den Nerv `fussGleitet` (> 1 cm) reißen; danach steht der Leib der
+// ihr Gleiten (cm, koerper `stuetzGleiten`) p50/p95/max und wie viele den Nerv `fussGleitet` (> 1 cm) reißen; danach steht der Leib der
 // letzten Regel am Hang. Aufruf: `studio koerperstudio reihe --nach "return reiheDesHangs()"`
 // die Regel, die das Bild zeigt (die andere misst davor): `alt` → `neu` ist der Zug Vorher → Nachher der Reihe
 var HANG_ZEIGT = 'neu';
