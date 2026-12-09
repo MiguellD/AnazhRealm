@@ -911,6 +911,24 @@ class AnazhRealm_gelaende_chunks {
         return aus;
     }
 
+    // DIE RING-BAHNEN (ankunft2 9.12.): die Scheiben des Fern-Rings rechnen auf `FERN_RING.bahnen` Fäden zugleich — der erste ist der
+    // Fern-Faden („fern“, er trägt Teilung und Krone), die übrigen „fern-2“ … tragen nur Scheiben; je Scheibe die Bahn mit den wenigsten
+    // offenen Aufträgen. Bis hier rechnete der EINE Fern-Faden die 27 Scheiben nach einem Sprung nacheinander (~200 ms je Scheibe): der
+    // Horizont hielt das erste Bild 5,5 s, bevor die Teilung begann (Radeon 9.12., Sprung 600 −650, 24 Kerne). → die Namen der Bahnen
+    static fernRingBahnen() {
+        return Array.from({ length: AnazhRealm.FERN_RING.bahnen }, (_, i) => (i ? "fern-" + (i + 1) : "fern"));
+    }
+    _fernRingBahn() {
+        let wahl = "fern";
+        let min = Infinity;
+        for (const name of AnazhRealm.fernRingBahnen()) {
+            const f = this._nebenFaden(name);
+            const n = f ? f.pending.size : Infinity;
+            if (n < min) [wahl, min] = [name, n];
+        }
+        return wahl;
+    }
+
     // DER AUFTRAG DER FERNE (B2): Fern-Ring, Feld-Pass, Fern-Krone und die Linsen fragen den Fern-Faden (`fernAuftrag` im
     // Faden) — mit dem, was die Farbe aus diesem Faden liest: die Studio-Laubfarbe der Arten, der Wasser-Körper, der
     // Meeresspiegel. Die Antwort trägt die Zahlen per Transfer; ohne Faden gibt es keine Ferne (laut, kein Haupt-Faden-Weg).
@@ -918,10 +936,18 @@ class AnazhRealm_gelaende_chunks {
     // fernen Kacheln) rechnet in seinem eigenen Faden neben dem Ring — im EINEN Fern-Faden stand jede Ring-Scheibe hinter ihm
     // (Radeon kalt am Kopf 130ba565: der Fern-Faden 6,6 s belegt, das Feld allein ~4,9 s, der Horizont hing bei 11 %). Das Gitter
     // der Horizont-Karte („gitter“, 65 536 Rufe des Gesetzes nach dem ersten Weltbild) geht dieselbe Bahn — nie vor den Ring.
+    // DIE BAHNEN DES RINGS (ankunft2 9.12.): eine Scheibe des Rings („ring“) geht an die Ring-Bahn mit den wenigsten offenen Aufträgen
+    // (`_fernRingBahn`), die übrigen Arten an ihre eine Bahn.
     _fernAuftrag(art, msg, transfer) {
         const wl = Number.isFinite(this.state.waterLevel) ? this.state.waterLevel : 0;
         return this._nebenAuftrag(
-            art === "feld" || art === "gitter" ? "feld" : art === "kamm" ? "kamm" : "fern",
+            art === "feld" || art === "gitter"
+                ? "feld"
+                : art === "kamm"
+                  ? "kamm"
+                  : art === "ring"
+                    ? this._fernRingBahn()
+                    : "fern",
             Object.assign(
                 {
                     type: "fern",

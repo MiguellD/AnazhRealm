@@ -2300,8 +2300,10 @@ class AnazhRealm_gelaende_fern {
             alt,
         };
         T.flug = true;
+        // (die Teilung trägt alles, was sie urteilt, im Auftrag — sie geht an die freieste Ring-Bahn, nie hinter die Rodung der Streu,
+        // die den Fern-Faden nach dem Sprung 600 −650 9,8 s hielt)
         this._nebenAuftrag(
-            "fern",
+            this._fernRingBahn(),
             auftrag,
             [daten.buffer, P.buffer, I.buffer].concat(alt ? [alt.klasse.buffer] : [])
         ).then(
@@ -3399,6 +3401,9 @@ AnazhRealm.FERN_RING = Object.freeze({
     anchorQuant: 24,
     scheibe: 512,
     scheibenImFlug: 3,
+    // die Fäden, auf denen die Scheiben zugleich rechnen (`_fernRingBahn`): der Fern-Faden und zwei Ring-Bahnen — so viele, wie das
+    // Gerät neben Boden, Feld, Wald, Streu, Ort und Kamm frei trägt (Unity Job System: Arbeiter = Kerne − 1; Radeon 24, GTX-Klasse 8)
+    bahnen: 3,
 });
 // DIE TEILE DES JAHRS EINES NASSEN PUNKTS (w21-laub-jahr-fern, `_fernRingSchreibe`): Wasser trägt keine Krone — kein Laub, kein Holz,
 // kein Herbst (die Länge phyto-core `KRONE_JAHR.teile`).

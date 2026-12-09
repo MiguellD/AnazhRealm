@@ -1052,8 +1052,14 @@ class AnazhRealm_dirigent_takt {
         // DER FLUG IST DER FADEN (heil-horizont): zählt der Ring mehr Bestellungen im Flug, als der Fern-Faden trägt, ist eine
         // verloren — ein Neubestellen neben `_fernRingNeuBestellen` vergaß sie, und der Horizont stünde nie mehr (CI 40594858957:
         // „Horizont offen 1“, erst nach 3 729 Takten beim Deckel); laut am Ereignis, beim Namen
-        const faden = fr && this._nebenFaeden ? this._nebenFaeden.get("fern") : null;
-        if (fr && fr.flug + (fr.editFlug | 0) > (faden ? faden.pending.size : 0))
+        // (die Scheiben rechnen auf den Ring-Bahnen, `_fernRingBahn`: der Flug zählt gegen die offenen Aufträge aller)
+        let traegt = 0;
+        if (fr && this._nebenFaeden)
+            for (const name of AnazhRealm.fernRingBahnen()) {
+                const f = this._nebenFaeden.get(name);
+                traegt += f ? f.pending.size : 0;
+            }
+        if (fr && fr.flug + (fr.editFlug | 0) > traegt)
             this._bruchMelden(
                 "HORIZONT: der Fern-Ring zählt eine Bestellung im Flug, die der Fern-Faden nicht trägt — ein Neubestellen neben `_fernRingNeuBestellen` vergaß sie"
             );
@@ -3282,7 +3288,9 @@ class AnazhRealm_dirigent_takt {
                 name: "scatterDeco",
                 prio: 2, // reine Optik — wartet, wenn das Terrain diesen Frame baute oder die Frist abgelaufen ist
                 run: (ms) => {
-                    if (this._dekoWartet()) return; // erst der Boden, dann der Wald — nie verhungert
+                    // erst der Boden, dann der Wald — nie verhungert; die Streu im Blick der Ankunft wartet nicht (sie hält das Bild)
+                    const imBlick = this._bauerImBlick("scatterDeco");
+                    if (!imBlick && this._dekoWartet()) return;
                     // Die Streu zählt die Buch-Uhr als Bauer `scatterDeco` (`_bauer`, ihr Buch die Zone von `_tickScatterStreaming`).
                     // Der Region-Bau läuft bis zur EINEN Frist (`ms`, ihr Rest) statt atomar (~54 ms);
                     // bis w28-takt-frist schnitt er daneben in eigenen Scheiben (6 ms, im Takt mit Terrain-Bau 2,5 ms).
@@ -3291,15 +3299,23 @@ class AnazhRealm_dirigent_takt {
                     // OHNE FRIST (Null-Renderer, ruhender Loop: One-Shot) bleibt die Scheibe neben dem Terrain (w15-strom-takt: baut
                     // der Strom oder wartet ein Netz im Fenster seines Fadens, `_frameBodenWartet`, trägt die Deko nur sie — headless
                     // nahm sie sich sonst jedes Bild ganz, die Nah-Wiese 8,5 ms in den Bildern über p90): die Linse misst wie zuvor.
+                    // DIE STREU IM BLICK FRAGT IHRE ZEILE DES TORS (ankunft2 9.12., P1b): wartet eine Region im Blick der Ankunft
+                    // (`BAUER_BLICK.scatterDeco`), baut sie unter dem Ladeschirm ohne Frist (`_bauFrist`) und danach mit der Scheibe
+                    // des Blicks (TAKT_FRIST.blick, Unity backgroundLoadingPriority Normal 10 ms je Bild). Bis hier rechnete der Job
+                    // seine Frist neben dem Tor: nach dem Sprung 600 −650 bekam er 3 ms je Lade-Bild (≈ 5 Bilder/s), dann den Rest
+                    // 0 ms — die fünf Regionen im Blick standen nacheinander 13,6 · 15,6 · 16,2 · 16,8 s (je Region ≈ 1 ms Arbeit je
+                    // Takt, 2,0–3,5 s), die Streu hielt das erste Bild bis 6,2 s (Radeon 9.12.); nach dem Lade-Takt wartete sie dazu drei von vier Takten auf den Boden
                     const lade = this._ladeTakt();
                     const S = AnazhRealm.OHNE_FRIST_MS.deko;
                     const _dl = lade
-                        ? Math.max(this._ladeFrist(), performance.now() + S)
-                        : Number.isFinite(ms)
-                          ? performance.now() + ms
-                          : st._frameChunksBuilt || st._frameBodenWartet
-                            ? performance.now() + S
-                            : undefined;
+                        ? Math.max(this._bauFrist("scatterDeco"), performance.now() + S)
+                        : imBlick
+                          ? performance.now() + Math.max(Number.isFinite(ms) ? ms : 0, AnazhRealm.TAKT_FRIST.blick)
+                          : Number.isFinite(ms)
+                            ? performance.now() + ms
+                            : st._frameChunksBuilt || st._frameBodenWartet
+                              ? performance.now() + S
+                              : undefined;
                     this._tickScatterStreaming(playerPos, _dl);
                     this._tickPendingGrass(lade ? Infinity : 1, lade ? _dl : undefined);
                     this._tickScatterRegrow(this._weltStunde());
@@ -4033,6 +4049,14 @@ AnazhRealm.BAUER_BLICK = Object.freeze({
     // solange der Wald der Ankunft offen ist
     scatterDeco: (w) => (w._ankunftWaldOffen() ? w._streuBlickOffen | 0 : 0),
     bewohner: (w) => w._bewohnerWerkImBlick(),
+    // DER HORIZONT HAT SEINEN RANG NEBEN DEM WALD (ankunft2 9.12.): ein Ring, der noch nie ganz stand (`ready` fehlt: ein Sprung,
+    // ein Boot — er zeichnet nicht, jede Richtung zeigt das Loch), hat alle seine offenen Punkte im Blick. Bis hier fragte sein
+    // Einhängen die geteilte Frist des Lade-Takts und hängte je Takt 64 Punkte ein: nach dem Sprung 600 −650 standen die Scheiben
+    // aus dem Faden bei 2,95 s, der Cursor bei 448 von 13 056, ganz erst bei 4,95 s (Radeon 9.12.)
+    horizont: (w) => {
+        const fr = w.state.fernRing;
+        return fr && !fr.ready ? fr.totalVerts - fr.cursor : 0;
+    },
 });
 // DIE OFFENE ARBEIT IM BLICK GEHT VOR (`_blickOffen`, die EINE Stelle des Planers): je Buch sein Blick-Leser — eine Methode, die
 // zählt, was am Auge noch entsteht. Zählt einer > 0, zieht der Render die Frist nicht ab, und der Zwischen-Takt bleibt beim Soll
