@@ -31,7 +31,7 @@ Gilt ab 8.12. 20:15 (Radeon, Meister). Die Werkstatt zeigt sie unter der Macher-
 - A6 · werkbank · reise an fremder Tür rechnet ΔBild aus lokalen Bildern (FUND f79a9167fc) · Ort scripts/werkbank.cjs · — · Gerät omen
 - A7 · werkbank · halbe Zweige ohne Besitzer (schnee4 388a6f2d) erben oder fallen beim Namen · Ort scripts/werkbank.cjs · — · Gerät beide
 - A8 · stoff · stoff-gang, speicher-laden, stoff-material tauschen heiß statt neu zu laden · Ort stamm/studio-bruecke.js · — · Gerät beide
-- A9 · stoff · Gedächtnis von _karteRechner trägt jede Eingabe im Schlüssel · Ort stamm/stoff-karte.js · — · Gerät beide
+- A9 · stoff · Gedächtnis von _karteRechner trägt jede Eingabe im Schlüssel · Ort stamm/stoff-karte.js · erfüllt — _karteRechner trug dev+WGSL schon im Schlüssel; die 1,12 ms waren die feste Scheibe der 2. Jahres-Schicht, Konto 0c28c7fd (karte1) · Gerät beide
 - A10 · brief · die Leistungs-Zeile jedes Briefs ausserhalb des Buchs leistung heisst „dein Buch hält scheibe(Änderung)“, nie „Bildzeit ≤ 33 ms“; die Schlange belegt eine Zeile nur, wenn ein Brief sie NENNT, und schliesst sie mit dem gelandeten Kopf (falsch belegt A1/A2 2 → 0, A0 teils gelandet 86c425dd) · Ort scripts/lib/brief.cjs · — · Gerät beide
 - A11 · werkbank · ein Bruch meldet sich selbst: DAS BILD IST TOT, Welt durch Macher verändert, Scheibe gerissen, verwaister Tausch stossen binnen 30 s ein Wort an den Täter und den Koordinator; KREIS steht im roten Banner (FUND 4ced956eaf); die Wache lebt nie im Baum eines Machers · Ort scripts/werkbank.cjs · — · Gerät beide
 - B1 · ankunft · Ankunft 46 bis 133 s, die Welt steht im ersten Bild · Ort stamm/dirigent-ankunft.js · Sprosse same.preis.ankunft S2 · Gerät beide
