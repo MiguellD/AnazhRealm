@@ -1,0 +1,9 @@
+V-mensch.arbeit.handwerk-S2-reihe-korr — Suchweg 09.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API, filetype:video): „filetype:video potter wheel“
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „craft work process video“ → 4 Treffer, erste: Grand Canyon Desert View Watchtower | Centers Of Life - Full | Lonely Siyaer (Picture); Bildsuche; die ersten Treffer sind Einzelbilder, keine Reihe vom selben Standpunkt erkennbar; nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „pottery wheel“ → 0 Beobachtungen; je Beobachtung ein Tag und ein Foto, keine Reihe am selben Ort, nicht übernommen.
+4. US-Behörden (Public domain): siehe V-mensch.arbeit.handwerk-S2-reihe/SUCHWEG.txt
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „(craft OR blacksmith OR pottery) AND video“ → 2640 Treffer, erste Titel: Prehistoric pottery styles of the Jutland Peninsula and their effect o | Neural plasticity in early potters: Shape analysis and TMS-EEG co-regi; Titel gesichtet, Volltext nicht gelesen.
+Übernommen: Töpfern (12 Bilder, CC0), gleiche Bilder wie in V-mensch.arbeit.handwerk-S2-reihe, nur mit Lizenzzeile ohne Schrägstrich.
+Vorgemerkt: siehe V-mensch.arbeit.handwerk-S2-reihe/SUCHWEG.txt
+Lücke: siehe V-mensch.arbeit.handwerk-S2-reihe/SUCHWEG.txt

@@ -1,0 +1,110 @@
+{
+ "title": "File:PotteryShaping.ogv",
+ "api": {
+  "pageid": 4443737,
+  "ns": 6,
+  "title": "File:PotteryShaping.ogv",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 18821965,
+    "width": 320,
+    "height": 240,
+    "duration": 114.33333333333333,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/8/8e/PotteryShaping.ogv?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:PotteryShaping.ogv",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/4443737",
+    "sha1": "39c5f19b9bfd585bfefdb2ab62b04e6c40163353",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2008-07-25 20:37:59",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "PotteryShaping",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "CC-Zero|Potter's wheels|Self-published work|Media of the day|Videos of 2008|Video display resolution 320 x 240|Videos of pottery manufacturing",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "Pottery: Shaping the clay",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2008-07-20",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a href=\"//commons.wikimedia.org/wiki/User:Raysonho\" title=\"User:Raysonho\">Raysonho @ Open Grid Scheduler / Scalable Grid Engine</a>",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "CC0",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Creative Commons Zero, Public Domain Dedication",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "false",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "LicenseUrl": {
+      "value": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "source": "commons-desc-page"
+     },
+     "Copyrighted": {
+      "value": "True",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "cc0",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "application/ogg"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 1301826775,
+    "parentid": 1073240093,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "== {{int:filedesc}} ==\n{{Information\n|Description={{en|1=Pottery: Shaping the clay}}\n|Source={{Own}}\n|Author=[[User:Raysonho|Raysonho @ Open Grid Scheduler / Scalable Grid Engine]]\n|Date=2008-07-20\n|Permission=\n|other_versions=\n}}\n{{Media of the day|2014|01|04}}\n\n== {{int:license-header}} ==\n{{self|cc-zero}}\n\n[[Category:Potter's wheels]]\n[[Category:Videos of pottery manufacturing]]\n[[Category:Videos of 2008]]\n[[Category:Video display resolution 320 x 240]]"
+     }
+    }
+   }
+  ]
+ }
+}
