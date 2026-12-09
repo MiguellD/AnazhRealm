@@ -54,6 +54,23 @@ Gilt ab 8.12. 20:15 (Radeon, Meister). Die Werkstatt zeigt sie unter der Macher-
 - B11 · vegetation · Baum hängt halbtransparent im LOD-Übergang (Bild OMEN 20:23 rechts), das Dither-Crossfade endet nicht · Ort stamm/vegetation-baum.js · — · Gerät beide
 Nach B10, ohne Zeile, bis ein Platz frei wird: Kleidung folgt dem Leib nicht · Schatten · Sonne der pose2 47° statt ≤ 20° · Dachneigung als gehaltener Wert · Schulterkappe · Kitz · Rost-Gesetz (hält patina7) · Sprache · freie Kamera · Gänge der Fahrzeuge.
 
+## STAND · 9.12. 14:25 (Radeon, Meister) — das Erwachen und die Wand kein-umweg hängen am Start jeder Sitzung; zehn Plätze, sechs nehmen ihr Bild an der OMEN-Welt ab
+- **Radeon Plätze** (Name · Baum · Zeile der SCHLANGE; nach der Rente startet derselbe Platz frisch, Prompt `git show origin/koordination:PLATZ-KREIS.md`):
+  - platz1 · AnazhRealm-platz1 · B9 Giebel · Bild an der OMEN-Welt
+  - platz2 · AnazhRealm-platz2 · B5 Greifen · Bild an der OMEN-Welt
+  - platz3 · Zweig platz3-A12 · A12 Schnee · Bild an der OMEN-Welt
+  - platz4 · AnazhRealm-groesse · zieht frei (A14 Nutzwert-Fundament schloss GRÜN, c4129db9ff) · Bild an der OMEN-Welt
+  - platz5 · AnazhRealm-teile · A5a Stimme heilt sich, dazu die Pflicht „Zug ohne Ankunft lädt nicht kalt“
+  - platz6 · AnazhRealm-giesserei2 · A13 Lücken im Lauf (Mappe des Laufs, GRÜN deckt jede I-Forderung, trockene Schlange, atomares Ziehen)
+  - platz7 · AnazhRealm-buendel · B4 Gang der Tiere · Bild an der OMEN-Welt
+  - platz8 · AnazhRealm-brand · A15 der Stoß des Koordinators (danach fällt das Hilfs-Ohr)
+  - karte4 · AnazhRealm-giesserei1 · B3a Bildzeit der Radeon
+  - ankunft2 · AnazhRealm-falte · B1 Ankunft · Bild an der OMEN-Welt
+- **Radeon SCHLANGE:** die Quelle ist der Abschnitt SCHLANGE dieses Blatts (A vor B vor C); die Zeilen des Stands vom 8.12. 17:23 sind dort aufgegangen.
+- **Radeon Erwachen:** jede Sitzung zieht beim Start `werkbank.cjs brief koordinator` (SessionStart), die Wand `.claude/hooks/kein-umweg.cjs` verweigert vor dem Ruf Mess-Reihe, Warte-Schleife, Neu-Laden einer lebenden Welt, kopflosen Browser, git stash.
+- **Radeon offen ohne Halter:** Türen nach Last im Brief (alle zogen an :4496, die OMEN-Welt stand leer) · das Haushalt-Blatt rechnet mit festem Deckel 4 statt Macher = f(Haushalt) · die meisten Köpfe landen ohne Sprosse.
+- **Karte 2:** 211 von 1 718.
+
 ## STAND · 8.12. 17:23 (Radeon, Meister) — die SCHLANGE nach Hebel, gelesen von `brief koordinator`; vier Macher, je zwei an jeder Welt
 
 - **Radeon Plätze (18:05):** licht1 (Baum diaet, Buch licht: Belichtung als f(Uhr), Sprosse himmelsmechanik S1) · tuer3 (Baum teile, Buch werkbank: Studio über den Raum, Platz lebt nur mit Agent, `lande` und `schritt A` nach EINER Regel). **OMEN Plätze** (über den Raum, 18:05): patina6 (Baum objekt, Rost aus dem Klima des Orts, Sprosse same.physik.reaktion S3) · schnee8 (Baum kopf, Jahr-Sprung: Karten tragen die Phase; zuerst FOLGE ROT ec931fd2). Gelandet 17:25–17:55: patina5 b9226aa5 · pose2 06835133 (halb: Sonne Median 47° statt ≤ 20°) · schnee7 ec931fd2.
