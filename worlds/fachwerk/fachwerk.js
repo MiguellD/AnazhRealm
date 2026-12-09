@@ -22,21 +22,24 @@
 // Seite tauscht (`kernBinden`; die Bühne trägt ihr neues Buch da schon, huelle `B.tausch`)
 let FC,HAUS,M,_MM,_mmFor,mLay,mat,DEFCOL,KULTUR,KULTNAMES,kulturFromSeed,bauRezept,KULLVOL,DESTNUR,TURMNUR,MASSNUR,LOD1F,
     bakeHaus,bakeLOD,wandTonAus,stapelBau,fpVon,lod2Koerper,mischeGeoms,hofFuer,fragFuer,masseVon,
-    DORF,dorfLayout,strassengraph,lodPlan,PROXYHAUS,rotAABB,obbR,obbSep,distPunktOBB,ORTSNAME,DORF_NORM,EPOCHEN,REGION_HIST,LOD1SKIP;
+    DORF,dorfLayout,strassengraph,lodPlan,PROXYHAUS,rotAABB,obbR,obbSep,distPunktOBB,ORTSNAME,DORF_NORM,REGION_HIST,LOD1SKIP;
 function kernBinden(){
   FC=window.__fachwerkCore;
   HAUS=FC.HAUS;                                                          // die parametrische Haus-Fabrik — EINE Quelle
   M=FC.materials(); _MM=FC._MM;                                          // geteilte Materialien (nie disposen) + VC-Zwillinge (die Ort-Ansichten der Bühne)
   ({_mmFor,mLay,mat}=FC);                                                // Rollen-Materialien (Bake · Layout · Fabrik)
   ({DEFCOL,KULTUR,KULTNAMES}=FC);
-  ({kulturFromSeed,bauRezept}=FC);                                       // das Bau-Gesetz (Dorf + Regler teilen es)
+  ({bauRezept}=FC);                                                      // das Bau-Gesetz (Dorf + Regler teilen es)
+  // „Aus dem Samen“ wählt der Same IM POOL DES JAHRS (B12): bis hier warf `FC.kulturFromSeed` über alle Kulturen — die Seite
+  // stand im Jahr 1320 viktorianisch, das Fach Zeit sagte fränkisch
+  kulturFromSeed=s=>bauweiseDerZeit(ZEIT.jetzt,s);
   ({KULLVOL,DESTNUR,TURMNUR,MASSNUR,LOD1F}=FC);
   ({bakeHaus,bakeLOD,wandTonAus,stapelBau}=FC);
   ({fpVon,lod2Koerper}=FC);
   ({mischeGeoms,hofFuer,fragFuer,masseVon}=FC);                          // die EINE Stufen-Quelle (Sonde ≡ Dorf ≡ Vertrag)
   ({DORF,dorfLayout,strassengraph,lodPlan,PROXYHAUS}=FC);                // die DORF-QUELLE (unten, W-A5b)
   ({rotAABB,obbR,obbSep,distPunktOBB,ORTSNAME}=FC);
-  ({DORF_NORM,EPOCHEN,REGION_HIST,LOD1SKIP}=FC);
+  ({DORF_NORM,REGION_HIST,LOD1SKIP}=FC);
 }
 kernBinden();
 let farbeJetzt=DEFCOL; const tintM=c=>{ farbeJetzt=c; return FC.tintM(c); };   // die Farbe reist im Rückgängig-Zustand (Sitzung der Hülle)
@@ -681,15 +684,21 @@ function readParams(){
 function labels(){}   // die Werte zeigt der Generator selbst (je Zeile, im Gesetz-Format)
 let SEED=3;
 // → die Zusage des Baus der Bühne (das Haus) oder null (der Ort baut synchron)
-function regen(keepCam){ let bau=null; if($('pDorf')&&$('pDorf').checked){ buildDorf({epoche:$('pEpoche').value, nH:RW.nH, seed:SEED, budget:RW.budget}); if(!keepCam) frameDorf(); } else { buildHouse(readParams()); bau=STUDIO.bau(); if(!keepCam) frameHouse(); }
+function regen(keepCam){ let bau=null; if($('pDorf')&&$('pDorf').checked){ buildDorf(Object.assign({nH:RW.nH, seed:SEED, budget:RW.budget}, dorfDerZeit())); if(!keepCam) frameDorf(); } else { buildHouse(readParams()); bau=STUDIO.bau(); if(!keepCam) frameHouse(); }
   wahlMerken(); kostenLeiste.neu(); return bau; }
 // Die Sitzung: jede Tat (Regler, Schalter, Kultur, Auswahl, Würfel, Same) ist EIN Rückgängig-Schritt über RW samt Wahl-Feldern,
 // Same und Farbe; das Schloss je Achse hält eine Achse beim Würfeln fest.
+// DIE ZEIT DER SEITE (B12): der Stand des Fachs Zeit { region, jahr } — der Start ist das Jahr der Legende „mittelalter“ (1320)
+const ZEIT={jetzt:{region:'mitteleuropa',jahr:1320}}, ZEIT_SPANNE=200;   // die Spanne eines Orts im Studio: 200 Jahre bis zur Gegenwart (ANGENOMMEN)
+// die Bauweise, die die Region im Jahr trägt: ihre Stufe der Historie (REGION_HIST, samen-core `zeitStufe`), im Pool die Wahl des Samens
+function bauweiseDerZeit(z,s=SEED){ const P=window.__samenCore.zeitStufe(REGION_HIST[z.region],z.jahr,0)[1]; return P[(s>>>0)%P.length]; }
+// das Dorf in Region und Jahr: gewachsen aus dem Samen, seine Gegenwart ist das Jahr des Fachs (DORF `erbe`: Region, Gründung, Spanne)
+function dorfDerZeit(){ const z=ZEIT.jetzt; return {epoche:'gewuerfelt', erbe:{region:z.region, jahr:z.jahr-ZEIT_SPANNE, spanne:ZEIT_SPANNE}}; }
 const sitz=AnazhHuelle.sitzung({werte:RW,sperren:true,seed:SEED,
   zustand:()=>({k:$('pK').value,b:$('pB').value,g:$('pG').value,stil:$('pStil').value,dach:$('pDachTyp').value,bogen:$('pBogenTyp').value,
-    aus:$('pAus').value,dorf:$('pDorf').checked,ep:$('pEpoche').value,terrain:$('pTerrain').checked,seed:SEED,farbe:farbeJetzt}),
+    aus:$('pAus').value,dorf:$('pDorf').checked,zeit:Object.assign({},ZEIT.jetzt),terrain:$('pTerrain').checked,seed:SEED,farbe:farbeJetzt}),
   zustandSetzen:z=>{ $('pK').value=z.k; $('pB').value=z.b; $('pG').value=z.g; $('pStil').value=z.stil; $('pDachTyp').value=z.dach; $('pBogenTyp').value=z.bogen;
-    $('pAus').value=z.aus; $('pDorf').checked=z.dorf; $('pEpoche').value=z.ep; $('pTerrain').checked=z.terrain; SEED=z.seed; sitz.seedSetzen(SEED,true);
+    $('pAus').value=z.aus; $('pDorf').checked=z.dorf; if(z.zeit){ ZEIT.jetzt=z.zeit; STUDIO.zeit.setzen(z.zeit); } $('pTerrain').checked=z.terrain; SEED=z.seed; sitz.seedSetzen(SEED,true);
     $('vK').textContent=(z.k==='samen'?'Samen→'+kulturFromSeed(SEED):z.k); $('vAus').textContent=$('pAus').options[$('pAus').selectedIndex].text; tintM(z.farbe); },
   anwenden:()=>{ explodeSetzen(); regen(true); },
   beiSeed:s=>sitz.schritt(()=>{ SEED=s; const fest=gesperrteWerte(); if($('pK').value!=='manuell'){ applyKultur($('pK').value, SEED); $('vK').textContent=($('pK').value==='samen'?'Samen→'+kulturFromSeed(SEED):$('pK').value); } formSetzen(fest); regen(true); })});
@@ -731,6 +740,12 @@ const STUDIO=AnazhHuelle.studio({welt:'fachwerk', werk:werkDerBuehne, lod:stufeD
   verschleiss:{ort:$('reglerExp'),leeren:false,werte:VS,law:'Jahre seit dem Bau (das Jahr des Orts minus das Baujahr)',nachRuhe:()=>regen(true)},
   // LOD-SONDE: Kamera bleibt stehen → Stufen direkt vergleichbar
   stufe:{ort:$('reglerLOD'),stufen:[0,1,2,3,4],namen:LODNAME,wahl:0,bei:(w)=>{ RW.lod=w; if(!($('pDorf')&&$('pDorf').checked)) regen(true); }},
+  // DIE ZEIT DES ORTS ist das Fach der Hülle (platz2 9.12., Schlange B12): Kultur (die Region) und Jahr eines Orts der Welt, dieselbe
+  // Achse wie Wagen und Leib — das Haus nimmt die Bauweise, die die Region im Jahr trägt (REGION_HIST über samen-core `zeitStufe`, die
+  // Wahl im Pool aus dem Samen), das Dorf wächst in Region und Jahr (DORF `erbe`). GEFALLEN: die Wahl der Epoche als Name der Tafel
+  // (die Auswahl „Epoche“ der Seite über die Legenden der Tafel) — ein Name statt eines Jahrs, ein zweites Gesetz der Zeit neben dem des Orts
+  zeit:{ort:$('reglerZeit'),jahr:[-800,2030,ZEIT.jetzt.jahr],region:ZEIT.jetzt.region,etikett:z=>bauweiseDerZeit(z),
+    bei:z=>sitz.schritt(()=>{ ZEIT.jetzt=z; if(!$('pDorf').checked){ $('pK').value='samen'; $('vK').textContent='Samen→'+kulturFromSeed(SEED); applyKultur('samen', SEED); } regen(true); })},
   nachBau:(g)=>werkGebaut(g), takt:(dt)=>laborTakt(dt)});
 const formRegler=STUDIO.regler, dorfRegler=STUDIO.saetze.dorf, expRegler=STUDIO.ansicht.regler;
 const scene=STUDIO.szene, camera=STUDIO.kamera, renderer=STUDIO.buehne.renderer, sun=STUDIO.buehne.sonne;
@@ -932,7 +947,7 @@ $('pTest').onclick=()=>{ const R=[];
   const ok=(nm,c)=>R.push((c?'✓ ':'✗ ')+nm);
   try{
     if($('pDorf')&&!$('pDorf').checked){ $('pDorf').checked=true; }
-    SEED=4242; dorfRegler.setzen({nH:30},true); if($('pEpoche'))$('pEpoche').value='moderne'; regen(false);
+    SEED=4242; dorfRegler.setzen({nH:30},true); STUDIO.zeit.setzen(ZEIT.jetzt={region:'mitteleuropa',jahr:1965}); regen(false);
     ok('Bau: Solids '+solids.length, solids.length>40);
     ok('Bau: Türen (initial 0, kommen mit Ring A) '+doorList.length, true);
     const nCh=Object.keys(dorfChunks).length; ok('Streaming: Chunks '+nCh, nCh>0);
@@ -1002,7 +1017,6 @@ $('pRand').onclick=()=>{ const neu=(Math.random()*1e6|0)+1; sitz.seedSetzen(neu,
     formSetzen(fest); });
   regen(false); };
 $('pDorf').addEventListener('change',()=>{ wahlSchritt('pDorf'); regen(false); });
-$('pEpoche').addEventListener('change',()=>{ if($('pDorf').checked) regen(false); });
 
 // Explosion / Schnitt
 function explodeSetzen(){ explode=ANSICHT.explosion; if(haus)ORDER.forEach(k=>{if(haus.subsystems[k])haus.subsystems[k].position.y=explode*(EXPL[k]||0);}); ansicht(); }

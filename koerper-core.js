@@ -1993,18 +1993,20 @@
     function alterJahre(age) {
         return ALTER_GESETZ.regler.abJ + ALTER_GESETZ.regler.spanneJ * age;
     }
-    // die Pyramide des Jahrs: je Band [von, bis, Anteil] ab gehtJ, auf 1 normiert
+    // die Pyramide des Jahrs: je Band [von, bis, Anteil] ab gehtJ, auf 1 normiert. Die Anteile sind EINE Kurve über das Jahr
+    // (samen-core `zeitKurve`, ein Vektor je Knoten der Tafel) — bis B12 (platz2 9.12.) suchte die Pyramide ihr Paar der Knoten in
+    // einer eigenen Schleife, bit-gleich zu dieser
+    var _pyramideKnoten = null; // die Knoten [jahr, Anteile] der Tafel (ein Gedächtnis der Konstante ALTER_GESETZ.pyramide)
     function alterPyramide(jahr) {
         if (typeof jahr !== "number" || !isFinite(jahr)) throw new Error("ALTER: die Epoche ohne Jahr (fail-closed)");
-        var A = ALTER_GESETZ, P = A.pyramide, B = A.baender, w = [], i, s = 0;
-        var a = P[0], b = P[0], t = 0;
-        for (i = 0; i < P.length - 1; i++) if (jahr >= P[i].jahr) (a = P[i]), (b = P[i + 1]);
-        if (jahr >= P[P.length - 1].jahr) a = b = P[P.length - 1];
-        else if (jahr > a.jahr) t = (jahr - a.jahr) / (b.jahr - a.jahr);
+        var S = root.__samenCore;
+        if (!S || !S.zeitKurve) throw new Error("koerper-core: die Pyramide des Jahrs liest den Samen-Kern (samen-core.js `zeitKurve`)");
+        var A = ALTER_GESETZ, B = A.baender, w = [], i, s = 0;
+        var v = S.zeitKurve(_pyramideKnoten || (_pyramideKnoten = A.pyramide.map(function (p) { return [p.jahr, p.anteil]; })), jahr); // prettier-ignore
         for (i = 0; i < B.length - 1; i++) {
             var lo = Math.max(B[i], A.gehtJ), hi = B[i + 1];
             if (!(hi > lo)) continue;
-            var x = (a.anteil[i] + (b.anteil[i] - a.anteil[i]) * t) * ((hi - lo) / (B[i + 1] - B[i]));
+            var x = v[i] * ((hi - lo) / (B[i + 1] - B[i]));
             w.push([lo, hi, x]);
             s += x;
         }

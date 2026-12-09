@@ -4290,6 +4290,14 @@
         // gewählte Stufe in den Ofen und ist kein Regler
         { id: "stufe", lab: "Stufe (LOD)", fach: /[{,\s](?:stufe\s*:\s*\{\s*ort|werk\s*:)/, eigen: /\bBED_LOD\b|querySelectorAll\(\s*["']#stufen button|getElementById\(\s*["']stufen["']\s*\);\s*\n\s*leiste\.textContent/ },
         { id: "verschleiss", lab: "Verschleiß · Patina", fach: /[{,\s]verschleiss\s*:\s*\{/, eigen: /\bid\s*:\s*["'](?:verschleiss|patina|rost)["']/, liest: /\b(?:patina|verschleiss|rost)\w*\s*[=(]/ },
+        // DIE QUERACHSEN DER WELT (platz2 9.12., Schlange B12; Schöpfer 9.12.: „vektorielle parameter über epochen, statussymbolniveau …
+        // wurde das geweitet und die löcher sichtbar“): die EPOCHE ist das Fach Zeit der Hülle (`zeitFach`: Region und Jahr eines Orts,
+        // die Epoche aus samen-core `epocheVon`) — eine eigene Wahl der Epoche (die Epoche als Name einer Tafel der Seite) ist der
+        // Zwilling; der STAND (Wohlstand · Rang · Statussymbol, 0–1) und der STIL (Bauweise, Kultur, Tradition eines Werks) haben noch
+        // kein Fach der Hülle: wer sie trägt, trägt einen eigenen Satz, wer sie liest, liest sie ohne Regler — die Löcher beim Namen
+        { id: "epoche", lab: "Epoche · Jahr", fach: /[{,\s]zeit\s*:\s*\{/, eigen: /\bpEpoche\b|\bLEIB_ORT\s*=\s*\{\s*epoche\b|\bEPOCHEN\s*\[/, liest: /\bepocheAusJahr\(|\btrachtBei\(|\bepocheVon\(|\bplan\.jahr\b/ }, // prettier-ignore
+        { id: "stand", lab: "Stand · Wohlstand", fach: /[{,\s]stand\s*:\s*\{/, eigen: /\bid\s*:\s*["'](?:wohl|wohlstand|rang|stand)["']/, liest: /\bwohl\s*:|\bwohlstand\b|\bstatus\w*\b/i }, // prettier-ignore
+        { id: "stil", lab: "Stil · Kultur", fach: /[{,\s]stil\s*:\s*\{/, eigen: /\bKULTNAMES\b|\bapplyKultur\(|\bTRADITIONEN\b|\bCULTURES\b/, liest: /\bkultur\w*\s*[=(]|\bbauweise\b|\btradition\w*\b/i }, // prettier-ignore
     ];
     // DIE REGIONEN DER WELT: der Plan eines Orts trägt `region` (fachwerk REGION_HIST — ihre Bauweisen lösen sich in Zeitbändern ab,
     // der Verkehr wählt in ihr den Wagen, vehicle `wagenFuer(…, region)`), dieselbe Tafel liest die Hülle; ohne sie bricht das Fach laut
@@ -4297,6 +4305,13 @@
         const H = (wurzel.__fachwerkCore && wurzel.__fachwerkCore.REGION_HIST) || (wurzel.__fachwerkNaht && wurzel.__fachwerkNaht.REGION_HIST);
         if (!H) throw new Error("DIE ERKLÄRUNG: die Regionen der Welt fehlen (fachwerk-zeit.js lädt vor der Hülle: REGION_HIST)");
         return Object.keys(H);
+    }
+    // die Epoche eines Stands { region, jahr } — die EINE Zeit-Achse der Welt (samen-core `epocheVon`, Schlange B12); ohne sie bricht das
+    // Fach laut
+    function epocheDerWelt(s) {
+        const S = wurzel.__samenCore;
+        if (!S || typeof S.epocheVon !== "function") throw new Error("DIE ERKLÄRUNG: die Zeit der Welt fehlt (samen-core.js `epocheVon` lädt vor jedem Kern)");
+        return S.epocheVon(s.jahr, s.region);
     }
     // DAS FACH ZEIT: zwei Regler der Hülle aus den Bändern der Welt — die KULTUR ist die Region eines Orts, die EPOCHE sein Jahr
     // (`plan.jahr`). Das Studio nennt nur, wie sein Kern beide liest: z = { ort, jahr: [von, bis, start], region (Start), bei(stand)
@@ -4316,7 +4331,8 @@
             ruheMs: z.ruheMs == null ? 120 : z.ruheMs,
             zuruecksetzen: false,
             gesetze: false,
-            format: (zz, v) => (zz.id === "kultur" ? R[Math.round(v)] : jahrText(Math.round(v)) + (z.etikett ? " · " + z.etikett(stand()) : "")),
+            // die Epoche der Welt im Jahr und in der Region (samen-core `epocheVon`, die EINE Zeit-Achse) vor dem, was der Kern dort wählt
+            format: (zz, v) => (zz.id === "kultur" ? R[Math.round(v)] : jahrText(Math.round(v)) + " · " + epocheDerWelt(stand()).lab + (z.etikett ? " · " + z.etikett(stand()) : "")), // prettier-ignore
             nachRuhe: () => z.bei(stand()),
         });
         return {
@@ -5161,6 +5177,28 @@
         if (o.buehne && o.zeile) S.zeile = zeileFach(o, S);
         return S;
     }
+    // der Text eines Rufs ab `j` bis zu seiner schließenden Klammer (Klammern in Zeichenketten und Kommentaren zählen nicht; höchstens
+    // RUF_MAX Zeichen, dann der Rest bis dorthin)
+    const RUF_MAX = 40000;
+    function rufText(text, j) {
+        const auf = text.indexOf("(", j);
+        if (auf < 0) return text.slice(j, j + 1600);
+        let tiefe = 0;
+        for (let k = auf, q = null; k < text.length && k < j + RUF_MAX; k++) {
+            const c = text[k];
+            if (q) {
+                if (c === "\\") k++;
+                else if (c === q) q = null;
+                continue;
+            }
+            if (c === '"' || c === "'" || c === "`") q = c;
+            else if (c === "/" && text[k + 1] === "/") k = text.indexOf("\n", k) < 0 ? text.length : text.indexOf("\n", k);
+            else if (c === "/" && text[k + 1] === "*") k = text.indexOf("*/", k + 2) < 0 ? text.length : text.indexOf("*/", k + 2) + 1;
+            else if (c === "(" || c === "{" || c === "[") tiefe++;
+            else if (c === ")" || c === "}" || c === "]") if (--tiefe === 0) return text.slice(j, k + 1);
+        }
+        return text.slice(j, j + RUF_MAX);
+    }
     // die Erklärung einer Seite an ihrem Text: je Fach „huelle“ (die Erklärung nennt es), „eigen“ (die Seite trägt eine eigene
     // Kopie) oder null; dazu die eigenen Zeilen (der Eigenbau neben der Hülle)
     function erklaerungLesen(text) {
@@ -5168,7 +5206,10 @@
         // ihre Parameter lagen 75 Zeilen tiefer, die Matrix las „·“ statt „Hülle“)
         const rufe = [...text.matchAll(new RegExp(FAECHER[0].ruf.source, "g"))].map((m) => m.index);
         const i = rufe.length ? rufe[0] : -1;
-        const erk = rufe.map((j) => text.slice(j, j + 1600)).join("\n");
+        // die Erklärung ist der GANZE Ruf (`rufText`, bis seine Klammer schließt) — bis B12 (platz2 9.12.) las die Matrix ein Fenster
+        // von 1600 Zeichen: das Fach Zeit am Ende der Erklärung (garage :466, 4,3 k Zeichen nach dem Ruf) stand „frei“, jede Seite
+        // mit langer Erklärung verlor ihre späten Fächer (Zeit traegt 0 von 3)
+        const erk = rufe.map((j) => rufText(text, j)).join("\n");
         const stand = {};
         const grund = {}; // je Fach der Zeile, das der eigene Zeichner nicht liest, sein Grund (`zeile: { ohne }`)
         const direkt = {}; // je Fach die Rufe eines Werkzeugs der Hülle an der Erklärung vorbei — sie halten das Fach „direkt“

@@ -351,6 +351,16 @@ class AnazhRealm_studio_wort {
             return AnazhRealm._kernPflichtBruch("epocheAusJahr (die Art " + rec.kind + " trägt den Regler epoche)");
         const jahr = this._trasseJahr([ort.x, ort.z, ort.x, ort.z]);
         if (!Number.isFinite(jahr)) return ov;
+        // DER NERV DER ZEIT-ACHSE (platz2 9.12., Schlange B12): die Stufen des Kerns sind Knoten der EINEN Kurve über das Jahr
+        // (samen-core `zeitAchse`) — fallen ihre Jahre, liest ein späteres Jahr eine frühere Stufe; die Achse SETZT hier den Regler
+        // des Werks, also fragt sie hier (samen-core `zeitKnotenBruch`, Schwelle Δ > 0 a), still bis zum Bruch
+        const SC = globalThis.__samenCore;
+        const knick =
+            SC && Array.isArray(kern.EPOCHE_GESETZ) ? SC.zeitKnotenBruch(kern.EPOCHE_GESETZ.map((E) => E.jahr)) : null;
+        if (knick)
+            this._bruchMelden(
+                `ZEIT-ACHSE fällt: ${rec.kind} Stufe ${knick.i} im Jahr ${knick.jetzt} hinter ${knick.vorher} (Schwelle Δ > 0 a; Buch platz2 B12, samen-core zeitKnotenBruch)`
+            );
         const schritt = zeile.step > 0 ? zeile.step : 0.01;
         return Object.assign({}, ov, { epoche: Math.round(kern.epocheAusJahr(jahr) / schritt) * schritt });
     }

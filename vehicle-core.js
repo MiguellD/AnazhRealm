@@ -11156,12 +11156,14 @@
         const Q = epocheZeit({ epoche: e });
         return (Q && Q.epocheStufe) || "heute";
     }
-    // Das Jahr eines Orts → die Achse (stückweise linear zwischen den Jahren der Stufen, geklemmt).
+    // Das Jahr eines Orts → die Achse: die Stufen des Wagens sind Knoten der EINEN Zeit-Achse der Welt (samen-core `zeitAchse`,
+    // stückweise linear zwischen den Jahren der Stufen, geklemmt) — bis B12 (platz2 9.12.) rechnete der Wagen sein Jahr in einer
+    // eigenen Schleife, bit-gleich zu dieser
+    const EPOCHE_JAHRE = Object.freeze(EPOCHE_GESETZ.map((E) => E.jahr));
     function epocheAusJahr(jahr) {
-        const J = EPOCHE_GESETZ.map((E) => E.jahr);
-        if (!(jahr > J[0])) return 0;
-        for (let i = 1; i < J.length; i++) if (jahr <= J[i]) return i - 1 + (jahr - J[i - 1]) / (J[i] - J[i - 1]);
-        return J.length - 1;
+        const S = globalThis.__samenCore;
+        if (!S || !S.zeitAchse) throw new Error("vehicle: die Achse der Zeit liest den Samen-Kern (samen-core.js `zeitAchse`, lädt vor jedem Kern)");
+        return S.zeitAchse(EPOCHE_JAHRE, jahr);
     }
     function epocheStufe(P) {
         const id = P && P.epocheStufe;

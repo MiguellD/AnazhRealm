@@ -112,13 +112,12 @@
             if (tr[k] != null) o[k] = Array.isArray(tr[k]) ? tr[k].slice() : tr[k];
         return o;
     }
-    // die Tracht der Region `region` im Jahr t: die letzte ihrer Zeilen ab t (eine Region ohne Zeilen bricht laut)
+    // die Tracht der Region `region` im Jahr t: die letzte ihrer Zeilen ab t (eine Region ohne Zeilen bricht laut) — die Stufe liest
+    // die EINE Zeit-Achse der Welt (samen-core `zeitStufe`, B12 platz2 9.12.; bis hier eine eigene Schleife, bit-gleich)
     function trachtBei(region, t) {
         const Z = TRACHT[region];
         if (!Z) throw new Error("fachwerk trachtBei: die Region „" + region + "“ trägt keine Tracht (TRACHT) — fail-closed");
-        let z = Z[0];
-        for (const r of Z) if (r.ab <= t) z = r;
-        return z;
+        return samenKern().zeitStufe(Z, t);
     }
     // prettier-ignore
     const EPOCHEN={   // Legacy-Wahl → fixiert Region+Zeit (Pool-Override); 'gewuerfelt' überlässt ALLES dem Samen. `technik`: was der Stand der Saat tragen muss, damit die Epoche steht (TECHNIK unten)

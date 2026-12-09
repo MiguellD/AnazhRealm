@@ -7261,9 +7261,13 @@
             achse = Object.keys(EPOCHEN).sort(function (a, b) {
                 return EPOCHEN[a].jahr - EPOCHEN[b].jahr;
             });
-        var e = achse[0];
-        for (var k = 0; k < achse.length; k++) if (EPOCHEN[achse[k]].jahr + d + EPOCHEN[achse[k]].spanne <= t) e = achse[k];
-        return e;
+        // die Stufe auf der EINEN Zeit der Welt (samen-core zeitStufe, B12): die jüngste Epoche, deren Spanne bis t ablief
+        return samenKern().zeitStufe(
+            achse.map(function (k) {
+                return { k: k, ab: EPOCHEN[k].jahr + d + EPOCHEN[k].spanne };
+            }),
+            t
+        ).k;
     }
     // DAS JAHR EINES SATZES (siedlung.K4, „dorf 7 300 1560"): die Epoche der Tafel, deren Zeitachse eine Chronik trägt (mehr als
     // eine Epoche ihrer Region), die bis zum Jahr j begann — die jüngste, vor der ersten die erste. Der Ort steht am Ende ihrer
@@ -7276,9 +7280,12 @@
             .sort(function (a, b) {
                 return EPOCHEN[a].jahr - EPOCHEN[b].jahr;
             });
-        var e = E[0];
-        for (var k = 0; k < E.length; k++) if (EPOCHEN[E[k]].jahr <= j) e = E[k];
-        return e;
+        return samenKern().zeitStufe(
+            E.map(function (k) {
+                return { k: k, ab: EPOCHEN[k].jahr };
+            }),
+            j
+        ).k;
     }
     // die Anker [[jahr, häuser], …] eines Orts der Region mit nEnde Häusern am Jahr tEnde, dessen Gegenwart die Klasse
     // `klasse` trägt; `vor` = die Epochen der Achse vor seiner (ihre Anker), gr0 = die Gründung
@@ -7609,7 +7616,7 @@
   const netzKlasse=NB&&NB.netz||netzStufe(n);   /*DAS NETZ TRAEGT SEINE ZAHL (NETZ_STUFE), die Klasse nennt den Rang*/
   const staedtisch=staedtischVon(groesse);
   const kernel= staedtisch?'markt':(kr<.45?'brunnen':(kr<.78?'anger':'kreuzung'));
-  const poolAt=(y,hist)=>{ if(!hist&&leg&&leg.pool)return leg.pool; const H=REGION_HIST[region]; let P=H[0][1]; for(const q of H){ if(y>=q[0])P=q[1]; } return P; };   /*hist=true: die HISTORIE gewinnt ueber die Legende — Jahresringe brauchen die Architektur ihrer Zeit*/
+  const poolAt=(y,hist)=>{ if(!hist&&leg&&leg.pool)return leg.pool; return samenKern().zeitStufe(REGION_HIST[region],y,0)[1]; };   /*hist=true: die HISTORIE gewinnt ueber die Legende — Jahresringe brauchen die Architektur ihrer Zeit*/
   const geb=[];
   const anker=ringe? chronikAnker(vor, d, gr0, jahr+spanne, n, leg?leg.groesse:groesse) : null;   /*die Ring-Stadt waechst laengs der Zeitachse (chronikJahr) — Kern=Gruendung, Rand=Gegenwart*/
   const gr=[], fr=[];                                                                         /*je Los: das Gruendungsjahr und die frueheren Bauten [{ab, v}] (der Schnitt der Chronik liest sie)*/
@@ -15716,10 +15723,7 @@
             t.slice(0, Math.floor(t.length / 3)).forEach(function (e) {
                 var h = plan.houses[e.i];
                 if (hat[e.i] || GRENZ_EIGEN[h.rolle] || grenzWurf(h.seed, n.region) >= p) return;
-                var P = H[0][1];
-                H.forEach(function (z) {
-                    if (h.baujahr >= z[0]) P = z[1];
-                });
+                var P = samenKern().zeitStufe(H, h.baujahr, 0)[1]; // die Stufe der Region im Baujahr (die EINE Zeit-Achse, B12)
                 // nur, was der eigene Vorrat nicht trägt (die Kultur, die beide Regionen bauen, ist keine fremde)
                 P = P.filter(function (k2) {
                     return !eigen[k2] && PRESETS[k2];

@@ -101,6 +101,10 @@ const leibSatz=(g,ort)=>({ort:document.getElementById(ort),zeilen:KPARAMS.filter
 // der Nerv des Paars spricht, liegen mehr als 10 % der Bilder außer Band (die Sprosse verlangt ≥ 90 % im Band)
 var MENGE = { an: false, fertig: false, L: 10, stufen: [0.25, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4], jeS: 5, t: 0, n: 0, x: [], z: [], v: [], w: { dichte: 0, tempo: 0 }, gruppe: null, mesh: null, zahn: 0 };
 var MENGE_PAAR = { x: 'dichte', y: 'tempo', kurve: function (r) { return window.__mengeCore.tempo(r); }, band: 0.15, von: 0.5, bis: 4, schwelle: 0.1, name: 'Weidmann 1993 · v(ρ) ± 15 %', achsen: ['ρ P/m²', 'v m/s'], xMax: 5.4, yMax: 1.5 };
+// DER ORT DES LEIBS IN DER ZEIT (platz2 9.12., Schlange B12): Region und Jahr sind das Fach Zeit der Hülle (`zeit` unten) — dieselbe
+// Achse wie Haus und Wagen; bis hier stand der Leib fest in der Epoche „mittelalter“ der Tafel des Fachwerks (EPOCHEN, ein Name statt
+// eines Jahrs). Der Start ist das Jahr dieser Epoche (1320, Mitteleuropa)
+var LEIB_ORT={region:'mitteleuropa',jahr:1320,grad:12};
 const STUDIO = AnazhHuelle.studio({ welt: 'koerperstudio', werk: werkDerSeite, lod: function () { return 0; }, fov: 35, nachBau: leibGebaut, takt: laborTakt,
   parameter: KPARAMS.filter(z=>z.grp==='KOERPER'), regler: leibSatz('KOERPER','reglerKoerper'),
   alter: Object.assign(leibSatz('KOERPER','reglerAlter'), { werte: params, achse: 'age', min: 0, max: 1, step: 0.01, def: KPARAMS.find(z=>z.id==='age').def, jahre: v=>18+v*62, law: KPARAMS.find(z=>z.id==='age').law }),
@@ -110,7 +114,12 @@ const STUDIO = AnazhHuelle.studio({ welt: 'koerperstudio', werk: werkDerSeite, l
   // die Spur des Leibs im Spiel (spur1 8.12., `spurWerteLeib` unten): Lage über die Zeit, Sprünge über 12,4 m/s rot; läuft die Menge
   // (`reiheDerMenge`, platz3 9.12.), spurt sie Dichte und Tempo — ihr Paar ist das Fundamentaldiagramm neben Weidmann 1993 (menge-core `tempo`)
   spur: { werte: function () { return MENGE.an ? mengeWerte() : spurWerteLeib(); }, achse: 'zeit', uhr: function () { return MENGE.an ? MENGE.t : play.t; }, paare: [MENGE_PAAR], sprung: { lage: 12.4 }, kanten: [['hips', 'head'], ['schulterL', 'schulterR'], ['schulterL', 'ellbogenL'], ['ellbogenL', 'handL'], ['schulterR', 'ellbogenR'], ['ellbogenR', 'handR'], ['hufteL', 'hufteR'], ['hufteL', 'knieL'], ['knieL', 'knoechelL'], ['hufteR', 'knieR'], ['knieR', 'knoechelR']] },
-  saetze: { pose: leibSatz('POSE','reglerPose'), haar: leibSatz('HAAR','reglerHaar') } });
+  saetze: { pose: leibSatz('POSE','reglerPose'), haar: leibSatz('HAAR','reglerHaar') },
+  // DIE ZEIT DES LEIBS ist das Fach der Hülle (B12): Kultur und Jahr eines Orts → der Mensch der Welt dort (`leibDerWelt`: die Pyramide
+  // des Jahrs, die Tracht der Region im Jahr — fachwerk `trachtBei`, koerper `trachtDesTags`), derselbe Regler wie Haus und Wagen
+  zeit: { ort: document.getElementById('reglerZeit'), jahr: [-800, 2030, LEIB_ORT.jahr], region: LEIB_ORT.region,
+    etikett: function (z) { var T = window.__fachwerkCore.trachtBei(z.region, z.jahr); return T.top + ' · ' + T.bottom + ' · ' + T.shoes; },
+    bei: function (z) { LEIB_ORT.region = z.region; LEIB_ORT.jahr = z.jahr; if (!_buehneSteht) return; LEIB_WELT = null; Object.assign(params, leibDerWelt(STUDIO.buehne.wirt).dials); syncUI(); gestaltNeu(); } } });
 const scene = STUDIO.szene, camera = STUDIO.kamera, renderer = STUDIO.buehne.renderer, controls = STUDIO.kugel;
 const labor = new THREE.Group(); labor.scale.setScalar(window.__koerperCore.leibMassstab()); scene.add(labor);
 // die Paletten wohnen im Gesetzbuch (koerper-core SKIN_TONES · HAIR_COLORS · CLOTH_COLORS) — die Wahlen münzen daraus die Guss-Farben
@@ -140,7 +149,7 @@ function gussOv(){return {dials:Object.assign({},params),skinColor:SKIN_TONES[pa
 // Welt hin (die Werkbank: Bewohner Nr. 34 in Nami). Bis hier begann das Labor mit dem eigenen Satz START_PARAMS (T-Shirt navy,
 // weiße Sneaker, Haar „mittel“ in voller Fülle, muskulös) ohne ein Gesicht — ein Mensch, den keine Siedlung trägt: Schulter als
 // Kugel, Haar als Helm, die Schuhe als weiße Klumpen (koerperstudio-nachher-welt.png gegen nami-leib-nah-2.png).
-var LEIB_WELT=null,LEIB_ORT={epoche:'mittelalter',grad:12};
+var LEIB_WELT=null;
 function leibDerWelt(wirt){
   if(LEIB_WELT)return LEIB_WELT;
   var q=new URLSearchParams(location.search).get('gestalt'),ov,bau=null,breite=1,tiefe=1,groesse=1;
@@ -148,8 +157,8 @@ function leibDerWelt(wirt){
   if(q){var B=JSON.parse(q);if(B&&B.ov){ov=B.ov;bau=B.bau||null;breite=B.breite||1;tiefe=B.tiefe||1;groesse=B.groesse||1;}else ov=B;}
   else{
     var h=STUDIO.heimat(),saat=h&&h.welt&&typeof h.welt.saat==='string'&&h.welt.saat?h.welt.saat:'koerperstudio';
-    var E=window.__fachwerkCore.EPOCHEN[LEIB_ORT.epoche],jahr=E.jahr;
-    var T=window.__fachwerkCore.trachtBei(E.region,jahr),M={k:KC.trachtDesTags(T,LEIB_ORT.grad,0)};M.kf=T.frau?KC.trachtDesTags(T,LEIB_ORT.grad,0,true):M.k;
+    var jahr=LEIB_ORT.jahr;
+    var T=window.__fachwerkCore.trachtBei(LEIB_ORT.region,jahr),M={k:KC.trachtDesTags(T,LEIB_ORT.grad,0)};M.kf=T.frau?KC.trachtDesTags(T,LEIB_ORT.grad,0,true):M.k;
     var tuch=Object.keys(CLOTH_COLORS);
     // (die erste Gestalt der Siedlung in der Reife, 20 bis 50 Jahre: die Gestalten tragen die Pyramide der Epoche, Kind bis Greis)
     var von=wirt.constructor.BEWOHNER.gestalten,plan={seed:window.__samenCore.samenHash(saat),jahr:jahr},tr=function(d){return wirt._bewohnerTrachtIn(d,T,tuch,M);},G=null;

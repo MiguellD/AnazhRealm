@@ -413,6 +413,92 @@
         return samen;
     }
 
+    // ═══ DIE ZEIT DER WELT (platz2 9.12., Schlange B12; Schöpfer 9.12.: „vektorielle parameter über epochen … in einem system“) ═══
+    // EINE Zeit-Achse für jedes Gesetzbuch: das Jahr eines Orts und seine Region → die Epoche (`epocheVon`), und jeder Wert, der
+    // sich über die Jahre wandelt, ist eine KURVE über das Jahr (`zeitKurve`: stückweise linear zwischen Knoten, eine Zahl oder ein
+    // Vektor; `zeitStufe`: die Zeile, die ab ihrem Jahr gilt). Hier, weil jeder Kern den Samen-Kern zuerst lädt: Haus, Wagen, Leib
+    // und jede künftige Gattung lesen dieselbe Achse und antworten mit EIGENEN Werten — keine Tafel je Buch rechnet das Jahr selbst.
+    // Bis hier rechnete jedes Buch sein Jahr eigens: vehicle `epocheAusJahr` (die Stufen des Wagens), koerper `alterPyramide` (die
+    // Pyramide des Jahrs), fachwerk `trachtBei` (die Tracht der Region) — drei Schleifen über Jahres-Knoten, je eine Grenz-Regel.
+    // Die Epochen nach dem Dreiperiodensystem (Thomsen 1836) mit ihrem Beginn JE REGION: Bronze in der Ägäis um −3200, in
+    // Mitteleuropa um −2200 (Reinecke Bz A1), im Norden um −1700 (Montelius I), in China um −1900 (Erlitou); Eisen in der Ägäis um
+    // −1100, Mitteleuropa −800 (Hallstatt C), im Norden −500 (vorrömische Eisenzeit), in China −500; das Mittelalter ab 500 (476),
+    // im Norden ab 1050 (das Ende der Wikingerzeit), in Japan ab 1185 (Kamakura); die Frühe Neuzeit ab 1500, in Japan ab 1603 (Edo);
+    // die Industrie in Mitteleuropa ab 1835 (Nürnberg–Fürth), in Japan ab 1868 (Meiji) — die übrigen Regionen 1850/1860 ANGENOMMEN;
+    // die Moderne ab 1914, die Gegenwart ab 1990, die Zukunft ab 2030 (alle Regionen, ANGENOMMEN). Die Regionen sind die der Welt
+    // (fachwerk REGION_HIST); eine fremde Region bricht laut. Der Anfang der Steinzeit ist der Beginn des Holozäns (−9600, PPNA).
+    // prettier-ignore
+    const ZEIT_GESETZ = Object.freeze({
+        ursprung: -9600,
+        regionen: Object.freeze(["mitteleuropa", "alpin", "mediterran", "nordisch", "fernost", "antik"]),
+        epochen: Object.freeze([
+            Object.freeze({ id: "steinzeit",   lab: "Steinzeit",     ab: Object.freeze({ mitteleuropa: -9600, alpin: -9600, mediterran: -9600, nordisch: -9600, fernost: -9600, antik: -9600 }) }),
+            Object.freeze({ id: "bronzezeit",  lab: "Bronzezeit",    ab: Object.freeze({ mitteleuropa: -2200, alpin: -2200, mediterran: -3200, nordisch: -1700, fernost: -1900, antik: -3200 }) }),
+            Object.freeze({ id: "eisenzeit",   lab: "Eisenzeit · Antike", ab: Object.freeze({ mitteleuropa: -800, alpin: -800, mediterran: -1100, nordisch: -500, fernost: -500, antik: -1100 }) }),
+            Object.freeze({ id: "mittelalter", lab: "Mittelalter",   ab: Object.freeze({ mitteleuropa: 500, alpin: 500, mediterran: 500, nordisch: 1050, fernost: 1185, antik: 500 }) }),
+            Object.freeze({ id: "neuzeit",     lab: "Frühe Neuzeit", ab: Object.freeze({ mitteleuropa: 1500, alpin: 1500, mediterran: 1500, nordisch: 1500, fernost: 1603, antik: 1500 }) }),
+            Object.freeze({ id: "industrie",   lab: "Industrie",     ab: Object.freeze({ mitteleuropa: 1835, alpin: 1850, mediterran: 1860, nordisch: 1850, fernost: 1868, antik: 1860 }) }),
+            Object.freeze({ id: "moderne",     lab: "Moderne",       ab: Object.freeze({ mitteleuropa: 1914, alpin: 1914, mediterran: 1914, nordisch: 1914, fernost: 1914, antik: 1914 }) }),
+            Object.freeze({ id: "gegenwart",   lab: "Gegenwart",     ab: Object.freeze({ mitteleuropa: 1990, alpin: 1990, mediterran: 1990, nordisch: 1990, fernost: 1990, antik: 1990 }) }),
+            Object.freeze({ id: "zukunft",     lab: "Zukunft",       ab: Object.freeze({ mitteleuropa: 2030, alpin: 2030, mediterran: 2030, nordisch: 2030, fernost: 2030, antik: 2030 }) }),
+        ]),
+    });
+    // DIE LAGE EINES JAHRS zwischen steigenden Knoten-Jahren J → { i, t }: der Knoten i, an dem das Jahr steht oder hinter dem es
+    // liegt, und der Anteil t ∈ [0, 1) des Wegs zum nächsten — vor dem ersten Knoten { 0, 0 }, ab dem letzten { n − 1, 0 }, auf einem
+    // Knoten genau { k, 0 } (die Kurve trägt dort SEINEN Wert, bit-gleich). Ein Jahr ohne Zahl steht am ersten Knoten.
+    function zeitLage(J, jahr) {
+        const n = J.length;
+        if (!(jahr > J[0])) return { i: 0, t: 0 };
+        for (let k = 1; k < n; k++) {
+            if (jahr < J[k]) return { i: k - 1, t: (jahr - J[k - 1]) / (J[k] - J[k - 1]) };
+            if (jahr === J[k]) return { i: k, t: 0 };
+        }
+        return { i: n - 1, t: 0 };
+    }
+    // DIE KURVE ÜBER DAS JAHR: Knoten [[jahr, wert], …] (die Jahre steigen), der Wert eine Zahl oder ein Vektor (Reihe von Zahlen,
+    // gleich lang) → der Wert im Jahr, stückweise linear, an den Enden gehalten. Ein Wert je Epoche ist so EINE Kurve, kein Sprung.
+    function zeitKurve(knoten, jahr) {
+        const L = zeitLage(
+            knoten.map((k) => k[0]),
+            jahr
+        );
+        const a = knoten[L.i][1];
+        if (L.t === 0) return Array.isArray(a) ? a.slice() : a;
+        const b = knoten[L.i + 1][1];
+        return Array.isArray(a) ? a.map((x, j) => x + (b[j] - x) * L.t) : a + (b - a) * L.t;
+    }
+    // DIE ACHSE EINES JAHRS über steigende Knoten-Jahre J (die Stufen eines Buchs: i + t, stetig, geklemmt) — die Stufe des Wagens,
+    // die Zeile einer Tafel
+    function zeitAchse(J, jahr) {
+        const L = zeitLage(J, jahr);
+        return L.i + L.t;
+    }
+    // DIE STUFE IM JAHR: aus Zeilen mit ihrem Jahr im Feld `feld` (Vorgabe `ab`; eine Zeile als Reihe [jahr, …]: 0), steigend,
+    // die letzte, die bis zum Jahr begann; vor der ersten die erste
+    function zeitStufe(zeilen, jahr, feld) {
+        const f = feld == null ? "ab" : feld;
+        let z = zeilen[0];
+        for (const r of zeilen) if (r[f] <= jahr) z = r;
+        return z;
+    }
+    // DIE EPOCHE eines Jahrs in einer Region (ZEIT_GESETZ) → { id, lab, i, ab, bis, achse }: `achse` = i + der Anteil des Wegs durch
+    // die Epoche (stetig über alle Epochen, 0 … n − 1; die Zukunft trägt keinen Weg). Eine Region ohne Zeile bricht laut.
+    function epocheVon(jahr, region) {
+        const E = ZEIT_GESETZ.epochen;
+        if (!E[0].ab[region]) throw new Error("samen-core epocheVon: die Region „" + region + "“ ist keine der Welt (ZEIT_GESETZ.regionen)");
+        const J = E.map((e) => e.ab[region]);
+        const L = zeitLage(J, jahr);
+        const e = E[L.i];
+        return { id: e.id, lab: e.lab, i: L.i, ab: J[L.i], bis: L.i + 1 < E.length ? J[L.i + 1] : Infinity, achse: L.i + L.t };
+    }
+    // DER NERV DER KURVE (die Ratsche, Schlange B12): eine Kurve über das Jahr ist nur eine Funktion des Jahrs, wenn ihre Knoten-Jahre
+    // STEIGEN (Δ > 0 a) — sonst liest das spätere Jahr einen früheren Wert. → null (hält) | { i, vorher, jetzt } (der Knoten i fällt
+    // hinter seinen Vorgänger). Der Leser, der eine Achse an der Welt SETZT, fragt ihn (stamm `_werkDerZeit`)
+    function zeitKnotenBruch(J) {
+        for (let k = 1; k < J.length; k++) if (!(J[k] > J[k - 1])) return { i: k, vorher: J[k - 1], jetzt: J[k] };
+        return null;
+    }
+
     // DIE SAAT DER EINGANGS-WELT (Welle saat-argument): die Wurzel der Welt, die ohne genannte Saat geboren wird (brandneuer
     // Spieler, ein Save ohne Saat) — hier EINMAL, weil Seite, Faden und Studio sie lesen. Ihr EINER Leser in der Welt ist das Heil
     // (`_weltMetaHeil`, stamm/speicher-welten.js); kein Leser der Saat ersetzt eine fehlende still durch sie.
@@ -436,6 +522,13 @@
         samenOrt: samenOrt,
         ORT_VEKTOR: ORT_VEKTOR,
         samenOrtProbe: samenOrtProbe,
+        ZEIT_GESETZ: ZEIT_GESETZ,
+        zeitLage: zeitLage,
+        zeitKurve: zeitKurve,
+        zeitAchse: zeitAchse,
+        zeitStufe: zeitStufe,
+        epocheVon: epocheVon,
+        zeitKnotenBruch: zeitKnotenBruch,
         VERSION: VERSION,
         STUDIO_VERTRAG: 1, // G4.3 — EINE Versions-Semantik
         FUNKTION: 1, // studio-vertrag §9 — ein Gesetz-Kern: reine Funktionen, keine Rezepte, keine Gestalt

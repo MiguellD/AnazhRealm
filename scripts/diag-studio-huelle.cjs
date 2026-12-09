@@ -221,6 +221,8 @@ function baum() {
     }
     for (const rel of WERKSTATT) karte[rel] = ausDatei(rel);
     for (const id in REGLER_KERN) for (const [rel] of REGLER_KERN[id]) karte[rel] = ausDatei(rel);
+    // die Zeit der Welt (H15): ihr Kern und die Bücher, die ihr Jahr aus ihr lesen
+    for (const rel of ["samen-core.js", "vehicle-core.js", "koerper-core.js", "fachwerk-zeit.js", "fachwerk-core.js"]) karte[rel] = ausDatei(rel);
     karte[TOR_ZIELE] = liesAus({})(TOR_ZIELE);
     return karte;
 }
@@ -386,6 +388,25 @@ function pruefe(karte) {
             else if (e && e.gefallen) zahl.regler.gefallen.push(`${id}.${z}`);
             else rot.push(`H13 worlds/${id}: der Regler „${z}“ des Stands vor huelle8 (ee330f2159^) fehlt${e && e.zeile ? ` — sein Erbe „${e.zeile}“ steht nicht` : ""} — zurück als Zeile oder sein Erbe in REGLER_ERBE beim Namen`);
         }
+    }
+    // H15 — DIE ZEIT DER WELT IST EINE (platz2 9.12., Schlange B12): samen-core `epocheVon` trägt den Beginn je Region aus dem Band
+    // (Thomsen 1836; Bronze Ägäis −3200, Mitteleuropa −2200, Norden −1700, China −1900), die Achse steigt im Jahr in jeder Region, der
+    // Nerv `zeitKnotenBruch` feuert an fallenden Knoten und schweigt an steigenden, und kein Buch rechnet sein Jahr in eigener Schleife
+    {
+        const ctx = { Math, Object, Array, Error, Number, String, isFinite, Infinity, globalThis: null };
+        ctx.globalThis = ctx;
+        require("vm").runInNewContext(karte["samen-core.js"] || "", ctx);
+        const SC = ctx.__samenCore;
+        const band = [["mediterran", -3200, "bronzezeit"], ["mitteleuropa", -2200, "bronzezeit"], ["nordisch", -1700, "bronzezeit"], ["fernost", -1900, "bronzezeit"], ["mitteleuropa", -800, "eisenzeit"]];
+        if (!SC || typeof SC.epocheVon !== "function") rot.push("H15 samen-core.js: die Zeit der Welt fehlt (`epocheVon`)");
+        else {
+            for (const [r, j, id] of band) if (SC.epocheVon(j, r).id !== id || SC.epocheVon(j - 1, r).id === id) rot.push(`H15 samen-core.js: ${r} ${j} liest ${SC.epocheVon(j, r).id} statt des Beginns ${id} (Band Thomsen 1836)`);
+            for (const r of SC.ZEIT_GESETZ.regionen) for (let j = -9700, a = -1; j <= 2100; j += 7) if (SC.epocheVon(j, r).achse < a) rot.push(`H15 samen-core.js: die Achse fällt in ${r} bei ${j}`);
+                else a = SC.epocheVon(j, r).achse;
+            if (SC.zeitKnotenBruch([-5000, -3000, 1700, 1900]) || !SC.zeitKnotenBruch([1700, 1600])) rot.push("H15 samen-core.js: der Nerv `zeitKnotenBruch` schweigt am Bruch oder feuert ohne");
+        }
+        const zwilling = [["vehicle-core.js", /if \(jahr <= J\[i\]\) return i - 1 \+/], ["koerper-core.js", /\(a = P\[i\]\), \(b = P\[i \+ 1\]\)/], ["fachwerk-zeit.js", /for \(const r of Z\) if \(r\.ab <= t\)/], ["fachwerk-core.js", /EPOCHEN\[(?:achse\[k\]|E\[k\])\]\.jahr(?: \+ d \+ EPOCHEN\[achse\[k\]\]\.spanne)? <= [tj]\) e = /]]; // prettier-ignore
+        for (const [rel, rx] of zwilling) if (rx.test(karte[rel] || "")) rot.push(`H15 ${rel}: rechnet sein Jahr in eigener Schleife — die Zeit-Achse ist samen-core \`zeitAchse\` · \`zeitKurve\` · \`zeitStufe\``);
     }
     // H5 — das Ziel-Bild je Welt, gebacken an den Quellen von heute
     let K = null;
