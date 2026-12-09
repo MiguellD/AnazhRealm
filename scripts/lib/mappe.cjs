@@ -425,12 +425,20 @@ function serieSektion(soll, rel) {
     return `<section>${je.map(teil).join("")}</section>`;
 }
 // (rein) DIE SEITE → HTML; die Bilder relativ zum Ordner der Mappe (sie liegt neben ihnen), sonst als file-Pfad
-// (platz6, A22) `einbetten`: jedes Bild als data-Adresse in der Seite — sie zeichnet an der Heim-Tür eines fernen Machers, wo kein Pfad
-// dieses Geräts gilt (`mappeLesen`: die Seite reist, das PNG kommt zurück)
-function mappeHtml(autor, s, { bilder = [], rumpf = null, soll = mappeSoll(s, bilder, rumpf), ordner = "", geraet = "", jetzt = Date.now(), kopf = "", einbetten = false } = {}) {
+// (platz6, A22) `mappeSeiteEingebettet`: die Seite trägt jedes Bild in sich — sie zeichnet an der Heim-Tür eines fernen Machers, wo kein Pfad
+// dieses Geräts gilt (`mappeLesen`: die Seite reist, das PNG kommt zurück). JEDES BILD EINMAL (A22a, gemessen an der Mappe von platz8:
+// 7 Bilder aus 3 Dateien, 2 405 884 Zeichen in 51 Stücken über den Raum): das Bild trägt `data:,b<n>`, die Daten stehen je Datei EINMAL
+// in einem Skript am Ende, das sie vor dem Laden setzt
+function mappeSeiteEingebettet(autor, s, mit) {
+    const eins = new Map();
+    const html = mappeHtml(autor, s, { ...mit, relVon: (p) => `data:,b${eins.has(p) ? eins.get(p) : eins.set(p, eins.size).size - 1}` });
+    const daten = [...eins.keys()].map((p) => `data:image/${/\.png$/i.test(p) ? "png" : "jpeg"};base64,${fs.readFileSync(p).toString("base64")}`);
+    return html.replace("</body>", `<script>const B=${JSON.stringify(daten)};for(const i of document.images){const m=/^data:,b(\\d+)$/.exec(i.getAttribute("src")||"");if(m)i.src=B[m[1]];}</script>\n</body>`); // prettier-ignore
+}
+function mappeHtml(autor, s, { bilder = [], rumpf = null, soll = mappeSoll(s, bilder, rumpf), ordner = "", geraet = "", jetzt = Date.now(), kopf = "", relVon = null } = {}) {
     const B = (s && s.blaetter) || {};
     const relPfad = (p) => { const r = path.relative(ordner || ".", p); return (r.startsWith("..") || path.isAbsolute(r) ? "file:///" + path.resolve(p) : r).replace(/\\/g, "/"); }; // prettier-ignore
-    const rel = (p) => (einbetten ? `data:image/${/\.png$/i.test(p) ? "png" : "jpeg"};base64,${fs.readFileSync(p).toString("base64")}` : relPfad(p));
+    const rel = relVon || relPfad;
     const zeit = new Date(jetzt).toTimeString().slice(0, 5);
     const name = { I: "Pflichtenheft", P: "Morphkasten", E: "Nutzwert", K: "Soll-Ist", A: "Karte" };
     const blatt = (b) => {
@@ -488,7 +496,7 @@ function mappeSchreiben(root, autor, s, o = {}) {
     const seiteMit = { bilder, rumpf, soll, ordner, geraet: o.geraet || require("os").hostname(), jetzt, kopf: o.kopf || "" };
     fs.writeFileSync(html, mappeHtml(autor, s, seiteMit));
     // `seite()`: dieselbe Seite mit eingebetteten Bildern — erst gerechnet, wenn sie reist
-    return { html, png: path.join(ordner, `${autor}-mappe.png`), soll, fehl: soll.filter((z) => !z.ok).length, bilder: bilder.length, bildPfade: bilder.map((b) => b.pfad), seite: () => mappeHtml(autor, s, { ...seiteMit, einbetten: true }) }; // prettier-ignore
+    return { html, png: path.join(ordner, `${autor}-mappe.png`), soll, fehl: soll.filter((z) => !z.ok).length, bilder: bilder.length, bildPfade: bilder.map((b) => b.pfad), seite: () => mappeSeiteEingebettet(autor, s, seiteMit) }; // prettier-ignore
 }
 // (rein bis auf das Brief-Buch) DER BEGINN DES LAUFS: der jüngere von Brief (das Brief-Buch des Geräts) und Aufgabe (`s.aufgabe`, das I
 // nach einem A) — ein Platz ohne A hält seine alte Aufgabe, sein neuer Brief beginnt den Lauf; ohne beide 0
@@ -844,6 +852,10 @@ function mappeSelbsttest() {
             // (A22) die Seite, die reist, trägt jedes Bild in sich und keinen Pfad dieses Geräts — die Seite am Ort bleibt relativ
             const reist = m.seite();
             if (!reist.includes("data:image/png;base64,eA==") || reist.includes('src="p1-neu.png"') || !fs.readFileSync(m.html, "utf8").includes('src="p1-neu.png"')) f.push("die reisende Seite der Mappe trägt ihre Bilder nicht in sich (oder die Seite am Ort verlor ihre Pfade)"); // prettier-ignore
+            // (A22a) jedes Bild EINMAL: Referenz und neuestes Bild stehen im Paar UND in der Liste (4 Bilder) — die Seite trägt 2 Dateien
+            const doppelt = mappeSeiteEingebettet("p1", { blaetter: {} }, { bilder: ["p1-alt.png", "p1-neu.png"].map((n, k) => ({ pfad: path.join(dir, n), name: n, rolle: k ? "nachher" : MAPPE.refRolle })), rumpf: null, soll: [], ordner: dir }); // prettier-ignore
+            const nDaten = doppelt.split("base64,eA==").length - 1, nImg = (doppelt.match(/src="data:,b\d+"/g) || []).length;
+            if (nDaten !== 2 || nImg !== 4) f.push(`die reisende Seite trägt ${nDaten} Bild-Daten für ${nImg} Bilder (Soll 2 für 4 — jede Datei einmal)`);
         } finally {
             fs.rmSync(dir, { recursive: true, force: true });
         }
