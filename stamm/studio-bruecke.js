@@ -502,6 +502,16 @@ class AnazhRealm_studio_bruecke {
         // Tür lädt EINMAL mit genau diesem Text, danach tauscht das Buch heiß
         const H = AnazhRealm._huelleGesetz();
         const lexikalisch = [];
+        // … und trägt die Hülle der Seite das Gesetz der Bindung noch nicht (sie ist älter als diese Naht: eine Folge, deren Prozess die
+        // Reihe vor `zugOrdnung` „Hülle vor der Naht“ las, tauschte die Naht zuerst — giesserei1 b639ff0c, FOLGE @LAPTOP „H.seiteLexikalisch
+        // is not a function“), kann die Seite nicht urteilen: dieselbe letzte kalte Reise, beim Namen, aus der Linie
+        if (typeof H.seiteLexikalisch !== "function") {
+            const grund =
+                "die Hülle der Seite ist älter als ihre Naht (ohne `seiteLexikalisch`) — EINMAL kalt aus der Linie";
+            this.log("KERN-TAUSCH " + id + ": lädt neu — " + grund, "WARN");
+            this._kernBanner("kern-tausch-banner", this._t("welt.kern-tausch-neu", { kern: id, grund }));
+            return { kern: id, neuLaden: grund, dateien: [], alt: [], urteil: urteilZeile };
+        }
         for (let i = 0; i < urls.length; i++) {
             if (!laedt(i) || buecher[i].klassisch) continue;
             const L = await H.seiteLexikalisch(H.buchNamen(texte[i]), (c, u) => AnazhRealm._skriptLaden(c, u), urls[i]);
