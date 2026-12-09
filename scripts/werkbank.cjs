@@ -1104,6 +1104,10 @@ function tuerScheinSelbsttest() {
 // („ROT WELT :<tür> — ANKUNFT HÄNGT seit n s · wartet: … · Täter: …“), nie nur eine Zeile im Log
 const TREPPE_NEU = 76; // der Ausgang der Tür auf Stufe 2 (ihr Nachfolger läuft schon)
 const TREPPE = Object.freeze({ taktMs: 10000, blickMs: 1000, faktor: 2, minMs: 120e3, maxMs: 1800e3, ohneMs: 400e3, ankuenfte: 6, merkMs: 3600e3, gnadeMs: 60e3, wurfTakte: 3, wurfMin: 10 }); // prettier-ignore
+// DIE UHR DES GEDÄCHTNISSES (platz1 9.12., A17): die Dauern im Schein zählen ab der Herkunft der WELT (`_weltAnfang` im Puls) — ein
+// Schein ohne diese Uhr trägt Dauern ab der Navigation (OMEN 9.12.: 1 149 s für einen Welt-Wechsel am Ort, Frist 128 → 1 800 s); sein
+// Gedächtnis fällt beim Lesen ganz (DENKWEISE Satz 8: der Schlüssel eines Gedächtnisses trägt jede Eingabe, auch die Uhr)
+const TREPPE_UHR = "welt";
 const treppeFrist = (dauernS = []) =>
     dauernS.length ? Math.min(TREPPE.maxMs, Math.max(TREPPE.minMs, TREPPE.faktor * 1000 * Math.max(...dauernS))) : TREPPE.ohneMs;
 // was hält (rein): die Antwort der Seite (`pulsSeite`, null: stumm) → der Term beim Namen
@@ -1314,7 +1318,7 @@ function treppeVomSchein(v, jetzt) {
     // Gedächtnis, das EIN Alter trägt, trägt auch die kleineren (1 261 s an einer Radeon mit 46–133 s): es ist wegwerfbar und nie falsch
     // (DENKWEISE Satz 8) — es fällt beim Lesen ganz, die nächsten Ankünfte messen die Seite selbst (`weltbild`)
     const D0 = (T.dauern || []).filter(Number.isFinite);
-    t.dauern = D0.some((x) => x * 1000 > TREPPE.maxMs) ? [] : D0.slice(-TREPPE.ankuenfte);
+    t.dauern = T.uhr !== TREPPE_UHR || D0.some((x) => x * 1000 > TREPPE.maxMs) ? [] : D0.slice(-TREPPE.ankuenfte);
     t.frist = treppeFrist(t.dauern);
     if (T.stufe === 2 && jetzt - T.um < t.frist + TREPPE.gnadeMs) t.stufe = 2;
     // DIE STUFE EINES OFFENEN FALLS REIST MIT (platz2): stand die Ladung des Vorgängers noch offen (`ab`), erbt der Nachfolger ihre Stufe —
@@ -1494,13 +1498,13 @@ function treppeSelbsttest() {
     const a = lauf(() => null, neu());
     if (a.tat.join() !== "heilen,neustart" || a.s !== 500) f.push(`(a) Seite stumm: ${a.tat} nach ${a.s} s (Soll heilen,neustart nach 500 s)`); // prettier-ignore
     // … der Nachfolger liest Stufe 2 aus dem Schein; seine Seite kommt nach 90 s an → 0, die Ankunft im Gedächtnis
-    const nach = treppeVomSchein({ treppe: { stufe: 2, um: D, dauern: a.t.dauern } }, D + 5000);
+    const nach = treppeVomSchein({ treppe: { stufe: 2, um: D, uhr: TREPPE_UHR, dauern: a.t.dauern } }, D + 5000);
     const a2 = lauf((s) => S({ herkunft: D + 1000, ...(s < 90 ? { lade: true } : {}) }), { ...nach, ab: D });
     if (nach.stufe !== 2 || a2.tat.length || a2.s !== 90 || a2.t.stufe !== 0 || a2.t.dauern.at(-1) !== 90) f.push(`(a) Nachfolger: Stufe ${nach.stufe}, ${a2.tat} an ${a2.s} s, Stufe danach ${a2.t.stufe}`); // prettier-ignore
     // (b) GTX 23:02: ein Term schließt nie („1 Bäume und Bauten wachsen“) — 1 → 2, der Nachfolger sperrt laut mit dem Term
     const term = () => S({ lade: true, ankunft: { steht: null, grund: "1 Bäume und Bauten wachsen", stufen: { quelle: 3, weltbild: null } } }); // prettier-ignore
     const b = lauf(term, neu({ dauern: [300, 500], frist: treppeFrist([300, 500]) }));
-    const b2 = lauf(term, { ...treppeVomSchein({ treppe: { stufe: 2, um: D, dauern: [300, 500] } }, D), ab: D });
+    const b2 = lauf(term, { ...treppeVomSchein({ treppe: { stufe: 2, um: D, uhr: TREPPE_UHR, dauern: [300, 500] } }, D), ab: D });
     const bt = treppeSchritt({ ...b2.t, ab: D, stufe: 2 }, term(), D + 1e7, true);
     // (platz2) die Seite antwortet nach der Heilung und hängt wieder: die Treppe sperrt laut, kein Neustart über ihr (kein zweites Laden)
     if (b.tat.join() !== "heilen,sperre" || b2.tat.join() !== "sperre" || b2.s !== 1000 || !/GESPERRT.*1 Bäume und Bauten wachsen.*Stufen offen: weltbild/.test(bt.text || "")) f.push(`(b) Term schließt nie: ${b.tat} (Soll heilen,sperre) · Nachfolger ${b2.tat} nach ${b2.s} s · ${bt.text}`); // prettier-ignore
@@ -1634,7 +1638,7 @@ function treppeSelbsttest() {
     if (!i2 || i2.nr !== 1081) f.push(`(i) ohne Treffer im Stapel: Akt ${i2 && i2.nr} (Soll der jüngste, 1081)`);
     if ((iT("ohne Stapel") || {}).nr === 1032) f.push("(i) die Mutante „ohne Stapel“ traf den Täter — der Fall misst nichts");
     // der Stufe-2-Schein verfällt nach Frist + Gnade; die Folge liest die Frist der Tür
-    if (treppeVomSchein({ treppe: { stufe: 2, um: D, dauern: [100] } }, D + 300e3).stufe !== 0) f.push("ein alter Stufe-2-Schein galt");
+    if (treppeVomSchein({ treppe: { stufe: 2, um: D, uhr: TREPPE_UHR, dauern: [100] } }, D + 300e3).stufe !== 0) f.push("ein alter Stufe-2-Schein galt");
     // DER AUFRUF ERBT (netz1): der Fall 8.12. 06:45 — ein Übergabe-Kind mit „start --port 4496 --uebergabe“ über einer Welt mit Fenster erbt
     // `--echt --seite …` des Vorgängers, behält seine Datei; ein Vorgänger ohne Aufruf (älterer Code) lässt den eigenen
     const meister = { datei: "C:/mp/scripts/werkbank.cjs", argv: ["start", "--echt", "--seite", "http://localhost:4396", "--port", "4496", "--ort", "dorf"] }; // prettier-ignore
@@ -1652,7 +1656,10 @@ function treppeSelbsttest() {
     const gift = { treppe: { stufe: 2, um: D, ab: D - 900e3, dauern: [18223, 20630, 21126, 21419, 22230, 25543] } };
     const lG = treppeVomSchein(gift, D + 5000);
     const lR = treppeVomSchein({ treppe: { stufe: 0, um: D, dauern: [10538, 13993, 1261, 1361, 2796, 4190] } }, D + 5000); // der Schein der Radeon 9.12.
-    const lE = treppeVomSchein({ treppe: { stufe: 0, um: D, dauern: [65, 70, 123] } }, D + 5000);
+    const lE = treppeVomSchein({ treppe: { stufe: 0, um: D, uhr: TREPPE_UHR, dauern: [65, 70, 123] } }, D + 5000);
+    // (A17, platz1) der Schein der OMEN 9.12. 16:31 — Dauern ab der Navigation, eine davon ein Welt-Wechsel am Ort: ohne die Uhr der Welt fällt er
+    const lU = treppeVomSchein({ treppe: { stufe: 0, um: D, dauern: [64, 64, 64, 61, 64, 1149] } }, D + 5000);
+    if (lU.dauern.length || lU.frist !== TREPPE.ohneMs) f.push(`(l) das Gedächtnis ohne die Uhr der Welt: [${lU.dauern}] Frist ${lU.frist / 1000} s (Soll leer, ${TREPPE.ohneMs / 1000} s)`); // prettier-ignore
     if (lR.dauern.length || lR.frist !== 400e3 || lE.dauern.join() !== "65,70,123") f.push(`(l) das Gift der Radeon: [${lR.dauern}] Frist ${lR.frist / 1000} s · ein echtes Gedächtnis [${lE.dauern}] (Soll leer, 400 s · 65,70,123)`); // prettier-ignore
     if (lG.dauern.length || lG.frist !== 400e3 || lG.stufe !== 2) f.push(`(l) das Gift im Schein: dauern ${lG.dauern} · Frist ${lG.frist / 1000} s · Stufe ${lG.stufe} (Soll keine Dauer, 400 s, Stufe 2 geerbt)`); // prettier-ignore
     // die adoptierte Seite, seit 5 h angekommen: ihre Dauer ist ihr Weltbild (64 s), nie ihr Alter; ohne Weltbild keine
@@ -2905,7 +2912,7 @@ async function starte() {
     let tuerWiederkehr = []; // die Wiederkehren der Tür in den letzten 10 min (die Folge trägt sie in den Schein, `tuerWiederkehrFolge`)
     // DIE TREPPE DER RÜCKKEHR (fluss 43, `treppeSchritt`): die Uhr jeder Ladung, ihr Gedächtnis aus dem Schein des Vorgängers
     let treppe = treppeVomSchein(null, Date.now());
-    const treppeBild = () => ({ stufe: treppe.stufe, nachfolger: treppe.nachfolger || null, um: Date.now(), dauern: treppe.dauern, fristS: Math.round(treppe.frist / 1000), ab: treppe.ab, bis: treppe.ab ? treppe.ab + treppe.frist : null }); // prettier-ignore
+    const treppeBild = () => ({ stufe: treppe.stufe, nachfolger: treppe.nachfolger || null, um: Date.now(), uhr: TREPPE_UHR, dauern: treppe.dauern, fristS: Math.round(treppe.frist / 1000), ab: treppe.ab, bis: treppe.ab ? treppe.ab + treppe.frist : null }); // prettier-ignore
     // DER SCHEIN DER TÜR AB IHREM ERSTEN AUGENBLICK (fluss 43; GTX 6.12. 23:11, 23:21, 23:23: der Schein nannte bis zum Lauschen — nach
     // dem Laden, an der 1050 Minuten — den TOTEN Vorgänger 7196; jede Folge las ihn als frischen Tod und startete neben der ladenden Tür
     // eine weitere, drei Browserfenster): ein Start ohne Übergabe schreibt ihn sofort mit SEINER Nummer, seinem Aufruf, seinem Chrome
@@ -11800,15 +11807,18 @@ function bildGriff(u, s, z) {
 // der Resource Timing hält 250 Einträge — W3C Resource Timing, MDN setResourceTimingBufferSize: „250 or greater“ —, danach stand die
 // alte Zahl still, während die Seite weiter lud), die Globalen wachsen mit jedem defer-Buch, `dcl` ist das Ende von DOMContentLoaded
 // (Navigation Timing), die Ankunft trägt ihren Grund und ihre Stufen; `ohneThree` urteilt erst die Tür — vor DOMContentLoaded ist
-// es Laden, nie ein Bruch (WHATWG HTML „The end“: readyState wird „interactive“, BEVOR Module und defer-Bücher laufen)
-const BILD_PULS_SEITE = `(() => { const r = window.anazhRealm, st = r && r.state, R = st && st.renderer, herkunft = Math.round(performance.timeOrigin);
+// es Laden, nie ein Bruch (WHATWG HTML „The end“: readyState wird „interactive“, BEVOR Module und defer-Bücher laufen).
+// DIE HERKUNFT IST DIE DER WELT (platz1 9.12., A17): `herkunft` und `weltbild` zählen ab der Navigation ODER dem Beginn des Welt-Wechsels
+// am Ort (`_weltAnfang`, speicher-laden `_weltWechsel`) — bis hier las die Tür einen Wechsel am Ort als Laden seit der Navigation (OMEN
+// 9.12. 16:05 „ANKUNFT HÄNGT seit 3240 s“ und Neu-Laden, die Treppe trug die Dauer 1149 s, Frist 128 → 1 800 s)
+const BILD_PULS_SEITE = `(() => { const r = window.anazhRealm, st = r && r.state, R = st && st.renderer, anfang = (r && r._weltAnfang) || 0, herkunft = Math.round(performance.timeOrigin + anfang);
 const M = R && R.info && R.info.memory, L = (st && st.logBuffer) || [], nav = performance.getEntriesByType("navigation")[0];
 if (!window.__pulsAbrufe) { window.__pulsAbrufe = { n: 0 }; try { new PerformanceObserver((l) => (window.__pulsAbrufe.n += l.getEntries().length)).observe({ type: "resource", buffered: true }); } catch (e) { window.__pulsAbrufe.n = -1; } }
 const ankunft = r && typeof r._ankunftStufenBild === "function" ? r._ankunftStufenBild(1)[0] || null : null;
 const roh = { herkunft, dcl: !!(nav && nav.domContentLoadedEventEnd > 0), abrufe: window.__pulsAbrufe.n, globale: Object.keys(window).length, geo: M ? M.geometries : -1, tex: M ? M.textures : -1, logN: L.length, logLetzte: String(L[L.length - 1] || "").slice(0, 160), ankunft, platte: r && typeof r._platteBild === "function" ? r._platteBild() : null, start: (r && r._startHaengt) || null, wache: window.__stromWache && typeof window.__stromWache.stand === "function" ? window.__stromWache.stand() : null };
 if (typeof THREE === "undefined") return { ...roh, ohneThree: true };
 if (!R || !R.info || !R.info.render) return { ...roh, nein: "der Stamm lebt nicht" };
-return { ...roh, bilder: R.info.render.calls, rufe: R._isHeadlessNull ? null : R.info.render.drawCalls, bereit: st.rendererReady === true, lade: typeof r._ladeschirmSteht === "function" && r._ladeschirmSteht(), tausch: !!r._weltTausch, loop: typeof R.getAnimationLoop === "function" ? !!R.getAnimationLoop() : null, verloren: !!st._deviceLost, verdeckt: document.visibilityState === "hidden", leistung: typeof r._leistung === "function" ? r._leistung() : null, glieder: (${gliederDerSeite})(r, ${STROM.glieder}), werkzeug: window.__werkzeugStempel || null, wurf: st._loopErrorCount | 0, wurfWo: typeof r !== "undefined" && r && r._bruchBuch ? [...r._bruchBuch].filter(([t, e]) => /^Loop-Frame-Fehler/.test(t) && e && e.wo).sort((a, b) => b[1].n - a[1].n).slice(0, 3).map(([, e]) => String(e.wo).slice(0, 300)) : [], wurfWas: typeof r !== "undefined" && r && r._bruchBuch ? [...r._bruchBuch].filter(([t, e]) => /^Loop-Frame-Fehler/.test(t) && e && e.wo).sort((a, b) => b[1].n - a[1].n).slice(0, 1).map(([t]) => String(t).slice(0, 400)) : [], weltbild: st._weltbildDa ? +(st._weltbildDa / 1000).toFixed(1) : null }; })()`; // prettier-ignore
+return { ...roh, bilder: R.info.render.calls, rufe: R._isHeadlessNull ? null : R.info.render.drawCalls, bereit: st.rendererReady === true, lade: typeof r._ladeschirmSteht === "function" && r._ladeschirmSteht(), tausch: !!r._weltTausch, loop: typeof R.getAnimationLoop === "function" ? !!R.getAnimationLoop() : null, verloren: !!st._deviceLost, verdeckt: document.visibilityState === "hidden", leistung: typeof r._leistung === "function" ? r._leistung() : null, glieder: (${gliederDerSeite})(r, ${STROM.glieder}), werkzeug: window.__werkzeugStempel || null, wurf: st._loopErrorCount | 0, wurfWo: typeof r !== "undefined" && r && r._bruchBuch ? [...r._bruchBuch].filter(([t, e]) => /^Loop-Frame-Fehler/.test(t) && e && e.wo).sort((a, b) => b[1].n - a[1].n).slice(0, 3).map(([, e]) => String(e.wo).slice(0, 300)) : [], wurfWas: typeof r !== "undefined" && r && r._bruchBuch ? [...r._bruchBuch].filter(([t, e]) => /^Loop-Frame-Fehler/.test(t) && e && e.wo).sort((a, b) => b[1].n - a[1].n).slice(0, 1).map(([t]) => String(t).slice(0, 400)) : [], weltbild: st._weltbildDa > 0 && st._weltbildDa >= anfang ? +((st._weltbildDa - anfang) / 1000).toFixed(1) : null }; })()`; // prettier-ignore
 // DIE REGUNG IST DER FORTSCHRITT DER ANKUNFT (rein, werkbank1): aus der rohen Antwort der Seite die Unterschrift ihres Fortschritts
 // (`regt`: Abrufe · Globale · DOMContentLoaded · Geometrien · Texturen · Logbuch · Grund, Stufen und Meistes der Ankunft — nie ihre
 // Sekunden, die liefen auch an einer hängenden Seite) und das Urteil über den Motor: THREE fehlt erst nach DOMContentLoaded

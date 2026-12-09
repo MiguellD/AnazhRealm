@@ -757,7 +757,14 @@ class AnazhRealm_dirigent_takt {
             // NERV LADUNG ABGELÖST: ein offenes Laden fällt nie an einen Tausch (`ankunftArt`) — sonst misst kein Boot je zu Ende
             if (U && U.steht == null && U.art === "laden" && art === "tausch")
                 this._bruchMelden(`LADUNG ABGELÖST: das Laden fiel nach ${U.abgeloest} s an den Tausch ${(T && T.was) || "?"}, ohne dass die Seite stand — der Boot trägt keine Zahl (Schwelle 0, Cerny 2019: das Ladebild hält, bis der Ort steht; Täter: stamm/dirigent-takt.js ankunftArt)`); // prettier-ignore
-            A = { art, welt, um: art === "laden" ? performance.timeOrigin : Date.now(), t0: art === "laden" ? 0 : jetzt, x: p.x, z: p.z, px: p.x, pz: p.z, stufen: {}, max: {}, steht: null, tausch: T, ...(art === "tausch" && T ? { was: T.was } : {}) }; // prettier-ignore
+            // die Uhr der Ankunft (`ankunftUhr`): das Laden ab der Herkunft der Welt (`_weltAnfang`), jede andere ab diesem Takt
+            const uhr0 = AnazhRealm.ankunftUhr(art, jetzt, this._weltAnfang, performance.timeOrigin, Date.now());
+            A = { art, welt, um: uhr0.um, t0: uhr0.t0, x: p.x, z: p.z, px: p.x, pz: p.z, stufen: {}, max: {}, steht: null, tausch: T, ...(art === "tausch" && T ? { was: T.was } : {}) }; // prettier-ignore
+            // DER NERV DER UHR (A17): der Ladeschirm, den ein Wechsel am Ort hob, trägt dessen Zeit — beginnt das Laden davor, misst es eine
+            // Welt, die es nicht mehr gibt
+            const zeuge = typeof document !== "undefined" && document.getElementById("ladeschirm");
+            const vor = AnazhRealm.ankunftVorIhrerWelt(art, A.t0, zeuge && zeuge.dataset ? Number(zeuge.dataset.weltAnfang) : NaN); // prettier-ignore
+            if (vor) this._bruchMelden(vor);
             // der Stand der Uhr des Pflanz-Gangs bei der Ankunft (`_pflanzUhrZeile` nennt den Zuwachs seither)
             A.pflanz0 = Object.assign({ wuerfe: 0, gaenge: 0, ms: 0, dazu: 0 }, this._pflanzUhr);
             L.push(A);
@@ -4178,6 +4185,49 @@ AnazhRealm._ankunftArtSelbsttest = function (art = AnazhRealm.ankunftArt) {
     if (art(L, takt(null)) !== null) f.push("ohne Wechsel entsteht eine Ankunft");
     return f;
 };
+// DIE UHR EINER ANKUNFT (rein; platz1 9.12., A17 — GLIED Ankunft/Schlange; Satz 8 der Denkweise: eine Ankunft ist GESCHICHTE, ein
+// Ereignis mit Zeit): das Laden misst ab der HERKUNFT SEINER WELT — der Navigation (0) oder dem Beginn des Welt-Wechsels am Ort
+// (`weltAnfang`, speicher-laden `_weltWechsel`) —, jede andere Ankunft ab ihrem Takt `jetzt`. → { t0 (performance.now), um (ms der
+// Epoche) }. Bis hier begann das Laden immer bei 0: der Abschied (`_weltAbschied`) ließ `_ankuenfte` und `_weltbildDa` fallen, die
+// Ankunft nach einem Wechsel am Ort hieß „laden“ und zählte ab der Navigation — OMEN 9.12. 16:42 „WELT LÄDT seit 2280 s“ bei einem
+// Wechsel von ≈ 70 s, um 16:05 las die frische Tür denselben Fall als „ANKUNFT HÄNGT seit 3240 s“ und lud die Seite neu, die Treppe der
+// Tür trug danach die Dauer 1149 s (Frist 128 → 1 800 s). Band: Cerny (Sony, Wired 2019) — die Ankunft misst ab dem Sprung, Spider-Man
+// PS4 Pro 15 s → PS5 0,8 s; Unity 2025 `backgroundLoadingPriority` — hinter dem Ladebild High 50 ms je Bild, im Spiel Normal 10 ms
+AnazhRealm.ankunftUhr = function (art, jetzt, weltAnfang, timeOrigin, epoche) {
+    if (art !== "laden") return { t0: jetzt, um: epoche };
+    const a = Number.isFinite(weltAnfang) && weltAnfang > 0 ? weltAnfang : 0;
+    return { t0: a, um: Math.round(timeOrigin + a) };
+};
+// DER NERV DER UHR (rein): `zeuge` ist die Zeit, die der Ladeschirm beim Wechsel am Ort trägt (NaN ohne Wechsel) — ein Laden, das mehr
+// als eine Sekunde davor beginnt, misst eine Welt, die es nicht mehr gibt → die Zeile des Bruchs oder null. Schwelle 1 s: die Herkunft
+// und der Zeuge sind dieselbe Zeit (`_weltWechsel` schreibt beide im selben Ruf), jede Sekunde mehr ist die Uhr der alten Welt
+AnazhRealm.ankunftVorIhrerWelt = function (art, t0, zeuge) {
+    if (art !== "laden" || !Number.isFinite(zeuge) || !(zeuge > 0) || !(t0 < zeuge - 1000)) return null;
+    return `ANKUNFT VOR IHRER WELT: das Laden misst ab ${Math.round(t0 / 1000)} s der Seite, die Welt kam am Ort erst bei ${Math.round(zeuge / 1000)} s (Schwelle 1 s; Cerny 2019: die Ankunft misst ab ihrem Ereignis) — jede Sekunde dazwischen liest die Tür als Hänger (Täter: stamm/dirigent-takt.js ankunftUhr)`; // prettier-ignore
+};
+// der Selbsttest der Uhr (in der Seite, `lies`): der Fall der OMEN 9.12. — ein Wechsel am Ort bei 3 210 s der Seite; `uhr` nimmt die
+// Mutante (das Laden ab der Navigation) → [Fehler]; der Nerv feuert am provozierten Bruch und schweigt am Gesetz
+AnazhRealm._ankunftUhrSelbsttest = function (uhr = AnazhRealm.ankunftUhr) {
+    const f = [];
+    const T0 = 1796826000000;
+    const kalt = uhr("laden", 5000, undefined, T0, T0 + 5000);
+    if (kalt.t0 !== 0 || kalt.um !== T0)
+        f.push(`das kalte Laden misst nicht ab der Navigation (${JSON.stringify(kalt)})`);
+    const amOrt = uhr("laden", 3240e3, 3210e3, T0, T0 + 3240e3);
+    if (amOrt.t0 !== 3210e3 || amOrt.um !== T0 + 3210e3) f.push(`das Laden nach dem Wechsel am Ort misst nicht ab dem Wechsel (${JSON.stringify(amOrt)})`); // prettier-ignore
+    if ((3240e3 - amOrt.t0) / 1000 > 128)
+        f.push(`der Wechsel am Ort liest sich als ${(3240e3 - amOrt.t0) / 1000} s (Frist der OMEN 128 s)`);
+    const sprung = uhr("sprung", 900e3, 3210e3, T0, T0 + 900e3);
+    if (sprung.t0 !== 900e3) f.push("ein Sprung misst nicht ab seinem Takt");
+    if (!/ANKUNFT VOR IHRER WELT/.test(AnazhRealm.ankunftVorIhrerWelt("laden", 0, 3210e3) || "")) f.push("der Nerv schweigt am Laden ab der Navigation nach einem Wechsel am Ort"); // prettier-ignore
+    if (AnazhRealm.ankunftVorIhrerWelt("laden", amOrt.t0, 3210e3)) f.push("der Nerv feuert am Gesetz");
+    if (AnazhRealm.ankunftVorIhrerWelt("laden", 0, NaN)) f.push("der Nerv feuert am kalten Laden ohne Wechsel");
+    if (AnazhRealm.ankunftVorIhrerWelt("sprung", 900e3, 3210e3)) f.push("der Nerv feuert an einem Sprung");
+    return f;
+};
+// die Mutante der Uhr: das Laden ab der Navigation (der Stand bis A17) — der Selbsttest muss fallen
+AnazhRealm._ankunftUhrMutante = (art, jetzt, weltAnfang, timeOrigin, epoche) =>
+    art === "laden" ? { t0: 0, um: timeOrigin } : { t0: jetzt, um: epoche };
 // die Mutante: der Tausch löst jedes offene Laden ab (der Stand vor platz4) — der Selbsttest muss fallen
 AnazhRealm._ankunftArtMutante = (U, o) =>
     !U ? (o.weltbildDa ? "tausch" : "laden") : o.welt !== U.welt ? "welt" : o.sprung ? "sprung" : o.tausch !== U.tausch ? "tausch" : null; // prettier-ignore

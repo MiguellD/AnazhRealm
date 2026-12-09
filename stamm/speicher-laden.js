@@ -1477,10 +1477,15 @@ class AnazhRealm_speicher_laden {
             this._editSaveTimer = null;
         }
         if (zielId) this.activeWorldSet(zielId);
+        // DIE HERKUNFT DER WELT (platz1 9.12., A17; Satz 8 der Denkweise — der Wechsel ist GESCHICHTE, ein Ereignis mit Zeit): ab hier
+        // misst die Ankunft der neuen Welt (`ankunftUhr`) und der Puls der Tür (`herkunft`, `weltbild`); sie reist über den Abschied
+        // (`WELT_GRENZE.wirt`). Der Ladeschirm trägt dieselbe Zeit als Zeugen des Nervs (`ankunftVorIhrerWelt`)
+        this._weltAnfang = performance.now();
         const schirm = typeof document !== "undefined" && document.getElementById("ladeschirm");
         if (schirm) {
             schirm.hidden = false;
             schirm.classList.remove("weg");
+            schirm.dataset.weltAnfang = String(this._weltAnfang);
         }
         this._ladeschirmStand([["speicher.welt-wechselt"]]);
         const tausch = this._wechselStufe("der Speicher-Faden legt die verlassene Welt ab (_speicherVerlassen)", () =>

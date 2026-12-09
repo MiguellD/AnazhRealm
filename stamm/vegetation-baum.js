@@ -2493,11 +2493,17 @@ class AnazhRealm_vegetation_baum {
     // `_stlWegeBuild`; die Trittfläche einer Ausstattung — `_trittFlaecheSetzen`) wartet in `wegeKarte.raeumen`, bis der
     // Takt der Wege-Karte sie räumt (`_naturRaeumen` über ihre Hülle): die Trittfläche entsteht im Instanz-Pfad, mitten im
     // Gang über die Bauten. Die Wand (`_aufWeg`) gilt der Fläche sofort; geräumt wird, was schon vor ihr stand.
+    // DIE RÄUMUNG GEHT UNTER DIE FRIST DES TAKTS (platz1 9.12., A17, FUND 5234ab8639): je Takt mindestens EINE Fläche, weitere bis zur
+    // Frist der Bau-Arbeit (`_bauFrist`: unter dem Ladeschirm und dem Vorhang des Sprungs die ganze Lade-Frist, im Spiel die Scheibe) —
+    // bis hier räumte EIN Bild nach einem Sprung jede neue Fläche des Dorfs (vegetation-baum 0 → 21,6 ms in einem Bild an :4496). Band:
+    // Unity 2025 `backgroundLoadingPriority` — hinter dem Ladebild High 50 ms je Bild, im Spiel Normal 10 ms
     _wegeRaeumen() {
         const wk = this.state.wegeKarte;
         if (!wk || !wk.raeumen.length) return 0;
+        const frist = this._bauFrist("raeumen");
         let n = 0;
-        for (const b of wk.raeumen.splice(0))
+        do {
+            const b = wk.raeumen.shift();
             n += this._naturRaeumen(
                 (b.x0 + b.x1) / 2,
                 (b.z0 + b.z1) / 2,
@@ -2505,6 +2511,7 @@ class AnazhRealm_vegetation_baum {
                 false,
                 null
             );
+        } while (wk.raeumen.length && performance.now() < frist);
         return n;
     }
 
