@@ -745,37 +745,248 @@ async function raumRufSelbsttest() {
     return f;
 }
 
-// (b) AUSGECHECKT IST, WAS IM BAUM EINES LEBENDEN MACHERS GEGEN DIE LINIE GEÄNDERT IST (eine Tatsache im Raum, kein Schloss von Hand): das
-// Wunden-Blatt des Wächters trägt je Baum des Geräts seine offenen Dateien mit dem Augenblick, seit dem sie offen sind (`seit`), und je
-// fremdem Gerät die Bücher seiner Arbeiter mit demselben Augenblick. Halter einer Datei ist, wer sie FRÜHER öffnete; `tausch` und `lande`
-// eines anderen nennen ihn im Moment der Tat und verweigern. Band: Perforce `+l` (p4 edit: „can't edit exclusive file already opened for
-// edit — also opened by user@workspace“; classmethod 2025: der Block endet dort mit Exit 0 — hier Exit 1); `p4 lock` (öffnen dürfen alle,
-// einreichen nur der Halter) — genau das Maß hier: ändern darf jeder, tauschen und landen nur der Halter
-// `blatt` das Wunden-Blatt, `baum` der Pfad des Rufers, `buecher` [{ d, buch }] die Dateien der Tat → [{ d, buch, wer, geraet, baum, seit, meinSeit }]
-function halterVon(blatt, baum, buecher, jetzt, stillMs = 120e3) {
-    if (!blatt || !buecher.length) return [];
-    const norm = (p) => String(p).replace(/\\/g, "/").toLowerCase();
-    const ich = blatt.baeume && Object.entries(blatt.baeume).find(([p]) => norm(p) === norm(baum));
-    const mein = new Map(((ich && ich[1].offen) || []).map((o) => [o.d, o.seit]));
-    const meinBuch = new Map(((ich && ich[1].offen) || []).map((o) => [o.buch, o.seit]));
-    const aus = [];
-    for (const { d, buch } of buecher) {
-        // nie gegen eine eigene Datei ohne Augenblick: wer nicht weiß, seit wann er hält, gilt als JETZT geöffnet (der Spätere)
-        const meinSeit = mein.get(d) ?? meinBuch.get(buch) ?? null;
-        const vor = meinSeit ?? jetzt;
-        for (const [p, B] of Object.entries(blatt.baeume || {})) {
-            if (norm(p) === norm(baum)) continue;
-            const o = (B.offen || []).find((x) => x.d === d || x.buch === buch);
-            if (o && Number.isFinite(o.seit) && o.seit < vor) aus.push({ d, buch, wer: B.name, geraet: blatt.geraet, baum: path.basename(p), seit: o.seit, meinSeit }); // prettier-ignore
+// (b) AUSGECHECKT FOLGT AUS TATSACHEN, NIE AUS EINEM SCHLOSS (schloss1, A7 der Schlange; die Nacht 9.12. 01:44–02:06: scheibe1 stand 35 min
+// hinter spur2 · tuer9 · tuer10 · reise1 an scripts/werkbank.cjs — tuer9 und tuer10 waren gelandet, ihr Platz geschlossen; kein Hunk
+// überlappte; jedes Umsetzen nach einer fremden Landung stellte scheibe1s „seit“ auf den Augenblick nach dem Rebase, der Letzte
+// verhungerte; der Koordinator stellte Bäume von Hand frei und stashte). Der Halter einer Zeile ist eine FUNKTION von drei Tatsachen:
+// (a) sein Platz lebt (tot nur mit Beleg: die Ende-Marke neben der Heim-Datei, scripts/lib/welt-boot.cjs `heimEndeLesen`), (b) seine Hunks gegen die
+// Linie überlappen die des Rufers oder stoßen an (git xdiff: zwei Änderungen ohne trennende Zeile sind ein Konflikt — Jeff King 2015,
+// git-Liste 20150429023509: „the content-level merge looks for overlapping diff hunks“; Abstand 0 Zeilen), (c) seine ERSTE Änderung
+// dieser Datei liegt früher — das Autor-Datum seiner eigenen Köpfe, das ein Rebase, ein Cherry-Pick, ein --amend behält (Lamport 1978,
+// CACM 21(7) 558: die Ordnung folgt dem ersten Ereignis, nie der Uhr des Beobachters); ohne Kopf der Augenblick des Wächters (`seit`)
+// oder die Zeit der Datei. Die Hunks liest jeder Baum gegen SEINE Merge-Basis (luft1, FUND 99987fa485: eine Datei, die ein Baum nur
+// HINTER der Linie trägt, hielt — ohne eigenen Hunk hält er nichts) und bildet sie auf die Basis des Rufers ab. Ein toter Halter mit
+// überlappender Änderung fällt beim Namen: seine Änderung liegt als Patch neben den Blättern, sein Name und der Pfad stehen im Wort.
+// Fremde Geräte tragen im Raum nur Bücher (keine Hunks) — dort gilt das Buch, mit lebendem Hören (`stillMs`)
+const HALTER = Object.freeze({ abstand: 0, gitMs: 20e3, dateienMax: 40 });
+// (rein) die Hunks eines `git diff -U0` → { [datei]: [{ b: [lo, hi], k }] } auf der ALTEN Seite: ersetzte Zeilen [s, s+n-1], ein Einfügen
+// nach s als Punkt s + ½ (zwischen zwei Zeilen); `k` die Prüfsumme seines Inhalts (die Zeilen −/+, ohne Ort — sie überlebt Rebase,
+// Stash und Pop); eine Binärdatei trägt die ganze Datei
+function hunksDerBasis(diff) {
+    const aus = {};
+    let d = null;
+    let h = null;
+    const zu = () => h && (h.k = crypto.createHash("sha1").update(h.text).digest("hex").slice(0, 16), delete h.text, (h = null)); // prettier-ignore
+    for (const z of String(diff || "").split("\n")) {
+        const g = /^diff --git a\/.+ b\/(.+)$/.exec(z);
+        if (g) (zu(), (d = g[1])), aus[d] || (aus[d] = []);
+        else if (d && /^Binary files /.test(z)) aus[d].push({ b: [0, Infinity], k: "binaer" });
+        const m = d && /^@@ -(\d+)(?:,(\d+))? \+\d+(?:,\d+)? @@/.exec(z);
+        if (m) {
+            zu();
+            const s = +m[1];
+            const n = m[2] == null ? 1 : +m[2];
+            aus[d].push((h = { b: n > 0 ? [s, s + n - 1] : [s + 0.5, s + 0.5], text: "" }));
+        } else if (h && /^[-+]/.test(z) && !/^(\+\+\+|---) /.test(z)) h.text += z + "\n";
+    }
+    zu();
+    return aus;
+}
+// (rein) die Abbildung einer Zeile der Basis A auf die Basis B durch die Hunks von `git diff -U0 A B` ([[sAlt, nAlt, sNeu, nNeu]]): vor
+// einem Hunk verschoben um die Summe davor, IN einem ersetzten Bereich der ganze neue Bereich (die Abbildung weitet, sie rät nie)
+function bereichAbbilden([lo, hi], d) {
+    const auf = (x) => {
+        let delta = 0;
+        for (const [so, no, sn, nn] of d) {
+            if (no > 0 ? x < so : x <= so) break;
+            if (no > 0 && x <= so + no - 1) return nn > 0 ? [sn, sn + nn - 1] : [sn + 0.5, sn + 0.5];
+            delta += nn - no;
         }
-        for (const [g, F] of Object.entries(blatt.fremd || {})) {
-            if (!F || jetzt - F.gehoert >= stillMs) continue;
-            for (const a of F.arbeiter || []) {
-                const s = a.seit && a.seit[buch];
-                if ((a.buecher || []).includes(buch) && Number.isFinite(s) && s < vor) aus.push({ d, buch, wer: a.name, geraet: g, baum: a.baum || null, seit: s, meinSeit }); // prettier-ignore
+        return [x + delta, x + delta];
+    };
+    return [auf(lo)[0], auf(hi)[1]];
+}
+// (rein) die Hunks von `git diff -U0 A B` für die Abbildung → { [datei]: [[sAlt, nAlt, sNeu, nNeu]] }
+function hunksVoll(diff) {
+    const aus = {};
+    let d = null;
+    for (const z of String(diff || "").split("\n")) {
+        const m = /^--- a\/(.+)$/.exec(z) || /^\+\+\+ b\/(.+)$/.exec(z);
+        if (m) (d = m[1]), aus[d] || (aus[d] = []);
+        const h = d && /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(z);
+        if (h) aus[d].push([+h[1], h[2] == null ? 1 : +h[2], +h[3], h[4] == null ? 1 : +h[4]]);
+    }
+    return aus;
+}
+// (rein) zwei Hunks konfligieren, wenn sie sich überlappen oder ohne trennende Zeile anstoßen (`abstand` 0, git xdiff)
+const hunksStossen = (a, b, abstand = HALTER.abstand) => a[0] <= b[1] + 1 + abstand && b[0] <= a[1] + 1 + abstand;
+// DAS GESETZ (rein): `ich` { dateien: { [d]: { hunks: [[lo, hi]], seit } } } — die Hunks auf der Basis des Rufers; `andere` [{ baum, wer, geraet,
+// lebt, dateien: { [d]: { hunks, seit } } }] dieselben Tatsachen je anderem Baum, schon auf die Basis des Rufers abgebildet →
+// { halter: [{ d, wer, geraet, baum, seit, meinSeit }], gefallen: [{ wer, baum, dateien: [d] }] }. Halter ist, wer LEBT, dessen Hunks die
+// des Rufers berühren und dessen erste Änderung früher liegt; ein Toter mit berührendem Hunk fällt beim Namen; ein Baum ohne eigenen
+// Hunk (nur hinter der Linie) hält nichts
+function halterGesetz(ich, andere, jetzt) {
+    const halter = [];
+    const gefallen = new Map();
+    // die erste Änderung eines Hunks: seine eigene Zeit (`[lo, hi, seit]`), sonst die der Datei
+    const seitVon = (hs, F) => Math.min(...hs.map((h) => (Number.isFinite(h[2]) ? h[2] : Number.isFinite(F.seit) ? F.seit : Infinity)));
+    for (const [d, M] of Object.entries((ich && ich.dateien) || {})) {
+        for (const A of andere || []) {
+            const O = A.dateien && A.dateien[d];
+            if (!O || !(O.hunks || []).length || !(M.hunks || []).length) continue;
+            const oh = O.hunks.filter((h) => M.hunks.some((m) => hunksStossen(h, m)));
+            if (!oh.length) continue;
+            if (!A.lebt) {
+                const g = gefallen.get(A.baum) || gefallen.set(A.baum, { wer: A.wer, baum: A.baum, dateien: [] }).get(A.baum);
+                g.dateien.push(d);
+                continue;
             }
+            const s = seitVon(oh, O);
+            const m = seitVon(M.hunks.filter((h) => oh.some((o) => hunksStossen(h, o))), M);
+            const meinSeit = Number.isFinite(m) ? m : null;
+            if (Number.isFinite(s) && s < (meinSeit ?? jetzt)) halter.push({ d, wer: A.wer, geraet: A.geraet, baum: A.baum, seit: s, meinSeit });
         }
     }
+    return { halter, gefallen: [...gefallen.values()] };
+}
+// DIE TATSACHEN EINES BAUMS (git, nur für Bäume, deren offene Dateien die der Tat treffen): Basis = Merge-Basis von HEAD mit origin/welt
+// und der Linie im eigenen FETCH_HEAD (wie werkbank.cjs `werkBaum`), Hunks = `diff -U0 <basis>` (Arbeitsbaum, Index und eigene Köpfe).
+// Die erste Änderung eines Hunks ist GESCHICHTE: das Buch `werkbank-erst.json` im git-Verzeichnis des Baums hält je Datei und Inhalt
+// (`k`) den frühesten Augenblick, an dem eine Tat ihn sah — ein Rebase, ein Stash und Pop, ein neues Speichern ändern den Inhalt nicht
+// und also nicht die Zeit; neu gesehen gilt das früheste Autor-Datum der eigenen Köpfe an der Datei, sonst `seit` des Wächters, sonst die
+// Zeit der Datei. Ein Inhalt, der den Baum verließ, fällt aus dem Buch (es wächst nie über die offenen Hunks)
+const ERST_DATEI = "werkbank-erst.json";
+function baumTatsachen(pfad, dateien, seitBlatt = {}, jetzt = Date.now()) {
+    const cp = require("child_process");
+    const g = (...a) => {
+        const r = cp.spawnSync("git", ["--no-optional-locks", "-c", "core.quotePath=false", "-C", pfad, ...a], { encoding: "utf8", maxBuffer: 1 << 26, windowsHide: true, timeout: HALTER.gitMs }); // prettier-ignore
+        return r.status === 0 ? r.stdout : null;
+    };
+    const gd = require("./welt-boot.cjs").gitVerzeichnis(pfad);
+    let fetch = null;
+    try {
+        fetch = (/^([0-9a-f]{40})\t[^\t\n]*\tbranch 'welt' of /m.exec(fs.readFileSync(path.join(gd, "FETCH_HEAD"), "utf8")) || [])[1] || null; // prettier-ignore — dieselbe Zeile wie werkbank.cjs `werkLinieAusFetch`
+    } catch {
+        /* der Baum holte nie: die Linie ist origin/welt */
+    }
+    const basis = (g("merge-base", "HEAD", "origin/welt", ...(fetch ? [fetch] : [])) || "").trim();
+    if (!basis) return null;
+    const ds = dateien.slice(0, HALTER.dateienMax);
+    const hunks = hunksDerBasis(g("diff", "-U0", "--no-color", "--no-ext-diff", "--no-renames", basis, "--", ...ds) || "");
+    const autor = {};
+    let um = null;
+    for (const z of (g("log", "--format=%x01%at", "--name-only", `${basis}..HEAD`, "--", ...ds) || "").split("\n")) {
+        if (z.startsWith("\x01")) um = +z.slice(1) * 1000;
+        else if (z.trim() && Number.isFinite(um)) autor[z.trim()] = Math.min(autor[z.trim()] ?? um, um);
+    }
+    const ort = gd ? path.join(gd, ERST_DATEI) : null;
+    let erst = {};
+    try {
+        erst = JSON.parse(fs.readFileSync(ort, "utf8")) || {};
+    } catch {
+        /* noch kein Buch: jeder Inhalt ist neu gesehen */
+    }
+    const neuErst = Object.fromEntries(Object.entries(erst).filter(([k]) => !ds.includes(k.split("\0")[0])));
+    const out = {};
+    for (const d of ds) {
+        if (!(hunks[d] || []).length) continue;
+        let mt = null;
+        try {
+            mt = Math.round(fs.statSync(path.join(pfad, d)).mtimeMs);
+        } catch {
+            /* gelöscht: ohne Zeit der Datei */
+        }
+        const k = [autor[d], seitBlatt[d], autor[d] == null && seitBlatt[d] == null ? mt : null].filter(Number.isFinite);
+        const neu = k.length ? Math.min(...k) : jetzt;
+        out[d] = {
+            hunks: hunks[d].map((h) => {
+                const s = Math.min(erst[`${d}\0${h.k}`] ?? Infinity, neu);
+                neuErst[`${d}\0${h.k}`] = s;
+                return [h.b[0], h.b[1], s];
+            }),
+            seit: neu,
+        };
+    }
+    try {
+        if (ort && JSON.stringify(neuErst) !== JSON.stringify(erst)) fs.writeFileSync(ort, JSON.stringify(neuErst));
+    } catch {
+        /* das Buch schreibt die nächste Tat */
+    }
+    return { basis, dateien: out, git: g };
+}
+// der Platz eines Baums ist tot NUR mit Beleg: die Ende-Marke neben der Heim-Datei (werkbank.cjs `platzEnde` — `lande`, `schritt A`, der
+// Wächter beim toten Agenten; derselbe Macher, der weiterruft, öffnet ihn wieder, welt-boot `heimWieder`). Ein Baum ohne Heim-Datei lebt
+// (9.12. 02:34: buchung1 gebrieft, sein Baum AnazhRealm-buendel ohne Heim — ein Tod aus fehlender Datei legte die Arbeit eines Lebenden ab)
+const platzLebt = (pfad) => !require("./welt-boot.cjs").heimEndeLesen(pfad);
+// DER TOTE FÄLLT BEIM NAMEN: seine berührende Änderung (`diff <basis>` der Dateien) liegt als Patch neben den Blättern des Hauptbaums
+// (`artifacts/meister-<TTMM>/halb-<wer>-<prüfsumme>.patch`), das Wort geht an ihn (sein Erbe hört es, `wortErbe`) und den Koordinator
+// des Geräts — einmal je Inhalt; der Baum selbst bleibt unberührt
+function halbAblegen(G, T, jetzt, wortLog = WORT_LOG) {
+    const patch = T.git("diff", "--no-color", "--no-ext-diff", T.basis, "--", ...G.dateien) || "";
+    if (!patch.trim()) return null;
+    const gd = require("./welt-boot.cjs").gitVerzeichnis(G.pfad);
+    let haupt = null;
+    try {
+        haupt = path.dirname(path.resolve(gd, fs.readFileSync(path.join(gd, "commondir"), "utf8").trim()));
+    } catch {
+        haupt = path.dirname(gd);
+    }
+    const t = new Date(jetzt);
+    const ordner = path.join(haupt, "artifacts", `meister-${String(t.getDate()).padStart(2, "0")}${String(t.getMonth() + 1).padStart(2, "0")}`);
+    const datei = path.join(ordner, `halb-${String(G.wer).replace(/[^\w.-]/g, "_")}-${crypto.createHash("sha1").update(patch).digest("hex").slice(0, 10)}.patch`); // prettier-ignore
+    if (fs.existsSync(datei)) return datei;
+    fs.mkdirSync(ordner, { recursive: true });
+    fs.writeFileSync(datei, patch);
+    try {
+        const text = `HALB GEFALLEN — ${G.wer} (Baum ${path.basename(G.pfad)}, Platz geschlossen) hielt ${G.dateien.join(", ")} ohne lebenden Besitzer: die Änderung liegt als Patch ${datei.replace(/\\/g, "/")} und fällt aus dem Schloss; erben: \`git apply ${datei.replace(/\\/g, "/")}\``; // prettier-ignore
+        wortAnhaengen([{ w: wortNeu({ von: "schloss", geraet: geraetHier(), an: [G.wer, `koordinator@${geraetHier()}`], text, datei: G.dateien[0] }, jetzt) }], wortLog); // prettier-ignore
+    } catch {
+        /* das Wort reist mit dem nächsten Ruf — der Patch liegt */
+    }
+    return datei;
+}
+// DIE TATSACHEN DER TAT (git): der Rufer und jeder Baum des Geräts, der eine der Dateien offen hält — auf die Basis des Rufers abgebildet
+function halterTatsachen(blatt, baum, dateien, auchIch = false, jetzt = Date.now()) {
+    const norm = (p) => String(p).replace(/\\/g, "/").toLowerCase();
+    const seitVon = (B) => Object.fromEntries((B.offen || []).filter((o) => Number.isFinite(o.seit)).map((o) => [o.d, o.seit]));
+    const kand = Object.entries(blatt.baeume || {}).filter(([p, B]) => norm(p) !== norm(baum) && (B.offen || []).some((o) => dateien.includes(o.d))); // prettier-ignore
+    if (!kand.length && !auchIch) return { ich: { dateien: {} }, andere: [] };
+    const meinB = Object.entries(blatt.baeume || {}).find(([p]) => norm(p) === norm(baum));
+    // unlesbare Tatsachen (git warf) halten die ganze Datei ab dem Augenblick des Blatts — nie still offen, nie still zu
+    const ganz = (ds, seit) => ({ basis: null, git: null, dateien: Object.fromEntries(ds.map((d) => [d, { hunks: [[1, Infinity, seit[d] ?? jetzt]], seit: seit[d] ?? jetzt }])) }); // prettier-ignore
+    const I = baumTatsachen(baum, dateien, meinB ? seitVon(meinB[1]) : {}, jetzt) || ganz(dateien, meinB ? seitVon(meinB[1]) : {});
+    const andere = [];
+    for (const [p, B] of kand) {
+        const ds = (B.offen || []).map((o) => o.d).filter((d) => dateien.includes(d));
+        const T = baumTatsachen(p, ds, seitVon(B), jetzt) || ganz(ds, seitVon(B));
+        if (T.basis && I.basis && T.basis !== I.basis && Object.keys(T.dateien).length) {
+            const ab = hunksVoll(I.git("diff", "-U0", "--no-color", "--no-ext-diff", "--no-renames", T.basis, I.basis, "--", ...Object.keys(T.dateien)) || ""); // prettier-ignore
+            for (const [d, D] of Object.entries(T.dateien)) if (ab[d]) D.hunks = D.hunks.map((h) => [...bereichAbbilden(h, ab[d]), h[2]]);
+        }
+        andere.push({ baum: path.basename(p), pfad: p, wer: B.name, geraet: blatt.geraet, lebt: platzLebt(p), dateien: T.dateien, T });
+    }
+    return { ich: I, andere };
+}
+// `blatt` das Wunden-Blatt, `baum` der Pfad des Rufers, `buecher` [{ d, buch }] die Dateien der Tat, `tatsachen` (blatt, baum, dateien, auchIch, jetzt) →
+// { ich, andere } (der Selbsttest legt sie rein hinein) → [{ d, buch, wer, geraet, baum, seit, meinSeit }]; `.gefallen` nennt die Toten
+// mit ihrem Patch
+function halterVon(blatt, baum, buecher, jetzt, stillMs = 120e3, tatsachen = halterTatsachen, wortLog = WORT_LOG) {
+    if (!blatt || !buecher.length) return [];
+    const buchVon = new Map(buecher.map((x) => [x.d, x.buch]));
+    // fremde Geräte: der Raum trägt nur ihre Bücher — dort hält das Buch, wer gehört wurde und früher öffnete (die eigene erste Änderung
+    // liest dann auch git, sonst stünde der Rufer nach jedem Rebase wieder hinten)
+    const fremd = [];
+    for (const { d, buch } of buecher)
+        for (const [g, F] of Object.entries(blatt.fremd || {}))
+            if (F && jetzt - F.gehoert < stillMs) for (const a of F.arbeiter || []) if ((a.buecher || []).includes(buch) && Number.isFinite(a.seit && a.seit[buch])) fremd.push({ d, buch, wer: a.name, geraet: g, baum: a.baum || null, seit: a.seit[buch] }); // prettier-ignore
+    const { ich, andere } = tatsachen(blatt, baum, buecher.map((x) => x.d), fremd.length > 0, jetzt);
+    const G = halterGesetz(ich, andere, jetzt);
+    const aus = G.halter.map((h) => ({ ...h, buch: buchVon.get(h.d) }));
+    const gefallen = G.gefallen.map((g) => {
+        const A = andere.find((x) => x.baum === g.baum);
+        try {
+            return { ...g, patch: A && A.T && A.T.git ? halbAblegen({ ...g, pfad: A.pfad }, A.T, jetzt, wortLog) : null };
+        } catch (e) {
+            return { ...g, patch: null, fehler: `der Patch fiel nicht: ${e.message}` };
+        }
+    });
+    for (const x of fremd) {
+        const M = ich.dateien[x.d];
+        const m = M ? Math.min(...M.hunks.map((h) => (Number.isFinite(h[2]) ? h[2] : Infinity)), Number.isFinite(M.seit) ? M.seit : Infinity) : Infinity;
+        const meinSeit = Number.isFinite(m) ? m : null;
+        if (x.seit < (meinSeit ?? jetzt)) aus.push({ ...x, meinSeit });
+    }
+    Object.defineProperty(aus, "gefallen", { enumerable: false, value: gefallen });
     return aus;
 }
 // (rein) die Zeile der Verweigerung — Datei, Halter, seit wann, was frei macht
@@ -783,7 +994,7 @@ function halterZeile(tat, h) {
     const t = (um) => new Date(um).toTimeString().slice(0, 5);
     const je = new Map();
     for (const x of h) je.set(x.d, [...(je.get(x.d) || []), x]);
-    return `AUSGECHECKT — ${tat} verweigert: ${[...je].map(([d, l]) => `${d} hält ${[...new Set(l.map((x) => `${x.wer}@${x.geraet}${x.baum ? ` (Baum ${x.baum})` : ""} seit ${t(x.seit)}`))].join(" · ")}`).join(" · ")} — ${h.some((x) => Number.isFinite(x.meinSeit)) ? `dein Baum öffnete sie ${t(Math.min(...h.filter((x) => Number.isFinite(x.meinSeit)).map((x) => x.meinSeit)))}` : "dein Baum hält sie nicht offen"}; frei wird sie, wenn der Halter landet oder seine Änderung zurücknimmt (\`git checkout -- <datei>\` in seinem Baum)`; // prettier-ignore
+    return `AUSGECHECKT — ${tat} verweigert: ${[...je].map(([d, l]) => `${d} hält ${[...new Set(l.map((x) => `${x.wer}@${x.geraet}${x.baum ? ` (Baum ${x.baum})` : ""} seit ${t(x.seit)}`))].join(" · ")}`).join(" · ")} — ${h.some((x) => Number.isFinite(x.meinSeit)) ? `dein Baum öffnete sie ${t(Math.min(...h.filter((x) => Number.isFinite(x.meinSeit)).map((x) => x.meinSeit)))}` : "dein Baum hält sie nicht offen"}; seine Zeilen berühren die deines Zugs (git xdiff, Abstand 0) und sein Platz lebt; frei wird sie, wenn der Halter landet oder seine Änderung zurücknimmt (\`git checkout -- <datei>\` in seinem Baum)`; // prettier-ignore
 }
 
 // DER SELBSTTEST (rein, und ein Protokoll im Temp): zwei Geräte konvergieren, ein Fund findet den Halter, die Quittung reist, das
@@ -894,19 +1105,125 @@ function wortSelbsttest() {
     // (mappe2) ein fernes `bild`, das die Tür als Schau fuhr: die Datei steht im inneren Akt — sie reist, der Rufer schreibt dort zurück
     const schauO = { ziel: "10 20", innen: { abnahme: "x", datei: "C:/w/bild-schau.png" } };
     if (rufDatei(schauO) !== "C:/w/bild-schau.png" || rufDateiTraeger(schauO) !== schauO.innen) f.push(`die Datei der Schau (innen) reist nicht: ${rufDatei(schauO)}`); // prettier-ignore
-    // (b) AUSGECHECKT: jung1 öffnete stamm/kreatur-leib.js 10:00 am selben Gerät, netz1 11:00 → netz1 verweigert, jung1 frei; dazu ein Kern am
-    // OMEN (still ≥ 120 s fällt er); ohne Augenblick gilt die eigene Datei als jetzt geöffnet
+    // (b) AUSGECHECKT FOLGT AUS TATSACHEN — die Nacht 9.12. als Fall (rein) und das Schloss an echten Bäumen (git), je mit Mutanten
+    f.push(...halterSelbsttest());
+    for (const m of HALTER_MUTANTEN) if (!halterSelbsttest(m).length) f.push(`Mutante „${m}“ blieb grün — das Schloss sieht ${m === "tote-halten" ? "den Tod" : "die Zeilen"} nicht`); // prettier-ignore
+    f.push(...halterGitSelbsttest());
+    // die Zeile der Verweigerung nennt Halter, Baum, Zeit und den eigenen Augenblick
     const T0 = Date.parse("2026-12-08T10:00:00");
-    const blatt = { geraet: "MiguellD", baeume: { "C:/b/jung": { name: "jung1", offen: [{ d: "stamm/kreatur-leib.js", buch: "stamm/kreatur-leib.js", seit: T0 }] }, "C:/b/netz": { name: "netz1", offen: [{ d: "stamm/kreatur-leib.js", buch: "stamm/kreatur-leib.js", seit: T0 + 3600e3 }, { d: "worlds/x/a.js", buch: "worlds/x", seit: T0 + 3600e3 }] } }, fremd: { "LAPTOP-4BN3RL0L": { gehoert: T0 + 7200e3 - 5e3, arbeiter: [{ name: "omen-tier", baum: "AnazhRealm-t", buecher: ["worlds/x"], seit: { "worlds/x": T0 + 1800e3 } }] }, "DESKTOP-23QVBVH": { gehoert: T0, arbeiter: [{ name: "gtx1", buecher: ["worlds/x"], seit: { "worlds/x": T0 } }] } } }; // prettier-ignore
-    const J = T0 + 7200e3;
-    const hn = halterVon(blatt, "C:\\b\\netz", [{ d: "stamm/kreatur-leib.js", buch: "stamm/kreatur-leib.js" }, { d: "worlds/x/a.js", buch: "worlds/x" }], J);
-    const hj = halterVon(blatt, "C:/b/jung", [{ d: "stamm/kreatur-leib.js", buch: "stamm/kreatur-leib.js" }], J);
-    const zn = halterZeile("tausch", hn);
-    if (hn.map((x) => `${x.wer}@${x.geraet}`).join() !== "jung1@MiguellD,omen-tier@LAPTOP-4BN3RL0L" || hj.length || !/^AUSGECHECKT — tausch verweigert: stamm\/kreatur-leib\.js hält jung1@MiguellD \(Baum jung\) seit 10:00 · worlds\/x\/a\.js hält omen-tier@LAPTOP-4BN3RL0L \(Baum AnazhRealm-t\) seit 10:30 — dein Baum öffnete sie 11:00/.test(zn)) f.push(`der Halter: netz1 ${JSON.stringify(hn.map((x) => x.wer))}, jung1 ${hj.length} · ${zn}`); // prettier-ignore
-    if (halterVon(blatt, "C:/b/neu", [{ d: "stamm/kreatur-leib.js", buch: "stamm/kreatur-leib.js" }], J).length !== 2) f.push("ein Baum ohne Augenblick gilt nicht als der Spätere"); // prettier-ignore
-    if (!/ — dein Baum hält sie nicht offen;/.test(halterZeile("tausch", halterVon(blatt, "C:/b/neu", [{ d: "stamm/kreatur-leib.js", buch: "stamm/kreatur-leib.js" }], J)))) f.push("wer die Datei nicht hält, liest keinen eigenen Augenblick"); // prettier-ignore
+    const zn = halterZeile("tausch", [{ d: "stamm/kreatur-leib.js", wer: "jung1", geraet: "MiguellD", baum: "jung", seit: T0, meinSeit: T0 + 3600e3 }]);
+    if (!/^AUSGECHECKT — tausch verweigert: stamm\/kreatur-leib\.js hält jung1@MiguellD \(Baum jung\) seit 10:00 — dein Baum öffnete sie 11:00; seine Zeilen berühren/.test(zn)) f.push(`die Zeile der Verweigerung: ${zn}`); // prettier-ignore
+    if (!/ — dein Baum hält sie nicht offen;/.test(halterZeile("tausch", [{ d: "a.js", wer: "x", geraet: "G", seit: T0, meinSeit: null }]))) f.push("wer die Datei nicht hält, liest keinen eigenen Augenblick"); // prettier-ignore
     f.push(...briefReiseSelbsttest());
     if (!briefReiseSelbsttest("ohne-brief").length) f.push("Mutante „ohne-brief“ (der Stand trägt keine Briefe) blieb grün — der Selbsttest sieht die Reise nicht");
+    return f;
+}
+// DIE NACHT 9.12. (rein; Worte 01:46–02:06, Köpfe f84fb3a6 · 63af7dd5 · fb420f61 · e46069d4 · 8c802ef7 · a02b8fd3): scheibe1 will
+// scripts/werkbank.cjs landen — namenLeser (Zeilen 12177–12186) und tuer10s drei Zeilen an tuerUebergeben (15412–15415, gepickt), erste
+// Änderung 01:48, der Wächter nannte nach dem Rebase 02:03. Es „hielten“: spur2 (lebt, STUDIO_RUHE 17020–17027, seit 01:44), reise1 (lebt,
+// bildVon 5093–5096, seit 02:01), tuer9 (gelandet f84fb3a6, Platz zu, fremdVerwaist 20238–20304) und tuer10 (gelandet 63af7dd5, Platz zu,
+// dieselben drei Zeilen 15412–15415 ungelandet, seit 01:35) → scheibe1 landet SOFORT, tuer10 fällt beim Namen, tuer9 (kein Zeilen-
+// Kontakt) bleibt ungenannt. Die Mutanten: „tote-halten“ (der Platz zählt nicht), „je-datei“ (jede Zeile berührt jede), „rebase-uhr“ (die
+// erste Änderung ist der Augenblick nach dem Rebase; dazu der Letzte, der verhungert: reise1 berührt scheibe1s Zeilen ab 01:50)
+const HALTER_MUTANTEN = Object.freeze(["tote-halten", "je-datei", "rebase-uhr"]);
+function halterSelbsttest(mutante = null) {
+    const f = [];
+    const N = (hm) => Date.parse(`2026-12-09T${hm}:00`);
+    const WB = "scripts/werkbank.cjs";
+    const J = N("02:04");
+    const ganz = (hs) => (mutante === "je-datei" ? hs.map((h) => [1, Infinity, h[2]]) : hs);
+    const erst = mutante === "rebase-uhr" ? N("02:03") : N("01:48");
+    const ich = { dateien: { [WB]: { hunks: ganz([[12177, 12186, erst], [15412, 15415, erst]]), seit: erst } } };
+    const A = (baum, wer, lebt, hunks) => ({ baum, wer, geraet: "MiguellD", lebt: mutante === "tote-halten" ? true : lebt, dateien: { [WB]: { hunks: ganz(hunks), seit: hunks[0][2] } } }); // prettier-ignore
+    const nacht = [A("AnazhRealm-blitz", "spur2", true, [[17020, 17027, N("01:44")]]), A("AnazhRealm-buendel", "reise1", true, [[5093, 5096, N("02:01")]]), A("AnazhRealm-teile", "tuer9", false, [[20238, 20304, N("00:57")]]), A("AnazhRealm-falte", "tuer10", false, [[15412, 15415, N("01:35")]])]; // prettier-ignore
+    const G = halterGesetz(ich, nacht, J);
+    if (G.halter.length || G.gefallen.map((g) => `${g.wer}:${g.dateien}`).join() !== `tuer10:${WB}`) f.push(`die Nacht 9.12.: scheibe1 wartet hinter ${JSON.stringify(G.halter.map((h) => h.wer))} (Soll keiner), gefallen ${JSON.stringify(G.gefallen.map((g) => g.wer))} (Soll tuer10)`); // prettier-ignore
+    // der Letzte verhungert nicht: reise1 berührt ab 01:50 scheibe1s Zeile 12187 — scheibe1 (01:48) landet, reise1 wartet auf ihn
+    const spaet = [A("AnazhRealm-buendel", "reise1", true, [[12187, 12187, N("01:50")]])];
+    const S = halterGesetz(ich, spaet, J);
+    const R = halterGesetz(spaet[0], [{ ...A("AnazhRealm-gw", "scheibe1", true, [[12177, 12186, erst]]), dateien: ich.dateien }], J);
+    if (S.halter.length || R.halter.map((h) => h.wer).join() !== "scheibe1") f.push(`der Letzte verhungert: scheibe1 wartet hinter ${JSON.stringify(S.halter.map((h) => h.wer))}, reise1 hinter ${JSON.stringify(R.halter.map((h) => h.wer))} (Soll keiner · scheibe1)`); // prettier-ignore
+    // die reinen Glieder: anstoßen ist ein Konflikt, eine trennende Zeile nicht; die Abbildung verschiebt und weitet
+    if (!hunksStossen([5, 5], [6, 6]) || hunksStossen([5, 5], [7, 7]) || !hunksStossen([5.5, 5.5], [5.5, 5.5]) || hunksStossen([5.5, 5.5], [7, 7])) f.push("hunksStossen: anstoßen (Abstand 0) ist ein Konflikt, eine trennende Zeile nicht"); // prettier-ignore
+    const ab = [[0, 0, 1, 3], [20, 2, 23, 1]];
+    if (bereichAbbilden([10, 12], ab).join() !== "13,15" || bereichAbbilden([21, 21], ab).join() !== "23,23" || bereichAbbilden([30, 30], ab).join() !== "32,32") f.push(`bereichAbbilden: ${[bereichAbbilden([10, 12], ab), bereichAbbilden([21, 21], ab), bereichAbbilden([30, 30], ab)].join(" · ")}`); // prettier-ignore
+    return f;
+}
+// DAS SCHLOSS AN ECHTEN BÄUMEN (git, ein Wegwerf-Klon mit fünf Bäumen): scheibe1 ändert Zeile 10 (eine Tat sieht es um T1), reise1 Zeile 11
+// (T2), die Linie schiebt drei Zeilen oben ein, scheibe1 stasht, setzt um und poppt (der Wächter nennt T3) — spur2 ändert hinter der Linie
+// Zeile 30, tuer10 (Platz zu) Zeile 10, licht6 steht nur hinter der Linie (luft1, FUND 99987fa485). Soll: scheibe1 frei, tuer10 fällt mit
+// Patch und Wort, reise1 wartet auf scheibe1; ohne das Buch der ersten Änderung (Mutante) wartete scheibe1 hinter reise1
+function halterGitSelbsttest() {
+    const f = [];
+    const cp = require("child_process");
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "schloss-"));
+    const git = (cwd, ...a) => cp.execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "core.autocrlf=false", "-C", cwd, ...a], { encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }); // prettier-ignore
+    const zeilen = (n, an = {}) => Array.from({ length: n }, (_, i) => an[i + 1] ?? `z${i + 1}`).join("\n") + "\n";
+    try {
+        const O = path.join(tmp, "o.git");
+        const K = path.join(tmp, "k");
+        git(tmp, "init", "-q", "--bare", O);
+        git(tmp, "clone", "-q", O, K);
+        git(K, "config", "core.autocrlf", "false");
+        git(K, "checkout", "-q", "-b", "welt");
+        fs.writeFileSync(path.join(K, "f.txt"), zeilen(60));
+        git(K, "add", ".");
+        git(K, "commit", "-q", "-m", "c0");
+        git(K, "push", "-q", "origin", "welt");
+        git(K, "fetch", "-q", "origin");
+        const B = {};
+        for (const n of ["gw", "buendel", "blitz", "falte", "kopf"]) (B[n] = path.join(tmp, n)), git(K, "worktree", "add", "-q", "--detach", B[n], "origin/welt"); // prettier-ignore
+        const W = require("./welt-boot.cjs");
+        const heim = (p, macher, zu) => {
+            const gd = W.gitVerzeichnis(p);
+            fs.writeFileSync(path.join(gd, "werkbank-heim.json"), JSON.stringify({ geraet: "OMEN", port: 4851, macher }));
+            if (zu) fs.writeFileSync(path.join(gd, "werkbank-heim-ende.json"), JSON.stringify({ geraet: "OMEN", port: 4851, macher, ende: { um: 1, grund: "lande" } })); // prettier-ignore
+        };
+        heim(B.gw, "scheibe1");
+        // reise1 ohne Heim-Datei (der Fall buchung1 9.12. 02:34): er lebt — ohne Beleg fällt niemand
+        heim(B.blitz, "spur2");
+        heim(B.falte, "tuer10", true);
+        heim(B.kopf, "licht6");
+        const T1 = Date.parse("2026-12-09T01:48:00");
+        const T2 = T1 + 120e3;
+        const T3 = Date.parse("2026-12-09T02:03:00");
+        fs.writeFileSync(path.join(B.gw, "f.txt"), zeilen(60, { 10: "scheibe1" }));
+        baumTatsachen(B.gw, ["f.txt"], { "f.txt": T1 }, T1); // eine Tat um T1 sieht scheibe1s Zeile (das Buch der ersten Änderung)
+        fs.writeFileSync(path.join(B.buendel, "f.txt"), zeilen(60, { 11: "reise1" }));
+        fs.writeFileSync(path.join(B.blitz, "f.txt"), zeilen(60, { 30: "spur2" }));
+        fs.writeFileSync(path.join(B.falte, "f.txt"), zeilen(60, { 10: "tuer10" }));
+        // die Linie schiebt drei Zeilen oben ein und ändert Zeile 50 — scheibe1 stasht, setzt um, poppt
+        fs.writeFileSync(path.join(K, "f.txt"), "neu1\nneu2\nneu3\n" + zeilen(60, { 50: "linie" }));
+        git(K, "commit", "-q", "-am", "c1");
+        git(K, "push", "-q", "origin", "welt");
+        git(K, "fetch", "-q", "origin");
+        git(B.gw, "stash", "-q");
+        git(B.gw, "checkout", "-q", "--detach", "origin/welt");
+        git(B.gw, "stash", "pop", "-q");
+        const blatt = { geraet: "MiguellD", baeume: { [B.gw]: { name: "scheibe1", offen: [{ d: "f.txt", seit: T3 }] }, [B.buendel]: { name: "reise1", offen: [{ d: "f.txt", seit: T2 }] }, [B.blitz]: { name: "spur2", offen: [{ d: "f.txt", seit: T1 - 240e3 }] }, [B.falte]: { name: "tuer10", offen: [{ d: "f.txt", seit: T1 - 780e3 }] }, [B.kopf]: { name: "licht6", offen: [{ d: "f.txt", seit: T1 - 3600e3 }] } } }; // prettier-ignore
+        const log = path.join(tmp, "worte.log");
+        const J = T3 + 60e3;
+        let gefasst = null;
+        const fassen = (...a) => (gefasst = halterTatsachen(...a));
+        const h = halterVon(blatt, B.gw, [{ d: "f.txt", buch: "f.txt" }], J, 120e3, fassen, log);
+        const gef = h.gefallen || [];
+        const patch = gef[0] && gef[0].patch;
+        if (h.length || gef.map((g) => g.wer).join() !== "tuer10" || !patch || !/^\+tuer10$/m.test(fs.readFileSync(patch, "utf8")) || !fs.readFileSync(log, "utf8").includes("HALB GEFALLEN — tuer10 (Baum falte")) f.push(`an echten Bäumen: scheibe1 wartet hinter ${JSON.stringify(h.map((x) => x.wer))} (Soll keiner) · gefallen ${JSON.stringify(gef.map((g) => [g.wer, g.patch && path.basename(g.patch)]))} (Soll tuer10 mit Patch und Wort)`); // prettier-ignore
+        const E = gefasst && gefasst.andere.find((a) => a.wer === "reise1");
+        const L = gefasst && gefasst.andere.find((a) => a.wer === "licht6");
+        if (!E || E.dateien["f.txt"].hunks.map((x) => x.slice(0, 2).join("-")).join() !== "14-14" || gefasst.ich.dateien["f.txt"].hunks.map((x) => `${x[0]}-${x[1]}@${x[2] === T1 ? "T1" : x[2]}`).join() !== "13-13@T1") f.push(`die Tatsachen: reise1 ${JSON.stringify(E && E.dateien["f.txt"])} (Soll 14-14, abgebildet von c0 auf c1) · scheibe1 ${JSON.stringify(gefasst && gefasst.ich.dateien["f.txt"])} (Soll 13-13 seit T1 trotz Stash, Rebase und Pop)`); // prettier-ignore
+        if (!L || (L.dateien["f.txt"] && L.dateien["f.txt"].hunks.length)) f.push(`luft1: licht6 steht nur hinter der Linie und trägt doch Zeilen ${JSON.stringify(L && L.dateien)}`); // prettier-ignore
+        const R = E ? halterGesetz({ dateien: E.dateien }, [{ baum: "gw", wer: "scheibe1", geraet: "MiguellD", lebt: true, dateien: gefasst.ich.dateien }], J) : { halter: [] }; // prettier-ignore
+        if (R.halter.map((x) => x.wer).join() !== "scheibe1") f.push(`reise1 (T2) wartet nicht auf scheibe1 (T1): ${JSON.stringify(R.halter)}`);
+        // Mutante „rebase-uhr“ an echten Bäumen: ohne das Buch der ersten Änderung nennt scheibe1 den Augenblick nach dem Pop — er stünde hinter reise1
+        fs.rmSync(path.join(W.gitVerzeichnis(B.gw), ERST_DATEI), { force: true });
+        const M = baumTatsachen(B.gw, ["f.txt"], { "f.txt": T3 }, J);
+        if (!E || !halterGesetz({ dateien: M.dateien }, gefasst.andere, J).halter.some((x) => x.wer === "reise1")) f.push("Mutante „rebase-uhr“ an echten Bäumen blieb grün — das Buch der ersten Änderung trägt nichts");
+    } catch (e) {
+        f.push(`das Schloss an echten Bäumen warf: ${String(e.message).slice(0, 300)}`);
+    } finally {
+        fs.rmSync(tmp, { recursive: true, force: true });
+    }
     return f;
 }
 // (brief1) DER BRIEF REIST: baum1 gebrieft an der Radeon (Heim OMEN, Zeile 5) — nach EINEM Austausch trägt das Brief-Buch der OMEN ihn mit Ort
@@ -950,4 +1267,4 @@ function briefReiseSelbsttest(mutante = null) {
     return f;
 }
 
-module.exports = { RAUM_RUF, wegReist, rufReist, blobKennung, hunksAus, hunksAnwenden, tauschAenderung, tauschZusammen, GERAETE, geraetAufloesen, wacheVon, rufPacken, rufSammeln, rufDatei, bildVon, bildVonSelbsttest, raumRuf, rufAntwort, rufBedienen, raumRufSelbsttest, halterVon, halterZeile, GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, wortTaub, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortErbe, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer, BRIEF_REISE, BRIEFE_ORT, briefSieben, briefeLegen, briefeProjizieren }; // prettier-ignore
+module.exports = { RAUM_RUF, wegReist, rufReist, blobKennung, hunksAus, hunksAnwenden, tauschAenderung, tauschZusammen, GERAETE, geraetAufloesen, wacheVon, rufPacken, rufSammeln, rufDatei, bildVon, bildVonSelbsttest, raumRuf, rufAntwort, rufBedienen, raumRufSelbsttest, halterVon, halterZeile, halterGesetz, hunksDerBasis, bereichAbbilden, hunksStossen, HALTER, halterSelbsttest, halterGitSelbsttest, HALTER_MUTANTEN, GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, wortTaub, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortErbe, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer, BRIEF_REISE, BRIEFE_ORT, briefSieben, briefeLegen, briefeProjizieren }; // prettier-ignore
