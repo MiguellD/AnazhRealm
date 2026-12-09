@@ -65,10 +65,16 @@ Studio neben der Referenz → eingefädelt an EINEM Ort der Welt; das Studio pr�
 Arbeiter auf ihr, statt neu zu suchen. Das Bild der Welt ist eine SERIE, wo ein Einzelbild lügen kann (9.12.: eine Fläche vor der Kamera
 ging als „Schleier der Blende“ an einen Macher): `blick` nimmt sie selbst bei Verdacht (Fläche, junge Welt, frischer Tausch), `blick
 --serie` auf Zuruf — dieselbe Pose über ≥ 2 s und der Gegen-Blick, Urteil STEHT · IM ÜBERGANG · LEER · VERDECKT; ein Paar gilt nur bei
-gleicher Pose und Welt-Uhr.
+gleicher Pose und Welt-Uhr. **Die Serie hängt am Gegenstand** (9.12., A18): nennt dein Pflichtenheft oder Zeile 5 eine Achse — Zeit
+(Uhr · Jahr · Alter), Abstand (nah · mittel · fern), Bewegung (Takt), Blickrichtung —, legst du im R den Streifen DIESER Achse:
+`fahrt abstand=300>2:6 --auf x,y,z --von x,y,z` · `fahrt uhr=6>20:5 …` · `fahrt takt=0>4:6 --auf … --ziel "<ding>"` an der Welt,
+`studio <name> reihe --fahrt <achse>=a>b:n` im Studio; die Mappe legt ihn Platz für Platz neben die Fotos der Bildkarte — fehlt er,
+steht er rot mit seinem Griff im Urteil (ein Zeuge, kein Tor: Konsum heißt, die Referenz ändert das Werk).
 
 **K — KONTROLLIEREN:** **Soll-Ist** — Zahl vorher↔nachher gegen das Soll des Pflichtenhefts, gleiche Bedingung (`schritt K "…" --blatt
-…`, die Tür urteilt je Zahl), dazu das Bild im Spiel (G5, G6; Ablauf D). Konsum
+…`, die Tür urteilt je Zahl), dazu das Bild im Spiel (G5, G6; Ablauf D) und derselbe Streifen der Achse nach deinem letzten Tausch
+(derselbe Griff, derselbe Name = dieselbe Bedingung): er fließt — 0 Sprung, nicht STUMM. Ein Gedächtnis gilt erst nach dem Sprung der
+Uhr: `reise <x> <z> --uhr <h>`, das erste Bild steht wie das gestandene (ΔBild ≤ 2). Konsum
 zählt am echten Leser in der laufenden Welt — kein Prüfstand schaltet eine Methode stumm, die im Spiel mitliest.
 
 **DIE RUNDE R → K, ECHTZEIT** (Schöpfer 7.12. ≈ 18:05: „er wechselt es nachdem kein nerv im studio feuert, er fertig iteriert hat, in

@@ -891,14 +891,17 @@ const LUECKE_GRIFF = Object.freeze([
     [/REF:/, "`referenz suche \"<wort>\"` oder `referenz neu …`, dann `schritt I --blatt \"… ; REF | <ordner>/<datei> ; PROFI | <wie> | <wer Jahr>\"`"],
     [/Paar/, "`blick --gier <r> --nick <r> --uhr <h>` vorher und nachher mit derselben Pose und Uhr, dann `schritt A --blatt …`"],
     [/Studio-Bild/, "`studio <name> sieh` (das Bild neben der Referenz) — oder Zeile 2 des Briefs „ohne Studio: <Grund>“"],
+    // (platz3, A18) die Serie der Achse des Gegenstands: der Griff je Achse steht EINMAL, in scripts/lib/mappe.cjs ACHSEN (`serieGriff`)
+    [/Serie der Achse|Sprung der Uhr|NERV der Serie/, (x) => require("./mappe.cjs").serieGriff(x)],
     [/Werktisch/, "`schritt P --blatt \"Tausch-Ort | … | *<das Studio oder der Werktisch aus Zeile 2 des Briefs>\"`"],
     [/STÜTZE/, "`schritt I --blatt \"… ; Q <Autor Jahr> | <Zahl mit Einheit>\"`"],
     [/^fehlt: (I|P|E) /, "`schritt <B> --blatt \"…\"` nachreichen"],
     [/Ort und Zahl/, "Zeile 5 des Briefs (`brief … --fuenf <datei>`)"],
 ]);
+const SERIE_ZEUGE = /Serie der Achse|Sprung der Uhr|NERV der Serie/;
 const lueckeMitGriff = (x) => {
     const g = LUECKE_GRIFF.find(([re]) => re.test(String(x)));
-    return g ? `${x} → ${g[1]}` : String(x);
+    return g ? `${x} → ${typeof g[1] === "function" ? g[1](x) : g[1]}` : String(x);
 };
 // (rein) DAS URTEIL AUS DER ANTWORT DER TÜR (platz3; `urteilVon` in scripts/werkbank.cjs holt `/akt` und die Mappe): bis hier hieß „die
 // Tür antwortet nicht“ und „sie kennt deinen Stand nicht“ null — `lande` landete ohne Urteil (fail-soft). Jetzt HALT beim Namen; nur ein
@@ -949,12 +952,18 @@ function landeUrteil(s, autor = "", pfad = "", rot = [], mutante = null) {
     const ganz = r.imSoll === r.gezaehlt;
     if (!ganz && !besser && mutante !== "gleich landet") return nein(`keine Zahl besser: ${r.offen.join(" · ")}`);
     // (platz3) HALT: der Lauf würde landen, aber eine Forderung ist ungemessen oder ein Blatt der Mappe fehlt — die Lücken mit ihrem Griff
-    const luecken = mutante === "Blatt blind" ? [] : (rot || []).map(String);
+    // (platz3, A18; Koordinator an Tor 1: „baue kein weiteres Tor, das ein Blatt verlangt — Konsum heißt, die Referenz ÄNDERT das Werk“) die
+    // Zeilen der Serie (scripts/lib/mappe.cjs `serieZeilen`) sind ZEUGEN, keine Richter: sie stehen rot in der Mappe und mit ihrem Griff im
+    // Urteil, halten aber nie die Landung
+    const alle = mutante === "Blatt blind" ? [] : (rot || []).map(String);
+    const zeuge = alle.filter((x) => SERIE_ZEUGE.test(x));
+    const luecken = alle.filter((x) => !SERIE_ZEUGE.test(x));
     const fehlt = [...ohneK.map((x) => `Forderung ohne K-Zeile: ${x}`), ...luecken].map(lueckeMitGriff);
     const grundK = `${r.imSoll} von ${r.gezaehlt} im Soll, ${besser} besser, keine schlechter`;
     if (fehlt.length) return { urteil: "HALT", ohneK, ganz, fehlt, offen: r.offen, grund: `${grundK} · ${fehlt.length} Lücke${fehlt.length === 1 ? "" : "n"}`, zeile: null }; // prettier-ignore
     const urteil = ganz ? "GRÜN" : "STUFE";
-    return { urteil, ohneK, ganz, fehlt, offen: r.offen, grund: grundK, zeile: `URTEIL ${autor || "?"}: ${urteil} · ${r.imSoll} von ${r.gezaehlt} im Soll, ${besser} besser · Pfad ${P} · K ${tafel}`.slice(0, URTEIL.zeileMax) }; // prettier-ignore
+    const serie = zeuge.length ? ` · SERIE offen (Zeuge, hält nicht): ${zeuge.map(lueckeMitGriff).join(" · ")}` : "";
+    return { urteil, ohneK, ganz, fehlt, offen: r.offen, grund: grundK, ...(zeuge.length ? { serie: zeuge } : {}), zeile: `URTEIL ${autor || "?"}: ${urteil} · ${r.imSoll} von ${r.gezaehlt} im Soll, ${besser} besser · Pfad ${P} · K ${tafel}${serie}`.slice(0, URTEIL.zeileMax) }; // prettier-ignore
 }
 // DAS ENDE DES LAUFS (lauf1 9.12.; der Lauf: „Höchstens DREI Runden“ · „Nach A gehst du in Rente (du endest)“): die Weigerung der vierten
 // Runde (`schrittFortRoh`) und der Satz nach A (`schritt A`, `lande`) — ein Macher, ein Leben, eine Zeile, ein Lauf
@@ -1531,6 +1540,12 @@ function schrittSelbsttest() {
         const gutGanz = landeUrteil({ blaetter: { K: blattNorm("K", kb(1)).blatt }, kRunden: [1] }, "p1", "Sieger I");
         if (!gut || gut.urteil !== "HALT" || gut.zeile || !/^ZUM SCHLUSS DER ZEILE FEHLT \(HALT\): fehlt: Studio-Bild → `studio <name> sieh`/.test(schlussZeile(gut))) f.push(`alles im Soll neben fehlendem Blatt ist nicht HALT: ${JSON.stringify(gut)} · ${schlussZeile(gut)}`); // prettier-ignore
         if (!gutGanz || gutGanz.urteil !== "GRÜN" || gutGanz.zeile !== "URTEIL p1: GRÜN · 1 von 1 im Soll, 1 besser · Pfad Sieger I · K Leiber 3 → 1 (Soll ≤ 1, im Soll)" || schlussZeile(gutGanz) !== "") f.push(`alles im Soll ohne Lücke ist nicht GRÜN: ${JSON.stringify(gutGanz)}`); // prettier-ignore
+        // (platz3, A18) eine fehlende Serie der Achse ist ein ZEUGE: sie hält nie, steht aber mit dem Griff DIESER Achse im Urteil (die Uhr:
+        // `reise … --uhr`, der Abstand: `fahrt abstand=…`); neben einem echten fehlenden Blatt bleibt HALT
+        const sZ = landeUrteil({ blaetter: { K: blattNorm("K", kb(1)).blatt }, kRunden: [1] }, "p1", "Sieger I", ["fehlt: K Sprung der Uhr: ein Gedächtnis gilt erst …", "fehlt: R Serie der Achse ABSTAND (Bildkarte NAH · MITTEL · FERN): …"]); // prettier-ignore
+        if (!sZ || sZ.urteil !== "GRÜN" || !/SERIE offen \(Zeuge, hält nicht\): fehlt: K Sprung der Uhr: ein Gedächtnis gilt erst … → `reise <x> <z> --uhr <h>`/.test(sZ.zeile) || !/ABSTAND \(Bildkarte NAH · MITTEL · FERN\): … → `fahrt abstand=300>2:6/.test(sZ.zeile)) f.push(`die fehlende Serie steht nicht als Zeuge mit dem Griff ihrer Achse im Urteil: ${JSON.stringify(sZ)}`); // prettier-ignore
+        const sH = landeUrteil({ blaetter: { K: blattNorm("K", kb(1)).blatt }, kRunden: [1] }, "p1", "Sieger I", ["fehlt: R Serie der Achse ZEIT (…): …", "fehlt: Studio-Bild neben Referenz"]); // prettier-ignore
+        if (!sH || sH.urteil !== "HALT" || sH.fehlt.length !== 1) f.push(`die Serie neben einem fehlenden Blatt: ${sH && sH.urteil} ${sH && sH.fehlt.length} (Soll HALT mit 1 Lücke)`);
         if (!/^ZUM SCHLUSS DER ZEILE FEHLT \(STUFE\): Leiber 3 → 2 \(Soll ≤ 1\) 50 % des Wegs$/.test(schlussZeile(w2))) f.push(`die Schluss-Zeile der STUFE nennt die Zahl außer Soll nicht: ${schlussZeile(w2)}`); // prettier-ignore
         // (platz3) DIE STUMME TÜR: ohne Antwort, ohne Stände, ohne Stand des Machers HALT beim Namen; ein vererbter geht ohne Urteil; mit
         // Stand urteilt das Blatt; Mutante „stumm geht“ (der Stand bis hier) gibt null — `lande` landete ohne Urteil

@@ -30,10 +30,11 @@ function mappeBilder(s, dateien = [], refFoto = null) {
     const aus = refFoto ? [{ pfad: refFoto, name: path.basename(refFoto), rolle: MAPPE.refRolle }, ...karte.filter((b) => b.rolle === "nachher"), ...karte.filter((b) => b.rolle !== "nachher")] : karte; // prettier-ignore
     const da = new Set(aus.map((b) => path.resolve(b.pfad).toLowerCase()));
     for (const d of [...dateien].sort((a, b) => b.ms - a.ms)) {
-        if (aus.length >= MAPPE.bildMax) break;
         if (!MAPPE.endung.test(d.pfad) || /-mappe\./.test(d.pfad) || da.has(path.resolve(d.pfad).toLowerCase())) continue;
         const art = (MAPPE.fahrt.exec(path.basename(d.pfad)) || [])[1];
-        aus.push({ pfad: d.pfad, name: path.basename(d.pfad), rolle: art ? (art === "reise" ? "Reise" : "Fahrt") : MAPPE.serie.test(d.pfad) ? "Serie" : "", ...(d.fahrt ? { fahrt: d.fahrt } : {}) }); // prettier-ignore
+        // (platz3, A18) ein Streifen zählt nie in den Deckel der Bilder: die Zeilen der Serie urteilen an ihm, auch im zehnten Bild des Laufs
+        if (aus.length >= MAPPE.bildMax && !art) continue;
+        aus.push({ pfad: d.pfad, name: path.basename(d.pfad), ms: d.ms, rolle: art ? (art === "reise" ? "Reise" : "Fahrt") : MAPPE.serie.test(d.pfad) ? "Serie" : "", ...(d.fahrt ? { fahrt: d.fahrt } : {}), ...(d.streifen ? { streifen: d.streifen } : {}) }); // prettier-ignore
     }
     return aus;
 }
@@ -106,6 +107,136 @@ function fahrtBlatt(pfad) {
     }
 }
 
+// ── DIE SERIE HÄNGT AM GEGENSTAND (platz3 9.12., Schlange A18 Punkt 8; Schöpfer 9.12. 17:1x: „auch bildserien, kacheln über zeit wie wir
+// es bei patina z.B. hatten, unterschiedlich perspektive, diese dinge scheinen wir auch nichtmehr zu nutzen beim iterieren realisieren und
+// kontrolieren … oder gehen die werkzeuge und tools stück für stück wieder verloren?“) ── Bis hier verlangte die Mappe „R Fahrt“ nur mit
+// Studio, nahm JEDEN Streifen JEDER Achse als Beleg und hielt nie (`urteilVon` nahm die Zeile aus) — Fahrt-Bilder in den Mappen des 9.12.:
+// 6 von 362. Jetzt ist die Achse eine Funktion des GEGENSTANDS (Pflichtenheft M/W und Ort aus Zeile 5): nennt er eine, verlangt die Mappe
+// im R den Streifen DIESER Achse und im K sein Urteil (0 Sprung, nicht STUMM — derselbe Name ist dieselbe Bedingung, die Werkbank legt
+// den Streifen einer Achse an einem Ort immer unter demselben Namen ab); ein GEDÄCHTNIS gilt erst nach dem Sprung der Uhr (`reise … --uhr`,
+// das erste Bild steht wie das gestandene, ΔBild ≤ Boden — Satz 8 der Denkweise). Band: Muybridge 1878 (12 Bilder über EINE Achse,
+// Belichtung ≈ 1/1000 s, alles andere gleich), Tufte 2001 (small multiples: gleiche Größe und Bedingung, eine Variable). Die Plätze sind
+// die der Bildkarte (scripts/lib/referenz.cjs BILDKARTE, A19): der Streifen liegt neben dem Foto seines Platzes.
+// ein Wort beginnt nach einem Rand, der kein Buchstabe und kein Glied eines Namens ist (`stoff-gang.js`, `_festTakt`, `koerper-bewegung`
+// sind Dateien und Symbole, nie der Gegenstand — am Bestand des 9.12. drei falsche Achsen)
+const RAND = "(?<![a-zäöüß0-9_./-])";
+const ACHSEN = Object.freeze({
+    abstand: { name: "ABSTAND", plaetze: ["nah", "mittel", "fern"], wort: new RegExp(`${RAND}(nah(e|en|er)?(?![a-zäöüß])|nähe|fern(e|en|bild|sicht)?(?![a-zäöüß])|abst(a|ä)nd|distanz|horizont|lod(?![a-z])|impostor)`, "i"), strecke: /^(abstand|distanz|stufe|lod|nah|fern)/i, griff: "`fahrt abstand=300>2:6 --auf x,y,z --von x,y,z` an der Welt · `studio <name> reihe --fahrt abstand=…` im Studio" }, // prettier-ignore
+    zeit: { name: "ZEIT", plaetze: ["licht", "bewegung"], wort: new RegExp(`${RAND}(uhr(?![a-zäöüß])|uhrzeit|tageszeit|stunden?(?![a-zäöüß])|nachts?(?![a-zäöüß])|dämmerung|sonnenstand|saison|jahreszeit|winter|sommer|herbst|frühling|jahr(e|en|es|s)?(?![a-zäöüß])|jahrhundert|epoche|alter(n|s|ung)?(?![a-zäöüß])|altert|patina|verwitter|verschlei(ß|ss))`, "i"), strecke: /^(uhr|stunde|jahr|alter|epoche|saison|zeit|patina|verschlei|verwitter)/i, griff: "`fahrt uhr=6>20:5 --auf x,y,z --von x,y,z` oder `reise <x> <z> --uhr <h>` an der Welt · `studio <name> reihe --fahrt regler:alter=0>1:6` im Studio" }, // prettier-ignore
+    takt: { name: "BEWEGUNG", plaetze: ["bewegung"], wort: new RegExp(`${RAND}(beweg|gangart|gänger|gehen(?![a-zäöüß])|laufen|läuft|schritt(e|folge|länge)?(?![a-zäöüß])|flug|flügel|galopp|trab(?![a-zäöüß])|schwing|wind(?![a-zäöüß])|welle|animation)`, "i"), strecke: /^(takt|tempo|gang|schritt|wind)/i, griff: "`fahrt takt=0>4:6 --auf x,y,z --ziel \"<ding>\"` an der Welt · `studio <name> reihe --fahrt takt=0>2:6` im Studio" }, // prettier-ignore
+    blick: { name: "BLICKRICHTUNG", plaetze: ["mittel"], wort: new RegExp(`${RAND}(blickrichtung|perspektive|gegenlicht|gegen-?blick|rundum|von allen seiten|drehteller|seitenansicht|von hinten)`, "i"), strecke: /^(gier|blick|dreh|winkel|az)/i, griff: "`studio <name> reihe --fahrt regler:drehteller=0>1:8` im Studio · an der Welt `blick --gier <r>` je Schritt" }, // prettier-ignore
+});
+const GEDAECHTNIS = Object.freeze({ wort: new RegExp(`${RAND}(gedächtnis|gedaechtnis|cache|zwischenspeicher|memo(ize|isiert)?(?![a-zäöüß])|im schlüssel|schlüssel trägt)`, "i"), griff: "`reise <x> <z> --uhr <h>` (das erste Bild nach dem Sprung ↔ gestanden)" }); // prettier-ignore
+// (rein) DER GEGENSTAND DER ZEILE: die Forderungen und Wünsche des Pflichtenhefts — nie Quelle, REF, PROFI (sie nennen die Realität, nicht
+// das Werk), nie Zeile 5 (sie nennt den Ort und seine Bedingung: „Pose …, Uhr vom Regler“, am Bestand des 9.12. auch das Erbe mit fremden
+// Büchern); die Bedingung des Paars („gleiche Pose und Welt-Uhr“) ist keine Achse. Mappe und `lande` (`urteilVon`) lesen denselben Stand der
+// Tür — kein Text daneben, sonst urteilten beide verschieden
+function gegenstandText(s) {
+    const I = s && s.blaetter && s.blaetter.I;
+    return (I && Array.isArray(I.zeilen) ? I.zeilen.filter((z) => Array.isArray(z) && /^[MW]$/.test(z[0])).map((z) => z[1]) : []).join(" ; ");
+}
+// (rein) DIE ACHSEN DES GEGENSTANDS → { achsen: ["abstand" | "zeit" | "takt" | "blick"], gedaechtnis: bool } — dieselben Namen wie die Plätze
+// der Bildkarte (ACHSEN[a].plaetze)
+function achsenDesGegenstands(text) {
+    // die Bedingung des Paars und eine Rate („je Stunde“, „pro Jahr“) sind keine Achse des Gegenstands
+    const t = String(text || "").replace(/(gleiche[rnms]? )?pose und (welt-)?uhr|(je|pro) (stunde|jahr|tag|minute|nacht)/gi, " ");
+    return { achsen: Object.keys(ACHSEN).filter((k) => ACHSEN[k].wort.test(t)), gedaechtnis: GEDAECHTNIS.wort.test(t) };
+}
+// (rein) DIE ACHSE EINES STREIFENS aus seinem Blatt (`<macher>-fahrt-….json` · `<macher>-reise-….json`, scripts/werkbank.cjs `fahrtBefehl`,
+// `reiseBefehl`, die Fahrt der Studio-Reihe) → { achse | null, art: "fahrt" | "reise", name, spruenge, stumm, uhr, dBild, bed } | null
+function streifenAchse(j, name = "") {
+    if (!j || typeof j !== "object") return null;
+    if (/-reise-/.test(name) || (Array.isArray(j.ort) && (j.erst || j.dBild !== undefined))) {
+        const uhr = j.stunde != null && j.stunde !== "";
+        return { achse: uhr || j.saison ? "zeit" : null, art: "reise", name: "reise", uhr, dBild: Number.isFinite(j.dBild) ? j.dBild : null, bed: `reise ${(j.ort || []).join(" ")}${uhr ? ` · Uhr ${j.stunde} h` : ""}${j.saison ? ` · ${j.saison}` : ""}` }; // prettier-ignore
+    }
+    const a = j.achse || {};
+    const n = String(a.name || "");
+    const ziel = String(a.ziel || n.replace(/^regler:/, ""));
+    let achse = a.art === "abstand" || n === "abstand" ? "abstand" : a.art === "takt" || n === "takt" ? "takt" : null;
+    if (!achse) achse = Object.keys(ACHSEN).find((k) => ACHSEN[k].strecke.test(ziel)) || null;
+    const spruenge = Array.isArray(j.spruenge) ? j.spruenge.length : null;
+    return { achse, art: "fahrt", name: n, spruenge, stumm: /STUMM/.test(String(j.zeile || "")), bed: `${j.wo || "?"} · ${n} ${a.von}→${a.bis} in ${a.n}` };
+}
+// (Platte) das Blatt neben dem Streifen lesen → `streifenAchse`
+function streifenVon(pfad) {
+    try {
+        return streifenAchse(JSON.parse(fs.readFileSync(String(pfad).replace(MAPPE.endung, ".json"), "utf8")), path.basename(pfad));
+    } catch {
+        return null;
+    }
+}
+// (rein) DAS URTEIL EINES STREIFENS im K: die Fahrt fließt (0 Sprung, nicht STUMM: die Achse erreicht das Bild), die Reise steht im ersten Bild
+// wie gestanden (ΔBild ≤ Boden der Fahrt, scripts/lib/fahrt.cjs FAHRT.bodenBild) → { ok, text }
+function streifenUrteil(st) {
+    if (!st) return { ok: false, text: "ohne Blatt (.json neben dem Streifen)" };
+    const boden = require("./fahrt.cjs").FAHRT.bodenBild;
+    if (st.art === "reise") return st.dBild == null ? { ok: false, text: "ΔBild fehlt (ein Bild blieb an der Tür)" } : { ok: st.dBild <= boden, text: `ΔBild ${st.dBild} erst ↔ gestanden (Boden ${boden})` }; // prettier-ignore
+    if (st.spruenge == null) return { ok: false, text: "ohne Zahl der Sprünge" };
+    return { ok: st.spruenge === 0 && !st.stumm, text: st.stumm ? "STUMM — die Achse erreicht das Bild nicht" : `${st.spruenge} Sprung` };
+}
+// (rein) DIE ZEILEN DER SERIE einer Mappe: je Achse des Gegenstands „R Serie der Achse …“ (der Streifen dieser Achse liegt im Lauf) und
+// „K Serie der Achse …“ (sein jüngstes Urteil), dazu bei einem Gedächtnis „K Sprung der Uhr“; nennt der Gegenstand keine Achse, steht EINE
+// Zeile OHNE. `bilder` die der Mappe (mit `streifen`), `karte` die Bildkarte des Themas (`karteDerMappe`) oder null → [[soll, ist, ok, extra]]
+function serieZeilen(text, bilder = [], karte = null, mutante = null) {
+    const { achsen, gedaechtnis } = achsenDesGegenstands(text);
+    const st = bilder.filter((b) => b.streifen).sort((a, b) => (b.ms || 0) - (a.ms || 0));
+    const nenn = (b) => `${b.name} (${b.streifen.achse ? ACHSEN[b.streifen.achse].name : "Achse ohne Art"}${b.fahrt ? ` · ${b.fahrt}` : ""})`;
+    const z = [];
+    for (const a of achsen) {
+        const A = ACHSEN[a];
+        const eigen = st.filter((b) => mutante === "Achse blind" || b.streifen.achse === a); // Mutante: der Stand bis hier (jeder Streifen trägt)
+        const fremd = st.filter((b) => b.streifen.achse !== a);
+        const plaetze = karte ? karte.plaetze.filter((p) => A.plaetze.includes(p.platz)) : [];
+        const extra = { achse: a, streifen: eigen.map((b) => b.pfad), karte: plaetze };
+        const kn = `Bildkarte ${A.plaetze.map((p) => p.toUpperCase()).join(" · ")}`;
+        z.push([`R Serie der Achse ${A.name} (${kn}): der Streifen dieser Achse im Lauf`, eigen.length ? eigen.map(nenn).join(" · ") : fremd.length ? `nur Streifen fremder Achse: ${fremd.map(nenn).join(" · ")}` : `kein Streifen — ${A.griff}`, eigen.length > 0, extra]); // prettier-ignore
+        const u = eigen.length ? streifenUrteil(eigen[0].streifen) : null;
+        z.push([`K Serie der Achse ${A.name}: der jüngste Streifen fließt (0 Sprung, nicht STUMM; Reise ΔBild ≤ Boden)`, u ? `${eigen[0].name}: ${u.text}${eigen[0].streifen.bed ? ` · ${eigen[0].streifen.bed}` : ""}` : "kommt mit dem Streifen der Achse", u ? u.ok : false]); // prettier-ignore
+    }
+    if (gedaechtnis) {
+        const r = st.find((b) => b.streifen.art === "reise" && b.streifen.uhr);
+        const u = r ? streifenUrteil(r.streifen) : null;
+        z.push(["K Sprung der Uhr: ein Gedächtnis gilt erst, wenn das erste Bild nach dem Sprung steht wie gestanden", u ? `${r.name}: ${u.text}` : `keine Reise mit Uhr — ${GEDAECHTNIS.griff}`, u ? u.ok : false]); // prettier-ignore
+    }
+    if (!z.length) z.push(["R Serie: der Gegenstand nennt keine Achse (Zeit · Abstand · Bewegung · Blickrichtung) und kein Gedächtnis", "kein Streifen verlangt", "ohne"]); // prettier-ignore
+    return z;
+}
+// (rein) DER GRIFF EINER ROTEN ZEILE DER SERIE (scripts/lib/schritt.cjs `lueckeMitGriff`): „… Serie der Achse ZEIT …“ → der Griff der Achse
+function serieGriff(zeile) {
+    const t = String(zeile || "");
+    if (/Sprung der Uhr/.test(t)) return GEDAECHTNIS.griff;
+    const a = Object.values(ACHSEN).find((A) => t.includes(`Achse ${A.name}`));
+    return a ? `${a.griff}; im K derselbe Griff nach dem letzten Tausch (der Name ist die Bedingung)` : "ein Streifen belegt nur seine eigene Achse — die Achse aus dem Blatt des Streifens (`streifenAchse`)"; // prettier-ignore
+}
+// (rein, O(1) je Zeile) DER NERV DER ZELLE — SERIE-ACHSE: eine grüne Zeile „R Serie der Achse X“ trägt nur Streifen der Achse X (Schwelle 0:
+// Tufte 2001, small multiples ändern EINE Variable — ein Streifen einer fremden Achse belegt die gefragte nie); `zeilen` die aus
+// `serieZeilen`, `bilder` dieselben → "" (still) oder der Bruch beim Namen. `mappeSoll` fragt ihn auf den Zeilen, die es ohnehin rechnet
+function serieHaelt(zeilen, bilder = []) {
+    const achse = new Map(bilder.filter((b) => b.streifen).map((b) => [b.pfad, b.streifen.achse]));
+    for (const [soll, , ok, x] of zeilen || []) {
+        if (ok !== true || !x || !/^R Serie der Achse/.test(soll)) continue;
+        const fremd = x.streifen.filter((p) => achse.get(p) !== x.achse);
+        if (fremd.length) return `NERV SERIE-ACHSE: „${soll.split(" (")[0]}“ grün mit ${fremd.length} Streifen fremder Achse (${fremd.map((p) => `${path.basename(p)} ${achse.get(p) || "ohne Art"}`).join(", ")}; Schwelle 0) · Täter scripts/lib/mappe.cjs serieZeilen`; // prettier-ignore
+    }
+    return "";
+}
+// (Platte) DIE BILDKARTE DER MAPPE: das Thema aus dem Gegenstand (referenz.cjs BILDKARTE.themen), je Platz die belegten Fotos mit ihrem Pfad im
+// Speicher des Geräts (null, wenn es dort nicht liegt) → { thema, plaetze: [{ platz, fotos: [{ name, pfad }] }] } | null
+function karteDerMappe(root, text) {
+    try {
+        const R = require("./referenz.cjs");
+        const th = Object.keys(R.BILDKARTE.themen).find((k) => R.BILDKARTE.themen[k].wort.test(String(text || "")));
+        if (!th) return null;
+        const k = R.bildkarte(root, th);
+        const ort = R.speicherOrt();
+        const foto = (x) => { const name = String(x).split(" (")[0]; const p = path.join(ort, name); return { name, pfad: fs.existsSync(p) ? p : null }; }; // prettier-ignore
+        return { thema: th, plaetze: k.plaetze.map((p) => ({ platz: p.platz, fotos: p.belegt.slice(0, 2).map(foto) })) };
+    } catch {
+        return null;
+    }
+}
+
 // DIE ART DES BRIEFS (rein; mappe2 8.12., Schöpfer: „war mappe wirklich fertig, schien noch rote felder zu haben“): jede Zeile der Mappe ist
 // eine Funktion von Brief und Kopf, nie eine feste Farbe — `s.ort`/`s.werktisch` fehlen ganz, wenn an dieser Tür kein Brief liegt
 // (scripts/lib/schritt.cjs `schrittBild`), "" heißt ein Brief ohne fünf Zeilen → "ohne" | "leer" | "ohneStudio" | "studio"
@@ -128,11 +259,15 @@ function mappeSoll(s, bilder = [], kopf = null, glied = undefined, o = {}) {
     const kGut = B.K ? (B.K.mark || []).length : 0;
     const kOhne = B.K ? (B.K.zeilen || []).filter((z) => Array.isArray(z) && require("./schritt.cjs").OHNE_SPROSSE.test(String(z[0] || "").trim())).length : 0; // prettier-ignore
     const studio = bilder.find((b) => /studio|neben/i.test(b.name) && !/^(Fahrt|Reise)$/.test(b.rolle));
-    const fahrt = bilder.filter((b) => b.rolle === "Fahrt" || b.rolle === "Reise" || b.rolle === "Serie");
     // (platz7 9.12., Koordinator A18 Punkt 8) DIE SERIE GILT FÜR JEDEN GEGENSTAND AN DER WELT, nicht nur mit Studio: nennt ein Brief ohne
-    // Studio einen Ort der Welt (Zeile 2 oder 5: eingefädelt, Tür, Spawn, Markt …), fordert die Mappe den Übergang als Fahrt oder den Blick
-    // als Serie (`blick --serie`: dieselbe Pose über ≥ 2 s und der Gegen-Blick) — ein Einzelbild der Welt ist kein Befund
-    const anWelt = art === "ohneStudio" && MAPPE.weltOrt.test(`${s.werktisch || ""} ${s.ort || ""}`);
+    // Studio einen Ort der Welt (Zeile 2 oder 5: eingefädelt, Tür, Spawn, Markt …), gilt die Serie wie im Studio — (platz3) und sie ist die
+    // Serie DER ACHSE des Gegenstands (`serieZeilen`); der Streifen, dem der Rufer kein Blatt mitgab (`urteilVon`), liest es hier
+    // (platz3, A18) ein Werktisch „die Werkbank selbst“ hat keinen Ort der Welt, auch wenn sein Ort von „der Mappe jedes Laufs an der Welt“ spricht
+    const anWelt = art === "ohneStudio" && !/die werkbank selbst/i.test(s.werktisch || "") && MAPPE.weltOrt.test(`${s.werktisch || ""} ${s.ort || ""}`); // prettier-ignore
+    const mitStreifen = bilder.map((b) => (/^(Fahrt|Reise)$/.test(b.rolle) && b.streifen === undefined ? { ...b, streifen: streifenVon(b.pfad) } : b)); // prettier-ignore
+    const serie = art === "studio" || art === "leer" || anWelt ? serieZeilen(gegenstandText(s), mitStreifen, o.karte || null, o.mutante) : [];
+    const nerv = serieHaelt(serie, mitStreifen);
+    if (nerv) serie.push(["NERV der Serie: ein Streifen belegt nur seine eigene Achse", nerv, false]);
     const F = (kopf && kopf.felder) || {};
     const ort = art === "ohne" ? "ohne Brief an dieser Tür" : art === "leer" ? "der Brief trägt keine fünf Zeilen" : String(s.ort || "").slice(0, 240);
     const z = [
@@ -147,16 +282,10 @@ function mappeSoll(s, bilder = [], kopf = null, glied = undefined, o = {}) {
         // DER WERKTISCH (netz1 8.12.; nah1 wählte im Morphkasten „Welt 4496“ als Tausch-Ort, der Brief nannte ein Studio — es stand grün):
         // Zeile 2 des Briefs ↔ die gewählte Lösung der Teilfunktion „Tausch-Ort · Werktisch · Ort“
         art === "ohne" ? ["Werktisch aus dem Brief ↔ Tausch-Ort im Morphkasten", "ohne Brief an dieser Tür", "ohne"] : werktischZeile(s, B.P),
-        ...(art === "studio" || art === "leer"
-            ? [
-                  ["Studio-Bild neben Referenz", studio && studio.name, !!studio],
-                  // DIE FAHRT (fahrt1 8.12.): ein Übergang zeigt sich als Serie über EINE Achse mit gezählten Sprüngen, nie als Einzelbild
-                  // (`studio <name> reihe --fahrt …`, `fahrt …`, `reise …` legen den Streifen in den Blatt-Ort)
-                  ["R Fahrt: der Übergang als Streifen einer Achse, Sprünge gezählt", fahrt.map((b) => `${b.name}${b.fahrt ? ` (${b.fahrt})` : ""}`).join(" · "), fahrt.length > 0], // prettier-ignore
-              ]
-            : anWelt
-              ? [["R Fahrt oder Serie: der Gegenstand an der Welt über die Zeit (fahrt, reise, blick --serie)", fahrt.map((b) => `${b.name}${b.fahrt ? ` (${b.fahrt})` : ""}`).join(" · "), fahrt.length > 0]] // prettier-ignore
-              : []),
+        ...(art === "studio" || art === "leer" ? [["Studio-Bild neben Referenz", studio && studio.name, !!studio]] : []),
+        // DIE SERIE DER ACHSE (fahrt1 8.12.: ein Übergang zeigt sich als Serie über EINE Achse mit gezählten Sprüngen; platz3 A18: die Achse
+        // des GEGENSTANDS, im R der Streifen, im K sein Urteil — `studio <name> reihe --fahrt …`, `fahrt …`, `reise …` legen ihn ab)
+        ...serie,
         ["A Karte: Referenz · vorher · nachher · Sicht", B.A && `${(B.A.bilder || []).length} Bilder · ${B.A.summe}`, !!B.A && (B.A.bilder || []).length === 4],
         // DIE KARTE DES KOPFS: LEHRE · GLIED · QUELLE · GRIFF stehen EINMAL, im Commit-Rumpf (`kopfRumpf`) — vor dem ersten Kopf OHNE
         kopf
@@ -172,7 +301,7 @@ function mappeSoll(s, bilder = [], kopf = null, glied = undefined, o = {}) {
         // bis hier stand es dort rot und hielt mit HALT jeden Kopf der Werkbank
         art === "ohneStudio" && !anWelt ? ["Paar vorher ↔ nachher: gleiche Pose und Welt-Uhr (<bild>.abnahme.json)", "ohne Studio und ohne Ort der Welt — kein Paar der Welt", "ohne"] : paarZeile(B.A, o.abnahme), // prettier-ignore
     ];
-    return z.map(([soll, ist, st]) => ({ soll, ist: ist ? String(ist) : "fehlt", ok: st === true, ...(st === "ohne" ? { ok: true, ohne: true } : {}) })); // prettier-ignore
+    return z.map(([soll, ist, st, extra]) => ({ soll, ist: ist ? String(ist) : "fehlt", ok: st === true, ...(st === "ohne" ? { ok: true, ohne: true } : {}), ...(extra ? { serie: extra } : {}) })); // prettier-ignore
 }
 
 // (rein, kette1) DIE ZEILE GLIED: `rumpf` das Feld GLIED des Rumpfs, `brief` das Glied aus Zeile 1 des Briefs (undefined: kein Brief an dieser
@@ -282,6 +411,19 @@ function blattTabelle(b) {
     return `<table>${kopf}${zeilen}</table>`;
 }
 
+// (rein, platz3 A18) DIE SERIE NEBEN DER BILDKARTE: je verlangter Achse der Streifen über die ganze Breite, darunter Platz für Platz die
+// Fotos der Bildkarte, die zu ihr gehören (ein leerer Platz steht rot beim Namen — `referenz karte <thema> --bestelle`)
+function serieSektion(soll, rel) {
+    const je = (soll || []).filter((z) => z.serie);
+    if (!je.length) return "";
+    const teil = (z) => {
+        const x = z.serie;
+        const st = x.streifen.map((p) => `<figure class="fahrt"><img src="${esc(rel(p))}"><figcaption>${esc(path.basename(p))}</figcaption></figure>`).join("") || `<p class="rot">kein Streifen der Achse ${esc(ACHSEN[x.achse].name)}</p>`; // prettier-ignore
+        const pl = (x.karte || []).map((p) => (p.fotos.length ? p.fotos.map((f) => (f.pfad ? `<figure><img src="${esc(rel(f.pfad))}"><figcaption>Bildkarte ${esc(p.platz.toUpperCase())} · ${esc(f.name)}</figcaption></figure>` : `<figure><p class="ohne">Bildkarte ${esc(p.platz.toUpperCase())} · ${esc(f.name)} — nicht im Speicher (\`referenz hole\`)</p></figure>`)).join("") : `<figure><p class="rot">Bildkarte ${esc(p.platz.toUpperCase())} leer</p></figure>`)).join(""); // prettier-ignore
+        return `<h2>Serie der Achse ${esc(ACHSEN[x.achse].name)} <small>${esc(z.ist)}</small></h2><div class="bilder">${st}${pl}</div>`;
+    };
+    return `<section>${je.map(teil).join("")}</section>`;
+}
 // (rein) DIE SEITE → HTML; die Bilder relativ zum Ordner der Mappe (sie liegt neben ihnen), sonst als file-Pfad
 function mappeHtml(autor, s, { bilder = [], rumpf = null, soll = mappeSoll(s, bilder, rumpf), ordner = "", geraet = "", jetzt = Date.now(), kopf = "" } = {}) {
     const B = (s && s.blaetter) || {};
@@ -318,6 +460,7 @@ figcaption{color:#aab;font-size:12px}.kopf{color:#aab}
 ${["I", "P", "E", "K", "A"].map(blatt).join("\n")}
 ${karteKopf}
 ${bilder[0] && bilder[0].rolle === MAPPE.refRolle ? `<section><h2>Referenz (INDEX) ↔ ${esc(bilder[1] ? bilder[1].rolle || "das neueste eigene Bild" : "kein Bild")} <small>nebeneinander, ISO 3664</small></h2><div class="paar">${bilder.slice(0, 2).map((b) => `<figure><img src="${esc(rel(b.pfad))}"><figcaption>${esc(`${b.rolle ? `${b.rolle} · ` : ""}${b.name}`)}</figcaption></figure>`).join("")}</div></section>` : ""}
+${serieSektion(soll, rel)}
 <section><h2>Bilder <small>${bilder.length}</small></h2><div class="bilder">${bilder.map((b) => `<figure${/^(Fahrt|Reise)$/.test(b.rolle) ? ' class="fahrt"' : ""}><img src="${esc(rel(b.pfad))}"><figcaption>${esc(b.rolle ? `${b.rolle} · ${b.name}` : b.name)}${b.fahrt ? ` · ${esc(b.fahrt)}` : ""}</figcaption></figure>`).join("") || '<p class="rot">kein Bild</p>'}</div></section>
 </body></html>`;
 }
@@ -330,14 +473,14 @@ function mappeSchreiben(root, autor, s, o = {}) {
     // (platz6) DIE MAPPE IST DIE DES LAUFS (Schlange A13 (1); 9.12.: platz1 trug in der B9-Mappe die Tafeln von 66d7bb55, dem Kopf seines
     // vorigen Lebens an B11 — der Name eines Platzes lebt viele Läufe): Bilder und Köpfe zählen erst ab dem Beginn des Laufs (`laufSeit`)
     const seit = o.seit !== undefined ? o.seit : laufSeit(autor, s);
-    const dateien = fs.readdirSync(ordner).filter((n) => n.startsWith(`${autor}-`)).map((n) => { const p = path.join(ordner, n); return { pfad: p, ms: fs.statSync(p).mtimeMs, ...(MAPPE.fahrt.test(n) && MAPPE.endung.test(n) ? { fahrt: fahrtBlatt(p) } : {}) }; }).filter((d) => !(d.ms < seit)); // prettier-ignore
+    const dateien = fs.readdirSync(ordner).filter((n) => n.startsWith(`${autor}-`)).map((n) => { const p = path.join(ordner, n); return { pfad: p, ms: fs.statSync(p).mtimeMs, ...(MAPPE.fahrt.test(n) && MAPPE.endung.test(n) ? { fahrt: fahrtBlatt(p), streifen: streifenVon(p) } : {}) }; }).filter((d) => !(d.ms < seit)); // prettier-ignore
     const ref = o.ref !== undefined ? o.ref : refVon(root, s && s.blaetter && s.blaetter.I);
     const bilder = mappeBilder(s, dateien, ref.foto);
     // der Kopf: der von `lande`, sonst der, den die Tür als gelandet nennt (`gelandet: <hash>` in der Zeile des Stands) — ein Macher, dessen
     // Zweig an diesem Gerät anders heißt (schnee3 im Baum diaet), steht so nie „kommt mit dem Kopf“, wenn er längst gelandet ist
     const kopfH = o.kopf || (/gelandet: ([0-9a-f]{7,40})\b/.exec(String((s && s.zeile) || "")) || [])[1] || "";
     const rumpf = o.rumpf !== undefined ? o.rumpf : kopfRumpf(root, autor, kopfH, seit);
-    const soll = mappeSoll(s, bilder, rumpf, o.glied !== undefined ? o.glied : gliedDesBriefs(autor), { ref, root });
+    const soll = mappeSoll(s, bilder, rumpf, o.glied !== undefined ? o.glied : gliedDesBriefs(autor), { ref, root, karte: o.karte !== undefined ? o.karte : karteDerMappe(root, gegenstandText(s)) }); // prettier-ignore
     const html = path.join(ordner, `${autor}-mappe.html`);
     fs.writeFileSync(html, mappeHtml(autor, s, { bilder, rumpf, soll, ordner, geraet: o.geraet || require("os").hostname(), jetzt, kopf: o.kopf || "" }));
     return { html, png: path.join(ordner, `${autor}-mappe.png`), soll, fehl: soll.filter((z) => !z.ok).length, bilder: bilder.length, bildPfade: bilder.map((b) => b.pfad) }; // prettier-ignore
@@ -529,7 +672,7 @@ function mappeSelbsttest() {
     if (bilder.map((b) => b.name).join() !== "n1-studio-neben.jpg,n1-vorher.png") f.push(`Bilder: ${bilder.map((b) => b.name)} (die Mappe nie, neueste zuerst)`);
     const soll = mappeSoll(s, bilder);
     const rot = soll.filter((z) => !z.ok).map((z) => z.soll.split(" ")[0]);
-    if (rot.join() !== "Ort,P,K,Werktisch,R,A") f.push(`Soll ↔ Ist ROT: ${rot} (Soll Ort,P,K,Werktisch,R,A — fehlend und das rote Soll-Ist, das Studio-Bild steht, die Fahrt fehlt, die Lehre kommt erst mit dem Kopf)`); // prettier-ignore
+    if (rot.join() !== "Ort,P,K,Werktisch,A") f.push(`Soll ↔ Ist ROT: ${rot} (Soll Ort,P,K,Werktisch,A — fehlend und das rote Soll-Ist, das Studio-Bild steht, der Gegenstand „Bild über den Raum“ nennt keine Achse, die Lehre kommt erst mit dem Kopf)`); // prettier-ignore
     // (mappe2) DIE ZEILE IST EINE FUNKTION VON BRIEF UND KOPF — die vier Fälle des 8.12.:
     // tuer1 (ohne Studio, kein Tausch-Ort im Kasten, K 5 von 6 mit einer Größe ohne Zahl, Rumpf mit allen vier): Studio und Fahrt fallen,
     // der Werktisch steht, K steht ROT (nicht n von n), die Karte des Kopfs steht aus dem Rumpf
@@ -556,15 +699,81 @@ function mappeSelbsttest() {
     function K2von2() {
         return S.blattNorm("K", S.blattText("K", "a | ≤ 1 | 2 | 0 ; b | ≥ 3 | 2 | 4").roh).blatt;
     }
-    // (platz7 9.12.) ohne Studio mit Ort an der Welt: die Zeile R fordert die Serie; der Blick als Serie (`-s2.jpg`, `-gegen.jpg`) trägt sie
-    const sW = { ort: "Spawn der OMEN", werktisch: "ohne Studio: der Griff blick, eingefädelt an der OMEN-Tür 4851", blaetter: { I, E, K: K2von2() } }; // prettier-ignore
-    const rW = (b) => mappeSoll(sW, b).find((z) => /^R Fahrt oder Serie/.test(z.soll));
-    const mitSerie = mappeBilder(sW, [{ pfad: "/b/p7-blick-s2.jpg", ms: 2 }, { pfad: "/b/p7-blick-gegen.jpg", ms: 3 }]);
-    if (!rW([]) || rW([]).ok || !rW(mitSerie) || !rW(mitSerie).ok || mitSerie[0].rolle !== "Serie") f.push(`ohne Studio an der Welt: die Zeile R fordert die Serie nicht oder die Serie trägt sie nicht (${JSON.stringify([rW([]), rW(mitSerie)])})`); // prettier-ignore
-    // die Fahrt: ein Streifen im Blatt-Ort trägt die Zeile R, mit seiner Zahl der Sprünge
-    const mitFahrt = mappeBilder(s, [{ pfad: "/b/n1-fahrt-tetrapoda-regler-alter.jpg", ms: 4, fahrt: "0 Sprung · regler:alter" }]);
-    const zf = mappeSoll(s, mitFahrt).find((z) => /^R Fahrt/.test(z.soll));
-    if (!zf || !zf.ok || !/0 Sprung/.test(zf.ist) || mitFahrt[0].rolle !== "Fahrt") f.push(`die Fahrt trägt die Zeile R nicht: ${JSON.stringify(zf)}`);
+    // (platz3, A18) DIE SERIE HÄNGT AM GEGENSTAND — die Zeilen des 9.12. als Fälle (Soll-Zeilen der Schlange und Zeile 5 der Briefe)
+    {
+        const ach = (t) => { const a = achsenDesGegenstands(t); return `${a.achsen.join("+") || "–"}${a.gedaechtnis ? "+gedaechtnis" : ""}`; }; // prettier-ignore
+        const faelle = [
+            ["B13 Schnee (platz3): Ringe im Bild 0 an beiden Türen, Grenze am Hang in FERN sichtbar, je Abstand ein Paar gleicher Pose und Uhr neben der Karte", "abstand"],
+            ["B3c Hub (platz4): im Bild eine Serie über den Abstand am Hang (nah am Fuß · mittel · fern), gleiche Pose und Welt-Uhr vorher ↔ nachher", "abstand"],
+            ["B12 Epoche: im Spiel antworten am Markt Haus, Wagen und Tracht auf denselben Sprung des Jahrs im ersten Bild (Bildstreifen dreier Jahre an einer Pose)", "zeit"],
+            ["A9 Stoff: Gedächtnis von _karteRechner trägt jede Eingabe im Schlüssel", "–+gedaechtnis"],
+            ["B5a Hand: Eingabe → erstes Bild mit Wirkung p95 ≤ 50 ms bei 23 ms je Bild, der Griff aus der Ruhe", "–"],
+            ["A16 Leute: siedlung-bewohner nach dem Tausch von koerper-core ≤ 4 ms je Bild, kein Bild über 50 ms", "–"],
+            ["Paar vorher ↔ nachher: gleiche Pose und Welt-Uhr · Markt Daetert · entfernt · Nahrung", "–"],
+            ["Vogel (platz7): Flügelschlag im Takt der Art", "takt"],
+        ];
+        for (const [t, soll] of faelle) if (ach(t) !== soll) f.push(`die Achse des Gegenstands „${t.slice(0, 60)}…“: ${ach(t)} (Soll ${soll})`);
+        // die Achse eines Streifens aus seinem Blatt: Welt-Fahrt, Uhr, Regler des Studios, Reise mit und ohne Uhr
+        const sa = [
+            [{ wo: "welt :4496", achse: { name: "abstand", art: "abstand", von: 300, bis: 2, n: 6 }, spruenge: [], zeile: "fließend" }, "p-fahrt-welt-abstand.png", "abstand"],
+            [{ wo: "welt :4496", achse: { name: "uhr", art: "stelle", von: 6, bis: 20, n: 5 }, spruenge: [{}], zeile: "1 SPRUNG" }, "p-fahrt-welt-uhr.png", "zeit"],
+            [{ wo: "studio tetrapoda", achse: { name: "regler:alter", art: "regler", ziel: "alter", von: 0, bis: 1, n: 6 }, spruenge: [] }, "p-fahrt-tetrapoda-regler-alter.jpg", "zeit"],
+            [{ wo: "studio tetrapoda", achse: { name: "regler:tempo", art: "regler", ziel: "tempo", von: 0, bis: 3, n: 4 }, spruenge: [], zeile: "STUMM" }, "p-fahrt-tetrapoda-regler-tempo.jpg", "takt"],
+            [{ ort: [10, 20], stunde: 21, dBild: 1.2, erst: {} }, "p-reise-10-20-21h.png", "zeit"],
+            [{ ort: [10, 20], stunde: null, dBild: 1.2, erst: {} }, "p-reise-10-20.png", null],
+        ];
+        for (const [j, n, soll] of sa) if ((streifenAchse(j, n) || {}).achse !== soll) f.push(`die Achse des Streifens ${n}: ${(streifenAchse(j, n) || {}).achse} (Soll ${soll})`);
+        const B = (n, j, ms) => ({ pfad: `/b/${n}`, name: n, ms, rolle: /-reise-/.test(n) ? "Reise" : "Fahrt", streifen: streifenAchse(j, n) });
+        const abst = B(...sa[0].slice(0, 2).reverse(), 5);
+        const uhr = B(sa[1][1], sa[1][0], 6);
+        const stumm = B(sa[3][1], sa[3][0], 7);
+        const reise = (d) => B("p-reise-10-20-21h.png", { ort: [10, 20], stunde: 21, dBild: d, erst: {} }, 8);
+        const zs = (t, b, m) => serieZeilen(t, b, null, m).map(([soll, ist, ok]) => `${soll.split(":")[0]}=${ok}`).join(" | ");
+        const tA = "Grenze am Hang in FERN sichtbar";
+        const fall = [
+            [zs(tA, []), "R Serie der Achse ABSTAND (Bildkarte NAH · MITTEL · FERN)=false | K Serie der Achse ABSTAND=false", "ohne Streifen ROT in R und K"],
+            [zs(tA, [uhr]), "R Serie der Achse ABSTAND (Bildkarte NAH · MITTEL · FERN)=false | K Serie der Achse ABSTAND=false", "ein Streifen fremder Achse (Uhr) trägt die Abstand-Zeile nie"],
+            [zs(tA, [uhr, abst]), "R Serie der Achse ABSTAND (Bildkarte NAH · MITTEL · FERN)=true | K Serie der Achse ABSTAND=true", "der Streifen der Achse, 0 Sprung"],
+            [zs("Flügelschlag im Takt", [stumm]), "R Serie der Achse BEWEGUNG (Bildkarte BEWEGUNG)=true | K Serie der Achse BEWEGUNG=false", "STUMM steht im K rot"],
+            [zs("die Patina im Alter", [uhr]), "R Serie der Achse ZEIT (Bildkarte LICHT · BEWEGUNG)=true | K Serie der Achse ZEIT=false", "ein Sprung steht im K rot"],
+            [zs("Gedächtnis trägt jede Eingabe", []), "K Sprung der Uhr=false", "ein Gedächtnis ohne Reise mit Uhr"],
+            [zs("Gedächtnis trägt jede Eingabe", [reise(1.2)]), "K Sprung der Uhr=true", "das erste Bild nach dem Sprung steht wie gestanden"],
+            [zs("Gedächtnis trägt jede Eingabe", [reise(9)]), "K Sprung der Uhr=false", "ΔBild 9 über dem Boden"],
+            [zs("Bildzeit p95 am Markt", [abst]), "R Serie=ohne", "ohne Achse: eine Zeile OHNE, nichts verlangt"],
+        ];
+        for (const [ist, soll, was] of fall) if (ist !== soll) f.push(`die Serie (${was}): ${ist} (Soll ${soll})`);
+        // DER NERV SERIE-ACHSE: provoziert (Mutante „Achse blind“, der Stand bis hier — jeder Streifen trägt) feuert er, ohne Bruch still
+        const zM = serieZeilen(tA, [uhr], null, "Achse blind");
+        if (!/^NERV SERIE-ACHSE: „R Serie der Achse ABSTAND“ grün mit 1 Streifen fremder Achse \(p-fahrt-welt-uhr\.png zeit/.test(serieHaelt(zM, [uhr])) || serieHaelt(serieZeilen(tA, [uhr, abst]), [uhr, abst])) f.push(`der Nerv SERIE-ACHSE: provoziert „${serieHaelt(zM, [uhr])}“, still „${serieHaelt(serieZeilen(tA, [uhr, abst]), [uhr, abst])}“`); // prettier-ignore
+        const IA = { zeilen: [["M", tA, "≥ 1"]] };
+        const nM = mappeSoll({ ort: "Markt", werktisch: "worlds/x", blaetter: { I: IA, E, K: K2von2() } }, [uhr], null, "", { ref: { zeile: null }, mutante: "Achse blind" }).find((z) => /^NERV der Serie/.test(z.soll)); // prettier-ignore
+        if (!nM || nM.ok) f.push("der Nerv SERIE-ACHSE steht nicht als rote Zeile in der Mappe (sie hält `lande`)");
+        // die Mappe: an der Welt ohne Studio (Spawn) fordert der Gegenstand mit Achse R und K; die alte Zeile „R Fahrt“ ist fort; der Streifen
+        // ohne Blatt-Feld (`urteilVon` reicht nur Pfad und Zeit) liest sein Blatt selbst — hier fehlt es, er trägt nicht
+        const sW = { ort: "Spawn der OMEN (Pose 1/2/3, Uhr vom Regler)", werktisch: "ohne Studio: der Griff blick, eingefädelt an der OMEN-Tür 4851", blaetter: { I: IA, E, K: K2von2() } }; // prettier-ignore
+        // Zeile 5 nennt den Ort und seine Bedingung, nie den Gegenstand: „Uhr vom Regler“ (karte4 9.12.) verlangt keine Serie der Zeit
+        if (mappeSoll({ ...sW, blaetter: { I, E, K: K2von2() } }, [], null, "", { ref: { zeile: null } }).some((z) => /Serie der Achse/.test(z.soll))) f.push("Zeile 5 („Uhr vom Regler“) verlangt eine Serie"); // prettier-ignore
+        const zW = mappeSoll(sW, mappeBilder(sW, [{ pfad: "/b/p7-fahrt-welt-abstand.png", ms: 2 }]), null, "", { ref: { zeile: null } });
+        const nW = zW.filter((z) => /Serie der Achse ABSTAND/.test(z.soll));
+        if (nW.length !== 2 || nW.some((z) => z.ok) || zW.some((z) => /^R Fahrt/.test(z.soll))) f.push(`an der Welt: ${zW.map((z) => `${z.soll.slice(0, 30)}=${z.ok}`).join(" | ")} (Soll: R und K der Achse ABSTAND rot, keine Zeile „R Fahrt“)`); // prettier-ignore
+        // die Werkbank selbst (ohne Studio, ohne Ort der Welt) verlangt keine Serie, auch wenn ihr Pflichtenheft „Uhr“ sagt
+        const zT0 = mappeSoll({ ort: "scripts/lib/mappe.cjs", werktisch: "ohne Studio: die Werkbank", blaetter: { I: { zeilen: [["M", "Sprung der Uhr", "≤ 0"]] } } }, [], null, "", { ref: { zeile: null } }); // prettier-ignore
+        if (zT0.some((z) => /Serie/.test(z.soll))) f.push("die Werkbank selbst verlangt eine Serie");
+        // … auch wenn ihr Ort von „der Mappe jedes Laufs an der Welt“ spricht (die Zeile 5 von platz3 A18): kein Paar, keine Serie
+        const zT1 = mappeSoll({ ort: "die Mappe jedes Laufs an der Welt (mappeSoll)", werktisch: "ohne Studio: die Werkbank selbst — reine Funktionen", blaetter: { I: { zeilen: [["M", "Gedächtnis ohne verlangten Sprung der Uhr", "≤ 0"]] }, A: { bilder: ["r.png", "v.png", "n.png", "s.png"] } } }, [], null, "", { ref: { zeile: null } }); // prettier-ignore
+        if (zT1.some((z) => /Serie|Sprung der Uhr/.test(z.soll) || (/^Paar/.test(z.soll) && !z.ohne))) f.push(`die Werkbank selbst mit „an der Welt“ im Ort: ${zT1.filter((z) => /Serie|Sprung|Paar/.test(z.soll)).map((z) => `${z.soll.slice(0, 30)}=${z.ok}`).join(" | ")} (Soll: kein Paar, keine Serie)`); // prettier-ignore
+        // ein Streifen zählt nie in den Deckel der Bilder (zwölf Bilder des Laufs, der Streifen das älteste)
+        const viele = mappeBilder(s, [...Array.from({ length: 12 }, (_, i) => ({ pfad: `/b/n1-${i}.png`, ms: 100 + i })), { pfad: "/b/n1-fahrt-welt-abstand.png", ms: 1 }]); // prettier-ignore
+        if (!viele.some((b) => b.rolle === "Fahrt") || viele.length !== MAPPE.bildMax + 1) f.push(`der Streifen fällt aus dem Deckel der Bilder: ${viele.length} Bilder`);
+        // die Seite legt den Streifen und die Bildkarte seines Platzes nebeneinander (ein leerer Platz rot)
+        const hS = mappeHtml("p1", sW, { bilder: [], soll: [{ soll: "R Serie der Achse ABSTAND", ist: "x", ok: true, serie: { achse: "abstand", streifen: ["/b/p1-fahrt-welt-abstand.png"], karte: [{ platz: "fern", fotos: [{ name: "schneegrenze/001.jpg", pfad: "/s/schneegrenze/001.jpg" }] }, { platz: "nah", fotos: [] }] } }], ordner: "/b", jetzt: 0 }); // prettier-ignore
+        if (!/<h2>Serie der Achse ABSTAND[^]*p1-fahrt-welt-abstand\.png[^]*Bildkarte FERN · schneegrenze\/001\.jpg[^]*Bildkarte NAH leer/.test(hS)) f.push("die Seite legt Streifen und Bildkarte nicht Platz für Platz nebeneinander");
+        // die zwei Mappen des 9.12., in denen „R Fahrt“ grün stand, obwohl der Streifen eine fremde Achse trug: platz4 (der Schritt-Zyklus,
+        // belegt mit `blick --serie` derselben Pose) und platz2 (die Epoche, belegt mit dem Regler Rang) — beide jetzt ROT in R
+        const r4 = mappeSoll({ ort: "Hang :4496", werktisch: "ohne Studio: blick an der Welt :4496", blaetter: { I: { zeilen: [["M", "Gleiten des stehenden Fusses je Richtung", "p95 ≤ 1 cm"], ["W", "Streifen eines Schritt-Zyklus je Richtung", "3 Reihen"]] } } }, mappeBilder({}, [{ pfad: "/b/platz4-b3c2-nachher-s2.jpg", ms: 1 }, { pfad: "/b/platz4-b3c2-nachher-gegen.jpg", ms: 2 }]), null, "", { ref: { zeile: null } }).find((z) => /^R Serie der Achse BEWEGUNG/.test(z.soll)); // prettier-ignore
+        const r2 = mappeSoll({ ort: "Markt", werktisch: "worlds/fachwerk", blaetter: { I: { zeilen: [["M", "Tafeln mit eigenem Epochen-Knoten (REGION_HIST)", "4 → 0"]] } } }, [{ pfad: "/b/platz2-fahrt-fachwerk-regler-rang.jpg", name: "platz2-fahrt-fachwerk-regler-rang.jpg", rolle: "Fahrt", ms: 1, streifen: streifenAchse({ wo: "studio fachwerk", achse: { name: "regler:rang", art: "regler", ziel: "rang", von: 0, bis: 1, n: 6 }, spruenge: [] }) }], null, "", { ref: { zeile: null } }).find((z) => /^R Serie der Achse ZEIT/.test(z.soll)); // prettier-ignore
+        if (!r4 || r4.ok || !r2 || r2.ok || !/nur Streifen fremder Achse: platz2-fahrt-fachwerk-regler-rang\.jpg \(Achse ohne Art/.test(r2.ist)) f.push(`die Mappen des 9.12. mit fremdem Streifen: platz4 ${r4 && r4.ok} · platz2 ${r2 && `${r2.ok} ${r2.ist}`} (Soll beide ROT)`); // prettier-ignore
+    }
     const h = mappeHtml("n1", s, { bilder, soll, ordner: "/b", jetzt: 0 });
     if (!/<td class="gut">8.85<\/td>/.test(h) || !/<td class="rot">2<\/td>/.test(h)) f.push("die Tabellen tragen nicht Σ G × E (Sieger grün) und das Soll-Ist (rot je Zahl)");
     // (A14) die Mappe trägt die Basis ganz: je Kriterium Anteil, Kurve, X und E je Entwurf (die Kachel nur die Zeile „Basis 60 %“)
@@ -666,4 +875,4 @@ function mappeSelbsttest() {
     return f;
 }
 
-module.exports = { PAAR, paarGleich, abnahmeNeben, refVon, refZeileMappe, paarZeile, MAPPE, mappeK, mappeI, laufSeit, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, BUCHUNG_FAELLE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeZeile, mappeSelbsttest };
+module.exports = { ACHSEN, GEDAECHTNIS, gegenstandText, achsenDesGegenstands, streifenAchse, streifenUrteil, serieZeilen, serieHaelt, serieGriff, karteDerMappe, PAAR, paarGleich, abnahmeNeben, refVon, refZeileMappe, paarZeile, MAPPE, mappeK, mappeI, laufSeit, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, BUCHUNG_FAELLE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeZeile, mappeSelbsttest };
