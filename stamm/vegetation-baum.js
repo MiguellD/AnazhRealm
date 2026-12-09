@@ -2759,7 +2759,7 @@ class AnazhRealm_vegetation_baum {
         if (
             !p ||
             (Math.hypot(mx - p.x, mz - p.z) <= this._randSchirm("laub") &&
-                this._imErstenBlick(mx, mz, span * Math.SQRT1_2, true))
+                this._imErstenBlick(mx, mz, span * Math.SQRT1_2))
         )
             return null;
         if (c.flug) return undefined;

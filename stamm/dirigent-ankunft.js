@@ -1015,12 +1015,15 @@ class AnazhRealm_dirigent_ankunft {
         return E.gezeichnet.has(a) || E.vorgebaut.has(a) || E.vorgemerkt.has(a);
     }
 
-    // DER BLICK DES ERSTEN BILDS (B3d): das erste Weltbild ist, was der Spieler sieht — der waagrechte Kegel der Haupt-Kamera
-    // vom Auge der Stufen (`_lodAuge`; in Third die Kamera auf ihrer Kugel) in der EINEN Vorwärts-Richtung (`state.yaw`,
-    // `_blickVorn`), so breit wie ihr Bildwinkel (fov × aspect) plus ERSTER_BLICK.randGrad je Seite, dazu die Kugel um das
-    // Auge, die den Spieler trägt (sein Abstand + nahM). Befund OMEN 1610-ankunft-menge (GTX kalt): das Tor wartete rundum auf
-    // die ganze Mesh-Zone und jede Karte — 33,4 von 71 Bahn-Sekunden lagen außer Blick. Gemerkt je Stand von Kamera, Gier,
-    // Bildwinkel und Spieler: der Rang der Foundry-Schlange fragt ihn je Wartenden. null = kein Spieler.
+    // DER BLICK DES ERSTEN BILDS (B3d; ankunft1 der Stumpf): das erste Weltbild ist, was der Spieler sieht — der Kegelstumpf der
+    // Haupt-Kamera vom Auge der Stufen (`_lodAuge`; in Third die Kamera auf ihrer Kugel) in der EINEN Vorwärts-Richtung mit ihrem
+    // Nick (`state.yaw`, `state.pitch`, `_blickVorn`), so breit und hoch wie ihr Bildwinkel (fov × aspect), dazu die Kugel um das
+    // Auge, die den Spieler trägt (sein Abstand + nahM) — das Gesetz ist der Schirm-Wert (`AnazhRealm._schirmVon`, Cesium 3D Tiles
+    // 2019). Befund OMEN 1610-ankunft-menge (GTX kalt): das Tor wartete rundum auf die ganze Mesh-Zone und jede Karte — 33,4 von 71
+    // Bahn-Sekunden lagen außer Blick. Bis ankunft1 war der Blick ein waagrechter Kegel ohne Nick plus 15° Rand je Seite
+    // (`randGrad`): das erste Bild wartete auf einen Streifen, den der Schirm nicht zeigt — bei 16:9 und 75° ein Viertel mehr Kegel
+    // (2 × 15° auf 108°). Gemerkt je Stand von Kamera, Gier, Nick, Bildwinkel, Bildhöhe und Spieler: der Rang der Foundry-Schlange
+    // fragt ihn je Wartenden. null = kein Spieler.
     _ersterBlick() {
         const st = this.state;
         const pm = st.playerMesh;
@@ -1029,52 +1032,65 @@ class AnazhRealm_dirigent_ankunft {
         const c = cam ? cam.position : pm.position;
         const p = pm.position;
         const yaw = Number.isFinite(st.yaw) ? st.yaw : 0;
+        const nick = Number.isFinite(st.pitch) ? st.pitch : 0;
         const fov = cam && cam.fov > 0 ? cam.fov : 75;
         const asp = cam && cam.aspect > 0 ? cam.aspect : 1;
+        const el = st.renderer && st.renderer.domElement;
+        const h = el && el.height > 0 ? el.height : globalThis.innerHeight > 0 ? globalThis.innerHeight : 1080;
         const B = this._ersterBlickWert;
         if (
             B &&
             B.yaw === yaw &&
+            B.nick === nick &&
             B.fov === fov &&
             B.asp === asp &&
+            B.h === h &&
             B.cx === c.x &&
+            B.cy === c.y &&
             B.cz === c.z &&
             B.px === p.x &&
+            B.py === p.y &&
             B.pz === p.z
         )
             return B;
-        const E = AnazhRealm.ERSTER_BLICK;
         const auge = this._lodAuge();
-        const v = this._blickVorn(yaw, 0);
-        return (this._ersterBlickWert = {
-            yaw,
+        const S = AnazhRealm._schirmVon(
+            auge,
+            this._blickVorn(yaw, nick),
             fov,
             asp,
-            cx: c.x,
-            cz: c.z,
-            px: p.x,
-            pz: p.z,
-            ex: auge.x,
-            ez: auge.z,
-            fx: v.x,
-            fz: v.z,
-            halb: Math.atan(Math.tan((fov * Math.PI) / 360) * asp) + (E.randGrad * Math.PI) / 180,
-            nah: Math.hypot(p.x - auge.x, p.z - auge.z) + E.nahM,
-        });
+            h,
+            Math.hypot(p.x - auge.x, p.y - auge.y, p.z - auge.z) + AnazhRealm.ERSTER_BLICK.nahM
+        );
+        return (this._ersterBlickWert = Object.assign(S, { yaw, nick, fov, asp, h, cx: c.x, cy: c.y, cz: c.z, px: p.x, py: p.y, pz: p.z })); // prettier-ignore
     }
-    // Liegt ein Ding (Mitte x/z, Radius r in m) im Blick des ersten Bilds? Ohne Spieler liegt alles darin. `schirm`: nur der
-    // Bildwinkel selbst, ohne den Rand ERSTER_BLICK.randGrad — was der Schirm JETZT zeigt (der Rang des Dorf-Zugs, `_dorfZug`).
-    _imErstenBlick(x, z, r, schirm) {
+    // Liegt ein Ding (Mitte x/z, Radius r in m, Höhe y — ohne sie der Fuß des Spielers) im Blick des ersten Bilds? Schneidet seine
+    // Kugel den Stumpf (`_imSchirm`) — die Frage des RANGS: was der Schirm zeigt, geht zuerst. Ohne Spieler liegt alles darin.
+    _imErstenBlick(x, z, r, y) {
         const B = this._ersterBlick();
         if (!B) return true;
-        const dx = x - B.ex;
-        const dz = z - B.ez;
-        const d = Math.hypot(dx, dz);
-        const rr = r > 0 ? r : 0;
-        const halb = schirm ? B.halb - (AnazhRealm.ERSTER_BLICK.randGrad * Math.PI) / 180 : B.halb;
-        if (d <= B.nah + rr || halb >= Math.PI) return true;
-        const w = Math.acos(Math.max(-1, Math.min(1, (dx * B.fx + dz * B.fz) / d)));
-        return w - Math.asin(Math.min(1, rr / d)) <= halb;
+        const D = this._schirmDing || (this._schirmDing = { x: 0, y: 0, z: 0, r: 0 });
+        D.x = x;
+        D.y = Number.isFinite(y) ? y : B.py;
+        D.z = z;
+        D.r = r > 0 ? r : 0;
+        return AnazhRealm._imSchirm(D, B);
+    }
+    // HÄLT DAS DING DAS ERSTE BILD? (ankunft1) — die Frage der LÜCKE: sein Schirm-Wert (`_schirmWert`, Pixel seines Durchmessers)
+    // erreicht die Fehler-Grenze (`SCHIRM.ssePx`, Cesium 16 px): fehlt es, fehlt dem Bild mehr als ein Fehler, den die Profis dulden.
+    // Darunter strömt es nach dem Bild nach (der Rang trägt es weiter im Blick zuerst). Ohne Spieler hält alles.
+    _haeltErstesBild(x, z, r, y) {
+        return this._schirmWertVon(x, z, r, y) >= AnazhRealm.SCHIRM.ssePx;
+    }
+    _schirmWertVon(x, z, r, y) {
+        const B = this._ersterBlick();
+        if (!B) return Infinity;
+        const D = this._schirmDing || (this._schirmDing = { x: 0, y: 0, z: 0, r: 0 });
+        D.x = x;
+        D.y = Number.isFinite(y) ? y : B.py;
+        D.z = z;
+        D.r = r > 0 ? r : 0;
+        return AnazhRealm._schirmWert(D, B);
     }
     // Der Schlüssel des Blicks im Rang der Foundry-Schlange (`_foundryAuftragD2`): bis das erste Weltbild steht, trägt ein Ding
     // außer Blick ERSTER_BLICK.ausserD2 obenauf — nah zuerst gilt in beiden Hälften; `_weltbildSteht` nimmt ihn wieder ab.
@@ -1115,7 +1131,7 @@ class AnazhRealm_dirigent_ankunft {
             return (
                 Number.isFinite(w.x) &&
                 Number.isFinite(w.z) &&
-                this._imErstenBlick(w.x, w.z, AnazhRealm.ERSTER_BLICK.dingM)
+                this._haeltErstesBild(w.x, w.z, AnazhRealm.ERSTER_BLICK.dingM)
             );
         return Number.isFinite(w) && w < AnazhRealm.ERSTER_BLICK.ausserD2;
     }
@@ -1194,9 +1210,10 @@ class AnazhRealm_dirigent_ankunft {
             luecke("welt", ["ankunft.welt"]);
             return out;
         }
-        // im Blick (B3d): ein Ding mit seinem Radius (ERSTER_BLICK.dingM), ein Boden-Stück mit seiner halben Diagonale
+        // im Blick (B3d): ein Ding mit seinem Radius (ERSTER_BLICK.dingM), ein Boden-Stück mit seiner halben Diagonale — es hält das
+        // Bild, wenn sein Schirm-Wert die Fehler-Grenze erreicht (`_haeltErstesBild`, ankunft1: nur was der Stumpf zeigt, nie ein Rand)
         const ding = AnazhRealm.ERSTER_BLICK.dingM;
-        const imBlick = (x, z, r) => !!rundum || this._imErstenBlick(x, z, r > 0 ? r : ding);
+        const imBlick = (x, z, r, y) => !!rundum || this._haeltErstesBild(x, z, r > 0 ? r : ding, y);
         const { span } = this._voxelChunkConfig();
         const chunkImBlick = (cx, cz) => imBlick((cx + 0.5) * span, (cz + 0.5) * span, span * Math.SQRT1_2);
         // DER BODEN IM BILD (B-Blick): der Ring bis zum Existenz-Boden, soweit die Ankunft ihn sieht — der Chunk des Spielers
@@ -1290,11 +1307,19 @@ class AnazhRealm_dirigent_ankunft {
             if (
                 dx * dx + dz * dz <= R * R &&
                 (!this._archIsRendered(e) || this._stufeOffen(e)) &&
-                imBlick(e.position.x, e.position.z)
+                imBlick(e.position.x, e.position.z, 0, e.position.y)
             )
                 zeuge = ungebaut++ ? zeuge : e;
         }
         nah.length = 0;
+        // DER NERV DER ANKUNFT (ankunft1, die Ratsche): der Zeuge, der die Bauten hält, trägt am Schirm mindestens die Fehler-Grenze —
+        // sonst wartet das erste Bild auf ein Ding, das der Schirm nicht zeigt (`_ankunftNerv`; O(1), still bis zum Bruch)
+        if (zeuge && !rundum) {
+            const w = this._schirmWertVon(zeuge.position.x, zeuge.position.z, ding, zeuge.position.y);
+            const grund = AnazhRealm._ankunftNerv(w, AnazhRealm.SCHIRM.ssePx);
+            if (grund)
+                this._bruchMelden(`ANKUNFT WARTET AUF UNSICHTBARES: ${this._foundryPresetForEntry(zeuge) || zeuge.type} #${zeuge.seed >>> 0} in ${Math.round(Math.hypot(zeuge.position.x - p.x, zeuge.position.z - p.z))} m hält die Bauten und ${grund} (Täter: stamm/dirigent-ankunft.js _weltbildLuecken)`); // prettier-ignore
+        }
         // der Halter beim Namen (ankunft5): der erste Eintrag, der die Bauten hält — Art, Same, Abstand und ob ihm das Bild oder die Stufe fehlt
         if (ungebaut)
             luecke("bauten", ["ankunft.bauten", { n: ungebaut }], false, ungebaut, zeuge, `Bauten ${ungebaut} im Blick, zuerst ${this._foundryPresetForEntry(zeuge) || zeuge.type} #${zeuge.seed >>> 0} in ${Math.round(Math.hypot(zeuge.position.x - p.x, zeuge.position.z - p.z))} m: ${this._archIsRendered(zeuge) ? "die Stufe steht nicht (_stufeOffen)" : `ohne Bild (_archIsRendered${zeuge._verkehrWagen ? ", ein Wagen" : ""}${zeuge._cullEimer != null ? `, schläft im Eimer ${zeuge._cullEimer}` : ""})`}`); // prettier-ignore
@@ -1757,7 +1782,109 @@ AnazhRealm.ANKUNFT_FERNE = 128;
 // Auge über den Abstand zum Spieler hinaus (m), der Radius eines Dings (m) und der Schlüssel, den ein Auftrag außer Blick vor
 // dem Bild auf seinem Rang trägt (d², über jeder Welt-Distanz). Der RUNDBLICK (gate:ankunft L2a): gleich nach der Kontrolle
 // dreht die Kamera in RUNDBLICK_BILDER Takten einmal ganz herum, und kein Takt zeigt ein Loch in seinem Blick.
-AnazhRealm.ERSTER_BLICK = Object.freeze({ randGrad: 15, nahM: 6, dingM: 12, ausserD2: 1e12 });
+AnazhRealm.ERSTER_BLICK = Object.freeze({ nahM: 6, dingM: 12, ausserD2: 1e12 });
+// DER SCHIRM-WERT EINES DINGS (ankunft1, D9 Ankunft/Schlange; reine Funktionen ohne Zustand der Welt — sie tauschen mit diesem Buch): was ein Ding
+// am Schirm trägt, in Pixeln seines Durchmessers — der Kegelstumpf der Kamera (Auge, Vorwärts mit Nick, Bildwinkel × Seitenverhältnis),
+// eine Kugel mit Radius r schneidet ihn (die Ebenen-Probe mit Saum r · √(1 + tan²)), ihr Bild ist 2r / Tiefe · Pixel je tan. Fehlt ein
+// Ding im Bild, ist sein Bildfehler sein ganzer Durchmesser — es hält das erste Bild nur, wenn er die Fehler-Grenze überschreitet:
+// Cesium 3D Tiles 2019, maximumScreenSpaceError 16 px (die Kachel verfeinert erst über 16 px Fehler). In der Kugel `nah` um das Auge
+// (der Spieler, sein Schatten, sein Boden) trägt jedes Ding ∞; außer dem Stumpf 0. `schirmVon` → der Stumpf (rundum, wenn der Blick
+// senkrecht steht: dann trägt jedes Ding ∞) · `imSchirm` → schneidet die Kugel den Stumpf · `schirmWert` → Pixel · `ankunftNerv` →
+// der Grund, wenn ein Ding das Bild hält, das der Schirm unter der Grenze trägt (null sonst).
+AnazhRealm.SCHIRM = Object.freeze({ ssePx: 16 });
+AnazhRealm._schirmVon = function (e, f, fovGrad, aspekt, hoehePx, nahM) {
+    const n = Math.hypot(f.x, f.y, f.z);
+    if (!(n > 0) || !(fovGrad > 0 && fovGrad < 180) || !(aspekt > 0) || !(hoehePx > 0))
+        throw new Error("_schirmVon: Vorwärts, Bildwinkel, Seitenverhältnis und Höhe in Pixeln müssen tragen");
+    const fx = f.x / n;
+    const fy = f.y / n;
+    const fz = f.z / n;
+    const rn = Math.hypot(fz, fx);
+    const tanV = Math.tan((fovGrad * Math.PI) / 360);
+    const tanH = tanV * aspekt;
+    const S = { ex: e.x, ey: e.y, ez: e.z, fx: fx, fy: fy, fz: fz, nah: nahM > 0 ? nahM : 0, rundum: !(rn > 1e-3) };
+    S.rx = -fz / (rn || 1);
+    S.rz = fx / (rn || 1);
+    S.ux = -S.rz * fy;
+    S.uy = S.rz * fx - S.rx * fz;
+    S.uz = S.rx * fy;
+    S.tanH = tanH;
+    S.tanV = tanV;
+    S.kH = Math.sqrt(1 + tanH * tanH);
+    S.kV = Math.sqrt(1 + tanV * tanV);
+    S.pxJeTan = hoehePx / (2 * tanV);
+    return S;
+};
+// die Tiefe des Dings im Stumpf (≥ −r), −∞ außer ihm, +∞ in der Kugel `nah`
+AnazhRealm._schirmTiefe = function (d, S) {
+    const r = d.r > 0 ? d.r : 0;
+    const dx = d.x - S.ex;
+    const dy = d.y - S.ey;
+    const dz = d.z - S.ez;
+    if (S.rundum || Math.hypot(dx, dy, dz) <= S.nah + r) return Infinity;
+    const zf = dx * S.fx + dy * S.fy + dz * S.fz;
+    if (zf < -r) return -Infinity;
+    if (Math.abs(dx * S.rx + dz * S.rz) - S.tanH * zf > r * S.kH) return -Infinity;
+    if (Math.abs(dx * S.ux + dy * S.uy + dz * S.uz) - S.tanV * zf > r * S.kV) return -Infinity;
+    return zf;
+};
+AnazhRealm._imSchirm = function (d, S) {
+    return AnazhRealm._schirmTiefe(d, S) > -Infinity;
+};
+AnazhRealm._schirmWert = function (d, S) {
+    const zf = AnazhRealm._schirmTiefe(d, S);
+    if (zf === Infinity) return Infinity;
+    if (zf === -Infinity) return 0;
+    const r = d.r > 0 ? d.r : 0;
+    return ((2 * r) / Math.max(zf, r, 1e-6)) * S.pxJeTan;
+};
+AnazhRealm._ankunftNerv = function (wert, ssePx) {
+    const g = Number.isFinite(ssePx) ? ssePx : AnazhRealm.SCHIRM.ssePx;
+    if (wert > 0 && wert >= g) return null;
+    return wert > 0
+        ? "trägt am Schirm " + Math.round(wert * 10) / 10 + " px unter der Fehler-Grenze " + g + " px"
+        : "liegt außer dem Schirm (Wert 0)";
+};
+// der Beweis (ankunft1, in der Seite: `lies` ruft ihn): leer = jedes Gesetz des Schirm-Werts hält; der provozierte Bruch muss den Nerv wecken
+AnazhRealm._schirmSelbsttest = function (G) {
+    const g = (G || AnazhRealm.SCHIRM).ssePx;
+    const bruch = [];
+    const S = AnazhRealm._schirmVon({ x: 0, y: 1.7, z: 0 }, { x: 0, y: 0, z: 1 }, 75, 16 / 9, 1080, 6);
+    const w = function (x, y, z, r) {
+        return AnazhRealm._schirmWert({ x: x, y: y, z: z, r: r }, S);
+    };
+    if (w(0, 1.7, 100, 12) !== (24 / 100) * (1080 / (2 * Math.tan((75 * Math.PI) / 360))))
+        bruch.push("schirmWert: 2r/Tiefe · Pixel je tan");
+    if (w(0, 1.7, -100, 12) !== 0) bruch.push("schirmWert: was hinter dem Auge liegt, trägt nicht 0");
+    if (w(0, 1.7, 3, 0) !== Infinity) bruch.push("schirmWert: die Kugel nah trägt nicht ∞");
+    // der Rand: in 100 m Tiefe reicht der Stumpf seitlich tan(H) · 100 m; ein Ding knapp außer ihm (Saum r · kH) fällt
+    const randX = S.tanH * 100;
+    if (!(w(randX + 0.9 * S.kH, 1.7, 100, 1) > 0)) bruch.push("schirmWert: ein Ding im Saum des Rands fällt");
+    if (w(randX + 1.1 * S.kH, 1.7, 100, 1) !== 0) bruch.push("schirmWert: ein Ding jenseits des Rands trägt");
+    // der Nick: blickt das Auge 60° hinab, liegt der Horizont in 500 m über dem Bild
+    const N = AnazhRealm._schirmVon(
+        { x: 0, y: 20, z: 0 },
+        { x: 0, y: -Math.sin(Math.PI / 3), z: Math.cos(Math.PI / 3) },
+        75,
+        16 / 9,
+        1080,
+        6
+    );
+    if (AnazhRealm._imSchirm({ x: 0, y: 20, z: 500, r: 1 }, N))
+        bruch.push("imSchirm: der Nick hebt den Horizont nicht aus dem Bild");
+    if (!AnazhRealm._imSchirm({ x: 0, y: 0, z: 12, r: 1 }, N))
+        bruch.push("imSchirm: der Boden vor dem Auge fehlt unter dem Nick");
+    if (!AnazhRealm._schirmVon({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 }, 75, 1, 1080, 6).rundum)
+        bruch.push("schirmVon: der senkrechte Blick ist nicht rundum");
+    // die Grenze: ein Baum mit 5 m Radius in 1000 m trägt < 16 px und hält nicht, in 100 m hält er
+    if (AnazhRealm._ankunftNerv(w(0, 1.7, 1000, 5), g) === null)
+        bruch.push("ankunftNerv: ein ferner Baum unter 16 px weckt den Nerv nicht");
+    if (AnazhRealm._ankunftNerv(w(0, 1.7, 100, 5), g) !== null)
+        bruch.push("ankunftNerv: ein naher Baum über 16 px weckt den Nerv");
+    if (AnazhRealm._ankunftNerv(0, g) === null)
+        bruch.push("ankunftNerv: ein Ding außer dem Schirm weckt den Nerv nicht");
+    return bruch;
+};
 AnazhRealm.RUNDBLICK_BILDER = 120;
 // Der Takt der Stufen-Wahl in der Ankunft (`_tickArchitectureLOD`, `_tickScatterLod`, vor dem Weltbild): Wechsel der Bauten,
 // Wechsel und Scan der Streu je Bild — die Wahl hält mit der Maske Schritt (sonst 5 · 4 · 160).

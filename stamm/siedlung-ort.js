@@ -4514,11 +4514,9 @@ class AnazhRealm_siedlung_ort {
             const z = origin.z + s.z;
             const d2 = (x - p.x) ** 2 + (z - p.z) ** 2;
             if (!pm || !Number.isFinite(d2)) return d2;
-            if (this._imErstenBlick(x + vx, z + vz, 0, true)) return d2;
+            if (this._imErstenBlick(x + vx, z + vz, 0)) return d2;
             const fp = this._grundrissVon(s);
-            return this._imErstenBlick(x + vx, z + vz, fp ? Math.hypot(fp.ex, fp.ez) : 0, true)
-                ? d2 + aus
-                : d2 + 2 * aus;
+            return this._imErstenBlick(x + vx, z + vz, fp ? Math.hypot(fp.ex, fp.ez) : 0) ? d2 + aus : d2 + 2 * aus;
         });
         const reihe = plan.slots.map((_s, i) => i).sort((a, b) => rang[a] - rang[b] || a - b);
         // DER ORT STEHT VOR SEINEM ZUG (ort-oben): der Zug eines Orts der Welt (ein Schlüssel; der Vorrat und der Akt tragen keinen)
