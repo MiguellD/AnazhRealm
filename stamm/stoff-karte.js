@@ -607,9 +607,12 @@ class AnazhRealm_stoff_karte {
                 "INFO"
             );
         }
+        // … und das Gedächtnis der Schichten (karte2, `STAMM_FAEDEN._kartenAtlas`): was unter einem anderen Gesetz liegt, backt neu — im
+        // Schirm unter dem Vorhang, bevor das erste Bild es zeigt (`_karteGesetzFolgt`)
+        const gesetz = this._karteGesetzFolgt(at);
         at._nervWach = true;
         this._karteNerv(at, "Faden der Zelle");
-        return n + netze;
+        return n + netze + gesetz;
     }
 
     // JEDE GEBACKENE KARTE BACKT NEU (das Wachsen des rgba8-Ziels, der Faden der Zelle): sie reiht sich EINMAL in die Schlange, ihre
@@ -1295,8 +1298,8 @@ class AnazhRealm_stoff_karte {
         if (!at || at.fmt !== "bc" || z._abzug || z._platte !== undefined || !this._foundry) return;
         const j = jahr || this._karteJahrDurchgang(z);
         z._platte = false;
-        // DER REST TRÄGT DAS GESETZ DES BAKES (karte2, `_karteGesetz`): der Stempel des Wirts liest die Quellen des Servers, nie das Buch,
-        // das die Seite getauscht hat — ein heißer Tausch des Bakes fragte und legte unter dem Rest des alten Gesetzes
+        // DER REST TRÄGT DAS GESETZ DES BAKES (karte2, `_karteGesetz`): der Stempel des Wirts trägt nur die Engine, nie das Buch, das die
+        // Seite getauscht hat — bis hier fragte und legte ein heißer Tausch des Bakes unter dem Rest des alten Gesetzes
         z._platteGesetz = this._karteGesetz();
         const frage = {
             type: "karte",
@@ -2312,6 +2315,11 @@ class AnazhRealm_stoff_karte {
         if (S && S.core === core && S.namen.every((n, i) => ding(n) === S.dinge[i])) return S.fassung;
         const H = AnazhRealm.gesetzHuelle(ding, AnazhRealm.KARTE_GESETZ_WURZELN);
         const fassung = AnazhRealm.gesetzFassung(H, (core && core.KARTEN_GESETZ) || null);
+        // DER NERV DER FASSUNG (karte3, `gesetzWechselTraegt`): ein neues Gesetz trägt eine neue FUNKTION — wechselt die Fassung, während
+        // nur Werte wechselten (ein Zähler, ein Zustand unter großem Namen), büke jede Karte je Wechsel des Werts neu (karte2, Akt 3839)
+        const riss =
+            S && S.core === core && AnazhRealm.gesetzWechselTraegt(S, { namen: H.namen, dinge: H.dinge, fassung });
+        if (riss) this._bruchMelden(`KARTEN-GESETZ OHNE FUNKTION: ${riss} · Täter: stamm/stoff-karte.js gesetzHuelle`);
         this._karteGesetzSatz = { core, namen: H.namen, dinge: H.dinge, fassung };
         return fassung;
     }
@@ -2326,7 +2334,10 @@ class AnazhRealm_stoff_karte {
         at.gesetz = F;
         const q = this._impostorBakeQueue || (this._impostorBakeQueue = []);
         const braucht = this._karteKahlBraucht() ? "kahl" : "voll";
-        let n = 0;
+        // die halbe Karte backte unter dem alten Gesetz — auch eine, die zum ersten Mal backt (sie legte sonst ihre Ringe unter dem
+        // alten Gesetz und stünde, bis das nächste wechselt: 4496 9.12., `fimp:tanne|1|ov` nach dem Tausch gegen die Linie)
+        if (at.offen && at.offen.gesetz !== F) at.offen = null;
+        let [n, imSchirm] = [0, 0];
         for (const z of at.zellen.values()) {
             if (!z.gebacken || z.gescheitert || z._abzug) continue;
             const L = z._liegt || {};
@@ -2336,16 +2347,18 @@ class AnazhRealm_stoff_karte {
             const ohneJahr = !!z._jahrArten && !z._jahrArten.length && L[braucht] === undefined;
             const s = ohneJahr && Object.keys(L).length ? Object.keys(L)[0] : braucht;
             [z._jahrSchicht, z._zweitOffen, z._platte, z._weltNeu, z._jahrDrift] = [s, false, undefined, true, false];
-            if (at.offen && at.offen.z === z) at.offen = null; // die halbe Karte backte unter dem alten Gesetz
             if (!q.includes(z.key)) q.push(z.key);
             n++;
+            if (z._imBlick === true) imSchirm++;
         }
         // die Zahl je Wechsel des Gesetzes (`at.gesetzWechsel`): wie viele backen neu, wie viele standen schon darunter
         const stehen = [...at.zellen.values()].filter((z) => z.gebacken).length - n;
         if (n)
             this.log(`KARTE FOLGT DEM GESETZ ${vor || "ohne"} → ${F}: ${n} Karten backen neu, ${stehen} stehen darunter (der Schlüssel der Schicht trägt das Gesetz)`, "INFO"); // prettier-ignore
         at.gesetzNeu = (at.gesetzNeu || 0) + n;
-        at.gesetzWechsel = { von: vor || null, zu: F, neu: n, stehen };
+        // `imSchirm`: wie viele davon im Schirm liegen — sie zeichnen ihre alte Schicht, bis ihr Neubau steht (`t0`: die Uhr des Wechsels;
+        // der Vorhang des Sprungs trägt sie noch nicht: auf der Radeon backte der Wechsel 41 Karten im Schirm in 20 s nicht, Akt 3834)
+        at.gesetzWechsel = { von: vor || null, zu: F, neu: n, stehen, imSchirm, t0: performance.now() };
         return n;
     }
     // DER SCHLÜSSEL DES PLANS DER ABLAGE (`_karteRechenPlan`, die Lage der Platte und die Puffer des Rechners): jede Eingabe, die er liest
@@ -2594,6 +2607,9 @@ AnazhRealm.KARTE_GESETZ_WURZELN = Object.freeze([
     "_karteSaumVon",
     "_karteJahr",
     "KARTE_RECHNER_WGSL",
+    // der Stoff, den die Bühne an der L1 zeichnet (studio-stoff, das Register `_foundryMats`): die Albedo und die Normale der Karte
+    // sind seine — ein Tausch des Stoffs ist ein Tausch des Bakes
+    "_foundryTreeMaterial",
 ]);
 // ein Glied der Klasse beim Namen: die Methode des Prototyps, sonst das Feld der Klasse (eine statische Funktion, ein Gesetz)
 AnazhRealm._klassenDing = (k) =>
@@ -2601,31 +2617,194 @@ AnazhRealm._klassenDing = (k) =>
 // DIE HÜLLE EINES GESETZES (rein, karte2; die Regel von `gestaltGleich`): jede Wurzel und jedes Glied, das sie beim Namen nennt
 // (`this.x`, `AnazhRealm.X`), weiter hinab nur durch ein Glied, das selbst GIESST (`BAUT`) — dazu jeder gelesene Wert, der ein Gesetz
 // ist: ein Text, eine Zahl, ein gefrorenes Objekt (`Object.freeze`, die Tafeln der Klasse); ein veränderlicher Zustand ist keins.
-// `ding(name)` → Funktion | Wert | undefined → { namen (sortiert), dinge (in derselben Reihe: ihre Identität ist der Schlüssel des Lesens) }
-AnazhRealm.gesetzHuelle = (ding, wurzeln) => {
-    const ruft = /\b(?:this|AnazhRealm|A)\.(\w+)\b/g;
+// NUR WAS DIE BYTES FORMT (karte3, Schlange A9): vier Regeln, aus dem Text des nennenden Glieds gelesen, nie aus einer Liste von Hand —
+// (1) ein RUF, DESSEN WERT NIEMAND NIMMT (ein Satz `this.x(…);`, auch hinter `if (…)`, `else`, `throw`), ist bei einem Gehilfen eine
+// Meldung, Buchung oder ein Zustand (`_karteNerv`, `_foundryLiefer`, `_karteJahrGelegt`, `_bruchMelden`) — nie ein Byte der Karte;
+// (2) was in ein LICHT-FACH des Stoffs fließt (`licht`, `KARTE_LICHT_FAECHER`: die Fächer, die three erst NACH `diffuseColor` liest), ist
+// nie ein Byte: die Bühne schreibt Albedo, Normale, Tiefe und Sonnen-Sicht — so fällt auch ein Stoff-Gießer, der nur Licht-Fächer
+// schreibt (`_leuchtStoff`: der Licht-Pool im Leuchten), seine Sätze am Stoff (`_naesseImStoff`) urteilen für sich;
+// (3) ein Wert, den nur die UHR liest (`const frist = this._bauFrist(…)` … `performance.now() >= frist`), ist die Frist des Takts;
+// (4) ein Wert, der ein FELD eines eigenen Objekts füllt, das die Hülle nie liest (`lichtKarte: A._lichtKarteNeu(T)`), formt nichts.
+// Bis karte3 trug die Hülle 209 Glieder in 23 Büchern, darunter die Frist, den Nerv, die Buchung und den Licht-Pool: ein Tausch des
+// Lichts (afbd1155, `_lichtKarteTerm`) hätte jede Karte neu gebacken. Band: Epic, World Partition Builder (2024, `-BuildHLODs`: es baut
+// nur, was die Rebuild-Policy per Hash veraltet nennt) — höchstens EIN Neubau je geänderter Eingabe, keiner ohne (Mokhov et al. 2018)
+// `ding(name)` → Funktion | Wert | undefined; `opt.licht` die Licht-Fächer → { namen (sortiert), dinge (in derselben Reihe: ihre
+// Identität ist der Schlüssel des Lesens), licht (die Licht-Gießer, deren Sätze gelesen sind) }
+AnazhRealm.gesetzHuelle = (ding, wurzeln, opt = {}) => {
+    const ruft = /\b(?:this|AnazhRealm|A)\.(\w+)\b(\s*\()?/g;
     const wurzel = new Set(wurzeln || []);
+    const licht = opt.licht || AnazhRealm.KARTE_LICHT_FAECHER || [];
     const gesetz = (d) =>
         typeof d === "function" ||
         typeof d === "string" ||
         typeof d === "number" ||
         typeof d === "boolean" ||
         (!!d && typeof d === "object" && Object.isFrozen(d));
-    const [von, offen] = [new Map(), [...wurzel]];
-    while (offen.length) {
-        const k = offen.pop();
-        if (von.has(k) || k === "prototype" || k === "VERSION") continue; // die Klasse selbst und die Zahl der Ausgabe sind kein Gesetz
-        const d = ding(k);
-        if (!gesetz(d)) continue;
-        von.set(k, d);
-        if (typeof d !== "function") continue;
-        const t = String(d);
-        if (!wurzel.has(k) && !AnazhRealm.BAUT.test(t)) continue; // ein Gehilfe: seine Rufe gießen nicht
-        for (const m of t.matchAll(ruft)) if (!von.has(m[1])) offen.push(m[1]);
+    const giesst = (d) => typeof d === "function" && AnazhRealm.BAUT.test(String(d));
+    const ohneKommentar = (t) => t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`\\])\/\/.*$/gm, "$1");
+    // die rechte Seite jeder Zuweisung an ein Licht-Fach, bis zum `;` der Tiefe 0 → [[von, bis]]
+    const lichtRx = licht.length ? new RegExp(`\\.(?:${licht.join("|")})\\s*=(?!=)`, "g") : null;
+    const lichtBereiche = (t) => {
+        const b = [];
+        for (const m of lichtRx ? t.matchAll(lichtRx) : []) {
+            let [i, d] = [m.index + m[0].length, 0];
+            for (; i < t.length; i++) {
+                const c = t[i];
+                if (c === "(" || c === "[" || c === "{") d++;
+                else if (c === ")" || c === "]" || c === "}") {
+                    if (--d < 0) break;
+                } else if (c === ";" && d === 0) break;
+            }
+            b.push([m.index, i]);
+        }
+        return b;
+    };
+    // (1) der Ruf bei `i` (seine Klammer öffnet bei `auf`) ist ein Satz, dessen Wert niemand nimmt
+    const verworfen = (t, i, auf) => {
+        let j = i - 1;
+        while (j >= 0 && /\s/.test(t[j])) j--;
+        let vorn = j < 0 || t[j] === ";" || t[j] === "{" || t[j] === "}" || /\b(?:else|throw)$/.test(t.slice(Math.max(0, j - 5), j + 1)); // prettier-ignore
+        if (!vorn && t[j] === ")") {
+            let [d, k] = [0, j];
+            for (; k >= 0; k--) if (t[k] === ")") d++; else if (t[k] === "(" && --d === 0) break; // prettier-ignore
+            vorn = /\b(?:if|while|for)\s*$/.test(t.slice(Math.max(0, k - 8), k));
+        }
+        if (!vorn) return false;
+        let [k, d] = [auf, 0];
+        for (; k < t.length; k++) if (t[k] === "(") d++; else if (t[k] === ")" && --d === 0) break; // prettier-ignore
+        for (k++; k < t.length && (t[k] === " " || t[k] === "\t"); k++);
+        return k >= t.length || t[k] === ";" || t[k] === "\n" || t[k] === "}";
+    };
+    // (3) der Ruf steht in `const v = …` und `v` liest nur die Uhr
+    const nurUhr = (t, i) => {
+        const m = /(?:^|[\n;{])\s*(?:const|let)\s+(\w+)\s*=[^;\n]*$/.exec(
+            t.slice(Math.max(0, t.lastIndexOf("\n", i)), i)
+        );
+        if (!m) return false;
+        const v = m[1];
+        const rest = t.slice(i);
+        const nutz = [...rest.matchAll(new RegExp(`(?<![\\w$.])${v}(?![\\w$])`, "g"))];
+        const uhr = new RegExp(`(?:performance|Date)\\.now\\(\\)\\s*[<>]=?\\s*${v}(?![\\w$])|(?<![\\w$.])${v}\\s*[<>]=?\\s*(?:performance|Date)\\.now\\(\\)`); // prettier-ignore
+        return (
+            nutz.length > 0 &&
+            nutz.every((u) => uhr.test(rest.slice(Math.max(0, u.index - 40), u.index + v.length + 40)))
+        );
+    };
+    // (2) ein Licht-Gießer: er schreibt Fächer des Stoffs, nur Licht-Fächer, und gibt nichts als seinen Stoff zurück
+    const ohneInnere = (t) => {
+        const kopf = t.indexOf("{");
+        let [aus, i] = [t.slice(0, kopf + 1), kopf + 1];
+        const innen = /(?:\bfunction\b[^{]*|=>\s*)\{/g;
+        innen.lastIndex = i;
+        for (let m; (m = innen.exec(t));) {
+            aus += t.slice(i, m.index);
+            let [k, d] = [m.index + m[0].length, 1];
+            for (; k < t.length && d; k++) d += t[k] === "{" ? 1 : t[k] === "}" ? -1 : 0;
+            i = innen.lastIndex = k;
+        }
+        return aus + t.slice(i);
+    };
+    const lichtGiesser = (t) => {
+        const fach = [...t.matchAll(/\.(\w+Node|setupLightingModel)\s*=(?!=)|\bdiffuseColor\b/g)].map((m) => m[1] || "diffuseColor"); // prettier-ignore
+        if (!fach.length || fach.some((f) => !licht.includes(f))) return false;
+        let rest = t;
+        for (const [a, e] of lichtBereiche(t).reverse()) rest = rest.slice(0, a) + rest.slice(e);
+        rest = ohneInnere(rest);
+        const stoff = (/^[^(]*\(\s*(\w+)/.exec(rest) || [])[1];
+        return [...rest.matchAll(/\breturn\b\s*([^;}\n]*)/g)].every((m) => !m[1].trim() || m[1].trim() === stoff);
+    };
+    const [von, offen, lichtG] = [new Map(), [...wurzel], new Set()];
+    const lies = (t, nurSaetze) => {
+        const bereiche = lichtBereiche(t);
+        for (const m of t.matchAll(ruft)) {
+            const n = m[1];
+            if (von.has(n) || bereiche.some(([a, e]) => m.index > a && m.index < e)) continue;
+            const d = ding(n);
+            const satz = !!m[2] && verworfen(t, m.index, m.index + m[0].length - 1);
+            if (nurSaetze && !satz) continue; // im Licht-Gießer gießen nur seine Sätze am Stoff
+            if (satz && !giesst(d)) continue; // (1)
+            if (m[2] && !giesst(d) && nurUhr(t, m.index)) continue; // (3)
+            if (satz && lichtGiesser(ohneKommentar(String(d)))) {
+                if (!lichtG.has(n)) lichtG.add(n) && lies(ohneKommentar(String(d)), true); // (2)
+                continue;
+            }
+            // (4) der Wert füllt ein FELD eines eigenen Objekts (`lichtKarte: A._lichtKarteNeu(T)` in `x = { … }`, `return { … }`): er zählt
+            // erst, wenn die Hülle das Feld liest — ein Objekt, das ein Ruf nimmt (die Optionen eines three-Baus), liest der Ruf
+            const zeile = t.slice(t.lastIndexOf("\n", m.index) + 1, m.index);
+            const f = (/^\s*(\w+)\s*:\s*[^,;{}?]*$/.exec(zeile) || [])[1];
+            let [k, tief] = [m.index - 1, 0];
+            for (; f && k >= 0; k--) if (t[k] === "}") tief++; else if (t[k] === "{" && --tief < 0) break; // prettier-ignore
+            const vor = f && k > 0 ? t.slice(Math.max(0, k - 8), k).trimEnd() : "";
+            if (f && /(?:[^=!<>]=|\breturn|\|\||\?\?|:)$/.test(vor)) feld.push([n, f]);
+            else offen.push(n);
+        }
+    };
+    const [feld, texte] = [[], []];
+    const schreite = () => {
+        while (offen.length) {
+            const k = offen.pop();
+            if (von.has(k) || k === "prototype" || k === "VERSION") continue; // die Klasse selbst und die Zahl der Ausgabe sind kein Gesetz
+            const d = ding(k);
+            // ein Wert ohne Funktion ist ein Gesetz nur beim GROSSEN Namen (`AnazhRealm.KARTE_JAHR`): ein Zähler der Klasse (`__bewegungBild`,
+            // je Bild +1) wechselte sonst die Fassung je Bild, und jede Karte büke je Bild neu (4496 9.12., Akt 3839: 51 Karten, F je Lesung neu)
+            if (!gesetz(d) || (typeof d !== "function" && !/^[A-Z][A-Z0-9_]*$/.test(k))) continue;
+            von.set(k, d);
+            if (typeof d !== "function") continue;
+            if (!wurzel.has(k) && !giesst(d)) continue; // ein Gehilfe: seine Rufe gießen nicht
+            const t = ohneKommentar(String(d));
+            let ohneLicht = t;
+            for (const [a, e] of lichtBereiche(t).reverse()) ohneLicht = ohneLicht.slice(0, a) + ohneLicht.slice(e);
+            texte.push(ohneLicht);
+            lies(t, false);
+        }
+    };
+    // (4) bis zum Fixpunkt: ein Feld ist gelesen, wenn die Hülle seinen Namen öfter nennt, als sie es füllt
+    for (let mehr = true; mehr;) {
+        schreite();
+        const alle = texte.join("\n");
+        const zahl = (rx) => (alle.match(rx) || []).length;
+        const warten = feld.splice(0);
+        mehr = false;
+        for (const [n, f] of warten)
+            if (von.has(n)) continue;
+            else if (
+                zahl(new RegExp(`(?<![\\w$])${f}(?![\\w$])`, "g")) >
+                zahl(new RegExp(`(?<![\\w$.])${f}\\s*:(?!:)|\\.${f}\\s*=(?!=)`, "g"))
+            )
+                mehr = offen.push(n) > 0; // prettier-ignore
+            else feld.push([n, f]);
     }
     const namen = [...von.keys()].sort();
-    return { namen, dinge: namen.map((n) => von.get(n)) };
+    return { namen, dinge: namen.map((n) => von.get(n)), licht: [...lichtG].sort() };
 };
+// DER NERV DES WECHSELS (rein, karte3): `vor`, `jetzt` je { namen, dinge, fassung } — eine neue Fassung ist nur ein neues Gesetz, wenn
+// mindestens EINE Funktion der Hülle eine andere ist (ein Tausch) oder die Hülle andere Glieder trägt; wechselten nur Werte, ist ein
+// Zustand im Gesetz (Satz 8: ein Gesetz ist Code, nie Zustand — Schwelle 0) → null | der Riss als Text (vorher → jetzt, die Werte)
+AnazhRealm.gesetzWechselTraegt = (vor, jetzt) => {
+    if (!vor || !jetzt || vor.fassung === jetzt.fassung) return null;
+    if (vor.namen.join() !== jetzt.namen.join()) return null; // die Hülle trägt andere Glieder: ein neues Gesetz
+    const anders = jetzt.namen.filter((n, i) => vor.dinge[i] !== jetzt.dinge[i]);
+    if (anders.some((n) => typeof jetzt.dinge[jetzt.namen.indexOf(n)] === "function")) return null;
+    return `Fassung ${vor.fassung} → ${jetzt.fassung}, gewechselt ${anders.length ? "nur die Werte " + anders.join(", ") : "kein Glied"}`; // prettier-ignore
+};
+// DIE LICHT-FÄCHER DES STOFFS (karte3): was three r184 erst in `setupLighting`/`setupOutput` liest — nach `setupDiffuseColor` (colorNode,
+// opacityNode, alphaTestNode, maskNode), `setupNormal` (normalNode) und der Lage (positionNode); die Bühne der Karte schreibt nur
+// `diffuseColor`, `normalView`, die Tiefe und die Sonnen-Sicht (`_karteBuehne`, `B.mrt`), keines dieser Fächer formt ein Byte
+// (vendor/three.webgpu.min.js, NodeMaterial.setupLighting: backdropNode, backdropAlphaNode, emissiveNode, lightsNode, envNode, aoNode)
+AnazhRealm.KARTE_LICHT_FAECHER = Object.freeze([
+    "emissiveNode",
+    "lightsNode",
+    "envNode",
+    "aoNode",
+    "backdropNode",
+    "backdropAlphaNode",
+    "setupLightingModel",
+    "receivedShadowNode",
+    "receivedShadowPositionNode",
+    "castShadowNode",
+    "castShadowPositionNode",
+    "shadowPositionNode",
+]);
 // DIE FASSUNG EINER HÜLLE (rein): der Inhalts-Hash je Glied — Code ohne Kommentar (`_codeKern`: ein Kommentar ändert kein Gesetz), Text,
 // Wert — samt dem Gesetz des Kerns (`kern`, KARTEN_GESETZ). Gleiche Hülle, gleiche Fassung: der kalte Boot rechnet dieselbe wie der Tausch.
 // Band: Mokhov, Mitchell & Peyton Jones 2018 (Build Systems à la Carte, ICFP, PACMPL 2 Art. 79) — minimal heißt höchstens EIN Neubau je
@@ -2716,10 +2895,79 @@ AnazhRealm._karteGedaechtnisSelbsttest = function () {
         "KARTE_RECHNER_WGSL",
         "KARTE_SONNEN_SICHT",
         "_karteSaumVon",
+        "_baumWindStoff",
+        "_laubStoffNormale",
+        "_naesseImStoff",
     ])
         if (!H.namen.includes(w)) f.push(`gesetzHuelle: ${w} fehlt der Hülle (${H.namen.length} Glieder)`);
+    // … und nur sie (karte3): die Frist, der Nerv, die Buchung, der Zustand der Schicht und der Licht-Pool formen kein Byte
+    for (const w of [
+        "_bauFrist",
+        "_foundryLiefer",
+        "_karteNerv",
+        "_karteJahrGelegt",
+        "_bruchMelden",
+        "_lichtKarteTerm",
+        "_leuchtStoff",
+    ])
+        // prettier-ignore
+        if (H.namen.includes(w)) f.push(`gesetzHuelle: ${w} steht in der Hülle — ein Tausch, der nur ihn ändert, büke jede Karte neu`);
+    // die vier Regeln an der kleinen Klasse, je mit Mutant: (1) der verworfene Ruf, (2) das Licht-Fach, (3) die Frist an der Uhr, (4) das Feld
+    const RG = {
+        w: function (mat) { this._melde(1); const frist = this._frist(); if (performance.now() >= frist) return null; this._licht(mat); mat.colorNode = this._farbe(); mat.positionNode = this._beutel().lebt; return this._wert(2) + AnazhRealm.X; }, // prettier-ignore
+        _melde: function () { return 1; }, // prettier-ignore
+        _frist: function () { return 9; }, // prettier-ignore
+        _wert: function () { return 2; }, // prettier-ignore
+        _farbe: function () { return THREE.TSL.vec3(1); }, // prettier-ignore
+        _licht: function (mat) { const T = THREE.TSL; mat.emissiveNode = this._pool(T); this._nass(mat); return mat; }, // prettier-ignore
+        _pool: function () { return THREE.TSL.vec3(0); }, // prettier-ignore
+        _nass: function (mat) { mat.colorNode = THREE.TSL.vec3(0.5); }, // prettier-ignore
+        // (4) das Feld: der Beutel füllt zwei Felder, die Wurzel liest eines
+        _beutel: function () {
+            const T = THREE.TSL;
+            return {
+                tot: this._totFeld(T),
+                lebt: this._lebtFeld(T),
+            };
+        },
+        _totFeld: function () { return THREE.TSL.vec3(2); }, // prettier-ignore
+        _lebtFeld: function () { return THREE.TSL.vec3(3); }, // prettier-ignore
+        X: 3,
+    };
+    const huelleVon = (mut) => {
+        const Q = Object.assign({}, RG, mut);
+        return AnazhRealm.gesetzHuelle((k) => Q[k], ["w"], { licht: AnazhRealm.KARTE_LICHT_FAECHER }).namen.join();
+    };
+    const HR = huelleVon({});
+    const SOLL = "X,_beutel,_farbe,_lebtFeld,_nass,_wert,w";
+    if (HR !== SOLL) f.push(`gesetzHuelle: die vier Regeln tragen ${HR}, Soll ${SOLL}`);
+    const mut = (was, teil, soll) => {
+        if (!huelleVon(teil).split(",").includes(soll))
+            f.push(`gesetzHuelle: der Mutant ${was} fällt nicht (${soll} fehlt)`);
+    };
+    mut("(1) der Wert der Meldung wird genommen", { w: function () { const a = this._melde(1); return a; } }, "_melde"); // prettier-ignore
+    mut("(3) die Frist liest das Maß", { w: function (mat) { const frist = this._frist(); mat.viewport.set(frist); return mat; } }, "_frist"); // prettier-ignore
+    mut("(4) die Wurzel liest das tote Feld", { w: function (mat) { mat.positionNode = this._beutel().tot; return mat; } }, "_totFeld"); // prettier-ignore
+    mut("(2) der Pool fließt in die Farbe", { _licht: function (mat) { const T = THREE.TSL; mat.colorNode = this._pool(T); return mat; } }, "_pool"); // prettier-ignore
+    // der Nerv des Wechsels: nur ein Wert wechselte → Riss; eine Funktion wechselte → still
+    const GW = AnazhRealm.gesetzWechselTraegt;
+    const fn = () => 1;
+    if (!GW({ namen: ["a", "Z"], dinge: [fn, 1], fassung: "f1" }, { namen: ["a", "Z"], dinge: [fn, 2], fassung: "f2" }))
+        f.push("NERV gesetzWechselTraegt: ein Wert allein wechselt das Gesetz — er schweigt");
+    if (
+        GW(
+            { namen: ["a", "Z"], dinge: [fn, 1], fassung: "f1" },
+            { namen: ["a", "Z"], dinge: [() => 2, 1], fassung: "f2" }
+        )
+    )
+        f.push("NERV gesetzWechselTraegt: eine neue Funktion wechselt das Gesetz — er feuert");
     if (H.namen.includes("VERSION"))
         f.push("gesetzHuelle: die Zahl der Ausgabe steht im Gesetz — jede Ausgabe büke jede Karte neu");
+    // der Zähler: ein kleiner Name mit Zahl ist Zustand, kein Gesetz — der Mutant liest ihn, die Hülle trägt ihn nicht
+    const Z = { w: function () { return AnazhRealm.__zaehler + AnazhRealm.ZAHL_X; }, __zaehler: 7, ZAHL_X: 2 }; // prettier-ignore
+    const HZ = AnazhRealm.gesetzHuelle((k) => Z[k], ["w"]);
+    if (HZ.namen.includes("__zaehler") || !HZ.namen.includes("ZAHL_X"))
+        f.push(`gesetzHuelle: ein Zähler der Klasse steht im Gesetz oder ein Gesetz fehlt (${HZ.namen.join(", ")})`);
     for (const w of AnazhRealm.KARTE_GESETZ_WURZELN) {
         const t = ding(w);
         if (typeof t !== "function") continue;
