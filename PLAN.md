@@ -49,6 +49,7 @@ Gilt ab 8.12. 20:15 (Radeon, Meister). Die Werkstatt zeigt sie unter der Macher-
 - B5 · hand · Greifen mit IK, die Hand trifft · Ort stamm/bau-teile.js · Sprosse erleben.spieler.hand S1 · Gerät beide
 - B5a · hand · der Griff aus der Ruhe wirkt im ersten Bild: zerlegt aus B5 (dab8381d Stufe, p95 116 → 83 ms; B5 ruht nach zwei Läufen) · Gesetz: Drehung und Lage der Hand haben je ihren Takt — die Wahl des Griffs nach dem kleinsten Drehweg (Rosenbaum 1990), die Dauer aus Isochronie und Fitts statt einer Spitzen-Geschwindigkeit je Strecke · Stand platz2 9.12. 15:1x an der Radeon (Markt, Griff aus der Ruhe): Drehung 150° → 62°, Dauer 1,05 → 0,685 s, im ersten Bild 4/16 → 19/24, p95 166 → 92 ms bei Bild-p95 77 ms; im Kern bei 23 ms je Bild p95 68 → 45 ms · Soll: Eingabe → erstes Bild mit Wirkung p95 ≤ 50 ms bei 23 ms je Bild, Wirkung im ersten Bild ≥ 90 %, an der Radeon p95 ≤ Bild-p95 + ein Bild · Ort stamm/koerper-bewegung.js · Sprosse erleben.spieler.hand S1 · Gerät beide
 - B6 · licht · Nachtfarbe violett, Dämmerung im Bild, Blende 0,13 EV nach Uhrsprung, Reise ΔBild 2,46 · Ort stamm/welt-licht.js · Sprosse planet.kosmos.himmelsmechanik S1 · Gerät radeon
+- B6a · licht · ROT ZUERST: die Blende springt in der Dämmerung ohne die Uhr — Banner der Folge an :4496 seit 9.12. 13:0x am Kopf cf7d20bf150a (Nerv belichtungStetig in welt-licht: Uhr 19,587 → 19,588 h, k 79,33 → 2781 = 5,1 EV in einem Schritt) · Gesetz: die Blende ist eine stetige Funktion der Leuchtdichte des Auges (belichtungVon(La), a4ed483289b9), nach einem Sprung der Uhr steht sie im ersten Bild wie kalt geladen und springt sonst nie · Soll: Sprung je Uhrschritt über die ganze Bahn ≤ 0,02 EV an beiden Türen, Nerv belichtungStetig still über einen ganzen Tag der Welt-Uhr, Banner 1 → 0 · Ort stamm/welt-licht.js · Sprosse planet.kosmos.himmelsmechanik S1 · Gerät beide
 - B7 · fahrzeug · Rad am Boden, Wagen ohne Durchdringen und Stillstand · Ort stamm/koerper-fahrt.js · Sprosse mensch.fahrzeug.lenker S1 · Gerät omen
 - B8 · leistung · jedes Buch hält scheibe(Änderung) — die Scheiben des Bilds (BILD_SCHEIBE · GPU_SCHEIBE) als EINE Funktion von Schirm und Änderung, der Nerv urteilt jedes Bild passiv, keine p95-Reihe (Schöpfer 9.12.) · Ort stamm/dirigent-regler.js · halb a02b8fd3 + 3be45d42 (scheibe1): buchScheibeVon(buch, Änderung) statt fester Scheiben, Nerv urteilt jede Sekunde, 17 Täter beim Namen (bild-kosten 17 ms über 0,1), BUCH_RUHE-Zwilling gefallen, kette D9 misst je Buch · Gerät beide
 - B9 · bau · Baumodus in der Werkstatt, mit der KI erschaffen (LLM-Lauf) · Ort stamm/werkstatt-bauen.js · Sprosse mensch.bau.bauen S1 · Gerät radeon
@@ -57,6 +58,23 @@ Gilt ab 8.12. 20:15 (Radeon, Meister). Die Werkstatt zeigt sie unter der Macher-
 
 - B11 · vegetation · Baum hängt halbtransparent im LOD-Übergang (Bild OMEN 20:23 rechts), das Dither-Crossfade endet nicht · Ort stamm/vegetation-baum.js · — · Gerät beide
 Nach B10, ohne Zeile, bis ein Platz frei wird: Kleidung folgt dem Leib nicht · Schatten · Sonne der pose2 47° statt ≤ 20° · Dachneigung als gehaltener Wert · Schulterkappe · Kitz · Rost-Gesetz (hält patina7) · Sprache · freie Kamera · Gänge der Fahrzeuge.
+
+## STAND · 9.12. 15:40 (Radeon, Meister) — zehn Plätze, acht an der Welt und zwei am Apparat; der Stoß `wort --warte` ist der eine Hörkanal (A15, 721fca57), das Hilfs-Ohr ist gefallen
+- **Radeon Plätze** (Name · Baum · Zeile der SCHLANGE; nach der Rente startet derselbe Platz frisch, Prompt `git show origin/koordination:PLATZ-KREIS.md`):
+  - platz1 · AnazhRealm-platz1 · B11 Baum im LOD-Übergang, davor sein Rot 66d7bb558b (vegetation-baum 31 ms)
+  - platz2 · AnazhRealm-platz2 · B5a Griff aus der Ruhe (B5 ruht nach zwei Läufen)
+  - platz3 · AnazhRealm-platz3 · A12 zweite Hälfte: Schnee weicht unter Dach und Haus
+  - platz4 · AnazhRealm-groesse · A16 Körper-Tausch backt nicht alle Bewohner (OMEN-Folge steht seit dab8381d)
+  - platz5 · AnazhRealm-teile · A5a zweiter Lauf: Zug ohne Rufer lädt nicht kalt
+  - platz6 · AnazhRealm-giesserei2 · B10a Teilen kommt an der zweiten Seite an
+  - platz7 · AnazhRealm-buendel · B4 schloss GRÜN (Gang der Tiere); der Platz zieht danach B6a (Rot zuerst)
+  - platz8 · AnazhRealm-brand · B2 Gänger gehen nicht durch Spieler und Bänke (Mensch und Tier, EIN Gesetz)
+  - karte4 · AnazhRealm-giesserei1 · B3a zweiter Lauf: 8 ms CPU über 33 ms (Stufe 4a26694e: GPU p95 59,3 → 33,5 ms)
+  - ankunft2 · AnazhRealm-falte · B1b erstes Bild nach dem Sprung ≤ 3 s
+- **Radeon ruht:** B9 Giebel-Faden nach drei Läufen (f1bd99ab60; Reste: giebelTon als Funktion von Saat und Seite, der Welt-March trägt einen Ton je Teil, FUND eb5e28fc3a) — der echte Baumodus B9 kommt nach B10a an dieselbe Datei · A13 und A15 Rest am Apparat.
+- **Radeon Erwachen:** jede Sitzung zieht beim Start `werkbank.cjs brief koordinator` (SessionStart), die Wand `.claude/hooks/kein-umweg.cjs` verweigert vor dem Ruf Mess-Reihe, Warte-Schleife, Neu-Laden einer lebenden Welt, kopflosen Browser, git stash; der Stoß: `WERKBANK_AUTOR=koordinator node scripts/werkbank.cjs wort --warte` im Hintergrund, nach jedem Ende derselbe Ruf.
+- **Radeon offen ohne Halter:** ein Macher in Rente lässt seine fremd lebenden Dateien an den Türen stehen (OMEN lud 15:05 über die Treppe 1; als Pflicht bei platz5) · eine ruhende Zeile bekommt ihre zerlegte Folgezeile nur von Hand (B5 → B5a) · die Betreff-Wand „ohne Studio“ verweigert erst am Ende von lande · das Haushalt-Blatt rechnet mit festem Deckel 4 · die meisten Köpfe landen ohne Sprosse.
+- **Karte 2:** 211 von 1 718.
 
 ## STAND · 9.12. 14:25 (Radeon, Meister) — das Erwachen und die Wand kein-umweg hängen am Start jeder Sitzung; zehn Plätze, sechs nehmen ihr Bild an der OMEN-Welt ab
 - **Radeon Plätze** (Name · Baum · Zeile der SCHLANGE; nach der Rente startet derselbe Platz frisch, Prompt `git show origin/koordination:PLATZ-KREIS.md`):
