@@ -3609,11 +3609,23 @@
         out.y = H;
         out.z = -s * Q + c * L;
         out.gier = gier + 0.12 * Math.sin(zt + psi);
-        // Schlag und Gleiten: der Ausschlag blendet stetig zwischen dem Schlag des Leibs und der leicht gehobenen Gleit-Lage
-        var g = Math.sin(TAU * S.gleitHz * t + psi);
+        schwarmSchlag(i, t, V, out);
+        return out;
+    }
+    // DER SCHLAG DES GLIEDS i zur Uhr t (die EINE Pose, `schwarmGlied` und der Zeuge des Bilds `schlagZeuge` lesen sie): Schlag und
+    // Gleiten — der Ausschlag blendet stetig zwischen dem Schlag des Leibs und der leicht gehobenen Gleit-Lage. Schreibt out {schlag
+    // (rad um die Schulter), schlagPhase (rad, ungefaltet: 2π · schlagHz · t + Wurf des Glieds — ihr Lauf IST der Takt),
+    // schlagAnteil (0 gleitet … 1 schlägt voll)}.
+    function schwarmSchlag(i, t, V, out) {
+        var TAU = 6.283185307179586,
+            psi = TAU * ((i * 0.6180339887498949) % 1);
+        var g = Math.sin(TAU * V.schwarm.gleitHz * t + psi);
         var a = g > 0.6 ? 0 : g < 0.2 ? 1 : (0.6 - g) / 0.4;
         var L0 = V.leib;
-        out.schlag = 0.15 + a * (L0.schlagRad * Math.sin(TAU * L0.schlagHz * t + 97 * psi) - 0.15);
+        var ph = TAU * L0.schlagHz * t + 97 * psi;
+        out.schlag = 0.15 + a * (L0.schlagRad * Math.sin(ph) - 0.15);
+        out.schlagPhase = ph;
+        out.schlagAnteil = a;
         return out;
     }
     // DER WUNSCH DES GLIEDS i im Verband (VOGEL_GESETZ.schwarm.verband) zur Zeit t: der Kurs gier des Zentrums im Tempo tempoMs,
@@ -4393,6 +4405,100 @@
         };
         if (stImBand(Wf.st).bruch || stImBand(Wv.st).bruch || !imBand(Wf.st) || !imBand(Wv.st) || !doppelt.bruch || stImBand(null).bruch)
             throw new Error("tetrapoda stImBand: der Nerv des Schlags — Forelle St " + Wf.st + ", Star St " + Wv.st + " (Soll " + ST_BAND.join("–") + ", still), doppelter Takt St " + doppelt.st + " (Soll außer " + ST_NERV.join("–") + ")"); // prettier-ignore
+    })();
+    // DER ZEUGE DES SCHLAGS IM BILD (platz7 9.12., leben.tiere.bewegung#2 „St = f·A/U aus dem Ausgabe-Bild“): EIN Leser für die Welt
+    // (stamm `_tierStrouhalFlug`) und das Studio tetrapoda (`stRampe`). Der Takt ist eine EINGABE des Gesetzes: f ist der Lauf der
+    // Phase seiner Funktion auf der Welt-Uhr (soll.schlagPhase, `schwarmSchlag`) — nie aus Bildern zurückgelesen, darum an jeder
+    // Bildzeit gleich (bis 9.12. zählte der Stamm Nulldurchgänge und warf jedes Fenster weg, sobald ein Bild länger war als ein Viertel
+    // des Takts, 1/(4 · 12,38 Hz) = 20,2 ms — die OMEN zeichnet 21–36 ms, die Radeon 45–48 ms, über Shannons 1/(2f) = 40,4 ms: dort
+    // stand nie ein St aus dem Bild). Vom gezeichneten Leib nimmt der Zeuge, was das Bild trägt: den AUSSCHLAG des Felds der GPU (gez,
+    // rad um die Schulter) als Lock-in gegen die Phase, R = Σ gez·sin φ / Σ sin²φ über die Bilder im vollen Schlag (der Fit ist von
+    // der Bildzeit frei, solange die Bilder die Phase streuen), und die FAHRT U: die Sehne seines Orts (x, y, zz) vom Anfang bis zum
+    // Ende des Fensters durch die Zeit — das Zittern und Atmen des Glieds um seinen Platz in der Formation trägt nicht vorwärts (mit
+    // der Bogenlänge las die OMEN am 9.12. St 0,176 statt 0,209: U 15,4 statt 13 m/s).
+    // DER NERV (Konsum, TIER-SCHLAG IM BILD): je Bild steht die gezeichnete Pose gleich der Pose des Gesetzes zur Uhr des Bilds,
+    // |gez − soll.schlag| ≤ poseTolRad (ein Tausendstel Radiant: die Spitze des 13-cm-Flügels um 0,13 mm, unter jedem Pixel; das Feld
+    // trägt Float32, 1e-7) — z.fehler ist der größte Phasenfehler des Fensters, z.jetzt der des Bilds. Nach einem Sprung der Uhr
+    // (Lücke über lueckeS) beginnt das Fenster neu, die Pose des ersten Bilds prüft er sofort. Nach fensterS schließt das Fenster:
+    // z.fertig = { f (Hz), R (rad), U (m/s), n (Bilder im Schlag), fehler (rad) }, sonst null.
+    var SCHLAG_ZEUGE = Object.freeze({ fensterS: 2, lueckeS: 0.25, poseTolRad: 1e-3, bilderMin: 8 });
+    function schlagZeuge(z, uhr, gez, soll, x, y, zz) {
+        if (!z || !(uhr - z.uhr >= 0 && uhr - z.uhr <= SCHLAG_ZEUGE.lueckeS))
+            z = { uhr0: uhr, ph0: soll.schlagPhase, o: [x, y, zz], uhr: uhr, ss: 0, s2: 0, n: 0, fehler: 0, jetzt: 0, fertig: null }; // prettier-ignore
+        else if (uhr === z.uhr) return z;
+        z.fertig = null;
+        z.jetzt = Math.abs(gez - soll.schlag);
+        if (!(z.jetzt <= z.fehler)) z.fehler = z.jetzt;
+        if (soll.schlagAnteil >= 1) {
+            var sn = Math.sin(soll.schlagPhase);
+            z.ss += gez * sn;
+            z.s2 += sn * sn;
+            z.n++;
+        }
+        z.uhr = uhr;
+        var dt = uhr - z.uhr0;
+        if (dt < SCHLAG_ZEUGE.fensterS) return z;
+        if (z.n >= SCHLAG_ZEUGE.bilderMin && z.s2 > 0)
+            z.fertig = { f: (soll.schlagPhase - z.ph0) / (6.283185307179586 * dt), R: z.ss / z.s2, U: Math.hypot(x - z.o[0], y - z.o[1], zz - z.o[2]) / dt, n: z.n, fehler: z.fehler }; // prettier-ignore
+        z.uhr0 = uhr;
+        z.ph0 = soll.schlagPhase;
+        z.o[0] = x;
+        z.o[1] = y;
+        z.o[2] = zz;
+        z.ss = z.s2 = z.n = z.fehler = 0;
+        return z;
+    }
+    // St aus dem Lesen des Zeugen: der Ausschlag Spitze–Spitze aus dem gezeichneten R (2 · Länge · sin R, wie `vogelSchlag`)
+    function schlagZeugeSt(V, fertig) {
+        return strouhal(fertig.f, 2 * V.leib.fluegel.groesse[0] * Math.sin(Math.abs(fertig.R)), fertig.U);
+    }
+    // DIE PROBE DES ZEUGEN (rein): das erste Glied eines ziehenden Schwarms im Tempo des Schwarms, abgetastet je dtS ± jitter
+    // (Welt-Uhr ab 100 s, 20 s), das Feld der GPU gezeichnet zur Uhr t + versatzS (der Phasenfehler), der Leib im Tempo × uMal;
+    // sprungS > 0 springt die Uhr nach 10 s um so viel. Zurück { st: [St je Fenster], fehler: größter Phasenfehler (rad) }.
+    function schlagZeugeProbe(dtS, jitter, versatzS, uMal, sprungS) {
+        var V = VOGEL_GESETZ,
+            U = V.schwarm.tempoMs,
+            soll = {},
+            bild = {},
+            z = null,
+            t = 100,
+            k = 0,
+            aus = { st: [], fehler: 0 };
+        while (t < 120) {
+            var tw = sprungS > 0 && t >= 110 ? t + sprungS : t;
+            schwarmSchlag(0, tw, V, soll);
+            schwarmSchlag(0, tw + versatzS, V, bild);
+            z = schlagZeuge(z, tw, bild.schlag, soll, U * uMal * tw, 0, 0);
+            if (z.jetzt > aus.fehler) aus.fehler = z.jetzt;
+            if (z.fertig) aus.st.push(schlagZeugeSt(V, z.fertig));
+            k++;
+            t += dtS + jitter * Math.sin(k * 2.399963);
+        }
+        return aus;
+    }
+    // DER SELBSTTEST DES ZEUGEN (beim Laden, jeder Leser): an 16,7 · 21 ± 3 (OMEN) · 48 (Radeon) · 90 ms je Bild liegt St aus dem
+    // Bild binnen 1 % am Gesetz (`vogelSchlag`), der Nerv still; nach einem Sprung der Uhr um eine Stunde ebenso (die Pose des
+    // ersten Bilds steht). Provoziert: das Feld 10 ms hinter der Uhr gezeichnet → der Nerv feuert (Phasenfehler über poseTolRad);
+    // der Leib zieht im Bild mit 0,4 des Tempos (der Weg trägt nicht, was der Schlag treibt) → St außer ST_NERV, `stImBand` feuert.
+    (function () {
+        var V = VOGEL_GESETZ,
+            soll = vogelSchlag(V, V.schwarm.tempoMs).st,
+            rot = [];
+        [[1 / 60, 0], [0.021, 0.003], [0.048, 0.004], [0.09, 0]].forEach(function (b) {
+            var p = schlagZeugeProbe(b[0], b[1], 0, 1, 0),
+                q = schlagZeugeProbe(b[0], b[1], 0, 1, 3600);
+            [p, q].forEach(function (r, j) {
+                var ab = r.st.reduce(function (m, st) {
+                    return Math.max(m, Math.abs(st / soll - 1));
+                }, 0);
+                if (r.st.length < 8 || ab > 0.01 || r.fehler > SCHLAG_ZEUGE.poseTolRad) rot.push((1000 * b[0]).toFixed(0) + " ms" + (j ? " nach dem Sprung" : "") + ": " + r.st.length + " Fenster, Abw " + ab.toFixed(4) + ", Phasenfehler " + r.fehler.toExponential(1)); // prettier-ignore
+            });
+        });
+        var spaet = schlagZeugeProbe(0.021, 0.003, -0.01, 1, 0),
+            weit = schlagZeugeProbe(0.021, 0.003, 0, 0.4, 0);
+        if (!(spaet.fehler > SCHLAG_ZEUGE.poseTolRad)) rot.push("10 ms hinter der Uhr: Nerv still (" + spaet.fehler.toExponential(1) + " rad)");
+        if (!weit.st.length || !weit.st.every(function (st) { return stImBand(st).bruch; })) rot.push("Leib mit 0,4 des Tempos: stImBand still (" + weit.st.join(", ") + ")"); // prettier-ignore
+        if (rot.length) throw new Error("tetrapoda schlagZeuge: " + rot.join(" · "));
     })();
     // DIE BIEGUNG DES LEIBS an der Stelle x (0 Kopf … 1 Schwanz) bei der Phase phi (rad) der Welle: schreibt out[0] = die
     // Auslenkung quer (Anteil von L, nach rechts = +x des Leibs), out[1] = die Neigung der Achse dy/dz dort (z vorn) — die EINE
@@ -8906,6 +9012,11 @@
         ST_BAND: ST_BAND,
         ST_NERV: ST_NERV,
         stImBand: stImBand,
+        SCHLAG_ZEUGE: SCHLAG_ZEUGE,
+        schlagZeuge: schlagZeuge,
+        schlagZeugeProbe: schlagZeugeProbe,
+        schlagZeugeSt: schlagZeugeSt,
+        schwarmSchlag: schwarmSchlag,
         vogelSchlag: vogelSchlag,
         fluegelTaktHz: fluegelTaktHz,
         FUSS_GLEIT_MAX: FUSS_GLEIT_MAX,

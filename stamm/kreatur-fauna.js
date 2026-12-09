@@ -143,6 +143,8 @@ class AnazhRealm_kreatur_fauna {
         const zt = sk.zentrum;
         const p = sk.lagen;
         const voegel = sk.voegel;
+        const zeugen = sk.zeugen || (sk.zeugen = []); // je ziehendem Schwarm im Bild: Zelle, erstes Glied, Glieder, nah
+        zeugen.length = 0;
         let n = 0;
         const ix0 = Math.floor(ax / Z);
         const iz0 = Math.floor(az / Z);
@@ -196,6 +198,8 @@ class AnazhRealm_kreatur_fauna {
             }
         voegel.length = n;
         this._kleintierZeichnen(voegel, "vogel", "vogelSchwarmPool", "vogel");
+        for (let i = 0; i < zeugen.length; i += 4)
+            this._tierStrouhalFlug(zeugen[i], zeugen[i + 1], zeugen[i + 2], zeugen[i + 3], uhr); // leben.tiere.bewegung S2
     }
     // DER VERBAND DES SCHWARMS (luftwasser.K2, tetrapoda verbandZug — derselbe Zug wie die Herde): c die Zelle, zt ihr Zentrum
     // in diesem Takt an (x, y, z). Der Zustand je Glied (`c.verband`: Lage und Lauf im Kurs-Rahmen des Zentrums, quer und
@@ -284,7 +288,7 @@ class AnazhRealm_kreatur_fauna {
                 c._stBruch = true; // (EINE Meldung je Schwarm: der Nerv ist ein Zeuge, keine Flut)
                 this._bruchMelden(`TIER-SCHLAG: der Schwarm bei ${x.toFixed(1)},${z.toFixed(1)} reist mit ${tempo.toFixed(1)} m/s bei St ${Ns.st.toFixed(3)}, Band des Nervs ${TC.ST_NERV.join("–")} · Täter: stamm/kreatur-fauna.js _schwarmVerband (tetrapoda vogelSchlag, Buch tiere)`, new Error("strouhal")); // prettier-ignore
             }
-            if (nah && n > 0) this._tierStrouhalFlug(c, p[0], p[1], p[2], voegel[n0].schlag, uhr); // leben.tiere.bewegung S2
+            if (n > 0) sk.zeugen.push(c, n0, n, nah); // der Zeuge liest das GEZEICHNETE nach dem Zeichnen (`_tierStrouhalFlug`)
         } else c._st = null;
         let paare = 0;
         if (fliegt) {
@@ -357,7 +361,22 @@ class AnazhRealm_kreatur_fauna {
         const sk = this._schwarmKarte;
         const ziel = sk.ziel || (sk.ziel = { x: 0, y: 0, z: 0, gier: 0 });
         [ziel.x, ziel.z, ziel.gier] = [c.x + zt.dx, c.z + zt.dz, zt.gier];
-        const boden = this._terrainMacroSurfaceY(ziel.x, ziel.z);
+        // DIE EBENE DES ZUGS (platz7 9.12., leben.tiere.bewegung#2): der Schwarm zieht in der Ebene über dem höchsten Boden seines
+        // Kreises (die Mitte und acht Punkte des Kreises um die Zelle), nie im Auf und Ab des Bodens unter dem Kreis-Punkt — bis hier
+        // trug der Weg im Bild das Steigen über jeden Hügel: U 13 → 15,6 m/s, St aus dem Bild 0,209 → 0,174 (unter Taylors 0,2 bei
+        // gleichem Takt und Ausschlag). Ein Gedächtnis der Zelle, je frischeS neu wie ihr Revier (der Boden ändert sich mit Erdbau).
+        if (!(Math.abs(uhr - c.ebeneUhr) <= V.schwarm.frischeS)) {
+            const S = V.schwarm;
+            const R = S.radiusM[0] + (S.radiusM[1] - S.radiusM[0]) * c.wurf[1];
+            let b = this._terrainMacroSurfaceY(c.x, c.z);
+            for (let k = 0; k < 8; k++)
+                b = Math.max(
+                    b,
+                    this._terrainMacroSurfaceY(c.x + R * Math.cos(k * 0.785398), c.z + R * Math.sin(k * 0.785398))
+                );
+            [c.ebene, c.ebeneUhr] = [b, uhr];
+        }
+        const boden = c.ebene;
         ziel.y = boden + zt.h;
         let L = c.leit;
         const dt = L ? uhr - L.zeit : 0;
@@ -1357,7 +1376,8 @@ class AnazhRealm_kreatur_fauna {
 
     // ═══ DIE GESETZ-ZEILEN DER TIERE (Karte 2, die Leitern am Gesetzbuch tetrapoda ohne Zeile) ═══
     // Jede Zeile misst am LEBENDEN Tier der Welt und nennt den Ort, an dem es lebt (der Bestand `_bestandKey`, die Saat für ein
-    // Maß der ganzen Welt); die Wörter stehen wörtlich wie im Buch (plan/worte.json). Die Zahlen des Messens: TIER_ZEILEN.
+    // Maß der ganzen Welt); die Wörter stehen wörtlich wie im Buch (plan/worte.json). Die Zahlen des Messens: TIER_ZEILEN. Die
+    // Zeile der Bewegung (S2, „aus dem Ausgabe-Bild“) misst das BILD: Schlag und Fußfall nennen die Kachel des Auges, an der es steht.
     // DIE STROUHAL-ZAHL DES SCHWIMMERS (leben.tiere.bewegung S2, „St = f·A/U aus dem Ausgabe-Bild“): je Fisch über fensterS die
     // Phase, die seine gezeichnete Körperwelle lief (f), der Ausschlag Spitze–Spitze seines gezeichneten Schwanzes (fischBiege:
     // 2·L·Hülle(1), L = Leib × mass) und sein Weg durch das Wasser (U)
@@ -1372,51 +1392,67 @@ class AnazhRealm_kreatur_fauna {
         const F = AnazhRealm._fischGesetz().F;
         const U = z.weg / z.t;
         const A = globalThis.__tetrapodaCore.fischWelle(U, F, f.mass).A; // der Ausschlag des Gesetzes (der gezeichnete Leib)
-        if (U >= F.minMs) this._tierZeileSt(f.x, f.z, ((z.d / (T.tau * z.t)) * A) / U);
+        if (U >= F.minMs) this._tierZeileSt(((z.d / (T.tau * z.t)) * A) / U);
         z.d = z.t = z.weg = 0;
     }
-    // DIE STROUHAL-ZAHL DES REISENDEN FLIEGERS AUS DEM BILD (der Zeuge von tetrapoda `vogelSchlag`): je Schwarm über fensterS
-    // die Nulldurchgänge des GEZEICHNETEN Flügelschlags seines ersten Glieds (der Schlag um die Schulter, 0 die Ebene) — der Takt zählt nur die
-    // Zeit im Schlag (zwei Durchgänge binnen schlagLueckeS; der Star gleitet zwischen den Stößen, Taylor et al. 2003 zählen f im
-    // Schlag), der Ausschlag ist der des Gesetzes, das Tempo sein Weg im Raum. Ein Bild, das den Schlag nicht auflöst (länger als
-    // ein Viertel des Takts), beginnt das Fenster neu.
-    _tierStrouhalFlug(c, x, y, z, schlag, uhr) {
+    // DIE STROUHAL-ZAHL DES REISENDEN FLIEGERS AUS DEM BILD (der Zeuge von tetrapoda `vogelSchlag`, gerufen NACH dem Zeichnen): je
+    // ziehendem Schwarm IM BILD (nah oder fern — nach dem Frustum) liest tetrapoda `schlagZeuge` (EIN Zeuge für Welt und Studio)
+    // das Feld der GPU seines ersten Glieds (aKleintier: der gezeichnete Schlag) und seinen Ort aus der Instanz-Matrix: f ist der
+    // Lauf der Phase des Gesetzes auf der Welt-Uhr (`schwarmSchlag`), der Ausschlag der Lock-in des Gezeichneten, U sein Weg — an
+    // JEDER Bildzeit (bis 9.12. zählte der Stamm Nulldurchgänge und warf jedes Fenster über 1/(4f) = 20,2 ms je Bild weg: an der
+    // OMEN, 21–36 ms, und der Radeon, 45–48 ms, stand nie ein St). Wechselt der Schwarm zwischen nah (Verband) und fern (Formation),
+    // springt sein erstes Glied: das Fenster beginnt neu.
+    // DER NERV (TIER-SCHLAG IM BILD, Konsum): je Bild steht die gezeichnete Pose JEDES Glieds gleich der Pose des Gesetzes zur Uhr
+    // des Bilds (`schwarmSchlag`, Schwelle SCHLAG_ZEUGE.poseTolRad) — nach einem Sprung der Uhr im ersten Bild; und St aus dem Bild
+    // liegt im Band des Nervs ST_NERV. EINE Meldung je Schwarm und Art.
+    _tierStrouhalFlug(c, n0, gl, nah, uhr) {
         const T = AnazhRealm.TIER_ZEILEN;
         const TC = globalThis.__tetrapodaCore;
         const V = AnazhRealm._vogelGesetz().V;
-        const L = V.leib;
-        const s = c._st;
-        const dt = s ? uhr - s.uhr : 0;
-        if (schlag === null || !s || !(dt > 0) || dt > 1 / (4 * L.schlagHz)) {
-            c._st =
-                schlag === null
-                    ? null
-                    : { x, y, z, uhr, s: schlag, wechsel: 0, weg: 0, t: 0, schlagT: 0, zuletzt: -Infinity };
-            return;
+        const P = this.state.vogelSchwarmPool;
+        if (!P) return;
+        const W = P.mesh.geometry.attributes.aKleintier.array;
+        const M = P.mesh.instanceMatrix.array;
+        const soll = this._stSoll || (this._stSoll = {});
+        if (c._stNah !== nah) {
+            c._stNah = nah;
+            c._st = null;
         }
-        s.weg += Math.hypot(x - s.x, y - s.y, z - s.z);
-        s.t += dt;
-        if (schlag > 0 !== s.s > 0) {
-            if (uhr - s.zuletzt <= T.schlagLueckeS) {
-                s.wechsel++;
-                s.schlagT += uhr - s.zuletzt;
-            }
-            s.zuletzt = uhr;
+        let fehler = 0;
+        let wo = 0;
+        for (let i = gl - 1; i >= 0; i--) {
+            TC.schwarmSchlag(i, uhr, V, soll);
+            const d = Math.abs(W[4 * (n0 + i)] - soll.schlag);
+            if (d > fehler) [fehler, wo] = [d, i];
         }
-        [s.x, s.y, s.z, s.uhr, s.s] = [x, y, z, uhr, schlag];
-        if (s.t < T.fensterS) return;
-        const U = s.weg / s.t;
-        if (U >= T.flugMinMs && s.schlagT > 0)
-            this._tierZeileSt(x, z, TC.strouhal(s.wechsel / (2 * s.schlagT), TC.vogelSchlag(V, U).A, U));
-        Object.assign(s, { wechsel: 0, weg: 0, t: 0, schlagT: 0 });
+        const k = 16 * n0;
+        const s = (c._st = TC.schlagZeuge(c._st, uhr, W[4 * n0], soll, M[k + 12], M[k + 13], M[k + 14]));
+        if (fehler > TC.SCHLAG_ZEUGE.poseTolRad && !c._stPoseBruch) {
+            c._stPoseBruch = true;
+            this._bruchMelden(`TIER-SCHLAG IM BILD: Glied ${wo} des Schwarms bei ${M[k + 12].toFixed(1)},${M[k + 14].toFixed(1)} steht gezeichnet ${fehler.toFixed(4)} rad neben der Pose des Gesetzes zur Uhr ${uhr.toFixed(2)} s, Schwelle ${TC.SCHLAG_ZEUGE.poseTolRad} · Täter: stamm/kreatur-fauna.js _schwarmVerband → _kleintierZeichnen (tetrapoda schwarmSchlag, Buch tiere)`, new Error("strouhal")); // prettier-ignore
+        }
+        if (!s.fertig || !(s.fertig.U >= T.flugMinMs)) return;
+        const st = TC.schlagZeugeSt(V, s.fertig);
+        c._stZuletzt = { st, f: s.fertig.f, R: s.fertig.R, U: s.fertig.U, nah, uhr }; // die letzte Lesung des Schwarms (lies)
+        this._tierZeileSt(st);
+        if (TC.stImBand(st).bruch && !c._stBildBruch) {
+            c._stBildBruch = true;
+            this._bruchMelden(`TIER-SCHLAG IM BILD: der Schwarm bei ${M[k + 12].toFixed(1)},${M[k + 14].toFixed(1)} schlägt ${s.fertig.f.toFixed(2)} Hz mit ${s.fertig.R.toFixed(3)} rad bei ${s.fertig.U.toFixed(1)} m/s, St ${st.toFixed(3)} (Gesetz ${TC.vogelSchlag(V, s.fertig.U).st.toFixed(3)}), Band des Nervs ${TC.ST_NERV.join("–")} · Täter: stamm/kreatur-fauna.js _tierStrouhalFlug (tetrapoda schlagZeuge, Buch tiere)`, new Error("strouhal")); // prettier-ignore
+        }
     }
-    _tierZeileSt(x, z, st) {
-        const R = this._tierZeilenOrt(this._bestandKey(x, z));
+    // die Strouhal-Zahl aus dem Bild an der Kachel des AUGES: das Bild, das sie zeigt, steht dort (wie der Fußfall und die Jungtiere)
+    _tierZeileSt(st) {
+        const R = this._tierZeilenOrt(this._bestandHier());
         R.stMin = Math.min(R.stMin, st);
         R.stMax = Math.max(R.stMax, st);
     }
+    // DAS GEDÄCHTNIS DER ZEILEN TRÄGT SEIN BUCH (Lehre schnee8): die Zeilen sammeln, was dieses Buch maß — ein Tausch des Buchs
+    // (TIER_ZEILEN entsteht mit ihm neu) beginnt sie neu (bis 9.12. trug die Kachel das St des alten Zeugen über jeden Tausch: OMEN
+    // 0,176 neben 0,209). Den Kern hält es nicht am Wirt (die Pflicht des Kern-Tauschs verweigert jeden Halter des alten Buchs).
     _tierZeilenOrt(k) {
-        const O = this._tierZeilenOrte || (this._tierZeilenOrte = new Map());
+        let O = this._tierZeilenOrte;
+        if (!O || O.buch !== AnazhRealm.TIER_ZEILEN)
+            (O = this._tierZeilenOrte = new Map()).buch = AnazhRealm.TIER_ZEILEN;
         let R = O.get(k);
         if (!R) O.set(k, (R = { stMin: Infinity, stMax: -Infinity, an: 0, fuesse: 0, streif: [] }));
         return R;
@@ -1429,13 +1465,14 @@ class AnazhRealm_kreatur_fauna {
         const st = this.state;
         const T = AnazhRealm.TIER_ZEILEN;
         const gesehen = this._tierPoseGesehen || (this._tierPoseGesehen = new WeakMap());
+        let R = null; // die Kachel des Auges (das Bild, das den Fußfall zeigt)
         for (const c of st.creatures || []) {
             const tb = c.userData && c.userData._tierBaum;
             const g = tb && tb._gang;
             if (!g || !g.fuss || gesehen.get(g) === g.lastT) continue;
             gesehen.set(g, g.lastT);
             if (g.art !== "schritt" || !(g.v >= T.schrittMinMs)) continue;
-            const R = this._tierZeilenOrt(this._bestandKey(c.position.x, c.position.z));
+            R = R || this._tierZeilenOrt(this._bestandHier());
             for (const L of g.fuss) R.an += L.an ? 1 : 0;
             R.fuesse += g.fuss.length;
         }
@@ -1701,14 +1738,12 @@ AnazhRealm.ARTEN_IM_BILD = Object.freeze({
         ["bestaeuberPool", "hummel"],
     ]),
 });
-// DIE GESETZ-ZEILEN DER TIERE (`_tierZeilen`): tau = 2π; je Tier ein Fenster fensterS der Welt-Uhr für seine Strouhal-Zahl (ein
+// DIE GESETZ-ZEILEN DER TIERE (`_tierZeilen`): tau = 2π; je Fisch ein Fenster fensterS der Welt-Uhr für seine Strouhal-Zahl (der Flieger in tetrapoda SCHLAG_ZEUGE; ein
 // Flieger zählt ab flugMinMs Weg je Sekunde); der Fußfall ab schrittMinMs im Schritt, je Bestand geurteilt ab fussBilder
 // gesehenen Füßen (≈ 100 Bilder je Fuß); je taktS die Zeilen; das Streifgebiet nach tageStreif Spieltagen.
 AnazhRealm.TIER_ZEILEN = Object.freeze({
     tau: 2 * Math.PI,
     fensterS: 2,
-    // zwei Durchgänge des Schlags binnen dieser Frist gehören zu EINEM Stoß (der Star schlägt 12 Hz: ein halber Schlag 0,04 s)
-    schlagLueckeS: 0.1,
     flugMinMs: 0.5,
     schrittMinMs: 0.2,
     fussBilder: 400,
