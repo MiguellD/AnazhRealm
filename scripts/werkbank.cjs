@@ -1022,7 +1022,7 @@ function profilVorStartSelbsttest() {
     if (n !== 3 || m !== 1) fehler.push(`mitGeduld: ${n} Versuche bei EPERM (Soll 3), ${m} bei ENOENT (Soll 1)`);
     // DER WAISE EINER ÜBERNOMMENEN TÜR (werk28): ihr Besitzer trägt die Startzeit des Geräts, der nächste Start fegt ihn
     fehler.push(...require("./lib/welt-boot.cjs").waiseSelbsttest());
-    return [...fehler,...tuerScheinSelbsttest(), ...treppeSelbsttest(), ...geschichteSelbsttest(), ...tuerStatusSelbsttest(), ...(tuerStatusSelbsttest(true).length ? [] : ["Mutante (/status liest playerMesh.position ohne Prüfung) blieb grün — die Linse sieht die ladende Welt nicht"])]; // prettier-ignore
+    return [...fehler,...tuerScheinSelbsttest(), ...treppeSelbsttest(), ...schwarzHeilenSelbsttest(), ...geschichteSelbsttest(), ...tuerStatusSelbsttest(), ...(tuerStatusSelbsttest(true).length ? [] : ["Mutante (/status liest playerMesh.position ohne Prüfung) blieb grün — die Linse sieht die ladende Welt nicht"])]; // prettier-ignore
 }
 // DER STATUS DER SEITE (tetrapoda2 6.12.): was `/status` aus der Welt-Seite liest — ohne Spieler (die Welt lädt, `playerMesh` null)
 // `spieler: null`. Bis hier warf `/status` „Cannot read properties of null (reading 'position')“, solange die Welt lud (4490 nach dem
@@ -5505,7 +5505,7 @@ async function starte() {
     // der Stand des Herzschlags (`bildPuls`): `aktEnde` das Ende des letzten Akts, der die Welt änderte (Umstellen, Neu-Laden, Tausch,
     // Heilung — danach lädt die Seite, ihr stummer Haupt-Faden ist ein Stau, kein Tod), `geheilt` die Zeit der letzten Heilung des Schlags
     // `anstoss` die Zeit des Anstoßes am stehenden Bild (`bildGriff`) — bis das Bild wieder lebt
-    const puls = { stand: null, jetzt: null, tot: null, laeuft: false, aktEnde: null, geheilt: null, letzterAkt: null, anstoss: null };
+    const puls = { stand: null, jetzt: null, tot: null, laeuft: false, aktEnde: null, geheilt: null, letzterAkt: null, anstoss: null, schwarz: null };
     // DER RAUM BEI DER ANKUNFT (fluss 51; Koordinator 7.12.: „`raum.stehtS` 82, `ankunft.steht` 275,7 — welche Zahl ist wahr?“): die
     // Treppe nennt BEREIT (Renderer bereit, Ladeschirm weg), die Seite nennt STEHT erst, wenn jede Stufe im Blick schließt
     // (`_ankunftStufenTakt`, stamm/dirigent-takt.js) — bis hier trug die Zeile das Bereit als „die Welt stand“. Jetzt trägt die jüngste
@@ -5581,6 +5581,25 @@ async function starte() {
     // DER HERZSCHLAG DER TÜR (fluss 8, `bildUrteil`): je `BILD_PULS.alleMs` EIN Lese-Wert der Seite (nie ein Akt, nie ein Pixel); ist das
     // Bild tot, steht es mit Grund im Log und in `seite-<Port>.log`, `/akt` trägt es (`bild`, `tot`), das Bruch-Buch der Seite nennt es,
     // und die Werkbank heilt die Welt am Ort (`heilen` — dieselbe Heilung wie beim Tod des Browsers); die Folge sagt es ROT
+    // DIE TAT DER SCHWARZEN HEILUNG (tuer9, `schwarzHeilen`): der Grund im Log der Seite, das Wort an die Autoren und den Koordinator
+    // (gestoßen), der Rücktausch als Akt der Tür (der Weg der Treppe 0), der Neu-Lauf als Zeile im Buch der Ladungen — `heilen` lädt
+    const schwarzTat = (H) => {
+        tod(H.text);
+        try {
+            const W = WL();
+            W.wortAnhaengen([{ w: W.wortNeu({ von: "tuer", geraet: W.geraetHier(), an: [...H.an, `koordinator@${W.geraetHier()}`], text: `WELT :${PORT} — ${H.text}`.slice(0, 900), stoss: true }, Date.now()) }]); // prettier-ignore
+        } catch (e) {
+            tod(`SCHWARZ: das Wort fiel (${fehlerText(e).split("\n")[0]}) — die Zeile steht nur hier`);
+        }
+        if (H.tat === "heilen") return void ladeBuchen(boot.ladeBuch, { klasse: "Schwarz: am Ort neu", text: H.text, autor: "tuer" });
+        if (H.tat !== "zurueck") return;
+        for (const a of H.akte) {
+            SCHRITT_LIB.schrittAn(tuer.schritte, a.autor, `${H.text} — dein Tausch bleibt ROT, bis du ihn heilst`, "tür", Date.now());
+            void werkbankRuf(PORT, "/tausch", { datei: a.dateien[0], mit: a.dateien.slice(1), zurueck: true }, undefined, { autor: "schwarz", baum: "schwarz" }) // prettier-ignore
+                .then((o) => tod(`SCHWARZ: Akt ${a.nr} (${a.autor}) ${o && o.fehler ? `— der Rücktausch fiel: ${String(o.fehler).slice(0, 200)}` : "liegt auf der Linie"}`)) // prettier-ignore
+                .catch((e) => tod(`SCHWARZ: der Rücktausch von Akt ${a.nr} warf: ${fehlerText(e).split("\n")[0]}`));
+        }
+    };
     const bildPuls = async () => {
         if (puls.laeuft || !heil.bereit || heil.ende) return;
         puls.laeuft = true;
@@ -5617,6 +5636,14 @@ async function starte() {
             // war — so steht das Urteil in `/akt` frisch (die Wache urteilt zwei Lesungen) und fällt, sobald die Welt wieder zeichnet; eine
             // lebende Welt kostet den Schlag kein Bild (Kosten an der Änderung, nie im Takt)
             if (!(ruht || spaet) && s && s.rufe > 0 && schnappStand.urteil && schnappStand.urteil.tot && schnappStand.leinwand) schwarzBuchen(await schwarzLesen(schnappStand.leinwand).catch(() => null), s.rufe, null); // prettier-ignore
+            // DIE SCHWARZE WELT HEILT SICH SELBST (tuer9, `schwarzHeilen`): steht das Urteil, nimmt die Tür die fremden Akte auf die Linie,
+            // dann läuft die Seite am Ort neu — einmal je Fall, ein zweiter binnen 10 min ist ein Wort; jede Tat mit Grund im Log und als Wort
+            if (!(ruht || spaet)) {
+                const H = schwarzHeilen(schnappStand.urteil, lebendeHalter().filter((x) => !x.tuer), puls.schwarz, Date.now());
+                puls.schwarz = H.f;
+                if (H.tat) schwarzTat(H);
+                if (H.tat === "heilen") return void heilen(H.text, { browser: false });
+            }
             // DIE LEISTUNG DER WELT (werk11): `_leistung` der Seite (FPS · Bildzeit · p95 · leitstand_ms), derselbe Wert wie die Leiste — `/akt` → `leistung`
             if (s && s.leistung) puls.leistung = s.leistung;
             // DIE WACHE ALS EIGENES BUCH (Koordinator 14:05): ihr Preis je Bild steht neben der Leistung der Welt — `/akt.leistung.wache`
@@ -5711,7 +5738,7 @@ async function starte() {
                     // (werk22; OMEN 7.12. 15:25 und 16:00: zweimal schwarz am Ende eines `zaehlen`, der Nerv nannte den letzten Tausch) — der
                     // erste Täter-Kandidat ist DIESER Akt, der letzte Tausch der zweite; die Zeile steht als ERSTES Feld der Antwort (`bildTot`)
                     // und als erste Zeile des Befehls (`befehlUrteil`), vor jedem anderen Wort
-                    const tot = schwarz && schwarz.urteil && akt ? `DAS BILD IST TOT — ${schwarz.urteil} · am Ende von Akt ${akt.nr} (${akt.autor} · ${akt.was}) · Täter-Kandidat 1: dieser Akt (${akt.was}) · 2: ${tauschKandidat()} · kein Neuladen` : null; // prettier-ignore
+                    const tot = schwarz && schwarz.urteil && akt ? `DAS BILD IST TOT — ${schwarz.urteil} · am Ende von Akt ${akt.nr} (${akt.autor} · ${akt.was}) · Täter-Kandidat 1: dieser Akt (${akt.was}) · 2: ${tauschKandidat()} · steht es zwei Lesungen, heilt die Tür selbst (fremde Akte auf die Linie, dann am Ort neu, einmal je Fall)` : null; // prettier-ignore
                     if (tot) (tod(tot), void page.evaluate((t) => r._bruchMelden(t), tot).catch(() => {}));
                     // DIE GPU DES AKTS (treiber 1, `gpuUrteil`): die längste Arbeit beim Namen in der Wirkung, das Rot in der Antwort (`gpu.rot`:
                     // `befehlUrteil` und die Probe enden damit ROT) und im Log der Tür
@@ -5755,7 +5782,7 @@ async function starte() {
             const weltLaedt = () => (boot.schirmBuch && boot.schirmBuch.jetzt ? `welt lädt (${schirmKurz(boot.schirmBuch.jetzt)})` : puls.ankunft && puls.ankunft.steht == null ? `welt lädt (${puls.ankunft.art || "Ankunft"})` : null); // prettier-ignore
             const tuerWarten = () => ({ ...(weltLaedt() ? { "*": weltLaedt() } : {}), ...Object.fromEntries(tuer.reihe.filter((a) => a !== tuer.halter && a.autor).map((a) => [a.autor, `tür (${tuer.halter ? tuer.halter.autor : "frei"})`])), ...(heil.an ? { "*": "welt heilt" } : {}) }); // prettier-ignore
             if (req.url === "/akt") SCHRITT_LIB.schrittAltern(tuer.schritte, Object.fromEntries(tuer.je), Date.now()); // der Beendete verlässt das Gedächtnis
-            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), nachreich: [...tuer.nachreich].map(([baum, n]) => ({ baum, ich: n.ich || null, was: n.was, seitS: Math.round((Date.now() - n.seit) / 1000) })), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, schwarz: schnappStand.urteil, erdbau: erdbauBuch, tuerTod: boot.tuerTod || null, uebernahme: boot.uebernahme || null, bild: puls.jetzt, werkzeuge: werk.letzt, leistung: puls.leistung || puls.wache ? { ...(puls.leistung || {}), wache: puls.wache || null } : null, glieder: puls.glieder || null, ankunft: puls.ankunft ? { ...puls.ankunft, ladung: ladungKurz(boot.ladeBuch) } : null, lebt: !!welt.lebt, ladungen: ladeBild(boot.ladeBuch), treppe: { ...treppeBild(), steht: !treppe.ab }, ladeschirm: schirmBild(boot.schirmBuch, puls), profil: boot.profil || null, speicher: speicherBild(), haushalt: werkJson(WERK_HL().HAUSHALT_BLATT), karte: { stand: werkJson(KARTE_STAND), buchung: werkJson(KARTE_BUCHUNG) }, landungen: landungenBild(), wunden: ((werkJson(WERK_WUNDEN) || {}).taeter || []).map((w) => ({ kopf: w.kopf, baum: path.basename(w.baum), geraet: w.geraet, s: w.s, um: w.um })), zeugen: zeugenBild(werkJson(ZEUGEN_FALSCH), Date.now()), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je), werkJson(WERK_BRIEFE) || {}, tuerWarten(), true), mass: SCHRITT_LIB.geraetMass(tuer.schritte), lesen: Object.fromEntries(tuer.lesen) }); // prettier-ignore
+            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), nachreich: [...tuer.nachreich].map(([baum, n]) => ({ baum, ich: n.ich || null, was: n.was, seitS: Math.round((Date.now() - n.seit) / 1000) })), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, schwarz: schnappStand.urteil, schwarzHeil: puls.schwarz, erdbau: erdbauBuch, tuerTod: boot.tuerTod || null, uebernahme: boot.uebernahme || null, bild: puls.jetzt, werkzeuge: werk.letzt, leistung: puls.leistung || puls.wache ? { ...(puls.leistung || {}), wache: puls.wache || null } : null, glieder: puls.glieder || null, ankunft: puls.ankunft ? { ...puls.ankunft, ladung: ladungKurz(boot.ladeBuch) } : null, lebt: !!welt.lebt, ladungen: ladeBild(boot.ladeBuch), treppe: { ...treppeBild(), steht: !treppe.ab }, ladeschirm: schirmBild(boot.schirmBuch, puls), profil: boot.profil || null, speicher: speicherBild(), haushalt: werkJson(WERK_HL().HAUSHALT_BLATT), karte: { stand: werkJson(KARTE_STAND), buchung: werkJson(KARTE_BUCHUNG) }, landungen: landungenBild(), wunden: ((werkJson(WERK_WUNDEN) || {}).taeter || []).map((w) => ({ kopf: w.kopf, baum: path.basename(w.baum), geraet: w.geraet, s: w.s, um: w.um })), zeugen: zeugenBild(werkJson(ZEUGEN_FALSCH), Date.now()), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je), werkJson(WERK_BRIEFE) || {}, tuerWarten(), true), mass: SCHRITT_LIB.geraetMass(tuer.schritte), lesen: Object.fromEntries(tuer.lesen) }); // prettier-ignore
             // DER IPERKA-STAND (`werkbank.cjs schritt`): { buchstabe, zeile } vom Macher, { studio } vom Studio-Griff, { lande } vom Griff `lande`
             // (die Zeile an einen Macher ist das WORT, `werkbank.cjs wort --an` — scripts/lib/wort.cjs, über alle Geräte)
             if (req.url === "/schritt") {
@@ -11122,6 +11149,101 @@ function bildUrteil(vor, s, z) {
               ? `das Bild zeichnet seit ${sek(j - n.leer)} s 0 Zeichen-Rufe bei bereiter Welt (schwarz, ${s.bilder} Bilder)`
               : null;
     return { stand: n, tot, ruht: null, bild: bild(n, tot) };
+}
+// DIE SCHWARZE WELT HEILT SICH SELBST (tuer9, rein — die Entscheidung `heilen`; Radeon 9.12. 00:50–01:20: die Mitte war schwarz bei
+// 1 880 229 Zeichen-Rufen, die Wache stieß leistung4 und schlange1, deren Rücktausch auf die Linie heilte nichts — der Zustand der Seite
+// überlebte ihn —, und die Welt stand 25 min tot, bis der Koordinator von Hand lud; `bildUrteil` sah ein lebendes Bild, die Tür schrieb
+// „kein Neuladen“). Der Herzschlag liest das stehende Schwarz-Urteil (`schwarzBuchen`); steht es `standMs` (zwei Lesungen), nimmt die Tür
+// ZUERST die fremden Akte auf die Linie (der jüngste, `nachMs` später alle übrigen — der Weg der Treppe 0, `/tausch --zurueck`), denn ein
+// Neu-Lauf spielte sie aus der Geschichte wieder ein; trägt die Welt die Linie und steht das Schwarz `nachMs` danach noch, läuft die Seite
+// am Ort neu (`heilen`, der Code aus dem Baum der Tür) — EINMAL je Fall: ein zweiter Fall binnen `kreisMs` ist ein Wort an Täter und
+// Koordinator, nie ein zweiter Neu-Lauf (Satz 8: nach dem Sprung steht die Welt, wie sie kalt geladen stünde — gelingt es heiß nicht, ist
+// das kalte Laden die Heilung). Band: Kubernetes Probes 2024 (periodSeconds 10 × failureThreshold 3 = 30 s bis zum Neustart); Erlang/OTP
+// supervisor 2024 (intensity 1 je period 5 s — wer die Rate reißt, gibt nach oben ab, nie im Kreis). `u` das Urteil der Tür ({ tot, seit,
+// um }), `fremd` die lebenden fremden Tausche ([{ datei, autor, nr }]), `f` das Gedächtnis des Falls (null beim ersten), `jetzt`
+// → { tat: null | "zurueck" | "heilen" | "wort", akte?, an?, text?, f }. Mutanten: „eine Lesung“ · „ohne Rücktausch“ · „ohne Kreis“
+const SCHWARZ_HEIL = Object.freeze({ standMs: 20000, nachMs: 10000, frischMs: 30000, kreisMs: 600000 });
+function schwarzHeilen(u, fremd, f, jetzt, mutante = null) {
+    const S = SCHWARZ_HEIL;
+    const g = { fall: null, zurueck: [], zurueckUm: null, geheilt: null, wort: null, ...(f || {}) };
+    if (!u || !u.tot || !Number.isFinite(u.seit)) return { tat: null, f: { ...g, fall: null, zurueck: [], zurueckUm: null } };
+    if (!Number.isFinite(u.um) || jetzt - u.um > S.frischMs) return { tat: null, f: g }; // eine alte Lesung entscheidet nichts
+    if (g.fall !== u.seit) Object.assign(g, { fall: u.seit, zurueck: [], zurueckUm: null });
+    if (mutante !== "eine Lesung" && jetzt - u.seit < S.standMs) return { tat: null, f: g };
+    if (g.zurueckUm != null && jetzt - g.zurueckUm < S.nachMs) return { tat: null, f: g }; // der Rücktausch zeigt sich im nächsten Bild
+    const seit = Math.round((jetzt - u.seit) / 1000);
+    const F = (fremd || []).filter((x) => x && x.datei && Number.isFinite(x.nr));
+    const offen = F.filter((x) => !g.zurueck.includes(x.nr));
+    const an = (L) => [...new Set(L.map((x) => x.autor))];
+    if (offen.length && mutante !== "ohne Rücktausch") {
+        const zweite = g.zurueck.length > 0;
+        const jung = Math.max(...offen.map((x) => x.nr));
+        const nimm = zweite ? offen : offen.filter((x) => x.nr === jung);
+        const akte = [...new Set(nimm.map((x) => x.nr))].map((nr) => ({ nr, autor: nimm.find((x) => x.nr === nr).autor, dateien: nimm.filter((x) => x.nr === nr).map((x) => x.datei) })); // prettier-ignore
+        Object.assign(g, { zurueck: [...g.zurueck, ...akte.map((a) => a.nr)], zurueckUm: jetzt });
+        return { tat: "zurueck", akte, an: an(nimm), f: g, text: `SCHWARZ HEILT 1: das Bild ist seit ${seit} s schwarz (${u.tot}) — ${zweite ? "auch nach dem Rücktausch: alle übrigen fremden Akte fallen" : "der jüngste fremde Akt fällt"} auf die Linie: ${akte.map((a) => `Akt ${a.nr} von ${a.autor} (${a.dateien.join(", ")})`).join(" · ")}` }; // prettier-ignore
+    }
+    if (F.length && mutante !== "ohne Rücktausch") {
+        // der Rücktausch hob den fremden Stand nicht: ein Neu-Lauf spielte ihn aus der Geschichte wieder ein — ein Wort, kein Laden
+        if (g.wort === u.seit) return { tat: null, f: g };
+        g.wort = u.seit;
+        return { tat: "wort", an: an(F), f: g, text: `SCHWARZ HEILT NICHT: das Bild ist seit ${seit} s schwarz, und die Welt trägt nach dem Rücktausch noch fremde Akte (${F.map((x) => `${x.datei} von ${x.autor}, Akt ${x.nr}`).join(" · ")}) — die Tür lädt nicht neu, ein Neu-Lauf spielte sie wieder ein; die Hand ist dran` }; // prettier-ignore
+    }
+    if (mutante !== "ohne Kreis" && g.geheilt != null && jetzt - g.geheilt < S.kreisMs) {
+        if (g.wort === u.seit) return { tat: null, f: g };
+        g.wort = u.seit;
+        return { tat: "wort", an: [], f: g, text: `SCHWARZ KREIST: das Bild ist seit ${seit} s schwarz auf der Linie, und die Tür lief vor ${Math.round((jetzt - g.geheilt) / 1000)} s schon neu — kein zweiter Neu-Lauf binnen ${S.kreisMs / 60000} min (Erlang/OTP: intensity 1, darüber nach oben); die Hand ist dran` }; // prettier-ignore
+    }
+    const rueck = g.zurueck.length ? ` (Rücktausch Akt ${g.zurueck.join(", ")} vor ${Math.round((jetzt - g.zurueckUm) / 1000)} s heilte nicht)` : " (kein fremder Tausch)"; // prettier-ignore
+    g.geheilt = jetzt;
+    return { tat: "heilen", an: [], f: g, text: `SCHWARZ HEILT 2: das Bild ist seit ${seit} s schwarz (${u.tot}), die Welt trägt die Linie${rueck} — die Seite läuft am Ort neu aus dem Baum der Tür, einmal je Fall` }; // prettier-ignore
+}
+// der Selbsttest der Entscheidung (`start --selbsttest`): je Herzschlag (10 s) eine Lesung; `schwarz(s, taten)` sagt, ob die Mitte schwarz steht
+function schwarzHeilenSelbsttest() {
+    const f = [];
+    const D = 1.8e12;
+    const tot = "das Bild ist schwarz bei 1880229 Zeichen-Rufen (Luma 0 auf 100 % der Mitte, 2 Bilder in Folge)";
+    const nacht = [{ datei: "welt-licht.js", autor: "licht6", nr: 3211 }, { datei: "stamm/dirigent-kern.js", autor: "leistung4", nr: 3240 }, { datei: "stamm/dirigent-takt.js", autor: "leistung4", nr: 3240 }]; // prettier-ignore
+    const lauf = (schwarz, fremd0, { mutante = null, f0 = null, ab = 0, bis = 200, haelt = false } = {}) => {
+        let fr = fremd0.slice();
+        let g = f0;
+        let seit = null;
+        const z = [];
+        for (let s = ab; s <= bis; s += 10) {
+            seit = schwarz(s, z) ? (seit == null ? s : seit) : null;
+            const r = schwarzHeilen(seit == null ? null : { tot, seit: D + seit * 1000, um: D + s * 1000 }, fr, g, D + s * 1000, mutante);
+            g = r.f;
+            if (!r.tat) continue;
+            z.push({ tat: r.tat, s, r });
+            if (r.tat === "zurueck" && !haelt) fr = fr.filter((x) => !r.akte.some((a) => a.nr === x.nr));
+        }
+        return { z, g, kurz: z.map((x) => `${x.tat}@${x.s}`).join() };
+    };
+    // (1) TOT + FREMD: der Rücktausch des jüngsten Akts (beide Dateien von leistung4) heilt — kein Neu-Lauf
+    const a = lauf((s, z) => !z.length, nacht);
+    if (a.kurz !== "zurueck@20" || a.z[0].r.akte.length !== 1 || a.z[0].r.akte[0].nr !== 3240 || a.z[0].r.akte[0].dateien.length !== 2) f.push(`(1) tot + fremd: ${a.kurz} ${JSON.stringify(a.z[0] && a.z[0].r.akte)} (Soll zurueck@20, Akt 3240 mit 2 Dateien)`); // prettier-ignore
+    // (2) DIE NACHT: tot, der Rücktausch heilt nichts (der Zustand überlebt ihn) → alle übrigen → auf der Linie weiter tot → EIN Neu-Lauf
+    const b = lauf((s, z) => !z.some((x) => x.tat === "heilen"), nacht);
+    if (b.kurz !== "zurueck@20,zurueck@30,heilen@40") f.push(`(2) die Nacht 9.12.: ${b.kurz} (Soll zurueck@20,zurueck@30,heilen@40 — 25 min → 40 s bis zum Neu-Lauf)`); // prettier-ignore
+    const b0 = lauf((s, z) => !z.length, []);
+    if (b0.kurz !== "heilen@20") f.push(`(2) tot auf der Linie ohne fremden Tausch: ${b0.kurz} (Soll heilen@20)`);
+    // (3) SCHON GEHEILT: ein zweiter Fall 5 min nach dem Neu-Lauf ist EIN Wort, kein zweiter Neu-Lauf; nach 11 min wieder ein Neu-Lauf
+    const c = lauf((s) => s >= 300, [], { f0: b.g, ab: 50, bis: 500 });
+    if (c.kurz !== "wort@320" || !/SCHWARZ KREIST/.test(c.z[0].r.text)) f.push(`(3) zweiter Fall binnen 10 min: ${c.kurz} (Soll wort@320, EINMAL)`);
+    const c2 = lauf((s, z) => s >= 700 && !z.length, [], { f0: b.g, ab: 50, bis: 800 });
+    if (c2.kurz !== "heilen@720") f.push(`(3) ein Fall nach 11 min: ${c2.kurz} (Soll heilen@720)`);
+    // der Rücktausch, der nicht greift: kein Neu-Lauf über fremdem Stand (er spielte ihn wieder ein), EIN Wort an die Autoren
+    const d = lauf(() => true, nacht, { haelt: true, bis: 120 });
+    if (d.kurz !== "zurueck@20,zurueck@30,wort@40" || d.z[2].r.an.join() !== "licht6,leistung4") f.push(`der Rücktausch greift nicht: ${d.kurz} an ${d.z[2] && d.z[2].r.an} (Soll zurueck@20,zurueck@30,wort@40 an licht6,leistung4)`); // prettier-ignore
+    // das Rauschen schweigt: eine schwarze Lesung, eine lebende Welt, eine alte Lesung
+    if (lauf((s) => s === 10, nacht).kurz) f.push(`eine schwarze Lesung: ${lauf((s) => s === 10, nacht).kurz} (Soll still)`);
+    if (lauf(() => false, nacht).kurz) f.push("die lebende Welt sprach");
+    if (schwarzHeilen({ tot, seit: D, um: D }, [], null, D + 60e3).tat) f.push("eine Lesung von vor 60 s entschied");
+    // die Mutanten werden rot: eine Lesung genügt · Neu-Lauf über fremdem Stand · die Heilung kreist
+    if (lauf((s) => s === 10, nacht, { mutante: "eine Lesung" }).kurz === "") f.push("Mutante „eine Lesung“ blieb still — das Rauschen prüft nichts");
+    if (lauf((s, z) => !z.some((x) => x.tat === "heilen"), nacht, { mutante: "ohne Rücktausch" }).kurz === b.kurz) f.push("Mutante „ohne Rücktausch“ fuhr wie das Gesetz");
+    if (lauf((s) => s >= 300, [], { f0: b.g, ab: 50, bis: 500, mutante: "ohne Kreis" }).kurz === c.kurz) f.push("Mutante „ohne Kreis“ fuhr wie das Gesetz");
+    return f.map((x) => `SCHWARZ HEILT: ${x}`);
 }
 // DIE ZEILE DER FOLGE ZU DEN WERKZEUGEN (rein, fluss 33): `/akt` → `werkzeuge` (das letzte Einrichten der Tür) → EINE Zeile je neuem
 // Mal; der erste Blick einer Folge nennt nur, was eben (≤ 10 min) geschah — eine Tür vor fluss 33 trägt das Feld nicht und sagt nichts
