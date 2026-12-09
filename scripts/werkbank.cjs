@@ -1035,7 +1035,7 @@ function profilVorStartSelbsttest() {
     if (n !== 3 || m !== 1) fehler.push(`mitGeduld: ${n} Versuche bei EPERM (Soll 3), ${m} bei ENOENT (Soll 1)`);
     // DER WAISE EINER ÜBERNOMMENEN TÜR (werk28): ihr Besitzer trägt die Startzeit des Geräts, der nächste Start fegt ihn
     fehler.push(...require("./lib/welt-boot.cjs").waiseSelbsttest());
-    return [...fehler,...tuerScheinSelbsttest(), ...treppeSelbsttest(), ...weltHeilenSelbsttest(), ...ankunftStillSelbsttest(), ...umzugEndeSelbsttest(), ...geschichteSelbsttest(), ...tuerStatusSelbsttest(), ...(tuerStatusSelbsttest(true).length ? [] : ["Mutante (/status liest playerMesh.position ohne Prüfung) blieb grün — die Linse sieht die ladende Welt nicht"])]; // prettier-ignore
+    return [...fehler,...tuerScheinSelbsttest(), ...treppeSelbsttest(), ...weltHeilenSelbsttest(), ...ankunftStillSelbsttest(), ...vorhangStillSelbsttest(), ...umzugEndeSelbsttest(), ...geschichteSelbsttest(), ...tuerStatusSelbsttest(), ...(tuerStatusSelbsttest(true).length ? [] : ["Mutante (/status liest playerMesh.position ohne Prüfung) blieb grün — die Linse sieht die ladende Welt nicht"])]; // prettier-ignore
 }
 // DER STATUS DER SEITE (tetrapoda2 6.12.): was `/status` aus der Welt-Seite liest — ohne Spieler (die Welt lädt, `playerMesh` null)
 // `spieler: null`. Bis hier warf `/status` „Cannot read properties of null (reading 'position')“, solange die Welt lud (4490 nach dem
@@ -2040,6 +2040,7 @@ const schnappWahl = (l, laeuft, S = SCHWARZ) => (laeuft ? "warten" : l && l[2] >
 const kleinStufe = (n) => (n === 1 ? "fenster" : n === 2 ? "browser" : n === 3 ? "rot" : null);
 const schwarzUrteil = (hs, rufe, S = SCHWARZ) => {
     if (!(rufe > 0) || !Array.isArray(hs) || hs.length < S.folge) return null;
+    if (hs.some((h) => h && h.vorhang)) return null; // (platz1) unter dem Ladeschirm liest die Mitte den Schirm, nie die Welt (`vorhangStill`)
     if (!hs.every((h) => h && h.n > 0 && h.nullN / h.n >= S.anteil)) return null;
     return `das Bild ist schwarz bei ${rufe} Zeichen-Rufen (Luma 0 auf ${Math.round((100 * Math.min(...hs.map((h) => h.nullN / h.n))))} % der Mitte, ${hs.length} Bilder in Folge)`; // prettier-ignore
 };
@@ -5850,6 +5851,9 @@ async function starte() {
         schnappOffen = p;
         try {
             const hs = await p;
+            // (platz1, A5a zu) UNTER DEM LADESCHIRM LIEST DIE MITTE DEN SCHIRM (schwarzUrteil urteilt dort nicht, orhangStill richtet)
+            const vh = hs && (await page.evaluate(() => !!(window.anazhRealm && anazhRealm._ladeschirmSteht && anazhRealm._ladeschirmSteht())).catch(() => false)); // prettier-ignore
+            if (vh) for (const h of hs) if (h) h.vorhang = true;
             // EINE Zeile je Tür, wenn das kleine Bild kommt, und EINE, wenn es SCHWARZ.ungelesen Mal in Folge ausbleibt (nie still taub)
             if (hs && !schnappStand.kam) (schnappStand.kam = true), console.log(`[tür] das kleine Bild der Mitte kommt vom Compositor (Screencast, ${hs[0].n} Pixel, ${Date.now() - t0} ms) — kein Ausschnitt, die Ansicht bleibt ${Math.round(w)} × ${Math.round(h)}`); // prettier-ignore
             schnappStand.aus = hs ? 0 : schnappStand.aus + 1;
@@ -5871,6 +5875,13 @@ async function starte() {
         const l = tauschSeitLaden.filter((t) => n > 0 && t.nr === n);
         return l.length ? { nr: n, autor: l[0].autor, dateien: l.map((t) => t.datei) } : null;
     };
+    // (platz1, A5a zu) DER TAUSCH VOR DEM FALL: der jüngste Tausch der letzten `ms` (ein Tausch-Akt hält die Tür ≈ 25 s, der Schlag
+    // danach sieht den Fall binnen eines Takts) — älter ist er kein Täter, der Fall kam ohne Tausch (`weltHeilen` lädt dann am Ort neu)
+    const TAUSCH_VOR_FALL_MS = 30e3;
+    const tauschFrisch = (ms) => {
+        const l = tauschSeitLaden.filter((t) => t.nr > 0 && Date.now() - (t.wieder || t.seit) <= ms);
+        return l.length ? Math.max(...l.map((t) => t.nr)) : null;
+    };
     const tauschKandidat = () => {
         const l = tauschLetzt();
         return l ? `der letzte Tausch, Akt ${l.nr} (${l.autor}): ${l.dateien.join(", ")}` : "kein Tausch seit dem Laden der Seite";
@@ -5884,7 +5895,7 @@ async function starte() {
         if (!m) return;
         const tot = schwarzUrteil(hs, rufe);
         const vor = schnappStand.urteil && schnappStand.urteil.tot ? schnappStand.urteil : null;
-        schnappStand.urteil = { tot, luma: m.luma, schwarz: m.schwarz, um: Date.now(), akt: tot && vor ? vor.akt : akt, tausch: tauschLetzt(), seit: tot ? (vor ? vor.seit : Date.now()) : null }; // prettier-ignore
+        schnappStand.urteil = { tot, luma: m.luma, schwarz: m.schwarz, um: Date.now(), akt: tot && vor ? vor.akt : akt, tausch: tot && vor ? vor.tausch : tauschLetzt(), seit: tot ? (vor ? vor.seit : Date.now()) : null }; // prettier-ignore
     };
     const sprossenRot = new Map(); // je Sprosse der letzte Augenblick, an dem die Welt sie ROT trug (`speicherLesen`, `/probe`)
     const speicherLesen = async () => {
@@ -6077,7 +6088,7 @@ async function starte() {
     // der Stand des Herzschlags (`bildPuls`): `aktEnde` das Ende des letzten Akts, der die Welt änderte (Umstellen, Neu-Laden, Tausch,
     // Heilung — danach lädt die Seite, ihr stummer Haupt-Faden ist ein Stau, kein Tod), `geheilt` die Zeit der letzten Heilung des Schlags
     // `anstoss` die Zeit des Anstoßes am stehenden Bild (`bildGriff`) — bis das Bild wieder lebt
-    const puls = { stand: null, jetzt: null, tot: null, laeuft: false, aktEnde: null, geheilt: null, letzterAkt: null, anstoss: null, schwarz: null, ankunftStill: null, ankunftNerv: null };
+    const puls = { stand: null, jetzt: null, tot: null, laeuft: false, aktEnde: null, geheilt: null, letzterAkt: null, anstoss: null, schwarz: null, ankunftStill: null, vorhangStill: null, ankunftNerv: null };
     // DER RAUM BEI DER ANKUNFT (fluss 51; Koordinator 7.12.: „`raum.stehtS` 82, `ankunft.steht` 275,7 — welche Zahl ist wahr?“): die
     // Treppe nennt BEREIT (Renderer bereit, Ladeschirm weg), die Seite nennt STEHT erst, wenn jede Stufe im Blick schließt
     // (`_ankunftStufenTakt`, stamm/dirigent-takt.js) — bis hier trug die Zeile das Bereit als „die Welt stand“. Jetzt trägt die jüngste
@@ -6176,9 +6187,9 @@ async function starte() {
             tod(`HEILUNG: das Wort fiel (${fehlerText(e).split("\n")[0]}) — die Zeile steht nur hier`);
         }
         // (platz1, A5a) die Art des Zeugen trägt der Text vorn (SCHWARZ · ANKUNFT) — sie nennt Zeile, Klasse der Ladung und Rufer des Rücktauschs
-        const W0 = /^ANKUNFT\b/.test(H.text) ? "ANKUNFT" : "SCHWARZ";
+        const W0 = (/^(ANKUNFT|VORHANG)\b/.exec(H.text) || [null, "SCHWARZ"])[1];
         if (H.tat === "heilen") {
-            return void ladeBuchen(boot.ladeBuch, { klasse: W0 === "ANKUNFT" ? "Ankunft still: am Ort neu" : "Antwortlos: am Ort neu", text: H.text, autor: "tuer" }); // prettier-ignore
+            return void ladeBuchen(boot.ladeBuch, { klasse: W0 === "ANKUNFT" ? "Ankunft still: am Ort neu" : W0 === "VORHANG" ? "Vorhang steht: am Ort neu" : "Antwortlos: am Ort neu", text: H.text, autor: "tuer" }); // prettier-ignore
         }
         if (H.tat !== "zurueck") return;
         for (const a of H.akte) {
@@ -6230,9 +6241,15 @@ async function starte() {
             if (!(ruht || spaet)) {
                 // (platz1, A5a) DIE STILLE ANKUNFT (`ankunftStill`): die Ankunft regt sich die Frist des Geräts nicht, die Seite spielt —
                 // derselbe Heiler wie das Schwarz; eine stumme Lesung hält den Stand (das Schweigen richtet `bildUrteil`)
-                const AS = s ? ankunftStill(puls.ankunftStill, s, Date.now(), treppe.frist, treppe.wurfAb != null) : { stand: puls.ankunftStill, u: null };
+                // der Tausch vor dem Fall (`weltHeilen` nimmt nur ihn): der jüngste binnen TAUSCH_VOR_FALL_MS, sonst kam der Fall ohne Tausch
+                const vorFall = tauschFrisch(TAUSCH_VOR_FALL_MS);
+                const AS = s ? ankunftStill(puls.ankunftStill, s, Date.now(), treppe.frist, treppe.wurfAb != null, null, vorFall) : { stand: puls.ankunftStill, u: null }; // prettier-ignore
                 puls.ankunftStill = AS.stand;
-                const U = schnappStand.urteil && schnappStand.urteil.tot ? { ...schnappStand.urteil, art: "schwarz" } : AS.u;
+                // (platz1, A5a zu) DER VORHANG (`vorhangStill`): ein Zustand mit Frist, kein totes Bild — die Ladung richtet die Treppe
+                const VS = s ? vorhangStill(puls.vorhangStill, s, Date.now(), treppe.ab != null, vorFall) : { stand: puls.vorhangStill, u: null };
+                puls.vorhangStill = VS.stand;
+                const SU = schnappStand.urteil;
+                const U = SU && SU.tot ? { ...SU, art: "schwarz", taeter: SU.akt && SU.akt.tausch ? SU.akt.nr : null } : VS.u || AS.u;
                 const H = weltHeilen(U, lebendeHalter().filter((x) => !x.tuer), puls.schwarz, Date.now());
                 puls.schwarz = H.f;
                 // DER NERV ANKUNFT OHNE HEILER (`ankunftHeilNerv`): einmal je Fall, im Log der Tür und im Bruch-Buch der Seite
@@ -6364,7 +6381,7 @@ async function starte() {
                 const liegen = lebt.then(() => Promise.race([aktLiegen(akt), sleep(WIRKUNG_LESEN_MS).then(() => null)]));
                 const bild = lebt.then(() => Promise.race([page.evaluate(BILD_DES_AKTS, akt.nr, akt.weg === "/tausch"), sleep(WIRKUNG_LESEN_MS).then(() => ({ ungelesen: `die Seite antwortete nicht binnen ${WIRKUNG_LESEN_MS} ms` }))]).catch((e) => ({ ungelesen: fehlerText(e).split("\n")[0].slice(0, 120) }))); // prettier-ignore
                 // das Bild der Leinwand am Ende des Akts (`schwarzLesen`, ein Schnappschuss — ein zweiter nur, wenn der erste schwarz war)
-                const schwarz = bild.then((u) => (u && u.leinwand && u.rufe > 0 ? schwarzLesen(u.leinwand).then((hs) => ((schnappStand.leinwand = u.leinwand), schwarzBuchen(hs, u.rufe, { nr: akt.nr, autor: akt.autor, was: akt.was }), { urteil: schwarzUrteil(hs, u.rufe), mitte: mitteWert(hs) })) : null)).catch(() => null); // prettier-ignore
+                const schwarz = bild.then((u) => (u && u.leinwand && u.rufe > 0 ? schwarzLesen(u.leinwand).then((hs) => ((schnappStand.leinwand = u.leinwand), schwarzBuchen(hs, u.rufe, { nr: akt.nr, autor: akt.autor, was: akt.was, tausch: akt.weg === "/tausch" }), { urteil: schwarzUrteil(hs, u.rufe), mitte: mitteWert(hs) })) : null)).catch(() => null); // prettier-ignore
                 const gpu = lebt.then(() => Promise.race([page.evaluate(GPU_DES_AKTS, akt.seit, GPU_BAND.schlangeMs), sleep(GPU_BAND.schlangeMs + 1000).then(() => ({ ungelesen: `die Seite antwortete nicht binnen ${GPU_BAND.schlangeMs + 1000} ms` }))]).catch((e) => ({ ungelesen: fehlerText(e).split("\n")[0].slice(0, 120) }))); // prettier-ignore
                 Promise.all([bild, liegen, schwarz, gpu]).then(([b, l, s, g]) => ende(b, l, s, g)); // prettier-ignore
             };
@@ -6386,7 +6403,7 @@ async function starte() {
             const weltLaedt = () => (boot.schirmBuch && boot.schirmBuch.jetzt ? `welt lädt (${schirmKurz(boot.schirmBuch.jetzt)})` : puls.ankunft && puls.ankunft.steht == null ? `welt lädt (${puls.ankunft.art || "Ankunft"})` : null); // prettier-ignore
             const tuerWarten = () => ({ ...(weltLaedt() ? { "*": weltLaedt() } : {}), ...Object.fromEntries(tuer.reihe.filter((a) => a !== tuer.halter && a.autor).map((a) => [a.autor, `tür (${tuer.halter ? tuer.halter.autor : "frei"})`])), ...(heil.an ? { "*": "welt heilt" } : {}) }); // prettier-ignore
             if (req.url === "/akt") SCHRITT_LIB.schrittAltern(tuer.schritte, Object.fromEntries(tuer.je), Date.now()); // der Beendete verlässt das Gedächtnis
-            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), nachreich: [...tuer.nachreich].map(([baum, n]) => ({ baum, ich: n.ich || null, was: n.was, seitS: Math.round((Date.now() - n.seit) / 1000) })), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, schwarz: schnappStand.urteil, schwarzHeil: puls.schwarz, ankunftHaengt: puls.ankunftStill ? { ...puls.ankunftStill, stillS: puls.ankunftStill.fall ? Math.round((Date.now() - puls.ankunftStill.fall.seit) / 1000) : null } : null, erdbau: erdbauBuch, tuerTod: boot.tuerTod || null, uebernahme: boot.uebernahme || null, tuer: { pid: process.pid, kopf: boot.kopf || null, code: boot.code || null, linie: tuerCode() }, bild: puls.jetzt, werkzeuge: werk.letzt, leistung: puls.leistung || puls.wache ? { ...(puls.leistung || {}), wache: puls.wache || null } : null, glieder: puls.glieder || null, ankunft: puls.ankunft ? { ...puls.ankunft, ladung: ladungKurz(boot.ladeBuch) } : null, lebt: !!welt.lebt, ladungen: ladeBild(boot.ladeBuch), treppe: { ...treppeBild(), steht: !treppe.ab }, ladeschirm: schirmBild(boot.schirmBuch, puls), profil: boot.profil || null, speicher: speicherBild(), haushalt: werkJson(WERK_HL().HAUSHALT_BLATT), karte: { stand: werkJson(KARTE_STAND), buchung: werkJson(KARTE_BUCHUNG) }, landungen: landungenBild(), wunden: ((werkJson(WERK_WUNDEN) || {}).taeter || []).map((w) => ({ kopf: w.kopf, baum: path.basename(w.baum), geraet: w.geraet, s: w.s, um: w.um })), zeugen: zeugenBild(werkJson(ZEUGEN_FALSCH), Date.now()), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je), werkJson(WERK_BRIEFE) || {}, tuerWarten(), true), mass: SCHRITT_LIB.geraetMass(tuer.schritte), lesen: Object.fromEntries(tuer.lesen) }); // prettier-ignore
+            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), nachreich: [...tuer.nachreich].map(([baum, n]) => ({ baum, ich: n.ich || null, was: n.was, seitS: Math.round((Date.now() - n.seit) / 1000) })), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, schwarz: schnappStand.urteil, schwarzHeil: puls.schwarz, vorhangSteht: puls.vorhangStill, ankunftHaengt: puls.ankunftStill ? { ...puls.ankunftStill, stillS: puls.ankunftStill.fall ? Math.round((Date.now() - puls.ankunftStill.fall.seit) / 1000) : null } : null, erdbau: erdbauBuch, tuerTod: boot.tuerTod || null, uebernahme: boot.uebernahme || null, tuer: { pid: process.pid, kopf: boot.kopf || null, code: boot.code || null, linie: tuerCode() }, bild: puls.jetzt, werkzeuge: werk.letzt, leistung: puls.leistung || puls.wache ? { ...(puls.leistung || {}), wache: puls.wache || null } : null, glieder: puls.glieder || null, ankunft: puls.ankunft ? { ...puls.ankunft, ladung: ladungKurz(boot.ladeBuch) } : null, lebt: !!welt.lebt, ladungen: ladeBild(boot.ladeBuch), treppe: { ...treppeBild(), steht: !treppe.ab }, ladeschirm: schirmBild(boot.schirmBuch, puls), profil: boot.profil || null, speicher: speicherBild(), haushalt: werkJson(WERK_HL().HAUSHALT_BLATT), karte: { stand: werkJson(KARTE_STAND), buchung: werkJson(KARTE_BUCHUNG) }, landungen: landungenBild(), wunden: ((werkJson(WERK_WUNDEN) || {}).taeter || []).map((w) => ({ kopf: w.kopf, baum: path.basename(w.baum), geraet: w.geraet, s: w.s, um: w.um })), zeugen: zeugenBild(werkJson(ZEUGEN_FALSCH), Date.now()), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je), werkJson(WERK_BRIEFE) || {}, tuerWarten(), true), mass: SCHRITT_LIB.geraetMass(tuer.schritte), lesen: Object.fromEntries(tuer.lesen) }); // prettier-ignore
             // DER IPERKA-STAND (`werkbank.cjs schritt`): { buchstabe, zeile } vom Macher, { studio } vom Studio-Griff, { lande } vom Griff `lande`
             // (die Zeile an einen Macher ist das WORT, `werkbank.cjs wort --an` — scripts/lib/wort.cjs, über alle Geräte)
             if (req.url === "/schritt") {
@@ -12149,15 +12166,16 @@ function bildUrteil(vor, s, z) {
 // DIE WELT, DIE NICHT MEHR ANTWORTET, HEILT SICH SELBST (tuer9, rein — die EINE Entscheidung `heilen` am schwarzen Bild):
 // Radeon 9.12. 00:50–01:20: die Mitte war schwarz bei 1 880 229 Zeichen-Rufen, der Rücktausch der Täter heilte nichts — der Zustand der
 // Seite überlebte ihn —, die Welt stand 25 min tot, bis der Koordinator von Hand lud (`bildUrteil` sah ein lebendes Bild). Steht das
-// Schwarz-Urteil der Mitte (`schwarzBuchen`) `standMs`, nimmt die Tür ZUERST den jüngsten fremden Akt auf die Linie, `nachMs` später alle
-// übrigen — über ihre Stimme (`/tausch --zurueck`, der Weg der Treppe 0); zeichnet die Welt danach noch nicht, läuft die Seite am Ort neu
+// Schwarz-Urteil der Mitte (`schwarzBuchen`) `standMs`, nimmt die Tür den Tausch VOR DEM FALL auf die Linie (`u.taeter`, nie den jüngsten
+// fremden, nie „alle übrigen“) — über seine Stimme (`/tausch --zurueck`, der Weg der Treppe 0); zeichnet die Welt danach `nachMs` noch
+// nicht oder kam der Fall ohne Tausch, läuft die Seite am Ort neu
 // (`heilen`: die Heilung lässt jeden fremden Blob und die kalte Fracht fallen, `geschichteWahl`) — EINMAL je Fall: ein zweiter Fall binnen
 // `kreisMs` ist ein Wort an Täter und Koordinator, nie ein zweiter Neu-Lauf (Satz 8: nach dem Sprung steht die Welt, wie sie kalt geladen
 // stünde — gelingt es heiß nicht, ist das kalte Laden die Heilung). Band: Kubernetes Probes 2024 (periodSeconds 10 × failureThreshold 3 =
 // 30 s bis zum Neustart); Erlang/OTP supervisor 2024 (intensity 1 je period 5 s — wer die Rate reißt, gibt nach oben ab, nie im Kreis).
 // `u` das Urteil ({ tot, seit, um }), `fremd` die lebenden fremden Tausche ([{ datei, autor, nr }]), `f` das Gedächtnis des Falls (null beim
 // ersten), `jetzt` → { tat: null | "zurueck" | "heilen" | "wort", akte?, an?, text?, f }. Mutanten: „eine Lesung“ · „ohne Rücktausch“ ·
-// „ohne Kreis“. (platz5, A5a) DIE STIMME AUS AKT-ANTWORTEN FIEL (`stimmeBuchen` → Art „stimme“, `stimmeZeuge`, `seiteZurueck`): sie
+// „ohne Kreis“ · „jüngster fremder“ (die Regel bis A5a). (platz5, A5a) DIE STIMME AUS AKT-ANTWORTEN FIEL (`stimmeBuchen` → Art „stimme“, `stimmeZeuge`, `seiteZurueck`): sie
 // heilte nie live — im Fall 02:24 endeten die Akte 3325–3344 normal, keine Zeile „KERN-PFLICHT“ im Log der Tür —, und sie konnte einen
 // eigenen Fehler des Rufers nicht von einer toten Welt trennen: zwei Proben eines Machers, deren Texte ein Gesetz rufen, das die Welt noch
 // nicht trägt, setzten den Fall, 20 s später lud `weltHeilen` eine spielende Welt neu („HEILT 2 … kein fremder Tausch“). Den Wurf der
@@ -12172,25 +12190,28 @@ function weltHeilen(u, fremd, f, jetzt, mutante = null) {
     if (mutante !== "eine Lesung" && jetzt - u.seit < S.standMs) return { tat: null, f: g };
     if (g.zurueckUm != null && jetzt - g.zurueckUm < S.nachMs) return { tat: null, f: g }; // der Rücktausch zeigt sich im nächsten Bild
     // (platz1, A5a) der Zeuge nennt seine Art: das schwarze Bild oder die still stehende Ankunft (`ankunftStill`) — derselbe Heiler
-    const ank = u.art === "ankunft";
-    const W = ank ? "ANKUNFT" : "SCHWARZ";
-    const wie = ank ? `die Ankunft steht seit ${Math.round((jetzt - u.seit) / 1000)} s still` : `das Bild ist seit ${Math.round((jetzt - u.seit) / 1000)} s schwarz`; // prettier-ignore
+    const W = u.art === "ankunft" ? "ANKUNFT" : u.art === "vorhang" ? "VORHANG" : "SCHWARZ";
+    const sek = Math.round((jetzt - u.seit) / 1000);
+    const wie = W === "ANKUNFT" ? `die Ankunft steht seit ${sek} s still` : W === "VORHANG" ? `der Vorhang steht seit ${sek} s` : `das Bild ist seit ${sek} s schwarz`; // prettier-ignore
     const F = (fremd || []).filter((x) => x && x.datei && Number.isFinite(x.nr));
-    const offen = F.filter((x) => !g.zurueck.includes(x.nr));
-    if (offen.length && mutante !== "ohne Rücktausch") {
-        const zweite = g.zurueck.length > 0;
-        const jung = Math.max(...offen.map((x) => x.nr));
-        const nimm = zweite ? offen : offen.filter((x) => x.nr === jung);
-        const akte = [...new Set(nimm.map((x) => x.nr))].map((nr) => ({ nr, autor: nimm.find((x) => x.nr === nr).autor, dateien: nimm.filter((x) => x.nr === nr).map((x) => x.datei) })); // prettier-ignore
-        Object.assign(g, { zurueck: [...g.zurueck, ...akte.map((a) => a.nr)], zurueckUm: jetzt });
-        return { tat: "zurueck", akte, an: [...new Set(nimm.map((x) => x.autor))], f: g, text: `${W} HEILT 1: ${wie} (${u.tot}) — ${zweite ? "auch nach dem Rücktausch: alle übrigen fremden Akte fallen" : "der jüngste fremde Akt fällt"} auf die Linie: ${akte.map((a) => `Akt ${a.nr} von ${a.autor} (${a.dateien.join(", ")})`).join(" · ")}` }; // prettier-ignore
+    // (platz1, A5a zu) DER TÄTER IST DER TAUSCH VOR DEM FALL, nie der jüngste fremde: der Zeuge nennt ihn (`u.taeter` — der Tausch des
+    // ersten schwarzen Akts, der letzte Tausch, als die Stufe zu hängen begann; null: der Fall kam ohne Tausch). OMEN 9.12. 20:47 nahm
+    // die Tür zuerst platz8s Akt 547 (stoff-karte.js, 2 min NACH dem Bruch getauscht), dann „alle übrigen“; Radeon 20:22 platz7 und
+    // platz2 — der Auslöser war ein Griff `probe -- bild`. Nach seinem Rücktausch (oder ohne Täter) läuft die Seite am Ort neu.
+    const T = mutante === "jüngster fremder" ? Math.max(...F.map((x) => x.nr)) : u.taeter;
+    const nimm = F.filter((x) => x.nr === T && !g.zurueck.includes(x.nr));
+    if (nimm.length && mutante !== "ohne Rücktausch") {
+        const akte = [{ nr: T, autor: nimm[0].autor, dateien: nimm.map((x) => x.datei) }];
+        Object.assign(g, { zurueck: [...g.zurueck, T], zurueckUm: jetzt });
+        return { tat: "zurueck", akte, an: [nimm[0].autor], f: g, text: `${W} HEILT 1: ${wie} (${u.tot}) — der Tausch vor dem Fall fällt auf die Linie: Akt ${T} von ${nimm[0].autor} (${akte[0].dateien.join(", ")})` }; // prettier-ignore
     }
     if (mutante !== "ohne Kreis" && g.geheilt != null && jetzt - g.geheilt < S.kreisMs) {
         if (g.wort === u.seit) return { tat: null, f: g };
         g.wort = u.seit;
         return { tat: "wort", an: [], f: g, text: `${W} KREIST: ${wie}, und die Tür lief vor ${Math.round((jetzt - g.geheilt) / 1000)} s schon neu — kein zweiter Neu-Lauf binnen ${S.kreisMs / 60000} min (Erlang/OTP: intensity 1, darüber nach oben); die Hand ist dran` }; // prettier-ignore
     }
-    const rueck = g.zurueck.length ? ` (Rücktausch Akt ${g.zurueck.join(", ")} vor ${Math.round((jetzt - g.zurueckUm) / 1000)} s heilte nicht${F.length ? `, noch fremd: ${F.map((x) => `${x.datei} von ${x.autor}`).join(", ")}` : ""})` : " (kein fremder Tausch)"; // prettier-ignore
+    const noch = F.length ? `, noch fremd: ${F.map((x) => `${x.datei} von ${x.autor}`).join(", ")}` : "";
+    const rueck = g.zurueck.length ? ` (Rücktausch Akt ${g.zurueck.join(", ")} vor ${Math.round((jetzt - g.zurueckUm) / 1000)} s heilte nicht${noch})` : F.length ? ` (kein Tausch vor dem Fall${noch})` : " (kein fremder Tausch)"; // prettier-ignore
     g.geheilt = jetzt;
     return { tat: "heilen", an: [], f: g, text: `${W} HEILT 2: ${wie} (${u.tot})${rueck} — die Seite läuft am Ort neu aus dem Baum der Tür, jeder fremde Blob fällt, einmal je Fall` }; // prettier-ignore
 }
@@ -12205,7 +12226,7 @@ function weltHeilen(u, fremd, f, jetzt, mutante = null) {
 // an (Mutante „je Ankunft“). Nie zählt die Regung der ganzen Seite (Logbuch, Abrufe — die regen sich an jeder lebenden Welt). Die Frist
 // ist die der Treppe (das Band des Geräts: 2 × die langsamste seiner letzten Ankünfte, ≥ TREPPE.minMs) unter dem Deckel
 // ANKUNFT_STILL.deckelMs. Ab dann ist der Fall GESCHICHTE: er bleibt, bis seine Stufe schließt oder die Ankunft steht; gerichtet wird er
-// vom EINEN Heiler `weltHeilen` (art „ankunft“: der jüngste fremde Akt auf die Linie → alle übrigen → die Seite am Ort neu → ein zweiter
+// vom EINEN Heiler `weltHeilen` (art „ankunft“: der Tausch vor dem Fall auf die Linie → die Seite am Ort neu → ein zweiter
 // Fall binnen 10 min ist ein Wort). Wirft der Takt (`wirft`, die Treppe richtet den Wurf-Strom), spricht der Zeuge nicht. Band:
 // Kubernetes Deployment 2024 — progressDeadlineSeconds (Vorgabe 600 s) zählt ab der letzten Regung, danach Progressing=False und
 // `rollout undo` auf die vorige Revision, der Dienst läuft weiter.
@@ -12213,7 +12234,7 @@ function weltHeilen(u, fremd, f, jetzt, mutante = null) {
 // das Schwarz-Urteil: { tot, seit, um, art: "ankunft", fallUm, stufe } oder null). Mutanten: „Regung der Seite“ (die Unterschrift der
 // ganzen Seite, `regt`) · „je Ankunft“ (die Uhr beginnt mit jeder Ankunft) · „Treppe“ (die Ankunft zählt, sobald die Seite spielt — bis hier)
 const ANKUNFT_STILL = Object.freeze({ deckelMs: 600e3, nervMs: 30e3 });
-function ankunftStill(vor, s, jetzt, fristMs, wirft = false, mutante = null) {
+function ankunftStill(vor, s, jetzt, fristMs, wirft = false, mutante = null, tauschNr = null) {
     const A = s && s.ankunft;
     const spielt = !!s && s.bereit === true && !s.lade && !s.nein && !s.gebrochen && !s.tausch && !s.verloren;
     if (mutante === "Treppe" || !A || A.steht != null || !spielt) return { stand: null, u: null };
@@ -12227,17 +12248,17 @@ function ankunftStill(vor, s, jetzt, fristMs, wirft = false, mutante = null) {
         const sig = mutante === "Regung der Seite" ? String(s.regt) : h;
         const alt = v0.je[k];
         // ohne Halter in dieser Lesung (die frische Ankunft trug noch keinen Takt) bleibt die Uhr, wie sie stand
-        v.je[k] = alt && (sig == null || sig === alt.sig) ? alt : { sig, ab: jetzt };
+        v.je[k] = alt && (sig == null || sig === alt.sig) ? alt : { sig, ab: jetzt, tausch: Number.isFinite(tauschNr) ? tauschNr : null };
     }
     if (v.fall && !(v.fall.stufe in v.je)) Object.assign(v, { fall: null, fallUm: null }); // die hängende Stufe schloss: der Fall endet
     if (!v.fall && !wirft) {
         const [k, x] = Object.entries(v.je).filter(([, y]) => y.sig != null && jetzt - y.ab >= frist).sort((a, b) => a[1].ab - b[1].ab)[0] || []; // prettier-ignore
-        if (k) Object.assign(v, { fall: { stufe: k, seit: x.ab, halter: x.sig }, fallUm: jetzt });
+        if (k) Object.assign(v, { fall: { stufe: k, seit: x.ab, halter: x.sig, taeter: x.tausch == null ? null : x.tausch }, fallUm: jetzt });
     }
     if (!v.fall || wirft) return { stand: v, u: null };
     const F = v.fall;
     const tot = `die Stufe ${F.stufe} der Ankunft „${A.art}“ regt sich nicht seit ${Math.round((jetzt - F.seit) / 1000)} s bei spielender Seite (Frist des Geräts ${Math.round(frist / 1000)} s; es hält ${String(F.halter).slice(0, 120)})`; // prettier-ignore
-    return { stand: v, u: { tot, seit: F.seit, um: jetzt, art: "ankunft", fallUm: v.fallUm, stufe: F.stufe } };
+    return { stand: v, u: { tot, seit: F.seit, um: jetzt, art: "ankunft", fallUm: v.fallUm, stufe: F.stufe, taeter: F.taeter == null ? null : F.taeter } };
 }
 // DER NERV ANKUNFT OHNE HEILER (platz1, still bis zum Bruch, O(1) auf den Werten, die der Schlag ohnehin hält): steht der Fall der stillen
 // Ankunft länger als ANKUNFT_STILL.nervMs (Kubernetes Probes: periodSeconds 10 × failureThreshold 3) und trägt das Gedächtnis des Heilers
@@ -12247,6 +12268,58 @@ function ankunftHeilNerv(u, g, jetzt) {
     const tat = g && g.fall === u.seit && (g.zurueck.length || (g.geheilt != null && g.geheilt >= u.fallUm) || g.wort === u.seit);
     if (tat) return null;
     return `NERV ANKUNFT OHNE HEILER (platz1): die Ankunft steht seit ${Math.round((jetzt - u.fallUm) / 1000)} s als Fall still (Schwelle ${ANKUNFT_STILL.nervMs / 1000} s = 3 Schläge), und der Heiler tat nichts — weder Rücktausch noch Neu-Lauf noch Wort — Täter scripts/werkbank.cjs weltHeilen`; // prettier-ignore
+}
+// DER VORHANG IST EIN ZUSTAND MIT FRIST (platz1, A5a zu; FUND 9c20597895 von platz7: an der Radeon las das Schwarz-Urteil den angesagten
+// Vorhang beim Gesetzwechsel als totes Bild, heilte zweimal und lud die Meister-Welt neu, 262 s): unter dem Ladeschirm liest die Mitte
+// den Schirm, nie die Welt — `schwarzUrteil` urteilt dort nicht (`h.vorhang`), und kein Zeuge ist blind: steht der Schirm bei bereiter
+// Seite AUSSERHALB einer Ladung (die richtet die Treppe, `laedt`) länger als VORHANG_STILL.fristMs, ist das der Fall (rein). Frist: der
+// Deckel des Vorhangs in der Seite (`ANKUNFT_VORHANG.deckelS` 10 s, er fällt dort von selbst) + Kubernetes Probes 3 × 10 s = 40 s.
+// `vor` { seit, taeter } | null, `s` die Seite, `tauschNr` der letzte Tausch → { stand, u } (u wie das Schwarz-Urteil, art „vorhang“).
+// Mutante: „nach Luma“ (der Schirm zählt nicht — bis hier)
+const VORHANG_STILL = Object.freeze({ fristMs: 40e3 });
+function vorhangStill(vor, s, jetzt, laedt, tauschNr = null, mutante = null) {
+    const steht = !!s && s.bereit === true && s.lade === true && !s.nein && !s.gebrochen && !s.verloren;
+    if (mutante === "nach Luma" || !steht || laedt) return { stand: null, u: null };
+    const v = vor || { seit: jetzt, taeter: Number.isFinite(tauschNr) ? tauschNr : null };
+    if (jetzt - v.seit < VORHANG_STILL.fristMs) return { stand: v, u: null };
+    const tot = `der Ladeschirm steht seit ${Math.round((jetzt - v.seit) / 1000)} s bei bereiter Seite außerhalb einer Ladung (Frist ${VORHANG_STILL.fristMs / 1000} s: Deckel des Vorhangs 10 s + 3 Schläge)`; // prettier-ignore
+    return { stand: v, u: { tot, seit: v.seit, um: jetzt, art: "vorhang", taeter: v.taeter } };
+}
+function vorhangStillSelbsttest() {
+    const f = [];
+    const D = 1.8e12;
+    const S = (lade) => ({ bereit: true, lade, nein: false });
+    const lauf = (lade, { laedt = () => false, mutante = null, bis = 120, fremd = [{ datei: "stamm/gesetz.js", autor: "platz7", nr: 700 }] } = {}) => {
+        let st = null;
+        let g = null;
+        let fr = fremd.slice();
+        const z = [];
+        for (let s = 0; s <= bis; s += 10) {
+            const V = vorhangStill(st, S(lade(s, z)), D + s * 1000, laedt(s), 700, mutante);
+            st = V.stand;
+            const r = weltHeilen(V.u, fr, g, D + s * 1000);
+            g = r.f;
+            if (!r.tat) continue;
+            z.push({ tat: r.tat, s });
+            if (r.tat === "zurueck") fr = [];
+        }
+        return z.map((x) => `${x.tat}@${x.s}`).join();
+    };
+    // der Vorhang des Sprungs fällt nach ≤ 10 s: still · der Schirm der Ladung: die Treppe richtet, still
+    if (lauf((s) => s < 10)) f.push(`der fallende Vorhang sprach: ${lauf((s) => s < 10)}`);
+    if (lauf(() => true, { laedt: () => true })) f.push("unter dem Schirm der Ladung (die Treppe richtet) sprach der Zeuge");
+    // der Vorhang bleibt (platz7s Gesetzwechsel, der Schirm fällt nie): nach 40 s der Tausch, der ihn hob, auf die Linie; hält er
+    // danach, läuft die Seite am Ort neu
+    const a = lauf((s, z) => !z.length);
+    if (a !== "zurueck@40") f.push(`der stehende Vorhang: ${a} (Soll zurueck@40)`);
+    const b = lauf((s, z) => !z.some((x) => x.tat === "heilen"));
+    if (b !== "zurueck@40,heilen@50") f.push(`der Vorhang nach dem Rücktausch: ${b} (Soll zurueck@40,heilen@50)`);
+    if (lauf((s, z) => !z.length, { mutante: "nach Luma" }) === a) f.push("Mutante „nach Luma“ heilte wie das Gesetz");
+    // das Schwarz-Urteil unter dem Schirm: zwei schwarze Lesungen bei vollen Rufen sind kein totes Bild
+    const h = { n: 100, nullN: 100, mittel: 0, max: 0 };
+    if (schwarzUrteil([{ ...h, vorhang: true }, { ...h, vorhang: true }], 300)) f.push("das Schwarz-Urteil las den Schirm als totes Bild");
+    if (!schwarzUrteil([h, h], 300)) f.push("das Schwarz-Urteil sah das tote Bild ohne Schirm nicht");
+    return f.map((x) => `VORHANG STILL: ${x}`);
 }
 // der Selbsttest am Fall OMEN 19:22 (je Schlag 10 s, Frist des Geräts 130 s = 2 × 65 s): die Ankunft „laden“ hält die Stufe wagen
 // (1 Ort ohne Verkehr), die Seite zeichnet und ihr Logbuch regt sich; fremd lebt stamm/siedlung-verkehr.js von platz5 (Akt 491) und davor
@@ -12258,25 +12331,28 @@ function ankunftStillSelbsttest() {
     const WAGEN = { term: "verkehr", halter: "1 städtische Siedlungen ohne Verkehr (_ankunftOhneVerkehr)" };
     const A0 = { art: "laden", um: "2026-12-09T18:22:00.000Z", steht: null, grund: null, stufen: { boden: 9, bauten: 40, wald: 61, leute: 72, wagen: null }, max: { wagen: 1 }, halter: { wagen: WAGEN } }; // prettier-ignore
     const seite = (s, A) => ({ herkunft: D, bereit: true, lade: false, tausch: false, bilder: 1000 + 60 * s, rufe: 300, regt: `log ${s}`, ankunft: A }); // prettier-ignore
-    const fremd0 = [{ datei: "stamm/x.js", autor: "ankunft2", nr: 480 }, { datei: "stamm/siedlung-verkehr.js", autor: "platz5", nr: 491 }];
+    // `t` die Sekunde des Tauschs (der halbe Zug 5 s vor dem Hängen, ankunft2s Tausch lange davor)
+    const fremd0 = [{ datei: "stamm/x.js", autor: "ankunft2", nr: 480, t: -100 }, { datei: "stamm/siedlung-verkehr.js", autor: "platz5", nr: 491, t: -5 }]; // prettier-ignore
     // `ank(s, taten)` die Ankunft der Seite zum Schlag s (null: die Seite lädt, der Ladeschirm steht)
     const lauf = (ank, { fremd = fremd0, mutante = null, bis = 400, f0 = null, wirft = () => false, frist = FRIST } = {}) => {
         let st = null;
         let g = f0;
-        let fr = fremd.slice();
+        const weg = new Set();
         const z = [];
         let nerv = null;
         for (let s = 0; s <= bis; s += 10) {
             const J = D + s * 1000;
             const A = ank(s, z);
-            const W = ankunftStill(st, A ? seite(s, A) : { ...seite(s, null), lade: true }, J, frist, wirft(s), mutante);
+            const fr = fremd.filter((x) => x.t <= s && !weg.has(x.nr));
+            const vorFall = Math.max(0, ...fremd.filter((x) => x.t <= s && s - x.t <= 30).map((x) => x.nr)) || null; // `tauschFrisch(30 s)`
+            const W = ankunftStill(st, A ? seite(s, A) : { ...seite(s, null), lade: true }, J, frist, wirft(s), mutante, vorFall);
             st = W.stand;
-            const r = weltHeilen(W.u, fr, g, J);
+            const r = weltHeilen(W.u, fr, g, J, mutante === "jüngster fremder" ? mutante : null);
             g = r.f;
             if (!nerv) nerv = ankunftHeilNerv(W.u, g, J);
             if (!r.tat) continue;
             z.push({ tat: r.tat, s, r });
-            if (r.tat === "zurueck") fr = fr.filter((x) => !r.akte.some((a) => a.nr === x.nr));
+            if (r.tat === "zurueck") for (const a of r.akte) weg.add(a.nr);
         }
         return { z, g, nerv, kurz: z.map((x) => `${x.tat}@${x.s}`).join(), beruehrt: z.filter((x) => x.tat === "zurueck").flatMap((x) => x.r.akte.map((a) => a.autor)) };
     };
@@ -12284,21 +12360,26 @@ function ankunftStillSelbsttest() {
     // (1) DER FALL 19:22: der Rücktausch des halben Zugs (Akt 491, der jüngste) schließt die Ankunft — kein Neu-Lauf, ankunft2 unberührt
     const a = lauf((s, z) => (z.some((x) => x.tat === "zurueck") ? steht(A0, s) : A0));
     if (a.kurz !== "zurueck@130" || a.beruehrt.join() !== "platz5" || !/ANKUNFT HEILT 1: die Ankunft steht seit 130 s still/.test(a.z[0] ? a.z[0].r.text : "")) f.push(`(1) Fall OMEN 19:22: ${a.kurz} · berührt ${a.beruehrt.join() || "—"} (Soll zurueck@130, nur platz5, „ANKUNFT HEILT 1“)`); // prettier-ignore
-    // (2) der Rücktausch heilt nicht (der Stand liegt auf der Linie): alle übrigen → EIN Neu-Lauf (die Seite lädt einen Schlag), die neue
-    // Seite hängt wieder → EIN Wort
+    // (2) der Rücktausch heilt nicht (der Stand liegt auf der Linie): EIN Neu-Lauf (die Seite lädt einen Schlag), die neue Seite hängt
+    // wieder, ohne Tausch davor → EIN Wort
     const neu = (s, z) => {
         const h = z.find((x) => x.tat === "heilen");
         return !h ? A0 : s === h.s + 10 ? null : { ...A0, um: "2026-12-09T18:26:00.000Z" };
     };
     const b = lauf(neu);
-    if (b.kurz !== "zurueck@130,zurueck@140,heilen@150,wort@300") f.push(`(2) halb auf der Linie: ${b.kurz} (Soll zurueck@130,zurueck@140,heilen@150,wort@300 — ein Neu-Lauf, dann das Wort)`); // prettier-ignore
+    if (b.kurz !== "zurueck@130,heilen@140,wort@290") f.push(`(2) halb auf der Linie: ${b.kurz} (Soll zurueck@130,heilen@140,wort@290 — ein Neu-Lauf, dann das Wort)`); // prettier-ignore
+    // (2d) die Stufe hängt ohne Tausch davor (der halbe Zug lag 100 s zurück): kein Tausch fällt, die Seite läuft am Ort neu
+    const b1 = lauf((s, z) => (z.some((x) => x.tat === "heilen") ? steht(A0, s) : A0), { fremd: fremd0.map((x) => ({ ...x, t: -100 })) });
+    if (b1.kurz !== "heilen@130") f.push(`(2d) ohne Tausch vor dem Fall: ${b1.kurz} (Soll heilen@130 — kein Unschuldiger fällt)`);
     const b0 = lauf((s, z) => (z.some((x) => x.tat === "heilen") ? steht(A0, s) : A0), { fremd: [] });
     if (b0.kurz !== "heilen@130") f.push(`(2) ohne fremden Tausch: ${b0.kurz} (Soll heilen@130)`);
     // (2b) DIE ÜBUNG OMEN 20:19: fremde Tausche öffnen alle 20 s eine neue Ankunft „tausch“ (ihr Grund regt sich, Fege-Takt archLod), die
     // Stufe wagen hängt in jeder mit demselben Halter; einmal trägt die frische Ankunft noch keinen Halter — die Uhr der Stufe läuft durch
     const reihe = (s, z) => (z.some((x) => x.tat === "zurueck") ? steht(A0, s) : { ...A0, art: "tausch", um: `2026-12-09T19:${20 + Math.floor(s / 20)}:00.000Z`, grund: `Fege-Takt archLod ${s % 20}/53`, stufen: { ...A0.stufen, bauten: s % 20 ? 3 : null }, halter: s === 60 ? {} : { wagen: WAGEN, ...(s % 20 ? {} : { bauten: { term: "bauten", halter: `archLod ${s}/53` } }) } }); // prettier-ignore
-    const c = lauf(reihe);
-    if (c.kurz !== "zurueck@130") f.push(`(2b) Ankünfte im Takt der fremden Tausche: ${c.kurz} (Soll zurueck@130 — die Uhr gehört der Stufe)`);
+    // DIE ÜBUNG OMEN 20:44: platz8 tauscht 60 s NACH dem Bruch (Akt 547, stoff-karte.js) — die Tür nahm ihn zuerst; sein Tausch bleibt
+    const p8 = [...fremd0, { datei: "stamm/stoff-karte.js", autor: "platz8", nr: 547, t: 60 }];
+    const c = lauf(reihe, { fremd: p8 });
+    if (c.kurz !== "zurueck@130" || c.beruehrt.join() !== "platz5") f.push(`(2b) Ankünfte im Takt der fremden Tausche: ${c.kurz} · berührt ${c.beruehrt.join()} (Soll zurueck@130, nur platz5 — die Uhr gehört der Stufe, der Täter dem Tausch vor dem Fall)`); // prettier-ignore
     // (2c) die hängende Stufe schließt nach dem Rücktausch, die Ankunft bleibt offen (die Leute regen sich): der Fall endet — ankunft2s
     // Akt 480 bleibt unberührt
     const e = lauf((s, z) => (z.some((x) => x.tat === "zurueck") ? { ...A0, stufen: { ...A0.stufen, wagen: s, leute: null }, halter: { leute: { term: "blick", halter: `Leute im Blick ${s}` } } } : A0)); // prettier-ignore
@@ -12324,7 +12405,8 @@ function ankunftStillSelbsttest() {
     // die Mutanten werden rot: die Regel bis hier (Treppe) heilt nie, die Unterschrift der ganzen Seite regt sich immer
     if (lauf((s, z) => (z.some((x) => x.tat === "zurueck") ? steht(A0, s) : A0), { mutante: "Treppe" }).kurz === a.kurz) f.push("Mutante „Treppe“ heilte wie das Gesetz");
     if (lauf((s, z) => (z.some((x) => x.tat === "zurueck") ? steht(A0, s) : A0), { mutante: "Regung der Seite" }).kurz === a.kurz) f.push("Mutante „Regung der Seite“ heilte wie das Gesetz"); // prettier-ignore
-    if (lauf(reihe, { mutante: "je Ankunft" }).kurz === c.kurz) f.push("Mutante „je Ankunft“ heilte die Übung wie das Gesetz");
+    if (lauf(reihe, { fremd: p8, mutante: "je Ankunft" }).kurz === c.kurz) f.push("Mutante „je Ankunft“ heilte die Übung wie das Gesetz");
+    if (lauf(reihe, { fremd: p8, mutante: "jüngster fremder" }).beruehrt.join() === c.beruehrt.join()) f.push("Mutante „jüngster fremder“ traf in der Übung denselben wie das Gesetz"); // prettier-ignore
     return f.map((x) => `ANKUNFT STILL: ${x}`);
 }
 // ═══ JEDER UMZUG HAT EIN ENDE (bruch1; Radeon 9.12. 04:10–04:30+: Akt 3393 `tiere1 · schau` mit Ziel „tier pferd“ hielt die Tür über 20 min —
@@ -12412,14 +12494,14 @@ function weltHeilenSelbsttest() {
     const D = 1.8e12;
     const tot = "das Bild ist schwarz bei 1880229 Zeichen-Rufen (Luma 0 auf 100 % der Mitte, 2 Bilder in Folge)";
     const nacht = [{ datei: "welt-licht.js", autor: "licht6", nr: 3211 }, { datei: "stamm/dirigent-kern.js", autor: "leistung4", nr: 3240 }, { datei: "stamm/dirigent-takt.js", autor: "leistung4", nr: 3240 }]; // prettier-ignore
-    const lauf = (schwarz, fremd0, { mutante = null, f0 = null, ab = 0, bis = 200, haelt = false } = {}) => {
+    const lauf = (schwarz, fremd0, { mutante = null, f0 = null, ab = 0, bis = 200, haelt = false, taeter = 3240 } = {}) => {
         let fr = fremd0.slice();
         let g = f0;
         let seit = null;
         const z = [];
         for (let s = ab; s <= bis; s += 10) {
             seit = schwarz(s, z) ? (seit == null ? s : seit) : null;
-            const r = weltHeilen(seit == null ? null : { tot, seit: D + seit * 1000, um: D + s * 1000, art: "schwarz" }, fr, g, D + s * 1000, mutante);
+            const r = weltHeilen(seit == null ? null : { tot, seit: D + seit * 1000, um: D + s * 1000, art: "schwarz", taeter }, fr, g, D + s * 1000, mutante);
             g = r.f;
             if (!r.tat) continue;
             z.push({ tat: r.tat, s, r });
@@ -12430,9 +12512,14 @@ function weltHeilenSelbsttest() {
     // (1) SCHWARZ + FREMD: der Rücktausch des jüngsten Akts (beide Dateien von leistung4) über die Stimme heilt — kein Neu-Lauf
     const a = lauf((s, z) => !z.length, nacht);
     if (a.kurz !== "zurueck@20" || a.z[0].r.akte.length !== 1 || a.z[0].r.akte[0].nr !== 3240 || a.z[0].r.akte[0].dateien.length !== 2) f.push(`(1) schwarz + fremd: ${a.kurz} ${JSON.stringify(a.z[0] && a.z[0].r.akte)} (Soll zurueck@20 über die Stimme, Akt 3240 mit 2 Dateien)`); // prettier-ignore
-    // (2) DIE NACHT 00:50: schwarz, der Rücktausch heilt nichts (der Zustand überlebt ihn) → alle übrigen → weiter schwarz → EIN Neu-Lauf
+    // (1b) RADEON 20:22: der erste schwarze Akt war kein Tausch (der Griff `probe -- bild`) — kein Tausch fällt, die Seite läuft am Ort neu
+    const a1 = lauf((s, z) => !z.length, nacht, { taeter: null });
+    if (a1.kurz !== "heilen@20") f.push(`(1b) der erste schwarze Akt ohne Tausch: ${a1.kurz} (Soll heilen@20 — platz7 und platz2 bleiben)`);
+    const a2 = lauf((s, z) => !z.length, nacht, { taeter: 3211 });
+    if (a2.kurz !== "zurueck@20" || a2.z[0].r.akte[0].autor !== "licht6") f.push(`(1b) der Tausch vor dem Fall ist der ältere: ${a2.kurz} (Soll zurueck@20, licht6)`); // prettier-ignore
+    // (2) DIE NACHT 00:50: schwarz, der Rücktausch heilt nichts (der Zustand überlebt ihn) → weiter schwarz → EIN Neu-Lauf
     const b = lauf((s, z) => !z.some((x) => x.tat === "heilen"), nacht);
-    if (b.kurz !== "zurueck@20,zurueck@30,heilen@40") f.push(`(2) die Nacht 9.12.: ${b.kurz} (Soll zurueck@20,zurueck@30,heilen@40 — 25 min → 40 s bis zum Neu-Lauf)`); // prettier-ignore
+    if (b.kurz !== "zurueck@20,heilen@30") f.push(`(2) die Nacht 9.12.: ${b.kurz} (Soll zurueck@20,heilen@30 — 25 min → 30 s bis zum Neu-Lauf)`); // prettier-ignore
     const b0 = lauf((s, z) => !z.length, []);
     if (b0.kurz !== "heilen@20") f.push(`(2) schwarz auf der Linie ohne fremden Tausch: ${b0.kurz} (Soll heilen@20)`);
     // (3) SCHON GEHEILT: ein zweiter Fall 5 min nach dem Neu-Lauf ist EIN Wort, kein zweiter Neu-Lauf; nach 11 min wieder ein Neu-Lauf
@@ -12448,6 +12535,7 @@ function weltHeilenSelbsttest() {
     if (lauf((s) => s === 10, nacht, { mutante: "eine Lesung" }).kurz === "") f.push("Mutante „eine Lesung“ blieb still — das Rauschen prüft nichts");
     if (lauf((s, z) => !z.some((x) => x.tat === "heilen"), nacht, { mutante: "ohne Rücktausch" }).kurz === b.kurz) f.push("Mutante „ohne Rücktausch“ fuhr wie das Gesetz");
     if (lauf((s) => s >= 300, [], { f0: b.g, ab: 50, bis: 500, mutante: "ohne Kreis" }).kurz === c.kurz) f.push("Mutante „ohne Kreis“ fuhr wie das Gesetz");
+    if (lauf((s, z) => !z.length, nacht, { taeter: null, mutante: "jüngster fremder" }).kurz === a1.kurz) f.push("Mutante „jüngster fremder“ fuhr wie das Gesetz");
     return f.map((x) => `WELT HEILT: ${x}`);
 }
 // DIE ZEILE DER FOLGE ZU DEN WERKZEUGEN (rein, fluss 33): `/akt` → `werkzeuge` (das letzte Einrichten der Tür) → EINE Zeile je neuem
