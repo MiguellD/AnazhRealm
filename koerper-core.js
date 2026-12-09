@@ -9598,6 +9598,46 @@
         if (leibStetig(a, { x: 10, z: -4 }, 0, 1.34)) v.push("der Nerv feuert beim Wechsel am selben Ort");
         return v;
     }
+    // DER LEIB IN EINEM KÖRPER (menge2, B2 der Schlange: „Menschen gehen nicht durch Spieler und Bänke“; die Hindernisse sind DIESELBEN
+    // Körper, die Boden und Siedlung schon tragen). Fruin 1971 (Pedestrian Planning and Design): die Körper-Ellipse 0,46 × 0,61 m
+    // (Tiefe × Schulter, 95. Perzentil), 15 cm Abstand zu senkrechten Flächen — und Weidmann 1993 (5,4 P/m² Stau: 1/√5,4 = 0,43 m
+    // zwischen zwei Mitten) → `tiefeM` die halbe Tiefe: näher als sie steht die Mitte eines Leibs nie an einem Körper, näher als
+    // zwei halbe Tiefen nie an einem anderen Leib; `tolM` die Rundung eines Schritts der Wache.
+    var LEIB_IN_KOERPER = Object.freeze({ tiefeM: 0.23, tolM: 0.02 });
+    // DIE SPERRE EINES KÖRPERS FÜR DEN GANG (die EINE Frage an jede Box des Blocker-Netzes, `_bewohnerWand`): die Höhe über der
+    // Sohle, ab der die Box den Gehenden sperrt — eine Trittfläche (`tritt`, die Bahn der Brücke) nie (Infinity), ein Sitz (`sitz`,
+    // die Bank der Tafel) vom Boden an (0: über eine Bank steigt keiner, ihre Beine und ihr Brett stehen in seinen Beinen), jede
+    // andere ab der Stufe (`stufeM`, LEIB.kapsel). Bis menge2 übersprang die Wand jede tritt-Box — auch die Bank, die zugleich Sitz ist
+    // —, und ihre 0,45 m lagen unter der Stufe 0,6 m: der Gang ging durch die Bank, nur der Fuß stieg nie auf sie.
+    function gangSperre(box, stufeM) {
+        if (!box) return Infinity;
+        if (box.sitz === true) return 0;
+        if (box.tritt === true) return Infinity;
+        return stufeM > 0 ? stufeM : LEIB.kapsel.stufeM;
+    }
+    // DER NERV (O(1), still bis zum Bruch): `abstandM` die Mitte des Leibs zum Körper (Rand der Box in der Ebene, oder Mitte zu Mitte
+    // bei `leib`) → null, oder { m: wie tief er drin steht, grenze }. Leser: der Wirt dort, wo er die Lage des Nah-Leibs SETZT
+    // (`_leibInKoerperNerv`), und das Körper-Studio (die Reihe der Bank).
+    function leibDurchdringt(abstandM, leib, F) {
+        F = F || LEIB_IN_KOERPER;
+        var grenze = (leib ? 2 : 1) * F.tiefeM - F.tolM;
+        if (!Number.isFinite(abstandM)) return { m: Infinity, grenze: grenze };
+        return abstandM < grenze ? { m: grenze - abstandM, grenze: grenze } : null;
+    }
+    // DER SELBSTTEST: die Mitte auf dem Brett der Bank feuert, ein Gehender 0,35 m neben ihr (die Kapsel) bleibt still, zwei Leiber
+    // 0,3 m Mitte zu Mitte feuern, 0,71 m (zwei Kapseln) still; die Bank sperrt vom Boden an, die Trittfläche nie, die Wand ab der Stufe
+    function leibInKoerperSelbsttest() {
+        var v = [];
+        if (!leibDurchdringt(0)) v.push("der Nerv schweigt bei der Mitte auf der Bank");
+        if (leibDurchdringt(0.35)) v.push("der Nerv feuert beim Gehenden eine Kapsel neben der Bank");
+        if (!leibDurchdringt(0.3, true)) v.push("der Nerv schweigt bei zwei Leibern 0,3 m Mitte zu Mitte");
+        if (leibDurchdringt(0.71, true)) v.push("der Nerv feuert bei zwei Kapseln Abstand");
+        if (!leibDurchdringt(NaN)) v.push("der Nerv schweigt bei einem Abstand ohne Zahl");
+        if (gangSperre({ sitz: true, tritt: true }, 0.6) !== 0) v.push("die Bank sperrt den Gang nicht vom Boden an");
+        if (gangSperre({ tritt: true }, 0.6) !== Infinity) v.push("die Trittfläche sperrt den Gang");
+        if (gangSperre({}, 0.6) !== 0.6) v.push("die Wand sperrt nicht ab der Stufe");
+        return v;
+    }
     // DER LEIB DES SPIELERS AM BODEN (praesenz1, Sprosse erleben.spieler.praesenz#1: Fuß p95 ≤ 3 cm, 0 Bilder mit Kamera im Fels;
     // Schöpfer 8.12.: „Der Leib des Spielers ist EINE Funktion von Eingabe, Boden und Zeit“). Band: Prášák, Hoyet & O'Sullivan 2011
     // (SCA, „Perceptual evaluation of footskate cleanup“): Fußgleiten ist schon unter 21 mm wahrnehmbar → die Stütze hält ≤ 0,03 m
@@ -17591,6 +17631,12 @@
         leibVersatzFrei: leibVersatzFrei,
         leibStetig: leibStetig,
         leibStetigSelbsttest: leibStetigSelbsttest,
+        // menge2 — DER LEIB IN EINEM KÖRPER: die Sperre jeder Box für den Gang, der Nerv der Durchdringung (Leser: _bewohnerWand,
+        // _leibInKoerperNerv, Körper-Studio)
+        LEIB_IN_KOERPER: LEIB_IN_KOERPER,
+        gangSperre: gangSperre,
+        leibDurchdringt: leibDurchdringt,
+        leibInKoerperSelbsttest: leibInKoerperSelbsttest,
         LEIB_AM_BODEN: LEIB_AM_BODEN,
         fussAmBoden: fussAmBoden,
         kameraImFels: kameraImFels,

@@ -3726,6 +3726,7 @@ class AnazhRealm_siedlung_bewohner {
                 const wie = b.bildWie;
                 const A = wie === "nah" ? b.bildNah : wie === "satz" ? zeigte : null;
                 if (A) this._leibStetigNerv(S, b, A, g.position, wie === "nah" ? jetzt - A.t : 0, wie, "nah");
+                if (neu && b.weg) this._leibInKoerperNerv(S, b, g.position); // (menge2: der Gehende steht in keinem Körper)
                 const N = b.bildNah || (b.bildNah = { x: 0, y: 0, z: 0, t: 0 });
                 [N.x, N.y, N.z, N.t, b.bildWie] = [g.position.x, g.position.y, g.position.z, jetzt, "nah"];
                 lap("_animateHuman");
@@ -8152,6 +8153,7 @@ class AnazhRealm_siedlung_bewohner {
     // Bauten des Plans sind Wand, nie die Natur (`_istNatur`) — die Frage der Liste, die vor und nach dem Wald-Takt dasselbe sagt.
     _bewohnerWand(a, e, stand = false, rand = 0, bauten = false) {
         const R = AnazhRealm.PLAYER_WALL_RADIUS + rand;
+        const KC = window.__koerperCore;
         const kand = this._bewohnerWandKand || (this._bewohnerWandKand = []);
         kand.length = 0;
         this._blockerLaengs(a, e, R, 0, kand); // (die Zellen längs der Kapsel, nicht der Kreis um ihre Mitte)
@@ -8176,9 +8178,18 @@ class AnazhRealm_siedlung_bewohner {
             const boxen = ent.blockerAABBs;
             if (!boxen || ent._verkehrFaehrt) continue; // der fahrende Wagen ist ein Leib im Gedränge, keine Wand (`_verkehrImRaster`)
             if (bauten && this._istNatur(ent)) continue; // (die Frage des Plans: Baum, Busch und Fels richtet der Stand selbst)
+            // DIE BANK IST EIN KÖRPER (menge2, koerper `gangSperre`): ein Sitz sperrt den Gang vom Boden an — nur wer in ihm ankommt
+            // oder aus ihm aufsteht (ein Ende der Strecke in einem Sitz derselben Hülle: sein Platz an der Tafel), geht in sie
+            let sitzFrei = null;
             for (const box of boxen) {
+                const ab = KC.gangSperre(box, unten);
+                if (ab === 0 && sitzFrei === null) {
+                    const drin = (q) => boxen.some((s) => s.sitz === true && this._streckeBoxAbstand2(s, q.x, q.z, q.x, q.z) < 1e-12); // prettier-ignore
+                    sitzFrei = drin(a) || drin(e);
+                }
                 if (
-                    box.tritt ||
+                    ab === Infinity ||
+                    (ab === 0 && sitzFrei) ||
                     box.maxX < rx0 ||
                     box.minX > rx1 ||
                     box.maxZ < rz0 ||
@@ -8225,7 +8236,7 @@ class AnazhRealm_siedlung_bewohner {
                 const traegt = (k) => {
                     const g = boden(k);
                     [g0, g1] = [Math.min(g0, g), Math.max(g1, g)];
-                    return !Number.isFinite(g0 + g1) || (box.topY > g0 + unten - s && box.botY < g1 + oben);
+                    return !Number.isFinite(g0 + g1) || (box.topY > g0 + ab - s && box.botY < g1 + oben);
                 };
                 if (traegt(k0) || traegt(k1) || traegt((k0 + k1) >> 1)) return ent;
                 for (let k = k0 + 1; k < k1; k++) if (traegt(k)) return ent;

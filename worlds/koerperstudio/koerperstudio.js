@@ -1243,6 +1243,81 @@ async function reiheDesWechsels(o) {
   return (window.__reiheMass = mass);
 }
 window.reiheDesWechsels = reiheDesWechsels;
+// DIE REIHE DER BANK (menge2, B2 der Schlange: „Menschen gehen nicht durch Spieler und Bänke“): die Tafel des Kerns (`tafelSubstanz`,
+// dieselben Boxen, die das Blocker-Netz der Welt trägt — Tisch, zwei Bänke, ihre Beine) und Gehende, die quer über sie wollen, dazu
+// einer, der an seinen Platz geht. Welche Box den Gang sperrt, entscheidet koerper `gangSperre` ('neu') oder die Regel bis menge2
+// ('alt': jede tritt-Box frei, sonst ab der Stufe 0,6 m — die Bank 0,45 m nie). Ist die Gerade zum Ziel gesperrt (die Kapsel 0,35 m
+// am Rahmen der sperrenden Boxen), geht er über die nähere Ecke dieses Rahmens. Je Bild fragt der Nerv koerper `leibDurchdringt`
+// (Fruin 1971: halbe Körper-Tiefe 0,23 m) jede Bank, die nicht seinen Platz trägt — rot, wo er feuert.
+// Aufruf (beide Regeln nebeneinander): `studio koerperstudio reihe --nach "return reiheDerBank()" --mass "return window.__reiheMass"`
+async function reiheDerBank(o) {
+  o = o || {};
+  STUDIO.steht.then(function () { if (STUDIO.wurzel) STUDIO.wurzel.visible = false; });
+  var M = KC.leibMassstab(), regeln = o.regel ? [o.regel] : ['alt', 'neu'], R = KC.LEIB.kapsel.radiusM, stufe = KC.LEIB.kapsel.stufeM, dt = 1 / 30, v = 1.34, F = KC.tafelForm();
+  var _reihe = window.__reiheTeile || [];
+  reiheFort(_reihe);
+  _reihe = window.__reiheTeile = [];
+  if (STUDIO.wurzel) STUDIO.wurzel.visible = false;
+  await new Promise(function (ok) { setTimeout(ok, 0); });
+  var stoff = { sperrt: new THREE.MeshStandardMaterial({ color: 0xb07040, roughness: 0.8 }), frei: new THREE.MeshStandardMaterial({ color: 0x4a8aff, roughness: 0.8, transparent: true, opacity: 0.55 }), gang: new THREE.MeshBasicMaterial({ color: 0x7fd860 }), rot: new THREE.MeshBasicMaterial({ color: 0xff4a3a }), boden: new THREE.MeshStandardMaterial({ color: 0x55575a, roughness: 0.95 }) };
+  var wuerfel = new THREE.BoxGeometry(1, 1, 1);
+  var kasten = function (mat, x, y, z, w, h, d) { var m = new THREE.Mesh(wuerfel, mat); m.scale.set(w / M, h / M, d / M); m.position.set(x / M, y / M, z / M); labor.add(m); _reihe.push(m); return m; };
+  var schild = function (txt, rot, w, x, y, z) {
+    var cv = document.createElement('canvas'); cv.width = 768; cv.height = 96; var c2 = cv.getContext('2d');
+    c2.fillStyle = 'rgba(0,0,0,0.65)'; c2.fillRect(0, 0, 768, 96); c2.fillStyle = rot ? '#ff7060' : '#9fe870'; c2.font = 'bold 30px sans-serif';
+    String(txt).split('\n').forEach(function (l, i) { c2.fillText(l, 12, 38 + i * 40); });
+    var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthTest: false })); sp.scale.set(w / M, (w / M) * 96 / 768, 1); sp.position.set(x / M, y / M, z / M); labor.add(sp); _reihe.push(sp); };
+  // die Boxen der Tafel wie das Blocker-Netz (gelaende-kollision: min/max, `tritt`, `sitz` aus dem Teil)
+  var boxen = KC.tafelSubstanz().parts.map(function (p) { return { minX: p.position.x - p.size.x / 2, maxX: p.position.x + p.size.x / 2, minZ: p.position.z - p.size.z / 2, maxZ: p.position.z + p.size.z / 2, botY: p.position.y - p.size.y / 2, topY: p.position.y + p.size.y / 2, tritt: p.tritt === true, sitz: p.sitz === true }; });
+  var abstand = function (b, x, z) { var dx = Math.max(b.minX - x, 0, x - b.maxX), dz = Math.max(b.minZ - z, 0, z - b.maxZ); return Math.hypot(dx, dz); };
+  var drin = function (x, z) { return boxen.some(function (s) { return s.sitz && abstand(s, x, z) < 1e-9; }); };
+  // die Gehenden: quer über die Tafel (x fest, z von −3 nach +3), längs an ihr vorbei (z fest, an und auf der Linie der Bänke) und
+  // einer an seinen Platz (der äußere der Bank −z)
+  var platz = F.plaetze[0];
+  var leute = [-0.8, 0.8].map(function (x) { return { n: 'quer x ' + x, x0: x, z0: -3, x1: x, z1: 3 }; }).concat([-1.2, -0.8, 0.8].map(function (z) { return { n: 'längs z ' + z, x0: -2.8, z0: z, x1: 2.8, z1: z }; }));
+  leute.push({ n: 'an den Platz', x0: platz.x, z0: -3, x1: platz.x, z1: platz.z, platz: true });
+  var alle = {};
+  regeln.forEach(function (regel, ri) {
+    var ox = (ri - (regeln.length - 1) / 2) * 6.5;
+    var ab = function (b) { return regel === 'alt' ? (b.tritt ? Infinity : stufe) : KC.gangSperre(b, stufe); };
+    var sperrt = boxen.filter(function (b) { return b.topY > ab(b); });
+    boxen.forEach(function (b) { kasten(sperrt.indexOf(b) >= 0 ? stoff.sperrt : stoff.frei, ox + (b.minX + b.maxX) / 2, (b.botY + b.topY) / 2, (b.minZ + b.maxZ) / 2, b.maxX - b.minX, b.topY - b.botY, b.maxZ - b.minZ); });
+    kasten(stoff.boden, ox, -0.01, 0, 6, 0.02, 7);
+    var mass = { regel: regel, sperrend: sperrt.length + ' von ' + boxen.length + ' Boxen', nerv: 0, nervPlatz: 0, angekommen: 0, gehende: [] };
+    leute.forEach(function (L) {
+      // der Rahmen der sperrenden Boxen (ohne den Sitz seines Platzes) samt Kapsel: die Gerade, die ihn schneidet, geht über seine nähere Ecke
+      var frei = sperrt.filter(function (b) { return !(b.sitz && L.platz && (drin(L.x1, L.z1) || drin(L.x0, L.z0))); });
+      var X0 = Math.min.apply(null, frei.map(function (b) { return b.minX; })) - R - 0.05, X1 = Math.max.apply(null, frei.map(function (b) { return b.maxX; })) + R + 0.05;
+      var Z0 = Math.min.apply(null, frei.map(function (b) { return b.minZ; })) - R - 0.05, Z1 = Math.max.apply(null, frei.map(function (b) { return b.maxZ; })) + R + 0.05;
+      var weg = [{ x: L.x0, z: L.z0 }], trifft = function (x, z) { return x > X0 && x < X1 && z > Z0 && z < Z1; };
+      var quer = false;
+      for (var k = 0; k <= 20; k++) if (trifft(L.x0 + (L.x1 - L.x0) * k / 20, L.z0 + (L.z1 - L.z0) * k / 20)) quer = true;
+      if (quer && !L.platz && Math.abs(L.z1 - L.z0) >= Math.abs(L.x1 - L.x0)) { var ex = Math.abs(L.x0 - X0) < Math.abs(L.x0 - X1) ? X0 : X1; weg.push({ x: ex, z: Z0 }, { x: ex, z: Z1 }); }
+      else if (quer && !L.platz) { var ez = Math.abs(L.z0 - Z0) < Math.abs(L.z0 - Z1) ? Z0 : Z1; weg.push({ x: X0, z: ez }, { x: X1, z: ez }); }
+      weg.push({ x: L.x1, z: L.z1 });
+      var x = L.x0, z = L.z0, wi = 1, nerv = 0, f = 0;
+      while (wi < weg.length && f++ < 400) {
+        var q = weg[wi], d = Math.hypot(q.x - x, q.z - z), s = Math.min(d, v * dt), x0 = x, z0 = z;
+        if (d > 1e-9) { x += (q.x - x) / d * s; z += (q.z - z) / d * s; }
+        if (Math.hypot(q.x - x, q.z - z) < 1e-6) wi++;
+        // der Nerv: jede Bank, die nicht seinen Platz trägt
+        var U = null;
+        boxen.forEach(function (b) { if (!U && b.sitz && !(L.platz && drin(L.x1, L.z1))) U = KC.leibDurchdringt(abstand(b, x, z)); });
+        if (U) nerv++;
+        kasten(U ? stoff.rot : stoff.gang, ox + (x + x0) / 2, 0.02, (z + z0) / 2, Math.max(0.05, Math.abs(x - x0)), U ? 0.06 : 0.03, Math.max(0.05, Math.abs(z - z0)));
+      }
+      var an = wi >= weg.length;
+      mass.nerv += L.platz ? 0 : nerv; if (L.platz) mass.nervPlatz += nerv; if (an) mass.angekommen++;
+      mass.gehende.push({ n: L.n, nerv: nerv, angekommen: an, wegM: +weg.reduce(function (s, p, i) { return i ? s + Math.hypot(p.x - weg[i - 1].x, p.z - weg[i - 1].z) : 0; }, 0).toFixed(2) });
+    });
+    schild('Regel ' + regel + ' · die Bank ' + (regel === 'alt' ? 'frei (tritt, 0,45 < Stufe 0,6 m)' : 'sperrt (koerper gangSperre)') + '\nLeib in Bank: ' + mass.nerv + ' Bilder · am Platz ' + mass.nervPlatz + ' · an ' + mass.angekommen + '/' + leute.length, mass.nerv > 0, 4.8, ox, 1.6, 2.6);
+    alle[regel] = mass;
+  });
+  var mass = { je: alle, nerv: alle[regeln[regeln.length - 1]].nerv };
+  mass.selbsttest = KC.leibInKoerperSelbsttest(); // (der Nerv im Kern: die Mitte auf der Bank feuert, eine Kapsel daneben still; [] heißt heil)
+  return (window.__reiheMass = mass);
+}
+window.reiheDerBank = reiheDerBank;
 // DIE REIHE DES SITZENS (bewohner10, „das Sitzen folgt aus dem Möbel“, koerper `leibSitzLage`): derselbe Leib an Sitzflächen
 // verschiedener Höhe — Stufe, Schemel, die Bank der Tafel, Hocker —, je Zeile ein Leib (Mann, Frau, Kind), die letzte Zeile das
 // Hinsetzen des Manns an der Bank (zur Uhr 0 · ⅓ · ⅔ · 1 von SITZ.hinS). Jeder Leib im Rig der Welt (`leibRig`) in der Pose der

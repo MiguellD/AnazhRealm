@@ -973,6 +973,61 @@ class AnazhRealm_siedlung_menge {
     // Zeile „Versatz“ der Antwort jedes Tauschs zählt ihn (`S.versatz`). Bis hier zählte ein eigener Rufer (`_bewohnerVersatz`) nur
     // den Wechsel, den der Zug des Satzes selbst „sofort“ nannte: der Sprung beim Eintritt in die Nah-Wahl und beim Austritt fiel
     // ungezählt — „Sprünge im Blick 0/min“, während der Schöpfer die Leute am Rand der Nähe springen sah.
+    // DIE HINDERNISSE AM ORT (menge2, B2 der Schlange: die Hindernisse sind DIESELBEN Körper, die Boden und Siedlung schon tragen —
+    // keine zweite Liste): um (P.x, P.z) binnen `r` der Spieler (`_bewohnerSpieler`, der Leib mit Vorrang) und jede Box des EINEN
+    // Blocker-Netzes (`_blockerLaengs`), die koerper `gangSperre` vom Boden an sperren lässt (die Bank der Tafel) und die den Leib
+    // in seiner Höhe trifft (Sohle `y` bis Scheitel `h`). `b` (frei): wessen Platz an einer Tafel in einem Sitz derselben Hülle
+    // liegt (`orte.*.sitz`), dem ist diese Bank kein Hindernis — er kommt in ihr an, sitzt in ihr, steht aus ihr auf.
+    // → [{ art: "spieler" | "bank", abstandM, ent }] (gemerkt im Feld des Wirts: der Ruf kostet keinen Müll)
+    _hindernisseAus(P, r, y, h, b = null) {
+        const aus = this._hindernisseFeld || (this._hindernisseFeld = []);
+        aus.length = 0;
+        const SP = this._bewohnerSpieler;
+        if (SP && SP.leib && SP.leib !== (b && b.leib)) {
+            const d = Math.hypot(SP.leib.position.x - P.x, SP.leib.position.z - P.z);
+            if (d < 2 * r) aus.push({ art: "spieler", abstandM: d, ent: null });
+        }
+        const KC = window.__koerperCore;
+        const kand = this._hindernisseKand || (this._hindernisseKand = []);
+        kand.length = 0;
+        this._blockerLaengs(P, P, r, 0, kand);
+        const plaetze = b && b.orte ? Object.values(b.orte).filter((q) => q && q.sitz === true) : [];
+        for (const ent of kand) {
+            const boxen = ent.blockerAABBs;
+            if (!boxen) continue;
+            let best = Infinity;
+            for (const box of boxen) {
+                if (KC.gangSperre(box, AnazhRealm.PLAYER_STEP_UP) !== 0 || box.botY > y + h || box.topY < y + 0.05)
+                    continue;
+                best = Math.min(best, Math.sqrt(this._streckeBoxAbstand2(box, P.x, P.z, P.x, P.z)));
+            }
+            if (!(best < r)) continue;
+            const eigen = plaetze.some((q) => boxen.some((s) => s.sitz === true && this._streckeBoxAbstand2(s, q.x, q.z, q.x, q.z) < 1e-12)); // prettier-ignore
+            if (!eigen) aus.push({ art: "bank", abstandM: best, ent });
+        }
+        return aus;
+    }
+    // DER NERV DES LEIBS IN EINEM KÖRPER (menge2, koerper `leibDurchdringt`; die Ratsche der Zelle): wo der Wirt die Lage des Nah-Leibs
+    // SETZT (`_tickBewohner`, nach dem Nerv der Stetigkeit), fragt er die Hindernisse am Ort (`_hindernisseAus`) — steht die Mitte eines
+    // Gehenden näher als die halbe Körper-Tiefe (Fruin 1971) an einer Bank oder näher als zwei an der Mitte des Spielers, meldet
+    // `_bruchMelden` im selben Bild Siedlung, Art, Leib, Abstand und Ort; `S.durchdrungen` zählt je Art (die Zeile des Tauschs).
+    // Wer sitzt oder drinnen ist, ist kein Gehender.
+    _leibInKoerperNerv(S, b, P) {
+        if (b.drinnen || b.sitzBox) return;
+        const C = window.__koerperCore;
+        const F = C.LEIB_IN_KOERPER;
+        const sk = (b.leib && b.leib.scale.y) || 1;
+        const y = P.y - AnazhRealm.PLAYER_FOOT_OFFSET * sk;
+        const H = this._hindernisseAus(P, 2 * F.tiefeM, y, AnazhRealm.BEWOHNER.kopfM * sk, b);
+        for (const o of H) {
+            const U = C.leibDurchdringt(o.abstandM, o.art === "spieler");
+            if (!U) continue;
+            const Z = S.durchdrungen || (S.durchdrungen = { bank: 0, spieler: 0, erst: new Map() });
+            Z[o.art]++;
+            if (!Z.erst.has(o.art)) Z.erst.set(o.art, `#${b.nr} ${b.rolle} ${o.abstandM.toFixed(2)} m (Grenze ${U.grenze.toFixed(2)}) bei ${P.x.toFixed(1)},${P.z.toFixed(1)}`); // prettier-ignore
+            this._bruchMelden(`LEIB IN KÖRPER: ein Gehender steht in ${o.art === "spieler" ? "dem Spieler" : "einer Bank"} („${S.plan.name || S.key}“) — koerper leibDurchdringt; zuerst ${Z.erst.get(o.art)} · Täter: stamm/siedlung-bewohner.js (_bewohnerWand, _bewohnerAusweichen)`); // prettier-ignore
+        }
+    }
     _leibStetigNerv(S, b, A, D, dt, wieA, wieD) {
         const C = window.__koerperCore;
         const BW = AnazhRealm.BEWOHNER;
