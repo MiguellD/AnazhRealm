@@ -505,18 +505,19 @@ function handPflicht({ argv = [], autor = "", fern = null } = {}) {
 // (liest) die Pflicht am Eingang der Werkbank, VOR jedem anderen require (gemessen 20:3x: hinter den Modulen der Werkbank kostete die
 // Absage 837 ms, das Parsen allein 434): das Heim aus der Datei im git-Verzeichnis des Baums (welt-boot.cjs HEIM_DATEI, ohne welt-boot),
 // das Gerät über wort.cjs `geraetAufloesen` — erst, wenn ein Macher einen Griff der Welt ruft → Text | null
-function handPflichtAmEingang(baum, argv = [], env = process.env) {
+function handPflichtAmEingang(baum, argv = [], env = process.env, jetzt = Date.now()) {
     const autor = String(env.WERKBANK_AUTOR || "");
-    // WERKBANK_HAND_FADEN: der Griff läuft schon im Faden der Hand (`handStandFaden`) — die Pflicht verwiese ihn an sich selbst
-    if (env.CI || env.WERKBANK_HAND_FADEN || !(HAND.griffe.includes(argv[0]) || HAND.stand.includes(argv[0])) || !/\d$/.test(autor) || argv.includes("--selbsttest")) return null; // prettier-ignore
+    // WERKBANK_HAND_FADEN: der Griff läuft schon im Faden der Hand (`handStandFaden`) — die Pflicht verwiese ihn an sich selbst und er
+    // startete keinen Prozess; der Name ohne Ziffer (Koordinator, Wächter) ist kein Macher
+    if (env.CI || env.WERKBANK_HAND_FADEN || !/\d$/.test(autor)) return null;
     // (platz6, A22b Lauf 2) `brief --baum <pfad>` ruft der Start aus dem Baum mp — das Heim ist das des genannten Baums (sein voriger Platz
     // oder die Wahl des Briefs), nie das des rufenden: so ging der Start eines Machers mit Heim OMEN still über node (2 Prozesse je Lauf)
     const ib = argv[0] === "brief" ? argv.indexOf("--baum") : -1;
     const ort = ib > 0 && argv[ib + 1] ? path.resolve(baum, argv[ib + 1]) : baum;
-    let heim = null;
+    let heim = null, gd = null; // prettier-ignore
     try {
         const g = path.join(ort, ".git");
-        const gd = fs.statSync(g).isDirectory() ? g : path.resolve(ort, /^gitdir:\s*(.+)$/m.exec(fs.readFileSync(g, "utf8"))[1].trim());
+        gd = fs.statSync(g).isDirectory() ? g : path.resolve(ort, /^gitdir:\s*(.+)$/m.exec(fs.readFileSync(g, "utf8"))[1].trim());
         heim = JSON.parse(fs.readFileSync(path.join(gd, "werkbank-heim.json"), "utf8"));
     } catch {
         return null; // ohne Heim rechnet der Griff an diesem Gerät
@@ -527,7 +528,70 @@ function handPflichtAmEingang(baum, argv = [], env = process.env) {
     } catch {
         return null;
     }
-    return handPflicht({ argv, autor, fern: host ? heim.geraet : null });
+    if (!host) return null;
+    const nein = handPflicht({ argv, autor, fern: heim.geraet });
+    prozessSchreiben(gd, { um: jetzt, griff: String(argv[0] || "?").slice(0, 40), autor, pid: process.pid, nein: !!nein });
+    return nein;
+}
+
+// DER EINGANG ZÄHLT SICH SELBST (platz6 9.12., Schlange A22b Lauf 3; gemessen: die Zahl „Werkbank-Prozesse an der Radeon im Lauf mit Heim
+// OMEN“ zählte bis hier ein Macher von Hand aus seinem Transkript — 2 → 1 in 70bc93df3a, ohne Leser in der Werkbank): jeder Prozess der
+// Werkbank, den ein Macher mit fernem Heim an diesem Gerät startet — auch der abgewiesene, er kostete ≈ 0,9 s und 80–170 MB —, schreibt am
+// Eingang EINEN Satz in das Journal seines Baums (git-Verzeichnis, `werkbank-prozesse.jsonl`); `lande` rechnet daraus die Zahl des Laufs
+// (seit der Marke der letzten Landung) und setzt sie mit dem Nerv in den Rumpf. Eine GESCHICHTE: jeder Satz ein Ereignis mit Zeit.
+// Band: Bazel spawn.proto (execution log, 2018): jeder Spawn schreibt am Ort seines Starts einen Satz mit `runner` — 100 % der Spawns, keiner geschätzt
+const PROZESS_JOURNAL = Object.freeze({ datei: "werkbank-prozesse.jsonl", max: 64 << 10 });
+function prozessSchreiben(gd, satz) {
+    try {
+        const d = path.join(gd, PROZESS_JOURNAL.datei);
+        // ein Journal über 64 KB behält seine zweite Hälfte (≈ 500 Sätze) — der Lauf liest nur seit der letzten Landung
+        try {
+            if (fs.statSync(d).size > PROZESS_JOURNAL.max) fs.writeFileSync(d, fs.readFileSync(d, "utf8").slice(-(PROZESS_JOURNAL.max >> 1)).replace(/^[^\n]*\n/, "")); // prettier-ignore
+        } catch {
+            /* das erste Mal: kein Journal */
+        }
+        fs.appendFileSync(d, JSON.stringify(satz) + "\n");
+    } catch (e) {
+        console.error(`HAND · das Journal der Prozesse schreibt nicht (${e.message}) — lande zählt diesen Prozess nicht`);
+    }
+}
+// (rein) die Prozesse des Laufs aus dem Text des Journals: die Sätze nach der letzten Marke `{ lande }` → { n, griffe { name: n }, nein, seit }
+function prozesseDesLaufs(text) {
+    const saetze = String(text || "").split("\n").filter(Boolean).map((z) => { try { return JSON.parse(z); } catch { return null; } }).filter(Boolean); // prettier-ignore
+    let k = saetze.length - 1;
+    while (k >= 0 && !saetze[k].lande) k--;
+    const lauf = saetze.slice(k + 1).filter((s) => typeof s.griff === "string");
+    const griffe = {};
+    for (const s of lauf) griffe[s.griff] = (griffe[s.griff] || 0) + 1;
+    return { n: lauf.length, griffe, nein: lauf.filter((s) => s.nein).length, seit: k >= 0 ? saetze[k].um : lauf.length ? lauf[0].um : null };
+}
+// (rein) die Zeile des Rumpfs, die `lande` schreibt, und der Nerv: Schwelle 0 Prozesse je Lauf (Bazel-Commit 4cc7b77, 2017: 0 lokale Rückfälle)
+const PROZESSE_RUMPF = /^PROZESSE (\S+): (.+)$/m;
+const prozesseZeile = (autor, L, hier, fern) => `PROZESSE ${autor}: ${L.n} Werkbank-Prozesse an ${hier} in diesem Lauf (Heim ${fern}, gerechnet aus dem Journal des Baums)${L.n ? ` — ${Object.entries(L.griffe).map(([g, n]) => `${g} ×${n}`).join(" · ")}${L.nein ? `, davon ${L.nein} abgewiesen` : ""}` : ""}`; // prettier-ignore
+const prozessNerv = (autor, L, hier) => (L.n > 0 ? `NERV hand-prozess: ${autor} startete in diesem Lauf ${L.n} Werkbank-Prozesse an ${hier} (${Object.keys(L.griffe).join(" · ")}) — Schwelle 0 (Bazel-Commit 4cc7b77, 2017) · Täter ${autor}, der Weg: \`& scripts/hand.ps1 <griff>\`` : null); // prettier-ignore
+// (liest, schreibt die Marke) das Journal eines Baums für `lande`: null ohne fernes Heim, sonst { zeile, nerv, L } — `marke` setzt das Ende des Laufs
+function prozesseLande(baum, autor, { marke = false, jetzt = Date.now() } = {}) {
+    let gd = null, heim = null; // prettier-ignore
+    try {
+        const g = path.join(baum, ".git");
+        gd = fs.statSync(g).isDirectory() ? g : path.resolve(baum, /^gitdir:\s*(.+)$/m.exec(fs.readFileSync(g, "utf8"))[1].trim());
+        heim = JSON.parse(fs.readFileSync(path.join(gd, "werkbank-heim.json"), "utf8"));
+    } catch {
+        return null;
+    }
+    const W = require("./wort.cjs");
+    const fern = heim && typeof heim.geraet === "string" && W.geraetAufloesen(heim.geraet) ? heim.geraet : null;
+    if (!fern) return null;
+    let text = "";
+    try {
+        text = fs.readFileSync(path.join(gd, PROZESS_JOURNAL.datei), "utf8");
+    } catch {
+        /* kein Journal: kein Prozess dieses Baums an diesem Gerät */
+    }
+    const L = prozesseDesLaufs(text);
+    const hier = W.GERAETE[W.geraetHier()] || W.geraetHier();
+    if (marke) prozessSchreiben(gd, { um: jetzt, lande: autor });
+    return { L, zeile: prozesseZeile(autor, L, hier, fern), nerv: prozessNerv(autor, L, hier) };
 }
 
 // der Kopf eines Baums aus seinen Dateien (kein git-Prozess): HEAD, dann der Ref im Baum, im gemeinsamen Verzeichnis, in packed-refs → Kennung | null
@@ -946,10 +1010,21 @@ async function handSelbsttest() {
             if (!/hand\.ps1 brief raum --baum /.test(handPflichtAmEingang(mp, ["brief", "raum", "--baum", eb], env) || "")) f.push("handPflichtAmEingang ließ den Start eines Machers mit fernem Heim (brief --baum) über node");
             if (handPflichtAmEingang(mp, ["brief", "raum"], env)) f.push("handPflichtAmEingang verweigerte einen brief ohne --baum aus einem Baum ohne Heim");
             fs.rmSync(mp, { recursive: true, force: true });
+            // (A22b Lauf 3) DER EINGANG ZÄHLT SICH SELBST: akt · schritt · brief --baum des fernen Machers stehen im Journal seines Baums (je
+            // abgewiesen), Koordinator, CI und der Faden der Hand nie; lande liest 3, setzt die Marke, danach 0 und der Nerv still; ein
+            // Griff, den die Pflicht durchlässt (studio), startete doch einen Prozess und zählt
+            const L1 = prozesseLande(eb, "platz6", { marke: true });
+            if (!L1 || L1.L.n !== 3 || L1.L.nein !== 3 || JSON.stringify(L1.L.griffe) !== '{"akt":1,"schritt":1,"brief":1}' || !/^NERV hand-prozess: platz6 startete in diesem Lauf 3 /.test(L1.nerv || "") || !PROZESSE_RUMPF.test(L1.zeile)) f.push(`das Journal der Prozesse zählt falsch: ${JSON.stringify(L1 && L1.L)} (Soll 3 · akt schritt brief · 3 abgewiesen, Nerv laut)`); // prettier-ignore
+            const L2 = prozesseLande(eb, "platz6");
+            if (!L2 || L2.L.n !== 0 || L2.nerv !== null || !/: 0 Werkbank-Prozesse an /.test(L2.zeile)) f.push(`nach der Marke der Landung zählt das Journal weiter: ${JSON.stringify(L2 && L2.L)} (Soll 0, Nerv still)`); // prettier-ignore
+            handPflichtAmEingang(eb, ["studio", "x", "sieh"], env);
+            const L3 = prozesseDesLaufs(fs.readFileSync(path.join(eb, ".git", PROZESS_JOURNAL.datei), "utf8"));
+            if (L3.n !== 1 || L3.griffe.studio !== 1 || L3.nein !== 0) f.push(`ein durchgelassener Prozess (studio) zählt nicht: ${JSON.stringify(L3)}`);
             // (Koordinator 9.12., Tor 1: „ein Radeon-Platz, der als Gast `--geraet omen` ruft, geht unverändert durch“) — das Heim an DIESEM
             // Gerät lenkt nie, auch nicht mit dem Flag eines fremden Geräts; Mutante „das Flag lenkt“ (verweigert, weil --geraet fern ist) fällt hier
             fs.writeFileSync(path.join(eb, ".git", "werkbank-heim.json"), JSON.stringify({ geraet: require("./wort.cjs").geraetHier(), port: 4496 }));
             for (const a of [["akt", "--geraet", "omen"], ["blick", "--geraet", "TESTGERAET", "--port", "4851"], ["tausch", "stamm/x.js"]]) if (handPflichtAmEingang(eb, a, env)) f.push(`handPflichtAmEingang lenkte einen Platz mit Heim an diesem Gerät: ${a.join(" ")}`); // prettier-ignore
+            if (prozesseDesLaufs(fs.readFileSync(path.join(eb, ".git", PROZESS_JOURNAL.datei), "utf8")).n !== 1 || prozesseLande(eb, "platz6") !== null) f.push("ein Platz mit Heim an diesem Gerät schreibt ins Journal der fernen Prozesse oder lande liest es"); // prettier-ignore
         } finally {
             fs.rmSync(eb, { recursive: true, force: true });
         }
@@ -1320,7 +1395,7 @@ function ramSelbsttest() {
     return f;
 }
 
-module.exports = { HALTER, halterDatei, halterLesen, halterNerv, rufKennung, halterLauf, raumSockel, halterStarten, halterSelbsttest, HAND, handZeile, handPflicht, handPflichtAmEingang, kopfVonBaum, handNerv, handTuer, handTuerFaden, handStandFaden, handMitCwd, handStandVorspann, blattOrtVon, handFrachtVor, handFracht, handFrachtAblegen, handSelbsttest, RAM, ramRolle, ramBild, ramWachstum, ramNerv, ramZeile, ramStart, ramLesen, ramSelbsttest }; // prettier-ignore
+module.exports = { HALTER, halterDatei, halterLesen, halterNerv, rufKennung, halterLauf, raumSockel, halterStarten, halterSelbsttest, HAND, handZeile, handPflicht, handPflichtAmEingang, PROZESS_JOURNAL, prozesseDesLaufs, PROZESSE_RUMPF, prozesseZeile, prozessNerv, prozesseLande, kopfVonBaum, handNerv, handTuer, handTuerFaden, handStandFaden, handMitCwd, handStandVorspann, blattOrtVon, handFrachtVor, handFracht, handFrachtAblegen, handSelbsttest, RAM, ramRolle, ramBild, ramWachstum, ramNerv, ramZeile, ramStart, ramLesen, ramSelbsttest }; // prettier-ignore
 
 // DER FADEN DER HAND (`handTuerFaden`): dieselbe Tür mit dem Raum-Ruf, dem Heim und den Namen der Geräte — geladen nur in ihm
 const WT = require("worker_threads");

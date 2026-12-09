@@ -13817,7 +13817,13 @@ async function landeBefehl() {
         // steht sie hier beim Namen — der Kopf schließt sie nicht (`briefZeilen` → fremd, derselbe Wert, den die Rechnung ohnehin liefert)
         const schlZ = (() => { try { const L = BR.landeSchluessel(root, autor); if (L.fremd.length) console.log(`LANDE · NERV SCHLANGE: dein Brief nennt ${L.fremd.join(", ")} — die Schlange trägt sie nicht offen (zu, neuer Titel oder nie geschrieben), dein Kopf schließt sie nicht`); return BR.schlangeRumpfZeile(autor, L.schluessel); } catch (e) { console.log(`LANDE · SCHLANGE: die Zeile rechnet nicht (${String((e && e.message) || e).slice(0, 120)}) — der Rumpf trägt keine`); return null; } })(); // prettier-ignore
         if (schlZ) console.log(`LANDE · ${schlZ}${urteil && urteil.urteil === "STUFE" ? " (STUFE — die Zeile bleibt oben offen, dein Nachher ist ihr Vorher)" : " — der Kopf schließt sie"}`);
-        const neu = BR.rumpfMitSchlange(S.rumpfMit(S.rumpfMitNutzwert(rumpf, zeile), urteil && urteil.zeile, S.URTEIL_ZEILE), schlZ);
+        // (platz6, Schlange A22b Lauf 3) und die Zeile PROZESSE: die Werkbank-Prozesse dieses Laufs an diesem Gerät, wenn das Heim des Baums
+        // an einem anderen liegt — gerechnet aus dem Journal, das der Eingang schreibt (raum-halter.cjs `prozesseLande`), nie von Hand gezählt;
+        // die Marke des Laufs fällt erst, wenn die Zeile im Rumpf steht (ein zweites `lande` desselben Kopfs zählt nicht neu)
+        const RH = require("./lib/raum-halter.cjs");
+        const proz = RH.PROZESSE_RUMPF.test(rumpf) ? null : (() => { try { return RH.prozesseLande(root, autor); } catch (e) { console.log(`LANDE · PROZESSE: die Zahl rechnet nicht (${String((e && e.message) || e).slice(0, 120)}) — der Rumpf trägt keine`); return null; } })(); // prettier-ignore
+        if (proz) console.log(`LANDE · ${proz.zeile}${proz.nerv ? `\nLANDE · ${proz.nerv}` : ""}`);
+        const neu = S.rumpfMit(BR.rumpfMitSchlange(S.rumpfMit(S.rumpfMitNutzwert(rumpf, zeile), urteil && urteil.zeile, S.URTEIL_ZEILE), schlZ), proz && proz.zeile, RH.PROZESSE_RUMPF); // prettier-ignore
         if (neu !== rumpf && gitDa("merge-base", "--is-ancestor", "HEAD", "origin/welt").status !== 0) {
             const tmp = path.join(require("os").tmpdir(), `lande-nutzwert-${autor}.txt`);
             fs.writeFileSync(tmp, neu + "\n");
@@ -13825,6 +13831,7 @@ async function landeBefehl() {
             fs.rmSync(tmp, { force: true });
             if (c.status !== 0) rot(landeSchlossZeile(c) || `die Zeilen NUTZWERT · URTEIL · SCHLANGE kamen nicht in den Rumpf: ${gitZeile(c)}`);
             if (zeile && !/^NUTZWERT /m.test(rumpf)) console.log(`LANDE · ${zeile.slice(0, 200)}`);
+            if (proz) RH.prozesseLande(root, autor, { marke: true });
         }
         if (!zeile) console.log("LANDE · NUTZWERT: die Tür nennt kein E-Blatt dieses Machers — der Rumpf trägt keine Zeile, der nächste Brief des Buchs keine Startzeile"); // prettier-ignore
     }
