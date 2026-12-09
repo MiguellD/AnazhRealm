@@ -1829,6 +1829,7 @@ class AnazhRealm_studio_bruecke {
                 // … und der Nerv der Blende (licht3 8.12.): bild-himmel `_blendeNerv` und `_raumBlendeTakt` rufen ihn je Takt
                 "belichtungStetig",
                 "uhrSprung",
+                "jahrSprung",
                 // … und das Gesetz der Leuchtdichte (licht7 9.12.): bild-himmel `_belichtungAusLicht` und `_dayNightApplyBelichtung` rufen
                 // es je Takt (die Stufen hinter dem Fuß, das Auge der Nacht, der Nerv der Kette) — nichts davon ist gegossen
                 "belichtungVon",

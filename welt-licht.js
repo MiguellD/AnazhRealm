@@ -1603,10 +1603,19 @@ var __weltLicht = (function () {
     function bestrahlungWerte(T, q, out) {
         const W = T.W,
             w = T.werte;
+        // DIE STÜTZEN LIEGEN IM SINUS (platz7 9.12., Schlange B6a): die Tafel legt ihre Texel in √μ ab (dicht am Horizont), gemischt
+        // wird zwischen ihnen linear im Sinus μ selbst — der Fall des Lichts je Grad ist am Horizont endlich (0,4–0,5 Dekaden je
+        // Grad, USNO Circular 171). In √μ gemischt war seine Steigung dort unendlich: der Messer sprang beim Aufgang 0,0235 EV in
+        // einem Uhrschritt (0,8 s der Uhr), wo die Sonne 0,0033° geht und das Licht 0,005 EV. An den Texeln dieselben Werte
+        const muVon = (j) => {
+            const s = (2 * j) / (W - 2) - 1;
+            return s * Math.abs(s);
+        };
         const lies = (mu, c) => {
             const x = ((Math.sign(mu) * Math.sqrt(Math.min(1, Math.abs(mu))) + 1) / 2) * (W - 2);
             const i = Math.max(0, Math.min(W - 3, Math.floor(x)));
-            const f = Math.max(0, Math.min(1, x - i));
+            const [m0, m1] = [muVon(i), muVon(i + 1)];
+            const f = Math.max(0, Math.min(1, (Math.max(-1, Math.min(1, mu)) - m0) / (m1 - m0)));
             const a = Math.max(0, w[i * 3 + c]) + TAFEL_BODEN;
             const b = Math.max(0, w[(i + 1) * 3 + c]) + TAFEL_BODEN;
             return Math.max(0, a * (b / a) ** f - TAFEL_BODEN) / tafelMass(mu);
@@ -2319,6 +2328,18 @@ var __weltLicht = (function () {
     function uhrSprung(dtUhr, S = BELICHTUNG_STETIG) {
         return S.gangEVJeTag * uhrWeg(dtUhr) > S.sprungEV;
     }
+    // DER SPRUNG DES JAHRS (platz7 9.12., Schlange B6a): das Jahr ist eine Eingabe der Blende wie die Uhr — die Phase stellt Deklination
+    // und Zeitgleichung der Bahn (`sonnenBahn`), in der Dämmerung 1,5 EV je Grad der Sonne. Sein Gang ist der Drift der Kalender-Uhr; ein
+    // Sprung ist, was der Gang nie in einem Takt geht — über eine Sekunde des Kalenders (dasselbe Maß wie der Sprung der Uhr, `dz > 1`
+    // im Gang des Tags): das Wort der Jahreszeit, die Rückgabe des Jahrs nach einem Blick mit `--saison`, das Laden, der Drift nach der
+    // Bühne. Bis hier kannte nur der Uhr-Schreiber den Sprung: die Tür stellte nach jedem Blick erst die Uhr (das Licht der Stunde mit
+    // dem Jahr des Blicks), dann das Jahr — das nächste Bild sprang um 0,22–5,1 EV ohne erklärten Sprung (:4496 9.12., der Nerv
+    // `belichtungStetig`: Uhr 4,532 h k 524,5 → 72,44 · 19,587 h k 79,33 → 2 781). Rein: `phaseVor`, `phaseJetzt` die Phase des Jahrs
+    // (0 … 1, ein Ring) zweier Anwendungen des Lichts, `jahrS` die Sekunden der Kalender-Uhr je Jahr → true, wenn das Jahr sprang
+    function jahrSprung(phaseVor, phaseJetzt, jahrS) {
+        if (!Number.isFinite(phaseVor) || !Number.isFinite(phaseJetzt) || !(jahrS > 0)) return false;
+        return uhrWeg(phaseJetzt - phaseVor) * jahrS > 1;
+    }
     // DER SELBSTTEST DES NERVS (rein, Mikrosekunden): provoziert — der Nachzieher, der um 6 h nach der Reise 0,13 EV in einem Bild
     // nachholt (die Uhr ging 1/60 s × 0,4 min/s) → feuert; still — dasselbe Bild mit der Funktion der Dämmerung (0,078 EV je s, 20 h),
     // ein Uhrsprung von 7 h mit 9 EV, die Mitternacht (0,9999 → 0,0001) → { feuert, still, ok }
@@ -2330,7 +2351,13 @@ var __weltLicht = (function () {
             [0.6, 0.6 * 2 ** 9, 7 / 24],
             [1e5, 1e5 * 1.001, 0.0001 - 0.9999],
         ].every(([a, b, d]) => !belichtungStetig(a, b, d));
-        return { feuert, still, ok: feuert && still && uhrSprung(7 / 24) && !uhrSprung(bild) };
+        // DAS JAHR (platz7 9.12.): der Fall der Welt — die Tür stellt das Jahr nach dem Blick zurück, das Licht stand mit dem Jahr des
+        // Blicks (Uhr 4,532 → 4,533 h, k 524,5 → 72,44) → der Nerv reißt; das Jahr der Rückgabe (Sommer 0,375 → 0,103) ist ein Sprung
+        // (`jahrSprung`), sein Drift über ein Bild (Jahr 2 400 s, 1/30 s) und der Ring über den Jahreswechsel nicht
+        const jahr = 2400;
+        const jahrFeuert = !!belichtungStetig(524.5, 72.44, 0.001 / 24 / 1.5) && !!belichtungStetig(79.33, 2781, 0.001 / 24); // 4,532 h · 19,587 h
+        const jahrRecht = jahrSprung(0.375, 0.103, jahr) && !jahrSprung(0.375, 0.375 + 1 / 30 / jahr, jahr) && !jahrSprung(0.99999, 0.00001, jahr) && !jahrSprung(NaN, 0.1, jahr); // prettier-ignore
+        return { feuert, still, jahrFeuert, jahrRecht, ok: feuert && still && jahrFeuert && jahrRecht && uhrSprung(7 / 24) && !uhrSprung(bild) }; // prettier-ignore
     }
     // DER SPRUNG JE UHRSCHRITT ÜBER DIE GANZE BAHN (platz3 9.12., Karte 2 planet.kosmos.himmelsmechanik#1 „Sprung ≤ 0,1 EV je
     // Uhrschritt über die ganze Bahn“): der Nerv `belichtungStetig` sieht nur die Bilder, die die Uhr gerade zeigt — ob die Blende als
@@ -4845,6 +4872,7 @@ var __weltLicht = (function () {
         nachtTonProbe,
         NACHT_TON,
         uhrSprung,
+        jahrSprung,
         BELICHTUNG_STETIG,
         umgebungLicht,
         himmelGrau,

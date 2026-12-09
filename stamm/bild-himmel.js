@@ -2425,8 +2425,17 @@ class AnazhRealm_bild_himmel {
         const atm = this._atmoSonne(sunDir.y);
         // Ein Sprung des Himmels (`_himmelSprung`, gesetzt vom Uhr-Schreiber) zeichnet Tafeln und Umgebung EINMAL sofort — an
         // der Raten-Drossel und an der Leine vorbei — und verwirft den Boden, den der Rückstrahl unter dem alten Licht maß.
-        const sprung = this._himmelSprung === true;
+        // DER SPRUNG DES JAHRS ist ein Sprung des Himmels wie der der Uhr (platz7 9.12., welt-licht `jahrSprung`): jeder Schreiber der
+        // Phase außer dem Drift — das Wort, die Rückgabe der Tür nach einem Blick mit `--saison`, das Laden — stellt die Bahn der Sonne
+        // um; das Licht erkennt ihn an seiner Eingabe selbst, kein Schreiber muss ihn melden. Der Nerv der Blende beginnt dort neu
+        // (`_blendeSprungBild`): das erste Bild nach dem Sprung steht wie kalt geladen
+        const jahr = this.state.seasonPhase;
+        const jahrSprung = __weltLicht.jahrSprung(this._lichtJahr, jahr, this._kalender().jahrK);
+        this._lichtJahr = jahr;
+        if (jahrSprung && this._leuchtPool) this._leuchtPool.t = -Infinity;
+        const sprung = this._himmelSprung === true || jahrSprung;
         this._himmelSprung = false;
+        this._blendeSprungBild = sprung;
         // DAS GEDÄCHTNIS FÄLLT NUR, WENN DAS LICHT SPRANG (erleben.bild.kamera): der Abdruck des Lichts — Sonne, Tönung, Wetter,
         // Phase des Jahrs — gegen den des letzten Anwendens. Ein Sprung, der nichts ändert (die Bühne der Werkbank ruft ihn je
         // Takt), malt den Himmel, verwirft aber weder Rückstrahl noch Geschichte: bis hier 100 Neustarts der Glättung je 100
@@ -3755,8 +3764,15 @@ class AnazhRealm_bild_himmel {
         const N = this._himmelBlendeStand || (this._himmelBlendeStand = { k: NaN, uhr: NaN, x: NaN, y: NaN, z: NaN, ein: null }); // prettier-ignore
         const L = (o && o.himmel && o.himmel.licht) || {};
         const m = (o && o.himmel && o.himmel.bahn && o.himmel.bahn.mond) || {};
-        const ein = o ? { tafel: o.tafel, anker: o.anker, glocke: o.glocke ? o.glocke[1] : 0, wetter: L.wetter, e0: L.e0, beta: L.beta, grau: L.grau, hKm: o.hKm, mond: m.nah } : null; // prettier-ignore
-        const neu = !p || !(Math.hypot(p.x - N.x, p.y - N.y, p.z - N.z) <= AnazhRealm.RAUM.sprungM);
+        const bahn = (o && o.himmel && o.himmel.bahn) || {};
+        const ein = o ? { tafel: o.tafel, anker: o.anker, glocke: o.glocke ? o.glocke[1] : 0, wetter: L.wetter, e0: L.e0, beta: L.beta, grau: L.grau, hKm: o.hKm, mond: m.nah, breite: bahn.breite, dekl: bahn.dekl, zeit: bahn.zeit } : null; // prettier-ignore
+        // EIN ERKLÄRTER SPRUNG DES HIMMELS (platz7 9.12.: der Uhr-Schreiber, das Jahr, der Anker, das Medium — `_applyDayNightToScene`)
+        // ist Geschichte wie der Sprung des Auges: dort steht das erste Bild wie kalt geladen, der Nerv beginnt neu. Bis hier sah er nur
+        // die Uhr — die Rückgabe des Jahrs nach einem Blick mit `--saison` riss ihn um 0,22–5,1 EV, „keine Eingabe sprang“ (die Bahn
+        // stand nicht unter seinen Eingaben). Der Merker gilt EINMAL (das Anwenden des Tags); ein Schuss liest danach wieder den Gang
+        const sprung = this._blendeSprungBild === true;
+        this._blendeSprungBild = false;
+        const neu = sprung || !p || !(Math.hypot(p.x - N.x, p.y - N.y, p.z - N.z) <= AnazhRealm.RAUM.sprungM);
         const B = neu ? null : __weltLicht.belichtungStetig(N.k, k, uhr - N.uhr);
         if (B) {
             const was = !ein || !N.ein ? [] : Object.keys(ein).filter((x) => ein[x] !== N.ein[x] && !(typeof ein[x] === "number" && Math.abs(ein[x] - N.ein[x]) <= 1e-9 * Math.max(1e-30, Math.abs(ein[x])))); // prettier-ignore
