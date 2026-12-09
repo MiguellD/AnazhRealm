@@ -297,23 +297,17 @@ function kOhneSprosse(zeilen, angebot) {
     const a = angebot.find((x) => x.woerter.length) || angebot[0];
     return `schritt K verweigert: das Soll-Ist nennt keine Sprosse, und dein Ort berührt ${angebot.length}: ${angebot.map(sprosseText).join(" | ")} — die Zeile \`${a.leiter}#${a.n} ${(a.woerter[0] || {}).wort || "<wort der Liste>"} | <Soll> | <vorher> | <nachher>\` bucht sie bei \`lande\`; misst dein Kopf keine davon: die Zeile \`ohne Sprosse | <Grund>\``; // prettier-ignore
 }
-// DAS E-BLATT ÜBERLEBT DIE LANDUNG (rein): das genormte Nutzwert-Blatt → die Zeile `NUTZWERT <macher>: <Kriterium> G <g> · … → I 8,1 ↔ II
-// 5,2, Sieger I` (der Rumpf des Kopfs trägt sie, `lande` schreibt sie) — und zurück: der Rumpf → [{ kriterium, g }]
+// DAS E-BLATT ÜBERLEBT DIE LANDUNG (rein): das genormte Nutzwert-Blatt → die Zeile `NUTZWERT <macher>: T1 G 15 · … · <eigen> G 13,3 → I 7,4
+// ↔ II 5,2, Sieger I` (der Rumpf des Kopfs trägt sie, `lande` schreibt sie) — je Kriterium sein Anteil in %, aus `voll` (A14)
 function nutzwertZeile(autor, E) {
-    if (!E || E.art !== "nutzwert" || !Array.isArray(E.zeilen) || !Array.isArray(E.kopf)) return null;
-    const kr = E.zeilen.filter((z) => z[0] !== "Summe");
+    if (!E || E.art !== "nutzwert" || !Array.isArray(E.voll) || !Array.isArray(E.kopf)) return null;
     const su = E.zeilen.find((z) => z[0] === "Summe") || [];
     const va = E.kopf.slice(2);
     const j = ((E.mark || [])[0] || [])[1] - 2;
-    if (!kr.length) return null;
-    return `NUTZWERT ${autor}: ${kr.map((z) => `${String(z[0]).replace(/\s+·\s+|→/g, " ")} G ${z[1]}`).join(" · ")} → ${va.map((v, i) => `${v} ${su[i + 2]}`).join(" ↔ ")}${va[j] ? `, Sieger ${va[j]}` : ""}`; // prettier-ignore
+    if (!E.voll.length) return null;
+    return `NUTZWERT ${autor}: ${E.voll.map((z) => `${String(z[0]).replace(/\s+·\s+|→/g, " ")} G ${String(z[1]).replace(".", ",")}`).join(" · ")} → ${va.map((v, i) => `${v} ${su[i + 2]}`).join(" ↔ ")}${va[j] ? `, Sieger ${va[j]}` : ""}`; // prettier-ignore
 }
 const NUTZWERT_ZEILE = /^NUTZWERT ([\w-]+): (.+?) → /m;
-function nutzwertAus(rumpf) {
-    const m = NUTZWERT_ZEILE.exec(String(rumpf || ""));
-    if (!m) return null;
-    return { macher: m[1], kriterien: m[2].split(" · ").map((k) => /^(.+) G (\d+(?:[.,]\d+)?)$/.exec(k.trim())).filter(Boolean).map((x) => ({ kriterium: x[1].trim(), g: Number(x[2].replace(",", ".")) })) }; // prettier-ignore
-}
 // der Rumpf mit der Zeile (rein): steht schon eine Zeile ihrer Art (`schon`), bleibt er; sonst vor die Fußzeilen (Co-Authored-By …), sonst
 // ans Ende — NUTZWERT (tuer5) und URTEIL (lauf1, `landeUrteil`)
 const rumpfMitNutzwert = (text, zeile) => rumpfMit(text, zeile, NUTZWERT_ZEILE);
@@ -324,21 +318,149 @@ function rumpfMit(text, zeile, schon) {
     if (i < 0) return `${t}${t.includes("\n") ? "\n" : "\n\n"}${zeile}`;
     return `${t.slice(0, i).replace(/\s+$/, "")}\n${zeile}\n\n${t.slice(i + 1)}`;
 }
-// DIE STARTZEILEN DES E (rein): die Rümpfe der Köpfe desselben Buchs → je Kriterium sein Median-Gewicht über die Köpfe, die es trugen
-// (das häufigste zuerst), höchstens ORT.max → [{ kriterium, g, n }]
-function eStartzeilen(rumpfe) {
-    const je = new Map();
-    for (const r of rumpfe || []) {
-        const nw = nutzwertAus(r);
-        if (!nw) continue;
-        for (const k of nw.kriterien) {
-            const key = k.kriterium.toLowerCase().replace(/\s+/g, " ");
-            const e = je.get(key) || je.set(key, { kriterium: k.kriterium, gs: [] }).get(key);
-            e.gs.push(k.g);
-        }
+// DAS NUTZWERT-BLATT STEHT AUF DEM FUNDAMENT DER VISION (platz4 9.12., Schlange A14; Wort des Schöpfers 9.12., sein ALGEA-Blatt „Paarweiser
+// Vergleich · Erfüllungsgrad“ — bis hier schrieb jeder Macher Kriterien, Gewichte und Noten aus dem Bauch, der Brief legte ihm die
+// Median-Gewichte früherer Köpfe vor, `eStartzeilen`, gefallen): jedes E steht auf der BASIS — sieben Kriterien der Goldenen Definition,
+// ihr Gewicht aus dem paarweisen Vergleich (EINE Quelle, nur der Schöpfer ändert sie) — und auf 3 bis 5 eigenen Kriterien des Machers,
+// paarweise gewichtet (je Kriterium seine Siege P); Anteil 60 % Basis ↔ 40 % eigen. Die Erfüllung ist nie eine Note: die Tür rechnet sie
+// aus einer KURVE über eine Zahl X (zunehmend · abnehmend · optimal über Xmin/Xopt/Xmax, `erfuellung`); wer eine MUSS-Forderung bricht,
+// wird nicht benotet; liegt der Sieger < 10 % vorn, entscheiden die Gewichte, nicht die Fakten — dann gilt der umkehrbarere Entwurf (W2).
+// Die Kriterien, in denen der Sieger gewann, sind die Zeilen seines K (`kVorlage`: die Vorhersage aus E ist das Soll, die Messung das Ist).
+// Band: Zangemeister 1970 (Nutzwertanalyse, Σ G × E); VDI 2225 Bl. 3 (Wertskala der technischen Wertigkeit); Pahl/Beitz (Wertfunktion);
+// Lörcks 2020, arXiv 2003.10978 (im einfachen paarweisen Vergleich hängen die Gewichte nur von n ab, w_i = 2i/((n−1)n) — das letzte
+// Kriterium wiegt 0, darum P + 1: G = Gmax · (P + 1)/n; n = 7 → 21 Paare, G 10 · 8,6 · 7,1 · 5,7 · 4,3 · 2,9 · 1,4)
+// je Kriterium: Kennung · Name · die Zahl X · Kurve [zu|ab, Xmin, Xmax] | [opt, Xmin, Xopt, Xmax] · wen es im Paar schlägt (die Paar-Entscheide
+// des Koordinators 9.12. aus der Goldenen Definition: Bild schlägt alle · Wurzel alle außer Bild · Echtzeit Hebel, Entfaltung, Umkehrbarkeit,
+// Aufwand · Hebel Entfaltung, Umkehrbarkeit, Aufwand · Entfaltung Umkehrbarkeit, Aufwand · Umkehrbarkeit Aufwand). Die Bänder der Kurven:
+// T3 die Scheibe eines Buchs 1 ms je Bild (`buchScheibeVon`), T2 eine Quelle je Domäne (Gebot 4), W3 der Lauf: drei Runden in ≈ 3 h
+const NUTZWERT_BASIS = Object.freeze({
+    gMax: 10,
+    anteil: 0.6,
+    eigenMin: 3,
+    eigenMax: 5,
+    vorsprung: 0.1,
+    muss: Object.freeze(["zwilling", "failsoft", "bildzeit", "heiss"]),
+    kriterien: Object.freeze(
+        [
+            ["T1", "Bild/Konsum-Tiefe", "% des Wahren im Bild", ["zu", 0, 100], "T2 T3 W1 T4 W2 W3"],
+            ["T2", "Wurzel, eine Quelle", "Quellen der Domäne", ["ab", 1, 3], "T3 W1 T4 W2 W3"],
+            ["T3", "Echtzeit", "Δ ms je Bild", ["ab", 0, 1], "W1 T4 W2 W3"],
+            ["W1", "Hebel", "Leser des Werkzeugs", ["zu", 0, 5], "T4 W2 W3"],
+            ["T4", "Entfaltung", "gehaltene Werte", ["ab", 0, 3], "W2 W3"],
+            ["W2", "Umkehrbarkeit", "fremde Dateien im Zug", ["ab", 0, 3], "W3"],
+            ["W3", "Aufwand bis Bild", "min bis zum ersten Bild", ["ab", 10, 180], ""],
+        ].map(([k, name, groesse, kurve, schlaegt]) => Object.freeze({ k, name, groesse, kurve: Object.freeze(kurve), schlaegt: schlaegt.split(" ").filter(Boolean) })), // prettier-ignore
+    ),
+});
+// (rein) DIE GEWICHTE AUS DEM PAARWEISEN VERGLEICH: je Kriterium seine Siege P (n Kriterien: je 0 bis n − 1, Σ P = n(n − 1)/2 — jedes Paar
+// genau einmal entschieden) → { g: Gmax · (P + 1)/n je Kriterium } oder { fehler }
+function paarGewichte(siege, gMax = NUTZWERT_BASIS.gMax) {
+    const n = (siege || []).length;
+    const P = (siege || []).map(Number);
+    const soll = (n * (n - 1)) / 2;
+    if (!n || P.some((p) => !Number.isInteger(p) || p < 0 || p > n - 1) || P.reduce((s, p) => s + p, 0) !== soll) return { fehler: `die Siege P je Kriterium (${n} Kriterien: je 0 bis ${Math.max(0, n - 1)}, Summe ${soll} — jedes Paar genau einmal entschieden), genannt ${P.join(" · ") || "keine"}` }; // prettier-ignore
+    return { g: P.map((p) => (gMax * (p + 1)) / n) };
+}
+// (rein) die Siege der Basis aus ihren Paar-Entscheiden — jedes Paar genau einmal; ein Widerspruch ist ein Bruch der EINEN Quelle
+function paarSiege(kriterien) {
+    const ks = kriterien.map((x) => x.k);
+    for (const a of kriterien) for (const b of kriterien) if (a !== b && a.schlaegt.includes(b.k) === b.schlaegt.includes(a.k)) return { fehler: `das Paar ${a.k}–${b.k} ist ${a.schlaegt.includes(b.k) ? "doppelt" : "nicht"} entschieden` }; // prettier-ignore
+    return { siege: kriterien.map((x) => x.schlaegt.filter((k) => ks.includes(k)).length) };
+}
+const BASIS_G = (() => {
+    const s = paarSiege(NUTZWERT_BASIS.kriterien);
+    const g = s.siege ? paarGewichte(s.siege) : s;
+    if (g.fehler) throw new Error(`NUTZWERT_BASIS: ${g.fehler}`);
+    return Object.freeze(g.g);
+})();
+// (rein) DER ERFÜLLUNGSGRAD AUS DER KURVE (ALGEA „Erfüllungsgrad bestimmen“): `kurve` [zu|ab, Xmin, Xmax] | [opt, Xmin, Xopt, Xmax], `x` die
+// Zahl → 0–10 (eine Stelle), linear zwischen den Stützen, außerhalb gesättigt; NaN ohne Zahl. zunehmend: 0 bei Xmin, 10 ab Xmax · abnehmend:
+// 10 bis Xmin, 0 ab Xmax · optimal: 10 bei Xopt, 0 an Xmin und Xmax
+function erfuellung(kurve, x) {
+    const [art, a, b, c] = kurve || [];
+    if (!Number.isFinite(x)) return NaN;
+    const lin = (lo, hi, v) => (hi > lo ? Math.max(0, Math.min(1, (v - lo) / (hi - lo))) : v >= hi ? 1 : 0);
+    const e = art === "zu" ? lin(a, b, x) : art === "ab" ? 1 - lin(a, b, x) : art === "opt" ? (x <= b ? lin(a, b, x) : 1 - lin(b, c, x)) : NaN; // prettier-ignore
+    return Math.round(e * 100) / 10;
+}
+// (rein) die Kurve aus ihrem Wort: „zu 0/100“ · „ab 1/3“ · „opt 0/3/10“ (Komma als Dezimalzeichen) → [art, Xmin, (Xopt,) Xmax] | null
+function kurveAus(text) {
+    const m = /^\s*(zu|ab|opt)\w*\s+(-?[\d.,]+)\s*\/\s*(-?[\d.,]+)(?:\s*\/\s*(-?[\d.,]+))?\s*$/i.exec(String(text == null ? "" : text));
+    if (!m) return null;
+    const art = m[1].toLowerCase();
+    const z = [m[2], m[3], m[4]].filter((v) => v != null).map((v) => Number(v.replace(",", ".")));
+    if (z.some((v) => !Number.isFinite(v)) || z.length !== (art === "opt" ? 3 : 2) || z.some((v, i) => i && v <= z[i - 1])) return null;
+    return [art, ...z];
+}
+const kurveText = (k) => `${k[0]} ${k.slice(1).join("/")}`;
+// (rein) DAS NUTZWERT-BLATT RECHNEN: roh = { varianten: [Name], basis: { T1: [X je Entwurf], … }, eigen: [[Name, Kurve, P, [X je Entwurf]]],
+// muss: [je Entwurf „-“ oder die gebrochenen MUSS] } → { blatt } oder { fehler } — die Kachel trägt EINE Zeile Basis, die eigenen, die Summe;
+// `voll` je Kriterium [Kennung, Anteil %, Kurve, [X], [E]] für Mappe, Rumpf und K
+function nutzwertRechnen(roh, Z = String) {
+    const B = NUTZWERT_BASIS;
+    const form = `schritt --blatt E: „${BLATT_FORM.E}“`;
+    if (Array.isArray(roh.kriterien)) return { fehler: `${form} — die Note aus dem Bauch fiel (A14): die Basis T1 … W3 trägt je Entwurf eine Zahl X, deine ${B.eigenMin} bis ${B.eigenMax} eigenen Kriterien ihre Kurve, ihre Siege P und je Entwurf X` }; // prettier-ignore
+    const va = (Array.isArray(roh.varianten) ? roh.varianten : []).map((v) => Z(v).trim()).filter(Boolean);
+    if (va.length < 2 || va.length + 2 > BLATT.spaltenMax) return { fehler: `${form} — 2 bis ${BLATT.spaltenMax - 2} Entwürfe in der ersten Zeile` };
+    const xs = (cells) => { const x = (Array.isArray(cells) ? cells : []).slice(0, va.length).map(blattZahl); return x.length === va.length && x.every(Number.isFinite) ? x : null; }; // prettier-ignore
+    const basis = roh.basis && typeof roh.basis === "object" ? roh.basis : {};
+    const fehlt = B.kriterien.filter((k) => !xs(basis[k.k]));
+    if (fehlt.length) return { fehler: `${form} — die Basis trägt je Entwurf eine Zahl: ${fehlt.map((k) => `${k.k} ${k.name} (${k.groesse})`).join(" · ")}` }; // prettier-ignore
+    const eigen = Array.isArray(roh.eigen) ? roh.eigen.filter(Array.isArray) : [];
+    if (eigen.length < B.eigenMin || eigen.length > B.eigenMax) return { fehler: `${form} — ${B.eigenMin} bis ${B.eigenMax} eigene Kriterien (genannt ${eigen.length}): „<Kriterium mit Einheit> | zu Xmin/Xmax · ab Xmin/Xmax · opt Xmin/Xopt/Xmax | P <Siege> | <X je Entwurf>“` }; // prettier-ignore
+    const E = [];
+    for (const [name, kt, , x] of eigen) {
+        const k = kurveAus(kt);
+        if (!Z(name).trim() || !k || !xs(x)) return { fehler: `${form} — das eigene Kriterium „${Z(name)}“ trägt ${!k ? `keine Kurve („${Z(kt)}“ — zu Xmin/Xmax · ab Xmin/Xmax · opt Xmin/Xopt/Xmax, Xmin < Xmax)` : `nicht je Entwurf eine Zahl X`}` }; // prettier-ignore
+        E.push({ k: Z(name).trim(), kurve: k, x: xs(x) });
     }
-    const median = (a) => { const s = [...a].sort((x, y) => x - y); const h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; }; // prettier-ignore
-    return [...je.values()].map((e) => ({ kriterium: e.kriterium, g: median(e.gs), n: e.gs.length })).sort((a, b) => b.n - a.n || b.g - a.g).slice(0, ORT.max); // prettier-ignore
+    const pg = paarGewichte(eigen.map((z) => String(z[2] == null ? "" : z[2]).replace(/^\s*P\s*/i, "")));
+    if (pg.fehler) return { fehler: `${form} — ${pg.fehler}` };
+    const muss = Array.isArray(roh.muss) ? roh.muss.slice(0, va.length).map((c) => Z(c).trim().toLowerCase()) : [];
+    if (muss.length !== va.length) return { fehler: `${form} — die Zeile MUSS fehlt: je Entwurf „-“ (hält ${B.muss.join(" · ")}) oder die gebrochenen` }; // prettier-ignore
+    const bruch = muss.map((c) => (/^(-|–|0|keine?|ja)?$/.test(c) ? [] : c.split(/[\s,+]+/).filter(Boolean)));
+    const fremd = bruch.flat().filter((w) => !B.muss.includes(w));
+    if (fremd.length) return { fehler: `${form} — MUSS kennt ${B.muss.join(" · ")} (genannt ${fremd.join(" · ")})` };
+    const sb = BASIS_G.reduce((s, g) => s + g, 0);
+    const se = pg.g.reduce((s, g) => s + g, 0);
+    const r1 = (v) => Math.round(v * 10) / 10;
+    const voll = [...B.kriterien.map((k, i) => ({ k: k.k, anteil: (100 * B.anteil * BASIS_G[i]) / sb, kurve: k.kurve, x: xs(basis[k.k]) })), ...E.map((e, i) => ({ ...e, anteil: (100 * (1 - B.anteil) * pg.g[i]) / se }))].map((c) => ({ ...c, e: c.x.map((x) => erfuellung(c.kurve, x)) })); // prettier-ignore
+    const summe = va.map((_, j) => Math.round(voll.reduce((s, c) => s + c.anteil * c.e[j], 0)) / 100);
+    const eb = va.map((_, j) => r1(voll.slice(0, B.kriterien.length).reduce((s, c) => s + c.anteil * c.e[j], 0) / (100 * B.anteil)));
+    const frei = va.map((_, j) => j).filter((j) => !bruch[j].length).sort((a, b) => summe[b] - summe[a] || a - b);
+    if (!frei.length) return { fehler: `${form} — kein Entwurf hält die MUSS-Forderungen (${va.map((v, j) => `${v}: ${bruch[j].join("+")}`).join(" · ")}) — ein neuer Entwurf im P` }; // prettier-ignore
+    // DER VORSPRUNG: < 10 % vor dem Zweiten heißt „Gewichte entscheiden, nicht Fakten“ — dann der umkehrbarere der beiden (W2), gleich: der erste
+    let w = frei[0];
+    let eng = null;
+    if (frei.length > 1) {
+        const [a, b] = frei;
+        const v = summe[b] > 0 ? (summe[a] - summe[b]) / summe[b] : Infinity;
+        const w2 = B.kriterien.findIndex((k) => k.k === "W2");
+        if (v < B.vorsprung) (w = voll[w2].e[b] > voll[w2].e[a] ? b : a), (eng = Math.round(v * 100));
+    }
+    const zeilen = [[`Basis ${Math.round(B.anteil * 100)} % (T1…W3)`, String(Math.round(B.anteil * 100)), ...eb.map(String)], ...E.map((e, i) => [Z(e.k), String(r1(voll[B.kriterien.length + i].anteil)), ...voll[B.kriterien.length + i].e.map(String)]), ["Summe", "100", ...va.map((_, j) => (bruch[j].length ? `✕ ${bruch[j].join("+")}` : String(summe[j])))]]; // prettier-ignore
+    const n = zeilen.length - 1;
+    const b = { art: "nutzwert", kopf: ["Kriterium", "G %", ...va], zeilen, mark: [[n, w + 2]], rot: va.map((_, j) => (bruch[j].length ? [n, j + 2] : null)).filter(Boolean) }; // prettier-ignore
+    b.summe = `${va.map((v, j) => `${v} ${bruch[j].length ? "✕" : summe[j]}`).join(" ↔ ")}, Sieger ${va[w]}${eng != null ? ` · Gewichte entscheiden, nicht Fakten (${eng} %) → umkehrbarer` : ""}`; // prettier-ignore
+    b.voll = voll.map((c) => [c.k, r1(c.anteil), kurveText(c.kurve), c.x, c.e]);
+    b.eng = eng;
+    return { blatt: b };
+}
+// (rein) DIE ZEILEN DES K AUS DEM E (A14 (5): Vorhersage aus E ↔ Messung in K): die Kriterien, in denen der Sieger vor dem Zweiten lag,
+// nach Anteil × Vorsprung, höchstens `n` — je „<Kennung> <Größe> | <Soll aus der Zahl des Siegers> | <vorher> | <nachher>“; die Kurve
+// gibt die Richtung (zu ≥ · ab ≤ · opt zur Mitte). Ohne Zweiten: die schwersten. → [Zeile]
+function kVorlage(E, n = BLATT.zeilenMax - 2) {
+    if (!E || E.art !== "nutzwert" || !Array.isArray(E.voll)) return [];
+    const w = ((E.mark || [])[0] || [])[1] - 2;
+    const su = (E.zeilen.find((z) => z[0] === "Summe") || []).slice(2);
+    const zw = su.map((s, j) => [Number(s), j]).filter(([s, j]) => j !== w && Number.isFinite(s)).sort((a, b) => b[0] - a[0])[0];
+    const B = new Map(NUTZWERT_BASIS.kriterien.map((k) => [k.k, k]));
+    const je = E.voll.map(([k, anteil, kt, x, e]) => ({ k, kt, x: x[w], d: anteil * (zw ? e[w] - e[zw[1]] : 1) })).filter((c) => c.d > 0).sort((a, b) => b.d - a.d).slice(0, n); // prettier-ignore
+    return je.map((c) => {
+        const k = kurveAus(c.kt);
+        const v = k[0] === "zu" || (k[0] === "opt" && c.x <= k[2]) ? "≥" : "≤";
+        return `${c.k}${B.has(c.k) ? ` ${B.get(c.k).groesse}` : ""} | ${v} ${c.x} | <vorher> | <nachher>`;
+    });
 }
 // das Blatt des Machers (rein) → { blatt } oder { fehler }: `roh` ist die Eingabe je Buchstabe (siehe `werkbank.cjs schritt --blatt`)
 function blattNorm(buchstabe, roh) {
@@ -374,20 +496,11 @@ function blattNorm(buchstabe, roh) {
         b = { art, kopf: ["Teilfunktion", ...Array.from({ length: breit - 1 }, (_, i) => String(i + 1))], zeilen: zeilen.map((z) => [...z.map(Z), ...Array(breit - z.length).fill("")]), mark: pfad.map((p, i) => [i, p]), rot: [] }; // prettier-ignore
         b.summe = `Pfad ${pfad.join("·")} aus ${zeilen.reduce((n, z) => n * (z.length - 1), 1)} Kombinationen`;
     } else if (art === "nutzwert") {
-        // Kriterien [Name, Gewicht] × Varianten [Name, [Erfüllung je Kriterium]] → die Summe Σ G × E je Variante, die beste markiert
-        const kr = Array.isArray(roh.kriterien) ? roh.kriterien.filter(Array.isArray) : [];
-        const va = Array.isArray(roh.varianten) ? roh.varianten.filter(Array.isArray) : [];
-        if (!kr.length || !va.length || zu(kr.length + 1, "Zeilen (Kriterien und Summe)")) return { fehler: zu(kr.length + 1, "Zeilen (Kriterien und Summe)") || 'schritt --blatt E: {"kriterien":[["<Kriterium>",40]],"varianten":[["I",[8]],["II",[6]]]}' }; // prettier-ignore
-        if (va.length + 2 > BLATT.spaltenMax) return { fehler: `schritt --blatt E: höchstens ${BLATT.spaltenMax - 2} Varianten` };
-        const g = kr.map((k) => Number(k[1]));
-        if (g.some((x) => !(x > 0))) return { fehler: "schritt --blatt E: jedes Gewicht ist eine Zahl über 0" };
-        const noten = va.map((v) => (Array.isArray(v[1]) ? v[1].map(Number) : []));
-        if (noten.some((n) => n.length !== kr.length || n.some((x) => !(x >= 0 && x <= BLATT.notenMax)))) return { fehler: `schritt --blatt E: je Variante ${kr.length} Erfüllungen von 0 bis ${BLATT.notenMax}` }; // prettier-ignore
-        const sum = noten.map((n) => Math.round(n.reduce((s, x, i) => s + x * g[i], 0) * 100) / 100);
-        const best = Math.max(...sum);
-        const z = [...kr.map((k, i) => [Z(k[0]), String(g[i]), ...noten.map((n) => String(n[i]))]), ["Summe", String(Math.round(g.reduce((s, x) => s + x, 0) * 100) / 100), ...sum.map(String)]]; // prettier-ignore
-        b = { art, kopf: ["Kriterium", "G", ...va.map((v) => Z(v[0]))], zeilen: z, mark: sum.map((s, j) => (s === best ? [kr.length, j + 2] : null)).filter(Boolean), rot: [] }; // prettier-ignore
-        b.summe = `${va.map((v, j) => `${Z(v[0])} ${sum[j]}`).join(" ↔ ")}`;
+        // DAS NUTZWERT-BLATT AUF DER BASIS (A14, `nutzwertRechnen`): die sieben Kriterien der Basis mit ihrer Zahl X, 3 bis 5 eigene mit Kurve
+        // und Siegen P, die Zeile MUSS — die Tür rechnet Gewicht, Erfüllung, Filter, Vorsprung und Sieger; der Macher schreibt nie eine Note
+        const r = nutzwertRechnen(roh, Z);
+        if (r.fehler) return { fehler: r.fehler };
+        b = r.blatt;
     } else if (art === "karte") {
         // DIE KARTE (werk19; Wort des Schöpfers an die OMEN 7.12.: „am Schluss steht die Karte — Referenzfoto · vorher · nachher · nachher in
         // der Sicht der Referenz“, die Forderungen aus I benotet, die Lehre fließt zu den anderen): vier Bilder (die Pfade ganz, die Zelle
@@ -424,8 +537,8 @@ function blattNorm(buchstabe, roh) {
 }
 // DAS BLATT IN EINER ZEILE (werk 15; Vorversuch 6.12. ab 14:21 an der Radeon, 36 Macher: 122 Rufe in I · P · E · K, 22 mit Blatt — jedes
 // der 22 als JSON-Datei, ein Schreib-Akt mehr je Blatt, zwei brachen an der Form): Zeilen getrennt durch „;“ oder Zeilenumbruch, Zellen
-// durch „|“ — I `M Forderung | Soll ; W Wunsch | Soll` · P `Teilfunktion | Lösung | *gewählt` (der Stern ist der Pfad) · E `I | II ;
-// Kriterium | Gewicht | Erfüllung I | Erfüllung II` (die erste Zeile nennt die Varianten) · K `Größe | Soll | vorher | nachher`. Band:
+// durch „|“ — I `M Forderung | Soll ; W Wunsch | Soll` · P `Teilfunktion | Lösung | *gewählt` (der Stern ist der Pfad) · E `I | II ; T1 | 80 | 60 ;
+// … ; <eigenes> | zu 0/10 | P 2 | 7 | 4 ; MUSS | - | zwilling` (A14: die erste Zeile nennt die Entwürfe, die Tür rechnet) · K `Größe | Soll | vorher | nachher`. Band:
 // Sobek & Smalley 2008 (Toyota A3: EIN Blatt, ≈ 7 Felder — „form over substance“ ist der erste Fehler); Nygard 2011 (ADR: 5 Felder,
 // 1–2 Seiten). → { roh } für `blattNorm` oder { fehler }
 const REFLEXION = Object.freeze(["umweg", "quelle", "griff"]);
@@ -451,8 +564,19 @@ function blattText(buchstabe, text) {
         return { roh: { bilder: b ? b.slice(1) : [], noten: zeilen.filter((z) => /^N\s+/.test(z[0])).map((z) => [z[0].replace(/^N\s+/, ""), z[1], z[2]]), lehre: l ? (l[1] != null ? l.slice(1).join(" | ") : l[0].replace(/^LEHRE:\s*/i, "")) : "", reflexion: Object.fromEntries(REFLEXION.map((k) => [k, (zeilen.find((z) => z[0].toLowerCase() === k) || []).slice(1).join(" | ")]).filter((x) => x[1])) } }; // prettier-ignore
     }
     if (buchstabe === "E") {
-        const [kopf, ...kr] = zeilen;
-        return { roh: { kriterien: kr.map((z) => [z[0], z[1]]), varianten: kopf.map((v, j) => [v, kr.map((z) => z[2 + j])]) } };
+        // (A14) die erste Zeile nennt die Entwürfe; „T1 … W3 | <X je Entwurf>“ die Basis, „<Kriterium> | <Kurve> | P <Siege> | <X je Entwurf>“
+        // ein eigenes (die zweite Zelle ist eine Kurve), „MUSS | - | zwilling …“ die Forderungen je Entwurf
+        const [kopf, ...rest] = zeilen;
+        const basis = {};
+        const eigen = [];
+        let muss = null;
+        for (const z of rest) {
+            const k = /^(T[1-4]|W[1-3])(?![\w])/i.exec(z[0]);
+            if (/^MUSS\b/i.test(z[0])) muss = z.slice(1);
+            else if (k && !kurveAus(z[1])) basis[k[1].toUpperCase()] = z.slice(1);
+            else eigen.push([z[0], z[1], z[2], z.slice(3)]);
+        }
+        return { roh: { varianten: kopf, basis, eigen, ...(muss ? { muss } : {}) } };
     }
     return { roh: { zeilen } };
 }
@@ -469,7 +593,7 @@ function blattFehlt(e) {
 }
 const fehltText = (f) => [...String(f || "")].map((b) => `${b} ohne ${BLATT_NAME[b]}`).join(" · ");
 // die Form je Blatt in EINER Zeile (`blattText`) — die Weigerung nennt sie, damit das Nachreichen ein Ruf ist
-const BLATT_FORM = Object.freeze({ I: "M <Forderung> | <Soll mit Zahl> ; W <Wunsch> | <Soll> ; Q <Autor Jahr> | <Zahl mit Einheit> ; REF | <Referenzbild>", P: "<Teilfunktion> | <Lösung> | *<gewählt> ; …", E: "I | II ; <Kriterium> | <Gewicht> | <Erfüllung I 0–10> | <Erfüllung II>", K: "<leiter>#<n> <wort der Liste> | <Soll> | <vorher> | <nachher> ; <Größe> | …", A: "B | <Referenz.png> | <vorher.png> | <nachher.png> | <Sicht der Referenz.png> ; N <Forderung aus I> | <Note 0–10> | <Ist> ; LEHRE | <ein Satz für die anderen>" }); // prettier-ignore
+const BLATT_FORM = Object.freeze({ I: "M <Forderung> | <Soll mit Zahl> ; W <Wunsch> | <Soll> ; Q <Autor Jahr> | <Zahl mit Einheit> ; REF | <Referenzbild>", P: "<Teilfunktion> | <Lösung> | *<gewählt> ; …", E: `I | II ; ${NUTZWERT_BASIS.kriterien.map((k) => `${k.k} ${k.groesse} | <X I> | <X II>`).join(" ; ")} ; <eigenes Kriterium mit Einheit> | zu Xmin/Xmax · ab Xmin/Xmax · opt Xmin/Xopt/Xmax | P <Siege im Paar> | <X I> | <X II> ; (3 bis 5 eigene) ; MUSS | - | <gebrochen: ${NUTZWERT_BASIS.muss.join(" ")}>`, K: "<leiter>#<n> <wort der Liste> | <Soll> | <vorher> | <nachher> ; <Größe> | …", A: "B | <Referenz.png> | <vorher.png> | <nachher.png> | <Sicht der Referenz.png> ; N <Forderung aus I> | <Note 0–10> | <Ist> ; LEHRE | <ein Satz für die anderen>" }); // prettier-ignore
 // DER SPRUNG FÄLLT AN DER QUELLE (werk 7; Schöpfer 6.12. 19:08 „System statt Hand“ und IPERKA: „ein Buchstabe, dessen Vorgänger kein
 // Blatt trägt, wird nie gesetzt; der Macher liest die Weigerung in SEINER Antwort, der Koordinator wird dafür nie geweckt“; Fund Radeon
 // 7.12. ≈ 06:20: 5 von 5 Machern sprangen I → R ohne P und E — takt30, fluss54, ankunft1, takt31, bewohner26 —, jedes Mal ein Stoß der
@@ -743,6 +867,9 @@ function schrittFortRoh(e, ev, jetzt, dauern, macher = false, innen = false) {
             if (b === "K") Object.assign(x, kRundeSetzen(frisch ? null : e, n.blatt));
         }
         if (b === "R" && x.kRunden) x.zugSeitK = true; // das Wort R nach einem K ist die nächste Runde wie ein Zug
+        // (A14) DAS K ERBT DAS E: die Kriterien, in denen der Sieger gewann, mit seiner Zahl als Soll — vorn in der nächsten Antwort (`kVorlage`)
+        const kv = b === "E" && ev.blatt !== undefined ? kVorlage(x.blaetter.E) : [];
+        if (kv.length) return { e: x, zeile: `DEIN K ERBT DEIN E (Vorhersage ↔ Messung, ${x.blaetter.E.summe}): \`schritt K --blatt "${kv.join(" ; ")} ; <leiter>#<n> <wort der Liste> | <Soll> | <vorher> | <nachher>"\`` }; // prettier-ignore
         // (lauf1) DAS SOLL STEHT FRÜHER → A; K3 steht → A: die Zeile vorn in der nächsten Antwort des Machers (`schrittAn`)
         if (b === "K" && ev.blatt !== undefined) {
             const u = landeUrteil(x, "", "");
@@ -1006,6 +1133,9 @@ function schritteTafel(s) {
     if (!z.length) return "SCHRITTE: kein Macher nannte der Tür einen Schritt (`werkbank.cjs schritt <I|P|E|R|K|A> \"…\"`)";
     return [`SCHRITTE ${z.length}`, ...z.map(([a, e]) => `  ${e.buchstabe.padEnd(2)} ${a.padEnd(14)} im Schritt ${t(e.seitSchritt).padEnd(7)} gesamt ${t(e.seitAufgabe).padEnd(7)} Versuche ${e.versuche}${e.lang ? " · LANG" : ""}${e.fehlt ? ` · ${fehltText(e.fehlt)}` : ""} · ${e.zeile || "—"}`)].join("\n"); // prettier-ignore
 }
+// (A14) EIN E AUF DER BASIS, wie es ein Macher ruft — das Beispiel des Briefs und die Probe der Selbsttests: zwei Entwürfe, die sieben
+// Zahlen der Basis, drei eigene Kriterien mit Kurve und Siegen 2 · 1 · 0, keiner bricht ein MUSS → I 8.89 ↔ II 5.38, Sieger I
+const NUTZWERT_BEISPIEL = "I | II ; T1 | 80 | 40 ; T2 | 1 | 2 ; T3 | 0 | 0,5 ; W1 | 3 | 1 ; T4 | 0 | 1 ; W2 | 1 | 0 ; W3 | 60 | 30 ; Kacheln je Gerät | zu 0/9 | P 2 | 9 | 6 ; Tür-ms | ab 0/100 | P 1 | 20 | 50 ; Zeilen | opt 0/7/14 | P 0 | 7 | 10 ; MUSS | - | -"; // prettier-ignore
 function schrittSelbsttest() {
     const f = [];
     const d = {};
@@ -1122,9 +1252,9 @@ function schrittSelbsttest() {
     };
     bf({ buchstabe: "I", zeile: "Quelle", blatt: { zeilen: [["M", "Kacheln mit Methode-Stand", "≥ 9"], ["W", "Verlauf", "6 Marken"]], quelle: ["Few 2006", "2–5 Bereiche"] } });
     bf({ buchstabe: "P", blatt: { zeilen: [["Form", "Zeile", "Tabelle", "Bild"], ["Weg", "Eintrag", "eigener"]], pfad: [2, 1] } });
-    const nw = bf({ buchstabe: "E", blatt: { kriterien: [["A", 5], ["C", 4], ["B", 3], ["D", 2], ["E", 1]], varianten: [["I", [9, 8, 7, 8, 8]], ["II", [6, 6, 9, 6, 4]]] } }); // prettier-ignore
+    const nw = bf({ buchstabe: "E", blatt: blattText("E", NUTZWERT_BEISPIEL).roh });
     const E = nw.e && nw.e.blaetter.E;
-    if (!E || E.zeilen[5].slice(2).join() !== "122,97" || JSON.stringify(E.mark) !== "[[5,2]]") f.push(`der Nutzwert von takt 6 rechnet nicht I 122 ↔ II 97 mit I markiert: ${JSON.stringify(E && E.zeilen[5])} · ${JSON.stringify(E && E.mark)}`); // prettier-ignore
+    if (!E || E.zeilen[4].slice(2).join() !== "8.89,5.38" || JSON.stringify(E.mark) !== "[[4,2]]") f.push(`der Nutzwert auf der Basis rechnet nicht I 8.89 ↔ II 5.38 mit I markiert: ${JSON.stringify(E && E.zeilen[4])} · ${JSON.stringify(E && E.mark)}`); // prettier-ignore
     const P = bl.get("m").blaetter.P;
     if (JSON.stringify(P.mark) !== "[[0,2],[1,1]]" || !/aus 6 Kombinationen/.test(P.summe)) f.push(`der Pfad des Kastens: ${JSON.stringify(P.mark)} · ${P.summe}`);
     bf({ buchstabe: "R", zeile: "Schnitt" });
@@ -1132,7 +1262,7 @@ function schrittSelbsttest() {
     if (JSON.stringify([K.mark, K.rot]) !== "[[[0,3]],[[1,3]]]") f.push(`Soll-Ist urteilt nicht ≥ 9 bei 9 grün, ≤ 33 bei 41,5 rot, ein Wort ohne Zahl ohne Urteil: ${JSON.stringify([K.mark, K.rot])}`); // prettier-ignore
     const bb = schrittBild(bl, {}, t).m;
     if (bb.verlauf !== "IPERK" || Object.keys(bb.blaetter).join("") !== "IPEK") f.push(`Verlauf ${bb.verlauf} · Blätter ${Object.keys(bb.blaetter).join("")} statt IPERK · IPEK`);
-    for (const [ev, was] of [[{ buchstabe: "R", blatt: { zeilen: [] } }, "ein Blatt an R"], [{ buchstabe: "I", blatt: { zeilen: [["W", "x", "1"]] } }, "ein Pflichtenheft ohne M"], [{ buchstabe: "P", blatt: { zeilen: [["F", "a", "b"]], pfad: [3] } }, "ein Pfad außerhalb der Lösungen"], [{ buchstabe: "E", blatt: { kriterien: [["A", 1]], varianten: [["I", [11]]] } }, "eine Erfüllung über 10"], [{ buchstabe: "K", blatt: { zeilen: Array(8).fill(["a", "1", "1", "1"]) } }, "acht Zeilen in einer Kachel für sieben"]]) // prettier-ignore
+    for (const [ev, was] of [[{ buchstabe: "R", blatt: { zeilen: [] } }, "ein Blatt an R"], [{ buchstabe: "I", blatt: { zeilen: [["W", "x", "1"]] } }, "ein Pflichtenheft ohne M"], [{ buchstabe: "P", blatt: { zeilen: [["F", "a", "b"]], pfad: [3] } }, "ein Pfad außerhalb der Lösungen"], [{ buchstabe: "E", blatt: { kriterien: [["A", 1]], varianten: [["I", [5]], ["II", [4]]] } }, "eine Note aus dem Bauch"], [{ buchstabe: "K", blatt: { zeilen: Array(8).fill(["a", "1", "1", "1"]) } }, "acht Zeilen in einer Kachel für sieben"]]) // prettier-ignore
         if (!bf(ev).fehler) f.push(`${was} gilt als Blatt`);
     bf({ lande: "Kopf" });
     bf({ buchstabe: "I", zeile: "neue Aufgabe" });
@@ -1166,9 +1296,9 @@ function schrittSelbsttest() {
     const tx = (b, s) => { const r = blattText(b, s); return r.fehler ? r : blattNorm(b, r.roh); }; // prettier-ignore
     const tI = tx("I", "M Kacheln mit Methode-Stand | ≥ 9 ; W Verlauf | 6 Marken ; Q Few 2006 | 2–5 Bereiche ; REF | C:/ref/bullet.png").blatt;
     const tP = tx("P", "Form | Zeile | *Tabelle | Bild\nWeg | *Eintrag | eigener").blatt;
-    const tE = tx("E", "I | II ; A | 5 | 9 | 6 ; C | 4 | 8 | 6 ; B | 3 | 7 | 9 ; D | 2 | 8 | 6 ; E | 1 | 8 | 4").blatt;
+    const tE = tx("E", NUTZWERT_BEISPIEL).blatt;
     const tK = tx("K", "Kacheln | ≥ 9 | 0 | 9 ; p95 | ≤ 33 ms | 48 | 41,5").blatt;
-    if (!tI || tI.summe !== "1 M · 1 W" || !tP || JSON.stringify(tP.mark) !== JSON.stringify(P.mark) || !tE || tE.zeilen[5].slice(2).join() !== "122,97" || !tK || JSON.stringify([tK.mark, tK.rot]) !== "[[[0,3]],[[1,3]]]") f.push(`das Blatt als Text: I ${tI && tI.summe} · P ${tP && JSON.stringify(tP.mark)} · E ${tE && tE.zeilen[5]} · K ${tK && JSON.stringify([tK.mark, tK.rot])}`); // prettier-ignore
+    if (!tI || tI.summe !== "1 M · 1 W" || !tP || JSON.stringify(tP.mark) !== JSON.stringify(P.mark) || !tE || tE.zeilen[4].slice(2).join() !== "8.89,5.38" || !tK || JSON.stringify([tK.mark, tK.rot]) !== "[[[0,3]],[[1,3]]]") f.push(`das Blatt als Text: I ${tI && tI.summe} · P ${tP && JSON.stringify(tP.mark)} · E ${tE && tE.zeilen[4]} · K ${tK && JSON.stringify([tK.mark, tK.rot])}`); // prettier-ignore
     if (!tx("P", "Form | Zeile | Tabelle").fehler || !blattText("K", " ; ").fehler) f.push("ein Kasten ohne Stern oder ein leerer Text gilt als Blatt");
     // (kachel1) die Quelle steht am Pflichtenheft, das Referenzbild als Name — ohne Quelle, ohne Jahr oder ohne Zahl kein I-Blatt
     if (!tI || JSON.stringify([tI.quelle, tI.referenz, tI.zeilen.length]) !== '[["Few 2006","2–5 Bereiche"],"bullet.png",2]') f.push(`die Quelle am Pflichtenheft: ${JSON.stringify(tI && [tI.quelle, tI.referenz, tI.zeilen.length])}`); // prettier-ignore
@@ -1185,7 +1315,7 @@ function schrittSelbsttest() {
     jf({ buchstabe: "I", zeile: "q", blatt: blattText("I", "M a | ≥ 1 ; Q Few 2006 | 3 Bereiche").roh }, t);
     jf({ buchstabe: "I", zeile: "noch I" }, t + 60e3);
     jf({ buchstabe: "P", blatt: { zeilen: [["F", "a", "b"]], pfad: [1] } }, t + 3 * 60e3);
-    jf({ buchstabe: "E", blatt: { kriterien: [["A", 1]], varianten: [["I", [5]]] } }, t + 4 * 60e3);
+    jf({ buchstabe: "E", blatt: blattText("E", NUTZWERT_BEISPIEL).roh }, t + 4 * 60e3);
     jf({ art: "tausch" }, t + 6 * 60e3);
     const js = schrittBild(jm, {}, t + 10 * 60e3).j1.stufen;
     if (JSON.stringify(js) !== '{"I":180,"P":60,"E":120,"R":240}') f.push(`das Journal der Stufen (I 180 · P 60 · E 120 · R 240 s): ${JSON.stringify(js)}`);
@@ -1217,7 +1347,7 @@ function schrittSelbsttest() {
     zp("p1", { buchstabe: "I", zeile: "q", blatt: blattText("I", "M Bild je Buch | ≤ 33 ms ; W Rest | 0 ; Q Few 2006 | 2–5 Bereiche").roh });
     zp("p1", { buchstabe: "P", zeile: "k", blatt: blattText("P", "Takt | fest | *nach Budget").roh });
     const vorP = praesentWort("p1", schrittBild(pm, {}, t, {}, brief).p1, "RADEON");
-    zp("p1", { buchstabe: "E", zeile: "e", blatt: blattText("E", "I | II ; Wirkung | 3 | 9 | 4").roh });
+    zp("p1", { buchstabe: "E", zeile: "e", blatt: blattText("E", NUTZWERT_BEISPIEL).roh });
     zp("p1", { art: "tausch" });
     const pw = praesentWort("p1", schrittBild(pm, {}, t + 5e3, {}, brief).p1, "RADEON");
     zp("p2", { buchstabe: "I", zeile: "q", blatt: blattText("I", "M a | ≥ 1 ; Q Few 2006 | 2–5 Bereiche").roh });
@@ -1225,7 +1355,7 @@ function schrittSelbsttest() {
     const pw2 = praesentWort("p2", schrittBild(pm, {}, t, {}, brief).p2, "RADEON");
     zp("p3", { art: "tausch" });
     const pw3 = praesentWort("p3", schrittBild(pm, {}, t, {}, brief).p3, "RADEON");
-    if (vorP || !pw || pw.an.join() !== "koordinator@RADEON" || !/^ZWISCHENPRÄSENTATION p1 → R \(IPER\) · Ort „Markt Daetert p95 71,6 → ≤ 33 ms“ · I 1 M · 1 W: Bild je Buch → ≤ 33 ms · P Pfad 2 aus 2 Kombinationen: Takt = nach Budget · E I 27 ↔ II 12/.test(pw.text) || pw.um !== praesentWort("p1", schrittBild(pm, {}, t + 60e3, {}, brief).p1, "RADEON").um) f.push(`die Zwischenpräsentation: ${JSON.stringify([vorP, pw])}`); // prettier-ignore
+    if (vorP || !pw || pw.an.join() !== "koordinator@RADEON" || !/^ZWISCHENPRÄSENTATION p1 → R \(IPER\) · Ort „Markt Daetert p95 71,6 → ≤ 33 ms“ · I 1 M · 1 W: Bild je Buch → ≤ 33 ms · P Pfad 2 aus 2 Kombinationen: Takt = nach Budget · E I 8.89 ↔ II 5.38, Sieger I/.test(pw.text) || pw.um !== praesentWort("p1", schrittBild(pm, {}, t + 60e3, {}, brief).p1, "RADEON").um) f.push(`die Zwischenpräsentation: ${JSON.stringify([vorP, pw])}`); // prettier-ignore
     // (netz1) DIE RUNDEN ZÄHLEN: ein K ohne Zug ersetzt die Runde, nach einem Zug die nächste, höchstens drei; „<=“ und „->“ bleiben ihr Zeichen
     // (tuer7 → lauf1) DAS URTEIL: K gleich und außer Soll → VERWORFEN (der Fall bis hier: halb gelandet); besser außer Soll → STUFE; eine
     // Zeile weiter vom Soll → VERWORFEN mit dem Pfad; alles im Soll → GRÜN, auch neben roten Zeilen der Mappe; leistung2s echtes K1 (Mappe
@@ -1293,7 +1423,7 @@ function schrittSelbsttest() {
             if (!pfadVerworfen("Sieger I · Erbe: Datei · Urteil: Halb-Wand", V) || pfadVerworfen("Sieger I · Urteil: reine Funktion · Erbe: Datei", V) || pfadVerworfen("ohne Morphkasten", V)) f.push("pfadVerworfen trifft den verworfenen Pfad nicht oder einen anderen"); // prettier-ignore
         }
         // der Pfad: die markierten Lösungen des Morphkastens und der Sieger des Nutzwerts
-        const pB = { P: blattNorm("P", blattText("P", "Urteil | Halb-Wand | *reine Funktion ; Erbe | *Wort | Datei").roh).blatt, E: blattNorm("E", blattText("E", "I | II ; Kosten | 20 | 9 | 4").roh).blatt }; // prettier-ignore
+        const pB = { P: blattNorm("P", blattText("P", "Urteil | Halb-Wand | *reine Funktion ; Erbe | *Wort | Datei").roh).blatt, E: blattNorm("E", blattText("E", NUTZWERT_BEISPIEL).roh).blatt }; // prettier-ignore
         if (pfadAus(pB) !== "Sieger I · Urteil: reine Funktion · Erbe: Wort" || pfadAus({}) !== "ohne Morphkasten") f.push(`der Pfad: ${pfadAus(pB)} · ${pfadAus({})}`); // prettier-ignore
         const rumpf = rumpfMit("a · 1 → 2\n\nb\n\nCo-Authored-By: X <x@y>", w2.zeile, URTEIL_ZEILE);
         if (!/\nURTEIL p1: STUFE · 0 von 1 .*\n\nCo-Authored-By: X/.test(rumpf) || rumpfMit(rumpf, "URTEIL p1: neu", URTEIL_ZEILE) !== rumpf) f.push(`die Zeile URTEIL im Rumpf: ${rumpf}`); // prettier-ignore
@@ -1301,7 +1431,7 @@ function schrittSelbsttest() {
     }
     // (netz1) mit der Mappe trägt das Wort ihren Pfad und die Summen — die gekürzten Zeilen der Blätter fallen
     const pwm = praesentWort("p1", schrittBild(pm, {}, t + 5e3, {}, brief).p1, "RADEON", "C:\\m\\p1-mappe.html");
-    if (!pwm || !/ · I 1 M · 1 W · P Pfad 2 aus 2 Kombinationen · E I 27 ↔ II 12 · Mappe C:\/m\/p1-mappe\.html — frag nach/.test(pwm.text) || /Bild je Buch/.test(pwm.text)) f.push(`die Präsentation mit Mappe: ${pwm && pwm.text}`); // prettier-ignore
+    if (!pwm || !/ · I 1 M · 1 W · P Pfad 2 aus 2 Kombinationen · E I 8.89 ↔ II 5.38, Sieger I · Mappe C:\/m\/p1-mappe\.html — frag nach/.test(pwm.text) || /Bild je Buch/.test(pwm.text)) f.push(`die Präsentation mit Mappe: ${pwm && pwm.text}`); // prettier-ignore
     // (werk 7) ohne Blatt kommt kein Macher ins BAUEN: I → Bild bleibt I, ein Tausch ohne Eintrag bleibt „?“ — die Präsentation schweigt
     if (pw2 || pw3 || pm.get("p2").buchstabe !== "I" || pm.get("p3").buchstabe !== "?") f.push(`die Präsentation ohne Blatt spricht noch: ${JSON.stringify([pw2, pw3, pm.get("p2").buchstabe, pm.get("p3").buchstabe])}`); // prettier-ignore
     const lang = praesentWort("p4", { buchstabe: "K", verlauf: "IPEK", aufgabeUm: t, ort: "x".repeat(300), blaetter: { I: { summe: "9 M", zeilen: Array.from({ length: 30 }, (_, i) => ["M", `Forderung ${i} `.repeat(6), "≥ 1"]) } } }, "RADEON"); // prettier-ignore
@@ -1421,18 +1551,60 @@ function ortSelbsttest() {
     if (kOhneSprosse([...K0, ["ohne Sprosse", "der Kopf heilt den Lack, er misst kein Rost-Verhältnis"]], a1)) f.push("K mit „ohne Sprosse | Grund“ weigert sich");
     if (!kOhneSprosse([...K0, ["ohne Sprosse", "nö"]], a1)) f.push("„ohne Sprosse“ ohne Grund gilt");
     if (kOhneSprosse(K0, []) || kOhneSprosse(K0, am(["stamm/bild-himmel.js"]))) f.push("K an einem Ort ohne Sprosse (oder nur ohne Maß-Wort) weigert sich");
-    // NUTZWERT: das genormte E-Blatt → Zeile → Kriterien zurück; der Rumpf trägt sie vor der Fußzeile, einmal
-    const E = blattNorm("E", blattText("E", "I | II ; Wissen ist Funktion der Linie | 40 | 9 | 3 ; Kosten je Ruf | 20 | 8 | 7").roh).blatt;
+    // NUTZWERT: das genormte E-Blatt → die Zeile mit dem Anteil je Kriterium (A14); der Rumpf trägt sie vor der Fußzeile, einmal
+    const E = blattNorm("E", blattText("E", NUTZWERT_BEISPIEL).roh).blatt;
     const z = nutzwertZeile("tuer5", E);
-    if (z !== "NUTZWERT tuer5: Wissen ist Funktion der Linie G 40 · Kosten je Ruf G 20 → I 520 ↔ II 260, Sieger I") f.push(`die Zeile NUTZWERT: ${z}`); // prettier-ignore
+    if (z !== "NUTZWERT tuer5: T1 G 15 · T2 G 12,9 · T3 G 10,7 · W1 G 8,6 · T4 G 6,4 · W2 G 4,3 · W3 G 2,1 · Kacheln je Gerät G 20 · Tür-ms G 13,3 · Zeilen G 6,7 → I 8.89 ↔ II 5.38, Sieger I") f.push(`die Zeile NUTZWERT: ${z}`); // prettier-ignore
     const r = rumpfMitNutzwert("werkbank: x · 0 → 1\n\nRumpf.\n\nCo-Authored-By: C <n@a>", z);
     if (!/Rumpf\.\nNUTZWERT tuer5: .*\n\nCo-Authored-By/.test(r) || rumpfMitNutzwert(r, z) !== r) f.push(`der Rumpf mit NUTZWERT: ${JSON.stringify(r)}`);
     if (rumpfMitNutzwert("werkbank: x", z) !== `werkbank: x\n\n${z}`) f.push("ein Kopf ohne Rumpf trägt die Zeile nicht nach einer Leerzeile");
-    const nw = nutzwertAus(r);
-    if (!nw || nw.kriterien.map((k) => `${k.kriterium}=${k.g}`).join() !== "Wissen ist Funktion der Linie=40,Kosten je Ruf=20") f.push(`NUTZWERT zurück: ${JSON.stringify(nw)}`);
-    const st = eStartzeilen([r, "a\n\nNUTZWERT m2: wissen ist funktion der linie G 30 · Kosten je Ruf G 10 · Bild G 50 → I 1", "b\n\nNUTZWERT m3: Wissen ist Funktion der Linie G 60 → I 1", "ohne Zeile"]); // prettier-ignore
-    if (st.map((k) => `${k.kriterium}:${k.g}:${k.n}`).join() !== "Wissen ist Funktion der Linie:40:3,Kosten je Ruf:15:2,Bild:50:1") f.push(`die Startzeilen des E: ${st.map((k) => `${k.kriterium}:${k.g}:${k.n}`).join()}`); // prettier-ignore
     if (nutzwertZeile("x", null) || nutzwertZeile("x", { art: "sollist", zeilen: [] })) f.push("ein fehlendes oder fremdes Blatt trägt eine Zeile NUTZWERT");
+    f.push(...nutzwertSelbsttest());
+    return f;
+}
+// DAS NUTZWERT-BLATT AUF DER BASIS (A14): die Gewichte aus dem paarweisen Vergleich (10 · 8,6 · 7,1 · 5,7 · 4,3 · 2,9 · 1,4), die Kurven
+// (zunehmend · abnehmend · optimal), der MUSS-Filter, der Vorsprung unter 10 % beim Namen, das K aus dem E — und DER NERV: ein Paar der
+// Basis, das nicht genau einmal entschieden ist, bricht beim Laden (`paarSiege`; provoziert → feuert)
+function nutzwertSelbsttest() {
+    const f = [];
+    const B = NUTZWERT_BASIS;
+    const g1 = BASIS_G.map((g) => Math.round(g * 10) / 10).join();
+    if (g1 !== "10,8.6,7.1,5.7,4.3,2.9,1.4" || B.kriterien.map((k) => k.k).join(" ") !== "T1 T2 T3 W1 T4 W2 W3") f.push(`die Basis wiegt ${g1} (${B.kriterien.map((k) => k.k).join(" ")}) statt 10 · 8,6 · 7,1 · 5,7 · 4,3 · 2,9 · 1,4`); // prettier-ignore
+    // der Nerv: T1 und T2 schlagen einander nicht — die Quelle bricht beim Namen; unberührt still
+    const nerv = paarSiege(B.kriterien.map((k) => (k.k === "T1" ? { ...k, schlaegt: k.schlaegt.filter((x) => x !== "T2") } : k)));
+    if (!nerv.fehler || !/T1–T2 ist nicht entschieden/.test(nerv.fehler) || paarSiege(B.kriterien).fehler) f.push(`der Nerv der Basis: provoziert ${nerv.fehler || "still"} · unberührt ${paarSiege(B.kriterien).fehler || "still"}`); // prettier-ignore
+    const pg = paarGewichte([2, 1, 0]);
+    if ((pg.g || []).map((g) => Math.round(g * 100) / 100).join() !== "10,6.67,3.33" || !paarGewichte([2, 2, 0]).fehler || paarGewichte([1, 1, 1]).fehler || !paarGewichte([3, 0, 0]).fehler) f.push(`die Gewichte aus Siegen: ${JSON.stringify(pg)} (Σ ≠ n(n−1)/2 und P > n − 1 brechen, ein Kreis gilt)`); // prettier-ignore
+    const ek = [[["zu", 0, 100], 50, 5], [["ab", 1, 3], 2, 5], [["ab", 1, 3], 0, 10], [["opt", 0, 7, 14], 7, 10], [["opt", 0, 7, 14], 10.5, 5], [["opt", 0, 7, 14], 14, 0], [["opt", 0, 7, 14], -1, 0], [["zu", 0, 9], 99, 10]]; // prettier-ignore
+    for (const [k, x, soll] of ek) if (erfuellung(k, x) !== soll) f.push(`die Kurve ${kurveText(k)} bei ${x}: ${erfuellung(k, x)} statt ${soll}`);
+    if (!Number.isNaN(erfuellung(["zu", 0, 1], NaN)) || kurveAus("opt 0/7/3") || kurveAus("zu 5/5") || JSON.stringify(kurveAus("ab 0,5/1,5")) !== '["ab",0.5,1.5]') f.push("eine Kurve ohne Zahl oder mit fallenden Stützen gilt, oder das Komma fällt"); // prettier-ignore
+    const nb = (s) => { const t = blattText("E", s); return t.fehler ? t : blattNorm("E", t.roh); }; // prettier-ignore
+    const basis = (w2a, w2b) => `T1 | 80 | 80 ; T2 | 1 | 1 ; T3 | 0 | 0 ; W1 | 3 | 3 ; T4 | 0 | 0 ; W2 | ${w2a} | ${w2b} ; W3 | 60 | 60`;
+    // die Weigerungen beim Namen: ohne Basis (die Form bis hier), die Note aus dem Bauch, zwei eigene, ohne MUSS, ein fremdes MUSS, ohne Kurve
+    const nein = [["I | II ; A | 5 | 9 | 6", /die Basis trägt je Entwurf eine Zahl: T1/], [{ kriterien: [["A", 5]], varianten: [["I", [9]], ["II", [6]]] }, /Note aus dem Bauch fiel/], [`I | II ; ${basis(0, 0)} ; a | zu 0/1 | P 1 | 1 | 0 ; b | zu 0/1 | P 0 | 1 | 0 ; MUSS | - | -`, /3 bis 5 eigene Kriterien \(genannt 2\)/], [`I | II ; ${basis(0, 0)} ; a | zu 0/1 | P 2 | 1 | 0 ; b | zu 0/1 | P 1 | 1 | 0 ; c | zu 0/1 | P 0 | 1 | 0`, /die Zeile MUSS fehlt/], [`I | II ; ${basis(0, 0)} ; a | zu 0/1 | P 2 | 1 | 0 ; b | zu 0/1 | P 1 | 1 | 0 ; c | zu 0/1 | P 0 | 1 | 0 ; MUSS | - | hübsch`, /MUSS kennt .*genannt hübsch/], [`I | II ; ${basis(0, 0)} ; a | gut | P 2 | 1 | 0 ; b | zu 0/1 | P 1 | 1 | 0 ; c | zu 0/1 | P 0 | 1 | 0 ; MUSS | - | -`, /„a“ trägt keine Kurve/], [`I | II ; ${basis(0, 0)} ; a | zu 0/1 | P 2 | 1 | 0 ; b | zu 0/1 | P 2 | 1 | 0 ; c | zu 0/1 | P 0 | 1 | 0 ; MUSS | - | -`, /die Siege P je Kriterium/]]; // prettier-ignore
+    for (const [s, re] of nein) {
+        const x = typeof s === "string" ? nb(s) : blattNorm("E", s);
+        if (!x.fehler || !re.test(x.fehler)) f.push(`E „${String(typeof s === "string" ? s : JSON.stringify(s)).slice(0, 60)}“: ${x.fehler ? x.fehler.slice(-160) : "gilt als Blatt"} (soll ${re})`); // prettier-ignore
+    }
+    // der MUSS-Filter: III bricht „zwilling“ und läge vorn — nicht benotet, rot, nie Sieger
+    const m = nb(`I | II | III ; T1 | 80 | 40 | 100 ; T2 | 1 | 2 | 1 ; T3 | 0 | 0,5 | 0 ; W1 | 3 | 1 | 5 ; T4 | 0 | 1 | 0 ; W2 | 1 | 0 | 0 ; W3 | 60 | 30 | 10 ; a | zu 0/9 | P 2 | 9 | 6 | 9 ; b | ab 0/100 | P 1 | 20 | 50 | 0 ; c | opt 0/7/14 | P 0 | 7 | 10 | 7 ; MUSS | - | - | zwilling`).blatt; // prettier-ignore
+    if (!m || m.zeilen[4][4] !== "✕ zwilling" || JSON.stringify(m.rot) !== "[[4,4]]" || JSON.stringify(m.mark) !== "[[4,2]]" || !(m.voll[0][4][2] > m.voll[0][4][0])) f.push(`der MUSS-Filter: ${JSON.stringify(m && [m.zeilen[4], m.mark, m.rot])}`); // prettier-ignore
+    // der Vorsprung: I liegt < 10 % vor II, II ist umkehrbarer (W2: 0 statt 2 fremde Dateien) — Sieger II, beim Namen
+    const v = nb(`I | II ; ${basis(2, 0)} ; a | zu 0/10 | P 2 | 10 | 9 ; b | zu 0/10 | P 1 | 10 | 9 ; c | zu 0/10 | P 0 | 10 | 9 ; MUSS | - | -`).blatt; // prettier-ignore
+    const su = v ? v.zeilen[v.zeilen.length - 1].slice(2).map(Number) : [];
+    if (!v || !(su[0] > su[1]) || JSON.stringify(v.mark) !== "[[4,3]]" || !/Sieger II · Gewichte entscheiden, nicht Fakten \(\d+ %\)/.test(v.summe)) f.push(`der Vorsprung < 10 %: ${v ? `${su.join(" ↔ ")} · ${v.summe}` : "kein Blatt"}`); // prettier-ignore
+    const klar = nb(NUTZWERT_BEISPIEL).blatt;
+    if (!klar || klar.eng != null || /Gewichte entscheiden/.test(klar.summe)) f.push(`ein klarer Sieger trägt den Satz der Gewichte: ${klar && klar.summe}`);
+    // die Anteile: 60 % Basis, 40 % eigen; ein Blatt mit vier Entwürfen und fünf eigenen reist unter bytesMax, die Kachel trägt ≤ 7 Zeilen
+    const an = klar ? [klar.voll.slice(0, 7), klar.voll.slice(7)].map((t) => Math.round(t.reduce((s, c) => s + c[1], 0))) : [];
+    if (an.join() !== "60,40") f.push(`die Anteile Basis ↔ eigen: ${an.join(" ↔ ")} statt 60 ↔ 40`);
+    const gross = nb(`I | II | III | IV ; T1 | 1 | 2 | 3 | 4 ; T2 | 1 | 2 | 3 | 1 ; T3 | 0 | 1 | 2 | 0 ; W1 | 1 | 2 | 3 | 4 ; T4 | 0 | 1 | 2 | 3 ; W2 | 0 | 1 | 2 | 3 ; W3 | 10 | 20 | 30 | 40 ; ein langes eigenes Kriterium eins | zu 0/10 | P 4 | 1 | 2 | 3 | 4 ; ein langes eigenes Kriterium zwei | ab 0/10 | P 3 | 1 | 2 | 3 | 4 ; ein langes eigenes Kriterium drei | opt 0/5/10 | P 2 | 1 | 2 | 3 | 4 ; ein langes eigenes Kriterium vier | zu 0/10 | P 1 | 1 | 2 | 3 | 4 ; ein langes eigenes Kriterium fünf | zu 0/10 | P 0 | 1 | 2 | 3 | 4 ; MUSS | - | - | - | -`); // prettier-ignore
+    if (!gross.blatt || gross.blatt.zeilen.length > BLATT.zeilenMax || Buffer.byteLength(JSON.stringify(gross.blatt)) > BLATT.bytesMax) f.push(`das größte E: ${gross.fehler || `${gross.blatt.zeilen.length} Zeilen · ${Buffer.byteLength(JSON.stringify(gross.blatt))} Byte`}`); // prettier-ignore
+    // das K erbt das E: die Kriterien, in denen der Sieger gewann, mit seiner Zahl als Soll — vorn in der Antwort des E
+    const kv = kVorlage(klar);
+    if (kv.length !== 5 || kv[0] !== "Kacheln je Gerät | ≥ 9 | <vorher> | <nachher>" || !kv.includes("T3 Δ ms je Bild | ≤ 0 | <vorher> | <nachher>")) f.push(`die Vorlage des K: ${JSON.stringify(kv)}`); // prettier-ignore
+    const fe = schrittFort({ buchstabe: "P", zeile: "p", seit: 0, aufgabe: 0, versuche: 0, an: [], verlauf: "IP", blaetter: {} }, { buchstabe: "E", zeile: "e", blatt: blattText("E", NUTZWERT_BEISPIEL).roh }, 1, {}); // prettier-ignore
+    if (!/^DEIN K ERBT DEIN E \(Vorhersage ↔ Messung, I 8\.89 ↔ II 5\.38, Sieger I\): `schritt K --blatt "Kacheln je Gerät \| ≥ 9 \|/.test(fe.zeile || "")) f.push(`die Antwort des E nennt das K nicht: ${fe.zeile || fe.fehler || "still"}`); // prettier-ignore
     return f;
 }
 // DIE FÄLLE DES SPRUNGS (werk 7; die fünf Macher der Radeon 7.12. als Namen) — `m` die Mutante: „sprung-frei“ (keine Weigerung, wie bis
@@ -1456,7 +1628,7 @@ function sprungSelbsttest(m = null) {
     const ipe = (a) => {
         fort(a, { buchstabe: "I", zeile: "Quelle", blatt: blattText("I", "M Sprünge ohne Blatt | 5 → 0 ; Q Shingo 1986 | 112 Vorrichtungen").roh });
         fort(a, { buchstabe: "P", zeile: "Kasten", blatt: blattText("P", "Ort | Rufer | *Tür").roh });
-        fort(a, { buchstabe: "E", zeile: "Nutzwert", blatt: blattText("E", "I | II ; eine Quelle | 5 | 10 | 4").roh });
+        fort(a, { buchstabe: "E", zeile: "Nutzwert", blatt: blattText("E", NUTZWERT_BEISPIEL).roh });
     };
     sprungMutante = m;
     try {
@@ -1479,7 +1651,7 @@ function sprungSelbsttest(m = null) {
         ipe("bewohner26");
         fort("bewohner26", { art: "tausch" });
         const pw = praesentWort("takt31", schrittBild(tuer, {}, t).takt31, "RADEON");
-        if (r2.fehler || tuer.get("takt31").buchstabe !== "R" || z3.zeile || tuer.get("bewohner26").buchstabe !== "R" || !pw || pw.an.join() !== "koordinator@RADEON" || !/ · E I 50 ↔ II 20/.test(pw.text) || /ohne (Pflichtenheft|Morphkasten|Nutzwert)|er baut schon/.test(pw.text)) f.push(`(2) I → P → E → R mit Blättern: Ruf ${r2.fehler || "gilt"} · Stand ${tuer.get("takt31").buchstabe}/${tuer.get("bewohner26").buchstabe} · ${pw ? pw.text.slice(0, 160) : "keine Präsentation"}`); // prettier-ignore
+        if (r2.fehler || tuer.get("takt31").buchstabe !== "R" || z3.zeile || tuer.get("bewohner26").buchstabe !== "R" || !pw || pw.an.join() !== "koordinator@RADEON" || !/ · E I 8.89 ↔ II 5.38, Sieger I/.test(pw.text) || /ohne (Pflichtenheft|Morphkasten|Nutzwert)|er baut schon/.test(pw.text)) f.push(`(2) I → P → E → R mit Blättern: Ruf ${r2.fehler || "gilt"} · Stand ${tuer.get("takt31").buchstabe}/${tuer.get("bewohner26").buchstabe} · ${pw ? pw.text.slice(0, 160) : "keine Präsentation"}`); // prettier-ignore
         // (3) A ohne K: der Ruf und die Landung weigern sich beim Namen (die Landung mit `lande`); mit dem Soll-Ist gilt beides
         ipe("ankunft1");
         fort("ankunft1", { buchstabe: "R", zeile: "Schnitt" });
@@ -1554,4 +1726,4 @@ function geraetWeckSelbsttest(m = null) {
     return f;
 }
 
-module.exports = { ORT, sprossenAmOrt, sprosseText, kOhneSprosse, OHNE_SPROSSE, nutzwertZeile, nutzwertAus, rumpfMitNutzwert, eStartzeilen, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, geraetKachel, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, landeUrteil, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, LAUF_ENDE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme }; // prettier-ignore
+module.exports = { ORT, sprossenAmOrt, sprosseText, kOhneSprosse, OHNE_SPROSSE, nutzwertZeile, rumpfMitNutzwert, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, geraetKachel, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, landeUrteil, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, LAUF_ENDE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme }; // prettier-ignore

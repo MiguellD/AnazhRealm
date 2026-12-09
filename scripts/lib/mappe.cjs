@@ -218,7 +218,9 @@ function mappeHtml(autor, s, { bilder = [], rumpf = null, soll = mappeSoll(s, bi
         const unter = b === "I" && x.quelle ? `<p>Quelle: ${esc(x.quelle.join(" | "))}${x.referenz ? ` · Referenz ${esc(x.referenz)}` : ""}</p>` : "";
         const runden = b === "K" ? (s && s.kRunden) || [] : [];
         const sum = b === "K" && runden.length ? `Runde ${runden.length} · ${x.summe || ""}` : x.summe || "";
-        return `<section><h2>${b} · ${name[b]} <small>${esc(sum)}</small></h2>${b === "K" ? rundenTabelle(x, runden) : blattTabelle(x)}${unter}</section>`; // prettier-ignore
+        // (A14) das E ganz: je Kriterium der Basis und jedes eigene mit Anteil, Kurve, X und E je Entwurf — die Kachel trägt nur die Zeile „Basis 60 %“
+        const voll = b === "E" && Array.isArray(x.voll) ? `<table><tr>${["Kriterium", "G %", "Kurve", ...(x.kopf || []).slice(2).flatMap((v) => [`X ${v}`, `E ${v}`])].map((k) => `<th>${esc(k)}</th>`).join("")}</tr>${x.voll.map((z) => `<tr>${[z[0], z[1], z[2], ...z[3].flatMap((v, j) => [v, z[4][j]])].map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table>` : ""; // prettier-ignore
+        return `<section><h2>${b} · ${name[b]} <small>${esc(sum)}</small></h2>${b === "K" ? rundenTabelle(x, runden) : blattTabelle(x)}${voll}${unter}</section>`; // prettier-ignore
     };
     const fehl = soll.filter((z) => !z.ok).length;
     const ohne = soll.filter((z) => z.ohne).length;
@@ -419,7 +421,7 @@ function mappeSelbsttest() {
     const f = [];
     const S = require("./schritt.cjs");
     const I = S.blattNorm("I", S.blattText("I", "M Bild über den Raum | ≥ 1000000 ; Q Perforce 2025 | exit 0").roh).blatt;
-    const E = S.blattNorm("E", S.blattText("E", "I | II ; Treue | 40 | 8 | 6 ; Kosten | 20 | 5 | 6").roh).blatt;
+    const E = S.blattNorm("E", S.blattText("E", S.NUTZWERT_BEISPIEL).roh).blatt;
     const K = S.blattNorm("K", S.blattText("K", "Bild B | ≥ 1000000 | 0 | 1300000 ; Neustarts | ≤ 0 | 1 | 2").roh).blatt;
     const s = { buchstabe: "K", verlauf: "IEK", zeile: "<script>", ort: "", blaetter: { I, E, K } };
     const bilder = mappeBilder(s, [{ pfad: "/b/n1-vorher.png", ms: 1 }, { pfad: "/b/n1-mappe.png", ms: 3 }, { pfad: "/b/n1-studio-neben.jpg", ms: 2 }]); // prettier-ignore
@@ -458,7 +460,9 @@ function mappeSelbsttest() {
     const zf = mappeSoll(s, mitFahrt).find((z) => /^R Fahrt/.test(z.soll));
     if (!zf || !zf.ok || !/0 Sprung/.test(zf.ist) || mitFahrt[0].rolle !== "Fahrt") f.push(`die Fahrt trägt die Zeile R nicht: ${JSON.stringify(zf)}`);
     const h = mappeHtml("n1", s, { bilder, soll, ordner: "/b", jetzt: 0 });
-    if (!/<td class="gut">420<\/td>/.test(h) || !/<td class="rot">2<\/td>/.test(h)) f.push("die Tabellen tragen nicht Σ G × E (Sieger grün) und das Soll-Ist (rot je Zahl)");
+    if (!/<td class="gut">8.89<\/td>/.test(h) || !/<td class="rot">2<\/td>/.test(h)) f.push("die Tabellen tragen nicht Σ G × E (Sieger grün) und das Soll-Ist (rot je Zahl)");
+    // (A14) die Mappe trägt die Basis ganz: je Kriterium Anteil, Kurve, X und E je Entwurf (die Kachel nur die Zeile „Basis 60 %“)
+    if (!/<td>T3<\/td><td>10.7<\/td><td>ab 0\/1<\/td><td>0<\/td><td>10<\/td><td>0.5<\/td><td>5<\/td>/.test(h)) f.push("die Mappe trägt die Basis nicht ganz (T3: Anteil 10.7, Kurve ab 0/1, X 0 → E 10, X 0.5 → E 5)"); // prettier-ignore
     if (/<script>/.test(h)) f.push("die Seite trägt eine Zeile des Machers roh (Winkel)");
     if (!/P · Morphkasten<\/h2><p class="rot">fehlt/.test(h)) f.push("ein fehlendes Blatt steht nicht ROT");
     // die Runden als Spalten: K1 rot, K2 im Soll; der Werktisch „worlds/x“ ↔ gewählt „Welt 4496“ steht rot, „Studio x“ grün

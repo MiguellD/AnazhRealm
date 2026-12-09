@@ -1079,12 +1079,10 @@ async function brief(buch, ctx) {
         ? [...new Set(tuer.zeilen.filter((roh) => { const z = String(roh).replace(NUR_UMSTAND, ""); return namen.some((n) => new RegExp(`(^|[^\\w-])${n}([^\\w-]|$)`).test(z)) || ctx.nervEigen(z, [...dateien.keys()]) || leiterNamen.some((x) => z.includes(x)); }))] // prettier-ignore
         : null;
     // DAS WISSEN AM ORT (tuer5, `ortWissen`): die Dateien aus Zeile 5 und die des Buchs → die Sprossen, die der Ort berührt (das K muss eine
-    // nennen, sonst weigert sich `schritt K`), die Lehren der Köpfe an diesen Dateien zuerst, und die Kriterien der E-Blätter des Buchs mit
-    // ihrem Median-Gewicht (die Zeile NUTZWERT im Rumpf seiner Köpfe — ein Kopf des Buchs ist sein Zweig oder sein Betreff „<buch>: …“)
+    // nennen, sonst weigert sich `schritt K`), die Lehren der Köpfe an diesen Dateien zuerst (die Median-Gewichte der E-Blätter des
+    // Buchs fielen mit A14: jedes E steht auf der Basis, scripts/lib/schritt.cjs NUTZWERT_BASIS)
     const ortDateien = [...new Set([...((fuenf && String(fuenf.fuenf.ort || "").match(ORT_DATEI)) || []), ...dateien.keys()])].filter((d) => fs.existsSync(path.join(root, d))); // prettier-ignore
     const ow = ortWissen(root, ortDateien, W);
-    const buchRumpfe = [...new Map([...koepfe, ...[...gelandet].filter(([, k]) => String(k.betreff || "").startsWith(`${buch}:`)).map(([h, k]) => ({ ...k, h }))].map((k) => [k.h, k.rumpf || ""])).values()]; // prettier-ignore
-    const eStart = require("./schritt.cjs").eStartzeilen(buchRumpfe);
 
     // ── der Druck ──
     const leise = (z) => String(z).replace(/[❌⛔]\s*/g, "").replace(/(?<![A-Za-zÄÖÜäöüß])ROT(?![A-Za-zÄÖÜäöüß])/g, "rot"); // ein Vermerk heißt nie ROT (urteil-zeile)
@@ -1286,10 +1284,16 @@ async function brief(buch, ctx) {
     // und steht in der Kachel des Machers an jedem Gerät — R zeigt das Bild des Studio-Auges, A das Bild im Spiel
     // (werk 15) das Blatt in EINER Zeile am Ruf — Zeilen mit „;“, Zellen mit „|“; jeder Wechsel trägt das Blatt der Buchstaben davor, sonst
     // nennt die Kachel es beim Namen („P ohne Morphkasten“); nachreichen ohne Zeile, der Stand bleibt
-    p(`**Die Blätter** (die Methode des Schöpfers, am Wechsel: \`schritt <B> "<zeile>" --blatt "<Zeilen mit ; · Zellen mit |>"\` — ohne Blatt weigert sich der nächste Buchstabe beim Namen, auch Tausch, Bild und \`lande\`): I Pflichtenheft \`--blatt "M <Forderung> | <Soll mit Zahl> ; W <Wunsch> | <Soll> ; Q <Autor Jahr> | <Zahl mit Einheit> ; REF | <Referenzbild>"\` (die Quelle ist Pflicht) · P Morphkasten \`--blatt "<Teilfunktion> | <Lösung 1> | *<gewählt> ; …"\` · E Nutzwert \`--blatt "I | II ; <Kriterium> | <Gewicht> | <Erfüllung I 0–10> | <Erfüllung II>"\` (die Tür rechnet Σ G × E) · R das Bild der Reihe im Studio · K Soll-Ist \`--blatt "<leiter>#<n> <wort der Liste> | <Soll> | <vorher> | <nachher> ; ${leistungsZeile(buch)}"\` (die Tür urteilt je Zahl; das Soll aus dem Ort oben — die BUCHUNG: steht die Sprosse mit dem Wort aus plan/worte.json im K und ihre Zahl im Soll der Liste, mit Bild in der Mappe, schreibt \`lande\` ihre Akte und bucht die Karte 2 sofort; ohne Namen bucht nichts) · A das Bild im Spiel — je höchstens ${BLATT_ZEILEN} Zeilen; ein vergessenes Blatt nachreichen: \`schritt <B> --blatt "…"\` ohne Zeile`); // prettier-ignore
-    // (tuer5) DAS E BEGINNT MIT DEM BUCH: die Kriterien der Zeilen NUTZWERT der Köpfe des Buchs, je ihr Median-Gewicht (`eStartzeilen`)
-    if (eStart.length) p(`**Dein E beginnt mit dem Buch** (Kriterien aus ${buchRumpfe.filter((r) => /^NUTZWERT /m.test(r)).length} Köpfen, Median-Gewicht; eine Abweichung trägt ihren Grund in der Zelle des Kriteriums): \`schritt E "…" --blatt "I | II ; ${eStart.map((k) => `${k.kriterium} | ${k.g} | <E I> | <E II>`).join(" ; ")}"\``); // prettier-ignore
-    else p(`**Dein E beginnt mit dem Buch:** noch kein Kopf des Buchs ${buch} trägt eine Zeile NUTZWERT (\`lande\` schreibt sie aus deinem E-Blatt in den Rumpf)`); // prettier-ignore
+    p(`**Die Blätter** (die Methode des Schöpfers, am Wechsel: \`schritt <B> "<zeile>" --blatt "<Zeilen mit ; · Zellen mit |>"\` — ohne Blatt weigert sich der nächste Buchstabe beim Namen, auch Tausch, Bild und \`lande\`): I Pflichtenheft \`--blatt "M <Forderung> | <Soll mit Zahl> ; W <Wunsch> | <Soll> ; Q <Autor Jahr> | <Zahl mit Einheit> ; REF | <Referenzbild>"\` (die Quelle ist Pflicht) · P Morphkasten \`--blatt "<Teilfunktion> | <Lösung 1> | *<gewählt> ; …"\` · E Nutzwert auf der Basis (unten) — die Tür rechnet Gewicht, Erfüllung aus der Kurve, MUSS und Sieger · R das Bild der Reihe im Studio · K Soll-Ist \`--blatt "<leiter>#<n> <wort der Liste> | <Soll> | <vorher> | <nachher> ; ${leistungsZeile(buch)}"\` (die Tür urteilt je Zahl; das Soll aus dem Ort oben — die BUCHUNG: steht die Sprosse mit dem Wort aus plan/worte.json im K und ihre Zahl im Soll der Liste, mit Bild in der Mappe, schreibt \`lande\` ihre Akte und bucht die Karte 2 sofort; ohne Namen bucht nichts) · A das Bild im Spiel — je höchstens ${BLATT_ZEILEN} Zeilen; ein vergessenes Blatt nachreichen: \`schritt <B> --blatt "…"\` ohne Zeile`); // prettier-ignore
+    // (A14) DAS E STEHT AUF DER BASIS (Wort des Schöpfers 9.12., sein ALGEA-Blatt; bis hier legte der Brief die Median-Gewichte früherer
+    // Köpfe vor, `eStartzeilen`, gefallen): die sieben Kriterien mit Gewicht aus dem paarweisen Vergleich, je ihre Zahl X und Kurve — der
+    // Macher nennt je Entwurf die Zahl, dazu 3 bis 5 eigene Kriterien; die Tür rechnet (scripts/lib/schritt.cjs `nutzwertRechnen`)
+    {
+        const S = require("./schritt.cjs");
+        const B = S.NUTZWERT_BASIS;
+        const G = (i) => String(Math.round(S.BASIS_G[i] * 10) / 10).replace(".", ",");
+        p(`**Dein E steht auf der Basis** (Anteil ${Math.round(B.anteil * 100)} %, Gewicht aus dem paarweisen Vergleich, nur der Schöpfer ändert es — NUTZWERT_BASIS): ${B.kriterien.map((k, i) => `${k.k} ${k.name} G ${G(i)} (X ${k.groesse}, ${k.kurve[0]} ${k.kurve.slice(1).join("/")})`).join(" · ")}; dazu ${B.eigenMin} bis ${B.eigenMax} eigene Kriterien (Anteil ${Math.round((1 - B.anteil) * 100)} %) mit Kurve zu · ab · opt über eine Zahl aus Referenz oder Profi-Band und ihren Siegen P im Paar; MUSS ${B.muss.join(" · ")} — wer eines bricht, wird nicht benotet; Vorsprung < ${Math.round(B.vorsprung * 100)} % heißt „Gewichte entscheiden, nicht Fakten“, dann gilt der umkehrbarere Entwurf; die Antwort nennt die Zeilen deines K. Beispiel: \`schritt E "…" --blatt "${S.NUTZWERT_BEISPIEL}"\``); // prettier-ignore
+    }
     return o.join("\n");
 }
 
