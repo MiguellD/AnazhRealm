@@ -696,6 +696,7 @@ let pruef=null,ein=input;
 // geschrieben im Takt der Bühne (`animate`), nur in der Fahrt. Der Nerv: keine Lage rückt schneller als das schnellste
 // Landfahrzeug (Thrust SSC 1997, 341,1 m/s) — ein Sprung darüber ist ein Versatz, keine Fahrt.
 const spurFahrt={lage:[0,0,0],tempo:0,nick:0,wank:0,schlupfV:0,schlupfH:0,traegt:true,luft:false};
+const radJetzt={k:null,grund:null,n:0};   // das Rad am Boden des letzten Bilds (VC.radKontaktVier) und die Rufe seines Nervs
 function spurWerteFahrt(){if(mode!=='fahren')return null;const w=spurFahrt;w.lage[0]=car.x;w.lage[1]=Number.isFinite(car.y)?car.y:0;w.lage[2]=car.z;
   w.tempo=car.speed;w.nick=car.fNick;w.wank=car.fWank;w.schlupfV=car.slipF;w.schlupfH=car.slipR;w.traegt=!!car.traegt;w.luft=!!car.luft;return w;}
 function updateVehicle(dt,t){
@@ -710,7 +711,16 @@ function updateVehicle(dt,t){
   gSprung.position.y=car.fHub+idle;
   vehicle.position.set(car.x,car.y,car.z);vehicle.rotation.set(car.wank,car.yaw,car.steig,'YZX');
   // STEER_VIS.compound = "hub-yaw" — Feel .124 Lab-parity (front hub yaw). Räder: Abrollen ω=v/r (der Kern zählt wheelAng).
-  corners.forEach(cc=>{cc.wheelSpin.rotation.z=-car.wheelAng;if(cc.front)cc.grp.rotation.y=car.steer;cc.grp.position.y=cc.baseY;});
+  // DAS RAD AM BODEN (fahrzeug1 9.12., VC.radKontaktVier): jedes Rad fragt den Boden unter seinem Aufstand und federt um seinen Weg
+  // (auf.hub) auf ihn — dieselbe Funktion wie das Rad der Welt (siedlung-instanz `_archRadMatrix`). Bis hier stand jedes Rad starr in
+  // der Ebene der vier: am Übergang der Überhöhung und am Kicker hing die eine Diagonale, die andere stand im Boden. Der Nerv
+  // (VC.radKontaktHaelt) meldet ein Rad am Boden, das mehr als 2 cm daneben steht (der Wagen fliegt nicht, die Ebene trägt).
+  const rk=VC.radKontaktVier(fahrGesetzLab(),bodenY,car);radJetzt.k=rk;
+  corners.forEach(cc=>{cc.wheelSpin.rotation.z=-car.wheelAng;if(cc.front)cc.grp.rotation.y=car.steer;
+    cc.grp.position.y=cc.baseY+(rk?rk.feder[(cc.grp.position.x>0?0:2)+(cc.grp.position.z<0?0:1)]:0);});
+  const grund=rk&&!car.luft&&!car.nickKippt&&car.traegt?VC.radKontaktHaelt(rk):null;
+  if(grund&&grund!==radJetzt.grund){radJetzt.n++;console.error('garage: '+grund+' bei '+car.x.toFixed(1)+', '+car.z.toFixed(1)+' · Täter: vehicle-core radKontaktVier');}
+  radJetzt.grund=grund;
   sonneUeber(car.x,car.y,car.z); // der Schatten folgt dem Wagen
 }
 

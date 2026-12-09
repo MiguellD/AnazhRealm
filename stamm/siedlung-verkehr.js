@@ -4814,13 +4814,12 @@ class AnazhRealm_siedlung_verkehr {
         // DIE RAUM-ZEIT DER QUERUNG (`tAus`, `_verkehrQuerung`): verlässt der Leib die Bahn, bevor der Wagen an seinem Ort ist, fährt
         // er so, dass er erst `querRandS` danach dort ankommt (Lücke durch Zeit), nie schneller, als er vor dem Leib noch hielte, wenn
         // der stehen bliebe (`querHaltM` vor seiner Kapsel) — er wartet die Dauer der Querung, nie bis zum Stand
-        const halt = (gap, vO, grund, wer = null, tAus = Infinity) => {
-            let w =
-                gap > V.abstandM
-                    ? Math.sqrt(vO * vO + 2 * V.bremsMs2 * (gap - V.abstandM))
-                    : gap > 0
-                      ? vO * (gap / V.abstandM)
-                      : 0;
+        // DIE ZEITLÜCKE (fahrzeug1 9.12., vehicle-core `folgeTempo`, Gipps 1981): hinter einem Wagen hält er dazu `zeitLueckeS` seines
+        // Tempos — im Gleichgewicht folgt er abstandM + T · v (T + abstandM / v Sekunden); vor dem Leib ohne Zeit (T 0, byte-gleich).
+        // Bis hier folgte er auch dem Wagen ohne Zeit: im Tempo der Stadt 2,5 m hinter ihm, 0,3 s.
+        const folge = AnazhRealm._fahrSchrittGesetz().vc.folgeTempo;
+        const halt = (gap, vO, grund, wer = null, tAus = Infinity, T = 0) => {
+            let w = folge(gap, vO, V.bremsMs2, V.abstandM, T);
             if (tAus < Infinity)
                 w = Math.max(w, Math.min(gap / (tAus + V.querRandS), Math.sqrt(2 * V.bremsMs2 * Math.max(0, gap - V.querHaltM)))); // prettier-ignore
             if (w < deckel) [deckel, W.grund, W.wer] = [w, grund, wer]; // der Täter beim Namen (die Linse VK)
@@ -4918,7 +4917,7 @@ class AnazhRealm_siedlung_verkehr {
             // in seiner Ausfahrt, hieß `gesperrt` und verlor den Kopf der Reihe — sechs Wagen anderer Arme fuhren vor ihm
             // (stadt-voll 10 Uhr: Wagen 14 am Arm Ost 39 s an der Haltelinie, 8 m in Minute 8)
             if (Math.cos(ry - lt) > 0.5 && (!W.vorder || gap < W.vorder.gap)) W.vorder = d;
-            halt(gap, vO, "wagen", O);
+            halt(gap, vO, "wagen", O, Infinity, V.zeitLueckeS);
         }
         // WER IN DER SPUR STEHT ODER GEHT: die Bewohner im Raster um das Fenster, der Spieler
         // (nur vor seinem Bug: wer neben ihm geht, weicht ihm selbst — `_verkehrImRaster`)
@@ -5567,6 +5566,8 @@ AnazhRealm.VERKEHR = Object.freeze({
     tempoMs: 8.3,
     folgeM: 40,
     abstandM: 2.5,
+    // die Zeitlücke hinter dem Wagen vor ihm (s): die des IDM, Treiber · Hennecke · Helbing 2000 (T 1,5 s, s0 2 m) — `_verkehrFolge`
+    zeitLueckeS: 1.5,
     seitM: 0.3,
     begegnungM: 0.1,
     bremsMs2: 3.5,

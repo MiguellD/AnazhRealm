@@ -887,9 +887,19 @@ class AnazhRealm_siedlung_instanz {
             // die Ebene der Sim liegt): bis hier federte es auf die Fläche zurück, und im Schlamm stand der Reifen oben, der
             // Wagen um die Rinne tiefer (dorf, nasses Gras, der GT im Stand: Gesetz 4,33 cm, gezeichnet 0)
             if (!Number.isFinite(M.hub)) M.hub = (fz ? entry._fahrSatz.auf : this._rittAufstand(entry)).hub || 0;
-            const hub = M.hub;
-            const sink = fz && fz.einsinken > 0 ? fz.einsinken : 0;
-            out.elements[13] += Math.max(-hub, Math.min(hub, boden - sink - P.y));
+            // DAS RAD AM BODEN ist EIN Gesetz des Kerns (vehicle-core `radKontakt`, fahrzeug1 9.12.: dieselbe Funktion federt die
+            // Räder der Garage) — bis hier rechnete der Wirt die Feder selbst. Sein Nerv (`radKontaktHaelt`: mehr als 2 cm neben dem
+            // Boden, wo der Wagen nicht fliegt) meldet den Bruch im selben Bild, einmal je Grund und Wagen.
+            const vc = AnazhRealm._fahrSchrittGesetz().vc;
+            const k = vc.radKontakt({ x: P.x, y: P.y, z: P.z, hub: M.hub, sink: fz && fz.einsinken > 0 ? fz.einsinken : 0 }, boden); // prettier-ignore
+            out.elements[13] += k.feder;
+            const grund = fz && (fz.luft || fz.nickKippt) ? null : vc.radKontaktHaelt(k);
+            const riss = entry._radRiss || (entry._radRiss = new Map());
+            const nabe = rd.hx * 1009 + rd.hz;
+            const art = grund ? grund.split(":")[0] : null; // (je Nabe einmal je Art: SCHWEBT · DRINGT EIN)
+            if (art && riss.get(nabe) !== art)
+                this._bruchMelden(`FAHRZEUG: ${grund} — ${entry.type || "Wagen"} bei ${P.x.toFixed(1)}, ${P.z.toFixed(1)} · Täter: vehicle-core radKontakt (der Boden der Sicht gegen die Ebene der vier)`, new Error("rad")); // prettier-ignore
+            riss.set(nabe, art);
         }
         return out;
     }

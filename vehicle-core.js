@@ -7674,6 +7674,104 @@
     function reifenKraft(R, bd, mu, a) {
         return mu > 0 ? mu * Math.sin(R.C * Math.atan((bd / mu) * a)) : 0;
     }
+    // ══ DAS RAD AM BODEN (fahrzeug1 9.12., D6 Fahrzeug/Haftung) ══
+    // Der Raycast je Rad (Unreal Chaos Vehicle, BeamNG: jedes Rad fragt den Boden unter seinem Aufstand und federt um seinen Weg):
+    // `rad` = der Aufstandspunkt in der UNGEFEDERTEN Lage {x, y, z} (unter der Nabe, in der Ebene der vier), sein Federweg `hub`
+    // (fahrAufstand: radHub × radR) und das Einsinken `sink` (radImBoden); `gelaende` = die Höhe des Bodens dort (Zahl) oder das
+    // Gesetz (x, z) → Höhe. Das Rad federt um `feder` (± hub) auf seinen Boden; `abstand` bleibt, was der Weg nicht trägt (> 0 es
+    // hängt am Anschlag, < 0 es steht im Boden). REIN; ein Rad, eine Frage an den Boden. Leser: die Matrix des Rads in der Welt
+    // (siedlung-instanz `_archRadMatrix`), die Räder der Garage (`radKontaktVier`), der Nerv (`radKontaktHaelt`).
+    function radKontakt(rad, gelaende) {
+        if (!rad || !Number.isFinite(rad.y)) return null;
+        const g = typeof gelaende === "function" ? gelaende(rad.x, rad.z) : gelaende;
+        if (!Number.isFinite(g)) return null;
+        const boden = g - (rad.sink > 0 ? rad.sink : 0),
+            hub = rad.hub > 0 ? rad.hub : 0,
+            feder = Math.max(-hub, Math.min(hub, boden - rad.y));
+        return { boden: boden, feder: feder, abstand: rad.y + feder - boden };
+    }
+    // DIE VIER RÄDER eines Fahr-Zustands `z` (x, y, z, yaw, steig, wank, einsinken) auf dem Boden `boden` (x, z) → Höhe: die Aufstands-
+    // punkte (auf.vorn / auf.hinten längs, ±auf.quer, links +) im Aufbau, gedreht wie das Bild ihn dreht (Gier, Nick, Wank: Y·Z·X),
+    // je Rad `radKontakt`. `hub` übersteuert den Federweg (0: das starre Rad). → { feder[4], abstand[4], schwebt, dringt } (m;
+    // schwebt / dringt das größte Hängen bzw. Eindringen der vier), null ohne Lage.
+    function radKontaktVier(G, boden, z, hub) {
+        const a = G && G.auf;
+        if (!a || !z || !Number.isFinite(z.y)) return null;
+        const h = hub >= 0 ? hub : a.hub > 0 ? a.hub : 0,
+            cy = Math.cos(z.yaw || 0),
+            sy = Math.sin(z.yaw || 0),
+            cs = Math.cos(z.steig || 0),
+            ss = Math.sin(z.steig || 0),
+            cw = Math.cos(z.wank || 0),
+            sw = Math.sin(z.wank || 0);
+        const aus = { feder: [0, 0, 0, 0], abstand: [0, 0, 0, 0], schwebt: 0, dringt: 0 };
+        const P = [
+            [a.vorn, a.quer],
+            [a.vorn, -a.quer],
+            [a.hinten, a.quer],
+            [a.hinten, -a.quer],
+        ];
+        for (let i = 0; i < 4; i++) {
+            const [l, q] = P[i];
+            // im Aufbau (l, 0, −q) → Wank um x → Nick um z → Gier um y
+            const y1 = q * sw,
+                z1 = -q * cw;
+            const x2 = l * cs - y1 * ss,
+                y2 = l * ss + y1 * cs;
+            const k = radKontakt({ x: z.x + x2 * cy + z1 * sy, y: z.y + y2, z: z.z - x2 * sy + z1 * cy, hub: h, sink: z.einsinken }, boden);
+            if (!k) return null;
+            aus.feder[i] = k.feder;
+            aus.abstand[i] = k.abstand;
+            aus.schwebt = Math.max(aus.schwebt, k.abstand);
+            aus.dringt = Math.max(aus.dringt, -k.abstand);
+        }
+        return aus;
+    }
+    // DER NERV DES RADS („RAD DRINGT EIN / WAGEN SCHWEBT“): kein Rad steht mehr als `tol` (RAD_KONTAKT.tolM) im Boden, und ein Wagen,
+    // der am Boden fährt (er fliegt nicht, er kippt nicht über eine Kante), steht mit mindestens einem Rad höchstens `tol` über ihm —
+    // ein einzelnes Rad darf hängen (über einer Lücke, am Anschlag seines Wegs), der Wagen nie (die Schwelle: der Reifen auf der
+    // Fläche, 2 cm — der Raycast je Rad der Profis, BeamNG/Chaos: Federweg je Rad statt starrer Ebene). O(1) auf dem, was das Rad
+    // ohnehin rechnet; `k` ein Rad (radKontakt) oder die vier (radKontaktVier). → null (still) oder der Grund (welches Rad, wie weit).
+    const RAD_KONTAKT = Object.freeze({ tolM: 0.02, namen: Object.freeze(["vorn links", "vorn rechts", "hinten links", "hinten rechts"]) }); // prettier-ignore
+    function radKontaktHaelt(k, tol) {
+        if (!k) return null;
+        const t = tol > 0 ? tol : RAD_KONTAKT.tolM;
+        const A = Array.isArray(k.abstand) ? k.abstand : [k.abstand];
+        let naechst = Infinity;
+        for (let i = 0; i < A.length; i++) {
+            const d = A[i],
+                wer = A.length > 1 ? RAD_KONTAKT.namen[i] : "Rad";
+            if (!Number.isFinite(d)) return "RAD OHNE ZAHL: " + wer + " — Abstand nicht endlich";
+            if (d < -t) return "RAD DRINGT EIN: " + wer + " " + (-100 * d).toFixed(1) + " cm im Boden (Soll ≤ " + 100 * t + " cm)"; // prettier-ignore
+            naechst = Math.min(naechst, d);
+        }
+        if (A.length > 1 && naechst > t) return "WAGEN SCHWEBT: kein Rad am Boden, das nächste " + (100 * naechst).toFixed(1) + " cm über ihm (Soll ≤ " + 100 * t + " cm)"; // prettier-ignore
+        return null;
+    }
+    // DIE HAFTGRENZE DES STEHENDEN WAGENS (fahrzeug1 9.12.): ohne Eingabe hält ihn die Feststellbremse — sie sperrt das Heck (dieselbe
+    // Achse wie die Handbremse, `fahrTakt` die Sperre). Halten kann sie nur, was der Reibkreis DIESER Achse trägt: μ · N_h, und die
+    // Achslast wandert am Hang — N_h / m = g · (b · cos θ + h · sin θ) / L (b der Weg Schwerpunkt → Vorderachse, h seine Höhe, θ der
+    // Nick, Bug oben +: bergauf steht das Heck unten und trägt mehr). Grenze: tan θ = μ · b / (L ∓ μ · h) (bergauf / bergab).
+    // Norm: UN R13-H Anh. 3 § 2.3.1 — die Feststellbremse hält den beladenen Wagen am Gefälle von 20 % auf- wie abwärts (11,3°).
+    // Das Gespann (`muskel`) hält mit seinem Zug, nie mit einer Achse: dort der Reibkreis aller Räder (aS). → a [m/s²] je Masse.
+    function haltGrenze(G, steig, mu, cosN) {
+        if (!G || !(G.L > 0) || !(mu > 0)) return 0;
+        const c = cosN > 0 ? cosN : Math.cos(steig || 0),
+            h = G.cgH > 0 ? G.cgH : 0; // (ein Werk ohne Schwerpunkt-Höhe: die Last wandert nicht)
+        return Math.max(0, (mu * G.g * (G.b * c + h * Math.sin(steig || 0))) / G.L);
+    }
+    // DIE SICHERE FOLGE (Gipps 1981, Transp. Res. B 15:105; die Zeitlücke des IDM, Treiber · Hennecke · Helbing 2000: T 1,5 s, s0 2 m):
+    // das Tempo, mit dem der Folgende nach seiner Zeitlücke T noch `s0` hinter dem hielte, der `gap` m vor ihm mit vO fährt, wenn
+    // beide mit `b` bremsen — v² + 2·b·T·v = vO² + 2·b·(gap − s0). Im Gleichgewicht (v = vO) folgt er gap = s0 + T · v: die Zeitlücke
+    // T + s0 / v. Mit T = 0 der Haltepunkt ohne Zeit (byte-gleich dem Wirt bis 9.12.: √(vO² + 2 b (gap − s0))); näher als s0 fährt er
+    // im Maß der Lücke langsamer als der vor ihm, ohne Lücke steht er. Leser: der Fahrer der Stadt (`_verkehrFolge`), die Stunde
+    // des Lenkers (`lenkerStunde`).
+    function folgeTempo(gap, vO, b, s0, T) {
+        const t = T > 0 ? T : 0,
+            v0 = vO > 0 ? vO : 0;
+        if (gap > s0) return -b * t + Math.sqrt(b * b * t * t + v0 * v0 + 2 * b * (gap - s0));
+        return gap > 0 ? (t > 0 ? -b * t + Math.sqrt(b * b * t * t + v0 * v0) : v0) * (gap / s0) : 0;
+    }
     function fahrZustand(x, z, yaw) {
         return {
             x: x || 0,
@@ -7740,11 +7838,28 @@
         const tau = Math.abs(vLi - vRe - hLi + hRe) / 4;
         let y = traegt ? y0 - (sink > 0 ? sink : 0) + Math.max(0, tau - (a.hub > 0 ? a.hub : 0)) : -Infinity;
         // Kein Bauch im Boden: der Grund unter dem Ursprung traegt den Bauch (Kuppe, Kante; huelle.yFloor).
-        if (Number.isFinite(mitte)) y = Math.max(y, mitte - a.bauch);
+        // DER BAUCH UND DIE HÖHERE ACHSE (fahrzeug1 9.12.): trägt der Bauch, ruht der Aufbau auf ihm UND auf der höheren Achse —
+        // ein starrer Körper liegt auf seinen Stützen, nie in der Ebene durch den tiefen Boden der anderen Achse. Bis hier hob der
+        // Bauch nur die Höhe, der Nick blieb der des Mittels: landete der GT kurz hinter der Lücke des Sprungs (das Heck über ihr),
+        // stand er 28° Bug-oben auf dem Tisch, die Vorderräder 0,56–0,69 m über ihm (Garage, Prüffahrt 4 Bilder). Die tiefere Achse
+        // hängt (über einer Lücke oder hinter einer Kuppe hängt sie physisch); dringt sie dabei tiefer als ihr Weg ein, bleibt das Mittel.
+        let nick = steig;
+        if (Number.isFinite(mitte) && mitte - a.bauch > y) {
+            const yB = mitte - a.bauch;
+            if (traegt) {
+                const s0 = sink > 0 ? sink : 0,
+                    hub = a.hub > 0 ? a.hub : 0,
+                    vS = hV - s0,
+                    hS = hH - s0;
+                const t = vS >= hS ? (vS - yB) / a.vorn : (yB - hS) / -a.hinten;
+                if (vS >= hS ? yB + a.hinten * t >= hS - hub : yB + a.vorn * t >= vS - hub) nick = Math.atan(t);
+            }
+            y = yB;
+        }
         if (!Number.isFinite(y)) return null;
         // Auf der Kante ist die Lage die der Klammer (die Punkte liegen auf Rand und Grund, keine Flaeche).
         const kl = (w) => (traegt ? w : Math.max(-S.ebeneMax, Math.min(S.ebeneMax, w)));
-        return { y: y, steig: kl(steig), wank: kl(wank), traegt: traegt, hV: hV, hH: hH };
+        return { y: y, steig: kl(nick), wank: kl(wank), traegt: traegt, hV: hV, hH: hH };
     }
     // DIE KIPPGRENZE (mensch.fahrzeug.form#2) — die Form trägt sie: der Schwerpunkt h über dem Boden, die halbe Spur w2 der
     // Aufstandspunkte (auf.quer, dieselbe, über der fahrEbene den Wank misst). Die statische Formel (NHTSA, Static Stability
@@ -8223,13 +8338,24 @@
             z.vlat += (rutscht ? aG : (1 - low) * aG) * dt;
             // ── HALT am Stand ohne Eingabe: die Bremse haelt, solange der Hang unter dem Reibkreis liegt; sonst wirkt
             //    der LAENGS-HANGABTRIEB −g·sin(steig) (vorher je Frame-Zahl ein Kriechen oder freies Rollen). ──
-            const hangL = g * Math.abs(Math.sin(z.steig || 0));
-            if (thr === 0 && brk === 0 && spd < S.haltV && hangL <= aS && !rutscht) {
+            //    DIE HAFTGRENZE (fahrzeug1 9.12., `haltGrenze`): ohne Eingabe hält die Feststellbremse das Heck — bis μ · N_h dieser
+            //    Achse, nie den Reibkreis aller vier (bis hier stand der GT bis tan θ = μ, 45° auf trockenem Grund; R13-H verlangt 20 %).
+            //    Kam der Wagen ohne Eingabe zum Stand (`z.parkt`), bleibt das Heck gesperrt, bis Gas oder Tritt es lösen: rutscht er
+            //    über der Grenze, gleitet die Achse mit derselben Kraft gegen die Fahrt. Das Gespann hält mit seinem Zug (aS).
+            const hangA = g * Math.sin(z.steig || 0);
+            if (thr > 0 || brk > 0) z.parkt = false;
+            else if (spd < S.haltV) z.parkt = true;
+            const aHalt = G.muskel ? aS : haltGrenze(G, z.steig, cap, cosN);
+            if (thr === 0 && brk === 0 && spd < S.haltV && Math.abs(hangA) <= aHalt && !rutscht) {
                 z.vlong = 0;
                 z.vlat = 0;
                 z.yawRate *= Math.pow(S.haltGier, dt * 60); // je 1/60 s (im Unter-Schritt dt-ehrlich, K1)
             } else {
-                z.vlong -= g * Math.sin(z.steig || 0) * dt;
+                z.vlong -= hangA * dt;
+                if (z.parkt && !G.muskel) {
+                    const dv = aHalt * dt;
+                    z.vlong = Math.abs(z.vlong) <= dv ? 0 : z.vlong - Math.sign(z.vlong) * dv;
+                }
             }
             // ── DIE KIPPGRENZE (mensch.fahrzeug.form#2): die Querkraft der Reifen je Masse dreht den Aufbau um die äußere
             //    Radlinie (im Wagen-Rahmen heben sich Fliehkraft und Hangabtrieb bis auf sie auf): Fy / m. Unter Schritttempo
@@ -8329,7 +8455,8 @@
             alpha = Math.atan2(-(b.Z[j] - z.z), b.X[j] - z.x) - z.yaw,
             a = Math.atan2(Math.sin(alpha), Math.cos(alpha)),
             delta = Math.atan((2 * G.L * Math.sin(a)) / ld),
-            soll = m.plan[(o.i + 2) % b.N],
+            // der Deckel des Wirts (m.deckel, m/s: der Wagen vor ihm, `folgeTempo`) — ohne ihn das Tempo des Plans
+            soll = Math.min(m.plan[(o.i + 2) % b.N], m.deckel >= 0 ? m.deckel : Infinity),
             rest = Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(z.aLat || 0) / (G.maxGrip * G.grip * G.g), 2))), // der Reibkreis neben der Querlast
             // DAS GAS, DAS DAS TEMPO HÄLT (G11): der Widerstand des Gesetzes bei v — Rollen, Luft, die Steigung unter dem Wagen —
             // und das Schleppmoment, das fahrSchritt mit (1 − Gas) abzieht — geteilt durch den Antrieb bei Vollgas (min(aEngine,
@@ -8399,6 +8526,133 @@
             if (o) iAlt = o.i;
         }
         return { runden: T, spur };
+    }
+    // DIE STEHGRENZE (fahrzeug1 9.12.): der steilste Hang, an dem der EINE Fahr-Schritt den Wagen ohne Eingabe hält — gefahren, nie
+    // gerechnet: der Wagen steht auf der schiefen Ebene (Bug bergauf bzw. bergab), `haltS` s ohne Eingabe; er hält, solange er
+    // weniger als `wegM` rollt (Bisektion über den Winkel). `haft` (0 … 1) der Boden-Faktor des Reibkreises (e.haft des Wirts).
+    // → { bergauf, bergab } in Grad. Leser: die Garage (`--mass`), der Selbsttest der Haftgrenze.
+    function standGrenze(G, haft, haltS, wegM) {
+        const e = haft > 0 && haft < 1 ? { haft: haft } : {},
+            T = haltS > 0 ? haltS : 3,
+            weg = wegM > 0 ? wegM : 0.05,
+            dt = 1 / 60;
+        const haelt = (dir, th) => {
+            const t = Math.tan(th),
+                boden = (x) => dir * x * t,
+                z = fahrZustand(0, 0, 0);
+            fahrStand(z, G, boden, 0);
+            for (let i = 0; i < T / dt; i++) fahrSchritt(z, e, G, boden, dt);
+            return Math.hypot(z.x, z.z) < weg;
+        };
+        const grenze = (dir) => {
+            let lo = 0,
+                hi = (60 * Math.PI) / 180;
+            for (let i = 0; i < 18; i++) {
+                const m = (lo + hi) / 2;
+                if (haelt(dir, m)) lo = m;
+                else hi = m;
+            }
+            return Math.round(((lo + hi) / 2) * (1800 / Math.PI)) / 10;
+        };
+        return { bergauf: grenze(1), bergab: grenze(-1) };
+    }
+    // DIE STUNDE DES LENKERS (mensch.fahrzeug.lenker#1: „1 h: 0 Kollisionen bei Durchsatz und Reisetempo im Band realer Straßen
+    // (Zeitlücke 1–3 s, Reisetempo ≥ 80 % des erlaubten), 0 Stillstände ohne Anlass“) — gefahren, nie gerechnet: `n` Wagen des Satzes
+    // G auf dem Ring von Sugiyama et al. 2008 (New J. Phys. 10:033001: 230 m Umfang, auf dem 22 Wagen den Stau aus dem Nichts
+    // bilden), jeder mit dem EINEN Fahrer der Linie (`fahrerLinie`) unter dem Deckel der sicheren Folge (`folgeTempo`: Zeitlücke T,
+    // Abstand s0, Bremse b — dieselben Zahlen wie der Fahrer der Stadt, VERKEHR) und dem EINEN Fahr-Schritt; alle `anlassAlleS` s
+    // hält der erste Wagen `anlassS` s (ein Leib quert: der Anlass). Gezählt nach `warmS` s: die Kollision (die Lücke fällt unter 0),
+    // der Stillstand ohne Anlass (steht ≥ festS s am Stück, während sein Deckel ≥ 1 m/s trägt), die Netto-Zeitlücke Lücke / v der
+    // FOLGENDEN im Reisetempo (v ≥ 80 % des erlaubten, die Folge bindet: ihr Deckel liegt unter dem erlaubten Tempo, Lücke / v ≤ 5 s:
+    // HCM 1994 „impeded“), das Reisetempo (Mittel aller Wagen ÷ erlaubt).
+    // REIN, Kosten: n · dauer · taktHz Fahr-Takte (11 Wagen, 1 h: 9,5 M) — ein Ruf, keine Welt; `lenkerLauf` fährt dieselbe Stunde in
+    // Scheiben (`schritt(k)`: k Schritte, `fertig`, `ergebnis()`), damit ein Leser im Bild sie zwischen zwei Bildern teilt.
+    function lenkerStunde(G, o) {
+        const l = lenkerLauf(G, o);
+        l.schritt(Infinity);
+        return l.ergebnis();
+    }
+    function lenkerLauf(G, o) {
+        const O = Object.assign({ n: 11, umfangM: 230, tempo: 8.3, T: 1.5, s0: 2.5, b: 3.5, laenge: 4.5, dauer: 3600, dt: 1 / 20, anlassAlleS: 600, anlassS: 20, warmS: 60, festS: 2 }, o); // prettier-ignore
+        const R = O.umfangM / (2 * Math.PI),
+            N = Math.round(O.umfangM),
+            ds = O.umfangM / N,
+            dth = ds / R;
+        const b = { N: N, ds: ds, geschlossen: true, X: [], Z: [], PHI: [], KAPPA: [], BANK: [], VZIEL: [], stuecke: [] };
+        for (let i = 0; i < N; i++) {
+            const th = i * dth;
+            b.X.push(R * Math.cos(th));
+            b.Z.push(-R * Math.sin(th));
+            b.PHI.push(th + Math.PI / 2);
+            b.KAPPA.push(1 / R);
+            b.BANK.push(0);
+            b.VZIEL.push(O.tempo);
+        }
+        const winkel = (x, z) => {
+            const th = Math.atan2(-z, x);
+            return th < 0 ? th + 2 * Math.PI : th;
+        };
+        b.am = (x, z) => ({ i: Math.round(winkel(x, z) / dth) % N, q: R - Math.hypot(x, z), a: 0 });
+        const eben = () => 0;
+        const W = [];
+        for (let k = 0; k < O.n; k++) {
+            const th = (2 * Math.PI * k) / O.n,
+                z = fahrZustand(R * Math.cos(th), -R * Math.sin(th), th + Math.PI / 2);
+            fahrStand(z, G, eben, 0);
+            z.vlong = z.speed = Math.min(O.tempo, G.vmax);
+            W.push({ z: z, m: { i: -1 }, steht: 0, stand: false, drin: false });
+        }
+        const Z = { kollisionen: 0, stillstaende: 0, luecken: 0, lueckeMin: Infinity, lueckeMax: 0, wegM: 0, zeitS: 0 };
+        const schritte = Math.round(O.dauer / O.dt);
+        let s = 0;
+        const schritt1 = () => {
+            const t = s * O.dt,
+                mess = t >= O.warmS,
+                anlass = t % O.anlassAlleS >= O.anlassAlleS - O.anlassS;
+            const S = W.map((w) => winkel(w.z.x, w.z.z) * R);
+            for (let k = 0; k < O.n; k++) {
+                const w = W[k],
+                    L = W[(k + 1) % O.n],
+                    gap = (((S[(k + 1) % O.n] - S[k]) % O.umfangM) + O.umfangM) % O.umfangM - O.laenge,
+                    v = Math.max(0, w.z.vlong);
+                w.halt = k === 0 && anlass;
+                w.m.deckel = w.halt ? 0 : folgeTempo(gap, Math.max(0, L.z.vlong), O.b, O.s0, O.T);
+                if (!mess) continue;
+                if (gap < 0 && !w.drin) Z.kollisionen++;
+                w.drin = gap < 0;
+                w.steht = v < 0.1 && w.m.deckel >= 1 ? w.steht + O.dt : 0; // (wer vor einem Anlass steht, steht mit Grund)
+                if (w.steht >= O.festS && w.m.deckel >= 1 && !w.stand) Z.stillstaende++;
+                w.stand = w.steht >= O.festS && w.m.deckel >= 1;
+                if (v >= 0.8 * O.tempo && !w.halt && w.m.deckel < O.tempo && gap / v <= 5) {
+                    Z.luecken++;
+                    Z.lueckeMin = Math.min(Z.lueckeMin, gap / v);
+                    Z.lueckeMax = Math.max(Z.lueckeMax, gap / v);
+                }
+                Z.wegM += v * O.dt;
+            }
+            if (mess) Z.zeitS += O.dt;
+            for (const w of W) fahrSchritt(w.z, fahrerLinie(w.z, G, b, w.m), G, eben, O.dt);
+        };
+        const r2 = (x) => Math.round(x * 100) / 100;
+        const ergebnis = () => ({
+            kollisionen: Z.kollisionen,
+            stillstaende: Z.stillstaende,
+            zeitluecke_min_s: Z.luecken ? r2(Z.lueckeMin) : null,
+            zeitluecke_max_s: Z.luecken ? r2(Z.lueckeMax) : null,
+            zeitluecke_reisetempo_pct: Z.zeitS > 0 ? Math.round((1000 * Z.wegM) / (O.n * Z.zeitS * O.tempo)) / 10 : null,
+            proben: Z.luecken,
+            durchsatzProH: Math.round((3600 * Z.wegM) / Math.max(1e-9, Z.zeitS) / O.umfangM),
+        });
+        const lauf = {
+            fertig: false,
+            schritt(k) {
+                for (let j = 0; j < k && s < schritte; j++, s++) schritt1();
+                lauf.fertig = s >= schritte;
+                return lauf;
+            },
+            ergebnis: ergebnis,
+        };
+        return lauf;
     }
     // SCHAU 2 (rein additiv) — DER PLATZ (FAHR.platz): traegt die Ebene der vier Raeder den Wagen bei (x, z, yaw), und
     // faehrt er von dort an? Die Anfahrt ist die Laengskraft am Reibkreis (Antrieb min(aEngine · Gang, μ·g·cos θ)) gegen
@@ -11108,6 +11362,25 @@
     // W8 — die Gestalten je Rezept (B2c): JEDES Fahrzeug trägt GESTALTEN_JE_REZEPT Individuen (ein neues zählt mit).
     for (const _gid in PRESETS) PORTAL_RENDER_CONFIG.lod.budget.gestalten[_gid] = GESTALTEN_JE_REZEPT;
 
+    // DER SELBSTTEST DES RADS UND DER FOLGE (fahrzeug1 9.12., beim Laden, jeder Leser): auf verwundenem Grund (die Diagonale ±4 cm um die
+    // Ebene) federt jedes Rad mit seinem Weg (8 cm) auf seinen Boden — der Nerv schweigt; das starre Rad (der Mutant: Weg 0, die
+    // Räder der Garage bis 9.12.) steht 4 cm im Boden bzw. darüber — der Nerv feuert. Die sichere Folge hält im Gleichgewicht genau
+    // s0 + T · v (die Zeitlücke 1,5 s + s0 / v), mit T = 0 den Haltepunkt ohne Zeit. Die Haftgrenze des Hecks liegt für den Wagen
+    // b = L / 2, h = 0,2 L auf μ 1 bergab bei tan θ = 0,5 / 1,2 (22,6°) — über den 20 % der R13-H, unter dem Reibkreis aller vier (45°).
+    {
+        const vw = (x, z) => (x > 0 === z > 0 ? 0.04 : -0.04),
+            Gt = { auf: { vorn: 1.3, hinten: -1.3, quer: 0.8, hub: 0.08 } },
+            zt = { x: 0, y: 0, z: 0, yaw: 0, steig: 0, wank: 0 };
+        const still = radKontaktHaelt(radKontaktVier(Gt, vw, zt)),
+            starr = radKontaktHaelt(radKontaktVier(Gt, vw, zt, 0)),
+            vF = folgeTempo(2.5 + 1.5 * 8.3, 8.3, 3.5, 2.5, 1.5),
+            v0 = folgeTempo(10, 3, 3.5, 2.5, 0),
+            Gh = { L: 2.6, b: 1.3, cgH: 0.52, g: 9.81 },
+            tanH = haltGrenze(Gh, -Math.atan(0.5 / 1.2), 1) / (9.81 * Math.sin(Math.atan(0.5 / 1.2)));
+        if (still !== null || !starr || Math.abs(vF - 8.3) > 1e-9 || Math.abs(v0 - Math.sqrt(9 + 7 * 7.5)) > 1e-12 || Math.abs(tanH - 1) > 1e-9)
+            throw new Error("vehicle radKontakt/folgeTempo/haltGrenze: der Nerv des Rads — gefedert „" + still + "“ (Soll still), starr „" + starr + "“ (Soll feuert); Folge im Gleichgewicht " + vF + " m/s (Soll 8,3); Haltepunkt ohne Zeit " + v0 + "; Heck an der Grenze " + tanH + " (Soll 1)"); // prettier-ignore
+    }
+
     // ── Der Namensraum (Vertrag v1.1 §7): Manifest-Blöcke + Bau-Vokabular ──
     root.__vehicleCore = {
         VERSION: VERSION,
@@ -11197,6 +11470,16 @@
         fahrSchritt: fahrSchritt,
         fahrLeistung: fahrLeistung, // w11-fahrzeug (rein additiv)
         radImBoden: radImBoden, // fahrzeug-medium (rein additiv): das Rad im Boden — Einsinken, Roll-Widerstand, Rinne
+        // fahrzeug1 (D6 Haftung): das Rad am Boden je Rad, sein Nerv, die Haftgrenze des Hecks, die sichere Folge und ihre Stunde
+        radKontakt: radKontakt,
+        radKontaktVier: radKontaktVier,
+        radKontaktHaelt: radKontaktHaelt,
+        RAD_KONTAKT: RAD_KONTAKT,
+        haltGrenze: haltGrenze,
+        standGrenze: standGrenze,
+        folgeTempo: folgeTempo,
+        lenkerStunde: lenkerStunde,
+        lenkerLauf: lenkerLauf,
         radLast: radLast, // fahrzeug-gestalt: die Last je Rad (Boden und Reifen lesen dieselbe)
         reifenGestalt: reifenGestalt, // fahrzeug-gestalt: der Reifen unter seiner Last (dz = W / kz, rFrei)
         radBreite: radBreite,
