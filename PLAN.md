@@ -62,6 +62,23 @@ Gilt ab 8.12. 20:15 (Radeon, Meister). Die Werkstatt zeigt sie unter der Macher-
 - B11 · vegetation · Baum hängt halbtransparent im LOD-Übergang (Bild OMEN 20:23 rechts), das Dither-Crossfade endet nicht · Ort stamm/vegetation-baum.js · — · Gerät beide
 Nach B10, ohne Zeile, bis ein Platz frei wird: Kleidung folgt dem Leib nicht · Schatten · Sonne der pose2 47° statt ≤ 20° · Dachneigung als gehaltener Wert · Schulterkappe · Kitz · Rost-Gesetz (hält patina7) · Sprache · freie Kamera · Gänge der Fahrzeuge.
 
+## STAND · 9.12. 16:35 (Radeon, Meister) — zehn Plätze; drei heilen Rot zuerst (schwarzer Himmel an :4496, OMEN-Ankunft, die springende Blende), einer schließt die Referenz-Lücke im Lauf (A18)
+- **Radeon Plätze** (Name · Baum · Zeile der SCHLANGE; nach der Rente startet derselbe Platz frisch, Prompt `git show origin/koordination:PLATZ-KREIS.md`; VOR jeder Vergabe die Zeile an der Linie prüfen: `git log origin/welt --grep 'SCHLANGE <Zeile> zu'` — der Plan-Text zeigt geschlossene Zeilen weiter wie offen):
+  - platz1 · AnazhRealm-platz1 · A17 ROT ZUERST: die OMEN-Welt kommt nach ihrer Ladung nicht an (stoff-karte _impostorBakeQueue; dazu FUND 5234ab8639 _wegeRaeumen 21,6 ms in einem Bild)
+  - platz2 · AnazhRealm-platz2 · B5a Griff aus der Ruhe — Stufe (p95 166 → 95 ms, erstes Bild 25 → 83 %), der Abschluss steht aus
+  - platz3 · AnazhRealm-platz3 · A12 Schnee weicht unter Dach und Haus — gelandet 6 von 7; offen: die Decke ist flaches Weiß mit Moiré-Ringen, nie neben ein Foto gelegt (nächster Lauf mit referenz/anker/schneegrenze · jahreszeit nach A18)
+  - platz4 · AnazhRealm-groesse · A16 Körper-Tausch backt nicht alle Bewohner; trägt dazu das Ausweichen mit Vorhalt (siedlung-bewohner, Wort von platz8 mit Fruin und Karamouzas 2014)
+  - platz5 · AnazhRealm-teile · B7 Fahrzeug am Boden (A5a gestuft mit 4044c55146, ruht)
+  - platz6 · AnazhRealm-giesserei2 · B10a Teilen kommt an — Stufe 8eaf640e3c (Teile A ≠ B 8 → 0), der Abschluss steht aus; danach der echte Baumodus B9 an derselben Datei
+  - platz7 · AnazhRealm-buendel · B6a ROT ZUERST: die Blende springt in der Dämmerung (Nerv belichtungStetig)
+  - platz8 · AnazhRealm-brand · A18 die Referenz wird im Lauf konsumiert, die Basis des Nutzwerts 7 → 9; davor sein Rot siedlung-menge 2,6 ms je Bild (Nerv an der Kamera, 207f96efab; B2 buchte mensch.menge.dichte S3)
+  - karte4 · AnazhRealm-giesserei1 · ROT ZUERST: schwarzer Himmel an :4496 seit ≈ 16:20 (Verdacht f4f4d460c9, das Gedächtnis der Lichtmesser-Punkte ohne Uhr im Schlüssel; jeder Tausch dort fällt als „Bild schwarz“), danach B3b bild-kosten 8,8 ms
+  - ankunft2 · AnazhRealm-falte · B1b erstes Bild nach dem Sprung ≤ 3 s (Stufe bf1b697fa3)
+- **Radeon ruht:** B9 Giebel-Faden nach drei Läufen (f1bd99ab60; Reste: giebelTon als Funktion von Saat und Seite, der Welt-March trägt einen Ton je Teil, FUND eb5e28fc3a) — der echte Baumodus B9 kommt nach B10a an dieselbe Datei · A13 und A15 Rest am Apparat.
+- **Radeon Erwachen:** jede Sitzung zieht beim Start `werkbank.cjs brief koordinator` (SessionStart), die Wand `.claude/hooks/kein-umweg.cjs` verweigert vor dem Ruf Mess-Reihe, Warte-Schleife, Neu-Laden einer lebenden Welt, kopflosen Browser, git stash; der Stoß: `WERKBANK_AUTOR=koordinator node scripts/werkbank.cjs wort --warte` im Hintergrund, nach jedem Ende derselbe Ruf.
+- **Radeon offen ohne Halter:** die Wache meldet RENTE, während ein Macher auf seine eigene Landung wartet (platz8 und platz6 um 16:3x; seit 4044c55146 nimmt die Tür dann seine Dateien — in A18 Punkt 5) · eine ruhende Zeile bekommt ihre zerlegte Folgezeile nur von Hand (B5 → B5a, B3a → B3b) · `brief` zieht einem frischen Platz die nächste freie Zeile, auch wenn der Koordinator eine andere nannte (platz8 zog A5a statt A18) · der Fisch im Studio liest mit dem alten Zeugen (leben.tiere.bewegung#7) · FUND a73f56585d (dirigent-regler: die Scheiben-Probe liest einen Tausch-Rückzug falsch) · das Bankett-Setzen springt 0,08 m (siedlung-menge zugVon, Rest von B2) · das Pferd liest menge:gaengerAbstand noch nicht (kreatur-fauna, Wort an platz7).
+- **Karte 2:** 212 von 1 718 (mensch.menge.dichte S3, platz8 207f96efab).
+
 ## STAND · 9.12. 15:40 (Radeon, Meister) — zehn Plätze, acht an der Welt und zwei am Apparat; der Stoß `wort --warte` ist der eine Hörkanal (A15, 721fca57), das Hilfs-Ohr ist gefallen
 - **Radeon Plätze** (Name · Baum · Zeile der SCHLANGE; nach der Rente startet derselbe Platz frisch, Prompt `git show origin/koordination:PLATZ-KREIS.md`):
   - platz1 · AnazhRealm-platz1 · B11 Baum im LOD-Übergang, davor sein Rot 66d7bb558b (vegetation-baum 31 ms)
