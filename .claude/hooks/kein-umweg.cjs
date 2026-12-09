@@ -7,17 +7,24 @@
 //   · Neu-Laden und Stop der Welt sind erlaubt, wenn die Tür NICHT antwortet (eine tote Welt heilen), sonst verweigert
 //   · `--selbsttest`, `--auswerten`, `--hilfe` und die Bühne (`lauf --buehne`) sind keine Mess-Reihe
 // Sie fällt nie zu: wirft sie selbst, geht der Ruf durch und sie sagt es laut (eine Wand, die zwölf Macher sperrt, wäre der Bruch).
+// Sie läuft OHNE Shell (.claude/settings.json, Exec-Form `command: node` + `args`; platz1 9.12., A21): über die Git-Bash kostete sie je
+// Ruf 5 469–8 387 ms statt 344–546 ms — vor JEDEM Bash- und PowerShell-Ruf jedes Agenten.
 // Selbsttest: node .claude/hooks/kein-umweg.cjs --selbsttest
 "use strict";
 const cp = require("child_process");
-const fs = require("fs");
 
-// der Ruf ohne seine Worte (rein): Heredoc-Rümpfe und Zeichenketten fallen, übrig bleibt, was die Schale wirklich ausführt
+// der Ruf ohne seine Worte (rein): Heredoc-Rümpfe, Here-Strings der PowerShell und Zeichenketten fallen, übrig bleibt, was die Schale
+// wirklich ausführt. DIESELBE WAND IN BEIDEN SCHALEN (platz1 9.12., Schlange A21: Macher rufen node und git über das PowerShell-Werkzeug):
+// ein Here-String (`@'…'@`, `@"…"@`, das Ende am Zeilenanfang) ist ein Wort wie ein Heredoc — ein Apostroph darin riss bis hier die
+// Zeichenkette auf und machte den Rest zum Ruf; eine Zeichenkette, die NUR eine Adresse ist (`'http://127.0.0.1:4496/reload'`), ist ein
+// Argument, kein Wort — sie bleibt, sonst ginge `Invoke-WebRequest '…/reload'` (und `curl "…/reload"`) unerkannt durch
 function nackt(cmd) {
+    const adresse = (m, inhalt) => (/^https?:\/\/\S+$/.test(inhalt) ? ` ${inhalt} ` : " ");
     return String(cmd || "")
         .replace(/<<-?\s*(['"]?)(\w+)\1[\s\S]*?\n\s*\2\b/g, " ")
-        .replace(/'[^']*'/g, " ")
-        .replace(/"(?:[^"\\]|\\.)*"/g, " ");
+        .replace(/@(['"])\r?\n[\s\S]*?\r?\n\1@/g, " ")
+        .replace(/'([^']*)'/g, adresse)
+        .replace(/"((?:[^"\\]|\\.)*)"/g, adresse);
 }
 
 const HARMLOS = /--(selbsttest|selftest|auswerten|hilfe|help)\b/;
@@ -29,8 +36,8 @@ const REGELN = [
     ["mess-lauf", (n) => new RegExp(WERKBANK + "lauf\\b").test(n) && !HARMLOS.test(n) && !/--buehne\b/.test(n), "Mess-Lauf. Erlaubt ist nur die Bühne (`lauf --buehne …`) für ein Bild."], // prettier-ignore
     ["mess-folge", (n) => /omen-messfolge\.cjs/.test(n) && !HARMLOS.test(n), "Mess-Folge je Boot. Kein Macher und kein Koordinator fährt eine Mess-Reihe."],
     ["proben-reihe", (n) => /--(proben|runden)\s+\d+|\bABAB\b/.test(n), "Proben-Reihe (ABAB, --proben, --runden). Vorher ↔ nachher nennt der Tausch in seiner Antwort."],
-    ["welt-laden", (n) => new RegExp(WERKBANK + "(reload|stop)\\b").test(n) || /curl\b[^|;&]*\/(reload|stop)\b/.test(n) || /location\.reload/.test(n), "Neu-Laden oder Stop einer LEBENDEN Welt von Hand hält jeden Macher an diesem Gerät minutenlang an. Weg: `werkbank.cjs tausch <dateien>`; nennt der Tausch „kalt“, ist das ein Fund an das Buch (FUND-Zeile), keine Handlung. Eine tote Welt (die Tür antwortet nicht) darfst du heilen: dann geht derselbe Ruf durch.", "welt"], // prettier-ignore
-    ["warte-schleife", (n) => /\b(while|until|for)\b[\s\S]*\bdo\b[\s\S]*\bsleep\b/.test(n) || /\b(while|do)\b[\s\S]*\{[\s\S]*\bStart-Sleep\b/i.test(n), "Warte-Schleife. Der Stoß ist ein Push (`werkbank.cjs wort --warte`); auf einen eigenen Befehl wartest du mit EINEM Ruf und Timeout oder im Hintergrund (run_in_background), nie mit Abfragen im Takt."], // prettier-ignore
+    ["welt-laden", (n) => new RegExp(WERKBANK + "(reload|stop)\\b").test(n) || /\b(curl|wget|Invoke-WebRequest|Invoke-RestMethod|iwr|irm)\b[^|;&]*\/(reload|stop)\b/i.test(n) || /location\.reload/.test(n), "Neu-Laden oder Stop einer LEBENDEN Welt von Hand hält jeden Macher an diesem Gerät minutenlang an. Weg: `werkbank.cjs tausch <dateien>`; nennt der Tausch „kalt“, ist das ein Fund an das Buch (FUND-Zeile), keine Handlung. Eine tote Welt (die Tür antwortet nicht) darfst du heilen: dann geht derselbe Ruf durch.", "welt"], // prettier-ignore
+    ["warte-schleife", (n) => /\b(while|until|for)\b[\s\S]*\bdo\b[\s\S]*\bsleep\b/.test(n) || /(\b(while|do|for|foreach|ForEach-Object)\b|\|\s*%)[\s\S]*\{[\s\S]*(\bStart-Sleep\b|\bsleep\b|Thread\]::Sleep\b)/i.test(n), "Warte-Schleife. Der Stoß ist ein Push (`werkbank.cjs wort --warte`); auf einen eigenen Befehl wartest du mit EINEM Ruf und Timeout oder im Hintergrund (run_in_background), nie mit Abfragen im Takt."], // prettier-ignore
     ["kopflos", (n) => /--headless\b/.test(n), "Kopfloser Browser neben der Werkbank. Ein Studio ist ein Fenster der Hauptwerkbank (`werkbank.cjs studio …`), headless beweist Mechanik, nie das Bild."],
     ["git-stash", (n) => /\bgit\b[^|;&]*\bstash\b(?!\s+(list|show)\b)/.test(n), "git stash. Die Stapel dieses Geräts tragen fremde Arbeit; dein Baum gehört dir allein, lege einen Zweig oder einen WIP-Kopf an."],
 ];
@@ -96,6 +103,23 @@ function selbsttest() {
         ["cat <<'EOF' > x.sh\nwhile :; do sleep 5; done\nEOF\nbash -n x.sh", ja, null],
         ["node scripts/werkbank.cjs stop --port 4496", ja, "welt-laden"],
         ["git log --oneline -5 && node scripts/werkbank.cjs schirm --port 4496 --datei x.png", ja, null],
+        // DIESELBEN FÄLLE IN DER POWERSHELL (platz1 9.12., A21: der Macher ruft node und git über das PowerShell-Werkzeug) — bis hier
+        // gingen die ersten sieben durch die Wand, der Here-String fiel falsch
+        ["$env:WERKBANK_AUTOR='platz1'; while ($true) { node scripts/werkbank.cjs akt; sleep 30 }", ja, "warte-schleife"],
+        ["foreach ($i in 1..60) { curl.exe -s -m 20 http://127.0.0.1:4496/akt; Start-Sleep -Seconds 10 }", ja, "warte-schleife"],
+        ["for ($i = 0; $i -lt 60; $i++) { git status; Start-Sleep 5 }", ja, "warte-schleife"],
+        ["1..60 | ForEach-Object { node x.js; Start-Sleep -Milliseconds 500 }", ja, "warte-schleife"],
+        ["1..9 | % { [System.Threading.Thread]::Sleep(500) }", ja, "warte-schleife"],
+        ["Invoke-WebRequest -UseBasicParsing 'http://127.0.0.1:4496/reload'", ja, "welt-laden"],
+        ['irm "http://localhost:4496/stop"', ja, "welt-laden"],
+        ["do { git status; Start-Sleep -Milliseconds 500 } until (-not (Test-Path x.lock))", ja, "warte-schleife"],
+        ["$env:WERKBANK_AUTOR='meister'; node scripts/werkbank.cjs reload --port 4496", ja, "welt-laden"],
+        ["git -C C:\\Users\\micha\\AnazhRealm-platz3 stash push -m x", ja, "git-stash"],
+        ["git commit -m @'\nit's the cut: node scripts/werkbank.cjs reload --port 4496\nwhile ($true) { Start-Sleep 5 }\n'@", ja, null],
+        ["$env:WERKBANK_AUTOR='platz1'; node scripts/werkbank.cjs wort --an platz2 'kein reload, keine while-Schleife mit Start-Sleep'", ja, null],
+        ["Get-ChildItem scripts | ForEach-Object { node --check $_.FullName }", ja, null],
+        ["Invoke-WebRequest -UseBasicParsing http://127.0.0.1:4496/akt", ja, null],
+        ["[Console]::OutputEncoding=[Text.Encoding]::UTF8; Set-Location C:\\x; $env:WERKBANK_AUTOR='platz1'; node scripts/werkbank.cjs tausch stamm/x.js --aus .", ja, null],
     ];
     const rot = [];
     for (const [cmd, lebt, soll] of F) {
@@ -119,16 +143,29 @@ function selbsttest() {
 
 if (process.argv.includes("--selbsttest")) selbsttest();
 else {
-    try {
-        const ein = JSON.parse(fs.readFileSync(0, "utf8") || "{}");
-        const cmd = String((ein.tool_input && ein.tool_input.command) || "");
-        const u = cmd ? urteil(cmd, weltLebt) : null;
-        if (u)
-            process.stdout.write(
-                JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: `KEIN UMWEG (${u.regel}): ${u.grund}` } }),
-            );
-    } catch (e) {
-        process.stderr.write("kein-umweg: die Wand warf (" + (e && e.message) + ") — der Ruf geht durch, die Wand ist zu heilen\n");
-    }
-    process.exit(0);
+    // DIE WAND ENDET IMMER (platz1 9.12., A21): sie las stdin synchron — starb ihre Bash an der Frist des Hakens, blieb die Eingabe
+    // offen und der Knoten wartete für immer (an der Radeon 18:17 zwei Waisen seit 14:21 und 16:16, je ein node mit seinem Speicher).
+    // Jetzt liest sie stdin im Strom und endet spätestens an ihrer eigenen Frist; ein Byte-Order-Mark vorn (PowerShell 5.1) fällt
+    const frist = setTimeout(() => {
+        process.stderr.write("kein-umweg: keine Eingabe binnen 8 s — der Ruf geht durch\n");
+        process.exit(0);
+    }, 8000);
+    const teile = [];
+    process.stdin.on("data", (d) => teile.push(d));
+    process.stdin.on("error", () => process.exit(0));
+    process.stdin.on("end", () => {
+        clearTimeout(frist);
+        try {
+            const ein = JSON.parse(Buffer.concat(teile).toString("utf8").replace(/^﻿/, "") || "{}");
+            const cmd = String((ein.tool_input && ein.tool_input.command) || "");
+            const u = cmd ? urteil(cmd, weltLebt) : null;
+            if (u)
+                process.stdout.write(
+                    JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: `KEIN UMWEG (${u.regel}): ${u.grund}` } }),
+                );
+        } catch (e) {
+            process.stderr.write("kein-umweg: die Wand warf (" + (e && e.message) + ") — der Ruf geht durch, die Wand ist zu heilen\n");
+        }
+        process.exit(0);
+    });
 }

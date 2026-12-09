@@ -24,7 +24,7 @@ Morphkasten“), es sperrt nie; nachreichen: `schritt <B> --blatt "…"` ohne Ze
    (Leiter + Nr.) — die Karte 2 ist der EINZIGE Scope. Nichts hinzufügen.
 2. Die eigene Quelle: Kern, Studio, Gesetz an Datei und Zeile (G2) — und die Quellen-Zeilen, die frühere Arbeiter dort hinterließen.
 3. OFFEN AM ORT lesen — was frühere Abgaben und das FUND-REGISTER in deinen Dateien liegen ließen (Block im Brief, oder selbst:
-   `git show origin/koordination:bericht/2111-werkzeug/offen-ernte.cjs | node - --ort <pfad,pfad>`). Liegt dort
+   `$OutputEncoding=[Text.UTF8Encoding]::new($false); git show origin/koordination:bericht/2111-werkzeug/offen-ernte.cjs | node - --ort <pfad,pfad>`). Liegt dort
    deine Klasse, fällt sie in deiner Welle (G3).
 4. Die Profis: wie löst Weltklasse es? Mindestens EINE äußere Quelle mit ZAHL, per WebSearch/WebFetch — Fachliteratur und
    Messdaten (Biomechanik, Botanik, Agrar, Verkehrsgeschichte, Werkstoffe, Optik), Vorträge und Papiere der Profis (GDC, SIGGRAPH,
@@ -170,6 +170,11 @@ D MESSEN: Zahl oder Absenz-Gate · E BERICHT: genau 3 Sätze. Zwischen A und C: 
       MASS mit Δ, jeder Fehler rot. Mehrere große Schnitte in EINER Reihe; gelandet wird EIN Kopf am Ende.
       `… studio` ohne Namen nennt alle Slaves des Geräts, `… studio <name> ende` schließt dein Fenster. Das Studio prüft das Werk
       (Gestalt, Maß, Gesetz), die Welt prüft das Bild: sie betrittst du erst zum Einfädeln, an EINEM Ort.
+    - Jeden Ruf von node und git machst du mit dem PowerShell-Werkzeug, nie über die Git-Bash (9.12., Radeon: derselbe Griff
+      13,8 s aus der Bash, 1,4 s aus PowerShell — jede Bash startet 2–4 s, jedes Kind darin ≈ 2,5 s), in dieser Form:
+      `[Console]::OutputEncoding=[Text.Encoding]::UTF8; Set-Location <baum>; $env:WERKBANK_AUTOR='<name>'; node scripts/werkbank.cjs …`
+      — kein `&&` (nimm `;`), kein `NAME=wert befehl`, Text in einfachen Anführungen. Die Bash nur, wo es nicht anders geht, und ohne
+      Pipes; das Journal deines Laufs zählt jeden Bash-Ruf mit seiner Zeit.
     - Du baust in node mit kurzen Rufen im EIGENEN Baum: höchstens zwei eigene node-Prozesse zugleich, kein Hintergrund-Lauf, kein
       Beobachter, keine Warte-Schleife, kein headless-Lauf, keine Mess-Reihe. Kein Lauf mit Minuten-Deckel: ein Prüf-Schritt, der
       Minuten braucht, ist selbst der Fund — lies, woran seine Kosten hängen.
@@ -181,7 +186,7 @@ D MESSEN: Zahl oder Absenz-Gate · E BERICHT: genau 3 Sätze. Zwischen A und C: 
     - Die Tür nennt den Speicher je Autor (`/akt` → `speicher`); steht dein Name mit großem Plus, gib frei, was dein Ruf hält.
     - Vor dem Schub nur Prettier, `npm run -s stamm:lint`, `node scripts/diag-atlas.cjs --check`. Nie `git stash` (er gilt für alle
       Bäume), nur eigene PIDs beenden. Fremde Dateien schneidest du nicht: eine Zeile mit Datei:Zeile an deinen Koordinator.
-    - Landen nur mit `WERKBANK_AUTOR=<name> node scripts/werkbank.cjs lande -m "<Klasse · Zahl vorher → nachher>"` (er prüft Zahl,
+    - Landen nur mit `$env:WERKBANK_AUTOR='<name>'; node scripts/werkbank.cjs lande -m "<Klasse · Zahl vorher → nachher>"` (er prüft Zahl,
       Siegel-Wort, `[ci voll]`/`[gpu-probe]`; bei „cannot lock ref“ noch einmal), Fußzeile `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`;
       nichts nach `punkte-maschine`. Der Ablage-Ordner ist ALLEN Machern gemein: jede eigene Datei dort trägt deinen Namen
       (`<name>-msg.txt`), nie `lande -F` aus einem fremden Namen (7.12.: diaet3 überschrieb werk25s `msg.txt`). Blatt- und Bild-Ordner nennt dein Brief: jedes Bild dort siehst du selbst an und nennst, was daran

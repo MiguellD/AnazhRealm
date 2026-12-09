@@ -8915,7 +8915,7 @@ async function abdruckBefehl() {
             await AB.abdruckSelbsttest(),
             "dieselbe Welt mit anderen Erzeugungs-ids und anderer Folge ist 0 anders, ebenso ein Einschwingen, das 800 Takte länger baut, und ein Bau, der später ankommt; die Erzeugungs-ID im Schlüssel, die Wanduhr im Pool, der Zeit-Takt im Einschwingen und das Leben neben dem Bau fallen ROT beim Namen ihres Dings"
         );
-    const kopf = () => require("child_process").execSync("git rev-parse HEAD", { cwd: root }).toString().trim();
+    const kopf = () => require("child_process").execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, windowsHide: true }).toString().trim();
     const lauf = { orte: String(opt("--orte", "genesis,wiese,dorf")).split(","), takte: Number(opt("--takte", 240)) };
     const eigen = async (n) => {
         console.log(`ABDRUCK ${n} · kopf ${kopf()}`);
@@ -12352,12 +12352,13 @@ function folgeKonflikt(git, basis, ziel) {
             // `merge.<name>.driver`), läuft DIESER über die drei Fassungen; sonst der Dreiweg der Zeilen
             const attr = (git(["check-attr", "merge", "--", pfad]).stdout.trim().split(": ").pop() || "").trim();
             const treiber = /^(|unspecified|set|unset|text|binary|union)$/.test(attr) ? "" : git(["config", "--get", `merge.${attr}.driver`]).stdout.trim(); // prettier-ignore
-            const m = treiber
-                ? require("child_process").spawnSync(
-                      treiber.replace(/%([OABPL])/g, (_, c) => ({ O: `"${f[0]}"`, A: `"${f[1]}"`, B: `"${f[2]}"`, P: `"${pfad}"`, L: "7" })[c]), // prettier-ignore
-                      { shell: true, cwd: git(["rev-parse", "--show-toplevel"]).stdout.trim(), encoding: "utf8" }
-                  )
-                : git(["merge-file", "-p", "--quiet", f[1], f[0], f[2]]);
+            // (platz1 9.12., A21) der Treiber läuft als Prozess, nie über eine Shell: seine Worte getrennt, die Platzhalter je Wort ersetzt
+            const tv = befehlArgv(treiber, (w) => w.replace(/%([OABPL])/g, (_, c) => ({ O: f[0], A: f[1], B: f[2], P: pfad, L: "7" })[c]));
+            const m = !treiber
+                ? git(["merge-file", "-p", "--quiet", f[1], f[0], f[2]])
+                : tv
+                  ? require("child_process").spawnSync(tv[0], tv[1], { cwd: git(["rev-parse", "--show-toplevel"]).stdout.trim(), encoding: "utf8", windowsHide: true }) // prettier-ignore
+                  : { status: 1, stderr: `der Treiber „${treiber}“ trägt Zeichen einer Shell — als Prozess nicht zu starten` };
             if (m.status !== 0) an.push(pfad);
         }
         return an.length ? { an } : null;
@@ -16962,6 +16963,19 @@ function reflexPlan(dateien, skripte, reflexe, zeiten, kurzMs = REFLEX.kurzMs) {
 // DER LAUF DES REFLEXES: REFLEX.faeden Glieder zugleich, das kürzeste zuerst; an der Frist bricht er die Übrigen ab (nur eigene
 // PIDs) und nennt sie beim Namen — ihre Zeit lernt er als lang, das nächste Mal feuert sie der Nerv. `bericht` spricht zum Autor,
 // SOBALD das Urteil steht oder die Frist fällt — nie erst nach dem Tausch (der Akt wartet an der Tür und schwingt ein: 42 s am 4.12.)
+// DER PROZESS DIREKT, NIE ÜBER EINE SHELL (platz1 9.12., Schlange A21; Radeon: ein Griff aus der Git-Bash 13,8 s, nativ 1,4 s): ein Befehl
+// aus Worten (`node …`, `eslint …`, `prettier …`, ein Merge-Treiber) wird [Programm, Argumente] — node ist process.execPath, eslint und
+// prettier ihr JS-Einstieg unter node_modules (unter Windows sind ihre Shims .cmd und starten nur mit einer Shell); `wort` ersetzt je
+// Wort (Platzhalter des Treibers). Rein bis auf die Frage, ob der Einstieg liegt → [prog, args] | null (Zeichen einer Shell, fremdes Programm)
+const BEFEHL_JS = Object.freeze({ eslint: "node_modules/eslint/bin/eslint.js", prettier: "node_modules/prettier/bin/prettier.cjs" });
+function befehlArgv(cmd, wort = (w) => w, wurzel = root) {
+    const t = String(cmd || "").trim();
+    if (!t || /[&|<>;^`$()"'\r\n]/.test(t)) return null;
+    const [p, ...rest] = t.split(/\s+/);
+    if (p !== "node" && !BEFEHL_JS[p]) return null;
+    if (BEFEHL_JS[p] && !fs.existsSync(path.join(wurzel, BEFEHL_JS[p]))) return null;
+    return [process.execPath, [...(BEFEHL_JS[p] ? [path.join(wurzel, BEFEHL_JS[p])] : []), ...rest.map(wort)]];
+}
 function reflexStart(dateien, { fristMs = REFLEX.fristMs } = {}) {
     const cp = require("child_process");
     const t0 = Date.now();
@@ -16979,7 +16993,8 @@ function reflexStart(dateien, { fristMs = REFLEX.fristMs } = {}) {
             const cmd = reihe.shift();
             await new Promise((ok) => {
                 const t = Date.now();
-                const p = require("./lib/baum-ende.cjs").stempel(cp.spawn(cmd, { cwd: root, env, shell: true, windowsHide: true }), t);
+                const a = befehlArgv(cmd); // (A21) node, eslint, prettier direkt — eine Kette mit Shell-Zeichen bleibt bei der Shell des Systems
+                const p = require("./lib/baum-ende.cjs").stempel(a ? cp.spawn(a[0], a[1], { cwd: root, env, windowsHide: true }) : cp.spawn(cmd, { cwd: root, env, shell: true, windowsHide: true }), t); // prettier-ignore
                 laeuft.set(cmd, p);
                 const teile = [];
                 p.stdout.on("data", (d) => teile.push(d));
@@ -23963,6 +23978,12 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         soll(p.kurz, ["eslint stamm/b.js", "prettier --check stamm/b.js", "node scripts/x.cjs", "node scripts/frei.cjs"], "das Buch des Stamms feuert sein Feld, das Glied ohne Feld, Lint und Format des Buchs allein");
         soll(p.lang, ["node scripts/lang.cjs"], "das lange Glied steht bei den langen");
         soll(reflexPlan(["b.json"], sk, rx, {}, 12000).kurz, ["node scripts/frei.cjs"], "ein Blatt ohne Feld: nur das Glied, das git fragt");
+        // (platz1 9.12., A21) die Glieder starten als Prozess, nie über eine Shell; eine Kette mit Shell-Zeichen bleibt bei ihr
+        const ba = (c, w) => { const a = befehlArgv(c, w); return a && [a[0] === process.execPath ? "node" : a[0], ...a[1].map((x) => path.relative(root, x).replace(/\\/g, "/") || x)]; }; // prettier-ignore
+        soll(ba("node scripts/x.cjs --selftest"), ["node", "scripts/x.cjs", "--selftest"], "node startet direkt");
+        soll(ba("eslint stamm/b.js"), ["node", "node_modules/eslint/bin/eslint.js", "stamm/b.js"], "eslint über seinen JS-Einstieg, nie den .cmd-Shim");
+        soll([ba("node --check a.js && node b.js"), ba("git status"), ba("node x.js | head")], [null, null, null], "Shell-Zeichen und fremde Programme bleiben bei der Shell"); // prettier-ignore
+        soll(ba("node scripts/bump-version.cjs %O %A", (w) => w.replace("%O", "a b").replace("%A", "c")), ["node", "scripts/bump-version.cjs", "a b", "c"], "der Treiber ersetzt je Wort, ein Pfad mit Leerzeichen bleibt EIN Argument"); // prettier-ignore
         // eslint nur über die Bücher der Liste des Lint-Glieds: ein Node-Buch (scripts/) und ein Kern außerhalb der Liste nie (OMEN A 4.12.)
         soll(reflexPlan(["stamm/b.js", "scripts/lib/c.cjs", "stadt-core.js", "a.js"], sk, rx, {}, 12000).kurz[0], "eslint stamm/b.js a.js", "eslint nur über die Liste des Lint-Glieds"); // prettier-ignore
         soll(sprossenWechsel([["a S1", ""], ["b S2", ""]], [["a S1", "x"], ["b S2", ""], ["c S1", ""]]), ["SPROSSE a S1: GRÜN → ROT (x)", "SPROSSE c S1: ohne Zeile → GRÜN"], "die gekippten Sprossen"); // prettier-ignore
