@@ -21649,15 +21649,15 @@ function werkStandSelbsttest(mutante = null) {
     P._p2pMsgWerkStand.call(w, stand(300, [], ["recherche1"]));
     P._p2pMsgWerkStand.call(w, stand(400, ["praesenz2"]));
     if (bruch.length !== still) f.push(`(c) der Nerv feuerte beim Ende der Macher oder einem vollen Stand: ${bruch.slice(still).join(" | ")}`); // prettier-ignore
-    // (e) platz7, A20a: die Schlange reist ganz durchs Sieb — Teilzeile, ruhende Zeile, C-Zeile der Karte, offen, ruhen, Plätze; der Nerv des
-    // Siebs schweigt; Mutante `sieb` (die alte Kennung [ABC]\d{1,2}) → A20a und C417 fallen, der Nerv feuert, (e) ROT
+    // (e) platz7, A20a: die Schlange reist ganz durchs Sieb — Familie (A20a/A20) mit Läufen und Soll heute, C-Zeile der Karte, offen, zu,
+    // Plätze; der Nerv des Siebs schweigt; Mutante `sieb` (die alte Kennung [ABC]\d{1,2}) → A20a und C417 fallen, der Nerv feuert, (e) ROT
     const vorE = bruch.length;
-    const sch = { A: [{ id: "A20a", titel: "werkbank" }, { id: "A5", ruht: true }], B: [{ id: "B3b", halter: "karte4" }], C: [{ id: "C417", sprosse: "planet.geologie.platten S3" }], vor: "A20a", zahl: { offen: 12, ruhen: 10, zu: 26, plaetze: 5, hier: 2 }, plaetze: [{ macher: "platz7", zeilen: ["A20a"] }, { macher: "karte4", zeilen: ["B3b"] }] }; // prettier-ignore
+    const sch = { A: [{ id: "A20a", titel: "werkbank", familie: ["A20a", "A20"], laeufe: 2, soll: "T1 4 → 4 (Soll ≥ 5)" }, { id: "A5" }], B: [{ id: "B3b", halter: "karte4" }], C: [{ id: "C417", sprosse: "planet.geologie.platten S3" }], vor: "A20a", zahl: { offen: 12, zu: 26, plaetze: 5, hier: 2 }, plaetze: [{ macher: "platz7", zeilen: ["A20a"] }, { macher: "karte4", zeilen: ["B3b"] }] }; // prettier-ignore
     P._p2pMsgWerkStand.call(w, { ...stand(500, ["platz7"]), schlange: sch });
     const GS = (w.state.werkstatt.buch.geraete["LAPTOP-4BN3RL0L"] || {}).schlange || {};
-    const ids = [...(GS.A || []), ...(GS.B || []), ...(GS.C || [])].map((x) => x.id + (x.ruht ? "~" : "")).join(",");
+    const ids = [...(GS.A || []), ...(GS.B || []), ...(GS.C || [])].map((x) => x.id + (x.familie ? `(${x.familie.join("/")}·${x.laeufe}·${x.soll})` : "")).join(","); // prettier-ignore
     const zs = JSON.stringify(GS.zahl || null);
-    if (ids !== "A20a,A5~,B3b,C417" || zs !== JSON.stringify(sch.zahl) || (GS.plaetze || []).length !== 2) f.push(`(e) das Sieb der Schlange ließ ${ids || "nichts"} · Zahl ${zs} · Plätze ${(GS.plaetze || []).length} durch (Soll A20a,A5~,B3b,C417 · ${JSON.stringify(sch.zahl)} · 2)`); // prettier-ignore
+    if (ids !== "A20a(A20a/A20·2·T1 4 → 4 (Soll ≥ 5)),A5,B3b,C417" || zs !== JSON.stringify(sch.zahl) || (GS.plaetze || []).length !== 2) f.push(`(e) das Sieb der Schlange ließ ${ids || "nichts"} · Zahl ${zs} · Plätze ${(GS.plaetze || []).length} durch (Soll A20a(A20a/A20·2·…),A5,B3b,C417 · ${JSON.stringify(sch.zahl)} · 2)`); // prettier-ignore
     if (mutante === "sieb" ? bruch.length === vorE : bruch.length !== vorE) f.push(`(e) der Nerv des Siebs sagte ${bruch.length - vorE}× (Soll ${mutante === "sieb" ? "≥ 1" : "0"}): ${bruch.slice(vorE).join(" | ")}`); // prettier-ignore
     return f;
 }
@@ -21808,9 +21808,9 @@ async function eErbeNein(autor, tuer) {
     const Q = BR.schlangeHier(root, { ohneGrok: true });
     const s = ((await werkbankRuf(tuer, "/akt").catch(() => ({}))) || {}).schritte?.[autor];
     const pfad = S.pfadAus((s && s.blaetter) || {});
-    // (platz7, A20a (1)) die Ruhe fragt das E nie: sie urteilt der Zug (scripts/lib/brief.cjs `ruhtUrteil` in `zugWahl`) EINMAL — wer die
-    // Zeile im Brief bekam, passiert mit ihr jedes Tor (9.12. 20:51: platz6 bekam A22 beim Namen, das E verweigerte sie eine Stunde später)
-    for (const x of [...Q.A, ...Q.B, ...(Q.jenseits || [])].filter((y) => ids.includes(y.id))) {
+    // (platz7, A20a) keine Zeile ruht: der Zähler der Läufe nennt ihr Soll heute und sperrt nie (scripts/lib/brief.cjs `laeufeVon`) — wer
+    // die Zeile im Brief bekam, passiert mit ihr jedes Tor; die Familie (`familie`) trägt jede ihrer Kennungen
+    for (const x of [...Q.A, ...Q.B, ...(Q.jenseits || [])].filter((y) => (y.familie || [y.id]).some((id) => ids.includes(id)))) {
         const v = S.pfadVerworfen(pfad, (x.erbe || []).filter((l) => l.urteil === "VERWORFEN").map((l) => l.zeile));
         if (v) return `schritt E ROT — dein Pfad „${pfad}“ ist im Erbe der Zeile ${x.id} verworfen („${v.slice(0, 300)}“): wähle im Morphkasten einen Entwurf, der sich an der Wurzel unterscheidet (\`schritt P --blatt "…"\`)`; // prettier-ignore
     }
@@ -22704,7 +22704,7 @@ function werkSchlange(jetzt = Date.now(), schritte = null) {
             einFehler = String((e && e.message) || e).split("\n")[0].slice(0, 160); // der Block Grok nennt ihn rot, nie still
         }
         const S = require("./lib/brief.cjs").schlangeHier(root, schritte ? { gefragt: [{ akt: { schritte } }] } : {});
-        const k = (x) => ({ id: x.id, buch: x.buch, titel: x.titel, ort: x.ort, sprosse: x.sprosse, geraet: x.geraet, halter: x.halter, ...(x.ortHalter ? { ortHalter: x.ortHalter } : {}), ref: x.ref || null, ...(x.zerlegen ? { ruht: true } : {}) }); // prettier-ignore
+        const k = (x) => ({ id: x.id, buch: x.buch, titel: x.titel, ort: x.ort, sprosse: x.sprosse, geraet: x.geraet, halter: x.halter, ...(x.ortHalter ? { ortHalter: x.ortHalter } : {}), ref: x.ref || null, ...(x.familie ? { familie: x.familie } : {}), ...(x.laeufe ? { laeufe: x.laeufe.n, soll: x.laeufe.hindernis || null } : {}) }); // prettier-ignore
         // (platz8, A20a (6)(7)) die EINE Zahl „offen n“ und die lebenden Plätze dieses Geräts (Brief, Leben, Landung, Heim-Ende) — die
         // Ansicht zählte „A 7 frei von 7“ mit ruhenden Zeilen und „1/4 Arbeiter“ bei fünf lebenden
         const WLs = require("./lib/wort.cjs");
@@ -23361,7 +23361,9 @@ async function buchWache() {
                     // was die Geräte-Kachel braucht (werk 16, `geraetAusStand`) und seit wann das Gerät unter seinem Deckel steht
                     const zeug = require("./lib/schritt.cjs").geraetAusStand(s);
                     const vorher = fremd.get(s.geraet.slice(0, 40));
-                    const unter = zeug.haushalt && Number.isInteger(zeug.haushalt.deckel) && zeug.arbeiter.length < zeug.haushalt.deckel;
+                    // (platz7, A20a (3)) unter dem Deckel zählen die lebenden Plätze der Schlange (`schlangeZahl` → `zeug.plaetze`), nie die
+                    // Bäume des Wächters — dieselbe Zahl wie Kachel und Ansicht; ohne Zahl im Stand steht es nicht unter dem Deckel
+                    const unter = zeug.haushalt && Number.isInteger(zeug.haushalt.deckel) && Number.isFinite(zeug.plaetze) && zeug.plaetze < zeug.haushalt.deckel; // prettier-ignore
                     fremd.set(s.geraet.slice(0, 40), { zeug, unterSeit: unter ? (vorher && vorher.unterSeit) || Date.now() : null, gehoert: Date.now(), haushalt: s.haushalt && typeof s.haushalt === "object" && Number.isFinite(s.haushalt.usd) ? s.haushalt : null, wunden: folgeWundenSieben(s.wunden), beendet: (Array.isArray(s.beendet) ? s.beendet : []).slice(0, 8).filter((b) => b && typeof b.name === "string" && Number.isFinite(b.um)).map((b) => ({ name: b.name.slice(0, 40), grund: String(b.grund || "").slice(0, 80), um: b.um })), arbeiter: s.arbeiter.slice(0, 16).map((a) => { const bs = (Array.isArray(a.buecher) ? a.buecher : []).slice(0, 48).filter((b) => b && typeof b.buch === "string"); return { name: String(a.name || "?").slice(0, 40), baum: typeof a.baum === "string" ? a.baum.slice(0, 60) : null, buecher: bs.map((b) => b.buch.slice(0, 100)).filter(Boolean), seit: Object.fromEntries(bs.filter((b) => Number.isFinite(b.seit)).map((b) => [b.buch.slice(0, 100), b.seit])) }; }) }); // prettier-ignore
                     schreibeWunden();
                 }
@@ -24163,7 +24165,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             else if (u) console.log(`A geht — URTEIL ${u.urteil}: ${u.urteil === "GRÜN" ? "landet mit `lande -m \"…\"`, die Zeile der Schlange ist zu" : "landet als STUFE mit `lande -m \"…\"`, die Zeile bleibt oben offen, dein Nachher ist ihr Vorher"} (${u.zeile})`); // prettier-ignore
             console.log(S.RENTE); // (lauf1) DIE RENTE: nach A drei Sätze an koordinator, dann endet der Macher
         }
-        // (lauf1) DAS ERBE IM E: ein verworfener Pfad oder eine ruhende Zeile ist ROT, bevor der Entwurf gewählt ist (`eErbeNein`)
+        // (lauf1) DAS ERBE IM E: ein verworfener Pfad ist ROT, bevor der Entwurf gewählt ist (`eErbeNein`; eine Zeile ruht nie)
         if (String(a[0]).toUpperCase() === "E" && /\d$/.test(autor)) {
             const nein = await eErbeNein(autor, tuer);
             if (nein) throw new Absage(nein);

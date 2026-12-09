@@ -3832,9 +3832,17 @@ class AnazhRealm_netz_p2p {
         // oder keiner (frei) — gezeichnet unter der Macher-Liste (stamm/werkstatt-hud.js `_werkstattZeichneLeiste`)
         const ms = m.schlange && typeof m.schlange === "object" ? m.schlange : null;
         // (platz7, A20a) die Kennung so, wie die Schlange sie schreibt (scripts/lib/brief.cjs `zeileArg`: A20a, B3c, C417) — das Sieb ließ nur
-        // [ABC]\d{1,2} durch, jede Teilzeile und jede C-Zeile der Karte fiel hier still; „ruht“ reist mit (eine ruhende Zeile ist nie frei)
-        const zs = (v, n) => liste(v, n).map((x) => ({ id: T(x.id, 6), buch: T(x.buch, 24), titel: T(x.titel, 90), sprosse: T(x.sprosse, 40), geraet: T(x.geraet, 8), halter: T(x.halter, 40), ...(T(x.ortHalter, 40) ? { ortHalter: T(x.ortHalter, 40) } : {}), ref: ["●", "○", "✕", "–"].includes(x.ref) ? x.ref : null, ...(x.ruht === true ? { ruht: true } : {}) })).filter((x) => x.id && /^[ABC]\d{1,4}[a-z]?$/.test(x.id)); // prettier-ignore
-        // (platz7, A20a (6)(7)) die EINE Zahl „offen n“, „ruhen m“ und die lebenden Plätze des Geräts (`werkSchlange`) — ohne sie zählte die
+        // [ABC]\d{1,2} durch, jede Teilzeile und jede C-Zeile der Karte fiel hier still; die Familie (ihre Kennungen) und das Soll heute aus
+        // den Läufen reisen mit — eine Zeile ruht nie (Koordinator 9.12. 21:3x)
+        const fam = (v) =>
+            Array.isArray(v)
+                ? v
+                      .slice(0, 6)
+                      .map((z) => T(z, 6))
+                      .filter((z) => z && /^[AB]\d{1,4}[a-z]?$/.test(z))
+                : [];
+        const zs = (v, n) => liste(v, n).map((x) => ({ id: T(x.id, 6), buch: T(x.buch, 24), titel: T(x.titel, 90), sprosse: T(x.sprosse, 40), geraet: T(x.geraet, 8), halter: T(x.halter, 40), ...(T(x.ortHalter, 40) ? { ortHalter: T(x.ortHalter, 40) } : {}), ref: ["●", "○", "✕", "–"].includes(x.ref) ? x.ref : null, ...(fam(x.familie).length > 1 ? { familie: fam(x.familie) } : {}), ...(Number.isFinite(Z(x.laeufe)) ? { laeufe: Z(x.laeufe), soll: T(x.soll, 90) } : {}) })).filter((x) => x.id && /^[ABC]\d{1,4}[a-z]?$/.test(x.id)); // prettier-ignore
+        // (platz7, A20a (6)(7)) die EINE Zahl „offen n“, „zu z“ und die lebenden Plätze des Geräts (`werkSchlange`) — ohne sie zählte die
         // Ansicht selbst: „frei von n“ mit ruhenden Zeilen, „1/4 Arbeiter“ bei zwei lebenden
         const pls = ms ? liste(ms.plaetze, 16).map((p) => ({ macher: T(p && p.macher, 40), zeilen: (Array.isArray(p.zeilen) ? p.zeilen.slice(0, 4) : []).map((z) => T(z, 6)).filter(Boolean) })).filter((p) => p.macher) : []; // prettier-ignore
         const mk = ms && ms.karte && typeof ms.karte === "object" && Number.isFinite(Z(ms.karte.heute)) ? { heute: Z(ms.karte.heute), sprossen: Z(ms.karte.sprossen), wer: T(ms.karte.wer, 40) } : null; // prettier-ignore
@@ -3845,7 +3853,7 @@ class AnazhRealm_netz_p2p {
         const gk = mg ? { offen: Z(mg.offen) || 0, geliefert: Z(mg.geliefert) || 0, letzteH: Z(mg.letzteH), fehlen: Z(mg.fehlen) || 0, fehler: T(mg.fehler, 160), naechste: liste(mg.naechste, 3).map((n) => ({ punkt: T(n.punkt, 40), was: T(n.was, 120) })).filter((n) => n.punkt), wort: tu(mg.wort, 200), lieferung: tu(mg.lieferung, 200) } : null; // prettier-ignore
         // (platz7, A20a (3)) die Zahl der Schlange reist ganz, wie scripts/lib/brief.cjs `schlangeZahl` sie rechnet — hier zählt niemand
         const mz = ms && ms.zahl && typeof ms.zahl === "object" ? ms.zahl : null;
-        const zahl = mz && ["offen", "ruhen", "zu", "plaetze", "hier"].every((k) => Number.isFinite(Z(mz[k]))) ? { offen: Z(mz.offen), ruhen: Z(mz.ruhen), zu: Z(mz.zu), plaetze: Z(mz.plaetze), hier: Z(mz.hier) } : null; // prettier-ignore
+        const zahl = mz && ["offen", "zu", "plaetze", "hier"].every((k) => Number.isFinite(Z(mz[k]))) ? { offen: Z(mz.offen), zu: Z(mz.zu), plaetze: Z(mz.plaetze), hier: Z(mz.hier) } : null; // prettier-ignore
         const schlange = ms ? { A: zs(ms.A, 10), B: zs(ms.B, 10), C: zs(ms.C, 5), vor: T(ms.vor, 6), ...(zahl ? { zahl, plaetze: pls } : {}), ...(mk ? { karte: mk } : {}), ...(gk ? { grok: gk } : {}) } : null; // prettier-ignore
         return { geraet, rolle: m.rolle === "meister" ? "meister" : "slave", tuer: Z(m.tuer), kopf: T(m.kopf, 12), welt: w, broker: T(m.broker, 64), seit: Z(m.seit), voll: m.voll === true, haushalt, arbeiter, beendet, ...(schlange ? { schlange } : {}), ...(geraete.length ? { geraete } : {}) }; // prettier-ignore
     }
@@ -4021,7 +4029,7 @@ AnazhRealm.WERK_KACHEL_STUFEN = Object.freeze(["klein", "orange", "rot", "wartet
 AnazhRealm.WERK_RAUM = Object.freeze({ name: "werkstatt", pv: 1, altMs: 60000, fallMs: 120000, geraeteMax: 8, arbeiterMax: 16, buecherMax: 48 }); // prettier-ignore
 // DER NERV DES SIEBS DER SCHLANGE (rein, je Stand über ≤ 25 Zeilen, die das Sieb ohnehin liest; platz7, A20a): `roh` die Schlange, die
 // der Wächter sendet (scripts/werkbank.cjs `werkSchlange`), `gesiebt` was das Sieb durchließ — fällt eine Zeile im Rahmen des Siebs (A ≤ 10 ·
-// B ≤ 10 · C ≤ 5) still heraus, verliert eine ruhende ihr Zeichen oder ändert sich ein Feld der Zahl (offen · ruhen · zu · Plätze), ist es
+// B ≤ 10 · C ≤ 5) still heraus, verliert eine Familie ihre Kennungen oder ändert sich ein Feld der Zahl (offen · zu · Plätze · hier), ist es
 // ein Riss (der Text), sonst null. Schwelle 0:
 // Anderson & Bozheva 2018 (Kanban Maturity Model) — eine Karte verlässt das Board nie unsichtbar, eine blockierte trägt ihr Zeichen
 AnazhRealm.schlangeSiebHaelt = (roh, gesiebt) => {
@@ -4037,13 +4045,14 @@ AnazhRealm.schlangeSiebHaelt = (roh, gesiebt) => {
         );
         const G = gesiebt[k] || [];
         if (G.length < R.length) return `Schlange ${k}: ${R.length} gesendet → ${G.length} gesiebt (fehlt ${R.filter((x) => !G.some((g) => g.id === x.id)).map((x) => x.id).slice(0, 3).join(", ")})`; // prettier-ignore
-        const r = R.filter((x) => x.ruht === true).length;
-        const g = G.filter((x) => x.ruht).length;
-        if (g !== r) return `Schlange ${k}: ${r} ruhend gesendet → ${g} ruhend gesiebt`;
+        // (platz7, A20a) die Familie einer Zeile (ihre Kennungen) reist ganz — sonst nennt die Ansicht eine Hand-Teilzeile als eigene Arbeit
+        const r = R.filter((x) => Array.isArray(x.familie) && x.familie.length > 1).length;
+        const g = G.filter((x) => x.familie).length;
+        if (g !== r) return `Schlange ${k}: ${r} Familien gesendet → ${g} gesiebt`;
     }
     // die Zahl der Schlange (scripts/lib/brief.cjs `schlangeZahl`) kommt Feld für Feld so an, wie sie gesendet wurde
     const rz = roh.zahl && typeof roh.zahl === "object" ? roh.zahl : null;
-    for (const k of rz ? ["offen", "ruhen", "zu", "plaetze", "hier"] : []) {
+    for (const k of rz ? ["offen", "zu", "plaetze", "hier"] : []) {
         if (!Number.isFinite(rz[k])) continue;
         const g = gesiebt.zahl ? gesiebt.zahl[k] : undefined;
         if (g !== rz[k]) return `Schlange: ${k} ${rz[k]} gesendet → ${g ?? "fehlt"} gesiebt`;

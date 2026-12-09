@@ -2242,35 +2242,24 @@ ${b}: ${l.map(([g, ms]) => `${g} ${ms.toFixed(2)}`).join(" · ")}`).join("")}`; 
             const KS = SG.schlange.karte;
             if (KS) zeilen.push({ k: "", p: "", t: [["name", "Karte 2"], ["buecher", `${KS.heute.toLocaleString("de-DE")} / ${(KS.sprossen || 1718).toLocaleString("de-DE")}${KS.wer ? ` · zuletzt ${KS.wer}` : ""}`]], titel: `Karte 2 · gebucht ${KS.heute} von ${KS.sprossen || 1718} (Stand der Folge ${kurz(SG.name)})` }); // prettier-ignore
             // (platz7, A20a (7); Koordinator Tor 1: „die Ansicht rechnet NICHTS selbst — sie zeichnet, was `wahlReihe`/`werkSchlange` liefert“)
-            // DIE ZAHL DER SCHLANGE IST DIE DES ZUGS: „offen n · ruhen m · zu z · Plätze p“ aus `werkSchlange` (scripts/lib/brief.cjs
-            // `schlangeHier`), nie aus den Zeilen hier gezählt — die Ansicht zeigte „A 7 frei von 7“ mit ruhenden Zeilen und A22, A20, A5
-            // „frei“, während ihre Teilzeilen gehalten liefen. Je offener Zeile ihr Halter oder „frei“, die oberste freie (`vor`, die Wahl des
-            // Zugs) mit „→“; ruhende in EINER gefalteten Zeile. Anderson & Bozheva 2018 (Kanban Maturity Model LW 4.1): eine blockierte Karte
-            // trägt ihr Zeichen und zählt nie als frei
+            // DIE ZAHL DER SCHLANGE IST DIE DES ZUGS: „offen n · zu z · Plätze p“ aus `werkSchlange` (scripts/lib/brief.cjs
+            // `schlangeZahl`), nie aus den Zeilen hier gezählt. Je Familie EINE Zeile (Koordinator 9.12. 21:3x: Mutter und Teilzeilen fallen
+            // zu einer, keine ruht): ihr Halter oder „frei“, die oberste freie (`vor`) mit „→“, die Familie und das Soll heute aus den Läufen
+            // im Titel. Anderson & Bozheva 2018 (Kanban Maturity Model LW 4.1): EINE Karte je Arbeit, ihr Blocker steht an ihr
             const SS = SG.schlange;
             const PL = SS.plaetze || [];
             const SZl = SS.zahl;
-            if (SZl) zeilen.push({ k: "", p: "", t: [["name", "Schlange"], ["buecher", `offen ${SZl.offen} · ruhen ${SZl.ruhen} · zu ${SZl.zu} · Plätze ${SZl.plaetze}`]], titel: PL.length ? PL.map((p) => `${p.macher} · ${(p.zeilen || []).join(" + ")}`).join("\n") : `Schlange · ${kurz(SG.name)}` }); // prettier-ignore
-            const zu =
-                W.schlangeZu ||
-                (W.schlangeZu = new Set(["\u0000schlange-B", "\u0000schlange-C", "\u0000schlange-ruhen"]));
-            const zeile = (x) => ({ k: x.ref === "✕" ? "rot" : x.halter || x.ortHalter ? "" : "hell", p: x.ref === "✕" ? "rot" : x.id === SS.vor ? "orange" : x.halter || x.ortHalter ? "" : "hell", t: [["name", `${x.id === SS.vor ? "→ " : ""}${x.ref ? x.ref + " " : ""}${x.id}`], ["zug", x.halter || (x.ortHalter ? `Ort ${x.ortHalter}` : x.id === SS.vor ? "oberste frei" : "frei")], ["buecher", `${x.buch ? x.buch + " · " : ""}${x.titel || x.sprosse || ""}`]], titel: [x.titel, x.sprosse, x.geraet, x.ref && `Referenz bei Grok: ${x.ref === "●" ? "liegt" : x.ref === "○" ? "bestellt" : x.ref === "✕" ? "ohne Bestellung an der Linie" : "gehalten, ohne Bestellung"}`].filter(Boolean).join(" · ") }); // prettier-ignore
+            if (SZl) zeilen.push({ k: "", p: "", t: [["name", "Schlange"], ["buecher", `offen ${SZl.offen} · zu ${SZl.zu} · Plätze ${SZl.plaetze}`]], titel: PL.length ? PL.map((p) => `${p.macher} · ${(p.zeilen || []).join(" + ")}`).join("\n") : `Schlange · ${kurz(SG.name)}` }); // prettier-ignore
+            const zu = W.schlangeZu || (W.schlangeZu = new Set(["\u0000schlange-B", "\u0000schlange-C"]));
+            const zeile = (x) => ({ k: x.ref === "✕" ? "rot" : x.halter || x.ortHalter ? "" : "hell", p: x.ref === "✕" ? "rot" : x.id === SS.vor ? "orange" : x.halter || x.ortHalter ? "" : "hell", t: [["name", `${x.id === SS.vor ? "→ " : ""}${x.ref ? x.ref + " " : ""}${x.id}`], ["zug", x.halter || (x.ortHalter ? `Ort ${x.ortHalter}` : x.id === SS.vor ? "oberste frei" : "frei")], ["buecher", `${x.buch ? x.buch + " · " : ""}${x.laeufe ? `${x.laeufe} Läufe · Soll heute ${x.soll || "ohne Zahl"} · ` : ""}${x.titel || x.sprosse || ""}`]], titel: [x.familie && `Familie ${x.familie.join("/")}`, x.titel, x.sprosse, x.geraet, x.ref && `Referenz bei Grok: ${x.ref === "●" ? "liegt" : x.ref === "○" ? "bestellt" : x.ref === "✕" ? "ohne Bestellung an der Linie" : "gehalten, ohne Bestellung"}`].filter(Boolean).join(" · ") }); // prettier-ignore
             for (const k of ["A", "B", "C"]) {
-                const L = (SS[k] || []).filter((x) => !x.ruht);
+                const L = SS[k] || [];
                 if (!L.length) continue;
                 const falte = `\u0000schlange-${k}`;
                 const auf = !zu.has(falte);
                 zeilen.push({ k: "ende", p: "", schlange: falte, t: [["name", `${auf ? "▾" : "▸"} ${k}`], ["buecher", SS.vor && L.some((x) => x.id === SS.vor) ? `→ ${SS.vor}` : ""]], titel: `Schlange ${k} · ${kurz(SG.name)}` }); // prettier-ignore
                 // (recherche1) je Zeile das Zeichen der Reihe bei Grok: ● liegt · ○ bestellt · ✕ frei ohne Bestellung an der Linie (rot) · – gehalten
                 if (auf) for (const x of L) zeilen.push(zeile(x));
-            }
-            // (3) die ruhenden Zeilen (ZERLEGEN: ihre Teilzeile steht für sie) gefaltet in EINER Zeile — grau, nie „frei“
-            const R = ["A", "B", "C"].flatMap((k) => (SS[k] || []).filter((x) => x.ruht));
-            if (R.length) {
-                const falte = "\u0000schlange-ruhen";
-                const auf = !zu.has(falte);
-                zeilen.push({ k: "ende", p: "", schlange: falte, t: [["name", `${auf ? "▾" : "▸"} ruhen`], ["buecher", R.map((x) => x.id).join(" · ")]], titel: R.map((x) => `${x.id} · ${x.titel || x.sprosse || ""}`).join("\n") }); // prettier-ignore
-                if (auf) for (const x of R) zeilen.push({ k: "ende", p: "", t: [["name", x.id], ["zug", "ruht"], ["buecher", `${x.buch ? x.buch + " · " : ""}${x.titel || x.sprosse || ""}`]], titel: [x.titel, x.sprosse, x.geraet].filter(Boolean).join(" · ") }); // prettier-ignore
             }
             // DER BLOCK GROK (recherche1; Brief: „offen n · geliefert m · letzte Lieferung vor x h · die nächsten 3 Punkte“): die Reihe bei Grok
             // (referenz/REIHE.csv an der Linie, eine Funktion dieser Schlange — scripts/lib/referenz.cjs `grokBlock`), seine letzte Lieferung,

@@ -160,6 +160,13 @@ function ketteStand(root, d, linie = []) {
 // einer Zeile) — sie ist die Adresse des Laufs, kein Wort des Glieds: bis hier las das Glied Ankunft/Schlange (Wort /schlange/) jede
 // Marke als Wort und nannte jede Datei mit drei Köpfen aus der Schlange einen KREIS (9.12.: 8 von 31 Kreisen, vehicle-core.js an 305b8d07)
 const betreffRumpf = (s) => String(s || "").replace(/^[\w-]+:\s*/, "").replace(/\s*·\s*SCHLANGE\s[^·]*$/, "");
+// (platz7, A20a; Koordinator 9.12. 21:3x: „die Werkbank-Schlange ist kein Glied der Ankunft“) DAS WORT DES APPARATS: ein Kopf, der die
+// Quelle eines Begriffs des Apparats trägt, spricht mit dessen Wort vom Apparat — die Werkbank-Schlange (scripts/lib/brief.cjs
+// `schlangeLesen`) ist die Schlange der Arbeit, nie die Lade-Schlange des Glieds Ankunft/Schlange (s Warten). Bis hier nannte jeder Kopf
+// der Werkbank-Schlange, der ihre Ansicht (stamm/werkstatt-hud.js) mitzog, einen KREIS an D9 (9.12. 21:28: 5 Köpfe an 7b4e44ddfb).
+// (rein) Betreff, Dateien → der Rumpf ohne die Wörter des Apparats, dessen Quelle der Kopf trägt; Mutante „Apparat-Wort blind“
+const APPARAT_WORT = Object.freeze([[/^scripts\/lib\/brief\.cjs$/, /\bschlange\w*/gi]]);
+const rumpfDerWelt = (betreff, dateien = [], mutante = null) => APPARAT_WORT.reduce((s, [q, w]) => (mutante !== "Apparat-Wort blind" && (dateien || []).some((f) => q.test(f)) ? s.replace(w, "") : s), betreffRumpf(betreff)); // prettier-ignore
 // (rein) die Zeilen der Kette im Brief: der Kopf mit der Kette, je Glied sein Stand, das genannte Glied markiert
 function ketteZeilen(d, stand, { glied = null, kreise = [] } = {}) {
     if (!d || !stand) return [`**Die Kette:** keine Domäne erkannt — Zeile 1 nennt \`GLIED: <Domäne>/<Glied>\` (${DOMAENEN.map((x) => `${x} ${KETTE[x].name.split(" · ")[0]}`).join(" · ")})`]; // prettier-ignore
@@ -187,7 +194,7 @@ function kreiseAus(koepfe, jetzt = Date.now(), mutante = null) {
     const geheilt = new Set();
     for (const k of koepfe || []) {
         if (!(k.ms >= ab && k.ms <= jetzt + 60e3)) continue;
-        const s = betreffRumpf(k.betreff);
+        const s = rumpfDerWelt(k.betreff, k.dateien, mutante);
         const welt = (k.dateien || []).filter((f) => !NIE_WELT.test(f));
         for (const [key, re] of WORT_G) {
             const d = key.split("/")[0];
@@ -333,6 +340,12 @@ function ketteSelbsttest() {
     const marke = [K(6, 30, "zeit: die Tafeln lesen die EINE Zeit · SCHLANGE B12 stufe", ["vehicle-core.js"]), K(7, 20, "fahrzeug: der Leib reicht von Heck bis Bug · SCHLANGE B7 stufe", ["vehicle-core.js"]), K(8, 2, "zeit: die Matrix der Achsen · SCHLANGE Rot an 2f6b60ff zu", ["vehicle-core.js"])]; // prettier-ignore
     if (kreiseAus(marke, T).length) f.push("die Marke der Schlange feuert einen Kreis (Soll still)");
     if (!kreiseAus(marke.map((k) => ({ ...k, betreff: k.betreff.replace(" · SCHLANGE", ", Freigabe 3 → 1 · SCHLANGE") })), T).some((k) => k.glied === "Ankunft/Schlange")) f.push("ein Wort des Glieds im Rumpf feuert neben der Marke nicht"); // prettier-ignore
+    // (platz7, A20a) die Werkbank-Schlange ist kein Glied der Ankunft: drei Köpfe an der Ansicht, die die Quelle der Werkbank-Schlange
+    // tragen und von ihr sprechen, sind still; ohne ihre Quelle feuert das Wort weiter; Mutante „Apparat-Wort blind“ feuert
+    const werk = [K(9, 40, "werkstatt: die Ansicht zeichnet die Schlange des Zugs · SCHLANGE A20a stufe", ["stamm/werkstatt-hud.js", "scripts/lib/brief.cjs"]), K(8, 3, "schlange: die Zahl der Schlange ist EINE Funktion · SCHLANGE A20a stufe", ["stamm/werkstatt-hud.js", "scripts/lib/brief.cjs"]), K(7, 1, "schlange: die Familie ist EINE Zeile der Schlange", ["stamm/werkstatt-hud.js", "scripts/lib/brief.cjs"])]; // prettier-ignore
+    if (kreiseAus(werk, T).length) f.push(`die Werkbank-Schlange feuert einen Kreis der Ankunft: ${kreiseAus(werk, T).map(kreisText).join(" | ").slice(0, 200)}`); // prettier-ignore
+    if (!kreiseAus(werk.map((k) => ({ ...k, dateien: ["stamm/werkstatt-hud.js"] })), T).some((k) => k.glied === "Ankunft/Schlange")) f.push("ohne die Quelle des Apparats feuert das Wort Schlange nicht mehr"); // prettier-ignore
+    if (!kreiseAus(werk, T, "Apparat-Wort blind").length) f.push("die Mutante „Apparat-Wort blind“ blieb grün");
     if (kreiseAus(blende, T + 60 * 3600e3).length) f.push("ein Kreis älter als 72 h feuert (Soll still)");
     if (kreiseAus([...blende, K(4, 1, "licht: das Auge hat ein Gesetz", ["exposure-core.js"], ["belichtungDerStunde"])], T).some((k) => k.glied === "Licht/Auge")) f.push("eine Kern-Funktion am Glied heilt den Kreis nicht"); // prettier-ignore
     if (!kreiseAus([...blende, K(4, 1, "licht: das Auge hat ein Gesetz", ["x-core.js"], ["belichtungDerStunde"])], T, "kern-blind").length) f.push("Mutante kern-blind fällt nicht"); // prettier-ignore
