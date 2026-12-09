@@ -61,15 +61,52 @@ function weltLebt(roh) {
     return r.status === 0 && /"akt"\s*:/.test(String(r.stdout || ""));
 }
 
+// DIE HAND VOR DEM RUF (platz6 9.12., Schlange A22; Koordinator: „die Absage über node unter 400 ms … ein dünner Eingang vor dem großen
+// Modul, derselbe Text der Absage“): ein Griff der Welt über node aus einem Baum, dessen Heim an einem anderen Gerät liegt, startete hier
+// einen Prozess, der 2,3 MB Werkbank parste, nur um am Eingang abzusagen (≈ 350–950 ms, je ein node mit seinem Speicher). Die Wand liest
+// den Ruf ohnehin — sie fragt DIESELBE Funktion des Baums (scripts/lib/raum-halter.cjs `handPflichtAmEingang`, derselbe Text wie am
+// Eingang der Werkbank), bevor ein Prozess startet. (rein) der Werkbank-Ruf im Befehl → { baum, argv, autor } oder null: der Baum aus dem
+// Pfad des Rufs, sonst aus dem letzten Set-Location/cd davor, sonst `cwd`; der Autor aus `$env:WERKBANK_AUTOR=` oder `WERKBANK_AUTOR=` davor
+function werkbankRuf(cmd, cwd = "", envAutor = "") {
+    const n = nackt(cmd);
+    if (!new RegExp("\\bnode\\s+(\\S*[\\\\/])?scripts[\\\\/]werkbank\\.cjs\\s+[a-z]").test(n)) return null;
+    const m = /\bnode\s+(['"]?)((?:[A-Za-z]:)?[^\s'";|&]*?)scripts[\\/]werkbank\.cjs\1\s+/.exec(cmd);
+    if (!m) return null;
+    const vor = cmd.slice(0, m.index);
+    const argv = [];
+    const re = /\s*(?:'((?:[^']|'')*)'|"((?:[^"\\]|\\.)*)"|([^\s'";|&]+))/y;
+    re.lastIndex = m.index + m[0].length;
+    for (let t; re.lastIndex < cmd.length && !/^\s*[;|&\r\n]/.test(cmd.slice(re.lastIndex)) && (t = re.exec(cmd)); ) argv.push(t[1] != null ? t[1].replace(/''/g, "'") : t[2] != null ? t[2] : t[3]); // prettier-ignore
+    const orte = [...vor.matchAll(/\b(?:Set-Location|Push-Location|sl|cd)\s+(?:-Path\s+)?(?:'([^']+)'|"([^"]+)"|([^\s;|&]+))/gi)].map((x) => x[1] || x[2] || x[3]); // prettier-ignore
+    const baum = m[2] ? m[2].replace(/[\\/]$/, "") || "." : orte.length ? orte[orte.length - 1] : cwd;
+    const autoren = [...vor.matchAll(/(?:\$env:)?WERKBANK_AUTOR\s*=\s*['"]?([\w.-]+)/g)].map((x) => x[1]);
+    return { baum: require("path").resolve(cwd || ".", baum), argv, autor: autoren.length ? autoren[autoren.length - 1] : envAutor };
+}
+// (unrein: liest die Heim-Datei des Baums und SEINE Funktion) → der Text der Absage oder null; ein Baum ohne die Funktion (älterer Code) sagt
+// nichts, wie sein Eingang
+function handVorDemRuf(cmd, cwd = "", env = process.env) {
+    const r = werkbankRuf(cmd, cwd, env.WERKBANK_AUTOR || "");
+    if (!r || !r.argv.length) return null;
+    let H;
+    try {
+        H = require(require("path").join(r.baum, "scripts", "lib", "raum-halter.cjs"));
+    } catch {
+        return null;
+    }
+    const nein = typeof H.handPflichtAmEingang === "function" ? H.handPflichtAmEingang(r.baum, r.argv, { ...env, WERKBANK_AUTOR: r.autor }) : null; // prettier-ignore
+    return nein ? `HAND · ${nein}` : null;
+}
+
 // das Urteil (rein, die Tür als Eingabe): null = der Ruf geht durch, sonst { regel, grund }
-function urteil(cmd, lebt) {
+function urteil(cmd, lebt, hand = () => null) {
     const n = nackt(cmd);
     for (const [regel, trifft, grund, art] of REGELN) {
         if (!trifft(n, cmd)) continue;
         if (art === "welt" && !lebt(cmd)) continue; // die Tür schweigt: heilen ist erlaubt
         return { regel, grund };
     }
-    return null;
+    const h = hand(cmd);
+    return h ? { regel: "hand", grund: h } : null;
 }
 
 function selbsttest() {
@@ -131,6 +168,34 @@ function selbsttest() {
     if (tuerPort("curl -s http://127.0.0.1:4851/reload") !== 4851) rot.push("tuerPort liest die Adresse nicht");
     if (weltLebt("node scripts/werkbank.cjs reload --port 1")) rot.push("weltLebt nennt eine Tür lebend, an der niemand hört (Port 1)");
     if (!weltLebt("node scripts/werkbank.cjs reload --geraet omen")) rot.push("ein fremdes Gerät gilt als von Hand ladbar");
+    // (platz6, A22) DIE HAND VOR DEM RUF: der Werkbank-Ruf im Befehl (Baum, Griff, Autor) — und ein Baum mit fernem Heim sagt ab, bevor
+    // ein Prozess startet; ohne Heim, mit dem Koordinator oder einem Griff des Stands geht der Ruf durch
+    {
+        const P = require("path");
+        const r1 = werkbankRuf("[Console]::OutputEncoding=[Text.Encoding]::UTF8; Set-Location C:\\Users\\x\\baum2; $env:WERKBANK_AUTOR='platz6'; node scripts/werkbank.cjs blick --port 4851 --nach 'a b; c'; git log -1", "C:\\anders"); // prettier-ignore
+        if (!r1 || r1.baum !== P.resolve("C:\\Users\\x\\baum2") || JSON.stringify(r1.argv) !== JSON.stringify(["blick", "--port", "4851", "--nach", "a b; c"]) || r1.autor !== "platz6") rot.push(`werkbankRuf (PowerShell): ${JSON.stringify(r1)}`); // prettier-ignore
+        const r2 = werkbankRuf("WERKBANK_AUTOR=platz2 node C:/y/baum3/scripts/werkbank.cjs akt", "C:/z", "");
+        if (!r2 || r2.baum !== P.resolve("C:/y/baum3") || r2.argv.join(" ") !== "akt" || r2.autor !== "platz2") rot.push(`werkbankRuf (Pfad, Bash): ${JSON.stringify(r2)}`); // prettier-ignore
+        if (werkbankRuf("node scripts/werkbank.cjs wort --an x 'node scripts/werkbank.cjs akt'", "C:/z") === null || werkbankRuf("git commit -m 'node scripts/werkbank.cjs akt'", "C:/z") !== null) rot.push("werkbankRuf liest ein Wort als Ruf (oder den Ruf nicht)"); // prettier-ignore
+        const eb = require("fs").mkdtempSync(P.join(require("os").tmpdir(), "kein-umweg-hand-"));
+        try {
+            const F2 = require("fs");
+            F2.mkdirSync(P.join(eb, ".git"));
+            F2.mkdirSync(P.join(eb, "scripts", "lib"), { recursive: true });
+            F2.writeFileSync(P.join(eb, "scripts", "lib", "raum-halter.cjs"), `module.exports = require(${JSON.stringify(P.join(__dirname, "..", "..", "scripts", "lib", "raum-halter.cjs"))});`); // prettier-ignore
+            const ruf = (autor, griff) => `Set-Location ${eb}; $env:WERKBANK_AUTOR='${autor}'; node scripts/werkbank.cjs ${griff}`;
+            if (handVorDemRuf(ruf("platz6", "akt"), "C:/z", {})) rot.push("die Hand vor dem Ruf verweigerte einen Baum ohne Heim");
+            F2.writeFileSync(P.join(eb, ".git", "werkbank-heim.json"), JSON.stringify({ geraet: "TESTGERAET", port: 4851 }));
+            const u = urteil(ruf("platz6", "blick --port 4851"), ja, (c) => handVorDemRuf(c, "C:/z", {}));
+            if (!u || u.regel !== "hand" || !/^HAND · die Hand ist dein Weg/.test(u.grund) || !/hand\.ps1 blick`/.test(u.grund)) rot.push(`die Hand vor dem Ruf ließ den Griff eines fernen Machers durch: ${JSON.stringify(u)}`); // prettier-ignore
+            if (handVorDemRuf(ruf("koordinator", "akt"), "C:/z", {}) || handVorDemRuf(ruf("platz6", "schritt R"), "C:/z", {}) || handVorDemRuf(ruf("platz6", "akt"), "C:/z", { CI: "1" })) rot.push("die Hand vor dem Ruf verweigerte Koordinator, einen Griff des Stands oder CI"); // prettier-ignore
+            // ein Platz mit Heim an DIESEM Gerät, der als Gast `--geraet omen` ruft (Koordinator 9.12., Tor 1), geht unverändert durch
+            F2.writeFileSync(P.join(eb, ".git", "werkbank-heim.json"), JSON.stringify({ geraet: require("os").hostname(), port: 4496 }));
+            if (handVorDemRuf(ruf("karte4", "akt --geraet omen"), "C:/z", {}) || handVorDemRuf(ruf("platz1", "blick --geraet omen --port 4851"), "C:/z", {})) rot.push("die Hand vor dem Ruf lenkte einen Platz mit Heim an diesem Gerät, der als Gast --geraet ruft"); // prettier-ignore
+        } finally {
+            require("fs").rmSync(eb, { recursive: true, force: true });
+        }
+    }
     // die Mutante: eine Wand, die nichts verweigert, fällt an den Fällen mit Soll-Regel durch
     const stumm = F.filter(([, , soll]) => soll).length;
     if (stumm < 10) rot.push(`nur ${stumm} verweigernde Fälle — die Mutante „verweigert nie“ bliebe fast unbemerkt`);
@@ -158,7 +223,7 @@ else {
         try {
             const ein = JSON.parse(Buffer.concat(teile).toString("utf8").replace(/^﻿/, "") || "{}");
             const cmd = String((ein.tool_input && ein.tool_input.command) || "");
-            const u = cmd ? urteil(cmd, weltLebt) : null;
+            const u = cmd ? urteil(cmd, weltLebt, (c) => handVorDemRuf(c, String(ein.cwd || process.cwd()))) : null;
             if (u)
                 process.stdout.write(
                     JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: `KEIN UMWEG (${u.regel}): ${u.grund}` } }),

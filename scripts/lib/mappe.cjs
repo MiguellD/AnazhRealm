@@ -425,9 +425,12 @@ function serieSektion(soll, rel) {
     return `<section>${je.map(teil).join("")}</section>`;
 }
 // (rein) DIE SEITE → HTML; die Bilder relativ zum Ordner der Mappe (sie liegt neben ihnen), sonst als file-Pfad
-function mappeHtml(autor, s, { bilder = [], rumpf = null, soll = mappeSoll(s, bilder, rumpf), ordner = "", geraet = "", jetzt = Date.now(), kopf = "" } = {}) {
+// (platz6, A22) `einbetten`: jedes Bild als data-Adresse in der Seite — sie zeichnet an der Heim-Tür eines fernen Machers, wo kein Pfad
+// dieses Geräts gilt (`mappeLesen`: die Seite reist, das PNG kommt zurück)
+function mappeHtml(autor, s, { bilder = [], rumpf = null, soll = mappeSoll(s, bilder, rumpf), ordner = "", geraet = "", jetzt = Date.now(), kopf = "", einbetten = false } = {}) {
     const B = (s && s.blaetter) || {};
-    const rel = (p) => { const r = path.relative(ordner || ".", p); return (r.startsWith("..") || path.isAbsolute(r) ? "file:///" + path.resolve(p) : r).replace(/\\/g, "/"); }; // prettier-ignore
+    const relPfad = (p) => { const r = path.relative(ordner || ".", p); return (r.startsWith("..") || path.isAbsolute(r) ? "file:///" + path.resolve(p) : r).replace(/\\/g, "/"); }; // prettier-ignore
+    const rel = (p) => (einbetten ? `data:image/${/\.png$/i.test(p) ? "png" : "jpeg"};base64,${fs.readFileSync(p).toString("base64")}` : relPfad(p));
     const zeit = new Date(jetzt).toTimeString().slice(0, 5);
     const name = { I: "Pflichtenheft", P: "Morphkasten", E: "Nutzwert", K: "Soll-Ist", A: "Karte" };
     const blatt = (b) => {
@@ -482,8 +485,10 @@ function mappeSchreiben(root, autor, s, o = {}) {
     const rumpf = o.rumpf !== undefined ? o.rumpf : kopfRumpf(root, autor, kopfH, seit);
     const soll = mappeSoll(s, bilder, rumpf, o.glied !== undefined ? o.glied : gliedDesBriefs(autor), { ref, root, karte: o.karte !== undefined ? o.karte : karteDerMappe(root, gegenstandText(s)) }); // prettier-ignore
     const html = path.join(ordner, `${autor}-mappe.html`);
-    fs.writeFileSync(html, mappeHtml(autor, s, { bilder, rumpf, soll, ordner, geraet: o.geraet || require("os").hostname(), jetzt, kopf: o.kopf || "" }));
-    return { html, png: path.join(ordner, `${autor}-mappe.png`), soll, fehl: soll.filter((z) => !z.ok).length, bilder: bilder.length, bildPfade: bilder.map((b) => b.pfad) }; // prettier-ignore
+    const seiteMit = { bilder, rumpf, soll, ordner, geraet: o.geraet || require("os").hostname(), jetzt, kopf: o.kopf || "" };
+    fs.writeFileSync(html, mappeHtml(autor, s, seiteMit));
+    // `seite()`: dieselbe Seite mit eingebetteten Bildern — erst gerechnet, wenn sie reist
+    return { html, png: path.join(ordner, `${autor}-mappe.png`), soll, fehl: soll.filter((z) => !z.ok).length, bilder: bilder.length, bildPfade: bilder.map((b) => b.pfad), seite: () => mappeHtml(autor, s, { ...seiteMit, einbetten: true }) }; // prettier-ignore
 }
 // (rein bis auf das Brief-Buch) DER BEGINN DES LAUFS: der jüngere von Brief (das Brief-Buch des Geräts) und Aufgabe (`s.aufgabe`, das I
 // nach einem A) — ein Platz ohne A hält seine alte Aufgabe, sein neuer Brief beginnt den Lauf; ohne beide 0
@@ -836,6 +841,9 @@ function mappeSelbsttest() {
             const alle = mappeSchreiben(dir, "p1", { blaetter: {} }, { ordner: dir, seit: 0, rumpf: null, glied: "" });
             if (m.bildPfade.map((p) => path.basename(p)).join() !== "p1-neu.png" || alle.bilder !== 2) f.push(`die Mappe des Laufs trägt ${m.bildPfade.map((p) => path.basename(p))} (Soll p1-neu.png; ohne Beginn beide: ${alle.bilder})`); // prettier-ignore
             if (JSON.stringify(mI) !== JSON.stringify([["M", "Boot-Zeit", "≤ 46 s"]])) f.push(`das Pflichtenheft kommt nicht aus der Mappe zurück: ${JSON.stringify(mI)}`);
+            // (A22) die Seite, die reist, trägt jedes Bild in sich und keinen Pfad dieses Geräts — die Seite am Ort bleibt relativ
+            const reist = m.seite();
+            if (!reist.includes("data:image/png;base64,eA==") || reist.includes('src="p1-neu.png"') || !fs.readFileSync(m.html, "utf8").includes('src="p1-neu.png"')) f.push("die reisende Seite der Mappe trägt ihre Bilder nicht in sich (oder die Seite am Ort verlor ihre Pfade)"); // prettier-ignore
         } finally {
             fs.rmSync(dir, { recursive: true, force: true });
         }

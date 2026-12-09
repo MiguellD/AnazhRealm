@@ -17265,6 +17265,19 @@ function wacheBefehlSelbsttest() {
     for (const w of ["/reise", "/fahrt", "/probe", "/akt", "/tausch", "/bild", "/lesen", "/schritt"]) if (!W.wegReist(w)) f.push(`${w} reist nicht an die Heim-Tür`);
     for (const w of ["/mappe", "/uebergabe", "/stop", "/reload", "/studio", "/sieh", "../x", ""]) if (W.wegReist(w)) f.push(`${w || "(leer)"} reist an die Heim-Tür`); // prettier-ignore
     if (!W.rufReist("/schritt", { lande: "gelandet" }) || !W.rufReist("/schritt", { buchstabe: "I" }) || W.rufReist("/eval", { name: "x" })) f.push("/schritt reist nicht an die Heim-Tür, oder ein fremdes /eval reist"); // prettier-ignore
+    // (platz6, A22) die Mappe reist nur als Seite (die Bilder in ihr) — ein Pfad dieses Geräts reist nie; der Wächter legt die Seite an
+    // seinem Gerät ab und reicht seiner Tür den Pfad (`mappeSeiteFern`)
+    if (!W.rufReist("/mappe", { seite: "<html></html>" }) || W.rufReist("/mappe", { html: "C:/x/m.html", datei: "C:/x/m.png" })) f.push("die Mappe reist nicht als Seite, oder ein Pfad dieses Geräts reist"); // prettier-ignore
+    {
+        const d = fs.mkdtempSync(path.join(require("os").tmpdir(), "anazh-mappe-fern-"));
+        try {
+            const L = mappeSeiteFern("/mappe", { seite: "<p>x</p>", datei: "C:/rufer/m.png" }, { autor: "platz6" }, d);
+            if (!L || !fs.existsSync(L.html) || fs.readFileSync(L.html, "utf8") !== "<p>x</p>" || L.datei !== L.html.replace(/\.html$/, ".png") || L.seite !== undefined || path.dirname(L.html) !== d) f.push(`die Seite der fernen Mappe: ${JSON.stringify(L)}`); // prettier-ignore
+            if (mappeSeiteFern("/akt", { seite: "x" }, { autor: "p" }, d) !== null) f.push("die ferne Mappe griff einen anderen Weg");
+        } finally {
+            fs.rmSync(d, { recursive: true, force: true });
+        }
+    }
     // der Gast-Baum: nur `studio`, ein Name, eine Kennung der Linie; beide Paare fallen aus dem Befehl, die Tür des Studios bleibt
     const G = wacheGastArgv(["studio", "garage", "sieh", "--tuer", "4473", "--gast", "AnazhRealm-teile", "--stand", "a".repeat(40), "--port", "4851"]); // prettier-ignore
     if (!G || G.fehler || G.baum !== "AnazhRealm-teile" || G.tuer !== 4473 || JSON.stringify(G.argv) !== JSON.stringify(["studio", "garage", "sieh", "--tuer", "4473", "--port", "4851"])) f.push(`Gast: ${JSON.stringify(G)}`); // prettier-ignore
@@ -22218,6 +22231,18 @@ function werkArbeiterEnde(aktivUm, ende, jetzt = Date.now()) {
 // Tür in einem Reiter neben der Welt (`/mappe`); ohne Tür steht die Seite allein, laut → die Zeile MAPPE (`mappeLesen` dazu den Stand
 // des Machers und die Seite: aus ihnen bucht `lande` die Karte, `karteAusMappe`)
 const mappeGriff = (wer, port = null, kopf = "") => mappeLesen(wer, port, kopf).then((x) => x.zeile);
+// (platz6, A22) DIE MAPPE ZEICHNET AM HEIM (Koordinator 9.12.: „lande zeichnet die Mappe eines Machers mit fernem Heim an SEINEM Heim …
+// nie als Akt /mappe an :4496“ — bis hier hielt jede Landung eines OMEN-Platzes die Meister-Welt 2,7 s für einen Reiter, Akt 4642): der
+// Wächter am Heim nimmt die reisende Seite (`{ seite }`, die Bilder eingebettet, mappe.cjs `seite()`), legt sie in SEINEM Ablage-Ordner ab
+// und reicht seiner Tür den Pfad — die Tür zeichnet wie am Ort, das PNG reist mit der Antwort zurück (wort.cjs `rufAntwort`) → die Last
+// für die Tür, oder null (kein Weg der Mappe als Seite)
+function mappeSeiteFern(weg, last, wer, ordner) {
+    if (weg !== "/mappe" || !last || typeof last.seite !== "string") return null;
+    fs.mkdirSync(ordner, { recursive: true });
+    const html = path.join(ordner, `${String((wer && wer.autor) || "fern").replace(/[^\w.-]/g, "") || "fern"}-mappe.html`);
+    fs.writeFileSync(html, last.seite);
+    return { html, datei: html.replace(/\.html$/, ".png") };
+}
 async function mappeLesen(wer, port = null, kopf = "") {
     if (!wer) throw new Absage("mappe <macher> — oder WERKBANK_AUTOR=<name>");
     const tuer = port || Number(gitRuf("config", "--get", "werkbank.welt").stdout.trim()) || PORT;
@@ -22227,15 +22252,18 @@ async function mappeLesen(wer, port = null, kopf = "") {
     // jedes andere Gerät des Raums — der erste Stand unter seinem Namen; die Blätter liegen am Gerät
     const W = WL();
     const lesen = (wahl) => werkbankRuf(tuer, "/akt", undefined, undefined, null, wahl).then((o) => ((o && o.schritte) || {})[wer], () => null);
-    let s = (await lesen(undefined)) || (await lesen({ hier: true }));
-    for (const host of Object.keys(W.GERAETE).filter((h) => W.geraetAufloesen(h))) if (!s) s = await lesen({ host });
+    // (A22) wo der Stand stand, ist das Heim: der Weg ohne Flag (die Heim-Tür, solange sie offen ist), sonst das Gerät, an dem er gefunden wurde
+    let s = await lesen(undefined), heim = s ? fernHost() : null; // prettier-ignore
+    if (!s) s = await lesen({ hier: true });
+    for (const host of Object.keys(W.GERAETE).filter((h) => W.geraetAufloesen(h))) if (!s && (s = await lesen({ host }))) heim = String(W.geraetAufloesen(host)).toLowerCase() === String(W.geraetHier()).toLowerCase() ? null : host; // prettier-ignore
     if (!s) throw new Absage(`mappe: ${wer} nannte der Tür :${tuer} keinen Schritt (\`werkbank.cjs schritte\`)`);
     // (A18) das Foto der INDEX-Zeile des I liegt im Speicher des Geräts, bevor die Mappe es neben das Nachher legt (`referenz hole`, sha256)
     const RF = require("./lib/referenz.cjs");
     const zR = s.blaetter && s.blaetter.I && s.blaetter.I.referenz ? RF.refZeile(root, s.blaetter.I.referenz) : null;
     if (zR) await RF.hole(root, zR.name).catch((e) => console.log(`REFERENZ ${zR.name}: der Griff holt das Foto nicht — ${String((e && e.message) || e).slice(0, 160)}`)); // prettier-ignore
     const m = M.mappeSchreiben(root, wer, s, { kopf });
-    const b = await werkbankRuf(Number(opt("--zeichne", 0)) || tuer, "/mappe", { html: m.html, datei: m.png }).catch((e) => ({ fehler: e.message }));
+    const zeichne = Number(opt("--zeichne", 0));
+    const b = await (heim && !zeichne ? werkbankRuf(tuer, "/mappe", { seite: m.seite(), datei: m.png }, undefined, null, { host: heim }) : werkbankRuf(zeichne || tuer, "/mappe", { html: m.html, datei: m.png })).catch((e) => ({ fehler: e.message })); // prettier-ignore
     const zeile = b && b.datei ? M.mappeZeile(m) : `${M.mappeZeile(m).replace(/^MAPPE \S+/, `MAPPE ${m.html.replace(/\\/g, "/")}`)} · das PNG fehlt (${(b && b.fehler) || "die Tür zeichnete nicht"})`; // prettier-ignore
     return { zeile, s, m, tuer };
 }
@@ -23265,7 +23293,7 @@ async function buchWache() {
     // (platz8) jede Antwort trägt den Halter des Raums (Name, seit wann, die wievielte Generation des Wächters, Abbrüche) — die FERN-Zeile des
     // Rufers zeigt, dass der Sockel über Landungen hinweg derselbe blieb
     const halterKurz = () => { const h = HALTER_LIB().halterLesen(HALTER_LIB().halterDatei(broker)); return h && h.name ? { name: h.name, seit: h.seit, waechter: Number.isInteger(h.waechter) ? h.waechter : null, abbrueche: (h.abbrueche || []).length, code: h.code } : null; }; // prettier-ignore
-    const tuerRufFern = (weg, last, wer) => Promise.resolve(weg === WL().RAUM_RUF.befehl ? wacheBefehl({ last: last || {}, wer, port: ort.tuer, sag }) : werkbankRuf(ort.tuer, weg, fernLast(weg, last), undefined, wer)).then((o) => (o && typeof o === "object" && !Array.isArray(o) ? Object.assign(o, { halter: halterKurz() }) : o)); // prettier-ignore
+    const tuerRufFern = (weg, last, wer) => Promise.resolve(weg === WL().RAUM_RUF.befehl ? wacheBefehl({ last: last || {}, wer, port: ort.tuer, sag }) : werkbankRuf(ort.tuer, weg, mappeSeiteFern(weg, last, wer, path.join(root, "artifacts", "werkbank", "mappe-fern")) || fernLast(weg, last), undefined, wer)).then((o) => (o && typeof o === "object" && !Array.isArray(o) ? Object.assign(o, { halter: halterKurz() }) : o)); // prettier-ignore
     // (platz8) jeder laufende Ruf zählt, bis seine Antwort ging — `gehe` wartet auf null
     const rufVonFern = (s, von) => {
         ort.rufe = (ort.rufe || 0) + 1;

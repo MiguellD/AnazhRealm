@@ -288,7 +288,17 @@ function refLogs(ordner, muster, seit = 0) {
 // lebender Macher; `briefMs`: ein Brief der letzten 30 min zählt an seiner Heim-Tür, ehe sie ihn sieht. Band: Unreal Horde / Incredibuild
 // (Arbeit an den Agenten mit der kürzesten Schlange); gemessen 8.12. 12:47: 4 Macher in EINER Schlange an 4496, „/mappe wartet auf Akt
 // 2553 seit 36 s“, die OMEN-Welt 4851 leer
-const HEIM = Object.freeze({ geraete: Object.freeze({ Radeon: 4496, OMEN: 4851 }), aktMs: 20000, lebtS: 3600, briefMs: 30 * 60e3 });
+const HEIM = Object.freeze({ geraete: Object.freeze({ Radeon: 4496, OMEN: 4851 }), aktMs: 20000, lebtS: 3600, briefMs: 30 * 60e3, p95Max: 100 });
+// (rein) der Deckel eines Geräts aus dem Haushalt, den seine Tür (oder die Tür dieses Geräts) nennt — `haushalt.geraete[<rechner>].deckel`,
+// der Rechner ist `host`, für dieses Gerät `haushalt.ich` → Zahl | null (kein Haushalt: kein Deckel, die Zeile der Last nennt „Deckel ?“)
+function heimDeckel(k, kand = []) {
+    for (const a of [k.akt, ...kand.map((x) => x && x.akt)]) {
+        const H = a && a.haushalt;
+        const g = H && H.geraete && H.geraete[k.host || (a === k.akt ? H.ich : null) || ""];
+        if (g && Number.isInteger(g.deckel)) return g.deckel;
+    }
+    return null;
+}
 // (rein) `kand` [{ geraet, host, port, akt | fehler }] · `briefe` (anazh-werk-briefe.json) · `neu` der Macher → { wahl, lasten, schloss }
 // je Tür: die lebenden Macher (Schritte der Tür, ohne die, deren Heim anderswo liegt, plus die jungen Briefe mit Heim hier) und die Reihe
 // (wartende Akte + Halter); die Wahl ist die kleinste Last, bei Gleichstand dieses Gerät (das erste). `schloss`: ein anderer lebender
@@ -435,9 +445,24 @@ function heimWahl(kand, briefe, neu, baum, jetzt, tot = () => false, ortTuer = n
         const m = new Set(lebt.filter(([a]) => (heimVon(a) || (i === 0 ? k.geraet : null)) === k.geraet || (i > 0 && !heimVon(a))).map(([a]) => a)); // prettier-ignore
         for (const [a, v] of Object.entries(briefe || {})) if (istMacher(a) && heimVon(a) === k.geraet && jetzt - ((v && v.um) || 0) < HEIM.briefMs) m.add(a);
         const reihe = (Array.isArray(k.akt.reihe) ? k.akt.reihe.length : 0) + (k.akt.halter ? 1 : 0);
-        return { ...k, macher: [...m].sort(), reihe, last: m.size + reihe };
+        const deckel = heimDeckel(k, kand);
+        const p95 = k.akt.leistung && Number.isFinite(k.akt.leistung.p95) ? k.akt.leistung.p95 : null;
+        // VOLL: ein weiterer Macher ginge über den Deckel des Geräts, oder seine Welt zeichnet über HEIM.p95Max
+        const voll = (deckel != null && m.size >= deckel) || (p95 != null && p95 > HEIM.p95Max);
+        return { ...k, macher: [...m].sort(), reihe, last: m.size + reihe, deckel, p95, voll };
     });
-    const offen = lasten.filter((k) => Number.isFinite(k.last));
+    // DER DECKEL UND DIE BILDZEIT DES GERÄTS (platz6 9.12., Schlange A22a; Koordinator 21:0x, Meister-Ansicht 21:00: alle vier frischen
+    // Plätze des Abends — platz7, platz8, ankunft2, platz5 — bekamen Heim OMEN, dort 5 Macher bei Deckel 3 und p95 425–1554 ms, die Radeon
+    // 2 von 4 bei p95 76 ms; drei Macher „warten: welt lädt“): die Last zählte Köpfe, nie das, was das Gerät trägt. Ein Gerät, das voll ist
+    // (Deckel aus dem Haushalt, `/akt` → haushalt.geraete[<gerät>].deckel; die Bildzeit `/akt` → leistung.p95 über HEIM.p95Max), wählt nur,
+    // wenn alle voll sind; der Gleichstand fällt an die kürzere Bildzeit. Band: Nielsen 1993 (Usability Engineering, Kap. 5): 0,1 s ist die
+    // Grenze, unter der eine Antwort sofort wirkt — eine Welt über ihr trägt keinen weiteren Macher; Kanban (Anderson 2010): das WIP-Limit
+    // gilt vor der Zuteilung, nie danach
+    // sind alle voll, wählt zuerst ein Gerät, dessen Welt noch in der Bildzeit zeichnet (über dem Deckel wartet ein Macher, über der
+    // Bildzeit warten alle — die vier Plätze des Abends fielen an die OMEN bei p95 425–1554 ms, die Radeon zeichnete 76 ms)
+    const alle = lasten.filter((k) => Number.isFinite(k.last));
+    const bildOk = alle.filter((k) => !(k.p95 != null && k.p95 > HEIM.p95Max));
+    const offen = alle.some((k) => !k.voll) ? alle.filter((k) => !k.voll) : bildOk.length ? bildOk : alle;
     // DIE LAST VOR DEM TEXT DES ORTS (platz6 9.12., Schlange A22 Lauf 3; gemessen an den Heim-Dateien der Radeon 9.12.: 4 von 11 Plätzen
     // wählte der Text des Orts gegen die Last — karte4 und platz8 „Radeon :4496“ bei Last 3 ↔ 2, platz1 und platz6 „OMEN“ bei 4 ↔ 5 und
     // 2 ↔ 4; beide Welten tragen dieselbe Linie und Saat, `reise` bringt den Spieler an jeden Ort). Der lebende Blob des Baums an einer Tür
@@ -446,7 +471,7 @@ function heimWahl(kand, briefe, neu, baum, jetzt, tot = () => false, ortTuer = n
     // (EuroSys, Delay Scheduling): Lokalität nur, solange sie kein Warten kostet — eine Lokalität ohne Daten kostet Warten und bringt nichts
     const min = offen.length ? Math.min(...offen.map((k) => k.last)) : Infinity;
     const amOrt = ortTuer ? offen.find((k) => String(k.geraet).toLowerCase() === String(ortTuer.geraet).toLowerCase() && (ortTuer.blob || k.last <= min)) : null; // prettier-ignore
-    const wahl = amOrt || offen.filter((k) => k.last === min).sort((a, b) => (a.host ? 0 : 1) - (b.host ? 0 : 1))[0] || null;
+    const wahl = amOrt || offen.filter((k) => k.last === min).sort((a, b) => (a.p95 != null && b.p95 != null ? a.p95 - b.p95 : 0) || (a.host ? 0 : 1) - (b.host ? 0 : 1))[0] || null; // prettier-ignore
     const hier = kand[0] && kand[0].akt ? kand[0].akt : null;
     const schloss = hier ? Object.entries(hier.schritte || {}).filter(([a, s]) => istMacher(a) && s && s.baum === baum && s.buchstabe !== "A" && !(s.seitSchritt > HEIM.lebtS)).map(([a, s]) => ({ autor: a, buchstabe: s.buchstabe, seitS: s.seitSchritt })) : []; // prettier-ignore
     return { wahl, lasten, schloss, amOrt: !!amOrt };
@@ -456,12 +481,19 @@ const heimGrund = (r, ortTuer) => (r.amOrt ? `nach dem Ort: ${ortTuer.grund} · 
 // DER NERV DER WAHL (platz6, A22 Lauf 3; rein, auf den Zahlen, die `heimWahl` ohnehin trägt): die gewählte Tür trägt höchstens die kleinste
 // Last — außer ein lebender Blob des Baums hält sie (`ortTuer.blob`). Still bis zum Bruch → Text | null
 function heimNerv(r, ortTuer = null) {
-    const offen = ((r && r.lasten) || []).filter((k) => Number.isFinite(k.last));
-    if (!r || !r.wahl || !offen.length || (ortTuer && ortTuer.blob && r.amOrt)) return null;
+    const alle = ((r && r.lasten) || []).filter((k) => Number.isFinite(k.last));
+    if (!r || !r.wahl || !alle.length) return null;
+    // (A22a) über dem Deckel oder der Bildzeit wählt nie ein Gerät, solange ein anderes Platz hat — auch kein Blob (Lokalität kostet dort Warten)
+    const frei = alle.filter((k) => !k.voll);
+    const bildOk = alle.filter((k) => !(k.p95 != null && k.p95 > HEIM.p95Max));
+    const offen = frei.length ? frei : bildOk.length ? bildOk : alle;
+    const warum = (k) => [k.deckel != null && k.macher.length >= k.deckel ? `${k.macher.length} Macher bei Deckel ${k.deckel}` : null, k.p95 != null && k.p95 > HEIM.p95Max ? `p95 ${Math.round(k.p95)} ms über ${HEIM.p95Max}` : null].filter(Boolean).join(", "); // prettier-ignore
+    if (!offen.some((k) => k.geraet === r.wahl.geraet)) return `NERV heim: die Wahl ${r.wahl.geraet} ist voll (${warum(r.wahl)}), ${frei.length ? "frei" : "in der Bildzeit"} ist ${offen.map((k) => k.geraet).join(" · ")} (${heimLastText(r.lasten)}) — Täter scripts/lib/brief.cjs heimWahl`; // prettier-ignore
+    if (ortTuer && ortTuer.blob && r.amOrt) return null;
     const min = Math.min(...offen.map((k) => k.last));
     return r.wahl.last > min ? `NERV heim: die Wahl ${r.wahl.geraet} trägt Last ${r.wahl.last}, die kleinste ist ${min} (${heimLastText(r.lasten)}) — ohne lebenden Blob wählt die Last; Täter scripts/lib/brief.cjs heimWahl` : null; // prettier-ignore
 }
-const heimLastText = (L) => L.map((k) => `${k.geraet} :${k.port} ${k.fehler ? `stumm (${String(k.fehler).slice(0, 80)})` : `${k.last} (${k.macher.length} Macher${k.macher.length ? ` ${k.macher.join(" · ")}` : ""} · Reihe ${k.reihe})`}`).join(" · "); // prettier-ignore
+const heimLastText = (L) => L.map((k) => `${k.geraet} :${k.port} ${k.fehler ? `stumm (${String(k.fehler).slice(0, 80)})` : `${k.last} (${k.macher.length} Macher${k.macher.length ? ` ${k.macher.join(" · ")}` : ""} · Reihe ${k.reihe}${k.deckel !== undefined ? ` · Deckel ${k.deckel ?? "?"}` : ""}${k.p95 != null ? ` · p95 ${Math.round(k.p95)} ms` : ""}${k.voll ? " · VOLL" : ""})`}`).join(" · "); // prettier-ignore
 // DIE HALTER AM ORT (schloss1 8.12., rein; der Fall 14:08: der Brief von patina2 nannte in Zeile 5 stamm/stoff-material.js, während der
 // Blob 55213231 von schnee3 an der 4496 lebte — die „Nachbarn“ prüften nur die Dateien des Buchs, nie den Ort): jede Datei, die Zeile 5
 // nennt, gegen (1) die lebenden fremden Blobs beider Türen (`fremd` jeder Antwort von `/akt`, werkbank.cjs `lebendeHalter`), (2) die Bäume
@@ -2332,6 +2364,27 @@ function briefSelbsttest() {
         if ([wo, wl, wg, w1].some((r) => heimNerv(r))) f.push(`Nerv heim feuerte ohne Bruch: ${[wo, wl, wg, w1].map((r) => heimNerv(r)).filter(Boolean).join(" | ")}`); // prettier-ignore
         if (!/^NERV heim: die Wahl OMEN trägt Last 3, die kleinste ist 0/.test(heimNerv({ ...wo, wahl: wo.lasten[1] }) || "")) f.push("Nerv heim schwieg, als die Wahl (OMEN, Last 3) über der kleinsten (0) lag"); // prettier-ignore
         if (heimWahl([leer, omenVoll], {}, "baum2", "x", J).wahl.geraet === "OMEN") f.push("Ort: die Mutante (Wahl nach Last ohne Ort) wählte trotzdem den Ort — der Fall unterscheidet nicht");
+        // (platz6, A22a) DER DECKEL UND DIE BILDZEIT: die OMEN mit 3 Machern bei Deckel 3 ist voll — die Radeon (3 Macher + Reihe 1, Deckel 4)
+        // wählt, obwohl ihre Last größer ist; eine Welt über p95 100 ms ist voll; sind alle voll, wählt die Last; der Nerv feuert, wenn die
+        // Wahl voll ist und ein anderes Gerät Platz hat (der Fall des Abends: Heim OMEN bei 5/3); Mutante „ohne Haushalt“ wählt die OMEN
+        const hh = { ich: "MiguellD", geraete: { MiguellD: { deckel: 4 }, "LAPTOP-4BN3RL0L": { deckel: 3 } } };
+        const rD = { ...radeon, akt: { schritte: { a1: s("R"), a2: s("K"), a3: s("E") }, reihe: [{ nr: 1 }], haushalt: hh, leistung: { p95: 76 } } }; // prettier-ignore
+        const oD = { ...omen, akt: { schritte: { b1: s("R"), b2: s("K"), b3: s("E") }, reihe: [], leistung: { p95: 60 } } };
+        const wd = heimWahl([rD, oD], {}, "neu9", "x", J);
+        if (!wd.wahl || wd.wahl.geraet !== "Radeon" || wd.lasten[1].deckel !== 3 || !wd.lasten[1].voll || wd.lasten[0].voll || heimNerv(wd)) f.push(`Deckel: OMEN 3 Macher bei Deckel 3 gegen Radeon 3 + Reihe 1 bei Deckel 4 → ${wd.wahl && wd.wahl.geraet} (Soll Radeon; ${heimLastText(wd.lasten)}), Nerv ${heimNerv(wd)}`); // prettier-ignore
+        if (heimWahl([{ ...rD, akt: { ...rD.akt, haushalt: undefined } }, oD], {}, "neu9", "x", J).wahl.geraet !== "OMEN") f.push("Deckel: die Mutante „ohne Haushalt“ wählte nicht die OMEN — der Fall unterscheidet nicht"); // prettier-ignore
+        const oP = { ...omen, akt: { schritte: { b1: s("R") }, reihe: [], leistung: { p95: 425 } } };
+        const wp = heimWahl([rD, oP], {}, "neu9", "x", J);
+        if (!wp.wahl || wp.wahl.geraet !== "Radeon" || !wp.lasten[1].voll) f.push(`Bildzeit: die OMEN mit p95 425 ms (1 Macher) gegen die Radeon (4, p95 76) → ${wp.wahl && wp.wahl.geraet} (Soll Radeon)`); // prettier-ignore
+        const rV = { ...rD, akt: { ...rD.akt, schritte: { ...rD.akt.schritte, a4: s("R") } } };
+        const wv = heimWahl([rV, oD], {}, "neu9", "x", J);
+        if (!wv.wahl || wv.wahl.geraet !== "OMEN" || heimNerv(wv)) f.push(`Deckel: beide voll (Radeon 4/4 + Reihe, OMEN 3/3) → ${wv.wahl && wv.wahl.geraet} (Soll OMEN nach Last), Nerv ${heimNerv(wv)}`); // prettier-ignore
+        // der Fall des Abends: beide über dem Deckel (Radeon 4/4, OMEN 5/3), die OMEN zeichnet p95 425 ms — die Radeon zeichnet noch in der
+        // Bildzeit und wählt, obwohl ihre Last größer ist; der Nerv feuert an der Wahl OMEN
+        const oA = { ...omen, akt: { schritte: { b1: s("R"), b2: s("K"), b3: s("E"), b4: s("I"), b5: s("P") }, reihe: [], leistung: { p95: 425 } } }; // prettier-ignore
+        const wa = heimWahl([rV, oA], {}, "neu9", "x", J);
+        if (!wa.wahl || wa.wahl.geraet !== "Radeon" || heimNerv(wa) || !/^NERV heim: die Wahl OMEN ist voll \(5 Macher bei Deckel 3, p95 425 ms über 100\), in der Bildzeit ist Radeon/.test(heimNerv({ ...wa, wahl: wa.lasten[1] }) || "")) f.push(`Deckel und Bildzeit: Radeon 4/4 (p95 76) gegen OMEN 5/3 (p95 425) → ${wa.wahl && wa.wahl.geraet} (Soll Radeon), Nerv still ${heimNerv(wa)}, Nerv an OMEN ${heimNerv({ ...wa, wahl: wa.lasten[1] })}`); // prettier-ignore
+        if (!/^NERV heim: die Wahl OMEN ist voll \(3 Macher bei Deckel 3\), frei ist Radeon/.test(heimNerv({ ...wd, wahl: wd.lasten[1] }) || "")) f.push(`Nerv heim schwieg, als die Wahl (OMEN 3/3) voll war und die Radeon Platz hatte: ${heimNerv({ ...wd, wahl: wd.lasten[1] })}`); // prettier-ignore
         if (heimWahl([leer, { ...omenVoll, akt: undefined, fehler: "stumm" }], {}, "baum2", "x", J, () => false, tuerVomOrt(fB2)).wahl.geraet !== "Radeon") f.push("Ort: die schweigende Tür des Orts wurde gewählt"); // prettier-ignore
         const zl = ortTuerZeile({ leistung3: { um: J - 60e3, fuenf: fL3, heim: { geraet: "OMEN", port: 4851 } }, baum2: { um: J - 60e3, fuenf: fB2, heim: { geraet: "OMEN", port: 4851 } }, alt9: { um: J - 13 * 3600e3, fuenf: fL3, heim: { geraet: "OMEN" } } }, J); // prettier-ignore
         if (!/^ORT ↔ TÜR · 2 Briefe binnen 12 h \(der jüngste leistung3 vor 1 min\), 2 mit Heim nennen eine Tür, 1 mit Heim an einer anderen: leistung3 \(Heim OMEN, der Ort \(Gerät mit Tür\) nennt Radeon/.test(zl)) f.push(`Ort: die Zeile ORT ↔ TÜR: ${zl}`); // prettier-ignore

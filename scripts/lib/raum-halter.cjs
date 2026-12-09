@@ -850,6 +850,10 @@ async function handSelbsttest() {
             fs.writeFileSync(path.join(eb, ".git", "werkbank-heim.json"), JSON.stringify({ geraet: "TESTGERAET", port: 4851 }));
             if (!/hand\.ps1 akt`/.test(handPflichtAmEingang(eb, ["akt"], env) || "")) f.push("handPflichtAmEingang ließ den Griff eines fernen Machers durch");
             if (handPflichtAmEingang(eb, ["akt"], { WERKBANK_AUTOR: "koordinator" }) || handPflichtAmEingang(eb, ["akt"], { ...env, CI: "1" }) || handPflichtAmEingang(eb, ["schritt", "R"], env)) f.push("handPflichtAmEingang verweigerte Koordinator, CI oder einen Griff des Stands"); // prettier-ignore
+            // (Koordinator 9.12., Tor 1: „ein Radeon-Platz, der als Gast `--geraet omen` ruft, geht unverändert durch“) — das Heim an DIESEM
+            // Gerät lenkt nie, auch nicht mit dem Flag eines fremden Geräts; Mutante „das Flag lenkt“ (verweigert, weil --geraet fern ist) fällt hier
+            fs.writeFileSync(path.join(eb, ".git", "werkbank-heim.json"), JSON.stringify({ geraet: require("./wort.cjs").geraetHier(), port: 4496 }));
+            for (const a of [["akt", "--geraet", "omen"], ["blick", "--geraet", "TESTGERAET", "--port", "4851"], ["tausch", "stamm/x.js"]]) if (handPflichtAmEingang(eb, a, env)) f.push(`handPflichtAmEingang lenkte einen Platz mit Heim an diesem Gerät: ${a.join(" ")}`); // prettier-ignore
         } finally {
             fs.rmSync(eb, { recursive: true, force: true });
         }

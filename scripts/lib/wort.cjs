@@ -620,7 +620,9 @@ function verkuendung(autor, kopf, d, geraete) {
 const RAUM_RUF = Object.freeze({ stueckZ: 48000, quittungMs: 15000, wiederMs: 10000, gedaechtnisMs: 600000, dateiMax: 12 * 1024 * 1024, amGeraet: Object.freeze(["/mappe", "/wort", "/uebergabe", "/neustart", "/stop", "/reload", "/studio", "/sieh", "/welt"]), befehl: "/befehl", dienste: Object.freeze(["start", "folge", "buch", "nerv", "wache", "reload", "erwachen"]), evalNamen: Object.freeze(["blick-spieler", "werk-empfang"]) }); // prettier-ignore
 // (rein) reist ein Weg ohne Flag an die Heim-Tür? jeder Weg der Welt außer dem Stand und den Diensten des Geräts
 const wegReist = (weg) => /^\/[a-z][\w-]*$/.test(String(weg)) && !RAUM_RUF.amGeraet.includes(weg) && weg !== RAUM_RUF.befehl;
-const rufReist = (weg, last) => (wegReist(weg) || weg === RAUM_RUF.befehl) && (weg !== "/eval" || RAUM_RUF.evalNamen.includes(last && last.name)); // prettier-ignore
+// (platz6, A22) die Zeichnung der Mappe reist, wenn die SEITE reist (`{ seite }`, die Bilder eingebettet): ein Macher mit fernem Heim
+// zeichnet sie an seiner Heim-Tür, nie als Akt an der Welt dieses Geräts; ohne Flag bleibt `/mappe` am Gerät (die Seite als Pfad)
+const rufReist = (weg, last) => (wegReist(weg) || weg === RAUM_RUF.befehl || (weg === "/mappe" && typeof (last && last.seite) === "string")) && (weg !== "/eval" || RAUM_RUF.evalNamen.includes(last && last.name)); // prettier-ignore
 // DER TAUSCH REIST ALS ÄNDERUNG (tuer1 8.12.; Schöpfer: „das es für den macher so ist als obs auf der radeon wäre, nicht träger ist“):
 // die Tür dort trägt die Blobs der Linie schon (ihre Folge zieht sie) — über den Raum geht je Datei nur die Kennung der Basis, die
 // Kennung des Ergebnisses und die Hunks dazwischen; der Wächter dort setzt den Text aus seinem Blob zusammen und prüft die Kennung des
@@ -1065,6 +1067,14 @@ async function raumRufSelbsttest() {
         // des Funds: ein Bild einer früheren Reise am Gerät des Rufers) — er fällt, nur der mitgereiste Streifen bleibt, beide nennen die Tür
         const re = await raumRuf({ broker, host: "TESTGERAET", weg: "/reise", nutzlast: { x: 1, z: 2 }, autor: "reise1", baum: "x", ablage: tmp, port: 4851 }); // prettier-ignore
         if (re.reise.erst.datei !== null || re.reise.erst.dort !== erstDort || re.datei !== (re.fernDatei && re.fernDatei.hier) || re.tuer !== "TESTGERAET :4851" || re.reise.erst.tuer !== "TESTGERAET :4851") f.push(`die Reise an der fremden Tür liest ein Bild dieses Geräts: ${JSON.stringify({ datei: re.datei, tuer: re.tuer, erst: re.reise.erst })}`); // prettier-ignore
+        // (platz6, A22) DIE MAPPE AM HEIM: die Seite reist, der Pfad dieses Geräts nie — das PNG der Tür dort liegt danach an `datei` des Rufers;
+        // eine Mappe als Pfad reist nie (Mutante: sie käme an, und die Tür dort läse eine Datei, die nur hier liegt)
+        const mz = path.join(tmp, "mappe", "platz6-mappe.png");
+        const vm = gerufen.length;
+        const ma = await raumRuf({ broker, host: "TESTGERAET", weg: "/mappe", nutzlast: { seite: "<p>Mappe</p>", datei: mz }, autor: "platz6", baum: "x", ablage: tmp }); // prettier-ignore
+        if (gerufen.length !== vm + 1 || gerufen[vm][1].seite !== "<p>Mappe</p>" || gerufen[vm][1].datei !== undefined || ma.datei !== mz || !fs.existsSync(mz) || !fs.readFileSync(mz).equals(bytes)) f.push(`die Mappe zeichnete nicht am Heim: ${JSON.stringify({ datei: ma.datei, last: gerufen[vm] && gerufen[vm][1] })}`); // prettier-ignore
+        const mp = await raumRuf({ broker, host: "TESTGERAET", weg: "/mappe", nutzlast: { html: "C:/hier/m.html", datei: mz }, autor: "platz6", baum: "x", ablage: tmp }).then(() => "kam an", (e) => e.message); // prettier-ignore
+        if (!/reist nicht über den Raum/.test(mp)) f.push(`eine Mappe als Pfad reiste: ${mp}`);
     } catch (e) {
         f.push(`der Raum-Ruf am echten Dienst warf: ${e.message}`);
     } finally {
