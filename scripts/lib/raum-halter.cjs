@@ -67,7 +67,7 @@ function halterLauf({ broker, datei = halterDatei(broker), sag = (z) => console.
     const peers = new Set();
     const reihe = []; // was die Wächter senden, während der Broker fort ist
     const idZu = new Map(); // Kennung eines Rufs → { k, um }: die Wiederholung desselben Rufs geht an denselben Wächter
-    const stand = { pid: process.pid, broker, code: codeVon(), seit: Date.now(), name: null, port: null, abbrueche: [], nerv: null, klienten: 0 }; // prettier-ignore
+    const stand = { pid: process.pid, broker, code: codeVon(), seit: Date.now(), name: null, port: null, abbrueche: [], nerv: null, klienten: 0, waechter: 0 }; // prettier-ignore
     const schreib = () => {
         if (gestoppt) return;
         stand.klienten = klienten.size;
@@ -188,6 +188,7 @@ function halterLauf({ broker, datei = halterDatei(broker), sag = (z) => console.
                     if (!name) (name = k.peerId), verbinde();
                     for (const x of klienten) if (x !== k && k.peerId !== name) an(x, JSON.stringify({ type: "peer-join", peerId: k.peerId }));
                     bediener = k;
+                    stand.waechter++; // die Generationen des Wächters hinter diesem Sockel (die FERN-Zeile nennt sie)
                     if (welcome) an(k, JSON.stringify({ ...welcome, peers: [...peers] }));
                     sag(`Wächter ${k.peerId} (#${k.nr}) verbunden — er bedient die neuen Rufe${klienten.size > 1 ? `, ${klienten.size - 1} andere leeren ihre` : ""}`); // prettier-ignore
                     schreib();
@@ -388,6 +389,7 @@ async function halterSelbsttest() {
         // (2) der nächste Ruf geht an den neuen
         const o2 = await ruf("zwei").catch((e) => ({ fehler: e.message }));
         if (o2.fehler || o2.gen !== 2) f.push(`der Ruf nach dem Wechsel kam nicht vom neuen Wächter: ${JSON.stringify(o2).slice(0, 200)}`);
+        if (H.stand().waechter !== 2) f.push(`der Halter zählt ${H.stand().waechter} Generationen des Wächters (Soll 2)`);
         const vorAbbruch = raum.slice(raum0).length;
         if (raum0 !== 1 || vorAbbruch !== 0) f.push(`der Raum sah ${vorAbbruch} Beitritte/Abschiede eines Wächters beim Wechsel des Codes (Soll 0, erster Beitritt ${raum0}): ${JSON.stringify(raum)}`); // prettier-ignore
         // (3) der Broker stirbt mitten im Ruf und kommt nach 600 ms wieder: der Rufer wiederholt, die Tür fährt EINMAL

@@ -22277,7 +22277,10 @@ async function buchWache() {
     const blobLesen = (k) => (/^[0-9a-f]{40}$/.test(k) ? ((g) => (g.status === 0 ? g.stdout : null))(gitDa("cat-file", "blob", k)) : null);
     // (tuer2) EIN BEFEHL AM GERÄT (scripts/lib/wort.cjs `RAUM_RUF.befehl`): `/befehl` geht nie an die Tür — DIESER Wächter führt
     // `werkbank.cjs <argv>` an seinem Gerät aus (`wacheBefehl`, der Code seines Baums, außerhalb jeder Sitzung); jeder andere Weg an seine Tür
-    const tuerRufFern = (weg, last, wer) => (weg === WL().RAUM_RUF.befehl ? wacheBefehl({ last: last || {}, wer, port: ort.tuer, sag }) : werkbankRuf(ort.tuer, weg, fernLast(weg, last), undefined, wer)); // prettier-ignore
+    // (platz8) jede Antwort trägt den Halter des Raums (Name, seit wann, die wievielte Generation des Wächters, Abbrüche) — die FERN-Zeile des
+    // Rufers zeigt, dass der Sockel über Landungen hinweg derselbe blieb
+    const halterKurz = () => { const h = HALTER_LIB().halterLesen(HALTER_LIB().halterDatei(broker)); return h && h.name ? { name: h.name, seit: h.seit, waechter: h.waechter || 1, abbrueche: (h.abbrueche || []).length, code: h.code } : null; }; // prettier-ignore
+    const tuerRufFern = (weg, last, wer) => Promise.resolve(weg === WL().RAUM_RUF.befehl ? wacheBefehl({ last: last || {}, wer, port: ort.tuer, sag }) : werkbankRuf(ort.tuer, weg, fernLast(weg, last), undefined, wer)).then((o) => (o && typeof o === "object" && !Array.isArray(o) ? Object.assign(o, { halter: halterKurz() }) : o)); // prettier-ignore
     // (platz8) jeder laufende Ruf zählt, bis seine Antwort ging — `gehe` wartet auf null
     const rufVonFern = (s, von) => {
         ort.rufe = (ort.rufe || 0) + 1;
