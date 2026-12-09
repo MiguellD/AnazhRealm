@@ -343,42 +343,16 @@ function platzLebt(t, jetzt, e = null) {
     if (jetzt - t.ms > PLATZ.stillMs) return { lebt: false, grund: `der Agent schweigt seit ${Math.round((jetzt - t.ms) / 60e3)} min (Grenze ${PLATZ.stillMs / 60e3})` }; // prettier-ignore
     return { lebt: true, grund: "" };
 }
-// (liest) die Transkripte der Agenten dieses Geräts, die binnen PLATZ.fensterMs schrieben → Map Name → jüngste Datei; EIN Gang über die
-// Ordner je PLATZ.merkeMs (an der Radeon 4 305 Agenten in 8 Projekten: je Name ein Gang über alle kostete > 120 s für eine Last)
-let platzIndex = null;
-function platzTranskripte(jetzt, wurzel = path.join(require("os").homedir(), ".claude", "projects")) {
-    if (platzIndex && jetzt - platzIndex.um < PLATZ.merkeMs) return platzIndex.m;
-    const m = new Map();
-    const name = require("./haushalt.cjs").haushaltName;
-    for (const p of fs.existsSync(wurzel) ? fs.readdirSync(wurzel) : [])
-        for (const s of (() => { try { return fs.readdirSync(path.join(wurzel, p)); } catch { return []; } })()) { // prettier-ignore
-            const S = path.join(wurzel, p, s, "subagents");
-            let a = [];
-            try {
-                a = fs.readdirSync(S).filter((x) => x.endsWith(".jsonl"));
-            } catch {
-                continue;
-            }
-            for (const x of a)
-                try {
-                    const f = path.join(S, x);
-                    const ms = fs.statSync(f).mtimeMs;
-                    if (jetzt - ms > PLATZ.fensterMs) continue;
-                    const n = name(JSON.parse(fs.readFileSync(f.replace(/\.jsonl$/, ".meta.json"), "utf8")).description, "").toLowerCase();
-                    if (n && (!m.has(n) || m.get(n).ms < ms)) m.set(n, { f, ms });
-                } catch {}
-        }
-    platzIndex = { um: jetzt, m };
-    return m;
-}
-// (liest) das Transkript eines Machers → { ms, ende } | null, gemerkt PLATZ.merkeMs je Name (der Wächter fragt in jedem Takt)
+// (liest) das Transkript eines Machers → { ms, ende } | null, gemerkt PLATZ.merkeMs je Name (der Wächter fragt in jedem Takt); gefunden
+// über die EINE Suche (scripts/lib/haushalt.cjs `transkriptSuche`, platz6 A21 — der Gang über alle 4 474 Transkripte der Radeon kostete
+// jeden Griff mit einem Wort an einen fremden Macher 0,7 s im Kopf der Worte)
 const platzGemerkt = new Map();
 function platzVon(name, jetzt = Date.now()) {
     const m = platzGemerkt.get(name);
     if (m && jetzt - m.um < PLATZ.merkeMs) return m.v;
     let v = null;
     try {
-        const t = platzTranskripte(jetzt).get(String(name).toLowerCase());
+        const t = require("./haushalt.cjs").transkriptSuche(name, { fensterMs: PLATZ.fensterMs, jetzt });
         const f = t && t.f;
         if (f) {
             const st = fs.statSync(f);

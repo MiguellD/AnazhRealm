@@ -425,31 +425,8 @@ function wortFuerDoppel(F, ich, jetzt = Date.now()) {
 const LEBEN = Object.freeze({ fensterMs: 24 * 3600e3, kopfB: 64 * 1024 });
 function lebenSeit(autor, sitzung = process.env.CLAUDE_CODE_SESSION_ID, wurzel = path.join(os.homedir(), ".claude", "projects"), jetzt = Date.now()) {
     if (!/^[a-z][a-z-]*\d+$/.test(String(autor || ""))) return null;
-    const soll = String(autor).toLowerCase();
-    let best = null;
-    const name = require("./haushalt.cjs").haushaltName;
-    if (sitzung && /^[\w-]{8,80}$/.test(sitzung))
-        for (const p of (() => { try { return fs.readdirSync(wurzel); } catch { return []; } })()) { // prettier-ignore
-            const S = path.join(wurzel, p, sitzung, "subagents");
-            let a = [];
-            try {
-                a = fs.readdirSync(S).filter((x) => x.endsWith(".jsonl")).map((x) => { const f = path.join(S, x); try { return { f, ms: fs.statSync(f).mtimeMs }; } catch { return null; } }).filter((x) => x && jetzt - x.ms < LEBEN.fensterMs && !(best && best.ms >= x.ms)); // prettier-ignore
-            } catch {
-                continue;
-            }
-            // der Rufer schreibt in sein Transkript, während er ruft: das jüngste zuerst, die erste Beschreibung mit seinem Namen gilt
-            for (const x of a.sort((p, q) => q.ms - p.ms))
-                try {
-                    if (name(JSON.parse(fs.readFileSync(x.f.replace(/\.jsonl$/, ".meta.json"), "utf8")).description, "").toLowerCase() !== soll) continue; // prettier-ignore
-                    best = x;
-                    break;
-                } catch {}
-        }
-    if (!best)
-        try {
-            const v = require("./brief.cjs").platzVon(autor, jetzt);
-            if (v && v.datei) best = { f: v.datei, ms: v.ms };
-        } catch {}
+    // die EINE Suche (scripts/lib/haushalt.cjs `transkriptSuche`, platz6 A21): Sitzung zuerst, dann alle Projekte, je vom jüngsten her
+    const best = require("./haushalt.cjs").transkriptSuche(autor, { sitzung, wurzel, fensterMs: LEBEN.fensterMs, jetzt });
     if (!best) return null;
     try {
         const fd = fs.openSync(best.f, "r");

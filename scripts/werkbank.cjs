@@ -341,7 +341,19 @@ function rufUhrZeile(was, marken, neben, fadenMs) {
     return `ZEIT ${was} · ${s(marken.length ? marken[marken.length - 1][1] : 0)} s${i > 0 ? ` (der Akt begann an der Tür nach ${s(marken[i - 1][1] + (marken[i][3] || 0))} s)` : ""}: ${je.map(([n, ms, x]) => `${n} ${s(ms)}${x ? ` (${x})` : ""}`).join(" · ")}${neben.length ? ` · daneben ${neben.map(([n, ms, x]) => `${n} ${s(ms)}${x ? ` (${x})` : ""}`).join(" · ")}` : ""}${fadenMs != null ? ` · der Faden des Rufers stand am Stück bis ${s(fadenMs)} s` : ""}${lang[1] >= 0 ? ` — das längste Glied: ${lang[0]}` : ""}`; // prettier-ignore
 }
 // der Griff schaltet die Uhr ein; ihre Zeile steht beim Ende des Prozesses (auch nach `process.exit`, auch nach einem Fehler)
-function rufUhrAn(was) {
+// JEDER GRIFF TRÄGT SEINE UHR (platz6 9.12., Schlange A21: `schritt` stand 431-mal im Median 12,4 s, ohne dass ein Macher sah, woran):
+// die Zeile steht, sobald der Griff länger als `schwelleMs` dauerte (Nielsen 1993: 1 s Fluss — das Band FLUSS_MS aus der Hand)
+const FLUSS_MS = 2000;
+const uhrZeigt = (ms, schwelleMs) => ms >= schwelleMs; // (rein) der Nerv des Griffs: still im Fluss, laut darüber
+// (rein) provoziert: ein Griff über dem Band nennt sein längstes Glied beim Namen, einer darunter schweigt
+function uhrSelbsttest() {
+    const f = [];
+    const z = rufUhrZeile("schritt P", [["Laden", 200], ["Journal", 1400], ["Nerv", 1900], ["Ende", 2300]], [], 400);
+    if (!uhrZeigt(2300, FLUSS_MS) || !/ZEIT schritt P · 2,3 s: Laden 0,2 · Journal 1,2 · Nerv 0,5 · Ende 0,4 .*das längste Glied: Journal$/.test(z)) f.push(`die Uhr über dem Band: ${z}`); // prettier-ignore
+    if (uhrZeigt(1200, FLUSS_MS) || !uhrZeigt(10, 0)) f.push("die Uhr spricht im Fluss, oder tausch und probe schweigen");
+    return f;
+}
+function rufUhrAn(was, schwelleMs = 0) {
     if (RUF_UHR.an) return;
     RUF_UHR.an = was;
     RUF_UHR.faden = require("perf_hooks").monitorEventLoopDelay({ resolution: 20 });
@@ -349,7 +361,7 @@ function rufUhrAn(was) {
     process.on("exit", () => {
         RUF_UHR.faden.disable();
         rufGlied("Ende");
-        console.log(rufUhrZeile(RUF_UHR.an, RUF_UHR.marken, RUF_UHR.neben, RUF_UHR.faden.max / 1e6));
+        if (uhrZeigt(performance.now(), schwelleMs)) console.log(rufUhrZeile(RUF_UHR.an, RUF_UHR.marken, RUF_UHR.neben, RUF_UHR.faden.max / 1e6));
     });
 }
 const hat = (k) => argv.includes("--" + k);
@@ -2544,10 +2556,28 @@ function prozessListe() {
     // spawnSync ENOENT, jeder `schritt` setzte jedem Macher „Prozess neben der Tür“, OMEN und GTX folgen mit dem Update. Die Abfrage
     // fragt WQL mit Filter am Namen und nur vier Feldern über `[wmisearcher]` (lädt kein CimCmdlets-Modul): Radeon 6.12. bei offener
     // Welt 2,2–2,4 s (Get-CimInstance gefiltert 2,7–3,3 s; leere PowerShell 0,7 s); eine Zeile je Prozess, Tab-getrennt, UTF-8
-    const q = "[Console]::OutputEncoding=[Text.Encoding]::UTF8; foreach($p in ([wmisearcher]\"SELECT ProcessId,ParentProcessId,Name,CommandLine FROM Win32_Process WHERE Name='node.exe' OR Name='chrome.exe'\").Get()){ \"$($p.ProcessId)`t$($p.ParentProcessId)`t$($p.Name)`t$($p.CommandLine)\" }"; // prettier-ignore
-    const r = require("child_process").spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-NoLogo", "-Command", q], { encoding: "utf8", windowsHide: true, maxBuffer: 1 << 26, input: "", timeout: PROZESS_LESEN_MS }); // prettier-ignore
+    const r = require("child_process").spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-NoLogo", "-Command", PROZESS_WQL], { encoding: "utf8", windowsHide: true, maxBuffer: 1 << 26, input: "", timeout: PROZESS_LESEN_MS }); // prettier-ignore
     if (r.error || r.status !== 0) throw new Error(`Win32_Process über PowerShell: ${r.error ? r.error.message : String(r.stderr || r.status).trim().slice(0, 120)}`); // prettier-ignore
     return prozessZeilen(r.stdout);
+}
+const PROZESS_WQL = "[Console]::OutputEncoding=[Text.Encoding]::UTF8; foreach($p in ([wmisearcher]\"SELECT ProcessId,ParentProcessId,Name,CommandLine FROM Win32_Process WHERE Name='node.exe' OR Name='chrome.exe'\").Get()){ \"$($p.ProcessId)`t$($p.ParentProcessId)`t$($p.Name)`t$($p.CommandLine)\" }"; // prettier-ignore
+// DIESELBE ABFRAGE OHNE DEN FADEN ZU HALTEN (platz6 9.12., Schlange A21): der Nerv des `schritt` las erst die Tür, dann die Prozesse, und
+// stand dazwischen still (spawnSync, 0,3–2,4 s) — jetzt läuft die PowerShell, während der Griff Journal, Brief und Tür liest
+function prozessListeLos() {
+    if (process.platform !== "win32") return Promise.resolve().then(prozessListe);
+    return new Promise((ok, nein) => {
+        const k = require("child_process").spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-NoLogo", "-Command", PROZESS_WQL], { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }); // prettier-ignore
+        const aus = [], err = []; // prettier-ignore
+        const frist = setTimeout(() => k.kill(), PROZESS_LESEN_MS);
+        k.stdout.on("data", (d) => aus.push(d));
+        k.stderr.on("data", (d) => err.push(d));
+        k.on("error", (e) => (clearTimeout(frist), nein(new Error(`Win32_Process über PowerShell: ${e.message}`))));
+        k.on("close", (code) => {
+            clearTimeout(frist);
+            if (code !== 0) return nein(new Error(`Win32_Process über PowerShell: ${String(Buffer.concat(err) || code).trim().slice(0, 120)}`)); // prettier-ignore
+            ok(prozessZeilen(Buffer.concat(aus).toString("utf8")));
+        });
+    });
 }
 const PROZESS_LESEN_MS = 30000;
 // die Zeilen der Abfrage (rein): „pid<Tab>ppid<Tab>Name<Tab>Befehl“ → [{ pid, ppid, name, cmd }]; der Befehl darf selbst Tabs tragen
@@ -2556,11 +2586,13 @@ const prozessZeilen = (t) => String(t || "").split(/\r?\n/).map((z) => z.split("
 // EIN FEHLENDES WERKZEUG IST KEIN VORWURF (fluss 41): lesen sich die Prozesse nicht, steht „ungelesen“ mit Grund beim Rufer, und
 // `schritt` schickt der Tür keinen Nerv — keine Kachel wird rot, weil der Rechner schwieg
 async function nervLesen(tuer) {
-    const akt = await werkbankRuf(tuer, "/akt").catch(() => null);
-    let fremd = [], ungelesen = null; // prettier-ignore
     const t0 = Date.now();
+    // Tür und Prozesse zugleich (platz6, A21): beide warten nur auf andere Prozesse
+    const [akt, liste] = await Promise.all([werkbankRuf(tuer, "/akt").catch(() => null), prozessListeLos().then((l) => ({ l }), (e) => ({ e }))]); // prettier-ignore
+    let fremd = [], ungelesen = null; // prettier-ignore
     try {
-        fremd = nebenProzesse(prozessListe(), { pid: process.pid, profil: akt && akt.profil, schritte: akt && akt.schritte });
+        if (liste.e) throw liste.e;
+        fremd = nebenProzesse(liste.l, { pid: process.pid, profil: akt && akt.profil, schritte: akt && akt.schritte });
     } catch (e) {
         ungelesen = String(e.message).slice(0, 160);
     }
@@ -24046,7 +24078,8 @@ hauptLauf(async () => {
     // DAS GESAGTE (platz6, Schlange A24): die Antwort an einen Macher nennt nur, was dieser Lauf noch nicht las — 27 % jeder Antwort
     // standen wörtlich schon in einer früheren (45 Läufe 9.12.); der Lauf beginnt mit dem Zug seiner Zeile (`brief` ohne `--fuenf`)
     if (!SELBST && !hat("wache")) require("./lib/haushalt.cjs").gesagtAnlegen({ autor: process.env.WERKBANK_AUTOR, cmd, frisch: cmd === "brief" && !hat("fuenf") }); // prettier-ignore
-    if (["tausch", "probe"].includes(cmd) && !SELBST) rufUhrAn(argv.filter((x, i) => x !== "--port" && argv[i - 1] !== "--port").join(" ").slice(0, 80)); // prettier-ignore
+    // tausch und probe tragen die Uhr immer, jeder andere kurze Griff ab FLUSS_MS; was hängt (Folge, Tür, Ohr), trägt keine
+    if (!SELBST && cmd && !["start", "folge", "erwachen", "reflex"].includes(cmd) && !hat("warte") && !hat("wache")) rufUhrAn(argv.filter((x, i) => x !== "--port" && argv[i - 1] !== "--port").join(" ").slice(0, 80), ["tausch", "probe"].includes(cmd) ? 0 : FLUSS_MS); // prettier-ignore
     rufGlied("Laden");
     if (["start", "folge", "reflex"].includes(cmd) && !SELBST) hakenSetzen();
     // DER WUNDEN-KOPF: jede Antwort an einen Autor beginnt mit seinen offenen Wunden (nie am Wächter selbst, nie im Selbsttest)
@@ -24102,7 +24135,7 @@ hauptLauf(async () => {
     }
     // DER IPERKA-STAND (scripts/lib/schritt.cjs): `schritt <I|P|E|R|K|A> "<zeile>"` nennt der Tür den Übergang, `schritt --an <autor>
     // "<zeile>"` legt dem Macher eine Zeile vor seine nächste Antwort, `schritte` druckt alle Macher des Geräts (`/akt` → `schritte`)
-    if (cmd === "schritt" && SELBST) return selbsttestEnde(require("./lib/schritt.cjs").schrittSelbsttest(), "der erste Zug nach E ist R, drei Züge ohne Ziel stellen A? mit EINER Zeile, ein Zug ohne Ruf ist R, die Arten der Akte setzen den Buchstaben (lesen I · Tausch R · Bild K, nie über A?), die Zeile des Koordinators kommt genau einmal, ein Buchstabe älter als 30 min trägt ALT (`lang`); das Blatt als Zeile („a | b ; c“) gleicht dem JSON, die fälligen Blätter ohne Blatt stehen beim Namen (ein abgeleiteter Buchstabe zählt nie als gegangen), ein Blatt ohne Zeile reicht nach, ohne den Stand zu rücken, die fünf Zeilen des Briefs tragen den Ort ins rote Wort"); // prettier-ignore
+    if (cmd === "schritt" && SELBST) return selbsttestEnde([...require("./lib/schritt.cjs").schrittSelbsttest(), ...uhrSelbsttest()], "jeder Griff über 2 s nennt sein längstes Glied, darunter schweigt die Uhr;der erste Zug nach E ist R, drei Züge ohne Ziel stellen A? mit EINER Zeile, ein Zug ohne Ruf ist R, die Arten der Akte setzen den Buchstaben (lesen I · Tausch R · Bild K, nie über A?), die Zeile des Koordinators kommt genau einmal, ein Buchstabe älter als 30 min trägt ALT (`lang`); das Blatt als Zeile („a | b ; c“) gleicht dem JSON, die fälligen Blätter ohne Blatt stehen beim Namen (ein abgeleiteter Buchstabe zählt nie als gegangen), ein Blatt ohne Zeile reicht nach, ohne den Stand zu rücken, die fünf Zeilen des Briefs tragen den Ort ins rote Wort"); // prettier-ignore
     // DER HAUSHALT (brief2 6.12.): `haushalt` die Tafel aller Geräte aus dem Blatt des Wächters; `haushalt eiche <prozent> <hh:mm>` EIN
     // Akt je Fenster mit den zwei Zahlen der App des Kontos — Reset und „USD je Prozent“, danach zählt das System allein (die Eichung
     // reist im Stand des Wächters zu allen Geräten)
@@ -24173,6 +24206,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
     if (cmd === "mappe" && SELBST) return selbsttestEnde(require("./lib/mappe.cjs").mappeSelbsttest(), "die Mappe zeichnet Σ G × E mit dem Sieger, das Soll-Ist rot je Zahl, ein fehlendes Blatt und jede fehlende Forderung des Briefs ROT, die Bilder neueste zuerst ohne die Mappe selbst, keine Zeile des Machers roh"); // prettier-ignore
     if (cmd === "mappe") return console.log(await mappeGriff(a[0] || autor, hat("port") ? PORT : null));
     if (cmd === "schritt" || cmd === "schritte") {
+        rufGlied("Wunden-Kopf");
         const tuer = hat("port") ? PORT : Number(gitRuf("config", "--get", "werkbank.welt").stdout.trim()) || PORT;
         const S = require("./lib/schritt.cjs");
         if (cmd === "schritte") return console.log(S.schritteTafel((await werkbankRuf(tuer, "/akt")).schritte)); // prettier-ignore
@@ -24181,6 +24215,8 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // der Buchstabe urteilt beim Rufer, vor jeder Tür (werk 8; Fund Radeon 7.12. 08:06: ohne Argument fragte der Ruf die Tür und stürzte
         // mit Stapel ab — „schritt: weder Buchstabe noch Zug noch Landung“)
         if (!/^[IPERKA]$/i.test(String(a[0] || ""))) throw new Absage(`schritt: ${a[0] ? `„${a[0]}“ ist kein Buchstabe` : "der Buchstabe fehlt"} — einer von I P E R K A, dann die Zeile`, { hilfe: [hilfeZu("schritt"), ...Object.entries(S.BLATT_FORM).map(([b, f]) => `  --blatt ${b}: "${f}"`)].join("\n") }); // prettier-ignore
+        // DER NERV LÄUFT NEBEN DEM GRIFF (platz6, A21): Tür und Prozesse lesen sich, während Blatt, Journal und Brief rechnen
+        const nervLos = nervLesen(tuer);
         // A NENNT DAS URTEIL (lauf1, `landeUrteil`; davor die Richtung, tuer7): A sperrt nie — die Antwort sagt GRÜN (landet, die Zeile ist
         // zu), STUFE (landet, die Zeile bleibt oben offen) oder VERWORFEN (der Zug geht zurück, der Pfad ins Erbe der Zeile)
         if (String(a[0]).toUpperCase() === "A" && /\d$/.test(autor)) {
@@ -24278,18 +24314,23 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         }
         // DIE TOKENS JE STUFE REISEN MIT DER KARTE (werk26; Fund kachel1 c2a13ed5): das Journal liest der Rufer aus seinem Transkript
         // (`journalVon`) und legt es VOR dem Ruf in das Blatt A — [Buchstabe, s, Tokens aus] je Stufe; der Macher schreibt keine Zahl selbst
+        rufGlied("Blatt");
         const HH = require("./lib/haushalt.cjs");
         const J = HH.journalVon(autor);
+        rufGlied("Journal");
         if (blatt && String(a[0]).toUpperCase() === "A" && !J.fehlt && !Array.isArray(blatt.journal)) blatt.journal = J.stufen.filter((s) => S.SCHRITT.buchstaben.includes(s.b)).map((s) => [s.b, Math.round((s.bis - s.von) / 1000), s.aus]); // prettier-ignore
         // DER NERV (werkbank1): die Zeile der Welt und die Prozesse neben der Tür, je Ruf — die Kachel ihres Machers trägt sie ROT
-        const nerv = await nervLesen(tuer);
+        const nerv = await nervLos;
         nervDrucken(nerv);
+        rufGlied("Nerv", `gelesen in ${(nerv.ms / 1000).toFixed(1)} s neben dem Griff`);
         const brief = briefDesRufers(autor);
+        rufGlied("Brief");
         const o = await werkbankRuf(tuer, "/schritt", { buchstabe: a[0], zeile: a[1] || "", ...(blatt ? { blatt } : {}), ...(brief ? { brief } : {}), ...(nerv.ungelesen ? {} : { nerv: nerv.fremd.map((p) => ({ autor: p.autor, zeile: p.zeile })) }) }); // prettier-ignore
         // (werk 7) ein Sprung über ein Blatt ist die Weigerung der Tür beim Namen (`sprungFehlt`) mit den Zeilen, die nachreichen — die
         // Antwort des Machers, nie ein Hinweis neben einem gesetzten Buchstaben (der frühere „METHODE: … ohne …“ fiel)
         if (o.fehler && blatt && String(a[0]).toUpperCase() === "A" && /zeigt das Bild/.test(o.fehler)) throw new Absage(`schritt A: die Karte steht im Abnahme-Buch (\`lande\` liest sie), die Tür :${tuer} fährt Code vor werk19 und trägt sie erst nach ihrem Neustart in die Kachel — ${o.fehler}`); // prettier-ignore
         if (o.fehler) throw new Absage(o.fehler);
+        rufGlied("Tür");
         console.log(S.schritteTafel({ [autor]: o.schritt }).split("\n").slice(1).join("\n").trim());
         // (platz3) VOR DEM LANDEN EINE ZEILE: nach jedem K urteilt der Rufer wie `lande` (Blätter der Tür + Mappe des Laufs) und nennt, was zum
         // Schluss der Zeile fehlt — der Macher liest es in SEINER Antwort, nie erst in der Weigerung

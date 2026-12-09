@@ -373,30 +373,44 @@ function schaleText(sc) {
     if (!sc || !(sc.bash + sc.ps)) return "";
     return [sc.bash ? ` · Bash ${sc.bash} Rufe ${Math.round(sc.bashMs / 1000)} s (Mittel ${sMittel(sc.bashMs, sc.bash)})` : " · Bash 0 Rufe", sc.ps ? ` · PowerShell ${sc.ps} Rufe ${Math.round(sc.psMs / 1000)} s (Mittel ${sMittel(sc.psMs, sc.ps)})` : "", sc.hand ? ` · davon Hand ${sc.hand}` : ""].join(""); // prettier-ignore
 }
-// das Transkript eines Machers beim Namen (dieselbe Zuordnung wie der Leser des Haushalts: die Beschreibung seines Rufs, `haushaltName`)
-// → der Pfad der jüngsten Datei oder null
-function transkriptVon(autor, wurzel = path.join(require("os").homedir(), ".claude", "projects")) {
+// DAS TRANSKRIPT EINES MACHERS BEIM NAMEN (die EINE Suche; dieselbe Zuordnung wie der Leser des Haushalts: die Beschreibung seines Rufs,
+// `haushaltName`). Zuerst der Ordner der Sitzung des Rufers (`CLAUDE_CODE_SESSION_ID`: ein Macher ist ein Unter-Agent dieser Sitzung,
+// ≈ 180 Dateien), sonst alle Projekte — beide Wege lesen nur Zeitstempel und öffnen die Beschreibungen vom jüngsten her, bis eine den Namen
+// trägt (platz6 9.12., Schlange A21: bis hier las jeder `schritt` alle 4 474 Beschreibungen der Radeon, 1,0–1,3 s je Griff, und die Zahl
+// wuchs mit jedem Tag). → { f, ms } | null
+const TRANSKRIPT = Object.freeze({ lebenMs: 24 * 3600e3 }); // das längste Leben eines Agenten, für das ein Ordner noch zählt
+function transkriptSuche(autor, { sitzung = process.env.CLAUDE_CODE_SESSION_ID, wurzel = path.join(require("os").homedir(), ".claude", "projects"), fensterMs = Infinity, jetzt = Date.now() } = {}) { // prettier-ignore
     const soll = String(autor || "").toLowerCase();
-    let best = null;
-    for (const p of fs.existsSync(wurzel) ? fs.readdirSync(wurzel) : [])
-        for (const s of (() => { try { return fs.readdirSync(path.join(wurzel, p)); } catch { return []; } })()) { // prettier-ignore
-            const S = path.join(wurzel, p, s, "subagents");
-            let a = [];
+    if (!soll) return null;
+    const ls = (d) => { try { return fs.readdirSync(d); } catch { return []; } }; // prettier-ignore
+    const projekte = ls(wurzel);
+    let gelesen = 0;
+    const jungZuerst = (ordner) => {
+        const a = [];
+        for (const S of ordner)
+            for (const x of ls(S))
+                if (x.endsWith(".jsonl"))
+                    try {
+                        const f = path.join(S, x);
+                        const ms = fs.statSync(f).mtimeMs;
+                        if (jetzt - ms <= fensterMs) a.push({ f, ms });
+                    } catch {}
+        for (const x of a.sort((p, q) => q.ms - p.ms))
             try {
-                a = fs.readdirSync(S).filter((x) => x.endsWith(".meta.json"));
-            } catch {
-                continue;
-            }
-            for (const x of a)
-                try {
-                    const f = path.join(S, x.replace(/\.meta\.json$/, ".jsonl"));
-                    if (haushaltName(JSON.parse(fs.readFileSync(path.join(S, x), "utf8")).description, "").toLowerCase() !== soll) continue;
-                    const ms = fs.statSync(f).mtimeMs;
-                    if (!best || ms > best.ms) best = { f, ms };
-                } catch {}
-        }
-    return best ? best.f : null;
+                gelesen++;
+                if (haushaltName(JSON.parse(fs.readFileSync(x.f.replace(/\.jsonl$/, ".meta.json"), "utf8")).description, "").toLowerCase() === soll) return x; // prettier-ignore
+            } catch {}
+        return null;
+    };
+    const eigen = sitzung && /^[\w-]{8,80}$/.test(sitzung) ? jungZuerst(projekte.map((p) => path.join(wurzel, p, sitzung, "subagents"))) : null; // prettier-ignore
+    // über alle Projekte mit Fenster: ein Ordner, in dem seit Fenster + einem Agenten-Leben (TRANSKRIPT.lebenMs) keine Datei entstand,
+    // trägt kein Transkript, das im Fenster schrieb — er fällt mit EINEM stat statt mit einem je Datei
+    const frisch = (S) => fensterMs === Infinity || (() => { try { return jetzt - fs.statSync(S).mtimeMs <= fensterMs + TRANSKRIPT.lebenMs; } catch { return false; } })(); // prettier-ignore
+    const x = eigen || jungZuerst(projekte.flatMap((p) => ls(path.join(wurzel, p)).map((s) => path.join(wurzel, p, s, "subagents"))).filter(frisch));
+    return x && { ...x, gelesen };
 }
+// → der Pfad der jüngsten Datei oder null
+const transkriptVon = (autor, wurzel, o = {}) => (transkriptSuche(autor, { ...o, ...(wurzel ? { wurzel } : {}) }) || {}).f || null;
 // die Journale der jüngsten Macher dieses Geräts (der Leser des Koordinators): je Transkript mit Namen und Ziffer, die jüngsten `n`
 // → [{ name, ms, stufen }]
 function journaleJuengste(n = 6, wurzel = path.join(require("os").homedir(), ".claude", "projects")) {
@@ -744,6 +758,34 @@ function haushaltSelbsttest() {
         if (M.has("Denken")) f.push("A24a: die Mutante „Denken unter Griff“ blieb grün");
         if (!kontextLast(T, "Art fällt").brach) f.push("A24a: der Nerv kontextLastHaelt schweigt, obwohl eine Art ihren Wuchs verlor");
     }
+    {
+        // (platz6, A21) DIE EINE SUCHE: der Name in der eigenen Sitzung liest nur deren Beschreibungen, vom jüngsten her; ohne Sitzung
+        // gilt das jüngste über alle Projekte; ein Name, den keiner trägt, ist null
+        const W = fs.mkdtempSync(path.join(require("os").tmpdir(), "haushalt-suche-"));
+        const leg = (p, s, n, name, ms) => {
+            const S = path.join(W, p, s, "subagents");
+            fs.mkdirSync(S, { recursive: true });
+            fs.writeFileSync(path.join(S, `a${n}.meta.json`), JSON.stringify({ description: `${name}: Macher` }));
+            fs.writeFileSync(path.join(S, `a${n}.jsonl`), "");
+            fs.utimesSync(path.join(S, `a${n}.jsonl`), ms / 1000, ms / 1000);
+        };
+        const t = Date.now() - 60e3;
+        for (let i = 0; i < 30; i++) leg("p1", "alt-sitzung-1", i, `fremd${i}`, t - 9e5 + i);
+        leg("p1", "alt-sitzung-1", 99, "platz6", t + 50);
+        leg("p1", "meine-sitzung", 1, "platz6", t);
+        leg("p1", "meine-sitzung", 2, "platz7", t + 10);
+        const eigen = transkriptSuche("platz6", { sitzung: "meine-sitzung", wurzel: W });
+        const alle = transkriptSuche("platz6", { sitzung: "", wurzel: W });
+        if (!eigen || !/meine-sitzung/.test(eigen.f) || eigen.gelesen > 2) f.push(`A21: die Suche in der eigenen Sitzung: ${JSON.stringify(eigen)}`);
+        if (!alle || !/alt-sitzung-1[\\/]subagents[\\/]a99\.jsonl$/.test(alle.f) || alle.gelesen > 1) f.push(`A21: die Suche über alle (jüngstes zuerst): ${JSON.stringify(alle)}`);
+        if (transkriptSuche("niemand1", { sitzung: "meine-sitzung", wurzel: W }) !== null) f.push("A21: ein Name ohne Transkript fand eines");
+        // ein Ordner, in dem seit Fenster + Leben nichts entstand, fällt mit einem stat (seine Dateien liest die Suche nicht)
+        const alt = (Date.now() - 3 * 24 * 3600e3) / 1000;
+        fs.utimesSync(path.join(W, "p1", "alt-sitzung-1", "subagents"), alt, alt);
+        const imFenster = transkriptSuche("platz6", { sitzung: "", wurzel: W, fensterMs: 3600e3 });
+        if (!imFenster || !/meine-sitzung/.test(imFenster.f) || imFenster.gelesen > 2) f.push(`A21: der alte Ordner fiel nicht: ${JSON.stringify(imFenster)}`);
+        fs.rmSync(W, { recursive: true, force: true });
+    }
     const z = (id, ts, model, u) => JSON.stringify({ type: "assistant", timestamp: new Date(ts).toISOString(), message: { id, model, usage: u } }); // prettier-ignore
     const t0 = Date.parse("2026-12-06T00:12:00Z");
     // eine Antwort Opus 5.5: 1 Mio. Cache-Lesen + 10 000 Ausgabe = 0,20 + 0,20 = 0,40 $
@@ -866,4 +908,4 @@ function haushaltSelbsttest() {
     if (!m.brach || !/gesagtHaelt/.test(m.brach)) f.push(`Mutante „Absage fällt“: der Nerv gesagtHaelt schwieg (aus ${m.aus})`);
     return f;
 }
-module.exports = { gesagtBlock, lastZeile, LAST_SOLL, nurNeu, GESAGT, gesagtAnlegen, kontextLast, LAST, journaleJuengste, journalSumme, JOURNAL, journalAus, journalZeile, transkriptVon, journalVon, HAUSHALT, HAUSHALT_BLATT, HAUSHALT_EICHE, eicheReset, eicheWoche, DECKEL, deckelVon, haushaltTafel, haushaltKopf, PREISE, haushaltZeile, haushaltName, haushaltFenster, haushaltFalte, haushaltRechnung, haushaltSoll, haushaltEiche, eicheJeProzent, haushaltLeser, usdText, haushaltSelbsttest }; // prettier-ignore
+module.exports = { gesagtBlock, lastZeile, LAST_SOLL, nurNeu, GESAGT, gesagtAnlegen, kontextLast, LAST, journaleJuengste, journalSumme, JOURNAL, journalAus, journalZeile, transkriptVon, transkriptSuche, journalVon, HAUSHALT, HAUSHALT_BLATT, HAUSHALT_EICHE, eicheReset, eicheWoche, DECKEL, deckelVon, haushaltTafel, haushaltKopf, PREISE, haushaltZeile, haushaltName, haushaltFenster, haushaltFalte, haushaltRechnung, haushaltSoll, haushaltEiche, eicheJeProzent, haushaltLeser, usdText, haushaltSelbsttest }; // prettier-ignore
