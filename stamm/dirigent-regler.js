@@ -1804,8 +1804,12 @@ class AnazhRealm_dirigent_regler {
             let j = i;
             while (j + 1 < stufen.length && !traegt(stufen[j], 1)) j++;
             neu = stufen[j];
+        } else if (p95 > budget) {
+            // HINAUF NIE ÜBER DEM BUDGET (karte4, Epic Dynamic Resolution UE 5: die Skala steigt nur mit Luft unter dem Budget): an der
+            // untersten Stufe über dem Budget bleibt die Sitzung dort — bis hier stieg sie 0,5 → 0,625 bei p95 34,9 > 30,6 ms (4496,
+            // Markt, 9.12.), weil ein Modell aus Rauschen „fest“ sagte und jede Stufe gleich teuer prognostizierte
         } else if (i > 0 && traegt(stufen[i - 1], M.aufAnteil)) neu = stufen[i - 1];
-        else if (!mod && i > 0 && p95 <= M.probeBis * budget && !(m.jeStufe && m.jeStufe[stufen[i - 1]])) {
+        else if (!mod && i > 0 && !(m.jeStufe && m.jeStufe[stufen[i - 1]])) {
             // DIE PROBE: ohne zweite Stufe weiß die Sitzung nicht, ob weniger Pixel Zeit kaufen — EIN Fenster eine Stufe hinauf
             // (der frühe Abstieg nimmt sie nach `abMs` zurück, wenn sie das Budget reißt); danach urteilt das Modell
             neu = stufen[i - 1];
@@ -1814,6 +1818,10 @@ class AnazhRealm_dirigent_regler {
         const gebunden = p95 > budget;
         m.fenster = { p50: +p50.toFixed(1), p95: +p95.toFixed(1), budget: +budget.toFixed(1), gebunden, bilder: F.gpu.length, skala: jetzt }; // prettier-ignore
         if (neu === jetzt) return;
+        // DER NERV AM SETZEN (karte4): mehr Pixel bei einer GPU über dem Budget ist der Bruch des Gesetzes — still, solange es hält
+        const steigt = AnazhRealm.skalaSteigtUeberBudget(jetzt, neu, p95, budget);
+        if (steigt)
+            this._bruchMelden(`${steigt} · Täter: stamm/dirigent-regler.js _szeneSkalaMessen`, new Error("skala"));
         m.skala = neu;
         // die Spur der Schritte: nach dem wievielten Urteil (ein Fenster von fensterMs Bild-Zeit oder sein früher Abstieg) die
         // Sitzung ihre Skala fand
@@ -1850,19 +1858,17 @@ class AnazhRealm_dirigent_regler {
             if (jetzt - je[k].t <= M.modellMs) pkt.push([+k * +k, je[k].p50, je[k].p95]);
             else delete je[k];
         if (pkt.length < 2) return (m.modell = null);
-        const gerade = (c) => {
-            const n = pkt.length;
-            let sx = 0, sy = 0, sxx = 0, sxy = 0; // prettier-ignore
-            for (const p of pkt) [sx, sy, sxx, sxy] = [sx + p[0], sy + p[c], sxx + p[0] * p[0], sxy + p[0] * p[c]];
-            const d = n * sxx - sx * sx;
-            let b = d > 0 ? (n * sxy - sx * sy) / d : 0;
-            let a = (sy - b * sx) / n;
-            if (b < 0) [a, b] = [sy / n, 0]; // mehr Pixel, weniger Zeit: das Rauschen — die Skala kauft nichts
-            if (a < 0) [a, b] = [0, sxy / sxx]; // ganz Füllung
-            return [a, b];
-        };
-        const [fest50, fuell50] = gerade(1);
-        const [fest95, fuell95] = gerade(2);
+        const g50 = AnazhRealm.pixelPreisGerade(pkt, 1);
+        const g95 = AnazhRealm.pixelPreisGerade(pkt, 2);
+        if (!g50 || !g95) {
+            // KEIN PREIS AUS ZWEI WELTEN (karte4): die Stufen urteilten über verschiedene Bilder (Laden, Ort, Uhr) — ihre Geschichte endet,
+            // es gilt die volle Füllung (Binks), bis die nächste Stufe neben DIESER einen Preis trägt
+            for (const k in je) if (+k !== s) delete je[k];
+            if (this.state.perfSense) this.state.perfSense.pixelPreis = null;
+            return (m.modell = null);
+        }
+        const [fest50, fuell50] = g50;
+        const [fest95, fuell95] = g95;
         const c = this.state.renderer && this.state.renderer.domElement;
         const mp = c ? (c.width * c.height) / 1e6 : 0;
         const r2 = (x) => Math.round(x * 100) / 100;
@@ -3356,6 +3362,67 @@ AnazhRealm.SZENE_SKALA_MESSUNG = Object.freeze({
     ablage: "anazh.szeneSkala.geraet",
     holz: "anazh.holz.geraet",
 });
+// DER PREIS JE PIXEL IST PHYSIK (rein, karte4; Binks, Intel „Dynamic Resolution Rendering“ 2011: die Skala kauft den Anteil, der mit
+// den Pixeln geht): `pkt` je Stufe [s², p50, p95], `c` die Spalte → [fest, fuell] der Geraden GPU = fest + fuell · s² (kleinste
+// Quadrate), oder null, wenn die Stufen keinen Preis tragen — mehr Pixel kosten nie weniger Zeit: eine Steigung < 0 heißt, die Stufen
+// urteilten über verschiedene Welten (die Stufe 0,75 an 4496 9.12. fiel bei t = 157 s ins Laden, 0,625 bei 356 s: p50 20,7 ↔ 38,2 ms),
+// nie „die Skala kauft nichts“. Bis hier wurde sie zum Mittel als fester Preis (fest95 48,5 ms + 0 ms/MP, FUND 1ccd42b351), und der
+// Regler hob die Skala bei einer GPU über dem Budget. Ein negativer Achsenabschnitt ist die ganze Füllung (fest 0).
+AnazhRealm.pixelPreisGerade = function (pkt, c) {
+    const n = pkt.length;
+    let sx = 0, sy = 0, sxx = 0, sxy = 0; // prettier-ignore
+    for (const p of pkt) [sx, sy, sxx, sxy] = [sx + p[0], sy + p[c], sxx + p[0] * p[0], sxy + p[0] * p[c]];
+    const d = n * sxx - sx * sx;
+    if (!(d > 0)) return null; // eine Stufe allein trägt keine Gerade
+    const b = (n * sxy - sx * sy) / d;
+    if (!(b >= 0)) return null;
+    const a = (sy - b * sx) / n;
+    return a < 0 ? [0, sxy / sxx] : [a, b];
+};
+// DER NERV DER SKALA (rein, karte4 — Epic Dynamic Resolution UE 5: die Auflösung steigt nur mit Luft unter dem GPU-Budget, Budget
+// 33,3 ms bei 10 % Luft; hier SZENE_SKALA_MESSUNG zielMs × (1 − luft) = 30,6 ms): `von` → `nach` die Skala, die der Regler SETZT, `p95`
+// die GPU-Zeit des Fensters, das urteilte → die Zeile des Bruchs, wenn mehr Pixel kommen, während die GPU über dem Budget liegt, sonst null
+AnazhRealm.skalaSteigtUeberBudget = function (von, nach, p95, budget) {
+    if (!(nach > von) || !(p95 > budget)) return null;
+    return `SKALA STEIGT ÜBER DEM BUDGET: ${von} → ${nach} bei GPU p95 ${(+p95).toFixed(1)} ms über ${(+budget).toFixed(1)} ms`;
+};
+// der Selbsttest beider (rein): die Fälle von 4496 9.12. und ihre Mutanten → [Fehler]
+AnazhRealm._skalaSelbsttest = function () {
+    const f = [];
+    const G = AnazhRealm.pixelPreisGerade;
+    // die drei Stufen der Sitzung an 4496 (0,75 im Laden, 0,625 und 0,5 am Markt): p50 mit Steigung < 0 → kein Preis (der Regler braucht beide)
+    const welt = [
+        [0.5625, 20.73, 39.98],
+        [0.390625, 38.16, 59.25],
+        [0.25, 27.41, 34.9],
+    ];
+    if (G(welt, 1) && G(welt, 2))
+        f.push("drei Stufen aus zwei Welten trugen einen Preis: " + JSON.stringify(G(welt, 1)));
+    // die zwei Stufen am Markt allein: fest ≈ 8,2 ms, Füllung ≈ 76,8 ms bei voller Auflösung
+    const markt = G(
+        [
+            [0.390625, 38.16, 59.25],
+            [0.25, 27.41, 34.9],
+        ],
+        1
+    );
+    if (!markt || Math.abs(markt[0] - 8.2) > 0.2 || Math.abs(markt[1] - 76.5) > 1) f.push("der Markt trug nicht fest 8,2 + 76,5 · s²: " + JSON.stringify(markt)); // prettier-ignore
+    if (G([[0.25, 10, 12]], 1)) f.push("eine Stufe allein trug eine Gerade");
+    const voll = G(
+        [
+            [0.25, 5, 6],
+            [0.5625, 20, 24],
+        ],
+        1
+    );
+    if (!voll || voll[0] !== 0) f.push("ein negativer Achsenabschnitt blieb fest < 0: " + JSON.stringify(voll));
+    // der Nerv: provoziert (0,5 → 0,625 bei 34,9 > 30,6) feuert, hinab oder unter dem Budget still
+    if (!AnazhRealm.skalaSteigtUeberBudget(0.5, 0.625, 34.9, 30.6))
+        f.push("der Nerv schwieg beim Schritt hinauf über dem Budget");
+    if (AnazhRealm.skalaSteigtUeberBudget(0.625, 0.5, 59.3, 30.6)) f.push("der Nerv feuerte beim Schritt hinab");
+    if (AnazhRealm.skalaSteigtUeberBudget(0.5, 0.625, 24, 30.6)) f.push("der Nerv feuerte unter dem Budget");
+    return f;
+};
 // V18.281 — DER ATEM-KOPFRAUM: die Schönheit wächst nur, wenn die Frame-Zeit ≥ diesen
 // Abstand UNTER der Decke liegt (17 − 4 = 13 ms ≈ 77 fps). Das Totband [13..17 ms] ist die
 // Lunge des Systems: dazwischen hält der Regler → fps ruht über 60 statt am 59er-Anschlag.
