@@ -1068,7 +1068,10 @@ Schnee-Pegel `SCHMELZE`/`schneePegel` (stoffe.K3-2: Grad-Tag auf der Jahres-Well
 dem Versatz der Schneegrenze `schneeVersatz` (den `schnee` liest) und seiner Decke mit Tiefe `DECKE`/`schneeTiefe` (wetter.K4:
 der weiche Schnee dieses Winters über die Dichte der gesetzten Decke, ρ des Wassers aus der Stoff-Tafel des Wirts) samt dem Tritt
 `schneeTritt`, seiner Tafel des Tags `schneeTafel` und dem Tritt am Ort `schneeTrittAm` (gedeckt nach dem Weiß von `schnee` —
-der Grund jedes Körpers und der Stand der Sicht lesen ihn), die Lava `LAVA`/`lava` (stoffe.K3-2: Newton-Abkühlung der
+der Klang des Grunds liest ihn), dem Stand gegen die gezeichnete Decke `schneeStand`/`schneeStandAm` (A12: die Unterkante
+jedes Körpers unter der Fläche, die das Netz zeichnet, `DECKE.bild` — der Grund jedes Körpers und der Stand der Sicht lesen ihn)
+mit seinem Nerv `schneeStandHaelt` und Selbsttest `schneeStandSelbsttest`, der Zunge der Grenze `schneeZunge`, ihrem Band
+`schneeBand` und der Linie über das Jahr `schneeJahr`, die Lava `LAVA`/`lava` (stoffe.K3-2: Newton-Abkühlung der
 Zeile `stein` des Wirts, an der Luft und unter Dampf am Wasser, die Glut über dem Draper-Punkt) — ihr Gang und ihre Glut als EIN
 Gesetz jedes heißen Körpers `waermeGang`/`glutAus` (die Lava, der Stahl der Esse) —, der Pegel `PEGEL`/`abfluss`/`pegelSchmelze`/
 `pegelTafel`/`pegelHub` (stoffe.K3-2: der Abfluss der Schmelze hebt den Spiegel jedes Sees und Flusses nach Manning bis zur Krone

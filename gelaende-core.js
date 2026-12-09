@@ -2511,8 +2511,17 @@
     // Meer bis `ueber` darüber zur Saison; null, wo nirgends weicher Schnee liegt (der Sommer unter dem Firn). DER TRITT AM ORT
     // (`schneeTrittAm`): die Tafel an der Höhe y, gedeckt nach dem Weiß der Schneegrenze (`schnee` mit dem Versatz, den die Welt
     // trägt) — wo das Bild Schnee zeigt, sinkt der Körper, wo es Grund zeigt, nie. Leser: der Grund jedes Körpers und der Stand
-    // der Sicht (Stamm `_schneeTrittAt`).
-    const DECKE = Object.freeze({ dichte: 250, tritt: 500, knie: 0.45, unter: 40, ueber: 300, dy: 1 });
+    // der Sicht (Stamm `_schneeTrittInDecke`: der Klang des Grunds, die Kufe am Platz).
+    // DER STAND GEGEN DIE GEZEICHNETE DECKE (A12, platz3; Auge des Schöpfers 9.12.: „der Schnee hebt den Boden, Menschen versinken,
+    // der Schnee weicht nicht“): ein Körper sinkt von der OBERFLÄCHE der Decke um seinen Tritt — er steht auf der gepressten Säule,
+    // tiefe − tritt über dem Grund, nie unter ihm (Richmond et al. 2018, Terrain coefficients for walking over snow: Einsinken
+    // z = h·(1 − ρ0/ρc) ab der Schnee-Oberfläche). Das Bild zeichnet die Decke `bild` m dick (stoff-material `_schneeUeberBelag`,
+    // schnee7: ein GEWICHT über dem Belag, 0 m — der Grund selbst trägt das Weiß); die Fläche, die das Auge sieht, liegt min(bild,
+    // tiefe) über dem Grund. Der Stand (`schneeStand`) ist, wie tief die Unterkante unter DIESER Fläche liegt: max(0, min(bild, tiefe)
+    // − (tiefe − tritt)) — ohne gezeichnete Dicke 0, mit voller Dicke der Tritt. EINE Fläche für jeden, der etwas setzt (Fuß, Leib,
+    // Huf, Rad; Stamm `_schneeTrittAt`). Bis hier zog jeder Setzer den Tritt vom GRUND ab: am Markt der Meister-Welt (134 m, Winter)
+    // standen Leute und Sitzende 0,45 m (`knie`) unter der weißen Fläche, die Bänke frei darauf.
+    const DECKE = Object.freeze({ dichte: 250, tritt: 500, knie: 0.45, unter: 40, ueber: 300, dy: 1, bild: 0, standM: 0.02 });
     function schneeTiefe(L, y, saison, feld, stoff) {
         const W = stoff && stoff.wasser;
         if (!(W && W.rho > 0)) throw new Error("gelaende-core schneeTiefe: der Stoff fehlt (die Zeile wasser der Stoff-Tafel)");
@@ -2529,13 +2538,59 @@
         const F = feldAt || ((y, tr) => temperaturFeld(L, y, tr));
         const y0 = Math.floor(wl - D.unter);
         const tritt = new Float32Array(Math.round((D.unter + D.ueber) / D.dy) + 1);
+        const tiefe = new Float32Array(tritt.length);
         let liegt = false;
         for (let i = 0; i < tritt.length; i++) {
             const y = y0 + i * D.dy;
-            tritt[i] = schneeTritt(schneeTiefe(L, y, saison, (tr) => F(y, tr), stoff));
+            tiefe[i] = schneeTiefe(L, y, saison, (tr) => F(y, tr), stoff);
+            tritt[i] = schneeTritt(tiefe[i]);
             if (tritt[i] > 0) liegt = true;
         }
-        return liegt ? { y0, dy: D.dy, tritt } : null;
+        return liegt ? { y0, dy: D.dy, tritt, tiefe } : null;
+    }
+    // (rein) der Stand: wie tief die Unterkante eines Körpers unter der gezeichneten Fläche liegt — `tiefe` und `tritt` der Decke
+    // am Ort (m), `bild` die Dicke, die das Netz zeichnet (m) → m ≥ 0
+    function schneeStand(tiefe, tritt, bild) {
+        if (!(tiefe > 0) || !(tritt > 0)) return 0;
+        return Math.max(0, Math.min(bild > 0 ? bild : 0, tiefe) - (tiefe - Math.min(tritt, tiefe)));
+    }
+    // DER STAND AM ORT: die Tafel an der Höhe y (Tiefe und Tritt), gedeckt nach dem Weiß der Schneegrenze wie der Tritt — ohne
+    // gezeichnete Dicke kostet er einen Vergleich (Lehre 25). Leser: der Grund jedes Körpers (Stamm `_schneeTrittAt`).
+    function schneeStandAm(L, T, x, y, z, versatz, bild) {
+        const b = bild === undefined ? DECKE.bild : bild;
+        if (!T || !(b > 0) || !Number.isFinite(y)) return 0;
+        const n = T.tritt.length;
+        const u = Math.min(n - 1, Math.max(0, (y - T.y0) / T.dy));
+        const i = Math.min(n - 2, Math.floor(u));
+        const f = u - i;
+        const t = T.tritt[i] + (T.tritt[i + 1] - T.tritt[i]) * f;
+        if (!(t > 0)) return 0;
+        const w = schnee(L, y, x, z, versatz);
+        return schneeStand((T.tiefe[i] + (T.tiefe[i + 1] - T.tiefe[i]) * f) * w, t * w, b * w);
+    }
+    // DER NERV DES STANDS (A12): wo ein Körper auf die Decke gesetzt wird, liegt seine Unterkante höchstens `standM` (2 cm) unter
+    // der Fläche, die das Bild zeichnet — `sinkt` (m unter der gezeichneten Fläche), `bild` (die gezeichnete Dicke dort, m). O(1)
+    // auf dem Wert, den der Setzer ohnehin rechnet. → null (hält) oder der Grund
+    function schneeStandHaelt(sinkt, bild, F) {
+        F = F || DECKE;
+        if (!Number.isFinite(sinkt)) return "Stand ohne endliche Zahl (" + sinkt + ")";
+        const erlaubt = Math.max(0, bild > 0 ? bild : 0) + F.standM;
+        if (sinkt > erlaubt + 1e-9) return "Unterkante " + (sinkt * 100).toFixed(1) + " cm unter der gezeichneten Fläche (erlaubt " + (erlaubt * 100).toFixed(1) + " cm, gezeichnete Dicke " + ((bild > 0 ? bild : 0) * 100).toFixed(1) + " cm)"; // prettier-ignore
+        return null;
+    }
+    // (rein) der Selbsttest des Stands → [] oder die Fehler beim Namen: der alte Abzug (der Tritt unter dem Grund) MUSS den Nerv
+    // feuern, der Stand gegen die gezeichnete Fläche hält still, eine voll gezeichnete Decke gibt den Tritt zurück
+    function schneeStandSelbsttest() {
+        const f = [];
+        const tiefe = 0.9;
+        const tritt = schneeTritt(tiefe);
+        if (!schneeStandHaelt(tritt, DECKE.bild)) f.push("der Tritt unter dem Grund (" + tritt + " m) feuert den Nerv nicht");
+        const s = schneeStand(tiefe, tritt, DECKE.bild);
+        if (schneeStandHaelt(s, DECKE.bild)) f.push("der Stand gegen die gezeichnete Fläche feuert: " + schneeStandHaelt(s, DECKE.bild));
+        if (Math.abs(schneeStand(tiefe, tritt, tiefe) - tritt) > 1e-9) f.push("eine voll gezeichnete Decke gibt den Tritt nicht zurück");
+        if (schneeStand(tiefe, tritt, 0) !== 0) f.push("ohne gezeichnete Dicke sinkt der Körper unter den Grund");
+        if (schneeStand(0.1, 0.05, 1) !== 0.05) f.push("eine dünne Decke unter dicker Zeichnung gibt den Tritt nicht");
+        return f;
     }
     function schneeTrittAm(L, T, x, y, z, versatz) {
         if (!T || !Number.isFinite(y)) return 0;
@@ -12426,6 +12481,10 @@
         schneeTritt: schneeTritt,
         schneeTafel: schneeTafel,
         schneeTrittAm: schneeTrittAm,
+        schneeStand: schneeStand,
+        schneeStandAm: schneeStandAm,
+        schneeStandHaelt: schneeStandHaelt,
+        schneeStandSelbsttest: schneeStandSelbsttest,
         WOLKE: WOLKE,
         PEGEL: PEGEL,
         abfluss: abfluss,

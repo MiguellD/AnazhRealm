@@ -728,13 +728,13 @@ class AnazhRealm_siedlung_verkehr {
         return { key, wahl, satz: vc.exportDrive(Object.assign({}, P.s, P.fx, wahl.ov || {}), wahl.rezept) };
     }
     // DER GRUND DES ORTS (Kopf „Gespanne zu Ende“): worauf die Kufe am Platz der Siedlung gleitet, wenn ihr Verkehr entsteht — in
-    // der Schnee-Decke (`_schneeTrittAt` > 0) Schnee, über dem Gefrierpunkt der Luft dort (`_temperaturAt`) nasser Schnee, sonst
+    // der Schnee-Decke (`_schneeTrittInDecke` > 0) Schnee, über dem Gefrierpunkt der Luft dort (`_temperaturAt`) nasser Schnee, sonst
     // der nackte Boden. → "schnee" | "nassschnee" | "boden"
     _verkehrUntergrund(S) {
         const pz = S.plan && S.plan.platz;
         if (!pz || !Number.isFinite(pz.x) || !Number.isFinite(pz.z)) return "boden";
         const y = this.getTerrainHeightAt(pz.x, pz.z);
-        if (!Number.isFinite(y) || !(this._schneeTrittAt(pz.x, y, pz.z) > 0)) return "boden";
+        if (!Number.isFinite(y) || !(this._schneeTrittInDecke(pz.x, y, pz.z) > 0)) return "boden";
         return this._temperaturAt(y) > 0 ? "nassschnee" : "schnee";
     }
     // DER WENDEKREIS JE GATTUNG ALS GESETZ (koordinator, 4.12.): Funktion des Fahrzeug-Kerns und des Fahr-Stils allein, nie der

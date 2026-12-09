@@ -1140,6 +1140,14 @@ function validateManifest(m, kern) {
                 fv.join(" · ")
             );
         })();
+        (function schneeStand() {
+            // A12 — DER STAND GEGEN DIE GEZEICHNETE DECKE (gelaende-core `schneeStandAm`, Richmond 2018: Einsinken ab der Schnee-
+            // Oberfläche): der Selbsttest ist leer; der alte Abzug (der Tritt 0,45 m unter dem Grund) MUSS den Nerv beim Namen feuern.
+            const G = KERNE.__gelaendeCore;
+            check("gelaende-core.js: ein Körper steht auf der gezeichneten Decke (schneeStandSelbsttest leer)", G.schneeStandSelbsttest().length === 0, G.schneeStandSelbsttest().join(" · ")); // prettier-ignore
+            const rot = G.schneeStandHaelt(G.schneeTritt(0.9), G.DECKE.bild);
+            check("SELBST-TEST: der Tritt unter dem Grund (0,45 m) feuert schneeStandHaelt beim Namen", /Unterkante 45\.0 cm/.test(rot || ""), String(rot)); // prettier-ignore
+        })();
         (function mengeBaender() {
             // kollektiv#3 — DAS GESETZ DER MENGE (menge-core.js) steht in seinen Bändern (Weidmann 1993, Fruin 1971): sein
             // Selbsttest ist leer; ein gebogenes Fundamental-Diagramm (v0 2,34 statt 1,34 m/s) MUSS ihn beim Namen rot machen.

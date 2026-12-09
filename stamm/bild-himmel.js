@@ -4989,7 +4989,25 @@ class AnazhRealm_bild_himmel {
     // der Naht, Meer und Stoff des Wassers — nie je Bild). Das Netz zeichnet die Decke (ihr Weiß), der Körper steht in ihr. Leser:
     // der Grund jedes Körpers (`_koerperGrund`, `_koerperBodenUnter`), die Kapsel (`_stepCharacter`), der Stand der Sicht
     // (`_standSicht`: Fuß, Huf, Rad). Wo die Tafel keinen Schnee trägt, kostet er einen Vergleich (Lehre 25).
+    // DER STAND GEGEN DAS BILD (A12, platz3): jeder Setzer zieht diesen Wert von der Fläche ab, die er liest — der Kern rechnet ihn
+    // gegen die Decke, die das Netz ZEICHNET (`schneeStandAm`, `DECKE.bild`: schnee7 zeichnet sie als Gewicht ohne Dicke), nie
+    // gegen die Tiefe darunter. Bis hier gab er den Tritt in die Decke (bis 0,45 m), und jeder Leib am Markt im Winter stand bis
+    // zur Hüfte unter dem Weiß, die Bänke frei darauf. DER NERV (`schneeStandHaelt`): wo er den Wert setzt, liegt die Unterkante
+    // höchstens 2 cm unter der gezeichneten Fläche, sonst ein Bruch des Spiels im selben Bild mit Ort, Wert und Täter.
+    // Der Tritt IN der Decke (wie tief ein Fuß im echten Schnee stünde) bleibt der Grund-Art: `_schneeTrittInDecke`.
     _schneeTrittAt(x, y, z) {
+        const T = this._schneeTafel();
+        if (!T) return 0;
+        const K = globalThis.__gelaendeCore;
+        const s = K.schneeStandAm(this._gelaende(), T, x, y, z, this._schneeGilt());
+        const grund = s > K.DECKE.standM ? K.schneeStandHaelt(s, K.DECKE.bild) : null;
+        if (grund)
+            this._bruchMelden(`SCHNEE: ein Körper steht unter der gezeichneten Decke bei ${x.toFixed(1)},${z.toFixed(1)} — ${grund} · Täter: gelaende-core.js (schneeStandAm) · stamm/bild-himmel.js (_schneeTrittAt)`, new Error("stand")); // prettier-ignore
+        return s;
+    }
+    // DER TRITT IN DIE DECKE (wetter.K4): wie tief ein Fuß, ein Huf, ein Rad in der echten Decke an (x, z) einsänke — die Grund-Art
+    // des Klangs (`hufGrund`) und der Kufe am Platz (`_verkehrUntergrund`), nie ein Grund, auf den etwas gesetzt wird.
+    _schneeTrittInDecke(x, y, z) {
         const T = this._schneeTafel();
         return T ? globalThis.__gelaendeCore.schneeTrittAm(this._gelaende(), T, x, y, z, this._schneeGilt()) : 0;
     }

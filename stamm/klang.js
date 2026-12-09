@@ -1479,7 +1479,7 @@ class AnazhRealm_klang {
     // DIE HUFE DES GESPANNS (Koordinator 6.12., „Hufe und Klauen hören“): der Gang der Tiere aus dem EINEN Gang-Gesetz (tetrapoda
     // `gangSchritt` am Tempo des Wagens und an der Bein-Länge des Leibs, `_verkehrGespannLeib` — ohne gebauten Leib klang
     // HUF.beinJeWiderrist × Widerrist), der Grund unter dem Wagen (der Stoff des Rads `_fahrGrund`, die Schnee-Decke
-    // `_schneeTrittAt`; je Meter Weg gefragt) → klang `fahrtGespann` (je Wagen EIN Objekt, wiederverwendet). Der Takt liegt im
+    // `_schneeTrittInDecke`; je Meter Weg gefragt) → klang `fahrtGespann` (je Wagen EIN Objekt, wiederverwendet). Der Takt liegt im
     // Rhythmus des Bilds (dieselbe Fußfolge, derselbe Versatz je Tier VERKEHR_GESPANN.phaseJeTier), seine Phase läuft in der Stimme.
     _fahrtGespann(e, fz, gs) {
         const { kern } = AnazhRealm._umweltGesetz();
@@ -1496,7 +1496,7 @@ class AnazhRealm_klang {
         if (!(Math.abs(fz.x - H.x) < 1 && Math.abs(fz.z - H.z) < 1)) {
             const fy = Number.isFinite(fz.y) ? fz.y : e.position.y;
             const M = this._fahrGrund(fz);
-            H.grund = kern.hufGrund(M && M.stoff, this._schneeTrittAt(fz.x, fy, fz.z));
+            H.grund = kern.hufGrund(M && M.stoff, this._schneeTrittInDecke(fz.x, fy, fz.z));
             [H.x, H.z] = [fz.x, fz.z];
         }
         return kern.fahrtGespann(gs, gang, H.grund, AnazhRealm.VERKEHR_GESPANN.phaseJeTier, H.lage);

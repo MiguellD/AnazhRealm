@@ -1647,8 +1647,8 @@ class AnazhRealm_kreatur_leben {
     // DER GRUND EINES KÖRPERS unter y0 binnen `maxDist`: die Fels-Grenze (`_fieldSurfaceBelow`) oder das Eis über ihr
     // (`_eisAt`) — das Höhere trägt, null ohne beides. Leser: der Kapsel-Schritt (`_stepCharacter`), `_koerperBodenUnter`,
     // `_koerperSchritt`, der Ausstieg vom Wagen (`_aussteigOrt`).
-    // DIE SCHNEE-DECKE (wetter.K4) trägt nicht an ihrer Fläche: der Körper steht um ihren Tritt in ihr (`_schneeTrittAt`), das Eis
-    // trägt an seiner.
+    // DIE SCHNEE-DECKE (wetter.K4, A12): der Körper steht auf der Fläche, die das Netz zeichnet — um seinen Stand unter ihr
+    // (`_schneeTrittAt`, Kern `schneeStandAm`: 0, solange die Decke als Gewicht ohne Dicke gezeichnet wird), das Eis trägt an seiner.
     // `ctx`: die Spalte (x, z), die der Rufer schon hob (`_koerperBodenUnter`, `_koerperSchritt`).
     _koerperGrund(x, y0, z, maxDist, ctx) {
         const g = this._fieldSurfaceBelow(x, y0, z, maxDist, ctx);
