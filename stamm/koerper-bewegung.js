@@ -257,6 +257,12 @@ class AnazhRealm_koerper_bewegung {
             // nichts gegriffen: die Kandidaten erst im Takt des Entscheidens prüfen, solange keiner im Umkreis liegt
             if (t - G.kandT < AnazhRealm.GREIF_UMKREIS_TAKT_S && t >= G.kandT && !G.kand.length) return;
         }
+        // DIE HAND OHNE MITTE GREIFT NICHT (giesserei2 9.12., OMEN :4851 50 min im Ladeschirm, 30 094 Loop-Würfe „KERN-PFLICHT verletzt:
+        // der Guss trägt keine Hand-Mitte (leibKette, Ofen L0)“): die Hand-Mitte gießt nur die feine Stufe (`_leibHandMitte`); trägt der
+        // Leib nah die Grobstufe und liegt die feine noch nicht da (der Ego-Boot, die feine kommt nach dem Bild), warf die Kette in
+        // JEDEM Takt vor dem Bild — `_ankunftsBild` lief nie, der Schirm wich nie, die feine wurde nie bestellt. Die Hand wartet auf
+        // ihre Mitte: vor dem Bild nichts, danach bestellt `_leibFuerHand` die feine als Kopf der Ankunft
+        if (!this._leibHandMitte(rg)) return void this._leibFuerHand();
         const arm = rg.armL;
         arm.wrist.updateWorldMatrix(true, false);
         const K = this._leibKette();
