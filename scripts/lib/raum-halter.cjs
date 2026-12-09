@@ -981,7 +981,13 @@ async function handSelbsttest() {
 // Kern-Pool je Tag (wie PoolMon), Prozesse je Rolle (Agenten · Welt · Dienste · Rufe der Macher · übrige), der Rest ohne Namen steht
 // als Zahl —, gerechnet, wo einer über Macher entscheidet, nie im Takt. Band: Microsoft Q&A 2024 (Frage 2006884, 16-GB-Rechner im
 // sauberen Start: Paged 240 MB + Nonpaged 347 MB = 3,7 % des RAM); die Schwelle des Nervs ist das Vierfache (15 %)
-const RAM = Object.freeze({ sauber: 0.037, schwelle: 0.15, jungS: 600, top: 4, tagMin: 16 << 20, leseMs: 8000 });
+// DAS WACHSTUM (platz3 9.12. 23:1x, A22 Lauf 6, an der Radeon 6 min nach dem Neustart): der Stand allein meldet ein Leck erst nach
+// Tagen (am 9.12. 29,4 GB nach sieben). PoolMon (Microsoft Learn 2024: ein Leck ist ein Tag, der unter gleicher Last STETIG wächst) liest
+// die Rate — das Bild trägt sie aus dem GEDÄCHTNIS der ersten Lesung je Start (Schlüssel: die Startzeit; wegwerfbar, nie falsch) und
+// rechnet hoch, wann die Schwelle fällt; binnen `horizontH` feuert der Nerv. Vorversuch derselben Stunde: 500 neue Dateien lesen →
+// FMfn +1 517 · File +334 · MmSt +332 (≈ `jeDatei` 3,6 KB Kern-Pool je NEU berührter Datei), dieselbe Datei 500 × → 0 — der Pool
+// wächst je neu berührter Datei, nie je Griff (Microsoft Learn „Managing File Names“: ein Name bleibt im Cache, bis jede Referenz frei ist)
+const RAM = Object.freeze({ sauber: 0.037, schwelle: 0.15, jungS: 600, top: 4, tagMin: 16 << 20, leseMs: 8000, horizontH: 24, rateMinH: 0.5, ruhigH: 1, jeDatei: 3.6 * 1024 }); // prettier-ignore
 // (rein) die Rolle eines Prozesses aus Name, Alter in s (`s` null: geschützt, kein Alter lesbar) und — bei node — seiner Befehlszeile `c`:
 // die Dienste des Geräts (Welt-Start, Wächter, Folge, Signal, Ablage, Halter, das Ohr des Koordinators) starten mit jeder Landung neu und
 // wären nach dem Alter allein „Rufe“ (gemessen 22:4x: der Wächter 270 MB, 4 min alt, zählte als Ruf eines Machers)
@@ -999,7 +1005,8 @@ function ramRolle(p) {
 // (rein) `gesamt` · `frei` (verfügbar) in B · `pool` { tag: [paged, nonpaged] } (Tags ab RAM.tagMin) · `summe` [paged, nonpaged] aller Tags ·
 // `pagedFest` (Pool Paged Resident Bytes) · `prozesse` [{ n, ws, s }] → { belegt, kern { zugesagt, fest, anteil, top }, rollen, ohneName,
 // zugeordnet, nerv }
-function ramBild({ gesamt, frei, pool = {}, summe = null, pagedFest = null, gpuGeteilt = null, prozesse = [] } = {}) {
+// `start` { t, zugesagt, pool { tag: [p, n] } } die erste Lesung seit dem Start des Geräts (Gedächtnis), `jetzt` ms → dazu `wachstum`
+function ramBild({ gesamt, frei, pool = {}, summe = null, pagedFest = null, gpuGeteilt = null, prozesse = [], start = null, jetzt = null } = {}) { // prettier-ignore
     if (!(gesamt > 0) || !Number.isFinite(frei)) return { fehler: "ram: ohne Gesamt und Frei kein Bild" };
     const [paged, nonpaged] = Array.isArray(summe) ? summe : Object.values(pool).reduce((a, [p, n]) => [a[0] + p, a[1] + n], [0, 0]);
     const fest = nonpaged + (Number.isFinite(pagedFest) ? pagedFest : 0);
@@ -1013,15 +1020,33 @@ function ramBild({ gesamt, frei, pool = {}, summe = null, pagedFest = null, gpuG
     const gpu = Number.isFinite(gpuGeteilt) ? gpuGeteilt : 0;
     const ohneName = Math.max(0, belegt - fest - prozSumme - gpu);
     const b = { gesamt, frei, belegt, kern: { paged, nonpaged, zugesagt: paged + nonpaged, fest, anteil: (paged + nonpaged) / gesamt, top }, rollen, anzahl, gpu: Number.isFinite(gpuGeteilt) ? gpuGeteilt : null, ohneName, zugeordnet: belegt > 0 ? Math.min(1, (fest + prozSumme + gpu) / belegt) : 1 }; // prettier-ignore
+    b.wachstum = ramWachstum(b, pool, start, jetzt);
     // DER NERV an der Stelle, wo das Bild den Kern-Pool setzt
     b.nerv = ramNerv(b);
     return b;
 }
+// (rein) das Wachstum des Kern-Pools seit der ersten Lesung nach dem Start: B je Stunde, der Tag, der am meisten wuchs, neu berührte
+// Dateien je Stunde (÷ RAM.jeDatei) und die Stunden, bis die Schwelle fällt (0: sie steht schon) — null, solange keine RAM.rateMinH vergingen
+function ramWachstum(b, pool, start, jetzt) {
+    if (!start || !Number.isFinite(start.t) || !Number.isFinite(start.zugesagt) || !Number.isFinite(jetzt)) return null;
+    const h = (jetzt - start.t) / 3.6e6;
+    if (!(h >= RAM.rateMinH)) return null;
+    const proH = (b.kern.zugesagt - start.zugesagt) / h;
+    const sp = start.pool || {};
+    const tags = Object.keys(pool || {}).map((t) => [t.trim() || "?", ((pool[t][0] + pool[t][1]) - ((sp[t] || [0, 0])[0] + (sp[t] || [0, 0])[1])) / h]).sort((x, y) => y[1] - x[1]); // prettier-ignore
+    const rest = RAM.schwelle * b.gesamt - b.kern.zugesagt;
+    return { seitH: h, proH, tag: tags[0] || null, dateienProH: proH > 0 ? proH / RAM.jeDatei : 0, bisSchwelleH: rest <= 0 ? 0 : proH > 0 ? rest / proH : Infinity }; // prettier-ignore
+}
 // DER NERV DES RAMS (rein, auf der Zahl, die das Bild ohnehin trägt): der Kern-Pool trägt höchstens RAM.schwelle des RAM — darüber hält ein
 // Treiber Kern-Objekte, die nur ein Neustart des Geräts freigibt (eine Handlung am Betriebssystem: das Wort des Schöpfers, nie ein Macher)
+// — und VORHER, wenn das Wachstum seit dem Start die Schwelle binnen RAM.horizontH hochrechnet (der Tag, der wächst, und die neu berührten
+// Dateien je Stunde beim Namen: wer an diesem Gerät neue Dateien anfasst — Bäume, Ablagen, Caches —, füllt den Pool)
 function ramNerv(b) {
-    if (!b || !b.kern || !(b.kern.anteil > RAM.schwelle)) return null;
+    if (!b || !b.kern) return null;
     const gb = (x) => (x / 2 ** 30).toFixed(1).replace(".", ",");
+    const w = b.wachstum;
+    if (!(b.kern.anteil > RAM.schwelle) && w && w.bisSchwelleH <= RAM.horizontH) return `NERV ram: der Kern-Pool wächst seit dem Start ${(w.proH / 2 ** 20).toFixed(0)} MB/h (${w.tag ? `am meisten ${w.tag[0]} ${(w.tag[1] / 2 ** 20).toFixed(0)} MB/h · ` : ""}≈ ${Math.round(w.dateienProH).toLocaleString("de-DE")} neu berührte Dateien je Stunde zu ${(RAM.jeDatei / 1024).toFixed(1).replace(".", ",")} KB) — bei ${gb(b.kern.zugesagt)} GB fällt die Schwelle ${Math.round(RAM.schwelle * 100)} % in ${w.bisSchwelleH.toFixed(1).replace(".", ",")} h (Horizont ${RAM.horizontH} h; PoolMon, Microsoft Learn 2024: ein Leck wächst stetig): wer an diesem Gerät neue Dateien anfasst, füllt ihn — Täter die Last neuer Dateien, nie der Stand`; // prettier-ignore
+    if (!(b.kern.anteil > RAM.schwelle)) return null;
     return `NERV ram: der Kern-Pool hält ${gb(b.kern.zugesagt)} GB = ${Math.round(b.kern.anteil * 100)} % des RAM (Schwelle ${Math.round(RAM.schwelle * 100)} %, sauberer Start ${(RAM.sauber * 100).toFixed(1).replace(".", ",")} % — Microsoft Q&A 2024, Frage 2006884; ${b.kern.top.map(([t, v]) => `${t} ${gb(v)}`).join(" · ")}): ein Treiber gibt Kern-Objekte nie frei — kein Macher und kein Verlegen gibt sie zurück, nur ein Neustart des Geräts (Wort des Schöpfers); Täter der Treiber, nie das Buch eines Machers`; // prettier-ignore
 }
 // (rein) das Bild in EINER Zeile (GB mit Komma), der Nerv dahinter
@@ -1030,7 +1055,7 @@ function ramZeile(b, geraet = "", ms = null) {
     const gb = (x) => (x / 2 ** 30).toFixed(1).replace(".", ",");
     const R = b.rollen;
     const N = b.anzahl || {};
-    return `**Der RAM${geraet ? ` der ${geraet}` : ""}:** frei ${gb(b.frei)} von ${gb(b.gesamt)} GB · Kern-Pool ${gb(b.kern.zugesagt)} GB zugesagt, ${gb(b.kern.fest)} im RAM (${b.kern.top.map(([t, v]) => `${t} ${gb(v)}`).join(" · ")}) · Agenten ${gb(R.agenten)} (${N.agenten || 0}) · Welt ${gb(R.welt)} · Dienste ${gb(R.dienste)} · Rufe der Macher ${gb(R.rufe)} (${N.rufe || 0} Prozesse) · übrige ${gb(R.uebrige)}${b.gpu != null ? ` · GPU geteilt ${gb(b.gpu)}` : ""} · ohne Namen ${gb(b.ohneName)} GB — zugeordnet ${Math.round(b.zugeordnet * 100)} %${ms != null ? ` · gelesen in ${ms} ms` : ""}${b.nerv ? `\n- ${b.nerv}` : ""}`; // prettier-ignore
+    return `**Der RAM${geraet ? ` der ${geraet}` : ""}:** frei ${gb(b.frei)} von ${gb(b.gesamt)} GB · Kern-Pool ${gb(b.kern.zugesagt)} GB zugesagt, ${gb(b.kern.fest)} im RAM (${b.kern.top.map(([t, v]) => `${t} ${gb(v)}`).join(" · ")}) · Agenten ${gb(R.agenten)} (${N.agenten || 0}) · Welt ${gb(R.welt)} · Dienste ${gb(R.dienste)} · Rufe der Macher ${gb(R.rufe)} (${N.rufe || 0} Prozesse) · übrige ${gb(R.uebrige)}${b.gpu != null ? ` · GPU geteilt ${gb(b.gpu)}` : ""} · ohne Namen ${gb(b.ohneName)} GB — zugeordnet ${Math.round(b.zugeordnet * 100)} %${b.wachstum ? ` · Wachstum seit dem Start ${(b.wachstum.proH / 2 ** 20).toFixed(0)} MB/h über ${b.wachstum.seitH.toFixed(1).replace(".", ",")} h${b.wachstum.tag ? ` (${b.wachstum.tag[0]} ${(b.wachstum.tag[1] / 2 ** 20).toFixed(0)} MB/h)` : ""}, Schwelle in ${Number.isFinite(b.wachstum.bisSchwelleH) ? `${b.wachstum.bisSchwelleH.toFixed(1).replace(".", ",")} h` : "nie"}` : ""}${ms != null ? ` · gelesen in ${ms} ms` : ""}${b.nerv ? `\n- ${b.nerv}` : ""}`; // prettier-ignore
 }
 // (liest, nur Windows) EIN PowerShell-Prozess: der Kern-Pool je Tag (NtQuerySystemInformation, Klasse 22 SystemPoolTagInformation — dieselbe
 // Quelle wie PoolMon), Pool Paged Resident Bytes und der geteilte Speicher der GPU (PDH, englische Namen: „GPU Adapter Memory(*)\Shared
@@ -1091,6 +1116,25 @@ Add-Type -Path $dll
 $jetzt = Get-Date
 $p = @(Get-Process | ForEach-Object { $s = $null; try { $s = [int]($jetzt - $_.StartTime).TotalSeconds } catch { }; $c = $null; if ($_.ProcessName -eq 'node') { $c = [AnazhRam]::Cmd($_.Id) }; [pscustomobject]@{ n = $_.ProcessName; ws = $_.WorkingSet64; s = $s; c = $c } })
 [Console]::Out.Write('{"kern":' + [AnazhRam]::Json(${RAM.tagMin}) + ',"prozesse":' + ($p | ConvertTo-Json -Compress) + '}')`;
+// (liest/schreibt) DAS GEDÄCHTNIS der ersten Lesung seit dem Start des Geräts: Schlüssel die Startminute (aus os.uptime, ±1 min gegen das
+// Runden), im Temp; fehlt es, ist diese Lesung die erste → { t, zugesagt, pool } | null (ohne Summe kein Gedächtnis)
+// Die erste Stunde nach dem Start zählt nicht (RAM.ruhigH; gemessen 9.12. 23:09–23:19 an der Radeon: Defender, Kompatibilitäts-Inventar und
+// Suchindex berühren nach dem Start jede Datei einmal — Kern-Pool 2,0 → 2,4 GB in 10 min = 2,4 GB/h, FMfn +68 600 in 30 s): sonst läse
+// der Nerv das Einschwingen als Leck
+function ramStart(jetzt, zugesagt, pool, ort = os.tmpdir(), uptimeS = os.uptime()) {
+    if (!Number.isFinite(zugesagt) || uptimeS < RAM.ruhigH * 3600) return null;
+    const min = Math.round((jetzt - uptimeS * 1000) / 60000);
+    for (const m of [min, min - 1, min + 1]) {
+        try {
+            return JSON.parse(fs.readFileSync(path.join(ort, `anazh-ram-start-${m}.json`), "utf8"));
+        } catch {}
+    }
+    const s = { t: jetzt, zugesagt, pool };
+    try {
+        fs.writeFileSync(path.join(ort, `anazh-ram-start-${min}.json`), JSON.stringify(s));
+    } catch {}
+    return s;
+}
 function ramLesen({ ps = null } = {}) {
     const t0 = Date.now();
     if (process.platform !== "win32") return Promise.resolve({ bild: { fehler: `ram: nur Windows liest den Kern-Pool (${process.platform})` }, ms: 0 });
@@ -1103,7 +1147,11 @@ function ramLesen({ ps = null } = {}) {
             try {
                 const o = JSON.parse(String(aus));
                 const K = o.kern || {};
-                ok({ bild: ramBild({ gesamt: os.totalmem(), frei: os.freemem(), pool: K.pool || {}, summe: K.status === 0 ? K.summe : null, pagedFest: K.pagedFest >= 0 ? K.pagedFest : null, gpuGeteilt: K.gpuGeteilt >= 0 ? K.gpuGeteilt : null, prozesse: Array.isArray(o.prozesse) ? o.prozesse : [o.prozesse].filter(Boolean) }), ms }); // prettier-ignore
+                const pool = K.pool || {};
+                const summe = K.status === 0 ? K.summe : null;
+                const jetzt = Date.now();
+                const start = ramStart(jetzt, summe ? summe[0] + summe[1] : null, pool);
+                ok({ bild: ramBild({ gesamt: os.totalmem(), frei: os.freemem(), pool, summe, pagedFest: K.pagedFest >= 0 ? K.pagedFest : null, gpuGeteilt: K.gpuGeteilt >= 0 ? K.gpuGeteilt : null, prozesse: Array.isArray(o.prozesse) ? o.prozesse : [o.prozesse].filter(Boolean), start, jetzt }), ms }); // prettier-ignore
             } catch (x) {
                 ok({ bild: { fehler: `ram: die Antwort ist kein JSON — ${x.message.slice(0, 120)}` }, ms });
             }
@@ -1127,13 +1175,33 @@ function ramSelbsttest() {
     const z = ramZeile(leck, "Radeon", 1400);
     if (!/frei 2,2 von 31,9 GB/.test(z) || !/Rufe der Macher 0,2/.test(z) || !/GPU geteilt 7,0/.test(z) || !/zugeordnet 89 %/.test(z) || !/\n- NERV ram/.test(z)) f.push(`Zeile: ${z.slice(0, 260)}`); // prettier-ignore
     if (!ramBild({}).fehler || !/nicht lesbar/.test(ramZeile(ramBild({}), "OMEN"))) f.push("ohne Gesamt: kein Fehler beim Namen");
+    // DAS WACHSTUM: die Radeon vom 9.12. hochgerechnet — 1,78 GB 6 min nach dem Start (gemessen 23:08), 29,4 GB nach sieben Tagen =
+    // ≈ 164 MB/h; nach einer Stunde 1,94 GB, FMfn der größte Wachser → der Nerv feuert ≈ 17,8 h vor der Schwelle (der Stand allein: 0 h)
+    const t0 = Date.UTC(2026, 11, 9, 22, 8);
+    const start = { t: t0, zugesagt: 1.78 * G, pool: { FMfn: [0.21 * G, 0], File: [0, 0.034 * G] } };
+    const frueh = ramBild({ gesamt: 31.9 * G, frei: 12.2 * G, pool: { FMfn: [0.3 * G, 0], File: [0, 0.06 * G] }, summe: [1.24 * G, 0.70 * G], prozesse, start, jetzt: t0 + 3.6e6 }); // prettier-ignore
+    if (!frueh.wachstum || Math.abs(frueh.wachstum.proH - 0.16 * G) > 1e6 || frueh.wachstum.tag[0] !== "FMfn" || !(frueh.wachstum.bisSchwelleH > 12 && frueh.wachstum.bisSchwelleH < 24)) f.push(`Wachstum der Radeon: ${JSON.stringify(frueh.wachstum)}`); // prettier-ignore
+    if (!frueh.nerv || !/wächst seit dem Start 164 MB\/h/.test(frueh.nerv) || !/am meisten FMfn 92 MB\/h/.test(frueh.nerv) || !/Schwelle 15 % in 17,8 h/.test(frueh.nerv)) f.push(`Nerv am Wachstum feuerte nicht beim Namen — ${frueh.nerv}`); // prettier-ignore
+    if (!/Wachstum seit dem Start 164 MB\/h über 1,0 h \(FMfn 92 MB\/h\), Schwelle in 17,8 h/.test(ramZeile(frueh, "Radeon"))) f.push(`Zeile ohne Wachstum: ${ramZeile(frueh, "Radeon").slice(-200)}`); // prettier-ignore
+    const ruhig = ramBild({ gesamt: 31.9 * G, frei: 12.2 * G, pool: {}, summe: [1.10 * G, 0.70 * G], prozesse, start, jetzt: t0 + 3.6e6 });
+    if (ruhig.nerv) f.push(`ruhiges Gerät (20 MB/h, Schwelle in 150 h): der Nerv feuerte ohne Bruch — ${ruhig.nerv}`);
+    if (ramBild({ gesamt: 31.9 * G, frei: 12.2 * G, pool: {}, summe: [1.24 * G, 0.70 * G], prozesse, start, jetzt: t0 + 60000 }).wachstum) f.push("Wachstum nach 1 min: die Rate rauscht vor RAM.rateMinH"); // prettier-ignore
+    // das Gedächtnis: in der ersten Stunde nach dem Start keines (Einschwingen), danach die erste Lesung, eine spätere liest sie wieder
+    const ort = fs.mkdtempSync(path.join(os.tmpdir(), "anazh-ram-probe-"));
+    const jung = ramStart(t0, 2.4 * G, {}, ort, 600);
+    const erst = ramStart(t0 + 4e6, 2.5 * G, {}, ort, 4000);
+    const wieder = ramStart(t0 + 9e6, 2.9 * G, {}, ort, 9000);
+    fs.rmSync(ort, { recursive: true, force: true });
+    if (jung || !erst || !wieder || wieder.t !== erst.t || wieder.zugesagt !== 2.5 * G) f.push(`Gedächtnis: jung ${JSON.stringify(jung)} · erst ${JSON.stringify(erst)} · wieder ${JSON.stringify(wieder)}`); // prettier-ignore
+    // Mutante: der Nerv am Stand allein (die Fassung vor dem Wachstum) bleibt am frühen Bild still — der Fall unterscheidet
+    if (((b) => (b.kern.anteil > RAM.schwelle ? "NERV" : null))(frueh) === frueh.nerv) f.push("Mutante „Stand allein“ blieb grün — der Fall frühes Wachstum unterscheidet nicht"); // prettier-ignore
     // Mutante: ein Nerv, der die Schwelle nicht liest, feuert auch im sauberen Start — der Fall unterscheidet
     const mutNerv = (b) => (b && b.kern ? "NERV ram" : null);
     if (mutNerv(sauber) === ramNerv(sauber)) f.push("Mutante „Schwelle aus“ blieb grün — der Fall sauberer Start unterscheidet nicht");
     return f;
 }
 
-module.exports = { HALTER, halterDatei, halterLesen, halterNerv, rufKennung, halterLauf, raumSockel, halterStarten, halterSelbsttest, HAND, handZeile, handPflicht, handPflichtAmEingang, kopfVonBaum, handNerv, handTuer, handTuerFaden, blattOrtVon, handFrachtVor, handFracht, handFrachtAblegen, handSelbsttest, RAM, ramRolle, ramBild, ramNerv, ramZeile, ramLesen, ramSelbsttest }; // prettier-ignore
+module.exports = { HALTER, halterDatei, halterLesen, halterNerv, rufKennung, halterLauf, raumSockel, halterStarten, halterSelbsttest, HAND, handZeile, handPflicht, handPflichtAmEingang, kopfVonBaum, handNerv, handTuer, handTuerFaden, blattOrtVon, handFrachtVor, handFracht, handFrachtAblegen, handSelbsttest, RAM, ramRolle, ramBild, ramWachstum, ramNerv, ramZeile, ramStart, ramLesen, ramSelbsttest }; // prettier-ignore
 
 // DER FADEN DER HAND (`handTuerFaden`): dieselbe Tür mit dem Raum-Ruf, dem Heim und den Namen der Geräte — geladen nur in ihm
 const WT = require("worker_threads");
