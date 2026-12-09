@@ -7757,10 +7757,14 @@
     // √(R² − ΣLᵢ²) — 10,56 ft bei R 100 ft und 20/40 ft. Bis hier hing das Gespann starr am Kasten: der Planwagen (Bug der Tiere
     // 11,54 m) schor in der Wende von Daetert (R 5,79 m) 7,92 m aus, sah jeden Wagen am Kranz in seiner Bahn und kroch am Start
     // (OMEN 9.12., Wagen 0 und 9). → m über die halbe Breite hinaus (≥ 0)
+    // DER BOGEN HAT EINE GRENZE wie der des Gespanns (platz5 9.12., FUND-REGISTER 678b929130): enger als R = c fährt kein Leib (der
+    // Fahr-Satz hält |k| ≤ 1/√((L/tan δ)² + c²) < 1/c), R = max(1/k, c); ein Leib ohne endlichen Bogen (c = ∞) schert nicht aus. Bis
+    // hier gab c = ∞ Infinity und der Nerv schrie „LEIB SCHERT AUS: Infinity“; jeder Leser des Verkehrs (k ≤ 1/wendeR) bleibt byte-gleich
     function leibAusscheren(leib, k) {
         if (!(k > 0)) return 0;
-        const R = 1 / k,
-            Rr = Math.sqrt(Math.max(0, R * R - leib.c * leib.c)),
+        const R = Math.max(1 / k, leib.c > 0 ? leib.c : 0);
+        if (!(R < Infinity)) return 0;
+        const Rr = Math.sqrt(Math.max(0, R * R - leib.c * leib.c)),
             aussen = Math.max(Math.hypot(leib.c + leib.bug, Rr + leib.hw), Math.hypot(leib.c + leib.heck, Rr + leib.hw)) - R - leib.hw; // prettier-ignore
         return Math.max(aussen, R - Rr);
     }

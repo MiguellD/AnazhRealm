@@ -4485,8 +4485,15 @@ class AnazhRealm_siedlung_verkehr {
         // nächsten (das größere der beiden). Bis hier trug es nur das Stück am Punkt: der SUV 14 stand beim Bau 13,5° schräg, das
         // rund 0,607 lag am Stück 2, 0,29 m weiter lag der Fuß seiner Bug-Ecke auf Stück 3 mit dem rund des Bogens 0,27, und die
         // Ecke ragte 0,374 m über das Band (stadt-voll 10 Uhr, 826/442)
+        // DER STARRE LEIB IST DER KASTEN (platz5 9.12., rot am Kopf B7): aus seiner Lage schert nur, was starr am Kasten hängt (`W.kasten`,
+        // Bug · Heck · halbe Breite) — das Gespann geht die Linie voraus (`gespannImBogen`) und trägt nur seine Breite in die Bahn (`W.hw`).
+        // Bis hier drehte das Rechteck ±hl der Hülle um die Hinterachse: der Planwagen (Bug der Tiere 11,54 m) schwenkte 11,54 m Phantom
+        // HINTER seinem Heck (−1,75 m) über die Linie, `rund` am Anfang 7,42 m, und er sah den Nachbarn am Kranz in seiner Bahn (OMEN
+        // 9.12. 20:0x, Daetert nach dem Neu-Legen: Wagen 0, 1, 9 kriechen 3 nach 100 s, 0 m ihrer Linie)
         const g0 = e._rideYaw;
-        if (Number.isFinite(g0) && W.c > 0) {
+        if (!W.kasten) this._verkehrMass(W);
+        const K = W.kasten;
+        if (Number.isFinite(g0) && W.c > 0 && K) {
             let [hx, hz] = [e.position.x - Math.sin(g0) * W.c, e.position.z - Math.cos(g0) * W.c];
             const n = F.pts.length;
             const fuss = AnazhRealm._verkehrEcken.map(() => null);
@@ -4501,7 +4508,8 @@ class AnazhRealm_siedlung_verkehr {
                 for (let ek = 0; ek < AnazhRealm._verkehrEcken.length; ek++) {
                     const [u, w] = AnazhRealm._verkehrEcken[ek];
                     if (!u || !w) continue;
-                    const [x, z] = [P.x + fx * W.hl * u + fz * W.hw * w, P.z + fz * W.hl * u - fx * W.hw * w];
+                    const ul = AnazhRealm._verkehrEckeL(K, u);
+                    const [x, z] = [P.x + fx * ul + fz * K.hw * w, P.z + fz * ul - fx * K.hw * w];
                     let [bq, bj] = [Infinity, -1];
                     for (let j = j0; j < j1; j++) {
                         const [p, q] = [F.pts[j], F.pts[j + 1]];
@@ -4939,14 +4947,15 @@ class AnazhRealm_siedlung_verkehr {
             let a = null;
             let lt = 0;
             let eng = false; // reicht sein Leib samt Ausscheren an eine Ecke, ohne jeden Rand (`_verkehrKreisDurch`: wer vorbeikommt)
+            // (seine Ecken von Heck bis Bug, `_verkehrEckeL`: hinter dem Heck steht kein Leib — bis hier ±hl, der Phantom-Schwanz des
+            // Gespanns hinter dem geparkten Wagen am Kranz sperrte dem Nachbarn die Ausfahrt)
             for (let ek = 0; ek < 5; ek++) {
                 const [u, w] = AnazhRealm._verkehrEcken[ek];
-                const q = auf(
-                    o.position.x + fx * O.hl * u + fzz * O.hw * w,
-                    o.position.z + fzz * O.hl * u - fx * O.hw * w,
-                    bis,
-                    von
-                );
+                const ul = AnazhRealm._verkehrEckeL(O, u);
+                const riss = u && AnazhRealm._verkehrEckeHaelt(O, ul);
+                if (riss) this._bruchMelden(`VERKEHR: ${riss} — Wagen ${S.verkehr.wagen.indexOf(O)} in „${(S.plan && S.plan.name) || "?"}“ · Täter: stamm/siedlung-verkehr.js (_verkehrEckeL, _verkehrFolge)`); // prettier-ignore
+                const uw = AnazhRealm._verkehrEckeW(O, u) * w;
+                const q = auf(o.position.x + fx * ul + fzz * uw, o.position.z + fzz * ul - fx * uw, bis, von);
                 if (!q || q.s <= F.s) continue;
                 if (q.quer <= W.hw + rundAn(q)) eng = true;
                 if (a && q.s >= a.s) continue;
@@ -5540,6 +5549,31 @@ AnazhRealm._verkehrEcken = Object.freeze([
     [-1, 1],
     [-1, -1],
 ]);
+// DIE LÄNGE DER ECKE u eines Leibs M (rein, platz5 9.12.): vorn (u > 0) sein Bug, hinten (u < 0) sein Heck, die Mitte 0 — der Leib
+// reicht von Heck bis Bug, nie ±hl. `M` trägt bug/heck (`_verkehrMass`: die Hülle samt Gespann; `W.kasten`: der starre Kasten); ohne
+// sie die halbe Länge. Band: Fancher & Winkler, SAE 2000-01-0465 — jeder Teil eines Zugs fährt um seinen eigenen Abstand von der
+// Achse, die Kupplung hinter ihm ist kein Leib; bis hier trug der Planwagen 9,8 m Phantom hinter seinem Heck. → m (+ vor dem Ursprung)
+AnazhRealm._verkehrEckeL = function (M, u) {
+    if (!u) return 0;
+    const x = u > 0 ? M.bug : M.heck;
+    return Number.isFinite(x) ? x : u * M.hl;
+};
+// DIE HALBE BREITE AN DER ECKE u (rein, platz5 9.12. R2): hinten steht, was das Heck trägt — ist es der Kasten (`M.kasten.heck` = Heck
+// der Hülle), seine halbe Breite, nie die des Gespanns vor ihm (die Hülle nimmt je Maß das Größere). Bis hier ragte das Heck des
+// geparkten Handkarrens (Kasten 0,60 m) 0,68 m breit: die Ausfahrt des Nachbarn am Kranz lief 0,95 m an ihm vorbei, verlangt waren
+// 0,98 — er stand. → m
+AnazhRealm._verkehrEckeW = function (M, u) {
+    const K = M.kasten;
+    return u < 0 && K && K.hw > 0 && Math.abs(M.heck - K.heck) < 1e-3 ? Math.min(K.hw, M.hw) : M.hw;
+};
+// DER NERV DER ECKE (O(1), auf der Länge, die die Folge ohnehin setzt): eine Ecke liegt zwischen Heck und Bug ihres Leibs — dahinter
+// oder davor ein Phantom, das die Bahn des Nachbarn sperrt (Schwelle: die Stationen des Leibs selbst, 1 mm). → null oder der Grund
+AnazhRealm._verkehrEckeHaelt = function (M, x) {
+    if (!Number.isFinite(x)) return `ECKE OHNE ZAHL (${x})`;
+    if (Number.isFinite(M.heck) && Number.isFinite(M.bug) && (x < M.heck - 1e-3 || x > M.bug + 1e-3))
+        return `ECKE AUSSERHALB DES LEIBS: ${x.toFixed(2)} m, der Leib reicht ${M.heck.toFixed(2)} … ${M.bug.toFixed(2)} m`;
+    return null;
+};
 // DER VERKEHR DES WIRTS (das Gesetz der Menge, des Netzes, der Wende und des Platzes lebt in fachwerk VERKEHR_GESETZ; hier, wie
 // der Wirt fährt; welche Gattungen die Stadt fährt, sagt der Fahrzeug-Kern, vehicle-core `flotte`) · stufeM = so viel darf der Boden der Spur je halben Meter springen (mehr ist eine
 // Wand: die Kante einer Erdbau-Platte) · ruheMs = darunter (ohne Gas) ruht ein Wagen: keine Hülle, keine Boxen, kein neues
