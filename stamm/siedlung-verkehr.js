@@ -403,10 +403,17 @@ class AnazhRealm_siedlung_verkehr {
         // und beide warteten (stadt-voll 10 Uhr, die Kreuzung am Markt mit allen zwölf Abbiegern: 250 s, 18 Wagen dahinter). Bis
         // fahrzeug-gattungen 2 galt der längste Wagen des Stadt-Gesetzes (parkL) als Tangente: (parkL/2)²/(2·kurveR) = 0,66 m
         VK.spurRaster = new Map();
+        // DER NERV DES AUSSCHERENS (B7, vehicle-core `leibAusscherenHaelt`): je Gattung schert ihr Kasten im Bogen ihrer Wende höchstens
+        // so weit aus, wie der Kranz der Plätze trägt (fachwerk `verkehrsNetz`: (parkL/2)² / (2R) über die halbe Breite) — sonst sieht er
+        // jeden Wagen am Platz in seiner Bahn und steht, bis der fortfährt. Einmal je Stadt, beim Namen der Gattung.
         const kurveAus = Math.max(
             ...gattungen.map(([g, d]) => {
                 const [h, c] = [d.huelle, d.zweispur.c];
-                return this._verkehrAusscheren({ c, bug: h.noseX, heck: h.tailX, hw: h.bw }, 1 / VK.wendeR.get(g));
+                const R = VK.wendeR.get(g);
+                const aus = this._verkehrAusscheren({ c, bug: h.noseX, heck: h.tailX, hw: h.bw }, 1 / R);
+                const riss = AnazhRealm._fahrSchrittGesetz().vc.leibAusscherenHaelt(aus, (VG.parkL / 2) ** 2 / (2 * R));
+                if (riss) this._bruchMelden(`VERKEHR: ${riss} — Gattung ${g} in „${(S.plan && S.plan.name) || "?"}“ · Täter: vehicle-core leibAusscheren · stamm/siedlung-verkehr.js (_verkehrMass)`); // prettier-ignore
+                return aus;
             })
         );
         const stueck = (a, b, aus) => {
@@ -1378,6 +1385,10 @@ class AnazhRealm_siedlung_verkehr {
         const fz = e._fahr;
         const { vc } = AnazhRealm._fahrSchrittGesetz();
         Object.assign(fz, { x, z, yaw: gier - Math.PI / 2, vlong: v, vlat: 0, yawRate: 0, speed: v });
+        // (die Krümmung der Linie an seinem Ort, B7: das Gespann geht sie voraus — der Kasten der Funktion steht tangential, c 0)
+        const FP = W.S && W.S.verkehr && W.S.verkehr.fahrplan;
+        const PL = FP && W.fahrplan ? FP.linien[W.fahrplan.li] : null;
+        [fz.kappa, fz.kappaC] = [PL ? AnazhRealm._verkehrKruemmung(PL, s) : 0, 0];
         fz.wheelAng = s / (e._fahrSatz.radR > 0 ? e._fahrSatz.radR : 0.33);
         [e._rideYaw, e.position.x, e.position.z] = [gier, x, z];
         const st = W.fernStand;
@@ -2085,6 +2096,13 @@ class AnazhRealm_siedlung_verkehr {
         const G = W.gespannBild;
         if (!G || !G.userData.fertig) return;
         this._archEntryWorldMatrix(W.entry, G.userData.M, true);
+        // (die Krümmung seiner Bahn an dieser Lage, B7: das Gespann geht sie voraus — der Fahr-Satz aus dem Lenkwinkel, die Funktion
+        // aus ihrer Linie; der Ritt des Spielers und der stehende Wagen ohne sie: gerade)
+        // (im Rahmen der Matrix, die den Maßstab des Wagens trägt: die Krümmung mal, die Hinterachse durch ihn)
+        const fz = W.entry._fahr;
+        const sc = W.entry.scale > 0 ? W.entry.scale : 1;
+        [G.userData.kappa, G.userData.kappaC] =
+            fz && Number.isFinite(fz.kappa) ? [fz.kappa * sc, (fz.kappaC || 0) / sc] : [0, 0];
         G.userData.neu = true;
         G.userData.mZeit = this._bildZeit; // (die Uhr dieser Lage: an ihr mißt der Weg als Zeile, `_verkehrGespannWegAn`)
     }
@@ -2101,6 +2119,13 @@ class AnazhRealm_siedlung_verkehr {
         const [fx, fz] = [m[0] / h, m[2] / h];
         const gier = Math.atan2(fx, fz);
         const v = this._verkehrGespannV || (this._verkehrGespannV = new THREE.Vector3());
+        // DAS TIER GEHT DIE LINIE (platz5 9.12., B7 — vehicle-core `gespannImBogen`; das Gesetz: „ein Wagen ist ein Gänger wie Mensch
+        // und Tier und geht durch niemanden und nichts“): wer zieht, führt — sein Platz liegt auf dem Bogen, den der Wagen fährt (die
+        // Krümmung `U.kappa` aus `_verkehrGespannLage`), um seinen Abstand voraus, sein Blick die Tangente dort. Bis hier stand es starr
+        // auf der Achse des Kastens: in der Wende von Daetert (R 5,79 m) das vorderste Pferd des Planwagens 6,56 m neben dem Bogen, durch
+        // den Kranz der Plätze. Der Mensch am Zug hält seinen Griff am Kasten (er bleibt im Rahmen).
+        const VC = AnazhRealm._fahrSchrittGesetz().vc;
+        const kap = U.mensch ? 0 : U.kappa || 0;
         for (const a of G.children) {
             const P = a.userData._gespannPlatz;
             const r = U.mensch ? 0 : a.userData._gespannMitte; // (der Platz des Menschen ist die Mitte seines Leibs)
@@ -2108,10 +2133,19 @@ class AnazhRealm_siedlung_verkehr {
             // nicht: so bleibt sein Griff vor ihm, wo er ihn in der Ebene hätte)
             const hY =
                 U.mensch && P.haende && P.haende.length ? P.haende.reduce((s, q) => s + q[1], 0) / P.haende.length : 0;
-            v.set(P.x, hY, P.z).applyMatrix4(U.M);
-            a.position.set(v.x - fx * r, v.y, v.z - fz * r);
+            // (die Mitte seines Rumpfs auf dem Bogen, sein Blick die Tangente dort: + zur Seite −z des Rahmens wächst die Gier)
+            const lage = kap ? VC.gespannImBogen(P.x, P.z, kap, U.kappaC) : null;
+            const [bx, bz, dg] = lage || [P.x, P.z, 0];
+            // DER NERV DES GESPANNS (vehicle-core `gespannImBogenHaelt`, auf der Lage, die das Bild ohnehin setzt): ohne Zahl oder
+            // weiter vom Wagen, als sein Weg lang ist — der Bruch beim Namen, im selben Bild
+            const riss = lage && VC.gespannImBogenHaelt(P.x, P.z, lage);
+            if (riss) this._bruchMelden(`VERKEHR: ${riss} · Täter: vehicle-core gespannImBogen · stamm/siedlung-verkehr.js (_verkehrGespannStellen)`); // prettier-ignore
+            const g2 = gier + dg;
+            const [sx, sz] = kap ? [Math.sin(g2), Math.cos(g2)] : [fx, fz];
+            v.set(bx, hY, bz).applyMatrix4(U.M);
+            a.position.set(v.x - sx * r, v.y, v.z - sz * r);
             if (hY) v.set(P.x, 0, P.z).applyMatrix4(U.M);
-            a.rotation.set(0, gier, 0);
+            a.rotation.set(0, g2, 0);
             if (U.mensch) {
                 this._verkehrGespannFuss(a, v.y);
                 this._verkehrGespannGriffe(a, U.M);
@@ -2129,7 +2163,8 @@ class AnazhRealm_siedlung_verkehr {
                 if (zieht) this._leibMatrix(a);
             }
         }
-        v.set(U.mitte.x, 0, U.mitte.z).applyMatrix4(U.M);
+        const km = kap ? VC.gespannImBogen(U.mitte.x, U.mitte.z, kap, U.kappaC) : [U.mitte.x, U.mitte.z]; // (die Kugel geht mit)
+        v.set(km[0], 0, km[1]).applyMatrix4(U.M);
         [U.kugel.x, U.kugel.y, U.kugel.z] = [v.x, v.y, v.z];
         U.neu = false;
     }
@@ -2931,6 +2966,11 @@ class AnazhRealm_siedlung_verkehr {
         const c = fzg.drive.zweispur && fzg.drive.zweispur.c;
         if (!(c > 0)) return AnazhRealm._kernPflichtBruch("vehicle:exportDrive.zweispur.c (" + e.type + ")");
         W.c = c * sc;
+        // DER KASTEN, DER IM BOGEN AUSSCHERT (platz5 9.12., B7): starr am Leib hängt nur der Wagen selbst (Bug noseX · Heck tailX · halbe
+        // Breite bw) — sein Gespann geht die Linie voraus (vehicle-core `gespannImBogen`, `_verkehrGespannStellen`) und schert nicht mit
+        // ihm aus (`_verkehrAusscheren`); `radstand` Vorder- bis Hinterachse (die Krümmung aus dem Lenkwinkel, `_verkehrSchritt`)
+        const b = fzg.drive.zweispur.b > 0 ? fzg.drive.zweispur.b : c;
+        W.kasten = { c: W.c, bug: h.noseX * sc, heck: h.tailX * sc, hw: h.bw * sc, radstand: (b + c) * sc };
     }
 
     // DAS AUSSCHEREN DES LEIBS IM BOGEN der Krümmung k (fahrzeug-gattungen 2): so weit ragt der Leib über seine halbe Breite hinaus
@@ -2941,12 +2981,12 @@ class AnazhRealm_siedlung_verkehr {
     // Umfahren um den Spieler 14,5° schräg zur Linie, seine Ecke ragte 0,92 statt 0,62 m aus ihr, und die Folge sah die Nase des
     // wartenden Kompakts „frei“ — 0,07 m Wagen an Wagen (stadt-voll 23 Uhr, 844/435). Leser: die Linie (`F.rund`), das Fenster der
     // Folge (`_verkehrFolge`).
+    // DAS AUSSCHEREN IST EIN GESETZ DES KERNS (platz5 9.12., B7: vehicle-core `leibAusscheren` — EINE Quelle für Folge, Spur-Raster und
+    // Linie): der Kasten des Wagens (`W.kasten`, ohne sein Gespann — es geht die Linie voraus), die Gattung des Rasters (ohne Wagen)
+    // der Leib, wie er gereicht wird. Bis hier rechnete der Wirt es selbst, mit dem Gespann starr am Kasten.
     _verkehrAusscheren(W, k) {
-        if (!(k > 0)) return 0;
-        const R = 1 / k;
-        const Rr = Math.sqrt(Math.max(0, R * R - W.c * W.c));
-        const aussen = Math.max(Math.hypot(W.c + W.bug, Rr + W.hw), Math.hypot(W.c + W.heck, Rr + W.hw)) - R - W.hw;
-        return Math.max(aussen, R - Rr);
+        if (W.entry && !W.kasten) this._verkehrMass(W); // (ein Wagen, gestellt vor diesem Gesetz, mißt seinen Kasten einmal nach)
+        return AnazhRealm._fahrSchrittGesetz().vc.leibAusscheren(W.entry ? W.kasten : W, k);
     }
 
     // DER KENNWERT DES VERKEHRS (verkehr2 6.12., mensch.netz.massenverkehr S1; `_leistung` → `/akt` leistung.verkehr — EIN Ruf für
@@ -4696,6 +4736,12 @@ class AnazhRealm_siedlung_verkehr {
                     vc.fahrStand(fz, e._fahrSatz, this._fahrBoden(e), h);
                     if (Number.isFinite(fz.y)) this._wagenLage(e, fz);
                     e._rideSteerYaw = fz.steer;
+                    // die Krümmung seiner Bahn (B7, das Gespann geht sie voraus, `_verkehrGespannLage`): der Lenkwinkel des Fahr-Satzes —
+                    // die Hinterachse rollt im Abstand L / tan δ um den Mittelpunkt, der Ursprung c davor (+ wohin die Gier wächst)
+                    if (!W.kasten) this._verkehrMass(W);
+                    const tg = Math.tan(fz.steer || 0);
+                    fz.kappa = Math.abs(tg) > 1e-6 ? Math.sign(tg) / Math.hypot(W.kasten.radstand / tg, W.c) : 0;
+                    fz.kappaC = W.c;
                 }
                 this._verkehrZustand(W, Sp, Sp[Sp.length - 1].t + h);
                 // DAS BILD zahlt, wer sich bewegte und im Blick ist (Gebot 7: Kosten an Schirm und Änderung) — einmal je Bild im
@@ -5776,16 +5822,11 @@ AnazhRealm._verkehrTaktGang = function* (zuege, orte, G) {
             [H[j], H[i], halte[h]] = [H[i], 0, j];
         }
     yield;
-    // die Kurve: der Umkreis der Punkte kurveM vor und hinter jedem
+    // die Kurve: die Krümmung der Linie je Punkt (`_verkehrLinieKrumm`, der Umkreis über ±kurveM)
     const v = new Float64Array(n);
+    const kr = AnazhRealm._verkehrLinieKrumm(X, Z, s, L, G.kurveM);
     for (let i = 0; i < n; i++) {
-        let [a, b] = [(i - 1 + n) % n, nx(i)];
-        for (let m = 0; m < n && (s[i] - s[a] + L) % L < G.kurveM; m++) a = (a - 1 + n) % n;
-        for (let m = 0; m < n && (s[b] - s[i] + L) % L < G.kurveM; m++) b = nx(b);
-        const [px, pz, qx, qz, rx, rz] = [X[a], Z[a], X[i], Z[i], X[b], Z[b]];
-        const [ab, bc, ca] = [Math.hypot(qx - px, qz - pz), Math.hypot(rx - qx, rz - qz), Math.hypot(px - rx, pz - rz)];
-        const flaeche = Math.abs((qx - px) * (rz - pz) - (rx - px) * (qz - pz)) / 2;
-        const R = flaeche > 1e-9 ? (ab * bc * ca) / (4 * flaeche) : Infinity;
+        const R = kr[i] ? 1 / Math.abs(kr[i]) : Infinity;
         v[i] = H[i] ? 0 : Math.min(G.tempoMs, Math.max(G.kriechMs, Math.sqrt(G.querMs2 * R)));
     }
     yield;
@@ -5877,7 +5918,7 @@ AnazhRealm._verkehrTaktGang = function* (zuege, orte, G) {
     // Linie ist derselbe Halt)
     for (let i = 0; i < n; i++)
         if (H[i]) belegt.push(["h" + Math.round(X[i]) + "," + Math.round(Z[i]), ab[i] - G.haltRandS, auf[i] + G.haltRandS, undefined, ab[i] - G.haltRandS, auf[i] + G.haltRandS]); // prettier-ignore
-    return { x: X, z: Z, s, v, ab, auf, T, T0, k, L, zugAb, belegt, n, halte };
+    return { x: X, z: Z, s, v, kr, ab, auf, T, T0, k, L, zugAb, belegt, n, halte };
 };
 
 // DIE KOLONNE IM BOGEN (Koordinator 5.12.: die Kolonne hält als Ganzes) — rein: der Wagen B am Platz hinter A hält zugleich mit A,
@@ -6736,6 +6777,39 @@ AnazhRealm._verkehrLage = function (P, tau) {
     const a = (v1 - v0) / dt;
     const d = v0 + v1 > 1e-6 ? Math.min(ds, v0 * u + 0.5 * a * u * u) : (ds * u) / dt;
     return { x: P.x[i] + (dx * d) / ds, z: P.z[i] + (dz * d) / ds, gier, v: v0 + a * u, i, s: P.s[i] + d, t };
+};
+
+// DIE KRÜMMUNG EINER LINIE JE PUNKT — rein: der Umkreis der Punkte kurveM vor und hinter jedem (sein Kehrwert, 0 auf der Geraden),
+// mit Vorzeichen: + wohin die Gier der Linie atan2(dx, dz) wächst. Aus ihr folgt das Tempo im Takt (√(querMs2 · R), `_verkehrTakt`)
+// und der Bogen, den das Gespann des fernen Wagens vorausgeht (B7, platz5 9.12., `_verkehrKruemmung`). → Float64Array (1/m)
+AnazhRealm._verkehrLinieKrumm = function (X, Z, s, L, kurveM) {
+    const n = X.length;
+    const nx = (i) => (i + 1) % n;
+    const kr = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+        let [a, b] = [(i - 1 + n) % n, nx(i)];
+        for (let m = 0; m < n && (s[i] - s[a] + L) % L < kurveM; m++) a = (a - 1 + n) % n;
+        for (let m = 0; m < n && (s[b] - s[i] + L) % L < kurveM; m++) b = nx(b);
+        const [px, pz, qx, qz, rx, rz] = [X[a], Z[a], X[i], Z[i], X[b], Z[b]];
+        const [ab, bc, ca] = [Math.hypot(qx - px, qz - pz), Math.hypot(rx - qx, rz - qz), Math.hypot(px - rx, pz - rz)];
+        const kreuz = (qx - px) * (rz - pz) - (rx - px) * (qz - pz);
+        kr[i] = Math.abs(kreuz) / 2 > 1e-9 ? (-2 * kreuz) / (ab * bc * ca) : 0;
+    }
+    return kr;
+};
+// DIE KRÜMMUNG DER LINIE P BEI s: die des Punkts am Fuß des Stücks (`kr` des Takts — ein Gedächtnis der Linie, ihr Schlüssel ist
+// die Linie selbst; trägt eine Linie es nicht, rechnet sie es hier einmal). → 1/m
+AnazhRealm._verkehrKruemmung = function (P, s) {
+    if (!P || !(P.n > 2) || !(P.L > 0)) return 0;
+    const kr = P.kr || (P.kr = AnazhRealm._verkehrLinieKrumm(P.x, P.z, P.s, P.L, AnazhRealm.VERKEHR.kurveM));
+    const sm = ((s % P.L) + P.L) % P.L;
+    let [lo, hi] = [0, P.n - 1];
+    while (lo < hi) {
+        const m = (lo + hi + 1) >> 1;
+        if (P.s[m] <= sm) lo = m;
+        else hi = m - 1;
+    }
+    return kr[lo];
 };
 
 // DIE ZEIT AN EINEM PUNKT DER LINIE (die Umkehr von `_verkehrLage`) — rein: die Linien-Zeit τ (mod T), zu der die Linie bei s (m)

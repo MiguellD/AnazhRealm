@@ -253,8 +253,14 @@ function gespannStellen(){
   const gs=VC.exportDrive(P,presetId).gespann;
   if(!gs||gs.art==='mensch'||!Array.isArray(gs.plaetze))return;
   const L=tierLeib(gs.art);
+  // DAS GESPANN IM BOGEN (platz5 9.12., B7 — wie die Welt, stamm `_verkehrGespannStellen`): `window.GESPANN_BOGEN` die Krümmung der
+  // Bahn (1/m, + zur Seite −z; 1 / wendeR zeigt die Wende), jedes Tier steht auf ihr um seinen Platz voraus (vehicle-core
+  // `gespannImBogen`), sein Blick die Tangente dort; ohne sie gerade wie bisher
+  const kap=+window.GESPANN_BOGEN||0,zs=VC.exportDrive(P,presetId).zweispur,c=zs&&zs.c>0?zs.c:0;
   for(const q of gs.plaetze){const a=new THREE.Group();a.add(L.huelle.clone(true));
-    a.rotation.y=Math.PI/2;a.position.set(q.x-L.mitte,0,q.z);gGespann.add(a);}}
+    if(!kap){a.rotation.y=Math.PI/2;a.position.set(q.x-L.mitte,0,q.z);gGespann.add(a);continue;}
+    const [bx,bz,dg]=VC.gespannImBogen(q.x,q.z,kap,c),g2=Math.PI/2+dg;
+    a.rotation.y=g2;a.position.set(bx-Math.sin(g2)*L.mitte,0,bz-Math.cos(g2)*L.mitte);gGespann.add(a);}}
 
 // Ein Sprite besitzt nur Stoff und Bild: seine Geometrie ist das EINE Quad, das three allen Sprites teilt (verschränkt) —
 // r184 zerstört beim dispose den Puffer, behält ihn aber am InterleavedBuffer, und jedes spätere Schild zeichnet aus dem

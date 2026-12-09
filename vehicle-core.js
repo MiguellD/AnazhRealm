@@ -7748,6 +7748,75 @@
         if (A.length > 1 && naechst > t) return "WAGEN SCHWEBT: kein Rad am Boden, das nächste " + (100 * naechst).toFixed(1) + " cm über ihm (Soll ≤ " + 100 * t + " cm)"; // prettier-ignore
         return null;
     }
+    // DAS AUSSCHEREN DES LEIBS IM BOGEN (platz5 9.12., B7 — EINE Quelle für die Folge, das Spur-Raster und die Wende des Verkehrs;
+    // bis hier rechnete der Wirt sie selbst, `_verkehrAusscheren`): der Leib rollt um seine Hinterachse (das Einspur-Modell des
+    // Fahr-Satzes), der Mittelpunkt des Bogens der Krümmung k liegt quer zu ihr im Abstand Rr = √(R² − c²); außen trägt die Ecke an
+    // Bug oder Heck √((c + x)² + (Rr + hw)²) − R − hw, innen die Flanke an der Hinterachse R − Rr. `leib` = { c, bug, heck, hw } — NUR
+    // was STARR am Kasten hängt: ein Gespann geht die Linie voraus (`gespannImBogen`), es schert nicht mit dem Kasten aus. Band:
+    // Fancher & Winkler, SAE 2000-01-0465 (Offtracking): der Führende fährt die Bahn, jeder gezogene Teil läuft innen, OT = R −
+    // √(R² − ΣLᵢ²) — 10,56 ft bei R 100 ft und 20/40 ft. Bis hier hing das Gespann starr am Kasten: der Planwagen (Bug der Tiere
+    // 11,54 m) schor in der Wende von Daetert (R 5,79 m) 7,92 m aus, sah jeden Wagen am Kranz in seiner Bahn und kroch am Start
+    // (OMEN 9.12., Wagen 0 und 9). → m über die halbe Breite hinaus (≥ 0)
+    function leibAusscheren(leib, k) {
+        if (!(k > 0)) return 0;
+        const R = 1 / k,
+            Rr = Math.sqrt(Math.max(0, R * R - leib.c * leib.c)),
+            aussen = Math.max(Math.hypot(leib.c + leib.bug, Rr + leib.hw), Math.hypot(leib.c + leib.heck, Rr + leib.hw)) - R - leib.hw; // prettier-ignore
+        return Math.max(aussen, R - Rr);
+    }
+    // DAS GESPANN GEHT DIE LINIE (B7; das Gesetz des Schöpfers 9.12.: „ein Wagen ist ein Gänger wie Mensch und Tier und geht durch
+    // niemanden und nichts“): wer zieht, führt — jedes Tier steht auf dem Bogen, den der Wagen fährt, um seinen Platz `x` (m vor dem
+    // Ursprung, Bug +x) voraus, `z` quer zu SEINEM Blick; nie starr auf der Tangente des Kastens, wo es im Bogen um x²·k/2 nach außen
+    // stünde. `kappa` die Krümmung der Bahn des Ursprungs (1/m, + wohin die Gier wächst: zur Seite −z des Rahmens), `c` die Hinterachse
+    // hinter ihm (der Mittelpunkt liegt auf ihrer Linie; 0: der Kasten steht tangential, wie der Wagen der Funktion). Gerade (|k| <
+    // 1e-6) der starre Platz, byte-gleich. → [x, z, Drehung des Blicks gegen den Kasten (rad, + zur Seite −z)] im Rahmen des Wagens
+    // DER BOGEN HAT EINE GRENZE (platz5 9.12., B7 zweiter Lauf): (1) |k| ≤ 1/c — enger liegt der Ursprung nicht mehr auf dem Bogen um
+    // den Mittelpunkt auf der Linie der Hinterachse (der Fahr-Satz hält das ohnehin: 1/√((L/tan δ)² + c²) < 1/c); (2) der Bogen wendet
+    // höchstens um π — eine Wende, nie mehr (AASHTO Green Book 2018, Kap. 2: die Schleppkurve einer Wende endet nach 180° in der
+    // Geraden) —, weiter voraus geht das Tier die Tangente dort. Bis hier wickelte das Gespann um den Kreis: das Leittier 11,5 m voraus
+    // bei R 1,4 m stand 2,2 m am Ursprung, im Kasten (138 von 2700 Fällen der Probe); bei k = ±∞ oder c = ∞ fiel NaN (510 Fälle;
+    // jede endliche Krümmung blieb endlich, auch |k| > 1/c — der NaN-Verdacht hinter dem schwarzen Bild der OMEN ist damit
+    // widerlegt, der Leser wacht mit Number.isFinite). Radius 0 ist der Grenzwert: eine Wende der Länge 0, dahinter die Gerade
+    // zurück — endlich, stetig zu R → 0.
+    function gespannImBogen(x, z, kappa, c) {
+        if (!(Math.abs(kappa) > 1e-6)) return [x, z, 0];
+        const cc = c > 0 && c < Infinity ? c : 0,
+            sg = Math.sign(kappa),
+            R = Math.max(1 / Math.abs(kappa), cc),
+            Rr = sg * Math.sqrt(Math.max(0, R * R - cc * cc)),
+            [ox, oz] = [-cc, -Rr],
+            a0 = cc > 0 ? Math.atan2(Rr, cc) : (sg * Math.PI) / 2,
+            w = Math.max(-Math.PI * R, Math.min(Math.PI * R, x)),
+            th = R > 0 ? w / R : Math.sign(x) * Math.PI,
+            a = a0 - sg * th,
+            // die Tangente der Fahrt dort (−sg · (−sin a, cos a)) und ihre Drehung gegen den Blick des Kastens (+x); `rest` der Weg
+            // über die Wende hinaus, auf der Tangente
+            [tx, tz] = [sg * Math.sin(a), -sg * Math.cos(a)],
+            rest = x - w,
+            [px, pz] = [ox + R * Math.cos(a) + rest * tx, oz + R * Math.sin(a) + rest * tz],
+            phi = Math.atan2(-tz, tx);
+        return [px - z * tz, pz + z * tx, phi];
+    }
+    // DER NERV DES GESPANNS (B7): ein Tier steht nie ohne Zahl und nie weiter vom Ursprung seines Wagens, als sein Weg dorthin lang ist
+    // (die Sehne ≤ Bogen + Tangente + Seite: |p| ≤ |x| + |z|) — gerechnet auf der Lage, die das Bild ohnehin setzt. O(1).
+    // → null (still) oder der Grund
+    function gespannImBogenHaelt(x, z, lage) {
+        if (!(Number.isFinite(lage[0]) && Number.isFinite(lage[1]) && Number.isFinite(lage[2])))
+            return "TIER OHNE LAGE (" + lage.join(", ") + ") bei Platz " + x + " · " + z;
+        const d = Math.hypot(lage[0], lage[1]);
+        if (d > Math.abs(x) + Math.abs(z) + 1e-6) return "TIER WEITER ALS SEIN WEG: " + d.toFixed(2) + " m vom Wagen, der Weg " + (Math.abs(x) + Math.abs(z)).toFixed(2) + " m"; // prettier-ignore
+        return null;
+    }
+    // DER NERV DES AUSSCHERENS (B7): der Leib einer Gattung, die eine Wende befährt, schert in ihrem Bogen höchstens so weit aus, wie
+    // der Kranz der Plätze es trägt — `aus` sein Ausscheren (m, `leibAusscheren`), `rand` der Raum zwischen dem Ring und dem Wagen
+    // am Platz über die halbe Breite hinaus (fachwerk `verkehrsNetz`: rU − halbM = (parkL/2)² / (2R)). Schert er weiter, sieht er jeden
+    // geparkten Wagen in seiner Bahn und steht, bis der fortfährt (der Stillstand ohne Anlass, mensch.fahrzeug.lenker S1). O(1).
+    // → null (still) oder der Grund
+    function leibAusscherenHaelt(aus, rand) {
+        if (!Number.isFinite(aus) || !Number.isFinite(rand)) return "AUSSCHEREN OHNE ZAHL (" + aus + " / " + rand + ")";
+        if (aus > rand + 1e-9) return "LEIB SCHERT AUS: " + aus.toFixed(2) + " m im Bogen der Wende, der Kranz trägt " + rand.toFixed(2) + " m — der Wagen am Platz steht in seiner Bahn"; // prettier-ignore
+        return null;
+    }
     // DIE LAGE DES BILDS IST EIN GEDÄCHTNIS (platz7 9.12.; DENKWEISE Satz 8: „wegwerfbar und nie falsch“, der Schlüssel trägt jede
     // Eingabe): die Ebene der Sicht eines Wagens (der Unterschied gezeichneter Boden ↔ Gesetz unter seinen vier Rädern) ist eine Funktion
     // seines Fahr-Zustands — Ort x·z, Höhe y des Gesetzes, Gier, Einsinken. `lageSchluessel` schreibt den Schlüssel, unter dem sie
@@ -11412,6 +11481,35 @@
         zs.x += 0.3;
         if (lStill !== null || !lageGilt(ls, zs) || !lageGilt(null, zs))
             throw new Error("vehicle lageGilt: der Nerv der Lage des Bilds — frisch „" + lStill + "“ (Soll still), weitergefahren und ohne Schlüssel (Soll feuert)"); // prettier-ignore
+        // (B7, platz5: der Planwagen von Daetert — Kasten Bug 1,75 · Heck −1,75 · hw 0,68 · c 1,4, Gespann bis 11,54 m — in seiner Wende
+        // R 5,79 m, der Kranz trägt (5,4/2)² / (2 · 5,79) = 0,63 m: der Kasten schert 0,57 m aus, der Nerv schweigt; der starre Leib samt
+        // Gespann (der Mutant, bis 9.12.) 7,92 m — er feuert. Das Gespann im Bogen: das Tier 6 m voraus steht auf dem Kreis der Bahn
+        // (Abstand zum Mittelpunkt = R), gerade byte-gleich; mit c = 0 liegt der Mittelpunkt quer zum Ursprung.)
+        const kB = 1 / 5.791764866579557,
+            rB = (5.4 / 2) ** 2 / (2 * 5.791764866579557),
+            kasten = leibAusscheren({ c: 1.4, bug: 1.75, heck: -1.75, hw: 0.68 }, kB),
+            starrL = leibAusscheren({ c: 1.4, bug: 11.5435, heck: -1.75, hw: 0.68 }, kB),
+            gB = gespannImBogen(6, 0, kB, 1.4),
+            Rr = Math.sqrt(5.791764866579557 ** 2 - 1.4 ** 2),
+            aufBogen = Math.abs(Math.hypot(gB[0] + 1.4, gB[1] + Rr) - 5.791764866579557),
+            gR = gespannImBogen(6, 0.5, -kB, 0),
+            aufR = Math.abs(Math.hypot(gR[0], gR[1] - 5.791764866579557) - (5.791764866579557 - 0.5)),
+            gerade = gespannImBogen(6, 0.3, 0, 1.4);
+        if (leibAusscherenHaelt(kasten, rB) !== null || !leibAusscherenHaelt(starrL, rB) || Math.abs(starrL - 7.92) > 0.01 || aufBogen > 1e-9 || aufR > 1e-9 || !(gB[1] < 0) || !(gR[1] > 0) || gerade[0] !== 6 || gerade[1] !== 0.3 || gerade[2] !== 0) // prettier-ignore
+            throw new Error("vehicle leibAusscheren/gespannImBogen: der Kasten des Planwagens „" + leibAusscherenHaelt(kasten, rB) + "“ (Soll still, " + kasten.toFixed(2) + " m), starr samt Gespann " + starrL.toFixed(2) + " m (Soll feuert, 7,92); das Tier neben dem Bogen " + aufBogen + " / " + aufR + " m, Seite " + gB[1] + " / " + gR[1] + ", gerade " + gerade); // prettier-ignore
+        // (B7 zweiter Lauf: die Grenze des Bogens — über jede Krümmung bis ±∞, c 0 · 1,4, Platz vor, auf und hinter dem Ursprung schweigt
+        // der Nerv; das Leittier 11,5 m voraus bei R 1,4 m steht nach der Wende auf der Geraden zurück (≥ x/2 vom Wagen), der Grenzwert
+        // ∞ liegt am Wert von 1e12; der Mutant ohne Grenze wickelt es um den Kreis (2,2 m) bzw. fällt NaN — der Nerv feuert.)
+        let gRiss = null;
+        for (const k of [1e-3, 1 / 5.79, 0.72, 10, 1e12, Infinity]) for (const s of [1, -1]) for (const c of [0, 1.4]) for (const x of [0, 6, 11.5435, -2]) for (const z of [0, 0.5]) gRiss = gRiss || gespannImBogenHaelt(x, z, gespannImBogen(x, z, s * k, c)); // prettier-ignore
+        const wende = gespannImBogen(11.5435, 0, 0.7, 0),
+            grenz = gespannImBogen(6, 0, Infinity, 0),
+            nah = gespannImBogen(6, 0, 1e12, 0),
+            mutant = (x, k) => [Math.cos(x * k - Math.PI / 2) / k, -Math.sin(x * k - Math.PI / 2) / k - 1 / k, 0], // (der Bogen ohne Grenze, c 0)
+            mRiss = gespannImBogenHaelt(6, 0, mutant(6, Infinity)),
+            mWickel = Math.hypot(...mutant(11.5435, 0.7).slice(0, 2));
+        if (gRiss || !(Math.hypot(wende[0], wende[1]) > 11.5435 / 2) || Math.abs(grenz[0] - nah[0]) + Math.abs(grenz[1] - nah[1]) > 1e-6 || !mRiss || !(mWickel < 11.5435 / 2)) // prettier-ignore
+            throw new Error("vehicle gespannImBogen: die Grenze des Bogens — Nerv „" + gRiss + "“ (Soll still), Leittier nach der Wende " + Math.hypot(wende[0], wende[1]).toFixed(2) + " m (Soll ≥ 5,77), Grenzwert ∞ " + grenz + " ↔ 1e12 " + nah + ", Mutant „" + mRiss + "“ (Soll feuert) und gewickelt " + mWickel.toFixed(2) + " m"); // prettier-ignore
     }
 
     // ── Der Namensraum (Vertrag v1.1 §7): Manifest-Blöcke + Bau-Vokabular ──
@@ -11507,6 +11605,10 @@
         radKontakt: radKontakt,
         radKontaktVier: radKontaktVier,
         radKontaktHaelt: radKontaktHaelt,
+        leibAusscheren: leibAusscheren,
+        gespannImBogen: gespannImBogen,
+        gespannImBogenHaelt: gespannImBogenHaelt,
+        leibAusscherenHaelt: leibAusscherenHaelt,
         lageSchluessel: lageSchluessel,
         lageGilt: lageGilt,
         RAD_KONTAKT: RAD_KONTAKT,
