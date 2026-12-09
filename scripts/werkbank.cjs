@@ -2998,6 +2998,19 @@ async function starte() {
     const werk = { n: 0, letzt: null, laeuft: false };
     // `aufruf`: Baum und Schalter dieser Tür — die Übergabe (`tuerUebergeben`) startet den Nachfolger genau so
     const boot = { serie: SERIE || null, profil: profil || null, serieNeu, ladungen: 0, ladeBuch: ladeBuchNeu(), schirmBuch: schirmBuchNeu(), aufruf: { datei: __filename, argv: process.argv.slice(2) }, code: werkzeugStempel(), pid: process.pid, kopf: require("./lib/tuer-uebergabe.cjs").codeKopf(root) }; // prettier-ignore
+    // (ankunft2, A23 Lauf 2) DER CODE DER TÜR GEGEN DIE LINIE (`tuerCodeStand`, `/akt` tuer und jede Antwort): ein Gedächtnis je Paar (Kopf
+    // des Codes, Kopf der Welt) — EIN git-Ruf, wenn die Folge die Welt weiterzieht oder die Tür sich übergibt, nie je Antwort
+    let tuerCodeGedaechtnis = { schluessel: null, stand: null };
+    const tuerCode = () => {
+        const linie = (welt && welt.kopf) || null;
+        const k = `${boot.kopf}|${linie}`;
+        if (tuerCodeGedaechtnis.schluessel !== k) {
+            // `kopf...linie`: nur, was die Linie seit der Gabel änderte — eine Tür, deren Code die Linie schon trägt, ist nie „älter“
+            const g = boot.kopf && linie ? gitRuf("diff", "--name-only", `${boot.kopf}...${linie}`, "--", "scripts/werkbank.cjs", "scripts/lib") : null; // prettier-ignore
+            tuerCodeGedaechtnis = { schluessel: k, stand: tuerCodeStand({ kopf: boot.kopf, linie, geaendert: g && g.status === 0 ? g.stdout.split(/\r?\n/).filter(Boolean) : [], heiss: TUER_HEISS, port: PORT }) }; // prettier-ignore
+        }
+        return tuerCodeGedaechtnis.stand;
+    };
     berichtEin(); // der Bericht des tödlichen Fehlers (fluss 23): die Tür schreibt ihn, `berichtVon` nennt ihn
     let tuerWiederkehr = []; // die Wiederkehren der Tür in den letzten 10 min (die Folge trägt sie in den Schein, `tuerWiederkehrFolge`)
     // DIE TREPPE DER RÜCKKEHR (fluss 43, `treppeSchritt`): die Uhr jeder Ladung, ihr Gedächtnis aus dem Schein des Vorgängers
@@ -6288,6 +6301,9 @@ async function starte() {
                 // (schloss1) dazu die fremden Texte der Tür-Wege (`tuerWegeLader`): EINE Liste der lebenden Halter, die auch der Tausch prüft
                 const fr = lebendeHalter();
                 if (fr.length) o = Object.assign({}, o, { fremd: fr, fremdZeile: fremdZeile(fr, PORT) });
+                // (ankunft2, A23 Lauf 2) trägt die Tür älteren Code als die Linie ihrer Welt, sagt es jede Antwort mit dem Griff der Übergabe
+                const tc = tuerCode();
+                if (tc && tc.zeile) o = Object.assign({}, o, { tuerAlt: tc.zeile });
                 res.setHeader("Content-Type", "application/json");
                 // jede Antwort trägt ihre Dauer und ihren Akt — ein Akt dazu, wie lange er in der Reihe wartete (`wartete`, ms: der Rufer
                 // sieht, ob sein Lesen neben die Reihe gehört, `lies`)
@@ -6352,7 +6368,7 @@ async function starte() {
             const weltLaedt = () => (boot.schirmBuch && boot.schirmBuch.jetzt ? `welt lädt (${schirmKurz(boot.schirmBuch.jetzt)})` : puls.ankunft && puls.ankunft.steht == null ? `welt lädt (${puls.ankunft.art || "Ankunft"})` : null); // prettier-ignore
             const tuerWarten = () => ({ ...(weltLaedt() ? { "*": weltLaedt() } : {}), ...Object.fromEntries(tuer.reihe.filter((a) => a !== tuer.halter && a.autor).map((a) => [a.autor, `tür (${tuer.halter ? tuer.halter.autor : "frei"})`])), ...(heil.an ? { "*": "welt heilt" } : {}) }); // prettier-ignore
             if (req.url === "/akt") SCHRITT_LIB.schrittAltern(tuer.schritte, Object.fromEntries(tuer.je), Date.now()); // der Beendete verlässt das Gedächtnis
-            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), nachreich: [...tuer.nachreich].map(([baum, n]) => ({ baum, ich: n.ich || null, was: n.was, seitS: Math.round((Date.now() - n.seit) / 1000) })), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, schwarz: schnappStand.urteil, schwarzHeil: puls.schwarz, erdbau: erdbauBuch, tuerTod: boot.tuerTod || null, uebernahme: boot.uebernahme || null, tuer: { pid: process.pid, kopf: boot.kopf || null, code: boot.code || null }, bild: puls.jetzt, werkzeuge: werk.letzt, leistung: puls.leistung || puls.wache ? { ...(puls.leistung || {}), wache: puls.wache || null } : null, glieder: puls.glieder || null, ankunft: puls.ankunft ? { ...puls.ankunft, ladung: ladungKurz(boot.ladeBuch) } : null, lebt: !!welt.lebt, ladungen: ladeBild(boot.ladeBuch), treppe: { ...treppeBild(), steht: !treppe.ab }, ladeschirm: schirmBild(boot.schirmBuch, puls), profil: boot.profil || null, speicher: speicherBild(), haushalt: werkJson(WERK_HL().HAUSHALT_BLATT), karte: { stand: werkJson(KARTE_STAND), buchung: werkJson(KARTE_BUCHUNG) }, landungen: landungenBild(), wunden: ((werkJson(WERK_WUNDEN) || {}).taeter || []).map((w) => ({ kopf: w.kopf, baum: path.basename(w.baum), geraet: w.geraet, s: w.s, um: w.um })), zeugen: zeugenBild(werkJson(ZEUGEN_FALSCH), Date.now()), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je), werkJson(WERK_BRIEFE) || {}, tuerWarten(), true), mass: SCHRITT_LIB.geraetMass(tuer.schritte), lesen: Object.fromEntries(tuer.lesen) }); // prettier-ignore
+            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), nachreich: [...tuer.nachreich].map(([baum, n]) => ({ baum, ich: n.ich || null, was: n.was, seitS: Math.round((Date.now() - n.seit) / 1000) })), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, schwarz: schnappStand.urteil, schwarzHeil: puls.schwarz, erdbau: erdbauBuch, tuerTod: boot.tuerTod || null, uebernahme: boot.uebernahme || null, tuer: { pid: process.pid, kopf: boot.kopf || null, code: boot.code || null, linie: tuerCode() }, bild: puls.jetzt, werkzeuge: werk.letzt, leistung: puls.leistung || puls.wache ? { ...(puls.leistung || {}), wache: puls.wache || null } : null, glieder: puls.glieder || null, ankunft: puls.ankunft ? { ...puls.ankunft, ladung: ladungKurz(boot.ladeBuch) } : null, lebt: !!welt.lebt, ladungen: ladeBild(boot.ladeBuch), treppe: { ...treppeBild(), steht: !treppe.ab }, ladeschirm: schirmBild(boot.schirmBuch, puls), profil: boot.profil || null, speicher: speicherBild(), haushalt: werkJson(WERK_HL().HAUSHALT_BLATT), karte: { stand: werkJson(KARTE_STAND), buchung: werkJson(KARTE_BUCHUNG) }, landungen: landungenBild(), wunden: ((werkJson(WERK_WUNDEN) || {}).taeter || []).map((w) => ({ kopf: w.kopf, baum: path.basename(w.baum), geraet: w.geraet, s: w.s, um: w.um })), zeugen: zeugenBild(werkJson(ZEUGEN_FALSCH), Date.now()), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je), werkJson(WERK_BRIEFE) || {}, tuerWarten(), true), mass: SCHRITT_LIB.geraetMass(tuer.schritte), lesen: Object.fromEntries(tuer.lesen) }); // prettier-ignore
             // DER IPERKA-STAND (`werkbank.cjs schritt`): { buchstabe, zeile } vom Macher, { studio } vom Studio-Griff, { lande } vom Griff `lande`
             // (die Zeile an einen Macher ist das WORT, `werkbank.cjs wort --an` — scripts/lib/wort.cjs, über alle Geräte)
             if (req.url === "/schritt") {
@@ -6458,7 +6474,11 @@ async function starte() {
                 // nur ein LADEN hält (Akt /reload, Ladeschirm, eine Ankunft nach dem Laden) — nie die offene Ankunft eines Tauschs: gemessen
                 // 4496 13:22, nach dem Tausch von bewohner29 stand „leute offen“ 72 s und länger; sein heilender Tausch muss durch
                 const A = puls.ankunft;
-                const kalt = boot.schirmBuch && boot.schirmBuch.jetzt ? `welt lädt (${schirmKurz(boot.schirmBuch.jetzt)})` : A && A.steht == null && /^(laden|welt)$/.test(String(A.art || "")) ? `welt lädt (${A.art})` : null; // prettier-ignore
+                // (ankunft2, A23; OMEN 9.12. 19:22 → 19:50: eine Ankunft „laden“, deren Seite stand, deren Stufe aber nie schloss, hielt jeden
+                // Tausch ab — auch die Folge, die die Linie bringt, und `--zurueck`; die Welt blieb 28 min bei 5478dc874b) — der Weg ZUR Linie
+                // geht durch eine offene Ankunft, nur ein Ladeschirm hält ihn; jede Abweisung nennt, was die Ankunft hält
+                const zurLinie = String(req.headers["x-autor"] || "") === "folge" || !!b.zurueck;
+                const kalt = boot.schirmBuch && boot.schirmBuch.jetzt ? `welt lädt (${schirmKurz(boot.schirmBuch.jetzt)})` : !zurLinie && A && A.steht == null && /^(laden|welt)$/.test(String(A.art || "")) ? `welt lädt (${A.art}${A.grund ? `, es hält ${String(A.grund).slice(0, 80)}` : ""})` : null; // prettier-ignore
                 const erst = laden || kalt || OHNE_WELT ? null : await Promise.race([erstesLaden(), sleep(1000).then(() => null)]); // eine Seite, die ein Akt hält, antwortet später: dann entscheidet die Quittung
                 const laedt = laden ? `Tür lädt (${laden.autor}, seit ${Math.round((Date.now() - laden.ankunft) / 1000)} s)` : kalt ? `Tür: ${kalt}` : erst ? `Tür: ${erst}` : null; // prettier-ignore
                 if (laedt) {
@@ -7515,13 +7535,25 @@ async function starte() {
                     const luecke = tauschLuecke(Object.assign({}, ...args.map(hinText)));
                     schritt("atomar");
                     if (luecke.length) return send({ kern: args.map((x) => x.kern || x.datei).join(" + "), fehler: lueckeText(luecke), luecke, schritte, ms: Date.now() - t0 }); // prettier-ignore
+                    // KALT (werk29, `kaltTauschen`): das Buch ist die Naht des Tauschs (der Rufer sagt es, `kaltBuecher`), die Seite sagt
+                    // `neuLaden`, oder sie lud sich in diesem Akt selbst — dann lädt die Welt EINMAL mit genau den Texten des Akts
+                    // (ankunft2, A23 Lauf 2) DAS URTEIL VOR DEM ERSTEN GRIFF (`zugKaltUrteil`, dieselbe Funktion wie der Rufer): eine Studio-Seite, die
+                    // die Welt nicht lädt, fällt beim Namen; ein kalter Zug ohne das Wort des Rufers (`kaltWort`, `--kalt`) tauscht nichts — beides,
+                    // bevor der Loop ruht
+                    const nahtT = traegt(TAUSCH_NAHT);
+                    const KU = zugKaltUrteil({ dateien: Object.keys(texte), texte, manifest, naht: kaltBuecher(null, nahtT), seite: weltStudioSeiten(traegt("index.html")), teil: seitenTeile(null, nahtT) }); // prettier-ignore
+                    schritt("kalt-urteil");
+                    if (KU.fremd.length) return send({ kern: args.map((x) => x.kern || x.datei).join(" + "), fehler: `FREMD IM ZUG DER WELT: ${zugKaltText(KU.fremd)} — die Tür tauschte nichts`, schritte, ms: Date.now() - t0 }); // prettier-ignore
+                    let kalt = (typeof b.kalt === "string" && b.kalt) || (KU.kalt.length ? zugKaltText(KU.kalt) : null);
+                    // der Weg ZURÜCK zur Linie braucht kein Wort (die Linie ist der stabile Stand; Treppe, Tür und Schwarz-Heilung gehen ihn auch)
+                    if (kalt && !b.kaltWort && !b.zurueck && akt.autor !== "folge") {
+                        console.log(`[tür] Akt ${akt.nr} (${akt.autor} · ${akt.was}) KALT OHNE WORT verweigert: ${String(kalt).slice(0, 300)}`);
+                        return send({ kern: args.map((x) => x.kern || x.datei).join(" + "), fehler: `KALT OHNE WORT: ${kalt} — die Tür tauschte nichts, die Welt lädt nicht; das Wort, das sie lädt: \`--kalt\``, kaltOhneWort: true, schritte, ms: Date.now() - t0 }); // prettier-ignore
+                    }
                     const wv = await tauschWacheVor();
                     const lebt = await page.evaluate(() => (__loop(), !!window.__weltLebt));
                     const zug = [];
                     const getauscht = [];
-                    // KALT (werk29, `kaltTauschen`): das Buch ist die Naht des Tauschs (der Rufer sagt es, `kaltBuecher`), die Seite sagt
-                    // `neuLaden`, oder sie lud sich in diesem Akt selbst — dann lädt die Welt EINMAL mit genau den Texten des Akts
-                    let kalt = (typeof b.kalt === "string" && b.kalt) || kaltVorab(texte, manifest);
                     // DER ZUG AUS KERN UND BUCH IST EIN AKT (zug1, `zugOrdnung`): die Kerne zuerst, an der Pflicht prüft die Tür, dass jeder
                     // Kern steht und kein Halter am Wirt das alte Buch trägt, dann die Bücher, danach EIN Takt und die Wache. Jeder Griff
                     // liest die Texte des GANZEN Zugs (`zugText`): die Pflicht des Kerns (`_pflichtLeser`) fragt die Leser im Stand nach
@@ -7545,6 +7577,13 @@ async function starte() {
                             }
                             const o = await wache.rennen(lauf.wache, seitenTausch(x, zugText)).catch((e) => ({ fehler: fehlerText(e).split("\n")[0] }));
                             schritt(`tausch ${x.kern || x.datei}`);
+                            // (ankunft2, A23 Lauf 2) sagt die Seite erst im Akt „neu laden“ und der Rufer sagte kein `--kalt`, fällt der Zug ganz —
+                            // samt dem Buch, das nein sagte (es setzte seinen Namensraum vielleicht schon, tuer4) — statt die geteilte Welt zu laden
+                            if (kaltImAkt({ neuLaden: o.ok && o.ok.neuLaden, selbst: !!akt.selbstGeladen, wort: !!b.kaltWort, zurueck: !!b.zurueck, autor: akt.autor }) === "faellt") { // prettier-ignore
+                                getauscht.push(x);
+                                faellt = `${x.kern || x.datei} verlangt kalt (${String(o.ok.neuLaden).slice(0, 160)}) — ohne das Wort des Rufers (\`--kalt\`) lädt die Tür die Welt nicht`; // prettier-ignore
+                                break;
+                            }
                             if (akt.selbstGeladen || (o.ok && o.ok.neuLaden)) {
                                 kalt = akt.selbstGeladen ? `${x.kern || x.datei}: die Seite lud sich im Tausch selbst (${String(akt.selbstGeladen).slice(0, 160)})` : `${x.kern || x.datei}: ${o.ok.neuLaden}`; // prettier-ignore
                                 break;
@@ -7581,6 +7620,9 @@ async function starte() {
                         return send(Object.assign(o, { fehler: `ZUG FÄLLT GANZ, kalt auf den Stand davor: ${kalt}` }));
                     }
                     if (kalt) {
+                        // DER NERV DES KALTEN WEGS (`kaltOhneWortNerv`): eine Ladung ohne Wort, ohne gefallenen Zug, ohne Selbst-Laden — der Bruch beim Namen
+                        const nerv = kaltOhneWortNerv({ kalt, wort: !!b.kaltWort, faellt, selbst: !!akt.selbstGeladen, zurueck: !!b.zurueck, autor: akt.autor }); // prettier-ignore
+                        if (nerv) tod(`Akt ${akt.nr} ${nerv}`);
                         const o = await kaltTauschen({ texte, akt, aus: (b.aus && b.aus.baum) || null, grund: kalt, zurueck: !!b.zurueck, t0, schritte }); // prettier-ignore
                         await tauschMess.nach();
                         return send(o);
@@ -7666,7 +7708,15 @@ async function starte() {
                             }
                             // ein Buch, das die Sitzung nicht tauscht (`KERN_TAUSCH[id].neuLaden`), sagt es laut — die Werkbank lädt die Seite
                             // neu, die Antwort trägt den Grund und die Zeit (nie ein stiller Rückfall)
+                            // (ankunft2, A23 Lauf 2) nur die Folge (die Linie) oder ein Rufer mit `--kalt` lädt so; sonst fällt der Zug ganz
+                            if (kaltImAkt({ neuLaden: o.ok.neuLaden, wort: !!b.kaltWort, autor: (akt && akt.autor) || "" }) === "faellt") {
+                                getauscht.push(x);
+                                fehler = `${name(x)} verlangt kalt (${String(o.ok.neuLaden).slice(0, 160)}) — ohne das Wort des Rufers (\`--kalt\`) lädt die Tür die Welt nicht`; // prettier-ignore
+                                break;
+                            }
                             if (o.ok.neuLaden) {
+                                const nerv = kaltOhneWortNerv({ kalt: o.ok.neuLaden, wort: !!b.kaltWort, autor: (akt && akt.autor) || "" });
+                                if (nerv) tod(`Akt ${(akt && akt.nr) || "?"} ${nerv}`);
                                 console.log(`[tür] LÄDT NEU: ${name(x)} — ${o.ok.neuLaden}`); // der Grund vor dem Laden (fluss 21)
                                 await lade({ klasse: "kalt: Buch ohne heißen Weg", text: `${name(x)} — ${o.ok.neuLaden}`, autor: akt && akt.autor });
                                 await loopAus();
@@ -11053,7 +11103,7 @@ function seitenTeile(ref = "HEAD", text = null) {
     const kopf = a < 0 ? "" : q.slice(a, q.indexOf("\n    }", a));
     return [...kopf.matchAll(/\/(\^[^\n]+?\$)\/\.test\(/g)].map((m) => new RegExp(m[1]));
 }
-const KALT_WEG = "der kalte Weg mit deinen Blobs: `tausch <datei> --aus <baum>` — die Welt lädt EINMAL mit genau ihnen (die kalte Fracht der Tür), die Antwort nennt „kalt: Grund“, das Abnahme-Buch trägt den Beleg, danach `bild`"; // prettier-ignore
+const KALT_WEG = "der kalte Weg mit deinen Blobs und deinem Wort: `tausch <datei> --aus <baum> --kalt` — die Welt lädt EINMAL mit genau ihnen (die kalte Fracht der Tür), die Antwort nennt „kalt: Grund“, das Abnahme-Buch trägt den Beleg, danach `bild`"; // prettier-ignore
 // die Absage ist eine Zeile und Exit 1, nie ein ABSTURZ mit Stapel: die Welt blieb unberührt
 // — die EINE Art (scripts/lib/absage.cjs, werk 8): die kalte Absage ist ein Rufer derselben Absage wie jeder Bedienfehler, ohne Hilfe
 const kaltNein = (text) => {
@@ -17524,6 +17574,88 @@ function kaltVorab(texte, manifest) {
     const k = Object.entries(texte || {}).filter(([d, t]) => /\.m?js$/.test(d) && kern(d) && topLevelBindungen(t) > 0);
     return k.length ? k.map(([d, t]) => `${d}: ${topLevelBindungen(t)} Top-Level-Bindungen (const · let · class) — ein zweites Laden bindet sie nicht neu`).join(" · ") : null; // prettier-ignore
 }
+// (ankunft2, A23 Lauf 2) DAS URTEIL DES KALTEN WEGS VOR DER TÜR (rein; OMEN 9.12. 18:56: platz2s Zug trug worlds/fachwerk/fachwerk.js — eine
+// Studio-Seite, die die Welt-Seite nie lädt — neben fünf Kernen, die Seite brach an ihr, der Rücktausch der Kerne brach mit, die OMEN lud
+// kalt, vier Macher verloren die Tür). Je Datei des Zugs EINE Antwort aus den Regeln, die Tür und Seite fragen, für Rufer UND Tür:
+// `fremd` — eine Seite unter worlds/, die die Welt-Seite nicht lädt (`weltStudioSeiten`): sie gehört dem Reiter ihres Studios, nie dem Zug der
+// Welt; `kalt` — die Naht (`kaltBuecher`), ein Kern mit Bindungen auf oberster Ebene (`kaltVorab`), eine Studio-Seite der Welt ohne den
+// Vertrag `__seitenTausch` (`_seitenTeilTausch` lädt sie laut neu). Ein kalter Zug geht nur mit dem Wort des Rufers (`--kalt`).
+// Quelle: Erlang/OTP code:soft_purge/1 (2024) — false, solange ein Prozess alten Code fährt, 0 getötete Prozesse; erst code:purge/1 tötet.
+// → { kalt: [{ datei, grund }], fremd: [{ datei, grund }] }. Mutante „alt“: das Urteil bis A23 (kein Rufer sah den kalten Weg vor der Tür)
+function zugKaltUrteil({ dateien = [], texte = {}, manifest = [], naht = [], seite = [], teil = [] } = {}, mutante = null) {
+    const kalt = [];
+    const fremd = [];
+    if (mutante === "alt") return { kalt, fremd };
+    for (const d of dateien) {
+        const t = texte[d];
+        if (d === "cores.manifest.json") continue;
+        if (naht.includes(d)) kalt.push({ datei: d, grund: "die Naht des Tauschs selbst (stamm/studio-bruecke.js stammTausch)" });
+        else if (typeof t === "string" && kaltVorab({ [d]: t }, manifest)) kalt.push({ datei: d, grund: `${topLevelBindungen(t)} Top-Level-Bindungen (const · let · class) — ein zweites Laden bindet sie nicht neu` }); // prettier-ignore
+        else if (/^worlds\//.test(d) && teil.some((re) => re.test(d))) {
+            if (!seite.includes(d)) fremd.push({ datei: d, grund: "die Welt-Seite lädt sie nicht — sie gehört dem Reiter ihres Studios (`studio <name> sieh`), nie dem Zug der Welt" }); // prettier-ignore
+            else if (typeof t === "string" && !t.includes("__seitenTausch")) kalt.push({ datei: d, grund: "eine Seite der Welt ohne den Vertrag des Tauschs (`__seitenTausch`) — sie lädt die Welt laut neu" }); // prettier-ignore
+        }
+    }
+    return { kalt, fremd };
+}
+const zugKaltText = (l) => l.map((x) => `${x.datei}: ${x.grund}`).join(" · ");
+// SAGT DIE SEITE ERST IM AKT „NEU LADEN“ (rein, beide Wege der Tür: `/tausch` mit Texten und der Zug am Kopf der Welt): mit dem Wort des
+// Rufers, für die Folge (die Linie), auf dem Weg zurück oder nach dem Selbst-Laden der Seite lädt die Tür kalt („kalt“); sonst fällt der
+// Zug ganz, samt dem Buch, das nein sagte („faellt“) — ohne „neu laden“ nichts (null). Mutante „alt“: jedes „neu laden“ lud die Welt
+function kaltImAkt({ neuLaden = null, selbst = false, wort = false, zurueck = false, autor = "" } = {}, mutante = null) {
+    if (selbst) return "kalt";
+    if (!neuLaden) return null;
+    return mutante === "alt" || wort || zurueck || autor === "folge" ? "kalt" : "faellt";
+}
+// DER NERV DES KALTEN WEGS (rein, an der Stelle, wo die Tür `kalt` setzt und `kaltTauschen` ruft): eine Ladung der geteilten Welt, die der
+// Rufer weder sagte (`wort`) noch die der Rückweg eines gefallenen Zugs erzwingt (`faellt`) noch die Seite selbst schon tat (`selbst`) —
+// Schwelle 0 (soft_purge: kein Abbruch ohne das ausdrückliche purge). → die Zeile des Bruchs oder null
+function kaltOhneWortNerv({ kalt = null, wort = false, faellt = null, selbst = false, zurueck = false, autor = "" } = {}) {
+    if (!kalt || wort || faellt || selbst || zurueck || autor === "folge") return null;
+    return `NERV KALT OHNE WORT: ${autor || "?"} — die Tür lüde die geteilte Welt kalt (${String(kalt).slice(0, 200)}), ohne dass der Rufer \`--kalt\` sagte`;
+}
+// WELCHEN CODE DIE TÜR TRÄGT (rein; Koordinator 9.12. 19:3x: „/akt und die Meister-Ansicht nennen den Kopf, den der Tür-Code trägt, und ob
+// die Linie an Tür-Dateien neuer ist“ — er las die Türen bei 4402900f18, sie trugen längst b454864735): der Kopf ihres Codes (`boot.kopf`), der
+// Kopf der Welt (`welt.kopf`, dem die Folge ihren Baum nachzieht) und die Werkzeug-Dateien dazwischen (werkbank.cjs, scripts/lib ohne die
+// heißen Wege, dieselbe Menge wie `werkzeugStempel`). Quelle: Kubernetes Deployment (2024) `status.observedGeneration` gegen
+// `metadata.generation` — der Status nennt beide, erst die Gleichheit heißt „ausgerollt“. → { kopf, linie, werkzeug, neuer, griff, zeile }
+function tuerCodeStand({ kopf = null, linie = null, geaendert = [], heiss = [], port = PORT } = {}, mutante = null) {
+    const k10 = (x) => (x ? String(x).slice(0, 10) : null);
+    const werkzeug = (geaendert || []).filter((d) => /^scripts\/(werkbank\.cjs|lib\/[\w.-]+\.cjs)$/.test(d) && !heiss.includes(d));
+    const neuer = mutante !== "blind" && !!kopf && !!linie && werkzeug.length > 0;
+    const griff = neuer ? `node scripts/werkbank.cjs uebergabe --port ${port}` : null;
+    const zeile = !kopf ? `TÜR-CODE an :${port}: die Tür nennt keinen Kopf ihres Codes (älter als die Übergabe) — \`node scripts/werkbank.cjs uebergabe --port ${port}\` nennt, ob sie sich ohne Laden übergibt` : neuer ? `TÜR-CODE ÄLTER an :${port}: die Tür trägt Kopf ${k10(kopf)}, die Linie der Welt ${k10(linie)} ändert ihr Werkzeug (${werkzeug.slice(0, 4).join(", ")}${werkzeug.length > 4 ? ` … ${werkzeug.length}` : ""}) — Übergabe ohne Laden: \`${griff}\` (die Folge fährt sie nach jeder Landung ihres Werkzeugs)` : null; // prettier-ignore
+    return { kopf: k10(kopf), linie: k10(linie), werkzeug, neuer, griff, zeile };
+}
+// der Selbsttest (`tausch --aus --selbsttest`): der Fall 18:56 (die Dateien von b9226d4d26), der kalte Kern, die Seite ohne Vertrag, die Naht,
+// der Nerv und der Code der Tür. Mutanten „alt“ (kein Urteil vor der Tür), „blind“ (die Tür nennt nie, dass die Linie neuer ist)
+function zugKaltSelbsttest(mutante = null) {
+    const f = [];
+    const M = [{ id: "fachwerk", scripts: ["fachwerk-core.js", "fachwerk-zeit.js"] }, { id: "samen", scripts: ["samen-core.js"] }];
+    const teil = [/^worlds\/[\w/.-]+\.js$/];
+    const seite = ["worlds/huelle/huelle.js"];
+    const fall = ["samen-core.js", "fachwerk-core.js", "fachwerk-zeit.js", "stamm/studio-wort.js", "worlds/fachwerk/fachwerk.js", "worlds/huelle/huelle.js"];
+    const T = { "samen-core.js": "var S = {};\n", "fachwerk-core.js": "(function () {})();\n", "fachwerk-zeit.js": "var Z = 1;\n", "stamm/studio-wort.js": "class X {}\n", "worlds/fachwerk/fachwerk.js": "const F = 1;\n", "worlds/huelle/huelle.js": "if (globalThis.__seitenTausch) {}\n" }; // prettier-ignore
+    const U = zugKaltUrteil({ dateien: fall, texte: T, manifest: M, naht: [TAUSCH_NAHT], seite, teil }, mutante);
+    if (U.fremd.map((x) => x.datei).join() !== "worlds/fachwerk/fachwerk.js" || U.kalt.length) f.push(`der Fall 18:56: fremd [${U.fremd.map((x) => x.datei)}], kalt [${U.kalt.map((x) => x.datei)}] — Soll fremd worlds/fachwerk/fachwerk.js, nichts kalt`); // prettier-ignore
+    const K = zugKaltUrteil({ dateien: ["samen-core.js", TAUSCH_NAHT, "worlds/huelle/huelle.js", "cores.manifest.json"], texte: { "samen-core.js": "const A = 1;\nlet b;\n", [TAUSCH_NAHT]: "class Y {}\n", "worlds/huelle/huelle.js": "var h;\n" }, manifest: M, naht: [TAUSCH_NAHT], seite, teil }, mutante); // prettier-ignore
+    if (K.kalt.map((x) => x.datei).join() !== `samen-core.js,${TAUSCH_NAHT},worlds/huelle/huelle.js` || K.fremd.length) f.push(`kalt vorhergesagt: [${K.kalt.map((x) => x.datei)}] — Soll samen-core.js (2 Bindungen), die Naht, die Seite ohne Vertrag`); // prettier-ignore
+    if (!/2 Top-Level-Bindungen/.test(zugKaltText(K.kalt))) f.push(`der Grund des kalten Kerns: ${zugKaltText(K.kalt)}`);
+    // der Nerv: ohne Wort feuert er, mit Wort, als Rückweg eines gefallenen Zugs, nach dem Selbst-Laden der Seite und für die Folge schweigt er
+    if (!kaltOhneWortNerv({ kalt: "x", autor: "platz2" })) f.push("der Nerv schweigt an einer kalten Ladung ohne Wort");
+    for (const o of [{ wort: true }, { faellt: "y" }, { selbst: true }, { zurueck: true }, { autor: "folge" }, { kalt: null }]) if (kaltOhneWortNerv({ kalt: "x", autor: "platz2", ...o })) f.push(`der Nerv feuert bei ${JSON.stringify(o)}`); // prettier-ignore
+    // „neu laden“ erst im Akt: ohne Wort fällt der Zug ganz (0 kalte Ladungen), mit Wort, für die Folge, zurück und nach Selbst-Laden kalt
+    const ka = (o) => kaltImAkt({ neuLaden: "worlds/huelle/huelle.js trägt den Vertrag nicht", autor: "platz2", ...o }, mutante);
+    if (ka({}) !== "faellt") f.push(`„neu laden“ im Akt ohne Wort: ${ka({})} — Soll faellt (die Tür lädt nicht)`);
+    for (const o of [{ wort: true }, { autor: "folge" }, { zurueck: true }, { selbst: true, neuLaden: null }]) if (ka(o) !== "kalt") f.push(`„neu laden“ im Akt bei ${JSON.stringify(o)}: ${ka(o)}, Soll kalt`); // prettier-ignore
+    if (kaltImAkt({ neuLaden: null, autor: "platz2" }) !== null) f.push("ohne „neu laden“ entschied die Tür etwas");
+    // der Code der Tür: die Linie ändert werkbank.cjs → neuer mit Griff; nur ein heißer Weg oder nur ein Buch der Welt → nicht neuer
+    const C = tuerCodeStand({ kopf: "b454864735aa", linie: "c68f0c448a445ded", geaendert: ["scripts/werkbank.cjs", "scripts/lib/raum-halter.cjs", "stamm/x.js"], heiss: TUER_HEISS, port: 4851 }, mutante); // prettier-ignore
+    if (!C.neuer || C.griff !== "node scripts/werkbank.cjs uebergabe --port 4851" || !/^TÜR-CODE ÄLTER an :4851: die Tür trägt Kopf b454864735, die Linie der Welt c68f0c448a ändert ihr Werkzeug \(scripts\/werkbank\.cjs, scripts\/lib\/raum-halter\.cjs\)/.test(C.zeile || "")) f.push(`die Tür hinter der Linie: ${JSON.stringify(C)}`); // prettier-ignore
+    const H = tuerCodeStand({ kopf: "a", linie: "b", geaendert: [TUER_HEISS[0], "stamm/x.js"], heiss: TUER_HEISS, port: 4496 }, mutante);
+    if (H.neuer || H.zeile) f.push(`ein heißer Weg und ein Buch der Welt heißen „Tür älter“: ${JSON.stringify(H)}`);
+    return f;
+}
 // → { gesetzt: [datei], geloest: [datei] } — je Text: trägt die Linie denselben Blob, löst er die Fracht, sonst setzt er sie
 function kaltFrachtSetzen(fracht, texte, { autor, nr, baum = null, grund, linie, blob, jetzt = Date.now() }) {
     const gesetzt = [];
@@ -17810,6 +17942,8 @@ function tauschAusSelbsttest(mutante = null) {
 // DIE ÜBERNAHME BEIM NAMEN (schloss1, `halterSperre`): `--auf <halter>[,<halter>]` — der Griff überschreibt den lebenden Blob dieses Halters
 // ausdrücklich (die Tür sagt es ihm als Wort); ohne ihn verweigert die Tür jeden fremden lebenden Blob
 const aufWort = () => (opt("--auf") ? { auf: String(opt("--auf")) } : {});
+// das Wort des Rufers für den kalten Weg (ankunft2, A23 Lauf 2): ohne `--kalt` lädt kein Tausch die geteilte Welt (`zugKaltUrteil`, die Tür)
+const kaltWort = () => (hat("kalt") ? { kaltWort: true } : {});
 async function tauschAus({ buch, zeile, akt0, weltKopf, mit = [], wort = null, zugDateien = null }) {
     const zurueck = hat("zurueck");
     if (zurueck && opt("--aus") != null) throw new Absage("tausch: --aus und --zurueck schließen einander aus");
@@ -17836,6 +17970,19 @@ async function tauschAus({ buch, zeile, akt0, weltKopf, mit = [], wort = null, z
         if (werkBlob(Buffer.from(m, "utf8")) !== gitKennung(`${weltKopf}:cores.manifest.json`)) texte["cores.manifest.json"] = m; // prettier-ignore
     }
     const was = `tausch ${zugDateien ? dateien.join(" ") : buch || datei || zeile.id} ${zurueck ? "--zurueck" : `--aus ${baum}`}`;
+    // DER KALTE WEG STEHT VOR DER TÜR (ankunft2, A23 Lauf 2, `zugKaltUrteil`; OMEN 9.12. 18:56): eine Studio-Seite, die die Welt nicht lädt,
+    // reist nie im Zug der Welt; ein Zug, der kalt lädt, nennt jede Datei mit ihrem Grund und geht nur mit dem Wort `--kalt` — sonst nimmt
+    // er keine Tür. Die Tür urteilt mit derselben Funktion noch einmal (ein Rufer älteren Codes)
+    if (!zurueck) {
+        const lies = (d) => { const r = gitRuf("show", `${weltKopf}:${d}`); return r.status === 0 ? r.stdout : gitRuf("show", `HEAD:${d}`).stdout || ""; }; // prettier-ignore
+        const html = lies("index.html");
+        const nahtW = lies(TAUSCH_NAHT);
+        const KU = zugKaltUrteil({ dateien: Object.keys(texte), texte, manifest: texte["cores.manifest.json"] ? JSON.parse(texte["cores.manifest.json"]) : M0, naht: kaltBuecher(null, nahtW), seite: weltStudioSeiten(html), teil: seitenTeile(null, nahtW) }); // prettier-ignore
+        const ohne = (l) => [...new Set(dateien)].filter((d) => !l.some((x) => x.datei === d));
+        if (KU.fremd.length) throw new Absage(`tausch: ${zugKaltText(KU.fremd)} — keine Tür genommen; der Zug der Welt ohne sie: \`tausch ${ohne(KU.fremd).join(" ")} --aus ${baum}\``, { hilfe: "" }); // prettier-ignore
+        if (KU.kalt.length && !hat("kalt")) kaltNein(`${was}: die Welt lüde KALT — ${zugKaltText(KU.kalt)} — keine Tür genommen; das Wort, das sie lädt: \`${was} --kalt\` (die Welt der Tür lädt EINMAL mit genau deinen Blobs, jede Ankunft dort beginnt neu)`); // prettier-ignore
+        if (KU.kalt.length) console.log(`KALT MIT WORT (--kalt): ${zugKaltText(KU.kalt)} — die Welt der Tür lädt EINMAL mit genau diesen Blobs`);
+    }
     // die Reihe des Zugs VOR der Tür (dieselbe Funktion, die die Tür fährt): Kerne → Pflicht → Bücher; ein Kern, der nur kalt reist, steht beim
     // Namen; der Rückweg (A23) geht sie rückwärts — Bücher, Kerne, Naht
     if (zugDateien) {
@@ -17858,7 +18005,7 @@ async function tauschAus({ buch, zeile, akt0, weltKopf, mit = [], wort = null, z
     const namen = dateien.map((d) => path.basename(d).replace(/\.js$/, ""));
     const leitern = eigen ? urteilLeitern(dateien.map((d) => ausDatei(path.join(root, d)))) : null;
     rufGlied("Diff und Leitern");
-    const last = { ...(zugDateien ? { datei: dateien[0], mit: dateien.slice(1) } : buch ? { datei: buch, ...(mit.length ? { mit } : {}) } : datei ? { kern: zeile.id, datei } : { kern: zeile.id }), ...(zurueck ? { zurueck: true } : { texte, aus: { baum } }), ...aufWort(), ...(kaltD.length ?{ kalt: `${kaltD.join(", ")}: die Naht des Tauschs selbst (stamm/studio-bruecke.js stammTausch)` } : {}) }; // prettier-ignore
+    const last = { ...(zugDateien ? { datei: dateien[0], mit: dateien.slice(1) } : buch ? { datei: buch, ...(mit.length ? { mit } : {}) } : datei ? { kern: zeile.id, datei } : { kern: zeile.id }), ...(zurueck ? { zurueck: true } : { texte, aus: { baum } }), ...aufWort(), ...kaltWort(), ...(kaltD.length ?{ kalt: `${kaltD.join(", ")}: die Naht des Tauschs selbst (stamm/studio-bruecke.js stammTausch)` } : {}) }; // prettier-ignore
     // DER BELEG IM ABNAHME-BUCH (A23: EINMAL, sobald die Welt den Zug trägt — auch wenn die Strömung danach ROT endet, `unterStimme` vorEnde):
     // der Tausch selbst (ohne Bild — `lande` will das Bild danach, `blick`/`bild`/`schau -- bild`)
     let gebucht = false;
@@ -24282,6 +24429,11 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             const mGanz = ["je Datei", "zurück wie hin", "exit vor Beleg", "stumm"].map((m) => [m, zugGanzSelbsttest(m).length]);
             for (const [m, n] of mGanz) if (!n) f.push(`die Mutante „${m}“ bleibt grün — der Fall misst nichts`);
             console.log(`ZUG GANZ (A23): vier Fälle des 9.12. — Mutanten ROT: ${mGanz.map(([m, n]) => `„${m}“ ${n}`).join(" · ")}`);
+            // DER KALTE ZUG VOR DER TÜR UND DER CODE DER TÜR (ankunft2, A23 Lauf 2): der Fall 18:56, der Nerv, `/akt` tuer.linie
+            f.push(...zugKaltSelbsttest().map((x) => "KALT VOR DER TÜR: " + x));
+            const mKalt = ["alt", "blind"].map((m) => [m, zugKaltSelbsttest(m).length]);
+            for (const [m, n] of mKalt) if (!n) f.push(`die Mutante „${m}“ bleibt grün — der Fall misst nichts`);
+            console.log(`KALT VOR DER TÜR (A23): der Fall 18:56, Nerv, Code der Tür — Mutanten ROT: ${mKalt.map(([m, n]) => `„${m}“ ${n}`).join(" · ")}`);
             const kk =kerneKalt(jsonLesen("cores.manifest.json"), (s) => (fs.existsSync(path.join(root, s)) ? fs.readFileSync(path.join(root, s), "utf8") : "")); // prettier-ignore
             console.log(`KERNE, DIE HEUTE NUR KALT REISEN (Bindungen auf oberster Ebene, ihr Tausch lädt die Welt EINMAL): ${kk.length ? kk.join(" · ") : "keiner"}`); // prettier-ignore
             selbsttestEnde(f, "tausch --aus: der Zug aus Kern und Buch geht in EINER Reihe (Naht, Kerne in der Folge ihres Lesens, die Pflicht, die Bücher; Mutante „buch vor kern“ fällt); je Datei lebt der fremde Blob genau bis zum nächsten Tausch derselben Datei (Rücktausch, Folge, fremde Probe), ein Laden spielt ihn wieder ein (die Geschichte der Tür); Wurf, Naht HALB, schwarze Mitte und Bildzeit über dem Band tauschen zurück; die Tür nennt ihn mit Autor, Baum und Alter; der Beleg des Bilds trägt nur, was die Welt von diesem Autor zuletzt trägt; die Griffe der Texte sind dieselben wie die der Probe; KALT: der Seiten-Server liefert nach einem kalten Tausch von foundry-core.js genau dessen Blob, die Linie gewinnt, sobald sie die Datei bewegt, die Heilung nimmt die Fracht, der Beleg steht im Abnahme-Buch und `lande` nimmt ihn mit dem Bild danach, `--zurueck` einer Datei lässt jede andere stehen (Mutanten „ohne Fracht“ und „je Buch“ fallen)"); // prettier-ignore
@@ -24489,7 +24641,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             reflex.was = `tausch ${[wb, ...mit].join(" ")}`;
             const getragen = (d) => [...(akt0.tausch || [])].reverse().find((t) => t.datei === d)?.blob || gitKennung(`${weltKopf}:${d}`); // prettier-ignore
             const kann = stromKann(zugDateien.map((d) => tauschDiff(getragen(d), d)).join("\n"));
-            o = await unterStimme(reflex.was, () => rufe("/tausch", { zug, ...aufWort() }), reflex, kann, zugDateien.map((d) => path.basename(d).replace(/\.js$/, "")), urteilLeitern(zugDateien.map((d) => ausDatei(path.join(root, d))))).catch(async (e) => { // prettier-ignore
+            o = await unterStimme(reflex.was, () => rufe("/tausch", { zug, ...aufWort(), ...kaltWort() }), reflex, kann, zugDateien.map((d) => path.basename(d).replace(/\.js$/, "")), urteilLeitern(zugDateien.map((d) => ausDatei(path.join(root, d))))).catch(async (e) => { // prettier-ignore
                 await reflex.bericht;
                 throw e;
             });
@@ -24515,7 +24667,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         const eigen = (buch ? [buch] : zeile.scripts).map((d) => path.basename(d).replace(/\.js$/, ""));
         const leitern = urteilLeitern((buch ? [buch] : zeile.scripts).map((d) => ausDatei(path.join(root, d))));
         rufGlied("Diff und Leitern");
-        o = await (buch ? unterStimme(`tausch ${buch}`, () => rufe("/tausch", { datei: buch, ...aufWort() }), reflex, kann, eigen, leitern) : unterStimme(`tausch ${zeile.id}`, () => rufe("/tausch", { kern: zeile.id, ...aufWort() }), reflex, kann, eigen, leitern)).catch(async (e) => { // prettier-ignore
+        o = await (buch ? unterStimme(`tausch ${buch}`, () => rufe("/tausch", { datei: buch, ...aufWort(), ...kaltWort() }), reflex, kann, eigen, leitern) : unterStimme(`tausch ${zeile.id}`, () => rufe("/tausch", { kern: zeile.id, ...aufWort(), ...kaltWort() }), reflex, kann, eigen, leitern)).catch(async (e) => { // prettier-ignore
             await reflex.bericht;
             throw e;
         });

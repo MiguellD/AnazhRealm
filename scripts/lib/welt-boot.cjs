@@ -2480,6 +2480,8 @@ function antwortLesen(o) {
         const k = o.fremdZeile.replace(/seit \d+ (s|min)/g, "");
         if (!FREMD_GESAGT.has(k)) (FREMD_GESAGT.add(k), console.error(o.fremdZeile));
     }
+    // (ankunft2, A23 Lauf 2) die Tür trägt älteren Code als die Linie ihrer Welt (`tuerCodeStand`): einmal je Prozess und Stand, mit dem Griff
+    if (o && typeof o.tuerAlt === "string" && !FREMD_GESAGT.has(o.tuerAlt)) (FREMD_GESAGT.add(o.tuerAlt), console.error(o.tuerAlt));
     // die GPU im Akt (treiber 1, werkbank.cjs `gpuUrteil`): ein verlorenes Gerät oder eine Schlange über TdrDelay steht ROT bei jedem Rufer
     if (o && o.gpu && Array.isArray(o.gpu.rot)) for (const z of o.gpu.rot) console.log(`ROT · GPU · Akt ${o.akt} · ${z}`);
     return o;
