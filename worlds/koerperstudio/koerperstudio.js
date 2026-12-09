@@ -434,8 +434,9 @@ var PARK_PLAN = [
   { id: 'balkenwippe', x: 0.5, z: 18.0, gier: 0 },
 ];
 var parkTeile = [], parkAngebote = [], parkSchwenk = [], parkGroup = new THREE.Group();
-// der Hang: Neigung rx um x (−30°: steigt nach +z), Dicke 2 m, die Deckfläche y = 0 bei z 1,5 und 5,20 m bei z 10,5 (tan 30° · 9 m)
-var HANG = (function () { var a = -Math.PI / 6, h1 = 1, zm = 6, s = Math.sin(a), c = Math.cos(a); return { rx: a, h: [1.5, h1, 5.8], c: [-14, -(h1 + 4.5 * s) / c, zm], x: -14, z0: 1.5, z1: 10.5 }; })();
+// der Hang: Neigung rx um x (−30°: steigt nach +z), Dicke 2 m, die Deckfläche y = 0 bei z 1,5 und 5,20 m bei z 10,5 (tan 30° · 9 m);
+// 7 m breit (x −17,5 … −10,5), damit der Leib ihn auch QUER über fünf Schritte geht (platz4, B3c: auf · ab · quer)
+var HANG = (function () { var a = -Math.PI / 6, h1 = 1, zm = 6, s = Math.sin(a), c = Math.cos(a); return { rx: a, h: [3.5, h1, 5.8], c: [-14, -(h1 + 4.5 * s) / c, zm], x: -14, z0: 1.5, z1: 10.5 }; })();
 parkGroup.visible = false; parkGroup.scale.setScalar(1 / M_E); labor.add(parkGroup);
 // ein Punkt bzw. eine Richtung des Werks in den Welt-Rahmen (die Lage des Plans: Gier um y wie THREE rotation.y, die Höhe y)
 function _parkPunkt(P, q) { var c = Math.cos(P.gier), s = Math.sin(P.gier); return [P.x + q[0] * c + q[2] * s, (P.y || 0) + q[1], P.z - q[0] * s + q[2] * c]; }
@@ -867,9 +868,13 @@ function playFussAmBoden() {
   // (die Welt: 0,05 Bein — darüber tritt der Fuß, Stufe und Kante)
   var R = _TC.gangReich(M.l1 + M.l2);
   if (geht) {
-    var mehr = 0;
-    beine.forEach(function (b) { if (!b[2] || !b[1].on) return; b[0].hip.getWorldPosition(_FH); var rb = KC.leibFussRolle(b[3], 0, _bodenKipp(b[1].x, b[1].z, sy, cy), M.wpl); mehr = Math.max(mehr, KC.leibBeckenBedarf(((b[1].x - _FH.x) * sy + (b[1].z - _FH.z) * cy) * (M.wpl / M.wz) + rb[0], _FH.y - (b[1].y + M.soleH) - rb[1], R)); });
-    if (mehr > 0 && mehr <= (play.fussDeckel != null ? play.fussDeckel : 0.05) * (M.l1 + M.l2)) { r.hips.position.y -= mehr / M.k; leibGruppe.updateMatrixWorld(true); }
+    // der Deckel des Fußes, der am meisten braucht (koerper `leibBeckenDeckel`, platz4: am stetigen Hang trägt er den Boden unter dem Fuß —
+    // wie die Welt); `play.fussDeckel` (Anteil des Beins) setzt ihn fest, 0,05 ist das Gesetz der Ebene, das bis hier auch am Hang galt
+    var mehr = 0, deckel = 0;
+    beine.forEach(function (b) { if (!b[2] || !b[1].on) return; b[0].hip.getWorldPosition(_FH); var kp = _bodenKipp(b[1].x, b[1].z, sy, cy), rb = KC.leibFussRolle(b[3], 0, kp, M.wpl), vw = (b[1].x - _FH.x) * sy + (b[1].z - _FH.z) * cy;
+      var bd = KC.leibBeckenBedarf(vw * (M.wpl / M.wz) + rb[0], _FH.y - (b[1].y + M.soleH) - rb[1], R); if (bd > mehr) { mehr = bd; deckel = KC.leibBeckenDeckel(M.l1 + M.l2, vw, kp); } });
+    if (play.fussDeckel != null) deckel = play.fussDeckel * (M.l1 + M.l2);
+    if (mehr > 0 && mehr <= deckel) { r.hips.position.y -= mehr / M.k; leibGruppe.updateMatrixWorld(true); }
   }
   beine.forEach(function (b) {
     var leg = b[0], lock = b[1], stand = b[2];
@@ -898,7 +903,7 @@ function playFussAmBoden() {
 }
 // DAS MASS DES GLEITENS (spieler1, koerper `stuetzGleiten` · der Nerv `fussGleitet`): je Fuß der Weg seines Knöchels vom Aufsetzen bis zum
 // Abheben, im Gang am Boden (der Stand des Gesetzes, `r._gangStand`); je Schritt eine Zeile — wo er aufsetzte, wie weit er glitt
-var gleiten = { L: {}, R: {}, schritte: [], letzt: { L: 0, R: 0 } };
+var gleiten = { L: {}, R: {}, schritte: [], letzt: { L: 0, R: 0 }, sohle: [] };
 function playGleiten() {
   var r = play.rig, g = play.gait; if (!r || !g) return;
   var amBoden = (!play.L.leibVerb || play.L.leibVerb.verb === 'balancieren') && !play.L.isInAir && g.w >= 0.35, st = r._gangStand, roll = r._gangRoll || [null, null];
@@ -910,6 +915,9 @@ function playGleiten() {
     _FV.x -= rv * sy; _FV.z -= rv * cy; _FV.y -= rf[1];
     var m = KC.stuetzGleiten(G, amBoden && (!st || st[f[2]]), _FV.x, _FV.y, _FV.z, 0);
     gleiten.letzt[f[0]] = isFinite(m) ? m : 0;
+    // DIE SOHLE IM STAND (platz4, koerper `fussAmBoden` — das Maß der Welt `_fussNerv`): die Sohle des flachen Knöchels gegen den Boden unter
+    // ihr, je Bild und stehendem Fuß (m, + schwebt) — die Reihe des Hangs liest das p95 je Richtung
+    if (isFinite(m) && play.fussMass) { var bu = _bodenUnter(_FV.x, _FV.z); if (isFinite(bu)) { gleiten.sohle.push([_FV.y - play.fussMass.soleH - bu, _FV.x, bu, _FV.z]); if (gleiten.sohle.length > 6000) gleiten.sohle.shift(); } }
     // je Schritt das Gewicht des Gangs beim Aufsetzen (w0) und wie oft der Lock im Stand die Reichweite verlor (los) — warum ein Schritt gleitet (praesenz5)
     var F_ = FUSS[f[0]]; if (!war && G.an) { G.w0 = g.w; F_.los = 0; }
     if (war && !G.an) { gleiten.schritte.push({ fuss: f[0], x: G.x, y: G.y, z: G.z, m: G.letzt, nerv: !!KC.fussGleitet(G.letzt), w0: G.w0, los: F_.los || 0 }); if (gleiten.schritte.length > 400) gleiten.schritte.shift(); }
@@ -1619,31 +1627,90 @@ window.reiheDerMenge = reiheDerMenge;
 // Fuß), `neu` der stehende Fuß als Ort der Welt (`playFussAmBoden`). Das Maß je Regel: die Schritte am Hang (aufgesetzt über 0,3 m),
 // ihr Gleiten (cm, koerper `stuetzGleiten`) p50/p95/max und wie viele den Nerv `fussGleitet` (> 1 cm) reißen; danach steht der Leib der
 // letzten Regel am Hang. Aufruf: `studio koerperstudio reihe --nach "return reiheDesHangs()"`
+// AUF · AB · QUER (platz4, B3c der Schlange — Sprosse erleben.spieler.praesenz#1: „Fuß p95 ≤ 3 cm“): `o.richtungen` (Vorgabe alle drei)
+// geht derselbe Leib den Hang hinauf (vom Fuß des Hangs), hinab (vom Kopf, im Stand losgehend) und quer (an der Mitte, Gier π/2). Je
+// Richtung das Gleiten je Stand (p95, Clavet GDC 2016: ≤ 1 cm je Schritt) und die Sohle im Stand gegen den Boden unter ihr (p95 |d|,
+// koerper `fussAmBoden`: ≤ 3 cm), und DER STREIFEN des letzten Schritt-Zyklus: das Stroboskop der Gelenke je 8 Bilder (133 ms, Muybridge
+// 1887 Platte 74 „ascending an incline“: 12 Lagen je Zyklus, Marey 1882) in der Farbe der Richtung, jeder Stand am Hang eine Marke am
+// Boden (grün ≤ 1 cm Gleiten, rot darüber). Die Sichten: `window.__reiheSichten` (seite · schraeg · nah am Fuß).
 // die Regel, die das Bild zeigt (die andere misst davor): `alt` → `neu` ist der Zug Vorher → Nachher der Reihe
 var HANG_ZEIGT = 'neu';
+var HANG_RICHTUNG = {
+  auf: { farbe: 0x40d8ff, start: function () { return [HANG.x - 2, 0, HANG.z0 - 1.5, 0]; }, fertig: function (p) { return p[2] > HANG.z1 - 0.8; }, amHang: function (x, y, z) { return y > 0.3 && z < HANG.z1 - 0.3; } },
+  ab: { farbe: 0xffa040, start: function () { return [HANG.x + 2, NaN, HANG.z1 - 0.8, Math.PI]; }, fertig: function (p) { return p[2] < HANG.z0 - 1; }, amHang: function (x, y, z) { return y > 0.3 && z < HANG.z1 - 0.3; } },
+  quer: { farbe: 0xff60d0, start: function () { return [HANG.x - HANG.h[0] + 0.6, NaN, 7.5, Math.PI / 2]; }, fertig: function (p) { return p[0] > HANG.x + HANG.h[0] - 0.8; }, amHang: function (x, y, z) { return y > 0.3 && Math.abs(x - HANG.x) < HANG.h[0] - 0.3; } },
+};
 async function reiheDesHangs(o) {
   o = o || {};
-  await STUDIO.steht;
-  var regeln = o.regel ? [o.regel] : [HANG_ZEIGT === 'alt' ? 'neu' : 'alt', HANG_ZEIGT], n = o.bilder || 240, je = {};
-  var scheibe = function () { return window.__scheibe ? window.__scheibe() : new Promise(function (ok) { setTimeout(ok, 0); }); };
+  // ohne Warten auf das erste Werk (wie `reiheDesVersatzes`): sein Bau hielt den Haupt-Faden 1,8 s unter der Wache des --nach; die Reihe
+  // braucht nur Park, Rig und Gang. Je 30 ms eine neue Aufgabe (setTimeout): erst sie lässt den Ping der Tür zwischen zwei Schritte
+  // (gemessen Zug 17 → 18: --nach 86,4 → 14,1 s, Abbruch der Wache 1 → 0)
+  var regeln = o.regel ? [o.regel] : o.alt ? [HANG_ZEIGT === 'alt' ? 'neu' : 'alt', HANG_ZEIGT] : [HANG_ZEIGT], nMax = o.bilder || 720, je = {};
+  var richtungen = o.richtungen || ['auf', 'ab', 'quer'];
+  var _ab = performance.now();
+  var scheibe = function () { if (performance.now() - _ab < 30) return Promise.resolve(); return new Promise(function (ok) { setTimeout(function () { _ab = performance.now(); ok(); }, 0); }); };
   await scheibe();
   if (!play.on) enterPlay();
+  await scheibe();
+  parkGroup.visible = true; // (ein heißer Tausch eines Kerns lässt die Seite im Spiel stehen — der Park gehört zur Reihe, gleich wie sie kam)
   // die kalte Seite gießt den Leib nach: erst mit Rig und Gang zählt ein Schritt (höchstens 20 s)
   for (var w = 0; w < 2000 && !(play.rig && play.gait); w++) await new Promise(function (ok) { setTimeout(ok, 10); });
   var q = function (a, f) { if (!a.length) return NaN; var b = a.slice().sort(function (x, y) { return x - y; }); return b[Math.min(b.length - 1, Math.floor(f * b.length))]; };
-  for (var ri = 0; ri < regeln.length; ri++) {
-    var regel = regeln[ri];
+  // der Streifen: die Teile der Reihe in Metern (die Gruppe trägt das Maß der Bühne zurück)
+  var _reihe = window.__reiheTeile || [];
+  reiheFort(_reihe);
+  _reihe = window.__reiheTeile = [];
+  var gr = new THREE.Group(); gr.scale.setScalar(1 / M_E); labor.add(gr); _reihe.push(gr);
+  var hangTeil = parkTeile.find(function (b) { return b.werk === 'hang'; });
+  var KANTEN = [['hips', 'head'], ['schulterL', 'schulterR'], ['schulterL', 'ellbogenL'], ['ellbogenL', 'handL'], ['schulterR', 'ellbogenR'], ['ellbogenR', 'handR'], ['hufteL', 'hufteR'], ['hufteL', 'knieL'], ['knieL', 'knoechelL'], ['hufteR', 'knieR'], ['knieR', 'knoechelR']];
+  var _v = new THREE.Vector3();
+  var lage = function () { var r = play.rig, L = {}; SPUR_RIG.forEach(function (z) { var b = z.length === 2 ? r[z[1]] : r[z[1]] && r[z[1]][z[2]]; if (b) { b.getWorldPosition(_v); L[z[0]] = [_v.x, _v.y, _v.z]; } }); if (L.hufteL && L.hufteR) L.hips = [0, 1, 2].map(function (k) { return (L.hufteL[k] + L.hufteR[k]) / 2; }); return L; };
+  var schild = function (txt, rot, x, y, z) {
+    var cv = document.createElement('canvas'); cv.width = 768; cv.height = 136; var c2 = cv.getContext('2d');
+    c2.fillStyle = 'rgba(0,0,0,0.65)'; c2.fillRect(0, 0, 768, 136); c2.fillStyle = rot ? '#ff7060' : '#9fe870'; c2.font = 'bold 30px sans-serif';
+    String(txt).split('\n').forEach(function (l, i) { c2.fillText(l, 12, 38 + i * 42); });
+    var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthTest: false })); sp.scale.set(3.4, 3.4 * 136 / 768, 1); sp.position.set(x, y, z); gr.add(sp); };
+  for (var ri = 0; ri < regeln.length; ri++) for (var di = 0; di < richtungen.length; di++) {
+    var regel = regeln[ri], ri_ = richtungen[di], R = HANG_RICHTUNG[ri_], S0 = R.start(), zeigt = regel === HANG_ZEIGT;
     play.fussRegel = regel; play.fussDeckel = o.deckel != null ? o.deckel : null;
-    resetRun(); play.p = [HANG.x, 0, HANG.z0 - 4]; play.yaw = play.faceYaw = 0; gleiten.schritte = []; play.fussZahl = null;
+    resetRun();
+    await scheibe();
+    var y0 = isFinite(S0[1]) ? S0[1] : _boxOben(hangTeil, S0[0], S0[2], 0);
+    play.p = [S0[0], y0, S0[2]]; play.yaw = play.faceYaw = S0[3]; play.fussZahl = null;
+    // ein neuer Lauf ist ein Setzen des Leibs: die Stände beginnen am neuen Ort (koerper `stuetzGleiten`, praesenz5)
+    gleiten.L = {}; gleiten.R = {}; gleiten.schritte = []; gleiten.sohle = []; FUSS.L.on = FUSS.R.on = false;
     vorf = { tasten: 'W', szene: null };
+    var ring = [], bilder = 0;
     // je Schritt die Scheibe der Tür (`__scheibe`: gibt ab, wenn der Faden 40 ms hielt) — der Haupt-Faden der Seite bleibt frei
-    for (var i = 0; i < n; i++) { await scheibe(); vorf = vorf || { tasten: 'W', szene: null }; STUDIO.schritt(1 / 60); }
+    for (var i = 0; i < nMax && !R.fertig(play.p); i++) {
+      await scheibe(); vorf = vorf || { tasten: 'W', szene: null }; STUDIO.schritt(1 / 60); bilder++;
+      if (zeigt && i % 8 === 0 && play.rig) { ring.push(lage()); if (ring.length > 9) ring.shift(); }
+    }
     vorf = null; play.steht = true; // der Leib hält im Schritt: das Bild zeigt ihn im Gang am Hang
-    var am = gleiten.schritte.filter(function (x) { return x.y > 0.3; }), flach = gleiten.schritte.filter(function (x) { return x.y < 0.15 && x.z < HANG.z0 - 0.3; });
-    var cm = am.map(function (x) { return 100 * x.m; }), cf = flach.map(function (x) { return 100 * x.m; });
-    je[regel] = { schritteAmHang: am.length, gleitenP50cm: +q(cm, 0.5).toFixed(2), gleitenP95cm: +q(cm, 0.95).toFixed(2), gleitenMaxCm: +Math.max.apply(null, cm.concat([0])).toFixed(2), nerv: am.filter(function (x) { return x.nerv; }).length, flachSchritte: flach.length, flachMaxCm: +Math.max.apply(null, cf.concat([0])).toFixed(2), hoeheM: +play.p[1].toFixed(2), zM: +play.p[2].toFixed(2), lockReicht: play.fussZahl ? +(play.fussZahl.reicht / Math.max(1, play.fussZahl.stand)).toFixed(3) : null, ikFehlCm: play.fussZahl ? +(100 * play.fussZahl.fehlM).toFixed(2) : null };
+    var am = gleiten.schritte.filter(function (x) { return R.amHang(x.x, x.y, x.z); });
+    var cm = am.map(function (x) { return 100 * x.m; });
+    var so = gleiten.sohle.filter(function (s) { return R.amHang(s[1], s[2], s[3]); }).map(function (s) { return 100 * Math.abs(s[0]); });
+    var schlimm = am.reduce(function (a, x) { return !a || x.m > a.m ? x : a; }, null), nr = schlimm ? am.indexOf(schlimm) : -1;
+    je[regel + '_' + ri_] = { schlimmNr: nr, schlimmW0: schlimm ? +schlimm.w0.toFixed(2) : null, schlimmLos: schlimm ? schlimm.los : null, schlimmZ: schlimm ? +schlimm.z.toFixed(2) : null, schritte: am.length, gleitenP95cm: +q(cm, 0.95).toFixed(2), gleitenMaxCm: +Math.max.apply(null, cm.concat([0])).toFixed(2), nerv: am.filter(function (x) { return x.nerv; }).length, sohleP95cm: +q(so, 0.95).toFixed(2), sohleMaxCm: +Math.max.apply(null, so.concat([0])).toFixed(2), sohleBilder: so.length, sohleNerv: so.filter(function (c) { return c > 100 * KC.LEIB_AM_BODEN.fussM; }).length, bilder: bilder, lockReicht: play.fussZahl ? +(play.fussZahl.reicht / Math.max(1, play.fussZahl.stand)).toFixed(3) : null };
+    if (!zeigt) continue;
+    await scheibe();
+    // DER STREIFEN: die Gelenke je Lage als Linien in der Farbe der Richtung, heller je später
+    // (je Glied ein Stab von 2 cm — eine Linie zeichnet die Bühne nur ein Pixel breit)
+    var c0 = new THREE.Color(R.farbe), stab = new THREE.CylinderGeometry(0.02, 0.02, 1, 5), _a = new THREE.Vector3(), _b = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
+    ring.forEach(function (L, k) { var mat = new THREE.MeshBasicMaterial({ color: c0.clone().lerp(new THREE.Color(0xffffff), 0.55 * (1 - k / Math.max(1, ring.length - 1))) });
+      KANTEN.forEach(function (e) { var a = L[e[0]], b = L[e[1]]; if (!a || !b) return; _a.fromArray(a); _b.fromArray(b); var d = _b.clone().sub(_a), len = d.length(); if (!(len > 1e-4)) return;
+        var m = new THREE.Mesh(stab, mat); m.scale.set(1, len, 1); m.position.copy(_a).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(Y, d.normalize()); gr.add(m); }); });
+    // die Stände am Hang: eine Marke am Boden unter dem Knöchel (grün ≤ 1 cm Gleiten, rot darüber)
+    am.forEach(function (x) { var mk = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.02, 12), new THREE.MeshBasicMaterial({ color: x.nerv ? 0xff3020 : 0x60e040 })); var b = _bodenUnter(x.x, x.z); mk.position.set(x.x, (isFinite(b) ? b : x.y) + 0.01, x.z); gr.add(mk); });
+    var J = je[regel + '_' + ri_], rot = !(J.gleitenP95cm <= 1) || !(J.sohleP95cm <= 3);
+    var oben = ring.length ? ring[ring.length - 1].head : play.p;
+    schild(ri_ + ' · ' + J.schritte + ' Stände\nGleiten p95 ' + J.gleitenP95cm + ' cm (≤ 1) · Sohle p95 ' + J.sohleP95cm + ' cm (≤ 3)', rot, oben[0], oben[1] + 0.9, oben[2]);
   }
+  window.__reiheSichten = 'seite=' + [HANG.x + 16, 8, 6].join(',') + '>' + [HANG.x, 2.2, 6].join(',') + ';schraeg=' + [HANG.x + 9, 9, -4].join(',') + '>' + [HANG.x, 2, 6].join(',') + ';nah=' + [play.p[0] + 2.2, play.p[1] + 0.5, play.p[2] - 1.2].join(',') + '>' + [play.p[0], play.p[1] + 0.2, play.p[2]].join(',');
+  await scheibe();
   var mass = { selbsttest: KC.fussGleitenSelbsttest().length };
+  await scheibe();
+  mass.selbsttest += KC.leibAmBodenSelbsttest().length;
   Object.keys(je).forEach(function (r) { Object.keys(je[r]).forEach(function (k) { if (je[r][k] != null) mass[r + '_' + k] = je[r][k]; }); });
   return (window.__reiheMass = mass);
 }

@@ -906,12 +906,22 @@ class AnazhRealm_koerper_leib {
         // gelockter Fuß jenseits von R (der Boden der Probe weicht vom Ruhe-Maß der Pose ab — die Verhältnisse 0,9951 bis
         // 0,9969 lösten 3 von 213 Stand-Takten beim Gehen), senkt sich das Becken um den Fehlbetrag; der Lock löst nur, wo
         // auch das nicht reicht (vorn/hinten jenseits von R oder mehr als 0,05 Bein — Stufe, Kante: dort tritt der Fuß).
+        // DER DECKEL AM HANG (platz4, B3c — koerper `leibBeckenDeckel`, dasselbe Gesetz im Körper-Studio): der Fuß, der am meisten braucht,
+        // nennt den Deckel — 0,05 Bein auf der Ebene, am stetigen Hang dazu der Boden, um den er vor oder hinter der Hüfte tiefer liegt
+        // (|vor| · tan |kipp|). Bis hier galt der Deckel der Ebene auch am Hang: bergab löste der Lock beim zweiten Schritt aus dem Stand.
         if (w >= 0.35 && r.hips && ik.wpl > 0) {
-            let mehr = Math.max(
+            const KT = AnazhRealm._leibTakt();
+            const [bL, bR] = [
                 standL && ik.lockL.on ? this._gaitLockBedarf(r.legL, ik, ik.probeL, ik.lockL, rolle[0]) : 0,
-                standR && ik.lockR.on ? this._gaitLockBedarf(r.legR, ik, ik.probeR, ik.lockR, rolle[1]) : 0
-            );
-            if (mehr > 0 && mehr <= 0.05 * (ik.l1 + ik.l2)) r.hips.position.y -= mehr / ik.wpl;
+                standR && ik.lockR.on ? this._gaitLockBedarf(r.legR, ik, ik.probeR, ik.lockR, rolle[1]) : 0,
+            ];
+            const [mehr, lock, probe, leg] =
+                bL >= bR ? [bL, ik.lockL, ik.probeL, r.legL] : [bR, ik.lockR, ik.probeR, r.legR];
+            if (mehr > 0) {
+                const hv = leg.hip.getWorldPosition(this._gaitTmpV2 || (this._gaitTmpV2 = new THREE.Vector3()));
+                const vor = (lock.x - hv.x) * Math.sin(ik.yaw) + (lock.z - hv.z) * Math.cos(ik.yaw);
+                if (mehr <= KT.leibBeckenDeckel(ik.l1 + ik.l2, vor, probe.kipp)) r.hips.position.y -= mehr / ik.wpl;
+            }
         }
         this._gaitLegIK(r.legL, ik, ik.probeL, ik.lockL, ik.footL, standL, w, rolle[0]);
         this._gaitLegIK(r.legR, ik, ik.probeR, ik.lockR, ik.footR, standR, w, rolle[1]);

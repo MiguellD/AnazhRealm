@@ -9853,6 +9853,18 @@
         if (!Number.isFinite(unten) || !(Math.abs(vor) < R)) return Infinity;
         return Math.max(0, unten - Math.sqrt(R * R - vor * vor));
     }
+    // DER DECKEL DES BECKENS AM HANG (platz4, B3c der Schlange — GLIED Mensch/Bewegung, Sprosse erleben.spieler.praesenz#1): wie weit das
+    // Becken für einen stehenden Fuß jenseits von R sinken darf, bevor der Lock löst und der Fuß TRITT (Stufe, Kante). Auf der Ebene
+    // 0,05 Bein; am stetigen Hang liegt der Fuß, der `vor` (m, waagrecht längs der Fahrt) vor oder hinter der Hüfte aufsetzt, um
+    // |vor| · tan |kipp| tiefer (die Neigung der Sohle längs, rad) — das ist Boden, keine Stufe, und das Becken folgt ihm, höchstens bis
+    // 0,3 Bein (der Deckel der Senke, `leibBeckenSenke`). Vorher galt der Deckel der Ebene auch am Hang: der zweite Schritt aus dem Stand
+    // bergab am 30°-Hang (der Aufsatz um 1/w gedehnt, `leibAufsatzVor`) lag jenseits von R, der Lock löste, der Fuß glitt 3,8 cm und die
+    // Sohle stand 4,1 cm über dem Boden (Körper-Studio `reiheDesHangs` ab). McIntosh et al. 2006 (J Biomech 39, −10° … +10°): bergab
+    // beugt das Knie im Stand tiefer — das Becken sinkt; Clavet GDC 2016 (Fuß-Gleiten ≤ 1 cm je Schritt). `bein` l1 + l2 (m). → m
+    function leibBeckenDeckel(bein, vor, kipp) {
+        var t = Number.isFinite(kipp) ? Math.abs(Math.tan(Math.max(-0.6, Math.min(0.6, kipp)))) : 0;
+        return Math.min(0.3 * bein, 0.05 * bein + (Number.isFinite(vor) ? Math.abs(vor) : 0) * t);
+    }
     // DIE ROLLE DES STEHENDEN FUSSES IN DER EBENE SEINER SOHLE (Welt `_gaitRollung`, Körper-Studio `playFussAmBoden` — EIN Gesetz, leib.K2 ·
     // nerv-schwung): `F` der Fuß des Gesetzes (tetrapoda `gangFuss`: roll, rollDx, heb im Gelenk-Maß), `ue` der Überstand der Spitze über die
     // vorderste tragende Stelle (Gelenk-Maß; 0 auf stetigem Boden), `kipp` die Neigung der Sohle (rad), `wpl` m je Gelenk-Einheit. Der
@@ -9901,6 +9913,10 @@
         if (Math.abs(leibBeckenBedarf(0.3, 0.9, 0.85) - (0.9 - Math.sqrt(0.85 * 0.85 - 0.09))) > 1e-12) v.push("der Bedarf an R ist nicht unten − √(R² − vor²)");
         if (Math.abs(leibHangVor(0.75, Math.PI / 6) - 0.75 * Math.sin(Math.PI / 6) * Math.cos(Math.PI / 6)) > 1e-12 || leibHangVor(0.75, 0) !== 0 || !(leibHangVor(0.75, -0.3) < 0)) v.push("der Stand am Hang liegt nicht um h · sin θ · cos θ bergauf");
         if (leibBeckenBedarf(0.1, 0.5, 0.85) !== 0 || leibBeckenBedarf(0.9, 0.5, 0.85) !== Infinity) v.push("der Bedarf an R irrt in R oder jenseits");
+        // der Deckel des Beckens: auf der Ebene 0,05 Bein (byte-gleich wie bis hier), am 30°-Hang 0,4 m hinter der Hüfte + 0,23 m, nie über 0,3 Bein
+        if (leibBeckenDeckel(0.9, 0.4, 0) !== 0.05 * 0.9) v.push("der Deckel des Beckens auf der Ebene ist nicht 0,05 Bein");
+        if (Math.abs(leibBeckenDeckel(1, -0.4, -Math.PI / 6) - (0.05 + 0.4 * Math.tan(Math.PI / 6))) > 1e-12) v.push("der Deckel am 30°-Hang trägt den Boden unter dem Fuß nicht");
+        if (leibBeckenDeckel(0.9, 3, 0.6) !== 0.3 * 0.9) v.push("der Deckel am Hang wächst über 0,3 Bein");
         // DAS SETZEN (praesenz5): der Fuß steht 10 Bilder an seinem Ort, der Leib wird 0,43 m versetzt (Ereignis 0 → 1), der Fuß steht
         // am neuen Ort weiter — der Stand vor dem Setzen schließt mit 0, der neue misst vom neuen Ort; die Mutante (dasselbe ohne
         // Ereignis) feuert mit dem Sprung
@@ -18554,6 +18570,7 @@
         fussGleitet: fussGleitet,
         leibBeckenSenke: leibBeckenSenke,
         leibBeckenBedarf: leibBeckenBedarf,
+        leibBeckenDeckel: leibBeckenDeckel,
         leibHangVor: leibHangVor,
         leibFussRolle: leibFussRolle,
         fussGleitenSelbsttest: fussGleitenSelbsttest,
