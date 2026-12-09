@@ -2848,13 +2848,16 @@ class AnazhRealm_bild_himmel {
     // (4,2), nicht gerechnet (gerechnet 5,1; `diag-atmo-hillaire`).
     // DER HIMMEL DER WELT (ultiversum.K1): das Medium des Kerns mit der Rayleigh-Tiefe aus dem Gesetz DIESER Welt (`_weltGesetz`,
     // `himmel.rayleighTiefe`) — die Erde trägt die des Kerns, die Ferne einen Himmel aus rotem Staub. Gemerkt je Kern und Gesetz.
+    // Das Ozon trägt das Gesetz des Planeten (welt-licht `luftGesetz`, himmel1 9.12.: σ(λ) über die Antwort der Kanäle) — gemerkt
+    // auch je Licht-Buch (`W`): ein Tausch von welt-licht rechnet das Gesetz im nächsten Bild neu.
     _atmoGesetz() {
         const K = AnazhRealm.Gesetz("terrain:ATMO_GESETZ", null) || AnazhRealm._kernPflichtBruch("terrain:ATMO_GESETZ");
         const H = AnazhRealm._weltGesetz(this.state.worldMeta).himmel;
+        const W = __weltLicht;
         const m = this._atmoWelt;
-        if (m && m.K === K && m.H === H) return m.G;
-        const G = Object.freeze({ ...K, rayleighTiefe: Object.freeze(H.rayleighTiefe.slice()) });
-        this._atmoWelt = { K, H, G };
+        if (m && m.K === K && m.H === H && m.W === W) return m.G;
+        const G = W.luftGesetz(Object.freeze({ ...K, rayleighTiefe: Object.freeze(H.rayleighTiefe.slice()) }));
+        this._atmoWelt = { K, H, W, G };
         return G;
     }
 
@@ -2999,12 +3002,14 @@ class AnazhRealm_bild_himmel {
                     summe += I;
                 }
             });
-            const L = __weltLicht.lichtGlocke(q0) / __weltLicht.EINHEIT_LX;
+            // je Kanal, was die Luft vom Ton der Leuchten streut (himmel1 9.12.: Rayleigh blau 2,3 × grün) — die Stufe hält Grün (550 nm)
+            const J = __weltLicht.lichtGlocke(q0).map((x) => x / __weltLicht.EINHEIT_LX);
+            const L = J[1];
             A.alle = pool.alle;
             A.kern = __weltLicht.lichtGlocke;
             A.stufe = L > 0 ? Math.round(Math.log2(L) / GL.stufe) : -Infinity;
             const Lq = L > 0 ? 2 ** (A.stufe * GL.stufe) : 0;
-            for (let k = 0; k < 3; k++) A.rgb[k] = summe > 0 ? (Lq * rgb[k]) / summe : 0;
+            for (let k = 0; k < 3; k++) A.rgb[k] = summe > 0 ? (Lq * (J[k] / L) * rgb[k]) / summe : 0;
         }
         return A;
     }
@@ -3092,6 +3097,10 @@ class AnazhRealm_bild_himmel {
         const M = anker ? this._atmoMedium(klar) : this._atmoMediumJetzt();
         const mB = anker ? klar : this._atmoMBeta;
         if (A.mediumBeta !== mB) {
+            // DER NERV „HIMMEL OHNE KETTE“ (welt-licht `ozonHaelt`, O(1) beim Setzen): das Ozon, das die Tafeln tragen, ist das des
+            // Planeten und das Chappuis-Band liegt unter dem Rot-Kanal — ein Ton ohne Ursache in der Kette reißt hier beim Namen
+            const riss = __weltLicht.ozonHaelt(M, G);
+            if (riss) this._bruchMelden(`HIMMEL OHNE KETTE (welt-licht ozonHaelt, himmel1): ${riss}`);
             U.betaR.value.fromArray(M.betaR);
             U.HR.value = M.HR;
             U.HM.value = M.HM;
@@ -3577,7 +3586,7 @@ class AnazhRealm_bild_himmel {
             const la = this._augeLa > 0 ? this._augeLa : null;
             __weltLicht.tonStufenSetzen(la, AnazhRealm.BELICHTUNG);
             const pu = this.state.postProcessingUniforms;
-            if (pu && pu.nightFactor) pu.nightFactor.value = la ? 1 - __weltLicht.belichtungVon(la, AnazhRealm.BELICHTUNG).photopisch : 0; // prettier-ignore
+            if (pu && pu.nightFactor) pu.nightFactor.value = __weltLicht.nachtAnteil(la, AnazhRealm.BELICHTUNG);
         }
     }
 

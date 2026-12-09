@@ -21,6 +21,46 @@ var __weltLicht = (function () {
     const dunstKlar = (G) => Math.max(0, KERN.ATMO_RECHNUNG.betaKlar(G) - G.luft.betaRayleigh);
     const betaBeiSicht = (G, V) => (KERN.ATMO_RECHNUNG.betaKlar(G) * G.luft.sichtKlarM) / V;
     const sichtVon = (G, beta) => (KERN.ATMO_RECHNUNG.betaKlar(G) * G.luft.sichtKlarM) / beta;
+    // DAS OZON DER LUFT IST DAS DES PLANETEN (himmel1 9.12., Glied Licht/Luft): das Gesetz der Luft, das jedes Medium trägt (Welt,
+    // Bühne, Anker), nimmt die Absorption des Ozons je Kanal aus planet-core `ozonKanal` (σ(λ) Serdyuchenko 2014 über die Antwort
+    // der Kanäle, Säule 300 DU) im Zelt des Kerns (`G.ozon.mitteM` · `halbM`). Die Hand-Zahl des Kerns (ATMO_GESETZ.ozon.absorption,
+    // Hillaire am Punkt 680/550/440 nm) hat damit keinen Leser mehr. Gemerkt je Gesetz (ein neues G — ein Welt-Wechsel, ein Tausch
+    // dieses Buchs — rechnet neu). KERN-PFLICHT: ohne planet-core bricht der Ruf beim Namen.
+    const LUFT_MEMO = new WeakMap();
+    function luftGesetz(G = KERN.ATMO_GESETZ) {
+        const alt = LUFT_MEMO.get(G);
+        if (alt) return alt;
+        const P = globalThis.__planetCore;
+        if (!P || typeof P.ozonKanal !== "function")
+            throw new Error("welt-licht: das Ozon des Planeten fehlt (planet-core.js `ozonKanal`) — die Luft trägt kein Ozon ohne ihn");
+        const absorption = P.ozonKanal(G.ozon.halbM);
+        const neu = Object.freeze({ ...G, ozon: Object.freeze({ ...G.ozon, absorption }) });
+        LUFT_MEMO.set(G, neu);
+        return neu;
+    }
+    // DER NERV „HIMMEL OHNE KETTE“ (O(1), an der Stelle, wo die Welt das Medium in die Tafeln legt): das Ozon des Mediums ist das des
+    // Planeten (je Kanal ±1 % gegen `ozonKanal` im Zelt des Gesetzes, `M.ozon` in 1/km) und das Chappuis-Band liegt unter dem
+    // Rot-Kanal (Rot ≥ Grün, Serdyuchenko 2014 über die Antwort: 1,3 ×; die Hand-Zahl am Punkt 680 nm 0,35 ×) — sonst färbt ein Ton
+    // ohne Ursache in der Kette den Himmel → null | der Grund
+    function ozonHaelt(M, G = KERN.ATMO_GESETZ) {
+        const P = globalThis.__planetCore;
+        if (!P || typeof P.ozonKanal !== "function") return "planet-core `ozonKanal` fehlt";
+        const soll = P.ozonKanal(G.ozon.halbM);
+        const ist = M.ozon.map((x) => x / 1000);
+        if (ist.some((x, k) => !(Math.abs(x - soll[k]) <= 0.01 * soll[k])))
+            return `Ozon je Kanal ${ist.map((x) => x.toExponential(2)).join(" / ")} 1/m, das Gesetz des Planeten ${soll.map((x) => x.toExponential(2)).join(" / ")} (±1 %)`; // prettier-ignore
+        if (ist[0] < ist[1]) return `Ozon Rot ${ist[0].toExponential(2)} < Grün ${ist[1].toExponential(2)} — das Chappuis-Band liegt unter dem Rot-Kanal`; // prettier-ignore
+        return null;
+    }
+    // die Probe des Nervs: das Medium aus der Hand-Zahl des Kerns (Hillaire am Punkt) → feuert; aus `luftGesetz` → still
+    function ozonHaeltProbe() {
+        const R = KERN.ATMO_RECHNUNG;
+        const roh = Object.freeze({ ...KERN.ATMO_GESETZ, ozon: Object.freeze({ ...KERN.ATMO_GESETZ.ozon, absorption: [0.65e-6, 1.881e-6, 0.085e-6] }) }); // prettier-ignore
+        const feuert = !!ozonHaelt(R.medium(roh, R.betaKlar(roh), null));
+        const G = luftGesetz();
+        const still = !ozonHaelt(R.medium(G, R.betaKlar(G), null));
+        return { feuert, still, ok: feuert && still };
+    }
 
     // DIE TAFELN DER EINEN ATMOSPHÄRE (D3, Hillaire 2020; `atmoTafeln`): Größen (Texel) und Marsch-Schritte. Transmittance
     // 256×64 und Ψ_ms 64×32 je Medium (cos Sonnen-Zenit quadratisch dicht um den Horizont wie die Bestrahlungs-Tafel: bei −5°
@@ -306,10 +346,15 @@ var __weltLicht = (function () {
     // 4,8·10⁻⁴ cd/m² (das Dreifache des Himmels ohne Leuchten, der Markt der Welt 6,0·10⁻⁵) und färbte die Nacht kupfern, wo
     // keine Laterne stand. Band: das Dorf trägt 0,1–1 × den natürlichen Himmel (Falchi u. a. 2016, Science Advances 2:e1600377).
     const GLOCKE = Object.freeze({ schritte: 48, s: Object.freeze([1, 20000]), stufen: 64, stufe: 0.25, oben: 0.1 });
-    function glockeKern(s, G) {
+    // DIE LUFT STREUT DIE LEUCHTE JE KANAL (himmel1 9.12., Glied Licht/Luft): Rayleigh mit der Tiefe des Kanals (`rayleighTiefe[k]`
+    // ÷ `rayleighTiefe[1]`, blau 2,3 × grün, rot 0,44 ×) und der Dunst nach Ångström (`mieAngstroem`) — die Glocke trägt den Ton der
+    // Leuchte MAL dem, was die Luft von ihm zum Auge streut. Bis hier rechnete sie EINE Streuung bei 550 nm und färbte den Himmel in
+    // der Farbe der Leuchten: über dem Sternen-Licht (blau) stand die kupferne Glocke, die Nacht des Studios bild lag violett
+    // (Zenit-Farbton 264° bei Sonne −12°). → J je Kanal k (0 rot, 1 grün = die Glocke bei 550 nm, 2 blau)
+    function glockeKern(s, G, k = 1) {
         const L = G.luft;
-        const bR = L.betaRayleigh;
-        const bD = dunstKlar(G);
+        const bR = (L.betaRayleigh * G.rayleighTiefe[k]) / G.rayleighTiefe[1];
+        const bD = dunstKlar(G) * (G.wellenNm[k] / 550) ** -G.mieAngstroem;
         const [hR, hD, g] = [G.rayleighH, L.skalenHoeheM, G.mieG];
         const rho = lumaVon(ATMO_BODEN);
         const F = GLOCKE.oben;
@@ -335,20 +380,22 @@ var __weltLicht = (function () {
         return J;
     }
     const glockeTafeln = new WeakMap();
+    // → [J rot, J grün, J blau] in cd/m² je Kanal (grün: die Glocke bei 550 nm, wie bis hier die eine Zahl)
     function lichtGlocke(quellen, G = KERN.ATMO_GESETZ) {
         let t = glockeTafeln.get(G);
         if (!t) {
             const [a, b] = GLOCKE.s.map(Math.log);
-            t = { a, du: (b - a) / GLOCKE.stufen, lnJ: new Float64Array(GLOCKE.stufen + 1) };
-            for (let i = 0; i <= GLOCKE.stufen; i++) t.lnJ[i] = Math.log(glockeKern(Math.exp(a + i * t.du), G));
+            t = { a, du: (b - a) / GLOCKE.stufen, lnJ: [0, 1, 2].map(() => new Float64Array(GLOCKE.stufen + 1)) };
+            for (let k = 0; k < 3; k++)
+                for (let i = 0; i <= GLOCKE.stufen; i++) t.lnJ[k][i] = Math.log(glockeKern(Math.exp(a + i * t.du), G, k));
             glockeTafeln.set(G, t);
         }
-        let summe = 0;
+        const summe = [0, 0, 0];
         for (const [I, s] of quellen) {
             if (!(I > 0)) continue;
             const x = Math.max(0, Math.min(GLOCKE.stufen, (Math.log(Math.max(GLOCKE.s[0], s)) - t.a) / t.du));
             const i = Math.min(GLOCKE.stufen - 1, Math.floor(x));
-            summe += I * Math.exp(t.lnJ[i] + (x - i) * (t.lnJ[i + 1] - t.lnJ[i]));
+            for (let k = 0; k < 3; k++) summe[k] += I * Math.exp(t.lnJ[k][i] + (x - i) * (t.lnJ[k][i + 1] - t.lnJ[k][i]));
         }
         return summe;
     }
@@ -976,6 +1023,11 @@ var __weltLicht = (function () {
         const photopisch = Math.max(0, Math.min(1, Math.log(Math.max(la, lo) / lo) / Math.log(hi / lo)));
         const ev100 = Math.log2((Math.max(la, 1e-12) * S.iso) / S.kalibrierung);
         return { la, ev100, schluessel: schluesselVon(la), stufen, photopisch, nachFuss: (1 - photopisch) * stufen };
+    }
+    // DAS AUGE DER NACHT (`nightFactor` der Post-Kette) ist der Anteil der Stäbchen bei der Leuchtdichte des Auges (himmel1 9.12.):
+    // EINE Funktion für Welt (bild-himmel) und Bühne (bild-kosten `_buehneKette`) — nie 1 − tag der Sonnenhöhe; ohne Lesung 0
+    function nachtAnteil(la, B = BELICHTUNG) {
+        return la > 0 ? 1 - belichtungVon(la, B).photopisch : 0;
     }
     // DIE LEUCHTDICHTE DES AUGES am Messer (rein): `w` die Beleuchtungsstärke der waagrechten Karte (rgb, Welt-Einheiten) → die
     // Leuchtdichte der 18-%-Karte in cd/m², nie unter der Nacht der REF (`nachtRefE`, der Boden des Messers wie in `belichtung`)
@@ -2120,7 +2172,7 @@ var __weltLicht = (function () {
     // der Ort der Bühne in klarer Luft) in der Höhe `hKm` des Auges: Licht des Wetters, Bahn, Sonne, Mond, Tag-Achse, Medium, Durchlass
     // und das Richtlicht (über dem Horizont die Sonne, darunter der Mond) — rein, ohne THREE.
     function lichtDerStunde(uhr, himmel, hKm = 0.001) {
-        const [G, AR] = [KERN.ATMO_GESETZ, KERN.ATMO_RECHNUNG];
+        const [G, AR] = [luftGesetz(), KERN.ATMO_RECHNUNG];
         const L = himmelLicht(himmel, G);
         const bahn = himmelBahn(himmel);
         const winkel = sonnenWinkel(uhr);
@@ -2440,7 +2492,7 @@ var __weltLicht = (function () {
                   raumFeld: Z0.raumFeld,
               })
             : null;
-        const G = KERN.ATMO_GESETZ;
+        const G = luftGesetz();
         const AR = KERN.ATMO_RECHNUNG;
         const klarBeta = AR.betaKlar(G);
         const hKm = 0.001;
@@ -4627,6 +4679,10 @@ var __weltLicht = (function () {
         atmoTafeln,
         belichtungStufen,
         belichtungVon,
+        nachtAnteil,
+        luftGesetz,
+        ozonHaelt,
+        ozonHaeltProbe,
         augeLeuchtdichte,
         belichtungKetteHaelt,
         belichtungKetteProbe,

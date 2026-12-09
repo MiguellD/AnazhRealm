@@ -1727,6 +1727,12 @@ class AnazhRealm_studio_bruecke {
                 "augeLeuchtdichte",
                 "belichtungKetteHaelt",
                 "KETTE_HAELT",
+                // … und das Ozon des Planeten und das Auge der Nacht (himmel1 9.12.): bild-himmel `_atmoGesetz` ruft `luftGesetz` je Takt
+                // (gemerkt je Licht-Buch, ein Tausch rechnet es im nächsten Bild neu), `ozonHaelt` beim Setzen des Mediums, `nachtAnteil`
+                // je Belichtung — nichts davon ist gegossen
+                "luftGesetz",
+                "ozonHaelt",
+                "nachtAnteil",
                 // die Eichung selbst: jeder Leser ruft sie je Bild (`belichtung`, `_belichtungStufen`); gegossen ist nur `deckel` (bild-kosten
                 // `_vorBelichtung`: T.float(BELICHTUNG.deckel), `deckeln`) — ein Tausch, der den Deckel ändert, trägt einen Faden
                 "BELICHTUNG",

@@ -2769,6 +2769,76 @@
     if (g.sprungMa === null || zeitMa < g.sprungMa) return B.palVor;
     return g.noeMa !== null && zeitMa >= g.noeMa ? 1 : B.palMitte;
   }
+  // DAS OZON DES PLANETEN (himmel1 9.12., Glied Licht/Luft, Schlange B6): die Säule (Dobson) und der Querschnitt σ(λ) des Chappuis-
+  // Bands — die Luft der Welt nimmt mit ihm Gelb und Rot aus dem Licht, das die Dämmerung im langen Weg durch die Schicht trägt. Der
+  // Himmel zeichnet in DREI Kanälen; ein Kanal sieht ein BAND, nie eine Wellenlänge: `kanalAntwort` (Wyman, Sloan & Shirley 2013,
+  // JCGT 2(2), Mehr-Lappen-Fit der CIE-1931-Normspektralwerte → sRGB, nur der positive Teil — ein Kanal antwortet nie negativ) wiegt
+  // σ(λ) je Kanal (`ozonKanal`). Bis hier las der Rot-Kanal das Ozon am Punkt 680 nm (Hillaire 2020: 0,65e-6/m, ATMO_GESETZ.ozon):
+  // ein Viertel dessen, was der Rot-Kanal des Auges zwischen 560 und 650 nm verliert — die Dämmerung behielt ihr Rot im Zenit, der
+  // Zenit bei Sonne −6,7° stand bei Farbton 277° (violett) statt im Blau des Fotos (216°, Berlin 03:45).
+  // Quelle: Serdyuchenko et al. 2014 (AMT 7:625, 293 K): σ(550 nm) 3,32e-21 · σ(600 nm) 5,02e-21 · σ(680 nm) 1,38e-21 cm²; Hulburt
+  // 1953 (JOSA 43:113): erst das Ozon hält den Zenit der Dämmerung blau; die Säule 300 DU (WMO, globales Mittel), 1 DU = 2,687e20 /m²
+  const OZON_GESETZ = Object.freeze({
+    saeuleDU: 300, molJeDU: 2.6867e20,
+    // σ in 1e-21 cm² je 10 nm ab 380 nm (Serdyuchenko 2014, 293 K, ±5 nm gemittelt) bis 780 nm
+    vonNm: 380, schrittNm: 10,
+    querschnitt: Object.freeze([0.0055, 0.006, 0.0121, 0.0236, 0.0425, 0.0734, 0.1337, 0.1803, 0.3396, 0.3998, 0.7071, 0.8149, 1.208,
+      1.583, 1.832, 2.58, 2.924, 3.318, 3.899, 4.589, 4.582, 4.448, 5.02, 4.719, 4.016, 3.513, 2.966, 2.487, 2.093, 1.705, 1.378, 1.127,
+      0.8702, 0.7272, 0.6165, 0.4735, 0.4245, 0.4056, 0.2804, 0.2546, 0.3048]),
+  });
+  // σ(λ) in m² je Molekül, linear zwischen den Stützen; außerhalb 380–780 nm 0 (das Auge sieht dort nichts)
+  function ozonQuerschnitt(nm) {
+    const O = OZON_GESETZ, q = O.querschnitt, x = (nm - O.vonNm) / O.schrittNm;
+    if (!(x >= 0 && x <= q.length - 1)) return 0;
+    const i = Math.min(q.length - 2, Math.floor(x)), f = x - i;
+    return (q[i] + (q[i + 1] - q[i]) * f) * 1e-25;
+  }
+  // die Antwort der drei Kanäle (sRGB, D65) auf eine Wellenlänge: CIE x̄ ȳ z̄ nach Wyman 2013 (Tab. 1, die Mehr-Lappen-Gauß-Form) und
+  // die Matrix XYZ → linear sRGB (IEC 61966-2-1); der negative Teil ist 0 → [r, g, b]
+  function kanalAntwort(nm) {
+    const lap = (mu, s1, s2) => { const t = (nm - mu) / (nm < mu ? s1 : s2); return kexp(-0.5 * t * t); };
+    const X = 1.056 * lap(599.8, 37.9, 31) + 0.362 * lap(442, 16, 26.7) - 0.065 * lap(501.1, 20.4, 26.2);
+    const Y = 0.821 * lap(568.8, 46.9, 40.5) + 0.286 * lap(530.9, 16.3, 31.1);
+    const Z = 1.217 * lap(437, 11.8, 36) + 0.681 * lap(459, 26, 13.8);
+    return [Math.max(0, 3.2406 * X - 1.5372 * Y - 0.4986 * Z), Math.max(0, -0.9689 * X + 1.8758 * Y + 0.0415 * Z),
+      Math.max(0, 0.0557 * X - 0.204 * Y + 1.057 * Z)];
+  }
+  // die Absorption des Ozons je Kanal (1/m) am GIPFEL eines Zelts der halben Breite `halbM` (die Säule n₀ · halbM, das Zelt des
+  // Atmosphären-Gesetzes, foundry-core `ATMO_GESETZ.ozon`): σ je Kanal über die Antwort gemittelt (gleichenergetisches Licht, 1 nm),
+  // mal n₀ = Säule ÷ halbM. `mutante` „punkt“: σ am Punkt 680/550/440 nm — der alte Weg, der Rot unterschätzt → [r, g, b]
+  const OZON_MEMO = new Map();
+  function ozonKanal(halbM, saeuleDU = OZON_GESETZ.saeuleDU, mutante = null) {
+    if (!(halbM > 0 && saeuleDU >= 0)) throw new Error('ozonKanal: die halbe Breite des Zelts (m) und die Säule (DU) fehlen');
+    const schluessel = halbM + '|' + saeuleDU + '|' + mutante;
+    const alt = OZON_MEMO.get(schluessel);
+    if (alt) return alt;
+    const n0 = (saeuleDU * OZON_GESETZ.molJeDU) / halbM;
+    const r = Object.freeze((mutante === 'punkt' ? [680, 550, 440].map(ozonQuerschnitt) : kanalMittel(ozonQuerschnitt)).map((s) => s * n0));
+    OZON_MEMO.set(schluessel, r);
+    return r;
+  }
+  // was ein Kanal von einer spektralen Größe f(λ) sieht: ihr Mittel über seine Antwort (gleichenergetisches Licht, 380–780 nm je 1 nm)
+  function kanalMittel(f) {
+    const s = [0, 0, 0], w = [0, 0, 0];
+    for (let l = 380; l <= 780; l++) {
+      const a = kanalAntwort(l), v = f(l);
+      for (let k = 0; k < 3; k++) { s[k] += a[k] * v; w[k] += a[k]; }
+    }
+    return s.map((v, k) => v / w[k]);
+  }
+  // DIE PROBE DES OZONS (Millisekunden): σ(600 nm) an der Quelle (±1 %), die senkrechte Tiefe bei 550 nm am Punkt (σ · Säule = 0,0268,
+  // Band: Hillaire 2020 0,0282 aus 1,881e-6/m × 15 km, ±10 %), und das Chappuis-Band liegt unter dem Rot-Kanal: Rot ≥ Grün > 5 × Blau
+  // (Hulburt 1953). Die Mutante „punkt“ (Rot am Punkt 680 nm) macht Rot < Grün — die Probe feuert → [Fehler]
+  function ozonProbe(mutante = null) {
+    const f = [];
+    const s600 = ozonQuerschnitt(600) * 1e4;
+    if (Math.abs(s600 / 5.02e-21 - 1) > 0.01) f.push('σ(600 nm) ' + s600.toExponential(3) + ' cm², Quelle 5,02e-21');
+    const tau = ozonQuerschnitt(550) * OZON_GESETZ.saeuleDU * OZON_GESETZ.molJeDU;
+    if (Math.abs(tau / 0.0282 - 1) > 0.1) f.push('Tiefe bei 550 nm ' + tau.toFixed(4) + ', Band 0,0282 ±10 %');
+    const k = ozonKanal(15000, OZON_GESETZ.saeuleDU, mutante);
+    if (!(k[0] >= k[1] && k[1] > 5 * k[2])) f.push('Kanäle ' + k.map((v) => v.toExponential(2)).join(' / ') + ' 1/m: Rot ≥ Grün > 5 × Blau verletzt');
+    return f;
+  }
   const RODUNG_GESETZ = Object.freeze({ etVerlust: 0.5, randKm: 100 });
   // die Rodung am Punkt (Einheitsvektor): der Anteil der Rückführung, den die Rodungen der Scheibe nehmen (0 ohne Rodung, Bit für Bit)
   function rodungAm(ROD, x, y, z) {
@@ -4172,7 +4242,7 @@
   const api = Object.freeze({
     STUDIO_VERTRAG: 1, FUNKTION: 1, VERSION,
     planetMathe, planetHash, planetZufall, PLANET_ERDE, RAFFUNG, SONNE_LAUF, sonnenLauf, ortQuelle, RAND_ART, KRUSTE, VULKAN_ART, SCHICHT, BILD_ART,
-    planetPlan, planetScheibe, planetRodung, RODUNG_GESETZ, SAUERSTOFF_GESETZ, sauerstoffGeschichte, sauerstoffPal, planetRichtung, planetBreiteLaenge, planetPunkt, planetPunktR, planetHuelle, planetMeer, planetVulkane, planetKarte, planetKarteAusschnitt,
+    planetPlan, planetScheibe, planetRodung, RODUNG_GESETZ, SAUERSTOFF_GESETZ, sauerstoffGeschichte, sauerstoffPal, OZON_GESETZ, ozonQuerschnitt, kanalAntwort, kanalMittel, ozonKanal, ozonProbe, planetRichtung, planetBreiteLaenge, planetPunkt, planetPunktR, planetHuelle, planetMeer, planetVulkane, planetKarte, planetKarteAusschnitt,
     KLIMA, KOEPPEN, WHITTAKER, planetKlimaGlobal, planetKlima, planetKlimaR, planetBiom, planetPet: petMm, KOHLENSTOFF_GESETZ, BODEN_C_GESETZ, pflanzenNpp, pflanzenKohlenstoff, kohlenstoffNachBrand, CO2_SAEGE_GESETZ, co2Saege,
     PLANET_WASSER_N: WASSER_N, planetWasserGitter, planetWasserR,
     MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme, TREIBHAUS, planetKuesteDerZeit, KRATER, planetKrater, planetKraterNaechst, kraterForm, kraterAusEinschlag, kraterVorbildAbw, UMPOL, planetPolaritaet, planetStreifenProbe, ERDE_HYPS, PLATTEN, planetPlattenSaat, planetPlattenProbe,
