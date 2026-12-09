@@ -1,0 +1,1 @@
+hf001-06-daily-m_auszug: Kopfzeile und die zwei Tageszeilen unverändert aus https://harvardforest1.fas.harvard.edu/data/p00/hf001/hf001-06-daily-m.csv (abgerufen 2026-12-09). Lizenz HF001: "License: Creative Commons Zero v1.0 Universal ( CC0-1.0 )".

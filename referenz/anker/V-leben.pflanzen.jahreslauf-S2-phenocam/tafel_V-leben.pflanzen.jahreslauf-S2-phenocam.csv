@@ -1,0 +1,37 @@
+groesse;wert_wie_gedruckt;einheit;quelle;seite_oder_feld;zitat;vermerk
+Standort;EMS Tower, Harvard Forest, Petersham, Massachusetts;;phenocam.nau.edu/webcam/sites/harvard/;Location;Location: EMS Tower, Harvard Forest, Petersham, Massachusetts;
+Breite;42.5378;Grad;harvard_meta.txt;lat;lat: 42.5378;
+Länge;-72.1715;Grad;harvard_meta.txt;lon;lon: -72.1715;
+Höhe;340;m;harvard_meta.txt;elevation;elevation: 340;
+UTC-Versatz;-5;h;harvard_meta.txt;utc_offset;utc_offset: -5;Zeitstempel EST ganzjährig
+Vegetationstyp primär;DB;;Site-Seite;primary_veg_type;primary_veg_type: DB;DB = deciduous broadleaf
+Vegetationstyp sekundär;EN;;Site-Seite;secondary_veg_type;secondary_veg_type: EN;EN = evergreen needleleaf
+Hauptarten;Quercus rubra, Acer rubrum, Pinus strobus;;Site-Seite;dominant_species;dominant_species: Quercus rubra, Acer rubrum, Pinus strobus;
+Kamera;StarDot NetCam SC;;harvard_meta.txt;camera_description;camera_description: StarDot NetCam SC;
+Blickrichtung;N;;harvard_meta.txt;camera_orientation;camera_orientation: N;
+Jahresmittel Temperatur Standort;8.0;;Site-Seite;MAT_site;MAT_site: 8.0;Einheit nicht gedruckt
+Jahresniederschlag Standort;1250.0;;Site-Seite;MAP_site;MAP_site: 1250.0;Einheit nicht gedruckt
+GCC-Übergangsdatum 2023 rising gcc_90 transition_10;2023-04-26;Datum;daten/harvard_DB_1000_3day_transition_dates.csv;transition_10;harvard,DB,1000,rising,gcc_90 ... transition_10=2023-04-26;Schwelle 0.38689 wie geliefert
+GCC-Übergangsdatum 2023 rising gcc_90 transition_25;2023-05-02;Datum;daten/harvard_DB_1000_3day_transition_dates.csv;transition_25;harvard,DB,1000,rising,gcc_90 ... transition_25=2023-05-02;Schwelle 0.3992 wie geliefert
+GCC-Übergangsdatum 2023 rising gcc_90 transition_50;2023-05-09;Datum;daten/harvard_DB_1000_3day_transition_dates.csv;transition_50;harvard,DB,1000,rising,gcc_90 ... transition_50=2023-05-09;Schwelle 0.42322 wie geliefert
+GCC-Übergangsdatum 2023 rising gcc_75 transition_10;2023-04-26;Datum;daten/harvard_DB_1000_3day_transition_dates.csv;transition_10;harvard,DB,1000,rising,gcc_75 ... transition_10=2023-04-26;Schwelle 0.38361 wie geliefert
+GCC-Übergangsdatum 2023 rising gcc_75 transition_25;2023-05-02;Datum;daten/harvard_DB_1000_3day_transition_dates.csv;transition_25;harvard,DB,1000,rising,gcc_75 ... transition_25=2023-05-02;Schwelle 0.39537 wie geliefert
+GCC-Übergangsdatum 2023 rising gcc_75 transition_50;2023-05-09;Datum;daten/harvard_DB_1000_3day_transition_dates.csv;transition_50;harvard,DB,1000,rising,gcc_75 ... transition_50=2023-05-09;Schwelle 0.41904 wie geliefert
+GCC-Übergangsdatum 2023 rising gcc_50 transition_10;2023-04-26;Datum;daten/harvard_DB_1000_3day_transition_dates.csv;transition_10;harvard,DB,1000,rising,gcc_50 ... transition_10=2023-04-26;Schwelle 0.38096 wie geliefert
+GCC-Übergangsdatum 2023 rising gcc_50 transition_25;2023-05-02;Datum;daten/harvard_DB_1000_3day_transition_dates.csv;transition_25;harvard,DB,1000,rising,gcc_50 ... transition_25=2023-05-02;Schwelle 0.39221 wie geliefert
+GCC-Übergangsdatum 2023 rising gcc_50 transition_50;2023-05-09;Datum;daten/harvard_DB_1000_3day_transition_dates.csv;transition_50;harvard,DB,1000,rising,gcc_50 ... transition_50=2023-05-09;Schwelle 0.41577 wie geliefert
+GCC-Übergangsdatum 2023 rising gcc_mean transition_10;2023-04-25;Datum;daten/harvard_DB_1000_3day_transition_dates.csv;transition_10;harvard,DB,1000,rising,gcc_mean ... transition_10=2023-04-25;Schwelle 0.37988 wie geliefert
+GCC-Übergangsdatum 2023 rising gcc_mean transition_25;2023-05-02;Datum;daten/harvard_DB_1000_3day_transition_dates.csv;transition_25;harvard,DB,1000,rising,gcc_mean ... transition_25=2023-05-02;Schwelle 0.39249 wie geliefert
+GCC-Übergangsdatum 2023 rising gcc_mean transition_50;2023-05-09;Datum;daten/harvard_DB_1000_3day_transition_dates.csv;transition_50;harvard,DB,1000,rising,gcc_mean ... transition_50=2023-05-09;Schwelle 0.41602 wie geliefert
+GCC-Übergangsdatum 2023 falling gcc_90 transition_10;2023-10-30;Datum;daten/harvard_DB_1000_3day_transition_dates.csv;transition_10;harvard,DB,1000,falling,gcc_90 ... transition_10=2023-10-30;Schwelle 0.383 wie geliefert
+GCC-Übergangsdatum 2023 falling gcc_90 transition_25;2023-10-26;Datum;daten/harvard_DB_1000_3day_transition_dates.csv;transition_25;harvard,DB,1000,falling,gcc_90 ... transition_25=2023-10-26;Schwelle 0.39389 wie geliefert
+GCC-Übergangsdatum 2023 falling gcc_90 transition_50;2023-10-19;Datum;daten/harvard_DB_1000_3day_transition_dates.csv;transition_50;harvard,DB,1000,falling,gcc_90 ... transition_50=2023-10-19;Schwelle 0.41454 wie geliefert
+GCC-Übergangsdatum 2023 falling gcc_75 transition_10;2023-10-30;Datum;daten/harvard_DB_1000_3day_transition_dates.csv;transition_10;harvard,DB,1000,falling,gcc_75 ... transition_10=2023-10-30;Schwelle 0.3804 wie geliefert
+GCC-Übergangsdatum 2023 falling gcc_75 transition_25;2023-10-26;Datum;daten/harvard_DB_1000_3day_transition_dates.csv;transition_25;harvard,DB,1000,falling,gcc_75 ... transition_25=2023-10-26;Schwelle 0.39102 wie geliefert
+GCC-Übergangsdatum 2023 falling gcc_75 transition_50;2023-10-19;Datum;daten/harvard_DB_1000_3day_transition_dates.csv;transition_50;harvard,DB,1000,falling,gcc_75 ... transition_50=2023-10-19;Schwelle 0.41158 wie geliefert
+GCC-Übergangsdatum 2023 falling gcc_50 transition_10;2023-10-30;Datum;daten/harvard_DB_1000_3day_transition_dates.csv;transition_10;harvard,DB,1000,falling,gcc_50 ... transition_10=2023-10-30;Schwelle 0.37692 wie geliefert
+GCC-Übergangsdatum 2023 falling gcc_50 transition_25;2023-10-26;Datum;daten/harvard_DB_1000_3day_transition_dates.csv;transition_25;harvard,DB,1000,falling,gcc_50 ... transition_25=2023-10-26;Schwelle 0.38672 wie geliefert
+GCC-Übergangsdatum 2023 falling gcc_50 transition_50;2023-10-19;Datum;daten/harvard_DB_1000_3day_transition_dates.csv;transition_50;harvard,DB,1000,falling,gcc_50 ... transition_50=2023-10-19;Schwelle 0.40655 wie geliefert
+GCC-Übergangsdatum 2023 falling gcc_mean transition_10;2023-10-30;Datum;daten/harvard_DB_1000_3day_transition_dates.csv;transition_10;harvard,DB,1000,falling,gcc_mean ... transition_10=2023-10-30;Schwelle 0.37616 wie geliefert
+GCC-Übergangsdatum 2023 falling gcc_mean transition_25;2023-10-26;Datum;daten/harvard_DB_1000_3day_transition_dates.csv;transition_25;harvard,DB,1000,falling,gcc_mean ... transition_25=2023-10-26;Schwelle 0.38594 wie geliefert
+GCC-Übergangsdatum 2023 falling gcc_mean transition_50;2023-10-18;Datum;daten/harvard_DB_1000_3day_transition_dates.csv;transition_50;harvard,DB,1000,falling,gcc_mean ... transition_50=2023-10-18;Schwelle 0.40849 wie geliefert

@@ -1,0 +1,6 @@
+2026-12-09 (Europe/Zurich)
+1. Kamera wie Rang 3: harvard. Wetterdatum gesucht: Site-Seite nennt "Site Meteorology: True"; Harvard Forest Data Archive HF001 (Fisher Meteorological Station), Lizenz CC0-1.0, Tagesdatei https://harvardforest1.fas.harvard.edu/data/p00/hf001/hf001-06-daily-m.csv.
+2. Sommer 2023 (Juni-August) nach slrt sortiert: höchste Werte 2023-06-01 28.8, 2023-06-22 28.5, 2023-07-20/23 27.1; niedrigste 2023-08-25 3.8 (prec 33.5), 2023-08-15 3.9 (prec 30.7), 2023-08-07 6.0 (prec 3.3), 2023-08-19 6.2 (prec 0).
+3. Gewählt 2023-06-22 (nahe Sonnenwende, kein Regen) und 2023-08-19 (kein Regen, also keine Tropfen auf der Optik).
+4. Bildlisten je Tag: https://phenocam.nau.edu/webcam/browse/harvard/2023/06/22/ bzw. /2023/08/19/ (je 39 Bilder), Bilder und .meta aus https://phenocam.nau.edu/data/archive/harvard/2023/MM/.
+5. Alle 78 Bilder angesehen (Übersicht je Tag, Detailansichten Morgen und Abend).
