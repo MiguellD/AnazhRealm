@@ -401,7 +401,7 @@ function _poseGuard(){
 // Hocke-Tunnel, der kurze Sprung beim Loslassen und die Feel-Schichten (Anlauf-Neigung, Kurven-Lage) fielen: die Welt kennt sie nicht.
 var FC = window.__fachwerkCore;
 if (!FC || !FC.GERAETE || typeof FC.geraetAngebotIn !== 'function' || typeof FC.buildInstance !== 'function') throw new Error('Kern-Pflicht: fachwerk GERAETE/geraetAngebotIn/buildInstance (das Labor stellt die Werke der Welt auf)');
-['leibPlan','leibSitz','leibGlieder','leibSchwenk','leibSchwenkPunkt','leibImpuls','leibFall','leibLandung','leibRichtung','leibZustand','leibKette','leibMasse','leibWerte','leibAbdruck','leibSprungKraft','leibGangTakt','leibRig','leibRigNeutral','leibRigPose','leibLuftPose','leibVerbPose','leibGeraetAusschwingen','leibMassstab','leibSohle','leibGussLage','leibStossPose','leibPoseWinkel','leibSollUrteil'].forEach(function(f){if(typeof KC[f]!=='function')throw new Error('Kern-Pflicht: koerper '+f);});
+['leibPlan','leibSitz','leibGlieder','leibSchwenk','leibSchwenkPunkt','leibImpuls','leibFall','leibLandung','leibRichtung','leibZustand','leibKette','leibMasse','leibWerte','leibAbdruck','leibSprungKraft','leibGangTakt','leibRig','leibRigNeutral','leibRigPose','leibLuftPose','leibVerbPose','leibGeraetAusschwingen','leibMassstab','leibSohle','leibGussLage','leibStossPose','leibPoseWinkel','leibSollUrteil','leibPose','handVerfehlt','leibGriff'].forEach(function(f){if(typeof KC[f]!=='function')throw new Error('Kern-Pflicht: koerper '+f);});
 var M_E = KC.leibMassstab();                 // Meter je Gelenk-Einheit: die Bühne in Metern, der Leib im Maß des Gusses
 var G_WELT = KC.LEIB.sprung.refG;            // die Erd-Schwere (m/s²), dieselbe wie die Welt bei Spiel-Beginn
 var KAPSEL = KC.LEIB.kapsel;                 // die Kapsel des Leibs (Sohle, Stufe, Haftung, Wand-Radius) — die der Welt
@@ -529,7 +529,93 @@ function spurWerteLeib() {
   // ein Fuß stützt nur am Boden im Gang (wie `playPose`: ohne Verb oder balancierend, nicht in der Luft) — auf Schaukel, Wand, Reck trägt kein Fuß
   var amBoden = (!play.L.leibVerb || play.L.leibVerb.verb === 'balancieren') && !play.L.isInAir;
   w.L = amBoden && (!(St > 0) || _TC.gangFuss(ph, St, g.tast).hub === 0); w.R = amBoden && (!(St > 0) || _TC.gangFuss(ph + Math.PI, St, g.tast).hub === 0);
+  // die Hand am Ziel (`greifTakt`): der Abstand der gezeigten Hand von ihrem Ziel (cm) und der Nerv „HAND VERFEHLT“ als Band
+  w.handFehlerCm = greif.hand ? greif.fehler * 100 : 0; w.handVerfehlt = !!(greif.hand && greif.nerv);
   return w;
+}
+// DIE HAND GREIFT (hand1 9.12., Sprosse erleben.spieler.hand#1 — B5 „Greifen mit IK, die Hand trifft“): vor dem Start steht eine Werkbank
+// mit Werkzeug (je ein Stiel und ein Kopf); der Griffpunkt eines Werkzeugs ist die Mitte seines Stiels (die Regel von bau-buch
+// `_attachPointFor(bp, "griff")`: der stiel-artigste Teil). DIE ABSICHT: steht der Leib, nimmt die linke Hand das Werkzeug, das dem
+// Blick am nächsten liegt und das sie erreicht (koerper `armIK` reicht, von der Schulter des gezeigten Leibs). Das Ziel ist eine
+// FUNKTION der Zeit seit dem Wechsel der Absicht (Geschichte: der Wechsel mit Uhr und Hand-Lage), nie ein Nachzieher: die Hand fährt
+// das Minimum-Ruck-Profil (Flash & Hogan 1985, J Neurosci 5:1688: s(τ) = 10τ³ − 15τ⁴ + 6τ⁵, Greifbewegung 0,5–1 s → GREIF.dauer) vom
+// Ort des Wechsels zum Griffpunkt; der EINE Löser (`leibPose`, die Beuge geschlossen aus `_beugeZu`) stellt Schulter und Ellbogen über
+// die Gang-Pose. Gemessen wird die GEZEIGTE Hand (die Mitte der Hand des Rigs) gegen ihr Ziel — der Nerv „HAND VERFEHLT“ (koerper
+// `handVerfehlt`, ≤ 1 cm) meldet beim Bruch-Buch der Bühne.
+var GREIF = { dauer: 0.6, werkbank: { x: 0.15, z: 0.3, y: 1.0, b: 1.0, t: 0.4 }, an: true };
+var GREIF_WERKZEUG = [
+  { name: 'Hammer', x: 0.28, z: 0.26, gier: 0.3, stiel: 0.26, kopf: [0.1, 0.035, 0.035] },
+  { name: 'Meißel', x: 0.1, z: 0.27, gier: -0.2, stiel: 0.16, kopf: [0.02, 0.02, 0.05] },
+  { name: 'Zange', x: 0.42, z: 0.3, gier: 0.6, stiel: 0.18, kopf: [0.04, 0.02, 0.05] },
+  { name: 'Hobel', x: 0.22, z: 0.4, gier: 0.0, stiel: 0.08, kopf: [0.06, 0.06, 0.2] },
+  { name: 'Säge (jenseits)', x: -0.15, z: 0.45, gier: 1.2, stiel: 0.1, kopf: [0.28, 0.08, 0.005] },
+  { name: 'Axt (jenseits)', x: 0.0, z: 0.6, gier: 0.9, stiel: 0.36, kopf: [0.1, 0.05, 0.02] },
+];
+var greif = { ziel: null, von: null, t0: 0, tVor: -1, hand: null, fehler: 0, beuge: 0, nerv: null, gemeldet: false, gruppe: new THREE.Group(), v: new THREE.Vector3(), w: new THREE.Vector3() };
+(function () {
+  var W = GREIF.werkbank, holz = new THREE.MeshStandardMaterial({ color: 0x8a6440, roughness: 0.85 }), eisen = new THREE.MeshStandardMaterial({ color: 0x6d6f73, roughness: 0.45, metalness: 0.8 });
+  var platte = new THREE.Mesh(new THREE.BoxGeometry(W.b, 0.06, W.t), holz); platte.position.set(W.x, W.y - 0.03, W.z + 0.12); greif.gruppe.add(platte);
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (e) { var b = new THREE.Mesh(new THREE.BoxGeometry(0.06, W.y - 0.06, 0.06), holz); b.position.set(W.x + e[0] * (W.b / 2 - 0.05), (W.y - 0.06) / 2, W.z + 0.12 + e[1] * (W.t / 2 - 0.05)); greif.gruppe.add(b); });
+  parkTeile.push({ c: [W.x, (W.y - 0.06) / 2, W.z + 0.12], h: [W.b / 2, W.y / 2, W.t / 2], gier: 0, rx: 0, tritt: true, werk: 'werkbank' });
+  GREIF_WERKZEUG.forEach(function (Z) {
+    var g = new THREE.Group(); g.position.set(Z.x, W.y + 0.02, Z.z); g.rotation.y = Z.gier;
+    var st = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, Z.stiel), holz); g.add(st);
+    var k = new THREE.Mesh(new THREE.BoxGeometry(Z.kopf[0], Z.kopf[1], Z.kopf[2]), eisen); k.position.set(0, 0, Z.stiel / 2 + Z.kopf[2] / 2); g.add(k);
+    greif.gruppe.add(g); Z.griff = [Z.x, W.y + 0.02, Z.z]; Z.achse = [Math.sin(Z.gier), 0, Math.cos(Z.gier)]; // die Mitte des Stiels (Welt, m)
+  });
+  parkGroup.add(greif.gruppe);
+})();
+// die Absicht: das erreichbare Werkzeug, das dem Blick am nächsten liegt (der Kosinus zwischen Blick und Linie Schulter → Griff), oder
+// keins. Erreichbar heißt: die Pose des Griffs reicht (koerper leibPose `reicht`, `armIK` im Rahmen und mit dem Glied des Lösers) —
+// bis hier fragte die Absicht `armIK` aus der Schulter des Rigs mit geschätztem Handgelenk, und die Hand griff 2,5–3,7 cm neben Zange
+// und Hobel, die nur so erreichbar schienen
+function greifAbsicht(S, basis) {
+  var ld = [Math.sin(play.yaw) * Math.cos(play.pitch), Math.sin(play.pitch), Math.cos(play.yaw) * Math.cos(play.pitch)], best = null, bc = -2;
+  for (var i = 0; i < GREIF_WERKZEUG.length; i++) {
+    var Z = GREIF_WERKZEUG[i];
+    if (!KC.leibPose(play.kette, Object.assign({}, basis, { haende: { hand1: Z.griff }, griff: { hand1: Z.achse } })).reicht.hand1) continue;
+    var d = [Z.griff[0] - S[0], Z.griff[1] - S[1], Z.griff[2] - S[2]], n = Math.hypot(d[0], d[1], d[2]), c = (d[0] * ld[0] + d[1] * ld[1] + d[2] * ld[2]) / n;
+    if (c > bc) { bc = c; best = Z; }
+  }
+  return best;
+}
+// je Bild im Stand (kein Verb, kein Gang): Absicht → Ziel f(t) → leibPose über der Gang-Pose → die gezeigte Hand gegen das Ziel
+function greifTakt() {
+  var L = play.L, v = L.playerVel, r = play.rig;
+  // die Hand des vorigen Bilds (wechselt die Absicht im Griff, fährt sie von dort) — nach einem Sprung der Uhr (ein neuer Lauf) gilt sie nicht
+  var vor = play.t > greif.tVor && play.t - greif.tVor < 0.1 ? greif.hand : null; greif.hand = null; greif.tVor = play.t;
+  if (!(play.t >= greif.t0)) greif.ziel = null;
+  if (!GREIF.an || L.leibVerb || L.isInAir || Math.hypot(v.x(), v.z()) > 0.1) { greif.ziel = null; return; }
+  leibGruppe.updateMatrixWorld(true);
+  var sh = r.armL.shoulder.getWorldPosition(new THREE.Vector3());
+  var hm = play.kette.handMitte.hand1, hmW = r.armL.wrist.localToWorld(new THREE.Vector3(hm[0], hm[1], hm[2]));
+  var hp = r.hips.getWorldPosition(new THREE.Vector3()), tq = parts.torso.rotation, kq = parts.head.rotation;
+  var basis = { wurzel: { p: [hp.x, hp.y, hp.z], gier: play.faceYaw }, rumpf: { x: tq.x, y: tq.y, z: tq.z }, kopf: { x: kq.x, y: kq.y, z: kq.z } };
+  var S = [sh.x, sh.y, sh.z];
+  var Z = greifAbsicht(S, basis);
+  if (!Z) { greif.ziel = null; return; }
+  if (greif.ziel !== Z) { greif.ziel = Z; greif.t0 = play.t; greif.von = vor || [hmW.x, hmW.y, hmW.z]; } // der Wechsel der Absicht: Geschichte mit Uhr
+  var tau = Math.min(1, (play.t - greif.t0) / GREIF.dauer), s = tau * tau * tau * (10 - 15 * tau + 6 * tau * tau);
+  var ziel = [_mix(greif.von[0], Z.griff[0], s), _mix(greif.von[1], Z.griff[1], s), _mix(greif.von[2], Z.griff[2], s)];
+  var P = KC.leibPose(play.kette, Object.assign({}, basis, { haende: { hand1: ziel }, griff: { hand1: Z.achse } })); // der Stiel quer in der Faust (koerper `_griff`, dasselbe Gesetz wie an jedem Gerät)
+  // die Wurzel wie im Verb (playPose): die Gier wandert aus der Gruppe in die Hüfte, nur Schulter, Ellbogen und Hand der linken Seite
+  leibGruppe.rotation.set(0, 0, 0); leibGruppe.updateMatrixWorld(true);
+  var eltern = r.hips.parent, qe = new THREE.Quaternion(); eltern.getWorldQuaternion(qe);
+  var w = new THREE.Vector3(P.wurzel.p[0], P.wurzel.p[1], P.wurzel.p[2]); eltern.worldToLocal(w); r.hips.position.copy(w);
+  r.hips.quaternion.copy(qe.invert().multiply(new THREE.Quaternion().fromArray(P.wurzel.q)));
+  ['arm1', 'elbow1', 'hand1'].forEach(function (n) { parts[n].quaternion.fromArray(P.q[n]); });
+  leibGruppe.updateMatrixWorld(true);
+  var h = r.armL.wrist.localToWorld(new THREE.Vector3(hm[0], hm[1], hm[2])), e2 = r.armL.elbow.getWorldPosition(new THREE.Vector3()), s2 = r.armL.shoulder.getWorldPosition(new THREE.Vector3());
+  var ob = e2.clone().sub(s2).normalize(), ua = h.clone().sub(e2).normalize();
+  greif.hand = [h.x, h.y, h.z]; var soll = KC.leibGriff([s2.x, s2.y, s2.z], ziel, Z.achse).mitte; greif.fehler = Math.hypot(h.x - soll[0], h.y - soll[1], h.z - soll[2]); greif.beuge = Math.acos(Math.max(-1, Math.min(1, ob.dot(ua))));
+  greif.loeser = P.fehler.hand1; // der Rest des Lösers (m): was die Länge des Arms nicht erreicht
+  greif.nerv = KC.handVerfehlt(greif.fehler, P.reicht.hand1, greif.beuge);
+  if (greif.nerv && !greif.gemeldet) {
+    greif.gemeldet = true;
+    var text = 'HAND VERFEHLT koerperstudio: ' + Z.name + ' ' + greif.nerv.wie + ' ' + (greif.nerv.m * 100).toFixed(2) + ' cm (Schwelle ' + (greif.nerv.schwelle * 100).toFixed(1) + ' cm) — t ' + play.t.toFixed(2) + ' s · Täter hand1 (koerper armIK/leibPose)';
+    var wirt = STUDIO.buehne.wirt; if (wirt && typeof wirt._bruchMelden === 'function') wirt._bruchMelden(text); else console.error(text);
+  }
+  if (!greif.nerv) greif.gemeldet = false;
 }
 // der Leib im Spiel: er zieht aus dem Werk der Bühne in die Gruppe des Spiels (Labor-Einheiten; der Leib selbst trägt Meter, seine
 // Sohle steht im Fuß-Punkt der Gruppe — der Wirt stellt sie auf −PLAYER_FOOT_OFFSET seines Rahmens); Boden und Werk der Bühne ruhen,
@@ -808,6 +894,7 @@ function playHud() {
   var s = verb + (V ? ' · Phase ' + V.phase : '') + ' · ' + tempo.toFixed(2) + ' m/s · Ausdauer ' + Math.round(play.leben.stamina);
   // das Instrument: die Winkel der Pose (links), nach der Vorführung das Urteil des Kerns gegen VERB_SOLL
   var w = messung && play.winkel; if (w) s += ' · Knie ' + w.knieL.toFixed(0) + '° Hüfte ' + w.huefteL.toFixed(0) + '° Ellbogen ' + w.ellbogenL.toFixed(0) + '° Schulter ' + w.schulterL.toFixed(0) + '°';
+  if (greif.hand) s += ' · Hand → ' + greif.ziel.name + ' ' + (greif.fehler * 100).toFixed(2) + ' cm · Ellbogen ' + (greif.beuge * 180 / Math.PI).toFixed(0) + '°' + (greif.nerv ? ' · HAND VERFEHLT' : ''); // hand1: der Griff
   if (play.urteil && !vorf) s += play.urteil.length ? ' · Vorführung: ' + play.urteil.length + ' Verstöße — ' + play.urteil[0] : ' · Vorführung: jedes Verb im Soll';
   if (h.textContent !== s) h.textContent = s;
 }
@@ -817,6 +904,7 @@ function playTakt(dt) {
   play.leben.stamina = Math.min(100, play.leben.stamina + (play.L.leibVerb || play.L._parkourKletter > 0 ? 0 : 8 * dt));
   var P = playPose(dt);
   if (!P) playFussAmBoden();
+  if (!P) greifTakt(); // im Stand nimmt die Hand das Werkzeug im Blick (hand1) — nach dem Fuß am Hang, über seiner Pose
   leibGruppe.updateMatrixWorld(true);
   playGleiten();
   STUDIO.buehne.sonneUeber(play.p[0], play.p[1], play.p[2]);

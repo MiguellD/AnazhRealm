@@ -13864,12 +13864,181 @@
         if (d >= L1 + L2 - 1e-6) return { hip: -at, knee: 0, reached: false };
         var minD = Math.abs(L1 - L2) + 1e-6;
         if (d < minD) d = minD;
-        var cosK = Math.max(-1, Math.min(1, (L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2)));
-        var knie = Math.PI - Math.acos(cosK);
+        // die Beuge des Knies aus dem EINEN Löser der Kette (`_beugeZu`, der Kosinussatz — derselbe wie Arm und `_glied`)
+        var knie = _beugeZu([0, L1, 0], [0, L2, 0], 1, d, Math.PI);
         var cosG = Math.max(-1, Math.min(1, (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d)));
         var hip = -(at + Math.acos(cosG));
         if (!Number.isFinite(hip) || !Number.isFinite(knie)) return { hip: 0, knee: 0, reached: false };
         return { hip: hip, knee: knie, reached: true };
+    }
+    // DER ARM AM ZIEL (hand1, Sprosse erleben.spieler.hand#1 — B5 „Greifen mit IK, die Hand trifft“): die Hand ist das Ende der Kette
+    // Schulter → Ellbogen → Hand, ihr Ziel der Griffpunkt des Teils im Blick (bau-buch `_attachPointFor(bp, "griff")`) innerhalb der
+    // Reichweite. Gelöst wird GESCHLOSSEN, nie über Schritte oder Bilder: der Kosinussatz über Ober- und Unterarm gibt die Beuge, die
+    // Pol-Richtung (ihr Anteil senkrecht zur Linie Schulter → Ziel) die Ebene des Ellbogens. Band: Unity Animation Rigging
+    // TwoBoneIKConstraint · Unreal TwoBoneIK (analytisch, EIN Ruf je Bild; FABRIK, Aristidou & Lasenby 2011, iteriert); Soucie et al.
+    // 2011 (Haemophilia 17:500, 674 Gesunde): Beuge des Ellbogens 130–154°, Streckung −6–11° → die Beuge liegt in [0, beugeMax = 145°],
+    // der Ellbogen streckt nie über 0° (überstreckt 0); Fehler Hand → Ziel in Reichweite ≤ 1 cm (trefferM, das Wort des Briefs).
+    var ARM_IK = Object.freeze({ beugeMax: (145 * Math.PI) / 180, trefferM: 0.01 });
+    // die Beuge des Arms in leibPose (`_glied` phiMax 2,5 rad = 143°, im Band von Soucie 2011) — dieselbe Grenze für die Frage „reicht“
+    var ARM_IK_POSE = Object.freeze({ beugeMax: 2.5, trefferM: ARM_IK.trefferM });
+    // DIE BEUGE EINER KETTE (der Kosinussatz, allgemein): u das zweite Gelenk im Rahmen des ersten, c das Ende im Rahmen des zweiten, das
+    // um seine x-Achse um sg·φ beugt; → φ in [0, phiMax] mit |u + Rx(sg·φ)·c| = d. |r|² = |u|² + |c|² + 2(u₀c₀ + A cos φ + B sin φ)
+    // mit A = u₁c₁ + u₂c₂, B = sg(u₂c₁ − u₁c₂) — die Gleichung R cos(φ − δ) = k hat ihre Wurzeln in δ ± acos(k/R). Ein Ziel jenseits
+    // der gestreckten Kette → 0, diesseits der ganz gebeugten → phiMax. Für u = [0, l₁, 0], c = [0, l₂, 0] ist es der Kosinussatz
+    // d² = l₁² + l₂² + 2 l₁ l₂ cos φ (φ die Beuge, 0 gestreckt). Der EINE Löser der Beuge für `_glied` (jede Hand, jeder Fuß in
+    // leibPose) und `armIK`.
+    function _beugeZu(u, c, sg, d, phiMax) {
+        var r0 = _len(_add(u, c)),
+            rM = _len(_add(u, _qRot(_qAchse([1, 0, 0], sg * phiMax), c)));
+        if (r0 <= d) return 0;
+        if (rM >= d) return phiMax;
+        var A = u[1] * c[1] + u[2] * c[2],
+            B = sg * (u[2] * c[1] - u[1] * c[2]),
+            k = (d * d - _dot(u, u) - _dot(c, c)) / 2 - u[0] * c[0],
+            R = Math.hypot(A, B),
+            delta = Math.atan2(B, A),
+            a = Math.acos(Math.max(-1, Math.min(1, k / R))),
+            zw = 2 * Math.PI;
+        // die Wurzel im Bogen [0, phiMax] (|r| wechselt dort die Seite von d — eine liegt darin); im fallenden Ast zuerst (δ + a)
+        var kand = [delta + a, delta - a];
+        for (var i = 0; i < 2; i++)
+            for (var n = -1; n <= 1; n++) {
+                var p = kand[i] + n * zw;
+                if (p >= -1e-12 && p <= phiMax + 1e-12) return Math.max(0, Math.min(phiMax, p));
+            }
+        return NaN; // keine Wurzel im Bogen trotz Seitenwechsel: ein Bruch des Gesetzes, der Nerv nennt ihn (handVerfehlt „ohne Zahl“)
+    }
+    // DER ARM: schulter, ziel (m, Welt), pol (Richtung, in die der Ellbogen zeigt), laengen [Oberarm, Unterarm] (m) → { ellbogen, hand
+    // (Welt, m), beuge (rad, 0 gestreckt), fehler (m, Hand → Ziel), reicht (das Ziel liegt zwischen ganz gebeugt und gestreckt) }.
+    // Außer Reichweite zeigt der gestreckte (bzw. ganz gebeugte) Arm auf das Ziel. F.beuge ersetzt den Löser der Beuge (die Mutanten
+    // des Selbsttests).
+    function armIK(schulter, ziel, pol, laengen, F) {
+        F = F || ARM_IK;
+        // das Glied als Strecken [l₁, l₂] oder als Gelenk-Vektoren { u, c, sg } wie in `_glied` (der Ellbogen des Rigs liegt nie auf der
+        // Linie Schulter → Hand: gestreckt reicht der Arm |u + c|, nicht l₁ + l₂ — im Studio griff die Hand 2,5 cm vor Zange und Hobel)
+        var G = Array.isArray(laengen) ? { u: [0, laengen[0], 0], c: [0, laengen[1], 0], sg: 1 } : laengen,
+            l1 = _len(G.u),
+            l2 = _len(G.c),
+            w = _sub(ziel, schulter),
+            d = _len(w);
+        var phi = (F.beuge || _beugeZu)(G.u, G.c, G.sg, d, F.beugeMax);
+        var bogen = function (p) {
+            return _len(_add(G.u, _qRot(_qAchse([1, 0, 0], G.sg * p), G.c)));
+        };
+        var D = bogen(phi),
+            dMin = bogen(F.beugeMax),
+            dMax = bogen(0);
+        var wn = d > 1e-9 ? _mul(w, 1 / d) : [0, -1, 0];
+        var pp = _sub(pol, _mul(wn, _dot(pol, wn)));
+        if (_len(pp) < 1e-6) pp = Math.abs(wn[1]) < 0.9 ? _sub([0, 1, 0], _mul(wn, wn[1])) : _sub([1, 0, 0], _mul(wn, wn[0]));
+        pp = _norm(pp);
+        // der Winkel an der Schulter zwischen der Linie zum Ziel und dem Oberarm (Kosinussatz im Dreieck l₁, l₂, D)
+        var ca = Math.max(-1, Math.min(1, (l1 * l1 + D * D - l2 * l2) / (2 * l1 * D))),
+            sa = Math.sqrt(1 - ca * ca);
+        var ell = _add(schulter, _mul(_add(_mul(wn, ca), _mul(pp, sa)), l1));
+        var hand = _add(ell, _mul(_norm(_sub(_add(schulter, _mul(wn, D)), ell)), l2));
+        return { ellbogen: ell, hand: hand, beuge: phi, fehler: _len(_sub(hand, ziel)), reicht: d <= dMax + 1e-9 && d >= dMin - 1e-9 };
+    }
+    // DER NERV DER HAND (die Ratsche der Zelle, „HAND VERFEHLT“): `fehler` der Abstand der gezeigten Hand von ihrem Ziel (m), `reicht`
+    // das Ziel liegt in der Reichweite, `beuge` die Beuge des Ellbogens (rad) — O(1) auf Werten, die der Löser ohnehin rechnet.
+    // → null (still) oder { m, schwelle, wie } („verfehlt“ über trefferM in Reichweite, „überstreckt“ unter 0° oder über beugeMax,
+    // „ohne Zahl“)
+    function handVerfehlt(fehler, reicht, beuge, F) {
+        F = F || ARM_IK;
+        if (!Number.isFinite(fehler) || !Number.isFinite(beuge)) return { m: NaN, schwelle: F.trefferM, wie: "ohne Zahl" };
+        if (beuge < -1e-9 || beuge > F.beugeMax + 1e-9) return { m: beuge, schwelle: beuge < 0 ? 0 : F.beugeMax, wie: "überstreckt" };
+        if (reicht && fehler > F.trefferM) return { m: fehler, schwelle: F.trefferM, wie: "verfehlt" };
+        return null;
+    }
+    // DER SELBSTTEST: 400 Ziele aus dem Samen rund um eine Schulter (Arm 0,30 + 0,25 m, die Hälfte in Reichweite) — in Reichweite
+    // trifft die Hand (≤ 1e-9 m), Ober- und Unterarm behalten ihre Länge, der Ellbogen steht auf der Seite des Pols, die Beuge in
+    // [0, 145°]; außer Reichweite zeigt der Arm gestreckt auf das Ziel; die allgemeine Beuge (`_beugeZu`) erfüllt |r(φ)| = d an
+    // schiefen Gliedern (≤ 1e-12). Der Nerv: 2 cm daneben feuert, 0,5 cm schweigt, außer Reichweite schweigt, −0,1 rad feuert, NaN
+    // feuert. Die Mutanten (der Kosinus ohne Arkus, die Beuge mit falschem Vorzeichen des Pols, drei Halbierungen statt der
+    // geschlossenen Form) brechen das Gesetz — sonst zeigt der Selbsttest ihn nicht. → [] oder die Verstöße
+    function armIKSelbsttest() {
+        var v = [],
+            S = [0.1, 1.4, 0],
+            Lg = [0.3, 0.25],
+            pol = [0.3, -1, -0.4];
+        var s = 7,
+            zufall = function () {
+                s = (s * 16807) % 2147483647;
+                return s / 2147483647;
+            };
+        var lauf = function (F) {
+            var bruch = [];
+            s = 7;
+            for (var i = 0; i < 400; i++) {
+                var dir = _norm([zufall() * 2 - 1, zufall() * 2 - 1, zufall() * 2 - 1]),
+                    dist = 0.05 + zufall() * 0.9,
+                    Z = _add(S, _mul(dir, dist)),
+                    a = armIK(S, Z, pol, Lg, F);
+                if (!Number.isFinite(a.fehler)) {
+                    bruch.push("Ziel " + i + " ohne Zahl");
+                    continue;
+                }
+                if (Math.abs(_len(_sub(a.ellbogen, S)) - Lg[0]) > 1e-9 || Math.abs(_len(_sub(a.hand, a.ellbogen)) - Lg[1]) > 1e-9) bruch.push("Ziel " + i + ": ein Glied ändert seine Länge"); // prettier-ignore
+                if (a.reicht && a.fehler > 1e-9) bruch.push("Ziel " + i + " in Reichweite verfehlt um " + (a.fehler * 100).toFixed(2) + " cm");
+                if (handVerfehlt(a.fehler, a.reicht, a.beuge)) bruch.push("Ziel " + i + ": der Nerv feuert");
+                var pp = _sub(pol, _mul(dir, _dot(pol, dir)));
+                if (a.beuge > 1e-6 && _dot(_sub(a.ellbogen, S), pp) < 0) bruch.push("Ziel " + i + ": der Ellbogen steht gegen den Pol");
+                if (dist > Lg[0] + Lg[1] && (a.beuge !== 0 || _len(_cross(_norm(_sub(a.hand, S)), dir)) > 1e-9)) bruch.push("Ziel " + i + " außer Reichweite: der Arm zeigt nicht gestreckt darauf"); // prettier-ignore
+            }
+            return bruch;
+        };
+        v = v.concat(lauf(ARM_IK).slice(0, 3));
+        var schief = [
+            [[0.01, -0.28, 0.02], [0.004, -0.24, 0.05], 1],
+            [[0, -0.4, 0.03], [0.02, -0.45, -0.01], -1],
+        ];
+        for (var j = 0; j < schief.length; j++)
+            for (var q = 0; q <= 20; q++) {
+                var u = schief[j][0],
+                    c = schief[j][1],
+                    sg = schief[j][2],
+                    dq = 0.05 + (q / 20) * 0.9,
+                    phi = _beugeZu(u, c, sg, dq, 2.5),
+                    r = _len(_add(u, _qRot(_qAchse([1, 0, 0], sg * phi), c))),
+                    r0 = _len(_add(u, c)),
+                    rM = _len(_add(u, _qRot(_qAchse([1, 0, 0], sg * 2.5), c)));
+                var soll = dq >= r0 ? 0 : dq <= rM ? 2.5 : null;
+                if (soll !== null ? phi !== soll : Math.abs(r - dq) > 1e-12) v.push("die Beuge der schiefen Kette " + j + " bei d " + dq.toFixed(2) + " m: |r| " + r.toFixed(6) + " (φ " + phi + ")"); // prettier-ignore
+            }
+        // der Arm aus schiefen Gliedern (der Ellbogen neben der Linie): in Reichweite trifft die Hand, jenseits |u + c| reicht er nicht
+        for (var q2 = 0; q2 <= 40; q2++) {
+            var Gs = { u: schief[0][0], c: schief[0][1], sg: 1 },
+                a2 = armIK(S, _add(S, _mul(_norm([Math.sin(q2), -1, Math.cos(q2 * 0.7)]), 0.1 + (q2 / 40) * 0.5)), pol, Gs);
+            if (a2.reicht && a2.fehler > 1e-9) v.push("der schiefe Arm verfehlt in Reichweite um " + (a2.fehler * 100).toFixed(2) + " cm");
+            if (!a2.reicht && 0.1 + (q2 / 40) * 0.5 < _len(_add(Gs.u, Gs.c)) - 1e-6 && a2.beuge < ARM_IK.beugeMax) v.push("der schiefe Arm reicht nicht, obwohl das Ziel diesseits |u + c| liegt"); // prettier-ignore
+        }
+        if (!handVerfehlt(0.02, true, 1)) v.push("der Nerv schweigt bei der Hand 2 cm neben dem Ziel");
+        if (handVerfehlt(0.005, true, 1)) v.push("der Nerv feuert bei der Hand 0,5 cm neben dem Ziel");
+        if (handVerfehlt(0.3, false, 0)) v.push("der Nerv feuert außer Reichweite");
+        if (!handVerfehlt(0, true, -0.1)) v.push("der Nerv schweigt beim überstreckten Ellbogen");
+        if (!handVerfehlt(NaN, true, 1)) v.push("der Nerv schweigt bei einer Hand ohne Zahl");
+        var MUT = {
+            "Kosinus ohne Arkus": function (u, c, sg, d, pM) {
+                var x = (d * d - _dot(u, u) - _dot(c, c)) / (2 * _len(u) * _len(c));
+                return Math.max(0, Math.min(pM, x));
+            },
+            "Vorzeichen der Beuge": function (u, c, sg, d, pM) {
+                return -_beugeZu(u, c, sg, d, pM);
+            },
+            "drei Halbierungen": function (u, c, sg, d, pM) {
+                var lo = 0,
+                    hi = pM;
+                if (_len(_add(u, c)) <= d) return 0;
+                for (var it = 0; it < 3; it++) {
+                    var m = (lo + hi) / 2;
+                    if (_len(_add(u, _qRot(_qAchse([1, 0, 0], sg * m), c))) > d) lo = m;
+                    else hi = m;
+                }
+                return (lo + hi) / 2;
+            },
+        };
+        for (var mk in MUT) if (!lauf(Object.assign({}, ARM_IK, { beuge: MUT[mk] })).length) v.push("der Selbsttest zeigt den Mutanten „" + mk + "“ nicht");
+        return v;
     }
     // DER GANG-TAKT je Bild: die Phase am Halter (der stehende Fuß hält, tetrapoda gangPhaseHaelt), das Blend-Gewicht, die
     // Amplitude mit dem Tempo. TC = der tetrapoda-Kern, gs = gangSchritt(v, L, Zeile), L = die Beinlänge (m), vRef = das
@@ -14984,19 +15153,8 @@
         var r = function (phi) {
             return _add(u, _qRot(_qAchse([1, 0, 0], sg * phi), c));
         };
-        var lo = 0,
-            hi = phiMax,
-            phi;
-        if (_len(r(0)) <= d) phi = 0;
-        else if (_len(r(phiMax)) >= d) phi = phiMax;
-        else {
-            for (var it = 0; it < 48; it++) {
-                var m = (lo + hi) / 2;
-                if (_len(r(m)) > d) lo = m;
-                else hi = m;
-            }
-            phi = (lo + hi) / 2;
-        }
+        // die Beuge GESCHLOSSEN (`_beugeZu`, der Kosinussatz der Kette; bis hier 48 Halbierungen je Glied und Pose)
+        var phi = _beugeZu(u, c, sg, d, phiMax);
         var ra = r(phi),
             ua = _norm(u),
             rn = _norm(ra);
@@ -15042,7 +15200,7 @@
         var hM = _mul(_add(J.hip1.pos, J["hip-1"].pos), 0.5);
         var o = P.wurzel.huefte ? _sub(P.wurzel.huefte, _qRot(Qr, [hM[0] * s[0] * f, hM[1] * s[1] * f, hM[2] * s[2] * f])) : _v3(P.wurzel.p);
         var R = { p: o, q: Qr, f: f, s: s };
-        var out = { wurzel: { p: o, q: Qr }, q: {}, fehler: {}, ueber: {} };
+        var out = { wurzel: { p: o, q: Qr }, q: {}, fehler: {}, ueber: {}, reicht: {} };
         var rz = P.rumpf || {};
         var Qt = _qEuler(rz.x || 0, rz.y || 0, rz.z || 0);
         out.q.torso = Qt;
@@ -15081,6 +15239,8 @@
                 }
                 var pol = (P.pol && P.pol[hand]) || [sv * 0.8, -1, -0.4];
                 var gl = _glied(S, Qt, J[ell].pos, c, zW, pol, -1, 2.5);
+                // REICHT DIE HAND (koerper `armIK` im Rahmen der Wurzel, dasselbe Glied wie der Löser): die Absicht greift nur, was sie erreicht
+                out.reicht[hand] = armIK(S, zW, pol, { u: J[ell].pos, c: c, sg: -1 }, ARM_IK_POSE).reicht;
                 // DIE WAHL DES ELLBOGENS (ellbogenWahl {pole: {hand: [Pol, …]}, guete(pWelt)}): je Pol der Lauf des Arms, der erste, dessen
                 // Ellbogen frei steht (guete ≥ 0), sonst der beste — der Pol allein wird senkrecht zur Linie Schulter → Hand und trug den
                 // Ellbogen beim Klettern in die Wand bzw. in den Pfosten
@@ -17901,6 +18061,12 @@
         leibSchwenkPunkt: leibSchwenkPunkt,
         leibGangBlend: leibGangBlend,
         leibZweiKnochen: leibZweiKnochen,
+        // der Arm am Ziel (hand1, erleben.spieler.hand#1): der EINE geschlossene Löser der Beuge, der Arm, sein Nerv und Selbsttest
+        ARM_IK: ARM_IK,
+        armIK: armIK,
+        handVerfehlt: handVerfehlt,
+        armIKSelbsttest: armIKSelbsttest,
+        leibGriff: _griff, // der Griff an der Stange (die Mitte der Hand, die Richtung ihrer Länge) — das Studio misst die Hand daran
         leibGangTakt: leibGangTakt,
         leibRig: leibRig,
         leibRigNeutral: leibRigNeutral,
