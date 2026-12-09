@@ -1101,7 +1101,7 @@ class AnazhRealm_dirigent_ankunft {
     // (7.12.) setzte die Pflanzung 1 587 Bäume rundum, während 865 im Blick warteten.
     _blickRang(x, z) {
         const E = AnazhRealm.ERSTER_BLICK;
-        const nurBlick = !this.state._weltbildDa || this._ankunftWaldOffen();
+        const nurBlick = !this.state._weltbildDa || !!this._sprungVorhang || this._ankunftWaldOffen();
         return !nurBlick || this._imErstenBlick(x, z, E.dingM) ? 0 : E.ausserD2;
     }
     // Gilt ein Ding (Mitte x/z, Radius r) für die Ankunft JETZT? Bis das erste Weltbild steht nur im Blick, danach rundum —
@@ -1111,14 +1111,16 @@ class AnazhRealm_dirigent_ankunft {
     // auf den Nachlauf. Bis hierher säte, streute und setzte der Lade-Takt den ganzen
     // Ring vor dem Bild — je länger der Boot, desto mehr (Radeon kalt, die Kalt-Zeile: die Klasse Pflanzen 5,5–6,4 s Haupt-Faden
     // bei 34–52 s, mit der Frage 2,2 s bei 13 s; bei 11 s Boot trägt der Blick allein 1,7–2,2 s, fast ganz Streu).
+    // UNTER DEM VORHANG DES SPRUNGS (ankunft2, `_sprungVorhangWache`) wartet außer Blick wieder, was vor dem ersten Weltbild wartet:
+    // der neue Ort steht im Schirm zuerst, der Rest folgt, sobald er fiel
     _blickDerAnkunft(x, z, r) {
-        return !!this.state._weltbildDa || this._imErstenBlick(x, z, r);
+        return (!!this.state._weltbildDa && !this._sprungVorhang) || this._imErstenBlick(x, z, r);
     }
     // Der Rang eines Auftrags (`_foundryAuftragD2`) im Blick des ersten Bilds: außer Blick trägt er ERSTER_BLICK.ausserD2. Die
     // Frage gilt nur VOR dem Bild — danach ist der Blick rundum: ein Rang ohne Ort (Vorrat, Karte ohne Leser: ∞) läge sonst
     // für immer außer Blick, und die Pumpe gäbe ihm nur die leere Bahn (CI 39003506058, gate:takt T5–T8: im Flug 1 statt 12).
     _rangImErstenBlick(rang) {
-        return !!this.state._weltbildDa || rang < AnazhRealm.ERSTER_BLICK.ausserD2;
+        return (!!this.state._weltbildDa && !this._sprungVorhang) || rang < AnazhRealm.ERSTER_BLICK.ausserD2;
     }
     // Liegt der Leser (`wo`: Ort, Zahl d² mit Blick-Schlüssel oder ein Rang-Datensatz) im Blick? Die Frage der LÜCKE, nie des
     // Rangs: vor und nach dem Bild dieselbe (`_imErstenBlick`; eine Zahl trägt den Blick nur vor dem Bild, `_blickRang`). Leser:
@@ -1655,9 +1657,82 @@ class AnazhRealm_dirigent_ankunft {
         const el = document.getElementById("ladeschirm");
         if (!el || el.hidden) return;
         el.classList.add("weg");
-        setTimeout(() => {
+        clearTimeout(el._wegUhr);
+        el._wegUhr = setTimeout(() => {
             el.hidden = true;
         }, 750);
+    }
+    // Der Ladeschirm steht wieder (der Vorhang des Sprungs, `_sprungVorhangWache`): derselbe Schirm wie beim Laden, sein Weichen
+    // von eben (die Uhr von `_ladeschirmWeg`) verfällt
+    _ladeschirmAuf(zeilen) {
+        if (typeof document === "undefined") return;
+        const el = document.getElementById("ladeschirm");
+        if (!el) return;
+        clearTimeout(el._wegUhr);
+        el.hidden = false;
+        el.classList.remove("weg");
+        if (zeilen) this._ladeschirmStand(zeilen);
+    }
+
+    // DER VORHANG DES SPRUNGS (ankunft2, D9 Ankunft/Schlange; Satz 8 der Denkweise: „nach einem SPRUNG steht die Welt im ersten
+    // gezeigten Bild so, wie sie dort kalt geladen stünde“): springt der Spieler über den geladenen Ring hinaus (`ringRadius` ×
+    // Chunk — der Ort liegt außer der Welt, die um ihn stand) und steht der Schirm dort nicht, ist der Sprung eine Ankunft wie das
+    // Laden: der EINE Ladeschirm steht wieder, der Lade-Takt des Boots trägt die Arbeit (`_ladeTakt`: kein Bild zeigt die Welt, jede
+    // Schlange hat ihre volle Frist), was außer dem Schirm liegt, wartet (`_blickDerAnkunft`, `_rangImErstenBlick`), und er fällt im
+    // ersten Bild, in dem keine Stufe des Schirms (`ANKUNFT_VORHANG.stufen`) mehr offen ist (`_schirmSteht`, gefragt von der Uhr der
+    // Ankunft, `_ankunftStufenTakt`). Bis hier zeigte das erste Bild nach `reise 600 -650` (4496 9.12.) Boden, Wald und Streu offen,
+    // sie blendeten nach: ΔBild 6,2–33,3, gestanden erst nach 8,1–8,3 s. Steht der Schirm am neuen Ort schon (der gehaltene Ort,
+    // `_stromHalten`), steht kein Vorhang. Spätestens am Deckel fällt er laut: der Nerv ERSTES BILD HALB nennt, was offen blieb
+    // (`_vorhangUrteil`). Gerufen am Kopf jedes Takts, vor seinem Bild — das erste Bild des Sprungs zeichnet schon unter ihm.
+    // Band: Cerny (Sony, Wired 2019) — Schnellreise in Spider-Man PS4 Pro 15 s → PS5 0,8 s, das Ladebild hält, bis der Ort steht;
+    // Unreal World Partition `bStreamingSourceShouldBlockOnSlowStreaming` — die Quelle des Streamings hält, bis ihre Zellen da sind.
+    _sprungVorhangWache() {
+        const st = this.state;
+        const pm = st.playerMesh;
+        if (!st._weltbildDa || !pm || !st.renderer || st.renderer._isHeadlessNull) return;
+        const jetzt = performance.now();
+        if (this._sprungVorhang) {
+            // der Deckel hier, am Kopf jedes Takts — fällt die Uhr der Ankunft aus, steht der Vorhang trotzdem nie länger
+            if ((jetzt - this._sprungVorhang.t0) / 1000 >= AnazhRealm.ANKUNFT_VORHANG.deckelS)
+                this._sprungVorhangZu(this._ankunftOffen(), jetzt);
+            return;
+        }
+        const L = this._ankuenfte;
+        const U = L && L[L.length - 1];
+        if (!U || !this._voxelChunkConfig) return;
+        const K = this._voxelChunkConfig(0);
+        const weitM = Math.hypot(pm.position.x - U.px, pm.position.z - U.pz);
+        if (!(weitM > K.ringRadius * K.span)) return;
+        const Z = this._ankunftOffen();
+        const offen = AnazhRealm._schirmSteht(Z, AnazhRealm.ANKUNFT_VORHANG.stufen);
+        if (!offen.length) return;
+        this._sprungVorhang = { t0: jetzt, weitM: Math.round(weitM), offen0: offen };
+        this._ladeschirmAuf(Z.zeilen);
+    }
+    // Fällt der Vorhang? (die Uhr der Ankunft je Bild und der Deckel am Kopf des Takts): das Urteil `_vorhangUrteil` über die offenen
+    // Stufen des Schirms — fällt er, trägt die Ankunft die Sekunde ihres ersten gezeigten Bilds (`gezeigt`) und was darin offen war
+    // (`gezeigtOffen`, leer im Soll); fiel er am Deckel, meldet der Nerv den Bruch beim Namen. → true, wenn er fiel
+    _sprungVorhangZu(Z, jetzt) {
+        const V = this._sprungVorhang;
+        if (!V) return false;
+        const s = (jetzt - V.t0) / 1000;
+        const u = AnazhRealm._vorhangUrteil(
+            AnazhRealm._schirmSteht(Z, AnazhRealm.ANKUNFT_VORHANG.stufen),
+            s,
+            AnazhRealm.ANKUNFT_VORHANG.deckelS
+        );
+        if (!u.faellt) {
+            this._ladeschirmStand(Z.zeilen || []);
+            return false;
+        }
+        this._sprungVorhang = null;
+        const L = this._ankuenfte;
+        const A = L && L[L.length - 1];
+        if (A) Object.assign(A, { gezeigt: +s.toFixed(1), gezeigtOffen: u.offen, vorhang: { weitM: V.weitM, offen0: V.offen0 } }); // prettier-ignore
+        this._ladeschirmWeg();
+        if (u.halb)
+            this._bruchMelden(`${u.halb} (Sprung ${V.weitM} m; Täter: stamm/dirigent-ankunft.js _sprungVorhangWache)`);
+        return true;
     }
 
     // Steht der Ladeschirm (die DOM-Wahrheit: da, nicht versteckt, nicht im Weichen)? Solange gehört keine Taste der Welt.
@@ -1883,6 +1958,52 @@ AnazhRealm._schirmSelbsttest = function (G) {
         bruch.push("ankunftNerv: ein naher Baum über 16 px weckt den Nerv");
     if (AnazhRealm._ankunftNerv(0, g) === null)
         bruch.push("ankunftNerv: ein Ding außer dem Schirm weckt den Nerv nicht");
+    return bruch;
+};
+// DER VORHANG DES SPRUNGS (ankunft2, `_sprungVorhangWache`; reine Funktionen ohne Zustand der Welt): die Stufen des Schirms, die
+// das erste gezeigte Bild tragen muss (der Boden, die Bauten, der Wald samt Streu und Gras — ANKUNFT_TERME), und der Deckel (s),
+// an dem er laut fällt. Die Leute und die Wagen kommen im gezeigten Bild an, wie beim Laden. Band: Cerny (Wired 2019) — die
+// Schnellreise der Generation vor der SSD 15 s, danach 0,8 s; der Deckel liegt darunter, das Soll (≤ 3 s) trägt das K.
+AnazhRealm.ANKUNFT_VORHANG = Object.freeze({ stufen: Object.freeze(["boden", "bauten", "wald"]), deckelS: 10 });
+// `_schirmSteht(Z, stufen)` → die offenen Stufen des Schirms als „<stufe> <n>“ (leer: der Schirm steht) — Z ist die Antwort von
+// `_ankunftOffen` (je Stufe die Zahl der Löcher IM BLICK)
+AnazhRealm._schirmSteht = function (Z, stufen) {
+    const out = [];
+    for (const k of stufen || []) {
+        const n = Z && Number.isFinite(Z[k]) ? Z[k] : 0;
+        if (n > 0) out.push(k + " " + n);
+    }
+    return out;
+};
+// `_vorhangUrteil(offen, s, deckelS)` → { faellt, offen, halb }: er fällt, wenn der Schirm steht, oder am Deckel — dann ist das erste
+// Bild HALB, und `halb` ist der Satz des Nervs (null im Soll)
+AnazhRealm._vorhangUrteil = function (offen, s, deckelS) {
+    const o = Array.isArray(offen) ? offen : [];
+    const amDeckel = !(s < deckelS);
+    const faellt = o.length === 0 || amDeckel;
+    return {
+        faellt: faellt,
+        offen: o,
+        halb: faellt && o.length ? "ERSTES BILD HALB: der Vorhang des Sprungs fiel am Deckel " + deckelS + " s nach " + Math.round(s * 10) / 10 + " s, im Schirm offen " + o.join(", ") : null, // prettier-ignore
+    };
+};
+// der Beweis (ankunft2, in der Seite: `lies` ruft ihn): leer = das Gesetz des Vorhangs hält; der provozierte Bruch (der Deckel mit
+// offenem Wald) muss den Nerv wecken, der stehende Schirm darf es nie
+AnazhRealm._vorhangSelbsttest = function () {
+    const bruch = [];
+    const V = AnazhRealm.ANKUNFT_VORHANG;
+    const voll = { boden: 0, bauten: 0, wald: 0, leute: 7, wagen: 1 };
+    if (AnazhRealm._schirmSteht(voll, V.stufen).length) bruch.push("schirmSteht: Leute und Wagen halten den Vorhang");
+    if (AnazhRealm._schirmSteht({ boden: 2, wald: 4 }, V.stufen).join() !== "boden 2,wald 4")
+        bruch.push("schirmSteht: offener Boden und Wald stehen nicht beim Namen");
+    const steht = AnazhRealm._vorhangUrteil([], 1.2, V.deckelS);
+    if (!steht.faellt || steht.halb !== null)
+        bruch.push("vorhangUrteil: der stehende Schirm fällt nicht oder weckt den Nerv");
+    const wartet = AnazhRealm._vorhangUrteil(["wald 4"], 2, V.deckelS);
+    if (wartet.faellt) bruch.push("vorhangUrteil: offener Wald vor dem Deckel lässt den Vorhang fallen");
+    const halb = AnazhRealm._vorhangUrteil(["wald 4"], V.deckelS, V.deckelS);
+    if (!halb.faellt || !/ERSTES BILD HALB/.test(halb.halb || "")) bruch.push("vorhangUrteil: der Deckel mit offenem Wald weckt den Nerv nicht"); // prettier-ignore
+    if (!AnazhRealm._vorhangUrteil(["boden 1"], NaN, V.deckelS).faellt) bruch.push("vorhangUrteil: eine Uhr ohne Zahl hält den Vorhang für immer"); // prettier-ignore
     return bruch;
 };
 AnazhRealm.RUNDBLICK_BILDER = 120;

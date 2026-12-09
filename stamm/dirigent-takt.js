@@ -795,6 +795,8 @@ class AnazhRealm_dirigent_takt {
             if (n) [A.stufen[k], leer] = [null, false];
             else if (A.stufen[k] == null) A.stufen[k] = s;
         }
+        // DER VORHANG DES SPRUNGS FÄLLT (ankunft2, `_sprungVorhangZu`): in diesem Bild, wenn der Schirm steht — dieselbe Frage, dieselbe Zahl
+        if (this._sprungVorhang) this._sprungVorhangZu(Z, jetzt);
         // DER TERM, DER DIE STUFE HIELT (ankunft1; Gebot 7): je Term die letzte Sekunde, in der er offen war, sein Meistes und sein
         // Halter in dieser Sekunde (`_ankunftOffen` → `terme`) — die Uhr nennt je Stufe den Term, der zuletzt schloss, mit seinem
         // Halter (`_ankunftStufenBild` → `halter`): nach einem Sprung liest jeder in einer Zeile, WAS die Ankunft hielt
@@ -854,6 +856,9 @@ class AnazhRealm_dirigent_takt {
         const st = this.state;
         // `terme`: je Term seiner Stufe die Zahl und sein Halter (die Zeile der Lücke, `halter` aus `_weltbildLuecken`, sonst ihr Satz)
         const Z = { boden: 0, bauten: 0, wald: 0, leute: 0, wagen: 0, sonst: 0, grund: null, terme: {} };
+        // `zeilen`: die Zeilen der Lücken für die Stand-Zeile des Ladeschirms (der Vorhang des Sprungs, `_sprungVorhangZu`) — nicht
+        // aufzählbar: jeder Leser, der die Antwort als Feld der Stufen liest (die Tür, die Schau), sieht sie nicht
+        Object.defineProperty(Z, "zeilen", { value: [], enumerable: false });
         const pm = st.playerMesh;
         if (!pm) return Z;
         const T = AnazhRealm.ANKUNFT_TERME;
@@ -868,6 +873,7 @@ class AnazhRealm_dirigent_takt {
             // zählen nicht zur Stufe (die trägt der Term selbst), sie nennen nur, welches Glied ihn wie lange hielt
             if (l.teile) for (const k in l.teile) if (l.teile[k] > 0) term(l.term + "." + k, l.teile[k], l.halter);
             if (!Z.grund) Z.grund = l.satz;
+            Z.zeilen.push(l.zeile);
         }
         const uhr = this._imTakt === true; // die Buch-Uhr: die Lücken und die Leiber je mit Namen (ankunft5)
         if (uhr) this._perfSenseLap("_weltbildLuecken");
@@ -912,6 +918,7 @@ class AnazhRealm_dirigent_takt {
             rundum: A.rundum ?? null,
             ...(A.abgeloest != null ? { abgeloest: A.abgeloest } : {}),
             ...(A.was ? { was: A.was } : {}),
+            ...(A.vorhang ? { gezeigt: A.gezeigt, gezeigtOffen: A.gezeigtOffen } : {}),
             hielt: Object.fromEntries(
                 Object.entries(this._ankunftHalter(A)).map(([k, h]) => [k, `${h.term} ${h.s} s`])
             ),
@@ -929,6 +936,9 @@ class AnazhRealm_dirigent_takt {
             steht: A.steht,
             // der Ring: die Sekunde, in der auch außer Blick nichts mehr offen war (null: noch offen)
             rundum: A.rundum ?? null,
+            // DER VORHANG DES SPRUNGS (ankunft2, `_sprungVorhangZu`): die Sekunde des ersten gezeigten Bilds, was darin offen war (leer im
+            // Soll), und der Sprung, der ihn hob — ohne Vorhang fehlt das Feld (der Schirm stand am neuen Ort schon)
+            ...(A.vorhang ? { gezeigt: A.gezeigt, gezeigtOffen: A.gezeigtOffen, vorhang: A.vorhang } : {}),
             // (die Leute im Blick: n jetzt — bis ANKUNFT_LEUTE_BLICK stehen —, `s` die Sekunde, in der so viele zuerst im Bild standen)
             blick: { leute: A.leuteN ?? null, s: A.leuteS ?? null },
             // je Stufe der Term, der sie hielt, mit seinem Halter (`_ankunftHalter`)
@@ -1453,6 +1463,11 @@ class AnazhRealm_dirigent_takt {
         return r && !r._isHeadlessNull && r.backend && r.backend.device ? r.backend.device.queue : null;
     }
     _gpuLeineFrei() {
+        // DER VORHANG DES SPRUNGS (ankunft2, `_sprungVorhangWache`) steht VOR der Frage nach dem Bild — sie ist die Phase des Takts:
+        // das erste Bild am neuen Ort ist schon ein Lade-Bild (`_ladeBildFaellig`). Gerufen hier, im Glied der Phase, nie im Rumpf
+        // der Schleife: der Rumpf lebt als Abschluss seit `startEternalLoop`, ein Tausch dieses Buchs erreicht nur seine Glieder
+        this._sprungVorhangWache();
+        this._perfSenseLap("_sprungVorhangWache");
         const L =
             this._gpuLeine ||
             (this._gpuLeine = {
@@ -2782,7 +2797,11 @@ class AnazhRealm_dirigent_takt {
     // jeder Lade-Frame LADE_TAKT_MS Arbeit, und keine Drossel des Spiels greift.
     _ladeTakt() {
         const r = this.state.renderer;
-        return !this.state._weltbildDa && !(r && r._isHeadlessNull) && this._ladeschirmSteht();
+        // … und unter dem Vorhang des Sprungs (ankunft2, `_sprungVorhangWache`): der Sprung über den geladenen Ring ist eine Ankunft
+        // wie das Laden — derselbe Schirm, derselbe Takt
+        return (
+            (!this.state._weltbildDa || !!this._sprungVorhang) && !(r && r._isHeadlessNull) && this._ladeschirmSteht()
+        );
     }
 
     // DER PSO-VORBAU GILT JETZT (w16-lade-atem, ankunft.K5): unter dem Ladeschirm UND im Takt des Loops (`_imTakt`) — ein Render
