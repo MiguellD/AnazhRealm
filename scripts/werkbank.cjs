@@ -12684,6 +12684,43 @@ function abnahmeBuchen(z) {
         console.error(`ABNAHME-BUCH: die Zeile fiel (${e.message}) — \`lande\` sieht diesen Akt nicht`);
     }
 }
+// DAS BUCH IST EINS JE BAUM, ÜBER ALLE GERÄTE (platz8, FUND 7a1561faa9; fahrzeug1 9.12.: 16 Züge des Studios garage liefen über den Raum
+// im Gast-Baum der OMEN, ihr Halter buchte sie ins Buch des Gast-Baums dort, `lande` an der Radeon las nur das Buch ihres Baums — der Kopf
+// landete „ohne Studio“). Der Halter eines Gast-Baums (`studioGastBaum`, seine Datei STUDIO_GAST.manifest) bucht nie bei sich: die Zeile
+// steht auf dem Zug (`o.abnahme`), der Wächter gibt sie in der Antwort des Befehls zurück (`wacheBefehl` → `befehl.abnahme`), der Rufer
+// bucht sie EINMAL im Buch seines Baums (`studioFern` → `raumZugBuchen`). Band: Bazel remote-apis, remote_execution.proto (rpc Execute:
+// „the server will run the action and eventually return the result“, ExecuteResponse Feld 1) — das Ergebnis reist in der Antwort, 0 Rufe mehr
+const studioGastIst = (baum = root) => fs.existsSync(path.join(baum, "artifacts", "werkbank", STUDIO_GAST.manifest));
+// (rein) die Zeile eines Studio-Zugs `o` an der Tür `tuer` mit Code (Datei → Blob) und Kennung je Datei, oder null ohne Datei
+function studioZugZeile(o, tuer, code, patch) {
+    if (!code || !Object.keys(code).length) return null;
+    return { art: "studio", studio: o.studio, tuer, zug: o.nr, wann: o.wann, lebt: o.urteil === "GRÜN" && !!o.bild, studioCode: code, patch: patch || {} }; // prettier-ignore
+}
+// (rein) die Zeile eines fernen Zugs gegen das Buch des Rufers → was er bucht (mit dem Gerät des Zugs) oder null: keine Zeile, keine Datei
+// unter stamm/ oder worlds/ mit Blob, oder derselbe Zug (Studio · Tür · Zeit des Zugs) steht schon. `mutante` „nur-dort“: der Rufer bucht
+// nie (der Stand vor platz8 — der Selbsttest fällt an ihr)
+function raumZugBuchung(z, buch, geraet, mutante = null) {
+    if (mutante === "nur-dort" || !z || z.art !== "studio" || !z.wann || !z.studioCode || typeof z.studioCode !== "object") return null;
+    const code = Object.entries(z.studioCode).filter(([d, b]) => STUDIO_PFLICHT.test(d) && /^[0-9a-f]{40}$/.test(String(b)));
+    if (!code.length || buch.some((x) => x.art === "studio" && x.wann === z.wann && x.tuer === z.tuer && x.studio === z.studio)) return null;
+    return { art: "studio", studio: String(z.studio), tuer: z.tuer, zug: z.zug, wann: String(z.wann), lebt: z.lebt === true, studioCode: Object.fromEntries(code), patch: z.patch && typeof z.patch === "object" ? z.patch : {}, geraet: String(geraet || "?") }; // prettier-ignore
+}
+// der Rufer bucht den fernen Zug im Buch seines Baums → die Zeile der Antwort an den Macher oder ""
+function raumZugBuchen(z, geraet) {
+    if (!z) return "";
+    const autor = autorName();
+    if (!autor) return `ABNAHME-BUCH: Zug ${z.zug} des Studios ${z.studio} an ${geraet} — ohne WERKBANK_AUTOR bucht ihn kein Buch, \`lande\` sieht ihn nicht`; // prettier-ignore
+    const n = raumZugBuchung(z, abnahmeBuchLesen(autor), geraet);
+    if (n) abnahmeBuchen(n);
+    return n ? `ABNAHME-BUCH: Zug ${n.zug} des Studios ${n.studio} an ${geraet} gebucht hier (${Object.keys(n.studioCode).length} Datei${Object.keys(n.studioCode).length === 1 ? "" : "en"}, Bild ${n.lebt ? "lebte" : "lebte NICHT"}) — \`lande\` liest ihn` : ""; // prettier-ignore
+}
+// (rein) DER NERV DES FERNEN ZUGS: die Antwort `b` eines Befehls mit Gast-Baum, die getragenen Dateien → die rote Zeile oder "" — ein
+// Gast-Zug mit Büchern unter stamm/ oder worlds/ ohne Abnahme-Zeile in der Antwort stünde in keinem Buch (`lande` hielte ihn „nie getauscht“)
+function raumZugNerv(b, getragen) {
+    const d = (getragen || []).filter((x) => STUDIO_PFLICHT.test(x));
+    if (!b || !b.gast || b.abnahme || !d.length || b.code !== 0) return "";
+    return `ABNAHME-BUCH ROT: der Zug dort trug ${d.slice(0, 3).join(", ")}${d.length > 3 ? ` (+${d.length - 3})` : ""}, die Antwort keine Abnahme-Zeile — der Wächter dort fährt einen Code ohne \`gastZugAbnahme\` oder der Zug lief nicht zu Ende; \`lande\` sähe ihn nicht: erneut \`studio <name> sieh\``; // prettier-ignore
+}
 function abnahmeBuchLesen(autor, jetzt = Date.now(), text = null) {
     let t = text;
     if (t == null)
@@ -13496,6 +13533,38 @@ function landeSelbsttest() {
             if (st(S(true, true)).length) f.push(`lande liest die Strömung: Tausch lebte + Karte fiel (${st(S(true, true)).join(" | ")})`);
             if (!st(S(true, false)).some((z) => /keine Karte nach dem letzten Tausch/.test(z))) f.push("lande liest die Strömung: ohne Karte nach dem lebenden Tausch ging es durch");
             if (st(S(undefined, true)).length) f.push(`lande staut: ein Tausch vor werk20 (ohne Urteil) fiel (${st(S(undefined, true)).join(" | ")})`);
+        }
+        // DER ZUG ÜBER DEN RAUM (platz8, FUND 7a1561faa9; fahrzeug1 9.12.: worlds/garage/garage.js lief nur im Studio, 16 Züge an der OMEN im
+        // Gast-Baum, gebucht nur dort — der Kopf 704bc1f5 landete „ohne Studio“): der Halter im Gast-Baum bucht nicht bei sich und legt die
+        // Zeile auf den Zug, der Wächter liest sie aus dem Zug-Blatt des Gast-Baums, der Rufer bucht sie EINMAL — `lande` hier nimmt den Kopf.
+        // Die Mutante „nur-dort“ (der Stand davor: der Rufer bucht nie) hält ihn beim Täter
+        {
+            const gast = fs.mkdtempSync(path.join(require("os").tmpdir(), "gast-platz8-"));
+            try {
+                const G = "worlds/garage/garage.js";
+                const zug = { nr: 16, studio: "garage", wann: new Date(J - 3e5).toISOString(), urteil: "GRÜN", bild: "studio-4473.jpg" };
+                zug.abnahme = studioZugZeile(zug, 4473, { [G]: b1 }, { [G]: b2 });
+                fs.mkdirSync(path.join(gast, "artifacts", "werkbank"), { recursive: true });
+                if (studioGastIst(gast)) f.push("ein Baum ohne Gast-Blatt gilt als Gast-Baum — sein Halter bucht nie bei sich");
+                fs.writeFileSync(path.join(gast, "artifacts", "werkbank", STUDIO_GAST.manifest), JSON.stringify([G]));
+                fs.writeFileSync(path.join(gast, "artifacts", "werkbank", "studio-4473.zug.json"), JSON.stringify(zug));
+                if (!studioGastIst(gast)) f.push("der Gast-Baum (sein Blatt gast-texte.json) wird nicht erkannt — sein Halter buchte ein zweites Buch");
+                const antwort = { gast: "Gast-Baum gast-AnazhRealm-brand", code: 0, abnahme: gastZugAbnahme(gast, 4473) };
+                const hier = [{ um: J - 4e5, autor: "platz8", art: "blick", code: { [G]: b1 }, traegt: {}, abnahme: "b.abnahme.json" }];
+                const karte = { um: J - 1e5, autor: "platz8", art: "karte" };
+                const L = (zeilen) => abnahmeBuchLesen("platz8", J, zeilen.map((z) => JSON.stringify(z)).join("\n"));
+                const wand = (buch) => landeAbnahme([{ d: G, blob: b1, art: "werk" }], buch, J, null, { ohne: null });
+                const buchen = (mut) => { const n = raumZugBuchung(antwort.abnahme, L(hier), "OMEN", mut); return n ? [{ um: J - 2e5, autor: "platz8", ...n }] : []; }; // prettier-ignore
+                const n = buchen(null);
+                const nach = wand(L([...hier, ...n, karte]));
+                if (n.length !== 1 || n[0].geraet !== "OMEN" || n[0].studioCode[G] !== b1 || nach.length) f.push(`der Zug an der OMEN: gebucht ${JSON.stringify(n)}, lande hier ${JSON.stringify(nach)} (Soll eine Zeile, die Wand leer)`); // prettier-ignore
+                if (raumZugBuchung(antwort.abnahme, L([...hier, ...n]), "OMEN")) f.push("derselbe Zug, zweimal geantwortet (zweites `sieh`), steht zweimal im Buch");
+                if (raumZugNerv(antwort, [G]) || !raumZugNerv({ ...antwort, abnahme: undefined }, [G]) || raumZugNerv({ ...antwort, abnahme: undefined }, ["scripts/x.cjs"])) f.push("der Nerv des fernen Zugs: feuert mit Zeile, schweigt ohne sie, oder feuert ohne Buch der Welt"); // prettier-ignore
+                const mut = wand(L([...hier, ...buchen("nur-dort"), karte]));
+                if (!(mut.length === 1 && /^worlds\/garage\/garage\.js \(a1000000\): nie getauscht/.test(mut[0]))) f.push(`Mutante „nur-dort“ (der Rufer bucht nie) nahm den Kopf: ${JSON.stringify(mut)} — der Fall 704bc1f5 misst nichts`); // prettier-ignore
+            } finally {
+                fs.rmSync(gast, { recursive: true, force: true });
+            }
         }
         // UMGESETZT, DIESELBE ÄNDERUNG (werk 4, a7a10e3c 7.12.): das Bild lief mit Blob b1 und Patch P; der Kopf, auf die weitergelaufene
         // Linie umgesetzt, trägt b2 mit Patch P → gilt; eine andere Änderung (Patch Q) → rot beim Namen; die Mutante „ohne-patch“ (der
@@ -16324,7 +16393,8 @@ async function wacheBefehl({ last, wer, port, sag }) {
         const ms = Date.now() - t0;
         sag(`BEFEHL für ${wer.autor}: sieh am Halter :${gast.tuer} ohne Kind · ${g.zeile} · Ausgang ${code} · ${ms} ms`);
         const blatt = path.join(g.pfad, "artifacts", "werkbank", `studio-${gast.tuer}.jpg`);
-        return { befehl: { argv, code, ms, aus, err: fehlt ? `studio sieh: ${fehlt}\n` : "", gast: `${g.zeile} in ${gastMs} ms · sieh am Halter ohne Kind ${ms - gastMs} ms` }, ...(fs.existsSync(blatt) ? { datei: blatt } : {}) }; // prettier-ignore
+        const abnahme = (!fehlt && o.zug && o.zug.abnahme) || gastZugAbnahme(g.pfad, gast.tuer); // (platz8) der Rufer bucht sie im Buch seines Baums
+        return { befehl: { argv, code, ms, aus, err: fehlt ? `studio sieh: ${fehlt}\n` : "", gast: `${g.zeile} in ${gastMs} ms · sieh am Halter ohne Kind ${ms - gastMs} ms`, ...(abnahme ? { abnahme } : {}) }, ...(fs.existsSync(blatt) ? { datei: blatt } : {}) }; // prettier-ignore
     }
     const r = await new Promise((ja) => require("child_process").execFile(process.execPath, [datei, ...argv], { cwd: g ? g.pfad : root, windowsHide: true, maxBuffer: 1 << 25, env: { ...process.env, WERKBANK_AUTOR: wer.autor, WERKBANK_PORT: "" } }, (e, aus, err) => ja({ code: e ? (Number.isInteger(e.code) ? e.code : 1) : 0, aus: String(aus || ""), err: String(err || "") }))); // prettier-ignore
     const ms = Date.now() - t0;
@@ -16333,7 +16403,8 @@ async function wacheBefehl({ last, wer, port, sag }) {
     // das Blatt des Studios reist zurück (`rufDatei`): das Bild von `bild`, sonst das Blatt der Tür (`studio-<tür>.jpg`)
     const bildZ = g && /^\s*BILD (\S+\.png)/m.exec(r.aus);
     const blatt = g ? (bildZ ? bildZ[1] : path.join(g.pfad, "artifacts", "werkbank", `studio-${gast.tuer}.jpg`)) : null;
-    return { befehl: { argv, code: r.code, ms, aus: r.aus.slice(-k), err: r.err.slice(-k), ...(g ? { gast: g.zeile } : {}) }, ...(blatt && fs.existsSync(blatt) ? { datei: blatt } : {}) }; // prettier-ignore
+    const abnahme = g ? gastZugAbnahme(g.pfad, gast.tuer) : null; // (platz8) der jüngste Zug des Gast-Baums, gebucht beim Rufer
+    return { befehl: { argv, code: r.code, ms, aus: r.aus.slice(-k), err: r.err.slice(-k), ...(g ? { gast: g.zeile } : {}), ...(abnahme ? { abnahme } : {}) }, ...(blatt && fs.existsSync(blatt) ? { datei: blatt } : {}) }; // prettier-ignore
 }
 // DAS ENDE EINES PLATZES (tuer3, scripts/lib/brief.cjs PLATZ — `lande`, `schritt A`, der Wächter beim toten Agenten): die Heim-Datei des
 // Baums fällt ZUERST (kein zweiter Takt endet ihn noch einmal); liegt die Heim-Tür an einem anderen Gerät, trägt sie A für ihren Gast
@@ -16445,6 +16516,14 @@ function studioGastBaum({ baum, stand }, texte) {
     fs.mkdirSync(path.dirname(mf), { recursive: true });
     fs.writeFileSync(mf, JSON.stringify(Object.keys(texte)));
     return { pfad, zeile: `Gast-Baum ${path.basename(pfad)}${neu ? " (neu)" : ""} am Stand ${stand.slice(0, 10)}: ${geschrieben} Datei${geschrieben === 1 ? "" : "en"} geschrieben, ${zurueck} zurück, ${Object.keys(texte).length} getragen` }; // prettier-ignore
+}
+// (platz8) die Abnahme-Zeile des jüngsten Zugs im Gast-Baum `pfad` an der Tür `tuer` (sein `studio-<tür>.zug.json`, `o.abnahme`) oder null
+function gastZugAbnahme(pfad, tuer) {
+    try {
+        return JSON.parse(fs.readFileSync(path.join(pfad, "artifacts", "werkbank", `studio-${tuer}.zug.json`), "utf8")).abnahme || null;
+    } catch {
+        return null;
+    }
 }
 // der Rufer (`dort`, `uebergabe` an einer fernen Tür): `/befehl` über den Raum → { argv, code, ms, aus, err } oder die Absage beim Namen
 async function dortBefehl(argv, ruf = (weg, last) => werkbankRuf(PORT, weg, last)) {
@@ -19548,20 +19627,22 @@ async function studioHalter() {
         await werte("(() => { const H = window.AnazhHuelle; return !!(H && typeof H.zugEnde === 'function' && H.zugEnde()); })()").catch(() => false); // prettier-ignore
         o.speichernBisBildS = +((Date.now() - gespeichert) / 1000).toFixed(1);
         o.zugMs = Date.now() - t0;
-        letzter = o;
-        fertigNr = o.nr;
-        jsonAb(ZUG, o);
         // die Leiste der Werkstatt: Zug · Urteil (ROT: ein Fehler, eine Last über der Zeile, ein Maß außerhalb des Bands) · Speichern → Blatt
         o.urteil = o.fehler.length || /ROT/.test(lastZeile) || mz.rot ? "ROT" : "GRÜN";
         // DAS STUDIO BUCHT SEINEN ZUG (werk19, gelesen von `landeAbnahme` mit `studio`): je Datei unter stamm/ oder worlds/, die der Baum
-        // gegen die Linie ändert, der Blob, den dieser Zug trug, und die Kennung der Änderung — und ob sein Bild lebte
+        // gegen die Linie ändert, der Blob, den dieser Zug trug, und die Kennung der Änderung — und ob sein Bild lebte. Die Zeile steht
+        // auf dem Zug (`o.abnahme`, platz8): im Gast-Baum bucht der Halter nie selbst, der Rufer bucht sie im Buch SEINES Baums
         try {
             const basis = abnahmeBasis();
             const ds = basis ? gitRuf("diff", "--name-only", basis, "--", "stamm", "worlds").stdout.split("\n").filter((d) => d && fs.existsSync(path.join(root, d))) : []; // prettier-ignore
-            if (ds.length) abnahmeBuchen({ art: "studio", studio: o.studio, tuer: STUDIO_TUER, zug: o.nr, lebt: o.urteil === "GRÜN" && !!o.bild, studioCode: Object.fromEntries(ds.map((d) => [d, werkBlob(fs.readFileSync(path.join(root, d)))])), patch: abnahmePatch(basis, ds) }); // prettier-ignore
+            o.abnahme = studioZugZeile(o, STUDIO_TUER, Object.fromEntries(ds.map((d) => [d, werkBlob(fs.readFileSync(path.join(root, d)))])), ds.length ? abnahmePatch(basis, ds) : {}); // prettier-ignore
+            if (o.abnahme && !studioGastIst()) abnahmeBuchen(o.abnahme);
         } catch (e) {
             o.fehler.push(`das Abnahme-Buch nahm den Zug nicht: ${String(e.message).slice(0, 120)}`);
         }
+        letzter = o;
+        fertigNr = o.nr;
+        jsonAb(ZUG, o);
         if (o.getauscht.length) o.welt = weltNur(o, `WELT nur auf Zuruf — der Zug hielt die Meister-Welt nicht an: \`studio ${o.studio} welt\` trägt ${o.getauscht.slice(0, 3).join(", ")} in ihre Probe`); // prettier-ignore
         await melde({ zug: o.nr, urteil: o.urteil, sek: o.speichernBisBildS, text: zeilen.map((x) => x.text).join(" · ").slice(0, 600) });
         sag(`Zug ${o.nr} (${grund}) in ${o.zugMs} ms, Speichern → Bild ${o.speichernBisBildS} s · ${studioWegZeile(o)}${o.fehler.length ? " · FEHLER " + o.fehler[0] : ""}`); // prettier-ignore
@@ -20093,6 +20174,13 @@ async function studioFern(host, a) {
     const b = o.befehl;
     if (b.aus) process.stdout.write(b.aus);
     if (b.err) process.stderr.write(b.err);
+    // DER ZUG DORT BUCHT HIER (platz8, FUND 7a1561faa9): die Zeile des Zugs im Gast-Baum geht ins EINE Buch dieses Baums, das `lande` liest
+    const gebucht = raumZugBuchen(b.abnahme, host ? WL().GERAETE[host] || host : WL().geraetHier());
+    if (gebucht) console.log(gebucht);
+    // der Nerv (O(1), still bis zum Bruch): trug der Rufer Bücher unter stamm/ oder worlds/ in den Gast-Baum und kam keine Zeile zurück,
+    // bliebe der Zug in keinem Buch — laut, mit dem Täter (ein Wächter älteren Codes dort, `wacheBefehl`)
+    const ungebucht = ["sieh", "reihe"].includes(verb) ? raumZugNerv(b, Object.keys(texte)) : "";
+    if (ungebucht) console.log(ungebucht), (process.exitCode = 1);
     // das Bild: über den Raum schrieb `raumRuf` es an `bild`; am selben Gerät liegt es im Gast-Baum
     if (!host && o.datei && fs.existsSync(o.datei)) (fs.mkdirSync(path.dirname(bild), { recursive: true }), fs.copyFileSync(o.datei, bild));
     const da = fs.existsSync(bild) && fs.statSync(bild).mtimeMs >= t0 - 1000;
