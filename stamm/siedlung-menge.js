@@ -708,6 +708,7 @@ class AnazhRealm_siedlung_menge {
     // (Pose 838 58,2 452 → 857 56,8 449) zog die GPU-Wahl 358 Leiber × 1 700 Dreiecke.
     _bewohnerSatzStufen(S, auge) {
         const Z = S.satz;
+        if (S.eingetreten && (!Z || !Z.fern || !auge)) S.eingetreten.length = 0;
         if (!Z || !Z.fern || !auge) return false;
         const z = this._schirm().hoehe,
             w = this._schirm().wahl;
@@ -722,19 +723,45 @@ class AnazhRealm_siedlung_menge {
         // Ferne blieb binnen der Hysterese. Bis hier ging sie je Takt über die ganze Liste: am Markt Daetert 4496 7.12. 695 Köpfe
         // für ≈ 75 in der Blase, 0,3 ms je Bild
         const A = Z.stufenAuge;
-        const voll = !A || A.liste !== S.liste || A.grenzen !== Z.grenzen || !S.koepfe || (A.x - auge.x) ** 2 + (A.y - auge.y) ** 2 + (A.z - auge.z) ** 2 > AnazhRealm.SICHT.freiNeuM ** 2; // prettier-ignore
+        // DIE STUFE RECHNET NUR, WAS DER SCHIRM ZEIGT ODER WAS SICH ÄNDERTE (menge3 9.12., `AnazhRealm.imSchirmOderGeaendert`): im
+        // Gang über alle (das Auge wanderte) steht nur, wen der Schirm zeigt — der Ungezeigte trägt im Satz nur seinen Wurf, den die
+        // Stufe nicht wählt; er rechnet, wenn die Liste oder die Grenzen wechseln (das Ereignis) oder wenn er in den Schirm tritt
+        // (`S.eingetreten`, `_bewohnerSichtTakt`: im Takt des Eintritts, vor dem Satz). Bis hier rechnete der Gang jeden im Kreis.
+        const M = AnazhRealm;
+        const E = Z.stufenEreignis || (Z.stufenEreignis = { t: 0 });
+        const ereignis = !A || A.liste !== S.liste || A.grenzen !== Z.grenzen;
+        if (ereignis) E.t++;
+        const voll = ereignis || !S.koepfe || (A.x - auge.x) ** 2 + (A.y - auge.y) ** 2 + (A.z - auge.z) ** 2 > AnazhRealm.SICHT.freiNeuM ** 2; // prettier-ignore
         if (voll) Z.stufenAuge = { x: auge.x, y: auge.y, z: auge.z, liste: S.liste, grenzen: Z.grenzen };
         let anders = false;
-        for (const b of voll ? S.liste : S.koepfe) {
+        let [gerechnet, gezeigt] = [0, 0];
+        const stufe = (b, imGang) => {
             const g = b.leib;
-            if (!g || !b.kreis) continue;
+            if (!g || !b.kreis) return;
+            const st = b.stufeStand || (b.stufeStand = { gerechnetT: -Infinity });
+            if (imGang) {
+                if (b.gesehen !== false) gezeigt++;
+                if (!M.imSchirmOderGeaendert(st, b.gesehen, E)) return;
+                gerechnet++;
+            }
+            st.gerechnetT = E.t;
             const d = Math.hypot(g.position.x - auge.x, g.position.y - auge.y, g.position.z - auge.z);
             const fern = AnazhRealm._stufeNachGrenzen(d, b.satzFern ? 1 : 0, Z.grenzen, b.raumSkala || 1) === 1;
             if (fern !== !!b.satzFern) {
                 b.satzFern = fern;
                 anders = true;
             }
-        }
+        };
+        // (die Köpfe des Takts rührten sich: ihre Änderung trägt sie; wer in den Schirm trat, ist das Ereignis seines Eintritts)
+        if (voll) for (const b of S.liste) stufe(b, true);
+        else for (const b of S.koepfe) stufe(b, false);
+        for (const b of S.eingetreten || []) stufe(b, false);
+        if (S.eingetreten) S.eingetreten.length = 0;
+        // DER NERV DER RECHNUNG (die Ratsche, `AnazhRealm.rechnungNerv`): ein Gang ohne Ereignis, der mehr Ungezeigte rechnet als
+        // das Band (Epic MaxTickedOffsreen 4), rechnet neben dem Schirm — ein Bruch im selben Bild, Täter dieses Buch
+        const grund = voll && M.rechnungNerv(gerechnet, gezeigt, ereignis);
+        S.rechnung = { gerechnet, gezeigt, voll, ereignis };
+        if (grund) this._bruchMelden(`MENGE RECHNET NEBEN DEM SCHIRM: die Stufe des Satzes von „${S.plan.name || S.key}“ — ${grund} · Täter: stamm/siedlung-menge.js (_bewohnerSatzStufen)`); // prettier-ignore
         return anders;
     }
 
@@ -939,7 +966,7 @@ class AnazhRealm_siedlung_menge {
                 if (alt) offen.push(b);
                 if (V) ja = V.frei;
             }
-            if (ja !== b.gesehen) [b.gesehen, anders] = [ja, true];
+            if (ja !== b.gesehen) anders = this._sichtTritt(S, b, ja);
         }
         [S.sichtOffen, S.sichtRest] = [false, null];
         if (!offen.length) return anders;
@@ -958,11 +985,24 @@ class AnazhRealm_siedlung_menge {
             const V = b.sichtFrei || (b.sichtFrei = { auge: new THREE.Vector3() });
             [V.x, V.z, V.frei, V.gen] = [x, z, frei, K.gen];
             V.auge.copy(K.auge);
-            if (frei !== b.gesehen) [b.gesehen, anders] = [frei, true];
+            if (frei !== b.gesehen) anders = this._sichtTritt(S, b, frei);
         }
         S.sichtOffen = i < offen.length; // (die Frist riss: der nächste Takt trägt den Rest weiter)
         if (S.sichtOffen) S.sichtRest = offen.slice(i);
         return anders;
+    }
+    // DAS URTEIL DES SCHIRMS WECHSELT (`_bewohnerSichtTakt`): wer aus dem Ungezeigten in den Schirm tritt, ist ein Ereignis — die
+    // Stufe des Satzes rechnet ihn in diesem Takt (`S.eingetreten`, `_bewohnerSatzStufen`). → true (eine Wahl wechselte)
+    // Ein Gerufener des Zugs, den der Takt außer dem Schirm nicht fragte (`zugSprung`, `_zugTakt`), steht im Takt seines Eintritts an
+    // seinem Platz der Stunde (`_zugStellen`) — bevor der Satz ihn zum ersten Mal zeigt.
+    _sichtTritt(S, b, ja) {
+        if (b.gesehen === false && ja !== false) {
+            (S.eingetreten || (S.eingetreten = [])).push(b);
+            const Z = S.zug;
+            if (b.zugSprung && !b.ankunft && Z && Z.ereignis && Z.ereignis.marsch) this._zugStellen(S, Z, b);
+        }
+        b.gesehen = ja;
+        return true;
     }
     // DER NERV DER ZELLE (leib1; Schöpfer 8.12. 20:15: „einen passiven nerv integrieren, damit wir nicht rückschritte haben, wie eine
     // ratsche, aber passiv, nichts kostend“): wo der Wirt die Lage eines Leibs SETZT — der Satz (`lage` in `_bewohnerSatzSchreiben`:
@@ -1069,3 +1109,45 @@ _stammZonen(AnazhRealm, [AnazhRealm_siedlung_menge]);
 // `proben` die Anteile der Körperhöhe, an denen der Strahl fragt (Mitte, Kopf), `freiNeuM` so weit wandern Auge oder Leib, bis
 // die Verdeckung neu fragt, `freiMs` die Frist der Verdeckung je Takt und Siedlung
 AnazhRealm.SICHT = Object.freeze({ drehRad: 0.12, proben: Object.freeze([0.5, 0.92]), freiNeuM: 0.5, freiMs: 0.6 });
+// DIE RECHNUNG FOLGT SCHIRM UND ÄNDERUNG (menge3 9.12., D9 Ankunft/Bild; DENKWEISE Satz 8, Gebot 7): ein Agent der Menge (ein Leib
+// des Satzes, ein Gerufener des Zugs) steht im Takt nur, wenn der Schirm ihn zeigt (`schirm` nicht false — ungeurteilt gilt er
+// gezeigt) oder wenn sich seit seiner letzten Rechnung etwas änderte: an ihm (`agent.t`, seine Geschichte) oder an der Welt
+// (`ereignis.t`: Liste, Grenzen, Aufbruch, Sprung der Uhr). Sonst ist er f(Saat, Ort, t), gerechnet erst beim Eintritt in den
+// Schirm. `agent.gerechnetT` die Stelle seiner letzten Rechnung auf derselben Uhr. Rein; die Statik des Stamms, weil der Tausch
+// eines Kerns die Leute neu baut (Vorversuch: menge-core getauscht → Bildzeit 8,4 → 66,9 ms, Selbst-Rückzug).
+// Band: Epic, Animation Budget Allocator (UE5, 2022): a.Budget.BudgetMs 1,0 ms, a.Budget.MaxTickedOffsreen 4 je Bild.
+AnazhRealm.RECHNUNG = Object.freeze({ ungesehenMax: 4 });
+AnazhRealm.imSchirmOderGeaendert = function (agent, schirm, ereignis) {
+    if (schirm !== false) return true;
+    const zahl = (x) => (Number.isFinite(x) ? x : -Infinity);
+    const war = zahl(agent && agent.gerechnetT);
+    return !(war >= Math.max(zahl(agent && agent.t), zahl(ereignis && ereignis.t)));
+};
+// DER NERV DER RECHNUNG (die Ratsche): je Gang ohne Ereignis die gerechneten Agenten gegen die gezeigten — wer mehr als
+// `ungesehenMax` Ungezeigte rechnet, rechnet neben dem Schirm (null: hält)
+AnazhRealm.rechnungNerv = function (gerechnet, gezeigt, mitEreignis, R = AnazhRealm.RECHNUNG) {
+    if (mitEreignis || !(gerechnet - gezeigt > R.ungesehenMax)) return null;
+    return `${gerechnet} gerechnet, ${gezeigt} im Schirm — ${gerechnet - gezeigt} Ungezeigte über ${R.ungesehenMax} (Epic MaxTickedOffsreen)`;
+};
+// der Beweis (rein): `F`/`N` eine fremde Fassung (der Mutant: der alte volle Gang `() => true`, ein tauber Nerv `() => null`) —
+// leer = sie hält
+AnazhRealm.rechnungSelbsttest = function (F = AnazhRealm.imSchirmOderGeaendert, N = AnazhRealm.rechnungNerv) {
+    const bruch = [];
+    const fall = (ja, text) => ja || bruch.push(text);
+    fall(F({ gerechnetT: 5 }, true, { t: 0 }), "imSchirmOderGeaendert: der Gezeigte rechnet nicht");
+    fall(F({ gerechnetT: 5 }, undefined, { t: 0 }), "imSchirmOderGeaendert: der Ungeurteilte rechnet nicht");
+    fall(!F({ gerechnetT: 5, t: 3 }, false, { t: 4 }), "imSchirmOderGeaendert: der Ungezeigte ohne Änderung rechnet");
+    fall(
+        F({ gerechnetT: 5, t: 6 }, false, { t: 0 }),
+        "imSchirmOderGeaendert: der Ungezeigte mit eigener Änderung rechnet nicht"
+    );
+    fall(
+        F({ gerechnetT: 5 }, false, { t: 7 }),
+        "imSchirmOderGeaendert: das Ereignis der Welt rechnet den Ungezeigten nicht"
+    );
+    fall(F({}, false, { t: 0 }), "imSchirmOderGeaendert: der nie Gerechnete rechnet nicht");
+    fall(N(10, 6, false) === null, "rechnungNerv: 4 Ungezeigte feuern");
+    fall(N(11, 6, false) !== null, "rechnungNerv: 5 Ungezeigte schweigen");
+    fall(N(40, 6, true) === null, "rechnungNerv: der Gang des Ereignisses feuert");
+    return bruch;
+};

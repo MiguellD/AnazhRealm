@@ -5177,7 +5177,10 @@ class AnazhRealm_siedlung_bewohner {
         const KC = window.__koerperCore;
         if (!KC || typeof KC.spielProgramm !== "function") return AnazhRealm._kernPflichtBruch("koerper:spielProgramm");
         const tag = Math.floor(this._weltTag());
+        const lap = (n) => this._leuteLap(n); // (die Teile des Abends beim Namen der Buch-Uhr: der Stocker und der Kennwert der Leute nennen sie, menge3)
+        lap("_festTakt");
         this._tagesWocheTakt(S); // DIE WOCHE (koerper TAGES_GESETZ.woche): der Tag der Welt in jedem Plan, vor dem Programm des Abends
+        lap("_tagesWocheTakt");
         // DER TAG DER FLUR (`_flurTag`): je Tag des Ackerjahrs (phyto `ackerTage`, die EINE Uhr des Jahrs `seasonPhase`)
         const PC = globalThis.__phytoCore;
         const jt = this._gelaende().ort.klimaHeute.jahrTage;
@@ -5186,13 +5189,20 @@ class AnazhRealm_siedlung_bewohner {
             [S.flurTage, S.flurListe] = [ft, S.liste];
             this._flurTag(S, ft, jt);
         }
+        lap("_flurTag");
         this._flurSchnittMessen(S, stunde);
+        lap("_flurSchnittMessen");
         this._mahlFeldMessen(S);
+        lap("_mahlFeldMessen");
         this._dichteSprosse(S);
+        lap("_dichteSprosse");
         this._bevoelkerungStichprobe(S, stunde); // (die Menge am Ort ihres Plans, je Stunde der Welt)
+        lap("_bevoelkerungStichprobe");
         const sek = this._bewohnerStundeSek();
         this._spielEloTakt(S, tag, sek); // (das Buch bis gestern vor dem Programm von heute: es paart dessen Tische)
+        lap("_spielEloTakt");
         if (S.spielTag !== tag || S.spielSek !== sek || S.spielListe !== S.liste || S.feldWartet) [S.spielTag, S.spielSek, S.spielListe, S.spiel] = [tag, sek, S.liste, this._spielProgramm(S, tag, sek)]; // prettier-ignore
+        lap("_spielProgramm");
         const g = S.spiel && KC.spielGeschehen(S.spiel.programm, stunde, sek);
         S.spielJetzt = g ? Object.assign(S.spiel.welt(g.x, g.z), { jubel: g.jubel === true }) : null;
         this._spielBallBild(S, g);

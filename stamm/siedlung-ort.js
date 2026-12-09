@@ -5032,13 +5032,19 @@ class AnazhRealm_siedlung_ort {
     _tickAutoSettlement(playerPos) {
         const st = this.state;
         if (!playerPos || !this._dorfTaktLebt()) return;
+        const lap = (n) => this._perfSenseLap(n); // (die Teile des Orts-Takts beim Namen der Buch-Uhr: der Stocker nennt sie, menge3)
         this._ortFernTakt(); // der Stellvertreter jedes Orts: legen, was der Faden lieferte, weichen, wo das Haus steht (ort-oben)
+        lap("_ortFernTakt");
         this._trassenBauen(); // die gelegten Trassen liegen als Weg im Boden
+        lap("_trassenBauen");
         this._stadtFerneTakt(playerPos); // die Kacheln der Stadt, die nicht stehen, tragen ihre Massen
+        lap("_stadtFerneTakt");
         this._ortFahrbahnTakt(); // der wache Ort räumt seine Fahrbahn, über die ein Edit ging, und legt seinen Verkehr neu
+        lap("_ortFahrbahnTakt");
         // DER ORT LIEGT VOR SEINEM WALD (w28-ort-vor-wald): der Vorlauf (`_dorfVorlauf`: die Vorräte, ihr Wasser, ihr Grund und der
         // nächste fällige Ort) geht in JEDEM Takt vor dem Akt — ein Zug, ein Export unterwegs, die Wiederkehr hielten ihn an
         const reihe = this._dorfVorlauf(playerPos);
+        lap("_dorfVorlauf");
         // (a) DIE MATERIALISIERUNG IN RATEN zuerst: ein angekommener Export baut seine
         // Häuser über Takte verteilt — erst fertig wachsen, dann die nächste Zelle.
         // EXISTENZ VOR FRAMERATE (Lehre 13, Leben-Prüfung N-D9): der Takt ist ein Bauer der EINEN Frist (`TAKT_BAUER.dorf`),

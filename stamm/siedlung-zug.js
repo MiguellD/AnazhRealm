@@ -52,6 +52,13 @@ class AnazhRealm_siedlung_zug {
         const sprung = Math.min(dU, 24 - dU) >= AnazhRealm.BEWOHNER.sprungH || (Z.wu ?? wu) !== wu;
         if (sprung) for (const b of Z.zug) b.zugSprung = true;
         [Z.uhr, Z.wu] = [stunde, wu];
+        // DER GERUFENE AUSSER DEM SCHIRM IST f(Tag, Uhr) (menge3 9.12., `AnazhRealm.imSchirmOderGeaendert`): wen der Schirm nicht zeigt
+        // und an dem sich seit seiner letzten Rechnung nichts änderte (das Ereignis des Zugs: der Aufbruch, der Sprung der Uhr), den
+        // fragt der Takt nicht — er steht an seinem Platz der Stunde, sobald er in den Schirm tritt (`_sichtTritt` → `_zugStellen`, im
+        // Takt des Eintritts vor dem Satz). Bis hier fragte der Takt jeden Gerufenen je Takt, ob gesehen oder nicht.
+        const M = AnazhRealm;
+        const E = Z.ereignis || (Z.ereignis = { t: 0, marsch: false });
+        if (sprung || E.marsch !== marsch) [E.t, E.marsch] = [E.t + 1, marsch];
         for (const b of Z.zug) {
             if (!marsch || sprung) continue;
             if (b.ankunft) {
@@ -60,14 +67,14 @@ class AnazhRealm_siedlung_zug {
             }
             const g = b.leib;
             if (!g || b.amSteuer) continue;
-            if (b.zugSprung) {
-                const P = this._zugPlatz(Z, b.zug, Z.sKopf);
-                [b.drinnen, b.hinaus, g.userData._drinnen, b.zugSprung] = [false, false, false, false];
-                this._bewohnerStellen(b, g, P.x, P.z);
-                g.rotation.y = P.blick;
-                this._bewohnerRasterLage(S, b);
-                this._zugTritt(S, Z, b);
-            } else if (b.zugIn) {
+            const st = b.zugStand || (b.zugStand = { gerechnetT: -Infinity });
+            if (!M.imSchirmOderGeaendert(st, b.gesehen, E)) {
+                b.zugSprung = true;
+                continue;
+            }
+            st.gerechnetT = E.t;
+            if (b.zugSprung) this._zugStellen(S, Z, b);
+            else if (b.zugIn) {
                 if (b.weg !== b.zugWeg && !(Z.halt && b.da)) this._zugTritt(S, Z, b);
             } else if (!Z.aufbruchVorbei && !b.drinnen) {
                 const nah = Math.hypot(g.position.x - b.zug.sammel.x, g.position.z - b.zug.sammel.z) <= G.joinM;
@@ -75,6 +82,20 @@ class AnazhRealm_siedlung_zug {
             }
         }
         if (marsch) Z.aufbruchVorbei = true;
+    }
+
+    // ER STEHT AN SEINEM PLATZ DER STUNDE (f(Tag, Uhr): die Spitze `sKopf` des Gesetzes, seine Reihe und Spur) und tritt in den Zug —
+    // nach dem Sprung der Uhr und beim Eintritt in den Schirm (`_sichtTritt`, stamm/siedlung-menge.js); wer drinnen war, tritt aus
+    _zugStellen(S, Z, b) {
+        const g = b.leib;
+        if (!g || !Z.gilt || b.amSteuer || !b.zug || b.zug.post) return;
+        const P = this._zugPlatz(Z, b.zug, Z.sKopf);
+        [b.drinnen, b.hinaus, g.userData._drinnen, b.zugSprung] = [false, false, false, false];
+        this._bewohnerStellen(b, g, P.x, P.z);
+        g.rotation.y = P.blick;
+        this._bewohnerRasterLage(S, b);
+        this._zugTritt(S, Z, b);
+        if (b.zugStand && Z.ereignis) b.zugStand.gerechnetT = Z.ereignis.t;
     }
 
     // ER TRITT IN DEN ZUG: sein Ziel ist sein Platz, wenn die Spitze am Ziel steht (`ende`), sein Weg der eine Punkt dorthin — den
