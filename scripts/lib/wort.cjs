@@ -32,7 +32,32 @@ function wortSieben(w) {
     if (!id || !text || !Number.isFinite(um)) return null;
     const an = (Array.isArray(w.an) ? w.an : [w.an]).map((x) => T(x, 100)).filter(Boolean).slice(0, 8);
     const datei = T(w.datei, 160);
-    return { id, von: T(w.von, 40) || "?", geraet: T(w.geraet, 40) || "?", an: an.length ? an : ["alle"], text, um, ...(w.gesetz === true ? { gesetz: true } : {}), ...(w.stoss === true ? { stoss: true } : {}), ...(datei ? { datei } : {}) }; // prettier-ignore
+    const fall = typeof w.fall === "string" && FALL.form.test(w.fall) ? w.fall : null;
+    return { id, von: T(w.von, 40) || "?", geraet: T(w.geraet, 40) || "?", an: an.length ? an : ["alle"], text, um, ...(w.gesetz === true ? { gesetz: true } : {}), ...(w.stoss === true ? { stoss: true } : {}), ...(datei ? { datei } : {}), ...(fall ? { fall } : {}) }; // prettier-ignore
+}
+// ═══ DER BRUCH IST EIN EREIGNIS MIT TÄTER, ZEIT UND KLASSE (bruch1 9.12.; Schlange A11: „Gemeldet wird einmal je Fall, nie alle paar Minuten
+// neu“ — die Nacht 9.12. 01:33–01:54 sprach die Wache „VERWAIST WELT :4496 — 15 fremde Blobs“ fünfmal neu: der Fall stand nur als „(Fall …)“
+// am ENDE des Texts, das Sieb kürzt auf WORT.textMax = 900 Zeichen, die 15 Blobs schoben ihn hinaus — das Protokoll sah keinen Fall, und
+// jede Ablösung des Wächters begann mit leerem Gedächtnis) ═══ Der Fall ist ein FELD des Worts (`fall`), nie ein Anhang des Texts: die
+// Klasse, die Tür, die Täter und die Blobs (sortiert, je einmal) und — wo ein Fall endet und wiederkehrt — sein Beginn in Minuten. Das
+// Protokoll des Geräts ist das EINE Gedächtnis aller Wächter (`fallOffen`): derselbe Fall an denselben Empfänger spricht erst nach
+// FALL.wiederMs wieder. Band: Prometheus Alertmanager (Konfiguration 2024: ein Alarm je Fingerabdruck der Labels, group_wait 30 s,
+// repeat_interval 4 h); PagerDuty Events API v2 (dedup_key: ein Vorfall je Schlüssel, weitere Ereignisse hängen an ihm)
+const FALL = Object.freeze({ wiederMs: 4 * 3600e3, form: /^[a-z]+·[\w-]+·[0-9a-f]{10}$/ });
+// (rein) der Fall → seine Kennung `<klasse>·<tür>·<10 hex>`; Täter und Blobs ungeordnet und doppelt gleich, ein Blob zählt mit 8 Zeichen
+function fallSchluessel({ klasse, tuer, taeter = [], blobs = [], seit = null }) {
+    const k = String(klasse || "").toLowerCase().replace(/[^a-z]/g, "") || "bruch";
+    const t = [...new Set((taeter || []).filter(Boolean).map(String))].sort();
+    const b = [...new Set((blobs || []).filter(Boolean).map((x) => String(x).slice(0, 8)))].sort();
+    const m = seit != null && Number.isFinite(Number(seit)) ? Math.floor(Number(seit) / 60e3) : "";
+    return `${k}·${String(tuer || "").replace(/[^\w-]/g, "") || "x"}·${crypto.createHash("sha1").update(`${t.join(",")}\0${b.join(",")}\0${m}`).digest("hex").slice(0, 10)}`; // prettier-ignore
+}
+// (rein) die Empfänger von `x` ({ fall, an }), die das Protokoll `F` für diesen Fall binnen FALL.wiederMs noch nicht nennt — ohne Fall alle
+function fallOffen(F, x, jetzt = Date.now(), wiederMs = FALL.wiederMs) {
+    if (!x || !x.fall) return (x && x.an) || [];
+    const schon = new Set();
+    for (const w of F.worte.values()) if (w.fall === x.fall && jetzt - w.um < wiederMs) for (const a of w.an) schon.add(a);
+    return x.an.filter((a) => !schon.has(a));
 }
 const wer = (autor, geraet) => `${T(autor, 40) || "?"}@${T(geraet, 40) || "?"}`;
 
@@ -82,9 +107,9 @@ function briefeProjizieren(bs, ort = BRIEFE_ORT) {
 
 // EIN NEUES WORT (rein bis auf die Kennung): die Kennung trägt Gerät, Sender, Zeit und Text
 // `stoss`: das Wort weckt den wartenden Lese-Ruf (`werkbank.cjs wort --warte`) — nur seltene, wahre Anlässe (die rote Kachel)
-function wortNeu({ von, geraet, an, text, gesetz, datei, stoss }, jetzt) {
+function wortNeu({ von, geraet, an, text, gesetz, datei, stoss, fall }, jetzt) {
     const id = crypto.createHash("sha1").update(`${geraet}\0${von}\0${jetzt}\0${text}`).digest("hex").slice(0, 10);
-    return wortSieben({ id, von, geraet, an, text, um: jetzt, gesetz: gesetz === true, stoss: stoss === true, datei });
+    return wortSieben({ id, von, geraet, an, text, um: jetzt, gesetz: gesetz === true, stoss: stoss === true, datei, fall });
 }
 
 // DIE FALTUNG (rein): Ereignis-Zeilen → { worte: Map id → Wort, gelesen: Map id → Map wer → um, los: Set }. Abgelaufen fällt ein
@@ -1267,4 +1292,4 @@ function briefReiseSelbsttest(mutante = null) {
     return f;
 }
 
-module.exports = { RAUM_RUF, wegReist, rufReist, blobKennung, hunksAus, hunksAnwenden, tauschAenderung, tauschZusammen, GERAETE, geraetAufloesen, wacheVon, rufPacken, rufSammeln, rufDatei, bildVon, bildVonSelbsttest, raumRuf, rufAntwort, rufBedienen, raumRufSelbsttest, halterVon, halterZeile, halterGesetz, hunksDerBasis, bereichAbbilden, hunksStossen, HALTER, halterSelbsttest, halterGitSelbsttest, HALTER_MUTANTEN, GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, wortTaub, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortErbe, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer, BRIEF_REISE, BRIEFE_ORT, briefSieben, briefeLegen, briefeProjizieren }; // prettier-ignore
+module.exports = { RAUM_RUF, wegReist, rufReist, blobKennung, hunksAus, hunksAnwenden, tauschAenderung, tauschZusammen, GERAETE, geraetAufloesen, wacheVon, rufPacken, rufSammeln, rufDatei, bildVon, bildVonSelbsttest, raumRuf, rufAntwort, rufBedienen, raumRufSelbsttest, halterVon, halterZeile, halterGesetz, hunksDerBasis, bereichAbbilden, hunksStossen, HALTER, halterSelbsttest, halterGitSelbsttest, HALTER_MUTANTEN, GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, wortTaub, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortErbe, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer, FALL, fallSchluessel, fallOffen, BRIEF_REISE, BRIEFE_ORT, briefSieben, briefeLegen, briefeProjizieren }; // prettier-ignore
