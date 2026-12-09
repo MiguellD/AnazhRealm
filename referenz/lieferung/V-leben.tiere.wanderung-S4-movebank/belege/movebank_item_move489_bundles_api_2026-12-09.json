@@ -1,0 +1,479 @@
+{
+  "_embedded" : {
+    "bundles" : [ {
+      "uuid" : "ad48dd55-dd8a-4fc4-ab9b-fd8f41fd39c9",
+      "name" : "ORIGINAL",
+      "handle" : null,
+      "metadata" : {
+        "dc.title" : [ {
+          "value" : "ORIGINAL",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ]
+      },
+      "type" : "bundle",
+      "_links" : {
+        "item" : {
+          "href" : "https://datarepository.movebank.org/server/api/core/bundles/ad48dd55-dd8a-4fc4-ab9b-fd8f41fd39c9/item"
+        },
+        "bitstreams" : {
+          "href" : "https://datarepository.movebank.org/server/api/core/bundles/ad48dd55-dd8a-4fc4-ab9b-fd8f41fd39c9/bitstreams"
+        },
+        "primaryBitstream" : {
+          "href" : "https://datarepository.movebank.org/server/api/core/bundles/ad48dd55-dd8a-4fc4-ab9b-fd8f41fd39c9/primaryBitstream"
+        },
+        "self" : {
+          "href" : "https://datarepository.movebank.org/server/api/core/bundles/ad48dd55-dd8a-4fc4-ab9b-fd8f41fd39c9"
+        }
+      },
+      "_embedded" : {
+        "bitstreams" : {
+          "_embedded" : {
+            "bitstreams" : [ {
+              "id" : "774c3d60-731d-423e-bb9a-19974986350e",
+              "uuid" : "774c3d60-731d-423e-bb9a-19974986350e",
+              "name" : "Ya Ha Tinda elk project, Banff National Park (data from Hebblewhite et al. 2008)-reference-data.csv",
+              "handle" : null,
+              "metadata" : {
+                "dc.description" : [ {
+                  "value" : "dataset-file",
+                  "language" : null,
+                  "authority" : null,
+                  "confidence" : -1,
+                  "place" : 0
+                } ],
+                "dc.source" : [ {
+                  "value" : "Ya Ha Tinda elk project, Banff National Park (data from Hebblewhite et al. 2008)-reference-data.csv",
+                  "language" : null,
+                  "authority" : null,
+                  "confidence" : -1,
+                  "place" : 0
+                } ],
+                "dc.title" : [ {
+                  "value" : "Ya Ha Tinda elk project, Banff National Park (data from Hebblewhite et al. 2008)-reference-data.csv",
+                  "language" : null,
+                  "authority" : null,
+                  "confidence" : -1,
+                  "place" : 0
+                } ]
+              },
+              "bundleName" : "ORIGINAL",
+              "sizeBytes" : 9248,
+              "checkSum" : {
+                "checkSumAlgorithm" : "MD5",
+                "value" : "1e4f15eeedd3585b722caaa3a30e253a"
+              },
+              "sequenceId" : 1,
+              "type" : "bitstream",
+              "_links" : {
+                "content" : {
+                  "href" : "https://datarepository.movebank.org/server/api/core/bitstreams/774c3d60-731d-423e-bb9a-19974986350e/content"
+                },
+                "bundle" : {
+                  "href" : "https://datarepository.movebank.org/server/api/core/bitstreams/774c3d60-731d-423e-bb9a-19974986350e/bundle"
+                },
+                "format" : {
+                  "href" : "https://datarepository.movebank.org/server/api/core/bitstreams/774c3d60-731d-423e-bb9a-19974986350e/format"
+                },
+                "thumbnail" : {
+                  "href" : "https://datarepository.movebank.org/server/api/core/bitstreams/774c3d60-731d-423e-bb9a-19974986350e/thumbnail"
+                },
+                "self" : {
+                  "href" : "https://datarepository.movebank.org/server/api/core/bitstreams/774c3d60-731d-423e-bb9a-19974986350e"
+                }
+              }
+            }, {
+              "id" : "dd32f74e-1e84-46ce-bba9-b8404e8eae3e",
+              "uuid" : "dd32f74e-1e84-46ce-bba9-b8404e8eae3e",
+              "name" : "README.txt",
+              "handle" : null,
+              "metadata" : {
+                "dc.description" : [ {
+                  "value" : "dc_readme",
+                  "language" : null,
+                  "authority" : null,
+                  "confidence" : -1,
+                  "place" : 0
+                } ],
+                "dc.source" : [ {
+                  "value" : "readme_Hebblewhite.txt",
+                  "language" : null,
+                  "authority" : null,
+                  "confidence" : -1,
+                  "place" : 0
+                } ],
+                "dc.title" : [ {
+                  "value" : "README.txt",
+                  "language" : null,
+                  "authority" : null,
+                  "confidence" : -1,
+                  "place" : 0
+                } ]
+              },
+              "bundleName" : "ORIGINAL",
+              "sizeBytes" : 11903,
+              "checkSum" : {
+                "checkSumAlgorithm" : "MD5",
+                "value" : "b76cc2a922d8b783fdb04a56d385363e"
+              },
+              "sequenceId" : 2,
+              "type" : "bitstream",
+              "_links" : {
+                "content" : {
+                  "href" : "https://datarepository.movebank.org/server/api/core/bitstreams/dd32f74e-1e84-46ce-bba9-b8404e8eae3e/content"
+                },
+                "bundle" : {
+                  "href" : "https://datarepository.movebank.org/server/api/core/bitstreams/dd32f74e-1e84-46ce-bba9-b8404e8eae3e/bundle"
+                },
+                "format" : {
+                  "href" : "https://datarepository.movebank.org/server/api/core/bitstreams/dd32f74e-1e84-46ce-bba9-b8404e8eae3e/format"
+                },
+                "thumbnail" : {
+                  "href" : "https://datarepository.movebank.org/server/api/core/bitstreams/dd32f74e-1e84-46ce-bba9-b8404e8eae3e/thumbnail"
+                },
+                "self" : {
+                  "href" : "https://datarepository.movebank.org/server/api/core/bitstreams/dd32f74e-1e84-46ce-bba9-b8404e8eae3e"
+                }
+              }
+            }, {
+              "id" : "1d6888c5-730b-4875-adf3-5d187d8663b3",
+              "uuid" : "1d6888c5-730b-4875-adf3-5d187d8663b3",
+              "name" : "Ya Ha Tinda elk project, Banff National Park (data from Hebblewhite et al. 2008)-radio-transmitter.csv",
+              "handle" : null,
+              "metadata" : {
+                "dc.description" : [ {
+                  "value" : "dataset-file",
+                  "language" : null,
+                  "authority" : null,
+                  "confidence" : -1,
+                  "place" : 0
+                } ],
+                "dc.source" : [ {
+                  "value" : "Ya Ha Tinda elk project, Banff National Park (data from Hebblewhite et al. 2008)-radio-transmitter.csv",
+                  "language" : null,
+                  "authority" : null,
+                  "confidence" : -1,
+                  "place" : 0
+                } ],
+                "dc.title" : [ {
+                  "value" : "Ya Ha Tinda elk project, Banff National Park (data from Hebblewhite et al. 2008)-radio-transmitter.csv",
+                  "language" : null,
+                  "authority" : null,
+                  "confidence" : -1,
+                  "place" : 0
+                } ]
+              },
+              "bundleName" : "ORIGINAL",
+              "sizeBytes" : 1519053,
+              "checkSum" : {
+                "checkSumAlgorithm" : "MD5",
+                "value" : "39924d88f543e869390c2e4540dfaf55"
+              },
+              "sequenceId" : 1,
+              "type" : "bitstream",
+              "_links" : {
+                "content" : {
+                  "href" : "https://datarepository.movebank.org/server/api/core/bitstreams/1d6888c5-730b-4875-adf3-5d187d8663b3/content"
+                },
+                "bundle" : {
+                  "href" : "https://datarepository.movebank.org/server/api/core/bitstreams/1d6888c5-730b-4875-adf3-5d187d8663b3/bundle"
+                },
+                "format" : {
+                  "href" : "https://datarepository.movebank.org/server/api/core/bitstreams/1d6888c5-730b-4875-adf3-5d187d8663b3/format"
+                },
+                "thumbnail" : {
+                  "href" : "https://datarepository.movebank.org/server/api/core/bitstreams/1d6888c5-730b-4875-adf3-5d187d8663b3/thumbnail"
+                },
+                "self" : {
+                  "href" : "https://datarepository.movebank.org/server/api/core/bitstreams/1d6888c5-730b-4875-adf3-5d187d8663b3"
+                }
+              }
+            }, {
+              "id" : "52fb885d-9c52-4036-92f8-9b4638a3cb97",
+              "uuid" : "52fb885d-9c52-4036-92f8-9b4638a3cb97",
+              "name" : "Ya Ha Tinda elk project, Banff National Park (data from Hebblewhite et al. 2008)-gps.csv",
+              "handle" : null,
+              "metadata" : {
+                "dc.description" : [ {
+                  "value" : "dataset-file",
+                  "language" : null,
+                  "authority" : null,
+                  "confidence" : -1,
+                  "place" : 0
+                } ],
+                "dc.source" : [ {
+                  "value" : "Ya Ha Tinda elk project, Banff National Park (data from Hebblewhite et al. 2008)-gps.csv",
+                  "language" : null,
+                  "authority" : null,
+                  "confidence" : -1,
+                  "place" : 0
+                } ],
+                "dc.title" : [ {
+                  "value" : "Ya Ha Tinda elk project, Banff National Park (data from Hebblewhite et al. 2008)-gps.csv",
+                  "language" : null,
+                  "authority" : null,
+                  "confidence" : -1,
+                  "place" : 0
+                } ]
+              },
+              "bundleName" : "ORIGINAL",
+              "sizeBytes" : 31862377,
+              "checkSum" : {
+                "checkSumAlgorithm" : "MD5",
+                "value" : "a7d30561fa01098be9eb2b291b3e3bb6"
+              },
+              "sequenceId" : 1,
+              "type" : "bitstream",
+              "_links" : {
+                "content" : {
+                  "href" : "https://datarepository.movebank.org/server/api/core/bitstreams/52fb885d-9c52-4036-92f8-9b4638a3cb97/content"
+                },
+                "bundle" : {
+                  "href" : "https://datarepository.movebank.org/server/api/core/bitstreams/52fb885d-9c52-4036-92f8-9b4638a3cb97/bundle"
+                },
+                "format" : {
+                  "href" : "https://datarepository.movebank.org/server/api/core/bitstreams/52fb885d-9c52-4036-92f8-9b4638a3cb97/format"
+                },
+                "thumbnail" : {
+                  "href" : "https://datarepository.movebank.org/server/api/core/bitstreams/52fb885d-9c52-4036-92f8-9b4638a3cb97/thumbnail"
+                },
+                "self" : {
+                  "href" : "https://datarepository.movebank.org/server/api/core/bitstreams/52fb885d-9c52-4036-92f8-9b4638a3cb97"
+                }
+              }
+            } ]
+          },
+          "page" : {
+            "number" : 0,
+            "size" : 20,
+            "totalPages" : 1,
+            "totalElements" : 4
+          },
+          "_links" : {
+            "self" : {
+              "href" : "https://datarepository.movebank.org/server/api/core/bundles/ad48dd55-dd8a-4fc4-ab9b-fd8f41fd39c9/bitstreams"
+            }
+          }
+        }
+      }
+    }, {
+      "uuid" : "351360bf-9d81-4a02-8320-3270f7b9c843",
+      "name" : "TEXT",
+      "handle" : null,
+      "metadata" : {
+        "dc.title" : [ {
+          "value" : "TEXT",
+          "language" : null,
+          "authority" : null,
+          "confidence" : -1,
+          "place" : 0
+        } ]
+      },
+      "type" : "bundle",
+      "_links" : {
+        "item" : {
+          "href" : "https://datarepository.movebank.org/server/api/core/bundles/351360bf-9d81-4a02-8320-3270f7b9c843/item"
+        },
+        "bitstreams" : {
+          "href" : "https://datarepository.movebank.org/server/api/core/bundles/351360bf-9d81-4a02-8320-3270f7b9c843/bitstreams"
+        },
+        "primaryBitstream" : {
+          "href" : "https://datarepository.movebank.org/server/api/core/bundles/351360bf-9d81-4a02-8320-3270f7b9c843/primaryBitstream"
+        },
+        "self" : {
+          "href" : "https://datarepository.movebank.org/server/api/core/bundles/351360bf-9d81-4a02-8320-3270f7b9c843"
+        }
+      },
+      "_embedded" : {
+        "bitstreams" : {
+          "_embedded" : {
+            "bitstreams" : [ {
+              "id" : "709f9bd1-d453-4a87-a872-09bf0e64117e",
+              "uuid" : "709f9bd1-d453-4a87-a872-09bf0e64117e",
+              "name" : "README.txt.txt",
+              "handle" : null,
+              "metadata" : {
+                "dc.description" : [ {
+                  "value" : "Extracted text",
+                  "language" : null,
+                  "authority" : null,
+                  "confidence" : -1,
+                  "place" : 0
+                } ],
+                "dc.source" : [ {
+                  "value" : "Written by FormatFilter org.dspace.app.mediafilter.HTMLFilter on 2016-01-30T00:30:07Z (GMT).",
+                  "language" : null,
+                  "authority" : null,
+                  "confidence" : -1,
+                  "place" : 0
+                } ],
+                "dc.title" : [ {
+                  "value" : "README.txt.txt",
+                  "language" : null,
+                  "authority" : null,
+                  "confidence" : -1,
+                  "place" : 0
+                } ]
+              },
+              "bundleName" : "TEXT",
+              "sizeBytes" : 11787,
+              "checkSum" : {
+                "checkSumAlgorithm" : "MD5",
+                "value" : "5b88c2a08912378986d5407202d87d90"
+              },
+              "sequenceId" : 3,
+              "type" : "bitstream",
+              "_links" : {
+                "content" : {
+                  "href" : "https://datarepository.movebank.org/server/api/core/bitstreams/709f9bd1-d453-4a87-a872-09bf0e64117e/content"
+                },
+                "bundle" : {
+                  "href" : "https://datarepository.movebank.org/server/api/core/bitstreams/709f9bd1-d453-4a87-a872-09bf0e64117e/bundle"
+                },
+                "format" : {
+                  "href" : "https://datarepository.movebank.org/server/api/core/bitstreams/709f9bd1-d453-4a87-a872-09bf0e64117e/format"
+                },
+                "thumbnail" : {
+                  "href" : "https://datarepository.movebank.org/server/api/core/bitstreams/709f9bd1-d453-4a87-a872-09bf0e64117e/thumbnail"
+                },
+                "self" : {
+                  "href" : "https://datarepository.movebank.org/server/api/core/bitstreams/709f9bd1-d453-4a87-a872-09bf0e64117e"
+                }
+              }
+            }, {
+              "id" : "082a2454-2fe8-4c7a-a210-19a295f487f3",
+              "uuid" : "082a2454-2fe8-4c7a-a210-19a295f487f3",
+              "name" : "README.txt.txt",
+              "handle" : null,
+              "metadata" : {
+                "dc.description" : [ {
+                  "value" : "Extracted text",
+                  "language" : null,
+                  "authority" : null,
+                  "confidence" : -1,
+                  "place" : 0
+                } ],
+                "dc.source" : [ {
+                  "value" : "Written by FormatFilter org.dspace.app.mediafilter.HTMLFilter on 2016-01-30T00:30:05Z (GMT).",
+                  "language" : null,
+                  "authority" : null,
+                  "confidence" : -1,
+                  "place" : 0
+                } ],
+                "dc.title" : [ {
+                  "value" : "README.txt.txt",
+                  "language" : null,
+                  "authority" : null,
+                  "confidence" : -1,
+                  "place" : 0
+                } ]
+              },
+              "bundleName" : "TEXT",
+              "sizeBytes" : 11787,
+              "checkSum" : {
+                "checkSumAlgorithm" : "MD5",
+                "value" : "5b88c2a08912378986d5407202d87d90"
+              },
+              "sequenceId" : 3,
+              "type" : "bitstream",
+              "_links" : {
+                "content" : {
+                  "href" : "https://datarepository.movebank.org/server/api/core/bitstreams/082a2454-2fe8-4c7a-a210-19a295f487f3/content"
+                },
+                "bundle" : {
+                  "href" : "https://datarepository.movebank.org/server/api/core/bitstreams/082a2454-2fe8-4c7a-a210-19a295f487f3/bundle"
+                },
+                "format" : {
+                  "href" : "https://datarepository.movebank.org/server/api/core/bitstreams/082a2454-2fe8-4c7a-a210-19a295f487f3/format"
+                },
+                "thumbnail" : {
+                  "href" : "https://datarepository.movebank.org/server/api/core/bitstreams/082a2454-2fe8-4c7a-a210-19a295f487f3/thumbnail"
+                },
+                "self" : {
+                  "href" : "https://datarepository.movebank.org/server/api/core/bitstreams/082a2454-2fe8-4c7a-a210-19a295f487f3"
+                }
+              }
+            }, {
+              "id" : "5635d869-574c-4777-b1ad-f94170dcded3",
+              "uuid" : "5635d869-574c-4777-b1ad-f94170dcded3",
+              "name" : "README.txt.txt",
+              "handle" : null,
+              "metadata" : {
+                "dc.description" : [ {
+                  "value" : "Extracted text",
+                  "language" : null,
+                  "authority" : null,
+                  "confidence" : -1,
+                  "place" : 0
+                } ],
+                "dc.source" : [ {
+                  "value" : "Written by FormatFilter org.dspace.app.mediafilter.TikaTextExtractionFilter on 2023-05-03T06:47:12Z (GMT).",
+                  "language" : null,
+                  "authority" : null,
+                  "confidence" : -1,
+                  "place" : 0
+                } ],
+                "dc.title" : [ {
+                  "value" : "README.txt.txt",
+                  "language" : null,
+                  "authority" : null,
+                  "confidence" : -1,
+                  "place" : 0
+                } ]
+              },
+              "bundleName" : "TEXT",
+              "sizeBytes" : 11904,
+              "checkSum" : {
+                "checkSumAlgorithm" : "MD5",
+                "value" : "2aeebf199cb863099ec9e66e31f0de0f"
+              },
+              "sequenceId" : 4,
+              "type" : "bitstream",
+              "_links" : {
+                "content" : {
+                  "href" : "https://datarepository.movebank.org/server/api/core/bitstreams/5635d869-574c-4777-b1ad-f94170dcded3/content"
+                },
+                "bundle" : {
+                  "href" : "https://datarepository.movebank.org/server/api/core/bitstreams/5635d869-574c-4777-b1ad-f94170dcded3/bundle"
+                },
+                "format" : {
+                  "href" : "https://datarepository.movebank.org/server/api/core/bitstreams/5635d869-574c-4777-b1ad-f94170dcded3/format"
+                },
+                "thumbnail" : {
+                  "href" : "https://datarepository.movebank.org/server/api/core/bitstreams/5635d869-574c-4777-b1ad-f94170dcded3/thumbnail"
+                },
+                "self" : {
+                  "href" : "https://datarepository.movebank.org/server/api/core/bitstreams/5635d869-574c-4777-b1ad-f94170dcded3"
+                }
+              }
+            } ]
+          },
+          "page" : {
+            "number" : 0,
+            "size" : 20,
+            "totalPages" : 1,
+            "totalElements" : 3
+          },
+          "_links" : {
+            "self" : {
+              "href" : "https://datarepository.movebank.org/server/api/core/bundles/351360bf-9d81-4a02-8320-3270f7b9c843/bitstreams"
+            }
+          }
+        }
+      }
+    } ]
+  },
+  "page" : {
+    "number" : 0,
+    "size" : 20,
+    "totalPages" : 1,
+    "totalElements" : 2
+  },
+  "_links" : {
+    "self" : {
+      "href" : "https://datarepository.movebank.org/server/api/core/items/132ce7a7-d177-4230-a95d-71a38ae9505b/bundles?embed=bitstreams"
+    }
+  }
+}

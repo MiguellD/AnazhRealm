@@ -1,0 +1,462 @@
+{
+  "id" : "132ce7a7-d177-4230-a95d-71a38ae9505b",
+  "uuid" : "132ce7a7-d177-4230-a95d-71a38ae9505b",
+  "name" : "Data from: A multi-scale test of the forage maturation hypothesis in a partially migratory ungulate population",
+  "handle" : "10255/move.489",
+  "metadata" : {
+    "datacite.RelatedIdentifier" : [ {
+      "value" : "https://doi.org/10.1890/06-1708.1",
+      "language" : null,
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    } ],
+    "datacite.RelatedIdentifier.relatedIdentifierType" : [ {
+      "value" : "DOI",
+      "language" : null,
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    } ],
+    "datacite.RelatedIdentifier.relationType" : [ {
+      "value" : "IsSupplementTo",
+      "language" : null,
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    } ],
+    "dc.contributor.author" : [ {
+      "value" : "Hebblewhite, Mark",
+      "language" : null,
+      "authority" : "virtual::2395",
+      "confidence" : -1,
+      "place" : 0
+    }, {
+      "value" : "Merrill, Evelyn",
+      "language" : null,
+      "authority" : "virtual::2396",
+      "confidence" : -1,
+      "place" : 1
+    } ],
+    "dc.date.accessioned" : [ {
+      "value" : "2016-01-29T14:30:45Z",
+      "language" : null,
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    } ],
+    "dc.date.available" : [ {
+      "value" : "2016-01-29T14:30:45Z",
+      "language" : null,
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    } ],
+    "dc.date.issued" : [ {
+      "value" : "2016-01-29",
+      "language" : null,
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    } ],
+    "dc.date.submitted" : [ {
+      "value" : "2008",
+      "language" : null,
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    } ],
+    "dc.description.abstract" : [ {
+      "value" : "The forage maturation hypothesis (FMH) proposes that ungulate migration is driven by selection for high forage quality. Because quality declines with plant maturation, but intake declines at low biomass, ungulates are predicted to select for intermediate forage biomass to maximize energy intake by following phenological gradients during the growing season. We tested the FMH in the Canadian Rocky Mountains by comparing forage availability and selection by both migrant and nonmigratory resident elk (Cervus elaphus) during three growing seasons from 2002–2004. First, we confirmed that the expected trade-off between forage quality and quantity occurred across vegetation communities. Next, we modeled forage biomass and phenology during the growing season by combining ground and remote-sensing approaches. The growing season started 2.2 days earlier every 1 km east of the continental divide, was delayed by 50 days for every 1000-m increase in elevation, and occurred 8 days earlier on south aspects. Migrant and resident selection for forage biomass was then compared across three spatial scales (across the study area, within summer home ranges, and along movement paths) using VHF and GPS telemetry locations from 119 female elk. Migrant home ranges occurred closer to the continental divide in areas of higher topographical diversity, resulting in migrants consistently selecting for intermediate biomass at the two largest scales, but not at the finest scale along movement paths. In contrast, residents selected maximum forage biomass across all spatial scales. To evaluate the consequences of selection, we compared exposure at telemetry locations of migrant and resident elk to expected forage biomass and digestibility. The expected digestibility for migrant elk in summer was 6.5% higher than for residents, which was corroborated with higher fecal nitrogen levels for migrants. The observed differences in digestibility should increase migrant elk body mass, pregnancy rates, and adult and calf survival rates. Whether bottom-up effects of improved forage quality are realized will ultimately depend on trade-offs between forage and predation. Nevertheless, this study provides comprehensive evidence that montane ungulate migration leads to greater access to higher-quality forage relative to nonmigratory congeners, as predicted by the forage maturation hypothesis, resulting primarily from large-scale selection patterns.",
+      "language" : null,
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    } ],
+    "dc.identifier.citation" : [ {
+      "value" : "Hebblewhite M, Merrill EH, McDermid G (2008) A multi-scale test of the forage maturation hypothesis in a partially migratory ungulate population. Ecological Monographs 78(2):141-166. doi:10.1890/06-1708.1",
+      "language" : null,
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    } ],
+    "dc.identifier.doi" : [ {
+      "value" : "doi:10.5441/001/1.k8s2g5v7",
+      "language" : null,
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    } ],
+    "dc.identifier.uri" : [ {
+      "value" : "https://datarepository.movebank.org/handle/10255/move.489",
+      "language" : null,
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    } ],
+    "dc.language.iso" : [ {
+      "value" : "eng",
+      "language" : null,
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    } ],
+    "dc.relation" : [ {
+      "value" : "Ecological Monographs",
+      "language" : null,
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    } ],
+    "dc.relation.haspart" : [ {
+      "value" : "doi:10.5441/001/1.k8s2g5v7/1",
+      "language" : null,
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    }, {
+      "value" : "doi:10.5441/001/1.k8s2g5v7/2",
+      "language" : null,
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 1
+    }, {
+      "value" : "doi:10.5441/001/1.k8s2g5v7/3",
+      "language" : null,
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 2
+    } ],
+    "dc.relation.isreferencedby" : [ {
+      "value" : "doi:10.1890/06-1708.1",
+      "language" : null,
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    }, {
+      "value" : "doi:10.1111/1365-2656.12495",
+      "language" : null,
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 1
+    }, {
+      "value" : "doi:10.2193/0091-7648(2006)34[1280:ITMBOM]2.0.CO;2",
+      "language" : null,
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 2
+    }, {
+      "value" : "doi:10.1890/08-2090.1",
+      "language" : null,
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 3
+    }, {
+      "value" : "doi:10.1007/s00442-007-0661-y",
+      "language" : null,
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 4
+    } ],
+    "dc.rights" : [ {
+      "value" : "CC0 1.0 Universal",
+      "language" : "en",
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    } ],
+    "dc.rights.uri" : [ {
+      "value" : "http://creativecommons.org/publicdomain/zero/1.0/",
+      "language" : null,
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    } ],
+    "dc.subject" : [ {
+      "value" : "Cervus elaphus",
+      "language" : null,
+      "authority" : "virtual::45",
+      "confidence" : -1,
+      "place" : 0
+    }, {
+      "value" : "animal tracking",
+      "language" : null,
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 2
+    }, {
+      "value" : "Banff National Park",
+      "language" : null,
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 3
+    }, {
+      "value" : "behavioral plasticity",
+      "language" : null,
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 4
+    }, {
+      "value" : "behavioral syndrome",
+      "language" : null,
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 5
+    }, {
+      "value" : "Cervus elaphus",
+      "language" : null,
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 6
+    }, {
+      "value" : "elk",
+      "language" : null,
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 7
+    }, {
+      "value" : "forage selection",
+      "language" : null,
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 8
+    }, {
+      "value" : "partial migration",
+      "language" : null,
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 9
+    }, {
+      "value" : "phenology",
+      "language" : null,
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 10
+    }, {
+      "value" : "radio telemetry",
+      "language" : null,
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 11
+    }, {
+      "value" : "Rocky Mountains",
+      "language" : null,
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 12
+    }, {
+      "value" : "ungulates",
+      "language" : null,
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 13
+    }, {
+      "value" : "Yellowstone National Park",
+      "language" : null,
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 14
+    } ],
+    "dc.title" : [ {
+      "value" : "Data from: A multi-scale test of the forage maturation hypothesis in a partially migratory ungulate population",
+      "language" : null,
+      "authority" : null,
+      "confidence" : 0,
+      "place" : 0
+    } ],
+    "dc.type" : [ {
+      "value" : "Article",
+      "language" : null,
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    } ],
+    "dspace.entity.type" : [ {
+      "value" : "Datapackage",
+      "language" : null,
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    } ],
+    "dwc.ScientificName" : [ {
+      "value" : "Cervus elaphus",
+      "language" : null,
+      "authority" : "virtual::45",
+      "confidence" : -1,
+      "place" : 0
+    } ],
+    "mdr.animal.count" : [ {
+      "value" : "132",
+      "language" : null,
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    } ],
+    "mdr.citation.BibTex" : [ {
+      "value" : "@misc{001/1_k8s2g5v7,\r\n  title = {Data from: A multi-scale test of the forage maturation hypothesis in a partially migratory ungulate population},\r\n  author = {Hebblewhite, M and Merrill, E},\r\n  year = {2016},\r\n  URL = {http://dx.doi.org/10.5441/001/1.k8s2g5v7},\r\n  doi = {doi:10.5441/001/1.k8s2g5v7},\r\n  publisher = {Movebank data repository}\r\n}",
+      "language" : null,
+      "authority" : null,
+      "confidence" : 0,
+      "place" : 0
+    } ],
+    "mdr.citation.CSE" : [ {
+      "value" : "Hebblewhite M, Merrill E. 2016. Data from: A multi-scale test of the forage maturation hypothesis in a partially migratory ungulate population. Movebank Data Repository. <a href=\"https://doi.org/10.5441/001/1.k8s2g5v7\">https://doi.org/10.5441/001/1.k8s2g5v7</a>",
+      "language" : null,
+      "authority" : null,
+      "confidence" : 0,
+      "place" : 0
+    } ],
+    "mdr.citation.RIS" : [ {
+      "value" : "TY  - DATA\r\nID  - doi:10.5441/001/1.k8s2g5v7\r\nT1  - Data from: A multi-scale test of the forage maturation hypothesis in a partially migratory ungulate population\r\nAU  - Hebblewhite, Mark\r\nAU  - Merrill, Evelyn\r\nY1  - 2016/01/29\r\nKW  - Cervus elaphus\r\nKW  - animal migration\r\nKW  - animal tracking\r\nKW  - Banff National Park\r\nKW  - behavioral plasticity\r\nKW  - behavioral syndrome\r\nKW  - Cervus elaphus\r\nKW  - elk\r\nKW  - forage selection\r\nKW  - partial migration\r\nKW  - phenology\r\nKW  - radio telemetry\r\nKW  - Rocky Mountains\r\nKW  - ungulates\r\nKW  - Yellowstone National Park\r\nKW  - Cervus elaphus\r\nPB  - Movebank data repository\r\nUR  - http://dx.doi.org/10.5441/001/1.k8s2g5v7\r\nDO  - doi:10.5441/001/1.k8s2g5v7\r\nER  -",
+      "language" : null,
+      "authority" : null,
+      "confidence" : 0,
+      "place" : 0
+    } ],
+    "mdr.journal.title" : [ {
+      "value" : "Ecological Monographs",
+      "language" : null,
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    } ],
+    "mdr.location.count" : [ {
+      "value" : "144357",
+      "language" : null,
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    } ],
+    "mdr.study.id" : [ {
+      "value" : "72264071",
+      "language" : null,
+      "authority" : null,
+      "confidence" : -1,
+      "place" : 0
+    } ],
+    "relation.isAuthorOfDatapackage" : [ {
+      "value" : "abf2571a-b8b9-4a1f-b439-b806988d7af9",
+      "language" : null,
+      "authority" : "virtual::2395",
+      "confidence" : -1,
+      "place" : 0
+    }, {
+      "value" : "96994942-00d6-4a04-9c7d-5c532d34d23c",
+      "language" : null,
+      "authority" : "virtual::2396",
+      "confidence" : -1,
+      "place" : 1
+    } ],
+    "relation.isAuthorOfDatapackage.latestForDiscovery" : [ {
+      "value" : "abf2571a-b8b9-4a1f-b439-b806988d7af9",
+      "language" : null,
+      "authority" : "virtual::2395",
+      "confidence" : -1,
+      "place" : -1
+    } ],
+    "relation.isSensorOfDatapackage" : [ {
+      "value" : "01b006b7-ce95-4ea0-984f-6a1b25892327",
+      "language" : null,
+      "authority" : "virtual::1335",
+      "confidence" : -1,
+      "place" : 0
+    } ],
+    "relation.isSensorOfDatapackage.latestForDiscovery" : [ {
+      "value" : "01b006b7-ce95-4ea0-984f-6a1b25892327",
+      "language" : null,
+      "authority" : "virtual::1335",
+      "confidence" : -1,
+      "place" : -1
+    } ],
+    "relation.isTaxonOfDatapackage" : [ {
+      "value" : "e7e2b83f-dae7-4c1c-9e23-f377b2ff4d9b",
+      "language" : null,
+      "authority" : "virtual::45",
+      "confidence" : -1,
+      "place" : 0
+    } ],
+    "relation.isTaxonOfDatapackage.latestForDiscovery" : [ {
+      "value" : "e7e2b83f-dae7-4c1c-9e23-f377b2ff4d9b",
+      "language" : null,
+      "authority" : "virtual::45",
+      "confidence" : -1,
+      "place" : -1
+    } ],
+    "sensor.name" : [ {
+      "value" : "Radio Transmitter",
+      "language" : null,
+      "authority" : "virtual::1335",
+      "confidence" : -1,
+      "place" : 0
+    } ]
+  },
+  "inArchive" : true,
+  "discoverable" : true,
+  "withdrawn" : false,
+  "lastModified" : "2026-01-09T21:06:02.363+00:00",
+  "citations" : [ {
+    "name" : "BibTex",
+    "citation" : "@misc{001/1_k8s2g5v7,\r\n  title = {Data from: A multi-scale test of the forage maturation hypothesis in a partially migratory ungulate population},\r\n  author = {Hebblewhite, M and Merrill, E},\r\n  year = {2016},\r\n  URL = {http://dx.doi.org/10.5441/001/1.k8s2g5v7},\r\n  doi = {doi:10.5441/001/1.k8s2g5v7},\r\n  publisher = {Movebank data repository}\r\n}",
+    "fileName" : "001/1_k8s2g5v7.bib",
+    "id" : "132ce7a7-d177-4230-a95d-71a38ae9505b/BibTex",
+    "uuid" : null,
+    "handle" : null,
+    "metadata" : { },
+    "type" : "citation"
+  }, {
+    "name" : "CSE",
+    "citation" : "Hebblewhite M, Merrill E. 2016. Data from: A multi-scale test of the forage maturation hypothesis in a partially migratory ungulate population. Movebank Data Repository. <a href=\"https://doi.org/10.5441/001/1.k8s2g5v7\">https://doi.org/10.5441/001/1.k8s2g5v7</a>",
+    "fileName" : "001/1_k8s2g5v7.html",
+    "id" : "132ce7a7-d177-4230-a95d-71a38ae9505b/CSE",
+    "uuid" : null,
+    "handle" : null,
+    "metadata" : { },
+    "type" : "citation"
+  }, {
+    "name" : "RIS",
+    "citation" : "TY  - DATA\r\nID  - doi:10.5441/001/1.k8s2g5v7\r\nT1  - Data from: A multi-scale test of the forage maturation hypothesis in a partially migratory ungulate population\r\nAU  - Hebblewhite, Mark\r\nAU  - Merrill, Evelyn\r\nY1  - 2016/01/29\r\nKW  - Cervus elaphus\r\nKW  - animal migration\r\nKW  - animal tracking\r\nKW  - Banff National Park\r\nKW  - behavioral plasticity\r\nKW  - behavioral syndrome\r\nKW  - Cervus elaphus\r\nKW  - elk\r\nKW  - forage selection\r\nKW  - partial migration\r\nKW  - phenology\r\nKW  - radio telemetry\r\nKW  - Rocky Mountains\r\nKW  - ungulates\r\nKW  - Yellowstone National Park\r\nKW  - Cervus elaphus\r\nPB  - Movebank data repository\r\nUR  - http://dx.doi.org/10.5441/001/1.k8s2g5v7\r\nDO  - doi:10.5441/001/1.k8s2g5v7\r\nER  -",
+    "fileName" : "001/1_k8s2g5v7.ris",
+    "id" : "132ce7a7-d177-4230-a95d-71a38ae9505b/RIS",
+    "uuid" : null,
+    "handle" : null,
+    "metadata" : { },
+    "type" : "citation"
+  } ],
+  "entityType" : "Datapackage",
+  "type" : "item",
+  "_links" : {
+    "accessStatus" : {
+      "href" : "https://datarepository.movebank.org/server/api/core/items/132ce7a7-d177-4230-a95d-71a38ae9505b/accessStatus"
+    },
+    "bundles" : {
+      "href" : "https://datarepository.movebank.org/server/api/core/items/132ce7a7-d177-4230-a95d-71a38ae9505b/bundles"
+    },
+    "identifiers" : {
+      "href" : "https://datarepository.movebank.org/server/api/core/items/132ce7a7-d177-4230-a95d-71a38ae9505b/identifiers"
+    },
+    "mappedCollections" : {
+      "href" : "https://datarepository.movebank.org/server/api/core/items/132ce7a7-d177-4230-a95d-71a38ae9505b/mappedCollections"
+    },
+    "owningCollection" : {
+      "href" : "https://datarepository.movebank.org/server/api/core/items/132ce7a7-d177-4230-a95d-71a38ae9505b/owningCollection"
+    },
+    "relationships" : {
+      "href" : "https://datarepository.movebank.org/server/api/core/items/132ce7a7-d177-4230-a95d-71a38ae9505b/relationships"
+    },
+    "version" : {
+      "href" : "https://datarepository.movebank.org/server/api/core/items/132ce7a7-d177-4230-a95d-71a38ae9505b/version"
+    },
+    "templateItemOf" : {
+      "href" : "https://datarepository.movebank.org/server/api/core/items/132ce7a7-d177-4230-a95d-71a38ae9505b/templateItemOf"
+    },
+    "thumbnail" : {
+      "href" : "https://datarepository.movebank.org/server/api/core/items/132ce7a7-d177-4230-a95d-71a38ae9505b/thumbnail"
+    },
+    "citations" : {
+      "href" : "https://datarepository.movebank.org/server/api/core/items/132ce7a7-d177-4230-a95d-71a38ae9505b/citations"
+    },
+    "self" : {
+      "href" : "https://datarepository.movebank.org/server/api/core/items/132ce7a7-d177-4230-a95d-71a38ae9505b"
+    }
+  }
+}
