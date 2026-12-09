@@ -1,0 +1,64 @@
+{
+ "leiter": "mensch.fahrzeug.lenker",
+ "sprosse": 1,
+ "sha": "704bc1f509bbec8a13ccfb6237e4efdd8fd0d952",
+ "datum": "2026-12-09T09:28:45.693Z",
+ "soll": "1 h: 0 Kollisionen bei Durchsatz und Reisetempo im Band realer Straßen (Zeitlücke 1–3 s, Reisetempo ≥ 80 % des erlaubten), 0 Stillstände ohne Anlass",
+ "geraete": [
+  {
+   "geraet": "radeon",
+   "richter": {
+    "wert": "zeitluecke_reisetempo_pct 96.7 % (≥ 80) · zeitluecke_min_s 1.39 s (≥ 1) · zeitluecke_max_s 2.28 s (≤ 3) · kollisionen 0 (≤ 0) · stillstaende 0 (≤ 0)",
+    "urteil": "GRÜN"
+   },
+   "preis": {
+    "fehlt": "die Mappe trägt keinen Preis — der Preis ist die Leiter same.preis"
+   }
+  }
+ ],
+ "nerv": {
+  "art": "GRÜN",
+  "quelle": "mappe: das K des Machers bei lande (scripts/lib/mappe.cjs buchtAus → tafel-akte.cjs mappeAkten)",
+  "autor": "fahrzeug1",
+  "tuer": 4496,
+  "mappe": "artifacts/meister-0912/fahrzeug1-mappe.html",
+  "bild": "artifacts/meister-0912/fahrzeug1-welt-karren.png",
+  "woerter": [
+   {
+    "wort": "zeitluecke_reisetempo_pct",
+    "wert": 96.7,
+    "richtung": "≥",
+    "soll": 80,
+    "einheit": "%"
+   },
+   {
+    "wort": "zeitluecke_min_s",
+    "wert": 1.39,
+    "richtung": "≥",
+    "soll": 1,
+    "einheit": "s"
+   },
+   {
+    "wort": "zeitluecke_max_s",
+    "wert": 2.28,
+    "richtung": "≤",
+    "soll": 3,
+    "einheit": "s"
+   },
+   {
+    "wort": "kollisionen",
+    "wert": 0,
+    "richtung": "≤",
+    "soll": 0,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "stillstaende",
+    "wert": 0,
+    "richtung": "≤",
+    "soll": 0,
+    "einheit": "zahl"
+   }
+  ]
+ }
+}

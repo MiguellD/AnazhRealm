@@ -5567,10 +5567,10 @@
    "summe": {
     "kriterien": 84,
     "sprossen": 569,
-    "heute": 79,
+    "heute": 80,
     "kern": 0,
     "kernDazu": 0,
-    "anteilHeute": 13.5,
+    "anteilHeute": 13.7,
     "anteilKern": 0
    },
    "perspektiven": [
@@ -9129,7 +9129,7 @@
        "richter": "N = 100: ≤ 110 % des Optimums"
       }
      ],
-     "heute": 0,
+     "heute": 1,
      "kern": 0,
      "fuss": "ungemessen",
      "beleg": "kein Bewohner fährt mit Können; pflicht.C offen",
@@ -20102,11 +20102,11 @@
  "summe": {
   "kriterien": 253,
   "sprossen": 1718,
-  "heute": 210,
+  "heute": 211,
   "davonKopplungen": 33,
   "kern": 1,
   "kernDazu": 1,
-  "anteilHeute": 11.2,
+  "anteilHeute": 11.3,
   "anteilKern": 0.1,
   "kapitel": 7,
   "perspektiven": 42,
@@ -20117,7 +20117,7 @@
   },
   "gliederLeitern": 9,
   "beide": 88,
-  "nachwache": 122
+  "nachwache": 123
  },
  "zusammengelegt": [
   {
