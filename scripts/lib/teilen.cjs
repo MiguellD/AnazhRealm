@@ -33,6 +33,10 @@ const TEILEN = Object.freeze({
     // das Werk steht so viele Meter vor dem Empfänger (die Geste des Chats nimmt WERK_CODE.abstand 12 m — auf dem Platz der Radeon stand
     // dort die Säule davor, 54 Pixel); dieselbe Geste, der Ort ist die Wahl des Empfängers (`empfangeWerk` opts.pos)
     vorMeter: 6,
+    // das Paar (Bettner & Terrano 2001: dieselben Befehle, dasselbe Bild): das Auge von A steht zum Werk wie das von B — die Antwort
+    // rundet Lage auf cm (zwei Stellen, je Achse ≤ 0,5 cm, über Auge und Fuß ≤ 1,8 cm) und den Blick auf 1/1000 (≤ 0,1°)
+    paarLageCm: 3,
+    paarBlickGrad: 0.5,
 });
 
 // (rein) der Code der Seite A, an der eigenen Tür: klonen + ein Teil (die Werkstatt), teilen, den Bauplan wieder fort; `provoziere`
@@ -61,8 +65,23 @@ function teilenCodeA({ quelle = TEILEN.quelle, provoziere = false } = {}) {
 // (rein) der Code der Seite B (an jeder Tür, auch über den Raum — der Wächter baut ihn aus `werkCode`): die Geste des Empfängers, dann
 // je Bild der Spieler-Kamera, ob das Werk im Bild steht (sein Mesh in der Szene), das erste Bild MIT Werk und dasselbe OHNE (sein Mesh
 // für ein Bild verborgen), die Pixel dazwischen; danach Werk und Bauplan fort. `bild` ist das JPEG des ersten Bilds mit Werk.
-function teilenCodeB(werkCode, gier = null) {
+// DAS PAAR (platz6, Schlange B10a zweiter Lauf; Karte 2 erleben.schoepfen.teilen#2 „Bildpaar A ↔ B gleich ± Rauschen“): `paar` =
+// { versatz: [dx, dy, dz], blick: [bx, by, bz] } — die Lage des Auges der ANDEREN Seite relativ zum Fuß ihres Werks (ihr Ich-Blick im
+// ersten ganzen Bild). Steht das Werk hier ganz, tritt das Auge (die freie Sicht des Spiels) genau dorthin relativ zum Fuß DIESES Werks,
+// der Leib des Spielers aus dem Pass der Kamera genommen, und nimmt nach 'ruhig' + 2 Pässen `paarBild` — dieselbe Pose an beiden Türen,
+// ohne einen Spieler zu versetzen (die Stunde stellt die Tür im Akt: `stunde`, UHR_WEG). `drehung` ist die Gier des gesetzten Werks (rotationY);
+// nennt das Paar die Drehung der anderen Seite, dreht der Versatz um den Unterschied (die Ort-Suche dreht im 90°-Raster, `_werkOrtSuchen`).
+const paarLesen = (paar) => {
+    if (paar == null) return null;
+    const v = paar && Array.isArray(paar.versatz) ? paar.versatz.map(Number) : [], b = paar && Array.isArray(paar.blick) ? paar.blick.map(Number) : []; // prettier-ignore
+    if (v.length !== 3 || b.length !== 3 || ![...v, ...b].every(Number.isFinite) || Math.hypot(...v) > 60 || !(Math.hypot(...b) > 0.5)) throw new Error("werk-empfang: das Paar trägt keinen Versatz (≤ 60 m) und keinen Blick"); // prettier-ignore
+    const d = paar.drehung == null ? null : Number(paar.drehung);
+    if (d != null && !Number.isFinite(d)) throw new Error("werk-empfang: die Drehung des Paars ist keine Zahl");
+    return { versatz: v, blick: b, drehung: d };
+};
+function teilenCodeB(werkCode, gier = null, paar = null) {
     if (gier != null && !Number.isFinite(Number(gier))) throw new Error("werk-empfang: die Gier ist keine Zahl");
+    const P2 = paarLesen(paar);
     if (typeof werkCode !== "string" || !werkCode.startsWith("anazh-werk:") || werkCode.length > 8192) throw new Error("werk-empfang: die Fracht ist kein Werk-Code"); // prettier-ignore
     const [W, H] = TEILEN.vergleich;
     return `const st = r.state, R = st.renderer, cam = st.camera, t0 = performance.now();
@@ -81,11 +100,19 @@ function teilenCodeB(werkCode, gier = null) {
     const zug = (e) => [e.mesh && e.mesh.parent ? 1 : 0, Array.isArray(e.instSlots) ? e.instSlots.length : 0, e._servedLod, e._lodLevel, e._nahWartet ? 1 : 0, e._bildWartet ? 1 : 0].join("|");
     let ganz = null, zugVor = null, zugGleich = 0, rahmen = null;
     let n = 0, phase = 0, nOhne = 0, e = null, res = null, erstes = null, ohne1 = null, ohne2 = null, mit = null, jpeg = null, pose = null, msEmpfang = null, tE = null;
+    let nPaar = 0, paarBild = null, paarPose = null, paarRahmen = null, paarZug = null, leibSicht = null;
+    const P2 = ${JSON.stringify(P2)};
+    const jpegVon = (L) => { const s = Math.min(1, 1280 / L.width, 720 / L.height), c = document.createElement("canvas"); [c.width, c.height] = [Math.round(L.width * s), Math.round(L.height * s)]; c.getContext("2d").drawImage(L, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", 0.9); };
+    const poseVon = () => { const p = cam.getWorldPosition(new T.Vector3()), d = cam.getWorldDirection(new T.Vector3()); return { kamera: p.toArray().map((q) => +q.toFixed(2)), blick: d.toArray().map((q) => +q.toFixed(3)), gier: +(+st.yaw).toFixed(3), nick: +(+st.pitch).toFixed(3), fov: cam.fov }; };
+    const rahmenVon = () => { const hb = ${TEILEN.halbBreite}, ho = ${TEILEN.hoehe}, P = e.position, xs = [], ys = [];
+        for (const [dx, dy, dz] of [[-hb, 0, -hb], [hb, 0, -hb], [-hb, 0, hb], [hb, 0, hb], [-hb, ho, -hb], [hb, ho, -hb], [-hb, ho, hb], [hb, ho, hb]]) { const q = new T.Vector3(P.x + dx, P.y + dy, P.z + dz).project(cam); xs.push((q.x + 1) / 2 * ${W}); ys.push((1 - q.y) / 2 * ${H}); }
+        return { roh: [Math.floor(Math.min(...xs)), Math.floor(Math.min(...ys)), Math.ceil(Math.max(...xs)), Math.ceil(Math.max(...ys))], im: [Math.max(0, Math.floor(Math.min(...xs))), Math.max(0, Math.floor(Math.min(...ys))), Math.min(${W}, Math.ceil(Math.max(...xs))), Math.min(${H}, Math.ceil(Math.max(...ys)))] }; };
     try {
         if (vor.modus !== "first") r.setCameraMode("first");
         st.pitch = ${TEILEN.nick};
         if (${gier != null}) st.yaw = ${gier == null ? 0 : Number(gier)}; // der Empfänger wendet sich (--gier), die Geste setzt das Werk vor seinen Blick
         R.render = function (szene, kamera, ...x) {
+            if (kamera === cam && phase === 8) (nPaar++, st.playerMesh && (leibSicht = st.playerMesh.visible, st.playerMesh.visible = false));
             if (kamera === cam) {
                 n++;
                 if (phase === 1) nOhne++;
@@ -98,20 +125,16 @@ function teilenCodeB(werkCode, gier = null) {
                 }
             }
             const v = orig.call(this, szene, kamera, ...x);
+            if (kamera === cam && phase === 8 && st.playerMesh && leibSicht != null) (st.playerMesh.visible = leibSicht), (leibSicht = null);
             if (R.getRenderTarget && R.getRenderTarget()) return v;
+            if (phase === 8 && nPaar >= ${TEILEN.ruhig + 2}) { paarBild = jpegVon(R.domElement); paarPose = poseVon(); paarRahmen = rahmenVon(); paarZug = zug(e); phase = 9; return v; }
             if (phase === 0) (ohne1 = schuss(R.domElement)), (phase = 1);
             else if (phase === 1 && nOhne >= ${TEILEN.abstand}) (ohne2 = schuss(R.domElement)), (phase = 2);
             else if (phase === 6) {
                 mit = schuss(R.domElement);
-                const L = R.domElement, s = Math.min(1, 1280 / L.width, 720 / L.height), c = document.createElement("canvas");
-                [c.width, c.height] = [Math.round(L.width * s), Math.round(L.height * s)];
-                c.getContext("2d").drawImage(L, 0, 0, c.width, c.height);
-                jpeg = c.toDataURL("image/jpeg", 0.9);
-                const p = cam.getWorldPosition(new T.Vector3()), d = cam.getWorldDirection(new T.Vector3());
-                const hb = ${TEILEN.halbBreite}, ho = ${TEILEN.hoehe}, P = e.position, xs = [], ys = [];
-                for (const [dx, dy, dz] of [[-hb, 0, -hb], [hb, 0, -hb], [-hb, 0, hb], [hb, 0, hb], [-hb, ho, -hb], [hb, ho, -hb], [-hb, ho, hb], [hb, ho, hb]]) { const q = new T.Vector3(P.x + dx, P.y + dy, P.z + dz).project(cam); xs.push((q.x + 1) / 2 * ${W}); ys.push((1 - q.y) / 2 * ${H}); }
-                rahmen = [Math.max(0, Math.floor(Math.min(...xs))), Math.max(0, Math.floor(Math.min(...ys))), Math.min(${W}, Math.ceil(Math.max(...xs))), Math.min(${H}, Math.ceil(Math.max(...ys)))];
-                pose = { kamera: p.toArray().map((q) => +q.toFixed(2)), blick: d.toArray().map((q) => +q.toFixed(3)), gier: +(+st.yaw).toFixed(3), nick: +(+st.pitch).toFixed(3) };
+                jpeg = jpegVon(R.domElement);
+                rahmen = rahmenVon().im;
+                pose = poseVon();
                 phase = 7;
             }
             return v;
@@ -127,8 +150,25 @@ function teilenCodeB(werkCode, gier = null) {
             phase = 3;
             n = 0;
             await warte(() => phase >= 7);
+            // DAS PAAR: das Auge tritt in die Lage der anderen Seite relativ zum Fuß dieses Werks (die freie Sicht hält es dort)
+            // steht es hier nach 'bilderMax' Bildern nicht GANZ (die nahe Stufe wartet auf die Foundry einer vollen Welt), nimmt das Paar
+            // die gezeichnete Stufe — das Urteil vergleicht sie mit der, die B ganz zeigte ('paarZug')
+            if (P2 && e && phase >= 4 && imBild(e)) {
+                r.setCameraMode("frei");
+                const F = e.position, dd = P2.drehung == null || !Number.isFinite(e.rotationY) ? 0 : e.rotationY - P2.drehung, c = Math.cos(dd), s = Math.sin(dd);
+                const um = ([x, y, z]) => [x * c + z * s, y, -x * s + z * c], [vx, vy, vz] = um(P2.versatz), [bx, by, bz] = um(P2.blick);
+                cam.position.set(F.x + vx, F.y + vy, F.z + vz);
+                cam.lookAt(F.x + vx + bx, F.y + vy + by, F.z + vz + bz);
+                cam.updateMatrixWorld(true);
+                phase = 8;
+                const tP = performance.now();
+                while (phase < 9 && performance.now() - tP < 8000) { if (ruht()) r._gameLoopTick(performance.now()); await new Promise((ok) => setTimeout(ok, ruht() ? 16 : 30)); }
+                if (phase === 8) phase = 7;
+                r.setCameraMode("first");
+            }
         }
     } finally {
+        if (st.playerMesh && leibSicht != null) st.playerMesh.visible = leibSicht;
         R.render = orig;
         [st.yaw, st.pitch] = [vor.gier, vor.nick];
         if (st.cameraMode !== vor.modus) r.setCameraMode(vor.modus);
@@ -144,7 +184,8 @@ function teilenCodeB(werkCode, gier = null) {
     const weg = r.dslRun(["remove_architecture", res.id], { source: "human" });
     if (!vorBp.has(res.name) && st.blueprints[res.name] && !st.blueprints[res.name].builtIn) r.deleteBlueprint(res.name);
     const spur = { baupl: Object.keys(st.blueprints).filter((k) => !vorBp.has(k)).length, werke: st.architectures.filter((a) => a && a.id === res.id).length };
-    return { ok: true, id: res.id, name: res.name, abdruck: res.abdruck, gesehen: res.gesehen, empfangen, msEmpfang, erstes, ganz, rahmen, bilder: n, pixel, rausch, anteil: pixel == null || !rahmen ? null : +(pixel / Math.max(1, (rahmen[2] - rahmen[0]) * (rahmen[3] - rahmen[1]))).toFixed(4), ort, pose, bild: jpeg, spur, abgerissen: !!(weg && weg.log && weg.log.some((x) => x.event === "removed_architecture")), zurueck: st.cameraMode === vor.modus && st.yaw === vor.gier && st.pitch === vor.nick, dauer: +(performance.now() - t0).toFixed(1) };`;
+    const drehung = e && Number.isFinite(e.rotationY) ? +(+e.rotationY).toFixed(4) : null;
+    return { ok: true, id: res.id, name: res.name, drehung, paarBild, paarPose, paarRahmen, paarZug, abdruck: res.abdruck, gesehen: res.gesehen, empfangen, msEmpfang, erstes, ganz, rahmen, bilder: n, pixel, rausch, anteil: pixel == null || !rahmen ? null : +(pixel / Math.max(1, (rahmen[2] - rahmen[0]) * (rahmen[3] - rahmen[1]))).toFixed(4), ort, pose, bild: jpeg, spur, abgerissen: !!(weg && weg.log && weg.log.some((x) => x.event === "removed_architecture")), zurueck: st.cameraMode === vor.modus && st.yaw === vor.gier && st.pitch === vor.nick, dauer: +(performance.now() - t0).toFixed(1) };`;
 }
 
 // (rein) DIE ABWEICHUNG DER TEILE eines eigenen Bauplans: je Teil und Feld, was A trug (`teileRoh`) und B speichert, dazu die Gestalt
@@ -181,8 +222,63 @@ function teilenUrteil({ a, b, msTeilen }) {
     return { rot, gruen: !rot.length };
 }
 
+// (rein) DAS PAAR AUS B: die Lage des Auges von B relativ zum Fuß seines Werks (Ich-Blick im ersten ganzen Bild) → { versatz, blick,
+// drehung } für `teilenCodeB(…, paar)` an A, oder null (B nennt keine Pose oder keinen Ort)
+function paarVon(b) {
+    const k = b && b.pose && b.pose.kamera, d = b && b.pose && b.pose.blick, o = b && b.ort;
+    if (![k, d, o].every((v) => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite))) return null;
+    return { versatz: k.map((v, i) => +(v - o[i]).toFixed(3)), blick: d.slice(), drehung: Number.isFinite(b.drehung) ? b.drehung : null };
+}
+// (rein) DAS URTEIL DES PAARS: das Auge von A steht zum Werk wie das von B (Δ Lage ≤ `paarLageCm`, Δ Blick ≤ `paarBlickGrad` — die
+// Rundung der Antwort auf cm und 1/1000), und das Werk steht an beiden Seiten GANZ im Bild (sein Kasten im Rahmen, nie am Rand
+// geschnitten — die Bedingung „frei zu sehen“) → { rot, gruen, lageCm, blickGrad }
+function paarUrteil({ b, a, paar }) {
+    const rot = [];
+    const [W, H] = TEILEN.vergleich;
+    let lageCm = null, blickGrad = null;
+    if (!a || !a.ok) rot.push(`A empfängt nicht: ${(a && a.grund) || "kein Ergebnis"}`);
+    else if (!a.paarBild || !a.paarPose || !Array.isArray(a.ort)) rot.push("A nahm kein Bild des Paars");
+    else {
+        const dd = paar.drehung == null || !Number.isFinite(a.drehung) ? 0 : a.drehung - paar.drehung, c = Math.cos(dd), s = Math.sin(dd);
+        const um = ([x, y, z]) => [x * c + z * s, y, -x * s + z * c];
+        const soll = um(paar.versatz), ist = a.paarPose.kamera.map((v, i) => v - a.ort[i]);
+        lageCm = +(100 * Math.hypot(...ist.map((v, i) => v - soll[i]))).toFixed(1);
+        const bs = um(paar.blick), bi = a.paarPose.blick, n = Math.hypot(...bs) * Math.hypot(...bi) || 1;
+        blickGrad = +((Math.acos(Math.max(-1, Math.min(1, bs.reduce((q, v, i) => q + v * bi[i], 0) / n))) * 180) / Math.PI).toFixed(2);
+        if (!(lageCm <= TEILEN.paarLageCm)) rot.push(`das Auge von A steht ${lageCm} cm anders zum Werk als das von B (Soll ≤ ${TEILEN.paarLageCm})`);
+        if (!(blickGrad <= TEILEN.paarBlickGrad)) rot.push(`der Blick von A weicht ${blickGrad}° von B ab (Soll ≤ ${TEILEN.paarBlickGrad})`);
+        const stufe = (z) => String(z || "").split("|").slice(0, 5).join("|");
+        if (b && b.ganz && stufe(a.paarZug) !== stufe(b.ganz.zug)) rot.push(`A zeichnet eine andere Stufe als B (${a.paarZug} ↔ ${b.ganz.zug})`);
+        const ra = a.paarRahmen && a.paarRahmen.roh;
+        if (!ra || ra[0] < 0 || ra[1] < 0 || ra[2] > W || ra[3] > H) rot.push(`das Werk steht bei A nicht ganz im Bild (Rahmen ${ra ? ra.join(",") : "—"})`);
+    }
+    const rb = b && b.rahmen;
+    if (!rb || rb[0] <= 0 || rb[1] <= 0 || rb[2] >= W || rb[3] >= H) rot.push(`das Werk steht bei B nicht ganz im Bild (Rahmen ${rb ? rb.join(",") : "—"} von ${W}×${H})`);
+    return { rot, gruen: !rot.length, lageCm, blickGrad };
+}
+
 function teilenSelbsttest() {
     const f = [];
+    // DAS PAAR: B's Auge 6 m vor dem Werk, A trifft es auf den cm; ein verschobenes Auge, ein geschnittener Rahmen und ein gedrehtes Werk
+    const bP = { ok: true, pose: { kamera: [0, 1.7, -6], blick: [0, -0.12, 0.993] }, ort: [0, 0, 0], drehung: 0, rahmen: [120, 40, 200, 150] };
+    const pP = paarVon(bP);
+    const aP = { ok: true, ort: [10, 2, 10], drehung: 0, paarBild: "x", paarPose: { kamera: [10, 3.7, 4], blick: [0, -0.12, 0.993] }, paarRahmen: { roh: [120, 40, 200, 150] } };
+    if (!pP || !paarUrteil({ b: bP, a: aP, paar: pP }).gruen) f.push(`ein Paar gleicher Lage ist nicht grün: ${JSON.stringify(paarUrteil({ b: bP, a: aP, paar: pP }))}`);
+    if (paarUrteil({ b: bP, a: { ...aP, paarPose: { ...aP.paarPose, kamera: [10, 3.7, 4.2] } }, paar: pP }).gruen) f.push("ein Auge 20 cm daneben blieb grün");
+    if (paarUrteil({ b: { ...bP, rahmen: [271, 49, 320, 105] }, a: aP, paar: pP }).gruen) f.push("ein Werk am Rand des Bilds von B (der erste Versuch an der OMEN) blieb grün");
+    const aD = { ...aP, drehung: Math.PI / 2, paarPose: { kamera: [4, 3.7, 10], blick: [0.993, -0.12, 0] } };
+    if (!paarUrteil({ b: bP, a: aD, paar: pP }).gruen) f.push(`ein um 90° gedrehtes Werk mit gedrehtem Auge ist nicht grün: ${JSON.stringify(paarUrteil({ b: bP, a: aD, paar: pP }))}`);
+    if (paarVon({ ok: true, pose: null, ort: [0, 0, 0] }) !== null) f.push("ein B ohne Pose gab ein Paar");
+    const bG = { ...bP, ganz: { zug: "0|3|1|1|0|0" } };
+    if (paarUrteil({ b: bG, a: { ...aP, paarZug: "0|3|1|1|1|0" }, paar: pP }).gruen) f.push("ein Werk, dessen nahe Stufe bei A noch wartet (9.12. an :4496: das Dach fehlt), blieb grün gegen das ganze Werk bei B");
+    if (!paarUrteil({ b: bG, a: { ...aP, paarZug: "0|3|1|1|0|0" }, paar: pP }).gruen) f.push("dieselbe ganze Stufe ist nicht grün");
+    if (paarUrteil({ b: bG, a: { ...aP, paarZug: "0|3|2|2|0|0" }, paar: pP }).gruen) f.push("eine andere Stufe bei A blieb grün");
+    try {
+        teilenCodeB("anazh-werk:abc", null, { versatz: [0, 0], blick: [0, 0, 1] });
+        f.push("ein Paar ohne Versatz wurde Code");
+    } catch {
+        /* recht so */
+    }
     const a = { ok: true, abdruck: 7 };
     const b = { ok: true, abdruck: 7, gesehen: 7, erstes: { bild: 1, ms: 40 }, ganz: { bild: 11, ms: 400 }, pixel: 900, spur: { baupl: 0, werke: 0 } };
     if (!teilenUrteil({ a, b, msTeilen: 1200 }).gruen) f.push("ein gleiches Werk im Bild binnen 1,2 s ist nicht grün");
@@ -208,4 +304,4 @@ function teilenSelbsttest() {
     return f;
 }
 
-module.exports = { TEILEN, teilenCodeA, teilenCodeB, teilenUrteil, teileAbweichung, teilenSelbsttest };
+module.exports = { TEILEN, teilenCodeA, teilenCodeB, teilenUrteil, teileAbweichung, paarVon, paarUrteil, teilenSelbsttest };

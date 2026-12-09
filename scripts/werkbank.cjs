@@ -18086,6 +18086,10 @@ function blickSelbsttest() {
 // (`teileWerk`), B (`--an omen`: die Tür des Geräts über den Raum, sonst dieselbe Tür) empfängt den Code mit der Geste des Empfängers
 // (`empfangeWerk`) und nimmt das erste Bild mit dem Werk und dasselbe ohne — Abdruck A = B, Pixel des Werks, Teilen → Bild; beide
 // Seiten nehmen Werk und Bauplan danach fort. `--provoziere` signiert bei A den Abdruck von Same + 1: der Nerv out of sync bei B feuert.
+// DAS BILDPAAR (`--paar --uhr <h> [--gier-a rad]`, platz6, Schlange B10a zweiter Lauf; Karte 2 erleben.schoepfen.teilen#2 „Bildpaar A ↔ B gleich ±
+// Rauschen“): beide Seiten zur selben Stunde (die Tür stellt die Welt-Uhr im Akt, UHR_WEG); B nimmt im Ich-Blick das erste ganze Bild,
+// dann empfängt A denselben Code und stellt sein freies Auge in B's Lage relativ zum Fuß des Werks (teilen.cjs `paar`) — dieselbe Pose an
+// zwei Türen, ohne einen Spieler zu versetzen. Urteil des Paars: Δ Lage des Auges zum Werk (cm), Δ Blick (°), das Werk ganz im Rahmen.
 const TEILEN_LIB = () => require("./lib/teilen.cjs");
 async function teilenBefehl(a) {
     const T = TEILEN_LIB(), WL = require("./lib/wort.cjs");
@@ -18104,26 +18108,47 @@ async function teilenBefehl(a) {
     }
     console.log(`TEILEN A ${tuerOrt("/eval")} · Bauplan ${A.name} (${A.quelle} + 1 Teil = ${A.teile} Teile, Autor ${A.autor}) · Code ${A.laenge} Zeichen · Gestalt ${A.gestalt || "—"} · Abdruck ${A.abdruck} · ${A.ms} ms in der Seite, ${msA} ms Ruf`); // prettier-ignore
     const gierB = opt("--gier", null) == null ? null : Number(opt("--gier"));
+    const stunde = stundeWort(), uhr = stunde == null ? {} : { stunde };
+    if (hat("paar") && !host) throw new Absage("teilen --paar: das Paar braucht die zweite Tür (--an omen)");
     const tB = Date.now();
-    const rb = host ? await werkbankRuf(PORT, "/eval", { name: "werk-empfang", werkCode: A.code, gier: gierB }, undefined, null, { host }) : await rufe("/eval", { code: T.teilenCodeB(A.code, gierB), name: "werk-empfang", werkCode: A.code, gier: gierB }); // prettier-ignore
+    const rb = host ? await werkbankRuf(PORT, "/eval", { name: "werk-empfang", werkCode: A.code, gier: gierB, ...uhr }, undefined, null, { host }) : await rufe("/eval", { code: T.teilenCodeB(A.code, gierB), name: "werk-empfang", werkCode: A.code, gier: gierB, ...uhr }); // prettier-ignore
     const wandB = Date.now() - tB;
     const B = ergebnis(rb);
     const wo = host ? `${WL.GERAETE[host]} über den Raum` : tuerOrt("/eval");
     // Teilen → Bild: die Geste bei A bis zum ersten Bild mit Werk bei B — die Geste in der Seite von A (ohne die Reihe der Tür davor), der Weg zu B und zurück ganz (wandB − Dauer in der
     // Seite von B), dazu die Zeit in B bis zum Bild: eine obere Schranke
-    const msTeilen = B.ok && B.ganz ? A.ms + Math.max(0, wandB - B.dauer) + B.ganz.ms : null;
+    // DER WEG DES SPIELS (platz6, B10a zweiter Lauf): über den Raum trägt die Schranke auch die Buchführung der fernen Tür vor und nach
+    // dem Akt (Wirkung, Uhr setzen und zurück: an der OMEN 0,7–3,8 s je Ruf, gemessen 9.12.) — sie ist das Messgerät, nie das Teilen.
+    // Gerichtet wird der Weg, den das Werk im Spiel geht: die Geste bei A, Hin und Rück des Raums (Wand des Rufers − Zeit der Tür dort,
+    // `fern.ms`), die Zeit in B vom Empfang bis zum ganzen Bild; ohne Raum (dieselbe Tür) ist der Weg 0
+    const msSchranke = B.ok && B.ganz ? A.ms + Math.max(0, wandB - B.dauer) + B.ganz.ms : null;
+    const msWeg = host ? (rb && rb.fern && Number.isFinite(rb.fern.ms) ? Math.max(0, wandB - rb.fern.ms) : null) : 0;
+    const msTeilen = B.ok && B.ganz && msWeg != null ? A.ms + msWeg + B.ganz.ms : msSchranke;
     const u = T.teilenUrteil({ a: A, b: B, msTeilen });
     let datei = null;
     if (B.bild) {
         datei = zeitAblage(opt("--datei", ""), "teilen", "jpg");
         ordnerFuer(datei);
         fs.writeFileSync(datei, Buffer.from(String(B.bild).split(",")[1] || "", "base64"));
-        jsonAb(datei.replace(/\.(jpe?g|png)$/i, "") + ".abnahme.json", { bild: datei, wann: new Date().toISOString(), autor: autorName(), a: { ...A, code: undefined, teileRoh: undefined }, b: { ...B, bild: undefined }, msTeilen, wo, urteil: u }); // prettier-ignore
+        jsonAb(datei.replace(/\.(jpe?g|png)$/i, "") + ".abnahme.json", { bild: datei, wann: new Date().toISOString(), autor: autorName(), a: { ...A, code: undefined, teileRoh: undefined }, b: { ...B, bild: undefined }, msTeilen, msWeg, msSchranke, wo, urteil: u }); // prettier-ignore
     }
     if (!B.ok) console.log(`TEILEN B ${wo}: empfängt nicht — ${B.grund || B.fehler} (${wandB} ms)`);
     else console.log(`TEILEN B ${wo} · Empfang ${B.msEmpfang} ms · erstes Bild mit Werk: ${B.erstes ? `Bild ${B.erstes.bild} nach ${B.erstes.ms} ms` : `keines in ${B.bilder} Bildern`} · ganz: ${B.ganz ? `Bild ${B.ganz.bild} nach ${B.ganz.ms} ms (${B.ganz.zug})` : "nie"} · Rahmen ${(B.rahmen || []).join(",")} · Werk-Pixel ${B.pixel} (${B.anteil == null ? "?" : (100 * B.anteil).toFixed(2)} %, Rauschen ohne Werk ${B.rausch}) · Abdruck A ${A.abdruck} → B ${B.abdruck} (gesehen ${B.gesehen}${B.abdruck !== A.abdruck ? `` : ""}) · Teile A ≠ B ${T.teileAbweichung(A, B).length}${T.teileAbweichung(A, B).length ? ` (${T.teileAbweichung(A, B).slice(0, 4).join(" · ")})` : ""} · Gestalt B ${(B.empfangen && B.empfangen.gestalt) || "—"} · Ort ${(B.ort || []).join(",")} · Spur ${B.spur ? `${B.spur.baupl} Baupläne, ${B.spur.werke} Werke` : "?"} · Sicht ${B.zurueck ? "zurück" : "NICHT zurück"}${datei ? ` · Bild ${datei}` : ""}`); // prettier-ignore
-    console.log(`TEILEN → BILD ${msTeilen == null ? "—" : `${Math.round(msTeilen)} ms`} (Soll ≤ ${T.TEILEN.sollMs}) · ${u.gruen ? "GRÜN" : `ROT: ${u.rot.join(" · ")}`}`); // prettier-ignore
+    console.log(`TEILEN → BILD ${msTeilen == null ? "—" : `${Math.round(msTeilen)} ms`} (Soll ≤ ${T.TEILEN.sollMs}; Geste ${A.ms} · Raum hin und rück ${msWeg == null ? "?" : msWeg} · Empfang bis ganz ${B.ganz ? B.ganz.ms : "—"} ms; Schranke mit der Buchführung der Tür ${msSchranke == null ? "—" : Math.round(msSchranke)} ms) · ${u.gruen ? "GRÜN" : `ROT: ${u.rot.join(" · ")}`}`); // prettier-ignore
     if (!u.gruen || !B.zurueck) process.exitCode = 1;
+    if (!hat("paar") || !B.ok) return;
+    // DAS PAAR: A empfängt denselben Code zur selben Stunde, sein Auge in B's Lage zum Werk
+    const P = T.paarVon(B);
+    if (!P) return console.log(`PAAR: B nennt keine Pose oder keinen Ort des Werks — kein Paar`), (process.exitCode = 1);
+    // `--gier-a`: wohin A sich zum Empfang wendet (sein Werk braucht einen tragenden Ort vor ihm; die Pose des Paars nimmt das freie Auge)
+    const gierA = opt("--gier-a", null) == null ? gierB : Number(opt("--gier-a"));
+    const AA = ergebnis(await rufe("/eval", { code: T.teilenCodeB(A.code, gierA, P), name: "werk-empfang", werkCode: A.code, gier: gierA, ...uhr }));
+    const pu = T.paarUrteil({ b: B, a: AA, paar: P });
+    const paarDatei = datei ? datei.replace(/\.(jpe?g|png)$/i, "") + "-paar-a.jpg" : zeitAblage("", "teilen-paar-a", "jpg");
+    if (AA.paarBild) ordnerFuer(paarDatei), fs.writeFileSync(paarDatei, Buffer.from(String(AA.paarBild).split(",")[1] || "", "base64"));
+    if (datei) jsonAb(datei.replace(/\.(jpe?g|png)$/i, "") + ".abnahme.json", { bild: datei, paar: { a: AA.paarBild ? paarDatei : null, b: datei, stunde, pose: { a: AA.paarPose, b: B.pose }, ort: { a: AA.ort, b: B.ort }, drehung: { a: AA.drehung, b: B.drehung == null ? null : B.drehung }, rahmen: { a: AA.paarRahmen, b: B.rahmen }, urteil: pu }, wann: new Date().toISOString(), autor: autorName(), a: { ...A, code: undefined, teileRoh: undefined }, b: { ...B, bild: undefined }, aa: { ...AA, bild: undefined, paarBild: undefined }, msTeilen, msWeg, msSchranke, wo, urteil: u }); // prettier-ignore
+    console.log(`PAAR ${tuerOrt("/eval")} ↔ ${wo} · Stunde ${stunde == null ? "— (jede Seite ihre)" : stunde} · Auge zum Werk Δ ${pu.lageCm} cm · Blick Δ ${pu.blickGrad}° · Drehung A ${AA.drehung} / B ${B.drehung == null ? "?" : B.drehung} · Rahmen A ${(AA.paarRahmen && AA.paarRahmen.roh || []).join(",")} · B ${(B.rahmen || []).join(",")} · Werk A: Abdruck ${AA.abdruck}, Teile A ≠ A' ${T.teileAbweichung(A, AA).length} · Bild A ${AA.paarBild ? paarDatei : "—"} · ${pu.gruen ? "GRÜN" : `ROT: ${pu.rot.join(" · ")}`}`); // prettier-ignore
+    if (!pu.gruen) process.exitCode = 1;
 }
 function teilenSelbsttestGanz() {
     const f = TEILEN_LIB().teilenSelbsttest();
@@ -18131,6 +18156,7 @@ function teilenSelbsttestGanz() {
         new Function("r", "T", "return (async () => {" + TEILEN_LIB().teilenCodeA() + "\n})()");
         new Function("r", "T", "return (async () => {" + TEILEN_LIB().teilenCodeA({ provoziere: true }) + "\n})()");
         new Function("r", "T", "return (async () => {" + TEILEN_LIB().teilenCodeB("anazh-werk:abc") + "\n})()");
+        new Function("r", "T", "return (async () => {" + TEILEN_LIB().teilenCodeB("anazh-werk:abc", 0.5, { versatz: [0, 1.7, -6], blick: [0, -0.1, 1], drehung: 0 }) + "\n})()");
     } catch (e) {
         f.push(`der Code des Teilens lässt sich nicht lesen: ${e.message}`);
     }
