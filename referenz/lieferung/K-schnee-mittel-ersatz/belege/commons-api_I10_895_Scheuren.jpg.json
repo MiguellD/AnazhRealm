@@ -1,0 +1,109 @@
+{
+ "title": "File:I10 895 Scheuren.jpg",
+ "api": {
+  "pageid": 54432256,
+  "ns": 6,
+  "title": "File:I10 895 Scheuren.jpg",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 2485788,
+    "width": 4048,
+    "height": 2756,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/6/68/I10_895_Scheuren.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:I10_895_Scheuren.jpg",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/54432256",
+    "sha1": "40c68a896cd2753e556902e5dd3a4f3c57332736",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2016-12-24 22:37:01",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "I10 895 Scheuren",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "Taken with Canon EOS 5D|St. Joseph (Scheuren)|Self-published work|Night in Rhineland-Palatinate|2013 in Unkel|Winter 2012-2013 in Rhineland-Palatinate|Falk2/2013|Rhineland-Palatinate photographs taken on 2013-03-12|Streets at night|Dorfplatz (Scheuren, Unkel)|St. Josefstraße (Unkel)|Falk2/Unkel",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "Scheuren ist ein Ortsteil von Unkel am Rhein, am Dorfplatz aus der St. Josefstraße bergab. Rechts im Hintergrund die Kapelle St. Josef, die St. Josefstraße geht in die Scheurener Straße über. Die Schneeverhältnisse lassen an Weihnachten denken, doch der zwölfte März ist Ostern deutlich näher. Aufnahmezeitpunkt nach 23.00, der Schnee wird im Lauf des folgenden Tages wieder nahezu restlos abtauen.",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2013-03-12 23:45",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a href=\"//commons.wikimedia.org/wiki/User:Falk2\" title=\"User:Falk2\">Falk2</a>",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "CC BY-SA 4.0",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Creative Commons Attribution-Share Alike 4.0",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "true",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "LicenseUrl": {
+      "value": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "commons-desc-page"
+     },
+     "Copyrighted": {
+      "value": "True",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "cc-by-sa-4.0",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "image/jpeg"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 1141835553,
+    "parentid": 1141835398,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "=={{int:filedesc}}==\n{{Information\n|description={{de|1=Scheuren ist ein Ortsteil von Unkel am Rhein, am Dorfplatz aus der St. Josefstraße bergab. Rechts im Hintergrund die Kapelle St. Josef, die St. Josefstraße geht in die Scheurener Straße über. Die Schneeverhältnisse lassen an Weihnachten denken, doch der zwölfte März ist Ostern deutlich näher. Aufnahmezeitpunkt nach 23.00, der Schnee wird im Lauf des folgenden Tages wieder nahezu restlos abtauen.}}\n|date=2013-03-12 23:45\n|source={{own}}\n|author=[[User:Falk2|Falk2]]\n|permission=\n|other versions=\n}}\n\n=={{int:license-header}}==\n{{self|cc-by-sa-4.0}}\n\n[[Category:Taken with Canon EOS 5D]]\n[[Category:Falk2/2013]]\n[[Category:Falk2/Unkel]]\n[[Category:St. Josefstraße (Unkel)]]\n[[Category:Dorfplatz (Scheuren, Unkel)]]\n[[Category:St. Joseph (Scheuren)]]\n[[Category:2013 in Unkel|20130312]]\n[[Category:Winter 2012-2013 in Rhineland-Palatinate]]\n[[Category:Rhineland-Palatinate photographs taken on 2013-03-12]]\n[[Category:Night in Rhineland-Palatinate]]\n[[Category:Streets at night]]"
+     }
+    }
+   }
+  ]
+ }
+}

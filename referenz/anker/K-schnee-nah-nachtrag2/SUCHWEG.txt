@@ -1,0 +1,5 @@
+K-schnee-nah-nachtrag2 — Suchweg 09.12.2026 (Zürich)
+Commons-API (namespace 6), Suchen: „filetype:bitmap snow pit“, „filetype:bitmap depth hoar“, „filetype:bitmap snow crust“, „filetype:bitmap graupel“, „filetype:bitmap snow on pavement“, „filetype:bitmap Schneedecke Querschnitt“, „incategory:Snow_profiles“, „filetype:bitmap NPS snow survey“, „USACE snow penetration foot“, „USACE sinkage snow vehicle“.
+Übernommen: 8 Fotos (INDEX.csv) und die Zahlen aus USACE Trafficability of Snow, Report 4 (1960), Public domain.
+Verworfen: „Dept Hoar, found next to the Swiss Camp (Greenland) 1.jpg“ (Kategorie Microscopy images, wieder Makro), „Corn Snow (8443118362).jpg“ und „Skaresnø.jpg“ (Feld, Abstand FERN/MITTEL), „Graupel in Malibu Canyon.png“ (Haufen am Hang, MITTEL), „Snow researchers on Swiss Camp (Greenland).jpg“ (MITTEL).
+Nicht gefunden: ein freies Foto mit gedruckter Krustendicke auf Pflaster.

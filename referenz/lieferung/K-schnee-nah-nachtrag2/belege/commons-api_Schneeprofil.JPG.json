@@ -1,0 +1,105 @@
+{
+ "title": "File:Schneeprofil.JPG",
+ "api": {
+  "pageid": 3518913,
+  "ns": 6,
+  "title": "File:Schneeprofil.JPG",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 1196850,
+    "width": 1536,
+    "height": 2048,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/9/97/Schneeprofil.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Schneeprofil.JPG",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/3518913",
+    "sha1": "4b702b2f3efdba22a0e75994b9f98b38cab58f1f",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2008-02-07 20:39:25",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Schneeprofil",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "Self-published work|PD-self|Snow profiles",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "Schneeprofil",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2006-03-19",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a href=\"//commons.wikimedia.org/wiki/User:Svickova\" class=\"mw-redirect\" title=\"User:Svickova\">Svickova</a>",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "Public domain",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Public domain",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "false",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Copyrighted": {
+      "value": "False",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "pd",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "image/jpeg"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 1310517072,
+    "parentid": 1305968486,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "== {{int:filedesc}} ==\n{{Information\n|Description=Schneeprofil\n|Source={{own}}\n|Date=2006-03-19\n|Author= [[User:Svickova|Svickova]]\n|Permission=\n|other_versions=\n}}\n\n== {{int:license-header}} ==\n{{PD-self}}\n\n\n[[Category:Snow profiles]]"
+     }
+    }
+   }
+  ]
+ }
+}

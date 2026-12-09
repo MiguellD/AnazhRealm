@@ -1,0 +1,109 @@
+{
+ "title": "File:Snowprofile Hohe Mut (Austria).jpg",
+ "api": {
+  "pageid": 76024777,
+  "ns": 6,
+  "title": "File:Snowprofile Hohe Mut (Austria).jpg",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 446075,
+    "width": 1024,
+    "height": 682,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/b/bd/Snowprofile_Hohe_Mut_%28Austria%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Snowprofile_Hohe_Mut_(Austria).jpg",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/76024777",
+    "sha1": "d7fc1b465c265b2060214fe9469b806e196a2dba",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2019-12-08 06:26:53",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Snowprofile Hohe Mut (Austria)",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "Snowdrifts|Self-published work|Avalanche safety in Austria|Stability tests (snow)|Snow profiles",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "a snowprofile high-lighting the avalanche problem \"wind-drifted snow\"",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2019-01-22",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Lawinenwarndienst_Tirol&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Lawinenwarndienst Tirol (page does not exist)\">Lawinenwarndienst Tirol</a>",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "CC BY-SA 4.0",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Creative Commons Attribution-Share Alike 4.0",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "true",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "LicenseUrl": {
+      "value": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "commons-desc-page"
+     },
+     "Copyrighted": {
+      "value": "True",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "cc-by-sa-4.0",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "image/jpeg"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 1305968866,
+    "parentid": 1305967985,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "=={{int:filedesc}}==\n{{Information\n|description={{en|1=a snowprofile high-lighting the avalanche problem \"wind-drifted snow\"}}\n|date=2019-01-22\n|source={{own}}\n|author=[[User:Lawinenwarndienst Tirol|Lawinenwarndienst Tirol]]\n|permission=\n|other versions=\n}}\n\n=={{int:license-header}}==\n{{self|cc-by-sa-4.0}}\n\n[[Category:Snowdrifts]]\n[[Category:Stability tests (snow)]]\n[[Category:Avalanche safety in Austria]]\n[[Category:Snow profiles]]"
+     }
+    }
+   }
+  ]
+ }
+}

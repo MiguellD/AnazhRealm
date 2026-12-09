@@ -1,0 +1,5 @@
+K-schnee-licht-ersatz — Suchweg 09.12.2026 (Zürich)
+Commons-API: „filetype:video time-lapse snow melting“, „filetype:video time-lapse snowfall accumulation“, „filetype:bitmap snow overcast field“, „filetype:bitmap snow sunny field shadows“, „snow albedo sunny overcast“.
+USACE-Berichte (Commons, Public domain) im Volltext nach „albedo“ mit „cloud/overcast/clear“ durchsucht: Snow Hydrology 1956 übernommen (Albedo und ihr Verlauf über Tage); „A synopsis and comparison of selected snowmelt algorithms“ nennt Albedo nur als Modellgröße, nicht übernommen.
+Vorgemerkt, nicht geliefert: „Timelapse of Snowmelt in Northern Lower Michigan (CIRA 2026-04-20 - nolabels).webm“ (Public domain, Satellit, FERN).
+Nicht gefunden: eine gedruckte Albedo derselben Schneefläche unter Sonne und unter bedecktem Himmel.

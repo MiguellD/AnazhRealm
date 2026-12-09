@@ -1,0 +1,105 @@
+{
+ "title": "File:Snow pit (8469311206).jpg",
+ "api": {
+  "pageid": 138904917,
+  "ns": 6,
+  "title": "File:Snow pit (8469311206).jpg",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 1409646,
+    "width": 2560,
+    "height": 1920,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/d/df/Snow_pit_%288469311206%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Snow_pit_(8469311206).jpg",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/138904917",
+    "sha1": "a517eb959f7fd0adc024c5e4721c536870c8c890",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2023-10-14 18:26:45",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Snow pit (8469311206)",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "PD NASA|Photographs taken on 2013-02-12|Flickr images reviewed by FlickreviewR 2|Files from NASA ICE Flickr stream|NASA Flickr files uploaded by OptimusPrimeBot|History of Winter",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "Two History of Winter participants use a magnifying lens to observe grains of snow from a pit they dug in Cascade Lake on Feb. 12.\nMore on HOW: <a rel=\"nofollow\" class=\"external text\" href=\"https://how.gsfc.nasa.gov/\">how.gsfc.nasa.gov/</a>",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "Taken on 12 February 2013, 15:51:41",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.flickr.com/photos/nasa_ice/8469311206\">snow pit</a>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.flickr.com/people/nasa_ice/\">NASA ICE</a>",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "Public domain",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Public domain",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "false",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Copyrighted": {
+      "value": "False",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "pd",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "image/jpeg"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 988360782,
+    "parentid": 909706287,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "== {{int:filedesc}} ==\n{{Information\n| description = {{en|1=Two History of Winter participants use a magnifying lens to observe grains of snow from a pit they dug in Cascade Lake on Feb. 12.\nMore on HOW: [https://how.gsfc.nasa.gov/ how.gsfc.nasa.gov/]}}\n| date = {{Taken on|2013-02-12T15:51:41Z|location=}}\n| source = [https://www.flickr.com/photos/nasa_ice/8469311206 snow pit]\n| author = [https://www.flickr.com/people/nasa_ice/ NASA ICE]\n| other fields = {{information field|name=Flickr set|value=History of Winter 2013}}\n}}\n=={{int:license-header}}==\n{{Cc-by-2.0}}\n{{FlickreviewR|status=passed|author=NASA ICE|sourceurl=https://flickr.com/photos/59345957@N05/8469311206|archive=|reviewdate=2023-10-14 18:27:00|reviewlicense=cc-by-2.0|reviewer=FlickreviewR 2}}\n{{PD-USGov-NASA}}\n[[Category:History of Winter]]\n[[Category:Files from NASA ICE Flickr stream]]\n[[Category:NASA Flickr files uploaded by OptimusPrimeBot]]"
+     }
+    }
+   }
+  ]
+ }
+}

@@ -241,3 +241,8 @@ V-leben.pflanzen.kraft-S3;2026-12-09 19:43;;0;0;0.0;0;0;4 ok · 0 anders · 0 fe
 V-leben.tiere.verhalten-S2;2026-12-09 19:44;;0;0;0.0;0;0;4 ok · 0 anders · 0 fehlt;4;;2026-12-09 19:42;frei
 9b-hamburg;2026-12-09 19:47;;0;0;0.0;0;0;9 ok · 0 anders · 0 fehlt;5;;2026-12-09 19:46;frei
 9c-london;2026-12-09 19:47;;0;0;0.0;0;0;10 ok · 0 anders · 0 fehlt;11;;2026-12-09 19:46;frei
+K-schnee-bewegung-ersatz;2026-12-09 21:11;K-schnee-bewegung-ersatz;12;12;0.2;0;0;23 ok · 0 anders · 0 fehlt;6;;2026-12-09 21:11;frei
+K-schnee-licht-ersatz;2026-12-09 21:11;K-schnee-licht-ersatz;13;13;4.4;0;0;25 ok · 0 anders · 0 fehlt;7;;2026-12-09 21:11;frei
+K-schnee-mittel-ersatz;2026-12-09 21:12;K-schnee-mittel-ersatz;3;3;13.3;0;0;10 ok · 0 anders · 0 fehlt;7;;2026-12-09 21:11;frei
+K-schnee-nah-nachtrag2;2026-12-09 21:12;K-schnee-nah-nachtrag2;8;8;17.0;0;0;24 ok · 0 anders · 0 fehlt;12;;2026-12-09 21:11;frei
+V-leben.pflanzen.lebenslauf-S2-nachtrag2;2026-12-09 21:12;V-leben.pflanzen.lebenslauf-S2-nachtrag2;24;24;4.8;0;0;33 ok · 0 anders · 0 fehlt;7;;2026-12-09 21:11;frei

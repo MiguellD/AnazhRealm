@@ -1,0 +1,122 @@
+{
+ "title": "File:2013-02-23 03 59 28 Graupel (snow pellets) in Elko, Nevada.JPG",
+ "api": {
+  "pageid": 29004499,
+  "ns": 6,
+  "title": "File:2013-02-23 03 59 28 Graupel (snow pellets) in Elko, Nevada.JPG",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 2280916,
+    "width": 3264,
+    "height": 2448,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/c/cf/2013-02-23_03_59_28_Graupel_%28snow_pellets%29_in_Elko%2C_Nevada.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:2013-02-23_03_59_28_Graupel_(snow_pellets)_in_Elko,_Nevada.JPG",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/29004499",
+    "sha1": "06cb1a11a7a47af7ea46483c14fce28d4e979e00",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2013-10-14 17:43:45",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "2013-02-23 03 59 28 Graupel (snow pellets) in Elko, Nevada",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "Taken with iPhone 5|Graupel|Self-published work|February 2013 in Nevada|Files with coordinates missing SDC location of creation|United States photographs taken on 2013-02-23|Famartin's 2013 photos|Snow in Elko, Nevada|Famartin's February 2013 photos",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "GPSLatitude": {
+      "value": "40.836437",
+      "source": "commons-desc-page"
+     },
+     "GPSLongitude": {
+      "value": "-115.790732",
+      "source": "commons-desc-page"
+     },
+     "GPSMapDatum": {
+      "value": "WGS-84",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "Graupel (snow pellets) in Elko, Nevada",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2013-02-23 03:59:28",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a href=\"//commons.wikimedia.org/wiki/User:Famartin\" title=\"User:Famartin\">Famartin</a>",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "CC BY-SA 3.0",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Creative Commons Attribution-Share Alike 3.0",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "true",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "LicenseUrl": {
+      "value": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "commons-desc-page"
+     },
+     "Copyrighted": {
+      "value": "True",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "cc-by-sa-3.0",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "image/jpeg"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 1172806466,
+    "parentid": 956706234,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "=={{int:filedesc}}==\n{{Information\n|description={{en|1=Graupel (snow pellets) in Elko, Nevada}}\n|date=2013-02-23 03:59:28\n|source={{own}}\n|author=[[User:Famartin|Famartin]]\n|permission=\n|other_versions=\n|other_fields=\n}}\n{{Location dec|40.836437|-115.790732}}\n=={{int:license-header}}==\n{{self|cc-by-sa-3.0}}\n\n\n\n[[Category:Graupel]]\n[[Category:Snow in Elko, Nevada]]\n[[Category:United States photographs taken on 2013-02-23]]\n[[Category:February 2013 in Nevada]]\n[[Category:Famartin's 2013 photos]]\n[[Category:Famartin's February 2013 photos]]\n[[Category:Taken with iPhone 5]]"
+     }
+    }
+   }
+  ]
+ }
+}

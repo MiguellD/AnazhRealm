@@ -1,0 +1,109 @@
+{
+ "title": "File:Schwimmschnee.jpg",
+ "api": {
+  "pageid": 30606634,
+  "ns": 6,
+  "title": "File:Schwimmschnee.jpg",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 1797636,
+    "width": 4000,
+    "height": 3000,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/7/70/Schwimmschnee.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Schwimmschnee.jpg",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/30606634",
+    "sha1": "438a79eb66421e36ed2c01814519625a36ae62f0",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2014-01-13 14:58:12",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Schwimmschnee",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "Taken with Canon Digital IXUS 120 IS|Self-published work|People with snow",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "sugar snow",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2011-01-29 13:14:35",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Longstag&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Longstag (page does not exist)\">Longstag</a>",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "CC BY-SA 3.0",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Creative Commons Attribution-Share Alike 3.0",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "true",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "LicenseUrl": {
+      "value": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "commons-desc-page"
+     },
+     "Copyrighted": {
+      "value": "True",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "cc-by-sa-3.0",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "image/jpeg"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 1178800924,
+    "parentid": 1047235768,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "=={{int:filedesc}}==\n{{Information\n|description={{de|1=Schwimmschnee}}{{en|1=sugar snow}}\n|date=2011-01-29 13:14:35\n|source={{own}}\n|author=[[User:Longstag|Longstag]]\n|permission=\n|other_versions=\n|other_fields=\n}}\n\n=={{int:license-header}}==\n{{self|cc-by-sa-3.0}}\n\n[[Category:People with snow]]\n[[Category:Taken with Canon Digital IXUS 120 IS]]"
+     }
+    }
+   }
+  ]
+ }
+}

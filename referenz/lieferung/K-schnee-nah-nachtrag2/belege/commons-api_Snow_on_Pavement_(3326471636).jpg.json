@@ -1,0 +1,109 @@
+{
+ "title": "File:Snow on Pavement (3326471636).jpg",
+ "api": {
+  "pageid": 24754624,
+  "ns": 6,
+  "title": "File:Snow on Pavement (3326471636).jpg",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 1278064,
+    "width": 2560,
+    "height": 1600,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/a/a9/Snow_on_Pavement_%283326471636%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Snow_on_Pavement_(3326471636).jpg",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/24754624",
+    "sha1": "cd150f013b67e9c14bd387a3eecd510b485cf097",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2013-02-20 02:37:54",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Snow on Pavement (3326471636)",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "Taken with Olympus E-510|Pavements|Flickr images reviewed by File Upload Bot (Magnus Manske)|Media needing category review as of 15 April 2016|Snowy roads|Files from Axel Kristinsson Flickr stream",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "Snow on Pavement",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2009-03-03 10:04",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.flickr.com/photos/axelkr/3326471636/\">Snow on Pavement</a>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.flickr.com/people/57605412@N00\">Axel Kristinsson</a> from Reykjavík, Iceland",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "CC BY 2.0",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Creative Commons Attribution 2.0",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "true",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "LicenseUrl": {
+      "value": "https://creativecommons.org/licenses/by/2.0",
+      "source": "commons-desc-page"
+     },
+     "Copyrighted": {
+      "value": "True",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "cc-by-2.0",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "image/jpeg"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 1180252084,
+    "parentid": 1156523432,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "== {{int:filedesc}} ==\n{{Information\n| Description = Snow on Pavement\n| Source      = [https://www.flickr.com/photos/axelkr/3326471636/ Snow on Pavement]\n\n| Date        = 2009-03-03 10:04\n| Author      = [https://www.flickr.com/people/57605412@N00 Axel Kristinsson] from Reykjavík, Iceland\n| Permission  = \n| other_versions=\n}}\n\n== {{int:license-header}} ==\n{{cc-by-2.0}}\n{{flickrreview|File Upload Bot (Magnus Manske)|2013-02-20}}\n{{Check categories|year=2016|month=April|day=15}}\n\n[[Category:Files from Axel Kristinsson Flickr stream]]\n[[Category:Snowy roads]]\n[[Category:Pavements]]\n[[Category:Taken with Olympus E-510]]"
+     }
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,110 @@
+{
+ "title": "File:Germination of two little plants.webm",
+ "page": {
+  "pageid": 27351309,
+  "ns": 6,
+  "title": "File:Germination of two little plants.webm",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 1435734,
+    "width": 1920,
+    "height": 1080,
+    "duration": 11.466000000000001,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/0/0a/Germination_of_two_little_plants.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Germination_of_two_little_plants.webm",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/27351309",
+    "sha1": "a35e44faa973cbcb42a85c3a499c423c23d6f12a",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2013-07-20 13:09:07",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Germination of two little plants",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "WebM videos|Self-published work|Video display resolution 1920 x 1080|Time-lapse videos of plants|Solanum lycopersicum (seedlings)|Videos of Solanaceae",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "Video of the birth and germination of two little plants. Made of pictures taken each 10 minutes during 15:48 to 19:28, in the first day of two newborn tomatoes plants.",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2013-03-28",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Quasipodo&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Quasipodo (page does not exist)\">Quasipodo</a>",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "CC BY-SA 3.0",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Creative Commons Attribution-Share Alike 3.0",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "true",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "LicenseUrl": {
+      "value": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "commons-desc-page"
+     },
+     "Copyrighted": {
+      "value": "True",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "cc-by-sa-3.0",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "video/webm"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 1027743886,
+    "parentid": 1003264265,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "=={{int:filedesc}}==\n{{Information\n|description={{en|1=Video of the birth and germination of two little plants. Made of pictures taken each 10 minutes during 15:48 to 19:28, in the first day of two newborn tomatoes plants.}}\n{{es|1=Video del nacimiento y germinación de dos pequeñas plantas. Hecho a partir de fotos sacadas cada 10 minutos durante las 15:48 a las 19:28, el primer día del nacimiento de dos plántulas de tomateras.}}\n|date=2013-03-28\n|source={{own}}\n|author=[[User:Quasipodo|Quasipodo]]\n|permission=\n|other_versions=\n|other_fields=\n}}\n\n=={{int:license-header}}==\n{{self|cc-by-sa-3.0}}\n\n[[Category:Solanum lycopersicum (seedlings)]]\n[[Category:Time-lapse videos of plants]]\n[[Category:Videos of Solanaceae]]\n[[Category:Video display resolution 1920 x 1080]]\n[[Category:WebM videos]]"
+     }
+    }
+   }
+  ]
+ }
+}
