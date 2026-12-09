@@ -4233,8 +4233,9 @@
         { id: "uhr", lab: "Uhr", buehne: true, schluessel: "uhr" },
         { id: "wetter", lab: "Wetter", buehne: true },
         { id: "jahr", lab: "Jahr", buehne: true },
-        // das Diagramm eines Studios ist die SPUR (spur1 8.12., `spurFach`): eine eigene 2D-Leinwand der Seite steht „eigen“
-        { id: "spur", lab: "Spur", schluessel: "spur", eigen: /getContext\(\s*["']2d["']\s*\)/ },
+        // das Diagramm eines Studios ist die SPUR (spur1 8.12., `spurFach`): eine eigene 2D-Leinwand der Seite steht „eigen“; jede
+        // EINE Bühne trägt sie seit spur2 9.12. ohne Wort (die Bücher ihres Takts), ein eigener Zeichner erklärt `spur`
+        { id: "spur", lab: "Spur", eineBuehne: true, schluessel: "spur", eigen: /getContext\(\s*["']2d["']\s*\)/ },
         { id: "baugruppen", lab: "Baugruppen", schluessel: "baugruppen" },
         { id: "referenz", lab: "Referenz", schluessel: "referenz" },
         { id: "stamm", lab: "Stamm-Buch", schluessel: "stamm" },
@@ -4467,13 +4468,50 @@
     // Bühne (`_bruchMelden`; ein eigener Zeichner ohne Wirt über den Fehler der Seite). O(1) auf dem Wert, den der Ring ohnehin
     // schreibt; still, solange kein Wert springt. Ein Schnitt der Seite (`schnitt()`: ein neuer Leib, ein Neustart des Laufs)
     // löst den Vergleich für ein Bild.
+    // DER ZEIGER (spur2 9.12., Schöpfer 9.12.: „Wenn ein leib im studio schneller wird … wird es auch in der gesamtwelt sein, dort ist
+    // kein messplatz“): die Spur ist GESCHICHTE mit Zeit (Satz 8) — zieht die Hand den Schieber zurück, hält die Bühne den Takt der
+    // Seite an (der Ring steht, kein Bild der Seite wird gerechnet), und das Bild zeigt den Zeitpunkt unter dem Zeiger: die Kanten der
+    // Lagen als Geist in der Szene (aus dem Ring, kein zweiter Rechner) und, wo die Seite es kann, ihr Zustand selbst (`zeige(w, t)`).
+    // „live“ (oder der Schieber am Ende) lässt die Seite weiterlaufen — ein Schnitt, der Nerv misst nie über die Pause hinweg. Band:
+    // Epic, Rewind Debugger (UE 5, Tools › Debug): der Abspielkopf stellt Viewport und Details-Panel ZUGLEICH auf den Zeitpunkt.
+    // DIE BÜCHER: die EINE Bühne misst je Bild, was ihr Takt kostet — die Seite (`o.takt`, das Buch der Welt), das Licht (welt-licht
+    // `takt`), das Bild (`B.bild`, bild-kosten) — und gibt es mit (`schreibe(dt, buecher)`); die Spur stapelt es in EINER Zeile über
+    // dieselbe Zeit wie die Werte, gegen das Profi-Band 33 ms. So zeigt das Studio die Scheibe des Buchs über die Zeit, keiner misst
+    // sie in der Welt.
     const SPUR_BILDER_JE_S = 60;
+    const SPUR_BUECHER = 6; // so viele Bücher trägt die Zeile höchstens (die EINE Bühne gibt drei)
+    const SPUR_BAND_MS = 33; // das Profi-Band (docs/roadmap.md §0.v1: p95 ≤ 33 ms)
+    const SPUR_LEER = Object.freeze({});
     const SPUR_FARBEN = ["#e8c86a", "#7fc8e8", "#a8e07a", "#e88ac0", "#c8a0f0", "#f0a060", "#80e0c0", "#e0e0e0"];
+    // die Bücher je Bild in ihrem Platz: ein neues Buch nimmt den nächsten freien (höchstens SPUR_BUECHER), die übrigen Plätze 0
+    function spurBuecherSetzen(bms, p, namen, buecher) {
+        bms.fill(0, p * SPUR_BUECHER, (p + 1) * SPUR_BUECHER);
+        for (const b in buecher) {
+            let j = namen.indexOf(b);
+            if (j < 0 && namen.length < SPUR_BUECHER) j = namen.push(b) - 1;
+            if (j >= 0) bms[p * SPUR_BUECHER + j] = +buecher[b] || 0;
+        }
+    }
     // der Sprung eines Werts in einem Bild: n Kanäle ab a (vorher) und b (jetzt) im Ring R; → der Abstand, wenn er über g liegt, sonst -1
     function spurSprung(R, a, b, n, g) {
         let q = 0;
         for (let k = 0; k < n; k++) q += (R[b + k] - R[a + k]) * (R[b + k] - R[a + k]);
         return q > g * g ? Math.sqrt(q) : -1;
+    }
+    // DER NERV DES ZEIGERS (`spurHaltBruch`, spur2): steht der Zeiger zurück, steht die Seite — gibt sie dennoch ein Bild, dessen Wert
+    // vom jüngsten des Rings weicht, rechnet sie weiter, und das Bild zeigt nicht mehr den Zeitpunkt unter dem Zeiger (ein eigener
+    // Zeichner, der `haelt` nicht liest). Gelenke zählen nicht (ihre Lage folgt dem Zeichnen der Szene, nicht der Seite). Schwelle: die
+    // Rundung des Rings, Float32 (IEEE 754-2008 binary32, ε = 2⁻²³) mit 8 ulp Luft — |Δ| > 2⁻²⁰ · max(1, |v|). O(Werte), nur gehalten.
+    // → der Index des ersten Werts, der wich, oder -1
+    const SPUR_HALT_EPS = Math.pow(2, -20);
+    function spurHaltBruch(R, o0, L, w) {
+        const weicht = (a, r) => Math.abs(a - r) > SPUR_HALT_EPS * Math.max(1, Math.abs(r));
+        for (let i = 0; i < L.K; i++) {
+            if (!L.nerv[i]) continue;
+            const [v, o] = [w[L.namen[i]], o0 + L.off[i]];
+            if (L.typ[i] === 3 ? weicht(v[0], R[o]) || weicht(v[1], R[o + 1]) || weicht(v[2], R[o + 2]) : weicht(+v, R[o])) return i;
+        }
+        return -1;
     }
     function spurFach(s, S, welt) {
         if (!s || typeof s.werte !== "function") throw new Error("DIE ERKLÄRUNG: spur braucht { werte() }");
@@ -4487,8 +4525,10 @@
         let L = null;
         let [R, marke] = [null, null];
         const [zeit, weg, neu] = [new Float64Array(N), new Float64Array(N), new Uint8Array(N)];
+        const [bms, bnamen] = [new Float32Array(N * SPUR_BUECHER), []]; // die Bücher je Bild (ms, `spurBuecherSetzen`)
         let [n, kopf, vor, uhr, wegJetzt, bildNr, cursor, live] = [0, 0, -1, 0, 0, 0, -1, true];
-        const zahl = { schreibMs: 0, maxMs: 0, zeichenMs: 0, spruenge: 0, bilder: 0, summe: 0 };
+        const zahl = { schreibMs: 0, maxMs: 0, zeichenMs: 0, spruenge: 0, bilder: 0, summe: 0, haltBrueche: 0 };
+        let haltGemeldet = false; // der Nerv des Zeigers meldet je Pause einmal (`spurHaltBruch`)
         const gemeldet = new Set();
         const typVon = (v) => (typeof v === "number" ? 1 : typeof v === "boolean" ? 0 : Array.isArray(v) && v.length === 3 ? 3 : -1);
         const lage = (w) => {
@@ -4502,7 +4542,7 @@
             const grenze = namen.map((k) => (s.sprung && Number.isFinite(s.sprung[k]) ? s.sprung[k] : NaN));
             const lagen = namen.map((k, i) => i).filter((i) => typ[i] === 3);
             const wegI = lagen.find((i) => !gelenk.has(namen[i]));
-            L = { namen, typ, off, C, K: namen.length, grenze, lagen, wegI: wegI != null ? wegI : lagen[0] };
+            L = { namen, typ, off, C, K: namen.length, grenze, lagen, wegI: wegI != null ? wegI : lagen[0], nerv: namen.map((k) => !gelenk.has(k)) };
             [R, marke, n, kopf, vor] = [new Float32Array(N * C), new Uint8Array(N * namen.length), 0, 0, -1];
         };
         const passt = (w) => {
@@ -4521,7 +4561,21 @@
             else console.error(text);
         };
         // DAS SCHREIBEN (im Takt der Bühne, dt der Bühne): der Ring nimmt das Bild, der Nerv vergleicht es mit dem vorigen
-        const schreibe = (dt) => {
+        const schreibe = (dt, buecher) => {
+            // der Zeiger steht zurück: der Ring hält die Geschichte, die Seite ruht (`haelt`) — ihr Nerv prüft, dass sie es tut
+            if (!live) {
+                if (haltGemeldet || !L || n < 1) return;
+                const w = s.werte();
+                const i = w && passt(w) ? spurHaltBruch(R, platz(s.zeige ? cursor : n - 1) * L.C, L, w) : -1;
+                if (i < 0) return;
+                haltGemeldet = true;
+                zahl.haltBrueche++;
+                const text = `SPUR ${welt}: der Zeiger steht ${(zeit[platz(n - 1)] - zeit[platz(cursor)]).toFixed(2)} s zurück, doch die Seite rechnet weiter — „${L.namen[i]}“ ${fmt(platz(s.zeige ? cursor : n - 1), i)} → ${JSON.stringify(w[L.namen[i]])} (über 2⁻²⁰ · |v|, binary32): das Bild zeigt nicht den Zeitpunkt, die Seite liest \`spur.haelt()\` nicht`; // prettier-ignore
+                const wirt = S.buehne && S.buehne.wirt;
+                if (wirt && typeof wirt._bruchMelden === "function") wirt._bruchMelden(text);
+                else console.error(text);
+                return;
+            }
             const t0 = jetzt();
             const w = s.werte();
             if (!w) return void (vor = -1);
@@ -4549,6 +4603,8 @@
             }
             zeit[p] = uhr = u;
             weg[p] = wegJetzt;
+            if (buecher) spurBuecherSetzen(bms, p, bnamen, buecher);
+            else bms.fill(0, p * SPUR_BUECHER, (p + 1) * SPUR_BUECHER);
             neu[p] = vor < 0 ? 1 : 0;
             if (vor >= 0)
                 for (let i = 0; i < L.K; i++) {
@@ -4575,8 +4631,12 @@
         const leiste = el("div", "h-spur-kopf");
         const knopf = el("button", "h-knopf", "Spur");
         knopf.type = "button";
+        const liveKnopf = el("button", "h-knopf", "live ▶");
+        liveKnopf.type = "button";
+        liveKnopf.style.display = "none";
         const info = el("span", "h-spur-info", "");
         leiste.appendChild(knopf);
+        leiste.appendChild(liveKnopf);
         leiste.appendChild(info);
         box.appendChild(leiste);
         const leib = el("div", "h-spur-leib");
@@ -4599,20 +4659,84 @@
             else info.textContent = "zu";
         };
         knopf.addEventListener("click", () => ((offen = !offen), zeigen()));
-        schieber.addEventListener("input", () => {
-            cursor = +schieber.value;
-            live = cursor >= n - 1;
-            zeichne();
-        });
+        schieber.addEventListener("input", () => zeigerAuf(+schieber.value));
+        liveKnopf.addEventListener("click", () => zeigerAuf(n - 1));
         const platz = (k) => (kopf - n + k + N) % N; // das k-te Bild des Rings (0 das älteste) → sein Platz
+        // die Werte des k-ten Bilds, wie die Seite sie gab (eine Lage als neues [x,y,z]) — für `zeige(w, t)`
+        const werteAm = (k) => {
+            const w = {};
+            if (!L) return w;
+            const o0 = platz(k) * L.C;
+            for (let i = 0; i < L.K; i++) {
+                const o = o0 + L.off[i];
+                w[L.namen[i]] = L.typ[i] === 3 ? [R[o], R[o + 1], R[o + 2]] : L.typ[i] === 0 ? !!R[o] : R[o];
+            }
+            return w;
+        };
+        // DER GEIST (der Zeitpunkt unter dem Zeiger IN der Szene der Bühne): die Kanten der Lagen aus dem Ring als Linien, über
+        // allem gezeichnet (kein Tiefen-Test), nur solange der Zeiger zurück steht; eine Seite mit eigenem Zeichner hat keine Szene
+        // der Hülle — ihr zeigt `zeige(w, t)` den Zeitpunkt
+        let geist = null;
+        const kantenI = () => {
+            const idx = new Map(L.namen.map((k, i) => [k, i]));
+            return (s.kanten || []).filter((kk) => idx.has(kk[0]) && idx.has(kk[1]) && L.typ[idx.get(kk[0])] === 3 && L.typ[idx.get(kk[1])] === 3).map((kk) => [idx.get(kk[0]), idx.get(kk[1])]); // prettier-ignore
+        };
+        const geistZeigen = (k) => {
+            const T = wurzel.THREE;
+            const KI = L && S.szene && T ? kantenI() : [];
+            if (!KI.length) return geistFort();
+            if (!geist || geist.userData.n !== KI.length) {
+                geistFort();
+                const g = new T.BufferGeometry();
+                g.setAttribute("position", new T.BufferAttribute(new Float32Array(KI.length * 6), 3));
+                geist = new T.LineSegments(g, new T.LineBasicMaterial({ color: 0x7fe8ff, depthTest: false, depthWrite: false }));
+                Object.assign(geist, { name: "spur-geist", renderOrder: 999, frustumCulled: false });
+                geist.userData.n = KI.length;
+                S.szene.add(geist);
+            }
+            const P = geist.geometry.attributes.position;
+            const o0 = platz(k) * L.C;
+            KI.forEach(([a, b], j) => {
+                for (let q = 0; q < 3; q++) ((P.array[j * 6 + q] = R[o0 + L.off[a] + q]), (P.array[j * 6 + 3 + q] = R[o0 + L.off[b] + q]));
+            });
+            P.needsUpdate = true;
+            geist.visible = true;
+        };
+        function geistFort() {
+            if (!geist) return;
+            geist.parent && geist.parent.remove(geist);
+            geist.geometry.dispose();
+            geist.material.dispose();
+            geist = null;
+        }
+        // DER ZEIGER AUF DAS k-TE BILD: zurück hält die Seite an und zeigt den Zeitpunkt (Geist + `zeige`), am Ende läuft sie weiter
+        function zeigerAuf(k) {
+            const war = live;
+            cursor = Math.max(0, Math.min(n - 1, k));
+            live = n < 2 || cursor >= n - 1;
+            if (live) {
+                geistFort();
+                if (!war) {
+                    vor = -1; // die Pause ist ein Schnitt: der Nerv misst nie über sie hinweg
+                    if (s.zeige) s.zeige(null, null);
+                }
+            } else {
+                if (war) haltGemeldet = false; // eine neue Pause: ihr Nerv darf einmal sprechen
+                geistZeigen(cursor);
+                if (s.zeige) s.zeige(werteAm(cursor), zeit[platz(cursor)]);
+            }
+            liveKnopf.style.display = live ? "none" : "";
+            if (S.wecke) S.wecke(); // die Bühne zeichnet den Zeitpunkt
+            zeichne();
+        }
         function zeichne() {
             if (!offen) return;
             const t0 = jetzt();
             const dpr = Math.min(2, wurzel.devicePixelRatio || 1);
             const lin = L ? L.namen.map((k, i) => i).filter((i) => L.typ[i] === 1 || (L.typ[i] === 3 && !gelenk.has(L.namen[i]))) : [];
             const baender = L ? L.namen.map((k, i) => i).filter((i) => L.typ[i] === 0) : [];
-            const [B, ZH, BH, SH, RAND] = [560, 30, 12, L && L.lagen.length > 1 ? 132 : 0, 64];
-            const H = 6 + lin.length * ZH + (baender.length ? 6 + baender.length * BH : 0) + (SH ? 8 + SH : 0) + 16;
+            const [B, ZH, BH, SH, RAND, MH] = [560, 30, 12, L && L.lagen.length > 1 ? 132 : 0, 64, bnamen.length ? 44 : 0];
+            const H = 6 + lin.length * ZH + (baender.length ? 6 + baender.length * BH : 0) + (MH ? 14 + MH : 0) + (SH ? 8 + SH : 0) + 16;
             if (cv.width !== B * dpr || cv.height !== H * dpr) ([cv.width, cv.height, cv.style.width, cv.style.height] = [B * dpr, H * dpr, B + "px", H + "px"]);
             const g = cv.getContext("2d");
             g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -4658,7 +4782,7 @@
                 g.stroke();
             }
             g.fillStyle = "#8a8a8a";
-            g.fillText((achse === "weg" ? "Weg " + (x1 - x0).toFixed(1) + " m" : "Zeit " + (x1 - x0).toFixed(1) + " s") + " · Raster " + schritt + (achse === "weg" ? " m" : " s"), RAND, H - 4);
+            g.fillText((achse === "weg" ? "Weg " + (x1 - x0).toFixed(1) + " m" : "Zeit " + (x1 - x0).toFixed(1) + " s") + " · Raster " + schritt + (achse === "weg" ? " m" : " s") + (live ? "" : " · ZEIGER −" + (zeit[platz(n - 1)] - zeit[platz(c)]).toFixed(2) + " s: die Seite hält, die Szene zeigt den Zeitpunkt"), RAND, H - 4);
             let y = 6;
             // (a) DIE LINIEN je Wert, die Sprung-Marken rot
             lin.forEach((i, r) => {
@@ -4702,6 +4826,61 @@
                     g.fillText(L.namen[i] + " " + Math.round((100 * an) / (c - a + 1)) + " %", 4, y + 10);
                     y += BH;
                 });
+            }
+            // (d) DIE BÜCHER (ms je Bild, gestapelt in der Reihenfolge ihres ersten Auftritts): die Höhe ist das größte Bild im Fenster,
+            // das Profi-Band als Strich, sobald es in der Höhe liegt; der Zeiger nennt die ms des Bilds unter ihm
+            if (MH) {
+                y += 6;
+                const summe = new Float64Array(bnamen.length);
+                const bild = new Float64Array(c - a + 1);
+                for (let k = a; k <= c; k++) {
+                    let z = 0;
+                    for (let j = 0; j < bnamen.length; j++) ((z += bms[platz(k) * SPUR_BUECHER + j]), (summe[j] += bms[platz(k) * SPUR_BUECHER + j]));
+                    bild[k - a] = z;
+                }
+                // die Höhe trägt das 95. Perzentil der Bilder (× 1,3): ein einzelner Stoß (der erste Takt nach dem Bau) drückt die Zeile
+                // nicht flach — er steht abgeschnitten mit roter Kappe
+                const sortiert = bild.slice().sort();
+                const hoch = Math.max(sortiert[Math.floor(0.95 * (sortiert.length - 1))] * 1.3, 0.5);
+                const Ym = (v) => y + MH - 2 - (Math.min(v, hoch) / hoch) * (MH - 4);
+                for (let j = bnamen.length - 1; j >= 0; j--) {
+                    g.fillStyle = SPUR_FARBEN[(j + 3) % SPUR_FARBEN.length];
+                    g.beginPath();
+                    g.moveTo(X(a), Ym(0));
+                    for (let k = a; k <= c; k++) {
+                        let z = 0;
+                        for (let q = 0; q <= j; q++) z += bms[platz(k) * SPUR_BUECHER + q];
+                        g.lineTo(X(k), Ym(z));
+                    }
+                    g.lineTo(X(c), Ym(0));
+                    g.closePath();
+                    g.fill();
+                }
+                g.fillStyle = "#ff4a3a";
+                for (let k = a; k <= c; k++) if (bild[k - a] > hoch) g.fillRect(X(k) - 1, y, 2, 3);
+                if (SPUR_BAND_MS <= hoch) {
+                    g.strokeStyle = "#ff4a3a";
+                    g.setLineDash([4, 3]);
+                    g.beginPath();
+                    g.moveTo(RAND, Ym(SPUR_BAND_MS));
+                    g.lineTo(B - 8, Ym(SPUR_BAND_MS));
+                    g.stroke();
+                    g.setLineDash([]);
+                }
+                g.fillStyle = "#b8b8b8";
+                g.fillText("Bücher ms", 4, y + 10);
+                g.fillText("↑ " + (+hoch.toFixed(2)).toLocaleString("de-DE"), 4, y + 22);
+                const nb = c - a + 1;
+                let x = RAND + 2;
+                bnamen.forEach((b, j) => {
+                    const t = b + " " + (+(summe[j] / nb).toFixed(2)).toLocaleString("de-DE") + " · " + (+bms[platz(c) * SPUR_BUECHER + j].toFixed(2)).toLocaleString("de-DE"); // prettier-ignore
+                    g.fillStyle = SPUR_FARBEN[(j + 3) % SPUR_FARBEN.length];
+                    g.fillRect(x, y + MH + 1, 6, 6);
+                    g.fillStyle = "#b8b8b8";
+                    g.fillText(t, x + 8, y + MH + 7);
+                    x += g.measureText(t).width + 18;
+                });
+                y += MH + 8;
             }
             // (b) DAS STROBOSKOP (Marey 1882): die Lagen alle Δt, zwölf auf einer Platte wie die seine, von der Seite (längs · hoch), die Kanten
             // verbunden, die alten blass, ein Bild mit Sprung rot
@@ -4767,7 +4946,7 @@
                 g.fillText(bilder.length + " Lagen", 4, y + 36);
             }
             zahl.zeichenMs = jetzt() - t0;
-            info.textContent = `${n} Bilder (${(n / SPUR_BILDER_JE_S).toFixed(0)} s) · ${L.K} Werte · Schreiben ${zahl.schreibMs.toFixed(3)} ms · Sprünge ${zahl.spruenge}${live ? "" : " · gespult"}`;
+            info.textContent = `${n} Bilder (${(n / SPUR_BILDER_JE_S).toFixed(0)} s) · ${L.K} Werte · Schreiben ${zahl.schreibMs.toFixed(3)} ms · Sprünge ${zahl.spruenge}${live ? "" : ` · Zeiger −${(zeit[platz(n - 1)] - zeit[platz(c)]).toFixed(2)} s, die Seite hält`}`;
         }
         zeigen();
         return {
@@ -4779,13 +4958,14 @@
                 // sek s vor das jüngste Bild (0: live)
                 let k = n - 1;
                 while (k > 0 && zeit[platz(n - 1)] - zeit[platz(k)] < sek) k--;
-                [cursor, live] = [k, !(sek > 0)];
-                zeichne();
+                zeigerAuf(sek > 0 ? Math.min(k, n - 2) : n - 1);
             },
-            stand: () => ({ bilder: n, ring: N, werte: L ? L.K : 0, kanaele: L ? L.C : 0, schreibMs: zahl.schreibMs, maxMs: zahl.maxMs, zeichenMs: offen ? zahl.zeichenMs : 0, spruenge: zahl.spruenge, offen, live }),
+            // der Zeiger steht zurück: die Bühne hält den Takt der Seite an (`takt`), der Ring hält die Geschichte
+            haelt: () => !live,
+            stand: () => ({ bilder: n, ring: N, werte: L ? L.K : 0, kanaele: L ? L.C : 0, buecher: bnamen.slice(), schreibMs: zahl.schreibMs, maxMs: zahl.maxMs, zeichenMs: offen ? zahl.zeichenMs : 0, spruenge: zahl.spruenge, haltBrueche: zahl.haltBrueche, offen, live, zeiger: live || n < 1 ? null : { bild: cursor, t: zeit[platz(cursor)], zurueckS: zeit[platz(n - 1)] - zeit[platz(cursor)], geist: !!geist } }), // prettier-ignore
             // das Bild der Leinwand (PNG) — der Abzug der Bühne nimmt nur ihren Renderer, die Spur reist so daneben
             bild: () => (offen ? (zeichne(), cv.toDataURL("image/png")) : null),
-            fort: () => box.remove(),
+            fort: () => (geistFort(), box.remove()),
         };
     }
     // DIE SÄTZE DES FACHS REGLER (huelle4 7.12., Schöpfer: „welche regler nur in gewissen studios definiert … heben wir alle aufs
@@ -4822,7 +5002,9 @@
         // die Spur (`spurFach`): ein Tausch der Erklärung nimmt die alte Leinwand fort und behält, ob das Fach offen stand
         const spurOffen = S.spur ? S.spur.offen() : undefined;
         if (S.spur) S.spur.fort();
-        S.spur = o.spur ? spurFach(Object.assign({ offen: spurOffen }, o.spur), S, o.welt) : null;
+        // JEDE EINE BÜHNE TRÄGT DIE SPUR (spur2 9.12.): ohne Erklärung spurt sie die Bücher ihres Takts (`SPUR_LEER`: keine Werte der
+        // Seite), die Erklärung `spur` fügt die Werte der Seite hinzu — ein Fach, kein Zwilling; ein eigener Zeichner nur auf Erklärung
+        S.spur = o.spur || S.szene ? spurFach(Object.assign({ offen: spurOffen }, o.spur || { werte: () => SPUR_LEER }), S, o.welt) : null;
         S.saetze = {};
         for (const name in o.saetze || {}) S.saetze[name] = satzBauen(name, o.saetze[name]);
         S.satz = (name, s) => {
@@ -4868,6 +5050,7 @@
                     if (g) [stand[f.id], grund[f.id]] = ["ohne", g];
                 }
             }
+            else if (f.eineBuehne && i >= 0 && !/[{,\s]buehne\s*:/.test(erk)) stand[f.id] = "huelle"; // die EINE Bühne trägt es ohne Wort (spur2)
             else if (direkt[f.id]) stand[f.id] = "direkt";
             else if (f.schluessel && new RegExp("[{,\\s]" + f.schluessel + "\\s*:").test(erk)) stand[f.id] = "huelle";
             else stand[f.id] = f.eigen && f.eigen.test(text) ? "eigen" : null;
@@ -5090,8 +5273,10 @@
         };
         // DER TAKT IST DER LOOP DES RENDERERS (Lehre 17): ein Instrument hält ihn an (`R.setAnimationLoop(null)`, das Labor der
         // Albedo-Tafel) — die Bühne zeichnet dann kein Bild unter dem Licht der Messung
+        // DIE BÜCHER DES TAKTS (spur2, `spurFach`): je Bild die ms der Seite, des Lichts und des Bilds — sechs Lesungen der Wanduhr
+        const buecher = { [o.welt || "seite"]: 0, "welt-licht": 0, "bild-kosten": 0 };
         const takt = (t) => {
-            const dt = Math.min(0.1, (t - t0) / 1000 || 0);
+            const dt = Math.max(0, Math.min(0.1, (t - t0) / 1000 || 0)); // ein Schritt von Hand (`S.schritt`) eilte der Uhr voraus: nie zurück
             t0 = t;
             orbit.update();
             // der Drehteller der Ansicht (`ansichtFach`): die Kamera kreist um das Ziel, die Hand nimmt sie jederzeit
@@ -5099,9 +5284,11 @@
                 K.position.sub(orbit.target).applyAxisAngle(OBEN, dt * S.ansicht.drehRad).add(orbit.target);
                 K.lookAt(orbit.target);
             }
-            if (o.takt && o.takt(dt, S)) wach = Math.max(wach, 1);
-            // die Spur schreibt im Takt der Bühne, was das Bild eben rechnete (`spurFach`: kein zweiter Rechner, kein eigener Takt)
-            if (S.spur) S.spur.schreibe(dt);
+            // der Zeiger der Spur steht zurück (`haelt`): die Seite rechnet kein Bild, die Bühne zeigt den Zeitpunkt unter ihm
+            const haelt = !!(S.spur && S.spur.haelt());
+            const t1 = jetzt();
+            if (!haelt && o.takt && o.takt(dt, S)) wach = Math.max(wach, 1);
+            const t2 = jetzt();
             const p = K.matrixWorld.elements;
             const pose = p[12].toFixed(4) + p[13].toFixed(4) + p[14].toFixed(4) + p[0].toFixed(5) + p[5].toFixed(5) + p[10].toFixed(5);
             if (pose !== poseAlt) {
@@ -5116,9 +5303,22 @@
                 }
             }
             // DER TAKT DES LICHTS (studio9, welt-licht `takt`): je Bild EIN Teil der Tafeln, die eine Heimat bestellte — das Bild trägt ihn
+            const t3 = jetzt();
             if (B.welt && B.welt.takt && B.welt.takt()) wach = Math.max(wach, 1);
+            const t4 = jetzt();
             if (wach > 0 && S.wurzel && B.welt && B.bild(K)) wach--;
+            // die Spur schreibt im Takt der Bühne, was das Bild eben rechnete, samt seinen Büchern (`spurFach`: kein zweiter Rechner,
+            // kein eigener Takt); gehalten liest sie nur, ob die Seite steht (ihr Nerv)
+            if (S.spur) {
+                buecher[o.welt || "seite"] = t2 - t1;
+                buecher["welt-licht"] = t4 - t3;
+                buecher["bild-kosten"] = jetzt() - t4;
+                S.spur.schreibe(dt, haelt ? null : buecher);
+            }
         };
+        // EIN SCHRITT VON HAND (spur2): derselbe Takt mit dt s — ein verdeckter Reiter gibt keinen Bild-Takt (WHATWG: rAF 0 Hz), die
+        // Werkbank und die Hand fahren so die Bühne samt Spur, nie einen zweiten Rechner daneben
+        S.schritt = (dt = 1 / 60) => takt(t0 + dt * 1000);
         // DER TAUSCH DER ERKLÄRUNG (oben, `studioJe`): was die alte Seite auf den Teller stellte (Leiber, Bündel, Kugeln), geht — ein
         // Werk der Bühne über ihren Abschied (`B.werkFort`: Leib, Bündel, Vormerkungen des Wirts), was die Seite selbst baute, mit
         // Geometrie und Stoff; das Werk der Bühne hält das Bild, bis das neue steht (`S.bau`)

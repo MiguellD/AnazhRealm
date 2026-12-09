@@ -839,7 +839,9 @@ const _camGleich=K=>{if(K!==_kamAlt)return false;const a=_camAlt.elements,b=K.ma
   for(let i=0;i<16;i++)if(Math.abs(a[i]-b[i])>1e-6||Math.abs(c[i]-d[i])>1e-6)return false;return true;};
 let simT=0,tAlt=0;wachBis=performance.now()+2000;                  // die ersten Bilder nach dem Laden (Stoffe, Panorama)
 function animate(zeit){const dt=tAlt?Math.min(1/30,(zeit-tAlt)/1000):0;tAlt=zeit;simT+=dt;const t=simT;
-  if(mode==='fahren'){readKeys();updateVehicle(dt,t);updateTrack(dt);updateSmoke(dt);updateChaseCam(dt,false);if(STUDIO.spur)STUDIO.spur.schreibe(dt);
+  // der Zeiger der Spur steht zurück (spur2, huelle `spur.haelt`): die Fahrt ruht, das Bild zeigt den Zeitpunkt unter ihm
+  if(mode==='fahren'&&STUDIO.spur&&STUDIO.spur.haelt()){updateChaseCam(0,false);STUDIO.spur.schreibe(0);}
+  else if(mode==='fahren'){readKeys();updateVehicle(dt,t);updateTrack(dt);updateSmoke(dt);updateChaseCam(dt,false);if(STUDIO.spur)STUDIO.spur.schreibe(dt);
     if(hud){const sp=hud.querySelector('#spd');if(sp)sp.textContent=Math.round(Math.abs(car.speed)*FAHR.kmh);}  // Welle L: km/h aus der EINEN Kern-Zeile (×12 zeigte 3,33-fach)
   }else{ansichtSchritt(dt,t);werkOrbit(dt);}
   const open=kin?0.62:0;let tuerZieht=false;                        // Türen — in beiden Modi animiert
