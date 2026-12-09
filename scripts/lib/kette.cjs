@@ -159,7 +159,9 @@ function ketteStand(root, d, linie = []) {
 // der Rumpf eines Betreffs ohne Buch-Präfix und ohne die Marke der Schlange („· SCHLANGE B12 stufe“, `lande` schreibt sie an jeden Kopf
 // einer Zeile) — sie ist die Adresse des Laufs, kein Wort des Glieds: bis hier las das Glied Ankunft/Schlange (Wort /schlange/) jede
 // Marke als Wort und nannte jede Datei mit drei Köpfen aus der Schlange einen KREIS (9.12.: 8 von 31 Kreisen, vehicle-core.js an 305b8d07)
-const betreffRumpf = (s) => String(s || "").replace(/^[\w-]+:\s*/, "").replace(/\s*·\s*SCHLANGE\s[^·]*$/, "");
+// (platz7) JEDE Marke, nicht nur die letzte: ein Kopf schließt zwei Glieder einer Familie („· SCHLANGE A16a stufe · SCHLANGE A16 …“,
+// 2325b084b5) — die erste Marke blieb als Wort stehen und nannte stamm/siedlung-bewohner.js einen KREIS der Ankunft
+const betreffRumpf = (s) => String(s || "").replace(/^[\w-]+:\s*/, "").replace(/\s*·\s*SCHLANGE\s[^·]*/g, "");
 // (platz7, A20a; Koordinator 9.12. 21:3x: „die Werkbank-Schlange ist kein Glied der Ankunft“) DAS WORT DES APPARATS: ein Kopf, der die
 // Quelle eines Begriffs des Apparats trägt, spricht mit dessen Wort vom Apparat — die Werkbank-Schlange (scripts/lib/brief.cjs
 // `schlangeLesen`) ist die Schlange der Arbeit, nie die Lade-Schlange des Glieds Ankunft/Schlange (s Warten). Bis hier nannte jeder Kopf
@@ -339,6 +341,7 @@ function ketteSelbsttest() {
     // sind still; ein Wort im Rumpf („Freigabe“) zählt weiter
     const marke = [K(6, 30, "zeit: die Tafeln lesen die EINE Zeit · SCHLANGE B12 stufe", ["vehicle-core.js"]), K(7, 20, "fahrzeug: der Leib reicht von Heck bis Bug · SCHLANGE B7 stufe", ["vehicle-core.js"]), K(8, 2, "zeit: die Matrix der Achsen · SCHLANGE Rot an 2f6b60ff zu", ["vehicle-core.js"])]; // prettier-ignore
     if (kreiseAus(marke, T).length) f.push("die Marke der Schlange feuert einen Kreis (Soll still)");
+    if (kreiseAus(marke.map((k) => ({ ...k, betreff: k.betreff.replace(" · SCHLANGE", " · SCHLANGE A16a stufe · SCHLANGE") })), T).length) f.push("zwei Marken der Schlange feuern einen Kreis (Soll still)"); // prettier-ignore
     if (!kreiseAus(marke.map((k) => ({ ...k, betreff: k.betreff.replace(" · SCHLANGE", ", Freigabe 3 → 1 · SCHLANGE") })), T).some((k) => k.glied === "Ankunft/Schlange")) f.push("ein Wort des Glieds im Rumpf feuert neben der Marke nicht"); // prettier-ignore
     // (platz7, A20a) die Werkbank-Schlange ist kein Glied der Ankunft: drei Köpfe an der Ansicht, die die Quelle der Werkbank-Schlange
     // tragen und von ihr sprechen, sind still; ohne ihre Quelle feuert das Wort weiter; Mutante „Apparat-Wort blind“ feuert

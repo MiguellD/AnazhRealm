@@ -16573,10 +16573,15 @@ async function folgeBefehl() {
             // DIE GLIEDER NACH DER LANDUNG (fluss 25 fiel der Impuls hier; fluss 31 fiel auch das Urteil in `lande`): die Glieder der
             // gelandeten Bücher urteilen die Vorab-Statik im Zug und die Batterie am main, ihr Rot trägt die Nachwache als Wunde zum Täter
             // (bruch1) der KREIS der Landung: EIN Lesen der Linie je Landung (scripts/lib/kette.cjs `kreiseLesen`, Gedächtnis je Kopf) — nur
-            // die Kreise, in denen ein Kopf DIESER Landung steht
+            // die Kreise, in denen ein Kopf DIESER Landung steht. Das Gesetz des Kreises ist das der PLATTE, nie das des Prozesses
+            // (platz7, 9.12. 21:53: d7bc32b447 schnitt den falschen Kreis in kette.cjs, die Folge urteilte ihn mit der Fassung ihres
+            // Starts, setzte das Banner ROT und startete erst danach mit dem neuen Code — das Rot blieb stehen): kette.cjs ist rein,
+            // ihr Laden kostet ≈ 2 ms je Landung (Erlang/OTP Code Loading: ein voll benannter Ruf geht an die aktuelle Fassung)
             try {
-                o.kreis = kreisDerLandung(require("./lib/kette.cjs").kreiseLesen(root), o.koepfe);
-                for (const k of o.kreis) console.log(`  ${require("./lib/kette.cjs").kreisText(k)}`);
+                delete require.cache[require.resolve("./lib/kette.cjs")];
+                const KT = require("./lib/kette.cjs");
+                o.kreis = kreisDerLandung(KT.kreiseLesen(root), o.koepfe);
+                for (const k of o.kreis) console.log(`  ${KT.kreisText(k)}`);
             } catch (e) {
                 console.log(`FOLGE ${uhr()}: die Kreise der Landung sind nicht lesbar — ${String((e && e.message) || e).slice(0, 160)}`);
             }

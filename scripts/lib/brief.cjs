@@ -1125,14 +1125,6 @@ function laeufeVon(laeufe, mutante = null) {
     const ohne = (laeufe || []).filter((l) => l.urteil !== "GRÜN");
     return ohne.length >= LAEUFE.soll && !(laeufe || []).some((l) => l.urteil === "GRÜN") ? { n: ohne.length, hindernis: hindernisVon(ohne.slice(0, LAEUFE.soll)) } : null; // prettier-ignore
 }
-// (platz7, A20a (2)) schloss ein Kopf ein jüngeres Glied der Familie GANZ, zählt das nächste offene seine Läufe NEU ab diesem Kopf.
-// (rein) `erbe` [{ ms, urteil }], `teilZu` [{ ms }] → die Läufe, die zählen. Mutante „Zähler alt“: die Läufe danach zählten nie
-function erbeSeitTeil(erbe, teilZu, mutante = null) {
-    if (!(teilZu || []).length) return erbe || [];
-    if (mutante === "Zähler alt") return [];
-    const seit = Math.max(...teilZu.map((s) => Number(s.ms) || 0));
-    return (erbe || []).filter((l) => Number(l.ms) > seit);
-}
 const ZERLEGT_AUS = /\b(?:zerlegt )?aus ([AB]\d{1,4}[a-z]?)\b/;
 // (platz7, A20a; Koordinator 9.12. 21:3x: „Mutter und Teilzeilen fallen in der Liste zu EINER zusammen (A22/A22a, A20/A20a/A20b, B3/B3a/B3b
 // …): die jüngste offene trägt das Soll“) DIE FAMILIE EINER ZEILE: die Kennung ohne Buchstaben (A20b → A20), eine Zeile der Hand „zerlegt aus
@@ -1151,7 +1143,7 @@ function schlussVon(koepfe, briefe = null, mutante = null) {
         for (const x of schliesseZeile(k, briefe, mutante)) {
             const s = x.schluessel || `id:${x.id}`;
             const v = S.get(s);
-            if (!v || (v.halb && !x.halb)) S.set(s, x);
+            if (!v || (v.halb && !x.halb) || (v.halb && x.halb && Number(x.ms) > Number(v.ms))) S.set(s, x); // halb: der jüngste halbe Kopf (seine Zeit urteilt die Familie)
         }
     return S;
 }
@@ -1173,27 +1165,38 @@ function schlangeLesen(plan, worte, plaetze = [], geraet = null, koepfe = [], br
     const schlussVonX = (x) => {
         const s1 = mutante === "ohne Titel" ? [...schluss.values()].find((v) => v.id === x.id && v.schluessel) : schluss.get(x.schluessel);
         const s2 = schluss.get(`id:${x.id}`); // das Erbe: an die Kennung gebunden
-        return [s1, s2].filter(Boolean).sort((a, b) => a.halb - b.halb)[0] || null;
+        return [s1, s2].filter(Boolean).sort((a, b) => a.halb - b.halb || Number(b.ms) - Number(a.ms))[0] || null; // zu vor halb, dann der jüngste
     };
     const EI = erbeIndex(koepfe, briefe, strom);
     // `basis` (C): eine Sprosse der Karte — sie trägt ihr Erbe, nie eine Familie, und liegt in der Tafel (S.C) oder dahinter (S.cWeiter)
     // (platz7, A20a) `M` die Glieder EINER Familie (Mutter und Zeilen der Hand, `familieWurzel`): je Glied der Schluss; die Familie liegt
     // als EINE Zeile — das jüngste offene Glied (`familieRang`) mit Kennung, Titel und Schlüssel, `familie` nennt alle Kennungen; ein Platz,
-    // der irgendeine davon nennt, hält sie. Ihr Erbe zählt ab dem jüngsten geschlossenen Glied über ihr (`erbeSeitTeil`), die Läufe
-    // (`laeufeVon`) nennen das Soll heute und sperren nie
+    // der irgendeine davon nennt, hält sie. Schließt ihr jüngstes Glied, ist die Familie zu; die Läufe (`laeufeVon`) nennen das Soll heute
+    // und sperren nie
     const lege = (M, blk) => {
         const st = M.map((x) => [x, schlussVonX(x)]);
         const zuM = st.filter(([, s]) => s && !s.halb);
         // zu: ein Kopf der Linie schloss das Glied — es zählt nicht ins WIP-Limit und zieht keinen Platz mehr (Kanban: Done)
         for (const [x, s] of zuM) S.zu.push({ ...x, kopf: s.kopf, macher: s.macher });
         const w = familieWurzel(M[0]);
-        const offenM = st.filter(([, s]) => !(s && !s.halb)).sort(([a], [b]) => familieRang(b, w) - familieRang(a, w));
+        // (platz7, A20a; Koordinator 9.12. 21:5x: „schließt sie GRÜN und steht das Soll der Mutter, ist die Familie zu“) DIE FAMILIE
+        // SCHLIESST MIT IHREM JÜNGSTEN GLIED: es trug das Soll der Familie (das gemessene Hindernis der Mutter), `lande` schloss es nur
+        // GRÜN — jede Forderung (M) seines I gemessen im Soll. Bis hier stand A5 nach A5a zu (9b6676df32) als freie Zeile, die der nächste
+        // Platz zöge. Eine neue Zeile der Hand darüber öffnet die Familie wieder; Mutante „Familie bleibt offen“
+        const jung = ([a], [b]) => familieRang(b, w) - familieRang(a, w) || M.indexOf(b) - M.indexOf(a); // gleicher Rang: die spätere Zeile der Hand ist jünger
+        const juengst = [...st].sort(jung)[0];
+        // nennt ein Kopf, nicht älter als dieser Schluss, ein anderes Glied ausdrücklich halb („· SCHLANGE A22a zu · SCHLANGE A22 stufe“,
+        // f124adc5f0), steht das Soll der Mutter NICHT — die Familie bleibt offen und dieses Glied trägt sie
+        const mutterHalb = (z) => st.some(([x, s]) => x !== juengst[0] && s && s.halb && Number(s.ms) >= Number(z.ms));
+        const famZu = M.length > 1 && juengst[1] && !juengst[1].halb && !mutterHalb(juengst[1]) && mutante !== "Familie bleibt offen";
+        if (famZu) for (const [x, s] of st) if (!(s && !s.halb)) S.zu.push({ ...x, kopf: juengst[1].kopf, macher: juengst[1].macher, mit: juengst[0].id }); // prettier-ignore
+        const offenM = famZu ? [] : st.filter(([, s]) => !(s && !s.halb)).sort(jung);
         if (!offenM.length) return;
         const [x, s] = offenM[0];
         const ids = M.map((m) => m.id);
         const h = ids.map((id) => halter(id)).find(Boolean) || null;
         const oh = !h && ortHalt && x.ort ? ortHalt(x) : null;
-        const erbe = erbeSeitTeil(erbeVon(x, EI, briefe), zuM.filter(([z]) => familieRang(z, w) > familieRang(x, w)).map(([, z]) => z), mutante); // prettier-ignore
+        const erbe = erbeVon(x, EI, briefe);
         const lf = blk !== "C" ? laeufeVon(erbe, mutante) : null;
         const y = { ...x, halter: h, ...(ids.length > 1 ? { familie: ids } : {}), ...(oh ? { ortHalter: oh } : {}), ...(s ? { halb: { kopf: s.kopf, macher: s.macher } } : {}), ...(erbe.length ? { erbe } : {}), ...(lf ? { laeufe: lf } : {}) }; // prettier-ignore
         if (blk === "C") return void (S.C.length < SCHLANGE.C ? S.C : S.cWeiter).push(y);
@@ -2140,7 +2143,7 @@ function schlangeGesetzSelbsttest(worte = null) {
         if (!a10 || (a10.erbe || []).map((l) => `${l.macher}:${l.urteil}`).join() !== "menge5:VERWORFEN,menge4:STUFE" || !a10.laeufe || a10.laeufe.hindernis !== "Leiber im Schirm 90 → 90 (Soll ≤ 40)" || SE().A.some((x) => x.id === "A10a") || !/A10 · frei · halb e1e1e1e1 \(menge4\) · 2 Läufe ohne GRÜN — SOLL HEUTE Leiber im Schirm 90 → 90/.test(schlangeText(SE()))) f.push(`Schlange: Erbe und Soll heute an A10: ${ids(SE())} · ${JSON.stringify(a10)}`); // prettier-ignore
         if (SE(null, []).A.find((x) => x.id === "A10").laeufe || SE("blind zerlegen").A.find((x) => x.id === "A10").laeufe) f.push("Schlange: ein Lauf nennt schon ein Soll heute, oder die Mutante „blind zerlegen“ blieb ohne Wirkung"); // prettier-ignore
         // (platz7, A20a) DIE FAMILIE: die Hand setzte A10a über A10 — EINE Zeile mit der Kennung der jüngsten (A10a, ihr Titel), `familie`
-        // nennt beide; schließt ein GRÜN-Kopf A10a, trägt A10 die Familie mit neuem Zähler; Mutante „Familie zerfällt“
+        // nennt beide; schließt ein GRÜN-Kopf A10a, ist die Familie zu (A10 mit ihr); Mutanten „Familie zerfällt“ · „Familie bleibt offen“
         const planT = planH.replace(/^(- A10 .*)$/m, "- A10a · menge · Leib der Hand · Ort stamm/siedlung-menge.js · Gerät beide\n$1");
         const ST = (m = null, k = kE) => schlangeLesen(planT, worte, [], "Radeon", k, null, m, null, strom);
         const t = ST().A.find((x) => x.id === "A10a");
@@ -2148,8 +2151,8 @@ function schlangeGesetzSelbsttest(worte = null) {
         if (!ST("Familie zerfällt").A.some((x) => x.id === "A10")) f.push("Schlange A20a: die Mutante „Familie zerfällt“ blieb grün");
         const kT = [{ h: "f1f1f1f1f1", ms: 500, rumpf: `menge: Teil\n\nURTEIL menge6: GRÜN · 1 von 1 im Soll\nSCHLANGE menge6: ${t ? t.schluessel : "-"}` }, ...kE];
         const SG = ST(null, kT);
-        const g10 = SG.A.find((x) => x.id === "A10");
-        if (!g10 || g10.laeufe || (g10.erbe || []).length || !SG.zu.some((x) => x.id === "A10a")) f.push(`Schlange A20a: die geschlossene A10a gibt die Familie nicht an A10 mit neuem Zähler — ${ids(SG)} · ${JSON.stringify(g10)} · zu ${SG.zu.map((x) => x.id)}`); // prettier-ignore
+        if ([...SG.A, ...SG.jenseits].some((x) => (x.familie || [x.id]).includes("A10")) || !["A10a", "A10"].every((id) => SG.zu.some((x) => x.id === id)) || SG.zu.find((x) => x.id === "A10").mit !== "A10a") f.push(`Schlange A20a: die geschlossene A10a schließt die Familie nicht — ${ids(SG)} · zu ${SG.zu.map((x) => x.id)}`); // prettier-ignore
+        if (!ST("Familie bleibt offen", kT).A.some((x) => x.id === "A10")) f.push("Schlange A20a: die Mutante „Familie bleibt offen“ blieb grün");
         if (zeileVon("A10a der Schlange: Leib").join() !== "A10a" || schliesseZeile({ h: "s", rumpf: "x\n\nSCHLANGE p1: S-A10a-abcdef" })[0].id !== "A10a") f.push("Schlange A13: Kennung oder Schlüssel einer Teilzeile liest sich nicht");
     }
     // „ohne Titel“: der Schlüssel nur aus der Kennung — die neue A2 mit anderem Titel fiele an den alten Kopf
@@ -2340,22 +2343,27 @@ function wahlSelbsttest(worte) {
     if ((n8.x || {}).id !== "A3" || n8.nein || (o8().x || {}).id !== "A3" || !((o8().x || {}).laeufe || {}).n) f.push(`A20a (8): der Zähler sperrt — beim Namen ${n8.nein || (n8.x || {}).id} · oberste freie ${(o8().x || {}).id}`); // prettier-ignore
     if (!zw(S3(), { zeile: "A3" }, "Zähler sperrt").nein || (o8("Zähler sperrt").x || {}).id === "A3") f.push("A20a (8): die Mutante „Zähler sperrt“ blieb grün");
     // (9) DIE FAMILIE: A12 „zerlegt aus A3“ (Hand) und A3 sind EINE Zeile (A12 trägt das Soll, `familie` A3,A12 — offen 11, nicht 12); der
-    // Zug beim Namen A3 gibt sie; A12 schließt GRÜN bei J — A3 trägt die Familie mit neuem Zähler (keine Läufe), zwei neue Läufe ohne GRÜN
-    // nach J nennen wieder ein Soll heute; Mutanten „Familie zerfällt“ · „Zähler alt“
+    // Zug beim Namen A3 gibt sie; A12 schließt bei J — die Familie ist zu (A3 mit A12, offen 10, beim Namen A3 nie mehr frei); eine neue
+    // Zeile der Hand A13 „aus A3“ öffnet sie wieder; Mutanten „Familie zerfällt“ · „Familie bleibt offen“
     const P9 = `${P3}\n- A12 · werkbank · zerlegt aus A3: das Hindernis · Ort scripts/h.cjs · Gerät beide`;
     const zu12 = { h: "zu12000000", ms: J, rumpf: "werkbank: Hindernis fällt · SCHLANGE A12 zu\n\nLEHRE p8: x" };
-    const neu2 = [1, 2].map((i) => ({ h: `neu${i}00000000`, ms: J + i, rumpf: `werkbank: neu ${i} · SCHLANGE A3 stufe\n\nURTEIL q${i}: STUFE · 1 von 2 im Soll` })); // prettier-ignore
     const S9 = (k, m = null) => schlangeLesen(P9, worte, [], "Radeon", k, null, m);
     const fam3 = (S, id = "A3") => [...S.A, ...S.jenseits].find((x) => (x.familie || [x.id]).includes(id)) || {};
     const v9 = S9(k3);
     if (fam3(v9).id !== "A12" || (fam3(v9).familie || []).join() !== "A3,A12" || v9.offen !== 11 || (zw(v9, { zeile: "A3" }).x || {}).id !== "A12") f.push(`A20a (9): die Familie A3/A12 — ${JSON.stringify(fam3(v9))} · offen ${v9.offen} · beim Namen A3 ${(zw(v9, { zeile: "A3" }).x || {}).id || zw(v9, { zeile: "A3" }).nein}`); // prettier-ignore
     if (S9(k3, "Familie zerfällt").offen !== 12) f.push("A20a (9): die Mutante „Familie zerfällt“ blieb grün");
     const n9 = S9([zu12, ...k3]);
-    if (fam3(n9).id !== "A3" || fam3(n9).laeufe || !n9.zu.some((x) => x.id === "A12") || !(fam3(S9([...neu2, zu12, ...k3])).laeufe || {}).n) f.push(`A20a (9): nach dem Schluss von A12 — ${JSON.stringify(fam3(n9))} · zwei neue Läufe ${JSON.stringify(fam3(S9([...neu2, zu12, ...k3])).laeufe)}`); // prettier-ignore
-    if (fam3(S9([...neu2, zu12, ...k3], "Zähler alt")).laeufe) f.push("A20a (9): die Mutante „Zähler alt“ blieb grün");
+    const n13 = schlangeLesen(`${P9}\n- A13 · werkbank · aus A3: der Rest · Ort scripts/h.cjs · Gerät beide`, worte, [], "Radeon", [zu12, ...k3]); // prettier-ignore
+    if (fam3(n9).id || !["A12", "A3"].every((id) => n9.zu.some((x) => x.id === id)) || n9.offen !== 10 || !zw(n9, { zeile: "A3" }).nein || fam3(n13).id !== "A13" || n13.offen !== 11) f.push(`A20a (9): nach dem Schluss von A12 — ${JSON.stringify(fam3(n9))} · zu ${n9.zu.map((x) => x.id)} · offen ${n9.offen} · mit A13 ${fam3(n13).id} ${n13.offen}`); // prettier-ignore
+    if (S9([zu12, ...k3], "Familie bleibt offen").offen !== 11) f.push("A20a (9): die Mutante „Familie bleibt offen“ blieb grün");
     // (10) ein Betreff mit beiden Marken schließt beide — die Familie ist zu
     const S10 = S9([{ h: "beide00000", ms: J, rumpf: "werkbank: x · SCHLANGE A12 zu · SCHLANGE A3 zu\n\nLEHRE p8: x" }, ...k3]);
     if (!["A12", "A3"].every((id) => S10.zu.some((x) => x.id === id)) || fam3(S10).id || S10.offen !== 10) f.push(`A20a (10): zwei Marken schließen die Familie nicht — zu ${S10.zu.map((x) => x.id)} · offen ${S10.offen}`); // prettier-ignore
+    // (10b) ein Kopf schließt das jüngste Glied und nennt die Mutter halb (f124adc5f0: „A22a zu · A22 stufe“) — das Soll der Mutter steht
+    // nicht, die Familie bleibt offen und A3 trägt sie; ein älterer halber Kopf an A3 hält sie nicht offen
+    const S10b = S9([{ h: "halb000000", ms: J, rumpf: "werkbank: x · SCHLANGE A12 zu · SCHLANGE A3 stufe\n\nLEHRE p8: x" }, ...k3]);
+    const S10c = S9([zu12, { h: "alt0000000", ms: J - 5, rumpf: "werkbank: x · SCHLANGE A3 stufe\n\nLEHRE p8: x" }, ...k3]);
+    if (fam3(S10b).id !== "A3" || S10b.offen !== 11 || fam3(S10c).id || S10c.offen !== 10) f.push(`A20a (10b): die halbe Mutter — mit ${fam3(S10b).id} ${S10b.offen} · älter ${fam3(S10c).id} ${S10c.offen}`); // prettier-ignore
     // (11) DIE ZAHL IST EINE FUNKTION (`schlangeZahl`): je Zeile eine, jede geschlossene Kennung einmal, Plätze gesamt und am Gerät
     const Z11 = schlangeZahl({ A: [{ id: "A1" }, { id: "A2", familie: ["A2", "A2a"] }], B: [], jenseits: [{ id: "A3" }], zu: [{ id: "A5a" }, { id: "A5a" }, { id: "A9" }], quellen: { plaetze: [{ geraet: "omen" }, { geraet: "radeon" }, { geraet: "omen" }] } }, "OMEN"); // prettier-ignore
     if (JSON.stringify(Z11) !== JSON.stringify({ offen: 3, zu: 2, plaetze: 3, hier: 2 })) f.push(`A20a (11): die Zahl der Schlange ${JSON.stringify(Z11)} (Soll offen 3 · zu 2 · Plätze 3 · hier 2)`); // prettier-ignore
