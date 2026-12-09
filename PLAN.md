@@ -32,6 +32,8 @@ Gilt ab 8.12. 20:15 (Radeon, Meister). Die Werkstatt zeigt sie unter der Macher-
 - A7 · werkbank · halbe Zweige ohne Besitzer (schnee4 388a6f2d) erben oder fallen beim Namen · Ort scripts/werkbank.cjs · — · Gerät beide
 - A8 · stoff · stoff-gang, speicher-laden, stoff-material tauschen heiß statt neu zu laden · Ort stamm/studio-bruecke.js · — · Gerät beide
 - A9 · stoff · Gedächtnis von _karteRechner trägt jede Eingabe im Schlüssel · Ort stamm/stoff-karte.js · — · Gerät beide
+- A10 · brief · die Leistungs-Zeile jedes Briefs ausserhalb des Buchs leistung heisst „dein Buch hält scheibe(Änderung)“, nie „Bildzeit ≤ 33 ms“; die Schlange belegt eine Zeile nur, wenn ein Brief sie NENNT, und schliesst sie mit dem gelandeten Kopf (falsch belegt A1/A2 2 → 0, A0 teils gelandet 86c425dd) · Ort scripts/lib/brief.cjs · — · Gerät beide
+- A11 · werkbank · ein Bruch meldet sich selbst: DAS BILD IST TOT, Welt durch Macher verändert, Scheibe gerissen, verwaister Tausch stossen binnen 30 s ein Wort an den Täter und den Koordinator; KREIS steht im roten Banner (FUND 4ced956eaf); die Wache lebt nie im Baum eines Machers · Ort scripts/werkbank.cjs · — · Gerät beide
 - B1 · ankunft · Ankunft 46 bis 133 s, die Welt steht im ersten Bild · Ort stamm/dirigent-ankunft.js · Sprosse same.preis.ankunft S2 · Gerät beide
 - B2 · menge · Leiber stetig fern zu nah, Menschen gehen nicht durch Spieler und Bänke · Ort stamm/siedlung-menge.js · Sprosse mensch.menge.dichte S3 · Gerät radeon
 - B3 · spieler · Spieler gleitet am Hang (aWegY ungeschrieben), Fuß und Leib antworten · Ort stamm/siedlung-bewohner.js · Sprosse erleben.spieler.praesenz S1 · Gerät beide
@@ -39,7 +41,7 @@ Gilt ab 8.12. 20:15 (Radeon, Meister). Die Werkstatt zeigt sie unter der Macher-
 - B5 · hand · Greifen mit IK, die Hand trifft · Ort stamm/bau-teile.js · Sprosse erleben.spieler.hand S1 · Gerät beide
 - B6 · licht · Nachtfarbe violett, Dämmerung im Bild, Blende 0,13 EV nach Uhrsprung, Reise ΔBild 2,46 · Ort stamm/welt-licht.js · Sprosse planet.kosmos.himmelsmechanik S1 · Gerät radeon
 - B7 · fahrzeug · Rad am Boden, Wagen ohne Durchdringen und Stillstand · Ort stamm/koerper-fahrt.js · Sprosse mensch.fahrzeug.lenker S1 · Gerät omen
-- B8 · leistung · Bildzeit am Markt 53 bis 55 ms auf ≤ 33 ms · Ort stamm/bild-kosten.js · — · Gerät beide
+- B8 · leistung · jedes Buch hält scheibe(Änderung) — die Scheiben des Bilds (BILD_SCHEIBE · GPU_SCHEIBE) als EINE Funktion von Schirm und Änderung, der Nerv urteilt jedes Bild passiv, keine p95-Reihe (Schöpfer 9.12.) · Ort stamm/dirigent-regler.js · — · Gerät beide
 - B9 · bau · Baumodus in der Werkstatt, mit der KI erschaffen (LLM-Lauf) · Ort stamm/werkstatt-bauen.js · Sprosse mensch.bau.bauen S1 · Gerät radeon
 - B10 · teilen · Werk benutzen und teilen · Ort stamm/werkstatt-bauen.js · Sprosse erleben.schoepfen.teilen S2 · Gerät beide
 
