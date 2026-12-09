@@ -156,7 +156,10 @@ function ketteStand(root, d, linie = []) {
     for (const k of linie) if ((k.dateien || []).some((f) => !NIE_WELT.test(f))) K.glieder.forEach((x, i) => x.wort.test(betreffRumpf(k.betreff)) && stand[i].koepfe++); // prettier-ignore
     return stand;
 }
-const betreffRumpf = (s) => String(s || "").replace(/^[\w-]+:\s*/, "");
+// der Rumpf eines Betreffs ohne Buch-Präfix und ohne die Marke der Schlange („· SCHLANGE B12 stufe“, `lande` schreibt sie an jeden Kopf
+// einer Zeile) — sie ist die Adresse des Laufs, kein Wort des Glieds: bis hier las das Glied Ankunft/Schlange (Wort /schlange/) jede
+// Marke als Wort und nannte jede Datei mit drei Köpfen aus der Schlange einen KREIS (9.12.: 8 von 31 Kreisen, vehicle-core.js an 305b8d07)
+const betreffRumpf = (s) => String(s || "").replace(/^[\w-]+:\s*/, "").replace(/\s*·\s*SCHLANGE\s[^·]*$/, "");
 // (rein) die Zeilen der Kette im Brief: der Kopf mit der Kette, je Glied sein Stand, das genannte Glied markiert
 function ketteZeilen(d, stand, { glied = null, kreise = [] } = {}) {
     if (!d || !stand) return [`**Die Kette:** keine Domäne erkannt — Zeile 1 nennt \`GLIED: <Domäne>/<Glied>\` (${DOMAENEN.map((x) => `${x} ${KETTE[x].name.split(" · ")[0]}`).join(" · ")})`]; // prettier-ignore
@@ -325,6 +328,11 @@ function ketteSelbsttest() {
     if (!am || am.glied !== "Licht/Auge" || am.koepfe.length !== 3 || am.woerter[0] !== "blende") f.push(`der Kreis der Blende feuert nicht: ${JSON.stringify(r).slice(0, 240)}`); // prettier-ignore
     if (r.some((k) => /^scripts\//.test(k.datei))) f.push("der Apparat trägt einen Kreis");
     if (kreiseAus(blende.slice(0, 2), T).length) f.push("zwei Köpfe feuern (Soll still)");
+    // die Marke der Schlange ist kein Wort des Glieds (9.12., vehicle-core.js an 305b8d07): drei Köpfe einer Datei, die nur die Marke tragen,
+    // sind still; ein Wort im Rumpf („Freigabe“) zählt weiter
+    const marke = [K(6, 30, "zeit: die Tafeln lesen die EINE Zeit · SCHLANGE B12 stufe", ["vehicle-core.js"]), K(7, 20, "fahrzeug: der Leib reicht von Heck bis Bug · SCHLANGE B7 stufe", ["vehicle-core.js"]), K(8, 2, "zeit: die Matrix der Achsen · SCHLANGE Rot an 2f6b60ff zu", ["vehicle-core.js"])]; // prettier-ignore
+    if (kreiseAus(marke, T).length) f.push("die Marke der Schlange feuert einen Kreis (Soll still)");
+    if (!kreiseAus(marke.map((k) => ({ ...k, betreff: k.betreff.replace(" · SCHLANGE", ", Freigabe 3 → 1 · SCHLANGE") })), T).some((k) => k.glied === "Ankunft/Schlange")) f.push("ein Wort des Glieds im Rumpf feuert neben der Marke nicht"); // prettier-ignore
     if (kreiseAus(blende, T + 60 * 3600e3).length) f.push("ein Kreis älter als 72 h feuert (Soll still)");
     if (kreiseAus([...blende, K(4, 1, "licht: das Auge hat ein Gesetz", ["exposure-core.js"], ["belichtungDerStunde"])], T).some((k) => k.glied === "Licht/Auge")) f.push("eine Kern-Funktion am Glied heilt den Kreis nicht"); // prettier-ignore
     if (!kreiseAus([...blende, K(4, 1, "licht: das Auge hat ein Gesetz", ["x-core.js"], ["belichtungDerStunde"])], T, "kern-blind").length) f.push("Mutante kern-blind fällt nicht"); // prettier-ignore
