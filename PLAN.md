@@ -37,7 +37,7 @@ Gilt ab 8.12. 20:15 (Radeon, Meister). Die Werkstatt zeigt sie unter der Macher-
 - B1 · ankunft · Ankunft 46 bis 133 s, die Welt steht im ersten Bild · Ort stamm/dirigent-ankunft.js · Sprosse same.preis.ankunft S2 · Gerät beide · halb fc71f71f (ankunft1): _schirmWert im Kegelstumpf ab 16 px (Cesium SSE), außer Schirm haltend 85 → 0, haltend 171 → 88; offen: Gesetz im Buch statt Kern (stadt-core-Tausch baut Leute neu, 33 → 117 ms), Ankunftszeit liest die nächste Ladung
 - B2 · menge · Leiber stetig fern zu nah, Menschen gehen nicht durch Spieler und Bänke · Ort stamm/siedlung-menge.js · Sprosse mensch.menge.dichte S3 · Gerät radeon
 - B3 · spieler · Spieler gleitet am Hang (aWegY ungeschrieben), Fuß und Leib antworten · Ort stamm/siedlung-bewohner.js · Sprosse erleben.spieler.praesenz S1 · Gerät beide
-- B4 · tiere · Gang der Tiere nach Strouhal und Fußfall, Herden · Ort stamm/koerper-fahrt.js · Sprosse leben.tiere.bewegung S2 · Gerät omen
+- B4 · tiere · Gang der Tiere nach Strouhal und Fußfall, Herden · Ort stamm/koerper-fahrt.js · tiere1 (Radeon, Baum brand) · Sprosse leben.tiere.bewegung S2 · Gerät omen
 - B5 · hand · Greifen mit IK, die Hand trifft · Ort stamm/bau-teile.js · Sprosse erleben.spieler.hand S1 · Gerät beide
 - B6 · licht · Nachtfarbe violett, Dämmerung im Bild, Blende 0,13 EV nach Uhrsprung, Reise ΔBild 2,46 · Ort stamm/welt-licht.js · Sprosse planet.kosmos.himmelsmechanik S1 · Gerät radeon
 - B7 · fahrzeug · Rad am Boden, Wagen ohne Durchdringen und Stillstand · Ort stamm/koerper-fahrt.js · Sprosse mensch.fahrzeug.lenker S1 · Gerät omen
