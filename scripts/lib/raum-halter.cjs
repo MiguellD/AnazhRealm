@@ -973,7 +973,167 @@ async function handSelbsttest() {
     return f;
 }
 
-module.exports = { HALTER, halterDatei, halterLesen, halterNerv, rufKennung, halterLauf, raumSockel, halterStarten, halterSelbsttest, HAND, handZeile, handPflicht, handPflichtAmEingang, kopfVonBaum, handNerv, handTuer, handTuerFaden, blattOrtVon, handFrachtVor, handFracht, handFrachtAblegen, handSelbsttest }; // prettier-ignore
+// ═══ DER RAM DES GERÄTS BEIM NAMEN (platz3 9.12., Schlange A22 Lauf 5; Schöpfer 9.12. 17:4x: „Die macher die über die omen laufen
+// dürfen hier kaum last erzeugen“) ═══ Die Zeile A22 nahm an, die 2 GB freien RAM der Radeon seien die Last der Macher. Gemessen 9.12.
+// 22:12 an der Radeon (31,9 GB, sieben Tage seit dem Start): frei 2,2 GB; node 0,69 · git 0,07 · bash 0,03 GB zusammen; der Kern-Pool
+// 29,4 GB zugesagt (FMfn 9,2 · File 5,1 · Toke 2,1 · IoFE 1,4 GB — 13,5 Mio. Datei-Objekte bei 207 000 offenen Handles): ein Treiber
+// gibt Kern-Objekte nie frei, und kein Verlegen eines Machers gibt sie zurück. Das Gesetz: der RAM eines Geräts ist EINE Zuordnung —
+// Kern-Pool je Tag (wie PoolMon), Prozesse je Rolle (Agenten · Welt · Dienste · Rufe der Macher · übrige), der Rest ohne Namen steht
+// als Zahl —, gerechnet, wo einer über Macher entscheidet, nie im Takt. Band: Microsoft Q&A 2024 (Frage 2006884, 16-GB-Rechner im
+// sauberen Start: Paged 240 MB + Nonpaged 347 MB = 3,7 % des RAM); die Schwelle des Nervs ist das Vierfache (15 %)
+const RAM = Object.freeze({ sauber: 0.037, schwelle: 0.15, jungS: 600, top: 4, tagMin: 16 << 20, leseMs: 8000 });
+// (rein) die Rolle eines Prozesses aus Name, Alter in s (`s` null: geschützt, kein Alter lesbar) und — bei node — seiner Befehlszeile `c`:
+// die Dienste des Geräts (Welt-Start, Wächter, Folge, Signal, Ablage, Halter, das Ohr des Koordinators) starten mit jeder Landung neu und
+// wären nach dem Alter allein „Rufe“ (gemessen 22:4x: der Wächter 270 MB, 4 min alt, zählte als Ruf eines Machers)
+const RAM_DIENST = /werkbank\.cjs"?\s+(start|buch|folge|wort\s+--warte)\b|signaling-server|save-server|raum-halter/i;
+function ramRolle(p) {
+    const n = String((p && p.n) || "").toLowerCase();
+    const jung = p && Number.isFinite(p.s) && p.s < RAM.jungS;
+    if (n === "claude") return "agenten";
+    if (n === "chrome") return "welt";
+    if (n === "node") return p.c && RAM_DIENST.test(p.c) ? "dienste" : p.c || jung ? "rufe" : "dienste";
+    if (n === "powershell" || n === "pwsh") return jung ? "rufe" : "agenten";
+    if (/^(git|git-remote-https|bash|sh|cmd|conhost|prettier|eslint)$/.test(n)) return jung ? "rufe" : "uebrige";
+    return "uebrige";
+}
+// (rein) `gesamt` · `frei` (verfügbar) in B · `pool` { tag: [paged, nonpaged] } (Tags ab RAM.tagMin) · `summe` [paged, nonpaged] aller Tags ·
+// `pagedFest` (Pool Paged Resident Bytes) · `prozesse` [{ n, ws, s }] → { belegt, kern { zugesagt, fest, anteil, top }, rollen, ohneName,
+// zugeordnet, nerv }
+function ramBild({ gesamt, frei, pool = {}, summe = null, pagedFest = null, gpuGeteilt = null, prozesse = [] } = {}) {
+    if (!(gesamt > 0) || !Number.isFinite(frei)) return { fehler: "ram: ohne Gesamt und Frei kein Bild" };
+    const [paged, nonpaged] = Array.isArray(summe) ? summe : Object.values(pool).reduce((a, [p, n]) => [a[0] + p, a[1] + n], [0, 0]);
+    const fest = nonpaged + (Number.isFinite(pagedFest) ? pagedFest : 0);
+    const top = Object.entries(pool).map(([t, [p, n]]) => [t.trim() || "?", p + n]).sort((a, b) => b[1] - a[1]).slice(0, RAM.top);
+    const rollen = { agenten: 0, welt: 0, dienste: 0, rufe: 0, uebrige: 0 };
+    const anzahl = { agenten: 0, welt: 0, dienste: 0, rufe: 0, uebrige: 0 };
+    for (const p of prozesse) if (p && Number.isFinite(p.ws)) (rollen[ramRolle(p)] += p.ws), anzahl[ramRolle(p)]++;
+    const belegt = gesamt - frei;
+    const prozSumme = Object.values(rollen).reduce((a, b) => a + b, 0);
+    // der geteilte Speicher der GPU (Treiber-gesperrte Seiten im RAM, in keinem Arbeitssatz) — fehlt die Zahl, steht er unter „ohne Namen“
+    const gpu = Number.isFinite(gpuGeteilt) ? gpuGeteilt : 0;
+    const ohneName = Math.max(0, belegt - fest - prozSumme - gpu);
+    const b = { gesamt, frei, belegt, kern: { paged, nonpaged, zugesagt: paged + nonpaged, fest, anteil: (paged + nonpaged) / gesamt, top }, rollen, anzahl, gpu: Number.isFinite(gpuGeteilt) ? gpuGeteilt : null, ohneName, zugeordnet: belegt > 0 ? Math.min(1, (fest + prozSumme + gpu) / belegt) : 1 }; // prettier-ignore
+    // DER NERV an der Stelle, wo das Bild den Kern-Pool setzt
+    b.nerv = ramNerv(b);
+    return b;
+}
+// DER NERV DES RAMS (rein, auf der Zahl, die das Bild ohnehin trägt): der Kern-Pool trägt höchstens RAM.schwelle des RAM — darüber hält ein
+// Treiber Kern-Objekte, die nur ein Neustart des Geräts freigibt (eine Handlung am Betriebssystem: das Wort des Schöpfers, nie ein Macher)
+function ramNerv(b) {
+    if (!b || !b.kern || !(b.kern.anteil > RAM.schwelle)) return null;
+    const gb = (x) => (x / 2 ** 30).toFixed(1).replace(".", ",");
+    return `NERV ram: der Kern-Pool hält ${gb(b.kern.zugesagt)} GB = ${Math.round(b.kern.anteil * 100)} % des RAM (Schwelle ${Math.round(RAM.schwelle * 100)} %, sauberer Start ${(RAM.sauber * 100).toFixed(1).replace(".", ",")} % — Microsoft Q&A 2024, Frage 2006884; ${b.kern.top.map(([t, v]) => `${t} ${gb(v)}`).join(" · ")}): ein Treiber gibt Kern-Objekte nie frei — kein Macher und kein Verlegen gibt sie zurück, nur ein Neustart des Geräts (Wort des Schöpfers); Täter der Treiber, nie das Buch eines Machers`; // prettier-ignore
+}
+// (rein) das Bild in EINER Zeile (GB mit Komma), der Nerv dahinter
+function ramZeile(b, geraet = "", ms = null) {
+    if (!b || b.fehler) return `**Der RAM${geraet ? ` der ${geraet}` : ""}:** nicht lesbar — ${(b && b.fehler) || "?"}`;
+    const gb = (x) => (x / 2 ** 30).toFixed(1).replace(".", ",");
+    const R = b.rollen;
+    const N = b.anzahl || {};
+    return `**Der RAM${geraet ? ` der ${geraet}` : ""}:** frei ${gb(b.frei)} von ${gb(b.gesamt)} GB · Kern-Pool ${gb(b.kern.zugesagt)} GB zugesagt, ${gb(b.kern.fest)} im RAM (${b.kern.top.map(([t, v]) => `${t} ${gb(v)}`).join(" · ")}) · Agenten ${gb(R.agenten)} (${N.agenten || 0}) · Welt ${gb(R.welt)} · Dienste ${gb(R.dienste)} · Rufe der Macher ${gb(R.rufe)} (${N.rufe || 0} Prozesse) · übrige ${gb(R.uebrige)}${b.gpu != null ? ` · GPU geteilt ${gb(b.gpu)}` : ""} · ohne Namen ${gb(b.ohneName)} GB — zugeordnet ${Math.round(b.zugeordnet * 100)} %${ms != null ? ` · gelesen in ${ms} ms` : ""}${b.nerv ? `\n- ${b.nerv}` : ""}`; // prettier-ignore
+}
+// (liest, nur Windows) EIN PowerShell-Prozess: der Kern-Pool je Tag (NtQuerySystemInformation, Klasse 22 SystemPoolTagInformation — dieselbe
+// Quelle wie PoolMon), Pool Paged Resident Bytes und der geteilte Speicher der GPU (PDH, englische Namen: „GPU Adapter Memory(*)\Shared
+// Usage“ — was die Welt auf der GPU hält, liegt bei einer geteilten Karte im RAM; gemessen 22:3x: 7,0 GB, der Rest „ohne Namen“ 7,9 GB) und
+// die Prozesse mit Arbeitssatz und Alter; Gesamt und Frei aus node. Die Bibliothek übersetzt EINMAL je Fassung (`anazh-ram-<sha>.dll` im
+// Temp; gemessen 22:3x: mit Übersetzen 3 054 ms) → Promise<{ bild, ms }>
+const RAM_CS = `using System; using System.Runtime.InteropServices; using System.Text;
+public static class AnazhRam {
+  [DllImport("ntdll.dll")] static extern int NtQuerySystemInformation(int c, IntPtr b, int l, out int r);
+  [DllImport("pdh.dll", CharSet = CharSet.Unicode)] static extern int PdhOpenQuery(string s, IntPtr u, out IntPtr q);
+  [DllImport("pdh.dll", CharSet = CharSet.Unicode)] static extern int PdhAddEnglishCounter(IntPtr q, string p, IntPtr u, out IntPtr c);
+  [DllImport("pdh.dll")] static extern int PdhCollectQueryData(IntPtr q);
+  [DllImport("pdh.dll")] static extern int PdhGetFormattedCounterValue(IntPtr c, uint f, IntPtr t, out Wert v);
+  [DllImport("pdh.dll")] static extern int PdhCloseQuery(IntPtr q);
+  [DllImport("pdh.dll", CharSet = CharSet.Unicode)] static extern int PdhGetFormattedCounterArray(IntPtr c, uint f, ref uint size, out uint n, IntPtr buf);
+  [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(uint a, bool i, int pid);
+  [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+  [DllImport("ntdll.dll")] static extern int NtQueryInformationProcess(IntPtr h, int c, IntPtr b, int l, out int r);
+  public static string Cmd(int pid) {
+    IntPtr h = OpenProcess(0x1000, false, pid); if (h == IntPtr.Zero) return "";
+    int len = 1 << 16; IntPtr b = Marshal.AllocHGlobal(len); int r; string s = "";
+    if (NtQueryInformationProcess(h, 60, b, len, out r) == 0) { int l = Marshal.ReadInt16(b) & 0xffff; IntPtr p = Marshal.ReadIntPtr(b, 8); if (p != IntPtr.Zero && l > 0) s = Marshal.PtrToStringUni(p, l / 2); }
+    Marshal.FreeHGlobal(b); CloseHandle(h); return s.Length > 200 ? s.Substring(0, 200) : s; }
+  [StructLayout(LayoutKind.Explicit)] public struct Wert { [FieldOffset(0)] public uint S; [FieldOffset(8)] public long L; }
+  public static string Json(long min) {
+    int len = 1 << 20; IntPtr b; int r; int st;
+    while (true) { b = Marshal.AllocHGlobal(len); st = NtQuerySystemInformation(22, b, len, out r); if (st == unchecked((int)0xC0000004)) { Marshal.FreeHGlobal(b); len = Math.Max(len * 2, r + 4096); continue; } break; }
+    var sb = new StringBuilder("{\\"pool\\":{"); long sp = 0, sn = 0;
+    if (st == 0) { int n = Marshal.ReadInt32(b); bool erst = true;
+      for (int i = 0; i < n; i++) { IntPtr e = b + 8 + i * 40; long pu = Marshal.ReadInt64(e + 16), nu = Marshal.ReadInt64(e + 32); sp += pu; sn += nu;
+        if (pu + nu < min) continue; byte[] t = new byte[4]; Marshal.Copy(e, t, 0, 4);
+        string tag = Encoding.ASCII.GetString(t).Replace("\\\\", "_").Replace("\\"", "_");
+        sb.Append(erst ? "" : ",").Append("\\"").Append(tag).Append("\\":[").Append(pu).Append(",").Append(nu).Append("]"); erst = false; } }
+    Marshal.FreeHGlobal(b);
+    long fest = -1, gpu = -1; IntPtr q, c, g; Wert v;
+    if (PdhOpenQuery(null, IntPtr.Zero, out q) == 0) {
+      bool a = PdhAddEnglishCounter(q, "\\\\Memory\\\\Pool Paged Resident Bytes", IntPtr.Zero, out c) == 0;
+      bool ag = PdhAddEnglishCounter(q, "\\\\GPU Adapter Memory(*)\\\\Shared Usage", IntPtr.Zero, out g) == 0;
+      if (PdhCollectQueryData(q) == 0) {
+        if (a && PdhGetFormattedCounterValue(c, 0x400, IntPtr.Zero, out v) == 0) fest = v.L;
+        if (ag) { uint size = 0, n2 = 0; PdhGetFormattedCounterArray(g, 0x400, ref size, out n2, IntPtr.Zero);
+          if (size > 0) { IntPtr buf = Marshal.AllocHGlobal((int)size);
+            if (PdhGetFormattedCounterArray(g, 0x400, ref size, out n2, buf) == 0) { gpu = 0; for (int i = 0; i < n2; i++) gpu += Marshal.ReadInt64(buf + i * 24 + 16); }
+            Marshal.FreeHGlobal(buf); } } }
+      PdhCloseQuery(q); }
+    return sb.Append("},\\"status\\":").Append(st).Append(",\\"summe\\":[").Append(sp).Append(",").Append(sn).Append("],\\"pagedFest\\":").Append(fest).Append(",\\"gpuGeteilt\\":").Append(gpu).Append("}").ToString(); } }`;
+const RAM_DLL = () => path.join(os.tmpdir(), `anazh-ram-${crypto.createHash("sha1").update(RAM_CS).digest("hex").slice(0, 10)}.dll`);
+const RAM_PS = (dll) => `$ErrorActionPreference='Stop'
+$dll = '${dll.replace(/'/g, "''")}'
+if (-not (Test-Path $dll)) {
+$neu = "$dll.$PID.dll"
+Add-Type -OutputType Library -OutputAssembly $neu -TypeDefinition @'
+${RAM_CS}
+'@
+try { Move-Item -Force $neu $dll } catch { $dll = $neu }
+}
+Add-Type -Path $dll
+$jetzt = Get-Date
+$p = @(Get-Process | ForEach-Object { $s = $null; try { $s = [int]($jetzt - $_.StartTime).TotalSeconds } catch { }; $c = $null; if ($_.ProcessName -eq 'node') { $c = [AnazhRam]::Cmd($_.Id) }; [pscustomobject]@{ n = $_.ProcessName; ws = $_.WorkingSet64; s = $s; c = $c } })
+[Console]::Out.Write('{"kern":' + [AnazhRam]::Json(${RAM.tagMin}) + ',"prozesse":' + ($p | ConvertTo-Json -Compress) + '}')`;
+function ramLesen({ ps = null } = {}) {
+    const t0 = Date.now();
+    if (process.platform !== "win32") return Promise.resolve({ bild: { fehler: `ram: nur Windows liest den Kern-Pool (${process.platform})` }, ms: 0 });
+    if (!ps) ps = RAM_PS(RAM_DLL());
+    const { execFile } = require("child_process");
+    return new Promise((ok) => {
+        execFile("powershell", ["-NoProfile", "-NonInteractive", "-EncodedCommand", Buffer.from(ps, "utf16le").toString("base64")], { timeout: RAM.leseMs, windowsHide: true, maxBuffer: 8 << 20 }, (e, aus) => { // prettier-ignore
+            const ms = Date.now() - t0;
+            if (e) return ok({ bild: { fehler: `ram: PowerShell ${e.killed ? `nach ${RAM.leseMs} ms beendet` : e.message.split("\n")[0].slice(0, 160)}` }, ms }); // prettier-ignore
+            try {
+                const o = JSON.parse(String(aus));
+                const K = o.kern || {};
+                ok({ bild: ramBild({ gesamt: os.totalmem(), frei: os.freemem(), pool: K.pool || {}, summe: K.status === 0 ? K.summe : null, pagedFest: K.pagedFest >= 0 ? K.pagedFest : null, gpuGeteilt: K.gpuGeteilt >= 0 ? K.gpuGeteilt : null, prozesse: Array.isArray(o.prozesse) ? o.prozesse : [o.prozesse].filter(Boolean) }), ms }); // prettier-ignore
+            } catch (x) {
+                ok({ bild: { fehler: `ram: die Antwort ist kein JSON — ${x.message.slice(0, 120)}` }, ms });
+            }
+        });
+    });
+}
+// DER SELBSTTEST DES RAMS (rein): das Bild der Radeon vom 9.12. 22:12 → Nerv feuert mit Tags und Täter; ein sauberer Start → still;
+// die Rollen und die Zuordnung; Mutante „Schwelle aus“ (der Nerv liest die Zahl nicht)
+function ramSelbsttest() {
+    const f = [];
+    const G = 2 ** 30;
+    const pool = { FMfn: [9.2 * G, 0], File: [0, 5.1 * G], Toke: [2.1 * G, 0], IoFE: [0, 1.4 * G], Ntfc: [1.0 * G, 0] };
+    const prozesse = [{ n: "claude", ws: 2.1 * G, s: 9000 }, { n: "chrome", ws: 2.5 * G, s: 40000 }, { n: "node", ws: 0.6 * G, s: 30000 }, { n: "node", ws: 0.09 * G, s: 3 }, { n: "git", ws: 0.07 * G, s: 1 }, { n: "bash", ws: 0.03 * G, s: 2000 }, { n: "MsMpEng", ws: 0.33 * G, s: null }]; // prettier-ignore
+    const leck = ramBild({ gesamt: 31.9 * G, frei: 2.2 * G, pool, summe: [19.7 * G, 9.7 * G], pagedFest: 3.9 * G, gpuGeteilt: 7 * G, prozesse });
+    if (!leck.nerv || !/NERV ram: der Kern-Pool hält 29,4 GB = 92 %/.test(leck.nerv) || !/sauberer Start 3,7 %/.test(leck.nerv) || !/FMfn 9,2/.test(leck.nerv) || !/Täter der Treiber/.test(leck.nerv)) f.push(`Leck der Radeon 9.12.: der Nerv feuerte nicht beim Namen — ${leck.nerv}`); // prettier-ignore
+    if (Math.abs(leck.rollen.rufe - 0.16 * G) > 1e6 || Math.abs(leck.rollen.dienste - 0.6 * G) > 1e6 || Math.abs(leck.rollen.agenten - 2.1 * G) > 1e6) f.push(`Rollen: ${JSON.stringify(leck.rollen)}`); // prettier-ignore
+    if (Math.abs(leck.zugeordnet - (13.6 + 5.72 + 7) / 29.7) > 1e-3 || Math.abs(leck.ohneName - (29.7 - 13.6 - 5.72 - 7) * G) > 1e6) f.push(`Zuordnung ${leck.zugeordnet} · ohne Namen ${leck.ohneName}`); // prettier-ignore
+    if (ramRolle({ n: "node", s: 240, c: '"C:\\nodejs\\node.exe" C:\\AnazhRealm-mp\\scripts\\werkbank.cjs buch --wache --port 4496' }) !== "dienste" || ramRolle({ n: "node", s: 9000, c: "node scripts/werkbank.cjs tausch stamm/x.js" }) !== "rufe") f.push("Rolle: der junge Wächter ist kein Dienst oder der alte Tausch eines Machers kein Ruf"); // prettier-ignore
+    const sauber = ramBild({ gesamt: 16 * G, frei: 11.5 * G, pool: { Cont: [0, 0.13 * G] }, summe: [0.24 * G, 0.35 * G], pagedFest: 0.2 * G, prozesse });
+    if (sauber.nerv) f.push(`sauberer Start (Paged 240 + Nonpaged 347 MB von 16 GB): der Nerv feuerte ohne Bruch — ${sauber.nerv}`);
+    const z = ramZeile(leck, "Radeon", 1400);
+    if (!/frei 2,2 von 31,9 GB/.test(z) || !/Rufe der Macher 0,2/.test(z) || !/GPU geteilt 7,0/.test(z) || !/zugeordnet 89 %/.test(z) || !/\n- NERV ram/.test(z)) f.push(`Zeile: ${z.slice(0, 260)}`); // prettier-ignore
+    if (!ramBild({}).fehler || !/nicht lesbar/.test(ramZeile(ramBild({}), "OMEN"))) f.push("ohne Gesamt: kein Fehler beim Namen");
+    // Mutante: ein Nerv, der die Schwelle nicht liest, feuert auch im sauberen Start — der Fall unterscheidet
+    const mutNerv = (b) => (b && b.kern ? "NERV ram" : null);
+    if (mutNerv(sauber) === ramNerv(sauber)) f.push("Mutante „Schwelle aus“ blieb grün — der Fall sauberer Start unterscheidet nicht");
+    return f;
+}
+
+module.exports = { HALTER, halterDatei, halterLesen, halterNerv, rufKennung, halterLauf, raumSockel, halterStarten, halterSelbsttest, HAND, handZeile, handPflicht, handPflichtAmEingang, kopfVonBaum, handNerv, handTuer, handTuerFaden, blattOrtVon, handFrachtVor, handFracht, handFrachtAblegen, handSelbsttest, RAM, ramRolle, ramBild, ramNerv, ramZeile, ramLesen, ramSelbsttest }; // prettier-ignore
 
 // DER FADEN DER HAND (`handTuerFaden`): dieselbe Tür mit dem Raum-Ruf, dem Heim und den Namen der Geräte — geladen nur in ihm
 const WT = require("worker_threads");

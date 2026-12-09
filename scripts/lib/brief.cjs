@@ -1947,6 +1947,8 @@ async function briefKoordinator(ctx) {
             ctx.ruf(port, "/akt", {}, KOORD.tuerMs).catch((e) => ({ fehler: e.message })),
             ctx.lies(port, BANNER, KOORD.tuerMs).catch((e) => ({ fehler: e.message })),
         ]).then(([akt, b]) => ({ port, akt, b }));
+    // (platz3, A22 Lauf 5) der RAM dieses Geräts beim Namen — gelesen, wo der Koordinator über Macher entscheidet, nie im Takt
+    const ramZug = require("./raum-halter.cjs").ramLesen();
     const [denk, kopf, baum, rumpfe, ...T] = await Promise.all([
         git(root, "show", "origin/koordination:DENKWEISE.md"),
         git(root, "log", "-1", "--format=%h · %cd · %an · %s", "--date=format:%d.%m. %H:%M", "origin/welt"),
@@ -1986,6 +1988,9 @@ async function briefKoordinator(ctx) {
         for (const z of tafel) p(`  ${z.replace(/\s+/g, " ").replace(/im Schritt [\d.,]+ \w+\s+gesamt [\d.,]+ \w+\s+/, "").slice(0, 200)}`);
     }
     if (!T.length) p("**Türen:** keine (weder `--port` noch git config werkbank.welt)");
+    // (platz3, A22 Lauf 5) der RAM des Geräts: Kern-Pool je Tag, Prozesse je Rolle, der Nerv beim Namen (scripts/lib/raum-halter.cjs ramBild)
+    const ram = await ramZug;
+    p(require("./raum-halter.cjs").ramZeile(ram.bild, geraet, ram.ms));
     p();
     // (4) die Lehren
     for (const z of lehrenZeilen()) p(z.replace(/^Die Lehren der anderen/, "Die Lehren der Macher"));
