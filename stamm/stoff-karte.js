@@ -1016,14 +1016,16 @@ class AnazhRealm_stoff_karte {
         if (nach && this._bauFristTakt && this._bauFristTakt.zwischen === true) return 0;
         // DAS KONTO DER ZWEITEN SCHICHT (karte1 9.12.): ein Ring-Schritt ist unteilbar und kostet 4–27 ms (`at.schrittMs`, OMEN Markt) —
         // die feste Scheibe von 1 ms prüfte die Frist erst NACH ihm, und das Buch nahm im stehenden Schirm 1,12 ms je Bild über seiner
-        // Scheibe (der Nerv der ruhenden Bücher, `buchImBudget`). Jetzt schreibt jedes Bild des Drifts dem Konto die halbe Scheibe des
-        // Buchs gut (`_buchScheibe`, dieselbe Zahl, die der Nerv liest), ein Schritt beginnt erst, wenn das Konto den erwarteten trägt,
-        // und das Konto zahlt den ganzen Takt: das Mittel bleibt unter der Scheibe, der Schritt fällt alle 5–50 Bilder
+        // Scheibe (der frühere Nerv der ruhenden Bücher). Jetzt schreibt jedes Bild des Drifts dem Konto `driftAnteil` der
+        // Scheibe des Buchs bei der Änderung dieses Bilds gut (`_scheibeJetzt`, dieselbe Funktion, die der Nerv der Scheibe liest — das
+        // Konto des unteilbaren Schritts ist ihr Fall, `scheibeKonto` in dirigent-regler), ein Schritt beginnt erst, wenn das Konto den
+        // erwarteten trägt, und das Konto zahlt den ganzen Takt: das Mittel bleibt unter der Scheibe, der Schritt fällt alle 5–50 Bilder
         const D = nach ? at.drift || (at.drift = { konto: 0 }) : null;
         if (D) {
-            const erwartet = AnazhRealm.karteDriftErwartet(at.schrittMs);
-            D.konto = AnazhRealm.karteDriftKonto(D.konto, AnazhRealm._karteDriftGut(), erwartet);
-            if (!AnazhRealm.karteDriftDarf(D.konto, erwartet)) return 0;
+            const erwartet = AnazhRealm.scheibeErwartet(at.schrittMs);
+            const gut = this._scheibeJetzt("stoff-karte") * AnazhRealm.KARTE_JAHR.driftAnteil;
+            D.konto = AnazhRealm.scheibeKonto(D.konto, gut, erwartet);
+            if (!AnazhRealm.scheibeDarf(D.konto, erwartet)) return 0;
         }
         const t0 = performance.now();
         const bis = D ? Math.min(frist, t0 + D.konto) : frist;
@@ -2446,25 +2448,11 @@ AnazhRealm.KARTE_RELIEF = Object.freeze({ gaenge: 3, texel: 4, start: 0.48, halt
 // Wert, den Bühne und Platte tragen. Die Karte backt genau zwei: `sommer` (die Mitte des Sommers, Präsenz 1, Tönung ×1) in die volle
 // Schicht und `kahl` (die Mitte des Winters, ein halbes Jahr weiter) in die kahle; dazwischen wählt der Stoff je Baum
 // (`_karteJahrPraesenz`), kein Bake je Stufe.
-// `driftAnteil`: der Teil der Scheibe des Buchs (`_buchScheibe("stoff-karte")`), den jedes Bild dem Konto der zweiten Schicht gutschreibt
+// `driftAnteil`: der Teil der Scheibe des Buchs (`_scheibeJetzt("stoff-karte")`), den jedes Bild dem Konto der zweiten Schicht gutschreibt
 // (`_tickKarteWelt`) — die andere Hälfte trägt die Arbeit, die je Bild ohnehin läuft (Ruhe, Jahres-Takt, die erste Schicht im Blick).
 AnazhRealm.KARTE_JAHR = Object.freeze({ stufen: 32, sommer: 0.375, kahl: 0.875, driftAnteil: 0.5 });
-// DAS KONTO DER ZWEITEN SCHICHT (karte1 9.12., rein): ein Ring-Schritt der Karte ist unteilbar (4–27 ms, `at.schrittMs` an der OMEN),
-// eine feste Scheibe je Bild hält ihn nie. Band der Profis: ein Impostor backt verteilt neu, alle 5–50 Bilder statt jedes (Forsyth
-// 2001, Game Programming Gems 2, „Impostors“); das Budget des Buchs ist seine Scheibe des Bilds (Gregory 2018, GEA 3. Aufl. Kap. 8).
-// Der erwartete Schritt: der Median der letzten 16 (ohne Messung 0 — der erste Schritt lehrt ihn)
-AnazhRealm.karteDriftErwartet = function (schrittMs) {
-    if (!Array.isArray(schrittMs) || !schrittMs.length) return 0;
-    const s = schrittMs.slice(-16).sort((a, b) => a - b);
-    return s[s.length >> 1];
-};
-// die Gutschrift eines Bilds: das Konto wächst höchstens bis zum erwarteten Schritt (gespartes über ihn hinaus verfällt — sonst
-// zahlte ein langer Halt eine Salve von Schritten in einem Bild)
-AnazhRealm.karteDriftKonto = function (konto, gut, erwartet) {
-    return Math.min((Number.isFinite(konto) ? konto : 0) + gut, Math.max(gut, erwartet));
-};
-AnazhRealm.karteDriftDarf = (konto, erwartet) => konto > 0 && konto >= erwartet;
-AnazhRealm._karteDriftGut = () => AnazhRealm._buchScheibe("stoff-karte") * AnazhRealm.KARTE_JAHR.driftAnteil;
+// DAS KONTO DER ZWEITEN SCHICHT (karte1 9.12.): ein Ring-Schritt der Karte ist unteilbar (4–27 ms, `at.schrittMs` an der OMEN) — sein
+// Konto ist der Fall „unteilbarer Schritt“ der EINEN Scheibe (`scheibeErwartet` · `scheibeKonto` · `scheibeDarf`, dirigent-regler)
 // DER NERV DES GEDÄCHTNISSES (karte1 9.12., Satz 8: ein Gedächtnis trägt jede Eingabe im Schlüssel und rechnet bei gleichem Schlüssel
 // nichts) — rein, O(1): rechnete es bei gleichem Schlüssel, oder änderte sich der Schlüssel, ohne dass es rechnet? → "" oder der Bruch
 AnazhRealm.gedaechtnisTraegt = function (vorher, jetzt, gerechnet) {
@@ -2472,8 +2460,8 @@ AnazhRealm.gedaechtnisTraegt = function (vorher, jetzt, gerechnet) {
     if (vorher !== jetzt && !gerechnet) return "Schlüssel " + vorher + " → " + jetzt + " ohne Rechnung";
     return "";
 };
-// der Selbsttest (rein): beide Brüche provoziert feuern, die zwei Wahrheiten bleiben still; das Konto hält das Mittel unter der
-// Gutschrift bei Schritten von 4–27 ms (die Reihe der OMEN) und lässt den Schritt alle 5–50 Bilder fallen
+// der Selbsttest (rein): beide Brüche provoziert feuern, die zwei Wahrheiten bleiben still; das Konto der EINEN Scheibe hält das
+// Mittel unter der Gutschrift bei Schritten von 4–27 ms (die Reihe der OMEN) und lässt den Schritt alle 5–50 Bilder fallen
 AnazhRealm._karteDriftSelbsttest = function () {
     const f = [];
     const G = AnazhRealm.gedaechtnisTraegt;
@@ -2489,9 +2477,9 @@ AnazhRealm._karteDriftSelbsttest = function () {
     const gemessen = reihe.slice(0, 4);
     const N = 3600;
     for (let i = 0; i < N; i++) {
-        const e = AnazhRealm.karteDriftErwartet(gemessen);
-        konto = AnazhRealm.karteDriftKonto(konto, gut, e);
-        if (!AnazhRealm.karteDriftDarf(konto, e)) continue;
+        const e = AnazhRealm.scheibeErwartet(gemessen);
+        konto = AnazhRealm.scheibeKonto(konto, gut, e);
+        if (!AnazhRealm.scheibeDarf(konto, e)) continue;
         const ms = reihe[schritte++ % reihe.length];
         gemessen.push(ms);
         konto -= ms;

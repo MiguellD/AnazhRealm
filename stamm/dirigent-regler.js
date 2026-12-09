@@ -754,7 +754,7 @@ class AnazhRealm_dirigent_regler {
         sense.renderTrisMax = Math.max(f.renderTris || 0, (sense.renderTrisMax || 0) * 0.92);
         sense.frameMs = ewma(sense.frameMs, frameMs);
         sense.frameMaxMs = Math.max(frameMs, sense.frameMaxMs * 0.92); // abklingende Spitze
-        this._uhrFalten(sense, B, frameMs, nSchnitte, sinnVon, domMs);
+        this._uhrFalten(sense, B, frameMs, nSchnitte, sinnVon, domMs, dtSec);
         this._szeneSkalaMessen(frameMs);
         const nCre = st.creatures ? st.creatures.length : 0;
         sense.perCreatureMs = ewma(sense.perCreatureMs, nCre > 0 ? (f.creatures || 0) / nCre : 0);
@@ -827,15 +827,7 @@ class AnazhRealm_dirigent_regler {
     // (`_nexusPerfRegulate`). Je Bild nur Summen (der Preis), je Sekunde die Bücher. Der Stocker (Bild > STOCKER_MS, wie
     // long-animation-frame: 50 ms) schreibt seinen Täter ins Logbuch, höchstens einmal je Sekunde. Der Preis des Sinns (`sinnMs`):
     // diese Faltung, der Streifen und je eigener Schnitt eine Lesung der Wanduhr — Band ≤ 0,1 ms je Bild.
-    // die Scheibe der Bücher ohne eigene (BILD_SCHEIBE): das Bild weniger jeder benannten Scheibe — die Summe bleibt das Bild
-    _scheibeUebrige() {
-        const SB = AnazhRealm.BILD_SCHEIBE;
-        let s = SB.bild;
-        for (const b in SB.je) s -= SB.je[b];
-        return s;
-    }
-
-    _uhrFalten(sense, B, frameMs, nSchnitte, sinnVon, domMs = 0) {
+    _uhrFalten(sense, B, frameMs, nSchnitte, sinnVon, domMs = 0, dtSec = 0) {
         const faltVon = performance.now();
         const U = this._uhr;
         const A = AnazhRealm.PERF_SENSE_ALPHA;
@@ -860,16 +852,18 @@ class AnazhRealm_dirigent_regler {
             if (b !== "schirm") jeBuch.set(b, (jeBuch.get(b) || 0) + ms);
         }
         acc.bilder++;
-        // DIE SCHEIBE JE BUCH (BILD_SCHEIBE): wer in diesem Bild mehr nahm als seine Scheibe, riss sie (je Bild gezählt); die Bücher
-        // ohne eigene Scheibe teilen EINE (`übrige`)
-        const SB = AnazhRealm.BILD_SCHEIBE;
-        let uebrige = 0;
-        for (const [b, ms] of jeBuch) {
-            const s = SB.je[b];
-            if (s === undefined) uebrige += ms;
-            else if (ms > s) acc.riss.set(b, (acc.riss.get(b) || 0) + 1);
-        }
-        if (uebrige > this._scheibeUebrige()) acc.riss.set("übrige", (acc.riss.get("übrige") || 0) + 1);
+        // DIE SCHEIBE JE BUCH IST EINE FUNKTION (scheibe1 9.12., `AnazhRealm.buchScheibeVon`): die Änderung dieses Bilds (die Kamera gegen
+        // die des letzten, der Sprung, die laufende Uhr) bestimmt, was jedes Buch nehmen darf — wer mehr nahm, riss (je Bild gezählt);
+        // die Sekunde trägt die Summe der Bewegung, ihr Mittel der Scheibe ist exakt (die Scheibe ist linear in `bewegt`)
+        const a = this._scheibeAenderung(dtSec);
+        if (!acc.bew) acc.bew = { k: 0, ku: 0, neu: 0, sprung: 0 };
+        const bK = AnazhRealm.scheibeBewegt(a, false);
+        acc.bew.k += bK;
+        acc.bew.ku += Math.max(bK, a.uhr);
+        acc.bew.neu += a.neu;
+        if (a.sprung) acc.bew.sprung++;
+        for (const [b, ms] of jeBuch)
+            if (!AnazhRealm.scheibeHaelt(b, ms, a)) acc.riss.set(b, (acc.riss.get(b) || 0) + 1);
         // je Sekunde: die Teile und ihre Bücher als Mittel je Bild
         if (sinnVon - acc.seit >= 1000) {
             const teil = {};
@@ -883,18 +877,35 @@ class AnazhRealm_dirigent_regler {
             sense.teil = teil;
             sense.restMs = teil.rest || 0; // das Ungenannte je Bild, NACH dem Umbuchen beim Namen (`_uhrRestNennen`)
             sense.buch = buch;
-            // die Risse der Sekunde: [Buch, ms je Bild, Scheibe, % der Bilder über ihr] — die übrigen mit ihrer Summe
-            let ueb = 0;
-            for (const b in buch) if (SB.je[b] === undefined && b !== "schirm") ueb += buch[b];
+            // die Sekunde der Scheiben: je Buch [ms je Bild, mittlere Scheibe(Änderung)], die Risse [Buch, ms, Scheibe, % der
+            // Bilder über ihr] — und der Nerv urteilt sie (`_scheibeNerv`)
+            const mittel = {
+                k: acc.bew.k / acc.bilder,
+                ku: acc.bew.ku / acc.bilder,
+                neu: acc.bew.neu / acc.bilder,
+                sprung: acc.bew.sprung,
+            };
             const r1 = (x) => Math.round(x * 10) / 10;
+            const r2 = (x) => Math.round(x * 100) / 100;
+            const sch = {};
+            for (const b in buch) sch[b] = AnazhRealm.scheibeMittel(b, mittel);
+            // DER RISS DER SEKUNDE ist das Urteil des Nervs (scheibe1 9.12., Wache 4496: „dirigent-regler 0,4 ms über 1 ms in 4 % der
+            // Bilder“ — einzelne Bilder über einer Scheibe, deren Mittel hält, sind Rauschen): ein Buch steht in `reisst` nur, wenn
+            // sein Mittel die mittlere Scheibe um mehr als `SCHEIBE.rausch` übersteigt; der Anteil der Bilder bleibt seine Zahl
             sense.riss = [...acc.riss]
-                .map(([b, n]) => [
-                    b,
-                    r1(b === "übrige" ? ueb : buch[b] || 0),
-                    r1(b === "übrige" ? this._scheibeUebrige() : SB.je[b]),
-                    Math.round((100 * n) / acc.bilder),
-                ])
-                .sort((a, c) => c[3] - a[3] || c[1] - a[1]);
+                .filter(([b]) => sch[b] != null && buch[b] > sch[b] + AnazhRealm.SCHEIBE.rausch)
+                .map(([b, n]) => [b, r1(buch[b] || 0), r2(sch[b] || 0), Math.round((100 * n) / acc.bilder)])
+                .sort((x, y) => y[3] - x[3] || y[1] - x[1]);
+            sense.scheiben = {
+                v: AnazhRealm.SCHEIBE.v,
+                aenderung: { neu_pct: r2(mittel.neu * 100), bewegt: r2(mittel.k), uhr: r2(mittel.ku), sprung_bilder: mittel.sprung }, // prettier-ignore
+                je: Object.keys(buch)
+                    .filter((b) => !AnazhRealm.SCHEIBE.frei.test(b) && buch[b] >= 0.05)
+                    .sort((x, y) => buch[y] - sch[y] - (buch[x] - sch[x]))
+                    .map((b) => [b, r2(buch[b]), sch[b] == null ? null : r2(sch[b]), AnazhRealm.scheibeTreiber(b)]),
+            };
+            this._scheibeNerv(buch, sch, mittel);
+            acc.bew = { k: 0, ku: 0, neu: 0, sprung: 0 };
             acc.riss.clear();
             acc.teil.clear();
             acc.vor = acc.bilder; // die Bilder der erschienenen Sekunde (`_uhrUmbuchen` bucht in ihr nach)
@@ -950,6 +961,46 @@ class AnazhRealm_dirigent_regler {
         U.streifen = 0;
         sense.sinnMs = (sense.sinnMs || preis) + A * (preis - (sense.sinnMs || preis));
         sense.schnitte = nSchnitte;
+    }
+
+    // DIE ÄNDERUNG DES BILDS (`AnazhRealm.scheibeAenderung`): die Kamera gegen die des letzten Bilds (16 Zahlen, die die Welt ohnehin
+    // hält), der Sprung mit seinen Ankunfts-Bildern, die Uhr (das Bild trägt Spiel-Zeit) — ein Objekt je Welt, je Bild neu beschrieben
+    _scheibeAenderung(dtSec) {
+        const K = this.state.camera;
+        const U = this._uhr;
+        const Z = U.scheibeZ || (U.scheibeZ = AnazhRealm._scheibeZustand());
+        const fovRad = K && K.fov > 0 ? (K.fov * Math.PI) / 180 : 1.2;
+        return AnazhRealm.scheibeAenderung(Z, K ? K.matrixWorld.elements : null, fovRad, dtSec);
+    }
+
+    // DIE SCHEIBE EINES BUCHS IN DIESEM BILD (ms): scheibe(buch, a) bei der Änderung, die die Buch-Uhr zuletzt faltete — der Leser
+    // eines Kontos (der unteilbare Schritt, `scheibeKonto`); vor dem ersten gefalteten Bild die volle Scheibe
+    _scheibeJetzt(buch) {
+        const Z = this._uhr && this._uhr.scheibeZ;
+        return Z ? AnazhRealm.buchScheibeVon(buch, Z.a) : AnazhRealm.scheibeVoll(buch);
+    }
+
+    // DER NERV DER SCHEIBE (die Ratsche, scheibe1 9.12.): je Sekunde, die ohnehin faltet, steht jedes Buch gegen seine mittlere
+    // Scheibe(Änderung) — wer `SCHEIBE.folge` Sekunden in Folge darüber lag, steht EINMAL je Fassung beim Namen im Bruch-Buch, mit
+    // seiner Änderung und dem Täter; ein einzelner Ausschlag ist Rauschen. Die Bücher sind schon gefaltet: O(Bücher) je Sekunde.
+    _scheibeNerv(buch, sch, mittel) {
+        let R = this._scheibeNervStand;
+        if (!R || R.v !== AnazhRealm.SCHEIBE.v) {
+            // eine frühere Fassung des Nervs: ihre Zeilen fallen mit ihr
+            const B = this._bruchBuch;
+            // (und die des gefallenen Zwillings, des Nervs der ruhenden Bücher in bild-kosten)
+            if (B)
+                for (const k of [...B.keys()])
+                    if (k.startsWith("SCHEIBE GERISSEN") || k.startsWith("BUCH RECHNET IM STEHENDEN SCHIRM"))
+                        B.delete(k);
+            R = this._scheibeNervStand = AnazhRealm._scheibeNervLeer();
+        }
+        const kam = this.state.camera ? this.state.camera.matrixWorld.elements : null;
+        for (const [b, ms, s, n] of AnazhRealm.scheibeNervUrteil(R, buch, sch, mittel.sprung))
+            this._bruchMelden(
+                `SCHEIBE GERISSEN: ${b} ${ms.toFixed(2)} ms je Bild über scheibe(${AnazhRealm.scheibeTreiber(b)}) ${s.toFixed(2)} ms, ${n} s in Folge · Änderung: neu ${(mittel.neu * 100).toFixed(2)} % je Bild, bewegt ${mittel.k.toFixed(2)}, Sprung ${mittel.sprung} Bilder${kam ? ` bei ${kam[12].toFixed(0)} ${kam[13].toFixed(0)} ${kam[14].toFixed(0)}` : ""} · Täter: stamm/${b}.js`, // prettier-ignore
+                new Error("scheibe")
+            );
     }
 
     // Echte GPU-Zeit statt Proxy: frameMs − ΣCPU enthält vsync/GC/Compositor und lügt unter vsync-Druck.
@@ -3055,10 +3106,10 @@ AnazhRealm.UHR_OHR_V = 3;
 // DIE MÜLLABFUHR IN DER LÜCKE (`_uhrRestBuchen`): so viele MiB muss der Heap in der Lücke verlieren, damit ihre lange Aufgabe `müll`
 // heißt — dieselbe Schwelle wie der Hitch-Zähler des Flugschreibers (`gcN`, < −8 MiB ≈ Major-GC); die MB im Namen in ihren Stufen
 AnazhRealm.UHR_MUELL_MIB = 8;
-// DAS BUDGET DES BILDS (takt16, `_uhrFalten`): `bild` ms je Bild (das Profi-Band, p95 ≤ 33 ms) — je Buch seine Scheibe in ms, `rest`
-// (das Ungenannte) 5 % des Bilds, und ALLE übrigen Bücher teilen sich, was bleibt (`_scheibeUebrige`): die Summe aller Scheiben ist
-// das Bild, nie mehr. Ein Buch, dessen Bild-Zeit seine Scheibe übersteigt, reißt sie — `/akt.leistung.scheiben.reisst` nennt es
-// mit ms und dem Anteil der Bilder. `schirm` ist das Warten auf den Schirm, keine Arbeit (keine Scheibe).
+// DAS BUDGET DES BILDS (takt16, `_uhrFalten`): `bild` ms je Bild (das Profi-Band, p95 ≤ 33 ms) — je Buch seine VOLLE Scheibe in ms,
+// die es nimmt, wenn sich der ganze Schirm ändert; `rest` (das Ungenannte) 5 % des Bilds. Die Scheibe, gegen die ein Buch je Bild
+// steht, ist `AnazhRealm.buchScheibeVon(buch, aenderung)` (scheibe1 9.12.): ein Bruchteil dieser vollen nach der Änderung des Bilds.
+// `/akt.leistung.scheiben` nennt je Buch Ist, Scheibe(Änderung) und Treiber, `reisst` die Risse mit dem Anteil der Bilder.
 // Band: Unreal Animation Budget Allocator (`a.Budget.BudgetMs` 1,0 ms, je Stufe 1,0–2,5 ms für ALLE Figuren); ARINC 653 — jede
 // Partition ihr festes Fenster im Zyklus.
 AnazhRealm.BILD_SCHEIBE = Object.freeze({
@@ -3073,6 +3124,192 @@ AnazhRealm.BILD_SCHEIBE = Object.freeze({
         rest: 1.65,
     }),
 });
+// DIE SCHEIBE ALS FUNKTION VON SCHIRM UND ÄNDERUNG (scheibe1 9.12.; Schöpfer 9.12.: „Leistung ist ein Gesetz der Verteilung, keine
+// Messung“; Gebot 7): scheibe(buch, a) = boden + (voll − boden) · bewegt(buch, a) — `voll` die Scheibe des Bild-Budgets
+// (`BILD_SCHEIBE.je`, ein Buch ohne eigene `fremd`), `bewegt` ∈ [0, 1] die Änderung, die das Buch treibt: die KAMERA (der Anteil
+// neuer Pixel je Bild — Drehung/FOV + Weg/`tiefe` — gegen `neuVoll`: wer den ganzen Schirm binnen einer Sekunde erneuert, 1/30 je
+// Bild bei 33 ms, bekommt die volle Scheibe), der SPRUNG (ein Weg über `sprungM` je Bild, 300 m/s bei 30 Bildern/s — kein Gang, kein
+// Wagen; `ankunft` Bilder danach die volle Scheibe: die Ankunft lädt), die UHR (nur die Bücher, deren Inhalt f(t) ist — Leiber, Wind,
+// Wetter, Wasser, der Takt und sein Sinn —, solange das Bild Spiel-Zeit trägt). Steht der Schirm, darf ein Buch, das nur die Kamera treibt, nur
+// `boden` nehmen — die frühere Sonder-Schwelle `BUCH_RUHE` (1 ms, nur stehend, bild-kosten) fiel in diese Funktion. `frei` die Namen der Buch-Uhr,
+// die kein Buch der Welt sind. Band: Epic, Animation Budget Allocator (UE 4.27/5): `a.Budget.BudgetMs` 1,0 ms für ALLE Figuren,
+// Werte > 0,1 ms — die Signifikanz stuft den Takt; Frostbite FrameGraph (O'Donnell, GDC 2017): ein Pass ohne geänderte Eingabe fällt
+// weg; Gregory, Game Engine Architecture 3. Aufl. 2018, Kap. 8: ≈ 30 Systeme teilen das Bild, ein System, dessen Eingang steht, schläft.
+// `rausch` das Rauschen des Nervs: die Uhr der Seite ohne crossOriginIsolated löst 100 µs auf (W3C High Resolution Time Level 3,
+// §7.1, Chrome/Firefox) — erst ein Überschuss über ihr ist ein Riss, der im Nerv steht (je Bild zählt die Funktion selbst).
+// `tiefe` (10 m, das nahe Feld des Ego-Bilds, aus dem die Parallaxe neue Pixel zieht) ist eine Vermutung ohne äußere Zahl.
+AnazhRealm.SCHEIBE = Object.freeze({
+    v: 4,
+    boden: 0.1,
+    rausch: 0.1,
+    fremd: 1,
+    neuVoll: 1 / 30,
+    tiefe: 10,
+    sprungM: 10,
+    ankunft: 30,
+    folge: 2,
+    uhr: /^(siedlung-(bewohner|menge|verkehr|zug)|vegetation-(wiese|baum)|koerper-(leib|bewegung|seele)|kreatur-(leben|fauna|verhalten|furcht|gehege)|bild-himmel|wasser-(hydro|zellen)|feld-(leben|brand|nexus)|klang|kampf|netz-p2p|dirigent-(takt|regler))$/, // prettier-ignore
+    frei: /^(schirm|rest|werkbank|müll|faden|ohne-karte|browser-.*)$/,
+});
+// der Zustand der Änderung je Welt: die Kamera des letzten Bilds und die Ankunfts-Bilder, die nach einem Sprung bleiben
+AnazhRealm._scheibeZustand = function () {
+    return { mw: new Float64Array(16).fill(NaN), ankunft: 0, a: { neu: 0, sprung: false, uhr: 0 } };
+};
+// rein: die Änderung dieses Bilds — `mw` die Welt-Matrix der Kamera (16 Zahlen), `fovRad` ihr Blickwinkel, `dtSec` die Spiel-Zeit des
+// Bilds → `Z.a` { neu: Anteil neuer Pixel, sprung, uhr: 0|1 } (dasselbe Objekt je Bild: kein Müll)
+AnazhRealm.scheibeAenderung = function (Z, mw, fovRad, dtSec) {
+    const S = AnazhRealm.SCHEIBE;
+    const a = Z.a;
+    a.uhr = dtSec > 0 ? 1 : 0;
+    if (!mw) {
+        // keine Kamera (der Null-Renderer): kein Schirm, an dem eine Änderung stünde — die volle Scheibe
+        a.neu = 1;
+        a.sprung = false;
+        return a;
+    }
+    if (!Number.isFinite(Z.mw[0])) {
+        // das erste Bild eines neuen Zustands (ein Tausch dieses Buchs, eine neue Welt) merkt die Kamera — kein Ereignis der Welt
+        Z.mw.set(mw);
+        a.neu = 0;
+        a.sprung = false;
+        return a;
+    }
+    const v = Z.mw;
+    const weg = Math.hypot(mw[12] - v[12], mw[13] - v[13], mw[14] - v[14]);
+    // die Blickrichtung ist die z-Spalte: der Winkel zwischen der alten und der neuen
+    const l0 = Math.hypot(v[8], v[9], v[10]) || 1;
+    const l1 = Math.hypot(mw[8], mw[9], mw[10]) || 1;
+    const c = (v[8] * mw[8] + v[9] * mw[9] + v[10] * mw[10]) / (l0 * l1);
+    const winkel = Math.acos(Math.max(-1, Math.min(1, c)));
+    Z.mw.set(mw);
+    if (weg > S.sprungM) Z.ankunft = S.ankunft;
+    else if (Z.ankunft > 0) Z.ankunft--;
+    a.sprung = Z.ankunft > 0;
+    a.neu = a.sprung ? 1 : Math.min(1, winkel / Math.max(1e-3, fovRad) + weg / S.tiefe);
+    return a;
+};
+// rein: die Bewegung, die ein Buch treibt (`uhr`: das Buch ist f(t)) — 0 der stehende Schirm, 1 die volle Scheibe
+AnazhRealm.scheibeBewegt = function (a, uhr) {
+    const k = a.sprung ? 1 : Math.min(1, a.neu / AnazhRealm.SCHEIBE.neuVoll);
+    return uhr ? Math.max(k, a.uhr) : k;
+};
+// rein: der Treiber eines Buchs beim Namen (`uhr` oder `kamera`) — die Tür und der Nerv nennen ihn
+AnazhRealm.scheibeTreiber = function (buch) {
+    return AnazhRealm.SCHEIBE.uhr.test(buch) ? "uhr" : "kamera";
+};
+// rein: die volle Scheibe eines Buchs (ms je Bild)
+AnazhRealm.scheibeVoll = function (buch) {
+    const v = AnazhRealm.BILD_SCHEIBE.je[buch];
+    return v > 0 ? v : AnazhRealm.SCHEIBE.fremd;
+};
+// rein: DIE SCHEIBE eines Buchs bei der Änderung `a` (ms je Bild)
+AnazhRealm.buchScheibeVon = function (buch, a) {
+    const S = AnazhRealm.SCHEIBE;
+    const voll = AnazhRealm.scheibeVoll(buch);
+    const boden = Math.min(S.boden, voll);
+    return boden + (voll - boden) * AnazhRealm.scheibeBewegt(a, S.uhr.test(buch));
+};
+// rein, DER NERV DER ZELLE: hält das Buch seine Scheibe? (`ms` sein Preis in diesem Bild) — die Namen der Buch-Uhr, die kein Buch
+// der Welt sind, halten immer
+AnazhRealm.scheibeHaelt = function (buch, ms, a) {
+    return AnazhRealm.SCHEIBE.frei.test(buch) || !(ms > AnazhRealm.buchScheibeVon(buch, a));
+};
+// rein: die mittlere Scheibe der Sekunde aus den Summen der Bewegung (`m.k` Kamera und Sprung, `m.ku` dazu die Uhr) — exakt, weil die
+// Scheibe linear in `bewegt` ist
+AnazhRealm.scheibeMittel = function (buch, m) {
+    const S = AnazhRealm.SCHEIBE;
+    if (S.frei.test(buch)) return null;
+    const voll = AnazhRealm.scheibeVoll(buch);
+    const boden = Math.min(S.boden, voll);
+    return boden + (voll - boden) * (S.uhr.test(buch) ? m.ku : m.k);
+};
+// DER UNTEILBARE SCHRITT (karte1 9.12., gefaltet von scheibe1): ein Buch, dessen Schritt größer ist als seine Scheibe je Bild (ein
+// Ring der Karte 4–27 ms gegen 1 ms), spart sie über Bilder an — jedes Bild schreibt dem Konto seinen Anteil an scheibe(buch, a) gut,
+// der Schritt beginnt erst, wenn das Konto den erwarteten trägt, und zahlt seine ganze Zeit; so hält das Mittel die Scheibe, auch
+// wenn kein einzelnes Bild es kann. Band: ein Impostor backt verteilt neu, alle 5–50 Bilder statt jedes (Forsyth 2001, Game
+// Programming Gems 2, „Impostors“). Rein: der erwartete Schritt ist der Median der letzten 16 (ohne Messung 0 — der erste lehrt ihn)
+AnazhRealm.scheibeErwartet = function (schrittMs) {
+    if (!Array.isArray(schrittMs) || !schrittMs.length) return 0;
+    const s = schrittMs.slice(-16).sort((a, b) => a - b);
+    return s[s.length >> 1];
+};
+// rein: die Gutschrift eines Bilds — das Konto wächst höchstens bis zum erwarteten Schritt (Gespartes darüber verfällt, sonst zahlte
+// ein langer Halt eine Salve von Schritten in einem Bild)
+AnazhRealm.scheibeKonto = function (konto, gut, erwartet) {
+    return Math.min((Number.isFinite(konto) ? konto : 0) + gut, Math.max(gut, erwartet));
+};
+AnazhRealm.scheibeDarf = (konto, erwartet) => konto > 0 && konto >= erwartet;
+AnazhRealm._scheibeNervLeer = function () {
+    return { v: AnazhRealm.SCHEIBE.v, folge: new Map(), genannt: new Set() };
+};
+// rein: eine Sekunde des Nervs — `buch` ms je Bild, `sch` die mittlere Scheibe → die NEU genannten [Buch, ms, Scheibe, Sekunden]:
+// wer `folge` Sekunden in Folge um mehr als `rausch` über seiner Scheibe lag, einmal je Täter. DIE ANKUNFT URTEILT IHR EIGENES GESETZ (die Raten der
+// Ankunft, dirigent-ankunft): eine Sekunde mit `sprung` Bildern fällt aus dem Urteil, die Folge beginnt nach ihr neu
+AnazhRealm.scheibeNervUrteil = function (R, buch, sch, sprung = 0) {
+    const S = AnazhRealm.SCHEIBE;
+    const neu = [];
+    if (sprung > 0) {
+        R.folge.clear();
+        return neu;
+    }
+    for (const b of [...R.folge.keys()]) if (!(buch[b] > sch[b] + S.rausch)) R.folge.delete(b);
+    for (const b in buch) {
+        const s = sch[b];
+        if (s == null || !(buch[b] > s + S.rausch)) continue;
+        const n = (R.folge.get(b) || 0) + 1;
+        R.folge.set(b, n);
+        if (n >= S.folge && !R.genannt.has(b)) {
+            R.genannt.add(b);
+            neu.push([b, buch[b], s, n]);
+        }
+    }
+    return neu;
+};
+// der Selbsttest (rein) → die Fehler: ein Buch, das im stehenden Schirm rechnet, feuert nach zwei Sekunden einmal; dasselbe bei
+// gedrehter Kamera (der ganze Schirm neu) bleibt still; ein bewegtes Buch über seiner vollen Scheibe feuert; ein Uhr-Buch (Leiber)
+// darf stehend seine Scheibe nehmen; ein einzelner Ausschlag ist Rauschen; der Sprung gibt die volle Scheibe
+AnazhRealm._scheibeSelbsttest = function () {
+    const f = [];
+    const S = AnazhRealm.SCHEIBE;
+    const Z = AnazhRealm._scheibeZustand();
+    const mw = new Float64Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+    AnazhRealm.scheibeAenderung(Z, mw, 1.2, 1 / 30);
+    for (let i = 0; i < S.ankunft; i++) AnazhRealm.scheibeAenderung(Z, mw, 1.2, 1 / 30);
+    const still = { ...AnazhRealm.scheibeAenderung(Z, mw, 1.2, 1 / 30) };
+    if (still.neu !== 0 || still.sprung) f.push("stehend: " + JSON.stringify(still));
+    if (AnazhRealm.scheibeHaelt("bild-kosten", 2, still)) f.push("bild-kosten 2 ms im stehenden Schirm hielt");
+    if (!AnazhRealm.scheibeHaelt("siedlung-bewohner", 2, still)) f.push("die Leiber 2 ms stehend rissen (Uhr-Buch)");
+    if (!AnazhRealm.scheibeHaelt("schirm", 20, still)) f.push("das Warten auf den Schirm riss");
+    // eine Drehung um 0,1 rad je Bild bei 1,2 rad Blick: 8 % neu ≥ 1/30 → die volle Scheibe
+    const dreh = new Float64Array(mw);
+    dreh[8] = Math.sin(0.1);
+    dreh[10] = Math.cos(0.1);
+    const gedreht = { ...AnazhRealm.scheibeAenderung(Z, dreh, 1.2, 1 / 30) };
+    if (!AnazhRealm.scheibeHaelt("bild-kosten", 8.9, gedreht)) f.push("bild-kosten 8,9 ms bei gedrehter Kamera riss: " + JSON.stringify(gedreht)); // prettier-ignore
+    if (AnazhRealm.scheibeHaelt("bild-kosten", 9.5, gedreht))
+        f.push("bild-kosten 9,5 ms über der vollen Scheibe 9 hielt");
+    const weit = new Float64Array(dreh);
+    weit[12] = 500;
+    if (!AnazhRealm.scheibeAenderung(Z, weit, 1.2, 1 / 30).sprung) f.push("500 m in einem Bild ist kein Sprung");
+    // der Nerv: zwei Sekunden in Folge → einmal; ein Ausschlag still; nie zweimal
+    const R = AnazhRealm._scheibeNervLeer();
+    const sch = { "bild-kosten": AnazhRealm.scheibeMittel("bild-kosten", { k: 0, ku: 1 }), "siedlung-bewohner": 4 };
+    const ein = AnazhRealm.scheibeNervUrteil(R, { "bild-kosten": 3, "siedlung-bewohner": 3 }, sch);
+    if (ein.length) f.push("ein Ausschlag feuerte: " + JSON.stringify(ein));
+    const R3 = AnazhRealm._scheibeNervLeer();
+    const knapp = { "bild-kosten": sch["bild-kosten"] + S.rausch / 2 };
+    AnazhRealm.scheibeNervUrteil(R3, knapp, sch);
+    if (AnazhRealm.scheibeNervUrteil(R3, knapp, sch).length) f.push("ein Überschuss im Rauschen der Uhr feuerte");
+    const zwei = AnazhRealm.scheibeNervUrteil(R, { "bild-kosten": 3, "siedlung-bewohner": 3 }, sch);
+    if (zwei.length !== 1 || zwei[0][0] !== "bild-kosten")
+        f.push("provoziert (3 ms stehend, 2 s): " + JSON.stringify(zwei));
+    if (AnazhRealm.scheibeNervUrteil(R, { "bild-kosten": 3 }, sch).length) f.push("derselbe Täter zweimal genannt");
+    const R2 = AnazhRealm._scheibeNervLeer();
+    AnazhRealm.scheibeNervUrteil(R2, { "bild-kosten": 3 }, sch);
+    if (AnazhRealm.scheibeNervUrteil(R2, { "bild-kosten": 3 }, sch, 12).length)
+        f.push("eine Sekunde der Ankunft feuerte");
+    return f;
+};
 // DIE GPU-SCHEIBE JE KLASSE (bild-diaet 3, `_gpuScheibeStand`): das GPU-Budget des Bilds bei der Skala des Urteils (`bild`: das Ziel
 // der Skala × (1 − Luft), SZENE_SKALA_MESSUNG 34 × 0,9 = 30,6 ms) — je Klasse ihre Scheibe in ms; `schatten` und `nach` sind eigene
 // Pässe (live gestempelt), die Klassen in `szene` teilen den Szenen-Pass (gemessen per Zerlegung), was dort übrig bleibt, trägt
