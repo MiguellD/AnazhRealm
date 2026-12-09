@@ -1809,6 +1809,10 @@ class AnazhRealm {
         const K = AnazhRealm.LICHT_KARTE;
         const n = K.texel;
         const zm = K.zelleM;
+        // DAS GITTER FOLGT SEINEM GESETZ (licht6, heißer Tausch): trägt die Textur nicht `texel`, schreibt die Karte nicht — die
+        // Stoffe legen das Gitter ihres Gesetzes an, wenn sie bauen (`_lichtKarteTerm`), dann baut die Karte von vorn. Bis hier
+        // legte der Takt dasselbe Gitter neu an: die gebundenen Stoffe zeichneten mit der freigegebenen Textur, das Bild stand schwarz
+        if (LK.gitter.image.width !== n) return void (this._lichtKarteZ = null);
         const gitter = () => ({
             boden: new Float32Array(n * n),
             d: [new Float64Array(n * n * 3), new Float64Array(n * n * 3)],
@@ -1926,6 +1930,13 @@ class AnazhRealm {
             }
             for (; B.zeiger < n * n; B.zeiger++) {
                 const t = B.zeiger;
+                // DER SCHUB TRÄGT SEINE HÖHEN (licht6): die innen getragenen Zellen stehen schon im verschobenen Boden — die Zeile
+                // springt über sie (bis hier fragte jede Mitte den Speicher je Zelle, 256² Abfragen in einem Takt)
+                const iz = B.innen;
+                if (iz && t % n === iz[0] && Math.floor(t / n) >= iz[2] && Math.floor(t / n) <= iz[3]) {
+                    B.zeiger += iz[1] - iz[0];
+                    continue;
+                }
                 const key = zelle(t);
                 if (!Z.hoehen.has(key)) {
                     // die Frist JE Höhe: kalt kostet eine Höhe des Gesetzes Millisekunden (GTX 1050, i7-950: 64 Höhen zwischen
@@ -1969,11 +1980,10 @@ class AnazhRealm {
                 }
                 B.ms += performance.now() - tb;
                 if (B.i >= B.liste.length && B.zeile >= B.halb.length) {
-                    // die neue Mitte steht: der Speicher der Höhen behält nur ihre Zellen, die Beiträge sind ihre
-                    const behalten = new Map();
-                    for (let t = 0; t < n * n; t++) behalten.set(zelle(t), B.g.boden[t]);
+                    // die neue Mitte steht, die Beiträge sind ihre; der Speicher der Höhen trägt, was die Streifen fragten, und
+                    // fällt erst über zwei Gitter (licht6: bis hier baute jede Mitte ihn neu, 256² Einträge in einem Takt)
+                    if (Z.hoehen.size > 2 * n * n) Z.hoehen.clear();
                     Object.assign(Z, {
-                        hoehen: behalten,
                         g: B.g,
                         beitrag: B.beitrag,
                         mx: B.tx * zm,
@@ -2161,7 +2171,7 @@ class AnazhRealm {
             tz,
             zeiger: 0,
             g: {
-                boden: new Float32Array(n * n),
+                boden: schiebe(g.boden, 1),
                 d: [schiebe(g.d[0], 3), schiebe(g.d[1], 3)],
                 c: schiebe(g.c, 3),
                 e: schiebe(g.e, 1),
@@ -2174,6 +2184,7 @@ class AnazhRealm {
             ablage: schiebe(ablage, 4, 3),
             halb,
             schub: [di, dj],
+            innen: [ci0, ci1, cj0, cj1],
         };
     }
 
@@ -2259,8 +2270,41 @@ class AnazhRealm {
                 }
             }
         }
-        if (j > j1) this._lichtKarteZ.flecken++;
+        if (j > j1) {
+            this._lichtKarteZ.flecken++;
+            if (I > 0) this._quelleWirktNerv(G, mx, mz, s, I);
+        }
         return { rand: [i0, jA, i1, j - 1], weiter: j > j1 ? null : j };
+    }
+
+    // DER NERV DER WIRKUNG (licht6, welt-licht `quelleWirkt`; Karte 2 erleben.bild.nacht#2): wo ein Fleck der Karte fertig steht,
+    // liest er an seinem Fuß (unter der Leuchte, 1 m vor dem wachen Glas) die Bestrahlung des Bodens, die das Gitter ohnehin trägt
+    // (alle Quellen, die Lage am Boden), gegen das Gesetz dieser Quelle dort und das Licht ohne Leuchten (`_belichtungE`) — O(1) je
+    // Fleck, nur in 50 m um das Auge (das Wort der Sprosse). Eine Quelle, deren Gesetz den Fleck trägt und das Bild nicht (der Rand
+    // schnitt ihn, die Wahl ließ sie fallen, eine Zahl brach), meldet `_bruchMelden` einmal je Quelle mit Ort und Täter.
+    _quelleWirktNerv(G, mx, mz, s, I) {
+        const cam = this.state.camera;
+        if (!cam || (s.x - cam.position.x) ** 2 + (s.z - cam.position.z) ** 2 > 2500) return;
+        const K = AnazhRealm.LICHT_KARTE;
+        const [n, zm, N, L] = [K.texel, K.zelleM, s.q.normale, s.q.L];
+        const [fx, fz] = N ? [s.x + N[0], s.z + N[2]] : [s.x, s.z];
+        const [i, j] = [Math.floor((fx - mx) / zm + n / 2), Math.floor((fz - mz) / zm + n / 2)];
+        const t = i >= 0 && i < n && j >= 0 && j < n ? j * n + i : -1;
+        const [vx, vz] = [s.x - fx, s.z - fz];
+        const vy = s.y - ((t >= 0 ? G.boden[t] : s.y - 1) + K.lagenM[0]);
+        const dd = Math.sqrt(vx * vx + vy * vy + vz * vz);
+        if (!(dd > 0) || !(vy > 0)) return;
+        const lambert = N ? -(N[0] * vx + N[2] * vz) / dd : 1;
+        const EL = __weltLicht.EINHEIT_LX;
+        const eGesetz = I * globalThis.__fachwerkCore.lichtAbfall(L, dd) * lambert * (vy / dd) * EL;
+        const ist = t >= 0 ? G.d[0][3 * t + 1] * EL : 0;
+        const E = this._belichtungE;
+        const eu = Math.max(1e-4, E ? (0.2126 * E[0] + 0.7152 * E[1] + 0.0722 * E[2]) * EL : 0);
+        const B = __weltLicht.quelleWirkt(4 * Math.PI * eGesetz * dd * dd, dd, Math.log2(ist), Math.log2(eu));
+        const M = this._quelleWirktGemeldet || (this._quelleWirktGemeldet = new Set());
+        if (!B || M.has(s.q.id)) return;
+        M.add(s.q.id);
+        this._bruchMelden(`LICHT OHNE WIRKUNG (welt-licht quelleWirkt, licht6): ${s.q.quelle} bei ${s.x.toFixed(1)} ${s.z.toFixed(1)} — ihr Gesetz trägt ${B.gesetz.toFixed(2)} EV über der Umgebung (${eu.toPrecision(3)} lx), das Bild ${B.ist.toFixed(2)} EV (Schwelle ${__weltLicht.QUELLE_WIRKT.evFleck} EV) · Täter stamm/dirigent-kern.js _lichtKarteFleck`); // prettier-ignore
     }
 
     // DIE WAHL DES ORTS (der eine Schritt, den Licht-Takt, Lichtmesser und Licht-Karte teilen): jede brennende Quelle im Umkreis
@@ -2276,10 +2320,15 @@ class AnazhRealm {
         pool.x = cp.x;
         pool.y = cp.y;
         pool.z = cp.z;
-        const q = this._zeitplanFest(() => this._leuchtQuellen(cp.x, cp.y, cp.z, LP.umkreisM, this._leuchtKegel(cam)));
+        // DIE WAHL REICHT SO WEIT WIE DIE KARTE (licht6): jede Quelle bis `LICHT_KARTE.umkreisM` trägt ihr Licht (die Karte), die
+        // Plätze (Glanz, Wurf) nehmen nur die im Kreis des Pools — bis hier war `LICHT_POOL.umkreisM` die Grenze JEDER Wirkung
+        const R = Math.max(LP.umkreisM, AnazhRealm.LICHT_KARTE.umkreisM);
+        const q = this._zeitplanFest(() => this._leuchtQuellen(cp.x, cp.y, cp.z, R, this._leuchtKegel(cam)));
         q.sort((a, b) => a.rang - b.rang);
         pool.wahl = [];
-        for (const s of q) if (!s.normale && pool.wahl.push(s) >= LP.plaetze) break;
+        const nah = LP.umkreisM * LP.umkreisM;
+        for (const s of q)
+            if (!s.normale && (s.x - cp.x) ** 2 + (s.z - cp.z) ** 2 <= nah && pool.wahl.push(s) >= LP.plaetze) break;
         pool.alle = q;
     }
 

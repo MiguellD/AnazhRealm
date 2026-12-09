@@ -2649,7 +2649,7 @@ class AnazhRealm_stoff_material {
     // EIN KNOTEN JE GRAPH (1310-18): dasselbe Leuchten über derselben Basis (dem Leucht-Knoten des Stoffs oder r184s
     // `materialEmissive`), demselben Zeitplan und derselben Himmels-Sicht ist DERSELBE Knoten — Stoffe mit geteiltem Graphen
     // (`_foundryTreeMaterial`) teilen so auch ihr Leuchten und mit ihm ihr Programm (r184 schlüsselt nach der Knoten-Identität).
-    // `fern` (der Fern-Ring): der Pool OHNE die Licht-Karte — ihr Gitter reicht `LICHT_KARTE.texel` × `zelleM` ÷ 2 (72 m) um das
+    // `fern` (der Fern-Ring): der Pool OHNE die Licht-Karte — ihr Gitter reicht `LICHT_KARTE.texel` × `zelleM` ÷ 2 (128 m) um das
     // Auge, der Ring ist Horizont und Deckel eines ungebauten Chunks; was er nicht hat, trägt er nicht. Mit der Karte trug sein
     // Fragment im GL-Rückfall 17 Sampler-Einheiten (Grenze 16, gate:webgl-probe W5/W6: zwei Programme linkten nicht, GTX 1050).
     _leuchtStoff(mat, mp, himmel, fern) {
@@ -2903,6 +2903,13 @@ class AnazhRealm_stoff_material {
     // Platz, ohne Glanz und Wurf (die trägt der Platz der wichtigsten). Außerhalb des Gitters 0 (der Rand trägt 0).
     _lichtKarteTerm(Te, atmo) {
         const K = AnazhRealm.LICHT_KARTE;
+        // DAS GITTER SEINES GESETZES (licht6, heißer Tausch): trägt die Textur nicht `texel` (ein Tausch änderte die Karte), legt der
+        // Stoff, der baut, ein neues Gitter an (die Mitte bleibt dieselbe Uniform) — der alte Speicher bleibt, solange ein ungebauter
+        // Stoff ihn bindet (freigegeben zeichnete er schwarz); der Schreiber (`_lichtKarteTakt`) beginnt am neuen von vorn
+        if (atmo.lichtKarte.gitter.image.width !== K.texel) {
+            atmo.lichtKarte = { gitter: AnazhRealm._lichtKarteNeu(THREE.TSL).gitter, mitte: atmo.lichtKarte.mitte };
+            this._lichtKarteZ = null;
+        }
         const LK = atmo.lichtKarte;
         const pw = Te.positionWorld;
         // EIN Gitter, EIN Sampler (der Boden trägt 16 je Stufe — drei Gitter rissen die Grenze: 17): die drei Bänder übereinander
@@ -2923,9 +2930,17 @@ class AnazhRealm_stoff_material {
             .div(K.lagenM[1] - K.lagenM[0])
             .clamp();
         const D = Te.cameraViewMatrix.mul(Te.vec4(Te.mix(a.xyz, b.xyz, t), 0)).xyz;
+        // DER SAUM (licht6): über die letzten `saumM` vor dem Rand des Gitters läuft die Karte weich aus — ein Fleck, den der Rand
+        // schneidet, bricht nie an einer Linie ab
+        const ab = pw.xz.sub(LK.mitte).abs();
+        const saum = Te.float((K.texel * K.zelleM) / 2 - K.zelleM)
+            .sub(ab.x.max(ab.y))
+            .div(K.saumM)
+            .clamp();
         const E = Te.normalView
             .dot(D)
             .max(0)
+            .mul(saum)
             .mul(1 / K.skala);
         return c
             .mul(E)
@@ -4830,10 +4845,19 @@ AnazhRealm.FEIN_FUSS = Object.freeze([0.7, 1.4]);
 // um mehr als `stufe` wechselt (die Blende in `blendeStufen` Stufen), die kommt oder geht, trägt nur ihren Fleck ein (je Bild
 // bis `bauMs` und höchstens `zellenJeBild` hochzuladende Zellen, die nächste zuerst, der Rest im nächsten Bild); eine neue
 // Mitte (`nachM` Weg) baut im Hintergrund des Takts — je Bild höchstens `hoehenJeBild` Höhen des Bodens und Arbeit bis `bauMs`,
-// die alte Mitte trägt, bis die neue steht. `texel` 144 deckt die Quellen im Umkreis des Pools (56 m: 50 m um den Spieler, die dritte Person steht dahinter) bei jeder Lage der Mitte
-// (≤ 12 m vom Auge). `skala` hebt E in den Bereich des Halb-Floats.
+// die alte Mitte trägt, bis die neue steht. `skala` hebt E in den Bereich des Halb-Floats.
+// DIE WIRKUNG REICHT SO WEIT WIE DIE KARTE (licht6 9.12., die Klasse „Lichtquelle ohne Wirkung auf ihre Umgebung“): die Karte wählt
+// ihre Quellen im eigenen `umkreisM`, nie im Kreis des Pools (`LICHT_POOL.umkreisM` 56 m bleibt die Wahl der Plätze, Glanz und Wurf).
+// Bis hier endete die Wirkung JEDER Quelle 56 m vor dem Auge: Fenster, Laterne und Feuer dahinter glühten als Stoff und warfen
+// nichts (Markt Daetert 23 h: 36 wache Fenster und ein Kienspan 56–120 m vor dem Auge ohne Fleck, das Gitter 144 m trug sie nicht).
+// `texel` 256 × 1 m deckt `umkreisM` 112 m um das Auge bei jeder Lage der Mitte (≤ `nachM` vom Auge, 128 − 12 − 4 m), derselbe
+// Abgriff je Fragment; der Rand läuft im Stoff über `saumM` aus (`_lichtKarteTerm`), kein Licht bricht an einer Linie ab. Band:
+// EN 13201-2 (2015, Tab. 3) — die Gasse eines Orts trägt Ē 2–15 lx, ihre Gleichmäßigkeit ≥ 0,2 (prEN 13201-2:2026): die Wirkung
+// jeder Quelle ist Teil ihres Orts, wo immer das Auge steht.
 AnazhRealm.LICHT_KARTE = Object.freeze({
-    texel: 144,
+    texel: 256,
+    umkreisM: 112,
+    saumM: 12,
     zelleM: 1,
     nachM: 12,
     lagenM: [0.1, 2.6],

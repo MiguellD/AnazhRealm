@@ -2139,6 +2139,33 @@ var __weltLicht = (function () {
         const k = belichtung(mit(D == null ? E : himmelE), o.anker, J.s[1], o.stufen) * raum;
         return { J, himmelE, sonneE, E, k };
     }
+    // DER NERV DER WIRKUNG (licht6 9.12., champion „die Ratsche“; Karte 2 erleben.bild.nacht#2: Bodenfleck ≥ 1 EV über der Umgebung):
+    // eine Quelle, deren Gesetz an ihrem Fuß einen Fleck trägt, trägt ihn im Bild. Rein, O(1): `lm` der Lichtstrom der Quelle (die
+    // isotrope Kugel, cd = lm ÷ 4π), `abstand` vom Licht zum Fuß (m), `evFleck` log₂ der Beleuchtungsstärke, die das Bild dort trägt
+    // (lx, alle Quellen der Karte), `evUmgebung` log₂ des Lichts ohne die Leuchten (lx, Himmel und Mond) → null, solange die Quelle
+    // wirkt oder ihr Gesetz keinen Fleck trägt (`evGesetz`: das Talglicht in 3,6 m unter dem Vollmond trägt keinen), sonst { gesetz,
+    // ist } in EV über der Umgebung. Die Schwelle `evFleck` ist das Wort der Sprosse (1 EV); `evGesetz` = sie + 1 EV: nur eine Quelle,
+    // deren Fleck das Gesetz klar trägt, gilt als ohne Wirkung, wenn das Bild ihn nicht trägt (der Kern des Abfalls, die Zelle der
+    // Karte nehmen nie eine Blende). Band: EN 13201-2 (2015, Tab. 3: P6 Ē 2 lx … P1 15 lx) — die Laterne in 3,6 m trägt 12,3 lx.
+    const QUELLE_WIRKT = Object.freeze({ evFleck: 1, evGesetz: 2 });
+    function quelleWirkt(lm, abstand, evFleck, evUmgebung, S = QUELLE_WIRKT) {
+        if (!(lm > 0) || !(abstand > 0) || !Number.isFinite(evUmgebung)) return null;
+        const eu = 2 ** evUmgebung;
+        const gesetz = Math.log2((lm / (4 * Math.PI * abstand * abstand) + eu) / eu);
+        if (!(gesetz >= S.evGesetz)) return null;
+        const ist = evFleck > -Infinity ? Math.log2((2 ** evFleck + eu) / eu) : 0;
+        return ist >= S.evFleck ? null : { gesetz, ist: Number.isFinite(ist) ? ist : 0 };
+    }
+    // DER SELBSTTEST (rein): provoziert — die Laterne ohne Licht (2 000 lm in 3,6 m, das Bild trägt 0) → feuert; still — dieselbe
+    // Laterne mit ihrem Fleck (12,3 lx) und das Talglicht (13 lm) unter dem Vollmond → { feuert, still, ok }
+    function quelleWirktProbe() {
+        const feuert = !!quelleWirkt(2000, 3.6, -Infinity, Math.log2(0.1)) && !!quelleWirkt(2000, 3.6, NaN, Math.log2(0.1));
+        const still = [
+            [2000, 3.6, Math.log2(12.3), Math.log2(0.1)],
+            [13, 3.6, -Infinity, Math.log2(0.26)],
+        ].every((a) => !quelleWirkt(...a));
+        return { feuert, still, ok: feuert && still };
+    }
     // DER NERV DER BLENDE (licht3 8.12., champion „die Ratsche“; Karte 2 planet.kosmos.himmelsmechanik#1: Sprung ≤ 0,1 EV je Uhrschritt):
     // die Blende ist eine Funktion der Uhr — zwischen zwei Bildern darf sie nur so weit gehen, wie die Uhr zwischen ihnen ging. Der Gang
     // der Funktion ist durch das Licht gedeckelt: in der Dämmerung fällt die waagrechte Beleuchtungsstärke 760 lx (0°) → 3,01 lx (−6°),
@@ -4582,6 +4609,9 @@ var __weltLicht = (function () {
         tafelQuellen,
         belichtungDerStunde,
         belichtungFahrt,
+        quelleWirkt,
+        quelleWirktProbe,
+        QUELLE_WIRKT,
         belichtungStetig,
         belichtungStetigProbe,
         oklab,
