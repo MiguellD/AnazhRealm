@@ -3429,7 +3429,10 @@ class AnazhRealm_kreatur_leben {
                 Z.dabei++;
             } else if (u._satz) this._tierSatzAus(cr);
         }
+        const stand = AnazhRealm.gliedStand("tetrapoda");
         for (const [key, Z] of M) {
+            // (ein leerer Platz eines alten Stands geht: sein Back-Leib goss an einem Gesetz, das nicht mehr gilt — `_tierSatzFuer`)
+            if (!Z && !(this._tierSatzLeer && this._tierSatzLeer.get(key) === stand)) M.delete(key);
             if (!Z) continue;
             if (!Z.fertig) this._tierSatzBacken(Z, K.backJeTakt);
             if (Z.satz.senken[0].parent !== st.scene) for (const m of Z.satz.senken) st.scene.add(m);
@@ -3567,22 +3570,35 @@ class AnazhRealm_kreatur_leben {
     // Träger setzt er die Pfoten auf die Ebene seiner Lage, `_kreaturFussBoden`): die Quellen sind die Teile seiner Grobstufe,
     // gebunden an seine Knochen. Der Stand sofort, der Gang im Takt (`_tierSatzBacken`). `bau` gießt den Back-Leib eines Tiers ohne
     // Seele (das Gespann, siedlung-verkehr `_verkehrGespannSatz`) aus den Vorlagen seiner Art — dieselbe Grobstufe, derselbe Schlüssel
+    // DER SATZ IST DAS GEDÄCHTNIS DES GANGS (platz5 9.12., DENKWEISE Satz 8): sein Schlüssel trägt die Gestalt (die Geometrie der Grobstufe)
+    // UND den Stand der Glieder des Buchs, an dessen Gang-Gesetz er backt (`AnazhRealm.gliedStand`) — nach einem Tausch des Gangs geht er
+    // und backt am Back-Leib aus der Vorlage, die stehen blieb (`_ofenFassung`); bis dahin geht das Tier als Leib. Ein leerer Platz (ein
+    // Back-Leib, der nicht goss) gilt für seinen Stand: der nächste Tausch backt neu (bis hier stand er bis zum Laden, das Gespann an :4496)
+    // DER BACK-LEIB AUS DEN VORLAGEN DES LEIBS (Lehre 14; umbau3 9.12.: „wer ihn neu backen will, braucht die Vorlage, aus der der Leib
+    // gegossen ist“): er klont die Vorlagen, die der stehende Leib hält (`__ofenVorlagen`, `_ofenVorlagenBinden`) — dieselbe Grobstufe,
+    // nie ein Guss im Haupt-Faden, gleich unter welchem Schlüssel das Memo heute fragt; ein eigener Guss (Studio-Regler) gießt wie bisher
     _tierSatzFuer(cr, bau = null) {
         const u = cr.userData;
         const key = u._gelenk.meshes[0].geometry;
         const M = this._tierSaetze || (this._tierSaetze = new Map());
+        const L = this._tierSatzLeer || (this._tierSatzLeer = new WeakMap());
         const K = AnazhRealm.KREATUR_SATZ;
+        const stand = AnazhRealm.gliedStand("tetrapoda");
         // (ein Satz, dessen Weg nicht das Gesetz trägt — gebacken vor einem Tausch, der `wegM` setzte —, geht und backt neu)
         if (M.has(key)) {
             const Z0 = M.get(key);
-            if (!Z0 || Z0.satz.weg === K.wegM) return Z0;
-            this._tierSatzFort(Z0);
+            if (Z0 ? Z0.satz.weg === K.wegM && Z0.stand === stand : L.get(key) === stand) return Z0;
+            if (Z0) this._tierSatzFort(Z0);
             M.delete(key);
         }
         M.set(key, null);
+        L.set(key, stand);
         const TC = window.__tetrapodaCore;
         const z1 = this._ofenZeile(TC, "kreatur", 1).zeile;
-        const leib = bau ? bau() : this._buildCreatureGroup(u.soul, u.gussDials ? { dialsOv: u.gussDials } : undefined);
+        const V = cr.__ofenVorlagen && cr.__ofenVorlagen.length === 2 ? cr.__ofenVorlagen : null;
+        const leib = bau
+            ? bau(V)
+            : this._buildCreatureGroup(u.soul, { dialsOv: u.gussDials || undefined, vorlagen: V });
         const gl = leib && leib.userData._gelenk;
         if (!gl || gl.meshes[0].geometry !== key || !z1 || !z1.wurf) {
             if (leib) this._disposeSoulGroup(leib);
@@ -3639,6 +3655,7 @@ class AnazhRealm_kreatur_leben {
         const Z = {
             satz,
             leib,
+            stand, // (der Stand der Glieder, an dem er backt: ein anderer heißt neu backen)
             kopfUnten,
             fertig: false,
             glieder: [],
@@ -3655,6 +3672,7 @@ class AnazhRealm_kreatur_leben {
             back: { band: 0, schritt: 0, k: -1, sub: 0, t: 0, m: 1, dt: AnazhRealm.FIXED_DT },
         };
         M.set(key, Z);
+        L.delete(key); // (der Stand am Schlüssel nennt nur einen leeren Platz)
         return Z;
     }
 

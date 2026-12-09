@@ -1668,8 +1668,12 @@ class AnazhRealm_siedlung_verkehr {
         const U = G.userData;
         const a0 = G.children[0];
         if (!a0 || !a0.userData._gelenk || typeof this._tierSatzFuer !== "function") return null;
-        const Z = this._tierSatzFuer(a0, () => {
-            const [t0, t1] = [this._ofenKreaturTemplate(U.art, null, 0), this._ofenKreaturTemplate(U.art, null, 1)];
+        const Z = this._tierSatzFuer(a0, (V) => {
+            // (die Vorlagen, die der Leib hält, `_tierSatzFuer`; ohne sie die des Memos)
+            const [t0, t1] = V || [
+                this._ofenKreaturTemplate(U.art, null, 0),
+                this._ofenKreaturTemplate(U.art, null, 1),
+            ];
             const L = t0 && t1 ? this._verkehrGespannLeib(t0, t1) : null;
             if (L) delete L.updateMatrixWorld; // (der Back-Leib geht im Backen: seine Knochen ziehen nach, er ruht nie, `_ruhendeWurzel`)
             return L;

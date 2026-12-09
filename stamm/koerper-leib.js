@@ -1274,15 +1274,20 @@ class AnazhRealm_koerper_leib {
         } catch (_e) {
             d = "";
         }
-        // DIE FASSUNG AM SCHLÜSSEL (Hülles Naht `AnazhRealm.fassung`, Netz 6.12.): nach einem heißen Tausch des Buchs, das die Art
-        // gießt, trägt der Schlüssel dessen Fassung — ein Guss des alten Gesetzes liegt nie unter dem neuen Schlüssel, und wer
+        // DIE FASSUNG AM SCHLÜSSEL (Hülles Naht `AnazhRealm.fassung`, Netz 6.12.): nach einem heißen Tausch, der einen GIESSER der Art
+        // trifft, trägt der Schlüssel dessen Fassung — ein Guss des alten Gesetzes liegt nie unter dem neuen Schlüssel, und wer
         // nach dem Tausch fragt, bestellt neu (Nami 6.12.: das Gespann des Japanrinds stand „offen“, der Büffel am alten Guss).
-        // Vor dem ersten Tausch („boot“) byte-gleich.
+        // Ein Tausch ohne Gießer (der Gang) lässt ihn stehen (platz5 9.12., `_ofenFassung`). Vor dem ersten Tausch („boot“) byte-gleich.
         const f = this._ofenFassung(recId);
         return recId + "|" + (lod | 0) + "|" + d + (f && /@(?!boot(\+|$))/.test(f) ? "|" + f : ""); // (je Teil des Stempels: eins nach dem ersten Tausch)
     }
     // DAS BUCH EINER ART UND SEINE FASSUNG (`AnazhRealm.fassungStempel`): das Buch aus dem Stammbaum der Foundry (`rezepte` je Kern,
     // derselbe, den `_kernTauschOfen` liest); ohne Naht, ohne Stammbaum oder für ein Rezept ohne Buch null
+    // DIE FASSUNG SEINER GIESSER, NIE DIE DES BUCHS (platz5 9.12., FUND 1b61c52e9f; DENKWEISE Satz 8): der Stempel nennt `<buch>:giesser` —
+    // die Fassung der Glieder, aus denen der Guss liest (`kernTausch` setzt sie, `AnazhRealm.giesserFassung`) — für das Buch der Art und
+    // jedes Buch, dessen Tausch ihre Vorlagen fallen lässt (`KERN_TAUSCH[k].ofen`: koerper trägt die Tier-Haut, `[""]`). Bis hier trug er
+    // die Fassung des ganzen Buchs: nach jedem Tausch des Gangs fand kein stehendes Tier seine Vorlage, ferne Tiere behielten die alten
+    // Posen und der Back-Leib ihres Satzes goss ohne Vorlage im Haupt-Faden (FADEN-UMGANGEN `_tierSatzFuer`)
     // FEHLT DIE NAHT (ein Gerät lädt diesen Kern vor ihr: GTX, ein halber Tausch, die Boot-Reihenfolge), laufen Schlüssel und Gespann
     // wie vor ihr — ohne Fassung, EINMAL laut im Bruch-Buch beim Namen dessen, was fehlt, nie ein Wurf
     _ofenFassung(recId) {
@@ -1309,10 +1314,18 @@ class AnazhRealm_koerper_leib {
         let M = this._ofenBuchVon;
         if (!M || M.sb !== sb) {
             M = this._ofenBuchVon = { sb, von: new Map() };
-            for (const k of sb.kerne || []) for (const r of (k && k.rezepte) || []) M.von.set(r, k.kern);
+            const KT = AnazhRealm.KERN_TAUSCH || {};
+            const faellt = (r) =>
+                Object.keys(KT).filter((k) => (KT[k].ofen || []).some((a) => (r + "|").startsWith(a)));
+            for (const k of sb.kerne || [])
+                for (const r of (k && k.rezepte) || [])
+                    M.von.set(
+                        r,
+                        [...new Set([k.kern, ...faellt(r)])].map((b) => b + ":giesser")
+                    );
         }
-        const buch = M.von.get(recId);
-        return buch ? AnazhRealm.fassungStempel(buch) : null;
+        const buecher = M.von.get(recId);
+        return buecher ? AnazhRealm.fassungStempel(...buecher) : null;
     }
     // KLON-REBIND (V18.463, ein Gesetz für Mensch UND Tier): SkinnedMesh.clone teilt das Template-Skelett —
     // jede Instanz bindet auf IHRE geklonten Bones um (Bind-Matrix bleibt).
@@ -3174,7 +3187,11 @@ class AnazhRealm_koerper_leib {
         // Kreatur ein CLONE (Geometrien + Materialien geteilt, ~1 ms — kein Spawn-Freeze). Custom-Namen
         // kanonisieren oben auf wesen. Kalter Kern → LAUT null, nie ein Ersatz-Körper.
         const recId = AnazhRealm.TETRAPODA_SOUL_MAP[soulKey];
-        const t0 = recId ? this._ofenKreaturTemplate(recId, opts && opts.dialsOv, 0, !!(opts && opts.eigen)) : null;
+        // `opts.vorlagen` [t0, t1]: die Vorlagen, aus denen ein stehender Leib gegossen ist (der Back-Leib seines Satzes, kreatur-leben
+        // `_tierSatzFuer`) — derselbe Klon, kein Guss, keine Frage an das Memo
+        const [v0, v1] = (opts && opts.vorlagen) || [];
+        const t0 =
+            v0 || (recId ? this._ofenKreaturTemplate(recId, opts && opts.dialsOv, 0, !!(opts && opts.eigen)) : null);
         if (t0 && t0.teile && t0.teile.wolf) {
             const parts2 = this._tetrapodaSoulParts(soulKey, opts && opts.dialsOv) || soul.bodyParts;
             const group2 = new THREE.Group();
@@ -3199,7 +3216,7 @@ class AnazhRealm_koerper_leib {
             group2.add(wrap2);
             // DIE GROBSTUFE aus DERSELBEN Pipe (lod 1, gelenkig): unter DEMSELBEN Wrap an die Knochen der feinen gebunden,
             // Wurf und Stufen-Grenze aus der Kern-Zeile (`_gelenkGestalt`); fehlt sie, gibt es kein Tier (fail-closed).
-            const t1 = this._ofenKreaturTemplate(recId, opts && opts.dialsOv, 1, !!(opts && opts.eigen));
+            const t1 = v1 || this._ofenKreaturTemplate(recId, opts && opts.dialsOv, 1, !!(opts && opts.eigen));
             const gelenk = this._gelenkGestalt(window.__tetrapodaCore, "kreatur", wrap2, klon, teile, t1);
             if (!gelenk) {
                 this.log(`Kreatur „${soulKey}": ohne gelenkige Grobstufe kein Tier (fail-closed).`, "ERROR");

@@ -618,10 +618,29 @@ class AnazhRealm_studio_bruecke {
         // hält das alte Gesetz wie ein Halter seine Funktion
         const giesser = T.produkte.some((p) => p.giesser) ? await this._kernGiesser(id, urteil, buecher, texte) : null;
         if (giesser) urteil.giesser = giesser;
+        // DIE FASSUNG DER GIESSER (platz5 9.12., `giesserFassung`): der Schlüssel der Vorlagen des Buchs (`_ofenFassung`) trägt sie, nie die
+        // Fassung des ganzen Buchs — ein Tausch, der keinen Gießer trifft, lässt jede Vorlage unter ihrem Schlüssel; ohne Urteil die des Buchs
+        const giesserVor = AnazhRealm.fassung(id + ":giesser");
+        AnazhRealm._fassungTafel().set(
+            id + ":giesser",
+            giesser ? AnazhRealm.giesserFassung(id, giesser) : AnazhRealm.fassung(id)
+        );
         // die Vorlagen im Ofen (`_kernTauschOfen`, die EINE Entscheidung): trug das Buch den Bäcker, fällt jede; sonst die Rezepte
         // (die Ruf-Zeile: kein Bäcker lud neu, kein Text eines Bäckers liest ihre Namen — keine Vorlage fällt)
-        const { anfaenge, tiere } = nur ? { anfaenge: [], tiere: [] } : this._kernTauschOfen(id, baecker, giesser);
+        const { anfaenge, tiere, baeckerNeu } = nur
+            ? { anfaenge: [], tiere: [] }
+            : this._kernTauschOfen(id, baecker, giesser);
         this._ofenKernFaellt(anfaenge);
+        // DER NERV DES OFEN-SCHLÜSSELS (platz5 9.12.): fallen die Vorlagen des Buchs, steigt der Schlüssel, unter dem neu gegossen wird — und nur dann
+        if (giesser && !nur && !baeckerNeu) {
+            const nerv = AnazhRealm.ofenSchluesselBruch(
+                id,
+                anfaenge.length,
+                giesserVor,
+                AnazhRealm.fassung(id + ":giesser")
+            );
+            if (nerv) this._bruchMelden(nerv);
+        }
         if (anfaenge.includes("")) this._gattungLeibMemo = null; // die Gestalt je Gattung misst der nächste Leser am neuen Guss
         // … und trägt das Buch Gattungen der Tiere (`TETRAPODA_SOUL_MAP`), fallen ihre Glieder (Treffer-Namen, Kapseln) und der
         // Ofen-Vorrat steht neu an: die Ankunft am Ort (`_foundryVorraete`) oder hier der Vorrat bestellt jede Gattung beim neuen Buch
@@ -3818,7 +3837,9 @@ class AnazhRealm_studio_bruecke {
         huelle += H.huelle;
         const alle = !Array.isArray(urteil.betroffen) || urteil.rumpfNeu || fehlt;
         const getroffen = alle ? [...glieder] : urteil.betroffen.filter((k) => glieder.has(k));
-        const vor = AnazhRealm.gliedFassungTausch(id, urteil.rumpfNeu ? null : urteil.betroffen);
+        // (trifft das Urteil jeden Gießer — kein alter Text, ein neuer Rumpf, der Ofen ohne Text —, hebt es die Epoche: jeder Schlüssel fällt, auch
+        // der der Vorlagen, `giesserFassung`; bis hier hob ein Ofen ohne Text nur die Glieder der Liste, und die Vorlagen blieben still gleich)
+        const vor = AnazhRealm.gliedFassungTausch(id, alle ? null : urteil.betroffen);
         // `exportiert`: jedes Glied hinter einem Export — der Schlüssel der Zahlen, die eine Instanz aus dem Buch ableitet (ein Leser liest es
         // nur über seinen Namensraum); ein Urteil ohne Liste hob die Epoche, also jeden Schlüssel
         const exportiert = [...new Set([...exporte.values()].flat())].sort();
@@ -8143,13 +8164,40 @@ AnazhRealm.gliedFassung = (buch, name) => {
 };
 AnazhRealm.gliedFassungTausch = (buch, betroffen) => {
     const T = AnazhRealm.__gliedFassungen || (AnazhRealm.__gliedFassungen = new Map());
-    if (!T.has(String(buch))) T.set(String(buch), { epoche: 0, je: new Map() });
+    if (!T.has(String(buch))) T.set(String(buch), { epoche: 0, je: new Map(), zug: 0 });
     const B = T.get(String(buch));
     const vor = { epoche: B.epoche, je: new Map(B.je) };
     if (!Array.isArray(betroffen)) B.epoche++;
     else for (const k of betroffen) B.je.set(k, (B.je.get(k) | 0) + 1);
+    if (!Array.isArray(betroffen) || betroffen.length) B.zug = (B.zug | 0) + 1;
     return (name) => `${vor.epoche}.${vor.je.get(name) | 0}`;
 };
+// DER STAND DER GLIEDER EINES BUCHS (platz5 9.12.): steigt mit jedem Tausch, der ein Glied des Buchs erreicht (ein Kommentar nie) — der Schlüssel
+// eines Gedächtnisses, das aus dem GANZEN Gesetz des Buchs rechnet (der Satz der Fernen backt seine Posen am Gang-Gesetz, kreatur-leben
+// `_tierSatzFuer`); O(1), „0“ vor dem ersten Tausch
+AnazhRealm.gliedStand = (buch) => {
+    const B = AnazhRealm.__gliedFassungen && AnazhRealm.__gliedFassungen.get(String(buch));
+    return B ? String(B.zug | 0) : "0";
+};
+// DIE FASSUNG DER GIESSER EINES BUCHS (rein, platz5 9.12., FUND 1b61c52e9f; DENKWEISE Satz 8): der Schlüssel einer Vorlage des Ofens trägt
+// genau die Eingaben ihres Gusses — die Fassung jedes Gießer-Glieds (`giesser.glieder`, `_kernGiesser`) und die Epoche des Buchs (`*`) —,
+// nie die Fassung des ganzen Buchs: ein Tausch des Gangs lässt jede Vorlage unter ihrem Schlüssel, jedes stehende Tier findet die seine, und
+// der Satz der Fernen backt am Back-Leib aus ihr (bis hier fand nach jedem Tausch von tetrapoda-core kein Tier seine Vorlage: der Back-Leib
+// goss ohne sie im Haupt-Faden, FADEN-UMGANGEN `_tierSatzFuer`). „boot“, solange kein Gießer-Glied stieg (der Schlüssel byte-gleich mit dem
+// Boot). Quelle: Bazel Remote Caching (bazel.build/remote/cache-remote, 2024) — identische Eingaben, identischer Aktions-Schlüssel; ein
+// unhermetischer Eingang macht die Treffer 0 % → "boot" | Hash
+AnazhRealm.giesserFassung = (buch, giesser) => {
+    const g = [["*", AnazhRealm.gliedFassung(buch, "*")], ...AnazhRealm.giesserFassungen(buch, giesser, false)];
+    return g.every(([, f]) => f === "0.0") ? "boot" : AnazhRealm.ableitungsSchluessel({}, g);
+};
+// DER NERV DES OFEN-SCHLÜSSELS (rein, platz5 9.12.; am Ort, wo `kernTausch` die Fassung der Gießer setzt): die Vorlagen eines Buchs fallen
+// (`fallen` > 0: Anfänge im Ofen, `_kernTauschOfen`) genau dann, wenn der Schlüssel ihres Gusses steigt (`vor` → `nach`). Fallen sie unter
+// demselben Schlüssel, läge eine Antwort des alten Gesetzes unter dem neuen; steigt er, ohne dass eine fällt, findet kein stehendes Tier seine
+// Vorlage (der Back-Leib des Satzes gösse ohne sie). Schwelle 0 (Bazel: ein Schlüssel ist eine Funktion seiner Eingaben) → null | die Zeile
+AnazhRealm.ofenSchluesselBruch = (buch, fallen, vor, nach) =>
+    (fallen > 0) === (vor !== nach)
+        ? null
+        : `NERV OFEN-SCHLÜSSEL: ${buch} ${fallen > 0 ? `ließ ${fallen} Anfänge des Ofens fallen, der Schlüssel der Vorlagen blieb ${vor} — ein Guss des alten Gesetzes läge unter dem neuen` : `ließ keine Vorlage fallen, der Schlüssel sprang ${vor} → ${nach} — kein stehendes Tier findet seine Vorlage`} · Täter: stamm/studio-bruecke.js giesserFassung`; // prettier-ignore
 // DIE GLIEDER EINES BUCHS, AUS DENEN EIN GIESSER GIESST (rein, umbau2): die Hülle der Wurzeln (`wurzeln`; `text(k)` der Code eines Glieds
 // oder null) — jede Wurzel und jedes Glied, das sie ruft, weiter hinab nur durch ein Glied, das selbst GIESST (`BAUT`, wie `gestaltGleich`),
 // oder durch jedes (`voll`: der Ofen der Wurzel, dessen Funktionen Daten statt Netze gießen) — und darin jeder Name, den das Buch

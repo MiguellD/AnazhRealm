@@ -10977,6 +10977,48 @@ function stammRegelSelbsttest(teile) {
                 const glT = (v) => ["deriveTierParams"].map((k) => [k, v ? vorT(k) : A.gliedFassung("probeT", k)]);
                 if (A.ableitungsSchluessel(A.tierLeibEingang(ud), glT(true)) !== A.ableitungsSchluessel(A.tierLeibEingang({ ...ud, bodySize: 1.3, task: null }), glT(false))) f.push("tierLeibEingang: ein Tausch des Gangs, die Größe oder der Auftrag ändert den Schlüssel des Gusses — das Tier würde neu gegossen"); // prettier-ignore
                 if (A.ableitungsSchluessel(A.tierLeibEingang(ud), glT(false)) === A.ableitungsSchluessel(A.tierLeibEingang({ ...ud, _jungStufe: 1 }), glT(false))) f.push("tierLeibEingang: eine andere Stufe des Alters trifft den Schlüssel nicht"); // prettier-ignore
+                // DER SCHLÜSSEL DER VORLAGE (platz5 9.12., FUND 1b61c52e9f): er trägt die Fassung der Gießer, nie die des Buchs — ein Tausch des
+                // Gangs lässt ihn stehen, ein Tausch des Baus oder ohne Liste hebt ihn; der Mutant mit dem Gang unter den Gießern fällt
+                if (["giesserFassung", "gliedStand", "ofenSchluesselBruch"].some((k) => typeof A[k] !== "function")) f.push("die Naht trägt giesserFassung/gliedStand/ofenSchluesselBruch nicht — der Schlüssel der Vorlagen trüge das ganze Buch"); // prettier-ignore
+                else {
+                    const GZ = { glieder: ["deriveTierParams"] };
+                    const gf = (g = GZ) => A.giesserFassung("probeG", g);
+                    const [f0, s0] = [gf(), A.gliedStand("probeG")];
+                    A.gliedFassungTausch("probeG", ["gangArt"]);
+                    const [f1, s1] = [gf(), A.gliedStand("probeG")];
+                    if (f0 !== "boot" || f1 !== f0) f.push(`giesserFassung: ein Tausch des Gangs hebt die Fassung der Gießer (${f0} → ${f1}) — kein stehendes Tier fände seine Vorlage`); // prettier-ignore
+                    if (s1 === s0) f.push("gliedStand: ein Tausch des Gangs hebt den Stand nicht — der Satz der Fernen behielte die alten Posen");
+                    A.gliedFassungTausch("probeG", []);
+                    if (A.gliedStand("probeG") !== s1) f.push("gliedStand: ein Tausch ohne Glied (Kommentar) hebt den Stand — jeder Satz backte umsonst");
+                    const mut = { glieder: ["deriveTierParams", "gangArt"] };
+                    const m0 = gf(mut);
+                    A.gliedFassungTausch("probeG", ["gangArt"]);
+                    if (gf(mut) === m0) f.push("giesserFassung: der Mutant mit dem Gang unter den Gießern fällt nicht — der Selbsttest sieht die Glieder nicht");
+                    if (gf() !== f0) f.push("giesserFassung: der zweite Tausch des Gangs hebt die Fassung der Gießer");
+                    A.gliedFassungTausch("probeG", ["deriveTierParams"]);
+                    const f2 = gf();
+                    if (f2 === f0) f.push("giesserFassung: ein Tausch des Baus (deriveTierParams) trifft den Schlüssel der Vorlagen nicht — ein alter Guss läge unter dem neuen");
+                    A.gliedFassungTausch("probeG", null);
+                    if (gf() === f2) f.push("giesserFassung: ein Urteil ohne Liste hebt den Schlüssel der Vorlagen nicht");
+                    if (!A.ofenSchluesselBruch("probeG", 0, "a", "b") || !A.ofenSchluesselBruch("probeG", 2, "a", "a")) f.push("NERV OFEN-SCHLÜSSEL: ein Sprung ohne Fall oder ein Fall ohne Sprung feuert nicht"); // prettier-ignore
+                    if (A.ofenSchluesselBruch("probeG", 0, "a", "a") || A.ofenSchluesselBruch("probeG", 2, "a", "b")) f.push("NERV OFEN-SCHLÜSSEL: feuert ohne Bruch");
+                    // am Stamm: der Stempel einer Art (`_ofenFassung`) nennt die Gießer ihres Buchs und des Buchs, das ihre Vorlagen fallen lässt
+                    // (koerper, die Tier-Haut) — nie die Fassung des ganzen Buchs
+                    const [fd, bv, tf] = [r._foundry, r._ofenBuchVon, A._fassungTafel()];
+                    const tv = tf.get("tetrapoda");
+                    try {
+                        r._foundry = { stammbaum: { kerne: [{ kern: "tetrapoda", rezepte: ["wolf"] }] } };
+                        r._ofenBuchVon = null;
+                        const st0 = r._ofenFassung("wolf");
+                        tf.set("tetrapoda", "probe-buch");
+                        const st1 = r._ofenFassung("wolf");
+                        if (st0 !== "koerper:giesser@boot+tetrapoda:giesser@boot" || st1 !== st0) f.push(`_ofenFassung(wolf): ${st0} → ${st1} nach einem Tausch des Buchs ohne Gießer — Soll koerper:giesser@boot+tetrapoda:giesser@boot, gleich`); // prettier-ignore
+                    } finally {
+                        [r._foundry, r._ofenBuchVon] = [fd, bv];
+                        if (tv == null) tf.delete("tetrapoda");
+                        else tf.set("tetrapoda", tv);
+                    }
+                }
             }
         }
     }
