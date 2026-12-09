@@ -12546,13 +12546,20 @@ async function landeBefehl() {
         const zeile = S.nutzwertZeile(autor, eBlatt);
         const rumpf = g("log", "-1", "--format=%B").stdout.replace(/\s+$/, "");
         // (tuer7) mit ihr die Zeile HALB (`landeRichtung`): die roten Zeilen offen beim Namen mit dem Prozent ihres Wegs — EIN amend für beide
-        const neu = S.rumpfMit(S.rumpfMitNutzwert(rumpf, zeile), halb, S.HALB_ZEILE);
+        // (brief2) und die Zeile SCHLANGE: die Schlüssel der Zeilen, die der Brief dieses Platzes nannte (Heim-Datei `schluessel`) — der
+        // Kopf auf welt schließt sie (scripts/lib/brief.cjs `schliesseZeile`), mit HALB bleibt sie halb; PLAN.md führt niemand von Hand
+        const BR = require("./lib/brief.cjs");
+        // DER NERV DER ZELLE (brief2): nennt der Brief eine Zeile, die die Schlange nicht offen trägt (schon zu, neuer Titel, nie geschrieben),
+        // steht sie hier beim Namen — der Kopf schließt sie nicht (`briefZeilen` → fremd, derselbe Wert, den die Rechnung ohnehin liefert)
+        const schlZ = (() => { try { const L = BR.landeSchluessel(root, autor); if (L.fremd.length) console.log(`LANDE · NERV SCHLANGE: dein Brief nennt ${L.fremd.join(", ")} — die Schlange trägt sie nicht offen (zu, neuer Titel oder nie geschrieben), dein Kopf schließt sie nicht`); return BR.schlangeRumpfZeile(autor, L.schluessel); } catch (e) { console.log(`LANDE · SCHLANGE: die Zeile rechnet nicht (${String((e && e.message) || e).slice(0, 120)}) — der Rumpf trägt keine`); return null; } })(); // prettier-ignore
+        if (schlZ) console.log(`LANDE · ${schlZ}${halb ? " (halb — die Zeile bleibt offen)" : " — der Kopf schließt sie"}`);
+        const neu = BR.rumpfMitSchlange(S.rumpfMit(S.rumpfMitNutzwert(rumpf, zeile), halb, S.HALB_ZEILE), schlZ);
         if (neu !== rumpf && gitDa("merge-base", "--is-ancestor", "HEAD", "origin/welt").status !== 0) {
             const tmp = path.join(require("os").tmpdir(), `lande-nutzwert-${autor}.txt`);
             fs.writeFileSync(tmp, neu + "\n");
             const c = gs("commit", "-q", "--amend", "-F", tmp);
             fs.rmSync(tmp, { force: true });
-            if (c.status !== 0) rot(landeSchlossZeile(c) || `die Zeilen NUTZWERT · HALB kamen nicht in den Rumpf: ${gitZeile(c)}`);
+            if (c.status !== 0) rot(landeSchlossZeile(c) || `die Zeilen NUTZWERT · HALB · SCHLANGE kamen nicht in den Rumpf: ${gitZeile(c)}`);
             if (zeile && !/^NUTZWERT /m.test(rumpf)) console.log(`LANDE · ${zeile.slice(0, 200)}`);
         }
         if (!zeile) console.log("LANDE · NUTZWERT: die Tür nennt kein E-Blatt dieses Machers — der Rumpf trägt keine Zeile, der nächste Brief des Buchs keine Startzeile"); // prettier-ignore
