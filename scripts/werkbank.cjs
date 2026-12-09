@@ -1717,11 +1717,6 @@ function geschichteSelbsttest() {
     if (h.spielen.length || namen(h.faellt) !== "welt-licht.js,stamm/x.js") f.push(`die Heilung: spielt [${namen(h.spielen)}], fällt [${namen(h.faellt)}]`);
     const a = geschichteWahl(G, { linie, imAkt: 8 });
     if (namen(a.spielen) !== "" || !a.faellt.some((x) => x.g.nr === 8 && /Akt 8/.test(x.warum))) f.push(`der Akt, der selbst lud: ${JSON.stringify(a.faellt.map((x) => x.warum))}`); // prettier-ignore
-    // (tuer9) der Fall 02:2x: der halbe Zug von schnee8 (stamm/x.js, die Linie unbewegt) brach die Stimme — ein Laden von Hand spielt ihn NICHT nach
-    const bruch = (g) => (g.datei === "stamm/x.js" && g.blob === "b1".repeat(20) ? "der Zug brach die Stimme der Tür (KERN-PFLICHT stadt:schirmVon, Akt 8 von schnee8)" : null); // prettier-ignore
-    const sb = geschichteWahl(G, { linie, bruch });
-    if (namen(sb.spielen) !== "" || !sb.faellt.some((x) => x.g.nr === 8 && /brach die Stimme/.test(x.warum))) f.push(`der Zug, der die Stimme brach, spielt nach: spielt [${namen(sb.spielen)}]`); // prettier-ignore
-    if (namen(geschichteWahl(G, { linie, bruch, mutante: "ohne Bruch" }).spielen) !== "stamm/x.js") f.push("die Mutante „ohne Bruch“ spielt den Zug nicht — der Fall misst nichts"); // prettier-ignore
     console.log(`  GESCHICHTE (658ae726 aus git): welt-licht.js ${vor.slice(0, 8)} → ${nach.slice(0, 8)} — der fremde Blob fällt (${w.faellt.length ? w.faellt[0].warum : "spielt!"}), die Mutante „ohne Linie“ spielt ihn`); // prettier-ignore
     return f;
 }
@@ -2852,9 +2847,6 @@ async function starte() {
     // letzte Eintrag je Datei trägt `fremd`), mit dem Text, den die Welt trug — `lade` spielt sie nach dem Einrichten wieder ein
     // (`geschichteSpielen`); bis dahin wartet sie hier, ein zweites `load` davor fügt nur hinzu
     const geschichte = [];
-    // DIE ZÜGE, DIE DIE STIMME BRACHEN (`geschichteWahl` → `bruch`): je fremdem Blob, der lebte, als die Stimme an der Pflicht-Wand brach, der
-    // Grund — die Geschichte spielt ihn nach keinem Laden wieder ein (auch nicht nach dem von Hand); ein Schlüssel trägt Datei und Blob
-    const stimmeBruch = new Map();
     // DIE GESTOSSENE ZEILE DER SEITE (werk20, `SW_LIB().STROM_BINDUNG`): an den Autor des letzten Tauschs (mit seinen Dateien) und an den
     // Koordinator — EIN Wort mit Stoß im Protokoll des Geräts, eine Zeile im Log der Tür
     const stromStoss = (zeile) => {
@@ -5435,7 +5427,7 @@ async function starte() {
         };
         // DIE WAHL (`geschichteWahl`, rein): der Akt, in dem die Seite sich selbst lud (werk28), die Heilung und jede Datei, die die Linie
         // seit dem Tausch bewegte, fallen beim Namen — ihr Macher tauscht neu; was die Linie trägt, trägt die Welt schon
-        const W = geschichteWahl(G, { linie: (d) => gitKennung(`${kopf}:${d}`), heilung: /Heilung/.test(String(z.klasse || "")), imAkt: z.aktNr != null ? z.aktNr : null, bruch: (g) => stimmeBruch.get(`${g.datei}|${String(g.blob).slice(0, 10)}`) || null }); // prettier-ignore
+        const W = geschichteWahl(G, { linie: (d) => gitKennung(`${kopf}:${d}`), heilung: /Heilung/.test(String(z.klasse || "")), imAkt: z.aktNr != null ? z.aktNr : null }); // prettier-ignore
         if (W.faellt.length) console.log(`[tür] GESCHICHTE FÄLLT: ${W.faellt.map((x) => `${name(x.g)} (${x.warum})`).join(" · ")} — ihr Macher tauscht neu`); // prettier-ignore
         const offen = W.spielen;
         if (!offen.length) return W.faellt.length ? void (z.geschichte = { faellt: W.faellt.map((x) => `${name(x.g)} (${x.warum})`) }) : undefined; // prettier-ignore
@@ -5549,7 +5541,7 @@ async function starte() {
             .evaluate(() => [r._weltOffen ? r._weltOffen() : null, globalThis.__wartet || null, r._weltStand || null, r._weltWechselWartet ? { was: r._weltWechselWartet.was, s: Math.round((performance.now() - r._weltWechselWartet.seit) / 1000) } : null]) // prettier-ignore
             .then(([o, w, s, x]) => umzugHalter(o, w, s, x), (e) => `die Seite antwortet nicht (${String((e && e.message) || e).slice(0, 120)})`); // prettier-ignore
         if (tuer.halter !== a) return;
-        // JEDER UMZUG HAT EIN ENDE (bruch1, `umzugEnde`): nicht nur der Tausch — fort ist der Rufer oder die Frist ZUG_HART_MS verstrich
+        // JEDER UMZUG HAT EIN ENDE (bruch1, `umzugEnde`): nicht nur der Tausch — die Frist ZUG_HART_MS verstrich (ein fortgegangener Rufer ist kein Ende, `zugOhneRufer`)
         const ende = umzugEnde(a, Date.now(), ZUG_HART_MS);
         if (ende) return zugFrisch(a, h, ende.grund);
         const text = `TÜR: Akt ${a.nr} (${a.autor} · ${a.was}) zieht die Welt seit ${Math.round((Date.now() - a.seit) / 1000)} s um — er läuft zu Ende; es hält: ${h}`; // prettier-ignore
@@ -5560,10 +5552,13 @@ async function starte() {
     };
     // der Zug, der nicht ankommt: abbrechen UND frisch laden (die Seite liest die Bücher des Baums, also das Ziel des Zugs) — die Antwort
     // des Akts sagt `neuGeladen` (unten im Fang des Akts), die Folge liest eine ganze Welt
-    // (bruch1) jeder Umzug außer der Heilung (`umzugEnde`): der Grund beim Namen, ein Wort mit Fall an Täter und Koordinator (der Bruch ist ein
+    // (bruch1) jeder Umzug außer der Heilung an seiner Frist (`umzugEnde`): der Grund beim Namen, ein Wort mit Fall an Täter und Koordinator
     // Ereignis, scripts/lib/wort.cjs `fallSchluessel`), und hält der Akt die Tür nach dem frischen Lauf noch, entlässt sie ihn (`tuerAus`)
     const zugFrisch = async (a, h, grund = null) => {
         if (a.frisch) return;
+        // NERV LADEN OHNE FRIST (platz5, `zugFrischNerv`): die Tür lädt einen Umzug nur an seiner Frist — still bis zum Bruch
+        const nerv = zugFrischNerv(a, Date.now(), ZUG_HART_MS);
+        if (nerv) (tod(nerv), void page.evaluate((t) => r._bruchMelden(t), nerv).catch(() => {}));
         const zug = /^\/tausch\b/.test(a.weg || "");
         const text = `TÜR: Akt ${a.nr} (${a.autor} · ${a.was}) ${grund ? `${zug ? "tauschte" : "zog um"} — ${grund}` : `tauschte ${Math.round((Date.now() - a.seit) / 1000)} s ohne Ankunft`} — die Welt lädt frisch (ein ${zug ? "Zug" : "Umzug"} kommt ganz an oder gar nicht; es hielt: ${h})`; // prettier-ignore
         a.frisch = text;
@@ -6032,67 +6027,19 @@ async function starte() {
     // DER HERZSCHLAG DER TÜR (fluss 8, `bildUrteil`): je `BILD_PULS.alleMs` EIN Lese-Wert der Seite (nie ein Akt, nie ein Pixel); ist das
     // Bild tot, steht es mit Grund im Log und in `seite-<Port>.log`, `/akt` trägt es (`bild`, `tot`), das Bruch-Buch der Seite nennt es,
     // und die Werkbank heilt die Welt am Ort (`heilen` — dieselbe Heilung wie beim Tod des Browsers); die Folge sagt es ROT
-    // DIE STIMME DER TÜR AN DER PFLICHT-WAND (tuer9, `weltHeilen`; Radeon 9.12. 02:24: nach dem halben Zug von ankunft1 warf jeder Akt
-    // „KERN-PFLICHT stadt:schirmVon“): jede Antwort eines Akts eines Machers bucht, ob sie an einer Pflicht-Wand brach — die erste setzt den
-    // Beginn des Falls, jede gelungene widerlegt ihn; die Akte der Tür selbst (Heilung, Rücktausch, Treppe) zählen nie
-    const stimme = { seit: null, n: 0, text: "" };
-    const stimmeBuchen = (akt, o) => {
-        if (!akt || !o || /^(werkbank|schwarz|stimme|verwaist|treppe|tuer)$/.test(String(akt.autor))) return;
-        const F = lebendeHalter().filter((x) => !x.tuer && Number.isFinite(x.nr));
-        const z = stimmeZeuge(o, F, (d) => weltTraegt.get(d));
-        if (!z) return void (!o.fehler && Object.assign(stimme, { seit: null, n: 0, text: "" }));
-        const wand = z.wand;
-        Object.assign(stimme, { seit: stimme.seit ?? Date.now(), n: stimme.n + 1, text: wand.slice(0, 240), datei: z.datei });
-        // der Täter: der Akt, dessen Datei das fehlende Gesetz ruft (`stimmeZeuge`); ohne sie der jüngste fremde Akt, der
-        // lebt — sein Zug spielt nie wieder nach
-        const jung = z.taeter ? z.taeter.nr : F.length ? Math.max(...F.map((x) => x.nr)) : null;
-        // DIE STIMME STEHT IN `/akt` (bruch1): der jüngste gebrochene Akt (der Beleg der Wache) und der Täter — die Wache spricht ihn binnen eines
-        // Takts aus (`bildLesung`, Art „stimme“); bis hier stand die tote Stimme nur hier und im Log der Seite
-        const T0 = F.find((y) => y.nr === jung);
-        Object.assign(stimme, { um: Date.now(), akt: { nr: akt.nr, autor: akt.autor, was: String(akt.was || "").slice(0, 60) }, taeter: T0 ? { nr: jung, autor: T0.autor, dateien: F.filter((y) => y.nr === jung).map((y) => y.datei) } : null }); // prettier-ignore
-        for (const x of F.filter((y) => y.nr === jung)) stimmeBruch.set(`${x.datei}|${String(x.blob).slice(0, 10)}`, `der Zug brach die Stimme der Tür (${wand.slice(0, 120)}, Akt ${x.nr} von ${x.autor})`); // prettier-ignore
-    };
-    // DER RÜCKTAUSCH OHNE STIMME (tuer9): bricht jeder Akt an der Pflicht-Wand, bricht auch `/tausch --zurueck` — die Tür nimmt die
-    // Dateien des Akts direkt über die Seite auf die Linie (`seitenTausch`, derselbe Griff wie der Tausch), als eigener Akt vorn in der
-    // Reihe, bei stehendem Loop; die Liste der Tausche trägt danach die Linie (der fremde Blob endet, `fremdLebt`)
-    const seiteZurueck = async (a) => {
-        const akt = { nr: ++tuer.nr, autor: "stimme", was: "zurück über die Seite", weg: "/stimme", id: "", ankunft: Date.now(), art: "aendert" }; // prettier-ignore
-        const drin = new Promise((ja) => (akt.los = ja));
-        tuer.reihe.unshift(akt);
-        tuerWeiter();
-        await drin;
-        let lebt = false;
-        try {
-            const kopf = welt.kopf || gitKennung("HEAD");
-            const traegt = (d) => weltFassung(weltTraegt, d, welt.ladeKopf || kopf, (ref) => gitRuf("show", ref));
-            const texte = {};
-            for (const d of a.dateien) {
-                const g = gitRuf("show", `${kopf}:${d}`);
-                if (g.status !== 0) throw new Error(`${d} steht nicht am Kopf der Welt ${String(kopf).slice(0, 8)}`);
-                texte[d] = g.stdout;
-            }
-            lebt = await page.evaluate(() => (__loop(), !!window.__weltLebt)).catch(() => false);
-            for (const x of tauschArgs(texte, JSON.parse(texte["cores.manifest.json"] || traegt("cores.manifest.json")))) {
-                const hin = Object.fromEntries(x.dateien.map((d) => [d, texte[d] !== undefined ? texte[d] : traegt(d)]));
-                const o = await seitenTausch(x, hin);
-                if (o.fehler) throw new Error(`${x.kern || x.datei}: ${String(o.fehler).slice(0, 200)}`);
-                for (const [d, txt] of Object.entries(hin)) {
-                    weltTraegt.set(d, txt);
-                    tauschSeitLaden.push({ nr: null, autor: "stimme", datei: d, seit: Date.now(), kopf, blob: gitBlob(d, txt), amKopf: gitKennung(`${kopf}:${d}`) }); // prettier-ignore
-                }
-            }
-            Object.assign(stimme, { seit: null, n: 0, text: "" }); // die Stimme urteilt am nächsten Akt neu
-            tod(`STIMME: Akt ${a.nr} (${a.autor}) liegt über die Seite auf der Linie (${a.dateien.join(", ")})`);
-        } catch (e) {
-            tod(`STIMME: der Rücktausch über die Seite von Akt ${a.nr} fiel: ${fehlerText(e).split("\n")[0]} — die Entscheidung lädt im nächsten Schlag am Ort neu`); // prettier-ignore
-        } finally {
-            if (lebt) await page.evaluate(() => __loop(true)).catch(() => {});
-            puls.aktEnde = Date.now();
-            tuerAus(akt);
-        }
+    // DIE TAT DES ZUGS OHNE RUFER (platz5, `zugOhneRufer`): die Zeile im Log der Seite, der Schritt vorn beim Macher, und der angekommene
+    // Zug fällt als Akt der Tür auf die Linie — derselbe Weg wie die Treppe 0 (`/tausch --zurueck --auf`: er wartet auf den Halter, tauscht
+    // atomar über die Seite, die Wache nimmt den Weg zur Linie nie zurück); ein kalt angekommener bleibt (sein Rücktausch wäre ein zweites Laden)
+    const zugOhneRuferTat = (Z) => {
+        tod(Z.text);
+        SCHRITT_LIB.schrittAn(tuer.schritte, Z.autor, `${Z.text} — tausch noch einmal, wenn du die Strömung lesen willst`, "tür", Date.now());
+        if (Z.tat !== "zurueck") return;
+        void werkbankRuf(PORT, "/tausch", { datei: Z.dateien[0], mit: Z.dateien.slice(1), zurueck: true, auf: Z.autor }, undefined, { autor: "tuer", baum: "tuer" }) // prettier-ignore
+            .then((o) => tod(`DER ZUG OHNE RUFER: Akt ${Z.nr} (${Z.autor}) ${o && o.fehler ? `— der Rücktausch fiel: ${String(o.fehler).slice(0, 200)}` : "liegt über die Seite auf der Linie, ohne Laden"}`)) // prettier-ignore
+            .catch((e) => tod(`DER ZUG OHNE RUFER: der Rücktausch von Akt ${Z.nr} warf: ${fehlerText(e).split("\n")[0]}`));
     };
     // DIE TAT DER HEILUNG (tuer9, `weltHeilen`): der Grund im Log der Seite, das Wort an die Autoren und den Koordinator (gestoßen), der
-    // Rücktausch als Akt der Tür (schwarz über ihre Stimme, der Weg der Treppe 0; ohne Stimme über die Seite), der Neu-Lauf als Zeile im
+    // Rücktausch als Akt der Tür (über ihre Stimme, der Weg der Treppe 0), der Neu-Lauf als Zeile im
     // Buch der Ladungen — `heilen` lädt
     const weltTat = (H) => {
         tod(H.text);
@@ -6103,17 +6050,11 @@ async function starte() {
             tod(`HEILUNG: das Wort fiel (${fehlerText(e).split("\n")[0]}) — die Zeile steht nur hier`);
         }
         if (H.tat === "heilen") {
-            Object.assign(stimme, { seit: null, n: 0, text: "" }); // die neue Seite hat eine neue Stimme
             return void ladeBuchen(boot.ladeBuch, { klasse: "Antwortlos: am Ort neu", text: H.text, autor: "tuer" });
         }
         if (H.tat !== "zurueck") return;
         for (const a of H.akte) {
             SCHRITT_LIB.schrittAn(tuer.schritte, a.autor, `${H.text} — dein Tausch bleibt ROT, bis du ihn heilst`, "tür", Date.now());
-            if (H.seite) {
-                for (const x of lebendeHalter().filter((y) => !y.tuer && y.nr === a.nr)) stimmeBruch.set(`${x.datei}|${String(x.blob).slice(0, 10)}`, `der Zug brach die Stimme der Tür (${stimme.text.slice(0, 120)}, Akt ${a.nr} von ${a.autor})`); // prettier-ignore
-                void seiteZurueck(a).catch((e) => tod(`STIMME: der Rücktausch warf: ${fehlerText(e).split("\n")[0]}`));
-                continue;
-            }
             void werkbankRuf(PORT, "/tausch", { datei: a.dateien[0], mit: a.dateien.slice(1), zurueck: true, auf: a.autor }, undefined, { autor: "schwarz", baum: "schwarz" }) // prettier-ignore
                 .then((o) => tod(`SCHWARZ: Akt ${a.nr} (${a.autor}) ${o && o.fehler ? `— der Rücktausch fiel: ${String(o.fehler).slice(0, 200)}` : "liegt auf der Linie"}`)) // prettier-ignore
                 .catch((e) => tod(`SCHWARZ: der Rücktausch von Akt ${a.nr} warf: ${fehlerText(e).split("\n")[0]}`));
@@ -6155,11 +6096,11 @@ async function starte() {
             // war — so steht das Urteil in `/akt` frisch (die Wache urteilt zwei Lesungen) und fällt, sobald die Welt wieder zeichnet; eine
             // lebende Welt kostet den Schlag kein Bild (Kosten an der Änderung, nie im Takt)
             if (!(ruht || spaet) && s && s.rufe > 0 && schnappStand.urteil && schnappStand.urteil.tot && schnappStand.leinwand) schwarzBuchen(await schwarzLesen(schnappStand.leinwand).catch(() => null), s.rufe, null); // prettier-ignore
-            // DIE WELT, DIE NICHT ANTWORTET, HEILT SICH SELBST (tuer9, `weltHeilen`): das Schwarz der Mitte ODER die Stimme an der
-            // Pflicht-Wand — die Tür nimmt die fremden Akte auf die Linie, dann läuft die Seite am Ort neu, einmal je Fall, ein zweiter
-            // binnen 10 min ist ein Wort; jede Tat mit Grund im Log und als Wort
+            // DIE WELT, DIE NICHT ANTWORTET, HEILT SICH SELBST (tuer9, `weltHeilen`): das Schwarz der Mitte — die Tür nimmt die fremden Akte auf
+            // die Linie, dann läuft die Seite am Ort neu, einmal je Fall, ein zweiter binnen 10 min ist ein Wort; jede Tat mit Grund im Log und
+            // als Wort (den Wurf der Welt richtet die Treppe, `treppeSchritt`)
             if (!(ruht || spaet)) {
-                const U = schnappStand.urteil && schnappStand.urteil.tot ? { ...schnappStand.urteil, art: "schwarz" } : stimme.n >= 2 ? { tot: `${stimme.text} (${stimme.n} Akte in Folge an der Pflicht-Wand${stimme.datei ? `, gerufen aus ${stimme.datei}` : ""})`, seit: stimme.seit, um: Date.now(), art: "stimme", taeter: stimme.taeter ? stimme.taeter.nr : null } : null; // prettier-ignore
+                const U = schnappStand.urteil && schnappStand.urteil.tot ? { ...schnappStand.urteil, art: "schwarz" } : null;
                 const H = weltHeilen(U, lebendeHalter().filter((x) => !x.tuer), puls.schwarz, Date.now());
                 puls.schwarz = H.f;
                 if (H.tat) weltTat(H);
@@ -6227,7 +6168,10 @@ async function starte() {
                     });
                 }
                 res.__sendet = true;
-                stimmeBuchen(akt, o);
+                // DER ZUG OHNE RUFER (platz5, `zugOhneRufer`): ging der Rufer eines Tauschs vor dieser Antwort, nimmt die Tür den angekommenen Zug
+                // als eigenen Akt auf die Linie — nie ein Laden der Welt, weil ein Rufer ging
+                const ohneRufer = zugOhneRufer(akt, o, lebendeHalter().filter((x) => !x.tuer));
+                if (ohneRufer) zugOhneRuferTat(ohneRufer);
                 // DER AKT, IN DEM DIE SEITE SICH SELBST LUD (werk28): seine Antwort sagt es beim Namen, samt den fremden Tauschen, die das
                 // Laden abwarf und die Tür nach dem Einrichten wieder einspielt (`geschichteSpielen`)
                 if (akt && akt.selbstGeladen && !o.neuGeladen) {
@@ -6304,7 +6248,7 @@ async function starte() {
             const weltLaedt = () => (boot.schirmBuch && boot.schirmBuch.jetzt ? `welt lädt (${schirmKurz(boot.schirmBuch.jetzt)})` : puls.ankunft && puls.ankunft.steht == null ? `welt lädt (${puls.ankunft.art || "Ankunft"})` : null); // prettier-ignore
             const tuerWarten = () => ({ ...(weltLaedt() ? { "*": weltLaedt() } : {}), ...Object.fromEntries(tuer.reihe.filter((a) => a !== tuer.halter && a.autor).map((a) => [a.autor, `tür (${tuer.halter ? tuer.halter.autor : "frei"})`])), ...(heil.an ? { "*": "welt heilt" } : {}) }); // prettier-ignore
             if (req.url === "/akt") SCHRITT_LIB.schrittAltern(tuer.schritte, Object.fromEntries(tuer.je), Date.now()); // der Beendete verlässt das Gedächtnis
-            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), nachreich: [...tuer.nachreich].map(([baum, n]) => ({ baum, ich: n.ich || null, was: n.was, seitS: Math.round((Date.now() - n.seit) / 1000) })), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, schwarz: schnappStand.urteil, schwarzHeil: puls.schwarz, stimme: stimme.n ? { ...stimme } : null, erdbau: erdbauBuch, tuerTod: boot.tuerTod || null, uebernahme: boot.uebernahme || null, tuer: { pid: process.pid, kopf: boot.kopf || null, code: boot.code || null }, bild: puls.jetzt, werkzeuge: werk.letzt, leistung: puls.leistung || puls.wache ? { ...(puls.leistung || {}), wache: puls.wache || null } : null, glieder: puls.glieder || null, ankunft: puls.ankunft ? { ...puls.ankunft, ladung: ladungKurz(boot.ladeBuch) } : null, lebt: !!welt.lebt, ladungen: ladeBild(boot.ladeBuch), treppe: { ...treppeBild(), steht: !treppe.ab }, ladeschirm: schirmBild(boot.schirmBuch, puls), profil: boot.profil || null, speicher: speicherBild(), haushalt: werkJson(WERK_HL().HAUSHALT_BLATT), karte: { stand: werkJson(KARTE_STAND), buchung: werkJson(KARTE_BUCHUNG) }, landungen: landungenBild(), wunden: ((werkJson(WERK_WUNDEN) || {}).taeter || []).map((w) => ({ kopf: w.kopf, baum: path.basename(w.baum), geraet: w.geraet, s: w.s, um: w.um })), zeugen: zeugenBild(werkJson(ZEUGEN_FALSCH), Date.now()), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je), werkJson(WERK_BRIEFE) || {}, tuerWarten(), true), mass: SCHRITT_LIB.geraetMass(tuer.schritte), lesen: Object.fromEntries(tuer.lesen) }); // prettier-ignore
+            if (req.url === "/akt") return send({ halter: aktBild(tuer.halter), reihe: tuer.reihe.map(aktBild), je: Object.fromEntries(tuer.je), nachreich: [...tuer.nachreich].map(([baum, n]) => ({ baum, ich: n.ich || null, was: n.was, seitS: Math.round((Date.now() - n.seit) / 1000) })), tausch: tauschBild(), ladeSchmutz: tauschSeitLaden.filter((t) => t.autor === "laden").map((t) => t.datei), welt: welt.kopf, laut: tuerLaut, heilt: heiltBild(), tot: heil.tot || puls.tot || null, schwarz: schnappStand.urteil, schwarzHeil: puls.schwarz, erdbau: erdbauBuch, tuerTod: boot.tuerTod || null, uebernahme: boot.uebernahme || null, tuer: { pid: process.pid, kopf: boot.kopf || null, code: boot.code || null }, bild: puls.jetzt, werkzeuge: werk.letzt, leistung: puls.leistung || puls.wache ? { ...(puls.leistung || {}), wache: puls.wache || null } : null, glieder: puls.glieder || null, ankunft: puls.ankunft ? { ...puls.ankunft, ladung: ladungKurz(boot.ladeBuch) } : null, lebt: !!welt.lebt, ladungen: ladeBild(boot.ladeBuch), treppe: { ...treppeBild(), steht: !treppe.ab }, ladeschirm: schirmBild(boot.schirmBuch, puls), profil: boot.profil || null, speicher: speicherBild(), haushalt: werkJson(WERK_HL().HAUSHALT_BLATT), karte: { stand: werkJson(KARTE_STAND), buchung: werkJson(KARTE_BUCHUNG) }, landungen: landungenBild(), wunden: ((werkJson(WERK_WUNDEN) || {}).taeter || []).map((w) => ({ kopf: w.kopf, baum: path.basename(w.baum), geraet: w.geraet, s: w.s, um: w.um })), zeugen: zeugenBild(werkJson(ZEUGEN_FALSCH), Date.now()), schritte: SCHRITT_LIB.schrittBild(tuer.schritte, tuer.dauern, Date.now(), Object.fromEntries(tuer.je), werkJson(WERK_BRIEFE) || {}, tuerWarten(), true), mass: SCHRITT_LIB.geraetMass(tuer.schritte), lesen: Object.fromEntries(tuer.lesen) }); // prettier-ignore
             // DER IPERKA-STAND (`werkbank.cjs schritt`): { buchstabe, zeile } vom Macher, { studio } vom Studio-Griff, { lande } vom Griff `lande`
             // (die Zeile an einen Macher ist das WORT, `werkbank.cjs wort --an` — scripts/lib/wort.cjs, über alle Geräte)
             if (req.url === "/schritt") {
@@ -6504,7 +6448,7 @@ async function starte() {
                     // DER UMZUG LÄUFT ZU ENDE (omen-c, 4.12.): ein abgebrochenes Umstellen oder Neu-Laden hinterlässt eine halb umgezogene
                     // Welt (4851 am b4c89f79: `umstellen stadt-voll` nach 400 s abgebrochen — der Spieler auf [NaN, 70,5, NaN], 1 Chunk);
                     // er hält die Tür bis zu seinem Ende, nie ein Abbruch mitten im Zug
-                    if (UMZUG_WEG.test(req.url)) return console.log(`[abbruch] ${req.url}${lauf.name ? " " + lauf.name : ""}: der Rufer ist fort — der Umzug fällt mit frischem Lauf (umzugEnde, ein halber Umzug zerbricht die Welt), die Heilung läuft zu Ende`); // prettier-ignore
+                    if (UMZUG_WEG.test(req.url)) return console.log(`[abbruch] ${req.url}${lauf.name ? " " + lauf.name : ""}: der Rufer ist fort — der Umzug läuft zu Ende (zugOhneRufer: kein Abbruch, kein Laden), die Heilung ebenso`); // prettier-ignore
                     console.log(`[abbruch] ${req.url}${lauf.name ? " " + lauf.name : ""}: der Rufer ist fort, ${await abbrechen()} Abbruch`);
                 });
             }
@@ -6528,15 +6472,15 @@ async function starte() {
                 if (!res.socket || res.socket.destroyed) fort();
                 else res.on("close", fort);
             }
-            // DER UMZUG OHNE RUFER FÄLLT SOFORT (bruch1, `umzugEnde`; Akt 3393 tiere1 · schau hielt 9.12. 04:10 die Tür über 20 min nach dem Tod
-            // seines Rufers): geht der Rufer eines Umzugs (außer der Heilung) vor der Antwort, bricht die Tür ihn ab und lädt frisch — ein
-            // halber Umzug bleibt nie stehen, und keiner hält die Reihe für einen Toten
-            if (akt && UMZUG_WEG.test(req.url) && !/^\/heilen\b/.test(req.url)) {
+            // DER UMZUG OHNE RUFER LÄUFT ZU ENDE (platz5, `zugOhneRufer`; bis hier bruch1: abbrechen und frisch laden — Radeon 9.12. 12:24Z ging
+            // der Rufer von Akt 4095 (platz2 · tausch) nach 0 s, LADUNG 5 lud die Meister-Welt kalt, jeder Macher stand ≈ 2 min): die Tür merkt
+            // den Tod (`ruferFort`), der Umzug läuft atomar zu Ende, seine Frist (ZUG_HART_MS, `umzugEnde`) bleibt die Wehr gegen eine hängende
+            // Seite, und ein angekommener Tausch fällt nach seiner Antwort als Akt der Tür auf die Linie (`send` → `zugOhneRuferTat`)
+            if (akt && UMZUG_WEG.test(req.url)) {
                 const fort = () => {
                     if (res.writableEnded || lauf.fertig || akt.ruferFort) return;
                     akt.ruferFort = Date.now();
-                    const ende = umzugEnde(akt, Date.now(), ZUG_HART_MS);
-                    if (ende && tuer.halter === akt) void zugFrisch(akt, "der Rufer ging vor der Antwort", ende.grund).catch((e) => console.log(`[tür] UMZUG: der frische Lauf nach Akt ${akt.nr} warf: ${fehlerText(e).split("\n")[0]}`)); // prettier-ignore
+                    console.log(`[tür] Akt ${akt.nr} (${akt.autor} · ${akt.was}): der Rufer ging vor der Antwort — der Umzug läuft zu Ende, kein Laden (zugOhneRufer)`); // prettier-ignore
                 };
                 if (!res.socket || res.socket.destroyed) fort();
                 else res.on("close", fort);
@@ -8787,7 +8731,7 @@ async function starte() {
                         a.los(false);
                     }
                     if (tuerSchein) tuerSchein.ende(`Übergabe an den Prozess ${b.pid}`, { nachfolger: b.pid }); // der Schein endet sauber, der Nachfolger schreibt ihn weiter
-                    const stand = { pid: process.pid, welt: { kopf: welt.kopf, ladeKopf: welt.ladeKopf, lebt: !!welt.lebt, geteilt: !!welt.geteilt }, weltTraegt: [...weltTraegt], kaltFracht: [...kaltFracht], stimmeBruch: [...stimmeBruch], tauschSeitLaden, tuer: SCHRITT_LIB.tuerGedaechtnis(tuer, speicher.orte, tuerWiederkehr), heilN: heil.n, ort: heil.ort || null, blick: heil.blick || null, ladungen: boot.ladungen, ladeBuch: boot.ladeBuch, schirmBuch: boot.schirmBuch, serieNeu: boot.serieNeu, abgewiesen: ab.map((a) => a.nr), aufruf: boot.aufruf, kopf: boot.kopf || null, code: boot.code || null }; // prettier-ignore
+                    const stand = { pid: process.pid, welt: { kopf: welt.kopf, ladeKopf: welt.ladeKopf, lebt: !!welt.lebt, geteilt: !!welt.geteilt }, weltTraegt: [...weltTraegt], kaltFracht: [...kaltFracht], tauschSeitLaden, tuer: SCHRITT_LIB.tuerGedaechtnis(tuer, speicher.orte, tuerWiederkehr), heilN: heil.n, ort: heil.ort || null, blick: heil.blick || null, ladungen: boot.ladungen, ladeBuch: boot.ladeBuch, schirmBuch: boot.schirmBuch, serieNeu: boot.serieNeu, abgewiesen: ab.map((a) => a.nr), aufruf: boot.aufruf, kopf: boot.kopf || null, code: boot.code || null }; // prettier-ignore
                     res.on("finish", () => {
                         seiten.close();
                         steuer.close();
@@ -8899,7 +8843,7 @@ async function starte() {
         for (const [k, v] of A.weltTraegt) weltTraegt.set(k, v);
         tauschSeitLaden.splice(0, tauschSeitLaden.length, ...A.tauschSeitLaden);
         for (const [k, v] of A.kaltFracht || []) kaltFracht.set(k, v);
-        for (const [k, v] of A.stimmeBruch || []) stimmeBruch.set(k, v); // (tuer9) der Zug, der die Stimme brach, spielt auch nach der Übergabe nie nach // die kalte Fracht reist mit (werk29): der neue Server liefert sie weiter
+        // die kalte Fracht reist mit (werk29): der neue Server liefert sie weiter
         // DAS GEDÄCHTNIS IN EINEM GEFÄSS (werk10, schritt.cjs `tuerGedaechtnis`): Nummer, Autoren, IPERKA-Stände mit Blättern, Dauern, Orte,
         // Wiederkehren — dieselben Felder wie der Schein; die Tür vor werk10 reichte die Orte daneben (`speicherOrte`), ohne Wiederkehren
         const G = { orte: A.speicherOrte, ...A.tuer };
@@ -11944,75 +11888,42 @@ function bildUrteil(vor, s, z) {
               : null;
     return { stand: n, tot, ruht: null, bild: bild(n, tot) };
 }
-// DIE WELT, DIE NICHT MEHR ANTWORTET, HEILT SICH SELBST (tuer9, rein — die EINE Entscheidung `heilen` für zwei Zeugen):
-// (schwarz) Radeon 9.12. 00:50–01:20: die Mitte war schwarz bei 1 880 229 Zeichen-Rufen, der Rücktausch der Täter heilte nichts — der
-// Zustand der Seite überlebte ihn —, die Welt stand 25 min tot, bis der Koordinator von Hand lud (`bildUrteil` sah ein lebendes Bild);
-// (stimme) Radeon 9.12. 02:24: ankunft1 tauschte einen halben Zug (stamm/dirigent-ankunft.js ohne stadt-core.js), danach warf JEDER Akt
-// an der Pflicht-Wand „KERN-PFLICHT stadt:schirmVon“, auch `tausch --zurueck` — die Tür hatte keine Stimme, die Hand lud zum zweiten Mal.
-// Steht ein Urteil (`u.art` „schwarz“: das Schwarz-Urteil der Mitte, `schwarzBuchen`; „stimme“: zwei Akte in Folge an einer Pflicht-Wand,
-// `stimmeBuchen`) `standMs`, nimmt die Tür ZUERST den jüngsten fremden Akt auf die Linie, `nachMs` später alle übrigen — schwarz über ihre
-// Stimme (`/tausch --zurueck`, der Weg der Treppe 0), ohne Stimme direkt über die Seite im Herzschlag (`seite`); antwortet die Welt danach
-// noch nicht, läuft die Seite am Ort neu (`heilen`: die Heilung lässt jeden fremden Blob und die kalte Fracht fallen, `geschichteWahl`) —
-// EINMAL je Fall: ein zweiter Fall binnen `kreisMs` ist ein Wort an Täter und Koordinator, nie ein zweiter Neu-Lauf (Satz 8: nach dem Sprung
-// steht die Welt, wie sie kalt geladen stünde — gelingt es heiß nicht, ist das kalte Laden die Heilung). Band: Kubernetes Probes 2024
-// (periodSeconds 10 × failureThreshold 3 = 30 s bis zum Neustart); Erlang/OTP supervisor 2024 (intensity 1 je period 5 s — wer die Rate
-// reißt, gibt nach oben ab, nie im Kreis). `u` das Urteil ({ tot, seit, um, art }), `fremd` die lebenden fremden Tausche ([{ datei, autor,
-// nr }]), `f` das Gedächtnis des Falls (null beim ersten), `jetzt` → { tat: null | "zurueck" | "heilen" | "wort", akte?, seite?, an?, text?,
-// f }. Mutanten: „eine Lesung“ · „ohne Rücktausch“ · „ohne Kreis“ · „nur schwarz“ (die Stimme ist kein Zeuge)
+// DIE WELT, DIE NICHT MEHR ANTWORTET, HEILT SICH SELBST (tuer9, rein — die EINE Entscheidung `heilen` am schwarzen Bild):
+// Radeon 9.12. 00:50–01:20: die Mitte war schwarz bei 1 880 229 Zeichen-Rufen, der Rücktausch der Täter heilte nichts — der Zustand der
+// Seite überlebte ihn —, die Welt stand 25 min tot, bis der Koordinator von Hand lud (`bildUrteil` sah ein lebendes Bild). Steht das
+// Schwarz-Urteil der Mitte (`schwarzBuchen`) `standMs`, nimmt die Tür ZUERST den jüngsten fremden Akt auf die Linie, `nachMs` später alle
+// übrigen — über ihre Stimme (`/tausch --zurueck`, der Weg der Treppe 0); zeichnet die Welt danach noch nicht, läuft die Seite am Ort neu
+// (`heilen`: die Heilung lässt jeden fremden Blob und die kalte Fracht fallen, `geschichteWahl`) — EINMAL je Fall: ein zweiter Fall binnen
+// `kreisMs` ist ein Wort an Täter und Koordinator, nie ein zweiter Neu-Lauf (Satz 8: nach dem Sprung steht die Welt, wie sie kalt geladen
+// stünde — gelingt es heiß nicht, ist das kalte Laden die Heilung). Band: Kubernetes Probes 2024 (periodSeconds 10 × failureThreshold 3 =
+// 30 s bis zum Neustart); Erlang/OTP supervisor 2024 (intensity 1 je period 5 s — wer die Rate reißt, gibt nach oben ab, nie im Kreis).
+// `u` das Urteil ({ tot, seit, um }), `fremd` die lebenden fremden Tausche ([{ datei, autor, nr }]), `f` das Gedächtnis des Falls (null beim
+// ersten), `jetzt` → { tat: null | "zurueck" | "heilen" | "wort", akte?, an?, text?, f }. Mutanten: „eine Lesung“ · „ohne Rücktausch“ ·
+// „ohne Kreis“. (platz5, A5a) DIE STIMME AUS AKT-ANTWORTEN FIEL (`stimmeBuchen` → Art „stimme“, `stimmeZeuge`, `seiteZurueck`): sie
+// heilte nie live — im Fall 02:24 endeten die Akte 3325–3344 normal, keine Zeile „KERN-PFLICHT“ im Log der Tür —, und sie konnte einen
+// eigenen Fehler des Rufers nicht von einer toten Welt trennen: zwei Proben eines Machers, deren Texte ein Gesetz rufen, das die Welt noch
+// nicht trägt, setzten den Fall, 20 s später lud `weltHeilen` eine spielende Welt neu („HEILT 2 … kein fremder Tausch“). Den Wurf der
+// Welt richtet die Treppe (`treppeSchritt`: Stufe 0 der Täter im Stapel zurück, Stufe 1 die ganze Seite), das tote Bild dieser Zeuge
 const WELT_HEIL = Object.freeze({ standMs: 20000, nachMs: 10000, frischMs: 30000, kreisMs: 600000 });
-// DER ZEUGE DER STIMME NENNT DEN TÄTER AM GESETZ (platz5, A5 „tote Tür heilt sich selbst“): die Pflicht-Wand nennt das Gesetz, das fehlt
-// („KERN-PFLICHT verletzt: stadt:schirmVon …“). Der Täter ist der fremde Akt, dessen Datei dieses Gesetz RUFT (ihr Text nennt den Namen,
-// der Kern trägt ihn nicht) — ohne ihn der Akt, der den Kern selbst trug (`<kern>-core.js`, ein Kern ohne das Gesetz) — nie der jüngste
-// Akt, der zufällig danach tauschte (Radeon 9.12. 02:24: ankunft1s stamm/dirigent-ankunft.js rief stadt:schirmVon; tauschte danach ein
-// anderer, nahm die Tür IHN zurück und schrieb seinen Blob als Stimmbrecher, der nach keinem Laden wiederkam). Der Stapel der Antwort
-// trägt keinen Rahmen der Seite (Puppeteer reicht nur den Rahmen des Rufs), darum liest der Zeuge das Gesetz, nicht den Stapel.
-// Band: Kubernetes Probes 2024 — eine Probe urteilt über GENAU ihren Container, nie über den Nachbarn (periodSeconds 10 ×
-// failureThreshold 3 = 30 s). Rein: `o` die Antwort ({ fehler }), `fremd` die lebenden fremden Tausche ([{ datei, autor, nr }]), `text(d)`
-// der Text, den die Welt für d trägt → null (keine Pflicht-Wand) | { wand, gesetz, datei, taeter: { nr, autor, dateien } | null }.
-// Mutante „ohne Gesetz“: kein Täter (der alte Weg, der jüngste Akt).
-function stimmeZeuge(o, fremd, text, mutante = null) {
-    if (!o || !o.fehler) return null;
-    const t = (typeof o.fehler === "string" ? o.fehler : JSON.stringify(o.fehler)) + " " + JSON.stringify(o).slice(0, 4000);
-    if (!/KERN-PFLICHT/.test(t)) return null;
-    const wand = (/KERN-PFLICHT[^"\\]{0,200}/.exec(t) || [t])[0].slice(0, 240);
-    const g = /KERN-PFLICHT(?: verletzt:)?\s+([\w-]+):([\w$]+)/.exec(t);
-    if (!g || mutante === "ohne Gesetz") return { wand, gesetz: null, datei: null, taeter: null };
-    const [kern, name] = [g[1], g[2]];
-    const F = (fremd || []).filter((x) => x && x.datei && Number.isFinite(x.nr));
-    const liest = (d) => {
-        const s = typeof text === "function" ? text(d) : null;
-        return typeof s === "string" ? s : "";
-    };
-    const ruft = F.filter((x) => x.datei !== `${kern}-core.js` && liest(x.datei).includes(name));
-    const traegt = F.filter((x) => x.datei === `${kern}-core.js`);
-    const W = ruft.length ? ruft : traegt;
-    if (!W.length) return { wand, gesetz: `${kern}:${name}`, datei: null, taeter: null };
-    const nr = Math.max(...W.map((x) => x.nr));
-    const T = W.find((x) => x.nr === nr);
-    return { wand, gesetz: `${kern}:${name}`, datei: T.datei, taeter: { nr, autor: T.autor, dateien: F.filter((x) => x.nr === nr).map((x) => x.datei) } }; // prettier-ignore
-}
 function weltHeilen(u, fremd, f, jetzt, mutante = null) {
     const S = WELT_HEIL;
     const g = { fall: null, zurueck: [], zurueckUm: null, geheilt: null, wort: null, ...(f || {}) };
-    if (!u || !u.tot || !Number.isFinite(u.seit) || (mutante === "nur schwarz" && u.art === "stimme")) return { tat: null, f: { ...g, fall: null, zurueck: [], zurueckUm: null } }; // prettier-ignore
+    if (!u || !u.tot || !Number.isFinite(u.seit)) return { tat: null, f: { ...g, fall: null, zurueck: [], zurueckUm: null } }; // prettier-ignore
     if (!Number.isFinite(u.um) || jetzt - u.um > S.frischMs) return { tat: null, f: g }; // eine alte Lesung entscheidet nichts
     if (g.fall !== u.seit) Object.assign(g, { fall: u.seit, zurueck: [], zurueckUm: null });
     if (mutante !== "eine Lesung" && jetzt - u.seit < S.standMs) return { tat: null, f: g };
     if (g.zurueckUm != null && jetzt - g.zurueckUm < S.nachMs) return { tat: null, f: g }; // der Rücktausch zeigt sich im nächsten Bild
-    const stumm = u.art === "stimme";
-    const W = stumm ? "STIMME" : "SCHWARZ";
-    const wie = stumm ? `die Stimme der Tür bricht seit ${Math.round((jetzt - u.seit) / 1000)} s` : `das Bild ist seit ${Math.round((jetzt - u.seit) / 1000)} s schwarz`; // prettier-ignore
+    const W = "SCHWARZ";
+    const wie = `das Bild ist seit ${Math.round((jetzt - u.seit) / 1000)} s schwarz`;
     const F = (fremd || []).filter((x) => x && x.datei && Number.isFinite(x.nr));
     const offen = F.filter((x) => !g.zurueck.includes(x.nr));
     if (offen.length && mutante !== "ohne Rücktausch") {
         const zweite = g.zurueck.length > 0;
-        // der Täter, den das fehlende Gesetz der Pflicht-Wand nennt (`stimmeZeuge`), geht vor dem jüngsten Akt — der jüngste ist nur die Vermutung
-        const genannt = mutante !== "jüngster" && Number.isFinite(u.taeter) && offen.some((x) => x.nr === u.taeter) ? u.taeter : null;
-        const jung = genannt ?? Math.max(...offen.map((x) => x.nr));
+        const jung = Math.max(...offen.map((x) => x.nr));
         const nimm = zweite ? offen : offen.filter((x) => x.nr === jung);
         const akte = [...new Set(nimm.map((x) => x.nr))].map((nr) => ({ nr, autor: nimm.find((x) => x.nr === nr).autor, dateien: nimm.filter((x) => x.nr === nr).map((x) => x.datei) })); // prettier-ignore
         Object.assign(g, { zurueck: [...g.zurueck, ...akte.map((a) => a.nr)], zurueckUm: jetzt });
-        return { tat: "zurueck", akte, seite: stumm, an: [...new Set(nimm.map((x) => x.autor))], f: g, text: `${W} HEILT 1: ${wie} (${u.tot}) — ${zweite ? "auch nach dem Rücktausch: alle übrigen fremden Akte fallen" : "der jüngste fremde Akt fällt"} auf die Linie${stumm ? " (über die Seite, ohne Stimme)" : ""}: ${akte.map((a) => `Akt ${a.nr} von ${a.autor} (${a.dateien.join(", ")})`).join(" · ")}` }; // prettier-ignore
+        return { tat: "zurueck", akte, an: [...new Set(nimm.map((x) => x.autor))], f: g, text: `${W} HEILT 1: ${wie} (${u.tot}) — ${zweite ? "auch nach dem Rücktausch: alle übrigen fremden Akte fallen" : "der jüngste fremde Akt fällt"} auf die Linie: ${akte.map((a) => `Akt ${a.nr} von ${a.autor} (${a.dateien.join(", ")})`).join(" · ")}` }; // prettier-ignore
     }
     if (mutante !== "ohne Kreis" && g.geheilt != null && jetzt - g.geheilt < S.kreisMs) {
         if (g.wort === u.seit) return { tat: null, f: g };
@@ -12027,30 +11938,79 @@ function weltHeilen(u, fremd, f, jetzt, mutante = null) {
 // sein Rufer war tot, die Erst-Zeichnung stand offen (wald 25, spiegel 10, blende 30, bau 7), hinter ihm warteten spieler1, veg1, bruch1 und
 // die Mappe von tiere1; keine Heilung griff, das Bild war weder schwarz noch brach die Stimme) ═══ Die Wurzel: `UMZUG_WEG` (umstellen ·
 // reload · heilen · tausch · schau · reise · fahrt) läuft zu Ende, doch nur `/tausch` fiel nach ZUG_HART_MS (`zugFrisch`); jeder andere
-// Umzug durfte die Tür ohne Ende halten, und der Tod seines Rufers stand nur als Zeile im Log. Das Gesetz (rein): ein Umzug außer der
-// Heilung (sie hat ihre eigene Treppe) fällt, wenn sein Rufer fort ist — sofort — oder wenn er `hartMs` ohne Ankunft hält; fallen heißt
-// abbrechen und frisch laden (ein halber Umzug zerbricht die Welt, die frische Seite liest die Linie) und ein Wort an Täter und
-// Koordinator. Band: Kubernetes Pod-Lebenszyklus (terminationGracePeriodSeconds 30 s, dann SIGKILL — kein Prozess hält über seine Frist);
-// Erlang/OTP gen_server call (Vorgabe-Timeout 5 s, der Aufrufer stirbt → `monitor` räumt). `a` { weg, seit, ruferFort } → null | { grund, fall }
+// Umzug durfte die Tür ohne Ende halten. Das Gesetz (rein): ein Umzug außer der Heilung (sie hat ihre eigene Treppe) fällt, wenn er
+// `hartMs` ohne Ankunft hält; fallen heißt abbrechen und frisch laden (ein halber Umzug zerbricht die Welt, die frische Seite liest die
+// Linie) und ein Wort an Täter und Koordinator. Band: Kubernetes Pod-Lebenszyklus (terminationGracePeriodSeconds 30 s, dann SIGKILL — kein
+// Prozess hält über seine Frist). (platz5, A5a) DER RUFER IST KEIN ENDE: bis hier fiel ein Umzug auch SOFORT, wenn sein Rufer fort war —
+// Radeon 9.12. 12:24Z: Akt 4095 (platz2 · tausch), der Rufer ging nach 0 s, die Tür brach ab und lud die Meister-Welt kalt (LADUNG 5,
+// ≈ 2 min für jeden Macher). Ein Rufer, der geht, ist ein Client ohne Verbindung: seine Transaktion endet, der Server läuft weiter
+// (`zugOhneRufer`). `a` { weg, seit } → null | { grund, fall: "frist" }. Mutanten: „nur tausch“ (vor bruch1) · „rufer“ (bruch1 bis platz5)
 function umzugEnde(a, jetzt, hartMs, mutante = null) {
     if (!a || !a.weg || /^\/heilen\b/.test(a.weg)) return null;
-    if (a.ruferFort && mutante !== "rufer-blind") return { grund: `sein Rufer ist seit ${Math.round((jetzt - a.ruferFort) / 1000)} s fort`, fall: "rufer" }; // prettier-ignore
+    if (mutante === "rufer" && a.ruferFort) return { grund: `sein Rufer ist seit ${Math.round((jetzt - a.ruferFort) / 1000)} s fort`, fall: "rufer" }; // prettier-ignore
     if (mutante === "nur tausch" && !/^\/tausch\b/.test(a.weg)) return null;
     if (jetzt - a.seit >= hartMs) return { grund: `er hielt ${Math.round((jetzt - a.seit) / 1000)} s ohne Ankunft (Frist ${Math.round(hartMs / 1000)} s)`, fall: "frist" }; // prettier-ignore
     return null;
 }
-// der Selbsttest am Fall 04:10 (Akt 3393, schau, 1 200 s, Rufer tot): die Schau fällt an der Frist und — mit totem Rufer — sofort; die Heilung
-// nie, ein junger Umzug mit lebendem Rufer nicht, der Tausch wie bisher; Mutanten „nur tausch“ (der alte Weg) und „rufer-blind“ werden rot
+// DER ZUG OHNE RUFER (platz5, A5a „die Welt heilt sich ohne Neu-Laden“): ein Tausch, dessen Rufer vor der Antwort ging, ist eine Transaktion
+// ohne Client — er läuft atomar zu Ende (ganz an, oder derselbe Akt tauscht zurück: SELBST-RÜCKZUG, ZUG FÄLLT GANZ, dann trägt die Welt
+// den Stand davor und es bleibt nichts zu tun), und kam er heiß an, trägt die Welt einen fremden Blob, dessen Strömung niemand las: die Tür
+// nimmt ihn als eigenen Akt über die Seite auf die Linie (`/tausch --zurueck --auf`, der Weg der Treppe 0). Kam er kalt an (die Seite lud für
+// das Buch selbst), bleibt er — sein Rücktausch wäre ein zweites Laden; der Macher hört es. Nie lädt die Tür, weil ein Rufer ging.
+// Band: PostgreSQL 14 `client_connection_check_interval` · AWS RDS 2024 „Dead connection handling“ (die tote Verbindung nach ≈ 60 s =
+// 2 Proben × 30 s erkannt): die offene Transaktion des toten Clients fällt zurück, der Server läuft weiter, nie ein Neustart wegen eines
+// Clients. Rein: `a` der Akt ({ nr, autor, was, weg, ruferFort }), `o` seine Antwort ({ fehler, neuGeladen, bauten: [{ datei, fremd }] }),
+// `lebend` die fremden Tausche, die die Tür JETZT trägt ([{ datei, nr }], `lebendeHalter`) — genommen wird nur, was noch DIESER Akt trägt:
+// kein Blob eines anderen Machers, auch nicht an derselben Datei → null | { tat: "zurueck" | "bleibt", nr, autor, dateien, text }.
+// Mutanten: „bleibt“ (der heiße Zug bleibt stehen, Entwurf B) · „je Datei“ (der Name der Datei genügt, wer sie auch trägt)
+function zugOhneRufer(a, o, lebend = [], mutante = null) {
+    if (!a || !a.ruferFort || !/^\/tausch\b/.test(a.weg || "") || !o || o.fehler) return null;
+    const traegt = (d) => mutante === "je Datei" || (lebend || []).some((x) => x && x.datei === d && x.nr === a.nr);
+    const dateien = [...new Set((o.bauten || []).filter((x) => x && x.fremd && x.datei && traegt(x.datei)).map((x) => x.datei))];
+    if (!dateien.length) return null;
+    const kalt = !!o.neuGeladen || mutante === "bleibt";
+    const kopf = `DER ZUG OHNE RUFER: Akt ${a.nr} (${a.autor} · ${String(a.was || "tausch").slice(0, 60)}) kam ganz an, sein Rufer ging vor der Antwort`;
+    return { tat: kalt ? "bleibt" : "zurueck", nr: a.nr, autor: a.autor, dateien, text: kalt ? `${kopf} — er kam kalt an, ein Rücktausch wäre ein zweites Laden: ${dateien.join(", ")} lebt fremd, bis du ` + "`tausch --zurueck`" + ` rufst oder landest` : `${kopf} — die Tür nimmt ${dateien.join(", ")} über die Seite auf die Linie, ohne Laden` }; // prettier-ignore
+}
+// DER NERV LADEN OHNE FRIST (platz5, still bis zum Bruch, O(1) auf den Werten, die `zugFrisch` ohnehin hält): die Tür lädt einen Umzug nur an
+// seiner Frist (`umzugEnde` → „frist“) — lädt sie früher, ist ein anderer Grund als die Frist zurück (der Rufer, ein Zeuge), und der Nerv
+// nennt Akt, Alter und Schwelle. Rein → null | Text
+function zugFrischNerv(a, jetzt, hartMs) {
+    if (!a || !Number.isFinite(a.seit) || jetzt - a.seit >= hartMs) return null;
+    return `NERV LADEN OHNE FRIST (platz5): Akt ${a.nr} (${a.autor} · ${a.was}) lädt die Welt nach ${Math.round((jetzt - a.seit) / 1000)} s — unter seiner Frist ${Math.round(hartMs / 1000)} s${a.ruferFort ? ", sein Rufer ging" : ""}; ein Umzug lädt nur an der Frist — Täter scripts/werkbank.cjs zugFrisch`; // prettier-ignore
+}
+// der Selbsttest am Fall 04:10 (Akt 3393, schau, 1 200 s, Rufer tot) und am Fall 12:24 (Akt 4095, tausch, Rufer nach 0 s fort): die Schau
+// fällt an der Frist, nie an ihrem toten Rufer; die Heilung nie, ein junger Umzug nicht, der Tausch an der Frist; der Tausch ohne Rufer
+// fällt heiß als Akt auf die Linie, kalt bleibt er, gefallen oder zurück auf der Linie ist nichts zu tun; der Nerv feuert unter der Frist,
+// still an ihr. Mutanten „nur tausch“, „rufer“ (die Regel bis platz5) und „bleibt“ werden rot
 function umzugEndeSelbsttest() {
     const f = [];
     const H = 180e3;
     const D = 1e7;
     const schau = { weg: "/schau", seit: D - 1200e3 };
     const k = (a, m) => (umzugEnde(a, D, H, m) || {}).fall || "—";
-    const reihe = [k(schau), k({ ...schau, seit: D - 10e3, ruferFort: D - 2e3 }), k({ weg: "/heilen", seit: D - 1200e3, ruferFort: D - 5e3 }), k({ weg: "/reise", seit: D - 20e3 }), k({ weg: "/tausch", seit: D - 200e3 }), k({ weg: "/fahrt", seit: D - 181e3 })].join(" "); // prettier-ignore
-    if (reihe !== "frist rufer — — frist frist") f.push(`UMZUG: schau 1200 s · schau mit totem Rufer · heilen · junge reise · tausch 200 s · fahrt 181 s → ${reihe} (Soll frist rufer — — frist frist)`); // prettier-ignore
+    const tot = { ...schau, seit: D - 10e3, ruferFort: D - 2e3 };
+    const reihe = [k(schau), k(tot), k({ weg: "/heilen", seit: D - 1200e3, ruferFort: D - 5e3 }), k({ weg: "/reise", seit: D - 20e3 }), k({ weg: "/tausch", seit: D - 200e3 }), k({ weg: "/fahrt", seit: D - 181e3 })].join(" "); // prettier-ignore
+    if (reihe !== "frist — — — frist frist") f.push(`UMZUG: schau 1200 s · schau mit totem Rufer · heilen · junge reise · tausch 200 s · fahrt 181 s → ${reihe} (Soll frist — — — frist frist)`); // prettier-ignore
     if (k(schau, "nur tausch") === "frist") f.push("UMZUG: Mutante „nur tausch“ ließ die Schau fallen — der Fall 04:10 misst nichts");
-    if (k({ ...schau, seit: D - 10e3, ruferFort: D - 2e3 }, "rufer-blind") === "rufer") f.push("UMZUG: Mutante „rufer-blind“ sah den toten Rufer");
+    if (k(tot, "rufer") !== "rufer") f.push("UMZUG: Mutante „rufer“ ließ den toten Rufer stehen — der Fall 12:24 misst nichts");
+    // der Fall 12:24: Akt 4095 von platz2 tauschte stamm/x.js heiß, der Rufer ging nach 0 s
+    const akt = { nr: 4095, autor: "platz2", was: "tausch", weg: "/tausch", seit: D - 66e3, ruferFort: D - 66e3 };
+    const heiss = { zug: [], bauten: [{ datei: "stamm/x.js", blob: "b1", fremd: true }, { datei: "stamm/y.js", blob: "c1", fremd: true }] };
+    // die Welt trägt dabei ankunft2s Blob an stamm/z.js (Akt 4090) — er bleibt unberührt
+    const lebt = [{ datei: "stamm/z.js", nr: 4090, autor: "ankunft2" }, { datei: "stamm/x.js", nr: 4095, autor: "platz2" }, { datei: "stamm/y.js", nr: 4095, autor: "platz2" }]; // prettier-ignore
+    const z = (a, o, m, l = lebt) => { const r = zugOhneRufer(a, o, l, m); return r ? `${r.tat}:${r.dateien.join("+")}` : "—"; }; // prettier-ignore
+    const zr = [z(akt, heiss), z(akt, { ...heiss, neuGeladen: true }), z(akt, { fehler: "ZUG FÄLLT GANZ: …", zurueckGenommen: true }), z(akt, { bauten: [{ datei: "stamm/x.js", fremd: false }] }), z({ ...akt, ruferFort: null }, heiss), z({ ...akt, weg: "/schau" }, heiss)].join(" "); // prettier-ignore
+    if (zr !== "zurueck:stamm/x.js+stamm/y.js bleibt:stamm/x.js+stamm/y.js — — — —") f.push(`ZUG OHNE RUFER: heiß · kalt · gefallen · zurück auf der Linie · Rufer lebt · Schau → ${zr} (Soll zurueck:stamm/x.js+stamm/y.js bleibt:… — — — —)`); // prettier-ignore
+    if (z(akt, heiss, "bleibt") === "zurueck:stamm/x.js+stamm/y.js") f.push("ZUG OHNE RUFER: Mutante „bleibt“ nahm den heißen Zug zurück — der Fall 12:24 misst nichts");
+    // zwei Macher an einer Datei: ankunft2 tauschte stamm/y.js NACH dem Zug (Akt 4096) — die Tür nimmt nur stamm/x.js, ankunft2s Blobs nie
+    const ueber = [{ datei: "stamm/z.js", nr: 4090, autor: "ankunft2" }, { datei: "stamm/x.js", nr: 4095, autor: "platz2" }, { datei: "stamm/y.js", nr: 4096, autor: "ankunft2" }]; // prettier-ignore
+    if (z(akt, { bauten: [...heiss.bauten, { datei: "stamm/z.js", fremd: true }] }) !== "zurueck:stamm/x.js+stamm/y.js") f.push("ZUG OHNE RUFER: ein Bau-Eintrag ohne Blob dieses Akts (stamm/z.js von ankunft2) fiel mit");
+    if (z(akt, heiss, null, ueber) !== "zurueck:stamm/x.js") f.push(`ZUG OHNE RUFER: zwei Macher an stamm/y.js → ${z(akt, heiss, null, ueber)} (Soll zurueck:stamm/x.js — ankunft2s Blob bleibt)`);
+    if (z(akt, heiss, "je Datei", ueber) !== "zurueck:stamm/x.js+stamm/y.js") f.push("ZUG OHNE RUFER: Mutante „je Datei“ ließ ankunft2s Blob stehen — der Fall zweier Macher misst nichts");
+    // der Nerv: unter der Frist feuert er (die Regel bis platz5 lud nach 0 s), an ihr schweigt er
+    if (!zugFrischNerv(akt, D, H) || !/NERV LADEN OHNE FRIST .*Akt 4095 .* nach 66 s .*sein Rufer ging/.test(zugFrischNerv(akt, D, H))) f.push(`NERV LADEN OHNE FRIST blieb still am Fall 12:24: ${zugFrischNerv(akt, D, H)}`); // prettier-ignore
+    if (zugFrischNerv({ ...akt, seit: D - 181e3 }, D, H) !== null) f.push("NERV LADEN OHNE FRIST feuerte an der Frist");
     return f;
 }
 // der Selbsttest der Entscheidung (`start --selbsttest`): je Herzschlag (10 s) eine Lesung; `tot(s, taten)` sagt, ob die Welt nicht antwortet
@@ -12058,17 +12018,15 @@ function weltHeilenSelbsttest() {
     const f = [];
     const D = 1.8e12;
     const tot = "das Bild ist schwarz bei 1880229 Zeichen-Rufen (Luma 0 auf 100 % der Mitte, 2 Bilder in Folge)";
-    const wand = "KERN-PFLICHT stadt:schirmVon — stamm/dirigent-ankunft.js ruft den Kern stadt-core.js, der ihn nicht trägt (2 Akte in Folge)";
     const nacht = [{ datei: "welt-licht.js", autor: "licht6", nr: 3211 }, { datei: "stamm/dirigent-kern.js", autor: "leistung4", nr: 3240 }, { datei: "stamm/dirigent-takt.js", autor: "leistung4", nr: 3240 }]; // prettier-ignore
-    const halb = [{ datei: "welt-licht.js", autor: "licht6", nr: 3290 }, { datei: "stamm/dirigent-ankunft.js", autor: "ankunft1", nr: 3301 }];
-    const lauf = (schwarz, fremd0, { mutante = null, f0 = null, ab = 0, bis = 200, haelt = false, art = "schwarz", taeter = null } = {}) => {
+    const lauf = (schwarz, fremd0, { mutante = null, f0 = null, ab = 0, bis = 200, haelt = false } = {}) => {
         let fr = fremd0.slice();
         let g = f0;
         let seit = null;
         const z = [];
         for (let s = ab; s <= bis; s += 10) {
             seit = schwarz(s, z) ? (seit == null ? s : seit) : null;
-            const r = weltHeilen(seit == null ? null : { tot: art === "stimme" ? wand : tot, seit: D + seit * 1000, um: D + s * 1000, art, taeter }, fr, g, D + s * 1000, mutante); // prettier-ignore
+            const r = weltHeilen(seit == null ? null : { tot, seit: D + seit * 1000, um: D + s * 1000, art: "schwarz" }, fr, g, D + s * 1000, mutante);
             g = r.f;
             if (!r.tat) continue;
             z.push({ tat: r.tat, s, r });
@@ -12078,7 +12036,7 @@ function weltHeilenSelbsttest() {
     };
     // (1) SCHWARZ + FREMD: der Rücktausch des jüngsten Akts (beide Dateien von leistung4) über die Stimme heilt — kein Neu-Lauf
     const a = lauf((s, z) => !z.length, nacht);
-    if (a.kurz !== "zurueck@20" || a.z[0].r.seite || a.z[0].r.akte.length !== 1 || a.z[0].r.akte[0].nr !== 3240 || a.z[0].r.akte[0].dateien.length !== 2) f.push(`(1) schwarz + fremd: ${a.kurz} ${JSON.stringify(a.z[0] && a.z[0].r.akte)} (Soll zurueck@20 über die Stimme, Akt 3240 mit 2 Dateien)`); // prettier-ignore
+    if (a.kurz !== "zurueck@20" || a.z[0].r.akte.length !== 1 || a.z[0].r.akte[0].nr !== 3240 || a.z[0].r.akte[0].dateien.length !== 2) f.push(`(1) schwarz + fremd: ${a.kurz} ${JSON.stringify(a.z[0] && a.z[0].r.akte)} (Soll zurueck@20 über die Stimme, Akt 3240 mit 2 Dateien)`); // prettier-ignore
     // (2) DIE NACHT 00:50: schwarz, der Rücktausch heilt nichts (der Zustand überlebt ihn) → alle übrigen → weiter schwarz → EIN Neu-Lauf
     const b = lauf((s, z) => !z.some((x) => x.tat === "heilen"), nacht);
     if (b.kurz !== "zurueck@20,zurueck@30,heilen@40") f.push(`(2) die Nacht 9.12.: ${b.kurz} (Soll zurueck@20,zurueck@30,heilen@40 — 25 min → 40 s bis zum Neu-Lauf)`); // prettier-ignore
@@ -12089,40 +12047,14 @@ function weltHeilenSelbsttest() {
     if (c.kurz !== "wort@320" || !/SCHWARZ KREIST/.test(c.z[0].r.text)) f.push(`(3) zweiter Fall binnen 10 min: ${c.kurz} (Soll wort@320, EINMAL)`);
     const c2 = lauf((s, z) => s >= 700 && !z.length, [], { f0: b.g, ab: 50, bis: 800 });
     if (c2.kurz !== "heilen@720") f.push(`(3) ein Fall nach 11 min: ${c2.kurz} (Soll heilen@720)`);
-    // (4) DIE STIMME BRICHT 02:24: ankunft1s halber Zug, jeder Akt an der Pflicht-Wand — der jüngste Akt (3301) fällt über die SEITE, die
-    // Stimme kehrt zurück, kein Neu-Lauf; greift der Rücktausch nicht, fällt der Rest, dann EIN Neu-Lauf (die Heilung lässt jeden Blob fallen)
-    const e = lauf((s, z) => !z.length, halb, { art: "stimme" });
-    if (e.kurz !== "zurueck@20" || !e.z[0].r.seite || e.z[0].r.akte[0].nr !== 3301 || !/^STIMME HEILT 1: die Stimme der Tür bricht .*KERN-PFLICHT stadt:schirmVon.*über die Seite, ohne Stimme/.test(e.z[0].r.text)) f.push(`(4) die Stimme 02:24: ${e.kurz} ${e.z[0] && e.z[0].r.text} (Soll zurueck@20 über die Seite, Akt 3301)`); // prettier-ignore
-    const d = lauf((s, z) => !z.some((x) => x.tat === "heilen"), halb, { haelt: true, bis: 120, art: "stimme" });
-    if (d.kurz !== "zurueck@20,zurueck@30,heilen@40" || !/noch fremd: welt-licht\.js von licht6, stamm\/dirigent-ankunft\.js von ankunft1/.test(d.z[2].r.text)) f.push(`(4) der Rücktausch greift nicht: ${d.kurz} (Soll zurueck@20,zurueck@30,heilen@40 mit den noch fremden Blobs beim Namen)`); // prettier-ignore
     // das Rauschen schweigt: eine schwarze Lesung, eine lebende Welt, eine alte Lesung
     if (lauf((s) => s === 10, nacht).kurz) f.push(`eine schwarze Lesung: ${lauf((s) => s === 10, nacht).kurz} (Soll still)`);
     if (lauf(() => false, nacht).kurz) f.push("die lebende Welt sprach");
     if (weltHeilen({ tot, seit: D, um: D }, [], null, D + 60e3).tat) f.push("eine Lesung von vor 60 s entschied");
-    // die Mutanten werden rot: eine Lesung genügt · Neu-Lauf über fremdem Stand · die Heilung kreist · die Stimme ist kein Zeuge
+    // die Mutanten werden rot: eine Lesung genügt · Neu-Lauf über fremdem Stand · die Heilung kreist
     if (lauf((s) => s === 10, nacht, { mutante: "eine Lesung" }).kurz === "") f.push("Mutante „eine Lesung“ blieb still — das Rauschen prüft nichts");
     if (lauf((s, z) => !z.some((x) => x.tat === "heilen"), nacht, { mutante: "ohne Rücktausch" }).kurz === b.kurz) f.push("Mutante „ohne Rücktausch“ fuhr wie das Gesetz");
     if (lauf((s) => s >= 300, [], { f0: b.g, ab: 50, bis: 500, mutante: "ohne Kreis" }).kurz === c.kurz) f.push("Mutante „ohne Kreis“ fuhr wie das Gesetz");
-    if (lauf((s, z) => !z.length, halb, { art: "stimme", mutante: "nur schwarz" }).kurz === e.kurz) f.push("Mutante „nur schwarz“ fuhr wie das Gesetz — der Fall 02:24 misst nichts");
-    // (5) DER ZEUGE NENNT DEN TÄTER AM GESETZ (platz5, A5): derselbe halbe Zug von ankunft1 (3301), NACH ihm tauscht licht6 (3320) — die
-    // Wand nennt stadt:schirmVon, der Text von stamm/dirigent-ankunft.js ruft es: die Tür nimmt 3301 zurück, nie den jüngsten; trug ein
-    // Akt den Kern stadt-core.js ohne das Gesetz, ist er es; nennt kein fremder Text das Gesetz, bleibt die Vermutung (null → der jüngste)
-    const nachher = [{ datei: "stamm/dirigent-ankunft.js", autor: "ankunft1", nr: 3301 }, { datei: "welt-licht.js", autor: "licht6", nr: 3320 }]; // prettier-ignore
-    const texte = { "stamm/dirigent-ankunft.js": "const s = AnazhRealm.Gesetz(\"stadt:schirmVon\") || AnazhRealm._kernPflichtBruch(\"stadt:schirmVon\");", "welt-licht.js": "function belichtung() {}", "stadt-core.js": "const STADT = {};" }; // prettier-ignore
-    const fehler = "KERN-PFLICHT verletzt: stadt:schirmVon ist unlesbar — das Gesetzbuch fehlt oder ist alt";
-    const zw = stimmeZeuge({ fehler }, nachher, (d) => texte[d]);
-    if (!zw || zw.gesetz !== "stadt:schirmVon" || !zw.taeter || zw.taeter.nr !== 3301) f.push(`(5) die Wand des Falls 02:24 nennt ${JSON.stringify(zw)} (Soll stadt:schirmVon, Täter Akt 3301 von ankunft1)`); // prettier-ignore
-    const kernAkt = [{ datei: "stadt-core.js", autor: "stadt9", nr: 3310 }, { datei: "welt-licht.js", autor: "licht6", nr: 3320 }];
-    const zk = stimmeZeuge({ fehler }, kernAkt, (d) => texte[d]);
-    if (!zk || !zk.taeter || zk.taeter.nr !== 3310) f.push(`(5) ein Kern ohne das Gesetz: ${JSON.stringify(zk)} (Soll Täter Akt 3310 mit stadt-core.js)`);
-    const zo = stimmeZeuge({ fehler: "KERN-PFLICHT verletzt: platz5:probe ist unlesbar" }, nachher, (d) => texte[d]);
-    if (!zo || zo.taeter !== null) f.push(`(5) ein Gesetz, das kein fremder Text ruft, nannte einen Täter: ${JSON.stringify(zo)}`);
-    if (stimmeZeuge({ fehler: "TypeError: x is undefined" }, nachher, (d) => texte[d]) !== null || stimmeZeuge({ ms: 4 }, nachher) !== null) f.push("(5) eine Antwort ohne Pflicht-Wand nannte einen Fall");
-    const h = lauf((s, z) => !z.length, nachher, { art: "stimme", taeter: zw && zw.taeter ? zw.taeter.nr : null });
-    if (h.kurz !== "zurueck@20" || h.z[0].r.akte[0].nr !== 3301 || h.z[0].r.akte[0].autor !== "ankunft1") f.push(`(5) der genannte Täter: ${h.kurz} ${JSON.stringify(h.z[0] && h.z[0].r.akte)} (Soll zurueck@20, Akt 3301 von ankunft1 — nicht licht6)`); // prettier-ignore
-    // die Mutanten: „jüngster“ (der alte Weg) nimmt licht6, „ohne Gesetz“ nennt keinen Täter
-    if (lauf((s, z) => !z.length, nachher, { art: "stimme", taeter: 3301, mutante: "jüngster" }).z[0]?.r.akte[0].nr === 3301) f.push("Mutante „jüngster“ nahm den genannten Täter — der Fall misst nichts");
-    if ((stimmeZeuge({ fehler }, nachher, (d) => texte[d], "ohne Gesetz") || {}).taeter) f.push("Mutante „ohne Gesetz“ nannte den Täter — der Fall misst nichts");
     return f.map((x) => `WELT HEILT: ${x}`);
 }
 // DIE ZEILE DER FOLGE ZU DEN WERKZEUGEN (rein, fluss 33): `/akt` → `werkzeuge` (das letzte Einrichten der Tür) → EINE Zeile je neuem
@@ -17383,18 +17315,12 @@ function kaltFrachtLaden(fracht, { heilung = false, linie }) {
 // lebt in der Fassung des letzten Updates, ein volles Laden nimmt den Stand des Servers, nie einen älteren Patch darüber.
 // (rein) `G` die Geschichte, `linie(d)` der Blob der Linie jetzt, `heilung`, `imAkt` die Nummer des Akts, in dem die Seite sich selbst
 // lud → { spielen, faellt: [{ g, warum }] } — was die Linie schon trägt, steht in keinem von beiden. `mutante` „ohne Linie“: die alte Regel
-// DER ZUG, DER DIE STIMME BRACH, SPIELT NIE NACH (tuer9; Radeon 9.12. 02:2x: der Koordinator lud 4496 von Hand neu, die Geschichte spielte
-// ankunft1s halben Zug — stamm/dirigent-ankunft.js ohne stadt-core.js, die Linie unbewegt — wieder ein, und die Stimme brach erneut an
-// „KERN-PFLICHT stadt:schirmVon“): `bruch(g)` → der Grund, wenn dieser Blob in der Welt lebte, als ihre Stimme an einer Pflicht-Wand
-// brach (`stimmeBruch` der Tür), sonst null — er fällt beim Namen, vor jeder anderen Regel. Mutante „ohne Bruch“: er spielt nach
-function geschichteWahl(G, { linie, heilung = false, imAkt = null, bruch = null, mutante = null }) {
+function geschichteWahl(G, { linie, heilung = false, imAkt = null, mutante = null }) {
     const spielen = [];
     const faellt = [];
     for (const g of G) {
         const l = linie(g.datei) || "";
-        const b = mutante !== "ohne Bruch" && bruch ? bruch(g) : null;
-        if (b) faellt.push({ g, warum: b });
-        else if (imAkt != null && g.nr === imAkt) faellt.push({ g, warum: `der Akt ${imAkt}, in dem die Seite sich selbst lud` });
+        if (imAkt != null && g.nr === imAkt) faellt.push({ g, warum: `der Akt ${imAkt}, in dem die Seite sich selbst lud` });
         else if (l === g.blob) continue; // die Linie trägt ihn: die Welt trägt ihn schon
         else if (heilung) faellt.push({ g, warum: "die Heilung (ein fremder Blob kann der Täter sein)" });
         else if (mutante !== "ohne Linie" && l !== (g.amKopf || "")) faellt.push({ g, warum: `die Linie bewegte ${g.datei} seit dem Tausch (${String(g.amKopf || "keine Datei").slice(0, 8)} → ${String(l || "keine Datei").slice(0, 8)})` }); // prettier-ignore
@@ -21503,7 +21429,7 @@ function andonWorte(schritte, jetzt, geraete = [], beendet = []) {
 const BILD_NERV = Object.freeze({ folge: 2 });
 const nervMacher = (n) => typeof n === "string" && /^[a-z][\w-]*\d$/i.test(n);
 // (rein) `/akt` der Tür → die Lesung { tot, beleg, fall, grund, akt, tausch } | { ruht } | null (die Tür schwieg — keine Lesung)
-function bildLesung(t, jetzt, mutante = null) {
+function bildLesung(t, jetzt) {
     if (!t || typeof t !== "object") return null;
     if (t.heilt) return { ruht: "die Welt heilt" };
     const b = t.bild || null;
@@ -21515,15 +21441,9 @@ function bildLesung(t, jetzt, mutante = null) {
     // (wache1) jeder Autor eines fremden Blobs, der an der Welt lebt (nicht gelandet): auch er ist Täter-Kandidat des toten Bilds (Radeon 9.12. 00:53:
     // die Tür nannte den letzten Tausch, leistung4 — licht6 tauschte davor drei Dateien, die seit 20 min fremd lebten)
     const fremd = [...new Set(liste.filter((x) => x.gebucht === false).map((x) => x.autor))].filter(nervMacher);
-    // DIE STIMME IST TOT (bruch1; Radeon 9.12. 02:24–03:01: nach dem halben Zug von ankunft1 brach jeder Akt an „KERN-PFLICHT stadt:schirmVon“,
-    // das Bild zeichnete weiter, kein Nerv sprach — die Stimme stand nur in der Tür, `/akt` trug sie nicht): zwei Akte eines Machers in Folge
-    // an einer Pflicht-Wand (`stimmeBuchen` der Tür) SIND die zwei Lesungen (`folge`); der Beleg ist der jüngste gebrochene Akt, der Täter der
-    // jüngste fremde Akt, den die Tür beim Bruch fand
-    const st = mutante !== "stimme-blind" && t.stimme && t.stimme.n >= 2 && t.stimme.seit ? t.stimme : null;
-    if (!herz && !sw && !st) return { tot: null, beleg: jetzt };
+    if (!herz && !sw) return { tot: null, beleg: jetzt };
     if (sw) return { tot: sw.tot, art: "schwarz", beleg: sw.um, fall: sw.seit || sw.um, akt: sw.akt || null, tausch: sw.tausch || letzt, luma: sw.luma, schwarz: sw.schwarz, fremd }; // prettier-ignore
-    if (herz) return { tot: String(herz), art: "bild", beleg: jetzt, fall: Math.round((jetzt - 1000 * ((b && b.seitS) || 0)) / 60000) * 60000, akt: null, tausch: letzt, fremd }; // prettier-ignore
-    return { tot: `${st.text} (${st.n} Akte in Folge an der Pflicht-Wand)`, art: "stimme", beleg: st.um || st.seit, fall: st.seit, folge: st.n, akt: st.akt || null, tausch: st.taeter || letzt, fremd }; // prettier-ignore
+    return { tot: String(herz), art: "bild", beleg: jetzt, fall: Math.round((jetzt - 1000 * ((b && b.seitS) || 0)) / 60000) * 60000, akt: null, tausch: letzt, fremd }; // prettier-ignore
 }
 // (rein) der Nerv: `v` der Zustand der letzten Lesungen, `l` die neue Lesung, `o` = { tuer, geraet } → { zustand, worte: [{ an, text, stoss }] }
 function bildLebt(v, l, o, B = BILD_NERV) {
@@ -21531,8 +21451,7 @@ function bildLebt(v, l, o, B = BILD_NERV) {
     if (!l || l.ruht) return { zustand: z0, worte: [] };
     const koord = `koordinator@${o.geraet}`;
     if (!l.tot) {
-        const wer = z0.art === "stimme" ? "die Stimme antwortet" : "das Bild lebt";
-        const geheilt = z0.gemeldet.length ? [{ an: z0.gemeldet, fall: WL().fallSchluessel({ klasse: "geheilt", tuer: o.tuer, seit: z0.seit }), text: `GEHEILT WELT :${o.tuer} — ${wer} wieder nach ${Math.round((l.beleg - z0.seit) / 1000)} s (Fall ${o.tuer}·${z0.fall}); die Wache meldete ${z0.gemeldet.join(", ")}`, stoss: false }] : []; // prettier-ignore
+        const geheilt = z0.gemeldet.length ? [{ an: z0.gemeldet, fall: WL().fallSchluessel({ klasse: "geheilt", tuer: o.tuer, seit: z0.seit }), text: `GEHEILT WELT :${o.tuer} — das Bild lebt wieder nach ${Math.round((l.beleg - z0.seit) / 1000)} s (Fall ${o.tuer}·${z0.fall}); die Wache meldete ${z0.gemeldet.join(", ")}`, stoss: false }] : []; // prettier-ignore
         return { zustand: { folge: 0, beleg: null, fall: null, gemeldet: [], seit: null }, worte: geheilt };
     }
     if (l.beleg === z0.beleg) return { zustand: z0, worte: [] }; // derselbe Beleg ist keine zweite Lesung
@@ -21542,14 +21461,12 @@ function bildLebt(v, l, o, B = BILD_NERV) {
     const an = [...taeter, koord].filter((x) => !z0.gemeldet.includes(x));
     if (!an.length) return { zustand: z, worte: [] };
     z.gemeldet = [...z0.gemeldet, ...an];
-    const stimme = l.art === "stimme";
     const sah = l.akt ? ` · zuerst gesehen am Ende von Akt ${l.akt.nr} (${l.akt.autor} · ${String(l.akt.was).slice(0, 60)})` : "";
-    // ohne Stimme bricht auch `tausch --zurueck` an derselben Wand: die Tür nimmt den Akt selbst über die Seite zurück (tuer9, `weltHeilen`)
-    const zurueck = !l.tausch ? " · kein Tausch seit dem Laden der Seite" : stimme ? ` · der Täter: Akt ${l.tausch.nr} (${l.tausch.autor}) ${l.tausch.dateien.join(", ")} — die Tür nimmt ihn binnen 20 s selbst über die Seite zurück (\`tausch --zurueck\` bricht an derselben Wand); lande den ganzen Zug oder heile die Pflicht` : ` · der letzte Tausch: Akt ${l.tausch.nr} (${l.tausch.autor}) ${l.tausch.dateien.join(", ")} — zurück: \`tausch ${l.tausch.dateien.join(" ")} --zurueck\` (${l.tausch.autor})`; // prettier-ignore
+    const zurueck = !l.tausch ? " · kein Tausch seit dem Laden der Seite" : ` · der letzte Tausch: Akt ${l.tausch.nr} (${l.tausch.autor}) ${l.tausch.dateien.join(", ")} — zurück: \`tausch ${l.tausch.dateien.join(" ")} --zurueck\` (${l.tausch.autor})`; // prettier-ignore
     const fremdZ = (l.fremd || []).filter((x) => !l.tausch || x !== l.tausch.autor).length ? ` · fremd lebend von ${l.fremd.filter((x) => !l.tausch || x !== l.tausch.autor).join(", ")}` : ""; // prettier-ignore
-    const text = `ROT WELT :${o.tuer} — ${stimme ? "DIE STIMME IST TOT" : "DAS BILD IST TOT"} seit ${Math.round((l.beleg - z.seit) / 1000)} s, ${stimme ? `${z.folge} Akte` : `${z.folge} Lesungen der Wache`} in Folge: ${String(l.tot).slice(0, 200)}${sah}${zurueck}${fremdZ} (Fall ${o.tuer}·${z.fall}, einmal je Täter)`; // prettier-ignore
+    const text = `ROT WELT :${o.tuer} — DAS BILD IST TOT seit ${Math.round((l.beleg - z.seit) / 1000)} s, ${z.folge} Lesungen der Wache in Folge: ${String(l.tot).slice(0, 200)}${sah}${zurueck}${fremdZ} (Fall ${o.tuer}·${z.fall}, einmal je Täter)`; // prettier-ignore
     // DER FALL (bruch1, scripts/lib/wort.cjs `fallSchluessel`): Klasse · Tür · Beginn — jede Ablösung des Wächters, die ihn noch einmal sieht, findet ihn im Protokoll
-    return { zustand: z, worte: [{ an, text, stoss: true, fall: WL().fallSchluessel({ klasse: stimme ? "stimme" : "bild", tuer: o.tuer, seit: z.seit }) }] }; // prettier-ignore
+    return { zustand: z, worte: [{ an, text, stoss: true, fall: WL().fallSchluessel({ klasse: "bild", tuer: o.tuer, seit: z.seit }) }] }; // prettier-ignore
 }
 // der Selbsttest am Fall der Radeon 8.12. 23:26:40 (Akt 3214 sah es, Akt 3211 licht6 tauschte): eine Lesung schweigt, die zweite mit neuem
 // Beleg feuert genau EIN Wort an licht6 und den Koordinator, dieselbe Lesung noch einmal nichts, die nächste nichts (einmal je Täter),
@@ -21635,7 +21552,7 @@ function verwaistHeilen(v, t, o, mutante = null) {
     const k8 = (b) => String(b || "").slice(0, 8);
     const traegt = mutante === "nach Dateiname" ? (t && Array.isArray(t.tausch) ? t.tausch : []).filter((x) => x && x.gebucht === false) : t && Array.isArray(t.fremd) ? t.fremd : []; // prettier-ignore
     const je = new Map();
-    for (const x of traegt.filter((x) => x && nervMacher(x.autor) && 1000 * x.seitS >= NERV_WACHE.verwaistMs && !hier.has(x.autor) && !gemeldet.has(`${x.autor}|${k8(x.blob)}`))) je.set(x.autor, [...(je.get(x.autor) || []), x]); // prettier-ignore
+    for (const x of traegt.filter((x) => x && nervMacher(x.autor) && (1000 * x.seitS >= NERV_WACHE.verwaistMs || (o.rente && o.rente.has(x.autor))) && !hier.has(x.autor) && !gemeldet.has(`${x.autor}|${k8(x.blob)}`))) je.set(x.autor, [...(je.get(x.autor) || []), x]); // prettier-ignore
     const worte = [];
     const zurueck = [];
     for (const [autor, l] of je) {
@@ -21669,15 +21586,25 @@ function verwaistHeilen(v, t, o, mutante = null) {
 // Gerät“ und nahm tetrapoda-core.js — sie las nur Akt, Schritt und Arbeiter): `hier` ein Akt (`/akt` → je) oder ein Schritt (nicht A) an
 // DIESER Tür binnen NERV_WACHE.verwaistMs; `lebend` dazu die Arbeiter dieses und der gehörten Geräte und jedes Lebenszeichen des Stroms
 // (Wort, Quittung, Brief — scripts/lib/brief.cjs `lebenszeichen`, binnen BELEGT.lebenMs, dieselbe Funktion wie Zeile und Ort des Briefs).
-// Mutante „ohne Wort“: der Strom zählt nicht
-function wacheLebend({ t = null, jetzt = Date.now(), arbeiter = [], F = null, briefe = {} } = {}, mutante = null) {
+// Mutante „ohne Wort“: der Strom zählt nicht.
+// DER MACHER IN RENTE (platz5, A5a; Koordinator 9.12.: „der Rufer, der fortgeht, und der Macher, der endet, sind ein Fall: ein Zug ohne
+// Besitzer“): `beendet` die Enden der Agenten ohne Abschluss ([{ name, grund: „der Agent endete|schweigt …“, um }], `werkGeraetStand` dieses
+// und der gehörten Geräte) — wer endete, lebt nur durch ein Zeichen NACH seinem Ende (der frische Platz desselben Namens: Brief, Akt,
+// Schritt); sonst steht er in `rente`, und seine Blobs warten nicht die Frist der Waise ab. Mutante „Rente lebt“: das Ende zählt nicht
+function wacheLebend({ t = null, jetzt = Date.now(), arbeiter = [], F = null, briefe = {}, beendet = [] } = {}, mutante = null) {
     const B = require("./lib/brief.cjs");
+    const ende = new Map();
+    for (const b of beendet || []) if (b && typeof b.name === "string" && /^der Agent (endete|schweigt)/.test(String(b.grund || "")) && Number.isFinite(b.um) && !(ende.get(b.name) >= b.um)) ende.set(b.name, b.um); // prettier-ignore
+    const nachEnde = (n, um) => mutante === "Rente lebt" || !ende.has(n) || um > ende.get(n);
     const lebendHier = new Set();
-    for (const [n, a] of Object.entries((t && t.je) || {})) if (a && jetzt - a.seit < NERV_WACHE.verwaistMs) lebendHier.add(n);
-    for (const [n, s] of Object.entries((t && t.schritte) || {})) if (s && s.buchstabe && s.buchstabe !== "A" && (jetzt - (s.kontakt || 0) < NERV_WACHE.verwaistMs || 1000 * (s.seitSchritt || Infinity) < NERV_WACHE.verwaistMs)) lebendHier.add(n); // prettier-ignore
+    for (const [n, a] of Object.entries((t && t.je) || {})) if (a && jetzt - a.seit < NERV_WACHE.verwaistMs && nachEnde(n, a.seit)) lebendHier.add(n);
+    for (const [n, s] of Object.entries((t && t.schritte) || {})) {
+        const um = Math.max(s ? s.kontakt || 0 : 0, s && Number.isFinite(s.seitSchritt) ? jetzt - 1000 * s.seitSchritt : 0);
+        if (s && s.buchstabe && s.buchstabe !== "A" && jetzt - um < NERV_WACHE.verwaistMs && nachEnde(n, um)) lebendHier.add(n);
+    }
     const lebend = new Set([...lebendHier, ...arbeiter]);
-    if (mutante !== "ohne Wort") for (const [n, um] of B.lebenszeichen({ F, briefe }, jetzt)) if (B.lebtVon(new Map([[n, um]]), n, jetzt)) lebend.add(n); // prettier-ignore
-    return { lebend, lebendHier };
+    if (mutante !== "ohne Wort") for (const [n, um] of B.lebenszeichen({ F, briefe }, jetzt)) if (B.lebtVon(new Map([[n, um]]), n, jetzt) && nachEnde(n, um)) lebend.add(n); // prettier-ignore
+    return { lebend, lebendHier, rente: new Set([...ende.keys()].filter((n) => !lebend.has(n))) };
 }
 // DIE GERISSENE SCHEIBE (`scheibeRiss`, Koordinator 9.12.: „liest /akt.leistung.scheiben.reisst … in der Wache EIN Leser, kein zweiter Nerv“):
 // ein Buch, das seine Scheibe des Bilds reißt (stamm/dirigent-regler.js BILD_SCHEIBE), und das in der Lesung davor noch hielt, wird nach
@@ -21740,10 +21667,21 @@ function verwaistHeilenSelbsttest(mutante = null) {
     const nach = [...tausch, ...["stamm/bild-himmel.js", "welt-licht.js", "planet-core.js"].map((d, i) => ({ nr: 3810 + i, autor: "verwaist", datei: d, blob: "11", seitS: 60, gebucht: true }))]; // prettier-ignore
     const h2 = verwaistHeilen(null, { tausch: nach, fremd: traegt(nach).filter((x) => !x.gebucht) }, { ...o2, lebend: new Set([...o2.lebend, "umbau3"]) }, mutante); // prettier-ignore
     if (h2.zurueck.length) f.push(`nach der Ablösung noch einmal zurück: ${zk(h2)} (Soll nichts — die Tür trägt den Blob nicht mehr)`);
+    // (3) DER MACHER IN RENTE (platz5): platz3 endete vor 2 min ohne Abschluss (sein letztes Wort vor 4 min, sein Schritt R vor 3 min), sein
+    // Blob lebt seit 3 min an der OMEN — die Tür nimmt ihn sofort, ohne die Frist der Waise; platz4 lebt (Wort vor 1 min) und behält
+    // seinen Blob; der frische Platz desselben Namens (platz7 endete, sein neuer Brief kam danach) lebt
+    const R0 = J + 3 * 3600e3;
+    const FR = { worte: new Map([["r1", { von: "platz3", um: R0 - 240e3 }], ["r2", { von: "platz4", um: R0 - 60e3 }], ["r3", { von: "platz7", um: R0 - 600e3 }]]), gelesen: new Map() }; // prettier-ignore
+    const beendet = [{ name: "platz3", grund: "der Agent endete vor 0 min", um: R0 - 120e3 }, { name: "platz7", grund: "der Agent schweigt seit 12 min", um: R0 - 500e3 }]; // prettier-ignore
+    const LR = wacheLebend({ t: { je: {}, schritte: { platz3: { buchstabe: "R", seitSchritt: 180 } } }, jetzt: R0, arbeiter: [], F: FR, briefe: { platz7: { um: R0 - 300e3 } }, beendet }, mutante); // prettier-ignore
+    const o3 = { tuer: 4851, geraet: "LAPTOP-4BN3RL0L", ...LR, kalt: () => null };
+    const rf = [G(5101, "platz3", "stamm/schnee.js", "3a3a3a3a3a", 180), G(5102, "platz4", "stamm/koerper-backen.js", "4b4b4b4b4b", 900), G(5103, "platz7", "stamm/tier-gang.js", "7c7c7c7c7c", 700)]; // prettier-ignore
+    const h3 = verwaistHeilen(null, { tausch: rf, fremd: rf }, o3, mutante);
+    if (zk(h3) !== "platz3:stamm/schnee.js") f.push(`die Rente: ${zk(h3) || "nichts zurück"} (Soll platz3:stamm/schnee.js — platz4 lebt, der frische platz7 lebt)`);
     return f.map((x) => `VERWAIST: ${x}`);
 }
 // die Mutanten der Waise werden rot: der lebende Autor verliert seinen Blob · die Geschichte statt des getragenen Blobs · der Strom zählt nicht
-const verwaistMutanten = () => ["ohne Leben", "nach Dateiname", "ohne Wort"].filter((m) => !verwaistHeilenSelbsttest(m).length).map((m) => `VERWAIST: Mutante „${m}“ fuhr wie das Gesetz`); // prettier-ignore
+const verwaistMutanten = () => ["ohne Leben", "nach Dateiname", "ohne Wort", "Rente lebt"].filter((m) => !verwaistHeilenSelbsttest(m).length).map((m) => `VERWAIST: Mutante „${m}“ fuhr wie das Gesetz`); // prettier-ignore
 // der Selbsttest der drei: je eine Provokation feuert genau ein Wort, dieselbe Lesung noch einmal nichts, das Normale schweigt
 function wacheNervSelbsttest() {
     const f = [];
@@ -21762,32 +21700,18 @@ function wacheNervSelbsttest() {
     let z = null;
     const sw = [L([["bild-kosten", 12, 9, 40]]), L([["bild-kosten", 12, 9, 40], ["siedlung-verkehr", 3.4, 1.5, 30]]), L([["bild-kosten", 12, 9, 40], ["siedlung-verkehr", 3.4, 1.5, 30]]), L([["bild-kosten", 12, 9, 40], ["siedlung-verkehr", 3.4, 1.5, 30]])].map((t) => { const r = scheibeRiss(z, t, o); z = r.zustand; return r.worte; }); // prettier-ignore
     if (sw.map((w) => w.length).join(" ") !== "0 0 1 0" || sw[2][0].an.join(",") !== "leistung4") f.push(`die Scheibe: ${JSON.stringify(sw)}`);
-    f.push(...bruchFallSelbsttest(), ...["stimme-blind", "ohne Feld"].filter((m) => !bruchFallSelbsttest(m).length).map((m) => `BRUCH: Mutante „${m}“ blieb grün`));
+    f.push(...bruchFallSelbsttest(), ...["ohne Feld"].filter((m) => !bruchFallSelbsttest(m).length).map((m) => `BRUCH: Mutante „${m}“ blieb grün`));
     return f;
 }
-// DER BRUCH IST EIN EREIGNIS (bruch1): die zwei Fälle der Nacht 9.12. als Reihe — (1) die tote Stimme 02:24 (ankunft1, Akt 3301, halber Zug)
-// spricht in der ERSTEN Lesung genau ein Wort an Täter und Koordinator, dieselbe Lesung und der nächste gebrochene Akt nichts, die
-// antwortende Stimme GEHEILT; (2) „VERWAIST WELT :4496 — 15 fremde Blobs“ über fünf Ablösungen des Wächters: EIN Wort, das Protokoll ist das
-// Gedächtnis, nach FALL.wiederMs (4 h, Alertmanager repeat_interval) wieder eins; der Fall überlebt das Sieb auch an einem Text > 900
-// Zeichen. Mutanten: „stimme-blind“ (die Lesung ohne Stimme) und „ohne Feld“ (das Wort ohne Fall) werden rot
+// DER BRUCH IST EIN EREIGNIS (bruch1): „VERWAIST WELT :4496 — 15 fremde Blobs“ über fünf Ablösungen des Wächters: EIN Wort, das Protokoll
+// ist das Gedächtnis, nach FALL.wiederMs (4 h, Alertmanager repeat_interval) wieder eins; der Fall überlebt das Sieb auch an einem Text
+// > 900 Zeichen. Mutante „ohne Feld“ (das Wort ohne Fall) wird rot. (platz5, A5a) der Fall der toten Stimme 02:24 fiel mit ihr: die Stimme
+// aus Akt-Antworten heilte nie live, ihr Fall stand in keinem Log der Tür (`stimmeBuchen`, beim Namen gestrichen)
 function bruchFallSelbsttest(mutante = null) {
     const f = [];
     const W = WL();
     const o = { tuer: 4496, geraet: "MiguellD" };
     const D = Date.UTC(2026, 11, 9, 1, 24);
-    const halb = [{ nr: 3301, autor: "ankunft1", datei: "stamm/dirigent-ankunft.js", gebucht: false }];
-    const st = (n, s) => ({ bild: { tot: null, seitS: 0 }, tausch: halb, stimme: n ? { seit: D, n, um: D + s * 1000, text: "KERN-PFLICHT stadt:schirmVon", akt: { nr: 3300 + n, autor: "tiere1", was: "tausch" }, taeter: { nr: 3301, autor: "ankunft1", dateien: ["stamm/dirigent-ankunft.js"] } } : null }); // prettier-ignore
-    let z = null;
-    const reihe = [st(2, 20), st(2, 20), st(3, 35), st(0, 50)].map((t, i) => {
-        const r = bildLebt(z, bildLesung(t, D + 25e3 + i * 15e3, mutante === "stimme-blind" ? "stimme-blind" : null), o);
-        z = r.zustand;
-        return r.worte;
-    });
-    const n = reihe.map((w) => w.length).join(" ");
-    if (n !== "1 0 0 1") f.push(`die tote Stimme 02:24: Worte je Lesung ${n}, Soll 1 0 0 1`);
-    const rot = (reihe[0] || [])[0];
-    if (rot && (!/^ROT WELT :4496 — DIE STIMME IST TOT/.test(rot.text) || !rot.an.includes("ankunft1") || !rot.an.includes("koordinator@MiguellD") || !rot.stoss || !/^stimme·4496·[0-9a-f]{10}$/.test(rot.fall || ""))) f.push(`das Wort der Stimme: ${JSON.stringify(rot).slice(0, 300)}`); // prettier-ignore
-    if (reihe[3][0] && !/^GEHEILT WELT :4496 — die Stimme antwortet/.test(reihe[3][0].text)) f.push(`das Ende der Stimme: ${reihe[3][0].text}`);
     // (2) die Nacht der Wiederholungen: 15 Akte von scheibe1, 8 Dateien trägt die Tür mit seinem Blob, der Autor lebt an einem Gerät, nicht an dieser Tür
     const blobs = ["09cc0399", "bc544b44", "6e65780f", "bc544b44", "c49a299b", "bc544b44", "aa11bb22", "bc544b44", "cc33dd44", "bc544b44", "09cc0399", "6e65780f", "c49a299b", "aa11bb22", "cc33dd44"]; // prettier-ignore
     const fremd = [...new Map(blobs.map((b, i) => [`stamm/werkstatt-${i % 8}.js`, { nr: 3100 + i, autor: "scheibe1", datei: `stamm/werkstatt-${i % 8}.js`, blob: `${b}00`, seitS: 5160 + i }])).values()]; // prettier-ignore
@@ -22517,7 +22441,7 @@ async function buchWache() {
                     const zeug = require("./lib/schritt.cjs").geraetAusStand(s);
                     const vorher = fremd.get(s.geraet.slice(0, 40));
                     const unter = zeug.haushalt && Number.isInteger(zeug.haushalt.deckel) && zeug.arbeiter.length < zeug.haushalt.deckel;
-                    fremd.set(s.geraet.slice(0, 40), { zeug, unterSeit: unter ? (vorher && vorher.unterSeit) || Date.now() : null, gehoert: Date.now(), haushalt: s.haushalt && typeof s.haushalt === "object" && Number.isFinite(s.haushalt.usd) ? s.haushalt : null, wunden: folgeWundenSieben(s.wunden), arbeiter: s.arbeiter.slice(0, 16).map((a) => { const bs = (Array.isArray(a.buecher) ? a.buecher : []).slice(0, 48).filter((b) => b && typeof b.buch === "string"); return { name: String(a.name || "?").slice(0, 40), baum: typeof a.baum === "string" ? a.baum.slice(0, 60) : null, buecher: bs.map((b) => b.buch.slice(0, 100)).filter(Boolean), seit: Object.fromEntries(bs.filter((b) => Number.isFinite(b.seit)).map((b) => [b.buch.slice(0, 100), b.seit])) }; }) }); // prettier-ignore
+                    fremd.set(s.geraet.slice(0, 40), { zeug, unterSeit: unter ? (vorher && vorher.unterSeit) || Date.now() : null, gehoert: Date.now(), haushalt: s.haushalt && typeof s.haushalt === "object" && Number.isFinite(s.haushalt.usd) ? s.haushalt : null, wunden: folgeWundenSieben(s.wunden), beendet: (Array.isArray(s.beendet) ? s.beendet : []).slice(0, 8).filter((b) => b && typeof b.name === "string" && Number.isFinite(b.um)).map((b) => ({ name: b.name.slice(0, 40), grund: String(b.grund || "").slice(0, 80), um: b.um })), arbeiter: s.arbeiter.slice(0, 16).map((a) => { const bs = (Array.isArray(a.buecher) ? a.buecher : []).slice(0, 48).filter((b) => b && typeof b.buch === "string"); return { name: String(a.name || "?").slice(0, 40), baum: typeof a.baum === "string" ? a.baum.slice(0, 60) : null, buecher: bs.map((b) => b.buch.slice(0, 100)).filter(Boolean), seit: Object.fromEntries(bs.filter((b) => Number.isFinite(b.seit)).map((b) => [b.buch.slice(0, 100), b.seit])) }; }) }); // prettier-ignore
                     schreibeWunden();
                 }
             }
@@ -22562,8 +22486,10 @@ async function buchWache() {
             // wer lebt (`wacheLebend`): Akt oder Schritt an dieser Tür (`hier`), dazu die Arbeiter dieses und der gehörten Geräte und jedes
             // Lebenszeichen des Stroms (Wort, Quittung, Brief)
             const arbeiter = [...(ort.arbeiterNamen || [])];
+            const beendet = [...(ort.beendet || [])];
             for (const F of fremd.values()) if (jetzt - F.gehoert < WUNDE_STILL_MS) for (const a of F.arbeiter || []) arbeiter.push(a.name);
-            const { lebend, lebendHier } = wacheLebend({ t, jetzt, arbeiter, F: WL().wortLesen(), briefe: werkJson(WERK_BRIEFE) || {} });
+            for (const F of fremd.values()) if (jetzt - F.gehoert < WUNDE_STILL_MS) beendet.push(...(F.beendet || [])); // (platz5) die Rente an BEIDEN Türen
+            const { lebend, lebendHier, rente } = wacheLebend({ t, jetzt, arbeiter, F: WL().wortLesen(), briefe: werkJson(WERK_BRIEFE) || {}, beendet }); // prettier-ignore
             // ob der Rücktausch eines verwaisten Blobs heiß geht (`verwaistHeilen`, nur für Kandidaten gefragt): `kaltVorab` über dem Text der Linie
             const kalt = (x) => {
                 const g = gitRuf("show", `HEAD:${x.datei}`);
@@ -22573,7 +22499,7 @@ async function buchWache() {
             // wer ein Buch hält (`scheibeRiss`): der Autor eines fremden Tauschs seiner Datei, der Baum, der sie offen hält
             const blatt = werkJson(WERK_WUNDEN) || {};
             const halter = (b) => [...new Set([...((t && t.tausch) || []).filter((x) => x.gebucht === false && path.basename(String(x.datei), ".js") === b).map((x) => x.autor), ...Object.values(blatt.baeume || {}).filter((B) => (B.offen || []).some((x) => path.basename(String(x.d), ".js") === b)).map((B) => B.name)])]; // prettier-ignore
-            const o = { tuer: ort.tuer, geraet, jetzt, lebend, lebendHier, kalt, halter };
+            const o = { tuer: ort.tuer, geraet, jetzt, lebend, lebendHier, rente, kalt, halter };
             const rb = bildLebt(nerven.bild, bildLesung(t, jetzt), o);
             const re = t ? erdbauLebt(nerven.erdbau, t, o) : { zustand: nerven.erdbau, worte: [] };
             const rv = t ? verwaistHeilen(nerven.verwaist, t, o) : { zustand: nerven.verwaist, worte: [], zurueck: [] };
