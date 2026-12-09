@@ -1,0 +1,36 @@
+{
+ "leiter": "same.preis.ankunft",
+ "sprosse": 2,
+ "sha": "61ad96166f888bf89677c0519a69b8e84662bf85",
+ "datum": "2026-12-09T16:06:00.957Z",
+ "soll": "t(Kontrolle) + Bild-Diff gegen 60 s Ruhe, ≥ 4 Boots je Gerät",
+ "geraete": [
+  {
+   "geraet": "radeon",
+   "richter": {
+    "wert": "boots_geraet 5 (≥ 4)",
+    "urteil": "GRÜN"
+   },
+   "preis": {
+    "fehlt": "die Mappe trägt keinen Preis — der Preis ist die Leiter same.preis"
+   }
+  }
+ ],
+ "nerv": {
+  "art": "GRÜN",
+  "quelle": "mappe: das K des Machers bei lande (scripts/lib/mappe.cjs buchtAus → tafel-akte.cjs mappeAkten)",
+  "autor": "ankunft2",
+  "tuer": 4496,
+  "mappe": "artifacts/meister-0912/ankunft2-mappe.html",
+  "bild": "artifacts/meister-0912/ankunft2-B1b-nachher.png",
+  "woerter": [
+   {
+    "wort": "boots_geraet",
+    "wert": 5,
+    "richtung": "≥",
+    "soll": 4,
+    "einheit": "zahl"
+   }
+  ]
+ }
+}
