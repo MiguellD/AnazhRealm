@@ -10778,6 +10778,42 @@ function stammRegelSelbsttest(teile) {
         const H = A.gestaltGleich(T, (k) => (k === "_gaitTick" ? "_gaitTick() { return 0; }" : T(k)), WO);
         if (!WO.includes("_ofenVorlage")) f.push(`gestaltWurzeln(_tierOfenMemo): ${WO.slice(0, 6).join(", ")} — der Schreiber _ofenVorlage fehlt`);
         else if (!H.gleich) f.push(`gestaltGleich am echten Buch: der Gang (_gaitTick) steht in der Hülle der Gießer der Ofen-Vorlagen (${H.glieder} Glieder, Weg ${H.weg.join(" → ")}, Wurzeln ${WO.join(", ")}) — jeder Tausch des Gangs gösse alle Leiber neu`); // prettier-ignore
+        // DER SCHLÜSSEL JE INSTANZ (umbau2 9.12.): er trägt jede Eingabe — die Werte UND die Fassung jedes Glieds, das ableitet; der Mutant ohne
+        // die Glieder ließe nach einem Tausch des Tempos das Tempo alt und fällt
+        if (["ableitungsSchluessel", "gliedFassung", "gliedFassungTausch", "giesserGlieder", "exportGlieder"].some((k) => typeof A[k] !== "function")) f.push("die Naht trägt ableitungsSchluessel/gliedFassung(Tausch)/giesserGlieder/exportGlieder nicht — ein Tausch ließe abgeleitete Werte still alt"); // prettier-ignore
+        else {
+            const inst = { keys: [["mensch|0|a", "mensch|1|a"]], groesse: 1.02, bau: { kopf: 0.1, bein: 0.5 } };
+            const vor = A.gliedFassungTausch("probe", ["leibGehen"]);
+            const gl = (v, n = ["leibGehen", "leibBauAuf"]) => n.map((k) => [k, v ? vor(k) : A.gliedFassung("probe", k)]);
+            const trifft = (S) => S(inst, gl(true)) !== S(inst, gl(false));
+            if (!trifft(A.ableitungsSchluessel)) f.push("ableitungsSchluessel: der Tausch des Tempos (leibGehen) trifft den Schlüssel nicht — das Tempo bliebe alt");
+            if (trifft((i) => A.ableitungsSchluessel(i, []))) f.push("ableitungsSchluessel: der Mutant ohne Glieder fällt nicht — der Selbsttest sieht die Fassung nicht");
+            if (A.ableitungsSchluessel(inst, gl(true, ["leibBauAuf"])) !== A.ableitungsSchluessel(inst, gl(false, ["leibBauAuf"]))) f.push("ableitungsSchluessel: ein Glied, das der Tausch nicht erreicht, ändert den Schlüssel");
+            if (A.ableitungsSchluessel({ bau: { bein: 0.5, kopf: 0.1 }, groesse: 1.02, keys: inst.keys }, gl(false).reverse()) !== A.ableitungsSchluessel(inst, gl(false))) f.push("ableitungsSchluessel: die Reihe der Felder oder Glieder ändert den Schlüssel"); // prettier-ignore
+            if (A.ableitungsSchluessel({ ...inst, groesse: 1.03 }, gl(false)) === A.ableitungsSchluessel(inst, gl(false))) f.push("ableitungsSchluessel: ein anderer Wert der Instanz trifft den Schlüssel nicht");
+            const vorE = A.gliedFassungTausch("probe", null);
+            if (vorE("leibBauAuf") === A.gliedFassung("probe", "leibBauAuf")) f.push("gliedFassungTausch: ein Urteil ohne Liste hebt die Epoche nicht — jeder Schlüssel bliebe");
+            // am echten Buch: der Bäcker des Ofens (foundry-core, ganze Hülle) und die Gießer der Seite lesen das Bein (leibBauAuf), nie das
+            // Tempo (leibGehen) — ein Tausch des Tempos lässt jeden Leib stehen, ein Tausch des Baus gießt
+            const kt = fs.readFileSync(path.join(root, "koerper-core.js"), "utf8");
+            const fc = fs.readFileSync(path.join(root, "foundry-core.js"), "utf8");
+            const ex = A.exportGlieder(A._buchGlieder(kt).rumpf, null);
+            const FG = A._buchGlieder(fc).g;
+            const baecker = ((/var BAKERS_BY_KIND = \{([^}]*)\}/.exec(fc) || [])[1] || "").split(",").map((s) => s.split(":")[1]).filter(Boolean).map((s) => s.trim()); // prettier-ignore
+            const gg = new Set();
+            for (const b of baecker) for (const g of A.giesserGlieder((k) => (FG.has(k) ? FG.get(k) : null), [b], ex, true).glieder) gg.add(g); // prettier-ignore
+            const zeile = (A.KERN_TAUSCH.koerper.produkte || []).flatMap((p) => p.giesser || []);
+            const HS = A.giesserGlieder(T, [...WO, ...zeile], ex);
+            for (const g of HS.glieder) gg.add(g);
+            if (baecker.length !== 2) f.push(`giesserGlieder: die Bäcker des Ofens (BAKERS_BY_KIND) ${baecker.join(", ")} — Soll bakeTierInstance, bakeMenschInstance`);
+            if (!gg.has("leibBauAuf")) f.push(`giesserGlieder am echten Buch: leibBauAuf ${gg.has("leibBauAuf")} — der Bau des Leibs fehlt den Gießern (${gg.size} Glieder)`); // prettier-ignore
+            if (gg.has("leibGehen")) f.push(`giesserGlieder am echten Buch: das Tempo (leibGehen) steht unter den Gießern (${gg.size} Glieder, Weg ${HS.weg("leibGehen").join(" → ") || "der Ofen"}) — jeder Tausch des Tempos gösse alle Leiber neu`); // prettier-ignore
+            // der Bau des Leibs eines Kopfs (`_bewohnerLeibAn`): jedes Feld, das er liest, steht im Schlüssel oder am Ort (`BEWOHNER_LEIB_EINGANG`)
+            const LE = A.BEWOHNER_LEIB_EINGANG;
+            const liestB = new Set([...String(T("_bewohnerLeibAn") || "").matchAll(/\bb\.([A-Za-z_$][\w$]*)/g)].map((m) => m[1]));
+            const ohne = LE ? [...liestB].filter((k) => !LE.schluessel.includes(k) && !LE.amOrt.includes(k)) : ["BEWOHNER_LEIB_EINGANG fehlt"];
+            if (!liestB.size || ohne.length) f.push(`BEWOHNER_LEIB_EINGANG: der Bau des Leibs liest ${ohne.join(", ") || "nichts"} außerhalb von Schlüssel und Ort — ein Leib trüge still den alten Wert`); // prettier-ignore
+        }
     }
     const gleich = (a, b, soll, was) => (A._codeKern(a) === A._codeKern(b)) === soll || f.push(`_codeKern: ${was}`);
     gleich("f() {\n    // alt\n    return 1; // x\n}", "f() {\n    // neu, zwei Zeilen\n    // lang\n    return 1;\n}", true, "nur Kommentar und Umbruch trennt sie — derselbe Code");
@@ -17025,6 +17061,9 @@ async function tauschAus({ buch, zeile, akt0, weltKopf, mit = [], wort = null, z
     if (o.kalt) console.log(`TAUSCH KALT: ${o.kalt} — die Welt lud EINMAL neu mit genau diesen Blobs (die kalte Fracht der Tür); die Seite liest ${Object.entries(o.seite || {}).map(([d, b]) => `${d} ${String(b).slice(0, 8)}`).join(" · ") || "nichts"}${o.ankunft ? ` · Ankunft ${JSON.stringify(o.ankunft).slice(0, 160)}` : ""} — ein \`bild\` belegt sie für \`lande\``); // prettier-ignore
     console.log(`TAUSCH ${o.kalt ? "KALT " : "HEISS "}${zurueck ? "ZURÜCK auf den Kopf der Welt" : `AUS ${baum}`} an ${tuerOrt("/tausch")}:${(o.bauten || []).map((x) => `${x.datei} ${String(x.blob).slice(0, 8)}${x.fremd ? " (fremd)" : ""}`).join(" · ")} · ${(o.stehtMs / 1000).toFixed(1)} s`); // prettier-ignore
     if (o.schritte) console.log(`  SCHRITTE ${o.schritte.map(schrittText).join(" · ")}`);
+    // WAS DER TAUSCH NEU ABLEITETE (umbau2 9.12.): je Kern die Zeile seiner Leser (`abgeleitet` aus kernTausch — „Gestalt gleich“, „n Leiber
+    // stehen, m neu gebaut“) in der Antwort des Machers; bis hier stand sie nur im Puffer der Seite (50 Zeilen, binnen Sekunden verdrängt)
+    for (const z of (o.zug || []).filter((z) => z.abgeleitet && z.abgeleitet.length)) console.log(`  ABGELEITET ${z.kern}: ${z.abgeleitet.join(" · ")}`); // prettier-ignore
     const naht = o.naht || [];
     console.log(`  NAHT ${naht.length ? naht.map((u) => `${u.was || "?"}: ${u.urteil}${u.bilder != null ? ` (${u.rufe}/${u.bilder} Bilder mit Rufen, Boden ${u.bodenVor} → ${u.boden})` : u.grund ? ` (${u.grund})` : ""}`).join(" · ") : "ohne Urteil (die Welt zeichnete in der Frist kein Bild)"}`); // prettier-ignore
     if (o.bild && o.bild.nachMs != null) console.log(`  BILD ${o.bild.vorMs != null ? `${o.bild.vorMs.toFixed(1)} → ` : ""}${o.bild.nachMs.toFixed(1)} ms je Bild (Median, ${o.bild.bilder} Bilder nach dem Tausch${ableitungZeile(o.bild.ableitung)}) — die Wache blieb unter dem Band (×${TAUSCH_BAND.faktor} oder ${TAUSCH_BAND.ms} ms)`); // prettier-ignore

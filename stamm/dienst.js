@@ -2392,11 +2392,19 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
         // `surfaceNets`) wie der Mensch; die Lese-Spur des Gusses kennt nur die Platte im Faden, darum steht der Fall hier beim Namen
         ofen: Object.freeze([""]),
         produkte: Object.freeze([
+            // DER BAU DER INSTANZ (umbau2 9.12., `giesser`): die Glieder, die ein Leib bei seinem Bau aus dem Buch liest — mit den Bäckern
+            // des Ofens und den Gießern seines Registers sind sie die Gestalt (`_kernGiesser`); erreicht die Änderung keines und bleiben die
+            // Schlüssel der Vorlagen, steht jeder Leib, und seine Zahlen leiten sich am Ort neu ab (`ableitungsSchluessel`)
             Object.freeze({
                 was: "die Leute: Gestalten, Leib-Raum, Maß, Bein, Tempo, Satz, Lagen, Nah-Leiber",
                 leser: "_bewohnerKoerperAlle",
+                giesser: Object.freeze(["_bewohnerLeibAn"]),
             }),
-            Object.freeze({ was: "der Leib des Spielers", leser: "_spielerLeibNeu" }),
+            Object.freeze({
+                was: "der Leib des Spielers",
+                leser: "_spielerLeibNeu",
+                giesser: Object.freeze(["_leibDerSeele"]),
+            }),
         ]),
     }),
     // das Haus-Buch: kein Gedächtnis am Wirt hält es (jeder Leser fragt `__fachwerkCore` im Takt), keine Vorlage im Ofen — neu

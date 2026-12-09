@@ -612,9 +612,15 @@ class AnazhRealm_studio_bruecke {
         // DIE FASSUNG DES BUCHS (`_fassungTausch`, huelle 6.12.): die Fäden tragen das neue Buch — jetzt gilt seine Fassung, und
         // jedes Abgeleitete, das es liest, bestellt am Ort neu, VOR dem Ofen und den Lesern; das Alte bleibt, bis das Neue ankommt
         this._fassungTausch(id, texte);
+        // DIE GIESSER DES TAUSCHS (umbau2 9.12., `_kernGiesser`): eine Zeile, deren Leser Instanzen gießen (`produkte[].giesser`), fragt,
+        // welche Glieder ein Gießer liest und welche die Änderung erreicht — der Ofen und jeder dieser Leser urteilen daran
+        // (`urteil.giesser`), auch im Ruf zur Rufzeit: eine Zahl, die eine Instanz aus dem alten Glied ableitete (das Tempo ihres Tags),
+        // hält das alte Gesetz wie ein Halter seine Funktion
+        const giesser = T.produkte.some((p) => p.giesser) ? await this._kernGiesser(id, urteil, buecher, texte) : null;
+        if (giesser) urteil.giesser = giesser;
         // die Vorlagen im Ofen (`_kernTauschOfen`, die EINE Entscheidung): trug das Buch den Bäcker, fällt jede; sonst die Rezepte
         // (die Ruf-Zeile: kein Bäcker lud neu, kein Text eines Bäckers liest ihre Namen — keine Vorlage fällt)
-        const { anfaenge, tiere } = nur ? { anfaenge: [], tiere: [] } : this._kernTauschOfen(id, baecker);
+        const { anfaenge, tiere } = nur ? { anfaenge: [], tiere: [] } : this._kernTauschOfen(id, baecker, giesser);
         this._ofenKernFaellt(anfaenge);
         if (anfaenge.includes("")) this._gattungLeibMemo = null; // die Gestalt je Gattung misst der nächste Leser am neuen Guss
         // … und trägt das Buch Gattungen der Tiere (`TETRAPODA_SOUL_MAP`), fallen ihre Glieder (Treffer-Namen, Kapseln) und der
@@ -634,8 +640,9 @@ class AnazhRealm_studio_bruecke {
         const werkeLeser = urteil.fall === "werke" ? this._kernWerkeNeu(id) : null;
         // was jeder Leser neu ableitet, beim Namen und mit Zahl (`abgeleitet`: die Folge-Zeile nennt es je Landung)
         const abgeleitet = [];
-        if (urteil.fall === "bauer")
+        if (urteil.fall === "bauer" || (giesser && urteil.fall === "ruf"))
             for (const p of T.produkte) {
+                if (urteil.fall !== "bauer" && !p.giesser) continue; // (im Ruf leitet nur ein Leser mit Gießer-Urteil neu ab)
                 // DIE GESTALT DES ERZEUGNISSES (umbau1 9.12., `gestaltGleich` am Kern): nennt die Zeile die Glieder, aus denen die
                 // Gestalt ihres Erzeugnisses folgt (`gestalt`), und erreicht die Änderung keines (`urteil.betroffen`), liest jede
                 // Instanz die neue Funktion beim nächsten Ruf — der Leser baut nichts neu (stadt: ankunft1 Bildzeit 33 → 117 ms je Tausch)
@@ -670,6 +677,7 @@ class AnazhRealm_studio_bruecke {
                 : [
                       ...(ofenLeser != null ? [`_leibGussFaden (${ofenLeser})`] : []),
                       ...(werkeLeser != null ? [`_kernWerkeNeu (${werkeLeser} Bauten warten)`] : []),
+                      ...(abgeleitet.length ? [abgeleitet.join(" · ")] : []),
                       // der Ruf zur Rufzeit (`_kernAenderung`): kein Leser baut, jeder liest den neuen Namensraum beim nächsten Ruf
                       ...((urteil.ruf || []).length ? [`zur Rufzeit: ${urteil.ruf.slice(0, 6).join(", ")}${urteil.ruf.length > 6 ? ` … ${urteil.ruf.length}` : ""} (${AnazhRealm.RUF_GRENZE})`] : []), // prettier-ignore
                   ]),
@@ -776,7 +784,7 @@ class AnazhRealm_studio_bruecke {
         // `betroffen`: die Glieder, die die Änderung erreicht (der Leser einer Zeile, die nur ableitet, was ihre Glieder lesen —
         // `_bodenNeu`); ein unbekannter alter Text trägt keine Liste (null: jeder Eingang gilt als getroffen); `ruf` die Namen, die
         // ihre Leser zur Rufzeit neu lesen (keine Ankunft, wo nichts anderes sie verlangt)
-        return { fall, geaendert: [...new Set(geaendert)], ofen: [...ofen], werke: [...werke], welt: [...new Set(welt)], plaene, ruf: [...ruf], betroffen: unbekannt ? null : [...betroffen], ...(fadenAnders.length ? { fadenAnders } : {}) }; // prettier-ignore
+        return { fall, geaendert: [...new Set(geaendert)], ofen: [...ofen], werke: [...werke], welt: [...new Set(welt)], plaene, ruf: [...ruf], betroffen: unbekannt ? null : [...betroffen], ...(rumpfNeu ? { rumpfNeu } : {}), ...(fadenAnders.length ? { fadenAnders } : {}) }; // prettier-ignore
     }
     // DAS URTEIL ÜBER EIN BUCH EINER ZEILE (rein, `_kernAenderung` je Datei `d`): was die Änderung `alt` → `neu` erreicht, bis an die
     // Grenze `grenze` (der Ofen; `koerper` die Bau-Funktion der Rezepte) — `welt` die Gründe der Ankunft, `fragen` die Glieder, nach
@@ -3744,7 +3752,10 @@ class AnazhRealm_studio_bruecke {
     // Ofen-Gusses beginnt mit seinem Rezept, `_ofenKreaturKey`). Bis fluss18 erklärte eine Hand-Liste den Fall: phyto (mit
     // foundry-core, dem Bäcker) trug `ofen: []`, der Wolf behielt nach dem Tausch die alte Haut (GTX 5.12.: Haut ÷ Feld 0,884 statt
     // 1,004). Quelle: Flutter hot reload (docs.flutter.dev/tools/hot-reload) — geänderter Code baut JEDES abgeleitete Objekt neu
-    _kernTauschOfen(id, baeckerVorher) {
+    // … und nur, wenn die Änderung einen Gießer erreicht (umbau2 9.12., `_kernGiesser`): erreicht sie kein Glied, aus dem ein Bäcker oder
+    // ein Gießer der Seite gießt, gösse das neue Buch dieselben Vorlagen — keine fällt (bis hier fiel mit JEDEM Tausch von koerper jede
+    // Vorlage der Welt, `ofen: [""]`, und jeder Leib wartete auf seinen neuen Guss)
+    _kernTauschOfen(id, baeckerVorher, giesser = null) {
         const T = AnazhRealm.KERN_TAUSCH[id] || {};
         const f = this._foundry;
         const sb = f && f.stammbaum && (f.stammbaum.kerne || []).find((k) => k && k.kern === id);
@@ -3752,10 +3763,70 @@ class AnazhRealm_studio_bruecke {
         const jetzt = AnazhRealm._ofenBaecker();
         const vor = baeckerVorher || [];
         const baeckerNeu = jetzt.length !== vor.length || jetzt.some((b, i) => b !== vor[i]);
+        if (!baeckerNeu && giesser && !giesser.getroffen.length) return { anfaenge: [], tiere: [], baeckerNeu };
         const anfaenge = baeckerNeu ? [""] : [...new Set([...(T.ofen || []), ...rez.map((r) => r + "|")])];
         const gattung = new Set(Object.values(AnazhRealm.TETRAPODA_SOUL_MAP));
         const tiere = anfaenge.includes("") ? [...gattung] : rez.filter((r) => gattung.has(r));
         return { anfaenge, tiere, baeckerNeu };
+    }
+    // DAS URTEIL ÜBER DIE GIESSER EINES KERN-TAUSCHS (umbau2 9.12., Schlange A3): welche Glieder des Buchs `id` ein Gießer liest — die Bäcker
+    // des Ofens (`BAKERS_BY_KIND`, foundry-core: ihre ganze Hülle im Text des Ladens) und die Gießer der Seite (die Schreiber des
+    // Ofen-Registers und ihr gereichter Guss, `gestaltWurzeln`, dazu der Bau der Instanz je Leser, `KERN_TAUSCH[id].produkte[].giesser`) —
+    // und welche davon die Änderung erreicht. Die Fassung jedes erreichten Glieds steigt (`gliedFassungTausch`); `vor` nennt die alte.
+    // Ein unbekannter alter Text, ein neuer Rumpf oder ein fehlender Text des Ofens trifft jeden Gießer (laut, nie still gleich).
+    // → { glieder, getroffen, vor, huelle }
+    async _kernGiesser(id, urteil, buecher, texte) {
+        const T = AnazhRealm.KERN_TAUSCH[id] || { produkte: [] };
+        const exporte = new Map();
+        buecher.forEach((b, i) => {
+            const ns = b && b.ns && globalThis[b.ns];
+            for (const [k, g] of AnazhRealm.exportGlieder(AnazhRealm._buchGlieder(texte[i]).rumpf, ns))
+                exporte.set(k, g);
+        });
+        const glieder = new Set();
+        let huelle = 0;
+        let fehlt = null;
+        // der Ofen: der Text, mit dem die Seite foundry-core lud (eine Quelle: `_buchTexte`, sonst die Adresse seines Skripts)
+        const src = [...document.scripts].map((s) => s.getAttribute("src") || "").find((s) => /(^|\/)foundry-core\.js(\?|$)/.test(s)); // prettier-ignore
+        let fc = await this._buchGeladen("foundry-core.js");
+        if (fc == null && src) {
+            const M = this._ofenTextMemo;
+            if (M && M.src === src) fc = M.text;
+            else {
+                const a = await fetch(src);
+                if (a.ok) this._ofenTextMemo = { src, text: (fc = await a.text()) };
+            }
+        }
+        if (fc == null) fehlt = "der Text des Ofens (foundry-core.js) fehlt";
+        else {
+            const M = this._ofenGlieder && this._ofenGlieder.text === fc ? this._ofenGlieder : (this._ofenGlieder = { text: fc, G: AnazhRealm._buchGlieder(fc).g }); // prettier-ignore
+            const G = M.G;
+            for (const b of AnazhRealm._ofenBaecker()) {
+                const H = AnazhRealm.giesserGlieder((k) => (G.has(k) ? G.get(k) : null), [b.name], exporte, true);
+                for (const g of H.glieder) glieder.add(g);
+                huelle += H.huelle;
+            }
+        }
+        const S = AnazhRealm._stammTexte();
+        const text = (k) => (S.has(k) ? S.get(k) : S.has("AnazhRealm." + k) ? S.get("AnazhRealm." + k) : null);
+        const wurzeln = [
+            ...AnazhRealm.gestaltWurzeln(S, "_tierOfenMemo"),
+            ...T.produkte.flatMap((p) => p.giesser || []),
+        ];
+        const H = AnazhRealm.giesserGlieder(text, wurzeln, exporte);
+        for (const g of H.glieder) glieder.add(g);
+        huelle += H.huelle;
+        const alle = !Array.isArray(urteil.betroffen) || urteil.rumpfNeu || fehlt;
+        const getroffen = alle ? [...glieder] : urteil.betroffen.filter((k) => glieder.has(k));
+        const vor = AnazhRealm.gliedFassungTausch(id, urteil.rumpfNeu ? null : urteil.betroffen);
+        // `exportiert`: jedes Glied hinter einem Export — der Schlüssel der Zahlen, die eine Instanz aus dem Buch ableitet (ein Leser liest es
+        // nur über seinen Namensraum); ein Urteil ohne Liste hob die Epoche, also jeden Schlüssel
+        const exportiert = [...new Set([...exporte.values()].flat())].sort();
+        return { glieder: [...glieder].sort(), getroffen: alle && !getroffen.length ? ["*"] : getroffen, vor, huelle, exportiert, ...(fehlt ? { fehlt } : {}) }; // prettier-ignore
+    }
+    // die Glieder eines Gießer-Urteils als Schlüssel-Teil (`ableitungsSchluessel`): die Fassung vor dem Tausch (`vor`) oder jetzt
+    static giesserFassungen(id, giesser, vor) {
+        return giesser.glieder.map((n) => [n, vor ? giesser.vor(n) : AnazhRealm.gliedFassung(id, n)]);
     }
     _ofenKernFaellt(anfaenge) {
         const hat = (k) => anfaenge.some((a) => String(k).startsWith(a));
@@ -3824,11 +3895,33 @@ class AnazhRealm_studio_bruecke {
     }
     // DER LEIB DES SPIELERS ENTSTEHT NEU (`kernTausch`): seine Vorlagen bestellt der Faden neu (`_ofenSpielerVorlagen`), der Loop
     // gießt ihn, sobald sie im Memo liegen — derselbe Weg wie beim Boot (`_deferredAvatarSoul` → `applyPlayerSoul`)
-    _spielerLeibNeu() {
-        this._spielerVorlagen = null;
+    // … NUR, WENN SEINE GESTALT ANDERS IST (umbau2 9.12., `ableitungsSchluessel`): der Schlüssel seiner Vorlagen trägt ihre Eingänge (die
+    // Dials und Farben, `_ofenSpielerVorlagen` `eingang`) und die Fassung jedes Glieds, aus dem ein Gießer gießt (`urteil.giesser`) —
+    // bleibt er, steht der Leib, und jeder Schritt liest die neue Funktion. Ohne Urteil (der Heil-Pfad) gießt er neu, laut in der Antwort
+    _spielerLeibNeu(id = "koerper", urteil = null) {
         const st = this.state;
-        if (!st.playerMesh || !st.player) return;
-        st._deferredAvatarSoul = st.player.soul && this.playerSoulDefs[st.player.soul] ? st.player.soul : "human";
+        if (!st.playerMesh || !st.player) return "kein Spieler";
+        const soul = st.player.soul && this.playerSoulDefs[st.player.soul] ? st.player.soul : "human";
+        const g = urteil && urteil.giesser;
+        const u = st.playerMesh.userData || {};
+        const kc = window.__koerperCore;
+        // (die Eingänge, aus denen er gegossen steht, trägt sein Leib: die Dials am Rig, `_morphDials`, und der Ton seiner Haut, `hautTon`
+        // — die Paletten selbst sind Glieder der Gießer, `SKIN_TONES` · `HAIR_COLORS` im Bäcker)
+        const vor = u.rig && u.rig._morphDials ? { dials: u.rig._morphDials, skin: u.hautTon } : null;
+        if (g && vor && soul === "human" && !st._deferredAvatarSoul && kc && kc.START_PARAMS) {
+            const bmD = this._koerperStudioDials();
+            const jetzt = {
+                dials: Object.assign({}, kc.START_PARAMS, bmD || {}),
+                skin: this._menschGussFarben(bmD).skin,
+            };
+            const S = (e, alt) => AnazhRealm.ableitungsSchluessel(e, AnazhRealm.giesserFassungen(id, g, alt));
+            if (S(vor, true) === S(jetzt, false)) return "Gestalt gleich (der Leib steht)";
+        }
+        this._spielerVorlagen = null;
+        st._deferredAvatarSoul = soul;
+        return g
+            ? `Gestalt neu (${g.getroffen.slice(0, 4).join(", ") || "Eingang"})`
+            : "neu gegossen (ohne Gießer-Urteil)";
     }
     // DIE TIERE KEHREN AUS DEM NEUEN BUCH WIEDER (`KERN_TAUSCH` tetrapoda · leben, `WELT_FAEDEN`; takt 3): jedes Wesen der Welt geht als
     // sein Glied im Stand (`_wesenImStand` → `_serializeCreature`: Art, Ort, Erbe, Alter, Bindung, Auftrag) in den Stash, sein Leib
@@ -7983,6 +8076,88 @@ AnazhRealm.tauschBautNeuBruch = (datei, gestaltAnders, neuGebaut, was) =>
     gestaltAnders === 0 && neuGebaut > 0
         ? `NERV TAUSCH BAUT NEU: ${datei} änderte keinen Gießer und baute ${neuGebaut} neu (${was || "?"}) — Täter: der Faden ohne Gestalt-Urteil (stamm/studio-bruecke.js stammTausch, gestaltGleich)`
         : null;
+// DER SCHLÜSSEL EINES GEDÄCHTNISSES JE INSTANZ (rein, umbau2 9.12., Schlange A3; DENKWEISE Satz 8): was eine Instanz hält (die Vorlage, aus
+// der sie gegossen steht, die Zahlen ihres Leibs), ist das Gedächtnis einer Funktion — sein Schlüssel trägt JEDE Eingabe: die Werte der
+// Instanz (`instanz`, ein schlichtes Objekt — Zahlen, Texte, Listen, Objekte; Funktionen zählen nicht) UND die Fassung jedes Glieds, das
+// den Wert ableitet (`glieder`: [[Name, Fassung]], `gliedFassung`). Ein Tausch trifft genau die Schlüssel, deren Glied er ändert; ein
+// anderer Schlüssel heißt: neu ableiten (die Zahlen) oder neu gießen (die Gestalt) — nie still das Alte. Quelle: salsa (rust-analyzer,
+// Matsakis 2018) — jede Abfrage merkt die Revision ihrer Eingaben, eine neue Revision einer gelesenen Eingabe macht genau sie ungültig
+AnazhRealm.ableitungsSchluessel = (instanz, glieder) => {
+    const kanon = (v) =>
+        v == null
+            ? "null"
+            : typeof v === "number"
+              ? String(Number.isFinite(v) ? +v.toPrecision(12) : v)
+              : typeof v !== "object"
+                ? JSON.stringify(v)
+                : Array.isArray(v) || ArrayBuffer.isView(v)
+                  ? `[${Array.from(v, kanon).join(",")}]`
+                  : `{${Object.keys(v).sort().filter((k) => typeof v[k] !== "function").map((k) => `${JSON.stringify(k)}:${kanon(v[k])}`).join(",")}}`; // prettier-ignore
+    const g = [...(glieder || [])].map(([n, f]) => `${n}@${f}`).sort();
+    return AnazhRealm._fassungHash([kanon(instanz), g.join("+")]);
+};
+// DIE FASSUNG EINES GLIEDS (umbau2): jedes Glied eines Buchs trägt seine Zahl — `kernTausch` hebt sie für jedes, das die Änderung erreicht
+// (`urteil.betroffen`: geändert oder liest ein geändertes); ein Urteil ohne Liste (der alte Text unbekannt) hebt die Epoche des ganzen
+// Buchs. `gliedFassungTausch` gibt die Fassung VOR dem Tausch als Funktion zurück (der Schlüssel, unter dem die Instanz abgeleitet war)
+AnazhRealm.gliedFassung = (buch, name) => {
+    const B = AnazhRealm.__gliedFassungen && AnazhRealm.__gliedFassungen.get(String(buch));
+    return B ? `${B.epoche}.${B.je.get(name) | 0}` : "0.0";
+};
+AnazhRealm.gliedFassungTausch = (buch, betroffen) => {
+    const T = AnazhRealm.__gliedFassungen || (AnazhRealm.__gliedFassungen = new Map());
+    if (!T.has(String(buch))) T.set(String(buch), { epoche: 0, je: new Map() });
+    const B = T.get(String(buch));
+    const vor = { epoche: B.epoche, je: new Map(B.je) };
+    if (!Array.isArray(betroffen)) B.epoche++;
+    else for (const k of betroffen) B.je.set(k, (B.je.get(k) | 0) + 1);
+    return (name) => `${vor.epoche}.${vor.je.get(name) | 0}`;
+};
+// DIE GLIEDER EINES BUCHS, AUS DENEN EIN GIESSER GIESST (rein, umbau2): die Hülle der Wurzeln (`wurzeln`; `text(k)` der Code eines Glieds
+// oder null) — jede Wurzel und jedes Glied, das sie ruft, weiter hinab nur durch ein Glied, das selbst GIESST (`BAUT`, wie `gestaltGleich`),
+// oder durch jedes (`voll`: der Ofen der Wurzel, dessen Funktionen Daten statt Netze gießen) — und darin jeder Name, den das Buch
+// exportiert (`exporte`: Export → Glieder seines Ausdrucks, `leibGriff: _griff`). Ein Name zu viel heißt einmal zu oft gegossen, ein Name
+// zu wenig hieße still alt: gezählt wird jeder Bezeichner, auch hinter einem Punkt (`kern.leibBauAuf`). → { glieder, huelle }
+AnazhRealm.giesserGlieder = (text, wurzeln, exporte, voll = false) => {
+    const wurzel = new Set(wurzeln || []);
+    const [huelle, offen, glieder, wer] = [new Set(), [...wurzel].map((w) => [w, null]), new Set(), new Map()];
+    const namen = /(?<![\w$])[A-Za-z_$][\w$]*/g;
+    while (offen.length) {
+        const [k, von] = offen.pop();
+        if (huelle.has(k)) continue;
+        const t = text(k);
+        if (t == null) continue;
+        huelle.add(k);
+        if (von != null) wer.set(k, von);
+        const steigt = voll || wurzel.has(k) || AnazhRealm.BAUT.test(t);
+        // (ein Name im Kommentar ruft nichts: `// wie bei der Geburt, _bewohnerGeburt` zog die Geburt samt Tempo in die Hülle; Zeichenketten
+        // bleiben — ein Name zu viel ist einmal zu oft gegossen)
+        const code = String(t).replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm, "$1");
+        for (const m of code.matchAll(namen)) {
+            const n = m[0];
+            if (exporte.has(n))
+                for (const g of exporte.get(n)) if (!glieder.has(g)) (glieder.add(g), wer.set("@" + g, k));
+            if (steigt && n !== k && !huelle.has(n)) offen.push([n, k]);
+        }
+    }
+    // `weg(g)`: der Weg von einer Wurzel bis zum Glied der Hülle, das `g` liest (wer es zum Gießer macht — der Name in jedem Urteil)
+    const weg = (g) => {
+        const w = [];
+        for (let k = wer.get("@" + g); k != null && w.length < 40; k = wer.get(k)) w.unshift(k);
+        return w;
+    };
+    return { glieder: [...glieder].sort(), huelle: huelle.size, weg };
+};
+// die Exporte eines Buchs (rein): je Zeile seines Rumpfs `name: Ausdruck` oder `name,` → Map Export → [er selbst, die Namen des Ausdrucks];
+// `ns` der Namensraum (ohne ihn zählt jede solche Zeile — ein Name zu viel, nie einer zu wenig)
+AnazhRealm.exportGlieder = (rumpf, ns) => {
+    const aus = new Map();
+    for (const z of rumpf || []) {
+        const e = /^\s*([A-Za-z_$][\w$]*)\s*(?::\s*(.*?))?,?\s*(?:\/\/.*)?$/.exec(z);
+        if (e && (!ns || e[1] in ns)) aus.set(e[1], [...new Set([e[1], ...((e[2] || "").match(/(?<![\w$.])[A-Za-z_$][\w$]*/g) || [])])]); // prettier-ignore
+    }
+    for (const k of Object.keys(ns || {})) if (!aus.has(k)) aus.set(k, [k]);
+    return aus;
+};
 // DIE GRENZE DES RUFS ZUR RUFZEIT (`_rufHalter`, laut in jeder Antwort eines Tauschs mit Ruf): was weder Text noch Linse sieht
 AnazhRealm.RUF_GRENZE =
     "Grenze: ein Closure, das den Namensraum selbst über seinen Ruf hinaus fängt, sieht kein Text, die Linse sieht nur Felder";

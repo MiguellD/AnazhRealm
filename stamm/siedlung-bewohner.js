@@ -3271,6 +3271,7 @@ class AnazhRealm_siedlung_bewohner {
             this._bewohnerVorlagen(S, da);
             lap("_bewohnerVorlagen");
             if (S.koerperNeu && this._bewohnerKoerperNeu(S, memo)) anders = true; // der heiße Tausch des Körper-Buchs, sobald seine Vorlagen da sind
+            if (S.ableitungNeu) [S.ableitungNeu, anders] = [false, true]; // die Zahlen des Buchs am Ort neu abgeleitet (`_bewohnerKoerperAlle`): der Satz neu
             if (this._bewohnerGangBacken(S, BW.gangJeTakt)) anders = true;
             lap("_bewohnerGangBacken");
             // in der Reihe der Liste (wer geweckt oder besucht wurde, kam hinten dazu)
@@ -9284,11 +9285,61 @@ class AnazhRealm_siedlung_bewohner {
     // Faden, nah zuerst: `_bewohnerVorlagen`), dann im Takt (`_bewohnerKoerperNeu`) Maß, Bein und Tempo, Satz und Lagen und die Leiber
     // der Nah-Wahl. Keine Geburt, kein Abschied der Liste. Bis Kopf 1 ging die Stadt und kam neu (`_bewohnerFortAlle`): Radeon
     // stadt-voll 74,3 s, die Ableitung kostete die Größe der Welt statt der Änderung (Gebot 7).
-    _bewohnerKoerperAlle() {
+    // DIE LEUTE BLEIBEN, WO IHRE GESTALT BLEIBT (umbau2 9.12., Schlange A3; DENKWEISE Satz 8): was ein Kopf hält, ist das Gedächtnis einer
+    // Funktion, und sein Schlüssel trägt jede Eingabe (`ableitungsSchluessel`): die Gestalt einer Siedlung — die Schlüssel ihrer Vorlagen
+    // aus dem neuen Buch und die Fassung jedes Glieds, aus dem ein Gießer gießt (`urteil.giesser`, `_kernGiesser`) —, der Leib eines Kopfs
+    // — was sein Bau liest (`BEWOHNER_LEIB_EINGANG`) —, seine Zahlen — die Fassung jedes Glieds, das das Buch exportiert. Bleibt die Gestalt,
+    // stehen die Leiber: die Dials, die Paletten (dieselbe Zeile der Ton-Tafel), das Genom jedes Kopfs (`_bewohnerGenome`), Maß, Bein und
+    // Tempo (`_bewohnerLeibZahlen`) und die Zeilen des Satzes leiten sich am Ort aus dem neuen Buch ab; neu gebaut wird nur der Leib, dessen
+    // eigener Schlüssel anders ist. Bis hier ging jeder Leib jeder Siedlung mit jedem Tausch des Buchs (`koerperNeu`), auch für eine
+    // Zahl des Tempos. Ohne Gießer-Urteil (der Heil-Pfad) gießt die Siedlung neu wie bisher — die Antwort nennt es
+    _bewohnerKoerperAlle(id = "koerper", urteil = null) {
+        const g = urteil && urteil.giesser;
+        const kc = window.__koerperCore;
+        const S_ = (e, vor) => AnazhRealm.ableitungsSchluessel(e, AnazhRealm.giesserFassungen(id, g, vor));
+        const E = AnazhRealm.BEWOHNER_LEIB_EINGANG.schluessel;
+        const leibEin = (b) => Object.fromEntries(E.map((k) => [k, b[k]]));
+        const zahlen = (vor) => AnazhRealm.ableitungsSchluessel({}, (g ? g.exportiert : []).map((n) => [n, vor ? g.vor(n) : AnazhRealm.gliedFassung(id, n)])); // prettier-ignore
+        if (g && zahlen(true) === zahlen(false))
+            return "kein Glied, das ein Kopf liest, ist anders — jeder steht, wie er stand";
+        let [gebaut, bleiben, abgeleitet, anders] = [0, 0, 0, 0];
         for (const S of this._bewohnerSiedlungen ? this._bewohnerSiedlungen.values() : []) {
             if (S.folge) [S.folge, S.umzug] = [(this._bewohnerFort(S.folge), null), true]; // (die Folge beginnt mit dem neuen Buch)
             if (!S.liste || !S.gestalten) continue;
             const neu = this._bewohnerGestalten(S);
+            const NR = this._bewohnerRaeume(S);
+            const vorlagen = (Gs, Rs) => ({ g: Gs.map((G) => G.keys), r: Rs.map((R) => R.keys) });
+            if (g && S.raeume && S_(vorlagen(S.gestalten, S.raeume), true) === S_(vorlagen(neu, NR), false)) {
+                S.gestalten.forEach((G, gi) => Object.assign(G, neu[gi], { keys: G.keys, bestellt: G.bestellt, tonZeile: G.tonZeile, mass: G.mass })); // prettier-ignore
+                S.raeume.forEach((R, i) => Object.assign(R, NR[i], { keys: R.keys, bestellt: R.bestellt, tonZeile: R.tonZeile, pose: R.pose })); // prettier-ignore
+                // (die Palette in DERSELBEN Zeile der Ton-Tafel: frei und sofort wieder belegt — der Leib trägt ihre Nummer)
+                for (const X of [...S.gestalten, ...S.raeume])
+                    if (X.tonZeile) {
+                        this._tonZeileFrei(X.tonZeile);
+                        X.tonZeile = this._tonZeile(kc.menschPalette(X.dK, X.f.skin, X.f.hair));
+                    }
+                const vorB = new Map(S.liste.map((b) => [b, S_(leibEin(b), true)]));
+                for (const W = this._bewohnerGenome(S); !W.next().done;); // (das Genom jedes Kopfs aus dem neuen Buch, am Ort — dieselbe Ableitung wie die Liste)
+                for (const b of S.liste) {
+                    if (!b.leib) continue;
+                    const G = S.gestalten[b.gestalt];
+                    if (b.leib.userData.rig && !b.backt && vorB.get(b) !== S_(leibEin(b), false)) {
+                        this._bewohnerLeibAb(b); // (sein eigener Leib ist anders: die Nah-Wahl zieht ihn im nächsten Takt neu an)
+                        [b.nah, gebaut, anders] = [false, gebaut + 1, anders + 1];
+                        continue;
+                    }
+                    if (b.leib.userData.rig) bleiben++;
+                    if (b.bauZu) b.bauZu = Object.assign({}, G.dK, b.bau);
+                    if (G.mass) (this._bewohnerLeibZahlen(S, b), abgeleitet++);
+                }
+                const Z = S.satz; // die Zeilen seines Gangs und seiner Stände backt der Takt neu, in denselben Satz
+                if (Z) [Z.gebacken, Z.fertig, Z.standFertig, Z.standGebacken] = [0, false, false, 0];
+                S.ableitungNeu = true; // (der Takt schreibt die Matrizen des Satzes neu: Punkt, Skala und Zeilen jedes Kopfs)
+                [S.spielTag, S.elo] = [null, null];
+                continue;
+            }
+            anders++;
+            gebaut += S.liste.filter((b) => b.leib && b.leib.userData.rig).length;
             S.gestalten.forEach((G, gi) => Object.assign(G, neu[gi], { tonZeile: G.tonZeile, mass: G.mass }));
             // (die Knochen der alten Vorlage, `_bewohnerRaumPose`, tragen den Satz, bis die neue im Memo liegt — `_bewohnerKoerperNeu`
             // lässt sie fallen; bis leib-ruhe-1 12 fiel die Pose mit dem Tausch, und der nächste Satz-Takt goss die Vorlage im
@@ -9306,6 +9357,10 @@ class AnazhRealm_siedlung_bewohner {
             [S.spielTag, S.elo] = [null, null];
         }
         this._bewohnerListenNeu();
+        // DER NERV (umbau1 `tauschBautNeuBruch`, hier am Ort der Leute): gebaut ohne geänderten Schlüssel ist die Klasse „ein Tausch baut alle neu“
+        const nerv = AnazhRealm.tauschBautNeuBruch(`KERN-TAUSCH ${id} → die Leute`, g ? anders : gebaut, gebaut, "_bewohnerKoerperAlle"); // prettier-ignore
+        if (nerv) this._bruchMelden(nerv);
+        return `${bleiben} Leiber stehen, ${gebaut} neu gebaut (Schlüssel anders: ${anders}), ${abgeleitet} Köpfe am Ort neu abgeleitet${g ? "" : " — ohne Gießer-Urteil"}`; // prettier-ignore
     }
     // … und im Takt, sobald jede Vorlage der Siedlung im Memo liegt: die Leiber gehen (auch der des Backens), der Satz fällt,
     // je Gestalt misst ein neuer Leib ihr Maß (wie bei der Geburt), jeder Bewohner liest seine Zahlen neu, der Satz entsteht am ersten
@@ -9514,6 +9569,15 @@ AnazhRealm.BEWOHNER_TAKT_PUFFER = Object.freeze([
     "_verkehrKandidaten",
     "_verkehrProben",
 ]);
+// DER EINGANG DES LEIBS EINES KOPFS (umbau2 9.12., `_bewohnerKoerperAlle`): jedes Feld des Kopfs, das sein Bau liest (`_bewohnerLeibAn`),
+// steht in genau einer Liste — `schluessel`: es trägt die Gestalt seines Leibs (ein anderer Wert heißt: dieser Leib wird neu gebaut);
+// `amOrt`: der Leib liest es am Ort (der Leib selbst, die Nummer seiner Zeile der Ton-Tafel, die Zahlen, die `_bewohnerLeibZahlen` neu
+// setzt, die Dials des Baus, die Ruhe der Arme). Der Selbsttest (`tausch --regel --selbsttest`) liest den Bau: ein Feld außerhalb
+// beider Listen hieße einen Leib, der still den alten Wert trägt
+AnazhRealm.BEWOHNER_LEIB_EINGANG = Object.freeze({
+    schluessel: Object.freeze(["gestalt", "raumI", "groesse", "breite", "tiefe", "bau"]),
+    amOrt: Object.freeze(["leib", "tonZeilen", "beinMass", "bauZu", "armeOffen"]),
+});
 // DAS HÖHENFELD DER WEGE (`_bodenFeldUnter`): die Kante einer Zelle (m) und die Zellen je Kachel-Kante — der Schritt eines Gangs
 // misst 0,5 m (LEBENSLAUF.wache.ring.schrittM), die Knoten 1 m: der Gang einer Liste am Markt Daetert berührte 30 323 Knoten
 AnazhRealm.BODEN_FELD = Object.freeze({ zelleM: 1, kachelN: 32 });
