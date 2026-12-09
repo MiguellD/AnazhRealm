@@ -3384,7 +3384,9 @@ class AnazhRealm_vegetation_baum {
             if (a) [S.x, S.y, S.z] = [a.x, a.y, a.z];
             [S.perf, S.band, S.t] = [perf, band, t];
         }
-        const g = Math.max(0, 1 - (t - S.t) / R.s);
+        // DAS GEWICHT DER BLENDE ist das Gesetz `_ueberblendungVon` (veg1, rein, unten): GENAU 0 ab `R.s` nach dem Wechsel, ohne
+        // Zahl am Ende — bis hier eine Formel am Ort, und ein Gewicht ohne Zahl hielt das Band offen (`_lodBandRuhe`)
+        const g = AnazhRealm._ueberblendungVon(t - S.t, R.s);
         const c = AnazhRealm._lodBandRuhe(D, g, this._lodRuheCfg || (this._lodRuheCfg = {}));
         lu.uLodD0.value = c.d0;
         lu.uLodD1.value = c.d1;
@@ -3402,12 +3404,15 @@ class AnazhRealm_vegetation_baum {
                 );
             S.loch = loch ? loch.band : null;
         }
-        if (t - S.t > R.s && (lu.uLodFade.value > R.restM || lu.uLodFade0.value > R.restM) && !S.haengt) {
+        // DER NERV „LOD HÄNGT" (`_ueberblendungHaengt`, O(1) auf den eben gesetzten Breiten): nach der Dauer steht jedes
+        // Band bei der Klemme — einmal je Ruhe gemeldet
+        const h = AnazhRealm._ueberblendungHaengt(Math.max(c.fade, c.fade0), R.restM, t - S.t, R.s);
+        if (h && !S.haengt) {
             S.haengt = true;
             this._bruchMelden(
-                `ÜBERBLENDUNG HÄNGT (vegetation-baum): das Auge ruht ${(t - S.t).toFixed(2)} s (Soll ≤ ${R.s} s), die Masken überblenden noch über ${Math.max(lu.uLodFade.value, lu.uLodFade0.value).toFixed(2)} m · Täter: stamm/vegetation-baum.js (_lodBandRuhe schließt das Band nicht)`
+                `LOD HÄNGT (vegetation-baum): ${(h.tSeit || 0).toFixed(2)} s nach dem Wechsel (Soll ≤ ${R.s} s) überblenden die Masken noch über ${h.offenM} m (Klemme ${R.restM} m) · Täter: stamm/vegetation-baum.js (_lodBandRuhe) oder das Gesetz _ueberblendungVon`
             );
-        } else if (t - S.t <= R.s) S.haengt = false;
+        } else if (!h) S.haengt = false;
     }
 }
 _stammZonen(AnazhRealm, [AnazhRealm_vegetation_baum]);
@@ -3452,17 +3457,72 @@ AnazhRealm.BLATT_FARBE_OKTAVE_ZEIT = 0;
 AnazhRealm.LAUB_VERSATZ = 1;
 
 // DIE RUHE DER ÜBERBLENDUNG (baum1, `_lodBandSpiegeln`): ruht das Auge (es wandert ≤ `augeM` m, Streck und Bänder stehen), schließt
-// jedes Band der Masken binnen `s` Sekunden zu seiner Mitte — kein Baum steht länger als `s` in zwei Stufen. `deckung`: die
+// jedes Band der Masken binnen `s` Sekunden zu seiner Mitte (das Gewicht: `_ueberblendungVon(tSeit, s)`, veg1) — kein
+// Baum steht länger als `s` in zwei Stufen. `deckung`: die
 // Toleranz der Deckung zweier Stufen (1 − deckung), `restM` die Breite, ab der ein ruhendes Band als offen gilt (die Maske klemmt
 // ihre Breite bei 1 mm). Quelle: Unity Technologies 2024, LODGroup.crossFadeAnimationDuration — der Übergang zweier Stufen ist ein
 // Ereignis in der Zeit (SpeedTree-Blende ≤ 0,5 s), nie ein Ort, an dem das Auge im Mischbild stehen bleibt.
 AnazhRealm.LOD_RUHE = Object.freeze({ s: 0.5, augeM: 0.05, deckung: 0.02, restM: 0.001 });
 
+// DIE ÜBERBLENDUNG ZWEIER STUFEN IN DER ZEIT (veg1, B11 der Schlange; Gesetz des Schöpfers: „der Übergang zwischen zwei Stufen ist
+// eine Funktion der Zeit seit dem Wechsel, die in endlicher Zeit bei 0 oder 1 ankommt — kein Zustand bleibt hängen"): das Gewicht
+// g ∈ [0, 1], mit dem ein Band der Blende (phyto-karte `lodCrossfadeMask`) offen steht, `tSeit` Sekunden nach dem Wechsel — 1 im
+// Augenblick des Wechsels, 1 − smoothstep(tSeit/dauer) dazwischen (Steigung 0 an beiden Enden), GENAU 0 ab `dauer`. Ein Eingang
+// ohne Zahl landet am Ende, nie dazwischen: tSeit NaN oder +∞ und eine Dauer ≤ 0 oder ohne Zahl → 0 (geschlossen).
+// Quelle: Unity Technologies 2024, LODGroup.animateCrossFading — der Übergang ist ein Ereignis in der Zeit nach der Schwelle,
+// crossFadeAnimationDuration Sekunden lang (> 0 Pflicht; 0,5 s). Rein und hier beim EINEN Leser (`_lodBandSpiegeln`): ein Gesetz,
+// das im Kern phyto reist, tauscht nie heiß (die Gruppe trägt foundry-core.js mit 22 Top-Level-Bindungen — sie lädt nur kalt).
+AnazhRealm._ueberblendungVon = function (tSeit, dauer) {
+    if (!(dauer > 0) || dauer === Infinity) return 0;
+    if (tSeit <= 0) return 1;
+    const x = tSeit / dauer;
+    if (!(x < 1)) return 0; // auch NaN: am Ende, nie dazwischen
+    return 1 - x * x * (3 - 2 * x);
+};
+// DER NERV „LOD HÄNGT" (rein, O(1)): am Ort, der die Breite eines Bands SETZT — `offenM` die gesetzte Breite (m), `restM` die Klemme,
+// unter der das Band als geschlossen gilt, `tSeit` die Zeit seit dem Wechsel, `dauer` die Dauer der Überblendung. Nach der Dauer
+// steht jedes Band bei höchstens `restM`; eine Breite ohne Zahl ist ein Bruch. → null (still) oder { offenM, tSeit, dauer }.
+AnazhRealm._ueberblendungHaengt = function (offenM, restM, tSeit, dauer) {
+    if (Number.isFinite(offenM) && (!(tSeit > dauer) || offenM <= restM)) return null;
+    return { offenM, tSeit, dauer };
+};
+// DER SELBSTTEST DES GESETZES (und sein Mutant): `f` die geprüfte Blende (ohne: `_ueberblendungVon`) — an 65 Proben über
+// [0, 2·dauer] monoton fallend in [0, 1], 1 am Wechsel, GENAU 0 ab der Dauer, ohne Zahl am Ende; der Nerv feuert beim provozierten
+// Hänger (ein Band 4 m offen nach 2 · dauer) und bei einer Breite ohne Zahl, er schweigt am geschlossenen und am laufenden Band.
+// Ohne `f` prüft er zuletzt den Mutanten, der bei 0,1 hängen bleibt: schweigt die Prüfung an ihm, ist sie selbst der Bruch.
+// → [] (heil) oder die Verstöße
+AnazhRealm._ueberblendungSelbsttest = function (f) {
+    const g = f || AnazhRealm._ueberblendungVon;
+    const N = AnazhRealm._ueberblendungHaengt;
+    const v = [];
+    const d = 0.5;
+    let vor = 1;
+    for (let i = 0; i <= 64; i++) {
+        const t = (2 * d * i) / 64,
+            w = g(t, d);
+        if (!(w >= 0 && w <= 1)) v.push("g(" + t + ") = " + w + " liegt nicht in [0, 1]");
+        else if (w > vor + 1e-12) v.push("g steigt bei " + t + " s");
+        else if (t >= d && w !== 0) v.push("g hängt bei " + t + " s auf " + w + " (Soll 0 ab " + d + " s)");
+        vor = w;
+    }
+    if (g(0, d) !== 1) v.push("g(0) = " + g(0, d) + " (Soll 1)");
+    if (g(NaN, d) !== 0) v.push("g(NaN) = " + g(NaN, d) + " (Soll 0, am Ende)");
+    if (g(1, 0) !== 0 || g(0.1, NaN) !== 0) v.push("eine Dauer ohne Zahl hält das Band offen");
+    if (!N(4, 0.001, 2 * d, d)) v.push("der Nerv schweigt beim provozierten Hänger");
+    if (N(0.001, 0.001, 2 * d, d)) v.push("der Nerv feuert am geschlossenen Band");
+    if (N(4, 0.001, d / 2, d)) v.push("der Nerv feuert in der laufenden Überblendung");
+    if (!N(NaN, 0.001, 0, d)) v.push("der Nerv schweigt bei einer Breite ohne Zahl");
+    if (!f && !AnazhRealm._ueberblendungSelbsttest((t, dd) => Math.max(0.1, 1 - t / dd)).length)
+        v.push("der Mutant hängt bei 0,1 und die Prüfung schweigt");
+    return v;
+};
+
 // Die Bänder nach der Ruhe (rein): jedes Band [d − F, d] schließt mit dem Gewicht g (1 offen · 0 geschlossen) zu seiner Mitte —
 // Breite F · g (nie unter `restM`, die Klemme der Maske), Ende d − F (1 − g)/2. Rückgabe { d0, d1, fade, fade0 } (in `out`).
+// Ein Gewicht ohne Zahl schließt (veg1, wie das Gesetz `_ueberblendungVon`): bis hier hielt es das Band für immer offen.
 AnazhRealm._lodBandRuhe = function (D, g, out) {
     const o = out || {};
-    const w = Math.max(0, Math.min(1, Number.isFinite(g) ? g : 1));
+    const w = Math.max(0, Math.min(1, Number.isFinite(g) ? g : 0));
     const min = AnazhRealm.LOD_RUHE.restM;
     o.fade = Math.max(D.fade * w, Math.min(D.fade, min));
     o.fade0 = Math.max(D.fade0 * w, Math.min(D.fade0, min));
