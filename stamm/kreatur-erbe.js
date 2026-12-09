@@ -93,20 +93,35 @@ class AnazhRealm_kreatur_erbe {
         const s = core.jungStufe(art, t.alterS / (L.gesetz().refS / L.zeitJagd().jahreRef));
         return s === null ? null : { alter: s };
     }
-    // Stehen beide Vorlagen (nah und grob) der Stufe `jung` im Memo des Ofens? Sonst sind sie im Werk bestellt (`_ofenVorlageBestellen`,
-    // am Ort des Tiers) und die Antwort ist nein — sein Bruch reist beim Namen (`_ofenImFlug`).
-    _jungVorlageDa(t, jung) {
-        const d = this._ofenKreaturDials(t.g, jung);
+    // DIE VORLAGE DES LEIBS STEHT, BEVOR ER GEZEICHNET WIRD (ankunft2 9.12., Lehre 14): stehen beide Vorlagen (nah und grob), aus denen
+    // der Leib des Tiers `t` gegossen wird — die Prägung seines Stands (`_standGussDials`) und die Stufe seines Alters (`_jungGuss`),
+    // für die Gestalt seiner Gattung (`_gattungLeib`) auch die Vorlage der Gattung —, im Memo des Ofens (oder roh)? Sonst sind sie im
+    // Werk bestellt (`_ofenVorlageBestellen`, am Ort des Tiers: das Tier im Schirm zuerst, `_foundryRang`; die Vorlage der Gattung
+    // `fest` wie der Vorrat) und die Antwort ist nein: das Tier bleibt Zahl, bis sie steht — nie ein Guss im Haupt-Faden. Bis hier
+    // wartete nur das Jungtier; das Alttier goss jede fehlende Vorlage im Haupt-Faden (`_ofenKreaturTemplate`, FADEN-UMGANGEN): nach
+    // dem Sprung 600 −650 (Radeon 9.12.) stand der Haupt-Faden 3,8–6,4 s in EINEM Bild, `_ofenVorlage` 9,3 s Selbstzeit in 40 Rufen.
+    // Die Ankunft, die auf eine bestellte Vorlage wartet, bleibt offen, bis sie kommt (`_bestandAnkunftTakt`). Der Bruch reist beim
+    // Namen (`_ofenImFlug`).
+    _leibVorlageDa(t) {
+        const jung = this._jungGuss(t);
+        const praegung = t.snap ? this._standGussDials(t.snap) : undefined;
+        const ov = jung ? Object.assign({}, praegung || {}, jung) : praegung || null;
+        const M = this._gattungLeibMemo;
         const [memo, roh] = [AnazhRealm._tierOfenMemo, AnazhRealm._ofenRohMemo];
         let da = true;
-        for (const lod of [0, 1]) {
-            const key = this._ofenKreaturKey(t.g, d.dials, lod);
-            if ((memo && memo.has(key)) || (roh && roh.has(key))) continue;
-            da = false;
-            this._ofenVorlageBestellen(t.g, d, lod, { x: t.x, z: t.z }).catch((e) =>
-                this._stoffBruch("die Jung-Vorlage der Gattung " + t.g, e)
-            );
+        for (const o of ov && !(M && M[t.g]) ? [ov, null] : [ov]) {
+            const d = this._ofenKreaturDials(t.g, o);
+            if (!d) continue; // ein Kern ohne die Gattung bricht laut an ihrem Leser (`_gattungLeib`)
+            for (const lod of [0, 1]) {
+                const key = this._ofenKreaturKey(t.g, d.dials, lod);
+                if ((memo && memo.has(key)) || (roh && roh.has(key))) continue;
+                da = false;
+                this._ofenVorlageBestellen(t.g, d, lod, { x: t.x, z: t.z }, !o)
+                    .then(() => (this._bestandVorlageKam = true))
+                    .catch((e) => this._stoffBruch("die Vorlage des Leibs der Gattung " + t.g, e));
+            }
         }
+        if (!da && this._bestandAnkunft) this._bestandAnkunftWartet = true;
         return da;
     }
     // DAS ERBE UND DAS ALTER EINES GEZEICHNETEN LEIBS OHNE HERKUNFT (die Annahme, `_bestandAdoptieren`): sein Leib ist gemessen,

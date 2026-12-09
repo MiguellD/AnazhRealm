@@ -2970,7 +2970,9 @@ class AnazhRealm_kreatur_leben {
                 this._gehegeLeiber(fehlt, G.tiere, G.ankunft);
                 continue;
             }
-            if (this._bestandLeiber(fehlt, G.tiere).length || !--suchen) break;
+            const neu = this._bestandLeiber(fehlt, G.tiere);
+            if (!neu) continue; // die Gruppe wartet auf ihre Vorlage (`_leibVorlageDa`), nicht auf einen Ort
+            if (neu.length || !--suchen) break;
             fehlt[0]._ohneOrt = st.spielZeit + 6 * AnazhRealm._bestandGesetz().B.taktS;
         }
         // DER LEIB WÄCHST MIT SEINEM TIER (leben-erbe): je Takt trägt jeder gezeichnete Leib das Alter seines Tiers und, weicht
@@ -3088,12 +3090,10 @@ class AnazhRealm_kreatur_leben {
     // (130 m, die Boot-Regel V18.315) vom Spieler und außer Blick: an der Mess-Wiese stand die Herde, deren Tier 31 m fern steht,
     // 135–174 m fern, der nächste Leib im Median 93 m — die Ich-Sicht sah in 600 Spiel-s Gang kein Tier (tiere.K5#1).
     _bestandLeiber(fehlt, gruppe = fehlt) {
-        // ein Jungtier, dessen Vorlage noch im Werk steht (`_jungVorlageDa` bestellt sie), wartet als Zahl — der Rest der Gruppe kommt
-        fehlt = fehlt.filter((t) => {
-            const jung = this._jungGuss(t);
-            return !jung || this._jungVorlageDa(t, jung);
-        });
-        if (!fehlt.length) return [];
+        // ein Tier, dessen Vorlage noch im Werk steht (`_leibVorlageDa` bestellt sie), wartet als Zahl — der Rest der Gruppe kommt;
+        // wartet die ganze Gruppe, ist die Antwort null: sie sucht keinen Ort und kommt, sobald die Vorlage steht
+        fehlt = fehlt.filter((t) => this._leibVorlageDa(t));
+        if (!fehlt.length) return null;
         const ort = this._bestandLeibOrt(fehlt[0]);
         if (!ort) return [];
         const platz = Math.min(
@@ -3191,13 +3191,18 @@ class AnazhRealm_kreatur_leben {
     // Takts herab und zeichnete je Ruf eine Gruppe — headless läuft der Takt an der Wanduhr, und wie viele Gruppen im Blick
     // erschienen, bevor das Rudel pirschte, hing an ihr (Probe rudel im Teil 1: Lücke beim Biss 112° · 183° · 194° · 360°,
     // main 75° in jedem Lauf). Liefert, ob der Spieler ankam.
+    // DIE ANKUNFT WARTET AUF DIE VORLAGEN, NIE AUF DEN HAUPT-FADEN (ankunft2 9.12.): ein Leib, dessen Vorlage im Werk bestellt ist
+    // (`_leibVorlageDa`), bleibt in ihr Zahl; die Ankunft bleibt dann offen (`_bestandAnkunftWartet`), und sobald eine bestellte
+    // Vorlage kommt (`_bestandVorlageKam`), zeichnet sie in DIESEM Ruf weiter wie am Ort des Sprungs — jeder Leib erscheint an seinem
+    // Ort, auch im Blick. Bis hier goss sie die fehlenden Vorlagen im Haupt-Faden (Radeon 9.12., 600 −650: 3,8–6,4 s in einem Bild).
     _bestandAnkunftTakt() {
         const st = this.state,
             p = this._daseinAuge(); // springt das lebende Auge, ist das Bild neu (`_bestandHier`)
         const l = this._bestandLage || (this._bestandLage = { x: NaN, z: NaN });
         const neu = !(Math.hypot(p.x - l.x, p.z - l.z) <= this._bestandSeite() / 2);
         [l.x, l.z] = [p.x, p.z];
-        if (!neu) return false;
+        if (!neu && !(this._bestandAnkunftWartet && this._bestandVorlageKam)) return false;
+        this._bestandAnkunftWartet = this._bestandVorlageKam = false;
         this._bestandAnkunft = true;
         try {
             for (let k = 0, n = -1; k < st.maxCreatures && n !== st.creatures.length; k++)
@@ -3205,7 +3210,7 @@ class AnazhRealm_kreatur_leben {
         } finally {
             this._bestandAnkunft = false;
         }
-        return true;
+        return neu;
     }
     // EIN TIER WIRD LEIB: sein Stand kehrt wieder (`_restoreCreatureFromSnapshot` — Gedächtnis, Wunde, Bindung), ein Tier ohne
     // Stand wird gegossen (Seele, Größe); Alter, Anker und Name sind die des Tiers. Die Größe ist die seines Erbes zur Zeit
@@ -3216,11 +3221,12 @@ class AnazhRealm_kreatur_leben {
         // Verband (`_kreaturVerbinden`) aus der Adresse des Tiers im Bestand (`t.id`, seit leben-erbe `indId`) über den EINEN Text-Hash
         // (samen-core `samenHash`), nie aus `_creatureNetSeq` (A gegen A an ea7885fb `tier:wesen` anders: je Lauf kamen andere Leiber)
         const nr = 1e6 + (globalThis.__samenCore.samenHash(String(t.id)) % 9e8);
+        // steht die Vorlage seines Leibs noch nicht (`_leibVorlageDa`: Prägung, Stufe seines Alters, Gestalt der Gattung), ist sie
+        // bestellt und das Tier bleibt Zahl, bis sie steht (nie ein Guss auf dem Haupt-Faden, nie das Alttier als Ersatz des Jungtiers)
+        if (!this._leibVorlageDa(t)) return null;
         const bodySize = this._bestandBs(t);
-        // das Jungtier trägt die Gestalt seines Alters (`_jungGuss`); steht die Vorlage seiner Stufe noch nicht, ist sie bestellt und
-        // das Tier bleibt Zahl, bis sie steht (nie ein Guss auf dem Haupt-Faden, nie das Alttier als Ersatz)
+        // das Jungtier trägt die Gestalt seines Alters (`_jungGuss`)
         const jung = this._jungGuss(t);
-        if (jung && !this._jungVorlageDa(t, jung)) return null;
         const c = t.snap
             ? this._restoreCreatureFromSnapshot(
                   Object.assign({}, t.snap, { position: { x, y, z }, verband: undefined, bodySize, jung }),

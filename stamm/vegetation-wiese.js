@@ -3759,6 +3759,10 @@ class AnazhRealm_vegetation_wiese {
 
     // Die offenen Zellen der Schlange nach dem EINEN Rang ([Rang², `_spielerD2` — die Zeit bis Bedarf, im Stand der Abstand², Schlüssel, [gx, gz]]): was das Gedächtnis schon trägt, fällt aus ihr;
     // was im Flug ist (`flug`, optional), bleibt in ihr, aber nicht in der Liste.
+    // DER BLICK ZUERST (ankunft2, Fund 287ce0725e): der Rang trägt den Blick der Ankunft (`_blickRang`, derselbe Schlüssel wie
+    // Pflanzung, Saat und Foundry) — eine Zelle im Blick geht vor jeder außer Blick, nah zuerst in beiden Hälften. Bis hier reihte
+    // die Schlange nach dem Abstand allein: nach dem Sprung 600 −650 (Radeon 9.12.) warteten 9–12 Zellen im Blick 10 s lang hinter
+    // 188–235 im Flug rundum (`pflanzung.plan` bis 17,5 s).
     _waldPlanListe(flug) {
         const Q = this._waldPlanSchlange;
         const memo = this._forestDartMemo;
@@ -3766,7 +3770,10 @@ class AnazhRealm_vegetation_wiese {
         const liste = [];
         for (const [k, g] of Q) {
             if (memo.has(k)) Q.delete(k);
-            else if (!flug || !flug.has(k)) liste.push([this._spielerD2((g[0] + 0.5) * C, (g[1] + 0.5) * C), k, g]);
+            else if (!flug || !flug.has(k)) {
+                const [x, z] = [(g[0] + 0.5) * C, (g[1] + 0.5) * C];
+                liste.push([this._spielerD2(x, z) + this._blickRang(x, z), k, g]);
+            }
         }
         liste.sort((a, b) => a[0] - b[0]);
         return liste;
@@ -3864,9 +3871,13 @@ class AnazhRealm_vegetation_wiese {
         // der Pflanzung nennt beides (`_waldUhrZeile`)
         const U = this._waldUhr || (this._waldUhr = { kachel: 0, auftraege: new Map(), nr: 0 });
         U.kachel = 0;
-        for (let a = 0; a < liste.length; a += N) {
+        // ein Auftrag trägt nie beide Hälften des Rangs (`_waldPlanListe`): die Zellen im Blick reisen in eigenen Aufträgen, der Faden
+        // rechnet sie zuerst (sein `rang`), und keine wartet in ihrem Auftrag auf eine Zelle außer Blick
+        const aus = AnazhRealm.ERSTER_BLICK.ausserD2;
+        for (let a = 0, bis = 0; a < liste.length; a = bis) {
             const zellen = [];
-            for (let b = a; b < Math.min(liste.length, a + N); b++) {
+            for (bis = a + 1; bis < Math.min(liste.length, a + N) && liste[bis][0] < aus === liste[a][0] < aus;) bis++;
+            for (let b = a; b < bis; b++) {
                 const g = liste[b][2];
                 // fehlt eine Kachel der Zelle oder ihrer Urteils-Nachbarn, ist sie im Faden bestellt (Karte hydro-faden): die
                 // Zelle wartet in der Schlange
