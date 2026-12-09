@@ -20751,6 +20751,7 @@ function briefDesRufers(wer, baum = root) {
     return { ...e, ...(h && h.geraet ? { heim: { geraet: h.geraet, port: h.port } } : {}) };
 }
 const WL = () => require("./lib/wort.cjs"); // DAS WORT (fluss 31): Griff, Wunden-Kopf und Wächter lesen EIN Protokoll je Gerät
+const HALTER_LIB = () => require("./lib/raum-halter.cjs"); // DER HALTER DES RAUMS (platz8): der Sockel jedes Geräts zum Broker, außerhalb des Wächters
 const SW_LIB = () => require("./lib/strom-wache.cjs"); // DIE STRÖMUNG VON INNEN (werk20): die Wache jeder Seite stößt ihre Zeile selbst
 function prozessSchreiben(tuer) {
     try {
@@ -22014,15 +22015,25 @@ async function buchWache() {
     // bleibt im Raum, bis sein Nachfolger (`wache-<Gerät>-<pid>`, die pid ist die Generation) beitritt — dann erst geht er; höchstens
     // WACHE_UEBERGABE_MS, dann geht er ohnehin. Bis dahin gleicht er nicht mehr ab (zwei Wächter schrieben dasselbe Blatt)
     const WACHE_UEBERGABE_MS = 90e3;
+    // DER ALTE LEERT SEINE RUFE (platz8, RAUM HÄLT; Envoy hot restart: --drain-time-s 600 s — laufende Arbeit endet im alten Prozess): wer
+    // geht, bekommt keinen neuen Ruf mehr (der Halter des Raums gibt ihn dem Nachfolger, scripts/lib/raum-halter.cjs), schließt seinen
+    // Sockel aber erst, wenn jeder laufende Ruf seine Antwort sandte — gezählte Blicke à 250 ms, höchstens WACHE_LEEREN_MS
+    const WACHE_LEEREN_MS = 600e3;
     const gehe = (grund) => {
+        if (ort.geht) return;
         ort.geht = true;
         sag(grund);
-        try {
-            if (ws) ws.close();
-        } catch {
-            /* schon zu */
-        }
-        setTimeout(() => process.exit(0), 300);
+        const zu = (n) => {
+            if (ort.rufe > 0 && n * 250 < WACHE_LEEREN_MS) return void setTimeout(() => zu(n + 1), 250);
+            if (n) sag(ort.rufe > 0 ? `${ort.rufe} Rufe liefen nach ${WACHE_LEEREN_MS / 1000} s noch — dieser geht ohne sie` : `die laufenden Rufe sind beantwortet nach ${((n * 250) / 1000).toFixed(1)} s — dieser geht`); // prettier-ignore
+            try {
+                if (ws) ws.close();
+            } catch {
+                /* schon zu */
+            }
+            setTimeout(() => process.exit(0), 300);
+        };
+        zu(0);
     };
     const uebergib = (pid, grund) => {
         if (ort.abloesung) return;
@@ -22134,6 +22145,9 @@ async function buchWache() {
                 sag(`WUNDE: ${raumWunde.text}`);
                 schreibeWunden();
             } else if (u) sag(`Raum: ${u.text}`);
+            // DER NERV DES HALTERS (platz8): sein Bruch (fremder Name, Heilung über 10 s) steht in seiner Datei — der Wächter trägt ihn als Wunde vorn
+            const hn = HALTER_LIB().halterLesen(HALTER_LIB().halterDatei(broker));
+            if (hn && hn.nerv && hn.nerv.um > (ort.halterNervUm || 0)) (ort.halterNervUm = hn.nerv.um), (raumWunde = { text: hn.nerv.text, um: hn.nerv.um }), sag(`WUNDE: ${hn.nerv.text}`), schreibeWunden(); // prettier-ignore
         } catch {
             ort.welt = { p95: null, folge: null, zustand: ort.zustand, glieder: ort.glieder }; // die Seite nimmt keinen Lese-Ruf: der Zustand aus `/akt` reist trotzdem
         }
@@ -22229,13 +22243,19 @@ async function buchWache() {
     // (tuer2) EIN BEFEHL AM GERÄT (scripts/lib/wort.cjs `RAUM_RUF.befehl`): `/befehl` geht nie an die Tür — DIESER Wächter führt
     // `werkbank.cjs <argv>` an seinem Gerät aus (`wacheBefehl`, der Code seines Baums, außerhalb jeder Sitzung); jeder andere Weg an seine Tür
     const tuerRufFern = (weg, last, wer) => (weg === WL().RAUM_RUF.befehl ? wacheBefehl({ last: last || {}, wer, port: ort.tuer, sag }) : werkbankRuf(ort.tuer, weg, fernLast(weg, last), undefined, wer)); // prettier-ignore
-    const rufVonFern = (s, von) =>
-        WL()
+    // (platz8) jeder laufende Ruf zählt, bis seine Antwort ging — `gehe` wartet auf null
+    const rufVonFern = (s, von) => {
+        ort.rufe = (ort.rufe || 0) + 1;
+        return WL()
             .rufBedienen(rufKoerbe, s, von, tuerRufFern, (data) => offen && ws.send(JSON.stringify({ type: "subworld-net", worldId: WERK.raum, an: von, data: JSON.stringify({ type: "werk-antwort", pv: WERK.pv, id: s.id, ...data }) })), blobLesen) // prettier-ignore
-            .then((z) => z && sag(`${z} an :${ort.tuer}`), (e) => sag(`RUF von ${von}: ${e.message}`));
+            .then((z) => z && sag(`${z} an :${ort.tuer}`), (e) => sag(`RUF von ${von}: ${e.message}`))
+            .finally(() => ort.rufe--);
+    };
     const verbinde = () => {
         if (ort.geht) return; // wer geht, tritt nie mehr bei (der Verlierer zweier Starts kam nach seinem `gehe` noch in den Raum)
-        ws = new WebSocket(broker);
+        // DER SOCKEL GEHT ÜBER DEN HALTER DES RAUMS (platz8, RAUM HÄLT): EIN Prozess je Gerät hält ihn unter dem Namen seines ersten Wächters;
+        // dieser Wächter wechselt seinen Code, ohne dass der Raum ihn gehen sieht (vorher 39 Wechsel der OMEN an einem Tag, je Landung einer)
+        ws = HALTER_LIB().raumSockel(broker, { sag });
         ws.addEventListener("open", () => {
             offen = true;
             ws.send(JSON.stringify({ type: "join", room: WERK.raum, peerId: `wache-${require("os").hostname().slice(0, 20)}-${process.pid}` })); // prettier-ignore
@@ -22295,7 +22315,7 @@ async function buchWache() {
         ws.addEventListener("close", () => {
             offen = false;
             imRaum.clear();
-            setTimeout(verbinde, 5000);
+            setTimeout(verbinde, 1000); // der Halter lebt weiter oder startet neu — 1 s genügt
         });
         ws.addEventListener("error", () => {});
     };
@@ -23013,7 +23033,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
     }
     // DAS WORT UND DER FUND (scripts/lib/wort.cjs, fluss 31): `wort "…" [--an alle|<gerät>|<macher>|<buch>] [--gesetz]`, `wort --los <id>`,
     // `wort` allein (die Worte mit ihren Lesern), `fund <datei> "…"` an den, der die Datei hält
-    if (cmd === "wort" && SELBST) return selbsttestEnde([...WL().wortSelbsttest(), ...(await WL().raumRufSelbsttest()).map((x) => `RAUM-RUF: ${x}`)],"zwei Geräte tragen nach je einem Austausch dieselben Worte (die Ordnung zählt nicht, ein zweiter Austausch trägt nichts Neues), ein Wort erreicht sein Buch und nie einen Fremden, ein Fund den Baum, der die Datei hält, nie den Sender; die Quittung reist, der Leitstand nennt den Leser; das Gesetz bleibt über die Lebenszeit, gelöst fällt es; das Sieb nimmt kein Wort ohne Kennung oder Text und keine Winkel; zwei Schreiber hängen an, ein Bruchstück zählt nicht"); // prettier-ignore
+    if (cmd === "wort" && SELBST) return selbsttestEnde([...WL().wortSelbsttest(), ...(await WL().raumRufSelbsttest()).map((x) => `RAUM-RUF: ${x}`), ...(await HALTER_LIB().halterSelbsttest()).map((x) => `RAUM-HALTER: ${x}`)],"zwei Geräte tragen nach je einem Austausch dieselben Worte (die Ordnung zählt nicht, ein zweiter Austausch trägt nichts Neues), ein Wort erreicht sein Buch und nie einen Fremden, ein Fund den Baum, der die Datei hält, nie den Sender; die Quittung reist, der Leitstand nennt den Leser; das Gesetz bleibt über die Lebenszeit, gelöst fällt es; das Sieb nimmt kein Wort ohne Kennung oder Text und keine Winkel; zwei Schreiber hängen an, ein Bruchstück zählt nicht"); // prettier-ignore
     if (cmd === "wort" || cmd === "fund") return wortGriff(cmd, a, autor);
     // DIE MAPPE (scripts/lib/mappe.cjs): `mappe [<macher>]` — EINE Seite aus dem Stand der Tür (HTML + PNG im Blatt-Ort), je IPERKA-Buchstabe
     // das Blatt als Tabelle, die Bilder, „Soll aus dem Brief ↔ Ist“ (was fehlt, steht ROT, nie eine Weigerung)

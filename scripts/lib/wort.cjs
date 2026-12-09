@@ -354,7 +354,7 @@ function verkuendung(autor, kopf, d, geraete) {
 // ein vergessener Weg geht an die richtige Welt, nie still an die falsche. DER STAND DES MACHERS IST EIN SATZ (Koordinator 17:35: schnee7
 // an der OMEN führte Schritte und Heim an der Radeon, patina5 stand an der OMEN „ohne Brief gestartet“): `/schritt` reist mit seinem
 // Brief an die Heim-Tür — Brief, Schritte, Heim und Ende stehen an EINER Tür; nur die Zeichnung der Mappe bleibt am Gerät ihrer Blätter
-const RAUM_RUF = Object.freeze({ stueckZ: 48000, quittungMs: 15000, dateiMax: 12 * 1024 * 1024, amGeraet: Object.freeze(["/mappe", "/wort", "/uebergabe", "/neustart", "/stop", "/reload", "/studio", "/sieh", "/welt"]), befehl: "/befehl", dienste: Object.freeze(["start", "folge", "buch", "nerv", "wache", "reload", "erwachen"]), evalNamen: Object.freeze(["blick-spieler"]) }); // prettier-ignore
+const RAUM_RUF = Object.freeze({ stueckZ: 48000, quittungMs: 15000, wiederMs: 10000, gedaechtnisMs: 600000, dateiMax: 12 * 1024 * 1024, amGeraet: Object.freeze(["/mappe", "/wort", "/uebergabe", "/neustart", "/stop", "/reload", "/studio", "/sieh", "/welt"]), befehl: "/befehl", dienste: Object.freeze(["start", "folge", "buch", "nerv", "wache", "reload", "erwachen"]), evalNamen: Object.freeze(["blick-spieler"]) }); // prettier-ignore
 // (rein) reist ein Weg ohne Flag an die Heim-Tür? jeder Weg der Welt außer dem Stand und den Diensten des Geräts
 const wegReist = (weg) => /^\/[a-z][\w-]*$/.test(String(weg)) && !RAUM_RUF.amGeraet.includes(weg) && weg !== RAUM_RUF.befehl;
 const rufReist = (weg, last) => (wegReist(weg) || weg === RAUM_RUF.befehl) && (weg !== "/eval" || RAUM_RUF.evalNamen.includes(last && last.name)); // prettier-ignore
@@ -555,37 +555,69 @@ function raumRufEinmal({ broker, host, weg, nutzlast, autor, baum, ablage, port 
     // ein `/eval` reist ohne Code: der Wächter dort baut ihn unter dem Namen (RAUM_RUF.evalNamen)
     const last = { ...(nutzlast || {}), ...(ziel ? { datei: undefined } : {}), ...(weg === "/eval" ? { code: undefined } : {}) };
     return new Promise((ja, nein) => {
-        const ws = new WebSocket(broker);
-        let wache = null, quittiert = false, korb = {}, frist = null, hin = null; // prettier-ignore
+        let ws = null, wache = null, quittiert = false, korb = {}, frist = null, hin = null, teile = null, fort = null, fertig = false, wieder = 0; // prettier-ignore
         const ende = (fehler, wert) => {
+            if (fertig) return;
+            fertig = true;
             clearTimeout(frist);
+            if (fort) clearTimeout(fort.frist);
             try {
                 ws.close();
             } catch {}
             return fehler ? nein(fehler) : ja(wert);
         };
-        frist = setTimeout(() => ende(new Error(`--geraet ${host}: ${wache ? `der Wächter ${wache} quittierte den Ruf ${weg} nicht in ${RAUM_RUF.quittungMs / 1000} s (sein Code trägt den Raum-Ruf noch nicht?)` : `kein Wächter von ${host} im Raum am ${broker} binnen ${RAUM_RUF.quittungMs / 1000} s`}`)), RAUM_RUF.quittungMs); // prettier-ignore
-        ws.addEventListener("open", () => ws.send(JSON.stringify({ type: "join", room: "werkstatt", peerId: ich })));
-        ws.addEventListener("error", () => ende(new Error(`--geraet ${host}: der Raum am ${broker} antwortet nicht`)));
-        ws.addEventListener("message", (ev) => {
-            let m = null;
-            try {
-                m = JSON.parse(String(ev.data));
-            } catch {
-                return;
-            }
-            if (m.type === "welcome" && Array.isArray(m.peers)) {
-                wache = wacheVon(host, m.peers);
-                if (!wache) return ende(new Error(`--geraet ${host}: kein Wächter dieses Geräts im Raum am ${broker} (Teilnehmer: ${m.peers.filter((p) => String(p).startsWith("wache-")).join(", ") || "keine Wächter"})`)); // prettier-ignore
-                // ALLE STÜCKE (tuer1): der Wächter sammelt sie (`rufSammeln`) — bis hier fiel jeder Ruf über ein Stück beim Namen, also
-                // jeder Tausch eines Buchs über ≈ 150 kB (stamm/siedlung-bewohner.js 712 kB); die Antwort reiste schon in Stücken
-                const teile = rufPacken({ weg, last, autor, baum });
-                hin = { stuecke: teile.length, zeichen: teile.reduce((n, t) => n + t.z.length, 0) }; // was über den Raum ging (die FERN-Zeile nennt es)
-                for (const t of teile) ws.send(JSON.stringify({ type: "subworld-net", worldId: "werkstatt", an: wache, data: JSON.stringify({ type: "werk-ruf", pv: 1, id, von: geraetHier(), ...t }) })); // prettier-ignore
-                return;
-            }
-            if (m.type === "peer-leave" && m.peerId === wache) return ende(new Error(`--geraet ${host}: der Wächter ${wache} verließ den Raum mitten im Ruf ${weg}`)); // prettier-ignore
-            if (m.type !== "subworld-net" || m.peerId !== wache || typeof m.data !== "string") return;
+        const quittungFrist = () => (clearTimeout(frist), (frist = setTimeout(() => ende(new Error(`--geraet ${host}: ${wache ? `der Wächter ${wache} quittierte den Ruf ${weg} nicht in ${RAUM_RUF.quittungMs / 1000} s (sein Code trägt den Raum-Ruf noch nicht?)` : `kein Wächter von ${host} im Raum am ${broker} binnen ${RAUM_RUF.quittungMs / 1000} s`}`)), RAUM_RUF.quittungMs))); // prettier-ignore
+        quittungFrist();
+        const istWache = (p) => typeof p === "string" && p.startsWith(`wache-${String(host).slice(0, 20)}-`);
+        // ALLE STÜCKE (tuer1): der Wächter sammelt sie (`rufSammeln`) — bis hier fiel jeder Ruf über ein Stück beim Namen, also jeder Tausch
+        // eines Buchs über ≈ 150 kB (stamm/siedlung-bewohner.js 712 kB); die Antwort reiste schon in Stücken
+        const senden = () => {
+            for (const t of teile) ws.send(JSON.stringify({ type: "subworld-net", worldId: "werkstatt", an: wache, data: JSON.stringify({ type: "werk-ruf", pv: 1, id, von: geraetHier(), ...t }) })); // prettier-ignore
+        };
+        // DER RUF STIRBT NICHT MIT EINEM ABBRUCH (platz8, RAUM HÄLT; vorher fielen 4 Rufe „der Wächter … verließ den Raum mitten im Ruf“ genau
+        // beim Wechsel seines Codes): geht der Wächter fort oder bricht der eigene Sockel, wartet der Rufer RAUM_RUF.wiederMs auf einen Wächter
+        // desselben Geräts und schickt DENSELBEN Ruf (dieselbe Kennung, derselbe Name des Rufers) noch einmal — der Wächter fährt ihn nie
+        // doppelt (`rufBedienen`: läuft er, quittiert er nur; ist er fertig, kommt die Antwort aus seinem Gedächtnis)
+        const verloren = (grund) => {
+            if (fertig) return;
+            wache = null;
+            if (!fort) fort = { grund, frist: setTimeout(() => ende(new Error(`--geraet ${host}: ${grund} — binnen ${RAUM_RUF.wiederMs / 1000} s kam kein Wächter wieder`)), RAUM_RUF.wiederMs) }; // prettier-ignore
+        };
+        const wiederDa = (w) => {
+            wache = w;
+            if (fort) clearTimeout(fort.frist), (fort = null), wieder++, quittiert || quittungFrist();
+            senden();
+        };
+        const oeffne = () => {
+            const sock = (ws = new WebSocket(broker));
+            sock.addEventListener("open", () => sock.send(JSON.stringify({ type: "join", room: "werkstatt", peerId: ich })));
+            sock.addEventListener("error", () => {});
+            sock.addEventListener("close", () => {
+                if (fertig || sock !== ws) return;
+                if (!teile) return ende(new Error(`--geraet ${host}: der Raum am ${broker} antwortet nicht`));
+                verloren(`der Raum am ${broker} schloss den Sockel mitten im Ruf ${weg}`);
+                setTimeout(() => fertig || oeffne(), 500);
+            });
+            sock.addEventListener("message", (ev) => {
+                if (sock !== ws) return;
+                let m = null;
+                try {
+                    m = JSON.parse(String(ev.data));
+                } catch {
+                    return;
+                }
+                if (m.type === "welcome" && Array.isArray(m.peers)) {
+                    const da = wacheVon(host, m.peers);
+                    if (teile) return void (da && wiederDa(da)); // der eigene Sockel kam wieder: derselbe Ruf an den Wächter von jetzt
+                    if (!da) return ende(new Error(`--geraet ${host}: kein Wächter dieses Geräts im Raum am ${broker} (Teilnehmer: ${m.peers.filter((p) => String(p).startsWith("wache-")).join(", ") || "keine Wächter"})`)); // prettier-ignore
+                    teile = rufPacken({ weg, last, autor, baum });
+                    hin = { stuecke: teile.length, zeichen: teile.reduce((n, t) => n + t.z.length, 0) }; // was über den Raum ging (die FERN-Zeile nennt es)
+                    wache = da;
+                    return void senden();
+                }
+                if (m.type === "peer-leave" && m.peerId === wache) return void verloren(`der Wächter ${wache} verließ den Raum mitten im Ruf ${weg}`);
+                if (m.type === "peer-join" && teile && !wache && istWache(m.peerId)) return void wiederDa(m.peerId);
+                if (m.type !== "subworld-net" || !istWache(m.peerId) || typeof m.data !== "string") return;
             let s = null;
             try {
                 s = JSON.parse(m.data);
@@ -613,11 +645,13 @@ function raumRufEinmal({ broker, host, weg, nutzlast, autor, baum, ablage, port 
                 // der Beleg des Bilds (`<bild>.abnahme.json`, werkbank.cjs `bildBeleg`) liegt neben ihm — so trägt `lande` ein Bild der fernen Tür
                 if (w.beleg && typeof w.beleg.b64 === "string" && /\.png$/i.test(aus)) fs.writeFileSync(aus.replace(/\.png$/i, "") + ".abnahme.json", Buffer.from(w.beleg.b64, "base64")); // prettier-ignore
             }
-            o.fern = { geraet: host, wache, quittiert, ms: w.ms, hin, her: korb.n || 1 };
+            o.fern = { geraet: host, wache: m.peerId, quittiert, ms: w.ms, hin, her: korb.n || 1, ...(wieder ? { wieder } : {}) };
             // das Bild gilt hier nur, wenn es mitreiste (`bildVon`, FUND f79a9167fc): jeder andere Pfad der Antwort ist ein Pfad der Tür dort
             bildVon(o, { tuer: `${GERAETE[host] || host}${port ? ` :${port}` : ""}`, kamPfad: o.fernDatei ? o.fernDatei.hier : null });
             return ende(null, o);
-        });
+            });
+        };
+        oeffne();
     });
 }
 
@@ -643,7 +677,17 @@ function rufAntwort(o, fehler, ms) {
 // `tuerRuf(weg, last, { autor, baum })` die eigene Tür, `zurueck(daten)` sendet an den Rufer → die Zeile fürs Log, oder null (Stück fehlt noch)
 // `blobLesen(kennung)` → der Text des Blobs am Gerät des Wächters oder null: ein Tausch, der als Änderung reist, wird hier ganz
 async function rufBedienen(koerbe, s, von, tuerRuf, zurueck, blobLesen = () => null) {
-    const k = koerbe.get(s.id) || koerbe.set(s.id, {}).get(s.id);
+    // DAS GEDÄCHTNIS DER KENNUNG (platz8, RAUM HÄLT): ein Ruf bleibt RAUM_RUF.gedaechtnisMs unter seiner Kennung — kommt er nach einem Abbruch
+    // wieder (der Rufer wiederholt, `raumRufEinmal`), quittiert der Wächter nur, solange er läuft, und schickt dieselbe Antwort, wenn er
+    // fertig ist: die Tür fährt jeden Ruf genau EINMAL
+    for (const [id, x] of koerbe) if (Date.now() - (x.um || 0) > RAUM_RUF.gedaechtnisMs) koerbe.delete(id);
+    const k = koerbe.get(s.id) || koerbe.set(s.id, { um: Date.now() }).get(s.id);
+    if (k.laeuft || k.antwort) {
+        if (s.i !== 0) return null;
+        zurueck({ quittung: true });
+        if (k.antwort) for (const t of k.antwort) zurueck(t);
+        return `RUF von ${von}: ${s.id} wiederholt — ${k.antwort ? "die Antwort aus dem Gedächtnis" : "er läuft noch, quittiert"}`;
+    }
     let r;
     try {
         r = rufSammeln(k, s);
@@ -653,7 +697,7 @@ async function rufBedienen(koerbe, s, von, tuerRuf, zurueck, blobLesen = () => n
         return `RUF von ${von}: unlesbar`;
     }
     if (r === undefined) return null;
-    koerbe.delete(s.id);
+    Object.assign(k, { laeuft: true, teile: null, um: Date.now() });
     zurueck({ quittung: true });
     const t0 = Date.now();
     const autor = String(r.autor || "fern").replace(/[^\w.-]/g, "").slice(0, 40) || "fern";
@@ -667,6 +711,7 @@ async function rufBedienen(koerbe, s, von, tuerRuf, zurueck, blobLesen = () => n
             fehler = `die Tür an ${geraetHier()}: ${e.message}`;
         }
     const teile = rufAntwort(o, fehler, Date.now() - t0);
+    Object.assign(k, { laeuft: false, antwort: teile, um: Date.now() });
     for (const t of teile) zurueck(t);
     return `RUF von ${autor}@${String(s.von || "?").slice(0, 40)}: ${r.weg} · ${Date.now() - t0} ms · ${teile.length} Stück${teile.length === 1 ? "" : "e"}${fehler ? ` · FEHLER ${fehler.slice(0, 160)}` : ""}`; // prettier-ignore
 }
