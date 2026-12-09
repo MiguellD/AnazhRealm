@@ -24215,6 +24215,20 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
                 const z = RF.refZeile(root, n.blatt.referenz);
                 blatt = { ...blatt, referenz: z.name, ref: { url: z.url, lizenz: z.lizenz, mass: z.mass || z.wahrheit || "" } };
                 console.log(`REF · ${z.name} · ${z.lizenz || "ohne Lizenz"} · ${z.mass || z.wahrheit || "ohne Maß"} · PROFI ${n.blatt.profi.filter(Boolean).join(" — ")}`);
+                // (platz3, A18a) DIE BILDKARTE DER WIRKLICHKEIT liegt beim Macher (scripts/lib/mappe.cjs `wirklichkeitKarte`): die Anker seines
+                // Gegenstands mit Pfad und gelesener Zahl, kein Suchen — fehlt jeder Anker mit Zahl, bestellt der Griff ihn bei Grok
+                const M = require("./lib/mappe.cjs");
+                const sI = { werktisch: (br.fuenf && br.fuenf.werktisch) || "", studio: br.studio, blaetter: { I: n.blatt } };
+                const wk = M.wirklichkeitKarte(M.gegenstandText(sI), RF.indexLesen(root), { draussen: M.gegenstandDraussen(sI, RF) });
+                for (const x of M.wirklichkeitText(wk)) console.log(x);
+                if (wk.bestellung) {
+                    try {
+                        const b = RF.bestelle(root, wk.bestellung.was, { mass: wk.bestellung.mass, von: autor, puls: true });
+                        console.log(`  BESTELLT Punkt ${b.punkt} (Platz ${b.oben} der Reihe) — die Zeile landet mit deinem Kopf, Grok liest referenz/REIHE.csv von oben`); // prettier-ignore
+                    } catch (e) {
+                        console.log(`  BESTELLUNG ROT: ${String(e.message).slice(0, 160)}`);
+                    }
+                }
             }
             // DIE KARTE STEHT AUF DER PLATTE (werk19): jedes ihrer vier Bilder steht, sonst weist der Ruf ab; sie geht ins Abnahme-Buch des
             // Baums — `lande` liest sie dort neben dem Studio-Zug (ein Leser, ein Buch)

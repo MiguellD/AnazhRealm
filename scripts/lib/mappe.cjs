@@ -83,6 +83,117 @@ function refZeileMappe(I, ref) {
     const ist = `${z ? `${z.name} · ${z.lizenz || "ohne Lizenz"} · ${z.mass || "ohne Maß"}${ref.foto ? " · Foto neben dem Nachher" : " · Foto nicht im Speicher (`referenz hole`)"}` : `${I.referenz ? `„${I.referenz}“` : "kein REF"} — keine Zeile eines INDEX (\`referenz suche\` · \`referenz neu\`)`} · ${pr ? `PROFI ${pr.filter(Boolean).join(" — ")}` : "PROFI fehlt"}`; // prettier-ignore
     return [soll, ist, !!z && !!pr];
 }
+// (platz3, Schlange A18a) DIE REFERENZ ÄNDERT DAS WERK (Koordinator 9.12. ≈ 21:20 nach A18: „Konsum heißt, die Referenz ÄNDERT das Werk“;
+// Schöpfer 9.12. 16:3x: „der arbeiter mit schnee hat nie referenzbilder oder quellen … der vorbereiteten basisquellen von grok genutzt“).
+// Gemessen an den 59 Läufen des 9.12. mit Soll-Ist: 28 an einem Gegenstand draußen, davon 0 mit einem K-Soll, das AUS der Referenz gelesen
+// war — die REF war ein Name im I, das Soll eine Zahl aus dem Kopf; REF mit Zahl 3 von 59. Jetzt ist die Zahl der Referenz die STÜTZE des
+// Solls: ein Lauf an einem Gegenstand draußen (Pflichtenheft nach `gegenstandWirklich`, scripts/lib/referenz.cjs A19, oder ein Werk im
+// Studio — Körper, Tier, Baum, Fahrzeug, Bau) trägt mindestens EIN Soll in K, das eine Zahl aus dem MASS seiner REF-Zeile ist (Muybridge
+// 1878: die Platte nennt die Zahl — 12 Kameras, 1/1000 s —, das Bild ist an ihr gemessen; Toleranz 2 %, Jahreszahlen und die 1 zählen
+// nicht). `wirklichkeitKarte` legt dem Macher bei `schritt I` die Anker seines Gegenstands mit Pfad und gelesener Zahl hin; dieselbe reine
+// Funktion liest der Brief (scripts/lib/brief.cjs, Halter platz7: nur aufrufen)
+const REFZAHL = Object.freeze({ trivial: 1, tol: 0.02, jahr: [1500, 2100], ankerN: 4, studioProgramm: /^worlds\/bild$/ });
+// (rein) die Zahlen eines MASS („Time 45 Tausendstel s | Laterals 12 | Date created 1884“) → [{ zahl, text }] ohne 0, 1 und Jahreszahlen
+function massZahlen(mass) {
+    const aus = [];
+    for (const teil of String(mass || "").split(/\s*[|;·]\s*/)) {
+        for (const m of teil.matchAll(/(?<![\d.,])(\d+(?:[.,]\d+)?)/g)) {
+            const z = Number(m[1].replace(",", "."));
+            const jahr = Number.isInteger(z) && z >= REFZAHL.jahr[0] && z <= REFZAHL.jahr[1];
+            if (z > 0 && z !== REFZAHL.trivial && !jahr && !aus.some((x) => x.zahl === z)) aus.push({ zahl: z, text: teil.trim().slice(0, 60) });
+        }
+    }
+    return aus;
+}
+// (rein) die K-Zeilen, deren Soll eine Zahl der Referenz trägt → [{ groesse, soll, zahl, text }]. Ein Band um die Zahl zählt mit: steht
+// sie im Soll einer Forderung des I („Spitze der Geschwindigkeit des Griffs | 39 ± 4 % der Dauer“, ankunft2 B5a 9.12.), trägt die K-Zeile
+// derselben Forderung (ein gemeinsames Wort ≥ 5 Buchstaben) sie, auch wenn ihr Soll die Kante des Bands ist („≤ 43“)
+const wortSatz = (t) => new Set(String(t || "").toLowerCase().split(/[^a-zäöüß0-9]+/).filter((w) => w.length >= 5));
+function kSollAusRef(Z, zahlen, I = null) {
+    const aus = [];
+    const trifft = (t) => {
+        for (const m of String(t || "").matchAll(/(\d+(?:[.,]\d+)?)/g)) {
+            const s = Number(m[1].replace(",", "."));
+            const r = (zahlen || []).find((x) => s > 0 && s !== REFZAHL.trivial && Math.abs(x.zahl - s) <= REFZAHL.tol * x.zahl);
+            if (r) return r;
+        }
+        return null;
+    };
+    // nur ein Band „x ± t“ mit x aus der REF; das Soll der K-Zeile liegt in ihm (die Kante zählt), nie weiter draußen
+    const zahl = (t) => Number(String(t).replace(",", "."));
+    const band = ((I && I.zeilen) || []).filter((z) => Array.isArray(z) && z[0] === "M").map((z) => ({ worte: wortSatz(z[1]), m: /(\d+(?:[.,]\d+)?)\s*±\s*(\d+(?:[.,]\d+)?)/.exec(String(z[2] || "")) })).filter((x) => x.m && trifft(x.m[1])).map((x) => ({ ...x, r: trifft(x.m[1]), x: zahl(x.m[1]), t: zahl(x.m[2]) })); // prettier-ignore
+    const imBand = (b, soll) => [...String(soll || "").matchAll(/(\d+(?:[.,]\d+)?)/g)].some((m) => Math.abs(zahl(m[1]) - b.x) <= b.t * (1 + REFZAHL.tol));
+    for (const z of (Z || []).filter(Array.isArray)) {
+        const kw = wortSatz(z[0]);
+        const b = band.find((x) => [...x.worte].some((w) => kw.has(w)) && imBand(x, z[1]));
+        if (b && !trifft(z[1])) {
+            aus.push({ groesse: String(z[0]), soll: String(z[1]), zahl: b.r.zahl, text: b.r.text, band: true });
+            continue;
+        }
+        for (const m of String(z[1] || "").matchAll(/(\d+(?:[.,]\d+)?)/g)) {
+            const s = Number(m[1].replace(",", "."));
+            const r = (zahlen || []).find((x) => s > 0 && s !== REFZAHL.trivial && Math.abs(x.zahl - s) <= REFZAHL.tol * x.zahl);
+            if (r) {
+                aus.push({ groesse: String(z[0]), soll: String(z[1]), zahl: r.zahl, text: r.text });
+                break;
+            }
+        }
+    }
+    return aus;
+}
+// (rein) DRAUSSEN? das Pflichtenheft nennt einen Gegenstand der Wirklichkeit, oder der Werktisch ist ein Studio; nie die Werkbank selbst
+// → { ja, glied } | { ja: false, grund }
+function gegenstandDraussen(s, R = require("./referenz.cjs")) {
+    const wt = String((s && s.werktisch) || "");
+    if (/die werkbank selbst/i.test(wt)) return { ja: false, grund: "der Werktisch ist die Werkbank selbst" };
+    const w = R.gegenstandWirklich(gegenstandText(s || {}), { streng: true });
+    if (w.ja) return w;
+    // ein Studio des Programms (worlds/bild: die Pipeline des Bilds, karte4 9.12.) ist kein Ding draußen
+    const st = /worlds\/[\w.-]+/.exec(wt);
+    if (st && !/ohne Studio/i.test(wt) && !REFZAHL.studioProgramm.test(st[0])) return { ja: true, glied: `das Werk in ${st[0]}` };
+    if (s && typeof s.studio === "string" && s.studio && !REFZAHL.studioProgramm.test(`worlds/${s.studio}`)) return { ja: true, glied: `das Werk in worlds/${s.studio}` }; // prettier-ignore
+    return w;
+}
+// (rein über `zeilen` der INDEX) DIE BILDKARTE DER WIRKLICHKEIT eines Gegenstands (`text`: Pflichtenheft oder Zeile des Briefs): die Anker
+// seiner Worte (`ankerFuer`), die mit gelesener Zahl zuerst, je mit Pfad und Zahlen → { wirklich, glied, anker: [{ name, pfad, mass,
+// zahlen }], mitZahl, bestellung? } — ohne Anker mit Zahl ist `bestellung` die Zeile für Grok (`referenz bestelle`, nie eine Absage)
+function wirklichkeitKarte(text, zeilen, o = {}) {
+    const R = o.R || require("./referenz.cjs");
+    const w = o.draussen || R.gegenstandWirklich(text, { streng: true });
+    if (!w.ja) return { wirklich: false, grund: w.grund, anker: [], mitZahl: 0 };
+    const a = R.ankerFuer(null, text, { zeilen, n: REFZAHL.ankerN * 2 }).map((x) => ({ name: x.name, pfad: x.pfad, mass: x.mass || x.wahrheit, zahlen: massZahlen(x.mass) })); // prettier-ignore
+    const anker = [...a.filter((x) => x.zahlen.length), ...a.filter((x) => !x.zahlen.length)].slice(0, REFZAHL.ankerN);
+    const mitZahl = anker.filter((x) => x.zahlen.length).length;
+    // die Bestellung nennt den Gegenstand ohne Wort des Programms (Grok weist „studio“, „frame“ … ab): das erste freie Glied, sonst das Werk
+    const frei = R.gegenstandWirklich(text, { streng: false });
+    const was = (frei.ja ? frei.glied : String(w.glied).replace(/worlds\/|studio|das Werk in /gi, "")).trim().slice(0, 120) || "der Gegenstand";
+    return { wirklich: true, glied: w.glied, anker, mitZahl, ...(mitZahl ? {} : { bestellung: { was, mass: "die Zahl mit Einheit, die das Soll dieses Gegenstands trägt" } }) }; // prettier-ignore
+}
+// (rein) die Zeilen der Antwort von `schritt I` und des Briefs
+function wirklichkeitText(k) {
+    if (!k || !k.wirklich) return [];
+    return [
+        `BILDKARTE DER WIRKLICHKEIT · „${String(k.glied).slice(0, 80)}“ steht draußen — mindestens EIN Soll in K ist eine Zahl aus dem MASS deiner REF (A18a, sonst HALT):`,
+        ...k.anker.map((x) => `  ${x.zahlen.length ? "●" : "○"} \`${x.pfad}\` ${x.zahlen.length ? `· Zahlen ${x.zahlen.slice(0, 4).map((z) => `${z.zahl} (${z.text})`).join(" · ")}` : `· ohne Zahl — ${String(x.mass || "").slice(0, 70)}`}`), // prettier-ignore
+        ...(k.mitZahl ? [] : [`  ✕ kein Anker mit Zahl — bestellt bei Grok: „${k.bestellung.was}“`]),
+    ];
+}
+// (rein) DIE ZEILE „SOLL AUS DER REFERENZ“ der Mappe — rot hält sie `lande` (HALT) mit ihrem Griff im Soll; die Mutante „Referenz blind“
+const REFZAHL_SOLL = "Soll aus der Referenz: ein Gegenstand draußen trägt in K eine Zahl aus dem MASS seiner REF → `schritt K --blatt \"<Größe> (REF) | <die Zahl aus dem MASS> | <vorher> | <nachher>\"`; trägt die REF keine Zahl: `schritt I` nennt die Anker mit Zahl (●)"; // prettier-ignore
+function refZahlZeile(s, ref, mutante = null, R = require("./referenz.cjs")) {
+    const B = (s && s.blaetter) || {};
+    const d = gegenstandDraussen(s, R);
+    if (!d.ja || mutante === "Referenz blind") return [REFZAHL_SOLL, `kein Gegenstand draußen (${d.grund || "Mutante"})`, "ohne"];
+    if (!B.I) return [REFZAHL_SOLL, "kommt mit I (REF) und K", false];
+    const name = (ref && ref.zeile && ref.zeile.name) || B.I.referenz || "–";
+    const mass = String((ref && ref.zeile && (ref.zeile.mass || ref.zeile.wahrheit)) || (B.I.ref && B.I.ref.mass) || "");
+    const zahlen = massZahlen(mass);
+    const g = `„${String(d.glied).slice(0, 50)}“`;
+    if (!zahlen.length) return [REFZAHL_SOLL, `${g} steht draußen, die REF ${name} trägt keine Zahl (${mass.slice(0, 50) || "ohne Maß"})`, false];
+    const t = kSollAusRef(B.K && B.K.zeilen, zahlen, B.I);
+    if (t.length) return [REFZAHL_SOLL, `K „${t[0].groesse.slice(0, 40)}“ Soll ${t[0].soll} ${t[0].band ? "aus dem Band um" : "="} ${t[0].zahl} aus ${name} (${t[0].text})`, true]; // prettier-ignore
+    return [REFZAHL_SOLL, `${g} steht draußen, kein Soll in K ist eine Zahl der REF ${name} — MASS ${zahlen.slice(0, 3).map((z) => `${z.zahl} (${z.text})`).join(" · ")}`, false]; // prettier-ignore
+}
 // (rein) DIE ZEILE PAAR: vorher (A.bilder[1]) ↔ nachher (A.bilder[2]) mit ihren Abnahmen; zwei Bilder einer Studio-Reihe stehen in
 // derselben Sicht (die Reihe hält sie) — ohne A kommt die Zeile mit A
 function paarZeile(A, abn) {
@@ -297,6 +408,8 @@ function mappeSoll(s, bilder = [], kopf = null, glied = undefined, o = {}) {
         stuetzeZeile(F.quelle || (B.I && (B.I.quelle || []).join(" | ")) || "", B.I && B.I.referenz),
         // (A18) die Referenz ist eine Zeile eines INDEX mit ihrem Foto, das Paar trägt gleiche Pose und Uhr — beide kappen GRÜN zur STUFE
         refZeileMappe(B.I, ref),
+        // (platz3, A18a) die Zahl der REF ist ein Soll in K, wenn der Gegenstand draußen steht
+        refZahlZeile(s, ref, o.mutante),
         // (platz3) das Paar ist eines der WELT (Pose und Welt-Uhr): ein Brief ohne Studio und ohne Ort der Welt (die Werkbank selbst) hat keins —
         // bis hier stand es dort rot und hielt mit HALT jeden Kopf der Werkbank
         art === "ohneStudio" && !anWelt ? ["Paar vorher ↔ nachher: gleiche Pose und Welt-Uhr (<bild>.abnahme.json)", "ohne Studio und ohne Ort der Welt — kein Paar der Welt", "ohne"] : paarZeile(B.A, o.abnahme), // prettier-ignore
@@ -706,9 +819,9 @@ function mappeSelbsttest() {
     // probe1 (kein Brief an dieser Tür): Ort und Werktisch stehen OHNE mit „ohne Brief“, nie „fehlt“; Studio und Fahrt fallen
     const zP = mappeSoll({ blaetter: { I, E, K: K2von2() } }, []);
     const pRot = zP.filter((z) => !z.ok).map((z) => z.soll.split(" ")[0]);
-    if (pRot.join() !== "P,A" || zP.filter((z) => z.ohne).length !== 5 || !/ohne Brief/.test(zP[0].ist) || zP.some((z) => /^Studio/.test(z.soll))) f.push(`ohne Brief (probe1): ROT ${pRot}, ohne ${zP.filter((z) => z.ohne).length} (Soll ROT P,A, ohne 5: Ort, Werktisch, Lehre, Glied, Paar ohne A)`); // prettier-ignore
+    if (pRot.join() !== "P,A" || zP.filter((z) => z.ohne).length !== 6 || !/ohne Brief/.test(zP[0].ist) || zP.some((z) => /^Studio/.test(z.soll))) f.push(`ohne Brief (probe1): ROT ${pRot}, ohne ${zP.filter((z) => z.ohne).length} (Soll ROT P,A, ohne 6: Ort, Werktisch, Lehre, Glied, Soll aus der Referenz, Paar ohne A)`); // prettier-ignore
     const hP = mappeHtml("p1", { blaetter: { I, E, K: K2von2() } }, { bilder: [], ordner: "/b", jetzt: 0 });
-    if (!/Soll aus dem Brief ↔ Ist <small>5 von 7 · 2 ROT · 5 ohne<\/small>/.test(hP) || !/<td class="ohne">ohne Brief/.test(hP)) f.push("die Seite zählt OHNE mit oder zeichnet es nicht grau"); // prettier-ignore
+    if (!/Soll aus dem Brief ↔ Ist <small>5 von 7 · 2 ROT · 6 ohne<\/small>/.test(hP) || !/<td class="ohne">ohne Brief/.test(hP)) f.push("die Seite zählt OHNE mit oder zeichnet es nicht grau"); // prettier-ignore
     function K2von2() {
         return S.blattNorm("K", S.blattText("K", "a | ≤ 1 | 2 | 0 ; b | ≥ 3 | 2 | 4").roh).blatt;
     }
@@ -786,6 +899,53 @@ function mappeSelbsttest() {
         const r4 = mappeSoll({ ort: "Hang :4496", werktisch: "ohne Studio: blick an der Welt :4496", blaetter: { I: { zeilen: [["M", "Gleiten des stehenden Fusses je Richtung", "p95 ≤ 1 cm"], ["W", "Streifen eines Schritt-Zyklus je Richtung", "3 Reihen"]] } } }, mappeBilder({}, [{ pfad: "/b/platz4-b3c2-nachher-s2.jpg", ms: 1 }, { pfad: "/b/platz4-b3c2-nachher-gegen.jpg", ms: 2 }]), null, "", { ref: { zeile: null } }).find((z) => /^R Serie der Achse BEWEGUNG/.test(z.soll)); // prettier-ignore
         const r2 = mappeSoll({ ort: "Markt", werktisch: "worlds/fachwerk", blaetter: { I: { zeilen: [["M", "Tafeln mit eigenem Epochen-Knoten (REGION_HIST)", "4 → 0"]] } } }, [{ pfad: "/b/platz2-fahrt-fachwerk-regler-rang.jpg", name: "platz2-fahrt-fachwerk-regler-rang.jpg", rolle: "Fahrt", ms: 1, streifen: streifenAchse({ wo: "studio fachwerk", achse: { name: "regler:rang", art: "regler", ziel: "rang", von: 0, bis: 1, n: 6 }, spruenge: [] }) }], null, "", { ref: { zeile: null } }).find((z) => /^R Serie der Achse ZEIT/.test(z.soll)); // prettier-ignore
         if (!r4 || r4.ok || !r2 || r2.ok || !/nur Streifen fremder Achse: platz2-fahrt-fachwerk-regler-rang\.jpg \(Achse ohne Art/.test(r2.ist)) f.push(`die Mappen des 9.12. mit fremdem Streifen: platz4 ${r4 && r4.ok} · platz2 ${r2 && `${r2.ok} ${r2.ist}`} (Soll beide ROT)`); // prettier-ignore
+    }
+    // (platz3, A18a) DIE REFERENZ ÄNDERT DAS WERK: ein Gegenstand draußen trägt ein Soll aus der Zahl seiner REF, sonst steht die Zeile ROT
+    // (und hält `lande` mit ihrem Griff); die Werkbank selbst und das Programm nie; die Mutante „Referenz blind“
+    {
+        const mz = massZahlen("Time 45 Tausendstel s | Laterals 12 | Date created 1884 | Quantity 3-4 | Rang 1 | Greifdauer 0,6 s").map((x) => x.zahl).join(); // prettier-ignore
+        if (mz !== "45,12,3,4,0.6") f.push(`die Zahlen des MASS: ${mz} (Soll 45,12,3,4,0.6 — kein Jahr, keine 1)`);
+        const IS = (zeilen, mass) => ({ zeilen, referenz: "schneegrenze/x.jpg", ref: { mass } });
+        const Kb = (zeilen) => ({ zeilen });
+        const rz = (wt, I, K, m = null) => refZahlZeile({ werktisch: wt, blaetter: { I, K: Kb(K) } }, { zeile: null }, m);
+        const Iw = IS([["M", "Einsinktiefe im Neuschnee unter dem Schritt", "8 cm"]], "Einsinktiefe Neuschnee 8 cm | Korn 2 mm");
+        const kOhne = [["Einsinktiefe cm", "<= 20", "30", "14"]];
+        const mit = rz("ohne Studio: an der Welt :4496", Iw, [["Einsinktiefe (REF) cm", "<= 8", "14", "8"]]);
+        const ohne = rz("ohne Studio: an der Welt :4496", Iw, kOhne);
+        const ohneZ = rz("ohne Studio: an der Welt :4496", IS(Iw.zeilen, "ohne Maß"), kOhne);
+        const prog = rz("ohne Studio: an der Welt :4496", IS([["M", "Bildzeit je Frame im Panel", "≤ 33 ms"]], "Einsinktiefe 8 cm"), kOhne);
+        const wbank = rz("ohne Studio: die Werkbank selbst", Iw, kOhne);
+        const blind = rz("ohne Studio: an der Welt :4496", Iw, kOhne, "Referenz blind");
+        const IH = IS([["M", "Griff aus der Ruhe, erstes Bild mit Wirkung", "p95 ≤ 50 ms"]], "Greifdauer 0,6 s | Spitze 1,2 m/s");
+        const werk = rz("worlds/koerperstudio — die Hand", IH, [["Griff erstes Bild ms", "<= 50", "80", "40"]]);
+        const werkMit = rz("worlds/koerperstudio — die Hand", IH, [["Greifdauer (REF) s", "<= 0,6", "1,1", "0,58"]]);
+        if (mit[2] !== true || !/= 8 aus schneegrenze\/x\.jpg \(Einsinktiefe Neuschnee 8 cm\)/.test(mit[1])) f.push(`ein Soll aus der Zahl der REF steht nicht grün: ${mit[1]}`);
+        if (ohne[2] !== false || !/kein Soll in K ist eine Zahl der REF schneegrenze\/x\.jpg — MASS 8 \(Einsinktiefe Neuschnee 8 cm\)/.test(ohne[1])) f.push(`ein Gegenstand draußen ohne Soll aus der REF steht nicht rot: ${ohne[1]}`); // prettier-ignore
+        if (ohneZ[2] !== false || !/trägt keine Zahl/.test(ohneZ[1])) f.push(`eine REF ohne Zahl am Gegenstand draußen steht nicht rot: ${ohneZ[1]}`);
+        if (prog[2] !== "ohne" || wbank[2] !== "ohne") f.push(`das Programm (${prog[2]}) oder die Werkbank selbst (${wbank[2]}) verlangt eine Zahl der REF`);
+        if (blind[2] !== "ohne") f.push("Mutante „Referenz blind“ blieb ohne Wirkung");
+        if (rz("worlds/bild — die Karte im Schirm", IS([["M", "Karten im Schirm unter altem Gesetz", "0"]], "Pflaster 10 cm"), kOhne)[2] !== "ohne") f.push("das Studio des Bilds (Programm) verlangt eine Zahl der REF"); // prettier-ignore
+        if (werk[2] !== false || werkMit[2] !== true) f.push(`ein Werk im Studio ist kein Gegenstand draußen: ohne ${werk[2]} · mit 0,6 s ${werkMit[2]}`);
+        if (!/`schritt K --blatt "<Größe> \(REF\) \| <die Zahl aus dem MASS>/.test(REFZAHL_SOLL)) f.push("die Zeile trägt ihren Griff nicht");
+        // der echte Lauf ankunft2 B5a (9.12.): die REF nennt 39 %, das I „39 ± 4 % der Dauer“, das K die Kante „≤ 43“ — das Band trägt die Zahl
+        const IA = IS([["M", "Spitze der Geschwindigkeit des Griffs", "39 ± 4 % der Dauer"], ["M", "Drehung je Bild bei 30 Bildern/s", "≤ 10°"]], "Spitze der Hand-Geschwindigkeit bei 39 % (SE 2) der Dauer 937 ms"); // prettier-ignore
+        const kA = [["Spitze der Geschwindigkeit des Griffs %", "≤ 43", "50", "39"], ["Drehung je Bild bei 30 Bildern/s °", "≤ 10", "5,7", "5,1"]];
+        const a2 = rz("worlds/koerperstudio — die Hand", IA, kA);
+        const a2ohne = rz("worlds/koerperstudio — die Hand", IA, kA.slice(1));
+        if (a2[2] !== true || !/aus dem Band um 39/.test(a2[1]) || a2ohne[2] !== false) f.push(`das Band um die Zahl der REF (ankunft2 B5a): ${a2[1]} · ohne die Zeile ${a2ohne[2]}`);
+        // in der Mappe: die rote Zeile steht unter den Lücken, die `lande` hält
+        const zM = mappeSoll({ ort: "Hang :4496", werktisch: "ohne Studio: an der Welt :4496", blaetter: { I: Iw, K: Kb(kOhne) } }, [], null, "", { ref: { zeile: null } }); // prettier-ignore
+        if (!zM.some((z) => z.soll === REFZAHL_SOLL && !z.ok)) f.push("die Mappe trägt die Zeile „Soll aus der Referenz“ nicht rot");
+        // die Bildkarte der Wirklichkeit: der Anker mit Zahl zuerst, mit Pfad; ohne Anker mit Zahl die Bestellung; das Programm hat keine
+        const zx = [
+            { name: "schneegrenze/a.jpg", ordner: "schneegrenze", datei: "a.jpg", wahrheit: "Neuschnee am Hang", mass: "" },
+            { name: "schneegrenze/b.jpg", ordner: "schneegrenze", datei: "b.jpg", wahrheit: "Neuschnee Einsinktiefe", mass: "Einsinktiefe 8 cm" },
+        ];
+        const wk = wirklichkeitKarte("Einsinktiefe im Neuschnee 8 cm", zx);
+        if (!wk.wirklich || !wk.anker.length || wk.anker[0].name !== "schneegrenze/b.jpg" || wk.mitZahl !== 1 || !/● `referenz\/anker\/schneegrenze\/b\.jpg` · Zahlen 8/.test(wirklichkeitText(wk).join("\n"))) f.push(`die Bildkarte der Wirklichkeit: ${JSON.stringify(wk)}`); // prettier-ignore
+        const wk0 = wirklichkeitKarte("Einsinktiefe im Neuschnee", zx.slice(0, 1));
+        if (!wk0.bestellung || !/bestellt bei Grok/.test(wirklichkeitText(wk0).join("\n"))) f.push(`ohne Anker mit Zahl keine Bestellung: ${JSON.stringify(wk0)}`);
+        if (wirklichkeitKarte("Bildzeit je Frame im Panel", zx).wirklich) f.push("ein Gegenstand des Programms ist einer der Wirklichkeit");
     }
     const h = mappeHtml("n1", s, { bilder, soll, ordner: "/b", jetzt: 0 });
     if (!/<td class="gut">8.85<\/td>/.test(h) || !/<td class="rot">2<\/td>/.test(h)) f.push("die Tabellen tragen nicht Σ G × E (Sieger grün) und das Soll-Ist (rot je Zahl)");
@@ -895,4 +1055,4 @@ function mappeSelbsttest() {
     return f;
 }
 
-module.exports = { ACHSEN, GEDAECHTNIS, gegenstandText, achsenDesGegenstands, streifenAchse, streifenUrteil, serieZeilen, serieHaelt, serieGriff, karteDerMappe, PAAR, paarGleich, abnahmeNeben, refVon, refZeileMappe, paarZeile, MAPPE, mappeK, mappeI, laufSeit, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, BUCHUNG_FAELLE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeZeile, mappeSelbsttest };
+module.exports = { REFZAHL, REFZAHL_SOLL, massZahlen, kSollAusRef, gegenstandDraussen, wirklichkeitKarte, wirklichkeitText, refZahlZeile, ACHSEN, GEDAECHTNIS, gegenstandText, achsenDesGegenstands, streifenAchse, streifenUrteil, serieZeilen, serieHaelt, serieGriff, karteDerMappe, PAAR, paarGleich, abnahmeNeben, refVon, refZeileMappe, paarZeile, MAPPE, mappeK, mappeI, laufSeit, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, BUCHUNG_FAELLE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeZeile, mappeSelbsttest };
