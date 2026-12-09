@@ -9798,24 +9798,23 @@ async function fahrtBefehl(a) {
     const ordner = require("./lib/mappe.cjs").mappeOrdner(root);
     fs.mkdirSync(ordner, { recursive: true });
     const stamm = path.join(ordner, `${autorName() || "fahrt"}-fahrt-welt-${ax.name}`);
-    const dateien = F.schritte(ax).map((_, i) => ablage(`fahrt-${PORT}-${ax.name}-${i}.png`));
     const t0 = Date.now();
-    const o = await rufe("/fahrt", { achse: a[0], auf: opt("--auf"), von: opt("--von"), ziel: opt("--ziel") || undefined, dateien, w: Number(opt("--w", 640)), h: Number(opt("--h", 360)), deckelS: Number(opt("--deckel", F.FAHRT.tuerS)), ...(opt("--warte") != null ? { warteS: Number(opt("--warte")) } : {}), ...(stundeWort() != null ? { stunde: stundeWort() } : {}), ...(saisonWort() ? { saison: saisonWort() } : {}) }); // prettier-ignore
+    const o = await rufe("/fahrt", { achse: a[0], auf: opt("--auf"), von: opt("--von"), ziel: opt("--ziel") || undefined, w: Number(opt("--w", 640)), h: Number(opt("--h", 360)), deckelS: Number(opt("--deckel", F.FAHRT.tuerS)), ...(opt("--warte") != null ? { warteS: Number(opt("--warte")) } : {}), ...(stundeWort() != null ? { stunde: stundeWort() } : {}), ...(saisonWort() ? { saison: saisonWort() } : {}) }); // prettier-ignore
     const aktS = +((Date.now() - t0) / 1000).toFixed(1);
     if (!o.fahrt) {
         console.log(`FAHRT DER WELT ${tuerOrt("/fahrt")} ROT: ${o.fehler || JSON.stringify(o).slice(0, 400)}${o.schau ? ` · Schau ${o.schau.glieder || ""}${o.schau.fehler ? ` ROT ${o.schau.fehler}` : ""}` : ""}`); // prettier-ignore
         return void (process.exitCode = 1);
     }
     const W = o.fahrt;
-    const bilder = W.schritte.map((s) => (s.datei && fs.existsSync(s.datei) ? AU.pngLesen(fs.readFileSync(s.datei)) : null));
-    const m = F.fahrtMass(ax, W.werte, bilder.map((p) => (p ? F.daumen(p.u8, p.W, p.H) : null)), []);
-    const zeilen = W.schritte.map((s, i) => (s.fehler ? `  ROT ${s.fehler}` : `  Schritt ${i + 1} ${ax.name} ${s.x}${ax.name === "abstand" ? " m" : ax.name === "uhr" ? " h" : " s"}: Kamera ${s.kamera.join(" ")}${s.ding ? ` · Ding ${s.ding.lage.join(" ")} (${s.ding.weg}${s.ding.nah ? ", nah" : ""})` : ""} · ${s.s} s · ${s.datei || "kein Bild"}${s.rot ? ` · die Abnahme der Tür: ${s.rot}` : ""}`)); // prettier-ignore
+    // DAS MASS RECHNETE DIE TÜR, an der die Bilder liegen (FUND f79a9167fc, wort.cjs `bildVon`): der Streifen kam als EINE Datei mit
+    const m = W.mass || { dBild: [], spruenge: [], zeile: "ROT: die Tür gab kein Maß", fehlen: W.schritte.length };
+    const zeilen = W.schritte.map((s, i) => (s.fehler ? `  ROT ${s.fehler}` : `  Schritt ${i + 1} ${ax.name} ${s.x}${ax.name === "abstand" ? " m" : ax.name === "uhr" ? " h" : " s"}: Kamera ${s.kamera.join(" ")}${s.ding ? ` · Ding ${s.ding.lage.join(" ")} (${s.ding.weg}${s.ding.nah ? ", nah" : ""})` : ""} · ${s.s} s · ${s.datei || s.dort ? `${s.datei || s.dort} an ${s.tuer}` : "kein Bild"}${s.rot ? ` · die Abnahme der Tür: ${s.rot}` : ""}`)); // prettier-ignore
     const tuerZeile = `TÜR EIN Akt ${aktS} s (die Fahrt ${W.s} s, Deckel ${W.deckelS} s)${W.nichtGefahren.length ? ` · nicht gefahren ${W.nichtGefahren.join(" · ")}` : ""}${o.wirkung ? ` · ${o.wirkung}` : ""}${o.schau ? ` · eine Schau: ${o.schau.glieder || "—"}` : ""}`; // prettier-ignore
     const bahn = W.bahn ? `  BAHN ${W.bahn.name || W.bahn.ziel} (${W.bahn.id}): ${W.bahn.lage.map((p) => p.join(" ")).join(" → ")} · Weg je Schritt ${W.bahn.wegM.join(" · ")} m · Spiel-Zeit je Schritt ${W.bahn.takt.join(" · ")} s` : null; // prettier-ignore
-    fs.writeFileSync(stamm + ".png", F.streifen(bilder, new Set(m.spruenge.map((s) => s.i + 1))));
-    jsonAb(stamm + ".json", { wo: `welt ${tuerOrt("/fahrt")}`, wann: new Date().toISOString(), auf: W.auf, von: W.von, achse: ax, werte: W.werte, dBild: m.dBild, spruenge: m.spruenge, zeile: m.zeile, tuer: { s: aktS, akte: 1, deckelS: W.deckelS, nichtGefahren: W.nichtGefahren }, ...(W.bahn ? { bahn: W.bahn } : {}), ...(o.stunde ? { stunde: o.stunde.zeile } : {}) }); // prettier-ignore
-    console.log([`FAHRT DER WELT ${tuerOrt("/fahrt")} · ${ax.name} ${ax.von} → ${ax.bis} · Ziel ${(W.auf || []).join(" ")}${W.von ? ` · Kamera von ${W.von.join(" ")}` : ""}`, ...zeilen, ...(bahn ? [bahn] : []), "  " + m.zeile, "  " + tuerZeile, ...(o.stunde ? ["  " + o.stunde.zeile] : []), `  STREIFEN ${stamm}.png (Sprung rot umrandet) · ${stamm}.json`, `  WEGE DER TÜR ${o.tuerWege ? `${o.tuerWege.wege.join(" ")} · geladen ${o.tuerWege.ladungen}× seit ${o.tuerWege.geladenUm}${o.tuerWege.fremd.length ? ` · fremd ${o.tuerWege.fremd.map((x) => `${x.datei} von ${x.autor}`).join(", ")}` : ""}` : "—"}`].join("\n")); // prettier-ignore
-    if (bilder.some((b) => !b)) process.exitCode = 1;
+    if (o.datei) fs.copyFileSync(o.datei, stamm + ".png");
+    jsonAb(stamm + ".json", { wo: `welt ${tuerOrt("/fahrt")}`, tuer: o.tuer || null, wann: new Date().toISOString(), auf: W.auf, von: W.von, achse: ax, werte: W.werte, dBild: m.dBild, spruenge: m.spruenge, zeile: m.zeile, tuer: { s: aktS, akte: 1, deckelS: W.deckelS, nichtGefahren: W.nichtGefahren }, ...(W.bahn ? { bahn: W.bahn } : {}), ...(o.stunde ? { stunde: o.stunde.zeile } : {}) }); // prettier-ignore
+    console.log([`FAHRT DER WELT an ${o.tuer || tuerOrt("/fahrt")} · ${ax.name} ${ax.von} → ${ax.bis} · Ziel ${(W.auf || []).join(" ")}${W.von ? ` · Kamera von ${W.von.join(" ")}` : ""}`, ...zeilen, ...(bahn ? [bahn] : []), "  " + m.zeile, "  " + tuerZeile, ...(o.stunde ? ["  " + o.stunde.zeile] : []), o.datei ? `  STREIFEN ${stamm}.png (Sprung rot umrandet, von ${o.tuer}) · ${stamm}.json` : `  STREIFEN ROT: ${o.dateiFehlt || "die Tür legte keinen"} · ${stamm}.json`, `  WEGE DER TÜR ${o.tuerWege ? `${o.tuerWege.wege.join(" ")} · geladen ${o.tuerWege.ladungen}× seit ${o.tuerWege.geladenUm}${o.tuerWege.fremd.length ? ` · fremd ${o.tuerWege.fremd.map((x) => `${x.datei} von ${x.autor}`).join(", ")}` : ""}` : "—"}`].join("\n")); // prettier-ignore
+    if (!o.datei || m.fehlen) process.exitCode = 1;
 }
 // DIE REISE (Satz 8 der Denkweise als Fähigkeit: „nach einem SPRUNG der Uhr, des Orts … steht die Welt im ersten Bild so, wie sie dort
 // kalt geladen stünde“): `reise <x> <z> [--uhr h] [--saison <wort>] [--warte s]` — EIN Akt: die Tür stellt Stunde und Jahreszeit
@@ -9829,26 +9828,25 @@ async function reiseBefehl(a) {
     const ordner = require("./lib/mappe.cjs").mappeOrdner(root);
     fs.mkdirSync(ordner, { recursive: true });
     const stamm = path.join(ordner, `${autorName() || "reise"}-reise-${Math.round(x)}-${Math.round(z)}${st != null ? `-${st}h` : ""}${sa ? `-${sa}` : ""}`); // prettier-ignore
-    const dateien = { erst: ablage(`reise-${PORT}-erst.png`), steht: ablage(`reise-${PORT}-steht.png`) };
     const t0 = Date.now();
-    const o = await rufe("/reise", { x, z, dateien, ...(opt("--warte") != null ? { warteS: Number(opt("--warte")) } : {}), ...(st != null ? { stunde: st } : {}), ...(sa ? { saison: sa } : {}) }); // prettier-ignore
+    const o = await rufe("/reise", { x, z, ...(opt("--warte") != null ? { warteS: Number(opt("--warte")) } : {}), ...(st != null ? { stunde: st } : {}), ...(sa ? { saison: sa } : {}) }); // prettier-ignore
     const aktS = +((Date.now() - t0) / 1000).toFixed(1);
     const R = o.reise;
     if (!R) {
         console.log(`REISE ROT: ${o.fehler || JSON.stringify(o).slice(0, 400)}`);
         return void (process.exitCode = 1);
     }
-    const lies = (d) => (d && fs.existsSync(d) ? AU.pngLesen(fs.readFileSync(d)) : null);
-    const [pE, pS] = [lies(R.erst.datei), lies(R.steht.datei)];
-    const dB = pE && pS ? F.bildDelta(F.daumen(pE.u8, pE.W, pE.H), F.daumen(pS.u8, pS.W, pS.H)) : null;
+    // DAS BILD VON DER TÜR DER REISE (FUND f79a9167fc, wort.cjs `bildVon`): ΔBild rechnete die Tür aus IHREN Bildern, der Streifen (erst ·
+    // gestanden) kam als EINE Datei mit — kein Bild dieses Geräts geht in die Zahl; was nicht mitkam, steht mit der Tür, an der es blieb
+    const dB = R.dBild ?? null;
     const offen = (q) => Object.entries(q || {}).map(([k, n]) => `${k} ${n}`).join(", ") || "nichts";
-    const sprung = dB != null && dB >= F.FAHRT.bodenBild;
+    const sprung = !!R.sprung;
     const zeit = [st != null ? `zur Stunde ${st}` : "", sa ? `im ${sa}` : ""].filter(Boolean).join(" ");
-    const zeile = `REISE ${R.heim || "?"} → ${x} ${z}${zeit ? ` ${zeit}` : ""} in EINEM Akt (${aktS} s) · erstes Bild nach ${R.erst.s ?? "?"} s (offen: ${offen(R.erst.offen)}) ↔ gestanden nach ${R.steht.wartS ?? "?"} s${R.steht.deckel ? " (am Deckel)" : ""} (offen: ${offen(R.steht.offen)}) · ΔBild ${dB ?? "—"} (Boden ${F.FAHRT.bodenBild}) — ${dB == null ? "ROT: ein Bild fehlt" : sprung ? "die Welt steht im ersten Bild NICHT, wie sie dort steht: was nachzieht, ist die fehlende Funktion des Orts" : "das erste Bild steht wie das gestandene (Satz 8)"}`; // prettier-ignore
-    fs.writeFileSync(stamm + ".png", F.streifen([pE, pS], new Set(sprung ? [0] : [])));
-    jsonAb(stamm + ".json", { wo: `welt ${tuerOrt("/reise")}`, wann: new Date().toISOString(), ort: [x, z], stunde: st, saison: sa, akte: 1, aktS, vergleich: "gestanden (die Schau wartete, bis Boden und Bauten tragen) vertritt das kalt geladene Bild", dBild: dB, erst: R.erst, steht: R.steht, halter: R.halter, glieder: R.glieder, uhr: o.stunde ? o.stunde.zeile : null, fehler: R.fehler, zurueckRot: R.zurueckRot, zeile }); // prettier-ignore
-    console.log([zeile, ...R.halter.map((h) => `  hielt ${h}`), `  Glieder: ${R.glieder || "—"}`, ...(o.stunde ? [`  ${o.stunde.zeile}`] : []), ...(R.fehler ? [`  ROT ${R.fehler}`] : []), ...(R.zurueckRot ? [`  ROT ${R.zurueckRot}`] : []), `  erst: ${pE ? R.erst.datei : `ROT ${R.erst.fehler || "kein Bild"}`}`, `  gestanden: ${pS ? R.steht.datei : `ROT ${R.steht.fehler || "kein Bild"}`}`, `  STREIFEN ${stamm}.png (erst · gestanden) · ${stamm}.json`, ...(o.wirkung ? [`  ${o.wirkung}`] : [])].join("\n")); // prettier-ignore
-    if (dB == null || R.fehler || R.zurueckRot) process.exitCode = 1;
+    const zeile = `REISE an ${o.tuer || tuerOrt("/reise")} · ${R.heim || "?"} → ${x} ${z}${zeit ? ` ${zeit}` : ""} in EINEM Akt (${aktS} s) · erstes Bild nach ${R.erst.s ?? "?"} s (offen: ${offen(R.erst.offen)}) ↔ gestanden nach ${R.steht.wartS ?? "?"} s${R.steht.deckel ? " (am Deckel)" : ""} (offen: ${offen(R.steht.offen)}) · ΔBild ${dB ?? "—"} (Boden ${F.FAHRT.bodenBild}) — ${dB == null ? `ROT: ein Bild fehlt an der Tür ${o.tuer || "?"}` : sprung ? "die Welt steht im ersten Bild NICHT, wie sie dort steht: was nachzieht, ist die fehlende Funktion des Orts" : "das erste Bild steht wie das gestandene (Satz 8)"}`; // prettier-ignore
+    if (o.datei) fs.copyFileSync(o.datei, stamm + ".png");
+    jsonAb(stamm + ".json", { wo: `welt ${tuerOrt("/reise")}`, tuer: o.tuer || null, wann: new Date().toISOString(), ort: [x, z], stunde: st, saison: sa, akte: 1, aktS, vergleich: "gestanden (die Schau wartete, bis Boden und Bauten tragen) vertritt das kalt geladene Bild", dBild: dB, erst: R.erst, steht: R.steht, halter: R.halter, glieder: R.glieder, uhr: o.stunde ? o.stunde.zeile : null, fehler: R.fehler, zurueckRot: R.zurueckRot, zeile }); // prettier-ignore
+    console.log([zeile, ...R.halter.map((h) => `  hielt ${h}`), `  Glieder: ${R.glieder || "—"}`, ...(o.stunde ? [`  ${o.stunde.zeile}`] : []), ...(R.fehler ? [`  ROT ${R.fehler}`] : []), ...(R.zurueckRot ? [`  ROT ${R.zurueckRot}`] : []), `  erst: ${R.erst.datei || R.erst.dort ? `${R.erst.datei || R.erst.dort} an ${R.erst.tuer}` : `ROT ${R.erst.fehler || "kein Bild"}`}`, `  gestanden: ${R.steht.datei || R.steht.dort ? `${R.steht.datei || R.steht.dort} an ${R.steht.tuer}` : `ROT ${R.steht.fehler || "kein Bild"}`}`, o.datei ? `  STREIFEN ${stamm}.png (erst · gestanden, von ${o.tuer}) · ${stamm}.json` : `  STREIFEN ROT: ${o.dateiFehlt || "die Tür legte keinen"} · ${stamm}.json`, ...(o.wirkung ? [`  ${o.wirkung}`] : [])].join("\n")); // prettier-ignore
+    if (dB == null || !o.datei || R.fehler || R.zurueckRot) process.exitCode = 1;
 }
 function schauSelbsttest() {
     // der EINE Finder der Lebewesen (jede Art in jedem Weg, der Bewohner zur Stunde), und das Ding der Schau trägt ihn als Text in die Seite
