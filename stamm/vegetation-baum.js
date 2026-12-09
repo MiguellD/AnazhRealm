@@ -3409,6 +3409,16 @@ class AnazhRealm_vegetation_baum {
                 `LOD HÄNGT (vegetation-baum): ${(hg.tSeit || 0).toFixed(2)} s nach dem Wechsel (Soll ≤ ${R.s} s) überblenden die Masken noch über ${hg.offenM} m (Klemme ${R.restM} m) · Täter: stamm/vegetation-baum.js (_lodBandRuhe) oder das Gesetz _ueberblendungVon`
             );
         } else if (!hg) S.haengt = false;
+        // DER NERV „BLENDE NACH DEM SPRUNG“ (platz1, B11, `_ueberblendungSprungOffen`, O(1)): fiel ein Sprung, steht jedes geschnittene
+        // Band auf der Klemme — sonst zeigt das erste Bild danach jeden Baum dort im Dither. `S.sprungM` die Breite am letzten Sprung
+        if (h.sprung) {
+            S.sprungM = Math.max(h.s1 ? c.fade : 0, h.s0 ? c.fade0 : 0);
+            const so = AnazhRealm._ueberblendungSprungOffen(S.sprungM, R.restM, true);
+            if (so)
+                this._bruchMelden(
+                    `BLENDE NACH DEM SPRUNG (vegetation-baum): im ersten Bild nach dem Sprung überblendet ein Band über ${so.offenM} m (Soll die Klemme ${R.restM} m, Cesium 2022 / UE-204747: ohne altes Bild keine Blende) · Täter: stamm/vegetation-baum.js (_ueberblendungHuelle)`
+                );
+        }
     }
 }
 _stammZonen(AnazhRealm, [AnazhRealm_vegetation_baum]);
@@ -3537,18 +3547,27 @@ AnazhRealm._lodBandRuhe = function (D, g, out, g0) {
 // braucht ein Band, das er in `R.s` Sekunden durchquert — seine Breite ist die Strecke, die das Auge in `R.s` zurücklegt (|v| · s;
 // der Abstand eines Baums ändert sich nie schneller als das Auge, der Maßstab der Wahrnehmung ≤ 1 nur langsamer). Das Gewicht je Band
 // ist die HÜLLE: max(|v| · s / F, das letzte Gewicht abklingend nach `_ueberblendungVon(t − tH, s)`) — ruht das Auge, schließt es
-// binnen s; ein Sprung (Ort, Uhr rückwärts, Bänder oder Streck neu, ein Auge ohne Zahl) öffnet voll und schließt binnen s. Bis hier
+// binnen s; ein Sprung (Ort, Uhr rückwärts, Bänder oder Streck neu, ein Auge ohne Zahl) schließt jedes Band (unten: der Sprung schließt die Blende). Bis hier
 // stand jedes Band voll offen, solange das Auge sich regte (L0↔L1 4 m, L1↔Karte 8 m im Gehen: eine Kreuzung 2,9 s und 5,7 s, ein Baum
 // im gleichen Abstand beim Kreisen dauerhaft gemischt). Quelle: Unity Technologies 2024, LODGroup.crossFadeAnimationDuration 0,5 s
 // (SpeedTree-Blende ≤ 0,5 s). `S` der Stand (Geschichte: Ort und Zeit der letzten Lesung, je Band Gewicht und Zeit seines Anstiegs),
 // `a` { x, y, z } das Auge, `sig` die Kennung von Streck und Bändern → { g, g0, tSeit } (tSeit: Sekunden seit dem letzten Anstieg)
+// DER SPRUNG SCHLIESST DIE BLENDE (platz1, B11 — Gesetz: „kein gehaltener Misch-Wert, der nach einem Sprung der Kamera hängen
+// bleibt“; Prüfstein: das erste Bild nach dem Sprung zeigt keinen halbtransparenten Baum): eine Blende mischt das alte Bild eines
+// Baums mit dem neuen — nach einem Sprung (Ort, Uhr rückwärts, Streck oder Bänder neu, ein Auge ohne Zahl) gibt es kein altes Bild,
+// und tritt das Auge in EINER Lesung weiter als ein Band breit ist, hat jeder Baum dieses Band übersprungen: das Band steht GESCHLOSSEN
+// auf der Klemme, die Stufe ist eine Funktion des Abstands allein. Bis hier öffnete jeder Sprung jedes Band voll (L1↔Karte 8 m, L0↔L1
+// 4 m) für 0,5 s — das erste Bild nach dem Sprung zeigte jeden Baum im Band im Dither. Quelle: Cesium 2022 (Smoother LOD Transitions,
+// Dithered Opacity Masking: die Blende 0,5 s zwischen alter und neuer Kachel); Epic UE-204747 (nach einem Teleport läuft die
+// Dither-Blende nicht neu an). Mutant „offen“ = das alte Gesetz (der Sprung öffnet voll). → `sprung` true, wenn ein Band geschnitten fiel
 AnazhRealm._ueberblendungHuelle = function (S, t, a, sig, D, R, mutante) {
     const U = AnazhRealm._ueberblendungVon;
     const neu = !a || !S.huelle || sig !== S.sig || !(t >= S.tPos) || !Number.isFinite(a.x + a.y + a.z);
     if (neu) {
-        Object.assign(S, { huelle: true, sig, tPos: t, h: 1, h0: 1, tH: t, tH0: t });
+        const g = mutante === "offen" ? 1 : 0;
+        Object.assign(S, { huelle: true, sig, tPos: t, h: g, h0: g, tH: t, tH0: t });
         if (a) [S.x, S.y, S.z] = [a.x, a.y, a.z];
-        return { g: 1, g0: 1, tSeit: 0 };
+        return { g, g0: g, tSeit: 0, sprung: true, s1: true, s0: true };
     }
     let v = 0;
     const d = Math.hypot(a.x - S.x, a.y - S.y, a.z - S.z);
@@ -3556,17 +3575,35 @@ AnazhRealm._ueberblendungHuelle = function (S, t, a, sig, D, R, mutante) {
         v = t > S.tPos ? d / (t - S.tPos) : Infinity;
         [S.x, S.y, S.z, S.tPos] = [a.x, a.y, a.z, t];
     }
-    const zug = (F) => (mutante === "voll" && v > 0 ? 1 : Math.min(1, F > 0 ? (v * R.s) / F : 1));
-    const jetzt = U(t - S.tH, R.s) * S.h;
-    const jetzt0 = U(t - S.tH0, R.s) * S.h0;
+    // je Band: ein Schritt des Auges über die Breite F ist ein Schnitt (0 · der Mutant „offen“: voll), sonst die Strecke in s
+    const schnitt = (F) => mutante !== "offen" && d > R.augeM && d > F;
+    const zug = (F) => (schnitt(F) ? 0 : mutante === "voll" && v > 0 ? 1 : Math.min(1, F > 0 ? (v * R.s) / F : 1));
     const w = zug(D.fade);
     const w0 = zug(D.fade0);
+    if (schnitt(D.fade)) [S.h, S.tH] = [0, t];
+    if (schnitt(D.fade0)) [S.h0, S.tH0] = [0, t];
+    const jetzt = U(t - S.tH, R.s) * S.h;
+    const jetzt0 = U(t - S.tH0, R.s) * S.h0;
     if (w >= jetzt && w > 0) [S.h, S.tH] = [w, t];
     if (w0 >= jetzt0 && w0 > 0) [S.h0, S.tH0] = [w0, t];
-    return { g: Math.max(w, jetzt), g0: Math.max(w0, jetzt0), tSeit: t - Math.max(S.tH, S.tH0) };
+    const [s1, s0] = [schnitt(D.fade), schnitt(D.fade0)];
+    return {
+        g: Math.max(w, jetzt),
+        g0: Math.max(w0, jetzt0),
+        tSeit: t - Math.max(S.tH, S.tH0),
+        sprung: s1 || s0,
+        s1,
+        s0,
+    };
+};
+// DER NERV „BLENDE NACH DEM SPRUNG“ (rein, O(1) auf den eben gesetzten Breiten): fiel ein Sprung (`sprung`), steht jedes Band auf der
+// Klemme `restM` — sonst { offenM } (Schwelle aus Cesium 2022 / UE-204747: ohne altes Bild keine Blende, 0 m)
+AnazhRealm._ueberblendungSprungOffen = function (offenM, restM, sprung) {
+    if (!sprung || (Number.isFinite(offenM) && offenM <= restM + 1e-9)) return null;
+    return { offenM };
 };
 // DER SELBSTTEST DER HÜLLE (rein, mit Mutant „voll“ = das alte Gesetz: jedes Band voll offen, solange das Auge sich regt): ein Auge,
-// das im Gehen (1,4 m/s, 60 Bilder/s) 10 s um einen Baum kreist, dann ruht; ein Sprung von 500 m → [Verstöße]
+// das im Gehen (1,4 m/s, 60 Bilder/s) 10 s um einen Baum kreist, dann ruht; ein Sprung von 500 m und einer von 5 m, mit Mutant „offen“ (der Sprung öffnet) → [Verstöße]
 AnazhRealm._ueberblendungHuelleSelbsttest = function (mutante) {
     const v = [];
     const R = AnazhRealm.LOD_RUHE;
@@ -3591,15 +3628,31 @@ AnazhRealm._ueberblendungHuelleSelbsttest = function (mutante) {
     const ruh = H(10 + R.s + 0.01, a);
     if (ruh.g > 0 || ruh.g0 > 0)
         v.push(`die Ruhe schließt nicht binnen ${R.s} s: g ${ruh.g.toFixed(3)} · g0 ${ruh.g0.toFixed(3)}`);
-    // ein Sprung von 500 m öffnet voll, und s danach ist alles zu
+    // der Sprung (B11): 500 m in einer Lesung schließen jedes Band im ERSTEN Bild, und s danach bleibt es zu; im Gehen danach öffnet
+    // es wieder auf die Strecke in s
     const sp = H(11, { x: 525, y: 0, z: 0 });
     const zu = H(11 + R.s + 0.01, { x: 525, y: 0, z: 0 });
-    if (sp.g < 1 || sp.g0 < 1 || zu.g > 0 || zu.g0 > 0)
-        v.push(`der Sprung: offen ${sp.g}/${sp.g0}, nach ${R.s} s ${zu.g}/${zu.g0} (Soll 1/1 → 0/0)`);
-    // die Uhr rückwärts und ein Auge ohne Zahl öffnen voll
-    if (H(5, { x: 525, y: 0, z: 0 }).g !== 1 || H(5.1, null).g !== 1)
-        v.push("die Uhr rückwärts oder ein Auge ohne Zahl öffnet nicht");
+    if (sp.g > 0 || sp.g0 > 0 || !sp.sprung || zu.g > 0 || zu.g0 > 0)
+        v.push(
+            `der Sprung: im ersten Bild ${sp.g}/${sp.g0}, nach ${R.s} s ${zu.g}/${zu.g0} (Soll 0/0 → 0/0, Sprung genannt)`
+        );
+    let geh = null;
+    for (let i = 1; i <= 60; i++) geh = H(11.51 + i / 60, { x: 525 + (1.4 * i) / 60, y: 0, z: 0 });
+    if (!(geh.g * D.fade >= 1.4 * R.s * 0.9) || geh.sprung)
+        v.push(`nach dem Sprung im Gehen: Band ${(geh.g * D.fade).toFixed(2)} m (Soll die Strecke in ${R.s} s)`);
+    // ein Schritt über das schmale Band (5 m: L0↔L1 4 m übersprungen, L1↔Karte 8 m nicht) schneidet nur das schmale
+    const sch = H(12.6, { x: 531.4, y: 0, z: 0 });
+    if (sch.g0 > 0 || !(sch.g > 0) || !sch.sprung)
+        v.push(`ein Schritt von 5 m: g ${sch.g} · g0 ${sch.g0} (Soll g > 0, g0 0)`);
+    // die Uhr rückwärts und ein Auge ohne Zahl schließen
+    if (H(5, { x: 525, y: 0, z: 0 }).g !== 0 || H(5.1, null).g !== 0)
+        v.push("die Uhr rückwärts oder ein Auge ohne Zahl schließt nicht");
+    // der Nerv: provoziert (ein Band 4 m offen nach dem Sprung) → feuert; auf der Klemme und ohne Sprung still
+    const N = AnazhRealm._ueberblendungSprungOffen;
+    if (!N(4, R.restM, true) || N(R.restM, R.restM, true) || N(4, R.restM, false))
+        v.push("der Nerv „Blende nach dem Sprung“ feuert nicht am offenen Band oder feuert am geschlossenen");
     if (!mutante && !AnazhRealm._ueberblendungHuelleSelbsttest("voll").length) v.push("der Mutant „voll“ (das alte Gesetz) bleibt grün — der Fall misst nichts"); // prettier-ignore
+    if (!mutante && !AnazhRealm._ueberblendungHuelleSelbsttest("offen").length) v.push("der Mutant „offen“ (der Sprung öffnet) bleibt grün — der Fall misst nichts"); // prettier-ignore
     return v;
 };
 
