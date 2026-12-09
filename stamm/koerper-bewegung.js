@@ -351,7 +351,7 @@ class AnazhRealm_koerper_bewegung {
             quat(arm.shoulder, P.q.arm1);
             quat(arm.elbow, P.q.elbow1);
             quat(arm.wrist, P.q.hand1);
-            G.letzt = { arm1: P.q.arm1, elbow1: P.q.elbow1, hand1: P.q.hand1, dauer: Math.max(GG.dauer, G.G.dauer) };
+            G.letzt = { arm1: P.q.arm1, elbow1: P.q.elbow1, hand1: P.q.hand1 };
             arm.wrist.updateWorldMatrix(true, false);
             const z = zeige();
             // das Soll: unterwegs der Punkt des Wegs, im Griff die Mitte der Hand an der Stange aus der GEZEIGTEN Schulter (koerper `_griff`)
@@ -385,7 +385,19 @@ class AnazhRealm_koerper_bewegung {
         }
         G.ziel = null;
         // DAS LOSLASSEN: Schulter, Ellbogen und Hand kehren aus der letzten Pose des Griffs im selben Profil in die Gang-Pose zurück
-        if (G.letzt && vor && !G.los) G.los = { t0: t, letzt: G.letzt, dauer: G.letzt.dauer };
+        // die Dauer des Loslassens ist dasselbe Gesetz wie die des Griffs (koerper `greifDauer`) über SEINEN Weg: die Drehung der drei
+        // Gelenke von der letzten Pose des Griffs zur Gang-Pose (ihre Summe, die obere Schranke der Drehung der Hand) oder die Drehung
+        // der gezeigten Hand im Becken bis zur Gang-Hand (was der Nerv `handSpringt` misst), die größere, und der Weg der Hand — bis hier
+        // erbte es die Dauer des Griffs, und ein kurzer Griff (0,69 s) ließ über einen weiten Rückweg los: HAND SPRINGT Loslassen
+        // 15–61° je Bild (Radeon Akt 4200, OMEN 7 in 9 Griffen)
+        if (G.letzt && vor && !G.los) {
+            let w = 2 * Math.acos(Math.min(1, Math.abs(vor.qL[0] * jetzt.qL[0] + vor.qL[1] * jetzt.qL[1] + vor.qL[2] * jetzt.qL[2] + vor.qL[3] * jetzt.qL[3]))); // prettier-ignore
+            let summe = 0;
+            for (const [o, n] of [[arm.shoulder, "arm1"], [arm.elbow, "elbow1"], [arm.wrist, "hand1"]]) summe += o.quaternion.angleTo(V.k.fromArray(G.letzt[n])); // prettier-ignore
+            w = Math.max(w, summe);
+            const weg = Math.hypot(vor.p[0] - jetzt.p[0], vor.p[1] - jetzt.p[1], vor.p[2] - jetzt.p[2]);
+            G.los = { t0: t, letzt: G.letzt, dauer: KC.greifDauer(w, weg) };
+        }
         G.letzt = null;
         // DIE HAND IN DER RUHE IST GEZEIGT (platz2, erleben.spieler.hand#1): die Gang-Pose dieses Bilds ist die Hand, von der der nächste
         // Griff ausgeht — ohne sie begann ein Griff aus der Ruhe erst im Bild NACH der Eingabe (t0 = t), seine Wirkung stand ein Bild
@@ -393,9 +405,12 @@ class AnazhRealm_koerper_bewegung {
         // `handWirkungLauf`, Mutant „der Griff aus der Ruhe beginnt ein Bild zu spät“)
         if (!G.los) return void (G.zeig = jetzt);
         const s = KC.greifRuck((t - G.los.t0) / G.los.dauer);
+        // das Ende des Loslassens ist ein gezeigtes Bild wie die Ruhe (platz2, B5a): die Gang-Pose dieses Bilds ist die Hand — bis hier
+        // blieb `G.zeig` in genau diesem Bild leer, und ein Griff aus ihm begann ein Bild zu spät (Radeon Markt, Griff nach dem
+        // Loslassen: 12 von 16 Proben erst im zweiten Bild)
         if (s >= 1 || !vor) {
             G.los = null;
-            return;
+            return void (G.zeig = jetzt);
         }
         const Q = V.q;
         for (const [o, n] of [[arm.shoulder, "arm1"], [arm.elbow, "elbow1"], [arm.wrist, "hand1"]]) o.quaternion.slerp(Q.fromArray(G.los.letzt[n]), 1 - s); // prettier-ignore

@@ -14235,7 +14235,20 @@
     // (270°/s: ≤ 9° je Bild bei 30 Bildern/s — der Sprung je Bild ≤ 10°, `handSpringt`). Die Zelle des Treffers ist trefferM (1 cm). Was die
     // Faust umfasst: Edgren et al. 2004 (Hum Factors 46:244) — die Griffkraft steigt bis 38 mm und fällt bis 76 mm monoton, Seo et al. 2007 griffen
     // Zylinder bis 83 mm → dickeMax 0,1 m (der Pfosten des Markts, 9 cm, ist ein Griff; der Laternenpfahl, 14 cm, und die Wand, 30 cm, nicht).
-    var GREIF_GESETZ = Object.freeze({ dauer: 0.6, spitze: 1.875, drehMax: (270 * Math.PI) / 180, wegMax: 1.5, sprungGrad: 10, blickM: 0.12, haltM: 0.25, zelleM: ARM_IK.trefferM, dickeMax: 0.1 }); // prettier-ignore
+    var GREIF_GESETZ = Object.freeze({ dauer: 0.6, spitze: 1.875, drehMax: (270 * Math.PI) / 180, wegMax: 1.5, fittsB: 0.095, sprungGrad: 10, blickM: 0.12, haltM: 0.25, zelleM: ARM_IK.trefferM, dickeMax: 0.1 }); // prettier-ignore
+    // DIE DAUER DES GRIFFS (platz2, B5a) aus Drehung (rad) und Weg (m): die Drehung wächst sie, bis ihre Spitze drehMax nicht übersteigt
+    // (ADL-Band 182–300 °/s, arXiv 2408.14361, 2024); der Weg hält die Dauer gleich bis zur Reichweite des Grundgriffs a0 = dauer ·
+    // wegMax / spitze (0,48 m: Spitze 1,5 m/s) — Isochronie, Viviani & McCollum 1983 (Neuroscience 10:211): die Geschwindigkeit wächst
+    // mit der Strecke, die Dauer kaum —, darüber wächst sie je Verdopplung um fittsB (Fitts 1954, J Exp Psychol 47:381, b ≈ 95 ms/bit).
+    // Bis hier deckelte wegMax die Spitze für JEDE Strecke: ein Griff über 0,9 m dauerte 1,12 s statt 0,69 s, und das erste Pixel der
+    // Anfahrt kam aus der Ruhe erst im zweiten Bild (Radeon Markt 17 von 20 Proben). F.dauerFest ersetzt alles (Mutant) → s
+    function greifDauer(winkel, weg, F) {
+        F = F || GREIF_GESETZ;
+        if (F.dauerFest) return F.dauerFest;
+        var a0 = (F.dauer * F.wegMax) / F.spitze,
+            w = F.fittsB > 0 ? (weg > a0 ? F.dauer + F.fittsB * Math.log2(weg / a0) : F.dauer) : (F.spitze * weg) / F.wegMax;
+        return Math.max(F.dauer, (F.spitze * winkel) / F.drehMax, w);
+    }
     function _qSlerp(a, b, t) {
         var d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3],
             sg = d < 0 ? -1 : 1,
@@ -14309,11 +14322,28 @@
     function _wurzelQ(W) {
         return W.q ? [W.q[0], W.q[1], W.q[2], W.q[3]] : _qGier(W.gier || 0, W.nick || 0, W.roll || 0);
     }
+    // DIE WAHL DES GRIFFS (platz2, erleben.spieler.hand#1 — B5a): der Stiel liegt quer in der Faust, die Länge der Hand zeigt aus der
+    // Schulter auf ihn (`_griff`) — damit sind ZWEI Griffe gleich gut: die Fläche der Hand mit dem Leib oder gegen ihn, die eine Lage die
+    // andere um π um die Länge der Hand gedreht (Daumen oben/unten, Ristgriff/Kammgriff). Die Hand nimmt den, der ihr am nächsten liegt:
+    // Rosenbaum et al. 1990 (Attention & Performance XIII, 321) — der Griff wird nach der Lage am Ende gewählt, die kleinste Drehung des
+    // Unterarms gewinnt; Desmurget et al. 1996 (Exp Brain Res 110:265) — Transport und Drehung sind EIN Kanal, die Drehung streckt
+    // die Dauer. Bis hier stand die Fläche fest „mit dem Leib“, und lag der Stiel gerade vor der Schulter, fiel die Richtung auf
+    // „unten“: der Griff aus der Ruhe drehte die Hand 151° (OMEN Markt), die Dauer wuchs auf 1,05 s (Spitze 270 °/s), das erste Pixel
+    // der Anfahrt kam nach 68 ms. vonQ die gezeigte Hand (Welt), Qr die Wurzel, hm die Länge der Hand (lokal), auf und zu die Richtungen
+    // im Rahmen der Wurzel; F.wahlFest (Mutant) nimmt stets den ersten → {q (Welt), grad (Drehung zur gezeigten), andere (Grad des anderen)}
+    function greifWahl(vonQ, Qr, hm, auf, zu, F) {
+        var a = _qMul(Qr, _qBasis(hm, [0, 0, 1], auf, zu)),
+            b = _qMul(Qr, _qBasis(hm, [0, 0, 1], auf, _mul(zu, -1))),
+            wa = _qWinkel(vonQ, a),
+            wb = _qWinkel(vonQ, b),
+            erst = (F && F.wahlFest) || wa <= wb;
+        return { q: erst ? a : b, grad: ((erst ? wa : wb) * 180) / Math.PI, andere: ((erst ? wb : wa) * 180) / Math.PI };
+    }
     // DER WECHSEL DER ABSICHT (Geschichte): K die Kette, basis {wurzel {p, q | gier}, rumpf, kopf} (wie leibPose), hand ("hand1" | "hand-1"),
     // von {p (die Mitte der gezeigten Hand), q (ihre Welt-Drehung), ell (der Ellbogen), s (die Schulter), Welt} — die Hand, wie das Bild
     // sie eben zeigte —, nach {punkt, achse} (griffZiel) → G {hand, von, nach {p, q, punkt, achse}, polVon, polNach (Welt), dauer (s)}.
-    // Das Ende ist der Griff des Lösers (`_griff` aus der Schulter der Pose, die Fläche der Hand mit dem Blick des Leibs) — dieselbe Hand,
-    // die leibPose mit `griff` legt. F.dauer ersetzt das Gesetz der Dauer (die Mutanten des Selbsttests).
+    // Das Ende ist der Griff des Lösers (`_griff` aus der Schulter der Pose: der Stiel quer in der Faust) in der Lage, die der gezeigten
+    // Hand am nächsten liegt (`greifWahl`, Rosenbaum 1990). F.dauer ersetzt das Gesetz der Dauer, F.wahlFest die Wahl (die Mutanten).
     function greifBeginn(K, basis, hand, von, nach, F) {
         F = F || GREIF_GESETZ;
         var J = K.J,
@@ -14330,13 +14360,13 @@
             zu = _qRot(Qr, [0, 0, 1]);
         zu = _norm([zu[0], 0, zu[2]]);
         if (_len(_cross(zu, gr.auf)) < 1e-3) zu = [0, -1, 0];
-        var qEnde = _qMul(Qr, _qBasis(_norm(K.handMitte[hand]), [0, 0, 1], _richtungWurzel(R, gr.auf), _richtungWurzel(R, zu)));
+        var qEnde = greifWahl(von.q, Qr, _norm(K.handMitte[hand]), _richtungWurzel(R, gr.auf), _richtungWurzel(R, zu), F).q;
         var polNach = _norm(_qRot(Qr, [sv * 0.8, -1, -0.4])),
             linie = _norm(_sub(von.p, von.s)),
             e = _sub(von.ell, von.s),
             pq = _sub(e, _mul(linie, _dot(e, linie))),
             polVon = _len(pq) > 1e-6 ? _norm(pq) : polNach;
-        var dauer = F.dauerFest || Math.max(F.dauer, (F.spitze * _qWinkel(von.q, qEnde)) / F.drehMax, (F.spitze * _len(_sub(gr.mitte, von.p))) / F.wegMax); // prettier-ignore
+        var dauer = greifDauer(_qWinkel(von.q, qEnde), _len(_sub(gr.mitte, von.p)), F);
         return { hand: hand, von: von, nach: { p: gr.mitte, q: qEnde, punkt: nach.punkt, achse: nach.achse }, polVon: polVon, polNach: polNach, dauer: dauer, qr: Qr }; // prettier-ignore
     }
     // die Hand zur Zeit tSeit (s) nach dem Wechsel: Lage gerade, Drehung auf dem kürzesten Bogen, der Pol des Ellbogens vom Wechsel zum Griff
@@ -14439,9 +14469,10 @@
     // Ruhe, Bilder je `bildMs`, die Eingabe `vorMs` vor dem Bild des Wechsels (k = 0, das erste Bild nach ihr; die Hand des Bilds davor
     // ist der Anfang). Die Bewegung beginnt im Bild davor (`G.t0 = tVor`, koerper-bewegung `_greifTakt` — auch aus der Ruhe, die Hand
     // jedes gezeigten Bilds ist `G.zeig`); `nachher` der Mutant, der sie erst im Bild des Wechsels beginnt (die Ruhe ohne gezeigte
-    // Hand). Das Pixel `pixelM` → die ms der Wirkung (oder null, wenn sie binnen ohneMs nicht kam)
-    function handWirkungLauf(A, weg, bildMs, vorMs, pixelM, F, ruck, nachher) {
-        var dauer = GREIF_GESETZ.dauer * 1000,
+    // Hand). Das Pixel `pixelM` → die ms der Wirkung (oder null, wenn sie binnen ohneMs nicht kam); `dauerS` die Dauer des Griffs aus
+    // `greifBeginn` (die Drehung streckt sie), ohne Angabe GREIF_GESETZ.dauer
+    function handWirkungLauf(A, weg, bildMs, vorMs, pixelM, F, ruck, nachher, dauerS) {
+        var dauer = (dauerS > 0 ? dauerS : GREIF_GESETZ.dauer) * 1000,
             t = 1000 + ((A.n || 0) + (A.ohne || 0)) * 5000,
             s = ruck || greifRuck,
             p = function (k) { return [weg * s(Math.min(1, ((k + (nachher ? 0 : 1)) * bildMs) / dauer)), 0, 0]; }; // prettier-ignore
@@ -14484,7 +14515,7 @@
                 von = { p: [0, 1.2, 0.3], q: [0, 0, 0, 1], ell: [0.25, 1.1, 0], s: [0.2, 1.4, 0] },
                 qN = _qAchse(_norm([0, 1, 0.3]), Math.PI * 0.999),
                 G = { hand: "hand1", von: von, nach: { p: [0.1, 1.5, 0.5], q: qN }, polVon: [1, 0, 0], polNach: _norm([0.8, -1, -0.4]) };
-            G.dauer = F.dauerFest || Math.max(F.dauer, (F.spitze * _qWinkel(von.q, qN)) / F.drehMax, (F.spitze * _len(_sub(G.nach.p, von.p))) / F.wegMax); // prettier-ignore
+            G.dauer = greifDauer(_qWinkel(von.q, qN), _len(_sub(G.nach.p, von.p)), F);
             var dt = 1 / 30,
                 vor = greifLage(G, 0, F),
                 weg = _len(_sub(G.nach.p, von.p)),
@@ -14542,6 +14573,37 @@
         if (!handWirkungSpaet(wl(1000 / 60, pxNah, function (t) { return t * t * t * t * t * t; }))) v.push("der Selbsttest zeigt den Mutanten „die späte Anfahrt“ nicht"); // prettier-ignore
         var Un = handWirkungSpaet(wl(50, pxNah, null, 20, true));
         if (!Un || Un.taeter !== "hand") v.push("der Selbsttest zeigt den Mutanten „der Griff aus der Ruhe beginnt ein Bild zu spät“ nicht (" + JSON.stringify(Un) + ")"); // prettier-ignore
+        // DIE WAHL DES GRIFFS (B5a): ein Pfosten gerade vor der Schulter (die Richtung „mit dem Leib“ fällt auf „unten“), die Hand steht 10°
+        // neben dem Griff gegen den Leib — sie nimmt ihn (≤ 10°, die Dauer aus dem Weg allein), der andere läge ≥ 150° weg; aus der Ruhe über 0,4 m bei
+        // 23 ms je Bild (OMEN) steht die Wirkung im Ego binnen 50 ms (still). Der Mutant „die feste Wahl“ dreht die Hand ≥ 150°, die Dauer
+        // wächst über 1 s, und der Nerv der Wirkung feuert mit dem Täter Hand
+        var Kw = { J: { torso: { pos: [0, 1.4, 0] }, arm1: { pos: [0.2, 0.05, 0] } }, skala: [1, 1, 1], f: 1, handMitte: { hand1: [0, -0.08, 0.01] } },
+            bw = { wurzel: { p: [0, 0, 0], gier: 0 }, rumpf: {} },
+            ziel = { punkt: [0.2, 1.25, 0.45], achse: [0, 1, 0] },
+            Rw = { p: [0, 0, 0], q: _qGier(0, 0, 0), f: 1, s: [1, 1, 1] },
+            gw = _griff([0.2, 1.45, 0], ziel.punkt, ziel.achse),
+            gegen = greifWahl([0, 0, 0, 1], Rw.q, _norm(Kw.handMitte.hand1), _richtungWurzel(Rw, gw.auf), [0, 1, 0], { wahlFest: true }).q,
+            vonW = { p: [0.2, 0.75, 0.05], q: _qMul(gegen, _qAchse([1, 0, 0], (10 * Math.PI) / 180)), ell: [0.22, 1.05, -0.02], s: [0.2, 1.45, 0] },
+            Gn = greifBeginn(Kw, bw, "hand1", vonW, ziel),
+            Gf = greifBeginn(Kw, bw, "hand1", vonW, ziel, Object.assign({}, GREIF_GESETZ, { wahlFest: true })),
+            gn = (_qWinkel(vonW.q, Gn.nach.q) * 180) / Math.PI,
+            gf = (_qWinkel(vonW.q, Gf.nach.q) * 180) / Math.PI;
+        var dWeg = greifDauer(0, _len(_sub(Gn.nach.p, vonW.p)));
+        // die Dauer aus dem Weg: bis 0,48 m gleich (Isochronie), ein Griff über 0,96 m eine Verdopplung länger (0,695 s); der Mutant „die
+        // Spitze gedeckelt“ (fittsB 0: die Spitze 1,5 m/s für jede Strecke) dehnt ihn auf 1,2 s
+        if (Math.abs(greifDauer(0, 0.3) - 0.6) > 1e-9 || Math.abs(greifDauer(0, 0.96) - 0.695) > 1e-9) v.push("die Dauer aus dem Weg ist " + greifDauer(0, 0.3) + " s / " + greifDauer(0, 0.96) + " s"); // prettier-ignore
+        if (!(greifDauer(0, 0.96, Object.assign({}, GREIF_GESETZ, { fittsB: 0 })) > 1.19)) v.push("der Selbsttest zeigt den Mutanten „die Spitze gedeckelt“ nicht");
+        if (!(gn <= 10.001) || Math.abs(Gn.dauer - dWeg) > 1e-9) v.push("die Hand nimmt nicht den nächsten Griff (" + gn.toFixed(1) + "°, Dauer " + Gn.dauer.toFixed(3) + " s)"); // prettier-ignore
+        if (!(gf >= 150) || !(Gf.dauer > 1)) v.push("der Selbsttest zeigt den Mutanten „die feste Wahl“ nicht (" + gf.toFixed(1) + "°, Dauer " + Gf.dauer.toFixed(3) + " s)"); // prettier-ignore
+        var wd = function (dauerS) {
+            var A = {};
+            for (var i = 0; i < 20; i++) handWirkungLauf(A, 0.4, 23, (23 * (i + 0.5)) / 20, pxNah, null, null, false, dauerS);
+            return A;
+        };
+        var Uw = handWirkungSpaet(wd(Gn.dauer)),
+            Uf = handWirkungSpaet(wd(Gf.dauer));
+        if (Uw) v.push("aus der Ruhe bei 23 ms je Bild ist die Wirkung des nächsten Griffs spät (" + JSON.stringify(Uw) + ")");
+        if (!Uf || Uf.taeter !== "hand") v.push("der Selbsttest zeigt die feste Wahl im Nerv der Wirkung nicht (" + JSON.stringify(Uf) + ")");
         return v;
     }
     // DER GANG-TAKT je Bild: die Phase am Halter (der stehende Fuß hält, tetrapoda gangPhaseHaelt), das Blend-Gewicht, die
@@ -18590,6 +18652,8 @@
         griffZiel: griffZiel,
         greifRuck: greifRuck,
         greifBeginn: greifBeginn,
+        greifWahl: greifWahl,
+        greifDauer: greifDauer,
         greifLage: greifLage,
         greifPose: greifPose,
         handSpringt: handSpringt,
