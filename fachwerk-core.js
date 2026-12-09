@@ -5988,12 +5988,20 @@
             if (teil) aus.push({ teil: teil, rolle: rolle, rang: rang, i: aus.length, haut: haut || null });
         };
         // `ring` (der Hauptkörper, nur der L2-Bake `lod2Koerper`): die Wand-Haut — der Ständer-Ring der L0 steht so weit vor dem Grundriss
+        // DER GIEBEL STEHT IM STOFF DER WAND UNTER IHM (B9, `klasse`): jeder Keil trägt je Seh-Klasse (`_sichtKlasse`: 0 steil, 1 flach)
+        // einen Ton — die steilen Flächen (Giebel-Dreiecke) im Stoff der zuletzt gesetzten Wand seiner Masse (`gR`), die flachen (die
+        // Deckung) im Stoff des Dachs. Bis hier trug der Keil EINEN Ton, den des Dachs: der Stellvertreter des Orts (`ortFern`, ohne
+        // Soll) zeigte jeden Giebel im Ziegelrot. Wo das Soll misst, ersetzt `koerperTeile` beide Klassen durch die gemessenen.
+        var gR = wr;
         var wand = function (x0, x1, y0, y1, z0, z1, rolle, ring) {
             var r = rolle || wr;
+            gR = r;
             dazu(huelleTeil("box", x0 + IW, x1 - IW, y0, y1, z0 + IW, z1 - IW, farbe(r)), r, ring > 0 ? { ring: ring + IW } : null);
         };
         var keil = function (x0, x1, y0, y1, z0, z1, first, walm, rolle, haut) {
-            dazu(huelleTeil("keil", x0, x1, y0, y1, z0, z1, farbe(rolle), walm > 0 ? { first: first, walm: _hr(walm) } : { first: first }), rolle, haut);
+            var ex = walm > 0 ? { first: first, walm: _hr(walm) } : { first: first };
+            ex.klasse = [_hr3(farbe(gR)), _hr3(farbe(rolle))];
+            dazu(huelleTeil("keil", x0, x1, y0, y1, z0, z1, farbe(rolle), ex), rolle, haut);
         };
         // Satteldach über [x0,x1] × [z0,z1] (schon nach innen gerückt), der First in der Mitte längs `achse`, die Traufe
         // auf yFuss, der First auf yFirst; zwei Halbkeile. `haut` (nur der L2-Bake, `lod2Koerper`): die Dachhaut über dem
@@ -6031,6 +6039,7 @@
         for (var i = 0; i < MS.length; i++) {
             var m = MS[i];
             rang = KOERPER_RANG[m.art] != null ? KOERPER_RANG[m.art] : 9;
+            gR = wr;
             if (m.art === "haupt" && !rund) {
                 var dr = m.dachRolle || "ziegel";
                 var dach = String(m.dach || "sattel");
@@ -6326,8 +6335,22 @@
             var t = teile[i],
                 n0 = G.pos.length / 3;
             _teilGitter(t, teile, G);
-            var f = t.farbe || [1, 1, 1];
-            for (var v = n0; v < G.pos.length / 3; v++) G.col.push(f[0], f[1], f[2]);
+            var f = t.farbe || [1, 1, 1],
+                K = t.klasse,
+                nerv = !!K;
+            for (var v = n0; v < G.pos.length / 3; v++) {
+                // je Fläche der Ton ihrer Seh-Klasse (`klasse`, B9) — dieselbe Klasse, nach der das Soll misst (`_sichtKlasse`)
+                var kl = K ? _sichtKlasse(G.nrm[v * 3 + 1], 1) : 1,
+                    fv = K ? K[kl] : f;
+                G.col.push(fv[0], fv[1], fv[2]);
+                // DER NERV (B9): die erste steile Fläche des Keils trägt den Giebel-Ton seiner Klasse, nie das Dach
+                if (nerv && kl === 0) {
+                    nerv = false;
+                    var c0 = G.col.length - 3,
+                        bruch = giebelTonHaelt(K[0], [G.col[c0], G.col[c0 + 1], G.col[c0 + 2]]);
+                    if (bruch) console.warn("fachwerk: NERV HÜLLEN-GIEBEL Teil " + i + ": " + bruch);
+                }
+            }
         }
         if (q && (q.phi || q.x || q.z)) {
             var cs = Math.cos(q.phi || 0),
@@ -6564,6 +6587,16 @@
                     return (S[k * 8 + c] + S[k * 8 + 4 + c]) / n;
                 })
             );
+            // je Seh-Klasse ihr gemessener Ton (B9): der Keil zeigt den Giebel im Feld seiner L0 (Lehm ODER Backstein nach ihrem
+            // Würfel, die steile Klasse) und die Deckung im Dach (die flache) — eine Klasse unter TON_PIXEL behält die Vermutung der
+            // Liste (`klasse`) oder das Mittel. `farbe` bleibt das Mittel beider (der Leser mit EINEM Ton je Teil, der Welt-March).
+            if (t.klasse)
+                neu.klasse = [0, 1].map(function (j) {
+                    var nj = S[k * 8 + 4 * j + 3];
+                    return nj >= TON_PIXEL
+                        ? _hr3([S[k * 8 + 4 * j] / nj, S[k * 8 + 4 * j + 1] / nj, S[k * 8 + 4 * j + 2] / nj])
+                        : t.klasse[j];
+                });
             return neu;
         });
         return (B.koerperTeile = teile);
@@ -19564,6 +19597,19 @@
             var f = [];
             if (!giebelTonHaelt([0.2, 0.11, 0.09], [0.62, 0.6, 0.55])) f.push("Backstein gegen Weiß: der Nerv schweigt");
             if (giebelTonHaelt([0.2, 0.11, 0.09], [0.21, 0.11, 0.09])) f.push("gleicher Ton: der Nerv feuert");
+            // die Hülle (B9): ein Keil mit Giebel Weiß und Dach Rot zeigt je Fläche den Ton ihrer Klasse — steil Weiß, flach Rot
+            var W = [0.62, 0.6, 0.55],
+                R = [0.3, 0.1, 0.08],
+                H = huelleGeoms([{ art: "keil", c: [0, 1, 0], h: [2, 1, 2], first: "+z", farbe: R, klasse: [W, R], rolle: "sicht" }], {}, null).putz,
+                steil = 0,
+                flach = 0;
+            for (var v = 0; v < H.vo; v++) {
+                var kl = _sichtKlasse(H.nrm[v * 3 + 1], 1),
+                    c = [H.col[v * 3], H.col[v * 3 + 1], H.col[v * 3 + 2]];
+                if (giebelTonHaelt(kl ? R : W, c)) f.push("Hülle: Fläche der Klasse " + kl + " im falschen Ton");
+                kl ? flach++ : steil++;
+            }
+            if (!steil || !flach) f.push("Hülle: der Keil trägt keine " + (steil ? "flache" : "steile") + " Fläche");
             return f;
         },
         // DER FERNKÖRPER (S3): die EINE Hüllen-Form — die Liste, ihr Gitter (Stufe 3), die Massen, der Beipack
