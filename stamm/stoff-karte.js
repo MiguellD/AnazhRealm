@@ -1014,11 +1014,14 @@ class AnazhRealm_stoff_karte {
         // — ihr Takt ist das gezeichnete Bild (`_karteAblageTakt`), nie die Quittung der letzten Scheibe: sie kam erst hinter den Bildern
         // der Leine (Bindung bis Quittung 30–70 ms an der OMEN, Akt 713), und mit EINER Scheibe unterwegs lagen die 32 Karten im Schirm
         // nach 38,4 s neu (mit zwei unterwegs und 20 ms im Modell je Bild nach 19,3 s, Akt 714). Drei Aufträge der Karte dürfen
-        // unterwegs sein, die Leine der Bilder hält ihr Maß
+        // unterwegs sein. Die volle Leine der Bilder hält nur die ZWEITE Gabe desselben Bilds: auf einer Welt, deren Bild selbst die GPU
+        // füllt, ist sie fast immer voll (Radeon nach 89587b6612: Bild 50 ms, die 46 Karten im Schirm nach 17,7 s neu) — jedes
+        // gezeichnete Bild trägt so seine eine Gabe (`bildMs`), nie mehr
         if (at.ablage) {
             const L = this._gpuLeine;
             const voll = L && this._gpuLeineQueue() && L.imFlug > AnazhRealm.GPU_FRAMES_IM_FLUG;
-            if ((at.scheibenImFlug | 0) > 2 || voll) {
+            const gegeben = !L || at.ablage.bild === L.gerendert; // dieses Bild trug schon seine Gabe
+            if ((at.scheibenImFlug | 0) > 2 || (voll && gegeben)) {
                 if (buch) buch.leine++;
                 return 0;
             }
@@ -2989,7 +2992,7 @@ AnazhRealm.KARTE_ABLAGE = Object.freeze({
     // die Arbeit der Karten je Bild: 32 Karten im Schirm zu je ~100 ms GPU (Ansichten + Ablage) in 10 s (Nielsen 1993) brauchen bei
     // 32 ms je Bild ≥ 15 ms Karte je Bild — an der OMEN mit 20 ms im Modell nach 14,3 s (Akt 716, Bildzeit 32 → 47 ms), mit 28 nach
     // 11,9 s (Akt 717), mit 36 nach 8,7 s (Akt 718, 31 → 43 ms); mit 50 nahm die Tür den Tausch selbst zurück (31 → 54 ms, Akt 720), mit 36 und Scheiben von 5 ms auch (33 → 57 ms, Akt 721)
-    bildMs: 36,
+    bildMs: 34, // jedes Bild trägt seine Gabe auch an voller Leine (_tickKarteWelt): etwas weniger als 36 je Bild
     bildGrenzeMs: 1000 / 30,
     // das Mittel der Stempel je Programm (der größte machte das Modell doppelt so teuer wie die Arbeit: Akt 713, 37 Scheiben 88–91 ms
     // gemessen gegen 180 ms im Modell, die Karten im Schirm lagen nach 19,3 s neu)
