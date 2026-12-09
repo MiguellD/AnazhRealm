@@ -1,0 +1,31 @@
+== {{int:filedesc}} ==
+{{Information
+|Description={{en|1=This nighttime shot from the International Space Station taken 258 miles above the English Channel shows the lights of the northern European cities of (clockwise from top left) London, Amsterdam, The Hague, Rotterdam, Antwerp and Brussels and other surrounding cities.}}
+|Source=https://www.flickr.com/photos/nasa2explore/32123518997/
+|Date={{taken on|2019-01-19}}
+|Author=NASA
+|Permission=
+|other_versions=
+}}
+{{NASA-image|center=JSC|id=ISS058-E-005276}}
+
+=={{int:license-header}}==
+{{flickr-unfree-but|1={{tl|PD-USGov-NASA-AP}}}}{{PD-USGov-NASA-AP|mission=ISS058|roll=E|frame=005276}}
+{{ImageNote|id=1|x=501|y=919|w=501|h=492|dimx=3712|dimy=5568|style=2}}
+{{London}}
+{{ImageNoteEnd|id=1}}
+{{ImageNote|id=2|x=9|y=2014|w=2710|h=167|dimx=3712|dimy=5568|style=2}}
+{{w|English Channel}}
+{{ImageNoteEnd|id=2}}
+{{ImageNote|id=3|x=9|y=5225|w=585|h=334|dimx=3712|dimy=5568|style=2}}
+{{w|Solar panels on spacecraft|Solar panel}} of {{w|Cygnus NG-10}}
+{{ImageNoteEnd|id=3}}
+
+[[Category:ISS Expedition 58 Crew Earth Observations]]
+[[Category:Satellite pictures of England]]
+[[Category:Photos of Belgium from ISS]]
+[[Category:Photos of the Netherlands from ISS]]
+[[Category:Europe at night seen from space]]
+[[Category:Satellite pictures of the English Channel]]
+[[Category:Taken with Nikon D5]]
+[[Category:Files from NASA Johnson Flickr stream]]

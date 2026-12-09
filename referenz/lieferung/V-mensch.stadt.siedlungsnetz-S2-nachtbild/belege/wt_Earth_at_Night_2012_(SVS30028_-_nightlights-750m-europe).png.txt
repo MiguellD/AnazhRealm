@@ -1,0 +1,34 @@
+== {{int:filedesc}} ==
+{{Information
+| description = {{en|1=Enlarged view of Europe with a resolution of about 750 meters per pixel.}}
+| date = {{Upload date|2013-04-05}}
+| source = [https://svs.gsfc.nasa.gov/30028 Earth at Night 2012]
+| author = NASA's Scientific Visualization Studio - Sigma Space Corporation/Robert Simmon, Global Science and Technology, Inc./Leann Johnson, Global Science and Technology, Inc./Eric Sokolowsky
+| other versions = <gallery>
+Earth_at_Night_2012_(SVS30028_-_nightlights-750m-samerica).png|PNG version
+Earth_at_Night_2012_(SVS30028).pdf|PDF version
+Earth_at_Night_2012_(SVS30028_-_nightlights-750m-mideast).png|PNG version
+Earth_at_Night_2012_(SVS30028_-_earthatnight2012-us).png|PNG version
+Earth_at_Night_2012_(SVS30028_-_earthatnight2012-southamerica).png|PNG version
+Earth_at_Night_2012_(SVS30028_-_earthatnight2012-centralamerica).png|PNG version
+Earth_at_Night_2012_(SVS30028_-_nightlights-750m-caribbean).png|PNG version
+Earth_at_Night_2012_(SVS30028_-_earthatnight2012-middleeast).png|PNG version
+Earth_at_Night_2012_(SVS30028_-_nightlights2012-united_states_4104).png|PNG version
+Earth_at_Night_2012_(SVS30028_-_nightlights-750m-eastasia).png|PNG version
+Earth at Night 2012 (SVS30028).tiff|TIFF version
+Earth at Night 2012 (SVS30028 - nightlights-750m-australia).png|PNG version
+Earth at Night 2012 (SVS30028 - nightlights-750m-india).png|PNG version
+Earth at Night 2012 (SVS30028 - earthatnight2012-asia).png|PNG version
+Earth at Night 2012 (SVS30028 - nightlights-750m-seasia).png|PNG version
+Earth at Night 2012 (SVS30028 - nightlights-750m-us).png|PNG version
+Earth at Night 2012 (SVS30028 - earthatnight2012-europe).png|PNG version
+Earth at Night 2012 (SVS30028 - earthatnight2012-australia).png|PNG version
+Earth at Night 2012 (SVS30028).webm|WEBM version
+</gallery>
+| other fields = {{information field|name=Keywords|value=Night; Hyperwall; Population Estimates; Presentation; MODIS; population; Earth Science; Human Dimensions; Environmental Impacts; Urbanization; HDTV; Night lights}}
+}}
+=={{int:license-header}}==
+{{PD-USGov-NASA}}
+[[Category:Photos of city lights by VIIRS]]
+[[Category:2012 satellite pictures]]
+[[Category:NASA SVS files uploaded by OptimusPrimeBot]]

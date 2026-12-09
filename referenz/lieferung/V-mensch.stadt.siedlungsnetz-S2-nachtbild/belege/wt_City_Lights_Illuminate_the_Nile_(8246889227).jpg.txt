@@ -1,0 +1,46 @@
+== {{int:filedesc}} ==
+{{Information
+| Description = NASA image acquired October 13, 2012
+
+The Nile River Valley and Delta comprise less than 5 percent of Egypt’s land area, but provide a home to roughly 97 percent of the country’s population. Nothing makes the location of human population clearer than the lights illuminating the valley and delta at night.
+
+On October 13, 2012, the Visible Infrared Imaging Radiometer Suite (VIIRS) on the Suomi NPP satellite captured this nighttime view of the Nile River Valley and Delta. This image is from the VIIRS “day-night band,” which detects light in a range of wavelengths from green to near-infrared and uses filtering techniques to observe signals such as gas flares, auroras, wildfires, city lights, and reflected moonlight.
+
+The city lights resemble a giant calla lily, just one with a kink in its stem near the city of Luxor. Some of the brightest lights occur around Cairo, but lights are abundant along the length of the river. Bright city lights also occur along the Suez Canal and around Tel Aviv.
+
+Away from the lights, however, land and water appear uniformly black. This image was acquired near the time of the new Moon, and little moonlight was available to brighten land and water surfaces.
+
+NASA Earth Observatory image by Jesse Allen and Robert Simmon, using VIIRS Day-Night Band data from the Suomi National Polar-orbiting Partnership. Suomi NPP is the result of a partnership between NASA, the National Oceanic and Atmospheric Administration, and the Department of Defense. Caption by Michon Scott.
+
+Instrument: Suomi NPP - VIIRS 
+
+Credit: '''[http://www.earthobservatory.nasa.gov/ NASA Earth Observatory]'''
+
+'''Click here to view all of the [http://earthobservatory.nasa.gov/Features/NightLights/ Earth at Night 2012 images]'''
+
+'''Click here to [http://earthobservatory.nasa.gov/NaturalHazards/view.php?id=79807 read more] about this image ''' 
+
+'''[http://www.nasa.gov/audience/formedia/features/MP_Photo_Guidelines.html NASA image use policy.]'''
+
+'''[http://www.nasa.gov/centers/goddard/home/index.html NASA Goddard Space Flight Center]''' enables NASA’s mission through four scientific endeavors: Earth Science, Heliophysics, Solar System Exploration, and Astrophysics. Goddard plays a leading role in NASA’s accomplishments by contributing compelling scientific knowledge to advance the Agency’s mission.
+
+'''Follow us on [https://twitter.com/NASA_GoddardPix Twitter]'''
+
+'''Like us on [http://www.facebook.com/pages/Greenbelt-MD/NASA-Goddard/395013845897?ref=tsd Facebook]'''
+
+'''Find us on [http://instagram.com/nasagoddard?vm=grid Instagram]'''
+| Source      = [https://www.flickr.com/photos/gsfc/8246889227/ City Lights Illuminate the Nile]
+| Date        = 2012-12-05 12:19
+| Author      = [https://www.flickr.com/people/24662369@N07 NASA Goddard Space Flight Center] from Greenbelt, MD, USA
+| Permission  = 
+| other_versions=
+}}
+
+=={{int:license-header}}==
+{{cc-by-2.0}}
+{{User:FlickreviewR/reviewed-pass|NASA Goddard Photo and Video|https://flickr.com/photos/24662369@N07/8246889227|2016-09-17 21:35:21|cc-by-2.0|}}
+
+
+[[Category:Files from NASA Goddard Space Flight Center Flickr stream]]
+[[Category:2012 photographs of Egypt]]
+{{PD NASA}}

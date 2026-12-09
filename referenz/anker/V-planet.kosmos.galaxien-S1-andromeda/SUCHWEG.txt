@@ -1,0 +1,25 @@
+SUCHWEG Punkt V-planet.kosmos.galaxien-S1 (rang 1042), Andromeda M31
+Stand 09.12.2026 (Europe/Zurich), Fotosucher
+
+Doppelarbeit: /workspace/claude-paket-2611/antwort/IN_ARBEIT.txt enthielt schon die Zeile
+"V-planet.kosmos.galaxien-S1;fotosucher;2026-12-09 00:19". Keine Zeile von Alexandria zu diesem Punkt. Keine neue Zeile angehaengt.
+
+Fotos:
+1. Wikimedia Commons, Suche in Namensraum 6: "Andromeda Galaxy", "Andromeda Galaxy M31 wide field", "Andromeda galaxy moon comparison", "Andromeda galaxy ground-based telescope".
+2. Wikimedia Commons, Kategorie "Andromeda Galaxy" (454 Dateien) gelistet, Beschreibungen auf Bildfeld, Grad, Mond, Massstab durchsucht.
+3. Metadaten ueber die Commons-API (imageinfo, extmetadata), Lizenzvorlagen aus dem Wikitext der Dateiseiten (belege/commons_*.wikitext).
+4. Quellseiten der Institutionen: noirlab.edu/public/images/noao-andromn, noao0001a, noao-m31fsqblock, noirlab2117d, noirlab.edu/public/copyright, esahubble.org/images/heic1112f, heic1112e, esahubble.org/copyright, hubblesite.org 2005/26/1749.
+5. Download ueber Commons Special:FilePath mit width=2000, User-Agent gesetzt, mindestens 1,5 s Abstand. Die gelieferten JPEGs sind 3000 bis 3840 px breit (Commons lieferte die naechste vorhandene Groesse), nur 12 ist 480 px (Original).
+
+Gedruckte Zahlen:
+6. NED Objektseite Messier 031 (cgi-bin/objsearch, pre_text): BASIC DATA "Major Diameter (arcmin) : 190", "Minor Diameter (arcmin) : 60", Koordinaten J2000.
+7. NED Diameter data point(s) (cgi-bin/datasearch?search_type=Diam_id&objid=58141): 13 Eintraege, darunter RC3 D_25 log(2a)+1 = 3.28 (1991RC3.9.C...0000d) und UGC 200.00 x 80.00 arcmin.
+8. NED Distance Results (cgi-bin/nDistance?name=MESSIER+031): 407 Messungen, Median 0.779 Mpc.
+9. NED RC3-Katalogdaten (catname=RC3): HTTP 503. Nicht erneut versucht.
+10. SIMBAD (simbad.cds.unistra.fr, sim-id, sim-tap) und VizieR (VII/155/rc3): HTTP 404 "Page unavailable - CDS" bzw. 500. Nicht umgangen. Deshalb keine SIMBAD-Zahl.
+11. en.wikipedia.org Andromeda Galaxy, Infobox "Apparent size (V) 3.167 x 1", Fussnote [1] = NED. Nur als Hinweis, nicht als Quelle in der Tafel.
+
+Nicht geliefert:
+- File:Andromeda Galaxy (M31) Wide-Field Image (2005-26-1749).jpg: Commons {{PD-Hubble}}, aber Quelle hubblesite druckt "Credit (c) 2002 R. Gendler". Lizenz zweifelhaft.
+- File:Andromeda Galaxy with DESI Overlay (noirlab2117d).jpg: DESI-Overlay verdeckt das Umfeld, Typ "Artwork". Nur der Text "more than 3 degrees" in der Tafel.
+- Weitwinkel-Himmelsfotos (Bautsch, C/2014 Q2, ESO VLT): M31 nur als kleiner Fleck.

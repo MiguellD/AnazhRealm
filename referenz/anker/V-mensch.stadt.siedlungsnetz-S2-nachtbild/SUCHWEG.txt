@@ -1,0 +1,28 @@
+Suchweg V-mensch.stadt.siedlungsnetz-S2 (Rang 1072), 9.12.2026 (Zürich)
+
+Vorab
+- IN_ARBEIT.txt enthielt bereits „V-mensch.stadt.siedlungsnetz-S2;fotosucher;2026-12-09 00:19“. Keine zweite Zeile angehängt.
+- Kein Ordner antwort/V-mensch.stadt.siedlungsnetz-S2-… vorhanden vor dem Anlegen.
+
+Bilder
+- Wikimedia Commons API (search, namespace 6, filetype:bitmap): „VIIRS night lights“, „Black Marble“, „Italy at night“, „Nile delta at night“, „India at night by VIIRS“, „Korean peninsula at night“, „Benelux night“, „Netherlands at night from space“, „Belgium at night from space“, „Italy astronaut photograph night“, „ISS Italy night“, „ISS India night“, „ISS Nile delta night“.
+- Commons-Kategorie „Photos of city lights by VIIRS“ und „Italy at night seen from space“ (letztere leer).
+- Metadaten je Kandidat: imageinfo mit extmetadata, Wikitext (action=raw), gerenderter Lizenzabschnitt (action=parse).
+- 22 Kandidaten geladen und auf Übersichtsbögen und einzeln angesehen. Nicht geliefert:
+  - NOAA-20 VIIRS Japan und Korea (NESDIS 2017-12-15): Beschriftungen im Bild (North Korea, Seoul, fishing vessels, Tokyo, Datum, NOAA-Logo).
+  - ISS-53 Italien-Stiefel, ISS-65 Italien und Sizilien, ISS-59 Spanien/Frankreich/Italien, ISS043-E-102202 Britische Inseln: Stationsteile (Solarpaneel, Roboterarm) im Bild, Länder schräg und klein.
+  - Iberische Halbinsel ISS030 (Earth Observatory, CC BY 2.0): stark schräg, Wolken im Vordergrund.
+  - Korean peninsula at night (2012).jpg und „- 2012 - NASA.png“: Ausschnitte bzw. bearbeitete Fassungen von 04.
+  - Black Marble Americas, Europe/North Africa/Western Asia: Kontinente, kein einzelnes Land.
+  - CIRA „Moonlit Italy“: Logos unten, Mondlicht hellt Gelände auf.
+  - Kleine Twitter-Bilder „Italy at night October 2014“ (600 px).
+- Gateway to Astronaut Photography (eol.jsc.nasa.gov): Metadaten zu ISS025-E-9858, ISS040-E-080962, ISS058-E-5276, ISS060-E-56082, ISS070-E-80670 gelesen (Aufnahmehöhe, Brennweite, Datum). Download über Commons.
+
+Gedruckte Zahlen
+- Black Marble ATBD V1.1 (PDF, viirsland.gsfc.nasa.gov): S. 4 Abstract, S. 8 Table 1, S. 47 Abschnitt 5.3. Seitenbilder S. 4 und S. 8 selbst angesehen.
+- NASA Earth Observatory: „Night Lights 2012 - The Black Marble“ (79803) Orbithöhe Suomi NPP. „The Korean Peninsula at Night“ (153325) Brennweite 24 mm. „Nile River Delta at Night“ (46820) Brennweite 16 mm, Airglow-Höhe ca. 100 km.
+- Alte Earth-Observatory-URL id=79796 (Korea VIIRS) leitet auf die Earth-Observatory-Startseite um. Beschreibung aus dem Commons-Wikitext übernommen.
+
+Verwechslungsquote
+- Websuche: „people recognize country outline night lights satellite image experiment accuracy percent identify countries from space night“.
+- Ergebnis: nur Quiz- und Spielseiten (Geography Worlds Night Lights Quiz, Mapnesia Umriss-Quiz mit 60,5 % richtig bei Umrissen, EarthGuessr-Datensatz zu Tages-Satellitenbildern, Video). Keine gedruckte wissenschaftliche Zahl zur Verwechslung eines Nachtbildes aus 100 km mit einem Satellitenbild eines Landes. Vermerk: nicht gefunden.

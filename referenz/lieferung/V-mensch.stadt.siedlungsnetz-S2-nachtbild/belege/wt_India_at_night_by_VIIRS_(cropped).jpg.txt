@@ -1,0 +1,19 @@
+=={{int:filedesc}}==
+{{Information
+|description={{en|1= India photographed at night. This is a composite image assembled from data acquired by the Suomi National Polar-orbiting Partnership (Suomi NPP) satellite over nine days in April 2012 and thirteen days in October 2012.}}
+|date=2012-11-27 05:36:57
+|source=[http://earthobservatory.nasa.gov/NaturalHazards/view.php?id=79800 Earth Observatory]
+|author=NASA Earth Observatory
+|permission=
+|other_versions={{Extracted from|1=Europe, North Africa and Western Asia at night by VIIRS.jpg}}
+|other_fields=
+}}
+
+=={{int:license-header}}==
+{{PD-USGov-NASA}}
+
+{{DEFAULTSORT:20121127053657}}
+
+[[Category:Photos of city lights by VIIRS]]
+[[Category:India at night seen from space]]
+[[Category:Uploaded by O'Dea]]

@@ -1,0 +1,18 @@
+=={{int:filedesc}}==
+{{Information
+|description={{en|1=One of the Expedition 40 crew members aboard the International Space Station photographed this oblique night image of almost the entire country of Italy and the islands of Sicily, Corsica and Sardinia on July 26, 2014.}}
+|date=2014-07-26
+|source=https://www.flickr.com/photos/nasa2explore/14757372726/
+|author=NASA
+|permission=
+|other_versions=
+}}
+{{NASA-image|center=JSC|id=ISS040-E-080962}}
+
+=={{int:license-header}}==
+{{PD-USGov-NASA-AP|mission=ISS040|roll=E|frame=080962}}
+
+
+[[Category:ISS Expedition 40 Crew Earth Observations]]
+[[Category:Satellite pictures of Italy at night]]
+[[Category:Files from NASA Johnson Flickr stream]]

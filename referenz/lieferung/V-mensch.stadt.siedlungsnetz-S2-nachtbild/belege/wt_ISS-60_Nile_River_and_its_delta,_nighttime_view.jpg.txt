@@ -1,0 +1,22 @@
+== {{int:filedesc}} ==
+{{Information
+|Description    = {{en|1=The International Space Station was flying 255 miles above the border between Sudan and Egypt near 1 a.m. local time when an Expedition 60 crewmember photographed this oblique view of the Nile River and its delta.}}
+|Source         = https://www.flickr.com/photos/nasa2explore/48750245943/
+|Author         = NASA
+|Date           = {{taken on|2019-09-02}}
+|Permission     =
+|other_versions =
+}}
+{{NASA-image|center=JSC|id=ISS060-E-056082}}
+
+== {{int:license-header}} ==
+{{flickr-unfree-but|1={{tl|PD-USGov-NASA-AP}}}}
+{{PD-USGov-NASA-AP|mission=ISS060|roll=E|frame=056082}}
+
+[[Category:ISS Expedition 60 Crew Earth Observations]]
+[[Category:Photos of Egypt by ISS Expedition 60 Crew Earth Observations]]
+[[Category:Nile in Egypt]]
+[[Category:Satellite pictures of the Nile Delta]]
+[[Category:Middle East at night seen from space]]
+[[Category:Taken with Nikon D5]]
+[[Category:Files from NASA Johnson Flickr stream]]

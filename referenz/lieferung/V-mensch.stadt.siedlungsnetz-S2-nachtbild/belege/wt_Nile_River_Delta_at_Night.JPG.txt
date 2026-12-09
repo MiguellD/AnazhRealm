@@ -1,0 +1,55 @@
+== {{int:filedesc}} ==
+{{Information
+|Description={{en|1=In this view of Egypt, we see a population almost completely concentrated along the Nile Valley, just a small percentage of the country’s land area. The Nile River and its delta look like a brilliant, long-stemmed flower in this astronaut photograph of the south-eastern [[Mediterranean Sea]], as seen from the [[International Space Station]]. The [[Cairo]] metropolitan area forms a particularly bright base of the flower. The smaller cities and towns within the Nile Delta tend to be hard to see amidst the dense agricultural vegetation during the day. However, these settled areas and the connecting roads between them become clearly visible at night. Likewise, urbanized regions and infrastructure along the Nile River becomes apparent.
+
+Another brightly lit region is visible along the eastern coastline of the Mediterranean—the Tel-Aviv metropolitan area in [[Israel]] (image right). To the east of Tel-Aviv lies [[Amman]], [[Jordan]]. The two major water bodies that define the western and eastern coastlines of the [[Sinai Peninsula]]—the [[:Category:Gulf of Suez|Gulf of Suez]] and the [[:Category:Gulf of Aqaba|Gulf of Aqaba]]—are outlined by lights along their coastlines (image lower right). The city lights of [[Paphos]], [[Limassol]], [[:Category:Larnaca|Larnaca]], and [[:Category:Nicosia|Nicosia]] are visible on the island of [[Cyprus]] (image top).
+
+Scattered [[blue]]-[[grey]] [[clouds]] cover the Mediterranean Sea and the Sinai, while much of north-eastern [[Africa]] is cloud-free. A thin [[yellow]]-[[brown]] band tracing the Earth’s curvature at image top is air-glow, a faint band of [[light]] emission that results from the interaction of atmospheric atoms and molecules with solar radiation at approximately 100 kilometres altitude. }}
+|Source=[http://earthobservatory.nasa.gov/IOTD/view.php?id=46820 NASA Earth Observatory]
+|Author=ISS Expedition 25 crew
+|Date=2010-10-28
+|Permission=
+|other_versions={{DerivativeVersions|Nile River Delta at Night cropped.JPG}}
+ Also see http://earthobservatory.nasa.gov/IOTD/view.php?id=46820&src=eoa-iotd for annotated version, with features identified.
+}}
+{{Location|30|0|0.0|N|30|30|0|E}}
+{{NASA-image|id=ISS025-E-9858|center=JSC}}
+Image acquired with a Nikon D3S digital camera using a 16 mm lens, and is provided by the ISS Crew Earth Observations experiment and Image Science & Analysis Laboratory, Johnson Space Center.
+
+== {{int:license-header}} ==
+{{PD-USGov-NASA}}
+{{ImageNote|id=1|x=569|y=958|w=74|h=48|dimx=4256|dimy=2832|style=2}}
+airglow
+{{ImageNoteEnd|id=1}}
+{{ImageNote|id=2|x=1357|y=958|w=202|h=75|dimx=4256|dimy=2832|style=2}}
+Mediterranean Sea
+{{ImageNoteEnd|id=2}}
+{{ImageNote|id=3|x=2596|y=1017|w=64|h=43|dimx=4256|dimy=2832|style=2}}
+Cyprus
+{{ImageNoteEnd|id=3}}
+{{ImageNote|id=4|x=3043|y=1331|w=43|h=75|dimx=4256|dimy=2832|style=2}}
+Tel-Aviv
+{{ImageNoteEnd|id=4}}
+{{ImageNote|id=5|x=3245|y=1405|w=48|h=53|dimx=4256|dimy=2832|style=2}}
+Amman
+{{ImageNoteEnd|id=5}}
+{{ImageNote|id=6|x=3282|y=1900|w=48|h=69|dimx=4256|dimy=2832|style=2}}
+Gulf of Aqaba
+{{ImageNoteEnd|id=6}}
+{{ImageNote|id=7|x=2703|y=1895|w=74|h=53|dimx=4256|dimy=2832|style=2}}
+Gulf of Suez
+{{ImageNoteEnd|id=7}}
+{{ImageNote|id=8|x=2160|y=1512|w=96|h=69|dimx=4256|dimy=2832|style=2}}
+Cairo
+{{ImageNoteEnd|id=8}}
+
+[[Category:Satellite pictures of the Nile Delta]]
+[[Category:ISS Expedition 25 Crew Earth Observations]]
+[[Category:Taken with Nikon D3s]]
+[[Category:Middle East at night seen from space]]
+[[Category:Airglow from space]]
+[[Category:City lights of Africa]]
+[[Category:October 2010 in Egypt]]
+[[Category:2010 satellite pictures]]
+[[Category:Suez Canal in 2010]]
+[[Category:Egypt photographs taken on 2010-10-28]]
