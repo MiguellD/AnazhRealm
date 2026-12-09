@@ -93,11 +93,15 @@ function taktPlan(buecher, lintPfade = []) {
     const js = buecher.filter((d) => /\.(c?js|mjs)$/.test(d));
     const lint = js.filter((d) => lintPfade.some((p) => d === p || d.startsWith(p + "/")));
     const seite = buecher.some((d) => /^stamm\/|^index\.html$|^[^/]+\.js$/.test(d));
+    const kerne = buecher.filter((d) => /^[^/]+\.js$/.test(d));
     return [
         ...(buecher.length ? [{ name: "prettier", args: ["node_modules/prettier/bin/prettier.cjs", "--check", "--ignore-unknown", ...buecher] }] : []),
         ...(require("../lib/tuer-rauch.cjs").rauchNoetig(buecher) ? [{ name: "tür-rauch", args: ["scripts/lib/tuer-rauch.cjs"] }] : []),
         ...(lint.length ? [{ name: "lint", args: ["node_modules/eslint/bin/eslint.js", ...lint] }] : []),
         ...(seite ? [{ name: "diag-atlas --check", args: ["scripts/diag-atlas.cjs", "--check"] }] : []),
+        // ein Kern bewegt: die Probe der Kerne (scripts/lib/kern-heiss.cjs, ≈ 0,1 s) — ein berührter Kern, der nur kalt reist (eine
+        // `const` · `let` · `class` am Kopf, eine Datei ohne Namensraum), hält; giesserei1 9.12.: phyto reiste bis hier kalt
+        ...(kerne.length ? [{ name: "kern-heiss", args: ["scripts/lib/kern-heiss.cjs", ...kerne] }] : []),
         // ein Skript bewegt: die Quelltext-Proben (≈ 1 s) — bis fluss 21 stand ihre Zeile von Hand im Brief jedes Machers
         ...(buecher.some((d) => /^scripts\/.+\.c?js$/.test(d)) ? [{ name: "diag-source-probes", args: ["scripts/diag-source-probes.cjs"] }] : []), // prettier-ignore
     ];
@@ -163,7 +167,7 @@ function selbsttest() {
     soll(schubBuecher("(delete) 0000 refs/heads/welt bbbb\n", git), [], "ein Löschen von welt: nichts zu prüfen");
     // DER PLAN DES TAKTS: ein Stamm-Buch und ein Kern → alle vier Glieder; ein Skript allein → ohne Atlas; ein Blatt → nur Prettier
     const namen = (b) => taktPlan(b, ["stamm", "stadt-core.js"]).map((g) => g.name + (g.name === "lint" ? " " + g.args.slice(1).join(",") : "")); // prettier-ignore
-    soll(namen(["stamm/netz-portal.js", "stadt-core.js", "worlds/tetrapoda/t.js"]), ["prettier", "lint stamm/netz-portal.js,stadt-core.js", "diag-atlas --check"], "Stamm-Buch und Kern: Prettier, Lint, Atlas, kein Rauch der Tür"); // prettier-ignore
+    soll(namen(["stamm/netz-portal.js", "stadt-core.js", "worlds/tetrapoda/t.js"]), ["prettier", "lint stamm/netz-portal.js,stadt-core.js", "diag-atlas --check", "kern-heiss"], "Stamm-Buch und Kern: Prettier, Lint, Atlas, die Probe der Kerne, kein Rauch der Tür"); // prettier-ignore
     soll(namen(["scripts/werkbank.cjs"]), ["prettier", "tür-rauch", "diag-source-probes"], "die Werkbank: Prettier, der Rauch der Tür und die Quelltext-Proben, kein Atlas");
     soll(namen(["scripts/diag-atlas.cjs"]), ["prettier", "diag-source-probes"], "ein anderes Skript: ohne Rauch der Tür");
     soll(namen(["docs/a.md"]), ["prettier"], "ein Blatt: nur Prettier");

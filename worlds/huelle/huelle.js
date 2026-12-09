@@ -2008,6 +2008,27 @@
     function lexArt(x) {
         return x.art === "const" || x.art === "let" || x.art === "class";
     }
+    // DIE BINDUNG DER SEITE (giesserei1 9.12., Klasse „ein Kern reist nur kalt“): welche Namen, die der neue Text am Kopf als `var` oder
+    // `function` trägt, hält die Seite noch LEXIKALISCH (der Text, mit dem sie lud, trug sie als const · let · class — so foundry-core
+    // bis giesserei1)? Sein Laden würfe SyntaxError (ECMA-262 2015 §15.1.8 GlobalDeclarationInstantiation: eine lexikalische Bindung
+    // lebt bis zum nächsten Laden der Seite) — er reist darum EINMAL kalt, beim Namen, danach heiß. Gefragt an der Seite selbst, nie am
+    // alten Text: `typeof n` steht, `n in globalThis` nicht.
+    //   seiteLexikalisch(namen, laden(code, url) → Promise, url) → Promise<[Name]>
+    async function seiteLexikalisch(namen, laden, url) {
+        var N = (namen || []).filter((x) => !lexArt(x)).map((x) => x.n);
+        if (!N.length) return [];
+        var fang = "__kernFang" + (wurzel.__kernFangNr = (wurzel.__kernFangNr | 0) + 1);
+        var probe = (n) => "typeof " + n + ' !== "undefined" && !(' + JSON.stringify(n) + " in globalThis) ? " + JSON.stringify(n) + " : null"; // prettier-ignore
+        try {
+            await laden("globalThis." + fang + " = [" + N.map(probe).join(", ") + "].filter(Boolean);", url);
+            return wurzel[fang] || [];
+        } finally {
+            delete wurzel[fang];
+        }
+    }
+    // der Grund der letzten kalten Reise (rein): die Datei und die Namen, die die Seite lexikalisch hält
+    var lexikalischGrund = (datei, L) =>
+        datei + ": die Seite hält " + L.length + " Bindung(en) lexikalisch (" + L.slice(0, 4).join(", ") + (L.length > 4 ? " …" : "") + "), die der neue Text am Kopf neu deklariert — sie reist EINMAL kalt, danach heiß"; // prettier-ignore
     //   klassischPlan({ text, url, namen, laden(code, url) → Promise, leser() → Promise<[text]> }) → { url, neu, setze, spiegle, nicht, zahl }
     async function klassischPlan(o) {
         var text = o.text,
@@ -2210,6 +2231,10 @@
             if (namen.some(lexArt)) {
                 if (blob) h.klassisch = namen;
                 else kalt.push({ datei: d, grund: "trägt Top-Level-Bindungen und die CSP der Seite kein blob: — der Umzug läuft als Blob-Skript" }); // prettier-ignore
+            } else if (blob) {
+                // die Seite hält einen seiner Namen noch lexikalisch (`seiteLexikalisch`): die letzte kalte Reise, beim Namen
+                var L = await seiteLexikalisch(namen, skriptBlob, t.adresse);
+                if (L.length) kalt.push({ datei: d, grund: lexikalischGrund(d, L) });
             }
             h.ns = h.ns || ns;
             return h;
@@ -5408,6 +5433,8 @@
         tausch: tausch,
         zugEnde: zugEnde,
         buchNamen: buchNamen,
+        seiteLexikalisch: seiteLexikalisch,
+        lexikalischGrund: lexikalischGrund,
         klassischPlan: klassischPlan,
         klassischAnnehmen: klassischAnnehmen,
         tauschHeiss: tauschHeiss,

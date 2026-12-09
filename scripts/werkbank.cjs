@@ -10487,6 +10487,7 @@ const STAMM_BUCH = /^stamm\/[\w-]+\.js$/;
 // läuft im neuen Text (fluss 2, 4.12.: der Schub dc267ebb tauschte dienst.js vor studio-bruecke.js, und die alte Naht urteilte ROT an
 // dem, was die neue heilte). Eine Regel für Schub, Probe, Folge und Tür: `zugReihe`
 const TAUSCH_NAHT = "stamm/studio-bruecke.js";
+const HUELLE_GESETZ = "worlds/huelle/huelle.js"; // das Gesetz der Naht (Umzug, Bindung der Seite) — es reist vor ihr (`zugOrdnung`)
 const KERN_BUCH = "stamm/dirigent-kern.js"; // die Klasse selbst (stamm/studio-bruecke.js `AnazhRealm.KERN_BUCH`, `_kernZone`)
 // DIE REIHE EINES ZUGS (rein; fluss 26 — Meister 6.12. 01:0x: der heiße Tausch nach sechs nachgeholten Köpfen lud fachwerk VOR samen,
 // „fachwerk-core.js:3878 samenKern(...).samenOrt.knuth is not a function — das alte Buch bleibt“, am OMEN 4851 hing die Welt dafür an
@@ -10528,7 +10529,10 @@ function zugOrdnung(liste, manifest, { datei = (x) => (typeof x === "string" ? x
     const M = Array.isArray(manifest) ? manifest : [];
     const r = zugReiheLesen(liste || [], M, datei, kern);
     const id = (x) => kern(x) || (M.find((c) => (c.scripts || []).includes(datei(x))) || {}).id || null;
-    const vorn = r.filter((x) => !id(x) && (datei(x) === TAUSCH_NAHT || datei(x) === KERN_BUCH));
+    // DIE HÜLLE VOR DER NAHT (giesserei1 9.12., Akt 3596: „phyto: der heiße Weg warf — H.seiteLexikalisch is not a function — 0 von 3
+    // zurück“): die Naht liest ihr Gesetz aus der Hülle (stamm/studio-bruecke.js `_huelleGesetz`, fail-closed) — trägt ein Zug beide, tauscht
+    // die Hülle zuerst, sonst ruft die neue Naht ein Gesetz, das die alte Hülle nicht trägt
+    const vorn = [...r.filter((x) => !id(x) && datei(x) === HUELLE_GESETZ), ...r.filter((x) => !id(x) && (datei(x) === TAUSCH_NAHT || datei(x) === KERN_BUCH))]; // prettier-ignore
     const kerne = r.filter((x) => id(x));
     const rest = r.filter((x) => !id(x) && !vorn.includes(x));
     const buecher = stand ? umzugReihe(rest, stand, datei) : rest;
@@ -10548,6 +10552,8 @@ function zugOrdnungSelbsttest(mutante = null) {
     const P = zugOrdnung(["stamm/x.js", "tetrapoda-core.js", TAUSCH_NAHT, "samen-core.js", "stamm/y.js"], M, { mutante });
     if (P.reihe.join() !== `${TAUSCH_NAHT},samen-core.js,tetrapoda-core.js,stamm/x.js,stamm/y.js` || P.pflicht !== 3) f.push(`Naht, zwei Kerne, zwei Bücher: [${P.reihe.join()}] Pflicht ${P.pflicht}`); // prettier-ignore
     for (let i = 0; i < P.reihe.length; i++) if (i >= P.pflicht && P.kerne.includes(P.reihe[i])) f.push(`ein Kern steht nach der Pflicht: ${P.reihe[i]}`);
+    const H = zugOrdnung(["foundry-core.js", TAUSCH_NAHT, HUELLE_GESETZ, "foundry-bruecke.js"], M, { mutante });
+    if (H.reihe.join() !== `${HUELLE_GESETZ},${TAUSCH_NAHT},foundry-core.js,foundry-bruecke.js` || H.pflicht !== 3) f.push(`die Hülle vor der Naht (Akt 3596): [${H.reihe.join()}] Pflicht ${H.pflicht}`); // prettier-ignore
     const B = zugOrdnung(["stamm/a.js", "stamm/b.js"], M, { mutante });
     if (B.kerne.length || B.reihe.join() !== "stamm/a.js,stamm/b.js") f.push(`ein Zug nur aus Büchern: ${JSON.stringify(B)}`);
     const K = zugOrdnung(["foundry-core.js", "stamm/v.js"], M, { texte: { "foundry-core.js": "const A = 1;\nlet b;\n", "stamm/v.js": "class X {}\n" }, mutante }); // prettier-ignore
@@ -12527,6 +12533,10 @@ function landeAbnahme(dateien, buch, jetzt, mutante = null, studio = null) {
             else if (mutante !== "ohne-bild" && !buch.some((z) => z.bild && z.um >= ab && z.traegt && z.traegt[x.d] === x.blob)) aus.push(`kein Bild nach dem kalten Tausch von ${x.d} (${k(x.blob)}) — \`bild\` aus diesem Baum`); // prettier-ignore
             continue;
         }
+        // DER LETZTE KALTE WEG (giesserei1 9.12.): eine heiße Datei eines Kerns, den die Probe an der Linie kalt (Bindungen am Kopf) und am
+        // Kopf heiß nennt (`uebergang`, gerechnet von `kernUebergang`), ist ohne Tausch angenommen — keine Welt, die mit dem Text der Linie
+        // lud, nimmt sie heiß; die Tür lädt EINMAL kalt aus der Linie, danach tauscht sie heiß
+        if (x.art === "heiss" && x.uebergang) continue;
         const feld = x.art === "heiss" ? "traegt" : "code";
         const griff = x.art === "heiss" ? `\`werkbank probe ${x.d} -- bild <px py pz lx ly lz>\` (Tausch und Bild in einem Akt; geht er nicht heiß: \`tausch ${x.d} --aus .\` lädt die Welt EINMAL mit deinem Blob, dann \`bild\`)` :"`werkbank blick` aus diesem Baum (der Leser eines Kopfs ohne Seitenbezug ist ein Akt der Tür mit seinem Code)"; // prettier-ignore
         const mit = buch.filter((z) => z[feld] && z[feld][x.d] !== undefined);
@@ -12974,7 +12984,21 @@ async function landeBefehl() {
         const linie = lsBlob(L);
         const art = (d) => (kalt.has(d) ? "kalt" : T.plan.stamm.includes(d) || kernVon(d, T.manifestZiel) ? "heiss" : "werk");
         const pa = abnahmePatch(L, dateienH.filter((d) => art(d) !== "kalt"), H);
-        const je = dateienH.map((d) => ({ d, blob: blob.get(d) || ABNAHME_WEG, art: art(d), grund: kalt.get(d), patch: pa[d], linie: linie.get(d) || null }));
+        // DER LETZTE KALTE WEG (giesserei1 9.12., Wort des Koordinators: „Ein Kern, der von const zu var wechselt, darf genau einmal kalt
+        // reisen“): die Probe der Kerne (scripts/lib/kern-heiss.cjs `kernUebergang`) nennt den berührten Kern an der Linie kalt aus Bindungen
+        // am Kopf und am Kopf heiß — seine Dateien tragen den Übergang; die Wand nimmt ihn als Annahme der Welt (die Tür lädt EINMAL kalt aus
+        // der Linie). Kein Flag, keine Liste: die Bedingung ist der Befund der Probe
+        const ueber = new Map();
+        {
+            const KH = require("./lib/kern-heiss.cjs");
+            const lies = (ref) => (d) => { try { return gitText("show", `${ref}:${d}`); } catch { return null; } }; // prettier-ignore
+            for (const c of T.manifestZiel.filter((z) => z && Array.isArray(z.scripts) && dateienH.some((d) => z.scripts.includes(d) || z.bruecke === d))) {
+                const u = KH.kernUebergang(c, lies(L), lies(H));
+                if (u) for (const d of u.dateien) ueber.set(d, u.grund);
+            }
+        }
+        const je = dateienH.map((d) => ({ d, blob: blob.get(d) || ABNAHME_WEG, art: art(d), grund: kalt.get(d), patch: pa[d], linie: linie.get(d) || null, ...(ueber.has(d) ? { uebergang: ueber.get(d) } : {}) })); // prettier-ignore
+        if (ueber.size) console.log(`LANDE · DER LETZTE KALTE WEG: ${[...new Set(ueber.values())].join(" · ")}`);
         const rotKopf = landeRotZuerst(`${betreff}\n${g("log", "-1", "--format=%B", H).stdout || ""}`); // (tuer4) der Rot-Kopf trägt seinen Täter
         const ohneStudio = (/ohne Studio: ([^·\n]+)/.exec(betreff) || [])[1] || (rotKopf ? `Rot zuerst: ${rotKopf}` : undefined);
         const buchA = abnahmeBuchLesen(autor);
@@ -13203,6 +13227,27 @@ function landeSelbsttest() {
         fall("docs/x.md", b1, "werk", /^docs\/x\.md: kein Bild nach dem Kopf — `werkbank blick`/);
         if (landeAbnahme([{ d: "stamm/a.js", blob: b1, art: "heiss" }], buch, J, "ohne-bild").length) f.push("Mutante „ohne-bild“ (der Tausch allein genügt) nimmt den Kopf ohne Bild nicht — der Fall misst nichts"); // prettier-ignore
         if (!landeAbnahme([{ d: "stamm/a.js", blob: b1, art: "heiss" }], buch, J).length) f.push("die Landung ohne Bild nach dem Tausch geht durch");
+        // DER LETZTE KALTE WEG (giesserei1 9.12., Fall foundry-core 22 `const` → `var`): die Welt hält die Bindungen der Linie lexikalisch,
+        // der Tausch verweigert heiß (`neuLaden` beim Namen) und kalt (`--echt`) — davor fiel der Kopf an „nie getauscht“. Jetzt nimmt
+        // die Wand den Übergang, sofern die Probe ihn befindet; die Mutante „ohne-befund“ nähme auch einen weiter kalten Kopf
+        {
+            const KH = require("./lib/kern-heiss.cjs");
+            const Z = { id: "phyto", scripts: ["phyto-core.js", "foundry-core.js"], bruecke: "foundry-bruecke.js" };
+            const pc = "(function (root) {\n    root.__phytoCore = {};\n})(this);\n";
+            const linieT = { "phyto-core.js": pc, "foundry-core.js": "var __terrainCore = {};\nconst WIND = {};\nconst SEASON = {};\n" };
+            const kopfT = { "phyto-core.js": pc, "foundry-core.js": "var __terrainCore = {};\nvar WIND = {};\nvar SEASON = {};\n" };
+            const kaltT = { "phyto-core.js": pc, "foundry-core.js": "var __terrainCore = {};\nvar WIND = {};\nconst SEASON = {};\n" };
+            const L = (o) => (d) => (d in o ? o[d] : null);
+            const w = (u) => landeAbnahme([{ d: "foundry-core.js", blob: b1, art: "heiss", linie: b2, ...(u ? { uebergang: u.grund } : {}) }], buch, J);
+            const vor = w(null);
+            if (!(vor.length === 1 && /^foundry-core\.js nie getauscht/.test(vor[0]))) f.push(`der letzte kalte Weg, davor: der Kopf ohne Tausch hält nicht beim Täter (${JSON.stringify(vor)})`); // prettier-ignore
+            const u = KH.kernUebergang(Z, L(linieT), L(kopfT));
+            if (!u || !u.dateien.includes("foundry-bruecke.js") || !/foundry-core\.js 2 Bindungen/.test(u.grund)) f.push(`der Übergang const → var wird nicht befunden: ${JSON.stringify(u)}`); // prettier-ignore
+            else if (w(u).length) f.push(`der befundene Übergang const → var fällt an der Wand: ${w(u).join(" | ")}`);
+            if (KH.kernUebergang(Z, L(linieT), L(kaltT))) f.push("ein Übergang zu einem weiter kalten Kopf (const am Kopf) wird befunden");
+            if (KH.kernUebergang(Z, L(kopfT), L(kopfT))) f.push("ein Kern, der an der Linie schon heiß war, trägt einen kalten Übergang");
+            if (!KH.kernUebergang(Z, L(linieT), L(kaltT), "ohne-befund")) f.push("Mutante „ohne-befund“ hält den weiter kalten Kopf auch — der Fall misst nichts");
+        }
         // HEISS GEGEN DIE LINIE (tuer3, Täter 658ae726 von licht1, 8.12.): welt-licht.js tauschte an der Radeon heiß gegen seinen vorigen
         // Tausch (von ≠ Linie), das Bild stand — die Wand nahm ihn, die OMEN lud gegen die Linie kalt und lag tot. Die Blobs sind die echten
         // aus git (Linie 658ae726^, Kopf 658ae726), sonst synthetisch; die Mutante „ohne-linie“ (das alte Urteil) nimmt ihn

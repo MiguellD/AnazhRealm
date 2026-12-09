@@ -1,6 +1,12 @@
 // AnazhRealm — foundry-core.js: DER STUDIO-GENERATOR-KERN (DAS NEUE KLEID, P2 Kern-Split).
 // Klassisches Script (KEINE IIFE) — die Top-Level-Symbole bleiben global, geladen VOR
 // worlds/terrain/phytogenesis.js (Shell) + im Foundry-Worker (importScripts) VOR phytogenesis.
+// DER KERN REIST HEISS (giesserei1 9.12., Klasse „ein Kern reist nur kalt“): am Kopf steht nur, was ein zweites Laden neu
+// bindet — `function` und `var`, nie `const` · `let` · `class` (ECMA-262 2015 §15.1.8 GlobalDeclarationInstantiation: eine
+// lexikalische Neu-Deklaration wirft SyntaxError, 0 erlaubt; Erlang/OTP Code Loading: 2 Fassungen je Modul, gerufen über den
+// Namen des Moduls). Was ein ANDERES Buch liest, liest es aus dem Namensraum `__terrainCore` (unten), nie am nackten Namen;
+// die Probe der Kerne (scripts/lib/kern-heiss.cjs) hält es im Schub. Bis hier trug der Kopf 22 `const`, und jede Änderung an
+// Pflanzen, Luft oder Gießerei lud die Welt kalt (zug1 b918ede2, FUND a0ec1d0787); jetzt tauscht er heiß wie jeder andere Kern.
 // Verschoben (nicht kopiert) aus phytogenesis.js via scripts/move-to-foundry-core.cjs; die
 // Wuchs-/Asset-Mathematik lebt hier, phytogenesis.js ist die Display-/Welt-/UI-Shell + der
 // GL-Bäcker. THREE/__phytoCore sind zur Laufzeit global (Ladereihenfolge; das Verschmelzen ist phyto-core, kein Addon).
@@ -74,7 +80,7 @@ function fbm3(p, oct, lac, gain, off) {
     return sum / nrm;
 }
 
-const WIND = {
+var WIND = {
     uTime: { value: 0 },
     uWindStrength: { value: 0.0 },
     uWindDir: { value: new THREE.Vector3(1, 0, 0.35).normalize() },
@@ -83,7 +89,7 @@ const WIND = {
     uWindBaum: { value: new THREE.Vector3(1, 0, 1) },
 };
 
-const SEASON = {
+var SEASON = {
     uLeafPresence: { value: 1.0 },
     uBloom: { value: 1.0 },
     uSeasonMul: { value: new THREE.Color(1, 1, 1) },
@@ -107,7 +113,7 @@ const SEASON = {
 //   eis      das blanke Eis des Sees ohne Schnee (0,255): im Band des gemessenen Seeeises (Bolsenga 1969, Große Seen: klares
 //            Eis 0,10, Schnee-Eis 0,46) — der Körper des tragenden Eises, wo das Gesetz des Schnees (`schnee` am Versatz der
 //            Welt) keine Decke hält; die Decke selbst ist `schnee` (stamm `_wasserBlick`)
-const PORTAL_GROUND = {
+var PORTAL_GROUND = {
     lit: 0x735a3c,
     mead: 0x55632f,
     dirt: 0x5c4a33,
@@ -129,7 +135,7 @@ const PORTAL_GROUND = {
     eis: 0x7f8c96,
 };
 
-const PORTAL_SKY = {
+var PORTAL_SKY = {
     top: 0x6a9ed0, // Mittags-Himmel-Top (weiches Dunst-Blau)
     sun: 0xfff2d9, // Mittags-Sonnenfarbe (warm, = uSunCol (1,0.95,0.85))
 };
@@ -330,7 +336,10 @@ var ATMO_GESETZ = {
     mieG: 0.7,                     // Henyey-Greenstein-Asymmetrie des Aerosols bei 550 nm
     mieAngstroem: 1.3,             // beta_Aerosol(lambda) = beta_550 * (lambda / 550 nm)^-alpha, der Anker bleibt Koschmieder bei 550 nm
     mieAlbedo: 0.9,                // Einfach-Streualbedo des Aerosols (Streuung / Extinktion)
-    ozon: { mitteM: 25000, halbM: 15000, absorption: [0.65e-6, 1.881e-6, 0.085e-6] }, // Zelt-Profil, Absorption je m am Gipfel (R/G/B)
+    // DAS ZELT DES OZONS (Hillaire 2020: Gipfel 25 km, halbe Breite 15 km); die Absorption je Kanal trägt der Planet (planet-core
+    // `ozonKanal`, σ(λ) Serdyuchenko 2014 über die Antwort der Kanäle), welt-licht `luftGesetz` legt sie in das Gesetz der Luft —
+    // die Hand-Zahl am Punkt 680/550/440 nm fiel ohne Leser (giesserei1 9.12., himmel1 ea78c807)
+    ozon: { mitteM: 25000, halbM: 15000 },
     // DIE LUFT (V18.530): beobachtbare Sichtweiten — ein klarer Sommertag traegt Gelaende-Silhouetten 20 km weit, Starkregen
     // 1,5 km; reine Luft = Rayleigh bei 550 nm auf Meereshoehe (1,16e-5/m); der Dunst sitzt in der Grenzschicht (1 km)
     luft: { sichtKlarM: 20000, sichtSturmM: 1500, betaRayleigh: 1.16e-5, kontrast: 0.02, skalenHoeheM: 1000 },
@@ -351,6 +360,13 @@ __terrainCore.ATMO_GESETZ = ATMO_GESETZ;
 // Schritte; trifft der Strahl den Boden, ist es der Erdschatten (0).
 // sonne: e = sin(Hoehe); col = Farbton (unter dem Horizont zum Mond), lum = hellster Kanal — col*lum IST der Durchlass.
 var ATMO_RECHNUNG = {
+    // das Ozon je Kanal (1/m am Gipfel des Zelts) — nur aus dem Gesetz der Luft, das der Planet füllt (welt-licht `luftGesetz`);
+    // ein Gesetz ohne sie bricht beim Namen, nie ein Ton ohne Ursache in der Kette
+    ozonJeKanal: function (G) {
+        var a = G.ozon && G.ozon.absorption;
+        if (!a || a.length !== 3) throw new Error("ATMO_RECHNUNG.medium: das Ozon je Kanal fehlt — das Gesetz der Luft trägt es vom Planeten (welt-licht luftGesetz, planet-core ozonKanal)"); // prettier-ignore
+        return a;
+    },
     betaKlar: function (G) {
         return -Math.log(G.luft.kontrast) / G.luft.sichtKlarM;
     },
@@ -379,7 +395,7 @@ var ATMO_RECHNUNG = {
             mieExt: ext,
             mieSca: sca,
             g: G.mieG,
-            ozon: G.ozon.absorption.map(function (x) {
+            ozon: ATMO_RECHNUNG.ozonJeKanal(G).map(function (x) {
                 return x * 1000;
             }),
             ozonMitte: G.ozon.mitteM / 1000,
@@ -436,9 +452,9 @@ __terrainCore.ATMO_RECHNUNG = ATMO_RECHNUNG;
 // Semantik des Manifests: erhöht NUR bei einem Bruch der MUSS-Blöcke
 // (REZEPTE/BUILD); SOLL/DARF-Blöcke wachsen unter v1 (must-ignore trägt sie).
 // Jeder Studio-Kern deklariert sie; `gate:studio-vertrag` validiert.
-const STUDIO_VERTRAG = 1;
+var STUDIO_VERTRAG = 1;
 
-const PORTAL_RENDER_CONFIG = {
+var PORTAL_RENDER_CONFIG = {
     // Sichtweite (Dunst) — der Wald-Regime-Anker: fog.near = sight*fogNearMul, fog.far = sight, camera.far = sight+camFarPad.
     sight: 120,
     fogNearMul: 0.35,
@@ -1851,7 +1867,7 @@ function pushJointSphere(arr, pos, r, col, sway, type) {
 // Hang zum Wasser 2,1 m tiefer, also 1,5 m über dem Ufer. Die Reichweite misst an der Baum-Höhe (0,3 H · spread), der
 // Querschnitt am Stamm: mit dem Welt-Maß (H/D 70–89) lief die Wurzel 0,37 H flach (Tanne 9,5 m, Mammut 17 m) und trat auf
 // jedem Hang über 9–15 % aus dem Boden.
-const WURZEL_ANLAUF = { stammRadien: 3, abtauchen: 1.2 };
+var WURZEL_ANLAUF = { stammRadien: 3, abtauchen: 1.2 };
 function growRoot(strands, pos, dir, radius, len, depth, P, rt) {
     rt = rt || { dive: 0.6, wob: 0.4, nb: 2 };
     if (depth > 4 || radius < P._trunkR * 0.05 || len < 0.1) return;
@@ -2041,9 +2057,9 @@ function __ringBahn(R, tol, festUnter) {
 // 1,1–1,3 × f × die volle (die offene Wahl mit Reserve riss die Wand: Eiche/Buche L0 16,1–17,0 > 16, L1 13,0–14,7 > 13);
 // die Schaetzung liegt 2–13 % ueber der Wand (kronen-linse, 24 Ansichten, H/120 — 16 Laub-Goldens), die Wahl haelt also
 // auch dort. Die Peitschen der Trauer-Krone waehlen offen (LAGEN_RESERVE, unten).
-const LAGEN_RESERVE = 0.82;
-const LAGEN_ZIEL = 0.97;
-const LAGEN_SCHRITTE = 6;
+var LAGEN_RESERVE = 0.82;
+var LAGEN_ZIEL = 0.97;
+var LAGEN_SCHRITTE = 6;
 function __lagenWahl(blaetter, kante, lagen) {
     if (blaetter.length <= 3) return blaetter;
     const PC = self.__phytoCore,
@@ -2075,7 +2091,7 @@ function __lagenWahl(blaetter, kante, lagen) {
 // Die Bahn eines Strangs bis zum Anteil `ab` ihrer Bogenlaenge (der Nadel-Ast der L0: Roehre bis `wedel.ab`) — die Ringe
 // davor und ein Ring genau an der Grenze (Mitte und Schwung linear); dort läuft die Röhre spitz aus (`BAHN_SPITZE` ihres
 // Radius — Gegenprüfung R1: der offene Ring las auf 3 m als abgesägter Stumpf), der Wedel trägt den Ast weiter.
-const BAHN_SPITZE = 0.15;
+var BAHN_SPITZE = 0.15;
 function __bahnBis(R, ab) {
     if (!(ab > 0) || R.length < 2) return [];
     const s = [0];
@@ -3218,13 +3234,13 @@ function emitFlower(P) {
 
 // Die Halm-Spitze: der Saison-Akzent nach dem Farb-Gesetz, linear um GRAS_SPITZE_HELL aufgehellt (emitGrass). Der
 // Stamm liest DIESELBE Zahl fuer die Halme seiner Boden-Wiese (`AnazhRealm.GRAS_SPITZE`, terrain:GRAS_SPITZE_HELL).
-const GRAS_SPITZE_HELL = 1.08;
+var GRAS_SPITZE_HELL = 1.08;
 // Der Halm-Teppich (K56): Reichweite des Büschels in Einheiten des Understory-Rasters (deriveParamsPlant, Art grass).
-const TEPPICH_REICH = 0.7;
+var TEPPICH_REICH = 0.7;
 // DIE WIESEN-FARBE (W1, 16.10.): die Streuung der Wiese als EIN Gesetz für Labor und Welt. (a) je HALM (emitGrass, Vertex-
 // Farbe) aus einem EIGENEN Γ5-Strom (SEED ^ 0x3c6e) — der Gestalt-Strom bleibt byte-gleich: Helligkeit, Farbton gelb- ↔
 // blaugrün, trockene Halme, strohige Spitzen; (b) je BÜSCHEL der Tint `wiesenTint` (Labor `aTintI`, Welt Instanz-Farbe).
-const WIESEN_FARBE = Object.freeze({
+var WIESEN_FARBE = Object.freeze({
     halm: Object.freeze({ hell: [0.72, 1.28], ton: 1.0, trockenAnteil: 0.3, trocken: [0.4, 0.9], spitze: 0.8, stroh: 0.62 }),
 });
 // DIE GRASNARBE ALS GESELLSCHAFT (A2, 16.10.): die Farbe eines Büschels ist die seiner ART und seines ALTERS an seinem Ort,
@@ -3234,7 +3250,7 @@ const WIESEN_FARBE = Object.freeze({
 // Eichung der Halm-Albedo hält): Glatthafer gelbgrün, Knaulgras blaugrün bereift, Honiggras graugrün behaart, Rotschwingel
 // dunkel mit rötlichem Grund, Gemeines Rispengras hellgrün im feuchten Halbschatten. Das ALTER: trockene, sonnige Orte tragen
 // mehr vergilbte Halme (`alter`: der Faktor des voll vergilbten Büschels, `anteil` sein höchster Anteil).
-const WIESEN_ARTEN = Object.freeze({
+var WIESEN_ARTEN = Object.freeze({
     arten: Object.freeze([
         Object.freeze({ art: "glatthafer", L: 8, F: 5, f: [1.3, 1.02, 0.74] }),
         Object.freeze({ art: "knaulgras", L: 7, F: 5, f: [0.76, 0.98, 1.32] }),
@@ -3245,7 +3261,7 @@ const WIESEN_ARTEN = Object.freeze({
     breite: Object.freeze({ L: 2, F: 1.5 }),
     alter: Object.freeze({ f: [1.38, 1.06, 0.52], anteil: 0.45 }),
 });
-const WIESEN_GEWICHT = new Float64Array(WIESEN_ARTEN.arten.length); // die Mischung des Orts (je Ruf neu, ohne Allokation)
+var WIESEN_GEWICHT = new Float64Array(WIESEN_ARTEN.arten.length); // die Mischung des Orts (je Ruf neu, ohne Allokation)
 // Der Tint eines Büschels am Welt-Ort (x, z) bei Licht `lit` (1 = offene Wiese) und Feuchte `wet` (0..1): seine Art aus der
 // Mischung des Orts und sein Alter, beide aus dem Γ5-Strom SEINES Orts (dasselbe Büschel trägt bei jedem Besuch dieselbe Art);
 // darüber der Standort des Labor-Tints FIX v27 — Schatten dunkler, hell + trocken wärmeres Oliv, Nässe kühles Grün —, das
@@ -3335,7 +3351,7 @@ function groundCover(L, m, rk, td) {
 // Dreiecken (ihre Budget-Zeile trüge das Doppelte, die Ratsche des Profi-Bands nicht).
 // Bis w28-halm-trieb trug die Stufe `breite` (L1 × 3,0, L2 aus der Flächen-Gleichung × 12,65 bei fester Halm-Zahl): der Halm
 // war ein Flächen-Träger, keine Gestalt — L1 33–37 mm breit, Schlankheit 10,3–10,8, Bogen 5° (Samen-Befund 12.11., 3552f058).
-const HALM_STUFEN = Object.freeze({
+var HALM_STUFEN = Object.freeze({
     0: Object.freeze({ anteil: 1, triebe: 1, stuetzen: [[0, 0.2, 0.4, 0.6, 0.8, 1], [0, 0.6, 1], [0, 0.6, 1]] }),
     1: Object.freeze({ anteil: 0.92, triebe: 5 / 7, stuetzen: [[0, 0.54, 0.8, 1], [0, 1], [0, 1]] }),
     2: Object.freeze({ anteil: 0.333, triebe: 1, stuetzen: [[0, 1]] }),
@@ -4180,7 +4196,7 @@ function __holzEnde(geos, c, d, r, P, rnd12, gesaegt, colInnen, colRand) {
 // das Jahresmittel der Messung (8 °C). Die Klassen nach Maser et al. 1979 / Hunter 1990: 1 Rinde ganz, Zweige · 2 Rinde lose, hart ·
 // 3 Rinde in Resten, auf dem Grund · 4 ohne Rinde, weich, oval · 5 Mulm, eingesunken; das Moos deckt mit der Klasse, die Konsole
 // des Zunderschwamms fruchtet am harten Holz der Klassen 2–3, Sämlinge keimen auf dem Ammenstamm der Klassen 4–5.
-const ZERFALL_GESETZ = Object.freeze({
+var ZERFALL_GESETZ = Object.freeze({
     lambda: 0.054, // 1/a, die Masse-Konstante des Buchen-Stamms am Bezugs-Klima (Herrmann et al. 2015)
     jahreVoll: 35, // a bis zur Klasse 5 am Bezugs-Klima (Müller-Using & Bartsch 2009)
     tBezug: 8, // °C, das Jahresmittel der Messung
@@ -4751,7 +4767,7 @@ function emitKoralle(P) {
 }
 
 // DIE GESTALT-TAFEL DES WALDBODENS: kind → Emitter. buildInstance UND das Labor (`build`) lesen dieselbe Tafel.
-const WALDBODEN_EMIT = { fern: emitFern, reed: emitSchilf, brush: emitGestruepp, deadwood: emitTotholz, coral: emitKoralle };
+var WALDBODEN_EMIT = { fern: emitFern, reed: emitSchilf, brush: emitGestruepp, deadwood: emitTotholz, coral: emitKoralle };
 
 // Das Totholz eines stehenden Baums (P.tot): die Krone ist gebrochen (der Stamm endet in der Bruch-Höhe in einem
 // Splitterkranz), das Feinreisig ist abgefallen, kein Laub. Läuft NACH dem Wuchs — das Skelett und der rnd()-Strom
@@ -5313,14 +5329,14 @@ function emitRock(P) {
     return { bbox: true };
 }
 
-const SHAPE = {
+var SHAPE = {
     oak: { m: 9, n1: 0.7, n2: 0.6, n3: 0.6, a: 1, b: 1, wsc: 0.42 }, // gelappt
     ovate: { m: 2, n1: 1.0, n2: 1.0, n3: 1.0, a: 1, b: 1, wsc: 0.4 }, // eiförmig
     lance: { m: 2, n1: 1.0, n2: 1.0, n3: 1.0, a: 1, b: 1, wsc: 0.18 }, // lanzettlich (Weide)
     petal: { m: 2, n1: 1.0, n2: 1.0, n3: 1.0, a: 1, b: 1, wsc: 0.28 },
 };
 
-const PRESETS = {
+var PRESETS = {
     eiche: {
         kind: "tree",
         panel: "plant",
@@ -5772,7 +5788,7 @@ function __gestaltenArt(id) {
 
 // DIE FARBE DER BLÜTE einer Saat (sRGB-Zahl): der erste Wurf des Individuen-Stroms der Saat (deriveParamsPlant zieht ihn ebenso als
 // ersten) in der Palette `BLUETEN_FARBEN` — Leser: die Ableitung der Blume und der Nerv des Saftmals (Stamm `_saftmalSprosse`).
-const BLUETEN_FARBEN = Object.freeze([0xf2efe6, 0xf2c62a, 0xd83a2e, 0xe87ab0, 0x9a5ac8, 0xee8a30, 0x6a8ad8, 0xf0e24a]);
+var BLUETEN_FARBEN = Object.freeze([0xf2efe6, 0xf2c62a, 0xd83a2e, 0xe87ab0, 0x9a5ac8, 0xee8a30, 0x6a8ad8, 0xf0e24a]);
 function bluetenFarbe(seed) {
     const IR = mulberry32(((Math.floor(seed) + 1) * 2246822519) >>> 0);
     return BLUETEN_FARBEN[Math.floor(IR() * BLUETEN_FARBEN.length)];
@@ -13408,7 +13424,7 @@ var BAKERS_BY_KIND = { kreatur: bakeTierInstance, koerper: bakeMenschInstance };
 // die Gestalt-Tafel entscheidet, nie der async Buch-Lade-Stand): der
 // GEFÜHLTE Baum (Wuchs → Kollision/Silhouette/Boot) liest DIESELBEN Dials
 // wie der GESEHENE (buildInstance liest dieselben PRESETS im Worker).
-// Zuweisung hier (nach der PRESETS-Definition — const ist kein Global).
+// Zuweisung hier (nach der PRESETS-Definition); foundry-bruecke und phytogenesis lesen die Tafel HIER.
 __terrainCore.PHYTO_PRESETS = PRESETS;
 __terrainCore.zerfallHolz = zerfallHolz; // die Holzart des Totholzes (der Stumpf der Tat, die Erneuerung des Bodens im Stamm)
 __terrainCore.zerfallJahreVoll = zerfallJahreVoll; // die Jahre bis zur Klasse 5 (die Liegezeit des Bodens, `_totholzJahre`)
@@ -13428,6 +13444,8 @@ __terrainCore.groundCover = groundCover;
 // Kollision eines Studio-Werks misst in derselben Welt-Skala, in der es gezeichnet wird — ab dem Spawn, nicht erst nach dem
 // async Buch (vorher trug ein Hand-Spiegel nur die Baeume: ein Fels kollidierte bis zum Buch in Vorlagen-Groesse).
 __terrainCore.PORTAL_RENDER_CONFIG = PORTAL_RENDER_CONFIG;
+// der Himmel des Labors (foundry-bruecke `get-book`: oben, Sonne) — gelesen aus dem Namensraum wie jede Zahl dieses Kerns
+__terrainCore.PORTAL_SKY = PORTAL_SKY;
 
 // ===== DIE STUFE AM AUGE (E3 der Systemkarte, Buch EINHEIT) =====
 // Die Stufe eines Werks ist eine Funktion seiner Größe AM SCHIRM, nie von Metern — EINE reine Funktion für Seite, Foundry-Faden,

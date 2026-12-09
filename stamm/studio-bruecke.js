@@ -496,6 +496,23 @@ class AnazhRealm_studio_bruecke {
             for (const [n, a] of alt) globalThis[n] = a;
         };
         const plaene = new Map(); // je klassischem Buch (Top-Level-Bindungen statt EINES Namensraums) der Plan seines Umzugs
+        // DIE LETZTE KALTE REISE (giesserei1 9.12., Hülle `seiteLexikalisch`): hält die Seite einen Namen, den der neue Text am Kopf als
+        // `var` oder `function` deklariert, noch lexikalisch (sie lud ihn als const · let · class — foundry-core bis giesserei1), würfe
+        // das Laden SyntaxError (ECMA-262 2015 §15.1.8) in der Seite und in jedem Faden — die Seite sagt es beim Namen (`neuLaden`), die
+        // Tür lädt EINMAL mit genau diesem Text, danach tauscht das Buch heiß
+        const H = AnazhRealm._huelleGesetz();
+        const lexikalisch = [];
+        for (let i = 0; i < urls.length; i++) {
+            if (!laedt(i) || buecher[i].klassisch) continue;
+            const L = await H.seiteLexikalisch(H.buchNamen(texte[i]), (c, u) => AnazhRealm._skriptLaden(c, u), urls[i]);
+            if (L.length) lexikalisch.push(H.lexikalischGrund(zeile.scripts[i], L));
+        }
+        if (lexikalisch.length) {
+            const grund = lexikalisch.join("; ");
+            this.log("KERN-TAUSCH " + id + ": lädt neu — " + grund, "WARN");
+            this._kernBanner("kern-tausch-banner", this._t("welt.kern-tausch-neu", { kern: id, grund }));
+            return { kern: id, neuLaden: grund, dateien: [], alt: [], urteil: urteilZeile };
+        }
         schritt("laden");
         try {
             for (let i = 0; i < urls.length; i++)

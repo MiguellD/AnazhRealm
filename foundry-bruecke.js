@@ -211,6 +211,17 @@ let __dials =
 /* ---------- Saison (Phaenologie) ------------------------------------------ */
 let curSeason = "summer";
 
+// DER NAMENSRAUM DES KERNS (giesserei1 9.12., Klasse „ein Kern reist nur kalt“): die Zahlen von foundry-core (die Tafel der
+// Rezepte, die Wahrnehmung, der Himmel des Labors) liest die Brücke je Ruf aus `__terrainCore`, nie am nackten Namen — nach einem
+// heißen Tausch des Kerns gilt im nächsten Ruf seine neue Fassung (Erlang/OTP: gerufen über den Namen des Moduls). KERN-PFLICHT:
+// ohne foundry-core bricht der Ruf beim Namen
+function terrainKern() {
+    const K = globalThis.__terrainCore;
+    if (!K || !K.PHYTO_PRESETS || !K.PORTAL_RENDER_CONFIG)
+        throw new Error("foundry-bruecke: der Namensraum von foundry-core fehlt (__terrainCore.PHYTO_PRESETS, PORTAL_RENDER_CONFIG)");
+    return K;
+}
+
 // DAS LOD-BAND AM AUGE (E3, einheit5): <uLodD0 fein, uLodD0..uLodD1 mittel, >uLodD1 Billboard; KOMPLEMENTAERES
 // Dither-Crossfade -- dieselbe Maske teilt die Pixel exakt (kein Pop, keine Luecke); das nahe L0->L1-Band (uLodFade0) ist
 // schmaler als die Fern-Blende (uLodFade, 3D->Billboard). Schwellen, Baender und Hysterese legt das Gesetz des Wechsels am
@@ -219,7 +230,7 @@ let curSeason = "summer";
 // standen hier LOD_D0/LOD_D1 12/26 m aus dem Buch, im Shader GEBACKEN.
 const _lodU = {
     uLodMaskOn: { value: 1 },
-    uLodRef: { value: PORTAL_RENDER_CONFIG.lod.ref },
+    uLodRef: { value: terrainKern().PORTAL_RENDER_CONFIG.lod.ref },
     uDitherT: { value: 0 },
     uLodD0: { value: NaN },
     uLodD1: { value: NaN },
@@ -240,7 +251,7 @@ function lodAmAuge(zeilen, fovGrad) {
         throw new Error("foundry-bruecke: die Stufe am Auge fehlt (foundry-core `LOD_AUGE`, `baumBaenderAmAuge`)");
     const A = K.LOD_AUGE,
         T = A.tafel();
-    const B = K.baumBaenderAmAuge(T, PORTAL_RENDER_CONFIG.lod, ref, A.brennweite(T, zeilen, fovGrad), A.brennweite(T, T.zeilen, fovGrad));
+    const B = K.baumBaenderAmAuge(T, K.PORTAL_RENDER_CONFIG.lod, ref, A.brennweite(T, zeilen, fovGrad), A.brennweite(T, T.zeilen, fovGrad));
     [_lodU.uLodD0.value, _lodU.uLodD1.value, _lodU.uLodFade.value, _lodU.uLodFade0.value, _lodU.hyst] = [B.d0, B.d1, B.fade, B.fade0, B.hyst];
     _lodAugeStand = stand;
     return true;
@@ -334,7 +345,7 @@ const foundryKanal = (() => {
         const params = {
             // ATMOSPHAERE-ANKER (Mittag): Himmel-Top + Sonnenfarbe. AnazhRealms Tag/Nacht-Zyklus
             // animiert den Rest; NUR der Mittags-Stop folgt dem Studio (additiv, kein Einfrieren).
-            sky: { top: PORTAL_SKY.top, sun: PORTAL_SKY.sun },
+            sky: { top: terrainKern().PORTAL_SKY.top, sun: terrainKern().PORTAL_SKY.sun },
         };
         return params;
     }
@@ -370,7 +381,7 @@ const foundryKanal = (() => {
     function __renderConfigPayload() {
         // Reine Daten (JSON-klonbar) — die EINE Wahrnehmungs-Quelle (PORTAL_RENDER_CONFIG). Tiefe Kopie,
         // damit der Empfaenger nichts am Studio-Objekt mutiert.
-        const c = PORTAL_RENDER_CONFIG;
+        const c = terrainKern().PORTAL_RENDER_CONFIG;
         const cfg = {
             sight: c.sight,
             fogNearMul: c.fogNearMul,
@@ -449,6 +460,7 @@ const foundryKanal = (() => {
     }
     function __bookPayload() {
         const book = {};
+        const PR = terrainKern().PHYTO_PRESETS; // die Tafel des Kerns aus seinem Namensraum (nach einem Tausch die neue)
         // B8 — die Herkunft je Rezept (der Stammbaum, unten): die Kern-id der Manifest-Zeile, die es ins Buch trug; der
         // Haupt-Kern ist die Zeile ohne Namensraum. Ein Zwilling ist ein Rezept, das ein späterer Kern unter einer schon
         // vergebenen id trägt — das Buch nimmt ihn nicht (first-wins), der Stammbaum nennt ihn.
@@ -457,9 +469,9 @@ const foundryKanal = (() => {
         const herkunft = {};
         const zwillinge = [];
         try {
-            for (const id in PRESETS) {
-                if (!Object.prototype.hasOwnProperty.call(PRESETS, id)) continue;
-                const p = PRESETS[id];
+            for (const id in PR) {
+                if (!Object.prototype.hasOwnProperty.call(PR, id)) continue;
+                const p = PR[id];
                 if (!p || typeof p !== "object") continue;
                 // Reine Daten (JSON-klonbar): kind/panel + die Regler `s` + die Material/Form `fx` + die Phänotyp-Zeile
                 // `ph` der Art (K24: Rinde, Laub, Nadel und Krone eines Baums sind phyto-core artPhaenotyp(s, Art)).
@@ -909,6 +921,7 @@ const foundryKanal = (() => {
     }
     function __replyBuildAsset(msg) {
         const reqId = msg.reqId;
+        const PR = terrainKern().PHYTO_PRESETS; // die Tafel des Kerns aus seinem Namensraum (nach einem Tausch die neue)
         let meshes = [];
         let bruch = null; // der Grund eines Gusses, der warf (reist beim Namen mit, nie eine leere Antwort ohne Grund)
         let budgetBruch = null; // W8: der Bruch des Budget-Gesetzes (nur Zweit-Kerne), reist mit
@@ -930,7 +943,7 @@ const foundryKanal = (() => {
             // mat-Regler fliessen mit; der zweitKern-Flag steuert die mat.color-Serialisierung.
             let zweit = null;
             let zweitBaecker = null; // DIE EINE PIPE (V18.458): Gattungs-Bäcker für MESHFREI-Kerne
-            if (typeof msg.presetId === "string" && !Object.prototype.hasOwnProperty.call(PRESETS, msg.presetId)) {
+            if (typeof msg.presetId === "string" && !Object.prototype.hasOwnProperty.call(PR, msg.presetId)) {
                 for (const zk of __zweitKerne()) {
                     if (!zk.kern.PRESETS || !Object.prototype.hasOwnProperty.call(zk.kern.PRESETS, msg.presetId))
                         continue;
@@ -1082,7 +1095,7 @@ const foundryKanal = (() => {
                     meshes.push({ kind: __bp, huelle: g.userData[__bp] });
             // DIE KRONE REIST MIT (D10, Beipack `__krone`, must-ignore): jeder Baum und Strauch trägt die Krone, die er
             // zeichnet — der Spiegel des Wassers liest sie (das Kronen-Buch des Wirts), nie eine Ableitung im Haupt-Faden.
-            if (!isZweitKern && PRESETS[msg.presetId] && /^(tree|shrub)$/.test(PRESETS[msg.presetId].kind))
+            if (!isZweitKern && PR[msg.presetId] && /^(tree|shrub)$/.test(PR[msg.presetId].kind))
                 meshes.push({ kind: "__krone", huelle: __kroneDerMeshes(meshes) });
         } catch (e) {
             // DER BRUCH BEIM NAMEN (w28-leib-kanon): ein Guss, der wirft, antwortet mit seinem Grund (Art, Stufe, Satz) — nie mit

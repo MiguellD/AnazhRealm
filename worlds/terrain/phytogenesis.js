@@ -24,8 +24,11 @@
 (function () {
     "use strict";
     const frage = new URLSearchParams(location.search);
-    const L = PORTAL_RENDER_CONFIG.lod;
-    const ZEILEN = PARAMS_BY_KIND;
+    // die Zahlen von foundry-core je Ruf aus seinem Namensraum (`__terrainCore`, giesserei1 9.12.): nach einem heißen Tausch des Kerns
+    // liest das Labor im nächsten Ruf die neue Fassung, nie den nackten Namen
+    const kern = () => globalThis.__terrainCore;
+    const L = () => kern().PORTAL_RENDER_CONFIG.lod;
+    let ZEILEN = PARAMS_BY_KIND; // die Zeilen des Vertrags je Art (der Tausch des Kerns bindet sie neu, `tausch` unten)
     // DER STAND DES LABORS: das Rezept, die Saat, die Stufe; W trägt die Werte jeder Zeile der gewählten Art (in place, die Sitzung
     // und die Regler lesen DASSELBE Objekt), BASIS die Ableitung des Rezepts in dieser Saat (der Rückweg ↺ und der Maßstab der Prägung)
     let art = "eiche",
@@ -33,13 +36,13 @@
         stufe = null;
     const W = {};
     let BASIS = {};
-    const artDes = (id) => PRESETS[id].kind;
+    const artDes = (id) => kern().PHYTO_PRESETS[id].kind;
     // die Stufen, die die Bühne als Gestalt zeigt (die Karten-Stufe zeichnet die Welt aus ihrem Atlas, nie der Faden)
-    const stufenDer = (k) => (L.kindStages[k] || [0]).filter((s) => !((L.budget[k] || {})[s] || {}).karte);
+    const stufenDer = (k) => (L().kindStages[k] || [0]).filter((s) => !((L().budget[k] || {})[s] || {}).karte);
     // DIE ABLEITUNG DES REZEPTS (foundry-core deriveParamsPlant, der Dial-Kontext des Rezepts wie in buildInstance): die Werte der
     // Zeilen, bevor die Hand sie zieht — ein Feld, das die Ableitung nicht setzt, steht auf seiner Vorgabe
     function basisDer(id, s) {
-        const pre = PRESETS[id];
+        const pre = kern().PHYTO_PRESETS[id];
         const zeilen = ZEILEN[pre.kind] || [];
         const [sD, sR, sS] = [__dials, RNG, SEED];
         __dials = pre.s || null;
@@ -72,7 +75,7 @@
     let bereit = false;
     // DIE ART WECHSELT: Knopf, Regler der Zeilen ihrer Art (ein Satz der Erklärung, `S.satz`), die Stufen-Leiste
     function artSetzen(id, werte) {
-        if (!PRESETS[id]) throw new Error("Phytogenesis: kein Rezept des Kerns „" + id + "“");
+        if (!kern().PHYTO_PRESETS[id]) throw new Error("Phytogenesis: kein Rezept des Kerns „" + id + "“");
         art = id;
         const k = artDes(id);
         document.querySelectorAll("#ui [data-p]").forEach((x) => x.classList.toggle("active", x.dataset.p === id));
@@ -104,8 +107,8 @@
             const ziel = document.getElementById("kosten");
             ziel.textContent = "";
             kostenLeiste = AnazhHuelle.kosten(ziel, {
-                budget: L.budget[k],
-                stufen: L.kindStages[k],
+                budget: L().budget[k],
+                stufen: L().kindStages[k],
                 renderer: () => STUDIO.buehne.renderer,
                 titel: "KOSTEN JE STUFE · " + k,
                 quelle: "gemessen am Werk der Welt je Stufe (der Faden der Bühne: build-asset → _foundryBuildGroup, Stoff der Welt; dieselbe Saat, die Prägung der Zeilen) gegen die Budget-Zeile PORTAL_RENDER_CONFIG.lod.budget." + k + "; die Karten-Stufe zählt als Achsen-Quad",
@@ -114,8 +117,8 @@
         const B = STUDIO.buehne,
             nr = ++kostenNr,
             ov = praegung();
-        for (const s of L.kindStages[k]) {
-            if ((L.budget[k][s] || {}).karte) kostenLeiste.messen(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial()), s, true);
+        for (const s of L().kindStages[k]) {
+            if ((L().budget[k][s] || {}).karte) kostenLeiste.messen(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial()), s, true);
             else
                 B.werk({ preset: art, seed: saat, lod: s, ov }).then((g) => {
                     if (nr === kostenNr) kostenLeiste.messen(g, s);
@@ -149,7 +152,7 @@
     const UHR_W = { stunde: frage.has("uhr") && Number.isFinite(+frage.get("uhr")) ? +frage.get("uhr") * 24 : 12 };
     STUDIO = AnazhHuelle.studio({
         welt: "terrain",
-        kern: PRESETS,
+        kern: kern().PHYTO_PRESETS,
         fov: 35,
         werk: () => ({ preset: art, seed: saat, ov: praegung() }),
         lod: () => stufe,
@@ -188,7 +191,7 @@
         sitz.schritt(() => {
             const neu = (Date.now() ^ ((Math.random() * 4294967296) >>> 0)) >>> 0 || 1;
             const r = AnazhHuelle.zufall(neu);
-            const ids = [...document.querySelectorAll("#ui [data-p]")].map((b) => b.dataset.p).filter((id) => PRESETS[id]);
+            const ids = [...document.querySelectorAll("#ui [data-p]")].map((b) => b.dataset.p).filter((id) => kern().PHYTO_PRESETS[id]);
             saat = neu;
             artSetzen(ids[Math.floor(r() * ids.length)]);
             const w = {};
@@ -226,7 +229,7 @@
         manifest: true,
         wort: (op) => {
             const knopf = document.querySelector('#ui [data-p="' + op + '"]');
-            if (knopf && PRESETS[op]) {
+            if (knopf && kern().PHYTO_PRESETS[op]) {
                 knopf.click();
                 B.ereignis("Im Morphologie-Labor wuchs: " + op + ".");
             } else if (op === "tag" || op === "nacht") {
@@ -258,5 +261,14 @@
             return ZEILEN[k] ? { kind: k, preset: art, seed: saat, ov: praegung() || {} } : null;
         },
         wurzel: () => STUDIO.wurzel,
+        // DER TAUSCH (huelle `tausch`, giesserei1 9.12.): ein neues foundry-core steht im Namensraum, die Bühne trägt es (`B.tausch`) —
+        // das Labor liest Tafel und Wahrnehmung je Ruf (`kern()`), bindet die Zeilen des Vertrags neu, leitet das Rezept in seiner Saat
+        // neu ab (die Prägung der Hand bleibt) und baut sein Werk; Bühne, Kamera, Art, Saat und Stufe bleiben, die Seite lädt nicht
+        tausch: () => {
+            const ov = praegung();
+            ZEILEN = PARAMS_BY_KIND;
+            artSetzen(art, ov || {});
+            return STUDIO.bau();
+        },
     });
 })();
