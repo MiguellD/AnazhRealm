@@ -173,6 +173,23 @@
         return s !== k ? s : da[(da.indexOf(k) + 1) % da.length];
     }
 
+    // DER GÄNGER UND DER KÖRPER (platz8 9.12., B2 der Schlange: „Menschen gehen nicht durch den Spieler und nicht durch Bänke“; der
+    // Koordinator: EINE Funktion für jeden Gänger, Mensch wie Tier — am Markt lief ein Pferd durch die Kamera des Spielers): der Leib
+    // eines Gängers ist eine Kapsel längs seines Blicks — die Strecke ±`halbL` um seine Mitte (x, z) in Richtung (ux, uz), ihr Radius
+    // `halbB`; ein Körper als Punkt mit Radius `rK` (die Mitte des Spielers, das Auge) steht frei, solange der Abstand der beiden
+    // Hüllen ≥ 0. Band: Fruin 1971 (Pedestrian Planning and Design): die Körper-Ellipse 0,46 × 0,61 m → der Mensch eine Scheibe
+    // (`halbL` 0) mit `mensch` 0,23 m, der halben Tiefe; jede Art liest Länge und Breite aus ihrem eigenen Leib (das Pferd: Rumpf und
+    // Kopf ≈ 2,4 m, Brust ≈ 0,6 m → halbL ≈ 0,9, halbB 0,3). `augeM` der Saum des Auges: die nahe Ebene des Bilds (0,1 m) — näher
+    // als sie zeigt der Schirm das Innere eines Leibs. → der Abstand der Hüllen in m (negativ: so tief steckt der Körper im Leib)
+    const GAENGER = Object.freeze({ mensch: 0.23, augeM: 0.1 });
+    function gaengerAbstand(px, pz, x, z, ux, uz, halbL, halbB, rK) {
+        const n = Math.hypot(ux, uz);
+        const [ex, ez] = n > 1e-9 ? [ux / n, uz / n] : [0, 0];
+        const L = halbL > 0 ? halbL : 0;
+        const s = Math.max(-L, Math.min(L, (px - x) * ex + (pz - z) * ez));
+        return Math.hypot(px - x - ex * s, pz - z - ez * s) - (halbB > 0 ? halbB : 0) - (rK > 0 ? rK : 0);
+    }
+
     // DER SELBSTTEST an den Bändern: die Liste der Brüche (leer = das Gesetz steht in seinen Bändern). Ohne Argument prüft er das
     // Gesetz des Buchs; mit einem Gesetz `G` (Form von ZUG) dessen Zahlen — so beweist die Wand, dass ein gebogenes Gesetz ROT wird
     function selbsttest(G = ZUG, R = GRUPPE) {
@@ -213,6 +230,12 @@
         if (gleichschritt(0.8, 1, 0, 0.1, 0, true) !== null) bruch.push("gleichschritt: am Platz am Ziel steht er nicht");
         const g = gleichschritt(0.8, 1, 0, 5, 0, false);
         if (Math.abs(Math.hypot(g.vx, g.vz) - ZUG.aufholM) > 1e-9) bruch.push("gleichschritt: das Aufholen ist nicht gedeckelt");
+        // (der Gänger: das Pferd längs x, das Auge vor seinem Kopf steckt in ihm, neben dem Rumpf in 1 m steht es frei; der Mensch
+        // ist eine Scheibe — zwei Menschen Mitte zu Mitte in 2 × 0,23 m berühren sich genau)
+        if (!(gaengerAbstand(0.8, 0, 0, 0, 1, 0, 0.9, 0.3, GAENGER.augeM) < 0)) bruch.push("gaenger: das Auge vor dem Kopf des Pferds steckt nicht in ihm"); // prettier-ignore
+        if (!(gaengerAbstand(0, 1, 0, 0, 1, 0, 0.9, 0.3, GAENGER.augeM) > 0)) bruch.push("gaenger: neben dem Rumpf steht das Auge nicht frei"); // prettier-ignore
+        if (Math.abs(gaengerAbstand(0.46, 0, 0, 0, 0, 1, 0, GAENGER.mensch, GAENGER.mensch)) > 1e-12) bruch.push("gaenger: zwei Menschen in 0,46 m berühren sich nicht"); // prettier-ignore
+        if (Math.abs(gaengerAbstand(2, 0, 0, 0, 0, 0, 0.9, 0.3, 0) - 1.7) > 1e-12) bruch.push("gaenger: ohne Richtung ist der Leib keine Scheibe"); // prettier-ignore
         return bruch;
     }
 
@@ -234,6 +257,8 @@
         gruppe,
         kreis,
         blickAuf,
+        GAENGER,
+        gaengerAbstand,
         selbsttest,
         VERSION,
         STUDIO_VERTRAG: 1, // G4.3 — EINE Versions-Semantik

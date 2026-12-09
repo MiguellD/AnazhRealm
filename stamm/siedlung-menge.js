@@ -500,6 +500,9 @@ class AnazhRealm_siedlung_menge {
         const hoch = this._bewohnerHoch || (this._bewohnerHoch = new THREE.Vector3(0, 1, 0));
         const fuss = (g, b) => AnazhRealm.PLAYER_FOOT_OFFSET * (b.raumSkala - g.scale.y);
         const gezeigt = (g, b) => this._bewohnerGezeigt(b, jetzt);
+        // (die Uhr des Bilds davor: zwischen ihm und diesem rückt ein Stand, den der Schritt der CPU versetzt — `lage`, der Nerv)
+        const U = this._satzUhr || (this._satzUhr = { vor: jetzt, jetzt });
+        if (U.jetzt !== jetzt) [U.vor, U.jetzt] = [U.jetzt, jetzt];
         const zugVon = (g, b) => {
             const [ex, ey, ez] = [g.position.x, g.position.y + fuss(g, b), g.position.z];
             const Q = b.bildZug;
@@ -513,14 +516,15 @@ class AnazhRealm_siedlung_menge {
             )
                 return Q;
             const D = b.satzWar && Z && Z.weg && Z.fertig ? gezeigt(g, b) : null;
+            b.lageWeg = !D ? "zug ohne bild" : b.sitzBox ? "zug sitz" : "zug";
             [b.zugFp, b.bildFp, b.bildZug] = [null, null, null];
-            b.zugStand = { x: ex, y: ey, z: ez, ph: b.walkPhase || 0 };
+            b.zugStand = { x: ex, y: ey, z: ez, ph: b.walkPhase || 0, t: jetzt };
             // EIN SITZENDER HAT KEINEN ZUG (bewohner31, Satz 8: Sitzen ist Geschichte — ein Ereignis mit Zeit, danach gilt die Haltung
             // aus dem Sitz): der Zug des Bilds endet, wo er den Sitz nimmt; die 0,45 m auf die Bank sind keine Strecke. Bis hier ging
             // er als Zug vom Boden auf die Bank (2–5 cm in 0,45 m Höhe) und behielt ihn, solange er saß
             if (!D || b.sitzBox) return null;
             const Zg = KC.leibZug(ex - D.x, ez - D.z, b.schrittDt || 1 / 30, b.gesehen !== false);
-            if (Zg.sofort || !(Zg.L >= KC.LEIB_STETIG.epsM)) return null;
+            if (Zg.sofort || !(Zg.L >= KC.LEIB_STETIG.epsM)) return ((b.lageWeg = Zg.sofort ? "zug sofort" : "zug kurz"), null); // prettier-ignore
             const kRad = b._gait && b.tempoBand > 0 ? b._gait.omega / b.tempoBand : 0;
             return (b.bildZug = { x0: D.x, y0: D.y, z0: D.z, ux: Zg.ux, uz: Zg.uz, L: Zg.L, v: Zg.v, t0: jetzt, gef: (ey - D.y) / Zg.L, ph0: D.ph, kRad, ex, ey, ez }); // prettier-ignore
         };
@@ -534,16 +538,21 @@ class AnazhRealm_siedlung_menge {
             const D = b.satzWar && b.gesehen !== false ? gezeigt(g, b) : null;
             let s0 = 0;
             b.bildFp = null;
+            b.lageWeg = D ? "zeile abgang" : "zeile ohne bild";
             if (D) {
                 const [dx, dz] = [D.x - F.x0, D.z - F.z0];
-                const a = dx * F.ux + dz * F.uz;
+                // DIE UHR DES ABGANGS (platz8 9.12., B2 der Schlange): die Zeile geht ab ihrer Uhr `F.t0` — liest der Satz sie erst
+                // Bilder nach ihrem Abgang, steht ihr Ort JETZT schon v · (jetzt − t0) hinter ihm; sie reicht um diesen Weg weiter
+                // zurück, damit sie jetzt am gezeigten Ort steht (`gezeigt` und der Stoff rechnen dieselbe Gerade). Bis hier begann
+                // sie zur Uhr ihres Abgangs am gezeigten Ort — der Leib sprang um den Weg, den die Uhr seither ging.
+                const a = dx * F.ux + dz * F.uz - F.v * Math.max(0, jetzt - F.t0);
                 if (
-                    a < 0 &&
+                    a <= 0 &&
                     Math.abs(dx * F.uz - dz * F.ux) < KC.LEIB_STETIG.epsM && // (leib1: neben der Geraden bis 0,1 m sprang er
                     // quer auf sie — der Nerv nannte am Markt 15 Sprünge „satz gang“ von 0,05 m; daneben trägt ihn der Zug)
                     -a <= KC.LEIB_STETIG.vMaxMS * KC.LEIB_STETIG.zugMaxS
                 )
-                    s0 = a;
+                    [s0, b.lageWeg] = [a, "zeile zurück"];
                 else if (Math.hypot(dx, dz) >= KC.LEIB_STETIG.epsM) {
                     const [ex, ez] = [F.x0 + F.ux * F.L, F.z0 + F.uz * F.L];
                     const ey = F.y0 + F.gefaelle * F.L + fuss(g, b);
@@ -551,7 +560,7 @@ class AnazhRealm_siedlung_menge {
                     if (!Zg.sofort && Zg.L >= KC.LEIB_STETIG.epsM) {
                         const kRad = F.kRad || 0;
                         b.bildZug = { x0: D.x, y0: D.y, z0: D.z, ux: Zg.ux, uz: Zg.uz, L: Zg.L, v: Zg.v, t0: jetzt, gef: (ey - D.y) / Zg.L, ph0: D.ph, kRad, ex, ey, ez }; // prettier-ignore
-                        [b.bildFp, b.zugFp, b.zugStand] = [F, null, null];
+                        [b.bildFp, b.zugFp, b.zugStand, b.lageWeg] = [F, null, null, "zeile zug"];
                         return;
                     }
                 }
@@ -566,16 +575,23 @@ class AnazhRealm_siedlung_menge {
         // DER NERV DER STETIGKEIT (leib1, koerper `leibStetig`): zeigte das Bild den Leib bis hier im Satz, steht er vor dem Setzen
         // dort, wo seine Funktion ihn JETZT zeigt (`gezeigt`, dieselbe Uhr: dt 0); zeigte es ihn als Nah-Leib, dort, wo er im Takt
         // davor stand — nach dem Setzen fragt der Nerv, ob der Satz ihn am selben Ort weiterzeichnet (`_leibStetigNerv`)
+        // DER STAND HAT SEINE UHR (platz8 9.12., B2 der Schlange): zeigte der Satz ihn als Stand (`b.zugStand`: keine Funktion der
+        // Uhr — der Satz backt noch, er sitzt, sein Zug war kürzer als `epsM`), rückt er mit dem Schritt der CPU um dessen Weg, und
+        // das Bild sah ihn zuletzt im Bild davor: der Nerv misst den Weg gegen die Zeit seit dem Stand, höchstens seit dem Bild
+        // davor (`U.vor`). Bis hier maß er ihn mit dt 0 — bei 13 Bildern je s ging ein Gehender je Bild 0,1 m und der Nerv nannte
+        // jedes Bild einen Sprung (Markt Debaunert: wohnhaus#13 neun „Sprünge“ in 2 s, 0,09–0,16 m; FUND a851f43cba: 22)
         const lage = (g, b) => {
             const so = b.satzOrt;
             const imSatz = !!so && (so[1] >= 0 || so[2] >= 0) && !b.nah;
             const A = imSatz && b.bildWie ? gezeigt(g, b) : null;
+            const standDt = A && A === b.zugStand && Number.isFinite(A.t) ? Math.max(0, Math.min(jetzt - A.t, jetzt - U.vor)) : 0; // prettier-ignore
             const m = lageM(g, b);
             if (imSatz) {
                 const wieA = b.bildWie;
                 b.bildWie = "satz"; // (ab hier zeigt ihn der Satz: `gezeigt` liest dessen Funktion)
                 const D = gezeigt(g, b);
-                if (A && D) this._leibStetigNerv(S, b, A, D, wieA === "nah" ? jetzt - b.bildNah.t : 0, wieA, "satz");
+                if (A && D)
+                    this._leibStetigNerv(S, b, A, D, wieA === "nah" ? jetzt - b.bildNah.t : standDt, wieA, "satz");
             }
             const grund = KC.leibHuelleHaelt(m.elements, 1.7, 0.5, 0.3);
             if (grund && b.riss !== grund) {
@@ -1059,13 +1075,22 @@ class AnazhRealm_siedlung_menge {
         const sk = (b.leib && b.leib.scale.y) || 1;
         const y = P.y - AnazhRealm.PLAYER_FOOT_OFFSET * sk;
         const H = this._hindernisseAus(P, 2 * F.tiefeM, y, AnazhRealm.BEWOHNER.kopfM * sk, b);
+        // DER GÄNGER IN DER KAMERA (platz8, menge-core `gaengerAbstand` — dieselbe Funktion liest jede Art mit ihrer Länge, das Pferd
+        // wie der Mensch): steckt das Auge des Bilds in der Hülle eines Gehenden (seine Höhe von der Sohle bis zum Scheitel), zeigt der
+        // Schirm sein Inneres — ein Bruch im selben Bild, gezählt als Art „kamera“
+        const cam = this.state.camera;
+        if (cam && cam.position.y >= y && cam.position.y <= y + AnazhRealm.BEWOHNER.kopfM * sk) {
+            const MG = AnazhRealm.Gesetz("menge:GAENGER");
+            const d = AnazhRealm.Gesetz("menge:gaengerAbstand")(cam.position.x, cam.position.z, P.x, P.z, 0, 0, 0, MG.mensch, MG.augeM); // prettier-ignore
+            if (d < 0) H.push({ art: "kamera", abstandM: d, ent: null });
+        }
         for (const o of H) {
-            const U = C.leibDurchdringt(o.abstandM, o.art === "spieler");
+            const U = o.art === "kamera" ? { grenze: 0 } : C.leibDurchdringt(o.abstandM, o.art === "spieler");
             if (!U) continue;
-            const Z = S.durchdrungen || (S.durchdrungen = { bank: 0, spieler: 0, erst: new Map() });
-            Z[o.art]++;
+            const Z = S.durchdrungen || (S.durchdrungen = { bank: 0, spieler: 0, kamera: 0, erst: new Map() });
+            Z[o.art] = (Z[o.art] || 0) + 1;
             if (!Z.erst.has(o.art)) Z.erst.set(o.art, `#${b.nr} ${b.rolle} ${o.abstandM.toFixed(2)} m (Grenze ${U.grenze.toFixed(2)}) bei ${P.x.toFixed(1)},${P.z.toFixed(1)}`); // prettier-ignore
-            this._bruchMelden(`LEIB IN KÖRPER: ein Gehender steht in ${o.art === "spieler" ? "dem Spieler" : "einer Bank"} („${S.plan.name || S.key}“) — koerper leibDurchdringt; zuerst ${Z.erst.get(o.art)} · Täter: stamm/siedlung-bewohner.js (_bewohnerWand, _bewohnerAusweichen)`); // prettier-ignore
+            this._bruchMelden(`LEIB IN KÖRPER: ein Gehender steht in ${o.art === "spieler" ? "dem Spieler" : o.art === "kamera" ? "der Kamera" : "einer Bank"} („${S.plan.name || S.key}“) — koerper leibDurchdringt; zuerst ${Z.erst.get(o.art)} · Täter: stamm/siedlung-bewohner.js (_bewohnerWand, _bewohnerAusweichen)`); // prettier-ignore
         }
     }
     _leibStetigNerv(S, b, A, D, dt, wieA, wieD) {
@@ -1074,7 +1099,7 @@ class AnazhRealm_siedlung_menge {
         const t = this.state.spielZeit || 0;
         const V = S.versatz || (S.versatz = { eimer: [], spruenge: [] });
         if (!V.erst) V.erst = new Map(); // (die erste Tat je Zweig)
-        const wer = b.versatzWer || "sonst";
+        const wer = (b.versatzWer || "sonst") + (wieD === "satz" && b.lageWeg ? " · " + b.lageWeg : "");
         b.versatzWer = null;
         const v = Math.max(b.tempo || 0, b.tempoJetzt || 0, C.LEIB_STETIG.vMinMS) * (1 + BW.aufholen);
         const U = C.leibStetig(A, D, dt, Math.min(v, C.LEIB_STETIG.vMaxMS));
@@ -1096,6 +1121,7 @@ class AnazhRealm_siedlung_menge {
         const px = (U.m * K.brenn) / d;
         if (!(px >= C.LEIB_STETIG.pxFehler) || !(this._sieht(A.x, y, A.z, h) || this._sieht(D.x, y, D.z, h))) return;
         V.spruenge.push({ t, m: U.m, px, d, wer: zweig, nr: b.nr, rolle: b.rolle });
+        V.n = (V.n || 0) + 1; // (seit dem Laden der Siedlung: die Zahl, die vorher ↔ nachher vergleicht, über die Minute hinaus)
         if (V.spruenge.length > 200) V.spruenge.shift();
         // (der Text ist der Schlüssel des Buchs: je Siedlung und Zweig EINE Zeile, die erste Tat nennt ihn — die Wiederholung zählt)
         if (!V.erst.has(zweig)) V.erst.set(zweig, `#${b.nr} ${b.rolle} ${U.m.toFixed(2)} m (erlaubt ${U.erlaubt.toFixed(2)}) in ${dt.toFixed(3)} s, ${Math.round(px)} px in ${Math.round(d)} m, bei ${D.x.toFixed(1)},${D.z.toFixed(1)}`); // prettier-ignore
