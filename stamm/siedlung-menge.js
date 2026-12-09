@@ -535,27 +535,25 @@ class AnazhRealm_siedlung_menge {
         const zugVon = (g, b) => {
             const [ex, ey, ez] = [g.position.x, g.position.y + fuss(g, b), g.position.z];
             const Q = b.bildZug;
-            if (
-                !b.zugFp &&
-                Q &&
-                !b.sitzBox &&
-                Math.abs(Q.ex - ex) < 1e-3 &&
-                Math.abs(Q.ez - ez) < 1e-3 &&
-                Math.abs(Q.ey - ey) < 1e-2
-            )
+            if (!b.zugFp && Q && Math.abs(Q.ex - ex) < 1e-3 && Math.abs(Q.ez - ez) < 1e-3 && Math.abs(Q.ey - ey) < 1e-2)
                 return Q;
             const D = b.satzWar && Z && Z.weg && Z.fertig ? gezeigt(g, b) : null;
             b.lageWeg = !D ? "zug ohne bild" : b.sitzBox ? "zug sitz" : "zug";
             [b.zugFp, b.bildFp, b.bildZug] = [null, null, null];
             b.zugStand = { x: ex, y: ey, z: ez, ph: b.walkPhase || 0, t: jetzt };
             // EIN SITZENDER HAT KEINEN ZUG (bewohner31, Satz 8: Sitzen ist Geschichte — ein Ereignis mit Zeit, danach gilt die Haltung
-            // aus dem Sitz): der Zug des Bilds endet, wo er den Sitz nimmt; die 0,45 m auf die Bank sind keine Strecke. Bis hier ging
-            // er als Zug vom Boden auf die Bank (2–5 cm in 0,45 m Höhe) und behielt ihn, solange er saß
-            if (!D || b.sitzBox) return null;
+            // aus dem Sitz): die 0,45 m auf die Bank sind keine Strecke — die Sohle steht im Bild sofort auf ihr, die Pose senkt die
+            // Hüfte (`sitzAb`, `sitzBodenM`). Der letzte Schritt ZUM Sitz ist eine (platz5 9.12., Rot zuerst 6dcbdc6cec): der Zug geht
+            // waagrecht vom gezeigten Ort an den Platz, in der Höhe der Bank (`gef` 0). Bis hier endete der Zug, sobald die Bank ihn
+            // trug, und der Leib sprang um den Schritt der CPU an seinen Platz (Markt Debaunert 4496 nach dem kalten Laden: 5 Sprünge
+            // „zug sitz“ in 13 min, bis 0,36 m in einem Bild — Bohannon 1997: ≤ 0,04 m je Bild); davor ging er als Zug vom Boden auf
+            // die Bank (2–5 cm in 0,45 m Höhe) und behielt ihn, solange er saß
+            if (!D) return null;
+            const sitzt = !!b.sitzBox;
             const Zg = KC.leibZug(ex - D.x, ez - D.z, b.schrittDt || 1 / 30, b.gesehen !== false);
             if (Zg.sofort || !(Zg.L >= KC.LEIB_STETIG.epsM)) return ((b.lageWeg = Zg.sofort ? "zug sofort" : "zug kurz"), null); // prettier-ignore
-            const kRad = b._gait && b.tempoBand > 0 ? b._gait.omega / b.tempoBand : 0;
-            return (b.bildZug = { x0: D.x, y0: D.y, z0: D.z, ux: Zg.ux, uz: Zg.uz, L: Zg.L, v: Zg.v, t0: jetzt, gef: (ey - D.y) / Zg.L, ph0: D.ph, kRad, ex, ey, ez }); // prettier-ignore
+            const kRad = !sitzt && b._gait && b.tempoBand > 0 ? b._gait.omega / b.tempoBand : 0;
+            return (b.bildZug = { x0: D.x, y0: sitzt ? ey : D.y, z0: D.z, ux: Zg.ux, uz: Zg.uz, L: Zg.L, v: Zg.v, t0: jetzt, gef: sitzt ? 0 : (ey - D.y) / Zg.L, ph0: D.ph, kRad, ex, ey, ez }); // prettier-ignore
         };
         // die Zeile beginnt, wo das Bild ihn zeigt: liegt der gezeigte Ort auf ihrer Geraden hinter dem Abgang, reicht sie dorthin
         // zurück (`s0` ≤ 0) und geht dieselbe Uhr — der Ort der CPU bleibt der Abgang
