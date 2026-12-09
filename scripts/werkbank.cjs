@@ -12569,11 +12569,19 @@ function namenFehlen(alt, neu, leser, mutante = null) {
 // setzt `anderswo`, Kommentare nie. Eine Methode liest nur, wer sie über die Welt ruft (`LESER_DER_WELT`). `ueber` (Datei → Text) steht
 // über der Revision: die Texte, die die Welt jetzt trägt (die Tür vor dem Tausch, `tauschLuecke`) — ihre Zeilen der Revision fallen
 const LESER_DER_WELT = "(?:\\bthis|\\br|\\banazhRealm|\\brealm|\\bapp|\\bself|\\bsuper)";
+// DER GERATENE EMPFÄNGER RUFT (kosten2 9.12., derselbe Fall im Stamm: stamm/koerper-leib.js:890 `const st = r._gangStand;`, r ein Rig):
+// `this`, `anazhRealm`, `super` SIND die Welt; `r`, `realm`, `app`, `self` sind nur nach Brauch die Welt — sie lesen eine Methode der
+// Welt nur, wenn sie sie rufen (`r._x(`). Das Feld eines Dings (`r._gangStand`, `r._gangStand[0]`, `r._gangStand = …`) wird nie gerufen.
+// Gilt im Buch (Stamm, Studio); im Skript (`scripts/`, `src/`) ist `r` die Welt der Probe und liest auch ungerufen (`typeof r._weltOffen`,
+// das Umhüllen von `r._windAt`) — gemessen 9.12.: im Stamm 0 ungerufene r-Leser einer Methode ohne Ruf daneben, in den Skripten 1 523.
+const LESER_DER_WELT_GEWISS = "(?:\\bthis|\\banazhRealm|\\bsuper)";
+const LESER_DER_WELT_BRAUCH = "(?:\\br|\\brealm|\\bapp|\\bself)";
 // DER EMPFÄNGER IM KERN (kosten2 9.12., Fund 2bfb00c107; davor leistung4 `_weltNeu` — zwei gesperrte Landungen): eine Datei der Wurzel
 // (`*-core.js`, die Kerne, Worker und Diener neben ihnen) hält die Welt nie in `this`, `r`, `self` — dort heißt `r` ein Rig
 // (koerper-core `r._gangStand`, r.hips), `self` der Worker. Eine Methode der Welt liest dort nur, wer die Welt beim Namen ruft.
 const LESER_DER_WELT_KERN = "(?:\\banazhRealm|\\bAnazhRealm(?:\\.prototype)?)";
 const KERN_DATEI = /^[^/\\]+\.m?js$/;
+const SKRIPT_DATEI = /^(?:scripts|src)\//;
 // DER LESER EINES GLIEDS (scheibe1 9.12., Fund f651cc77bc): ein Glied `AnazhRealm.<name> =` ist ein Feld des Namensraums, nie der Welt —
 // gelesen wird es nur über `AnazhRealm` selbst (auch `globalThis.AnazhRealm`, `window.AnazhRealm`) oder über einen Alias, den DIESELBE
 // Datei nachweisbar bindet (`const A = AnazhRealm;`, `K = AnazhRealm,`). Die Empfänger der Welt (`LESER_DER_WELT`: this, r, anazhRealm …)
@@ -12625,10 +12633,10 @@ function namenLeser(namen, rev = null, ruf = gitDa, art = null, ueber = null, wo
     };
     const je = namen.map((n) => {
         const methode = art && art.get(n) === "this.";
-        return { n, methode, glied: new RegExp(`^\\s*AnazhRealm\\.${n}\\s*=(?!=)`), def: new RegExp(`^ {4}(?:static\\s+)?(?:async\\s+)?(?:get\\s+|set\\s+)?\\*?${n}\\s*\\([^()]*\\)\\s*\\{`), welt: new RegExp(`${LESER_DER_WELT}\\.${n}\\b`), weltKern: new RegExp(`${LESER_DER_WELT_KERN}\\.${n}\\b`), liest: new Map() }; // prettier-ignore
+        return { n, methode, glied: new RegExp(`^\\s*AnazhRealm\\.${n}\\s*=(?!=)`), def: new RegExp(`^ {4}(?:static\\s+)?(?:async\\s+)?(?:get\\s+|set\\s+)?\\*?${n}\\s*\\([^()]*\\)\\s*\\{`), welt: new RegExp(`${LESER_DER_WELT}\\.${n}\\b`), weltBuch: new RegExp(`${LESER_DER_WELT_GEWISS}\\.${n}\\b|${LESER_DER_WELT_BRAUCH}\\.${n}\\s*\\(`), weltKern: new RegExp(`${LESER_DER_WELT_KERN}\\.${n}\\b`), liest: new Map() }; // prettier-ignore
     });
     const liest = (x, datei) => {
-        if (x.methode) return KERN_DATEI.test(datei) && mutante !== "fremder-empfaenger" ? x.weltKern : x.welt;
+        if (x.methode) return mutante === "fremder-empfaenger" || SKRIPT_DATEI.test(datei) ? x.welt : KERN_DATEI.test(datei) ? x.weltKern : x.weltBuch; // prettier-ignore
         let r = x.liest.get(datei);
         if (!r) x.liest.set(datei, (r = new RegExp(`${empfaenger(datei)}\\.${x.n}\\b`)));
         return r;
@@ -13128,10 +13136,13 @@ function landeSelbsttest() {
             "stamm/w.js:5:        this._gangStand();",
             "scripts/diag-y.cjs:3:    const s = r._gangStand();",
             "phyto-x.js:2:    const s = anazhRealm._gangStand();",
+            "stamm/koerper-leib.js:890:        const st = r._gangStand;",
+            "stamm/v.js:4:        zelle: (r) => r._gangStand(),",
+            "scripts/diag-z.cjs:8:    if (typeof r._gangStand === \"function\") {",
         ]); // prettier-ignore
         const me = new Map([["_gangStand", "this."]]);
         const LR = namenLeser(["_gangStand"], "k1", rig, me).get("_gangStand");
-        if (JSON.stringify(LR) !== JSON.stringify(["stamm/w.js:5", "scripts/diag-y.cjs:3", "phyto-x.js:2"])) f.push(`das Feld eines fremden Empfängers ist kein Leser einer Welt-Methode (koerper-core r._gangStand, 2bfb00c107): ${JSON.stringify(LR)}`); // prettier-ignore
+        if (JSON.stringify(LR) !== JSON.stringify(["stamm/w.js:5", "scripts/diag-y.cjs:3", "phyto-x.js:2", "stamm/v.js:4", "scripts/diag-z.cjs:8"])) f.push(`das Feld eines fremden Empfängers ist kein Leser einer Welt-Methode (koerper-core r._gangStand, 2bfb00c107): ${JSON.stringify(LR)}`); // prettier-ignore
         if (!namenLeser(["_gangStand"], "k1", rig, me, null, undefined, "fremder-empfaenger").get("_gangStand").includes("koerper-core.js:14914")) f.push("Mutante „fremder-empfaenger“ nahm das Rig nicht als Welt — sie soll den Fall 2bfb00c107 tragen"); // prettier-ignore
     }
     // DIE WAND DES BILDS (werk 2): je Fall der Täter beim Namen; die Mutante „ohne-bild“ (der Tausch allein genügt) nähme den Kopf, der
