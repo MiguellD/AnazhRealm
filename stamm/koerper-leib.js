@@ -655,6 +655,9 @@ class AnazhRealm_koerper_leib {
         const g = this._gaitTakt(this._gaitBeinMass(rig).L, halter, speed, dt, emoF);
         const d = Number.isFinite(dt) && dt > 0 ? dt : 0;
         g.ik = opts && opts.ik ? this._gaitIKPrep(mesh, opts.soleY, opts.yaw, d) : null;
+        // die Steigung längs der Fahrt aus den Proben der Füße (`ik.hang`, + bergauf): die Pose legt den Fußweg bergauf vor die Hüfte
+        // (koerper `leibHangVor`, spieler1) — der stehende Fuß bleibt in R, statt nach der Hälfte des Stands mit dem Leib zu gleiten
+        g.hangRad = g.ik ? -g.ik.hang : 0;
         // der Stoß-Zustand des Leibs (physik.K5) reist mit dem Gang des lokalen Avatars zur Pose (der Ausfallschritt)
         g.stossLeib = opts && opts.ik ? this.state : null;
         // ohne Boden-IK (Luft, Peer) löst jeder Fuß-Lock — die Landung friert die Stand-Füße frisch ein
@@ -874,12 +877,13 @@ class AnazhRealm_koerper_leib {
                 [f.x, f.z] = [av.x, av.z];
                 if (p.x !== f.x || p.z !== f.z || p.yaw !== ik.yaw) this._gaitProbe(p, f.x, f.z, ik);
             }
-        const dyL = Math.max(-0.7, Math.min(0.7, ik.probeL.g - ik.soleY));
-        const dyR = Math.max(-0.7, Math.min(0.7, ik.probeR.g - ik.soleY));
-        // Becken: nur SENKEN (das tiefere Bein muss reichen; heben macht die Physik).
-        let drop = Math.min(dyL, dyR, 0) * 0.9;
-        const reach = ik.l1 + ik.l2;
-        if (drop < -0.3 * reach) drop = -0.3 * reach;
+        // Becken: nur SENKEN (das tiefere Bein muss reichen; heben macht die Physik) — koerper `leibBeckenSenke`, dasselbe Gesetz im
+        // Körper-Studio (spieler1)
+        const drop = AnazhRealm._leibTakt().leibBeckenSenke(
+            ik.probeL.g - ik.soleY,
+            ik.probeR.g - ik.soleY,
+            ik.l1 + ik.l2
+        );
         if (drop < -0.005 && r.hips && ik.wpl > 0) r.hips.position.y += drop / ik.wpl;
         if (r.spine) r.spine.rotation.x += ik.hang * 0.35;
         // der Stand jedes Beins kommt aus dem Gang-Gesetz (die Pose dieses Takts, _animateHumanoidRig)
@@ -915,9 +919,7 @@ class AnazhRealm_koerper_leib {
     _gaitRollung(rolle, probe, ik) {
         if (!(rolle && rolle.roll)) return [0, 0];
         const ue = rolle.roll > 0 && ik.sohle ? (ik.sohle[ik.sohle.length - 1] - (probe.vorn || 0)) / ik.wpl : 0;
-        const [dx, dy] = [rolle.rollDx - ue * (1 - Math.cos(rolle.roll)), rolle.heb - ue * Math.sin(rolle.roll)];
-        const [c, s] = [Math.cos(probe.kipp || 0), Math.sin(probe.kipp || 0)];
-        return [(dx * c - dy * s) * ik.wpl, (dy * c + dx * s) * ik.wpl];
+        return AnazhRealm._leibTakt().leibFussRolle(rolle, ue, probe.kipp, ik.wpl); // (spieler1: dasselbe im Körper-Studio)
     }
     // Der Fehlbetrag eines gelockten Fußes an R: wie weit das Becken sinken muss, damit die Kette ihn erreicht (0 = er
     // liegt in R; Infinity = er liegt vorn/hinten jenseits von R, kein Senken hilft).
@@ -929,9 +931,7 @@ class AnazhRealm_koerper_leib {
             ((lock.x - hv.x) * Math.sin(ik.yaw) + (lock.z - hv.z) * Math.cos(ik.yaw)) * (ik.wpl / (ik.wz || ik.wpl)) +
             rx;
         const unten = (hv.y - (probe.g + ik.soleH) - ry) / Math.cos(leg.hip.userData.stossRoll || 0);
-        const R = AnazhRealm._gaitReich(ik.l1 + ik.l2);
-        if (!Number.isFinite(unten) || Math.abs(vor) >= R) return Infinity;
-        return Math.max(0, unten - Math.sqrt(R * R - vor * vor));
+        return AnazhRealm._leibTakt().leibBeckenBedarf(vor, unten, AnazhRealm._gaitReich(ik.l1 + ik.l2)); // (spieler1: dasselbe im Körper-Studio)
     }
     _gaitLegIK(leg, ik, probe, lock, foot, imStand, w, rolle) {
         const av = this._gaitTmpV || (this._gaitTmpV = new THREE.Vector3());
@@ -943,6 +943,7 @@ class AnazhRealm_koerper_leib {
         const stance = (geht ? imStand : true) && !leg.hip.userData.stossSchwung; // Idle: beide Füße geplantet
         if (!stance) {
             lock.on = false;
+            this._fussGleitenNerv(lock, false);
             return; // Schwung-Bein: die Pose bleibt (nur die Stance ankert)
         }
         let tx = foot.x;
@@ -970,6 +971,7 @@ class AnazhRealm_koerper_leib {
             // byte-alt. Bis hier verglich der Stand den Boden mit der Sohle der Ruhe (`ik.soleY`, vor dem Senken): am 31°-Hang stand der
             // obere Fuß in ihr, das Becken sank für den unteren um 5 cm, und er blieb 5,0–5,6 cm im Hang (OMEN −1268,−647, Nerv
             // fussAmBoden 557 von 557 Brüchen im Stand, praesenz2)
+            this._fussGleitenNerv(lock, false);
             const d = av.y - ik.soleH - probe.g;
             if (Math.abs(d) < AnazhRealm._leibTakt().LEIB_AM_BODEN.fussM) return this._fussNerv(d, av);
         }
@@ -983,14 +985,19 @@ class AnazhRealm_koerper_leib {
             ((tx - hv.x) * Math.sin(ik.yaw) + (tz - hv.z) * Math.cos(ik.yaw)) * (ik.wpl / (ik.wz || ik.wpl)) + rx;
         // die quer gerollte Kette (der Ausfallschritt) reicht lotrecht nur um cos(Roll) — ihre Ebene trägt die längere Strecke
         const unten = (hv.y - (probe.g + ik.soleH) - ry) / Math.cos(leg.hip.userData.stossRoll || 0);
+        // der flache Knöchel der Pose (ohne die Rolle), wo der Lock nicht hält: dort steht der Fuß, und der Nerv misst ihn
+        const [lx, lz] = [av.x - rx * (ik.wz || ik.wpl) / ik.wpl * Math.sin(ik.yaw), av.z - rx * (ik.wz || ik.wpl) / ik.wpl * Math.cos(ik.yaw)]; // prettier-ignore
         if (!(unten > 0.05)) {
             lock.on = false;
+            this._fussGleitenNerv(lock, geht, lx, av.y - ik.soleH - ry, lz);
             return this._fussNerv(av.y - ik.soleH - ry - probe.g, av); // Boden über der Hüfte (Klippe/ungebaut) — NaN-Wand
         }
         if (geht && Math.hypot(vor, unten) > AnazhRealm._gaitReich(ik.l1 + ik.l2) + 1e-6) {
             lock.on = false;
+            this._fussGleitenNerv(lock, true, lx, av.y - ik.soleH - ry, lz);
             return this._fussNerv(av.y - ik.soleH - ry - probe.g, av); // das Ziel entläuft der Reichweite → Lock löst, die Pose übernimmt
         }
+        this._fussGleitenNerv(lock, geht, tx, probe.g, tz); // der Lock hält: der flache Fuß steht auf seinem Ort
         this._fussNerv(0, av); // die Kette reicht: die Sohle steht auf der Geraden der Probe (`_twoBoneIK` trifft das Ziel)
         const res = this._twoBoneIK(ik.l1, ik.l2, vor, unten);
         leg.hip.rotation.x = res.hip;
@@ -1013,6 +1020,26 @@ class AnazhRealm_koerper_leib {
         H[Number.isFinite(d) ? Math.min(40, Math.floor(Math.abs(d) * 200)) : 40]++;
         const U = AnazhRealm._leibTakt().fussAmBoden(d, 0, true);
         if (U) this._leibAmBodenNerv("der Fuß", U, wo);
+    }
+    // DER NERV „FUSS GLEITET“ (spieler1, koerper `fussGleiten` · `fussGleitet` — die Ratsche der Zelle): wo die Fuß-IK den stehenden
+    // Fuß SETZT, merkt das Gedächtnis des Stands (am Lock, `lock.gleiten`) seinen Ort beim Aufsetzen und misst den Weg des flachen
+    // Fußes bis zum Abheben — hält der Lock, steht er auf seinem Ort; löst er im Stand (Reichweite, Boden über der Hüfte), steht er, wo
+    // die Pose ihn trägt, und der Weg dorthin ist das Gleiten. Hebt er ab, zählt `_fussGleitenZahl` den Schritt; über 1 cm meldet
+    // `_bruchMelden` im selben Bild. O(1), Werte, die die Kette ohnehin rechnet. `kontakt` der Fuß steht im Gang.
+    _fussGleitenNerv(lock, kontakt, x, y, z) {
+        const C = AnazhRealm._leibTakt();
+        const G = lock.gleiten || (lock.gleiten = {});
+        const war = G.an;
+        C.fussGleiten(G, kontakt, x, y, z);
+        if (!war || G.an) return;
+        const N = this._fussGleitenZahl || (this._fussGleitenZahl = { schritte: 0, gleiten: 0, maxM: 0 });
+        N.schritte++;
+        if (G.letzt > N.maxM) N.maxM = G.letzt;
+        const U = C.fussGleitet(G.letzt);
+        if (!U) return;
+        N.gleiten++;
+        if (!N.erst) N.erst = `${(100 * U.m).toFixed(1)} cm (Schwelle ${(100 * U.schwelle).toFixed(0)} cm) bei ${G.x.toFixed(1)},${G.z.toFixed(1)}`; // prettier-ignore
+        this._bruchMelden(`FUSS GLEITET: der stehende Fuß des Spielers gleitet — koerper fussGleitet; zuerst ${N.erst} · Täter: stamm/koerper-leib.js (_gaitLegIK, spieler1)`); // prettier-ignore
     }
     // DER MELDER DER LAGE AM BODEN (praesenz1): ein Bruch des Fußes oder der Kamera geht im selben Bild an `_bruchMelden` — je Glied
     // EINE Zeile (der Text ist der Schlüssel des Buchs), die erste Tat nennt cm, Schwelle und Ort, die Wiederholung zählt. `U` das
