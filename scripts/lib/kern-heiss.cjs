@@ -60,6 +60,115 @@ function kernUebergang(zeile, liesLinie, liesKopf, mutante = null) {
 }
 const zeileVon = (u) => `${u.id}: ${u.heiss ? "heiß" : "KALT — " + u.gruende.join(" · ")}`;
 
+// DIE PROBE DER BÜCHER DES STAMMS (stoff2 9.12., Schlange A8: „stoff-gang, speicher-laden und stoff-material tauschen heiß statt neu
+// zu laden“ — Wort des Koordinators: „ein kalter Weg nennt seinen Grund“). Bis hier wusste nur die Seite, ob ein Buch des Stamms heiß
+// reist (stamm/studio-bruecke.js `stammTausch`): ein Buch ohne Naht-Ruf, eine Klasse, deren alte Fassung der Tausch nicht findet, ein
+// nicht konfigurierbarer Getter, den der Kopf ändert, ein Kern, dessen Konstruktor wechselt — jedes fiel erst an der geteilten Welt.
+// Das Gesetz, je Buch (rein; `lies(datei)` → Text am Kopf | null, `seite` die Bücher, die index.html lädt, `naht` die EINE Regel der
+// Naht, `linie` der Text, den die Welt trägt | null). Der Profi: die Dart-VM nennt vor dem Tausch, was nur ein Neustart trägt
+// (Flutter docs 2025, hot-reload: Initialisierer, main/initState; „Reloaded 1 of 448 libraries in 978 ms“); Vite liest die Grenze
+// statisch im Text (`import.meta.hot.accept(`, vite.dev/guide/api-hmr); ECMA-262 ValidateAndApplyPropertyDescriptor: ein nicht
+// konfigurierbarer Accessor wechselt get/set nie (TypeError, 0 erlaubt).
+//  (a) die Seite lädt das Buch als Skript (sonst „kein tauschbares Buch der Seite“)
+//  (b) der Kern (`KERN_BUCH`) trägt Klasse, Konstruktor und Naht in ihrer Form (`_kernZone`), und der Kopf ändert gegen die Linie
+//      weder Konstruktor, Naht noch Boot (`_codeKern`) — das trägt nur ein Laden; jedes andere Buch trägt GENAU EINEN Naht-Ruf
+//      `_stammZonen(AnazhRealm, [..])` auf oberster Ebene (sonst „der Text trägt keinen Naht-Ruf“)
+//  (c) jede Klasse des Naht-Rufs steht als `class AnazhRealm_…` am Zeilenanfang — dort sucht der Tausch ihre alte Fassung (sonst wirft er
+//      „Stamm-Zwilling“ an jedem Glied)
+//  (d) ein Gesetz `Object.defineProperty(ies)(AnazhRealm, …)` ohne `configurable: true`, dessen get · set · value der Kopf gegen die
+//      Linie ändert, nimmt die Seite nicht (die Naht bricht es beim Namen) — die Welt trägt es nur kalt
+const STAMM_BUCH = /^stamm\/[\w-]+\.js$/;
+const acorn = () => require("acorn");
+const parse = (t) => acorn().parse(String(t), { ecmaVersion: "latest", sourceType: "script", allowHashBang: true });
+// DIE EINE REGEL DER NAHT (rein): eine statische Methode der Naht als Funktion — gelesen aus ihrem Text, nie nachgebaut (der Weg von
+// `seitenTeile`/`kaltBuecher` in scripts/werkbank.cjs). Fail-closed: trägt die Naht sie nicht, wirft die Probe beim Namen
+function nahtRegel(text, name) {
+    const q = String(text || "");
+    const a = q.indexOf(`\n    static ${name}(`);
+    const e = a < 0 ? -1 : q.indexOf("\n    }\n", a);
+    const kopf = a < 0 ? null : /^\n {4}static \w+\(([^)]*)\) \{\n/.exec(q.slice(a, e));
+    if (!kopf) throw new Error(`die Naht (stamm/studio-bruecke.js) trägt \`static ${name}\` nicht — die Probe der Bücher urteilt nur mit ihrer Regel`); // prettier-ignore
+    return new Function(kopf[1], q.slice(a + kopf[0].length, e)); // eslint-disable-line no-new-func
+}
+function naht(text) {
+    const kern = (/^AnazhRealm\.KERN_BUCH = "([\w/.-]+)";$/m.exec(String(text || "")) || [])[1];
+    if (!kern) throw new Error("die Naht trägt `AnazhRealm.KERN_BUCH` nicht — die Probe kennt den Kern der Seite nicht");
+    return { kern, codeKern: nahtRegel(text, "_codeKern"), kernZone: nahtRegel(text, "_kernZone") };
+}
+// die Bücher, die die Seite lädt (index.html, `<script src="stamm/…">`) → Set
+const seiteVon = (html) => new Set([...String(html || "").matchAll(/<script[^>]*\ssrc="(stamm\/[\w-]+\.js)(?:\?[^"]*)?"/g)].map((m) => m[1])); // prettier-ignore
+// die Gesetze an AnazhRealm auf oberster Ebene (rein) → Map(Name → { konfig, glied: { get, set, value } als Text })
+function gesetze(text, baum) {
+    const aus = new Map();
+    const q = String(text);
+    const deskriptor = (name, o) => {
+        if (!o || o.type !== "ObjectExpression") return;
+        const glied = {};
+        let konfig = false;
+        for (const p of o.properties) {
+            const k = p.key && (p.key.name || p.key.value);
+            if (k === "configurable") konfig = p.value.type === "Literal" && p.value.value === true;
+            else if (k === "get" || k === "set" || k === "value") glied[k] = q.slice(p.start, p.end);
+        }
+        aus.set(name, { konfig, glied });
+    };
+    for (const s of baum.body) {
+        const c = s.type === "ExpressionStatement" && s.expression.type === "CallExpression" ? s.expression : null;
+        const f = c && c.callee.type === "MemberExpression" && c.callee.object.name === "Object" ? c.callee.property.name : null;
+        if (!f || !c.arguments[0] || c.arguments[0].name !== "AnazhRealm") continue;
+        if (f === "defineProperty" && c.arguments[1] && c.arguments[1].type === "Literal") deskriptor(String(c.arguments[1].value), c.arguments[2]); // prettier-ignore
+        if (f === "defineProperties" && c.arguments[1] && c.arguments[1].type === "ObjectExpression")
+            for (const p of c.arguments[1].properties) deskriptor(String(p.key.name || p.key.value), p.value);
+    }
+    return aus;
+}
+// DAS URTEIL EINES BUCHS (rein) → { id, heiss, gruende: [Satz] }. Mutante „blind“: (b)–(d) zählen nicht — ein Buch ohne Naht-Ruf bliebe
+// heiß, der Selbsttest wird rot
+function buchHeiss(datei, text, { seite, naht: N, linie = null }, mutante = null) {
+    const gruende = [];
+    if (text == null) return { id: datei, heiss: false, gruende: [`${datei} fehlt im Baum`] };
+    if (!STAMM_BUCH.test(datei) || !seite.has(datei)) gruende.push(`die Seite lädt ${datei} nicht als Skript (index.html) — kein tauschbares Buch der Seite`); // prettier-ignore
+    const blind = mutante === "blind";
+    let baum = null;
+    try {
+        baum = parse(text);
+    } catch (e) {
+        gruende.push(`${datei} parst nicht: ${e.message}`);
+    }
+    if (baum && datei === N.kern) {
+        const zn = N.kernZone(text);
+        if (zn.fehlt && !blind) gruende.push(`der Kern: ${zn.fehlt}`);
+        const za = linie != null && !zn.fehlt ? N.kernZone(linie) : null;
+        const fest = za && !za.fehlt ? ["konstruktor", "naht", "boot"].filter((k) => N.codeKern(za[k]) !== N.codeKern(zn[k])) : [];
+        if (fest.length && !blind) gruende.push(`der Kern wechselt gegen die Linie, was nur ein Laden trägt: ${fest.join(", ")}`);
+    } else if (baum) {
+        const rufe = baum.body.filter((s) => s.type === "ExpressionStatement" && s.expression.type === "CallExpression" && s.expression.callee.name === "_stammZonen"); // prettier-ignore
+        if (rufe.length !== 1 && !blind) gruende.push(`${rufe.length} Naht-Rufe \`_stammZonen(AnazhRealm, [..])\` auf oberster Ebene, Soll 1 — der Tausch findet die Glieder des Buchs nicht`); // prettier-ignore
+        const klassen = new Set([...String(text).matchAll(/^class (AnazhRealm_\w+)\b/gm)].map((m) => m[1]));
+        const zone = rufe.flatMap((s) => ((s.expression.arguments[1] || {}).elements || []).map((e) => e && e.name));
+        const fremd = zone.filter((n) => !klassen.has(n));
+        if (fremd.length && !blind) gruende.push(`die Klasse ${fremd.join(", ")} steht nicht als \`class AnazhRealm_…\` am Zeilenanfang — der Tausch findet ihre alte Fassung nicht (Stamm-Zwilling)`); // prettier-ignore
+    }
+    if (baum && linie != null && !blind) {
+        let alt = null;
+        try {
+            alt = gesetze(linie, parse(linie));
+        } catch {
+            alt = null; // die Linie parst nicht: kein Übergang zu urteilen (der Kopf ist gemessen)
+        }
+        const neu = gesetze(text, baum);
+        const fest = [...(alt || new Map())].filter(([k, a]) => !a.konfig && neu.has(k) && ["get", "set", "value"].some((g) => a.glied[g] !== neu.get(k).glied[g])); // prettier-ignore
+        if (fest.length) gruende.push(`${fest.map(([k]) => k).join(", ")} steht an der Linie nicht konfigurierbar, der Kopf ändert ${fest.length > 1 ? "ihr" : "sein"} Gesetz — die Seite nimmt es nur kalt (\`configurable: true\` trägt jeden nächsten Tausch)`); // prettier-ignore
+    }
+    return { id: datei, heiss: !gruende.length, gruende };
+}
+// DIE BERÜHRTEN BÜCHER (rein bis auf `lies`): `lies(datei)` am Kopf, `liesLinie(datei)` an der Linie | null → [{ id, heiss, gruende }]
+function buecherUrteil(dateien, lies, liesLinie = () => null, mutante = null) {
+    const N = naht(lies("stamm/studio-bruecke.js"));
+    const seite = seiteVon(lies("index.html"));
+    return dateien.filter((d) => STAMM_BUCH.test(d)).map((d) => buchHeiss(d, lies(d), { seite, naht: N, linie: liesLinie(d) }, mutante)); // prettier-ignore
+}
+
 // DER SELBSTTEST: gebaute Fälle (eine Datei mit Namensraum, eine Familie, eine Familie ohne Kern, eine Bindung am Kopf) und der Baum
 // selbst — jeder Kern des Manifests heiß, und je Kern die MUTANTE „eingeschleuste Bindung“ (eine `const` am Kopf seiner letzten Datei)
 // wird rot. → [Fehler]
@@ -83,6 +192,36 @@ function selbsttest(wurzel, mutante = null) {
             if (m.heiss) f.push(`die Mutante „eingeschleuste Bindung“ in ${letzte} bleibt heiß — die Probe misst nichts`);
         }
     }
+    // DIE BÜCHER DES STAMMS (stoff2): gebaute Fälle an der Regel der Naht des Baums, dann jedes Buch, das die Seite lädt — heiß; und je
+    // Buch die MUTANTE „ohne Naht-Ruf“ (der Kern: „ohne Klasse“), die rot werden muss
+    if (wurzel) {
+        const liesB = (d) => (fs.existsSync(path.join(wurzel, d)) ? fs.readFileSync(path.join(wurzel, d), "utf8") : null);
+        const N = naht(liesB("stamm/studio-bruecke.js"));
+        const seite = seiteVon(liesB("index.html"));
+        const buch = "class AnazhRealm_t_b {\n    _a() {\n        return 1;\n    }\n}\n_stammZonen(AnazhRealm, [AnazhRealm_t_b]);\n";
+        const get = (g, k = "") => `${buch}Object.defineProperty(AnazhRealm, "X", {\n    get() {\n        return ${g};\n    },${k}\n});\n`;
+        const kern = (c, m) => `var a;\nclass AnazhRealm {\n    constructor() {\n        this.a = ${c};\n    }\n    m() {\n        return ${m};\n    }\n}\nfunction _stammZonen(Ziel, zonen) {\n    return 0;\n}\n`; // prettier-ignore
+        const S = new Set([...seite, "stamm/t-b.js"]);
+        const u = (d, t, linie = null) => buchHeiss(d, t, { seite: S, naht: N, linie }, mutante);
+        const soll = (x, heiss, rx, was) => (x.heiss !== heiss || (rx && !rx.test(x.gruende.join(" · ")))) && f.push(`${was}: ${zeileVon(x)}`); // prettier-ignore
+        soll(u("stamm/t-b.js", buch), true, null, "ein Buch mit Naht-Ruf steht kalt");
+        soll(u("stamm/t-b.js", buch.replace(/\n_stammZonen[^\n]*\n/, "\n")), false, /0 Naht-Rufe/, "ein Buch ohne Naht-Ruf");
+        soll(u("stamm/t-b.js", buch.replace("class AnazhRealm_t_b", "class TB").replace("[AnazhRealm_t_b]", "[TB]")), false, /Stamm-Zwilling/, "eine Klasse ohne AnazhRealm_"); // prettier-ignore
+        soll(u("stamm/t-c.js", buch), false, /lädt stamm\/t-c\.js nicht/, "ein Buch, das die Seite nicht lädt");
+        soll(u("stamm/t-b.js", get(2), get(1)), false, /X steht an der Linie nicht konfigurierbar/, "ein nicht konfigurierbarer Getter, den der Kopf ändert"); // prettier-ignore
+        soll(u("stamm/t-b.js", get(1), get(1)), true, null, "ein nicht konfigurierbarer Getter, den der Kopf lässt");
+        soll(u("stamm/t-b.js", get(2, "\n    configurable: true,"), get(1, "\n    configurable: true,")), true, null, "ein konfigurierbarer Getter, den der Kopf ändert"); // prettier-ignore
+        soll(u(N.kern, kern(1, 2), kern(1, 1)), true, null, "der Kern ändert eine Methode");
+        soll(u(N.kern, kern(2, 1), kern(1, 1)), false, /konstruktor/, "der Kern ändert seinen Konstruktor");
+        soll(u(N.kern, kern(1, 1).replace("constructor() {", "constructor(x) {")), false, /in ihrer Form/, "ein Kern ohne Konstruktor in seiner Form"); // prettier-ignore
+        for (const d of [...seite].sort()) {
+            const t = liesB(d);
+            const x = buchHeiss(d, t, { seite, naht: N }, mutante);
+            if (!x.heiss) f.push(`der Baum: ${zeileVon(x)}`);
+            const m = d === N.kern ? t.replace("\nclass AnazhRealm {\n", "\nclass AnazhRealmX {\n") : t.replace(/\n_stammZonen\(AnazhRealm, \[/, "\n_stammZonenX(AnazhRealm, ["); // prettier-ignore
+            if (buchHeiss(d, m, { seite, naht: N }, mutante).heiss) f.push(`die Mutante „ohne Naht-Ruf“ in ${d} bleibt heiß — die Probe misst nichts`); // prettier-ignore
+        }
+    }
     return f;
 }
 
@@ -95,19 +234,44 @@ if (require.main === module) {
             console.error("SELBSTTEST ROT — " + f.join(" · "));
             process.exit(1);
         }
-        console.log("SELBSTTEST GRÜN — jeder Kern des Manifests tauscht heiß (keine const · let · class am Kopf, je Datei ein Namensraum); eine eingeschleuste Bindung am Kopf jedes Kerns wird rot, die Mutante „blind“ fällt"); // prettier-ignore
+        console.log("SELBSTTEST GRÜN — jeder Kern des Manifests und jedes Buch des Stamms, das die Seite lädt, tauscht heiß (keine const · let · class am Kopf eines Kerns, je Datei ein Namensraum; je Buch EIN Naht-Ruf, seine Klassen als `class AnazhRealm_…`, kein nicht konfigurierbarer Getter, den der Kopf ändert, kein Konstruktor des Kerns, der wechselt); eine eingeschleuste Bindung je Kern und ein fehlender Naht-Ruf je Buch werden rot, die Mutante „blind“ fällt"); // prettier-ignore
         process.exit(0);
     }
-    // `node scripts/lib/kern-heiss.cjs [datei …]` — die Kerne der Dateien (ohne Datei: alle), je Zeile heiß oder KALT mit Grund; ein kalter hält
+    // `node scripts/lib/kern-heiss.cjs [datei …] [--gegen <rev>]` — die Kerne und die Bücher des Stamms der Dateien (ohne Datei: alle), je
+    // Zeile heiß oder KALT mit Grund, gegen den Text der Linie (`--gegen`, sonst origin/welt); ein kalter hält
     const M = JSON.parse(fs.readFileSync(path.join(wurzel, "cores.manifest.json"), "utf8"));
-    const dateien = process.argv.slice(2).filter((x) => !x.startsWith("--"));
+    const a = process.argv.slice(2);
+    const gegen = a.includes("--gegen") ? a[a.indexOf("--gegen") + 1] : "origin/welt";
+    const dateien = a.filter((x, i) => !x.startsWith("--") && a[i - 1] !== "--gegen").map((d) => d.replace(/\\/g, "/"));
     const liesB = (d) => (fs.existsSync(path.join(wurzel, d)) ? fs.readFileSync(path.join(wurzel, d), "utf8") : null);
     const U = kerneUrteil(M, liesB, dateien.length ? dateien : null);
-    const kalt = U.filter((u) => !u.heiss);
-    console.log(`KERNE ${U.length ? U.map(zeileVon).join(" · ") : "keiner berührt"}`);
-    if (kalt.length) {
-        console.error(`HAKEN: ${kalt.map((u) => u.id).join(", ")} reist nur kalt — jede Änderung lädt die Welt; die Bindung fällt in den Namensraum oder wird \`var\` (foundry-core.js Kopf)`); // prettier-ignore
-        process.exit(1);
+    const bd = (dateien.length ? dateien : [...seiteVon(liesB("index.html"))].sort()).filter((d) => STAMM_BUCH.test(d));
+    // die Texte der Linie in EINEM Ruf (`git cat-file --batch`; je Buch ein `git show` kostete am belasteten Gerät Sekunden)
+    const linie = new Map();
+    if (bd.length) {
+        const g = require("child_process").spawnSync("git", ["-C", wurzel, "cat-file", "--batch"], { input: bd.map((d) => `${gegen}:${d}`).join("\n") + "\n", maxBuffer: 1 << 29, windowsHide: true }); // prettier-ignore
+        const b = g.status === 0 ? g.stdout : Buffer.alloc(0);
+        let i = 0;
+        for (const d of bd) {
+            const nl = b.indexOf(10, i);
+            if (nl < 0) break;
+            const kopf = b.slice(i, nl).toString().split(" ");
+            if (kopf[1] !== "blob") {
+                i = nl + 1;
+                continue;
+            }
+            const n = Number(kopf[2]);
+            linie.set(d, b.slice(nl + 1, nl + 1 + n).toString("utf8"));
+            i = nl + 1 + n + 1;
+        }
     }
+    const B = buecherUrteil(bd, liesB, (d) => (linie.has(d) ? linie.get(d) : null));
+    const kalt = U.filter((u) => !u.heiss);
+    const kaltB = B.filter((u) => !u.heiss);
+    console.log(`KERNE ${U.length ? U.map(zeileVon).join(" · ") : "keiner berührt"}`);
+    console.log(`BÜCHER ${B.length ? `${B.length - kaltB.length} von ${B.length} heiß (gegen ${gegen})${kaltB.length ? " · " + kaltB.map(zeileVon).join(" · ") : ""}` : "keines berührt"}`); // prettier-ignore
+    if (kalt.length) console.error(`HAKEN: ${kalt.map((u) => u.id).join(", ")} reist nur kalt — jede Änderung lädt die Welt; die Bindung fällt in den Namensraum oder wird \`var\` (foundry-core.js Kopf)`); // prettier-ignore
+    if (kaltB.length) console.error(`HAKEN: ${kaltB.map((u) => u.id).join(", ")} reist nur kalt — die Seite lädt die Welt neu (stamm/studio-bruecke.js stammTausch); der Grund steht oben beim Namen`); // prettier-ignore
+    if (kalt.length || kaltB.length) process.exit(1);
 }
-module.exports = { kernHeiss, kerneUrteil, kernUebergang, lexikalisch, KERN_NS, selbsttest };
+module.exports = { kernHeiss, kerneUrteil, kernUebergang, lexikalisch, KERN_NS, buchHeiss, buecherUrteil, seiteVon, selbsttest };
