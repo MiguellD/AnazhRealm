@@ -1022,7 +1022,7 @@ function profilVorStartSelbsttest() {
     if (n !== 3 || m !== 1) fehler.push(`mitGeduld: ${n} Versuche bei EPERM (Soll 3), ${m} bei ENOENT (Soll 1)`);
     // DER WAISE EINER ÜBERNOMMENEN TÜR (werk28): ihr Besitzer trägt die Startzeit des Geräts, der nächste Start fegt ihn
     fehler.push(...require("./lib/welt-boot.cjs").waiseSelbsttest());
-    return [...fehler,...tuerScheinSelbsttest(), ...treppeSelbsttest(), ...weltHeilenSelbsttest(), ...geschichteSelbsttest(), ...tuerStatusSelbsttest(), ...(tuerStatusSelbsttest(true).length ? [] : ["Mutante (/status liest playerMesh.position ohne Prüfung) blieb grün — die Linse sieht die ladende Welt nicht"])]; // prettier-ignore
+    return [...fehler,...tuerScheinSelbsttest(), ...treppeSelbsttest(), ...weltHeilenSelbsttest(), ...umzugEndeSelbsttest(), ...geschichteSelbsttest(), ...tuerStatusSelbsttest(), ...(tuerStatusSelbsttest(true).length ? [] : ["Mutante (/status liest playerMesh.position ohne Prüfung) blieb grün — die Linse sieht die ladende Welt nicht"])]; // prettier-ignore
 }
 // DER STATUS DER SEITE (tetrapoda2 6.12.): was `/status` aus der Welt-Seite liest — ohne Spieler (die Welt lädt, `playerMesh` null)
 // `spieler: null`. Bis hier warf `/status` „Cannot read properties of null (reading 'position')“, solange die Welt lud (4490 nach dem
@@ -5200,7 +5200,9 @@ async function starte() {
             .evaluate(() => [r._weltOffen ? r._weltOffen() : null, globalThis.__wartet || null, r._weltStand || null, r._weltWechselWartet ? { was: r._weltWechselWartet.was, s: Math.round((performance.now() - r._weltWechselWartet.seit) / 1000) } : null]) // prettier-ignore
             .then(([o, w, s, x]) => umzugHalter(o, w, s, x), (e) => `die Seite antwortet nicht (${String((e && e.message) || e).slice(0, 120)})`); // prettier-ignore
         if (tuer.halter !== a) return;
-        if (a.weg === "/tausch" && Date.now() - a.seit >= ZUG_HART_MS) return zugFrisch(a, h);
+        // JEDER UMZUG HAT EIN ENDE (bruch1, `umzugEnde`): nicht nur der Tausch — fort ist der Rufer oder die Frist ZUG_HART_MS verstrich
+        const ende = umzugEnde(a, Date.now(), ZUG_HART_MS);
+        if (ende) return zugFrisch(a, h, ende.grund);
         const text = `TÜR: Akt ${a.nr} (${a.autor} · ${a.was}) zieht die Welt seit ${Math.round((Date.now() - a.seit) / 1000)} s um — er läuft zu Ende; es hält: ${h}`; // prettier-ignore
         (a.haelt || (a.haelt = [])).push(text);
         console.log(`[tür] ${text}`);
@@ -5209,15 +5211,28 @@ async function starte() {
     };
     // der Zug, der nicht ankommt: abbrechen UND frisch laden (die Seite liest die Bücher des Baums, also das Ziel des Zugs) — die Antwort
     // des Akts sagt `neuGeladen` (unten im Fang des Akts), die Folge liest eine ganze Welt
-    const zugFrisch = async (a, h) => {
-        const text = `TÜR: Akt ${a.nr} (${a.autor} · ${a.was}) tauschte ${Math.round((Date.now() - a.seit) / 1000)} s ohne Ankunft — die Welt lädt frisch (ein Zug kommt ganz an oder gar nicht; es hielt: ${h})`; // prettier-ignore
+    // (bruch1) jeder Umzug außer der Heilung (`umzugEnde`): der Grund beim Namen, ein Wort mit Fall an Täter und Koordinator (der Bruch ist ein
+    // Ereignis, scripts/lib/wort.cjs `fallSchluessel`), und hält der Akt die Tür nach dem frischen Lauf noch, entlässt sie ihn (`tuerAus`)
+    const zugFrisch = async (a, h, grund = null) => {
+        if (a.frisch) return;
+        const zug = /^\/tausch\b/.test(a.weg || "");
+        const text = `TÜR: Akt ${a.nr} (${a.autor} · ${a.was}) ${grund ? `${zug ? "tauschte" : "zog um"} — ${grund}` : `tauschte ${Math.round((Date.now() - a.seit) / 1000)} s ohne Ankunft`} — die Welt lädt frisch (ein ${zug ? "Zug" : "Umzug"} kommt ganz an oder gar nicht; es hielt: ${h})`; // prettier-ignore
         a.frisch = text;
         clearInterval(a.uhr);
         console.log(`[tür] ${text}`);
         tuerLaut.push({ nr: a.nr, autor: a.autor, was: a.was, s: Math.round((Date.now() - a.seit) / 1000), um: new Date().toISOString(), frisch: true }); // prettier-ignore
         tuerLaut.splice(0, Math.max(0, tuerLaut.length - 20));
+        try {
+            const W = WL();
+            const g = W.geraetHier();
+            const an = [...(/^[a-z][\w-]*\d$/i.test(String(a.autor)) ? [a.autor] : []), `koordinator@${g}`];
+            W.wortAnhaengen([{ w: W.wortNeu({ von: "tuer", geraet: g, an, text: `ROT WELT :${PORT} — ${text}`.slice(0, 900), stoss: true, fall: W.fallSchluessel({ klasse: "umzug", tuer: PORT, taeter: [a.autor], blobs: [String(a.nr)] }) }, Date.now()) }]); // prettier-ignore
+        } catch (e) {
+            console.log(`[tür] UMZUG: das Wort fiel (${fehlerText(e).split("\n")[0]}) — die Zeile steht nur hier`);
+        }
         await abbrechen().catch(() => -1);
-        await lade({ klasse: "Zug ohne Ankunft", text, autor: a.autor }).catch((e) => console.log(`[tür] der frische Lauf nach Akt ${a.nr} fiel: ${fehlerText(e).split("\n")[0]}`));
+        await lade({ klasse: zug ? "Zug ohne Ankunft" : "Umzug ohne Ende", text, autor: a.autor }).catch((e) => console.log(`[tür] der frische Lauf nach Akt ${a.nr} fiel: ${fehlerText(e).split("\n")[0]}`)); // prettier-ignore
+        if (tuer.halter === a) (a.verwaist = true), tuerAus(a);
     };
     // DIE HEILUNG HAT EINEN AUSGANG (fluss 42 → fluss 43): die feste Zahl (600 s nach dem Laden der Heilung, die Tür frei, die Welt hängend)
     // fiel — ihre Uhr ist die Treppe (`treppeSchritt`, die Frist des Geräts): kommt die Heilung nicht an, startet die Tür neu (Stufe 2)
@@ -6139,7 +6154,7 @@ async function starte() {
                     // DER UMZUG LÄUFT ZU ENDE (omen-c, 4.12.): ein abgebrochenes Umstellen oder Neu-Laden hinterlässt eine halb umgezogene
                     // Welt (4851 am b4c89f79: `umstellen stadt-voll` nach 400 s abgebrochen — der Spieler auf [NaN, 70,5, NaN], 1 Chunk);
                     // er hält die Tür bis zu seinem Ende, nie ein Abbruch mitten im Zug
-                    if (UMZUG_WEG.test(req.url)) return console.log(`[abbruch] ${req.url}${lauf.name ? " " + lauf.name : ""}: der Rufer ist fort — der Umzug läuft zu Ende (ein halber Umzug zerbricht die Welt)`); // prettier-ignore
+                    if (UMZUG_WEG.test(req.url)) return console.log(`[abbruch] ${req.url}${lauf.name ? " " + lauf.name : ""}: der Rufer ist fort — der Umzug fällt mit frischem Lauf (umzugEnde, ein halber Umzug zerbricht die Welt), die Heilung läuft zu Ende`); // prettier-ignore
                     console.log(`[abbruch] ${req.url}${lauf.name ? " " + lauf.name : ""}: der Rufer ist fort, ${await abbrechen()} Abbruch`);
                 });
             }
@@ -6160,6 +6175,19 @@ async function starte() {
                     }, VERWAIST_MS);
                 };
                 // ging der Rufer schon, ehe dieser Akt hier ankam (zwischen seinem Beginn und hier liegt die Marke in der Seite): sofort
+                if (!res.socket || res.socket.destroyed) fort();
+                else res.on("close", fort);
+            }
+            // DER UMZUG OHNE RUFER FÄLLT SOFORT (bruch1, `umzugEnde`; Akt 3393 tiere1 · schau hielt 9.12. 04:10 die Tür über 20 min nach dem Tod
+            // seines Rufers): geht der Rufer eines Umzugs (außer der Heilung) vor der Antwort, bricht die Tür ihn ab und lädt frisch — ein
+            // halber Umzug bleibt nie stehen, und keiner hält die Reihe für einen Toten
+            if (akt && UMZUG_WEG.test(req.url) && !/^\/heilen\b/.test(req.url)) {
+                const fort = () => {
+                    if (res.writableEnded || lauf.fertig || akt.ruferFort) return;
+                    akt.ruferFort = Date.now();
+                    const ende = umzugEnde(akt, Date.now(), ZUG_HART_MS);
+                    if (ende && tuer.halter === akt) void zugFrisch(akt, "der Rufer ging vor der Antwort", ende.grund).catch((e) => console.log(`[tür] UMZUG: der frische Lauf nach Akt ${akt.nr} warf: ${fehlerText(e).split("\n")[0]}`)); // prettier-ignore
+                };
                 if (!res.socket || res.socket.destroyed) fort();
                 else res.on("close", fort);
             }
@@ -11358,6 +11386,36 @@ function weltHeilen(u, fremd, f, jetzt, mutante = null) {
     const rueck = g.zurueck.length ? ` (Rücktausch Akt ${g.zurueck.join(", ")} vor ${Math.round((jetzt - g.zurueckUm) / 1000)} s heilte nicht${F.length ? `, noch fremd: ${F.map((x) => `${x.datei} von ${x.autor}`).join(", ")}` : ""})` : " (kein fremder Tausch)"; // prettier-ignore
     g.geheilt = jetzt;
     return { tat: "heilen", an: [], f: g, text: `${W} HEILT 2: ${wie} (${u.tot})${rueck} — die Seite läuft am Ort neu aus dem Baum der Tür, jeder fremde Blob fällt, einmal je Fall` }; // prettier-ignore
+}
+// ═══ JEDER UMZUG HAT EIN ENDE (bruch1; Radeon 9.12. 04:10–04:30+: Akt 3393 `tiere1 · schau` mit Ziel „tier pferd“ hielt die Tür über 20 min —
+// sein Rufer war tot, die Erst-Zeichnung stand offen (wald 25, spiegel 10, blende 30, bau 7), hinter ihm warteten spieler1, veg1, bruch1 und
+// die Mappe von tiere1; keine Heilung griff, das Bild war weder schwarz noch brach die Stimme) ═══ Die Wurzel: `UMZUG_WEG` (umstellen ·
+// reload · heilen · tausch · schau · reise · fahrt) läuft zu Ende, doch nur `/tausch` fiel nach ZUG_HART_MS (`zugFrisch`); jeder andere
+// Umzug durfte die Tür ohne Ende halten, und der Tod seines Rufers stand nur als Zeile im Log. Das Gesetz (rein): ein Umzug außer der
+// Heilung (sie hat ihre eigene Treppe) fällt, wenn sein Rufer fort ist — sofort — oder wenn er `hartMs` ohne Ankunft hält; fallen heißt
+// abbrechen und frisch laden (ein halber Umzug zerbricht die Welt, die frische Seite liest die Linie) und ein Wort an Täter und
+// Koordinator. Band: Kubernetes Pod-Lebenszyklus (terminationGracePeriodSeconds 30 s, dann SIGKILL — kein Prozess hält über seine Frist);
+// Erlang/OTP gen_server call (Vorgabe-Timeout 5 s, der Aufrufer stirbt → `monitor` räumt). `a` { weg, seit, ruferFort } → null | { grund, fall }
+function umzugEnde(a, jetzt, hartMs, mutante = null) {
+    if (!a || !a.weg || /^\/heilen\b/.test(a.weg)) return null;
+    if (a.ruferFort && mutante !== "rufer-blind") return { grund: `sein Rufer ist seit ${Math.round((jetzt - a.ruferFort) / 1000)} s fort`, fall: "rufer" }; // prettier-ignore
+    if (mutante === "nur tausch" && !/^\/tausch\b/.test(a.weg)) return null;
+    if (jetzt - a.seit >= hartMs) return { grund: `er hielt ${Math.round((jetzt - a.seit) / 1000)} s ohne Ankunft (Frist ${Math.round(hartMs / 1000)} s)`, fall: "frist" }; // prettier-ignore
+    return null;
+}
+// der Selbsttest am Fall 04:10 (Akt 3393, schau, 1 200 s, Rufer tot): die Schau fällt an der Frist und — mit totem Rufer — sofort; die Heilung
+// nie, ein junger Umzug mit lebendem Rufer nicht, der Tausch wie bisher; Mutanten „nur tausch“ (der alte Weg) und „rufer-blind“ werden rot
+function umzugEndeSelbsttest() {
+    const f = [];
+    const H = 180e3;
+    const D = 1e7;
+    const schau = { weg: "/schau", seit: D - 1200e3 };
+    const k = (a, m) => (umzugEnde(a, D, H, m) || {}).fall || "—";
+    const reihe = [k(schau), k({ ...schau, seit: D - 10e3, ruferFort: D - 2e3 }), k({ weg: "/heilen", seit: D - 1200e3, ruferFort: D - 5e3 }), k({ weg: "/reise", seit: D - 20e3 }), k({ weg: "/tausch", seit: D - 200e3 }), k({ weg: "/fahrt", seit: D - 181e3 })].join(" "); // prettier-ignore
+    if (reihe !== "frist rufer — — frist frist") f.push(`UMZUG: schau 1200 s · schau mit totem Rufer · heilen · junge reise · tausch 200 s · fahrt 181 s → ${reihe} (Soll frist rufer — — frist frist)`); // prettier-ignore
+    if (k(schau, "nur tausch") === "frist") f.push("UMZUG: Mutante „nur tausch“ ließ die Schau fallen — der Fall 04:10 misst nichts");
+    if (k({ ...schau, seit: D - 10e3, ruferFort: D - 2e3 }, "rufer-blind") === "rufer") f.push("UMZUG: Mutante „rufer-blind“ sah den toten Rufer");
+    return f;
 }
 // der Selbsttest der Entscheidung (`start --selbsttest`): je Herzschlag (10 s) eine Lesung; `tot(s, taten)` sagt, ob die Welt nicht antwortet
 function weltHeilenSelbsttest() {
