@@ -1,0 +1,25 @@
+Titel: File:Wahweap Boat Launch June 2021 (87d22a08-9d9e-4c9a-85a9-debb3daab3de).JPG
+URL: https://commons.wikimedia.org/wiki/File:Wahweap_Boat_Launch_June_2021_(87d22a08-9d9e-4c9a-85a9-debb3daab3de).JPG
+Abgerufen via Commons-API (action=query, prop=revisions), Revision 2025-12-04T16:58:26Z
+
+
+=={{int:filedesc}}==
+{{Photograph
+|photographer={{en|1=NPS}}
+|title={{en|1=Wahweap Boat Launch June 2021}}
+|depicted place={{en|1=Wahweap Launch Ramp , Glen Canyon National Recreation Area}}
+|accession number={{NPGallery-accession|87d22a08-9d9e-4c9a-85a9-debb3daab3de}}
+|description=
+{{en|1=<p>Paved steep launch ramp where trucks with trailers are launching or retrieving boats.</p>
+<p>Wahweap Main Launch Ramp, June 2021</p>
+*Keywords: Glen Canyon National Recreation Area; Lake Powell; Low Water; Climate Change; Wahweap Launch Ramp}}
+|date={{taken on|2021-06-01}}
+|source={{NPGallery-source}}
+|permission={{PD-USGov-NPS}}
+|other_versions=
+|other_fields=
+{{Information field|name=NPS Unit Code|value=GLCA}}
+}}
+
+[[Category:Low water]]
+[[Category:Wahweap]]

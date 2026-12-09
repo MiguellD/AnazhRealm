@@ -1,0 +1,26 @@
+Titel: File:Drought on Lake Mead (11171485533).jpg
+URL: https://commons.wikimedia.org/wiki/File:Drought_on_Lake_Mead_(11171485533).jpg
+Abgerufen via Commons-API (action=query, prop=revisions), Revision 2026-05-14T00:56:53Z
+
+== {{int:filedesc}} ==
+{{Information
+| Description = Not too long ago we posted a larger view of Lake Mead an the water level drop as a result of the effects of drought along the Colorado River. Here we see a closer view of just how expansive that drought has been (notice the boat along the rocks for size comparison). About 100ft high
+| Source      = [https://www.flickr.com/photos/usgeologicalsurvey/11171485533/ Drought on Lake Mead]
+| Date        = 2010-06-13 10:52
+| Author      = [https://www.flickr.com/people/27784370@N05 U.S. Geological Survey] from Reston, VA, USA
+| Permission  = 
+| other_versions=
+}}
+
+=={{int:license-header}}==
+{{cc-zero}}
+{{FlickreviewR|status=passed|author=U.S. Geological Survey|sourceurl=https://flickr.com/photos/27784370@N05/11171485533|archive=https://web.archive.org/web/20200501144229/https://flickr.com/photos/27784370@N05/11171485533|reviewdate=2018-01-19 20:51:29|reviewlicense=cc-zero|reviewer=FlickreviewR 2}}
+
+{{PD-USGov-USGS}}
+[[Category:Files uploaded by Artix Kreiger]]
+[[Category:Images from the United States Geologic Survey Flickr stream]]
+[[Category:Lake Mead]]
+[[Category:Drought in Nevada]]
+[[Category:2010 droughts]]
+[[Category:June 2010 in Nevada]]
+[[Category:Lakes during drought]]

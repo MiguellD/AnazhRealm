@@ -1,0 +1,21 @@
+Titel: File:QuaiBergues-02.jpg
+URL: https://commons.wikimedia.org/wiki/File:QuaiBergues-02.jpg
+Abgerufen via Commons-API (action=query, prop=revisions), Revision 2024-05-29T13:16:38Z
+
+=={{int:filedesc}}==
+{{Information
+|description={{fr|1=Quai des Bergues à Genève. Les marques sur le mur de soutien du quai montrent que le niveau du Rhône, donc du Léman, est très bas : tous les quatre ans, chaque année bissextile, il est abaissé de 85 centimètres pour permettre les travaux d'entretien des rives.}}
+|date=2024-02-29 15:33:19
+|source={{own}}
+|author=[[User:MHM55|MHM55]]
+|permission=
+|other versions=vue générale : [[File:Barrières Dufour-04-Quai Bergues.jpg|200px]]
+}}
+
+=={{int:license-header}}==
+{{self|cc-by-sa-4.0}}
+
+[[Category:Quai des Bergues (Geneva)]]
+[[Category:Rhône River in Geneva]]
+[[Category:Winter in Geneva]]
+[[Category:Low water on Lake Geneva and the Rhône River]]

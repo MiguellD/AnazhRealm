@@ -1,0 +1,26 @@
+Titel: File:Antelope Point Public Launch, April 16, 2023 (c04ffbd7-cf70-400b-b892-fa0a4bcb054c).JPG
+URL: https://commons.wikimedia.org/wiki/File:Antelope_Point_Public_Launch,_April_16,_2023_(c04ffbd7-cf70-400b-b892-fa0a4bcb054c).JPG
+Abgerufen via Commons-API (action=query, prop=revisions), Revision 2025-01-01T22:18:46Z
+
+{{check categories|day=23|month=June|year=2023|ncats=2}}
+=={{int:filedesc}}==
+{{Photograph
+|photographer={{en|1=NPS}}
+|title={{en|1=Antelope Point Public Launch, April 16, 2023}}
+|depicted place={{en|1=Glen Canyon National Recreation Area}}
+|accession number={{NPGallery-accession|c04ffbd7-cf70-400b-b892-fa0a4bcb054c}}
+|description=
+{{en|1=<p>Paved road surrounding by rocky desert that ends near waters edge. The paved area sit high above the water. a group of kayaks are along the beach.</p>
+<p>Antelope Point Public Launch, April 16, 2023</p>
+*Keywords: glen canyon; lake powell; low water; changing lake levels; climate change}}
+|date={{taken on|2023-04-17}}
+|source={{NPGallery-source}}
+|permission={{PD-USGov-NPS}}
+|other_versions=
+|other_fields=
+{{Information field|name=NPS Unit Code|value=GLCA}}
+{{Information field|name=Album(s)|value={{en|1=Changing Lake Levels}}}}
+}}
+[[Category:Images from NPGallery to check]]
+[[Category:Low water]]
+[[Category:Climate change in Arizona]]

@@ -1,0 +1,41 @@
+SUCHWEG Punkt V-same.gedaechtnis.alter-S1 (rang 1130), Bildpaar vor/nach und Nord-/Wetterseite gegen Süd-/Leeseite
+Stand 09.12.2026 (Europe/Zurich), Fotosucher
+
+Doppelarbeit: /workspace/claude-paket-2611/antwort/IN_ARBEIT.txt enthielt schon die Zeile
+"V-same.gedaechtnis.alter-S1;fotosucher;2026-12-09 02:15" und "V-same.gedaechtnis.alter-S1;alexandria;2026-12-09 02:20".
+Keine neue Zeile angehängt. Alexandria liefert die Zahlen (Ordner V-same.gedaechtnis.alter-S1-jnd-albedo und -korr).
+Zielordner vor dem Anlegen geprüft: /workspace/claude-paket-2611/antwort/V-same.gedaechtnis.alter-S1-verwitterung/ existierte nicht.
+
+Korrektur von Koordi (09.12. 02:27) angewandt: in mass alle gedruckten Zahlen zum Foto, getrennt mit " | ", kein Semikolon, zusätzlich in der Tafel.
+Bei gemischten, aber durchweg freien Lizenzangaben alle Fassungen wörtlich, gültig ist die strengere. Bei den 8 gelieferten Bildern gab es je nur eine Lizenzangabe.
+
+Abgleich mit früheren Lieferungen: alle Kandidaten gegen 198 INDEX*.csv unter /workspace geprüft. Keines der 8 gelieferten Bilder ist früher geliefert.
+
+Fotos, Wikimedia Commons (Suche über die API, Namensraum 6, mit Beschreibungen):
+1. "north wall algae", "green algae on wall", "algae on facade", "algae facade", "Algenbewuchs", "Algenbewuchs Nordfassade", "Fassade Nordseite Algen", "Grünalgen Fassade", "intitle:Algenbewuchs", "WDVS Algenbewuchs".
+2. "north facing facade", "north-facing wall", "north-facing wall moss", "Nordfassade", "north side south side gravestone", "gravestone north side", "gravestone south side", "gravestone north face", "gravestone south face", "monument north side south side", "obelisk north side south side".
+3. "wooden shingles weathering", "shingles north exposure", "shingles south exposure", "HABS north exposure", "intitle:shingles north exposure", "Wetterseite", "Schindeln Wetterseite", "Wetterseite Schindel".
+4. "facade before and after cleaning", "building before after facade cleaning", "building before after restoration facade".
+5. Kategorien gelistet: Moss-covered gravestones (381 Dateien), Lichens on gravestones (47), Lichens on buildings (12), Wooden shingles (110), Weathered wood (137), Weathering (168).
+
+Fotos, Fachartikel (Europe PMC, nur OPEN_ACCESS:y):
+6. Suche "algae facade orientation north south", "biofilm building facade orientation", "stone monument lichen aspect", "lichen cover orientation north south wall", "gravestone weathering lichens".
+7. Abbildungen aus den OA-Paketen (Europe PMC supplementaryFiles) bzw. in grosser Fassung von der Verlagsseite geladen: jof-12-00547-g001 (MDPI, PNG 1760x2814), pone.0282140.g001 (PLOS, PNG 1620x764), materials-15-05963-g006 (MDPI, PNG 3066x1004). Als JPEG-Kopie gleicher Pixelgrösse geliefert, Originalformat in belege/.
+
+Auswahl: 27 Kandidaten geladen, alle selbst angesehen (einzeln und im Kontaktbogen). Geliefert 8.
+Lizenz je geliefertes Commons-Bild einmal über den Commons-API-Wikitext geprüft (belege/commons_*.wikitext), je Fachartikel über den Lizenzblock im Volltext-XML (belege/*_PMC*.xml).
+Abrufe mit User-Agent "Fotosucher-AnazhRealm/1.0 (research; AnazhRealm reference photos)", mindestens 1,5 s Abstand, kein HTTP 429.
+
+Nicht geliefert:
+- File:John Jacob Mickley (1697–1769) gravestone, St. John's Union Cemetery, Mickleys, PA - north side.jpg / - south side.jpg (CC BY-SA 4.0): Laut Titel Nord- und Südseite desselben Grabsteins. Am Foto zeigt die "north side" die Inschrift "JOHN JACOB MICKLEY ... 1697", die "south side" die Inschrift "JEAN JACQUES MICHELET ... 1733". Auch Form und Sockel sind verschieden. Die beiden Fotos zeigen zwei verschiedene Grabsteine, kein Paar. Aus dem Ordner nach /tmp/alter/aussortiert/ verschoben.
+- File:Discolored wall with green algae in Visby, Gotland.jpg und File:Green Algae on Cement Wall.jpg: Nahaufnahmen verfärbter Wände, keine Ausrichtung angegeben.
+- File:Algues rouges Brech Morbihan France sur la façade d’une maison. 01 bis 05: Nahaufnahmen roter Algen auf Zementputz, keine Ausrichtung.
+- File:CH-KBAR - Schindelverschalte Wetterseite eines bäuerlichen Heimwesens - KB-013359.tif: Zeichnung, kein Foto.
+- File:Weathered wood shingles.jpg: verwitterte Schindeln, keine Ausrichtung.
+- File:Neue Burg, facade restoration.jpg (Wien): renovierte neben nicht renovierten Teilen derselben Fassade, keine Ausrichtung, kein Zeitraum.
+- Figure 1 aus Materials 2022 (gelbes Doppelhaus mit grünen Ablaufspuren): Ausrichtung nicht angegeben, schwächer als die gelieferten Bilder.
+- Figure 10 aus Materials 2022 (Mikroskop 200x, N- und S-Proben): Mikroskopaufnahme, keine Ansicht.
+- Sci Rep 2025, Lichen colonization Gonbad-e Qābus tower (PMC12559727): Lizenz CC BY-NC-ND 4.0, nicht erlaubt.
+- Heritage Science 2021, Casa Ippolito (PMC7921613, CC BY): Nordwest- und Südostfassade 1967 und heute, aber die historischen Aufnahmen tragen "© Heritage Malta", Lizenz der Einzelbilder unklar.
+
+Nicht gefunden: ein Bildpaar vor/nach derselben Stelle im Abstand von 30 Tagen, mit gedruckter Albedo-Änderung oder gedrucktem ΔE*ab zwischen Nord- und Wetterseite. Gesucht auf Commons (Punkt 4 oben) und in Europe PMC (Punkt 6 oben) sowie in den Zahlenlieferungen von Alexandria für 1130.

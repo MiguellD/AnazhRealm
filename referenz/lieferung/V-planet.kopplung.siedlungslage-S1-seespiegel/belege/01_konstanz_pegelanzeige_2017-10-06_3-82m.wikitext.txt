@@ -1,0 +1,18 @@
+Titel: File:Bodensee-konstanz-pegelstand.JPG
+URL: https://commons.wikimedia.org/wiki/File:Bodensee-konstanz-pegelstand.JPG
+Abgerufen via Commons-API (action=query, prop=revisions), Revision 2025-09-25T08:26:53Z
+
+== {{int:filedesc}} ==
+{{Information
+|description   ={{en|1=Konstanz am Bodensee, level rod at harbour. Water level at October, 6 2017 was 3.82 meter. Digital information.}}
+{{de|1=Konstanz am Bodensee, Pegelhäuschen am Hafen. Pegelstand am 6. Oktober 2017 3,82 Meter. Digital angezeigt.}}
+|date          =2017-10-06
+|source        ={{own}}
+|author        =[[User:Roland.h.bueb|Roland.h.bueb]]
+}}
+== {{int:license-header}} ==
+{{self|cc-by-3.0}}
+
+[[Category:Flood level signs Lake Constance]]
+[[Category:Flood level signs in Baden-Württemberg]]
+[[Category:Pegel Konstanz Bodensee]]

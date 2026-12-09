@@ -1,0 +1,25 @@
+Titel: File:Antelope Point Public Launch Ramp, March 2021 (90abccfe-dd57-41e8-a365-cf06b33f61cc).jpg
+URL: https://commons.wikimedia.org/wiki/File:Antelope_Point_Public_Launch_Ramp,_March_2021_(90abccfe-dd57-41e8-a365-cf06b33f61cc).jpg
+Abgerufen via Commons-API (action=query, prop=revisions), Revision 2025-07-26T02:15:14Z
+
+
+=={{int:filedesc}}==
+{{Photograph
+|photographer={{en|1=NPS}}
+|title={{en|1=Antelope Point Public Launch Ramp, March 2021}}
+|depicted place={{en|1=Antelope Point Public Launch , Glen Canyon National Recreation Area, Coconino County, Arizona}}
+|accession number={{NPGallery-accession|90abccfe-dd57-41e8-a365-cf06b33f61cc}}
+|description=
+{{en|1=<p>Trucks unloading kayaks on a barricaded launch ramp as visitors descend a rocky shoreline.</p>
+<p>Kayakers launching and retrieving from Antelope Point Public Launch Ramp, which due to low water has been closed to motorized vessels.  March 2021</p>
+*Keywords: Glen Canyon National Recreation Area; Lake Powell; Low Water; Climate Change; Antelope Point Public Launch}}
+|date={{taken on|2021-03-28}}
+|source={{NPGallery-source}}
+|permission={{PD-USGov-NPS}}
+|other_versions=
+|other_fields=
+{{Information field|name=NPS Unit Code|value=GLCA}}
+}}
+[[Category:Low water]]
+[[Category:Climate change in Arizona]]
+[[Category:Antelope Point Marina]]

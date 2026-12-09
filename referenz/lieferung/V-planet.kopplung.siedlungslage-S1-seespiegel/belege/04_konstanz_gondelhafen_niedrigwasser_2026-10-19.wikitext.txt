@@ -1,0 +1,22 @@
+Titel: File:Niedrigwasser im Gondelhafen in Konstanz (2026).jpg
+URL: https://commons.wikimedia.org/wiki/File:Niedrigwasser_im_Gondelhafen_in_Konstanz_(2026).jpg
+Abgerufen via Commons-API (action=query, prop=revisions), Revision 2026-10-24T20:58:44Z
+
+=={{int:filedesc}}==
+{{Information
+|description={{de|1=Konstanz: Niedriger Wasserstand des Bodensees im Gondelhafen}}
+|date=2026-10-19 12:30:18
+|source={{own}}
+|author=[[User:JoachimKohler-HB|JoachimKohler-HB]]
+|permission=
+|other versions=
+}}
+
+=={{int:license-header}}==
+{{self|cc-by-sa-4.0}}
+
+[[Category:Low water on Lake Constance]]
+[[Category:Imperia, Konstanz]]
+[[Category:Konstanz (ship, 1928)]]
+[[Category:Hafen Konstanz]]
+[[Category:2026 in Konstanz]]

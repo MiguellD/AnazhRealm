@@ -1,0 +1,22 @@
+Titel: File:2,46m Pegelstand in Konstanz am 19.10. 2026.jpg
+URL: https://commons.wikimedia.org/wiki/File:2,46m_Pegelstand_in_Konstanz_am_19.10._2026.jpg
+Abgerufen via Commons-API (action=query, prop=revisions), Revision 2026-10-22T10:55:44Z
+
+=={{int:filedesc}}==
+{{Information
+|description={{de|1=Mit 2,46m ungewöhnlich niedriger Pegelstand in Konstanz am 19.10. 2026}}
+{{en|1=An unusually low water level of 2.46 metres in Konstanz on 19 October 2026}}
+|date=2026-10-19 12:40:57
+|source={{own}}
+|author=[[User:JoachimKohler-HB|JoachimKohler-HB]]
+|permission=
+|other versions=
+}}
+
+=={{int:license-header}}==
+{{self|cc-by-sa-4.0}}
+
+[[Category:Pegel Konstanz Bodensee]]
+[[Category:Imperia, Konstanz]]
+[[Category:Low water on Lake Constance]]
+[[Category:2026 in Konstanz]]

@@ -1,0 +1,21 @@
+Titel: File:"Sandbänke" im Konstanzer Trichter (2026).jpg
+URL: https://commons.wikimedia.org/wiki/File:"Sandbänke"_im_Konstanzer_Trichter_(2026).jpg
+Abgerufen via Commons-API (action=query, prop=revisions), Revision 2026-10-22T08:49:56Z
+
+=={{int:filedesc}}==
+{{Information
+|description={{de|1=Sandbänke! Wo sind die Seehunde? - 2,46m Pegel im Konstanzer Trichter im Oktober 2026}}
+|date=2026-10-19 12:14:54
+|source={{own}}
+|author=[[User:JoachimKohler-HB|JoachimKohler-HB]]
+|permission=
+|other versions=
+}}
+
+=={{int:license-header}}==
+{{self|cc-by-sa-4.0}}
+
+[[Category:2026 drought in Germany]]
+[[Category:Low water on Lake Constance]]
+[[Category:Lake Constance in Konstanz]]
+[[Category:2026 in Konstanz]]

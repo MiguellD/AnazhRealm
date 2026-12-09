@@ -1,0 +1,25 @@
+Titel: File:Hoover Dam 08sept09 showing water elevation of Lake Mead.jpg
+URL: https://commons.wikimedia.org/wiki/File:Hoover_Dam_08sept09_showing_water_elevation_of_Lake_Mead.jpg
+Abgerufen via Commons-API (action=query, prop=revisions), Revision 2026-12-02T22:31:11Z
+
+=={{int:filedesc}}==
+{{Information
+|description={{en|1=Water elevation on this date was 1093.77 ft.}}
+|date=2009-09-08 07:44:03
+|source={{own}}
+|author=[[User:Raquel Baranow|Raquel Baranow]]
+|permission=
+|other_versions=
+}}
+{{Location dec|36.0147002|-114.7367742}}
+By looking at the square concrete thing in the water or the tiny concrete dam in the foreground you can see how low the water is over the years. Whenever I'm at the dam I take a picture from this position.
+
+=={{int:license-header}}==
+{{self|cc-by-sa-3.0}}
+
+{{ImageNote|id=1|x=1382|y=1840|w=251|h=NaN|dimx=3456|dimy=2592|style=2}}
+Easy to tell how low the water elevation is by looking at this. I'm pretty sure it's a pedestal for the derrick that was to build the Arizona intake towers.
+{{ImageNoteEnd|id=1}}
+[[Category:Water intake towers at Hoover Dam]]
+[[Category:Photographs by Raquel Baranow]]
+[[Category:Taken with Canon PowerShot SX110 IS]]

@@ -1,0 +1,29 @@
+SUCHWEG V-planet.kopplung.siedlungslage-S1-seespiegel (09.12.2026, Zeit Zuerich)
+Quelle: Wikimedia Commons API (search, categorymembers, imageinfo, wikitext), NASA Earth Observatory. Lizenz je Bild einmal ueber Commons-Wikitext (belege/*.wikitext.txt).
+
+Suchanfragen Commons (Namespace File):
+- Lake Mead water level 2022 bathtub ring / Lake Powell low water boat ramp / Lake Mead before after water level
+- Pegel Hochwasser Steg Pegelstand / Bodensee Hochwasser Steg Pegel / Hochwasser Bootssteg / Hochwasser Bodensee Konstanz Pegel / Niedrigwasser Bodensee Steg / Rhein Pegel Niedrigwasser Steg / Pegellatte Hochwasser
+- Lake Powell water level 3,5 feet elevation / Lake Powell elevation feet photo 2022 / Lake Mead elevation feet photo / Lake Mead low water marina / Lake Mead high water line white band / Lake Powell Hite marina low water
+- gauge board flood water level metres lake jetty / Lake Oroville low water boat ramp / Folsom Lake low water
+- Hoover Dam showing water elevation of Lake Mead / Hoover Dam water elevation Raquel Baranow ft
+Kategorien durchsucht (Beschreibungstexte auf Zahlen gefiltert): Category:Low water (3 Ebenen, 150 Dateien inkl. Low water by lake: Bodensee, Genfersee, Kochelsee, Lake Powell), Category:Water levels of Lake Mead, Category:Pegel Konstanz Bodensee, Category:Lake Mead (2 Ebenen), Category:Lake Powell (2 Ebenen), Category:Water intake towers at Hoover Dam, Category:Lakes during drought.
+
+Aufgenommen: siehe INDEX.csv (11 Bilder).
+
+Verworfen (Grund):
+- ASTER-Bilder Lake Mead (File:Lake Mead and Drought (ASTER).jpg, File:Lakemead-aster-21june2015 (ASTER).jpg, File:2022mead (ASTER).jpg, File:Lake Mead-2022 (ASTER).jpg): Credit nennt METI/AIST/Japan Space Systems neben NASA = gemischte Urheberschaft. Gedruckte Zahlen waeren: 1214 ft (2000) / 1075 ft (23.06.2015) bzw. 1204 ft (2000) / 1049 ft (2022). Alle vier Bilder von mir angesehen (Satellit). Nicht in den Ordner kopiert. Hinweis: Commons-Metadaten der Datei Lake Mead-2022 (ASTER).jpg widersprechen dem Bildinhalt (Quelldatei 2000mead.jpg, Aufnahmedatum-Feld 2022).
+- File:Hoover Dam (7 Sept 08) (3053712554).jpg (gleiche Fotografin, gleiche Position wie 05, ein Jahr frueher): Beschreibung aus Flickr mit vielen fremden Zahlen (1,075 ft, 1095.26 ft Juni 2009, 3624 ft) aber keiner Seehoehe fuer den 7.9.2008, Lizenz CC BY-SA 2.0 Flickr-Import. Keine Zahl fuer das Foto = kein Beleg.
+- Teufelstisch Bodensee (File:Teufelstisch-Bodensee-01.jpeg und -bodensee02: Februar 2006 Jahrhunderttiefstand, PD-self aber source own assumed / Author assumed = unklare Urheberschaft; File:Teufelstisch Juni 2025.jpg CC0; File:Teufelstisch1.JPG GFDL): kein Pegelwert in den Beschreibungen, GFDL nicht erlaubt.
+- Hexenstein Lindau (File:Hexenstein (Lindau)-2411.jpg, CC BY-SA 3.0): Niedrigwasser, Zahl 40 Meter ist Abstand, kein Pegel.
+- Bodensee Niedrigwasser 2025 (Bregenz, Friedrichshafen, Berlingen) und 2026 (Reichenau, Kochel, Wasserburg), Genf Basses eaux 2024: Lizenzen frei, aber keine Pegelzahl in der Beschreibung, nicht heruntergeladen.
+- NPS-Folienreihe Lowering Lake Levels Slide Show (Category:Water levels of Lake Mead, Slide 0 bis 14, PD-USGov-NPS): Wikitext ohne Zahl, Titel nur Slide N. Bilder konnte ich wegen Download-Limit (HTTP 429) nicht ansehen und nicht pruefen: nicht aufgenommen, bei Bedarf nachholen.
+- Charts 1935- Lake Mead water level.svg, 1964- Lake Powell water level.svg, USBR Lake Powell level 1963 to Feb 2019.png: Diagramme, keine Fotos.
+- Commons-Bilder Lake Mead 2026 (bathtub ring Black Canyon, Sentinel Island, Hoover Dam intake towers): Beschreibung ohne Zahl, nicht heruntergeladen.
+- NPS Lake Powell weitere Bilder (Wahweap Aux Ramp, Bullfrog Main Ramp 2021-12-15, Halls Crossing 2022, Dive Assessment Juli 2021): PD-USGov-NPS, aber keine Seehoehe gedruckt. Nur drei repraesentative Rampenbilder aufgenommen (08-10).
+- Hochwasser-Pegel (Rhein, Kaub, Schirgiswalde): Treffer File:Pegellatte in Kaub 2002 RMK00784.tif, PegeltreppeErbach495.JPG, Infotafel am Pegel Schirgiswalde.jpg - nicht ausgewertet (kein Seeufer-Paar, Zeitbegrenzung).
+
+Nicht gefunden:
+- Fotopaar derselben Uferstelle mit je gedrucktem Wasserstand (Steg/Boot/Schilf). Zahl 50 Punkte / 1 m Hebung / 100 % Leser: keine Foto-Quelle.
+
+Technik: Downloads mit curl (Python-requests wurde von upload.wikimedia.org mit 429 gedrosselt). Bilder 02, 03, 04, 07, 08, 10, 11 liegen in der von Commons gelieferten Grosse (Breite bis 3840 px).
