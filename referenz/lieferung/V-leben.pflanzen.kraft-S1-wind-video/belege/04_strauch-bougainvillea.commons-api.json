@@ -1,0 +1,373 @@
+{
+ "pageid": 103692228,
+ "ns": 6,
+ "title": "File:Bougainvillea in the wind.webm",
+ "revisions": [
+  {
+   "revid": 905893958,
+   "parentid": 904591837,
+   "timestamp": "2024-08-02T13:55:14Z",
+   "slots": {
+    "main": {
+     "contentmodel": "wikitext",
+     "contentformat": "text/x-wiki",
+     "*": "=={{int:filedesc}}==\n{{Information\n|description={{en|1=Bougainvillea in the wind}}\n|date=2021-04-15\n|source={{own}}\n|author=[[User:POS78|POS78]]\n|permission=\n|other versions=\n}}\n\n=={{int:license-header}}==\n{{self|cc-by-sa-4.0}}\n\n[[Category:Unidentified Bougainvillea]]\n[[Category:Videos of winds]]\n[[Category:Photographs by User:POS78]]"
+    }
+   }
+  }
+ ],
+ "imagerepository": "local",
+ "imageinfo": [
+  {
+   "size": 24457665,
+   "width": 1920,
+   "height": 1080,
+   "duration": 8.719,
+   "url": "https://upload.wikimedia.org/wikipedia/commons/a/a4/Bougainvillea_in_the_wind.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+   "descriptionurl": "https://commons.wikimedia.org/wiki/File:Bougainvillea_in_the_wind.webm",
+   "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/103692228",
+   "sha1": "1a45936d8d78b11ed4085f6a88bd8df35cc7341f",
+   "metadata": [
+    {
+     "name": "GETID3_VERSION",
+     "value": "1.9.20-202006061653"
+    },
+    {
+     "name": "filesize",
+     "value": 24457665
+    },
+    {
+     "name": "avdataoffset",
+     "value": 0
+    },
+    {
+     "name": "avdataend",
+     "value": 24457665
+    },
+    {
+     "name": "fileformat",
+     "value": "webm"
+    },
+    {
+     "name": "audio",
+     "value": [
+      {
+       "name": "dataformat",
+       "value": "vorbis"
+      },
+      {
+       "name": "sample_rate",
+       "value": 44100
+      },
+      {
+       "name": "channels",
+       "value": 2
+      },
+      {
+       "name": "language",
+       "value": "eng"
+      },
+      {
+       "name": "bits_per_sample",
+       "value": 32
+      },
+      {
+       "name": "lossless",
+       "value": false
+      },
+      {
+       "name": "bitrate_mode",
+       "value": "abr"
+      },
+      {
+       "name": "bitrate",
+       "value": 160000
+      },
+      {
+       "name": "streams",
+       "value": [
+        {
+         "name": "02",
+         "value": [
+          {
+           "name": "dataformat",
+           "value": "vorbis"
+          },
+          {
+           "name": "default",
+           "value": true
+          },
+          {
+           "name": "sample_rate",
+           "value": 44100
+          },
+          {
+           "name": "channels",
+           "value": 2
+          },
+          {
+           "name": "language",
+           "value": "eng"
+          },
+          {
+           "name": "bits_per_sample",
+           "value": 32
+          },
+          {
+           "name": "lossless",
+           "value": false
+          },
+          {
+           "name": "bitrate_mode",
+           "value": "abr"
+          },
+          {
+           "name": "bitrate",
+           "value": 160000
+          },
+          {
+           "name": "compression_ratio",
+           "value": 0.05668934240362812
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "channelmode",
+       "value": "stereo"
+      },
+      {
+       "name": "compression_ratio",
+       "value": 0.05668934240362812
+      }
+     ]
+    },
+    {
+     "name": "video",
+     "value": [
+      {
+       "name": "dataformat",
+       "value": "vp8"
+      },
+      {
+       "name": "resolution_x",
+       "value": 1920
+      },
+      {
+       "name": "resolution_y",
+       "value": 1080
+      },
+      {
+       "name": "display_unit",
+       "value": "pixels"
+      },
+      {
+       "name": "display_x",
+       "value": 1920
+      },
+      {
+       "name": "display_y",
+       "value": 1080
+      },
+      {
+       "name": "frame_rate",
+       "value": 29.37
+      },
+      {
+       "name": "streams",
+       "value": [
+        {
+         "name": "01",
+         "value": [
+          {
+           "name": "dataformat",
+           "value": "vp8"
+          },
+          {
+           "name": "default",
+           "value": true
+          },
+          {
+           "name": "resolution_x",
+           "value": 1920
+          },
+          {
+           "name": "resolution_y",
+           "value": 1080
+          },
+          {
+           "name": "display_unit",
+           "value": "pixels"
+          },
+          {
+           "name": "display_x",
+           "value": 1920
+          },
+          {
+           "name": "display_y",
+           "value": 1080
+          },
+          {
+           "name": "frame_rate",
+           "value": 29.37
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "bitrate",
+       "value": 22280798
+      }
+     ]
+    },
+    {
+     "name": "warning",
+     "value": [
+      {
+       "name": 0,
+       "value": "Unhandled seekhead element [module.audio-video.matroska.php:627] (5036::SeekPosition [1 bytes]) at 71"
+      },
+      {
+       "name": 1,
+       "value": "Unhandled seekhead element [module.audio-video.matroska.php:627] (5036::SeekPosition [2 bytes]) at 85"
+      },
+      {
+       "name": 2,
+       "value": "Unhandled seekhead element [module.audio-video.matroska.php:627] (5036::SeekPosition [4 bytes]) at 100"
+      }
+     ]
+    },
+    {
+     "name": "encoding",
+     "value": "UTF-8"
+    },
+    {
+     "name": "mime_type",
+     "value": "video/webm"
+    },
+    {
+     "name": "matroska",
+     "value": [
+      {
+       "name": "comments",
+       "value": [
+        {
+         "name": "muxingapp",
+         "value": [
+          {
+           "name": 0,
+           "value": "Lavf57.56.101"
+          }
+         ]
+        },
+        {
+         "name": "writingapp",
+         "value": [
+          {
+           "name": 0,
+           "value": "Lavf57.56.101"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "playtime_seconds",
+     "value": 8.719
+    },
+    {
+     "name": "bitrate",
+     "value": 22440798
+    },
+    {
+     "name": "playtime_string",
+     "value": "0:09"
+    },
+    {
+     "name": "version",
+     "value": 2
+    }
+   ],
+   "extmetadata": {
+    "DateTime": {
+     "value": "2021-04-15 13:07:53",
+     "source": "mediawiki-metadata",
+     "hidden": ""
+    },
+    "ObjectName": {
+     "value": "Bougainvillea in the wind",
+     "source": "mediawiki-metadata"
+    },
+    "CommonsMetadataExtension": {
+     "value": 1.2,
+     "source": "extension",
+     "hidden": ""
+    },
+    "Categories": {
+     "value": "Self-published work|Unidentified Bougainvillea|Photographs by User:POS78|Videos of winds",
+     "source": "commons-categories",
+     "hidden": ""
+    },
+    "Assessments": {
+     "value": "",
+     "source": "commons-categories",
+     "hidden": ""
+    },
+    "ImageDescription": {
+     "value": "Bougainvillea in the wind",
+     "source": "commons-desc-page"
+    },
+    "DateTimeOriginal": {
+     "value": "2021-04-15",
+     "source": "commons-desc-page"
+    },
+    "Credit": {
+     "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+     "source": "commons-desc-page"
+    },
+    "Artist": {
+     "value": "<a href=\"//commons.wikimedia.org/wiki/User:POS78\" title=\"User:POS78\">POS78</a>",
+     "source": "commons-desc-page"
+    },
+    "LicenseShortName": {
+     "value": "CC BY-SA 4.0",
+     "source": "commons-desc-page",
+     "hidden": ""
+    },
+    "UsageTerms": {
+     "value": "Creative Commons Attribution-Share Alike 4.0",
+     "source": "commons-desc-page"
+    },
+    "AttributionRequired": {
+     "value": "true",
+     "source": "commons-desc-page",
+     "hidden": ""
+    },
+    "LicenseUrl": {
+     "value": "https://creativecommons.org/licenses/by-sa/4.0",
+     "source": "commons-desc-page"
+    },
+    "Copyrighted": {
+     "value": "True",
+     "source": "commons-desc-page",
+     "hidden": ""
+    },
+    "Restrictions": {
+     "value": "",
+     "source": "commons-desc-page",
+     "hidden": ""
+    },
+    "License": {
+     "value": "cc-by-sa-4.0",
+     "source": "commons-templates",
+     "hidden": ""
+    }
+   },
+   "mime": "video/webm"
+  }
+ ]
+}

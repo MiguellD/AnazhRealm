@@ -1,0 +1,18 @@
+== {{int:filedesc}} ==
+{{Information
+|Description={{en|1=Grinnell Glacier in Glacier National Park, Montana 2015}}
+|Source=https://www.usgs.gov/centers/norock/science/grinnell-glacier-mount-gould
+|Author=Lisa McKeon, USGS
+|Date=2015-09-25
+|Permission= 
+|other_versions=
+}}
+
+== {{int:license-header}} ==
+{{PD-USGov-USGS}}
+
+[[Category:September 2015 in Montana]]
+[[Category:Grinnell Glacier]]
+[[Category:Glacial lakes in the United States]]
+[[Category:Ice-marginal lakes in the United States]]
+[[Category:Retreat of Grinnell Glacier (Montana)]]

@@ -1,0 +1,24 @@
+== {{int:filedesc}} ==
+{{Information
+|description={{de|1=Im Video erkennt man das Wachstum der Sonnenblume. Hinzu kommt ein Querschnitt dem es einem ermöglicht die Wurzeln zu beobachten.}}
+|date=2020-07-07
+|source={{own}}
+|author=[[User:Naturenow|Naturenow]]
+|other_versions=
+<gallery>
+  Die Keimung der Sonnenblume im Zeitraffer.gif|[[:File:Die Keimung der Sonnenblume im Zeitraffer.gif|824 × 1,440 pixels, 36.62 MB]]
+  Sunflower growing time lapse.gif|[[:File:Sunflower growing time lapse.gif|440 × 768 pixels, 11.82 MB]]
+  Das Wachstum der Sonnenblume im Zeitraffer.gif|[[:File:Das Wachstum der Sonnenblume im Zeitraffer.gif|440 × 768 pixels, 10.87 MB]]
+  Die Sonnenblume im Zeitraffer.gif|[[:File:Die Sonnenblume im Zeitraffer.gif|220 × 384 pixels, 4.29 MB]]
+</gallery>
+}}
+
+== {{int:license-header}} ==
+{{self|cc-by-sa-4.0}}
+
+[[Category:Time-lapse videos of plants]]
+[[Category:Helianthus annuus]]
+[[Category:Animated GIF files]]
+[[Category:Animated GIF files exceeding the 100 MP limit]]
+[[Category:Plant growth]]
+[[Category:Time-lapse animations]]

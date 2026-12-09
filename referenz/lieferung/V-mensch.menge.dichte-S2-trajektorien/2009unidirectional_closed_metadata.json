@@ -1,0 +1,465 @@
+{
+    "title": "Pedestrian Dynamics Experiments Metadata",
+    "version": "2.0.0",
+    "experiment": {
+        "experiment_name": "Hermes_unidirectional_closed_boundary",
+        "title": "Unidirectional flow, closed boundary condition",
+        "date_modified": "2024-03-06",
+        "date_created": "2009-05-12",
+        "date_published": "2009-01-01",
+        "publisher": "Forschungszentrum Jülich",
+        "about": "Unidirectional corridor with closed boundary conditions, round coures",
+        "max_participant": 230,
+        "internal_storage": "smb://smb.its.kfa-juelich.de/ias-7_ped/experiments/2009.05.12_Duesseldorf_Messe_Hermes",
+        "comment": "         ",
+        "funding": [
+            {
+                "number": "13N9952 - 13N9960",
+                "project_name": "Hermes",
+                "funder": "Federal Ministry of Education and Research (BMBF)"
+            },
+            {
+                "number": "POF1-400",
+                "project_name": "POF I",
+                "funder": "Forschungszentrum Jülich GmbH"
+            }
+        ],
+        "participants": [
+            {
+                "rolename": "random"
+            }
+        ],
+        "sensors": [
+            {
+                "category": "camera",
+                "model": "Bumblebee XB3 BBX3-13S2M",
+                "brand": "Point Grey (aquired by FLIR)"
+            }
+        ],
+        "publication": [
+            {
+                "doi": "10.34735/ped.2009.13"
+            }
+        ],
+        "persons": [
+            {
+                "given_name": "Armin",
+                "family_name": "Seyfried",
+                "orcid": "0000-0001-8888-0978",
+                "affiliations": [
+                    {
+                        "affiliation_name": "Forschungszentrum Jülich",
+                        "ror": "02nv7yv05"
+                    },
+                    {
+                        "affiliation_name": "University of Wuppertal",
+                        "ror": "00613ak93"
+                    }
+                ]
+            },
+            {
+                "given_name": "Maik",
+                "family_name": "Boltes",
+                "orcid": "0000-0001-7240-896X",
+                "affiliations": [
+                    {
+                        "affiliation_name": "Forschungszentrum Jülich",
+                        "ror": "02nv7yv05"
+                    }
+                ]
+            },
+            {
+                "given_name": "Stefan",
+                "family_name": "Holl",
+                "orcid": "                   ",
+                "affiliations": [
+                    {
+                        "affiliation_name": "Forschungszentrum Jülich",
+                        "ror": "02nv7yv05"
+                    }
+                ]
+            },
+            {
+                "given_name": "Tobias ",
+                "family_name": "Rupprecht",
+                "orcid": "                   ",
+                "affiliations": [
+                    {
+                        "affiliation_name": "University of Wuppertal",
+                        "ror": "00613ak93"
+                    }
+                ]
+            },
+            {
+                "given_name": "Andreas ",
+                "family_name": "Winkens",
+                "orcid": "                   ",
+                "affiliations": [
+                    {
+                        "affiliation_name": "University of Wuppertal",
+                        "ror": "00613ak93"
+                    }
+                ]
+            }
+        ],
+        "documentations": [
+            {
+                "name": "documentation",
+                "link": "smb://smb.its.kfa-juelich.de/ias-7_ped/experiments/2009.05.12_Duesseldorf_Messe_Hermes/docu/VersuchsdokumentationHERMES.pdf",
+                "about": ""
+            },
+            {
+                "name": "overview image",
+                "link": "smb://smb.its.kfa-juelich.de/ias-7_ped/experiments/2009.05.12_Duesseldorf_Messe_Hermes/export/converted/snapshot/ug.png",
+                "about": "         "
+            },
+            {
+                "name": "setup_sketch",
+                "link": "smb://smb.its.kfa-juelich.de/ias-7_ped/experiments/2009.05.12_Duesseldorf_Messe_Hermes/data/UG/ug.png",
+                "about": "         "
+            }
+        ],
+        "affiliations": [
+            {
+                "affiliation_name": "Forschungszentrum Jülich",
+                "ror": "02nv7yv05"
+            },
+            {
+                "affiliation_name": "University of Wuppertal",
+                "ror": "00613ak93"
+            }
+        ],
+        "locations": [
+            {
+                "institution_name": "Messe Duesseldorf GmbH",
+                "street_address": "Stockumer Kirchstr. 61",
+                "postal_code": "40474",
+                "city": "Düsseldorf",
+                "state": "         ",
+                "country": "DE",
+                "building_name": "Hall 2"
+            }
+        ],
+        "run": [
+            {
+                "run_name": "ug-180-170",
+                "start_date": "2009-05-12",
+                "start_time": "11:57:00",
+                "number_participants": 170,
+                "wkt_geometry": "POLYGON((-3 -8, -3 8, 4 8, 4 -8, -3 -8),(0 -3, 0 3, -0.1 3, -0.1 -3, 0 -3),(1.8 3, 1.8 -3, 1.9 -3, 1.9 3, 1.8 3))",
+                "notes": "not in data",
+                "parameter": {
+                    "b_Corridor [m]": "1.8"
+                },
+                "status": "performed"
+            },
+            {
+                "run_name": "ug-180-230",
+                "start_date": "2009-05-12",
+                "start_time": "12:01:00",
+                "number_participants": 230,
+                "wkt_geometry": "POLYGON((-3 -8, -3 8, 4 8, 4 -8, -3 -8),(0 -3, 0 3, -0.1 3, -0.1 -3, 0 -3),(1.8 3, 1.8 -3, 1.9 -3, 1.9 3, 1.8 3))",
+                "notes": "         ",
+                "parameter": {
+                    "b_Corridor [m]": "1.8"
+                },
+                "status": "published"
+            },
+            {
+                "run_name": "ug-180-095",
+                "start_date": "2009-05-13",
+                "start_time": "12:10:00",
+                "number_participants": null,
+                "wkt_geometry": "POLYGON((-3 -8, -3 8, 4 8, 4 -8, -3 -8),(0 -3, 0 3, -0.1 3, -0.1 -3, 0 -3),(1.8 3, 1.8 -3, 1.9 -3, 1.9 3, 1.8 3))",
+                "notes": "not in documentation",
+                "parameter": {
+                    "b_Corridor [m]": "1.8"
+                },
+                "status": "published"
+            },
+            {
+                "run_name": "ug-140-010",
+                "start_date": "2009-05-12",
+                "start_time": "12:13:00",
+                "number_participants": 10,
+                "wkt_geometry": "POLYGON((-3 -8, -3 8, 4 8, 4 -8, -3 -8),(0 -3, 0 3, -0.1 3, -0.1 -3, 0 -3),(1.4 3, 1.4 -3, 1.5 -3, 1.5 3, 1.4 3))",
+                "notes": "         ",
+                "parameter": {
+                    "b_Corridor [m]": "1.4"
+                },
+                "status": "published"
+            },
+            {
+                "run_name": "ug-140-020",
+                "start_date": "2009-05-12",
+                "start_time": "12:15:00",
+                "number_participants": 20,
+                "wkt_geometry": "POLYGON((-3 -8, -3 8, 4 8, 4 -8, -3 -8),(0 -3, 0 3, -0.1 3, -0.1 -3, 0 -3),(1.4 3, 1.4 -3, 1.5 -3, 1.5 3, 1.4 3))",
+                "notes": "         ",
+                "parameter": {
+                    "b_Corridor [m]": "1.4"
+                },
+                "status": "published"
+            },
+            {
+                "run_name": "ug-140-045",
+                "start_date": "2009-05-12",
+                "start_time": "12:18:00",
+                "number_participants": 45,
+                "wkt_geometry": "POLYGON((-3 -8, -3 8, 4 8, 4 -8, -3 -8),(0 -3, 0 3, -0.1 3, -0.1 -3, 0 -3),(1.4 3, 1.4 -3, 1.5 -3, 1.5 3, 1.4 3))",
+                "notes": "         ",
+                "parameter": {
+                    "b_Corridor [m]": "1.4"
+                },
+                "status": "published"
+            },
+            {
+                "run_name": "ug-140-065",
+                "start_date": "2009-05-12",
+                "start_time": "12:20:00",
+                "number_participants": 65,
+                "wkt_geometry": "POLYGON((-3 -8, -3 8, 4 8, 4 -8, -3 -8),(0 -3, 0 3, -0.1 3, -0.1 -3, 0 -3),(1.4 3, 1.4 -3, 1.5 -3, 1.5 3, 1.4 3))",
+                "notes": "         ",
+                "parameter": {
+                    "b_Corridor [m]": "1.4"
+                },
+                "status": "published"
+            },
+            {
+                "run_name": "ug-180-140",
+                "start_date": "2009-05-12",
+                "start_time": "11:51:00",
+                "number_participants": 140,
+                "wkt_geometry": "POLYGON((-3 -8, -3 8, 4 8, 4 -8, -3 -8),(0 -3, 0 3, -0.1 3, -0.1 -3, 0 -3),(1.8 3, 1.8 -3, 1.9 -3, 1.9 3, 1.8 3))",
+                "notes": "         ",
+                "parameter": {
+                    "b_Corridor [m]": "1.8"
+                },
+                "status": "published"
+            },
+            {
+                "run_name": "ug-140-085",
+                "start_date": "2009-05-12",
+                "start_time": "12:24:00",
+                "number_participants": 85,
+                "wkt_geometry": "POLYGON((-3 -8, -3 8, 4 8, 4 -8, -3 -8),(0 -3, 0 3, -0.1 3, -0.1 -3, 0 -3),(1.4 3, 1.4 -3, 1.5 -3, 1.5 3, 1.4 3))",
+                "notes": "         ",
+                "parameter": {
+                    "b_Corridor [m]": "1.4"
+                },
+                "status": "published"
+            },
+            {
+                "run_name": "ug-140-110",
+                "start_date": "2009-05-12",
+                "start_time": "12:28:00",
+                "number_participants": 110,
+                "wkt_geometry": "POLYGON((-3 -8, -3 8, 4 8, 4 -8, -3 -8),(0 -3, 0 3, -0.1 3, -0.1 -3, 0 -3),(1.4 3, 1.4 -3, 1.5 -3, 1.5 3, 1.4 3))",
+                "notes": "         ",
+                "parameter": {
+                    "b_Corridor [m]": "1.4"
+                },
+                "status": "published"
+            },
+            {
+                "run_name": "ug-140-130",
+                "start_date": "2009-05-12",
+                "start_time": "12:30:00",
+                "number_participants": 130,
+                "wkt_geometry": "POLYGON((-3 -8, -3 8, 4 8, 4 -8, -3 -8),(0 -3, 0 3, -0.1 3, -0.1 -3, 0 -3),(1.4 3, 1.4 -3, 1.5 -3, 1.5 3, 1.4 3))",
+                "notes": null,
+                "parameter": {
+                    "b_Corridor [m]": "1.4"
+                },
+                "status": "published"
+            },
+            {
+                "run_name": "ug-140-170",
+                "start_date": "2009-05-12",
+                "start_time": "12:32:00",
+                "number_participants": 170,
+                "wkt_geometry": "POLYGON((-3 -8, -3 8, 4 8, 4 -8, -3 -8),(0 -3, 0 3, -0.1 3, -0.1 -3, 0 -3),(1.4 3, 1.4 -3, 1.5 -3, 1.5 3, 1.4 3))",
+                "notes": "not in data",
+                "parameter": {
+                    "b_Corridor [m]": "1.4"
+                },
+                "status": "performed"
+            },
+            {
+                "run_name": "ug-100-007",
+                "start_date": "2009-05-12",
+                "start_time": "12:39:00",
+                "number_participants": 7,
+                "wkt_geometry": "POLYGON((-3 -8, -3 8, 4 8, 4 -8, -3 -8),(0 -3, 0 3, -0.1 3, -0.1 -3, 0 -3),(1.0 3, 1.0 -3, 1.1 -3, 1.1 3, 1.0 3))",
+                "notes": null,
+                "parameter": {
+                    "b_Corridor [m]": "1.0"
+                },
+                "status": "published"
+            },
+            {
+                "run_name": "ug-100-015",
+                "start_date": "2009-05-12",
+                "start_time": "12:41:00",
+                "number_participants": 15,
+                "wkt_geometry": "POLYGON((-3 -8, -3 8, 4 8, 4 -8, -3 -8),(0 -3, 0 3, -0.1 3, -0.1 -3, 0 -3),(1.0 3, 1.0 -3, 1.1 -3, 1.1 3, 1.0 3))",
+                "notes": null,
+                "parameter": {
+                    "b_Corridor [m]": "1.0"
+                },
+                "status": "published"
+            },
+            {
+                "run_name": "ug-100-030",
+                "start_date": "2009-05-12",
+                "start_time": "12:43:00",
+                "number_participants": 30,
+                "wkt_geometry": "POLYGON((-3 -8, -3 8, 4 8, 4 -8, -3 -8),(0 -3, 0 3, -0.1 3, -0.1 -3, 0 -3),(1.0 3, 1.0 -3, 1.1 -3, 1.1 3, 1.0 3))",
+                "notes": null,
+                "parameter": {
+                    "b_Corridor [m]": "1.0"
+                },
+                "status": "published"
+            },
+            {
+                "run_name": "ug-100-045",
+                "start_date": "2009-05-12",
+                "start_time": "12:45:00",
+                "number_participants": 45,
+                "wkt_geometry": "POLYGON((-3 -8, -3 8, 4 8, 4 -8, -3 -8),(0 -3, 0 3, -0.1 3, -0.1 -3, 0 -3),(1.0 3, 1.0 -3, 1.1 -3, 1.1 3, 1.0 3))",
+                "notes": null,
+                "parameter": {
+                    "b_Corridor [m]": "1.0"
+                },
+                "status": "published"
+            },
+            {
+                "run_name": "ug-100-060",
+                "start_date": "2009-05-12",
+                "start_time": "12:47:00",
+                "number_participants": 60,
+                "wkt_geometry": "POLYGON((-3 -8, -3 8, 4 8, 4 -8, -3 -8),(0 -3, 0 3, -0.1 3, -0.1 -3, 0 -3),(1.0 3, 1.0 -3, 1.1 -3, 1.1 3, 1.0 3))",
+                "notes": null,
+                "parameter": {
+                    "b_Corridor [m]": "1.0"
+                },
+                "status": "published"
+            },
+            {
+                "run_name": "ug-100-075",
+                "start_date": "2009-05-12",
+                "start_time": "12:48:00",
+                "number_participants": 75,
+                "wkt_geometry": "POLYGON((-3 -8, -3 8, 4 8, 4 -8, -3 -8),(0 -3, 0 3, -0.1 3, -0.1 -3, 0 -3),(1.0 3, 1.0 -3, 1.1 -3, 1.1 3, 1.0 3))",
+                "notes": null,
+                "parameter": {
+                    "b_Corridor [m]": "1.0"
+                },
+                "status": "published"
+            },
+            {
+                "run_name": "ug-100-090",
+                "start_date": "2009-05-12",
+                "start_time": "12:50:00",
+                "number_participants": 90,
+                "wkt_geometry": "POLYGON((-3 -8, -3 8, 4 8, 4 -8, -3 -8),(0 -3, 0 3, -0.1 3, -0.1 -3, 0 -3),(1.0 3, 1.0 -3, 1.1 -3, 1.1 3, 1.0 3))",
+                "notes": null,
+                "parameter": {
+                    "b_Corridor [m]": "1.0"
+                },
+                "status": "published"
+            },
+            {
+                "run_name": "ug-100-120",
+                "start_date": "2009-05-12",
+                "start_time": "12:53:00",
+                "number_participants": 120,
+                "wkt_geometry": "POLYGON((-3 -8, -3 8, 4 8, 4 -8, -3 -8),(0 -3, 0 3, -0.1 3, -0.1 -3, 0 -3),(1.0 3, 1.0 -3, 1.1 -3, 1.1 3, 1.0 3))",
+                "notes": null,
+                "parameter": {
+                    "b_Corridor [m]": "1.0"
+                },
+                "status": "published"
+            },
+            {
+                "run_name": "ug-180-015",
+                "start_date": "2009-05-12",
+                "start_time": "11:33:00",
+                "number_participants": 15,
+                "wkt_geometry": "POLYGON((-3 -8, -3 8, 4 8, 4 -8, -3 -8),(0 -3, 0 3, -0.1 3, -0.1 -3, 0 -3),(1.8 3, 1.8 -3, 1.9 -3, 1.9 3, 1.8 3))",
+                "notes": null,
+                "parameter": {
+                    "b_Corridor [m]": "1.8"
+                },
+                "status": "published"
+            },
+            {
+                "run_name": "ug-180-030",
+                "start_date": "2009-05-12",
+                "start_time": "11:36:00",
+                "number_participants": 30,
+                "wkt_geometry": "POLYGON((-3 -8, -3 8, 4 8, 4 -8, -3 -8),(0 -3, 0 3, -0.1 3, -0.1 -3, 0 -3),(1.8 3, 1.8 -3, 1.9 -3, 1.9 3, 1.8 3))",
+                "notes": null,
+                "parameter": {
+                    "b_Corridor [m]": "1.8"
+                },
+                "status": "published"
+            },
+            {
+                "run_name": "ug-180-060",
+                "start_date": "2009-05-12",
+                "start_time": "11:38:00",
+                "number_participants": 60,
+                "wkt_geometry": "POLYGON((-3 -8, -3 8, 4 8, 4 -8, -3 -8),(0 -3, 0 3, -0.1 3, -0.1 -3, 0 -3),(1.8 3, 1.8 -3, 1.9 -3, 1.9 3, 1.8 3))",
+                "notes": null,
+                "parameter": {
+                    "b_Corridor [m]": "1.8"
+                },
+                "status": "published"
+            },
+            {
+                "run_name": "ug-180-085",
+                "start_date": "2009-05-12",
+                "start_time": "11:41:00",
+                "number_participants": 85,
+                "wkt_geometry": "POLYGON((-3 -8, -3 8, 4 8, 4 -8, -3 -8),(0 -3, 0 3, -0.1 3, -0.1 -3, 0 -3),(1.8 3, 1.8 -3, 1.9 -3, 1.9 3, 1.8 3))",
+                "notes": null,
+                "parameter": {
+                    "b_Corridor [m]": "1.8"
+                },
+                "status": "published"
+            },
+            {
+                "run_name": "ug-180-110",
+                "start_date": "2009-05-12",
+                "start_time": "11:46:00",
+                "number_participants": 110,
+                "wkt_geometry": "POLYGON((-3 -8, -3 8, 4 8, 4 -8, -3 -8),(0 -3, 0 3, -0.1 3, -0.1 -3, 0 -3),(1.8 3, 1.8 -3, 1.9 -3, 1.9 3, 1.8 3))",
+                "notes": null,
+                "parameter": {
+                    "b_Corridor [m]": "1.8"
+                },
+                "status": "published"
+            },
+            {
+                "run_name": "ug-180-110v2",
+                "start_date": "2009-05-12",
+                "start_time": "12:07:00",
+                "number_participants": 110,
+                "wkt_geometry": "POLYGON((-3 -8, -3 8, 4 8, 4 -8, -3 -8),(0 -3, 0 3, -0.1 3, -0.1 -3, 0 -3),(1.8 3, 1.8 -3, 1.9 -3, 1.9 3, 1.8 3))",
+                "notes": "re-run of UG-180-110",
+                "parameter": {
+                    "b_Corridor [m]": "1.8"
+                },
+                "status": "published"
+            }
+        ],
+        "keywords": [
+            "pedestrian dynamics",
+            "experiment",
+            "camera tracking",
+            "corridor",
+            "unidirectional"
+        ]
+    }
+}

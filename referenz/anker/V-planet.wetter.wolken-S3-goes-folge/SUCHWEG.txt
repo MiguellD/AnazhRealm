@@ -1,0 +1,6 @@
+2026-12-09 (Europe/Zurich)
+1. STAR-Seite https://www.star.nesdis.noaa.gov/GOES/ hält nur jüngste Bilder; im Dezember keine passende Gewitterzelle über den USA. GeoColor-Bilder (Nennung CIRA/NOAA) nicht genommen.
+2. Fall gesucht über CIMSS Satellite Blog (nur Text): 7. Mai 2020, einzelne Superzelle, Auslösung kurz nach 21:30 UTC (archives/36584, 36617).
+3. AWS noaa-goes16, Pfad ABI-L2-CMIPM/2020/128/21-23/, Kanal C02: Mesoscale M1 Zentrum 33.97 N, -99.14 (Attribut). CONUS-Dateien (ca. 75 MB je Bild) nicht genommen, M1 deckt die Zelle ab.
+4. 31 Dateien (21:00-23:30, jede 5. Minute) geladen, mit h5py gelesen, Übersicht gerendert, Ausschnitt um die Zelle festgelegt, alle 31 Bilder angesehen.
+5. Lizenz: AWS Open Data Registry noaa-goes.yaml (belege/), NOAA-FAQ oceanservice.noaa.gov/about/faq.html (belege/), NetCDF-Attribut license wörtlich (belege/netcdf_attribute/).

@@ -1,0 +1,16 @@
+{{Media of the day|year=2015|month=2|day=5}}
+=={{int:filedesc}}==
+{{Information
+|description={{en|1=A timelapse of a growth of a strawberry fruit, captured for about 40 days and post-processed (stabilized, some night frames were removed to prevent flashing, speed up is not constant - the flowering part is speeded up less than the fruit growth one). My original published video with some behind the scenes shots is available here: https://www.youtube.com/watch?v=6mL_p2CXVVw}}
+|date=2014-05-19 17:34:20
+|source={{own}}
+|author=[[User:Frooxius|Tomas "Frooxius" Mariancik]]
+|permission=
+|other_versions=[[:File:Strawberry growth (GIF).gif]] - GIF format
+}}
+
+=={{int:license-header}}==
+{{self|cc-by-sa-3.0}}
+
+[[Category:Time-lapse videos of plants]]
+[[Category:Videos of strawberries]]

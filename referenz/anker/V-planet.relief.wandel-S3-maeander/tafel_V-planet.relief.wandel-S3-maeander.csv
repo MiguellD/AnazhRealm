@@ -1,0 +1,6 @@
+groesse;wert_wie_gedruckt;einheit;quelle;seite_oder_feld;zitat;vermerk
+Zeitraum der Zeitreihe;1985 to 2023;Jahre;https://svs.gsfc.nasa.gov/15021 und Commons-Beschreibung;description;A natural-color Landsat time series of the Ucayali River, spanning 1985 to 2023;
+Massstab im Bild;3;mi;Videobild;Massstabsbalken unten rechts;3 mi;Balkenlänge nicht ausgemessen
+Videoauflösung;5760 x 3240;px;Commons;Kategorie;Video display resolution 5760 x 3240;
+Bildrate;10/1;fps;ffprobe r_frame_rate;Metadatum;r_frame_rate=10/1;Metadatum, keine Messung
+Jahre im Abschnitt 1;1985-2011 und 2013-2023;;Videobilder 0-37 abgelesen;Jahreszahl unten Mitte;2011 folgt direkt 2013;2012 fehlt im Video

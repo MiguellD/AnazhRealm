@@ -1,0 +1,17 @@
+== {{int:filedesc}} ==
+{{Information
+|Description=[[:en:Grinnell Glacier|Grinnell Glacier]] in [[:en:Glacier National Park (US)|Glacier National Park (US)]] in 1981
+|Source=http://nrmsc.usgs.gov/repeatphoto/gg_mt-gould.htm
+|Date=1981
+|Author=Carl Key (USGS)
+|Permission=
+|other_versions=
+}}
+== {{int:license-header}} ==
+{{PD-USGov-USGS}}
+
+[[Category:Grinnell Glacier]]
+[[Category:1981 in Montana]]
+[[Category:Glacial lakes in the United States]]
+[[Category:Retreat of Grinnell Glacier (Montana)]]
+[[Category:Glacier termini in Montana]]

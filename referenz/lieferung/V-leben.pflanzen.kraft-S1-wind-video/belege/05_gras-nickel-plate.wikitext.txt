@@ -1,0 +1,16 @@
+=={{int:filedesc}}==
+{{Information
+|description={{en|1=The wind plays with grasses by a stream in Nickel Plate Provincial Park, British Columbia, Canada.}}
+|date=2017-07-27
+|source={{own}}
+|author=[[User:Extemporalist|Extemporalist]]
+|permission=
+|other versions=
+}}
+
+=={{int:license-header}}==
+{{self|cc-zero}}
+
+[[Category:Videos from the Okanagan]]
+[[Category:Nickel Plate Lake]]
+[[Category:Nickel Plate Provincial Park]]

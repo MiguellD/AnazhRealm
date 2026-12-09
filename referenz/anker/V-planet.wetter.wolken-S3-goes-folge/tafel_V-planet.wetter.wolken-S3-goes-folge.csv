@@ -1,0 +1,9 @@
+groesse;wert_wie_gedruckt;einheit;quelle;seite_oder_feld;zitat;vermerk
+Sektorzentrum Breite;33.97004;Grad;NetCDF geospatial_lat_lon_extent;geospatial_lat_center;geospatial_lat_center = 33.97004;Mitte des ganzen Mesoscale-Sektors, nicht des Ausschnitts
+Sektorzentrum Länge;-99.138374;Grad;NetCDF geospatial_lat_lon_extent;geospatial_lon_center;geospatial_lon_center = -99.138374;
+räumliche Auflösung;0.5km at nadir;km;NetCDF global;spatial_resolution;spatial_resolution = 0.5km at nadir;
+Wellenlänge Kanal 2;0.64;um;NetCDF band_wavelength;band_wavelength;0.64;
+Bittiefe;12;bit;NetCDF CMI;sensor_band_bit_depth;sensor_band_bit_depth = 12;
+Blitzbeginn;2134;UTC;CIMSS Blog archives/36617;Text;The lighting activity began at 2134 UTC;Textzitat, nicht NOAA
+Wolkenobergrenze Helligkeitstemperatur;-70 to -80;ºC;CIMSS Blog archives/36617;Text;the pulsing overshooting tops exhibited infrared brightness temperatures in the -70 to -80ºC range;gilt für die spätere Phase, Kanal 13, nicht diese Bilder
+Hagel;3.25;inches;CIMSS Blog archives/36617;Text;the storm produced hail as large as 3.25 inches in diameter;Textzitat

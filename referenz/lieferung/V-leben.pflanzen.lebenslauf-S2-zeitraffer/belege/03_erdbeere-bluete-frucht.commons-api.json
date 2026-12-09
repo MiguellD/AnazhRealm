@@ -1,0 +1,233 @@
+{
+ "pageid": 32861267,
+ "ns": 6,
+ "title": "File:Strawberry growth (Video).webm",
+ "revisions": [
+  {
+   "revid": 1116780128,
+   "parentid": 498728478,
+   "timestamp": "2025-11-16T13:34:56Z",
+   "slots": {
+    "main": {
+     "contentmodel": "wikitext",
+     "contentformat": "text/x-wiki",
+     "*": "{{Media of the day|year=2015|month=2|day=5}}\n=={{int:filedesc}}==\n{{Information\n|description={{en|1=A timelapse of a growth of a strawberry fruit, captured for about 40 days and post-processed (stabilized, some night frames were removed to prevent flashing, speed up is not constant - the flowering part is speeded up less than the fruit growth one). My original published video with some behind the scenes shots is available here: https://www.youtube.com/watch?v=6mL_p2CXVVw}}\n|date=2014-05-19 17:34:20\n|source={{own}}\n|author=[[User:Frooxius|Tomas \"Frooxius\" Mariancik]]\n|permission=\n|other_versions=[[:File:Strawberry growth (GIF).gif]] - GIF format\n}}\n\n=={{int:license-header}}==\n{{self|cc-by-sa-3.0}}\n\n[[Category:Time-lapse videos of plants]]\n[[Category:Videos of strawberries]]"
+    }
+   }
+  }
+ ],
+ "imagerepository": "local",
+ "imageinfo": [
+  {
+   "size": 10243867,
+   "width": 1920,
+   "height": 1080,
+   "duration": 11.978,
+   "url": "https://upload.wikimedia.org/wikipedia/commons/e/e3/Strawberry_growth_%28Video%29.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+   "descriptionurl": "https://commons.wikimedia.org/wiki/File:Strawberry_growth_(Video).webm",
+   "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/32861267",
+   "sha1": "a2507b7b546142a20cc17f8c158c4301746a9608",
+   "metadata": [
+    {
+     "name": "GETID3_VERSION",
+     "value": "1.9.6-20130603"
+    },
+    {
+     "name": "filesize",
+     "value": 10243867
+    },
+    {
+     "name": "avdataoffset",
+     "value": 0
+    },
+    {
+     "name": "avdataend",
+     "value": 10243867
+    },
+    {
+     "name": "fileformat",
+     "value": "matroska"
+    },
+    {
+     "name": "video",
+     "value": [
+      {
+       "name": "dataformat",
+       "value": "vp8"
+      },
+      {
+       "name": "resolution_x",
+       "value": 1920
+      },
+      {
+       "name": "resolution_y",
+       "value": 1080
+      },
+      {
+       "name": "display_unit",
+       "value": "pixels"
+      },
+      {
+       "name": "display_x",
+       "value": 1920
+      },
+      {
+       "name": "display_y",
+       "value": 1080
+      },
+      {
+       "name": "frame_rate",
+       "value": 29.97
+      },
+      {
+       "name": "streams",
+       "value": [
+        {
+         "name": 0,
+         "value": [
+          {
+           "name": "dataformat",
+           "value": "vp8"
+          },
+          {
+           "name": "default",
+           "value": true
+          },
+          {
+           "name": "resolution_x",
+           "value": 1920
+          },
+          {
+           "name": "resolution_y",
+           "value": 1080
+          },
+          {
+           "name": "display_unit",
+           "value": "pixels"
+          },
+          {
+           "name": "display_x",
+           "value": 1920
+          },
+          {
+           "name": "display_y",
+           "value": 1080
+          },
+          {
+           "name": "frame_rate",
+           "value": 29.97
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "bitrate",
+       "value": 6841787.944565036
+      }
+     ]
+    },
+    {
+     "name": "encoding",
+     "value": "UTF-8"
+    },
+    {
+     "name": "mime_type",
+     "value": "video/webm"
+    },
+    {
+     "name": "playtime_seconds",
+     "value": 11.978
+    },
+    {
+     "name": "bitrate",
+     "value": 6841787.944565036
+    },
+    {
+     "name": "playtime_string",
+     "value": "0:12"
+    },
+    {
+     "name": "version",
+     "value": 2
+    }
+   ],
+   "extmetadata": {
+    "DateTime": {
+     "value": "2014-05-19 15:41:45",
+     "source": "mediawiki-metadata",
+     "hidden": ""
+    },
+    "ObjectName": {
+     "value": "Strawberry growth (Video)",
+     "source": "mediawiki-metadata"
+    },
+    "CommonsMetadataExtension": {
+     "value": 1.2,
+     "source": "extension",
+     "hidden": ""
+    },
+    "Categories": {
+     "value": "Self-published work|Media of the day|Time-lapse videos of plants|Videos of strawberries",
+     "source": "commons-categories",
+     "hidden": ""
+    },
+    "Assessments": {
+     "value": "",
+     "source": "commons-categories",
+     "hidden": ""
+    },
+    "ImageDescription": {
+     "value": "A timelapse of a growth of a strawberry fruit, captured for about 40 days and post-processed (stabilized, some night frames were removed to prevent flashing, speed up is not constant - the flowering part is speeded up less than the fruit growth one). My original published video with some behind the scenes shots is available here: <a rel=\"nofollow\" class=\"external free\" href=\"https://www.youtube.com/watch?v=6mL_p2CXVVw\">https://www.youtube.com/watch?v=6mL_p2CXVVw</a>",
+     "source": "commons-desc-page"
+    },
+    "DateTimeOriginal": {
+     "value": "2014-05-19 17:34:20",
+     "source": "commons-desc-page"
+    },
+    "Credit": {
+     "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+     "source": "commons-desc-page"
+    },
+    "Artist": {
+     "value": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Frooxius&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Frooxius (page does not exist)\">Tomas \"Frooxius\" Mariancik</a>",
+     "source": "commons-desc-page"
+    },
+    "LicenseShortName": {
+     "value": "CC BY-SA 3.0",
+     "source": "commons-desc-page",
+     "hidden": ""
+    },
+    "UsageTerms": {
+     "value": "Creative Commons Attribution-Share Alike 3.0",
+     "source": "commons-desc-page"
+    },
+    "AttributionRequired": {
+     "value": "true",
+     "source": "commons-desc-page",
+     "hidden": ""
+    },
+    "LicenseUrl": {
+     "value": "https://creativecommons.org/licenses/by-sa/3.0",
+     "source": "commons-desc-page"
+    },
+    "Copyrighted": {
+     "value": "True",
+     "source": "commons-desc-page",
+     "hidden": ""
+    },
+    "Restrictions": {
+     "value": "",
+     "source": "commons-desc-page",
+     "hidden": ""
+    },
+    "License": {
+     "value": "cc-by-sa-3.0",
+     "source": "commons-templates",
+     "hidden": ""
+    }
+   },
+   "mime": "video/webm"
+  }
+ ]
+}

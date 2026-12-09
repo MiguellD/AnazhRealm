@@ -1,0 +1,17 @@
+=={{int:filedesc}}==
+{{Information
+|description={{en|1=Video of fresh chaya leaves (Cnidoscolus aconitifolius), also known as Japanese papaya or tree spinach, swaying in the wind. This plant is used as a leafy vegetable in Indonesia and other tropical regions. Important note: Raw chaya leaves contain toxic compounds and must be cooked before consumption. Recorded in Payakumbuh, West Sumatra, Indonesia on 11 August 2026.}}
+|date=2026-08-11
+|source={{own}}
+|author=[[User:Undeka 11|Undeka 11]]
+|permission=
+|other versions=
+}}
+
+=={{int:license-header}}==
+{{self|cc-by-sa-4.0}}
+
+[[Category:Uploaded with clip2commons]]
+[[Category:Cnidoscolus aconitifolius]]
+[[Category:Video of plant]]
+[[Category:Edible plants]]

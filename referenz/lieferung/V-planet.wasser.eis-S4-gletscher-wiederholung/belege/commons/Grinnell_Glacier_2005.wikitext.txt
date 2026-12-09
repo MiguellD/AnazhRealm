@@ -1,0 +1,16 @@
+== {{int:filedesc}} ==
+{{Information
+|Description=[[:en:Grinnell Glacier|Grinnell Glacier]] in [[:en:Glacier National Park (US)|Glacier National Park (US)]] in 2005
+|Source=http://nrmsc.usgs.gov/repeatphoto/gg_mt-gould.htm [[:en:United States Geological Survey|United States Geological Survey]]
+|Date=2005
+|Author=Blase Reardon (USGS)  
+|Permission=
+|other_versions=
+}}
+== {{int:license-header}} ==
+{{PD-USGov-USGS}}
+[[Category:Grinnell Glacier]]
+[[Category:Ice-marginal lakes in the United States]]
+[[Category:Retreat of Grinnell Glacier (Montana)]]
+[[Category:Terminus of Grinnell Glacier]]
+[[Category:Taken with Nikon D70]]

@@ -1,0 +1,16 @@
+=={{int:filedesc}}==
+{{Information
+|description={{en|1=Bougainvillea in the wind}}
+|date=2021-04-15
+|source={{own}}
+|author=[[User:POS78|POS78]]
+|permission=
+|other versions=
+}}
+
+=={{int:license-header}}==
+{{self|cc-by-sa-4.0}}
+
+[[Category:Unidentified Bougainvillea]]
+[[Category:Videos of winds]]
+[[Category:Photographs by User:POS78]]

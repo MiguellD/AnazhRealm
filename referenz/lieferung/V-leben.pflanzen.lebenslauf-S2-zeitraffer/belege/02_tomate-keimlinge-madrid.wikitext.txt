@@ -1,0 +1,21 @@
+=={{int:filedesc}}==
+{{Information
+|description={{en|1=Pictures taken each 5 minutes of the growth of several little tomatoes plants. They were taken from 10:08 to 19:22, on 29 March 2013. (119 pictures altogether) The video shows 4 pictures per second. In Madrid.}}
+{{es|1=Video montado a partir de fotos hechas cada 5 minutos del crecimiento de unas plántulas de tomateras. Las fotos fueron sacadas de las 10:08 a las 19:22, el 29 de Marzo de 2013 (119 fotos en total) El video muestra 4 fotos por segundo.}}
+|date=2013-03-29
+|source={{own}}
+|author=[[User:Akronix|Akronix]]
+|permission=
+|other_versions=
+|other_fields=
+}}
+
+=={{int:license-header}}==
+{{self|cc-by-sa-3.0}}
+
+[[Category:Solanum lycopersicum (seedlings)]]
+[[Category:Time-lapse videos of plants]]
+[[Category:Videos of Solanaceae]]
+[[Category:Video display resolution 1920 x 1080]]
+[[Category:WebM videos]]
+[[Category:Silent videos]]

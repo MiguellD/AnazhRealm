@@ -1,0 +1,14 @@
+== {{int:filedesc}} ==
+{{Information
+| description = {{en|1=Grinnell Glacier from Gem Glacier, Glacier National Park, Montana. Photo taken on September 2, 2019 by Gary Ludwig, USGS.}}
+| date = {{Taken on|2019-09-02T10:33:54Z|location=United States}}
+| source = [https://www.flickr.com/photos/glaciernps/54208559292 Grinnell Glacier and Lake from the summit of Mount Gould in 2019]
+| author = [https://www.flickr.com/people/glaciernps/ GlacierNPS]
+| other fields = {{information field|name=Flickr set|value=Glaciers}}{{information field|name=Flickr tags|value=glaciernationalpark; historic; grinnellglacier; nature; climatechange; mt; nps; gary; ludwig; nationalparkservice; departmentoftheinterior; glac; repeat; montana; usgs; glacier; lake; photography; doi}}
+}}
+=={{int:license-header}}==
+{{FlickreviewR|status=passed|author=GlacierNPS|sourceurl=https://flickr.com/photos/43288043@N04/54208559292|archive=|reviewdate=2025-02-25 16:41:13|reviewlicense=Public Domain Mark|reviewer=FlickreviewR 2}}
+{{PD-USGov-NPS}}
+[[Category:Files from Glacier National Park Service Flickr stream]]
+[[Category:Grinnell Glacier]]
+[[Category:U.S. National Park Service Flickr files uploaded by OptimusPrimeBot]]

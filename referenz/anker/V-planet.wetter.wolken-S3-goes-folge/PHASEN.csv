@@ -1,0 +1,6 @@
+groesse;wert_wie_gedruckt;quelle;vermerk
+scan_mode;ABI Mode 6;NetCDF timeline_id;wie geliefert
+scene_id;Mesoscale;NetCDF scene_id;Sektor M1, geliefert im 1-Minuten-Takt, hier jede 5. Minute ausgewählt (Auswahl, keine Rechnung)
+Phase Auslösung;"shows initiation just after 2130 UTC";CIMSS Satellite Blog, S. Lindstrom, 7 May 2020, cimss.ssec.wisc.edu/satellite-blog/archives/36584;nur Text zitiert, keine CIMSS-Bilder geliefert
+Phase Blitzbeginn;"The lighting activity began at 2134 UTC, 1 minute after the cloud-top infrared brightness temperature first became -60ºC or colder.";CIMSS Satellite Blog, S. Bachmeier, 7 May 2020, archives/36617;nur Text zitiert
+Phase Quellung bis Amboss je Bild;nicht gedruckt;-;Zuordnung je Bild nur als eigene Bildansicht in INDEX wahrheit, nicht als Phase

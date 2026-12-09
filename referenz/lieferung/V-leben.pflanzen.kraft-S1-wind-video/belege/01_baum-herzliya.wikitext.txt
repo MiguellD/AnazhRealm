@@ -1,0 +1,14 @@
+=={{int:filedesc}}==
+{{Information
+|description={{he|1=עצים ברוח בהרצליה}}
+|date=2022-02-25
+|source={{own}}
+|author=[[User:דוד שי|דוד שי]]
+|permission=
+|other versions=
+}}
+
+=={{int:license-header}}==
+{{self|cc-by-sa-4.0}}
+
+[[Category:Wind in Israel]]

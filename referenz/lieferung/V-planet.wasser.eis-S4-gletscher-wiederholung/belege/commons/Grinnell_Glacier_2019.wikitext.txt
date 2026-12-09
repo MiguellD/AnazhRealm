@@ -1,0 +1,20 @@
+=={{int:filedesc}}==
+{{Information
+|description={{en|1=Grinnell Glacier in Glacier National Park, Montana 2019}}
+|date=2019-09-16 04:47:20
+|source=https://www.usgs.gov/media/images/grinnell-glacier-2019
+|author=Lisa McKeon, USGS Northern Rocky Mountain Science Center. Public domain.
+|permission=
+|other versions=
+}}
+
+=={{int:license-header}}==
+{{PD-USGov-USGS}}
+
+[[Category:September 2019 in Montana]]
+[[Category:Grinnell Glacier]]
+[[Category:Glacial lakes in the United States]]
+[[Category:Ice-marginal lakes in the United States]]
+[[Category:Retreat of Grinnell Glacier (Montana)]]
+[[Category:Terminus of Grinnell Glacier]]
+[[Category:PD USGS]]

@@ -1,0 +1,7 @@
+2026-12-09 (Europe/Zurich)
+1. Earth Timelapse (Startquelle der CSV) verworfen: Nennung Google, Landsat, Copernicus - verletzt EO-Regel (nur NASA/NOAA/USGS).
+2. Websuche "NASA Earth Observatory Ucayali River meanders Landsat" -> NASA SVS 15021 "The Meandering Ucayali River" (Landsat-Zeitreihe 1985-2023, Credit NASA SVS).
+3. svs.gsfc.nasa.gov und eoimages.gsfc.nasa.gov vom Rechner aus nicht erreichbar (Zeitüberschreitung bzw. TLS-Abbruch); SVS-Seite über Abruf-Werkzeug gelesen (belege/svs15021_seite.txt).
+4. Commons-Suche "Ucayali Landsat", "Mamoré Landsat", "oxbow Landsat": File:The Meandering Ucayali River (SVS15021).webm, {{PD-USGov-NASA}}, Quelle svs.gsfc.nasa.gov/15021. Mamoré-Video (Sentinel Hub) ausgeschlossen.
+5. Video heruntergeladen (164720540 Byte), mit ffprobe Bildrate 10/1 und Zeitstempel gelesen, alle 608 Bilder gesichtet: 4 Abschnitte, je 4 Schleifen à 38 Jahresbilder. Jahreszahlen je Bild abgelesen.
+6. Abschnitt 1, Videobilder 0-37 in voller Auflösung mit ffmpeg als JPG ausgegeben, alle angesehen.

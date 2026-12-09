@@ -1,0 +1,7 @@
+Suchweg Rang 18 (09.12.2026, Zeitzone Europe/Zurich)
+1. Commons-API list=search mit "filetype:video" und Begriffen: tree wind, trees swaying wind, grass wind, bush wind, shrub wind, hedge wind, reeds wind, wheat field wind, meadow wind, oak wind, birch wind, bamboo wind, lavender wind.
+2. Kategorien durchgesehen: Category:Videos of winds, Videos of trees, Videos of plants, Videos of shrubs (leer), Videos of grasses (leer).
+3. Metadaten je Kandidat ueber API prop=imageinfo (extmetadata, metadata playtime_seconds) und prop=revisions (Wikitext).
+4. Gewaehlt je Typ 2 Videos mit eigener Lizenzvorlage {{self|...}} (own work). Nicht gewaehlt: Wind in tree AppletonFarms Massachusetts 2024-09 (257 MB, ueber 200 MB; 2024-10-Fassungen 16 und 31 MB vorhanden, aber nicht gebraucht), Wind blowing into grass and plants 2024-05-09 (83 MB, Fokustest), Gras.corn.wind.pop (76 MB), Cool breeze, Viento agitando los arboles en Valencia 01 (Dauer-Metadatum 1139632 s offensichtlich falsch), Tuuleheide Viimsis 2020 (Windwurf, kein Windspiel), Videos der Quelle YouTube ohne eigene Vorlage.
+5. Strauch: keine Kategorie "Videos of shrubs" mit Inhalt. Chaya (Cnidoscolus aconitifolius) ist ein Strauch (Commons-Beschreibung nennt "also known as Japanese papaya or tree spinach", die Wuchsform Strauch steht nicht im Wikitext, sondern ist meine Einordnung). Bougainvillea ist ein Kletterstrauch, im Wikitext nur "Bougainvillea in the wind".
+6. Windstaerke: in keinem Wikitext als Zahl. Keine externe Wetterquelle abgefragt, weil Ort/Zeit nicht genau genug.

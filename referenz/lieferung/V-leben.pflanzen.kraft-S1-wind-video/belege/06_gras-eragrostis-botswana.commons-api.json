@@ -1,0 +1,440 @@
+{
+ "pageid": 130613865,
+ "ns": 6,
+ "title": "File:Eragrostis Curvula Grass Blown by Wind.webm",
+ "revisions": [
+  {
+   "revid": 1077515179,
+   "parentid": 954872769,
+   "timestamp": "2025-08-25T14:06:10Z",
+   "slots": {
+    "main": {
+     "contentmodel": "wikitext",
+     "contentformat": "text/x-wiki",
+     "*": "=={{int:filedesc}}==\n{{Information\n|description={{en|1=Eragrostis curvula grass glown by wind during a partly cloudy day along Molepolole road.}}{{ig|1=Eragrostis curvula ahịhịa ifufe na-efe n'oge obere urukpuru n'okporo ụzọ Molepolole.}}{{Wiki Loves Africa 2023 country|BW}}\n|date=2023-04-11\n|source={{own}}\n|author=[[User:Abbie David|Abbie David]]\n|permission=\n|other versions=\n}}\n\n=={{int:license-header}}==\n{{self|cc-by-sa-4.0}}\n\n{{Wiki Loves Africa 2023}}\n[[Category:Images from Wiki Loves Africa 2023 to check]]\n\n[[Category:Images from Wiki Loves Africa 2023 without categories]]\n[[Category:Images from Wiki Loves Africa 2023 in Botswana]]\n[[Category:Uploaded via Campaign:wlafrica]]\n[[Category:Videos from Wiki Loves Africa 2023]]"
+    }
+   }
+  }
+ ],
+ "imagerepository": "local",
+ "imageinfo": [
+  {
+   "size": 7592670,
+   "width": 480,
+   "height": 640,
+   "duration": 9.6,
+   "url": "https://upload.wikimedia.org/wikipedia/commons/f/f3/Eragrostis_Curvula_Grass_Blown_by_Wind.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+   "descriptionurl": "https://commons.wikimedia.org/wiki/File:Eragrostis_Curvula_Grass_Blown_by_Wind.webm",
+   "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/130613865",
+   "sha1": "24338000af51404787c4c2f71324827829cf3821",
+   "metadata": [
+    {
+     "name": "GETID3_VERSION",
+     "value": "1.9.22-202207161647"
+    },
+    {
+     "name": "filesize",
+     "value": 7592670
+    },
+    {
+     "name": "avdataoffset",
+     "value": 0
+    },
+    {
+     "name": "avdataend",
+     "value": 7592670
+    },
+    {
+     "name": "fileformat",
+     "value": "webm"
+    },
+    {
+     "name": "audio",
+     "value": [
+      {
+       "name": "dataformat",
+       "value": "A_OPUS"
+      },
+      {
+       "name": "sample_rate",
+       "value": 48000
+      },
+      {
+       "name": "channels",
+       "value": 1
+      },
+      {
+       "name": "language",
+       "value": "eng"
+      },
+      {
+       "name": "bits_per_sample",
+       "value": 32
+      },
+      {
+       "name": "streams",
+       "value": [
+        {
+         "name": "ee3cdba1e294d8c4",
+         "value": [
+          {
+           "name": "dataformat",
+           "value": "A_OPUS"
+          },
+          {
+           "name": "default",
+           "value": true
+          },
+          {
+           "name": "sample_rate",
+           "value": 48000
+          },
+          {
+           "name": "channels",
+           "value": 1
+          },
+          {
+           "name": "language",
+           "value": "eng"
+          },
+          {
+           "name": "bits_per_sample",
+           "value": 32
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "channelmode",
+       "value": "mono"
+      }
+     ]
+    },
+    {
+     "name": "video",
+     "value": [
+      {
+       "name": "dataformat",
+       "value": "V_VP9"
+      },
+      {
+       "name": "resolution_x",
+       "value": 480
+      },
+      {
+       "name": "resolution_y",
+       "value": 640
+      },
+      {
+       "name": "display_unit",
+       "value": "pixels"
+      },
+      {
+       "name": "display_x",
+       "value": 480
+      },
+      {
+       "name": "display_y",
+       "value": 640
+      },
+      {
+       "name": "frame_rate",
+       "value": 29.583
+      },
+      {
+       "name": "streams",
+       "value": [
+        {
+         "name": "fccb35d549c38e50",
+         "value": [
+          {
+           "name": "dataformat",
+           "value": "V_VP9"
+          },
+          {
+           "name": "default",
+           "value": true
+          },
+          {
+           "name": "resolution_x",
+           "value": 480
+          },
+          {
+           "name": "resolution_y",
+           "value": 640
+          },
+          {
+           "name": "display_unit",
+           "value": "pixels"
+          },
+          {
+           "name": "display_x",
+           "value": 480
+          },
+          {
+           "name": "display_y",
+           "value": 640
+          },
+          {
+           "name": "frame_rate",
+           "value": 29.583
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "warning",
+     "value": [
+      {
+       "name": 0,
+       "value": "Unhandled seekhead element [module.audio-video.matroska.php:627] (5036::SeekPosition [1 bytes]) at 63"
+      },
+      {
+       "name": 1,
+       "value": "Unhandled seekhead element [module.audio-video.matroska.php:627] (5036::SeekPosition [1 bytes]) at 77"
+      },
+      {
+       "name": 2,
+       "value": "Unhandled seekhead element [module.audio-video.matroska.php:627] (5036::SeekPosition [2 bytes]) at 91"
+      },
+      {
+       "name": 3,
+       "value": "Unhandled seekhead element [module.audio-video.matroska.php:627] (5036::SeekPosition [3 bytes]) at 106"
+      },
+      {
+       "name": 4,
+       "value": "Unhandled track.video element [module.audio-video.matroska.php:712] (5552::15b0 [24 bytes]) at 334"
+      },
+      {
+       "name": 5,
+       "value": "Unhandled track element [module.audio-video.matroska.php:819] (5802::16aa [3 bytes]) at 402"
+      },
+      {
+       "name": 6,
+       "value": "Unhandled track element [module.audio-video.matroska.php:819] (5819::16bb [4 bytes]) at 408"
+      },
+      {
+       "name": 7,
+       "value": "Unhandled audio type \"A_OPUS\""
+      }
+     ]
+    },
+    {
+     "name": "encoding",
+     "value": "UTF-8"
+    },
+    {
+     "name": "mime_type",
+     "value": "video/webm"
+    },
+    {
+     "name": "matroska",
+     "value": [
+      {
+       "name": "comments",
+       "value": [
+        {
+         "name": "muxingapp",
+         "value": [
+          {
+           "name": 0,
+           "value": "Lavf59.27.100"
+          }
+         ]
+        },
+        {
+         "name": "writingapp",
+         "value": [
+          {
+           "name": 0,
+           "value": "Lavf59.27.100"
+          }
+         ]
+        },
+        {
+         "name": "major_brand",
+         "value": [
+          {
+           "name": 0,
+           "value": "mp42"
+          }
+         ]
+        },
+        {
+         "name": "compatible_brands",
+         "value": [
+          {
+           "name": 0,
+           "value": "isommp42"
+          }
+         ]
+        },
+        {
+         "name": "com.android.version",
+         "value": [
+          {
+           "name": 0,
+           "value": "11"
+          }
+         ]
+        },
+        {
+         "name": "encoder",
+         "value": [
+          {
+           "name": 0,
+           "value": "Lavf59.27.100"
+          },
+          {
+           "name": 1,
+           "value": "Lavc59.37.100 libvpx-vp9"
+          },
+          {
+           "name": 2,
+           "value": "Lavc59.37.100 libopus"
+          }
+         ]
+        },
+        {
+         "name": "handler_name",
+         "value": [
+          {
+           "name": 0,
+           "value": "VideoHandle"
+          },
+          {
+           "name": 1,
+           "value": "SoundHandle"
+          }
+         ]
+        },
+        {
+         "name": "vendor_id",
+         "value": [
+          {
+           "name": 0,
+           "value": "[0][0][0][0]"
+          },
+          {
+           "name": 1,
+           "value": "[0][0][0][0]"
+          }
+         ]
+        },
+        {
+         "name": "duration",
+         "value": [
+          {
+           "name": 0,
+           "value": "00:00:09.600000000��"
+          },
+          {
+           "name": 1,
+           "value": "00:00:09.572000000��"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "playtime_seconds",
+     "value": 9.6
+    },
+    {
+     "name": "bitrate",
+     "value": 6327225
+    },
+    {
+     "name": "playtime_string",
+     "value": "0:10"
+    },
+    {
+     "name": "version",
+     "value": 2
+    }
+   ],
+   "extmetadata": {
+    "DateTime": {
+     "value": "2023-04-11 08:48:39",
+     "source": "mediawiki-metadata",
+     "hidden": ""
+    },
+    "ObjectName": {
+     "value": "Eragrostis Curvula Grass Blown by Wind",
+     "source": "mediawiki-metadata"
+    },
+    "CommonsMetadataExtension": {
+     "value": 1.2,
+     "source": "extension",
+     "hidden": ""
+    },
+    "Categories": {
+     "value": "Self-published work|Images from Wiki Loves Africa 2023|Uploaded via Campaign:wlafrica|Images from Wiki Loves Africa 2023 to check|Images from Wiki Loves Africa 2023 without categories|Images from Wiki Loves Africa 2023 in Botswana|Videos from Wiki Loves Africa 2023",
+     "source": "commons-categories",
+     "hidden": ""
+    },
+    "Assessments": {
+     "value": "",
+     "source": "commons-categories",
+     "hidden": ""
+    },
+    "ImageDescription": {
+     "value": "Eragrostis curvula grass glown by wind during a partly cloudy day along Molepolole road.",
+     "source": "commons-desc-page"
+    },
+    "DateTimeOriginal": {
+     "value": "2023-04-11",
+     "source": "commons-desc-page"
+    },
+    "Credit": {
+     "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+     "source": "commons-desc-page"
+    },
+    "Artist": {
+     "value": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Abbie_David&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Abbie David (page does not exist)\">Abbie David</a>",
+     "source": "commons-desc-page"
+    },
+    "LicenseShortName": {
+     "value": "CC BY-SA 4.0",
+     "source": "commons-desc-page",
+     "hidden": ""
+    },
+    "UsageTerms": {
+     "value": "Creative Commons Attribution-Share Alike 4.0",
+     "source": "commons-desc-page"
+    },
+    "AttributionRequired": {
+     "value": "true",
+     "source": "commons-desc-page",
+     "hidden": ""
+    },
+    "LicenseUrl": {
+     "value": "https://creativecommons.org/licenses/by-sa/4.0",
+     "source": "commons-desc-page"
+    },
+    "Copyrighted": {
+     "value": "True",
+     "source": "commons-desc-page",
+     "hidden": ""
+    },
+    "Restrictions": {
+     "value": "",
+     "source": "commons-desc-page",
+     "hidden": ""
+    },
+    "License": {
+     "value": "cc-by-sa-4.0",
+     "source": "commons-templates",
+     "hidden": ""
+    }
+   },
+   "mime": "video/webm"
+  }
+ ]
+}

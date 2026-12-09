@@ -1,0 +1,7 @@
+2026-12-09 (Europe/Zurich)
+1. https://www.usgs.gov/centers/norock/science/repeat-photography-project - curl lieferte 403, Seite per Abruf-Werkzeug gelesen: ca. 60 Paare, historische Bilder meist GNP Archives (Fremdfotos), moderne USGS.
+2. Gesucht nach Gletscher mit mindestens drei USGS-eigenen Aufnahmen vom gleichen Punkt: Grinnell Glacier vom Mount Gould.
+3. Commons-Suche "Grinnell Glacier 1981 Key", "... Fagre", "... Bengtson", "... 2005", "... McKeon", "... Mount Gould", Kategorie "Retreat of Grinnell Glacier (Montana)".
+4. Archiv der USGS-Projektseite: https://web.archive.org/web/20100528023419/http://www.nrmsc.usgs.gov/repeatphoto/gg_mt-gould.htm und die Tafel Grinnell_Quad.pdf (Credits und Jahre gedruckt).
+5. Wikitext jeder Datei gelesen (belege/commons/), Fremdfotos und NPS-Flickr-Dateien ohne USGS-Fotograf ausgeschlossen.
+6. Alle Bilder selbst angesehen, Standpunkt am Bild verglichen (Felsstufe, Grat, See).

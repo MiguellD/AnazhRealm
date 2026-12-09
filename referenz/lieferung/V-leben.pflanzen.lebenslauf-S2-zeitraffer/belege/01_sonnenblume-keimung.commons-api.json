@@ -1,0 +1,131 @@
+{
+ "pageid": 91982733,
+ "ns": 6,
+ "title": "File:Die Keimung der Sonnenblume im Zeitraffer.gif",
+ "revisions": [
+  {
+   "revid": 1107481954,
+   "parentid": 830259637,
+   "timestamp": "2025-11-01T15:42:09Z",
+   "slots": {
+    "main": {
+     "contentmodel": "wikitext",
+     "contentformat": "text/x-wiki",
+     "*": "== {{int:filedesc}} ==\n{{Information\n|description={{de|1=Im Video erkennt man das Wachstum der Sonnenblume. Hinzu kommt ein Querschnitt dem es einem ermöglicht die Wurzeln zu beobachten.}}\n|date=2020-07-07\n|source={{own}}\n|author=[[User:Naturenow|Naturenow]]\n|other_versions=\n<gallery>\n  Die Keimung der Sonnenblume im Zeitraffer.gif|[[:File:Die Keimung der Sonnenblume im Zeitraffer.gif|824 × 1,440 pixels, 36.62 MB]]\n  Sunflower growing time lapse.gif|[[:File:Sunflower growing time lapse.gif|440 × 768 pixels, 11.82 MB]]\n  Das Wachstum der Sonnenblume im Zeitraffer.gif|[[:File:Das Wachstum der Sonnenblume im Zeitraffer.gif|440 × 768 pixels, 10.87 MB]]\n  Die Sonnenblume im Zeitraffer.gif|[[:File:Die Sonnenblume im Zeitraffer.gif|220 × 384 pixels, 4.29 MB]]\n</gallery>\n}}\n\n== {{int:license-header}} ==\n{{self|cc-by-sa-4.0}}\n\n[[Category:Time-lapse videos of plants]]\n[[Category:Helianthus annuus]]\n[[Category:Animated GIF files]]\n[[Category:Animated GIF files exceeding the 100 MP limit]]\n[[Category:Plant growth]]\n[[Category:Time-lapse animations]]"
+    }
+   }
+  }
+ ],
+ "imagerepository": "local",
+ "imageinfo": [
+  {
+   "size": 38402839,
+   "width": 824,
+   "height": 1440,
+   "duration": 7.540000000000001,
+   "url": "https://upload.wikimedia.org/wikipedia/commons/c/c6/Die_Keimung_der_Sonnenblume_im_Zeitraffer.gif?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+   "descriptionurl": "https://commons.wikimedia.org/wiki/File:Die_Keimung_der_Sonnenblume_im_Zeitraffer.gif",
+   "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/91982733",
+   "sha1": "cc6374b20e3754092182d40363f31f1d1f66de24",
+   "metadata": [
+    {
+     "name": "frameCount",
+     "value": 181
+    },
+    {
+     "name": "looped",
+     "value": true
+    },
+    {
+     "name": "duration",
+     "value": 7.540000000000001
+    },
+    {
+     "name": "metadata",
+     "value": [
+      {
+       "name": "_MW_GIF_VERSION",
+       "value": 1
+      }
+     ]
+    }
+   ],
+   "extmetadata": {
+    "DateTime": {
+     "value": "2020-07-07 00:21:52",
+     "source": "mediawiki-metadata",
+     "hidden": ""
+    },
+    "ObjectName": {
+     "value": "Die Keimung der Sonnenblume im Zeitraffer",
+     "source": "mediawiki-metadata"
+    },
+    "CommonsMetadataExtension": {
+     "value": 1.2,
+     "source": "extension",
+     "hidden": ""
+    },
+    "Categories": {
+     "value": "Helianthus annuus|Animated GIF files|Animated GIF files exceeding the 100 MP limit|Self-published work|Time-lapse animations|Time-lapse videos of plants|Plant growth",
+     "source": "commons-categories",
+     "hidden": ""
+    },
+    "Assessments": {
+     "value": "",
+     "source": "commons-categories",
+     "hidden": ""
+    },
+    "ImageDescription": {
+     "value": "Im Video erkennt man das Wachstum der Sonnenblume. Hinzu kommt ein Querschnitt dem es einem ermöglicht die Wurzeln zu beobachten.",
+     "source": "commons-desc-page"
+    },
+    "DateTimeOriginal": {
+     "value": "2020-07-07",
+     "source": "commons-desc-page"
+    },
+    "Credit": {
+     "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+     "source": "commons-desc-page"
+    },
+    "Artist": {
+     "value": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Naturenow&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Naturenow (page does not exist)\">Naturenow</a>",
+     "source": "commons-desc-page"
+    },
+    "LicenseShortName": {
+     "value": "CC BY-SA 4.0",
+     "source": "commons-desc-page",
+     "hidden": ""
+    },
+    "UsageTerms": {
+     "value": "Creative Commons Attribution-Share Alike 4.0",
+     "source": "commons-desc-page"
+    },
+    "AttributionRequired": {
+     "value": "true",
+     "source": "commons-desc-page",
+     "hidden": ""
+    },
+    "LicenseUrl": {
+     "value": "https://creativecommons.org/licenses/by-sa/4.0",
+     "source": "commons-desc-page"
+    },
+    "Copyrighted": {
+     "value": "True",
+     "source": "commons-desc-page",
+     "hidden": ""
+    },
+    "Restrictions": {
+     "value": "",
+     "source": "commons-desc-page",
+     "hidden": ""
+    },
+    "License": {
+     "value": "cc-by-sa-4.0",
+     "source": "commons-templates",
+     "hidden": ""
+    }
+   },
+   "mime": "image/gif"
+  }
+ ]
+}

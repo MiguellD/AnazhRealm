@@ -1,0 +1,19 @@
+== {{int:filedesc}} ==
+{{Information
+|Description={{en|1=Grinnell Glacier in Glacier National Park, Montana 2009}}
+|Source=[https://web.archive.org/web/20100528023419/http://www.nrmsc.usgs.gov/repeatphoto/gg_mt-gould.htm Archived source link]
+|Author=Lindsey Bengtson, USGS
+|Date={{Taken on|2009-08-20}}
+|Permission=
+|other_versions=
+}}
+
+== {{int:license-header}} ==
+{{PD-USGov-USGS}}
+
+[[Category:August 2009 in Montana]]
+[[Category:Grinnell Glacier]]
+[[Category:Glacial lakes in the United States]]
+[[Category:Ice-marginal lakes in the United States]]
+[[Category:Retreat of Grinnell Glacier (Montana)]]
+[[Category:Terminus of Grinnell Glacier]]

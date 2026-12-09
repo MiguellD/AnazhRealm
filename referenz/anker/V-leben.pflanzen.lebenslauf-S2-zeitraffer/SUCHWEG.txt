@@ -1,0 +1,14 @@
+Suchweg Rang 20 (09.12.2026, Europe/Zurich)
+1. Category:Time-lapse videos of plants und Category:Plant growth (Commons-API categorymembers) vollstaendig gelistet, ausserdem Category:Time-lapse videos of flowers.
+2. Commons-Suche (list=search, filetype:video) mit: time lapse germination flowering, timelapse seed to flower, plant growth bloom, sunflower, bean growth, tomato, wheat, Zeitraffer Pflanze/Keimung/Bluete, germination, flowering, from seed to ...
+3. Geprueft und angesehen (Einzelbilder/Kontaktbogen): 
+ - Die Sonnenblume im Zeitraffer.gif, Das Wachstum der Sonnenblume im Zeitraffer.gif, Sunflower growing time lapse.gif (gleiche Aufnahmen von Naturenow, CC BY-SA 4.0): alle enden als Keimling, keine Bluete. Nur Die Keimung (groesste Fassung) uebernommen.
+ - Basil growing time lapse.gif (Naturenow): Keimung bis dichter Keimlingsrasen, keine Bluete.
+ - Aerogarden Time Lapse Video 4 weeks Tomatoes and Basil: Keimlinge bis Blattmasse, keine Bluete sichtbar, Lizenzvorlage YouTube CC-BY (Fremdquelle), nicht uebernommen.
+ - Arabidopsis thaliana plants growing in a Growth chamber (Borevitz): Pflanzen-Raster von oben, nur vegetative Phase, Lizenz nur ueber Vorlage Youtube/LicenseReview, nicht uebernommen.
+ - Webcam Blumen Zeitraffer 1920x1080p (YouTube-Import): Bluete einer Zimmerpflanze ueber etwa eine Woche, keine Keimung, 127 MB, Lizenz nur ueber YouTube-Vorlage, nicht uebernommen.
+ - Plants and Humans - Timelapse Video: Beschreibung verweist auf CC BY-NC-SA (gemischte/unklare Lizenz) - ausgeschlossen.
+ - Lima Bean Time Lapse, Sabzeh/Spring is creeping in, Timelapse of lettuce emerging, Watching Grass Grow: nur Keimung, keine Bluete.
+ - Growing of corn/wheat: Wurzel/Spross, keine Bluete.
+4. Ergebnis: kein freier Commons-Zeitraffer Keimen->Bluete derselben Pflanze. Als Naeherung drei Teilfolgen mit eigener {{self|...}}-Lizenzvorlage (CC BY-SA 4.0, CC BY-SA 3.0).
+5. Aufnahmeintervall nur bei Germinacion 2 in der Beschreibung (woertlich zitiert).

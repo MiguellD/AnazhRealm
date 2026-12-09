@@ -1,0 +1,20 @@
+=={{int:filedesc}}==
+{{Information
+|description={{en|1=Eragrostis curvula grass glown by wind during a partly cloudy day along Molepolole road.}}{{ig|1=Eragrostis curvula ahịhịa ifufe na-efe n'oge obere urukpuru n'okporo ụzọ Molepolole.}}{{Wiki Loves Africa 2023 country|BW}}
+|date=2023-04-11
+|source={{own}}
+|author=[[User:Abbie David|Abbie David]]
+|permission=
+|other versions=
+}}
+
+=={{int:license-header}}==
+{{self|cc-by-sa-4.0}}
+
+{{Wiki Loves Africa 2023}}
+[[Category:Images from Wiki Loves Africa 2023 to check]]
+
+[[Category:Images from Wiki Loves Africa 2023 without categories]]
+[[Category:Images from Wiki Loves Africa 2023 in Botswana]]
+[[Category:Uploaded via Campaign:wlafrica]]
+[[Category:Videos from Wiki Loves Africa 2023]]

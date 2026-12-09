@@ -1,0 +1,10 @@
+Quelle: https://svs.gsfc.nasa.gov/15021 (Abruf 2026-12-09 über Abruf-Werkzeug; direkter curl vom Rechner lief in Zeitüberschreitung)
+
+NASA SVS | The Meandering Ucayali River
+Released Wednesday, May 6, 2026
+Peru's restless Ucayali River is constantly changing shape. Landsat satellites captured the the headwater of the Amazon over four decades as it twisted its way across the landscape, meandering, shifting channels, and forming oxbow lakes.
+A natural-color Landsat time series of the Ucayali River, spanning 1985 to 2023, showing the meandering shifts of the waterway and the formation of oxbow lakes.
+Credits: Please give credit for this item to: NASA's Scientific Visualization Studio
+Visualizer: Ross K. Walter (SSAI)
+Missions: Landsat
+Datasets used: [Landsat] ID: 47, Dates used: 1985 to 2023

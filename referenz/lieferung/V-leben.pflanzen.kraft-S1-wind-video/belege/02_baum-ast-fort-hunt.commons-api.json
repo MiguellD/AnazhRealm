@@ -1,0 +1,464 @@
+{
+ "pageid": 67090360,
+ "ns": 6,
+ "title": "File:A tree branch bends and swings in the wind during.webm",
+ "revisions": [
+  {
+   "revid": 779026020,
+   "parentid": 424913183,
+   "timestamp": "2023-07-01T01:38:07Z",
+   "slots": {
+    "main": {
+     "contentmodel": "wikitext",
+     "contentformat": "text/x-wiki",
+     "*": "=={{int:filedesc}}==\n{{Information\n|description={{en|1=Video of high winds causing a tree branch to sway in the wind during the March 2018 nor'easter}}\n|date=2018-03-02\n|source={{own}}\n|author=[[User:Ser Amantio di Nicolao|Ser Amantio di Nicolao]]\n|permission=\n|other versions=\n}}\n\n=={{int:license-header}}==\n{{self|cc-by-sa-4.0}}\n\n[[Category:March 1–3, 2018 nor'easter in Fairfax County, Virginia]]\n[[Category:Fort Hunt, Virginia]]"
+    }
+   }
+  }
+ ],
+ "imagerepository": "local",
+ "imageinfo": [
+  {
+   "size": 9182023,
+   "width": 1920,
+   "height": 1080,
+   "duration": 16.569,
+   "url": "https://upload.wikimedia.org/wikipedia/commons/e/e8/A_tree_branch_bends_and_swings_in_the_wind_during.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+   "descriptionurl": "https://commons.wikimedia.org/wiki/File:A_tree_branch_bends_and_swings_in_the_wind_during.webm",
+   "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/67090360",
+   "sha1": "c8b04db49a1e5ab7780f062ca7fb3485b4947d36",
+   "metadata": [
+    {
+     "name": "GETID3_VERSION",
+     "value": "1.9.14-201703261440"
+    },
+    {
+     "name": "filesize",
+     "value": 9182023
+    },
+    {
+     "name": "avdataoffset",
+     "value": 0
+    },
+    {
+     "name": "avdataend",
+     "value": 9182023
+    },
+    {
+     "name": "fileformat",
+     "value": "webm"
+    },
+    {
+     "name": "audio",
+     "value": [
+      {
+       "name": "dataformat",
+       "value": "vorbis"
+      },
+      {
+       "name": "sample_rate",
+       "value": 44100
+      },
+      {
+       "name": "channels",
+       "value": 2
+      },
+      {
+       "name": "language",
+       "value": "eng"
+      },
+      {
+       "name": "bits_per_sample",
+       "value": 32
+      },
+      {
+       "name": "lossless",
+       "value": false
+      },
+      {
+       "name": "bitrate_mode",
+       "value": "vbr"
+      },
+      {
+       "name": "bitrate",
+       "value": 128000
+      },
+      {
+       "name": "streams",
+       "value": [
+        {
+         "name": 0,
+         "value": [
+          {
+           "name": "dataformat",
+           "value": "vorbis"
+          },
+          {
+           "name": "default",
+           "value": true
+          },
+          {
+           "name": "sample_rate",
+           "value": 44100
+          },
+          {
+           "name": "channels",
+           "value": 2
+          },
+          {
+           "name": "language",
+           "value": "eng"
+          },
+          {
+           "name": "bits_per_sample",
+           "value": 32
+          },
+          {
+           "name": "lossless",
+           "value": false
+          },
+          {
+           "name": "bitrate_mode",
+           "value": "vbr"
+          },
+          {
+           "name": "bitrate",
+           "value": 128000
+          },
+          {
+           "name": "compression_ratio",
+           "value": 0.045351473922902494
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "channelmode",
+       "value": "stereo"
+      },
+      {
+       "name": "compression_ratio",
+       "value": 0.045351473922902494
+      }
+     ]
+    },
+    {
+     "name": "video",
+     "value": [
+      {
+       "name": "dataformat",
+       "value": "vp8"
+      },
+      {
+       "name": "resolution_x",
+       "value": 1920
+      },
+      {
+       "name": "resolution_y",
+       "value": 1080
+      },
+      {
+       "name": "display_unit",
+       "value": "pixels"
+      },
+      {
+       "name": "display_x",
+       "value": 1920
+      },
+      {
+       "name": "display_y",
+       "value": 1080
+      },
+      {
+       "name": "frame_rate",
+       "value": 30
+      },
+      {
+       "name": "streams",
+       "value": [
+        {
+         "name": 0,
+         "value": [
+          {
+           "name": "dataformat",
+           "value": "vp8"
+          },
+          {
+           "name": "default",
+           "value": true
+          },
+          {
+           "name": "resolution_x",
+           "value": 1920
+          },
+          {
+           "name": "resolution_y",
+           "value": 1080
+          },
+          {
+           "name": "display_unit",
+           "value": "pixels"
+          },
+          {
+           "name": "display_x",
+           "value": 1920
+          },
+          {
+           "name": "display_y",
+           "value": 1080
+          },
+          {
+           "name": "frame_rate",
+           "value": 30
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "name": "bitrate",
+       "value": 4305350
+      }
+     ]
+    },
+    {
+     "name": "warning",
+     "value": [
+      {
+       "name": 0,
+       "value": "Unhandled seekhead element [module.audio-video.matroska.php:581] (5036::SeekPosition [1 bytes]) at 71"
+      },
+      {
+       "name": 1,
+       "value": "Unhandled seekhead element [module.audio-video.matroska.php:581] (5036::SeekPosition [2 bytes]) at 85"
+      },
+      {
+       "name": 2,
+       "value": "Unhandled seekhead element [module.audio-video.matroska.php:581] (5036::SeekPosition [2 bytes]) at 100"
+      },
+      {
+       "name": 3,
+       "value": "Unhandled seekhead element [module.audio-video.matroska.php:581] (5036::SeekPosition [3 bytes]) at 115"
+      },
+      {
+       "name": 4,
+       "value": "Unhandled track.video element [module.audio-video.matroska.php:664] (5552::15b0 [8 bytes]) at 422"
+      }
+     ]
+    },
+    {
+     "name": "encoding",
+     "value": "UTF-8"
+    },
+    {
+     "name": "mime_type",
+     "value": "video/webm"
+    },
+    {
+     "name": "matroska",
+     "value": [
+      {
+       "name": "comments",
+       "value": [
+        {
+         "name": "muxingapp",
+         "value": [
+          {
+           "name": 0,
+           "value": "Lavf58.10.100"
+          }
+         ]
+        },
+        {
+         "name": "writingapp",
+         "value": [
+          {
+           "name": 0,
+           "value": "Lavf58.10.100"
+          }
+         ]
+        },
+        {
+         "name": "major_brand",
+         "value": [
+          {
+           "name": 0,
+           "value": "mp42"
+          }
+         ]
+        },
+        {
+         "name": "compatible_brands",
+         "value": [
+          {
+           "name": 0,
+           "value": "isommp42"
+          }
+         ]
+        },
+        {
+         "name": "com.android.version",
+         "value": [
+          {
+           "name": 0,
+           "value": "7.0"
+          }
+         ]
+        },
+        {
+         "name": "location",
+         "value": [
+          {
+           "name": 0,
+           "value": "+38.7346-077.0779/"
+          },
+          {
+           "name": 1,
+           "value": "+38.7346-077.0779/"
+          }
+         ]
+        },
+        {
+         "name": "encoder",
+         "value": [
+          {
+           "name": 0,
+           "value": "Lavf58.10.100"
+          },
+          {
+           "name": 1,
+           "value": "Lavc58.13.100 libvpx"
+          },
+          {
+           "name": 2,
+           "value": "Lavc58.13.100 libvorbis"
+          }
+         ]
+        },
+        {
+         "name": "handler_name",
+         "value": [
+          {
+           "name": 0,
+           "value": "VideoHandle"
+          },
+          {
+           "name": 1,
+           "value": "SoundHandle"
+          }
+         ]
+        },
+        {
+         "name": "duration",
+         "value": [
+          {
+           "name": 0,
+           "value": "00:00:16.569000000��"
+          },
+          {
+           "name": 1,
+           "value": "00:00:16.547000000��"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "playtime_seconds",
+     "value": 16.569
+    },
+    {
+     "name": "bitrate",
+     "value": 4433350
+    },
+    {
+     "name": "playtime_string",
+     "value": "0:17"
+    },
+    {
+     "name": "version",
+     "value": 2
+    }
+   ],
+   "extmetadata": {
+    "DateTime": {
+     "value": "2018-03-05 18:19:41",
+     "source": "mediawiki-metadata",
+     "hidden": ""
+    },
+    "ObjectName": {
+     "value": "A tree branch bends and swings in the wind during",
+     "source": "mediawiki-metadata"
+    },
+    "CommonsMetadataExtension": {
+     "value": 1.2,
+     "source": "extension",
+     "hidden": ""
+    },
+    "Categories": {
+     "value": "Fort Hunt, Virginia|Self-published work|March 1–3, 2018 nor'easter in Fairfax County, Virginia",
+     "source": "commons-categories",
+     "hidden": ""
+    },
+    "Assessments": {
+     "value": "",
+     "source": "commons-categories",
+     "hidden": ""
+    },
+    "ImageDescription": {
+     "value": "Video of high winds causing a tree branch to sway in the wind during the March 2018 nor'easter",
+     "source": "commons-desc-page"
+    },
+    "DateTimeOriginal": {
+     "value": "2018-03-02",
+     "source": "commons-desc-page"
+    },
+    "Credit": {
+     "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+     "source": "commons-desc-page"
+    },
+    "Artist": {
+     "value": "<a href=\"//commons.wikimedia.org/wiki/User:Ser_Amantio_di_Nicolao\" title=\"User:Ser Amantio di Nicolao\">Ser Amantio di Nicolao</a>",
+     "source": "commons-desc-page"
+    },
+    "LicenseShortName": {
+     "value": "CC BY-SA 4.0",
+     "source": "commons-desc-page",
+     "hidden": ""
+    },
+    "UsageTerms": {
+     "value": "Creative Commons Attribution-Share Alike 4.0",
+     "source": "commons-desc-page"
+    },
+    "AttributionRequired": {
+     "value": "true",
+     "source": "commons-desc-page",
+     "hidden": ""
+    },
+    "LicenseUrl": {
+     "value": "https://creativecommons.org/licenses/by-sa/4.0",
+     "source": "commons-desc-page"
+    },
+    "Copyrighted": {
+     "value": "True",
+     "source": "commons-desc-page",
+     "hidden": ""
+    },
+    "Restrictions": {
+     "value": "",
+     "source": "commons-desc-page",
+     "hidden": ""
+    },
+    "License": {
+     "value": "cc-by-sa-4.0",
+     "source": "commons-templates",
+     "hidden": ""
+    }
+   },
+   "mime": "video/webm"
+  }
+ ]
+}
