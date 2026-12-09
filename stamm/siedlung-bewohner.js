@@ -3017,6 +3017,15 @@ class AnazhRealm_siedlung_bewohner {
     _bewohnerSatzLage(S, b) {
         if (S.satz === null) S.satz = this._bewohnerSatz(S, b);
     }
+    // DER SCHLÜSSEL EINES GEDÄCHTNISSES DER LEUTE `name` (`BEWOHNER_GEDAECHTNIS`, platz4): die Fassungen der Glieder des Körper-Buchs, die
+    // seine Wurzeln rufen (die Hülle merkt `_bewohnerKoerperAlle` je Tausch zum Stand des Buchs) — steht die Hülle nicht zum Stand
+    // (vor dem ersten Tausch ist keine nötig: jede Fassung ist 0.0), trägt der Schlüssel den Stand. O(Glieder), kein Text
+    _bewohnerGedaechtnisSchluessel(name) {
+        const stand = AnazhRealm.gliedStand("koerper");
+        const R = AnazhRealm._bewohnerGedaechtnisR;
+        const glieder = stand === "0" ? [] : R && R.stand === stand ? R.huellen[name] : null;
+        return AnazhRealm.gedaechtnisSchluessel(glieder, (n) => AnazhRealm.gliedFassung("koerper", n), stand);
+    }
 
     // DER BEWOHNER-TAKT (Lehre 13: im Frame-Takt der Wesen, nie am Render-Signal): je gemeldeter Siedlung nahe dem Spieler
     // (`AUTO_SETTLEMENT.nearM`, die Nähe des Dorf-Zugs) die Liste, sobald ihre Häuser stehen, die Vorlagen im Faden und je
@@ -5202,7 +5211,10 @@ class AnazhRealm_siedlung_bewohner {
         const sek = this._bewohnerStundeSek();
         this._spielEloTakt(S, tag, sek); // (das Buch bis gestern vor dem Programm von heute: es paart dessen Tische)
         lap("_spielEloTakt");
-        if (S.spielTag !== tag || S.spielSek !== sek || S.spielListe !== S.liste || S.feldWartet) [S.spielTag, S.spielSek, S.spielListe, S.spiel] = [tag, sek, S.liste, this._spielProgramm(S, tag, sek)]; // prettier-ignore
+        // (das Programm ist ein Gedächtnis unter dem Schlüssel seiner Glieder, platz4 — ein Programm ohne Schlüssel stand vor ihm und trägt den jetzigen)
+        const sl = this._bewohnerGedaechtnisSchluessel("spiel");
+        if (S.spiel && S.spielSchluessel === undefined) S.spielSchluessel = sl;
+        if (S.spielTag !== tag || S.spielSek !== sek || S.spielListe !== S.liste || S.feldWartet || S.spielSchluessel !== sl) [S.spielTag, S.spielSek, S.spielListe, S.spielSchluessel, S.spiel] = [tag, sek, S.liste, sl, this._spielProgramm(S, tag, sek)]; // prettier-ignore
         lap("_spielProgramm");
         const g = S.spiel && KC.spielGeschehen(S.spiel.programm, stunde, sek);
         S.spielJetzt = g ? Object.assign(S.spiel.welt(g.x, g.z), { jubel: g.jubel === true }) : null;
@@ -5284,7 +5296,17 @@ class AnazhRealm_siedlung_bewohner {
         const E = KC.SPIEL_GESETZ.arten.brett.elo;
         let B = S.elo;
         // (ein Buch ohne Ballspiel rechnet neu: Wertung und Partien sind EINE Funktion derselben Abende)
-        if (!B || B.liste !== S.liste || !B.ball) B = S.elo = { liste: S.liste, buch: {}, bis: tag - E.tage - 1, gesprochen: null, live: new Map(), ball: new Map() }; // prettier-ignore
+        // (das Buch ist ein Gedächtnis unter dem Schlüssel seiner Glieder, platz4 `BEWOHNER_GEDAECHTNIS.spiel`: es rechnet neu, wenn die Liste
+        // wechselte oder ein Tausch ein Glied traf, das es liest — nie, weil irgendein Glied des Buchs stieg; ein Buch ohne Schlüssel stand
+        // vor ihm und trägt den jetzigen. Der Nerv am Ort der Geburt: fiel ein Buch derselben Liste unter demselben Schlüssel, warf es wer weg)
+        const sl = this._bewohnerGedaechtnisSchluessel("spiel");
+        if (B && B.schluessel === undefined) B.schluessel = sl;
+        if (!B || B.liste !== S.liste || !B.ball || B.schluessel !== sl) {
+            const fiel = AnazhRealm.gedaechtnisFielBruch("das Buch der Abende", S.eloZuvor || null, S.liste, sl);
+            if (fiel) this._bruchMelden(fiel);
+            B = S.elo = { liste: S.liste, schluessel: sl, buch: {}, bis: tag - E.tage - 1, gesprochen: null, live: new Map(), ball: new Map() }; // prettier-ignore
+        }
+        S.eloZuvor = { liste: B.liste, schluessel: B.schluessel };
         B.live.set(S.spielTag, sp); // (der Abend, den die Welt an seinem Tag spielte)
         if (B.bis < tag - E.tage - 1) B.bis = tag - E.tage - 1; // (die Uhr sprang: die Abende davor sind fort)
         for (const d of B.live.keys()) if (d <= B.bis) B.live.delete(d);
@@ -9297,6 +9319,42 @@ class AnazhRealm_siedlung_bewohner {
         const E = AnazhRealm.BEWOHNER_LEIB_EINGANG.schluessel;
         const leibEin = (b) => Object.fromEntries(E.map((k) => [k, b[k]]));
         const zahlen = (vor) => AnazhRealm.ableitungsSchluessel({}, (g ? g.exportiert : []).map((n) => [n, vor ? g.vor(n) : AnazhRealm.gliedFassung(id, n)])); // prettier-ignore
+        // DIE GEDÄCHTNISSE DER LEUTE LESEN IHRE GLIEDER (platz4, `BEWOHNER_GEDAECHTNIS`): je Gedächtnis die Glieder des Buchs, die seine
+        // Wurzeln rufen — aus dem Text, den der Tausch legte, gemerkt zum Stand des Buchs (`gliedStand`); ohne Text keine Hülle, dann
+        // trifft der Tausch jedes (der Schlüssel ist der Stand, `gedaechtnisSchluessel`). Gelesen einmal je Tausch, nie im Takt
+        const tx = this._buchTexte && this._buchTexte.get("koerper-core.js");
+        let huellen = null;
+        if (id === "koerper" && tx != null) {
+            const ex = AnazhRealm.exportGlieder(AnazhRealm._buchGlieder(tx).rumpf, kc);
+            const St = AnazhRealm._stammTexte();
+            const text = (k) => (St.has(k) ? St.get(k) : St.has("AnazhRealm." + k) ? St.get("AnazhRealm." + k) : null);
+            // (die Hülle ist selbst ein Gedächtnis: ihr Schlüssel sind die Texte der Methoden, die sie las, und die Exporte des Buchs — ein
+            // Tausch des Körper-Buchs ohne neuen Export liest sie in Millisekunden wieder, statt 126 ms die Rufe zu suchen, OMEN 9.12.)
+            const exSig = [...ex].map(([k, v]) => k + ":" + v.join(",")).join(";");
+            const M = AnazhRealm._bewohnerHuellenMemo;
+            if (M && M.exSig === exSig && [...M.gelesen].every(([k, t]) => text(k) === t)) huellen = M.huellen;
+            else {
+                const gelesen = new Map();
+                huellen = {};
+                for (const [n, w] of Object.entries(AnazhRealm.BEWOHNER_GEDAECHTNIS)) huellen[n] = AnazhRealm.gedaechtnisGlieder(text, w, ex, gelesen); // prettier-ignore
+                AnazhRealm._bewohnerHuellenMemo = { exSig, gelesen, huellen };
+            }
+        }
+        AnazhRealm._bewohnerGedaechtnisR = huellen ? { stand: AnazhRealm.gliedStand(id), huellen } : null;
+        for (const z of AnazhRealm._bewohnerGedaechtnisSelbsttest())
+            this._bruchMelden("GEDÄCHTNIS DER LEUTE (Selbsttest): " + z); // (rein, µs, je Tausch einmal)
+        // (ein Gedächtnis, dessen Schlüssel nur den Stand trug — es entstand, bevor eine Hülle gelesen war —, bekommt den Schlüssel seiner
+        // Glieder VOR diesem Tausch, `g.vor`: so rechnet es nur neu, wenn der Tausch eines von ihnen traf)
+        if (huellen && g && typeof g.vor === "function") {
+            const vor = (n) => AnazhRealm.gedaechtnisSchluessel(huellen[n], g.vor, null);
+            const neu = (k, n) => (k === undefined || String(k).startsWith("stand:") ? vor(n) : k);
+            for (const S of this._bewohnerSiedlungen ? this._bewohnerSiedlungen.values() : []) {
+                if (S.elo) S.elo.schluessel = neu(S.elo.schluessel, "spiel");
+                if (S.eloZuvor) S.eloZuvor.schluessel = neu(S.eloZuvor.schluessel, "spiel");
+                if (S.spiel) S.spielSchluessel = neu(S.spielSchluessel, "spiel");
+                if (S.satz) S.satz.schluessel = neu(S.satz.schluessel, "satz");
+            }
+        }
         if (g && zahlen(true) === zahlen(false))
             return "kein Glied, das ein Kopf liest, ist anders — jeder steht, wie er stand";
         let [gebaut, bleiben, abgeleitet, anders] = [0, 0, 0, 0];
@@ -9329,10 +9387,10 @@ class AnazhRealm_siedlung_bewohner {
                     if (b.bauZu) b.bauZu = Object.assign({}, G.dK, b.bau);
                     if (G.mass) (this._bewohnerLeibZahlen(S, b), abgeleitet++);
                 }
-                const Z = S.satz; // die Zeilen seines Gangs und seiner Stände backt der Takt neu, in denselben Satz
-                if (Z) [Z.gebacken, Z.fertig, Z.standFertig, Z.standGebacken] = [0, false, false, 0];
+                // (der Satz und das Buch der Abende bleiben: sie sind Gedächtnisse unter ihrem eigenen Schlüssel — trifft der Tausch ein
+                // Glied ihrer Hülle, backt der Takt den Satz hinter dem stehenden neu (`_bewohnerGangBacken`) und rechnet das Buch neu
+                // (`_spielEloTakt`); bis platz4 fielen beide hier bei jedem Glied des Buchs)
                 S.ableitungNeu = true; // (der Takt schreibt die Matrizen des Satzes neu: Punkt, Skala und Zeilen jedes Kopfs)
-                [S.spielTag, S.elo] = [null, null];
                 continue;
             }
             anders++;
@@ -9346,12 +9404,11 @@ class AnazhRealm_siedlung_bewohner {
                 Object.assign(R, { tonZeile: alt[i] ? alt[i].tonZeile : 0, pose: (alt[i] && alt[i].pose) || null })
             );
             S.koerperNeu = true;
-            // DAS PROGRAMM DES ABENDS IST EIN ERZEUGNIS DES BUCHS (koerper `spielProgramm`): es fällt mit dem Tausch, der nächste Takt
-            // rechnet den laufenden Tag neu (`_spielTag`) — bis tag 11 spielte der Abend bis zum nächsten Tag das Programm des alten
-            // Buchs (die Partie des neuen Gesetzes kam erst am Abend danach). Ebenso das Buch der Abende (`_spielEloTakt`: Wertung
-            // und Bilanz des Ballspiels je Tag sind dieselbe Funktion des Kerns) — es rechnet seine `tage` Abende neu; bis hier hielt
-            // es die Bilanzen des alten Buchs 30 Tage lang (an Daetert arena S2 0,6 s nach dem Tausch des Jubels)
-            [S.spielTag, S.elo] = [null, null];
+            // DAS PROGRAMM DES ABENDS IST EIN ERZEUGNIS DES BUCHS (koerper `spielProgramm`): trifft der Tausch ein Glied seiner Hülle,
+            // rechnet der nächste Takt den laufenden Tag neu (`_spielTag`, sein Schlüssel `_bewohnerGedaechtnisSchluessel("spiel")`) —
+            // bis tag 11 spielte der Abend bis zum nächsten Tag das Programm des alten Buchs. Ebenso das Buch der Abende
+            // (`_spielEloTakt`: Wertung und Bilanz des Ballspiels je Tag sind dieselbe Funktion des Kerns) — es rechnet seine `tage`
+            // Abende neu, nur dann (bis platz4 fiel es hier mit jedem Glied des Buchs, auch mit dem Griff der Hand)
         }
         this._bewohnerListenNeu();
         // DER NERV (umbau1 `tauschBautNeuBruch`, hier am Ort der Leute): gebaut ohne geänderten Schlüssel ist die Klasse „ein Tausch baut alle neu“
@@ -9575,6 +9632,84 @@ AnazhRealm.BEWOHNER_LEIB_EINGANG = Object.freeze({
     schluessel: Object.freeze(["gestalt", "raumI", "groesse", "breite", "tiefe", "bau"]),
     amOrt: Object.freeze(["leib", "tonZeilen", "beinMass", "bauZu", "armeOffen"]),
 });
+// DIE GEDÄCHTNISSE DER LEUTE UND IHRE WURZELN (platz4 9.12., Schlange A16; DENKWEISE Satz 8, Gebot 7): was eine Siedlung aus dem Körper-Buch
+// rechnet und hält, ist das Gedächtnis einer Funktion — `spiel` das Buch der Abende und das Programm des Abends (`_spielEloTakt`,
+// `_spielProgramm`: 30 Abende je ≈ 60 ms), `satz` die Zeilen des Satzes der Menge (`_bewohnerGangPose`: 992 Zeilen, 2 je Takt). Der
+// Schlüssel jedes Gedächtnisses trägt die Fassung genau der Glieder des Buchs, die seine Wurzeln rufen (`gedaechtnisGlieder`,
+// `_bewohnerGedaechtnisSchluessel`). Bis hier warf `_bewohnerKoerperAlle` beide bei JEDEM Glied des Buchs weg: der Griff der Hand
+// (dab8381d, `handWirkung*`) rechnete das Buch der Abende neu — OMEN 9.12. `probe koerper-core`: `_spielEloTakt` 0 → 62,7 ms je Bild,
+// `_spielProgramm` ein Stocker von 704 ms, Bildzeit 4,6 → 83,3 ms, die Wache zog jeden Tausch des Buchs selbst zurück; und der Satz fiel
+// in den Stand (`fertig` false: kein Weg als Zeile, Sprünge im Blick 80/min), bis er nach ≈ 500 Takten neu gebacken stand
+AnazhRealm.BEWOHNER_GEDAECHTNIS = Object.freeze({
+    spiel: Object.freeze(["_spielEloTakt", "_spielProgramm"]),
+    satz: Object.freeze(["_bewohnerGangPose"]),
+});
+// DIE GLIEDER EINES BUCHS, DIE EIN GEDÄCHTNIS LIEST (rein, platz4 9.12.): die Hülle der RUFE ab den Wurzeln (`wurzeln`; `text(k)` der Code
+// einer Methode des Stamms oder null) — weiter hinab nur über einen Ruf (`this.x`, `AnazhRealm.x`, `r.x`, `A.x`), nie über jeden
+// Bezeichner (die volle Hülle des Gießers, `giesserGlieder` mit `voll`, reicht von `_bewohnerGangPose` an 4 794 Methoden: jede Zahl des
+// Buchs) — und darin jeder Name, den das Buch exportiert (`exporte`: Export → Glieder seines Ausdrucks). Ein Glied, das ein Glied liest,
+// steigt im Tausch mit ihm (`urteil.betroffen`), so trägt die Hülle im Buch sich selbst. Ein Name zu viel heißt einmal zu oft gerechnet,
+// keiner zu wenig. Quelle: salsa (Matsakis 2018) — eine Abfrage merkt die Eingaben, die sie LAS. → [Glied], sortiert
+// (`gelesen`, eine Map oder null: jede gelesene Methode mit ihrem Text — der Schlüssel der Hülle selbst)
+AnazhRealm.gedaechtnisGlieder = (text, wurzeln, exporte, gelesen = null) => {
+    const ruf = /\b(?:this|AnazhRealm|r|A)\.([A-Za-z_$][\w$]*)/g;
+    const namen = /(?<![\w$])[A-Za-z_$][\w$]*/g;
+    const [huelle, glieder, offen] = [new Set(), new Set(), [...(wurzeln || [])]];
+    while (offen.length) {
+        const k = offen.pop();
+        if (huelle.has(k)) continue;
+        const t = text(k);
+        if (gelesen) gelesen.set(k, t);
+        if (t == null) continue;
+        huelle.add(k);
+        const code = String(t).replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm, "$1");
+        for (const m of code.matchAll(namen)) if (exporte.has(m[0])) for (const g of exporte.get(m[0])) glieder.add(g);
+        for (const m of code.matchAll(ruf)) if (!huelle.has(m[1])) offen.push(m[1]);
+    }
+    return [...glieder].sort();
+};
+// DER SCHLÜSSEL EINES GEDÄCHTNISSES (rein): die Fassungen seiner Glieder (`fassung(n)`, `gliedFassung`), die je stiegen — vor dem ersten
+// Tausch und nach jedem, der keines traf, derselbe; die Epoche des Buchs hebt jedes. `glieder` null (die Hülle ungelesen) → der Stand des
+// Buchs (`stand`): jeder Tausch trifft — einmal zu oft, nie still alt
+AnazhRealm.gedaechtnisSchluessel = (glieder, fassung, stand) =>
+    glieder
+        ? glieder
+              .map((n) => `${n}@${fassung(n)}`)
+              .filter((x) => !x.endsWith("@0.0"))
+              .join("+")
+        : "stand:" + stand;
+// DER NERV DES GEDÄCHTNISSES (rein, O(1); die Ratsche „ein Tausch wirft ein Gedächtnis weg, das er nicht traf“): an der Stelle, wo ein
+// Gedächtnis der Leute neu entsteht — stand ein altes mit derselben Liste und demselben Schlüssel, fiel es ohne Grund (Schwelle 0: salsa,
+// eine Abfrage ohne geänderte Eingabe rechnet nie neu) → null | die Zeile des Bruchs
+AnazhRealm.gedaechtnisFielBruch = (name, alt, liste, schluessel) =>
+    alt && alt.liste === liste && alt.schluessel === schluessel
+        ? `NERV GEDÄCHTNIS FIEL: ${name} der Leute rechnet neu unter demselben Schlüssel „${String(schluessel).slice(0, 80) || "Boot"}“ — Täter: wer es ohne Treffer wegwarf (stamm/siedlung-bewohner.js _bewohnerKoerperAlle)`
+        : null;
+// der Selbsttest der Gedächtnisse (rein): die Hülle folgt nur Rufen, der Schlüssel steigt nur mit einem gelesenen Glied, der Nerv feuert
+// provoziert und schweigt ohne Bruch → [Fehler]
+AnazhRealm._bewohnerGedaechtnisSelbsttest = () => {
+    const f = [];
+    const T = new Map([
+        ["wurzel", "x(){ const p = KC.spielProgramm(1); this.hilf(); // KC.handWirkungLauf\n return p; }"],
+        ["hilf", "y(){ return KC.spielEloAbend + leibGriff; }"],
+        ["fremd", "z(){ return KC.handWirkungLauf(); }"],
+    ]);
+    const ex = new Map([["spielProgramm", ["spielProgramm"]], ["spielEloAbend", ["spielEloAbend"]], ["handWirkungLauf", ["handWirkungLauf"]], ["leibGriff", ["leibGriff", "_griff"]]]); // prettier-ignore
+    const gelesen = new Map();
+    const G = AnazhRealm.gedaechtnisGlieder((k) => T.get(k) || null, ["wurzel"], ex, gelesen);
+    if (G.join() !== "_griff,leibGriff,spielEloAbend,spielProgramm") f.push(`gedaechtnisGlieder: ${G.join()} statt _griff,leibGriff,spielEloAbend,spielProgramm`); // prettier-ignore
+    if ([...gelesen.keys()].sort().join() !== "hilf,wurzel") f.push(`gedaechtnisGlieder: gelesen ${[...gelesen.keys()].join()} statt hilf,wurzel (der Schlüssel der Hülle)`); // prettier-ignore
+    const S = AnazhRealm.gedaechtnisSchluessel;
+    const boot = S(G, () => "0.0", "0");
+    if (boot !== S(G, (n) => (n === "handWirkungLauf" ? "0.1" : "0.0"), "1")) f.push("gedaechtnisSchluessel: ein fremdes Glied hebt den Schlüssel"); // prettier-ignore
+    if (boot === S(G, (n) => (n === "spielEloAbend" ? "0.1" : "0.0"), "1")) f.push("gedaechtnisSchluessel: ein gelesenes Glied lässt ihn stehen"); // prettier-ignore
+    if (boot === S(G, () => "1.0", "1")) f.push("gedaechtnisSchluessel: die Epoche des Buchs lässt ihn stehen");
+    if (S(null, () => "0.0", "3") === S(null, () => "0.0", "4")) f.push("gedaechtnisSchluessel: ohne Hülle steht er über einen Tausch"); // prettier-ignore
+    const L = [];
+    if (!AnazhRealm.gedaechtnisFielBruch("spiel", { liste: L, schluessel: boot }, L, boot)) f.push("NERV gedaechtnisFielBruch: provoziert still"); // prettier-ignore
+    if (AnazhRealm.gedaechtnisFielBruch("spiel", { liste: L, schluessel: "a" }, L, "b") || AnazhRealm.gedaechtnisFielBruch("spiel", null, L, boot) || AnazhRealm.gedaechtnisFielBruch("spiel", { liste: [], schluessel: boot }, L, boot)) f.push("NERV gedaechtnisFielBruch: feuert ohne Bruch"); // prettier-ignore
+    return f;
+};
 // DAS HÖHENFELD DER WEGE (`_bodenFeldUnter`): die Kante einer Zelle (m) und die Zellen je Kachel-Kante — der Schritt eines Gangs
 // misst 0,5 m (LEBENSLAUF.wache.ring.schrittM), die Knoten 1 m: der Gang einer Liste am Markt Daetert berührte 30 323 Knoten
 AnazhRealm.BODEN_FELD = Object.freeze({ zelleM: 1, kachelN: 32 });

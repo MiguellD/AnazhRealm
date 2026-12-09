@@ -252,7 +252,11 @@ class AnazhRealm_siedlung_menge {
             // die erste Zeile jedes Stands zuerst (der Satz steht, bis sein Gang gebacken ist, und steht in der ersten Zeile, bis die
             // Zeilen seiner Stände gebacken sind — `_bewohnerGangBacken` im Takt)
             (Z) => {
-                Object.assign(Z, { gebacken: 0, tempo: b.tempoBand });
+                Object.assign(Z, {
+                    gebacken: 0,
+                    tempo: b.tempoBand,
+                    schluessel: this._bewohnerGedaechtnisSchluessel("satz"),
+                }); // (der Schlüssel seines Gedächtnisses, platz4)
                 for (let z = 0; z < Z.staende; z += Z.standZeilen)
                     this._bewohnerGangPose(b.leib, Z, Z.baender * Z.n + z, S);
             }
@@ -433,7 +437,7 @@ class AnazhRealm_siedlung_menge {
             const warm = (x) =>
                 !echt || (this._trefferGliedNamen && this._trefferGliedNamen.has(x.leib.userData.gattung));
             S.backt = S.backt.filter((x) => {
-                x.backt = !((!S.satz || (S.satz.fertig && S.satz.standFertig)) && warm(x));
+                x.backt = !((!S.satz || (S.satz.fertig && S.satz.standFertig && !S.satz.neu)) && warm(x));
                 // der Leib des Backens geht mit ihm (mittag-heiler): der Ruhende käme sonst erst in seinem Takt an den Ring
                 if (!x.backt && !x.nah && !x.amSteuer) this._bewohnerLeibAb(x);
                 return x.backt;
@@ -451,6 +455,31 @@ class AnazhRealm_siedlung_menge {
             return X.standGebacken >= H;
         };
         const Z = S.satz;
+        // DER SATZ IST EIN GEDÄCHTNIS (platz4 9.12., Schlange A16; `BEWOHNER_GEDAECHTNIS.satz`): trifft ein Tausch ein Glied seiner Hülle
+        // (sein Schlüssel `_bewohnerGedaechtnisSchluessel("satz")` steigt), backt der Takt jede Zeile neu HINTER dem stehenden Satz — `fertig`
+        // bleibt, die Leute gehen weiter als Zeile auf der GPU, die Textur lädt EINMAL am Ende (`Z.neu`: der Schlüssel, auf den er backt,
+        // und die nächste Zeile); ein Tausch mitten im Backen beginnt von vorn. Bis hier setzte `_bewohnerKoerperAlle` den Satz auf
+        // ungebacken: jeder Gehende fiel aus der Zeile in den Stand der ersten Zeile, ≈ 500 Takte lang (Sprünge im Blick 80/min)
+        if (Z && Z.fertig && Z.standFertig) {
+            const s = this._bewohnerGedaechtnisSchluessel("satz");
+            if (Z.schluessel === undefined) Z.schluessel = s; // (ein Satz von vor diesem Gesetz trägt den jetzigen)
+            if (Z.schluessel !== s && !(Z.neu && Z.neu.schluessel === s))
+                [Z.neu, Z.gaenge] = [{ schluessel: s, k: 0, t0: performance.now() }, null];
+            const x = Z.neu && je > 0 ? frei() : null;
+            if (x) {
+                // (der Gang zuerst — jeder Gehende im Schirm liest ihn —, die Textur lädt, sobald er steht: der neue Körper geht nach
+                // baender·n / gangJeTakt Takten; die Stände folgen, die Textur lädt am Ende noch einmal. Kennwert: `Z.neuMs`, Gang und alles)
+                const [gang, alle] = [Z.baender * Z.n, Z.baender * Z.n + H];
+                for (; je > 0 && Z.neu.k < alle; je--) this._bewohnerGangPose(x.leib, Z, Z.neu.k++, S);
+                if (Z.neu.k >= gang && !Z.neu.gangMs)
+                    [Z.tex.needsUpdate, Z.neu.gangMs] = [true, performance.now() - Z.neu.t0];
+                if (Z.neu.k >= alle) {
+                    Z.neuMs = { gang: Z.neu.gangMs, alle: performance.now() - Z.neu.t0 };
+                    [Z.tex.needsUpdate, Z.schluessel, Z.neu, fertig] = [true, Z.neu.schluessel, null, true];
+                }
+            }
+            return fertig;
+        }
         const b = Z && !(Z.fertig && Z.standFertig) && je > 0 ? frei() : null;
         if (b) {
             for (; je > 0 && Z.gebacken < Z.baender * Z.n; je--) this._bewohnerGangPose(b.leib, Z, Z.gebacken++, S);
