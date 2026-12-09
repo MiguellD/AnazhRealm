@@ -5392,7 +5392,12 @@
     // Wand unter einer Lücke der Dachhaut), trägt die Farbe, die das Soll dort zeigt, wo er am meisten steht; eine Fläche unter
     // `TON_PIXEL` gesehenen Pixeln bleibt, wie ihr Stoff sie färbt (der Stoff des Teils kommt aus dem Soll).
     var TON_PIXEL = 4,
-        TON_LAEUFE = 4;
+        TON_LAEUFE = 4,
+        // das Giebel-Teil der Hülle (B9 platz7, `sattel`): Tiefe hinter, Stand vor dem Ortgang, Senkung unter dem First (die Deckung
+        // bleibt als Ortgang-Saum im Dach-Ton sichtbar, ≈ ein Ortgangbrett 0,15 m)
+        GIEBEL_TIEF = 0.06,
+        GIEBEL_VOR = 0.04,
+        GIEBEL_ORT = 0.15;
     function tonFaktoren(soll, ist) {
         var S = soll.teil,
             I = ist.teil,
@@ -6003,6 +6008,17 @@
             ex.klasse = [_hr3(farbe(gR)), _hr3(farbe(rolle))];
             dazu(huelleTeil("keil", x0, x1, y0, y1, z0, z1, farbe(rolle), ex), rolle, haut);
         };
+        // das Giebel-Dreieck einer Seite (B9 platz7, `sattel`): ein Halbkeil im Stoff der Wand seiner Masse (`gR`), beide Klassen
+        // im Wand-Ton — das Soll ersetzt sie durch die gemessenen dieser Seite
+        var giebelTeil = function (x0, x1, y0, y1, z0, z1, first) {
+            // im Rang nach dem Sockel (KOERPER_RANG): Kamin, Vordach und Sockel tragen den Umriss, der Giebel nur den Ton — er
+            // fällt zuerst, wenn die Zeile der Stufe 3 voll ist
+            var g = _hr3(farbe(gR)),
+                r0 = rang;
+            rang = KOERPER_RANG.kamin + 0.5;
+            dazu(huelleTeil("keil", x0, x1, y0, y1, z0, z1, farbe(gR), { first: first, klasse: [g, g], giebel: 1 }), gR, null);
+            rang = r0;
+        };
         // Satteldach über [x0,x1] × [z0,z1] (schon nach innen gerückt), der First in der Mitte längs `achse`, die Traufe
         // auf yFuss, der First auf yFirst; zwei Halbkeile. `haut` (nur der L2-Bake, `lod2Koerper`): die Dachhaut über dem
         // Körper — der Ortgang steht um `ende` über die Giebel, die Ziegel-Lage um `lift` über der Ebene.
@@ -6017,6 +6033,28 @@
                 keil(x0, xm, yFuss, yFirst, z0, z1, "+x", walm, rolle, haut);
                 keil(xm, x1, yFuss, yFirst, z0, z1, "-x", walm, rolle, haut);
             }
+            // DER GIEBEL IST EIN TEIL JE SEITE (B9 platz7): vor jedem Ende des Satteldachs steht das Giebel-Dreieck als eigenes
+            // Teil (zwei Halbkeile, GIEBEL_TIEF tief, GIEBEL_VOR vor dem Ortgang, unter der Deckung um GIEBEL_ORT gesenkt —
+            // der Ortgang bleibt im Dach-Ton). Jeder Leser mit EINEM Ton je Teil (der Welt-March, ortFern) zeigt so den Giebel
+            // im Stoff seiner Wand, und das Soll misst jede Seite für sich (die L0 würfelt Backstein je Seite, `giebel` gbrick).
+            if (walm > 0 || !(yFirst - GIEBEL_ORT > yFuss + 0.05)) return;
+            var yG = yFirst - GIEBEL_ORT;
+            if (achse === "x")
+                [
+                    [x0 - GIEBEL_VOR, x0 + GIEBEL_TIEF],
+                    [x1 - GIEBEL_TIEF, x1 + GIEBEL_VOR],
+                ].forEach(function (e) {
+                    giebelTeil(e[0], e[1], yFuss, yG, z0, zm, "+z");
+                    giebelTeil(e[0], e[1], yFuss, yG, zm, z1, "-z");
+                });
+            else
+                [
+                    [z0 - GIEBEL_VOR, z0 + GIEBEL_TIEF],
+                    [z1 - GIEBEL_TIEF, z1 + GIEBEL_VOR],
+                ].forEach(function (e) {
+                    giebelTeil(x0, xm, yFuss, yG, e[0], e[1], "+x");
+                    giebelTeil(xm, x1, yFuss, yG, e[0], e[1], "-x");
+                });
         };
         // die Dachhaut des Gesetzbuchs: die Ziegel liegen 0,08 m über der Ebene (eindeckenFlaeche `lift`), 3 cm stark — mit den
         // 3 cm des Körpers 0,125 m; der Ortgang je Dach (Haupt `ovRake`, Flügel 0,30, Hof-Arm 0,15)
@@ -6384,7 +6422,7 @@
     // sein Teil der Liste und der Lauf seiner Ecken in den Geoms (von, n) — `tonUebertrag` färbt genau sie.
     // prettier-ignore
     function lod2Koerper(B, geoms){
-  const liste=koerperListe(B), alle=liste.map(x=>x.teil), grp2=new THREE.Group(), wr=_wandRolle(B.p||{}), soll=sollTon(B), marken=[], lauf={};
+  const liste=koerperListe(B), alle=liste.map(x=>x.teil).filter(t=>!t.giebel), grp2=new THREE.Group(), wr=_wandRolle(B.p||{}), soll=sollTon(B), marken=[], lauf={};
   const dachR=((B.masse||[]).find(m=>m.art==='haupt')||{}).dachRolle||'ziegel';
   const stoff=(x,k)=>{ const r=soll.rolle&&soll.rolle[k]; return x.rolle===wr||x.rolle===dachR||!r||!M[r]?x.rolle:r; };
   // DAS GEFÜGE DER FERNEN WAND (w28-haus-stoff, VERBAND_GESETZ.fachwerk): die Wand und der Giebel des Fachwerk-Stils (`alt`) tragen je
@@ -6406,6 +6444,7 @@
     grp2.add(new THREE.Mesh(bg, mat)); };
   if(gefuege) for(const x of liste) if(x.rolle===wr&&x.teil.art==='box') waende.push(kasten(x.teil));
   for(let k=0;k<liste.length;k++){ const x=liste[k];
+    if(x.teil.giebel) continue;   // das Giebel-Teil der Hülle (B9 platz7) gilt der fernen Stufe — die L2 trägt ihren Giebel im Körper-Keil in der Wand-Ebene
     // DIE DACHHAUT IST EINE HAUT (w15-lod-umriss): der Keil mit Haut legt nur seine Schrägen gehoben und um den Ortgang verlängert
     // (mit ihrer Untersicht, der Überstand von unten); seine Giebel stehen im Körper-Keil in der Wand-Ebene, im Stoff und Ton der Wand
     // wie der Giebel der L0. Bis hier stand der GANZE Keil gehoben vor der Wand: der Giebel trug den Stoff des Dachs um den Ortgang vor
