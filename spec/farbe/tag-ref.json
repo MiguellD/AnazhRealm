@@ -1,5 +1,5 @@
 {
-    "quelle": "licht.K1: die Beleuchtungsstärke einer waagrechten Fläche unter klarem Himmel in lx (USNO Circular 171, Janiczek & DeYoung 1987, nach Messungen von Brown 1952; Sonne, Vollmond gegenüber, Nachthimmel 0,0005 lx) und die Stufen der 18-%-Karte gegen die Zenit-Sonne unter ihr (die Kamera AnazhRealm.BELICHTUNG). Ein HDR-Zeitraffer ist aus der Cloud nicht erreichbar.",
+    "quelle": "licht.K1: die Beleuchtungsstärke einer waagrechten Fläche unter klarem Himmel in lx (USNO Circular 171, Janiczek & DeYoung 1987, nach Messungen von Brown 1952; Sonne, Vollmond gegenüber, Nachthimmel 0,0005 lx) und die Stufen der 18-%-Karte gegen die Zenit-Sonne unter ihr — seit licht7 9.12. aus dem Gesetz der Leuchtdichte (welt-licht belichtungVon: Krawczyk, Myszkowski, Seidel 2005, Schlüssel α(L) = 1,03 − 2 ÷ (2 + log10(L + 1)) und Y ÷ (1 + Y) an L = 0,18 · lx ÷ π), nie mehr aus der Kamera selbst (bis dahin trug die Spalte die Tag-Achse, die sie prüfte). Ein HDR-Zeitraffer ist aus der Cloud nicht erreichbar.",
     "spalten": [
         "sonne",
         "lux",
@@ -7,20 +7,20 @@
     ],
     "zeilen": [
         [90, 123790, 0],
-        [75, 117970, -0.017],
-        [60, 102940, -0.067],
-        [45, 80020, -0.157],
-        [35, 61320, -0.253],
-        [25, 40920, -0.399],
-        [18, 26390, -0.557],
-        [14, 18390, -0.688],
-        [12, 14620, -0.77],
-        [10, 11080, -0.87],
-        [8, 7890, -0.957],
-        [0, 760, -1.303],
-        [-6, 3.01, -1.563],
-        [-12, 0.0506, -1.823],
-        [-20, 0.0963, -2.17],
-        [-90, 0.397, -2.17]
+        [75, 117970, -0.002],
+        [60, 102940, -0.006],
+        [45, 80020, -0.014],
+        [35, 61320, -0.024],
+        [25, 40920, -0.039],
+        [18, 26390, -0.058],
+        [14, 18390, -0.074],
+        [12, 14620, -0.086],
+        [10, 11080, -0.1],
+        [8, 7890, -0.12],
+        [0, 760, -0.326],
+        [-6, 3.01, -2.774],
+        [-12, 0.0506, -3.778],
+        [-20, 0.0963, -3.752],
+        [-90, 0.397, -3.597]
     ]
 }

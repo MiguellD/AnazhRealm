@@ -1704,6 +1704,16 @@ class AnazhRealm_studio_bruecke {
                 // … und der Nerv der Blende (licht3 8.12.): bild-himmel `_blendeNerv` und `_raumBlendeTakt` rufen ihn je Takt
                 "belichtungStetig",
                 "uhrSprung",
+                // … und das Gesetz der Leuchtdichte (licht7 9.12.): bild-himmel `_belichtungAusLicht` und `_dayNightApplyBelichtung` rufen
+                // es je Takt (die Stufen hinter dem Fuß, das Auge der Nacht, der Nerv der Kette) — nichts davon ist gegossen
+                "belichtungVon",
+                "augeLeuchtdichte",
+                "belichtungKetteHaelt",
+                "KETTE_HAELT",
+                // die Eichung selbst: jeder Leser ruft sie je Bild (`belichtung`, `_belichtungStufen`); gegossen ist nur `deckel` (bild-kosten
+                // `_vorBelichtung`: T.float(BELICHTUNG.deckel), `deckeln`) — ein Tausch, der den Deckel ändert, trägt einen Faden
+                "BELICHTUNG",
+                "deckeln",
             ]),
         }),
     });

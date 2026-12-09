@@ -2035,7 +2035,7 @@ function raumBlendeUrteil(fall, root = __dirname + "/../..") {
     const E = 21400 / LX;
     const key = (x) => 1.03 - 2 / (2 + Math.log10((0.18 / Math.PI) * x * LX + 1));
     const taeter = {
-        ALT: (k, e, er, f = 0) => (er < e ? k * Math.max(2 ** (B.stufen[B.stufen.length - 1][1] / (1 - B.steigung)), er / e + f) ** -B.steigung : k),
+        ALT: (k, e, er, f = 0) => (er < e ? k * Math.max(2 ** (-2.17 / 0.25), er / e + f) ** -0.75 : k),
         VOLL: (k, e, er) => (er < e ? (k * e) / Math.max(er, 1e-12) : k),
         BODENLOS: (k, e, er, f = 0, b = B) => WL0.belichtungRaum(k, e, er, f, Object.assign({}, b, { nachtKnotenE: 0 })),
         NACHT: (k, e, er, f = 0) => {

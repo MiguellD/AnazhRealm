@@ -14,6 +14,13 @@ var __weltLicht = (function () {
         throw new Error(
             "welt-licht.js: die Atmosphäre fehlt — foundry-core.js (__terrainCore.ATMO_GESETZ) lädt vor dem Licht"
         );
+    // DAS GLIED LUFT LIEST KOSCHMIEDER AUS DEM KERN (licht7 9.12.): β der klaren Luft ist `ATMO_RECHNUNG.betaKlar` (Koschmieder 1924:
+    // β = −ln(kontrast) ÷ V, kontrast 0,02 → 3,912 ÷ V) — die eine Zahl, die auch das Medium der Tafeln trägt. Bis hier rechnete das
+    // Licht sie sechsmal selbst (Glocke, Luft-Tiefe, ihr Knoten, der Nerv der Luft, sein Selbsttest, der Regen-Vorhang). Der Dunst
+    // ist ihr Überschuss über dem Rayleigh; jede andere Sicht V steht im selben Gesetz bei β_klar · V_klar ÷ V.
+    const dunstKlar = (G) => Math.max(0, KERN.ATMO_RECHNUNG.betaKlar(G) - G.luft.betaRayleigh);
+    const betaBeiSicht = (G, V) => (KERN.ATMO_RECHNUNG.betaKlar(G) * G.luft.sichtKlarM) / V;
+    const sichtVon = (G, beta) => (KERN.ATMO_RECHNUNG.betaKlar(G) * G.luft.sichtKlarM) / beta;
 
     // DIE TAFELN DER EINEN ATMOSPHÄRE (D3, Hillaire 2020; `atmoTafeln`): Größen (Texel) und Marsch-Schritte. Transmittance
     // 256×64 und Ψ_ms 64×32 je Medium (cos Sonnen-Zenit quadratisch dicht um den Horizont wie die Bestrahlungs-Tafel: bei −5°
@@ -54,11 +61,10 @@ var __weltLicht = (function () {
     const LEGACY_LICHT = Math.PI;
     // DIE BELICHTUNG (licht.K1) — EINE Eichung mit der Tonkurve (F1): `kurve` ist die Tonkurve des Renderers (three r184: Khronos
     // PBR Neutral), `zielKarte` das k·L der 18-%-Karte, das DIESE Kurve auf Mittelgrau legt (sRGB 118; `kartenEichung(kurve, 0)`
-    // in scripts/lib/licht-linsen.cjs rechnet es nach). `min` ist nur die Wand gegen ein entartetes Licht. `steigung` ist die
-    // Kompensations-Steigung des Tags (1 = volle Adaption, 0 = feste Blende), `stufen` die Knoten [Grad, Stufen] der Tag-Achse
-    // für Dämmerung und Nacht, `gleitung` [oben, unten] das Band, in dem die Kamera von der Steigung auf sie gleitet. Das Nacht-Auge der Post-Kette
-    // steht ganz im letzten Anker der EINEN Tag-Achse (`GRENZGROESSE`, astronomische Nacht −18°, USNO): darunter streut keine Sonne
-    // mehr in den Himmel (sonnenbahn: die eigene Tiefe −32° ließ es im Sommer am Anker nachts bei 0,72). Die Messungen am Stamm.
+    // in scripts/lib/licht-linsen.cjs rechnet es nach). `min` ist nur die Wand gegen ein entartetes Licht. Die Stufen der Kamera
+    // sind EINE Funktion der Leuchtdichte, die das Auge sieht (`belichtungVon`, `schluessel`); die Tag-Achse über die Sonnenhöhe
+    // (Knoten −0,87 bei 10° und −2,17 bei −20°, Steigung 0,75, Gleitung 12°–8°) fiel mit licht7 9.12.: ein Zwilling der Kette, nach
+    // der Sonne nachgestellt, und ihre REF (spec/farbe/tag-ref.json, Spalte stufen) war die Kamera selbst.
     // DER BODEN DES MESSERS (`nachtRefE`, stern-ring): die weiteste Blende der Kamera — ihr Lichtmesser liest nie weniger als die
     // Nacht der REF (`belichtung`); darunter steht die Belichtung, und das Bild fällt mit dem Licht (UE: die Untergrenze der
     // Auto-Belichtung, Min EV100) — Wald, Wolke, Gasse ohne Laterne, die Nacht ohne Mond. Über ihm folgt die Kamera dem Mond, wie die REF es misst (spec/farbe/tag-ref.json, USNO Circular 171: −20° 0,096 lx und −90° 0,397 lx stehen beide auf
@@ -100,11 +106,14 @@ var __weltLicht = (function () {
         schulter: 0.76,
         zielKarte: 0.22,
         min: 0.05,
-        steigung: 0.75,
-        gleitung: Object.freeze([12, 8]),
-        stufen: Object.freeze([Object.freeze([10, -0.87]), Object.freeze([-20, -2.17])]),
+        // DER SCHLÜSSEL DES AUGES (licht7 9.12., `belichtungVon`): `ankerLx` die Karte unter der Zenit-Sonne der klaren Luft, an der
+        // die Stufen 0 sind (USNO Circular 171: 123 790 lx bei 90°); `iso` und `kalibrierung` die Eichung des Lichtmessers (ISO 2720,
+        // Lagarde & de Rousiers 2014 §4.4: EV100 = log2(L · S ÷ K), K = 12,5); `mesopisch` das Band der Leuchtdichte (cd/m²), in
+        // dem die Stäbchen die Zapfen ablösen (CIE 191:2010: 0,005 … 5)
+        schluessel: Object.freeze({ ankerLx: 123790, iso: 100, kalibrierung: 12.5 }),
+        mesopisch: Object.freeze([0.005, 5]),
         nachtKnotenE: MOND_E,
-        // DIE NACHT DER REF: E der waagrechten Fläche am Knoten der Nacht (`stufen` −20° → −2,17), der Bezug, gegen den der Messer
+        // DIE NACHT DER REF: E der waagrechten Fläche bei der Sonne −20° (der Vollmond gegenüber), der Bezug, gegen den der Messer
         // die Leuchten des Orts wiegt (`_poolAmBild`). Quelle: USNO Circular 171 (Janiczek & DeYoung 1987, nach Brown 1952) — 0,0963 lx bei −20°, der Vollmond gegenüber
         nachtRefE: 0.0963 / EINHEIT_LX,
         // DIE SCHWELLE DER STÄBCHEN (`staebchenSchwelle`, Ferwerda 1996): [log La der absoluten Schwelle, log La des Weber-Bereichs,
@@ -128,7 +137,7 @@ var __weltLicht = (function () {
     // Herd, Dorf-Nacht und Sonnen-Scheibe nicht sichtbar). Ein grauer Eingang bleibt grau: die Eichung der Karte und jede
     // Rückrechnung am Grau gelten weiter; der Tag steht zahlengleich (Wiese Mittag Luma 89,88 = 89,88).
     // DER FUSS AM SCHLÜSSEL (sonnenbahn 3, Entscheid des Koordinators 25.11.): der Fuß liest die Farbe an der Belichtung des
-    // Schlüssels (k ÷ 2^n, die Karte auf `zielKarte` ohne die Stufen der Tag-Achse), die Stufen n (`belichtungNachFuss`, die Uniform
+    // Schlüssels (k ÷ 2^n, die Karte auf `zielKarte` ohne die Stufen der Tag-Achse), die Stufen n (`belichtungVon(la).nachFuss`, die Uniform
     // `tonStufen`) kommen HINTER ihm, die Schulter danach — der Fuß gehört zum Schlüssel, die Schulter zum Schirm. Am Tag (n = 0)
     // dieselbe Funktion Zahl für Zahl (× 1). Bis hier legte die Kurve den Fuß an das ganze k: die Nacht (n −2,17) stand mit ihrem
     // Median im Eingang 0,035 ganz im Fuß, jede Blende des Bodens wurde zwei — S0, GTX 1050, Mond 22°: Luma 4 lag 1,31 Blenden unter
@@ -176,16 +185,17 @@ var __weltLicht = (function () {
         if (THREE && !F.mal) [F.mal, F.teil, F.fuss] = [2 ** F.n, 2 ** -F.n, F.f].map((v) => THREE.TSL.uniform(v));
         return F;
     }
-    // das Gewicht des Fußes bei den Stufen n: 1 bei n = 0 (der Tag Zahl für Zahl), 0 am letzten Knoten der Tag-Achse
-    // (`BELICHTUNG.stufen`, −2,17 bei −20°), dazwischen linear in n
+    // das Gewicht des Fußes bei den Stufen n: 1 bei n = 0 (der Tag Zahl für Zahl), 0 an den Stufen des ganz dunkel-adaptierten Auges
+    // (`belichtungVon(0)`, der Schlüssel am Boden 0,03: −3,81), dazwischen linear in n
     function tonFuss(n, B = BELICHTUNG) {
-        const K = B.stufen;
-        return Math.max(0, Math.min(1, 1 - n / K[K.length - 1][1]));
+        return Math.max(0, Math.min(1, 1 - n / belichtungVon(0, B).stufen));
     }
-    // die Stufen bei der Sonnenhöhe e (Sinus, wie `belichtung`) — am Tag genau 0 (die Uniformen 1 und 1)
-    function tonStufenSetzen(e, B = BELICHTUNG) {
+    // die Stufen hinter dem Fuß bei der Leuchtdichte `la` (cd/m²), an die das Auge angepasst ist (`augeLeuchtdichte` des Messers,
+    // `belichtungVon(la).nachFuss`) — am Tag genau 0 (die Uniformen 1 und 1); ohne Lesung (null) der Tag. Bis licht7 9.12. las die
+    // Kurve die Sonnenhöhe der Uhr (die Tag-Achse): unter der Laterne stand die Nacht der Sonne, nicht die des Auges
+    function tonStufenSetzen(la, B = BELICHTUNG) {
         const F = _tonStufen;
-        F.n = belichtungNachFuss((Math.asin(Math.max(-1, Math.min(1, e))) * 180) / Math.PI, B);
+        F.n = la > 0 ? belichtungVon(la, B).nachFuss : 0;
         F.f = tonFuss(F.n, B);
         if (F.mal) [F.mal.value, F.teil.value, F.fuss.value] = [2 ** F.n, 2 ** -F.n, F.f];
         return F.n;
@@ -299,7 +309,7 @@ var __weltLicht = (function () {
     function glockeKern(s, G) {
         const L = G.luft;
         const bR = L.betaRayleigh;
-        const bD = Math.max(0, -Math.log(L.kontrast) / L.sichtKlarM - bR);
+        const bD = dunstKlar(G);
         const [hR, hD, g] = [G.rayleighH, L.skalenHoeheM, G.mieG];
         const rho = lumaVon(ATMO_BODEN);
         const F = GLOCKE.oben;
@@ -941,33 +951,66 @@ var __weltLicht = (function () {
         return neu;
     }
 
-    // DIE STUFEN DER KAMERA (rein): die Blenden-Stufen der 18-%-Karte gegen den Anker bei der Sonnenhöhe h (Grad) und dem Licht q
-    // (E gegen den Anker). Über `gleitung[0]` die Steigung: log2 q × (1 − `steigung`); unter `gleitung[1]` die Stufen der
-    // Tag-Achse (`stufen`, linear in h zwischen den Knoten, außen gehalten); dazwischen linear in h gemischt. `B` die Eichung (die
-    // Welt reicht ihre, `AnazhRealm.BELICHTUNG` — an ihr spielen die Linsen ihre Täter ein, scripts/lib/licht-linsen.cjs).
+    // DIE BELICHTUNG IST EINE FUNKTION DER LEUCHTDICHTE (licht7 9.12., Wort des Schöpfers: „Das Licht ist EINE physikalische Kette …
+    // Belichtung (EV) als Funktion der Himmelsleuchtdichte, nicht nachgeregelt … Die Farbe folgt dem Purkinje-Übergang aus der
+    // Leuchtdichte“). Rein, O(1): `la` die Leuchtdichte (cd/m²), an die das Auge angepasst ist — die 18-%-Karte unter dem Licht des
+    // Messers (`augeLeuchtdichte`: 0,18 · E ÷ π, das log-Mittel einer Szene). → { la, ev100, schluessel, stufen, photopisch, nachFuss }:
+    // ev100 = log2(L · S ÷ K) (ISO 2720, Lagarde & de Rousiers 2014 §4.4: K = 12,5); der SCHLÜSSEL des Auges α(L) = 1,03 − 2 ÷ (2 +
+    // log10(L + 1)) und die Abbildung der Karte α ÷ (1 + α) (Krawczyk, Myszkowski, Seidel 2005, „Perceptual Effects in Real-time Tone
+    // Mapping“, SCCG: der Schlüssel und Y_r ÷ (1 + Y_r)) — die Stufen sind die Abbildung der Karte bei `la` gegen die unter der
+    // Zenit-Sonne (USNO 123 790 lx: 0); `photopisch` der Anteil der Zapfen (CIE 191:2010, log-linear über das mesopische Band 0,005 …
+    // 5 cd/m²), `nachFuss` die Stufen, die die Tonkurve hinter ihren Fuß legt (die Stäbchen sehen linear, Ferwerda 1996). Gemessen:
+    // die Sonne 10° (11 080 lx) −0,10 · 0° (760 lx) −0,33 · −6° (3,01 lx) −2,77 · −20° (0,0963 lx) −3,75 Stufen; das ganz dunkel-
+    // adaptierte Auge (α → 0,03) −3,81. Bis hier stand eine Tag-Achse über die Sonnenhöhe: 10° −0,87 · −6° −1,56 · −20° −2,17.
+    function schluesselVon(la) {
+        return 1.03 - 2 / (2 + Math.log10(Math.max(0, la) + 1));
+    }
+    function belichtungVon(la, B = BELICHTUNG) {
+        const S = B.schluessel;
+        const karte = (x) => {
+            const a = schluesselVon(x);
+            return a / (1 + a);
+        };
+        const stufen = Math.log2(karte(la) / karte((0.18 / Math.PI) * S.ankerLx));
+        const [lo, hi] = B.mesopisch;
+        const photopisch = Math.max(0, Math.min(1, Math.log(Math.max(la, lo) / lo) / Math.log(hi / lo)));
+        const ev100 = Math.log2((Math.max(la, 1e-12) * S.iso) / S.kalibrierung);
+        return { la, ev100, schluessel: schluesselVon(la), stufen, photopisch, nachFuss: (1 - photopisch) * stufen };
+    }
+    // DIE LEUCHTDICHTE DES AUGES am Messer (rein): `w` die Beleuchtungsstärke der waagrechten Karte (rgb, Welt-Einheiten) → die
+    // Leuchtdichte der 18-%-Karte in cd/m², nie unter der Nacht der REF (`nachtRefE`, der Boden des Messers wie in `belichtung`)
+    function augeLeuchtdichte(w, B = BELICHTUNG) {
+        return (0.18 / Math.PI) * Math.max(lumaVon(w), B.nachtRefE) * EINHEIT_LX;
+    }
+    // DIE STUFEN DER KAMERA (rein): die Blenden-Stufen der 18-%-Karte gegen den Anker beim Licht q (E gegen den Anker, die Zenit-Sonne
+    // `schluessel.ankerLx`) — das Gesetz der Leuchtdichte (`belichtungVon`); `h` (Grad) liest es nicht mehr, die Rufer reichen ihn
+    // weiter. `B` die Eichung (die Welt reicht ihre, `AnazhRealm.BELICHTUNG`).
     function belichtungStufen(h, q, B = BELICHTUNG) {
-        return belichtungGleitung(h, B) * (1 - B.steigung) * Math.log2(q) + belichtungNachFuss(h, B);
+        return belichtungVon((0.18 / Math.PI) * Math.max(0, q) * B.schluessel.ankerLx, B).stufen;
     }
-    // das Gewicht der Steigung bei der Sonnenhöhe h: 1 über `gleitung[0]`, 0 unter `gleitung[1]`, dazwischen linear
-    function belichtungGleitung(h, B = BELICHTUNG) {
-        const [oben, unten] = B.gleitung;
-        return Math.max(0, Math.min(1, (h - unten) / (oben - unten)));
+    // DER NERV DER KETTE (licht7 9.12., champion „die Ratsche“; Karte 2 planet.kosmos.himmelsmechanik#1): die Stufen, mit denen die
+    // Welt ihre Blende SETZT (`stufen`, das Glied der Kamera), sind die des Gesetzes der Leuchtdichte — eine nachgestellte Kurve (die
+    // Tag-Achse über die Sonne, ein Regler, eine gehaltene Blende) weicht ab. Rein, O(1): `stufen` das Glied (h, q), `h` die
+    // Sonnenhöhe (Grad), `q` E gegen den Anker → null oder { soll, ist, ev }. Schwelle `ev`: 0,13 EV, die Blende nach dem Uhrsprung,
+    // die die Schlange B6 als Bruch maß (eine Drittel-Blende der Kamera ist 0,33 EV — darunter sieht das Auge keinen Schritt).
+    const KETTE_HAELT = Object.freeze({ ev: 0.13 });
+    function belichtungKetteHaelt(stufen, h, q, B = BELICHTUNG, S = KETTE_HAELT) {
+        if (typeof stufen !== "function" || !(q > 0)) return null;
+        const [soll, ist] = [belichtungStufen(h, q, B), stufen(h, q)];
+        return Math.abs(ist - soll) > S.ev || !Number.isFinite(ist) ? { soll, ist, ev: ist - soll } : null;
     }
-    // DIE STUFEN NACH DEM FUSS (sonnenbahn 3, Entscheid des Koordinators 25.11.): der Anteil der Knoten der Tag-Achse an den Stufen
-    // der Kamera — (1 − Gleitung) × die Stufen der Knoten bei h; am Tag (über `gleitung[0]`) genau 0, in der Nacht der ganze Knoten
-    // (−2,17 bei −20°, die REF). Die Tonkurve legt sie HINTER ihren Fuß (`tonKurve`): der Fuß gehört zum Schlüssel der Belichtung,
-    // die Schulter zum Schirm. Die Steigung des Tags bleibt im Schlüssel.
-    function belichtungNachFuss(h, B = BELICHTUNG) {
-        const K = B.stufen;
-        let n = K[K.length - 1][1];
-        if (h >= K[0][0]) n = K[0][1];
-        else
-            for (let i = 1; i < K.length; i++)
-                if (h >= K[i][0]) {
-                    n = K[i][1] + ((K[i - 1][1] - K[i][1]) * (h - K[i][0])) / (K[i - 1][0] - K[i][0]);
-                    break;
-                }
-        return (1 - belichtungGleitung(h, B)) * n;
+    // DER SELBSTTEST (rein): provoziert — die gefallene Tag-Achse (Knoten −0,87 bei 10°, Steigung 0,75; −2,17 bei −20°) an der Sonne
+    // 10° und in der Nacht der REF → feuert; still — das Gesetz selbst über die Zeilen der USNO und die Stufen von Mittag bis Nacht
+    // monoton → { feuert, still, ok }
+    function belichtungKetteProbe(B = BELICHTUNG) {
+        const A = B.schluessel.ankerLx;
+        const achse = (h, q) => (h >= 12 ? 0.25 * Math.log2(q) : h <= -20 ? -2.17 : -0.87 + ((-2.17 + 0.87) * (10 - h)) / 30);
+        const feuert = !!belichtungKetteHaelt(achse, 10, 11080 / A, B) && !!belichtungKetteHaelt(achse, -20, 0.0963 / A, B);
+        const usno = [[90, 123790], [10, 11080], [0, 760], [-6, 3.01], [-20, 0.0963]]; // prettier-ignore
+        const gesetz = (h, q) => belichtungStufen(h, q, B);
+        const st = usno.map(([, lx]) => belichtungStufen(0, lx / A, B));
+        const still = usno.every(([h, lx]) => !belichtungKetteHaelt(gesetz, h, lx / A, B)) && st.every((s, i) => !i || s <= st[i - 1]);
+        return { feuert, still, ok: feuert && still && Math.abs(st[0]) < 1e-9 };
     }
 
     // DIE BELICHTUNG AUS DEM LICHT (licht.K1, H1): `w` die Beleuchtungsstärke einer waagrechten Fläche des Orts (rgb), `EA` der
@@ -1608,7 +1651,7 @@ var __weltLicht = (function () {
     function luftTiefe(y) {
         const G = KERN.ATMO_GESETZ,
             L = G.luft;
-        const bD = Math.max(0, -Math.log(L.kontrast) / L.sichtKlarM - L.betaRayleigh);
+        const bD = dunstKlar(G);
         const d = bD * L.skalenHoeheM * (1 - Math.exp(-y / L.skalenHoeheM));
         return G.rayleighTiefe.map((t) => t * (1 - Math.exp(-y / G.rayleighH)) + d);
     }
@@ -1617,7 +1660,7 @@ var __weltLicht = (function () {
         const T = globalThis.THREE.TSL;
         const G = KERN.ATMO_GESETZ,
             L = G.luft;
-        const bD = Math.max(0, -Math.log(L.kontrast) / L.sichtKlarM - L.betaRayleigh);
+        const bD = dunstKlar(G);
         const d = T.float(1).sub(T.exp(y.div(-L.skalenHoeheM))).mul(bD * L.skalenHoeheM);
         return T.vec3(...G.rayleighTiefe).mul(T.float(1).sub(T.exp(y.div(-G.rayleighH)))).add(d);
     }
@@ -1636,7 +1679,7 @@ var __weltLicht = (function () {
     function luftHaelt(beta, spektrum) {
         const L = KERN.ATMO_GESETZ.luft;
         if (!Number.isFinite(beta) || !(beta >= L.betaRayleigh * 0.999))
-            return `β ${beta} unter der reinen Luft ${L.betaRayleigh} (Sicht ${Math.round(-Math.log(L.kontrast) / beta)} m)`;
+            return `β ${beta} unter der reinen Luft ${L.betaRayleigh} (Sicht ${Math.round(sichtVon(KERN.ATMO_GESETZ, beta))} m)`;
         const [r, g, b] = spektrum;
         if (!(r <= g && g <= b)) return `Spektrum rot ${r} · grün ${g} · blau ${b} löscht Blau nicht zuerst`;
         return null;
@@ -1645,7 +1688,7 @@ var __weltLicht = (function () {
     // lässt ihn still; die Stücke schließen lückenlos an und enden an V → die Liste der Fehler (leer = grün)
     function luftHaeltProbe() {
         const L = KERN.ATMO_GESETZ.luft;
-        const klar = -Math.log(L.kontrast) / L.sichtKlarM;
+        const klar = KERN.ATMO_RECHNUNG.betaKlar(KERN.ATMO_GESETZ);
         const f = [];
         if (luftHaelt(klar, [0.74, 1, 1.4]) !== null) f.push("klare Luft feuert");
         if (luftHaelt(L.betaRayleigh / 10, [0.74, 1, 1.4]) === null) f.push("Luft klarer als Rayleigh still");
@@ -1891,7 +1934,7 @@ var __weltLicht = (function () {
             if (typeof H.amOrt === "function" && H.auge) {
                 const R = WOLKEN_SCHICHT.regen;
                 const Lf = KERN.ATMO_GESETZ.luft;
-                const sigma = -Math.log(Lf.kontrast) / Lf.sichtSturmM;
+                const sigma = betaBeiSicht(KERN.ATMO_GESETZ, Lf.sichtSturmM);
                 const zug = H.zug || TSL.vec2(0, 0);
                 const wind = zug.negate().div(max(TSL.length(zug), 1e-3)); // 1e-9 liegt unter der Auflösung von f16/denormal im Shader
                 // DIE STÜCKE IN FESTER ENTFERNUNG (ferne2 8.12., `vorhangStuecke`): das Stück [d0, d1] des Wegs liest die Front in seiner
@@ -2136,8 +2179,9 @@ var __weltLicht = (function () {
         const D = o.raum ? o.raum.D : null;
         const hi = lumaVon(himmelE);
         const raum = D == null ? 1 : Math.max(1, belichtungRaum(1, hi, D * hi, o.raum.feld || 0, BELICHTUNG));
-        const k = belichtung(mit(D == null ? E : himmelE), o.anker, J.s[1], o.stufen) * raum;
-        return { J, himmelE, sonneE, E, k };
+        const messer = mit(D == null ? E : himmelE);
+        const k = belichtung(messer, o.anker, J.s[1], o.stufen) * raum;
+        return { J, himmelE, sonneE, E, k, la: augeLeuchtdichte(messer) };
     }
     // DER NERV DER WIRKUNG (licht6 9.12., champion „die Ratsche“; Karte 2 erleben.bild.nacht#2: Bodenfleck ≥ 1 EV über der Umgebung):
     // eine Quelle, deren Gesetz an ihrem Fuß einen Fleck trägt, trägt ihn im Bild. Rein, O(1): `lm` der Lichtstrom der Quelle (die
@@ -2930,7 +2974,8 @@ var __weltLicht = (function () {
             // (Lambert, E · Albedo / π), die Sonne darin unter dem Wurf (`lichtNachWurf`)
             B.bestrahlung = [[...r.himmelE], [...r.sonneE]];
             lichtNachWurf();
-            B.tonStufen = tonStufenSetzen(J.s[1]); // die Stufen hinter dem Fuß der Kurve an der Stunde der Bühne (`tonKurve`)
+            B.la = r.la; // die Leuchtdichte des Auges (`augeLeuchtdichte`): die Stufen hinter dem Fuß der Kurve (`tonKurve`) folgen ihr
+            B.tonStufen = tonStufenSetzen(B.la);
             himmelE = B.bestrahlung[0];
             hi = lumaVon(himmelE);
             B.raum(B.raumAmAuge == null ? null : B.raumAmAuge, B.raumFeld || 0);
@@ -2967,7 +3012,9 @@ var __weltLicht = (function () {
             // VOR DER ERSTEN LESUNG DER TAFEL (der Bau, das Erbe der Puffer) misst der Messer nichts: die Belichtung der Kamera bleibt
             // (im Erbe die des Texts davor, sonst keine), nur der Raum am Auge reist zur Lesung
             if (E == null) return (B.raumAmAuge = D == null ? null : D), (B.raumFeld = feld), false;
-            B.belichtung = R.toneMappingExposure = derStunde({ leuchten, raum: D == null ? null : { D, feld } }).k;
+            const r = derStunde({ leuchten, raum: D == null ? null : { D, feld } });
+            B.belichtung = R.toneMappingExposure = r.k;
+            B.la = r.la;
             B.raumAmAuge = D == null ? null : D;
             B.raumFeld = feld;
             return B.belichtung !== vorher;
@@ -3211,11 +3258,11 @@ var __weltLicht = (function () {
         )
             fremd.add("ein Himmel neben dem Knoten des Gesetzes");
         // DIE KURVE IM BILD, DAS SIE BRAUCHT (studio1 7.12.): die Bühne setzt in jedem Bild die Kurve des Texts, der sie zeichnet, und
-        // die Stufen aus der Sonnenhöhe ihrer Uhr — nach einem Tausch von welt-licht stand der neue Abschluss bei 0 Stufen, die Bühne
+        // die Stufen aus der Leuchtdichte ihres Auges (`B.la`, licht7: nicht mehr aus der Sonnenhöhe) — nach einem Tausch von welt-licht stand der neue Abschluss bei 0 Stufen, die Bühne
         // brach (Studio bild Zug 78: „die Stufen hinter dem Fuß 0 statt −2,15“) oder trug die Kurve des alten Texts
         // eine neue Kurve gießt die Ausgabe der Post-Kette neu (`kurveNeu`: der Wirt der Bühne liest es, wie die Welt `_dayNightApplyBelichtung`)
         if (tonKurveSetzen(R, globalThis.THREE)) B.kurveNeu = true;
-        B.tonStufen = tonStufenSetzen(B.sonneY);
+        B.tonStufen = tonStufenSetzen(B.la);
         if (fremd.size)
             throw new Error(`DIE BÜHNE DER WELT zeichnet unter dem Licht der Welt allein: ${[...fremd].join(" · ")}`);
         if (q) {
@@ -4579,7 +4626,11 @@ var __weltLicht = (function () {
         umgebungRichtung,
         atmoTafeln,
         belichtungStufen,
-        belichtungNachFuss,
+        belichtungVon,
+        augeLeuchtdichte,
+        belichtungKetteHaelt,
+        belichtungKetteProbe,
+        KETTE_HAELT,
         belichtung,
         belichtungRaum,
         belichtungOrt,

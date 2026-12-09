@@ -2445,7 +2445,7 @@ class AnazhRealm_bild_himmel {
         this._atmoTakt(sunDir, moonDir, tint, sprung);
         this._dayNightApplySkybox(tint);
         this._dayNightApplyStarField(achse, tint.skyMul);
-        this._dayNightApplyDirectionalLight(sunDir, tint, moonDir, atm, achse);
+        this._dayNightApplyDirectionalLight(sunDir, tint, moonDir, atm);
         this._updateCelestialBodies(angle, tint.lightMul * tint.direkt, achse);
         this._dayNightApplyLuft();
         // DIE HIMMELS-UMGEBUNG malt sich aus BEIDEN Quellen, die jetzt gelten — dem Zenit (die Skybox-Tönung, oben) und dem
@@ -3405,7 +3405,7 @@ class AnazhRealm_bild_himmel {
     // Color = lightColor × lightMul, Intensity aus dem akkumulierten lightIntensity.
     // Stable Shadow Maps: der Fokus wird auf das Shadow-Texel-Grid gesnappt (Light-Space-Snap unten),
     // sonst „kriecht" das Schatten-Muster bei jeder Sub-Texel-Bewegung über statische Geometrie.
-    _dayNightApplyDirectionalLight(sunDir, tint, moonDir, atm, achse) {
+    _dayNightApplyDirectionalLight(sunDir, tint, moonDir, atm) {
         const dl = this.state.directionalLight;
         const pm = this.state.playerMesh;
         const lightDist = 200;
@@ -3501,13 +3501,8 @@ class AnazhRealm_bild_himmel {
                 this._mondDurchlass(md.y) *
                 __weltLicht.mondPhasenLicht(sunDir, md);
         }
-        // `nightFactor` 0 = Tag → 1 = Nacht: das Auge der Nacht der Post-Kette (K66, mesopisch) liest ihn — am Tag fällt es. Es
-        // ist das Auge der EINEN Tag-Achse (`tag`): es gleitet über die Sonnenhöhe vom Tag in die Nacht (mit
-        // dem Rest der Dämmerung gemessen nahm es der Wiese 0,1–0,2 EV der Dämmerung, und ihr Schritt zur goldenen Stunde riss).
-        if (this.state.postProcessingUniforms && this.state.postProcessingUniforms.nightFactor) {
-            const ac = achse || this._tagAchse(sunDir.y);
-            this.state.postProcessingUniforms.nightFactor.value = 1 - ac.tag;
-        }
+        // `nightFactor` (das Auge der Nacht der Post-Kette, K66) setzt die Belichtung aus der Leuchtdichte des Auges
+        // (`_dayNightApplyBelichtung`, licht7 9.12.) — bis hier glitt es hier über die Sonnenhöhe (1 − `tag` der Tag-Achse).
         // Die MeshToonNodeMaterials (lights=true) lesen dl.color/intensity/position direkt über die
         // WebGPU-Lighting-Pipeline — kein eigener Uniform-Sync. Nur die Gras-Translucency braucht die
         // Richtung als Uniform (uSunDir): EINE Quelle = derselbe Vektor wie das Richtlicht (aktiver Körper).
@@ -3539,7 +3534,6 @@ class AnazhRealm_bild_himmel {
     // zum Deckel der Nacht: die Sonne in 7° stand an der Wiese einmal 0,16, einmal 1,29 EV unter dem Mittag (Radeon).
     _dayNightApplyBelichtung(achse) {
         if (achse) {
-            this._tonSonneE = achse.e; // die Sonnenhöhe der Stufen hinter dem Fuß der Kurve (unten, `tonStufenSetzen`)
             const k = this._belichtungAusLicht();
             this._raumBlendeTakt();
             if (k == null) return;
@@ -3577,9 +3571,13 @@ class AnazhRealm_bild_himmel {
                 if (this.state.postProcessing) this.state.postProcessing.needsUpdate = true;
                 if (this.state.starField) this._buildStarField();
             }
-            // DER FUSS AM SCHLÜSSEL (welt-licht `tonKurve`): mit der Belichtung die Stufen der Tag-Achse hinter dem Fuß — dieselbe
-            // Sonnenhöhe, aus der das Gesetz sie in k legt (`belichtungNachFuss`); eine bestellte Blende hält die Stunde
-            __weltLicht.tonStufenSetzen(this._tonSonneE ?? 1, AnazhRealm.BELICHTUNG);
+            // DER FUSS AM SCHLÜSSEL (welt-licht `tonKurve`) UND DAS AUGE DER NACHT (licht7 9.12.): mit der Belichtung die Stufen hinter
+            // dem Fuß und der Anteil der Stäbchen — beide aus DERSELBEN Leuchtdichte des Auges, aus der das Gesetz k legt
+            // (`belichtungVon`: Krawczyk 2005, CIE 191:2010), nie aus der Sonnenhöhe; eine bestellte Blende hält die Lesung
+            const la = this._augeLa > 0 ? this._augeLa : null;
+            __weltLicht.tonStufenSetzen(la, AnazhRealm.BELICHTUNG);
+            const pu = this.state.postProcessingUniforms;
+            if (pu && pu.nightFactor) pu.nightFactor.value = la ? 1 - __weltLicht.belichtungVon(la, AnazhRealm.BELICHTUNG).photopisch : 0; // prettier-ignore
         }
     }
 
@@ -3642,9 +3640,20 @@ class AnazhRealm_bild_himmel {
         // an der Sonnenhöhe der Stunde — die Blende selbst rechnet der Kern mit den Leuchten des Orts
         const [EA, e] = [r.anker, r.J.s[1]];
         const gesetz = (x) => __weltLicht.belichtung(x, EA, e, r.stufen, AnazhRealm.BELICHTUNG);
-        const k = __weltLicht.belichtungDerStunde(
+        const stunde = __weltLicht.belichtungDerStunde(
             Object.assign(r.o, { licht: r.J, leuchten: wp.map((x, c) => x - w[c]) })
-        ).k;
+        );
+        const k = stunde.k;
+        // DIE LEUCHTDICHTE DES AUGES (licht7 9.12., welt-licht `augeLeuchtdichte`): die Karte unter dem Messer mit den Leuchten — aus
+        // ihr folgen die Stufen hinter dem Fuß und der Anteil der Stäbchen (`_dayNightApplyBelichtung`)
+        this._augeLa = stunde.la;
+        // DER NERV DER KETTE (welt-licht `belichtungKetteHaelt`, O(1)): die Stufen, mit denen die Welt die Blende setzt, sind die des
+        // Gesetzes der Leuchtdichte — reißt er, meldet das Bruch-Buch das Glied der Kamera beim Namen (einmal je Riss)
+        const q = (0.2126 * w[0] + 0.7152 * w[1] + 0.0722 * w[2]) / EA;
+        const riss = __weltLicht.belichtungKetteHaelt(r.stufen, (Math.asin(Math.max(-1, Math.min(1, e))) * 180) / Math.PI, q, AnazhRealm.BELICHTUNG); // prettier-ignore
+        if (riss && !this._ketteRiss)
+            this._bruchMelden(`KETTE GERISSEN: die Stufen der Blende ${riss.ist.toFixed(3)} statt ${riss.soll.toFixed(3)} des Gesetzes der Leuchtdichte (Δ ${riss.ev.toFixed(2)} EV über ${__weltLicht.KETTE_HAELT.ev}) · Täter: das Glied der Kamera (AnazhRealm._belichtungStufen) · Buch licht`); // prettier-ignore
+        this._ketteRiss = !!riss;
         // der Nerv liest die Blende des HIMMELS (das Gesetz an `w`, ohne die Leuchten des Orts): sie ist die Funktion der Uhr — eine
         // Laterne, die am Auge brennt oder erlischt, ist Geschichte des Orts, kein Nachzieher (licht4 8.12.: Akt 3041, k 3010 → 2,47
         // bei stehender Uhr 18,37 h, der Pool am Auge beim Laden — der Zeuge las die Leuchte als Sprung der Blende)
@@ -3828,18 +3837,15 @@ class AnazhRealm_bild_himmel {
     }
 
     // DIE STÄRKE DES AUGEN-LICHTS beim Himmel h am Auge und der Belichtung k (die EINE Quelle; gate:hoehlen-sicht (j) liest sie):
-    // DAS AUGE ADAPTIERT WIE DIE KAMERA (w12-unterwasser, leib.K3) — es gleicht nur 1 − `BELICHTUNG.steigung` des fehlenden Himmels
-    // aus: die Karte zeigt 2^n des Mittags, n die Stufen der Kamera am Tag (`_belichtungStufen` über der Gleitung) für das Licht h,
-    // nie unter ihrer Nacht (der tiefste Knoten von `BELICHTUNG.stufen`) — das Licht trägt, was der Himmel (h) dazu nicht trägt. Die
-    // Höhle ohne Himmel fällt so auf die lesbare Nacht der Kamera (0,22 der Karte). Bis w12-unterwasser glich es das Fehlende ganz
-    // aus (1 − h): die 18-%-Karte zeigte in jeder Höhle das Mittags-Grau, die Höhle trug keinen Licht-Abfall.
+    // DAS AUGE ADAPTIERT WIE DIE KAMERA (w12-unterwasser, leib.K3) — die Karte zeigt 2^n des Mittags, n die Stufen der Kamera beim
+    // Licht h (`_belichtungStufen`, das Gesetz der Leuchtdichte, licht7 9.12.) — das Licht trägt, was der Himmel (h) dazu nicht trägt.
+    // Die Höhle ohne Himmel fällt so auf die Stufen des ganz dunkel-adaptierten Auges (Krawczyk 2005: −3,81, 0,071 der Karte; bis
+    // licht7 der Knoten −2,17 der Tag-Achse). Bis w12-unterwasser glich es das Fehlende ganz aus (1 − h): die 18-%-Karte zeigte in
+    // jeder Höhle das Mittags-Grau, die Höhle trug keinen Licht-Abfall.
     static _augenLichtStaerke(h, k) {
         const B = AnazhRealm.BELICHTUNG;
         const A = AnazhRealm.AUGEN_LICHT;
-        const n = Math.max(
-            AnazhRealm._belichtungStufen(B.gleitung[0], Math.max(h, 1e-6)),
-            B.stufen[B.stufen.length - 1][1]
-        );
+        const n = AnazhRealm._belichtungStufen(0, Math.max(h, 0));
         return (
             (Math.max(0, 2 ** n - h) * ((B.zielKarte * Math.PI) / 0.18)) /
             (k * globalThis.__fachwerkCore.lichtAbfall(A, A.karteM))
@@ -5905,17 +5911,12 @@ AnazhRealm.LEGACY_LICHT = __weltLicht.LEGACY_LICHT; // welt-licht.js — π
 // Renderers (25a liest sie, three r184: Khronos PBR Neutral), `zielKarte` das k·L der 18-%-Karte, das DIESE Kurve auf Mittelgrau
 // legt (sRGB 118, der absolute Anker des Mittags: Luma 110–130; Neutral gibt unter der Schulter x − 0,04 aus, linear 0,18 braucht
 // 0,22 — `kartenEichung(kurve, 0)` in scripts/lib/licht-linsen.cjs rechnet es nach). `min` ist nur die Wand gegen ein
-// entartetes Licht. `steigung` ist die Kompensations-Steigung des Tags (1 = volle Adaption, 0 = feste Blende): die Karte fällt mit
-// 1 − s des gemessenen Lichts. `stufen` sind die Knoten [Grad, Stufen] der Tag-Achse für Dämmerung und Nacht, `gleitung`
-// [oben, unten] das Band, in dem die Kamera von der Steigung auf sie gleitet. Gemessen an der Mess-Wiese in Ego (swiftshader,
-// je Uhr das Histogramm der Szene vor der Tonkurve): s 0,75 legt die Sonne 10° morgens und abends 0,67 EV unter den Mittag (die
-// Karte selbst −0,87 Stufen, im Bild −1,17 EV: die Wiese als Dach fällt flacher als eine waagrechte Fläche), die Nacht −2,17
-// Stufen 3,14 EV darunter bei Luma 44; die Dämmerung fällt 1,3 Stufen über 30° — unter 0,1 EV je 0,72° Sonne auch im Fuß der
-// Kurve (6,25·x²), wo das Bild doppelt so steil fällt wie die Stufe. Das Nacht-Auge der Post-Kette (der Kanal `tag`) steht
-// ganz im letzten Anker der Tag-Achse (`GRENZGROESSE`: astronomische Nacht −18°).
+// entartetes Licht. Die Stufen der Kamera sind das Gesetz der Leuchtdichte (welt-licht `belichtungVon`, licht7 9.12.: Krawczyk 2005,
+// Schlüssel α(L) und Y ÷ (1 + Y), normiert an der Zenit-Sonne USNO 123 790 lx); die Tag-Achse über die Sonnenhöhe (Steigung 0,75,
+// Knoten −0,87 bei 10° und −2,17 bei −20°, Gleitung 12°–8°) fiel als Zwilling der Kette.
 AnazhRealm.BELICHTUNG = __weltLicht.BELICHTUNG;
 // DIE LEERE TAFEL (licht1 8.12.): der Null-Renderer malt keinen Himmel (Lehre 16) — die Karte trägt dort die Sonne allein (`_lichtDerKarte`)
-AnazhRealm.TAFEL_LEER = Object.freeze({ W: 3, werte: new Float32Array(9) }); // welt-licht.js — kurve Neutral · zielKarte 0,22 · min 0,05 · steigung 0,75 · gleitung [12, 8] · stufen [10, −0,87] [−20, −2,17]
+AnazhRealm.TAFEL_LEER = Object.freeze({ W: 3, werte: new Float32Array(9) });
 // Mindestabstand zwischen zwei Neuzeichnungen der Umgebung (PMREM) in WELT-Zeit (`spielZeit`, ms). E0 und Tönung zeichnen sie
 // nicht mehr neu (`_umgebungLicht`), es bleiben Sonne, Mond, Medium und Höhe des Auges. Bis w4-licht-uhr 6 000 ms Wanduhr: der
 // Himmel je Einheit E0 wächst im Übergang klar → Regen mit dem Medium (0,163 → 0,335, etwa β^0,35), die Umgebung zog ihm in
