@@ -15409,7 +15409,10 @@ async function tuerUebergeben(sag = (z) => console.log(z), { port = PORT } = {})
         const b = await dortBefehl(["uebergabe"], ruf);
         const letzt = (t) => t.trim().split("\n").filter(Boolean).slice(-3).join(" | ").slice(0, 400);
         if (b.code !== 0) throw new Absage(`die Übergabe an ${s.fern.geraet} fiel dort (Ausgang ${b.code} nach ${Math.round(b.ms / 1000)} s): ${letzt(b.err) || letzt(b.aus)}`, { hilfe: "" }); // prettier-ignore
-        return `${letzt(b.aus).split(" | ").pop()} — an ${s.fern.geraet}, gefahren von dessen Wächter in ${Math.round(b.ms / 1000)} s`;
+        // die Zeile der Übernahme GANZ (tuer10 9.12. 01:53: die Antwort trägt VORHER → NACHHER und ist länger als 400 Zeichen — der Schnitt
+        // über die letzten drei Zeilen gab eine Zeile davor zurück, die Übergabe an der OMEN lief, der Rufer las nichts von ihr)
+        const zeile = /^WERKBANK ÜBERNAHM.*$/m.exec(b.aus) || [b.aus.trim().split("\n").filter(Boolean).pop() || "(ohne Ausgabe)"];
+        return `${zeile[0]} — an ${s.fern.geraet}, gefahren von dessen Wächter in ${Math.round(b.ms / 1000)} s`;
     }
     const auf = s.boot && s.boot.aufruf;
     if (auf && s.tot) {
