@@ -787,6 +787,15 @@ async function raumRuf(r) {
     console.error(`FERN · ${host}: ${fehlt} — die Texte reisen ganz`);
     return raumRufEinmal(r);
 }
+// DIE GLIEDER DES RUNDWEGS (rein; platz3, A22b): aus den Uhren eines Rufs die vier Glieder in ms — Sockel (bis der Raum offen ist) ·
+// Raum (bis sein Willkommen den Wächter nennt) · Quittung (bis der Wächter dort annimmt) · Antwort (bis sie ganz hier ist); ein Glied
+// ohne Uhr fehlt (null) → { sockel, raum, quittung, antwort, ganz, text }
+function rundwegGlieder({ t0, offen = null, raum = null, quittung = null, ende }) {
+    const d = (a, b) => (a != null && b != null ? Math.max(0, b - a) : null);
+    const g = { sockel: d(t0, offen), raum: d(offen, raum), quittung: d(raum, quittung), antwort: d(quittung != null ? quittung : raum, ende), ganz: d(t0, ende) }; // prettier-ignore
+    return { ...g, text: `Sockel ${g.sockel ?? "–"} · Raum ${g.raum ?? "–"} · Quittung ${g.quittung ?? "–"} · Antwort ${g.antwort ?? "–"} ms` };
+}
+
 function raumRufEinmal({ broker, host, weg, nutzlast, autor, baum, ablage, port = null }) {
     if (!rufReist(weg, nutzlast)) return Promise.reject(new Error(`--geraet ${host}: der Griff ${weg}${weg === "/eval" ? ` „${(nutzlast && nutzlast.name) || ""}“` : ""} reist nicht über den Raum (jeder Weg der Welt außer ${RAUM_RUF.amGeraet.join(" ")}, dazu ${RAUM_RUF.befehl}; /eval nur als ${RAUM_RUF.evalNamen.join(", ")})`)); // prettier-ignore
     const id = crypto.randomBytes(6).toString("hex");
@@ -798,6 +807,7 @@ function raumRufEinmal({ broker, host, weg, nutzlast, autor, baum, ablage, port 
     const last = { ...(nutzlast || {}), ...(ziel ? { datei: undefined } : {}), ...(weg === "/eval" ? { code: undefined } : {}) };
     return new Promise((ja, nein) => {
         let ws = null, wache = null, quittiert = false, korb = {}, frist = null, hin = null, teile = null, fort = null, fertig = false, wieder = 0; // prettier-ignore
+        const uhr = { t0: Date.now() }; // die Glieder des Rundwegs (`rundwegGlieder`): Sockel · Raum · Quittung · Antwort
         const ende = (fehler, wert) => {
             if (fertig) return;
             fertig = true;
@@ -832,7 +842,7 @@ function raumRufEinmal({ broker, host, weg, nutzlast, autor, baum, ablage, port 
         };
         const oeffne = () => {
             const sock = (ws = new WebSocket(broker));
-            sock.addEventListener("open", () => sock.send(JSON.stringify({ type: "join", room: "werkstatt", peerId: ich })));
+            sock.addEventListener("open", () => (uhr.offen = uhr.offen || Date.now(), sock.send(JSON.stringify({ type: "join", room: "werkstatt", peerId: ich })))); // prettier-ignore
             sock.addEventListener("error", () => {});
             sock.addEventListener("close", () => {
                 if (fertig || sock !== ws) return;
@@ -854,6 +864,7 @@ function raumRufEinmal({ broker, host, weg, nutzlast, autor, baum, ablage, port 
                     if (!da) return ende(new Error(`--geraet ${host}: kein Wächter dieses Geräts im Raum am ${broker} (Teilnehmer: ${m.peers.filter((p) => String(p).startsWith("wache-")).join(", ") || "keine Wächter"})`)); // prettier-ignore
                     teile = rufPacken({ weg, last, autor, baum });
                     hin = { stuecke: teile.length, zeichen: teile.reduce((n, t) => n + t.z.length, 0) }; // was über den Raum ging (die FERN-Zeile nennt es)
+                    uhr.raum = Date.now();
                     wache = da;
                     return void senden();
                 }
@@ -867,7 +878,7 @@ function raumRufEinmal({ broker, host, weg, nutzlast, autor, baum, ablage, port 
                 return;
             }
             if (!s || s.type !== "werk-antwort" || s.id !== id) return;
-            if (s.quittung) return (quittiert = true), clearTimeout(frist);
+            if (s.quittung) return (quittiert = true), (uhr.quittung = uhr.quittung || Date.now()), clearTimeout(frist);
             let w;
             try {
                 w = rufSammeln(korb, s);
@@ -887,7 +898,7 @@ function raumRufEinmal({ broker, host, weg, nutzlast, autor, baum, ablage, port 
                 // der Beleg des Bilds (`<bild>.abnahme.json`, werkbank.cjs `bildBeleg`) liegt neben ihm — so trägt `lande` ein Bild der fernen Tür
                 if (w.beleg && typeof w.beleg.b64 === "string" && /\.png$/i.test(aus)) fs.writeFileSync(aus.replace(/\.png$/i, "") + ".abnahme.json", Buffer.from(w.beleg.b64, "base64")); // prettier-ignore
             }
-            o.fern = { geraet: host, wache: m.peerId, quittiert, ms: w.ms, hin, her: korb.n || 1, ...(wieder ? { wieder } : {}) };
+            o.fern = { geraet: host, wache: m.peerId, quittiert, ms: w.ms, hin, her: korb.n || 1, glieder: rundwegGlieder({ ...uhr, ende: Date.now() }), ...(wieder ? { wieder } : {}) }; // prettier-ignore
             // das Bild gilt hier nur, wenn es mitreiste (`bildVon`, FUND f79a9167fc): jeder andere Pfad der Antwort ist ein Pfad der Tür dort
             bildVon(o, { tuer: `${GERAETE[host] || host}${port ? ` :${port}` : ""}`, kamPfad: o.fernDatei ? o.fernDatei.hier : null });
             return ende(null, o);
@@ -1706,4 +1717,4 @@ function briefReiseSelbsttest(mutante = null) {
     return f;
 }
 
-module.exports = { RAUM_RUF, wegReist, rufReist, blobKennung, hunksAus, hunksAnwenden, tauschAenderung, tauschZusammen, GERAETE, geraetAufloesen, wacheVon, rufPacken, rufSammeln, rufDatei, bildVon, bildVonSelbsttest, raumRuf, rufAntwort, rufBedienen, raumRufSelbsttest, halterVon, halterZeile, halterGesetz, hunksDerBasis, bereichAbbilden, hunksStossen, HALTER, halterSelbsttest, halterGitSelbsttest, HALTER_MUTANTEN, GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, wortTaub, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortFuerDoppel, wortFlut, koordKlasse, koordStoss, koordGriff, stossFaellig, stossLetzt, lebenSeit, LEBEN, KOORD, istKoordinator, wortOhr, wortErbe, wortZuLang, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer, FALL, fallSchluessel, fallOffen, BRIEF_REISE, BRIEFE_ORT, briefSieben, briefeLegen, briefeProjizieren }; // prettier-ignore
+module.exports = { RAUM_RUF, wegReist, rufReist, blobKennung, hunksAus, hunksAnwenden, tauschAenderung, tauschZusammen, GERAETE, geraetAufloesen, wacheVon, rufPacken, rufSammeln, rufDatei, bildVon, bildVonSelbsttest, raumRuf, rundwegGlieder, rufAntwort, rufBedienen, raumRufSelbsttest, halterVon, halterZeile, halterGesetz, hunksDerBasis, bereichAbbilden, hunksStossen, HALTER, halterSelbsttest, halterGitSelbsttest, HALTER_MUTANTEN, GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, wortTaub, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortFuerDoppel, wortFlut, koordKlasse, koordStoss, koordGriff, stossFaellig, stossLetzt, lebenSeit, LEBEN, KOORD, istKoordinator, wortOhr, wortErbe, wortZuLang, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer, FALL, fallSchluessel, fallOffen, BRIEF_REISE, BRIEFE_ORT, briefSieben, briefeLegen, briefeProjizieren }; // prettier-ignore

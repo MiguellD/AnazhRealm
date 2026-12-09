@@ -440,7 +440,9 @@ async function halterSelbsttest() {
 // Band: Bazel Blog 2019-05-07 („Builds without the Bytes“): der Klient lädt nur, was er braucht, die Ausführung bleibt am Werker — 2× Bauzeit
 // DER STAND (platz3 9.12., Schlange A22b): `stand` sind die Griffe, die den Stand des Agenten lesen — sie rechnen im Faden des stehenden
 // Wächters HIER (`handStandFaden`), `env` die Namen, die der Körper aus der Shell des Agenten mitbringt (das Transkript findet seine Sitzung)
-const HAND = Object.freeze({ port: 4312, griffe: Object.freeze(["akt", "lies", "blick", "bild", "schau", "tausch", "reise", "fahrt", "probe"]), stand: Object.freeze(["schritt", "mappe", "lande", "wort", "fund", "brief"]), env: Object.freeze(["CLAUDE_CODE_SESSION_ID", "WERKBANK_GANZ", "WERKBANK_GESAGT", "WERKBANK_LANDE_NEU"]), dateiMax: 4 << 20, koerperMax: 64 << 10, wiederMs: 1000, wegMs: 500, frachtMax: 6 << 20, daten: /\.(png|jpe?g|json|html|txt)$/i, innen: Object.freeze(["bild", "schirm", "karte"]) }); // prettier-ignore
+// (platz3, A22b) `referenz` rechnet im Faden wie jeder Griff des Stands: bis hier ging `referenz suche` eines Machers mit Heim OMEN als node an
+// der Radeon (1 Prozess je Lauf im Journal), der Index liegt im Baum
+const HAND = Object.freeze({ port: 4312, griffe: Object.freeze(["akt", "lies", "blick", "bild", "schau", "tausch", "reise", "fahrt", "probe"]), stand: Object.freeze(["schritt", "mappe", "lande", "wort", "fund", "brief", "referenz"]), env: Object.freeze(["CLAUDE_CODE_SESSION_ID", "WERKBANK_GANZ", "WERKBANK_GESAGT", "WERKBANK_LANDE_NEU"]), dateiMax: 4 << 20, koerperMax: 64 << 10, wiederMs: 1000, wegMs: 500, frachtMax: 6 << 20, daten: /\.(png|jpe?g|json|html|txt)$/i, innen: Object.freeze(["bild", "schirm", "karte"]) }); // prettier-ignore
 
 // (rein) die Zeile eines Griffs der Hand: der Körper { argv, autor, baum } und `heim` (die Heim-Datei des Baums, { geraet } | null),
 // `hier` der Rechnername dieses Geräts, `aufloesen` Name → Rechnername, `istDatei(rel)` → { argv (ohne --geraet, ohne --datei), host,
@@ -790,9 +792,9 @@ function handStandFaden({ baum, argv, autor, env = {} }) {
     const basis = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^WERKBANK_/.test(k) && k !== "CLAUDE_CODE_SESSION_ID"));
     const mit = {};
     for (const k of HAND.env) if (env && typeof env[k] === "string" && env[k] && env[k].length <= 400) mit[k] = env[k];
-    const t0 = Date.now();
+    const t0 = Date.now(); // auch die Null der Uhr im Faden (werkbank.cjs `rufNull`)
     return new Promise((ja) => {
-        const w = new Worker(__filename, { workerData: { handStand: { baum, datei } }, argv, env: { ...basis, ...mit, WERKBANK_AUTOR: autor, WERKBANK_HAND_FADEN: "1" }, stdout: true, stderr: true }); // prettier-ignore
+        const w = new Worker(__filename, { workerData: { handStand: { baum, datei, t0 } }, argv, env: { ...basis, ...mit, WERKBANK_AUTOR: autor, WERKBANK_HAND_FADEN: "1" }, stdout: true, stderr: true }); // prettier-ignore
         const o = { code: null, aus: "", err: "", ms: 0, pid: null };
         // fertig, wenn der Faden endete und beide Ströme leer sind — spätestens 250 ms nach seinem Ende (ein Strom ohne `end` hält nie)
         let offen = 3, ms = 0; // prettier-ignore
@@ -1412,6 +1414,7 @@ if (!WT.isMainThread && WT.workerData && WT.workerData.handStand && !globalThis.
     const { baum, datei } = WT.workerData.handStand;
     handStandVorspann(baum);
     WT.parentPort.postMessage({ pid: process.pid });
+    require("module").enableCompileCache?.(); // die Werkbank (2,4 MB) aus dem Bytecode-Cache, nie je Griff neu kompiliert (werkbank.cjs Kopf)
     require(datei);
 }
 

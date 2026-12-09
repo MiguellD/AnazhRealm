@@ -197,6 +197,10 @@
 // save-server (`npm start`, :4312), ohne `--echt` headless an der Weiche des Start-Rezepts (`[linse-gpu]` nennt den Adapter);
 // Zeit-Urteile (band, gpu-bank) zählen nur mit `--echt` unter dem GPU-Schloss. `bild` nimmt py/ly mit `+` über dem Boden.
 "use strict";
+// DER BYTECODE BLEIBT (platz3, A22b; TypeScript PR 59720, 2024: tsserver-Start 150,9 → 77,2 ms mit dem Compile-Cache von Node 22.8): jedes
+// Modul nach dieser Zeile liest V8 aus dem Cache auf der Platte (Schlüssel: Inhalt und Node-Version — ein Gedächtnis, nie falsch) statt es
+// je Griff neu zu kompilieren; diese Datei selbst cacht der Faden der Hand (raum-halter.cjs `handStand`), bevor er sie lädt
+require("module").enableCompileCache?.();
 // DIE HAND IST DER EINE WEG (platz6 9.12., Schlange A22 Lauf 3; scripts/lib/raum-halter.cjs `handPflicht`): ein Griff der Welt aus dem Baum
 // eines Machers, dessen Heim an einem anderen Gerät liegt, verweigert hier, VOR jedem Modul der Werkbank, und nennt den Griff der Hand
 {
@@ -316,8 +320,15 @@ const argv = process.argv.slice(2);
 // der Reihe, `rufNeben` nennt ein Glied, das daneben lief (der Reflex), der Faden misst, wie lange der Rufer selbst am Stück stand
 // (`monitorEventLoopDelay`: ein synchrones Glied hält jede Antwort der Tür an). Die Zeile `ZEIT …` steht am Ende jeder Antwort.
 // Band: Nielsen 1993 (Usability Engineering, 1 s: der Fluss bleibt, 10 s: die Aufmerksamkeit bleibt) — das Soll `REFLEX.handMs` bis zur Tür
-const RUF_UHR = { an: null, marken: [], neben: [], faden: null };
-const rufGlied = (name, extra = "") => void RUF_UHR.marken.push([name, performance.now(), extra]);
+// IM FADEN DER HAND (platz3, A22b): `performance.now()` zählt dort ab dem Start des WÄCHTERS (gemessen 10.12.: „Laden 765 s“ bei 1,4 s
+// Griff) — die Null der Uhr ist der Ruf an den Faden (`handStandFaden` legt `t0` in workerData), sonst der Start des Prozesses
+const rufNull = (wd = require("worker_threads").workerData, jetzt = performance.now(), wand = Date.now()) => (wd && wd.handStand && Number.isFinite(wd.handStand.t0) ? Math.max(0, jetzt - Math.max(0, wand - wd.handStand.t0)) : 0); // prettier-ignore
+// DER NERV DER UHR (rein, O(1), auf der Zahl, die die Zeile ohnehin trägt): kein Glied ist länger als die Wand-Zeit seit dem Ruf — sonst zählt
+// die Uhr ab einem anderen Start als dem des Griffs (der Wächter: 765 s „Laden“ bei 1,4 s Griff). Schwelle 50 ms (Auflösung der Uhr des
+// Fadens, `monitorEventLoopDelay` 20 ms × 2 + Rundung) → Text | null
+const uhrNullNerv = (ladenMs, wandMs) => (Number.isFinite(ladenMs) && Number.isFinite(wandMs) && ladenMs > wandMs + 50 ? `NERV uhr-null: das Glied Laden zählt ${Math.round(ladenMs)} ms, seit dem Ruf vergingen ${Math.round(wandMs)} ms — die Uhr läuft ab einem anderen Start als dem des Griffs (Schwelle 50 ms) · Täter raum (scripts/werkbank.cjs rufNull, raum-halter.cjs handStandFaden t0)` : null); // prettier-ignore
+const RUF_UHR = { an: null, marken: [], neben: [], faden: null, null: rufNull() };
+const rufGlied = (name, extra = "") => void RUF_UHR.marken.push([name, performance.now() - RUF_UHR.null, extra]);
 const rufNeben = (name, ms, extra = "") => void RUF_UHR.neben.push([name, ms, extra]);
 // das Glied der Tür (`seit`: der Ruf ging ab): ihre Reihe (`wartete`), der Griff selbst (`probeMs` der Probe; am Tausch trägt die
 // Antwort das `ms` des Griffs) und der Rest bis zur Antwort — die Lesung der Wirkung (Bild, Speicher, GPU) und der Weg
@@ -351,6 +362,14 @@ function uhrSelbsttest() {
     const z = rufUhrZeile("schritt P", [["Laden", 200], ["Journal", 1400], ["Nerv", 1900], ["Ende", 2300]], [], 400);
     if (!uhrZeigt(2300, FLUSS_MS) || !/ZEIT schritt P · 2,3 s: Laden 0,2 · Journal 1,2 · Nerv 0,5 · Ende 0,4 .*das längste Glied: Journal$/.test(z)) f.push(`die Uhr über dem Band: ${z}`); // prettier-ignore
     if (uhrZeigt(1200, FLUSS_MS) || !uhrZeigt(10, 0)) f.push("die Uhr spricht im Fluss, oder tausch und probe schweigen");
+    // (platz3, A22b) die Null im Faden: der Ruf ging vor 1,4 s ab, der Wächter lebt seit 765 s → die Null liegt bei 763,6 s; ohne Faden 0
+    const n0 = rufNull({ handStand: { t0: 10000 } }, 765000, 11400);
+    if (Math.abs(n0 - 763600) > 1 || rufNull(null, 765000, 11400) !== 0) f.push(`die Null der Uhr im Faden: ${n0}`);
+    // der Nerv: provoziert (765 s Laden bei 1,4 s Wand) laut, ohne Bruch (0,4 s bei 1,4 s) still
+    if (!/^NERV uhr-null/.test(uhrNullNerv(765000, 1400) || "") || uhrNullNerv(400, 1400) !== null) f.push("der Nerv uhr-null feuert nicht oder ohne Bruch");
+    // die Glieder des Rundwegs (wort.cjs `rundwegGlieder`): Sockel 39 · Raum 6 · Quittung 11 · Antwort 13 (gemessen 10.12.), ein fehlendes Glied „–“
+    const G = WL().rundwegGlieder({ t0: 0, offen: 39, raum: 45, quittung: 56, ende: 69 });
+    if (G.text !== "Sockel 39 · Raum 6 · Quittung 11 · Antwort 13 ms" || G.ganz !== 69 || WL().rundwegGlieder({ t0: 0, ende: 5 }).sockel !== null) f.push(`die Glieder des Rundwegs: ${G.text}`); // prettier-ignore
     return f;
 }
 function rufUhrAn(was, schwelleMs = 0) {
@@ -361,7 +380,10 @@ function rufUhrAn(was, schwelleMs = 0) {
     process.on("exit", () => {
         RUF_UHR.faden.disable();
         rufGlied("Ende");
-        if (uhrZeigt(performance.now(), schwelleMs)) console.log(rufUhrZeile(RUF_UHR.an, RUF_UHR.marken, RUF_UHR.neben, RUF_UHR.faden.max / 1e6));
+        if (uhrZeigt(performance.now() - RUF_UHR.null, schwelleMs)) console.log(rufUhrZeile(RUF_UHR.an, RUF_UHR.marken, RUF_UHR.neben, RUF_UHR.faden.max / 1e6));
+        const wd = require("worker_threads").workerData;
+        const nerv = wd && wd.handStand && Number.isFinite(wd.handStand.t0) && RUF_UHR.marken.length ? uhrNullNerv(RUF_UHR.marken[0][1], Date.now() - wd.handStand.t0) : null; // prettier-ignore
+        if (nerv) console.log(nerv);
     });
 }
 const hat = (k) => argv.includes("--" + k);
@@ -2582,13 +2604,18 @@ function prozessListeLos() {
 const PROZESS_LESEN_MS = 30000;
 // die Zeilen der Abfrage (rein): „pid<Tab>ppid<Tab>Name<Tab>Befehl“ → [{ pid, ppid, name, cmd }]; der Befehl darf selbst Tabs tragen
 const prozessZeilen = (t) => String(t || "").split(/\r?\n/).map((z) => z.split("\t")).filter((f) => f.length >= 4 && /^\d+$/.test(f[0]) && /^\d+$/.test(f[1])).map((f) => ({ pid: +f[0], ppid: +f[1], name: f[2], cmd: f.slice(3).join("\t").trim() })); // prettier-ignore
+// DIE PROZESSE VORAB (platz3, A22b; gemessen 10.12. über die Hand: `schritt P` 1 779 ms, davon „Nerv 0,6 s“ — die Abfrage über PowerShell
+// braucht ≈ 0,7 s und startete erst nach Laden und Worten): der Griff, der den Nerv liest, startet sie, sobald diese Datei steht — sie
+// läuft neben dem Rest des Griffs, `nervLesen` nimmt sie EINMAL (ein zweiter Leser fragt neu) → Promise { l } | { e }
+let prozessVorab = argv[0] === "schritt" && !argv.includes("--selbsttest") ? prozessListeLos().then((l) => ({ l }), (e) => ({ e })) : null;
+const prozessListeVorab = (p = prozessVorab) => ((prozessVorab = null), p || prozessListeLos().then((l) => ({ l }), (e) => ({ e }))); // prettier-ignore
 // DER NERV DES MACHER-SCHRITTS: die Zeile der Welt und die Prozesse neben der Tür — `schritt` und `lande` drucken ihn, die Kachel trägt ihn
 // EIN FEHLENDES WERKZEUG IST KEIN VORWURF (fluss 41): lesen sich die Prozesse nicht, steht „ungelesen“ mit Grund beim Rufer, und
 // `schritt` schickt der Tür keinen Nerv — keine Kachel wird rot, weil der Rechner schwieg
 async function nervLesen(tuer) {
     const t0 = Date.now();
     // Tür und Prozesse zugleich (platz6, A21): beide warten nur auf andere Prozesse
-    const [akt, liste] = await Promise.all([werkbankRuf(tuer, "/akt").catch(() => null), prozessListeLos().then((l) => ({ l }), (e) => ({ e }))]); // prettier-ignore
+    const [akt, liste] = await Promise.all([werkbankRuf(tuer, "/akt").catch(() => null), prozessListeVorab()]);
     let fremd = [], ungelesen = null; // prettier-ignore
     try {
         if (liste.e) throw liste.e;
