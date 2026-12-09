@@ -1,0 +1,25 @@
+Suchweg Nachtrag zu 1252 – V-planet.kopplung.stadtklima-S2, 09.12.2026 (Zürich)
+
+Vorab
+- Neuer Ordner antwort/V-planet.kopplung.stadtklima-S2-schnee-nachtrag/ vor dem Anlegen geprüft: nicht vorhanden.
+- Alter Ordner antwort/V-planet.kopplung.stadtklima-S2-schnee/ nicht angefasst.
+- IN_ARBEIT.txt nicht angefasst.
+
+Quellen
+- NASA Earth Observatory, Bildseiten 91587 (Zentralchina Schnee + Nachtlichter), 89177 (Tokio Echt-/Falschfarben), 148223 (Omsk 1./13.04.2021), 36227 (Baltimore Temperatur + Bebauung), 41295 (Snow in China 2009), 42172 (Heavy Snow in Eastern China 2010), 7205 (Atlanta), 47704 (Buffalo/Providence), 86440 (Vegetation Limits City Warming Effects). Die Seiten liegen in belege/.
+- Websuche nach weiteren EO-Schneebildern, bei denen Städte im Schnee hervortreten, und nach Winter-Thermalkarten.
+- EO-Nutzungsregel: earthobservatory.nasa.gov/image-use-policy leitet auf science.nasa.gov/earth/earth-observatory/ weiter. Wortlaut aus science.nasa.gov/earth/faq/, science.gsfc.nasa.gov/earth/projects/297/ und nasa.gov/nasa-brand-center/images-and-media/ in belege/EO_NUTZUNGSREGEL.txt.
+
+Geliefert
+- 01/02 Paar A: EO 91587. Credit nur NASA (NASA Earth Observatory, LANCE/EOSDIS Rapid Response, Miguel Román NASA GSFC).
+- 03/04 Paar B: EO 89177. Credit nur NASA.
+- 05 Einzelbild: EO 41295. Credit: „NASA image courtesy Jeff Schmaltz, MODIS Rapid Response Team at NASA GSFC.“
+- 06/07 Paar C: EO 36227. Credit nennt „National Land Cover Database“, nicht ausdrücklich USGS (Vorbehalt in INDEX).
+
+Weggelassen
+- Omsk-Paar EO 148223 (1./13.04.2021). Credit sauber: „NASA Earth Observatory images by Joshua Stevens , using MODIS data from NASA EOSDIS LANCE and GIBS/Worldview .“ Weggelassen wegen Bildqualität: 13.04. nur 720 x 480 px mit aufgedruckten Beschriftungen (grössere Fassung omsk_tmo_2021103_lrg.jpg gibt 404), 01.04. stark bewölkt, Stadt kaum zu erkennen. EO-Text sagt nur, dass am 13.04. „some city features and nearby farms“ sichtbar wurden, nicht dass die Stadt zuerst schneefrei war.
+- Heavy Snow in Eastern China EO 42172 (04.01.2010). Credit nur NASA, aber im Bild verdecken Wolken den grössten Teil des Landes, Städte kaum zu erkennen.
+- Dry Denver EO 4367. Credit „Image courtesy Jesse Allen, based on data from the MODIS Rapid Response Team at NASA GSFC“. Zugehörigkeit von Jesse Allen zur NASA steht nicht in der Credit-Zeile, ausserdem Vergleich zweier Jahre (2004/2003), kein Kern/Umland.
+- Vegetation Limits City Warming Effects EO 86440. Credit „… using data from Bounoua, et al. (2015)“, Zugehörigkeit nicht in der Credit-Zeile. Modellkarte, kein Schnee.
+- Urban Heat Islands EO 47704 (Buffalo/Providence). Credit sauber (USGS), aber Sommer (Juli/August 2002) und Einzelkarten zweier Städte.
+- Urban Heat Island Atlanta EO 7205. Credit nur NASA, aber nur als kleine Datei 540 x 718 px, September 2000, kein Winter.

@@ -1,0 +1,27 @@
+SUCHWEG Punkt V-same.gedaechtnis.schicht-S1 (rang 1132), Grubenwand: >= 3 unterscheidbare Schichten im Bild
+Stand 09.12.2026 (Europe/Zurich), Fotosucher
+
+Doppelarbeit: /workspace/claude-paket-2611/antwort/IN_ARBEIT.txt enthielt schon die Zeile
+"V-same.gedaechtnis.schicht-S1;fotosucher;2026-12-09 01:22". Keine neue Zeile angehängt.
+Zielordner vor dem Anlegen geprüft: /workspace/claude-paket-2611/antwort/V-same.gedaechtnis.schicht-S1-grubenwand/ existierte nicht.
+Abgleich mit früheren Lieferungen: alle Kandidaten gegen 164 INDEX*.csv unter /workspace geprüft (anker-fotos bis anker-fotos-10, claude-paket-2611/antwort).
+Keines der 11 gelieferten Bilder ist früher geliefert. Früher geliefert (bodentyp-anschnitt) und deshalb nicht genommen:
+Cochabamba (Typic Placudand, Beschreibung mit Grenzen bei 24 und 44 cm), Fahlerde (Antigo, Fuss-Skala), Kerbernez, Polder St-Michel, moerpodzol, eisenhumuspodsol u. a.
+
+Fotos:
+1. Wikimedia Commons, Suche Namensraum 6 über die API: "soil profile", "soil profile horizon", "archaeological stratigraphy", "stratigraphie fouille", "Profil Stratigraphie", "Schichtprofil Ausgrabung", "tephra layers", "ash layer soil profile", "sand quarry profile", "Kiesgrube Profil", "NCSC pit profile", "Bodenprofil Horizonte", "dyrkingsprofil", "Kofun danmen".
+2. Wikimedia Commons, Kategorien über die API gelistet: "Soil profiles", "Archaeological stratigraphy", "Soil profiles in the United States", "Stratigraphy of New Zealand".
+3. Rund 95 Kandidaten geladen (Vorschau 1600 px) und auf Übersichtsbögen selbst angesehen. Lizenz und Beschreibung je Kandidat aus dem Commons-API-Wikitext.
+4. Auswahl 11 Bilder. Download: 01, 02, 04, 05, 06, 07, 09, 11 im Original (bei 01, 04, 06, 07 ist das Original kleiner als 2000 px). 03, 08, 10 als Commons-Vorschau um 3840 px.
+5. Lizenz je geliefertes Bild einmal über den Commons-Wikitext (belege/commons_*.wikitext). Zusätzlich Quellseiten gespeichert: Flickr (03, 05, 07), imaggeo (04), geograph (06).
+6. Abrufe mit User-Agent "Fotosucher-AnazhRealm/1.0 (research; AnazhRealm reference photos)", mindestens 1,5 s Abstand, kein HTTP 429.
+
+Nicht geliefert:
+- NCSC-Wettbewerbsgruben 2023 (Harper, Quinlan, Fargo, Indian Creek, CRP, alternates), CC BY-SA 4.0: Beschreibung nennt Horizontabfolge ("Horizonation: Ap, Bt1, Bt2, ..."), aber keine Tiefen. Im Bild sind die Horizonte farblich kaum unterscheidbar, braun in braun.
+- File:202610071200a Roemervilla Stratigraphie.jpg (Römer-Villa Bad Neuenahr-Ahrweiler, beschriftete Schichten auf Glas): Lizenz uneinheitlich. Lizenzabschnitt {{self|cc-by-sa-4.0}}, Permission-Vorlage des Urhebers {{self|cc-by-4.0}}, EXIF Copyright "CC-by-SA 3.0". Ausserdem sind die Schichten hinter der beschrifteten Glasscheibe wenig deutlich.
+- File:Pískovna u Golf Resortu Voškov, profil.jpg (Sandgrube, CC BY-SA 3.0): Wand zeigt vor allem Schrägschichtung und Rutschkegel, keine klar getrennten waagrechten Lagen, keine Zahl.
+- File:Stratigraphie Cotencher.jpg: gezeichnetes Schema, kein Foto.
+- File:Kalibangan pre-Harappan structural strata.jpg: Lizenz GODL-India, nicht in der erlaubten Liste. Buchscan.
+- File:Krems-Wachtberg Grabungskeller AH.jpg: Blick auf eine Grabungsfläche von oben, keine Wand.
+- File:Venosa Notarchirico2.jpg: Terrassen der Grabung aus der Ferne, Lagen unscharf.
+- File:Profil Horizonte Altenberg.jpg: ältere Fassung von 01 mit BC1/BC2 statt C1/C2, Dublette.

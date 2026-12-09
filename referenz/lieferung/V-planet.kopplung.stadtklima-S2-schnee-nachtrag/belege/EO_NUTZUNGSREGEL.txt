@@ -1,0 +1,21 @@
+EO-NUTZUNGSREGEL – Wortlaut der Nutzungsregeln für NASA-Earth-Observatory-Bilder
+Beleg für den Vermerk „NASA-PD laut EO-Nutzungsregel“ in der Spalte lizenz von INDEX.csv.
+Abgerufen am 09.12.2026 (Europe/Zurich).
+
+1) Anfrage earthobservatory.nasa.gov/image-use-policy (auch /image-use-policy/)
+   Ergebnis: HTTP 200 mit Weiterleitung auf https://science.nasa.gov/earth/earth-observatory/ (Startseite Earth Observatory).
+   Dort steht kein eigener Regeltext mehr. Deshalb die NASA-Seiten unten.
+
+2) NASA Earth Science FAQ, https://science.nasa.gov/earth/faq/ (belege/nasa_science_earth_faq.html)
+   Wörtlich:
+   „May I reuse imagery that is on your site? Most materials published under science.nasa.gov/earth, including images, are freely available for re-publication or re-use, including commercial purposes, except for where copyright is indicated. In those cases, you must obtain the copyright holder’s permission; we usually provide the name (and link, when possible) to the person or organization that holds the copyright. We ask that NASA be given credit for its original materials. For more information about using NASA logos and other imagery, please visit the  Media Usag e Guidelines  page.“
+
+3) NASA GSFC, Projektseite Earth Observatory, https://science.gsfc.nasa.gov/earth/projects/297/ (belege/nasa_gsfc_earth_observatory_projekt_297.html)
+   Wörtlich:
+   „Any and all materials published on the Earth Observatory are freely available for re-publication, re-use, or re-broadcast (except in rare cases where copyright is indicated).“
+
+4) NASA Brand Center, Images and Media Usage Guidelines, https://www.nasa.gov/nasa-brand-center/images-and-media/ (belege/nasa_brand_center_images_and_media.html)
+   Wörtlich:
+   „NASA content – images, audio, video, and media files used in the rendition of 3-dimensional models, such as texture maps and polygon data in any format – generally are not subject to copyright in the United States. You may use this material for educational or informational purposes, including photo collections, textbooks, public exhibits, computer graphical simulations and Internet Web pages. This general permission extends to personal Web pages. News outlets, schools, and text-book authors may use NASA content without needing explicit permission, subject to compliance with these guidelines. NASA content used in a factual manner that does not imply endorsement may be used without needing explicit permission. NASA should be acknowledged as the source of the material. NASA occasionally uses copyright-protected material of third parties with permission on its website. Those images will be marked identified as copyright protected with the name of the copyright holder. NASA’s use does not convey any rights to others to use the same material. Those wishing to use copyright protected material of third parties must contact the copyright holder directly.“
+
+Einordnung (nicht wörtlich): Die Regeln sagen „freely available for re-publication or re-use“ bzw. „generally are not subject to copyright in the United States“, ausser wo ein Copyright angegeben ist. Auf den gelieferten EO-Seiten 91587, 89177, 41295 und 36227 ist kein Copyright-Vermerk am Bild und kein Dritter in der Credit-Zeile zu finden.

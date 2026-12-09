@@ -1,0 +1,29 @@
+SUCHWEG Punkt V-erleben.sinne.sicht-S1 (rang 1228), Bildpaar Mensch <-> Biene, UV-Muster an Blüten
+Stand 09.12.2026 (Europe/Zurich), Fotosucher
+
+Doppelarbeit: /workspace/claude-paket-2611/antwort/IN_ARBEIT.txt enthielt schon die Zeile
+"V-erleben.sinne.sicht-S1;fotosucher;2026-12-09 01:22". Keine neue Zeile angehängt.
+Zielordner vor dem Anlegen geprüft: /workspace/claude-paket-2611/antwort/V-erleben.sinne.sicht-S1-uv-bluete/ existierte nicht.
+
+Fotos:
+1. Wikimedia Commons, Kategorie "Ultraviolet images of flowers" über die Commons-API gelistet (ca. 60 Dateien), Wikitext aller Dateien gespeichert und nach Filter, nm, Saftmal, Biene durchsucht.
+2. Wikimedia Commons, Suche Namensraum 6: "Potentilla UV visible", "Rudbeckia UV visible", "Oenothera ultraviolet", "Helianthus ultraviolet", "ultraviolet visible light flower comparison", "Taraxacum ultraviolet", "bee vision ultraviolet flower", "UV-Fotografie Blüte", "nectar guide ultraviolet".
+3. Wikimedia Commons, Suche Namensraum 14 (Kategorien) "ultraviolet photography": keine Kategorie zu UV-Blüten ausser der genannten.
+4. Lizenz je Bild einmal aus dem Wikitext der Dateiseite (belege/commons_*.wikitext).
+5. Fachliteratur frei lizenziert: Europe PMC Volltext-XML und Abbildungspaket (supplementaryFiles) für PMC12477309 (Lunau, Camargo, Ren 2025, CC BY 4.0), PMC6681094 (Koski & Ashman 2016, CC BY 4.0), PMC4035557 (Hempel de Ibarra, Vorobyev, Menzel 2014, CC BY). Daraus 01 und 02 (Lunau Fig. 3 und Fig. 2).
+6. Download über Commons Special:FilePath, User-Agent "Fotosucher/1.0 (AnazhRealm reference research)", mindestens 1,5 s Abstand, kein HTTP 429. Grosse Dateien im Original (08 3008x2008, 09 4961x2039, 11 3508x4661).
+7. Pixelvergleich (Kantenkorrelation) zur Frage, ob Teilbilder dieselbe Aufnahme zeigen: Erysimum 11 oben gegen unten 0,01 (verschieden). Rudbeckia 09 gegen 10: keine Übereinstimmung, keine Dublette.
+
+Gedruckte Zahlen:
+8. Hempel de Ibarra et al. 2014 (PMC4035557): Fliesstext 344, 436, 544 nm, Bildunterschrift Fig. 2: 344, 436, 556 nm.
+9. Commons-Dateiseite Potentilla reptans: Baader U-Filter 2" (T=300-390nm).
+10. Koski & Ashman 2016 (PMC6681094): UVP-Schwelle 0.95, 86 gegen 90 Arten.
+11. Peitsch et al. 1992 (Springer) nicht im Volltext gelesen, nicht frei zugänglich. Nur Zusammenfassung gesehen (340, 430, 535 nm für 43 Hautflügler).
+12. Kontrastwert eines UV-Musters: Europe-PMC-Suchen '"UV contrast" flower bee', 'nectar guide UV contrast 0.2', 'ultraviolet floral pattern contrast honeybee'. Kein gedruckter Kontrastwert gefunden.
+
+Nicht geliefert:
+- File:Image UV de deux espèces de plantes.png: Commons CC BY-SA 4.0 gegen Artikel CC BY 4.0, zwei Arten nur im UV.
+- File:Visão de Abelha.jpg: Quelle hypeness.com.br, "efeitos especiais".
+- File:Aster Aglow (34491588181).jpg: "uv induced fluorescence", Flickr.
+- iNaturalist-UV-Bilder Penstemon strictus, Asclepias subverticillata: nur UV, kein sichtbares Gegenstück.
+- Übrige Kennard-Vergleiche (350x700 bzw. 700x350 px): gesichtet, die deutlichsten UV-Muster sind 03, 04, 05.
