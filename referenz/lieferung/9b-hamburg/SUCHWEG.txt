@@ -1,0 +1,6 @@
+9b Suchweg (09.12.2026, Zürich)
+1. Websuche nach Wiederaufbauplan Hamburg 1842, Bericht und Gutachten der Technischen Kommission. Treffer: Deutsche Digitale Bibliothek und Commons-Kategorie „1842 maps of Hamburg“ (Pläne als Bild, 1:2 500 und 1:4 300: darauf stehen Straßen, keine abgelesenen Breiten; ich habe keine Breite aus einem Plan gemessen, das wäre eine eigene Messung).
+2. de.wikipedia „Hamburger Brand“ (Revision 272403652 vom 23.11.2026), Wikitext nach „Fuß“, „Breite“, „Meter“ durchsucht: keine Straßenbreite des Wiederaufbaus.
+3. Fritz Schumacher 1920 (PDF der Fritz-Schumacher-Gesellschaft) vollständig mit pdftotext gelesen, alle Stellen mit „Fuß“ und „Fuss“ gesehen: nur die Klassen 40/50/60 (S. 63), das Sperrmaß 0,9 m (S. 48), die Börsenhöhe 60 Fuß (S. 48–49), der Quai 20 Fuß (S. 44) und der Rathausplatz-Bezug auf S. 36 (die Zahl dort bezieht sich auf einen Satz, der auf der Seite davor beginnt; nicht übernommen, Gegenstand nicht klar).
+4. Nicht geprüft: Verordnungen und Baugesetz von 1865 im Volltext (Hamburgische Gesetzessammlung); ein Treffer dafür kam in der Suche nicht auf.
+Ergebnis: Straßenklassen des Plans geliefert; gebaute Breiten sind eine Lücke.
