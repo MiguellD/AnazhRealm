@@ -12174,6 +12174,16 @@ function namenFehlen(alt, neu, leser, mutante = null) {
 // setzt `anderswo`, Kommentare nie. Eine Methode liest nur, wer sie über die Welt ruft (`LESER_DER_WELT`). `ueber` (Datei → Text) steht
 // über der Revision: die Texte, die die Welt jetzt trägt (die Tür vor dem Tausch, `tauschLuecke`) — ihre Zeilen der Revision fallen
 const LESER_DER_WELT = "(?:\\bthis|\\br|\\banazhRealm|\\brealm|\\bapp|\\bself|\\bsuper)";
+// DER LESER EINES GLIEDS (scheibe1 9.12., Fund f651cc77bc): ein Glied `AnazhRealm.<name> =` ist ein Feld des Namensraums, nie der Welt —
+// gelesen wird es nur über `AnazhRealm` selbst (auch `globalThis.AnazhRealm`, `window.AnazhRealm`) oder über einen Alias, den DIESELBE
+// Datei nachweisbar bindet (`const A = AnazhRealm;`, `K = AnazhRealm,`). Die Empfänger der Welt (`LESER_DER_WELT`: this, r, anazhRealm …)
+// sind die Instanz, nicht der Namensraum — sie lesen Methoden. Bis hier las `/\.<name>\b/` jedes Feld: `F.scheibe` (gelaende-fern),
+// `mat.userData.scheibe` (stoff-material) galten als Leser von `AnazhRealm.scheibe`, und kein Tausch kam von einer Welt weg, die es trug.
+// (rein) eine Zeile → die Namen, die sie an den Namensraum bindet
+const GLIED_ALIAS = /(?:^|[^\w$.])([A-Za-z_$][\w$]*)\s*=\s*(?:(?:globalThis|window|self)\.)?AnazhRealm\s*(?=[;,)]|$)/g;
+function gliedAlias(text) {
+    return [...String(text).matchAll(GLIED_ALIAS)].map((m) => m[1]).filter((n) => n !== "AnazhRealm");
+}
 // DER NAME IM CODE, NIE IM TEXT (werk23; Koordinator 18:0x: `lande` hielt diaet1s Kopf 75280aa3eab an drei „Lesern“ von
 // `_geraeteMessungAblage` in scripts/werkbank.cjs — alle drei Zeichenketten des Selbsttests, keiner ruft sie). (rein) eine Zeile
 // → dieselbe Zeile ohne den Inhalt ihrer Zeichenketten ("…", '…', `…` — der Code in `${…}` bleibt) und ohne Kommentar (`//`, `/* */`)
@@ -12202,29 +12212,48 @@ function codeDerZeile(z) {
     }
     return aus;
 }
-function namenLeser(namen, rev = null, ruf = gitDa, art = null, ueber = null, wo = ["stamm", "worlds", "scripts", "src"]) {
+// Mutante „feld-liest“: ein Glied liest sich wie bis f651cc77bc an jedem `.<name>` (fällt im Selbsttest)
+function namenLeser(namen, rev = null, ruf = gitDa, art = null, ueber = null, wo = ["stamm", "worlds", "scripts", "src"], mutante = null) {
     const aus = new Map(namen.map((n) => [n, []]));
     aus.anderswo = new Set();
+    // je Datei die Aliase des Namensraums (`gliedAlias`): der Empfänger eines Glieds ist `AnazhRealm` oder einer von ihnen
+    const alias = new Map();
+    const empfaenger = (datei) => {
+        const a = alias.get(datei);
+        return mutante === "feld-liest" ? "" : `(?:\\bAnazhRealm${a && a.size ? `|(?<![\\w$.])(?:${[...a].join("|")})` : ""})\\s*`;
+    };
     const je = namen.map((n) => {
         const methode = art && art.get(n) === "this.";
-        return { n, glied: new RegExp(`^\\s*AnazhRealm\\.${n}\\s*=(?!=)`), def: new RegExp(`^ {4}(?:static\\s+)?(?:async\\s+)?(?:get\\s+|set\\s+)?\\*?${n}\\s*\\([^()]*\\)\\s*\\{`), liest: new RegExp(`${methode ? LESER_DER_WELT : ""}\\.${n}\\b`) }; // prettier-ignore
+        return { n, methode, glied: new RegExp(`^\\s*AnazhRealm\\.${n}\\s*=(?!=)`), def: new RegExp(`^ {4}(?:static\\s+)?(?:async\\s+)?(?:get\\s+|set\\s+)?\\*?${n}\\s*\\([^()]*\\)\\s*\\{`), welt: new RegExp(`${LESER_DER_WELT}\\.${n}\\b`), liest: new Map() }; // prettier-ignore
     });
+    const liest = (x, datei) => {
+        if (x.methode) return x.welt;
+        let r = x.liest.get(datei);
+        if (!r) x.liest.set(datei, (r = new RegExp(`${empfaenger(datei)}\\.${x.n}\\b`)));
+        return r;
+    };
+    const zeilen = [];
     const zeile = (datei, nr, roh) => {
         if (/^\s*(\/\/|\*)/.test(roh)) return;
         const text = codeDerZeile(roh); // der Name zählt nur im Code, nie in einer Zeichenkette oder einem Kommentar
+        for (const a of gliedAlias(text)) (alias.get(datei) || alias.set(datei, new Set()).get(datei)).add(a);
+        zeilen.push([datei, nr, text]);
+    };
+    const urteil = (datei, nr, text) => {
         for (const x of je) {
             if (!text.includes(x.n)) continue;
             if ((NAMEN_BUCH.test(datei) && x.glied.test(text)) || (/\.m?js$/.test(datei) && x.def.test(text))) aus.anderswo.add(x.n);
-            else if (x.liest.test(text)) aus.get(x.n).push(`${datei}:${nr}`);
+            else if (liest(x, datei).test(text)) aus.get(x.n).push(`${datei}:${nr}`);
         }
     };
     const alle = namen.join("|");
-    const r = ruf("grep", "-n", "-E", "-e", `\\.(${alle})\\b`, "-e", `^    (static +)?(async +)?(get +|set +)?(${alle}) *\\(`, ...(rev ? [rev] : []), "--", ...wo); // prettier-ignore
+    const r = ruf("grep", "-n", "-E", "-e", `\\.(${alle})\\b`, "-e", `^    (static +)?(async +)?(get +|set +)?(${alle}) *\\(`, "-e", "=[[:space:]]*((globalThis|window|self)\\.)?AnazhRealm[[:space:]]*([;,)]|$)", ...(rev ? [rev] : []), "--", ...wo); // prettier-ignore
     for (const z of String(r.stdout || "").split("\n").filter(Boolean)) {
         const m = /^([^:]+):(\d+):(.*)$/.exec(rev && z.startsWith(`${rev}:`) ? z.slice(rev.length + 1) : z);
         if (m && !(ueber && ueber.has(m[1]))) zeile(m[1], m[2], m[3]);
     }
     for (const [d, t] of ueber || []) String(t).split("\n").forEach((x, i) => zeile(d, i + 1, x));
+    for (const [d, nr, text] of zeilen) urteil(d, nr, text);
     return aus;
 }
 // DAS FREMDE SCHLOSS (rein bis auf `stat`; Fund 117240273b): die Zeile von git, die an einem `*.lock` fiel → { pfad, alterS, baum }
@@ -12668,6 +12697,14 @@ function landeSelbsttest() {
         const echt = grep(['stamm/z.js:9:        const t = `${this._geraeteMessungAblage()} ms`;', 'stamm/z.js:12:        f("x", this._geraeteMessungAblage(), "y");']); // prettier-ignore
         const L2 = namenLeser(["_geraeteMessungAblage"], "k1", echt, new Map([["_geraeteMessungAblage", "this."]]));
         if (L2.get("_geraeteMessungAblage").length !== 2) f.push(`der Rufer im Code (\`\${…}\`, zwischen Zeichenketten): ${JSON.stringify(L2.get("_geraeteMessungAblage"))}`); // prettier-ignore
+        // DAS FELD IST KEIN LESER (scheibe1 9.12., Fund f651cc77bc): `F.scheibe` und `mat.userData.scheibe` lesen `AnazhRealm.scheibe` nie,
+        // `AnazhRealm.scheibe(…)` und der Alias derselben Datei (`const A = AnazhRealm;` … `A.scheibe`) lesen; die Mutante „feld-liest“
+        // nähme das Feld als Leser — der Selbsttest fällt an ihr
+        const feld = grep(["stamm/gelaende-fern.js:2999:            const n = Math.min(fr.totalVerts, von + F.scheibe) - von;", "stamm/stoff-material.js:2693:                if (!mat.userData.scheibe)", "stamm/stoff-karte.js:1024:            const s = AnazhRealm.scheibe(b, a);", "scripts/diag-x.cjs:4:    const A = AnazhRealm;", "scripts/diag-x.cjs:9:    const s = A.scheibe(b, a);", "scripts/diag-y.cjs:3:    const s = A.scheibe(b, a);"]); // prettier-ignore
+        const gl = new Map([["scheibe", "AnazhRealm."]]);
+        const LF = namenLeser(["scheibe"], "k1", feld, gl).get("scheibe");
+        if (JSON.stringify(LF) !== JSON.stringify(["stamm/stoff-karte.js:1024", "scripts/diag-x.cjs:9"])) f.push(`das Feld ist kein Leser eines Glieds (F.scheibe, mat.userData.scheibe; der Alias nur in seiner Datei): ${JSON.stringify(LF)}`); // prettier-ignore
+        if (!namenLeser(["scheibe"], "k1", feld, gl, null, undefined, "feld-liest").get("scheibe").includes("stamm/gelaende-fern.js:2999")) f.push("Mutante „feld-liest“ nahm F.scheibe nicht als Leser — sie soll den Fall f651cc77bc tragen"); // prettier-ignore
     }
     // DIE WAND DES BILDS (werk 2): je Fall der Täter beim Namen; die Mutante „ohne-bild“ (der Tausch allein genügt) nähme den Kopf, der
     // nur tauschte — der Selbsttest fällt an ihr. Fälle: himmel2 6./7.12. (die Landung vor dem Bild), der Kopf ohne Seitenbezug
