@@ -18926,6 +18926,9 @@ async function STUDIO_BOGEN({ reihen, zeilen, hoehe, art = "image/png", breite =
             n: str.length,
             // das Wort same.massstab.nahe#1: der Anteil der Leistung von L* über 20 Zyklen je Feldbreite (`spektrumUeber`, Kern des Bogens)
             e20: K && K.spektrumUeber ? +(100 * K.spektrumUeber(L, w, h, 20)).toFixed(1) : null,
+            // DER TON DES FELDS (platz1 B9): das Mittel L*a*b* aller Pixel — die Zelle des Werks nennt ihn gegen das Feld der Referenz in
+            // CIEDE2000 (`dE00`, Sharma u. a. 2005; Hardeberg 2001: unter 3 kaum, 3–6 annehmbar, darüber ein anderer Ton)
+            ton: [0, 1, 2].map((j) => { const X = [L, A, B][j]; let s = 0; for (let i = 0; i < n; i++) s += X[i]; return s / Math.max(n, 1); }), // prettier-ignore
         };
     };
     // je Reihe und Feld das Maß der Referenz zuerst (ihr E20 ist der Nenner des Worts in jeder Zelle des Werks), gemerkt je Zelle
@@ -18943,7 +18946,16 @@ async function STUDIO_BOGEN({ reihen, zeilen, hoehe, art = "image/png", breite =
             return null;
         }
     })); // prettier-ignore
-    const kornText = (k) => `${k.e20 == null ? "" : `E20 ${k.e20} %${k.zuRef == null ? "" : ` = ${k.zuRef} % der Ref`} · `}${k.anteil} % ${k.hell ? "hell" : "dunkel"} · ΔE ${k.dE} · ΔL* ${k.dL > 0 ? "+" : ""}${k.dL} · σC* ${k.sdC} · Streckung ${k.streckung} · rund ${k.rund} · n ${k.n}`; // prettier-ignore
+    // der Ton jedes Felds der Referenz (`ton`, gemerkt wie ihr E20): der Nenner von ΔE00 in jeder Zelle des Werks
+    const refTon = reihen.map((r, i) => (r.feld || []).map((fd, q) => {
+        const j = r.zellen.findIndex((z) => z && z.rolle === "ref"), b = j >= 0 ? bm[i][j] : null; // prettier-ignore
+        try {
+            return b ? kornAn(i, j, q, b, fd.ref, Math.round((b.width * hoehe) / b.height)).ton : null;
+        } catch {
+            return null;
+        }
+    })); // prettier-ignore
+    const kornText = (k) => `${k.dE00 == null ? "" : `ΔE00 zur Ref ${k.dE00} (L* ${k.ton[0].toFixed(1)}) · `}${k.e20 == null ? "" : `E20 ${k.e20} %${k.zuRef == null ? "" : ` = ${k.zuRef} % der Ref`} · `}${k.anteil} % ${k.hell ? "hell" : "dunkel"} · ΔE ${k.dE} · ΔL* ${k.dL > 0 ? "+" : ""}${k.dL} · σC* ${k.sdC} · Streckung ${k.streckung} · rund ${k.rund} · n ${k.n}`; // prettier-ignore
     const korn = [];
     const H = hoehe, KOPF = 18, RAND = 8, ZH = 16; // prettier-ignore
     const breit = (b, h = H) => (b ? Math.round((b.width * h) / b.height) : Math.round(h * 0.6));
@@ -18986,6 +18998,8 @@ async function STUDIO_BOGEN({ reihen, zeilen, hoehe, art = "image/png", breite =
                     const km = { ...kornAn(i, j, q, b, f, w) };
                     const r0 = refE20[i] && refE20[i][q];
                     if (z.rolle === "werk" && km.e20 != null && r0 > 0) km.zuRef = Math.round((100 * km.e20) / r0);
+                    const t0 = refTon[i] && refTon[i][q];
+                    if (z.rolle === "werk" && t0 && km.ton && K && K.de00) km.dE00 = +K.de00(km.ton, t0).toFixed(1);
                     korn.push({ reihe: reihen[i].name, zelle: z.titel, feld: fd.name, ...km });
                     t = `${fd.name}: ${kornText(km)}`;
                 } catch (e) {
@@ -20188,7 +20202,7 @@ function studioZugZeilen(o) {
         ...(o.lastZeile ? ["  " + o.lastZeile] : []),
         ...(o.massZeile ? ["  " + o.massZeile] : []),
         ...(o.referenz || []).map((r) => `  ${RB_LIB().zeile(r)} · ${r.ms} ms · Werk: ${r.werkVon}`),
-        ...(o.korn || []).map((k) => `  KORN ${k.reihe} · ${k.zelle} · ${k.feld}: ${k.e20 == null ? "" : `E20 ${k.e20} %${k.zuRef == null ? "" : ` = ${k.zuRef} % der Referenz`} · `}${k.anteil} % ${k.hell ? "hell" : "dunkel"} · ΔE ${k.dE} · ΔL* ${k.dL} · σC* ${k.sdC} · Streckung ${k.streckung} · rund ${k.rund} · n ${k.n}`),
+        ...(o.korn || []).map((k) => `  KORN ${k.reihe} · ${k.zelle} · ${k.feld}: ${k.dE00 == null ? "" : `ΔE00 zur Ref ${k.dE00} (L* ${k.ton[0].toFixed(1)}) · `}${k.e20 == null ? "" : `E20 ${k.e20} %${k.zuRef == null ? "" : ` = ${k.zuRef} % der Referenz`} · `}${k.anteil} % ${k.hell ? "hell" : "dunkel"} · ΔE ${k.dE} · ΔL* ${k.dL} · σC* ${k.sdC} · Streckung ${k.streckung} · rund ${k.rund} · n ${k.n}`),
         ...(o.strom || []).slice(0, 4).map((z) => `  STROM ${z}`),
         ...(o.fahrt ? [`  ${o.fahrt.zeile}`, ...Object.entries(o.fahrt.dZahl || {}).map(([k, d]) => `    Δ${k} je Übergang ${d.map((x) => (x == null ? "—" : x)).join(" · ")}`), `    STREIFEN ${o.fahrt.bild || "keiner"}`] : []), // prettier-ignore
         ...(o.fehler && o.fehler.length ? [`  FEHLER ${o.fehler.slice(0, 3).join(" | ")}`] : []),

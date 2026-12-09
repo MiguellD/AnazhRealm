@@ -5468,7 +5468,8 @@
             var m = marken[i];
             if (!marke[m.rolle]) marke[m.rolle] = new Int16Array(geoms[m.rolle].vo).fill(-1);
             marke[m.rolle].fill(m.teil, m.von, m.von + m.n);
-            if (m.gewebe) (gewebe[m.rolle] || (gewebe[m.rolle] = new Uint8Array(geoms[m.rolle].vo))).fill(1, m.von, m.von + m.n);
+            // 1 die Wand im Gewebe, 2 der Giebel im Gewebe (lod2Koerper `giebel`: die Giebel-Flächen des Keils in der Wand-Ebene)
+            if (m.gewebe) (gewebe[m.rolle] || (gewebe[m.rolle] = new Uint8Array(geoms[m.rolle].vo))).fill(m.giebel ? 2 : 1, m.von, m.von + m.n);
         }
         // DAS GEFACH IST DER GRUND DER FERNEN FACHWERK-WAND (fachwerk_fern_kontrast): die Wand, die das Gefüge webt (lod2Koerper
         // `gewebe`, die Zeile „fachwerk“), trägt ihr Gefach ÷ `eins` — der Stoff zeigt das Feld × `eins` im Ton des Gefachs, Ständer
@@ -5479,22 +5480,67 @@
         var T = tonFaktoren(soll, sichtTon(geoms, koerperKarte(B), marke)),
             F = T.teil,
             grau = [T.ganz, T.ganz, T.ganz];
+        // DER GIEBEL TRÄGT DEN GRUND SEINES GIEBELS (B9, Labor ↔ Welt): die L0 füllt jedes Giebelfeld nach ihrem Würfel in Lehm ODER
+        // Backstein (`giebel` gbrick, je Seite), die Wand darunter im Gefach — bis hier trug der Giebel der fernen Stufe den Grund der
+        // WAND (`gefachGrund`): alemannisch 18398 stand ab 37 m mit weißem Giebel vor dem roten Backstein seiner L0. Sein Grund ist das
+        // Soll seines Keils in der steilen Klasse (`F[2k]`, Giebel-Ton der L0 gegen den der Stufe) ÷ `eins` — das Gewebe dunkelt ihn um
+        // `eins`, im Mittel steht der Giebel im Ton seiner L0. Misst das Soll den Giebel nicht (unter TON_PIXEL), ist F 1 und der
+        // Grund der der Wand wie bisher.
+        var giebelGrund = function (k) {
+            var f = F[2 * k];
+            return [f[0] * gefachGrund[0], f[1] * gefachGrund[1], f[2] * gefachGrund[2]];
+        };
+        var gG = {};
         for (var rolle in geoms) {
             var G = geoms[rolle],
                 mk = marke[rolle],
                 gw = gewebe[rolle];
             if (!G || !G.col || !_tonTraegt(rolle)) continue;
+            var nervK = -1;
             for (var v = 0, w = 0; w < G.vo; v += 3, w++) {
                 var n0 = G.nrm[v],
                     n1 = G.nrm[v + 1],
                     n2 = G.nrm[v + 2];
-                var f = gw && gw[w] ? gefachGrund : mk && mk[w] >= 0 ? F[2 * mk[w] + _sichtKlasse(n1, Math.sqrt(n0 * n0 + n1 * n1 + n2 * n2))] : grau;
+                var f =
+                    gw && gw[w] === 2 && mk && mk[w] >= 0
+                        ? gG[mk[w]] || (gG[mk[w]] = giebelGrund(mk[w]))
+                        : gw && gw[w]
+                          ? gefachGrund
+                          : mk && mk[w] >= 0
+                            ? F[2 * mk[w] + _sichtKlasse(n1, Math.sqrt(n0 * n0 + n1 * n1 + n2 * n2))]
+                            : grau;
+                // DER NERV (B9): die erste Ecke jedes Giebels — sein Ton im Gewebe (× eins) gegen den Giebel-Ton der L0
+                if (gw && gw[w] === 2 && mk && mk[w] !== nervK && mk[w] >= 0) {
+                    nervK = mk[w];
+                    var s0 = soll.teil, q = nervK * 8;
+                    if (s0[q + 3] >= TON_PIXEL) {
+                        var bruch = giebelTonHaelt(
+                            [s0[q] / s0[q + 3], s0[q + 1] / s0[q + 3], s0[q + 2] / s0[q + 3]],
+                            [G.col[v] * f[0] * zF.eins[0], G.col[v + 1] * f[1] * zF.eins[1], G.col[v + 2] * f[2] * zF.eins[2]]
+                        );
+                        if (bruch) console.warn("fachwerk: NERV GIEBEL-TON " + ((B.p && B.p.kultur) || "?") + " " + ((B.p && B.p.seed) || "?") + " Teil " + nervK + ": " + bruch);
+                    }
+                }
                 G.col[v] *= f[0];
                 G.col[v + 1] *= f[1];
                 G.col[v + 2] *= f[2];
             }
         }
         return geoms;
+    }
+    // DER NERV DES GIEBEL-TONS (B9): der Giebel der fernen Stufe steht im Gewebe-Mittel höchstens GIEBEL_DL in L* (CIELAB) von dem
+    // seiner L0 — Hardeberg 2001 (Faustregel, ΔE*ab nebeneinander): unter 3 kaum sichtbar, 3–6 sichtbar und annehmbar, darüber ein
+    // anderer Ton. Reine Funktion auf linearen Farben 0..1: null, oder der Satz des Bruchs (Wert, Soll, Schwelle).
+    var GIEBEL_DL = 6;
+    function _lStern(c) {
+        var y = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+        return y > 216 / 24389 ? 116 * Math.cbrt(y) - 16 : (24389 / 27) * y;
+    }
+    function giebelTonHaelt(sollLin, stufeLin) {
+        var a = _lStern(sollLin),
+            b = _lStern(stufeLin),
+            d = Math.abs(b - a);
+        return d > GIEBEL_DL ? "L* der Stufe " + b.toFixed(1) + " gegen L0 " + a.toFixed(1) + " (ΔL* " + d.toFixed(1) + " > " + GIEBEL_DL + ")" : null;
     }
     // DER DRITTE STAPEL-TEIL (mensch.stadt.vertikal S2): HAUS trägt höchstens 12 Geschosse je Bau (sein Deckel), der Stapel
     // Basis 11 + Aufsatz ≤ 12 — über 23 Geschossen steht zwischen ihnen ein Mittelteil von STAPEL_TEIL Geschossen, flach gedeckelt
@@ -6328,12 +6374,12 @@
     for(const w of waende){ const f=Math.max(0,Math.min(k[1],w[1])-Math.max(k[0],w[0]))*Math.max(0,Math.min(k[5],w[5])-Math.max(k[4],w[4])); if(f>bf){ bf=f; best=w; } }
     return best||k; };
   const _nass=DECKUNG_GESETZ[deckungVon(B.p||{})].nass||0;   // die Haut des fernen Dachs steht im selben Gang Traufe → First wie die Reihen der nahen (DECKUNG_GESETZ.nass)
-  const netz=(G, rolle, teil, rahmen, nass)=>{ if(!G.pos.length) return;
+  const netz=(G, rolle, teil, rahmen, nass, giebel)=>{ if(!G.pos.length) return;
     const bg=new THREE.BufferGeometry(); bg.setAttribute('position',new THREE.Float32BufferAttribute(G.pos,3)); bg.setAttribute('normal',new THREE.Float32BufferAttribute(G.nrm,3)); bg.setIndex(G.idx);
     if(rahmen) bg.setAttribute('aWand',new THREE.Float32BufferAttribute(_wandLage(G, rahmen, gefuege),3));
     if(nass){ let y0=Infinity, y1=-Infinity; for(let i=1;i<G.pos.length;i+=3){ if(G.pos[i]<y0)y0=G.pos[i]; if(G.pos[i]>y1)y1=G.pos[i]; } const c=new Float32Array(G.pos.length); for(let i=0;i<G.pos.length;i+=3){ const f=1+nass*(2*(y1>y0?(G.pos[i+1]-y0)/(y1-y0):0.5)-1); c[i]=c[i+1]=c[i+2]=f; } bg.setAttribute('color',new THREE.Float32BufferAttribute(c,3)); }
     const mat=M[rolle]||M.putz, r=_roleByMat.get(mat)||'holz', n=G.pos.length/3; if(lauf[r]==null) lauf[r]=geoms[r]?geoms[r].vo:0;
-    marken.push({rolle:r, teil:teil, von:lauf[r], n:n, gewebe:!!rahmen&&gefuege==='fachwerk'}); lauf[r]+=n;
+    marken.push({rolle:r, teil:teil, von:lauf[r], n:n, gewebe:!!rahmen&&gefuege==='fachwerk', giebel:!!giebel}); lauf[r]+=n;
     grp2.add(new THREE.Mesh(bg, mat)); };
   if(gefuege) for(const x of liste) if(x.rolle===wr&&x.teil.art==='box') waende.push(kasten(x.teil));
   for(let k=0;k<liste.length;k++){ const x=liste[k];
@@ -6345,7 +6391,7 @@
       _teilGitter(_mitHaut(x), alle, H, false, n=>n[1]>0.02?2:0);
       _teilGitter(x.teil, alle, H, false, n=>n[1]>0.02?1:0);   // der Körper unter der Haut schließt den Raum zwischen Haut und Giebel (die Walm-Seiten)
       _teilGitter(x.teil, alle, Gi, false, n=>Math.abs(n[1])<=0.02&&Math.abs(amX?n[0]:n[2])>0.98?1:0);
-      netz(H, stoff(x,k), k, null, _nass); netz(Gi, wr, k, gefuege?wandUnter(x.teil):null); continue; }
+      netz(H, stoff(x,k), k, null, _nass); netz(Gi, wr, k, gefuege?wandUnter(x.teil):null, 0, true); continue; }
     // DIE WAND TRÄGT IHREN RING (w25-lod-pop-3, lod.K5): die Wand des Hauptkörpers steht im Ständer-Ring der L0 (`ring`, 6 cm vor dem
     // Grundriss), nie 1,5 cm dahinter — die Hochhaus-L1 stand an jeder Ecke 7,5 cm innen (4,0 px am Haushalt 12 m).
     const t=x.haut&&x.haut.ring&&x.teil.art==='box'?Object.assign({},x.teil,{h:_hr3([x.teil.h[0]+x.haut.ring,x.teil.h[1],x.teil.h[2]+x.haut.ring])}):x.teil;
@@ -19512,6 +19558,14 @@
         fensterSchlaeft: fensterSchlaeft,
         fpVon: fpVon,
         lod2Koerper: lod2Koerper,
+        giebelTonHaelt: giebelTonHaelt, // DER NERV DES GIEBEL-TONS (B9): L* der fernen Stufe gegen den Giebel der L0, Schwelle GIEBEL_DL
+        giebelTonSelbsttest: function () {
+            // provoziert: Backstein-Giebel der L0 (0,20 · 0,11 · 0,09) gegen den weißen Grund der Wand (0,62 · 0,60 · 0,55) → feuert; ohne Bruch still
+            var f = [];
+            if (!giebelTonHaelt([0.2, 0.11, 0.09], [0.62, 0.6, 0.55])) f.push("Backstein gegen Weiß: der Nerv schweigt");
+            if (giebelTonHaelt([0.2, 0.11, 0.09], [0.21, 0.11, 0.09])) f.push("gleicher Ton: der Nerv feuert");
+            return f;
+        },
         // DER FERNKÖRPER (S3): die EINE Hüllen-Form — die Liste, ihr Gitter (Stufe 3), die Massen, der Beipack
         huelle: huelle,
         ortFern: ortFern, // der Stellvertreter des Orts (ort-oben): je Los des Plans sein Fernkörper, EIN Netz
