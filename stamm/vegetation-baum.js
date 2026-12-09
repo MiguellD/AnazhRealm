@@ -3117,10 +3117,13 @@ class AnazhRealm_vegetation_baum {
                     entry._ziegelD2 = echt ? rang + AnazhRealm.ZIEGEL_VORBACK_D2 : rang;
                     ziegelOffen.push(entry);
                 }
+                // DAS WARTEN IST EINE FUNKTION DES BILDS (B10a): `_nahWartet` merkt nur dem Nicht-Gezeichneten die Uhr seines letzten
+                // Versuchs. Wer über einen anderen Pfad ins Bild kam (die Zusage `_zusagenVon`, der Rewarm, ein Stufen-Wechsel), trug
+                // ihn bis hier weiter — an :4496 stand ein instanziertes geteiltes Werk (Zug 0|3|1|1|1|0) als „nahe Stufe wartet“.
                 if (!echt) {
                     entry._nahD2 = rang;
                     nahOffen.push(entry);
-                }
+                } else if (entry._nahWartet || entry._empfangenT) [entry._nahWartet, entry._empfangenT] = [null, null];
                 if (entry._ziegelSlot) this._weltFeldAktiv(entry._ziegelSlot, !this._archBildGanz(entry));
                 if (entry.mesh && entry.mesh.visible !== echt) {
                     entry.mesh.visible = echt;
@@ -3251,6 +3254,13 @@ class AnazhRealm_vegetation_baum {
                     regung++;
                 } else {
                     entry._nahWartet = { a: fA, t: jetztN };
+                    // DER NERV DES EMPFANGS (Nielsen 1993: 10 s ist die Grenze, an der der Mensch die Antwort verliert): ein geteiltes
+                    // Werk ist GESCHICHTE mit Zeit (`empfangeWerk` › `_empfangenT`); steht es in der Nah-Zone 10 s nach dem Empfang
+                    // noch ungezeichnet, reißt er einmal — still, solange die nahe Stufe binnen der Frist kommt
+                    if (entry._empfangenT && jetztN - entry._empfangenT > AnazhRealm.EMPFANG_FRIST_MS) {
+                        this._bruchMelden(`TEILEN: das geteilte Werk „${entry.type}“ steht ${((jetztN - entry._empfangenT) / 1000).toFixed(1)} s nach dem Empfang in der Nah-Zone ungezeichnet (Frist ${AnazhRealm.EMPFANG_FRIST_MS / 1000} s, Nielsen 1993) · Täter: stamm/vegetation-baum.js tickArchitectureCulling (die nahe Stufe des Empfangs)`, new Error("empfang")); // prettier-ignore
+                        entry._empfangenT = null;
+                    }
                     if (nein) entry._platzNein = stand; // nicht bereit und bestellt: er schläft bis zum nächsten Stand
                     if (fPre) this._schlafen(entry, Z, wunsch, zurueck);
                 }
@@ -3817,6 +3827,9 @@ AnazhRealm.STAMM_FUSS_M = 0.5;
 // Mesh-Zone: höchstens so viele Bau-VERSUCHE je Culling-Takt (ein Versuch ohne bereites Studio-Asset ist ein
 // billiger Cache-Blick; das Bau-Budget zählt nur gelungene Bauten).
 AnazhRealm.ARCH_NAH_VERSUCHE = 24;
+// Nielsen 1993 (Response Times: 0,1 / 1 / 10 s): ein geteiltes Werk, das 10 s nach dem Empfang nah steht und nicht gezeichnet
+// ist, hat den Spieler verloren — der Nerv des Empfangs (`tickArchitectureCulling`)
+AnazhRealm.EMPFANG_FRIST_MS = 10000;
 // Die Platzier-Uhr der Mesh-Zone (ms je Takt): so lange setzt der Culling-Tick kalte Einträge, deren Studio-Stufe
 // gedockt bereitliegt — ohne Bau-Budget, nah zuerst. 197 Plätze kosteten 2,5 ms (04.10., echte GPU, Mess-Wiese).
 AnazhRealm.ARCH_PLATZ_MS = 4;

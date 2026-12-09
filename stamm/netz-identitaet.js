@@ -801,6 +801,9 @@ class AnazhRealm_netz_identitaet {
         // das Werk SETZT, rechnet er den Abdruck des gesetzten Eintrags (Art, Same, Stempel, Drehung) gegen den, den A sah — still,
         // solange B dasselbe Werk trägt; ein Code ohne Abdruck (vor teilen 1) urteilt nicht
         const e = this.state.architectures.find((a) => a && a.id === steht.id);
+        // die Zeit des Ereignisses: der Nah-Gang misst an ihr die Frist des Empfangs (vegetation-baum.js, Nielsen 1993) und vergisst
+        // sie, sobald das Werk gezeichnet steht
+        if (e) e._empfangenT = typeof performance !== "undefined" ? performance.now() : Date.now();
         const abdruck = e ? this._werkAbdruck(e.type, e.seed, e.studioOv, e.rotationY) : null;
         if (Number.isInteger(h.abdruck) && abdruck !== h.abdruck)
             this._bruchMelden(`TEILEN: das Werk „${ziel}“ steht bei B anders, als A es sah — Abdruck ${h.abdruck} → ${abdruck} (Same ${spawn[3]} → ${e ? e.seed : "?"}) · Täter: stamm/netz-identitaet.js (_werkReise oder der Empfang)`, new Error("out of sync")); // prettier-ignore
