@@ -1,0 +1,18 @@
+=={{int:filedesc}}==
+{{Information
+|description={{en|1=NASA’s ECOSTRESS instrument made this image of ground temperatures near Delhi (lower right), around midnight on May 5. The urban “heat islands” of Delhi and smaller villages peaked at 102 degrees Fahrenheit (39 degrees Celsius) while nearby fields were about 40 degrees Fahrenheit cooler. Credit: NASA/JPL-Caltech}}
+|date=2022-05-05
+|source=https://climate.nasa.gov/news/3176/nasas-ecostress-detects-heat-islands-in-extreme-indian-heat-wave/
+|author=NASA/JPL-Caltech
+|permission=
+|other versions=
+}}
+
+=={{int:license-header}}==
+{{PD-USGov-NASA}}
+
+[[Category:Maps of the National Capital Region (India)]]
+[[Category:Weather maps of India]]
+[[Category:Satellite pictures of Delhi]]
+[[Category:ECOSTRESS]]
+[[Category:Heat wave in India]]

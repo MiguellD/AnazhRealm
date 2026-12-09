@@ -1,0 +1,24 @@
+Suchweg V-planet.kopplung.stadtklima-S2 (Rang 1252), 9.12.2026 (Zürich)
+
+Vorab
+- IN_ARBEIT.txt enthielt bereits „V-planet.kopplung.stadtklima-S2;fotosucher;2026-12-09 01:22“. Nichts angehängt.
+- Ordner antwort/V-planet.kopplung.stadtklima-S2-schnee/ vor dem Anlegen geprüft: nicht vorhanden.
+
+Bilder
+- NASA Earth Observatory: „Urban Patterns in Snow and Light“ (91587, MODIS 10.01.2018 Zentralchina + VIIRS-Nachtlichter 2016), „Rare November Snow in Tokyo“ (89177, 24.11.2016, Echtfarben und Falschfarben), „Omsk Shakes off Winter Frost“ (148223, 01.04. und 13.04.2021), „Urban Heat Island: Baltimore, MD“ (36227). Bilder geladen und angesehen. Nicht geliefert, weil keine Commons-Fassung und kein Lizenzhinweis auf der EO-Seite. Omsk 13.04. nur 720 x 480 mit Beschriftungen.
+- Wikimedia Commons API (search, namespace 6): „Urban Patterns in Snow and Light“, „china snow cities modis 2018“, „snow cities central China MODIS“, „night lights China VIIRS“, „Snowfall in Tokyo MODIS“, „snow Moscow MODIS“, „snow central Europe MODIS“, „Atlanta thermal“, „heat island night thermal“, „urban heat island landsat thermal“, „Be'er Sheva heat island“, „snow melts city“, „snow cover cities winter satellite“, „Omsk snow“, „urban heat island winter Landsat thermal snow“, „ECOSTRESS winter city nighttime“, „ASTER thermal urban heat island winter“, „snow city from space MODIS NASA“, „snowfall northeastern United States MODIS cities“, „snow Korea MODIS cities“, „urban snow cover Sentinel-2 city“, „snow city center melted pavement“, „snow free street snow covered park“, „Schneeschmelze Innenstadt“.
+- Commons-Kategorie „Satellite pictures of snow“ durchgesehen.
+- Lizenz je geliefertem Bild einmal über den Commons-Wikitext (action=raw) und den gerenderten Lizenzabschnitt (action=parse) geprüft. SHA1 der geladenen Originale mit Commons verglichen: alle gleich.
+- Etwa 20 Kandidaten geladen und angesehen. Nicht geliefert:
+  - Snow around Moscow (MODIS 2018-02-12): Stadt laut Commons-Beschreibung kaum erkennbar, Bild zeigt Wolken und Schnee.
+  - Snow in central Europe (MODIS 2017-01-28), Heavy Snow in Europe (MODIS): Gebirge und Wolken, keine Stadt erkennbar.
+  - Japan 01162023 (MODIS): Schnee in den Bergen, Ebenen braun, keine Stadt erkennbar.
+  - Record Snow in Korea (MODIS 2024-12-04): Falschfarben, Seoul nicht deutlich abgrenzbar, schwarzer Rand.
+  - Snow-covered Amsterdam ESA516629 und Berlin snow ESA23129471: ESA/Copernicus, zwei Lizenzvorlagen nebeneinander ({{Attribution-Copernicus}} und {{ESA}}), Stadt selbst schneebedeckt.
+  - EO-Bilder (Zentralchina Nachtlichter, Tokio 2016, Omsk, Baltimore): siehe oben.
+- Bodenfotos Schneerest Stadtrand gegen Innenstadt: keine passenden Commons-Treffer.
+
+Gedruckte Zahlen
+- Websuche nach UHI-Intensität in klaren Winternächten: Fortuniak/Kłysik 1998 Łódź (bibliotekanauki.pl, PDF, Scan, Seitenbilder S. 84 und S. 89 selbst angesehen), EPA Compendium „Urban Heat Island Basics“ (PDF, S. 1 und S. 2, Tabelle 1), Yang u. a. 2020 Changchun (MDPI Remote Sensing, CC BY 4.0, Abstract).
+- Oke 1982 „The energetic basis of the urban heat island“ (PDF) gelesen: Winter erwähnt, keine Zahl zur Intensität.
+- MODIS-Auflösung: LAADS DAAC. Landsat-8-TIRS-Auflösung: NASA Science Landsat 8. modis.gsfc.nasa.gov antwortete nicht (Zeitüberschreitung), earthdata.nasa.gov HTTP 403, nicht umgangen.

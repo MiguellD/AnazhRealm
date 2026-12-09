@@ -1,0 +1,13 @@
+== {{int:filedesc}} ==
+{{Information
+|description={{he|1=הדמיות תרמית של באר שבע וסביבתה על בסיס צילום לווין, בלילה ובבוקר.}}
+|date=2024-06-07
+|source={{own}}
+|author=[[User:Xmidrashnik|Xmidrashnik]]
+}}
+
+== {{int:license-header}} ==
+{{self|cc-by-sa-4.0}}
+
+[[Category:Beersheba]]
+[[Category:Urban heat island maps]]

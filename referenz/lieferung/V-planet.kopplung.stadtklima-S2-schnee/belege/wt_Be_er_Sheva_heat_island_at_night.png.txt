@@ -1,0 +1,16 @@
+=={{int:filedesc}}==
+{{Information
+|description={{en|1=satellite thermal image of the city of Be'er Sheva, illustrating a surface urban heat island in a desert city}}
+{{he|1=הדגמה של אי חום עירוני בפני השטח בסביבה מדברית}}
+|date=2017-07-01
+|source={{own}}
+|author=[[User:Xmidrashnik|Xmidrashnik]]
+|permission=
+|other versions=
+}}
+
+=={{int:license-header}}==
+{{self|cc-by-4.0}}
+
+[[Category:Beersheba]]
+[[Category:Urban heat island maps]]

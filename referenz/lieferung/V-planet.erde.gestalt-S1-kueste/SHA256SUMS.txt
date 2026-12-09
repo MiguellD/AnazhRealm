@@ -1,0 +1,2 @@
+7727e53135fde6d18e209f80aa42ba9a70d8f6c739ac57923543564c91cb0d71  ANTWORT.md
+5509c6be4a6b17f8286b370023e3b5e7bef041c9b1f34bbdd4e1905f64e9cb11  tafel_V-planet.erde.gestalt-S1.csv
