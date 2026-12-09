@@ -13184,7 +13184,7 @@ async function landeBefehl() {
                 // ein Fall, ein Wort: derselbe Satz desselben Machers steht schon im Strom → kein zweites
                 if (![...W.wortLesen().worte.values()].some((w) => w.von === autor && w.text === text)) W.wortAnhaengen([{ w: W.wortNeu({ von: autor, geraet: W.geraetHier(), an: ["koordinator"], text }, Date.now()) }]); // prettier-ignore
             } catch {}
-            rot(`lande verweigert — NICHT BESSER: ${u.grund}. Nimm deinen Zug zurück (\`tausch ${zugDateien.join(" ") || "<datei>"} --zurueck\`); im Erbe der Zeile steht „${u.verworfen.slice(0, 240)}“`); // prettier-ignore
+            rot(`lande verweigert — NICHT BESSER: ${u.grund}. Nimm deinen Zug zurück (\`tausch ${zugDateien.join(" ") || "<datei>"} --zurueck\`); im Erbe der Zeile steht „${u.verworfen.slice(0, 240)}“ · ${require("./lib/schritt.cjs").RENTE}`); // prettier-ignore
         }
         if (u && u.zeile) (urteil = u), console.log(`LANDE · ${u.zeile}`);
     }
@@ -13475,6 +13475,7 @@ async function landeBefehl() {
     // DIE LANDUNG SCHLIESST DEN PLATZ (tuer3; schnee6 8.12.: gelandet, A an der Runde verweigert — der Platz zählte eine Stunde weiter)
     const platz = await platzEnde(root, `gelandet ${kopfNun.slice(0, 10)}`, autor).catch((e) => `blieb: ${e.message}`);
     if (platz) console.log(`LANDE · PLATZ ${platz}`);
+    if (/[0-9]$/.test(String(autor))) console.log(`LANDE · ${require("./lib/schritt.cjs").RENTE}`); // (lauf1) DIE RENTE: nach A endet der Macher
     // die Zeugen mit zwei falschen Rot in 14 Tagen (werk26, `zeugenBuchen`): die Landung nennt sie als Fund an den Halter ihrer Wand
     for (const z of zeugenBuchen([], "lande", true)) console.log("LANDE · " + z);
     // DER MACHER NIMMT SEIN STUDIO MIT (fluss 24; Fund des Schöpfers 5.12.: Kacheln und Reiter beendeter Macher standen weiter): der
@@ -20818,6 +20819,28 @@ const buchVon = (d, manifest) => {
 // DAS AUSCHECKEN IM MOMENT DER TAT (netz1, scripts/lib/wort.cjs `halterVon`): die Dateien einer Tat (`tausch`, `lande`) gegen das Wunden-Blatt
 // des Geräts (seine Bäume und die Arbeiter der Geräte im Raum) — der Satz der Verweigerung oder null; der Halter hört es im selben Augenblick
 // als Wort (Perforce: „also opened by“ steht bei beiden)
+// DAS ERBE IM E (lauf1; der Lauf, Schritt 3: „ist die Zeile schon gelaufen, ist keiner davon ein verworfener Pfad aus dem Erbe“): die
+// Zeilen, die der Brief des Machers nennt (scripts/lib/brief.cjs `zeileVon`), ihr Erbe aus der Schlange (`erbeVon`) — trifft sein Pfad
+// (`pfadAus` aus dem Morphkasten an der Tür) einen verworfenen (`pfadVerworfen`) oder ruht die Zeile („zerlegen“), ist das ROT im E → Satz | null
+async function eErbeNein(autor, tuer) {
+    const S = require("./lib/schritt.cjs");
+    const BR = require("./lib/brief.cjs");
+    let b = null;
+    try {
+        b = JSON.parse(fs.readFileSync(require("./lib/wort.cjs").BRIEFE_ORT, "utf8"))[autor];
+    } catch {}
+    const ids = b && b.fuenf ? BR.zeileVon(b.fuenf.gesetz) : [];
+    if (!ids.length) return null;
+    const Q = BR.schlangeHier(root, { ohneGrok: true });
+    const s = ((await werkbankRuf(tuer, "/akt").catch(() => ({}))) || {}).schritte?.[autor];
+    const pfad = S.pfadAus((s && s.blaetter) || {});
+    for (const x of [...Q.A, ...Q.B].filter((y) => ids.includes(y.id))) {
+        if (x.zerlegen) return `schritt E ROT — die Zeile ${x.id} ruht („zerlegen“, ${x.zerlegen.n} Läufe ohne GRÜN, Hindernis ${x.zerlegen.hindernis || "ohne Zahl"}): kein dritter blinder Lauf — der Koordinator setzt die Zeile des Hindernisses darüber`; // prettier-ignore
+        const v = S.pfadVerworfen(pfad, (x.erbe || []).filter((l) => l.urteil === "VERWORFEN").map((l) => l.zeile));
+        if (v) return `schritt E ROT — dein Pfad „${pfad}“ ist im Erbe der Zeile ${x.id} verworfen („${v.slice(0, 300)}“): wähle im Morphkasten einen Entwurf, der sich an der Wurzel unterscheidet (\`schritt P --blatt "…"\`)`; // prettier-ignore
+    }
+    return null;
+}
 // DAS URTEIL DES MACHERS (lauf1, scripts/lib/schritt.cjs `landeUrteil`; davor die Richtung, tuer7): sein Stand an der Tür, sein Pfad
 // (`pfadAus`: Morphkasten und Sieger) und die roten Zeilen seiner Mappe (ohne die, die A selbst erst bringt: Karte, Lehre; ohne die
 // Soll-Ist-Zeile, ihre Zahlen nennt das Urteil selbst) → null | { urteil: GRÜN | STUFE | VERWORFEN, zeile, grund, verworfen } — eine rote
@@ -21219,7 +21242,7 @@ function werkArbeiterEnde(aktivUm, ende, jetzt = Date.now()) {
 }
 // DIE ROTE KACHEL SPRICHT (werk 14; Schöpfer 6.12. ≈ 20:52: „10 min in einem schritt rot und der zuständige koordinator des lokalen
 // gerät wird benachrichtigt, erinnert ihn an den brief und das arbeitsvorgehen“): je Abgleich des Wächters EIN Wort je rotem Macher
-// dieses Geräts (scripts/lib/schritt.cjs `kachelWort`) an `koordinator@<gerät>` und an ihn selbst — die Kennung folgt aus dem Stillstand,
+// dieses Geräts (scripts/lib/schritt.cjs `kachelWort`) an ihn selbst (lauf1, DIE ZWEI TORE: nie mehr an `koordinator@<gerät>`, der sieht die Kachel) — die Kennung folgt aus dem Stillstand,
 // ein zweiter Abgleich legt nichts nach; `wort --warte` am Koordinator wacht davon auf. → die Zahl der neuen Worte
 // (werk 16) der Stoß spricht erst im BAUEN (`kachelWort` → null in I · P · E); dazu DIE ZWISCHENPRÄSENTATION (`praesentWort`: EIN Wort je
 // Aufgabe, sobald der Macher R, K oder „A?“ betritt — Ort, Forderungen, Pfad, Sieger, oder das fehlende Blatt beim Namen) und am Meister
@@ -21280,6 +21303,18 @@ function andonWorte(schritte, jetzt, geraete = []) {
             } catch (e) {
                 console.log(`[wache] MAPPE ${autor} fiel: ${e.message}`);
             }
+        }
+        // (lauf1) DAS ZWEITE TOR: die Abschlusspräsentation bei A, EINE je Aufgabe, mit dem Pfad der Mappe (sie entsteht im Augenblick des Worts)
+        const merkA = (x) => x.text.startsWith(`ABSCHLUSSPRÄSENTATION ${autor} `);
+        const a0 = S.abschlussWort(autor, s, geraet);
+        if (a0 && !schon(a0.um, merkA, a0.aufgabeUm)) {
+            let mp = null;
+            try {
+                mp = M.mappeSchreiben(root, autor, s, { jetzt }).html;
+            } catch (e) {
+                console.log(`[wache] MAPPE ${autor} fiel: ${e.message}`);
+            }
+            lege(S.abschlussWort(autor, s, geraet, mp), merkA);
         }
         if (s.kachel && s.kachel.stufe === "rot") lege(S.kachelWort(autor, s, geraet), (x) => x.an.includes(autor) && /^ROT /.test(x.text)); // prettier-ignore
     }
@@ -23054,6 +23089,12 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             const u = await urteilVon(autor, tuer);
             if (u && u.urteil === "VERWORFEN") console.log(`A geht — URTEIL VERWORFEN: ${u.grund}. Nimm deinen Tausch zurück (\`tausch <datei> --zurueck\`), \`lande\` verweigert; im Erbe der Zeile steht „${u.verworfen.slice(0, 240)}“`); // prettier-ignore
             else if (u) console.log(`A geht — URTEIL ${u.urteil}: ${u.urteil === "GRÜN" ? "landet mit `lande -m \"…\"`, die Zeile der Schlange ist zu" : "landet als STUFE mit `lande -m \"…\"`, die Zeile bleibt oben offen, dein Nachher ist ihr Vorher"} (${u.zeile})`); // prettier-ignore
+            console.log(S.RENTE); // (lauf1) DIE RENTE: nach A drei Sätze an koordinator, dann endet der Macher
+        }
+        // (lauf1) DAS ERBE IM E: ein verworfener Pfad oder eine ruhende Zeile ist ROT, bevor der Entwurf gewählt ist (`eErbeNein`)
+        if (String(a[0]).toUpperCase() === "E" && /\d$/.test(autor)) {
+            const nein = await eErbeNein(autor, tuer);
+            if (nein) throw new Absage(nein);
         }
         // DAS BLATT DES SCHRITTS (`--blatt <datei.json | {…}>`, scripts/lib/schritt.cjs BLATT): I Pflichtenheft · P Morphkasten · E Nutzwert
         // · K Soll-Ist als Daten — die Tür normt es, die Kachel des Machers zeichnet es an jedem Gerät
