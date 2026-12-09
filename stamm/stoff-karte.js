@@ -949,6 +949,8 @@ class AnazhRealm_stoff_karte {
     // DER KARTEN-TAKT (S2): die Karten der Schlange backen im Welt-Renderer (`_tickKarteWelt`); ist sie leer, ruht die
     // Bühne (`_karteBuehneRuhe`). Headless/Null-Renderer/vor rendererReady → No-op (dort bäckt nie jemand).
     _tickImpostorBake() {
+        if (this._kartenAtlas && this._kartenAtlas.zellen && this._kartenAtlas.zellen.size)
+            this._karteGesetzFolgt(this._kartenAtlas); // das Gedächtnis der Schichten wird gelesen: gilt ihr Schlüssel noch?
         if (!this._impostorBakeQueue || this._impostorBakeQueue.length === 0) {
             // die Schlange ist leer: jede Schicht in Gebrauch steht jetzt gelegt (der Nerv, einmal je geleerter Schlange)
             const at = this._kartenAtlas;
@@ -1293,11 +1295,18 @@ class AnazhRealm_stoff_karte {
         if (!at || at.fmt !== "bc" || z._abzug || z._platte !== undefined || !this._foundry) return;
         const j = jahr || this._karteJahrDurchgang(z);
         z._platte = false;
+        // DER REST TRÄGT DAS GESETZ DES BAKES (karte2, `_karteGesetz`): der Stempel des Wirts liest die Quellen des Servers, nie das Buch,
+        // das die Seite getauscht hat — ein heißer Tausch des Bakes fragte und legte unter dem Rest des alten Gesetzes
+        z._platteGesetz = this._karteGesetz();
         const frage = {
             type: "karte",
             presetId: z.preset,
             platte:
-                "fimp|bc|" + this._foundryPlattenRest(z.key) + (z._jahrSchicht === "kahl" && !z._abzug ? "|kahl" : ""), // die kahle Schicht liegt neben der vollen
+                "fimp|bc|" +
+                this._foundryPlattenRest(z.key) +
+                (z._jahrSchicht === "kahl" && !z._abzug ? "|kahl" : "") +
+                "|g" +
+                z._platteGesetz, // die kahle Schicht liegt neben der vollen
             jahr: j.stufe,
         };
         const wort = `FOUNDRY TIMEOUT: karte(${z.key}) nach 45 s Arbeit ohne Reply → sie backt`;
@@ -1315,14 +1324,17 @@ class AnazhRealm_stoff_karte {
         // (`at.offen.jahr`), auch wenn die Welt inzwischen weiterzog (der Jahres-Takt bestellt die Karte dann neu). Der Abzug
         // des Labors backt die Sommer-Stufe: sein Stoff legt sein eigenes Jahr auf die Karte (worlds/terrain).
         const jahr = (at.offen && at.offen.z === z && at.offen.jahr) || this._karteJahrDurchgang(z);
-        const zi = z._zweitOffen === true ? this._karteZweitLage(z) : z.idx; // die Schicht dieses Durchgangs (die erste, dann die zweite)
+        // … und sein GESETZ (karte2, `_karteGesetz`): die Fassung, unter der der erste Ring backt — sie ist der Schlüssel der Schicht
+        const gF = (at.offen && at.offen.z === z && at.offen.gesetz) || this._karteGesetz();
+        const zi = this._karteLage(z); // die Schicht dieses Durchgangs (die erste, dann die zweite; nach einem Gesetz die ihrer Gestalt)
         // ein Abzug liest die Bühne: die Platte trägt nur BC-Bytes, die Karte backt
         if (z._abzug) z._platte = null;
         if (bc && z._platte !== null) {
             this._kartePlatteFragen(z, jahr); // fragte sie ihr Leser nicht, fragt sie der Bake
             if (z._platte === false) return null;
             const k = z._platte;
-            const lage = at.lage || (at.lage = this._karteRechenPlan(at, true));
+            // die Lage der Bytes ist ein Gedächtnis ihres Plans: Maß, Ringe, Ansichten und das Karten-Gesetz im Schlüssel (karte2)
+            const lage = this._gpuGedaechtnis(at, "lage", this._kartePlanSchluessel(at), () => this._karteRechenPlan(at, true)); // prettier-ignore
             if (!this._karteGpuTexturen(at)) for (const t of this._karteTexturen(at)) rend.initTexture(t);
             const ziele = this._karteGpuTexturen(at);
             z._platte = null;
@@ -1336,7 +1348,7 @@ class AnazhRealm_stoff_karte {
                         { width: q.w, height: q.h, depthOrArrayLayers: 1 }
                     );
                 this._foundryLiefer(this._foundry, "platte", "karte", z._liefer, performance.now() - t0);
-                this._karteJahrGelegt(z, z._platteJahr || jahr);
+                this._karteJahrGelegt(z, z._platteJahr || jahr, z._platteGesetz); // die Bytes tragen das Gesetz ihres Rests
                 z._deckung = this._karteDeckung(k.bytes, lage.kopien, at.ringe.ringe); // der Nerv: Laub je Ring
                 if (!z.gebacken) this._karteGebacken(z, k.frame);
                 this._karteNerv(at, "Platte");
@@ -1590,25 +1602,29 @@ class AnazhRealm_stoff_karte {
         (at.schrittMs || (at.schrittMs = [])).push(+(performance.now() - t0).toFixed(2));
         if (vBis < kopf + V || !letzter) {
             const halb = vBis < kopf + V;
-            at.offen = { z, B, r: halb ? iR : iR + 1, v: halb ? vBis : 0, ms: summe + performance.now() - t0, jahr };
+            at.offen = { z, B, r: halb ? iR : iR + 1, v: halb ? vBis : 0, ms: summe + performance.now() - t0, jahr, gesetz: gF }; // prettier-ignore
             return 0;
         }
         at.offen = null;
-        // `koerper`: der Rest des Körpers, aus dem dieser Bake las — die Schale hängt die Karte an dessen Kerne (`kerneVon`)
-        const platte = z._liefer && {
-            preset: z.preset,
-            rest: z._liefer.rest,
-            koerper: this._foundryPlattenRest(key), // der Rest auf der Platte: ohne die Zahl des Tauschs
-            frame: { halfW: fr.halfW, halfH: fr.halfH },
-            jahr: jahr.stufe,
-        };
+        // `koerper`: der Rest des Körpers, aus dem dieser Bake las — die Schale hängt die Karte an dessen Kerne (`kerneVon`). Die Platte
+        // nimmt die Bytes nur unter dem Gesetz, unter dem jeder Ring backte UND der Rest gefragt war (karte2): wechselte es mitten im Bake,
+        // trügen die Bytes zwei Gesetze unter dem Namen des einen
+        const platte = z._liefer &&
+            z._platteGesetz === gF &&
+            gF === this._karteGesetz() && {
+                preset: z.preset,
+                rest: z._liefer.rest,
+                koerper: this._foundryPlattenRest(key), // der Rest auf der Platte: ohne die Zahl des Tauschs
+                frame: { halfW: fr.halfW, halfH: fr.halfH },
+                jahr: jahr.stufe,
+            };
         // der Abzug des Labors liest die Schicht, bevor die nächste Karte die Bühne trägt (`_karteAbzug`)
         if (z._abzug) this._karteAbzugLesen(z, bc ? B.ziel : at.rt, bc ? 0 : zi, fr, at);
         if (bc) this._karteAblage(at, zi, B, platte, this._karteSaumVon(at, z, fr, B.laub));
         B.zuletzt = performance.now();
         this._foundryLiefer(this._foundry, "haupt", "karte", z._liefer, summe + B.zuletzt - t0);
         (at.weltMs || (at.weltMs = [])).push(+(summe + B.zuletzt - t0).toFixed(2));
-        this._karteJahrGelegt(z, jahr);
+        this._karteJahrGelegt(z, jahr, gF);
         if (!z.gebacken) this._karteGebacken(z, fr);
         return true;
     }
@@ -2011,7 +2027,9 @@ class AnazhRealm_stoff_karte {
         const rend = this.state.renderer;
         const dev = rend.backend.device;
         const R = this._karteRechner();
-        const plan = B.rechen || (B.rechen = this._karteRechenPlan(at));
+        // der Plan der Ablage ist ein Gedächtnis (karte2): sein Schlüssel trägt Gerät, Maß, Ringe, Ansichten und das Karten-Gesetz —
+        // bis hier hielt ihn nur `B.rechen ||`, ein neues KARTEN_GESETZ (phyto-core) rechnete im alten Plan
+        const plan = this._gpuGedaechtnis(B, "rechen", this._kartePlanSchluessel(at), () => this._karteRechenPlan(at)); // prettier-ignore
         const be = rend.backend;
         const quellen = B.ziel.textures.map((t) => be.get(t).texture);
         // die Gruppe folgt den Quellen UND dem Layout des Satzes (ein neues Gesetz des Rechners trägt ein neues Layout)
@@ -2231,26 +2249,35 @@ class AnazhRealm_stoff_karte {
     // DIE SCHICHT IST GELEGT (gebacken oder von der Platte): ihre Reihe trägt die Tönung ihres Bakes (der Stoff zeichnet die Albedo ×
     // uSeasonMul / sie), die Reihen der Zelle nennen sie; fehlt der Zelle die andere Gestalt und liest ihre Gestalt ein Jahr
     // (`_jahrArten`, ungewusst: ja), beginnt sie danach im Hintergrund — bis sie liegt, zeigt jeder Baum die eine.
-    _karteJahrGelegt(z, jahr) {
+    _karteJahrGelegt(z, jahr, gesetz) {
         const schicht = z._abzug || z._jahrSchicht !== "kahl" ? "voll" : "kahl";
-        const lage = z._zweitOffen === true ? this._karteZweitLage(z) : z.idx;
+        const lage = this._karteLage(z);
         this._karteJahrSetzen(z, jahr, lage);
         const L = z._liegt || (z._liegt = {});
-        // DER NERV DES GEDÄCHTNISSES (karte1, `gedaechtnisTraegt`): der Schlüssel einer Schicht ist ihre Gestalt im Maß des Atlas — lag
-        // sie schon im Maß von jetzt, rechnete der Bake bei gleichem Schlüssel (der Abzug des Labors backt bewusst neu)
+        const GJ = z._gesetzJe || (z._gesetzJe = {}); // je Gestalt das Gesetz, unter dem ihre Schicht liegt (karte2)
+        const F = gesetz || this._karteGesetz();
+        // DER NERV DES GEDÄCHTNISSES (karte1, `gedaechtnisTraegt`): der Schlüssel einer Schicht ist ihre Gestalt im Maß des Atlas UND unter
+        // dem Gesetz ihres Bakes (karte2) — lag sie schon so, rechnete der Bake bei gleichem Schlüssel (der Abzug des Labors backt bewusst neu)
         const M = this._kartenAtlas && this._kartenAtlas.masse;
-        const vorher = L[schicht] !== undefined && z._gelegt === M ? schicht : "-";
-        const riss = z._abzug ? "" : AnazhRealm.gedaechtnisTraegt(vorher, schicht, true);
+        const vorher = L[schicht] !== undefined && z._gelegt === M && GJ[schicht] === F ? `${schicht}@${F}` : "-";
+        const riss = z._abzug ? "" : AnazhRealm.gedaechtnisTraegt(vorher, `${schicht}@${F}`, true);
         if (riss)
             this._bruchMelden(
                 `KARTE RECHNET OHNE ÄNDERUNG: ${z.key} ${riss} (Schicht ${lage}) · Täter: stamm/stoff-karte.js`
             );
-        for (const k of Object.keys(L)) if (L[k] === lage) delete L[k]; // die Schicht trug eine andere Gestalt (der Abzug)
+        // die Schicht trug eine andere Gestalt (der Abzug)
+        for (const k of Object.keys(L))
+            if (L[k] === lage) {
+                delete L[k];
+                delete GJ[k];
+            }
         L[schicht] = lage;
+        GJ[schicht] = F;
         z._zweitOffen = false;
         this._karteSchichtReihen(z);
         const andere = schicht === "kahl" ? "voll" : "kahl";
-        if (!z._abzug && L[andere] === undefined && (!z._jahrArten || z._jahrArten.length > 0))
+        // die andere Gestalt backt, wenn sie fehlt ODER unter einem anderen Gesetz liegt (ihr Schlüssel ist ein anderer)
+        if (!z._abzug && (L[andere] === undefined || GJ[andere] !== F) && (!z._jahrArten || z._jahrArten.length > 0))
             this._karteZweiteBeginnt(z, andere);
         else z._weltNeu = false;
         // die Schicht steht im Maß des Atlas (der Nerv: eine Schicht in Gebrauch, die nicht im Maß von jetzt gelegt ist, ist leer)
@@ -2271,10 +2298,70 @@ class AnazhRealm_stoff_karte {
         const q = this._impostorBakeQueue || (this._impostorBakeQueue = []);
         if (!q.includes(z.key)) q.push(z.key);
     }
-    // Die Schicht des zweiten Durchgangs: die der Zelle, die die andere Gestalt NICHT trägt (der Nerv fand eine Zelle, deren volle in
-    // `zweitIdx` lag — die kahle überschrieb sie)
-    _karteZweitLage(z) {
+    // DAS GESETZ DER KARTE (karte2, Satz 8: ein Gedächtnis ist nie falsch, weil sein Schlüssel jede Eingabe trägt): die Bytes einer
+    // Schicht sind eine Funktion von Art, Gestalt, Prägung, Stand des Kerns (der Schlüssel der Zelle), Gestalt des Jahrs, Maß des Atlas —
+    // und des CODES, der sie backt. Bis hier fehlte der Code: ein heißer Tausch des Bakes ließ jede gebackene Schicht unter dem alten
+    // Gesetz stehen, und die Platte nahm die Bytes des neuen unter dem Stempel der Quellen des Servers. Die Fassung ist der Inhalts-Hash
+    // der Hülle der Wurzeln des Bakes (`KARTE_GESETZ_WURZELN`, die Regel der Gießer `gesetzHuelle`: Code ohne Kommentar, gelesene Werte,
+    // das KARTEN_GESETZ des Kerns) — ein Tausch, der sie nicht ändert, lässt jede Karte stehen. Gelesen wird sie je Takt über die
+    // Identität ihrer Glieder (O(n), n ≈ die Hülle); gerechnet nur, wenn eines wechselte. → die Fassung (8 Hex-Zeichen)
+    _karteGesetz() {
+        const core = globalThis.__phytoCore;
+        const ding = AnazhRealm._klassenDing;
+        const S = this._karteGesetzSatz;
+        if (S && S.core === core && S.namen.every((n, i) => ding(n) === S.dinge[i])) return S.fassung;
+        const H = AnazhRealm.gesetzHuelle(ding, AnazhRealm.KARTE_GESETZ_WURZELN);
+        const fassung = AnazhRealm.gesetzFassung(H, (core && core.KARTEN_GESETZ) || null);
+        this._karteGesetzSatz = { core, namen: H.namen, dinge: H.dinge, fassung };
+        return fassung;
+    }
+    // DAS GEDÄCHTNIS DER SCHICHTEN WIRD GELESEN (der Karten-Takt und der Jahres-Takt, vor jedem Urteil): trägt eine gebackene Schicht ein
+    // anderes Gesetz als das von jetzt — oder keines (gebacken vor karte2) —, ist ihr Schlüssel ein anderer: die Zelle backt neu, die
+    // Gestalt, die die Welt zeigt, in der Frist, die andere im Hintergrund; bis dahin zeichnet die alte Schicht (nie ein Loch, nie still alt:
+    // die Zahl steht im Log). Die Platte wird unter dem neuen Rest gefragt — ein Gesetz, das schon einmal galt, legt sie sofort. → neu
+    _karteGesetzFolgt(at) {
+        const F = this._karteGesetz();
+        if (at.gesetz === F) return 0;
+        const vor = at.gesetz;
+        at.gesetz = F;
+        const q = this._impostorBakeQueue || (this._impostorBakeQueue = []);
+        const braucht = this._karteKahlBraucht() ? "kahl" : "voll";
+        let n = 0;
+        for (const z of at.zellen.values()) {
+            if (!z.gebacken || z.gescheitert || z._abzug) continue;
+            const L = z._liegt || {};
+            const GJ = z._gesetzJe || {};
+            if (Object.keys(L).every((s) => GJ[s] === F) && Object.keys(L).length) continue;
+            // zuerst die Gestalt, die die Welt zeigt — eine Gestalt ohne Jahr (`_jahrArten` leer) trägt nur die eine, die liegt
+            const ohneJahr = !!z._jahrArten && !z._jahrArten.length && L[braucht] === undefined;
+            const s = ohneJahr && Object.keys(L).length ? Object.keys(L)[0] : braucht;
+            [z._jahrSchicht, z._zweitOffen, z._platte, z._weltNeu, z._jahrDrift] = [s, false, undefined, true, false];
+            if (at.offen && at.offen.z === z) at.offen = null; // die halbe Karte backte unter dem alten Gesetz
+            if (!q.includes(z.key)) q.push(z.key);
+            n++;
+        }
+        // die Zahl je Wechsel des Gesetzes (`at.gesetzWechsel`): wie viele backen neu, wie viele standen schon darunter
+        const stehen = [...at.zellen.values()].filter((z) => z.gebacken).length - n;
+        if (n)
+            this.log(`KARTE FOLGT DEM GESETZ ${vor || "ohne"} → ${F}: ${n} Karten backen neu, ${stehen} stehen darunter (der Schlüssel der Schicht trägt das Gesetz)`, "INFO"); // prettier-ignore
+        at.gesetzNeu = (at.gesetzNeu || 0) + n;
+        at.gesetzWechsel = { von: vor || null, zu: F, neu: n, stehen };
+        return n;
+    }
+    // DER SCHLÜSSEL DES PLANS DER ABLAGE (`_karteRechenPlan`, die Lage der Platte und die Puffer des Rechners): jede Eingabe, die er liest
+    // (`schluesselVollstaendig` am Text des Plans, `_karteGedaechtnisSelbsttest`)
+    _kartePlanSchluessel(at) {
+        const dev = this.state.renderer.backend.device;
+        return [dev, at.masse, at.ringe, at.V, at.ch, globalThis.__phytoCore && globalThis.__phytoCore.KARTEN_GESETZ];
+    }
+    // DIE SCHICHT EINES DURCHGANGS (der Bake und sein Legen lesen sie, `_karteWeltBacken` · `_karteJahrGelegt`): liegt die Gestalt des
+    // Durchgangs schon (ein neues Gesetz backt sie neu, karte2), ihre Schicht — sonst im zweiten Durchgang die der Zelle, die die andere
+    // Gestalt NICHT trägt (der Nerv fand eine Zelle, deren volle in `zweitIdx` lag — die kahle überschrieb sie), im ersten `idx`
+    _karteLage(z) {
         const L = z._liegt || {};
+        const s = z._abzug || z._jahrSchicht !== "kahl" ? "voll" : "kahl";
+        if (L[s] !== undefined) return L[s];
+        if (z._zweitOffen !== true) return z.idx;
         return Object.values(L).includes(z.zweitIdx) ? z.idx : z.zweitIdx;
     }
     // Die Reihen der Zelle (`karteVoll`, `karteKahl` am Index ihres Stempels): die Schicht jeder Gestalt; liegt nur eine, beide sie
@@ -2362,6 +2449,7 @@ class AnazhRealm_stoff_karte {
     _karteJahrTakt() {
         const at = this._kartenAtlas;
         if (!at || !at.zellen || !at.zellen.size) return 0;
+        this._karteGesetzFolgt(at); // das Gedächtnis gelesen, bevor sein Nerv urteilt
         let n = 0;
         const braucht = this._karteKahlBraucht() ? "kahl" : "voll";
         const fehlt = [];
@@ -2385,10 +2473,13 @@ class AnazhRealm_stoff_karte {
                 this._karteZweiteBeginnt(z, L.voll === undefined ? "voll" : "kahl");
             // der Nerv des Gedächtnisses (`gedaechtnisTraegt`): fehlt die Gestalt, die das Jahr jetzt braucht, und rechnet keiner an
             // ihr (weder offen noch in der Schlange), wechselte der Schlüssel ohne Rechnung — eine Gestalt ohne Jahr braucht keine
-            if (L[braucht] === undefined && !z._abzug && (!z._jahrArten || z._jahrArten.length)) {
+            // … der Schlüssel trägt das Gesetz des Bakes (karte2): eine Schicht unter einem anderen Gesetz ist keine
+            const F = this._karteGesetz();
+            const liegt = L[braucht] !== undefined && z._gesetzJe && z._gesetzJe[braucht] === F;
+            if (!liegt && !z._abzug && (!z._jahrArten || z._jahrArten.length)) {
                 const q = this._impostorBakeQueue;
                 const rechnet = z._zweitOffen === true || !!(q && q.includes(z.key));
-                const riss = AnazhRealm.gedaechtnisTraegt("-", braucht, rechnet);
+                const riss = AnazhRealm.gedaechtnisTraegt("-", `${braucht}@${F}`, rechnet);
                 if (riss) this._bruchMelden(`KARTE RECHNET NICHT NACH: ${z.key} ${riss} · Täter: stamm/stoff-karte.js`);
             }
             n += this._karteJahrPraesenz(z, this.state.seasonPhase);
@@ -2489,6 +2580,172 @@ AnazhRealm._karteDriftSelbsttest = function () {
     const je = N / Math.max(1, schritte);
     if (!(mittel <= gut)) f.push(`das Mittel ${mittel.toFixed(3)} ms je Bild über der Gutschrift ${gut}`);
     if (!(je >= 5 && je <= 50)) f.push(`ein Schritt je ${je.toFixed(1)} Bilder, außerhalb 5–50 (Forsyth 2001)`);
+    return f;
+};
+// DIE WURZELN DES GESETZES DER KARTE (karte2, `_karteGesetz`): die Glieder, deren Code die Bytes einer Schicht bestimmt — die Bühne und
+// ihr Stoff der Ablage, der Bake, der Plan und der Rechner der Ablage (sein WGSL), der Saum, die Stufe des Jahrs. Ihre Hülle (die Regel
+// der Gießer, `gesetzHuelle`) ist die Fassung im Schlüssel jeder Schicht und im Rest der Platte.
+AnazhRealm.KARTE_GESETZ_WURZELN = Object.freeze([
+    "_karteWeltBacken",
+    "_karteBuehne",
+    "_karteAblage",
+    "_karteRechenPlan",
+    "_karteRechnerBau",
+    "_karteSaumVon",
+    "_karteJahr",
+    "KARTE_RECHNER_WGSL",
+]);
+// ein Glied der Klasse beim Namen: die Methode des Prototyps, sonst das Feld der Klasse (eine statische Funktion, ein Gesetz)
+AnazhRealm._klassenDing = (k) =>
+    typeof AnazhRealm.prototype[k] === "function" ? AnazhRealm.prototype[k] : AnazhRealm[k];
+// DIE HÜLLE EINES GESETZES (rein, karte2; die Regel von `gestaltGleich`): jede Wurzel und jedes Glied, das sie beim Namen nennt
+// (`this.x`, `AnazhRealm.X`), weiter hinab nur durch ein Glied, das selbst GIESST (`BAUT`) — dazu jeder gelesene Wert, der ein Gesetz
+// ist: ein Text, eine Zahl, ein gefrorenes Objekt (`Object.freeze`, die Tafeln der Klasse); ein veränderlicher Zustand ist keins.
+// `ding(name)` → Funktion | Wert | undefined → { namen (sortiert), dinge (in derselben Reihe: ihre Identität ist der Schlüssel des Lesens) }
+AnazhRealm.gesetzHuelle = (ding, wurzeln) => {
+    const ruft = /\b(?:this|AnazhRealm|A)\.(\w+)\b/g;
+    const wurzel = new Set(wurzeln || []);
+    const gesetz = (d) =>
+        typeof d === "function" ||
+        typeof d === "string" ||
+        typeof d === "number" ||
+        typeof d === "boolean" ||
+        (!!d && typeof d === "object" && Object.isFrozen(d));
+    const [von, offen] = [new Map(), [...wurzel]];
+    while (offen.length) {
+        const k = offen.pop();
+        if (von.has(k) || k === "prototype" || k === "VERSION") continue; // die Klasse selbst und die Zahl der Ausgabe sind kein Gesetz
+        const d = ding(k);
+        if (!gesetz(d)) continue;
+        von.set(k, d);
+        if (typeof d !== "function") continue;
+        const t = String(d);
+        if (!wurzel.has(k) && !AnazhRealm.BAUT.test(t)) continue; // ein Gehilfe: seine Rufe gießen nicht
+        for (const m of t.matchAll(ruft)) if (!von.has(m[1])) offen.push(m[1]);
+    }
+    const namen = [...von.keys()].sort();
+    return { namen, dinge: namen.map((n) => von.get(n)) };
+};
+// DIE FASSUNG EINER HÜLLE (rein): der Inhalts-Hash je Glied — Code ohne Kommentar (`_codeKern`: ein Kommentar ändert kein Gesetz), Text,
+// Wert — samt dem Gesetz des Kerns (`kern`, KARTEN_GESETZ). Gleiche Hülle, gleiche Fassung: der kalte Boot rechnet dieselbe wie der Tausch.
+// Band: Mokhov, Mitchell & Peyton Jones 2018 (Build Systems à la Carte, ICFP, PACMPL 2 Art. 79) — minimal heißt höchstens EIN Neubau je
+// geänderter Eingabe und keiner ohne; korrekt heißt gleich dem Ergebnis des kalten Baus
+AnazhRealm.gesetzFassung = (H, kern) => {
+    const teil = (d) =>
+        typeof d === "function" || typeof d === "string" ? AnazhRealm._codeKern(String(d)) : JSON.stringify(d);
+    const texte = H.namen.map((n, i) => n + "=" + teil(H.dinge[i]));
+    texte.push("kern=" + JSON.stringify(kern === undefined ? null : kern));
+    return AnazhRealm._fassungHash(texte);
+};
+// IST DER SCHLÜSSEL EINES GEDÄCHTNISSES VOLLSTÄNDIG? (rein, karte2 — das Werkzeug je Gedächtnis: `_gpuGedaechtnis`, ein Memo, eine
+// Schicht) `text` der Code des Bauers, `schluessel` die Ausdrücke seines Schlüssels (`this.state.renderer.backend.device`,
+// `AnazhRealm.KARTE_RECHNER_WGSL`, `at.masse`), `bindung` je Parameter der Ausdruck am Ruf (ein Literal bindet nichts). Gelesene
+// Eingaben: jedes Gesetz der Klasse (`AnazhRealm.GROSS`), jeder Zustand der Welt (`this.state.x`), jedes Gesetz eines Kerns
+// (`__xCore.y`) und jeder Parameter (bloß oder je Feld `p.f`). Eine Eingabe ist gedeckt, wenn ein Ausdruck des Schlüssels sie oder
+// ein Feld in ihr nennt. → die fehlenden, sortiert ([] = vollständig). Grenze: ein Text sieht keinen Wert, den ein Closure fängt
+AnazhRealm.schluesselVollstaendig = (text, schluessel, bindung = {}) => {
+    const code = String(text).replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm, "$1");
+    const kopf = /^[^(]*\(([^)]*)\)/.exec(code);
+    const params = kopf
+        ? kopf[1]
+              .split(",")
+              .map((p) => p.trim().replace(/\s*=[\s\S]*$/, ""))
+              .filter((p) => /^[A-Za-z_$][\w$]*$/.test(p))
+        : [];
+    const rumpf = kopf ? code.slice(kopf[0].length) : code;
+    const ein = new Set();
+    for (const m of rumpf.matchAll(/\bAnazhRealm\.([A-Z][A-Z0-9_]*)\b/g)) ein.add("AnazhRealm." + m[1]);
+    for (const m of rumpf.matchAll(/\bthis\.state\.(\w+)/g)) ein.add("this.state." + m[1]);
+    for (const m of rumpf.matchAll(/\b(__\w+Core)\.(\w+)/g)) ein.add(m[1] + "." + m[2]);
+    const literal = /^(?:true|false|null|undefined|-?\d[\d.]*|"[^"]*"|'[^']*')$/;
+    for (const p of params) {
+        const b = bindung[p] != null ? String(bindung[p]) : p;
+        if (literal.test(b)) continue;
+        if (new RegExp(`(?<![\\w$.])${p}(?![\\w$]|\\s*\\.)`).test(rumpf)) ein.add(b);
+        for (const m of rumpf.matchAll(new RegExp(`(?<![\\w$.])${p}\\.(\\w+)`, "g"))) ein.add(b + "." + m[1]);
+    }
+    const deckt = (i) => (schluessel || []).some((k) => i === k || i.startsWith(k + ".") || k.startsWith(i + "."));
+    return [...ein].filter((i) => !deckt(i)).sort();
+};
+// DIE SCHLÜSSEL DER KARTE (karte2) — je Gedächtnis der Ausdruck seines Schlüssels, wie der Ruf ihn reicht: der Rechner der Ablage
+// (`_karteRechner`), der Plan (`_kartePlanSchluessel`, für die Puffer und die Lage der Platte)
+AnazhRealm.KARTE_SCHLUESSEL = Object.freeze({
+    _karteRechnerBau: Object.freeze({
+        schluessel: Object.freeze(["this.state.renderer.backend.device", "AnazhRealm.KARTE_RECHNER_WGSL"]),
+        bindung: Object.freeze({ dev: "this.state.renderer.backend.device" }),
+    }),
+    _karteRechenPlan: Object.freeze({
+        schluessel: Object.freeze([
+            "this.state.renderer.backend.device",
+            "at.masse",
+            "at.ringe",
+            "at.V",
+            "at.ch",
+            "__phytoCore.KARTEN_GESETZ",
+        ]),
+        bindung: Object.freeze({ nurLage: "true" }),
+    }),
+});
+// der Selbsttest (rein über den Text der Klasse; die Welt ruft ihn wie node — `tausch --regel --selbsttest`): die Schlüssel der Karte
+// sind vollständig, der Mutant (WGSL aus dem Schlüssel) fällt, die Hülle des Gesetzes trägt jedes gelesene Gesetz ihrer Wurzeln, eine
+// geänderte Zeile Code ändert die Fassung, ein Kommentar nie, und der Nerv urteilt über das Gesetz im Schlüssel
+AnazhRealm._karteGedaechtnisSelbsttest = function () {
+    const f = [];
+    const SV = AnazhRealm.schluesselVollstaendig;
+    const bau = "_bau(dev, n, an = 1) { return dev.mach(AnazhRealm.CODE, this.state.licht, n.w, an); }";
+    if (SV(bau, ["dev", "AnazhRealm.CODE", "this.state.licht", "n", "an"]).length) f.push(`schluesselVollstaendig: ${SV(bau, ["dev", "AnazhRealm.CODE", "this.state.licht", "n", "an"])} fehlt, Soll nichts`); // prettier-ignore
+    if (SV(bau, ["dev", "this.state.licht", "n.w", "an"]).join() !== "AnazhRealm.CODE") f.push("schluesselVollstaendig: der Mutant ohne CODE fällt nicht"); // prettier-ignore
+    for (const [n, K] of Object.entries(AnazhRealm.KARTE_SCHLUESSEL)) {
+        const t = AnazhRealm.prototype[n];
+        if (typeof t !== "function") {
+            f.push(`${n}: die Klasse trägt den Bauer nicht`);
+            continue;
+        }
+        const fehlt = SV(String(t), K.schluessel, K.bindung);
+        if (fehlt.length) f.push(`${n}: der Schlüssel trägt ${fehlt.join(", ")} nicht — sein Gedächtnis wäre nach einem Wechsel still alt`); // prettier-ignore
+    }
+    const R = AnazhRealm.KARTE_SCHLUESSEL._karteRechnerBau;
+    const mutant = SV(String(AnazhRealm.prototype._karteRechnerBau), ["this.state.renderer.backend.device"], R.bindung);
+    if (mutant.join() !== "AnazhRealm.KARTE_RECHNER_WGSL") f.push(`der Mutant (WGSL aus dem Schlüssel des Rechners): ${mutant.join(", ") || "still"}`); // prettier-ignore
+    // die Hülle des Gesetzes: jedes Gesetz der Klasse, das eine Wurzel liest, steht in ihr
+    const ding = AnazhRealm._klassenDing;
+    const H = AnazhRealm.gesetzHuelle(ding, AnazhRealm.KARTE_GESETZ_WURZELN);
+    for (const w of [
+        "_karteWeltBacken",
+        "_karteRechnerBau",
+        "KARTE_RECHNER_WGSL",
+        "KARTE_SONNEN_SICHT",
+        "_karteSaumVon",
+    ])
+        if (!H.namen.includes(w)) f.push(`gesetzHuelle: ${w} fehlt der Hülle (${H.namen.length} Glieder)`);
+    if (H.namen.includes("VERSION"))
+        f.push("gesetzHuelle: die Zahl der Ausgabe steht im Gesetz — jede Ausgabe büke jede Karte neu");
+    for (const w of AnazhRealm.KARTE_GESETZ_WURZELN) {
+        const t = ding(w);
+        if (typeof t !== "function") continue;
+        const gesetze = H.namen.filter((n) => typeof ding(n) !== "function").map((n) => "AnazhRealm." + n);
+        // jedes gelesene Feld der Klasse, das kein Glied ist (`AnazhRealm.GROSS`), steht in der Fassung — sonst ist es eine Eingabe ohne Schlüssel
+        const fehlt = SV(String(t), gesetze).filter((i) => {
+            const d = /^AnazhRealm\./.test(i) ? ding(i.slice(11)) : undefined;
+            return d !== undefined && typeof d !== "function";
+        });
+        if (fehlt.length) f.push(`gesetzHuelle: ${w} liest ${fehlt.join(", ")} außerhalb der Fassung`);
+    }
+    // die Fassung: eine geänderte Zeile des Saums ändert sie, ein Kommentar nie
+    const F0 = AnazhRealm.gesetzFassung(H, { saum: 1 });
+    const mit = (text) => ({
+        namen: H.namen,
+        dinge: H.dinge.map((d, i) => (H.namen[i] === "_karteSaumVon" ? text : d)),
+    });
+    const saum = String(ding("_karteSaumVon"));
+    if (AnazhRealm.gesetzFassung(mit(saum.replace("{", "{\n        // ein Kommentar\n")), { saum: 1 }) !== F0) f.push("gesetzFassung: ein Kommentar ändert das Gesetz"); // prettier-ignore
+    if (AnazhRealm.gesetzFassung(mit(saum.replace("{", "{ const neu = 1;")), { saum: 1 }) === F0) f.push("gesetzFassung: eine neue Zeile Code des Saums bleibt unerkannt"); // prettier-ignore
+    if (AnazhRealm.gesetzFassung(H, { saum: 2 }) === F0)
+        f.push("gesetzFassung: ein neues KARTEN_GESETZ bleibt unerkannt");
+    // der Nerv über den Schlüssel mit Gesetz: dieselbe Gestalt unter einem anderen Gesetz ist ein anderer Schlüssel
+    const G = AnazhRealm.gedaechtnisTraegt;
+    if (!G("voll@a1", "voll@b2", false)) f.push("NERV: ein neues Gesetz ohne Rechnung schweigt");
+    if (G("voll@a1", "voll@b2", true)) f.push("NERV: ein neues Gesetz mit Rechnung feuert");
     return f;
 };
 // Die Bühne gibt ihren Speicher frei, wenn die Schlange so lange leer ist (ms; `_karteBuehneRuhe`).

@@ -11067,6 +11067,10 @@ function stammRegelSelbsttest(teile) {
     if (!zeileD.welt.some((w) => /der Rumpf/.test(w))) f.push(`Gegenfall: eine Liste in EINER Zeile bleibt Rumpf — ${sag(zeileD)}`);
     const gleichE = ku(fam(), fam());
     if (gleichE.welt.length || gleichE.ruf.size) f.push(`Ruf: ein gleicher Text ist weder Ankunft noch Ruf — ${sag(gleichE)}`);
+    // DIE GEDÄCHTNISSE DER KARTE (karte2 9.12.): ihr Schlüssel trägt jede gelesene Eingabe (`schluesselVollstaendig`), der Mutant ohne das WGSL
+    // fällt, das Gesetz des Bakes (`gesetzHuelle`) trägt jedes gelesene Gesetz — die Quelle (stamm/stoff-karte.js) ist ihr Gegenstand
+    if (typeof A._karteGedaechtnisSelbsttest !== "function") f.push("die Klasse trägt _karteGedaechtnisSelbsttest nicht — die Karte bliebe nach einem Tausch des Bakes still alt"); // prettier-ignore
+    else f.push(...A._karteGedaechtnisSelbsttest().map((z) => "karte: " + z));
     return f;
 }
 // DIE BÜCHER DER WURZEL (heiss-tausch-2 k4): was index.html als Skript der Wurzel lädt und kein Kern des Manifests ist (welt-licht.js)
