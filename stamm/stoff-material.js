@@ -2612,7 +2612,17 @@ class AnazhRealm_stoff_material {
             T.float(1).sub(nZ4.w),
             T.smoothstep(FN.rockLo, FN.rockHi, T.float(1).sub(nLokal.y)).add(fZ4.w)
         ).clamp(0, 1);
-        const schnee = schneeAnteil.mul(T.float(1).sub(felsW));
+        // DER SCHNEE WEICHT UNTER DER DECKE (A12, zweite Hälfte; EN 1991-1-3: der Schnee liegt auf dem Dach, der Grund darunter trägt
+        // keinen): das Gewicht × die Überdachung (`_offenerHimmel`: die Reihe der Decken im Umkreis, das Gesetz des Kerns
+        // `unterDeckeGesetz`) — dieselbe Funktion, die Boden-Leser, Tritt und Stand auf der CPU lesen (`_schneeAm`, `_offenAm`). Sie
+        // läuft nur, wo Weiß läge (der Zweig): im Sommer und unter der Grenze zahlt kein Fragment sie. Bis hier lag das Weiß unter
+        // jedem Stand und in jedem Grundriss (Markt der Meister-Welt im Winter: 1029 von 1029 Punkten unter 21 Decken).
+        const schneeRoh = schneeAnteil.mul(T.float(1).sub(felsW)).toVar();
+        const schnee = T.select(
+            schneeRoh.greaterThan(0),
+            schneeRoh.mul(this._offenerHimmel(T, T.positionWorld)),
+            T.float(0)
+        ).toVar();
         this._bodenStufenK = {
             f,
             abstand,
@@ -4890,6 +4900,9 @@ AnazhRealm.NAESSE = Object.freeze({
     ruhe: 1e-3,
     poren: Object.freeze({ foliage: 0.6, foliageTex: 0.6, grass: 0.6, skin: 0.3, haut: 0.3, schatten: 0, erde: 1 }),
     dachPlaetze: 8,
+    // DIE REIHE DER ÜBERDACHUNG (A12, `_offenerHimmel`, `_deckenReihe`): so viele Decken im `dachUmkreisM` trägt die Himmels-Sicht
+    // (Regen, Rückstrahl, Schnee) — am Markt der Meister-Welt stehen 21; mehr nennt der Nerv `ueberdachungHaelt` beim Namen
+    deckenPlaetze: 32,
     dachUmkreisM: 64,
     dachSchrittM: 4,
     dachArten: Object.freeze(["marktstand", "brunnen", "gate"]),

@@ -1147,6 +1147,12 @@ function validateManifest(m, kern) {
             check("gelaende-core.js: ein Körper steht auf der gezeichneten Decke (schneeStandSelbsttest leer)", G.schneeStandSelbsttest().length === 0, G.schneeStandSelbsttest().join(" · ")); // prettier-ignore
             const rot = G.schneeStandHaelt(G.schneeTritt(0.9), G.DECKE.bild);
             check("SELBST-TEST: der Tritt unter dem Grund (0,45 m) feuert schneeStandHaelt beim Namen", /Unterkante 45\.0 cm/.test(rot || ""), String(rot)); // prettier-ignore
+            // A12, zweite Hälfte — DIE ÜBERDACHUNG (gelaende-core `unterDeckeGesetz`, EN 1991-1-3: unter einer Decke trägt der Grund
+            // keinen Schnee): der Selbsttest ist leer; eine Reihe mit mehr Decken im Umkreis als Plätzen MUSS den Nerv beim Namen feuern.
+            check("gelaende-core.js: unter einer Decke liegt kein Schnee (ueberdachungSelbsttest leer)", G.ueberdachungSelbsttest().length === 0, G.ueberdachungSelbsttest().join(" · ")); // prettier-ignore
+            const voll = G.ueberdachungHaelt(40, 32);
+            check("SELBST-TEST: 40 Decken im Umkreis bei 32 Plätzen feuern ueberdachungHaelt beim Namen", /8 von 40 Decken/.test(voll || ""), String(voll)); // prettier-ignore
+            check("gelaende-core.js: unter einer Decke ist die Decke des Schnees 0 (schneeOffen mit offen 0)", G.schneeOffen({}, 0, 0, 0, 0, () => 0) === 0, "schneeOffen ≠ 0"); // prettier-ignore
         })();
         (function mengeBaender() {
             // kollektiv#3 — DAS GESETZ DER MENGE (menge-core.js) steht in seinen Bändern (Weidmann 1993, Fruin 1971): sein

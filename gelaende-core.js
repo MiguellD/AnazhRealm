@@ -2556,7 +2556,8 @@
     }
     // DER STAND AM ORT: die Tafel an der Höhe y (Tiefe und Tritt), gedeckt nach dem Weiß der Schneegrenze wie der Tritt — ohne
     // gezeichnete Dicke kostet er einen Vergleich (Lehre 25). Leser: der Grund jedes Körpers (Stamm `_schneeTrittAt`).
-    function schneeStandAm(L, T, x, y, z, versatz, bild) {
+    // `offen` (optional, (x, y, z) → 0…1): die Überdachung am Ort (`schneeOffen`) — gefragt nur, wo Schnee läge
+    function schneeStandAm(L, T, x, y, z, versatz, bild, offen) {
         const b = bild === undefined ? DECKE.bild : bild;
         if (!T || !(b > 0) || !Number.isFinite(y)) return 0;
         const n = T.tritt.length;
@@ -2565,8 +2566,70 @@
         const f = u - i;
         const t = T.tritt[i] + (T.tritt[i + 1] - T.tritt[i]) * f;
         if (!(t > 0)) return 0;
-        const w = schnee(L, y, x, z, versatz);
+        const w = schneeOffen(L, y, x, z, versatz, offen);
         return schneeStand((T.tiefe[i] + (T.tiefe[i + 1] - T.tiefe[i]) * f) * w, t * w, b * w);
+    }
+    // DIE ÜBERDACHUNG (A12, zweite Hälfte; Auge des Schöpfers 9.12.: „der Schnee weicht nicht“ — Weiß unter den Dächern der Stände
+    // und in den Grundrissen der Häuser): die Decke des Schnees ist EINE Funktion des Orts aus Wetter und Überdachung — der Schnee
+    // fällt auf die Decke, der Grund darunter trägt keinen (EN 1991-1-3 (2003) Tab. 5.2: die Last des Schnees liegt mit μ1 = 0,8
+    // bei 0–30° Neigung AUF dem Dach; der Grund unter ihm trägt 0). Eine Decke ist [x, z, cos, sin] (`Lg`: Mitte, Gier) und
+    // [halbe Kante x, halbe Kante z, Oberkante] (`M`), wie der Dach-Pool sie trägt (Stamm `_deckenVon`). DAS GESETZ über einer
+    // Algebra (k · sub · mul · max · step(a, b) = b ≥ a), EINE Formel für die CPU (Zahlen) und den Stoff (TSL-Knoten): 1, wenn
+    // (px, py, pz) im Grundriss der Decke und nicht über ihrer Oberkante liegt, sonst 0.
+    function unterDeckeGesetz(A, px, py, pz, Lg, M) {
+        const dx = A.sub(px, Lg[0]);
+        const dz = A.sub(pz, Lg[1]);
+        const ax = A.sub(A.mul(dx, Lg[2]), A.mul(dz, Lg[3]));
+        const az = A.sub(A.mul(dx, Lg[3]), A.mul(dz, A.mul(Lg[2], A.k(-1))));
+        const lx = A.max(ax, A.mul(ax, A.k(-1)));
+        const lz = A.max(az, A.mul(az, A.k(-1)));
+        return A.mul(A.mul(A.step(lx, M[0]), A.step(lz, M[1])), A.step(py, M[2]));
+    }
+    const UEBERDACHUNG_ZAHLEN = Object.freeze({
+        k: (v) => v,
+        sub: (a, b) => a - b,
+        mul: (a, b) => a * b,
+        max: Math.max,
+        step: (a, b) => (b >= a ? 1 : 0),
+    });
+    // (rein) die Überdachung am Ort über einer Liste von Decken ({ L, M }) → 1 unter offenem Himmel, 0 unter einer Decke
+    function offenUnter(decken, x, y, z) {
+        for (let i = 0; i < decken.length; i++)
+            if (unterDeckeGesetz(UEBERDACHUNG_ZAHLEN, x, y, z, decken[i].L, decken[i].M)) return 0;
+        return 1;
+    }
+    // DIE DECKE DES SCHNEES AM ORT: das Weiß des Kerns (`schnee`) × die Überdachung `offen` ((x, y, z) → 0…1, gefragt nur, wo Weiß
+    // läge — Lehre 25). Leser: der Boden-Leser des Mains (`_bodenFarbeAt`), der Tritt und der Stand jedes Körpers (`schneeTrittAm`,
+    // `schneeStandAm`); der Stoff rechnet dieselbe Zahl je Fragment (Stamm `_bodenStufenKnoten`: glatt(Band, y + Zunge) × offen).
+    function schneeOffen(L, y, x, z, versatz, offen) {
+        const w = schnee(L, y, x, z, versatz);
+        return w > 0 && typeof offen === "function" ? w * offen(x, y, z) : w;
+    }
+    // DER NERV DER ÜBERDACHUNG: der Stoff trägt `plaetze` Decken (die Reihe des Dach-Pools); stehen im Umkreis mehr, läge unter den
+    // übrigen das Weiß (und fiele Regen) — `imUmkreis` die Zahl der Decken im Umkreis, `plaetze` die der Reihe. O(1) auf den Zahlen,
+    // die der Schreiber der Reihe ohnehin zählt. Schwelle aus der Quelle: unter einer Decke 0 (EN 1991-1-3), keine ohne Platz.
+    // → null (hält) oder der Grund
+    function ueberdachungHaelt(imUmkreis, plaetze) {
+        if (!Number.isFinite(imUmkreis) || !Number.isFinite(plaetze)) return "Überdachung ohne endliche Zahl (" + imUmkreis + " Decken, " + plaetze + " Plätze)"; // prettier-ignore
+        if (imUmkreis > plaetze) return (imUmkreis - plaetze) + " von " + imUmkreis + " Decken im Umkreis ohne Platz in der Reihe (" + plaetze + ") — unter ihnen liegt das Weiß"; // prettier-ignore
+        return null;
+    }
+    // (rein) der Selbsttest der Überdachung → [] oder die Fehler beim Namen: der Grundriss einer gedrehten Decke deckt, die Kante
+    // hält, darüber und daneben ist offen; eine volle Reihe feuert den Nerv beim Namen, eine tragende hält still
+    function ueberdachungSelbsttest() {
+        const f = [];
+        const g = (30 * Math.PI) / 180;
+        const D = { L: [10, -4, Math.cos(g), Math.sin(g)], M: [2, 1, 3] };
+        // ein Ort 1,5 m längs der lokalen x-Achse der Decke (lx = dx·cos − dz·sin), 0,5 m quer: darunter
+        const [lx, lz] = [1.5, 0.5];
+        const [x, z] = [10 + lx * Math.cos(g) + lz * Math.sin(g), -4 - lx * Math.sin(g) + lz * Math.cos(g)];
+        if (offenUnter([D], x, 0, z) !== 0) f.push("ein Ort im Grundriss der gedrehten Decke liegt offen");
+        if (offenUnter([D], x, 3.5, z) !== 1) f.push("ein Ort über der Oberkante liegt unter der Decke");
+        if (offenUnter([D], 10 + 2.5 * Math.cos(g), 0, -4 - 2.5 * Math.sin(g)) !== 1) f.push("ein Ort neben dem Grundriss liegt unter der Decke"); // prettier-ignore
+        if (offenUnter([], x, 0, z) !== 1) f.push("ohne Decke liegt ein Ort unter einer");
+        if (!/2 von 34 Decken/.test(ueberdachungHaelt(34, 32) || "")) f.push("eine volle Reihe (34 Decken, 32 Plätze) feuert den Nerv nicht beim Namen"); // prettier-ignore
+        if (ueberdachungHaelt(21, 32)) f.push("eine tragende Reihe feuert: " + ueberdachungHaelt(21, 32));
+        return f;
     }
     // DER NERV DES STANDS (A12): wo ein Körper auf die Decke gesetzt wird, liegt seine Unterkante höchstens `standM` (2 cm) unter
     // der Fläche, die das Bild zeichnet — `sinkt` (m unter der gezeichneten Fläche), `bild` (die gezeichnete Dicke dort, m). O(1)
@@ -2592,13 +2655,13 @@
         if (schneeStand(0.1, 0.05, 1) !== 0.05) f.push("eine dünne Decke unter dicker Zeichnung gibt den Tritt nicht");
         return f;
     }
-    function schneeTrittAm(L, T, x, y, z, versatz) {
+    function schneeTrittAm(L, T, x, y, z, versatz, offen) {
         if (!T || !Number.isFinite(y)) return 0;
         const n = T.tritt.length;
         const u = Math.min(n - 1, Math.max(0, (y - T.y0) / T.dy));
         const i = Math.min(n - 2, Math.floor(u));
         const t = T.tritt[i] + (T.tritt[i + 1] - T.tritt[i]) * (u - i);
-        return t > 0 ? t * schnee(L, y, x, z, versatz) : 0;
+        return t > 0 ? t * schneeOffen(L, y, x, z, versatz, offen) : 0;
     }
 
     // DER PEGEL (stoffe.K3-2 — die Schmelze speist ihn; wetter.K3: der Regen der Welt-Uhr, `pegelLauf`): der Hub des Spiegels
@@ -12485,6 +12548,11 @@
         schneeStandAm: schneeStandAm,
         schneeStandHaelt: schneeStandHaelt,
         schneeStandSelbsttest: schneeStandSelbsttest,
+        unterDeckeGesetz: unterDeckeGesetz,
+        offenUnter: offenUnter,
+        schneeOffen: schneeOffen,
+        ueberdachungHaelt: ueberdachungHaelt,
+        ueberdachungSelbsttest: ueberdachungSelbsttest,
         WOLKE: WOLKE,
         PEGEL: PEGEL,
         abfluss: abfluss,

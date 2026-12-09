@@ -3503,7 +3503,7 @@ class AnazhRealm_gelaende_boden {
         // Funktion ruft der Worker in `bodenFarbe`) und liest den Pegel des Schnees (stoffe.K3-2): den Versatz der Welt
         // (`_schneeGilt`). Er liegt über allem, was der Grund trägt. Das Netz des Bodens trägt ihn nicht (`ohneSchnee`): sein Stoff
         // legt ihn mit dem Band der Welt über die Zunge der Ecke (`aZunge`, `_bodenStufenKnoten`), dieselbe Mischung am Ende.
-        if (!ohneSchnee) mix(snow, globalThis.__gelaendeCore.schnee(this._gelaende(), y, x, z, this._schneeGilt()));
+        if (!ohneSchnee) mix(snow, this._schneeAm(x, y, z));
         out[0] = c[0];
         out[1] = c[1];
         out[2] = c[2];

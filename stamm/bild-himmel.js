@@ -5014,7 +5014,7 @@ class AnazhRealm_bild_himmel {
         const T = this._schneeTafel();
         if (!T) return 0;
         const K = globalThis.__gelaendeCore;
-        const s = K.schneeStandAm(this._gelaende(), T, x, y, z, this._schneeGilt());
+        const s = K.schneeStandAm(this._gelaende(), T, x, y, z, this._schneeGilt(), undefined, this._offenFn());
         const grund = s > K.DECKE.standM ? K.schneeStandHaelt(s, K.DECKE.bild) : null;
         if (grund)
             this._bruchMelden(`SCHNEE: ein Körper steht unter der gezeichneten Decke bei ${x.toFixed(1)},${z.toFixed(1)} — ${grund} · Täter: gelaende-core.js (schneeStandAm) · stamm/bild-himmel.js (_schneeTrittAt)`, new Error("stand")); // prettier-ignore
@@ -5024,7 +5024,17 @@ class AnazhRealm_bild_himmel {
     // des Klangs (`hufGrund`) und der Kufe am Platz (`_verkehrUntergrund`), nie ein Grund, auf den etwas gesetzt wird.
     _schneeTrittInDecke(x, y, z) {
         const T = this._schneeTafel();
-        return T ? globalThis.__gelaendeCore.schneeTrittAm(this._gelaende(), T, x, y, z, this._schneeGilt()) : 0;
+        return T ? globalThis.__gelaendeCore.schneeTrittAm(this._gelaende(), T, x, y, z, this._schneeGilt(), this._offenFn()) : 0; // prettier-ignore
+    }
+    // DIE DECKE DES SCHNEES AM ORT (A12, zweite Hälfte): das Weiß des Kerns (`schnee` am Versatz der Welt) × die Überdachung am Ort
+    // (`_offenAm`, gefragt nur, wo Weiß läge) — EINE Funktion des Orts, dieselbe Zahl, die der Boden-Stoff je Fragment zeichnet
+    // (`_bodenStufenKnoten`). Leser: der Boden-Leser des Mains (`_bodenFarbeAt`); Tritt und Stand lesen dieselbe Überdachung.
+    _schneeAm(x, y, z) {
+        return globalThis.__gelaendeCore.schneeOffen(this._gelaende(), y, x, z, this._schneeGilt(), this._offenFn());
+    }
+    // die Überdachung als Funktion (x, y, z) → 0…1 für den Kern, einmal gebunden
+    _offenFn() {
+        return this._offenGebunden || (this._offenGebunden = (x, y, z) => this._offenAm(x, y, z));
     }
     _schneeTafel() {
         const K = globalThis.__gelaendeCore;

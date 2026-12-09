@@ -5,38 +5,82 @@ class AnazhRealm_stoff_dach {
     // unter ihr. Leser: die Nässe der Stoffe (`_naesseHimmel`, je Fragment) und die Schliere des Regens (`_ensureRainSystem`,
     // je Schliere: unter der Decke fällt kein Regen — bis dahin fiel er durch jedes Dach, gate:naesse:echt sah ihn am Haus des
     // Dorfs auf der Trasse: 27 Regen-Punkte innen).
-    // DIE PLÄTZE SIND EINE SCHLEIFE (w28-baum-programm, wie der Licht-Pool `_lichtPoolTerm`): die Decken laufen über `T.Loop` je
-    // Platz, ihre Werte wählt der Zähler (`_jePlatz`: dieselben Uniforms, EIN Schreiber `_dachTakt`) — dieselbe Rechnung in derselben
-    // Reihenfolge (das Maximum beginnt bei 0), nur nicht ausgeschrieben: acht Plätze standen in jedem beleuchteten Programm.
-    // Die Schleife steht im Zweig der Hülle (`If`), wie zuvor die Plätze: draußen zahlt kein Fragment sie.
+    // DIE ÜBERDACHUNG IST EINE REIHE ALLER DECKEN IM UMKREIS (A12, zweite Hälfte; Auge des Schöpfers 9.12.: „der Schnee weicht
+    // nicht“): die Himmels-Sicht liest nicht mehr die acht Plätze des Raum-Lichts, sondern die Reihe `deckenReihe` (EIN Schreiber
+    // `_dachTakt`, aus `_deckenVon`: je Decke zwei vec4 — Mitte xz, Gier cos/sin; halbe Kanten, Oberkante), so viele, wie im
+    // Umkreis stehen (`deckenZahl`, höchstens `NAESSE.deckenPlaetze`; mehr nennt der Nerv `ueberdachungHaelt`). Bis hier trug die
+    // Himmels-Sicht die acht Plätze des Raum-Lichts: am Markt der Meister-Welt standen 21 Decken im Umkreis, unter 13 fiel der Regen,
+    // und der Schnee lag unter jeder (1029 von 1029 Punkten im Grundriss weiß). Das Gesetz je Decke ist das des Kerns
+    // (gelaende-core `unterDeckeGesetz`, EINE Formel für CPU und Stoff). Die Schleife steht im Zweig der Hülle der Reihe (`If`):
+    // draußen zahlt kein Fragment sie, drinnen läuft sie über die Decken, die stehen — nie über leere Plätze.
     _offenerHimmel(T, p) {
-        const U = this._ensureAtmoUniforms();
-        // DIE HÜLLE DES POOLS (naesse-kosten): die Plätze prüft nur ein Ort im Kasten um alle Decken und unter ihrer höchsten
-        // Oberkante (`dachHuelle`/`dachOben`, `_dachTakt`) — draußen steht er unter offenem Himmel, ohne Decke ist der Kasten leer.
+        const R = this._deckenReihe();
+        // DIE HÜLLE DER REIHE (naesse-kosten): die Decken prüft nur ein Ort im Kasten um alle und unter ihrer höchsten Oberkante
+        // (`deckenHuelle`/`deckenOben`, `_dachTakt`) — draußen steht er unter offenem Himmel, ohne Decke ist der Kasten leer.
         // Gemessen GTX in EINER Welt (Wiese Ego, Regen 10 min, gpu-bank): der Pool kostete jedes nasse Fragment +0,54 ms je Bild,
         // auch ohne ein Dach im Umkreis; das Gesetz selbst +0,05
-        const H = U.dachHuelle;
+        const H = R.huelle;
         const drin = p.x
             .greaterThanEqual(H.x)
             .and(p.x.lessThanEqual(H.z))
             .and(p.z.greaterThanEqual(H.y))
             .and(p.z.lessThanEqual(H.w))
-            .and(p.y.lessThanEqual(U.dachOben));
+            .and(p.y.lessThanEqual(R.oben));
+        const A = {
+            k: T.float,
+            sub: (a, b) => a.sub(b),
+            mul: (a, b) => a.mul(b),
+            max: T.max,
+            step: (a, b) => T.step(a, b),
+        };
+        const gesetz = globalThis.__gelaendeCore.unterDeckeGesetz;
         return T.Fn(() => {
             const offen = T.float(1).toVar();
             T.If(drin, () => {
                 const unter = T.float(0).toVar();
-                T.Loop(U.dachLage.length, ({ i: k }) => {
-                    const [L, M] = AnazhRealm._jePlatz(T, [U.dachLage, U.dachMass], k);
-                    const d = p.xz.sub(L.xy);
-                    const lx = d.x.mul(L.z).sub(d.y.mul(L.w)).abs();
-                    const lz = d.x.mul(L.w).add(d.y.mul(L.z)).abs();
-                    unter.assign(unter.max(T.step(lx, M.x).mul(T.step(lz, M.y)).mul(T.step(p.y, M.z))));
+                T.Loop(R.zahl, ({ i }) => {
+                    const Lg = R.reihe.element(i.mul(2));
+                    const M = R.reihe.element(i.mul(2).add(1));
+                    unter.assign(unter.max(gesetz(A, p.x, p.y, p.z, [Lg.x, Lg.y, Lg.z, Lg.w], [M.x, M.y, M.z])));
                 });
                 offen.assign(T.float(1).sub(unter));
             });
             return offen;
         })();
+    }
+    // DIE REIHE DER DECKEN (die Uniforms der Überdachung, einmal je Seite; auch nach einem heißen Tausch an den stehenden Satz
+    // gelegt): `reihe` je Decke zwei vec4, `zahl` die stehenden, `huelle`/`oben` ihr Kasten. EIN Schreiber: `_dachTakt`.
+    _deckenReihe() {
+        const U = this._ensureAtmoUniforms();
+        const n = AnazhRealm.NAESSE.deckenPlaetze;
+        if (U.deckenReihe && U.deckenReihe.reihe.array.length === 2 * n) return U.deckenReihe;
+        const T = THREE.TSL;
+        U.deckenReihe = {
+            reihe: T.uniformArray(
+                Array.from({ length: 2 * n }, (_, j) => new THREE.Vector4(0, 0, j % 2 ? -1e6 : 1, 0)),
+                "vec4"
+            ).setName("deckenReihe"),
+            zahl: T.uniform(0, "int").setName("deckenZahl"),
+            huelle: T.uniform(new THREE.Vector4(1, 1, -1, -1)).setName("deckenHuelle"),
+            oben: T.uniform(-1e6).setName("deckenOben"),
+        };
+        this._dachWahl = null; // der Schreiber füllt die neue Reihe im nächsten Takt
+        return U.deckenReihe;
+    }
+    // DIE ÜBERDACHUNG AM ORT auf der CPU (A12 — die Welt ist eine Funktion des Orts, nie des Auges, wie `_hausSchatten`): 1 unter
+    // offenem Himmel, 0 unter einer Decke — dieselben Decken (`_deckenVon` der Bauten, die das Blocker-Netz am Ort nennt) und
+    // dasselbe Gesetz wie der Stoff (gelaende-core `unterDeckeGesetz`). Leser: die Decke des Schnees am Ort (`_schneeAm`, der
+    // Boden-Leser `_bodenFarbeAt`), der Tritt und der Stand jedes Körpers (`_schneeTrittAt`, `_schneeTrittInDecke`).
+    _offenAm(x, y, z) {
+        const nah = this._offenNah || (this._offenNah = []);
+        nah.length = 0;
+        this._blockerUmPlatz(x, z, AnazhRealm.BLOCKER_ZELLE, nah); // (eine Zelle weit: der Platz eines Hauses deckt nicht jeden Anbau)
+        const K = globalThis.__gelaendeCore;
+        let offen = 1;
+        for (let i = 0; i < nah.length && offen; i++)
+            if (nah[i]._hausHuelle || nah[i]._dachKasten) offen = K.offenUnter(this._deckenVon(nah[i]), x, y, z);
+        nah.length = 0;
+        return offen;
     }
 
     // DER SCHATTEN DER HÄUSER (Karte 2 planet.kopplung.stadtklima#1 — „Schatten kühlt, die Pfütze trocknet im Schatten später“):
@@ -438,6 +482,39 @@ class AnazhRealm_stoff_dach {
         U.dachHuelle.value.set(h[0], h[1], h[2], h[3]);
         U.dachOben.value = h[4];
         U.dachFirst.value = h[5];
+        this._deckenReiheSchreiben(decken);
+    }
+    // DER SCHREIBER DER REIHE (aus `_dachTakt`, dieselbe Liste der Decken im Umkreis, nach Abstand): jede Decke ihr Platz, die Zahl
+    // der stehenden und ihr Kasten. DER NERV (gelaende-core `ueberdachungHaelt`): stehen mehr Decken im Umkreis als die Reihe trägt,
+    // läge unter den übrigen das Weiß — ein Bruch des Spiels mit Ort, Zahl und Täter (einmal je erster Decke ohne Platz).
+    _deckenReiheSchreiben(decken) {
+        const R = this._deckenReihe();
+        const a = R.reihe.array;
+        const n = Math.min(decken.length, a.length / 2);
+        const h = [Infinity, Infinity, -Infinity, -Infinity, -1e6];
+        for (let i = 0; i < n; i++) {
+            const d = decken[i];
+            a[2 * i].set(d.x, d.z, d.co, d.si);
+            a[2 * i + 1].set(d.ex, d.ez, d.y, 0);
+            const hx = Math.abs(d.co) * d.ex + Math.abs(d.si) * d.ez;
+            const hz = Math.abs(d.si) * d.ex + Math.abs(d.co) * d.ez;
+            h[0] = Math.min(h[0], d.x - hx);
+            h[1] = Math.min(h[1], d.z - hz);
+            h[2] = Math.max(h[2], d.x + hx);
+            h[3] = Math.max(h[3], d.z + hz);
+            h[4] = Math.max(h[4], d.y);
+        }
+        if (h[0] > h[2]) h.splice(0, 4, 1, 1, -1, -1);
+        R.zahl.value = n;
+        R.huelle.value.set(h[0], h[1], h[2], h[3]);
+        R.oben.value = h[4];
+        const grund = globalThis.__gelaendeCore.ueberdachungHaelt(decken.length, a.length / 2);
+        if (grund && this._dachWahl) this._dachWahl.ohneReihe = decken.slice(n).map((d) => d.name);
+        const zuerst = grund ? decken[n].name : null;
+        if (zuerst && !(this._reiheOhnePlatz || (this._reiheOhnePlatz = new Set())).has(zuerst)) {
+            this._reiheOhnePlatz.add(zuerst);
+            this._bruchMelden(`ÜBERDACHUNG: ${grund} — zuerst ${decken[n].name} (${decken[n].d.toFixed(1)} m) · Täter: stamm/stoff-dach.js (_deckenReiheSchreiben) · stamm/stoff-material.js (NAESSE.deckenPlaetze)`); // prettier-ignore
+        }
     }
 
     // DIE DECKEN EINES BAUS (EINE Quelle, wind-boee-haus): je Decke der Hülle (fachwerk `deckenZeile` [x0, x1, z0, z1, y, raum,
