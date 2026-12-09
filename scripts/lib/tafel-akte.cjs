@@ -8,7 +8,8 @@
 // Karte flatterte 206 ↔ 207 ↔ 208: ein Richter nach der Landung, den das Betriebsgesetz abgeschafft hat. Jetzt urteilt der Macher in
 // SEINEM K (gemessen in der echten Welt seiner Tür, mit Bild in der Mappe), und `lande` schreibt daraus GENAU EINE Akte je Sprosse:
 //   · die Sprosse steht im Blatt K beim Namen: eine Zelle trägt `<leiter>#<n>` (oder „<leiter> S<n>“), die Größe danach ist das Wort
-//     der Wortliste (plan/worte.json: `woerter`, sonst `teil`) — gekürzt bis auf seinen Anfang (die Zelle trägt 40 Zeichen); Zeilen
+//     der Wortliste (plan/worte.json: `woerter`, sonst `teil`) — gekappt bis auf seinen Anfang (die Zelle trägt 40 Zeichen), mehrdeutig
+//     trennt der zweite Schlüssel Richtung und Soll der Zeile (scripts/lib/mappe.cjs `buchtAus`, buchung1 9.12.); Zeilen
 //     ohne Namen gehören zur zuletzt genannten Sprosse;
 //   · jedes Wort der Sprosse trägt im K seine Zahl („nachher“), das Soll der LISTE urteilt (nie das Soll, das der Macher schrieb);
 //   · GRÜN an der nächsten Sprosse (n = heute + 1) mit Bild in der Mappe → die Akte; außer Soll an einer gebuchten Sprosse → die
@@ -18,10 +19,6 @@
 // Arbeit ∝ neue Akten, kein tafel-buch, kein Takt — Band: Fowler 2006, „Continuous Integration“ (der Commit-Build urteilt den Commit
 // selbst, ≤ 10 min; Soll hier Landung → Buchung ≈ 0, Buchung ≤ 60 s).
 "use strict";
-// DIE STRENGE RICHTUNG (Koordinator 4.12., Klasse Lesefehler): „<“ und „>“ halten nur echt darunter oder darüber, „≤“ und „≥“
-// auch an der Grenze — „Höhe gegen den Wind > 0“ hält bei 0 nicht
-const richtungHält = (r, x, soll) => (r === "≤" ? x <= soll : r === "<" ? x < soll : r === ">" ? x > soll : x >= soll);
-
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
@@ -62,75 +59,23 @@ function richterIn(karte, leiter, n) {
     return null;
 }
 
-// die Zahl einer Zelle („0,18“ · „≤ 0,3 EV“ · „1 234“) wie die Tür sie liest (scripts/lib/schritt.cjs `blattZahl`) — NaN ohne Zahl
-const zahlIn = (s) => {
-    const m = /-?\d[\d\s  ]*(?:[.,]\d+)?/.exec(String(s == null ? "" : s));
-    return m ? Number(m[0].replace(/[\s  ]/g, "").replace(",", ".")) : NaN;
-};
-const SPROSSE_NAME = /([a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+)(?:#|\s+S)(\d+)\b/i;
-// der Name eines Worts aus der Zelle: klein, Umlaute ausgeschrieben, Leerzeichen und Bindestriche als „_“ (die Form der Wortliste)
-const wortNorm = (s) => String(s || "").trim().toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[\s-]+/g, "_").replace(/[^a-z0-9_]/g, ""); // prettier-ignore
+// die Form des Namens einer Sprosse im K (`<leiter>#<n>` oder „<leiter> S<n>“) liegt mit der Lesung in scripts/lib/mappe.cjs
+const { SPROSSE_NAME } = require("./mappe.cjs");
 
 // DIE AKTEN AUS DEM K DER MAPPE (rein): o = { K (das Blatt K der Tür: { zeilen: [[Größe, Soll, vorher, nachher]] }), worte (worteAus),
 // heute (heuteAus), kopf (40 Zeichen), autor, geraet, tuer, mappe (Pfad der Seite), bild (Pfad oder null), datum }
-// → { akten: [{ datei, akte, zeile }], nicht: [{ id, grund }] }
+// → { akten: [{ datei, akte, zeile }], nicht: [{ id, grund }], zeile (Zeile 1 der Landung, mappe.cjs `buchungZeile`) }
 function mappeAkten(o) {
     const akten = [], nicht = []; // prettier-ignore
-    const je = new Map();
-    let jetzt = null;
-    for (const z of (o.K && o.K.zeilen) || []) {
-        if (!Array.isArray(z)) continue;
-        const m = z.map((c) => SPROSSE_NAME.exec(String(c))).find(Boolean);
-        if (m) {
-            jetzt = m[1] + " " + m[2];
-            if (!je.has(jetzt)) je.set(jetzt, { leiter: m[1], n: Number(m[2]), zeilen: [] });
-        }
-        if (!jetzt) continue;
-        const nachher = z.length >= 4 ? z[3] : z[z.length - 1];
-        je.get(jetzt).zeilen.push({ name: wortNorm(String(z[0]).replace(SPROSSE_NAME, "")), wert: zahlIn(nachher), roh: String(nachher == null ? "" : nachher) }); // prettier-ignore
-    }
-    for (const [id, S] of je) {
-        const kurz = S.leiter + "#" + S.n;
-        const W = o.worte && o.worte.get(id);
-        if (!W) {
-            nicht.push({ id: kurz, grund: "die Wortliste (" + TAFEL.worte + ") kennt die Sprosse nicht" });
+    // WELCHE SPROSSE DAS K TRÄGT, liest EINE Funktion (scripts/lib/mappe.cjs `buchtAus`, buchung1 9.12.): der exakte Name, sonst die
+    // eindeutige Abkürzung, sonst der zweite Schlüssel Richtung und Soll der Zeile; ein schweigendes Wort bucht nie. Hier entsteht nur die Akte
+    const B = require("./mappe.cjs").buchtAus(o.K, o.worte, { heute: o.heute, bild: o.bild });
+    for (const S of B.sprossen) {
+        if (!S.urteil) {
+            nicht.push({ id: S.id, grund: S.grund });
             continue;
         }
-        const woerter = W.woerter && W.woerter.length ? W.woerter : W.teil || [];
-        if (!woerter.length) {
-            nicht.push({ id: kurz, grund: "die Wortliste nennt kein Maß" + (W.grund ? " — " + W.grund : "") });
-            continue;
-        }
-        // je Wort die Zeile: der Name gleich, oder (die Zelle trägt 40 Zeichen) sein Anfang mit mindestens 6 Zeichen — genau eine
-        const werte = woerter.map((w) => {
-            const t = S.zeilen.filter((x) => x.name && (x.name === w.wort || (x.name.length >= 6 && w.wort.startsWith(x.name))));
-            return { ...w, wert: t.length === 1 ? t[0].wert : NaN, mehr: t.length > 1 };
-        });
-        const fehlt = werte.filter((w) => !Number.isFinite(w.wert));
-        if (fehlt.length) {
-            nicht.push({ id: kurz, grund: "das K trägt " + fehlt.map((w) => w.wort + (w.mehr ? " (mehrdeutig)" : "")).join(", ") + " nicht mit Zahl — die Größe heißt `" + kurz + " <wort der Liste>`" }); // prettier-ignore
-            continue;
-        }
-        const rot = werte.filter((w) => !richtungHält(w.richtung, w.wert, w.soll));
-        const heute = o.heute && o.heute.has(S.leiter) ? o.heute.get(S.leiter) : Number(W.heute) || 0;
-        const text = werte.map((w) => w.wort + " " + w.wert + (w.einheit && w.einheit !== "zahl" ? " " + w.einheit : "") + " (" + w.richtung + " " + w.soll + ")").join(" · "); // prettier-ignore
-        if (!rot.length && S.n <= heute) {
-            nicht.push({ id: kurz, grund: "steht schon gebucht (heute " + heute + ") — " + text });
-            continue;
-        }
-        if (!rot.length && S.n > heute + 1) {
-            nicht.push({ id: kurz, grund: "nicht die nächste Sprosse (heute " + heute + ") — " + text });
-            continue;
-        }
-        if (rot.length && S.n > heute) {
-            nicht.push({ id: kurz, grund: "außer Soll an einer ungebuchten Sprosse, nichts zu nehmen — " + text });
-            continue;
-        }
-        if (!rot.length && !o.bild) {
-            nicht.push({ id: kurz, grund: "die Mappe trägt kein Bild — " + text });
-            continue;
-        }
-        const urteil = rot.length ? "ROT" : "GRÜN";
+        const { W, werte, text, urteil } = S;
         const akte = {
             leiter: S.leiter,
             sprosse: S.n,
@@ -138,13 +83,13 @@ function mappeAkten(o) {
             datum: o.datum || new Date().toISOString(),
             soll: W.richter || null,
             geraete: [{ geraet: o.geraet || "?", richter: { wert: text, urteil }, preis: { fehlt: "die Mappe trägt keinen Preis — der Preis ist die Leiter same.preis" } }], // prettier-ignore
-            nerv: { art: urteil, quelle: "mappe: das K des Machers bei lande (scripts/lib/tafel-akte.cjs mappeAkten)", autor: o.autor || null, tuer: o.tuer || null, mappe: o.mappe || null, bild: o.bild || null, woerter: werte.map((w) => ({ wort: w.wort, wert: w.wert, richtung: w.richtung, soll: w.soll, einheit: w.einheit || null })) }, // prettier-ignore
+            nerv: { art: urteil, quelle: "mappe: das K des Machers bei lande (scripts/lib/mappe.cjs buchtAus → tafel-akte.cjs mappeAkten)", autor: o.autor || null, tuer: o.tuer || null, mappe: o.mappe || null, bild: o.bild || null, woerter: werte.map((w) => ({ wort: w.wort, wert: w.wert, richtung: w.richtung, soll: w.soll, einheit: w.einheit || null })) }, // prettier-ignore
         };
         if (W.blind && W.blind.length) akte.nerv.blind = W.blind;
-        akten.push({ datei: S.leiter + "." + S.n + "." + String(o.kopf).slice(0, 8) + "-mappe.json", akte, zeile: kurz + " " + urteil + (rot.length ? " (Gegen-Akte: " + rot.map((w) => w.wort).join(", ") + " außer Soll)" : "") + " — " + text }); // prettier-ignore
+        akten.push({ datei: S.leiter + "." + S.n + "." + String(o.kopf).slice(0, 8) + "-mappe.json", akte, zeile: S.id + " " + urteil + (urteil === "ROT" ? " (" + S.grund + ")" : "") + " — " + text }); // prettier-ignore
     }
-    if (!je.size) nicht.push({ id: "K", grund: "das K nennt keine Sprosse (eine Zelle `<leiter>#<n> <wort der Liste>`)" });
-    return { akten, nicht };
+    if (!B.sprossen.length) nicht.push({ id: "K", grund: "das K nennt keine Sprosse (eine Zelle `<leiter>#<n> <wort der Liste>`)" + (B.ohne ? " — ohne Sprosse: " + B.ohne : "") }); // prettier-ignore
+    return { akten, nicht, zeile: require("./mappe.cjs").buchungZeile(B) };
 }
 
 // DER DÜNNE BUCH-BAUM (buch8): ein Baum je Gerät, an punkte-maschine abgelöst, ohne vision/richter/welt (die 58 981 Tafel-Akten der

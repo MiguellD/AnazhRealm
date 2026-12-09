@@ -261,6 +261,149 @@ function gliedDesBriefs(autor) {
         return undefined;
     }
 }
+// DIE BUCHUNG AUS DER MAPPE (buchung1 9.12.; Schöpfer 8.12. ≈ 20:05: „lande bucht, wenn das Sprossen-Wort in K im Soll steht — kein
+// Mess-Loop der Folge“). Die Nacht vom 9.12. landete 14 Köpfe, die Karte stand bei 210: luft1 trug erleben.bild.ferne#1 mit allen drei
+// Wörtern im Soll und buchte nicht — die Zelle der Größe trägt 40 Zeichen (scripts/lib/schritt.cjs BLATT.zelleMax), aus
+// „koschmieder_t_t_soll_min“ und „…_max“ blieb „koschmieder_t_t_sol“, und der Präfix-Abgleich allein las beide Zeilen als mehrdeutig
+// (74 von 1 192 Sprossen der Liste, 65 offen, waren so über die Zelle unlesbar). Jetzt liest EINE reine Funktion, welche Sprosse ein K
+// trägt: der exakte Name schlägt die Abkürzung, eine Abkürzung gilt nur eindeutig — ist sie es nicht, entscheidet der zweite Schlüssel
+// der Zeile, Richtung und Soll ihrer Soll-Zelle gegen das Wort der Liste (getopt_long(3), glibc 2024: „long option names may be
+// abbreviated if the abbreviation is unique or is an exact match“, sonst „?“). Ein Wort, das die Liste schweigen lässt (`schweigt`:
+// die Quelle fehlt), bucht nie und steht mit seinem Grund. Leser: scripts/lib/tafel-akte.cjs `mappeAkten` (die Akte) und `lande`
+// (Zeile 1, `buchungZeile`).
+// (Leitern mit Bindestrich: planet.wetter.fremde-atmosphaeren, leben.evolution.fremde-physik — ohne ihn las das K sie nie)
+const SPROSSE_NAME = /([a-z][a-z0-9_]*(?:\.[a-z0-9_-]+)+)(?:#|\s+S)(\d+)\b/i;
+// die Zahl einer Zelle („0,18“ · „≤ 0,3 EV“ · „1 234“) wie die Tür sie liest (scripts/lib/schritt.cjs `blattZahl`) — NaN ohne Zahl
+const zahlIn = (s) => {
+    const m = /-?\d[\d\s  ]*(?:[.,]\d+)?/.exec(String(s == null ? "" : s));
+    return m ? Number(m[0].replace(/[\s  ]/g, "").replace(",", ".")) : NaN;
+};
+// der Name eines Worts aus der Zelle: klein, Umlaute ausgeschrieben, Leerzeichen und Bindestriche als „_“ (die Form der Wortliste)
+const wortNorm = (s) => String(s || "").trim().toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[\s-]+/g, "_").replace(/[^a-z0-9_]/g, ""); // prettier-ignore
+// DIE STRENGE RICHTUNG (Koordinator 4.12., Klasse Lesefehler): „<“ und „>“ halten nur echt darunter oder darüber, „≤“ und „≥“ auch an der Grenze
+const richtungHaelt = (r, x, soll) => (r === "≤" ? x <= soll : r === "<" ? x < soll : r === ">" ? x > soll : x >= soll);
+// die Soll-Zelle einer Zeile → { richtung, soll } („≥ 0,8“ → ≥ 0.8; „<= 2“ → ≤ 2; „0“ → null 0)
+const sollZelle = (s) => { const m = /(≤|≥|<=|>=|<|>)/.exec(String(s == null ? "" : s)); return { richtung: m ? { "<=": "≤", ">=": "≥" }[m[1]] || m[1] : null, soll: zahlIn(s) }; }; // prettier-ignore
+
+// (rein) WELCHES WORT MEINT JEDE ZEILE: `woerter` [{ wort, richtung, soll }], `zeilen` [{ name, gekuerzt, richtung, soll, wert }] →
+// je Wort { wert, mehr } — eine Zeile meint ein Wort, wenn ihr Name es exakt ist, sonst wenn er sein Anfang ist (≥ 6 Zeichen, oder
+// kürzer, wenn die Zelle gekappt ist und der zweite Schlüssel stimmt); meint sie mehrere, wählt der zweite Schlüssel genau eins, sonst
+// ist sie mehrdeutig. `mutante` "mehrdeutig": ohne zweiten Schlüssel (der Stand vor dem 9.12.) — der Selbsttest muss rot werden
+function woerterLesen(woerter, zeilen, mutante = "") {
+    const schluessel = (z, w) => z.richtung === w.richtung && Math.abs(z.soll - w.soll) < 1e-9;
+    // das Wort der Liste in derselben Form wie die Zelle („luecke menschen %“ der Kamera, „Leitung getrennt“ des Netzes stehen roh in ihr)
+    const N = woerter.map((w) => wortNorm(w.wort));
+    const je = woerter.map(() => ({ zeilen: [], mehr: false }));
+    for (const z of zeilen) {
+        if (!z.name) continue;
+        // eine gekappte Zelle ist nie exakt: „superkontinent“ kann „superkontinent_pct“ sein (planet.geologie.platten#6)
+        const exakt = z.gekuerzt ? [] : N.map((n, i) => (n === z.name ? i : -1)).filter((i) => i >= 0);
+        let mein = exakt.length
+            ? exakt
+            : woerter.map((w, i) => (N[i].startsWith(z.name) && (z.name.length >= 6 || (z.gekuerzt && !mutante && schluessel(z, w))) ? i : -1)).filter((i) => i >= 0); // prettier-ignore
+        if (mein.length > 1 && !mutante) {
+            const s = mein.filter((i) => schluessel(z, woerter[i]));
+            if (s.length === 1) mein = s;
+        }
+        if (mein.length === 1) je[mein[0]].zeilen.push(z);
+        else for (const i of mein) je[i].mehr = true;
+    }
+    return woerter.map((w, i) => ({ ...w, wert: je[i].zeilen.length === 1 ? je[i].zeilen[0].wert : NaN, mehr: je[i].mehr || je[i].zeilen.length > 1 })); // prettier-ignore
+}
+
+// (rein) DIE BUCHUNG EINES K: `K` das Blatt K der Tür ({ zeilen: [[Größe, Soll, vorher, nachher]] }), `worte` die Wortliste
+// (plan/worte.json, roh oder als Map "leiter n" → Sprosse), o = { heute: Map leiter → heute (die Karte; sonst `heute` der Liste),
+// bild (die Mappe trägt ein Bild), mutante } → { sprossen: [{ id, leiter, n, urteil: "GRÜN" | "ROT" | null, grund, werte, text, W }],
+// ohne: Grund einer Zeile „ohne Sprosse“ | null }. GRÜN an der nächsten Sprosse mit Bild → die Akte; außer Soll an einer gebuchten →
+// ROT (die Gegen-Akte); sonst der Grund beim Namen. Zeilen ohne Namen gehören zur zuletzt genannten Sprosse; eine Zeile
+// „ohne Sprosse | <Grund>“ nennt nie eine (auch wenn ihr Grund eine Sprosse beim Namen sagt, licht6 9.12.)
+function buchtAus(K, worte, o = {}) {
+    const S = require("./schritt.cjs");
+    const zelleMax = S.BLATT.zelleMax;
+    const liste = worte instanceof Map ? worte : new Map(((worte && worte.sprossen) || []).map((s) => [s.leiter + " " + s.n, s]));
+    const je = new Map();
+    let jetzt = null;
+    let ohne = null;
+    for (const z of (K && K.zeilen) || []) {
+        if (!Array.isArray(z)) continue;
+        if (S.OHNE_SPROSSE.test(String(z[0]).trim())) {
+            ohne = ohne || z.slice(1).filter((c) => String(c).trim() && String(c).trim() !== "—").join(" · ") || "ohne Grund";
+            jetzt = null;
+            continue;
+        }
+        const m = z.map((c) => SPROSSE_NAME.exec(String(c))).find(Boolean);
+        if (m) {
+            jetzt = m[1] + " " + m[2];
+            if (!je.has(jetzt)) je.set(jetzt, { leiter: m[1], n: Number(m[2]), zeilen: [] });
+        }
+        if (!jetzt) continue;
+        const nachher = z.length >= 4 ? z[3] : z[z.length - 1];
+        je.get(jetzt).zeilen.push({ name: wortNorm(String(z[0]).replace(SPROSSE_NAME, "")), gekuerzt: String(z[0]).length >= zelleMax, ...sollZelle(z[1]), wert: zahlIn(nachher) }); // prettier-ignore
+    }
+    const sprossen = [];
+    for (const [id, Z] of je) {
+        const kurz = Z.leiter + "#" + Z.n;
+        const aus = (urteil, grund, werte = [], text = "", W = null) => sprossen.push({ id: kurz, leiter: Z.leiter, n: Z.n, urteil, grund, werte, text, W }); // prettier-ignore
+        const W = liste.get(id);
+        if (!W) {
+            aus(null, "die Wortliste (plan/worte.json) kennt die Sprosse nicht");
+            continue;
+        }
+        const woerter = W.woerter && W.woerter.length ? W.woerter : W.teil || [];
+        if (!woerter.length) {
+            aus(null, "die Wortliste nennt kein Maß" + (W.grund ? " — " + W.grund : ""));
+            continue;
+        }
+        const leer = woerter.filter((w) => !wortNorm(w.wort));
+        if (leer.length) {
+            aus(null, "die Wortliste trägt " + leer.map((w) => "ein Wort ohne Namen (" + w.richtung + " " + w.soll + ")").join(", ") + " — kein K kann es nennen, die Liste heilt es (punkte.cjs worte)"); // prettier-ignore
+            continue;
+        }
+        const still = Object.entries(W.schweigt || {}).filter(([w]) => woerter.some((x) => x.wort === w));
+        if (still.length) {
+            aus(null, "das Wort " + still.map(([w, g]) => w + " schweigt (" + String(g).slice(0, 120) + ")").join(", ") + " — die Liste bucht es nicht, bis seine Quelle liegt"); // prettier-ignore
+            continue;
+        }
+        const werte = woerterLesen(woerter, Z.zeilen, o.mutante);
+        const fehlt = werte.filter((w) => !Number.isFinite(w.wert));
+        if (fehlt.length) {
+            aus(null, "das K trägt " + fehlt.map((w) => w.wort + (w.mehr ? " (mehrdeutig)" : "")).join(", ") + " nicht mit Zahl — die Größe heißt `" + kurz + " <wort der Liste>`", werte); // prettier-ignore
+            continue;
+        }
+        const rot = werte.filter((w) => !richtungHaelt(w.richtung, w.wert, w.soll));
+        const heute = o.heute && o.heute.has(Z.leiter) ? o.heute.get(Z.leiter) : Number(W.heute) || 0;
+        const text = werte.map((w) => w.wort + " " + w.wert + (w.einheit && w.einheit !== "zahl" ? " " + w.einheit : "") + " (" + w.richtung + " " + w.soll + ")").join(" · "); // prettier-ignore
+        if (!rot.length && Z.n <= heute) aus(null, "steht schon gebucht (heute " + heute + ") — " + text, werte, text, W);
+        else if (!rot.length && Z.n > heute + 1) aus(null, "nicht die nächste Sprosse (heute " + heute + ") — " + text, werte, text, W);
+        else if (rot.length && Z.n > heute) aus(null, "außer Soll an einer ungebuchten Sprosse, nichts zu nehmen — " + text, werte, text, W);
+        else if (!rot.length && !o.bild) aus(null, "die Mappe trägt kein Bild — " + text, werte, text, W);
+        else aus(rot.length ? "ROT" : "GRÜN", rot.length ? "Gegen-Akte: " + rot.map((w) => w.wort).join(", ") + " außer Soll" : "", werte, text, W);
+    }
+    return { sprossen, ohne };
+}
+// (rein) ZEILE 1 DER LANDUNG: welche Sprosse die Mappe bucht, oder warum nicht — mit dem Wort
+function buchungZeile(b) {
+    const ja = b.sprossen.filter((s) => s.urteil);
+    if (ja.length) return "BUCHUNG " + ja.map((s) => `${s.id} ${s.urteil}${s.urteil === "ROT" ? ` (${s.grund})` : ""} — ${s.text}`).join(" · ");
+    if (b.sprossen.length) return "BUCHUNG keine — " + b.sprossen.map((s) => `${s.id}: ${s.grund}`).join(" · ");
+    return "BUCHUNG keine — " + (b.ohne ? `ohne Sprosse: ${b.ohne}` : "das K nennt keine Sprosse (eine Zelle `<leiter>#<n> <wort der Liste>`)");
+}
+// die Fälle der Nacht vom 9.12. (die Mappen in artifacts/meister-0912, das K so, wie die Tür es hält: Zellen ≤ 40 Zeichen) und ihre Liste
+const BUCHUNG_FAELLE = Object.freeze({
+    worte: { sprossen: [
+        { leiter: "erleben.bild.ferne", n: 1, heute: 0, woerter: [{ wort: "koschmieder_t_t_soll_min", richtung: "≥", soll: 0.8, einheit: "zahl" }, { wort: "koschmieder_t_t_soll_max", richtung: "≤", soll: 1.2, einheit: "zahl" }, { wort: "ferne", richtung: "≥", soll: 0.8, einheit: "zahl" }] }, // prettier-ignore
+        { leiter: "erleben.bild.nacht", n: 2, heute: 1, woerter: [{ wort: "quellen_50m_bodenfleck_1ev_anteil", richtung: "≥", soll: 0.9 }, { wort: "gassen_fotosatz_delta_ev_median", richtung: "≤", soll: 0.5, einheit: "EV" }], schweigt: { gassen_fotosatz_delta_ev_median: "kein Fotosatz im Baum" } }, // prettier-ignore
+        { leiter: "erleben.spieler.praesenz", n: 1, heute: 0, woerter: [{ wort: "bild_leib_antwort_p95_ms", richtung: "≤", soll: 50, einheit: "ms" }] },
+        { leiter: "same.entfaltung.schirm", n: 1, heute: 0, woerter: [], teil: [], grund: "„Frame p95 je Gerät“ nennt keinen Vergleich" },
+    ] }, // prettier-ignore
+    luft1: [["erleben.bild.ferne#1 koschmieder_t_t_sol", "≥ 0,8", "0,982", "1,000"], ["erleben.bild.ferne#1 koschmieder_t_t_sol", "≤ 1,2", "1,004", "1,000"], ["erleben.bild.ferne#1 ferne", "≥ 0,8", "0,995", "1,000"], ["Zahlen der Luft in bild-himmel", "0", "6", "0"], ["Bildzeit OMEN", "≤ 33 ms", "34,8", "34,0"]], // prettier-ignore
+    licht6: [["ohne Sprosse", "erleben.bild.nacht#2 ungemessen, Gassen-", "—"], ["Quellen 56–112 m mit Fleck", "1", "0", "1"]],
+    licht6Gemessen: [["erleben.bild.nacht#2 quellen_50m_bodenfl", "≥ 0,9", "0,4", "0,95"], ["gassen_fotosatz_delta_ev_median", "≤ 0,5", "—", "0,3"]], // prettier-ignore
+    praesenz3: [["erleben.spieler.praesenz#1 bild_leib_ant", "≤ 50", "60,7", "52,1"], ["Bildzeit ms", "≤ 33 ms", "35,8", "35,6"]],
+    leistung4: [["same.entfaltung.schirm#1 Gang ruhend ms", "≤ 1", "6,92", "3,72"]],
+    tuer9: [["ohne Sprosse", "das Buch werkbank berührt keine Sprosse", "—"], ["Mutanten rot", "2", "0", "2"]],
+});
+
 const mappeZeile = (m) => `MAPPE ${m.png.replace(/\\/g, "/")} · Soll aus dem Brief ↔ Ist ${m.soll.length - m.fehl - m.soll.filter((z) => z.ohne).length} von ${m.soll.length - m.soll.filter((z) => z.ohne).length}${m.fehl ? ` (fehlt: ${m.soll.filter((z) => !z.ok).map((z) => z.soll).join(" · ")})` : ""} · ${m.bilder} Bilder`; // prettier-ignore
 
 function mappeSelbsttest() {
@@ -323,7 +466,34 @@ function mappeSelbsttest() {
     if (gz.join() !== "true,false,ohne,false,ohne,false,false") f.push(`die Zeile GLIED: ${gz.join()} (Soll true,false,ohne,false,ohne,false,false)`);
     const sz = [stuetzeZeile("Lagarde & de Rousiers 2014 | Mittag 100 000 lx")[2], stuetzeZeile("Perforce 2025")[2], stuetzeZeile("9,4 %")[2], stuetzeZeile("")[2]];
     if (sz.join() !== "true,false,false,false") f.push(`die Zeile STÜTZE: ${sz.join()} (Soll true,false,false,false — Jahr und Zahl)`);
+    // (buchung1) DIE BUCHUNG AUS DEM K — die Mappen der Nacht vom 9.12. als Fälle: luft1 bucht (die gekappte Zelle, der zweite Schlüssel
+    // trennt min und max), der Mutant ohne zweiten Schlüssel liest sie wieder mehrdeutig, licht6 sagt „ohne Sprosse“ mit seinem Grund
+    // (nie die Sprosse aus dem Grund), sein schweigendes Wort steht beim Namen, praesenz3 steht außer Soll, leistung4 ohne Maß
+    const BF = BUCHUNG_FAELLE;
+    const b = (k, x = {}) => buchtAus({ zeilen: BF[k] }, BF.worte, { bild: "b.png", ...x });
+    const urt = (r) => r.sprossen.map((s) => s.id + " " + (s.urteil || "–")).join(",");
+    const l1 = b("luft1");
+    if (urt(l1) !== "erleben.bild.ferne#1 GRÜN" || !/^BUCHUNG erleben\.bild\.ferne#1 GRÜN — koschmieder_t_t_soll_min 1 \(≥ 0\.8\) · koschmieder_t_t_soll_max 1 \(≤ 1\.2\) · ferne 1 \(≥ 0\.8\)$/.test(buchungZeile(l1))) f.push(`Buchung luft1: ${urt(l1)} · ${buchungZeile(l1)} (Soll: erleben.bild.ferne#1 GRÜN, Zeile 1 mit den drei Wörtern)`); // prettier-ignore
+    const lM = b("luft1", { mutante: "mehrdeutig" });
+    if (urt(lM) !== "erleben.bild.ferne#1 –" || !/koschmieder_t_t_soll_min \(mehrdeutig\), koschmieder_t_t_soll_max \(mehrdeutig\)/.test(lM.sprossen[0].grund)) f.push(`der Mutant ohne zweiten Schlüssel liest luft1 nicht mehrdeutig: ${urt(lM)} · ${(lM.sprossen[0] || {}).grund}`); // prettier-ignore
+    const lE = buchtAus({ zeilen: BF.luft1.slice(0, 1) }, BF.worte, { bild: "b.png" }).sprossen[0];
+    if (lE.urteil || !/trägt koschmieder_t_t_soll_max, ferne nicht mit Zahl/.test(lE.grund)) f.push(`eine Zeile für min liest max mit: ${lE.urteil} · ${lE.grund}`); // prettier-ignore
+    const lB = b("luft1", { bild: null }).sprossen[0];
+    if (lB.urteil || !/^die Mappe trägt kein Bild/.test(lB.grund)) f.push(`luft1 ohne Bild bucht: ${lB.urteil} · ${lB.grund}`);
+    const lH = b("luft1", { heute: new Map([["erleben.bild.ferne", 1]]) }).sprossen[0];
+    if (lH.urteil || !/^steht schon gebucht \(heute 1\)/.test(lH.grund)) f.push(`luft1 an einer gebuchten Sprosse: ${lH.urteil} · ${lH.grund}`);
+    const z6 = buchungZeile(b("licht6"));
+    if (b("licht6").sprossen.length || z6 !== "BUCHUNG keine — ohne Sprosse: erleben.bild.nacht#2 ungemessen, Gassen-") f.push(`licht6 (ohne Sprosse): ${z6}`);
+    const g6 = b("licht6Gemessen").sprossen[0];
+    if (g6.urteil || !/^das Wort gassen_fotosatz_delta_ev_median schweigt \(kein Fotosatz im Baum\)/.test(g6.grund)) f.push(`ein schweigendes Wort bucht oder nennt seinen Grund nicht: ${g6.urteil} · ${g6.grund}`); // prettier-ignore
+    const soll1 = { praesenz3: "BUCHUNG keine — erleben.spieler.praesenz#1: außer Soll an einer ungebuchten Sprosse, nichts zu nehmen — bild_leib_antwort_p95_ms 52.1 ms (≤ 50)", leistung4: "BUCHUNG keine — same.entfaltung.schirm#1: die Wortliste nennt kein Maß — „Frame p95", tuer9: "BUCHUNG keine — ohne Sprosse: das Buch werkbank berührt keine Sprosse" }; // prettier-ignore
+    // die Liste, wie sie liegt: eine Leiter mit Bindestrich, ein Wort roh („luecke menschen %“), eine gekappte Zelle, die ein ganzes
+    // Wort zu sein scheint („superkontinent“ ↔ „superkontinent_pct“), ein Wort ohne Namen (die Liste heilt es)
+    const WL = { sprossen: [{ leiter: "planet.wetter.fremde-atmosphaeren", n: 2, heute: 1, woerter: [{ wort: "farbton_abw_grad", richtung: "≤", soll: 10 }] }, { leiter: "erleben.bild.kamera", n: 1, heute: 0, woerter: [{ wort: "luecke menschen %", richtung: "≤", soll: 2 }] }, { leiter: "planet.geologie.platten", n: 6, heute: 5, woerter: [{ wort: "superkontinent", richtung: "≥", soll: 1 }, { wort: "superkontinent_pct", richtung: "≥", soll: 30 }] }, { leiter: "a.b", n: 1, heute: 0, woerter: [{ wort: "", richtung: "≤", soll: 0 }] }] }; // prettier-ignore
+    const wl = [[["planet.wetter.fremde-atmosphaeren#2 farb", "≤ 10", "14", "6"]], [["erleben.bild.kamera#1 luecke menschen %", "≤ 2", "5", "1"]], [["planet.geologie.platten#6 superkontinent", "≥ 1", "0", "1"], ["planet.geologie.platten#6 superkontinent", "≥ 30", "0", "40"]], [["a.b#1 x", "≤ 0", "1", "0"]]].map((zeilen) => buchtAus({ zeilen }, WL, { bild: "b.png" }).sprossen.map((s) => s.urteil || s.grund.slice(0, 30)).join()).join(" | "); // prettier-ignore
+    if (wl !== "GRÜN | GRÜN | GRÜN | die Wortliste trägt ein Wort o") f.push(`die Liste, wie sie liegt: ${wl} (Soll GRÜN | GRÜN | GRÜN | ein Wort ohne Namen)`);
+    for (const [k, z] of Object.entries(soll1)) if (!buchungZeile(b(k)).startsWith(z)) f.push(`Zeile 1 von ${k}: ${buchungZeile(b(k))} (Soll: ${z}…)`);
     return f;
 }
 
-module.exports = { MAPPE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeZeile, mappeSelbsttest };
+module.exports = { MAPPE, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, BUCHUNG_FAELLE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeZeile, mappeSelbsttest };

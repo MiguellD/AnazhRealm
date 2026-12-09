@@ -12375,8 +12375,6 @@ async function landeBefehl() {
     // DER NERV VOR DER LANDUNG (werkbank1): die Zeile der Welt und die Prozesse neben der Tür, bevor der Zug sie berührt
     {
         const tuer = Number(gitRuf("config", "--get", "werkbank.welt").stdout.trim()) || PORT;
-        console.log("NERV vor der Landung:");
-        nervDrucken(await nervLesen(tuer));
         // die Landung beginnt (werk 14, `kachelStufe`): bis „A“ wartet die Kachel auf sie — Rebase, Haken und Schub sind kein Stillstand
         // (werk 7) DIE LANDUNG BEGINNT NUR MIT ALLEN BLÄTTERN VOR „A“ (scripts/lib/schritt.cjs `sprungFehlt`): fehlt eines, weigert sich die
         // Tür beim Namen, und `lande` endet ROT, bevor es etwas berührt — der Hinweis „METHODE: … ohne …“, der nie sperrte, fiel
@@ -12388,6 +12386,14 @@ async function landeBefehl() {
         const st = await werkbankRuf(tuer, "/schritt", { landet: true, ...(rotZuerst ? { rot: rotZuerst } : {}) }, AbortSignal.timeout(2000)).catch(() => null);
         if (st && st.fehler) rot(st.fehler);
         eBlatt = (st && st.schritt && st.schritt.blaetter && st.schritt.blaetter.E) || null;
+        // ZEILE 1 DER LANDUNG (buchung1 9.12.): welche Sprosse dieser Kopf trägt und ob sie bucht, mit dem Wort — vor allem anderen
+        try {
+            console.log(`LANDE · ${landeBuchungZeile(autor, st && st.schritt && st.schritt.blaetter)}`);
+        } catch (e) {
+            console.log(`LANDE · BUCHUNG ROT — die Lesung des K warf: ${String((e && e.message) || e).slice(0, 160)}`);
+        }
+        console.log("NERV vor der Landung:");
+        nervDrucken(await nervLesen(tuer));
     }
     // DAS GEMEINSAME git-VERZEICHNIS OHNE git-RUF (werk 5; Fund 357c8b1603 der OMEN, git 2.30.1: den Schalter path-format von `rev-parse`
     // gibt es erst ab git 2.31 — das alte git druckte den Schalter wörtlich, der Hauptbaum hieß wie der Schalter): aus `.git`
@@ -13648,6 +13654,22 @@ const karteZeile = (b) =>
     b.fehler
         ? `KARTE 2 ROT: die Buchung fiel — ${b.fehler} (${Math.round((b.ms || 0) / 1000)} s${b.glieder ? " · " + require("./lib/tafel-akte.cjs").gliederText(b.glieder) : ""})`
         : `KARTE 2: gebucht ${b.vorher ?? "?"} → ${b.nachher ?? "?"} von 1718${b.neu && b.neu.length ? ` · gehoben ${b.neu.join(", ")}` : ""} · ${(b.akten || []).length} Akte(n) der Mappe${b.commit ? ` → punkte-maschine ${b.commit.slice(0, 8)}` : b.trocken ? ` (trocken: ${(b.gestuft || []).length} gestuft, kein Schub)` : " (nichts neu)"} · ${Math.round((b.ms || 0) / 1000)} s${b.glieder ? " · " + require("./lib/tafel-akte.cjs").gliederText(b.glieder) : ""}${b.landeUm ? ` · Landung → Buchung ${((b.um - b.landeUm) / 60e3).toFixed(1)} min` : ""}`; // prettier-ignore
+// ZEILE 1 DER LANDUNG (buchung1 9.12.; die Nacht vom 9.12.: 14 Köpfe gelandet, die Karte stand bei 210, luft1 trug erleben.bild.ferne#1
+// im Soll und erfuhr erst nach dem Schub, dass die Lesung ihr Wort „mehrdeutig“ fand): bevor der Zug etwas berührt, sagt `lande`, welche
+// Sprosse das K trägt und ob sie bucht — dieselbe reine Lesung wie die Akte danach (scripts/lib/mappe.cjs `buchtAus`), die Liste und
+// die Karte vom Zweig punkte-maschine, das Bild aus der Karte A oder dem Blatt-Ort. `B` die Blätter des Machers an der Tür
+function landeBuchungZeile(autor, B) {
+    const M = require("./lib/mappe.cjs");
+    const T = require("./lib/tafel-akte.cjs");
+    if (!B || !B.K) return `BUCHUNG keine — ${autor} trägt kein K an der Tür (die Sprosse bucht mit \`schritt K --blatt "<leiter>#<n> <wort> | <Soll> | <vorher> | <nachher>"\`)`; // prettier-ignore
+    T.holen(() => gitRuf("fetch", "-q", "origin", T.holRef(T.TAFEL.zweig)));
+    const lies = (d) => { const r = gitRuf("show", `origin/${T.TAFEL.zweig}:${d}`); try { return r.status === 0 ? JSON.parse(r.stdout) : null; } catch { return null; } }; // prettier-ignore
+    const worte = lies(T.TAFEL.worte);
+    if (!worte) return `BUCHUNG ROT — origin/${T.TAFEL.zweig} trägt ${T.TAFEL.worte} nicht, keine Sprosse lesbar`;
+    const ordner = M.mappeOrdner(root);
+    const bild = ((B.A && B.A.bilder) || []).length > 0 || (fs.existsSync(ordner) && fs.readdirSync(ordner).some((n) => n.startsWith(`${autor}-`) && M.MAPPE.endung.test(n) && !/-mappe\./.test(n))); // prettier-ignore
+    return M.buchungZeile(M.buchtAus(B.K, worte, { heute: T.heuteAus(lies(T.TAFEL.karte)), bild }));
+}
 // DIE BUCHUNG AUS DER MAPPE (rein bis auf git, den Buch-Baum und das Blatt des Geräts): o = { autor, kopf (40), s (der Stand des
 // Machers an der Tür, `/akt` → schritte), m (`mappeSchreiben`), tuer, trocken, baum, landeUm } → [Zeile …]
 function karteAusMappe(o) {
