@@ -9804,6 +9804,8 @@
         },
         abs: Math.abs,
         floor: Math.floor,
+        min: Math.min,
+        max: Math.max,
     });
     // DER NERV „DIE ZEILE TRÄGT DEN HUB NICHT“ (die Ratsche der Zelle, O(1) am Schreiben): was der Stoff aus der Zahl liest, wie die GPU
     // sie hält (Float32), gegen das Gefälle des Gesetzes über die halbe Länge des Stücks (`halb` in Einheiten, `m` Meter je Einheit der
@@ -9837,6 +9839,66 @@
         if (wegHubHaelt(wegZeileW(0.71, 0), 0, 3, 1)) v.push("der Nerv feuert bei der ebenen Zeile");
         if (!wegHubHaelt(wegZeileW(0.71, 1e4), 1e4, 0.5, 1)) v.push("der Nerv schweigt beim Gefälle jenseits des Lesbaren");
         if (wegHubHaelt(0, NaN, 0, 1)) v.push("der Nerv feuert bei der leeren Zeile");
+        return v;
+    }
+    // DER HANG UNTER DEN FÜSSEN (platz5, B3c der Schlange — GLIED Mensch/Bewegung, Sprosse erleben.spieler.praesenz#1): der Gang des
+    // Satzes ist für die Ebene gebacken, der Hub hebt nur den ganzen Leib — am Hang stand der vordere Fuß um z · g im Grund und der
+    // hintere ebenso hoch darüber (Welt 4496 Debaunert, Gefälle 0,39, Fuß 0,35 m vor der Hüfte: 14 cm). Jetzt folgt die Ebene der Sohle
+    // dem Hang: jede Ecke steigt um z · g · w · f — w = 1 an der Sohle, 0 an der Hüfte (Drillis & Contini 1966: Trochanter 0,530 H über
+    // der Sohle), darüber bleibt der Rumpf lotrecht (Leroux, Fung & Barbeau 2002, Gait & Posture 15:64–74, Steigung 0/5/10 %: Rumpf und
+    // Becken lotrecht); wer den Leib nicht lotrecht hält (Tier, Gespann: `lotrecht` 0), folgt mit dem ganzen Leib. Das Gefälle der Sohle
+    // ist höchstens das begehbare (30°, tan 0,577), und ein Stück kürzer als das Bein ist kein Hang unter beiden Füßen (der Zug des Bilds
+    // über eine Stufe: f = L / Bein). Band: Prášák, Hoyet & O'Sullivan 2011 (SCA) — ab 21 mm sieht das Auge den Fuß neben dem Grund.
+    var WEG_HANG = Object.freeze({ huefte: 0.53, gMax: 0.577, vorFuss: 0.21, schwelleM: 0.03 });
+    // (EIN Gesetz über einer Algebra wie `wegZeileLesen`: A mit k · add · mul · div · min · max) `y`, `z` die Ecke in der Vorlage (z längs
+    // des Stücks), `g` das Gefälle der Zeile, `L` die Länge des Stücks, `sohle` und `hoehe` der Vorlage, `lotrecht` 1 oder 0 → der Hub der
+    // Ecke über dem Hub des Leibs, in Einheiten der Vorlage
+    function wegHang(A, y, z, g, L, sohle, hoehe, lotrecht, H) {
+        H = H || WEG_HANG;
+        var bein = A.max(A.mul(hoehe, A.k(H.huefte)), A.k(1e-6)),
+            klemm = function (x, a, b) {
+                return A.max(A.min(x, A.k(b)), A.k(a));
+            },
+            w = klemm(A.div(A.add(bein, A.mul(A.add(y, A.mul(sohle, A.k(-1))), A.k(-1))), bein), 0, 1),
+            wl = A.add(A.mul(w, lotrecht), A.add(A.k(1), A.mul(lotrecht, A.k(-1)))),
+            f = klemm(A.div(L, bein), 0, 1);
+        return A.mul(A.mul(A.mul(z, klemm(g, -H.gMax, H.gMax)), wl), f);
+    }
+    // DER NERV „DER FUSS STEHT IM HANG“ (die Ratsche der Zelle, O(1) am Schreiben der Zeile): der Fuß im Aufsetzen, `vorFuss` · H vor der
+    // Hüfte (Murray, Drought & Kory 1964: Schritt 0,78 m bei 1,8 m ≈ 0,43 H), an der Sohle, wie das Gesetz ihn hebt, gegen den Grund
+    // dort (z · g über dem Hub) — `hoehe` der Vorlage, `traegt` ob der Knoten die Höhe der Vorlage kennt (der alte Knoten: nein), `m`
+    // Meter je Einheit → null (still: eben, kürzer als das Bein, getragen) oder { m, schwelle }
+    function wegHangHaelt(g, L, hoehe, m, traegt, H) {
+        H = H || WEG_HANG;
+        if (!Number.isFinite(g) || !(L > 0) || !(hoehe > 0) || g === 0 || L < hoehe * H.huefte) return null;
+        var z = H.vorFuss * hoehe,
+            dy = traegt ? wegHang(WEG_HUB_ZAHLEN, 0, z, g, L, 0, hoehe, 1, H) : 0,
+            d = Math.abs(z * g - dy) * (m > 0 ? m : 1);
+        return d > H.schwelleM || !Number.isFinite(d) ? { m: d, schwelle: H.schwelleM } : null;
+    }
+    // DER SELBSTTEST: eben steigt nichts; am 39-%-Hang (Vorlage 6 hoch, Stück 6) steigt die Sohle um z · g, die Hüfte und der Rumpf nicht,
+    // das Tier ganz; ein Hang über 30° trägt die Sohle nur bis tan 30°; das Stück der halben Beinlänge trägt den halben Hub; der Nerv schweigt
+    // am getragenen Hang und am Zug über die Stufe (g −9,6 über 0,115), er feuert ohne Höhe der Vorlage (der alte Knoten: 14 cm bei
+    // m 0,29) und am Hang jenseits des begehbaren. → [] oder die Verstöße
+    function wegHangSelbsttest() {
+        var v = [],
+            Z = WEG_HUB_ZAHLEN,
+            h = function (y, z, g, L, lot) {
+                return wegHang(Z, y, z, g, L, 0, 6, lot);
+            };
+        if (h(0, 1.2, 0, 6, 1) !== 0) v.push("eben steigt die Sohle");
+        if (Math.abs(h(0, 1.2, 0.39, 6, 1) - 0.468) > 1e-9) v.push("die Sohle am 39-%-Hang steigt um " + h(0, 1.2, 0.39, 6, 1).toFixed(3) + " statt 0,468");
+        if (Math.abs(h(3.18, 1.2, 0.39, 6, 1)) > 1e-9) v.push("die Hüfte steigt mit dem Hang");
+        if (Math.abs(h(5, 1.2, 0.39, 6, 1)) > 1e-9) v.push("der Rumpf neigt sich (Leroux 2002: lotrecht)");
+        if (Math.abs(h(5, 1.2, 0.39, 6, 0) - 0.468) > 1e-9) v.push("das Tier folgt dem Hang nicht mit dem ganzen Leib");
+        if (Math.abs(h(0, 1, 1, 6, 1) - 0.577) > 1e-9) v.push("der Hang über 30° trägt die Sohle über tan 30°");
+        if (Math.abs(h(0, 1, 0.2, 1.59, 1) - 0.1) > 1e-9) v.push("das Stück der halben Beinlänge trägt nicht den halben Hub");
+        if (wegHangHaelt(0.39, 6, 6, 0.29, true)) v.push("der Nerv feuert am getragenen Hang");
+        if (wegHangHaelt(-9.631, 0.115, 6, 0.29, true)) v.push("der Nerv feuert am Zug über die Stufe");
+        if (wegHangHaelt(0, 6, 6, 0.29, false)) v.push("der Nerv feuert eben");
+        var alt = wegHangHaelt(0.39, 6, 6, 0.29, false);
+        if (!alt || Math.abs(alt.m - 0.1425) > 0.001) v.push("der Nerv schweigt am alten Knoten (14 cm) oder misst " + (alt ? alt.m.toFixed(3) : "nichts"));
+        if (!wegHangHaelt(1, 6, 6, 0.29, true)) v.push("der Nerv schweigt am Hang jenseits des begehbaren");
         return v;
     }
     // DIE SENKE DES BECKENS ÜBER ZWEI STEHENDEN FÜSSEN (Welt `_gaitApplyFussIK`, Körper-Studio `playFussAmBoden` — EIN Gesetz): `dyL`/`dyR`
@@ -18672,6 +18734,12 @@
         WEG_HUB_ZAHLEN: WEG_HUB_ZAHLEN,
         wegHubHaelt: wegHubHaelt,
         wegHubSelbsttest: wegHubSelbsttest,
+        // platz5 — DER HANG UNTER DEN FÜSSEN: die Sohle folgt dem Gefälle der Zeile, der Rumpf bleibt lotrecht, der Nerv (Leser: stoff-gang
+        // _gangSatzKnoten · _gangSatzInstanz)
+        WEG_HANG: WEG_HANG,
+        wegHang: wegHang,
+        wegHangHaelt: wegHangHaelt,
+        wegHangSelbsttest: wegHangSelbsttest,
         // praesenz3 — DIE LEIB-ANTWORT IM SELBEN TAKT: der freie Schritt nimmt die Tafel neu, der Nerv der wartenden Taste (Leser:
         // _loopFixedStep, Körper-Studio)
         LEIB_ANTWORT: LEIB_ANTWORT,

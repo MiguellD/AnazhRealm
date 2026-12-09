@@ -317,6 +317,23 @@ class AnazhRealm_stoff_gang {
         const riss = KC.wegHubHaelt(w4, weg[4], weg[2] / 2, Math.abs(m4.elements[5]));
         if (riss && globalThis.anazhRealm)
             globalThis.anazhRealm._bruchMelden(`WEG-ZEILE: der Hub reist nicht — ${m.name || "Satz"} steht am Ende seines Stücks ${(riss.m * 100).toFixed(1)} cm neben dem Grund (Gefälle ${Number(weg[4]).toFixed(3)} je Einheit, Schwelle ${riss.schwelle * 100} cm) · Täter: stamm/stoff-gang.js (_gangSatzInstanz) · koerper-core.js (wegZeileW)`); // prettier-ignore
+        // (platz5, B3c) DER FUSS IM HANG: der Fuß im Aufsetzen steht auf dem Grund seines Stücks, wie der Knoten ihn hebt (koerper `wegHang`)
+        const hv = AnazhRealm._gangSatzHang(m.geometry, !!m.geometry.attributes.aZiel);
+        const fuss = hv ? KC.wegHangHaelt(weg[4], weg[2], hv.hoehe, Math.abs(m4.elements[5]), true) : null;
+        if (fuss && globalThis.anazhRealm)
+            globalThis.anazhRealm._bruchMelden(`WEG-HANG: der Fuß steht im Hang — ${m.name || "Satz"} setzt ihn ${(fuss.m * 100).toFixed(1)} cm neben den Grund seines Stücks (Gefälle ${Number(weg[4]).toFixed(3)}, Länge ${Number(weg[2]).toFixed(2)} je Einheit, Schwelle ${fuss.schwelle * 100} cm) · Täter: stamm/stoff-gang.js (_gangSatzKnoten) · koerper-core.js (wegHang)`); // prettier-ignore
+    }
+    // DIE VORLAGE DES HANGS (`_gangSatzKnoten`, koerper `wegHang`): Sohle und Höhe der Ruhelage einer Senke (`aRoh`), einmal gemessen und an
+    // ihrer Geometrie gemerkt (ein Gedächtnis ihrer Ecken), und ob ihr Leib lotrecht bleibt → { sohle, hoehe, lotrecht } oder null
+    static _gangSatzHang(geo, lotrecht) {
+        const a = geo && geo.attributes && geo.attributes.aRoh;
+        if (!a) return null;
+        const u = geo.userData || (geo.userData = {});
+        if (u.hang && u.hang.n === a.count) return u.hang;
+        let [lo, hi] = [Infinity, -Infinity];
+        for (let i = 0; i < a.count; i++) [lo, hi] = [Math.min(lo, a.getY(i)), Math.max(hi, a.getY(i))];
+        u.hang = hi > lo ? { n: a.count, sohle: lo, hoehe: hi - lo, lotrecht: lotrecht ? 1 : 0 } : null;
+        return u.hang;
     }
     // DER ORT AUF DEM STÜCK (der Weg als Zeile, `_bewohnerWegAn`): s = clamp(v · (T − t0), 0, L) — EIN Gesetz über einer Algebra:
     // der Stoff rechnet es in TSL (`_windTsl`, `_gangSatzKnoten`), die CPU in Zahlen (`WEG_ZAHLEN`, `_bewohnerWegOrt`), nie ein
@@ -703,12 +720,8 @@ class AnazhRealm_stoff_gang {
             const A = weg ? AnazhRealm._windTsl(T) : null;
             const s = weg ? AnazhRealm._wegS(A, wg0.x, wg0.y, wg0.z, weg.jetzt).toVar() : null;
             // (die vierte Zahl der Zeile: Gang-Zyklen je Einheit und der Hub je Einheit, koerper `wegZeileLesen` — dieselbe Algebra)
-            const hub = weg
-                ? window.__koerperCore.wegZeileLesen(
-                      { ...A, floor: (x) => T.floor(x), abs: (x) => T.abs(x), div: (a, b) => a.div(b) },
-                      wg0.w
-                  )
-                : null;
+            const AT = weg ? { ...A, floor: (x) => T.floor(x), abs: (x) => T.abs(x), div: (a, b) => a.div(b) } : null;
+            const hub = weg ? window.__koerperCore.wegZeileLesen(AT, wg0.w) : null;
             const band = T.floor(a.x).mul(n);
             const f = (weg ? T.fract(T.fract(a.x).add(s.mul(hub.k))) : T.fract(a.x)).mul(n);
             const k0 = T.floor(f);
@@ -743,6 +756,12 @@ class AnazhRealm_stoff_gang {
             if (weg) {
                 // (der ganze Leib steigt mit dem Gefälle seines Stücks — Hub, nie Scherung: am Ende g · L/2 über der Mitte)
                 const d = s.sub(wg0.z.mul(0.5)).toVar();
+                // DER HANG UNTER DEN FÜSSEN (platz5, B3c; koerper `wegHang`): der Gang ist für die Ebene gebacken — am Hang steigt jede
+                // Ecke unter der Hüfte um z · g (die Sohle folgt dem Grund des Stücks), der Rumpf bleibt lotrecht (den Leib-Raum trägt nur
+                // der Mensch, Leroux 2002), das Tier folgt ganz; Sohle und Höhe misst die Vorlage der Senke (`_gangSatzHang`). Bis hier
+                // stand der vordere Fuß um z · g im Grund (Debaunert 4496, Gefälle 0,39: 14 cm)
+                const V = AnazhRealm._gangSatzHang(builder.geometry, !!raum);
+                if (V) lage.addAssign(T.vec3(0, window.__koerperCore.wegHang(AT, roh.y, lage.z, hub.g, wg0.z, T.float(V.sohle), T.float(V.hoehe), T.float(V.lotrecht)), 0)); // prettier-ignore
                 lage.addAssign(T.vec3(0, d.mul(hub.g), d));
                 // (der WebGL2-Rückfall trägt keine Bewegung der Instanz, `_senkenKnoten`)
                 const gl = !!(builder.renderer && builder.renderer.backend && builder.renderer.backend.isWebGLBackend);
@@ -776,6 +795,18 @@ class AnazhRealm_stoff_gang {
     _gangSatzFaden() {
         const S = this._gangSeiten;
         let [seiten, stoffe] = [0, 0];
+        // DIE SEITE EINES LEBENDEN SATZES KEHRT INS REGISTER ZURÜCK (platz5 9.12.): ändert ein Tausch einen Bauer der Seite (`_gangSatz`,
+        // `_gangSeite`), leert der Merker des Tauschs `_gangSeiten` (studio-bruecke `_merkerLeeren`) — der Satz der Leute lebt weiter mit
+        // seiner Seite, nur dieser Faden fand ihn nicht mehr (Debaunert 4496: Register 2 → 0 Seiten, der Knoten des Hangs kam nie an)
+        const leben = [...(this._bewohnerSiedlungen ? this._bewohnerSiedlungen.values() : [])].map((B) => B.satz);
+        for (const v of this._tierSaetze ? this._tierSaetze.values() : []) leben.push(v && v.seite ? v : v && v.satz);
+        for (const z of leben) {
+            if (!S || !z || !z.seite || !z.senken || !z.senken.length) continue;
+            const g0 = z.geos[0];
+            const key = `${z.senken[0].name}|${z.n}|${z.baender}|${z.staende}|${z.standZeilen}|${g0 && g0.attributes.aTon ? "ton" : ""}|${z.raum ? "raum" : ""}|${z.weg > 0 ? "weg" : ""}`; // prettier-ignore
+            const liste = S.get(key) || S.set(key, []).get(key);
+            if (!liste.includes(z.seite)) liste.push(z.seite);
+        }
         for (const [key, liste] of S || []) {
             const f = key.split("|");
             const [n, baender, standZeilen, weg] = [+f[f.length - 7], +f[f.length - 6], +f[f.length - 4], f[f.length - 1] === "weg"]; // prettier-ignore
