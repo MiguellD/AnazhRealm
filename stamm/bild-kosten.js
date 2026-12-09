@@ -4314,14 +4314,35 @@ fn zensus(@builtin(global_invocation_id) g: vec3<u32>) {
         scene.onAfterRender = (_r, _s, kamera) => (this._passSichtPreis || this._passSicht).call(this, kamera, true);
     }
 
-    // die Sicht eines Passes (der Haken der Welt-Szene) mit ihrem Preis im gemessenen Bild
+    // die Sicht eines Passes (der Haken der Welt-Szene) mit ihrem Preis im gemessenen Bild.
+    // DIE WAHL ZAHLT IHR BUCH (kosten1 9.12.): `_passSicht` (Bild/wahl: Arenen, Instanzen, Kaskaden) läuft IN jedem Render-Lauf der
+    // Welt-Szene (r184 `onBeforeRender`/`onAfterRender`), also zwischen den Säumen der Buch-Uhr (`_uhrZeichnet`) — sie stand ganz im
+    // Pass `zeichnen:szene` und damit bei bild-kosten (Markt Daetert 9.12.: Wahl 3,38 von 12,7 ms der Pässe). Zwei Schnitte der Uhr
+    // um sie geben jede Millisekunde dem Buch, das sie rechnet; der Pass behält, was der Renderer selbst tut. Preis: zwei Lesungen der
+    // Wanduhr je Lauf (Tracy-Handbuch §2.2.3, ≈ 2,25 ns je Zone).
     _passSichtPreis(kamera, nach) {
+        const U = this._uhr;
+        const pass =
+            U !== undefined && U.zeichnet === true && U.passe && U.passe.length ? U.passe[U.passe.length - 1] : null;
+        if (pass !== null) this._perfSenseLap(pass);
+        else if (!AnazhRealm.wahlImPass(U) && this._wahlOhnePassLaut !== true) {
+            // DER NERV DER ZELLE: das Bild zeichnet, aber kein Saum der Buch-Uhr trägt den Lauf (der Inspektor-Haken fehlt) — die
+            // Wahl fiele ungeschnitten in den offenen Teil; einmal je Seite beim Namen
+            this._wahlOhnePassLaut = true;
+            this._bruchMelden(
+                "WAHL OHNE PASS: die Welt-Szene zeichnet im Takt (`_uhr.zeichnet`), doch kein Pass der Buch-Uhr ist offen (`_uhr.passe` leer, der Saum `renderer.inspector` von `_uhrZeichnet` fehlt) — die Zeit der Wahl fiele dem offenen Teil zu · Schwelle: ein Lauf ohne Pass · Täter: stamm/dirigent-regler.js (_uhrZeichnet) · Gesetz: stamm/bild-kosten.js", // prettier-ignore
+                new Error("wahl-ohne-pass")
+            );
+        }
         const P = this._bildPreis;
         const e = P !== undefined && P.an === true ? P.stapel[P.stapel.length - 1] : undefined;
-        if (e === undefined) return this._passSicht(kamera, nach);
-        const t = performance.now();
-        this._wahlGliederMessen(P, () => this._passSicht(kamera, nach));
-        e.sicht += performance.now() - t;
+        if (e === undefined) this._passSicht(kamera, nach);
+        else {
+            const t = performance.now();
+            this._wahlGliederMessen(P, () => this._passSicht(kamera, nach));
+            e.sicht += performance.now() - t;
+        }
+        if (pass !== null) this._perfSenseLap("_passSicht");
     }
 
     // DER LESER: das letzte gefaltete Fenster (ms je Bild), sein Alter; `kurz` für die Leistung der Tür (die acht teuersten Gruppen)
@@ -4655,6 +4676,21 @@ AnazhRealm._bildPreisMessSelbsttest = function () {
     if (AnazhRealm._bildPreisMessHaelt(3, 14)) f.push("provoziert (3 ms Zählen bei 14 ms): der Nerv schwieg");
     if (!AnazhRealm._bildPreisMessHaelt(0.2, 14)) f.push("0,2 ms Zählen bei 14 ms: der Nerv feuerte");
     if (!AnazhRealm._bildPreisMessHaelt(0, 0)) f.push("ohne Messung: der Nerv feuerte");
+    return f;
+};
+// rein, DER NERV DER WAHL (kosten1 9.12., `_passSichtPreis`): steht die Wahl eines Laufs in einem Pass der Buch-Uhr? `U` die Uhr —
+// ohne Uhr oder außerhalb des gezeichneten Bilds (ein Einmal-Render bleibt beim Teil, der ihn rief) hält er; im Bild verlangt er
+// einen offenen Pass, sonst fiele die Zeit der Wahl dem offenen Teil zu (bis 9.12. bild-kosten, Markt Daetert 3,4 ms je Bild)
+AnazhRealm.wahlImPass = function (U) {
+    return !U || U.zeichnet !== true || !!(U.passe && U.passe.length > 0);
+};
+// der Selbsttest des Nervs (rein): provoziert (das Bild zeichnet, kein Pass) feuert er, sonst bleibt er still
+AnazhRealm._wahlImPassSelbsttest = function () {
+    const f = [];
+    if (AnazhRealm.wahlImPass({ zeichnet: true, passe: [] })) f.push("provoziert (Bild ohne Pass): der Nerv schwieg");
+    if (!AnazhRealm.wahlImPass({ zeichnet: true, passe: ["zeichnen:szene"] })) f.push("Pass offen: der Nerv feuerte");
+    if (!AnazhRealm.wahlImPass({ zeichnet: false, passe: [] })) f.push("Einmal-Render: der Nerv feuerte");
+    if (!AnazhRealm.wahlImPass(undefined)) f.push("ohne Uhr: der Nerv feuerte");
     return f;
 };
 AnazhRealm._bildPreisPassSchluessel = function (P, ro) {
