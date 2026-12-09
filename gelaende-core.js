@@ -2605,6 +2605,51 @@
         const w = schnee(L, y, x, z, versatz);
         return w > 0 && typeof offen === "function" ? w * offen(x, y, z) : w;
     }
+    // DAS RELIEF UNTER DER DECKE (B13 platz3; Auge des Koordinators 9.12.: „flaches Weiß mit Moiré-Ringen“ — am Markt stand unter der
+    // weißen Decke das Segmentbogen-Pflaster in Schuppen, viele Mittelpunkte je Reihe: der Schnee deckte die FARBE des Belags, seine
+    // Kanten, die Furchen des Ackers und die Klumpen der Erde kippten die Normale ungedeckt). Jedes Relief des Grunds liegt unter
+    // der Decke, wenn ihre Tiefe seine übersteigt; die Tiefe folgt aus der Deckung, die das Bild ohnehin trägt — Niu & Yang 2007
+    // (JGR 112, D21101): f = tanh(h / (2,5 · z0g · (ρ/ρneu)^m)), z0g 0,01 m, ρneu 100 kg/m³, m 1 — mit ρ = `DECKE.dichte` (250) ist
+    // h = 6,25 cm · atanh f (f 0,5 → 3,4 cm). Ein Relief der Tiefe `tiefeM` trägt unter h den Rest max(0, 1 − h / tiefeM) (der
+    // Schnee füllt die Fuge vor dem Kopf), und nur auf dem Teil f der Fläche, den die Decke trägt — der Rest (1 − f) ist offener
+    // Grund mit ganzem Relief, wie die Farbe (`_schneeUeberBelag`: mix(Belag, Schnee, f)). Gewicht = 1 − f · (1 − Rest).
+    // Über der Algebra (k · sub · mul · max · min · log): EINE Formel für eine Zahl und einen TSL-Knoten; `h` (optional) die Tiefe,
+    // wenn der Leser sie für mehrere Reliefs schon rechnete (`deckeTiefe`). → das Gewicht des Reliefs 0…1
+    const RELIEF_UNTER_SCHNEE = Object.freeze({ z0g: 0.01, rhoNeu: 100, m: 1, fMax: 0.999 });
+    const DECKE_TIEFE_C = 2.5 * RELIEF_UNTER_SCHNEE.z0g * Math.pow(DECKE.dichte / RELIEF_UNTER_SCHNEE.rhoNeu, RELIEF_UNTER_SCHNEE.m);
+    // (rein) die Tiefe der Decke (m) aus ihrer Deckung f — atanh f = ½ ln((1 + f) / (1 − f)), f gekappt bei `fMax` (h 0,24 m)
+    function deckeTiefe(A, f) {
+        const fc = A.min(A.max(f, A.k(0)), A.k(RELIEF_UNTER_SCHNEE.fMax));
+        return A.mul(A.k(0.5 * DECKE_TIEFE_C), A.log(A.div(A.add(A.k(1), fc), A.sub(A.k(1), fc))));
+    }
+    function reliefUnterDecke(A, f, tiefeM, h) {
+        if (!(tiefeM > 0)) throw new Error("gelaende-core reliefUnterDecke: die Tiefe des Reliefs fehlt (m)");
+        const rest = A.max(A.k(0), A.sub(A.k(1), A.mul(h || deckeTiefe(A, f), A.k(1 / tiefeM))));
+        return A.sub(A.k(1), A.mul(f, A.sub(A.k(1), rest)));
+    }
+    const RELIEF_ZAHLEN = Object.freeze({
+        k: (v) => v,
+        add: (a, b) => a + b,
+        sub: (a, b) => a - b,
+        mul: (a, b) => a * b,
+        div: (a, b) => a / b,
+        max: Math.max,
+        min: Math.min,
+        log: Math.log,
+    });
+    // DER NERV DES BEGRABENEN RELIEFS: jeder Kipp, den der Stoff in die Normale des Grunds legt (`gekippt`), läuft durch die Decke
+    // (`begraben`) — fehlt einer, steht sein Relief unter dem Schnee (die Schuppen am Markt); und das Gewicht eines Reliefs der Tiefe
+    // `tiefeM` unter voller Decke (`gewicht`, f = 1) ist 0, wo die Decke (h(fMax) 0,24 m) tiefer liegt als das Relief. O(1) auf den Zahlen, die der Bau des
+    // Stoffs ohnehin zählt. Schwelle aus der Quelle (Niu & Yang 2007: h(fMax) 0,24 m begräbt jedes Relief des Belags flacher als sie).
+    // → null (hält) oder der Grund
+    function reliefUnterDeckeHaelt(gekippt, begraben, gewicht, tiefeM) {
+        if (!Number.isFinite(gekippt) || !Number.isFinite(begraben) || !Number.isFinite(gewicht)) return "Relief unter der Decke ohne endliche Zahl (" + gekippt + " Kipps, " + begraben + " begraben, Gewicht " + gewicht + ")"; // prettier-ignore
+        if (begraben < gekippt) return (gekippt - begraben) + " von " + gekippt + " Kipps der Normale ohne Decke — ihr Relief steht unter dem Schnee"; // prettier-ignore
+        const hMax = DECKE_TIEFE_C * Math.atanh(RELIEF_UNTER_SCHNEE.fMax);
+        const soll = tiefeM < hMax ? 0 : 1;
+        if (gewicht > soll + 1e-6) return "ein Relief von " + (tiefeM * 1000).toFixed(1) + " mm trägt unter voller Decke (" + (hMax * 100).toFixed(1) + " cm) das Gewicht " + gewicht.toFixed(3) + " statt höchstens " + soll.toFixed(3); // prettier-ignore
+        return null;
+    }
     // DER NERV DER ÜBERDACHUNG: der Stoff trägt `plaetze` Decken (die Reihe des Dach-Pools); stehen im Umkreis mehr, läge unter den
     // übrigen das Weiß (und fiele Regen) — `imUmkreis` die Zahl der Decken im Umkreis, `plaetze` die der Reihe. O(1) auf den Zahlen,
     // die der Schreiber der Reihe ohnehin zählt. Schwelle aus der Quelle: unter einer Decke 0 (EN 1991-1-3), keine ohne Platz.
@@ -2629,6 +2674,19 @@
         if (offenUnter([], x, 0, z) !== 1) f.push("ohne Decke liegt ein Ort unter einer");
         if (!/2 von 34 Decken/.test(ueberdachungHaelt(34, 32) || "")) f.push("eine volle Reihe (34 Decken, 32 Plätze) feuert den Nerv nicht beim Namen"); // prettier-ignore
         if (ueberdachungHaelt(21, 32)) f.push("eine tragende Reihe feuert: " + ueberdachungHaelt(21, 32));
+        // das begrabene Relief (B13): f 0,5 trägt 3,4 cm (Niu & Yang 2007); unter voller Decke trägt der Kopf des Pflasters (8,4 mm)
+        // nur den offenen Rest, offen das ganze Relief; die Furche des Ackers (0,2 m) bleibt unter dünnem Schnee sichtbar; ein Kipp
+        // ohne Decke und das alte Gewicht 1 unter voller Decke feuern den Nerv beim Namen, das Gesetz selbst hält still
+        const Z = RELIEF_ZAHLEN;
+        const h5 = deckeTiefe(Z, 0.5);
+        if (Math.abs(h5 - 0.0343) > 0.0005) f.push("die Decke f 0,5 ist " + h5.toFixed(4) + " m tief statt 0,034 (Niu & Yang 2007)");
+        const stein = reliefUnterDecke(Z, 1, 0.0084);
+        if (Math.abs(stein) > 1e-9) f.push("unter voller Decke trägt das Pflaster " + stein + " statt 0");
+        if (reliefUnterDecke(Z, 0, 0.0084) !== 1) f.push("ohne Decke trägt das Relief nicht ganz");
+        if (!(reliefUnterDecke(Z, 0.5, 0.2) > reliefUnterDecke(Z, 0.5, 0.0084) + 0.3)) f.push("die Furche trägt unter dünnem Schnee nicht mehr als die Fuge"); // prettier-ignore
+        if (!/1 von 3 Kipps/.test(reliefUnterDeckeHaelt(3, 2, 0, 0.0084) || "")) f.push("ein Kipp ohne Decke feuert den Nerv nicht beim Namen"); // prettier-ignore
+        if (!/Gewicht 1\.000/.test(reliefUnterDeckeHaelt(3, 3, 1, 0.0084) || "")) f.push("das Pflaster unter voller Decke mit Gewicht 1 feuert den Nerv nicht"); // prettier-ignore
+        if (reliefUnterDeckeHaelt(3, 3, stein, 0.0084)) f.push("das Gesetz selbst feuert den Nerv: " + reliefUnterDeckeHaelt(3, 3, stein, 0.0084)); // prettier-ignore
         return f;
     }
     // DER NERV DES STANDS (A12): wo ein Körper auf die Decke gesetzt wird, liegt seine Unterkante höchstens `standM` (2 cm) unter
@@ -12553,6 +12611,11 @@
         schneeOffen: schneeOffen,
         ueberdachungHaelt: ueberdachungHaelt,
         ueberdachungSelbsttest: ueberdachungSelbsttest,
+        RELIEF_UNTER_SCHNEE: RELIEF_UNTER_SCHNEE,
+        deckeTiefe: deckeTiefe,
+        RELIEF_ZAHLEN: RELIEF_ZAHLEN,
+        reliefUnterDecke: reliefUnterDecke,
+        reliefUnterDeckeHaelt: reliefUnterDeckeHaelt,
         WOLKE: WOLKE,
         PEGEL: PEGEL,
         abfluss: abfluss,

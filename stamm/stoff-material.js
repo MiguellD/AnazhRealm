@@ -1196,6 +1196,7 @@ class AnazhRealm_stoff_material {
         let _ascheDecke = null; // die Asche des Brands auf dem Boden (`aus.asche`): unter ihr ruht das Mikro-Relief
         let _steinBelag = null; // der Belag aus Stein auf dem Boden (`_wegeBodenFarbe` → `aus.stein`): unter ihm gilt das Stein-Gesetz
         let _ackerKipp = null; // der Wölbacker und die Furchen des Pflugs (`_wegeBodenFarbe` → `aus.acker`, flur28): sie kippen die Normale
+        let _schneeDecke = null; // das Gewicht des Schnees über dem Belag (`_schneeUeberBelag`): unter ihm ist das Relief der Erde begraben
         const params = {};
         if (opts.color !== undefined) params.color = opts.color;
         if (opts.side !== undefined) params.side = opts.side;
@@ -1261,6 +1262,7 @@ class AnazhRealm_stoff_material {
                         : opts.schneeVertex
                           ? this._schneeDecke(_Ta, _Ta.positionGeometry.y, opts.schneeVertex.x, opts.schneeVertex.y)
                           : null;
+                    _schneeDecke = _schneeW;
                     const _schneeUeberBelag = (c) =>
                         _schneeW ? _Ta.mix(c, _Ta.vec3(...AnazhRealm.BODEN_FARBE.schnee), _schneeW) : c;
                     const _geoZweig =
@@ -2396,6 +2398,32 @@ class AnazhRealm_stoff_material {
                             )
                             .clamp(0.0, 1.0)
                             .mul(_flatGate);
+                        // DER SCHNEE BEGRÄBT DAS RELIEF DES GRUNDS (B13, gelaende-core `reliefUnterDecke`, Niu & Yang 2007: die Tiefe der
+                        // Decke aus ihrer Deckung, f 0,5 → 3,4 cm): jeder Kipp der Normale — die Kante des Pflasters (Fase × Fall des
+                        // Kopfsteins, 8,4 mm), die Furche des Ackers (`woelbung.minM`), Klumpen und Kiesel der Erde (Neigung / 2π·Frequenz)
+                        // — trägt unter der Decke nur, was ihre Tiefe von ihm lässt; das Korn in der Albedo (`_mikroStoff`) bleibt. Bis
+                        // hier deckte der Schnee nur die FARBE des Belags: am Markt stand unter dem Weiß das Segmentbogen-Pflaster in
+                        // Schuppen (Auge des Koordinators 9.12. 18:08 „Moiré-Ringe“, Blick der Meister-Welt :4496)
+                        const _gk = globalThis.__gelaendeCore;
+                        const _AT = {
+                            k: (v) => _Tn.float(v),
+                            add: (a, b) => a.add(b),
+                            sub: (a, b) => a.sub(b),
+                            mul: (a, b) => a.mul(b),
+                            div: (a, b) => a.div(b),
+                            max: (a, b) => _Tn.max(a, b),
+                            min: (a, b) => _Tn.min(a, b),
+                            log: (a) => _Tn.log(a),
+                        };
+                        const _hDecke = _schneeDecke ? _gk.deckeTiefe(_AT, _schneeDecke) : null;
+                        let _kipps = 0;
+                        let _begrabene = 0;
+                        const _begrabe = (kipp, tiefeM) => {
+                            _kipps++;
+                            if (!_hDecke) return kipp;
+                            _begrabene++;
+                            return kipp.mul(_gk.reliefUnterDecke(_AT, _schneeDecke, tiefeM, _hDecke));
+                        };
                         const _mk = this._mikroRelief(_Tn, _wp);
                         // DER BELAG AUS STEIN (w28-stein-kamm, `_steinBelag`): unter ihm trägt der Boden vom Mikro-Relief nur, was das
                         // Korn seiner Zeile lässt, und die Kante seiner Steine kippt die Normale (der EINE Kamm, `_steinStoff`)
@@ -2405,10 +2433,25 @@ class AnazhRealm_stoff_material {
                         // Trapeze, ein Wellen-Muster wie Wasser (Dorf-Wiese, Nacht, 300 s)
                         const _mkS = _steinBelag ? _lod.mul(_Tn.float(1.0).sub(_steinBelag.stein)) : _lod;
                         const _mkK = _ascheDecke ? _mkS.mul(_Tn.float(1.0).sub(_ascheDecke)) : _mkS;
-                        _baseN = _baseN.add(_mk.neigung.mul(_mkK));
+                        _baseN = _baseN.add(_begrabe(_mk.neigung.mul(_mkK), _B.strength / (2 * Math.PI * _B.freq)));
+                        const _KS = AnazhRealm.Gesetz("porta:STEIN_GESETZ.kopfstein");
+                        const _tiefeStein = _KS.fase * _KS.fall; // der Fall der gebrochenen Kante des Kopfs (m)
                         if (_steinBelag && _steinBelag.kipp)
-                            _baseN = _baseN.add(_steinBelag.kipp.mul(_steinBelag.deckung));
-                        if (_ackerKipp) _baseN = _baseN.add(_ackerKipp); // die Form des Ackers, ohne die Blende des Mikro-Reliefs
+                            _baseN = _baseN.add(_begrabe(_steinBelag.kipp.mul(_steinBelag.deckung), _tiefeStein));
+                        // die Form des Ackers, ohne die Blende des Mikro-Reliefs — unter dünnem Schnee bleibt die Furche lesbar
+                        if (_ackerKipp)
+                            _baseN = _baseN.add(_begrabe(_ackerKipp, globalThis.__flurCore.FLUR_GESETZ.woelbung.minM));
+                        // DER NERV (B13): jeder Kipp lief durch die Decke, und das Pflaster trägt unter voller Decke kein Gewicht —
+                        // sonst meldet der Bau den Bruch beim Namen (einmal je Stoff, O(1) auf den Zahlen des Baus)
+                        if (_hDecke) {
+                            const _bruch = _gk.reliefUnterDeckeHaelt(
+                                _kipps,
+                                _begrabene,
+                                _gk.reliefUnterDecke(_gk.RELIEF_ZAHLEN, 1, _tiefeStein),
+                                _tiefeStein
+                            );
+                            if (_bruch) this._bruchMelden("SCHNEE-RELIEF (stamm/stoff-material.js, B13): " + _bruch);
+                        }
                         _mikroH = [_mk.hoehe, _mkK];
                     }
                     // DIE PFÜTZE (wetter.K2, `_pfuetzeKnoten`): ihr Spiegel steht waagrecht über der Mulde, im Regen kippen ihn die
@@ -3298,8 +3341,18 @@ class AnazhRealm_stoff_material {
             [T.exp2(L0.sub(2.0)), aus, T.sqrt(aus).mul(mH * mH)],
         ].map(([f, w, h]) => [f, w.mul(-B.mikro), h]);
         const stufe = T.pow(T.float(mH), fr).mul(B.streu / (ra.streu * Math.sqrt(mH * mH + mH ** 4)));
-        // die festen Oktaven des Bodens (Klumpen, Kiesel) sind EINE Probe je Welt-Lage (`_mikroFestProbe`): ihre Leser teilen sie
-        if (!n) oktaven.push([B.freq, T.float(-B.strength), 0], [B.freq2, T.float(-B.strength2), 0]);
+        // die festen Oktaven des Bodens (Klumpen, Kiesel) sind EINE Probe je Welt-Lage (`_mikroFestProbe`): ihre Leser teilen sie.
+        // DER FUSSABDRUCK (B13) (Quílez 2013, „filtering procedural textures“, wie die feinen Oktaven des Substanz-Kerns `FEIN_FUSS`): eine feste
+        // Oktave, deren Zelle am Schirm unter den Nyquist fällt, trägt nur ihr Mittel 0 — bis hier kippte die Kiesel-Oktave (2,7 je m)
+        // jenseits von ≈ 13 m je Pixel eine andere Normale, das Muster schwebte mit dem Abstand
+        if (!n) {
+            const FF = AnazhRealm.FEIN_FUSS;
+            const festW = (f, s) =>
+                T.float(1.0)
+                    .sub(T.smoothstep(FF[0], FF[1], px.mul(f)))
+                    .mul(-s);
+            oktaven.push([B.freq, festW(B.freq, B.strength), 0], [B.freq2, festW(B.freq2, B.strength2), 0]);
+        }
         // je Ebene (a, b) die Neigung (x, y) und die Höhe (z) — die festen Oktaven tragen keine Höhe (0, kein Glied im Programm),
         // die Summe beginnt bei der ersten Oktave (kein „vec3(0) +“: jedes Zeichen des Boden-Programms zählt, `S0_ZEICHEN`)
         const ebene = (a, b) => {

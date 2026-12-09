@@ -65,6 +65,40 @@
         m.receiveShadow = true;
         return m;
     };
+    // DER PLATZ IM SCHNEE (B13 platz3 9.12.; Auge des Koordinators: „flaches Weiß mit Moiré-Ringen“ am Markt): eine ebene Fläche über
+    // der vollen Decke jeder Phase (`PLATZ.y` über dem Band des Winters), weit genug für NAH · MITTEL · FERN aus Augenhöhe (1,7 m) —
+    // der Werktisch der Fläche des Schnees über den Abstand. Netz 1 m wie der Chunk, der Stoff des Chunk-Bodens, die Zunge je Ecke.
+    // Die Sichten: nah=-260,61.7,96>-260,60,93 · mittel=-260,61.7,110>-260,60,80 · fern=-260,61.7,115>-260,61,-100
+    const PLATZ = Object.freeze({ x: -260, z: 0, halb: 120, y: 60 });
+    const schneePlatz = (wirt) => {
+        const T = window.THREE;
+        const A = wirt.constructor;
+        const geo = new T.PlaneGeometry(2 * PLATZ.halb, 2 * PLATZ.halb, 2 * PLATZ.halb, 2 * PLATZ.halb);
+        geo.rotateX(-Math.PI / 2);
+        geo.translate(PLATZ.x, PLATZ.y, PLATZ.z);
+        const n = geo.attributes.position.count;
+        const erde = A.BODEN_FARBE.dirt;
+        const vier = (f) => {
+            const a = new Float32Array(n * 4);
+            for (let i = 0; i < n; i++) a.set(f, 4 * i);
+            return new T.BufferAttribute(a, 4);
+        };
+        geo.setAttribute("color", vier([erde[0], erde[1], erde[2], 0]));
+        geo.setAttribute("normal", vier([0, 1, 0, 0]));
+        geo.setAttribute("aNormalZiel", vier([0, 1, 0, 1]));
+        geo.setAttribute("aFarbeZiel", vier([erde[0], erde[1], erde[2], 0]));
+        const L = wirt._gelaende();
+        const zunge = new Float32Array(n);
+        const p = geo.attributes.position;
+        for (let i = 0; i < n; i++) zunge[i] = globalThis.__gelaendeCore.schneeZunge(L, p.getX(i), p.getZ(i));
+        geo.setAttribute("aZunge", new T.BufferAttribute(zunge, 1));
+        geo.setAttribute("aMorphTarget", new T.BufferAttribute(Float32Array.from(p.array), 3));
+        geo.computeBoundingSphere();
+        const m = new T.Mesh(geo, wirt._getVoxelChunkMaterial());
+        m.name = "boden-platz";
+        m.receiveShadow = true;
+        return m;
+    };
     // DER HANG DER JAHRESZEIT (schnee3): eine Rampe hinter dem Feld (x −60 … 60, z −40 … −380), die das Band der Schneegrenze über
     // jede Phase des Jahrs schneidet — vom Beginn des Bands zur tiefsten Phase (`HANG.phasen`, Kern `schneeVersatz`) bis über seine
     // volle Decke im Sommer. Er trägt den Stoff des Chunk-Bodens mit der Zunge je Ecke (`aZunge`); die Phase schreibt NUR das Band
@@ -167,12 +201,13 @@
         gelegt = S.buehne.engine().then((wirt) => {
             malen(wirt);
             // ein heißer Tausch dieser Datei legt neu: Feld und Hang des alten Laufs fallen (sonst stünden sie doppelt)
-            for (const name of ["boden-feld", "boden-hang", "boden-hang-fern"])
+            for (const name of ["boden-feld", "boden-hang", "boden-hang-fern", "boden-platz"])
                 for (let o; (o = S.szene.getObjectByName(name)); ) {
                     S.szene.remove(o);
                     o.geometry.dispose();
                 }
             S.szene.add(feld(wirt));
+            S.szene.add(schneePlatz(wirt));
             const h = hang(wirt);
             S.szene.add(h);
             S.szene.add(fernHang(wirt, h));
@@ -423,8 +458,10 @@ fn haupt(@builtin(global_invocation_id) g: vec3<u32>) {
                 wirt.state.voxelChunkMaterial = null;
                 wirt._bodenStufenK = null;
                 m.material = wirt._getVoxelChunkMaterial();
-                const h = STUDIO.szene.getObjectByName("boden-hang");
-                if (h) h.material = m.material;
+                for (const name of ["boden-hang", "boden-platz"]) {
+                    const h = STUDIO.szene.getObjectByName(name);
+                    if (h) h.material = m.material;
+                }
                 if (alt !== m.material) alt.dispose();
                 const f = STUDIO.szene.getObjectByName("boden-hang-fern");
                 if (f) {
