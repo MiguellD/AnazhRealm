@@ -542,11 +542,16 @@ async function heimBestimmen({ aktVon, port, baum, neu, jetzt, ohneOrt = false, 
 
 // DIE LAST OHNE BRIEF (tuer3; `werkbank.cjs brief last`): dieselbe Frage an beide Türen wie der Brief, ohne Platz und ohne Eintrag —
 // je Tür die lebenden Macher und die Reihe, darunter beim Namen, wen erst der Platz (sein Agent) aus der Last nimmt
-async function lastTafel({ aktVon, port, jetzt = Date.now() }) {
+// beide Türen fragen (`aktVon`, welt-boot.cjs): die Kandidaten des Heims, je { geraet, host, port, akt | fehler } — EIN Griff für die Last-Tafel
+// und die Schlange (platz1: ihr Halter einer Zeile und ihres Orts liest dieselben Antworten wie der Brief)
+async function tuerenFragen({ aktVon, port }) {
     const WL = require("./wort.cjs");
     const hierName = WL.GERAETE[WL.geraetHier()] || WL.geraetHier();
     const kand = [{ geraet: hierName, host: null, port }, ...Object.entries(HEIM.geraete).filter(([g]) => g !== hierName && HEIM.geraete[hierName]).map(([g, p]) => ({ geraet: g, host: Object.keys(WL.GERAETE).find((h) => WL.GERAETE[h] === g), port: p }))]; // prettier-ignore
-    const gefragt = await Promise.all(kand.map((k) => aktVon(k.host, k.port, HEIM.aktMs).then((akt) => ({ ...k, akt }), (e) => ({ ...k, fehler: e.message }))));
+    return Promise.all(kand.map((k) => aktVon(k.host, k.port, HEIM.aktMs).then((akt) => ({ ...k, akt }), (e) => ({ ...k, fehler: e.message })))); // prettier-ignore
+}
+async function lastTafel({ aktVon, port, jetzt = Date.now() }) {
+    const gefragt = await tuerenFragen({ aktVon, port });
     const briefe = plaetzeBriefe(jetzt);
     const tot = (a) => platzTot(a, jetzt);
     const mit = heimWahl(gefragt, briefe, "—", "—", jetzt, tot);
@@ -760,7 +765,8 @@ function schlangeHier(root, o = {}) {
     } catch {}
     // (platz1) DER HALTER EINER ZEILE IST EINE FUNKTION aus Brief, Lebenszeichen und Landung (`zeileBelegt`) — an jedem Gerät dieselbe; die
     // Heim-Dateien dieses Geräts (welt-boot `plaetzeLesen`, ein Platz ohne Ende-Marke hielt seine Zeile auch tot) fallen als Halter
-    const leben = lebenszeichen({ F: (() => { try { return WL.wortLesen(); } catch { return null; } })(), briefe }); // prettier-ignore
+    const gefragt = o.gefragt || [];
+    const leben = lebenszeichen({ F: (() => { try { return WL.wortLesen(); } catch { return null; } })(), briefe, gefragt }); // prettier-ignore
     const plaetze = [...zeileBelegt({ briefe: briefe || {}, leben, koepfe }).reduce((m, x) => m.set(x.wer, [...(m.get(x.wer) || []), x.id]), new Map())].map(([macher, zeilen]) => ({ macher, zeilen })); // prettier-ignore
     // (platz1) der Ort der Zeile gegen die Bäume des Geräts (das Wunden-Blatt des Wächters): hält ein lebender Macher eine Datei offen, ist
     // die Zeile nicht frei — der Brief verweigerte sie ohnehin (`ortBelegt` mit den Blobs der Türen)
@@ -769,7 +775,7 @@ function schlangeHier(root, o = {}) {
         const wb = JSON.parse(fs.readFileSync(o.wundenBlatt || path.join(require("os").tmpdir(), "anazh-werk-wunden.json"), "utf8"));
         lebend = Object.entries((wb && wb.baeume) || {}).map(([p, B]) => ({ pfad: path.resolve(p), ...B }));
     } catch {}
-    const ortHalt = (x) => (ortBelegt({ dateien: String(x.ort || "").match(ORT_DATEI) || [], neu: null, baum: "\0", lebend, leben }).map((h) => macherVon(h.wer))[0] || null); // prettier-ignore
+    const ortHalt = (x) => (ortBelegt({ dateien: String(x.ort || "").match(ORT_DATEI) || [], neu: null, baum: "\0", gefragt, lebend, leben }).map((h) => macherVon(h.wer))[0] || null); // prettier-ignore
     const S = schlangeLesen(zeig("origin/koordination:PLAN.md"), worte, plaetze, WL.GERAETE[WL.geraetHier()] || WL.geraetHier(), koepfe, briefe, null, ortHalt); // prettier-ignore
     Object.defineProperty(S, "quellen", { enumerable: false, value: { koepfe, briefe: briefe || {}, leben } });
     if (o.ohneGrok) return S;
@@ -798,7 +804,9 @@ function landeSchluessel(root, autor) {
 async function brief(buch, ctx) {
     const t0 = Date.now();
     const { root, leiterWort } = ctx;
-    if (buch == null || buch === "") return schlangeText(schlangeHier(root, { wundenBlatt: ctx.wundenBlatt }));
+    // (platz1) die Schlange ohne Buch fragt die Türen wie der Brief: wer nur über seinen Schritt an einer Tür lebt oder dort einen Blob
+    // hält, hält seine Zeile und ihren Ort — bis hier zeigte die Schlange „frei“, wo der Brief verweigerte (A9 9.12., karte2)
+    if (buch == null || buch === "") return schlangeText(schlangeHier(root, { wundenBlatt: ctx.wundenBlatt, gefragt: ctx.aktVon ? await tuerenFragen(ctx).catch(() => []) : [] })); // prettier-ignore
     if (!/^[a-z][a-z0-9-]*[a-z-]$|^[a-z]$/.test(String(buch || "")))
         throw new Absage("brief <buch>: der Name des Buchs, wie seine Zweige heißen (relief für relief1 … relief4; wuchs, flur, fluss …)");
     const jetzt = Date.now();
