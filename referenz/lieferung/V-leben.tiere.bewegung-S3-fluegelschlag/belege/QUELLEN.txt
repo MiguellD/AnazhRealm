@@ -1,0 +1,14 @@
+Original-Downloadadressen (Commons, unveraendert, SHA1 gegen Commons-API geprueft):
+01_taube_755.jpg | https://upload.wikimedia.org/wikipedia/commons/5/59/Pigeon_flying_%28rbm-QP301M8-1887-755%29.jpg | USC: http://digitallibrary.usc.edu/cdm/ref/collection/p15799coll58/id/7406 | Commons-SHA1 8cb4a64edd33d6d2a2b7428cc209b48dc6621bd4
+02_kakadu_758.jpg | https://upload.wikimedia.org/wikipedia/commons/e/e7/Cockatoo_flying_%28rbm-QP301M8-1887-758%29.jpg | USC: http://digitallibrary.usc.edu/cdm/ref/collection/p15799coll58/id/7524 | Commons-SHA1 b237ade01173a24cc2a392cb55b8b161ea61d894
+03_rotschwanzbussard_763.jpg | https://upload.wikimedia.org/wikipedia/commons/4/48/Red-tailed_hawk_flying_%28rbm-QP301M8-1887-763%29.jpg | USC: http://digitallibrary.usc.edu/cdm/ref/collection/p15799coll58/id/7659 | Commons-SHA1 f4dd41bac8b97c2936253cdfa890d9a9ad01834a
+04_fischadler_764.jpg | https://upload.wikimedia.org/wikipedia/commons/6/60/Fish_hawk_flying_%28rbm-QP301M8-1887-764%29.jpg | USC: http://digitallibrary.usc.edu/cdm/ref/collection/p15799coll58/id/7683 | Commons-SHA1 bf866302a28e89ffcc5e68ec2ccedf13a46b7189
+05_geier_765.jpg | https://upload.wikimedia.org/wikipedia/commons/3/3b/Vulture_flying_%28rbm-QP301M8-1887-765%29.jpg | USC: http://digitallibrary.usc.edu/cdm/ref/collection/p15799coll58/id/7710 | Commons-SHA1 45ba91047b816b530634551ede49c7f8b9601f7f
+06_adler_769.jpg | https://upload.wikimedia.org/wikipedia/commons/e/e0/American_eagle_flying_%28rbm-QP301M8-1887-769%29.jpg | USC: http://digitallibrary.usc.edu/cdm/ref/collection/p15799coll58/id/7899 | Commons-SHA1 e1f7d0d99245d6e021d3b1982f8157a00fc08ce6
+07_adjutant_anlauf_775.jpg | https://upload.wikimedia.org/wikipedia/commons/2/2d/Adjutant_flying_run_%28rbm-QP301M8-1887-775%29.jpg | USC: http://digitallibrary.usc.edu/cdm/ref/collection/p15799coll58/id/8155 | Commons-SHA1 6febeb927b563e054bb21118158a9c099f7b1e13
+08_stoerche_gruppe_777.jpg | https://upload.wikimedia.org/wikipedia/commons/8/8b/Storks%2C_swans%2C_etc._%28rbm-QP301M8-1887-777%29.jpg | USC: http://digitallibrary.usc.edu/cdm/ref/collection/p15799coll58/id/8208 | Commons-SHA1 3c52e50840d4c26755052e0ab79a0b5abb586b3d
+
+Katalog: Muybridge, Animal Locomotion. Prospectus and Catalogue of Plates, Philadelphia 1887 (Cornell-Scan archive.org/details/cu31924024580353)
+Vermerk auf dem Cornell-Vorsatzblatt des Scans (laut Scantext): There are no known copyright restrictions in the United States on the use of the text. Seiten als Bild abgelesen, nicht OCR.
+
+Marey-Belege (Seitenbilder in belege/): Marey, Animal mechanism, a treatise on terrestrial and aerial locomotion (archive.org cu31924000889745, Cornell, Datum laut archive.org 1890, Vermerk: There are no known copyright restrictions in the United States on the use of the text.) S. 228; Marey, Le vol des oiseaux, Paris 1890 (archive.org gri_33125008636926, Getty Research Institute, possible-copyright-status NOT_IN_COPYRIGHT) S. 144, 163, 164, 165.

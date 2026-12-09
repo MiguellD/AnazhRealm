@@ -1,0 +1,72 @@
+last_updated: 2026-12-09
+project: PhenoCam Network
+project_url: https://phenocam.nau.edu/
+fairuse_statement:
+    PhenoCam Fair Use Data Policy: Since its inception, the objective
+    of the PhenoCam network has been to serve as a repository for
+    phenologically-relevant, digital, repeat (time-lapse) imagery, and
+    to make that imagery, and derived data products, freely available
+    to a wide array of third-party data end-users, including
+    researchers, educators, and the general public. Thus, imagery from
+    the PhenoCam archive is made publicly available, without
+    restriction, for non-commercial scientific and educational
+    purposes, and we encourage you to download imagery and datasets
+    for use in your own research and teaching.  We request that all
+    publications using the dataset (1) properly cite the PhenoCam
+    dataset, the associated data descriptor, and other relevant
+    publications; and (2) include both a general acknowledgement for
+    the PhenoCam project and the appropriate site-specific
+    acknowledgements for every site used in your analysis. The text
+    for these acknowledgments is included in the metadata file
+    associated with each PhenoCam site.  Distribution and Re-use
+    Policy: The PhenoCam Dataset version 1.0 is distributed under a
+    Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+    International License.  Acknowledgments: The development of
+    PhenoCam has been supported by the Northeastern States Research
+    Cooperative, NSF’s Macrosystems Biology program (award
+    EF-1065029), DOE’s Regional and Global Climate Modeling program
+    (award DE-SC0016011), and the US National Park Service Inventory
+    and Monitoring Program and the USA National Phenology Network
+    (grant number G10AP00129 from the United States Geological
+    Survey). PhenoCam collaborators, including site PIs and
+    technicians, are thanked for their efforts in support of PhenoCam.
+project_fairuse_url: https://phenocam.nau.edu/webcam/fairuse_statement/
+phenocam_site:
+    sitename: slatefloodplain
+    long_name: Slate River, Crested Butte, Colorado
+    lat: 38.9094
+    lon: -107.0282
+    elevation: 2725
+    contact1: Zach Perzan <zperzan AT stanford DOT edu>
+    contact2: Zach Perzan <zach DOT perzan AT unlv DOT edu>
+    active: True
+    date_start: 2020-07-31
+    date_end: 2026-12-07
+    nimage: 5012
+    site_type: I
+    infrared_enabled: Y
+    method: ftppush
+    utc_offset: -7
+    camera_description: StarDot NetCam SC
+    camera_orientation: NNW
+    group: None
+    flux_data: False
+    flux_networks: 
+    flux_sitenames: 
+    ecoregion: 6
+    MAP_site: 752.0
+    MAP_daymet: 699.0
+    MAP_worldclim: 526.0
+    MAT_site: 2.1
+    MAT_daymet: 2.9000000000000004
+    MAT_worldclim: 1.3
+    primary_veg_type: DB
+    secondary_veg_type: EN
+    dominant_species: Salix drummondiana, Pinus contorta, Picea engelmannii
+    landcover_igbp: 10
+    wwf_biome: 5
+    koeppen_geiger: Dfc
+    site_acknowledgements:
+b'        SLAC GROUNDWATER QUALITY SFA, Funded by the DOE Office of'
+b'        Biological and Environmental Research, Climate and'
+b'        Environmental Sciences Division'

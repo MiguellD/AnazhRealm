@@ -1,0 +1,35 @@
+=={{int:filedesc}}==
+{{Artwork
+|artist             =
+|author             =
+|title              = Weeping children from Darwin's Expression of emotions....
+|description        = Fold-out plate of weeping children and babies from Chapter Vl, Expression of Suffering. Figs 1,3,4 and 6 by Mr Rejlander of Victoria Street, London and figs 2 and 5 by Herr Kindermann of Hamburg. Darwin describes these as 'the best photographs in my collection' of this subject.
+<p>General Collections
+|date               =
+|medium             =
+|dimensions         =
+|institution        =
+|department         =
+|references         = 
+* Library reference: GC
+* Photo number: L0049518
+* Full Bibliographic Record: http://catalogue.wellcomelibrary.org/record=b1021097
+|object history     =
+|exhibition history =
+|credit line        = {{Wellcome Images}}
+|other_versions     =[[File:Expression of emotions in man and animals, by Charles Darwin Wellcome L0014841.jpg|300px]][[File:Darwin; The expression of the emotions in man and animals Wellcome L0014839.jpg|300px]][[File:Darwin; The expression of the emotions in man and animals Wellcome L0014840.jpg|300px]][[File:Darwin; The expression of the emotions in man and animals Wellcome L0014843.jpg|300px]][[File:Charles Darwin; The Expression of Emotions Wellcome L0027779.jpg|300px]]
+|source             = https://wellcomeimages.org/indexplus/obf_images/65/b1/a95a0f57ebd26bb25430fe209995.jpg
+* Gallery: https://wellcomeimages.org/indexplus/image/L0049518.html
+* Wellcome Collection gallery (2018-04-06): https://wellcomecollection.org/works/uzc6sp3a [https://creativecommons.org/licenses/by/4.0/ CC-BY-4.0]
+|inscriptions       =
+|notes              =
+|permission         =
+|accession number   =
+}}
+
+=={{int:license-header}}==
+{{cc-by-4.0}}
+
+[[Category:Images uploaded by Fæ|Wellcome L0049518.jpg]]
+[[Category:Babies crying]]
+[[Category:The Expression of the Emotions in Man and Animals]]

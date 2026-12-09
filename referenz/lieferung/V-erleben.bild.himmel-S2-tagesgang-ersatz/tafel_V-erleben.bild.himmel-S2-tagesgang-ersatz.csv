@@ -1,0 +1,2 @@
+groesse;wert_wie_gedruckt;einheit;quelle;seite_oder_feld;zitat;vermerk
+Suchweg Station ohne NC-Satz;nicht gefunden;;https://phenocam.nau.edu/data/archive/<site>/<site>_meta.txt;fairuse_statement;"imagery from the PhenoCam archive is made publicly available, without restriction, for non-commercial scientific and educational purposes";120 DB-Stationen einzeln geprüft und alle 1092 abrufbaren Metadateien durchsucht: alle tragen den NC-Satz, 3 Stationen ohne Metadatei (HTTP 404)

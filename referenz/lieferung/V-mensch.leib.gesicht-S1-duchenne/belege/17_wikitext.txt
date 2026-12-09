@@ -1,0 +1,36 @@
+=={{int:filedesc}}==
+{{Artwork
+|artist             =
+|author             =
+|title              = Terror, from Darwin's Expression of Emotions in Man....
+|description        = Illustration of terror from a photograph by Dr Duchenne from Chapter Xll, Surprise, Astonishment, Fear, Honour.
+<p>General Collections</p>
+Keywords: Guillaume Benjamin Armand Duchenne
+|date               =
+|medium             =
+|dimensions         =
+|institution        =
+|department         =
+|references         = 
+* Library reference: GC
+* Photo number: L0049512
+* Full Bibliographic Record: http://catalogue.wellcomelibrary.org/record=b1021097
+|object history     =
+|exhibition history =
+|credit line        = {{Wellcome Images}}
+|other_versions     =[[File:Expression of emotions in man and animals, by Charles Darwin Wellcome L0014841.jpg|300px]][[File:Darwin; The expression of the emotions in man and animals Wellcome L0014839.jpg|300px]][[File:Darwin; The expression of the emotions in man and animals Wellcome L0014840.jpg|300px]][[File:Darwin; The expression of the emotions in man and animals Wellcome L0014843.jpg|300px]][[File:Charles Darwin; The Expression of Emotions Wellcome L0027779.jpg|300px]]
+|source             = https://wellcomeimages.org/indexplus/obf_images/24/fd/ad70b65e92f6feb2586b402b5af5.jpg
+* Gallery: https://wellcomeimages.org/indexplus/image/L0049512.html
+* Wellcome Collection gallery (2018-04-03): https://wellcomecollection.org/works/k2egwkfk [https://creativecommons.org/licenses/by/4.0/ CC-BY-4.0]
+|inscriptions       =
+|notes              =
+|permission         =
+|accession number   =
+}}
+
+=={{int:license-header}}==
+{{cc-by-4.0}}
+
+[[Category:Images uploaded by Fæ|Wellcome L0049512.jpg]]
+[[Category:The Expression of the Emotions in Man and Animals]]
+[[Category:Mécanisme de la Physionomie Humaine]]

@@ -1,0 +1,64 @@
+== {{int:filedesc}} ==
+{{Information
+|description={{en|1=<br>
+:''Ox walking
+:Ox walking. This is plate 669, captioned "Ox walking".; CITE AS "Eadweard Muybridge. Animal locomotion: an electro-photographic investigation of consecutive phases of animal movements. 1872-1885. USC Digital Library, 2010."; CITE ORIGINAL SOURCE AS "Eadweard Muybridge. Animal locomotion: an electro-photographic investigation of consecutive phases of animal movements. 1872-1885 / published under the auspices of the University of Pennsylvania. Plates. The plates printed by the Photo-Gravure Company. Philadelphia, 1887."
+
+:'''Photographer''': Muybridge, Eadweard, 1830-1904
+:'''Legacy Record ID''': rbm-m200
+:'''Filename''': rbm-QP301M8-1887-669; rbm-QP301M8-1887-669a; rbm-QP301M8-1887-669a~1; rbm-QP301M8-1887-669a~2; rbm-QP301M8-1887-669a~3; rbm-QP301M8-1887-669a~4; rbm-QP301M8-1887-669a~5; rbm-QP301M8-1887-669a~6; rbm-QP301M8-1887-669a~7; rbm-QP301M8-1887-669a~8; rbm-QP301M8-1887-669a~9; rbm-QP301M8-1887-669a~10; rbm-QP301M8-1887-669a~11; rbm-QP301M8-1887-669a~12; rbm-QP301M8-1887-669a~13; rbm-QP301M8-1887-669a~14; rbm-QP301M8-1887-669a~15; rbm-QP301M8-1887-669a~16
+:'''Access Conditions''': Send requests to address or e-mail given. Phone (213) 821-2366; fax (213) 740-2343.
+:'''Coverage date''': 1884/1886
+:'''Editor''': Moon, Haeyong
+:'''Part of collection''': Rare Books and Manuscripts Collection
+:'''Type''': images
+:'''Part of subcollection''': Science
+:'''Publisher (of the Digital Version)''': University of Southern California. Libraries
+:'''Geographic Subject (State)''': Pennsylvania
+:'''Geographic Subject''': educational facilities: University of Pennsylvania
+:'''Date issued''': published 1887
+:'''Geographic Subject (County)''': Philadelphia
+:'''Format (aacr2)''': 2 p. of plates; 1 video file : digital, mp3 file; 16 frames
+:'''Repository Name''': USC Libraries Special Collections
+:'''Rights''': Public domain
+:'''Repository Address''': Doheny Memorial Library, Los Angeles, CA 90089-0189
+:'''Geographic Subject (City or Populated Place)''': Philadelphia
+:'''Contributing entity''': University of Southern California
+:'''Date created''': 1884/1886
+:'''Format (aat)''': plates (illustrations); streaming video; frames (motion picture components)
+:'''Series''': Eadweard Muybridge. Animal locomotion, 1887.
+:'''Call Number''': fQP301.M82 1979 v.3
+:'''References''': Eadweard Muybridge, Muybridge&#039;s Complete Human and Animal Locomotion: All 781 Plates From the "Animal Locomotion", 3 vols. (New York: Dover Publications, 1979), 3:1356-1357.
+:'''Subject (lcsh)''': Animal locomotion; Pictorial works; Oxen
+:'''Repository Email''': specol@usc.edu
+:'''Geographic Subject (Country)''': USA
+:'''Print Box''': QP301.M8 1887 Box 9}}
+|date=1884/1886
+|author=Muybridge, Eadweard, 1830-1904
+|source=http://digitallibrary.usc.edu/cdm/ref/collection/p15799coll58/id/4184
+|other_versions=[[File:Ox walking (rbm-QP301M8-1887-669a~1).jpg|220px|left]]
+[[File:Ox walking (rbm-QP301M8-1887-669a~2).jpg|220px|left]]
+[[File:Ox walking (rbm-QP301M8-1887-669a~3).jpg|220px|left]]
+[[File:Ox walking (rbm-QP301M8-1887-669a~4).jpg|220px|left]]
+[[File:Ox walking (rbm-QP301M8-1887-669a~5).jpg|220px|left]]
+[[File:Ox walking (rbm-QP301M8-1887-669a~6).jpg|220px|left]]
+[[File:Ox walking (rbm-QP301M8-1887-669a~7).jpg|220px|left]]
+[[File:Ox walking (rbm-QP301M8-1887-669a~8).jpg|220px|left]]
+[[File:Ox walking (rbm-QP301M8-1887-669a~9).jpg|220px|left]]
+[[File:Ox walking (rbm-QP301M8-1887-669a~10).jpg|220px|left]]
+[[File:Ox walking (rbm-QP301M8-1887-669a~11).jpg|220px|left]]
+[[File:Ox walking (rbm-QP301M8-1887-669a~12).jpg|220px|left]]
+[[File:Ox walking (rbm-QP301M8-1887-669a~13).jpg|220px|left]]
+[[File:Ox walking (rbm-QP301M8-1887-669a~14).jpg|220px|left]]
+[[File:Ox walking (rbm-QP301M8-1887-669a~15).jpg|220px|left]]
+[[File:Ox walking (rbm-QP301M8-1887-669a~16).jpg|220px|left]]
+
+}}
+
+== {{int:license-header}} ==
+{{PD-US}}
+
+[[Category:Animal Locomotion, Plate 669]]
+[[Category:Images from USC Digital Library uploaded by Fæ]]
+[[Category:USC digital library - Complete Muybridge Plates]]
+[[Category:4x4 arrays]]

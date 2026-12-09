@@ -1,0 +1,17 @@
+== {{int:filedesc}} ==
+{{Information
+|Description={{en|1=A high-flying pigeon}}
+|Source=Zeno.org
+|Author={{Creator:Étienne-Jules Marey}}
+|Date=1883
+|Permission=
+|other_versions=
+}}
+
+[[Category:Motion studies by Étienne-Jules Marey]]
+== {{int:license-header}} ==
+{{PD-old-100}}
+[[Category:Images from zeno.org]]
+[[Category:Photographs from Zeno]]
+[[Category:Chronophotography]]
+[[Category:Étienne-Jules Marey]]

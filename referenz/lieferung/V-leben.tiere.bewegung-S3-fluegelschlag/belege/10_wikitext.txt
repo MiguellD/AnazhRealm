@@ -1,0 +1,33 @@
+=={{int:filedesc}}==
+{{Artwork
+ |artist = Étienne-Jules Marey
+ |author = 
+ |title = Chronophotograph of a Flying Heron
+ |description = 
+ |date = 0
+ |medium = Gelatin silver print
+ |dimensions = Image: 8.3 x 9.4 cm (3 1/4 x 3 11/16 in.); Paper: 8.3 x 21.4 cm (3 1/4 x 8 7/16 in.); Matted: 35.6 x 45.7 cm (14 x 18 in.)
+ |institution = {{institution:Cleveland Museum of Art}}
+ |department = Photography
+ |place of discovery = 
+ |object history = 
+ |exhibition history = 
+ |credit line = Dudley P. Allen Fund
+ |inscriptions = 
+ |notes = 
+ |accession number = 2009.349
+ |place of creation = France, 19th century
+ |source = https://clevelandart.org/art/2009.349
+ |permission = 
+ |other_versions = 
+ |references = 
+ |wikidata = 
+}}
+
+=={{int:license-header}}==
+{{cc-zero}}
+{{Cleveland Museum of Art-source}}
+[[Category:19th-century photographs of France in the Cleveland Museum of Art]]
+[[Category:Uploaded with pattypan]]
+[[Category:Chronophotographic photomontages]]
+[[Category:Étienne-Jules Marey]]

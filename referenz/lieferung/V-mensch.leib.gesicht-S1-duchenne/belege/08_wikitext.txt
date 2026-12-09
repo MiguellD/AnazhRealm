@@ -1,0 +1,100 @@
+=={{int:filedesc}}==
+
+{{Artwork
+ |artist             = {{Creator:Guillaume-Benjamin-Amand Duchenne de Boulogne}} / {{Creator:Adrien Tournachon}}
+ |author             = 
+ |title              = Figure 56: Surprise
+ |description        = ; Photograph; Photographs
+ |object type        = 
+ |date               = 1854–56, printed 1862
+ |medium             = Albumen silver print from glass negative
+ |dimensions         = Image (Oval): 28.3 × 20.3 cm (11 1/8 × 8 in.)
+Sheet: 30 × 22.6 cm (11 13/16 × 8 7/8 in.)
+Mount: 40.2 × 28.5 cm (15 13/16 × 11 1/4 in.)
+ |institution        = {{Institution:Metropolitan Museum of Art}}
+ |department         = Photographs
+ |accession number   = 2013.173.33
+ |place of creation  = 
+ |place of discovery = 
+ |object history     = 
+ |exhibition history = 
+ |credit line        = Purchase, The Buddy Taub Foundation Gift, Dennis A. Roach and Jill Roach, Directors; Harris Brisbane Dick and William E. Dodge Funds; and W. Bruce and Delaney H. Lundberg Gift, 2013
+ |inscriptions       = 
+ |notes              = 
+ |references         = 
+ |source             = https://www.metmuseum.org/art/collection/search/623058{{Template:TheMet}}
+ |permission         = {{Cc-zero}}
+ |other_versions     = 
+ |wikidata           =  
+ |other_fields       = 
+}}
+
+
+{{Uploaded with GWToolset
+ | gwtoolset-title = Figure 56- Surprise MET DP304516
+ | gwtoolset-url-to-the-media-file = http://images.metmuseum.org/CRDImages/ph/original/DP304516.jpg
+}}
+
+
+
+<!-- <metadata_mapped_json>{"accession number":"2013.173.33","artist":"Guillaume-Benjamin-Amand Duchenne de Boulogne|Adrien Tournachon","author":null,"credit line":"Purchase, The Buddy Taub Foundation Gift, Dennis A. Roach and Jill Roach, Directors; Harris Brisbane Dick and William E. Dodge Funds; and W. Bruce and Delaney H. Lundberg Gift, 2013","date":"1854\u201356, printed 1862","demo":null,"department":"Photographs","description":"; Photograph; Photographs","dimensions":"Image (Oval): 28.3 \u00d7 20.3 cm (11 1\/8 \u00d7 8 in.)\nSheet: 30 \u00d7 22.6 cm (11 13\/16 \u00d7 8 7\/8 in.)\nMount: 40.2 \u00d7 28.5 cm (15 13\/16 \u00d7 11 1\/4 in.)","exhibition history":null,"inscriptions":null,"institution":"Metropolitan Museum of Art, New York, NY","medium":"Albumen silver print from glass negative","notes":null,"object history":null,"object type":null,"other_fields":null,"other_versions":null,"permission":null,"place of creation":null,"place of discovery":null,"references":null,"source":"http:\/\/www.metmuseum.org\/art\/collection\/search\/623058","strict":null,"title":"Figure 56: Surprise","wikidata":"","wikidata_cat":null,"gwtoolset-title":"Figure 56- Surprise MET DP304516","gwtoolset-url-to-the-media-file":"http:\/\/images.metmuseum.org\/CRDImages\/ph\/original\/DP304516.jpg"}</metadata_mapped_json> -->
+
+<!-- <metadata_raw>
+&lt;row&gt;
+    &lt;City/&gt;
+    &lt;Dimensions&gt;Image (Oval): 28.3 × 20.3 cm (11 1/8 × 8 in.)
+Sheet: 30 × 22.6 cm (11 13/16 × 8 7/8 in.)
+Mount: 40.2 × 28.5 cm (15 13/16 × 11 1/4 in.)&lt;/Dimensions&gt;
+    &lt;Title&gt;Figure 56: Surprise&lt;/Title&gt;
+    &lt;Artist_Role&gt;Artist|Artist&lt;/Artist_Role&gt;
+    &lt;Object_Number&gt;2013.173.33&lt;/Object_Number&gt;
+    &lt;Object_End_Date&gt;1856&lt;/Object_End_Date&gt;
+    &lt;State/&gt;
+    &lt;Metadata_Date&gt;3/27/2017 8:00:06 AM&lt;/Metadata_Date&gt;
+    &lt;Department&gt;Photographs&lt;/Department&gt;
+    &lt;Dynasty/&gt;
+    &lt;Medium&gt;Albumen silver print from glass negative&lt;/Medium&gt;
+    &lt;Locale/&gt;
+    &lt;Is_Public_Domain&gt;True&lt;/Is_Public_Domain&gt;
+    &lt;Repository&gt;Metropolitan Museum of Art, New York, NY&lt;/Repository&gt;
+    &lt;Culture/&gt;
+    &lt;Object_Begin_Date&gt;1854&lt;/Object_Begin_Date&gt;
+    &lt;Reign/&gt;
+    &lt;Artist_Prefix/&gt;
+    &lt;Rights_and_Reproduction/&gt;
+    &lt;Object_Name&gt;Photograph&lt;/Object_Name&gt;
+    &lt;Artist_Display_Name&gt;Guillaume-Benjamin-Amand Duchenne de Boulogne|Adrien Tournachon&lt;/Artist_Display_Name&gt;
+    &lt;Geography_Type/&gt;
+    &lt;Object_Date&gt;1854–56, printed 1862&lt;/Object_Date&gt;
+    &lt;Country/&gt;
+    &lt;Region/&gt;
+    &lt;Artist_End_Date&gt;1875      |1903      &lt;/Artist_End_Date&gt;
+    &lt;Artist_Display_Bio&gt;French, 1806–1875|French, 1825–1903&lt;/Artist_Display_Bio&gt;
+    &lt;Is_Highlight&gt;False&lt;/Is_Highlight&gt;
+    &lt;Artist_Nationality&gt;French|French&lt;/Artist_Nationality&gt;
+    &lt;Portfolio/&gt;
+    &lt;River/&gt;
+    &lt;Artist_Alpha_Sort&gt;Duchenne de Boulogne, Guillaume-Benjamin-Amand|Tournachon, Adrien&lt;/Artist_Alpha_Sort&gt;
+    &lt;Credit_Line&gt;Purchase, The Buddy Taub Foundation Gift, Dennis A. Roach and Jill Roach, Directors; Harris Brisbane Dick and William E. Dodge Funds; and W. Bruce and Delaney H. Lundberg Gift, 2013&lt;/Credit_Line&gt;
+    &lt;Classification&gt;Photographs&lt;/Classification&gt;
+    &lt;Excavation/&gt;
+    &lt;Period/&gt;
+    &lt;Locus/&gt;
+    &lt;County/&gt;
+    &lt;Link_Resource&gt;http://www.metmuseum.org/art/collection/search/623058&lt;/Link_Resource&gt;
+    &lt;Subregion/&gt;
+    &lt;Artist_Begin_Date&gt;1806      |1825      &lt;/Artist_Begin_Date&gt;
+    &lt;Object_ID&gt;623058&lt;/Object_ID&gt;
+    &lt;Artist_Suffix/&gt;
+    &lt;Image_Url&gt;http://images.metmuseum.org/CRDImages/ph/original/DP304516.jpg&lt;/Image_Url&gt;
+    &lt;wikidata/&gt;
+    &lt;Filename&gt;Figure 56- Surprise MET DP304516&lt;/Filename&gt;
+&lt;/row&gt;
+</metadata_raw> -->
+
+
+
+[[Category:Department of Photographs, Metropolitan Museum of Art]]
+[[Category:Experiments in physiology. Facial expressions]]
+[[Category:Albumen prints in the Metropolitan Museum of Art]]
+[[Category:W. Bruce and Delaney H. Lundberg Gift]]

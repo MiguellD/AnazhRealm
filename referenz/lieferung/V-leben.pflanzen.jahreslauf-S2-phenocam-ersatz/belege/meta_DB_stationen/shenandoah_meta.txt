@@ -1,0 +1,75 @@
+last_updated: 2026-12-09
+project: PhenoCam Network
+project_url: https://phenocam.nau.edu/
+fairuse_statement:
+    PhenoCam Fair Use Data Policy: Since its inception, the objective
+    of the PhenoCam network has been to serve as a repository for
+    phenologically-relevant, digital, repeat (time-lapse) imagery, and
+    to make that imagery, and derived data products, freely available
+    to a wide array of third-party data end-users, including
+    researchers, educators, and the general public. Thus, imagery from
+    the PhenoCam archive is made publicly available, without
+    restriction, for non-commercial scientific and educational
+    purposes, and we encourage you to download imagery and datasets
+    for use in your own research and teaching.  We request that all
+    publications using the dataset (1) properly cite the PhenoCam
+    dataset, the associated data descriptor, and other relevant
+    publications; and (2) include both a general acknowledgement for
+    the PhenoCam project and the appropriate site-specific
+    acknowledgements for every site used in your analysis. The text
+    for these acknowledgments is included in the metadata file
+    associated with each PhenoCam site.  Distribution and Re-use
+    Policy: The PhenoCam Dataset version 1.0 is distributed under a
+    Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+    International License.  Acknowledgments: The development of
+    PhenoCam has been supported by the Northeastern States Research
+    Cooperative, NSF’s Macrosystems Biology program (award
+    EF-1065029), DOE’s Regional and Global Climate Modeling program
+    (award DE-SC0016011), and the US National Park Service Inventory
+    and Monitoring Program and the USA National Phenology Network
+    (grant number G10AP00129 from the United States Geological
+    Survey). PhenoCam collaborators, including site PIs and
+    technicians, are thanked for their efforts in support of PhenoCam.
+project_fairuse_url: https://phenocam.nau.edu/webcam/fairuse_statement/
+phenocam_site:
+    sitename: shenandoah
+    long_name: Pinnacles Viewpoint,  Shenandoah National Park, Virginia
+    lat: 38.6167
+    lon: -78.35
+    elevation: 1037
+    contact1: Alan Williams <Alan_Williams AT nps DOT gov>
+    contact2: John Jones <jwjones AT usgs DOT gov>
+    active: True
+    date_start: 2009-09-14
+    date_end: 2026-12-07
+    nimage: 99756
+    site_type: I
+    infrared_enabled: Y
+    method: ftppush
+    utc_offset: -5
+    camera_description: StarDot NetCam SC
+    camera_orientation: N
+    group: USGS / NPS
+    flux_data: False
+    flux_networks: 
+    flux_sitenames: 
+    ecoregion: 8
+    MAP_site: None
+    MAP_daymet: 1395.0
+    MAP_worldclim: 1222.0
+    MAT_site: None
+    MAT_daymet: 9.45
+    MAT_worldclim: 8.4
+    primary_veg_type: DB
+    secondary_veg_type: 
+    dominant_species: 
+    landcover_igbp: 4
+    wwf_biome: 4
+    koeppen_geiger: Cfa
+    site_acknowledgements:
+b'        Funding for the Shenandoah PhenoCam and related research has'
+b'        been provided by the U.S. Geological Survey Land Change'
+b'        Science Program (Shenandoah National Park Phenology Project)'
+b'        with logistical support from the National Park Service in'
+b'        collaboration with the University of Virginia Department of'
+b'        Environmental Sciences.'

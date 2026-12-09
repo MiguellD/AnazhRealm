@@ -1,0 +1,34 @@
+=={{int:filedesc}}==
+{{Artwork
+|artist             =
+|author             =
+|title              = Smiling girl and man from Darwin's Expression of Emotions...
+|description        = Heliotype plate from Chapter Vlll Joy, High Spirits, Love, Tender Feelings, Devotion. Figs 1-3 show degrees of laughter and smiling, fig 2 is by Dr Wallich and figs 1 and 3 by Mr Rejlander. Figs 4, 5 and 6 are by Dr Duchenne
+<p>General Collections
+|date               =
+|medium             =
+|dimensions         =
+|institution        =
+|department         =
+|references         = 
+* Library reference: GC
+* Photo number: L0049516
+* Full Bibliographic Record: http://catalogue.wellcomelibrary.org/record=b1021097
+|object history     =
+|exhibition history =
+|credit line        = {{Wellcome Images}}
+|other_versions     =[[File:Expression of emotions in man and animals, by Charles Darwin Wellcome L0014841.jpg|300px]][[File:Darwin; The expression of the emotions in man and animals Wellcome L0014839.jpg|300px]][[File:Darwin; The expression of the emotions in man and animals Wellcome L0014840.jpg|300px]][[File:Darwin; The expression of the emotions in man and animals Wellcome L0014843.jpg|300px]][[File:Charles Darwin; The Expression of Emotions Wellcome L0027779.jpg|300px]]
+|source             = https://wellcomeimages.org/indexplus/obf_images/d3/09/0e8f5560350c435403e924f00723.jpg
+* Gallery: https://wellcomeimages.org/indexplus/image/L0049516.html
+* Wellcome Collection gallery (2018-04-03): https://wellcomecollection.org/works/mtnyhk8f [https://creativecommons.org/licenses/by/4.0/ CC-BY-4.0]
+|inscriptions       =
+|notes              =
+|permission         =
+|accession number   =
+}}
+
+=={{int:license-header}}==
+{{cc-by-4.0}}
+
+[[Category:Images uploaded by Fæ|Wellcome L0049516.jpg]]
+[[Category:The Expression of the Emotions in Man and Animals]]

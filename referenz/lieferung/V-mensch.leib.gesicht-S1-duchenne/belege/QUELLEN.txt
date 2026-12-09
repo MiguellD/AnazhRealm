@@ -1,0 +1,17 @@
+01 | https://upload.wikimedia.org/wikipedia/commons/e/ec/Figure_3-_The_face_of_an_old_man..._photographed_in_repose._MET_DP304450.jpg | Commons-SHA1 d989a92832aae4dbe52eaed60c70c730e80f0b94
+02 | https://upload.wikimedia.org/wikipedia/commons/6/64/Figure_9-_A_study_of_m._frontalis_in_maximum_contraction_MET_DP304496.jpg | Commons-SHA1 d3b593b949d0284ba7abfe59c0e7d483643ac256
+03 | https://upload.wikimedia.org/wikipedia/commons/a/a5/Figure_16-_Expression_of_severity_MET_DP304491.jpg | Commons-SHA1 9d5a3102a18047e4e3e277eece4d69eae0e965b1
+04 | https://upload.wikimedia.org/wikipedia/commons/c/cf/Figure_18-_Aggression%2C_wickedness_MET_DP304446.jpg | Commons-SHA1 c50dfa333910e5db17c0af5c12d201da3fd2c494
+05 | https://upload.wikimedia.org/wikipedia/commons/c/c0/Figure_19-_Suffering_MET_DP304452.jpg | Commons-SHA1 80a5d24011ebba52116f0c4b9ef404777541e6ab
+06 | https://upload.wikimedia.org/wikipedia/commons/7/7b/Figure_34-_Grimace_MET_DP304497.jpg | Commons-SHA1 7305a3ec3a08d30d147e6e01522d17856eb8949c
+07 | https://upload.wikimedia.org/wikipedia/commons/d/d1/Figure_36-_Scornful_laughter_and_scornful_disgust_MET_DP304500.jpg | Commons-SHA1 b369466e97ca65937d880f09811a90ddd4c4fad2
+08 | https://upload.wikimedia.org/wikipedia/commons/4/44/Figure_56-_Surprise_MET_DP304516.jpg | Commons-SHA1 8088aada3ee4e9ab5201248981cc2e99f1c8c41a
+09 | https://upload.wikimedia.org/wikipedia/commons/9/9b/Figure_57-_Astonishment%2C_stupefaction%2C_amazement_MET_DP304509.jpg | Commons-SHA1 f3c9c05ce8acc8e6769a14e6f6a312556dfdc242
+10 | https://upload.wikimedia.org/wikipedia/commons/8/81/Figure_60-_Fright_MET_DP304511.jpg | Commons-SHA1 3260bb0e045c1f921f99d1c4a505353db633146c
+11 | https://upload.wikimedia.org/wikipedia/commons/8/89/Figure_63-_Expression_of_terror_MET_DP304507.jpg | Commons-SHA1 afbe9959450db36523b638fb8fc7272bb00f8005
+12 | https://upload.wikimedia.org/wikipedia/commons/8/82/Weeping_children_from_Darwin%27s_Expression_of_emotions...._Wellcome_L0049518.jpg | Commons-SHA1 0441abb6de8417536a4465a09947f036a4491317
+13 | https://upload.wikimedia.org/wikipedia/commons/f/f0/Grief%2C_from_Darwin%27s_Expressions_of_Emotions_in_Man....._Wellcome_L0049517.jpg | Commons-SHA1 b321c05c1cdf01745f5dab044ab5193b98f055b0
+14 | https://upload.wikimedia.org/wikipedia/commons/e/e4/Smiling_girl_and_man_from_Darwin%27s_Expression_of_Emotions..._Wellcome_L0049516.jpg | Commons-SHA1 ee842c2d7bfafee257d21d7c64d7fa53684b18a2
+15 | https://upload.wikimedia.org/wikipedia/commons/4/41/Disdain_and_disgust_from_Darwin%27s_Expression_of_Emotions..._Wellcome_L0049514.jpg | Commons-SHA1 a3038eb8c3c82dc0a0e6ec823465aad99fff57f0
+16 | https://upload.wikimedia.org/wikipedia/commons/e/eb/Surprise_and_distress_in_Darwin%27s_Expression_of_Emotions..._Wellcome_L0049511.jpg | Commons-SHA1 07591663c9acb0be9ca4109701b8eab3e38a0447
+17 | https://upload.wikimedia.org/wikipedia/commons/0/0b/Terror%2C_from_Darwin%27s_Expression_of_Emotions_in_Man...._Wellcome_L0049512.jpg | Commons-SHA1 a75e18b54e48b9af15fa2cae32db44c125f8aa56

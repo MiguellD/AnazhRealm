@@ -1,0 +1,7 @@
+Suchweg V-leben.tiere.bewegung-S1-muybridge-phasen (Fotosucher, 09.12.2026, Zeiten Europe/Zurich)
+1. Startquelle aus LUECKEN-AUFTRAEGE.csv: Commons Category:Eadweard_Muybridge_in_the_USC_digital_library -> Unterkategorie "USC digital library - Complete Muybridge Plates" (168 Dateien) plus Commons-Suche intitle:"rbm-QP301M8-1887" fuer weitere ganze Platten (Dateinamen ohne ~-Suffix).
+2. Je Tier/Gangart eine Platte mit reiner Seitenansicht oder Seite+Rueckansicht gewaehlt. Hund Schritt (703-705) nicht genommen: nur Foreshortenings, kein Intervall gedruckt (Note 2).
+3. Commons-API imageinfo (URL, SHA1, extmetadata) und Wikitext (action=raw) je Datei; Lizenz einmal je Datei aus dem Wikitext: {{PD-US}} + USC-Feld "Rights: Public domain". Download der Originale, SHA1 gegen API geprueft (alle ok).
+4. Gedruckte Werte: archive.org "Animal locomotion ... prospectus and catalogue of plates" (1887), Kennung cu31924024580353 (Cornell University Library, Scanner Kirtas, kein Google-Scan). Tabellenseiten als Bild geladen, gedreht und abgelesen (S. ii Spaltenkoepfe, S. xxiv-xxx Tiere, S. 15-16 Erklaerung Time-Spalte und Reference Notes). OCR des Scans nur zum Finden der Seiten, nicht als Beleg.
+5. Gesucht nach Fuss-auf/ab-Angaben: Katalog 1887 (keine Spalte dafuer), USC-Metadaten im Commons-Wikitext (keine), Commons-Beschreibungen (keine). Ergebnis: nicht gedruckt.
+6. Jedes Bild selbst angesehen; Bildzahl je Platte am Foto gezaehlt und mit Katalog (Laterals/Foreshortenings) verglichen - alle passen, Ausnahme USC-Feld 684 (8 frames vs. 16 am Foto).

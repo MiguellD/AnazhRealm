@@ -1,0 +1,17 @@
+== {{int:filedesc}} ==
+{{Information
+|Description={{en|1=Motion phases of a seagull in flight}}
+|Source=Zeno.org
+|Author={{Creator:Étienne-Jules Marey}}
+|Date=1887
+|Permission=
+|other_versions=
+}}
+
+== {{int:license-header}} ==
+{{PD-old-100}}
+
+[[Category:Motion studies by Étienne-Jules Marey]]
+[[Category:Images from zeno.org]]
+[[Category:Photographs from Zeno]]
+[[Category:Chronophotography]]

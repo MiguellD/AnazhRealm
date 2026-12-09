@@ -1,0 +1,7 @@
+Suchweg V-mensch.leib.ausdruck-S2-muybridge-gang (Fotosucher, 09.12.2026, Europe/Zurich)
+1. Startquelle laut CSV: Commons File:Nude_man_walking_(rbm-QP301M8-1887-001).jpg; weitere ganze Platten ueber Commons-Suche intitle:"rbm-QP301M8-1887" (Dateinamen ohne ~-Suffix) und Category "USC digital library - Complete Muybridge Plates".
+2. Auswahl je Handlung aus dem Katalog 1887 (Mensch-Teil S. ii-xiii): Schritt 1 und 13, Lauf 60 und 62, Last 27 und 29, Treppe 89 und 125, Wenden 47, Werfen 286 und 307.
+3. Commons-API (imageinfo, SHA1) und Wikitext je Datei; Lizenz einmal je Datei: {{PD-US}} + USC "Rights: Public domain". SHA1 der Downloads gegen API geprueft (alle ok).
+4. Gedruckte Werte aus archive.org cu31924024580353 (Cornell, Kirtas-Scan, kein Google), Seiten als Bild gedreht und abgelesen (S. ii, iii, iv, v, vii, xiii, dazu S. 15-16 fuer Spaltenbedeutung und Notes).
+5. Gesucht nach Fersenkontakt/Zehenabloesung: Katalog 1887 (keine Spalte), USC-Metadaten (keine), Commons (keine). Ergebnis: nicht gedruckt.
+6. Jedes Bild selbst angesehen; Bildzahl je Platte am Foto gezaehlt (Naeherung, Raster abgezaehlt) und mit Katalog verglichen - alle passen.

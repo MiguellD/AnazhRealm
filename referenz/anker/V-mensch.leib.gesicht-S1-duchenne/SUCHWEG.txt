@@ -1,0 +1,7 @@
+Suchweg V-mensch.leib.gesicht-S1-duchenne (Fotosucher, 09.12.2026, Europe/Zurich)
+1. Startquelle laut CSV: Commons Category:Mécanisme_de_la_Physionomie_Humaine (mit Unterkategorien, API categorymembers). Dort MET-Serie "Figure N- ..." (DP3044xx/DP3045xx, MET 2013.173.x, CC0), NGA-Serie und Wellcome-Serie "Experiments in physiology".
+2. Gewaehlt: MET-Serie, weil die Tafelnummer "Fig. N" am Foto steht und der MET-Titel den Ausdrucks-/Muskelnamen traegt; Lizenz einmal je Datei im Wikitext: {{Cc-zero}}.
+3. Darwin 1872: Commons-Suche "Darwin Expression of Emotions Wellcome"; Wellcome-Dateien L0049518, L0049517, L0049516, L0049514, L0049511, L0049512 gewaehlt; Lizenz je Datei im Wikitext: {{cc-by-4.0}} und Wellcome-Galerievermerk CC-BY-4.0. Nicht genommen: L0049510 "Horror and agony" (Stich), L0049513 (Patientin), Tier-Tafeln.
+4. Downloads der Originale, SHA1 gegen Commons-API geprueft (alle ok).
+5. Jedes Bild selbst angesehen; "Fig. N" bzw. "Pl. N" am Foto gelesen (Ausschnitt vergroessert, Fig. 3 und Fig. 9 im Zoom bestaetigt). Fig. 16 und Fig. 36 zeigen andere Personen als der aeltere Mann.
+6. Nicht geprueft: franzoesischer Legendentext der Ausgabe 1862 (kein freier Nicht-Google/Gallica-Scan gesucht, Zeitgrenze). Darum Namen = MET-Katalogtitel.

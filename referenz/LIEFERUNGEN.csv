@@ -205,3 +205,9 @@ V-planet.wasser.eis-S4-gletscher-wiederholung;2026-12-09 14:26;V-planet.wasser.e
 V-planet.wasser.seegang-S2-ndbc;2026-12-09 14:26;;0;0;0.0;0;0;16 ok · 0 anders · 0 fehlt;3;;2026-12-09 14:21
 V-planet.wetter.lagen-S2-frontdurchgang;2026-12-09 14:26;;0;0;0.0;0;0;13 ok · 0 anders · 0 fehlt;6;;2026-12-09 14:21
 V-planet.wetter.wolken-S3-goes-folge;2026-12-09 14:26;V-planet.wetter.wolken-S3-goes-folge;31;0;0.0;0;31;41 ok · 0 anders · 32 fehlt;37;;2026-12-09 14:23
+V-erleben.bild.himmel-S2-tagesgang-ersatz;2026-12-09 14:29;;0;0;0.0;0;0;128 ok · 0 anders · 0 fehlt;128;;2026-12-09 14:26
+V-leben.pflanzen.jahreslauf-S2-phenocam-ersatz;2026-12-09 14:29;;0;0;0.0;0;0;128 ok · 0 anders · 0 fehlt;128;;2026-12-09 14:26
+V-leben.tiere.bewegung-S1-muybridge-phasen;2026-12-09 14:29;V-leben.tiere.bewegung-S1-muybridge-phasen;11;0;0.0;0;0;28 ok · 0 anders · 12 fehlt;19;;2026-12-09 14:28
+V-leben.tiere.bewegung-S3-fluegelschlag;2026-12-09 14:29;V-leben.tiere.bewegung-S3-fluegelschlag;13;0;0.0;0;0;31 ok · 0 anders · 14 fehlt;21;;2026-12-09 14:28
+V-mensch.leib.ausdruck-S2-muybridge-gang;2026-12-09 14:29;V-mensch.leib.ausdruck-S2-muybridge-gang;11;0;0.0;0;0;27 ok · 0 anders · 12 fehlt;19;;2026-12-09 14:28
+V-mensch.leib.gesicht-S1-duchenne;2026-12-09 14:29;V-mensch.leib.gesicht-S1-duchenne;17;0;0.0;0;11;24 ok · 0 anders · 18 fehlt;24;;2026-12-09 14:28

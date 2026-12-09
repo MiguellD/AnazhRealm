@@ -1,0 +1,12 @@
+Suchweg V-leben.tiere.bewegung-S3-fluegelschlag (Fotosucher, 09.12.2026, Europe/Zurich)
+1. Muybridge: Katalog 1887 Vogel-Teil (S. xxxi-xxxii) gelesen; Platten 755-781. Je Art eine Platte gewaehlt (Taube 755, Kakadu 758, Rotschwanzbussard 763, Fischadler 764, Geier 765, Adler 769, Adjutant 775, Stoerche 777). Falke: im Katalog nicht vorhanden. Commons-Dateien ueber intitle:"rbm-QP301M8-1887" gefunden, Lizenz je Datei {{PD-US}} + USC Rights Public domain, SHA1 geprueft.
+2. Marey: Startquelle Commons Category:Étienne-Jules_Marey (eine Ebene tief) und Commons-Suchen "Marey flight/pelican/gull/heron/pigeon". Kandidaten und Entscheid:
+   - MET DP163285 [Bird in Flight] 1886, Cc-zero: genommen.
+   - Cleveland 2009.349 Flying Heron, cc-zero: genommen.
+   - Bewegungsphasen einer Seemoeve 1887, Hochfliegen einer Taube 1883, Flatternder Reiher 1886 (Zeno.org, PD-old-100): genommen.
+   - "Marey - birds.jpg" (Pelikan): nicht genommen, Quelle ist ein Blog, Herkunft unklar.
+   - "Anim goéland Marey.gif": nicht genommen, Quelle Gallica/CNUM.
+   - "Mouette en vol, Marey.gif", Zeno "Seemoeve von oben" (PD-Art-Zeno): nicht genommen, Umfang.
+3. Schlagfrequenz gedruckt: archive.org-Suche creator:marey. "Le vol des oiseaux" 1890: Google-Scans (physiologiedumo00maregoog, physiologiedumo01maregoog) ausgeschlossen; Getty-Scan gri_33125008636926 verwendet; Seiten 144, 163, 164, 165 als Bild geladen und abgelesen. "Animal mechanism": Cornell-Scan cu31924000889745 (Kirtas), S. 228 als Bild geladen und abgelesen. OCR nur zum Finden der Seiten.
+4. Muybridge-Katalog: keine Schlagfrequenz-Spalte, nur Intervall und Quantity of Movement; keine eigene Rechnung daraus.
+5. Jedes Bild selbst angesehen; Bildzahl je Platte am Foto gezaehlt (Naeherung, Raster abgezaehlt) und mit Katalog verglichen - passen.

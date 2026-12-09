@@ -1,0 +1,19 @@
+== {{int:filedesc}} ==
+{{Information
+|Description={{en|1=Flapping herons}}
+|Source=Zeno.org
+|Author={{Creator:Étienne-Jules Marey}}
+|Date=1886
+|Permission=
+|other_versions=
+}}
+
+[[Category:Motion studies by Étienne-Jules Marey]]
+[[Category:Ardeidae in flight]]
+[[Category:Unidentified Ardeidae (silhouettes)]]
+== {{int:license-header}} ==
+{{PD-old-100}}
+[[Category:Images from zeno.org]]
+[[Category:Photographs from Zeno]]
+[[Category:Chronophotographic photomontages of people]]
+[[Category:Étienne-Jules Marey]]

@@ -1,0 +1,75 @@
+last_updated: 2026-12-09
+project: PhenoCam Network
+project_url: https://phenocam.nau.edu/
+fairuse_statement:
+    PhenoCam Fair Use Data Policy: Since its inception, the objective
+    of the PhenoCam network has been to serve as a repository for
+    phenologically-relevant, digital, repeat (time-lapse) imagery, and
+    to make that imagery, and derived data products, freely available
+    to a wide array of third-party data end-users, including
+    researchers, educators, and the general public. Thus, imagery from
+    the PhenoCam archive is made publicly available, without
+    restriction, for non-commercial scientific and educational
+    purposes, and we encourage you to download imagery and datasets
+    for use in your own research and teaching.  We request that all
+    publications using the dataset (1) properly cite the PhenoCam
+    dataset, the associated data descriptor, and other relevant
+    publications; and (2) include both a general acknowledgement for
+    the PhenoCam project and the appropriate site-specific
+    acknowledgements for every site used in your analysis. The text
+    for these acknowledgments is included in the metadata file
+    associated with each PhenoCam site.  Distribution and Re-use
+    Policy: The PhenoCam Dataset version 1.0 is distributed under a
+    Creative Commons Attribution-NonCommercial-ShareAlike 4.0
+    International License.  Acknowledgments: The development of
+    PhenoCam has been supported by the Northeastern States Research
+    Cooperative, NSF’s Macrosystems Biology program (award
+    EF-1065029), DOE’s Regional and Global Climate Modeling program
+    (award DE-SC0016011), and the US National Park Service Inventory
+    and Monitoring Program and the USA National Phenology Network
+    (grant number G10AP00129 from the United States Geological
+    Survey). PhenoCam collaborators, including site PIs and
+    technicians, are thanked for their efforts in support of PhenoCam.
+project_fairuse_url: https://phenocam.nau.edu/webcam/fairuse_statement/
+phenocam_site:
+    sitename: czdrylandpecan
+    long_name: Commercially managed pecan orchard (5R Enterprise), eddy covariance tower, Tornillo, TX.
+    lat: 31.4123
+    lon: -106.0787
+    elevation: 1092
+    contact1: Anthony_DarrouzetNardi <ajdarrouzetnardi AT utep DOT edu>
+    contact2: Craig_Tweedie <ctweedie AT utep DOT edu>
+    active: True
+    date_start: 2022-09-06
+    date_end: 2026-11-13
+    nimage: 35467
+    site_type: I
+    infrared_enabled: Y
+    method: ftppush
+    utc_offset: -7
+    camera_description: StarDot NetCam SC
+    camera_orientation: NNW
+    group: None
+    flux_data: True
+    flux_networks: 
+    flux_sitenames: US-PeA
+    ecoregion: None
+    MAP_site: 233.0
+    MAP_daymet: 195.0
+    MAP_worldclim: 216.0
+    MAT_site: 14.7
+    MAT_daymet: 17.95
+    MAT_worldclim: 17.6
+    primary_veg_type: DB
+    secondary_veg_type: GR
+    dominant_species: Carya illinoinensis
+    landcover_igbp: 12
+    wwf_biome: 13
+    koeppen_geiger: BSk
+    site_acknowledgements:
+b'        The project is part of the Critical Zone Collaborative Network'
+b'        funded by NSF (Award Number 2012475). The Dryland CZ project'
+b'        includes collaborators at Boise State University, New Mexico'
+b'        State University, the University of Wyoming, and Insights El'
+b'        Paso. The project began on September 1, 2020.Site access is'
+b'        generously granted by 5R Enterprise.'

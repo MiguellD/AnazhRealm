@@ -1,0 +1,34 @@
+=={{int:filedesc}}==
+{{Artwork
+|artist             =
+|author             =
+|title              = Surprise and distress in Darwin's Expression of Emotions...
+|description        = Photographic plate illustration from Chapter Xll, Surprise, Astonishment, Fear, Honour. 1 shows surprise in a photograph by Mr Rejlander, 2 is a photograph by Dr Duchenne showing an expression of distress rendered by means of galvanism.
+<p>General Collections
+|date               =
+|medium             =
+|dimensions         =
+|institution        =
+|department         =
+|references         = 
+* Library reference: GC
+* Photo number: L0049511
+* Full Bibliographic Record: http://catalogue.wellcomelibrary.org/record=b1021097
+|object history     =
+|exhibition history =
+|credit line        = {{Wellcome Images}}
+|other_versions     =[[File:Expression of emotions in man and animals, by Charles Darwin Wellcome L0014841.jpg|300px]][[File:Darwin; The expression of the emotions in man and animals Wellcome L0014839.jpg|300px]][[File:Darwin; The expression of the emotions in man and animals Wellcome L0014840.jpg|300px]][[File:Darwin; The expression of the emotions in man and animals Wellcome L0014843.jpg|300px]][[File:Charles Darwin; The Expression of Emotions Wellcome L0027779.jpg|300px]]
+|source             = https://wellcomeimages.org/indexplus/obf_images/6b/c0/b1ce94fbcdeb3f59d3415a4cbad7.jpg
+* Gallery: https://wellcomeimages.org/indexplus/image/L0049511.html
+* Wellcome Collection gallery (2018-04-03): https://wellcomecollection.org/works/kfam9sx8 [https://creativecommons.org/licenses/by/4.0/ CC-BY-4.0]
+|inscriptions       =
+|notes              =
+|permission         =
+|accession number   =
+}}
+
+=={{int:license-header}}==
+{{cc-by-4.0}}
+
+[[Category:Images uploaded by Fæ|Wellcome L0049511.jpg]]
+[[Category:The Expression of the Emotions in Man and Animals]]
