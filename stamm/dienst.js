@@ -2471,7 +2471,13 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
     menge: Object.freeze({
         memo: Object.freeze([]),
         produkte: Object.freeze([
-            Object.freeze({ was: "die Leute der wachen Orte: Gruppen am Platz, der Zug", leser: "_bewohnerFortAlle" }),
+            Object.freeze({
+                was: "die Leute der wachen Orte: Gruppen am Platz, der Zug",
+                leser: "_bewohnerFortAlle",
+                // ihre Gestalt: die Gruppen am Platz (`menge:gruppe` · `kreis`, siedlung-bewohner `_bewohnerZeigt`) und die Aufstellung
+                // des Zugs (siedlung-zug); das Tempo liest jeder Schritt zur Rufzeit (`menge:tempo`) — es baut keinen Menschen neu
+                gestalt: Object.freeze(["gruppe", "kreis", "ZUG", "form", "posten", "platzImZug", "stelle", "kopf", "halbBreite", "gleichschritt", "fenster"]), // prettier-ignore
+            }),
         ]),
     }),
     // DIE BÜCHER DES LEBENS UND DER WERKE AM ORT (fluss 2, 4.12.; bis hier `neuLaden` — Meister-Folge 4.12.: tetrapoda 2×, vehicle 1×,

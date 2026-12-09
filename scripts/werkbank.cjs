@@ -10755,6 +10755,16 @@ function stammRegelSelbsttest(teile) {
         if (W.slice().sort().join() !== "_giess,_vorlage") f.push(`gestaltWurzeln: ${W.join(", ")}, Soll _giess, _vorlage (der gereichte Guss, nie der Rufer; Leeren ist kein Füllen)`);
         if (!A.tauschBautNeuBruch("stamm/koerper-leib.js", 0, 1, "_leibGussFaden")) f.push("NERV TAUSCH BAUT NEU: gebaut ohne geänderten Gießer feuert nicht");
         if (A.tauschBautNeuBruch("stamm/koerper-leib.js", 0, 0) || A.tauschBautNeuBruch("stamm/koerper-leib.js", 1, 1)) f.push("NERV TAUSCH BAUT NEU: feuert ohne Bruch");
+        // jedes Gestalt-Glied einer Kern-Zeile (`KERN_TAUSCH[id].produkte[].gestalt`) steht als Glied in einer Datei seines Kerns — ein
+        // verwaister Name ließe den Leser nie mehr laufen (still alt)
+        const manifest = JSON.parse(fs.readFileSync(path.join(root, "cores.manifest.json"), "utf8")).filter(Boolean);
+        for (const [id, Z] of Object.entries(A.KERN_TAUSCH || {}))
+            for (const p of Z.produkte || [])
+                for (const g of p.gestalt || []) {
+                    const zeile = manifest.find((c) => c.id === id);
+                    const texte = zeile ? zeile.scripts.map((d) => fs.readFileSync(path.join(root, d), "utf8")).join("\n") : "";
+                    if (!new RegExp(`^\\s*(?:function ${g}\\b|(?:const|let|var) ${g}\\b)`, "m").test(texte)) f.push(`KERN_TAUSCH.${id} ${p.leser}: das Gestalt-Glied ${g} steht in keiner Datei des Kerns`); // prettier-ignore
+                }
         // am echten Buch: die Gießer der Ofen-Vorlagen (`_tierOfenMemo`) tragen den Gang nicht — sein Tausch gießt keinen Leib neu
         const echt = typeof A._stammTexte === "function" ? A._stammTexte() : new Map();
         const WO = A.gestaltWurzeln(echt, "_tierOfenMemo");

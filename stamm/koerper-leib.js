@@ -1875,6 +1875,7 @@ class AnazhRealm_koerper_leib {
     // alte Gesetz schon goss — AnazhRealm._tierOfenMemo (12)“, Folge der Radeon 5.12. an c1c17110): die Leute trugen das Genom des
     // alten Buchs, bis die Seite neu lud. → der Satz für das Tausch-Protokoll
     // Quelle: Flutter, docs.flutter.dev/tools/hot-reload — nach dem Tausch des Codes baut das Framework ALLE stehenden Widgets und Render-Objekte neu, der Zustand bleibt („Reloaded 1 of 448 libraries in 978ms“)
+    // SEIT umbau1 9.12. läuft der Faden nur, wenn ein Tausch einen Gießer der Ofen-Vorlagen ändert (studio-bruecke `gestaltGleich`) — der Gang, der Nerv, der Takt tauschen als Funktion, kein Leib fällt
     _leibGussFaden() {
         const memo = AnazhRealm._tierOfenMemo;
         const vorlagen = memo ? memo.size : 0;
