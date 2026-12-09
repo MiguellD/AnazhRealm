@@ -17294,8 +17294,14 @@ async function STUDIO_RUHE({ hoechstens, art, takt, schwarz, leer }) {
         } else L = [...document.querySelectorAll("canvas")].sort((a, b) => b.width * b.height - a.width * a.height)[0] || null;
         const q = document.createElement("canvas");
         if (L) {
-            [q.width, q.height] = [L.width, L.height];
-            q.getContext("2d", { willReadFrequently: true }).drawImage(L, 0, 0);
+            // DIE SPUR NEBEN DEM BILD (spur2 9.12., huelle `spurFach`): steht das Fach offen, steht seine Leinwand unter der Szene im
+            // Abzug, wie im Fenster des Studios — der Renderer allein zeigt keine Zeit (LEHRE spur1); nie über der Szene
+            const sp = [...document.querySelectorAll(".h-spur-bild")].find((c) => c.width > 0 && c.offsetParent !== null);
+            const m = sp ? Math.max(1, Math.min(3, (0.6 * L.width) / sp.width)) : 1; // die Spur lesbar: ≈ 60 % der Breite, höchstens 3-fach
+            [q.width, q.height] = [L.width, L.height + (sp ? Math.round(sp.height * m) + 8 : 0)];
+            const g = q.getContext("2d", { willReadFrequently: true });
+            g.drawImage(L, 0, 0);
+            if (sp) ((g.fillStyle = "#1b1b1d"), g.fillRect(0, L.height, q.width, q.height - L.height), g.drawImage(sp, Math.max(0, (q.width - sp.width * m) / 2), L.height + 4, sp.width * m, sp.height * m)); // prettier-ignore
             return q;
         }
         const p = br && typeof br.panorama === "function" ? await br.panorama() : null;
