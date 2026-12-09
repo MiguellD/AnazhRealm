@@ -2068,8 +2068,8 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         const dk = G.haushalt && Number.isInteger(G.haushalt.deckel) ? G.haushalt.deckel : null;
         // (platz7, A20a (6)) DIE ARBEITER SIND DIE LEBENDEN PLÄTZE der Schlange (`werkSchlange` → scripts/lib/brief.cjs `schlangeHier`:
         // Brief, Leben, Landung, Heim-Ende) — dieselbe Zahl, die `brief koordinator` druckt; die Bäume des Wächters zählten „1/4“ bei zwei
-        // lebenden. Trägt der Stand keine Schlange, steht „–“, nie die Zahl der Bäume
-        const nPl = G.schlange && Array.isArray(G.schlange.plaetze) ? G.schlange.plaetze.length : null;
+        // lebenden. Trägt der Stand keine Schlange, steht „–“, nie die Zahl der Bäume; gezählt hat sie scripts/lib/brief.cjs `schlangeZahl`
+        const nPl = G.schlange && G.schlange.zahl ? G.schlange.zahl.hier : null;
         // DER ZUSTAND UND DIE GLIEDER DER WELT (fluss 38; der Wächter des Geräts trägt sie aus `/akt` seiner Tür, scripts/werkbank.cjs
         // `weltZustand` · `gliederStand`): „steht“ schweigt (ISA-101), jedes andere Wort steht in der Zeile — tot und heilt rot, lädt,
         // schweigt hell; „ruht“ (ein Akt hält die Tür — der Alltag der Meister-Welt) nur im Titel; der Grund im Titel; dahinter die drei teuersten Glieder des Geräts (ms je Bild, Mittel der Sekunde)
@@ -2084,7 +2084,7 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         d.append(s("b", G.name), s("", ` · ${this._t(G.rolle === "meister" ? "ui.werkstatt-meister-kurz" : "ui.werkstatt-slave-kurz")}${G.kopf ? ` · ${G.kopf.slice(0, 8)}` : ""}`), ...(p95 != null ? [s("", " · "), s(p95 > 33 ? "rot" : "", `p95 ${p95} ms`)] : []), ...(ls != null ? [s(lsKlasse, " · " + this._t("ui.werkstatt-leitstand-ms", { ms: ls.toFixed(2).replace(".", ",") }))] : []), s("", " · "), s(folgeRot ? "rot" : "", this._t("ui.werkstatt-folge-n", { urteil: this._werkstattUrteilWort(w.folge) })), s("", " · "), s(dk != null && nPl != null && nPl > dk ? "rot" : "", this._t("ui.werkstatt-arbeiter-n", { n: dk != null ? `${nPl ?? "–"}/${dk}` : nPl ?? "–" })), ...(G.anteil != null ? [s("", " · "), s(anteilKlasse, this._t("ui.werkstatt-haushalt-n", { n: Math.round(100 * G.anteil) }))] : []), ...(rot ? [s("rot", ` · ${this._t("ui.werkstatt-rot-n", { n: rot })}`)] : []), ...(zuWort ? [s("", " · "), s(zuKlasse, this._t(zuWort))] : []), ...(glZeile ? [s("", " · "), s("", this._t("ui.werkstatt-glieder", { liste: glZeile }))] : [])); // prettier-ignore
         // das Alter des Stands nur, wenn das Gerät schweigt (ISA-101: das Normale schweigt) — so bleibt der Kopf derselbe Knoten
         const H = G.haushalt;
-        d.title = `${G.name} · ${this._t("ui.werkstatt-tuer-n", { n: G.tuer ?? "–" })}${H ? ` · ${(H.usd || 0).toFixed(1)} $ / 5 h · ${(H.usdH || 0).toFixed(1)} $/h` : ""}${G.alt ? ` · ${this._t("ui.werkstatt-gehoert")} ${this._werkstattAlter(G.gehoertS)}` : ""}${nPl ? `\n${G.schlange.plaetze.map((p) => `${p.macher} · ${(p.zeilen || []).join(" + ")}`).join("\n")}` : ""}${Z && Z.grund ? `
+        d.title = `${G.name} · ${this._t("ui.werkstatt-tuer-n", { n: G.tuer ?? "–" })}${H ? ` · ${(H.usd || 0).toFixed(1)} $ / 5 h · ${(H.usdH || 0).toFixed(1)} $/h` : ""}${G.alt ? ` · ${this._t("ui.werkstatt-gehoert")} ${this._werkstattAlter(G.gehoertS)}` : ""}${nPl && G.schlange.plaetze ? `\n${G.schlange.plaetze.map((p) => `${p.macher} · ${(p.zeilen || []).join(" + ")}`).join("\n")}` : ""}${Z && Z.grund ? `
 ${Z.wort}: ${Z.grund}` : ""}${(w.glieder || []).map(([b, l]) => `
 ${b}: ${l.map(([g, ms]) => `${g} ${ms.toFixed(2)}`).join(" · ")}`).join("")}`; // prettier-ignore
         return d;
@@ -2146,9 +2146,10 @@ ${b}: ${l.map(([g, ms]) => `${g} ${ms.toFixed(2)}`).join(" · ")}`).join("")}`; 
             });
             W.wortFeld.addEventListener("keyup", (e) => e.stopPropagation());
         }
-        // (platz7, A20a (6)) die Zahl am Griff sind die lebenden Plätze aller Geräte (je Gerät `schlange.plaetze`), nie die Kacheln der Bäume
-        const PG = B.geraete.filter((G) => G.schlange && Array.isArray(G.schlange.plaetze));
-        const nPlaetze = PG.length ? PG.reduce((s, G) => s + G.schlange.plaetze.length, 0) : "–";
+        // (platz7, A20a (3)(6)) die Zahl am Griff sind die lebenden Plätze aller Geräte, wie die Schlange dieses Geräts sie rechnet
+        // (scripts/lib/brief.cjs `schlangeZahl` → `plaetze`), nie die Kacheln der Bäume und nie hier gezählt
+        const SZ = (B.geraete.find((G) => G.schlange && G.schlange.zahl && G.name === W.hier) || B.geraete.find((G) => G.schlange && G.schlange.zahl) || {}).schlange; // prettier-ignore
+        const nPlaetze = SZ ? SZ.zahl.plaetze : "–";
         const griff = W.listeZu ? `▶ ${nPlaetze}${B.konflikte.length ? ` · ${B.konflikte.length} ⚠` : ""}` : "◀"; // prettier-ignore
         if (W.listeGriff.textContent !== griff) W.listeGriff.textContent = griff;
         W.liste.classList.toggle("zu", !!W.listeZu);
@@ -2248,7 +2249,8 @@ ${b}: ${l.map(([g, ms]) => `${g} ${ms.toFixed(2)}`).join(" · ")}`).join("")}`; 
             // trägt ihr Zeichen und zählt nie als frei
             const SS = SG.schlange;
             const PL = SS.plaetze || [];
-            if (Number.isFinite(SS.offen)) zeilen.push({ k: "", p: "", t: [["name", "Schlange"], ["buecher", `offen ${SS.offen} · ruhen ${SS.ruhen ?? 0}${Number.isFinite(SS.zu) ? ` · zu ${SS.zu}` : ""} · Plätze ${PL.length}`]], titel: PL.length ? PL.map((p) => `${p.macher} · ${(p.zeilen || []).join(" + ")}`).join("\n") : `Schlange · ${kurz(SG.name)}` }); // prettier-ignore
+            const SZl = SS.zahl;
+            if (SZl) zeilen.push({ k: "", p: "", t: [["name", "Schlange"], ["buecher", `offen ${SZl.offen} · ruhen ${SZl.ruhen} · zu ${SZl.zu} · Plätze ${SZl.plaetze}`]], titel: PL.length ? PL.map((p) => `${p.macher} · ${(p.zeilen || []).join(" + ")}`).join("\n") : `Schlange · ${kurz(SG.name)}` }); // prettier-ignore
             const zu =
                 W.schlangeZu ||
                 (W.schlangeZu = new Set(["\u0000schlange-B", "\u0000schlange-C", "\u0000schlange-ruhen"]));

@@ -21652,11 +21652,12 @@ function werkStandSelbsttest(mutante = null) {
     // (e) platz7, A20a: die Schlange reist ganz durchs Sieb — Teilzeile, ruhende Zeile, C-Zeile der Karte, offen, ruhen, Plätze; der Nerv des
     // Siebs schweigt; Mutante `sieb` (die alte Kennung [ABC]\d{1,2}) → A20a und C417 fallen, der Nerv feuert, (e) ROT
     const vorE = bruch.length;
-    const sch = { A: [{ id: "A20a", titel: "werkbank" }, { id: "A5", ruht: true }], B: [{ id: "B3b", halter: "karte4" }], C: [{ id: "C417", sprosse: "planet.geologie.platten S3" }], vor: "A20a", offen: 12, ruhen: 10, zu: 26, plaetze: [{ macher: "platz7", zeilen: ["A20a"] }, { macher: "karte4", zeilen: ["B3b"] }] }; // prettier-ignore
+    const sch = { A: [{ id: "A20a", titel: "werkbank" }, { id: "A5", ruht: true }], B: [{ id: "B3b", halter: "karte4" }], C: [{ id: "C417", sprosse: "planet.geologie.platten S3" }], vor: "A20a", zahl: { offen: 12, ruhen: 10, zu: 26, plaetze: 5, hier: 2 }, plaetze: [{ macher: "platz7", zeilen: ["A20a"] }, { macher: "karte4", zeilen: ["B3b"] }] }; // prettier-ignore
     P._p2pMsgWerkStand.call(w, { ...stand(500, ["platz7"]), schlange: sch });
     const GS = (w.state.werkstatt.buch.geraete["LAPTOP-4BN3RL0L"] || {}).schlange || {};
     const ids = [...(GS.A || []), ...(GS.B || []), ...(GS.C || [])].map((x) => x.id + (x.ruht ? "~" : "")).join(",");
-    if (ids !== "A20a,A5~,B3b,C417" || GS.offen !== 12 || GS.ruhen !== 10 || GS.zu !== 26 || (GS.plaetze || []).length !== 2) f.push(`(e) das Sieb der Schlange ließ ${ids || "nichts"} · offen ${GS.offen} · ruhen ${GS.ruhen} · zu ${GS.zu} · Plätze ${(GS.plaetze || []).length} durch (Soll A20a,A5~,B3b,C417 · 12 · 10 · 26 · 2)`); // prettier-ignore
+    const zs = JSON.stringify(GS.zahl || null);
+    if (ids !== "A20a,A5~,B3b,C417" || zs !== JSON.stringify(sch.zahl) || (GS.plaetze || []).length !== 2) f.push(`(e) das Sieb der Schlange ließ ${ids || "nichts"} · Zahl ${zs} · Plätze ${(GS.plaetze || []).length} durch (Soll A20a,A5~,B3b,C417 · ${JSON.stringify(sch.zahl)} · 2)`); // prettier-ignore
     if (mutante === "sieb" ? bruch.length === vorE : bruch.length !== vorE) f.push(`(e) der Nerv des Siebs sagte ${bruch.length - vorE}× (Soll ${mutante === "sieb" ? "≥ 1" : "0"}): ${bruch.slice(vorE).join(" | ")}`); // prettier-ignore
     return f;
 }
@@ -21794,7 +21795,7 @@ const buchVon = (d, manifest) => {
 // als Wort (Perforce: „also opened by“ steht bei beiden)
 // DAS ERBE IM E (lauf1; der Lauf, Schritt 3: „ist die Zeile schon gelaufen, ist keiner davon ein verworfener Pfad aus dem Erbe“): die
 // Zeilen, die der Brief des Machers nennt (scripts/lib/brief.cjs `zeileVon`), ihr Erbe aus der Schlange (`erbeVon`) — trifft sein Pfad
-// (`pfadAus` aus dem Morphkasten an der Tür) einen verworfenen (`pfadVerworfen`) oder ruht die Zeile („zerlegen“), ist das ROT im E → Satz | null
+// (`pfadAus` aus dem Morphkasten an der Tür) einen verworfenen (`pfadVerworfen`), ist das ROT im E → Satz | null
 async function eErbeNein(autor, tuer) {
     const S = require("./lib/schritt.cjs");
     const BR = require("./lib/brief.cjs");
@@ -21807,8 +21808,9 @@ async function eErbeNein(autor, tuer) {
     const Q = BR.schlangeHier(root, { ohneGrok: true });
     const s = ((await werkbankRuf(tuer, "/akt").catch(() => ({}))) || {}).schritte?.[autor];
     const pfad = S.pfadAus((s && s.blaetter) || {});
-    for (const x of [...Q.A, ...Q.B].filter((y) => ids.includes(y.id))) {
-        if (x.zerlegen) return `schritt E ROT — die Zeile ${x.id} ruht („zerlegen“, ${x.zerlegen.n} Läufe ohne GRÜN, Hindernis ${x.zerlegen.hindernis || "ohne Zahl"}): kein dritter blinder Lauf — der Koordinator setzt die Zeile des Hindernisses darüber`; // prettier-ignore
+    // (platz7, A20a (1)) die Ruhe fragt das E nie: sie urteilt der Zug (scripts/lib/brief.cjs `ruhtUrteil` in `zugWahl`) EINMAL — wer die
+    // Zeile im Brief bekam, passiert mit ihr jedes Tor (9.12. 20:51: platz6 bekam A22 beim Namen, das E verweigerte sie eine Stunde später)
+    for (const x of [...Q.A, ...Q.B, ...(Q.jenseits || [])].filter((y) => ids.includes(y.id))) {
         const v = S.pfadVerworfen(pfad, (x.erbe || []).filter((l) => l.urteil === "VERWORFEN").map((l) => l.zeile));
         if (v) return `schritt E ROT — dein Pfad „${pfad}“ ist im Erbe der Zeile ${x.id} verworfen („${v.slice(0, 300)}“): wähle im Morphkasten einen Entwurf, der sich an der Wurzel unterscheidet (\`schritt P --blatt "…"\`)`; // prettier-ignore
     }
@@ -22680,7 +22682,7 @@ function werkGeraeteKacheln(fremd, jetzt) {
         const dk = WERK_HL().deckelVon(name);
         const haushalt = { laufend: (z.haushalt || F.haushalt || {}).laufend, ...(dk != null ? { deckel: dk } : {}) };
         const arbeiter = z.arbeiter || (F.arbeiter || []).map((a) => ({ name: a.name, stufe: null, um: F.gehoert }));
-        return S.geraetKachel({ name, gehoert: F.gehoert, haushalt, welt: z.welt || null, arbeiter, landung: z.landung || null, drossel: drossel(name), taub: taub(name), mass: z.mass }, { deckel: F.unterSeit || null }, jetzt); // prettier-ignore
+        return S.geraetKachel({ name, gehoert: F.gehoert, haushalt, welt: z.welt || null, arbeiter, ...(Number.isFinite(z.plaetze) ? { plaetze: z.plaetze } : {}), landung: z.landung || null, drossel: drossel(name), taub: taub(name), mass: z.mass }, { deckel: F.unterSeit || null }, jetzt); // prettier-ignore
     });
 }
 // DIE SCHLANGE IM STAND DES GERÄTS (tuer4, scripts/lib/brief.cjs `schlangeLesen`): A · B · C mit Halter je Zeile — die Werkstatt zeigt sie
@@ -22707,8 +22709,10 @@ function werkSchlange(jetzt = Date.now(), schritte = null) {
         // Ansicht zählte „A 7 frei von 7“ mit ruhenden Zeilen und „1/4 Arbeiter“ bei fünf lebenden
         const WLs = require("./lib/wort.cjs");
         const hierG = String(WLs.GERAETE[WLs.geraetHier()] || WLs.geraetHier() || "").toLowerCase();
+        // (platz7, A20a (3)) die Zahl ist EINE Funktion (scripts/lib/brief.cjs `schlangeZahl`): hier wird nichts gezählt, nur getragen
+        const BRs = require("./lib/brief.cjs");
         const pl = ((S.quellen && S.quellen.plaetze) || []).filter((p) => !p.geraet || !hierG || p.geraet === hierG).map((p) => ({ macher: p.macher, zeilen: p.zeilen })); // prettier-ignore
-        s = { A: S.A.map(k), B: S.B.map(k), C: S.C.map(k), vor: S.vor ? S.vor.id : null, offen: S.offen, ruhen: S.ruhen, zu: (S.zu || []).length, plaetze: pl, fehlt: S.fehlt.slice(0, 3), grok: S.grok ? { ...S.grok, fehler: einFehler || S.grok.fehler } : null }; // prettier-ignore
+        s = { A: S.A.map(k), B: S.B.map(k), C: S.C.map(k), vor: S.vor ? S.vor.id : null, zahl: BRs.schlangeZahl(S, hierG), plaetze: pl, fehlt: S.fehlt.slice(0, 3), grok: S.grok ? { ...S.grok, fehler: einFehler || S.grok.fehler } : null }; // prettier-ignore
         // DIE KARTE IM KOPF DER SCHLANGE (tuer4; buch8 8.12.: `/akt` → karte.stand.heute trug 208, kein Leser in stamm/ zeigte es): was die
         // Schlange abarbeitet und was gebucht ist, in EINEM Bild — der Stand, den die Folge dieses Geräts schreibt (KARTE_STAND)
         const K = werkJson(KARTE_STAND);

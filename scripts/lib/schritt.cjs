@@ -154,10 +154,13 @@ function abschlussWort(autor, s, geraet, mappe = null) {
 // zwei Lebenszeichen der Macher DIESES Geräts (`geraetMass`, ab massN Lücken; nie unter KACHEL.orangeMs, nie über massMax), nie eine
 // Uhr für alle (die GTX 1050 braucht für Tausch und Bild länger als die Radeon)
 const GERAET = Object.freeze({ arten: ["offline", "deckel", "still", "taub"], fern: ["offline", "taub"], hoertMs: 45e3, massN: 5, massQ: 0.9, massMax: 30 * 60e3, lueckenN: 12 }); // prettier-ignore
-function geraetKachel(G, seit, jetzt) {
+function geraetKachel(G, seit, jetzt, mutante = null) {
     const arbeiter = Array.isArray(G.arbeiter) ? G.arbeiter : [];
     const dk = G.haushalt && Number.isInteger(G.haushalt.deckel) ? G.haushalt.deckel : null;
-    const n = arbeiter.length;
+    // (platz7, A20a (3); Bild :4496 9.12. 21:03: „Macher 5/3“ an der OMEN bei vier lebenden Plätzen) DIE MACHER SIND DIE LEBENDEN PLÄTZE
+    // der Schlange (`G.plaetze` aus scripts/lib/brief.cjs `schlangeZahl`), dieselbe Zahl wie die Ansicht — nie die Bäume des Wächters; trägt
+    // der Stand keine Schlange, steht „–“ und kein Deckel urteilt. Mutante „Bäume zählen“
+    const n = mutante === "Bäume zählen" ? arbeiter.length : Number.isFinite(G.plaetze) ? G.plaetze : null;
     const min = (ms) => Math.max(0, Math.round(ms / 60e3));
     // STILL ZÄHLT NUR, WER NICHT WARTET (werk 18; Bild 7.12. ≈ 01:20: die GTX rot „still — kein Macher regt sich seit 22 min“, ihr einziger
     // Macher himmel2 „wartet: welt lädt“ — dieselbe Ursache, die seine eigene Kachel „wartet“ färbt, kein Stillstand): ein Macher in der
@@ -168,9 +171,9 @@ function geraetKachel(G, seit, jetzt) {
     const roh = {
         // ein Wächter erneuert seinen Stand im 15-s-Takt; erst nach hoertMs zählt das Schweigen (der Raum nennt ihn ab 30 s „alt“)
         offline: jetzt - (G.gehoert || 0) > GERAET.hoertMs ? { um: G.gehoert || 0, text: `offline — sein Wächter schweigt seit ${min(jetzt - (G.gehoert || 0))} min` } : null, // prettier-ignore
-        deckel: dk != null && n < dk ? { um: (seit && seit.deckel) || jetzt, text: `unter Deckel seit ${min(jetzt - ((seit && seit.deckel) || jetzt))} min${G.drossel ? ` — ${G.drossel}` : ""}`, warten: G.drossel || null } : null, // prettier-ignore
+        deckel: dk != null && n != null && n < dk ? { um: (seit && seit.deckel) || jetzt, text: `unter Deckel seit ${min(jetzt - ((seit && seit.deckel) || jetzt))} min${G.drossel ? ` — ${G.drossel}` : ""}`, warten: G.drossel || null } : null, // prettier-ignore
         taub: G.taub && G.taub.n ? { um: G.taub.um, text: `taub — ${G.taub.n} ${G.taub.n === 1 ? "Stoß" : "Stöße"} an seinen Koordinator ungehört, der älteste seit ${min(jetzt - G.taub.um)} min` } : null, // prettier-ignore
-        still: n && jung && jetzt - jung >= M ? { um: jung, text: `still — kein Macher regt sich seit ${min(jetzt - jung)} min (Maß des Geräts ${min(M)} min)`, stufe: jetzt - jung >= 2 * M ? "rot" : "orange" } : null, // prettier-ignore
+        still: arbeiter.length && jung && jetzt - jung >= M ? { um: jung, text: `still — kein Macher regt sich seit ${min(jetzt - jung)} min (Maß des Geräts ${min(M)} min)`, stufe: jetzt - jung >= 2 * M ? "rot" : "orange" } : null, // prettier-ignore
     };
     const anlass = GERAET.arten.filter((a) => roh[a]).map((art) => ({ art, ...roh[art], stufe: roh[art].stufe || kachelStufe({ buchstabe: "R", regung: roh[art].um, seit: 0 }, jetzt, roh[art].warten || null).stufe })); // prettier-ignore
     const RANG = { rot: 0, orange: 1, wartet: 2, klein: 3 };
@@ -179,7 +182,7 @@ function geraetKachel(G, seit, jetzt) {
     const L = G.landung;
     const w = G.welt || {};
     const zeilen = [
-        ["Macher", dk != null ? `${n}/${dk}` : String(n)],
+        ["Macher", dk != null ? `${n ?? "–"}/${dk}` : String(n ?? "–")],
         ["Folge", w.folge || "–"],
         ["p95", Number.isFinite(w.p95) ? `${Math.round(w.p95)} ms` : "–"],
         ["Landung", L && Number.isFinite(L.um) ? `${L.name} vor ${min(jetzt - L.um)} min` : "–"],
@@ -225,6 +228,8 @@ function geraetAusStand(s) {
         arbeiter: (Array.isArray(s.arbeiter) ? s.arbeiter : []).slice(0, 16).map((a) => { const k = a && a.schritt && a.schritt.kachel; return { name: String((a && a.name) || "?").slice(0, 40), stufe: k ? k.stufe : null, um: Math.max((k && k.um) || 0, (a && a.aktivUm) || 0) }; }), // prettier-ignore
         landung: L ? { name: String(L.name).slice(0, 30), kopf: L.kopf || null, um: L.um } : null,
         ...(Number.isFinite(s.mass) ? { mass: s.mass } : {}),
+        // (platz7, A20a (3)) die lebenden Plätze des Geräts, wie die Schlange sie rechnet (scripts/lib/brief.cjs `schlangeZahl` → `hier`)
+        ...(s.schlange && s.schlange.zahl && Number.isFinite(s.schlange.zahl.hier) ? { plaetze: s.schlange.zahl.hier } : {}),
     };
 }
 // das Wort des roten Geräts an den Koordinator des MEISTERS — EINES je Anlass (die Zeit ist sein Beginn + rotMs, die Kennung folgt daraus);
@@ -1668,7 +1673,13 @@ function schrittSelbsttest() {
     if (lang.text.length > PRAESENT.textMax || !lang.text.endsWith('`wort --an p4 "…"` (vorn in seiner nächsten Antwort)') || !lang.text.includes("x".repeat(160) + "“")) f.push(`die lange Präsentation verliert ihren Fuß oder ihren Ort: ${lang.text.slice(-160)}`); // prettier-ignore
     // DAS GERÄT ALS KACHEL: offline nach 10 min rot, unter Deckel ab dem ersten Sehen (orange 5, rot 10), still ab der jüngsten Regung;
     // EIN Wort je rotem Anlass an den Koordinator des Meisters
-    const G0 = (jetzt, x = {}) => ({ name: "OMEN", gehoert: jetzt, haushalt: { deckel: 3 }, welt: { folge: "GRÜN", p95: 41 }, arbeiter: [{ name: "a1", stufe: "klein", um: jetzt }, { name: "a2", stufe: "rot", um: t - 11 * 60e3 }], landung: { name: "werk15", um: t - 12 * 60e3 }, ...x }); // prettier-ignore
+    const G0 = (jetzt, x = {}) => { const g = { name: "OMEN", gehoert: jetzt, haushalt: { deckel: 3 }, welt: { folge: "GRÜN", p95: 41 }, arbeiter: [{ name: "a1", stufe: "klein", um: jetzt }, { name: "a2", stufe: "rot", um: t - 11 * 60e3 }], landung: { name: "werk15", um: t - 12 * 60e3 }, ...x }; return { plaetze: g.arbeiter.length, ...g }; }; // prettier-ignore
+    // (platz7, A20a (3)) die Macher der Kachel sind die lebenden Plätze der Schlange (`plaetze` aus geraetAusStand ← schlange.zahl.hier):
+    // fünf Bäume bei vier Plätzen zeigen 4/3, ohne Schlange „–/3“ ohne Deckel-Urteil; Mutante „Bäume zählen“ → 5/3
+    const fuenfB = Array.from({ length: 5 }, (_, i) => ({ name: `b${i}`, stufe: "klein", um: t }));
+    const gp = (m) => geraetKachel({ ...geraetAusStand({ schlange: { zahl: { hier: 4 } } }), name: "OMEN", gehoert: t, haushalt: { deckel: 3 }, arbeiter: fuenfB }, {}, t, m); // prettier-ignore
+    const gl = geraetKachel({ name: "OMEN", gehoert: t, haushalt: { deckel: 3 }, arbeiter: [] }, {}, t);
+    if (gp().zeilen[0][1] !== "4/3" || gl.zeilen[0][1] !== "–/3" || gl.anlass.some((a) => a.art === "deckel") || gp("Bäume zählen").zeilen[0][1] === "4/3") f.push(`(A20a) die Macher der Kachel: ${gp().zeilen[0][1]} · ohne Schlange ${gl.zeilen[0][1]} ${JSON.stringify(gl.anlass)} (Soll 4/3 · –/3 ohne Deckel)`); // prettier-ignore
     const g1 = geraetKachel(G0(t + 4 * 60e3), { deckel: t }, t + 4 * 60e3);
     const g2 = geraetKachel(G0(t + 11 * 60e3), { deckel: t }, t + 11 * 60e3);
     const g3 = geraetKachel(G0(t, { arbeiter: [{ name: "a1", stufe: "klein", um: t }], haushalt: { deckel: 1 } }), {}, t + 11 * 60e3);
@@ -1686,7 +1697,7 @@ function schrittSelbsttest() {
     // unter Deckel; (c) zwei Macher im selben Buch tragen je ihren Ort, ein Macher ohne eigenes Blatt nie den eines anderen; (d) die
     // Präsentation trägt die Zeit des Eintritts ins Bauen, nicht den Beginn der Aufgabe
     const dkG = require("./haushalt.cjs").deckelVon("DESKTOP-23QVBVH");
-    const gG = (arb) => geraetKachel({ name: "DESKTOP-23QVBVH", gehoert: t, haushalt: { deckel: dkG }, arbeiter: arb, welt: { folge: "GRÜN", p95: 30 } }, { deckel: t - 11 * 60e3 }, t); // prettier-ignore
+    const gG = (arb) => geraetKachel({ name: "DESKTOP-23QVBVH", gehoert: t, haushalt: { deckel: dkG }, arbeiter: arb, plaetze: arb.length, welt: { folge: "GRÜN", p95: 30 } }, { deckel: t - 11 * 60e3 }, t); // prettier-ignore
     const voll = gG([{ name: "himmel2", stufe: "klein", um: t }]);
     const leer = gG([]);
     const wartet = gG([{ name: "himmel2", stufe: "wartet", um: t - 22 * 60e3 }]);

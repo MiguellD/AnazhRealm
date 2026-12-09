@@ -755,7 +755,11 @@ function zugWahl(S, { neu, briefe = {}, leben = new Map(), koepfe = [], hier = n
         const h = zeileBelegt({ ids: [x.id], neu, briefe, leben, koepfe, ende }, jetzt, mutante)[0];
         if (h) return { nein: `${zeile} hält ${h.wer} (Brief ${new Date(h.um).toTimeString().slice(0, 5)}, lebt) — übernimm beim Namen mit \`--auf ${h.wer}\`` }; // prettier-ignore
         const mein = briefe[neu];
-        return { x, schon: !!(mein && mein.fuenf && jetzt - mein.um < BELEGT.lebenMs && zeileVon(mein.fuenf.gesetz).includes(zeile)) };
+        const schon = !!(mein && mein.fuenf && jetzt - mein.um < BELEGT.lebenMs && zeileVon(mein.fuenf.gesetz).includes(zeile));
+        // (platz7, A20a (1)) die Ruhe urteilt der Zug, EINMAL: beim Namen verweigert er die ruhende Zeile (wer sie schon im Brief trägt, behält sie)
+        const ruht = schon || mutante === "Ruhe am Tor" ? null : ruhtUrteil(x);
+        if (ruht) return { nein: ruht };
+        return { x, schon };
     }
     const mein = briefe[neu];
     if (mein && mein.fuenf && jetzt - mein.um < BELEGT.lebenMs && !kopfNach(koepfe, neu, mein.um))
@@ -763,7 +767,7 @@ function zugWahl(S, { neu, briefe = {}, leben = new Map(), koepfe = [], hier = n
             const x = offen.find((y) => y.id === id);
             if (x && frei(x)) return { x, schon: true };
         }
-    const ok = (y) => !y.ortHalter && !y.zerlegen && (!hier || y.geraet === "beide" || y.geraet === hier) && (mutante === "blind ziehen" ? !y.halter : frei(y)); // prettier-ignore
+    const ok = (y) => !y.ortHalter && !ruhtUrteil(y) && (!hier || y.geraet === "beide" || y.geraet === hier) && (mutante === "blind ziehen" ? !y.halter : frei(y)); // prettier-ignore
     const x = offen.find(ok);
     if (!x) return null;
     // der Zeuge des Nervs `wahlReihe`, am Wert, den der Zug setzt: ruht x, hält sie ein lebender Platz (ohne Mutante gefragt), oder steht
@@ -773,7 +777,7 @@ function zugWahl(S, { neu, briefe = {}, leben = new Map(), koepfe = [], hier = n
     const R = wahlReihe(S);
     const vorher = R.slice(0, Math.max(0, R.indexOf(x))).find(okRein);
     const h = freiRein(x) ? null : zeileBelegt({ ids: [x.id], neu, briefe, leben, koepfe, ende }, jetzt)[0];
-    const bruch = x.zerlegen ? "sie ruht (ZERLEGEN)" : h ? `${h.wer} hält sie lebend` : vorher ? `die Reihe A → B → C gibt ${vorher.id} vor ihr frei` : R.includes(x) ? null : "sie steht nicht in der Reihe"; // prettier-ignore
+    const bruch = ruhtUrteil(x) ? "sie ruht (ZERLEGEN)" : h ? `${h.wer} hält sie lebend` : vorher ? `die Reihe A → B → C gibt ${vorher.id} vor ihr frei` : R.includes(x) ? null : "sie steht nicht in der Reihe"; // prettier-ignore
     return { x, schon: false, ...(bruch ? { bruch } : {}) };
 }
 // der vorläufige Brief des Zugs: EIN Ereignis im Wort-Strom (es legt sich ins Brief-Buch und reist mit dem Wächter) — die fünf Zeilen folgen
@@ -1028,13 +1032,15 @@ function schliesseZeile(kopf, briefe = null, mutante = null) {
     // halb (stufe), gleich wie ihr Titel heute lautet — bis hier band nur der Schlüssel am Titel, und A12 stand „frei“, nachdem edd4af5a89
     // sie mit „SCHLANGE A12 zu“ schloss und die Hand den Titel umschrieb. Mutante „Betreff blind“
     const wer = (m && m[1]) || (/^(?:LEHRE|GLIED|HALB|URTEIL|NUTZWERT|GRIFF) ([\w-]+\d): /m.exec(rumpf) || [])[1] || "?";
-    const betreff = mutante === "Betreff blind" ? [] : [...rumpf.split("\n")[0].matchAll(/\bSCHLANGE ([ABC]\d{1,4}[a-z]?) (zu|stufe)\b/g)].map((b) => ({ schluessel: null, id: b[1], macher: wer, kopf: h, halb: b[2] === "stufe" })); // prettier-ignore
-    if (m) return [...(m[2].match(/S-[ABC]\d{1,4}[a-z]?-[0-9a-f]{6}/g) || []).map((s) => ({ schluessel: s, id: s.split("-")[1], macher: m[1], kopf: h, halb })), ...betreff]; // prettier-ignore
+    // (platz7, A20a) jeder Schluss trägt die Zeit seines Kopfs (`ms`): ab ihr zählt eine Mutter, deren Teilzeile er schloss, ihre Läufe neu
+    const ms = Number((kopf && kopf.ms) || 0);
+    const betreff = mutante === "Betreff blind" ? [] : [...rumpf.split("\n")[0].matchAll(/\bSCHLANGE ([ABC]\d{1,4}[a-z]?) (zu|stufe)\b/g)].map((b) => ({ schluessel: null, id: b[1], macher: wer, kopf: h, halb: b[2] === "stufe", ms })); // prettier-ignore
+    if (m) return [...(m[2].match(/S-[ABC]\d{1,4}[a-z]?-[0-9a-f]{6}/g) || []).map((s) => ({ schluessel: s, id: s.split("-")[1], macher: m[1], kopf: h, halb, ms })), ...betreff]; // prettier-ignore
     const o = [...betreff];
     for (const macher of new Set([...rumpf.matchAll(RUMPF_MACHER)].map((x) => x[1]))) {
         const b = briefe && briefe[macher];
         if (!b || !b.fuenf || !(Number(b.um) <= Number(kopf.ms))) continue;
-        for (const id of zeileVon(b.fuenf.gesetz)) if (!o.some((x) => x.id === id)) o.push({ schluessel: null, id, macher, kopf: h, halb });
+        for (const id of zeileVon(b.fuenf.gesetz)) if (!o.some((x) => x.id === id)) o.push({ schluessel: null, id, macher, kopf: h, halb, ms });
     }
     return o;
 }
@@ -1112,6 +1118,23 @@ function zerlegenVon(laeufe, mutante = null) {
     const ohne = (laeufe || []).filter((l) => l.urteil !== "GRÜN");
     return ohne.length >= ZERLEGEN.laeufe && !(laeufe || []).some((l) => l.urteil === "GRÜN") ? { n: ohne.length, hindernis: hindernisVon(ohne.slice(0, ZERLEGEN.laeufe)) } : null; // prettier-ignore
 }
+// (platz7, A20a (1); Koordinator 9.12. 20:51: `brief --zeile A22` gab platz6 die ruhende Zeile, `schritt E` verweigerte sie eine Stunde
+// später) EIN URTEIL „RUHT“, UND ES FÄLLT AM ZUG: der Zug ohne Namen überspringt die Zeile, der Zug beim Namen verweigert sie mit diesem
+// Satz — ein Tor eines laufenden Laufs fragt die Ruhe nie wieder: wer die Zeile im Brief bekam, passiert mit ihr jedes Tor (Anderson 2010:
+// gezogen wird die Karte EINMAL, am Pull; danach ist sie in Arbeit). (rein) Zeile → Satz | null
+const ruhtUrteil = (x) => (x && x.zerlegen ? `${x.id} ruht (ZERLEGEN, ${x.zerlegen.n} Läufe ohne GRÜN${x.zerlegen.hindernis ? `, Hindernis ${x.zerlegen.hindernis}` : ""})${x.zerlegen.teil ? ` — zieh ihre Teilzeile ${x.zerlegen.teil}` : " — der Koordinator setzt die Zeile des Hindernisses darüber"}` : null); // prettier-ignore
+// (platz7, A20a (2)) DIE RUHE ENDET: schloss ein Kopf eine Teilzeile der Mutter (die gerechnete `<id>a` oder eine Zeile der Hand „zerlegt
+// aus <id>“) GANZ, ist das Hindernis gefallen — die Mutter zählt ihre Läufe NEU ab diesem Kopf (Russell & Norvig 2010: Hill-Climbing mit
+// Neustart beginnt am neuen Ort mit neuem Zähler); zwei neue Läufe ohne GRÜN legen sie wieder zur Ruhe, ihr eigenes Soll urteilt.
+// (rein) `erbe` [{ ms, urteil }], `teilZu` [{ ms }] die geschlossenen Teilzeilen → die Läufe, die zählen. Mutante „Zähler alt“: der
+// Stand davor — eine geschlossene Teilzeile hob die Ruhe für immer, die Läufe danach zählten nie
+function erbeSeitTeil(erbe, teilZu, mutante = null) {
+    if (!(teilZu || []).length) return erbe || [];
+    if (mutante === "Zähler alt") return [];
+    const seit = Math.max(...teilZu.map((s) => Number(s.ms) || 0));
+    return (erbe || []).filter((l) => Number(l.ms) > seit);
+}
+const ZERLEGT_AUS = /\bzerlegt aus ([AB]\d{1,4}[a-z]?)\b/;
 // rein: der Schluss aus den Köpfen der Linie (`koepfe` [{ h, ms, rumpf }], der jüngste zuerst): zu, sobald EIN Kopf ganz landete, sonst
 // halb mit dem jüngsten → Map (schlüssel | „id:<id>“ fürs Erbe) → { id, kopf, macher, halb }
 function schlussVon(koepfe, briefe = null, mutante = null) {
@@ -1146,6 +1169,7 @@ function schlangeLesen(plan, worte, plaetze = [], geraet = null, koepfe = [], br
     // nicht mehr: ihr nächster Lauf startet neu am gehobenen Hindernis (Russell & Norvig 2010, Hill-Climbing mit Neustart)
     const inPlan = new Set(zeilen.slice(ab + 1).map((z) => (/^-\s*([AB]\d+[a-z]?)\s*·/.exec(z.trim()) || [])[1]).filter(Boolean));
     const teilId = (id) => (/[a-z]$/.test(id) ? id.slice(0, -1) + String.fromCharCode(id.charCodeAt(id.length - 1) + 1) : `${id}a`);
+    const handTeil = new Map(); // Mutter → [Zeile der Hand „zerlegt aus <Mutter>“]
     const schlussVonX = (x) => {
         const s1 = mutante === "ohne Titel" ? [...schluss.values()].find((v) => v.id === x.id && v.schluessel) : schluss.get(x.schluessel);
         const s2 = schluss.get(`id:${x.id}`); // das Erbe: an die Kennung gebunden
@@ -1165,14 +1189,21 @@ function schlangeLesen(plan, worte, plaetze = [], geraet = null, koepfe = [], br
         const oh = !h && ortHalt && x.ort ? ortHalt(x) : null;
         // (lauf1) das Erbe der Zeile und, nach zwei Läufen ohne GRÜN, „zerlegen“ — sie ruht für den Kreis, der Vorschlag überspringt sie
         const erbe = erbeVon(x, EI, briefe);
-        let zl = zerlegenVon(erbe, mutante);
-        if (zl && zl.hindernis && blk !== "C" && mutante !== "Teilzeile gedruckt") {
-            const t = { id: teilId(x.id), buch: x.buch, titel: zl.hindernis, ort: x.ort, sprosse: x.sprosse, geraet: x.geraet, notiz: `Teilzeile von ${x.id}`, teil: x.id }; // prettier-ignore
-            t.schluessel = schlangeSchluessel(t);
-            const st = schlussVonX(t);
-            if (st && !st.halb) (zl = null), S.zu.push({ ...t, kopf: st.kopf, macher: st.macher }); // die Teilzeile ist zu: die Zeile ruht nicht mehr
-            else if (!inPlan.has(t.id)) lege(t, blk);
-            if (zl) zl.teil = t.id;
+        // (platz7, A20a (2)) die Teilzeilen der Mutter: die gerechnete `<id>a` (Titel aus dem Hindernis aller Läufe) und jede Zeile der Hand
+        // „zerlegt aus <id>“ (B3c aus B3 · A22a aus A22) — bis hier sah nur die gerechnete, und eine Mutter unter einer Hand-Teilzeile ruhte
+        // für immer. Eine geschlossene Teilzeile startet den Zähler neu (`erbeSeitTeil`); die gerechnete steht in ZU genau einmal
+        const zl0 = blk !== "C" ? zerlegenVon(erbe, mutante) : null;
+        const tg = zl0 && zl0.hindernis && mutante !== "Teilzeile gedruckt" ? { id: teilId(x.id), buch: x.buch, titel: zl0.hindernis, ort: x.ort, sprosse: x.sprosse, geraet: x.geraet, notiz: `Teilzeile von ${x.id}`, teil: x.id } : null; // prettier-ignore
+        if (tg) tg.schluessel = schlangeSchluessel(tg);
+        const teile = [...(tg ? [tg] : []), ...(mutante === "Hand-Teil blind" ? [] : (handTeil.get(x.id) || []).filter((t) => !tg || t.id !== tg.id))]; // prettier-ignore
+        const teilZu = teile.map((t) => [t, schlussVonX(t)]).filter(([, st]) => st && !st.halb);
+        for (const [t, st] of teilZu) if (t === tg && !inPlan.has(t.id)) S.zu.push({ ...t, kopf: st.kopf, macher: st.macher });
+        let zl = teilZu.length ? zerlegenVon(erbeSeitTeil(erbe, teilZu.map(([, st]) => st), mutante), mutante) : zl0;
+        if (zl && blk !== "C") {
+            const offenT = teile.find((t) => !teilZu.some(([u]) => u === t));
+            if (offenT === tg && tg && !inPlan.has(tg.id)) lege(tg, blk);
+            // ruht sie neu nach einer geschlossenen Teilzeile, nennt die Ruhe die offene Teilzeile oder keine (die Hand setzt die nächste)
+            if (offenT) zl.teil = offenT.id;
         }
         const y = { ...x, halter: h, ...(oh ? { ortHalter: oh } : {}), ...(s ? { halb: { kopf: s.kopf, macher: s.macher } } : {}), ...(erbe.length ? { erbe } : {}), ...(zl ? { zerlegen: zl } : {}) }; // prettier-ignore
         if (blk === "C") return void (S.C.length < SCHLANGE.C ? S.C : S.cWeiter).push(y);
@@ -1184,6 +1215,7 @@ function schlangeLesen(plan, worte, plaetze = [], geraet = null, koepfe = [], br
         (voll && (!zl || mutante === "Ruhe im Deckel") ? S.jenseits : S[blk]).push(y);
     };
     Object.defineProperty(S, "cWeiter", { enumerable: false, writable: true, value: [] });
+    const gelesen = [];
     for (let i = ab + 1; ab >= 0 && i < zeilen.length && !/^## /.test(zeilen[i]); i++) {
         const z = zeilen[i].trim();
         if (!z.startsWith("-")) continue;
@@ -1196,8 +1228,14 @@ function schlangeLesen(plan, worte, plaetze = [], geraet = null, koepfe = [], br
         const [, blk, n, buch, titel, ort] = m;
         const x = { id: `${blk}${n}`, buch, titel, ort, sprosse: F.sprosse, geraet: F.geraet, notiz: F.notiz };
         x.schluessel = schlangeSchluessel(x);
-        lege(x, blk);
+        gelesen.push([x, blk]);
     }
+    // (platz7, A20a (2)) die Teilzeilen der Hand je Mutter, bevor die erste Zeile liegt (die Teilzeile steht in PLAN.md über ihrer Mutter)
+    for (const [x] of gelesen) {
+        const mu = (ZERLEGT_AUS.exec(`${x.titel} ${x.notiz || ""}`) || [])[1];
+        if (mu && mu !== x.id) handTeil.set(mu, [...(handTeil.get(mu) || []), x]);
+    }
+    for (const [x, blk] of gelesen) lege(x, blk);
     // (platz8, A20a (2)) C IST ZIEHBAR: jede nächste ungebuchte Sprosse der Wortliste (die mit Maß-Wort zuerst) ist eine Zeile mit fester
     // Kennung (`cZeile`: C<Stelle in plan/worte.json>), Buch, Wort und Ort — als oberste freie und beim Namen. Bis hier trug C weder Buch
     // noch Ort, und `--zeile C1` wurde abgewiesen: kein freier Platz buchte je eine Sprosse aus der Schlange
@@ -1211,9 +1249,23 @@ function schlangeLesen(plan, worte, plaetze = [], geraet = null, koepfe = [], br
     // (A20a (1)) der Vorschlag ist der Zug ohne Namen: dieselbe Reihe A → B → C, die oberste, die kein lebender Platz hält
     S.vor = wahlReihe(S, mutante).find((x) => !x.halter && !x.ortHalter && !x.zerlegen && (!hier || x.geraet === "beide" || x.geraet === hier)) || null; // prettier-ignore
     // (A20a (7)) EINE Zahl: offen sind die Zeilen A und B (unter dem Deckel und jenseits), ohne ruhende und ohne geschlossene
-    S.offen = [...S.A, ...S.B, ...S.jenseits].filter((x) => mutante === "offen roh" || !x.zerlegen).length;
-    S.ruhen = [...S.A, ...S.B, ...S.jenseits].filter((x) => x.zerlegen).length;
+    const Zl = schlangeZahl(S);
+    S.offen = mutante === "offen roh" ? Zl.offen + Zl.ruhen : Zl.offen;
+    S.ruhen = Zl.ruhen;
     return S;
+}
+// (platz7, A20a (3); Koordinator 9.12. 21:0x: „die Zählung offen · ruhen · zu · Plätze ist EINE reine Funktion an einem Ort, Ansicht, Sieb
+// und Kachel lesen sie — nichts zählt im HUD“) DIE ZAHL DER SCHLANGE: offen sind die Zeilen A und B (unter dem Deckel und jenseits) ohne
+// ruhende, ruhen die ruhenden, zu die geschlossenen Kennungen (jede einmal), Plätze die lebenden aus Brief, Leben, Landung und Heim-Ende
+// (`schlangeHier` → `quellen.plaetze`), `hier` die am Gerät `geraet`. Der Wächter trägt sie im Stand (scripts/werkbank.cjs `werkSchlange`),
+// das Sieb (stamm/netz-p2p.js) lässt sie ganz durch, die Ansicht und die Kachel des Geräts (scripts/lib/schritt.cjs `geraetKachel`)
+// zeichnen sie. Anderson & Bozheva 2018 (KMM LW 4.1): das Board zählt WIP je Klasse, eine blockierte Karte zählt nie als frei.
+// (rein) → { offen, ruhen, zu, plaetze, hier }
+function schlangeZahl(S, geraet = null) {
+    const Z = [...((S && S.A) || []), ...((S && S.B) || []), ...((S && S.jenseits) || [])];
+    const pl = (S && S.quellen && S.quellen.plaetze) || [];
+    const g = String(geraet || "").toLowerCase();
+    return { offen: Z.filter((x) => !x.zerlegen).length, ruhen: Z.filter((x) => x.zerlegen).length, zu: new Set(((S && S.zu) || []).map((x) => x.id)).size, plaetze: pl.length, hier: g ? pl.filter((p) => !p.geraet || p.geraet === g).length : pl.length }; // prettier-ignore
 }
 // rein: die Leiter einer Sprosse („erleben.spieler.praesenz S1“, „same.preis.ankunft#2“) → „erleben.spieler.praesenz“
 const leiterVon = (sp) => String(sp || "").split(/[\s#]/)[0];
@@ -2290,6 +2342,29 @@ function wahlSelbsttest(worte) {
     // (7) EINE Zahl: offen ohne ruhende (A3) und ohne geschlossene
     if (S3().offen !== 10 || S3().ruhen !== 1 || S5("zu").offen !== 3 || !/^ {2}OFFEN 10 \(ruhen 1 /m.test(schlangeText(S3()))) f.push(`A20a (7): offen ${S3().offen} · ruhen ${S3().ruhen} · nach Betreff zu ${S5("zu").offen} (Soll 10 · 1 · 3)`); // prettier-ignore
     if (S3("offen roh").offen === 10) f.push("A20a (7): die Mutante „offen roh“ blieb grün");
+    // (8, platz7; Koordinator 20:51) EIN URTEIL „RUHT“, AM ZUG: beim Namen verweigert der Zug die ruhende A3 mit dem Satz von `ruhtUrteil`;
+    // wer A3 schon im Brief trägt, behält sie (kein späteres Tor fragt); Mutante „Ruhe am Tor“ (der Zug gibt sie her) fällt
+    const brA3 = { ...br, p9: { um: J, fuenf: { gesetz: "A3 der Schlange" } } };
+    const n8 = zw(S3(), { zeile: "A3" });
+    const s8 = zw(S3(), { zeile: "A3", briefe: brA3, leben: lb(brA3) });
+    if (!/^A3 ruht \(ZERLEGEN, 2 Läufe ohne GRÜN\)/.test(n8.nein || "") || (s8.x || {}).id !== "A3" || ruhtUrteil({ id: "A1" })) f.push(`A20a (8): die Ruhe am Zug — beim Namen ${n8.nein || (n8.x || {}).id} · im Brief ${s8.nein || (s8.x || {}).id}`); // prettier-ignore
+    if (zw(S3(), { zeile: "A3" }, "Ruhe am Tor").nein) f.push("A20a (8): die Mutante „Ruhe am Tor“ blieb grün");
+    // (9) DIE RUHE ENDET: A12 „zerlegt aus A3“ (eine Teilzeile der Hand) schließt GRÜN bei J — A3 ist wieder ziehbar, ruhen 1 → 0; zwei neue
+    // Läufe ohne GRÜN nach J legen sie wieder zur Ruhe (der Zähler beginnt am Schluss der Teilzeile); Mutanten „Hand-Teil blind“ · „Zähler alt“
+    const P9 = `${P3}\n- A12 · werkbank · zerlegt aus A3: das Hindernis · Ort scripts/h.cjs · Gerät beide`;
+    const zu12 = { h: "zu12000000", ms: J, rumpf: "werkbank: Hindernis fällt · SCHLANGE A12 zu\n\nLEHRE p8: x" };
+    const neu2 = [1, 2].map((i) => ({ h: `neu${i}00000000`, ms: J + i, rumpf: `werkbank: neu ${i} · SCHLANGE A3 stufe\n\nURTEIL q${i}: STUFE · 1 von 2 im Soll` })); // prettier-ignore
+    const S9 = (k, m = null) => schlangeLesen(P9, worte, [], "Radeon", k, null, m);
+    const a3 = (S) => [...S.A, ...S.jenseits].find((x) => x.id === "A3") || {};
+    if (!a3(S9(k3)).zerlegen || a3(S9(k3)).zerlegen.teil !== "A12" || a3(S9([zu12, ...k3])).zerlegen || S9([zu12, ...k3]).ruhen !== 0 || !a3(S9([...neu2, zu12, ...k3])).zerlegen) f.push(`A20a (9): die Ruhe endet nicht — vor dem Schluss ${JSON.stringify(a3(S9(k3)).zerlegen)} · danach ${JSON.stringify(a3(S9([zu12, ...k3])).zerlegen)} · zwei neue Läufe ${JSON.stringify(a3(S9([...neu2, zu12, ...k3])).zerlegen)}`); // prettier-ignore
+    if (!a3(S9([zu12, ...k3], "Hand-Teil blind")).zerlegen) f.push("A20a (9): die Mutante „Hand-Teil blind“ blieb grün");
+    if (a3(S9([...neu2, zu12, ...k3], "Zähler alt")).zerlegen) f.push("A20a (9): die Mutante „Zähler alt“ blieb grün");
+    // (10) ein Betreff mit beiden Marken schließt beide: Teilzeile und Mutter
+    const S10 = S9([{ h: "beide00000", ms: J, rumpf: "werkbank: x · SCHLANGE A12 zu · SCHLANGE A3 zu\n\nLEHRE p8: x" }, ...k3]);
+    if (!["A12", "A3"].every((id) => S10.zu.some((x) => x.id === id)) || a3(S10).id) f.push(`A20a (10): zwei Marken schließen nicht beide — zu ${S10.zu.map((x) => x.id)}`); // prettier-ignore
+    // (11) DIE ZAHL IST EINE FUNKTION (`schlangeZahl`): ruhende nie offen, jede geschlossene Kennung einmal, Plätze gesamt und am Gerät
+    const Z11 = schlangeZahl({ A: [{ id: "A1" }, { id: "A2", zerlegen: { n: 2 } }], B: [], jenseits: [{ id: "A3" }], zu: [{ id: "A5a" }, { id: "A5a" }, { id: "A9" }], quellen: { plaetze: [{ geraet: "omen" }, { geraet: "radeon" }, { geraet: "omen" }] } }, "OMEN"); // prettier-ignore
+    if (JSON.stringify(Z11) !== JSON.stringify({ offen: 2, ruhen: 1, zu: 2, plaetze: 3, hier: 2 })) f.push(`A20a (11): die Zahl der Schlange ${JSON.stringify(Z11)} (Soll offen 2 · ruhen 1 · zu 2 · Plätze 3 · hier 2)`); // prettier-ignore
     return f;
 }
 function briefSelbsttest() {
@@ -2489,7 +2564,7 @@ function briefSelbsttest() {
     return f;
 }
 
-module.exports = { wahlReihe, cZeile, standZeilen, startZeilen, freiePlaetzeLesen, endeVon, brief, briefeJetzt, laufAuftrag, ortWissen, ORT_DATEI, schlangeLesen, schlangeHier, schlangeText, SCHLANGE, zeileVon, schliesseZeile, schlussVon, briefZeilen, schlangeSchluessel, schlangeRumpfZeile, rumpfMitSchlange, leistungsZeile, landeSchluessel, lastTafel, heimWahl, HEIM, PLATZ, platzLebt, platzVon, platzTot, transkriptEndet, briefKoordinator, koordinatorPunkte, journalBlock, lehrenZeilen, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF, lebenszeichen, lebtVon, BELEGT };
+module.exports = { wahlReihe, ruhtUrteil, schlangeZahl, cZeile, standZeilen, startZeilen, freiePlaetzeLesen, endeVon, brief, briefeJetzt, laufAuftrag, ortWissen, ORT_DATEI, schlangeLesen, schlangeHier, schlangeText, SCHLANGE, zeileVon, schliesseZeile, schlussVon, briefZeilen, schlangeSchluessel, schlangeRumpfZeile, rumpfMitSchlange, leistungsZeile, landeSchluessel, lastTafel, heimWahl, HEIM, PLATZ, platzLebt, platzVon, platzTot, transkriptEndet, briefKoordinator, koordinatorPunkte, journalBlock, lehrenZeilen, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF, lebenszeichen, lebtVon, BELEGT };
 // (platz6) DIE PROBE DES SCHLOSSES (Selbsttest „Zug A13“ (4)): ein Kind wartet bis zur gemeinsamen ms, zieht aus dem Buch die erste freie
 // Zeile, hält sie 150 ms zwischen Lesen und Schreiben (das Fenster des Briefs, gestaucht) und nennt sie — mit `ohne` am Schloss vorbei
 if (require.main === module && process.env.ANAZH_ZUG_PROBE) {

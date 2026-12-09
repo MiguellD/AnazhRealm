@@ -3843,7 +3843,10 @@ class AnazhRealm_netz_p2p {
         const mg = ms && ms.grok && typeof ms.grok === "object" ? ms.grok : null;
         const tu = (v, n) => (v && typeof v === "object" && T(v.text, n) ? { text: T(v.text, n), um: Z(v.um) } : null);
         const gk = mg ? { offen: Z(mg.offen) || 0, geliefert: Z(mg.geliefert) || 0, letzteH: Z(mg.letzteH), fehlen: Z(mg.fehlen) || 0, fehler: T(mg.fehler, 160), naechste: liste(mg.naechste, 3).map((n) => ({ punkt: T(n.punkt, 40), was: T(n.was, 120) })).filter((n) => n.punkt), wort: tu(mg.wort, 200), lieferung: tu(mg.lieferung, 200) } : null; // prettier-ignore
-        const schlange = ms ? { A: zs(ms.A, 10), B: zs(ms.B, 10), C: zs(ms.C, 5), vor: T(ms.vor, 6), ...(Number.isFinite(Z(ms.offen)) ? { offen: Z(ms.offen), ruhen: Z(ms.ruhen) || 0, ...(Number.isFinite(Z(ms.zu)) ? { zu: Z(ms.zu) } : {}), plaetze: pls } : {}), ...(mk ? { karte: mk } : {}), ...(gk ? { grok: gk } : {}) } : null; // prettier-ignore
+        // (platz7, A20a (3)) die Zahl der Schlange reist ganz, wie scripts/lib/brief.cjs `schlangeZahl` sie rechnet — hier zählt niemand
+        const mz = ms && ms.zahl && typeof ms.zahl === "object" ? ms.zahl : null;
+        const zahl = mz && ["offen", "ruhen", "zu", "plaetze", "hier"].every((k) => Number.isFinite(Z(mz[k]))) ? { offen: Z(mz.offen), ruhen: Z(mz.ruhen), zu: Z(mz.zu), plaetze: Z(mz.plaetze), hier: Z(mz.hier) } : null; // prettier-ignore
+        const schlange = ms ? { A: zs(ms.A, 10), B: zs(ms.B, 10), C: zs(ms.C, 5), vor: T(ms.vor, 6), ...(zahl ? { zahl, plaetze: pls } : {}), ...(mk ? { karte: mk } : {}), ...(gk ? { grok: gk } : {}) } : null; // prettier-ignore
         return { geraet, rolle: m.rolle === "meister" ? "meister" : "slave", tuer: Z(m.tuer), kopf: T(m.kopf, 12), welt: w, broker: T(m.broker, 64), seit: Z(m.seit), voll: m.voll === true, haushalt, arbeiter, beendet, ...(schlange ? { schlange } : {}), ...(geraete.length ? { geraete } : {}) }; // prettier-ignore
     }
 
@@ -4018,7 +4021,8 @@ AnazhRealm.WERK_KACHEL_STUFEN = Object.freeze(["klein", "orange", "rot", "wartet
 AnazhRealm.WERK_RAUM = Object.freeze({ name: "werkstatt", pv: 1, altMs: 60000, fallMs: 120000, geraeteMax: 8, arbeiterMax: 16, buecherMax: 48 }); // prettier-ignore
 // DER NERV DES SIEBS DER SCHLANGE (rein, je Stand über ≤ 25 Zeilen, die das Sieb ohnehin liest; platz7, A20a): `roh` die Schlange, die
 // der Wächter sendet (scripts/werkbank.cjs `werkSchlange`), `gesiebt` was das Sieb durchließ — fällt eine Zeile im Rahmen des Siebs (A ≤ 10 ·
-// B ≤ 10 · C ≤ 5) still heraus, verliert eine ruhende ihr Zeichen oder die Zahl „offen“, ist es ein Riss (der Text), sonst null. Schwelle 0:
+// B ≤ 10 · C ≤ 5) still heraus, verliert eine ruhende ihr Zeichen oder ändert sich ein Feld der Zahl (offen · ruhen · zu · Plätze), ist es
+// ein Riss (der Text), sonst null. Schwelle 0:
 // Anderson & Bozheva 2018 (Kanban Maturity Model) — eine Karte verlässt das Board nie unsichtbar, eine blockierte trägt ihr Zeichen
 AnazhRealm.schlangeSiebHaelt = (roh, gesiebt) => {
     if (!roh || typeof roh !== "object") return null;
@@ -4037,8 +4041,13 @@ AnazhRealm.schlangeSiebHaelt = (roh, gesiebt) => {
         const g = G.filter((x) => x.ruht).length;
         if (g !== r) return `Schlange ${k}: ${r} ruhend gesendet → ${g} ruhend gesiebt`;
     }
-    if (Number.isFinite(roh.offen) && !Number.isFinite(gesiebt.offen))
-        return `Schlange: offen ${roh.offen} gesendet → fehlt gesiebt`;
+    // die Zahl der Schlange (scripts/lib/brief.cjs `schlangeZahl`) kommt Feld für Feld so an, wie sie gesendet wurde
+    const rz = roh.zahl && typeof roh.zahl === "object" ? roh.zahl : null;
+    for (const k of rz ? ["offen", "ruhen", "zu", "plaetze", "hier"] : []) {
+        if (!Number.isFinite(rz[k])) continue;
+        const g = gesiebt.zahl ? gesiebt.zahl[k] : undefined;
+        if (g !== rz[k]) return `Schlange: ${k} ${rz[k]} gesendet → ${g ?? "fehlt"} gesiebt`;
+    }
     return null;
 };
 // DER NERV DER STETIGKEIT (rein, O(1) je Stand; tuer8): `vorher` der gehaltene Stand eines Geräts, `jetzt` der neue — fällt die Zahl seiner
