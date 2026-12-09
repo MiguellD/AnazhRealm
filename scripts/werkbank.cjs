@@ -1375,6 +1375,11 @@ function geschichteSelbsttest() {
     if (h.spielen.length || namen(h.faellt) !== "welt-licht.js,stamm/x.js") f.push(`die Heilung: spielt [${namen(h.spielen)}], fällt [${namen(h.faellt)}]`);
     const a = geschichteWahl(G, { linie, imAkt: 8 });
     if (namen(a.spielen) !== "" || !a.faellt.some((x) => x.g.nr === 8 && /Akt 8/.test(x.warum))) f.push(`der Akt, der selbst lud: ${JSON.stringify(a.faellt.map((x) => x.warum))}`); // prettier-ignore
+    // (tuer9) der Fall 02:2x: der halbe Zug von schnee8 (stamm/x.js, die Linie unbewegt) brach die Stimme — ein Laden von Hand spielt ihn NICHT nach
+    const bruch = (g) => (g.datei === "stamm/x.js" && g.blob === "b1".repeat(20) ? "der Zug brach die Stimme der Tür (KERN-PFLICHT stadt:schirmVon, Akt 8 von schnee8)" : null); // prettier-ignore
+    const sb = geschichteWahl(G, { linie, bruch });
+    if (namen(sb.spielen) !== "" || !sb.faellt.some((x) => x.g.nr === 8 && /brach die Stimme/.test(x.warum))) f.push(`der Zug, der die Stimme brach, spielt nach: spielt [${namen(sb.spielen)}]`); // prettier-ignore
+    if (namen(geschichteWahl(G, { linie, bruch, mutante: "ohne Bruch" }).spielen) !== "stamm/x.js") f.push("die Mutante „ohne Bruch“ spielt den Zug nicht — der Fall misst nichts"); // prettier-ignore
     console.log(`  GESCHICHTE (658ae726 aus git): welt-licht.js ${vor.slice(0, 8)} → ${nach.slice(0, 8)} — der fremde Blob fällt (${w.faellt.length ? w.faellt[0].warum : "spielt!"}), die Mutante „ohne Linie“ spielt ihn`); // prettier-ignore
     return f;
 }
@@ -2450,6 +2455,9 @@ async function starte() {
     // letzte Eintrag je Datei trägt `fremd`), mit dem Text, den die Welt trug — `lade` spielt sie nach dem Einrichten wieder ein
     // (`geschichteSpielen`); bis dahin wartet sie hier, ein zweites `load` davor fügt nur hinzu
     const geschichte = [];
+    // DIE ZÜGE, DIE DIE STIMME BRACHEN (`geschichteWahl` → `bruch`): je fremdem Blob, der lebte, als die Stimme an der Pflicht-Wand brach, der
+    // Grund — die Geschichte spielt ihn nach keinem Laden wieder ein (auch nicht nach dem von Hand); ein Schlüssel trägt Datei und Blob
+    const stimmeBruch = new Map();
     // DIE GESTOSSENE ZEILE DER SEITE (werk20, `SW_LIB().STROM_BINDUNG`): an den Autor des letzten Tauschs (mit seinen Dateien) und an den
     // Koordinator — EIN Wort mit Stoß im Protokoll des Geräts, eine Zeile im Log der Tür
     const stromStoss = (zeile) => {
@@ -4982,7 +4990,7 @@ async function starte() {
         };
         // DIE WAHL (`geschichteWahl`, rein): der Akt, in dem die Seite sich selbst lud (werk28), die Heilung und jede Datei, die die Linie
         // seit dem Tausch bewegte, fallen beim Namen — ihr Macher tauscht neu; was die Linie trägt, trägt die Welt schon
-        const W = geschichteWahl(G, { linie: (d) => gitKennung(`${kopf}:${d}`), heilung: /Heilung/.test(String(z.klasse || "")), imAkt: z.aktNr != null ? z.aktNr : null }); // prettier-ignore
+        const W = geschichteWahl(G, { linie: (d) => gitKennung(`${kopf}:${d}`), heilung: /Heilung/.test(String(z.klasse || "")), imAkt: z.aktNr != null ? z.aktNr : null, bruch: (g) => stimmeBruch.get(`${g.datei}|${String(g.blob).slice(0, 10)}`) || null }); // prettier-ignore
         if (W.faellt.length) console.log(`[tür] GESCHICHTE FÄLLT: ${W.faellt.map((x) => `${name(x.g)} (${x.warum})`).join(" · ")} — ihr Macher tauscht neu`); // prettier-ignore
         const offen = W.spielen;
         if (!offen.length) return W.faellt.length ? void (z.geschichte = { faellt: W.faellt.map((x) => `${name(x.g)} (${x.warum})`) }) : undefined; // prettier-ignore
@@ -5587,9 +5595,14 @@ async function starte() {
     const stimme = { seit: null, n: 0, text: "" };
     const stimmeBuchen = (akt, o) => {
         if (!akt || !o || /^(werkbank|schwarz|stimme|verwaist|treppe|tuer)$/.test(String(akt.autor))) return;
-        const t = typeof o.fehler === "string" ? o.fehler : o.fehler ? JSON.stringify(o.fehler) : "";
-        if (/KERN-PFLICHT/.test(t)) return void Object.assign(stimme, { seit: stimme.seit ?? Date.now(), n: stimme.n + 1, text: t.slice(0, 240) });
-        if (!o.fehler) Object.assign(stimme, { seit: null, n: 0, text: "" });
+        const t = o.fehler ? (typeof o.fehler === "string" ? o.fehler : JSON.stringify(o.fehler)) + " " + JSON.stringify(o).slice(0, 4000) : "";
+        if (!/KERN-PFLICHT/.test(t)) return void (!o.fehler && Object.assign(stimme, { seit: null, n: 0, text: "" }));
+        const wand = (/KERN-PFLICHT[^"\\]{0,200}/.exec(t) || [t])[0];
+        Object.assign(stimme, { seit: stimme.seit ?? Date.now(), n: stimme.n + 1, text: wand.slice(0, 240) });
+        // der Täter-Kandidat: der jüngste fremde Akt, der lebt — sein Zug spielt nie wieder nach
+        const F = lebendeHalter().filter((x) => !x.tuer && Number.isFinite(x.nr));
+        const jung = F.length ? Math.max(...F.map((x) => x.nr)) : null;
+        for (const x of F.filter((y) => y.nr === jung)) stimmeBruch.set(`${x.datei}|${String(x.blob).slice(0, 10)}`, `der Zug brach die Stimme der Tür (${wand.slice(0, 120)}, Akt ${x.nr} von ${x.autor})`); // prettier-ignore
     };
     // DER RÜCKTAUSCH OHNE STIMME (tuer9): bricht jeder Akt an der Pflicht-Wand, bricht auch `/tausch --zurueck` — die Tür nimmt die
     // Dateien des Akts direkt über die Seite auf die Linie (`seitenTausch`, derselbe Griff wie der Tausch), als eigener Akt vorn in der
@@ -5649,6 +5662,7 @@ async function starte() {
         for (const a of H.akte) {
             SCHRITT_LIB.schrittAn(tuer.schritte, a.autor, `${H.text} — dein Tausch bleibt ROT, bis du ihn heilst`, "tür", Date.now());
             if (H.seite) {
+                for (const x of lebendeHalter().filter((y) => !y.tuer && y.nr === a.nr)) stimmeBruch.set(`${x.datei}|${String(x.blob).slice(0, 10)}`, `der Zug brach die Stimme der Tür (${stimme.text.slice(0, 120)}, Akt ${a.nr} von ${a.autor})`); // prettier-ignore
                 void seiteZurueck(a).catch((e) => tod(`STIMME: der Rücktausch warf: ${fehlerText(e).split("\n")[0]}`));
                 continue;
             }
@@ -8270,7 +8284,7 @@ async function starte() {
                         a.los(false);
                     }
                     if (tuerSchein) tuerSchein.ende(`Übergabe an den Prozess ${b.pid}`, { nachfolger: b.pid }); // der Schein endet sauber, der Nachfolger schreibt ihn weiter
-                    const stand = { pid: process.pid, welt: { kopf: welt.kopf, ladeKopf: welt.ladeKopf, lebt: !!welt.lebt, geteilt: !!welt.geteilt }, weltTraegt: [...weltTraegt], kaltFracht: [...kaltFracht], tauschSeitLaden, tuer: SCHRITT_LIB.tuerGedaechtnis(tuer, speicher.orte, tuerWiederkehr), heilN: heil.n, ort: heil.ort || null, blick: heil.blick || null, ladungen: boot.ladungen, ladeBuch: boot.ladeBuch, schirmBuch: boot.schirmBuch, serieNeu: boot.serieNeu, abgewiesen: ab.map((a) => a.nr), aufruf: boot.aufruf, kopf: boot.kopf || null, code: boot.code || null }; // prettier-ignore
+                    const stand = { pid: process.pid, welt: { kopf: welt.kopf, ladeKopf: welt.ladeKopf, lebt: !!welt.lebt, geteilt: !!welt.geteilt }, weltTraegt: [...weltTraegt], kaltFracht: [...kaltFracht], stimmeBruch: [...stimmeBruch], tauschSeitLaden, tuer: SCHRITT_LIB.tuerGedaechtnis(tuer, speicher.orte, tuerWiederkehr), heilN: heil.n, ort: heil.ort || null, blick: heil.blick || null, ladungen: boot.ladungen, ladeBuch: boot.ladeBuch, schirmBuch: boot.schirmBuch, serieNeu: boot.serieNeu, abgewiesen: ab.map((a) => a.nr), aufruf: boot.aufruf, kopf: boot.kopf || null, code: boot.code || null }; // prettier-ignore
                     res.on("finish", () => {
                         seiten.close();
                         steuer.close();
@@ -8381,7 +8395,8 @@ async function starte() {
         Object.assign(welt, A.welt);
         for (const [k, v] of A.weltTraegt) weltTraegt.set(k, v);
         tauschSeitLaden.splice(0, tauschSeitLaden.length, ...A.tauschSeitLaden);
-        for (const [k, v] of A.kaltFracht || []) kaltFracht.set(k, v); // die kalte Fracht reist mit (werk29): der neue Server liefert sie weiter
+        for (const [k, v] of A.kaltFracht || []) kaltFracht.set(k, v);
+        for (const [k, v] of A.stimmeBruch || []) stimmeBruch.set(k, v); // (tuer9) der Zug, der die Stimme brach, spielt auch nach der Übergabe nie nach // die kalte Fracht reist mit (werk29): der neue Server liefert sie weiter
         // DAS GEDÄCHTNIS IN EINEM GEFÄSS (werk10, schritt.cjs `tuerGedaechtnis`): Nummer, Autoren, IPERKA-Stände mit Blättern, Dauern, Orte,
         // Wiederkehren — dieselben Felder wie der Schein; die Tür vor werk10 reichte die Orte daneben (`speicherOrte`), ohne Wiederkehren
         const G = { orte: A.speicherOrte, ...A.tuer };
@@ -16309,12 +16324,18 @@ function kaltFrachtLaden(fracht, { heilung = false, linie }) {
 // lebt in der Fassung des letzten Updates, ein volles Laden nimmt den Stand des Servers, nie einen älteren Patch darüber.
 // (rein) `G` die Geschichte, `linie(d)` der Blob der Linie jetzt, `heilung`, `imAkt` die Nummer des Akts, in dem die Seite sich selbst
 // lud → { spielen, faellt: [{ g, warum }] } — was die Linie schon trägt, steht in keinem von beiden. `mutante` „ohne Linie“: die alte Regel
-function geschichteWahl(G, { linie, heilung = false, imAkt = null, mutante = null }) {
+// DER ZUG, DER DIE STIMME BRACH, SPIELT NIE NACH (tuer9; Radeon 9.12. 02:2x: der Koordinator lud 4496 von Hand neu, die Geschichte spielte
+// ankunft1s halben Zug — stamm/dirigent-ankunft.js ohne stadt-core.js, die Linie unbewegt — wieder ein, und die Stimme brach erneut an
+// „KERN-PFLICHT stadt:schirmVon“): `bruch(g)` → der Grund, wenn dieser Blob in der Welt lebte, als ihre Stimme an einer Pflicht-Wand
+// brach (`stimmeBruch` der Tür), sonst null — er fällt beim Namen, vor jeder anderen Regel. Mutante „ohne Bruch“: er spielt nach
+function geschichteWahl(G, { linie, heilung = false, imAkt = null, bruch = null, mutante = null }) {
     const spielen = [];
     const faellt = [];
     for (const g of G) {
         const l = linie(g.datei) || "";
-        if (imAkt != null && g.nr === imAkt) faellt.push({ g, warum: `der Akt ${imAkt}, in dem die Seite sich selbst lud` });
+        const b = mutante !== "ohne Bruch" && bruch ? bruch(g) : null;
+        if (b) faellt.push({ g, warum: b });
+        else if (imAkt != null && g.nr === imAkt) faellt.push({ g, warum: `der Akt ${imAkt}, in dem die Seite sich selbst lud` });
         else if (l === g.blob) continue; // die Linie trägt ihn: die Welt trägt ihn schon
         else if (heilung) faellt.push({ g, warum: "die Heilung (ein fremder Blob kann der Täter sein)" });
         else if (mutante !== "ohne Linie" && l !== (g.amKopf || "")) faellt.push({ g, warum: `die Linie bewegte ${g.datei} seit dem Tausch (${String(g.amKopf || "keine Datei").slice(0, 8)} → ${String(l || "keine Datei").slice(0, 8)})` }); // prettier-ignore
