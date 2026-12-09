@@ -2442,21 +2442,36 @@ class AnazhRealm_bild_himmel {
             // auch das Gedächtnis des Bilds trägt das alte Licht: es beginnt mit dem nächsten Bild neu (`_traaReprojektion`)
             this._lichtSprung = true;
         }
+        // DIE GLIEDER DES LICHTS IN DER BUCH-UHR (karte4 9.12.): je Anwender ein Schnitt — die Zeit des Tags trägt den Namen des
+        // Glieds, das sie nahm (bis hier stand sie ganz bei „tickDayNight“, 2,2–2,6 ms je Bild an der Radeon ohne Täter)
+        const lap = (n) => this._perfSenseLap(n);
+        lap("tickDayNight");
         this._atmoTakt(sunDir, moonDir, tint, sprung);
+        lap("_atmoTakt");
         this._dayNightApplySkybox(tint);
+        lap("_dayNightApplySkybox");
         this._dayNightApplyStarField(achse, tint.skyMul);
+        lap("_dayNightApplyStarField");
         this._dayNightApplyDirectionalLight(sunDir, tint, moonDir, atm);
+        lap("_dayNightApplyDirectionalLight");
         this._updateCelestialBodies(angle, tint.lightMul * tint.direkt, achse);
+        lap("_updateCelestialBodies");
         this._dayNightApplyLuft();
+        lap("_dayNightApplyLuft");
         // DIE HIMMELS-UMGEBUNG malt sich aus BEIDEN Quellen, die jetzt gelten — dem Zenit (die Skybox-Tönung, oben) und dem
         // Horizont (die Luft-Farbe, eben): erst danach, und vor jedem Leser ihrer Bestrahlung (Wasser, Belichtung). Bis K10
         // malte `_dayNightApplySkybox` sie vor der Luft — die Nacht nach einem Sprung trug den Horizont des Tags (intern
         // gedrosselt: regeneriert nur bei Farb-Drift; ein Einmal-Fehlschlag versucht es nicht erneut).
         if (!this.state._skyEnvFailed) this._ensureSkyEnvironment(false, sprung);
+        lap("_ensureSkyEnvironment");
         this._dayNightApplyWaterMaterials(lightDir);
+        lap("_dayNightApplyWaterMaterials");
         this._dayNightApplyBelichtung(achse);
+        lap("_dayNightApplyBelichtung");
         this._dayNightApplyAugenLicht();
+        lap("_dayNightApplyAugenLicht");
         this._studioHeimatTakt(sunDir); // die offenen Studios folgen dem Licht der Welt (werkstatt-hud)
+        lap("_studioHeimatTakt");
     }
 
     // Tint-Akkumulation aus drei gekoppelten Schichten (jede mutiert skyColor/lightColor/

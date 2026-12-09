@@ -2429,7 +2429,7 @@ class AnazhRealm {
             const lu = I * (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b);
             eAuge += (lu * FC.lichtAbfall(q.L, d) * (Math.hypot(vx, vz) / d) * lambert) / Math.PI;
         }
-        const P = this._poolPunkteAmOrt(cp);
+        const P = this._poolPunkteGedaechtnis(cp);
         const e = P.n > 0 ? Math.max(this._poolFenster(w, P, pool, c, FC), eAuge) : eAuge;
         if (!(e > 0)) return aus;
         // der Pool des Messers ist Licht ohne eigene Farbe (die Belichtung liest die Luma): gleich auf jeden Kanal
@@ -2438,6 +2438,33 @@ class AnazhRealm {
         aus[2] += e;
         this._poolE = e;
         return aus;
+    }
+
+    // DIE PUNKTE DES ORTS SIND EIN GEDÄCHTNIS (karte4 9.12., Gebot 7: Kosten an Schirm und Änderung): die Punkte sind eine Funktion der
+    // Zelle des Auges (`poolOrtZelle`, Kante `POOL_ORT.zelleM`) und des Bodens (Saat, Basis, Erdbau, Gewässer) — ihr Schlüssel trägt jede
+    // Eingabe, gerechnet wird an der MITTE der Zelle, nie am Auge: zwei Bilder derselben Zelle lesen dieselben Punkte, und das Fenster des
+    // Messers (`_poolFenster`, sein Merker hängt an `P`) liest, was es rechnete. Bis hier entstand `P` je Bild neu — 97 Höhen des Bodens
+    // und der Pool aller 255 Quellen je Bild (Radeon, Markt Debaunert, Nacht: `_poolAmOrt` 2,5 ms, die Blende 2,7 ms je Bild)
+    _poolPunkteGedaechtnis(cp) {
+        const st = this.state;
+        const meta = st.worldMeta;
+        const edits = meta && Array.isArray(meta.voxelEdits) ? meta.voxelEdits : null;
+        const h = st.hydrosphere;
+        const boden = [AnazhRealm._saatJe(this), st.terrainBaseHeight, edits ? edits.length : 0, h && h.ready ? 1 : 0, st.hydroTiles ? st.hydroTiles.size : 0].join(":"); // prettier-ignore
+        const [ix, iz] = AnazhRealm.poolOrtZelle(cp.x, cp.z, AnazhRealm.POOL_ORT.zelleM);
+        const G = this._poolOrtMerk;
+        if (G !== undefined && G.ix === ix && G.iz === iz && G.boden === boden && G.edits === edits) {
+            // DER NERV DER ZELLE (die Ratsche, O(1) an jedem Treffer): die Mitte der gemerkten Punkte liegt höchstens eine halbe
+            // Diagonale der Zelle vom Auge — sonst läse der Messer den Boden eines anderen Orts
+            const riss = AnazhRealm.poolOrtHaelt(G.P.xyz[0], G.P.xyz[2], cp.x, cp.z, AnazhRealm.POOL_ORT.zelleM);
+            if (riss && riss !== G.riss) this._bruchMelden(`POOL-ORT ALT: ${riss} · Täter: stamm/dirigent-kern.js _poolPunkteGedaechtnis`); // prettier-ignore
+            G.riss = riss;
+            return G.P;
+        }
+        const Z = AnazhRealm.POOL_ORT.zelleM;
+        const P = this._poolPunkteAmOrt({ x: ix * Z, z: iz * Z });
+        this._poolOrtMerk = { ix, iz, boden, edits, P, riss: null };
+        return P;
     }
 
     // DIE PUNKTE DES ORTS (licht1 8.12., Leser `_poolAmOrt`): `POOL_ORT.ringeM` Ringe um das Auge (x, z) mit je `POOL_ORT.je` Punkten
@@ -2943,7 +2970,32 @@ AnazhRealm.WELTBILD_TERME = Object.freeze([
 AnazhRealm.MESSER_FENSTER = Object.freeze([0.1, 0.9]);
 // DIE PUNKTE DES ORTS (`_poolPunkteAmOrt`, licht1 8.12.): Ringe um das Auge bis 38 m — der Boden, den der Blick der Ego-Sicht im unteren
 // Bild trägt (fov 75°, Auge 1,7 m: die Bildmitte trifft den Boden in ≈ 2 m … ∞, die untere Hälfte 1,3–40 m) —, je Ring 12 Punkte
-AnazhRealm.POOL_ORT = Object.freeze({ ringeM: Object.freeze([1.5, 3, 5, 8, 12, 18, 26, 38]), je: 12 });
+// `zelleM` die Kante der Zelle des Auges, an deren Mitte die Punkte stehen (`_poolPunkteGedaechtnis`) — ein Sechstel des gröbsten
+// Rechengitters der Straßenbeleuchtung (EN 13201-3: Abstand der Rechenpunkte D ≤ 3 m), ein Drittel des innersten Rings
+AnazhRealm.POOL_ORT = Object.freeze({ ringeM: Object.freeze([1.5, 3, 5, 8, 12, 18, 26, 38]), je: 12, zelleM: 0.5 });
+// rein (karte4 9.12.): die Zelle des Auges (x, z) bei der Kante `Z` → [ix, iz]; ihre Mitte ist (ix·Z, iz·Z)
+AnazhRealm.poolOrtZelle = (x, z, Z) => [Math.round(x / Z), Math.round(z / Z)];
+// rein, DER NERV DER ZELLE (karte4 9.12.): steht die Mitte (mx, mz) der gemerkten Punkte höchstens eine halbe Diagonale der Zelle vom Auge
+// (x, z)? → null | Text. Die Schwelle ist das Gesetz der Zelle selbst (Z·√2/2; EN 13201-3: das Gitter des Messers, D ≤ 3 m)
+AnazhRealm.poolOrtHaelt = (mx, mz, x, z, Z) => {
+    const d = Math.hypot(mx - x, mz - z);
+    const s = (Z * Math.SQRT2) / 2;
+    return d > s + 1e-6
+        ? `die Punkte des Messers stehen ${d.toFixed(2)} m vom Auge, die Zelle trägt höchstens ${s.toFixed(2)} m`
+        : null;
+};
+// der Selbsttest der Zelle und ihres Nervs (rein): provoziert feuert er, sonst bleibt er still → [Fehler]
+AnazhRealm._poolOrtSelbsttest = () => {
+    const f = [];
+    const Z = 0.5;
+    const [ix, iz] = AnazhRealm.poolOrtZelle(10.24, -3.76, Z);
+    if (ix !== 20 || iz !== -8) f.push(`die Zelle von (10,24, −3,76): ${ix}, ${iz} statt 20, −8`);
+    if (AnazhRealm.poolOrtHaelt(ix * Z, iz * Z, 10.24, -3.76, Z)) f.push("Auge in seiner Zelle: der Nerv feuerte");
+    if (!AnazhRealm.poolOrtHaelt(10, -4, 10.6, -4, Z)) f.push("provoziert (Mitte 0,6 m vom Auge): der Nerv schwieg");
+    const [jx, jz] = AnazhRealm.poolOrtZelle(10.26, -3.74, Z);
+    if (AnazhRealm.poolOrtHaelt(jx * Z, jz * Z, 10.26, -3.74, Z)) f.push("Auge am Rand der Zelle: der Nerv feuerte");
+    return f;
+};
 // DER EINE MELDER (`_bruchMelden`, K22): dieselbe Bruch-Meldung wieder meldet sich höchstens alle BRUCH_WIEDER_MS mit ihrem
 // Zähler; das Buch hält die jüngsten BRUCH_BUCH_MAX Meldungen
 AnazhRealm.BRUCH_WIEDER_MS = 2000;
