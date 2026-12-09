@@ -1,0 +1,2 @@
+ef360da448b56974f0d17bb7ecb22596e6b47b7e349e10b9457dbb447758725a  ANTWORT.md
+22abde9e1f9a3763306c0dde4cb59a0909807975f965676a97bbb0eb311432c6  tafel_V-mensch.nahrung.jenseits-S1.csv

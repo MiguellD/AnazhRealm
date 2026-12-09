@@ -1,0 +1,2 @@
+7961a9cd46ff6c2aaec4b66ce5476336d4e2ec7f7eae44649c9ac00b86b5742f  ANTWORT.md
+6cd732825f2407262db4ec641f088c6cf64a280d6cfc0317aab25f6fca57514a  tafel_V-mensch.macht.recht-S1.csv

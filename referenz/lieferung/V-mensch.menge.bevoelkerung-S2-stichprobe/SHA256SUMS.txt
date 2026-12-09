@@ -1,0 +1,2 @@
+cc505c1227a3e4ae557f2d0da025d8a03df80e1c4d8711b8aadb8655de196ee5  ANTWORT.md
+dfba49a29ece9282a95030f92962359596358e1cea7c207ea923c930ee91206d  tafel_V-mensch.menge.bevoelkerung-S2.csv

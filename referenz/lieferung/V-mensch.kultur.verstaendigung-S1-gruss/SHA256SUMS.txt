@@ -1,0 +1,2 @@
+fc1de396dc5ffa34c9dbeb572302bbbb98b76749b167ba4befe292b7c52f87b1  ANTWORT.md
+8c9031f0ee0cb708a09950d4bc1f296e62369416e3b915cfbc03e3b0651f277a  tafel_V-mensch.kultur.verstaendigung-S1.csv

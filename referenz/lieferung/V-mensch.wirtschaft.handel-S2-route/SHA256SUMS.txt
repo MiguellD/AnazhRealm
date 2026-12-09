@@ -1,0 +1,2 @@
+b4b1ec6f9fb145a5edfaa32bd0402abb5ed0d48758662930ffad0f168c500f35  ANTWORT.md
+3191625adc41275cf76cdc82e446eeddd4e60ca51761a27f95302ec04f6b36f5  tafel_V-mensch.wirtschaft.handel-S2.csv

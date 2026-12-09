@@ -1,0 +1,3 @@
+42d19776cd9838e104479974f585d6bc4c5bcc15580bbd07b8cf1cc0e4e48e0a  ANTWORT.md
+6c0d2afeebefcf4c707db1ff8ba7db39b61deba7ec1218cce8eb5628464e3368  belege/epmc_PMC4022492_fulltext.xml
+ab419a79ee00f8cd5f89efa672e25e274427a824b6207ab9b652d46ea6d2f4ff  tafel_V-mensch.menge.seuche-S3-korr2.csv

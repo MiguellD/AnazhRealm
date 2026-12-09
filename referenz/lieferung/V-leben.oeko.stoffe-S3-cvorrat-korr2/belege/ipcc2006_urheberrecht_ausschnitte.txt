@@ -1,0 +1,12 @@
+Lizenzprüfung IPCC 2006 Guidelines Vol. 4 (AFOLU) — Ausschnitte aus WebSearch-Resultaten vom 2026-12-09 (Seiten selbst nicht als Datei abgerufen; Ausschnitt wörtlich)
+
+[1] https://www.ipcc-nggip.iges.or.jp/public/2006gl/pdf/4_Volume4/V4_00_Cover.pdf (Titelblatt Band 4):
+"Published by the Institute for Global Environmental Strategies (IGES), Hayama, Japan on behalf of the IPCC
+© The Intergovernmental Panel on Climate Change (IPCC), 2006."
+
+[2] https://www.ipcc.ch/copyright/ (Titel "Copyright — IPCC"):
+"Unless otherwise stated, the information available on this website, including text, logos, graphics, maps, images and electronic downloads is the property of the IPCC and is protected by intellectual property laws."
+"You may freely download and copy the material contained on this website for your personal, non-commercial use, without any right to resell or redistribute it or to compile or create derivative works there from, subject to more specific restrictions that may apply to specific materials."
+"For any other use, permission is required."
+
+Befund: Copyright-Vorbehalt, keine CC-Lizenz, Weitergabe/Bearbeitung nicht frei. Keine PD/CC0/CC BY/CC BY-SA. Kein Ersatz.

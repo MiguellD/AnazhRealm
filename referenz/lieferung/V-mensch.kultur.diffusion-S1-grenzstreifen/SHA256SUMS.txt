@@ -1,0 +1,2 @@
+066ec76f8c4d2c319ad83375fc02da48bb51e3e56ec852e29b8fb1dda2a901ee  ANTWORT.md
+36ff3277ee85d17105314696b9d83aadf39f44ad8fcbe41beaa2a113f3d6b043  tafel_V-mensch.kultur.diffusion-S1.csv

@@ -1,0 +1,2 @@
+0e24fa367916786b3e49ea8905016cb878b7b8a0be9556cba434b66137a43110  ANTWORT.md
+eaaec811b4bbfe9d643a1466579bbba6605743da4ab2219cfd277a8cd158b220  tafel_V-erleben.sinne.feld-S2.csv

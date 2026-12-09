@@ -1,0 +1,19 @@
+SUCHWEG V-erleben.spieler.forscher-S1 (rang 1219) - Fotosucher, 2026-12-09
+
+1. Commons-API list=search und list=categorymembers nach Fernrohrfotos der Krater Copernicus, Tycho, Clavius, Plato (Begriffe: Copernicus crater telescope, Tycho crater telescope, Plato crater telescope, Clavius crater) und nach Orbitaufnahmen (Copernicus LRO, Plato LRO, Tycho LRO, Clavius LROC, Copernicus Apollo).
+2. Kandidaten gesichtet (Übersichtsblätter), Wikitext jeder Dateiseite über die Commons-API (prop=revisions) geladen. Lizenz je geliefertem Bild einmal aus diesem Wikitext, Ablage belege/commons_*.wikitext.
+3. Download der Originale über Commons Special:FilePath, User-Agent "Fotosucher/1.0 (AnazhRealm reference research)", mindestens 1,5 s Abstand.
+4. IAU Gazetteer of Planetary Nomenclature: Suchseite SearchResults antwortete mit HTTP 500. Direkte Feature-Seiten gefunden über Websuche und geladen (HTTP 200): Feature/1296 Copernicus, Feature/6163 Tycho, Feature/1236 Clavius, Feature/4757 Plato. Ablage belege/gazetteer_*.html.
+5. Jedes gelieferte Bild selbst angesehen (Original bzw. grosses Vorschaubild), erst danach Status vergeben.
+6. Dublettenprüfung: SHA256 aller 12 Bilder verschieden, Kantenkorrelation aller 66 Kombinationen unter 0,15.
+
+Lagefehler ≤ 1 %:
+- Gesucht nach gedruckten Vergleichen Fernrohr gegen Orbit mit Lagefehler. Nicht gefunden. Kein Bild und keine Quelle in belege/ nennt einen Lagefehler.
+
+Nicht geliefert:
+- File:Clavius Crater.jpg (H. Raab): {{Self|GFDL|Cc-by-sa-3.0-migrated|cc-by-sa-2.0-at}}, mehrere Lizenzen.
+- File:Copernicus (lunar crater).jpg (Ladd Observatory): {{self|...|Cc-by-sa-4.0,3.0,2.5,2.0,1.0|GFDL}}, mehrere Lizenzen.
+- File:Tycho-copernic-alphonsus.jpg: {{self|GFDL|cc-by-3.0}}, mehrere Lizenzen.
+- File:Copernicus (LRO) 2.png: andere Beleuchtung desselben LRO-Mosaiks wie 02, nicht zusätzlich genommen.
+- File:LRO WAC Tycho crater mosaic.jpg: "Mosaic is 130 km wide", nicht genommen, weil 11 das Tycho-Orbitbild ist.
+- File:Copernicus Seen Looking Straight Down (LROC473 ...).png: Nahaufnahme, "Image width is 6480 m", zeigt nur einen Ausschnitt, nicht den ganzen Krater.

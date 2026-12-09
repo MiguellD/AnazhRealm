@@ -1,0 +1,2 @@
+b396f19953c553bf26d927ba120c30b15af80ddb1c615962f5cf1e8a7fa5989c  ANTWORT.md
+1b4fe7285e99312f0dbe3ff857de610c0c836f6598e9bdf23d16f6c689577e61  tafel_V-mensch.macht.wehrbau-S4.csv
