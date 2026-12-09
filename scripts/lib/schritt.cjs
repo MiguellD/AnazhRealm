@@ -643,7 +643,35 @@ function landeRichtung(s, rot = [], autor = "") {
     if (r.schlechter.length) return { nein: true, text: `${r.schlechter.length === 1 ? "eine Zeile ist" : `${r.schlechter.length} Zeilen sind`} schlechter als vorher: ${r.schlechter.join(" · ")} — nimm zurück oder heile, dann landet der Kopf in jeder Runde` }; // prettier-ignore
     const offen = [...r.offen, ...rot];
     if (!offen.length) return null;
-    return { halb: true, zeile: `HALB ${autor || "?"}: ${r.imSoll} von ${r.gezaehlt} Zeilen im Soll, keine schlechter · offen: ${offen.join(" · ")}`.slice(0, 900) }; // prettier-ignore
+    // `kOffen` (platz1): wie viele Zeilen des SOLL-IST außer Soll stehen — nur sie fordern den Blocker (`landeBlocker`), die roten Zeilen der Mappe nie
+    return { halb: true, kOffen: r.offen.length, zeile: `HALB ${autor || "?"}: ${r.imSoll} von ${r.gezaehlt} Zeilen im Soll, keine schlechter · offen: ${offen.join(" · ")}`.slice(0, 900) }; // prettier-ignore
+}
+// DIE HALB-WAND (platz1 9.12.; Schöpfer 9.12.: „die Maschine selbst verhindert die zwei Fehler von heute, nicht eine Regel im Prompt“ — am
+// 9.12. bis 09:30 landeten 43 Köpfe mit der Zeile HALB, keiner nannte einen fremden Blocker; die Richtung (tuer7) ließ jede Runde halb
+// landen, der Brief-Satz „landest du in JEDER Runde … als ehrliches halb“ trug sie): ein Kopf mit K-Zeilen außer Soll landet nur, wenn sein
+// Rumpf einen BLOCKER nennt — eine Datei AUSSERHALB der Dateien des Kopfs UND eine FUND-Kennung (die zehn Zeichen des Wort-Stroms) oder einen
+// Täter mit Zahl; sonst iteriert er bis ins Soll. Band: Scrum Guide 2020 (ein Stück außerhalb der Definition of Done wird nicht
+// ausgeliefert); Maddila et al. 2021 (ConE, Microsoft: 775 Warnungen auf 26 000 Pull-Requests, > 70 % nützlich — der fremde Halter beim Namen).
+// (rein) `text` Betreff und Rumpf, `dateien` die Dateien des Kopfs → { ok: true, zeile, datei } | { ok: false, warum }.
+// Mutanten: „eigene Datei“ (die Datei des Kopfs zählt als fremd) · „ohne Beleg“ (Datei allein genügt)
+const BLOCKER_ZEILE = /^BLOCKER\b[^:\n]*:[ \t]*(.+)$/gm;
+const BLOCKER_DATEI = /(?:[\w.-]+\/)*[\w-][\w.-]*\.(?:c?js|json|html|wgsl|css|md|sh)\b/g;
+const BLOCKER_BELEG = /\bFUND\s*[:#]?\s*[0-9a-f]{10}\b|\bT(?:ä|ae)ter\s+\S+[^\n]*?(?<![\w.])\d+(?:[.,]\d+)?(?![\w])/i;
+const BLOCKER_FORM = "BLOCKER <macher>: <datei außerhalb deines Kopfs> · FUND <kennung> | Täter <wer> <zahl>";
+function landeBlocker(text, dateien = [], mutante = null) {
+    const norm = (d) => String(d || "").replace(/\\/g, "/").replace(/^\.\//, "").trim();
+    const eigen = new Set((dateien || []).map(norm).filter(Boolean));
+    const zeilen = [...String(text || "").matchAll(BLOCKER_ZEILE)].map((m) => m[1].trim());
+    if (!zeilen.length) return { ok: false, warum: "der Rumpf nennt keine Zeile „BLOCKER …“" };
+    const warum = [];
+    for (const z of zeilen) {
+        const alle = (z.match(BLOCKER_DATEI) || []).map(norm);
+        const fremd = alle.filter((d) => mutante === "eigene Datei" || !eigen.has(d));
+        const beleg = mutante === "ohne Beleg" || BLOCKER_BELEG.test(z);
+        if (fremd.length && beleg) return { ok: true, zeile: z.slice(0, 300), datei: fremd[0] };
+        warum.push(!alle.length ? "nennt keine Datei" : !fremd.length ? `nennt nur Dateien deines Kopfs (${alle.join(", ")}) — dein Kopf ist kein fremder Blocker` : "nennt weder FUND-Kennung noch Täter mit Zahl"); // prettier-ignore
+    }
+    return { ok: false, warum: `„BLOCKER ${zeilen[0].slice(0, 120)}“ ${warum[0]}` };
 }
 function schrittFortRoh(e, ev, jetzt, dauern, macher = false, innen = false) {
     // `frisch`: eine neue Aufgabe — Blätter und Verlauf der alten fallen; sonst reisen sie mit, der Verlauf nimmt den Buchstaben auf
@@ -1188,6 +1216,28 @@ function schrittSelbsttest() {
         }
         const rumpf = rumpfMit("a · 1 → 2\n\nb\n\nCo-Authored-By: X <x@y>", w2.zeile, HALB_ZEILE);
         if (!/\nHALB p1: 0 von 1 .*\n\nCo-Authored-By: X/.test(rumpf) || rumpfMit(rumpf, "HALB p1: neu", HALB_ZEILE) !== rumpf) f.push(`die Zeile HALB im Rumpf: ${rumpf}`); // prettier-ignore
+        // (platz1) DIE HALB-WAND am Fall 9.12.: der halbe Kopf von ankunft2 (88e357fd, stamm/dirigent-ankunft.js) ohne BLOCKER → ROT; mit
+        // fremder Datei und FUND-Kennung oder Täter mit Zahl → frei; die eigene Datei, eine Datei ohne Beleg, die Ziffer im Namen des Täters → ROT.
+        // `kOffen` zählt nur das Soll-Ist: eine rote Zeile der Mappe allein fordert keinen Blocker
+        {
+            const kopf = ["stamm/dirigent-ankunft.js", "scripts/werkbank.cjs"];
+            const halbText = "ankunft: ein Sprung … 6,23 → 1,64\n\nHALB ankunft2: 3 von 5 Zeilen im Soll, keine schlechter · offen: ganzes Bild nach 7.2 → 5.0 (Soll ≤ 3 s) 52 % des Wegs"; // prettier-ignore
+            const B = (z, m) => landeBlocker(`${halbText}\n${z}`, kopf, m).ok;
+            const faelle = [
+                ["ohne Zeile", "", false],
+                ["fremde Datei + FUND", "BLOCKER ankunft2: stamm/studio-bruecke.js · FUND e646fe5221 (umbau3 hält die Naht)", true],
+                ["fremde Datei + Täter mit Zahl", "BLOCKER ankunft2: voxel-worker.js:4544 — Täter vorlauf1 hält 3 Hunks seit 40 min", true],
+                ["eigene Datei + FUND", "BLOCKER ankunft2: stamm/dirigent-ankunft.js · FUND e646fe5221", false],
+                ["fremde Datei ohne Beleg", "BLOCKER ankunft2: stamm/studio-bruecke.js ist schuld", false],
+                ["Ziffer nur im Namen des Täters", "BLOCKER ankunft2: stamm/studio-bruecke.js · Täter umbau3", false],
+            ];
+            for (const [was, z, soll] of faelle) if (B(z) !== soll) f.push(`die Halb-Wand (${was}): ${B(z) ? "frei" : "ROT"}, Soll ${soll ? "frei" : "ROT"} — ${JSON.stringify(landeBlocker(`${halbText}\n${z}`, kopf))}`); // prettier-ignore
+            if (!B(faelle[3][1], "eigene Datei")) f.push("Mutante „eigene Datei“ blieb grün — die Halb-Wand nimmt die Datei des Kopfs nicht als Blocker an");
+            if (!B(faelle[4][1], "ohne Beleg")) f.push("Mutante „ohne Beleg“ blieb grün — die Halb-Wand verlangt keine FUND-Kennung und keinen Täter mit Zahl");
+            if (!/keine Zeile „BLOCKER/.test(landeBlocker(halbText, kopf).warum) || !/BLOCKER <macher>: <datei/.test(BLOCKER_FORM)) f.push(`die Halb-Wand nennt die Form des Blockers nicht: ${landeBlocker(halbText, kopf).warum}`); // prettier-ignore
+            const nurMappe = landeRichtung({ blaetter: { K: blattNorm("K", kb(1)).blatt } }, ["fehlt: Studio-Bild"], "p1");
+            if (!w2.kOffen || !nurMappe || !nurMappe.halb || nurMappe.kOffen !== 0) f.push(`kOffen zählt nicht das Soll-Ist allein: ${JSON.stringify([w2.kOffen, nurMappe])}`); // prettier-ignore
+        }
         if (blattNorm("I", blattText("I", "M Kitz | 0 -> <= 1 ; Q Clutton-Brock 1982 | 8 Wochen").roh).blatt.zeilen[0][2] !== "0 → ≤ 1") f.push("„<=“ und „->“ verlieren ihr Zeichen im Blatt"); // prettier-ignore
     }
     // (netz1) mit der Mappe trägt das Wort ihren Pfad und die Summen — die gekürzten Zeilen der Blätter fallen
@@ -1445,4 +1495,4 @@ function geraetWeckSelbsttest(m = null) {
     return f;
 }
 
-module.exports = { ORT, sprossenAmOrt, sprosseText, kOhneSprosse, OHNE_SPROSSE, nutzwertZeile, nutzwertAus, rumpfMitNutzwert, eStartzeilen, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, geraetKachel, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, landeRichtung, rumpfMit, HALB_ZEILE, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme }; // prettier-ignore
+module.exports = { ORT, sprossenAmOrt, sprosseText, kOhneSprosse, OHNE_SPROSSE, nutzwertZeile, nutzwertAus, rumpfMitNutzwert, eStartzeilen, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, geraetKachel, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, landeRichtung, landeBlocker, BLOCKER_FORM, rumpfMit, HALB_ZEILE, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme }; // prettier-ignore

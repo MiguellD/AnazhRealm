@@ -452,22 +452,79 @@ function ortHalter({ ort, neu, baum, gefragt = [], lebend = [], fremd = {}, kern
     for (const d of dateien) {
         for (const k of gefragt)
             for (const h of (k.akt && k.akt.fremd) || [])
-                if (h.datei === d && h.autor !== neu) o.push({ datei: d, wer: h.autor, zeile: `${d} — Blob ${String(h.blob).slice(0, 8)} LEBT an ${k.geraet} :${k.port} von ${h.autor}${h.baum ? ` (Baum ${h.baum})` : ""} seit ${min(h.seitS)}: die Tür verweigert jeden Tausch darüber, bis ${h.autor} landet oder zurücktauscht — oder \`--auf ${h.autor}\`` }); // prettier-ignore
+                if (h.datei === d && h.autor !== neu) o.push({ datei: d, wer: h.autor, art: "blob", zeile: `${d} — Blob ${String(h.blob).slice(0, 8)} LEBT an ${k.geraet} :${k.port} von ${h.autor}${h.baum ? ` (Baum ${h.baum})` : ""} seit ${min(h.seitS)}: die Tür verweigert jeden Tausch darüber, bis ${h.autor} landet oder zurücktauscht — oder \`--auf ${h.autor}\`` }); // prettier-ignore
         for (const B of lebend)
-            if (path.resolve(B.pfad) !== path.resolve(baum) && (B.offen || []).some((x) => x.d === d)) o.push({ datei: d, wer: B.name, zeile: `${d} — offen im Baum ${path.basename(B.pfad)} (${B.name || "?"}): \`tausch\` und \`lande\` verweigern beim Namen, bis er landet` }); // prettier-ignore
+            if (path.resolve(B.pfad) !== path.resolve(baum) && (B.offen || []).some((x) => x.d === d)) o.push({ datei: d, wer: B.name, art: "baum", zeile: `${d} — offen im Baum ${path.basename(B.pfad)} (${B.name || "?"}): \`tausch\` und \`lande\` verweigern beim Namen, bis er landet` }); // prettier-ignore
         for (const [g, F] of Object.entries(fremd || {}))
             for (const a of (F && F.arbeiter) || [])
-                if (a.name !== neu && (a.buecher || []).some((x) => x === d || (kernVon(d) && x === kernVon(d)))) o.push({ datei: d, wer: `${a.name}@${g}`, zeile: `${d} — ${a.name}@${g} hält das Buch (gehört vor ${min(Math.round((jetzt - (F.gehoert || jetzt)) / 1000))})` }); // prettier-ignore
+                if (a.name !== neu && (a.buecher || []).some((x) => x === d || (kernVon(d) && x === kernVon(d)))) o.push({ datei: d, wer: `${a.name}@${g}`, art: "buch", zeile: `${d} — ${a.name}@${g} hält das Buch (gehört vor ${min(Math.round((jetzt - (F.gehoert || jetzt)) / 1000))})` }); // prettier-ignore
     }
     return o;
 }
+// ═══ DIE ZEILE IST ATOMAR, DER ORT AUCH (platz1 9.12.; Schöpfer 9.12.: „die Maschine selbst verhindert die zwei Fehler von heute, nicht
+// eine Regel im Prompt“) ═══ Bis hier nannte `brief` den Halter einer Zeile nur aus den Heim-Dateien DIESES Geräts und den Halter am Ort
+// nur als Zeile: B8 zogen kosten2 (06:09), menge3 (06:35) und vorlauf1 (07:20) nacheinander, während der vorige noch arbeitete; stoff2 zog
+// A8 (Ort stamm/studio-bruecke.js, 09:15), während umbau3 dieselbe Datei im Baum AnazhRealm-teile und als Blob an der 4496 hielt — die
+// Meister-Welt warf bei jedem Kern-Tausch. Jetzt verweigert `brief` vor jedem Satz und vor der Heim-Datei: eine Zeile, die der Brief eines
+// LEBENDEN Machers nennt, und den Ort der Zeile, dessen Datei ein lebender Macher offen hält; der Platz zieht dann die nächste freie
+// (`--auf <halter>` übernimmt beim Namen). Band: Maddila et al. 2021 (ConE, Microsoft: 775 Warnungen über gleichzeitige Änderungen auf
+// 26 000 Pull-Requests, > 70 % nützlich — die Warnung VOR dem Griff); Anderson 2010 (Kanban: eine Karte hat EINEN Halter, gezogen wird oben)
+const BELEGT = Object.freeze({ lebenMs: 30 * 60e3 });
+const macherVon = (n) => (/^([a-z][a-z-]*?\d+)(?![\d])/.exec(String(n || "").split("@")[0]) || [])[1] || null;
+// (rein) DIE LEBENSZEICHEN je Macher → Map name → jüngstes um: ein Wort, das er schrieb, und eine Quittung, die er las (der Wort-Strom
+// `F`, wort.cjs `wortFalten`), sein Brief (`briefe`, ein frischer Platz hat noch kein Wort), sein Schritt an einer Tür (`gefragt` → `/akt`
+// schritte, „A“ zählt nicht: der Platz endete)
+function lebenszeichen({ F = null, briefe = {}, gefragt = [] } = {}, jetzt = Date.now()) {
+    const L = new Map();
+    const setz = (n, um) => {
+        const k = macherVon(n);
+        if (k && Number.isFinite(um) && um <= jetzt + 60e3 && !(L.get(k) >= um)) L.set(k, um);
+    };
+    if (F && F.worte) for (const w of F.worte.values()) setz(w.von, w.um);
+    if (F && F.gelesen) for (const m of F.gelesen.values()) for (const [wer, um] of m) setz(wer, um);
+    for (const [m, b] of Object.entries(briefe || {})) setz(m, Number(b && b.um));
+    for (const k of gefragt || []) for (const [a, s] of Object.entries((k.akt && k.akt.schritte) || {})) if (s && s.buchstabe !== "A" && Number.isFinite(s.seitSchritt)) setz(a, jetzt - s.seitSchritt * 1000); // prettier-ignore
+    return L;
+}
+const lebtVon = (L, name, jetzt) => !!macherVon(name) && jetzt - (L.get(macherVon(name)) ?? -Infinity) < BELEGT.lebenMs;
+// (rein) WER EINE ZEILE HÄLT: der Brief eines anderen Machers nennt sie (`zeileVon`, Zeile 1 der fünf), er lebt (`lebenszeichen` binnen
+// BELEGT.lebenMs) und landete nach diesem Brief keinen Kopf (die Landung gibt frei — ganz ist die Zeile zu, halb zieht sie der nächste
+// Brief). `ids` null: jede Zeile → [{ id, wer, um }]. Mutanten: „ohne Leben“ (ein toter Brief hält) · „Landung hält“ (der Kopf gibt nicht frei)
+function zeileBelegt({ ids = null, neu = null, briefe = {}, leben = new Map(), koepfe = [], auf = [] }, jetzt = Date.now(), mutante = null) {
+    const o = [];
+    for (const [m, b] of Object.entries(briefe || {})) {
+        if (!/\d$/.test(m) || m === neu || auf.includes(m) || !b || !b.fuenf || !(b.um <= jetzt)) continue;
+        const nennt = zeileVon(b.fuenf.gesetz).filter((id) => !ids || ids.includes(id));
+        if (!nennt.length || (mutante !== "ohne Leben" && !lebtVon(leben, m, jetzt))) continue;
+        const kopf = (koepfe || []).find((k) => k.ms > b.um && new RegExp(`^(?:SCHLANGE|LEHRE|GLIED|HALB|NUTZWERT|GRIFF) ${m}: `, "m").test(k.rumpf || "")); // prettier-ignore
+        if (kopf && mutante !== "Landung hält") continue;
+        for (const id of nennt) o.push({ id, wer: m, um: b.um });
+    }
+    return o;
+}
+// (rein) WER DEN ORT HÄLT: die Halter am Ort (`ortHalter`) an den Dateien `dateien`, die ein LEBENDER Macher als Blob an einer Tür oder
+// offen in seinem Baum trägt — das Buch eines fremden Geräts (nur der Name des Buchs) hält nie allein. Mutante „ohne Leben“
+function ortBelegt({ dateien = [], neu, baum, gefragt = [], lebend = [], leben = new Map(), auf = [] }, jetzt = Date.now(), mutante = null) {
+    const ort = [...new Set(dateien)].join(" ");
+    return ortHalter({ ort, neu, baum, gefragt, lebend }, jetzt).filter((h) => h.art !== "buch" && !auf.includes(macherVon(h.wer)) && (mutante === "ohne Leben" || lebtVon(leben, h.wer, jetzt))); // prettier-ignore
+}
+// (rein) der Satz der Verweigerung — Zeile und Ort beim Namen, was frei macht → Text | null
+function belegtNein({ zeilen = [], orte = [] }, jetzt = Date.now()) {
+    if (!zeilen.length && !orte.length) return null;
+    const t = (um) => new Date(um).toTimeString().slice(0, 5);
+    const z = zeilen.map((x) => `${x.id} hält ${x.wer} (Brief ${t(x.um)}, lebt)`);
+    const o = [...new Map(orte.map((h) => [`${h.datei} ${h.wer} ${h.art}`, h])).values()].map((h) => `Ort ${h.datei} hält ${macherVon(h.wer) || h.wer} (${h.art === "blob" ? "Blob an einer Tür" : "offen im Baum"}, lebt)`); // prettier-ignore
+    return `brief verweigert — ${[...z, ...o].join(" · ")}: zwei Plätze an derselben Zeile oder Datei tauschen einander fremde Blobs. Zieh die nächste freie Zeile (\`brief\` ohne Buch nennt sie), oder übernimm beim Namen mit \`--auf ${[...new Set([...zeilen.map((x) => x.wer), ...orte.map((h) => macherVon(h.wer) || h.wer)])].join(",")}\``; // prettier-ignore
+}
 // die Ein- und Ausgabe um `heimWahl`: beide Türen fragen (`aktVon`, welt-boot.cjs), das Schloss als Absage, die Wahl in den Baum
-async function heimBestimmen({ aktVon, port, baum, neu, jetzt, ohneOrt = false, buch = null, belegt = null, fuenf = null }) {
+// (platz1) `pruef(gefragt)` läuft mit den Antworten der Türen VOR der Heim-Datei — wirft sie, belegt der Platz nichts
+async function heimBestimmen({ aktVon, port, baum, neu, jetzt, ohneOrt = false, buch = null, belegt = null, fuenf = null, pruef = null }) {
     const WL = require("./wort.cjs");
     const hierName = WL.GERAETE[WL.geraetHier()] || WL.geraetHier();
     const kand = [{ geraet: hierName, host: null, port }, ...Object.entries(HEIM.geraete).filter(([g]) => g !== hierName && HEIM.geraete[hierName]).map(([g, p]) => ({ geraet: g, host: Object.keys(WL.GERAETE).find((h) => WL.GERAETE[h] === g), port: p }))]; // prettier-ignore
     if (!port) return null;
     const gefragt = await Promise.all(kand.map((k) => aktVon(k.host, k.port, HEIM.aktMs).then((akt) => ({ ...k, akt }), (e) => ({ ...k, fehler: e.message }))));
+    if (pruef) pruef(gefragt);
     const briefe = plaetzeBriefe(jetzt);
     const ortTuer = tuerVomOrt(fuenf, gefragt, path.basename(baum)); // (brief1) die Tür des Orts vor der Last
     const r = heimWahl(gefragt, briefe, neu, path.basename(baum), jetzt, (a) => platzTot(a, jetzt), ortTuer);
@@ -602,7 +659,9 @@ function schlussVon(koepfe, briefe = null, mutante = null) {
         }
     return S;
 }
-function schlangeLesen(plan, worte, plaetze = [], geraet = null, koepfe = [], briefe = null, mutante = null) {
+// (platz1) `ortHalt(x)` → der Name des lebenden Machers, der eine Datei des Orts der Zeile hält (`ortBelegt`), oder null — eine solche
+// Zeile ist nicht frei: der Vorschlag überspringt sie, der Platz zieht die nächste
+function schlangeLesen(plan, worte, plaetze = [], geraet = null, koepfe = [], briefe = null, mutante = null, ortHalt = null) {
     const S = { A: [], B: [], C: [], zu: [], fehlt: [], vor: null };
     const zeilen = String(plan || "").split(/\r?\n/);
     const ab = zeilen.findIndex((z) => /^## SCHLANGE\b/.test(z));
@@ -635,12 +694,14 @@ function schlangeLesen(plan, worte, plaetze = [], geraet = null, koepfe = [], br
             continue;
         }
         if (S[blk].length >= SCHLANGE[blk]) continue;
-        S[blk].push({ ...x, halter: halter(x.id, buch, x.geraet), ...(s ? { halb: { kopf: s.kopf, macher: s.macher } } : {}) }); // prettier-ignore
+        const h = halter(x.id, buch, x.geraet);
+        const oh = !h && ortHalt ? ortHalt(x) : null;
+        S[blk].push({ ...x, halter: h, ...(oh ? { ortHalter: oh } : {}), ...(s ? { halb: { kopf: s.kopf, macher: s.macher } } : {}) }); // prettier-ignore
     }
     const sp = ((worte && worte.sprossen) || []).filter((s) => s.naechste && !s.gebucht);
     S.C = [...sp.filter((s) => (s.woerter || []).length), ...sp.filter((s) => !(s.woerter || []).length)].slice(0, SCHLANGE.C).map((s, i) => ({ id: `C${i + 1}`, buch: null, titel: String(s.richter || "").slice(0, 160), ort: null, sprosse: `${s.leiter} S${s.n}`, geraet: "beide", halter: null })); // prettier-ignore
     const hier = geraetVon(geraet);
-    S.vor = [...S.A, ...S.B].find((x) => !x.halter && (!hier || x.geraet === "beide" || x.geraet === hier)) || null;
+    S.vor = [...S.A, ...S.B].find((x) => !x.halter && !x.ortHalter && (!hier || x.geraet === "beide" || x.geraet === hier)) || null;
     return S;
 }
 // rein: DIE LEISTUNGS-ZEILE des K-Blatts (brief2, Schlange A10; scheibe1 3be45d42 `AnazhRealm.buchScheibeVon`): außerhalb des Buchs
@@ -664,7 +725,7 @@ function briefZeilen(gesetz, S, buch, mutante = null) {
 const schlangeText = (S) =>
     [
         S.vor ? `DIE SCHLANGE schlägt vor: ${S.vor.id} · ${S.vor.buch} · ${S.vor.titel} — \`brief ${S.vor.buch} --name <macher>\`` : "DIE SCHLANGE: keine freie A- oder B-Zeile für dieses Gerät", // prettier-ignore
-        ...["A", "B", "C"].flatMap((b) => [`  ${b} (${S[b].length}/${SCHLANGE[b]})`, ...S[b].map((x) => `    ${x.ref ? x.ref + " " : ""}${x.id} · ${x.halter || "frei"}${x.halb ? ` · halb ${String(x.halb.kopf).slice(0, 8)} (${x.halb.macher})` : ""} · ${x.buch ? x.buch + " · " : ""}${x.titel}${x.ort ? ` · Ort ${x.ort}` : ""}${x.sprosse ? ` · Sprosse ${x.sprosse}` : ""} · ${x.geraet}`)]), // prettier-ignore
+        ...["A", "B", "C"].flatMap((b) => [`  ${b} (${S[b].length}/${SCHLANGE[b]})`, ...S[b].map((x) => `    ${x.ref ? x.ref + " " : ""}${x.id} · ${x.halter || (x.ortHalter ? `Ort hält ${x.ortHalter}` : "frei")}${x.halb ? ` · halb ${String(x.halb.kopf).slice(0, 8)} (${x.halb.macher})` : ""} · ${x.buch ? x.buch + " · " : ""}${x.titel}${x.ort ? ` · Ort ${x.ort}` : ""}${x.sprosse ? ` · Sprosse ${x.sprosse}` : ""} · ${x.geraet}`)]), // prettier-ignore
         ...(S.grok ? [`  GROK: offen ${S.grok.offen} · geliefert ${S.grok.geliefert} · letzte Lieferung ${S.grok.letzte || "–"} · ohne Bestellung an der Linie ${S.grok.fehlen}${S.grok.wort ? ` · Wort: ${S.grok.wort.text.slice(0, 100)}` : ""} · nächste: ${(S.grok.naechste || []).map((n) => n.punkt).join(", ")}`] : []), // prettier-ignore
         ...((S.zu || []).length ? [`  ZU (${S.zu.length}, geschlossen von der Landung): ${S.zu.map((x) => `${x.id} ${String(x.kopf).slice(0, 8)} (${x.macher})`).join(" · ")}`] : []), // prettier-ignore
         ...S.fehlt.map((f) => `  FEHLT: ${f}`),
@@ -679,7 +740,6 @@ function schlangeHier(root, o = {}) {
     try {
         worte = JSON.parse(zeig("origin/punkte-maschine:plan/worte.json"));
     } catch {}
-    const WB = require("./welt-boot.cjs");
     const WL = require("./wort.cjs");
     // (brief2) die Köpfe der Linie, die eine Zeile tragen (`SCHLANGE <macher>: …` im Rumpf, `schliesseZeile`) — EIN git-Ruf, gefiltert
     // und fürs Erbe die Köpfe, die ihren Macher nennen, mit den Briefen des Wort-Stroms (wort.cjs BRIEFE_ORT)
@@ -698,7 +758,20 @@ function schlangeHier(root, o = {}) {
     try {
         briefe = JSON.parse(fs.readFileSync(WL.BRIEFE_ORT, "utf8"));
     } catch {}
-    const S = schlangeLesen(zeig("origin/koordination:PLAN.md"), worte, WB.plaetzeLesen(root), WL.GERAETE[WL.geraetHier()] || WL.geraetHier(), koepfe, briefe); // prettier-ignore
+    // (platz1) DER HALTER EINER ZEILE IST EINE FUNKTION aus Brief, Lebenszeichen und Landung (`zeileBelegt`) — an jedem Gerät dieselbe; die
+    // Heim-Dateien dieses Geräts (welt-boot `plaetzeLesen`, ein Platz ohne Ende-Marke hielt seine Zeile auch tot) fallen als Halter
+    const leben = lebenszeichen({ F: (() => { try { return WL.wortLesen(); } catch { return null; } })(), briefe }); // prettier-ignore
+    const plaetze = [...zeileBelegt({ briefe: briefe || {}, leben, koepfe }).reduce((m, x) => m.set(x.wer, [...(m.get(x.wer) || []), x.id]), new Map())].map(([macher, zeilen]) => ({ macher, zeilen })); // prettier-ignore
+    // (platz1) der Ort der Zeile gegen die Bäume des Geräts (das Wunden-Blatt des Wächters): hält ein lebender Macher eine Datei offen, ist
+    // die Zeile nicht frei — der Brief verweigerte sie ohnehin (`ortBelegt` mit den Blobs der Türen)
+    let lebend = [];
+    try {
+        const wb = JSON.parse(fs.readFileSync(o.wundenBlatt || path.join(require("os").tmpdir(), "anazh-werk-wunden.json"), "utf8"));
+        lebend = Object.entries((wb && wb.baeume) || {}).map(([p, B]) => ({ pfad: path.resolve(p), ...B }));
+    } catch {}
+    const ortHalt = (x) => (ortBelegt({ dateien: String(x.ort || "").match(ORT_DATEI) || [], neu: null, baum: "\0", lebend, leben }).map((h) => macherVon(h.wer))[0] || null); // prettier-ignore
+    const S = schlangeLesen(zeig("origin/koordination:PLAN.md"), worte, plaetze, WL.GERAETE[WL.geraetHier()] || WL.geraetHier(), koepfe, briefe, null, ortHalt); // prettier-ignore
+    Object.defineProperty(S, "quellen", { enumerable: false, value: { koepfe, briefe: briefe || {}, leben } });
     if (o.ohneGrok) return S;
     try {
         S.grok = require("./referenz.cjs").grokBlock(root, S, worte);
@@ -725,7 +798,7 @@ function landeSchluessel(root, autor) {
 async function brief(buch, ctx) {
     const t0 = Date.now();
     const { root, leiterWort } = ctx;
-    if (buch == null || buch === "") return schlangeText(schlangeHier(root));
+    if (buch == null || buch === "") return schlangeText(schlangeHier(root, { wundenBlatt: ctx.wundenBlatt }));
     if (!/^[a-z][a-z0-9-]*[a-z-]$|^[a-z]$/.test(String(buch || "")))
         throw new Absage("brief <buch>: der Name des Buchs, wie seine Zweige heißen (relief für relief1 … relief4; wuchs, flur, fluss …)");
     const jetzt = Date.now();
@@ -821,8 +894,29 @@ async function brief(buch, ctx) {
     // jedem Satz des Briefs; die Wahl liegt danach im git-Verzeichnis des Baums (welt-boot.cjs `heimSchreiben`)
     // die Zeile der Schlange, die dieser Platz zieht (tuer4): die oberste freie seines Buchs — die Werkstatt nennt ihn dort als Halter
     // (brief2) die Zeilen, die Zeile 1 der fünf NENNT (`briefZeilen`) — nie die oberste freie des Buchs; ohne Nennung belegt der Platz nichts
-    const belegt = (() => { try { return briefZeilen(fuenf && fuenf.fuenf && fuenf.fuenf.gesetz, schlangeHier(root, { ohneGrok: true }), buch); } catch { return { zeilen: [], schluessel: [], fremd: [] }; } })(); // prettier-ignore
-    const heim = ctx.aktVon ? await heimBestimmen({ aktVon: ctx.aktVon, port, baum, neu, jetzt, buch, belegt, fuenf: fuenf && fuenf.fuenf, ohneOrt: !baumArg && path.resolve(baum) === path.resolve(root) }) : null; // prettier-ignore
+    let S0 = null;
+    const belegt = (() => { try { S0 = schlangeHier(root, { ohneGrok: true, wundenBlatt: ctx.wundenBlatt }); return briefZeilen(fuenf && fuenf.fuenf && fuenf.fuenf.gesetz, S0, buch); } catch { return { zeilen: [], schluessel: [], fremd: [] }; } })(); // prettier-ignore
+    // (platz1) DIE ZEILE ATOMAR, DER ORT FREI (`zeileBelegt`, `ortBelegt`): mit den Antworten der Türen, vor der Heim-Datei und vor jedem Satz —
+    // hält ein lebender Macher die Zeile oder eine Datei ihres Orts, endet der Brief beim Namen und belegt nichts
+    const auf = String(ctx.auf || "").split(",").map((x) => x.trim()).filter(Boolean);
+    const orteDerZeilen = belegt.zeilen.flatMap((id) => String(([...((S0 && S0.A) || []), ...((S0 && S0.B) || [])].find((x) => x.id === id) || {}).ort || "").match(ORT_DATEI) || []); // prettier-ignore
+    let geprueft = false;
+    const pruef = (gefragt) => {
+        geprueft = true;
+        if (!belegt.zeilen.length) return;
+        const Q = (S0 && S0.quellen) || { koepfe: [], briefe: {} };
+        let F = null;
+        try {
+            F = require("./wort.cjs").wortLesen(jetzt);
+        } catch {}
+        const leben = lebenszeichen({ F, briefe: Q.briefe, gefragt }, jetzt);
+        const zeilen = zeileBelegt({ ids: belegt.zeilen, neu, briefe: Q.briefe, leben, koepfe: Q.koepfe, auf }, jetzt);
+        const orte = ortBelegt({ dateien: orteDerZeilen, neu, baum, gefragt, lebend, leben, auf }, jetzt);
+        const nein = belegtNein({ zeilen, orte }, jetzt);
+        if (nein) throw new Absage(nein);
+    };
+    const heim = ctx.aktVon ? await heimBestimmen({ aktVon: ctx.aktVon, port, baum, neu, jetzt, buch, belegt, fuenf: fuenf && fuenf.fuenf, ohneOrt: !baumArg && path.resolve(baum) === path.resolve(root), pruef }) : null; // prettier-ignore
+    if (!geprueft) pruef([]);
 
     // die Dateien des Buchs: was seine Köpfe an der Linie trugen und was seine Bäume offen halten
     const dateien = new Map(); // Datei → Zahl der Köpfe des Buchs, die sie trugen
@@ -1495,6 +1589,39 @@ function briefSelbsttest() {
     const ohText = oh.map((x) => x.zeile).join(" | ");
     if (oh.length !== 3 || !/^stamm\/stoff-material\.js — Blob 55213231 LEBT an Radeon :4496 von schnee3 \(Baum AnazhRealm-diaet\) seit 14 min/.test(oh[0].zeile) || !/offen im Baum AnazhRealm-b \(huelle3\)/.test(ohText) || !/fell4@OMEN hält das Buch/.test(ohText) || /patina2|fell1/.test(oh.map((x) => x.wer).join())) f.push(`die Halter am Ort: ${ohText}`); // prettier-ignore
     if (ortHalter({ ort, neu: "schnee3", baum: "/t/AnazhRealm-diaet", gefragt: [radeonF] }, J).length) f.push("der eigene lebende Blob steht als fremder Halter am Ort");
+    // (platz1) DIE ZEILE ATOMAR am Fall 9.12. (B8): kosten1 briefte 05:26 und landete halb 06:05 (e3da1703) — kosten2 zieht B8 um 06:09 frei;
+    // menge3 zieht B8 um 06:35, kosten2 schrieb 06:30 sein letztes Wort → verweigert; eine Stunde später ohne Zeichen → frei; `--auf kosten2`
+    // übernimmt; ein frischer Platz ohne Wort lebt durch seinen Brief. Mutanten „ohne Leben“ und „Landung hält“ fallen
+    {
+        const h = (s) => Date.parse(`2026-12-09T${s}:00Z`);
+        const gB8 = "GLIED: D9/Bild. B8 der Schlange: jedes Buch hält scheibe(Änderung)";
+        const briefeB8 = { kosten1: { um: h("05:26"), fuenf: { gesetz: gB8 } }, kosten2: { um: h("06:09"), fuenf: { gesetz: gB8 } }, menge3: { um: h("06:35"), fuenf: { gesetz: gB8 } }, koordinator: { um: h("06:00"), fuenf: { gesetz: gB8 } } }; // prettier-ignore
+        const koepfeB8 = [{ h: "e3da1703", ms: h("06:05"), rumpf: "bild-kosten: die Wahl zahlt ihr Buch\n\nHALB kosten1: 2 von 3 Zeilen im Soll\nLEHRE kosten1: …" }]; // prettier-ignore
+        const FB8 = { worte: new Map([["a", { von: "kosten2", um: h("06:30") }], ["b", { von: "kosten1", um: h("06:07") }]]), gelesen: new Map([["a", new Map([["menge3@MiguellD", h("06:34")]])]]) }; // prettier-ignore
+        const L = lebenszeichen({ F: FB8, briefe: briefeB8 }, h("06:35"));
+        const zb = (neu, um, m, o = {}) => zeileBelegt({ ids: ["B8"], neu, briefe: briefeB8, leben: o.leben || L, koepfe: koepfeB8, auf: o.auf || [] }, h(um), m).map((x) => x.wer).join(); // prettier-ignore
+        if (L.get("kosten2") !== h("06:30") || L.get("menge3") !== h("06:35") || L.has("koordinator")) f.push(`die Lebenszeichen: ${JSON.stringify([...L])}`); // prettier-ignore
+        if (zb("menge3", "06:35") !== "kosten2") f.push(`Zeile atomar: menge3 zieht B8 um 06:35 neben kosten2 (lebt, Wort 06:30) — Halter „${zb("menge3", "06:35")}“, Soll kosten2`); // prettier-ignore
+        if (zb("kosten2", "06:09") !== "") f.push(`Zeile atomar: kosten1 landete 06:05 nach seinem Brief, B8 ist frei für kosten2 — Halter „${zb("kosten2", "06:09")}“`); // prettier-ignore
+        if (zb("vorlauf1", "07:35", null, { leben: lebenszeichen({ F: FB8, briefe: { kosten2: briefeB8.kosten2 } }, h("07:35")) }) !== "") f.push("Zeile atomar: ein Halter ohne Zeichen seit 65 min hält B8 noch"); // prettier-ignore
+        if (zb("menge3", "06:35", null, { auf: ["kosten2"] }) !== "") f.push("Zeile atomar: `--auf kosten2` übernimmt B8 nicht");
+        if (zeileBelegt({ ids: ["B8"], neu: "x9", briefe: { neu5: { um: h("06:33"), fuenf: { gesetz: gB8 } } }, leben: lebenszeichen({ briefe: { neu5: { um: h("06:33") } } }, h("06:35")) }, h("06:35")).length !== 1) f.push("Zeile atomar: ein frischer Platz ohne Wort lebt nicht durch seinen Brief"); // prettier-ignore
+        if (zb("vorlauf1", "07:35", "ohne Leben", { leben: new Map() }) === "") f.push("Mutante „ohne Leben“ blieb grün — die Zeile atomar sieht den toten Halter nicht");
+        if (zb("kosten2", "06:09", "Landung hält") === "") f.push("Mutante „Landung hält“ blieb grün — die Landung gibt die Zeile nicht frei");
+        if (!/^brief verweigert — B8 hält kosten2 \(Brief 06:09, lebt\).*--auf kosten2/.test(belegtNein({ zeilen: zeileBelegt({ ids: ["B8"], neu: "menge3", briefe: briefeB8, leben: L, koepfe: koepfeB8 }, h("06:35")) }, h("06:35")).replace(/\(Brief \d\d:\d\d/, "(Brief 06:09"))) f.push("Zeile atomar: der Satz der Verweigerung nennt Zeile, Halter und `--auf` nicht"); // prettier-ignore
+        // (platz1) DER ORT FREI am Fall 9.12. 09:15: stoff2 zieht A8 (Ort stamm/studio-bruecke.js), umbau3 hält die Datei im Baum AnazhRealm-teile
+        // und als Blob dada924d an der 4496, sein Schritt vor 60 s → verweigert beim Namen; ohne Zeichen, im eigenen Baum, mit `--auf` → frei
+        const rad = { geraet: "Radeon", port: 4496, akt: { fremd: [{ datei: "stamm/studio-bruecke.js", autor: "umbau3", baum: "AnazhRealm-teile", blob: "dada924d00", seitS: 540 }], schritte: { umbau3: { buchstabe: "R", seitSchritt: 60 }, alt7: { buchstabe: "A", seitSchritt: 5 } } } }; // prettier-ignore
+        const lebT = [{ pfad: "/t/AnazhRealm-teile", name: "umbau3", offen: [{ d: "scripts/werkbank.cjs" }, { d: "stamm/studio-bruecke.js" }] }, { pfad: "/t/AnazhRealm-buendel", name: "stoff2", offen: [] }]; // prettier-ignore
+        const Lo = lebenszeichen({ gefragt: [rad] }, h("09:15"));
+        const ob = (neu, baum, m, o = {}) => ortBelegt({ dateien: ["stamm/studio-bruecke.js"], neu, baum, gefragt: [rad], lebend: lebT, leben: o.leben || Lo, auf: o.auf || [] }, h("09:15"), m); // prettier-ignore
+        const oS = ob("stoff2", "/t/AnazhRealm-buendel");
+        if (oS.map((x) => `${x.art}:${x.wer}`).join() !== "blob:umbau3,baum:umbau3" || Lo.has("alt7")) f.push(`Ort frei: stoff2 an A8 neben umbau3 — ${oS.map((x) => `${x.art}:${x.wer}`).join() || "kein Halter"} (Soll blob:umbau3,baum:umbau3)`); // prettier-ignore
+        if (!/Ort stamm\/studio-bruecke\.js hält umbau3 \(Blob an einer Tür, lebt\) · Ort stamm\/studio-bruecke\.js hält umbau3 \(offen im Baum, lebt\)/.test(belegtNein({ orte: oS }, h("09:15")) || "")) f.push(`Ort frei: der Satz nennt den Halter nicht: ${belegtNein({ orte: oS }, h("09:15"))}`); // prettier-ignore
+        if (ob("stoff2", "/t/AnazhRealm-buendel", null, { leben: new Map() }).length || ob("umbau3", "/t/AnazhRealm-teile").length || ob("stoff2", "/t/AnazhRealm-buendel", null, { auf: ["umbau3"] }).length) f.push("Ort frei: ein toter Halter, der eigene Baum oder `--auf` hält noch"); // prettier-ignore
+        if (!ob("stoff2", "/t/AnazhRealm-buendel", "ohne Leben", { leben: new Map() }).length) f.push("Mutante „ohne Leben“ (Ort) blieb grün — der tote Halter am Ort fällt nicht auf");
+        if (belegtNein({}, h("09:15")) !== null) f.push("ohne Halter verweigert der Brief");
+    }
     // (kette1) DIE KETTE UND DER KREIS-NERV (scripts/lib/kette.cjs): der Kreis der Blende feuert, eine Kern-Funktion am Glied heilt ihn, Zeile
     // 1 ohne Glied wird erkannt — und der Betrieb nennt GLIED statt UMWEG im Rumpf
     for (const x of require("./kette.cjs").ketteSelbsttest()) f.push(`die Kette: ${x}`);

@@ -13019,20 +13019,30 @@ async function landeBefehl() {
     if (offenB) rot(`dein Baum trägt Ungesichertes außerhalb des Index (${offenB.split("\n").slice(0, 4).join(", ")}) — nimm es in den Zug (\`git add\`) oder lege es ab, die Linie stellt nur einen sauberen Baum um`); // prettier-ignore
     // DAS AUSCHECKEN IM MOMENT DER TAT (netz1): hält ein anderer lebender Macher eine Datei dieses Zugs früher offen, endet `lande` hier —
     // vor dem Kopf, vor dem Rebase; bis hier zeigte sich derselbe Fall erst als Konflikt im Rebase
+    let zugDateien = []; // (platz1) die Dateien des Kopfs — die Halb-Wand nimmt nur einen Blocker AUSSERHALB von ihnen
     {
         const basisW = g("merge-base", "HEAD", "origin/welt").stdout.trim();
-        const zug = [...new Set([...g("diff", "--cached", "--name-only").stdout.split("\n"), ...(basisW ? g("diff", "--name-only", basisW, "HEAD").stdout.split("\n") : [])].map((d) => d.trim()).filter(Boolean))]; // prettier-ignore
+        const zug = (zugDateien = [...new Set([...g("diff", "--cached", "--name-only").stdout.split("\n"), ...(basisW ? g("diff", "--name-only", basisW, "HEAD").stdout.split("\n") : [])].map((d) => d.trim()).filter(Boolean))]); // prettier-ignore
         const nein = halterNein("lande", zug);
         if (nein) rot(nein);
     }
     // DIE LANDUNG IST EINE FUNKTION DER RICHTUNG (tuer7, scripts/lib/schritt.cjs `landeRichtung`; bis hier die Runden-Sperre netz1 c0c6925d,
     // sie hielt leistung2s p95 63,3 → 41,4 ms bis K3 im Baum): wurde eine Zeile des Soll-Ist schlechter, endet lande hier; sind alle gleich
-    // oder besser und nicht alle im Soll, landet der Kopf in JEDER Runde als ehrliches „halb“ — die Zeile HALB mit dem Prozent je roter
-    // Zeile kommt in den Rumpf (unten, mit NUTZWERT)
+    // oder besser und nicht alle im Soll, landet der Kopf halb — die Zeile HALB mit dem Prozent je roter Zeile kommt in den Rumpf (unten,
+    // mit NUTZWERT). DIE HALB-WAND (platz1, scripts/lib/schritt.cjs `landeBlocker`; am 9.12. bis 09:30 landeten 43 Köpfe halb, keiner nannte
+    // einen fremden Blocker): steht eine Zeile des SOLL-IST außer Soll, landet der Kopf nur mit der Zeile „BLOCKER …“ im Rumpf — eine Datei
+    // außerhalb seiner Dateien und eine FUND-Kennung oder ein Täter mit Zahl; sonst iteriert er bis ins Soll
     let halb = null;
     if (/\d$/.test(String(autor))) {
         const r = await richtungNein(autor, Number(gitRuf("config", "--get", "werkbank.welt").stdout.trim()) || PORT);
         if (r && r.nein) rot(`lande verweigert — ${r.text}`);
+        if (r && r.halb && r.kOffen) {
+            const S = require("./lib/schritt.cjs");
+            const text = `${betreff}\n${datF ? fs.readFileSync(datF, "utf8") : ""}\n${index ? "" : g("log", "-1", "--format=%B").stdout}`;
+            const b = S.landeBlocker(text, zugDateien);
+            if (!b.ok) rot(`lande verweigert — HALB ohne fremden Blocker: ${b.warum}. Iteriere bis Soll oder nenne den fremden Blocker: die Zeile „${S.BLOCKER_FORM}“ im Rumpf (\`lande -F <datei>\`) · ${r.zeile.slice(0, 300)}`); // prettier-ignore
+            console.log(`LANDE · BLOCKER ${b.datei}: ${b.zeile}`);
+        }
         if (r && r.halb) (halb = r.zeile), console.log(`LANDE · ${r.zeile}`);
     }
     if (index) {
@@ -13678,6 +13688,16 @@ function landeSelbsttest() {
         const j = Date.parse("2026-12-06T08:00:00Z");
         const B = landungenFalte([JSON.stringify({ um: j - 1e3, autor: "a", s: 100, neu: 5, inhalt: 20, rennen: 0 }), "kaputt", JSON.stringify({ um: j - 2e3, autor: "b", s: 300, neu: 1, inhalt: 9, rennen: 2 }), JSON.stringify({ um: j - 7 * 3600e3, autor: "alt", s: 999 })].join("\n"), j); // prettier-ignore
         if (!B || B.n !== 2 || B.mittelS !== 200 || B.rennen !== 2 || B.neu !== 6 || B.inhalt !== 29) f.push(`landungenFalte: ${JSON.stringify(B)}`);
+    }
+    // (platz1) DIE HALB-WAND AM BESTAND (scripts/lib/schritt.cjs `landeBlocker`, ihre Fälle und Mutanten im Selbsttest von `schritt`): die
+    // halben Köpfe der Linie binnen 24 h — wie viele die Wand gestoppt hätte (ohne fremden Blocker im Rumpf), EIN git-Ruf
+    {
+        const out = gitRuf("log", "origin/welt", "--no-merges", "--since=24 hours ago", "-E", "--grep=^HALB [^ ]+: ", "--format=%x01%h%x02%B%x02", "--name-only").stdout || ""; // prettier-ignore
+        const K = out.split("\x01").filter(Boolean).map((b) => { const [h, rumpf, rest] = b.split("\x02"); return { h, rumpf, dateien: String(rest || "").split("\n").map((x) => x.trim()).filter(Boolean) }; }); // prettier-ignore
+        // eine Zeile des Soll-Ist steht offen, wenn die Zeile HALB „… (Soll …) n % des Wegs“ trägt — „fehlt: …“ der Mappe allein fordert keinen Blocker
+        const kOffen = K.filter((k) => /^HALB [^\n]*\(Soll [^\n]*% des Wegs/m.test(k.rumpf));
+        const frei = kOffen.filter((k) => require("./lib/schritt.cjs").landeBlocker(k.rumpf, k.dateien).ok);
+        console.log(`HALB-WAND am Bestand: ${K.length} halbe Köpfe der Linie binnen 24 h, ${kOffen.length} mit Soll-Ist außer Soll, davon ${kOffen.length - frei.length} ohne fremden Blocker — die Wand hätte sie gestoppt${frei.length ? ` (frei: ${frei.map((k) => k.h).join(" · ")})` : ""}`); // prettier-ignore
     }
     return f;
 }
@@ -22642,7 +22662,7 @@ hauptLauf(async () => {
         if (a[0] === "last") return console.log(await require("./lib/brief.cjs").lastTafel({ aktVon: require("./lib/welt-boot.cjs").aktVon, port: tuer || Number(gitRuf("config", "--get", "werkbank.welt").stdout.trim()) || PORT })); // prettier-ignore
         if (a[0] === "koordinator") return console.log(await require("./lib/brief.cjs").briefKoordinator({ root, port: tuer, lies, ruf: (port, weg, last, ms) => werkbankRuf(port, weg, last, AbortSignal.timeout(ms)) })); // prettier-ignore
         // `aktVon` (tuer1): beide Türen nach Last fragen — die Heim-Tür des Machers und das Schloss seines Baums (brief.cjs `heimBestimmen`)
-        const ctx = { root, baum: opt("--baum", ""), blaetter: opt("--blaetter", ""), fuenf: opt("--fuenf", ""), name: opt("--name", ""), port: tuer, lies, aktVon: require("./lib/welt-boot.cjs").aktVon, wundenBlatt: WERK_WUNDEN, wundenZeilen, nervEigen, werkVor, leiterWort: LEITER_WORT, landungen: landungenBild() }; // prettier-ignore
+        const ctx = { root, baum: opt("--baum", ""), blaetter: opt("--blaetter", ""), fuenf: opt("--fuenf", ""), name: opt("--name", ""), auf: opt("--auf", ""), port: tuer, lies, aktVon: require("./lib/welt-boot.cjs").aktVon, wundenBlatt: WERK_WUNDEN, wundenZeilen, nervEigen, werkVor, leiterWort: LEITER_WORT, landungen: landungenBild() }; // prettier-ignore
         return console.log(await require("./lib/brief.cjs").brief(a[0], ctx));
     }
     // DER IPERKA-STAND (scripts/lib/schritt.cjs): `schritt <I|P|E|R|K|A> "<zeile>"` nennt der Tür den Übergang, `schritt --an <autor>
