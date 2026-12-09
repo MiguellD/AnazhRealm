@@ -3528,6 +3528,11 @@ class AnazhRealm_netz_p2p {
         if (vorher && vorher.voll && !vorher.alt && Number.isFinite(vorher.seit) && Number.isFinite(S.seit) && S.seit < vorher.seit) return false; // prettier-ignore
         const riss = AnazhRealm.werkKachelnStetig(vorher, S);
         if (riss) this._bruchMelden(`WERKSTATT: ${riss} · Täter: scripts/werkbank.cjs buchWache (ein Stand ohne vollen Blick)`); // prettier-ignore
+        // (platz7, A20a) der Nerv des Siebs: was der Wächter von der Schlange sendet, kommt in der Ansicht an — einmal je Riss
+        const sieb = AnazhRealm.schlangeSiebHaelt(msg.schlange, S.schlange || null);
+        const SR = this._schlangeSiebRiss || (this._schlangeSiebRiss = new Map());
+        if (sieb && sieb !== SR.get(S.geraet)) this._bruchMelden(`WERKSTATT ${S.geraet}: ${sieb} · Täter: stamm/netz-p2p.js _werkStandSieben (platz7)`); // prettier-ignore
+        SR.set(S.geraet, sieb);
         S.gehoert = Date.now();
         S.alt = false;
         B.geraete[S.geraet] = S;
@@ -3826,14 +3831,19 @@ class AnazhRealm_netz_p2p {
         // DIE SCHLANGE DES GERÄTS (tuer4, scripts/lib/brief.cjs `schlangeLesen`): A ≤ 10 · B ≤ 10 · C ≤ 5 Zeilen, je Zeile ihr Halter
         // oder keiner (frei) — gezeichnet unter der Macher-Liste (stamm/werkstatt-hud.js `_werkstattZeichneLeiste`)
         const ms = m.schlange && typeof m.schlange === "object" ? m.schlange : null;
-        const zs = (v, n) => liste(v, n).map((x) => ({ id: T(x.id, 4), buch: T(x.buch, 24), titel: T(x.titel, 90), sprosse: T(x.sprosse, 40), geraet: T(x.geraet, 8), halter: T(x.halter, 40), ref: ["●", "○", "✕", "–"].includes(x.ref) ? x.ref : null })).filter((x) => x.id && /^[ABC]\d{1,2}$/.test(x.id)); // prettier-ignore
+        // (platz7, A20a) die Kennung so, wie die Schlange sie schreibt (scripts/lib/brief.cjs `zeileArg`: A20a, B3c, C417) — das Sieb ließ nur
+        // [ABC]\d{1,2} durch, jede Teilzeile und jede C-Zeile der Karte fiel hier still; „ruht“ reist mit (eine ruhende Zeile ist nie frei)
+        const zs = (v, n) => liste(v, n).map((x) => ({ id: T(x.id, 6), buch: T(x.buch, 24), titel: T(x.titel, 90), sprosse: T(x.sprosse, 40), geraet: T(x.geraet, 8), halter: T(x.halter, 40), ...(T(x.ortHalter, 40) ? { ortHalter: T(x.ortHalter, 40) } : {}), ref: ["●", "○", "✕", "–"].includes(x.ref) ? x.ref : null, ...(x.ruht === true ? { ruht: true } : {}) })).filter((x) => x.id && /^[ABC]\d{1,4}[a-z]?$/.test(x.id)); // prettier-ignore
+        // (platz7, A20a (6)(7)) die EINE Zahl „offen n“, „ruhen m“ und die lebenden Plätze des Geräts (`werkSchlange`) — ohne sie zählte die
+        // Ansicht selbst: „frei von n“ mit ruhenden Zeilen, „1/4 Arbeiter“ bei zwei lebenden
+        const pls = ms ? liste(ms.plaetze, 16).map((p) => ({ macher: T(p && p.macher, 40), zeilen: (Array.isArray(p.zeilen) ? p.zeilen.slice(0, 4) : []).map((z) => T(z, 6)).filter(Boolean) })).filter((p) => p.macher) : []; // prettier-ignore
         const mk = ms && ms.karte && typeof ms.karte === "object" && Number.isFinite(Z(ms.karte.heute)) ? { heute: Z(ms.karte.heute), sprossen: Z(ms.karte.sprossen), wer: T(ms.karte.wer, 40) } : null; // prettier-ignore
         // DER BLOCK GROK (recherche1; scripts/lib/referenz.cjs `grokBlock`): offen · geliefert · letzte Lieferung · die nächsten 3 · sein letztes
         // Wort und die letzte Brücke ohne Hand, gesiebt wie die Schlange — fehlte er hier, kam er nie im Bild an (Zeichen der Zeile: ref)
         const mg = ms && ms.grok && typeof ms.grok === "object" ? ms.grok : null;
         const tu = (v, n) => (v && typeof v === "object" && T(v.text, n) ? { text: T(v.text, n), um: Z(v.um) } : null);
         const gk = mg ? { offen: Z(mg.offen) || 0, geliefert: Z(mg.geliefert) || 0, letzteH: Z(mg.letzteH), fehlen: Z(mg.fehlen) || 0, fehler: T(mg.fehler, 160), naechste: liste(mg.naechste, 3).map((n) => ({ punkt: T(n.punkt, 40), was: T(n.was, 120) })).filter((n) => n.punkt), wort: tu(mg.wort, 200), lieferung: tu(mg.lieferung, 200) } : null; // prettier-ignore
-        const schlange = ms ? { A: zs(ms.A, 10), B: zs(ms.B, 10), C: zs(ms.C, 5), vor: T(ms.vor, 4), ...(mk ? { karte: mk } : {}), ...(gk ? { grok: gk } : {}) } : null; // prettier-ignore
+        const schlange = ms ? { A: zs(ms.A, 10), B: zs(ms.B, 10), C: zs(ms.C, 5), vor: T(ms.vor, 6), ...(Number.isFinite(Z(ms.offen)) ? { offen: Z(ms.offen), ruhen: Z(ms.ruhen) || 0, ...(Number.isFinite(Z(ms.zu)) ? { zu: Z(ms.zu) } : {}), plaetze: pls } : {}), ...(mk ? { karte: mk } : {}), ...(gk ? { grok: gk } : {}) } : null; // prettier-ignore
         return { geraet, rolle: m.rolle === "meister" ? "meister" : "slave", tuer: Z(m.tuer), kopf: T(m.kopf, 12), welt: w, broker: T(m.broker, 64), seit: Z(m.seit), voll: m.voll === true, haushalt, arbeiter, beendet, ...(schlange ? { schlange } : {}), ...(geraete.length ? { geraete } : {}) }; // prettier-ignore
     }
 
@@ -4006,6 +4016,31 @@ AnazhRealm.WERK_ZUSTAND = Object.freeze(["steht", "lädt", "heilt", "tot", "ruht
 // die Stufen der Kachel (werk 14; Quelle scripts/lib/schritt.cjs `kachelStufe` — Leser `_werkKachelSieben`)
 AnazhRealm.WERK_KACHEL_STUFEN = Object.freeze(["klein", "orange", "rot", "wartet"]);
 AnazhRealm.WERK_RAUM = Object.freeze({ name: "werkstatt", pv: 1, altMs: 60000, fallMs: 120000, geraeteMax: 8, arbeiterMax: 16, buecherMax: 48 }); // prettier-ignore
+// DER NERV DES SIEBS DER SCHLANGE (rein, je Stand über ≤ 25 Zeilen, die das Sieb ohnehin liest; platz7, A20a): `roh` die Schlange, die
+// der Wächter sendet (scripts/werkbank.cjs `werkSchlange`), `gesiebt` was das Sieb durchließ — fällt eine Zeile im Rahmen des Siebs (A ≤ 10 ·
+// B ≤ 10 · C ≤ 5) still heraus, verliert eine ruhende ihr Zeichen oder die Zahl „offen“, ist es ein Riss (der Text), sonst null. Schwelle 0:
+// Anderson & Bozheva 2018 (Kanban Maturity Model) — eine Karte verlässt das Board nie unsichtbar, eine blockierte trägt ihr Zeichen
+AnazhRealm.schlangeSiebHaelt = (roh, gesiebt) => {
+    if (!roh || typeof roh !== "object") return null;
+    if (!gesiebt) return "die Schlange fiel ganz im Sieb";
+    for (const [k, n] of [
+        ["A", 10],
+        ["B", 10],
+        ["C", 5],
+    ]) {
+        const R = (Array.isArray(roh[k]) ? roh[k].slice(0, n) : []).filter(
+            (x) => x && typeof x === "object" && typeof x.id === "string"
+        );
+        const G = gesiebt[k] || [];
+        if (G.length < R.length) return `Schlange ${k}: ${R.length} gesendet → ${G.length} gesiebt (fehlt ${R.filter((x) => !G.some((g) => g.id === x.id)).map((x) => x.id).slice(0, 3).join(", ")})`; // prettier-ignore
+        const r = R.filter((x) => x.ruht === true).length;
+        const g = G.filter((x) => x.ruht).length;
+        if (g !== r) return `Schlange ${k}: ${r} ruhend gesendet → ${g} ruhend gesiebt`;
+    }
+    if (Number.isFinite(roh.offen) && !Number.isFinite(gesiebt.offen))
+        return `Schlange: offen ${roh.offen} gesendet → fehlt gesiebt`;
+    return null;
+};
 // DER NERV DER STETIGKEIT (rein, O(1) je Stand; tuer8): `vorher` der gehaltene Stand eines Geräts, `jetzt` der neue — fällt die Zahl seiner
 // Kacheln auf 0, ohne dass einer der Macher von vorher im neuen Stand `beendet` steht, ist es ein Riss (der Text), sonst null. Band:
 // Prometheus 2.0 staleness (Brazil, PromCon 2017): eine Reihe verschwindet nie beim ersten Ausfall, erst nach 300 s Lookback ohne Probe

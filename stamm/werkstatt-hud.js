@@ -2066,6 +2066,10 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
         const anteilKlasse = G.anteil != null && Math.abs(G.anteil - HD.soll) > HD.band ? "hell" : ""; // über oder weit unter dem Drittel
         // der Deckel des Geräts (fluss 31, `werkbank.cjs haushalt deckel <n>`; Schöpfer 6.12.: Radeon 4 · OMEN 3 · GTX 1050 2): „n/d Arbeiter“, rot darüber
         const dk = G.haushalt && Number.isInteger(G.haushalt.deckel) ? G.haushalt.deckel : null;
+        // (platz7, A20a (6)) DIE ARBEITER SIND DIE LEBENDEN PLÄTZE der Schlange (`werkSchlange` → scripts/lib/brief.cjs `schlangeHier`:
+        // Brief, Leben, Landung, Heim-Ende) — dieselbe Zahl, die `brief koordinator` druckt; die Bäume des Wächters zählten „1/4“ bei zwei
+        // lebenden. Trägt der Stand keine Schlange, steht „–“, nie die Zahl der Bäume
+        const nPl = G.schlange && Array.isArray(G.schlange.plaetze) ? G.schlange.plaetze.length : null;
         // DER ZUSTAND UND DIE GLIEDER DER WELT (fluss 38; der Wächter des Geräts trägt sie aus `/akt` seiner Tür, scripts/werkbank.cjs
         // `weltZustand` · `gliederStand`): „steht“ schweigt (ISA-101), jedes andere Wort steht in der Zeile — tot und heilt rot, lädt,
         // schweigt hell; „ruht“ (ein Akt hält die Tür — der Alltag der Meister-Welt) nur im Titel; der Grund im Titel; dahinter die drei teuersten Glieder des Geräts (ms je Bild, Mittel der Sekunde)
@@ -2077,10 +2081,10 @@ body.werkstatt-offen .drawer[data-drawer="werkstatt"]{top:102px;max-height:calc(
             .slice(0, 3)
             .map(([g, ms]) => `${g} ${ms.toFixed(1).replace(".", ",")}`)
             .join(" · ");
-        d.append(s("b", G.name), s("", ` · ${this._t(G.rolle === "meister" ? "ui.werkstatt-meister-kurz" : "ui.werkstatt-slave-kurz")}${G.kopf ? ` · ${G.kopf.slice(0, 8)}` : ""}`), ...(p95 != null ? [s("", " · "), s(p95 > 33 ? "rot" : "", `p95 ${p95} ms`)] : []), ...(ls != null ? [s(lsKlasse, " · " + this._t("ui.werkstatt-leitstand-ms", { ms: ls.toFixed(2).replace(".", ",") }))] : []), s("", " · "), s(folgeRot ? "rot" : "", this._t("ui.werkstatt-folge-n", { urteil: this._werkstattUrteilWort(w.folge) })), s("", " · "), s(dk != null && G.arbeiter.length > dk ? "rot" : "", this._t("ui.werkstatt-arbeiter-n", { n: dk != null ? `${G.arbeiter.length}/${dk}` : G.arbeiter.length })), ...(G.anteil != null ? [s("", " · "), s(anteilKlasse, this._t("ui.werkstatt-haushalt-n", { n: Math.round(100 * G.anteil) }))] : []), ...(rot ? [s("rot", ` · ${this._t("ui.werkstatt-rot-n", { n: rot })}`)] : []), ...(zuWort ? [s("", " · "), s(zuKlasse, this._t(zuWort))] : []), ...(glZeile ? [s("", " · "), s("", this._t("ui.werkstatt-glieder", { liste: glZeile }))] : [])); // prettier-ignore
+        d.append(s("b", G.name), s("", ` · ${this._t(G.rolle === "meister" ? "ui.werkstatt-meister-kurz" : "ui.werkstatt-slave-kurz")}${G.kopf ? ` · ${G.kopf.slice(0, 8)}` : ""}`), ...(p95 != null ? [s("", " · "), s(p95 > 33 ? "rot" : "", `p95 ${p95} ms`)] : []), ...(ls != null ? [s(lsKlasse, " · " + this._t("ui.werkstatt-leitstand-ms", { ms: ls.toFixed(2).replace(".", ",") }))] : []), s("", " · "), s(folgeRot ? "rot" : "", this._t("ui.werkstatt-folge-n", { urteil: this._werkstattUrteilWort(w.folge) })), s("", " · "), s(dk != null && nPl != null && nPl > dk ? "rot" : "", this._t("ui.werkstatt-arbeiter-n", { n: dk != null ? `${nPl ?? "–"}/${dk}` : nPl ?? "–" })), ...(G.anteil != null ? [s("", " · "), s(anteilKlasse, this._t("ui.werkstatt-haushalt-n", { n: Math.round(100 * G.anteil) }))] : []), ...(rot ? [s("rot", ` · ${this._t("ui.werkstatt-rot-n", { n: rot })}`)] : []), ...(zuWort ? [s("", " · "), s(zuKlasse, this._t(zuWort))] : []), ...(glZeile ? [s("", " · "), s("", this._t("ui.werkstatt-glieder", { liste: glZeile }))] : [])); // prettier-ignore
         // das Alter des Stands nur, wenn das Gerät schweigt (ISA-101: das Normale schweigt) — so bleibt der Kopf derselbe Knoten
         const H = G.haushalt;
-        d.title = `${G.name} · ${this._t("ui.werkstatt-tuer-n", { n: G.tuer ?? "–" })}${H ? ` · ${(H.usd || 0).toFixed(1)} $ / 5 h · ${(H.usdH || 0).toFixed(1)} $/h` : ""}${G.alt ? ` · ${this._t("ui.werkstatt-gehoert")} ${this._werkstattAlter(G.gehoertS)}` : ""}${Z && Z.grund ? `
+        d.title = `${G.name} · ${this._t("ui.werkstatt-tuer-n", { n: G.tuer ?? "–" })}${H ? ` · ${(H.usd || 0).toFixed(1)} $ / 5 h · ${(H.usdH || 0).toFixed(1)} $/h` : ""}${G.alt ? ` · ${this._t("ui.werkstatt-gehoert")} ${this._werkstattAlter(G.gehoertS)}` : ""}${nPl ? `\n${G.schlange.plaetze.map((p) => `${p.macher} · ${(p.zeilen || []).join(" + ")}`).join("\n")}` : ""}${Z && Z.grund ? `
 ${Z.wort}: ${Z.grund}` : ""}${(w.glieder || []).map(([b, l]) => `
 ${b}: ${l.map(([g, ms]) => `${g} ${ms.toFixed(2)}`).join(" · ")}`).join("")}`; // prettier-ignore
         return d;
@@ -2142,7 +2146,10 @@ ${b}: ${l.map(([g, ms]) => `${g} ${ms.toFixed(2)}`).join(" · ")}`).join("")}`; 
             });
             W.wortFeld.addEventListener("keyup", (e) => e.stopPropagation());
         }
-        const griff = W.listeZu ? `▶ ${B.arbeiter.length}${B.konflikte.length ? ` · ${B.konflikte.length} ⚠` : ""}` : "◀"; // prettier-ignore
+        // (platz7, A20a (6)) die Zahl am Griff sind die lebenden Plätze aller Geräte (je Gerät `schlange.plaetze`), nie die Kacheln der Bäume
+        const PG = B.geraete.filter((G) => G.schlange && Array.isArray(G.schlange.plaetze));
+        const nPlaetze = PG.length ? PG.reduce((s, G) => s + G.schlange.plaetze.length, 0) : "–";
+        const griff = W.listeZu ? `▶ ${nPlaetze}${B.konflikte.length ? ` · ${B.konflikte.length} ⚠` : ""}` : "◀"; // prettier-ignore
         if (W.listeGriff.textContent !== griff) W.listeGriff.textContent = griff;
         W.liste.classList.toggle("zu", !!W.listeZu);
         if (W.listeZu || document.body.classList.contains("werkstatt-offen")) {
@@ -2233,16 +2240,35 @@ ${b}: ${l.map(([g, ms]) => `${g} ${ms.toFixed(2)}`).join(" · ")}`).join("")}`; 
             // die Karte über der Schlange (tuer4; buch8): „Karte 2 · 208 / 1 718 · zuletzt buch8“ — was gebucht ist neben dem, was ansteht
             const KS = SG.schlange.karte;
             if (KS) zeilen.push({ k: "", p: "", t: [["name", "Karte 2"], ["buecher", `${KS.heute.toLocaleString("de-DE")} / ${(KS.sprossen || 1718).toLocaleString("de-DE")}${KS.wer ? ` · zuletzt ${KS.wer}` : ""}`]], titel: `Karte 2 · gebucht ${KS.heute} von ${KS.sprossen || 1718} (Stand der Folge ${kurz(SG.name)})` }); // prettier-ignore
-            const zu = W.schlangeZu || (W.schlangeZu = new Set(["\u0000schlange-B", "\u0000schlange-C"]));
+            // (platz7, A20a (7); Koordinator Tor 1: „die Ansicht rechnet NICHTS selbst — sie zeichnet, was `wahlReihe`/`werkSchlange` liefert“)
+            // DIE ZAHL DER SCHLANGE IST DIE DES ZUGS: „offen n · ruhen m · zu z · Plätze p“ aus `werkSchlange` (scripts/lib/brief.cjs
+            // `schlangeHier`), nie aus den Zeilen hier gezählt — die Ansicht zeigte „A 7 frei von 7“ mit ruhenden Zeilen und A22, A20, A5
+            // „frei“, während ihre Teilzeilen gehalten liefen. Je offener Zeile ihr Halter oder „frei“, die oberste freie (`vor`, die Wahl des
+            // Zugs) mit „→“; ruhende in EINER gefalteten Zeile. Anderson & Bozheva 2018 (Kanban Maturity Model LW 4.1): eine blockierte Karte
+            // trägt ihr Zeichen und zählt nie als frei
+            const SS = SG.schlange;
+            const PL = SS.plaetze || [];
+            if (Number.isFinite(SS.offen)) zeilen.push({ k: "", p: "", t: [["name", "Schlange"], ["buecher", `offen ${SS.offen} · ruhen ${SS.ruhen ?? 0}${Number.isFinite(SS.zu) ? ` · zu ${SS.zu}` : ""} · Plätze ${PL.length}`]], titel: PL.length ? PL.map((p) => `${p.macher} · ${(p.zeilen || []).join(" + ")}`).join("\n") : `Schlange · ${kurz(SG.name)}` }); // prettier-ignore
+            const zu =
+                W.schlangeZu ||
+                (W.schlangeZu = new Set(["\u0000schlange-B", "\u0000schlange-C", "\u0000schlange-ruhen"]));
+            const zeile = (x) => ({ k: x.ref === "✕" ? "rot" : x.halter || x.ortHalter ? "" : "hell", p: x.ref === "✕" ? "rot" : x.id === SS.vor ? "orange" : x.halter || x.ortHalter ? "" : "hell", t: [["name", `${x.id === SS.vor ? "→ " : ""}${x.ref ? x.ref + " " : ""}${x.id}`], ["zug", x.halter || (x.ortHalter ? `Ort ${x.ortHalter}` : x.id === SS.vor ? "oberste frei" : "frei")], ["buecher", `${x.buch ? x.buch + " · " : ""}${x.titel || x.sprosse || ""}`]], titel: [x.titel, x.sprosse, x.geraet, x.ref && `Referenz bei Grok: ${x.ref === "●" ? "liegt" : x.ref === "○" ? "bestellt" : x.ref === "✕" ? "ohne Bestellung an der Linie" : "gehalten, ohne Bestellung"}`].filter(Boolean).join(" · ") }); // prettier-ignore
             for (const k of ["A", "B", "C"]) {
-                const L = SG.schlange[k] || [];
+                const L = (SS[k] || []).filter((x) => !x.ruht);
                 if (!L.length) continue;
                 const falte = `\u0000schlange-${k}`;
                 const auf = !zu.has(falte);
-                const frei = L.filter((x) => !x.halter).length;
-                zeilen.push({ k: "ende", p: "", schlange: falte, t: [["name", `${auf ? "▾" : "▸"} ${k}`], ["buecher", `${frei} frei von ${L.length}${SG.schlange.vor && SG.schlange.vor[0] === k ? ` · vor ${SG.schlange.vor}` : ""}`]], titel: `Schlange ${k} · ${kurz(SG.name)}` }); // prettier-ignore
+                zeilen.push({ k: "ende", p: "", schlange: falte, t: [["name", `${auf ? "▾" : "▸"} ${k}`], ["buecher", SS.vor && L.some((x) => x.id === SS.vor) ? `→ ${SS.vor}` : ""]], titel: `Schlange ${k} · ${kurz(SG.name)}` }); // prettier-ignore
                 // (recherche1) je Zeile das Zeichen der Reihe bei Grok: ● liegt · ○ bestellt · ✕ frei ohne Bestellung an der Linie (rot) · – gehalten
-                if (auf) for (const x of L) zeilen.push({ k: x.ref === "✕" ? "rot" : x.halter ? "" : "hell", p: x.ref === "✕" ? "rot" : x.halter ? "" : "hell", t: [["name", `${x.ref ? x.ref + " " : ""}${x.id}`], ["zug", x.halter || "frei"], ["buecher", `${x.buch ? x.buch + " · " : ""}${x.titel || x.sprosse || ""}`]], titel: [x.titel, x.sprosse, x.geraet, x.ref && `Referenz bei Grok: ${x.ref === "●" ? "liegt" : x.ref === "○" ? "bestellt" : x.ref === "✕" ? "ohne Bestellung an der Linie" : "gehalten, ohne Bestellung"}`].filter(Boolean).join(" · ") }); // prettier-ignore
+                if (auf) for (const x of L) zeilen.push(zeile(x));
+            }
+            // (3) die ruhenden Zeilen (ZERLEGEN: ihre Teilzeile steht für sie) gefaltet in EINER Zeile — grau, nie „frei“
+            const R = ["A", "B", "C"].flatMap((k) => (SS[k] || []).filter((x) => x.ruht));
+            if (R.length) {
+                const falte = "\u0000schlange-ruhen";
+                const auf = !zu.has(falte);
+                zeilen.push({ k: "ende", p: "", schlange: falte, t: [["name", `${auf ? "▾" : "▸"} ruhen`], ["buecher", R.map((x) => x.id).join(" · ")]], titel: R.map((x) => `${x.id} · ${x.titel || x.sprosse || ""}`).join("\n") }); // prettier-ignore
+                if (auf) for (const x of R) zeilen.push({ k: "ende", p: "", t: [["name", x.id], ["zug", "ruht"], ["buecher", `${x.buch ? x.buch + " · " : ""}${x.titel || x.sprosse || ""}`]], titel: [x.titel, x.sprosse, x.geraet].filter(Boolean).join(" · ") }); // prettier-ignore
             }
             // DER BLOCK GROK (recherche1; Brief: „offen n · geliefert m · letzte Lieferung vor x h · die nächsten 3 Punkte“): die Reihe bei Grok
             // (referenz/REIHE.csv an der Linie, eine Funktion dieser Schlange — scripts/lib/referenz.cjs `grokBlock`), seine letzte Lieferung,

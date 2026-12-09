@@ -21613,6 +21613,7 @@ function werkStandSelbsttest(mutante = null) {
     let quelle = fs.readFileSync(path.join(root, "stamm", "netz-p2p.js"), "utf8");
     if (mutante === "generation") quelle = quelle.replace("S.seit < vorher.seit) return false;", "false) return false;");
     if (mutante === "taub") quelle = quelle.replace("if (a.some((x) => ende.has(x.name))) return null;", "return null;");
+    if (mutante === "sieb") quelle = quelle.replace("/^[ABC]\\d{1,4}[a-z]?$/.test(x.id)", "/^[ABC]\\d{1,2}$/.test(x.id)");
     const A = {};
     const K = require("vm").runInNewContext(`${quelle}\n;AnazhRealm_netz_p2p`, { AnazhRealm: A, _stammZonen: () => {}, Object, JSON, Math, Number, Set, Map, String, Array, Date, AbortSignal, performance: { now: () => 0 } }); // prettier-ignore
     const P = K.prototype;
@@ -21635,6 +21636,15 @@ function werkStandSelbsttest(mutante = null) {
     P._p2pMsgWerkStand.call(w, stand(300, [], ["recherche1"]));
     P._p2pMsgWerkStand.call(w, stand(400, ["praesenz2"]));
     if (bruch.length !== still) f.push(`(c) der Nerv feuerte beim Ende der Macher oder einem vollen Stand: ${bruch.slice(still).join(" | ")}`); // prettier-ignore
+    // (e) platz7, A20a: die Schlange reist ganz durchs Sieb — Teilzeile, ruhende Zeile, C-Zeile der Karte, offen, ruhen, Plätze; der Nerv des
+    // Siebs schweigt; Mutante `sieb` (die alte Kennung [ABC]\d{1,2}) → A20a und C417 fallen, der Nerv feuert, (e) ROT
+    const vorE = bruch.length;
+    const sch = { A: [{ id: "A20a", titel: "werkbank" }, { id: "A5", ruht: true }], B: [{ id: "B3b", halter: "karte4" }], C: [{ id: "C417", sprosse: "planet.geologie.platten S3" }], vor: "A20a", offen: 12, ruhen: 10, zu: 26, plaetze: [{ macher: "platz7", zeilen: ["A20a"] }, { macher: "karte4", zeilen: ["B3b"] }] }; // prettier-ignore
+    P._p2pMsgWerkStand.call(w, { ...stand(500, ["platz7"]), schlange: sch });
+    const GS = (w.state.werkstatt.buch.geraete["LAPTOP-4BN3RL0L"] || {}).schlange || {};
+    const ids = [...(GS.A || []), ...(GS.B || []), ...(GS.C || [])].map((x) => x.id + (x.ruht ? "~" : "")).join(",");
+    if (ids !== "A20a,A5~,B3b,C417" || GS.offen !== 12 || GS.ruhen !== 10 || GS.zu !== 26 || (GS.plaetze || []).length !== 2) f.push(`(e) das Sieb der Schlange ließ ${ids || "nichts"} · offen ${GS.offen} · ruhen ${GS.ruhen} · zu ${GS.zu} · Plätze ${(GS.plaetze || []).length} durch (Soll A20a,A5~,B3b,C417 · 12 · 10 · 26 · 2)`); // prettier-ignore
+    if (mutante === "sieb" ? bruch.length === vorE : bruch.length !== vorE) f.push(`(e) der Nerv des Siebs sagte ${bruch.length - vorE}× (Soll ${mutante === "sieb" ? "≥ 1" : "0"}): ${bruch.slice(vorE).join(" | ")}`); // prettier-ignore
     return f;
 }
 function raumUrteilSelbsttest() {
@@ -22649,7 +22659,9 @@ function werkGeraeteKacheln(fremd, jetzt) {
 // unter der Macher-Liste (stamm/werkstatt-hud.js); gelesen höchstens je WERK_SCHLANGE_MS (zwei `git show` und die Plätze des Geräts)
 const WERK_SCHLANGE_MS = 60e3;
 let werkSchlangeGemerkt = { um: 0, s: null };
-function werkSchlange(jetzt = Date.now()) {
+// (platz7, A20a) `schritte` die Einträge der eigenen Tür (`/akt` schritte): Schritt A beendet, ein Griff nach dem Ende weckt (brief.cjs
+// `endeVon` · `wiederVon`) — ohne sie zählte die Ansicht einen geweckten Platz als beendet
+function werkSchlange(jetzt = Date.now(), schritte = null) {
     if (jetzt - werkSchlangeGemerkt.um < WERK_SCHLANGE_MS) return werkSchlangeGemerkt.s;
     let s = null;
     try {
@@ -22661,14 +22673,14 @@ function werkSchlange(jetzt = Date.now()) {
         } catch (e) {
             einFehler = String((e && e.message) || e).split("\n")[0].slice(0, 160); // der Block Grok nennt ihn rot, nie still
         }
-        const S = require("./lib/brief.cjs").schlangeHier(root);
-        const k = (x) => ({ id: x.id, buch: x.buch, titel: x.titel, ort: x.ort, sprosse: x.sprosse, geraet: x.geraet, halter: x.halter, ref: x.ref || null, ...(x.zerlegen ? { ruht: true } : {}) }); // prettier-ignore
+        const S = require("./lib/brief.cjs").schlangeHier(root, schritte ? { gefragt: [{ akt: { schritte } }] } : {});
+        const k = (x) => ({ id: x.id, buch: x.buch, titel: x.titel, ort: x.ort, sprosse: x.sprosse, geraet: x.geraet, halter: x.halter, ...(x.ortHalter ? { ortHalter: x.ortHalter } : {}), ref: x.ref || null, ...(x.zerlegen ? { ruht: true } : {}) }); // prettier-ignore
         // (platz8, A20a (6)(7)) die EINE Zahl „offen n“ und die lebenden Plätze dieses Geräts (Brief, Leben, Landung, Heim-Ende) — die
         // Ansicht zählte „A 7 frei von 7“ mit ruhenden Zeilen und „1/4 Arbeiter“ bei fünf lebenden
         const WLs = require("./lib/wort.cjs");
         const hierG = String(WLs.GERAETE[WLs.geraetHier()] || WLs.geraetHier() || "").toLowerCase();
         const pl = ((S.quellen && S.quellen.plaetze) || []).filter((p) => !p.geraet || !hierG || p.geraet === hierG).map((p) => ({ macher: p.macher, zeilen: p.zeilen })); // prettier-ignore
-        s = { A: S.A.map(k), B: S.B.map(k), C: S.C.map(k), vor: S.vor ? S.vor.id : null, offen: S.offen, ruhen: S.ruhen, plaetze: pl, fehlt: S.fehlt.slice(0, 3), grok: S.grok ? { ...S.grok, fehler: einFehler || S.grok.fehler } : null }; // prettier-ignore
+        s = { A: S.A.map(k), B: S.B.map(k), C: S.C.map(k), vor: S.vor ? S.vor.id : null, offen: S.offen, ruhen: S.ruhen, zu: (S.zu || []).length, plaetze: pl, fehlt: S.fehlt.slice(0, 3), grok: S.grok ? { ...S.grok, fehler: einFehler || S.grok.fehler } : null }; // prettier-ignore
         // DIE KARTE IM KOPF DER SCHLANGE (tuer4; buch8 8.12.: `/akt` → karte.stand.heute trug 208, kein Leser in stamm/ zeigte es): was die
         // Schlange abarbeitet und was gebucht ist, in EINEM Bild — der Stand, den die Folge dieses Geräts schreibt (KARTE_STAND)
         const K = werkJson(KARTE_STAND);
@@ -22766,7 +22778,7 @@ function werkGeraetStand(staende, je, broker, seit, ort) {
     }
     arbeiter.sort((x, y) => y.aktivUm - x.aktivUm);
     const lokal = werkMeister(broker);
-    return { type: "werk-stand", pv: WERK.pv, geraet: require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), rolle: lokal ? "meister" : "slave", tuer: ort.tuer, kopf: ort.kopf, welt: ort.welt || null, broker, seit, voll: !!ort.bereit, ...(Number.isFinite(ort.mass) ? { mass: ort.mass } : {}), haushalt: ort.haushalt || null, eiche: ort.eiche || null, wunden: (ort.wunden || []).slice(0, 8), arbeiter: arbeiter.slice(0, 16), beendet: beendet.sort((x, y) => y.um - x.um).slice(0, 8), ...(lokal && ort.geraete && ort.geraete.length ? { geraete: ort.geraete.slice(0, 6) } : {}), ...(werkSchlange() ? { schlange: werkSchlange() } : {}) }; // prettier-ignore
+    return { type: "werk-stand", pv: WERK.pv, geraet: require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), rolle: lokal ? "meister" : "slave", tuer: ort.tuer, kopf: ort.kopf, welt: ort.welt || null, broker, seit, voll: !!ort.bereit, ...(Number.isFinite(ort.mass) ? { mass: ort.mass } : {}), haushalt: ort.haushalt || null, eiche: ort.eiche || null, wunden: (ort.wunden || []).slice(0, 8), arbeiter: arbeiter.slice(0, 16), beendet: beendet.sort((x, y) => y.um - x.um).slice(0, 8), ...(lokal && ort.geraete && ort.geraete.length ? { geraete: ort.geraete.slice(0, 6) } : {}), ...(werkSchlange(Date.now(), ort.schritte || null) ? { schlange: werkSchlange() } : {}) }; // prettier-ignore
 }
 // DIE VERKLEINERTE VORSCHAU (Schöpfer 5.12.: „zwei spalten ganz rechts alle vorschau“): das Bild eines Arbeiters reist als JPEG
 // ≤ WERK.vorschauB im eigenen Umschlag `werk-blatt` (EIN Bild je Nachricht — der Signal-Dienst trägt ≤ 64 KiB) und NUR, wenn sich
@@ -24012,7 +24024,7 @@ hauptLauf(async () => {
     if (cmd === "studio" && SELBST) return selbsttestEnde(studioSelbsttest(), "der Studio-Griff nimmt nur Namen unter worlds/ mit index.html (kein Pfad hinaus, kein leerer), sieht die geänderte, verschwundene und entstandene Datei, nie die gleiche, und fährt EINEN Zug erst nach 150 ms Ruhe; Sichten und Maß lesen sich, ROT außerhalb des Bands"); // prettier-ignore
     if (cmd === "studio") return hat("halter") ? studioHalter() : studioBefehl(a);
     // DAS HAUPTBUCH DER WERKSTATT (`buchBefehl`): die Tabelle aus der lebenden Welt; `--wache` ist der Wächter des Geräts
-    if (cmd === "buch" && SELBST) return selbsttestEnde([...bildNervSelbsttest(), ...wacheNervSelbsttest(), ...(bildNervSelbsttest("eine").length ? [] : ["Mutante „eine Lesung genügt“ blieb grün — der Nerv des Bilds feuert am Rauschen"]), ...(wacheBaumWahl(["", null, "C:/linie"], (p) => /linie$/.test(p)) === path.resolve("C:/linie") && wacheBaumWahl([null, ""], () => true) === null ? [] : ["wacheBaumWahl: ohne Baum der Linie fiel die Wahl auf einen anderen"]), ...raumUrteilSelbsttest(), ...geraetHierSelbsttest(), ...(geraetHierSelbsttest(true).length ? [] : ["Mutante (ein Slave ohne hier zeigt alle Kacheln) blieb grün — die Linse sieht das unbekannte Gerät nicht"]), ...werkStandSelbsttest(), ...["generation", "taub"].filter((m) => !werkStandSelbsttest(m).length).map((m) => `Mutante „${m}“ blieb grün — der Selbsttest der Übergabe sieht sie nicht`), ...(await werkOffenSelbsttest())], "der Stand eines älteren Wächters ersetzt den eines jüngeren nie, ein leerer Stand ohne Ende seiner Macher lässt den Nerv der Stetigkeit feuern; ein Slave ohne hier zeigt keine fremde Kachel, nur „Gerät unbekannt“, mit hier sein Gerät, der Meister alle; offen ist nur die ungelandete eigene Änderung (rebast auf FETCH_HEAD bei altem origin/welt: nur die eigene Datei; ein checkout über fremde Landungen: nichts; derselbe ungelandete Schnitt in zwei Bäumen: beide); der Wächter erkennt die Seite ohne Raum (Profil gelöscht, Wunsch ohne Sockel, dem Dienst unbekannt) als Wunde mit Neu-Beitritt, den ringenden Sockel als Wort ohne Eingriff, die haltende Seite als still; ein gelandeter Macher reist als „beendet · Kopf“, ein 10 min stiller als „still“, nie als Arbeiter, ein frischer Checkout nie als beendet"); // prettier-ignore
+    if (cmd === "buch" && SELBST) return selbsttestEnde([...bildNervSelbsttest(), ...wacheNervSelbsttest(), ...(bildNervSelbsttest("eine").length ? [] : ["Mutante „eine Lesung genügt“ blieb grün — der Nerv des Bilds feuert am Rauschen"]), ...(wacheBaumWahl(["", null, "C:/linie"], (p) => /linie$/.test(p)) === path.resolve("C:/linie") && wacheBaumWahl([null, ""], () => true) === null ? [] : ["wacheBaumWahl: ohne Baum der Linie fiel die Wahl auf einen anderen"]), ...raumUrteilSelbsttest(), ...geraetHierSelbsttest(), ...(geraetHierSelbsttest(true).length ? [] : ["Mutante (ein Slave ohne hier zeigt alle Kacheln) blieb grün — die Linse sieht das unbekannte Gerät nicht"]), ...werkStandSelbsttest(), ...["generation", "taub", "sieb"].filter((m) => !werkStandSelbsttest(m).length).map((m) => `Mutante „${m}“ blieb grün — der Selbsttest der Übergabe sieht sie nicht`), ...(await werkOffenSelbsttest())], "der Stand eines älteren Wächters ersetzt den eines jüngeren nie, ein leerer Stand ohne Ende seiner Macher lässt den Nerv der Stetigkeit feuern; ein Slave ohne hier zeigt keine fremde Kachel, nur „Gerät unbekannt“, mit hier sein Gerät, der Meister alle; offen ist nur die ungelandete eigene Änderung (rebast auf FETCH_HEAD bei altem origin/welt: nur die eigene Datei; ein checkout über fremde Landungen: nichts; derselbe ungelandete Schnitt in zwei Bäumen: beide); der Wächter erkennt die Seite ohne Raum (Profil gelöscht, Wunsch ohne Sockel, dem Dienst unbekannt) als Wunde mit Neu-Beitritt, den ringenden Sockel als Wort ohne Eingriff, die haltende Seite als still; ein gelandeter Macher reist als „beendet · Kopf“, ein 10 min stiller als „still“, nie als Arbeiter, ein frischer Checkout nie als beendet"); // prettier-ignore
     if (cmd === "buch") return hat("wache") ? buchWache() : buchBefehl();
     // DER BRIEF ALS GRIFF (scripts/lib/brief.cjs, brief1 5.12.): der stehende Teil eines Briefs aus den Quellen, die fünf Fächer leer
     if (cmd === "referenz") return require("./lib/referenz.cjs").referenzBefehl(argv.slice(1), { root, selbsttestEnde }); // die Quelle als Zeile, das Bild im Speicher des Geräts (fluss 34)

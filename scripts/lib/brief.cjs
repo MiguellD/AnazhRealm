@@ -524,6 +524,37 @@ const kopfNach = (koepfe, m, um) => (koepfe || []).find((k) => k.ms > um && new 
 // einer Tür), hält keine Zeile, auch wenn sein letztes Wort jünger als BELEGT.lebenMs ist (9.12. 19:50: B3b hielt karte4, der 19:3x
 // endete). Mutante „Tote halten“
 const endete = (ende, m, um) => !!ende && (ende.get(m) ?? -Infinity) >= um;
+// (platz7, A20a; Koordinator 9.12. 20:40: „ein Macher, den ich nach seinem Ende mit seinem Wissen WECKE, zählt im Brief nicht als lebend —
+// platz1, platz6, platz3, karte4, platz2, platz4 arbeiten, der Brief zeigt 4 lebend und nennt B3b ‚oberste freie‘“) DER GEWECKTE HÄLT
+// WIEDER: der erste Griff eines Platzes NACH seinem Ende — ein Schritt an einer Tür, der nicht „A“ ist (ein Tausch nach A setzt R, jeder
+// Buchstabe) — hebt das Ende auf, und eine Landung vor diesem Griff gibt seine Zeile nicht frei. Ein Wort allein weckt nie (die drei Sätze
+// der Rente folgen dem A). Band: Anderson 2010 (Kanban: eine Karte hat EINEN Halter; wer sie wieder in Arbeit nimmt, hält sie). `ende.wieder`
+// (Map Name → ms des jüngsten Griffs) trägt `endeVon`. Mutante „Geweckte ruhen“
+const geweckt = (ende, m, um, mutante = null) => mutante !== "Geweckte ruhen" && !!ende && !!ende.wieder && (ende.wieder.get(m) ?? -Infinity) > um; // prettier-ignore
+// die Landung, die die Zeile von `m` seit seinem Brief `um` freigab — null, wenn er danach wieder griff (rein)
+const kopfFrei = (koepfe, m, um, ende, mutante = null) => {
+    const k = kopfNach(koepfe, m, um);
+    return k && !geweckt(ende, m, k.ms, mutante) ? k : null;
+};
+// (rein) die Griffe nach dem Ende aus den Türen: je Macher der jüngste Schritt, der nicht „A“ ist → Map Name → ms
+function wiederVon(gefragt = [], jetzt = Date.now()) {
+    const W = new Map();
+    for (const k of gefragt || [])
+        for (const [a, s] of Object.entries((k && k.akt && k.akt.schritte) || {})) {
+            const m = macherVon(a);
+            const um = s && s.buchstabe && s.buchstabe !== "A" && Number.isFinite(s.seitSchritt) ? jetzt - s.seitSchritt * 1000 : NaN;
+            if (m && Number.isFinite(um) && !(W.get(m) >= um)) W.set(m, um);
+        }
+    return W;
+}
+// (rein) das Ende `E` mit den Griffen `W` danach: wer nach seinem Ende griff, steht nicht mehr darin; `E.wieder` trägt W weiter
+function endeGeweckt(E, W, mutante = null) {
+    const alt = E.wieder || new Map();
+    for (const [m, um] of W || []) if (!(alt.get(m) >= um)) alt.set(m, um);
+    if (mutante !== "Geweckte ruhen") for (const [m, um] of alt) if ((E.get(m) ?? Infinity) < um) E.delete(m);
+    E.wieder = alt;
+    return E;
+}
 function zeileBelegt({ ids = null, neu = null, briefe = {}, leben = new Map(), koepfe = [], auf = [], ende = null }, jetzt = Date.now(), mutante = null) {
     const o = [];
     const mein = neu && briefe && briefe[neu] && briefe[neu].fuenf && briefe[neu].um <= jetzt && jetzt - briefe[neu].um < BELEGT.lebenMs && !kopfNach(koepfe, neu, briefe[neu].um) ? briefe[neu] : null; // prettier-ignore
@@ -533,7 +564,7 @@ function zeileBelegt({ ids = null, neu = null, briefe = {}, leben = new Map(), k
         const nennt = zeileVon(b.fuenf.gesetz).filter((id) => !ids || ids.includes(id));
         if (!nennt.length || (mutante !== "ohne Leben" && !lebtVon(leben, m, jetzt))) continue;
         if (mutante !== "Tote halten" && endete(ende, m, b.um)) continue;
-        if (kopfNach(koepfe, m, b.um) && mutante !== "Landung hält") continue;
+        if (kopfFrei(koepfe, m, b.um, ende, mutante) && mutante !== "Landung hält") continue;
         for (const id of nennt) if (!(meins.includes(id) && (mein.um < b.um || (mein.um === b.um && neu < m)))) o.push({ id, wer: m, um: b.um });
     }
     return o;
@@ -562,7 +593,7 @@ function endeVon(root, gefragt = [], jetzt = Date.now()) {
             } catch {}
     } catch {}
     for (const k of gefragt || []) for (const [a, s] of Object.entries((k.akt && k.akt.schritte) || {})) if (s && s.buchstabe === "A" && Number.isFinite(s.seitSchritt)) setz(macherVon(a), jetzt - s.seitSchritt * 1000); // prettier-ignore
-    return E;
+    return endeGeweckt(E, wiederVon(gefragt, jetzt));
 }
 // ═══ DIE START-ZEILE EINES FREI GEWORDENEN PLATZES (platz8, A20a; Koordinator Tor 1, 9.12. 20:2x: „ein Macher kann keinen Macher starten —
 // das Nachbesetzen bleibt EIN Ruf des Koordinators. Mach ihn zur Kopie“) ═══ Bis hier schrieb der Koordinator je Start NAME · BAUM · ZEILE
@@ -728,8 +759,13 @@ function zugZiehen(S, { neu, gefragt = [], hier = null, schloss = ZUG.schloss, z
         const { briefe, F } = briefeJetzt(jetzt);
         const leben = lebenszeichen({ F, briefe, gefragt }, jetzt);
         // das Ende der Plätze: die Marken der Bäume (beim Lesen der Schlange) und der Schritt A an den Türen, die der Zug fragte
-        const ende = new Map((S.quellen && S.quellen.ende) || []);
-        for (const [m, um] of endeVon(null, gefragt, jetzt)) if (!(ende.get(m) >= um)) ende.set(m, um);
+        const Q0 = (S.quellen && S.quellen.ende) || null;
+        const ende = new Map(Q0 || []);
+        const E2 = endeVon(null, gefragt, jetzt);
+        for (const [m, um] of E2) if (!(ende.get(m) >= um)) ende.set(m, um);
+        // (platz7) ein Griff nach dem Ende, den die Schlange oder diese Türen sahen, hebt es auch hier auf
+        if (Q0 && Q0.wieder) endeGeweckt(ende, Q0.wieder);
+        endeGeweckt(ende, E2.wieder);
         const w = zugWahl(S, { neu, briefe, leben, koepfe, hier, zeile, auf, ende }, jetzt, mutante);
         if (w && w.nein) return { macher: neu, zeile, nein: w.nein };
         // NERV zugBeimNamen (platz8, A20; Anderson 2010: gezogen wird die Karte beim Namen): ein Zug beim Namen, der eine andere Zeile hält,
@@ -793,7 +829,7 @@ function plaetzeJetzt({ briefe = {}, leben = new Map(), koepfe = [], lebend = []
         if (!/\d$/.test(m) || m === neu || !b || !b.fuenf || !(b.um <= jetzt)) continue;
         if (mutante !== "ohne Leben" && !lebtVon(leben, m, jetzt)) continue;
         if (endete(ende, m, b.um)) continue;
-        if (kopfNach(koepfe, m, b.um)) continue;
+        if (kopfFrei(koepfe, m, b.um, ende, mutante)) continue;
         const B = (lebend || []).find((x) => x.name === m);
         const blobs = (gefragt || []).flatMap((k) => ((k.akt && k.akt.fremd) || []).filter((h) => macherVon(h.autor) === m).map((h) => h.datei));
         const offen = [...new Set([...((B && B.offen) || []).map((x) => x.d), ...blobs])].filter((d) => !/^[\w.-]+\.(?:txt|json)$/.test(d)); // die Ablage im Wurzelordner (<name>-msg.txt) ist kein Ort
@@ -2193,6 +2229,15 @@ function wahlSelbsttest(worte) {
     const zb = (ende, m = null) => zeileBelegt({ briefe: b4, leben: lb(b4), ende }, J + 10, m).map((x) => x.id).join();
     if (zb(new Map([["p5", J + 5]])) !== "" || zb(new Map([["p5", J - 5]])) !== "B1" || plaetzeJetzt({ briefe: b4, leben: lb(b4), ende: new Map([["p5", J + 5]]) }, null, [], J + 10).length) f.push("A20a (4): ein beendeter Platz hält oder ein altes Ende löscht einen neuen Brief"); // prettier-ignore
     if (zb(new Map([["p5", J + 5]]), "Tote halten") !== "B1") f.push("A20a (4): die Mutante „Tote halten“ blieb grün");
+    // (4b, platz7; Koordinator 20:40) p5 endete (J+5) und landete (J+6), dann WECKT ihn der Koordinator: sein Tausch setzt R an der Tür (J+8)
+    // — er hält B1 wieder, steht unter den Plätzen; bleibt die Tür bei A (nur das Wort der Rente), hält er nichts; Mutante „Geweckte ruhen“
+    const k4 = [{ h: "weck400000", ms: J + 6, rumpf: "werkbank: x · SCHLANGE B1 stufe\n\nSCHLANGE p5: S-B1-x" }];
+    const tuer4 = (b) => [{ akt: { schritte: { p5: { buchstabe: b, seitSchritt: 0.002 } } } }];
+    const E4 = (b, m = null) => endeGeweckt(new Map([["p5", J + 5]]), wiederVon(tuer4(b), J + 10), m);
+    const zw4 = (b, m = null) => zeileBelegt({ briefe: b4, leben: lb(b4), koepfe: k4, ende: E4(b, m) }, J + 10, m).map((x) => x.id).join();
+    if (zw4("R") !== "B1" || plaetzeJetzt({ briefe: b4, leben: lb(b4), koepfe: k4, ende: E4("R") }, null, [], J + 10).length !== 1) f.push(`A20a (4b): der geweckte Platz hält seine Zeile nicht (${zw4("R") || "nichts"}) oder fehlt unter den Plätzen`); // prettier-ignore
+    if (zw4("A") !== "") f.push("A20a (4b): ein Platz, dessen Tür bei A blieb, hält nach Ende und Landung wieder");
+    if (zw4("R", "Geweckte ruhen") !== "") f.push("A20a (4b): die Mutante „Geweckte ruhen“ blieb grün");
     // (5) „SCHLANGE A2 zu“ im Betreff schließt A2, gleich wie ihr Titel lautet (kein Schlüssel im Rumpf); „stufe“ hält sie offen
     const k5 = (w) => [{ h: "betreff5000", ms: J, rumpf: `werkbank: neuer Titel · 3 → 0 · SCHLANGE A2 ${w}\n\nLEHRE p3: y` }];
     const S5 = (w, m = null) => schlangeLesen(P, worte, [], "Radeon", k5(w), null, m);
