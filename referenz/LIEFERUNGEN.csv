@@ -277,3 +277,12 @@ V-planet.wasser.eis-S1-schmelze-reihe;2026-12-09 22:32;V-planet.wasser.eis-S1-sc
 V-planet.wasser.eis-S4-gletscher-wiederholung-reihe;2026-12-09 22:33;V-planet.wasser.eis-S4-gletscher-wiederholung-reihe;36;36;3.3;0;0;44 ok · 0 anders · 0 fehlt;8;;2026-12-09 22:32;frei
 V-planet.wetter.lagen-S2-gewitter-reihe;2026-12-09 22:33;V-planet.wetter.lagen-S2-gewitter-reihe;12;12;0.1;0;0;18 ok · 0 anders · 0 fehlt;6;;2026-12-09 22:32;frei
 V-mensch.arbeit.handwerk-S2-reihe-korr;2026-12-09 22:39;V-mensch.arbeit.handwerk-S2-reihe-korr;12;12;0.2;0;0;18 ok · 0 anders · 0 fehlt;6;;2026-12-09 22:38;frei
+V-leben.tiere.bewegung-S3-smithsonian-tiere-reihe;2026-12-09 23:17;V-leben.tiere.bewegung-S3-smithsonian-tiere-reihe;52;52;141.3;0;0;58 ok · 0 anders · 0 fehlt;6;;2026-12-09 23:13;frei
+V-mensch.arbeit.handwerk-S3-tischlerei-reihe;2026-12-09 23:17;V-mensch.arbeit.handwerk-S3-tischlerei-reihe;36;36;3.4;0;0;44 ok · 0 anders · 0 fehlt;8;;2026-12-09 23:13;frei
+V-mensch.arbeit.handwerk-S3-weben-reihe;2026-12-09 23:17;V-mensch.arbeit.handwerk-S3-weben-reihe;24;24;0.9;0;0;31 ok · 0 anders · 0 fehlt;7;;2026-12-09 23:13;frei
+V-mensch.leib.ausdruck-S3-smithsonian-mensch-reihe;2026-12-09 23:17;V-mensch.leib.ausdruck-S3-smithsonian-mensch-reihe;29;29;187.8;0;0;35 ok · 0 anders · 0 fehlt;6;;2026-12-09 23:13;frei
+V-mensch.sport.koennen-S3-sprung-1900-reihe;2026-12-09 23:17;V-mensch.sport.koennen-S3-sprung-1900-reihe;24;24;3.2;0;0;31 ok · 0 anders · 0 fehlt;7;;2026-12-09 23:13;frei
+V-planet.wasser.eis-S1-schneehoehe-webcam-reihe;2026-12-09 23:17;V-planet.wasser.eis-S1-schneehoehe-webcam-reihe;12;12;0.4;0;0;18 ok · 0 anders · 0 fehlt;6;;2026-12-09 23:13;frei
+V-planet.wasser.eis-S4-grinnell-bodenfoto-reihe;2026-12-09 23:17;V-planet.wasser.eis-S4-grinnell-bodenfoto-reihe;7;7;5.3;0;0;19 ok · 0 anders · 0 fehlt;12;;2026-12-09 23:13;frei
+V-planet.wetter.lagen-S2-gewitter-takt-reihe;2026-12-09 23:17;V-planet.wetter.lagen-S2-gewitter-takt-reihe;24;24;1.3;0;0;31 ok · 0 anders · 0 fehlt;7;;2026-12-09 23:13;frei
+audit-zeit-897-0912w;2026-12-09 23:17;;0;0;0.0;0;0;4 ok · 0 anders · 0 fehlt;5;;2026-12-09 23:13;frei

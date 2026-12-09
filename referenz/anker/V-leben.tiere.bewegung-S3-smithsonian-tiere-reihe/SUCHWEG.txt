@@ -1,0 +1,9 @@
+V-leben.tiere.bewegung-S3-smithsonian-tiere-reihe — Suchweg 09.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API, filetype:video): api.si.edu Open Access Suche „muybridge AND online_media_type Images“ (2416 Treffer, 2310 NMAH), Titel ohne Pferd
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „Muybridge animal locomotion“ → 240 Treffer, erste: Negative 2004-44830 (Hi-Res) | Woman in dress dancing (rbm-QP301M8-1887-189a~8) | Woman in dress dancing (rbm-QP301M8-1887-189a~3); Bildsuche; die ersten Treffer sind Einzelbilder, keine Reihe vom selben Standpunkt erkennbar; nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „Muybridge“ → 0 Beobachtungen; je Beobachtung ein Tag und ein Foto, keine Reihe am selben Ort, nicht übernommen.
+4. US-Behörden (Public domain): Smithsonian Open Access (CC0), API api.si.edu mit DEMO_KEY, Bilder über ids.si.edu.
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „Muybridge OR "animal locomotion"“ → 785 Treffer, erste Titel: Editorial: Assessment and monitoring of human movement, volume II | Shadows of the mind: history of neurotrauma in the 19<sup>th</sup> cen; Titel gesichtet, Volltext nicht gelesen.
+Übernommen: Tiere ohne Pferd aus NMAH-Cyanotypien und Plattenabzügen (CC0).
+Vorgemerkt: Zoopraxiscope-Scheiben „#N … Phases“ (NMAH-AHB2020q…): Fotos der Glasscheiben, Phasen nicht erkennbar, nicht übernommen. Pferd und Reiter ausgeschlossen.
+Lücke: Wiederholt: Datum und Maßstab der einzelnen Blätter nicht gedruckt.

@@ -1,0 +1,110 @@
+{
+ "title": "File:Lightning storm over Colorado, USA.ogg",
+ "api": {
+  "pageid": 144795482,
+  "ns": 6,
+  "title": "File:Lightning storm over Colorado, USA.ogg",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 15113192,
+    "width": 1920,
+    "height": 1080,
+    "duration": 24.8,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/6/66/Lightning_storm_over_Colorado%2C_USA.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Lightning_storm_over_Colorado,_USA.ogg",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/144795482",
+    "sha1": "af92cca229240ef5cd776993e609494345f66a10",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2024-01-30 22:09:01",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Lightning storm over Colorado, USA",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "CC-Zero|Self-published work|Time-lapse videos of clouds",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "Timelapse of a lightning storm over Colorado Springs, USA, as viewed from the other side of Pikes Peak. Approximately 74 strikes a minute early in the storm, 85 strikes a minute later on. 5-second interval between frames.",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2023-06-22",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:NathanScientific&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:NathanScientific (page does not exist)\">NathanScientific</a>",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "CC0",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Creative Commons Zero, Public Domain Dedication",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "false",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "LicenseUrl": {
+      "value": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "source": "commons-desc-page"
+     },
+     "Copyrighted": {
+      "value": "True",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "cc0",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "application/ogg"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 1034314933,
+    "parentid": 847454937,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "=={{int:filedesc}}==\n{{Information\n|description={{en|1=Timelapse of a lightning storm over Colorado Springs, USA, as viewed from the other side of Pikes Peak. Approximately 74 strikes a minute early in the storm, 85 strikes a minute later on. 5-second interval between frames.}}\n|date=2023-06-22\n|source={{own}}\n|author=[[User:NathanScientific|NathanScientific]]\n|permission=\n|other versions=\n}}\n\n=={{int:license-header}}==\n{{self|cc-zero}}\n\n[[Category:Time-lapse videos of clouds]]"
+     }
+    }
+   }
+  ]
+ }
+}

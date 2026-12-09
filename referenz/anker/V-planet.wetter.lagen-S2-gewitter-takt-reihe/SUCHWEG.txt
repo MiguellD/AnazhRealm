@@ -1,0 +1,9 @@
+V-planet.wetter.lagen-S2-gewitter-takt-reihe — Suchweg 09.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API, filetype:video): „lightning timelapse interval“, „cumulonimbus time-lapse seconds interval“
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „thunderstorm time lapse“ → 12 Treffer, erste: Marden lightning | Night Thunderstorm by C. Clark, 1978 (NOAA) | The Sky Is No Limit For Love; Bildsuche; die ersten Treffer sind Einzelbilder, keine Reihe vom selben Standpunkt erkennbar; nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „thunderstorm“ → 1322 Beobachtungen; je Beobachtung ein Tag und ein Foto, keine Reihe am selben Ort, nicht übernommen.
+4. US-Behörden (Public domain): NOAA GOES-Folgen liegen schon in V-planet.wetter.wolken-S3-goes-folge.
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „(thunderstorm OR storm) AND time-lapse AND sky“ → 48 Treffer, erste Titel: An Entropy Generation Rate Model for Tropospheric Behavior That Includ | Most long-lived contrails form within cirrus clouds with uncertain cli; Titel gesichtet, Volltext nicht gelesen.
+Übernommen: Gewitter Colorado (12 Bilder, CC0, Takt 5 s und Blitzrate gedruckt), Konvektion Texas (12 Bilder, CC BY 4.0, Takt 5 s gedruckt).
+Vorgemerkt: Alexander Gerst Earth timelapses (ESA): Orte wechseln.
+Lücke: Eine Bodenkamera-Reihe mit Regenmenge oder Windwerten zum Gewitter fehlt.

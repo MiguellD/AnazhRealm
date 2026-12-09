@@ -1,0 +1,105 @@
+{
+ "title": "File:Grinnell Glacier 1981.jpg",
+ "api": {
+  "pageid": 774720,
+  "ns": 6,
+  "title": "File:Grinnell Glacier 1981.jpg",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 858616,
+    "width": 1258,
+    "height": 1756,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/9/96/Grinnell_Glacier_1981.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Grinnell_Glacier_1981.jpg",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/774720",
+    "sha1": "d868efe511a32ad8749953f9fad9e072bcaf4c9b",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2010-05-11 07:48:28",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Grinnell Glacier 1981",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "Glacial lakes in the United States|1981 in Montana|Grinnell Glacier|PD USGS|Glacier termini in Montana|Retreat of Grinnell Glacier (Montana)",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "<a href=\"https://en.wikipedia.org/wiki/Grinnell_Glacier\" class=\"extiw\" title=\"en:Grinnell Glacier\">Grinnell Glacier</a> in <a href=\"https://en.wikipedia.org/wiki/Glacier_National_Park_(US)\" class=\"extiw\" title=\"en:Glacier National Park (US)\">Glacier National Park (US)</a> in 1981",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "1981",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<a rel=\"nofollow\" class=\"external free\" data-mw-original-href=\"http://nrmsc.usgs.gov/repeatphoto/gg_mt-gould.htm\" href=\"https://nrmsc.usgs.gov/repeatphoto/gg_mt-gould.htm\">http://nrmsc.usgs.gov/repeatphoto/gg_mt-gould.htm</a>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "Carl Key (USGS)",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "Public domain",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Public domain",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "false",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Copyrighted": {
+      "value": "False",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "pd",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "image/jpeg"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 1285360452,
+    "parentid": 1045654776,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "== {{int:filedesc}} ==\n{{Information\n|Description=[[:en:Grinnell Glacier|Grinnell Glacier]] in [[:en:Glacier National Park (US)|Glacier National Park (US)]] in 1981\n|Source=http://nrmsc.usgs.gov/repeatphoto/gg_mt-gould.htm\n|Date=1981\n|Author=Carl Key (USGS)\n|Permission=\n|other_versions=\n}}\n== {{int:license-header}} ==\n{{PD-USGov-USGS}}\n\n[[Category:Grinnell Glacier]]\n[[Category:1981 in Montana]]\n[[Category:Glacial lakes in the United States]]\n[[Category:Retreat of Grinnell Glacier (Montana)]]\n[[Category:Glacier termini in Montana]]"
+     }
+    }
+   }
+  ]
+ }
+}

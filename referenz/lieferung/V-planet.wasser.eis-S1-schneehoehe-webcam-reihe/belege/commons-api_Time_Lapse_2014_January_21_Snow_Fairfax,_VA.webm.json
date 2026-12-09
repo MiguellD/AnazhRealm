@@ -1,0 +1,115 @@
+{
+ "title": "File:Time Lapse 2014 January 21 Snow Fairfax, VA.webm",
+ "api": {
+  "pageid": 58845196,
+  "ns": 6,
+  "title": "File:Time Lapse 2014 January 21 Snow Fairfax, VA.webm",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 5805560,
+    "width": 640,
+    "height": 480,
+    "duration": 83.13,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/6/68/Time_Lapse_2014_January_21_Snow_Fairfax%2C_VA.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Time_Lapse_2014_January_21_Snow_Fairfax,_VA.webm",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/58845196",
+    "sha1": "84a01015dbb3cb0781812a94baedaea85b5d5e42",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2017-05-13 09:03:40",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Time Lapse 2014 January 21 Snow Fairfax, VA",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "Files from external sources with reviewed licenses|Videos from YouTube|Uploaded with video2commons|Time-lapse videos of snow",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "Time Lapse Recording of 2014 Snow in Fairfax, VA.  Recorded using a webcam and \"motion\" software on a Linux Laptop (one frame every 15 seconds.)  Kind of a letdown.  Was hoping for more snow than this.  Only about 3 inches by the time I quit recording as it got dark.",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2014-01-21",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<bdi lang=\"en\" dir=\"ltr\"><a href=\"//commons.wikimedia.org/wiki/Commons:YouTube_files\" title=\"Commons:YouTube files\">YouTube</a>: <a rel=\"nofollow\" class=\"external text\" href=\"https://www.youtube.com/watch?v=YzAi5KG--8g\"><bdi lang=\"\">Time Lapse 2014 January 21 Snow Fairfax, VA</bdi></a> – View/save archived versions on <a rel=\"nofollow\" class=\"external text\" href=\"https://web.archive.org/web/*/https://www.youtube.com/watch?v=YzAi5KG--8g\">archive.org</a></bdi>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.youtube.com/user/DKVideoSegments\">DKVideoSegments</a>",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "CC BY 3.0",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Creative Commons Attribution 3.0",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "true",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Attribution": {
+      "value": "DKVideoSegments",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "LicenseUrl": {
+      "value": "https://creativecommons.org/licenses/by/3.0",
+      "source": "commons-desc-page"
+     },
+     "Copyrighted": {
+      "value": "True",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "cc-by-3.0",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "video/webm"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 1256290801,
+    "parentid": 1036037785,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "=={{int:filedesc}}==\n{{Information\n|description={{en|1=Time Lapse Recording of 2014 Snow in Fairfax, VA.  Recorded using a webcam and \"motion\" software on a Linux Laptop (one frame every 15 seconds.)  Kind of a letdown.  Was hoping for more snow than this.  Only about 3 inches by the time I quit recording as it got dark.}}\n|date=2014-01-21\n|source={{From YouTube|1=YzAi5KG--8g|2=Time Lapse 2014 January 21 Snow Fairfax, VA}}\n|author=[https://www.youtube.com/user/DKVideoSegments DKVideoSegments]\n|permission=\n|other_versions=\n|other_fields=\n}}\n\n=={{int:license-header}}==\n{{YouTube CC-BY|DKVideoSegments}}\n{{LicenseReview|site={{From YouTube|1=YzAi5KG--8g|2=Time Lapse 2014 January 21 Snow Fairfax, VA}}|user=Daphne Lantier|date=2017-05-23}}\n\n[[Category:Uploaded with video2commons]]\n[[Category:Time-lapse videos of snow]]"
+     }
+    }
+   }
+  ]
+ }
+}

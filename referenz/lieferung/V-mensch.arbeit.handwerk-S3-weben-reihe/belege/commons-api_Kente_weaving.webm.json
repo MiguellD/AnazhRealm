@@ -1,0 +1,110 @@
+{
+ "title": "File:Kente weaving.webm",
+ "api": {
+  "pageid": 163616306,
+  "ns": 6,
+  "title": "File:Kente weaving.webm",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 3680450,
+    "width": 848,
+    "height": 464,
+    "duration": 10.989,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/d/d6/Kente_weaving.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Kente_weaving.webm",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/163616306",
+    "sha1": "cf935763fa7176b01fb8d99a461f137321ea166b",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2025-04-16 07:16:27",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Kente weaving",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "Self-published work|Kente (Bonwire)|Kente weaving",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "Weaving of kente on a traditional loom",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2025-04-01",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a href=\"//commons.wikimedia.org/wiki/User:MohammedT10\" title=\"User:MohammedT10\">MohammedT10</a>",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "CC BY-SA 4.0",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Creative Commons Attribution-Share Alike 4.0",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "true",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "LicenseUrl": {
+      "value": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "commons-desc-page"
+     },
+     "Copyrighted": {
+      "value": "True",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "cc-by-sa-4.0",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "video/webm"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 1204506006,
+    "parentid": 1021451807,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "=={{int:filedesc}}==\n{{Information\n|description={{en|1=Weaving of kente on a traditional loom}}\n|date=2025-04-01\n|source={{own}}\n|author=[[User:MohammedT10|MohammedT10]]\n|permission=\n|other versions=\n}}\n\n=={{int:license-header}}==\n{{self|cc-by-sa-4.0}}\n\n[[Category:Kente (Bonwire)]]\n[[Category:Kente weaving]]"
+     }
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,9 @@
+V-mensch.sport.koennen-S3-sprung-1900-reihe — Suchweg 09.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API, filetype:video): „filetype:video high jump athletics“, „long jump“, „pole vault“, „jump slow motion“
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „high jump athletics 1900“ → 0 Treffer; Bildsuche; die ersten Treffer sind Einzelbilder, keine Reihe vom selben Standpunkt erkennbar; nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „high jump“ → 158 Beobachtungen; je Beobachtung ein Tag und ein Foto, keine Reihe am selben Ort, nicht übernommen.
+4. US-Behörden (Public domain): Library of Congress: Muybridge-Tafeln als TIFF in 0912v. Smithsonian: Sprungtafeln siehe V-mensch.leib.ausdruck-S3-smithsonian-mensch-reihe.
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „(high jump OR pole vault) AND video AND kinematics“ → 49 Treffer, erste Titel: Maintenance of approach velocity despite increasing internal load duri | Evaluating markerless biomechanical analysis in a real-world pole vaul; Titel gesichtet, Volltext nicht gelesen.
+Übernommen: Zwei Hochsprung-Filme von 1900 (Public domain, 1898 und 1920 px breit, je 12 Bilder).
+Vorgemerkt: Hofer-Stabhochsprung (CC BY 4.0, 4K): Kamera schwenkt; Athletissima 2012: Kamera schnitt, beide nicht übernommen. Muybridge-Sprünge: Platten 161, 162, 163, 166, 636, 641, 642, 712 liegen schon in den 201 Platten (9500 px); Plattennummern 164, 165 und 167 bis 174 haben auf Commons keine Kategorie.
+Lücke: Sprungserie mit gedrucktem Takt in hoher Auflösung außerhalb Muybridge fehlt weiter (die Filme von 1900 nennen keine Bildrate).

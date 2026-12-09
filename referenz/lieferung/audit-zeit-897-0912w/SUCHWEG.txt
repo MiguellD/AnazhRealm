@@ -1,0 +1,1 @@
+Messweg: Commons-API action=query prop=imageinfo iiprop=size|mime für alle 897 Titel aus den Anker-Tabellen a-*.csv und bew.csv; keine Suche nach neuen Quellen in diesem Ordner.

@@ -1,0 +1,9 @@
+V-planet.wasser.eis-S1-schneehoehe-webcam-reihe — Suchweg 09.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API, filetype:video): „filetype:video snow depth“, „snow time-lapse webcam“, „snow stake“
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „snow depth webcam time lapse“ → 0 Treffer; Bildsuche; die ersten Treffer sind Einzelbilder, keine Reihe vom selben Standpunkt erkennbar; nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „snow cover“ → 237 Beobachtungen; je Beobachtung ein Tag und ein Foto, keine Reihe am selben Ort, nicht übernommen.
+4. US-Behörden (Public domain): USGS und NOAA-Schneemessstellen: keine Bildreihe mit freier Lizenz auf Commons gefunden.
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „(snow depth OR snow accumulation) AND (camera OR webcam) AND time-lapse“ → 88 Treffer, erste Titel: Alpine life is shaped by topography. | Investigating the capability of the structure-from-motion photogrammet; Titel gesichtet, Volltext nicht gelesen.
+Übernommen: Webcam-Reihe Fairfax VA (12 Bilder, CC BY 3.0) mit gedrucktem Takt (15 s) und Endhöhe (3 Zoll).
+Vorgemerkt: Schneefall-Videos ohne Takt (Harbin, Milton, Charlton).
+Lücke: Schneepegel mit Bildern (Webcam an einer Messstelle) fehlt weiter; die Schneehöhe ist hier nur als Endwert gedruckt.

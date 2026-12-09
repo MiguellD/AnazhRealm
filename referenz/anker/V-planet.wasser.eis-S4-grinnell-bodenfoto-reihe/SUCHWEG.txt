@@ -1,0 +1,9 @@
+V-planet.wasser.eis-S4-grinnell-bodenfoto-reihe — Suchweg 09.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API, filetype:video): „Category:Retreat of Grinnell Glacier (Montana)“, „repeat photograph glacier same location“, „Muir Glacier“, „Sperry“, „Jackson“, „Pedersen“
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „repeat photography glacier“ → 25 Treffer, erste: Repeat Glacier Photography of Iceberg Lake | Glacier National Park ranger and scientist | Grinnell Glacier and Lake from the summit of Mount; Bildsuche; die ersten Treffer sind Einzelbilder, keine Reihe vom selben Standpunkt erkennbar; nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „glacier terminus“ → 0 Beobachtungen; je Beobachtung ein Tag und ein Foto, keine Reihe am selben Ort, nicht übernommen.
+4. US-Behörden (Public domain): USGS und Glacier National Park über Commons (Public domain); die USGS-Wiederholungsfoto-Sammlung selbst nicht direkt abgefragt.
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „(repeat photography OR rephotography) AND glacier“ → 412 Treffer, erste Titel: Repeat photography of Langtang Valley, Nepal (1949-2025): A dataset fo | Investigation of glacier mass balance based on multi-source observatio; Titel gesichtet, Volltext nicht gelesen.
+Übernommen: Grinnell Glacier 1938, 1981, 1998, 2005, 2009, 2015, 2019 (7 Bilder, Public domain, USGS und NPS).
+Vorgemerkt: Muir und Pedersen Glacier: nur Vergleichsbild als ein Foto (Bildpaar), Jackson Glacier 1911 nur ein Jahr. Swisstopo-Rhonegletscher 1928: Lizenz „Attribution-Swisstopo“ steht nicht auf der Liste, nicht übernommen.
+Lücke: Weitere Standorte mit mindestens 6 Jahren (Rhone, Pasterze, Mer de Glace) gibt es nur als verschiedene Standpunkte oder mit unfreier Lizenz.

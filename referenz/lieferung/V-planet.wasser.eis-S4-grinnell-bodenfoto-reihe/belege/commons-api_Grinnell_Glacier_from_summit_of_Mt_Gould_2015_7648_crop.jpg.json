@@ -1,0 +1,105 @@
+{
+ "title": "File:Grinnell Glacier from summit of Mt Gould 2015 7648 crop.jpg",
+ "api": {
+  "pageid": 80326584,
+  "ns": 6,
+  "title": "File:Grinnell Glacier from summit of Mt Gould 2015 7648 crop.jpg",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 256277,
+    "width": 1140,
+    "height": 1486,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/5/57/Grinnell_Glacier_from_summit_of_Mt_Gould_2015_7648_crop.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Grinnell_Glacier_from_summit_of_Mt_Gould_2015_7648_crop.jpg",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/80326584",
+    "sha1": "78108a5abc24a5eb79f653b0f04d90661e2a6e3e",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2019-07-11 15:42:32",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Grinnell Glacier from summit of Mt Gould 2015 7648 crop",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "Glacial lakes in the United States|Grinnell Glacier|PD USGS|September 2015 in Montana|Ice-marginal lakes in the United States|Retreat of Grinnell Glacier (Montana)",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "Grinnell Glacier in Glacier National Park, Montana 2015",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2015-09-25",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<a rel=\"nofollow\" class=\"external free\" href=\"https://www.usgs.gov/centers/norock/science/grinnell-glacier-mount-gould\">https://www.usgs.gov/centers/norock/science/grinnell-glacier-mount-gould</a>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "Lisa McKeon, USGS",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "Public domain",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Public domain",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "false",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Copyrighted": {
+      "value": "False",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "pd",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "image/jpeg"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 1285360555,
+    "parentid": 1048353223,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "== {{int:filedesc}} ==\n{{Information\n|Description={{en|1=Grinnell Glacier in Glacier National Park, Montana 2015}}\n|Source=https://www.usgs.gov/centers/norock/science/grinnell-glacier-mount-gould\n|Author=Lisa McKeon, USGS\n|Date=2015-09-25\n|Permission= \n|other_versions=\n}}\n\n== {{int:license-header}} ==\n{{PD-USGov-USGS}}\n\n[[Category:September 2015 in Montana]]\n[[Category:Grinnell Glacier]]\n[[Category:Glacial lakes in the United States]]\n[[Category:Ice-marginal lakes in the United States]]\n[[Category:Retreat of Grinnell Glacier (Montana)]]"
+     }
+    }
+   }
+  ]
+ }
+}

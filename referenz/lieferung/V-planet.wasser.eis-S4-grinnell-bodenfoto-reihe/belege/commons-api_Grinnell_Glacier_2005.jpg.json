@@ -1,0 +1,105 @@
+{
+ "title": "File:Grinnell Glacier 2005.jpg",
+ "api": {
+  "pageid": 774730,
+  "ns": 6,
+  "title": "File:Grinnell Glacier 2005.jpg",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 1621357,
+    "width": 1324,
+    "height": 1800,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/5/51/Grinnell_Glacier_2005.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Grinnell_Glacier_2005.jpg",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/774730",
+    "sha1": "2a98d89587ec115c4631bf98809b5f94674b625b",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2010-06-25 10:44:22",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Grinnell Glacier 2005",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "Grinnell Glacier|Taken with Nikon D70|PD USGS|Ice-marginal lakes in the United States|Retreat of Grinnell Glacier (Montana)|Terminus of Grinnell Glacier",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "<a href=\"https://en.wikipedia.org/wiki/Grinnell_Glacier\" class=\"extiw\" title=\"en:Grinnell Glacier\">Grinnell Glacier</a> in <a href=\"https://en.wikipedia.org/wiki/Glacier_National_Park_(US)\" class=\"extiw\" title=\"en:Glacier National Park (US)\">Glacier National Park (US)</a> in 2005",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2005",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<a rel=\"nofollow\" class=\"external free\" data-mw-original-href=\"http://nrmsc.usgs.gov/repeatphoto/gg_mt-gould.htm\" href=\"https://nrmsc.usgs.gov/repeatphoto/gg_mt-gould.htm\">http://nrmsc.usgs.gov/repeatphoto/gg_mt-gould.htm</a> <a href=\"https://en.wikipedia.org/wiki/United_States_Geological_Survey\" class=\"extiw\" title=\"en:United States Geological Survey\">United States Geological Survey</a>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "Blase Reardon (USGS)",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "Public domain",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Public domain",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "false",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Copyrighted": {
+      "value": "False",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "pd",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "image/jpeg"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 1285360476,
+    "parentid": 1117628934,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "== {{int:filedesc}} ==\n{{Information\n|Description=[[:en:Grinnell Glacier|Grinnell Glacier]] in [[:en:Glacier National Park (US)|Glacier National Park (US)]] in 2005\n|Source=http://nrmsc.usgs.gov/repeatphoto/gg_mt-gould.htm [[:en:United States Geological Survey|United States Geological Survey]]\n|Date=2005\n|Author=Blase Reardon (USGS)  \n|Permission=\n|other_versions=\n}}\n== {{int:license-header}} ==\n{{PD-USGov-USGS}}\n[[Category:Grinnell Glacier]]\n[[Category:Ice-marginal lakes in the United States]]\n[[Category:Retreat of Grinnell Glacier (Montana)]]\n[[Category:Terminus of Grinnell Glacier]]\n[[Category:Taken with Nikon D70]]"
+     }
+    }
+   }
+  ]
+ }
+}

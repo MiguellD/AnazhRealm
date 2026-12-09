@@ -1,0 +1,105 @@
+{
+ "title": "File:Grinnell Glacier 2009.jpg",
+ "api": {
+  "pageid": 8741331,
+  "ns": 6,
+  "title": "File:Grinnell Glacier 2009.jpg",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 828501,
+    "width": 1300,
+    "height": 1748,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/a/a3/Grinnell_Glacier_2009.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Grinnell_Glacier_2009.jpg",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/8741331",
+    "sha1": "1d07290d50fe66679d2d4a2283f19e9fdf0fa7ab",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2010-05-11 08:04:42",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Grinnell Glacier 2009",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "Glacial lakes in the United States|Grinnell Glacier|PD USGS|Photographs taken on 2009-08-20|August 2009 in Montana|Ice-marginal lakes in the United States|Retreat of Grinnell Glacier (Montana)|Terminus of Grinnell Glacier",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "Grinnell Glacier in Glacier National Park, Montana 2009",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "Taken on 20 August 2009",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://web.archive.org/web/20100528023419/http://www.nrmsc.usgs.gov/repeatphoto/gg_mt-gould.htm\">Archived source link</a>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "Lindsey Bengtson, USGS",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "Public domain",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Public domain",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "false",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Copyrighted": {
+      "value": "False",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "pd",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "image/jpeg"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 1073238347,
+    "parentid": 963553166,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "== {{int:filedesc}} ==\n{{Information\n|Description={{en|1=Grinnell Glacier in Glacier National Park, Montana 2009}}\n|Source=[https://web.archive.org/web/20100528023419/http://www.nrmsc.usgs.gov/repeatphoto/gg_mt-gould.htm Archived source link]\n|Author=Lindsey Bengtson, USGS\n|Date={{Taken on|2009-08-20}}\n|Permission=\n|other_versions=\n}}\n\n== {{int:license-header}} ==\n{{PD-USGov-USGS}}\n\n[[Category:August 2009 in Montana]]\n[[Category:Grinnell Glacier]]\n[[Category:Glacial lakes in the United States]]\n[[Category:Ice-marginal lakes in the United States]]\n[[Category:Retreat of Grinnell Glacier (Montana)]]\n[[Category:Terminus of Grinnell Glacier]]"
+     }
+    }
+   }
+  ]
+ }
+}

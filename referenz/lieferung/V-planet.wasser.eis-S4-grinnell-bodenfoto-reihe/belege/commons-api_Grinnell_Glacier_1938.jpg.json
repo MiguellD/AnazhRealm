@@ -1,0 +1,105 @@
+{
+ "title": "File:Grinnell Glacier 1938.jpg",
+ "api": {
+  "pageid": 774718,
+  "ns": 6,
+  "title": "File:Grinnell Glacier 1938.jpg",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 878651,
+    "width": 1200,
+    "height": 1769,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/e/e4/Grinnell_Glacier_1938.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Grinnell_Glacier_1938.jpg",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/774718",
+    "sha1": "7b6d61c5821b47161851f066034c1755aee090cb",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2010-05-11 07:55:34",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Grinnell Glacier 1938",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "1938 in Montana|Grinnell Glacier|PD US Government|CC-PD-Mark|Retreat of Grinnell Glacier (Montana)|T. J. (Tomar Jacob) Hileman (1882–1945) Photographs",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "<a href=\"https://en.wikipedia.org/wiki/Grinnell_Glacier\" class=\"extiw\" title=\"en:Grinnell Glacier\">Grinnell Glacier</a> in <a href=\"https://en.wikipedia.org/wiki/Glacier_National_Park_(US)\" class=\"extiw\" title=\"en:Glacier National Park (US)\">Glacier National Park (US)</a> in 1938",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "1938",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<a rel=\"nofollow\" class=\"external free\" data-mw-original-href=\"http://nrmsc.usgs.gov/repeatphoto/gg_mt-gould.htm\" href=\"https://nrmsc.usgs.gov/repeatphoto/gg_mt-gould.htm\">http://nrmsc.usgs.gov/repeatphoto/gg_mt-gould.htm</a> <a href=\"https://en.wikipedia.org/wiki/United_States_Geological_Survey\" class=\"extiw\" title=\"en:United States Geological Survey\">United States Geological Survey</a>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "T.J. Hileman (Glacier National Park Archives)",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "Public domain",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Public domain",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "false",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Copyrighted": {
+      "value": "False",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "pd",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "image/jpeg"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 967384345,
+    "parentid": 911258490,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "== {{int:filedesc}} ==\n{{Information\n|Description=[[:en:Grinnell Glacier|Grinnell Glacier]] in [[:en:Glacier National Park (US)|Glacier National Park (US)]] in 1938\n|Source=http://nrmsc.usgs.gov/repeatphoto/gg_mt-gould.htm [[:en:United States Geological Survey|United States Geological Survey]]\n|Date=1938\n|Author=T.J. Hileman (Glacier National Park Archives)\n|Permission=\n|other_versions=\n}}\n\n== {{int:license-header}} ==\n{{PD-USGov}}\n[[Category:Grinnell Glacier]]\n[[Category:1938 in Montana]]\n[[Category:Retreat of Grinnell Glacier (Montana)]]\n[[Category:T. J. (Tomar Jacob) Hileman (1882–1945) Photographs]]"
+     }
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,110 @@
+{
+ "title": "File:Atmospheric convection over New Braunfels.webm",
+ "api": {
+  "pageid": 198412161,
+  "ns": 6,
+  "title": "File:Atmospheric convection over New Braunfels.webm",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 200060409,
+    "width": 5120,
+    "height": 2880,
+    "duration": 47.2,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/6/61/Atmospheric_convection_over_New_Braunfels.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Atmospheric_convection_over_New_Braunfels.webm",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/198412161",
+    "sha1": "f4f34478a0476e0432f32d60666a6d175e5f1a94",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2026-08-29 15:53:25",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Atmospheric convection over New Braunfels",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "Cumulonimbus capillatus|Featured media|Self-published work|Media of the day|Thunderstorms in Texas|Time-lapse videos from the United States|Videos of atmospheric convection|Cumulus congestus clouds in the United States|Partial views of cumulonimbus clouds|August 2026 in Texas",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "On a hot summer day in New Braunfels, Texas, atmospheric convection causes cumulus and cumulonimbus clouds to bubble to the top of the troposphere.\n<p>\nThis time lapse was created with a Canon EOS R6 Mark II set up indoors behind a window, with RAW frames shot at an interval of 5 seconds, processed in RawTherapee, and concatenated to video with ffmpeg.</p>",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2026-08-28",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a href=\"//commons.wikimedia.org/wiki/User:Brainandforce\" title=\"User:Brainandforce\">Brainandforce</a>",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "CC BY 4.0",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Creative Commons Attribution 4.0",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "true",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "LicenseUrl": {
+      "value": "https://creativecommons.org/licenses/by/4.0",
+      "source": "commons-desc-page"
+     },
+     "Copyrighted": {
+      "value": "True",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "cc-by-4.0",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "video/webm"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 1303127548,
+    "parentid": 1282935311,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "=={{int:filedesc}}==\n{{Information\n|description={{en|1=On a hot summer day in New Braunfels, Texas, atmospheric convection causes cumulus and cumulonimbus clouds to bubble to the top of the troposphere.\n<p>\nThis time lapse was created with a Canon EOS R6 Mark II set up indoors behind a window, with RAW frames shot at an interval of 5 seconds, processed in RawTherapee, and concatenated to video with ffmpeg.\n}}\n|date=2026-08-28\n|source={{own}}\n|author=[[User:Brainandforce|Brainandforce]]\n|permission=\n|other versions=\n}}\n\n=={{int:license-header}}==\n{{self|cc-by-4.0}}\n=={{Assessment}}==\n{{Media of the day|2026|09|29}}\n{{FM_promoted|featured=1}}\n\n[[Category:Thunderstorms in Texas]]\n[[Category:Partial views of cumulonimbus clouds]]\n[[Category:Cumulonimbus capillatus]]\n[[Category:Cumulus congestus clouds in the United States]]\n[[Category:Time-lapse videos from the United States]]\n[[Category:Videos of atmospheric convection]]\n[[Category:August 2026 in Texas]]"
+     }
+    }
+   }
+  ]
+ }
+}

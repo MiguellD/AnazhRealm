@@ -1,0 +1,9 @@
+V-mensch.arbeit.handwerk-S3-weben-reihe — Suchweg 09.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API, filetype:video): „filetype:video weaving loom“, „weaver“
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „weaving loom“ → 240 Treffer, erste: Russian hemp weaving loom | Weaving loom | Weaving loom panel; Bildsuche; die ersten Treffer sind Einzelbilder, keine Reihe vom selben Standpunkt erkennbar; nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „weaving“ → 5395 Beobachtungen; je Beobachtung ein Tag und ein Foto, keine Reihe am selben Ort, nicht übernommen.
+4. US-Behörden (Public domain): keine Behörden-Treffer.
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „(weaving OR loom) AND video AND motion“ → 412 Treffer, erste Titel: Neuronal detection of social actions directs collective escape behavio | Development of a mechatronic weft selector to enhance patterning capac; Titel gesichtet, Volltext nicht gelesen.
+Übernommen: Webstühle in Lancashire (12, CC BY 3.0, 320×240) und Kente-Weben (12, CC BY-SA 4.0).
+Vorgemerkt: Leiden-Webstuhl (CC BY-SA 4.0): Datei hat fehlerhafte Zeitstempel, keine Bilder lesbar; Weefonderricht (Open Beelden): Schnitte; Bandwirker (CC BY 3.0): über 30 min, nicht gesichtet.
+Lücke: Weben mit Takt oder Maßstab (Fadenzahl je Minute) fehlt.

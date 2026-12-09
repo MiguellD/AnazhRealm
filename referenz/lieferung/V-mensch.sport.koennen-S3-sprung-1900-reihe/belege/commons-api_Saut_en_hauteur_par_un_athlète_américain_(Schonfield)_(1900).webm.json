@@ -1,0 +1,106 @@
+{
+ "title": "File:Saut en hauteur par un athlète américain (Schonfield) (1900).webm",
+ "api": {
+  "pageid": 150233257,
+  "ns": 6,
+  "title": "File:Saut en hauteur par un athlète américain (Schonfield) (1900).webm",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 10716453,
+    "width": 1898,
+    "height": 1010,
+    "duration": 9.712,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/1/1d/Saut_en_hauteur_par_un_athl%C3%A8te_am%C3%A9ricain_%28Schonfield%29_%281900%29.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Saut_en_hauteur_par_un_athl%C3%A8te_am%C3%A9ricain_(Schonfield)_(1900).webm",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/150233257",
+    "sha1": "69a5e1ba8e1855c52a580d3ad19b8c2994b1b783",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2024-07-11 10:42:08",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Saut en hauteur par un athlète américain (Schonfield) (1900)",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "High jump|PD US expired|CC-PD-Mark|Videos of 1900|PD Old (assumed)|Motion studies by Étienne-Jules Marey|Videos of athletics",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "High jump by an American athlete (Schonfield)",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "1900",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<a rel=\"nofollow\" class=\"external free\" href=\"https://www.cinematheque.fr/henri/film/154931-les-jeux-olympiques-de-1900-etienne-jules-marey-charles-comte-1900/\">https://www.cinematheque.fr/henri/film/154931-les-jeux-olympiques-de-1900-etienne-jules-marey-charles-comte-1900/</a>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:%C3%89tienne-Jules_Marey\" class=\"extiw\" title=\"w:en:Étienne-Jules Marey\"><span title=\"French scientist and chronophotographer (1830–1904)\">Étienne-Jules Marey</span></a></bdi>",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "Public domain",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Public domain",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "false",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Copyrighted": {
+      "value": "False",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "pd",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "video/webm"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 1091873555,
+    "parentid": 905968239,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "=={{int:filedesc}}==\n{{Information\n|description={{en|1=High jump by an American athlete (Schonfield)}}\n|date=1900\n|source=https://www.cinematheque.fr/henri/film/154931-les-jeux-olympiques-de-1900-etienne-jules-marey-charles-comte-1900/\n|author={{Creator:Étienne-Jules Marey}} {{and}} Charles Comte\n|permission=\n|other versions=\n}}\n\n=={{int:license-header}}==\n\n{{PD-US-expired|PD-old-assumed}}\n\n[[Category:Motion studies by Étienne-Jules Marey]]\n[[Category:Videos of 1900]]\n[[Category:High jump]]\n[[Category:Videos of athletics]]"
+     }
+    }
+   }
+  ]
+ }
+}

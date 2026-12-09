@@ -1,0 +1,9 @@
+V-mensch.arbeit.handwerk-S3-tischlerei-reihe — Suchweg 09.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API, filetype:video): „filetype:video carpenter“, „timber frame raising“, „carpentry time-lapse“
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „carpentry woodworking process“ → 22 Treffer, erste: Mark across diagonals * The Woodwork Lathe * Prepa | Mann sägt Brennholz mit Kreissäge.jpg | Sawing own firewood for the comming winter. Self-s; Bildsuche; die ersten Treffer sind Einzelbilder, keine Reihe vom selben Standpunkt erkennbar; nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „woodworking“ → 11 Beobachtungen; je Beobachtung ein Tag und ein Foto, keine Reihe am selben Ort, nicht übernommen.
+4. US-Behörden (Public domain): keine Behörden-Treffer.
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „(carpentry OR woodworking) AND video AND motion“ → 31 Treffer, erste Titel: Gender-differentiated effects of motion-enhanced AI-generated images i | An old retained sharp intrapulmonary foreign body: a case report and l; Titel gesichtet, Volltext nicht gelesen.
+Übernommen: Drei Tischlerei-Videos (je 12 Bilder, CC BY-SA 4.0, 1920×1080).
+Vorgemerkt: Carpentry 08 (243 MB) und Carpentry.ogv (138 MB) nicht geladen; Zimmern im engeren Sinn (Holzbau, Dachstuhl) ohne freie Videos gefunden.
+Lücke: Echtes Zimmern (Holzrahmenbau mit festem Standpunkt) fehlt; hier nur Tischlerei.
