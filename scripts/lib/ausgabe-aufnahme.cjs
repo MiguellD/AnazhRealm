@@ -1465,6 +1465,66 @@ function schussSelbsttest() {
     }
     return v;
 }
+// DIE SCHULD DES REGLERS (karte4 9.12., B3b): `bild --regler voll` hebt die Decke des Reglers und lässt den Loop laufen, bis
+// loadScale und Laub-Dichte bei 1 stehen — bis hier gab der Griff danach nur die Decke zurück, die Welt behielt die volle Last. An der
+// Radeon (Akt 4570 und 4610, Markt, 9.12.) stand der Regler vorher bei loadScale 0 und Dichte 0,22, danach bei 1 und 0,71; die längste
+// GPU-Arbeit stieg 55 → 1 055 ms, im Schwarz 300–380 ms je Bild, das Bild war 99 % schwarz, bis der Regler nach 34 bzw. 194 s wieder
+// unten stand. Das Gesetz: ein Mess-Griff hinterlässt die Welt, wie er sie fand. Der Griff legt vor dem Heben seine Schuld ab
+// (`__reglerSchuld`: Decke, loadScale, Fehler des PID, Laub-Dichte) und gibt sie zurück — am Ende des Bilds (auch wenn es wirft), am
+// Abbruch (`seitenAbbruch`, die Wache des Haupt-Fadens) und spätestens an der eigenen Uhr der Seite, wenn der Rufer nie wiederkommt.
+// Band: Gamma et al. 1994 (Design Patterns, Memento): der Zustand, den eine Operation verändert, wird VOR ihr gesichert und danach
+// vollständig zurückgegeben — 4 Felder hier, keines darf fehlen.
+function reglerHeilen(wer) {
+    const s = window.__reglerSchuld;
+    if (!s) return null;
+    window.__reglerSchuld = null;
+    if (s.uhr) clearTimeout(s.uhr);
+    const st = window.anazhRealm.state;
+    const f = s.fund;
+    const jetzt = { loadScale: st.perfSense ? st.perfSense.loadScale : null, dichte: st._foliageDensityScale };
+    st.perfTargetMs = f.decke;
+    if (st.perfSense) {
+        st.perfSense.loadScale = f.loadScale;
+        st.perfSense.pidPrevErr = f.pidPrevErr;
+    }
+    st._foliageDensityScale = f.dichte;
+    const z = (v) => (typeof v === "number" ? +v.toFixed(3) : v);
+    return `der Regler zurück (${wer}): loadScale ${z(jetzt.loadScale)} → ${z(f.loadScale)}, Dichte ${z(jetzt.dichte)} → ${z(f.dichte)}, Decke ${f.decke} ms`;
+}
+// der Stand, den die Schuld sichert (rein), und die Felder, in denen die Welt vom Fund abweicht — leer heißt: wie gefunden
+function reglerFund(st) {
+    return { decke: st.perfTargetMs, loadScale: st.perfSense ? st.perfSense.loadScale : null, pidPrevErr: st.perfSense ? st.perfSense.pidPrevErr : null, dichte: st._foliageDensityScale }; // prettier-ignore
+}
+function reglerAbweichung(fund, st) {
+    const j = reglerFund(st);
+    return Object.keys(fund).filter((k) => !Object.is(fund[k], j[k])).map((k) => `${k} ${fund[k]} → ${j[k]}`);
+}
+// DER SELBSTTEST: der Griff hebt (Decke 1000, loadScale 1, Dichte 0,71), die Heilung gibt jedes Feld zurück; ohne Schuld rührt sie
+// nichts an; die MUTANTE (der Griff bis hier: nur die Decke zurück) fällt ROT
+function reglerSelbsttest() {
+    const v = [];
+    const w0 = global.window;
+    try {
+        for (const art of ["heil", "mutante", "ohne"]) {
+            const st = { perfTargetMs: 17, perfSense: { loadScale: 0, pidPrevErr: 0.4 }, _foliageDensityScale: 0.22 };
+            const fund = reglerFund(st);
+            global.window = { anazhRealm: { state: st } };
+            if (art !== "ohne") window.__reglerSchuld = { fund: { ...fund }, uhr: null };
+            [st.perfTargetMs, st.perfSense.loadScale, st.perfSense.pidPrevErr, st._foliageDensityScale] = [1000, 1, -2, 0.712];
+            if (art === "heil" && reglerHeilen("Probe") === null) v.push("die Heilung mit Schuld nannte nichts");
+            if (art === "mutante") st.perfTargetMs = fund.decke; // der Griff vor karte4: nur die Decke zurück
+            if (art === "ohne" && reglerHeilen("Probe") !== null) v.push("die Heilung ohne Schuld nannte eine");
+            const ab = reglerAbweichung(fund, st);
+            if (art === "heil" && ab.length) v.push(`nach der Heilung weicht die Welt ab: ${ab.join(", ")}`);
+            if (art === "heil" && window.__reglerSchuld !== null) v.push("die Schuld blieb nach der Heilung stehen");
+            if (art === "mutante" && ab.length < 3) v.push(`MUTANTE (nur die Decke zurück) besteht: Abweichung ${ab.join(", ") || "keine"}`);
+            if (art === "ohne" && st.perfTargetMs !== 1000) v.push("die Heilung ohne Schuld stellte die Decke um");
+        }
+    } finally {
+        global.window = w0;
+    }
+    return v;
+}
 function ausgabeAufnahme(W, H, warm, opt) {
     return (async () => {
         const T = window.THREE;
@@ -2803,6 +2863,8 @@ module.exports = {
     buehneSelbsttest,
     nahFolgtSelbsttest,
     schussSelbsttest,
+    reglerSelbsttest,
+    reglerAbweichung,
     ersterTaktSelbsttest,
     tagHalten,
     AUSGABE_INSTALL:
@@ -2818,7 +2880,7 @@ module.exports = {
         `window.__zielMessen = ${zielMessen};` +
         `(${seitenfehlerZaehlen})();` +
         `window.__erstRuhe = ${erstRuhe};` +
-        `window.__schussHeilen = ${schussHeilen}; window.__ausgabeAufnahme = ${ausgabeAufnahme};` +
+        `window.__schussHeilen = ${schussHeilen}; window.__reglerHeilen = ${reglerHeilen}; window.__ausgabeAufnahme = ${ausgabeAufnahme};` +
         `window.__spielStapel = ${spielStapel};` +
         `window.__weltaktSpion = ${weltaktSpion};` +
         `window.__weltaktBuch = ${weltaktBuch};` +

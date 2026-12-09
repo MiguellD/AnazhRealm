@@ -5268,7 +5268,7 @@ async function starte() {
     const ZUG_HART_MS = 3 * TUER_HALT_MS;
     // DIE WACHE DES HAUPT-FADENS (fluss 28, `tuerWache` oben): fragt den Haupt-Faden, solange die Arbeit eines Rufers in der Seite läuft
     let leseNr = 900000; // die Zeichen der lesenden Rufe (`/lesen` ausserhalb eines Akts) — eigener Zahlenraum neben den Akten
-    const wache = tuerWache({ cdp: () => wacheCdp, abbrechen: () => abbrechen(), heile: () => page.evaluate(() => (window.__schussHeilen ? window.__schussHeilen("die Wache des Haupt-Fadens") : null)), laut: (e) => (tuerLaut.push(e), tuerLaut.splice(0, Math.max(0, tuerLaut.length - 20))), schritt: (autor, text) => SCHRITT_LIB.schrittAn(tuer.schritte, autor, text, "tür", Date.now()), log: (z) => console.log(z) }); // prettier-ignore
+    const wache = tuerWache({ cdp: () => wacheCdp, abbrechen: () => abbrechen(), heile: () => page.evaluate(() => [window.__schussHeilen && window.__schussHeilen("die Wache des Haupt-Fadens"), window.__reglerHeilen && window.__reglerHeilen("die Wache des Haupt-Fadens")].filter(Boolean).join(" · ") || null), laut: (e) => (tuerLaut.push(e), tuerLaut.splice(0, Math.max(0, tuerLaut.length - 20))), schritt: (autor, text) => SCHRITT_LIB.schrittAn(tuer.schritte, autor, text, "tür", Date.now()), log: (z) => console.log(z) }); // prettier-ignore
     // ein Tausch merkt sich die Fassung, die der Server der Seite JETZT trägt (git-Prüfsumme, Zeilenenden wie der Baum), und den Kopf;
     // ein Griff, der nicht liest, bleibt ohne Prüfsumme — ungebucht (fail-closed)
     const tauschMerken = async (akt, dateien) => {
@@ -7223,7 +7223,7 @@ async function starte() {
                     try {
                         lebt("vor dem Bild");
                         if (regler === "voll")
-                            voll = await page.evaluate(async () => {
+                            voll = await page.evaluate(async (uhrMs) => {
                                 const s = r.state;
                                 // ohne Regler (der Boot vor dem ersten Takt) und am Null-Renderer (die Dichte steht dort voll) gibt es nichts zu heben
                                 if (!s.perfSense || (s.renderer && s.renderer._isHeadlessNull)) return null;
@@ -7233,6 +7233,10 @@ async function starte() {
                                 const vorher = stand();
                                 const t0 = performance.now();
                                 if (!istVoll(vorher)) {
+                                    // DIE SCHULD DES REGLERS (ausgabe-aufnahme `reglerHeilen`): der Fund VOR dem Heben, zurück am Ende des
+                                    // Bilds, am Abbruch und spätestens an der Uhr der Seite (`uhrMs`) — die Welt bleibt, wie der Griff sie fand
+                                    window.__reglerHeilen("der nächste Griff");
+                                    window.__reglerSchuld = { fund: { decke, loadScale: s.perfSense.loadScale, pidPrevErr: s.perfSense.pidPrevErr, dichte: s._foliageDensityScale }, uhr: setTimeout(() => console.warn(window.__reglerHeilen("die Uhr der Seite")), uhrMs) }; // prettier-ignore
                                     s.perfTargetMs = 1000;
                                     __loop(true);
                                     // das EINE Warten (welt-boot `deckel`, jeder Gang zählt: 240 × 250 ms): wächst der Regler nicht zur vollen
@@ -7242,18 +7246,19 @@ async function starte() {
                                         for (const weiter = __deckel("der Regler wächst zur vollen Welt (loadScale 1, Laub-Dichte 1)", 240, false); !istVoll(stand()) && !window.__standReglerUm && weiter(); ) await sleep(250); // prettier-ignore
                                         if (!istVoll(stand())) window.__standRegler = `der Regler stand an der Frist bei ${JSON.stringify(stand())}`;
                                     } catch (e) {
-                                        s.perfTargetMs = decke;
+                                        window.__reglerHeilen("der Wurf des Wartens");
                                         throw e;
                                     } finally {
                                         __loop();
                                     }
                                 }
                                 return { decke, vorher, ms: Math.round(performance.now() - t0) };
-                            });
+                            }, BILD_FRIST_MS + 60000);
                         lebt("die volle Welt");
                         o = await bild(Object.assign({ w: 640, h: 360, nahM: BOE.nahM, viertel: BOE.viertel }, b));
                     } finally {
-                        if (voll && voll.decke != null) await page.evaluate((d) => void (r.state.perfTargetMs = d), voll.decke);
+                        // die Welt, wie der Griff sie fand: Decke, loadScale, Fehler des PID und Laub-Dichte (bis hier nur die Decke)
+                        if (voll) voll.zurueck = await page.evaluate(() => window.__reglerHeilen("das Ende des Bilds")).catch((e) => `ROT: der Regler blieb gehoben — ${e.message}`); // prettier-ignore
                         if (fenster) await page.setViewport(vp);
                         await page.evaluate(() => { clearTimeout(window.__standUhr), clearTimeout(window.__standReglerUhr), clearTimeout(window.__bildBisUhr); window.__standFrist = window.__bildBisUm = false; }).catch(() => {}); // prettier-ignore
                     }
@@ -7261,7 +7266,7 @@ async function starte() {
                     // die Lage des Spielers vor ↔ nach dem Akt (der Beweis: der Bild-Akt verschiebt ihn um 0 m)
                     const nach = await page.evaluate(() => [+st.playerMesh.position.x.toFixed(2), +st.playerMesh.position.z.toFixed(2)]);
                     o.spieler = { vorher: lage.vorher, nachher: nach, verschobenM: +Math.hypot(nach[0] - lage.vorher[0], nach[1] - lage.vorher[1]).toFixed(2), kameraAbstandM: lage.abstandM, ...(lage.abstandM > lage.spanM && { nah: `die Kamera steht ${lage.abstandM} m vom Spieler — Wald, Ring und Stufen der Nähe stehen an ihm, das Bild zeigt die Welt, wie sie um ihn geladen ist` }) }; // prettier-ignore
-                    if (voll) o.regler = { voll: true, vorher: voll.vorher, ms: voll.ms };
+                    if (voll) o.regler = { voll: true, vorher: voll.vorher, ms: voll.ms, zurueck: voll.zurueck };
                     // DAS URTEIL DES BILDS: die Abnahme der Seite (`rot`, das Bild kommt auch ROT zurück), der Inhalt des Orts und seine Ratsche
                     // (`bekannt`: ROT wie an main reißt nicht, `ortUrteil`); ein ROT-Bild liegt als `*-rot.png` neben seinem Grund
                     const m = o.abnahme;
@@ -24563,6 +24568,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         }
         }
     } else if (cmd === "bild" && SELBST) {
+        selbsttestEnde(AA.reglerSelbsttest(), "der Griff `bild --regler voll` gibt die Welt zurück, wie er sie fand: Decke, loadScale, Fehler des PID und Laub-Dichte; ohne Schuld rührt die Heilung nichts an; die Mutante „nur die Decke zurück“ (der Griff bis karte4 9.12.) besteht nicht"); // prettier-ignore
         selbsttestEnde(gpuSelbsttestAlle(), "die GPU des Akts: die gesunde Schlange ist grün und nennt ihre längste Arbeit mit Aufrufen, Dreiecken, MB und neuen Pipelines, das verlorene Gerät, „Device is lost“ im Akt und ein Auftrag, der die GPU über TdrDelay 2 s hielt, sind ROT, die Schlange über 2 s steht als Zeile mit ihrer Dauer (TdrDelay gilt je Paket), der Auftrag über 500 ms steht ÜBER DEM BAND, der Faden, der hielt, heißt so; zwei Mutanten bestehen nicht (ohne Gerät, das Rot der Schlange)"); // prettier-ignore
         selbsttestEnde(boeSelbsttest(), "die Zeit-Linse (`--zeit`) misst ΔY² im Nah-Feld, nennt die Böe der Mess-Wiese GRÜN, Wind 0 am Rausch-Boden, einen Sinus je Schicht an der Laufzeit und ein Bild ohne Nah-Feld beim Namen ROT; das Ende des Befehls nennt die Zeit eines Orts unter `zeit` ROT beim Namen");
         // DIE BILD-LINSEN (w28-linse-wahr): Leib vor der Linse, leeres Ziel, Inhalt des Orts, Leinwand, der Punkt, der durchfällt, die Ratsche,

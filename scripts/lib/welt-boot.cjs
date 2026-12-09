@@ -2425,8 +2425,9 @@ async function seitenAbbruch(page) {
     return async () => {
         e++;
         // nach einem `terminateExecution` lief kein finally: die Antwort der Seite stellt die Schuld eines toten Schusses zurück
-        // (ausgabe-aufnahme `schussHeilen`, 4851 4.12.: die Welt behielt sein Ausgabe-Ziel, die Leinwand blieb schwarz)
-        const wort = (ms, hart) => Promise.race([page.evaluate((n, h) => ((window.__abbruchEpoche = n), h && window.__schussHeilen ? window.__schussHeilen("der Abbruch") : null), e, hart).then((t) => (t && console.log(`[abbruch] ${t}`), 1), () => 0), sleep(ms)]); // prettier-ignore
+        // (ausgabe-aufnahme `schussHeilen`, 4851 4.12.: die Welt behielt sein Ausgabe-Ziel, die Leinwand blieb schwarz) und die Schuld
+        // eines gehobenen Reglers (`reglerHeilen`, Radeon 9.12.: die Welt behielt die volle Last, das Bild blieb schwarz)
+        const wort = (ms, hart) => Promise.race([page.evaluate((n, h) => ((window.__abbruchEpoche = n), h ? [window.__schussHeilen && window.__schussHeilen("der Abbruch"), window.__reglerHeilen && window.__reglerHeilen("der Abbruch")].filter(Boolean).join(" · ") || null : null), e, hart).then((t) => (t && console.log(`[abbruch] ${t}`), 1), () => 0), sleep(ms)]); // prettier-ignore
         if (await wort(1000, false)) return 0;
         for (let i = 1; i <= 5; i++) {
             await cdp.send("Runtime.terminateExecution").catch(() => 0);
