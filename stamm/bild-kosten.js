@@ -4015,6 +4015,10 @@ fn zensus(@builtin(global_invocation_id) g: vec3<u32>) {
         // der Null-Renderer (headless, `_makeHeadlessRenderer`) zeichnet nicht — er hat keinen Zeichen-Weg, den ein Preis misst
         const F = AnazhRealm.BILD_PREIS.fassung;
         if (an && R && R._isHeadlessNull !== true && R.__bildPreis !== F) this._bildPreisHaken(R);
+        if (an && R && R._isHeadlessNull !== true && this.state.scene) {
+            this._gangBild = (this._gangBild || 0) + 1; // die Nummer des Bilds für den Gang (`_szeneGang`)
+            this._szeneGangHaken(this.state.scene);
+        }
         if (an) {
             if (R && R.__bildPreis === F) this._bildPreisDiaetHaken();
             P.an = ++P.bild % AnazhRealm.BILD_PREIS.jedes === 0;
@@ -4312,6 +4316,137 @@ fn zensus(@builtin(global_invocation_id) g: vec3<u32>) {
         };
         scene.onBeforeRender = (_r, _s, kamera) => (this._passSichtPreis || this._passSicht).call(this, kamera, false);
         scene.onAfterRender = (_r, _s, kamera) => (this._passSichtPreis || this._passSicht).call(this, kamera, true);
+    }
+
+    // DER GANG DER WELT-SZENE IST EIN GEDÄCHTNIS (kosten2 9.12., Gebot 7: Kosten folgen Schirm und Änderung, nie der Weltgröße). r184
+    // ruft `scene.updateMatrixWorld()` je Bild (die Kaskaden lesen ihn mit, Welle K `_renderScene`) und steigt in jedes Kind — auch in
+    // den Teilbaum, der seit Sekunden steht (das ferne Tier in gefrorener Pose: 9 von 12 Leibern zu je 71–87 Knoten, 0 geänderte
+    // Matrizen in 4 Bildern); dazu zwingt `updateMatrix` der Szene jedes Kind in jedem Bild neu. Die Wurzel trägt ihren Schlüssel
+    // (`AnazhRealm._gangSchluessel`: ihre Lage, das Pfand ihres Halters, Kinder, Pfeile); steht er, wie ihn der letzte Besuch gemerkt
+    // hat (`AnazhRealm.ruhtTeilbaum`), steigt der Gang nicht hinab — die Matrizen darunter sind die des letzten Besuchs, und sie sind
+    // wahr, weil keine Eingabe sich änderte. Ohne Pfand des Halters (NaN) geht die Wurzel in jedem
+    // Lauf, wie im Vendor. Der Haken reicht an das Buch von JETZT durch (heiß tauschbar); fehlt das Glied, geht der Gang des Vendors.
+    // Armstrong 2017 (Unity Spotlight, „Optimizing the hierarchy“): ruhende Wurzeln nicht anfassen, ≈ 10 FPS am Zielgerät.
+    _szeneGangHaken(scene) {
+        if (scene.__gangHaken === true) return;
+        scene.__gangHaken = true;
+        const welt = this;
+        scene.updateMatrixWorld = function (force) {
+            const g = welt._szeneGang;
+            if (typeof g !== "function") return Object.getPrototypeOf(this).updateMatrixWorld.call(this, force);
+            return g.call(welt, this, force);
+        };
+    }
+
+    // der Gang selbst: die Szene wie r184 `Object3D.updateMatrixWorld`, je Wurzel der Schlüssel
+    _szeneGang(scene, force) {
+        // r184 `updateMatrix` setzt `matrixWorldNeedsUpdate` bei JEDER Auto-Matrix — der Vendor zwingt so jedes Kind in jedem Lauf
+        // neu; gezwungen wird hier nur, wenn sich die Welt-Matrix der Szene wirklich änderte (oder der Rufer zwingt)
+        const t0 = performance.now();
+        const S = this._gangSzeneM || (this._gangSzeneM = new Float64Array(16).fill(NaN));
+        if (scene.matrixAutoUpdate) scene.updateMatrix();
+        force = force === true;
+        if (scene.matrixWorldNeedsUpdate || force) {
+            if (scene.matrixWorldAutoUpdate === true) {
+                if (scene.parent === null) scene.matrixWorld.copy(scene.matrix);
+                else scene.matrixWorld.multiplyMatrices(scene.parent.matrixWorld, scene.matrix);
+            }
+            scene.matrixWorldNeedsUpdate = false;
+            const e = scene.matrixWorld.elements;
+            for (let i = 0; i < 16; i++)
+                if (S[i] !== e[i]) {
+                    S[i] = e[i];
+                    force = true;
+                }
+        }
+        // die Nummer des gezeichneten Bilds: `_bildPreisTakt` zählt sie einmal je Bild der Schleife (r184 `nodeFrame.frameId` zählt
+        // jeden Render-Lauf außerhalb des Animations-Takts mit — am Markt 3 je Bild, keine Wurzel ruhte)
+        const bild = this._gangBild !== undefined ? this._gangBild : NaN;
+        const G = this._gangSzene || (this._gangSzene = { bild: -1, laeufe: 0, wurzeln: 0, ruhend: 0, zeugeLaut: 0 });
+        if (G.bild !== bild) {
+            G.laeufe = 0;
+            G.bild = bild;
+        }
+        G.laeufe++;
+        const kinder = scene.children;
+        let ruhend = 0;
+        for (let i = 0; i < kinder.length; i++) {
+            const c = kinder[i];
+            const w = c.__gang || (c.__gang = AnazhRealm._gangGedaechtnis());
+            AnazhRealm._gangSchluessel(c, w.neu);
+            // wer ein Bild fehlte (aus der Szene genommen, woanders gehangen), geht wieder
+            const da = w.bild === bild || w.bild === bild - 1;
+            if (force !== true && da && AnazhRealm.ruhtTeilbaum(w.alt, w.neu)) {
+                if (AnazhRealm.zeugeRuht(w.zeuge, w.lage)) {
+                    w.bild = bild;
+                    ruhend++;
+                    continue;
+                }
+                // DER NERV DER ZELLE: der Schlüssel sagt Ruhe, doch der Zeuge darunter rührte sich — ein Schreiber, den das Pfand
+                // nicht kennt; einmal je Wurzel beim Namen, der Gang geht
+                if (w.laut !== true) {
+                    w.laut = true;
+                    G.zeugeLaut = (G.zeugeLaut || 0) + 1;
+                    this._bruchMelden(
+                        `TEILBAUM RUHT, OBWOHL BEWEGT: die Wurzel „${c.name || c.type}“ trägt ihren Schlüssel (Lage, Pfand ${w.neu[10]}), doch ihr Zeuge „${w.zeuge.name || w.zeuge.type}“ rührte sich (Lage ${Array.from(w.lage).map((v) => +v.toFixed(4)).join(" ")} → ${AnazhRealm._zeugeLage(w.zeuge, []).map((v) => +v.toFixed(4)).join(" ")}) · Schwelle: jede Änderung der Lage · Täter: der Halter des Teilbaums (sein Pfand, AnazhRealm._ruhePfand) · Gesetz: stamm/bild-kosten.js`, // prettier-ignore
+                        new Error("teilbaum-ruht-bewegt")
+                    );
+                }
+            }
+            c.updateMatrixWorld(force);
+            const t = w.alt;
+            w.alt = w.neu;
+            w.neu = t;
+            if (w.besuchtBild !== bild) {
+                w.besuchtBild = bild;
+                w.besuche = 0;
+            }
+            w.besuche++;
+            w.bild = bild;
+            if (w.zeuge === null || w.zeuge.parent === null) w.zeuge = AnazhRealm._gangZeuge(c);
+            AnazhRealm._zeugeLage(w.zeuge, w.lage);
+        }
+        G.wurzeln = kinder.length;
+        G.ruhend = ruhend;
+        // die Zeit des Gangs (gleitend, zwei Lesungen der Wanduhr je Lauf — Tracy-Handbuch §2.2.3: ≈ 2,25 ns je Zone)
+        const dt = performance.now() - t0;
+        G.ms = G.ms === undefined ? dt : G.ms + (dt - G.ms) * 0.05;
+    }
+
+    // DER LESER DES GANGS (der Griff, auf Zuruf — kein Takt): besuchte Knoten im letzten ganzen Bild gegen die, die r184 besucht hätte
+    // (jede Wurzel in jedem Lauf), dazu Wurzeln, ruhende im letzten Lauf und der Nerv
+    _szeneGangStand() {
+        const G = this._gangSzene;
+        const scene = this.state.scene;
+        if (!G || !scene) return null;
+        const zahl = (o) => {
+            let n = 1;
+            for (let i = 0; i < o.children.length; i++) {
+                const c = o.children[i];
+                n += Object.prototype.hasOwnProperty.call(c, "updateMatrixWorld") ? 1 : zahl(c); // ein Leib in Ruhe: nur seine Wurzel
+            }
+            return n;
+        };
+        let alle = 1,
+            besucht = 1;
+        for (const c of scene.children) {
+            const n = Object.prototype.hasOwnProperty.call(c, "updateMatrixWorld") ? 1 : zahl(c);
+            alle += n;
+            const w = c.__gang;
+            if (w && w.besuchtBild === G.bild) besucht += n * w.besuche;
+        }
+        const laeufe = G.laeufe || 1; // der Leser steht zwischen zwei Bildern: das letzte ist ganz
+        return {
+            bild: G.bild,
+            laeufeJeBild: laeufe,
+            knotenJeLauf: alle,
+            besuchtJeBild: besucht,
+            ohneGedaechtnisJeBild: alle * laeufe,
+            wurzeln: G.wurzeln,
+            ruhendImLetztenLauf: G.ruhend,
+            msJeLauf: G.ms === undefined ? null : +G.ms.toFixed(3),
+            nervLaut: G.zeugeLaut || 0,
+        };
     }
 
     // die Sicht eines Passes (der Haken der Welt-Szene) mit ihrem Preis im gemessenen Bild.
@@ -4691,6 +4826,177 @@ AnazhRealm._wahlImPassSelbsttest = function () {
     if (!AnazhRealm.wahlImPass({ zeichnet: true, passe: ["zeichnen:szene"] })) f.push("Pass offen: der Nerv feuerte");
     if (!AnazhRealm.wahlImPass({ zeichnet: false, passe: [] })) f.push("Einmal-Render: der Nerv feuerte");
     if (!AnazhRealm.wahlImPass(undefined)) f.push("ohne Uhr: der Nerv feuerte");
+    return f;
+};
+// ═══ DIE RUHE DES TEILBAUMS (kosten2 9.12., `_szeneGang`) — reine Funktionen ═══
+// Armstrong 2017 (Unity Spotlight „Optimizing the hierarchy“): die Arbeit an der Hierarchie gehört nur den bewegten Wurzeln
+// (≈ 10 FPS am Zielgerät, ≤ 50 bewegte je Wurzel); kosten1 9.12.: der Gang kostet den BESUCH (0,93 ms für 2 264 Knoten), nicht compose.
+// Der Schlüssel einer Wurzel trägt jede Eingabe ihrer Matrizen: Lage (Position · Drehung · Maß) · das Pfand ihres Halters · die Zahl
+// ihrer Kinder · die Pfeile, die in ihr stecken (`_pfeilInsTier` hängt sie tief ein) · NaN, solange eine Matrix von Hand wartet.
+AnazhRealm.GANG_SCHLUESSEL = 14;
+AnazhRealm._gangGedaechtnis = function () {
+    return {
+        alt: new Float64Array(AnazhRealm.GANG_SCHLUESSEL).fill(NaN),
+        neu: new Float64Array(AnazhRealm.GANG_SCHLUESSEL),
+        bild: NaN,
+        besuchtBild: NaN,
+        besuche: 0,
+        zeuge: null,
+        lage: new Float64Array(10),
+        laut: false,
+    };
+};
+// DAS PFAND DES HALTERS: was unter der Wurzel schreibt, ohne ihre Lage zu rühren. Ein lebender Leib in gefrorener Pose (die
+// Anim-Raten-Leiter, kreatur-verhalten `_animEingefroren`: jenseits der Gestalt-Grenze, er steht, die Haltung ruht) schreibt keinen
+// Knochen — sein Pfand steht (-1). Jede andere Wurzel hat kein Pfand (NaN, nie gleich): ihre Schreiber (Takt, Pose, Wind, ein
+// Wasserrad zwischen zwei Läufen desselben Bilds — der Nerv nannte es am Markt) sind ungenannt, der Gang besucht sie in jedem Lauf.
+// Das Pfand trägt jeden Schreiber, der die gefrorene Pose setzt, ohne die Leiter zu fragen: den Wechsel der Gelenk-Stufe (koerper-leib
+// `_gelenkStufe` → `_gelenkRuhe` beim Schritt nach fern: -1 nah, -2 fern) und den Satz (`_tierSatzAus` → `_kreaturPoseFrisch`:
+// im Satz kein Pfand) — der Nerv nannte den Fuchs am Markt, Zeuge flP, gefroren und doch gedreht (kosten2 9.12.).
+AnazhRealm._ruhePfand = function (o) {
+    const u = o.userData;
+    if (!u || u._animEingefroren !== true || u.dying || !u._tierBaum || u._satz) return NaN;
+    return u._gelenk && u._gelenk.istFern ? -2 : -1;
+};
+AnazhRealm._gangSchluessel = function (o, out) {
+    const p = o.position,
+        q = o.quaternion,
+        s = o.scale;
+    out[0] = p.x;
+    out[1] = p.y;
+    out[2] = p.z;
+    out[3] = q.x;
+    out[4] = q.y;
+    out[5] = q.z;
+    out[6] = q.w;
+    out[7] = s.x;
+    out[8] = s.y;
+    out[9] = s.z;
+    out[10] = AnazhRealm._ruhePfand(o);
+    out[11] = o.children.length;
+    const u = o.userData;
+    out[12] = u && u._steckPfeile ? u._steckPfeile.length : 0;
+    out[13] = o.matrixWorldNeedsUpdate === true ? NaN : 0;
+    return out;
+};
+// rein: ruht der Teilbaum? Jede Eingabe gleich wie beim letzten Besuch (NaN ist nie gleich: der erste Besuch, eine wartende Matrix)
+AnazhRealm.ruhtTeilbaum = function (alt, neu) {
+    if (!alt || !neu || alt.length !== neu.length) return false;
+    for (let i = 0; i < neu.length; i++) if (alt[i] !== neu[i]) return false;
+    return true;
+};
+// DER ZEUGE: der tiefste Knoten der ersten Kinder (beim Leib ein End-Glied) — seine Lage merkt der Besuch, die Ruhe prüft sie
+AnazhRealm._gangZeuge = function (o) {
+    let z = o;
+    for (let d = 0; d < 12 && z.children && z.children.length > 0; d++) z = z.children[0];
+    return z;
+};
+AnazhRealm._zeugeLage = function (z, out) {
+    const p = z.position,
+        q = z.quaternion,
+        s = z.scale;
+    out[0] = p.x;
+    out[1] = p.y;
+    out[2] = p.z;
+    out[3] = q.x;
+    out[4] = q.y;
+    out[5] = q.z;
+    out[6] = q.w;
+    out[7] = s.x;
+    out[8] = s.y;
+    out[9] = s.z;
+    return out;
+};
+// rein, DER NERV DER ZELLE: steht der Zeuge, wo ihn der letzte Besuch sah? Schwelle: jede Änderung (die Ruhe ist exakt, nie ungefähr)
+AnazhRealm.zeugeRuht = function (z, lage) {
+    if (!z) return true;
+    const p = z.position,
+        q = z.quaternion,
+        s = z.scale;
+    return (
+        p.x === lage[0] &&
+        p.y === lage[1] &&
+        p.z === lage[2] &&
+        q.x === lage[3] &&
+        q.y === lage[4] &&
+        q.z === lage[5] &&
+        q.w === lage[6] &&
+        s.x === lage[7] &&
+        s.y === lage[8] &&
+        s.z === lage[9]
+    );
+};
+// der Selbsttest (rein): jede Eingabe weckt, ein gefrorener Leib ruht über Bilder, der Mutant („ruht, obwohl bewegt“: die Lage fehlt im
+// Vergleich) wird rot, der Nerv feuert provoziert und schweigt sonst
+AnazhRealm._ruhtTeilbaumSelbsttest = function (fn) {
+    const ruht = fn || AnazhRealm.ruhtTeilbaum;
+    const f = [];
+    const knoten = (kinder) => ({
+        position: { x: 1, y: 2, z: 3 },
+        quaternion: { x: 0, y: 0, z: 0, w: 1 },
+        scale: { x: 1, y: 1, z: 1 },
+        children: kinder || [],
+        userData: {},
+        matrixWorldNeedsUpdate: false,
+        parent: null,
+    });
+    const glied = knoten();
+    const o = knoten([knoten([glied])]);
+    const k = () => AnazhRealm._gangSchluessel(o, new Float64Array(AnazhRealm.GANG_SCHLUESSEL));
+    const erst = new Float64Array(AnazhRealm.GANG_SCHLUESSEL).fill(NaN);
+    if (ruht(erst, k())) f.push("der erste Besuch ruht");
+    if (ruht(k(), k())) f.push("ohne Pfand ruht er");
+    o.userData._animEingefroren = true;
+    o.userData._tierBaum = {};
+    if (!ruht(k(), k())) f.push("der gefrorene Leib geht in jedem Bild");
+    let a = k();
+    o.position.x += 0.01;
+    if (ruht(a, k())) f.push("ruht, obwohl bewegt (Position)");
+    a = k();
+    o.quaternion.y = 0.1;
+    if (ruht(a, k())) f.push("ruht, obwohl gedreht");
+    a = k();
+    o.scale.z = 1.5;
+    if (ruht(a, k())) f.push("ruht, obwohl gewachsen");
+    o.userData.dying = { t: 0 };
+    if (ruht(k(), k())) f.push("der fallende Leib ruht");
+    o.userData.dying = undefined;
+    o.userData._satz = {};
+    if (ruht(k(), k())) f.push("der Leib im Satz ruht");
+    o.userData._satz = null;
+    o.userData._gelenk = { istFern: false };
+    a = k();
+    o.userData._gelenk.istFern = true;
+    if (ruht(a, k())) f.push("die Gelenk-Stufe wechselt nach fern, er ruht");
+    a = k();
+    if (!ruht(a, k())) f.push("fern gefroren geht er in jedem Bild");
+    o.userData._gelenk = undefined;
+    a = k();
+    o.matrixWorldNeedsUpdate = true;
+    if (ruht(a, k())) f.push("die Matrix von Hand wartet, er ruht");
+    o.matrixWorldNeedsUpdate = false;
+    a = k();
+    o.children.push(knoten());
+    if (ruht(a, k())) f.push("ein neues Kind, er ruht");
+    a = k();
+    o.userData._steckPfeile = [{}];
+    if (ruht(a, k())) f.push("ein Pfeil steckt, er ruht");
+    o.userData._animEingefroren = false;
+    if (ruht(k(), k())) f.push("aufgetaut ruht er");
+    if (fn === undefined) {
+        // der Mutant: die Lage fehlt im Vergleich — der Test muss ihn rot nennen
+        const mutant = (x, y) => {
+            for (let i = 10; i < y.length; i++) if (x[i] !== y[i]) return false;
+            return true;
+        };
+        if (AnazhRealm._ruhtTeilbaumSelbsttest(mutant).length === 0) f.push("der Mutant (ohne Lage) bleibt grün");
+        const z = AnazhRealm._gangZeuge(o);
+        if (z !== glied) f.push("der Zeuge ist nicht das tiefste erste Glied");
+        const lage = AnazhRealm._zeugeLage(z, new Float64Array(10));
+        if (!AnazhRealm.zeugeRuht(z, lage)) f.push("der Nerv feuert ohne Bruch");
+        z.quaternion.x = 0.2;
+        if (AnazhRealm.zeugeRuht(z, lage)) f.push("provoziert (der Zeuge dreht): der Nerv schwieg");
+    }
     return f;
 };
 AnazhRealm._bildPreisPassSchluessel = function (P, ro) {
