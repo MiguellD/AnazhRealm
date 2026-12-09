@@ -9,7 +9,7 @@
 const fs = require("fs");
 const path = require("path");
 
-const MAPPE = Object.freeze({ bildMax: 9, bildPx: 380, endung: /\.(png|jpe?g|webp)$/i, rollen: ["Referenz", "vorher", "nachher", "Sicht der Referenz"], fahrt: /^[\w.-]+?-(fahrt|reise)-/ }); // prettier-ignore
+const MAPPE = Object.freeze({ bildMax: 9, bildPx: 380, endung: /\.(png|jpe?g|webp)$/i, rollen: ["Referenz", "vorher", "nachher", "Sicht der Referenz"], refRolle: "Referenz (INDEX)", fahrt: /^[\w.-]+?-(fahrt|reise)-/ }); // prettier-ignore
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); // prettier-ignore
 const tagVon = (jetzt) => { const d = new Date(jetzt); return String(d.getDate()).padStart(2, "0") + String(d.getMonth() + 1).padStart(2, "0"); }; // prettier-ignore
 
@@ -23,9 +23,11 @@ function mappeOrdner(root, jetzt = Date.now()) {
 
 // (rein) die Bilder der Mappe: die vier der Karte (A) zuerst mit ihrer Rolle, dann die eigenen Bilder des Machers im Blatt-Ort
 // (`<macher>-*.png|jpg`, die neuesten zuerst, ohne die Mappe selbst) — `dateien` [{ pfad, ms }] → [{ pfad, name, rolle }]
-function mappeBilder(s, dateien = []) {
+function mappeBilder(s, dateien = [], refFoto = null) {
     const A = (s && s.blaetter && s.blaetter.A) || null;
-    const aus = (A && Array.isArray(A.bilder) ? A.bilder : []).map((p, i) => ({ pfad: p, name: path.basename(p), rolle: MAPPE.rollen[i] || "" })); // prettier-ignore
+    const karte = (A && Array.isArray(A.bilder) ? A.bilder : []).map((p, i) => ({ pfad: p, name: path.basename(p), rolle: MAPPE.rollen[i] || "" })); // prettier-ignore
+    // (A18) das Foto der INDEX-Zeile zuerst, das Nachher (sonst das neueste eigene Bild) unmittelbar daneben — der Vergleich ohne Blättern
+    const aus = refFoto ? [{ pfad: refFoto, name: path.basename(refFoto), rolle: MAPPE.refRolle }, ...karte.filter((b) => b.rolle === "nachher"), ...karte.filter((b) => b.rolle !== "nachher")] : karte; // prettier-ignore
     const da = new Set(aus.map((b) => path.resolve(b.pfad).toLowerCase()));
     for (const d of [...dateien].sort((a, b) => b.ms - a.ms)) {
         if (aus.length >= MAPPE.bildMax) break;
@@ -34,6 +36,62 @@ function mappeBilder(s, dateien = []) {
         aus.push({ pfad: d.pfad, name: path.basename(d.pfad), rolle: art ? (art === "reise" ? "Reise" : "Fahrt") : "", ...(d.fahrt ? { fahrt: d.fahrt } : {}) }); // prettier-ignore
     }
     return aus;
+}
+// DIE REFERENZ WIRD KONSUMIERT, NICHT GENANNT (platz8 9.12., Schlange A18; Schöpfer 9.12.: „der arbeiter mit schnee hat glaube ich nie
+// referenzbilder oder quellen von profis, oder der vorbereiteten basisquellen von grok etc. genutzt … ist das nicht teil des informieren
+// bzw. Planen in IPERKA?“ — platz3 trug als Referenz sein eigenes Bildschirmfoto, die Mappe stand grün). Band: ISO 3664:2009 P1 — der
+// kritische Vergleich zweier Bilder gilt nur NEBENEINANDER unter derselben Bedingung (2000 ± 500 lx, D50); hier: das Foto der INDEX-Zeile
+// neben dem Nachher, und das Paar vorher ↔ nachher nur mit gleicher Pose und gleicher Welt-Uhr (`<bild>.abnahme.json`, `blick`).
+// Die Schwellen des Paars: die Kamera ≤ 0,5 m, Gier und Nick ≤ 2° (0,035 rad), die Uhr ≤ 0,1 h (die Sonne wandert 1,5°), dieselbe Saison
+const PAAR = Object.freeze({ kameraM: 0.5, winkelRad: 0.035, uhrH: 0.1 });
+const abnahmeNeben = (pfad) => { try { return JSON.parse(fs.readFileSync(String(pfad).replace(/\.(jpe?g|png|webp)$/i, "") + ".abnahme.json", "utf8")); } catch { return null; } }; // prettier-ignore
+// (rein) a, b: zwei `*.abnahme.json` (pose, alter.uhr, alter.saison) → { gleich, grund }; eine fehlende Uhr ist UNGLEICH (vor dem 9.12.
+// trug kein Blick die Uhr — sein Paar beweist nichts über das Licht)
+function paarGleich(a, b) {
+    if (!a || !b) return { gleich: false, grund: `ohne Abnahme am ${!a ? "vorher" : "nachher"} (\`blick\` legt <bild>.abnahme.json mit Pose und Welt-Uhr)` }; // prettier-ignore
+    const pa = a.pose || {}, pb = b.pose || {}; // prettier-ignore
+    const ua = a.alter && a.alter.uhr, ub = b.alter && b.alter.uhr; // prettier-ignore
+    const g = [];
+    if (!Number.isFinite(ua) || !Number.isFinite(ub)) g.push("ohne Welt-Uhr");
+    else { const d = Math.abs(ua - ub) % 24; if (Math.min(d, 24 - d) > PAAR.uhrH) g.push(`Uhr ${ua} ↔ ${ub} h`); } // prettier-ignore
+    const sa = a.alter && a.alter.saison, sb = b.alter && b.alter.saison; // prettier-ignore
+    if (sa != null && sb != null && sa !== sb) g.push(`Saison ${sa} ↔ ${sb}`);
+    const ka = pa.kamera, kb = pb.kamera; // prettier-ignore
+    if (!Array.isArray(ka) || !Array.isArray(kb)) g.push("ohne Pose");
+    else { const d = Math.hypot(ka[0] - kb[0], ka[1] - kb[1], ka[2] - kb[2]); if (!(d <= PAAR.kameraM)) g.push(`Kamera ${d.toFixed(2)} m auseinander`); } // prettier-ignore
+    const w = (x, y) => { const d = Math.abs(x - y) % (2 * Math.PI); return Math.min(d, 2 * Math.PI - d); }; // prettier-ignore
+    for (const k of ["gier", "nick"]) if (Number.isFinite(pa[k]) && Number.isFinite(pb[k]) && w(pa[k], pb[k]) > PAAR.winkelRad) g.push(`${k[0].toUpperCase() + k.slice(1)} ${pa[k]} ↔ ${pb[k]}`); // prettier-ignore
+    return { gleich: !g.length, grund: g.length ? g.join(" · ") : `Pose und Uhr gleich (${ua} h)` };
+}
+// (rein bis auf den INDEX) das REF des I → { zeile (die INDEX-Zeile oder null), foto (der Pfad im Speicher des Geräts, wenn er dort liegt) }
+function refVon(root, I) {
+    if (!I || !I.referenz) return { zeile: null, foto: null };
+    const R = require("./referenz.cjs");
+    let zeile = null;
+    try { zeile = R.refZeile(root, I.referenz); } catch { zeile = null; } // prettier-ignore
+    let foto = null;
+    try { const p = zeile && path.join(R.speicherOrt(), zeile.ordner, zeile.datei); foto = p && fs.existsSync(p) ? p : null; } catch { foto = null; } // prettier-ignore
+    return { zeile, foto };
+}
+// (rein) DIE ZEILE REF: das I nennt eine Zeile eines INDEX (Ordner/Datei mit URL, Lizenz, Maß) UND wie Weltklasse es löst (PROFI mit Jahr)
+function refZeileMappe(I, ref) {
+    const soll = "REF: Zeile eines INDEX unter referenz/anker (Ordner/Datei · Lizenz · Maß) · PROFI mit Jahr";
+    if (!I) return [soll, "kein Pflichtenheft", false];
+    const z = ref && ref.zeile;
+    const pr = Array.isArray(I.profi) && I.profi[0] ? I.profi : null;
+    const ist = `${z ? `${z.name} · ${z.lizenz || "ohne Lizenz"} · ${z.mass || "ohne Maß"}${ref.foto ? " · Foto neben dem Nachher" : " · Foto nicht im Speicher (`referenz hole`)"}` : `${I.referenz ? `„${I.referenz}“` : "kein REF"} — keine Zeile eines INDEX (\`referenz suche\` · \`referenz neu\`)`} · ${pr ? `PROFI ${pr.filter(Boolean).join(" — ")}` : "PROFI fehlt"}`; // prettier-ignore
+    return [soll, ist, !!z && !!pr];
+}
+// (rein) DIE ZEILE PAAR: vorher (A.bilder[1]) ↔ nachher (A.bilder[2]) mit ihren Abnahmen; zwei Bilder einer Studio-Reihe stehen in
+// derselben Sicht (die Reihe hält sie) — ohne A kommt die Zeile mit A
+function paarZeile(A, abn) {
+    const soll = "Paar vorher ↔ nachher: gleiche Pose und Welt-Uhr (<bild>.abnahme.json)";
+    const b = (A && Array.isArray(A.bilder) ? A.bilder : []).map(String);
+    if (b.length < 3) return [soll, "kommt mit A (Referenz · vorher · nachher · Sicht)", "ohne"];
+    const [a, n] = abn || [abnahmeNeben(b[1]), abnahmeNeben(b[2])];
+    if (!a && !n && /studio/i.test(path.basename(b[1])) && /studio/i.test(path.basename(b[2]))) return [soll, "Studio: dieselbe Sicht der Reihe", "ohne"]; // prettier-ignore
+    const p = paarGleich(a, n);
+    return [soll, `${path.basename(b[1])} ↔ ${path.basename(b[2])}: ${p.grund}`, p.gleich];
 }
 // (Platte) DAS BLATT EINER FAHRT neben ihrem Streifen (`<macher>-fahrt-….json`, scripts/lib/fahrt.cjs): die Zahl der Sprünge, bei der
 // Reise das ΔBild erst ↔ gestanden
@@ -61,8 +119,9 @@ function briefArt(s) {
 // fehlender Brief nicht sagen kann, steht OHNE (grau, zählt nicht). Band: GitHub Checks API (2025) — 8 Schlüsse eines Laufs, rot ist
 // nur `failure` (mit `timed_out`, `action_required`); `neutral` und `skipped` sind eigene Zustände und halten keinen Merge.
 // `kopf` der Rumpf der gelandeten Köpfe (`kopfRumpf`) oder null (noch kein Kopf)
-function mappeSoll(s, bilder = [], kopf = null, glied = undefined) {
+function mappeSoll(s, bilder = [], kopf = null, glied = undefined, o = {}) {
     const B = (s && s.blaetter) || {};
+    const ref = o.ref !== undefined ? o.ref : refVon(o.root || path.resolve(__dirname, "../.."), B.I);
     const art = briefArt(s);
     const kRot = B.K ? (B.K.rot || []).length : 0;
     const kN = B.K ? (B.K.zeilen || []).length : 0;
@@ -99,6 +158,9 @@ function mappeSoll(s, bilder = [], kopf = null, glied = undefined) {
         // des Briefs; die Stütze ist die gemessene Realität mit Zahl, Quelle und Jahr (Quelle im Rumpf, vor dem Kopf das Q des Pflichtenhefts)
         gliedZeile(F.glied, glied, !!kopf),
         stuetzeZeile(F.quelle || (B.I && (B.I.quelle || []).join(" | ")) || "", B.I && B.I.referenz),
+        // (A18) die Referenz ist eine Zeile eines INDEX mit ihrem Foto, das Paar trägt gleiche Pose und Uhr — beide kappen GRÜN zur STUFE
+        refZeileMappe(B.I, ref),
+        paarZeile(B.A, o.abnahme),
     ];
     return z.map(([soll, ist, st]) => ({ soll, ist: ist ? String(ist) : "fehlt", ok: st === true, ...(st === "ohne" ? { ok: true, ohne: true } : {}) })); // prettier-ignore
 }
@@ -232,7 +294,7 @@ body{font:13px/1.35 system-ui,Segoe UI,sans-serif;margin:16px;background:#14161a
 h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:14px 0 4px}small{color:#9aa;font-weight:normal}
 table{border-collapse:collapse;margin:2px 0}th,td{border:1px solid #3a3f47;padding:3px 7px;text-align:left;vertical-align:top;max-width:420px}
 th{background:#252a31}.gut{background:#1f4d2c}.rot{background:#6b1f22;color:#fff}.ohne{background:#2a2e35;color:#9aa}p.rot{padding:3px 7px;display:inline-block}
-.bilder{display:flex;flex-wrap:wrap;gap:8px}.bilder figure{margin:0;width:${MAPPE.bildPx}px}.bilder img{width:${MAPPE.bildPx}px;border:1px solid #3a3f47}.bilder figure.fahrt,.bilder figure.fahrt img{width:1236px}
+.bilder{display:flex;flex-wrap:wrap;gap:8px}.bilder figure{margin:0;width:${MAPPE.bildPx}px}.bilder img{width:${MAPPE.bildPx}px;border:1px solid #3a3f47}.bilder figure.fahrt,.bilder figure.fahrt img{width:1236px}.paar{display:flex;gap:8px}.paar figure{margin:0;width:614px}.paar img{width:614px;border:1px solid #3a3f47}
 figcaption{color:#aab;font-size:12px}.kopf{color:#aab}
 </style></head><body>
 <h1>Mappe ${esc(autor)} · ${esc((s && s.buchstabe) || "?")} (${esc((s && s.verlauf) || "")})</h1>
@@ -241,6 +303,7 @@ figcaption{color:#aab;font-size:12px}.kopf{color:#aab}
 <table><tr><th>Soll aus dem Brief</th><th>Ist</th></tr>${soll.map((z) => `<tr><td>${esc(z.soll)}</td><td class="${z.ohne ? "ohne" : z.ok ? "gut" : "rot"}">${esc(z.ist)}</td></tr>`).join("")}</table></section>
 ${["I", "P", "E", "K", "A"].map(blatt).join("\n")}
 ${karteKopf}
+${bilder[0] && bilder[0].rolle === MAPPE.refRolle ? `<section><h2>Referenz (INDEX) ↔ ${esc(bilder[1] ? bilder[1].rolle || "das neueste eigene Bild" : "kein Bild")} <small>nebeneinander, ISO 3664</small></h2><div class="paar">${bilder.slice(0, 2).map((b) => `<figure><img src="${esc(rel(b.pfad))}"><figcaption>${esc(`${b.rolle ? `${b.rolle} · ` : ""}${b.name}`)}</figcaption></figure>`).join("")}</div></section>` : ""}
 <section><h2>Bilder <small>${bilder.length}</small></h2><div class="bilder">${bilder.map((b) => `<figure${/^(Fahrt|Reise)$/.test(b.rolle) ? ' class="fahrt"' : ""}><img src="${esc(rel(b.pfad))}"><figcaption>${esc(b.rolle ? `${b.rolle} · ${b.name}` : b.name)}${b.fahrt ? ` · ${esc(b.fahrt)}` : ""}</figcaption></figure>`).join("") || '<p class="rot">kein Bild</p>'}</div></section>
 </body></html>`;
 }
@@ -254,12 +317,13 @@ function mappeSchreiben(root, autor, s, o = {}) {
     // vorigen Lebens an B11 — der Name eines Platzes lebt viele Läufe): Bilder und Köpfe zählen erst ab dem Beginn des Laufs (`laufSeit`)
     const seit = o.seit !== undefined ? o.seit : laufSeit(autor, s);
     const dateien = fs.readdirSync(ordner).filter((n) => n.startsWith(`${autor}-`)).map((n) => { const p = path.join(ordner, n); return { pfad: p, ms: fs.statSync(p).mtimeMs, ...(MAPPE.fahrt.test(n) && MAPPE.endung.test(n) ? { fahrt: fahrtBlatt(p) } : {}) }; }).filter((d) => !(d.ms < seit)); // prettier-ignore
-    const bilder = mappeBilder(s, dateien);
+    const ref = o.ref !== undefined ? o.ref : refVon(root, s && s.blaetter && s.blaetter.I);
+    const bilder = mappeBilder(s, dateien, ref.foto);
     // der Kopf: der von `lande`, sonst der, den die Tür als gelandet nennt (`gelandet: <hash>` in der Zeile des Stands) — ein Macher, dessen
     // Zweig an diesem Gerät anders heißt (schnee3 im Baum diaet), steht so nie „kommt mit dem Kopf“, wenn er längst gelandet ist
     const kopfH = o.kopf || (/gelandet: ([0-9a-f]{7,40})\b/.exec(String((s && s.zeile) || "")) || [])[1] || "";
     const rumpf = o.rumpf !== undefined ? o.rumpf : kopfRumpf(root, autor, kopfH, seit);
-    const soll = mappeSoll(s, bilder, rumpf, o.glied !== undefined ? o.glied : gliedDesBriefs(autor));
+    const soll = mappeSoll(s, bilder, rumpf, o.glied !== undefined ? o.glied : gliedDesBriefs(autor), { ref, root });
     const html = path.join(ordner, `${autor}-mappe.html`);
     fs.writeFileSync(html, mappeHtml(autor, s, { bilder, rumpf, soll, ordner, geraet: o.geraet || require("os").hostname(), jetzt, kopf: o.kopf || "" }));
     return { html, png: path.join(ordner, `${autor}-mappe.png`), soll, fehl: soll.filter((z) => !z.ok).length, bilder: bilder.length, bildPfade: bilder.map((b) => b.pfad) }; // prettier-ignore
@@ -442,7 +506,7 @@ const mappeZeile = (m) => `MAPPE ${m.png.replace(/\\/g, "/")} · Soll aus dem Br
 function mappeSelbsttest() {
     const f = [];
     const S = require("./schritt.cjs");
-    const I = S.blattNorm("I", S.blattText("I", "M Bild über den Raum | ≥ 1000000 ; Q Perforce 2025 | exit 0").roh).blatt;
+    const I = S.blattNorm("I", S.blattText("I", "M Bild über den Raum | ≥ 1000000 ; Q Perforce 2025 | exit 0 ; REF | schneegrenze/001_schneegrenze.jpg ; PROFI | Bild neben Referenz | ISO 3664 2009").roh).blatt;
     const E = S.blattNorm("E", S.blattText("E", S.NUTZWERT_BEISPIEL).roh).blatt;
     const K = S.blattNorm("K", S.blattText("K", "Bild B | ≥ 1000000 | 0 | 1300000 ; Neustarts | ≤ 0 | 1 | 2").roh).blatt;
     const s = { buchstabe: "K", verlauf: "IEK", zeile: "<script>", ort: "", blaetter: { I, E, K } };
@@ -471,9 +535,9 @@ function mappeSelbsttest() {
     // probe1 (kein Brief an dieser Tür): Ort und Werktisch stehen OHNE mit „ohne Brief“, nie „fehlt“; Studio und Fahrt fallen
     const zP = mappeSoll({ blaetter: { I, E, K: K2von2() } }, []);
     const pRot = zP.filter((z) => !z.ok).map((z) => z.soll.split(" ")[0]);
-    if (pRot.join() !== "P,A" || zP.filter((z) => z.ohne).length !== 4 || !/ohne Brief/.test(zP[0].ist) || zP.some((z) => /^Studio/.test(z.soll))) f.push(`ohne Brief (probe1): ROT ${pRot}, ohne ${zP.filter((z) => z.ohne).length} (Soll ROT P,A, ohne 4: Ort, Werktisch, Lehre, Glied)`); // prettier-ignore
+    if (pRot.join() !== "P,A" || zP.filter((z) => z.ohne).length !== 5 || !/ohne Brief/.test(zP[0].ist) || zP.some((z) => /^Studio/.test(z.soll))) f.push(`ohne Brief (probe1): ROT ${pRot}, ohne ${zP.filter((z) => z.ohne).length} (Soll ROT P,A, ohne 5: Ort, Werktisch, Lehre, Glied, Paar ohne A)`); // prettier-ignore
     const hP = mappeHtml("p1", { blaetter: { I, E, K: K2von2() } }, { bilder: [], ordner: "/b", jetzt: 0 });
-    if (!/Soll aus dem Brief ↔ Ist <small>4 von 6 · 2 ROT · 4 ohne<\/small>/.test(hP) || !/<td class="ohne">ohne Brief/.test(hP)) f.push("die Seite zählt OHNE mit oder zeichnet es nicht grau"); // prettier-ignore
+    if (!/Soll aus dem Brief ↔ Ist <small>5 von 7 · 2 ROT · 5 ohne<\/small>/.test(hP) || !/<td class="ohne">ohne Brief/.test(hP)) f.push("die Seite zählt OHNE mit oder zeichnet es nicht grau"); // prettier-ignore
     function K2von2() {
         return S.blattNorm("K", S.blattText("K", "a | ≤ 1 | 2 | 0 ; b | ≥ 3 | 2 | 4").roh).blatt;
     }
@@ -482,9 +546,9 @@ function mappeSelbsttest() {
     const zf = mappeSoll(s, mitFahrt).find((z) => /^R Fahrt/.test(z.soll));
     if (!zf || !zf.ok || !/0 Sprung/.test(zf.ist) || mitFahrt[0].rolle !== "Fahrt") f.push(`die Fahrt trägt die Zeile R nicht: ${JSON.stringify(zf)}`);
     const h = mappeHtml("n1", s, { bilder, soll, ordner: "/b", jetzt: 0 });
-    if (!/<td class="gut">8.89<\/td>/.test(h) || !/<td class="rot">2<\/td>/.test(h)) f.push("die Tabellen tragen nicht Σ G × E (Sieger grün) und das Soll-Ist (rot je Zahl)");
+    if (!/<td class="gut">8.85<\/td>/.test(h) || !/<td class="rot">2<\/td>/.test(h)) f.push("die Tabellen tragen nicht Σ G × E (Sieger grün) und das Soll-Ist (rot je Zahl)");
     // (A14) die Mappe trägt die Basis ganz: je Kriterium Anteil, Kurve, X und E je Entwurf (die Kachel nur die Zeile „Basis 60 %“)
-    if (!/<td>T3<\/td><td>10.7<\/td><td>ab 0\/1<\/td><td>0<\/td><td>10<\/td><td>0.5<\/td><td>5<\/td>/.test(h)) f.push("die Mappe trägt die Basis nicht ganz (T3: Anteil 10.7, Kurve ab 0/1, X 0 → E 10, X 0.5 → E 5)"); // prettier-ignore
+    if (!/<td>T3<\/td><td>8<\/td><td>ab 0\/1<\/td><td>0<\/td><td>10<\/td><td>0.5<\/td><td>5<\/td>/.test(h)) f.push("die Mappe trägt die Basis nicht ganz (T3: Anteil 8, Kurve ab 0/1, X 0 → E 10, X 0.5 → E 5)"); // prettier-ignore
     if (/<script>/.test(h)) f.push("die Seite trägt eine Zeile des Machers roh (Winkel)");
     if (!/P · Morphkasten<\/h2><p class="rot">fehlt/.test(h)) f.push("ein fehlendes Blatt steht nicht ROT");
     // die Runden als Spalten: K1 rot, K2 im Soll; der Werktisch „worlds/x“ ↔ gewählt „Welt 4496“ steht rot, „Studio x“ grün
@@ -547,7 +611,25 @@ function mappeSelbsttest() {
             fs.rmSync(dir, { recursive: true, force: true });
         }
     }
+    // (A18) DIE REFERENZ WIRD KONSUMIERT — der Fall platz3 (9.12.): REF war sein eigenes Bildschirmfoto, die Mappe stand grün. Ein bloßer
+    // Name und ein REF ohne PROFI stehen ROT; eine Zeile des INDEX mit PROFI grün, ihr Foto zuerst und das Nachher unmittelbar daneben
+    {
+        const refRot = (I0, ref) => !refZeileMappe(I0, ref)[2];
+        const zS = { name: "schneegrenze/001_schneegrenze.jpg", lizenz: "CC BY 2.5", mass: "1098 m" };
+        if (!refRot({ referenz: "platz3-schluss-4496.jpg", profi: ["a", "b 2009"] }, { zeile: null }) || !refRot({ referenz: zS.name }, { zeile: zS }) || refRot({ referenz: zS.name, profi: ["Bild neben Referenz", "ISO 3664 2009"] }, { zeile: zS })) f.push("die Zeile REF: ein bloßer Name oder ein REF ohne PROFI steht grün, oder die INDEX-Zeile mit PROFI rot"); // prettier-ignore
+        const sA = { blaetter: { A: { bilder: ["/b/r.jpg", "/b/v.jpg", "/b/n.jpg", "/b/s.jpg"] } } };
+        const bR = mappeBilder(sA, [], "/speicher/schneegrenze/001_schneegrenze.jpg").map((b) => b.rolle);
+        if (bR.slice(0, 2).join() !== `${MAPPE.refRolle},nachher`) f.push(`das Foto des INDEX liegt nicht neben dem Nachher: ${bR}`);
+        const hR = mappeHtml("p1", sA, { bilder: mappeBilder(sA, [], "/speicher/x.jpg"), soll: [], ordner: "/b", jetzt: 0 });
+        if (!/<h2>Referenz \(INDEX\) ↔ nachher/.test(hR)) f.push("die Seite zeigt Referenz und Nachher nicht nebeneinander");
+        // das Paar: gleiche Pose und Uhr grün; eine Stunde, ein Meter, eine fehlende Uhr (Blicke vor dem 9.12.) und ein fehlendes Vorher rot
+        const ab = (uhr, x = 0, gier = 0.5) => ({ pose: { kamera: [x, 2, 0], gier, nick: -0.1 }, alter: { uhr, saison: "winter" } });
+        const pf = [[ab(14), ab(14.05), true], [ab(14), ab(15), false], [ab(14), ab(14, 1), false], [ab(14), ab(14, 0, 0.6), false], [ab(null), ab(14), false], [null, ab(14), false], [ab(23.98), ab(0.02), true]]; // prettier-ignore
+        for (const [a, b, soll] of pf) if (paarGleich(a, b).gleich !== soll) f.push(`das Paar ${JSON.stringify([a && a.alter, b && b.alter])}: ${paarGleich(a, b).grund} (Soll ${soll ? "gleich" : "ungleich"})`); // prettier-ignore
+        const pz = paarZeile(sA.blaetter.A, [ab(14), ab(16)]);
+        if (pz[2] !== false || !/^fehlt: Paar/.test(`fehlt: ${pz[0]}`) || paarZeile(null)[2] !== "ohne") f.push(`die Zeile Paar: ${JSON.stringify(pz)}`);
+    }
     return f;
 }
 
-module.exports = { MAPPE, mappeK, mappeI, laufSeit, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, BUCHUNG_FAELLE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeZeile, mappeSelbsttest };
+module.exports = { PAAR, paarGleich, abnahmeNeben, refVon, refZeileMappe, paarZeile, MAPPE, mappeK, mappeI, laufSeit, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, BUCHUNG_FAELLE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeZeile, mappeSelbsttest };

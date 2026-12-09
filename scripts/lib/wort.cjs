@@ -1304,6 +1304,8 @@ function wortSelbsttest() {
 // — nur ein frisches Ende (RENTE_FRISCH_MS): ein neuer Wächter spricht nie die Enden der letzten Stunde nach
 const RENTE_FRISCH_MS = 15 * 60e3;
 function renteWort(b, s, geraet, jetzt = Date.now()) {
+    // (A18) ein Macher, dessen Landung läuft, ist nicht in Rente — er wartet auf seinen Schub (`landeLaeuft`, scripts/lib/schritt.cjs)
+    if (require("./schritt.cjs").landeLaeuft(s, jetzt)) return null;
     if (!b || !/\d$/.test(String(b.name)) || !/^der Agent (endete|schweigt)/.test(String(b.grund || "")) || !Number.isFinite(b.um) || !(jetzt - b.um < RENTE_FRISCH_MS)) return null;
     const wo = s && s.buchstabe ? ` in „${s.buchstabe}“ (${s.verlauf || s.buchstabe})${s.zeile ? `: „${String(s.zeile).replace(/\s+/g, " ").slice(0, 160)}“` : ""}` : ""; // prettier-ignore
     return { an: [`koordinator@${geraet}`], text: `RENTE ${b.name} — ${b.grund}${wo}, ohne Abschluss (Baum ${b.baum}); der Platz hat keinen Nachfolger — starte ihn nach dem Platz-Kreis`, um: b.um, aufgabeUm: b.um - 5 * 60e3, stoss: true }; // prettier-ignore — `aufgabeUm`: die erste Lesung trägt die Uhr des Takts, die späteren das Ende der Heim-Datei
@@ -1335,6 +1337,8 @@ function ohrSelbsttest(mutante = null) {
     ];
     const rente = [["gelandet 1c57e95f", t], ["A: GRÜN", t], ["der Agent endete vor 0 min", t - RENTE_FRISCH_MS - 1]].map(([grund, um]) => renteWort({ name: "platz9", baum: "b", grund, um }, null, R, t)); // prettier-ignore
     if (rente.some(Boolean) || !hoert[9] || !/^RENTE platz2 — der Agent endete vor 0 min in „P“ \(IP\), ohne Abschluss/.test(hoert[9].text)) f.push(`RENTE: ${hoert[9] && hoert[9].text} · nach lande, schritt A oder alt: ${rente.map((x) => (x ? "Wort" : "—")).join(" · ")} (Soll — · — · —)`); // prettier-ignore
+    // (A18) ein Macher, dessen Landung läuft (B2 9.12.: Transkript-Ende 33 s vor dem Schub), ist nicht in Rente
+    if (renteWort({ name: "platz9", baum: "b", grund: "der Agent endete vor 0 min", um: t }, { buchstabe: "K", letzt: { landet: t - 33e3 } }, R, t)) f.push("RENTE während der eigenen Landung");
     const nie = [
         w("strom", R, [K], "STROM :4496 welt · HAUPT-FADEN gehalten 992 ms · ohne Tausch (keiner in den letzten 15 s)", 11),
         w("strom", R, ["platz2", K], "STROM :4496 welt · rest ms je Bild 1,8 → 23,18 · nach dem Tausch von platz2", 12),

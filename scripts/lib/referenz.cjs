@@ -214,6 +214,64 @@ function suche(root, worte, o = {}) {
     return { treffer, ordner: new Set(treffer.map((t) => t.z.ordner)).size, zeilen: zeilen.length };
 }
 
+// ── DIE REFERENZ WIRD KONSUMIERT, NICHT BENANNT (platz8 9.12., Schlange A18; Schöpfer 9.12. 16:3x: „der arbeiter mit schnee hat glaube
+// ich nie referenzbilder oder quellen von profis, oder der vorbereiteten basisquellen von grok etc. genutzt … wo haben wir noch solche
+// löcher im system“) ── Bis hier war „REF | <bild>“ im Pflichtenheft ein Name, den niemand prüfte: platz3 (Schnee) nahm den eigenen
+// Fehler-Screenshot als Referenz, platz1 das eigene Nachher-Bild — der Ordner referenz/anker/schneegrenze lag ungelesen daneben. Jetzt ist
+// REF eine ZEILE eines INDEX (Ordner/Datei mit URL, Lizenz, Maß): `refZeile` findet sie (der ganze Name, sonst ein eindeutiger
+// Dateiname — die Tür vor A18 kürzte REF auf den Dateinamen), `ankerFuer` nennt die Anker, deren Wahrheit und Maß die Worte einer Zeile
+// tragen, `refNein` ist die Weigerung des Griffs `schritt I` mit diesen Ankern beim Pfad und dem Weg `referenz neu`, wenn keiner passt.
+// Band: ISO 3664:2009 P1 — ein kritischer Vergleich legt zwei Bilder NEBENEINANDER unter derselben Bedingung (2000 ± 500 lx, D50); ein
+// Bild ohne Gegenstück aus der Realität ist kein Vergleich. (rein über `zeilen`) → die Zeile oder null
+function refZeile(root, name, zeilen = null) {
+    const n = String(name || "").trim().replace(/\\/g, "/").replace(/^referenz\/anker\//, "");
+    if (!n) return null;
+    const Z = zeilen || indexLesen(root);
+    const ganz = Z.find((z) => z.name === n);
+    if (ganz) return ganz;
+    if (n.includes("/")) return null;
+    const je = Z.filter((z) => z.datei === n);
+    return je.length === 1 ? je[0] : null;
+}
+// (rein über `zeilen`) DIE ANKER EINER ZEILE: die tragenden Wörter des Texts (≥ 5 Buchstaben, Umlaute gefaltet) gegen Wahrheit, Maß und
+// Ordner jeder INDEX-Zeile — je Treffer im Ordnernamen 3, in Wahrheit oder Maß 2, im Beleg 1; die besten `n`, je Ordner höchstens zwei
+const ANKER = Object.freeze({ n: 5, jeOrdner: 2, wortMin: 5, leer: new Set(["schlange", "zeile", "gesetz", "werkbank", "soll", "bild", "bilder", "nicht", "einer", "jeder", "durch", "unter", "ueber", "keine", "allen", "gleich", "zwischen", "wieder", "erste", "ersten", "immer", "nach", "welt"]) }); // prettier-ignore
+const faltWort = (s) => String(s || "").toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss");
+function ankerFuer(root, text, o = {}) {
+    const ws = [...new Set(faltWort(text).split(/[^a-z0-9]+/).filter((w) => w.length >= ANKER.wortMin && !ANKER.leer.has(w)))];
+    if (!ws.length) return [];
+    const Z = o.zeilen || indexLesen(root);
+    const treffer = [];
+    for (const z of Z) {
+        const ord = faltWort(z.ordner);
+        const stark = faltWort(`${z.wahrheit || ""} ${z.mass || ""}`);
+        const schwach = faltWort(z.beleg || "");
+        let p = 0;
+        for (const w of ws) p += ord.includes(w) ? 3 : stark.includes(w) ? 2 : schwach.includes(w) ? 1 : 0;
+        if (p >= 2) treffer.push({ z, p });
+    }
+    treffer.sort((a, b) => b.p - a.p || (b.z.mass ? 1 : 0) - (a.z.mass ? 1 : 0) || a.z.name.localeCompare(b.z.name));
+    const je = new Map();
+    const aus = [];
+    for (const t of treffer) {
+        if (aus.length >= (o.n || ANKER.n)) break;
+        if ((je.get(t.z.ordner) || 0) >= ANKER.jeOrdner) continue;
+        je.set(t.z.ordner, (je.get(t.z.ordner) || 0) + 1);
+        aus.push({ name: t.z.name, pfad: `referenz/anker/${t.z.name}`, wahrheit: String(t.z.wahrheit || "").slice(0, 90), mass: String(t.z.mass || "").slice(0, 90), lizenz: t.z.lizenz || "", punkte: t.p }); // prettier-ignore
+    }
+    return aus;
+}
+const ankerText = (a) => `\`${a.pfad}\`${a.mass ? ` MASS ${a.mass}` : a.wahrheit ? ` — ${a.wahrheit}` : ""}`;
+// (rein über `zeilen`) DIE WEIGERUNG DES PFLICHTENHEFTS: `referenz` der Name aus „REF | …“, `text` die Worte der Zeile (Brief) → null (eine
+// Zeile eines INDEX) oder der Satz mit den passenden Ankern beim Pfad — passt keiner, ist `referenz neu` der Weg, nie ein Verbot
+function refNein(root, referenz, text = "", o = {}) {
+    const Z = o.zeilen || indexLesen(root);
+    if (refZeile(root, referenz, Z)) return null;
+    const a = ankerFuer(root, text, { zeilen: Z });
+    const was = String(referenz || "").trim() ? `„${String(referenz).trim().slice(0, 80)}“ ist keine Zeile eines INDEX unter referenz/anker` : "REF fehlt";
+    const neu = "`referenz neu <ordner> <url> --lizenz … --mass \"<Zahl mit Einheit>\" --beleg \"…\"` (Fachquelle mit Seite, Commons PD/CC0/CC BY/CC BY-SA), dann „REF | <ordner>/<datei>“"; // prettier-ignore
+    return `schritt --blatt I: ${was} — die Referenz wird konsumiert, nie nur benannt (A18): „REF | <ordner>/<datei>“ aus einem INDEX. ${a.length ? `Zu deiner Zeile passen: ${a.map(ankerText).join(" · ")}` : "Zu deiner Zeile passt kein Anker"} — sonst legst du ihn an: ${neu}`; // prettier-ignore
+}
 // ── hole: Treffer im Speicher mit geprüftem sha256, sonst GET der Datei ──
 // eine Datei strömt auf die Platte: Prüfsumme im Fluss, die Grenze im Fluss, die Art an den ersten Bytes — nie ganz im RAM
 async function abholen(url, ziel, o = {}) {
@@ -859,9 +917,15 @@ function lieferungenOffen(root, o = {}) {
         if (e.isDirectory() && !gebrueckt.has(e.name)) offen.push({ name: e.name, stunden: +((jetzt - fs.statSync(path.join(s.eingang, e.name)).mtimeMs) / 3.6e6).toFixed(1) }); // prettier-ignore
     return { eingang: s.eingang, offen: offen.sort((a, b) => a.stunden - b.stunden) };
 }
-function briefZeilen(root, { leitern = [], buch = "", sprossen = [] } = {}) {
+function briefZeilen(root, { leitern = [], buch = "", sprossen = [], text = "" } = {}) {
     const worte = [buch, ...leitern.map((l) => l.split(".").pop())];
     const o = [];
+    // (platz8, A18) DIE ANKER DER ZEILE beim Pfad: die Worte der Zeile (Titel der Schlange, Gesetz des Briefs) gegen jeden INDEX — das
+    // Pflichtenheft nimmt einen davon (oder einen neuen aus `referenz neu`) als REF; bis hier stand je Zeile nur ein Zeichen ● ○ ✕
+    if (text) {
+        const anker = ankerFuer(root, text);
+        o.push(`- REF für dein Pflichtenheft („REF | <ordner>/<datei>“ — der Griff \`schritt I\` nimmt nur eine Zeile eines INDEX): ${anker.length ? anker.map(ankerText).join(" · ") : 'kein Anker trägt die Worte deiner Zeile — lege ihn an: `referenz neu <ordner> <url> --lizenz … --mass "<Zahl>" --beleg "…"`'}`); // prettier-ignore
+    }
     let ort = null;
     try {
         ort = speicherOrt();
@@ -1792,7 +1856,7 @@ zwei Zeilen";Museum;ok`,
 // `--neben <ordner>/<datei>`: ein Name aus einem INDEX (kein Laufwerk, kein Pfad nach oben), den es als Datei nicht gibt
 const istName = (d) => /^[a-z0-9][a-z0-9._-]*\/[^/\\:]+$/i.test(String(d)) && !fs.existsSync(path.resolve(String(d)));
 
-module.exports = { POSE_SPALTEN, poseLesen, poseText, poseForm, poseVon, poseZumBild, poseSetzen, posenRechnen, posenPruefen, csvTafel, REFERENZ, BILDPAAR, bildpaar, bildpaarBand, bildpaarNaehe, referenzBefehl, referenzSelbsttest, indexLesen, suche, hole, neu, bruecke, raeumen, ortSetzen, speicherOrt, lizenzFrei, abrufUrl, ordnerFuerLeitern, lieferungenOffen, briefZeilen, reiheLesen, reiheFrisch, reiheAusBacklog, grokBlock, einholen, einholenFaellig, einholenAnstossen, pulsText, GROK_ZEICHEN, bestelle, streiche, istName, csvSaetze }; // prettier-ignore
+module.exports = { refZeile, ankerFuer, ankerText, refNein, ANKER, POSE_SPALTEN, poseLesen, poseText, poseForm, poseVon, poseZumBild, poseSetzen, posenRechnen, posenPruefen, csvTafel, REFERENZ, BILDPAAR, bildpaar, bildpaarBand, bildpaarNaehe, referenzBefehl, referenzSelbsttest, indexLesen, suche, hole, neu, bruecke, raeumen, ortSetzen, speicherOrt, lizenzFrei, abrufUrl, ordnerFuerLeitern, lieferungenOffen, briefZeilen, reiheLesen, reiheFrisch, reiheAusBacklog, grokBlock, einholen, einholenFaellig, einholenAnstossen, pulsText, GROK_ZEICHEN, bestelle, streiche, istName, csvSaetze }; // prettier-ignore
 
 // das Kind der Wache (`einholenAnstossen`): `node scripts/lib/referenz.cjs einholen` im Baum der Wache — eine Zeile ins Log
 if (require.main === module && process.argv[2] === "einholen") {

@@ -17939,7 +17939,7 @@ const BLICK_WARTE = Object.freeze({ s: 20, alleMs: 1000 });
 const BLICK_HINTERGRUND = ["leute"];
 const BLICK_SPIELER = (gier, nick, bilder = BLICK_BILDER, trotz = false) => `const st = r.state, TH = T || window.THREE;
     const o = typeof r._weltOffen === "function" ? r._weltOffen() || {} : null, offen = {};
-    const alter = { seitLadenS: +(performance.now() / 1000).toFixed(1), spielZeit: +(+st.spielZeit || 0).toFixed(1) };
+    const alter = { seitLadenS: +(performance.now() / 1000).toFixed(1), spielZeit: +(+st.spielZeit || 0).toFixed(1), uhr: typeof st.timeOfDay === "number" ? +((((st.timeOfDay % 1) + 1) % 1) * 24).toFixed(2) : null, saison: st.season ?? null };
     if (!o) return { verweigert: "die Welt trägt kein _weltOffen()", offen, alter };
     for (const k in o) if (o[k]) offen[k] = o[k];
     const weltOffen = { ...o };
@@ -21448,6 +21448,10 @@ async function mappeLesen(wer, port = null, kopf = "") {
     let s = (await lesen(undefined)) || (await lesen({ hier: true }));
     for (const host of Object.keys(W.GERAETE).filter((h) => W.geraetAufloesen(h))) if (!s) s = await lesen({ host });
     if (!s) throw new Absage(`mappe: ${wer} nannte der Tür :${tuer} keinen Schritt (\`werkbank.cjs schritte\`)`);
+    // (A18) das Foto der INDEX-Zeile des I liegt im Speicher des Geräts, bevor die Mappe es neben das Nachher legt (`referenz hole`, sha256)
+    const RF = require("./lib/referenz.cjs");
+    const zR = s.blaetter && s.blaetter.I && s.blaetter.I.referenz ? RF.refZeile(root, s.blaetter.I.referenz) : null;
+    if (zR) await RF.hole(root, zR.name).catch((e) => console.log(`REFERENZ ${zR.name}: der Griff holt das Foto nicht — ${String((e && e.message) || e).slice(0, 160)}`)); // prettier-ignore
     const m = M.mappeSchreiben(root, wer, s, { kopf });
     const b = await werkbankRuf(Number(opt("--zeichne", 0)) || tuer, "/mappe", { html: m.html, datei: m.png }).catch((e) => ({ fehler: e.message }));
     const zeile = b && b.datei ? M.mappeZeile(m) : `${M.mappeZeile(m).replace(/^MAPPE \S+/, `MAPPE ${m.html.replace(/\\/g, "/")}`)} · das PNG fehlt (${(b && b.fehler) || "die Tür zeichnete nicht"})`; // prettier-ignore
@@ -21916,7 +21920,7 @@ function werkGeraetStand(staende, je, broker, seit, ort) {
         if (platz) {
             const P = require("./lib/brief.cjs");
             const wer = arbeiterName(platz, s.stand.zweig, baum);
-            const urteil = P.platzLebt(P.platzVon(wer), Date.now());
+            const urteil = P.platzLebt(P.platzVon(wer), Date.now(), ((ort && ort.schritte) || {})[wer]);
             if (!urteil.lebt) {
                 platzEnde(pfad, urteil.grund, wer).then((z) => z && console.log(`[wache] PLATZ · ${z}`), (e) => console.log(`[wache] PLATZ · ${wer}: das Ende fiel — ${e.message}`)); // prettier-ignore
                 beendet.push({ name: wer, baum, grund: urteil.grund, um: Date.now() });
@@ -21938,7 +21942,7 @@ function werkGeraetStand(staende, je, broker, seit, ort) {
         // ein Baum ohne Heim-Datei lebt nur mit seinem Agenten — endete sein Transkript an diesem Gerät, steht er beendet (brief.cjs `platzLebt`)
         if (!platz) {
             const P = require("./lib/brief.cjs");
-            const u = P.platzLebt(P.platzVon(name), Date.now());
+            const u = P.platzLebt(P.platzVon(name), Date.now(), ((ort && ort.schritte) || {})[name]);
             if (!u.lebt) {
                 beendet.push({ name, baum, grund: u.grund, um: Date.now() });
                 continue;
@@ -23341,6 +23345,18 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
                 const nein = S.kOhneSprosse(n.blatt.zeilen, ow.sprossen);
                 if (nein) throw new Absage(nein, { hilfe: "" });
                 console.log(`SPROSSE AM ORT · ${ow.sprossen.length ? ow.sprossen.map(S.sprosseText).join(" | ") : `keine an ${ow.dateien.length} Dateien`}`);
+            }
+            // DIE REFERENZ IST EINE ZEILE EINES INDEX (platz8 9.12., Schlange A18): REF nennt eine Zeile unter referenz/anker, sonst weist
+            // der Ruf ab und nennt die Anker, die zum Ort des Briefs passen (`refNein`, scripts/lib/referenz.cjs) — passt keiner, ist der
+            // Weg `referenz neu`, kein Verbot. Das Blatt reist mit URL, Lizenz und Maß seiner Zeile zur Tür (die Kachel und die Mappe tragen sie)
+            if (B === "I") {
+                const RF = require("./lib/referenz.cjs");
+                const br = briefDesRufers(autor) || {};
+                const nein = RF.refNein(root, n.blatt.referenz, `${(br.fuenf && br.fuenf.gesetz) || ""} ${br.ort || ""} ${(br.fuenf && br.fuenf.ort) || ""} ${a[1] || ""}`);
+                if (nein) throw new Absage(nein, { hilfe: "" });
+                const z = RF.refZeile(root, n.blatt.referenz);
+                blatt = { ...blatt, referenz: z.name, ref: { url: z.url, lizenz: z.lizenz, mass: z.mass || z.wahrheit || "" } };
+                console.log(`REF · ${z.name} · ${z.lizenz || "ohne Lizenz"} · ${z.mass || z.wahrheit || "ohne Maß"} · PROFI ${n.blatt.profi.filter(Boolean).join(" — ")}`);
             }
             // DIE KARTE STEHT AUF DER PLATTE (werk19): jedes ihrer vier Bilder steht, sonst weist der Ruf ab; sie geht ins Abnahme-Buch des
             // Baums — `lande` liest sie dort neben dem Studio-Zug (ein Leser, ein Buch)

@@ -315,8 +315,10 @@ function transkriptEndet(zeilen) {
 }
 // (rein) `t` { ms, ende } das Transkript oder null (der Macher lebt nicht an diesem Gerät) → { lebt, grund } — ohne Transkript urteilt
 // der Kontakt der Tür wie bis hier
-function platzLebt(t, jetzt) {
+function platzLebt(t, jetzt, e = null) {
     if (!t) return { lebt: true, grund: "kein Transkript an diesem Gerät" };
+    // (A18) `e` der Stand der Tür: wer auf seine eigene Landung wartet, lebt, auch wenn sein Transkript endete (`landeLaeuft`)
+    if (require("./schritt.cjs").landeLaeuft(e, jetzt)) return { lebt: true, grund: `seine Landung läuft seit ${Math.round((jetzt - e.letzt.landet) / 1000)} s` };
     // ein end_turn ist das Ende der Arbeit — ein Unter-Agent, der antwortet, ist fertig oder ruht, bis sein Koordinator ihn weckt (Koordinator
     // 19:00: licht1, gelandet, zählte 12 min weiter in der Last der Radeon). Weckt er ihn, öffnet sein erster Ruf den Platz an derselben Tür
     // wieder (welt-boot `heimWieder`, tuer3) — der falsche Tod von schnee8 18:2x kostete die Heim-Datei, nie mehr den Platz
@@ -1440,7 +1442,7 @@ async function brief(buch, ctx) {
     // (referenz/REIHE.csv) — kein Koordinator schreibt das von Hand, keine Lieferung liegt ungelesen
     // (recherche1) dazu die Sprossen am Ort: je Sprosse die gebrückten Zeilen (der Ordner, der sie richtet, seine Zeilen mit MASS) und ihre
     // Lieferung in der Reihe — vorher nannte der Brief nur Leitern des Buchs (Buch referenz: „kein Ordner“, obwohl der Ort leben.pflanzen.dichte S1 trug)
-    for (const z of require("./referenz.cjs").briefZeilen(root, { leitern: [...new Set([...sprossen.map((x) => x.l), ...ow.sprossen.map((a) => a.leiter)])], buch, sprossen: [...sprossen.map((x) => ({ leiter: x.l, n: x.n })), ...ow.sprossen.map((a) => ({ leiter: a.leiter, n: a.n }))] })) p(z); // prettier-ignore
+    for (const z of require("./referenz.cjs").briefZeilen(root, { leitern: [...new Set([...sprossen.map((x) => x.l), ...ow.sprossen.map((a) => a.leiter)])], buch, sprossen: [...sprossen.map((x) => ({ leiter: x.l, n: x.n })), ...ow.sprossen.map((a) => ({ leiter: a.leiter, n: a.n }))], text: [...belegt.zeilen.map((id) => ([...((S0 && S0.A) || []), ...((S0 && S0.B) || [])].find((x) => x.id === id) || {}).titel || ""), String((fuenf && fuenf.fuenf && fuenf.fuenf.gesetz) || "").slice(0, 400)].join(" ") })) p(z); // prettier-ignore
     p(FACH_KOPF.werkzeug + fach("werkzeug"));
     p(FACH_KOPF.ort + fach("ort"));
     p();
@@ -1490,6 +1492,16 @@ function planGeraet(md, geraet) {
         }
     return { kopf: L[0].replace(/^##\s*/, ""), zeilen: zeilen.map((z) => (z.length > KOORD.zeileMax ? z.slice(0, KOORD.zeileMax - 1) + "…" : z)) };
 }
+// (rein, A18) DIE GESCHLOSSENE ZEILE STEHT BEIM NAMEN (platz8 9.12.: B11 und B2 wurden vergeben, als sie längst zu waren — der Plan-Text
+// zeigt eine Zeile so, wie sie beim Schreiben stand): `zeilen` die Zeilen des STAND, `zu` die geschlossenen Zeilen der Linie
+// (`schlangeLesen` → S.zu: { id, kopf, macher }) → dieselben Zeilen, jede, die eine geschlossene Kennung nennt, mit „ZEILE <id> IST ZU“
+function planZuMarken(zeilen, zu = []) {
+    const je = new Map((zu || []).filter((x) => x && x.id).map((x) => [String(x.id), x]));
+    return (zeilen || []).map((z) => {
+        const ids = [...new Set(String(z).match(/\b[A-C]\d+[a-z]?\b/g) || [])].filter((id) => je.has(id));
+        return ids.length ? `${z} — ${ids.map((id) => `ZEILE ${id} IST ZU (${String(je.get(id).kopf || "?").slice(0, 10)} ${je.get(id).macher || "?"})`).join(" · ")}` : z; // prettier-ignore
+    });
+}
 async function briefKoordinator(ctx) {
     const t0 = Date.now();
     const { root } = ctx;
@@ -1520,7 +1532,8 @@ async function briefKoordinator(ctx) {
     // (1) Rolle und Bücher
     const P = planGeraet(plan.ok ? plan.out : "", geraet);
     p(`**Rolle und Bücher** (origin/koordination:PLAN.md${P.kopf ? `, ${P.kopf.slice(0, 120)}` : ", kein STAND-Block lesbar"}):`);
-    for (const z of P.zeilen) p(z);
+    const zuLinie = (() => { try { return schlangeHier(root, { ohneGrok: true }).zu; } catch { return []; } })(); // prettier-ignore
+    for (const z of planZuMarken(P.zeilen, zuLinie)) p(z);
     if (!P.zeilen.length) p(`- PLAN.md nennt die ${geraet} im jüngsten STAND nicht`);
     p();
     // (2) die acht Punkte
@@ -1840,6 +1853,12 @@ function briefSelbsttest() {
     if (transkriptEndet([halt("[Request interrupted by user]"), z({ type: "assistant", message: { stop_reason: "end_turn" } }), halt("weiter, bitte")])) f.push("Platz: ein geweckter Agent blieb tot"); // prettier-ignore
     if (heimWahl([{ geraet: "Radeon", port: 1, akt: { schritte: { buch8: { buchstabe: "K", seitSchritt: 60 } } } }], { buch8: { um: 0, heim: { geraet: require("./welt-boot.cjs").geraetKanon("radeon") } } }, "neu9", "b", 1e9).lasten[0].macher.join() !== "buch8") f.push("Last: ein Heim „radeon“ fehlte an der Radeon (buch8 20:2x)"); // prettier-ignore
     if (platzLebt({ ms: J - PLATZ.stillMs - 1, ende: false }, J).lebt || !platzLebt({ ms: J - 60e3, ende: false }, J).lebt || !platzLebt(null, J).lebt || platzLebt({ ms: J - 60e3, ende: true }, J).lebt) f.push("Platz: die Grenze des Schweigens urteilt falsch"); // prettier-ignore
+    // (A18) der Plan-Text vergab B11 und B2 zu: die Zeile des STAND, die eine geschlossene Kennung nennt, trägt „IST ZU“; A1 ist nicht A17
+    const pz = planZuMarken(["  - platz1 · A17 ROT ZUERST", "  - platz9 · B2 Kapsel", "  - platz2 · B5a Griff"], [{ id: "B2", kopf: "0123456789ab", macher: "platz8" }, { id: "A1", kopf: "x", macher: "y" }]); // prettier-ignore
+    if (pz[0] !== "  - platz1 · A17 ROT ZUERST" || pz[1] !== "  - platz9 · B2 Kapsel — ZEILE B2 IST ZU (0123456789 platz8)" || pz[2] !== "  - platz2 · B5a Griff") f.push(`der Plan-Text trägt geschlossene Zeilen nicht beim Namen: ${JSON.stringify(pz)}`); // prettier-ignore
+    // (A18) der Fall B2 (9.12. 16:13:58 endete das Transkript, 16:14:31 der Schub): eine laufende Landung lebt; nach ihrem A oder 15 min nicht mehr
+    const lb = (ms, b = "K") => platzLebt({ ms: J - 60e3, ende: true }, J, { buchstabe: b, letzt: { landet: J - ms } }).lebt;
+    if (!lb(33e3) || lb(33e3, "A") || lb(16 * 60e3)) f.push(`Platz: eine laufende Landung urteilt falsch (33 s ${lb(33e3)} · nach A ${lb(33e3, "A")} · 16 min ${lb(16 * 60e3)})`);
     // (tuer3) der Platz schließt und öffnet sich für SEINEN Macher wieder (patina7 18:45: nach `schritt A` arbeitete er weiter, sein Schritt fiel an die Radeon)
     {
         const WB = require("./welt-boot.cjs");
@@ -1929,7 +1948,7 @@ function briefSelbsttest() {
     return f;
 }
 
-module.exports = { brief, ortWissen, ORT_DATEI, schlangeLesen, schlangeHier, schlangeText, SCHLANGE, zeileVon, schliesseZeile, schlussVon, briefZeilen, schlangeSchluessel, schlangeRumpfZeile, rumpfMitSchlange, leistungsZeile, landeSchluessel, lastTafel, heimWahl, HEIM, PLATZ, platzLebt, platzVon, platzTot, transkriptEndet, briefKoordinator, koordinatorPunkte, planGeraet, journalBlock, lehrenZeilen, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF, lebenszeichen, lebtVon, BELEGT };
+module.exports = { planZuMarken, brief, ortWissen, ORT_DATEI, schlangeLesen, schlangeHier, schlangeText, SCHLANGE, zeileVon, schliesseZeile, schlussVon, briefZeilen, schlangeSchluessel, schlangeRumpfZeile, rumpfMitSchlange, leistungsZeile, landeSchluessel, lastTafel, heimWahl, HEIM, PLATZ, platzLebt, platzVon, platzTot, transkriptEndet, briefKoordinator, koordinatorPunkte, planGeraet, journalBlock, lehrenZeilen, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF, lebenszeichen, lebtVon, BELEGT };
 // (platz6) DIE PROBE DES SCHLOSSES (Selbsttest „Zug A13“ (4)): ein Kind wartet bis zur gemeinsamen ms, zieht aus dem Buch die erste freie
 // Zeile, hält sie 150 ms zwischen Lesen und Schreiben (das Fenster des Briefs, gestaucht) und nennt sie — mit `ohne` am Schloss vorbei
 if (require.main === module && process.env.ANAZH_ZUG_PROBE) {
