@@ -190,8 +190,13 @@ D MESSEN: Zahl oder Absenz-Gate · E BERICHT: genau 3 Sätze. Zwischen A und C: 
     - Du baust in node mit kurzen Rufen im EIGENEN Baum: höchstens zwei eigene node-Prozesse zugleich, kein Hintergrund-Lauf, kein
       Beobachter, keine Warte-Schleife, kein headless-Lauf, keine Mess-Reihe. Kein Lauf mit Minuten-Deckel: ein Prüf-Schritt, der
       Minuten braucht, ist selbst der Fund — lies, woran seine Kosten hängen.
-    - Keine zweite SPIEL-Seite (kein Chrome/Puppeteer, der die Welt lädt — die Schranke `zweiteWeltUrteil` in scripts/lib/welt-boot.cjs hält
-      jeden Start beim Namen); nie `werkbank.cjs reload | folge | status`, nichts unter `gpu-lauf.sh`. Die EINE Welt des Geräts hält sein
+    - **Der Kontext ist dein Haushalt** (A24a, 16 Läufe 9.12.: ≈ 3,8 k je Ruf — Denken 24 %, Read 18 %, Shell 6 %, Grep 5 %; jeder Zug
+      liest alles davor neu, ein Lauf kostet mit dem Quadrat seiner Rufe; Soll Ruf 40 ≤ 110 k, Ruf 80 ≤ 150 k, Rufe ≤ 100): eine Stelle
+      EINMAL lesen — erst `Grep -n` (`-C 3`, `head_limit`), dann `Read` mit `offset` und `limit` ≤ 40, nie dieselben Zeilen zweimal, nie
+      zurück nach `Edit`; Ausgaben kappen (`| Select-Object -First 20`, `git log -1 --oneline`, `--stat`); unabhängige Griffe in EINEM
+      Zug; denken heißt entscheiden — ein Absatz je Entscheidung, nie das Gelesene nacherzählen. Die Zeile „der Kontext je Macher“ im
+      Brief des Koordinators nennt deine Arten beim Namen.
+    - Keine zweite SPIEL-Seite (kein Chrome/Puppeteer, der die Welt lädt); nie `werkbank.cjs reload | folge | status`, nichts unter `gpu-lauf.sh`. Die EINE Welt des Geräts hält sein
       Meister; du gehst nur per Akt ≤ 60 s hinein: `tausch` dessen, was im selben Zug landet, lesende Rufe über `lies` (jede Antwort nennt deine Zahl und
       die ms der Welt, `/akt` → lesen je Autor), eine Handvoll Bilder mit `node scripts/werkbank.cjs blick --port <tür> [--gier r --nick r --uhr h]` (Frame des Spielers mit Pose, Alter, `_weltOffen()`;
       solange die Welt baut, verweigert er — später erneut, nie neu laden). Der Spieler bleibt, wo er steht; eine Probe hinterlässt nichts Bleibendes.
@@ -210,14 +215,9 @@ D MESSEN: Zahl oder Absenz-Gate · E BERICHT: genau 3 Sätze. Zwischen A und C: 
 
 ---
 
-## Wer Macher führt (der Koordinator jedes Geräts, jedes Konto)
+## Wer Macher führt
 
-- Ein Kopf je Klasse, ein Buch je Macher. Jeder Brief beginnt mit `node scripts/werkbank.cjs brief <buch> --name <macher> [--baum <pfad>]`: der Griff
-  druckt Baum, Vorgänger (Blatt, Köpfe), die Sprossen mit Wort, die Wunden jetzt und die NACHBARN mit Datei:Zeilen; du füllst nur die
-  fünf Fächer — Gesetz (Wort des Schöpfers, wörtlich) · Werktisch · Referenz mit Zahl · das Werkzeug, das bleibt · der EINE Ort. Hält
-  ein Nachbar dieselben Zeilen, schneidest du anders, bevor der Brief geht; den Blatt-Ort setzt jedes Gerät einmal (`--blaetter`).
-- Wo jeder steht: `werkbank.cjs schritte`; eine Ergänzung ohne Warten: `werkbank.cjs schritt --an <autor> "…"`. Das Bild des Machers
-  siehst du selbst an und nennst das Falsche; Funde anderer Geräte sind Zeilen an deren Koordinator, keine Läufe.
+Das Blatt „Der Koordinator“: `git show origin/koordination:DENKWEISE.md` — nicht hier: jeder Macher trägt dieses File in jedem Zug.
 
 ---
 

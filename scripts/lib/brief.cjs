@@ -1036,12 +1036,16 @@ function schliesseZeile(kopf, briefe = null, mutante = null) {
     // (platz7, A20a) jeder Schluss trägt die Zeit seines Kopfs (`ms`): ab ihr zählt eine Mutter, deren Teilzeile er schloss, ihre Läufe neu
     const ms = Number((kopf && kopf.ms) || 0);
     const betreff = mutante === "Betreff blind" ? [] : [...rumpf.split("\n")[0].matchAll(/\bSCHLANGE ([ABC]\d{1,4}[a-z]?) (zu|stufe)\b/g)].map((b) => ({ schluessel: null, id: b[1], macher: wer, kopf: h, halb: b[2] === "stufe", ms })); // prettier-ignore
-    if (m) return [...(m[2].match(/S-[ABC]\d{1,4}[a-z]?-[0-9a-f]{6}/g) || []).map((s) => ({ schluessel: s, id: s.split("-")[1], macher: m[1], kopf: h, halb, ms })), ...betreff]; // prettier-ignore
+    // (platz6, A24a; Koordinator 9.12. 22:3x: „vier Zeilen schlossen heute trotz ‚stufe‘ im Betreff“ — d983c2adfa A22 · db533eaabd A24 ·
+    // 24746460d3 B5a: Betreff „stufe“, URTEIL GRÜN, der Schlüssel schloss) DIE STRENGERE BEHAUPTUNG GILT: nennt der Betreff eine Kennung
+    // „stufe“, hält jeder Schluss derselben Kennung halb, gleich was URTEIL sagt (Cooper 1990, Stage-Gate: Hold ist kein Go). Mutante „stufe überstimmt“
+    const stufe = new Set(betreff.filter((b) => b.halb && mutante !== "stufe überstimmt").map((b) => b.id));
+    if (m) return [...(m[2].match(/S-[ABC]\d{1,4}[a-z]?-[0-9a-f]{6}/g) || []).map((s) => ({ schluessel: s, id: s.split("-")[1], macher: m[1], kopf: h, halb: halb || stufe.has(s.split("-")[1]), ms })), ...betreff]; // prettier-ignore
     const o = [...betreff];
     for (const macher of new Set([...rumpf.matchAll(RUMPF_MACHER)].map((x) => x[1]))) {
         const b = briefe && briefe[macher];
         if (!b || !b.fuenf || !(Number(b.um) <= Number(kopf.ms))) continue;
-        for (const id of zeileVon(b.fuenf.gesetz)) if (!o.some((x) => x.id === id)) o.push({ schluessel: null, id, macher, kopf: h, halb, ms });
+        for (const id of zeileVon(b.fuenf.gesetz)) if (!o.some((x) => x.id === id)) o.push({ schluessel: null, id, macher, kopf: h, halb: halb || stufe.has(id), ms });
     }
     return o;
 }
@@ -1063,7 +1067,8 @@ function erbeVon(x, koepfe = [], briefe = null, worte = []) {
     for (const k of koepfe || []) {
         if (!schliesseZeile(k, briefe).some((y) => (y.schluessel ? y.schluessel === x.schluessel : y.id === x.id))) continue;
         const z = /^(URTEIL|HALB) (\S+): (.*)$/m.exec(String(k.rumpf || ""));
-        const urteil = z ? (z[1] === "HALB" ? "HALB" : /^GRÜN\b/.test(z[3]) ? "GRÜN" : "STUFE") : new RegExp(`\\bSCHLANGE ${x.id} stufe\\b`).test(String(k.rumpf || "").split("\n")[0]) ? "STUFE" : "GRÜN"; // (A20a) der Betreff „stufe“ ohne URTEIL
+        const imBetreff = new RegExp(`\\bSCHLANGE ${x.id} stufe\\b`).test(String(k.rumpf || "").split("\n")[0]); // (A24a) „stufe“ im Betreff überstimmt GRÜN
+        const urteil = z ? (z[1] === "HALB" ? "HALB" : /^GRÜN\b/.test(z[3]) && !imBetreff ? "GRÜN" : "STUFE") : imBetreff ? "STUFE" : "GRÜN"; // (A20a) der Betreff „stufe“ ohne URTEIL
         // (platz8, A20 zweiter Lauf) das Offen des Laufs ganz — DEIN LAUF liest es (`laufAuftrag`), bis hier tippte es der Koordinator
         const offen = ((/^Offen:\s*(.*)$/m.exec(String(k.rumpf || "")) || [])[1] || "").slice(0, LAUF.offenMax);
         L.push({ kopf: String(k.h || "").slice(0, 10), macher: z ? z[2] : (RUMPF_MACHER.exec(k.rumpf || "") || [])[1] || "?", urteil, zeile: z ? z[3].slice(0, 600) : "", offen, ms: k.ms || 0 }); // prettier-ignore
@@ -2328,6 +2333,10 @@ function wahlSelbsttest(worte) {
     const S5 = (w, m = null) => schlangeLesen(P, worte, [], "Radeon", k5(w), null, m);
     if (!S5("zu").zu.some((x) => x.id === "A2") || S5("zu").A.some((x) => x.id === "A2") || !(S5("stufe").A.find((x) => x.id === "A2") || {}).halb) f.push("A20a (5): der Betreff schließt die Kennung nicht oder „stufe“ schließt");
     if (!S5("zu", "Betreff blind").A.some((x) => x.id === "A2")) f.push("A20a (5): die Mutante „Betreff blind“ blieb grün");
+    // (A24a) „stufe“ im Betreff hält die Zeile halb, auch wenn URTEIL GRÜN sagt und der Schlüssel im Rumpf steht (d983c2adfa · db533eaabd · 24746460d3)
+    const k5b = { h: "stufe5b", ms: J, rumpf: "﻿werkbank: x · 1 → 0 · SCHLANGE A2 stufe\n\nURTEIL p3: GRÜN · 5 von 5 im Soll\nSCHLANGE p3: S-A2-abcdef" };
+    if (!schliesseZeile(k5b).every((y) => y.halb) || schliesseZeile(k5b).length !== 2) f.push(`A24a: „stufe“ im Betreff schließt neben URTEIL GRÜN: ${JSON.stringify(schliesseZeile(k5b))}`); // prettier-ignore
+    if (schliesseZeile(k5b, null, "stufe überstimmt").every((y) => y.halb)) f.push("A24a: die Mutante „stufe überstimmt“ blieb grün");
     // (6) die Plätze im Brief des Koordinators sind gerechnet: tuer4 lebt mit A1 und Buchstabe R; der Hand-Block fällt
     const S6 = schlangeLesen(P, worte, [{ macher: "tuer4", geraet: "radeon", zeilen: ["A1"] }], "Radeon");
     Object.defineProperty(S6, "quellen", { value: { briefe: br, leben: lb(br), koepfe: [], lebend: [], ende: null } });

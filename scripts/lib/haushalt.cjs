@@ -165,7 +165,7 @@ function journalAus(zeilen) {
 // ein Lauf kostet darum mit dem QUADRAT seiner Rufe. Gerechnet aus dem Transkript (rein): Kontext bei Ruf 40 und 80, Rufe, und je
 // Griff (werkbank <sub> · hand <sub> · Read · Grep …) Zahl und Tokens seiner Antworten (Zeichen / 4). Band: Anthropic, „Effective
 // context engineering for AI agents“ (2025) — das kleinste Set hoch-signaliger Tokens; Soll der Zeile: Ruf 40 ≤ 110 k, Ruf 80 ≤ 150 k.
-const LAST = Object.freeze({ zeichenJeToken: 4, ruf: Object.freeze([40, 80]) });
+const LAST = Object.freeze({ zeichenJeToken: 4, ruf: Object.freeze([40, 80]), wiederMin: 60e3 });
 const griffName = (c) => {
     const cmd = String((c.input || {}).command || "");
     const w = /werkbank\.cjs\s+([a-z][a-z-]*)/.exec(cmd);
@@ -178,11 +178,26 @@ const griffName = (c) => {
 const textLaenge = (x) => (typeof x === "string" ? x.length : Array.isArray(x) ? x.reduce((a, y) => a + textLaenge(y && (y.text != null ? y.text : y.content)), 0) : 0); // prettier-ignore
 // Je Griff zwei Zahlen: `tok` die Zeichen seiner Antworten / 4 (Bilder zählen nicht als Zeichen) und `wuchs` — was der Kontext vom Zug
 // des Griffs zum nächsten Zug wuchs (die Wahrheit der API: Antwort + Bild + Denken + Hinweise des Werkzeugs, je Griff des Zugs geteilt).
-function kontextLast(zeilen) {
+// (platz6, A24a) DAS DENKEN IST EINE ART: das Denken eines Zugs bleibt im Kontext jedes folgenden Zugs (gemessen 9.12. an 16 Läufen: Züge
+// mit kleiner Antwort wuchsen 36 k, davon 28 k Ausgabe, sichtbar nur 6 k) — bis hier stand es unter dem Griff seines Zugs („Text ohne
+// Griff“ 31–35 %). Je Zug: Denken = min(output_tokens, Wuchs) − sichtbare Ausgabe (Text + Eingabe der Griffe, Zeichen / 4); ein Read, der
+// Zeilen derselben Datei schon las, heißt „Read wieder“ (39 % der gelesenen Zeichen). Band: Anthropic 2025, Kontext-Management — 84 %
+// weniger Tokens in 100 Zügen, wo Gelesenes nicht wieder im Kontext steht. Mutante „Denken unter Griff“
+function kontextLast(zeilen, mutante = null) {
     const ruf = new Map(); // message.id → Kontext (Eingabe + Cache)
+    const aus = new Map(); // message.id → { out: output_tokens, sicht: Zeichen von Text und Eingaben }
+    const gelesen = new Map(); // Datei → [[von, bis]]
     const griffeVon = new Map(); // message.id → [Griff]
     const griffVon = new Map(); // tool_use_id → Griff
     const G = new Map(); // Griff → { n, tok, wuchs, bilder }
+    const lesName = (c) => {
+        const e = c.input || {};
+        const a = Number(e.offset) || 1, b = a + (Number(e.limit) || 2000);
+        const r = gelesen.get(e.file_path) || [];
+        const wieder = r.some(([x, y]) => a < y && b > x);
+        r.push([a, b]), gelesen.set(e.file_path, r);
+        return wieder ? "Read wieder" : "Read";
+    };
     for (const l of zeilen) {
         if (!l || l[0] !== "{") continue;
         let j;
@@ -197,8 +212,15 @@ function kontextLast(zeilen) {
             const u = m.usage;
             ruf.set(m.id, (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0));
             const gs = griffeVon.get(m.id) || [];
-            for (const c of m.content || []) if (c.type === "tool_use") griffVon.set(c.id, griffName(c)), gs.push(griffName(c));
-            griffeVon.set(m.id, gs);
+            const a = aus.get(m.id) || { out: 0, sicht: 0 };
+            a.out = Math.max(a.out, u.output_tokens || 0);
+            for (const c of m.content || []) {
+                if (c.type === "text") a.sicht += String(c.text || "").length;
+                if (c.type !== "tool_use") continue;
+                const g = c.name === "Read" ? lesName(c) : griffName(c);
+                griffVon.set(c.id, g), gs.push(g), (a.sicht += JSON.stringify(c.input || {}).length);
+            }
+            aus.set(m.id, a), griffeVon.set(m.id, gs);
         } else if (j.type === "user")
             for (const c of m.content) {
                 if (!c || c.type !== "tool_result") continue;
@@ -209,18 +231,30 @@ function kontextLast(zeilen) {
             }
     }
     const ids = [...ruf.keys()];
+    const buche = (g, v, i) => {
+        const e = G.get(g) || { n: 0, tok: 0, wuchs: 0, bilder: 0 };
+        (e.wuchs += v), (e.bis40 = (e.bis40 || 0) + (i + 1 < 40 ? v : 0)), G.set(g, e);
+    };
+    let summeD = 0;
     for (let i = 0; i + 1 < ids.length; i++) {
         const d = ruf.get(ids[i + 1]) - ruf.get(ids[i]);
         if (d < 0) continue; // verdichtet
-        const gs = griffeVon.get(ids[i]).length ? griffeVon.get(ids[i]) : ["Text"];
-        for (const g of gs) {
-            const e = G.get(g) || { n: 0, tok: 0, wuchs: 0, bilder: 0 };
-            (e.wuchs += d / gs.length), (e.bis40 = (e.bis40 || 0) + (i + 1 < 40 ? d / gs.length : 0)), G.set(g, e);
-        }
+        summeD += d;
+        const a = aus.get(ids[i]) || { out: 0, sicht: 0 };
+        const denken = mutante === "Denken unter Griff" ? 0 : Math.max(0, Math.min(a.out, d) - a.sicht / LAST.zeichenJeToken);
+        if (denken && mutante !== "Art fällt") buche("Denken", denken, i);
+        // ein Sprung über 60 k ohne Ausgabe ist kein Griff, sondern der Kontext, der nach Verdichten oder Wecken neu steht (9.12.: +220 k
+        // an einem Zug „ohne Griff“ — die Hälfte des früheren „Text ohne Griff“); eine Antwort eines Werkzeugs trägt höchstens 25 k
+        const gs = d - a.out > LAST.wiederMin ? ["Wiederaufnahme"] : griffeVon.get(ids[i]).length ? griffeVon.get(ids[i]) : ["Text"];
+        for (const g of gs) buche(g, (d - denken) / gs.length, i);
     }
     const K = [...ruf.values()];
     const bei = (n) => (K.length >= n ? K[n - 1] : null);
-    return { rufe: K.length, k1: bei(1), k40: bei(40), k80: bei(80), ende: K.length ? K[K.length - 1] : null, griffe: [...G].sort((a, b) => b[1].wuchs - a[1].wuchs) };
+    // DER NERV (O(1) je Lauf, auf den Summen, die ohnehin gerechnet werden): die Arten tragen zusammen genau den Wuchs — fehlt oder
+    // doppelt sich ein Token, lügt die Zeile des Koordinators über ihre Anteile
+    const summeG = [...G.values()].reduce((s, e) => s + e.wuchs, 0);
+    const brach = Math.abs(summeG - summeD) > 1 ? `kontextLastHaelt: Arten ${Math.round(summeG)} ≠ Wuchs ${Math.round(summeD)} Tokens` : null;
+    return { rufe: K.length, k1: bei(1), k40: bei(40), k80: bei(80), ende: K.length ? K[K.length - 1] : null, griffe: [...G].sort((a, b) => b[1].wuchs - a[1].wuchs), brach }; // prettier-ignore
 }
 // ── DAS GESAGTE (platz6 9.12., Schlange A24: „die Antwort eines Griffs nennt nur, was sich änderte“) ── gemessen an 45 Läufen: die
 // Werkbank antwortet je Lauf ≈ 31 k Tokens, 27 % davon stand wörtlich schon in einer früheren Antwort desselben Laufs (NEBEN DER TÜR
@@ -322,7 +356,7 @@ function lastZeile(name, L) {
     if (!L || !L.rufe) return `${name} ohne Rufe`;
     const k = (v, s) => (v == null ? "–" : `${kTok(v)}${v > s ? " ROT" : ""}`);
     const sum = L.griffe.reduce((a, [, e]) => a + e.wuchs, 0) || 1;
-    return `${name} Rufe ${L.rufe}${L.rufe > LAST_SOLL.rufe ? " ROT" : ""} · Ruf 40 ${k(L.k40, LAST_SOLL.k40)} · Ruf 80 ${k(L.k80, LAST_SOLL.k80)} · wuchs am meisten ${L.griffe.slice(0, 2).map(([g, e]) => `${g} ${Math.round((100 * e.wuchs) / sum)} %`).join(", ")}`; // prettier-ignore
+    return `${name} Rufe ${L.rufe}${L.rufe > LAST_SOLL.rufe ? " ROT" : ""} · Ruf 40 ${k(L.k40, LAST_SOLL.k40)} · Ruf 80 ${k(L.k80, LAST_SOLL.k80)} · wuchs am meisten ${L.griffe.slice(0, 3).map(([g, e]) => `${g} ${Math.round((100 * e.wuchs) / sum)} %`).join(", ")}${L.brach ? ` · NERV ${L.brach} (Täter scripts/lib/haushalt.cjs kontextLast)` : ""}`; // prettier-ignore
 }
 const minText = (ms) => `${Math.round(ms / 60000)} min`;
 const teuerste = (M, f = (n) => `×${n}`) => [...M].sort((a, b) => b[1] - a[1]).slice(0, JOURNAL.teuerste).map(([k, n]) => `${k} ${f(n)}`); // prettier-ignore
@@ -700,6 +734,16 @@ function haushaltTafel(blatt, jetzt) {
 }
 function haushaltSelbsttest() {
     const f = [];
+    // (platz6, A24a) das Denken ist eine Art, ein zweites Lesen derselben Zeilen heißt „Read wieder“, die Arten tragen den Wuchs ganz
+    {
+        const zug = (id, k, out, inh) => JSON.stringify({ type: "assistant", message: { id, usage: { input_tokens: k, output_tokens: out }, content: inh } }); // prettier-ignore
+        const rd = (id) => ({ type: "tool_use", id, name: "Read", input: { file_path: "a.js", offset: 1, limit: 30 } });
+        const T = [zug("m1", 10000, 1200, [{ type: "text", text: "x".repeat(400) }, rd("t1")]), JSON.stringify({ type: "user", message: { content: [{ type: "tool_result", tool_use_id: "t1", content: "y".repeat(2000) }] } }), zug("m2", 11700, 300, [rd("t2")]), zug("m3", 12500, 10, [])]; // prettier-ignore
+        const L = kontextLast(T), G = new Map(L.griffe), M = new Map(kontextLast(T, "Denken unter Griff").griffe);
+        if (!(G.get("Denken") || {}).wuchs || !G.has("Read wieder") || L.brach) f.push(`A24a: Denken ${JSON.stringify(G.get("Denken"))} · Read wieder ${G.has("Read wieder")} · ${L.brach}`); // prettier-ignore
+        if (M.has("Denken")) f.push("A24a: die Mutante „Denken unter Griff“ blieb grün");
+        if (!kontextLast(T, "Art fällt").brach) f.push("A24a: der Nerv kontextLastHaelt schweigt, obwohl eine Art ihren Wuchs verlor");
+    }
     const z = (id, ts, model, u) => JSON.stringify({ type: "assistant", timestamp: new Date(ts).toISOString(), message: { id, model, usage: u } }); // prettier-ignore
     const t0 = Date.parse("2026-12-06T00:12:00Z");
     // eine Antwort Opus 5.5: 1 Mio. Cache-Lesen + 10 000 Ausgabe = 0,20 + 0,20 = 0,40 $
