@@ -126,6 +126,7 @@ function mappeSoll(s, bilder = [], kopf = null, glied = undefined, o = {}) {
     const kRot = B.K ? (B.K.rot || []).length : 0;
     const kN = B.K ? (B.K.zeilen || []).length : 0;
     const kGut = B.K ? (B.K.mark || []).length : 0;
+    const kOhne = B.K ? (B.K.zeilen || []).filter((z) => Array.isArray(z) && require("./schritt.cjs").OHNE_SPROSSE.test(String(z[0] || "").trim())).length : 0; // prettier-ignore
     const studio = bilder.find((b) => /studio|neben/i.test(b.name) && !/^(Fahrt|Reise)$/.test(b.rolle));
     const fahrt = bilder.filter((b) => b.rolle === "Fahrt" || b.rolle === "Reise" || b.rolle === "Serie");
     // (platz7 9.12., Koordinator A18 Punkt 8) DIE SERIE GILT FÜR JEDEN GEGENSTAND AN DER WELT, nicht nur mit Studio: nennt ein Brief ohne
@@ -141,7 +142,8 @@ function mappeSoll(s, bilder = [], kopf = null, glied = undefined, o = {}) {
         ["E Nutzwert Σ G × E", B.E && B.E.summe, !!B.E],
         // grün nur bei n von n: eine Größe ohne Urteil (keine Zahl) steht so wenig im Soll wie eine rote (Beck 2002: ein Test, der ohne
         // Erfüllung grün steht, ist schlimmer als keiner)
-        ["K Soll-Ist, jede Zahl im Soll", B.K && `${B.K.summe}${kRot ? ` · ${kRot} rot` : ""}${kN - kGut - kRot > 0 ? ` · ${kN - kGut - kRot} ohne Urteil` : ""}`, !!B.K && kN > 0 && kGut === kN], // prettier-ignore
+        // (platz3) eine Zeile „ohne Sprosse | <Grund>“ misst nichts und steht nie „ohne Urteil“ (9.12.: platz3s K stand rot mit 6 von 6 Zahlen im Soll)
+        ["K Soll-Ist, jede Zahl im Soll", B.K && `${B.K.summe}${kRot ? ` · ${kRot} rot` : ""}${kN - kOhne - kGut - kRot > 0 ? ` · ${kN - kOhne - kGut - kRot} ohne Urteil` : ""}`, !!B.K && kN - kOhne > 0 && kGut === kN - kOhne], // prettier-ignore
         // DER WERKTISCH (netz1 8.12.; nah1 wählte im Morphkasten „Welt 4496“ als Tausch-Ort, der Brief nannte ein Studio — es stand grün):
         // Zeile 2 des Briefs ↔ die gewählte Lösung der Teilfunktion „Tausch-Ort · Werktisch · Ort“
         art === "ohne" ? ["Werktisch aus dem Brief ↔ Tausch-Ort im Morphkasten", "ohne Brief an dieser Tür", "ohne"] : werktischZeile(s, B.P),
@@ -166,7 +168,9 @@ function mappeSoll(s, bilder = [], kopf = null, glied = undefined, o = {}) {
         stuetzeZeile(F.quelle || (B.I && (B.I.quelle || []).join(" | ")) || "", B.I && B.I.referenz),
         // (A18) die Referenz ist eine Zeile eines INDEX mit ihrem Foto, das Paar trägt gleiche Pose und Uhr — beide kappen GRÜN zur STUFE
         refZeileMappe(B.I, ref),
-        paarZeile(B.A, o.abnahme),
+        // (platz3) das Paar ist eines der WELT (Pose und Welt-Uhr): ein Brief ohne Studio und ohne Ort der Welt (die Werkbank selbst) hat keins —
+        // bis hier stand es dort rot und hielt mit HALT jeden Kopf der Werkbank
+        art === "ohneStudio" && !anWelt ? ["Paar vorher ↔ nachher: gleiche Pose und Welt-Uhr (<bild>.abnahme.json)", "ohne Studio und ohne Ort der Welt — kein Paar der Welt", "ohne"] : paarZeile(B.A, o.abnahme), // prettier-ignore
     ];
     return z.map(([soll, ist, st]) => ({ soll, ist: ist ? String(ist) : "fehlt", ok: st === true, ...(st === "ohne" ? { ok: true, ohne: true } : {}) })); // prettier-ignore
 }
@@ -201,7 +205,11 @@ function werktischZeile(s, P) {
     const gewaehlt = i >= 0 && j != null ? String(P.zeilen[i][j] || "") : "";
     const studio = (/worlds\/([\w-]+)/.exec(wt) || [])[1];
     const ohne = /ohne Studio/i.test(wt);
-    const ok = ohne || (!!gewaehlt && (/studio/i.test(gewaehlt) || (!!studio && gewaehlt.includes(studio))));
+    // (platz3) nennt der Brief KEIN Studio (ein Kern in node: „gelaende-core.js … reine Funktion in node“), trägt die gewählte Lösung ein
+    // Wort seiner Zeile 2 — bis hier verlangte die Zeile „studio“ und stand an jedem Kern-Brief rot (9.12.: f238953471, 2f6b60fff7 GRÜN mit ihr)
+    const worte = (x) => new Set(String(x).toLowerCase().split(/[^a-zäöüß0-9]+/).filter((w) => w.length >= 4));
+    const teilt = !studio && !!gewaehlt && [...worte(gewaehlt)].some((w) => worte(wt).has(w));
+    const ok = ohne || teilt || (!!gewaehlt && (/studio/i.test(gewaehlt) || (!!studio && gewaehlt.includes(studio))));
     return [`Werktisch aus dem Brief (${wt.slice(0, 90) || "Brief ohne Zeile 2"}) ↔ Tausch-Ort im Morphkasten`, gewaehlt || (ohne ? "die Werkbank selbst (ohne Studio)" : P ? "kein Tausch-Ort im Morphkasten" : ""), ok]; // prettier-ignore
 }
 
@@ -344,7 +352,8 @@ function laufSeit(autor, s, briefe = null) {
         } catch {
             b = {};
         }
-    return Math.max(Number(b && b[autor] && b[autor].um) || 0, Number(s && s.aufgabe) || 0);
+    // (platz3) das Bild der Tür (`/akt`) trägt `aufgabeUm` — bis hier las der Beginn dort nur den Brief
+    return Math.max(Number(b && b[autor] && b[autor].um) || 0, Number(s && (s.aufgabe != null ? s.aufgabe : s.aufgabeUm)) || 0);
 }
 // (rein, platz6) DAS PFLICHTENHEFT ZURÜCK AUS DER MAPPE (`blattTabelle` unter „I · Pflichtenheft“) → [[M|W, Anforderung, Soll]] | null —
 // das Urteil am Bestand prüft so jede Forderung gegen die K-Tafel (scripts/lib/schritt.cjs `forderungOhneK`)
@@ -637,6 +646,20 @@ function mappeSelbsttest() {
         const ab = (uhr, x = 0, gier = 0.5) => ({ pose: { kamera: [x, 2, 0], gier, nick: -0.1 }, alter: { uhr, saison: "winter" } });
         const pf = [[ab(14), ab(14.05), true], [ab(14), ab(15), false], [ab(14), ab(14, 1), false], [ab(14), ab(14, 0, 0.6), false], [ab(null), ab(14), false], [null, ab(14), false], [ab(23.98), ab(0.02), true]]; // prettier-ignore
         for (const [a, b, soll] of pf) if (paarGleich(a, b).gleich !== soll) f.push(`das Paar ${JSON.stringify([a && a.alter, b && b.alter])}: ${paarGleich(a, b).grund} (Soll ${soll ? "gleich" : "ungleich"})`); // prettier-ignore
+        // (platz3) der Werktisch eines Kern-Briefs: die gewählte Lösung trägt ein Wort der Zeile 2 → grün; ein fremdes Wort rot; ein Studio-Brief
+        // verlangt weiter sein Studio
+        const P0 = (los) => ({ zeilen: [["Tausch-Ort", "Welt 4496", los]], mark: [[0, 2]] });
+        const wK = (wt, los) => werktischZeile({ werktisch: wt }, P0(los))[2];
+        if (!wK("gelaende-core.js (schneeTafel, reine Funktion in node)", "Kern gelaende-core in node") || wK("gelaende-core.js (reine Funktion)", "Welt 4496") || wK("worlds/garage (das Gespann)", "Kern vehicle-core in node") || !wK("worlds/garage (das Gespann)", "Studio garage")) f.push("der Werktisch eines Kern-Briefs: das Wort der Zeile 2 trägt nicht, ein fremdes trägt, oder ein Studio-Brief geht ohne Studio"); // prettier-ignore
+        // (platz3) „ohne Sprosse“ hält die Zeile K nicht rot; eine Zahl ohne Urteil weiter
+        const S = require("./schritt.cjs");
+        const kZ = (t) => mappeSoll({ blaetter: { K: S.blattNorm("K", S.blattText("K", t).roh).blatt } }, [], null, "", { ref: { zeile: null } }).find((z) => /^K Soll-Ist/.test(z.soll)); // prettier-ignore
+        const k1 = kZ("Fehler | ≤ 0 | 2 | 0 ; ohne Sprosse | ein Apparat-Kopf | — | —");
+        const k2 = kZ("Fehler | ≤ 0 | 2 | 0 ; Zeit | ≤ 5 | 9 | 7");
+        if (!k1 || !k1.ok || !k2 || k2.ok) f.push(`die Zeile K: mit „ohne Sprosse“ ${k1 && k1.ist} (Soll grün) · mit einer Zahl außer Soll ${k2 && k2.ist} (Soll rot)`);
+        // das Paar der Welt: ohne Studio und ohne Ort der Welt „ohne“; ohne Studio AN der Welt (Tür 4496) weiter rot
+        const pW = (wt) => mappeSoll({ ...sA, werktisch: wt, ort: "x" }, [], null, "", { ref: { zeile: null }, abnahme: [ab(14), ab(16)] }).find((z) => /^Paar/.test(z.soll)); // prettier-ignore
+        if (!pW("ohne Studio: die Werkbank selbst").ohne || pW("ohne Studio: eingefädelt an Tür 4496").ok) f.push("das Paar der Welt gilt an der Werkbank oder fällt an der Welt");
         const pz = paarZeile(sA.blaetter.A, [ab(14), ab(16)]);
         if (pz[2] !== false || !/^fehlt: Paar/.test(`fehlt: ${pz[0]}`) || paarZeile(null)[2] !== "ohne") f.push(`die Zeile Paar: ${JSON.stringify(pz)}`);
     }

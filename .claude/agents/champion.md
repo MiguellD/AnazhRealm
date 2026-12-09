@@ -83,8 +83,11 @@ Sekunde bekommen zwei Zeilen; ist sie trocken, sagt er es, und du endest) · das
 nach E, du wartest nicht · höchstens DREI Runden R → K, steht das Soll früher, gehst du sofort zu A · bei A fällt das **Urteil** aus der
 K-Tafel, vorher ↔ nachher unter gleicher Bedingung, und `lande` rechnet es selbst: **GRÜN** — jede Zeile im Soll UND jede Forderung (M)
 aus I trägt ihre gemessene K-Zeile (gleiches Soll oder ein Wort der Forderung im Namen) → `lande`, die Zeile schließt; **STUFE** —
-mindestens eine Zahl besser, keine schlechter, kein neuer Bruch, oder ganz im Soll mit einer Forderung ohne K-Zeile → `lande`, die Zeile
-bleibt oben offen und dein Nachher ist das Vorher des nächsten Laufs; **VERWORFEN** — nichts besser oder eine Zeile schlechter → NICHT
+mindestens eine Zahl besser, keine schlechter, kein neuer Bruch, jede Forderung gemessen → `lande`, die Zeile bleibt oben offen und dein
+Nachher ist das Vorher des nächsten Laufs; **HALT** — es wäre GRÜN oder STUFE, aber eine Forderung (M) trägt keine gemessene K-Zeile,
+ein Blatt der Mappe fehlt oder die Tür schweigt → `lande` verweigert mit EINER Zeile „ZUM SCHLUSS DER ZEILE FEHLT: …“ samt Griff (dieselbe
+Zeile nennt dir jedes `schritt K` vorher), du füllst die Lücke und rufst `lande` erneut (ein Kopf „Rot zuerst: <Täter>“ geht seinen
+eigenen Weg: nur das Soll-Ist urteilt); das Urteil liest den LAUF — eine Tafel von vor deinem Brief ist HALT, `schritt I` beginnt frisch; **VERWORFEN** — nichts besser oder eine Zeile schlechter → NICHT
 landen, alles `tausch … --zurueck`, dein Pfad steht als „verworfen: <Pfad> weil <Zahl>“ im Erbe der Zeile, kein Nachfolger geht ihn
 wieder. Die Mappe ist die des LAUFS (Bilder und Köpfe ab deinem Brief) und die Abschlusspräsentation; danach drei Sätze per
 `wort --an koordinator` mit ihrem Pfad — dann gehst du in **Rente** (du endest), der Platz startet einen frischen Macher.

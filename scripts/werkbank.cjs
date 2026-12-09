@@ -6409,7 +6409,7 @@ async function starte() {
                     if (lebt) tuer.schritte.set(von, { ...e, kontakt: Date.now() });
                     return send({ puls: lebt });
                 }
-                const r = SCHRITT_LIB.schrittFort(tuer.schritte.get(von), b.lande !== undefined ? { lande: String(b.lande) } : b.landet ? { art: "landet", ...(b.rot ? { rot: String(b.rot).slice(0, 200) } : {}) } : b.studio ? { art: b.sieh ? "sieh" : "studio" } : { buchstabe: b.buchstabe, zeile: b.zeile, ...(b.blatt !== undefined ? { blatt: b.blatt } : {}) }, Date.now(), tuer.dauern, von); // prettier-ignore
+                const r = SCHRITT_LIB.schrittFort(tuer.schritte.get(von), b.lande !== undefined ? { lande: String(b.lande) } : b.landet ? { art: "landet", ...(b.rot ? { rot: String(b.rot).slice(0, 200) } : {}) } : b.studio ? { art: b.sieh ? "sieh" : "studio" } : { buchstabe: b.buchstabe, zeile: b.zeile, ...(b.blatt !== undefined ? { blatt: b.blatt } : {}), ...(b.brief && Number.isFinite(b.brief.um) ? { briefUm: b.brief.um } : {}) }, Date.now(), tuer.dauern, von); // prettier-ignore
                 if (r.fehler) return send({ fehler: r.fehler });
                 if (b.brief && typeof b.brief === "object") briefAnnehmen(von, b.brief);
                 // EIN GELANDETER HALTER HÄLT NICHTS (tuer3, Koordinator 17:35: die OMEN nannte nach der Landung von patina5 noch FREMD LEBT für
@@ -13579,6 +13579,7 @@ async function landeBefehl() {
     const autor = autorName();
     if (!autor) rot("der Macher trägt keinen Namen — WERKBANK_AUTOR=<name>");
     let eBlatt = null; // (tuer5) das Nutzwert-Blatt des Machers, wie die Tür es zur Landung nennt — es wird die Zeile NUTZWERT im Rumpf
+    let rotZuerstT = null; // (platz3) der Täter des Rot-Kopfs: sein eigener Weg durch das Urteil (`urteilDerTuer` o.rotZuerst)
     // DER NERV VOR DER LANDUNG (werkbank1): die Zeile der Welt und die Prozesse neben der Tür, bevor der Zug sie berührt
     {
         const tuer = Number(gitRuf("config", "--get", "werkbank.welt").stdout.trim()) || PORT;
@@ -13589,7 +13590,7 @@ async function landeBefehl() {
         // `schritt A` und `lande` verlangten die Blätter seines Studio-Briefs, die Heilung lebte nur als fremder Tausch, und die Treppe 0
         // hätte sie beim nächsten Wurf zurückgetauscht): nennt der Kopf „Rot zuerst: <Täter>“ (Betreff oder Rumpf), landet er mit dem
         // K-Blatt allein — der Täter steht im Rumpf, die Heilung im Soll-Ist; die Wand des Studio-Bilds gilt für ihn nicht
-        const rotZuerst = landeRotZuerst(`${opt("-m", "") || ""}\n${gitRuf("log", "-1", "--format=%B").stdout || ""}`);
+        const rotZuerst = (rotZuerstT = landeRotZuerst(`${opt("-m", "") || ""}\n${gitRuf("log", "-1", "--format=%B").stdout || ""}`));
         const st = await werkbankRuf(tuer, "/schritt", { landet: true, ...(rotZuerst ? { rot: rotZuerst } : {}) }, AbortSignal.timeout(2000)).catch(() => null);
         if (st && st.fehler) rot(st.fehler);
         eBlatt = (st && st.schritt && st.schritt.blaetter && st.schritt.blaetter.E) || null;
@@ -13644,7 +13645,8 @@ async function landeBefehl() {
     // ein fremder Bruch ist ein Wort an seinen Halter (`fund`), er hält den Lauf nicht
     let urteil = null;
     if (/\d$/.test(String(autor))) {
-        const u = await urteilVon(autor, Number(gitRuf("config", "--get", "werkbank.welt").stdout.trim()) || PORT);
+        const u = await urteilVon(autor, Number(gitRuf("config", "--get", "werkbank.welt").stdout.trim()) || PORT, rotZuerstT);
+        if (!u && rotZuerstT) console.log(`LANDE · ROT ZUERST: ${rotZuerstT} — die Tür nennt kein Urteil (stumm oder ohne Stand), der Täter steht im Rumpf`); // prettier-ignore
         if (u && u.urteil === "VERWORFEN") {
             const W = require("./lib/wort.cjs");
             let schl = [];
@@ -13658,7 +13660,13 @@ async function landeBefehl() {
             } catch {}
             rot(`lande verweigert — NICHT BESSER: ${u.grund}. Nimm deinen Zug zurück (\`tausch ${zugDateien.join(" ") || "<datei>"} --zurueck\`); im Erbe der Zeile steht „${u.verworfen.slice(0, 240)}“ · ${require("./lib/schritt.cjs").RENTE}`); // prettier-ignore
         }
+        // (platz3) HALT: der Lauf würde landen, aber eine Forderung ist ungemessen, ein Blatt der Mappe fehlt oder die Tür schweigt — die EINE
+        // Zeile mit den Griffen, nichts ins Erbe; derselbe Ruf `lande -m …` trägt ihn, sobald sie steht
+        if (u && u.urteil === "HALT") rot(`lande verweigert — ${require("./lib/schritt.cjs").schlussZeile(u)}`);
+        const nervL = require("./lib/schritt.cjs").urteilHaelt(u); // der Nerv der Zelle: ein landendes Urteil trägt nie eine Lücke
+        if (nervL) rot(nervL);
         if (u && u.zeile) (urteil = u), console.log(`LANDE · ${u.zeile}`);
+        if (u && u.urteil === "STUFE") console.log(`LANDE · ${require("./lib/schritt.cjs").schlussZeile(u)} — dein Nachher ist das Vorher des nächsten Laufs`);
     }
     if (index) {
         console.log(index);
@@ -14369,7 +14377,7 @@ function landeSelbsttest() {
     {
         const S = require("./lib/schritt.cjs");
         const M = require("./lib/mappe.cjs");
-        const n = { GRÜN: 0, STUFE: 0, VERWORFEN: 0 };
+        const n = { GRÜN: 0, STUFE: 0, VERWORFEN: 0, HALT: 0 }; // (platz3) HALT: eine Forderung ohne K-Zeile hält die Landung
         const warum = { schlechter: 0, gleich: 0, ohne: 0 };
         let ohneK = 0;
         const ohneI = [];
@@ -14385,7 +14393,7 @@ function landeSelbsttest() {
                 if (!u) ohneK++;
                 else (n[u.urteil]++, u.urteil === "VERWORFEN" && warum[/schlechter/.test(u.grund) ? "schlechter" : /keine Zahl besser/.test(u.grund) ? "gleich" : "ohne"]++); // prettier-ignore
             }
-            console.log(`URTEIL am Bestand der Mappen (${o}): GRÜN ${n.GRÜN} · STUFE ${n.STUFE} · VERWORFEN ${n.VERWORFEN} (schlechter ${warum.schlechter} · gleich ${warum.gleich} · ohne Zahl ${warum.ohne}) · ohne K-Tafel ${ohneK} · Forderung ohne K-Zeile (GRÜN → STUFE) ${ohneI.length}${ohneI.length ? `: ${ohneI.join(" · ")}` : ""}`); // prettier-ignore
+            console.log(`URTEIL am Bestand der Mappen (${o}): GRÜN ${n.GRÜN} · STUFE ${n.STUFE} · HALT ${n.HALT} · VERWORFEN ${n.VERWORFEN} (schlechter ${warum.schlechter} · gleich ${warum.gleich} · ohne Zahl ${warum.ohne}) · ohne K-Tafel ${ohneK} · Forderung ohne K-Zeile (ganz im Soll → HALT) ${ohneI.length}${ohneI.length ? `: ${ohneI.join(" · ")}` : ""}`); // prettier-ignore
         } catch (e) {
             console.log(`URTEIL am Bestand der Mappen: liest sich nicht (${String((e && e.message) || e).slice(0, 120)})`);
         }
@@ -21699,23 +21707,30 @@ async function eErbeNein(autor, tuer) {
 // (`pfadAus`: Morphkasten und Sieger) und die roten Zeilen seiner Mappe (ohne die, die A selbst erst bringt: Karte, Lehre; ohne die
 // Soll-Ist-Zeile, ihre Zahlen nennt das Urteil selbst) → null | { urteil: GRÜN | STUFE | VERWORFEN, zeile, grund, verworfen } — eine rote
 // Zeile der Mappe urteilt nie, sie steht offen in der Zeile URTEIL
-async function urteilVon(autor, tuer) {
+async function urteilVon(autor, tuer, rotZuerst = null) {
     const S = require("./lib/schritt.cjs");
     const M = require("./lib/mappe.cjs");
-    const s = ((await werkbankRuf(tuer, "/akt").catch(() => ({}))) || {}).schritte?.[autor];
-    if (!s) return null;
-    if (s.vererbtAn) return null; // (schloss1, `vererbtVon`) wessen Klasse ein Erbe trägt, geht nach A — die Runde gehört dem Erben
+    // (platz3) DIE STUMME TÜR IST KEIN PASSIERSCHEIN (`urteilDerTuer`): ohne Antwort oder ohne Stand HALT beim Namen, nie null
+    const akt = await werkbankRuf(tuer, "/akt").catch((e) => ({ fehlerTuer: String((e && e.message) || e).slice(0, 120) }));
+    const s = akt && akt.schritte && akt.schritte[autor];
+    // (platz3, Tor 1) der eigene Weg des Rot-Kopfs und der Lauf statt des Namens: der Brief des Platzes am Gerät (`briefDesRufers`)
+    const o = { rotZuerst, briefUm: (briefDesRufers(autor) || {}).um || 0 };
+    if (!s || s.vererbtAn || rotZuerst) return S.urteilDerTuer(akt, autor, tuer, [], null, o); // (schloss1, `vererbtVon`) wessen Klasse ein Erbe trägt, geht nach A
     let rot = [];
     try {
         const o = M.mappeOrdner(root);
-        const dateien = fs.existsSync(o) ? fs.readdirSync(o).filter((n) => n.startsWith(`${autor}-`)).map((n) => ({ pfad: path.join(o, n), ms: fs.statSync(path.join(o, n)).mtimeMs })) : []; // prettier-ignore
+        // (platz3) die Bilder des LAUFS (`laufSeit`, wie die Mappe selbst): ein Studio-Bild des vorigen Lebens desselben Namens deckt nichts
+        const seit = M.laufSeit(autor, s);
+        const dateien = fs.existsSync(o) ? fs.readdirSync(o).filter((n) => n.startsWith(`${autor}-`)).map((n) => ({ pfad: path.join(o, n), ms: fs.statSync(path.join(o, n)).mtimeMs })).filter((d) => !(d.ms < seit)) : []; // prettier-ignore
         // die Zeile „R Fahrt“ (fahrt1) steht ROT in der Mappe, hält aber keine Runde: nicht jeder Kopf zeigt einen Übergang; ebenso das
         // Studio-Bild, wenn der Brief selbst „ohne Studio“ sagt (reise1 8.12.: das Werk ist ein Weg der Tür — die Runde forderte ein Bild,
         // das der Brief ausschloss, und hielt den Kopf bis K3; der Werktisch steht dann im Morphkasten, `werktischZeile`)
         const ohneStudio = /ohne Studio/i.test(String(s.werktisch || ""));
         rot = M.mappeSoll(s, M.mappeBilder(s, dateien)).filter((z) => !z.ok && !/^(A Karte|LEHRE|K Soll-Ist|R Fahrt)/.test(z.soll) && !(ohneStudio && /^Studio-Bild/.test(z.soll))).map((z) => `fehlt: ${z.soll}`); // prettier-ignore
-    } catch {}
-    return S.landeUrteil(s, autor, S.pfadAus(s.blaetter), rot);
+    } catch (e) {
+        rot = [`fehlt: die Mappe liest sich nicht (${String((e && e.message) || e).slice(0, 120)}) — \`mappe\` nennt den Grund`]; // (platz3) nie still leer
+    }
+    return S.urteilDerTuer(akt, autor, tuer, rot, null, o);
 }
 function halterNein(tat, dateien) {
     const manifest = jsonLesen("cores.manifest.json");
@@ -24012,6 +24027,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         if (String(a[0]).toUpperCase() === "A" && /\d$/.test(autor)) {
             const u = await urteilVon(autor, tuer);
             if (u && u.urteil === "VERWORFEN") console.log(`A geht — URTEIL VERWORFEN: ${u.grund}. Nimm deinen Tausch zurück (\`tausch <datei> --zurueck\`), \`lande\` verweigert; im Erbe der Zeile steht „${u.verworfen.slice(0, 240)}“`); // prettier-ignore
+            else if (u && u.urteil === "HALT") console.log(`A geht — URTEIL HALT, \`lande\` verweigert: ${S.schlussZeile(u)}`); // (platz3)
             else if (u) console.log(`A geht — URTEIL ${u.urteil}: ${u.urteil === "GRÜN" ? "landet mit `lande -m \"…\"`, die Zeile der Schlange ist zu" : "landet als STUFE mit `lande -m \"…\"`, die Zeile bleibt oben offen, dein Nachher ist ihr Vorher"} (${u.zeile})`); // prettier-ignore
             console.log(S.RENTE); // (lauf1) DIE RENTE: nach A drei Sätze an koordinator, dann endet der Macher
         }
@@ -24102,6 +24118,12 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         if (o.fehler && blatt && String(a[0]).toUpperCase() === "A" && /zeigt das Bild/.test(o.fehler)) throw new Absage(`schritt A: die Karte steht im Abnahme-Buch (\`lande\` liest sie), die Tür :${tuer} fährt Code vor werk19 und trägt sie erst nach ihrem Neustart in die Kachel — ${o.fehler}`); // prettier-ignore
         if (o.fehler) throw new Absage(o.fehler);
         console.log(S.schritteTafel({ [autor]: o.schritt }).split("\n").slice(1).join("\n").trim());
+        // (platz3) VOR DEM LANDEN EINE ZEILE: nach jedem K urteilt der Rufer wie `lande` (Blätter der Tür + Mappe des Laufs) und nennt, was zum
+        // Schluss der Zeile fehlt — der Macher liest es in SEINER Antwort, nie erst in der Weigerung
+        if (String(a[0]).toUpperCase() === "K" && blatt && /\d$/.test(autor)) {
+            const u = await urteilVon(autor, tuer);
+            if (u) console.log(u.urteil === "GRÜN" ? `ZUM SCHLUSS DER ZEILE: nichts fehlt — GRÜN (${u.grund}); \`schritt A\`, dann \`lande\`` : S.schlussZeile(u));
+        }
         // (tuer3) A schließt den Platz des Baums: die Heim-Datei fällt, die Heim-Tür eines anderen Geräts trägt A für seinen Gast
         if (String(a[0]).toUpperCase() === "A") {
             const p = await platzEnde(root, `A: ${String(a[1] || "").slice(0, 120)}`, autor);
