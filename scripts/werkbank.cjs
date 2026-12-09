@@ -22553,8 +22553,13 @@ function werkSchlange(jetzt = Date.now()) {
             einFehler = String((e && e.message) || e).split("\n")[0].slice(0, 160); // der Block Grok nennt ihn rot, nie still
         }
         const S = require("./lib/brief.cjs").schlangeHier(root);
-        const k = (x) => ({ id: x.id, buch: x.buch, titel: x.titel, ort: x.ort, sprosse: x.sprosse, geraet: x.geraet, halter: x.halter, ref: x.ref || null }); // prettier-ignore
-        s = { A: S.A.map(k), B: S.B.map(k), C: S.C.map(k), vor: S.vor ? S.vor.id : null, fehlt: S.fehlt.slice(0, 3), grok: S.grok ? { ...S.grok, fehler: einFehler || S.grok.fehler } : null }; // prettier-ignore
+        const k = (x) => ({ id: x.id, buch: x.buch, titel: x.titel, ort: x.ort, sprosse: x.sprosse, geraet: x.geraet, halter: x.halter, ref: x.ref || null, ...(x.zerlegen ? { ruht: true } : {}) }); // prettier-ignore
+        // (platz8, A20a (6)(7)) die EINE Zahl „offen n“ und die lebenden Plätze dieses Geräts (Brief, Leben, Landung, Heim-Ende) — die
+        // Ansicht zählte „A 7 frei von 7“ mit ruhenden Zeilen und „1/4 Arbeiter“ bei fünf lebenden
+        const WLs = require("./lib/wort.cjs");
+        const hierG = String(WLs.GERAETE[WLs.geraetHier()] || WLs.geraetHier() || "").toLowerCase();
+        const pl = ((S.quellen && S.quellen.plaetze) || []).filter((p) => !p.geraet || !hierG || p.geraet === hierG).map((p) => ({ macher: p.macher, zeilen: p.zeilen })); // prettier-ignore
+        s = { A: S.A.map(k), B: S.B.map(k), C: S.C.map(k), vor: S.vor ? S.vor.id : null, offen: S.offen, ruhen: S.ruhen, plaetze: pl, fehlt: S.fehlt.slice(0, 3), grok: S.grok ? { ...S.grok, fehler: einFehler || S.grok.fehler } : null }; // prettier-ignore
         // DIE KARTE IM KOPF DER SCHLANGE (tuer4; buch8 8.12.: `/akt` → karte.stand.heute trug 208, kein Leser in stamm/ zeigte es): was die
         // Schlange abarbeitet und was gebucht ist, in EINEM Bild — der Stand, den die Folge dieses Geräts schreibt (KARTE_STAND)
         const K = werkJson(KARTE_STAND);
