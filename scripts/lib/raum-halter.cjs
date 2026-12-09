@@ -509,10 +509,14 @@ function handPflichtAmEingang(baum, argv = [], env = process.env) {
     const autor = String(env.WERKBANK_AUTOR || "");
     // WERKBANK_HAND_FADEN: der Griff läuft schon im Faden der Hand (`handStandFaden`) — die Pflicht verwiese ihn an sich selbst
     if (env.CI || env.WERKBANK_HAND_FADEN || !(HAND.griffe.includes(argv[0]) || HAND.stand.includes(argv[0])) || !/\d$/.test(autor) || argv.includes("--selbsttest")) return null; // prettier-ignore
+    // (platz6, A22b Lauf 2) `brief --baum <pfad>` ruft der Start aus dem Baum mp — das Heim ist das des genannten Baums (sein voriger Platz
+    // oder die Wahl des Briefs), nie das des rufenden: so ging der Start eines Machers mit Heim OMEN still über node (2 Prozesse je Lauf)
+    const ib = argv[0] === "brief" ? argv.indexOf("--baum") : -1;
+    const ort = ib > 0 && argv[ib + 1] ? path.resolve(baum, argv[ib + 1]) : baum;
     let heim = null;
     try {
-        const g = path.join(baum, ".git");
-        const gd = fs.statSync(g).isDirectory() ? g : path.resolve(baum, /^gitdir:\s*(.+)$/m.exec(fs.readFileSync(g, "utf8"))[1].trim());
+        const g = path.join(ort, ".git");
+        const gd = fs.statSync(g).isDirectory() ? g : path.resolve(ort, /^gitdir:\s*(.+)$/m.exec(fs.readFileSync(g, "utf8"))[1].trim());
         heim = JSON.parse(fs.readFileSync(path.join(gd, "werkbank-heim.json"), "utf8"));
     } catch {
         return null; // ohne Heim rechnet der Griff an diesem Gerät
@@ -936,6 +940,12 @@ async function handSelbsttest() {
             if (!/hand\.ps1 akt`/.test(handPflichtAmEingang(eb, ["akt"], env) || "")) f.push("handPflichtAmEingang ließ den Griff eines fernen Machers durch");
             if (handPflichtAmEingang(eb, ["akt"], { WERKBANK_AUTOR: "koordinator" }) || handPflichtAmEingang(eb, ["akt"], { ...env, CI: "1" }) || handPflichtAmEingang(eb, ["schritt", "R"], { ...env, WERKBANK_HAND_FADEN: "1" })) f.push("handPflichtAmEingang verweigerte Koordinator, CI oder einen Griff im Faden der Hand"); // prettier-ignore
             if (!/hand\.ps1 schritt R`/.test(handPflichtAmEingang(eb, ["schritt", "R"], env) || "")) f.push("handPflichtAmEingang ließ einen Griff des Stands eines fernen Machers über node");
+            // (A22b Lauf 2) der Start aus einem Baum ohne Heim (mp) mit `--baum` eines fernen Baums fällt wie jeder Stand-Griff; ohne --baum nie
+            const mp = fs.mkdtempSync(path.join(os.tmpdir(), "hand-mp-"));
+            fs.mkdirSync(path.join(mp, ".git"));
+            if (!/hand\.ps1 brief raum --baum /.test(handPflichtAmEingang(mp, ["brief", "raum", "--baum", eb], env) || "")) f.push("handPflichtAmEingang ließ den Start eines Machers mit fernem Heim (brief --baum) über node");
+            if (handPflichtAmEingang(mp, ["brief", "raum"], env)) f.push("handPflichtAmEingang verweigerte einen brief ohne --baum aus einem Baum ohne Heim");
+            fs.rmSync(mp, { recursive: true, force: true });
             // (Koordinator 9.12., Tor 1: „ein Radeon-Platz, der als Gast `--geraet omen` ruft, geht unverändert durch“) — das Heim an DIESEM
             // Gerät lenkt nie, auch nicht mit dem Flag eines fremden Geräts; Mutante „das Flag lenkt“ (verweigert, weil --geraet fern ist) fällt hier
             fs.writeFileSync(path.join(eb, ".git", "werkbank-heim.json"), JSON.stringify({ geraet: require("./wort.cjs").geraetHier(), port: 4496 }));

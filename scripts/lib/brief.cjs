@@ -110,14 +110,17 @@ const NUR_UMSTAND = /\[Akt \d+ · [^\]]*\]|gerufen von [\w-]+|Baum [0-9a-f]{6,}(
 // DER GRIFF IN NATIVER FORM (platz1 9.12., Schlange A21): derselbe Griff kostete an der Radeon aus der Git-Bash 13,8 s, aus PowerShell
 // 1,4 s (jede Bash startet 2–4 s, jedes Kind darin ≈ 2,5 s) — der Brief nennt jeden Griff so, wie das PowerShell-Werkzeug ihn ruft:
 // der Name als `$env:`, kein `&&` (PowerShell 5.1 kennt es nicht), kein Präfix `NAME=wert befehl` (nur die Bash kennt ihn)
-const griffNativ = (neu, rest) => `$env:WERKBANK_AUTOR='${neu}'; node scripts/werkbank.cjs ${rest}`;
+// DER WEG IST EINE FUNKTION DES HEIMS (platz6 9.12., Schlange A22b; Bazel-Commit 4cc7b77, 2017: 0 stille lokale Rückfälle): bis hier
+// nannte der Brief eines Machers mit fernem Heim `schritt` und `lande` als node (je Lauf 7 + 1 Prozesse hier, die Wand verwies jeden an
+// die Hand) — `fern` nennt jeden Griff so, wie er für diesen Baum geht: über die Hand, im Faden des Wächters, ohne Prozess
+const griffNativ = (neu, rest, fern = false) => `$env:WERKBANK_AUTOR='${neu}'; ${fern ? "& scripts/hand.ps1" : "node scripts/werkbank.cjs"} ${rest}`;
 // DIE HAND (platz6 9.12., Schlange A22): ein Baum mit Heim an einem anderen Gerät ruft jeden Griff der Welt ohne Prozess an diesem Gerät
 // (scripts/hand.ps1 → die Tür am Wächter → /befehl an den Wächter dort; je Griff 0 statt 1 node + 2 git, `akt` 2 130 → 983 ms) — rein
-const handGriffZeile = (neu) => `**DIE HAND — dein Griff an die Welt** (deine Tür liegt an einem anderen Gerät): \`$env:WERKBANK_AUTOR='${neu}'; & scripts/hand.ps1 <griff …>\` für ${require("./raum-halter.cjs").HAND.griffe.join(" · ")} — der Griff rechnet am Gerät deiner Tür (Gast-Baum mit deinen Texten), an diesem Gerät startet kein Prozess; Abnahme-Zeilen und Blätter (Fahrt, Reise, Bild) kommen von selbst in dein Buch und deinen Blatt-Ort, \`lande\` und \`mappe\` sehen sie. Derselbe Griff über \`node scripts/werkbank.cjs\` verweigert in deinem Baum beim Namen (er startete hier node, ≈ 0,9 s, 80–170 MB). \`schritt\`, \`mappe\`, \`lande\`, \`wort\` bleiben \`node scripts/werkbank.cjs\`.`; // prettier-ignore
-function baumZeile({ baum, zweig, wip = 0, neuDat = 0, vorn = NaN, hinten = NaN, offen = 0, neu }, mutante = null) {
+const handGriffZeile = (neu) => `**DIE HAND — dein Griff an die Welt** (deine Tür liegt an einem anderen Gerät): \`$env:WERKBANK_AUTOR='${neu}'; & scripts/hand.ps1 <griff …>\` für ${require("./raum-halter.cjs").HAND.griffe.join(" · ")} — der Griff rechnet am Gerät deiner Tür (Gast-Baum mit deinen Texten), an diesem Gerät startet kein Prozess; Abnahme-Zeilen und Blätter (Fahrt, Reise, Bild) kommen von selbst in dein Buch und deinen Blatt-Ort, \`lande\` und \`mappe\` sehen sie. Derselbe Griff über \`node scripts/werkbank.cjs\` verweigert in deinem Baum beim Namen (er startete hier node, ≈ 0,9 s, 80–170 MB). Auch ${require("./raum-halter.cjs").HAND.stand.map((g) => `\`${g}\``).join(" · ")} gehen über \`& scripts/hand.ps1\` — sie rechnen im Faden des Wächters an diesem Gerät, ohne Prozess; nur \`studio\` bleibt node.`; // prettier-ignore
+function baumZeile({ baum, zweig, wip = 0, neuDat = 0, vorn = NaN, hinten = NaN, offen = 0, neu, fern = false }, mutante = null) {
     const abstand = Number.isFinite(vorn) ? `${vorn} vor · ${hinten} hinter origin/welt` : "Abstand zu origin/welt unbekannt";
     const kopf = `**Dein Baum:** \`${baum}\` — Zweig ${zweig}, ${wip ? `${wip} Dateien ungesichert` : "ohne Ungesichertes"}${neuDat ? ` (${neuDat} ungeführt)` : ""}, ${abstand}`; // prettier-ignore
-    const landen = `Landen (PowerShell-Werkzeug, nie über die Git-Bash): \`${griffNativ(neu, 'lande -m "<Klasse · Zahl vorher → nachher>"')}\`.`;
+    const landen = `Landen (PowerShell-Werkzeug, nie über die Git-Bash): \`${griffNativ(neu, 'lande -m "<Klasse · Zahl vorher → nachher>"', fern)}\`.`;
     const arbeit = [wip ? `${wip} Dateien ungesichert` : "", vorn > 0 ? `${vorn} ${vorn === 1 ? "Kopf" : "Köpfe"} über der Linie, ungelandet` : "", !wip && !(vorn > 0) && offen ? `${offen} Dateien offen im Wunden-Blatt` : ""].filter(Boolean); // prettier-ignore
     const wechsel = `Zuerst \`git status\`, dann \`git fetch origin; git switch -c ${neu} origin/welt\`.`;
     if (arbeit.length && mutante !== "wechsel-immer") return `${kopf} · TRÄGT DIE ARBEIT von ${zweig} (${arbeit.join(", ")}) — kein Wechsel in diesem Baum: zuerst \`git status\`; entweder landet ${zweig} hier (Tausch und Bild, dann \`lande\`), oder du arbeitest in einem anderen Baum (\`brief … --baum <pfad>\`). ${landen}`; // prettier-ignore
@@ -1729,7 +1732,7 @@ async function brief(buch, ctx) {
     const neuDat = st.slice(1).length - wip;
     const [vorn, hinten] = baumAbstand.out.trim().split(/\s+/).map(Number);
     const B0 = lebend.find((B) => B.pfad === baum);
-    p(baumZeile({ baum, zweig: zweigIst, wip, neuDat, vorn, hinten, offen: B0 ? B0.offen.length : 0, neu }));
+    p(baumZeile({ baum, zweig: zweigIst, wip, neuDat, vorn, hinten, offen: B0 ? B0.offen.length : 0, neu, fern: !!(heim && heim.wahl && heim.fern) }));
     // die Heim-Tür (tuer1): wohin jeder Griff dieses Baums ohne Flag geht, und warum — die Lasten beider Türen beim Namen
     // DIE HAND IM BRIEF (platz6 9.12., Schlange A22 Lauf 2; gemessen: 0 von 4 Machern an der OMEN-Welt riefen `scripts/hand.ps1`, je Lauf
     // 38–150 Griffe der Welt über `node` an der Radeon — der Brief nannte sie nie): liegt die Tür an einem anderen Gerät, ist die Hand DER Griff
@@ -1890,7 +1893,7 @@ async function brief(buch, ctx) {
     p(FACH_KOPF.werkzeug + fach("werkzeug"));
     p(FACH_KOPF.ort + fach("ort"));
     p();
-    p(`**Die Hand:** jeden Ruf von node und git mit dem PowerShell-Werkzeug, nie über die Git-Bash (dort kostet ein Griff 13,8 statt 1,4 s); setze deinen IPERKA-Buchstaben bei jedem Wechsel — \`${griffNativ(neu, 'schritt <I|P|E|R|K|A> "<zeile>"')}\` (älter als 30 min heißt ALT) · nie \`timeout\`/kill um einen werkbank-Ruf; \`lande\` im Hintergrund, ende nicht, solange es läuft · deine Prozess-Wunden: \`werkbank.cjs prozess ${neu}\` · ein Fund an fremder Datei: \`werkbank.cjs fund <datei> "…"\` (an den, der sie hält — nie eine Zeile an den Koordinator)`); // prettier-ignore
+    p(`**Die Hand:** jeden Ruf von node und git mit dem PowerShell-Werkzeug, nie über die Git-Bash (dort kostet ein Griff 13,8 statt 1,4 s); setze deinen IPERKA-Buchstaben bei jedem Wechsel — \`${griffNativ(neu, 'schritt <I|P|E|R|K|A> "<zeile>"', !!(heim && heim.wahl && heim.fern))}\` (älter als 30 min heißt ALT) · nie \`timeout\`/kill um einen werkbank-Ruf; \`lande\` im Hintergrund, ende nicht, solange es läuft · deine Prozess-Wunden: \`werkbank.cjs prozess ${neu}\` · ein Fund an fremder Datei: \`werkbank.cjs fund <datei> "…"\` (an den, der sie hält — nie eine Zeile an den Koordinator)`); // prettier-ignore
     // DIE BLÄTTER DER METHODE (Schöpfer 6.12. ≈ 13:46; scripts/lib/schritt.cjs BLATT): an I · P · E · K reist das Blatt mit dem Schritt
     // und steht in der Kachel des Machers an jedem Gerät — R zeigt das Bild des Studio-Auges, A das Bild im Spiel
     // (werk 15) das Blatt in EINER Zeile am Ruf — Zeilen mit „;“, Zellen mit „|“; jeder Wechsel trägt das Blatt der Buchstaben davor, sonst
@@ -2531,6 +2534,9 @@ function briefSelbsttest() {
     const urteil = (mut) => faelle.filter(([n, x, arbeit]) => { const z = baumZeile({ ...o, ...x }, mut); const w = /git switch -c/.test(z), a = /TRÄGT DIE ARBEIT/.test(z); return arbeit ? w || !a : !w || a; }).map(([n]) => n); // prettier-ignore
     const rot = urteil(null);
     if (rot.length) f.push(`die Baum-Zeile widerspricht sich oder verliert die Arbeit: ${rot.join(", ")}`);
+    // (platz6, A22b) der Weg des Landens ist eine Funktion des Heims: fern → die Hand, sonst node — nie node für einen fernen Macher
+    if (!/& scripts\/hand\.ps1 lande -m/.test(baumZeile({ ...o, fern: true })) || /node scripts\/werkbank\.cjs lande/.test(baumZeile({ ...o, fern: true })) || !/node scripts\/werkbank\.cjs lande/.test(baumZeile(o))) f.push("die Baum-Zeile nennt das Landen nicht nach dem Heim (fern → & scripts/hand.ps1, hier → node)"); // prettier-ignore
+    if (/bleiben `node/.test(handGriffZeile("platz6")) || !/`lande`/.test(handGriffZeile("platz6"))) f.push("die Zeile der Hand nennt Griffe des Stands noch als node");
     if (urteil("wechsel-immer").length !== 3) f.push(`Mutante „wechsel-immer“ fiel nicht an genau den drei Fällen der Radeon (${urteil("wechsel-immer").join(", ")})`);
     const B = BETRIEB.join(" ");
     const regeln = [["R1 Tausch + Bild", /heiße Tausch.*Bild/], ["R2 Studio zuerst", /zuerst im Studio/], ["R3 kein schreibendes eval", /kein schreibendes eval, kein Neubau per eval/i], ["R4 Zahlen ohne Schwanken", /nicht schwanken/], ["R5 MB vor ↔ nach", /MB vor ↔ nach/], ["R6 Abnahme vor lande", /ERST dann `lande`/], ["O1 kein Reload/Linse/Node", /Linse, Reload, ein Lauf in Node/], ["O2 gleiche Pose", /GLEICHER Pose.*Referenz/], ["O3 Engine-Gesetz", /f\(saat, t\).*Blase/], ["O4 nur Werkbank-Wege", /Nur Werkbank-Wege/], ["O5 geteilte Welt", /Akte ≤ 30 s.*timeout.*Käfig ≥ 75 %/], ["O7 wer zuletzt", /wer hat zuletzt umgestellt, getauscht, geladen/]]; // prettier-ignore
