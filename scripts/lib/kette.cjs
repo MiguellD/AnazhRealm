@@ -182,7 +182,8 @@ function ketteZeilen(d, stand, { glied = null, kreise = [] } = {}) {
     const mein = glied ? hier.filter((k) => k.glied === glied.name) : hier;
     for (const k of mein.slice(0, KREIS.max)) z.push(`- ${kreisText(k)}`);
     const rest = hier.filter((k) => !mein.includes(k));
-    if (rest.length) z.push(`- ${rest.length} KREIS${rest.length === 1 ? "" : "E"} an anderen Gliedern: ${rest.map((k) => `${k.glied} an ${k.datei} ×${k.koepfe.length}`).join(" · ")}`); // prettier-ignore
+    // (platz8, A24a) die zwei größten beim Namen, der Rest gezählt — jedes Zeichen im Brief zahlt jeder folgende Ruf des Laufs
+    if (rest.length) z.push(`- ${rest.length} KREIS${rest.length === 1 ? "" : "E"} an anderen Gliedern: ${rest.slice(0, 2).map((k) => `${k.glied} an ${k.datei} ×${k.koepfe.length}`).join(" · ")}${rest.length > 2 ? " …" : ""}`); // prettier-ignore
     if (!hier.length) z.push(`- kein KREIS in dieser Kette (≥ ${KREIS.koepfe} Köpfe an derselben Datei und demselben Glied binnen ${KREIS.stunden} h ohne neue Kern-Funktion)`); // prettier-ignore
     return z;
 }

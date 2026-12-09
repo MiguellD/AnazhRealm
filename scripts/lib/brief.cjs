@@ -19,7 +19,9 @@ const BLATT_ZEILEN = require("./schritt.cjs").BLATT.zeilenMax; // die Kachel tr�
 // (tuer5) DIE LEHREN AM ORT ZUERST: `amOrt` (aus `ortWissen`) sind die LEHRE-Zeilen der Köpfe, die dieselben Dateien berührten — sie stehen
 // vor den jüngsten, zusammen höchstens LEHRE_N, jeder Satz einmal (bis hier lagen nur die fünf jüngsten aller Geräte im Brief: „ein Wert ist
 // erst Gesetz, wenn ein Leser ihn liest“ fand sich 6-mal neu, „der Schlüssel trägt jede Eingabe“ 3-mal im selben Buch)
-const LEHRE_N = 5;
+// (platz8, A24a) 5 → 3 Lehren zu je ≤ 200 Zeichen: jede steht im Kontext jedes folgenden Rufs (5 Lehren am Ort ≈ 1,2 k Zeichen)
+const LEHRE_N = 3;
+const LEHRE_ZEICHEN = 200;
 function lehrenZeilen(worte = null, amOrt = []) {
     let w = worte;
     // (werk21) aus dem PROTOKOLL selbst, nie aus der Faltung: sie trägt nur die jüngsten WORT.max Worte — um 15:00 lag keine der Lehren
@@ -47,8 +49,8 @@ function lehrenZeilen(worte = null, amOrt = []) {
     const um = (ms) => new Date(ms).toISOString().slice(5, 16).replace("T", " ");
     return [
         ort.length ? `Die Lehren am Ort (${ort.length} aus Köpfen an deinen Dateien) und die jüngsten (${l.length}, alle Geräte):` : `Die Lehren der anderen (die letzten ${l.length}, alle Geräte):`, // prettier-ignore
-        ...ort.map((x) => `- AM ORT ${x.text.slice(0, 420)} (Kopf ${String(x.kopf).slice(0, 8)} an ${x.datei}, ${um(x.um)} UTC)`),
-        ...l.map((x) => `- ${x.text.slice(0, 420)} (${x.von}@${x.geraet}, ${um(x.um)} UTC)`),
+        ...ort.map((x) => `- AM ORT ${x.text.slice(0, LEHRE_ZEICHEN)} (Kopf ${String(x.kopf).slice(0, 8)}, ${um(x.um)} UTC)`),
+        ...l.map((x) => `- ${x.text.slice(0, LEHRE_ZEICHEN)} (${x.von}@${x.geraet}, ${um(x.um)} UTC)`),
     ];
 }
 // DAS WISSEN AM ORT LESEN (tuer5; zwei git-Rufe, sync): die Köpfe der Linie an den Dateien des Orts (ORT.tage), ihre LEHRE-Zeilen, die
@@ -1722,7 +1724,8 @@ async function brief(buch, ctx) {
         const stand = d ? KT.ketteStand(root, d, L.filter((k) => k.ms >= jetzt - KT.KREIS.stunden * 3600e3)) : null;
         for (const z of KT.ketteZeilen(d, stand, { glied: fuenf && fuenf.glied, kreise })) p(z);
         const fremdK = kreise.filter((k) => k.d !== d);
-        p(`- die Linie trägt ${kreise.length} KREIS${kreise.length === 1 ? "" : "E"}${fremdK.length ? ` (${fremdK.length} in anderen Ketten: ${fremdK.slice(0, 4).map((k) => `${k.glied} an ${k.datei} ×${k.koepfe.length}`).join(" · ")}${fremdK.length > 4 ? " …" : ""})` : ""} · Kette und Nerv ${Date.now() - tK} ms`); // prettier-ignore
+        // (platz8, A24a) die Kreise anderer Ketten gezählt, nie beim Namen — sie liest ihr eigener Macher (≈ 200 Zeichen in jedem Ruf)
+        p(`- die Linie trägt ${kreise.length} KREIS${kreise.length === 1 ? "" : "E"}${fremdK.length ? ` (${fremdK.length} in anderen Ketten)` : ""} · Kette und Nerv ${Date.now() - tK} ms`); // prettier-ignore
     }
     p();
     // (a) der Baum
@@ -1749,8 +1752,10 @@ async function brief(buch, ctx) {
     for (const id of belegt.zeilen) {
         const x = S0 && zeilenAlle(S0).find((y) => y.id === id);
         if (!x || !(x.erbe || []).length) continue;
-        p(`**Das Erbe der Zeile ${id}** (${x.erbe.length} Lauf/Läufe, der jüngste zuerst — sein Nachher ist dein Vorher; ein verworfener Pfad ist im E ROT)${x.laeufe ? ` · ${x.laeufe.n} Läufe ohne GRÜN — DEIN SOLL HEUTE ist ihr Hindernis: ${x.laeufe.hindernis || "die Zahl außer Soll des jüngsten Laufs"} (kein dritter blinder Lauf: dein Pflichtenheft trägt es als M)` : ""}:`); // prettier-ignore
-        for (const l of x.erbe.slice(0, 6)) p(`- ${l.urteil} · ${l.macher}${l.kopf ? ` · Kopf ${l.kopf}` : ""} · ${l.zeile.slice(0, 400)}`);
+        p(`**Das Erbe der Zeile ${id}** (${x.erbe.length} Läufe, der jüngste zuerst: sein Nachher ist dein Vorher)${x.laeufe ? ` · ${x.laeufe.n} ohne GRÜN — DEIN SOLL HEUTE, als M im Pflichtenheft: ${x.laeufe.hindernis || "die Zahl außer Soll des jüngsten Laufs"}` : ""}:`); // prettier-ignore
+        // (platz8, A24a) die drei jüngsten Läufe zu je ≤ 300 Zeichen (bis hier sechs zu 400): der jüngste trägt das Vorher, `schritt E`
+        // verweigert einen verworfenen Pfad selbst beim Namen — jedes Zeichen zahlt jeder folgende Ruf
+        for (const l of x.erbe.slice(0, 3)) p(`- ${l.urteil} · ${l.macher}${l.kopf ? ` · Kopf ${l.kopf}` : ""} · ${l.zeile.slice(0, 300)}`);
     }
     // (platz8, A20) DAS ERBE DES PLATZES und DIE PLÄTZE JETZT — gerechnet aus der Linie, dem Wort-Strom, dem Wunden-Blatt und den Türen; bis
     // hier tippte der Koordinator beides in jeden Start (≈ 3 000 Zeichen je Start, 9.12.)
@@ -1763,18 +1768,20 @@ async function brief(buch, ctx) {
     // DER BETRIEB STEHT IM BRIEF (werk 3): die Regeln der Geräte, die bis hier nur in Briefen von Hand und in Gedächtnissen lagen
     p(`**Der Betrieb** (bindend, an jedem Gerät gleich):`);
     for (const [i, z] of BETRIEB.entries()) p(`${i + 1}. ${z}`);
-    p(`**Blatt** bei ≈ 70 % Kontext: \`${ordnerHeute}/uebergabe-${neu}.md\` · **Bilder:** \`${ordnerHeute}/${neu}-<was>.png\` (Ort: ${vorlageQuelle}).`); // prettier-ignore
+    p(`**Blatt** bei ≈ 70 % Kontext: \`${ordnerHeute}/uebergabe-${neu}.md\` · **Bilder:** \`${ordnerHeute}/${neu}-<was>.png\`${ctx.blaetter || konf.has("blaetter") ? ` (Ort: ${vorlageQuelle})` : ""}.`); // prettier-ignore
     p();
     // DAS JOURNAL DES VORGÄNGERS (werk21; Wort des Schöpfers 7.12. 14:46 „damit wir wissen wohin die zeit und tokenkosten gehen“): je
     // IPERKA-Stufe Minuten, Züge, Tokens und die teuersten Dinge, aus SEINEM Transkript gerechnet (scripts/lib/haushalt.cjs `journalVon`),
     // dazu seine Reflexion aus der Karte. Dafür fiel hier der HAUSHALT-Block (Woche in %, „Platz 0“): für einen Macher keine Handlung
+    const still = [];
     {
         const vorName = [...zweige.map((z) => z.name), ...blaetter.map((b) => `${buch}${b.n || ""}`)].find((x) => x !== String(ctx.name || "")); // prettier-ignore
-        for (const z of journalBlock(vorName, koepfe.filter((k) => k.zweig === vorName))) p(z);
-        p();
+        if (!vorName) still.push("Journal des Vorgängers");
+        else for (const z of journalBlock(vorName, koepfe.filter((k) => k.zweig === vorName))) p(z);
     }
     // (b) der Vorgänger
-    p(`**Der Vorgänger** (${zweige.length ? `Zweige ${zweige.map((z) => z.name).join(" · ")}` : "kein Zweig dieses Namens"}):`);
+    if (!vorgaenger && !koepfe.length) still.push(`Vorgänger (kein Blatt \`uebergabe-${buch}<n>.md\`, keine Köpfe binnen ${BRIEF.linieTage} Tagen)`);
+    else p(`**Der Vorgänger** (${zweige.length ? `Zweige ${zweige.map((z) => z.name).join(" · ")}` : "kein Zweig dieses Namens"}):`);
     if (vorgaenger) {
         const zl = blattText.split("\n");
         p(`- Blatt \`${vorgaenger.pfad}\` (${vorT(vorgaenger.ms)}): ${(zl[0] || "").replace(/^#+\s*/, "")}`);
@@ -1788,16 +1795,15 @@ async function brief(buch, ctx) {
             p(`- sein Offen (${offen.length} Zeilen${offen.length > BRIEF.offenZeilen ? `, die ersten ${BRIEF.offenZeilen}` : ""}):`);
             for (const z of offen.slice(0, BRIEF.offenZeilen)) p(`    ${z.trim().slice(0, 260)}`);
         } else p("- sein Blatt trägt keinen Block „Offen“");
-    } else p(`- kein Übergabe-Blatt \`uebergabe-${buch}<n>.md\` in ${blattOrdner(vorlage).length} Ordnern von \`${vorlage}\``);
+    } else if (koepfe.length) p(`- kein Übergabe-Blatt \`uebergabe-${buch}<n>.md\` in ${blattOrdner(vorlage).length} Ordnern von \`${vorlage}\``); // prettier-ignore
     if (koepfe.length) {
         p(`- seine Köpfe an der Linie (${koepfe.length} binnen ${BRIEF.linieTage} Tagen, die jüngsten ${Math.min(koepfe.length, BRIEF.koepfe)}):`); // prettier-ignore
         for (const k of koepfe.slice(0, BRIEF.koepfe)) p(`    ${k.h.slice(0, 11)} ${vorT(k.ms)} · ${k.zweig} · ${String(k.betreff || "?").slice(0, 170)} · ${(k.dateien || []).length} Dateien`); // prettier-ignore
-    } else p(`- keine Köpfe des Buchs an der Linie binnen ${BRIEF.linieTage} Tagen`);
-    p();
+    } else if (vorgaenger) p(`- keine Köpfe des Buchs an der Linie binnen ${BRIEF.linieTage} Tagen`);
     // (c) die Sprossen
     const karte = S ? `Karte 2: ${S.heute} von ${S.sprossen} gebucht` : "Karte 2: Stand nicht lesbar";
-    p(`**Die Sprossen des Buchs** (Wort aus origin/punkte-maschine:plan/worte.json · ${karte}):`);
-    if (!sprossen.length) p("- keine: weder Köpfe noch Blatt nennen eine Leiter der Wortliste, keine Datei trägt `_sprosse`");
+    if (!sprossen.length) still.push(`Sprossen des Buchs (${karte})`);
+    else p(`**Die Sprossen des Buchs** (Wort aus origin/punkte-maschine:plan/worte.json · ${karte}):`);
     for (const x of sprossen) {
         if (!x.s) {
             p(`- ${x.l} S${x.n} — nicht in der Wortliste (Leiter ohne Wort für diese Sprosse) · genannt: ${x.wo.join(", ")}`);
@@ -1809,38 +1815,45 @@ async function brief(buch, ctx) {
         p(`- ${x.l} S${x.n} — ${x.gebucht(x.s) ? "gebucht" : x.s.naechste ? "OFFEN, die nächste" : "offen"} (Leiter heute ${x.s.heute}) · „${x.s.richter}“ · Wort: ${w}${x.s.blind && x.s.blind.length ? ` · Blind: ${x.s.blind.join("; ")}` : ""} · genannt: ${x.wo.slice(0, 3).join(", ")}`); // prettier-ignore
     }
     // (tuer5) die Sprossen, die der Ort berührt — dasselbe Angebot, mit dem `schritt K` ein Soll-Ist ohne Sprosse verweigert
-    p(`**Die Sprossen am Ort** (${ow.dateien.length} Dateien, Köpfe an ihnen binnen ${require("./schritt.cjs").ORT.tage} Tagen ${ow.koepfe.length}; dein K nennt eine als \`<leiter>#<n> <wort> | <Soll> | <vorher> | <nachher>\`, sonst weigert sich \`schritt K\` — misst dein Kopf keine: die Zeile \`ohne Sprosse | <Grund>\`):`); // prettier-ignore
-    if (!ow.sprossen.length) p("- keine: der Ort berührt keine offene Sprosse der Wortliste (kein `_sprosse`, keine Leiter im Rumpf seiner Köpfe, kein Leiter-Name im Dateinamen)"); // prettier-ignore
+    if (!ow.sprossen.length) still.push("Sprossen am Ort — dein K trägt `ohne Sprosse | <Grund>`");
+    else p(`**Die Sprossen am Ort** (${ow.dateien.length} Dateien, Köpfe an ihnen binnen ${require("./schritt.cjs").ORT.tage} Tagen ${ow.koepfe.length}; dein K nennt eine als \`<leiter>#<n> <wort> | <Soll> | <vorher> | <nachher>\`, sonst weigert sich \`schritt K\` — misst dein Kopf keine: die Zeile \`ohne Sprosse | <Grund>\`):`); // prettier-ignore
     for (const a of ow.sprossen) p(`- ${require("./schritt.cjs").sprosseText(a)} · „${a.richter.slice(0, 160)}“`);
-    p();
     // (d) die Wunden
-    p("**Die Wunden des Buchs jetzt:**");
-    if (!wunden.length && !(bruch && bruch.length)) p("- keine (Wunden-Kopf der Bäume des Buchs still, Bruch-Buch ohne Zeile an Datei, Zweig oder Sprosse des Buchs)"); // prettier-ignore
+    if (!wunden.length && bruch && !bruch.length) still.push("Wunden des Buchs (Bäume, Bruch-Buch)");
+    else p("**Die Wunden des Buchs jetzt:**");
     for (const z of wunden) p(`- ${leise(z).slice(0, 300)}`);
     if (bruch) for (const z of bruch.slice(-12)) p(`- Bruch-Buch :${port} · ${leise(z).slice(0, 280)}`);
     else p(`- ohne die Welt: ${leise(tuer.fehler).slice(0, 160)} — das Bruch-Buch fehlt in diesem Brief`);
-    p();
     // (e) die Nachbarn
-    p(`**Die Nachbarn an den Dateien des Buchs** (${dateien.size} Dateien${kerne.size ? `, Kerne ${[...kerne].join(" · ")}` : ""}; Wunden-Blatt ${blatt ? vorT(blatt.um) : "fehlt — `node scripts/werkbank.cjs buch` startet den Wächter"}):`); // prettier-ignore
+    const nachbarLeer = !nachbarn.some((x) => x.art === "buch" || x.art === "baum") && !fremd.length && !fernTreffer.length;
+    if (nachbarLeer) still.push("Nachbarn an den Dateien des Buchs");
+    else p(`**Die Nachbarn an den Dateien des Buchs** (${dateien.size} Dateien${kerne.size ? `, Kerne ${[...kerne].join(" · ")}` : ""}; Wunden-Blatt ${blatt ? vorT(blatt.um) : "fehlt — `node scripts/werkbank.cjs buch` startet den Wächter"}):`); // prettier-ignore
     const dz = (x) => x.offen.map((d) => `${d}:${x.bereiche && x.bereiche.get(d) ? bereichText(x.bereiche.get(d)) : "?"}`).join(" · ");
     for (const x of nachbarn.filter((x) => x.art === "buch"))
         p(`- DAS BUCH SELBST: ${x.name} im Baum ${path.basename(x.wo)}${x.offen.length ? ` hält ${dz(x)}` : " hält nichts offen"}${x.gelandet ? ` · letzter Kopf ${x.gelandet.h}` : ""}${x.still ? " (regte sich nicht in der letzten Stunde)" : ""} — ein Macher daneben im selben Buch kollidiert`); // prettier-ignore
     for (const x of nachbarn.filter((x) => x.art === "baum")) p(`- ${x.name} im Baum ${path.basename(x.wo)}: ${dz(x)}`);
     for (const f of fremd) p(`- ${f.name}@${f.geraet}: Bücher ${f.buecher.join(" · ")} (Hauptbuch, gehört ${vorT(f.gehoert)}; Zeilen kennt nur sein Gerät)`); // prettier-ignore
     for (const z of fernTreffer) p(`- Zweig origin/${z.name} (${vorT(z.ms)}): ${z.dateien.map((d) => `${d}:${z.bereiche.get(d) ? bereichText(z.bereiche.get(d)) : "?"}`).join(" · ")}`); // prettier-ignore
-    if (!nachbarn.some((x) => x.art === "baum") && !fremd.length && !fernTreffer.length) p("- kein anderer Macher hält eine Datei des Buchs offen");
     // DIE HALTER AM ORT (schloss1, `ortHalter`): jede Datei aus Zeile 5 gegen die lebenden Blobs beider Türen, die Bäume und die Bücher der Geräte
     if (fuenf && fuenf.fuenf && fuenf.fuenf.ort) {
         const am = ortHalter({ ort: fuenf.fuenf.ort, neu, baum, gefragt: (heim && heim.gefragt) || [], lebend, fremd: (blatt && blatt.fremd) || {}, kernVon }, jetzt); // prettier-ignore
         for (const h of am) p(`- AM ORT (Zeile 5): ${h.zeile}`);
-        if (!am.length) p(`- AM ORT (Zeile 5): kein fremder Halter an ${(String(fuenf.fuenf.ort).match(ORT_DATEI) || []).length} Dateien (Türen ${((heim && heim.gefragt) || []).filter((k) => k.akt).map((k) => `${k.geraet} :${k.port}`).join(" · ") || "keine gefragt"}, Bäume, Bücher der Geräte)`); // prettier-ignore
+        if (!am.length) still.push(`fremde Halter am Ort (${(String(fuenf.fuenf.ort).match(ORT_DATEI) || []).length} Dateien, Türen ${((heim && heim.gefragt) || []).filter((k) => k.akt).map((k) => `${k.geraet} :${k.port}`).join(" · ") || "keine gefragt"})`); // prettier-ignore
     }
+    // (platz8, A24a) DAS STILLE IN EINER ZEILE: ein leerer Block trug Kopf und „keine …“ (≈ 1,1 k Zeichen, sechs Blöcke) — jedes Zeichen
+    // zahlt jeder folgende Ruf; was nichts trägt, steht beim Namen in einer Zeile
+    if (still.length) p(`**Still** (nichts zu lesen): ${still.join(" · ")}`);
     p();
     // (f) die fünf Fächer — nur der Koordinator füllt sie
     // die fünf Fächer aus `--fuenf` (werk 15) — ohne sie stehen sie leer, mit dem Griff, der sie füllt
     const fach = (k) => (fuenf ? fuenf.fuenf[k] : "…");
     if (!fuenf) p("(Die fünf Fächer füllt der Koordinator IM System: `werkbank.cjs brief <buch> --fuenf <datei>` mit „1. GESETZ: …“ bis „5. DER EINE ORT: …“ — der Ort steht dann in der Kachel, im roten Wort und über dem Soll-Ist des Machers.)"); // prettier-ignore
-    p(FACH_KOPF.gesetz + fach("gesetz"));
+    // (platz8, A24a) die fünf, die der Macher selbst schrieb (`fuenf-<name>-…`), stehen schon in seinem Kontext — das Echo zahlte jeder
+    // folgende Ruf ein zweites Mal (≈ 1,3 k Zeichen); der Koordinator-Brief (fremde Datei) trägt sie weiter wörtlich
+    const selbst = !!(fuenf && ctx.fuenf && ctx.name && path.basename(String(ctx.fuenf)).startsWith(`fuenf-${ctx.name}-`));
+    const fachP = (k) => (selbst ? null : p(FACH_KOPF[k] + fach(k)));
+    if (selbst) p(`**Deine fünf** stehen in \`${path.basename(String(ctx.fuenf))}\` (von dir geschrieben, hier nicht wiederholt)`);
+    fachP("gesetz");
     // DAS ANGEHEFTETE GESETZ (fluss 31, scripts/lib/wort.cjs): jedes `wort --gesetz` an alle, an das Buch oder sein Gerät steht hier wörtlich
     const WL = require("./wort.cjs");
     for (const w of WL.wortGesetze(WL.wortLesen(), { autor: neu, geraet: WL.geraetHier(), namen: [buch], dateien: [] }))
@@ -1879,26 +1892,26 @@ async function brief(buch, ctx) {
     // DER WERKTISCH OHNE ZUG (werk20; Wort des Schöpfers 7.12. 13:3x „keine züge, ci's oder messkarten“): der Satz „der erste Bau-Schritt:
     // studio <name> reihe --neben <referenz>“ fiel — das Studio öffnet EINMAL und folgt dem Speichern heiß, seine Wache stößt jede Turbulenz
     // (platz8, A24a) „ohne Studio: <Grund>“ öffnet keins — der Griff zum Öffnen stünde nur als Last im Kontext jedes Rufs
-    if (/^\s*ohne Studio\b/i.test(fach("werktisch"))) p(`${FACH_KOPF.werktisch}${fach("werktisch")}`);
-    else p(`${FACH_KOPF.werktisch}${fach("werktisch")} — öffnen EINMAL: \`node scripts/werkbank.cjs studio ${studio || "<name>"} oeffne --tuer <frei>\`, danach nur speichern (\`sieh\` zeigt den Zug): das Studio tauscht heiß, seine Wache stößt dir jede Turbulenz als Wort (STROM …) · die Welt ist Abnahme, nie Werktisch`); // prettier-ignore
+    if (/^\s*ohne Studio\b/i.test(fach("werktisch"))) fachP("werktisch");
+    else p(`${selbst ? "**Werktisch:** " : FACH_KOPF.werktisch + fach("werktisch") + " — "}öffnen EINMAL: \`node scripts/werkbank.cjs studio ${studio || "<name>"} oeffne --tuer <frei>\`, danach nur speichern (\`sieh\` zeigt den Zug): das Studio tauscht heiß, seine Wache stößt dir jede Turbulenz als Wort (STROM …) · die Welt ist Abnahme, nie Werktisch`); // prettier-ignore
     // DIE LEHREN DER ANDEREN (werk20, Koordinator 12:5x): die letzten LEHRE_N Lehren aller Geräte (`lehrenZeilen`)
     for (const z of lehrenZeilen(null, ow.lehren)) p(z);
-    p(FACH_KOPF.referenz + fach("referenz"));
+    fachP("referenz");
     // DIE REFERENZ AUS DEM SYSTEM (fluss 34, scripts/lib/referenz.cjs; Schöpfer 6.12. ≈ 15:07 „briefe aus dem system“): die Ordner und
     // Wissens-Tafeln zum Buch, jede ungebrückte Lieferung des Eingangs mit Alter, Offenes und Gebrücktes des Buchs in der Reihe bei Grok
     // (referenz/REIHE.csv) — kein Koordinator schreibt das von Hand, keine Lieferung liegt ungelesen
     // (recherche1) dazu die Sprossen am Ort: je Sprosse die gebrückten Zeilen (der Ordner, der sie richtet, seine Zeilen mit MASS) und ihre
     // Lieferung in der Reihe — vorher nannte der Brief nur Leitern des Buchs (Buch referenz: „kein Ordner“, obwohl der Ort leben.pflanzen.dichte S1 trug)
     for (const z of require("./referenz.cjs").briefZeilen(root, { leitern: [...new Set([...sprossen.map((x) => x.l), ...ow.sprossen.map((a) => a.leiter)])], buch, sprossen: [...sprossen.map((x) => ({ leiter: x.l, n: x.n })), ...ow.sprossen.map((a) => ({ leiter: a.leiter, n: a.n }))], text: [...belegt.zeilen.map((id) => (zeilenAlle(S0).find((x) => x.id === id) || {}).titel || ""), String((fuenf && fuenf.fuenf && fuenf.fuenf.gesetz) || "").slice(0, 400)].join(" ") })) p(z); // prettier-ignore
-    p(FACH_KOPF.werkzeug + fach("werkzeug"));
-    p(FACH_KOPF.ort + fach("ort"));
+    fachP("werkzeug");
+    fachP("ort");
     p();
     p(`**Die Hand:** jeden Ruf von node und git mit dem PowerShell-Werkzeug, nie über die Git-Bash (dort kostet ein Griff 13,8 statt 1,4 s); setze deinen IPERKA-Buchstaben bei jedem Wechsel — \`${griffNativ(neu, 'schritt <I|P|E|R|K|A> "<zeile>"', !!(heim && heim.wahl && heim.fern))}\` (älter als 30 min heißt ALT) · nie \`timeout\`/kill um einen werkbank-Ruf; \`lande\` im Hintergrund, ende nicht, solange es läuft · deine Prozess-Wunden: \`werkbank.cjs prozess ${neu}\` · ein Fund an fremder Datei: \`werkbank.cjs fund <datei> "…"\` (an den, der sie hält — nie eine Zeile an den Koordinator)`); // prettier-ignore
     // DIE BLÄTTER DER METHODE (Schöpfer 6.12. ≈ 13:46; scripts/lib/schritt.cjs BLATT): an I · P · E · K reist das Blatt mit dem Schritt
     // und steht in der Kachel des Machers an jedem Gerät — R zeigt das Bild des Studio-Auges, A das Bild im Spiel
     // (werk 15) das Blatt in EINER Zeile am Ruf — Zeilen mit „;“, Zellen mit „|“; jeder Wechsel trägt das Blatt der Buchstaben davor, sonst
     // nennt die Kachel es beim Namen („P ohne Morphkasten“); nachreichen ohne Zeile, der Stand bleibt
-    p(`**Die Blätter** (die Methode des Schöpfers, am Wechsel: \`schritt <B> "<zeile>" --blatt "<Zeilen mit ; · Zellen mit |>"\` — ohne Blatt weigert sich der nächste Buchstabe beim Namen, auch Tausch, Bild und \`lande\`): I Pflichtenheft \`--blatt "M <Forderung> | <Soll mit Zahl> ; W <Wunsch> | <Soll> ; Q <Autor Jahr> | <Zahl mit Einheit> ; REF | <Referenzbild>"\` (die Quelle ist Pflicht) · P Morphkasten \`--blatt "<Teilfunktion> | <Lösung 1> | *<gewählt> ; …"\` · E Nutzwert auf der Basis (unten) — die Tür rechnet Gewicht, Erfüllung aus der Kurve, MUSS und Sieger · R das Bild der Reihe im Studio · K Soll-Ist \`--blatt "<leiter>#<n> <wort der Liste> | <Soll> | <vorher> | <nachher> ; ${leistungsZeile(buch)}"\` (die Tür urteilt je Zahl; das Soll aus dem Ort oben — die BUCHUNG: steht die Sprosse mit dem Wort aus plan/worte.json im K und ihre Zahl im Soll der Liste, mit Bild in der Mappe, schreibt \`lande\` ihre Akte und bucht die Karte 2 sofort; ohne Namen bucht nichts) · A das Bild im Spiel — je höchstens ${BLATT_ZEILEN} Zeilen; ein vergessenes Blatt nachreichen: \`schritt <B> --blatt "…"\` ohne Zeile`); // prettier-ignore
+    p(`**Die Blätter** (\`schritt <B> "<zeile>" --blatt "<Zeilen mit ; · Zellen mit |>"\`, ohne Blatt weigert sich der nächste Buchstabe): I Pflichtenheft \`--blatt "M <Forderung> | <Soll mit Zahl> ; W <Wunsch> | <Soll> ; Q <Autor Jahr> | <Zahl mit Einheit> ; PROFI | <wie löst Weltklasse es> | <Quelle mit Jahr> ; REF | <ordner>/<datei>"\` (Quelle und PROFI sind Pflicht) · P Morphkasten \`--blatt "<Teilfunktion> | <Lösung 1> | *<gewählt> ; … ; Chokepoint | <anders> | *<deiner, stirbt: …>"\` (je Zeile 2–5 Lösungen, eine mit *) · E Nutzwert (unten) · R das Bild der Reihe im Studio · K Soll-Ist \`--blatt "<leiter>#<n> <wort der Liste> | <Soll> | <vorher> | <nachher> ; ${leistungsZeile(buch)}"\` (steht die Sprosse mit ihrem Wort aus plan/worte.json im Soll, bucht \`lande\` die Karte 2; ohne Namen bucht nichts) · A das Bild im Spiel — je ≤ ${BLATT_ZEILEN} Zeilen; nachreichen: \`schritt <B> --blatt "…"\` ohne Zeile`); // prettier-ignore
     // (A14) DAS E STEHT AUF DER BASIS (Wort des Schöpfers 9.12., sein ALGEA-Blatt; bis hier legte der Brief die Median-Gewichte früherer
     // Köpfe vor, `eStartzeilen`, gefallen): die sieben Kriterien mit Gewicht aus dem paarweisen Vergleich, je ihre Zahl X und Kurve — der
     // Macher nennt je Entwurf die Zahl, dazu 3 bis 5 eigene Kriterien; die Tür rechnet (scripts/lib/schritt.cjs `nutzwertRechnen`)
@@ -1906,9 +1919,30 @@ async function brief(buch, ctx) {
         const S = require("./schritt.cjs");
         const B = S.NUTZWERT_BASIS;
         const G = (i) => String(Math.round(S.BASIS_G[i] * 10) / 10).replace(".", ",");
-        p(`**Dein E steht auf der Basis** (Anteil ${Math.round(B.anteil * 100)} %, Gewicht aus dem paarweisen Vergleich, nur der Schöpfer ändert es — NUTZWERT_BASIS): ${B.kriterien.map((k, i) => `${k.k} ${k.name} G ${G(i)} (X ${k.groesse}, ${k.kurve[0]} ${k.kurve.slice(1).join("/")})`).join(" · ")}; dazu ${B.eigenMin} bis ${B.eigenMax} eigene Kriterien (Anteil ${Math.round((1 - B.anteil) * 100)} %) mit Kurve zu · ab · opt über eine Zahl aus Referenz oder Profi-Band und ihren Siegen P im Paar; MUSS ${B.muss.join(" · ")} — wer eines bricht, wird nicht benotet; Vorsprung < ${Math.round(B.vorsprung * 100)} % heißt „Gewichte entscheiden, nicht Fakten“, dann gilt der umkehrbarere Entwurf; die Antwort nennt die Zeilen deines K. Beispiel: \`schritt E "…" --blatt "${S.NUTZWERT_BEISPIEL}"\``); // prettier-ignore
+        // (platz8, A24a) die Form statt des ganzen Beispiels (≈ 370 Zeichen in jedem Ruf), dazu die Regel der Siege, die die Tür sonst erst
+        // in einer Absage nennt (gemessen A24a Lauf 4: ein Ruf verloren)
+        p(`**Dein E steht auf der Basis** (Anteil ${Math.round(B.anteil * 100)} %, NUTZWERT_BASIS): ${B.kriterien.map((k, i) => `${k.k} ${k.name} G ${G(i)} (X ${k.groesse}, ${k.kurve[0]} ${k.kurve.slice(1).join("/")})`).join(" · ")}; dazu ${B.eigenMin}–${B.eigenMax} eigene (Anteil ${Math.round((1 - B.anteil) * 100)} %) mit Kurve zu · ab · opt und Siegen P im Paar (n Kriterien: Summe n·(n−1)/2); MUSS ${B.muss.join(" · ")}; Vorsprung < ${Math.round(B.vorsprung * 100)} % → der umkehrbarere Entwurf. Form: \`--blatt "I | II ; T1 | <X I> | <X II> ; … alle ${B.kriterien.length} … ; <eigenes mit Einheit> | zu 0/9 | P 2 | 9 | 6 ; … ; MUSS | - | -"\``); // prettier-ignore
     }
-    return o.join("\n");
+    const text = o.join("\n");
+    const nerv = briefUeber(text);
+    return nerv ? `${text}\n${nerv}` : text;
+}
+// (platz8, A24a) DER NERV DES BRIEFS: ein Brief über BRIEF_MAX Zeichen nennt seine drei größten Blöcke beim Namen — jedes Zeichen zahlt
+// jeder folgende Ruf des Laufs (Anthropic 2025, Effective context engineering: das kleinste Set hoch-signaliger Tokens; Soll A24a ≤ 12 000
+// Zeichen --fuenf). Rein, eine Zählung über den Text, still bis zum Bruch → Text | null
+const BRIEF_MAX = 12000;
+function briefUeber(text, max = BRIEF_MAX) {
+    const t = String(text || "");
+    if (t.length <= max) return null;
+    const bloecke = [];
+    for (const z of t.split("\n")) {
+        // ein Block beginnt mit jeder Zeile, die keine Liste fortsetzt („- “, Einzug, „· “); sein Name bis „ (“ oder „:“
+        const k = z.trim() && !/^(-|\s|·|\d+\.)/.test(z) ? z.replace(/\*\*/g, "").split(/ \(|:/)[0].slice(0, 40) : null;
+        if (k || !bloecke.length) bloecke.push({ name: k || "Kopf", n: 0 });
+        bloecke[bloecke.length - 1].n += z.length + 1;
+    }
+    const gross = bloecke.sort((a, b) => b.n - a.n).slice(0, 3);
+    return `NERV brief: ${t.length} Zeichen > ${max} — die größten Blöcke: ${gross.map((b) => `${b.name} ${b.n}`).join(" · ")} (scripts/lib/brief.cjs, A24a)`; // prettier-ignore
 }
 
 // ── DAS AUFWACH-BLATT DES KOORDINATORS (werk21; Wort des Schöpfers 7.12.: „für die macher ist es klar … gerätekoordinator und
@@ -2525,10 +2559,15 @@ function briefSelbsttest() {
     // die Lehren der anderen: die jüngsten fünf mit „LEHRE “, älteste fallen, ein anderes Wort nie
     const lw = [1, 2, 3, 4, 5, 6].map((i) => ({ text: `LEHRE m${i}: Satz ${i}`, um: i * 1e6, von: `m${i}`, geraet: "G" })).concat([{ text: "STROM :4496 · Aufrufe", um: 9e6, von: "strom", geraet: "G" }]); // prettier-ignore
     const lz = lehrenZeilen(lw);
-    if (lz.length !== 6 || !/^- LEHRE m6/.test(lz[1]) || lz.some((z) => /m1:|STROM/.test(z))) f.push(`lehrenZeilen: ${JSON.stringify(lz)}`);
+    if (lz.length !== LEHRE_N + 1 || !/^- LEHRE m6/.test(lz[1]) || lz.some((z) => /m3:|STROM/.test(z))) f.push(`lehrenZeilen: ${JSON.stringify(lz)}`);
+    // (platz8, A24a) der Nerv des Briefs: still unter der Schwelle, über ihr nennt er den größten Block beim Namen
+    const bu = `**A** kurz\n**Blätter** (x) ${"y".repeat(17)}\n- ${"z".repeat(10)}`;
+    if (briefUeber("**A** kurz\nx") !== null || !/die größten Blöcke: Blätter 47 · A kurz 11/.test(briefUeber(bu, 20) || "")) f.push(`briefUeber: ${briefUeber(bu, 20)}`); // prettier-ignore
+    // (platz8, A24a) eine lange Lehre steht gekürzt — jedes Zeichen zahlt jeder folgende Ruf
+    if (lehrenZeilen([{ text: `LEHRE m7: ${"x".repeat(500)}`, um: 1, von: "m7", geraet: "G" }])[1].length > LEHRE_ZEICHEN + 40) f.push("lehrenZeilen: eine lange Lehre stand ungekürzt"); // prettier-ignore
     // (tuer5) die Lehre am Ort steht vor den jüngsten — auch die älteste (1e5), jeder Satz einmal (m6 am Ort und im Protokoll), zusammen höchstens fünf
     const lo = lehrenZeilen(lw, [{ text: "LEHRE m9: ein Wert ist erst Gesetz, wenn ein Leser ihn liest", um: 1e5, kopf: "abcdef1234", datei: "schmiede-core.js" }, { text: "LEHRE m6: Satz 6", um: 6e6, kopf: "1234567890", datei: "schmiede-core.js" }]); // prettier-ignore
-    if (lo.length !== 6 || !/^- AM ORT LEHRE m9: .*\(Kopf abcdef12 an schmiede-core\.js/.test(lo[1]) || !/^- AM ORT LEHRE m6/.test(lo[2]) || lo.filter((z) => /Satz 6/.test(z)).length !== 1 || !/^- LEHRE m5/.test(lo[3])) f.push(`die Lehren am Ort zuerst: ${JSON.stringify(lo)}`); // prettier-ignore
+    if (lo.length !== LEHRE_N + 1 || !/^- AM ORT LEHRE m9: .*\(Kopf abcdef12,/.test(lo[1]) || !/^- AM ORT LEHRE m6/.test(lo[2]) || lo.filter((z) => /Satz 6/.test(z)).length !== 1 || !/^- LEHRE m5/.test(lo[3])) f.push(`die Lehren am Ort zuerst: ${JSON.stringify(lo)}`); // prettier-ignore
     const o = { baum: "C:/mess/himmel7", zweig: "werk2", neu: "werk3" };
     const faelle = [["brief-takt", { wip: 2, vorn: 0, hinten: 5 }, true], ["brief-werk", { wip: 0, vorn: 1, hinten: 3, offen: 2 }, true], ["brief-fluss", { wip: 0, vorn: 0, hinten: 9, offen: 3 }, true], ["leer", { wip: 0, vorn: 0, hinten: 4 }, false], ["ohne Abstand", { wip: 0, offen: 0 }, false]]; // prettier-ignore
     const urteil = (mut) => faelle.filter(([n, x, arbeit]) => { const z = baumZeile({ ...o, ...x }, mut); const w = /git switch -c/.test(z), a = /TRÄGT DIE ARBEIT/.test(z); return arbeit ? w || !a : !w || a; }).map(([n]) => n); // prettier-ignore

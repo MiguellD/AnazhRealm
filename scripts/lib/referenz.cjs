@@ -249,20 +249,30 @@ function refZeile(root, name, zeilen = null) {
 }
 // (rein über `zeilen`) DIE ANKER EINER ZEILE: die tragenden Wörter des Texts (≥ 5 Buchstaben, Umlaute gefaltet) gegen Wahrheit, Maß und
 // Ordner jeder INDEX-Zeile — je Treffer im Ordnernamen 3, in Wahrheit oder Maß 2, im Beleg 1; die besten `n`, je Ordner höchstens zwei
-const ANKER = Object.freeze({ n: 5, jeOrdner: 2, wortMin: 5, leer: new Set(["schlange", "zeile", "gesetz", "werkbank", "soll", "bild", "bilder", "nicht", "einer", "jeder", "durch", "unter", "ueber", "keine", "allen", "gleich", "zwischen", "wieder", "erste", "ersten", "immer", "nach", "welt"]) }); // prettier-ignore
+const ANKER = Object.freeze({ n: 5, jeOrdner: 2, wortMin: 5, punkteMin: 3, leer: new Set(["schlange", "zeile", "gesetz", "werkbank", "soll", "bild", "bilder", "nicht", "einer", "jeder", "durch", "unter", "ueber", "keine", "allen", "gleich", "zwischen", "wieder", "erste", "ersten", "immer", "nach", "welt"]) }); // prettier-ignore
 const faltWort = (s) => String(s || "").toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss");
 function ankerFuer(root, text, o = {}) {
     const ws = [...new Set(faltWort(text).split(/[^a-z0-9]+/).filter((w) => w.length >= ANKER.wortMin && !ANKER.leer.has(w)))];
     if (!ws.length) return [];
     const Z = o.zeilen || indexLesen(root);
+    const wortSatz = (s) => new Set(faltWort(s).split(/[^a-z0-9]+/));
     const treffer = [];
     for (const z of Z) {
-        const ord = faltWort(z.ordner);
-        const stark = faltWort(`${z.wahrheit || ""} ${z.mass || ""}`);
-        const schwach = faltWort(z.beleg || "");
+        const ord = wortSatz(z.ordner);
+        // (platz8, A24a) Ordner, MASS und Beleg zählen ganze Worte: als Teilstring trug jedes Wort der Zeile fremde Anker herein („stehen“
+        // in „stehend“ — Porsche am Strassenrand und kleid-lagen-stehend im Brief des Buchs werkbank, ≈ 1 000 Zeichen in jedem Ruf)
+        const stark = wortSatz(`${z.wahrheit || ""} ${z.mass || ""}`);
+        const schwach = wortSatz(z.beleg || "");
         let p = 0;
-        for (const w of ws) p += ord.includes(w) ? 3 : stark.includes(w) ? 2 : schwach.includes(w) ? 1 : 0;
-        if (p >= 2) treffer.push({ z, p });
+        let n = 0;
+        for (const w of ws) {
+            const q = ord.has(w) ? 3 : stark.has(w) ? 2 : schwach.has(w) ? 1 : 0;
+            p += q;
+            n += q ? 1 : 0;
+        }
+        // (platz8, A24a) ab ANKER.punkteMin aus ZWEI Worten: ein einzelnes geteiltes Wort zog fremde Anker in jeden Brief (Buch werkbank:
+        // Kutsche, Porsche, Shibuya, Muybridge — ≈ 1 000 Zeichen in jedem Ruf); ein Anker teilt mit der Zeile mindestens zwei Worte
+        if (p >= ANKER.punkteMin && n >= 2) treffer.push({ z, p });
     }
     treffer.sort((a, b) => b.p - a.p || (b.z.mass ? 1 : 0) - (a.z.mass ? 1 : 0) || a.z.name.localeCompare(b.z.name));
     const je = new Map();
@@ -1146,10 +1156,8 @@ function briefZeilen(root, { leitern = [], buch = "", sprossen = [], text = "" }
     const o = [];
     // (platz8, A18) DIE ANKER DER ZEILE beim Pfad: die Worte der Zeile (Titel der Schlange, Gesetz des Briefs) gegen jeden INDEX — das
     // Pflichtenheft nimmt einen davon (oder einen neuen aus `referenz neu`) als REF; bis hier stand je Zeile nur ein Zeichen ● ○ ✕
-    if (text) {
-        const anker = ankerFuer(root, text);
+    const refZeile = (anker) =>
         o.push(`- REF für dein Pflichtenheft („REF | <ordner>/<datei>“ — der Griff \`schritt I\` nimmt nur eine Zeile eines INDEX): ${anker.length ? anker.map(ankerText).join(" · ") : 'kein Anker trägt die Worte deiner Zeile — lege ihn an: `referenz neu <ordner> <url> --lizenz … --mass "<Zahl>" --beleg "…"`'}`); // prettier-ignore
-    }
     let ort = null;
     try {
         ort = speicherOrt();
@@ -1158,6 +1166,13 @@ function briefZeilen(root, { leitern = [], buch = "", sprossen = [], text = "" }
     }
     const zeilen = indexLesen(root);
     const ordner = ordnerFuerLeitern(root, leitern, worte);
+    // (platz8, A24a) die Ordner des Buchs zuerst: trägt das Buch eigene Ordner (Leiter oder Name), stehen ihre Zeilen als REF — die
+    // Worte der Zeile allein zogen fremde Anker (Buch werkbank: Kutsche, Porsche, Muybridge, ≈ 1 000 Zeichen in jedem Ruf), während
+    // `werkbank-tor-stage-gate` fehlte; ohne eigenen Ordner gilt die Suche über die Worte der Zeile
+    if (text) {
+        const eigen = zeilen.filter((z) => ordner.some((r) => r.ordner === z.ordner)).sort((a, b) => (b.mass ? 1 : 0) - (a.mass ? 1 : 0)); // prettier-ignore
+        refZeile(eigen.length ? eigen.slice(0, ANKER.n).map((z) => ({ pfad: `referenz/anker/${z.name}`, mass: String(z.mass || "").slice(0, 90), wahrheit: String(z.wahrheit || "").slice(0, 90) })) : ankerFuer(root, text)); // prettier-ignore
+    }
     const zahl = (n) => {
         const zs = zeilen.filter((z) => z.ordner === n);
         const da = ort ? zs.filter((z) => fs.existsSync(path.join(ort, z.ordner, z.datei))).length : 0;
@@ -1861,6 +1876,14 @@ async function referenzBefehl(argv, ctx) {
 // ── der Selbsttest: ein Baum, ein Speicher und ein Server an 127.0.0.1 ──
 async function referenzSelbsttest() {
     const f = [];
+    // (platz8, A24a) der Anker teilt mit der Zeile zwei ganze Worte: ein geteiltes Wort („stehend“ ⊃ „stehen“, Porsche) zieht keinen
+    // fremden Anker in den Brief; Ordner und MASS mit zwei Worten der Zeile treffen
+    {
+        const zl = [{ name: "gt-wagen/porsche.jpg", ordner: "gt-wagen", wahrheit: "Porsche stehend am Strassenrand", mass: "" }, { name: "schnee-dach/a.jpg", ordner: "schnee-dach", wahrheit: "Schneelast auf dem Dach", mass: "Schnee 30 cm auf Dachneigung" }]; // prettier-ignore
+        const a = ankerFuer(null, "bis diese Läufe stehen, Porsche", { zeilen: zl });
+        const b = ankerFuer(null, "Schneelast auf der Dachneigung", { zeilen: zl });
+        if (a.length || b.map((x) => x.name).join() !== "schnee-dach/a.jpg") f.push(`ankerFuer: ein Wort zog ${a.map((x) => x.name)} · zwei Worte ${b.map((x) => x.name)}`); // prettier-ignore
+    }
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "referenz-selbst-"));
     const root = path.join(tmp, "baum");
     const ort = path.join(tmp, "speicher");
