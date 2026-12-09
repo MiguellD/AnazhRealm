@@ -197,6 +197,15 @@
 // save-server (`npm start`, :4312), ohne `--echt` headless an der Weiche des Start-Rezepts (`[linse-gpu]` nennt den Adapter);
 // Zeit-Urteile (band, gpu-bank) zählen nur mit `--echt` unter dem GPU-Schloss. `bild` nimmt py/ly mit `+` über dem Boden.
 "use strict";
+// DIE HAND IST DER EINE WEG (platz6 9.12., Schlange A22 Lauf 3; scripts/lib/raum-halter.cjs `handPflicht`): ein Griff der Welt aus dem Baum
+// eines Machers, dessen Heim an einem anderen Gerät liegt, verweigert hier, VOR jedem Modul der Werkbank, und nennt den Griff der Hand
+{
+    const nein = require("./lib/raum-halter.cjs").handPflichtAmEingang(require("path").resolve(__dirname, ".."), process.argv.slice(2));
+    if (nein) {
+        console.error(`HAND · ${nein}`);
+        process.exit(2);
+    }
+}
 require("./lib/kein-fenster.cjs"); // KEIN FENSTER: kein Kind dieses Werkzeugs öffnet eine Konsole (Schöpfer 4.12.: „du basht 100 fenster“)
 const { fehlerText, statikServer, startePuppeteer, browserUebernehmen, browserAbgeben, werkbankRuf, werkbankAutor, attrappeAn, selbsttestTuer, werkbankTor, seitenAbbruch, ROOT: root, selbsttestEnde, sleep, hauptLauf, argOpt: opt, pngDatei, WARTEN_SEITE, ausDatei, path, fs, stammLib, jsonLesen, jsonSchreiben, ortZug, halteBis, rufOrt, fernHost } = require("./lib/welt-boot.cjs");
 // der Name des Rufers (`--autor`, WERKBANK_AUTOR, sonst der Zweig seines Baums — welt-boot.cjs `werkbankAutor`) oder "" ohne Namen

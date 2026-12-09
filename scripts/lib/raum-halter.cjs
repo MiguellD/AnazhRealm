@@ -478,6 +478,47 @@ function handZeile({ argv, autor, baum } = {}, { heim = null, hier = null, auflo
     return { argv: rein, host, ziel, dateien: [...dateien] };
 }
 
+// DIE HAND IST DER EINE WEG (platz6 9.12., Schlange A22 Lauf 3; gemessen 20:1x an der Radeon aus dem Baum eines Machers mit Heim OMEN:
+// `node scripts/werkbank.cjs akt` 1 212 ms mit einem node hier, `scripts/hand.ps1 akt` 888 ms ohne Prozess — solange beide Wege offen
+// standen, nahm 1 von 5 Machern an der OMEN die Hand, die übrigen riefen die Welt mit node von hier). Das Gesetz: ein Griff der Welt
+// (HAND.griffe) aus dem Baum eines MACHERS (der Name endet auf eine Ziffer), dessen Heim an einem anderen Gerät liegt, rechnet nie über node
+// an diesem Gerät — der Eingang der Werkbank verweigert ihn, bevor er etwas lädt, und nennt den Griff der Hand wörtlich; kein lokaler
+// Rückfall, auch nicht mit `--port` oder `--geraet`. Band: Bazel-Commit 4cc7b77 (2017, „Disable local fallback by default“,
+// --remote_local_fallback=false: 0 stille lokale Rückfälle)
+// (rein) `argv` (ohne node und Skript) · `autor` · `fern` der Name des Heim-Geräts, wenn es ein anderes ist, sonst null → Text | null
+function handPflicht({ argv = [], autor = "", fern = null } = {}) {
+    const griff = argv[0];
+    if (!fern || !HAND.griffe.includes(griff) || !/^[a-z][\w-]*\d$/i.test(String(autor || "")) || argv.includes("--selbsttest")) return null;
+    // die Tür und das Gerät nennt das Heim selbst: `--port`/`--geraet` mit ihrem Wert fallen aus dem genannten Griff
+    const weg = new Set();
+    argv.forEach((x, k) => (x === "--port" || x === "--geraet") && (weg.add(k), weg.add(k + 1)));
+    const rest = argv.slice(1).filter((_, k) => !weg.has(k + 1)).map((x) => (/^[\w./:=,@-]+$/.test(x) ? x : `'${x.replace(/'/g, "''")}'`)).join(" "); // prettier-ignore
+    return `die Hand ist dein Weg an die Welt — das Heim deines Baums liegt an ${fern}: \`${griff}\` über node startete an diesem Gerät einen Prozess (≈ 0,9 s, 80–170 MB) für eine Welt, die dort steht. Derselbe Griff ohne Prozess hier: \`$env:WERKBANK_AUTOR='${autor}'; & scripts/hand.ps1 ${griff}${rest ? ` ${rest}` : ""}\` (scripts/lib/raum-halter.cjs handPflicht; \`schritt\`, \`mappe\`, \`lande\`, \`wort\`, \`studio\` bleiben node)`; // prettier-ignore
+}
+
+// (liest) die Pflicht am Eingang der Werkbank, VOR jedem anderen require (gemessen 20:3x: hinter den Modulen der Werkbank kostete die
+// Absage 837 ms, das Parsen allein 434): das Heim aus der Datei im git-Verzeichnis des Baums (welt-boot.cjs HEIM_DATEI, ohne welt-boot),
+// das Gerät über wort.cjs `geraetAufloesen` — erst, wenn ein Macher einen Griff der Welt ruft → Text | null
+function handPflichtAmEingang(baum, argv = [], env = process.env) {
+    const autor = String(env.WERKBANK_AUTOR || "");
+    if (env.CI || !HAND.griffe.includes(argv[0]) || !/\d$/.test(autor) || argv.includes("--selbsttest")) return null;
+    let heim = null;
+    try {
+        const g = path.join(baum, ".git");
+        const gd = fs.statSync(g).isDirectory() ? g : path.resolve(baum, /^gitdir:\s*(.+)$/m.exec(fs.readFileSync(g, "utf8"))[1].trim());
+        heim = JSON.parse(fs.readFileSync(path.join(gd, "werkbank-heim.json"), "utf8"));
+    } catch {
+        return null; // ohne Heim rechnet der Griff an diesem Gerät
+    }
+    let host = null;
+    try {
+        host = heim && typeof heim.geraet === "string" ? require("./wort.cjs").geraetAufloesen(heim.geraet) : null;
+    } catch {
+        return null;
+    }
+    return handPflicht({ argv, autor, fern: host ? heim.geraet : null });
+}
+
 // der Kopf eines Baums aus seinen Dateien (kein git-Prozess): HEAD, dann der Ref im Baum, im gemeinsamen Verzeichnis, in packed-refs → Kennung | null
 function kopfVonBaum(baum) {
     try {
@@ -793,6 +834,26 @@ async function handSelbsttest() {
     if (z(["akt", "--geraet", "RADEON"]).fehler == null) f.push("ein Griff an dieses Gerät ging über die Hand");
     for (const x of [["lande"], ["schritt", "K"], ["start", "--echt"], ["-e", "x"], [], "akt"]) if (!z(x).fehler) f.push(`die Hand nahm ${JSON.stringify(x)}`);
     if (!z(["akt"], { heim: null }).fehler) f.push("ein Baum ohne Heim ging über die Hand");
+    // DIE HAND IST DER EINE WEG (Lauf 3): der Griff der Welt eines fernen Machers über node verweigert und nennt die Hand ohne --port/--geraet;
+    // ein Heim hier, ein Name ohne Ziffer (Koordinator, Folge), ein Griff des Stands (schritt, lande) und ein Selbsttest gehen durch
+    const hp = handPflicht({ argv: ["blick", "--port", "4496", "--gier", "30", "--geraet", "omen"], autor: "platz6", fern: "OMEN" });
+    if (!hp || !hp.includes("& scripts/hand.ps1 blick --gier 30`") || !hp.includes("an OMEN")) f.push(`handPflicht nannte die Hand nicht wörtlich: ${hp}`);
+    if (!/hand\.ps1 tausch stamm\/x\.js --aus 'C:\\b aum'/.test(handPflicht({ argv: ["tausch", "stamm/x.js", "--aus", "C:\\b aum"], autor: "platz6", fern: "OMEN" }) || "")) f.push("handPflicht zitierte einen Pfad mit Leerzeichen nicht"); // prettier-ignore
+    for (const [a, au, fe] of [[["akt"], "platz6", null], [["akt"], "koordinator", "OMEN"], [["schritt", "K"], "platz6", "OMEN"], [["lande"], "platz6", "OMEN"], [["akt", "--selbsttest"], "platz6", "OMEN"], [[], "platz6", "OMEN"]]) if (handPflicht({ argv: a, autor: au, fern: fe })) f.push(`handPflicht verweigerte ${JSON.stringify([a, au, fe])}`); // prettier-ignore
+    // am Eingang: das Heim aus dem git-Verzeichnis eines Baums (ein Gerät, das nicht dieses ist), ohne Heim und für den Koordinator nie
+    {
+        const eb = fs.mkdtempSync(path.join(os.tmpdir(), "hand-eingang-"));
+        try {
+            fs.mkdirSync(path.join(eb, ".git"));
+            const env = { WERKBANK_AUTOR: "platz6" };
+            if (handPflichtAmEingang(eb, ["akt"], env)) f.push("handPflichtAmEingang verweigerte einen Baum ohne Heim");
+            fs.writeFileSync(path.join(eb, ".git", "werkbank-heim.json"), JSON.stringify({ geraet: "TESTGERAET", port: 4851 }));
+            if (!/hand\.ps1 akt`/.test(handPflichtAmEingang(eb, ["akt"], env) || "")) f.push("handPflichtAmEingang ließ den Griff eines fernen Machers durch");
+            if (handPflichtAmEingang(eb, ["akt"], { WERKBANK_AUTOR: "koordinator" }) || handPflichtAmEingang(eb, ["akt"], { ...env, CI: "1" }) || handPflichtAmEingang(eb, ["schritt", "R"], env)) f.push("handPflichtAmEingang verweigerte Koordinator, CI oder einen Griff des Stands"); // prettier-ignore
+        } finally {
+            fs.rmSync(eb, { recursive: true, force: true });
+        }
+    }
     if (handNerv({ griff: "akt", ms: 760, dortMs: 453 }) !== null || !/kostete 900 ms/.test(handNerv({ griff: "akt", ms: 1353, dortMs: 453 }) || "")) f.push("der Nerv der Hand feuert falsch (still bei 307 ms Weg, laut bei 900 ms)"); // prettier-ignore
     // der Doppelstrich, den PowerShell schluckte, steht vor dem inneren Akt wieder — nie vor einer Datei, nie ein zweites Mal
     const pr = z(["probe", "stamm/x.js", "bild", "1", "2"]);
@@ -908,7 +969,7 @@ async function handSelbsttest() {
     return f;
 }
 
-module.exports = { HALTER, halterDatei, halterLesen, halterNerv, rufKennung, halterLauf, raumSockel, halterStarten, halterSelbsttest, HAND, handZeile, kopfVonBaum, handNerv, handTuer, handTuerFaden, blattOrtVon, handFrachtVor, handFracht, handFrachtAblegen, handSelbsttest }; // prettier-ignore
+module.exports = { HALTER, halterDatei, halterLesen, halterNerv, rufKennung, halterLauf, raumSockel, halterStarten, halterSelbsttest, HAND, handZeile, handPflicht, handPflichtAmEingang, kopfVonBaum, handNerv, handTuer, handTuerFaden, blattOrtVon, handFrachtVor, handFracht, handFrachtAblegen, handSelbsttest }; // prettier-ignore
 
 // DER FADEN DER HAND (`handTuerFaden`): dieselbe Tür mit dem Raum-Ruf, dem Heim und den Namen der Geräte — geladen nur in ihm
 const WT = require("worker_threads");
