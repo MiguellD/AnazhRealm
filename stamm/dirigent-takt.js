@@ -740,22 +740,23 @@ class AnazhRealm_dirigent_takt {
         // bis hier lief nach einem Tausch die Uhr der alten Ankunft weiter — an der 4496 nannte `/akt.ankunft` um 06:59 für das Laden
         // von 06:42:33 „steht 838,7 s“ und Stufen 779–832 s, die Löcher, die der Tausch riss, standen auf der Uhr des Ladens
         const T = this._tauschAnkunft || null;
-        const art = !U
-            ? st._weltbildDa
-                ? "tausch"
-                : "laden"
-            : welt !== U.welt
-              ? "welt"
-              : Math.hypot(p.x - U.px, p.z - U.pz) > span
-                ? "sprung"
-                : T !== U.tausch
-                  ? "tausch"
-                  : null;
+        const art = AnazhRealm.ankunftArt(U, {
+            weltbildDa: !!st._weltbildDa,
+            welt,
+            sprung: !!U && Math.hypot(p.x - U.px, p.z - U.pz) > span,
+            tausch: T,
+        });
         if (U) [U.px, U.pz] = [p.x, p.z];
+        // DAS LADEN SCHLUCKT SEINE TAUSCHE (platz4 9.12.): ein Tausch, solange die Seite noch nicht steht, gehört zum Boot — er zählt
+        // an ihm (`tausche`), seine Marke ist gelesen
+        if (U && !art && T !== U.tausch) [U.tausch, U.tausche] = [T, (U.tausche | 0) + 1];
         let A = U;
         if (art) {
             // die abgelöste Ankunft behält ihre Zahl; stand sie nicht, nennt sie die Sekunde, in der die nächste sie ablöste
             if (U && U.steht == null) U.abgeloest = +((jetzt - U.t0) / 1000).toFixed(1);
+            // NERV LADUNG ABGELÖST: ein offenes Laden fällt nie an einen Tausch (`ankunftArt`) — sonst misst kein Boot je zu Ende
+            if (U && U.steht == null && U.art === "laden" && art === "tausch")
+                this._bruchMelden(`LADUNG ABGELÖST: das Laden fiel nach ${U.abgeloest} s an den Tausch ${(T && T.was) || "?"}, ohne dass die Seite stand — der Boot trägt keine Zahl (Schwelle 0, Cerny 2019: das Ladebild hält, bis der Ort steht; Täter: stamm/dirigent-takt.js ankunftArt)`); // prettier-ignore
             A = { art, welt, um: art === "laden" ? performance.timeOrigin : Date.now(), t0: art === "laden" ? 0 : jetzt, x: p.x, z: p.z, px: p.x, pz: p.z, stufen: {}, max: {}, steht: null, tausch: T, ...(art === "tausch" && T ? { was: T.was } : {}) }; // prettier-ignore
             // der Stand der Uhr des Pflanz-Gangs bei der Ankunft (`_pflanzUhrZeile` nennt den Zuwachs seither)
             A.pflanz0 = Object.assign({ wuerfe: 0, gaenge: 0, ms: 0, dazu: 0 }, this._pflanzUhr);
@@ -4118,6 +4119,44 @@ AnazhRealm.ANKUNFT_TERME = Object.freeze({
     verkehr: "wagen",
 });
 AnazhRealm.ANKUNFT_GEDAECHTNIS = 6;
+// DIE ART EINER NEUEN ANKUNFT (rein; platz4 9.12., B1 „Ankunft 46 bis 133 s“): die letzte Ankunft `U` ({ art, welt, steht }) und der
+// Takt ({ weltbildDa, welt, sprung, tausch }) → "laden" · "welt" · "sprung" · "tausch" oder null (dieselbe Ankunft läuft). Ein Tausch
+// ist eine Ankunft (ankunft2) — außer solange das LADEN der Seite offen ist: die Geschichte, die die Tür nach dem Laden einspielt
+// (`geschichteSpielen`, an :4496 9.12. 09:45Z sieben Blobs in 14,2 s), und jeder Tausch davor gehören zum Boot; bis hier löste der
+// erste die Ladung nach 31,1 s ab, und kein kalter Boot trug je seine Zahl bis zur Kontrolle.
+// Band: Cerny (Sony, Wired 2019) — das Ladebild hält, bis der Ort steht (Spider-Man PS4 Pro 15 s → PS5 0,8 s)
+AnazhRealm.ankunftArt = function (U, o) {
+    if (!U) return o.weltbildDa ? "tausch" : "laden";
+    if (o.welt !== U.welt) return "welt";
+    if (o.sprung) return "sprung";
+    if (o.tausch === U.tausch) return null;
+    return U.art === "laden" && U.steht == null ? null : "tausch";
+};
+// der Selbsttest des Gesetzes (node, vm): der Boot von 09:45Z nachgespielt — Laden, dann sieben Tausche der Geschichte, dann ein
+// Tausch nach dem Stehen; `art` nimmt eine Mutante → [Fehler]
+AnazhRealm._ankunftArtSelbsttest = function (art = AnazhRealm.ankunftArt) {
+    const f = [];
+    const takt = (tausch, z = {}) => ({ weltbildDa: true, welt: "w", sprung: false, tausch, ...z });
+    if (art(null, takt(null, { weltbildDa: false })) !== "laden")
+        f.push("die erste Ankunft einer Seite ohne Weltbild ist kein Laden");
+    const L = { art: "laden", welt: "w", steht: null, tausch: null };
+    for (let i = 1; i <= 7; i++)
+        if (art(L, takt({ was: "geschichte " + i })) !== null)
+            f.push(`der Tausch ${i} der Geschichte löst das offene Laden ab`);
+    if (art(L, takt(null, { sprung: true })) !== "sprung")
+        f.push("ein Sprung während des Ladens ist keine neue Ankunft");
+    if (art(L, takt(null, { welt: "v" })) !== "welt")
+        f.push("eine andere Welt während des Ladens ist keine neue Ankunft");
+    if (art({ ...L, steht: 455 }, takt({ was: "nach" })) !== "tausch")
+        f.push("ein Tausch nach dem Stehen ist keine Ankunft");
+    if (art({ ...L, art: "sprung" }, takt({ was: "x" })) !== "tausch")
+        f.push("ein Tausch während eines offenen Sprungs ist keine Ankunft (ankunft2)");
+    if (art(L, takt(null)) !== null) f.push("ohne Wechsel entsteht eine Ankunft");
+    return f;
+};
+// die Mutante: der Tausch löst jedes offene Laden ab (der Stand vor platz4) — der Selbsttest muss fallen
+AnazhRealm._ankunftArtMutante = (U, o) =>
+    !U ? (o.weltbildDa ? "tausch" : "laden") : o.welt !== U.welt ? "welt" : o.sprung ? "sprung" : o.tausch !== U.tausch ? "tausch" : null; // prettier-ignore
 // DER VERLAUF JE TERM (`_ankunftStufenTakt`): eine Probe je `schrittS` Sekunden, höchstens `n` (die erste bleibt, die zweite fällt)
 AnazhRealm.ANKUNFT_VERLAUF = Object.freeze({ schrittS: 1, n: 120 });
 // DAS OFFENE MELDET SICH (`_weltOffenAlter`): so lange (s) darf ein offenes Feld bei stehender Ankunft still stehen, dann nennt es
