@@ -3316,6 +3316,7 @@ class AnazhRealm_siedlung_verkehr {
         const fern = this._gelenkStufe(g, ((e.position.x - p.x) ** 2 + (e.position.y - p.y) ** 2 + (e.position.z - p.z) ** 2) * q2); // prettier-ignore
         const sitzH = Number.isFinite(e._sitzHeight) ? e._sitzHeight : AnazhRealm.MOUNT_FOLLOW_HEIGHT;
         const q = W.gleitJetzt || e.position; // er sitzt, wo sein Wagen in diesem Bild gezeichnet ist (`_verkehrGleit`)
+        this._wagenSichtFrisch(e);
         const [x, y, z] = [q.x, q.y - 0.5 + sitzH + (e._rideHeave || 0) + (e._sichtHub || 0), q.z]; // (im gezeichneten Wagen, `_wagenSicht`)
         const gier = W.gleitJetzt ? W.gleitJetzt.g : Number.isFinite(e._rideYaw) ? e._rideYaw : g.rotation.y;
         const L = W.leibLage || (W.leibLage = { x: NaN, y: NaN, z: NaN, gier: NaN });

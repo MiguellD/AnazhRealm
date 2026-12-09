@@ -7748,6 +7748,29 @@
         if (A.length > 1 && naechst > t) return "WAGEN SCHWEBT: kein Rad am Boden, das nächste " + (100 * naechst).toFixed(1) + " cm über ihm (Soll ≤ " + 100 * t + " cm)"; // prettier-ignore
         return null;
     }
+    // DIE LAGE DES BILDS IST EIN GEDÄCHTNIS (platz7 9.12.; DENKWEISE Satz 8: „wegwerfbar und nie falsch“, der Schlüssel trägt jede
+    // Eingabe): die Ebene der Sicht eines Wagens (der Unterschied gezeichneter Boden ↔ Gesetz unter seinen vier Rädern) ist eine Funktion
+    // seines Fahr-Zustands — Ort x·z, Höhe y des Gesetzes, Gier, Einsinken. `lageSchluessel` schreibt den Schlüssel, unter dem sie
+    // gerechnet wurde; `lageGilt` ist der Nerv: gezeichnet wird nur eine Lage, deren Schlüssel dem Zustand GLEICHT (Schwelle 0 — ein
+    // Gedächtnis ist richtig oder alt; der gehaltene Wert des fahrenden Wagens außer Blick stand 29,1 cm neben dem frischen 2,1 cm,
+    // platz8 9.12.). Der Reifen federt unter Last 3,1 cm bei 241 kPa (CRREL TR-01-16, 2001, Tab. 6: 19 % der Flanke) — eine alte Lage
+    // um mehr als den Reifen ist ein Rad im Boden. O(1). → null (still) oder der Grund (wie weit der Zustand weiterfuhr).
+    function lageSchluessel(z, s) {
+        const k = s || {};
+        k.x = z.x;
+        k.y = z.y;
+        k.z = z.z;
+        k.yaw = z.yaw;
+        k.sink = z.einsinken > 0 ? z.einsinken : 0;
+        return k;
+    }
+    function lageGilt(s, z) {
+        if (!z) return null;
+        if (!s) return "LAGE DES BILDS ALT: ohne Schlüssel gezeichnet";
+        if (s.x === z.x && s.y === z.y && s.z === z.z && s.yaw === z.yaw && s.sink === (z.einsinken > 0 ? z.einsinken : 0))
+            return null;
+        return "LAGE DES BILDS ALT: gerechnet " + Math.hypot(z.x - s.x, z.z - s.z).toFixed(2) + " m und " + (100 * (z.y - s.y)).toFixed(1) + " cm Höhe neben dem gezeichneten Zustand (Soll 0)"; // prettier-ignore
+    }
     // DIE HAFTGRENZE DES STEHENDEN WAGENS (fahrzeug1 9.12.): ohne Eingabe hält ihn die Feststellbremse — sie sperrt das Heck (dieselbe
     // Achse wie die Handbremse, `fahrTakt` die Sperre). Halten kann sie nur, was der Reibkreis DIESER Achse trägt: μ · N_h, und die
     // Achslast wandert am Hang — N_h / m = g · (b · cos θ + h · sin θ) / L (b der Weg Schwerpunkt → Vorderachse, h seine Höhe, θ der
@@ -11379,6 +11402,14 @@
             tanH = haltGrenze(Gh, -Math.atan(0.5 / 1.2), 1) / (9.81 * Math.sin(Math.atan(0.5 / 1.2)));
         if (still !== null || !starr || Math.abs(vF - 8.3) > 1e-9 || Math.abs(v0 - Math.sqrt(9 + 7 * 7.5)) > 1e-12 || Math.abs(tanH - 1) > 1e-9)
             throw new Error("vehicle radKontakt/folgeTempo/haltGrenze: der Nerv des Rads — gefedert „" + still + "“ (Soll still), starr „" + starr + "“ (Soll feuert); Folge im Gleichgewicht " + vF + " m/s (Soll 8,3); Haltepunkt ohne Zeit " + v0 + "; Heck an der Grenze " + tanH + " (Soll 1)"); // prettier-ignore
+        // (der Nerv der Lage des Bilds, platz7 9.12.: der Schlüssel des Zustands schweigt; der Wagen fährt 0,3 m weiter, die Lage
+        // bleibt — er feuert; ohne Schlüssel feuert er auch)
+        const zs = { x: 1, y: 2, z: 3, yaw: 0.5, einsinken: 0 },
+            ls = lageSchluessel(zs),
+            lStill = lageGilt(ls, zs);
+        zs.x += 0.3;
+        if (lStill !== null || !lageGilt(ls, zs) || !lageGilt(null, zs))
+            throw new Error("vehicle lageGilt: der Nerv der Lage des Bilds — frisch „" + lStill + "“ (Soll still), weitergefahren und ohne Schlüssel (Soll feuert)"); // prettier-ignore
     }
 
     // ── Der Namensraum (Vertrag v1.1 §7): Manifest-Blöcke + Bau-Vokabular ──
@@ -11474,6 +11505,8 @@
         radKontakt: radKontakt,
         radKontaktVier: radKontaktVier,
         radKontaktHaelt: radKontaktHaelt,
+        lageSchluessel: lageSchluessel,
+        lageGilt: lageGilt,
         RAD_KONTAKT: RAD_KONTAKT,
         haltGrenze: haltGrenze,
         standGrenze: standGrenze,

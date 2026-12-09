@@ -893,12 +893,14 @@ class AnazhRealm_siedlung_instanz {
             const vc = AnazhRealm._fahrSchrittGesetz().vc;
             const k = vc.radKontakt({ x: P.x, y: P.y, z: P.z, hub: M.hub, sink: fz && fz.einsinken > 0 ? fz.einsinken : 0 }, boden); // prettier-ignore
             out.elements[13] += k.feder;
-            const grund = fz && (fz.luft || fz.nickKippt) ? null : vc.radKontaktHaelt(k);
+            // (und der Nerv der Lage des Bilds, vehicle-core `lageGilt`: gezeichnet wird nur die Lage, deren Schlüssel dem Fahr-Zustand
+            // gleicht — feuert er, las ein Leser die Matrix am Gedächtnis vorbei, `_wagenSichtFrisch`)
+            const grund = (fz && Number.isFinite(fz.y) ? vc.lageGilt(entry._sichtSchluessel, fz) : null) || (fz && (fz.luft || fz.nickKippt) ? null : vc.radKontaktHaelt(k)); // prettier-ignore
             const riss = entry._radRiss || (entry._radRiss = new Map());
             const nabe = rd.hx * 1009 + rd.hz;
             const art = grund ? grund.split(":")[0] : null; // (je Nabe einmal je Art: SCHWEBT · DRINGT EIN)
             if (art && riss.get(nabe) !== art)
-                this._bruchMelden(`FAHRZEUG: ${grund} — ${entry.type || "Wagen"} bei ${P.x.toFixed(1)}, ${P.z.toFixed(1)} · Täter: vehicle-core radKontakt (der Boden der Sicht gegen die Ebene der vier)`, new Error("rad")); // prettier-ignore
+                this._bruchMelden(`FAHRZEUG: ${grund} — ${entry.type || "Wagen"} bei ${P.x.toFixed(1)}, ${P.z.toFixed(1)} · Täter: ${art === "LAGE DES BILDS ALT" ? "koerper-fahrt _wagenSichtFrisch (ein Leser der Matrix am Gedächtnis der Lage vorbei)" : "vehicle-core radKontakt (der Boden der Sicht gegen die Ebene der vier)"}`, new Error("rad")); // prettier-ignore
             riss.set(nabe, art);
         }
         return out;

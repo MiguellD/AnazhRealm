@@ -1578,6 +1578,7 @@ class AnazhRealm_koerper_fahrt {
     _rittMeshPose(entry) {
         const m = entry.mesh;
         if (!m) return;
+        this._wagenSichtFrisch(entry);
         m.position.set(
             entry.position.x + (entry._rideKippX || 0),
             entry.position.y -
@@ -1636,9 +1637,22 @@ class AnazhRealm_koerper_fahrt {
         entry._rideSp = fz.speed;
         if (Number.isFinite(entry._rideYaw)) entry.rotationY = this._rittGier(entry, entry._rideYaw);
         entry._ridePhase = fz.wheelAng / 1.6;
-        // (der fahrende Wagen des Verkehrs außer Blick zeichnet nicht: sein Bild liest die Sicht im ersten Schritt im Blick)
-        const W = entry._verkehrFaehrt && entry._verkehrWagen;
-        if (!W || W.imBlick || W.bildSieht) this._wagenSicht(entry);
+        // (die Lage des Bilds rechnet hier nicht: sie ist ein Gedächtnis des Fahr-Zustands, das jeder Leser frisch holt,
+        // `_wagenSichtFrisch` — bis hier hielt der fahrende Wagen außer Blick die Lage eines alten Schritts, und wer ihn doch
+        // zeichnete (der Nah-Ring `blickNahM`, das Anlegen, die Ankunft, die neue Instanz), stellte seine Räder 16–61 cm in den
+        // Boden: OMEN 9.12., „RAD DRINGT EIN“ seit 704bc1f5)
+    }
+
+    // DIE LAGE DES BILDS FRISCH, WO DER SCHIRM SIE BRAUCHT (platz7 9.12., DENKWEISE Satz 8): die Ebene der Sicht ist eine Funktion
+    // des Fahr-Zustands (vehicle-core `lageSchluessel`: Ort, Höhe, Gier, Einsinken) — ihr Gedächtnis am Eintrag gilt, solange der
+    // Schlüssel dem Zustand gleicht, sonst rechnet der Leser sie neu (`_wagenSicht`). Leser: die Matrix des Werks
+    // (`_archEntryWorldMatrix`: Aufbau, Räder, Ladung, Gespann), die Pose des Gruppen-Pfads (`_rittMeshPose`), der Sitz des Reiters
+    // und des Fahrers. Kein Schritt rechnet sie: wer außer Blick fährt, zahlt nichts, wer gezeichnet wird, steht frisch. Was der
+    // Schlüssel nicht trägt (die Karte des gezeichneten Bodens, das Auge der Stufen), stößt `_wagenSichtNeu`/`_wagenSichtAuge`.
+    _wagenSichtFrisch(entry) {
+        const fz = entry && entry._fahr;
+        if (!fz || !Number.isFinite(fz.y)) return;
+        if (AnazhRealm._fahrSchrittGesetz().vc.lageGilt(entry._sichtSchluessel, fz)) this._wagenSicht(entry);
     }
 
     // DER WAGEN STEHT IM BILD AUF DEM BODEN, DEN DAS AUGE SIEHT (Lehre 22, Entscheid a der Leben-Synthese — wie Fuß, Huf und
@@ -1690,6 +1704,8 @@ class AnazhRealm_koerper_fahrt {
         );
         let i = 0;
         const ebS = ebG ? vc.fahrEbene(G, () => merk[i++], x, z, yaw, sink) : null;
+        // (der Schlüssel, unter dem diese Lage gilt — `_wagenSichtFrisch` liest ihn)
+        entry._sichtSchluessel = fz ? vc.lageSchluessel(fz, entry._sichtSchluessel) : null;
         const [h, n, w] = ebS ? [ebS.y - ebG.y, ebG.steig - ebS.steig, ebS.wank - ebG.wank] : [0, 0, 0];
         // (auch die reine Verwindung zählt: sie lässt die Ebene stehen, aber jedes Rad liest einen anderen Boden — der Boden je
         // Nabe, den das einzelne Rad sich merkt, `_radBodenMerk`, fällt mit jeder neuen Antwort der Sicht)
@@ -1926,6 +1942,7 @@ class AnazhRealm_koerper_fahrt {
                 return;
             }
             this._wagenLage(entry, fz);
+            this._wagenSichtFrisch(entry);
             pm.y = entry.position.y - 0.5 + sitz + fz.fHub + (entry._sichtHub || 0); // er sitzt im gezeichneten Wagen (`_wagenSicht`)
             // Feld-nativ: das Gefährt führt die Vertikale → den Feld-Fall-Zustand nullen.
             this.state._fieldVy = 0;
@@ -2484,6 +2501,7 @@ class AnazhRealm_koerper_fahrt {
         entry.position.z = pm.z;
         this._blockerBewegt(entry);
         const sitz = Number.isFinite(entry._sitzHeight) ? entry._sitzHeight : AnazhRealm.MOUNT_FOLLOW_HEIGHT;
+        this._wagenSichtFrisch(entry);
         entry.position.y =
             pm.y + 0.5 - sitz - (Number.isFinite(entry._rideHeave) ? entry._rideHeave : 0) - (entry._sichtHub || 0);
         // DIE GIER IM BILD wie die Lage (F1): zwischen den zwei jüngsten Sim-Zuständen um den Rest des Akkumulators — die

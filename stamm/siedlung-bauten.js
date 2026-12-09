@@ -1034,6 +1034,7 @@ class AnazhRealm_siedlung_bauten {
     // Wank, Hub) nein: beim Bremsen taucht der Aufbau, die Räder bleiben am Boden.
     _archEntryWorldMatrix(entry, out, ungefedert) {
         const m = out || new THREE.Matrix4();
+        if (entry._fahr) this._wagenSichtFrisch(entry); // (die Lage des Bilds ist ein Gedächtnis des Fahr-Zustands, koerper-fahrt)
         // HEAVE (N7-Rest, 19.07.) — der Squat des gerittenen Studio-Gefaehrts
         // reist in die Instanz-Matrix (0/undefined fuer alles Nicht-Gerittene =
         // byte-alte Matrix; dasselbe Muster wie rp/rr unten).
