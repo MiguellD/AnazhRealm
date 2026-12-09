@@ -13991,7 +13991,8 @@ async function landeBefehl() {
         // ohne Tür kein `blick` geht — und das Bild einer Tür trug nie den Code des Baums: 4496 läuft aus AnazhRealm-mp, /status
         // boot.aufruf.datei). Ein Buch unter scripts/ lädt keine Seite; sein Beleg ist der Rauch der Tür im Schub (der Haken startet den
         // Code DIESES Baums als Tür ohne Welt, scripts/lib/tuer-rauch.cjs) — die Wand urteilt nur die Bücher der Welt
-        const skript = (x) => x.art === "werk" && /^scripts\/.+\.cjs$/.test(x.d);
+        // (platz7, A23 Lauf 3) auch die Hand (scripts/hand.ps1) lädt keine Seite — ein Bild der Tür trägt nie ihren Code
+        const skript = (x) => x.art === "werk" && /^scripts\/.+\.(cjs|ps1)$/.test(x.d);
         // … und ein Blatt, das keine Seite lädt (werk24; Koordinator 7.12. ≈ 18:1x: e7ca76e5e5 trug nur .claude/agents/champion.md und
         // hing an „kein Bild nach dem Kopf“ — der verlangte `blick` bewies nichts): was die Folge nie als Welt liest (`FOLGE_OHNE_WELT`:
         // .claude/, docs/, *.md …), braucht kein Bild; ein Reiter eines Studios (`REITER_SEITE`) lädt seine Seite und bleibt in der Wand
@@ -17861,6 +17862,218 @@ function baumAnders(quelle, weltKopf, manifest) {
         return [];
     }
 }
+// (platz7, A23 Lauf 3) DAS GLIED EINES ZUGS (rein; OMEN 9.12. 17:10: platz5s Zug trug stamm/siedlung-verkehr.js mit der neuen Lesung
+// `vc.leibAusscheren`, vehicle-core.js blieb im Baum — die Welt warf `leibAusscheren is not a function` 1036-mal, die Stadt stand ohne
+// Verkehr, die Welt lud kalt). Ein GLIED ist eine Funktion, die ein Kern (Datei des Manifests) als `function N(` trägt und ausführt
+// (`N: N` oder `N,` im Objekt der Ausfuhr) und die eine andere Datei als `.N` liest. Zwei Brüche, VOR der Tür beim Namen:
+// `fehlt` — eine Datei des Zugs liest `.N` neu (ihre Fassung in der Welt liest es nicht), kein Kern der Welt nach dem Zug nennt N, ein Kern
+// des Baums trägt und führt es aus → der Träger gehört in den Zug; `genommen` — ein Kern des Zugs nimmt ein ausgeführtes N, kein anderer
+// Kern der Welt nach dem Zug trägt es, ein Leser (Datei der Welt außerhalb des Zugs oder eine des Zugs) liest `.N` noch.
+// Quelle: ECMA-262 (2024) InitializeEnvironment — ResolveExport null → SyntaxError, BEVOR ein Modul-Körper läuft (0 Anweisungen).
+const gliedEsc = (n) => String(n).replace(/\$/g, "\\$");
+function gliedSicht(t, merk) {
+    const s = String(t || "");
+    if (merk && merk.has(s)) return merk.get(s);
+    const alle = (re, i = 1) => new Set([...s.matchAll(re)].map((m) => m[i]));
+    const v = {
+        lesungen: alle(/\.([A-Za-z_][\w$]*)/g),
+        defs: alle(/\bfunction\s+([A-Za-z_][\w$]*)\s*\(/g),
+        aus: new Set([...alle(/(?:^|[^\w$.])([A-Za-z_][\w$]*)\s*:\s*\1(?![\w$])/g), ...alle(/^[ \t]*([A-Za-z_][\w$]*)[ \t]*,?[ \t]*$/gm)]),
+        worte: alle(/[A-Za-z_$][\w$]*/g, 0),
+    };
+    if (merk) merk.set(s, v);
+    return v;
+}
+// die Namen, an denen ein Glied reißen KANN (die Menge, die der Leser der Welt holt): neue Lesungen der Zug-Dateien, ausgeführte Funktionen,
+// die ein Kern des Zugs nimmt → { neu, genommen }
+function gliedKandidaten({ zug = {}, welt = {}, kerne = [] } = {}, merk = new Map()) {
+    const K = new Set(kerne);
+    const neu = new Set();
+    const genommen = new Set();
+    for (const d of Object.keys(zug)) {
+        const alt = gliedSicht(welt[d], merk).lesungen;
+        for (const n of gliedSicht(zug[d], merk).lesungen) if (!alt.has(n)) neu.add(n);
+    }
+    for (const c of Object.keys(zug)) {
+        if (!K.has(c) || !welt[c]) continue;
+        const a = gliedSicht(welt[c], merk);
+        const z = gliedSicht(zug[c], merk);
+        for (const n of a.defs) if (a.aus.has(n) && !z.worte.has(n)) genommen.add(n);
+    }
+    return { neu: [...neu], genommen: [...genommen] };
+}
+// → [{ art: "fehlt" | "genommen", glied, leser, zeile, traeger }]. Mutante „alt“: kein Urteil (der Zug erreicht die Tür, wie bis A23 Lauf 3)
+// Die Kerne der Welt AUSSERHALB des Zugs gehen als Texte (`welt[c]`) oder als Namen ein, die der Leser der Welt mit git grep holt:
+// `nennt` (das Wort steht dort) und `traegt` (`function N(` steht dort) — dieselbe Frage, ohne jeden Kern zu lesen
+function zugGliedUrteil({ zug = {}, welt = {}, kerne = [], baum = {}, nennt = [], traegt = [], leser = [] } = {}, mutante = null) {
+    if (mutante === "alt") return [];
+    const merk = new Map();
+    const K = new Set(kerne);
+    const N = new Set(nennt);
+    const T = new Set(traegt);
+    for (const c of kerne) if (!(c in zug) && welt[c]) for (const w of gliedSicht(welt[c], merk).worte) N.add(w);
+    for (const c of kerne) if (!(c in zug) && welt[c]) for (const w of gliedSicht(welt[c], merk).defs) T.add(w);
+    const zugKerne = Object.keys(zug).filter((d) => K.has(d));
+    const zeileVon = (t, n) => String(t || "").split(/\r?\n/).findIndex((l) => new RegExp(`\\.${gliedEsc(n)}(?![\\w$])`).test(l)) + 1; // prettier-ignore
+    const { neu, genommen } = gliedKandidaten({ zug, welt, kerne }, merk);
+    const aus = [];
+    for (const n of neu) {
+        if (N.has(n) || zugKerne.some((c) => gliedSicht(zug[c], merk).worte.has(n))) continue;
+        const t = Object.keys(baum).find((c) => K.has(c) && !(c in zug) && gliedSicht(baum[c], merk).defs.has(n) && gliedSicht(baum[c], merk).aus.has(n)); // prettier-ignore
+        const d = t && Object.keys(zug).find((x) => gliedSicht(zug[x], merk).lesungen.has(n) && !gliedSicht(welt[x], merk).lesungen.has(n)); // prettier-ignore
+        if (d) aus.push({ art: "fehlt", glied: n, leser: d, zeile: zeileVon(zug[d], n), traeger: t });
+    }
+    for (const n of genommen) {
+        const c = zugKerne.find((x) => welt[x] && gliedSicht(welt[x], merk).defs.has(n) && !gliedSicht(zug[x], merk).worte.has(n)); // prettier-ignore
+        if (!c || T.has(n) || zugKerne.some((k) => k !== c && gliedSicht(zug[k], merk).defs.has(n))) continue;
+        const re = new RegExp(`\\.${gliedEsc(n)}(?![\\w$])`);
+        const l = (leser || []).find((x) => x && !(x.datei in zug) && x.datei !== c && re.test(x.text || "")) || Object.keys(zug).filter((d) => d !== c).map((d) => ({ datei: d, zeile: zeileVon(zug[d], n) })).find((x) => x.zeile > 0); // prettier-ignore
+        if (l) aus.push({ art: "genommen", glied: n, leser: l.datei, zeile: l.zeile, traeger: c });
+    }
+    return aus;
+}
+const zugGliedText = (G) => G.map((g) => (g.art === "fehlt" ? `GLIED FEHLT: ${g.leser}:${g.zeile} liest .${g.glied}, kein Kern der Welt trägt es — ${g.traeger} deines Baums trägt es, der Zug nicht` : `GLIED GENOMMEN: ${g.traeger} nimmt ${g.glied}, ${g.leser}:${g.zeile} liest es noch`)).join(" · "); // prettier-ignore
+// DER NERV DES GLIEDS (rein, an der Stelle, wo der Rufer den Zug freigibt): ein Zug, der mit reißendem Glied die Tür nimmt — Schwelle 0
+// (ECMA-262: ein ungelöster Name, 0 Anweisungen laufen). → die Zeile des Bruchs oder null
+const zugGliedNerv = ({ glied = [], frei = false, autor = "" } = {}) => (frei && glied.length ? `NERV GLIED: ${autor || "?"} — der Zug nimmt die Tür mit ${glied.length} reißendem Glied (${zugGliedText(glied).slice(0, 200)})` : null); // prettier-ignore
+// (liest) die Texte, die das Urteil braucht: die Welt ist der Kopf der Welt mit den lebenden Blobs (`tausch`, der jüngste je Datei), der
+// Baum die Platte von `quelle` oder der Kopf `baumRev`; git grep holt nur die Kerne, die einen Kandidaten nennen (-w, die Feinheit urteilt
+// die reine Funktion). Ein Fehler des Lesens ist eine Absage, nie ein stilles Durchwinken
+function zugGliedLesen({ texte = {}, weltKopf, manifest = [], quelle = null, baumRev = null, tausch = [] } = {}) {
+    const t0 = Date.now();
+    const sp = (cwd, args) => require("child_process").spawnSync("git", args, { cwd, encoding: "utf8", maxBuffer: 1 << 28, windowsHide: true, env: { ...process.env, ...GIT_OHNE_HOLEN } }); // prettier-ignore
+    const kerne = [...new Set((manifest || []).flatMap((c) => (c && c.scripts) || []).filter((d) => /\.m?js$/.test(d)))];
+    const zug = Object.fromEntries(Object.entries(texte).filter(([d]) => /\.m?js$/.test(d)));
+    const lebend = {};
+    for (const t of tausch || []) if (t && t.datei && t.blob) lebend[t.datei] = t.blob;
+    const zeig = (cwd, rev, d) => { const r = sp(cwd, ["show", `${rev}:${d}`]); return r.status === 0 ? r.stdout : ""; }; // prettier-ignore
+    // EIN Prozess für alle Texte der Welt (`cat-file --batch`): der lebende Blob, sonst der Kopf der Welt
+    const stapel = (ds) => {
+        const fragen = ds.map((d) => (lebend[d] ? lebend[d] : `${weltKopf}:${d}`));
+        const r = require("child_process").spawnSync("git", ["cat-file", "--batch"], { cwd: root, input: fragen.join("\n") + "\n", maxBuffer: 1 << 29, windowsHide: true, env: { ...process.env, ...GIT_OHNE_HOLEN } }); // prettier-ignore
+        const b = r.stdout || Buffer.alloc(0);
+        const aus = {};
+        let p = 0;
+        for (const d of ds) {
+            const e = b.indexOf(10, p);
+            if (e < 0) break;
+            const kopf = b.slice(p, e).toString("utf8").split(" ");
+            p = e + 1;
+            if (kopf[1] !== "blob") { aus[d] = ""; continue; } // prettier-ignore
+            const n = +kopf[2];
+            aus[d] = b.slice(p, p + n).toString("utf8");
+            p += n + 1;
+        }
+        return aus;
+    };
+    const weltText = (d) => stapel([d])[d] || "";
+    const grep = (cwd, rev, args, pfade) => {
+        const r = sp(cwd, ["grep", ...args, ...(rev ? [rev] : []), "--", ...pfade]);
+        if (r.status > 1) throw new Absage(`tausch: das Glied des Zugs ließ sich nicht prüfen (git grep an ${rev || cwd}: ${String(r.stderr || "").trim().slice(0, 160)}) — keine Tür genommen`); // prettier-ignore
+        return String(r.stdout || "").split(/\r?\n/).filter(Boolean).map((z) => (rev && z.startsWith(rev + ":") ? z.slice(rev.length + 1) : z)); // prettier-ignore
+    };
+    // die Kerne außerhalb des Zugs: ein lebender Blob geht als Text ein (wenige), der Rest als Namen aus git grep am Kopf der Welt
+    const aussen = kerne.filter((d) => !(d in zug));
+    const welt = stapel([...Object.keys(zug), ...aussen.filter((d) => lebend[d])]);
+    const { neu, genommen } = gliedKandidaten({ zug, welt, kerne });
+    const fest = aussen.filter((d) => !lebend[d]);
+    const def = (l) => `function[[:space:]]+(${l.map(gliedEsc).join("|")})[[:space:]]*\\(`;
+    const namenAus = (zeilen) => [...new Set(zeilen.map((z) => /([A-Za-z_$][\w$]*)\s*\(?$/.exec(z.split(":").pop().trim())).filter(Boolean).map((m) => m[1]))]; // prettier-ignore
+    const baum = {};
+    const leser = [];
+    // fehlt: nur, was ein Kern des Baums als Funktion trägt, kann fehlen — erst der Baum, dann die Welt für die wenigen Namen
+    const traeger = {}; // Name → die Kerne des Baums, die `function N(` tragen (EIN grep, -o mit Datei)
+    if (neu.length && (quelle || baumRev))
+        for (const z of grep(quelle || root, baumRev, ["-o", "-E", def(neu)], aussen)) {
+            const i = z.lastIndexOf(":");
+            const [n] = namenAus([z.slice(i + 1)]);
+            if (n) (traeger[n] = traeger[n] || new Set()).add(z.slice(0, i));
+        }
+    const neuDef = Object.keys(traeger);
+    const tBaum = Date.now();
+    const frag = [...new Set([...neuDef, ...genommen])];
+    // EIN grep am Kopf der Welt über Bücher und Kerne: die Zeilen der Kerne nennen (`nennt`) und tragen (`traegt`), die Zeilen mit `.N` lesen
+    const nenntS = new Set();
+    const traegtS = new Set();
+    const festS = new Set(fest);
+    if (frag.length)
+        for (const z of grep(root, weltKopf, ["-n", "-w", "-E", frag.map(gliedEsc).join("|")], [...(genommen.length ? ["stamm/*.js"] : []), ...fest])) {
+            const m = /^([^:]+):(\d+):(.*)$/.exec(z);
+            if (!m) continue;
+            for (const n of frag) {
+                if (!new RegExp(`(^|[^\\w$])${gliedEsc(n)}(?![\\w$])`).test(m[3])) continue;
+                if (festS.has(m[1])) nenntS.add(n);
+                if (festS.has(m[1]) && new RegExp(`\\bfunction\\s+${gliedEsc(n)}\\s*\\(`).test(m[3])) traegtS.add(n);
+                if (genommen.includes(n)) leser.push({ datei: m[1], zeile: +m[2], text: m[3] });
+            }
+        }
+    const nennt = [...nenntS];
+    const tWelt = Date.now();
+    const traegt = [...traegtS];
+    for (const d of new Set(neuDef.filter((n) => !nenntS.has(n)).flatMap((n) => [...traeger[n]])))
+        baum[d] = baumRev ? zeig(root, baumRev, d) : fs.readFileSync(path.join(quelle, d), "utf8");
+    return { zug, welt, kerne, baum, nennt, traegt, leser, namen: neu.length + genommen.length, ms: Date.now() - t0, teile: `Baum ${tBaum - t0} · Welt ${tWelt - tBaum} · Träger ${Date.now() - tWelt} ms` };
+}
+// der Selbsttest (`tausch --aus --selbsttest`): der Fall 17:10 nachgestellt (rein), das genommene Glied, eine fremde Lesung (`.clamp` einer
+// inneren Funktion) als Gegenprobe, der Nerv; dann an echten Köpfen: c843f095c4 (leibAusscheren) ohne seinen Kern und rückwärts, und die
+// gelandeten Züge der Linie als Gegenprobe (eine Absage dort ist falsch). Mutante „alt“ (kein Urteil)
+function zugGliedSelbsttest(mutante = null, { linie = 0 } = {}) {
+    const f = [];
+    const info = [];
+    const K = ["vehicle-core.js"];
+    const vAlt = "(function () {\n    function alt() {}\n    function clamp(x) { return x; }\n    return {\n        alt: alt,\n    };\n})();\n";
+    const vNeu = vAlt.replace("    return {", "    function leibAusscheren(l, k) {}\n    return {\n        leibAusscheren: leibAusscheren,");
+    const bAlt = "const a = vc.alt();\n";
+    const bNeu = bAlt + "const b = vc.leibAusscheren(w, k);\n";
+    const G1 = zugGliedUrteil({ zug: { "stamm/siedlung-verkehr.js": bNeu }, welt: { "stamm/siedlung-verkehr.js": bAlt, "vehicle-core.js": vAlt }, kerne: K, baum: { "vehicle-core.js": vNeu } }, mutante); // prettier-ignore
+    if (G1.length !== 1 || G1[0].art !== "fehlt" || G1[0].glied !== "leibAusscheren" || G1[0].zeile !== 2 || G1[0].traeger !== "vehicle-core.js") f.push(`der Fall 17:10 (Buch ohne Kern): ${JSON.stringify(G1)} — Soll GLIED FEHLT leibAusscheren, Leser :2, Träger vehicle-core.js`); // prettier-ignore
+    if (zugGliedUrteil({ zug: { "stamm/siedlung-verkehr.js": bNeu, "vehicle-core.js": vNeu }, welt: { "stamm/siedlung-verkehr.js": bAlt, "vehicle-core.js": vAlt }, kerne: K, baum: { "vehicle-core.js": vNeu } }, mutante).length) f.push("der ganze Zug (Buch mit Kern) reißt"); // prettier-ignore
+    const G2 = zugGliedUrteil({ zug: { "vehicle-core.js": vAlt }, welt: { "vehicle-core.js": vNeu }, kerne: K, leser: [{ datei: "stamm/siedlung-verkehr.js", zeile: 2989, text: "        return vc.leibAusscheren(W, k);" }] }, mutante); // prettier-ignore
+    if (G2.length !== 1 || G2[0].art !== "genommen" || G2[0].leser !== "stamm/siedlung-verkehr.js" || G2[0].zeile !== 2989) f.push(`das genommene Glied (Kern zurück, Buch liest): ${JSON.stringify(G2)} — Soll GLIED GENOMMEN leibAusscheren, Leser :2989`); // prettier-ignore
+    const fremd = zugGliedUrteil({ zug: { "stamm/x.js": "y.clamp(1);\n" }, welt: { "stamm/x.js": "", "vehicle-core.js": vAlt.replace(/clamp/g, "klemm") }, kerne: K, baum: { "vehicle-core.js": vAlt } }); // prettier-ignore
+    if (fremd.length) f.push(`die fremde Lesung .clamp (innere Funktion, nicht ausgeführt) reißt: ${JSON.stringify(fremd)}`);
+    if (!zugGliedNerv({ glied: [{ art: "fehlt", glied: "x", leser: "a", zeile: 1, traeger: "b" }], frei: true, autor: "platz5" })) f.push("der Nerv schweigt am freigegebenen Zug mit reißendem Glied"); // prettier-ignore
+    if (zugGliedNerv({ glied: [], frei: true }) || zugGliedNerv({ glied: [{ glied: "x" }], frei: false })) f.push("der Nerv feuert ohne Bruch");
+    if (mutante) return f;
+    // an echten Köpfen: der Kopf, der leibAusscheren brachte — sein Buch allein gegen seinen Vater, und sein Kern zurück gegen ihn selbst
+    const H = "c843f095c4";
+    const da = (r) => !!gitKennung(`${r}^{commit}`);
+    const man = (r) => { try { return JSON.parse(gitRuf("show", `${r}:cores.manifest.json`).stdout); } catch { return []; } }; // prettier-ignore
+    if (da(H)) {
+        const t = (r, d) => ({ [d]: gitRuf("show", `${r}:${d}`).stdout });
+        const R1 = zugGliedLesen({ texte: t(H, "stamm/siedlung-verkehr.js"), weltKopf: `${H}^`, manifest: man(H), baumRev: H });
+        const E1 = zugGliedUrteil(R1);
+        if (!E1.some((g) => g.art === "fehlt" && g.glied === "leibAusscheren" && g.traeger === "vehicle-core.js")) f.push(`echt ${H} (Buch ohne Kern): ${zugGliedText(E1) || "still"} — Soll GLIED FEHLT leibAusscheren`); // prettier-ignore
+        const R2 = zugGliedLesen({ texte: t(`${H}^`, "vehicle-core.js"), weltKopf: H, manifest: man(H) });
+        const E2 = zugGliedUrteil(R2);
+        if (!E2.some((g) => g.art === "genommen" && g.glied === "leibAusscheren" && g.leser === "stamm/siedlung-verkehr.js")) f.push(`echt ${H} (Kern zurück): ${zugGliedText(E2) || "still"} — Soll GLIED GENOMMEN leibAusscheren`); // prettier-ignore
+        info.push(`echt ${H}: Buch ohne Kern → ${E1.length} (${R1.ms} ms: ${R1.teile}) · Kern zurück → ${E2.length} (${R2.ms} ms: ${R2.teile})`);
+    } else info.push(`echt ${H}: Kopf fehlt in diesem Klon — übersprungen`);
+    // die Gegenprobe: jeder gelandete Kopf der Linie, der Bücher oder Kerne trägt, ist ein ganzer Zug — eine Absage dort ist falsch
+    if (linie > 0) {
+        const koepfe = gitRuf("log", "--format=%H", "-n", String(linie * 3), "origin/welt", "--", "stamm/*.js", "*-core.js", "*.js").stdout.split(/\r?\n/).filter(Boolean); // prettier-ignore
+        let n = 0;
+        let falsch = 0;
+        let msMax = 0;
+        for (const k of koepfe) {
+            if (n >= linie) break;
+            const M = man(k);
+            const kern = new Set(M.flatMap((c) => c.scripts || []));
+            const ds = gitRuf("diff", "--name-only", "--diff-filter=M", `${k}^`, k).stdout.split(/\r?\n/).filter((d) => d && (STAMM_BUCH.test(d) || kern.has(d))); // prettier-ignore
+            if (!ds.length) continue;
+            n++;
+            const R = zugGliedLesen({ texte: Object.fromEntries(ds.map((d) => [d, gitRuf("show", `${k}:${d}`).stdout])), weltKopf: `${k}^`, manifest: M, baumRev: k }); // prettier-ignore
+            const E = zugGliedUrteil(R);
+            msMax = Math.max(msMax, R.ms);
+            if (E.length) {
+                falsch++;
+                f.push(`Gegenprobe ${k.slice(0, 10)} (${ds.length} Dateien): ${zugGliedText(E).slice(0, 240)}`);
+            }
+        }
+        info.push(`Gegenprobe Linie: ${n} gelandete Züge, falsche Absagen ${falsch}, Lesen höchstens ${msMax} ms`);
+    }
+    return mutante ? f : Object.assign(f, { info });
+}
 // DIE KALTE FRACHT (werk29; Wort des Schöpfers: „was nicht heiß tauscht, ist eine fehlende Fähigkeit — bauen, nicht umgehen“, DENKWEISE
 // Satz 8: „nach einem SPRUNG … eines getauschten Buchs steht die Welt im ersten Bild so, wie sie dort kalt geladen stünde“). Bis hier
 // endete ein Tausch, der nicht heiß ging, auf drei Wegen falsch: `tausch --aus` sagte nein („ein Blob aus dem Baum lädt die geteilte Welt
@@ -18306,6 +18519,19 @@ async function tauschAus({ buch, zeile, akt0, weltKopf, mit = [], wort = null, z
     if (!zurueck) {
         const anders = quelle ? baumAnders(quelle, weltKopf, M0) : [];
         for (const z of zugMischstand({ dateien: Object.keys(texte), manifest: M0, baumAnders: anders, lebend: akt0.fremd || [], ich: autorName() })) console.log(z);
+    }
+    // DAS GLIED VOR DER TÜR (platz7, A23 Lauf 3, `zugGliedUrteil`; OMEN 9.12. 17:10): liest eine Datei des Zugs eine Funktion eines Kerns, die die
+    // Welt nicht trägt, oder nimmt ein Kern des Zugs eine, die die Welt noch liest, nimmt der Zug keine Tür — Glied, Leser:Zeile, Träger, Griff
+    if (!zurueck && quelle) {
+        const GL = zugGliedLesen({ texte, weltKopf, manifest: texte["cores.manifest.json"] ? JSON.parse(texte["cores.manifest.json"]) : M0, quelle, tausch: akt0.tausch || [] }); // prettier-ignore
+        const G = zugGliedUrteil(GL);
+        if (G.length) {
+            const mit = [...new Set([...Object.keys(texte).filter((d) => d !== "cores.manifest.json"), ...G.filter((g) => g.art === "fehlt").map((g) => g.traeger)])]; // prettier-ignore
+            throw new Absage(`tausch: ${zugGliedText(G)} — keine Tür genommen (${GL.ms} ms)${G.some((g) => g.art === "fehlt") ? `; der Zug mit seinem Glied: \`tausch ${mit.join(" ")} --aus ${hat("gast") ? "." : baum}\`` : "; trag den Leser mit, der es nicht mehr liest, oder lass das Glied im Kern"}`, { hilfe: "" }); // prettier-ignore
+        }
+        const nerv = zugGliedNerv({ glied: G, frei: true, autor: autorName() });
+        if (nerv) throw new Absage(nerv, { hilfe: "" });
+        console.log(`GLIED: ${GL.namen} neue Lesungen und genommene Funktionen gegen ${Object.keys(GL.welt).length} Dateien der Welt geprüft, keines reißt (${GL.ms} ms)`); // prettier-ignore
     }
     // der Reflex und das Delta der Strömung urteilen über DIESEN Baum (sein Feld ist der Baum des Rufers); aus einem fremden Baum schweigen sie
     const eigen = quelle === root;
@@ -24860,6 +25086,12 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             const mKalt = ["alt", "blind"].map((m) => [m, zugKaltSelbsttest(m).length]);
             for (const [m, n] of mKalt) if (!n) f.push(`die Mutante „${m}“ bleibt grün — der Fall misst nichts`);
             console.log(`KALT VOR DER TÜR (A23): der Fall 18:56, Nerv, Code der Tür — Mutanten ROT: ${mKalt.map(([m, n]) => `„${m}“ ${n}`).join(" · ")}`);
+            // DAS GLIED VOR DER TÜR (platz7, A23 Lauf 3): der Fall 17:10, das genommene Glied, der Nerv, echte Köpfe und die Gegenprobe der Linie
+            const sG = zugGliedSelbsttest(null, { linie: Number(opt("--linie") || 0) });
+            f.push(...sG.map((x) => "GLIED: " + x));
+            const mGlied = zugGliedSelbsttest("alt").length;
+            if (!mGlied) f.push("die Mutante „alt“ (kein Glied-Urteil) bleibt grün — der Fall misst nichts");
+            console.log(`GLIED VOR DER TÜR (A23): der Fall 17:10 — Mutante „alt“ ROT ${mGlied} · ${(sG.info || []).join(" · ")}`);
             const kk =kerneKalt(jsonLesen("cores.manifest.json"), (s) => (fs.existsSync(path.join(root, s)) ? fs.readFileSync(path.join(root, s), "utf8") : "")); // prettier-ignore
             console.log(`KERNE, DIE HEUTE NUR KALT REISEN (Bindungen auf oberster Ebene, ihr Tausch lädt die Welt EINMAL): ${kk.length ? kk.join(" · ") : "keiner"}`); // prettier-ignore
             selbsttestEnde(f, "tausch --aus: der Zug aus Kern und Buch geht in EINER Reihe (Naht, Kerne in der Folge ihres Lesens, die Pflicht, die Bücher; Mutante „buch vor kern“ fällt); je Datei lebt der fremde Blob genau bis zum nächsten Tausch derselben Datei (Rücktausch, Folge, fremde Probe), ein Laden spielt ihn wieder ein (die Geschichte der Tür); Wurf, Naht HALB, schwarze Mitte und Bildzeit über dem Band tauschen zurück; die Tür nennt ihn mit Autor, Baum und Alter; der Beleg des Bilds trägt nur, was die Welt von diesem Autor zuletzt trägt; die Griffe der Texte sind dieselben wie die der Probe; KALT: der Seiten-Server liefert nach einem kalten Tausch von foundry-core.js genau dessen Blob, die Linie gewinnt, sobald sie die Datei bewegt, die Heilung nimmt die Fracht, der Beleg steht im Abnahme-Buch und `lande` nimmt ihn mit dem Bild danach, `--zurueck` einer Datei lässt jede andere stehen (Mutanten „ohne Fracht“ und „je Buch“ fallen)"); // prettier-ignore
