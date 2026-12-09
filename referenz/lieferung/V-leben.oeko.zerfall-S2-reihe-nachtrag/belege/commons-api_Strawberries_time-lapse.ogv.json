@@ -1,0 +1,110 @@
+{
+ "title": "File:Strawberries time-lapse.ogv",
+ "api": {
+  "pageid": 10324849,
+  "ns": 6,
+  "title": "File:Strawberries time-lapse.ogv",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 11494278,
+    "width": 1280,
+    "height": 720,
+    "duration": 30,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/0/03/Strawberries_time-lapse.ogv?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Strawberries_time-lapse.ogv",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/10324849",
+    "sha1": "aff865852e2c2eab9c2f1ac10f431b06e768537b",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2010-05-13 21:53:12",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Strawberries time-lapse",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "Media of the day|Ogv videos|Featured pictures on Wikipedia, Spanish|Video display resolution 1280 x 720|Time-lapse videos of plants|Flickr videos reviewed by trusted users|Files with Assessments template missing SDC Commons no value quality assessment|Moldy strawberries|Videos of strawberries|Time-lapse videos of fungi|Videos of decomposition|Videos with reversed time progression|Videos for Microworld Exhibition",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "<p>Now some where I put down down a bowl of strawberries that I was going to have for my afternoon tea.\n</p><p>techy info/ update\n</p><p>The Sony A1E has a time lapse function hidden in the menu and the stills are captured to a memory card.\n</p><p>Whilst you haven't as much control as you would have with a timer on a DSLR, the A1E is silent. The last thing you want is a DSLR clicking away all night in the next room. \n</p><p>The time lapse was shot in a vry large cupboard and lite by an interfit light that lo energy bulbs .\n</p>\nthe Pan/zoom is post-processed in after effects . i think the stills started life as 1440 by 1080 HDV and the video 720p",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2010-03-13 06:55",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.flickr.com/photos/42440178@N04/4428798531/\">Strawberries for tea? A rather fruity timelapse</a>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.flickr.com/people/42440178@N04\">Mark Rigler</a> from Poole, England",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "CC BY 2.0",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Creative Commons Attribution 2.0",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "true",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "LicenseUrl": {
+      "value": "https://creativecommons.org/licenses/by/2.0",
+      "source": "commons-desc-page"
+     },
+     "Copyrighted": {
+      "value": "True",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "cc-by-2.0",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "application/ogg"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 1293196861,
+    "parentid": 1293112478,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "== {{int:filedesc}} ==\n{{Information\n|Description=Now some where I put down down a bowl of strawberries that I was going to have for my afternoon tea.\n\ntechy info/ update\n\nThe Sony A1E has a time lapse function hidden in the menu and the stills are captured to a memory card.\n\nWhilst you haven't as much control as you would have with a timer on a DSLR, the A1E is silent. The last thing you want is a DSLR clicking away all night in the next room. \n\nThe time lapse was shot in a vry large cupboard and lite by an interfit light that lo energy bulbs .\n\nthe Pan/zoom is post-processed in after effects . i think the stills started life as 1440 by 1080 HDV and the video 720p\n|Source=[https://www.flickr.com/photos/42440178@N04/4428798531/ Strawberries for tea? A rather fruity timelapse]\n|Date=2010-03-13 06:55\n|Author=[https://www.flickr.com/people/42440178@N04 Mark Rigler] from Poole, England\n|Permission=\n|other_versions=\n}}\n\n{{Assessments|eswiki=1}}\n\n== {{int:license-header}} ==\n{{cc-by-2.0}}\n{{flickrreview|Fetchcomms|2010-05-14}}\n== {{Assessment}} ==\n{{Media of the day|2013|12|09}}\n\n[[Category:Videos of strawberries]]\n[[Category:Time-lapse videos of plants]]\n[[Category:Videos of decomposition]]\n[[Category:Time-lapse videos of fungi]]\n[[Category:Moldy strawberries]]\n[[Category:Ogv videos]]\n[[Category:Video display resolution 1280 x 720]]\n[[Category:Videos with reversed time progression]]\n[[Category:Videos for Microworld Exhibition]]"
+     }
+    }
+   }
+  ]
+ }
+}

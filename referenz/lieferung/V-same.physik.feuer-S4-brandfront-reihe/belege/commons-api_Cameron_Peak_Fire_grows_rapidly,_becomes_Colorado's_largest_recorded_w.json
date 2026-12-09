@@ -1,0 +1,106 @@
+{
+ "title": "File:Cameron Peak Fire grows rapidly, becomes Colorado's largest recorded wildfire (CIRA 2020-10-14).webm",
+ "api": {
+  "pageid": 164703417,
+  "ns": 6,
+  "title": "File:Cameron Peak Fire grows rapidly, becomes Colorado's largest recorded wildfire (CIRA 2020-10-14).webm",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 5498233,
+    "width": 800,
+    "height": 600,
+    "duration": 8.264,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/c/ca/Cameron_Peak_Fire_grows_rapidly%2C_becomes_Colorado%27s_largest_recorded_wildfire_%28CIRA_2020-10-14%29.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Cameron_Peak_Fire_grows_rapidly,_becomes_Colorado%27s_largest_recorded_wildfire_(CIRA_2020-10-14).webm",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/164703417",
+    "sha1": "28832f2bd6b228f435354367a42b83ac383f50e7",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2025-05-04 16:42:18",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Cameron Peak Fire grows rapidly, becomes Colorado's largest recorded wildfire (CIRA 2020-10-14)",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "PD US NOAA|Uploaded with video2commons|Video display resolution 800 x 600|Videos taken on 2020-10-14|Videos of satellite pictures of Earth|Satellite pictures of the 2020 California wildfires|GOES 16 pictures|CIRA files uploaded by OptimusPrimeBot|2020 satellite pictures from CIRA|Satellite pictures of Cameron Peak Fire",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "Cameron Peak Fire grows rapidly, becomes Colorado's largest recorded wildfire",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "Taken on 14 October 2020",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://satlib.cira.colostate.edu/loop_of_the_day/2020-10-14\">Cameron Peak Fire grows rapidly, becomes Colorado's largest recorded wildfire</a>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "GOES imagery: CSU/CIRA &amp; NOAA",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "Public domain",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Public domain",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "false",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Copyrighted": {
+      "value": "False",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "pd",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "video/webm"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 1289920512,
+    "parentid": 1111298016,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "== {{int:filedesc}} ==\n{{Information\n| description = {{en|1=Cameron Peak Fire grows rapidly, becomes Colorado's largest recorded wildfire}}\n| date = {{Taken on|2020-10-14|location=}}\n| source = [https://satlib.cira.colostate.edu/loop_of_the_day/2020-10-14 Cameron Peak Fire grows rapidly, becomes Colorado's largest recorded wildfire]\n| author = GOES imagery: CSU/CIRA & NOAA\n| other versions = <gallery>\nCameron_Peak_Fire_grows_rapidly,_becomes_Colorado's_largest_recorded_wildfire_(CIRA_2020-10-14).gif|GIF version\n</gallery>\n| other fields = {{information field|name=Products|value=GOES-16 GeoColor + visible (band 2) + fire temperature}}{{information field|name=Satellite|value=GOES-16}}\n}}\n=={{int:license-header}}==\n{{PD-USGov-NOAA}}\n[[Category:2020 satellite pictures from CIRA]]\n[[Category:CIRA files uploaded by OptimusPrimeBot]]\n[[Category:Satellite pictures of the 2020 California wildfires]]\n[[Category:Satellite pictures of Cameron Peak Fire]]\n[[Category:GOES 16 pictures]]\n[[Category:Video display resolution 800 x 600]]\n\n[[Category:Uploaded with video2commons]]\n[[Category:Videos of satellite pictures of Earth]]"
+     }
+    }
+   }
+  ]
+ }
+}

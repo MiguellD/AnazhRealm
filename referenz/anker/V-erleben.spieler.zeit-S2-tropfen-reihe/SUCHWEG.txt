@@ -1,0 +1,9 @@
+V-erleben.spieler.zeit-S2-tropfen-reihe — Suchweg 09.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API, filetype:video): „filetype:video slow motion water drop“ (12 Treffer: Animationen, MakingASplash, Ballon-Serie, Tropfen in gelbes Wasser)
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „water drop splash high speed“ → 88 Treffer, erste: Splash (explore!) | Pure Milk Drop | Twilight; Bildsuche; die ersten Treffer sind Einzelbilder, keine Reihe vom selben Standpunkt erkennbar; nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „water drop“ → 551 Beobachtungen; je Beobachtung ein Tag und ein Foto, keine Reihe am selben Ort, nicht übernommen.
+4. US-Behörden (Public domain): Commons-Treffer ohne US-Behörde.
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „(drop OR droplet) AND impact AND high-speed“ → 74014 Treffer, erste Titel: Emulsion Topology Modulates Foliar Delivery across Structured Leaf Int | Precisely Timed On-Demand Droplet Ejection and Collision in Free Space; Titel gesichtet, Volltext nicht gelesen.
+Übernommen: MakingASplash (CC BY-SA 4.0, 1000 fps), Ballon 9128 (CC BY-SA 3.0, 480 fps).
+Vorgemerkt: Ballon 9127/9129/9099/9130/9124 (CC BY-SA 3.0, gleiche Serie), Tropfen in gelbes Wasser (CC BY-SA 4.0, Bild unscharf: nicht übernommen). Reine Computeranimationen („Slow motion drop“, CC BY 3.0) ausgeschlossen.
+Lücke: Fallzeit eines Tropfens als gedruckte Zahl: in beiden Videos nicht gedruckt (nur Bildrate).

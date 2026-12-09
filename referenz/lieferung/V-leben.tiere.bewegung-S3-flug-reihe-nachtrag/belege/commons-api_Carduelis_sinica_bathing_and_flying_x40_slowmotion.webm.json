@@ -1,0 +1,110 @@
+{
+ "title": "File:Carduelis sinica bathing and flying x40 slowmotion.webm",
+ "api": {
+  "pageid": 89068465,
+  "ns": 6,
+  "title": "File:Carduelis sinica bathing and flying x40 slowmotion.webm",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 17493211,
+    "width": 1920,
+    "height": 1080,
+    "duration": 38.038000000000004,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/8/84/Carduelis_sinica_bathing_and_flying_x40_slowmotion.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Carduelis_sinica_bathing_and_flying_x40_slowmotion.webm",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/89068465",
+    "sha1": "9104521d2f9c28a7eddcb10c39d311a564b51461",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2020-04-11 22:50:20",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Carduelis sinica bathing and flying x40 slowmotion",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "Chloris sinica|Self-published work|Birds in flight|Videos of bathing animals|Slow motion videos of insects",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "Finch bathing and flying, Japan, Tokai region, filmed with 960 frames per second",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2020-04-11",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a href=\"//commons.wikimedia.org/wiki/User:Phonon.b\" title=\"User:Phonon.b\">Phonon.b</a>",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "CC BY-SA 4.0",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Creative Commons Attribution-Share Alike 4.0",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "true",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "LicenseUrl": {
+      "value": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "commons-desc-page"
+     },
+     "Copyrighted": {
+      "value": "True",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "cc-by-sa-4.0",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "video/webm"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 1254435303,
+    "parentid": 1246692821,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "=={{int:filedesc}}==\n{{Information\n|description={{ja|1=カワラヒワの水浴びと飛翔\n日本、東海地方\n960fps}}\n{{en|Finch bathing and flying, Japan, Tokai region, filmed with 960 frames per second}}\n{{de|Fink badend und fliegend, Japan, Tokai Region, gefilmt mit 960 Bildern pro Sekunde}}\n|date=2020-04-11\n|source={{own}}\n|author=[[User:Phonon.b|Phonon.b]]\n|permission=\n|other versions=\n}}\n\n=={{int:license-header}}==\n{{self|cc-by-sa-4.0}}\n\n[[Category:Chloris sinica]]\n[[Category:Slow motion videos of insects]]\n[[Category:Videos of bathing animals]]\n[[Category:Birds in flight]]"
+     }
+    }
+   }
+  ]
+ }
+}

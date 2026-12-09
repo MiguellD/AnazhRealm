@@ -1,0 +1,123 @@
+{
+ "title": "File:Time-lapse recording of a lenticular cloud.webm",
+ "api": {
+  "pageid": 175569705,
+  "ns": 6,
+  "title": "File:Time-lapse recording of a lenticular cloud.webm",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 189178221,
+    "width": 2880,
+    "height": 2160,
+    "duration": 21,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/5/51/Time-lapse_recording_of_a_lenticular_cloud.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Time-lapse_recording_of_a_lenticular_cloud.webm",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/175569705",
+    "sha1": "60c92f73e99809aa9b7469d87771c7d470633e58",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2025-09-27 22:00:21",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Time-lapse recording of a lenticular cloud",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "Self-published work|Files with coordinates missing SDC location of creation|Time-lapse videos of clouds|Altocumulus lenticularis clouds",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "GPSLatitude": {
+      "value": "47.293030",
+      "source": "commons-desc-page"
+     },
+     "GPSLongitude": {
+      "value": "11.475800",
+      "source": "commons-desc-page"
+     },
+     "GPSMapDatum": {
+      "value": "WGS-84",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "Time-lapse recording of a lenticular cloud above the Inn valley, Tyrol,  Austria on 21.09.2025\n<p>Camera: Olympus E-M10 Mark II\nFocal Length: 14mm\n1/4000s, f/4.0\n</p>\n4 seconds per frame",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2025-09-21",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a href=\"//commons.wikimedia.org/wiki/User:Paethon\" title=\"User:Paethon\">Paethon</a>",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "CC BY 4.0",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Creative Commons Attribution 4.0",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "true",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "LicenseUrl": {
+      "value": "https://creativecommons.org/licenses/by/4.0",
+      "source": "commons-desc-page"
+     },
+     "Copyrighted": {
+      "value": "True",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "cc-by-4.0",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "video/webm"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 1113435334,
+    "parentid": 1113434944,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "=={{int:filedesc}}==\n{{Information\n|description={{en|1=Time-lapse recording of a lenticular cloud above the Inn valley, Tyrol,  Austria on 21.09.2025\n\nCamera: Olympus E-M10 Mark II\nFocal Length: 14mm\n1/4000s, f/4.0\n4 seconds per frame}}\n{{de|1=Zeitrafferaufnahme einer Lenticulariswolke über dem Inntal, Tirol, Österreich am 21.09.2025\n\nKamera: Olympus E-M10 Mark II\nBrennweite: 14 mm\n1/4000 s, f/4,0\n4 Sekunden pro Bild}}\n|date=2025-09-21\n|source={{own}}\n|author=[[User:Paethon|Paethon]]\n|permission=\n|other versions=\n}}\n{{Location|47.29303|11.4758|heading:150}}\n\n=={{int:license-header}}==\n{{self|cc-by-4.0}}\n\n[[Category:Altocumulus lenticularis clouds]]\n[[Category:Time-lapse videos of clouds]]"
+     }
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,110 @@
+{
+ "title": "File:Rib Mountain Fawns.ogv",
+ "api": {
+  "pageid": 31666048,
+  "ns": 6,
+  "title": "File:Rib Mountain Fawns.ogv",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 16500794,
+    "width": 640,
+    "height": 480,
+    "duration": 30.507210884353743,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/d/d1/Rib_Mountain_Fawns.ogv?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Rib_Mountain_Fawns.ogv",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/31666048",
+    "sha1": "9a2359911a392264fc2d02b40b47cb558ce4f89a",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2014-03-17 17:40:53",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Rib Mountain Fawns",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "Rib Mountain State Park|Self-published work|Videos of Cervidae|Odocoileus virginianus in Wisconsin",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "When I reached the top of the hill where the campground road begins, I found these two white-tailed deer fawns (<i>Odocoileus virginianus</i>) eating food which had been laid out for them. Filmed in Rib Mountain State Park, Wisconsin, USA.",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2014-03-17 12:38:32",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a href=\"//commons.wikimedia.org/wiki/User:Markheffron2\" title=\"User:Markheffron2\">Markheffron2</a>",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "CC BY-SA 3.0",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Creative Commons Attribution-Share Alike 3.0",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "true",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "LicenseUrl": {
+      "value": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "commons-desc-page"
+     },
+     "Copyrighted": {
+      "value": "True",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "cc-by-sa-3.0",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "application/ogg"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 940879817,
+    "parentid": 534248868,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "=={{int:filedesc}}==\n{{Information\n|description={{en|1=When I reached the top of the hill where the campground road begins, I found these two white-tailed deer fawns (''Odocoileus virginianus'') eating food which had been laid out for them. Filmed in Rib Mountain State Park, Wisconsin, USA.}}\n|date=2014-03-17 12:38:32\n|source={{own}}\n|author=[[User:Markheffron2|Markheffron2]]\n|permission=\n|other_versions=\n}}\n\n=={{int:license-header}}==\n{{self|cc-by-sa-3.0}}\n\n[[Category:Odocoileus virginianus in Wisconsin]]\n[[Category:Rib Mountain State Park]]\n[[Category:Videos of Cervidae]]"
+     }
+    }
+   }
+  ]
+ }
+}

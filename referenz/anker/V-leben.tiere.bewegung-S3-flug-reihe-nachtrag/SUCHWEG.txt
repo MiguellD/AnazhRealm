@@ -1,0 +1,9 @@
+V-leben.tiere.bewegung-S3-flug-reihe-nachtrag — Suchweg 09.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API, filetype:video): „filetype:video bird flight slow motion“ (Treffer: Finkenvogel (Carduelis sinica) 960 fps, Schwalbe 480 fps, Kolibri, Zebrafink-Studie), „filetype:video horse gallop slow motion“ (0)
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „bird flight slow motion“ → 2 Treffer, erste: It's a long way down | Huntington Beach: Gulls; Bildsuche; die ersten Treffer sind Einzelbilder, keine Reihe vom selben Standpunkt erkennbar; nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „bird flight“ → 3026 Beobachtungen; je Beobachtung ein Tag und ein Foto, keine Reihe am selben Ort, nicht übernommen.
+4. US-Behörden (Public domain): Commons-Treffer ohne US-Behörde. Muybridge: Smithsonian-Seiten (CC0) per Browser nötig, siehe Bericht.
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „bird AND flight AND high-speed AND video“ → 761 Treffer, erste Titel: Tail flaring during agonism in hummingbirds. | Unrecognized importance of hawking prey capture tactics in a tropical ; Titel gesichtet, Volltext nicht gelesen.
+Übernommen: Finkenvogel (Carduelis sinica) 960 fps (CC BY-SA 4.0).
+Vorgemerkt: Schwalbe 9949 (CC BY-SA 3.0, 480 fps; Vogel nur kurz im Bild, nicht übernommen), Kolibri (CC BY 2.0, 336x252), Rosenköpfchen-Wendung (CC BY 4.0, Studie).
+Lücke: Flügelschlagfrequenz: nicht gedruckt.

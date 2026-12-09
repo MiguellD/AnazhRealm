@@ -1,0 +1,110 @@
+{
+ "title": "File:Common nase swimming in the shallow water.webm",
+ "api": {
+  "pageid": 35057251,
+  "ns": 6,
+  "title": "File:Common nase swimming in the shallow water.webm",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 96438517,
+    "width": 1920,
+    "height": 1080,
+    "duration": 30,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/d/d2/Common_nase_swimming_in_the_shallow_water.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Common_nase_swimming_in_the_shallow_water.webm",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/35057251",
+    "sha1": "b143f15f7b3791fd0311a19d72171a167f902e38",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2014-09-01 09:44:10",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Common nase swimming in the shallow water",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "Chondrostoma nasus|Self-published work|Fish of Bosnia and Herzegovina|Videos without audio|Underwater videos|Fish species of the Drina river|Wiki Drina biodiversity project|Videos of swimming animals",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "A school of Common nase (Chondrostoma nasus) swimming in the shallow water of river Drina near Višegrad in Bosnia and Herzegovina.",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2014-09-01 11:30:20",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a href=\"//commons.wikimedia.org/wiki/User:Liquid_Art\" title=\"User:Liquid Art\">Liquid Art</a>",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "CC BY-SA 4.0",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Creative Commons Attribution-Share Alike 4.0",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "true",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "LicenseUrl": {
+      "value": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "commons-desc-page"
+     },
+     "Copyrighted": {
+      "value": "True",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "cc-by-sa-4.0",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "video/webm"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 1187612906,
+    "parentid": 928033872,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "=={{int:filedesc}}==\n{{Information\n|description={{en|1=A school of Common nase (Chondrostoma nasus) swimming in the shallow water of river Drina near Višegrad in Bosnia and Herzegovina.}}{{sr-el|1=Jato skobalja pliva u plitkoj vodi u reci Drini blizu grada Višegrada u Bosni i Hercegovini.}}{{sr-ec|1=Јато скобаља плива у плиткој води у реци Дрини близу града Вишеграда у Босни и Херцеговини.}}\n|date=2014-09-01 11:30:20\n|source={{own}}\n|author=[[User:Liquid Art|Liquid Art]]\n|permission=\n|other_versions=\n}}\n\n=={{int:license-header}}==\n{{self|cc-by-sa-4.0}}\n\n{{Wiki Drina biodiversity}}\n\n[[Category:Fish species of the Drina river]]\n[[Category:Chondrostoma nasus]]\n[[Category:Fish of Bosnia and Herzegovina]]\n[[Category:Videos without audio]]\n[[Category:Underwater videos]]\n[[Category:Videos of swimming animals]]"
+     }
+    }
+   }
+  ]
+ }
+}

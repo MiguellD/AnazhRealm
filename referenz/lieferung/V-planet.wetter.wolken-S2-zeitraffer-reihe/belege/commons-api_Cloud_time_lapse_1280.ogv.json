@@ -1,0 +1,106 @@
+{
+ "title": "File:Cloud time lapse 1280.ogv",
+ "api": {
+  "pageid": 9810877,
+  "ns": 6,
+  "title": "File:Cloud time lapse 1280.ogv",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 13548729,
+    "width": 1280,
+    "height": 720,
+    "duration": 34.96,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/Cloud_time_lapse_1280.ogv?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Cloud_time_lapse_1280.ogv",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/9810877",
+    "sha1": "a9a0f0cc17b3056b0361269151da34faac0d435d",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2010-03-23 05:16:25",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Cloud time lapse 1280",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "Self-published work|PD-self|Ogv videos|Video display resolution 1280 x 720|Time-lapse videos of clouds",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "Cloud time-lapse footage recorded at 5 second intervals. Final footage is 125x normal speed.",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2010-03-14",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Error406&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Error406 (page does not exist)\">Error406</a>",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "Public domain",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Public domain",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "false",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Copyrighted": {
+      "value": "False",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "pd",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "application/ogg"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 862433260,
+    "parentid": 497035232,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "== {{int:filedesc}} ==\n{{Information\n|Description={{en|1=Cloud time-lapse footage recorded at 5 second intervals. Final footage is 125x normal speed.}}\n|Source={{own}}\n|Author=[[User:Error406|Error406]]\n|Date=2010-03-14\n|Permission=\n|other_versions=\n}}\n\n[[Category:Time-lapse videos of clouds]]\n[[Category:Ogv videos]]\n[[Category:Video display resolution 1280 x 720]]\n\n== {{int:license-header}} ==\n{{PD-self}}"
+     }
+    }
+   }
+  ]
+ }
+}

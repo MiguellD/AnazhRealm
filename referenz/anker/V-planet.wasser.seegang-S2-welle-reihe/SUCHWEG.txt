@@ -1,0 +1,9 @@
+V-planet.wasser.seegang-S2-welle-reihe — Suchweg 09.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API, filetype:video): „filetype:video waves breaking ocean“ (Treffer: Itō, Wellfleet, Pacific Palisades, Big Sur, Kalaloch, Madeira), „… waterfall“, „… river flow timelapse“
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „ocean waves breaking“ → 240 Treffer, erste: Overhead view of a clear ocean wave breaking with  | Ocean waves breaking on rocks on Vancouver Island  | Ocean Wave Breaking PLC-BE-CB-4; Bildsuche; die ersten Treffer sind Einzelbilder, keine Reihe vom selben Standpunkt erkennbar; nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „ocean waves“ → 12 Beobachtungen; je Beobachtung ein Tag und ein Foto, keine Reihe am selben Ort, nicht übernommen.
+4. US-Behörden (Public domain): NOAA-Seegang liegt in V-planet.wasser.seegang-S2-ndbc; Videos von US-Behörden zu Wellen waren in der Commons-Suche: CIRA „Marquesas sun glint“ (Public domain, Satellit), nicht übernommen.
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „wave AND breaking AND video“ → 2364 Treffer, erste Titel: Rip current detection in nearshore areas through UAV video analysis us | Controlling the synchronization and symmetry breaking of coupled bacte; Titel gesichtet, Volltext nicht gelesen.
+Übernommen: Pyramidenwellen Itō (CC BY 3.0), Wellfleet Erin (CC BY 4.0).
+Vorgemerkt: Kalaloch Beach 4 (CC BY-SA 4.0), Hurrikan Jova Pacific Palisades (CC BY-SA 4.0), Wasserfälle (Huascarán CC0, Watagataki CC0). Ausgeschlossen: „Breaking of a wave reaching the beach.ogv“ (CC BY-SA 4.0): zeigt eine 3D-Animation, kein Foto.
+Lücke: Wellenhöhe und Periode am Kameraort: nicht gedruckt.

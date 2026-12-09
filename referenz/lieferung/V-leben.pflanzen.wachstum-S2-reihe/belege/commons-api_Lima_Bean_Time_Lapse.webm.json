@@ -1,0 +1,115 @@
+{
+ "title": "File:Lima Bean Time Lapse.webm",
+ "api": {
+  "pageid": 48111538,
+  "ns": 6,
+  "title": "File:Lima Bean Time Lapse.webm",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 63282660,
+    "width": 1280,
+    "height": 720,
+    "duration": 119.005,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/6/65/Lima_Bean_Time_Lapse.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Lima_Bean_Time_Lapse.webm",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/48111538",
+    "sha1": "116fd547e6a684957cb1da3a714c888a93a9a1a4",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2016-04-20 14:40:05",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Lima Bean Time Lapse",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "Files from external sources with reviewed licenses|Videos from YouTube|Media of the day|Uploaded with video2commons|Time-lapse videos of plants|Videos of beans|Phaseolus lunatus (seedlings)",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "I photographed this time lapse of several lima beans sprouting over a six day period, taking more than 1,600 photos.",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2014-03-22",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<bdi lang=\"en\" dir=\"ltr\"><a href=\"//commons.wikimedia.org/wiki/Commons:YouTube_files\" title=\"Commons:YouTube files\">YouTube</a>: <a rel=\"nofollow\" class=\"external text\" href=\"https://www.youtube.com/watch?v=iZMjBO6A7AE\"><bdi lang=\"\">Lima Bean Time Lapse</bdi></a> – View/save archived versions on <a rel=\"nofollow\" class=\"external text\" href=\"https://web.archive.org/web/*/https://www.youtube.com/watch?v=iZMjBO6A7AE\">archive.org</a></bdi>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.youtube.com/user/davelansingmi\">David Marvin</a>",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "CC BY 3.0",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Creative Commons Attribution 3.0",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "true",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Attribution": {
+      "value": "David Marvin",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "LicenseUrl": {
+      "value": "https://creativecommons.org/licenses/by/3.0",
+      "source": "commons-desc-page"
+     },
+     "Copyrighted": {
+      "value": "True",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "cc-by-3.0",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "video/webm"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 1313430619,
+    "parentid": 1306497326,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "=={{int:filedesc}}==\n{{Information\n|description={{en|1=I photographed this time lapse of several lima beans sprouting over a six day period, taking more than 1,600 photos.}}\n{{de|1=Wachstum von [[:de:Limabohne|Limabohnen]] (''[[:Category:Phaseolus lunatus|Phaseolus lunatus]]'') im Zeitraffer über 6 Tage.}}\n|date=2014-03-22\n|source={{From YouTube|1=iZMjBO6A7AE|2=Lima Bean Time Lapse}}\n|author=[https://www.youtube.com/user/davelansingmi David Marvin]\n|permission=\n|other_versions=\n|other_fields=\n}}\n{{Media of the day|2016|04|20}}\n\n=={{int:license-header}}==\n{{YouTube CC-BY|David Marvin}}\n{{LicenseReview|site={{From YouTube|1=iZMjBO6A7AE|2=Lima Bean Time Lapse}}|user=INeverCry|date=2016-04-11}}\n\n[[Category:Uploaded with video2commons]]\n[[Category:Phaseolus lunatus (seedlings)]]\n[[Category:Time-lapse videos of plants]]\n[[Category:Videos of beans]]"
+     }
+    }
+   }
+  ]
+ }
+}

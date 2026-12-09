@@ -1,0 +1,115 @@
+{
+ "title": "File:Water lily time-lapse.ogv",
+ "api": {
+  "pageid": 21197030,
+  "ns": 6,
+  "title": "File:Water lily time-lapse.ogv",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 4483501,
+    "width": 536,
+    "height": 360,
+    "duration": 89.95410430839003,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/1/1b/Water_lily_time-lapse.ogv?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Water_lily_time-lapse.ogv",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/21197030",
+    "sha1": "c67a093c2b9c588a6cab09f55c96f36430ab0ff9",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2012-09-09 11:35:46",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Water lily time-lapse",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "Videos of Nymphaeaceae|Media from YouTube|Media of the day|Silent videos|Unidentified Nymphaeaceae|Time-lapse videos of flowers",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "Time-lapse video of water-lily blooming.",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2011-02-17",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<bdi lang=\"en\" dir=\"ltr\"><a href=\"//commons.wikimedia.org/wiki/Commons:YouTube_files\" title=\"Commons:YouTube files\">YouTube</a>: <a rel=\"nofollow\" class=\"external text\" href=\"https://www.youtube.com/watch?v=Ysbn5b4aTGk\"><bdi lang=\"\">https://www.youtube.com/watch?v=Ysbn5b4aTGk</bdi></a> – View/save archived versions on <a rel=\"nofollow\" class=\"external text\" href=\"https://web.archive.org/web/*/https://www.youtube.com/watch?v=Ysbn5b4aTGk\">archive.org</a></bdi>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.youtube.com/user/solarissmoke\">solarissmoke</a>",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "CC BY 3.0",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Creative Commons Attribution 3.0",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "true",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Attribution": {
+      "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.youtube.com/user/solarissmoke\">solarissmoke</a>",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "LicenseUrl": {
+      "value": "https://creativecommons.org/licenses/by/3.0",
+      "source": "commons-desc-page"
+     },
+     "Copyrighted": {
+      "value": "True",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "cc-by-3.0",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "application/ogg"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 999932149,
+    "parentid": 453494489,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "=={{int:filedesc}}==\n{{Information\n|description={{ja|1=睡蓮の開花の早送り映像}}\n{{en|1=Time-lapse video of water-lily blooming.}}\n{{pl|1=[[:pl:Film poklatkowy|Film poklatkowy]] przedstawiający kwitnącą [[:pl:Grzybieniowate|lilię wodną]].}}\n{{cs| Časosběrné video kvetení {{w|Leknínovité|leknínu|cs}}.}}\n{{mk|Забрзана снимка на {{wm|воден лилјан|водни лилјани}} во цут.}}\n|date=2011-02-17\n|source={{From YouTube|1=Ysbn5b4aTGk|2=https://www.youtube.com/watch?v=Ysbn5b4aTGk}}\n|author=[https://www.youtube.com/user/solarissmoke solarissmoke]\n|permission=\n|other_versions=\n|other_fields=}}\n\n=={{Assessment}}==\n{{Media of the day|2017|04|13}}\n{{Media of the day|2013|12|04}}\n\n=={{int:license-header}}==\n{{cc-by-3.0|[https://www.youtube.com/user/solarissmoke solarissmoke]}}\n\n[[Category:Videos of Nymphaeaceae]]\n[[Category:Unidentified Nymphaeaceae]]\n[[Category:Time-lapse videos of flowers]]\n[[Category:Silent videos]]"
+     }
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,9 @@
+V-leben.oeko.zerfall-S2-reihe-nachtrag — Suchweg 09.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API, filetype:video): „filetype:video time-lapse decay rotting fruit“ (0), „… time lapse mold bread“ (0), „… decomposition timelapse“ (2: Wildschwein CC BY 3.0, Erdbeeren CC BY 2.0), „… time-lapse mushroom growing“ (Pilz CC BY 3.0)
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „decay time lapse“ → 2 Treffer, erste: MiR-203 generated in N_C cells inhibits a sensor ta | (A) Transverse section of HH17 embryos to identify; Bildsuche; die ersten Treffer sind Einzelbilder, keine Reihe vom selben Standpunkt erkennbar; nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „decomposing carcass“ → 617 Beobachtungen; je Beobachtung ein Tag und ein Foto, keine Reihe am selben Ort, nicht übernommen.
+4. US-Behörden (Public domain): Commons-Treffer der Suche stammten von keiner US-Behörde (keine NPS/NOAA/USDA-Werke dabei).
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „(decomposition OR decay) AND time-lapse“ → 6244 Treffer, erste Titel: Kinetic Access to Focal Conic Domains in Photonic Cellulose Nanocrysta | Emerging trends of fluorescence lifetime imaging microscopy (FLIM): ad; Titel gesichtet, Volltext nicht gelesen.
+Übernommen: Wildschwein (CC BY 3.0, Ant Timelapse, 4K), Erdbeeren Schimmel (CC BY 2.0), Pilz wächst und zerfließt (CC BY 3.0).
+Vorgemerkt: Commons-Kategorien zu „Decomposition“ nicht einzeln durchgegangen.
+Lücke: Zeitangaben zum Zerfall: nur zerfall-S2 (Tage 1/3/9/28, PLoS ONE). Ein Takt je Bild ist in den drei Videos nicht gedruckt.

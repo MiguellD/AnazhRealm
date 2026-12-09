@@ -1,0 +1,106 @@
+{
+ "title": "File:Perry Fire Video (43953516241).webm",
+ "api": {
+  "pageid": 165908865,
+  "ns": 6,
+  "title": "File:Perry Fire Video (43953516241).webm",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 4678984,
+    "width": 1280,
+    "height": 720,
+    "duration": 12.709,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/1/1a/Perry_Fire_Video_%2843953516241%29.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Perry_Fire_Video_(43953516241).webm",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/165908865",
+    "sha1": "2fd6f7fee4027aebe8e9440a3f03b11901898a42",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2025-05-24 11:49:16",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Perry Fire Video (43953516241)",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "PD US BLM|Flickr images missing SDC creator|Uploaded with video2commons|Video display resolution 1280 x 720|Videos of 2018 from the United States|Flickr videos reviewed by trusted users|Videos of wildfires in the United States|Videos taken on 2018-08-09|U.S. Bureau of Land Management Flickr files uploaded by OptimusPrimeBot|Photographs by the Nevada Bureau of Land Management|Perry Fire",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "Burnout",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "Taken on 9 August 2018, 15:00:08",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.flickr.com/photos/blmnevada/43953516241\">Perry Fire Video</a>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.flickr.com/people/blmnevada/\">BLM Nevada</a>",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "Public domain",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Public domain",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "false",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Copyrighted": {
+      "value": "False",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "pd",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "video/webm"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 1286931228,
+    "parentid": 1213880221,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "== {{int:filedesc}} ==\n{{Information\n| description = {{en|1=Burnout}}\n| date = {{Taken on|2018-08-09T15:00:08Z|location=United States}}\n| source = [https://www.flickr.com/photos/blmnevada/43953516241 Perry Fire Video]\n| author = [https://www.flickr.com/people/blmnevada/ BLM Nevada]\n| other versions = <gallery>\nPerry_Fire_Video_(43953516241).jpg|JPG version\n</gallery>\n}}\n=={{int:license-header}}==\n{{Cc-by-2.0}}\n{{Flickrreview|MZaplotnik|2025-07-26}}\n{{PD-USGov-BLM}}\n[[Category:Photographs by the Nevada Bureau of Land Management]]\n[[Category:U.S. Bureau of Land Management Flickr files uploaded by OptimusPrimeBot]]\n\n[[Category:Video display resolution 1280 x 720]]\n[[Category:Perry Fire]]\n[[Category:Uploaded with video2commons]]\n\n[[Category:Videos of wildfires in the United States]]"
+     }
+    }
+   }
+  ]
+ }
+}

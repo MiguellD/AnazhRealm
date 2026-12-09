@@ -1,0 +1,106 @@
+{
+ "title": "File:Grand Canyon National Park- Time-lapse of Inversion Clouds (sunset) (11197630903).webm",
+ "api": {
+  "pageid": 165950469,
+  "ns": 6,
+  "title": "File:Grand Canyon National Park- Time-lapse of Inversion Clouds (sunset) (11197630903).webm",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 9579186,
+    "width": 1280,
+    "height": 720,
+    "duration": 52.878,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/a/a4/Grand_Canyon_National_Park-_Time-lapse_of_Inversion_Clouds_%28sunset%29_%2811197630903%29.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Grand_Canyon_National_Park-_Time-lapse_of_Inversion_Clouds_(sunset)_(11197630903).webm",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/165950469",
+    "sha1": "05a6f2de090d587e71a73de13162e84a0082d652",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2025-05-24 23:33:56",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Grand Canyon National Park- Time-lapse of Inversion Clouds (sunset) (11197630903)",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "2013-12-03|PD US NPS|Flickr images missing SDC creator|Uploaded with video2commons|Videos from Grand Canyon National Park|Video display resolution 1280 x 720|Videos of 2013 from the United States|Time-lapse videos of clouds|Flickr videos review needed|Files from Grand Canyon NPS Flickr stream|U.S. National Park Service Flickr files uploaded by OptimusPrimeBot",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "(No audio with this video) Inversion clouds moving, forming and dissolving are caused by the interaction of warm and cold air masses and currents. Recorded by Verkamp's Visitor Center on the South Rim, just before sunset on Saturday, November 23, 2013. This time-lapse shows in one minute what took ten minutes in real time. NPS video by M. Quinn.",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "Taken on 3 December 2013, 15:56:25",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.flickr.com/photos/grand_canyon_nps/11197630903\">Grand Canyon National Park: Time-lapse of Inversion Clouds (sunset)</a>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.flickr.com/people/grand_canyon_nps/\">Grand Canyon NPS</a>",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "Public domain",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Public domain",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "false",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Copyrighted": {
+      "value": "False",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "pd",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "video/webm"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 1126633214,
+    "parentid": 1120787982,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "== {{int:filedesc}} ==\n{{Information\n| description = {{en|1=(No audio with this video) Inversion clouds moving, forming and dissolving are caused by the interaction of warm and cold air masses and currents. Recorded by Verkamp's Visitor Center on the South Rim, just before sunset on Saturday, November 23, 2013. This time-lapse shows in one minute what took ten minutes in real time. NPS video by M. Quinn.}}\n| date = {{Taken on|2013-12-03T15:56:25Z|location=United States}}\n| source = [https://www.flickr.com/photos/grand_canyon_nps/11197630903 Grand Canyon National Park: Time-lapse of Inversion Clouds (sunset)]\n| author = [https://www.flickr.com/people/grand_canyon_nps/ Grand Canyon NPS]\n| other versions = <gallery>\nGrand_Canyon_National_Park_Time-lapse_of_Inversion_Clouds_(sunset)_(11197630903).jpg|JPG version\n</gallery>\n| other fields = {{information field|name=Flickr set|value=South Rim B-Roll Video}}{{information field|name=Flickr tags|value=south; phenomenon; scenic; point; layer; cloud; view; inversion; rim; rare; weather; thermal; national; park; nature; overlook; breathtaking; grand; canyon}}\n}}\n=={{int:license-header}}==\n{{Cc-by-2.0}}\n{{Flickrreview}}\n{{PD-USGov-NPS}}\n[[Category:Files from Grand Canyon NPS Flickr stream]]\n[[Category:Videos from Grand Canyon National Park]]\n[[Category:Time-lapse videos of clouds]]\n[[Category:U.S. National Park Service Flickr files uploaded by OptimusPrimeBot]]\n[[Category:Video display resolution 1280 x 720]]\n\n[[Category:Uploaded with video2commons]]"
+     }
+    }
+   }
+  ]
+ }
+}

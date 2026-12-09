@@ -1,0 +1,110 @@
+{
+ "title": "File:Strawberry growth (Video).webm",
+ "api": {
+  "pageid": 32861267,
+  "ns": 6,
+  "title": "File:Strawberry growth (Video).webm",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 10243867,
+    "width": 1920,
+    "height": 1080,
+    "duration": 11.978,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/e/e3/Strawberry_growth_%28Video%29.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Strawberry_growth_(Video).webm",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/32861267",
+    "sha1": "a2507b7b546142a20cc17f8c158c4301746a9608",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2014-05-19 15:41:45",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Strawberry growth (Video)",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "Self-published work|Media of the day|Time-lapse videos of plants|Videos of strawberries",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "A timelapse of a growth of a strawberry fruit, captured for about 40 days and post-processed (stabilized, some night frames were removed to prevent flashing, speed up is not constant - the flowering part is speeded up less than the fruit growth one). My original published video with some behind the scenes shots is available here: <a rel=\"nofollow\" class=\"external free\" href=\"https://www.youtube.com/watch?v=6mL_p2CXVVw\">https://www.youtube.com/watch?v=6mL_p2CXVVw</a>",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2014-05-19 17:34:20",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Frooxius&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Frooxius (page does not exist)\">Tomas \"Frooxius\" Mariancik</a>",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "CC BY-SA 3.0",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Creative Commons Attribution-Share Alike 3.0",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "true",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "LicenseUrl": {
+      "value": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "commons-desc-page"
+     },
+     "Copyrighted": {
+      "value": "True",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "cc-by-sa-3.0",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "video/webm"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 1116780128,
+    "parentid": 498728478,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "{{Media of the day|year=2015|month=2|day=5}}\n=={{int:filedesc}}==\n{{Information\n|description={{en|1=A timelapse of a growth of a strawberry fruit, captured for about 40 days and post-processed (stabilized, some night frames were removed to prevent flashing, speed up is not constant - the flowering part is speeded up less than the fruit growth one). My original published video with some behind the scenes shots is available here: https://www.youtube.com/watch?v=6mL_p2CXVVw}}\n|date=2014-05-19 17:34:20\n|source={{own}}\n|author=[[User:Frooxius|Tomas \"Frooxius\" Mariancik]]\n|permission=\n|other_versions=[[:File:Strawberry growth (GIF).gif]] - GIF format\n}}\n\n=={{int:license-header}}==\n{{self|cc-by-sa-3.0}}\n\n[[Category:Time-lapse videos of plants]]\n[[Category:Videos of strawberries]]"
+     }
+    }
+   }
+  ]
+ }
+}

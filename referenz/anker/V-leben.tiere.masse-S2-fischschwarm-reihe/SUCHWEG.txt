@@ -1,0 +1,9 @@
+V-leben.tiere.masse-S2-fischschwarm-reihe — Suchweg 09.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API, filetype:video): „filetype:video fish school swimming“ (Treffer: Nasen, Ukelei, Brown Chromis, Aquarium Singapur)
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „fish school swimming“ → 240 Treffer, erste: school | Georgia Aquarium Fish | Fish Lips; Bildsuche; die ersten Treffer sind Einzelbilder, keine Reihe vom selben Standpunkt erkennbar; nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „fish school“ → 274 Beobachtungen; je Beobachtung ein Tag und ein Foto, keine Reihe am selben Ort, nicht übernommen.
+4. US-Behörden (Public domain): Commons-Treffer ohne US-Behörde.
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „fish AND school AND video AND swimming“ → 1885 Treffer, erste Titel: Non-Invasive Quantification of Fine-Scale Behaviour in &lt;i&gt;Gymnoc | On the interaction of fish and marine hydrokinetic turbines: insights ; Titel gesichtet, Volltext nicht gelesen.
+Übernommen: Ukelei (CC BY-SA 4.0), Nasen (CC BY-SA 4.0), beide Drina.
+Vorgemerkt: Brown Chromis Bonaire (CC BY-SA 4.0, 87 MB), Aquarium Shipwreck Habitat (CC BY-SA 3.0, Hochformat).
+Lücke: Nachbarabstand und Polarisation als Zahl: nur Abbildung in der PNAS-Arbeit (siehe V-leben.tiere.masse-S2-fischschwarm).

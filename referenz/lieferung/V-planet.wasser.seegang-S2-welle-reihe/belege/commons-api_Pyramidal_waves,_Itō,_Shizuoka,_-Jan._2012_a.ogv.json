@@ -1,0 +1,115 @@
+{
+ "title": "File:Pyramidal waves, Itō, Shizuoka, -Jan. 2012 a.ogv",
+ "api": {
+  "pageid": 18644859,
+  "ns": 6,
+  "title": "File:Pyramidal waves, Itō, Shizuoka, -Jan. 2012 a.ogv",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 13525260,
+    "width": 1280,
+    "height": 720,
+    "duration": 22.055366666666668,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/c/c9/Pyramidal_waves%2C_It%C5%8D%2C_Shizuoka%2C_-Jan._2012_a.ogv?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Pyramidal_waves,_It%C5%8D,_Shizuoka,_-Jan._2012_a.ogv",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/18644859",
+    "sha1": "247636b44c72d4e4a9918a51d35d0c1e749b549b",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2012-10-26 08:17:46",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Pyramidal waves, Itō, Shizuoka, -Jan. 2012 a",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "Media from YouTube|Files from external sources with reviewed licenses|Geography of Ito|Videos of water waves|Ogv videos|Videos from Shizuoka prefecture|Videos of 2012 from Japan|Videos of nature of Japan|Video display resolution 1280 x 720|Breaking ocean waves in Japan",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "Pyramidal waves on the coast of <a href=\"//commons.wikimedia.org/wiki/Category:Ito,_Shizuoka\" title=\"Category:Ito, Shizuoka\">Itō, Shizuoka</a>, Japan. <span typeof=\"mw:File\"><a href=\"//commons.wikimedia.org/wiki/File:PointingHand.svg\" class=\"mw-file-description\"><img src=\"https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/PointingHand.svg/40px-PointingHand.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail\" decoding=\"async\" loading=\"lazy\" width=\"25\" height=\"10\" class=\"mw-file-element\" srcset=\"https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/PointingHand.svg/60px-PointingHand.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail 2x\" data-file-width=\"595\" data-file-height=\"244\"></a></span>See the <a rel=\"nofollow\" class=\"external text\" href=\"http://www.mapion.co.jp/m/34.9661488888889_139.129230555556_7/\">approximate location</a>.",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2012-01-03",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<div style=\"font-size:92%\"><i>cropped from</i></div><a rel=\"nofollow\" class=\"external text\" href=\"https://www.youtube.com/watch?v=KeWBSd4oqZA\">闘う波その２</a> <div style=\"font-size:92%\"><i>from 36s to 59s.</i></div>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.youtube.com/user/apsbin/about\">apsbin</a> from Japan",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "CC BY 3.0",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Creative Commons Attribution 3.0",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "true",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Attribution": {
+      "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.youtube.com/user/apsbin/about\">apsbin</a>",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "LicenseUrl": {
+      "value": "https://creativecommons.org/licenses/by/3.0",
+      "source": "commons-desc-page"
+     },
+     "Copyrighted": {
+      "value": "True",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "cc-by-3.0",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "application/ogg"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 1171138289,
+    "parentid": 484250315,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "== {{int:filedesc}} ==\n{{Information\n|Description={{ja|1=静岡県[[:Category:Ito, Shizuoka|伊東市]]新井の海岸から見た相模灘。南からの波と東からの波が[[:ja:三角波|三角波]]を形成している。[[File:PointingHand.svg|25px]]周辺地図は[http://www.mapion.co.jp/m/34.9661488888889_139.129230555556_7/ こちら]。}}<!--説明文の日・英の順序を変えないで下さい-->{{en|1=Pyramidal waves on the coast of [[:Category:Ito, Shizuoka|Itō, Shizuoka]], Japan. [[File:PointingHand.svg|25px]]See the [http://www.mapion.co.jp/m/34.9661488888889_139.129230555556_7/ approximate location].}}\n|Source=<div style=\"font-size:92%\">''cropped from''</div>[https://www.youtube.com/watch?v=KeWBSd4oqZA 闘う波その２] <div style=\"font-size:92%\">''from 36s to 59s.''</div>\n|Author=[https://www.youtube.com/user/apsbin/about apsbin] from Japan\n|Date=2012-01-03\n|Permission=\n|other_versions=\n}}\n\n=={{int:license-header}}==\n{{Cc-by-3.0|[https://www.youtube.com/user/apsbin/about apsbin]}}\n{{LicenseReview|1=[https://www.youtube.com/watch?v=KeWBSd4oqZA youtube.com]|2=Common Good|3=20:22, 12 March 2012 (UTC)}}\n\n[[Category:Geography of Ito]]\n[[Category:Breaking ocean waves in Japan]]\n[[Category:Media from YouTube]]\n[[Category:Video display resolution 1280 x 720]]\n[[Category:Videos of nature of Japan]]\n[[Category:Videos of water waves]]\n[[Category:Videos of 2012 from Japan]]\n[[Category:Videos from Shizuoka prefecture]]\n[[Category:Ogv videos]]"
+     }
+    }
+   }
+  ]
+ }
+}

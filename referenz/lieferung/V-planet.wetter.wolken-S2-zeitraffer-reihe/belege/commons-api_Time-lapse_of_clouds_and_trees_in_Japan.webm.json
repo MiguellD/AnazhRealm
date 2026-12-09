@@ -1,0 +1,110 @@
+{
+ "title": "File:Time-lapse of clouds and trees in Japan.webm",
+ "api": {
+  "pageid": 91125301,
+  "ns": 6,
+  "title": "File:Time-lapse of clouds and trees in Japan.webm",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 16785599,
+    "width": 1920,
+    "height": 1080,
+    "duration": 13.346,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/5/51/Time-lapse_of_clouds_and_trees_in_Japan.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Time-lapse_of_clouds_and_trees_in_Japan.webm",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/91125301",
+    "sha1": "bc5661b7c65be50033dc7da55a89946f5db8b57e",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2020-06-11 08:18:28",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Time-lapse of clouds and trees in Japan",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "Self-published work|Time-lapse videos from Japan|Time-lapse videos of clouds",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "3秒ごとに撮影。約90倍速。",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2020-04-28",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a href=\"//commons.wikimedia.org/wiki/User:Osumi_Akari\" title=\"User:Osumi Akari\">Osumi Akari</a>",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "CC BY-SA 4.0",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Creative Commons Attribution-Share Alike 4.0",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "true",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "LicenseUrl": {
+      "value": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "commons-desc-page"
+     },
+     "Copyrighted": {
+      "value": "True",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "cc-by-sa-4.0",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "video/webm"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 688123893,
+    "parentid": 496182542,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "=={{int:filedesc}}==\n{{Information\n|description={{ja|1=3秒ごとに撮影。約90倍速。}}\n|date=2020-04-28\n|source={{own}}\n|author=[[User:Osumi Akari|Osumi Akari]]\n|permission=\n|other versions=\n}}\n\n=={{int:license-header}}==\n{{self|cc-by-sa-4.0}}\n\n[[Category:Time-lapse videos from Japan]]\n[[Category:Time-lapse videos of clouds]]"
+     }
+    }
+   }
+  ]
+ }
+}

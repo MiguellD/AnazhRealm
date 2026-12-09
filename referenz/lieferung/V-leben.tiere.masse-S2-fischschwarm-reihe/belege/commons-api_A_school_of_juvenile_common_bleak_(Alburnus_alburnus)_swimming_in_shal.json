@@ -1,0 +1,110 @@
+{
+ "title": "File:A school of juvenile common bleak (Alburnus alburnus) swimming in shallow water of the Drina river.webm",
+ "api": {
+  "pageid": 35100966,
+  "ns": 6,
+  "title": "File:A school of juvenile common bleak (Alburnus alburnus) swimming in shallow water of the Drina river.webm",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 27965248,
+    "width": 1920,
+    "height": 1080,
+    "duration": 21.04,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/f/f2/A_school_of_juvenile_common_bleak_%28Alburnus_alburnus%29_swimming_in_shallow_water_of_the_Drina_river.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:A_school_of_juvenile_common_bleak_(Alburnus_alburnus)_swimming_in_shallow_water_of_the_Drina_river.webm",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/35100966",
+    "sha1": "ba565a4518f2016a7994e1093646092efe64f3f3",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2014-09-02 21:12:45",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "A school of juvenile common bleak (Alburnus alburnus) swimming in shallow water of the Drina river",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "Alburnus alburnus|WebM videos|Freshwater|Self-published work|Video display resolution 1920 x 1080|Videos without audio|Underwater videos|Fish species of the Drina river|Wiki Drina biodiversity project|Underwater images of the Drina river",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "A school of juvenile common bleak (Alburnus alburnus) swimming in shallow water of the Drina river. Middle course of the river.",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2014-09-02 22:43:01",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a href=\"//commons.wikimedia.org/wiki/User:Liquid_Art\" title=\"User:Liquid Art\">Liquid Art</a>",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "CC BY-SA 4.0",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Creative Commons Attribution-Share Alike 4.0",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "true",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "LicenseUrl": {
+      "value": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "commons-desc-page"
+     },
+     "Copyrighted": {
+      "value": "True",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "cc-by-sa-4.0",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "video/webm"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 1127305086,
+    "parentid": 928032981,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "=={{int:filedesc}}==\n{{Information\n|description={{en|1=A school of juvenile common bleak (Alburnus alburnus) swimming in shallow water of the Drina river. Middle course of the river.}}{{sr-el|1=Jato mladih uklija (Alburnus alburnus) pliva u plitkoj vodi reke Drine. Srednji tok reke.}}{{sr-ec|1=Јато младих уклија (Alburnus alburnus) плива у плиткој води реке Дрине. Средњи ток реке.}}\n|date=2014-09-02 22:43:01\n|source={{own}}\n|author=[[User:Liquid Art|Liquid Art]]\n|permission=\n|other_versions=\n}}\n\n=={{int:license-header}}==\n{{self|cc-by-sa-4.0}}\n\n{{Wiki Drina biodiversity}}\n\n[[Category:Fish species of the Drina river]]\n[[Category:Alburnus alburnus]]\n[[Category:Freshwater]]\n[[Category:Underwater videos]]\n[[Category:Underwater images of the Drina river]]\n[[Category:Video display resolution 1920 x 1080]]\n[[Category:WebM videos]]\n[[Category:Videos without audio]]"
+     }
+    }
+   }
+  ]
+ }
+}

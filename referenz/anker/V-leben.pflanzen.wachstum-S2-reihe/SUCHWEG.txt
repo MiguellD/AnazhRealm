@@ -1,0 +1,9 @@
+V-leben.pflanzen.wachstum-S2-reihe — Suchweg 09.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API, filetype:video): „filetype:video time-lapse plant growth“ (14 Treffer, 13 mit freier Lizenz), „… time lapse seed germination“ (3), „… time-lapse flower blooming“ (Treffer siehe bluete-Ordner)
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „plant growth time lapse“ → 5 Treffer, erste: Lithops flower 2921 | New Gen.erations (coming) | Flower Garden - Planting Finished; Bildsuche; die ersten Treffer sind Einzelbilder, keine Reihe vom selben Standpunkt erkennbar; nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „seedling“ → 10800 Beobachtungen; je Beobachtung ein Tag und ein Foto, keine Reihe am selben Ort, nicht übernommen.
+4. US-Behörden (Public domain): Commons-Treffer ohne US-Behörde (keine USDA-Werke dabei).
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „(seedling OR germination) AND time-lapse“ → 1942 Treffer, erste Titel: Environmental, developmental, and genetic factors differentially affec | ROS Is Necessary for Dormancy Breaking in Fission Yeast Spores, While ; Titel gesichtet, Volltext nicht gelesen.
+Übernommen: Tomate Madrid (CC BY-SA 3.0), Linse (CC BY 2.0), Lima-Bohne (CC BY 3.0), Erdbeere 40 Tage (CC BY-SA 3.0).
+Vorgemerkt: Mungbohne (CC BY-SA 3.0, ca. 10 Tage), Arabidopsis im Wachstumsschrank (CC BY 3.0, 11 Tage), Mais und Weizen (CC BY-SA 4.0), Salat (CC BY 2.0, „30 seconds between frames“), Aerogarden (bereits in lebenslauf-S2-nachtrag2).
+Lücke: Keimen und Blüte derselben Pflanze mit durchgehender Uhrzeit: Aerogarden (4 Wochen, 1 Foto je Minute) liegt in lebenslauf-S2-nachtrag2; hier kommt Keimen und Wuchs dazu.

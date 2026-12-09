@@ -1,0 +1,110 @@
+{
+ "title": "File:MakingASplash.webm",
+ "api": {
+  "pageid": 88920858,
+  "ns": 6,
+  "title": "File:MakingASplash.webm",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 26775652,
+    "width": 1280,
+    "height": 720,
+    "duration": 152.56,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/6/68/MakingASplash.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:MakingASplash.webm",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/88920858",
+    "sha1": "0c2b7d04aaabd71bbc954b06f9e18f687b26b4b0",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2020-04-05 11:49:17",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "MakingASplash",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "Taken with Sony DSC-RX100 VI|Self-published work|Videos of 2020|Uploaded with video2commons|Images by User:Tagooty|Images by User:Tagooty/India|Slow motion videos of fluid mechanics",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "Slow motion of water drops and a pellet dropping into a glass of water. Shot at 1,000 fps with a Sony RX100M6 using HFR (high frame rate) mode and played at 25 fps, i.e. 40x slower.",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2019-03-20",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a href=\"//commons.wikimedia.org/wiki/User:Tagooty\" title=\"User:Tagooty\">Timothy A Gonsalves</a>",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "CC BY-SA 4.0",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Creative Commons Attribution-Share Alike 4.0",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "true",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "LicenseUrl": {
+      "value": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "commons-desc-page"
+     },
+     "Copyrighted": {
+      "value": "True",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "cc-by-sa-4.0",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "video/webm"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 1246716772,
+    "parentid": 912190016,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "=={{int:filedesc}}==\n{{Information\n|description={{en|1=Slow motion of water drops and a pellet dropping into a glass of water. Shot at 1,000 fps with a Sony RX100M6 using HFR (high frame rate) mode and played at 25 fps, i.e. 40x slower.}}\n|date=2019-03-20\n|source={{own}}\n|author=[[User:Tagooty|Timothy A Gonsalves]]\n|permission=\n|other_versions=\n|other_fields=\n}}\n\n=={{int:license-header}}==\n{{self|cc-by-sa-4.0}}\n\n[[Category:Slow motion videos of fluid mechanics]]\n[[Category:Taken with Sony DSC-RX100 VI]]\n[[Category:Uploaded with video2commons]]\n[[Category:Videos of 2020|0405]]\n[[Category:Images by User:Tagooty/India]]\n[[Category:Images by User:Tagooty]]"
+     }
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,9 @@
+V-planet.wetter.wolken-S2-zeitraffer-reihe — Suchweg 09.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API, filetype:video): „filetype:video time-lapse clouds“ (14 Treffer mit freier Lizenz), „… timelapse cloud formation sky“ (0)
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „cloud time lapse“ → 240 Treffer, erste: Teleacope Clouds Time lapse | Hubble Movies Provide Unprecedented View of Supers | Hopewell Lake Sunrise; Bildsuche; die ersten Treffer sind Einzelbilder, keine Reihe vom selben Standpunkt erkennbar; nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „cumulus“ → 31 Beobachtungen; je Beobachtung ein Tag und ein Foto, keine Reihe am selben Ort, nicht übernommen.
+4. US-Behörden (Public domain): NPS: Grand Canyon Inversion (Public domain, Verkamp's Visitor Center) übernommen; NOAA-Wolken: GOES-Folge liegt in V-planet.wetter.wolken-S3-goes-folge.
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „cloud AND time-lapse AND sky“ → 151 Treffer, erste Titel: Climate Change Experienced by Life on Earth-Drivers and Mechanisms of  | Meridional ocean temperature gradient drives climate stability in the ; Titel gesichtet, Volltext nicht gelesen.
+Übernommen: Cumulus 5 s (Public domain), Lenticularis 4 s (CC BY 4.0), Japan 3 s (CC BY-SA 4.0), Grand Canyon Inversion (Public domain, NPS).
+Vorgemerkt: Growing cumulus clouds (CC0, 55 s), Taiga Russland (CC BY 3.0), Grand Canyon Clouds (CC BY-SA 3.0), Clouds time lapse (CC BY 2.0), Clouds (time lapse) (CC BY 3.0).
+Lücke: Uhrzeit je Bild: nur beim Grand Canyon als Zeitraum gedruckt.

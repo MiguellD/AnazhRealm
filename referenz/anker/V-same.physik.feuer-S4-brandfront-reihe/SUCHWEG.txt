@@ -1,0 +1,9 @@
+V-same.physik.feuer-S4-brandfront-reihe — Suchweg 09.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API, filetype:video): „filetype:video wildfire fire video“ (Treffer: CIRA Bootleg, CIRA Cameron Peak, BLM Perry Fire, BLM Prescribed burn u. a.), „… campfire flames“ (1, ohne Feuerbild), „… prescribed burn fire spread“ (2)
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „wildfire spread“ → 240 Treffer, erste: How do Wildfires Spread? | Wildfire Spreads Smoke Across Florida - NASA Earth | Wildfires in California, August 17, 2015; Bildsuche; die ersten Treffer sind Einzelbilder, keine Reihe vom selben Standpunkt erkennbar; nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „wildfire“ → 559 Beobachtungen; je Beobachtung ein Tag und ein Foto, keine Reihe am selben Ort, nicht übernommen.
+4. US-Behörden (Public domain): US-Behörden (Stufe 4) sind hier die Hauptquelle: NOAA/CIRA (GOES) und BLM; alle vier Werke sind Public domain laut Commons.
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „wildfire AND (spread OR front) AND video“ → 261 Treffer, erste Titel: Towards Acoustic Bioindicator Integration in AI-Based Wildfire Monitor | Detecting Wildfire Smoke Onset from Fixed View Camera Networks.; Titel gesichtet, Volltext nicht gelesen.
+Übernommen: CIRA/NOAA Bootleg Fire (Public domain), CIRA/NOAA Cameron Peak (Public domain), BLM Perry Fire Burnout (Public domain), BLM Oregon Prescribed Burn (Public domain).
+Vorgemerkt: Peat wildfire West Greenland 2017 (Sentinel-2, CC BY 2.0), Harri Healey Wennington 2022 (CC BY 3.0, 4K, 418 MB), „Wildfire season is here“ (CC BY 3.0, 115 MB).
+Lücke: Ausbreitungsgeschwindigkeit der Brandfront in m/min: keine gedruckte Zahl bei den vier Videos (Zahlen zählt feuer-S2-rothermel).

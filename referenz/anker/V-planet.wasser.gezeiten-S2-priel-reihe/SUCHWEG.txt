@@ -1,0 +1,9 @@
+V-planet.wasser.gezeiten-S2-priel-reihe — Suchweg 09.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API, filetype:video): „filetype:video river flow timelapse“ (1 Treffer: Salt Marsh Tidal Creek, CC BY 3.0)
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „tide time lapse“ → 7 Treffer, erste: Mind of a Chef Season 2 with April Bloomfield - Ep | Kawesas tide change timelapse | Paradise Valley Creek (s2); Bildsuche; die ersten Treffer sind Einzelbilder, keine Reihe vom selben Standpunkt erkennbar; nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „tidal creek“ → 87 Beobachtungen; je Beobachtung ein Tag und ein Foto, keine Reihe am selben Ort, nicht übernommen.
+4. US-Behörden (Public domain): NOAA-Pegel: V-planet.wasser.gezeiten-S2-pegel30d (Zahlen).
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „tide AND time-lapse AND creek“ → 6 Treffer, erste Titel: A novel open-source cultivation system helps establish the first full  | Star Power: Early life stages of an endangered sea star are robust to ; Titel gesichtet, Volltext nicht gelesen.
+Übernommen: Salt Marsh Tidal Creek Timelapse (CC BY 3.0, 13 Stunden, Wasserstand 7.0' / 0.6' / 7.5' gedruckt).
+Vorgemerkt: Gezeitenzeitraffer anderer Orte: nicht gefunden.
+Lücke: Uhrzeit je Bild und Wasserstand am Kameraort: nicht gedruckt (Station Darien ist nicht der Kameraort).

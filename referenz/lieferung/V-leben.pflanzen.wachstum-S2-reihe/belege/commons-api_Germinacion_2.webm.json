@@ -1,0 +1,110 @@
+{
+ "title": "File:Germinacion 2.webm",
+ "api": {
+  "pageid": 27598497,
+  "ns": 6,
+  "title": "File:Germinacion 2.webm",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 16822078,
+    "width": 1920,
+    "height": 1080,
+    "duration": 26,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/9/93/Germinacion_2.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Germinacion_2.webm",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/27598497",
+    "sha1": "1734e78e8d25190e6feb45ca913ff99ed6b6341e",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2013-08-06 22:06:03",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Germinacion 2",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "WebM videos|Self-published work|Silent videos|Video display resolution 1920 x 1080|Time-lapse videos of plants|Solanum lycopersicum (seedlings)|Videos of Solanaceae",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "Pictures taken each 5 minutes of the growth of several little tomatoes plants. They were taken from 10:08 to 19:22, on 29 March 2013. (119 pictures altogether) The video shows 4 pictures per second. In Madrid.",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2013-03-29",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Akronix&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Akronix (page does not exist)\">Akronix</a>",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "CC BY-SA 3.0",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Creative Commons Attribution-Share Alike 3.0",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "true",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "LicenseUrl": {
+      "value": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "commons-desc-page"
+     },
+     "Copyrighted": {
+      "value": "True",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "cc-by-sa-3.0",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "video/webm"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 1138444301,
+    "parentid": 1003264271,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "=={{int:filedesc}}==\n{{Information\n|description={{en|1=Pictures taken each 5 minutes of the growth of several little tomatoes plants. They were taken from 10:08 to 19:22, on 29 March 2013. (119 pictures altogether) The video shows 4 pictures per second. In Madrid.}}\n{{es|1=Video montado a partir de fotos hechas cada 5 minutos del crecimiento de unas plántulas de tomateras. Las fotos fueron sacadas de las 10:08 a las 19:22, el 29 de Marzo de 2013 (119 fotos en total) El video muestra 4 fotos por segundo.}}\n|date=2013-03-29\n|source={{own}}\n|author=[[User:Akronix|Akronix]]\n|permission=\n|other_versions=\n|other_fields=\n}}\n\n=={{int:license-header}}==\n{{self|cc-by-sa-3.0}}\n\n[[Category:Solanum lycopersicum (seedlings)]]\n[[Category:Time-lapse videos of plants]]\n[[Category:Videos of Solanaceae]]\n[[Category:Video display resolution 1920 x 1080]]\n[[Category:WebM videos]]\n[[Category:Silent videos]]"
+     }
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,110 @@
+{
+ "title": "File:Baby fawn's first steps.ogv",
+ "api": {
+  "pageid": 8529581,
+  "ns": 6,
+  "title": "File:Baby fawn's first steps.ogv",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 10487282,
+    "width": 480,
+    "height": 360,
+    "duration": 38.91664399092971,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/c/cc/Baby_fawn%27s_first_steps.ogv?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Baby_fawn%27s_first_steps.ogv",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/8529581",
+    "sha1": "c6b7e21d2c8464eaede1bbfcda886cb70dcf60f2",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2009-11-21 20:22:43",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Baby fawn's first steps",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "Media of the day|Videos uploaded by Kozuch|Odocoileus virginianus (juvenile)|Ogv videos|Videos of 2008|Videos of Cervidae|Video display resolution 480 x 360|Flickr videos reviewed by trusted users|Learning to walk",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "Baby fawn's first steps.",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "Taken in 2008",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<a rel=\"nofollow\" class=\"external free\" href=\"https://www.flickr.com/photos/slopjop/2400455423/\">https://www.flickr.com/photos/slopjop/2400455423/</a>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a rel=\"nofollow\" class=\"external free\" href=\"https://www.flickr.com/photos/slopjop/\">https://www.flickr.com/photos/slopjop/</a>",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "CC BY-SA 2.0",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Creative Commons Attribution-Share Alike 2.0",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "true",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "LicenseUrl": {
+      "value": "https://creativecommons.org/licenses/by-sa/2.0",
+      "source": "commons-desc-page"
+     },
+     "Copyrighted": {
+      "value": "True",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "cc-by-sa-2.0",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "application/ogg"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 892044799,
+    "parentid": 814598890,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "== {{int:filedesc}} ==\n{{Information\n|Description=Baby fawn's first steps.\n{{cs|První krůčky malého kolouška}}\n{{en|Baby fawn's first steps.}}\n{{es|Los primeros pasos de un cervatillo}}\n{{it|I primi passi di un [[:it:cucciolo|cucciolo]] di [[:it:Cervidae|cervide]]}}\n{{mk|Првите чекори на едно новородено [[:mk:Елен|срнче]].}}\n{{pl|Ciele [[Deer|jelenia]] stawiające pierwsze kroki.}}\n|Source=https://www.flickr.com/photos/slopjop/2400455423/\n|Date={{taken in|2008|location=}}\n|Author=https://www.flickr.com/photos/slopjop/\n|Permission=\n|other_versions=\n}}\n{{Media of the day|2010|06|27}}\n== {{int:license-header}} ==\n{{cc-by-sa-2.0}}{{flickrreview|Óðinn|2009-11-22}}\n\n[[Category:Odocoileus virginianus (juvenile)]]\n[[Category:Videos of Cervidae]]\n[[Category:Videos uploaded by Kozuch]]\n[[Category:Ogv videos]]\n[[Category:Video display resolution 480 x 360]]\n[[Category:Learning to walk]]"
+     }
+    }
+   }
+  ]
+ }
+}

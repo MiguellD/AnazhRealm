@@ -1,0 +1,115 @@
+{
+ "title": "File:Deer and fawn, Hurricane Ridge Visitor Center.ogv",
+ "api": {
+  "pageid": 17606609,
+  "ns": 6,
+  "title": "File:Deer and fawn, Hurricane Ridge Visitor Center.ogv",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 35472806,
+    "width": 640,
+    "height": 480,
+    "duration": 50.986666666666665,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/c/ce/Deer_and_fawn%2C_Hurricane_Ridge_Visitor_Center.ogv?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Deer_and_fawn,_Hurricane_Ridge_Visitor_Center.ogv",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/17606609",
+    "sha1": "eb5e8041212e00f11a8b48bbcb60c426c0295606",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2011-12-07 19:14:26",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Deer and fawn, Hurricane Ridge Visitor Center",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "CC-Zero|Hurricane Ridge Visitor Center|August 2009 in Washington (state)|Self-published work|Ogv videos|Video display resolution 640 x 480|Videos by Steven Pavlov|Videos from Olympic National Park|Videos of 2009 from the United States|Videos of Cervidae|Odocoileus hemionus in Olympic National Park|Animals (Images by Steven Pavlov)|Taken with JVC Everio GZ-MG670BU",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "Deer and fawn at the Hurricane Ridge Visitor Center",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2009-08-22",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a href=\"//commons.wikimedia.org/wiki/User:Senapa\" title=\"User:Senapa\">Steven Pavlov</a>",
+      "source": "commons-desc-page"
+     },
+     "Permission": {
+      "value": "<a href=\"//commons.wikimedia.org/wiki/User:Senapa\" title=\"User:Senapa\">Steven Pavlov</a>, the copyright holder of this work, hereby publishes it under the following license:",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "LicenseShortName": {
+      "value": "CC0",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Creative Commons Zero, Public Domain Dedication",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "false",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "LicenseUrl": {
+      "value": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "source": "commons-desc-page"
+     },
+     "Copyrighted": {
+      "value": "True",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "cc0",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "application/ogg"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 1199085971,
+    "parentid": 952236259,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "=={{int:filedesc}}==\n{{Information\n|description={{en|1=Deer and fawn at the Hurricane Ridge Visitor Center}}\n|date=2009-08-22\n|source={{own}}\n|author=[[User:Senapa|Steven Pavlov]]\n|permission={{self|cc-zero|author=[[User:Senapa|Steven Pavlov]]}}\n|other_versions=\n|other_fields=\n}}\n\n[[Category:Videos of Cervidae]]\n[[Category:Odocoileus hemionus in Olympic National Park]]\n[[Category:Videos by Steven Pavlov]]\n[[Category:Videos from Olympic National Park]]\n[[Category:August 2009 in Washington (state)]]\n[[Category:Videos of 2009 from the United States]]\n[[Category:Taken with JVC Everio GZ-MG670BU]]\n[[Category:Video display resolution 640 x 480]]\n[[Category:Hurricane Ridge Visitor Center]]\n[[Category:Ogv videos]]\n[[Category:Animals (Images by Steven Pavlov)]]"
+     }
+    }
+   }
+  ]
+ }
+}

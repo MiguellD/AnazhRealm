@@ -1,0 +1,110 @@
+{
+ "title": "File:Balloon 9128 Nevit.ogv",
+ "api": {
+  "pageid": 10905782,
+  "ns": 6,
+  "title": "File:Balloon 9128 Nevit.ogv",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 5729393,
+    "width": 224,
+    "height": 168,
+    "duration": 46.04604604604605,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/e/e4/Balloon_9128_Nevit.ogv?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Balloon_9128_Nevit.ogv",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/10905782",
+    "sha1": "166d1bae919db77bb6266337cd60942c7a8a9a71",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2010-07-16 22:37:42",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Balloon 9128 Nevit",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "Slow motion videos|Taken with Fujifilm FinePix HS10|Water balloons|Nevit Dilmen Videos|Ogv videos|Videos of 2010|Animations of water|Videos of toy balloons|Video display resolution 224 x 168|Videos of failures",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "Water-filled balloon being dropped on some concrete and filmed in slow motion, 480 fps",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2010-07",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a href=\"//commons.wikimedia.org/wiki/User:Nevit\" title=\"User:Nevit\">Nevit Dilmen</a> (<a href=\"//commons.wikimedia.org/wiki/User_talk:Nevit\" title=\"User talk:Nevit\"><span class=\"signature-talk\">talk</span></a>)",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "CC BY-SA 3.0",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Creative Commons Attribution-Share Alike 3.0",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "true",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "LicenseUrl": {
+      "value": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "commons-desc-page"
+     },
+     "Copyrighted": {
+      "value": "True",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "cc-by-sa-3.0",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "application/ogg"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 960252320,
+    "parentid": 815933487,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "{{Information\n|Description={{en|Water-filled balloon being dropped on some concrete and filmed in slow motion, 480 fps}}\n\n|Source={{own}}\n|Date=2010-07\n|Author=[[User:Nevit|Nevit Dilmen]] ([[User talk:Nevit|<span class=\"signature-talk\">talk</span>]])\n|Permission=\n|other_versions=\n}}\n{{cc-by-sa-3.0}}\n\n[[Category:Nevit Dilmen Videos]]\n[[Category:Animations of water]]\n[[Category:Slow motion videos]]\n[[Category:Water balloons]]\n[[Category:Videos of toy balloons]]\n[[Category:Ogv videos]]\n[[Category:Taken_with_Fujifilm_FinePix_HS10]]\n[[Category:Videos of failures]]\n[[Category:Videos of 2010]]\n[[Category:Video display resolution 224 x 168]]"
+     }
+    }
+   }
+  ]
+ }
+}

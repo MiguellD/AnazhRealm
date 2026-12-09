@@ -1,0 +1,110 @@
+{
+ "title": "File:Lentil microgreens growth time lapse.webm",
+ "api": {
+  "pageid": 47358647,
+  "ns": 6,
+  "title": "File:Lentil microgreens growth time lapse.webm",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 2169337,
+    "width": 1620,
+    "height": 1080,
+    "duration": 10.744,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/6/67/Lentil_microgreens_growth_time_lapse.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Lentil_microgreens_growth_time_lapse.webm",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/47358647",
+    "sha1": "dcb1726f629cb62dce01d084db7d13ce72f55674",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2016-03-06 15:25:10",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Lentil microgreens growth time lapse",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "Sprouts|Microgreen|Time-lapse videos of plants|Flickr videos reviewed by trusted users",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "<p>Growth over one night with the lights on.\n10 hours of shooting.\nOne picture every 40 seconds.\n60 Frames per second.\n</p>\n4K (4272 × 2848).",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2015-03-17 07:52",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.flickr.com/photos/alwaysshooting/16657336230/\">Lentil microgreens growth time lapse</a>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.flickr.com/people/93199639@N05\">Always Shooting</a>",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "CC BY 2.0",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Creative Commons Attribution 2.0",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "true",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "LicenseUrl": {
+      "value": "https://creativecommons.org/licenses/by/2.0",
+      "source": "commons-desc-page"
+     },
+     "Copyrighted": {
+      "value": "True",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "cc-by-2.0",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "video/webm"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 898980809,
+    "parentid": 749718692,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "== {{int:filedesc}} ==\n{{Information\n|Description=Growth over one night with the lights on.\n10 hours of shooting.\nOne picture every 40 seconds.\n60 Frames per second.\n4K (4272 × 2848).\n|Source=[https://www.flickr.com/photos/alwaysshooting/16657336230/ Lentil microgreens growth time lapse]\n|Date=2015-03-17 07:52\n|Author=[https://www.flickr.com/people/93199639@N05 Always Shooting]\n|Permission=\n|other_versions=\n}}\n\n== {{int:license-header}} ==\n{{cc-by-2.0}}\n{{Flickrreview|Amitie 10g|2016-03-15}}\n\n[[Category:Sprouts]]\n[[Category:Time-lapse videos of plants]]\n[[Category:Microgreen]]"
+     }
+    }
+   }
+  ]
+ }
+}

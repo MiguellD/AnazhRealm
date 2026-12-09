@@ -1,0 +1,9 @@
+V-leben.pflanzen.bluete-S2-reihe — Suchweg 09.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API, filetype:video): „filetype:video time-lapse flower blooming“ (Treffer: Portulak, Pfingstrose, Seerose, Echinopsis, Fukien-Tee, Rose)
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „flower blooming time lapse“ → 4 Treffer, erste: Lithops flower 2921 | Lithops 3526 | Artichoke Flower - Olinda, Maui; Bildsuche; die ersten Treffer sind Einzelbilder, keine Reihe vom selben Standpunkt erkennbar; nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „flower bud opening“ → 613 Beobachtungen; je Beobachtung ein Tag und ein Foto, keine Reihe am selben Ort, nicht übernommen.
+4. US-Behörden (Public domain): Commons-Treffer ohne US-Behörde.
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „(flower AND (blooming OR opening)) AND time-lapse“ → 218 Treffer, erste Titel: Whole-plant visualization of endogenous RNA with an RNA-sensing fluore | Floral scent emission of &lt;i&gt;Epiphyllum oxypetalum&lt;/i&gt;: dis; Titel gesichtet, Volltext nicht gelesen.
+Übernommen: Blüte (Portulaca grandiflora ?) Bangalore (CC BY 3.0), Pfingstrose (CC BY 3.0), Seerose (CC BY 3.0).
+Vorgemerkt: Astrophytum myriostigma 4 Stunden (CC BY-SA 4.0, 4K, 167 MB), Echinopsis (CC BY-SA 3.0), Fukien-Tee I und II (CC BY-SA 4.0), Rose auf Schwarz (CC BY 3.0).
+Lücke: Takt je Bild bei Pfingstrose und Seerose nicht gedruckt.

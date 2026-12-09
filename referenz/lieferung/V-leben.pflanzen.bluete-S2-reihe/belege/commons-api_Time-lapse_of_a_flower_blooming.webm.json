@@ -1,0 +1,110 @@
+{
+ "title": "File:Time-lapse of a flower blooming.webm",
+ "api": {
+  "pageid": 48785776,
+  "ns": 6,
+  "title": "File:Time-lapse of a flower blooming.webm",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 1975666,
+    "width": 1400,
+    "height": 1080,
+    "duration": 14.88,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/0/0c/Time-lapse_of_a_flower_blooming.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Time-lapse_of_a_flower_blooming.webm",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/48785776",
+    "sha1": "06bcbc59a79c87b74af26c2ddd588398189033b0",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2016-05-15 02:00:34",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Time-lapse of a flower blooming",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "Portulaca umbraticola|Uploaded with video2commons|Videos from Vimeo|Time-lapse videos of flowers",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "A time-lapse capture of a flower (<i>Portulaca grandiflora</i>?) blooming in the morning in Bangalore, India.",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2016-05-06",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<a href=\"//commons.wikimedia.org/wiki/Category:Vimeo\" title=\"Category:Vimeo\">Vimeo</a>: <a rel=\"nofollow\" class=\"external text\" data-mw-original-href=\"//vimeo.com/165536790\" href=\"https://vimeo.com/165536790\">Opening up to the world... a macro time lapse. - Ajith Samuel</a> (<a rel=\"nofollow\" class=\"external text\" href=\"//web.archive.org/web/*/https://vimeo.com/165536790\"><span style=\"color:#9602fc\">view archived source</span></a>)",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://vimeo.com/ajithsamuel\">Ajith Samuel</a>",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "CC BY 3.0",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Creative Commons Attribution 3.0",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "true",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "LicenseUrl": {
+      "value": "https://creativecommons.org/licenses/by/3.0",
+      "source": "commons-desc-page"
+     },
+     "Copyrighted": {
+      "value": "True",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "cc-by-3.0",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "video/webm"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 976831997,
+    "parentid": 456738729,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "=={{int:filedesc}}==\n{{Information\n|description={{en|1=A time-lapse capture of a flower (''Portulaca grandiflora''?) blooming in the morning in Bangalore, India.}}\n|date=2016-05-06\n|source={{From Vimeo|1=165536790|2=Opening up to the world... a macro time lapse. - Ajith Samuel}}\n|author=[https://vimeo.com/ajithsamuel Ajith Samuel]\n|permission=\n|other_versions=\n|other_fields=\n}}\n\n=={{int:license-header}}==\n{{cc-by-3.0}}\n\n[[Category:Uploaded with video2commons]]\n[[Category:Portulaca umbraticola]]\n[[Category:Time-lapse videos of flowers]]"
+     }
+    }
+   }
+  ]
+ }
+}

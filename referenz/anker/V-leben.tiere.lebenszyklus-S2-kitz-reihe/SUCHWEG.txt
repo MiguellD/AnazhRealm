@@ -1,0 +1,9 @@
+V-leben.tiere.lebenszyklus-S2-kitz-reihe — Suchweg 09.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API, filetype:video): „filetype:video deer fawn“ (Treffer: Rib Mountain, Baby fawn, Hurricane Ridge, Grand Canyon Mule Deer, Owyhee, Moose-Kalb u. a.)
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „fawn deer“ → 240 Treffer, erste: A fawn and her mother on South Mountain in Bethleh | White-tailed fawn deer | Whitetail-Fawn-Deer - West Virginia - ForestWander; Bildsuche; die ersten Treffer sind Einzelbilder, keine Reihe vom selben Standpunkt erkennbar; nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „fawn“ → 7438 Beobachtungen; je Beobachtung ein Tag und ein Foto, keine Reihe am selben Ort, nicht übernommen.
+4. US-Behörden (Public domain): Zwei Public-domain-Werke von NPS und BLM sind in der Suche; als Kitz-Reihe vorgemerkt, nicht übernommen (Kitz nur kurz im Bild).
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „fawn AND (behaviour OR behavior) AND video“ → 71 Treffer, erste Titel: "Beyond the Sad Eyes": A Pilot Study on Behavioural and Physiological  | Effects of sibling competition and physiological and behavioural diffe; Titel gesichtet, Volltext nicht gelesen.
+Übernommen: Rib Mountain Fawns (CC BY-SA 3.0), Baby fawn's first steps (CC BY-SA 2.0), Deer and fawn Hurricane Ridge (CC0).
+Vorgemerkt: Grand Canyon Mule Deer (Public domain und CC BY 2.0, NPS), Fawn crossing Owyhee River (Public domain, BLM, 6,9 s), Nursing moose calf (Public domain, USFWS).
+Lücke: Alter des Kitzes in Tagen und Schrittlänge: nicht gedruckt.
