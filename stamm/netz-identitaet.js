@@ -610,7 +610,7 @@ class AnazhRealm_netz_identitaet {
     // Gesetzbuch, gepackt) und die Herkunft (`provenance`, der Fork eines Eintrags der Bibliothek) — ein Werk ohne Herkunft
     // und ohne Buch signiert byte-gleich wie seit v1.
     _werkKanon(h) {
-        return JSON.stringify({ v: 1, programm: h.programm, gesetz: h.gesetz, buch: h.buch, provenance: h.provenance });
+        return JSON.stringify({ v: 1, programm: h.programm, gesetz: h.gesetz, buch: h.buch, provenance: h.provenance, abdruck: h.abdruck }); // prettier-ignore
     }
 
     // Versiegelt eine Fracht mit dem Vibe-Pass → EIN Code (`_werkHuelle`). Die Signatur deckt `_werkKanon`.
@@ -659,13 +659,51 @@ class AnazhRealm_netz_identitaet {
             whom: this._t("pass.geste.code.wem"),
         };
         if (!(await this._sovereignGesture("sign_manifest", was, opts))) return { ok: false, grund: "cancelled" };
-        return this._werkCode({ programm: this._werkReise(name) });
+        const programm = this._werkReise(name);
+        const spawn = programm[0] === "chain" ? programm[2] : programm;
+        // DER ABDRUCK DESSEN, WAS A SIEHT (teilen 1): Art, Same der Vorschau, Stempel, Drehung — signiert mit dem Programm; B rechnet
+        // ihn am gesetzten Werk nach (`empfangeWerk`, der Nerv out of sync)
+        return this._werkCode({ programm, abdruck: this._werkAbdruck(name, this._vorschauSame(bp, name, true), spawn[5], spawn[6]) }); // prettier-ignore
     }
 
-    // Das reisende Programm eines Bauplans ohne Ort und Id — der Code (`teileWerk`) und die Bibliothek tragen dasselbe.
+    // Das reisende Programm eines Bauplans ohne Ort und Id — der Code (`teileWerk`) und die Bibliothek tragen dasselbe: den Samen,
+    // den die Vorschau ZEIGT (`_vorschauSame` mit Blick, ohne zu ziehen). Bis teilen 1 reiste der Same des Namens
+    // (`_werkSame` ohne Bau-Modus) — ein setzbarer Bauplan kam bei B als anderes Individuum an, als A es sah und teilte.
     _werkReise(name) {
         const bp = this.state.blueprints[name];
-        return this._werkProgramm(name, null, this._werkSame(bp, name, null), null, this._studioStampFor(name), 0);
+        return this._werkProgramm(name, null, this._vorschauSame(bp, name, true), null, this._studioStampFor(name), 0);
+    }
+
+    // DER ABDRUCK EINES WERKS an dieser Seite (samen-core `werkAbdruck`): die Art ist die Vorlage der Foundry und — ein eigener
+    // Bauplan — seine Teile in der Form, die der Empfänger speichert (`validateBlueprintParts`), sonst sein Name; dazu Same,
+    // Stempel (in der Form am Eintrag, `_stempelVon`) und Drehung. A rechnet ihn aus der Vorschau, B aus dem gesetzten Eintrag.
+    _werkAbdruck(name, same, stempel, dreh) {
+        const bp = this.state.blueprints[name];
+        const vorlage = typeof this._foundryPresetForEntry === "function" ? this._foundryPresetForEntry({ type: name }) : null; // prettier-ignore
+        const teile = this._werkEigen(bp) ? this.validateBlueprintParts(bp.parts) : null;
+        const art = [vorlage || null, teile ? (teile.ok ? teile.parts : bp.parts) : name];
+        return AnazhRealm._werkAbdruckVon(art, same, AnazhRealm._stempelVon(stempel) || null, dreh);
+    }
+
+    // (rein) DER ABDRUCK EINES WERKS (teilen 1, Karte 2 erleben.schoepfen.teilen#2): ein Werk ist eine Funktion seiner Art, seines
+    // Samens, seines Stempels und seiner Drehung — der Abdruck ist der EINE Text-Hash (samen-core `samenHash`, FNV-1a) ihrer
+    // kanonischen Zeile (Schlüssel sortiert, undefined fällt, nicht endliche Zahl null): zwei Werte, die nach einer Reise (JSON hin
+    // und zurück, ein Stempel aus fremder Hand) dasselbe tragen, schreiben dieselbe Zeile. Was A sieht und was B setzt, trägt
+    // denselben Abdruck, oder das Werk reist als ein anderes. Quelle: Bettner & Terrano 2001 (GDC, „1500 Archers on a 28.8“): es
+    // reisen Befehle, jede Gegenstelle rechnet dieselbe Simulation, die Prüfsumme weicht in 0 Fällen ab — sonst out of sync.
+    static _werkAbdruckVon(art, same, stempel, dreh) {
+        const zeile = (x) => {
+            if (x === null || x === undefined) return "null";
+            if (typeof x === "number") return Number.isFinite(x) ? String(x) : "null";
+            if (typeof x === "string") return JSON.stringify(x);
+            if (typeof x === "boolean") return x ? "true" : "false";
+            if (Array.isArray(x)) return "[" + x.map(zeile).join(",") + "]";
+            if (typeof x === "object")
+                return "{" + Object.keys(x).filter((k) => x[k] !== undefined).sort().map((k) => JSON.stringify(k) + ":" + zeile(x[k])).join(",") + "}"; // prettier-ignore
+            return "null";
+        };
+        const d = Number.isFinite(dreh) ? dreh : 0;
+        return globalThis.__samenCore.samenHash(zeile([art === undefined ? null : art, Number(same) >>> 0, stempel == null ? null : stempel, d])); // prettier-ignore
     }
 
     // DIE GESTE DES EMPFÄNGERS: ein Code (Chat) → dasselbe Werk an der eigenen Pose. Jede Wand fällt LAUT und beim Namen
@@ -736,8 +774,15 @@ class AnazhRealm_netz_identitaet {
         const lauf = this.dslRun(def ? ["chain", ["define_blueprint", ziel, def[2]], s] : s, { source: "teilen" });
         const steht = lauf.log.find((e) => e.event === "spawned_blueprint" && e.id != null);
         if (!steht) return ab("steht_nicht:" + ziel);
+        // DER NERV OUT OF SYNC (teilen 1; Bettner & Terrano 2001: jede Abweichung der Prüfsumme heißt out of sync): wo der Empfang
+        // das Werk SETZT, rechnet er den Abdruck des gesetzten Eintrags (Art, Same, Stempel, Drehung) gegen den, den A sah — still,
+        // solange B dasselbe Werk trägt; ein Code ohne Abdruck (vor teilen 1) urteilt nicht
+        const e = this.state.architectures.find((a) => a && a.id === steht.id);
+        const abdruck = e ? this._werkAbdruck(e.type, e.seed, e.studioOv, e.rotationY) : null;
+        if (Number.isInteger(h.abdruck) && abdruck !== h.abdruck)
+            this._bruchMelden(`TEILEN: das Werk „${ziel}“ steht bei B anders, als A es sah — Abdruck ${h.abdruck} → ${abdruck} (Same ${spawn[3]} → ${e ? e.seed : "?"}) · Täter: stamm/netz-identitaet.js (_werkReise oder der Empfang)`, new Error("out of sync")); // prettier-ignore
         const fremd = Object.keys(h)
-            .filter((k) => !["v", "programm", "provenance", "autor", "sig"].includes(k))
+            .filter((k) => !["v", "programm", "provenance", "abdruck", "autor", "sig"].includes(k))
             .map((k) => k.replace(/[^\w-]/g, "?").slice(0, 24));
         if (fremd.length)
             this.log(`Geteiltes Werk: fremde Felder der Hülle ignoriert (must-ignore): ${fremd.join(", ")}`, "INFO");
@@ -751,7 +796,7 @@ class AnazhRealm_netz_identitaet {
                 autor: String(this._vibeFingerprint(h.autor)),
             },
         ]);
-        return { ok: true, id: steht.id, name: ziel, autor: h.autor, fremd };
+        return { ok: true, id: steht.id, name: ziel, autor: h.autor, fremd, abdruck, gesehen: h.abdruck };
     }
 
     // DER EMPFANG EINER WELT (dieselbe Geste, dieselbe Hülle): die Adresse durch den EINEN Eingang fremder Welt-Adressen

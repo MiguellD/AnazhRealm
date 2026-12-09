@@ -783,8 +783,11 @@ class AnazhRealm_werkstatt_vorschau {
     // liest ihn). So bestellt die Wahl einer Zeile die L0 genau des Werks, das FERTIGEN setzt, und die Kosten-Leiste zählt es.
     // Befund 27.10. (diag-werkstatt-weg --bild, Konsum-Probe am Null-Renderer): Vorschau und Kosten-Leiste bauten den Samen des
     // Namens (L0–L3 einer Gestalt, die nie stand) vor der L0 des gesetzten Hauses in der Schlange — FERTIGEN → L0 kalt 4 751 ms.
-    _vorschauSame(bp, name) {
-        return this._werkSame(bp, name, bp && this._isPlaceableBlueprint(bp) ? this.state.buildMode : null);
+    // `blick`: der Same, den die Vorschau zeigt, gelesen ohne zu ziehen oder zu merken — der Leser ist das Teilen (`_werkReise`):
+    // ein Code trägt genau das Individuum, das A sieht (teilen 1: bis hier reiste der Same des Namens, 132 von 135 setzbaren
+    // Bauplänen kamen bei B als anderes Werk an).
+    _vorschauSame(bp, name, blick = false) {
+        return this._werkSame(bp, name, bp && this._isPlaceableBlueprint(bp) ? this.state.buildMode : null, blick);
     }
 
     // Kann die Foundry den Bauplan servieren, kommt die Vorschau aus der EINMAL gezogenen, GECACHTEN
