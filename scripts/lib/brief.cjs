@@ -111,6 +111,9 @@ const NUR_UMSTAND = /\[Akt \d+ · [^\]]*\]|gerufen von [\w-]+|Baum [0-9a-f]{6,}(
 // 1,4 s (jede Bash startet 2–4 s, jedes Kind darin ≈ 2,5 s) — der Brief nennt jeden Griff so, wie das PowerShell-Werkzeug ihn ruft:
 // der Name als `$env:`, kein `&&` (PowerShell 5.1 kennt es nicht), kein Präfix `NAME=wert befehl` (nur die Bash kennt ihn)
 const griffNativ = (neu, rest) => `$env:WERKBANK_AUTOR='${neu}'; node scripts/werkbank.cjs ${rest}`;
+// DIE HAND (platz6 9.12., Schlange A22): ein Baum mit Heim an einem anderen Gerät ruft jeden Griff der Welt ohne Prozess an diesem Gerät
+// (scripts/hand.ps1 → die Tür am Wächter → /befehl an den Wächter dort; je Griff 0 statt 1 node + 2 git, `akt` 2 130 → 983 ms) — rein
+const handGriffZeile = (neu) => `**DIE HAND — dein Griff an die Welt** (deine Tür liegt an einem anderen Gerät): \`$env:WERKBANK_AUTOR='${neu}'; & scripts/hand.ps1 <griff …>\` für ${require("./raum-halter.cjs").HAND.griffe.join(" · ")} — der Griff rechnet am Gerät deiner Tür (Gast-Baum mit deinen Texten), an diesem Gerät startet kein Prozess; Abnahme-Zeilen und Blätter (Fahrt, Reise, Bild) kommen von selbst in dein Buch und deinen Blatt-Ort, \`lande\` und \`mappe\` sehen sie. Derselbe Griff über \`node scripts/werkbank.cjs\` startet hier node (≈ 0,9 s, 80–170 MB). \`schritt\`, \`mappe\`, \`lande\`, \`wort\` bleiben \`node scripts/werkbank.cjs\`.`; // prettier-ignore
 function baumZeile({ baum, zweig, wip = 0, neuDat = 0, vorn = NaN, hinten = NaN, offen = 0, neu }, mutante = null) {
     const abstand = Number.isFinite(vorn) ? `${vorn} vor · ${hinten} hinter origin/welt` : "Abstand zu origin/welt unbekannt";
     const kopf = `**Dein Baum:** \`${baum}\` — Zweig ${zweig}, ${wip ? `${wip} Dateien ungesichert` : "ohne Ungesichertes"}${neuDat ? ` (${neuDat} ungeführt)` : ""}, ${abstand}`; // prettier-ignore
@@ -1438,6 +1441,9 @@ async function brief(buch, ctx) {
     const B0 = lebend.find((B) => B.pfad === baum);
     p(baumZeile({ baum, zweig: zweigIst, wip, neuDat, vorn, hinten, offen: B0 ? B0.offen.length : 0, neu }));
     // die Heim-Tür (tuer1): wohin jeder Griff dieses Baums ohne Flag geht, und warum — die Lasten beider Türen beim Namen
+    // DIE HAND IM BRIEF (platz6 9.12., Schlange A22 Lauf 2; gemessen: 0 von 4 Machern an der OMEN-Welt riefen `scripts/hand.ps1`, je Lauf
+    // 38–150 Griffe der Welt über `node` an der Radeon — der Brief nannte sie nie): liegt die Tür an einem anderen Gerät, ist die Hand DER Griff
+    if (heim && heim.wahl && heim.fern) p(handGriffZeile(neu));
     if (heim && heim.wahl)
         p(`**Deine Tür:** ${heim.wahl.geraet} :${heim.wahl.port}${heim.fern ? " über den Raum (der Wächter dort ruft sie; ein Tausch reist als Änderung gegen den Blob der Linie)" : " an diesem Gerät"} — gewählt ${heim.text}. Jeder Griff aus deinem Baum ohne Flag geht dorthin (jeder Weg der Welt: \`akt\` · \`tausch\` · \`bild\` · \`schau\` · \`blick\` · \`lies\` · \`reise\` · \`fahrt\` · \`probe\` — und \`studio\` öffnet seine Seite dort), \`schritt\` und \`lande\` bleiben am Gerät; \`--port\`/\`--geraet\` übersteuern. ${heim.ort ? `Liegt in \`${String(heim.ort).replace(/\\/g, "/")}\`; der Platz endet mit \`lande\`, \`schritt A\` oder dem Ende deines Agenten.` : "KEIN PLATZ: der Brief nannte keinen Baum (`--baum <pfad>`), die Wahl liegt nirgends."}`); // prettier-ignore
     else if (heim) p(`**Deine Tür:** ${heim.text} — die Griffe gehen an die Welt des Geräts (\`git config werkbank.welt\`)`);
@@ -1722,6 +1728,7 @@ async function briefKoordinator(ctx) {
         p(`- Anteil je Stufe: ${Su.anteil.join(" · ")} (zusammen ${Math.round(Su.ms / 60000)} min, ${H.usdText(Su.usd)})`);
         p(`- die längsten Wartezeiten: ${Su.warten.join(" · ") || "keine über " + H.JOURNAL.warteMs / 1000 + " s"}`);
         p(`- die Schale der Rufe (Soll Bash 0 je Lauf, Schlange A21): ${Su.schale || "keine Rufe"}`);
+        p(`- ${Su.hand} (\`scripts/hand.ps1\`: ein Griff an die Welt eines anderen Geräts ohne Prozess hier; Soll A22: ≥ 3 von 5 Machern an einer fremden Welt)`); // prettier-ignore
     }
     // die fehlenden Griffe: die Zeile GRIFF im Commit-Rumpf der jüngsten Köpfe der Linie (mappe2: EIN Fach, scripts/lib/mappe.cjs `rumpfFelder`)
     const M = require("./mappe.cjs");

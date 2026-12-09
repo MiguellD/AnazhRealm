@@ -77,6 +77,7 @@ const JOURNAL = Object.freeze({ teuerste: 3, warteMs: 20000 });
 const STUFE_RE = /node\s+\S*werkbank\.cjs\s+schritt\s+([IPERKA])\b/;
 const LANDE_RE = /node\s+\S*werkbank\.cjs\s+lande\b/;
 const GRIFF_RE = /node\s+\S*werkbank\.cjs\s+([a-z][a-z-]*)/;
+const HAND_RE = /scripts[\\/]hand\.ps1\s+[a-z]/;
 // die Stufen eines Transkripts (rein): Zeilen (jsonl) → [{ b, von, bis, zuege, aus, cr, cw, ein, usd, kontext, lesen: Map, griffe: Map, warten: Map }]
 function journalAus(zeilen) {
     const ant = new Map(); // id → Antwort (je Antwort die Zeile mit der meisten Ausgabe)
@@ -115,7 +116,7 @@ function journalAus(zeilen) {
                 const cmd = String(inp.command || "");
                 const st = STUFE_RE.exec(cmd);
                 const g = GRIFF_RE.exec(cmd);
-                rufe.push({ ts, id: c.id, art: c.name, was: inp.file_path || inp.pattern || (g ? "werkbank " + g[1] : String(inp.description || cmd.split(/\s+/).slice(0, 2).join(" "))), stufe: st ? st[1] : LANDE_RE.test(cmd) ? "A" : null, lesen: c.name === "Read" ? String(inp.file_path || "").replace(/\\/g, "/").split("/").slice(-2).join("/") : null }); // prettier-ignore
+                rufe.push({ ts, id: c.id, art: c.name, hand: HAND_RE.test(cmd), was: inp.file_path || inp.pattern || (g ? "werkbank " + g[1] : String(inp.description || cmd.split(/\s+/).slice(0, 2).join(" "))), stufe: st ? st[1] : LANDE_RE.test(cmd) ? "A" : null, lesen: c.name === "Read" ? String(inp.file_path || "").replace(/\\/g, "/").split("/").slice(-2).join("/") : null }); // prettier-ignore
             }
         } else if (j.type === "user" && m && Array.isArray(m.content))
             for (const c of m.content) if (c && c.type === "tool_result" && c.tool_use_id) ende.set(c.tool_use_id, ts);
@@ -146,6 +147,9 @@ function journalAus(zeilen) {
         // selbst sichtbar bleibt (Soll: Bash → 0 außer wo unvermeidbar)
         if (r.art === "Bash") (s.schale.bash += 1), (s.schale.bashMs += Math.max(0, d));
         else if (r.art === "PowerShell") (s.schale.ps += 1), (s.schale.psMs += Math.max(0, d));
+        // DIE HAND (platz6 9.12., Schlange A22 Lauf 2): je Stufe die Griffe über `scripts/hand.ps1` — ohne Prozess am Gerät des Agenten;
+        // die Summe nennt die Macher, die sie nutzen (Soll der Zeile: ≥ 3 von 5 Machern an einer fremden Welt)
+        if (r.hand) s.schale.hand = (s.schale.hand || 0) + 1;
     }
     const sockel = A[0].ein + A[0].cr + A[0].cw5 + A[0].cw1;
     for (const s of S) {
@@ -170,7 +174,7 @@ function journalZeile(s) {
 const sMittel = (ms, n) => `${(ms / n / 1000).toFixed(1).replace(".", ",")} s`;
 function schaleText(sc) {
     if (!sc || !(sc.bash + sc.ps)) return "";
-    return [sc.bash ? ` · Bash ${sc.bash} Rufe ${Math.round(sc.bashMs / 1000)} s (Mittel ${sMittel(sc.bashMs, sc.bash)})` : " · Bash 0 Rufe", sc.ps ? ` · PowerShell ${sc.ps} Rufe ${Math.round(sc.psMs / 1000)} s (Mittel ${sMittel(sc.psMs, sc.ps)})` : ""].join(""); // prettier-ignore
+    return [sc.bash ? ` · Bash ${sc.bash} Rufe ${Math.round(sc.bashMs / 1000)} s (Mittel ${sMittel(sc.bashMs, sc.bash)})` : " · Bash 0 Rufe", sc.ps ? ` · PowerShell ${sc.ps} Rufe ${Math.round(sc.psMs / 1000)} s (Mittel ${sMittel(sc.psMs, sc.ps)})` : "", sc.hand ? ` · davon Hand ${sc.hand}` : ""].join(""); // prettier-ignore
 }
 // das Transkript eines Machers beim Namen (dieselbe Zuordnung wie der Leser des Haushalts: die Beschreibung seines Rufs, `haushaltName`)
 // → der Pfad der jüngsten Datei oder null
@@ -222,19 +226,21 @@ function journaleJuengste(n = 6, wurzel = path.join(require("os").homedir(), ".c
 function journalSumme(J) {
     const je = new Map(), warten = new Map(); // prettier-ignore
     let ms = 0, usd = 0; // prettier-ignore
-    const sc = { bash: 0, bashMs: 0, ps: 0, psMs: 0, mitBash: new Set() };
+    const sc = { bash: 0, bashMs: 0, ps: 0, psMs: 0, mitBash: new Set(), mitHand: new Set() };
     for (const m of J)
         for (const s of m.stufen) {
             const e = je.get(s.b) || { ms: 0, usd: 0 };
             (e.ms += s.bis - s.von), (e.usd += s.usd), je.set(s.b, e), (ms += s.bis - s.von), (usd += s.usd);
             for (const [k, v] of s.warten) warten.set(`${k} (${m.name})`, (warten.get(`${k} (${m.name})`) || 0) + v);
-            if (s.schale) for (const k of ["bash", "bashMs", "ps", "psMs"]) sc[k] += s.schale[k] || 0;
+            if (s.schale) for (const k of ["bash", "bashMs", "ps", "psMs", "hand"]) sc[k] = (sc[k] || 0) + (s.schale[k] || 0);
             if (s.schale && s.schale.bash) sc.mitBash.add(m.name);
+            if (s.schale && s.schale.hand) sc.mitHand.add(m.name);
         }
     const anteil = ["Brief", ..."IPERKA"].filter((b) => je.has(b)).map((b) => `${b} ${Math.round((100 * je.get(b).ms) / (ms || 1))} % Zeit · ${Math.round((100 * je.get(b).usd) / (usd || 1))} % Kosten`); // prettier-ignore
     // die Schale über alle Macher: Bash-Rufe je Macher-Lauf und ihr Anteil an der Zeit (Schlange A21, Soll Bash → 0)
     const schale = sc.bash + sc.ps ? `Bash ${sc.bash} Rufe in ${J.length} Läufen (${(sc.bash / (J.length || 1)).toFixed(1).replace(".", ",")} je Lauf, ${Math.round(sc.bashMs / 1000)} s = ${Math.round((100 * sc.bashMs) / (ms || 1))} % der Zeit${sc.mitBash.size ? `; ${[...sc.mitBash].join(" · ")}` : ""})${schaleText({ ...sc, bash: 0, bashMs: 0 }).replace(/^ · Bash 0 Rufe/, "")}` : ""; // prettier-ignore
-    return { anteil, usd, ms, schale, warten: [...warten].sort((a, b) => b[1] - a[1]).slice(0, JOURNAL.teuerste).map(([k, v]) => `${k} ${Math.round(v / 1000)} s`) }; // prettier-ignore
+    const hand = `die Hand nutzten ${sc.mitHand.size} von ${J.length} Machern${sc.mitHand.size ? ` (${[...sc.mitHand].join(" · ")})` : ""}`;
+    return { anteil, usd, ms, schale, hand, warten: [...warten].sort((a, b) => b[1] - a[1]).slice(0, JOURNAL.teuerste).map(([k, v]) => `${k} ${Math.round(v / 1000)} s`) }; // prettier-ignore
 }
 // das Journal eines Machers (Gerät): → { datei, stufen } | { fehlt }
 function journalVon(autor, wurzel) {
@@ -556,6 +562,9 @@ function haushaltSelbsttest() {
         if (!/^Bash 3 Rufe in 1 Läufen \(3,0 je Lauf, 35 s = \d+ % der Zeit; w1\)/.test(journalSumme([{ name: "w1", stufen: J }]).schale)) f.push(`die Schale der Summe: ${journalSumme([{ name: "w1", stufen: J }]).schale}`); // prettier-ignore
         const P = journalAus(z.map((l) => l.replace(/"name":"Bash"/g, '"name":"PowerShell"')));
         if (P[1].schale.bash !== 0 || P[1].schale.ps !== 2 || !/ · Bash 0 Rufe · PowerShell 2 Rufe 35 s/.test(journalZeile(P[1]))) f.push(`die Schale zählt PowerShell nicht: ${journalZeile(P[1])}`); // prettier-ignore
+        // die Hand (A22 Lauf 2): derselbe Blick über `scripts/hand.ps1` zählt als Hand, die Summe nennt den Macher; ohne Hand nennt sie 0
+        const Hd = journalAus(z.map((l) => l.replace(/"name":"Bash"/g, '"name":"PowerShell"').replace("node scripts/werkbank.cjs blick --port 4496", "& scripts/hand.ps1 blick")));
+        if (Hd[1].schale.hand !== 1 || !/ · davon Hand 1/.test(journalZeile(Hd[1])) || journalSumme([{ name: "w1", stufen: Hd }, { name: "w2", stufen: P }]).hand !== "die Hand nutzten 1 von 2 Machern (w1)" || journalSumme([{ name: "w2", stufen: P }]).hand !== "die Hand nutzten 0 von 1 Machern") f.push(`die Hand im Journal: ${journalZeile(Hd[1])} · ${journalSumme([{ name: "w1", stufen: Hd }]).hand}`); // prettier-ignore
     }
     // das Fenster: ohne Eichung ab der ersten Antwort, mit Eichung bis zum Reset, danach das nächste ab der ersten Antwort nach ihm
     const ts = [t0, t0 + 3600e3];

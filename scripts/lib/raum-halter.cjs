@@ -438,7 +438,7 @@ async function halterSelbsttest() {
 // Ausgabe, Ausgang und das Bild. Der Raum trägt nur die Griffe der Welt (HAND.griffe), nie eine Shell; was den Stand des Agenten an
 // seinem Gerät liest (schritt, mappe, lande, brief, studio), bleibt dort, beim Namen.
 // Band: Bazel Blog 2019-05-07 („Builds without the Bytes“): der Klient lädt nur, was er braucht, die Ausführung bleibt am Werker — 2× Bauzeit
-const HAND = Object.freeze({ port: 4312, griffe: Object.freeze(["akt", "lies", "blick", "bild", "schau", "tausch", "reise", "fahrt", "probe"]), dateiMax: 4 << 20, koerperMax: 64 << 10, wiederMs: 1000, wegMs: 500 }); // prettier-ignore
+const HAND = Object.freeze({ port: 4312, griffe: Object.freeze(["akt", "lies", "blick", "bild", "schau", "tausch", "reise", "fahrt", "probe"]), dateiMax: 4 << 20, koerperMax: 64 << 10, wiederMs: 1000, wegMs: 500, frachtMax: 6 << 20, daten: /\.(png|jpe?g|json|html|txt)$/i, innen: Object.freeze(["bild", "schirm", "karte"]) }); // prettier-ignore
 
 // (rein) die Zeile eines Griffs der Hand: der Körper { argv, autor, baum } und `heim` (die Heim-Datei des Baums, { geraet } | null),
 // `hier` der Rechnername dieses Geräts, `aufloesen` Name → Rechnername, `istDatei(rel)` → { argv (ohne --geraet, ohne --datei), host,
@@ -463,9 +463,14 @@ function handZeile({ argv, autor, baum } = {}, { heim = null, hier = null, auflo
     if (host === hier) return { fehler: `die Hand: das Heim des Baums ${path.basename(baum)} ist dieses Gerät — ${hierText}` };
     const weg = new Set([ig, ig + 1, id, id + 1].filter((k) => k > 0));
     const rein = argv.filter((_, k) => !weg.has(k));
+    // DER DOPPELSTRICH (Lauf 2): PowerShell 5.1 verschluckt ein alleinstehendes `--` vor dem Skript — `probe x.js -- bild …` kam als
+    // `probe x.js bild …` an; der innere Akt der Probe (HAND.innen) ist nie eine Datei, also steht der Strich vor seinem Namen wieder
+    const innen = griff === "probe" && !rein.includes("--") ? rein.findIndex((x, k) => k > 1 && HAND.innen.includes(x)) : -1;
+    if (innen > 0) rein.splice(innen, 0, "--");
     const ziel = id > 0 && argv[id + 1] ? path.resolve(baum, argv[id + 1]) : null;
     const dateien = new Set();
     for (const a of rein.slice(1)) {
+        if (a === "--") break;
         if (a.startsWith("-")) continue;
         const rel = path.relative(baum, path.resolve(baum, a)).replace(/\\/g, "/");
         if (rel && !rel.startsWith("..") && !path.isAbsolute(rel) && istDatei(rel)) dateien.add(rel);
@@ -510,11 +515,157 @@ function handNerv({ griff, ms, dortMs }) {
     return Number.isFinite(weg) && weg > HAND.wegMs ? `NERV hand: der Weg des Griffs ${griff} kostete ${weg} ms über dem Rechnen dort (${dortMs} → ${ms} ms, Schwelle ${HAND.wegMs} ms) — Täter scripts/lib/raum-halter.cjs` : null; // prettier-ignore
 }
 
+// DIE FRACHT DER HAND (platz6 9.12., Schlange A22 Lauf 2; Befund: ein Griff, der an der OMEN rechnete, buchte seinen Tausch und sein Bild
+// ins Abnahme-Buch des Baums DORT und legte Streifen der Fahrt und Reise in den Blatt-Ort DORT — `lande` und `mappe` an der Radeon sahen
+// keins davon, der Koordinator viermal in einer Stunde): was der Griff am Gerät seines Heims schrieb, reist in der Antwort zurück an den
+// Ort, an dem es gelesen wird — die Zeilen des Buchs ins Buch des Rufers, die Blätter in den Blatt-Ort seines Geräts. Band: Bazel REAPI
+// (remote_execution.proto, ActionResult: die Ausgaben einer Aktion reisen in der Antwort des Execute, der Klient legt sie in seinen Baum)
+// der Blatt-Ort eines Baums aus seinen git-Dateien (kein Prozess; dieselbe Vorlage wie scripts/lib/mappe.cjs `mappeOrdner`: `werkbank.blaetter`
+// der Konfiguration, sonst <Hauptbaum>/artifacts/meister-{tag}) → der Ordner von heute | null
+function blattOrtVon(baum, jetzt = Date.now()) {
+    let gemein = path.join(baum, ".git");
+    try {
+        if (!fs.statSync(gemein).isDirectory()) {
+            const gd = path.resolve(baum, /^gitdir:\s*(.+)$/m.exec(fs.readFileSync(gemein, "utf8"))[1].trim());
+            gemein = gd;
+            try {
+                gemein = path.resolve(gd, fs.readFileSync(path.join(gd, "commondir"), "utf8").trim());
+            } catch {
+                /* kein Arbeitsbaum eines Klons: sein Verzeichnis ist das gemeinsame */
+            }
+        }
+    } catch {
+        return null;
+    }
+    let vorlage = null;
+    try {
+        let teil = "";
+        for (const z of fs.readFileSync(path.join(gemein, "config"), "utf8").split(/\r?\n/)) {
+            const k = /^\s*\[([^\]]+)\]/.exec(z);
+            if (k) teil = k[1].trim().toLowerCase();
+            const w = teil === "werkbank" && /^\s*blaetter\s*=\s*(.+?)\s*$/i.exec(z);
+            if (w) vorlage = w[1].replace(/^"(.*)"$/, "$1");
+        }
+    } catch {
+        /* ohne Konfiguration gilt der Hauptbaum */
+    }
+    const d = new Date(jetzt);
+    const tag = String(d.getDate()).padStart(2, "0") + String(d.getMonth() + 1).padStart(2, "0");
+    return path.resolve((vorlage || `${path.dirname(gemein).replace(/\\/g, "/")}/artifacts/meister-{tag}`).replace("{tag}", tag));
+}
+// DORT, vor dem Griff (der Wächter des Heims, werkbank.cjs `wacheBefehl`): wo der Griff schreiben wird — das Buch des Baums, in dem er
+// rechnet (Gast-Baum oder Baum des Wächters), mit seiner Länge, und der Blatt-Ort dieses Geräts
+function handFrachtVor(cwd, jetzt = Date.now()) {
+    const buch = path.join(cwd, "artifacts", "werkbank", "abnahme-buch.jsonl");
+    let buchVor = 0;
+    try {
+        buchVor = fs.statSync(buch).size;
+    } catch {
+        /* das Buch entsteht erst mit dem Griff */
+    }
+    return { cwd, buch, buchVor, blattOrt: blattOrtVon(cwd, jetzt), t0: jetzt };
+}
+// DORT, nach dem Griff: die Zeilen, die er unter dem Namen des Rufers ins Buch schrieb (Pfade absolut), die Blätter des Rufers im Blatt-Ort,
+// die er schrieb (`<autor>-*`), und die Bilder und Belege, die seine Zeilen nennen — ohne `ohne` (das Bild, das als Datei der Antwort reist)
+// → { abnahmen, dateien: [{ dort, name, rolle: blatt|beleg, b64 }], zuGross? }
+function handFracht(vor, { autor, ohne = [] } = {}) {
+    const abnahmen = [];
+    try {
+        const n = fs.statSync(vor.buch).size - vor.buchVor;
+        if (n > 0) {
+            const fd = fs.openSync(vor.buch, "r");
+            const b = Buffer.alloc(n);
+            fs.readSync(fd, b, 0, n, vor.buchVor);
+            fs.closeSync(fd);
+            for (const z of b.toString("utf8").split("\n"))
+                try {
+                    const o = JSON.parse(z);
+                    if (o && o.autor === autor) abnahmen.push(o);
+                } catch {
+                    /* eine halbe Zeile eines anderen Schreibers */
+                }
+        }
+    } catch {
+        /* der Griff schrieb kein Buch */
+    }
+    for (const z of abnahmen) for (const k of ["bild", "abnahme"]) if (typeof z[k] === "string" && z[k]) z[k] = path.resolve(vor.cwd, z[k]);
+    const weg = new Set((ohne || []).filter(Boolean).map((p) => path.resolve(p).toLowerCase()));
+    const dateien = [];
+    const zuGross = [];
+    let summe = 0;
+    const nimm = (p, rolle) => {
+        const k = path.resolve(p).toLowerCase();
+        // ein Blatt reist immer (auch wenn es zugleich das Bild der Antwort ist): sein Ort hier ist der Blatt-Ort, nie die Ablage
+        if ((rolle !== "blatt" && weg.has(k)) || dateien.some((d) => path.resolve(d.dort).toLowerCase() === k)) return;
+        try {
+            const b = fs.readFileSync(p);
+            if (summe + b.length > HAND.frachtMax) return void zuGross.push(path.basename(p));
+            summe += b.length;
+            dateien.push({ dort: p, name: path.basename(p), rolle, b64: b.toString("base64") });
+        } catch {
+            /* die Zeile nennt eine Datei, die dort nicht liegt: sie reist nicht */
+        }
+    };
+    try {
+        for (const n of fs.readdirSync(vor.blattOrt)) {
+            const p = path.join(vor.blattOrt, n);
+            if (n.startsWith(`${autor}-`) && fs.statSync(p).isFile() && fs.statSync(p).mtimeMs >= vor.t0 - 1000) nimm(p, "blatt");
+        }
+    } catch {
+        /* kein Blatt-Ort dort */
+    }
+    const ort = vor.blattOrt ? path.resolve(vor.blattOrt).toLowerCase() : null;
+    for (const z of abnahmen) for (const k of ["bild", "abnahme"]) if (z[k]) nimm(z[k], ort && path.dirname(path.resolve(z[k])).toLowerCase() === ort ? "blatt" : "beleg"); // prettier-ignore
+    return { abnahmen, dateien, ...(zuGross.length ? { zuGross } : {}) };
+}
+// HIER, an der Tür der Hand: die Fracht an ihren Ort — Blätter in den Blatt-Ort des Baums, Belege neben die Ablage (`fern-<gerät>-<name>`,
+// wie wort.cjs `raumRuf`), jede Zeile ins Buch des Baums mit den Pfaden HIER (was nicht kam, steht null) und dem Gerät, an dem sie rechnete.
+// `fern` die Datei der Antwort ({ dort, hier }) → { zeilen, blaetter, zeile }
+function handFrachtAblegen({ baum, fracht, host, fern = null, jetzt = Date.now() }) {
+    const ablage = path.join(baum, "artifacts", "werkbank");
+    const ort = blattOrtVon(baum, jetzt);
+    const norm = (p) => path.resolve(String(p)).toLowerCase();
+    const karte = new Map();
+    if (fern && fern.dort && fern.hier) {
+        karte.set(norm(fern.dort), fern.hier);
+        if (/\.png$/i.test(fern.dort)) karte.set(norm(fern.dort.replace(/\.png$/i, "") + ".abnahme.json"), fern.hier.replace(/\.png$/i, "") + ".abnahme.json"); // prettier-ignore
+    }
+    const blaetter = [];
+    const verweigert = [];
+    for (const d of (fracht && fracht.dateien) || []) {
+        // DIE FRACHT SCHREIBT NUR DATEN (Koordinator, Tor 2): Dateien eines anderen Geräts landen nur als blanker Name mit einer Daten-Endung
+        // (HAND.daten) im Blatt-Ort oder neben der Ablage — ein Pfad, ein `..` oder eine ausführbare Endung wird beim Namen verweigert
+        const roh = String(d.name || "");
+        const name = path.basename(roh.replace(/\\/g, "/"));
+        if (!name || name !== roh || name.startsWith(".") || !/^[\w.-]+$/.test(name) || !HAND.daten.test(name) || typeof d.b64 !== "string") {
+            verweigert.push(roh.slice(0, 80) || "(ohne Namen)");
+            continue;
+        }
+        const hier = d.rolle === "blatt" && ort ? path.join(ort, name) : path.join(ablage, `fern-${String(host).toLowerCase()}-${name}`);
+        fs.mkdirSync(path.dirname(hier), { recursive: true });
+        fs.writeFileSync(hier, Buffer.from(d.b64, "base64"));
+        karte.set(norm(d.dort), hier);
+        if (d.rolle === "blatt") blaetter.push(hier);
+    }
+    const zeilen = ((fracht && fracht.abnahmen) || []).map((z) => {
+        const o = { ...z, geraet: String(host), hand: true };
+        for (const k of ["bild", "abnahme"]) if (typeof o[k] === "string" && o[k]) o[k] = karte.get(norm(o[k])) || null;
+        return o;
+    });
+    if (zeilen.length) {
+        fs.mkdirSync(ablage, { recursive: true });
+        fs.appendFileSync(path.join(ablage, "abnahme-buch.jsonl"), zeilen.map((o) => JSON.stringify(o)).join("\n") + "\n");
+    }
+    const ohneBild = zeilen.filter((o) => o.bild === null).length;
+    const teile = [zeilen.length ? `${zeilen.length} Abnahme-Zeile${zeilen.length === 1 ? "" : "n"} (${[...new Set(zeilen.map((o) => o.art))].join(" · ")}) ins Buch dieses Baums${ohneBild ? `, ${ohneBild} ohne Bild hier` : ""}` : "", blaetter.length ? `${blaetter.length} Blatt/Blätter in ${ort}` : "", fracht && fracht.zuGross ? `zu groß für den Raum: ${fracht.zuGross.join(", ")}` : "", verweigert.length ? `VERWEIGERT (nur blanke Namen mit ${HAND.daten.source}): ${verweigert.join(", ")}` : ""].filter(Boolean); // prettier-ignore
+    return { zeilen: zeilen.length, blaetter, verweigert, zeile: teile.length ? `FRACHT ${teile.join(" · ")}` : "" };
+}
+
 // DIE TÜR DER HAND (im stehenden Wächter, werkbank.cjs `buchWache`): POST /hand { argv, autor, baum } → { code, aus, err, ms, dortMs, host,
 // datei (das Bild an DIESEM Gerät), texte, ohne }. `ruf(host, nutzlast, wer, ablage)` ist der Raum-Ruf `/befehl` (wort.cjs `raumRuf`),
 // `heim(baum)` die Heim-Datei, `kopf(baum)` der Kopf. Hält ein anderer Prozess den Port (der Vorgänger im Wechsel des Wächters), lauscht
 // sie nach HAND.wiederMs erneut; `zu()` schließt sie (wer geht, nimmt keinen Griff mehr)
-function handTuer({ port = HAND.port, ruf, heim = () => null, kopf = kopfVonBaum, hier = os.hostname(), aufloesen = (g) => g, sag = () => {} }) {
+function handTuer({ port = HAND.port, ruf, heim = () => null, kopf = kopfVonBaum, hier = os.hostname(), aufloesen = (g) => g, sag = () => {}, melde = null }) {
     const http = require("http");
     const st = { port: null, rufe: 0, n: 0, nerv: null };
     let server = null, geschlossen = false; // prettier-ignore
@@ -556,7 +707,15 @@ function handTuer({ port = HAND.port, ruf, heim = () => null, kopf = kopfVonBaum
             // DER NERV an der Stelle, wo die Antwort steht: der Weg über dem Rechnen dort
             const nerv = handNerv({ griff: z.argv[0], ms, dortMs: b.ms });
             if (nerv) (st.nerv = { text: nerv, um: Date.now() }), sag(nerv);
-            return antworte(res, 200, { code: b.code, aus: b.aus || "", err: b.err || "", ms, dortMs: b.ms, host: z.host, gast: b.gast || null, datei: o.fernDatei ? o.fernDatei.hier : null, texte: Object.keys(texte).length, ohne, ...(nerv ? { nerv } : {}) }); // prettier-ignore
+            // die Fracht an ihren Ort (nach der Zahl des Wegs: das Ablegen ist Arbeit hier, nie Weg); ein Wächter dort ohne Fracht sagt es
+            let fracht = "";
+            try {
+                fracht = b.fracht ? handFrachtAblegen({ baum, fracht: b.fracht, host: z.host, fern: o.fernDatei || null }).zeile : ["tausch", "probe", "bild", "blick", "fahrt", "reise"].includes(z.argv[0]) ? `FRACHT ROT: der Wächter an ${z.host} gab keine Fracht zurück (älterer Code) — Abnahme und Blätter dieses Griffs liegen dort` : ""; // prettier-ignore
+            } catch (e) {
+                fracht = `FRACHT ROT: ${e.message}`;
+            }
+            if (melde) melde({ ...st });
+            return antworte(res, 200, { code: b.code, aus: b.aus || "", err: b.err || "", ms, dortMs: b.ms, host: z.host, gast: b.gast || null, datei: o.fernDatei ? o.fernDatei.hier : null, texte: Object.keys(texte).length, ohne, ...(fracht ? { fracht } : {}), ...(nerv ? { nerv } : {}) }); // prettier-ignore
         } catch (e) {
             return antworte(res, 502, { fehler: `die Hand: ${e.message}` });
         } finally {
@@ -574,6 +733,7 @@ function handTuer({ port = HAND.port, ruf, heim = () => null, kopf = kopfVonBaum
             if (geschlossen) return void s.close();
             server = s;
             st.port = s.address().port;
+            if (melde) melde({ ...st });
             sag(`die Hand lauscht an 127.0.0.1:${st.port} (scripts/hand.ps1)`);
         });
     };
@@ -583,6 +743,38 @@ function handTuer({ port = HAND.port, ruf, heim = () => null, kopf = kopfVonBaum
         zu: () => {
             geschlossen = true;
             if (server) server.close();
+        },
+    };
+}
+
+// DIE TÜR IN IHREM FADEN (platz6 9.12., Lauf 2; gemessen 18:52 an der Radeon: `hand.ps1 akt` 2 933 ms, dort 384 ms — 1 267 ms lag der Ruf
+// vor der Tür, 1 282 ms im Weg, der zweite Ruf gleich danach 473 ms: die Schleife des Wächters hielt, wo er Blick, Vorschau und Stand
+// synchron rechnet, „voller Blick in 2514 ms“ im Log). Die Tür der Hand läuft in einem eigenen Faden (worker_threads) des Wächters: eigene
+// Schleife, eigene Sockel, derselbe Prozess — was der Wächter synchron rechnet, hält sie nie. Fällt der Faden, steht er nach HAND.wiederMs
+// neu. Band: Node.js Guide „Don't Block the Event Loop“ (je Worker eine eigene Schleife); encore.dev 2026: p99-Verzug der Schleife über
+// einige 10 ms heißt, etwas Synchrones hält sie → `{ stand, zu }` wie `handTuer`
+function handTuerFaden({ broker, port = HAND.port, sag = () => {} }) {
+    const { Worker } = require("worker_threads");
+    let st = { port: null, rufe: 0, n: 0, nerv: null, faden: 0 };
+    let w = null, zu = false; // prettier-ignore
+    const starte = () => {
+        if (zu) return;
+        st.faden++;
+        w = new Worker(__filename, { workerData: { handFaden: { broker, port } } });
+        w.on("message", (m) => {
+            if (m && m.sag) sag(m.sag);
+            if (m && m.stand) st = { ...m.stand, faden: st.faden };
+        });
+        w.on("error", (e) => sag(`die Hand fiel in ihrem Faden — ${e.message}`));
+        w.on("exit", (code) => zu || (sag(`der Faden der Hand endete (${code}) — er steht in ${HAND.wiederMs} ms neu`), setTimeout(starte, HAND.wiederMs).unref())); // prettier-ignore
+        w.unref();
+    };
+    starte();
+    return {
+        stand: () => ({ ...st }),
+        zu: () => {
+            zu = true;
+            if (w) w.terminate();
         },
     };
 }
@@ -602,6 +794,46 @@ async function handSelbsttest() {
     for (const x of [["lande"], ["schritt", "K"], ["start", "--echt"], ["-e", "x"], [], "akt"]) if (!z(x).fehler) f.push(`die Hand nahm ${JSON.stringify(x)}`);
     if (!z(["akt"], { heim: null }).fehler) f.push("ein Baum ohne Heim ging über die Hand");
     if (handNerv({ griff: "akt", ms: 760, dortMs: 453 }) !== null || !/kostete 900 ms/.test(handNerv({ griff: "akt", ms: 1353, dortMs: 453 }) || "")) f.push("der Nerv der Hand feuert falsch (still bei 307 ms Weg, laut bei 900 ms)"); // prettier-ignore
+    // der Doppelstrich, den PowerShell schluckte, steht vor dem inneren Akt wieder — nie vor einer Datei, nie ein zweites Mal
+    const pr = z(["probe", "stamm/x.js", "bild", "1", "2"]);
+    if (pr.argv.join(" ") !== "probe stamm/x.js -- bild 1 2" || JSON.stringify(pr.dateien) !== '["stamm/x.js"]') f.push(`probe ohne Doppelstrich: ${JSON.stringify(pr)}`); // prettier-ignore
+    if (z(["probe", "stamm/x.js", "--", "bild"]).argv.join(" ") !== "probe stamm/x.js -- bild" || z(["tausch", "stamm/x.js"]).argv.includes("--")) f.push("der Doppelstrich kam doppelt oder an einen anderen Griff"); // prettier-ignore
+    // DIE FRACHT (rein bis auf Dateien im Temp): dort die neuen Zeilen des Rufers, seine Blätter, die Belege seiner Zeilen — hier an ihrem Ort
+    const fr = fs.mkdtempSync(path.join(os.tmpdir(), "hand-fracht-"));
+    try {
+        const T0 = Date.UTC(2026, 11, 9, 12);
+        fs.mkdirSync(path.join(fr, "dort", "artifacts", "werkbank"), { recursive: true });
+        fs.mkdirSync(path.join(fr, "dort", ".git"));
+        fs.writeFileSync(path.join(fr, "dort", ".git", "config"), "[core]\n\tbare = false\n[werkbank]\n\tblaetter = " + path.join(fr, "blatt-{tag}").replace(/\\/g, "/") + "\n"); // prettier-ignore
+        if (blattOrtVon(path.join(fr, "dort"), T0) !== path.resolve(fr, "blatt-0912")) f.push(`der Blatt-Ort aus der Konfiguration: ${blattOrtVon(path.join(fr, "dort"), T0)}`); // prettier-ignore
+        const buch = path.join(fr, "dort", "artifacts", "werkbank", "abnahme-buch.jsonl");
+        fs.writeFileSync(buch, JSON.stringify({ autor: "platz6", art: "tausch", alt: true }) + "\n");
+        const vor = { ...handFrachtVor(path.join(fr, "dort"), T0), t0: Date.now() };
+        const bp = path.join(fr, "dort", "artifacts", "werkbank", "bild-1.png");
+        fs.writeFileSync(bp, "PNG"), fs.writeFileSync(bp.replace(/\.png$/, ".abnahme.json"), "{}"); // prettier-ignore
+        fs.mkdirSync(vor.blattOrt, { recursive: true });
+        fs.writeFileSync(path.join(vor.blattOrt, "platz6-fahrt-welt-uhr.png"), "STREIFEN"), fs.writeFileSync(path.join(vor.blattOrt, "platz9-x.png"), "fremd"); // prettier-ignore
+        fs.appendFileSync(buch, [{ autor: "platz6", art: "probe", traegt: { "stamm/x.js": "a".repeat(40) }, bild: bp, abnahme: bp.replace(/\.png$/, ".abnahme.json") }, { autor: "platz9", art: "tausch" }].map((o) => JSON.stringify(o)).join("\n") + "\n"); // prettier-ignore
+        const F = handFracht(vor, { autor: "platz6" });
+        const namen = F.dateien.map((d) => `${d.rolle}:${d.name}`).sort().join(" ");
+        if (F.abnahmen.length !== 1 || F.abnahmen[0].art !== "probe" || namen !== "beleg:bild-1.abnahme.json beleg:bild-1.png blatt:platz6-fahrt-welt-uhr.png") f.push(`die Fracht dort: ${F.abnahmen.length} Zeilen · ${namen}`); // prettier-ignore
+        const hb = path.join(fr, "hier");
+        fs.mkdirSync(path.join(hb, ".git"), { recursive: true });
+        const A = handFrachtAblegen({ baum: hb, fracht: F, host: "LAPTOP", jetzt: T0 });
+        const zb = JSON.parse(fs.readFileSync(path.join(hb, "artifacts", "werkbank", "abnahme-buch.jsonl"), "utf8").trim());
+        const blattHier = path.join(hb, "artifacts", "meister-0912", "platz6-fahrt-welt-uhr.png");
+        const lies = (p) => { try { return fs.readFileSync(p, "utf8"); } catch { return null; } }; // prettier-ignore
+        if (A.zeilen !== 1 || zb.geraet !== "LAPTOP" || !zb.bild || lies(zb.bild) !== "PNG" || !zb.abnahme || !fs.existsSync(zb.abnahme) || lies(blattHier) !== "STREIFEN" || !/FRACHT 1 Abnahme-Zeile \(probe\)/.test(A.zeile)) f.push(`die Fracht hier: ${JSON.stringify({ A, zb })}`); // prettier-ignore
+        // die Mutante: ohne Fracht steht nichts im Buch hier (der Stand vor Lauf 2) — der Selbsttest sieht den Unterschied
+        if (handFrachtAblegen({ baum: path.join(fr, "leer"), fracht: null, host: "LAPTOP" }).zeilen !== 0) f.push("ohne Fracht entstand eine Zeile");
+        // die Fracht eines fremden Geräts schreibt nur Daten: ein Pfad mit `..`, ein Skript, eine versteckte Datei werden beim Namen verweigert
+        const boese = ["..\\..\\scripts\\x.cjs", "x.ps1", "../x.png", ".x.json", "x.cjs"];
+        const V = handFrachtAblegen({ baum: path.join(fr, "boese"), fracht: { dateien: boese.map((name) => ({ dort: name, name, rolle: "blatt", b64: Buffer.from("X").toString("base64") })) }, host: "LAPTOP", jetzt: T0 }); // prettier-ignore
+        const geschrieben = boese.filter((n) => [path.join(fr, "scripts", "x.cjs"), path.join(fr, "boese", "artifacts", "meister-0912", path.basename(n.replace(/\\/g, "/"))), path.join(fr, "boese", "artifacts", "werkbank", `fern-laptop-${path.basename(n.replace(/\\/g, "/"))}`)].some((p) => fs.existsSync(p))); // prettier-ignore
+        if (V.verweigert.length !== boese.length || geschrieben.length || !/VERWEIGERT .*x\.ps1/.test(V.zeile)) f.push(`die Fracht schrieb Fremdes: verweigert ${V.verweigert.length} von ${boese.length}, geschrieben ${geschrieben.join(", ")} · ${V.zeile}`); // prettier-ignore
+    } finally {
+        fs.rmSync(fr, { recursive: true, force: true });
+    }
     // am echten Dienst
     const WL = require("./wort.cjs");
     const frei = () => new Promise((ja) => { const s = net.createServer().listen(0, "127.0.0.1", () => { const p = s.address().port; s.close(() => ja(p)); }); }); // prettier-ignore
@@ -624,6 +856,7 @@ async function handSelbsttest() {
     const w = new WebSocket(broker);
     const koerbe = new Map();
     let T = null;
+    let Faden = null;
     try {
         await new Promise((ja) => w.addEventListener("open", () => (w.send(JSON.stringify({ type: "join", room: "werkstatt", peerId: "wache-TESTGERAET-1" })), setTimeout(ja, 50)))); // prettier-ignore
         w.addEventListener("message", (ev) => {
@@ -631,7 +864,8 @@ async function handSelbsttest() {
             if (m.type !== "subworld-net") return;
             const s = JSON.parse(m.data);
             if (s.type !== "werk-ruf") return;
-            WL.rufBedienen(koerbe, s, m.peerId, async (weg, last, wer) => (gefahren.push({ weg, last, wer }), { befehl: { argv: last.argv, code: 0, ms: 5, aus: `BLICK OMEN :4851 ${bildDort} (2 KB)\n`, err: "" }, datei: bildDort }), (d) => w.send(JSON.stringify({ type: "subworld-net", worldId: "werkstatt", an: m.peerId, data: JSON.stringify({ type: "werk-antwort", pv: 1, id: s.id, ...d }) }))); // prettier-ignore
+            const fracht = { abnahmen: [{ autor: "platz6", art: "tausch", traegt: { "stamm/x.js": "b".repeat(40) }, bild: bildDort }], dateien: [{ dort: path.join(tmp, "meister-0912", "platz6-reise-1-2.png"), name: "platz6-reise-1-2.png", rolle: "blatt", b64: Buffer.from("REISE").toString("base64") }] }; // prettier-ignore
+            WL.rufBedienen(koerbe, s, m.peerId, async (weg, last, wer) => (gefahren.push({ weg, last, wer }), { befehl: { argv: last.argv, code: 0, ms: 5, aus: `BLICK OMEN :4851 ${bildDort} (2 KB)\n`, err: "", fracht }, datei: bildDort }), (d) => w.send(JSON.stringify({ type: "subworld-net", worldId: "werkstatt", an: m.peerId, data: JSON.stringify({ type: "werk-antwort", pv: 1, id: s.id, ...d }) }))); // prettier-ignore
         });
         const handPort = await frei();
         T = handTuer({ port: handPort, hier: "RADEON", heim: () => ({ geraet: "TESTGERAET" }), ruf: (host, nutzlast, wer, ablage) => WL.raumRuf({ broker, host, weg: WL.RAUM_RUF.befehl, nutzlast, autor: wer.autor, baum: wer.baum, ablage }) }); // prettier-ignore
@@ -644,15 +878,26 @@ async function handSelbsttest() {
         if (r1.status !== 200 || r1.o.code !== 0) f.push(`der Tausch über die Hand: ${JSON.stringify(r1)}`);
         else if (!g || g.weg !== "/befehl" || g.last.texte["stamm/x.js"] !== "// Text des Machers\n" || g.last.argv.join(" ") !== `tausch stamm/x.js --gast AnazhRealm-test --stand ${"c".repeat(40)}` || g.wer.autor !== "platz6") f.push(`dort kam an: ${JSON.stringify(g)}`); // prettier-ignore
         else if (!r1.o.datei || !fs.existsSync(r1.o.datei) || fs.statSync(r1.o.datei).size !== 2048 || !r1.o.datei.startsWith(baum)) f.push(`das Bild kam nicht in den Baum: ${r1.o.datei}`); // prettier-ignore
+        // die Fracht kam an: die Zeile im Buch des Baums mit dem Bild HIER, das Blatt im Blatt-Ort dieses Geräts
+        const zeile = (() => { try { return JSON.parse(fs.readFileSync(path.join(baum, "artifacts", "werkbank", "abnahme-buch.jsonl"), "utf8").trim().split("\n")[0]); } catch { return null; } })(); // prettier-ignore
+        const blattR = path.join(blattOrtVon(baum), "platz6-reise-1-2.png");
+        if (!zeile || zeile.bild !== r1.o.datei || zeile.hand !== true || !fs.existsSync(blattR) || !/^FRACHT 1 Abnahme-Zeile \(tausch\)/.test(r1.o.fracht || "")) f.push(`die Fracht am echten Dienst: ${JSON.stringify({ zeile, fracht: r1.o.fracht, blatt: fs.existsSync(blattR) })}`); // prettier-ignore
+        // DER FADEN: dieselbe Tür in ihrem eigenen Faden nimmt einen Griff an — der Wächter dahinter hält sie nie
+        const fadenPort = await frei();
+        Faden = handTuerFaden({ broker, port: fadenPort });
+        for (let n = 0; n < 200 && !Faden.stand().port; n++) await new Promise((ja) => setTimeout(ja, 25));
+        const rf = await fetch(`http://127.0.0.1:${fadenPort}/hand`, { method: "POST", body: JSON.stringify({ argv: ["akt", "--geraet", "TESTGERAET"], autor: "platz6", baum }) }).then(async (r) => ({ status: r.status, o: await r.json() })).catch((e) => ({ fehler: e.message })); // prettier-ignore
+        if (rf.status !== 200 || rf.o.code !== 0 || gefahren[gefahren.length - 1].last.argv.join(" ") !== "akt") f.push(`die Tür im Faden: ${JSON.stringify(rf).slice(0, 300)}`); // prettier-ignore
         const r2 = await post({ argv: ["blick", "--datei", "b.png"], autor: "platz6", baum });
-        if (r2.status !== 200 || gefahren[1].last.argv.join(" ") !== "blick" || Object.keys(gefahren[1].last.texte).length || r2.o.datei !== path.join(baum, "b.png")) f.push(`der Blick über die Hand: ${JSON.stringify(r2)} · dort ${JSON.stringify(gefahren[1] && gefahren[1].last.argv)}`); // prettier-ignore
+        if (r2.status !== 200 || gefahren[2].last.argv.join(" ") !== "blick" || Object.keys(gefahren[2].last.texte).length || r2.o.datei !== path.join(baum, "b.png")) f.push(`der Blick über die Hand: ${JSON.stringify(r2)} · dort ${JSON.stringify(gefahren[2] && gefahren[2].last.argv)}`); // prettier-ignore
         const r3 = await post({ argv: ["start", "--echt"], autor: "platz6", baum });
-        if (r3.status !== 400 || gefahren.length !== 2) f.push(`ein Dienst reiste über die Hand: ${JSON.stringify(r3)}`);
+        if (r3.status !== 400 || gefahren.length !== 3) f.push(`ein Dienst reiste über die Hand: ${JSON.stringify(r3)}`);
         if (T.stand().nerv) f.push(`der Nerv der Hand feuerte ohne Bruch: ${T.stand().nerv.text}`);
     } catch (e) {
         f.push(`die Hand am echten Dienst warf: ${e.message}`);
     } finally {
         if (T) T.zu();
+        if (Faden) Faden.zu();
         try {
             w.close();
         } catch {}
@@ -663,9 +908,18 @@ async function handSelbsttest() {
     return f;
 }
 
-module.exports = { HALTER, halterDatei, halterLesen, halterNerv, rufKennung, halterLauf, raumSockel, halterStarten, halterSelbsttest, HAND, handZeile, kopfVonBaum, handNerv, handTuer, handSelbsttest }; // prettier-ignore
+module.exports = { HALTER, halterDatei, halterLesen, halterNerv, rufKennung, halterLauf, raumSockel, halterStarten, halterSelbsttest, HAND, handZeile, kopfVonBaum, handNerv, handTuer, handTuerFaden, blattOrtVon, handFrachtVor, handFracht, handFrachtAblegen, handSelbsttest }; // prettier-ignore
 
-if (require.main === module) {
+// DER FADEN DER HAND (`handTuerFaden`): dieselbe Tür mit dem Raum-Ruf, dem Heim und den Namen der Geräte — geladen nur in ihm
+const WT = require("worker_threads");
+if (!WT.isMainThread && WT.workerData && WT.workerData.handFaden) {
+    const { broker, port } = WT.workerData.handFaden;
+    const WL = require("./wort.cjs");
+    const WB = require("./welt-boot.cjs");
+    handTuer({ port, ruf: (host, nutzlast, wer, ablage) => WL.raumRuf({ broker, host, weg: WL.RAUM_RUF.befehl, nutzlast, autor: wer.autor, baum: wer.baum, ablage }), heim: (b) => WB.heimLesen(b), hier: WL.geraetHier(), aufloesen: (g) => WL.geraetAufloesen(g), sag: (t) => WT.parentPort.postMessage({ sag: t }), melde: (s) => WT.parentPort.postMessage({ stand: s }) }); // prettier-ignore
+}
+
+if (require.main === module && WT.isMainThread) {
     const arg = (n) => {
         const i = process.argv.indexOf(n);
         return i >= 0 ? process.argv[i + 1] : null;

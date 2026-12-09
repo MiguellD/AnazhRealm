@@ -16787,6 +16787,10 @@ async function wacheBefehl({ last, wer, port, sag }) {
         const abnahme = (!fehlt && o.zug && o.zug.abnahme) || gastZugAbnahme(g.pfad, gast.tuer); // (platz8) der Rufer bucht sie im Buch seines Baums
         return { befehl: { argv, code, ms, aus, err: fehlt ? `studio sieh: ${fehlt}\n` : "", gast: `${g.zeile} in ${gastMs} ms · sieh am Halter ohne Kind ${ms - gastMs} ms`, ...(abnahme ? { abnahme } : {}) }, ...(fs.existsSync(blatt) ? { datei: blatt } : {}) }; // prettier-ignore
     }
+    // DIE FRACHT DER HAND (platz6, A22 Lauf 2, scripts/lib/raum-halter.cjs `handFracht`): was ein Griff der Hand ins Abnahme-Buch und in den
+    // Blatt-Ort DIESES Geräts schreibt, reist in der Antwort zum Rufer — sonst sähen `lande` und `mappe` an seinem Gerät nichts davon
+    const H = HALTER_LIB();
+    const frachtVor = !studio && H.HAND.griffe.includes(argv[0]) ? H.handFrachtVor(g ? g.pfad : root) : null;
     // WERKBANK_BAUM (platz6, A22): das Kind nennt der Tür den Baum des RUFERS (`<baum>@<gerät>`, wie jeder Ruf über den Raum), nie den Gast-Baum
     const r = await new Promise((ja) => require("child_process").execFile(process.execPath, [datei, ...argv], { cwd: g ? g.pfad : root, windowsHide: true, maxBuffer: 1 << 25, env: { ...process.env, WERKBANK_AUTOR: wer.autor, WERKBANK_PORT: "", WERKBANK_BAUM: String(wer.baum || "") } }, (e, aus, err) => ja({ code: e ? (Number.isInteger(e.code) ? e.code : 1) : 0, aus: String(aus || ""), err: String(err || "") }))); // prettier-ignore
     const ms = Date.now() - t0;
@@ -16797,7 +16801,9 @@ async function wacheBefehl({ last, wer, port, sag }) {
     const bildZ = /^\s*(?:BILD|BLICK)\b[^\n]*?\s(\S+\.(?:png|jpe?g))(?:\s|$)/m.exec(r.aus);
     const blatt = bildZ ? path.resolve(g ? g.pfad : root, bildZ[1]) : studio ? path.join(g.pfad, "artifacts", "werkbank", `studio-${gast.tuer}.jpg`) : null;
     const abnahme = studio ? gastZugAbnahme(g.pfad, gast.tuer) : null; // (platz8) der jüngste Zug des Gast-Baums, gebucht beim Rufer
-    return { befehl: { argv, code: r.code, ms, aus: r.aus.slice(-k), err: r.err.slice(-k), ...(g ? { gast: g.zeile } : {}), ...(abnahme ? { abnahme } : {}) }, ...(blatt && fs.existsSync(blatt) ? { datei: blatt } : {}) }; // prettier-ignore
+    const bildDatei = blatt && fs.existsSync(blatt) ? blatt : null;
+    const fracht = frachtVor ? H.handFracht(frachtVor, { autor: wer.autor, ohne: [bildDatei] }) : null;
+    return { befehl: { argv, code: r.code, ms, aus: r.aus.slice(-k), err: r.err.slice(-k), ...(g ? { gast: g.zeile } : {}), ...(abnahme ? { abnahme } : {}), ...(fracht ? { fracht } : {}) }, ...(bildDatei ? { datei: bildDatei } : {}) }; // prettier-ignore
 }
 // DAS ENDE EINES PLATZES (tuer3, scripts/lib/brief.cjs PLATZ — `lande`, `schritt A`, der Wächter beim toten Agenten): die Heim-Datei des
 // Baums fällt ZUERST (kein zweiter Takt endet ihn noch einmal); liegt die Heim-Tür an einem anderen Gerät, trägt sie A für ihren Gast
@@ -22898,7 +22904,8 @@ async function buchWache() {
     verbinde();
     // DIE HAND (platz6, A22, scripts/lib/raum-halter.cjs `handTuer`): der Griff eines Machers mit Heim an einem anderen Gerät rechnet dort —
     // `scripts/hand.ps1` spricht aus der PowerShell des Agenten mit dieser Tür, sie reicht ihn als `/befehl` an den Wächter des Heims
-    ort.hand = HALTER_LIB().handTuer({ ruf: (host, nutzlast, wer, ablage) => WL().raumRuf({ broker, host, weg: WL().RAUM_RUF.befehl, nutzlast, autor: wer.autor, baum: wer.baum, ablage }), heim: (b) => require("./lib/welt-boot.cjs").heimLesen(b), hier: WL().geraetHier(), aufloesen: (g) => WL().geraetAufloesen(g), sag }); // prettier-ignore
+    // (Lauf 2) in ihrem eigenen Faden: was der Wächter synchron rechnet (Blick, Vorschau, Stand), hält sie nicht mehr
+    ort.hand = HALTER_LIB().handTuerFaden({ broker, sag });
     urteilWache();
     setInterval(gleicheAb, WERK.abgleichMs);
     try {

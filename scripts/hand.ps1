@@ -5,7 +5,9 @@
 # an der OMEN gerechnet 453 ms.
 #   & scripts/hand.ps1 <griff> [argumente]      (WERKBANK_AUTOR gesetzt; der Baum ist der dieses Skripts)
 # Griffe der Welt: akt lies blick bild schau tausch reise fahrt probe. Was den Stand des Agenten liest (schritt, mappe, lande, brief,
-# studio), bleibt `node scripts/werkbank.cjs ...` an diesem Geraet. Achtung: PowerShell verschluckt ein alleinstehendes `--`.
+# studio), bleibt `node scripts/werkbank.cjs ...` an diesem Geraet. PowerShell verschluckt ein alleinstehendes `--`: vor dem inneren Akt der
+# Probe (bild schirm karte) setzt die Tuer ihn wieder (raum-halter.cjs `handZeile`). Was der Griff dort ins Abnahme-Buch und in den Blatt-Ort
+# schrieb, legt die Tuer hier ab (FRACHT-Zeile): `lande` und `mappe` an diesem Geraet sehen es.
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 $baum = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $port = if ($env:WERKBANK_HAND) { [int]$env:WERKBANK_HAND } else { 4312 }
@@ -37,6 +39,7 @@ if ($o.fehler) {
 }
 if ($o.aus) { Write-Output $o.aus.TrimEnd() }
 if ($o.err) { Write-Output $o.err.TrimEnd() }
+if ($o.fracht) { Write-Output $o.fracht }
 $ms = [int]((Get-Date) - $t0).TotalMilliseconds
 $bild = if ($o.datei) { " - BILD hier $($o.datei)" } else { '' }
 $gast = if ($o.gast) { " - $($o.gast)" } else { '' }
