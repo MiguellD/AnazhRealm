@@ -233,6 +233,102 @@
         return { werte: v, tag, jetzt: Object.assign({ tC, abstandK: tC - x.taupunktC }, x), gipfel: gipfel.cu > 0 ? gipfel.stunde : null };
     }
 
+    // ═══ DAS GLIED LUFT (luft1 9.12.; Schöpfer 9.12.: die EINE Licht-Kette Quelle → Luft → Fläche → Auge) ═══
+    // Die Durchlässigkeit der Luft je Kanal ist EINE Funktion des Mediums: T(s, λ) = e^{−β(λ)·s}. Die Welt (bild-himmel `_luftBeta`,
+    // `_luftSpektrum`, `_luftSichtM`, der Nerv an `_dayNightApplyLuft`) und jedes Studio lesen NUR diese Funktionen. `G` ist das
+    // Atmosphären-Gesetz der Welt (foundry-core `ATMO_GESETZ`, je Welt mit ihrer Rayleigh-Tiefe: `luft`, `wellenNm`, `mieAngstroem`,
+    // `rayleighTiefe`), `erde` die Rayleigh-Tiefe der Erde (der Bezug der Welt-Luft; ohne sie gilt die Erde).
+    // RAYLEIGH nach Hansen & Travis 1974 (Space Sci. Rev. 16:527; Teillet 1990 Gl. 7): τ_R = 0,008569 λ⁻⁴ (1 + 0,0113 λ⁻² + 0,00013 λ⁻⁴),
+    // λ in µm — τ 0,041 / 0,097 / 0,243 bei 680 / 550 / 440 nm, verankert an β_R(550) = `luft.betaRayleigh` (Bucholtz 1995: 1,16·10⁻⁵/m).
+    // Bis hier las das Spektrum der Ferne die Rayleigh-Tiefe über 8 km (rot 5,5·10⁻⁶ statt 4,9·10⁻⁶/m, grün 1,25·10⁻⁵ statt 1,16·10⁻⁵):
+    // zwei Rayleigh-Gesetze in einer Ferne, das Spektrum grün 1,0046 statt 1.
+    function rayleighKanal(G, lambdaNm, erde) {
+        const f = (um) => {
+            const q = 1 / (um * um);
+            return q * q * (1 + 0.0113 * q + 0.00013 * q * q);
+        };
+        const j = G.wellenNm.indexOf(lambdaNm);
+        const i = j < 0 ? 1 : j;
+        const welt = erde ? G.rayleighTiefe[i] / erde[i] : 1;
+        return (welt * G.luft.betaRayleigh * f(lambdaNm / 1000)) / f(0.55);
+    }
+    // β (1/m, 550 nm) aus dem Wetter-Feld f ({ fog, rain }): die Last je Einheit Dunst und Regen aus den ZWEI beobachtbaren Ankern — die
+    // klare Sicht `sichtKlarM` beim Feld `klar`, die Sturm-Sicht `sichtSturmM` beim Feld `sturm` (Koschmieder 1924: β = −ln(kontrast)/V).
+    // Ein neues Wetter-Wort erbt seine Luft aus seinem Feld, kein Regler.
+    function luftWetter(G, f, klar, sturm) {
+        const L = G.luft;
+        const K = -Math.log(L.kontrast);
+        const dunst = (K / L.sichtKlarM - L.betaRayleigh) / klar.fog;
+        const regen = (K / L.sichtSturmM - L.betaRayleigh - sturm.fog * dunst) / sturm.rain;
+        return L.betaRayleigh + Math.max(0, f.fog) * dunst + Math.max(0, f.rain) * regen;
+    }
+    // das Medium bei β (1/m, 550 nm): bis zur klaren Luft Dunst (Aerosol nach Ångström), darüber Tropfen (Nebel, Regen: groß gegen λ,
+    // neutral) — dieselbe Teilung wie foundry-core `ATMO_RECHNUNG.medium` (w28-licht-regen)
+    function luftMedium(G, beta) {
+        const L = G.luft;
+        const mie = Math.max(0, beta - L.betaRayleigh);
+        const dunst = Math.min(mie, Math.max(0, -Math.log(L.kontrast) / L.sichtKlarM - L.betaRayleigh));
+        return { beta: L.betaRayleigh + mie, dunst, tropfen: mie - dunst };
+    }
+    // β (1/m) des Mediums bei λ (nm): Rayleigh + Dunst · (λ/550)^−α + Tropfen
+    function luftBeta(G, medium, lambdaNm, erde) {
+        return rayleighKanal(G, lambdaNm, erde) + medium.dunst * Math.pow(lambdaNm / 550, -G.mieAngstroem) + medium.tropfen;
+    }
+    // der Durchlass eines Wegs s (m) bei β (1/m): Beer-Lambert
+    const luftDurchlass = (beta, s) => Math.exp(-beta * s);
+    // die Sichtweite (m) bei β(550): Koschmieder V = −ln(kontrast)/β
+    const sichtweite = (G, beta) => -Math.log(G.luft.kontrast) / beta;
+    // DER NERV DER FERNE (O(1)): der Durchlass, den das Bild trägt (Tbild je Kanal), gegen den des Gesetzes (Tsoll) — außerhalb des
+    // Bands der Sprosse erleben.bild.ferne#1 (T/T_soll 0,8–1,2) der erste Kanal mit seinem Verhältnis, sonst null
+    const FERNE_BAND = Object.freeze([0.8, 1.2]);
+    function ferneTraegtLuft(Tbild, Tsoll) {
+        for (let c = 0; c < 3; c++) {
+            const q = Tbild[c] / Tsoll[c];
+            if (!(q >= FERNE_BAND[0] && q <= FERNE_BAND[1])) return { kanal: c, q };
+        }
+        return null;
+    }
+    // DIE TAFEL DER FERNE (erleben.bild.ferne#1): je Wetter-Feld (Wort → { fog, rain }) an V/4, V/2, V der Restkontrast je Kanal, den das
+    // Bild trägt (`bild(wort)` → { beta, spektrum }), gegen e^{−β(λ)s} des Gesetzes → { lo, hi } des Verhältnisses über alle Posen und
+    // `ferne` = min(V Bild ÷ V Gesetz, Kehrwert) bei 550 nm
+    function ferneTafel(G, felder, klar, sturm, bild, erde) {
+        const out = { lo: Infinity, hi: -Infinity, ferne: Infinity, posen: 0 };
+        for (const w of Object.keys(felder)) {
+            const M = luftMedium(G, luftWetter(G, felder[w], klar, sturm));
+            const V = sichtweite(G, M.beta);
+            const b = bild(w);
+            const vb = sichtweite(G, b.beta * b.spektrum[1]);
+            out.ferne = Math.min(out.ferne, vb / V, V / vb);
+            for (const k of [0.25, 0.5, 1]) {
+                for (let c = 0; c < 3; c++) {
+                    const q = luftDurchlass(b.beta * b.spektrum[c], k * V) / luftDurchlass(luftBeta(G, M, G.wellenNm[c], erde), k * V);
+                    out.lo = Math.min(out.lo, q);
+                    out.hi = Math.max(out.hi, q);
+                }
+                out.posen++;
+            }
+        }
+        return out;
+    }
+    // der Selbsttest des Nervs: die Luft des Gesetzes lässt ihn still (klar, Sturm); ein β, das beim klaren Tag einfriert, während der
+    // Sturm kommt, und ein NaN lassen ihn feuern → die Liste der Fehler (leer = grün)
+    function ferneProbe(G, klar, sturm) {
+        const T = (beta, sp, s) => [0, 1, 2].map((c) => luftDurchlass(beta * sp[c], s));
+        const soll = (f) => {
+            const M = luftMedium(G, luftWetter(G, f, klar, sturm));
+            return { M, V: sichtweite(G, M.beta), sp: G.wellenNm.map((l) => luftBeta(G, M, l) / M.beta) };
+        };
+        const [k, s] = [soll(klar), soll(sturm)];
+        const Ts = T(s.M.beta, s.sp, s.V);
+        const f = [];
+        if (ferneTraegtLuft(T(k.M.beta, k.sp, k.V), T(k.M.beta, k.sp, k.V)) !== null) f.push("klare Luft feuert");
+        if (ferneTraegtLuft(T(s.M.beta, s.sp, s.V), Ts) !== null) f.push("Sturm-Luft feuert");
+        if (ferneTraegtLuft(T(k.M.beta, k.sp, s.V), Ts) === null) f.push("β eingefroren beim klaren Tag im Sturm still");
+        if (ferneTraegtLuft(T(NaN, s.sp, s.V), Ts) === null) f.push("β NaN still");
+        return f;
+    }
+    const LUFT_GLIED = Object.freeze({ rayleighKanal, luftWetter, luftMedium, luftBeta, luftDurchlass, sichtweite, FERNE_BAND, ferneTraegtLuft, ferneTafel, ferneProbe }); // prettier-ignore
+
     function selbsttest(W = WOLKE) {
         const bruch = [];
         const band = (lehre, x) => {
@@ -291,6 +387,7 @@
         WOLKEN_REGLER,
         buehnenTag,
         selbsttest,
+        LUFT_GLIED,
         VERSION,
         STUDIO_VERTRAG: 1, // G4.3 — EINE Versions-Semantik
         FUNKTION: 1, // studio-vertrag §9 — ein Gesetz-Kern: reine Funktionen, keine Rezepte, keine Gestalt

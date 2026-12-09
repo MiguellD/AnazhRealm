@@ -3950,17 +3950,22 @@ class AnazhRealm_bild_himmel {
     // In-Streuung ist der Horizont-Himmel + die Vorwärts-Keule der Sonne. EIN Knoten (`scene.fogNode`) für jedes
     // Material, der Feld-Pass ruft DIESELBEN Fn-Knoten, die Linsen lesen `_luftSichtM`.
 
-    // Die Extinktion (1/m) am Bezugs-Niveau aus dem Wetter-Feld. Die Koeffizienten folgen aus den zwei
-    // beobachtbaren Ankern (`LUFT.sichtKlarM` bei sunny, `LUFT.sichtSturmM` bei stormy) über DIESELBE
-    // Wetter-Tabelle, die der Rest der Welt liest — kein freier Regler, ein neues Wetter-Wort erbt seine Luft.
+    // DAS GLIED LUFT der Licht-Kette (luft1 9.12.) liegt im Kern des Mediums (wolken-core `LUFT_GLIED`); die Welt reicht ihm ihr
+    // Atmosphären-Gesetz und die Rayleigh-Tiefe der Erde als Bezug ihrer Luft
+    _luftGlied() {
+        return AnazhRealm.Gesetz("wolken:LUFT_GLIED") || AnazhRealm._kernPflichtBruch("wolken:LUFT_GLIED");
+    }
+    _luftErde() {
+        return (AnazhRealm.Gesetz("terrain:ATMO_GESETZ", null) || AnazhRealm._kernPflichtBruch("terrain:ATMO_GESETZ"))
+            .rayleighTiefe;
+    }
+
+    // Die Extinktion (1/m, 550 nm) am Bezugs-Niveau aus dem Wetter-Feld (`LUFT_GLIED.luftWetter`): die Last je Einheit Dunst und Regen
+    // aus den zwei beobachtbaren Ankern (klare Sicht bei sunny, Sturm-Sicht bei stormy) über DIESELBE Wetter-Tabelle, die der Rest der
+    // Welt liest. Bis luft1 rechnete die Welt sie hier.
     _luftBeta(wf) {
-        const L = AnazhRealm.LUFT;
         const W = AnazhRealm.WEATHER_FIELD;
-        const K = -Math.log(L.kontrast);
-        const dunst = (K / L.sichtKlarM - L.betaRayleigh) / W.sunny.fog;
-        const regen = (K / L.sichtSturmM - L.betaRayleigh - W.stormy.fog * dunst) / W.stormy.rain;
-        const f = wf || this._weatherFieldFor();
-        return L.betaRayleigh + Math.max(0, f.fog) * dunst + Math.max(0, f.rain) * regen;
+        return this._luftGlied().luftWetter(this._atmoGesetz(), wf || this._weatherFieldFor(), W.sunny, W.stormy);
     }
 
     // DAS SPEKTRUM DER LUFT (ferne-luft): die Extinktion je Kanal relativ zu β (550 nm, der Koschmieder-Anker) aus dem Medium
@@ -3972,11 +3977,37 @@ class AnazhRealm_bild_himmel {
     // Studio zog seinen Nebel auf 0,3–7,5 m: Labor ≠ Welt. Bis
     // ferne-luft löschte die Luft grau (EIN Skalar β), bis w4-ferne-blau trug das Aerosol kein Spektrum (Spektrum
     // 0,97/1/1,09 statt 0,74/1/1,40).
+    // DAS GLIED LUFT (luft1 9.12.): β je Kanal ist die EINE Funktion des Mediums im Kern (wolken-core `LUFT_GLIED.luftBeta`: Rayleigh nach
+    // Hansen & Travis 1974, Dunst nach Ångström, Tropfen neutral) — bis hier las das Spektrum die Rayleigh-Tiefe über 8 km (rot 5,5·10⁻⁶,
+    // grün 1,25·10⁻⁵ statt 1,16·10⁻⁵/m): die Ferne trug zwei Rayleigh-Gesetze, grün 1,0046 statt 1.
     _luftSpektrum(beta, wasser, out) {
         if (wasser) return out.set(wasser.c[0] / beta, wasser.c[1] / beta, wasser.c[2] / beta);
-        const M = this._atmoMedium(beta);
-        const k = 1000 * beta;
-        return out.set((M.betaR[0] + M.mieExt[0]) / k, (M.betaR[1] + M.mieExt[1]) / k, (M.betaR[2] + M.mieExt[2]) / k);
+        const [G, R, E] = [this._atmoGesetz(), this._luftGlied(), this._luftErde()];
+        const M = R.luftMedium(G, beta);
+        const l = G.wellenNm;
+        return out.set(
+            R.luftBeta(G, M, l[0], E) / beta,
+            R.luftBeta(G, M, l[1], E) / beta,
+            R.luftBeta(G, M, l[2], E) / beta
+        );
+    }
+
+    // DER NERV DER FERNE (luft1 9.12., wolken-core `LUFT_GLIED.ferneTraegtLuft`): wo die Luft gesetzt wird, trägt das Bild den Durchlass
+    // e^{−β·Spektrum·V} je Kanal an der Sichtweite V — gegen den Durchlass des Gesetzes für das Wetter, das die Welt JETZT trägt
+    // (`luftWetter` → `luftBeta`). Außerhalb 0,8–1,2 (erleben.bild.ferne#1) → der Grund, sonst null. O(1): drei Exponenten je
+    // neuem Paar (β, Wetter); ein eingefrorenes β, ein Spektrum von Hand, eine zweite Rechnung der Luft reißen ihn.
+    _ferneTraegtLuft(betaBild, spektrumBild, wf) {
+        const [G, R, E] = [this._atmoGesetz(), this._luftGlied(), this._luftErde()];
+        const W = AnazhRealm.WEATHER_FIELD;
+        const M = R.luftMedium(G, R.luftWetter(G, wf, W.sunny, W.stormy));
+        const V = R.sichtweite(G, M.beta);
+        const Tb = [0, 1, 2].map((c) => R.luftDurchlass(betaBild * spektrumBild[c], V));
+        const Ts = G.wellenNm.map((l) => R.luftDurchlass(R.luftBeta(G, M, l, E), V));
+        const b = R.ferneTraegtLuft(Tb, Ts);
+        return (
+            b &&
+            `Kanal ${"RGB"[b.kanal]} T/T_soll ${b.q.toFixed(3)} an der Sicht ${Math.round(V)} m (β Bild ${betaBild.toPrecision(3)} gegen Gesetz ${M.beta.toPrecision(3)})`
+        );
     }
 
     // Die Sichtweite (m) eines waagrechten Blicks in der Augenhöhe `y` (Kontrast fällt unter `LUFT.kontrast`):
@@ -3985,12 +4016,11 @@ class AnazhRealm_bild_himmel {
     _luftSichtM(y) {
         if (!Number.isFinite(y)) throw new Error("_luftSichtM: die Augenhöhe y fehlt (" + y + ")");
         const luft = this._luftEnsure();
-        const L = AnazhRealm.LUFT;
-        const K = -Math.log(L.kontrast);
-        if (!luft) return K / this._luftBeta();
+        const sicht = (beta) => this._luftGlied().sichtweite(this._atmoGesetz(), beta);
+        if (!luft) return sicht(this._luftBeta());
         const U = luft.U;
         const beta = U.beta.value * Math.exp(-(y - U.bezugY.value) / U.hoehe.value);
-        return beta > 0 ? K / beta : Infinity;
+        return beta > 0 ? sicht(beta) : Infinity;
     }
 
     // Die Luft-Knoten (EINMAL je Szene): Uniforms in der geteilten renderGroup (Observer-Diät-Pflicht-Paar),
@@ -4241,18 +4271,30 @@ class AnazhRealm_bild_himmel {
                 U.beta.value = this._luftBeta();
                 U.hoehe.value = L.skalenHoeheM;
             }
-            // das Spektrum je neuem β und Medium (eine Rechnung des Mediums je Wechsel, nie je Anwendung; unter Wasser je Körper)
+            // das Spektrum je neuem β und Medium (eine Rechnung des Mediums je Wechsel, nie je Anwendung; unter Wasser je Körper) — und
+            // je neuem Gesetz (luft1 9.12.): sein Schlüssel trägt das Glied der Luft, ein getauschter Kern rechnet es im ersten Bild neu
+            // (bis hier trug die Welt nach dem Tausch das alte Spektrum, bis das Wetter β bewegte: grün 1,0046 neben dem Gesetz 1)
             const wasser = kameraUnterWasser ? luft.wasser : null;
             const fuer = wasser || U.beta.value;
-            if (luft.spektrumFuer !== fuer) {
+            const glied = this._luftGlied();
+            if (luft.spektrumFuer !== fuer || luft.spektrumGlied !== glied) {
                 this._luftSpektrum(U.beta.value, wasser, U.spektrum.value);
-                luft.spektrumFuer = fuer;
+                [luft.spektrumFuer, luft.spektrumGlied, luft.ferneFuer] = [fuer, glied, null];
                 // DER NERV DER LUFT (ferne2 8.12., welt-licht `luftHaelt`): je neuem β die zwei Gesetze der Luftperspektive — nie
                 // klarer als reine Luft, Blau verlischt zuerst; reißt eins, ist es ein Bruch im selben Bild, einmal je Grund
                 const grund = wasser ? null : __weltLicht.luftHaelt(U.beta.value, U.spektrum.value.toArray());
                 if (grund && luft.bruch !== grund)
                     this._bruchMelden(`LUFT: die Ferne trägt keine Luftperspektive — ${grund} · Täter: stamm/bild-himmel.js (_luftBeta, _luftSpektrum)`, new Error("luft")); // prettier-ignore
                 luft.bruch = grund;
+            }
+            // der Nerv der Ferne je neuem Paar (β, Wetter) — nie unter Wasser
+            const wf = wasser ? null : this._weatherFieldFor();
+            if (wf && (luft.ferneFuer !== U.beta.value || luft.ferneFog !== wf.fog || luft.ferneRain !== wf.rain)) {
+                [luft.ferneFuer, luft.ferneFog, luft.ferneRain] = [U.beta.value, wf.fog, wf.rain];
+                const ferne = this._ferneTraegtLuft(U.beta.value, U.spektrum.value.toArray(), wf);
+                if (ferne && luft.ferneBruch !== ferne.slice(0, 7))
+                    this._bruchMelden(`FERNE: die Luft im Bild folgt nicht aus β und s — ${ferne} · Täter: stamm/bild-himmel.js (_dayNightApplyLuft, _luftBeta, _luftSpektrum)`, new Error("ferne")); // prettier-ignore
+                luft.ferneBruch = ferne && ferne.slice(0, 7);
             }
         }
         // Unterwasser-Pass: das Wasser rendert als einseitige Oberseite (BackSide + Top-Cull) → von unten
