@@ -956,7 +956,8 @@ class AnazhRealm_stoff_karte {
     _tickImpostorBake() {
         if (this._kartenAtlas && this._kartenAtlas.zellen && this._kartenAtlas.zellen.size)
             this._karteGesetzFolgt(this._kartenAtlas); // das Gedächtnis der Schichten wird gelesen: gilt ihr Schlüssel noch?
-        if (!this._impostorBakeQueue || this._impostorBakeQueue.length === 0) {
+        const offen = this._kartenAtlas && this._kartenAtlas.ablage; // eine Ablage geht in Scheiben: die Bühne ruht nicht
+        if (!offen && (!this._impostorBakeQueue || this._impostorBakeQueue.length === 0)) {
             // die Schlange ist leer: jede Schicht in Gebrauch steht jetzt gelegt (der Nerv, einmal je geleerter Schlange)
             const at = this._kartenAtlas;
             if (at && at._nervWach) {
@@ -1009,6 +1010,21 @@ class AnazhRealm_stoff_karte {
             buch.takte++;
             this._karteWechselStand(at, buch);
         }
+        // die offene Ablage zuerst (platz8, A9c): ihre nächsten Scheiben an loser Leine, und kein Takt beginnt eine Karte, bis sie liegt
+        // — ihr Takt ist das gezeichnete Bild (`_karteAblageTakt`), nie die Quittung der letzten Scheibe: sie kam erst hinter den Bildern
+        // der Leine (Bindung bis Quittung 30–70 ms an der OMEN, Akt 713), und mit EINER Scheibe unterwegs lagen die 32 Karten im Schirm
+        // nach 38,4 s neu (mit zwei unterwegs und 20 ms im Modell je Bild nach 19,3 s, Akt 714). Drei Aufträge der Karte dürfen
+        // unterwegs sein, die Leine der Bilder hält ihr Maß
+        if (at.ablage) {
+            const L = this._gpuLeine;
+            const voll = L && this._gpuLeineQueue() && L.imFlug > AnazhRealm.GPU_FRAMES_IM_FLUG;
+            if ((at.scheibenImFlug | 0) > 2 || voll) {
+                if (buch) buch.leine++;
+                return 0;
+            }
+            this._karteAblageTakt(at);
+            if (at.ablage) return 0; // lag die Karte mit der letzten Scheibe, beginnt derselbe Takt die nächste
+        }
         if (nurHalbe && !(at.offen && !at.offen.frage)) {
             if (buch) buch.leine++;
             return 0;
@@ -1055,6 +1071,7 @@ class AnazhRealm_stoff_karte {
     // die Reihe eines Takts (`_tickKarteWelt`): die Karten der Schlange bis `bis`, die nächste zuerst
     _karteWeltReihe(at, q, bis, frist, nurHalbe) {
         const buch = this._karteWechselBuch(at);
+        const blick = buch ? this._karteBlickZeile(at, buch, null) : null;
         const d2 = (k) => {
             const z = at.zellen.get(k);
             // ein wartender Abzug (das Labor im Tor, `_karteAbzug`) zuerst, die zweite Schicht des Jahrs (`_jahrDrift`) zuletzt
@@ -1097,6 +1114,7 @@ class AnazhRealm_stoff_karte {
             const e = this._karteWeltBacken(at, z, bis);
             if (buch) this._karteWechselWarte(buch, z, e);
             if (jeKarte) binden();
+            if (at.ablage) break; // die Ansichten stehen, die Bühne trägt die Ablage: ihre Scheiben gehen in den nächsten Takten
             // null: die L1 reist, ein Bürger der Bühne wartet auf seine Pipeline oder die Bühne trägt eine halbe Karte;
             // 0: ein Ring steht — im Budget backt derselbe Takt den nächsten
             if (e === null || e === 0) {
@@ -1111,6 +1129,10 @@ class AnazhRealm_stoff_karte {
             if (performance.now() >= bis) break;
         }
         binden();
+        if (blick) {
+            const zl = this._karteBlickZeile(at, buch, blick);
+            if (zl) zl[5] = n;
+        }
         return n;
     }
     // DIE KARTE HAT IHREN EIGENEN PLATZ AN DER LEINE (platz8, A9): die Leine der Bilder hält GPU_FRAMES_IM_FLUG Bilder unterwegs, und der
@@ -1125,13 +1147,20 @@ class AnazhRealm_stoff_karte {
         if (!L || !this._gpuLeineQueue()) return false;
         return (at.imFlug | 0) > 0 || L.imFlug > AnazhRealm.GPU_FRAMES_IM_FLUG;
     }
-    // … was sie zeichnete, bindet sich an die Leine der Bilder (das Buch der GPU, das nächste Bild wartet) UND an ihren Platz
-    _karteLeineBinden(at) {
+    // … was sie zeichnete, bindet sich an die Leine der Bilder (das Buch der GPU, das nächste Bild wartet) UND an ihren Platz — die
+    // Ansichten an `imFlug` (die nächste Karte beginnt erst nach ihnen), die Scheiben der Ablage an `scheibenImFlug` (`_tickKarteWelt`):
+    // die Ansichten der nächsten Karte folgen ihnen in der Schlange der GPU, nie warten sie auf ihre Quittung
+    _karteLeineBinden(at, platz = "imFlug") {
         const q = this._gpuLeineQueue();
         this._gpuLeineBinden();
         if (!q) return;
-        at.imFlug = (at.imFlug | 0) + 1;
-        const los = () => (at.imFlug = Math.max(0, (at.imFlug | 0) - 1));
+        at[platz] = (at[platz] | 0) + 1;
+        const buch = this._karteWechselBuch(at);
+        const tb = performance.now();
+        const los = () => {
+            at[platz] = Math.max(0, (at[platz] | 0) - 1);
+            if (buch && buch.gpu.length < 4000) buch.gpu.push(+(performance.now() - tb).toFixed(1));
+        };
         try {
             q.onSubmittedWorkDone().then(los, los);
         } catch (_e) {
@@ -1155,8 +1184,37 @@ class AnazhRealm_stoff_karte {
                 gelegt: [],
                 backMs: [],
                 tZuletzt: W.tA, // der erste Abstand trägt das Leeren der Reihen
+                zeilen: [], // je Takt des Bakes: [s, CPU ms, Blicke, Zeichen-Aufrufe, KB hoch, Karten, Scheiben der Ablage, Bild ms]
+                gpu: [], // je Auftrag der Karte: ms vom Binden bis zur Quittung
             })
         );
+    }
+    // DIE KOSTEN EINES BLICKS (platz8, A9c): die Zeile eines Takts, der backte — gelesen über `at.blickBuch` (sie überlebt den Wechsel)
+    _karteBlickZeile(at, buch, a) {
+        const rend = this.state.renderer;
+        const U = this._uploadBuckets;
+        const hoch = U ? U.b16K[1] + U.b256K[1] + U.b2M[1] + U.gross[1] : 0;
+        const dc = (rend.info && rend.info.render && rend.info.render.drawCalls) || 0;
+        if (!a) return { t: performance.now(), blicke: at.blickeN | 0, scheiben: at.scheibenN | 0, dc, hoch };
+        if (buch.zeilen.length >= 4000) return null;
+        at.blickBuch = buch;
+        const ps = this.state.perfSense;
+        // die GPU-Zeit je Pass (`_gpuPassFalten`, je Auflösen: ms je Bild über `gpuPassBilder` Bilder) — die Pässe der Bühne beim Namen
+        if (ps && ps.gpuPass && ps.gpuPass !== buch.passZuletzt && (buch.pass || (buch.pass = [])).length < 400) {
+            buch.passZuletzt = ps.gpuPass;
+            buch.pass.push({ s: +((performance.now() - at.gesetzWechsel.t0) / 1000).toFixed(2), n: ps.gpuPassBilder, je: ps.gpuPass, blicke: at.blickeN | 0 }); // prettier-ignore
+        }
+        buch.zeilen.push([
+            +((performance.now() - at.gesetzWechsel.t0) / 1000).toFixed(2),
+            +(performance.now() - a.t).toFixed(2),
+            (at.blickeN | 0) - a.blicke,
+            dc - a.dc,
+            Math.round((hoch - a.hoch) / 1024),
+            0,
+            (at.scheibenN | 0) - a.scheiben,
+            ps && Number.isFinite(ps.frameMs) ? Math.round(ps.frameMs) : -1,
+        ]);
+        return buch.zeilen[buch.zeilen.length - 1];
     }
     // die ms je neu gebackener Karte (der Bake, `_karteWeltBacken`: ein Ruf, dessen Wert niemand nimmt — nie ein Glied des Gesetzes)
     _karteWechselGebacken(at, z, ms) {
@@ -1178,6 +1236,9 @@ class AnazhRealm_stoff_karte {
         const s = +((t - W.t0) / 1000).toFixed(1);
         // der längste Abstand zweier Takte im Wechsel (ms): das längste Bild, solange er backt
         if (buch.tZuletzt != null) buch.maxMs = Math.max(buch.maxMs || 0, Math.round(t - buch.tZuletzt));
+        // … und jeder Abstand über 50 ms mit seiner Sekunde (der Sprung im Neubau, Soll ≤ 50 ms): das Leeren ist der erste
+        if (buch.tZuletzt != null && t - buch.tZuletzt > 50 && (buch.lange || (buch.lange = [])).length < 200)
+            buch.lange.push([s, Math.round(t - buch.tZuletzt)]);
         buch.tZuletzt = t;
         const o = AnazhRealm.karteWechselOffen(at.zellen.values(), W.zu);
         for (let k = (W.offenJetzt == null ? W.neu : W.offenJetzt) - o.offen; k > 0; k--) buch.gelegt.push(s);
@@ -1477,7 +1538,10 @@ class AnazhRealm_stoff_karte {
         const core = globalThis.__phytoCore;
         const SZ = AnazhRealm.KARTE_SONNEN_SICHT;
         const B = this._karteBuehne(at);
+        // die Pässe der Bühne beim Namen im Buch der GPU-Zeit (`_gpuPassName`: einmal:karte-ansicht · karte-sonne · karte-leere)
+        [B.kamera.name, B.licht.name, B.leere.szene.name] = ["karte-ansicht", "karte-sonne", "karte-leere"];
         if (at.offen && at.offen.z !== z) return null; // die Bühne trägt die halbe Karte einer anderen Zelle
+        if (at.ablage) return null; // … oder die Ablage einer Karte, deren Scheiben noch gehen (`_karteAblageTakt`)
         // fiel die Bühne zwischen zwei Ringen (Ruhe, ein anderer Renderer), beginnt die Karte beim ersten
         if (at.offen && (at.offen.B !== B || !B.bereit)) at.offen = null;
         const iR = at.offen ? at.offen.r : 0; // der Ring dieses Schritts
@@ -1677,6 +1741,7 @@ class AnazhRealm_stoff_karte {
                     rend.setRenderTarget(B.ziel, schicht);
                     this._buehneRender(rend, B.szene, cam, "Karten-Bühne");
                 }
+                at.blickeN = (at.blickeN | 0) + 1;
                 if (s + 1 < kopf + V && performance.now() >= frist) {
                     vBis = s + 1;
                     break;
@@ -1723,14 +1788,18 @@ class AnazhRealm_stoff_karte {
             };
         // der Abzug des Labors liest die Schicht, bevor die nächste Karte die Bühne trägt (`_karteAbzug`)
         if (z._abzug) this._karteAbzugLesen(z, bc ? B.ziel : at.rt, bc ? 0 : zi, fr, at);
-        if (bc) this._karteAblage(at, zi, B, platte, this._karteSaumVon(at, z, fr, B.laub));
         B.zuletzt = performance.now();
-        this._foundryLiefer(this._foundry, "haupt", "karte", z._liefer, summe + B.zuletzt - t0);
-        (at.weltMs || (at.weltMs = [])).push(+(summe + B.zuletzt - t0).toFixed(2));
-        this._karteWechselGebacken(at, z, summe + B.zuletzt - t0);
-        this._karteJahrGelegt(z, jahr, gF);
-        if (!z.gebacken) this._karteGebacken(z, fr);
-        return true;
+        const A = { z, B, ziel: B.ziel, idx: zi, platte, jahr, gF, fr, ms: summe + B.zuletzt - t0, i: 0, bild: -1, bildMs: 0 }; // prettier-ignore
+        if (!bc) {
+            this._karteAblageFertig(at, A);
+            return true;
+        }
+        // die Ablage geht in Scheiben (`_karteAblageTakt`): die erste, sobald die Leine die Ansichten quittiert hat, die Karte liegt mit
+        // der letzten — bis dahin trägt die Bühne sie, und die Karte steht in der Schlange (0: die Reihe endet, `_karteWeltReihe`)
+        A.saum = this._karteSaumVon(at, z, fr, B.laub);
+        A.plan = this._gpuGedaechtnis(B, "rechen", this._kartePlanSchluessel(at), () => this._karteRechenPlan(at)); // prettier-ignore
+        at.ablage = A;
+        return 0;
     }
 
     // DER ABZUG DER KARTE (pipeline.K2 — EIN Bäcker): das Labor der Bäume (worlds/terrain, three r128) backt nie selbst; seine
@@ -1959,6 +2028,7 @@ class AnazhRealm_stoff_karte {
                 "hA0",
                 "gi",
                 "t",
+                "oy",
             ];
             ord.forEach((n, i) => {
                 const v = p[n] == null ? 0 : p[n];
@@ -2100,6 +2170,14 @@ class AnazhRealm_stoff_karte {
             1
         );
         if (nurLage) return { kopien, ausB };
+        const geteilt = AnazhRealm.karteAblageScheiben(zuege, AnazhRealm.KARTE_ABLAGE);
+        for (const t of geteilt.zuege)
+            if (t.oy) {
+                const u = slots[t.slot].slice();
+                u[15] = t.oy; // `oy` der Scheibe (WGSL P.oy): die erste Zeile (die erste Ansicht in grenzeK)
+                slots.push(u);
+                t.slot = slots.length - 1;
+            }
         const U = GPUBufferUsage;
         const mk = (label, size, usage) =>
             dev.createBuffer({ label: "karte-" + label, size: Math.max(16, size), usage });
@@ -2119,24 +2197,37 @@ class AnazhRealm_stoff_karte {
         const roh = new Uint8Array(slots.length * 256);
         slots.forEach((u, i) => roh.set(new Uint8Array(u.buffer), i * 256));
         dev.queue.writeBuffer(P.param, 0, roh);
-        return { P, puffer: Object.values(P), zuege, kopien, ausB, gruppe: null, quellen: null };
+        const { scheiben } = geteilt;
+        return {
+            P,
+            puffer: Object.values(P),
+            zuege: geteilt.zuege,
+            scheiben,
+            kopien,
+            ausB,
+            gruppe: null,
+            quellen: null,
+        };
     }
 
     // DIE ABLAGE: die GPU zieht aus der Bühne die Stufen der Schicht und kodiert sie, die Kopien legen sie in die Schicht
-    // `idx` der Atlas-Texturen. Mit `platte` ({preset, rest, frame}, die Platte trägt die Karte nicht) reisen dieselben Bytes
-    // zurück und per Transfer in den Faden der Schale (`karte-ablage`) — der Haupt-Faden schreibt keine Platte. `saum`
+    // `A.idx` der Atlas-Texturen. Mit `A.platte` ({preset, rest, frame}, die Platte trägt die Karte nicht) reisen dieselben Bytes
+    // zurück und per Transfer in den Faden der Schale (`karte-ablage`) — der Haupt-Faden schreibt keine Platte. `A.saum`
     // ([e je Ring, Kronen-Fuß je Ring, nadel, Stärke], `_karteSaumVon`) liest die Wahl der Stufen (`saumK`).
-    _karteAblage(at, idx, B, platte, saum) {
+    // DIE ABLAGE GEHT IN SCHEIBEN (platz8, A9c): je Ruf EINE Scheibe des Plans (`plan.scheiben`, ihr Maß `KARTE_ABLAGE.scheibeMs`) — bis
+    // hier ging die ganze Ablage als EIN Auftrag an die GPU: 99 ms an der OMEN (saumK der Stufe 0 allein 25–31 ms, Stempel je Zug, Akt
+    // 703), das Bild danach wartete auf ihn, und jede neu gebackene Karte war ein Stocker (längstes Bild im Wechsel 299 ms, die Bildzeit
+    // 24,8 → 51,7 ms, Akt 699). Die Scheiben rechnen dieselben Züge in derselben Reihe — dieselben Bytes. → true, wenn die letzte ging
+    _karteAblage(at, A) {
         const masse = at.masse; // das Maß dieser Ablage (der Nerv liest ihre Bytes nur, solange es steht)
         const rend = this.state.renderer;
         const dev = rend.backend.device;
         const R = this._karteRechner();
-        // der Plan der Ablage ist ein Gedächtnis (karte2): sein Schlüssel trägt Gerät, Maß, Ringe, Ansichten und das Karten-Gesetz —
-        // bis hier hielt ihn nur `B.rechen ||`, ein neues KARTEN_GESETZ (phyto-core) rechnete im alten Plan
-        const plan = this._gpuGedaechtnis(B, "rechen", this._kartePlanSchluessel(at), () => this._karteRechenPlan(at)); // prettier-ignore
+        const plan = A.plan;
         const be = rend.backend;
-        const quellen = B.ziel.textures.map((t) => be.get(t).texture);
-        // die Gruppe folgt den Quellen UND dem Layout des Satzes (ein neues Gesetz des Rechners trägt ein neues Layout)
+        const quellen = A.ziel.textures.map((t) => be.get(t).texture);
+        // die Gruppe folgt den Quellen UND dem Layout des Satzes (ein neues Gesetz des Rechners trägt ein neues Layout); die Bühne
+        // zeichnet in zwei Ziele im Wechsel (`_karteBuehne`): die Gruppe folgt dem Ziel, das diese Ablage liest
         if (!plan.gruppe || plan.layout !== R.layout || plan.quellen.some((q, i) => q !== quellen[i])) {
             const P = plan.P;
             plan.quellen = quellen;
@@ -2154,32 +2245,70 @@ class AnazhRealm_stoff_karte {
                 ],
             });
         }
-        dev.queue.writeBuffer(plan.P.saum, 0, saum);
+        const enc = dev.createCommandEncoder({ label: "karte-ablage" });
+        if (A.i === 0) {
+            dev.queue.writeBuffer(plan.P.saum, 0, A.saum);
+            enc.clearBuffer(plan.P.zahl);
+        }
         // die Schichten bekommen ihre GPU-Form vor der ersten Ablage (gezeichnet wird eine Karte erst gebacken)
         if (!this._karteGpuTexturen(at)) for (const t of this._karteTexturen(at)) rend.initTexture(t);
         const ziele = this._karteGpuTexturen(at);
         if (!ziele) throw this._stoffBruch("die Karte: der Atlas hat keine GPU-Form für die Ablage");
-        const enc = dev.createCommandEncoder({ label: "karte-ablage" });
-        enc.clearBuffer(plan.P.zahl);
-        const pass = enc.beginComputePass({ label: "karte-ablage" });
-        for (const z of plan.zuege) {
+        const S = plan.scheiben[A.i];
+        // der Stempel der Scheibe (timestamp-query, der Pass von Anfang bis Ende): ihre GPU-Zeit im Buch und am Nerv
+        const T = dev.features && dev.features.has("timestamp-query") ? this._karteAblageStempel(at, dev) : null;
+        const pass = enc.beginComputePass(
+            T
+                ? { label: "karte-ablage", timestampWrites: { querySet: T.qs, beginningOfPassWriteIndex: 0, endOfPassWriteIndex: 1 } } // prettier-ignore
+                : { label: "karte-ablage" }
+        );
+        for (let i = S[0]; i < S[1]; i++) {
+            const z = plan.zuege[i];
             pass.setPipeline(R.pipes[z.pipe]);
             pass.setBindGroup(0, plan.gruppe, [z.slot * 256]);
             pass.dispatchWorkgroups(z.x, z.y);
         }
         pass.end();
-        for (const k of plan.kopien)
-            enc.copyBufferToTexture(
-                { buffer: plan.P.aus, offset: k.off, bytesPerRow: k.zeileB, rowsPerImage: k.zeilen },
-                { texture: ziele[k.tex], mipLevel: k.mip, origin: { x: 0, y: 0, z: idx } },
-                { width: k.w, height: k.h, depthOrArrayLayers: 1 }
-            );
-        const U = GPUBufferUsage;
-        const lese =
-            platte && dev.createBuffer({ label: "karte-platte", size: plan.ausB, usage: U.MAP_READ | U.COPY_DST });
-        if (lese) enc.copyBufferToBuffer(plan.P.aus, 0, lese, 0, plan.ausB);
+        const letzte = A.i === plan.scheiben.length - 1;
+        let lese = null;
+        if (letzte) {
+            for (const k of plan.kopien)
+                enc.copyBufferToTexture(
+                    { buffer: plan.P.aus, offset: k.off, bytesPerRow: k.zeileB, rowsPerImage: k.zeilen },
+                    { texture: ziele[k.tex], mipLevel: k.mip, origin: { x: 0, y: 0, z: A.idx } },
+                    { width: k.w, height: k.h, depthOrArrayLayers: 1 }
+                );
+            const U = GPUBufferUsage;
+            lese =
+                A.platte &&
+                dev.createBuffer({ label: "karte-platte", size: plan.ausB, usage: U.MAP_READ | U.COPY_DST });
+            if (lese) enc.copyBufferToBuffer(plan.P.aus, 0, lese, 0, plan.ausB);
+        }
+        let qb = null;
+        if (T) {
+            qb = dev.createBuffer({ size: 16, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+            enc.resolveQuerySet(T.qs, 0, 2, T.rb, 0);
+            enc.copyBufferToBuffer(T.rb, 0, qb, 0, 16);
+        }
         dev.queue.submit([enc.finish()]);
-        if (lese)
+        A.i++;
+        at.scheibenN = (at.scheibenN | 0) + 1; // die Zahl der Scheiben (`_karteBlickZeile`)
+        if (qb) {
+            const modell = S[2];
+            qb.mapAsync(GPUMapMode.READ).then(
+                () => {
+                    const t = new BigUint64Array(qb.getMappedRange());
+                    const ms = Number(t[1] - t[0]) / 1e6;
+                    qb.unmap();
+                    qb.destroy();
+                    this._karteScheibeGemessen(at, ms, modell);
+                },
+                () => qb.destroy()
+            );
+        }
+        if (lese) {
+            const platte = A.platte;
+            const idx = A.idx;
             lese.mapAsync(GPUMapMode.READ).then(
                 () => {
                     const bytes = new Uint8Array(lese.getMappedRange().slice(0));
@@ -2197,6 +2326,83 @@ class AnazhRealm_stoff_karte {
                 },
                 () => lese.destroy()
             );
+        }
+        return letzte;
+    }
+    // der Satz des Stempels (EIN querySet mit zwei Stempeln und sein Auflöse-Puffer je Gerät; die Scheiben gehen nacheinander)
+    _karteAblageStempel(at, dev) {
+        const T = at.stempel;
+        if (T && T.dev === dev) return T;
+        return (at.stempel = {
+            dev,
+            qs: dev.createQuerySet({ type: "timestamp", count: 2 }),
+            rb: dev.createBuffer({ size: 16, usage: GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC }),
+        });
+    }
+    // die gemessene GPU-Zeit einer Scheibe: ins Buch des Wechsels (`ablageGpu`, [ms, Modell]) und an den Nerv (`karteScheibeRiss`)
+    _karteScheibeGemessen(at, ms, modell) {
+        const W = at.gesetzWechsel && at.gesetzWechsel.buch;
+        if (W && (W.ablageGpu || (W.ablageGpu = [])).length < 4000)
+            W.ablageGpu.push([+ms.toFixed(2), +modell.toFixed(2)]);
+        const riss = !at.scheibeRiss && AnazhRealm.karteScheibeRiss(ms, modell);
+        if (riss) {
+            at.scheibeRiss = true; // einmal je Atlas: der Nerv nennt den Bruch, nie jedes Bild
+            this._bruchMelden(`KARTE: ${riss} · Täter: stamm/stoff-karte.js _karteAblage`);
+        }
+    }
+    // DER TAKT DER ABLAGE (`_karteWeltReihe`, je Takt zuerst): die Scheiben der offenen Ablage, solange das Bild ihr Maß trägt
+    // (`KARTE_ABLAGE.bildMs` je gezeichnetes Bild, wenigstens eine) — ihre Arbeit bindet sich an die Leine der Karte. Nach der letzten
+    // liegt die Karte (`_karteAblageFertig`). → die Zahl der Scheiben dieses Takts
+    _karteAblageTakt(at) {
+        const A = at.ablage;
+        if (!A) return 0;
+        const B = this._karteBuehneSatz;
+        // wechselte der Plan oder die Bühne, während die Ablage lief, oder fiel ihre Zelle, backt die Karte neu (ihre Puffer gehören dem
+        // alten Plan; die Schicht schreibt erst die letzte Scheibe)
+        const k = this._kartePlanSchluessel(at);
+        const g = A.plan.__gesetz || [];
+        const z = A.z;
+        if (
+            !B ||
+            A.B !== B ||
+            !B.bereit ||
+            B.rechen !== A.plan ||
+            g.length !== k.length ||
+            g.some((x, i) => x !== k[i]) ||
+            z.gescheitert ||
+            at.zellen.get(z.key) !== z
+        ) {
+            // prettier-ignore
+            at.ablage = null;
+            return 0;
+        }
+        B.zuletzt = performance.now(); // die Bühne ruht nicht, solange ihre Ablage geht (`_karteBuehneRuhe`)
+        const L = this._gpuLeine;
+        const bild = L ? L.gerendert : A.bild + 1; // ohne Leine ist jeder Takt ein Bild
+        if (A.bild !== bild) [A.bild, A.bildMs] = [bild, 0];
+        const KA = AnazhRealm.KARTE_ABLAGE;
+        let n = 0;
+        while (A.i < A.plan.scheiben.length && (A.bildMs === 0 || A.bildMs + A.plan.scheiben[A.i][2] <= KA.bildMs)) {
+            A.bildMs += A.plan.scheiben[A.i][2];
+            n++;
+            if (this._karteAblage(at, A)) {
+                at.ablage = null;
+                this._karteAblageFertig(at, A);
+                break;
+            }
+        }
+        if (n) this._karteLeineBinden(at, "scheibenImFlug");
+        return n;
+    }
+    // die Karte liegt: was der Bake nach seiner Ablage tat (der Faden, die Uhr, das Legen unter dem Gesetz, das Ende der Zusage)
+    _karteAblageFertig(at, A) {
+        const z = A.z;
+        const ms = A.ms; // die ms des Haupt-Fadens für die Ansichten (die Scheiben zählen ihre GPU-Zeit im Buch)
+        this._foundryLiefer(this._foundry, "haupt", "karte", z._liefer, ms);
+        (at.weltMs || (at.weltMs = [])).push(+ms.toFixed(2));
+        this._karteWechselGebacken(at, z, ms);
+        this._karteJahrGelegt(z, A.jahr, A.gF);
+        if (!z.gebacken) this._karteGebacken(z, A.fr);
     }
 
     // DIE KARTE STEHT — der EINE Ausgang jedes Bakes: Rahmen, Ende der Zusage, die wartenden Regionen und Bau-Takte wecken.
@@ -2438,6 +2644,7 @@ class AnazhRealm_stoff_karte {
         // die halbe Karte backte unter dem alten Gesetz — auch eine, die zum ersten Mal backt (sie legte sonst ihre Ringe unter dem
         // alten Gesetz und stünde, bis das nächste wechselt: 4496 9.12., `fimp:tanne|1|ov` nach dem Tausch gegen die Linie)
         if (at.offen && at.offen.gesetz !== F) at.offen = null;
+        if (at.ablage && at.ablage.gF !== F) at.ablage = null; // … und die Karte, deren Ablage in Scheiben geht
         const tA = performance.now(); // der Beginn des Wechsels: das längste Bild trägt sein Leeren (`_karteWechselStand`)
         let [n, imSchirm] = [0, 0];
         for (const z of at.zellen.values()) {
@@ -2519,7 +2726,8 @@ class AnazhRealm_stoff_karte {
     // (`schluesselVollstaendig` am Text des Plans, `_karteGedaechtnisSelbsttest`)
     _kartePlanSchluessel(at) {
         const dev = this.state.renderer.backend.device;
-        return [dev, at.masse, at.ringe, at.V, at.ch, globalThis.__phytoCore && globalThis.__phytoCore.KARTEN_GESETZ];
+        const K = globalThis.__phytoCore && globalThis.__phytoCore.KARTEN_GESETZ;
+        return [dev, at.masse, at.ringe, at.V, at.ch, K, AnazhRealm.KARTE_ABLAGE]; // die Scheiben der Ablage (`karteAblageScheiben`)
     }
     // DIE SCHICHT EINES DURCHGANGS (der Bake und sein Legen lesen sie, `_karteWeltBacken` · `_karteJahrGelegt`): liegt die Gestalt des
     // Durchgangs schon (ein neues Gesetz backt sie neu, karte2), ihre Schicht — sonst im zweiten Durchgang die der Zelle, die die andere
@@ -2769,6 +2977,81 @@ AnazhRealm.karteWechselRiss = (s, imSchirm, anfang) =>
     s >= AnazhRealm.KARTE_WECHSEL_S && imSchirm > 0
         ? `${imSchirm} von ${anfang} Karten im Schirm nach ${s} s ohne Schicht des neuen Gesetzes (Grenze ${AnazhRealm.KARTE_WECHSEL_S} s)`
         : "";
+// DIE SCHEIBEN DER ABLAGE (platz8, A9c): die Ablage einer Karte ging als EIN Auftrag an die GPU — 99 ms an der OMEN (Stempel je Zug, Akt 703:
+// saumK Stufe 0 7 168 Gruppen 25–31 ms · bc5 448 Gruppen 10–13 · grenzeK 32 Gruppen 12 · bc1 1 792 Gruppen 6–10), das Bild danach wartete
+// auf ihn (längstes Bild im Wechsel 299 ms, Soll ≤ 100). Profis teilen die Arbeit des Impostors über Bilder (Forsyth 2001, Game Programming
+// Gems 2: neu gebacken alle 5–50 Bilder) und halten jedes Bild unter seinem Maß (33,3 ms bei 30 Bildern/s). `usJeGruppe`: die µs je
+// Arbeitsgruppe aus denselben Stempeln (OMEN, das Mittel je Programm); `scheibeMs`: das Maß einer Scheibe nach dem Modell (die teuerste
+// maß 12,8 ms, Akt 718); `bildMs`: die Scheiben je gezeichnetes Bild zusammen; `bildGrenzeMs`: die Grenze des Nervs (eine Scheibe über
+// einem ganzen Bild)
+AnazhRealm.KARTE_ABLAGE = Object.freeze({
+    scheibeMs: 6,
+    // die Arbeit der Karten je Bild: 32 Karten im Schirm zu je ~100 ms GPU (Ansichten + Ablage) in 10 s (Nielsen 1993) brauchen bei
+    // 32 ms je Bild ≥ 15 ms Karte je Bild — an der OMEN mit 20 ms im Modell nach 14,3 s (Akt 716, Bildzeit 32 → 47 ms), mit 28 nach
+    // 11,9 s (Akt 717), mit 36 nach 8,7 s (Akt 718, 31 → 43 ms); mit 50 nahm die Tür den Tausch selbst zurück (31 → 54 ms, Akt 720), mit 36 und Scheiben von 5 ms auch (33 → 57 ms, Akt 721)
+    bildMs: 36,
+    bildGrenzeMs: 1000 / 30,
+    // das Mittel der Stempel je Programm (der größte machte das Modell doppelt so teuer wie die Arbeit: Akt 713, 37 Scheiben 88–91 ms
+    // gemessen gegen 180 ms im Modell, die Karten im Schirm lagen nach 19,3 s neu)
+    usJeGruppe: Object.freeze({
+        stufe0: 0.14,
+        summeK: 0.04,
+        eigenK: 0.09,
+        saumK: 4.2,
+        grenzeK: 375,
+        bc1: 6,
+        normalK: 0.07,
+        bc5: 26,
+        sicht: 0.8,
+    }),
+    // die Achse, an der ein Zug teilbar ist: die Zeilen der Gruppen (ihre Höhe in Fäden) oder die Ansichten (grenzeK, je Gruppe eine)
+    teilung: Object.freeze({
+        stufe0: 16,
+        summeK: 16,
+        eigenK: 16,
+        saumK: 16,
+        normalK: 16,
+        bc1: 8,
+        bc5: 8,
+        grenzeK: "x",
+    }),
+});
+// die Scheiben (rein): jeder Zug, dessen Modell über `scheibeMs` liegt, teilt sich entlang seiner Achse (`oy`: die erste Zeile in Fäden,
+// in grenzeK die erste Ansicht), dann legen sich die Züge in ihrer Reihe zu Scheiben bis zum Maß. → { zuege, scheiben: [[von, bis, ms]] }
+// — dieselben Züge in derselben Reihe, nur in mehr Aufträgen: dieselben Bytes
+AnazhRealm.karteAblageScheiben = (zuege, KA) => {
+    const aus = [];
+    const ms = (pipe, n) => ((KA.usJeGruppe[pipe] || 0) * n) / 1000;
+    for (const z of zuege) {
+        const achse = KA.teilung[z.pipe];
+        const lang = achse === "x" ? z.x : z.y;
+        const jeGruppe = ms(z.pipe, achse === "x" ? z.y : z.x);
+        const stueck = jeGruppe > 0 ? Math.max(1, Math.floor(KA.scheibeMs / jeGruppe)) : lang;
+        if (!achse || stueck >= lang) {
+            aus.push(Object.assign({}, z, { oy: 0, ms: ms(z.pipe, z.x * z.y) }));
+            continue;
+        }
+        for (let a = 0; a < lang; a += stueck) {
+            const n = Math.min(stueck, lang - a);
+            const t = achse === "x" ? { x: n, y: z.y, oy: a } : { x: z.x, y: n, oy: a * achse };
+            aus.push(Object.assign({}, z, t, { ms: ms(z.pipe, t.x * t.y) }));
+        }
+    }
+    const scheiben = [];
+    let s = null;
+    aus.forEach((z, i) => {
+        if (!s || (s[2] > 0 && s[2] + z.ms > KA.scheibeMs)) scheiben.push((s = [i, i, 0]));
+        s[1] = i + 1;
+        s[2] += z.ms;
+    });
+    return { zuege: aus, scheiben };
+};
+// DER NERV DER SCHEIBE (rein, O(1); die Ratsche der Ablage): eine gemessene Scheibe (Stempel des Passes) über einem ganzen Bild ist der
+// Bruch — das Bild danach wartet wieder auf die Karte wie vor den Scheiben. → "" oder der Bruch
+AnazhRealm.karteScheibeRiss = (ms, modell, grenze = AnazhRealm.KARTE_ABLAGE.bildGrenzeMs) =>
+    ms > grenze
+        ? `eine Scheibe der Ablage ${ms.toFixed(1)} ms GPU (Modell ${modell.toFixed(1)} ms) über einem Bild (Grenze ${grenze.toFixed(1)} ms)`
+        : "";
 // der Selbsttest (rein): beide Brüche provoziert feuern, die zwei Wahrheiten bleiben still; das Konto der EINEN Scheibe hält das
 // Mittel unter der Gutschrift bei Schritten von 4–27 ms (die Reihe der OMEN) und lässt den Schritt alle 5–50 Bilder fallen
 AnazhRealm._karteDriftSelbsttest = function () {
@@ -2819,6 +3102,33 @@ AnazhRealm._karteDriftSelbsttest = function () {
     const je = N / Math.max(1, schritte);
     if (!(mittel <= gut)) f.push(`das Mittel ${mittel.toFixed(3)} ms je Bild über der Gutschrift ${gut}`);
     if (!(je >= 5 && je <= 50)) f.push(`ein Schritt je ${je.toFixed(1)} Bilder, außerhalb 5–50 (Forsyth 2001)`);
+    // die Scheiben der Ablage (platz8, A9c): der Plan der OMEN (die Züge mit ihren Gruppen) teilt sich so, dass jede Scheibe im Modell
+    // ihr Maß hält, jede Gruppe genau einmal rechnet und die Reihe der Züge steht; der Nerv feuert bei 40 ms, bei 5 ms schweigt er
+    const KA = AnazhRealm.KARTE_ABLAGE;
+    const plan = [
+        { pipe: "stufe0", x: 112, y: 448 },
+        { pipe: "saumK", x: 16, y: 448 },
+        { pipe: "grenzeK", x: 32, y: 1 },
+        { pipe: "bc1", x: 8, y: 224 },
+        { pipe: "bc5", x: 4, y: 112 },
+        { pipe: "sicht", x: 64, y: 1 },
+    ];
+    const S = AnazhRealm.karteAblageScheiben(plan, KA);
+    const groesste = Math.max(...S.scheiben.map((s) => s[2]));
+    if (!(groesste <= KA.scheibeMs + 1e-9))
+        f.push(`eine Scheibe im Modell ${groesste.toFixed(2)} ms über ${KA.scheibeMs}`);
+    for (const z of plan) {
+        const t = S.zuege.filter((x) => x.pipe === z.pipe);
+        const gruppen = t.reduce((a, x) => a + x.x * x.y, 0);
+        const achse = KA.teilung[z.pipe];
+        const deck = t.every((x, i) => i === 0 || x.oy === t[i - 1].oy + (achse === "x" ? t[i - 1].x : t[i - 1].y * achse)); // prettier-ignore
+        if (gruppen !== z.x * z.y || !deck || t[0].oy !== 0)
+            f.push(`die Scheiben von ${z.pipe}: ${gruppen} Gruppen statt ${z.x * z.y}`);
+    }
+    if (S.scheiben[0][0] !== 0 || S.scheiben[S.scheiben.length - 1][1] !== S.zuege.length)
+        f.push("die Scheiben decken die Züge nicht");
+    if (!AnazhRealm.karteScheibeRiss(40, 6)) f.push("provoziert (eine Scheibe 40 ms): der Nerv der Scheibe schwieg");
+    if (AnazhRealm.karteScheibeRiss(5, 6)) f.push("die Wahrheit (eine Scheibe 5 ms): der Nerv der Scheibe feuerte");
     return f;
 };
 // DIE WURZELN DES GESETZES DER KARTE (karte2, `_karteGesetz`): die Glieder, deren Code die Bytes einer Schicht bestimmt — die Bühne und
@@ -3087,6 +3397,7 @@ AnazhRealm.KARTE_SCHLUESSEL = Object.freeze({
             "at.V",
             "at.ch",
             "__phytoCore.KARTEN_GESETZ",
+            "AnazhRealm.KARTE_ABLAGE",
         ]),
         bindung: Object.freeze({ nurLage: "true" }),
     }),
@@ -3263,7 +3574,7 @@ struct P {
     w: u32, h: u32, k: u32, quelle: u32,
     ziel: u32, V: u32, fuss: f32, aus: u32,
     zeile: u32, thr: f32, flag: u32, w0: u32,
-    hA0: u32, gi: u32, t: u32,
+    hA0: u32, gi: u32, t: u32, oy: u32,
     ringY: vec4<u32>, ringT: vec4<u32>,
 };
 @group(0) @binding(0) var<uniform> p: P;
@@ -3312,7 +3623,8 @@ fn imFeld(f: vec4<u32>, i: u32) -> u32 {
 // Stufe 0: die Deckung je Ansicht und die Sonnen-Sicht über die deckenden Texel (zahl: [0, V) Deckung, V … V+3 die Summen
 // der vier Beiwerte ihres Felds, V+4 Zahl)
 @compute @workgroup_size(16, 16)
-fn stufe0(@builtin(global_invocation_id) g: vec3<u32>) {
+fn stufe0(@builtin(global_invocation_id) g0: vec3<u32>) {
+    let g = vec3<u32>(g0.x, g0.y + p.oy, g0.z); // die Scheibe der Ablage (_karteRechenPlan): ihre erste Zeile
     if (g.x >= p.w || g.y >= p.h) { return; }
     if (!deckt(g.x, g.y)) { return; }
     atomicAdd(&zahl[ansicht(g.x, g.y)], 1u);
@@ -3324,7 +3636,8 @@ fn stufe0(@builtin(global_invocation_id) g: vec3<u32>) {
 // Stufe k aus k-1: die Summe (r·a, g·a, b·a, a) der vier Kinder — a zählt die deckenden Stufe-0-Texel des Fußabdrucks;
 // die Stufe 1 liest die Bühne selbst (Stufe 0 binär an der Schwelle)
 @compute @workgroup_size(16, 16)
-fn summeK(@builtin(global_invocation_id) g: vec3<u32>) {
+fn summeK(@builtin(global_invocation_id) g0: vec3<u32>) {
+    let g = vec3<u32>(g0.x, g0.y + p.oy, g0.z); // die Scheibe der Ablage (_karteRechenPlan): ihre erste Zeile
     if (g.x >= p.w || g.y >= p.h) { return; }
     var s = vec4<f32>(0.0);
     if (p.k == 1u) {
@@ -3447,7 +3760,8 @@ fn eigenLies(x: u32, y: u32) -> f32 {
     return tsum[i / 2u][i % 2u];
 }
 @compute @workgroup_size(16, 16)
-fn eigenK(@builtin(global_invocation_id) g: vec3<u32>) {
+fn eigenK(@builtin(global_invocation_id) g0: vec3<u32>) {
+    let g = vec3<u32>(g0.x, g0.y + p.oy, g0.z); // die Scheibe der Ablage (_karteRechenPlan): ihre erste Zeile
     if (g.x >= p.w || g.y >= p.h) { return; }
     let f = feld(ansicht(g.x, g.y));
     var nb = 0.0;
@@ -3531,7 +3845,8 @@ fn stammK(x: u32, y: u32, fe: vec4<u32>, c: f32) -> f32 {
     return select(0.0, 3.0 + c, vor < floor(sum + 0.5));
 }
 @compute @workgroup_size(16, 16)
-fn saumK(@builtin(global_invocation_id) g: vec3<u32>) {
+fn saumK(@builtin(global_invocation_id) g0: vec3<u32>) {
+    let g = vec3<u32>(g0.x, g0.y + p.oy, g0.z); // die Scheibe der Ablage (_karteRechenPlan): ihre erste Zeile
     if (g.x >= p.w || g.y >= p.h) { return; }
     let i = g.y * p.w + g.x;
     let c = farbSumme(g.x, g.y).a / f32(p.fuss);
@@ -3576,7 +3891,7 @@ var<workgroup> wz: atomic<u32>;
 var<workgroup> wc: u32;
 @compute @workgroup_size(256)
 fn grenzeK(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_index) li: u32) {
-    let v = wg.x;
+    let v = wg.x + p.oy; // die Scheibe der Ablage: ihre erste Ansicht
     let f = feld(v);
     let nA = f.z * f.w;
     if (li == 0u) { atomicStore(&wz, 0u); }
@@ -3676,7 +3991,8 @@ fn e565(c: u32) -> vec3<f32> {
 // BC1 einer Stufe (vormultipliziert, binär: ein Block mit Lücke fährt den 3-Farben-Modus, Index 3 = transparent
 // schwarz); die Endpunkte auf der Hauptachse der deckenden Farben (Potenz-Iteration), die Farbe sRGB wie die Schicht
 @compute @workgroup_size(8, 8)
-fn bc1(@builtin(global_invocation_id) g: vec3<u32>) {
+fn bc1(@builtin(global_invocation_id) g0: vec3<u32>) {
+    let g = vec3<u32>(g0.x, g0.y + p.oy, g0.z); // die Scheibe der Ablage (_karteRechenPlan): ihre erste Zeile
     if (g.x >= p.w / 4u || g.y >= p.h / 4u) { return; }
     var col: array<vec3<f32>, 16>;
     var ok: array<bool, 16>;
@@ -3802,7 +4118,8 @@ fn nDek(x: u32, y: u32) -> vec4<f32> {
 // je Stufe der Normale mit ihr die Tiefe: die Summe über die deckenden Texel des Fußabdrucks und ihre Zahl
 @group(0) @binding(11) var<storage, read_write> tsum: array<vec2<f32>>;
 @compute @workgroup_size(16, 16)
-fn normalK(@builtin(global_invocation_id) g: vec3<u32>) {
+fn normalK(@builtin(global_invocation_id) g0: vec3<u32>) {
+    let g = vec3<u32>(g0.x, g0.y + p.oy, g0.z); // die Scheibe der Ablage (_karteRechenPlan): ihre erste Zeile
     if (g.x >= p.w || g.y >= p.h) { return; }
     var s = vec3<f32>(0.0);
     var d = vec2<f32>(0.0);
@@ -3893,7 +4210,8 @@ fn bc4(w: array<f32, 16>) -> vec2<u32> {
     return vec2<u32>(e0 | (e1 << 8u) | ((lo & 0xffffu) << 16u), (lo >> 16u) | (hi << 16u));
 }
 @compute @workgroup_size(8, 8)
-fn bc5(@builtin(global_invocation_id) g: vec3<u32>) {
+fn bc5(@builtin(global_invocation_id) g0: vec3<u32>) {
+    let g = vec3<u32>(g0.x, g0.y + p.oy, g0.z); // die Scheibe der Ablage (_karteRechenPlan): ihre erste Zeile
     if (g.x >= p.w / 4u || g.y >= p.h / 4u) { return; }
     var rx: array<f32, 16>;
     var ry: array<f32, 16>;
