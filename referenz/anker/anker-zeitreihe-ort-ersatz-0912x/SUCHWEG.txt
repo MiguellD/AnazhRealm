@@ -1,0 +1,9 @@
+anker-zeitreihe-ort-ersatz-0912x — Suchweg 09.12.2026 bis 10.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API): Jahres-Kategorie jeder kleinen Zeile, Filter: Ortsname in Titel oder Beschreibung, lange Seite mindestens 1280 px und 1,3-mal so gross wie bisher
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „Trafalgar Square history“ → 240 Treffer, erste: The National Gallery on Trafalgar square | Belgium-6506 - King's House | Belgium-6488 - King's House Details; Einzelbilder ohne Reihe vom selben Standpunkt mit belegter Zeit, nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „Trafalgar Square history“ → 0 Beobachtungen; je Beobachtung ein Tag, keine Reihe, nicht übernommen.
+4. US-Behörden (Public domain): Library of Congress über Commons (LCCN-Dateien).
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „repeat photography urban change“ → 330 Treffer, erste Titel: Sensory regimes of gentrification: urban transformation, embodied expe | Repeat photography of Langtang Valley, Nepal (1949-2025): A dataset fo; Titel gesichtet, keine Bildreihe übernommen.
+Übernommen: 16 Ersatzbilder.
+Vorgemerkt: Jahrzehnt-Kategorien für die Zeilen ohne Ersatz.
+Lücke: 18 Zeilen ohne grösseres Bild im selben Jahr.

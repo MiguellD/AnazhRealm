@@ -1,0 +1,674 @@
+{
+ "170": {
+  "id": "ld1-1643399625297-1643399647956-1",
+  "title": "\"Animal Locomotion. Plate 170.\"; Female, Jumping from stone to stone across a brook",
+  "guid": "https://n2t.net/ark:/65665/ng49ca746b3-ccd0-704b-e053-15f76fa0b4fa",
+  "unit": "NMAH",
+  "ids": "NMAH-AHB2018q010138",
+  "free": {
+   "date": [
+    {
+     "label": "date made",
+     "content": "1887"
+    }
+   ],
+   "name": [
+    {
+     "label": "maker",
+     "content": "Muybridge, Eadweard"
+    }
+   ],
+   "setName": [
+    {
+     "label": "See more items in",
+     "content": "Work and Industry: Photographic History"
+    },
+    {
+     "label": "See more items in",
+     "content": "Photography"
+    }
+   ],
+   "dataSource": [
+    {
+     "label": "Data Source",
+     "content": "National Museum of American History"
+    }
+   ],
+   "identifier": [
+    {
+     "label": "ID Number",
+     "content": "PG.002577"
+    },
+    {
+     "label": "catalog number",
+     "content": "2577"
+    },
+    {
+     "label": "accession number",
+     "content": "65115"
+    }
+   ],
+   "objectType": [
+    {
+     "label": "Object Name",
+     "content": "collotype"
+    }
+   ],
+   "physicalDescription": [
+    {
+     "label": "Physical Description",
+     "content": "paper (overall material)"
+    },
+    {
+     "label": "Measurements",
+     "content": "overall: 19 in x 24 in; 48.26 cm x 60.96 cm"
+    }
+   ]
+  },
+  "time": 119
+ },
+ "168": {
+  "id": "ld1-1643399625297-1643399647956-0",
+  "title": "\"Animal Locomotion. Plate 168.\"; Male, Jumping; over boy's back (leap-frog)",
+  "guid": "https://n2t.net/ark:/65665/ng49ca746b3-cccf-704b-e053-15f76fa0b4fa",
+  "unit": "NMAH",
+  "ids": "NMAH-AHB2018q010140",
+  "free": {
+   "date": [
+    {
+     "label": "date made",
+     "content": "1887"
+    }
+   ],
+   "name": [
+    {
+     "label": "maker",
+     "content": "Muybridge, Eadweard"
+    }
+   ],
+   "setName": [
+    {
+     "label": "See more items in",
+     "content": "Work and Industry: Photographic History"
+    },
+    {
+     "label": "See more items in",
+     "content": "Photography"
+    }
+   ],
+   "dataSource": [
+    {
+     "label": "Data Source",
+     "content": "National Museum of American History"
+    }
+   ],
+   "identifier": [
+    {
+     "label": "ID Number",
+     "content": "PG.002576"
+    },
+    {
+     "label": "catalog number",
+     "content": "2576"
+    },
+    {
+     "label": "accession number",
+     "content": "65115"
+    }
+   ],
+   "objectType": [
+    {
+     "label": "Object Name",
+     "content": "collotype"
+    }
+   ],
+   "physicalDescription": [
+    {
+     "label": "Physical Description",
+     "content": "paper (overall material)"
+    },
+    {
+     "label": "Measurements",
+     "content": "overall: 19 in x 24 in; 48.26 cm x 60.96 cm"
+    }
+   ]
+  },
+  "time": 87
+ },
+ "167": {
+  "id": "ld1-1643399625297-1643399647955-0",
+  "title": "\"Animal Locomotion. Plate 167.\"; Male, Jumping; over boy's back (leap-frog)",
+  "guid": "https://n2t.net/ark:/65665/ng49ca746b3-cc18-704b-e053-15f76fa0b4fa",
+  "unit": "NMAH",
+  "ids": "NMAH-AHB2018q010142",
+  "free": {
+   "date": [
+    {
+     "label": "date made",
+     "content": "1887"
+    }
+   ],
+   "name": [
+    {
+     "label": "maker",
+     "content": "Muybridge, Eadweard"
+    }
+   ],
+   "setName": [
+    {
+     "label": "See more items in",
+     "content": "Work and Industry: Photographic History"
+    },
+    {
+     "label": "See more items in",
+     "content": "Photography"
+    }
+   ],
+   "dataSource": [
+    {
+     "label": "Data Source",
+     "content": "National Museum of American History"
+    }
+   ],
+   "identifier": [
+    {
+     "label": "ID Number",
+     "content": "PG.002575"
+    },
+    {
+     "label": "catalog number",
+     "content": "2575"
+    },
+    {
+     "label": "accession number",
+     "content": "65115"
+    }
+   ],
+   "objectType": [
+    {
+     "label": "Object Name",
+     "content": "collotype"
+    }
+   ],
+   "physicalDescription": [
+    {
+     "label": "Physical Description",
+     "content": "paper (overall material)"
+    },
+    {
+     "label": "Measurements",
+     "content": "overall: 19 in x 24 in; 48.26 cm x 60.96 cm"
+    }
+   ]
+  },
+  "time": 109
+ },
+ "160": {
+  "id": "ld1-1643399625297-1643399647950-1",
+  "title": "\"Animal Locomotion. Plate 160.\"; Male, Jumping; running broad jump (shoes)",
+  "guid": "https://n2t.net/ark:/65665/ng49ca746b3-cc0c-704b-e053-15f76fa0b4fa",
+  "unit": "NMAH",
+  "ids": "NMAH-AHB2018q010155",
+  "free": {
+   "date": [
+    {
+     "label": "date made",
+     "content": "1887"
+    }
+   ],
+   "name": [
+    {
+     "label": "maker",
+     "content": "Muybridge, Eadweard"
+    }
+   ],
+   "setName": [
+    {
+     "label": "See more items in",
+     "content": "Work and Industry: Photographic History"
+    },
+    {
+     "label": "See more items in",
+     "content": "Photography"
+    }
+   ],
+   "dataSource": [
+    {
+     "label": "Data Source",
+     "content": "National Museum of American History"
+    }
+   ],
+   "identifier": [
+    {
+     "label": "ID Number",
+     "content": "PG.002568"
+    },
+    {
+     "label": "catalog number",
+     "content": "2568"
+    },
+    {
+     "label": "accession number",
+     "content": "65115"
+    }
+   ],
+   "objectType": [
+    {
+     "label": "Object Name",
+     "content": "collotype"
+    }
+   ],
+   "physicalDescription": [
+    {
+     "label": "Physical Description",
+     "content": "paper (overall material)"
+    },
+    {
+     "label": "Measurements",
+     "content": "overall: 19 in x 24 in; 48.26 cm x 60.96 cm"
+    }
+   ]
+  },
+  "time": 161
+ },
+ "173": {
+  "id": "ld1-1643399625297-1643399663956-1",
+  "title": "\"Animal Locomotion. Plate 173.\"; Female, Stepping up stairs; jumping down; walking",
+  "guid": "https://n2t.net/ark:/65665/ng49ca746b3-ccd3-704b-e053-15f76fa0b4fa",
+  "unit": "NMAH",
+  "ids": "NMAH-AHB2018q010135",
+  "free": {
+   "date": [
+    {
+     "label": "date made",
+     "content": "1887"
+    }
+   ],
+   "name": [
+    {
+     "label": "maker",
+     "content": "Muybridge, Eadweard"
+    }
+   ],
+   "setName": [
+    {
+     "label": "See more items in",
+     "content": "Work and Industry: Photographic History"
+    },
+    {
+     "label": "See more items in",
+     "content": "Photography"
+    }
+   ],
+   "dataSource": [
+    {
+     "label": "Data Source",
+     "content": "National Museum of American History"
+    }
+   ],
+   "identifier": [
+    {
+     "label": "ID Number",
+     "content": "PG.75.17.965.043"
+    },
+    {
+     "label": "catalog number",
+     "content": "75.17.965.43"
+    }
+   ],
+   "objectType": [
+    {
+     "label": "Object Name",
+     "content": "collotype"
+    }
+   ],
+   "physicalDescription": [
+    {
+     "label": "Physical Description",
+     "content": "paper (overall material)"
+    },
+    {
+     "label": "Measurements",
+     "content": "overall: 19 in x 24 in; 48.26 cm x 60.96 cm"
+    }
+   ]
+  },
+  "time": 234
+ },
+ "153": {
+  "id": "ld1-1643399625297-1643399663950-2",
+  "title": "\"Animal Locomotion. Plate 153.\"; Male, Jumping; running straight high jump (shoes)",
+  "guid": "https://n2t.net/ark:/65665/ng49ca746b3-cb44-704b-e053-15f76fa0b4fa",
+  "unit": "NMAH",
+  "ids": "NMAH-AHB2018q010164",
+  "free": {
+   "date": [
+    {
+     "label": "date made",
+     "content": "1887"
+    }
+   ],
+   "name": [
+    {
+     "label": "maker",
+     "content": "Muybridge, Eadweard"
+    }
+   ],
+   "setName": [
+    {
+     "label": "See more items in",
+     "content": "Work and Industry: Photographic History"
+    },
+    {
+     "label": "See more items in",
+     "content": "Photography"
+    }
+   ],
+   "dataSource": [
+    {
+     "label": "Data Source",
+     "content": "National Museum of American History"
+    }
+   ],
+   "identifier": [
+    {
+     "label": "ID Number",
+     "content": "PG.75.17.965.029"
+    },
+    {
+     "label": "catalog number",
+     "content": "75.17.965.29"
+    }
+   ],
+   "objectType": [
+    {
+     "label": "Object Name",
+     "content": "collotype"
+    }
+   ],
+   "physicalDescription": [
+    {
+     "label": "Physical Description",
+     "content": "paper (overall material)"
+    },
+    {
+     "label": "Measurements",
+     "content": "overall: 19 in x 24 in; 48.26 cm x 60.96 cm"
+    }
+   ]
+  },
+  "time": 63
+ },
+ "154": {
+  "id": "ld1-1643399625297-1643399647947-0",
+  "title": "\"Animal Locomotion. Plate 154.\"; Male, Jumping; running straight high jump",
+  "guid": "https://n2t.net/ark:/65665/ng49ca746b3-cb46-704b-e053-15f76fa0b4fa",
+  "unit": "NMAH",
+  "ids": "NMAH-AHB2018q010163",
+  "free": {
+   "date": [
+    {
+     "label": "date made",
+     "content": "1887"
+    }
+   ],
+   "name": [
+    {
+     "label": "maker",
+     "content": "Muybridge, Eadweard"
+    }
+   ],
+   "setName": [
+    {
+     "label": "See more items in",
+     "content": "Work and Industry: Photographic History"
+    },
+    {
+     "label": "See more items in",
+     "content": "Photography"
+    }
+   ],
+   "dataSource": [
+    {
+     "label": "Data Source",
+     "content": "National Museum of American History"
+    }
+   ],
+   "identifier": [
+    {
+     "label": "ID Number",
+     "content": "PG.002563"
+    },
+    {
+     "label": "catalog number",
+     "content": "2563"
+    },
+    {
+     "label": "accession number",
+     "content": "65115"
+    }
+   ],
+   "objectType": [
+    {
+     "label": "Object Name",
+     "content": "collotype"
+    }
+   ],
+   "physicalDescription": [
+    {
+     "label": "Physical Description",
+     "content": "paper (overall material)"
+    },
+    {
+     "label": "Measurements",
+     "content": "overall: 19 in x 24 in; 48.26 cm x 60.96 cm"
+    }
+   ]
+  },
+  "time": 125
+ },
+ "152": {
+  "id": "ld1-1643399625297-1643399663950-0",
+  "title": "\"Animal Locomotion. Plate 152.\"; Male, Jumping; running straight high jump (shoes)",
+  "guid": "https://n2t.net/ark:/65665/ng49ca746b3-cb43-704b-e053-15f76fa0b4fa",
+  "unit": "NMAH",
+  "ids": "NMAH-AHB2018q010165",
+  "free": {
+   "date": [
+    {
+     "label": "date made",
+     "content": "1887"
+    }
+   ],
+   "name": [
+    {
+     "label": "maker",
+     "content": "Muybridge, Eadweard"
+    }
+   ],
+   "setName": [
+    {
+     "label": "See more items in",
+     "content": "Work and Industry: Photographic History"
+    },
+    {
+     "label": "See more items in",
+     "content": "Photography"
+    }
+   ],
+   "dataSource": [
+    {
+     "label": "Data Source",
+     "content": "National Museum of American History"
+    }
+   ],
+   "identifier": [
+    {
+     "label": "ID Number",
+     "content": "PG.75.17.965.027"
+    },
+    {
+     "label": "catalog number",
+     "content": "75.17.965.27"
+    }
+   ],
+   "objectType": [
+    {
+     "label": "Object Name",
+     "content": "collotype"
+    }
+   ],
+   "physicalDescription": [
+    {
+     "label": "Physical Description",
+     "content": "paper (overall material)"
+    },
+    {
+     "label": "Measurements",
+     "content": "overall: 19 in x 24 in; 48.26 cm x 60.96 cm"
+    }
+   ]
+  },
+  "time": 87
+ },
+ "171": {
+  "id": "ld1-1643399625297-1643399665902-0",
+  "title": "\"Animal Locomotion. Plate 171.\"; Female, Stepping up on a trestle; jumping down, turning",
+  "guid": "https://n2t.net/ark:/65665/ng49ca746b3-ccd1-704b-e053-15f76fa0b4fa",
+  "unit": "NMAH",
+  "ids": "NMAH-AHB2018q010136",
+  "free": {
+   "date": [
+    {
+     "label": "date made",
+     "content": "1887"
+    }
+   ],
+   "name": [
+    {
+     "label": "maker",
+     "content": "Muybridge, Eadweard"
+    }
+   ],
+   "setName": [
+    {
+     "label": "See more items in",
+     "content": "Work and Industry: Photographic History"
+    },
+    {
+     "label": "See more items in",
+     "content": "Photography"
+    }
+   ],
+   "dataSource": [
+    {
+     "label": "Data Source",
+     "content": "National Museum of American History"
+    }
+   ],
+   "identifier": [
+    {
+     "label": "ID Number",
+     "content": "PG.78.36.421"
+    },
+    {
+     "label": "catalog number",
+     "content": "78.36.421"
+    }
+   ],
+   "objectType": [
+    {
+     "label": "Object Name",
+     "content": "collotype"
+    }
+   ],
+   "physicalDescription": [
+    {
+     "label": "Physical Description",
+     "content": "paper (overall material)"
+    },
+    {
+     "label": "Measurements",
+     "content": "overall: 19 in x 24 in; 48.26 cm x 60.96 cm"
+    }
+   ]
+  },
+  "time": 289
+ },
+ "156": {
+  "id": "ld1-1643399625297-1643399647948-1",
+  "title": "Animal Locomotion. Plate 156. Jumping over a Chair",
+  "guid": "https://n2t.net/ark:/65665/ng49ca746a7-1fb0-704b-e053-15f76fa0b4fa",
+  "unit": "NMAH",
+  "ids": "NMAH-AHB2018q010160",
+  "free": {
+   "date": [
+    {
+     "label": "Date made",
+     "content": "1887"
+    }
+   ],
+   "name": [
+    {
+     "label": "maker",
+     "content": "Muybridge, Eadweard"
+    }
+   ],
+   "notes": [
+    {
+     "label": "Location",
+     "content": "Currently on loan"
+    }
+   ],
+   "setName": [
+    {
+     "label": "See more items in",
+     "content": "Work and Industry: Photographic History"
+    }
+   ],
+   "creditLine": [
+    {
+     "label": "Credit Line",
+     "content": "The Commercial Museum (thorugh W. P. Wilson)"
+    }
+   ],
+   "dataSource": [
+    {
+     "label": "Data Source",
+     "content": "National Museum of American History"
+    }
+   ],
+   "identifier": [
+    {
+     "label": "ID Number",
+     "content": "PG.002565"
+    },
+    {
+     "label": "accession number",
+     "content": "65115"
+    }
+   ],
+   "objectType": [
+    {
+     "label": "Object Name",
+     "content": "Photograph"
+    },
+    {
+     "label": "Object Name",
+     "content": "collotype"
+    }
+   ],
+   "physicalDescription": [
+    {
+     "label": "Physical Description",
+     "content": "paper (overall material)"
+    },
+    {
+     "label": "Measurements",
+     "content": "overall: 19 in x 24 in; 48.26 cm x 60.96 cm"
+    }
+   ]
+  },
+  "time": 105
+ }
+}

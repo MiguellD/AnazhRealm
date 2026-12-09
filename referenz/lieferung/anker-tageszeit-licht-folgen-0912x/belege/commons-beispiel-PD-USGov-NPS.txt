@@ -1,0 +1,16 @@
+Commons-Dateiseite https://commons.wikimedia.org/wiki/File:2025-01-14,_Mount_Rainier_National_Park,_View_from_Paradise_Ski_Dorm,_Air_Web_Cam_Photo,_0830AM.jpg (Wikitext, abgerufen 09.12.2026)
+
+=={{int:filedesc}}==
+{{Information
+| Description    = {{PAGENAME}}
+| Date           = 2025-01-14
+| Source         = https://www.nps.gov/airwebcams/mora
+| Author         = National Park Service, U.S. Department of the Interior
+| Permission     = 
+| Other_versions = 
+}}
+
+=={{int:license-header}}==
+{{PD-USGov-NPS}}
+
+[[Category:Mount Rainier National Park Air Quality Webcam Images|2025-01-14 AM]]

@@ -1,0 +1,182 @@
+[
+{
+"LocationCode": "grpk",
+"LocalTimeString": "9/22/2025 3:00 AM Eastern Daylight Time",
+"TimeOfDay": "night",
+"SolarElevationAngle": -47.9614071515349,
+"AssetBaseType": "File",
+"AssetID": "6d7352fa-d3d6-4dd8-82b7-c8dd23b07f4c",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "09/22/2025"
+},
+"ImageCreateDateTime": "09/22/2025 02:00:00 AM"
+},
+{
+"LocationCode": "grpk",
+"LocalTimeString": "9/22/2025 6:00 AM Eastern Daylight Time",
+"TimeOfDay": "night",
+"SolarElevationAngle": -17.1101326701493,
+"AssetBaseType": "File",
+"AssetID": "f632d57e-c801-4f29-9b37-8a8ed00ddb6a",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "09/22/2025"
+},
+"ImageCreateDateTime": "09/22/2025 05:00:00 AM"
+},
+{
+"LocationCode": "grpk",
+"LocalTimeString": "9/22/2025 6:45 AM Eastern Daylight Time",
+"TimeOfDay": "night",
+"SolarElevationAngle": -8.12485449316507,
+"AssetBaseType": "File",
+"AssetID": "fbf6657d-16d6-4288-b2b9-674509fb4c39",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "09/22/2025"
+},
+"ImageCreateDateTime": "09/22/2025 05:45:00 AM"
+},
+{
+"LocationCode": "grpk",
+"LocalTimeString": "9/22/2025 7:30 AM Eastern Daylight Time",
+"TimeOfDay": "day",
+"SolarElevationAngle": 1.44244421320133,
+"AssetBaseType": "File",
+"AssetID": "867bccd1-116c-4a21-b1fa-5a0daccbb2b6",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "09/22/2025"
+},
+"ImageCreateDateTime": "09/22/2025 06:30:00 AM"
+},
+{
+"LocationCode": "grpk",
+"LocalTimeString": "9/22/2025 8:45 AM Eastern Daylight Time",
+"TimeOfDay": "day",
+"SolarElevationAngle": 16.2703585876597,
+"AssetBaseType": "File",
+"AssetID": "ba8f6f01-0c86-4101-9bb8-b23aef880669",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "09/22/2025"
+},
+"ImageCreateDateTime": "09/22/2025 07:45:00 AM"
+},
+{
+"LocationCode": "grpk",
+"LocalTimeString": "9/22/2025 11:45 AM Eastern Daylight Time",
+"TimeOfDay": "day",
+"SolarElevationAngle": 47.5406591817391,
+"AssetBaseType": "File",
+"AssetID": "a9293ced-bfe6-401d-ab1c-fe52228480ae",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "09/22/2025"
+},
+"ImageCreateDateTime": "09/22/2025 10:45:00 AM"
+},
+{
+"LocationCode": "grpk",
+"LocalTimeString": "9/22/2025 3:00 PM Eastern Daylight Time",
+"TimeOfDay": "day",
+"SolarElevationAngle": 48.086840526003,
+"AssetBaseType": "File",
+"AssetID": "83994122-8351-498c-a7b2-08246fcf25f4",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "09/22/2025"
+},
+"ImageCreateDateTime": "09/22/2025 02:00:00 PM"
+},
+{
+"LocationCode": "grpk",
+"LocalTimeString": "9/22/2025 5:00 PM Eastern Daylight Time",
+"TimeOfDay": "day",
+"SolarElevationAngle": 28.706672600895,
+"AssetBaseType": "File",
+"AssetID": "37ff2df6-acbc-460e-b391-443a03369e05",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "09/22/2025"
+},
+"ImageCreateDateTime": "09/22/2025 04:00:00 PM"
+},
+{
+"LocationCode": "grpk",
+"LocalTimeString": "9/22/2025 6:30 PM Eastern Daylight Time",
+"TimeOfDay": "day",
+"SolarElevationAngle": 11.1430505589451,
+"AssetBaseType": "File",
+"AssetID": "0ed1794c-95bb-427b-9771-ce7b5dbbb69f",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "09/22/2025"
+},
+"ImageCreateDateTime": "09/22/2025 05:30:00 PM"
+},
+{
+"LocationCode": "grpk",
+"LocalTimeString": "9/22/2025 7:15 PM Eastern Daylight Time",
+"TimeOfDay": "day",
+"SolarElevationAngle": 2.22673599439956,
+"AssetBaseType": "File",
+"AssetID": "b0f9adf4-fee0-49c4-98d6-e17393132b2c",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "09/22/2025"
+},
+"ImageCreateDateTime": "09/22/2025 06:15:00 PM"
+},
+{
+"LocationCode": "grpk",
+"LocalTimeString": "9/22/2025 8:00 PM Eastern Daylight Time",
+"TimeOfDay": "dusk",
+"SolarElevationAngle": -7.28799361986149,
+"AssetBaseType": "File",
+"AssetID": "dd50c6e8-0591-4459-9023-4f3becc5f286",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "09/22/2025"
+},
+"ImageCreateDateTime": "09/22/2025 07:00:00 PM"
+},
+{
+"LocationCode": "grpk",
+"LocalTimeString": "9/22/2025 10:00 PM Eastern Daylight Time",
+"TimeOfDay": "night",
+"SolarElevationAngle": -30.7592045053148,
+"AssetBaseType": "File",
+"AssetID": "20e3934b-096b-410b-b588-cb833b1f47ff",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "09/22/2025"
+},
+"ImageCreateDateTime": "09/22/2025 09:00:00 PM"
+}
+]

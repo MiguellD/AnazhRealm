@@ -1,0 +1,9 @@
+V-planet.wasser.eis-S4-bodenfoto-orte-reihe — Suchweg 09.12.2026 bis 10.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API): Jahres-Kategorien für Rhône-, Aletsch-, Morteratsch-, Pasterze-, Mer-de-Glace-, Muir-, Athabasca-, Grindelwald-, Gorner- und Steingletscher (1840 bis 2026); Rhône, Aletsch, Grindelwald, Gorner, Stein ohne Jahres-Kategorien
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „glacier repeat photograph“ → 11 Treffer, erste: Recording in the Field | Sperry Glacier from Floral Park 'Pass' in 2025 | Sperry Glacier from Floral Park 'Pass' in 2015; Einzelbilder ohne Reihe vom selben Standpunkt mit belegter Zeit, nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „glacier repeat photograph“ → 0 Beobachtungen; je Beobachtung ein Tag, keine Reihe, nicht übernommen.
+4. US-Behörden (Public domain): USGS-Wiederholungsfotos zu Muir Glacier (über Commons, zu wenige Jahre).
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „glacier repeat photography“ → 17 Treffer, erste Titel: Repeat photography of Langtang Valley, Nepal (1949-2025): A dataset fo | Sixty years of observations and future projections of nine declining N; Titel gesichtet, keine Bildreihe übernommen.
+Übernommen: 3 Orte, 35 Bilder.
+Vorgemerkt: Rhône- und Aletschgletscher über Jahrzehnt-Kategorien.
+Lücke: Exakte Wiederholungsaufnahmen vom selben Punkt über 6 Jahre: nur Grinnell (0912w).

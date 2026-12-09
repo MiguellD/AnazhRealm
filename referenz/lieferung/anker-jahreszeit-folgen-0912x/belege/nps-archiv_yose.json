@@ -1,0 +1,182 @@
+[
+{
+"LocationCode": "yose",
+"LocalTimeString": "1/15/2025 12:00 PM Pacific Standard Time",
+"TimeOfDay": "day",
+"SolarElevationAngle": 31.3184732082468,
+"AssetBaseType": "File",
+"AssetID": "fb10aa1e-58ef-40c4-8d08-5c9f5f3f4d2f",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "01/15/2025"
+},
+"ImageCreateDateTime": "01/15/2025 12:00:00 PM"
+},
+{
+"LocationCode": "yose",
+"LocalTimeString": "2/15/2025 12:00 PM Pacific Standard Time",
+"TimeOfDay": "day",
+"SolarElevationAngle": 39.8356340329688,
+"AssetBaseType": "File",
+"AssetID": "879076b4-ad40-4797-b1cb-325ea2359b1b",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "02/15/2025"
+},
+"ImageCreateDateTime": "02/15/2025 12:00:00 PM"
+},
+{
+"LocationCode": "yose",
+"LocalTimeString": "3/15/2025 12:00 PM Pacific Daylight Time",
+"TimeOfDay": "day",
+"SolarElevationAngle": 47.5106818385629,
+"AssetBaseType": "File",
+"AssetID": "12efa76b-0f6b-41f1-8eb0-89760da93eee",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "03/15/2025"
+},
+"ImageCreateDateTime": "03/15/2025 11:00:00 AM"
+},
+{
+"LocationCode": "yose",
+"LocalTimeString": "4/15/2025 12:00 PM Pacific Daylight Time",
+"TimeOfDay": "day",
+"SolarElevationAngle": 59.3662805532105,
+"AssetBaseType": "File",
+"AssetID": "3de93855-3c3e-4fee-8a68-bef7d1c9ff0c",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "04/15/2025"
+},
+"ImageCreateDateTime": "04/15/2025 11:00:00 AM"
+},
+{
+"LocationCode": "yose",
+"LocalTimeString": "5/15/2025 12:00 PM Pacific Daylight Time",
+"TimeOfDay": "day",
+"SolarElevationAngle": 67.8129561407429,
+"AssetBaseType": "File",
+"AssetID": "7a47b697-35e9-4b03-b1ea-22a825de0590",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "05/15/2025"
+},
+"ImageCreateDateTime": "05/15/2025 11:00:00 AM"
+},
+{
+"LocationCode": "yose",
+"LocalTimeString": "6/15/2025 12:00 PM Pacific Daylight Time",
+"TimeOfDay": "day",
+"SolarElevationAngle": 70.8108914023182,
+"AssetBaseType": "File",
+"AssetID": "3adfe8ad-2cab-4d6b-9b80-cdc4f7152182",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "06/15/2025"
+},
+"ImageCreateDateTime": "06/15/2025 11:00:00 AM"
+},
+{
+"LocationCode": "yose",
+"LocalTimeString": "7/15/2025 12:00 PM Pacific Daylight Time",
+"TimeOfDay": "day",
+"SolarElevationAngle": 68.495644917673,
+"AssetBaseType": "File",
+"AssetID": "2d926c9a-9a70-4b9b-8203-280ff1364493",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "07/15/2025"
+},
+"ImageCreateDateTime": "07/15/2025 11:00:00 AM"
+},
+{
+"LocationCode": "yose",
+"LocalTimeString": "8/15/2025 12:00 PM Pacific Daylight Time",
+"TimeOfDay": "day",
+"SolarElevationAngle": 62.2601457725654,
+"AssetBaseType": "File",
+"AssetID": "dd4e0f55-6fce-4327-bc2f-d8c28e757859",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "08/15/2025"
+},
+"ImageCreateDateTime": "08/15/2025 11:00:00 AM"
+},
+{
+"LocationCode": "yose",
+"LocalTimeString": "9/15/2025 12:00 PM Pacific Daylight Time",
+"TimeOfDay": "day",
+"SolarElevationAngle": 52.8887919911819,
+"AssetBaseType": "File",
+"AssetID": "c244e585-236b-489b-8ca7-429ef0b43728",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "09/15/2025"
+},
+"ImageCreateDateTime": "09/15/2025 11:00:00 AM"
+},
+{
+"LocationCode": "yose",
+"LocalTimeString": "10/15/2025 12:00 PM Pacific Daylight Time",
+"TimeOfDay": "day",
+"SolarElevationAngle": 42.3339998209497,
+"AssetBaseType": "File",
+"AssetID": "727392ae-8b56-4a70-bf75-1f488f3599c3",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "10/15/2025"
+},
+"ImageCreateDateTime": "10/15/2025 11:00:00 AM"
+},
+{
+"LocationCode": "yose",
+"LocalTimeString": "11/20/2025 12:00 PM Pacific Standard Time",
+"TimeOfDay": "day",
+"SolarElevationAngle": 32.3160372476202,
+"AssetBaseType": "File",
+"AssetID": "f803ec53-cfcf-4bd0-b0d4-6e40fed6bae3",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "11/20/2025"
+},
+"ImageCreateDateTime": "11/20/2025 12:00:00 PM"
+},
+{
+"LocationCode": "yose",
+"LocalTimeString": "12/15/2025 12:00 PM Pacific Standard Time",
+"TimeOfDay": "day",
+"SolarElevationAngle": 28.9929850387282,
+"AssetBaseType": "File",
+"AssetID": "ca162c5f-b00d-4c21-80d4-07ebc849e4ee",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "12/15/2025"
+},
+"ImageCreateDateTime": "12/15/2025 12:00:00 PM"
+}
+]

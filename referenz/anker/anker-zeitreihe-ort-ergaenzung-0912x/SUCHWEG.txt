@@ -1,0 +1,9 @@
+anker-zeitreihe-ort-ergaenzung-0912x — Suchweg 09.12.2026 bis 10.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API): Jahres- und Jahrzehnt-Kategorien „<Ort> in <Jahr>“ für alle 5 Orte (1840 bis 2026), je Jahr bis zu 2 Kandidaten, Auswahl am Bogen
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „Trafalgar Square history“ → 240 Treffer, erste: The National Gallery on Trafalgar square | Belgium-6506 - King's House | Belgium-6488 - King's House Details; Einzelbilder ohne Reihe vom selben Standpunkt mit belegter Zeit, nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „Trafalgar Square history“ → 0 Beobachtungen; je Beobachtung ein Tag, keine Reihe, nicht übernommen.
+4. US-Behörden (Public domain): Library of Congress und NARA erscheinen über Commons (LCCN- und NARA-Dateien in den Jahres-Kategorien).
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „repeat photography urban change“ → 330 Treffer, erste Titel: Sensory regimes of gentrification: urban transformation, embodied expe | Repeat photography of Langtang Valley, Nepal (1949-2025): A dataset fo; Titel gesichtet, keine Bildreihe übernommen.
+Übernommen: 75 Bilder, 75 neue Jahre.
+Vorgemerkt: Weitere Jahre (Trafalgar 68 Jahre mit Kandidat, Alexanderplatz 76).
+Lücke: Wiederholungsaufnahmen vom selben Standpunkt: keine.

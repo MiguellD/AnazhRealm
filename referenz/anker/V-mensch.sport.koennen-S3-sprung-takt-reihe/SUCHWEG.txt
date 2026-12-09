@@ -1,0 +1,9 @@
+V-mensch.sport.koennen-S3-sprung-takt-reihe — Suchweg 09.12.2026 bis 10.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API): Videos „jump slow motion fps“, „high jump slow motion“, „pole vault slow motion“, „1000 fps jump“; Muybridge-Sprungplatten ohne Commons-Kategorie (164, 165, 167 bis 174)
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „high speed jump“ → 98 Treffer, erste: Naked Woman Crash - High Speed Pursuit | The Shake | Parked on a Highway...; Einzelbilder ohne Reihe vom selben Standpunkt mit belegter Zeit, nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „high speed jump“ → 12 Beobachtungen; je Beobachtung ein Tag, keine Reihe, nicht übernommen.
+4. US-Behörden (Public domain): Smithsonian Open Access (CC0): Datensätze zu Sprungplatten 150 bis 173; je Platte das erste CC0-Bild geladen.
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „high-speed video jumping kinematics“ → 835 Treffer, erste Titel: AI-Enabled Markerless Motion Capture for Gait Analysis and Rehabilitat | A kinematic analysis of the jumping abilities of white-tailed deer.; Titel gesichtet, keine Bildreihe übernommen.
+Übernommen: 34 Bilder.
+Vorgemerkt: Menschliche Sprünge in Hochgeschwindigkeit mit gedruckter Bildrate (keine gefunden).
+Lücke: Moderner menschlicher Sprung mit gedrucktem Takt und freier Lizenz.

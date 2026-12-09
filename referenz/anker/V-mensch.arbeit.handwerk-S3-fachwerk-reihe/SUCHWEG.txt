@@ -1,0 +1,9 @@
+V-mensch.arbeit.handwerk-S3-fachwerk-reihe — Suchweg 09.12.2026 bis 10.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API): Videos „timber framing“, „Fachwerk Zimmerer“, „Zimmermann Abbund“, „barn raising“, „Richtfest“; Kategorien „Timber framing“, „Barn raising“, „Hewing“
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „timber frame raising“ → 166 Treffer, erste: Frame Home, Smith Family Farm, Manchester, New Yor | Frame Home, Smith Family Farm, Manchester, New Yor | Stone House, Market Cross and Lloyds TSB, High Str; Einzelbilder ohne Reihe vom selben Standpunkt mit belegter Zeit, nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „timber frame raising“ → 0 Beobachtungen; je Beobachtung ein Tag, keine Reihe, nicht übernommen.
+4. US-Behörden (Public domain): Library of Congress „barn raising“ (über Commons, Einzelfotos).
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „timber frame carpentry“ → 33 Treffer, erste Titel: Swelling Pressure of Selected Tropical Hardwoods and Plantation-Grown  | Implementation of Paper-Based Materials in Emergency Architecture: Res; Titel gesichtet, keine Bildreihe übernommen.
+Übernommen: 29 Bilder aus einem Film.
+Vorgemerkt: „Verkleiden der Wetterwand mit Stroh“ (gleiche Reihe, CC BY 3.0).
+Lücke: Fachwerk-Zimmern als Foto-Reihe mit Uhrzeit.

@@ -1,0 +1,9 @@
+V-planet.wasser.eis-S1-schneepegel-reihe — Suchweg 09.12.2026 bis 10.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API): Dateisuche „snow stake“, „snow depth gauge“, „snow depth measurement“, „inches of snow“, „Schneepegel“, „SNOTEL“; Kategorien „Snow gauges“, „Snow rulers“, „Snow surveys“; Dateien von Tranquility Court gesichtet, davon 8 mit Messlatte
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „snow stake depth“ → 7 Treffer, erste: Lower Nisqually Glacier Monitoring | Eight-foot tall snow stake at Austin | Depth of the Snow; Einzelbilder ohne Reihe vom selben Standpunkt mit belegter Zeit, nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „snow stake depth“ → 0 Beobachtungen; je Beobachtung ein Tag, keine Reihe, nicht übernommen.
+4. US-Behörden (Public domain): NPS (Yellowstone, Denali), NRCS „Snow Survey“ (Public domain); NPS-Webcams ohne Pegel im Bild.
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „snow stake camera snow depth“ → 39 Treffer, erste Titel: Initial survey of blue ice areas for the recovery of old ice in the Sø | Tundra Vegetation Community Type, Not Microclimate, Controls Asynchron; Titel gesichtet, keine Bildreihe übernommen.
+Übernommen: 13 Bilder.
+Vorgemerkt: NRCS-Schneekurs-Serien mit Tabelle.
+Lücke: Täglich fotografierter fester Pegel mit freier Lizenz.

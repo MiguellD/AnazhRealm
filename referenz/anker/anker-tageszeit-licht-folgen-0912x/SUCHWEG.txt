@@ -1,0 +1,9 @@
+anker-tageszeit-licht-folgen-0912x — Suchweg 09.12.2026 bis 10.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API): Suche nach Tagesgang-Zeitraffern mit Uhrzeit („Künstlicher 24h-Zeitraffer“: künstlich erzeugt; „Midsummer Night Time Lapse“: nur 23:00 bis 03:00; „Sydney Harbour time lapse“: ohne Uhrzeit je Bild); NPS-Webcam-Bilder auf Commons nur Januar 2025 morgens und abends
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „same place day and night timelapse“ → 0 Treffer; Einzelbilder ohne Reihe vom selben Standpunkt mit belegter Zeit, nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „same place day and night timelapse“ → 0 Beobachtungen; je Beobachtung ein Tag, keine Reihe, nicht übernommen.
+4. US-Behörden (Public domain): NPS Air Quality Webcam Archive: 96 Bilder je Tag und Webcam, Datensatz mit Ortszeit, TimeOfDay und Sonnenhöhe; 7 Webcams übernommen.
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „webcam diurnal images time-lapse“ → 15 Treffer, erste Titel: Continuous Snow-Cover Monitoring and Avalanche Detection with a Novel  | Neurocognitive Mechanism of Perceptual Errors in Radiologists: Results; Titel gesichtet, keine Bildreihe übernommen.
+Übernommen: 7 Orte mit je 12 Bildern von Nacht bis Nacht.
+Vorgemerkt: Dieselben 7 Orte zur Sommer- und Wintersonnenwende (Archiv vorhanden).
+Lücke: Tagesfolgen mit gedruckter Uhrzeit ausserhalb der USA nicht gefunden.

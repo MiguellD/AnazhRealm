@@ -1,0 +1,9 @@
+anker-jahreszeit-folgen-0912x — Suchweg 09.12.2026 bis 10.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API): Suche nach Jahreszeiten-Zeitraffern und Kategorien (z. B. „Drone seasonal time-lapse“, „One Year. One Tree“, „The view from my window“, „Seasons in …“, „Mount Rainier National Park Air Quality Webcam Images“: nur Januar 2025, 19 Bilder)
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „same place four seasons“ → 31 Treffer, erste: Flounder | Snowdon Star having straps on . | She is up in the air.; Einzelbilder ohne Reihe vom selben Standpunkt mit belegter Zeit, nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „same place four seasons“ → 56 Beobachtungen; je Beobachtung ein Tag, keine Reihe, nicht übernommen.
+4. US-Behörden (Public domain): NPS Air Quality Webcam Archive (nps.gov/airwebcams, Archiv ab 2003, alle 15 Minuten, Datensatz mit LocalTimeString, TimeOfDay, SolarElevationAngle); 9 von 22 Webcams übernommen.
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „repeat photography seasonal phenology camera“ → 37 Treffer, erste Titel: Repeat photography of Langtang Valley, Nepal (1949-2025): A dataset fo | Digital Repeat Photography Application for Flowering Stage Classificat; Titel gesichtet, keine Bildreihe übernommen.
+Übernommen: NPS 9 Orte (105 Bilder), Commons 2 Orte (24 Einzelbilder).
+Vorgemerkt: Weitere NPS-Webcams (Big Bend, Bryce, Joshua Tree, Theodore Roosevelt, National Mall) und weitere Jahre.
+Lücke: Folgen mit gedrucktem Datum je Bild ausserhalb der USA: nur die zwei Drohnen-Reihen, ohne Datum je Bild.

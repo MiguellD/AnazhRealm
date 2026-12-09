@@ -1,0 +1,182 @@
+[
+{
+"LocationCode": "mora",
+"LocalTimeString": "9/22/2025 2:45 AM Pacific Daylight Time",
+"TimeOfDay": "night",
+"SolarElevationAngle": -37.7471110128267,
+"AssetBaseType": "File",
+"AssetID": "70e4fe49-2339-4015-9ff1-c9310eb7d57c",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "09/22/2025"
+},
+"ImageCreateDateTime": "09/22/2025 01:45:00 AM"
+},
+{
+"LocationCode": "mora",
+"LocalTimeString": "9/22/2025 6:00 AM Pacific Daylight Time",
+"TimeOfDay": "night",
+"SolarElevationAngle": -10.151750209743,
+"AssetBaseType": "File",
+"AssetID": "a448dc9c-35aa-47db-8fb0-ace61cca319c",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "09/22/2025"
+},
+"ImageCreateDateTime": "09/22/2025 05:00:00 AM"
+},
+{
+"LocationCode": "mora",
+"LocalTimeString": "9/22/2025 6:45 AM Pacific Daylight Time",
+"TimeOfDay": "dawn",
+"SolarElevationAngle": -1.74824499212134,
+"AssetBaseType": "File",
+"AssetID": "f0e1649b-49c5-4997-9cb3-c2ebaa9f527e",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "09/22/2025"
+},
+"ImageCreateDateTime": "09/22/2025 05:45:00 AM"
+},
+{
+"LocationCode": "mora",
+"LocalTimeString": "9/22/2025 7:45 AM Pacific Daylight Time",
+"TimeOfDay": "day",
+"SolarElevationAngle": 7.90936185850308,
+"AssetBaseType": "File",
+"AssetID": "f9388b18-83b0-4d1f-a21e-b7587b0fc4de",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "09/22/2025"
+},
+"ImageCreateDateTime": "09/22/2025 06:45:00 AM"
+},
+{
+"LocationCode": "mora",
+"LocalTimeString": "9/22/2025 9:15 AM Pacific Daylight Time",
+"TimeOfDay": "day",
+"SolarElevationAngle": 22.5005075226443,
+"AssetBaseType": "File",
+"AssetID": "4b2716a2-0d7c-43fc-84d6-60ec2a26f34b",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "09/22/2025"
+},
+"ImageCreateDateTime": "09/22/2025 08:15:00 AM"
+},
+{
+"LocationCode": "mora",
+"LocalTimeString": "9/22/2025 12:00 PM Pacific Daylight Time",
+"TimeOfDay": "day",
+"SolarElevationAngle": 41.4464700247091,
+"AssetBaseType": "File",
+"AssetID": "50377280-1e10-434f-9c6c-98fefed0f5e4",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "09/22/2025"
+},
+"ImageCreateDateTime": "09/22/2025 11:00:00 AM"
+},
+{
+"LocationCode": "mora",
+"LocalTimeString": "9/22/2025 3:00 PM Pacific Daylight Time",
+"TimeOfDay": "day",
+"SolarElevationAngle": 36.2773061258501,
+"AssetBaseType": "File",
+"AssetID": "96bbd861-3a47-4284-9e6a-c7b9e42ad3d8",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "09/22/2025"
+},
+"ImageCreateDateTime": "09/22/2025 02:00:00 PM"
+},
+{
+"LocationCode": "mora",
+"LocalTimeString": "9/22/2025 5:00 PM Pacific Daylight Time",
+"TimeOfDay": "day",
+"SolarElevationAngle": 19.8989726309796,
+"AssetBaseType": "File",
+"AssetID": "4bce1d63-9da5-4397-ae05-e700b245ea56",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "09/22/2025"
+},
+"ImageCreateDateTime": "09/22/2025 04:00:00 PM"
+},
+{
+"LocationCode": "mora",
+"LocalTimeString": "9/22/2025 6:15 PM Pacific Daylight Time",
+"TimeOfDay": "day",
+"SolarElevationAngle": 7.60336860798106,
+"AssetBaseType": "File",
+"AssetID": "0e07f978-1a7f-4089-98e8-9393b73d8193",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "09/22/2025"
+},
+"ImageCreateDateTime": "09/22/2025 05:15:00 PM"
+},
+{
+"LocationCode": "mora",
+"LocalTimeString": "9/22/2025 7:00 PM Pacific Daylight Time",
+"TimeOfDay": "day",
+"SolarElevationAngle": 0.31319778211912,
+"AssetBaseType": "File",
+"AssetID": "c16bc7bf-0758-476a-941c-bb7c2bed5b3e",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "09/22/2025"
+},
+"ImageCreateDateTime": "09/22/2025 06:00:00 PM"
+},
+{
+"LocationCode": "mora",
+"LocalTimeString": "9/22/2025 8:00 PM Pacific Daylight Time",
+"TimeOfDay": "night",
+"SolarElevationAngle": -10.5017032109551,
+"AssetBaseType": "File",
+"AssetID": "2c52c6af-5529-4fb6-a6af-9840e1d2d095",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "09/22/2025"
+},
+"ImageCreateDateTime": "09/22/2025 07:00:00 PM"
+},
+{
+"LocationCode": "mora",
+"LocalTimeString": "9/22/2025 9:30 PM Pacific Daylight Time",
+"TimeOfDay": "night",
+"SolarElevationAngle": -24.9068173753951,
+"AssetBaseType": "File",
+"AssetID": "c3ccb9d3-cb80-43ef-b452-b6a773310fd4",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "09/22/2025"
+},
+"ImageCreateDateTime": "09/22/2025 08:30:00 PM"
+}
+]

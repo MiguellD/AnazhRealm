@@ -1,0 +1,9 @@
+anker-wetterlage-datum-ort-nachtrag — Suchweg 09.12.2026 bis 10.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API): Metadaten der 219 Dateien (prop=imageinfo, coordinates, categories, Wikitext); Suche nach grösseren Fassungen über Titel und Kennungen (SLNSW, IWM, NOAA, NASA, Flickr-Nummer)
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „fog weather“ → 240 Treffer, erste: Looks like a UFO is landing in Crystal Palace park | Pollution or fog's weather? | Winters be like. 🌸 #kolkata #apartment #earlymorni; Einzelbilder ohne Reihe vom selben Standpunkt mit belegter Zeit, nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „fog weather“ → 28 Beobachtungen; je Beobachtung ein Tag, keine Reihe, nicht übernommen.
+4. US-Behörden (Public domain): NASA Earth Observatory und NOAA-Bildarchiv für die 5 NASA- und NOAA-Bilder unter 2000 px: Seiten umgezogen, eoimages-Server ohne Antwort; nicht geladen.
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „weather photograph dataset“ → 1057 Treffer, erste Titel: Natural Dopamine: Nature's Seven DIURNAL Environmental Enrichment Prop | Concrete400: A multi-task pixel-level crack dataset from urban infrast; Titel gesichtet, keine Bildreihe übernommen.
+Übernommen: Datum und Ort aus den Dateiseiten.
+Vorgemerkt: 4 Flickr-Originale (Abruf 429).
+Lücke: Grössere Fassungen für 57 der 61 kleinen Bilder nicht gefunden.

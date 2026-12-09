@@ -1,0 +1,182 @@
+[
+{
+"LocationCode": "olym",
+"LocalTimeString": "1/15/2025 12:00 PM Pacific Standard Time",
+"TimeOfDay": "day",
+"SolarElevationAngle": 20.7627059224351,
+"AssetBaseType": "File",
+"AssetID": "57d2c314-6d79-4a52-a406-3ea90a21af5a",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "01/15/2025"
+},
+"ImageCreateDateTime": "01/15/2025 12:00:00 PM"
+},
+{
+"LocationCode": "olym",
+"LocalTimeString": "2/15/2025 12:00 PM Pacific Standard Time",
+"TimeOfDay": "day",
+"SolarElevationAngle": 29.2055450479168,
+"AssetBaseType": "File",
+"AssetID": "1a96ffd1-32c7-4063-828f-5f56b48bd42d",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "02/15/2025"
+},
+"ImageCreateDateTime": "02/15/2025 12:00:00 PM"
+},
+{
+"LocationCode": "olym",
+"LocalTimeString": "3/15/2025 12:00 PM Pacific Daylight Time",
+"TimeOfDay": "day",
+"SolarElevationAngle": 36.8719177520419,
+"AssetBaseType": "File",
+"AssetID": "f4184978-ff76-4746-bc75-e35c610d8914",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "03/15/2025"
+},
+"ImageCreateDateTime": "03/15/2025 11:00:00 AM"
+},
+{
+"LocationCode": "olym",
+"LocalTimeString": "4/15/2025 12:00 PM Pacific Daylight Time",
+"TimeOfDay": "day",
+"SolarElevationAngle": 48.8335899899033,
+"AssetBaseType": "File",
+"AssetID": "c69eb96c-90eb-46ad-8201-aeac30b763e4",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "04/15/2025"
+},
+"ImageCreateDateTime": "04/15/2025 11:00:00 AM"
+},
+{
+"LocationCode": "olym",
+"LocalTimeString": "5/15/2025 12:00 PM Pacific Daylight Time",
+"TimeOfDay": "day",
+"SolarElevationAngle": 57.553315227221,
+"AssetBaseType": "File",
+"AssetID": "688ca4d6-a13d-46cd-88c9-7f9959b9ab09",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "05/15/2025"
+},
+"ImageCreateDateTime": "05/15/2025 11:00:00 AM"
+},
+{
+"LocationCode": "olym",
+"LocalTimeString": "6/15/2025 12:00 PM Pacific Daylight Time",
+"TimeOfDay": "day",
+"SolarElevationAngle": 61.0346919690964,
+"AssetBaseType": "File",
+"AssetID": "c4ba1771-0d94-4957-bf07-73281a83e10c",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "06/15/2025"
+},
+"ImageCreateDateTime": "06/15/2025 11:00:00 AM"
+},
+{
+"LocationCode": "olym",
+"LocalTimeString": "7/15/2025 12:00 PM Pacific Daylight Time",
+"TimeOfDay": "day",
+"SolarElevationAngle": 58.7252087690457,
+"AssetBaseType": "File",
+"AssetID": "4bc064aa-2535-4c55-b984-3436ff652a84",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "07/15/2025"
+},
+"ImageCreateDateTime": "07/15/2025 11:00:00 AM"
+},
+{
+"LocationCode": "olym",
+"LocalTimeString": "8/15/2025 12:00 PM Pacific Daylight Time",
+"TimeOfDay": "day",
+"SolarElevationAngle": 51.9410246077429,
+"AssetBaseType": "File",
+"AssetID": "56fe1c64-38ce-4a29-9a38-61d8c6641cb2",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "08/15/2025"
+},
+"ImageCreateDateTime": "08/15/2025 11:00:00 AM"
+},
+{
+"LocationCode": "olym",
+"LocalTimeString": "9/15/2025 12:00 PM Pacific Daylight Time",
+"TimeOfDay": "day",
+"SolarElevationAngle": 42.1744656169138,
+"AssetBaseType": "File",
+"AssetID": "c4c6abc9-00d4-41b1-9030-06bcb7c975fd",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "09/15/2025"
+},
+"ImageCreateDateTime": "09/15/2025 11:00:00 AM"
+},
+{
+"LocationCode": "olym",
+"LocalTimeString": "10/15/2025 12:00 PM Pacific Daylight Time",
+"TimeOfDay": "day",
+"SolarElevationAngle": 31.5398724759336,
+"AssetBaseType": "File",
+"AssetID": "8462da84-7473-4319-b9d4-9aaf0345355f",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "10/15/2025"
+},
+"ImageCreateDateTime": "10/15/2025 11:00:00 AM"
+},
+{
+"LocationCode": "olym",
+"LocalTimeString": "11/15/2025 12:00 PM Pacific Standard Time",
+"TimeOfDay": "day",
+"SolarElevationAngle": 23.2422257613766,
+"AssetBaseType": "File",
+"AssetID": "2403036a-de7e-4d24-ac7a-7d69eefdb5e4",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "11/15/2025"
+},
+"ImageCreateDateTime": "11/15/2025 12:00:00 PM"
+},
+{
+"LocationCode": "olym",
+"LocalTimeString": "12/15/2025 12:00 PM Pacific Standard Time",
+"TimeOfDay": "day",
+"SolarElevationAngle": 18.6059373675738,
+"AssetBaseType": "File",
+"AssetID": "c13ec5cd-4a72-4e84-8cf1-9eb197dab6d8",
+"AssetType": "Air Web Cam File",
+"CustomTextFields": [],
+"CustomNumberFields": [],
+"ImageCreateDate": {
+"Date": "12/15/2025"
+},
+"ImageCreateDateTime": "12/15/2025 12:00:00 PM"
+}
+]
