@@ -453,6 +453,54 @@ function rufSammeln(korb, s) {
 const rufDateiTraeger = (o) => [o, o && o.ergebnis, o && o.innen].find((x) => x && typeof x === "object" && typeof x.datei === "string") || null; // prettier-ignore
 // (rein) die Datei, die ein Akt schrieb — nur ein Bild oder JSON dieses Akts reist mit
 const rufDatei = (o) => { const t = rufDateiTraeger(o); return t && /\.(png|jpe?g|json)$/i.test(t.datei) ? t.datei : null; }; // prettier-ignore
+// DAS BILD VON SEINER TÜR (reise1 9.12., FUND f79a9167fc: `reise --geraet omen` rechnete ΔBild aus Bildern, die am Gerät des RUFERS
+// lagen — die Tür dort schrieb ihre an Pfade, die nur dort gelten, über den Raum reist je Antwort EINE Datei). Ein Bild gilt beim Rufer
+// nur, wenn es von der Tür kam, an der sein Akt lief: an diesem Gerät (`kam` true) liegt die Datei der Tür hier; über den Raum nur die
+// mitgereiste (`kamPfad`, der Pfad hier, den `raumRufEinmal` ihrem Träger schrieb). Jeder andere Pfad der Antwort gälte nur dort —
+// er fällt (`datei` null, `dort` nennt ihn, `dateiFehlt` den Grund), so liest kein Griff mehr, was hier zufällig liegt. Jeder Träger nennt
+// seine Tür (`tuer` „<Gerät> :<Port>“); stempelte die Tür sich selbst (die Wege der Tür, tuer-wege.cjs) und nennt eine andere als die
+// gerufene, ist das DER NERV: das Bild fällt beim Namen beider Türen. Band: Dean & Ghemawat 2004 (OSDI, MapReduce §3.4) — das Rechnen
+// geht zu den Daten (Blöcke zu 64 MB in 3 Kopien, die Eingabe lokal gelesen, das Netz ist knapp): das Maß rechnet die Tür, wo ihre
+// Bilder liegen, über den Raum reisen die Zahl und EIN Bild. → die Zahl der gefallenen Pfade (rein bis auf die Träger der Antwort)
+const BILD_VON = Object.freeze({ tiefe: 4, breite: 64 });
+const tuerGleich = (a, b) => { const [x, y] = [a, b].map((t) => /^(\S+)(?: :(\d+))?/.exec(String(t || "")) || []); return !!x[1] && x[1].toLowerCase() === String(y[1] || "").toLowerCase() && (!x[2] || !y[2] || x[2] === y[2]); }; // prettier-ignore
+function bildVon(o, { tuer, kam = false, kamPfad = null } = {}) {
+    let fiel = 0;
+    const geh = (x, t) => {
+        if (!x || typeof x !== "object" || t > BILD_VON.tiefe) return;
+        if (Array.isArray(x)) return void x.slice(0, BILD_VON.breite).forEach((y) => geh(y, t + 1));
+        if (typeof x.datei === "string" && /\.(png|jpe?g|json)$/i.test(x.datei)) {
+            const selbst = typeof x.tuer === "string" ? x.tuer : null;
+            const grund = !(kam || (kamPfad && x.datei === kamPfad)) ? `das Bild blieb an der Tür ${tuer} (${x.datei}) — hier liegt es nicht, gelesen wird es nie` : selbst && !tuerGleich(selbst, tuer) ? `NERV bildVon: das Bild nennt die Tür ${selbst}, gerufen war ${tuer}` : null; // prettier-ignore
+            if (grund) {
+                Object.assign(x, { dort: x.datei, datei: null, dateiFehlt: grund });
+                fiel++;
+            }
+            if (x.tuer === undefined) x.tuer = tuer;
+        }
+        for (const [k, v] of Object.entries(x)) if (k !== "fern" && v && typeof v === "object") geh(v, t + 1);
+    };
+    geh(o, 0);
+    return fiel;
+}
+function bildVonSelbsttest() {
+    const f = [];
+    // lokal: die Datei der Tür liegt hier, jeder Träger nennt die Tür
+    const l = { datei: "a.png", reise: { erst: { datei: "e.png" } } };
+    if (bildVon(l, { tuer: "Radeon :4496", kam: true }) !== 0 || l.datei !== "a.png" || l.reise.erst.tuer !== "Radeon :4496") f.push(`lokal: ${JSON.stringify(l)}`); // prettier-ignore
+    // über den Raum (der Fall des Funds): nur der mitgereiste Träger bleibt, der Pfad der Tür dort fällt — die Mutante (alles bleibt) feuert
+    const r = { datei: "C:/hier/fern-omen-s.png", reise: { erst: { datei: "C:/dort/e.png" }, steht: { datei: "C:/dort/s.png" } } };
+    if (bildVon(r, { tuer: "OMEN :4851", kamPfad: "C:/hier/fern-omen-s.png" }) !== 2 || r.datei !== "C:/hier/fern-omen-s.png" || r.reise.erst.datei !== null || r.reise.steht.dort !== "C:/dort/s.png" || !/blieb an der Tür OMEN :4851/.test(r.reise.erst.dateiFehlt)) f.push(`über den Raum: ${JSON.stringify(r)}`); // prettier-ignore
+    // nichts kam (zu groß, fehlte dort): keine Datei bleibt lesbar
+    const n = { innen: { datei: "C:/dort/b.png" } };
+    if (bildVon(n, { tuer: "OMEN :4851" }) !== 1 || n.innen.datei !== null) f.push(`ohne mitgereiste Datei: ${JSON.stringify(n)}`);
+    // DER NERV: die Tür stempelte sich als Radeon, gerufen war die OMEN → das Bild fällt; dieselbe Tür (der Port fehlt beim Rufer) → still
+    const v = { datei: "x.png", tuer: "Radeon :4496" };
+    if (bildVon(v, { tuer: "OMEN :4851", kam: true }) !== 1 || v.datei !== null || !/^NERV bildVon/.test(v.dateiFehlt)) f.push(`der Nerv feuert nicht: ${JSON.stringify(v)}`); // prettier-ignore
+    const s = { datei: "x.png", tuer: "OMEN :4851" };
+    if (bildVon(s, { tuer: "OMEN", kam: true }) !== 0 || s.datei !== "x.png") f.push(`der Nerv feuert ohne Bruch: ${JSON.stringify(s)}`);
+    return f;
+}
 
 // DER RUFER (`werkbankRuf` mit `--geraet`, scripts/lib/welt-boot.cjs): tritt dem Raum bei, findet den Wächter, schickt den Ruf, wartet auf
 // die Quittung (RAUM_RUF.quittungMs — sonst lebt dort kein Wächter, beim Namen) und dann ohne Frist auf die Antwort; geht der Wächter
@@ -472,7 +520,7 @@ async function raumRuf(r) {
     console.error(`FERN · ${host}: ${fehlt} — die Texte reisen ganz`);
     return raumRufEinmal(r);
 }
-function raumRufEinmal({ broker, host, weg, nutzlast, autor, baum, ablage }) {
+function raumRufEinmal({ broker, host, weg, nutzlast, autor, baum, ablage, port = null }) {
     if (!rufReist(weg, nutzlast)) return Promise.reject(new Error(`--geraet ${host}: der Griff ${weg}${weg === "/eval" ? ` „${(nutzlast && nutzlast.name) || ""}“` : ""} reist nicht über den Raum (jeder Weg der Welt außer ${RAUM_RUF.amGeraet.join(" ")}, dazu ${RAUM_RUF.befehl}; /eval nur als ${RAUM_RUF.evalNamen.join(", ")})`)); // prettier-ignore
     const id = crypto.randomBytes(6).toString("hex");
     const ich = `ruf-${geraetHier().slice(0, 20)}-${process.pid}-${id.slice(0, 4)}`;
@@ -541,6 +589,8 @@ function raumRufEinmal({ broker, host, weg, nutzlast, autor, baum, ablage }) {
                 if (w.beleg && typeof w.beleg.b64 === "string" && /\.png$/i.test(aus)) fs.writeFileSync(aus.replace(/\.png$/i, "") + ".abnahme.json", Buffer.from(w.beleg.b64, "base64")); // prettier-ignore
             }
             o.fern = { geraet: host, wache, quittiert, ms: w.ms, hin, her: korb.n || 1 };
+            // das Bild gilt hier nur, wenn es mitreiste (`bildVon`, FUND f79a9167fc): jeder andere Pfad der Antwort ist ein Pfad der Tür dort
+            bildVon(o, { tuer: `${GERAETE[host] || host}${port ? ` :${port}` : ""}`, kamPfad: o.fernDatei ? o.fernDatei.hier : null });
             return ende(null, o);
         });
     });
@@ -599,7 +649,7 @@ async function rufBedienen(koerbe, s, von, tuerRuf, zurueck, blobLesen = () => n
 // Attrappe der Tür, die ein Bild von 1,3 MB schreibt — `raumRuf` holt Antwort und Bild ganz; ein Gerät ohne Wächter fällt beim Namen in der
 // Frist; ein Griff außerhalb der Liste (`/eval`) reist nie
 async function raumRufSelbsttest() {
-    const f = [];
+    const f = [...bildVonSelbsttest().map((x) => `bildVon: ${x}`)];
     // die Hunks (rein): 200 zufällige Änderungen (Zeilen fallen, kommen, tauschen, Anfang und Ende) setzen sich genau wieder zusammen
     for (let k = 0; k < 200; k++) {
         const a = Array.from({ length: 5 + (k % 40) }, (_, i) => (i % 7 === 3 ? "}" : `z${(i * 7919 + k) % 97}`));
@@ -622,6 +672,8 @@ async function raumRufSelbsttest() {
     const bytes = crypto.randomBytes(1300000);
     fs.writeFileSync(bild, bytes);
     fs.writeFileSync(path.join(tmp, "bild-1.abnahme.json"), '{"beleg":1}');
+    const erstDort = path.join(tmp, "reise-4851-erst.png");
+    fs.writeFileSync(erstDort, "ein Bild einer früheren Reise an diesem Gerät");
     const W = new WebSocket(broker);
     const koerbe = new Map();
     const gerufen = [];
@@ -632,7 +684,7 @@ async function raumRufSelbsttest() {
             const m = JSON.parse(String(ev.data));
             if (m.type !== "subworld-net") return;
             const s = JSON.parse(m.data);
-            if (s.type === "werk-ruf") rufBedienen(koerbe, s, m.peerId, async (weg, last, wer) => (gerufen.push([weg, last, wer]), weg === "/tausch" ? { ms: 3 } : { datei: bild, ms: 7 }), (d) => W.send(JSON.stringify({ type: "subworld-net", worldId: "werkstatt", an: m.peerId, data: JSON.stringify({ type: "werk-antwort", pv: 1, id: s.id, ...d }) })), (k) => blobs.get(k) || null); // prettier-ignore
+            if (s.type === "werk-ruf") rufBedienen(koerbe, s, m.peerId, async (weg, last, wer) => (gerufen.push([weg, last, wer]), weg === "/tausch" ? { ms: 3 } : weg === "/reise" ? { datei: bild, reise: { erst: { datei: erstDort } }, ms: 5 } : { datei: bild, ms: 7 }), (d) => W.send(JSON.stringify({ type: "subworld-net", worldId: "werkstatt", an: m.peerId, data: JSON.stringify({ type: "werk-antwort", pv: 1, id: s.id, ...d }) })), (k) => blobs.get(k) || null); // prettier-ignore
         });
         // die Linie am Gerät des Wächters: ein Buch von ≈ 600 kB, dessen Blob er trägt (der Zufall macht es unpackbar klein)
         const zeilen = Array.from({ length: 9000 }, (_, i) => `const z${i} = "${crypto.randomBytes(24).toString("base64")}";`);
@@ -676,6 +728,10 @@ async function raumRufSelbsttest() {
             wurf = e.message;
         }
         if (!/passen nicht/.test(wurf)) f.push("Mutante (falscher Hunk) blieb still");
+        // DIE FREMDE TÜR (reise1, FUND f79a9167fc): die Reise dort nennt ihr erstes Bild an einem Pfad, der HIER zufällig auch liegt (der Fall
+        // des Funds: ein Bild einer früheren Reise am Gerät des Rufers) — er fällt, nur der mitgereiste Streifen bleibt, beide nennen die Tür
+        const re = await raumRuf({ broker, host: "TESTGERAET", weg: "/reise", nutzlast: { x: 1, z: 2 }, autor: "reise1", baum: "x", ablage: tmp, port: 4851 }); // prettier-ignore
+        if (re.reise.erst.datei !== null || re.reise.erst.dort !== erstDort || re.datei !== (re.fernDatei && re.fernDatei.hier) || re.tuer !== "TESTGERAET :4851" || re.reise.erst.tuer !== "TESTGERAET :4851") f.push(`die Reise an der fremden Tür liest ein Bild dieses Geräts: ${JSON.stringify({ datei: re.datei, tuer: re.tuer, erst: re.reise.erst })}`); // prettier-ignore
     } catch (e) {
         f.push(`der Raum-Ruf am echten Dienst warf: ${e.message}`);
     } finally {
@@ -894,4 +950,4 @@ function briefReiseSelbsttest(mutante = null) {
     return f;
 }
 
-module.exports = { RAUM_RUF, wegReist, rufReist, blobKennung, hunksAus, hunksAnwenden, tauschAenderung, tauschZusammen, GERAETE, geraetAufloesen, wacheVon, rufPacken, rufSammeln, rufDatei, raumRuf, rufAntwort, rufBedienen, raumRufSelbsttest, halterVon, halterZeile, GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, wortTaub, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortErbe, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer, BRIEF_REISE, BRIEFE_ORT, briefSieben, briefeLegen, briefeProjizieren }; // prettier-ignore
+module.exports = { RAUM_RUF, wegReist, rufReist, blobKennung, hunksAus, hunksAnwenden, tauschAenderung, tauschZusammen, GERAETE, geraetAufloesen, wacheVon, rufPacken, rufSammeln, rufDatei, bildVon, bildVonSelbsttest, raumRuf, rufAntwort, rufBedienen, raumRufSelbsttest, halterVon, halterZeile, GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, wortTaub, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortErbe, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer, BRIEF_REISE, BRIEFE_ORT, briefSieben, briefeLegen, briefeProjizieren }; // prettier-ignore

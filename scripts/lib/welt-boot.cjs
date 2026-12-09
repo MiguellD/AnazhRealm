@@ -2624,7 +2624,7 @@ function werkbankRuf(port, weg, nutzlast, signal, kopfVon = null, wahl = null) {
     if (fern) {
         const WL = require("./wort.cjs");
         const t0 = Date.now();
-        return WL.raumRuf({ broker: raumBroker(), host: fern, weg, nutzlast, autor: werkbankAutor(), baum: path.basename(ROOT), ablage: path.join(ROOT, "artifacts", "werkbank"), basisVon: basisDerLinie }).then((o) => { // prettier-ignore
+        return WL.raumRuf({ broker: raumBroker(), host: fern, weg, nutzlast, autor: werkbankAutor(), baum: path.basename(ROOT), ablage: path.join(ROOT, "artifacts", "werkbank"), basisVon: basisDerLinie, port: wahl && wahl.host ? null : fernZiel.port }).then((o) => { // prettier-ignore
             console.error(`FERN · ${weg} an ${WL.GERAETE[fern] || fern} über den Raum (${o.fern.wache}) · ${Date.now() - t0} ms, davon die Tür dort ${o.fern.ms} ms${o.fern.hin ? ` · hin ${o.fern.hin.zeichen} Zeichen in ${o.fern.hin.stuecke} Stück${o.fern.hin.stuecke === 1 ? "" : "en"}, her ${o.fern.her}` : ""}${o.raum ? ` · ${o.raum.aenderung} Datei${o.raum.aenderung === 1 ? "" : "en"} als Änderung, ${o.raum.ganz} ganz` : ""}${o.fernDatei ? ` · Datei ${o.fernDatei.bytes} B → ${o.fernDatei.hier}` : ""}`); // prettier-ignore
             return antwortLesen(o);
         }, (e) => Promise.reject(new Absage(e.message, { hilfe: "" }))); // die fremde Tür, die nicht antwortet, ist EINE Zeile beim Namen (werk 8)
@@ -2654,6 +2654,11 @@ function werkbankRuf(port, weg, nutzlast, signal, kopfVon = null, wahl = null) {
                     o = JSON.parse(d);
                 } catch {
                     o = undefined;
+                }
+                // das Bild dieser Tür liegt an diesem Gerät, jeder Träger nennt sie (wort.cjs `bildVon` — derselbe Stempel wie über den Raum)
+                if (o && !kopfVon) {
+                    const WL = require("./wort.cjs");
+                    WL.bildVon(o, { tuer: `${WL.GERAETE[WL.geraetHier()] || WL.geraetHier()} :${port}`, kam: true });
                 }
                 res(o === undefined ? { roh: d } : kopfVon ? o : antwortLesen(o));
             });

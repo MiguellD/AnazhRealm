@@ -17,6 +17,28 @@
 // las, nennt jede Antwort (`tuerWege`: geladen n× seit, fremd von wem) — wer tauschte, sieht in derselben Antwort, ob sein Text lebt.
 const F = require("./fahrt.cjs");
 const LW = require("./lebewesen.cjs");
+// DAS MASS AN DER TÜR (reise1 9.12., FUND f79a9167fc: `reise` an der OMEN rechnete ΔBild aus Bildern am Gerät des Rufers): die Bilder
+// eines Wegs liegen an der Tür, an der er lief — HIER rechnet er sein Maß (fahrt.cjs, dieselbe reine Funktion wie im Studio) und legt
+// EINEN Streifen ab, den die Antwort oben trägt (`datei`); über den Raum reisen die Zahl und dieser eine Streifen (wort.cjs `bildVon`
+// lässt beim Rufer jeden anderen Pfad der Antwort fallen). Die Tür stempelt sich (`tuer`), der Rufer prüft den Stempel. Band: Dean &
+// Ghemawat 2004 (OSDI, MapReduce §3.4): das Rechnen geht zu den Daten — Blöcke zu 64 MB in 3 Kopien, die Eingabe wird lokal gelesen
+const tuerName = (T) => {
+    const W = require("./wort.cjs");
+    return `${W.GERAETE[W.geraetHier()] || W.geraetHier()} :${T.port}`;
+};
+const pngAn = (T, d) => {
+    try {
+        return d && T.pngLesen ? T.pngLesen(require("fs").readFileSync(d)) : null;
+    } catch {
+        return null;
+    }
+};
+const streifenAb = (T, name, bilder, rot) => {
+    if (!bilder.some(Boolean) || !T.ablage) return null;
+    const d = T.ablage(name);
+    require("fs").writeFileSync(d, F.streifen(bilder, rot));
+    return d;
+};
 
 const WEGE_BAND = Object.freeze({
     warteS: 8, // das Warten der Schau auf Boden und Bauten (hin wie zurück): zwei Warten + Bilder bleiben unter dem Deckel eines Akts (30 s)
@@ -75,8 +97,7 @@ async function reise(T, b) {
     const [x, z] = [Number(b.x), Number(b.z)];
     if (!Number.isFinite(x) || !Number.isFinite(z)) return { fehler: "reise: der Ort fehlt oder ist keine Zahl (x, z) — die Welt bleibt unberührt" };
     const warteS = Math.min(WEGE_BAND.warteMaxS, Number(b.warteS) || WEGE_BAND.warteS);
-    const d = b.dateien || {};
-    const datei = (wie) => d[wie] || T.ablage(`reise-${T.port}-${wie}.png`);
+    const datei = (wie) => T.ablage(`reise-${T.port}-${wie}.png`);
     const o = await T.innen("/schau", { x, z, warteS, was: "reise", erst: { weg: "/schirm", last: { datei: datei("erst"), ohneHud: true } }, innen: { weg: "/reise-steht", last: { datei: datei("steht"), warteS: WEGE_BAND.stehtS } } }); // prettier-ignore
     // eine Stufe trägt eine Zahl, einen Satz oder ein Feld (`terme`: je Term sein Rest) — das Feld reist als Satz seiner offenen Werte,
     // nie als „[object Object]“ beim Rufer (4496 8.12.)
@@ -85,9 +106,18 @@ async function reise(T, b) {
     const E = o.erst || {};
     const S = o.innen || {};
     const halter = Object.entries((o.hin && o.hin.ankunft && o.hin.ankunft.halter) || {}).map(([k, h]) => `${k}: ${h.term} bis ${h.s} s (max ${h.max}) — ${h.halter}`); // prettier-ignore
-    T.log(`reise ${x} ${z}: erst ${E.datei ? "ja" : "—"} · gestanden ${S.datei ? "ja" : "—"} · ${o.glieder || ""}`);
+    const [pE, pS] = [pngAn(T, E.datei), pngAn(T, S.datei)];
+    const dBild = pE && pS ? F.bildDelta(F.daumen(pE.u8, pE.W, pE.H), F.daumen(pS.u8, pS.W, pS.H)) : null;
+    const sprung = dBild != null && dBild >= F.FAHRT.bodenBild;
+    const tuer = tuerName(T);
+    T.log(`reise ${x} ${z}: erst ${E.datei ? "ja" : "—"} · gestanden ${S.datei ? "ja" : "—"} · ΔBild ${dBild ?? "—"} an ${tuer} · ${o.glieder || ""}`);
     return {
+        datei: streifenAb(T, `reise-${T.port}-streifen.png`, [pE, pS], new Set(sprung ? [0] : [])),
+        tuer,
         reise: {
+            dBild,
+            sprung,
+            tuer,
             ort: [x, z],
             heim: o.heim || null,
             erst: { datei: E.datei || null, offen: offen(E.offen), s: E.erstS ?? null, fehler: E.fehler || null },
@@ -175,9 +205,10 @@ async function fahrt(T, b) {
             } else {
                 const ort = a.name === "abstand" ? F.ortImAbstand(von, auf, x) : von;
                 pose = { px: ort[0], py: ort[1], pz: ort[2], lx: auf[0], ly: auf[1], lz: auf[2] };
-                if (a.name === "uhr") await T.page.evaluate((h) => r.setTimeOfDay((((h % 24) + 24) % 24) / 24, "regler"), x); // eslint-disable-line no-undef
+                // die Stunde des Schritts trägt das Bild selbst (`uhr`, die Bühne stellt sie und gibt die Uhr zurück) — ein `setTimeOfDay` davor
+                // wurde die Stunde, die die Bühne als „vor“ las: nach `fahrt uhr=10>16:3` stand die OMEN auf 10 h statt in ihrer Nacht (reise1 9.12.)
             }
-            const datei = (b.dateien || [])[i] || T.ablage(`fahrt-${T.port}-${a.name}-${i}.png`);
+            const datei = T.ablage(`fahrt-${T.port}-${a.name}-${i}.png`);
             const o = await T.innen("/bild", { ...pose, datei, w: Number(b.w) || 640, h: Number(b.h) || 360, wahl: 0, regler: "frei", ...(a.name === "uhr" ? { uhr: x / 24 } : {}) }); // prettier-ignore
             // ein Bild, das die Abnahme der Tür ROT urteilt, ist in der Fahrt ein Bild wie jedes — das Urteil steht beim Schritt
             const rotBild = o && o.fehler ? (/ROT-Bild (\S+\.png)/.exec(String(o.fehler)) || [])[1] || null : null;
@@ -194,7 +225,12 @@ async function fahrt(T, b) {
     if (bahn) bahn.wegM = bahn.lage.slice(1).map((p, i) => +Math.hypot(p[0] - bahn.lage[i][0], p[1] - bahn.lage[i][1]).toFixed(2));
     const sGesamt = +((Date.now() - t0) / 1000).toFixed(1);
     T.log(`fahrt ${a.name} ${a.von} → ${a.bis}: ${schritte.filter((q) => q.datei).length} Bilder in ${sGesamt} s${bahn ? ` · Bahn ${bahn.name || bahn.ziel} ${bahn.wegM.join(" · ")} m` : ""}`); // prettier-ignore
-    return { fahrt: { achse: a, werte: werte.slice(0, werte.length - nichtGefahren.length), auf, von, schritte, ...(bahn ? { bahn } : {}), s: sGesamt, deckelS, nichtGefahren } }; // prettier-ignore
+    const gefahren = werte.slice(0, werte.length - nichtGefahren.length);
+    const bilder = schritte.filter((q) => !q.fehler).map((q) => pngAn(T, q.datei));
+    const m = F.fahrtMass(a, gefahren, bilder.map((p) => (p ? F.daumen(p.u8, p.W, p.H) : null)), []);
+    const tuer = tuerName(T);
+    const mass = { dBild: m.dBild, spruenge: m.spruenge, zeile: m.zeile, fehlen: bilder.filter((p) => !p).length, tuer };
+    return { datei: streifenAb(T, `fahrt-${T.port}-${a.name}-streifen.png`, bilder, new Set(m.spruenge.map((q) => q.i + 1))), tuer, fahrt: { achse: a, werte: gefahren, auf, von, schritte, ...(bahn ? { bahn } : {}), s: sGesamt, deckelS, nichtGefahren, mass } }; // prettier-ignore
 }
 
 const WEGE = Object.freeze({ "/reise": reise, "/reise-steht": reiseSteht, "/fahrt": fahrt });
@@ -221,7 +257,7 @@ async function wegeSelbsttest() {
         return { T, rufe };
     };
     const R = tuer(true);
-    const ro = await reise(R.T, { x: -1410, z: -418, dateien: { erst: "e.png", steht: "s.png" } });
+    const ro = await reise(R.T, { x: -1410, z: -418, dateien: { erst: "C:/rufer/e.png", steht: "C:/rufer/s.png" } });
     if (R.rufe.length !== 1 || R.rufe[0][0] !== "/schau" || !R.rufe[0][1].erst || R.rufe[0][1].erst.last.ohneHud !== true || R.rufe[0][1].innen.weg !== "/reise-steht") f.push(`reise: ${JSON.stringify(R.rufe).slice(0, 200)}`); // prettier-ignore
     // das gestandene Bild wartet mit dem Leser des ersten, bis nichts offen ist, und nimmt den Schirm ohne HUD
     {
@@ -239,7 +275,27 @@ async function wegeSelbsttest() {
         const b = lies({ terme: { karten: { n: 13, halter: "Karten 13" } } });
         if (JSON.stringify(a) !== '{"grund":2}' || !b.terme) f.push(`der Leser der Ankunft: ${JSON.stringify([a, b])}`);
     }
-    if (ro.reise.erst.datei !== "e.png" || ro.reise.steht.datei !== "s.png" || ro.reise.erst.offen.bauten !== 3) f.push(`reise Antwort: ${JSON.stringify(ro).slice(0, 200)}`);
+    // die Tür wählt ihre Pfade (die des Rufers gälten nur an seinem Gerät, FUND f79a9167fc), ohne Bilder kein Maß und kein Streifen
+    if (ro.reise.erst.datei !== "/tmp/reise-0-erst.png" || ro.reise.steht.datei !== "/tmp/reise-0-steht.png" || ro.reise.erst.offen.bauten !== 3 || ro.reise.dBild !== null || ro.datei !== null || !/ :0$/.test(ro.tuer)) f.push(`reise Antwort: ${JSON.stringify(ro).slice(0, 200)}`); // prettier-ignore
+    // DAS MASS AN DER TÜR: zwei Bilder an der Tür → ΔBild dort und EIN Streifen oben in der Antwort; die Mutante (ein anderes gestandenes
+    // Bild) springt über den Boden
+    {
+        const fs = require("fs"), os = require("os"), path = require("path"); // prettier-ignore
+        const dir = fs.mkdtempSync(path.join(os.tmpdir(), "tuer-wege-"));
+        const bildAus = (l) => JSON.stringify({ W: 8, H: 8, u8: Array.from({ length: 256 }, (_, i) => (i % 4 === 3 ? 255 : l)) });
+        try {
+            for (const [steht, soll] of [[40, false], [200, true]]) {
+                const M = tuer(true);
+                Object.assign(M.T, { ablage: (n) => path.join(dir, n), pngLesen: (b) => JSON.parse(String(b)) });
+                fs.writeFileSync(path.join(dir, "reise-0-erst.png"), bildAus(40));
+                fs.writeFileSync(path.join(dir, "reise-0-steht.png"), bildAus(steht));
+                const rm = await reise(M.T, { x: 1, z: 2 });
+                if (rm.reise.sprung !== soll || !(rm.reise.dBild >= 0) || !rm.datei || !fs.existsSync(rm.datei) || rm.reise.tuer !== rm.tuer) f.push(`das Maß an der Tür (gestanden Luma ${steht}): ${JSON.stringify({ datei: rm.datei, tuer: rm.tuer, dBild: rm.reise.dBild, sprung: rm.reise.sprung })}`); // prettier-ignore
+            }
+        } finally {
+            fs.rmSync(dir, { recursive: true, force: true });
+        }
+    }
     if (!(await reise(R.T, { x: "a" })).fehler) f.push("reise ohne Ort lief");
     const N = tuer(true);
     const fo = await fahrt(N.T, { achse: "abstand=40>5:4", auf: [0, 90, 0], von: [0, 95, 40] });
