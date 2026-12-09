@@ -626,7 +626,9 @@ class AnazhRealm_stoff_karte {
                 z._weltNeu = true;
                 z._jahrDrift = false; // die Schicht steht leer: sie backt in der ganzen Frist
                 // die Schicht, die die Welt jetzt zeigt, zuerst, die andere danach im Hintergrund (`_karteJahrGelegt`)
-                [z._liegt, z._zweitOffen, z._jahrSchicht] = [null, false, this._karteKahlBraucht() ? "kahl" : "voll"];
+                // die Schicht steht leer (das neue Ziel ist genullt, die Ablage schrieb leere Blöcke): `_leer`, der Nerv der Reihen liest es
+                [z._liegt, z._gesetzJe, z._leer] = [{}, {}, true];
+                [z._zweitOffen, z._jahrSchicht] = [false, this._karteKahlBraucht() ? "kahl" : "voll"];
                 this._karteSchichtReihen(z);
                 z._deckung = null;
                 if (platteFaellt) z._platte = null;
@@ -1025,7 +1027,9 @@ class AnazhRealm_stoff_karte {
                 return !y || y.gescheitert || y._jahrDrift === true || (y.gebacken && !y._weltNeu);
             });
         // … EINE Scheibe je Bild: der Zwischen-Takt des Planers (2,3 Takte je Bild) backt den Drift nie — je Takt gefragt nahm die Karte
-        // 3,8 ms je Bild (4496, nach dem ersten Tausch dieser Scheibe)
+        // 3,8 ms je Bild (4496, nach dem ersten Tausch dieser Scheibe). Der Neubau eines Gesetz-Wechsels backt in jedem Takt in der Frist
+        // (platz8, A9; verworfen an der OMEN: nur im Bild-Takt 8 von 82 Karten in 25 s, Akt 618 — aus einem Konto von 3,3 ms je Takt
+        // keine in 100 s, Akt 594); seine Karten zeigen bis dahin die leere Schicht (`_karteSchichtLeeren`)
         if (nach && this._bauFristTakt && this._bauFristTakt.zwischen === true) return 0;
         // DAS KONTO DER ZWEITEN SCHICHT (karte1 9.12.): ein Ring-Schritt ist unteilbar und kostet 4–27 ms (`at.schrittMs`, OMEN Markt) —
         // die feste Scheibe von 1 ms prüfte die Frist erst NACH ihm, und das Buch nahm im stehenden Schirm 1,12 ms je Bild über seiner
@@ -1150,6 +1154,7 @@ class AnazhRealm_stoff_karte {
                 frist: 0,
                 gelegt: [],
                 backMs: [],
+                tZuletzt: W.tA, // der erste Abstand trägt das Leeren der Reihen
             })
         );
     }
@@ -1169,7 +1174,11 @@ class AnazhRealm_stoff_karte {
     // der Stand nach dem Takt (`karteWechselOffen`, rein): die Sekunde, in der die letzte Karte im Schirm und die letzte überhaupt neu liegt
     _karteWechselStand(at, buch) {
         const W = at.gesetzWechsel;
-        const s = +((performance.now() - W.t0) / 1000).toFixed(1);
+        const t = performance.now();
+        const s = +((t - W.t0) / 1000).toFixed(1);
+        // der längste Abstand zweier Takte im Wechsel (ms): das längste Bild, solange er backt
+        if (buch.tZuletzt != null) buch.maxMs = Math.max(buch.maxMs || 0, Math.round(t - buch.tZuletzt));
+        buch.tZuletzt = t;
         const o = AnazhRealm.karteWechselOffen(at.zellen.values(), W.zu);
         for (let k = (W.offenJetzt == null ? W.neu : W.offenJetzt) - o.offen; k > 0; k--) buch.gelegt.push(s);
         [W.offenJetzt, W.imSchirmJetzt] = [o.offen, o.imSchirm];
@@ -1180,7 +1189,7 @@ class AnazhRealm_stoff_karte {
         const riss = !W.riss && AnazhRealm.karteWechselRiss(s, o.imSchirm, W.imSchirm);
         if (riss) {
             W.riss = true;
-            this._bruchMelden(`KARTE IM SCHIRM ALT: ${riss} (Gesetz ${W.von} → ${W.zu}) · Täter: stamm/stoff-karte.js _tickKarteWelt`); // prettier-ignore
+            this._bruchMelden(`KARTE IM SCHIRM NICHT NEU: ${riss} (Gesetz ${W.von} → ${W.zu}) · Täter: stamm/stoff-karte.js _tickKarteWelt`); // prettier-ignore
         }
     }
 
@@ -2417,8 +2426,8 @@ class AnazhRealm_stoff_karte {
     }
     // DAS GEDÄCHTNIS DER SCHICHTEN WIRD GELESEN (der Karten-Takt und der Jahres-Takt, vor jedem Urteil): trägt eine gebackene Schicht ein
     // anderes Gesetz als das von jetzt — oder keines (gebacken vor karte2) —, ist ihr Schlüssel ein anderer: die Zelle backt neu, die
-    // Gestalt, die die Welt zeigt, in der Frist, die andere im Hintergrund; bis dahin zeichnet die alte Schicht (nie ein Loch, nie still alt:
-    // die Zahl steht im Log). Die Platte wird unter dem neuen Rest gefragt — ein Gesetz, das schon einmal galt, legt sie sofort. → neu
+    // Gestalt, die die Welt zeigt, in der Frist, die andere im Hintergrund; bis dahin zeigt die Zelle die leere Schicht (wie kalt geladen
+    // vor ihrem ersten Bake, nie still alt). Die Platte wird unter dem neuen Rest gefragt — ein Gesetz, das schon einmal galt, legt sie sofort. → neu
     _karteGesetzFolgt(at) {
         const F = this._karteGesetz();
         if (at.gesetz === F) return 0;
@@ -2429,6 +2438,7 @@ class AnazhRealm_stoff_karte {
         // die halbe Karte backte unter dem alten Gesetz — auch eine, die zum ersten Mal backt (sie legte sonst ihre Ringe unter dem
         // alten Gesetz und stünde, bis das nächste wechselt: 4496 9.12., `fimp:tanne|1|ov` nach dem Tausch gegen die Linie)
         if (at.offen && at.offen.gesetz !== F) at.offen = null;
+        const tA = performance.now(); // der Beginn des Wechsels: das längste Bild trägt sein Leeren (`_karteWechselStand`)
         let [n, imSchirm] = [0, 0];
         for (const z of at.zellen.values()) {
             if (!z.gebacken || z.gescheitert || z._abzug) continue;
@@ -2438,6 +2448,8 @@ class AnazhRealm_stoff_karte {
             // zuerst die Gestalt, die die Welt zeigt — eine Gestalt ohne Jahr (`_jahrArten` leer) trägt nur die eine, die liegt
             const ohneJahr = !!z._jahrArten && !z._jahrArten.length && L[braucht] === undefined;
             const s = ohneJahr && Object.keys(L).length ? Object.keys(L)[0] : braucht;
+            // … und eine Karte unter dem alten Gesetz zeichnet NIE: ihre Reihen zeigen die leere Schicht, bis die neue liegt (platz8, A9)
+            this._karteSchichtLeeren(at, z);
             [z._jahrSchicht, z._zweitOffen, z._platte, z._weltNeu, z._jahrDrift] = [s, false, undefined, true, false];
             if (!q.includes(z.key)) q.push(z.key);
             n++;
@@ -2448,10 +2460,60 @@ class AnazhRealm_stoff_karte {
         if (n)
             this.log(`KARTE FOLGT DEM GESETZ ${vor || "ohne"} → ${F}: ${n} Karten backen neu, ${stehen} stehen darunter (der Schlüssel der Schicht trägt das Gesetz)`, "INFO"); // prettier-ignore
         at.gesetzNeu = (at.gesetzNeu || 0) + n;
-        // `imSchirm`: wie viele davon im Schirm liegen — sie zeichnen ihre alte Schicht, bis ihr Neubau steht (`t0`: die Uhr des Wechsels;
+        // `imSchirm`: wie viele davon im Schirm liegen — sie zeigen die leere Schicht, bis ihr Neubau steht (`t0`: die Uhr des Wechsels;
         // der Vorhang des Sprungs trägt sie noch nicht: auf der Radeon backte der Wechsel 41 Karten im Schirm in 20 s nicht, Akt 3834)
-        at.gesetzWechsel = { von: vor || null, zu: F, neu: n, stehen, imSchirm, t0: performance.now() };
+        const t0 = performance.now();
+        // `folgtMs`: was das Leeren der Reihen kostet (die leere Schicht: O(Zellen), kein Byte je Zelle)
+        at.gesetzWechsel = {
+            von: vor || null,
+            zu: F,
+            neu: n,
+            stehen,
+            imSchirm,
+            tA,
+            t0,
+            folgtMs: +(t0 - tA).toFixed(2),
+        };
         return n;
+    }
+    // DIE KARTE ALTEN GESETZES IST GEDÄCHTNIS, NIE BILD (platz8, A9; Satz 8: ein Gedächtnis ist wegwerfbar und nie falsch): wechselt der
+    // Schlüssel einer Zelle, fällt ihr Gedächtnis — ihre Gestalten (`_liegt`, `_gesetzJe`) —, und ihre Reihen zeigen auf die EINE leere
+    // Schicht des Atlas (`_karteLeerSchicht`), bis die neue liegt; ihr Neubau schreibt in `idx`, ungesehen. Bis hier zeichnete jede ihre
+    // alte Schicht weiter: an der OMEN (Akt 551) standen 32 Karten im Schirm nach 10 s unter dem alten Gesetz. Verworfen: jede Schicht
+    // für sich leeren — 1,2 MB BC1 je Zelle (256 × 7168 und Stufen), am Wechsel der Radeon 69 Zellen = 84 MB in EINEM Bild
+    _karteSchichtLeeren(at, z) {
+        [z._liegt, z._gesetzJe, z._deckung, z._leer] = [{}, {}, null, false];
+        this._karteLeerSchicht(at);
+        this._karteSchichtReihen(z);
+    }
+    // DIE LEERE SCHICHT DES ATLAS (ein Gedächtnis ohne Eingabe): EINMAL je Atlas ein Platz (`at.leerIdx`), dessen Albedo nichts deckt —
+    // BC1 je Block Endpunkte 0, Indizes 3 (transparent; WebGPU nullt, und Nullen decken schwarz), rgba8 genullt (Deckung 0, die Schicht
+    // war nie ein Ziel). Das Wachsen kopiert sie mit, der Faden der Zelle leert sie mit allen. → ihr Index | null (ohne Platz in den Reihen)
+    _karteLeerSchicht(at) {
+        if (at.leerIdx != null) return at.leerIdx;
+        if (at.vollU && at.n >= at.vollU.array.length) {
+            this._bruchMelden(`KARTE: keine leere Schicht — der Atlas trägt ${at.n} von ${at.vollU.array.length} Schichten (KARTEN_ATLAS_SCHICHTEN)`); // prettier-ignore
+            return null;
+        }
+        const idx = (at.leerIdx = at.n++);
+        if (at.map && idx >= at.cap) this._impostorAtlasTexturen(at, idx + 1);
+        const rend = this.state.renderer;
+        const T = at.fmt === "bc" && rend && !rend._isHeadlessNull ? this._karteGpuTexturen(at) : null;
+        if (T) {
+            const a = T[0];
+            for (let m = 0; m < a.mipLevelCount; m++) {
+                const [bx, by] = [Math.ceil(Math.max(1, a.width >> m) / 4), Math.ceil(Math.max(1, a.height >> m) / 4)];
+                const leer = new Uint32Array(bx * by * 2);
+                for (let i = 1; i < leer.length; i += 2) leer[i] = 0xffffffff;
+                rend.backend.device.queue.writeTexture(
+                    { texture: a, mipLevel: m, origin: { x: 0, y: 0, z: idx } },
+                    leer,
+                    { bytesPerRow: bx * 8, rowsPerImage: by },
+                    { width: bx * 4, height: by * 4, depthOrArrayLayers: 1 }
+                );
+            }
+        }
+        return idx;
     }
     // DER SCHLÜSSEL DES PLANS DER ABLAGE (`_karteRechenPlan`, die Lage der Platte und die Puffer des Rechners): jede Eingabe, die er liest
     // (`schluesselVollstaendig` am Text des Plans, `_karteGedaechtnisSelbsttest`)
@@ -2469,14 +2531,28 @@ class AnazhRealm_stoff_karte {
         if (z._zweitOffen !== true) return z.idx;
         return Object.values(L).includes(z.zweitIdx) ? z.idx : z.zweitIdx;
     }
-    // Die Reihen der Zelle (`karteVoll`, `karteKahl` am Index ihres Stempels): die Schicht jeder Gestalt; liegt nur eine, beide sie
+    // Die Reihen der Zelle (`karteVoll`, `karteKahl` am Index ihres Stempels): die Schicht jeder Gestalt; liegt nur eine, beide sie;
+    // liegt keine, die leere Schicht des Atlas (`_karteLeerSchicht`, seit einem Wechsel des Gesetzes) oder die eigene
     _karteSchichtReihen(z) {
         const at = this._kartenAtlas;
         if (!at || !at.vollU) return;
         const L = z._liegt || {};
-        const voll = L.voll !== undefined ? L.voll : L.kahl !== undefined ? L.kahl : z.idx;
+        const keine = at.leerIdx != null ? at.leerIdx : z.idx;
+        const voll = L.voll !== undefined ? L.voll : L.kahl !== undefined ? L.kahl : keine;
         at.vollU.array[z.idx] = voll;
         at.kahlU.array[z.idx] = L.kahl !== undefined ? L.kahl : voll;
+        this._karteReihenNerv(at, z);
+    }
+    // DER NERV DER REIHEN (platz8, A9): wo das Gesetz setzt, was die Karte zeichnet (die Reihen, der Wechsel des Gesetzes), zeigt eine
+    // gebackene Zelle nur eine Schicht unter dem Gesetz von jetzt oder die leere (`karteZeigtAlt`, rein, O(1)) → 0 | 1
+    _karteReihenNerv(at, z) {
+        if (!z.gebacken || !at.gesetz || !at.vollU) return 0;
+        const R = [at.vollU.array[z.idx], at.kahlU.array[z.idx]];
+        const leer = z._leer === true ? [at.leerIdx, z.idx] : [at.leerIdx];
+        const riss = AnazhRealm.karteZeigtAlt(z._liegt || {}, z._gesetzJe || {}, at.gesetz, R, leer);
+        if (riss)
+            this._bruchMelden(`KARTE ZEIGT ALT: ${z.key} ${riss} · Täter: stamm/stoff-karte.js _karteGesetzFolgt`);
+        return riss ? 1 : 0;
     }
     // Die Schicht `lage` liegt im Jahr `jahr`: die Tönung ihres Bakes in ihrer Reihe (w der Reihe `idx` ist die Präsenz der Zelle)
     _karteJahrSetzen(z, jahr, lage) {
@@ -2569,8 +2645,11 @@ class AnazhRealm_stoff_karte {
             const L = z._liegt;
             if (z._imBlick === true && L[braucht] === undefined && !z._abzug && (!z._jahrArten || z._jahrArten.length))
                 fehlt.push(z.key);
+            // (eine Zelle, deren erste Gestalt neu backt — ein neues Gesetz, ihre Schicht leer —, beginnt die zweite erst nach ihr:
+            // `_karteJahrGelegt`; sonst zöge der Jahres-Takt sie in den Drift, und ihre Schicht stünde bis zum Konto leer)
             if (
                 !z._zweitOffen &&
+                !(z._weltNeu === true && z._jahrDrift !== true) &&
                 !z._abzug &&
                 (!z._jahrArten || z._jahrArten.length) &&
                 (L.voll === undefined || L.kahl === undefined)
@@ -2656,8 +2735,21 @@ AnazhRealm.gedaechtnisTraegt = function (vorher, jetzt, gerechnet) {
     if (vorher !== jetzt && !gerechnet) return "Schlüssel " + vorher + " → " + jetzt + " ohne Rechnung";
     return "";
 };
+// DIE KARTE ZEIGT KEIN ALTES GESETZ (platz8, A9; rein, O(1)): jede Schicht, auf die eine Reihe der Zelle zeigt (`reihen` [voll, kahl]),
+// liegt als eine Gestalt unter dem Gesetz `F` (`L` Gestalt → Schicht, `GJ` Gestalt → Gesetz) oder steht leer (`leer`: die leere
+// Schicht des Atlas, nach dem Faden der Zelle auch die eigene) → "" oder der Bruch
+AnazhRealm.karteZeigtAlt = (L, GJ, F, reihen, leer) => {
+    for (const r of reihen) {
+        const s = Object.keys(L).find((k) => L[k] === r);
+        if (s !== undefined ? GJ[s] === F : leer.includes(r)) continue;
+        return s !== undefined
+            ? `zeichnet Schicht ${r} (${s}) unter Gesetz ${GJ[s] || "ohne"} statt ${F}`
+            : `zeichnet Schicht ${r}, die weder unter ${F} liegt noch leer steht`;
+    }
+    return "";
+};
 // DER STAND EINES GESETZ-WECHSELS (platz8, A9; rein, O(Zellen)): eine gebackene Karte ist OFFEN, solange keine ihrer Schichten unter dem
-// Gesetz `F` liegt — sie zeichnet die alte; `imSchirm` die offenen im Blick (Satz 8: das erste Bild nach dem Sprung wie kalt geladen)
+// Gesetz `F` liegt — sie steht leer (`_karteSchichtLeeren`); `imSchirm` die offenen im Blick (Satz 8: das erste Bild wie kalt geladen)
 AnazhRealm.karteWechselOffen = (zellen, F) => {
     let [offen, imSchirm] = [0, 0];
     for (const z of zellen) {
@@ -2675,7 +2767,7 @@ AnazhRealm.KARTE_WECHSEL_S = 10;
 // der Nerv (rein, O(1)): `s` Sekunden seit dem Wechsel, `imSchirm` jetzt alt im Schirm, `anfang` alt im Schirm beim Wechsel → "" oder der Bruch
 AnazhRealm.karteWechselRiss = (s, imSchirm, anfang) =>
     s >= AnazhRealm.KARTE_WECHSEL_S && imSchirm > 0
-        ? `${imSchirm} von ${anfang} Karten im Schirm nach ${s} s unter dem alten Gesetz (Grenze ${AnazhRealm.KARTE_WECHSEL_S} s)`
+        ? `${imSchirm} von ${anfang} Karten im Schirm nach ${s} s ohne Schicht des neuen Gesetzes (Grenze ${AnazhRealm.KARTE_WECHSEL_S} s)`
         : "";
 // der Selbsttest (rein): beide Brüche provoziert feuern, die zwei Wahrheiten bleiben still; das Konto der EINEN Scheibe hält das
 // Mittel unter der Gutschrift bei Schritten von 4–27 ms (die Reihe der OMEN) und lässt den Schritt alle 5–50 Bilder fallen
@@ -2700,6 +2792,13 @@ AnazhRealm._karteDriftSelbsttest = function () {
     if (!R(12, 3, 32)) f.push("provoziert (3 im Schirm alt nach 12 s): der Nerv des Wechsels schwieg");
     if (R(5, 30, 32) || R(12, 0, 32))
         f.push("die Wahrheit (vor der Grenze · Schirm neu): der Nerv des Wechsels feuerte");
+    // die Reihen zeigen kein altes Gesetz: provoziert (die alte Schicht steht · die Schicht nie geleert) feuert, die leere und die neue
+    // Schicht schweigen
+    const A = AnazhRealm.karteZeigtAlt;
+    if (!A({ voll: 3 }, { voll: "a1" }, "b2", [3, 3], [98]) || !A({}, {}, "b2", [3, 3], [98]))
+        f.push("provoziert (alte Schicht · zeigt nicht auf die leere): der Nerv der Reihen schwieg");
+    if (A({}, {}, "b2", [98, 98], [98]) || A({ voll: 3, kahl: 7 }, { voll: "b2", kahl: "b2" }, "b2", [3, 7], [98]))
+        f.push("die Wahrheit (leer · neu gelegt): der Nerv der Reihen feuerte");
     const reihe = [
         20.7, 7.71, 6.85, 7.07, 17.52, 6.54, 7.85, 7.61, 16.59, 6.83, 5.41, 5.61, 11.83, 6.97, 7.08, 4.78, 27.43, 4.5,
     ];
@@ -3125,6 +3224,8 @@ AnazhRealm._karteGedaechtnisSelbsttest = function () {
     if (typeof AnazhRealm._karteSchluesselSelbsttest !== "function")
         f.push("die Klasse trägt _karteSchluesselSelbsttest nicht");
     else f.push(...AnazhRealm._karteSchluesselSelbsttest());
+    // … und die Nerven des Drifts und des Gesetz-Wechsels (`karteZeigtAlt`, `karteWechselRiss`: bis hier rief sie niemand)
+    f.push(...AnazhRealm._karteDriftSelbsttest());
     return f;
 };
 // Die Bühne gibt ihren Speicher frei, wenn die Schlange so lange leer ist (ms; `_karteBuehneRuhe`).
