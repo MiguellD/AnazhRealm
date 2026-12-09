@@ -3785,14 +3785,20 @@ class AnazhRealm_kreatur_leben {
         u._satzStand = Math.max(0, K.staende.indexOf(u._gezeigt || null));
         const B = this._tierSatzBandGang(Z, b, u._tierBaum.beinL);
         const G = TC.gangSatz(gs, Z.schritt[b] * sc);
-        u._satzW = G.w;
-        if (G.schritt > 0) u._satzPh += weg / G.schritt;
+        // DIE FÜSSE HALTEN IM WECHSEL DES TEMPOS (tiere1 9.12., tetrapoda `gangFussfall` · `gangSatzGewicht` · `gangSatzPhase`): das
+        // Gewicht folgt dem Gesetz nur so schnell, dass kein stehender Fuß über FUSS_HALT gleitet, die Phase hält das Mittel der
+        // stehenden Füße; nach einem Wechsel des Bands gilt das Gesetz
+        const wVor = b === alt ? u._satzW : NaN;
+        const fall = TC.gangFussfall(K.baender[b], 2 * Math.PI * u._satzPh + Z.ph0[b], B.tast);
+        const w = TC.gangSatzGewicht(G.w, wVor, weg, B.S * sc, B.tast, fall.streu);
+        u._satzPh += TC.gangSatzPhase(weg, w, wVor, B.S * sc, B.tast, fall.fMittel);
+        u._satzW = w;
         u._satzFussWeg = (u._satzFussWeg || 0) + weg; // (der Weg des Leibs längs des Gangs, m — `_satzS` ist der Stempel)
-        const F = TC.gangSatzFuss(u._satzFussWeg, 2 * Math.PI * u._satzPh + Z.ph0[b], G.w, B.S * sc, B.tast);
+        const F = TC.gangSatzFuss(u._satzFussWeg, 2 * Math.PI * u._satzPh + Z.ph0[b], w, B.S * sc, B.tast);
         const N = TC.fussHaelt(u._satzFuss === undefined ? null : u._satzFuss, F.lage, F.stuetz);
         u._satzFuss = N.anker;
         if (N.bruch && !u._satzGleit)
-            this._bruchMelden(`TIER-GANG: der Fuß gleitet in der Stütze — ${u.soul || "Tier"} bei ${cr.position.x.toFixed(1)},${cr.position.z.toFixed(1)} im ${K.baender[b]} (${v.toFixed(2)} m/s, Gewicht ${G.w.toFixed(2)}): ${(100 * N.gleit).toFixed(1)} cm seit dem Aufsetzen, Schwelle ${(100 * TC.FUSS_GLEIT_MAX).toFixed(0)} cm · Täter: stamm/kreatur-leben.js _tierSatzSchritt (tetrapoda gangSatz)`, new Error("gleit")); // prettier-ignore
+            this._bruchMelden(`TIER-GANG: der Fuß gleitet in der Stütze — ${u.soul || "Tier"} bei ${cr.position.x.toFixed(1)},${cr.position.z.toFixed(1)} im ${K.baender[b]} (${v.toFixed(2)} m/s, Gewicht ${w.toFixed(2)}): ${(100 * N.gleit).toFixed(1)} cm seit dem Aufsetzen, Schwelle ${(100 * TC.FUSS_GLEIT_MAX).toFixed(0)} cm · Täter: stamm/kreatur-leben.js _tierSatzSchritt (tetrapoda gangSatz)`, new Error("gleit")); // prettier-ignore
         if (N.bruch) u._satzGleit = true; // (EINE Meldung je Tier: der Nerv ist ein Zeuge, keine Flut)
     }
     // DER GANG DES BANDS b (Größe 1): das Gang-Gesetz am Tempo seines Backens (`tempo`, die Froude-Zahl der Gangart) und an der

@@ -2156,6 +2156,62 @@
         var sw = tast > 0 && tast < 1 && tast !== 0.5 ? TAU * (1 - tast) : Math.PI;
         return { lage: s + gangFussFlach(ph, w * Sb, tast).dz, stuetz: w > 0 && u >= sw };
     }
+    // DER FUSSFALL (tiere1 9.12., leben.tiere.bewegung#2 „Fußfall-Diagramm“; Hildebrand 1965, Science 150:701: im Schritt steht
+    // jeder Fuß ≥ 0,5 des Takts, die Füße setzen in der Folge HL VL HR VR je ein Viertel versetzt): die Zeile des Diagramms zur
+    // Phase ph (rad) des ersten Beins in der Gangart art beim Tastgrad tast — je Bein [VL, VR, HL, HR] (Versätze GANG_FOLGE[art],
+    // der Stand trägt die Folge des Schritts), ob es steht (an) und wo im Stand (f: +½ beim Aufsetzen … −½ beim Abheben, null im
+    // Schwung — derselbe Stand wie gangFussFlach). Zurück { an, f, steht (Zahl), fMittel (das Mittel der stehenden f, 0 ohne), streu
+    // (die größte Abweichung eines stehenden f von fMittel: im Trab steht EIN Paar gleich, 0; im Schritt 0,2–0,4) }.
+    function gangFussfall(art, ph, tast) {
+        var TAU = 2 * Math.PI;
+        var folge = GANG_FOLGE[art] || GANG_FOLGE.schritt;
+        var sw = tast > 0 && tast < 1 && tast !== 0.5 ? TAU * (1 - tast) : Math.PI;
+        var an = [],
+            f = [],
+            n = 0,
+            summe = 0;
+        for (var i = 0; i < 4; i++) {
+            var u = (((ph + folge[i]) % TAU) + TAU) % TAU;
+            an.push(u >= sw);
+            f.push(u >= sw ? 0.5 - (u - sw) / (TAU - sw) : null);
+            if (u >= sw) {
+                n++;
+                summe += f[i];
+            }
+        }
+        var fm = n ? summe / n : 0,
+            streu = 0;
+        for (var j = 0; j < 4; j++) if (an[j]) streu = Math.max(streu, Math.abs(f[j] - fm));
+        return { an: an, f: f, steht: n, fMittel: fm, streu: streu };
+    }
+    // DIE PHASE, DIE DEN FUSS HÄLT (tiere1 9.12.): die Zyklen, um die der Satz bei Weg weg (m) rückt. Der gemischte Fuß steht bei
+    // s + w · Sb · f (gangSatzFuss) — er hält, wenn w · f um genau weg / Sb fällt: dP = tast · (weg / Sb + Δw · f̄) / w (Δw = w − wVor,
+    // f̄ = fMittel der stehenden Füße, gangFussfall; der Stand fällt linear mit df/dP = −1/tast). Bei festem w ist es der Takt des
+    // Gesetzes (dP = weg / (w · λ), Sb = tast · λ); wechselt das Tempo in der Stütze, gleicht die Phase den Wechsel des Gewichts
+    // aus. Bis hier rückte der Satz nur um Weg / Schritt: wo das Tier beschleunigte oder bremste (das Gewicht folgt dem geglätteten
+    // Tempo), fegte der stehende Fuß um Sb · f · Δw über den Boden — in der Welt 2,0–2,7 cm je Stütze bei 0,26–0,74 m/s (der Nerv
+    // `fussHaelt`, Bruch-Buch :4496 9.12.). Profi-Band: der Huf rutscht nur beim Aufsetzen 20,3 ms (8–41 ms), danach steht er
+    // (PLoS One 2024, 389 Aufsätze an 13 Pferden, 1000 B/s) — der Satz hält ≤ 1 cm. Die Korrektur bleibt unter einem halben Stand.
+    function gangSatzPhase(weg, w, wVor, Sb, tast, fMittel) {
+        if (!(w > 0) || !(Sb > 0)) return 0;
+        var te = tast > 0 && tast < 1 ? tast : 0.5;
+        var dw = isFinite(wVor) && wVor >= 0 ? w - wVor : 0;
+        var k = (te * dw * (fMittel || 0)) / w;
+        return (te * weg) / (w * Sb) + Math.max(-te / 2, Math.min(te / 2, k));
+    }
+    // DAS GEWICHT, DAS DIE FÜSSE HÄLT (tiere1 9.12.): EIN Gewicht w mischt alle vier Beine — die Phase (gangSatzPhase) hält das Mittel
+    // der stehenden Füße, der Rest gleitet um Sb · (f − f̄) · Δw. So folgt w dem Gewicht des Gesetzes wZiel (gangSatz) nur so schnell,
+    // dass kein stehender Fuß über einen Stand (tast Zyklen) mehr als FUSS_HALT gleitet: |Δw| ≤ FUSS_HALT · dP / (tast · Sb · streu)
+    // (dP = die Zyklen dieses Wegs im Gesetz, weg / (wZiel · λ); streu aus gangFussfall). Im Trab steht EIN Paar gleich (streu 0), w
+    // folgt frei; im Schritt folgt es dem Tempo über einige Zyklen — der Takt weicht dort kurz vom Gesetz, der Fuß nie vom Boden.
+    // Ohne wVor (der erste Takt, ein Wechsel des Bands) gilt wZiel.
+    var FUSS_HALT = 0.01;
+    function gangSatzGewicht(wZiel, wVor, weg, Sb, tast, streu) {
+        if (!(isFinite(wVor) && wVor >= 0) || !(Sb > 0) || !(streu > 0) || !(wZiel > 0)) return wZiel > 0 ? wZiel : 0;
+        var te = tast > 0 && tast < 1 ? tast : 0.5;
+        var d = (FUSS_HALT * ((te * weg) / (wZiel * Sb))) / (te * Sb * streu);
+        return wVor + Math.max(-d, Math.min(d, wZiel - wVor));
+    }
     // DER SELBSTTEST DES NERVS (beim Laden, jeder Leser): ein Hirsch (L 0,92 m) schlendert 0,45 m/s im Band des Schritts
     // (gebacken bei gangSatzFroude, Fr 0,45). Mit dem Gesetz (gangSatz) steht der Fuß; mit halbem Takt bei gleichem Tempo (die Provokation) und
     // mit dem Gewicht des Menschen (vorher) gleitet er über die Schwelle — der Nerv feuert.
@@ -2188,6 +2244,55 @@
             mensch = lauf(Math.min(1, Math.max(0, (v - 0.25) / 0.3)), bB.schritt);
         if (!(still <= FUSS_GLEIT_MAX) || !(halb > FUSS_GLEIT_MAX) || !(mensch > FUSS_GLEIT_MAX) || !(Math.abs(G.schritt / gs.schritt - 1) < 1e-9))
             throw new Error("tetrapoda fussHaelt: der Nerv des Fußes — Gesetz " + still.toFixed(3) + " m (Soll ≤ " + FUSS_GLEIT_MAX + "), halber Takt " + halb.toFixed(3) + " m, Gewicht des Menschen " + mensch.toFixed(3) + " m (Soll > " + FUSS_GLEIT_MAX + "), Takt gegen das Gesetz " + (gs.schritt / G.schritt).toFixed(3) + " (Soll 1)"); // prettier-ignore
+        // DER WECHSEL DES TEMPOS (tiere1 9.12.): der Hirsch schlendert 0,26–0,74 m/s (die Tempi des Bruch-Buchs), das Gewicht des Gesetzes
+        // folgt dem geglätteten Tempo (gangWahl, 8/s). Mit dem haltenden Gewicht (gangSatzGewicht) und der haltenden Phase (gangSatzPhase am
+        // Mittel der stehenden Füße, gangFussfall) gleitet KEIN stehender Fuß über FUSS_HALT; der Mutant (Gewicht und Phase wie bis 9.12.:
+        // w = das Gesetz, die Phase um Weg / Schritt) gleitet darüber — der Nerv feuert.
+        var wechsel = function (halten) {
+            var s = 0,
+                P = 0,
+                vg = 0,
+                wVor = NaN,
+                anker = [null, null, null, null],
+                maxG = 0;
+            for (var i = 0; i < 1800; i++) {
+                var vz = 0.5 + 0.24 * Math.sin((2 * Math.PI * i * dt) / 2.3) * Math.sin((2 * Math.PI * i * dt) / 7.1);
+                vg += (vz - vg) * (1 - Math.exp(-8 * dt));
+                var weg = vz * dt;
+                s += weg;
+                var Gw = gangSatz(gangSchritt(vg, L, Zg, "schritt"), bB.schritt),
+                    vor = gangFussfall("schritt", 2 * Math.PI * P, bB.tast),
+                    w = halten ? gangSatzGewicht(Gw.w, wVor, weg, bB.S, bB.tast, vor.streu) : Gw.w;
+                P += halten ? gangSatzPhase(weg, w, wVor, bB.S, bB.tast, vor.fMittel) : Gw.schritt > 0 ? weg / Gw.schritt : 0;
+                wVor = w;
+                var fall = gangFussfall("schritt", 2 * Math.PI * P, bB.tast);
+                for (var b = 0; b < 4; b++) {
+                    var N = fussHaelt(anker[b], fall.an[b] ? s + w * bB.S * fall.f[b] : NaN, fall.an[b] && w > 0);
+                    anker[b] = N.anker;
+                    if (i > 120) maxG = Math.max(maxG, N.gleit);
+                }
+            }
+            return maxG;
+        };
+        var halt = wechsel(true),
+            blind = wechsel(false);
+        if (!(halt <= FUSS_HALT) || !(blind > FUSS_HALT))
+            throw new Error("tetrapoda gangSatzGewicht: der Fuß im Wechsel des Tempos — haltend " + (100 * halt).toFixed(2) + " cm (Soll ≤ " + 100 * FUSS_HALT + "), wie bis 9.12. " + (100 * blind).toFixed(2) + " cm (Soll > " + 100 * FUSS_HALT + ")"); // prettier-ignore
+        // DAS FUSSFALL-DIAGRAMM (Hildebrand 1965) und die Wechsel (Alexander & Jayes 1983): im Schritt steht jeder Fuß ≥ 0,5 des
+        // Takts, das anlaufende Tier trabt bei Fr 0,5 ± 0,1 und galoppiert bei 2,5 ± 0,3
+        var anZ = 0;
+        for (var k = 0; k < 360; k++) anZ += gangFussfall("schritt", (2 * Math.PI * k) / 360, bB.tast).steht;
+        var art = "schritt",
+            frT = NaN,
+            frG = NaN;
+        for (var j = 1; j <= 400; j++) {
+            var A = gangSchritt(j * 0.02, L, Zg, art);
+            if (A.art === "trab" && art === "schritt") frT = A.fr;
+            if (A.art === "galopp" && art === "trab") frG = A.fr;
+            art = A.art;
+        }
+        if (!(anZ / 1440 >= 0.5) || !(Math.abs(frT - 0.5) <= 0.1) || !(Math.abs(frG - 2.5) <= 0.3))
+            throw new Error("tetrapoda gangFussfall: Tastgrad im Schritt " + (anZ / 1440).toFixed(3) + " (Soll ≥ 0,5), Trab bei Fr " + frT.toFixed(2) + " (Soll 0,5 ± 0,1), Galopp bei Fr " + frG.toFixed(2) + " (Soll 2,5 ± 0,3)"); // prettier-ignore
     })();
     // DIE STROUHAL-ZAHL (tiere2 8.12., leben.tiere.bewegung#2, Schöpfer: „St = f·A/U ist eine Funktion des Gang-Gesetzes … sie wird
     // gerechnet und nicht geschätzt“): f der Takt (Hz), A der Ausschlag Spitze–Spitze (m: die Flügel- oder Schwanzspitze), U das
@@ -8792,6 +8897,10 @@
         gangSatz: gangSatz,
         gangSatzFroude: gangSatzFroude,
         gangSatzFuss: gangSatzFuss,
+        gangFussfall: gangFussfall,
+        gangSatzPhase: gangSatzPhase,
+        gangSatzGewicht: gangSatzGewicht,
+        FUSS_HALT: FUSS_HALT,
         fussHaelt: fussHaelt,
         strouhal: strouhal,
         ST_BAND: ST_BAND,
