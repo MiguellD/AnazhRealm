@@ -61,7 +61,8 @@ class AnazhRealm_studio_bruecke {
                 !!crypto.subtle &&
                 !this._nullRendererGewaehlt();
             // DER WIRT DER KARTE (pipeline.K4 Stufe 2): die Karte zeichnet der Welt-Renderer — ihr Gesetz neben dem ihrer Art
-            // sind der Stamm und die Engine (r184 aus der Import-Karte); die Schale stempelt jede Karte der Platte mit ihnen
+            // sind die Engine (r184 aus der Import-Karte: der Stempel `w`, mit dem die Schale jede Karte der Platte stempelt) und
+            // das Gesetz des Stamms, das sie backt (der Rest `|g<Fassung>`, stoff-karte `_karteGesetz`; `karteSchluesselBruch`)
             const karte = typeof document !== "undefined" && document.querySelector('script[type="importmap"]');
             // die Module der Import-Karte, aufgelöst wie die Welt sie lädt: die Engine des Fadens (Manifest `engine`) und
             // der Stempel des Wirts lesen DIESE Liste
@@ -83,13 +84,13 @@ class AnazhRealm_studio_bruecke {
                 // Faden prüft ihre Signatur selbst und hängt sie an die EINE Liste der Kerne (`_foundryStart`)
                 buecher: this._bibliothekBuecher(),
                 buchMax: AnazhRealm.BIBLIOTHEK.buch,
-                wirt: karte
-                    ? [...document.querySelectorAll("script[src]")]
-                          .map((s) => s.src)
-                          .filter((u) => /\/stamm\//.test(u))
-                          .concat(Object.values(module))
-                    : [],
+                // der Stempel trägt genau die Engine (karte4, A9a): bis hier trug er jede der 76 Quellen des Stamms, und jede Landung
+                // irgendeines Buchs (30 von 40 an der Linie) ließ die Platte 0 von 41 Karten treffen, deren Gesetz gleich blieb
+                wirt: karte ? Object.values(module) : [],
             };
+            // der Nerv des Stempels (karte4, `karteSchluesselBruch`): einmal je Geburt der Foundry, still, solange er die Engine allein trägt
+            const stempelRiss = AnazhRealm.karteSchluesselBruch(start.wirt);
+            if (stempelRiss) this._bruchMelden(`KARTEN-SCHLÜSSEL: ${stempelRiss} · Täter: stamm/studio-bruecke.js start.wirt`); // prettier-ignore
             // die Helfer des Fadens reisen als Quelltext (die Schale, die EINE Signatur-Prüfung, das Auspacken eines Buchs,
             // der EINE Abruf des Fadens)
             const fn = (m) => {
@@ -1927,6 +1928,10 @@ class AnazhRealm_studio_bruecke {
         // der Karten-Atlas: seine Zelle folgt dem Gesetz von jetzt (Maße, Ringe, Texturen leer, jede Karte backt neu) und sein
         // PROGRAMM baut neu (`_karteProgrammNeu`: es backt die Maße beim Bau ein) — der Nerv `_karteNerv` urteilt danach
         _impostorAtlasTexturen: "_karteZelleFolgt",
+        // … und der Atlas selbst (karte2 0aa3786d, karte4): jede Schicht trägt ihr Gesetz im Schlüssel, der Faden liest das Gedächtnis —
+        // was unter einem anderen Gesetz liegt, backt neu (`_karteGesetzFolgt`); bis hier stand jeder Tausch von stoff-karte, der den
+        // Bake änderte, ROT an „alt bleibt … r._kartenAtlas (1 Stoff)“ (FUND 3248061ff9: Akt 3928 und die Folge an jedem Gerät)
+        _kartenAtlas: "_karteZelleFolgt",
         // die fernen Halm-Stoffe (`_halmFerneStoffe`): der Knoten der Ferne baut neu, jeder gegossene Klon nimmt ihn am Ort
         _halmFerne: "_halmFerneFaden",
         // der Pass des Felds (bild-sicht, der Welt-March mit seinem WGSL — huelle-fenster): er fällt, der nächste Takt baut ihn aus dem
@@ -5159,7 +5164,7 @@ class AnazhRealm_studio_bruecke {
     // die Schale abfängt, verschlankt, schreibt und überträgt — so auch der Dorf-Export (`export-settlement`, Rest = SHA seiner
     // Frage) und der EINE Blatt-Atlas (der Buch-Faden fragt ihn nach dem Buch selbst). Die Karte backt der Welt-Renderer:
     // `karte` fragt die Platte (Treffer = ihre Bytes, Miss = null), `karte-ablage` legt die gebackene ab; ihr Wert trägt dazu
-    // den Stempel des Wirts (`cfg.wirt`: Stamm und Engine, VERSION maskiert). Jede Antwort nennt die Kerne, die sie liest
+    // den Stempel des Wirts (`cfg.wirt`: die Engine, VERSION maskiert; das Gesetz des Stamms im Rest). Jede Antwort nennt die Kerne, die sie liest
     // (`lesen`, die Liefer-Marke). `vorrat` wärmt nur die Platte (leere Antwort). `nurPlatte` (der Ship-Hook
     // `__anazhLiveBake === false`) baut nie: Miss = leere Antwort. Diese Funktion läuft als
     // Quelltext im Worker — sie greift auf nichts außerhalb ihres eigenen Rumpfs zu.
@@ -5842,8 +5847,8 @@ class AnazhRealm_studio_bruecke {
         // Sprung allein baut keine Karte neu); ohne ihn gibt es keine Karte auf der Platte. SIE HÄNGT AN DEN KERNEN, DIE IHR
         // KÖRPER LAS (w28-platte-fein): der Wirt backt sie aus einem Körper und nennt dessen Rest in der Ablage (`koerper`) —
         // die Schale liest die Kerne am Schlüssel dieses Körpers unter dem Gesetz von heute (`kerneVon`); steht er dort nicht,
-        // trägt die Karte jeden Kern. Der Stempel `w` bleibt der SHA über ALLE Quellen des Wirts: der Bake läuft im
-        // Haupt-Faden durch Methoden des EINEN Prototyps, dort trägt keine Naht eine Lese-Spur.
+        // trägt die Karte jeden Kern. Der Stempel `w` ist der SHA über die Engine (`start.wirt`); das Gesetz des Stamms, durch
+        // dessen Methoden der Bake im Haupt-Faden läuft, trägt der Rest selbst (`|g<Fassung>`, die Hülle des Bakes — karte2, karte4).
         let wirt = null;
         const wirtSha = () =>
             wirt ||
@@ -6383,6 +6388,13 @@ class AnazhRealm_studio_bruecke {
     // beim SENDEN: die EINE Frist (`_foundryFrist`) bleibt eine Arbeits-Uhr in Worker-Reihenfolge.
     _foundryAuftrag(f, praefix, msg, wo, fristMs, ablaufWort) {
         if (msg.type === "build-asset") this._foundryLiefer(f, "auftrag");
+        // DER NERV DES SCHLÜSSELS DER KARTE (karte4, `karteSchluesselBruch`): jede Frage der Platte trägt Stempel und Rest — still, bis
+        // einer mehr oder weniger trägt als seine Eingaben
+        if (msg.type === "karte") {
+            const riss = AnazhRealm.karteSchluesselBruch(null, msg.platte);
+            if (riss && riss !== f.schluesselRiss) this._bruchMelden(`KARTEN-SCHLÜSSEL: ${riss} · Täter: stamm/stoff-karte.js _kartePlatteFragen`); // prettier-ignore
+            f.schluesselRiss = riss;
+        }
         return new Promise((resolve) => {
             const q = f.warte || (f.warte = []);
             q.push({ praefix, msg, rang: this._foundryRang(wo), fristMs, ablaufWort, resolve, t: performance.now() });
@@ -8143,6 +8155,34 @@ AnazhRealm.tauschBautNeuBruch = (datei, gestaltAnders, neuGebaut, was) =>
     gestaltAnders === 0 && neuGebaut > 0
         ? `NERV TAUSCH BAUT NEU: ${datei} änderte keinen Gießer und baute ${neuGebaut} neu (${was || "?"}) — Täter: der Faden ohne Gestalt-Urteil (stamm/studio-bruecke.js stammTausch, gestaltGleich)`
         : null;
+// DER SCHLÜSSEL DER KARTE AUF DER PLATTE (rein, O(Stempel), karte4 9.12., Schlange A9a; DENKWEISE Satz 8): die Bytes einer Karte sind
+// eine Funktion der Engine (der Stempel `w`, `start.wirt`: die Module der Import-Karte) und des Gesetzes des Stamms, das sie backt (der
+// Rest `…|g<Fassung>`, die Hülle des Bakes, stoff-karte `_karteGesetz`). Ein Stempel mit einer Quelle des Stamms trägt MEHR als seine
+// Eingaben — jede Landung irgendeines Buchs leert die Platte (bis karte4: 76 Quellen, 30 von 40 Landungen, 0 von 41 Karten getroffen);
+// ein Rest ohne Fassung trägt WENIGER — die Karte eines alten Gesetzes läge still alt. Quelle: Mokhov, Mitchell & Peyton Jones 2018
+// (Build Systems à la Carte, minimal: je geänderter Eingabe höchstens 1 Neubau, ohne Änderung 0) → null | die Zeile des Risses
+// (`rest` undefined: nur der Stempel — die Geburt des Fadens; `wirt` null: nur der Rest — jede Frage der Platte)
+AnazhRealm.karteSchluesselBruch = (wirt, rest) => {
+    const stamm = (wirt || []).filter((u) => /\/stamm\//.test(String(u)));
+    if (stamm.length)
+        return `der Stempel trägt ${stamm.length} Quellen des Stamms (${String(stamm[0]).split("/").pop().split("?")[0]} …) — jede Landung eines Buchs leert die Platte`; // prettier-ignore
+    if (rest !== undefined && (typeof rest !== "string" || !/\|g[0-9a-f]{8}$/.test(rest)))
+        return `der Rest „${String(rest).slice(0, 60)}“ trägt kein Gesetz des Bakes (|g<Fassung>) — die Karte eines alten Gesetzes läge still alt`; // prettier-ignore
+    return null;
+};
+// der Selbsttest des Nervs (rein; `_karteGedaechtnisSelbsttest` ruft ihn): provoziert feuert er, ohne Bruch schweigt er
+AnazhRealm._karteSchluesselSelbsttest = () => {
+    const f = [];
+    const B = AnazhRealm.karteSchluesselBruch;
+    const eng = ["https://x/vendor/three.module.min.js", "https://x/vendor/three.webgpu.min.js"];
+    if (!B(["https://x/stamm/stoff-karte.js?v=1", ...eng], "fimp|bc|a1|g1fa3fde9")) f.push("NERV karteSchluesselBruch: ein Stempel mit dem Stamm schweigt"); // prettier-ignore
+    if (!B(["https://x/stamm/koerper-leib.js", ...eng])) f.push("NERV karteSchluesselBruch: die Geburt mit dem Stamm im Stempel schweigt"); // prettier-ignore
+    if (B(eng)) f.push("NERV karteSchluesselBruch: die Geburt mit der Engine allein feuert");
+    if (!B(null, "fimp|bc|a1")) f.push("NERV karteSchluesselBruch: ein Rest ohne Gesetz schweigt");
+    if (!B(eng, "fimp|bc|a1|g1fa3fde9|kahl")) f.push("NERV karteSchluesselBruch: ein Gesetz mitten im Rest schweigt");
+    if (B(eng, "fimp|bc|a1|kahl|g1fa3fde9") || B(eng, "fimp|bc|a1|g1fa3fde9")) f.push("NERV karteSchluesselBruch: feuert ohne Bruch"); // prettier-ignore
+    return f;
+};
 // DER SCHLÜSSEL EINES GEDÄCHTNISSES JE INSTANZ (rein, umbau2 9.12., Schlange A3; DENKWEISE Satz 8): was eine Instanz hält (die Vorlage, aus
 // der sie gegossen steht, die Zahlen ihres Leibs), ist das Gedächtnis einer Funktion — sein Schlüssel trägt JEDE Eingabe: die Werte der
 // Instanz (`instanz`, ein schlichtes Objekt — Zahlen, Texte, Listen, Objekte; Funktionen zählen nicht) UND die Fassung jedes Glieds, das

@@ -2994,6 +2994,10 @@ AnazhRealm._karteGedaechtnisSelbsttest = function () {
     const G = AnazhRealm.gedaechtnisTraegt;
     if (!G("voll@a1", "voll@b2", false)) f.push("NERV: ein neues Gesetz ohne Rechnung schweigt");
     if (G("voll@a1", "voll@b2", true)) f.push("NERV: ein neues Gesetz mit Rechnung feuert");
+    // … und der Schlüssel der Karte auf der Platte (karte4, studio-bruecke `karteSchluesselBruch`): Stempel nur die Engine, Gesetz im Rest
+    if (typeof AnazhRealm._karteSchluesselSelbsttest !== "function")
+        f.push("die Klasse trägt _karteSchluesselSelbsttest nicht");
+    else f.push(...AnazhRealm._karteSchluesselSelbsttest());
     return f;
 };
 // Die Bühne gibt ihren Speicher frei, wenn die Schlange so lange leer ist (ms; `_karteBuehneRuhe`).
