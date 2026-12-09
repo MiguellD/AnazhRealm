@@ -1,0 +1,9 @@
+V-planet.wetter.nebel-S2-inversion-reihe — Suchweg 09.12.2026 bis 10.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API): Videosuche „fog time-lapse“, „fog timelapse valley“ (Commons, filetype:video); Dateisuche Nebel und Inversion
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „fog inversion time lapse“ → 0 Treffer; Einzelbilder ohne Reihe vom selben Standpunkt mit belegter Zeit, nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „fog inversion time lapse“ → 0 Beobachtungen; je Beobachtung ein Tag, keine Reihe, nicht übernommen.
+4. US-Behörden (Public domain): NPS Grand Canyon Inversion über Commons (Public domain bzw. CC BY 2.0). NASA und NOAA: Satelliten-Nebelschleifen (Monterey Bay) mit CC BY 3.0 gesichtet, 640×480 px, nicht übernommen.
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „fog inversion time-lapse“ → 17 Treffer, erste Titel: Climate Change Experienced by Life on Earth-Drivers and Mechanisms of  | Mapping and conservation analysis of upper montane evergreen broad-lea; Titel gesichtet, keine Bildreihe übernommen.
+Übernommen: 32 Bilder aus 3 Videos.
+Vorgemerkt: Talkeetna-Nebel (CC BY-SA 3.0, ohne Faktor), Fog covering mountain (CC BY-SA 4.0, ohne Faktor).
+Lücke: Nebel über Tage an einem Ort mit gedruckter Uhrzeit.

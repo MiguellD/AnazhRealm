@@ -1,0 +1,9 @@
+V-same.physik.feuer-S4-rauch-reihe — Suchweg 09.12.2026 bis 10.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API): Videosuche „wildfire“, „forest fire time-lapse“, „smoke plume“, „controlled burn“, „fire burning slow motion“ (Commons)
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „wildfire smoke plume time lapse“ → 0 Treffer; Einzelbilder ohne Reihe vom selben Standpunkt mit belegter Zeit, nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „wildfire smoke plume time lapse“ → 0 Beobachtungen; je Beobachtung ein Tag, keine Reihe, nicht übernommen.
+4. US-Behörden (Public domain): NOAA, CIRA und NASA Satelliten-Schleifen (Public domain) gesichtet; Bildzeit nur im Video eingebrannt, nicht übernommen. USFS, BLM Prescribed-Burn-Videos (Public domain) gesichtet, ohne Faktor.
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „wildfire smoke plume time-lapse photography“ → 0 Treffer; Titel gesichtet, keine Bildreihe übernommen.
+Übernommen: 24 Bilder aus 2 Videos.
+Vorgemerkt: Garnet Fire, Pika Fire, Dean Creek, Ray Mesa (Public domain bzw. CC BY 4.0).
+Lücke: Feuer mit gedruckter Bildfolge über mehrere Minuten, belegte Echtzeit je Bild.

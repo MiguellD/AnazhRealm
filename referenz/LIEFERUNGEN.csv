@@ -295,3 +295,12 @@ anker-tageszeit-licht-folgen-0912x;2026-12-10 00:17;anker-tageszeit-licht-folgen
 anker-wetterlage-datum-ort-nachtrag;2026-12-10 00:17;;0;0;0.0;0;0;4 ok · 0 anders · 0 fehlt;5;;2026-12-10 00:16;frei
 anker-zeitreihe-ort-ergaenzung-0912x;2026-12-10 00:17;anker-zeitreihe-ort-ergaenzung-0912x;75;75;245.4;0;0;155 ok · 0 anders · 0 fehlt;80;;2026-12-10 00:16;frei
 anker-zeitreihe-ort-ersatz-0912x;2026-12-10 00:17;anker-zeitreihe-ort-ersatz-0912x;16;16;47.7;0;0;36 ok · 0 anders · 0 fehlt;20;;2026-12-10 00:16;frei
+V-leben.tiere.bewegung-S3-schwimmen-reihe;2026-12-10 00:49;V-leben.tiere.bewegung-S3-schwimmen-reihe;46;46;6.2;0;0;55 ok · 0 anders · 0 fehlt;9;;2026-12-10 00:48;frei
+V-mensch.stadt.menge-S2-gedraenge-reihe;2026-12-10 00:49;V-mensch.stadt.menge-S2-gedraenge-reihe;20;20;2.9;0;0;26 ok · 0 anders · 0 fehlt;6;;2026-12-10 00:48;frei
+V-planet.gestein.erosion-S4-happisburgh-reihe;2026-12-10 00:49;V-planet.gestein.erosion-S4-happisburgh-reihe;13;13;25.1;0;0;31 ok · 0 anders · 0 fehlt;18;;2026-12-10 00:48;frei
+V-planet.wasser.eis-S1-schneepegel-tagesreihe;2026-12-10 00:49;V-planet.wasser.eis-S1-schneepegel-tagesreihe;94;94;140.9;0;0;103 ok · 0 anders · 0 fehlt;8;;2026-12-10 00:48;frei
+V-planet.wasser.fluss-S2-wasserfall-reihe;2026-12-10 00:49;V-planet.wasser.fluss-S2-wasserfall-reihe;10;10;2.0;0;0;16 ok · 0 anders · 0 fehlt;6;;2026-12-10 00:48;frei
+V-planet.wetter.nebel-S2-inversion-reihe;2026-12-10 00:49;V-planet.wetter.nebel-S2-inversion-reihe;32;32;3.5;0;0;40 ok · 0 anders · 0 fehlt;8;;2026-12-10 00:48;frei
+V-same.physik.feuer-S4-rauch-reihe;2026-12-10 00:49;V-same.physik.feuer-S4-rauch-reihe;24;24;5.6;0;0;31 ok · 0 anders · 0 fehlt;7;;2026-12-10 00:48;frei
+anker-wetterlage-datum-ort-nachtrag2-0912y;2026-12-10 00:49;;0;0;0.0;0;0;6 ok · 0 anders · 0 fehlt;7;;2026-12-10 00:48;frei
+anker-zeitreihe-ort-ersatz2-0912y;2026-12-10 00:49;anker-zeitreihe-ort-ersatz2-0912y;12;12;34.6;0;0;29 ok · 0 anders · 0 fehlt;17;;2026-12-10 00:48;frei

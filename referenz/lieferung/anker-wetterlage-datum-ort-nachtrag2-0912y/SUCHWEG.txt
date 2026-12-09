@@ -1,0 +1,9 @@
+anker-wetterlage-datum-ort-nachtrag2-0912y — Suchweg 09.12.2026 bis 10.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API): Wikitext, Beschreibung und Kategorien der 134 Zeilen ohne Ort oder Datum (prop=revisions, categories); Schlagwortliste für Ortsnamen, Treffer je Zeile mit Fundstelle
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „place date weather photograph fog snow hail“ → 0 Treffer; Einzelbilder ohne Reihe vom selben Standpunkt mit belegter Zeit, nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „place date weather photograph fog snow hail“ → 0 Beobachtungen; je Beobachtung ein Tag, keine Reihe, nicht übernommen.
+4. US-Behörden (Public domain): NOAA-Bildarchiv und NASA-Dateitexte auf Commons (Ada Oklahoma, Kinderhook Michigan, Indonesien 1997).
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „weather photograph location date“ → 1119 Treffer, erste Titel: Behaviour-Based Temperature-Sensor Role Inference and Lagged Weight-Ga | Aboveground Occurrence of &lt;i&gt;Kaloula borealis&lt;/i&gt; in Relat; Titel gesichtet, keine Bildreihe übernommen.
+Übernommen: Ort und Datum aus den Dateiseiten.
+Vorgemerkt: Flickr-Originale: geladen, nicht grösser.
+Lücke: Orte für Unsplash- und Stockbild-Übernahmen ohne Ortsangabe.

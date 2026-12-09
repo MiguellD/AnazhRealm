@@ -1,0 +1,9 @@
+anker-zeitreihe-ort-ersatz2-0912y — Suchweg 09.12.2026 bis 10.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API): Jahres-Kategorien „<Ort> in <Jahr>“ im Umkreis von 15 Jahren (Rest bis 60) für 18 Zeilen; Filter Ortsname, Mindestgrösse, Auswahl am Übersichtsbogen
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „historic photograph same place different years“ → 6 Treffer, erste: ALBERTA 1968 auto license plate TYPE 1 | An Oasis for Astronomers | Dumbuie Dun; Einzelbilder ohne Reihe vom selben Standpunkt mit belegter Zeit, nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „historic photograph same place different years“ → 28 Beobachtungen; je Beobachtung ein Tag, keine Reihe, nicht übernommen.
+4. US-Behörden (Public domain): Library of Congress und NARA über Commons (LCCN- und NARA-Dateien in den Jahres-Kategorien).
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „repeat photography historic city“ → 58 Treffer, erste Titel: Sensory regimes of gentrification: urban transformation, embodied expe | Decoding the dead: new combined application of strontium and lead isot; Titel gesichtet, keine Bildreihe übernommen.
+Übernommen: 12 Bilder für 13 Zeilen.
+Vorgemerkt: Jahrzehnt-Kategorien für Brandenburger Tor und Parthenon.
+Lücke: 5 Zeilen ohne Ersatz.

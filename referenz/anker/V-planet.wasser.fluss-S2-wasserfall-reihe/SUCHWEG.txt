@@ -1,0 +1,9 @@
+V-planet.wasser.fluss-S2-wasserfall-reihe — Suchweg 09.12.2026 bis 10.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API): Videosuche „waterfall time-lapse“, „waterfall slow motion“ (Commons)
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „waterfall video frames“ → 6 Treffer, erste: No Known Restrictions: Victoria Falls from the Car | EepyBird's Sticky Note experiment on Vimeo | Flying & Falls; Einzelbilder ohne Reihe vom selben Standpunkt mit belegter Zeit, nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „waterfall video frames“ → 0 Beobachtungen; je Beobachtung ein Tag, keine Reihe, nicht übernommen.
+4. US-Behörden (Public domain): NPS Staircase Falls Timelapse (4K, CC BY 4.0, Schatten über Fels) gesichtet.
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „waterfall flow video“ → 338 Treffer, erste Titel: Active textiles move in confined areas. | CT-based clinical deep learning radiomics nomogram for preoperative di; Titel gesichtet, keine Bildreihe übernommen.
+Übernommen: 10 Bilder aus 1 Video.
+Vorgemerkt: Le capelan, Svartifoss, Steelhead Falls.
+Lücke: Wasserfall über Jahreszeiten vom selben Standpunkt.

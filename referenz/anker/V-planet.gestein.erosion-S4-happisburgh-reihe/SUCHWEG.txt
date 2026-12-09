@@ -1,0 +1,9 @@
+V-planet.gestein.erosion-S4-happisburgh-reihe — Suchweg 09.12.2026 bis 10.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API): Dateisuche „Happisburgh erosion“, „Happisburgh cliff“, „Beach Road Happisburgh“ (Commons, 113 Dateien, 17 Jahre); Jahres-Kategorien für Niagara, Horseshoe Falls, Old Man of the Mountain, Cape Hatteras: ohne Jahres-Kategorien
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „coastal erosion repeat photographs cliff“ → 0 Treffer; Einzelbilder ohne Reihe vom selben Standpunkt mit belegter Zeit, nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „coastal erosion repeat photographs cliff“ → 0 Beobachtungen; je Beobachtung ein Tag, keine Reihe, nicht übernommen.
+4. US-Behörden (Public domain): USGS Coastal Change und USACE Berichte über Commons (nur PDF-Scans, keine Fotoreihe).
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „coastal erosion repeat photography cliff retreat“ → 4 Treffer, erste Titel: Multi-Sensor Geometric Documentation of Cultural Heritage at Risk Acro | Harmonising topographic & remotely sensed datasets, a reference datase; Titel gesichtet, keine Bildreihe übernommen.
+Übernommen: 13 Bilder, 13 Jahre.
+Vorgemerkt: Wiederholungsaufnahmen Niagara, Old Man of the Mountain.
+Lücke: Wiederholungsaufnahme vom selben Punkt mit Messwert des Rückgangs.

@@ -1,0 +1,9 @@
+V-mensch.stadt.menge-S2-gedraenge-reihe — Suchweg 09.12.2026 bis 10.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API): Videosuche „crowd“, „crowd time-lapse“, „rush hour time-lapse“, „pedestrians time-lapse“, „audience time-lapse“ (Commons)
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „crowd time lapse station“ → 0 Treffer; Einzelbilder ohne Reihe vom selben Standpunkt mit belegter Zeit, nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „crowd time lapse station“ → 0 Beobachtungen; je Beobachtung ein Tag, keine Reihe, nicht übernommen.
+4. US-Behörden (Public domain): Keine US-Behörden-Videos mit Menschenmenge und Zeitangabe gefunden (NPS Time-lapse zu Eclipse in Saint Johnsbury CC0, 4K, Menge im Blick nur Zuschauer; 322 MB, nicht geladen).
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „crowd density time-lapse“ → 119 Treffer, erste Titel: Plant counting: origins, development, and future paths. | A principal-stress rule for cell division in epithelia.; Titel gesichtet, keine Bildreihe übernommen.
+Übernommen: 20 Bilder aus 2 Videos.
+Vorgemerkt: Eclipse-Menge Saint Johnsbury (CC0, 4K).
+Lücke: Menge mit gedrucktem Faktor oder Uhrzeit je Bild.

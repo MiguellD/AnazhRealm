@@ -1,0 +1,9 @@
+V-planet.wasser.eis-S1-schneepegel-tagesreihe — Suchweg 09.12.2026 bis 10.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API): Dateisuche „snow stake“, „snow pole depth“, „snow depth marker“, „Schneepegel“, „snow gauge“, „snow measuring stake“ (Commons: nur Einzelbilder, keine tägliche Reihe)
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „snow stake daily camera“ → 0 Treffer; Einzelbilder ohne Reihe vom selben Standpunkt mit belegter Zeit, nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „snow stake daily camera“ → 0 Beobachtungen; je Beobachtung ein Tag, keine Reihe, nicht übernommen.
+4. US-Behörden (Public domain): USGS ScienceBase (Public domain): Datenfreigabe Snoqualmie Pass, 4 Zip-Dateien mit 370 Fotos, CSV mit Schneehöhen; NASA NSIDC „SnowEx20 Time-Lapse Imagery“ (Earthdata-Anmeldung nötig, nicht geladen); UC Berkeley Central Sierra Snow Lab auf Dryad (Zugang geprüft, 3,95 GB, Lizenz nicht geprüft, nicht geladen).
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „snow depth camera daily photographs“ → 140 Treffer, erste Titel: Mechanisms Linking Human Activities to Habitat Use by Amur Tigers and  | Seasonal coat-colour moulting phenology of snowshoe hares in a Yukon b; Titel gesichtet, keine Bildreihe übernommen.
+Übernommen: 94 Bilder, 1 Pegel.
+Vorgemerkt: Weitere Stationen der USGS-Freigabe (Olallie Meadows, Idaho) nicht gesichtet.
+Lücke: Pegel über mehrere Winter am selben Ort mit freier Lizenz.
