@@ -438,7 +438,9 @@ async function halterSelbsttest() {
 // Ausgabe, Ausgang und das Bild. Der Raum trägt nur die Griffe der Welt (HAND.griffe), nie eine Shell; was den Stand des Agenten an
 // seinem Gerät liest (schritt, mappe, lande, brief, studio), bleibt dort, beim Namen.
 // Band: Bazel Blog 2019-05-07 („Builds without the Bytes“): der Klient lädt nur, was er braucht, die Ausführung bleibt am Werker — 2× Bauzeit
-const HAND = Object.freeze({ port: 4312, griffe: Object.freeze(["akt", "lies", "blick", "bild", "schau", "tausch", "reise", "fahrt", "probe"]), dateiMax: 4 << 20, koerperMax: 64 << 10, wiederMs: 1000, wegMs: 500, frachtMax: 6 << 20, daten: /\.(png|jpe?g|json|html|txt)$/i, innen: Object.freeze(["bild", "schirm", "karte"]) }); // prettier-ignore
+// DER STAND (platz3 9.12., Schlange A22b): `stand` sind die Griffe, die den Stand des Agenten lesen — sie rechnen im Faden des stehenden
+// Wächters HIER (`handStandFaden`), `env` die Namen, die der Körper aus der Shell des Agenten mitbringt (das Transkript findet seine Sitzung)
+const HAND = Object.freeze({ port: 4312, griffe: Object.freeze(["akt", "lies", "blick", "bild", "schau", "tausch", "reise", "fahrt", "probe"]), stand: Object.freeze(["schritt", "mappe", "lande", "wort", "fund", "brief"]), env: Object.freeze(["CLAUDE_CODE_SESSION_ID", "WERKBANK_GANZ", "WERKBANK_GESAGT", "WERKBANK_LANDE_NEU"]), dateiMax: 4 << 20, koerperMax: 64 << 10, wiederMs: 1000, wegMs: 500, frachtMax: 6 << 20, daten: /\.(png|jpe?g|json|html|txt)$/i, innen: Object.freeze(["bild", "schirm", "karte"]) }); // prettier-ignore
 
 // (rein) die Zeile eines Griffs der Hand: der Körper { argv, autor, baum } und `heim` (die Heim-Datei des Baums, { geraet } | null),
 // `hier` der Rechnername dieses Geräts, `aufloesen` Name → Rechnername, `istDatei(rel)` → { argv (ohne --geraet, ohne --datei), host,
@@ -446,9 +448,12 @@ const HAND = Object.freeze({ port: 4312, griffe: Object.freeze(["akt", "lies", "
 function handZeile({ argv, autor, baum } = {}, { heim = null, hier = null, aufloesen = (g) => g, istDatei = () => false } = {}) {
     if (!Array.isArray(argv) || !argv.length || argv.some((x) => typeof x !== "string" || x.length > 4000)) return { fehler: "die Hand: `argv` ist eine Liste von Texten, der Griff zuerst" }; // prettier-ignore
     const griff = argv[0];
-    if (!HAND.griffe.includes(griff)) return { fehler: `die Hand trägt nur die Griffe der Welt (${HAND.griffe.join(" · ")}) — \`${griff.slice(0, 40)}\` liest den Stand deines Agenten an seinem Gerät: \`node scripts/werkbank.cjs ${griff.slice(0, 40)} …\`` }; // prettier-ignore
+    const stand = HAND.stand.includes(griff);
+    if (!HAND.griffe.includes(griff) && !stand) return { fehler: `die Hand trägt die Griffe der Welt (${HAND.griffe.join(" · ")}) und des Stands (${HAND.stand.join(" · ")}) — \`${griff.slice(0, 40)}\` ist keiner (Dienste und Studio nie)` }; // prettier-ignore
     if (!/^[\w.-]{1,40}$/.test(String(autor || ""))) return { fehler: "die Hand: der Autor fehlt oder taugt nicht als Name (WERKBANK_AUTOR)" };
     if (typeof baum !== "string" || !path.isAbsolute(baum)) return { fehler: "die Hand: der Baum ist ein absoluter Pfad (der Baum, aus dem du rufst)" };
+    // ein Griff des Stands rechnet HIER im Faden des Wächters (sein Stand, sein Transkript, sein git liegen an diesem Gerät), nie dort
+    if (stand) return { argv: [...argv], stand: true, host: hier, ziel: null, dateien: [] };
     const ig = argv.indexOf("--geraet");
     const id = argv.indexOf("--datei");
     const name = ig > 0 ? argv[ig + 1] : heim && heim.geraet;
@@ -488,12 +493,13 @@ function handZeile({ argv, autor, baum } = {}, { heim = null, hier = null, auflo
 // (rein) `argv` (ohne node und Skript) · `autor` · `fern` der Name des Heim-Geräts, wenn es ein anderes ist, sonst null → Text | null
 function handPflicht({ argv = [], autor = "", fern = null } = {}) {
     const griff = argv[0];
-    if (!fern || !HAND.griffe.includes(griff) || !/^[a-z][\w-]*\d$/i.test(String(autor || "")) || argv.includes("--selbsttest")) return null;
+    const stand = HAND.stand.includes(griff);
+    if (!fern || !(HAND.griffe.includes(griff) || stand) || !/^[a-z][\w-]*\d$/i.test(String(autor || "")) || argv.includes("--selbsttest")) return null; // prettier-ignore
     // die Tür und das Gerät nennt das Heim selbst: `--port`/`--geraet` mit ihrem Wert fallen aus dem genannten Griff
     const weg = new Set();
     argv.forEach((x, k) => (x === "--port" || x === "--geraet") && (weg.add(k), weg.add(k + 1)));
     const rest = argv.slice(1).filter((_, k) => !weg.has(k + 1)).map((x) => (/^[\w./:=,@-]+$/.test(x) ? x : `'${x.replace(/'/g, "''")}'`)).join(" "); // prettier-ignore
-    return `die Hand ist dein Weg an die Welt — das Heim deines Baums liegt an ${fern}: \`${griff}\` über node startete an diesem Gerät einen Prozess (≈ 0,9 s, 80–170 MB) für eine Welt, die dort steht. Derselbe Griff ohne Prozess hier: \`$env:WERKBANK_AUTOR='${autor}'; & scripts/hand.ps1 ${griff}${rest ? ` ${rest}` : ""}\` (scripts/lib/raum-halter.cjs handPflicht; \`schritt\`, \`mappe\`, \`lande\`, \`wort\`, \`studio\` bleiben node)`; // prettier-ignore
+    return `die Hand ist dein Weg an die Welt — das Heim deines Baums liegt an ${fern}: \`${griff}\` über node startete an diesem Gerät einen Prozess (≈ 0,9 s, 80–170 MB) ${stand ? "für einen Griff, den der stehende Wächter hier in seinem Faden rechnet" : "für eine Welt, die dort steht"}. Derselbe Griff ohne Prozess hier: \`$env:WERKBANK_AUTOR='${autor}'; & scripts/hand.ps1 ${griff}${rest ? ` ${rest}` : ""}\` (scripts/lib/raum-halter.cjs handPflicht; die Welt rechnet an ${fern}, der Stand — ${HAND.stand.join(" · ")} — im Faden des Wächters hier, nur \`studio\` bleibt node)`; // prettier-ignore
 }
 
 // (liest) die Pflicht am Eingang der Werkbank, VOR jedem anderen require (gemessen 20:3x: hinter den Modulen der Werkbank kostete die
@@ -501,7 +507,8 @@ function handPflicht({ argv = [], autor = "", fern = null } = {}) {
 // das Gerät über wort.cjs `geraetAufloesen` — erst, wenn ein Macher einen Griff der Welt ruft → Text | null
 function handPflichtAmEingang(baum, argv = [], env = process.env) {
     const autor = String(env.WERKBANK_AUTOR || "");
-    if (env.CI || !HAND.griffe.includes(argv[0]) || !/\d$/.test(autor) || argv.includes("--selbsttest")) return null;
+    // WERKBANK_HAND_FADEN: der Griff läuft schon im Faden der Hand (`handStandFaden`) — die Pflicht verwiese ihn an sich selbst
+    if (env.CI || env.WERKBANK_HAND_FADEN || !(HAND.griffe.includes(argv[0]) || HAND.stand.includes(argv[0])) || !/\d$/.test(autor) || argv.includes("--selbsttest")) return null; // prettier-ignore
     let heim = null;
     try {
         const g = path.join(baum, ".git");
@@ -702,6 +709,65 @@ function handFrachtAblegen({ baum, fracht, host, fern = null, jetzt = Date.now()
     return { zeilen: zeilen.length, blaetter, verweigert, zeile: teile.length ? `FRACHT ${teile.join(" · ")}` : "" };
 }
 
+// DER STAND IM FADEN (platz3 9.12., Schlange A22b; Journal 9.12. 23:0x: `schritt`, `mappe`, `lande` eines Machers mit Heim OMEN liefen als
+// node an der Radeon, je ≈ 0,9 s Start und 80–170 MB): ein Griff des Stands (HAND.stand) rechnet in einem Faden (worker_threads) des
+// stehenden Wächters — die werkbank.cjs SEINES Baums, sein argv, sein Name, die Sitzung seiner Shell (HAND.env), der Baum als cwd jedes
+// Kinds (`handStandVorspann`); `process.exit` endet nur den Faden. Band: Node v20, Worker 6,8 ms und 4–8 MB gegen Prozess 32,4 ms und
+// 31–36 MB (javascript.plainenglish.io 2025); Bazel-Commit 4cc7b77 (2017): kein lokaler Rückfall → Promise { code, aus, err, ms, pid }
+function handStandFaden({ baum, argv, autor, env = {} }) {
+    const { Worker } = require("worker_threads");
+    const datei = path.join(baum, "scripts", "werkbank.cjs");
+    if (!fs.existsSync(datei)) return Promise.reject(new Error(`im Baum ${baum} steht keine scripts/werkbank.cjs`));
+    // die Umgebung des Wächters ohne seine eigenen Namen der Werkbank (Tür, Übergabe, Hüter) — dazu, was die Shell des Rufers mitgab
+    const basis = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^WERKBANK_/.test(k) && k !== "CLAUDE_CODE_SESSION_ID"));
+    const mit = {};
+    for (const k of HAND.env) if (env && typeof env[k] === "string" && env[k] && env[k].length <= 400) mit[k] = env[k];
+    const t0 = Date.now();
+    return new Promise((ja) => {
+        const w = new Worker(__filename, { workerData: { handStand: { baum, datei } }, argv, env: { ...basis, ...mit, WERKBANK_AUTOR: autor, WERKBANK_HAND_FADEN: "1" }, stdout: true, stderr: true }); // prettier-ignore
+        const o = { code: null, aus: "", err: "", ms: 0, pid: null };
+        // fertig, wenn der Faden endete und beide Ströme leer sind — spätestens 250 ms nach seinem Ende (ein Strom ohne `end` hält nie)
+        let offen = 3, ms = 0; // prettier-ignore
+        const fertig = () => --offen === 0 && ja({ ...o, ms });
+        w.stdout.setEncoding("utf8").on("data", (c) => (o.aus += c)).on("end", fertig);
+        w.stderr.setEncoding("utf8").on("data", (c) => (o.err += c)).on("end", fertig);
+        w.on("message", (m) => m && m.pid && (o.pid = m.pid));
+        w.on("error", (e) => (o.err += `${(e && e.stack) || e}\n`));
+        w.on("exit", (code) => ((o.code = code), (ms = Date.now() - t0), setTimeout(() => offen > 0 && ((offen = 0), ja({ ...o, ms })), 250).unref(), fertig())); // prettier-ignore
+    });
+}
+
+// DER NERV DES STANDS (rein, O(1), an der Stelle, wo die Antwort des Fadens steht): ein Griff des Stands rechnete in einem ANDEREN Prozess
+// als dem Wächter (oder sein Faden nannte keinen) — Schwelle 0 neue Prozesse je Griff (Bazel-Commit 4cc7b77, 2017: 0 lokale Rückfälle)
+function handStandNerv({ griff, pid, hier }) {
+    return pid === hier ? null : `NERV hand-stand: \`${griff}\` rechnete nicht im Wächter ${hier} (Prozess ${pid == null ? "ungenannt" : pid}) — Schwelle 0 neue Prozesse je Griff des Stands · Täter raum (scripts/lib/raum-halter.cjs handStandFaden)`; // prettier-ignore
+}
+
+// (rein) die Argumente eines Rufs an child_process mit dem Baum als cwd, wo der Rufer keinen nennt — die Gestalten der Node-API:
+// (cmd), (cmd, opts), (cmd, args, opts), (cmd, cb), (cmd, args, cb); ein leerer Platz (undefined) an der Stelle der Optionen wird sie
+function handMitCwd(n, a, baum) {
+    const k = a.findIndex((x, i) => i > 0 && x && typeof x === "object" && !Array.isArray(x));
+    if (k > 0) return a[k].cwd == null ? a.map((x, i) => (i === k ? { ...x, cwd: baum } : x)) : a;
+    const pos = /^exec(Sync)?$/.test(n) || !Array.isArray(a[1]) ? 1 : 2;
+    return a.length > pos && a[pos] == null ? a.map((x, i) => (i === pos ? { cwd: baum } : x)) : [...a.slice(0, pos), { cwd: baum }, ...a.slice(pos)]; // prettier-ignore
+}
+
+// der Vorspann im Faden: ein Faden hat kein eigenes cwd (`process.chdir` fehlt dort) — `process.cwd()` und jedes Kind nennen den Baum
+function handStandVorspann(baum, cp = require("child_process"), proc = process) {
+    const util = require("util");
+    proc.cwd = () => baum;
+    for (const n of ["spawn", "spawnSync", "exec", "execSync", "execFile", "execFileSync", "fork"]) {
+        const alt = cp[n];
+        if (typeof alt !== "function" || alt.handCwd) continue;
+        const neu = function (...a) {
+            return alt.apply(this, handMitCwd(n, a, baum));
+        };
+        if (alt[util.promisify.custom]) neu[util.promisify.custom] = (...a) => alt[util.promisify.custom](...handMitCwd(n, a, baum));
+        neu.handCwd = true;
+        cp[n] = neu;
+    }
+}
+
 // DIE TÜR DER HAND (im stehenden Wächter, werkbank.cjs `buchWache`): POST /hand { argv, autor, baum } → { code, aus, err, ms, dortMs, host,
 // datei (das Bild an DIESEM Gerät), texte, ohne }. `ruf(host, nutzlast, wer, ablage)` ist der Raum-Ruf `/befehl` (wort.cjs `raumRuf`),
 // `heim(baum)` die Heim-Datei, `kopf(baum)` der Kopf. Hält ein anderer Prozess den Port (der Vorgänger im Wechsel des Wächters), lauscht
@@ -726,6 +792,21 @@ function handTuer({ port = HAND.port, ruf, heim = () => null, kopf = kopfVonBaum
         const istDatei = (rel) => { try { return fs.statSync(path.join(baum, rel)).isFile(); } catch { return false; } }; // prettier-ignore
         const z = handZeile({ ...r, baum }, { heim: baum ? heim(baum) : null, hier, aufloesen, istDatei });
         if (z.fehler) return antworte(res, 400, z);
+        if (z.stand) {
+            st.rufe++;
+            st.n++;
+            try {
+                const o = await handStandFaden({ baum, argv: z.argv, autor: r.autor, env: r.env });
+                const nerv = handStandNerv({ griff: z.argv[0], pid: o.pid, hier: process.pid });
+                if (nerv) (st.nerv = { text: nerv, um: Date.now() }), sag(nerv);
+                if (melde) melde({ ...st });
+                return antworte(res, 200, { code: o.code, aus: o.aus, err: o.err, ms: Date.now() - t0, dortMs: o.ms, host: hier, gast: `im Faden des Wächters (Prozess ${process.pid}, ${o.pid === process.pid ? "kein neuer" : `NEUER ${o.pid}`})`, datei: null, texte: 0, ohne: [], ...(nerv ? { nerv } : {}) }); // prettier-ignore
+            } catch (e) {
+                return antworte(res, 502, { fehler: `die Hand: ${e.message}` });
+            } finally {
+                st.rufe--;
+            }
+        }
         const texte = {};
         const ohne = [];
         for (const rel of z.dateien) {
@@ -832,14 +913,18 @@ async function handSelbsttest() {
     const bl = z(["blick", "--gier", "30", "--datei", "x/b.jpg"]);
     if (bl.fehler || bl.ziel !== path.join(B, "x", "b.jpg") || bl.argv.includes("--datei") || bl.dateien.length) f.push(`blick --datei: ${JSON.stringify(bl)}`);
     if (z(["akt", "--geraet", "RADEON"]).fehler == null) f.push("ein Griff an dieses Gerät ging über die Hand");
-    for (const x of [["lande"], ["schritt", "K"], ["start", "--echt"], ["-e", "x"], [], "akt"]) if (!z(x).fehler) f.push(`die Hand nahm ${JSON.stringify(x)}`);
+    for (const x of [["studio", "x", "sieh"], ["start", "--echt"], ["-e", "x"], [], "akt"]) if (!z(x).fehler) f.push(`die Hand nahm ${JSON.stringify(x)}`);
+    // (A22b) ein Griff des Stands bleibt an diesem Gerät, reist nie und trägt keine Datei — auch ohne fernes Heim
+    for (const x of [["lande", "-m", "x"], ["schritt", "K", "stamm/x.js"]]) { const s = z(x); if (!s.stand || s.host !== "RADEON" || s.dateien.length || s.argv.join(" ") !== x.join(" ")) f.push(`der Stand-Griff ${x[0]} über die Hand: ${JSON.stringify(s)}`); } // prettier-ignore
     if (!z(["akt"], { heim: null }).fehler) f.push("ein Baum ohne Heim ging über die Hand");
     // DIE HAND IST DER EINE WEG (Lauf 3): der Griff der Welt eines fernen Machers über node verweigert und nennt die Hand ohne --port/--geraet;
     // ein Heim hier, ein Name ohne Ziffer (Koordinator, Folge), ein Griff des Stands (schritt, lande) und ein Selbsttest gehen durch
     const hp = handPflicht({ argv: ["blick", "--port", "4496", "--gier", "30", "--geraet", "omen"], autor: "platz6", fern: "OMEN" });
     if (!hp || !hp.includes("& scripts/hand.ps1 blick --gier 30`") || !hp.includes("an OMEN")) f.push(`handPflicht nannte die Hand nicht wörtlich: ${hp}`);
     if (!/hand\.ps1 tausch stamm\/x\.js --aus 'C:\\b aum'/.test(handPflicht({ argv: ["tausch", "stamm/x.js", "--aus", "C:\\b aum"], autor: "platz6", fern: "OMEN" }) || "")) f.push("handPflicht zitierte einen Pfad mit Leerzeichen nicht"); // prettier-ignore
-    for (const [a, au, fe] of [[["akt"], "platz6", null], [["akt"], "koordinator", "OMEN"], [["schritt", "K"], "platz6", "OMEN"], [["lande"], "platz6", "OMEN"], [["akt", "--selbsttest"], "platz6", "OMEN"], [[], "platz6", "OMEN"]]) if (handPflicht({ argv: a, autor: au, fern: fe })) f.push(`handPflicht verweigerte ${JSON.stringify([a, au, fe])}`); // prettier-ignore
+    // (A22b) der Stand eines fernen Machers geht nie mehr über node — die Pflicht nennt die Hand wie für jeden Weltgriff; `studio` bleibt node
+    for (const a of [["schritt", "K", "a b"], ["lande", "-m", "x"], ["mappe"], ["wort", "--an", "koordinator", "t"]]) if (!(handPflicht({ argv: a, autor: "platz6", fern: "OMEN" }) || "").includes(`& scripts/hand.ps1 ${a[0]}`)) f.push(`handPflicht ließ den Stand-Griff ${a[0]} über node`); // prettier-ignore
+    for (const [a, au, fe] of [[["akt"], "platz6", null], [["akt"], "koordinator", "OMEN"], [["studio", "x", "sieh"], "platz6", "OMEN"], [["schritt", "K"], "platz6", null], [["akt", "--selbsttest"], "platz6", "OMEN"], [[], "platz6", "OMEN"]]) if (handPflicht({ argv: a, autor: au, fern: fe })) f.push(`handPflicht verweigerte ${JSON.stringify([a, au, fe])}`); // prettier-ignore
     // am Eingang: das Heim aus dem git-Verzeichnis eines Baums (ein Gerät, das nicht dieses ist), ohne Heim und für den Koordinator nie
     {
         const eb = fs.mkdtempSync(path.join(os.tmpdir(), "hand-eingang-"));
@@ -849,7 +934,8 @@ async function handSelbsttest() {
             if (handPflichtAmEingang(eb, ["akt"], env)) f.push("handPflichtAmEingang verweigerte einen Baum ohne Heim");
             fs.writeFileSync(path.join(eb, ".git", "werkbank-heim.json"), JSON.stringify({ geraet: "TESTGERAET", port: 4851 }));
             if (!/hand\.ps1 akt`/.test(handPflichtAmEingang(eb, ["akt"], env) || "")) f.push("handPflichtAmEingang ließ den Griff eines fernen Machers durch");
-            if (handPflichtAmEingang(eb, ["akt"], { WERKBANK_AUTOR: "koordinator" }) || handPflichtAmEingang(eb, ["akt"], { ...env, CI: "1" }) || handPflichtAmEingang(eb, ["schritt", "R"], env)) f.push("handPflichtAmEingang verweigerte Koordinator, CI oder einen Griff des Stands"); // prettier-ignore
+            if (handPflichtAmEingang(eb, ["akt"], { WERKBANK_AUTOR: "koordinator" }) || handPflichtAmEingang(eb, ["akt"], { ...env, CI: "1" }) || handPflichtAmEingang(eb, ["schritt", "R"], { ...env, WERKBANK_HAND_FADEN: "1" })) f.push("handPflichtAmEingang verweigerte Koordinator, CI oder einen Griff im Faden der Hand"); // prettier-ignore
+            if (!/hand\.ps1 schritt R`/.test(handPflichtAmEingang(eb, ["schritt", "R"], env) || "")) f.push("handPflichtAmEingang ließ einen Griff des Stands eines fernen Machers über node");
             // (Koordinator 9.12., Tor 1: „ein Radeon-Platz, der als Gast `--geraet omen` ruft, geht unverändert durch“) — das Heim an DIESEM
             // Gerät lenkt nie, auch nicht mit dem Flag eines fremden Geräts; Mutante „das Flag lenkt“ (verweigert, weil --geraet fern ist) fällt hier
             fs.writeFileSync(path.join(eb, ".git", "werkbank-heim.json"), JSON.stringify({ geraet: require("./wort.cjs").geraetHier(), port: 4496 }));
@@ -957,6 +1043,29 @@ async function handSelbsttest() {
         if (r2.status !== 200 || gefahren[2].last.argv.join(" ") !== "blick" || Object.keys(gefahren[2].last.texte).length || r2.o.datei !== path.join(baum, "b.png")) f.push(`der Blick über die Hand: ${JSON.stringify(r2)} · dort ${JSON.stringify(gefahren[2] && gefahren[2].last.argv)}`); // prettier-ignore
         const r3 = await post({ argv: ["start", "--echt"], autor: "platz6", baum });
         if (r3.status !== 400 || gefahren.length !== 3) f.push(`ein Dienst reiste über die Hand: ${JSON.stringify(r3)}`);
+        // (A22b) DER STAND IM FADEN: die Werkbank des Baums rechnet in diesem Prozess — argv, Name, Sitzung, cwd des Kinds, Ausgang; nichts reist
+        fs.mkdirSync(path.join(baum, "scripts"), { recursive: true });
+        fs.writeFileSync(path.join(baum, "scripts", "werkbank.cjs"), 'const k = require("child_process").execSync(process.platform === "win32" ? "cd" : "pwd", { encoding: "utf8" }).trim();\nconsole.log([...process.argv.slice(2), process.env.WERKBANK_AUTOR, process.env.CLAUDE_CODE_SESSION_ID, process.env.WERKBANK_PORT || "-", process.pid, process.cwd(), k].join("|"));\nconsole.error("rot");\nprocess.exitCode = 4;\n'); // prettier-ignore
+        const vorPort = process.env.WERKBANK_PORT;
+        process.env.WERKBANK_PORT = "4496"; // der Name des Wächters reist nie in den Faden
+        const ts = Date.now();
+        const rs = await post({ argv: ["schritt", "K", "a b"], autor: "platz6", baum, env: { CLAUDE_CODE_SESSION_ID: "sitzung-1", PATH: "nie" } });
+        handSelbsttest.zahl.standMs = Date.now() - ts;
+        if (vorPort === undefined) delete process.env.WERKBANK_PORT;
+        else process.env.WERKBANK_PORT = vorPort;
+        const soll = ["schritt", "K", "a b", "platz6", "sitzung-1", "-", String(process.pid), baum, baum].join("|");
+        if (rs.status !== 200 || rs.o.code !== 4 || rs.o.aus.trim().toLowerCase() !== soll.toLowerCase() || rs.o.err.trim() !== "rot" || gefahren.length !== 3 || !/kein neuer/.test(rs.o.gast || "")) f.push(`der Stand im Faden: ${JSON.stringify(rs).slice(0, 400)} · Soll ${soll}`); // prettier-ignore
+        // die ECHTE Werkbank dieses Baums lädt und rechnet im Faden (ein Griff ohne Wirkung: der falsche Buchstabe endet vor jedem Schreiben)
+        const te = Date.now();
+        const re = await post({ argv: ["schritt", "Q"], autor: "hand-probe", baum: path.resolve(__dirname, "..", "..") });
+        handSelbsttest.zahl.echtMs = Date.now() - te;
+        if (re.status !== 200 || re.o.code !== 1 || !/„Q“ ist kein Buchstabe/.test(`${re.o.aus}${re.o.err}`) || !/kein neuer/.test(re.o.gast || "")) f.push(`die echte Werkbank im Faden: ${JSON.stringify(re).slice(0, 300)}`); // prettier-ignore
+        else console.log(`HAND-ZAHL: \`schritt Q\` der echten Werkbank im Faden ${handSelbsttest.zahl.echtMs} ms ohne neuen Prozess · der Stand-Griff der Attrappe ${handSelbsttest.zahl.standMs} ms`); // prettier-ignore
+        if (handStandNerv({ griff: "schritt", pid: 7, hier: 7 }) !== null || !/NERV hand-stand/.test(handStandNerv({ griff: "schritt", pid: 8, hier: 7 }) || "") || !handStandNerv({ griff: "lande", pid: null, hier: 7 })) f.push("der Nerv des Stands feuert falsch (still im Wächter, laut bei fremdem oder ungenanntem Prozess)"); // prettier-ignore
+        const a1 = handMitCwd("execFile", ["git", ["status"], () => {}], "B");
+        const a2 = handMitCwd("exec", ["dir", undefined, () => {}], "B");
+        const a3 = handMitCwd("spawnSync", ["git", ["log"], { cwd: "C" }], "B");
+        if (a1[2].cwd !== "B" || typeof a1[3] !== "function" || a2[1].cwd !== "B" || a2.length !== 3 || a3[2].cwd !== "C") f.push(`handMitCwd: ${JSON.stringify([a1, a2, a3])}`); // prettier-ignore
         if (T.stand().nerv) f.push(`der Nerv der Hand feuerte ohne Bruch: ${T.stand().nerv.text}`);
     } catch (e) {
         f.push(`die Hand am echten Dienst warf: ${e.message}`);
@@ -1201,7 +1310,7 @@ function ramSelbsttest() {
     return f;
 }
 
-module.exports = { HALTER, halterDatei, halterLesen, halterNerv, rufKennung, halterLauf, raumSockel, halterStarten, halterSelbsttest, HAND, handZeile, handPflicht, handPflichtAmEingang, kopfVonBaum, handNerv, handTuer, handTuerFaden, blattOrtVon, handFrachtVor, handFracht, handFrachtAblegen, handSelbsttest, RAM, ramRolle, ramBild, ramWachstum, ramNerv, ramZeile, ramStart, ramLesen, ramSelbsttest }; // prettier-ignore
+module.exports = { HALTER, halterDatei, halterLesen, halterNerv, rufKennung, halterLauf, raumSockel, halterStarten, halterSelbsttest, HAND, handZeile, handPflicht, handPflichtAmEingang, kopfVonBaum, handNerv, handTuer, handTuerFaden, handStandFaden, handMitCwd, handStandVorspann, blattOrtVon, handFrachtVor, handFracht, handFrachtAblegen, handSelbsttest, RAM, ramRolle, ramBild, ramWachstum, ramNerv, ramZeile, ramStart, ramLesen, ramSelbsttest }; // prettier-ignore
 
 // DER FADEN DER HAND (`handTuerFaden`): dieselbe Tür mit dem Raum-Ruf, dem Heim und den Namen der Geräte — geladen nur in ihm
 const WT = require("worker_threads");
@@ -1210,6 +1319,15 @@ if (!WT.isMainThread && WT.workerData && WT.workerData.handFaden) {
     const WL = require("./wort.cjs");
     const WB = require("./welt-boot.cjs");
     handTuer({ port, ruf: (host, nutzlast, wer, ablage) => WL.raumRuf({ broker, host, weg: WL.RAUM_RUF.befehl, nutzlast, autor: wer.autor, baum: wer.baum, ablage }), heim: (b) => WB.heimLesen(b), hier: WL.geraetHier(), aufloesen: (g) => WL.geraetAufloesen(g), sag: (t) => WT.parentPort.postMessage({ sag: t }), melde: (s) => WT.parentPort.postMessage({ stand: s }) }); // prettier-ignore
+}
+
+// (die raum-halter.cjs des Baums, die seine Werkbank lädt, sieht denselben workerData — sie läuft den Vorspann nie ein zweites Mal)
+if (!WT.isMainThread && WT.workerData && WT.workerData.handStand && !globalThis.handStandLaeuft) {
+    globalThis.handStandLaeuft = true;
+    const { baum, datei } = WT.workerData.handStand;
+    handStandVorspann(baum);
+    WT.parentPort.postMessage({ pid: process.pid });
+    require(datei);
 }
 
 if (require.main === module && WT.isMainThread) {

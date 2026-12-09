@@ -4,8 +4,8 @@
 # Gast-Baum des Machers rechnet. Gemessen 9.12.: `akt --geraet omen` aus node an der Radeon 1 165 ms (davon ~890 ms node-Start hier),
 # an der OMEN gerechnet 453 ms.
 #   & scripts/hand.ps1 <griff> [argumente]      (WERKBANK_AUTOR gesetzt; der Baum ist der dieses Skripts)
-# Griffe der Welt: akt lies blick bild schau tausch reise fahrt probe. Was den Stand des Agenten liest (schritt, mappe, lande, brief,
-# studio), bleibt `node scripts/werkbank.cjs ...` an diesem Geraet. PowerShell verschluckt ein alleinstehendes `--`: vor dem inneren Akt der
+# Griffe der Welt: akt lies blick bild schau tausch reise fahrt probe. Was den Stand des Agenten liest (schritt, mappe, lande, wort, fund,
+# brief), rechnet im Faden des Waechters an DIESEM Geraet (A22b, `handStandFaden`) - ohne Prozess; nur `studio` bleibt node. PowerShell verschluckt ein alleinstehendes `--`: vor dem inneren Akt der
 # Probe (bild schirm karte) setzt die Tuer ihn wieder (raum-halter.cjs `handZeile`). Was der Griff dort ins Abnahme-Buch und in den Blatt-Ort
 # schrieb, legt die Tuer hier ab (FRACHT-Zeile): `lande` und `mappe` an diesem Geraet sehen es.
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
@@ -22,7 +22,10 @@ if ($argv.Count -gt 1 -and $argv[0] -eq 'tausch' -and ($argv -contains '--aus') 
         if (($argv -notcontains $d) -and (Test-Path -LiteralPath (Join-Path $baum $d) -PathType Leaf)) { $argv += @('--baum-mit', $d) }
     }
 }
-$koerper = [Text.Encoding]::UTF8.GetBytes((@{ argv = $argv; autor = $env:WERKBANK_AUTOR; baum = $baum } | ConvertTo-Json -Compress -Depth 4))
+# (platz3, A22b) die Griffe des Stands rechnen im Faden des Waechters: die Sitzung dieser Shell reist mit (raum-halter.cjs HAND.env)
+$umgebung = @{}
+foreach ($k in 'CLAUDE_CODE_SESSION_ID', 'WERKBANK_GANZ', 'WERKBANK_GESAGT', 'WERKBANK_LANDE_NEU') { $v = [Environment]::GetEnvironmentVariable($k); if ($v) { $umgebung[$k] = $v } }
+$koerper = [Text.Encoding]::UTF8.GetBytes((@{ argv = $argv; autor = $env:WERKBANK_AUTOR; baum = $baum; env = $umgebung } | ConvertTo-Json -Compress -Depth 4))
 $t0 = Get-Date
 $o = $null
 for ($n = 0; $null -eq $o; $n++) {
