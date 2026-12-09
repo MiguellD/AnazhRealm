@@ -792,6 +792,21 @@ class AnazhRealm_stoff_gang {
     // Schlüssel der Seite — und jeder Stoff ihrer Sätze nimmt ihn am Ort (das Programm baut neu, Netz, Puffer und Plätze bleiben);
     // die Kugel jedes Satzes mit Weg folgt dem Hub. Bis hier fuhr jeder solche Tausch die Ankunft der Welt am Ort (≈ 40 s, 5 Brüche,
     // Meister-Welt 9.12.). Rückgabe: „<Seiten> Seiten · <Stoffe> Stoffe“
+    // DER FUSS IM GRUND ZUR UHR DES BILDS (platz8, B3d; koerper `wegFussGrund`): ein Bewohner, den der Satz als Zeile zeigt (`zugFp`,
+    // dieselbe Funktion der Uhr wie `_bewohnerGezeigt`), steht mit vier Stellen des Doppelschritts auf dem Grund, den sein Leib dort
+    // hätte (`_leibGrund`) — B3c rechnete den Fuß gegen das Gerade seines Stücks, das Bild zeigt ihn gegen den Grund. → { cm (das
+    // größte |Sohle − Grund|), d (cm je Stelle), g, s } oder null (nah: den Fuß setzt die IK, `_leibAmBodenZahl`)
+    _gangSatzFussImGrund(b, jetzt = this.state.spielZeit) {
+        const F = b && b.bildWie !== "nah" ? b.zugFp : null;
+        if (!F || typeof this._leibGrund !== "function") return null;
+        const s0 = F.s0 || 0;
+        const s = s0 + Math.min(Math.max(F.v * (jetzt - F.t0), 0), F.L - s0);
+        const fo = AnazhRealm.PLAYER_FOOT_OFFSET * (b.groesse || 1);
+        const Z = { x0: F.x0, y0: F.y0, z0: F.z0, ux: F.ux, uz: F.uz, g: F.gefaelle, L: F.L };
+        const d = window.__koerperCore.wegFussGrund(Z, s, 1.75 * (b.groesse || 1), (x, z) => this._leibGrund(x, z, b.sohleG) + fo); // prettier-ignore
+        const cm = d.map((x) => +(x * 100).toFixed(1));
+        return { cm: Math.max(...cm.map(Math.abs)), d: cm, g: +F.gefaelle.toFixed(3), s: +s.toFixed(2) };
+    }
     _gangSatzFaden() {
         const S = this._gangSeiten;
         let [seiten, stoffe] = [0, 0];

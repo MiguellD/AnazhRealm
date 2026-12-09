@@ -43,6 +43,7 @@ const streifenAb = (T, name, bilder, rot) => {
 const WEGE_BAND = Object.freeze({
     warteS: 8, // das Warten der Schau auf Boden und Bauten (hin wie zurück): zwei Warten + Bilder bleiben unter dem Deckel eines Akts (30 s)
     warteMaxS: 20,
+    dingHochM: -0.1, // (abstand mit Ziel) der Ursprung des Leibs steht 0,5 · Größe über der Sohle — das Auge zielt 0,4 m über sie: Fuß und Grund im Bild
     deckelS: 30, // der Deckel der Tür je Akt (der Koordinator 8.12.: „Akte ≤ 30 s“)
     bodenM: 1.2, // das Auge am Ding steht mindestens so hoch über dem Boden unter ihm (nah1 8.12.: das Auge einmal auf y = 64 unter dem Boden)
     taktBilder: 900, // die Bilder, die ein Schritt des Takts höchstens läuft (der EINE Deckel der Seite, `__deckel`)
@@ -65,7 +66,9 @@ const BAHN_DING = function (LEBEWESEN, lebewesenPose, ziel, id, nahe, bodenM) {
     const pose = lebewesenPose(k);
     const g = typeof r.getTerrainHeightAt === "function" ? r.getTerrainHeightAt(pose.px, pose.pz) : NaN; // eslint-disable-line no-undef
     if (Number.isFinite(g) && pose.py < g + bodenM) pose.py = +(g + bodenM).toFixed(2);
-    return { id: k.id || null, name: k.name, weg: k.weg, lage: [+k.x.toFixed(2), +k.z.toFixed(2)], gier: Number.isFinite(k.gier) ? +k.gier.toFixed(3) : null, nah: !!k.nah, pose }; // prettier-ignore
+    // (platz8, B3d) der Fuß des Gehenden als Zeile zur Uhr dieses Bilds (stoff-gang `_gangSatzFussImGrund`, koerper `wegFussGrund`)
+    const fuss = k.art === "leib" && typeof r._gangSatzFussImGrund === "function" ? r._gangSatzFussImGrund(k.ding) : null; // eslint-disable-line no-undef
+    return { id: k.id || null, name: k.name, weg: k.weg, lage: [+k.x.toFixed(2), +k.z.toFixed(2)], y: Number.isFinite(k.y) ? +k.y.toFixed(2) : null, fuss, gier: Number.isFinite(k.gier) ? +k.gier.toFixed(3) : null, nah: !!k.nah, pose }; // prettier-ignore
 };
 const bahnText = (ziel, id, nahe) => `(${BAHN_DING})(${LW.LEBEWESEN}, ${LW.lebewesenPose}, ${JSON.stringify(ziel)}, ${JSON.stringify(id)}, ${JSON.stringify(nahe)}, ${WEGE_BAND.bodenM})`; // prettier-ignore
 
@@ -205,7 +208,8 @@ async function fahrt(T, b) {
     const werte = F.schritte(a);
     const t0 = Date.now();
     const schritte = [];
-    const bahn = a.name === "takt" ? { ziel: String(b.ziel), id: null, lage: [], takt: [] } : null;
+    // (platz8, B3d) `abstand` mit Ziel: die Kamera steht je Schritt im Abstand vor dem Ding, wo es JETZT ist (der Gehende läuft davon)
+    const bahn = a.name === "takt" || (a.name === "abstand" && b.ziel) ? { ziel: String(b.ziel), id: null, lage: [], takt: [] } : null; // prettier-ignore
     const uhrVor = a.name === "uhr" ? await T.page.evaluate(() => (typeof window.__uhrVor === "function" ? window.__uhrVor() : null)) : null; // eslint-disable-line no-undef
     let nichtGefahren = [];
     try {
@@ -220,13 +224,21 @@ async function fahrt(T, b) {
             let pose;
             const schritt = { x };
             if (bahn) {
-                if (i) bahn.takt.push(await T.page.evaluate(taktLaufen, x - werte[i - 1], WEGE_BAND.taktBilder));
+                if (i && a.name === "takt") bahn.takt.push(await T.page.evaluate(taktLaufen, x - werte[i - 1], WEGE_BAND.taktBilder));
                 const D = await T.page.evaluate(bahnText(bahn.ziel, bahn.id, bahn.lage.length ? bahn.lage[bahn.lage.length - 1] : null));
                 if (D.fehler) throw new Error(`Schritt ${i + 1}: ${D.fehler}`);
                 if (!bahn.id) Object.assign(bahn, { id: D.id, name: D.name, weg: D.weg });
                 bahn.lage.push(D.lage);
                 pose = D.pose;
-                schritt.ding = { lage: D.lage, gier: D.gier, nah: D.nah, weg: D.weg };
+                if (a.name === "abstand") {
+                    const ding = [D.lage[0], (Number.isFinite(D.y) ? D.y : auf[1]) + WEGE_BAND.dingHochM, D.lage[1]];
+                    const ort = F.ortImAbstand(von, ding, x);
+                    // (das Auge steht über dem Boden, wie die Pose der Bahn: am Hang lag die Linie zum Ding unter dem Grund)
+                    const gy = await T.page.evaluate((px, pz) => (typeof window.anazhRealm.getTerrainHeightAt === "function" ? window.anazhRealm.getTerrainHeightAt(px, pz) : NaN), ort[0], ort[2]); // prettier-ignore
+                    if (Number.isFinite(gy) && ort[1] < gy + WEGE_BAND.bodenM) ort[1] = +(gy + WEGE_BAND.bodenM).toFixed(2);
+                    pose = { px: ort[0], py: ort[1], pz: ort[2], lx: ding[0], ly: ding[1], lz: ding[2] };
+                }
+                schritt.ding = { lage: D.lage, gier: D.gier, nah: D.nah, weg: D.weg, fuss: D.fuss || null };
             } else {
                 const ort = a.name === "abstand" ? F.ortImAbstand(von, auf, x) : von;
                 pose = { px: ort[0], py: ort[1], pz: ort[2], lx: auf[0], ly: auf[1], lz: auf[2] };

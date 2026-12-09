@@ -162,6 +162,11 @@ const LEBEWESEN = function (r, frage, p) {
                 const imSatz = !!(b.satzOrt && b.satzOrt.some((i) => i >= 0));
                 const szene = !!(l && l.parent && l.visible !== false);
                 let lage = l && l.position && Number.isFinite(l.position.x) && (l.parent || imSatz || b.kreis) ? { x: l.position.x, y: l.position.y, z: l.position.z } : null; // prettier-ignore
+                // DER GEHENDE ALS ZEILE (platz8, B3d): wen der Satz als Zeile zeigt (`zugFp`), der steht, wo die Funktion seiner Uhr ihn
+                // zeigt (`_bewohnerGezeigt`) — bis hier suchte das Auge ihn am Ort seiner Routine (`_bewohnerWo`), und die Fahrt am Hang
+                // fand ihn im ersten Schritt neben dem Bild, im zweiten gar nicht („kein leib“)
+                const zeile = !szene && b.zugFp && typeof r._bewohnerGezeigt === "function" ? r._bewohnerGezeigt(b) : null;
+                if (zeile && Number.isFinite(zeile.x)) lage = { x: zeile.x, y: zeile.y, z: zeile.z };
                 let drinnen = !!b.drinnen;
                 if (!lage && typeof r._bewohnerWo === "function" && b.orte) {
                     const w = r._bewohnerWo(b, stunde);
@@ -172,9 +177,9 @@ const LEBEWESEN = function (r, frage, p) {
                     aus.ohneOrt = (aus.ohneOrt || 0) + 1;
                     continue;
                 }
-                const steht = szene || imSatz;
+                const steht = szene || imSatz || !!zeile;
                 const gr = 1.75 * ((l && l.scale && l.scale.y) || 1);
-                aus.push({ art: "leib", weg: szene ? "leib" : imSatz ? "satz" : "funktion", name: `${S.plan.name} ${b.name || "leib " + b.nr} (${b.beruf || b.rolle || ""})`, namen: N, x: lage.x, y: lage.y, z: lage.z, gier: b.blick || (l && l.rotation && l.rotation.y) || 0, gr, hoch: 0.9 * gr, steht, nah: szene && !!b.nah && !!(l.userData && l.userData.rig), fell: null, drinnen, ding: b }); // prettier-ignore
+                aus.push({ art: "leib", weg: szene ? "leib" : zeile ? "zeile" : imSatz ? "satz" : "funktion", name: `${S.plan.name} ${b.name || "leib " + b.nr} (${b.beruf || b.rolle || ""})`, namen: N, x: lage.x, y: lage.y, z: lage.z, gier: b.blick || (l && l.rotation && l.rotation.y) || 0, gr, hoch: 0.9 * gr, steht, nah: szene && !!b.nah && !!(l.userData && l.userData.rig), fell: null, drinnen, ding: b }); // prettier-ignore
             }
     }
     for (const k of aus) k.abstandM = Math.round(ab(k.x, k.z));

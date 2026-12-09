@@ -9899,7 +9899,42 @@
         var alt = wegHangHaelt(0.39, 6, 6, 0.29, false);
         if (!alt || Math.abs(alt.m - 0.1425) > 0.001) v.push("der Nerv schweigt am alten Knoten (14 cm) oder misst " + (alt ? alt.m.toFixed(3) : "nichts"));
         if (!wegHangHaelt(1, 6, 6, 0.29, true)) v.push("der Nerv schweigt am Hang jenseits des begehbaren");
+        var Zg = { x0: 0, y0: 0, z0: 0, ux: 0, uz: 1, g: 0.2, L: 6 },
+            eben = function (x, z) {
+                return 0.2 * z;
+            },
+            d = wegFussGrund(Zg, 3, 1.75, eben);
+        if (d.length !== 4 || Math.max.apply(null, d.map(Math.abs)) > 1e-9) v.push("der Fuß am geraden Hang steht neben dem Grund: " + d.join(" "));
+        var quer = wegFussGrund(Zg, 3, 1.75, function (x, z) {
+            return 0.2 * z + 0.5 * x;
+        });
+        if (Math.abs(Math.max.apply(null, quer.map(Math.abs)) - 0.5 * WEG_FUSS.spur * 1.75) > 1e-9) v.push("der Fuß quer zum Hang misst nicht die halbe Spur · Gefälle quer");
         return v;
+    }
+    // DER FUSS IM GRUND ZUR UHR DES BILDS (platz8, B3d der Schlange — GLIED Mensch/Bewegung, Sprosse erleben.spieler.praesenz#1): das Maß,
+    // das das Bild zeigt, nicht die Zeile — `Z` die gezeigte Zeile (x0 y0 z0 der Abgang in m, ux uz die Richtung, g das Gefälle, L die
+    // Länge), `s` die Strecke ab dem Abgang zur Uhr des Bilds, `Hm` die Größe des Leibs (m), `grund(x, z)` die Höhe, auf der die Sohle
+    // stünde (dieselbe Vereinbarung wie y0). Die Sohle steht, wie `wegHang` sie hebt: der Fuß `vorFuss` · H vor und hinter der Hüfte, um
+    // die halbe Spur links und rechts (Donelan, Kram & Kuo 2001, Proc R Soc B 268: Spurbreite 0,13 Beinlänge ≈ 0,069 H) — die vier
+    // Stellen des Doppelschritts → [Sohle − Grund] in m (+ über dem Grund, − im Grund). Band: Prášák 2011, ab 21 mm sichtbar
+    var WEG_FUSS = Object.freeze({ spur: 0.034 });
+    function wegFussGrund(Z, s, Hm, grund, H) {
+        H = H || WEG_HANG;
+        var f = Math.min(1, Z.L / Math.max(1e-6, H.huefte * Hm)),
+            gk = Math.max(-H.gMax, Math.min(H.gMax, Z.g)),
+            a = H.vorFuss * Hm,
+            q = WEG_FUSS.spur * Hm,
+            aus = [];
+        [
+            [a, q],
+            [-a, -q],
+            [a, -q],
+            [-a, q],
+        ].forEach(function (p) {
+            var t = s + p[0];
+            aus.push(Z.y0 + Z.g * s + p[0] * gk * f - grund(Z.x0 + Z.ux * t + Z.uz * p[1], Z.z0 + Z.uz * t - Z.ux * p[1]));
+        });
+        return aus;
     }
     // DIE SENKE DES BECKENS ÜBER ZWEI STEHENDEN FÜSSEN (Welt `_gaitApplyFussIK`, Körper-Studio `playFussAmBoden` — EIN Gesetz): `dyL`/`dyR`
     // der Boden unter jedem Fuß gegen die Sohle der Kapsel (m, + höher), `reich` das Bein (l1 + l2, m). Das Becken sinkt nur (heben
@@ -18739,6 +18774,9 @@
         WEG_HANG: WEG_HANG,
         wegHang: wegHang,
         wegHangHaelt: wegHangHaelt,
+        // platz8 — DER FUSS IM GRUND ZUR UHR DES BILDS (Leser: stoff-gang _gangSatzFussImGrund · tuer-wege BAHN_DING)
+        WEG_FUSS: WEG_FUSS,
+        wegFussGrund: wegFussGrund,
         wegHangSelbsttest: wegHangSelbsttest,
         // praesenz3 — DIE LEIB-ANTWORT IM SELBEN TAKT: der freie Schritt nimmt die Tafel neu, der Nerv der wartenden Taste (Leser:
         // _loopFixedStep, Körper-Studio)
