@@ -5777,6 +5777,11 @@ class AnazhRealm_siedlung_bewohner {
         let Z = S.spielBau;
         if (!Z || Z.tag !== tag || Z.sek !== sek || Z.liste !== L0 || Z.ku !== ku || Z.sl !== sl) {
             Z = S.spielBau = this._spielProgrammBeginn(S, tag, sek, ku);
+            // DAS WARTENDE FELD IST KEIN ABEND OHNE SPIEL (platz5 10.12., Rot zuerst 6dcbdc6cec; Satz 8): wartet das Feld (das Raster
+            // rechnet über Bilder, eine Höhe des Bodens fehlt), steht das Programm, das schon stand — bis hier fiel es auf null, jeder
+            // Gast verlor seinen Stand und sprang an den Ort seines Abends ohne Spiel und zurück (Folge OMEN, Daetert: #329 17,68 m
+            // „zeile abgang“, #321 20,65 m „zug sofort“ in einem Bild — Bohannon 1997: ≤ 0,08 m je Bild)
+            if (!Z.it && S.feldWartet && S.spiel) return ((S.spielBau = null), undefined);
             if (!Z.it) {
                 S.spielBau = null;
                 for (const b of L0) b.orte.spiel = null;
