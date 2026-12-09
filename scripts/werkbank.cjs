@@ -5892,13 +5892,14 @@ async function starte() {
     const stimme = { seit: null, n: 0, text: "" };
     const stimmeBuchen = (akt, o) => {
         if (!akt || !o || /^(werkbank|schwarz|stimme|verwaist|treppe|tuer)$/.test(String(akt.autor))) return;
-        const t = o.fehler ? (typeof o.fehler === "string" ? o.fehler : JSON.stringify(o.fehler)) + " " + JSON.stringify(o).slice(0, 4000) : "";
-        if (!/KERN-PFLICHT/.test(t)) return void (!o.fehler && Object.assign(stimme, { seit: null, n: 0, text: "" }));
-        const wand = (/KERN-PFLICHT[^"\\]{0,200}/.exec(t) || [t])[0];
-        Object.assign(stimme, { seit: stimme.seit ?? Date.now(), n: stimme.n + 1, text: wand.slice(0, 240) });
-        // der Täter-Kandidat: der jüngste fremde Akt, der lebt — sein Zug spielt nie wieder nach
         const F = lebendeHalter().filter((x) => !x.tuer && Number.isFinite(x.nr));
-        const jung = F.length ? Math.max(...F.map((x) => x.nr)) : null;
+        const z = stimmeZeuge(o, F, (d) => weltTraegt.get(d));
+        if (!z) return void (!o.fehler && Object.assign(stimme, { seit: null, n: 0, text: "" }));
+        const wand = z.wand;
+        Object.assign(stimme, { seit: stimme.seit ?? Date.now(), n: stimme.n + 1, text: wand.slice(0, 240), datei: z.datei });
+        // der Täter: der Akt, dessen Datei das fehlende Gesetz ruft (`stimmeZeuge`); ohne sie der jüngste fremde Akt, der
+        // lebt — sein Zug spielt nie wieder nach
+        const jung = z.taeter ? z.taeter.nr : F.length ? Math.max(...F.map((x) => x.nr)) : null;
         // DIE STIMME STEHT IN `/akt` (bruch1): der jüngste gebrochene Akt (der Beleg der Wache) und der Täter — die Wache spricht ihn binnen eines
         // Takts aus (`bildLesung`, Art „stimme“); bis hier stand die tote Stimme nur hier und im Log der Seite
         const T0 = F.find((y) => y.nr === jung);
@@ -6012,7 +6013,7 @@ async function starte() {
             // Pflicht-Wand — die Tür nimmt die fremden Akte auf die Linie, dann läuft die Seite am Ort neu, einmal je Fall, ein zweiter
             // binnen 10 min ist ein Wort; jede Tat mit Grund im Log und als Wort
             if (!(ruht || spaet)) {
-                const U = schnappStand.urteil && schnappStand.urteil.tot ? { ...schnappStand.urteil, art: "schwarz" } : stimme.n >= 2 ? { tot: `${stimme.text} (${stimme.n} Akte in Folge an der Pflicht-Wand)`, seit: stimme.seit, um: Date.now(), art: "stimme" } : null; // prettier-ignore
+                const U = schnappStand.urteil && schnappStand.urteil.tot ? { ...schnappStand.urteil, art: "schwarz" } : stimme.n >= 2 ? { tot: `${stimme.text} (${stimme.n} Akte in Folge an der Pflicht-Wand${stimme.datei ? `, gerufen aus ${stimme.datei}` : ""})`, seit: stimme.seit, um: Date.now(), art: "stimme", taeter: stimme.taeter ? stimme.taeter.nr : null } : null; // prettier-ignore
                 const H = weltHeilen(U, lebendeHalter().filter((x) => !x.tuer), puls.schwarz, Date.now());
                 puls.schwarz = H.f;
                 if (H.tat) weltTat(H);
@@ -11813,6 +11814,37 @@ function bildUrteil(vor, s, z) {
 // nr }]), `f` das Gedächtnis des Falls (null beim ersten), `jetzt` → { tat: null | "zurueck" | "heilen" | "wort", akte?, seite?, an?, text?,
 // f }. Mutanten: „eine Lesung“ · „ohne Rücktausch“ · „ohne Kreis“ · „nur schwarz“ (die Stimme ist kein Zeuge)
 const WELT_HEIL = Object.freeze({ standMs: 20000, nachMs: 10000, frischMs: 30000, kreisMs: 600000 });
+// DER ZEUGE DER STIMME NENNT DEN TÄTER AM GESETZ (platz5, A5 „tote Tür heilt sich selbst“): die Pflicht-Wand nennt das Gesetz, das fehlt
+// („KERN-PFLICHT verletzt: stadt:schirmVon …“). Der Täter ist der fremde Akt, dessen Datei dieses Gesetz RUFT (ihr Text nennt den Namen,
+// der Kern trägt ihn nicht) — ohne ihn der Akt, der den Kern selbst trug (`<kern>-core.js`, ein Kern ohne das Gesetz) — nie der jüngste
+// Akt, der zufällig danach tauschte (Radeon 9.12. 02:24: ankunft1s stamm/dirigent-ankunft.js rief stadt:schirmVon; tauschte danach ein
+// anderer, nahm die Tür IHN zurück und schrieb seinen Blob als Stimmbrecher, der nach keinem Laden wiederkam). Der Stapel der Antwort
+// trägt keinen Rahmen der Seite (Puppeteer reicht nur den Rahmen des Rufs), darum liest der Zeuge das Gesetz, nicht den Stapel.
+// Band: Kubernetes Probes 2024 — eine Probe urteilt über GENAU ihren Container, nie über den Nachbarn (periodSeconds 10 ×
+// failureThreshold 3 = 30 s). Rein: `o` die Antwort ({ fehler }), `fremd` die lebenden fremden Tausche ([{ datei, autor, nr }]), `text(d)`
+// der Text, den die Welt für d trägt → null (keine Pflicht-Wand) | { wand, gesetz, datei, taeter: { nr, autor, dateien } | null }.
+// Mutante „ohne Gesetz“: kein Täter (der alte Weg, der jüngste Akt).
+function stimmeZeuge(o, fremd, text, mutante = null) {
+    if (!o || !o.fehler) return null;
+    const t = (typeof o.fehler === "string" ? o.fehler : JSON.stringify(o.fehler)) + " " + JSON.stringify(o).slice(0, 4000);
+    if (!/KERN-PFLICHT/.test(t)) return null;
+    const wand = (/KERN-PFLICHT[^"\\]{0,200}/.exec(t) || [t])[0].slice(0, 240);
+    const g = /KERN-PFLICHT(?: verletzt:)?\s+([\w-]+):([\w$]+)/.exec(t);
+    if (!g || mutante === "ohne Gesetz") return { wand, gesetz: null, datei: null, taeter: null };
+    const [kern, name] = [g[1], g[2]];
+    const F = (fremd || []).filter((x) => x && x.datei && Number.isFinite(x.nr));
+    const liest = (d) => {
+        const s = typeof text === "function" ? text(d) : null;
+        return typeof s === "string" ? s : "";
+    };
+    const ruft = F.filter((x) => x.datei !== `${kern}-core.js` && liest(x.datei).includes(name));
+    const traegt = F.filter((x) => x.datei === `${kern}-core.js`);
+    const W = ruft.length ? ruft : traegt;
+    if (!W.length) return { wand, gesetz: `${kern}:${name}`, datei: null, taeter: null };
+    const nr = Math.max(...W.map((x) => x.nr));
+    const T = W.find((x) => x.nr === nr);
+    return { wand, gesetz: `${kern}:${name}`, datei: T.datei, taeter: { nr, autor: T.autor, dateien: F.filter((x) => x.nr === nr).map((x) => x.datei) } }; // prettier-ignore
+}
 function weltHeilen(u, fremd, f, jetzt, mutante = null) {
     const S = WELT_HEIL;
     const g = { fall: null, zurueck: [], zurueckUm: null, geheilt: null, wort: null, ...(f || {}) };
@@ -11828,7 +11860,9 @@ function weltHeilen(u, fremd, f, jetzt, mutante = null) {
     const offen = F.filter((x) => !g.zurueck.includes(x.nr));
     if (offen.length && mutante !== "ohne Rücktausch") {
         const zweite = g.zurueck.length > 0;
-        const jung = Math.max(...offen.map((x) => x.nr));
+        // der Täter, den das fehlende Gesetz der Pflicht-Wand nennt (`stimmeZeuge`), geht vor dem jüngsten Akt — der jüngste ist nur die Vermutung
+        const genannt = mutante !== "jüngster" && Number.isFinite(u.taeter) && offen.some((x) => x.nr === u.taeter) ? u.taeter : null;
+        const jung = genannt ?? Math.max(...offen.map((x) => x.nr));
         const nimm = zweite ? offen : offen.filter((x) => x.nr === jung);
         const akte = [...new Set(nimm.map((x) => x.nr))].map((nr) => ({ nr, autor: nimm.find((x) => x.nr === nr).autor, dateien: nimm.filter((x) => x.nr === nr).map((x) => x.datei) })); // prettier-ignore
         Object.assign(g, { zurueck: [...g.zurueck, ...akte.map((a) => a.nr)], zurueckUm: jetzt });
@@ -11881,14 +11915,14 @@ function weltHeilenSelbsttest() {
     const wand = "KERN-PFLICHT stadt:schirmVon — stamm/dirigent-ankunft.js ruft den Kern stadt-core.js, der ihn nicht trägt (2 Akte in Folge)";
     const nacht = [{ datei: "welt-licht.js", autor: "licht6", nr: 3211 }, { datei: "stamm/dirigent-kern.js", autor: "leistung4", nr: 3240 }, { datei: "stamm/dirigent-takt.js", autor: "leistung4", nr: 3240 }]; // prettier-ignore
     const halb = [{ datei: "welt-licht.js", autor: "licht6", nr: 3290 }, { datei: "stamm/dirigent-ankunft.js", autor: "ankunft1", nr: 3301 }];
-    const lauf = (schwarz, fremd0, { mutante = null, f0 = null, ab = 0, bis = 200, haelt = false, art = "schwarz" } = {}) => {
+    const lauf = (schwarz, fremd0, { mutante = null, f0 = null, ab = 0, bis = 200, haelt = false, art = "schwarz", taeter = null } = {}) => {
         let fr = fremd0.slice();
         let g = f0;
         let seit = null;
         const z = [];
         for (let s = ab; s <= bis; s += 10) {
             seit = schwarz(s, z) ? (seit == null ? s : seit) : null;
-            const r = weltHeilen(seit == null ? null : { tot: art === "stimme" ? wand : tot, seit: D + seit * 1000, um: D + s * 1000, art }, fr, g, D + s * 1000, mutante); // prettier-ignore
+            const r = weltHeilen(seit == null ? null : { tot: art === "stimme" ? wand : tot, seit: D + seit * 1000, um: D + s * 1000, art, taeter }, fr, g, D + s * 1000, mutante); // prettier-ignore
             g = r.f;
             if (!r.tat) continue;
             z.push({ tat: r.tat, s, r });
@@ -11924,6 +11958,25 @@ function weltHeilenSelbsttest() {
     if (lauf((s, z) => !z.some((x) => x.tat === "heilen"), nacht, { mutante: "ohne Rücktausch" }).kurz === b.kurz) f.push("Mutante „ohne Rücktausch“ fuhr wie das Gesetz");
     if (lauf((s) => s >= 300, [], { f0: b.g, ab: 50, bis: 500, mutante: "ohne Kreis" }).kurz === c.kurz) f.push("Mutante „ohne Kreis“ fuhr wie das Gesetz");
     if (lauf((s, z) => !z.length, halb, { art: "stimme", mutante: "nur schwarz" }).kurz === e.kurz) f.push("Mutante „nur schwarz“ fuhr wie das Gesetz — der Fall 02:24 misst nichts");
+    // (5) DER ZEUGE NENNT DEN TÄTER AM GESETZ (platz5, A5): derselbe halbe Zug von ankunft1 (3301), NACH ihm tauscht licht6 (3320) — die
+    // Wand nennt stadt:schirmVon, der Text von stamm/dirigent-ankunft.js ruft es: die Tür nimmt 3301 zurück, nie den jüngsten; trug ein
+    // Akt den Kern stadt-core.js ohne das Gesetz, ist er es; nennt kein fremder Text das Gesetz, bleibt die Vermutung (null → der jüngste)
+    const nachher = [{ datei: "stamm/dirigent-ankunft.js", autor: "ankunft1", nr: 3301 }, { datei: "welt-licht.js", autor: "licht6", nr: 3320 }]; // prettier-ignore
+    const texte = { "stamm/dirigent-ankunft.js": "const s = AnazhRealm.Gesetz(\"stadt:schirmVon\") || AnazhRealm._kernPflichtBruch(\"stadt:schirmVon\");", "welt-licht.js": "function belichtung() {}", "stadt-core.js": "const STADT = {};" }; // prettier-ignore
+    const fehler = "KERN-PFLICHT verletzt: stadt:schirmVon ist unlesbar — das Gesetzbuch fehlt oder ist alt";
+    const zw = stimmeZeuge({ fehler }, nachher, (d) => texte[d]);
+    if (!zw || zw.gesetz !== "stadt:schirmVon" || !zw.taeter || zw.taeter.nr !== 3301) f.push(`(5) die Wand des Falls 02:24 nennt ${JSON.stringify(zw)} (Soll stadt:schirmVon, Täter Akt 3301 von ankunft1)`); // prettier-ignore
+    const kernAkt = [{ datei: "stadt-core.js", autor: "stadt9", nr: 3310 }, { datei: "welt-licht.js", autor: "licht6", nr: 3320 }];
+    const zk = stimmeZeuge({ fehler }, kernAkt, (d) => texte[d]);
+    if (!zk || !zk.taeter || zk.taeter.nr !== 3310) f.push(`(5) ein Kern ohne das Gesetz: ${JSON.stringify(zk)} (Soll Täter Akt 3310 mit stadt-core.js)`);
+    const zo = stimmeZeuge({ fehler: "KERN-PFLICHT verletzt: platz5:probe ist unlesbar" }, nachher, (d) => texte[d]);
+    if (!zo || zo.taeter !== null) f.push(`(5) ein Gesetz, das kein fremder Text ruft, nannte einen Täter: ${JSON.stringify(zo)}`);
+    if (stimmeZeuge({ fehler: "TypeError: x is undefined" }, nachher, (d) => texte[d]) !== null || stimmeZeuge({ ms: 4 }, nachher) !== null) f.push("(5) eine Antwort ohne Pflicht-Wand nannte einen Fall");
+    const h = lauf((s, z) => !z.length, nachher, { art: "stimme", taeter: zw && zw.taeter ? zw.taeter.nr : null });
+    if (h.kurz !== "zurueck@20" || h.z[0].r.akte[0].nr !== 3301 || h.z[0].r.akte[0].autor !== "ankunft1") f.push(`(5) der genannte Täter: ${h.kurz} ${JSON.stringify(h.z[0] && h.z[0].r.akte)} (Soll zurueck@20, Akt 3301 von ankunft1 — nicht licht6)`); // prettier-ignore
+    // die Mutanten: „jüngster“ (der alte Weg) nimmt licht6, „ohne Gesetz“ nennt keinen Täter
+    if (lauf((s, z) => !z.length, nachher, { art: "stimme", taeter: 3301, mutante: "jüngster" }).z[0]?.r.akte[0].nr === 3301) f.push("Mutante „jüngster“ nahm den genannten Täter — der Fall misst nichts");
+    if ((stimmeZeuge({ fehler }, nachher, (d) => texte[d], "ohne Gesetz") || {}).taeter) f.push("Mutante „ohne Gesetz“ nannte den Täter — der Fall misst nichts");
     return f.map((x) => `WELT HEILT: ${x}`);
 }
 // DIE ZEILE DER FOLGE ZU DEN WERKZEUGEN (rein, fluss 33): `/akt` → `werkzeuge` (das letzte Einrichten der Tür) → EINE Zeile je neuem
