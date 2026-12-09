@@ -21841,6 +21841,12 @@ async function urteilVon(autor, tuer, rotZuerst = null) {
     const s = akt && akt.schritte && akt.schritte[autor];
     // (platz3, Tor 1) der eigene Weg des Rot-Kopfs und der Lauf statt des Namens: der Brief des Platzes am Gerät (`briefDesRufers`)
     const o = { rotZuerst, briefUm: (briefDesRufers(autor) || {}).um || 0 };
+    // (platz8, A24a) das Soll der Zeile, die der Platz hält: jeder Posten eine K-Zeile, sonst STUFE (`landeUrteil` · `sollOhneK`)
+    try {
+        o.sollZeile = require("./lib/brief.cjs").landeSoll(root, autor);
+    } catch (e) {
+        console.log(`LANDE · SOLL DER ZEILE: liest sich nicht (${String((e && e.message) || e).slice(0, 120)}) — das Urteil prüft nur dein Pflichtenheft`);
+    }
     if (!s || s.vererbtAn || rotZuerst) return S.urteilDerTuer(akt, autor, tuer, [], null, o); // (schloss1, `vererbtVon`) wessen Klasse ein Erbe trägt, geht nach A
     let rot = [];
     try {

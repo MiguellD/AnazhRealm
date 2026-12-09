@@ -1035,7 +1035,9 @@ function schliesseZeile(kopf, briefe = null, mutante = null) {
     const wer = (m && m[1]) || (/^(?:LEHRE|GLIED|HALB|URTEIL|NUTZWERT|GRIFF) ([\w-]+\d): /m.exec(rumpf) || [])[1] || "?";
     // (platz7, A20a) jeder Schluss trägt die Zeit seines Kopfs (`ms`): ab ihr zählt eine Mutter, deren Teilzeile er schloss, ihre Läufe neu
     const ms = Number((kopf && kopf.ms) || 0);
-    const betreff = mutante === "Betreff blind" ? [] : [...rumpf.split("\n")[0].matchAll(/\bSCHLANGE ([ABC]\d{1,4}[a-z]?) (zu|stufe)\b/g)].map((b) => ({ schluessel: null, id: b[1], macher: wer, kopf: h, halb: b[2] === "stufe", ms })); // prettier-ignore
+    // (platz8, A24a) auch umgekehrt gilt die strengere Behauptung: ein Betreff „zu“ neben URTEIL STUFE (das Soll der Zeile ungemessen,
+    // scripts/lib/schritt.cjs `sollOhneK`) hält die Kennung halb
+    const betreff = mutante === "Betreff blind" ? [] : [...rumpf.split("\n")[0].matchAll(/\bSCHLANGE ([ABC]\d{1,4}[a-z]?) (zu|stufe)\b/g)].map((b) => ({ schluessel: null, id: b[1], macher: wer, kopf: h, halb: b[2] === "stufe" || halb, ms })); // prettier-ignore
     // (platz6, A24a; Koordinator 9.12. 22:3x: „vier Zeilen schlossen heute trotz ‚stufe‘ im Betreff“ — d983c2adfa A22 · db533eaabd A24 ·
     // 24746460d3 B5a: Betreff „stufe“, URTEIL GRÜN, der Schlüssel schloss) DIE STRENGERE BEHAUPTUNG GILT: nennt der Betreff eine Kennung
     // „stufe“, hält jeder Schluss derselben Kennung halb, gleich was URTEIL sagt (Cooper 1990, Stage-Gate: Hold ist kein Go). Mutante „stufe überstimmt“
@@ -1297,14 +1299,28 @@ function briefZeilen(gesetz, S, buch, mutante = null, zeile = null) {
     const ids = zeile ? [zeile] : genannt;
     // (platz7, A20a) eine Kennung der Familie belegt die Familie — ihre Zeile mit dem Soll heute
     const da = [...new Set(ids.map((id) => offen.find((y) => y.id === id) || offen.find((y) => (y.familie || []).includes(id))).filter(Boolean))]; // prettier-ignore
-    return { zeilen: da.map((x) => x.id), schluessel: da.map((x) => x.schluessel), fremd: ids.filter((id) => !da.some((x) => x.id === id)) };
+    return { zeilen: da.map((x) => x.id), schluessel: da.map((x) => x.schluessel), fremd: ids.filter((id) => !da.some((x) => x.id === id)), soll: sollDerZeilen(da) }; // prettier-ignore
 }
+// (platz8, A24a) das Soll der Zeilen als Posten (scripts/lib/schritt.cjs `sollPosten`) — der Brief nennt sie, `lande` urteilt an ihnen (rein)
+const sollDerZeilen = (zeilen) => (zeilen || []).flatMap((x) => require("./schritt.cjs").sollPosten(x.titel).map((p) => ({ ...p, id: x.id })));
+// (liest) das Soll der Zeilen, die der Platz hält — `lande` (scripts/werkbank.cjs `urteilVon`) gibt es dem Urteil
+function landeSoll(root, autor) {
+    const L = landeSchluessel(root, autor);
+    if (!L.schluessel.length) return [];
+    return sollDerZeilen(zeilenAlle(schlangeHier(root, { ohneGrok: true })).filter((x) => L.schluessel.includes(x.schluessel)));
+}
+// (platz8, A24a) wie viele Zeilen A · B · C ihr Soll als Posten tragen — die ohne beim Namen (die Hand schreibt sie als „<Name> ≤ x“)
+const sollLesbar = (S) => {
+    const z = ["A", "B", "C"].flatMap((b) => (S && S[b]) || []);
+    const ohne = z.filter((x) => !require("./schritt.cjs").sollPosten(x.titel).length).map((x) => x.id);
+    return z.length ? ` · Soll als Posten ${z.length - ohne.length} von ${z.length}${ohne.length ? ` (ohne: ${ohne.join(" ")})` : ""}` : "";
+};
 // die Schlange als Text (`brief` ohne Buch, jedes Ende eines Platzes): je Block die Zeilen mit Halter oder „frei“, vorn die oberste freie
 const schlangeText = (S) =>
     [
         S.zug ? zugText(S.zug) : S.vor ? `DIE SCHLANGE schlägt vor: ${S.vor.id} · ${S.vor.buch} · ${S.vor.titel}${S.vor.sprosse ? ` · Sprosse ${S.vor.sprosse}` : ""} — \`brief\` ohne Buch mit WERKBANK_AUTOR zieht sie` : "DIE SCHLANGE: keine freie Zeile für dieses Gerät", // prettier-ignore
         // (A20a (7)) EINE Zahl vorn: offen n (A und B je Familie eine, ohne geschlossene), dazu die Reihe, nach der gezogen wird
-        `  OFFEN ${S.offen ?? "?"} (zu ${(S.zu || []).length} · Karte ${((S.C || []).length + ((S.cWeiter || []).length))} Sprossen ziehbar) · Reihe A → B → C, die oberste, die kein lebender Platz hält`, // prettier-ignore
+        `  OFFEN ${S.offen ?? "?"} (zu ${(S.zu || []).length} · Karte ${((S.C || []).length + ((S.cWeiter || []).length))} Sprossen ziehbar) · Reihe A → B → C, die oberste, die kein lebender Platz hält${sollLesbar(S)}`, // prettier-ignore
         ...["A", "B", "C"].flatMap((b) => [`  ${b} (${S[b].length}/${SCHLANGE[b]})`, ...S[b].map((x) => `    ${x.ref ? x.ref + " " : ""}${x.id} · ${x.halter || (x.ortHalter ? `Ort hält ${x.ortHalter}` : "frei")}${x.halb ? ` · halb ${String(x.halb.kopf).slice(0, 8)} (${x.halb.macher})` : ""}${x.familie ? ` · Familie ${x.familie.join("/")}` : ""}${x.laeufe ? ` · ${x.laeufe.n} Läufe ohne GRÜN — SOLL HEUTE ${x.laeufe.hindernis || "ohne Zahl (das K des jüngsten Laufs)"}` : ""} ·${x.buch ? x.buch + " · " : ""}${x.titel}${x.ort ? ` · Ort ${x.ort}` : ""}${x.sprosse ? ` · Sprosse ${x.sprosse}` : ""} · ${x.geraet}`)]), // prettier-ignore
         ...((S.jenseits || []).length ? [`  JENSEITS DES DECKELS (${S.jenseits.length}, nie die oberste freie, nur beim Namen \`brief --zeile <id> --name <macher>\`): ${S.jenseits.map((x) => `${x.id}${x.halter ? ` (${x.halter})` : ""}`).join(" · ")}`] : []), // prettier-ignore
         ...(S.grok ? [`  GROK: offen ${S.grok.offen} · geliefert ${S.grok.geliefert} · letzte Lieferung ${S.grok.letzte || "–"} · ohne Bestellung an der Linie ${S.grok.fehlen}${S.grok.wort ? ` · Wort: ${S.grok.wort.text.slice(0, 100)}` : ""} · nächste: ${(S.grok.naechste || []).map((n) => n.punkt).join(", ")}`] : []), // prettier-ignore
@@ -1739,7 +1755,7 @@ async function brief(buch, ctx) {
     else if (heim) p(`**Deine Tür:** ${heim.text} — die Griffe gehen an die Welt des Geräts (\`git config werkbank.welt\`)`);
     // (brief2) DIE ZEILE DER SCHLANGE: belegt, weil Zeile 1 sie nennt (`briefZeilen`) — `lande` schreibt ihre Schlüssel in den Rumpf und
     // schließt sie damit (`schliesseZeile`); PLAN.md führt dabei niemand von Hand
-    p(belegt.zeilen.length ? `**Deine Zeile der Schlange:** ${belegt.zeilen.join(" + ")} (${belegt.schluessel.join(" · ")}) — belegt, weil Zeile 1 der fünf sie nennt; \`lande\` schreibt \`SCHLANGE ${neu}: …\` in den Rumpf und schließt sie mit deinem Kopf (mit der Zeile HALB bleibt sie halb offen)${belegt.fremd.length ? ` · genannt, aber nicht offen in der Schlange: ${belegt.fremd.join(", ")}` : ""}` : `**Deine Zeile der Schlange:** keine — Zeile 1 der fünf nennt keine offene („<id> der Schlange“)${belegt.fremd.length ? `; genannt, aber nicht offen: ${belegt.fremd.join(", ")}` : ""}`); // prettier-ignore
+    p(belegt.zeilen.length ? `**Deine Zeile der Schlange:** ${belegt.zeilen.join(" + ")} (${belegt.schluessel.join(" · ")}) — belegt, weil Zeile 1 der fünf sie nennt; \`lande\` schreibt \`SCHLANGE ${neu}: …\` in den Rumpf und schließt sie mit deinem Kopf (mit der Zeile HALB bleibt sie halb offen)${(belegt.soll || []).length ? ` · DAS SOLL DER ZEILE — jeder Posten eine K-Zeile, sonst bleibt sie offen (STUFE): ${belegt.soll.map((p) => `${p.name} | ${p.soll}`).join(" ; ")}` : " · DAS SOLL DER ZEILE liest sich nicht als Posten (<Name> ≤ x · a → b) — dein Urteil prüft nur dein Pflichtenheft"}${belegt.fremd.length ? ` · genannt, aber nicht offen in der Schlange: ${belegt.fremd.join(", ")}` : ""}` : `**Deine Zeile der Schlange:** keine — Zeile 1 der fünf nennt keine offene („<id> der Schlange“)${belegt.fremd.length ? `; genannt, aber nicht offen: ${belegt.fremd.join(", ")}` : ""}`); // prettier-ignore
     // (lauf1) DAS ERBE DER ZEILE: die früheren Läufe (Kopf, Urteil, Stand), die verworfenen Pfade — dein E wählt keinen davon (`schritt E`
     // verweigert ihn beim Namen); trägt die Zeile zwei Läufe ohne GRÜN, steht ihr Hindernis als SOLL HEUTE da
     for (const id of belegt.zeilen) {
@@ -2582,7 +2598,7 @@ function briefSelbsttest() {
     return f;
 }
 
-module.exports = { wahlReihe, familieWurzel, schlangeZahl, cZeile, standZeilen, startZeilen, freiePlaetzeLesen, endeVon, brief, briefeJetzt, laufAuftrag, ortWissen, ORT_DATEI, schlangeLesen, schlangeHier, schlangeText, SCHLANGE, zeileVon, schliesseZeile, schlussVon, briefZeilen, schlangeSchluessel, schlangeRumpfZeile, rumpfMitSchlange, leistungsZeile, landeSchluessel, lastTafel, heimWahl, HEIM, PLATZ, platzLebt, platzVon, platzTot, transkriptEndet, briefKoordinator, koordinatorPunkte, journalBlock, lehrenZeilen, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF, lebenszeichen, lebtVon, BELEGT };
+module.exports = { wahlReihe, familieWurzel, schlangeZahl, cZeile, standZeilen, startZeilen, freiePlaetzeLesen, endeVon, brief, briefeJetzt, laufAuftrag, ortWissen, ORT_DATEI, schlangeLesen, schlangeHier, schlangeText, SCHLANGE, zeileVon, schliesseZeile, schlussVon, briefZeilen, schlangeSchluessel, schlangeRumpfZeile, rumpfMitSchlange, leistungsZeile, landeSchluessel, landeSoll, lastTafel, heimWahl, HEIM, PLATZ, platzLebt, platzVon, platzTot, transkriptEndet, briefKoordinator, koordinatorPunkte, journalBlock, lehrenZeilen, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF, lebenszeichen, lebtVon, BELEGT };
 // (platz6) DIE PROBE DES SCHLOSSES (Selbsttest „Zug A13“ (4)): ein Kind wartet bis zur gemeinsamen ms, zieht aus dem Buch die erste freie
 // Zeile, hält sie 150 ms zwischen Lesen und Schreiben (das Fenster des Briefs, gestaucht) und nennt sie — mit `ohne` am Schloss vorbei
 if (require.main === module && process.env.ANAZH_ZUG_PROBE) {
