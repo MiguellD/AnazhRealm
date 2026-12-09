@@ -132,6 +132,8 @@ class AnazhRealm_koerper_fahrt {
                 rg.hips.position.z = 0;
                 rg._leibPoseAktiv = false;
             }
+            // DIE HAND GREIFT (hand2): frei steht der Leib ohne Verb, ohne Gang, am Boden, nicht im Sattel — über der Gang-Pose
+            this._greifTakt(group, rg, !P && !isMoving && this.state.isInAir !== true && !this._mountedEntry);
         }
         // DAS TUCH folgt der Pose dieses Takts (haar.K4)
         this._tuchTakt(group, t);

@@ -401,7 +401,7 @@ function _poseGuard(){
 // Hocke-Tunnel, der kurze Sprung beim Loslassen und die Feel-Schichten (Anlauf-Neigung, Kurven-Lage) fielen: die Welt kennt sie nicht.
 var FC = window.__fachwerkCore;
 if (!FC || !FC.GERAETE || typeof FC.geraetAngebotIn !== 'function' || typeof FC.buildInstance !== 'function') throw new Error('Kern-Pflicht: fachwerk GERAETE/geraetAngebotIn/buildInstance (das Labor stellt die Werke der Welt auf)');
-['leibPlan','leibSitz','leibGlieder','leibSchwenk','leibSchwenkPunkt','leibImpuls','leibFall','leibLandung','leibRichtung','leibZustand','leibKette','leibMasse','leibWerte','leibAbdruck','leibSprungKraft','leibGangTakt','leibRig','leibRigNeutral','leibRigPose','leibLuftPose','leibVerbPose','leibGeraetAusschwingen','leibMassstab','leibSohle','leibGussLage','leibStossPose','leibPoseWinkel','leibSollUrteil','leibPose','handVerfehlt','leibGriff'].forEach(function(f){if(typeof KC[f]!=='function')throw new Error('Kern-Pflicht: koerper '+f);});
+['leibPlan','leibSitz','leibGlieder','leibSchwenk','leibSchwenkPunkt','leibImpuls','leibFall','leibLandung','leibRichtung','leibZustand','leibKette','leibMasse','leibWerte','leibAbdruck','leibSprungKraft','leibGangTakt','leibRig','leibRigNeutral','leibRigPose','leibLuftPose','leibVerbPose','leibGeraetAusschwingen','leibMassstab','leibSohle','leibGussLage','leibStossPose','leibPoseWinkel','leibSollUrteil','leibPose','handVerfehlt','leibGriff','greifBeginn','greifPose','handSpringt'].forEach(function(f){if(typeof KC[f]!=='function')throw new Error('Kern-Pflicht: koerper '+f);});
 var M_E = KC.leibMassstab();                 // Meter je Gelenk-Einheit: die Bühne in Metern, der Leib im Maß des Gusses
 var G_WELT = KC.LEIB.sprung.refG;            // die Erd-Schwere (m/s²), dieselbe wie die Welt bei Spiel-Beginn
 var KAPSEL = KC.LEIB.kapsel;                 // die Kapsel des Leibs (Sohle, Stufe, Haftung, Wand-Radius) — die der Welt
@@ -530,7 +530,7 @@ function spurWerteLeib() {
   var amBoden = (!play.L.leibVerb || play.L.leibVerb.verb === 'balancieren') && !play.L.isInAir;
   w.L = amBoden && (!(St > 0) || _TC.gangFuss(ph, St, g.tast).hub === 0); w.R = amBoden && (!(St > 0) || _TC.gangFuss(ph + Math.PI, St, g.tast).hub === 0);
   // die Hand am Ziel (`greifTakt`): der Abstand der gezeigten Hand von ihrem Ziel (cm) und der Nerv „HAND VERFEHLT“ als Band
-  w.handFehlerCm = greif.hand ? greif.fehler * 100 : 0; w.handVerfehlt = !!(greif.hand && greif.nerv);
+  w.handFehlerCm = greif.hand ? greif.fehler * 100 : 0; w.handVerfehlt = !!(greif.hand && greif.nerv); w.handDrehGrad = greif.hand ? greif.dreh : 0;
   return w;
 }
 // DIE HAND GREIFT (hand1 9.12., Sprosse erleben.spieler.hand#1 — B5 „Greifen mit IK, die Hand trifft“): vor dem Start steht eine Werkbank
@@ -538,11 +538,11 @@ function spurWerteLeib() {
 // `_attachPointFor(bp, "griff")`: der stiel-artigste Teil). DIE ABSICHT: steht der Leib, nimmt die linke Hand das Werkzeug, das dem
 // Blick am nächsten liegt und das sie erreicht (koerper `armIK` reicht, von der Schulter des gezeigten Leibs). Das Ziel ist eine
 // FUNKTION der Zeit seit dem Wechsel der Absicht (Geschichte: der Wechsel mit Uhr und Hand-Lage), nie ein Nachzieher: die Hand fährt
-// das Minimum-Ruck-Profil (Flash & Hogan 1985, J Neurosci 5:1688: s(τ) = 10τ³ − 15τ⁴ + 6τ⁵, Greifbewegung 0,5–1 s → GREIF.dauer) vom
+// das Minimum-Ruck-Profil (Flash & Hogan 1985, J Neurosci 5:1688: s(τ) = 10τ³ − 15τ⁴ + 6τ⁵, Greifbewegung 0,5–1 s → koerper GREIF_GESETZ, Lage UND Drehung, hand2) vom
 // Ort des Wechsels zum Griffpunkt; der EINE Löser (`leibPose`, die Beuge geschlossen aus `_beugeZu`) stellt Schulter und Ellbogen über
 // die Gang-Pose. Gemessen wird die GEZEIGTE Hand (die Mitte der Hand des Rigs) gegen ihr Ziel — der Nerv „HAND VERFEHLT“ (koerper
 // `handVerfehlt`, ≤ 1 cm) meldet beim Bruch-Buch der Bühne.
-var GREIF = { dauer: 0.6, werkbank: { x: 0.15, z: 0.3, y: 1.0, b: 1.0, t: 0.4 }, an: true };
+var GREIF = { werkbank: { x: 0.15, z: 0.3, y: 1.0, b: 1.0, t: 0.4 }, an: true };
 var GREIF_WERKZEUG = [
   { name: 'Hammer', x: 0.28, z: 0.26, gier: 0.3, stiel: 0.26, kopf: [0.1, 0.035, 0.035] },
   { name: 'Meißel', x: 0.1, z: 0.27, gier: -0.2, stiel: 0.16, kopf: [0.02, 0.02, 0.05] },
@@ -579,25 +579,26 @@ function greifAbsicht(S, basis) {
   }
   return best;
 }
-// je Bild im Stand (kein Verb, kein Gang): Absicht → Ziel f(t) → leibPose über der Gang-Pose → die gezeigte Hand gegen das Ziel
+// je Bild im Stand (kein Verb, kein Gang): Absicht → der Wechsel (koerper `greifBeginn`, Geschichte mit Uhr) → Lage UND Drehung der Hand f(t)
+// (`greifPose`, Minimum-Ruck, der EINE Löser über der Gang-Pose) → die gezeigte Hand gegen ihr Ziel, ihre Drehung gegen das vorige Bild
 function greifTakt() {
   var L = play.L, v = L.playerVel, r = play.rig;
   // die Hand des vorigen Bilds (wechselt die Absicht im Griff, fährt sie von dort) — nach einem Sprung der Uhr (ein neuer Lauf) gilt sie nicht
-  var vor = play.t > greif.tVor && play.t - greif.tVor < 0.1 ? greif.hand : null; greif.hand = null; greif.tVor = play.t;
+  var dtS = play.t - greif.tVor; // die Zeit dieses Bilds (s) — der Nerv urteilt je Bild auf 1/30 s gerechnet
+  var vor = play.t > greif.tVor && play.t - greif.tVor < 0.1 ? greif.zeig : null; greif.hand = null; greif.zeig = null; greif.tVor = play.t;
   if (!(play.t >= greif.t0)) greif.ziel = null;
   if (!GREIF.an || L.leibVerb || L.isInAir || Math.hypot(v.x(), v.z()) > 0.1) { greif.ziel = null; return; }
   leibGruppe.updateMatrixWorld(true);
-  var sh = r.armL.shoulder.getWorldPosition(new THREE.Vector3());
+  var sh = r.armL.shoulder.getWorldPosition(new THREE.Vector3()), el = r.armL.elbow.getWorldPosition(new THREE.Vector3()), qh = r.armL.wrist.getWorldQuaternion(new THREE.Quaternion());
   var hm = play.kette.handMitte.hand1, hmW = r.armL.wrist.localToWorld(new THREE.Vector3(hm[0], hm[1], hm[2]));
   var hp = r.hips.getWorldPosition(new THREE.Vector3()), tq = parts.torso.rotation, kq = parts.head.rotation;
   var basis = { wurzel: { p: [hp.x, hp.y, hp.z], gier: play.faceYaw }, rumpf: { x: tq.x, y: tq.y, z: tq.z }, kopf: { x: kq.x, y: kq.y, z: kq.z } };
   var S = [sh.x, sh.y, sh.z];
   var Z = greifAbsicht(S, basis);
   if (!Z) { greif.ziel = null; return; }
-  if (greif.ziel !== Z) { greif.ziel = Z; greif.t0 = play.t; greif.von = vor || [hmW.x, hmW.y, hmW.z]; } // der Wechsel der Absicht: Geschichte mit Uhr
-  var tau = Math.min(1, (play.t - greif.t0) / GREIF.dauer), s = tau * tau * tau * (10 - 15 * tau + 6 * tau * tau);
-  var ziel = [_mix(greif.von[0], Z.griff[0], s), _mix(greif.von[1], Z.griff[1], s), _mix(greif.von[2], Z.griff[2], s)];
-  var P = KC.leibPose(play.kette, Object.assign({}, basis, { haende: { hand1: ziel }, griff: { hand1: Z.achse } })); // der Stiel quer in der Faust (koerper `_griff`, dasselbe Gesetz wie an jedem Gerät)
+  var von = vor || { p: [hmW.x, hmW.y, hmW.z], q: qh.toArray(), ell: [el.x, el.y, el.z], s: S };
+  if (greif.ziel !== Z) { greif.ziel = Z; greif.t0 = play.t; greif.G = KC.greifBeginn(play.kette, basis, 'hand1', von, { punkt: Z.griff, achse: Z.achse }); greif.wechsel = (greif.wechsel || 0) + 1; var qa = von.q, qb = greif.G.nach.q; greif.altSprung = Math.max(greif.altSprung || 0, 2 * Math.acos(Math.min(1, Math.abs(qa[0] * qb[0] + qa[1] * qb[1] + qa[2] * qb[2] + qa[3] * qb[3]))) * 180 / Math.PI); } // der Wechsel (altSprung: die Drehung, die das Gesetz vor hand2 in EINEM Bild sprang) der Absicht: Geschichte mit Uhr
+  var GP = KC.greifPose(play.kette, basis, greif.G, play.t - greif.t0), P = GP.pose; // der Stiel quer in der Faust (koerper `_griff`, dasselbe Gesetz wie an jedem Gerät)
   // die Wurzel wie im Verb (playPose): die Gier wandert aus der Gruppe in die Hüfte, nur Schulter, Ellbogen und Hand der linken Seite
   leibGruppe.rotation.set(0, 0, 0); leibGruppe.updateMatrixWorld(true);
   var eltern = r.hips.parent, qe = new THREE.Quaternion(); eltern.getWorldQuaternion(qe);
@@ -605,17 +606,24 @@ function greifTakt() {
   r.hips.quaternion.copy(qe.invert().multiply(new THREE.Quaternion().fromArray(P.wurzel.q)));
   ['arm1', 'elbow1', 'hand1'].forEach(function (n) { parts[n].quaternion.fromArray(P.q[n]); });
   leibGruppe.updateMatrixWorld(true);
-  var h = r.armL.wrist.localToWorld(new THREE.Vector3(hm[0], hm[1], hm[2])), e2 = r.armL.elbow.getWorldPosition(new THREE.Vector3()), s2 = r.armL.shoulder.getWorldPosition(new THREE.Vector3());
+  var h = r.armL.wrist.localToWorld(new THREE.Vector3(hm[0], hm[1], hm[2])), e2 = r.armL.elbow.getWorldPosition(new THREE.Vector3()), s2 = r.armL.shoulder.getWorldPosition(new THREE.Vector3()), q2 = r.armL.wrist.getWorldQuaternion(new THREE.Quaternion()).toArray();
   var ob = e2.clone().sub(s2).normalize(), ua = h.clone().sub(e2).normalize();
-  greif.hand = [h.x, h.y, h.z]; var soll = KC.leibGriff([s2.x, s2.y, s2.z], ziel, Z.achse).mitte; greif.fehler = Math.hypot(h.x - soll[0], h.y - soll[1], h.z - soll[2]); greif.beuge = Math.acos(Math.max(-1, Math.min(1, ob.dot(ua))));
+  greif.hand = [h.x, h.y, h.z]; greif.zeig = { p: greif.hand, q: q2, ell: [e2.x, e2.y, e2.z], s: [s2.x, s2.y, s2.z] };
+  // das Soll: unterwegs der Punkt des Wegs, im Griff die Mitte der Hand an der Stange aus der GEZEIGTEN Schulter (koerper `_griff`)
+  var soll = GP.lage.fertig ? KC.leibGriff([s2.x, s2.y, s2.z], Z.griff, Z.achse).mitte : GP.lage.p;
+  greif.fehler = Math.hypot(h.x - soll[0], h.y - soll[1], h.z - soll[2]); greif.beuge = Math.acos(Math.max(-1, Math.min(1, ob.dot(ua))));
+  // die Drehung der Hand gegen das vorige Bild (°) — der Nerv „HAND SPRINGT“ (koerper `handSpringt`, 10° je Bild)
+  greif.dreh = vor ? (2 * Math.acos(Math.min(1, Math.abs(vor.q[0] * q2[0] + vor.q[1] * q2[1] + vor.q[2] * q2[2] + vor.q[3] * q2[3])))) * 180 / Math.PI : 0;
+  greif.drehMax = Math.max(greif.drehMax || 0, greif.dreh); if (GP.lage.fertig) greif.fehlerMax = Math.max(greif.fehlerMax || 0, greif.fehler); // über den Lauf: der grösste Sprung, der grösste Fehler im Griff
   greif.loeser = P.fehler.hand1; // der Rest des Lösers (m): was die Länge des Arms nicht erreicht
   greif.nerv = KC.handVerfehlt(greif.fehler, P.reicht.hand1, greif.beuge);
-  if (greif.nerv && !greif.gemeldet) {
+  var springt = vor ? KC.handSpringt(vor.q, q2, dtS) : null;
+  if ((greif.nerv || springt) && !greif.gemeldet) {
     greif.gemeldet = true;
-    var text = 'HAND VERFEHLT koerperstudio: ' + Z.name + ' ' + greif.nerv.wie + ' ' + (greif.nerv.m * 100).toFixed(2) + ' cm (Schwelle ' + (greif.nerv.schwelle * 100).toFixed(1) + ' cm) — t ' + play.t.toFixed(2) + ' s · Täter hand1 (koerper armIK/leibPose)';
+    var text = greif.nerv ? 'HAND VERFEHLT koerperstudio: ' + Z.name + ' ' + greif.nerv.wie + ' ' + (greif.nerv.m * 100).toFixed(2) + ' cm (Schwelle ' + (greif.nerv.schwelle * 100).toFixed(1) + ' cm) — t ' + play.t.toFixed(2) + ' s · Täter hand1 (koerper armIK/leibPose)' : 'HAND SPRINGT koerperstudio: ' + Z.name + ' ' + springt.grad.toFixed(1) + '° in einem Bild (Schwelle ' + springt.schwelle + '°) — t ' + play.t.toFixed(2) + ' s · Täter hand2 (koerper greifBeginn/greifLage)';
     var wirt = STUDIO.buehne.wirt; if (wirt && typeof wirt._bruchMelden === 'function') wirt._bruchMelden(text); else console.error(text);
   }
-  if (!greif.nerv) greif.gemeldet = false;
+  if (!greif.nerv && !springt) greif.gemeldet = false;
 }
 // der Leib im Spiel: er zieht aus dem Werk der Bühne in die Gruppe des Spiels (Labor-Einheiten; der Leib selbst trägt Meter, seine
 // Sohle steht im Fuß-Punkt der Gruppe — der Wirt stellt sie auf −PLAYER_FOOT_OFFSET seines Rahmens); Boden und Werk der Bühne ruhen,
@@ -894,7 +902,7 @@ function playHud() {
   var s = verb + (V ? ' · Phase ' + V.phase : '') + ' · ' + tempo.toFixed(2) + ' m/s · Ausdauer ' + Math.round(play.leben.stamina);
   // das Instrument: die Winkel der Pose (links), nach der Vorführung das Urteil des Kerns gegen VERB_SOLL
   var w = messung && play.winkel; if (w) s += ' · Knie ' + w.knieL.toFixed(0) + '° Hüfte ' + w.huefteL.toFixed(0) + '° Ellbogen ' + w.ellbogenL.toFixed(0) + '° Schulter ' + w.schulterL.toFixed(0) + '°';
-  if (greif.hand) s += ' · Hand → ' + greif.ziel.name + ' ' + (greif.fehler * 100).toFixed(2) + ' cm · Ellbogen ' + (greif.beuge * 180 / Math.PI).toFixed(0) + '°' + (greif.nerv ? ' · HAND VERFEHLT' : ''); // hand1: der Griff
+  if (greif.hand) s += ' · Hand → ' + greif.ziel.name + ' ' + (greif.fehler * 100).toFixed(2) + ' cm · Ellbogen ' + (greif.beuge * 180 / Math.PI).toFixed(0) + '° · dreht ' + greif.dreh.toFixed(1) + '°/Bild' + (greif.nerv ? ' · HAND VERFEHLT' : ''); // hand1: der Griff
   if (play.urteil && !vorf) s += play.urteil.length ? ' · Vorführung: ' + play.urteil.length + ' Verstöße — ' + play.urteil[0] : ' · Vorführung: jedes Verb im Soll';
   if (h.textContent !== s) h.textContent = s;
 }

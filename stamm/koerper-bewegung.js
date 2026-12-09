@@ -224,6 +224,228 @@ class AnazhRealm_koerper_bewegung {
         return rig._leibKette;
     }
 
+    // DIE GREIFENDE HAND DES SPIELERS (hand2, erleben.spieler.hand#1 — B5): steht der Leib frei (kein Verb, kein Gang, kein Sattel),
+    // nimmt die linke Hand das Teil im Blick — der Stiel eines gesetzten Werks (bau-buch `_attachPointFor(bp, "griff")`, der stiel-
+    // artigste Teil), den der Strahl des Auges (Gier, Nick) am nächsten streift und den die Pose des Griffs erreicht (koerper leibPose
+    // `reicht`). Gegriffen wird, wo das Auge den Stiel trifft (koerper `griffZiel`); der Wechsel der Absicht ist Geschichte mit Uhr
+    // (`greifBeginn`: die Hand, wie das Bild sie eben zeigte), Lage UND Drehung der Hand sind danach f(t) im Minimum-Ruck (`greifPose`,
+    // Flash & Hogan 1985) über der Gang-Pose; lässt die Absicht los, kehren Schulter, Ellbogen und Hand im selben Profil in die Gang-
+    // Pose zurück. Dasselbe Gesetz greift im Körper-Studio. Die Spur (`state._greif`) trägt, was das Bild ohnehin rechnet: die Hand
+    // gegen ihr Ziel, ihre Drehung je Bild, die Zeit vom Wechsel zum ersten Bild mit Wirkung; die Nerven `handVerfehlt` und
+    // `handSpringt` melden beim Bruch-Buch. Entschieden wird je Bild unter den Werken im Umkreis, die je GREIF_UMKREIS_TAKT_S
+    // gesammelt werden (die Rate des Entscheidens, Engine-Gesetz 6).
+    _greifTakt(group, rg, frei) {
+        const st = this.state;
+        const KC = AnazhRealm._leibTakt();
+        const GG = KC.GREIF_GESETZ;
+        let G = st._greif;
+        if (!G || G.rig !== rg)
+            G = st._greif = { rig: rg, ziel: null, G: null, t0: 0, los: null, letzt: null, zeig: null, tVor: -1, msVor: 0, kand: [], kandT: -Infinity, wirk: null, wirkMs: [], fehlerCm: 0, fehlerMaxCm: 0, sprungGrad: 0, sprungMaxGrad: 0, abwZellen: 0, abwMaxZellen: 0, treffer: 0, wechsel: 0, gemeldet: false }; // prettier-ignore
+        const t = st._simZeit;
+        // die linke Hand hält schon ein Gerät (der Bogen, eine Fackel): sie greift nichts Zweites
+        if (frei && rg.armL.wrist.children.some((c) => c.userData && c.userData.foundryHeld)) frei = false;
+        const ms = performance.now();
+        const dtMs = G.msVor ? ms - G.msVor : 0;
+        G.msVor = ms;
+        // die Hand des vorigen Bilds gilt nur, wenn die Uhr fortlief (ein Sprung der Uhr oder des Orts ist Geschichte: neu von der Gang-Pose)
+        const vor = t > G.tVor && t - G.tVor < 1 && G.zeig && G.zeig.qL ? G.zeig : null;
+        const tVor = G.tVor;
+        G.tVor = t;
+        G.zeig = null;
+        if (!G.ziel && !G.los) {
+            if (!frei) return;
+            // nichts gegriffen: die Kandidaten erst im Takt des Entscheidens prüfen, solange keiner im Umkreis liegt
+            if (t - G.kandT < AnazhRealm.GREIF_UMKREIS_TAKT_S && t >= G.kandT && !G.kand.length) return;
+        }
+        const arm = rg.armL;
+        arm.wrist.updateWorldMatrix(true, false);
+        const K = this._leibKette();
+        const hm = K.handMitte.hand1;
+        const V = this._greifVk || (this._greifVk = { a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3(), h: new THREE.Vector3(), q: new THREE.Quaternion(), k: new THREE.Quaternion() }); // prettier-ignore
+        const zeige = () => {
+            const s = arm.shoulder.getWorldPosition(V.a);
+            const e = arm.elbow.getWorldPosition(V.b);
+            const h = arm.wrist.localToWorld(V.h.set(hm[0], hm[1], hm[2]));
+            const q = arm.wrist.getWorldQuaternion(V.q);
+            // die Drehung der Hand im Becken (qL): sie misst der Nerv — dreht der ganze Leib (die Maus, ein Umzug), springt keine Hand
+            const l = rg.hips.getWorldQuaternion(V.k).invert().multiply(q);
+            return {
+                p: [h.x, h.y, h.z],
+                q: [q.x, q.y, q.z, q.w],
+                qL: [l.x, l.y, l.z, l.w],
+                ell: [e.x, e.y, e.z],
+                s: [s.x, s.y, s.z],
+            };
+        };
+        const jetzt = zeige(); // die Hand, wie die Gang-Pose sie in diesem Bild legt
+        const hp = rg.hips.getWorldPosition(V.c);
+        const hq = rg.hips.getWorldQuaternion(V.q);
+        const tq = rg.chest.rotation;
+        const kq = rg.head.rotation;
+        const basis = { wurzel: { p: [hp.x, hp.y, hp.z], q: [hq.x, hq.y, hq.z, hq.w] }, rumpf: { x: tq.x, y: tq.y, z: tq.z }, kopf: { x: kq.x, y: kq.y, z: kq.z } }; // prettier-ignore
+        // DIE ABSICHT: der Stiel im Blick (Strahl des Auges), in Reichweite der Pose des Griffs
+        let wahl = null;
+        if (frei) {
+            if (t - G.kandT >= AnazhRealm.GREIF_UMKREIS_TAKT_S || t < G.kandT) {
+                G.kandT = t;
+                G.kand = this._greifUmkreis(group.position);
+            }
+            rg.head.updateWorldMatrix(true, false);
+            const auge = rg.head.getWorldPosition(V.a);
+            const d = this._blickVorn(st.yaw, st.pitch);
+            const blick = { o: [auge.x, auge.y, auge.z], d: [d.x, d.y, d.z] };
+            let best = null;
+            for (const k of G.kand) {
+                const halt = G.ziel && G.ziel.entry === k.entry;
+                const z = KC.griffZiel(k.teil, blick);
+                if (z.abstand > (halt ? GG.haltM : GG.blickM) || z.tiefe > AnazhRealm.GREIF_UMKREIS_M) continue;
+                // die gehaltene Absicht behält ihren Punkt (Geschichte), solange der Blick den Stiel hält
+                const punkt = halt ? G.ziel.punkt : z.punkt;
+                const P0 = Object.assign({}, basis, { haende: { hand1: punkt }, griff: { hand1: z.achse } });
+                if (!KC.leibPose(K, P0).reicht.hand1) continue;
+                if (!best || z.abstand < best.abstand)
+                    best = { entry: k.entry, punkt, achse: z.achse, abstand: z.abstand };
+            }
+            wahl = best;
+        }
+        const quat = (o, a) => o.quaternion.fromArray(a);
+        if (wahl) {
+            if (!G.ziel || G.ziel.entry !== wahl.entry) {
+                // DER WECHSEL DER ABSICHT: von der gezeigten Hand (im Griff die des vorigen Bilds, sonst die der Gang-Pose)
+                G.ziel = wahl;
+                // die Eingabe kam im Lauf des vorigen Bilds (das Auge traf den Stiel zwischen zwei Bildern): die Bewegung beginnt dort, das
+                // erste Bild nach der Eingabe zeigt schon die Wirkung s(dt / dauer) — erleben.spieler.hand#1 „Eingabe → erstes Bild mit Wirkung“
+                G.t0 = vor ? tVor : t;
+                // die Hand des vorigen Bilds in der Wurzel DIESES Bilds (ihre Drehung im Becken): wandte sich der Leib dazwischen, springt sie nicht
+                const qv = vor ? V.k.fromArray(basis.wurzel.q).multiply(V.q.fromArray(vor.qL)) : null;
+                const von = vor ? Object.assign({}, vor, { q: [qv.x, qv.y, qv.z, qv.w] }) : jetzt;
+                G.G = KC.greifBeginn(K, basis, "hand1", von, { punkt: wahl.punkt, achse: wahl.achse });
+                G.wirk = { ms, dtMs, p: von.p };
+                G.los = null;
+                G.wechsel++;
+                G.gemeldet = false;
+            }
+            const GP = KC.greifPose(K, basis, G.G, t - G.t0);
+            const P = GP.pose;
+            quat(arm.shoulder, P.q.arm1);
+            quat(arm.elbow, P.q.elbow1);
+            quat(arm.wrist, P.q.hand1);
+            G.letzt = { arm1: P.q.arm1, elbow1: P.q.elbow1, hand1: P.q.hand1, dauer: Math.max(GG.dauer, G.G.dauer) };
+            arm.wrist.updateWorldMatrix(true, false);
+            const z = zeige();
+            // das Soll: unterwegs der Punkt des Wegs, im Griff die Mitte der Hand an der Stange aus der GEZEIGTEN Schulter (koerper `_griff`)
+            const soll = GP.lage.fertig ? KC.leibGriff(z.s, G.ziel.punkt, G.ziel.achse).mitte : GP.lage.p;
+            const fehler = Math.hypot(z.p[0] - soll[0], z.p[1] - soll[1], z.p[2] - soll[2]);
+            G.fehlerCm = fehler * 100;
+            const ob = [z.ell[0] - z.s[0], z.ell[1] - z.s[1], z.ell[2] - z.s[2]];
+            const ua = [z.p[0] - z.ell[0], z.p[1] - z.ell[1], z.p[2] - z.ell[2]];
+            const beuge = Math.acos(Math.max(-1, Math.min(1, (ob[0] * ua[0] + ob[1] * ua[1] + ob[2] * ua[2]) / (Math.hypot(...ob) * Math.hypot(...ua) || 1)))); // prettier-ignore
+            if (GP.lage.fertig) {
+                // der Treffer: der Punkt der Stange, an dem die Hand liegt (die Mitte der Hand auf die Achse gelotet), gegen den Punkt, auf den
+                // das Auge zielte, und ihr Abstand von der Achse gegen den Versatz des Griffs — in Zellen von 1 cm (GREIF_GESETZ.zelleM)
+                const a = G.ziel.achse;
+                const r = [z.p[0] - G.ziel.punkt[0], z.p[1] - G.ziel.punkt[1], z.p[2] - G.ziel.punkt[2]];
+                const u = r[0] * a[0] + r[1] * a[1] + r[2] * a[2];
+                const quer = Math.hypot(r[0] - u * a[0], r[1] - u * a[1], r[2] - u * a[2]);
+                const g = KC.leibGriff(z.s, G.ziel.punkt, a);
+                const versatz = Math.hypot(g.mitte[0] - G.ziel.punkt[0], g.mitte[1] - G.ziel.punkt[1], g.mitte[2] - G.ziel.punkt[2]); // prettier-ignore
+                G.abwZellen = Math.hypot(u, quer - versatz) / GG.zelleM;
+                G.abwMaxZellen = Math.max(G.abwMaxZellen, G.abwZellen);
+                G.fehlerMaxCm = Math.max(G.fehlerMaxCm, G.fehlerCm);
+                if (!G.ziel.getroffen && fehler <= GG.zelleM) {
+                    G.ziel.getroffen = true;
+                    G.treffer++;
+                }
+            }
+            const nerv = KC.handVerfehlt(fehler, P.reicht.hand1, beuge);
+            this._greifSpur(G, KC, vor, z, ms, nerv, t - tVor);
+            G.zeig = z;
+            return;
+        }
+        G.ziel = null;
+        // DAS LOSLASSEN: Schulter, Ellbogen und Hand kehren aus der letzten Pose des Griffs im selben Profil in die Gang-Pose zurück
+        if (G.letzt && vor && !G.los) G.los = { t0: t, letzt: G.letzt, dauer: G.letzt.dauer };
+        G.letzt = null;
+        if (!G.los) return;
+        const s = KC.greifRuck((t - G.los.t0) / G.los.dauer);
+        if (s >= 1 || !vor) {
+            G.los = null;
+            return;
+        }
+        const Q = V.q;
+        for (const [o, n] of [[arm.shoulder, "arm1"], [arm.elbow, "elbow1"], [arm.wrist, "hand1"]]) o.quaternion.slerp(Q.fromArray(G.los.letzt[n]), 1 - s); // prettier-ignore
+        arm.wrist.updateWorldMatrix(true, false);
+        const z = zeige();
+        this._greifSpur(G, KC, vor, z, ms, null, t - tVor);
+        G.zeig = z;
+    }
+    // die Werke im Umkreis des Leibs, die einen Griff tragen (je Bauplan EINMAL: `_attachPointFor(bp, "griff")` — das Gedächtnis ist der
+    // Bauplan selbst, sein Schlüssel) → [{entry, teil}] für koerper `griffZiel`
+    _greifUmkreis(p) {
+        const aus = [];
+        const R = AnazhRealm.GREIF_UMKREIS_M;
+        const bps = this.state.blueprints;
+        const M = this._greifAp || (this._greifAp = new WeakMap());
+        const dickeMax = AnazhRealm._leibTakt().GREIF_GESETZ.dickeMax;
+        for (const e of this.state.architectures || []) {
+            const q = e && e.position;
+            if (!q || Math.abs(q.x - p.x) > R || Math.abs(q.z - p.z) > R || Math.abs(q.y - p.y) > 4) continue;
+            const bp = bps && bps[e.type];
+            if (!bp) continue;
+            let ap = M.get(bp);
+            if (ap === undefined) {
+                const a = this._attachPointFor(bp, "griff");
+                const part = a.part != null ? bp.parts[a.part] : null;
+                ap = part ? { punkt: [a.point.x, a.point.y, a.point.z], groesse: [part.size ? part.size.x : 0.3, part.size ? part.size.y : 0.3, part.size ? part.size.z : 0.3], dreh: part.rotation || null } : null; // prettier-ignore
+                if (ap)
+                    ap.dicke = [Math.abs(ap.groesse[0]), Math.abs(ap.groesse[1]), Math.abs(ap.groesse[2])].sort(
+                        (x, y) => y - x
+                    )[1]; // die grössere Querachse
+                M.set(bp, ap);
+            }
+            if (!ap) continue;
+            // die Lage der Teile wie gezeichnet und gefühlt (`_blockerComputePartAABB`, der EINE Chokepoint von Kapsel, Strahl und
+            // Stempel): der Ursprung 0,5 m unter der Lage des Werks, die Skala des Eintrags × die Welt-Skala des Studio-Werks
+            const sk = (Number.isFinite(e.scale) && e.scale > 0 ? e.scale : 1) * this._studioWeltSkala(e);
+            // was die Faust nicht umfasst (dicker als koerper GREIF_GESETZ.dickeMax: die Wand, der Laternenpfahl), ist kein Griff
+            if (ap.dicke * sk > dickeMax) continue;
+            aus.push({
+                entry: e,
+                teil: Object.assign({ lage: { p: [q.x, q.y - 0.5, q.z], gier: e.rotationY || 0, skala: sk } }, ap),
+            });
+        }
+        return aus;
+    }
+    // die Spur der Hand je Bild: ihre Drehung gegen das vorige Bild (der Nerv `handSpringt`), das erste Bild mit Wirkung nach dem Wechsel
+    // (die Hand verlässt ihren Ort um wirkungM: die Zeit seit dem Bild des Wechsels plus dessen Dauer — die Eingabe kam spätestens ein Bild
+    // davor), der Nerv `handVerfehlt` — gemeldet einmal je Absicht beim Bruch-Buch
+    _greifSpur(G, KC, vor, z, ms, nerv, dtS) {
+        if (vor && !vor.qL) vor = null; // die Hand eines Bilds vor dem Tausch trägt keine Drehung im Becken
+        const sp = vor ? KC.handSpringt(vor.qL, z.qL, dtS) : null;
+        if (vor) {
+            const d = Math.abs(vor.qL[0] * z.qL[0] + vor.qL[1] * z.qL[1] + vor.qL[2] * z.qL[2] + vor.qL[3] * z.qL[3]);
+            G.sprungGrad = (2 * Math.acos(Math.min(1, d)) * 180) / Math.PI;
+            G.sprungMaxGrad = Math.max(G.sprungMaxGrad, G.sprungGrad);
+            // dieselbe Drehung auf ein Bild von 1/30 s gerechnet (die Zahl, gegen die der Nerv urteilt: 10° je Bild)
+            G.sprung30MaxGrad = Math.max(G.sprung30MaxGrad || 0, G.sprungGrad / Math.max(1, dtS * 30));
+        }
+        const W = G.wirk;
+        if (W && Math.hypot(z.p[0] - W.p[0], z.p[1] - W.p[1], z.p[2] - W.p[2]) >= KC.GREIF_GESETZ.wirkungM) {
+            G.wirkMs.push(ms - W.ms + W.dtMs);
+            if (G.wirkMs.length > 32) G.wirkMs.shift();
+            G.wirk = null;
+        }
+        if ((nerv || sp) && !G.gemeldet) {
+            G.gemeldet = true;
+            const was = G.ziel ? G.ziel.entry.type : "Loslassen";
+            this._bruchMelden(
+                nerv
+                    ? `HAND VERFEHLT ${was}: ${nerv.wie} ${(nerv.m * 100).toFixed(2)} cm (Schwelle ${(nerv.schwelle * 100).toFixed(1)} cm) · Täter hand2 (koerper greifPose/leibPose)` // prettier-ignore
+                    : `HAND SPRINGT ${was}: ${sp.grad.toFixed(1)}° in einem Bild (Schwelle ${sp.schwelle}°) · Täter hand2 (koerper greifBeginn/greifLage)` // prettier-ignore
+            );
+        }
+    }
+
     // Vertikale Schwimm-Geschwindigkeit, reine Funktion (testbar): Shift taucht ab, Space hebt, ohne
     // Eingabe trägt der Auftrieb den Körper sanft an seine Wasserlinie. currentVy (m/s), depth = Tiefe unter
     // der Wasserlinie des Körpers (m; negativ = darüber — der Körper sinkt zurück), dive/rise = Tasten-Flags
@@ -3196,6 +3418,11 @@ AnazhRealm.PLAYER_WALL_RADIUS = AnazhRealm._kernKopie("koerper", "PLAYER_WALL_RA
 // Die Reichweite der Geräte (m, w4-koerper-park): so weit um den Leib reicht der Takt nach den Angeboten gesetzter Werke —
 // jenseits ruht jedes Gerät als Zahl (sein Zustand schwingt nur, solange es wach ist).
 AnazhRealm.GERAET_REICH_M = 8;
+// Der Umkreis der greifenden Hand (hand2, `_greifTakt`): die Werke, deren Ursprung so nah am Leib steht (m, Kasten um ihn), sind die
+// Kandidaten des Griffs — ein Marktstand von 4 m Breite trägt seinen Pfosten 2 m neben der Mitte; gesammelt je GREIF_UMKREIS_TAKT_S
+// (die Rate des Entscheidens), gegriffen wird je Bild, was die Pose des Griffs erreicht (koerper leibPose `reicht`).
+AnazhRealm.GREIF_UMKREIS_M = 3;
+AnazhRealm.GREIF_UMKREIS_TAKT_S = 0.25;
 // Der Stab: eine Blocker-Box, deren Grundfläche schmaler ist als ein Fuß, trägt keinen Leib (`_blockerFugen`).
 AnazhRealm.PLAYER_STAB = 0.15;
 // ═══ KOPPLUNG — Strömung (gate:wasser-leben K4 STRÖMUNG) · Gleiten · Wind · Gras (gate:kopplung) ═══

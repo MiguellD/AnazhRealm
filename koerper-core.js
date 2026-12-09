@@ -14146,6 +14146,213 @@
         for (var mk in MUT) if (!lauf(Object.assign({}, ARM_IK, { beuge: MUT[mk] })).length) v.push("der Selbsttest zeigt den Mutanten „" + mk + "“ nicht");
         return v;
     }
+    // DIE GREIFENDE HAND (hand2, erleben.spieler.hand#1 — B5): das Teil im Blick gibt den Griffpunkt (`griffZiel`), der Wechsel der Absicht
+    // ist Geschichte mit Uhr (`greifBeginn`: von wo — Lage, Drehung, Ellbogen der gezeigten Hand —, wohin, wie lange), Lage UND Drehung der
+    // Hand sind danach eine Funktion der Zeit (`greifLage`), der EINE Löser legt den Arm (`greifPose` → leibPose). Band: Flash & Hogan 1985
+    // (J Neurosci 5:1688): Minimum-Ruck s(τ) = 10τ³ − 15τ⁴ + 6τ⁵, die Hand gerade, die Geschwindigkeit glockenförmig mit der Spitze
+    // 1,875 × Mittel bei τ = ½, Greifbewegung 0,5–1 s → dauer 0,6 s; die Drehung wächst die Dauer, bis ihre Spitze drehMax nicht übersteigt
+    // (270°/s: ≤ 9° je Bild bei 30 Bildern/s — der Sprung je Bild ≤ 10°, `handSpringt`). Die Zelle des Treffers ist trefferM (1 cm). Was die
+    // Faust umfasst: Edgren et al. 2004 (Hum Factors 46:244) — die Griffkraft steigt bis 38 mm und fällt bis 76 mm monoton, Seo et al. 2007 griffen
+    // Zylinder bis 83 mm → dickeMax 0,1 m (der Pfosten des Markts, 9 cm, ist ein Griff; der Laternenpfahl, 14 cm, und die Wand, 30 cm, nicht).
+    var GREIF_GESETZ = Object.freeze({ dauer: 0.6, spitze: 1.875, drehMax: (270 * Math.PI) / 180, wegMax: 1.5, sprungGrad: 10, blickM: 0.12, haltM: 0.25, wirkungM: 0.001, zelleM: ARM_IK.trefferM, dickeMax: 0.1 }); // prettier-ignore
+    function _qSlerp(a, b, t) {
+        var d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3],
+            sg = d < 0 ? -1 : 1,
+            k0 = 1 - t,
+            k1 = t * sg;
+        d = Math.abs(d);
+        if (d < 0.9995) {
+            var w = Math.acos(d),
+                sw = Math.sin(w);
+            k0 = Math.sin((1 - t) * w) / sw;
+            k1 = (sg * Math.sin(t * w)) / sw;
+        }
+        var q = [a[0] * k0 + b[0] * k1, a[1] * k0 + b[1] * k1, a[2] * k0 + b[2] * k1, a[3] * k0 + b[3] * k1],
+            l = Math.hypot(q[0], q[1], q[2], q[3]) || 1;
+        return [q[0] / l, q[1] / l, q[2] / l, q[3] / l];
+    }
+    // der Winkel zwischen zwei Drehungen (rad, 0 … π)
+    function _qWinkel(a, b) {
+        var d = Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]);
+        return 2 * Math.acos(Math.min(1, d));
+    }
+    // der Weg des Minimum-Rucks (Flash & Hogan 1985): s(0) = 0, s(1) = 1, s′ und s″ an beiden Enden 0
+    function greifRuck(tau) {
+        var t = Math.max(0, Math.min(1, tau));
+        return t * t * t * (10 - 15 * t + 6 * t * t);
+    }
+    // DAS TEIL IM BLICK: teil {punkt (Bauplan-lokal, der Griff von `_attachPointFor(bp, "griff")`), groesse [x, y, z] (das Teil, lokal),
+    // dreh {x, y, z} (seine Euler-Drehung, XYZ) | null, lage {p (Welt, m), gier (rad, die Drehung des Werks um y), skala}}, blick {o, d}
+    // (der Strahl des Auges, Welt, d Einheit) → {punkt (Welt, m: der Punkt der Stiel-Achse, der dem Blick am nächsten liegt), dicke (m), achse (Welt,
+    // Einheit: die längste Achse des Teils — die Stange quer in der Faust), mitte, halb (m), abstand (m: Strahl ↔ Achse), tiefe (m längs des
+    // Strahls)}. Die Hand nimmt den Stiel, wo das Auge ihn trifft — bis hier gab es nur die Mitte des Teils.
+    function griffZiel(teil, blick) {
+        var L = teil.lage || {},
+            sk = L.skala == null ? 1 : L.skala,
+            g = L.gier || 0,
+            cg = Math.cos(g),
+            sn = Math.sin(g),
+            p0 = L.p || [0, 0, 0];
+        var welt = function (v) {
+            return [v[0] * cg + v[2] * sn, v[1], -v[0] * sn + v[2] * cg];
+        };
+        var gr = teil.groesse || [0.3, 0.3, 0.3],
+            ax = [Math.abs(gr[0]), Math.abs(gr[1]), Math.abs(gr[2])],
+            i = ax[0] >= ax[1] && ax[0] >= ax[2] ? 0 : ax[1] >= ax[2] ? 1 : 2,
+            e = [i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0];
+        var dr = teil.dreh;
+        if (dr && (dr.x || dr.y || dr.z)) e = _qRot(_qEuler(dr.x || 0, dr.y || 0, dr.z || 0), e);
+        var achse = _norm(welt(e)),
+            mitte = _add(p0, _mul(welt(teil.punkt), sk)),
+            halb = (ax[i] * sk) / 2;
+        var o = blick.o,
+            d = _norm(blick.d),
+            w0 = _sub(mitte, o),
+            b = _dot(achse, d),
+            dd = _dot(achse, w0),
+            ee = _dot(d, w0),
+            nn = 1 - b * b;
+        var u = nn > 1e-9 ? (b * ee - dd) / nn : 0;
+        u = Math.max(-halb, Math.min(halb, u));
+        var t = ee + u * b;
+        if (t < 0) {
+            t = 0;
+            u = Math.max(-halb, Math.min(halb, -dd));
+        }
+        var punkt = _add(mitte, _mul(achse, u));
+        // die Dicke, die die Faust umfassen muss: die grössere der beiden Querachsen (m)
+        var dicke = Math.max(ax[(i + 1) % 3], ax[(i + 2) % 3]) * sk;
+        return { punkt: punkt, achse: achse, mitte: mitte, halb: halb, dicke: dicke, abstand: _len(_sub(punkt, _add(o, _mul(d, t)))), tiefe: t };
+    }
+    // die Wurzel als Welt-Drehung (leibPose: wurzel.q, sonst Gier · Nicken · Rollen)
+    function _wurzelQ(W) {
+        return W.q ? [W.q[0], W.q[1], W.q[2], W.q[3]] : _qGier(W.gier || 0, W.nick || 0, W.roll || 0);
+    }
+    // DER WECHSEL DER ABSICHT (Geschichte): K die Kette, basis {wurzel {p, q | gier}, rumpf, kopf} (wie leibPose), hand ("hand1" | "hand-1"),
+    // von {p (die Mitte der gezeigten Hand), q (ihre Welt-Drehung), ell (der Ellbogen), s (die Schulter), Welt} — die Hand, wie das Bild
+    // sie eben zeigte —, nach {punkt, achse} (griffZiel) → G {hand, von, nach {p, q, punkt, achse}, polVon, polNach (Welt), dauer (s)}.
+    // Das Ende ist der Griff des Lösers (`_griff` aus der Schulter der Pose, die Fläche der Hand mit dem Blick des Leibs) — dieselbe Hand,
+    // die leibPose mit `griff` legt. F.dauer ersetzt das Gesetz der Dauer (die Mutanten des Selbsttests).
+    function greifBeginn(K, basis, hand, von, nach, F) {
+        F = F || GREIF_GESETZ;
+        var J = K.J,
+            s = K.skala,
+            f = K.f,
+            sv = hand === "hand1" ? 1 : -1,
+            Qr = _wurzelQ(basis.wurzel),
+            R = { p: _v3(basis.wurzel.p), q: Qr, f: f, s: s },
+            rz = basis.rumpf || {},
+            Qt = _qEuler(rz.x || 0, rz.y || 0, rz.z || 0),
+            S = _add(J.torso.pos, _qRot(Qt, J[hand === "hand1" ? "arm1" : "arm-1"].pos)),
+            Sw = _add(R.p, _qRot(Qr, [S[0] * f * s[0], S[1] * f * s[1], S[2] * f * s[2]]));
+        var gr = _griff(Sw, nach.punkt, nach.achse),
+            zu = _qRot(Qr, [0, 0, 1]);
+        zu = _norm([zu[0], 0, zu[2]]);
+        if (_len(_cross(zu, gr.auf)) < 1e-3) zu = [0, -1, 0];
+        var qEnde = _qMul(Qr, _qBasis(_norm(K.handMitte[hand]), [0, 0, 1], _richtungWurzel(R, gr.auf), _richtungWurzel(R, zu)));
+        var polNach = _norm(_qRot(Qr, [sv * 0.8, -1, -0.4])),
+            linie = _norm(_sub(von.p, von.s)),
+            e = _sub(von.ell, von.s),
+            pq = _sub(e, _mul(linie, _dot(e, linie))),
+            polVon = _len(pq) > 1e-6 ? _norm(pq) : polNach;
+        var dauer = F.dauerFest || Math.max(F.dauer, (F.spitze * _qWinkel(von.q, qEnde)) / F.drehMax, (F.spitze * _len(_sub(gr.mitte, von.p))) / F.wegMax); // prettier-ignore
+        return { hand: hand, von: von, nach: { p: gr.mitte, q: qEnde, punkt: nach.punkt, achse: nach.achse }, polVon: polVon, polNach: polNach, dauer: dauer, qr: Qr }; // prettier-ignore
+    }
+    // die Hand zur Zeit tSeit (s) nach dem Wechsel: Lage gerade, Drehung auf dem kürzesten Bogen, der Pol des Ellbogens vom Wechsel zum Griff
+    // — alle mit demselben s(τ). F.ruck ersetzt den Weg (die Mutanten). → {p, q, pol (Welt), s, fertig}
+    function greifLage(G, tSeit, F) {
+        var tau = G.dauer > 0 ? tSeit / G.dauer : 1,
+            sR = F && F.ruck ? F.ruck(Math.max(0, Math.min(1, tau))) : greifRuck(tau),
+            pm = _mix(G.polVon, G.polNach, sR);
+        return { p: _mix(G.von.p, G.nach.p, sR), q: F && F.springt ? G.nach.q : _qSlerp(G.von.q, G.nach.q, sR), pol: _len(pm) > 1e-6 ? _norm(pm) : G.polNach, s: sR, fertig: tau >= 1 }; // prettier-ignore
+    }
+    // DIE POSE DES GRIFFS: der EINE Löser (leibPose) mit der Mitte der Hand am Punkt des Wegs und ihrer Drehung (`handQ`) — die Gelenke
+    // der übrigen Glieder trägt der Wirt (die Gang-Pose bleibt). Dreht der Leib nach dem Wechsel (G.qr die Wurzel des Wechsels: der Spieler
+    // wendet sich dem Blick nach), dreht die Hand mit ihm — ihre Drehung im Leib ist das Gesetz des Wegs, die Lage bleibt am Stiel der Welt.
+    // → {pose (leibPose), lage (greifLage, q in der Welt dieses Bilds)}
+    function greifPose(K, basis, G, tSeit) {
+        var g = greifLage(G, tSeit),
+            Qr = _wurzelQ(basis.wurzel),
+            Q0 = G.qr || Qr,
+            P = { wurzel: basis.wurzel, rumpf: basis.rumpf, kopf: basis.kopf, haende: {}, handQ: {}, pol: {} };
+        g.q = _qMul(_qMul(Qr, _qInv(Q0)), g.q);
+        P.haende[G.hand] = g.p;
+        P.handQ[G.hand] = g.q;
+        P.pol[G.hand] = _qRot(_qInv(Q0), g.pol);
+        return { pose: leibPose(K, P), lage: g };
+    }
+    // DER NERV DES WECHSELS (die Ratsche, „HAND SPRINGT“): die Drehung der gezeigten Hand zwischen zwei Bildern über sprungGrad (10° je Bild
+    // bei 30 Bildern/s, das Band des Briefs; ein längeres Bild dt trägt 10° × dt · 30 — 300°/s über der Spitze drehMax 270°/s, sonst hielte
+    // jedes langsame Bild der Welt die stetige Bewegung für einen Sprung) oder ohne Zahl → { grad, schwelle } | null — O(1) auf zwei
+    // Drehungen, die das Bild ohnehin trägt; dtS die Zeit des Bilds (s, ohne Angabe 1/30)
+    function handSpringt(qVor, qJetzt, dtS, F) {
+        F = F || GREIF_GESETZ;
+        var s = F.sprungGrad * Math.max(1, (Number.isFinite(dtS) && dtS > 0 ? dtS : 1 / 30) * 30);
+        var g = (_qWinkel(qVor, qJetzt) * 180) / Math.PI;
+        if (!Number.isFinite(g)) return { grad: NaN, schwelle: s };
+        return g > s ? { grad: g, schwelle: s } : null;
+    }
+    // DER SELBSTTEST: der Pfosten des Markts (gedreht, gestreckt) wird dort genommen, wo der Blick ihn trifft (≤ 1e-9 m), über seinem Kopf
+    // an seinem Ende, längs des Pfostens endlich; der Weg beginnt und endet in Ruhe (s′ = 0) mit der Spitze 1,875 bei ½; der Wechsel um
+    // 180° bei 30 Bildern/s springt nie über 10° je Bild, der erste Schritt bleibt unter 1 % des Wegs, Lage und Drehung enden genau im Griff.
+    // Der Nerv: 12° feuert, 5° schweigt, NaN feuert; im Bild von 1/6 s schweigen 26°, 60° feuern. Die Mutanten (der lineare Weg, die feste Dauer 0,6 s, die Drehung im ersten Bild)
+    // brechen das Gesetz — sonst zeigt der Selbsttest es nicht. → [] oder die Verstöße
+    function greifSelbsttest() {
+        var v = [];
+        var pfosten = { punkt: [0.4, 1.125, 0.2], groesse: [0.09, 2.25, 0.09], dreh: null, lage: { p: [10, 2, -5], gier: 0.7, skala: 1.2 } };
+        var c = Math.cos(0.7),
+            sn = Math.sin(0.7),
+            mx = 10 + 1.2 * (0.4 * c + 0.2 * sn),
+            mz = -5 + 1.2 * (-0.4 * sn + 0.2 * c);
+        var a = griffZiel(pfosten, { o: [mx, 3.1, mz - 0.6], d: [0, 0, 1] });
+        if (_len(_sub(a.punkt, [mx, 3.1, mz])) > 1e-9 || a.abstand > 1e-9) v.push("der Blick auf den Pfosten trifft ihn nicht dort, wo er ihn sieht (" + a.punkt.map(function (x) { return x.toFixed(4); }).join(",") + ")"); // prettier-ignore
+        if (_len(_sub(a.achse, [0, 1, 0])) > 1e-9) v.push("die Achse des Pfostens ist nicht lotrecht");
+        if (Math.abs(a.dicke - 0.108) > 1e-9) v.push("der Pfosten (0,09 m × 1,2) ist " + a.dicke + " m dick");
+        var b = griffZiel(pfosten, { o: [mx, 9, mz - 0.6], d: [0, 0, 1] });
+        if (Math.abs(b.punkt[1] - (2 + 1.2 * 2.25)) > 1e-9) v.push("über dem Pfosten nimmt die Hand nicht sein Ende (y " + b.punkt[1].toFixed(4) + ")");
+        var q = griffZiel(pfosten, { o: [mx, 0, mz], d: [0, 1, 0] });
+        if (!Number.isFinite(q.punkt[1]) || !Number.isFinite(q.abstand)) v.push("längs des Pfostens ohne Zahl");
+        var liegt = griffZiel({ punkt: [0, 0, 0], groesse: [0.03, 0.03, 0.3], dreh: { x: 0, y: Math.PI / 2, z: 0 }, lage: { p: [0, 0, 0], gier: 0, skala: 1 } }, { o: [0.1, 1, 0], d: [0, -1, 0] }); // prettier-ignore
+        if (_len(_sub(liegt.punkt, [0.1, 0, 0])) > 1e-9 || Math.abs(Math.abs(liegt.achse[0]) - 1) > 1e-9) v.push("der gedrehte Stiel liegt nicht längs x");
+        if (greifRuck(0) !== 0 || greifRuck(1) !== 1 || Math.abs(greifRuck(0.5) - 0.5) > 1e-12) v.push("der Weg beginnt, endet oder halbiert sich falsch");
+        var h = 1e-6;
+        if (Math.abs((greifRuck(0.5 + h) - greifRuck(0.5 - h)) / (2 * h) - GREIF_GESETZ.spitze) > 1e-6) v.push("die Spitze der Geschwindigkeit ist nicht 1,875 × Mittel");
+        if (greifRuck(h) / h > 1e-6 || (1 - greifRuck(1 - h)) / h > 1e-6) v.push("der Weg beginnt oder endet nicht in Ruhe");
+        var lauf = function (F) {
+            var bruch = [],
+                von = { p: [0, 1.2, 0.3], q: [0, 0, 0, 1], ell: [0.25, 1.1, 0], s: [0.2, 1.4, 0] },
+                qN = _qAchse(_norm([0, 1, 0.3]), Math.PI * 0.999),
+                G = { hand: "hand1", von: von, nach: { p: [0.1, 1.5, 0.5], q: qN }, polVon: [1, 0, 0], polNach: _norm([0.8, -1, -0.4]) };
+            G.dauer = F.dauerFest || Math.max(F.dauer, (F.spitze * _qWinkel(von.q, qN)) / F.drehMax, (F.spitze * _len(_sub(G.nach.p, von.p))) / F.wegMax); // prettier-ignore
+            var dt = 1 / 30,
+                vor = greifLage(G, 0, F),
+                weg = _len(_sub(G.nach.p, von.p)),
+                schritte = Math.ceil(G.dauer / dt) + 2;
+            if (_len(_sub(vor.p, von.p)) > 1e-12 || _qWinkel(vor.q, von.q) > 1e-9) bruch.push("im Bild des Wechsels steht die Hand nicht, wo sie war");
+            for (var k = 1; k <= schritte; k++) {
+                var g = greifLage(G, k * dt, F);
+                var sp = handSpringt(vor.q, g.q, dt, F);
+                if (sp) bruch.push("Bild " + k + ": die Hand dreht " + sp.grad.toFixed(1) + "°");
+                if (k === 1 && _len(_sub(g.p, von.p)) > 0.01 * weg) bruch.push("der erste Schritt nimmt " + ((100 * _len(_sub(g.p, von.p))) / weg).toFixed(1) + " % des Wegs");
+                vor = g;
+            }
+            if (!vor.fertig || _len(_sub(vor.p, G.nach.p)) > 1e-12 || _qWinkel(vor.q, G.nach.q) > 1e-9) bruch.push("die Hand endet nicht im Griff");
+            return bruch;
+        };
+        v = v.concat(lauf(GREIF_GESETZ).slice(0, 3));
+        if (!handSpringt(_qAchse([0, 1, 0], 0), _qAchse([0, 1, 0], (12 * Math.PI) / 180))) v.push("der Nerv schweigt bei 12° in einem Bild");
+        if (handSpringt(_qAchse([0, 1, 0], 0), _qAchse([0, 1, 0], (5 * Math.PI) / 180))) v.push("der Nerv feuert bei 5° in einem Bild");
+        if (!handSpringt([0, 0, 0, 1], [NaN, 0, 0, 1])) v.push("der Nerv schweigt bei einer Drehung ohne Zahl");
+        if (handSpringt(_qAchse([0, 1, 0], 0), _qAchse([0, 1, 0], (26 * Math.PI) / 180), 1 / 6)) v.push("der Nerv feuert bei 26° in einem Bild von 1/6 s (156°/s, stetig)");
+        if (!handSpringt(_qAchse([0, 1, 0], 0), _qAchse([0, 1, 0], (60 * Math.PI) / 180), 1 / 6)) v.push("der Nerv schweigt bei 60° in einem Bild von 1/6 s (360°/s)");
+        var MUT = {
+            "der lineare Weg": { ruck: function (t) { return t; } },
+            "die feste Dauer 0,6 s": { dauerFest: 0.6 },
+            "die Drehung im ersten Bild": { springt: true },
+        }; // prettier-ignore
+        for (var mk in MUT) if (!lauf(Object.assign({}, GREIF_GESETZ, MUT[mk])).length) v.push("der Selbsttest zeigt den Mutanten „" + mk + "“ nicht");
+        return v;
+    }
     // DER GANG-TAKT je Bild: die Phase am Halter (der stehende Fuß hält, tetrapoda gangPhaseHaelt), das Blend-Gewicht, die
     // Amplitude mit dem Tempo. TC = der tetrapoda-Kern, gs = gangSchritt(v, L, Zeile), L = die Beinlänge (m), vRef = das
     // Bezugs-Tempo der Amplitude (das Geh-Tempo der Seele).
@@ -15294,15 +15501,15 @@
         // Lösers (`ueber`; die Linse: leibSollUrteil „neben dem Ziel“, VERB_SOLL.glied)
         return { q: q, phi: phi, fehler: fehler, ueber: Math.max(0, fehler - Math.max(0, d - _len(r(0)), _len(r(phiMax)) - d)), ende: ende };
     }
-    // P: {wurzel:{p (Welt, m), gier, nick, roll} | huefte:[x,y,z] (Welt, m) statt p, rumpf:{x,y,z}, kopf:{x,y,z}, haende:{hand1:[…]
-    // Welt | null, "hand-1"}, griff:{hand1:[…] die Richtung der Stange, Welt — das Ziel der Hand ist der Punkt der Stange}, fuesse:{fuss1:{p:[…] Welt (der Ballen), nick} | null, …}, pol:{hand1:[…] Wurzel-Rahmen, …}, arme:{arm1:
+    // P: {wurzel:{p (Welt, m), gier, nick, roll | q (Welt-Quaternion statt der drei)} | huefte:[x,y,z] (Welt, m) statt p, rumpf:{x,y,z}, kopf:{x,y,z}, haende:{hand1:[…]
+    // Welt | null, "hand-1"}, handQ:{hand1: [x,y,z,w] Welt — die Drehung der Hand, das Ziel ist die Mitte der Hand}, griff:{hand1:[…] die Richtung der Stange, Welt — das Ziel der Hand ist der Punkt der Stange}, fuesse:{fuss1:{p:[…] Welt (der Ballen), nick} | null, …}, pol:{hand1:[…] Wurzel-Rahmen, …}, arme:{arm1:
     // {x,z,ell} lokal}, beine:{hip1:{x,z,knie,fuss}}} → {wurzel:{p, q}, q:{gelenk: [x,y,z,w]}, fehler:{hand1: m, …}, ueber:{hand1: m, …}}
     // (ueber: der Fehler über dem, was die Länge des Glieds nicht erreicht — ein Fehler des Lösers)
     function leibPose(K, P) {
         var J = K.J,
             s = K.skala,
             f = K.f;
-        var Qr = _qGier(P.wurzel.gier || 0, P.wurzel.nick || 0, P.wurzel.roll || 0);
+        var Qr = _wurzelQ(P.wurzel);
         var hM = _mul(_add(J.hip1.pos, J["hip-1"].pos), 0.5);
         var o = P.wurzel.huefte ? _sub(P.wurzel.huefte, _qRot(Qr, [hM[0] * s[0] * f, hM[1] * s[1] * f, hM[2] * s[2] * f])) : _v3(P.wurzel.p);
         var R = { p: o, q: Qr, f: f, s: s };
@@ -15340,6 +15547,11 @@
                 // der Finger, lokal +z) zu — der Löser führt dann das Handgelenk an den Punkt vor der Mitte
                 if (hRi) {
                     Qh = _qBasis(_norm(K.handMitte[hand]), [0, 0, 1], _richtungWurzel(R, hRi.auf), _richtungWurzel(R, hRi.zu));
+                    zW = _sub(zW, _qRot(Qh, K.handMitte[hand]));
+                    c = J[hand].pos;
+                } else if (P.handQ && P.handQ[hand]) {
+                    // die Hand mit gegebener Drehung (handQ {hand: Welt-Quaternion}, `greifPose`): die Mitte am Ziel, das Handgelenk davor
+                    Qh = _qMul(_qInv(R.q), P.handQ[hand]);
                     zW = _sub(zW, _qRot(Qh, K.handMitte[hand]));
                     c = J[hand].pos;
                 }
@@ -18181,6 +18393,15 @@
         handVerfehlt: handVerfehlt,
         armIKSelbsttest: armIKSelbsttest,
         leibGriff: _griff, // der Griff an der Stange (die Mitte der Hand, die Richtung ihrer Länge) — das Studio misst die Hand daran
+        // die greifende Hand (hand2, erleben.spieler.hand#1): das Teil im Blick, der Wechsel der Absicht, Lage und Drehung im Minimum-Ruck
+        GREIF_GESETZ: GREIF_GESETZ,
+        griffZiel: griffZiel,
+        greifRuck: greifRuck,
+        greifBeginn: greifBeginn,
+        greifLage: greifLage,
+        greifPose: greifPose,
+        handSpringt: handSpringt,
+        greifSelbsttest: greifSelbsttest,
         leibGangTakt: leibGangTakt,
         leibRig: leibRig,
         leibRigNeutral: leibRigNeutral,
