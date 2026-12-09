@@ -1,0 +1,123 @@
+{
+ "title": "File:Upsala Glacier, Argentina (51193712913).webm",
+ "api": {
+  "pageid": 146959543,
+  "ns": 6,
+  "title": "File:Upsala Glacier, Argentina (51193712913).webm",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 880301,
+    "width": 640,
+    "height": 428,
+    "duration": 7.107,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/0/02/Upsala_Glacier%2C_Argentina_%2851193712913%29.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Upsala_Glacier,_Argentina_(51193712913).webm",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/146959543",
+    "sha1": "44791746b2d677418e44cc667233c8648e5b9029",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2024-03-31 18:23:24",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Upsala Glacier, Argentina (51193712913)",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "Upsala glacier|Uploaded with video2commons|False-color satellite images|Files with coordinates missing SDC location of creation|Flickr videos review needed|2021 satellite pictures|Animations of satellite pictures|Videos taken on 2021-05-21|Sentinel Hub Flickr files uploaded by OptimusPrimeBot|Files from Sentinel Hub Flickr stream",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "GPSLatitude": {
+      "value": "-49.870625",
+      "source": "commons-desc-page"
+     },
+     "GPSLongitude": {
+      "value": "-73.295242",
+      "source": "commons-desc-page"
+     },
+     "GPSMapDatum": {
+      "value": "WGS-84",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "Time Range: 1985 - 2021\n<p>Landsat 4-5 TM L2 and Landsat 8 L2, False Color Composite\n</p><p>Authors: Monja ?ebela, Sabina Dolenc\n</p><p>Contains modified USGS Landsat data, processed by <a rel=\"nofollow\" class=\"external text\" href=\"https://www.sentinel-hub.com/\">Sentinel Hub</a>\n</p><p>EO Browser: <a rel=\"nofollow\" class=\"external text\" href=\"https://sentinelshare.page.link/vJsJ\">sentinelshare.page.link/aMd4</a>\n</p>\nLearn about the glacial retreat <a rel=\"nofollow\" class=\"external text\" href=\"https://earthobservatory.nasa.gov/images/4186/glacial-retreat-in-argentina\">here.</a>",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "Taken on 21 May 2021, 08:20:23",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.flickr.com/photos/sentinelhub/51193712913\">Upsala Glacier, Argentina</a>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.flickr.com/people/sentinelhub/\">SentinelHub</a>",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "CC BY 2.0",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Creative Commons Attribution 2.0",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "true",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "LicenseUrl": {
+      "value": "https://creativecommons.org/licenses/by/2.0",
+      "source": "commons-desc-page"
+     },
+     "Copyrighted": {
+      "value": "True",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "cc-by-2.0",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "video/webm"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 988326868,
+    "parentid": 959428786,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "== {{int:filedesc}} ==\n{{Information\n| description = {{en|1=Time Range: 1985 - 2021\nLandsat 4-5 TM L2 and Landsat 8 L2, False Color Composite\n\nAuthors: Monja ?ebela, Sabina Dolenc\n\nContains modified USGS Landsat data, processed by [https://www.sentinel-hub.com/ Sentinel Hub]\n\nEO Browser: [https://sentinelshare.page.link/vJsJ sentinelshare.page.link/aMd4]\n\nLearn about the glacial retreat [https://earthobservatory.nasa.gov/images/4186/glacial-retreat-in-argentina here.]}}\n| date = {{Taken on|2021-05-21T08:20:23Z|location=}}\n| source = [https://www.flickr.com/photos/sentinelhub/51193712913 Upsala Glacier, Argentina]\n| author = [https://www.flickr.com/people/sentinelhub/ SentinelHub]\n| other fields = {{information field|name=Flickr sets|value=Time-lapse; Snow and Glaciers}}\n}}{{Object location |1=-49.87062454223633 |2=-73.29524230957031}}\n\n=={{int:license-header}}==\n{{Cc-by-2.0}}\n{{Flickrreview}}\n[[Category:2021 satellite pictures]]\n[[Category:Animations of satellite pictures]]\n[[Category:False-color satellite images]]\n[[Category:Files from Sentinel Hub Flickr stream]]\n[[Category:Upsala glacier]]\n[[Category:Uploaded with video2commons]]\n[[Category:Sentinel Hub Flickr files uploaded by OptimusPrimeBot]]"
+     }
+    }
+   }
+  ]
+ }
+}

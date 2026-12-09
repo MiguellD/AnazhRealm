@@ -1,0 +1,9 @@
+V-leben.tiere.bewegung-S2-honigbiene-reihe — Suchweg 09.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API, filetype:video): „filetype:video waggle dance honeybee“
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „honeybee waggle dance“ → 9 Treffer, erste: Bee waggle dance | Waggle dance | Waggle dance photo; Bildsuche; die ersten Treffer sind Einzelbilder, keine Reihe vom selben Standpunkt erkennbar; nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „Apis mellifera“ → 69765 Beobachtungen; je Beobachtung ein Tag und ein Foto, keine Reihe am selben Ort, nicht übernommen.
+4. US-Behörden (Public domain): keine Behörden-Quelle.
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „waggle AND dance AND honeybee AND video“ → 74 Treffer, erste Titel: The waggle dance in honeybees: a language - beyond metaphor | Honeybees express foodward flight vectors after a detour.; Titel gesichtet, Volltext nicht gelesen.
+Übernommen: Schwänzeltanz im Stock (12 Bilder, CC BY 3.0, PLOS ONE).
+Vorgemerkt: Honeybee Odometry (PLOS Biology, CC BY 2.5): grüne Auswertungsmarken im Bild, nicht übernommen.
+Lücke: Frame-genaue Hochgeschwindigkeit (Flügelschlag) fehlt.

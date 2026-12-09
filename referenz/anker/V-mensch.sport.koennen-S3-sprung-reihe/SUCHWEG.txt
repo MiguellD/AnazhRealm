@@ -1,0 +1,9 @@
+V-mensch.sport.koennen-S3-sprung-reihe — Suchweg 09.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API, filetype:video): „filetype:video diving jump slow motion“
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „jump motion sequence“ → 14 Treffer, erste: BOND in MOTION: 50 Vehicles. 50 Years | Pasqual jump sequence | BOND in MOTION: 50 Vehicles. 50 Years; Bildsuche; die ersten Treffer sind Einzelbilder, keine Reihe vom selben Standpunkt erkennbar; nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „jumping“ → 106995 Beobachtungen; je Beobachtung ein Tag und ein Foto, keine Reihe am selben Ort, nicht übernommen.
+4. US-Behörden (Public domain): keine US-Behörden-Treffer für Sprung/Tauchen mit Reihe.
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „(jump OR diving) AND motion AND sequence AND video“ → 2041 Treffer, erste Titel: ReLink: Reliable Deep Learning for Microscopic Motion Tracking. | Two-stage posture enhancement and stability modelling for pre-fall ris; Titel gesichtet, Volltext nicht gelesen.
+Übernommen: Zwei Sprünge ins Becken (je 12 Bilder, CC BY-SA 3.0), Zeitlupe 1/16 gedruckt.
+Vorgemerkt: Hochauflösende Sprungserien mit festem Standpunkt nicht gefunden.
+Lücke: Leichtathletik-Sprungserien (Hochsprung, Stabhoch) mit Takt fehlen weiter.

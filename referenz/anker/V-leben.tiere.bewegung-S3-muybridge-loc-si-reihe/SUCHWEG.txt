@@ -1,0 +1,9 @@
+V-leben.tiere.bewegung-S3-muybridge-loc-si-reihe — Suchweg 09.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API, filetype:video): „Muybridge“ (die 201 Platten sind bereits geliefert)
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „Muybridge animal locomotion“ → 240 Treffer, erste: Negative 2004-44830 (Hi-Res) | Woman in dress dancing (rbm-QP301M8-1887-189a~8) | Woman in dress dancing (rbm-QP301M8-1887-189a~3); Bildsuche; die ersten Treffer sind Einzelbilder, keine Reihe vom selben Standpunkt erkennbar; nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „Muybridge“ → 0 Beobachtungen; je Beobachtung ein Tag und ein Foto, keine Reihe am selben Ort, nicht übernommen.
+4. US-Behörden (Public domain): Library of Congress (Browser-Suche durch Michael/Parent, 6 Tafeln) und Smithsonian Open Access (8 Objekte, CC0). curl/WebFetch auf die Objektseiten: 403, Zeitüberschreitung; Bilddateien über cdn.loc.gov und ids.si.edu waren per curl erreichbar.
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „Muybridge“ → 69 Treffer, erste Titel: Editorial: Assessment and monitoring of human movement, volume II | Shadows of the mind: history of neurotrauma in the 19<sup>th</sup> cen; Titel gesichtet, Volltext nicht gelesen.
+Übernommen: LoC: Tafeln 593, 489, 749 als Master-TIFF (neu). Smithsonian: 7 Abzüge plus 1 Scheibenfoto (neu, CC0).
+Vorgemerkt: LoC-Tafeln 636, 755, 764: schon in den 201 Platten (USC, 9500 px), LoC-Master kleiner, daher nicht doppelt geliefert.
+Lücke: Titel und Datum der LoC-Tafeln 593 und 489 nicht gelesen; Phasenzahl je Blatt nicht ausgezählt.

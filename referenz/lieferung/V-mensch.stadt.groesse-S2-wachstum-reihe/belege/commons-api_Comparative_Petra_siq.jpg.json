@@ -1,0 +1,109 @@
+{
+ "title": "File:Comparative Petra siq.jpg",
+ "api": {
+  "pageid": 29684943,
+  "ns": 6,
+  "title": "File:Comparative Petra siq.jpg",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 96893,
+    "width": 960,
+    "height": 720,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/4/47/Comparative_Petra_siq.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Comparative_Petra_siq.jpg",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/29684943",
+    "sha1": "c815a6640e5e1b38d93c0a3f939f4f0ec04af8a5",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2013-11-17 13:54:43",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Comparative Petra siq",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "Rephotography|Al-Siq (Petra)|1947 in Asia|2013 photographs of Jordan|Jordan in the 1940s|Self-published work|People in canyons",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "Comparison between Petra siq in 1947 and 2013",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2013-11-17 13:53:08",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "own copyright from my book \"In the Heart of the Desert: The Story of an Exploration Geologist and the Search for Oil in the Middle East: <a rel=\"nofollow\" class=\"external autonumber\" href=\"http://www.greenmountainpress.co.uk/in_the_heart_of_the_desert_morton.html\">[1]</a>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a href=\"//commons.wikimedia.org/w/index.php?title=Michael_Quentin_Morton&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"Michael Quentin Morton (page does not exist)\">Michael Quentin Morton</a>",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "CC BY-SA 3.0",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Creative Commons Attribution-Share Alike 3.0",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "true",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "LicenseUrl": {
+      "value": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "commons-desc-page"
+     },
+     "Copyrighted": {
+      "value": "True",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "cc-by-sa-3.0",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "image/jpeg"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 959791053,
+    "parentid": 959790730,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "=={{int:filedesc}}==\n{{Information\n|description={{en|1=Comparison between Petra siq in 1947 and 2013}}\n|date=2013-11-17 13:53:08\n|source= own copyright from my book \"In the Heart of the Desert: The Story of an Exploration Geologist and the Search for Oil in the Middle East: [http://www.greenmountainpress.co.uk/in_the_heart_of_the_desert_morton.html]\n|author=[[Michael Quentin Morton]]\n|permission=\n|other_versions=\n|other_fields=\n}}\nhttp://www.greenmountainpress.co.uk/in_the_heart_of_the_desert_morton.html {{Wayback|url=http://www.greenmountainpress.co.uk/in_the_heart_of_the_desert_morton.html |date=20180603090609 }}\n\n=={{int:license-header}}==\n{{self|cc-by-sa-3.0}}\n\n[[Category:Al-Siq (Petra)]]\n[[Category:People in canyons]]\n[[Category:Rephotography]]\n[[Category:1947 in Asia]]\n[[Category:Jordan in the 1940s]]\n[[Category:2013 photographs of Jordan]]"
+     }
+    }
+   }
+  ]
+ }
+}

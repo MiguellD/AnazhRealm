@@ -1,0 +1,122 @@
+{
+ "title": "File:Timeshift Toronto- Bloor Street and Avenue Road, 1925.jpg",
+ "api": {
+  "pageid": 24584901,
+  "ns": 6,
+  "title": "File:Timeshift Toronto- Bloor Street and Avenue Road, 1925.jpg",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 376434,
+    "width": 1600,
+    "height": 947,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/b/bf/Timeshift_Toronto-_Bloor_Street_and_Avenue_Road%2C_1925.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Timeshift_Toronto-_Bloor_Street_and_Avenue_Road,_1925.jpg",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/24584901",
+    "sha1": "97328a3005cb5462d6d00270896e3da244877b82",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2013-02-10 21:41:49",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Timeshift Toronto- Bloor Street and Avenue Road, 1925",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "Rephotography|Church of the Redeemer (Toronto)|Peter Witt streetcars of the Toronto Transit Commission|Flickr images reviewed by FlickreviewR|1925 in Toronto|May 2012 in Toronto|2012 in tram transport in Canada|Number 2704 on TTC vehicles|Files with coordinates missing SDC location of creation|1925 in tram transport in Canada",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "GPSLatitude": {
+      "value": "43.668733",
+      "source": "commons-desc-page"
+     },
+     "GPSLongitude": {
+      "value": "-79.394094",
+      "source": "commons-desc-page"
+     },
+     "GPSMapDatum": {
+      "value": "WGS-84",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "<p>This timeshift mashup shows an archival photograph (c.1925) of the north-east corner of Bloor Street and Avenue Road in Toronto, overlaid on a contemporary photograph taken from the same location 87 years later.\n</p><p>The archival image, taken on Monday Sept. 14, 1925, shows ‘Roaring Twenties’ commuters exiting a Toronto Transit Commission (TTC) Peter Witt streetcar (<a href=\"https://en.wikipedia.org/wiki/Peter_Witt_streetcar\" class=\"extiw\" title=\"en:Peter Witt streetcar\">en.wikipedia.org/wiki/Peter_Witt_streetcar</a>), which features an advertisement for an upcoming performance of the Sousa Band (<a href=\"https://en.wikipedia.org/wiki/John_Philip_Sousa\" class=\"extiw\" title=\"en:John Philip Sousa\">en.wikipedia.org/wiki/John_Philip_Sousa</a>), who visited Toronto and Montreal in 1922 and again in 1925. In the center-right of the photos is the Church of the Redeemer, now dwarfed by the surrounding modern high-rises.\n</p><p>Image Credits:\nArchival photograph: Alfred Pearson (1925) courtesy City of Toronto Archives (<a rel=\"nofollow\" class=\"external text\" href=\"http://www.toronto.ca/archives\">www.toronto.ca/archives</a>), Series 71, Item 4039\nFlickr 'Toronto History' original post: <a rel=\"nofollow\" class=\"external text\" href=\"https://www.flickr.com/photos/torontohistory/6358707025/\">www.flickr.com/photos/torontohistory/6358707025/</a> \n</p>\nContemporary image, composite: Paul Fenton, TVM Graphics.",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2012-05-10 06:50",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.flickr.com/photos/78319639@N08/7170775562/\">Timeshift Toronto: Bloor Street and Avenue Road, 1925</a>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.flickr.com/people/78319639@N08\">Interactive images</a>",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "CC BY 2.0",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Creative Commons Attribution 2.0",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "true",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "LicenseUrl": {
+      "value": "https://creativecommons.org/licenses/by/2.0",
+      "source": "commons-desc-page"
+     },
+     "Copyrighted": {
+      "value": "True",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "cc-by-2.0",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "image/jpeg"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 1159990941,
+    "parentid": 1050182798,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "== {{int:filedesc}} ==\n{{Information\n|Description=This timeshift mashup shows an archival photograph (c.1925) of the north-east corner of Bloor Street and Avenue Road in Toronto, overlaid on a contemporary photograph taken from the same location 87 years later.\n\nThe archival image, taken on Monday Sept. 14, 1925, shows ‘Roaring Twenties’ commuters exiting a Toronto Transit Commission (TTC) Peter Witt streetcar ([[:en:Peter_Witt_streetcar|en.wikipedia.org/wiki/Peter_Witt_streetcar]]), which features an advertisement for an upcoming performance of the Sousa Band ([[:en:John_Philip_Sousa|en.wikipedia.org/wiki/John_Philip_Sousa]]), who visited Toronto and Montreal in 1922 and again in 1925. In the center-right of the photos is the Church of the Redeemer, now dwarfed by the surrounding modern high-rises.\n\nImage Credits:\nArchival photograph: Alfred Pearson (1925) courtesy City of Toronto Archives ([http://www.toronto.ca/archives www.toronto.ca/archives]), Series 71, Item 4039\nFlickr 'Toronto History' original post: [https://www.flickr.com/photos/torontohistory/6358707025/ www.flickr.com/photos/torontohistory/6358707025/] \nContemporary image, composite: Paul Fenton, TVM Graphics.\n|Source=[https://www.flickr.com/photos/78319639@N08/7170775562/ Timeshift Toronto: Bloor Street and Avenue Road, 1925]\n|Date=2012-05-10 06:50\n|Author=[https://www.flickr.com/people/78319639@N08 Interactive images]\n|Permission=\n|other_versions= {{other|Peter Witt streetcar of the TTC at at Bloor and Avenue Road.jpg|Inset:}}\n}}\n{{Location dec|43.668733|-79.394094|source:Flickr}}\n\n=={{int:license-header}}==\n{{cc-by-2.0}}\n{{User:FlickreviewR/reviewed-pass|TVM Graphics|https://www.flickr.com/photos/78319639@N08/7170775562|2013-02-10 21:50:07|cc-by-2.0|}}\n\n[[Category:1925 in Toronto]]\n[[Category:Peter Witt streetcars of the Toronto Transit Commission]]\n[[Category:Number 2704 on TTC vehicles]]\n[[Category:Rephotography]]\n[[Category:1925 in tram transport in Canada]]\n[[Category:2012 in tram transport in Canada]]\n[[Category:May 2012 in Toronto]]\n[[Category:Church of the Redeemer (Toronto)]]"
+     }
+    }
+   }
+  ]
+ }
+}

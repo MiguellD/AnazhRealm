@@ -1,0 +1,9 @@
+V-planet.wasser.eis-S1-schmelze-reihe — Suchweg 09.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API, filetype:video): „filetype:video ice melting time lapse“, „snow melting time-lapse“
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „ice melting time lapse“ → 3 Treffer, erste: File:Timelapse.GIF | The ice is melting at Sid Luce Reservoir | File:Time-Lapse.GIF; Bildsuche; die ersten Treffer sind Einzelbilder, keine Reihe vom selben Standpunkt erkennbar; nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „melting ice“ → 4710 Beobachtungen; je Beobachtung ein Tag und ein Foto, keine Reihe am selben Ort, nicht übernommen.
+4. US-Behörden (Public domain): NOAA/CIRA (JPSS) über Commons, PD.
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „(ice OR snow) AND melt* AND time-lapse“ → 1872 Treffer, erste Titel: Climate Change Experienced by Life on Earth-Drivers and Mechanisms of  | Resolving short-term meteorological variability amplifies projected gl; Titel gesichtet, Volltext nicht gelesen.
+Übernommen: Eiswürfel im Glas (12 Bilder, 20-s-Takt gedruckt), Eis von oben (9), Schneeschmelze Michigan (12, JPSS, PD).
+Vorgemerkt: Eis-Fotoserien mit gedrucktem Takt anderer Orte nicht gefunden.
+Lücke: Schneehöhe-Reihe vom Boden mit festem Standpunkt (Webcam) fehlt weiter.

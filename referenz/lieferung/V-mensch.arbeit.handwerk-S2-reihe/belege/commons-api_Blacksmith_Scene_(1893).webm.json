@@ -1,0 +1,106 @@
+{
+ "title": "File:Blacksmith Scene (1893).webm",
+ "api": {
+  "pageid": 184753770,
+  "ns": 6,
+  "title": "File:Blacksmith Scene (1893).webm",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 16689533,
+    "width": 640,
+    "height": 480,
+    "duration": 28.012,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/3/33/Blacksmith_Scene_%281893%29.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Blacksmith_Scene_(1893).webm",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/184753770",
+    "sha1": "7ab347b2a8cb837b4fdd391d10c764d9a1342932",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2026-02-22 14:09:57",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Blacksmith Scene (1893)",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "Blacksmith Scene|Author died more than 70 years ago public domain images|PD US expired|Author died more than 80 years ago public domain images|CC-PD-Mark|PD-old missing SDC copyright status|PD-US missing SDC copyright status|Videos of films in the public domain|Videos of blacksmiths",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "<i>Blacksmith Scene</i> (1893)",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "May 9, 1893",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<a rel=\"nofollow\" class=\"external free\" href=\"https://archive.org/details/blacksmith-scene-1893_202602\">https://archive.org/details/blacksmith-scene-1893_202602</a>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "Directed by William K.L. Dickson",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "Public domain",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Public domain",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "false",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Copyrighted": {
+      "value": "False",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "pd",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "video/webm"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 1170394314,
+    "parentid": 1170393143,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "=={{int:filedesc}}==\n{{Information\n|description={{en|1=''Blacksmith Scene'' (1893)}}\n|date=May 9, 1893\n|source=https://archive.org/details/blacksmith-scene-1893_202602\n|author=Directed by William K.L. Dickson\n|permission=\n|other versions=\n}}\n\n=={{int:license-header}}==\n{{PD-US-expired}}{{PD-old-70}}\n{{PD-old-80}}{{PD-US-expired}}\n\n[[Category:Blacksmith Scene]]\n[[Category:Videos of films in the public domain]]\n[[Category:Videos of blacksmiths]]"
+     }
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,9 @@
+V-mensch.stadt.groesse-S2-wachstum-reihe — Suchweg 09.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API, filetype:video): „filetype:video urban growth Landsat time lapse“, „Dubai Rapid Growth“; „Then and now“ Wiederholungsfotos (Kategorie Repeat photography)
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „urban growth time lapse same place“ → 0 Treffer; Bildsuche; die ersten Treffer sind Einzelbilder, keine Reihe vom selben Standpunkt erkennbar; nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „city skyline“ → 106 Beobachtungen; je Beobachtung ein Tag und ein Foto, keine Reihe am selben Ort, nicht übernommen.
+4. US-Behörden (Public domain): NASA Earth Observatory (Dubai) und NASA/Goddard (Dhaka) über Commons, PD.
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „urban AND growth AND (satellite OR repeat photography)“ → 2028 Treffer, erste Titel: Integrating machine learning and geospatial technologies for spatio-te | Technological approach to invasive species: the role of remote sensing; Titel gesichtet, Volltext nicht gelesen.
+Übernommen: Dubai (12 Bilder, NASA PD), Dhaka (8 Bilder), 5 Wiederholungsfotos als Paare.
+Vorgemerkt: Drongen Station (Tetramesh, CC BY-SA 2.0): Standpunkte in den zwei Hälften verschieden, nicht übernommen.
+Lücke: Eine Reihe mit mindestens 6 Bildern desselben Standorts aus Bodenfotos über Jahrzehnte fehlt weiter; hier nur Paare (zwei Zeitpunkte).

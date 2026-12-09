@@ -1,0 +1,94 @@
+{
+ "title": "File:Storm.ogv",
+ "api": {
+  "pageid": 547388,
+  "ns": 6,
+  "title": "File:Storm.ogv",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 3829599,
+    "width": 640,
+    "height": 480,
+    "duration": 44.96,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/4/40/Storm.ogv?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Storm.ogv",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/547388",
+    "sha1": "4cd8a79243806abe9833c7a00ab2ff5f18f26829",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2006-02-01 06:36:57",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Storm",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "GFDL|Files with no machine-readable author|Files with no machine-readable source|License migration completed|Media missing infobox template|Self-published work|Ogv videos|Time-lapse videos of clouds|Videos of rain|Videos of lightning",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "LicenseShortName": {
+      "value": "CC BY-SA 3.0",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Creative Commons Attribution-Share Alike 3.0",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "true",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "LicenseUrl": {
+      "value": "http://creativecommons.org/licenses/by-sa/3.0/",
+      "source": "commons-desc-page"
+     },
+     "Copyrighted": {
+      "value": "True",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "cc-by-sa-3.0",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "application/ogg"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 471055593,
+    "parentid": 463519077,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "Time lapse movie off a storm. Filmed using a Sony NP-F330 on TDK HS film in long play. Speed is shown at 10,000% or 100x original speed. <br>\n\n{{User:Fir0002/License}}\n\n[[Category:Time-lapse videos of clouds]]\n[[Category:Videos of rain]]\n[[Category:Videos of lightning]]\n[[Category:Media missing infobox template]]\n[[Category:Ogv videos]]"
+     }
+    }
+   }
+  ]
+ }
+}

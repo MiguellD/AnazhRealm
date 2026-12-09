@@ -1,0 +1,110 @@
+{
+ "title": "File:Ice cubes melting in a glass.ogv",
+ "api": {
+  "pageid": 4246236,
+  "ns": 6,
+  "title": "File:Ice cubes melting in a glass.ogv",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 2089818,
+    "width": 803,
+    "height": 600,
+    "duration": 17.8,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/0/0e/Ice_cubes_melting_in_a_glass.ogv?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Ice_cubes_melting_in_a_glass.ogv",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/4246236",
+    "sha1": "278b44c795d846424593e47e65be1f201d0a7e58",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2008-06-20 00:21:22",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Ice cubes melting in a glass",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "GFDL|Ice cubes|License migration redundant|Self-published work|Ogv videos|Melting ice|Videos of 2008|Video display resolution 800 x 600|Time-lapse videos of ice|Videos of thermodynamics",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "Time-lapse clip of ice cubes melting in a glass. Shots were taken as 20sec interval using a Nikon D50 and SB600 flash. Laptop with gphoto2 was used as an intervalometer via usb. Stills were cropped with jpegtrans then assembled and resized with ffmpeg2theora at a frame rate of 25fps. 00:21, 20 June 2008 (UTC)",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2008-06-20",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "Philip Serracino Inglott (<a href=\"//commons.wikimedia.org/wiki/User:Inkwina\" title=\"User:Inkwina\">Inkwina</a> (<a href=\"//commons.wikimedia.org/wiki/User_talk:Inkwina\" title=\"User talk:Inkwina\">talk</a><span style=\"white-space:nowrap\"> <span style=\"font-weight:bold;\">·</span></span> <a href=\"//commons.wikimedia.org/wiki/Special:Contributions/Inkwina\" title=\"Special:Contributions/Inkwina\">contribs</a>))",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "CC BY-SA 3.0",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Creative Commons Attribution-Share Alike 3.0",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "true",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "LicenseUrl": {
+      "value": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "commons-desc-page"
+     },
+     "Copyrighted": {
+      "value": "True",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "cc-by-sa-3.0",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "application/ogg"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 796011606,
+    "parentid": 729143010,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "== {{int:filedesc}} ==\n{{Information\n|Description={{en|1=Time-lapse clip of ice cubes melting in a glass. Shots were taken as 20sec interval using a Nikon D50 and SB600 flash. Laptop with gphoto2 was used as an intervalometer via usb. Stills were cropped with jpegtrans then assembled and resized with ffmpeg2theora at a frame rate of 25fps. 00:21, 20 June 2008 (UTC)\n}}\n|Source={{Own}}\n|Author=Philip Serracino Inglott ({{User|Inkwina}})\n|Date=2008-06-20\n|Permission=\n|other_versions=\n}}\n\n== {{int:license-header}} ==\n{{self|cc-by-sa-3.0|GFDL}}\n\n[[Category:Time-lapse videos of ice]]\n[[Category:Melting ice]]\n[[Category:Ice cubes]]\n[[Category:Videos of thermodynamics]]\n[[Category:Videos of 2008]]\n[[Category:Ogv videos]]\n[[Category:Video display resolution 800 x 600]]"
+     }
+    }
+   }
+  ]
+ }
+}

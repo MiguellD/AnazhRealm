@@ -1,0 +1,9 @@
+V-planet.wasser.eis-S4-gletscher-wiederholung-reihe — Suchweg 09.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API, filetype:video): „filetype:video glacier time-lapse retreat“: Alsek (NASA SVS, PD), Aletsch und Upsala (SentinelHub, CC BY 2.0)
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „glacier retreat time lapse“ → 0 Treffer; Bildsuche; die ersten Treffer sind Einzelbilder, keine Reihe vom selben Standpunkt erkennbar; nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „glacier“ → 10505 Beobachtungen; je Beobachtung ein Tag und ein Foto, keine Reihe am selben Ort, nicht übernommen.
+4. US-Behörden (Public domain): NASA SVS (Alsek) über Commons als PD; USGS-Landsat-Archiv selbst nicht abgefragt (kein Zugang geprüft).
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „glacier AND (retreat OR recession) AND time-lapse“ → 88 Treffer, erste Titel: Climatic transitions across Marine Isotope Stage 10-12 in the Alps evi | Machine-learned global glacier ice volumes.; Titel gesichtet, Volltext nicht gelesen.
+Übernommen: Alsek mit Jahreszahl im Bild (12 Bilder, 1985–2020), Upsala und Aletsch je 12 Bilder.
+Vorgemerkt: Alsek hat noch Jahre bis 2025 im Video; übernommen sind nur die ersten 12 Sekundenbilder.
+Lücke: Echte Wiederholungsfotos vom Boden (Gletscher-Standort) nicht gefunden; Satellitenreihen sind der Ersatz.

@@ -1,0 +1,109 @@
+{
+ "title": "File:Before and After Aerial View of Kallang River.jpg",
+ "api": {
+  "pageid": 19065126,
+  "ns": 6,
+  "title": "File:Before and After Aerial View of Kallang River.jpg",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 1540985,
+    "width": 1758,
+    "height": 600,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/6/67/Before_and_After_Aerial_View_of_Kallang_River.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Before_and_After_Aerial_View_of_Kallang_River.jpg",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/19065126",
+    "sha1": "6f9342e0d1d7aa0714204002807d88353233834f",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2012-04-13 03:21:50",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Before and After Aerial View of Kallang River",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "Taken with Canon EOS 5D Mark II|Rephotography|Kallang River|Bishan-Ang Mo Kio Park|Self-published work|Montages of Singapore|Montages of places",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "<a href=\"https://en.wikipedia.org/wiki/Bishan_Park\" class=\"extiw\" title=\"w:Bishan Park\">Bishan Park</a>, Singapore, in 2008 <i>(left)</i> with the <a href=\"https://en.wikipedia.org/wiki/Kallang_River\" class=\"extiw\" title=\"w:Kallang River\">Kallang River</a> as a concrete canal; and in 2011 <i>(right)</i> with the renaturalised Kallang River.",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2011-07-06",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Pagodashophouse&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Pagodashophouse (page does not exist)\">Pagodashophouse</a>.",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "CC BY-SA 3.0",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Creative Commons Attribution-Share Alike 3.0",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "true",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "LicenseUrl": {
+      "value": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "commons-desc-page"
+     },
+     "Copyrighted": {
+      "value": "True",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "cc-by-sa-3.0",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "image/jpeg"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 1143806819,
+    "parentid": 1083532205,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "=={{int:filedesc}}==\n{{Information\n|description = {{en|{{w|Bishan Park}}, Singapore, in 2008 ''(left)'' with the {{w|Kallang River}} as a concrete canal; and in 2011 ''(right)'' with the renaturalised Kallang River.}}\n|date        = 2011-07-06\n|source      = {{Own}}\n|author      = [[User:Pagodashophouse|Pagodashophouse]].\n}}\n\n=={{int:license-header}}==\n{{self|cc-by-sa-3.0}}\n\n[[Category:Rephotography]]\n[[Category:Bishan-Ang Mo Kio Park]]\n[[Category:Kallang River]]\n[[Category:Montages of places]]\n[[Category:Montages of Singapore]]\n[[Category:Taken with Canon EOS 5D Mark II]]"
+     }
+    }
+   }
+  ]
+ }
+}

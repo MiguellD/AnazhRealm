@@ -1,0 +1,9 @@
+V-mensch.leib.ausdruck-S2-gang-reihe — Suchweg 09.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API, filetype:video): „filetype:video human walking gait“
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „human gait walking“ → 8 Treffer, erste: Robosapiens | Grey-winged Trumpeter (Psophia crepitans napensis) | Professor Richard Baker; Bildsuche; die ersten Treffer sind Einzelbilder, keine Reihe vom selben Standpunkt erkennbar; nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „walking person“ → 98 Beobachtungen; je Beobachtung ein Tag und ein Foto, keine Reihe am selben Ort, nicht übernommen.
+4. US-Behörden (Public domain): NIH/PMC-Videos (US-Behörde) nicht einzeln abgefragt.
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „gait AND walking AND treadmill AND video“ → 2446 Treffer, erste Titel: A Low-Cost Monocular Video-Based Framework for Bilateral Plantar Load  | Speed-Dependent Changes in Multidomain Gait Symmetry and Interlimb Coo; Titel gesichtet, Volltext nicht gelesen.
+Übernommen: Laufbandgehen (10 Bilder, CC BY 4.0, PLOS ONE).
+Vorgemerkt: Spinal-Opossum-Laufband (PLOS ONE, CC BY 2.5): Schnitt zwischen Tiergruppen, nicht übernommen.
+Lücke: Menschlicher Gang mit Maßstab und gedrucktem Takt außerhalb Muybridge fehlt weiter.

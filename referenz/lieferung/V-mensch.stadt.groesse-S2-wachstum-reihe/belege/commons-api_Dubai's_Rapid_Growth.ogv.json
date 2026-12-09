@@ -1,0 +1,106 @@
+{
+ "title": "File:Dubai's Rapid Growth.ogv",
+ "api": {
+  "pageid": 18106848,
+  "ns": 6,
+  "title": "File:Dubai's Rapid Growth.ogv",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 3106953,
+    "width": 960,
+    "height": 540,
+    "duration": 12.07437641723356,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/e/e7/Dubai%27s_Rapid_Growth.ogv?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Dubai%27s_Rapid_Growth.ogv",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/18106848",
+    "sha1": "adc1cf80cadf9e1c641796d7241ce594b9a4b6ad",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2012-01-20 13:07:47",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Dubai's Rapid Growth",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "PD NASA|Dubai|Urban sprawl|Media of the day|NASA videos in 2012|Time-lapse videos of construction|Animated maps of the Middle East|Videos by NASA",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "This time-lapse video shows the rate of Dubai's growth at one frame per year from 2000 through 2011. In the false-color satellite images making up the video, bare desert is tan, plant-covered land is red, water is black and urban areas are silver.",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2012-01-13",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<a rel=\"nofollow\" class=\"external text\" data-mw-original-href=\"http://svs.gsfc.nasa.gov/vis/a010000/a010800/a010894/\" href=\"https://svs.gsfc.nasa.gov/vis/a010000/a010800/a010894/\">Goddard Multimedia</a>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "NASA/Goddard Space Flight Center",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "Public domain",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Public domain",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "false",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Copyrighted": {
+      "value": "False",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "pd",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "application/ogg"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 1283529662,
+    "parentid": 1213886599,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "== {{int:filedesc}} ==\n{{Information\n|Description    ={{en|1=This time-lapse video shows the rate of Dubai's growth at one frame per year from 2000 through 2011. In the false-color satellite images making up the video, bare desert is tan, plant-covered land is red, water is black and urban areas are silver.}}\n{{pl|1=Stworzony przez [[:pl:NASA|NASA]] [[:pl:Film poklatkowy|film poklatkowy]] pokazujący rozrastanie się sztucznych wysp w [[:pl:Dubaj|Dubaju]] w latach 2000–2011 z prędkością jednej klatki na rok. Kolory na zdjęciach satelitarnych, z których składa się film są nienaturalne – otwarta pustynia jest beżowa, tereny pokryte roślinnością są czerwone, woda jest czarna, a obszary zabudowane są srebrne.}}\n{{cs|Časosoběrné video sestavené z materiálů {{w|NASA||cs|}} zachycuje výstavbu umělých ostrovů a hotelů u pobřeží emirátu {{w|Dubaj||cs}} v letech 2000 - 2011.}}\n{{mk|Растот на вештачките острови на {{wm|Дубаи}} на забрзана снимка од {{wm|НАСА}} за периодот од 2000 до 2011 г. Боите не се природни.}}\n|Source         =[http://svs.gsfc.nasa.gov/vis/a010000/a010800/a010894/ Goddard Multimedia]\n|Author         =NASA/Goddard Space Flight Center\n|Date           =2012-01-13\n|Permission     =\n|other_versions =\n}}\n\n=={{Assessment}}==\n{{Media of the day|2016|08|01}}\n\n== {{int:license-header}} ==\n{{PD-USGov-NASA}}\n\n[[Category:Dubai]]\n[[Category:Time-lapse videos of construction]]\n[[Category:Videos by NASA]]\n[[Category:NASA videos in 2012]]\n[[Category:Animated maps of the Middle East]]\n[[Category:Urban sprawl]]"
+     }
+    }
+   }
+  ]
+ }
+}

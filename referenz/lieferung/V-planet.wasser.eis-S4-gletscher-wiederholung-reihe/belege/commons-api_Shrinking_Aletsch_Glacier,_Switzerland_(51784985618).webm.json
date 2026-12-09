@@ -1,0 +1,110 @@
+{
+ "title": "File:Shrinking Aletsch Glacier, Switzerland (51784985618).webm",
+ "api": {
+  "pageid": 146959423,
+  "ns": 6,
+  "title": "File:Shrinking Aletsch Glacier, Switzerland (51784985618).webm",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 753521,
+    "width": 512,
+    "height": 512,
+    "duration": 5.007,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/3/35/Shrinking_Aletsch_Glacier%2C_Switzerland_%2851784985618%29.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Shrinking_Aletsch_Glacier,_Switzerland_(51784985618).webm",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/146959423",
+    "sha1": "510a74f762e2f99f9b87a736ea03da0e2be6ce47",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2024-03-31 18:20:12",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Shrinking Aletsch Glacier, Switzerland (51784985618)",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "Aletschgletscher|Uploaded with video2commons|Landsat images of Switzerland|Retreat of glaciers in Switzerland|Flickr videos review needed|2021 satellite pictures|Animations of satellite pictures|Videos taken on 2021-12-29|Sentinel Hub Flickr files uploaded by OptimusPrimeBot|Files from Sentinel Hub Flickr stream",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "Time range: 1989-2021\n<p>Landsat 4-8\n</p><p>Authors: Daniel Thiex\n</p><p>Contains modified USGS Landsat data [1989-2021], processed by <a rel=\"nofollow\" class=\"external text\" href=\"https://www.flickr.com/redirect?url=https://twitter.com/sentinel_hub\">Sentinel Hub</a>\n</p><p><a rel=\"nofollow\" class=\"external text\" href=\"https://sentinelshare.page.link/djbq\">See timelapse in EO Browser</a>\n</p><p>The Aletsch Glacier or Great Aletsch Glacier is the largest glacier in the Alps. This huge river of ice that stretches over 20 km from its formation in the Jungfrau region (at 4000 m) down to the Massa Gorge, around 2500 m below, fascinates and inspires every visitor.\n</p>\nMeasurements by the Pro Natura Center Aletsch show that the Great Aletsch Glacier is experiencing dramatic ablation, shrinking by up to 50 metres in length each year and retreating significantly at the edges.",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "Taken on 29 December 2021, 04:23:36",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.flickr.com/photos/sentinelhub/51784985618\">Shrinking Aletsch Glacier, Switzerland</a>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://www.flickr.com/people/sentinelhub/\">SentinelHub</a>",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "CC BY 2.0",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Creative Commons Attribution 2.0",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "true",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "LicenseUrl": {
+      "value": "https://creativecommons.org/licenses/by/2.0",
+      "source": "commons-desc-page"
+     },
+     "Copyrighted": {
+      "value": "True",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "cc-by-2.0",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "video/webm"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 996295892,
+    "parentid": 988326791,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "== {{int:filedesc}} ==\n{{Information\n| description = {{en|1=Time range: 1989-2021\nLandsat 4-8\n\nAuthors: Daniel Thiex\n\nContains modified USGS Landsat data [1989-2021], processed by [https://www.flickr.com/redirect?url=https://twitter.com/sentinel_hub Sentinel Hub]\n\n[https://sentinelshare.page.link/djbq See timelapse in EO Browser]\n\nThe Aletsch Glacier or Great Aletsch Glacier is the largest glacier in the Alps. This huge river of ice that stretches over 20 km from its formation in the Jungfrau region (at 4000 m) down to the Massa Gorge, around 2500 m below, fascinates and inspires every visitor.\nMeasurements by the Pro Natura Center Aletsch show that the Great Aletsch Glacier is experiencing dramatic ablation, shrinking by up to 50 metres in length each year and retreating significantly at the edges.}}\n| date = {{Taken on|2021-12-29T04:23:36Z|location=}}\n| source = [https://www.flickr.com/photos/sentinelhub/51784985618 Shrinking Aletsch Glacier, Switzerland]\n| author = [https://www.flickr.com/people/sentinelhub/ SentinelHub]\n| other fields = {{information field|name=Flickr set|value=Time-lapse}}{{information field|name=Flickr tags|value=aletsch; switzerland; satellite; usgs; glacier; landsat}}\n}}\n=={{int:license-header}}==\n{{Cc-by-2.0}}\n{{Flickrreview}}\n[[Category:2021 satellite pictures]]\n[[Category:Animations of satellite pictures]]\n[[Category:Files from Sentinel Hub Flickr stream]]\n[[Category:Aletschgletscher]]\n[[Category:Retreat of glaciers in Switzerland]]\n[[Category:Landsat images of Switzerland]]\n[[Category:Uploaded with video2commons]]\n[[Category:Sentinel Hub Flickr files uploaded by OptimusPrimeBot]]"
+     }
+    }
+   }
+  ]
+ }
+}

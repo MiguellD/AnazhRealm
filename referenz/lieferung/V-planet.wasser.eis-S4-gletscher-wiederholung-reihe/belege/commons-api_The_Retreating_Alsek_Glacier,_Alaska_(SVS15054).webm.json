@@ -1,0 +1,106 @@
+{
+ "title": "File:The Retreating Alsek Glacier, Alaska (SVS15054).webm",
+ "api": {
+  "pageid": 194455941,
+  "ns": 6,
+  "title": "File:The Retreating Alsek Glacier, Alaska (SVS15054).webm",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 36224550,
+    "width": 5760,
+    "height": 3240,
+    "duration": 61.213,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/b/be/The_Retreating_Alsek_Glacier%2C_Alaska_%28SVS15054%29.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:The_Retreating_Alsek_Glacier,_Alaska_(SVS15054).webm",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/194455941",
+    "sha1": "54422538415db007540740a21426881366ee9ea7",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2026-06-24 12:57:45",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "The Retreating Alsek Glacier, Alaska (SVS15054)",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "PD NASA|Alsek Glacier|Landsat images of the United States|NASA videos in 2026|2026 satellite pictures|Animations of satellite pictures|Retreat of glaciers in Alaska|Satellite pictures time series|Video display resolution 5760 x 3240|NASA SVS files uploaded by OptimusPrimeBot|4K NASA videos",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "A natural-color Landsat time series of Alaska’s Alsek Glacier spanning from 1985 to 2025, revealing the continuous retreat of the ice edge and the expansion of the surrounding glacial lake over time.",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "22 June 2026 (upload date)",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://svs.gsfc.nasa.gov/15054\">The Retreating Alsek Glacier, Alaska</a>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "NASA's Scientific Visualization Studio - SSAI/Ross K. Walter",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "Public domain",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Public domain",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "false",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Copyrighted": {
+      "value": "False",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "pd",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "video/webm"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 1290622439,
+    "parentid": 1237805665,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "== {{int:filedesc}} ==\n{{Information\n| description = {{en|1=A natural-color Landsat time series of Alaska’s Alsek Glacier spanning from 1985 to 2025, revealing the continuous retreat of the ice edge and the expansion of the surrounding glacial lake over time.}}\n| date = {{Upload date|2026-06-22}}\n| source = [https://svs.gsfc.nasa.gov/15054 The Retreating Alsek Glacier, Alaska]\n| author = NASA's Scientific Visualization Studio - SSAI/Ross K. Walter\n| other fields = {{information field|name=Keywords|value=Landsat; Time Series; Alaska; Glaciers; Time Lapse; Location}}\n}}\n=={{int:license-header}}==\n{{PD-USGov-NASA}}\n[[Category:2026 satellite pictures]]\n[[Category:4K NASA videos]]\n[[Category:Animations of satellite pictures]]\n[[Category:Landsat images of the United States]]\n[[Category:NASA SVS files uploaded by OptimusPrimeBot]]\n[[Category:Alsek Glacier]]\n[[Category:NASA videos in 2026]]\n[[Category:Satellite pictures time series]]\n[[Category:Video display resolution 5760 x 3240]]\n[[Category:Retreat of glaciers in Alaska]]"
+     }
+    }
+   }
+  ]
+ }
+}

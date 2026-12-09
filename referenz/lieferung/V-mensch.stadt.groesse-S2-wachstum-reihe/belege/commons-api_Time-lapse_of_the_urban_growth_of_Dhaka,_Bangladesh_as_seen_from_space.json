@@ -1,0 +1,106 @@
+{
+ "title": "File:Time-lapse of the urban growth of Dhaka, Bangladesh as seen from space (1972 to 2001).webm",
+ "api": {
+  "pageid": 133652783,
+  "ns": 6,
+  "title": "File:Time-lapse of the urban growth of Dhaka, Bangladesh as seen from space (1972 to 2001).webm",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 7265988,
+    "width": 640,
+    "height": 480,
+    "duration": 29.203,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/2/2f/Time-lapse_of_the_urban_growth_of_Dhaka%2C_Bangladesh_as_seen_from_space_%281972_to_2001%29.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Time-lapse_of_the_urban_growth_of_Dhaka,_Bangladesh_as_seen_from_space_(1972_to_2001).webm",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/133652783",
+    "sha1": "53562593e243413ce1e958e095bac68dbaf26679",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2023-06-27 14:27:23",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Time-lapse of the urban growth of Dhaka, Bangladesh as seen from space (1972 to 2001)",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "PD NASA|Dhaka|NASA videos in 2015|Videos without audio|Time-lapse videos of cities|Growth",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "The population of Dhaka, Bangladesh grew in size considerably between 1972 and 2001. This 'urban growth' can be easily seen through various Landsat satellite images over time.",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "2015-01-19",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<a rel=\"nofollow\" class=\"external free\" href=\"https://svs.gsfc.nasa.gov/2323#section_credits\">https://svs.gsfc.nasa.gov/2323#section_credits</a>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "<p>Creators \nAlex Kekesi (GST) [Lead]\nStuart A. Snodgrass (KBRwyle)\nScientist\nDarrel Williams (NASA/GSFC)\n</p>\nWork by Nasa",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "Public domain",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Public domain",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "false",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Copyrighted": {
+      "value": "False",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "pd",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "video/webm"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 1192960553,
+    "parentid": 926203164,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "=={{int:filedesc}}==\n{{Information\n|description={{en|1=The population of Dhaka, Bangladesh grew in size considerably between 1972 and 2001. This 'urban growth' can be easily seen through various Landsat satellite images over time.}}\n|date=2015-01-19\n|source=https://svs.gsfc.nasa.gov/2323#section_credits\n|author=Creators \nAlex Kekesi (GST) [Lead]\nStuart A. Snodgrass (KBRwyle)\nScientist\nDarrel Williams (NASA/GSFC)\nWork by Nasa \n|permission=\n|other versions=\n}}\n\n=={{int:license-header}}==\n{{PD-USGov-NASA}}\n\n[[Category:Dhaka]]\n[[Category:Growth]]\n[[Category:Videos without audio]]\n[[Category:NASA videos in 2015]]\n[[Category:Time-lapse videos of cities]]"
+     }
+    }
+   }
+  ]
+ }
+}

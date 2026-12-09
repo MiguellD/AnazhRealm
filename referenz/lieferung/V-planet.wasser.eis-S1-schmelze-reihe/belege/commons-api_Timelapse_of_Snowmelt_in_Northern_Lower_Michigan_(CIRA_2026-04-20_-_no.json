@@ -1,0 +1,106 @@
+{
+ "title": "File:Timelapse of Snowmelt in Northern Lower Michigan (CIRA 2026-04-20 - nolabels).webm",
+ "api": {
+  "pageid": 189925663,
+  "ns": 6,
+  "title": "File:Timelapse of Snowmelt in Northern Lower Michigan (CIRA 2026-04-20 - nolabels).webm",
+  "imagerepository": "local",
+  "imageinfo": [
+   {
+    "size": 1692273,
+    "width": 1920,
+    "height": 1080,
+    "duration": 3.6670000000000003,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/8/8e/Timelapse_of_Snowmelt_in_Northern_Lower_Michigan_%28CIRA_2026-04-20_-_nolabels%29.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "descriptionurl": "https://commons.wikimedia.org/wiki/File:Timelapse_of_Snowmelt_in_Northern_Lower_Michigan_(CIRA_2026-04-20_-_nolabels).webm",
+    "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/189925663",
+    "sha1": "02eb8717fce6d38f5cc2c1aa005d7e7d9c57401b",
+    "extmetadata": {
+     "DateTime": {
+      "value": "2026-04-21 09:31:58",
+      "source": "mediawiki-metadata",
+      "hidden": ""
+     },
+     "ObjectName": {
+      "value": "Timelapse of Snowmelt in Northern Lower Michigan (CIRA 2026-04-20 - nolabels)",
+      "source": "mediawiki-metadata"
+     },
+     "CommonsMetadataExtension": {
+      "value": 1.2,
+      "source": "extension",
+      "hidden": ""
+     },
+     "Categories": {
+      "value": "PD US NOAA|Time-lapse videos|Uploaded with video2commons|Video display resolution 1920 x 1080|Animations of satellite pictures|Videos without audio|Photos by VIIRS (NOAA-21)|Photos by VIIRS (Suomi NPP)|Photos by VIIRS (NOAA-20)|CIRA files uploaded by OptimusPrimeBot|2026 satellite pictures from CIRA|Videos taken on 2026-04-20",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "Assessments": {
+      "value": "",
+      "source": "commons-categories",
+      "hidden": ""
+     },
+     "ImageDescription": {
+      "value": "Spring weather causes snowmelt in northern Lower Michigan. The melting of the snow, along with recent storms and heavy rains, have led to widespread river flooding in the region.",
+      "source": "commons-desc-page"
+     },
+     "DateTimeOriginal": {
+      "value": "Taken on 20 April 2026, 18:39:00",
+      "source": "commons-desc-page"
+     },
+     "Credit": {
+      "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://satlib.cira.colostate.edu/weather_media/timelapse-of-snowmelt-in-northern-lower-michigan\">Timelapse of Snowmelt in Northern Lower Michigan</a>",
+      "source": "commons-desc-page"
+     },
+     "Artist": {
+      "value": "JPSS imagery: CSU/CIRA &amp; NOAA/NESDIS",
+      "source": "commons-desc-page"
+     },
+     "LicenseShortName": {
+      "value": "Public domain",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "UsageTerms": {
+      "value": "Public domain",
+      "source": "commons-desc-page"
+     },
+     "AttributionRequired": {
+      "value": "false",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Copyrighted": {
+      "value": "False",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "Restrictions": {
+      "value": "",
+      "source": "commons-desc-page",
+      "hidden": ""
+     },
+     "License": {
+      "value": "pd",
+      "source": "commons-templates",
+      "hidden": ""
+     }
+    },
+    "mime": "video/webm"
+   }
+  ],
+  "revisions": [
+   {
+    "revid": 1201370343,
+    "parentid": 1201296390,
+    "slots": {
+     "main": {
+      "contentmodel": "wikitext",
+      "contentformat": "text/x-wiki",
+      "*": "== {{int:filedesc}} ==\n{{Information\n| description = {{en|1=Spring weather causes snowmelt in northern Lower Michigan. The melting of the snow, along with recent storms and heavy rains, have led to widespread river flooding in the region.}}\n| date = {{Taken on|2026-04-20T18:39:00Z|location=}}\n| source = [https://satlib.cira.colostate.edu/weather_media/timelapse-of-snowmelt-in-northern-lower-michigan Timelapse of Snowmelt in Northern Lower Michigan]\n| author = JPSS imagery: CSU/CIRA & NOAA/NESDIS\n| other versions = <gallery>\nTimelapse of Snowmelt in Northern Lower Michigan (CIRA 2026-04-20 - labels).webm|WEBM version\nTimelapse of Snowmelt in Northern Lower Michigan (CIRA 2026-04-20 - nolabels_portrait).webm|WEBM version\nTimelapse of Snowmelt in Northern Lower Michigan (CIRA 2026-04-20 - labels).gif|GIF version\nTimelapse of Snowmelt in Northern Lower Michigan (CIRA 2026-04-20 - nolabels).gif|GIF version\nTimelapse of Snowmelt in Northern Lower Michigan (CIRA 2026-04-20).png|PNG version\n</gallery>\n| other fields = {{information field|name=Phenomena|value=Flooding, Snowmelt, Winter Weather}}{{information field|name=Products|value=True Color RGB}}{{information field|name=Satellites|value=NOAA-20, NOAA-21, S-NPP}}{{information field|name=Instrument|value=VIIRS}}\n}}\n=={{int:license-header}}==\n{{PD-USGov-NOAA}}\n[[Category:2026 satellite pictures from CIRA]]\n[[Category:Animations of satellite pictures]]\n[[Category:CIRA files uploaded by OptimusPrimeBot]]\n[[Category:Photos by VIIRS (NOAA-20)]]\n[[Category:Photos by VIIRS (NOAA-21)]]\n[[Category:Photos by VIIRS (Suomi NPP)]]\n[[Category:Time-lapse videos]]\n[[Category:Video display resolution 1920 x 1080]]\n\n[[Category:Uploaded with video2commons]]\n[[Category:Videos without audio]]"
+     }
+    }
+   }
+  ]
+ }
+}
