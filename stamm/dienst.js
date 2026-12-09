@@ -2521,9 +2521,13 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
                 was: "die Körper seiner Rezepte im Cache des Buchs",
                 leser: "_kernWerkeNeu",
             }),
+            // DER GUSS DES TIERS (umbau3 9.12., `giesser`): die Glieder, die ein Leib bei seinem Bau aus dem Buch liest — mit den Bäckern
+            // des Ofens und den Gießern seines Registers sind sie die Gestalt (`_kernGiesser`); erreicht die Änderung keines, steht jedes
+            // Tier an seinem Ort und leitet seine Zahlen am Ort neu ab (`_tiereNeu`, `TIER_LEIB_EINGANG`)
             Object.freeze({
-                was: "die Tiere: Leiber, Gang, Verhalten, Furcht, Jagd — jedes kehrt aus dem neuen Buch wieder, Bestand und Ort reisen",
+                was: "die Tiere: Leiber, Gang, Verhalten, Furcht, Jagd — ein Tier steht, wo seine Gestalt steht, und leitet am Ort neu ab",
                 leser: "_tiereNeu",
+                giesser: Object.freeze(["_buildCreatureGroup"]),
             }),
         ]),
     }),
@@ -2598,7 +2602,11 @@ AnazhRealm.KERN_TAUSCH = Object.freeze({
     leben: Object.freeze({
         memo: Object.freeze(["_lebenKernMemo"]),
         produkte: Object.freeze([
-            Object.freeze({ was: "die Leiber der Tiere: Erbe und Leib über das Alter", leser: "_tiereNeu" }),
+            Object.freeze({
+                was: "die Leiber der Tiere: Erbe und Leib über das Alter — Größe und Stufe des Alters am Ort",
+                leser: "_tiereNeu",
+                giesser: Object.freeze(["_buildCreatureGroup"]),
+            }),
         ]),
     }),
     // das Stadt-Buch (stadt-core-1): kein Gedächtnis am Wirt hält es (das Haus-Buch liest es je Ruf, `stadtKern()`; das Siedlungs-Gesetz

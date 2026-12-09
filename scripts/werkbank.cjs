@@ -10813,6 +10813,33 @@ function stammRegelSelbsttest(teile) {
             const liestB = new Set([...String(T("_bewohnerLeibAn") || "").matchAll(/\bb\.([A-Za-z_$][\w$]*)/g)].map((m) => m[1]));
             const ohne = LE ? [...liestB].filter((k) => !LE.schluessel.includes(k) && !LE.amOrt.includes(k)) : ["BEWOHNER_LEIB_EINGANG fehlt"];
             if (!liestB.size || ohne.length) f.push(`BEWOHNER_LEIB_EINGANG: der Bau des Leibs liest ${ohne.join(", ") || "nichts"} außerhalb von Schlüssel und Ort — ein Leib trüge still den alten Wert`); // prettier-ignore
+            // DIE TIERE (umbau3 9.12., Schlange A3): der Gang ist kein Gießer — ein Tausch des Gangs lässt jedes Tier stehen, ein Tausch des
+            // Baus gießt; jedes Gedächtnis am Leib eines Tiers steht in `TIER_LEIB_EINGANG.memo` (der Mutant ohne das Temperament ließe
+            // nach dem Tausch des Verhaltens die alte Zahl stehen und fällt)
+            const TE = A.TIER_LEIB_EINGANG;
+            if (!TE || typeof A.tierLeibEingang !== "function" || typeof A.tierMemoOhneAbleitung !== "function") f.push("die Naht trägt TIER_LEIB_EINGANG/tierLeibEingang/tierMemoOhneAbleitung nicht — ein Tausch ließe die Zahlen der Tiere still alt"); // prettier-ignore
+            else {
+                const zeileT = manifest.find((c) => c.id === "tetrapoda");
+                const tt = zeileT ? zeileT.scripts.map((d) => fs.readFileSync(path.join(root, d), "utf8")).join("\n") : "";
+                const exT = A.exportGlieder(A._buchGlieder(tt).rumpf, null);
+                const prodT = (A.KERN_TAUSCH.tetrapoda.produkte || []).find((p) => p.leser === "_tiereNeu");
+                const gt = new Set();
+                for (const b of baecker) for (const g of A.giesserGlieder((k) => (FG.has(k) ? FG.get(k) : null), [b], exT, true).glieder) gt.add(g); // prettier-ignore
+                const HT = A.giesserGlieder(T, [...WO, ...((prodT && prodT.giesser) || [])], exT);
+                for (const g of HT.glieder) gt.add(g);
+                if (!prodT || !(prodT.giesser || []).includes("_buildCreatureGroup")) f.push("KERN_TAUSCH.tetrapoda _tiereNeu: der Gießer _buildCreatureGroup fehlt — jeder Tausch gösse jedes Tier neu");
+                if (!gt.has("deriveTierParams")) f.push(`giesserGlieder am Buch der Tiere: deriveTierParams fehlt den Gießern (${gt.size} Glieder) — ein Tausch des Baus ließe die Gestalt alt`); // prettier-ignore
+                for (const n of ["gangArt", "FURCHT_GESETZ", "HERDE_GESETZ"]) if (gt.has(n)) f.push(`giesserGlieder am Buch der Tiere: ${n} steht unter den Gießern (Weg ${HT.weg(n).join(" → ") || "der Ofen"}) — jeder Tausch des Gangs, der Furcht, der Herde gösse jedes Tier neu`); // prettier-ignore
+                const kt = [...echt.values()].filter((t) => /(?:const|let) (?:ud|u) = (?:creature|cr|c)\.userData\b/.test(t)); // (die Glieder des Stamms am Leib eines Tiers — `ud`/`u` ist sein userData)
+                const ohneM = A.tierMemoOhneAbleitung(kt, TE.memo);
+                if (ohneM.length) f.push(`TIER_LEIB_EINGANG.memo: das Gedächtnis am Leib ${ohneM.join(", ")} fällt beim Tausch nicht — ein Tier trüge still die alte Zahl`); // prettier-ignore
+                if (!A.tierMemoOhneAbleitung(kt, TE.memo.filter((k) => k !== "_temperament")).includes("_temperament")) f.push("tierMemoOhneAbleitung: der Mutant ohne _temperament fällt nicht — der Nerv sieht das Verhalten nicht"); // prettier-ignore
+                const ud = { soul: "wolf", gussDials: { beinL: 1 }, _jungStufe: null, bodySize: 1.1, task: { name: "wander" } };
+                const vorT = A.gliedFassungTausch("probeT", ["gangArt"]);
+                const glT = (v) => ["deriveTierParams"].map((k) => [k, v ? vorT(k) : A.gliedFassung("probeT", k)]);
+                if (A.ableitungsSchluessel(A.tierLeibEingang(ud), glT(true)) !== A.ableitungsSchluessel(A.tierLeibEingang({ ...ud, bodySize: 1.3, task: null }), glT(false))) f.push("tierLeibEingang: ein Tausch des Gangs, die Größe oder der Auftrag ändert den Schlüssel des Gusses — das Tier würde neu gegossen"); // prettier-ignore
+                if (A.ableitungsSchluessel(A.tierLeibEingang(ud), glT(false)) === A.ableitungsSchluessel(A.tierLeibEingang({ ...ud, _jungStufe: 1 }), glT(false))) f.push("tierLeibEingang: eine andere Stufe des Alters trifft den Schlüssel nicht"); // prettier-ignore
+            }
         }
     }
     const gleich = (a, b, soll, was) => (A._codeKern(a) === A._codeKern(b)) === soll || f.push(`_codeKern: ${was}`);

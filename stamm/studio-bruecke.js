@@ -3929,15 +3929,53 @@ class AnazhRealm_studio_bruecke {
     // neuen Buch — dieselbe Wiederkehr wie nach dem Laden (`_tickBootPhase3`: nach dem Bild, Gattung für Gattung, sobald ihr Vorrat am
     // neuen Ofen steht). Boden, Orte, Leute und Häuser bleiben stehen; bis hier kam dafür die ganze Welt am Ort neu an
     // (`_kernWeltAmOrt`). → „n Tiere (m im Schirm)“
-    _tiereNeu() {
+    // EIN TIER STEHT, WO SEINE GESTALT STEHT (umbau3 9.12., Schlange A3; DENKWEISE Satz 8): ein Tier ist eine Funktion aus Saat, Ort und Uhr
+    // plus seiner Geschichte — was es hält, ist Gedächtnis, und sein Schlüssel trägt jede Eingabe (`ableitungsSchluessel`): die Eingänge
+    // seines Gusses (`tierLeibEingang`: Seele, Guss-Dials, die Stufe des Alters) und die Fassung jedes Glieds, aus dem ein Gießer gießt
+    // (`urteil.giesser`). Bleibt der Schlüssel, steht der Leib an seinem Ort, mit Auftrag, Wunde, Bindung und Phase des Gangs, und leitet
+    // seine Zahlen am Ort aus dem neuen Buch ab (`_tierAbleitungNeu`: Größe, Leben, Temperament, Streifgebiet, Auge, Raum; der Satz der
+    // Fernen trägt die Posen seines Gusses, bis die Gestalt neu gießt). Ein Tier des Bestands, dessen Stufe des Alters das neue Buch anders
+    // nennt, trägt seine Stufe, bis er außer Blick ist — dann gießt die Zeichnung ihn (`_bestandVerkoerpern`). Bis hier kehrte jedes Tier mit jedem
+    // Tausch aus dem Stand wieder — auch für eine Zahl des Gangs. Ohne Gießer-Urteil (der Heil-Pfad, ein Faden des Stamms) wie bisher.
+    _tiereNeu(id = null, urteil = null) {
         const st = this.state;
+        const g = urteil && urteil.giesser;
+        const leiber = st.creatures.filter((c) => c && c.userData && c.userData.kind === "creature");
+        let anders = leiber.length;
+        if (g) {
+            const S_ = (e, vor) => AnazhRealm.ableitungsSchluessel(e, AnazhRealm.giesserFassungen(id, g, vor));
+            const zahlen = (vor) => AnazhRealm.ableitungsSchluessel({}, g.exportiert.map((n) => [n, vor ? g.vor(n) : AnazhRealm.gliedFassung(id, n)])); // prettier-ignore
+            if (zahlen(true) === zahlen(false))
+                return `${leiber.length} Tiere stehen — kein Glied, das ein Tier liest, ist anders`;
+            anders = leiber.filter((c) => {
+                const E = AnazhRealm.tierLeibEingang(c.userData);
+                return S_(E, true) !== S_(E, false);
+            }).length;
+            if (!anders) {
+                // (wessen Stufe des Alters das neue Buch anders nennt, trägt seine, bis er außer Blick ist — dann gießt die Zeichnung ihn
+                // neu, `_bestandVerkoerpern`, dasselbe Gesetz wie das Wachsen; die Wesen, die noch aus dem Stand kommen, gießt das neue Buch)
+                this._jungArtMemo = null; // (die Art je Gattung, aus der die Stufe des Alters folgt, liest das neue Buch)
+                let [schirm, stufe] = [0, 0];
+                for (const c of leiber) {
+                    this._tierAbleitungNeu(c);
+                    if (this._schirmTraegt(c.position)) schirm++;
+                    const t = c.userData._bestand;
+                    const j = t ? this._jungGuss(t) : null;
+                    if (t && (j ? j.alter : null) !== (c.userData._jungStufe ?? null)) stufe++;
+                }
+                return `${leiber.length} Tiere stehen (${schirm} im Schirm), 0 neu gebaut (Schlüssel anders: 0), am Ort neu abgeleitet${stufe ? ` · ${stufe} wechseln die Stufe des Alters außer Blick` : ""}`; // prettier-ignore
+            }
+        }
         const da = this._wesenImStand();
         const schirm = da.filter((c) => c && c.userData && c.position && this._schirmTraegt(c.position)).length;
         const snaps = da.map((c) => (c.userData ? this._serializeCreature(c) : c));
         st.creatureEmotions = this._etikettenImStand().slice();
         st._pendingCreatureSnapshots = snaps.length ? snaps : null;
         this._bootDeferCreatures(0);
-        return `${snaps.length} Tiere (${schirm} im Schirm)`;
+        // DER NERV (umbau1 `tauschBautNeuBruch`, hier am Ort der Tiere): gebaut ohne geänderten Schlüssel ist die Klasse „ein Tausch baut alle neu“
+        const nerv = AnazhRealm.tauschBautNeuBruch(`KERN-TAUSCH ${id || "?"} → die Tiere`, g ? anders : leiber.length, leiber.length, "_tiereNeu"); // prettier-ignore
+        if (nerv) this._bruchMelden(nerv);
+        return `${snaps.length} Tiere kehren wieder (${schirm} im Schirm; Schlüssel anders: ${g ? anders : "ohne Gießer-Urteil"})`; // prettier-ignore
     }
     // DIE WAGEN DER ORTE STEHEN NEU (`KERN_TAUSCH.vehicle`, takt 3): jeder Ort mit Verkehr gibt seine Wagen ab (`_verkehrFort`) und legt
     // ihn aus seiner Liste neu an (`_verkehrAnlegen`: der Wagen seiner Epoche aus `wagenFuer`, sein Platz an der Wende) — die Fahrer,
@@ -8157,6 +8195,32 @@ AnazhRealm.exportGlieder = (rumpf, ns) => {
     }
     for (const k of Object.keys(ns || {})) if (!aus.has(k)) aus.set(k, [k]);
     return aus;
+};
+// DER EINGANG DES GUSSES EINES TIERS (umbau3 9.12., Schlange A3; `_tiereNeu`): was ein Tier hält, steht in genau einer Liste —
+// `schluessel`: die Felder, aus denen sein Leib gegossen ist (`spawnCreatureAt` → `_buildCreatureGroup`: die Seele, die Guss-Dials, die
+// Stufe des Alters); ein anderer Wert heißt: dieser Leib wird neu gegossen. `memo`: die Gedächtnisse am Leib, die eine Zahl aus dem Buch
+// tragen (je Gedächtnis sein Wert und sein Schlüssel) — `_tierAbleitungNeu` lässt sie fallen, der nächste Ruf liest das neue Buch. Alles
+// andere ist Geschichte (Ort, Auftrag, Wunde, Bindung, Gedächtnis, Phase des Gangs) und reist. Der Selbsttest (`tausch --regel
+// --selbsttest`) liest die Bücher der Tiere: ein Gedächtnis am Leib außerhalb von `memo` hieße ein Tier, das still die alte Zahl trägt.
+// Band: Erlang/OTP code loading — höchstens zwei Fassungen je Modul, der Prozess wechselt mit seinem Zustand in die neue (erlang.org)
+AnazhRealm.TIER_LEIB_EINGANG = Object.freeze({
+    schluessel: Object.freeze(["soul", "gussDials", "_jungStufe"]),
+    memo: Object.freeze(["_temperament", "_temperamentKey", "_moveChar", "_moveCharKey", "_auge", "_augeBs", "_raum", "_raumL", "_koerperLaengeM", "_slopeHalbLen"]), // prettier-ignore
+});
+// die Eingänge des Gusses eines Tiers (rein): `ud` sein userData → das Objekt des Schlüssels (`ableitungsSchluessel`)
+AnazhRealm.tierLeibEingang = (ud) =>
+    Object.fromEntries(AnazhRealm.TIER_LEIB_EINGANG.schluessel.map((k) => [k, ud && ud[k] != null ? ud[k] : null]));
+// DIE GEDÄCHTNISSE AM LEIB OHNE ABLEITUNG (rein; der Nerv des Selbsttests): je Text eines Buchs jede Zeile `if (… ud.X … ud.Y === k) return ud.X`
+// — Wert und Schlüssel eines Gedächtnisses am Leib eines Tiers (`ud`/`u`) —, deren Namen `memo` nicht trägt. → [Name]
+AnazhRealm.tierMemoOhneAbleitung = (texte, memo) => {
+    const fehlt = new Set();
+    for (const t of texte || [])
+        for (const m of String(t).matchAll(/if \(([^;{}]*?)\) return (?:ud|u)\.(_\w+);/g)) {
+            const namen = [...m[1].matchAll(/\b(?:ud|u)\.(_\w+)\b/g)].map((x) => x[1]);
+            if (!namen.includes(m[2]) || !/===/.test(m[1])) continue;
+            for (const n of namen) if (!memo.includes(n)) fehlt.add(n);
+        }
+    return [...fehlt].sort();
 };
 // DIE GRENZE DES RUFS ZUR RUFZEIT (`_rufHalter`, laut in jeder Antwort eines Tauschs mit Ruf): was weder Text noch Linse sieht
 AnazhRealm.RUF_GRENZE =

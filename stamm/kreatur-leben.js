@@ -773,6 +773,17 @@ class AnazhRealm_kreatur_leben {
         creature.userData.statTags = computed.tags;
     }
 
+    // DAS TIER LEITET AM ORT NEU AB (umbau3 9.12., `_tiereNeu`): sein Leib steht, seine Geschichte reist — die Gedächtnisse, die eine Zahl
+    // des Buchs tragen (`TIER_LEIB_EINGANG.memo`: Temperament, Streifgebiet, Auge, Raum, Körperlänge), fallen, und der EINE Schreiber der
+    // Größe setzt sie aus dem neuen Buch (`_kreaturGroesseSetzen`: die Größe seines Tiers zur Zeit, Leben und Stats, die Wunde als Anteil)
+    _tierAbleitungNeu(c) {
+        const ud = c.userData;
+        for (const k of AnazhRealm.TIER_LEIB_EINGANG.memo) ud[k] = undefined;
+        const t = ud._bestand;
+        if (t) ud.alterS = t.alterS;
+        this._kreaturGroesseSetzen(c, t ? this._bestandBs(t) : ud.bodySize);
+    }
+
     // DIE RÜSTUNG DÄMPFT, SIE SCHLUCKT NICHT (Welle L, Befund K-D5): dealt = roh² / (roh + defense) — ein Treffer so stark
     // wie die Rüstung bringt die Hälfte durch, ein dreimal stärkerer drei Viertel, ein schwacher einen Bruchteil, nie 0.
     // Die flache Wand max(1, roh − defense) fraß die leichten Klingen: der Dolch (roh 18,89 gegen defense 11,9) verlor
