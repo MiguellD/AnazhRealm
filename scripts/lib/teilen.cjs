@@ -37,6 +37,9 @@ const TEILEN = Object.freeze({
     // rundet Lage auf cm (zwei Stellen, je Achse ≤ 0,5 cm, über Auge und Fuß ≤ 1,8 cm) und den Blick auf 1/1000 (≤ 0,1°)
     paarLageCm: 3,
     paarBlickGrad: 0.5,
+    // der Pixel-Test des Paars (Lin et al. 2014, COCO detection-eval: Überdeckung 0,75 ist die strenge Gleichheit): so viel der Werk-Pixel
+    // von A trägt bei B dieselbe Farbe, so nah sind die Größen der Masken
+    paarGleich: 0.75,
 });
 
 // (rein) der Code der Seite A, an der eigenen Tür: klonen + ein Teil (die Werkstatt), teilen, den Bauplan wieder fort; `provoziere`
@@ -71,13 +74,21 @@ function teilenCodeA({ quelle = TEILEN.quelle, provoziere = false } = {}) {
 // der Leib des Spielers aus dem Pass der Kamera genommen, und nimmt nach 'ruhig' + 2 Pässen `paarBild` — dieselbe Pose an beiden Türen,
 // ohne einen Spieler zu versetzen (die Stunde stellt die Tür im Akt: `stunde`, UHR_WEG). `drehung` ist die Gier des gesetzten Werks (rotationY);
 // nennt das Paar die Drehung der anderen Seite, dreht der Versatz um den Unterschied (die Ort-Suche dreht im 90°-Raster, `_werkOrtSuchen`).
+// DAS WERK IN DIE LAGE VON B (platz3, B10a vierter Lauf): mit dem Paar setzt A sein Werk dorthin, wo es zu SEINEM Auge steht wie das
+// von B zu B's Auge (`at`, Auge − Versatz) — das freie Auge fällt dann auf das des Spielers, keine Hauswand steht dazwischen (vorher
+// stand das Werk 18 m daneben, das Auge in der Wand). DER PIXEL-TEST: am Auge des Paars das Bild mit Werk und, nach dem Abriss, ohne —
+// die Maske des Werks; `paar.bild` (B's erstes ganzes Bild) bei derselben Brennweite (Höhe 180, Breite nach dem Seitenverhältnis jeder
+// Leinwand) über der Maske: Anteil gleicher Pixel und Größe der Maske gegen `paar.pixel` (Lin et al. 2014, COCO: 0,75 heißt streng gleich).
 const paarLesen = (paar) => {
     if (paar == null) return null;
     const v = paar && Array.isArray(paar.versatz) ? paar.versatz.map(Number) : [], b = paar && Array.isArray(paar.blick) ? paar.blick.map(Number) : []; // prettier-ignore
     if (v.length !== 3 || b.length !== 3 || ![...v, ...b].every(Number.isFinite) || Math.hypot(...v) > 60 || !(Math.hypot(...b) > 0.5)) throw new Error("werk-empfang: das Paar trägt keinen Versatz (≤ 60 m) und keinen Blick"); // prettier-ignore
     const d = paar.drehung == null ? null : Number(paar.drehung);
     if (d != null && !Number.isFinite(d)) throw new Error("werk-empfang: die Drehung des Paars ist keine Zahl");
-    return { versatz: v, blick: b, drehung: d };
+    const bild = paar.bild == null ? null : String(paar.bild);
+    if (bild != null && (!bild.startsWith("data:image/jpeg;base64,") || bild.length > 1200000)) throw new Error("werk-empfang: das Bild des Paars ist kein JPEG (≤ 1,2 MB)"); // prettier-ignore
+    const pixel = paar.pixel == null ? null : Number(paar.pixel);
+    return { versatz: v, blick: b, drehung: d, bild, pixel: Number.isFinite(pixel) ? pixel : null };
 };
 function teilenCodeB(werkCode, gier = null, paar = null) {
     if (gier != null && !Number.isFinite(Number(gier))) throw new Error("werk-empfang: die Gier ist keine Zahl");
@@ -100,7 +111,9 @@ function teilenCodeB(werkCode, gier = null, paar = null) {
     const zug = (e) => [e.mesh && e.mesh.parent ? 1 : 0, Array.isArray(e.instSlots) ? e.instSlots.length : 0, e._servedLod, e._lodLevel, e._nahWartet ? 1 : 0, e._bildWartet ? 1 : 0].join("|");
     let ganz = null, zugVor = null, zugGleich = 0, rahmen = null;
     let n = 0, phase = 0, nOhne = 0, e = null, res = null, erstes = null, ohne1 = null, ohne2 = null, mit = null, jpeg = null, pose = null, msEmpfang = null, tE = null;
-    let nPaar = 0, paarBild = null, paarPose = null, paarRahmen = null, paarZug = null, leibSicht = null;
+    let nPaar = 0, paarBild = null, paarPose = null, paarRahmen = null, paarZug = null, leibSicht = null, paarMit = null, paarOhne = null, nAb = 0, weg = null, pixelTest = null;
+    // die Leinwand in der Höhe ${H} bei ihrem Seitenverhältnis: dieselbe Brennweite an jeder Tür (der Winkel der Kamera ist senkrecht)
+    const hoch = (L) => { const c = document.createElement("canvas"); [c.width, c.height] = [Math.max(1, Math.round((${H} * L.width) / L.height)), ${H}]; const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(L, 0, 0, c.width, c.height); return g; };
     const P2 = ${JSON.stringify(P2)};
     const jpegVon = (L) => { const s = Math.min(1, 1280 / L.width, 720 / L.height), c = document.createElement("canvas"); [c.width, c.height] = [Math.round(L.width * s), Math.round(L.height * s)]; c.getContext("2d").drawImage(L, 0, 0, c.width, c.height); return c.toDataURL("image/jpeg", 0.9); };
     const poseVon = () => { const p = cam.getWorldPosition(new T.Vector3()), d = cam.getWorldDirection(new T.Vector3()); return { kamera: p.toArray().map((q) => +q.toFixed(2)), blick: d.toArray().map((q) => +q.toFixed(3)), gier: +(+st.yaw).toFixed(3), nick: +(+st.pitch).toFixed(3), fov: cam.fov }; };
@@ -112,7 +125,7 @@ function teilenCodeB(werkCode, gier = null, paar = null) {
         st.pitch = ${TEILEN.nick};
         if (${gier != null}) st.yaw = ${gier == null ? 0 : Number(gier)}; // der Empfänger wendet sich (--gier), die Geste setzt das Werk vor seinen Blick
         R.render = function (szene, kamera, ...x) {
-            if (kamera === cam && phase === 8) (nPaar++, st.playerMesh && (leibSicht = st.playerMesh.visible, st.playerMesh.visible = false));
+            if (kamera === cam && (phase === 8 || phase === 10)) (nPaar++, st.playerMesh && (leibSicht = st.playerMesh.visible, st.playerMesh.visible = false));
             if (kamera === cam) {
                 n++;
                 if (phase === 1) nOhne++;
@@ -125,9 +138,10 @@ function teilenCodeB(werkCode, gier = null, paar = null) {
                 }
             }
             const v = orig.call(this, szene, kamera, ...x);
-            if (kamera === cam && phase === 8 && st.playerMesh && leibSicht != null) (st.playerMesh.visible = leibSicht), (leibSicht = null);
+            if (kamera === cam && (phase === 8 || phase === 10) && st.playerMesh && leibSicht != null) (st.playerMesh.visible = leibSicht), (leibSicht = null);
             if (R.getRenderTarget && R.getRenderTarget()) return v;
-            if (phase === 8 && nPaar >= ${TEILEN.ruhig + 2}) { paarBild = jpegVon(R.domElement); paarPose = poseVon(); paarRahmen = rahmenVon(); paarZug = zug(e); phase = 9; return v; }
+            if (phase === 8 && nPaar >= ${TEILEN.ruhig + 2}) { paarBild = jpegVon(R.domElement); paarPose = poseVon(); paarRahmen = rahmenVon(); paarZug = zug(e); paarMit = hoch(R.domElement); phase = 9; return v; }
+            if (phase === 10 && nPaar >= nAb + ${TEILEN.abstand}) { paarOhne = hoch(R.domElement); phase = 11; return v; }
             if (phase === 0) (ohne1 = schuss(R.domElement)), (phase = 1);
             else if (phase === 1 && nOhne >= ${TEILEN.abstand}) (ohne2 = schuss(R.domElement)), (phase = 2);
             else if (phase === 6) {
@@ -143,7 +157,8 @@ function teilenCodeB(werkCode, gier = null, paar = null) {
         const warte = async (bis) => { while (!bis() && n < ${TEILEN.bilderMax} && performance.now() - t0 < 20000) { if (ruht()) r._gameLoopTick(performance.now()); await new Promise((ok) => setTimeout(ok, ruht() ? 16 : 30)); } };
         await warte(() => phase >= 2);
         tE = performance.now();
-        res = await r.empfangeWerk(${JSON.stringify(werkCode)}, { pos: ["at_player_forward", ${TEILEN.vorMeter}] });
+        const auge = cam.getWorldPosition(new T.Vector3());
+        res = await r.empfangeWerk(${JSON.stringify(werkCode)}, { pos: P2 ? ["at", auge.x - P2.versatz[0], auge.y - P2.versatz[1], auge.z - P2.versatz[2]] : ["at_player_forward", ${TEILEN.vorMeter}] }); // prettier-ignore
         msEmpfang = +(performance.now() - tE).toFixed(1);
         if (res.ok) {
             e = st.architectures.find((a) => a && a.id === res.id) || null;
@@ -164,6 +179,33 @@ function teilenCodeB(werkCode, gier = null, paar = null) {
                 const tP = performance.now();
                 while (phase < 9 && performance.now() - tP < 8000) { if (ruht()) r._gameLoopTick(performance.now()); await new Promise((ok) => setTimeout(ok, ruht() ? 16 : 30)); }
                 if (phase === 8) phase = 7;
+                // DER PIXEL-TEST: das Werk fort (der Abriss des Spiels, am selben Auge), 'abstand' Pässe später das Bild ohne
+                if (phase === 9 && P2.bild) {
+                    weg = r.dslRun(["remove_architecture", res.id], { source: "human" });
+                    nAb = nPaar; phase = 10;
+                    const tO = performance.now();
+                    while (phase < 11 && performance.now() - tO < 8000) { if (ruht()) r._gameLoopTick(performance.now()); await new Promise((ok) => setTimeout(ok, ruht() ? 16 : 30)); }
+                    if (!(paarMit && paarOhne)) pixelTest = { maske: 0, grund: "kein Bild ohne Werk nach " + (nPaar - nAb) + " Pässen in " + Math.round(performance.now() - tO) + " ms" };
+                    else {
+                        const img = new Image(); img.src = P2.bild; await img.decode();
+                        const gB = hoch(img), wA = paarMit.canvas.width, wB = gB.canvas.width, ra = paarRahmen.im, sx = wA / ${W};
+                        const x0 = Math.max(0, Math.floor(ra[0] * sx)), x1 = Math.min(wA, Math.ceil(ra[2] * sx)), y0 = Math.max(0, ra[1]), y1 = Math.min(${H}, ra[3]);
+                        const a = paarMit.getImageData(0, 0, wA, ${H}).data, o = paarOhne.getImageData(0, 0, wA, ${H}).data, b = gB.getImageData(0, 0, wB, ${H}).data;
+                        let maske = 0, gleich = 0, draussen = 0;
+                        for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+                            const i = (y * wA + x) * 4;
+                            if (Math.max(Math.abs(a[i] - o[i]), Math.abs(a[i + 1] - o[i + 1]), Math.abs(a[i + 2] - o[i + 2])) <= ${TEILEN.pixelDelta}) continue;
+                            maske++;
+                            const xb = x - wA / 2 + wB / 2 | 0;
+                            if (xb < 0 || xb >= wB) { draussen++; continue; }
+                            const j = (y * wB + xb) * 4;
+                            if (Math.max(Math.abs(a[i] - b[j]), Math.abs(a[i + 1] - b[j + 1]), Math.abs(a[i + 2] - b[j + 2])) <= ${2 * TEILEN.pixelDelta}) gleich++;
+                        }
+                        // B zählte seine Werk-Pixel in ${W}×${H} (gestaucht): in seiner Leinwand bei derselben Brennweite sind es pixel · wB / ${W}
+                        const pixelB = P2.pixel == null ? null : Math.round((P2.pixel * wB) / ${W});
+                        pixelTest = { maske, gleich, draussen, anteil: maske ? +(gleich / maske).toFixed(3) : null, pixelB, groesse: maske && pixelB ? +(Math.min(maske, pixelB) / Math.max(maske, pixelB)).toFixed(3) : null, breite: [wA, wB] };
+                    }
+                }
                 r.setCameraMode("first");
             }
         }
@@ -181,11 +223,11 @@ function teilenCodeB(werkCode, gier = null, paar = null) {
     const zaehle = (x, y) => { if (!x || !y || !rahmen || rahmen[2] <= rahmen[0] || rahmen[3] <= rahmen[1]) return null; const [x0, y0, x1, y1] = rahmen, a = x.getImageData(x0, y0, x1 - x0, y1 - y0).data, b = y.getImageData(x0, y0, x1 - x0, y1 - y0).data; let k = 0; for (let i = 0; i < a.length; i += 4) if (Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2])) > ${TEILEN.pixelDelta}) k++; return k; };
     const pixel = zaehle(ohne2, mit), rausch = zaehle(ohne1, ohne2);
     // die Probe hinterlässt nichts: das Werk fort (der Abriss des Spiels), der Bauplan, den der Empfang neu anlegte, fort
-    const weg = r.dslRun(["remove_architecture", res.id], { source: "human" });
+    weg = weg || r.dslRun(["remove_architecture", res.id], { source: "human" });
     if (!vorBp.has(res.name) && st.blueprints[res.name] && !st.blueprints[res.name].builtIn) r.deleteBlueprint(res.name);
     const spur = { baupl: Object.keys(st.blueprints).filter((k) => !vorBp.has(k)).length, werke: st.architectures.filter((a) => a && a.id === res.id).length };
     const drehung = e && Number.isFinite(e.rotationY) ? +(+e.rotationY).toFixed(4) : null;
-    return { ok: true, id: res.id, name: res.name, drehung, paarBild, paarPose, paarRahmen, paarZug, abdruck: res.abdruck, gesehen: res.gesehen, empfangen, msEmpfang, erstes, ganz, rahmen, bilder: n, pixel, rausch, anteil: pixel == null || !rahmen ? null : +(pixel / Math.max(1, (rahmen[2] - rahmen[0]) * (rahmen[3] - rahmen[1]))).toFixed(4), ort, pose, bild: jpeg, spur, abgerissen: !!(weg && weg.log && weg.log.some((x) => x.event === "removed_architecture")), zurueck: st.cameraMode === vor.modus && st.yaw === vor.gier && st.pitch === vor.nick, dauer: +(performance.now() - t0).toFixed(1) };`;
+    return { ok: true, id: res.id, name: res.name, drehung, paarBild, paarPose, paarRahmen, paarZug, pixelTest, abdruck: res.abdruck, gesehen: res.gesehen, empfangen, msEmpfang, erstes, ganz, rahmen, bilder: n, pixel, rausch, anteil: pixel == null || !rahmen ? null : +(pixel / Math.max(1, (rahmen[2] - rahmen[0]) * (rahmen[3] - rahmen[1]))).toFixed(4), ort, pose, bild: jpeg, spur, abgerissen: !!(weg && weg.log && weg.log.some((x) => x.event === "removed_architecture")), zurueck: st.cameraMode === vor.modus && st.yaw === vor.gier && st.pitch === vor.nick, dauer: +(performance.now() - t0).toFixed(1) };`;
 }
 
 // (rein) DIE ABWEICHUNG DER TEILE eines eigenen Bauplans: je Teil und Feld, was A trug (`teileRoh`) und B speichert, dazu die Gestalt
@@ -227,7 +269,7 @@ function teilenUrteil({ a, b, msTeilen }) {
 function paarVon(b) {
     const k = b && b.pose && b.pose.kamera, d = b && b.pose && b.pose.blick, o = b && b.ort;
     if (![k, d, o].every((v) => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite))) return null;
-    return { versatz: k.map((v, i) => +(v - o[i]).toFixed(3)), blick: d.slice(), drehung: Number.isFinite(b.drehung) ? b.drehung : null };
+    return { versatz: k.map((v, i) => +(v - o[i]).toFixed(3)), blick: d.slice(), drehung: Number.isFinite(b.drehung) ? b.drehung : null, bild: typeof b.bild === "string" ? b.bild : null, pixel: Number.isFinite(b.pixel) ? b.pixel : null }; // prettier-ignore
 }
 // (rein) DAS URTEIL DES PAARS: das Auge von A steht zum Werk wie das von B (Δ Lage ≤ `paarLageCm`, Δ Blick ≤ `paarBlickGrad` — die
 // Rundung der Antwort auf cm und 1/1000), und das Werk steht an beiden Seiten GANZ im Bild (sein Kasten im Rahmen, nie am Rand
@@ -251,6 +293,16 @@ function paarUrteil({ b, a, paar }) {
         if (b && b.ganz && stufe(a.paarZug) !== stufe(b.ganz.zug)) rot.push(`A zeichnet eine andere Stufe als B (${a.paarZug} ↔ ${b.ganz.zug})`);
         const ra = a.paarRahmen && a.paarRahmen.roh;
         if (!ra || ra[0] < 0 || ra[1] < 0 || ra[2] > W || ra[3] > H) rot.push(`das Werk steht bei A nicht ganz im Bild (Rahmen ${ra ? ra.join(",") : "—"})`);
+        // DER PIXEL-TEST (Lin et al. 2014: 0,75 heißt streng gleich): die Pixel des Werks bei A tragen bei B dieselbe Farbe, die Maske
+        // ist so groß wie B's Werk — ein fehlendes Dach an einer Seite fällt hier, nicht erst im Auge
+        const pt = a.pixelTest;
+        if (paar && paar.bild) {
+            if (!pt || !pt.maske) rot.push(`A nahm keinen Pixel-Test (${(pt && pt.grund) || "keine Maske des Werks am Auge des Paars"})`);
+            else {
+                if (!(pt.anteil >= TEILEN.paarGleich)) rot.push(`die Werk-Pixel von A tragen bei B nur zu ${pt.anteil} dieselbe Farbe (Soll ≥ ${TEILEN.paarGleich})`);
+                if (pt.groesse != null && !(pt.groesse >= TEILEN.paarGleich)) rot.push(`das Werk ist bei A ${pt.maske} Pixel groß, bei B ${pt.pixelB} (Verhältnis ${pt.groesse}, Soll ≥ ${TEILEN.paarGleich})`);
+            }
+        }
     }
     const rb = b && b.rahmen;
     if (!rb || rb[0] <= 0 || rb[1] <= 0 || rb[2] >= W || rb[3] >= H) rot.push(`das Werk steht bei B nicht ganz im Bild (Rahmen ${rb ? rb.join(",") : "—"} von ${W}×${H})`);
@@ -273,6 +325,11 @@ function teilenSelbsttest() {
     if (paarUrteil({ b: bG, a: { ...aP, paarZug: "0|3|1|1|1|0" }, paar: pP }).gruen) f.push("ein Werk, dessen nahe Stufe bei A noch wartet (9.12. an :4496: das Dach fehlt), blieb grün gegen das ganze Werk bei B");
     if (!paarUrteil({ b: bG, a: { ...aP, paarZug: "0|3|1|1|0|0" }, paar: pP }).gruen) f.push("dieselbe ganze Stufe ist nicht grün");
     if (paarUrteil({ b: bG, a: { ...aP, paarZug: "0|3|2|2|0|0" }, paar: pP }).gruen) f.push("eine andere Stufe bei A blieb grün");
+    const pB = { ...pP, bild: "data:image/jpeg;base64,x", pixel: 400 };
+    if (!paarUrteil({ b: bP, a: { ...aP, pixelTest: { maske: 700, gleich: 630, anteil: 0.9, pixelB: 760, groesse: 0.92 } }, paar: pB }).gruen) f.push("ein gleiches Werk im Pixel-Test ist nicht grün"); // prettier-ignore
+    if (paarUrteil({ b: bP, a: { ...aP, pixelTest: { maske: 700, gleich: 280, anteil: 0.4, pixelB: 760, groesse: 0.92 } }, paar: pB }).gruen) f.push("ein Werk mit anderer Farbe bei B (das violette Dach fehlt bei A) blieb grün"); // prettier-ignore
+    if (paarUrteil({ b: bP, a: { ...aP, pixelTest: { maske: 450, gleich: 430, anteil: 0.96, pixelB: 760, groesse: 0.59 } }, paar: pB }).gruen) f.push("ein Werk ohne Dach bei A (Maske 450 gegen 760) blieb grün"); // prettier-ignore
+    if (paarUrteil({ b: bP, a: aP, paar: pB }).gruen) f.push("ein Paar mit Bild von B ohne Pixel-Test bei A blieb grün");
     try {
         teilenCodeB("anazh-werk:abc", null, { versatz: [0, 0], blick: [0, 0, 1] });
         f.push("ein Paar ohne Versatz wurde Code");

@@ -3501,8 +3501,8 @@ class AnazhRealm_feld_leben {
         if (!grund) return fuss(p0, null);
         const ry0 = opts && Number.isFinite(opts.rotationY) ? opts.rotationY : 0;
         const dreh = AnazhRealm.WERK_DREH_RASTER.map((d) => ry0 + d);
-        const traegt = (q) => {
-            for (const ry of dreh) {
+        const traegt = (q, liste = dreh) => {
+            for (const ry of liste) {
                 if (this._werkOrtNein(type, q, Object.assign({}, opts, { rotationY: ry }), g)) continue;
                 if (opts) opts.rotationY = ry;
                 return true;
@@ -3516,6 +3516,15 @@ class AnazhRealm_feld_leben {
         );
         const a0 = wurf() * Math.PI * 2;
         const bestellt = opts ? opts.bestellt : null;
+        // IM BLICK ZUERST (B10a): wer ein Werk vor sich verlangt, sieht es — die Kandidaten im Blick seiner Kamera (der halbe waagrechte
+        // Winkel, `_werkImBlick`) vor jedem außerhalb, je Gruppe nach Abstand; bis hier stand der geteilte Marktstand vom Platz der OMEN
+        // 18 m seitlich am Rand des Bilds (Rahmen 0..43 von 320), der Empfänger sah ihn nicht ganz
+        const cam = bestellt && this.state.camera;
+        const halb =
+            cam && cam.isPerspectiveCamera
+                ? Math.atan(Math.tan((cam.fov * Math.PI) / 180 / 2) * cam.aspect) * AnazhRealm.WERK_BLICK_ANTEIL
+                : 0;
+        const rW = Math.hypot(g.ex, g.ez);
         const kand = [];
         for (let r = 1.5; r <= reich; r += 1.5) {
             // je Ring so viele Richtungen, dass der Bogen ≤ 1,5 m bleibt (der Ring-Schritt): zwölf ließen auf 12 m Radius
@@ -3526,10 +3535,13 @@ class AnazhRealm_feld_leben {
                 const x = p0.x + Math.cos(a) * r;
                 const z = p0.z + Math.sin(a) * r;
                 const q = klemme({ x, y: p0.y, z });
-                if (AnazhRealm._werkNieNaeher(bestellt, q.x, q.z)) kand.push([Math.hypot(q.x - p0.x, q.z - p0.z), q]);
+                if (AnazhRealm._werkNieNaeher(bestellt, q.x, q.z)) kand.push([Math.hypot(q.x - p0.x, q.z - p0.z), q, halb > 0 && !AnazhRealm._werkImBlick(bestellt, q.x, q.z, rW, halb) ? 1 : 0]); // prettier-ignore
             }
         }
-        kand.sort((a, b) => a[0] - b[0]);
+        kand.sort((a, b) => a[2] - b[2] || a[0] - b[0]);
+        // im Blick zuerst in der Drehung des Werks (ein geteiltes Werk trägt sie im Abdruck: gedreht hieße es bei B out of sync),
+        // dann im Blick gedreht, dann außerhalb
+        for (const [, q, blind] of kand) if (!blind && traegt(q, [ry0])) return fuss(q, grund);
         for (const [, q] of kand) if (traegt(q)) return fuss(q, grund);
         return { nein: grund };
     }
@@ -3797,6 +3809,18 @@ AnazhRealm.WEICHT_GRUND = Object.freeze({
 // = 32 m tief ab ihr — so weit sucht das Wort „haus“ die nächste Lücke, bevor es ablehnt.
 AnazhRealm.WERK_DREH_RASTER = Object.freeze([0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2]);
 AnazhRealm.WERK_DORF_RING_M = 32;
+// IM BLICK DES VERLANGENDEN (`_werkImBlick`, B10a): ein Werk mit dem Umkreis `r` am Ort x, z steht im Blick der Bestellung `b`
+// (Verlangender `b.x`, `b.z`, Richtung `b.fx`, `b.fz`), wenn sein Kasten ganz vor ihm liegt und unter dem halben waagrechten Winkel
+// `halb` bleibt (rad, der Winkel der Kamera mal WERK_BLICK_ANTEIL). Quelle: EBU R 95 (2008) — die graphics-safe area eines Bilds
+// ist 90 % seiner Breite: so viel des Winkels gilt als sicher gesehen. Rein, O(1).
+AnazhRealm.WERK_BLICK_ANTEIL = 0.9;
+AnazhRealm._werkImBlick = function (b, x, z, r, halb) {
+    const dx = x - b.x,
+        dz = z - b.z,
+        tief = dx * b.fx + dz * b.fz,
+        quer = Math.abs(dz * b.fx - dx * b.fz);
+    return tief > r && Math.atan2(quer + r, tief - r) <= halb;
+};
 // DIE REISE IN SCHEIBEN (`_reiseZumOrt`): so viele Scheiben der Suche (je `ORT_SUCHE_SCHEIBE` Zellen, kalt ≈ 4 ms) nimmt sich ein
 // Bild — das Band der Karte S1 „0 Hänger > 100 ms“, ein Bild bei 60 Hz trägt 16,7 ms, die Hälfte bleibt dem Bild.
 AnazhRealm.REISE_SCHEIBEN_JE_BILD = 2;
