@@ -126,15 +126,16 @@ function baumZeile({ baum, zweig, wip = 0, neuDat = 0, vorn = NaN, hinten = NaN,
 // DER BETRIEB (werk 3; bis hier nur in Briefen von Hand und im Gedächtnis zweier Geräte — Übergaben RADEON.md §5 Nr. 1 und OMEN.md
 // Nr. 1–7, Zweig koordination, 7.12.): die EINE Quelle der Betriebs-Regeln, der Brief druckt sie jedem Macher
 const BETRIEB = Object.freeze([
-    "Abnahme = der eigene heiße Tausch derselben Blobs in die Welt deiner Tür und ein stehendes Bild danach (`probe … -- bild` oder `tausch` → `blick`), ERST dann `lande`. Linse, Reload, ein Lauf in Node und ein `kopf`-Vertrag sind nie die Abnahme; was nicht heiß tauscht, ist eine fehlende Fähigkeit — bauen, nicht umgehen.",
-    "Ein riskanter Vorversuch läuft zuerst im Studio (`studio <name>`), nie an der geteilten Welt.",
-    "Kein schreibendes eval, kein Neubau per eval. Akte ≤ 30 s, kein eigener Browser, nie `timeout` um einen Werkbank-Ruf; den Spieler stellt nur der Koordinator des Geräts um (`--autor meister`), Reload nur er, bei Käfig ≥ 75 % oder kaputter Welt.",
-    "Führende Zahlen, die nicht schwanken, und je Akt MB vor ↔ nach — wird die Welt schlechter, nimmst du selbst zurück.",
-    "Bilder je Kopf: vorher und nachher an GLEICHER Pose (Kamera, Ziel, Wahl), dazu ein Bild aus der Sicht der Referenz, das die Schwächen zeigt.",
-    "Engine-Gesetz: fern gilt f(saat, t) auf der GPU, nur die Blase um den Spieler oder ein Werkzeug greift ein; das Bild wird einmal aufgenommen und abgespielt, die CPU schreibt nur Änderungen, Bewegung ist f(t) im Stoff, Entscheiden läuft in eigener Rate.",
-    "Nur Werkbank-Wege: keine eigenen Mess-Skripte, Schleifen, `node -e`, kein Debug-Port, kein curl an die Seite — was fehlt, wird ein Griff der Werkbank oder ein `fund`.",
-    "Vor jedem Befund: wer hat zuletzt umgestellt, getauscht, geladen? (zweimal 7.12.: ein „Stocker“ war das Bild-Werkzeug, ein „anderes Haus“ die LOD-Stufe)",
-    "Die Abgabe ist EINE Mappe (`werkbank.cjs mappe`; `lande` legt sie zum Kopf, die Zwischenpräsentation nennt sie): dein Schlussbericht ist ihr Pfad und drei Sätze — kein Prosa-Bericht; was die Mappe rot nennt, fehlt dir. LEHRE · GLIED · QUELLE · GRIFF stehen EINMAL, im Commit-Rumpf (`LEHRE <macher>: …` · `GLIED <macher>: <Domäne>/<Glied>` · `Quelle: …` mit Zahl und Jahr — die Stütze · `GRIFF <macher>: …`) — die Mappe liest sie dort.",
+    // (platz8, A24a) knapp: jede Regel steht im Kontext jedes folgenden Rufs (9 Regeln 2 214 → ≈ 1 100 Zeichen, die Wände unten gelten unverändert)
+    "Abnahme = der eigene heiße Tausch in die Welt deiner Tür und ein stehendes Bild danach, ERST dann `lande`; Linse, Reload, ein Lauf in Node sind nie die Abnahme.",
+    "Ein riskanter Vorversuch läuft zuerst im Studio, nie an der geteilten Welt.",
+    "Kein schreibendes eval, kein Neubau per eval; Akte ≤ 30 s, nie `timeout` um einen Werkbank-Ruf; Spieler und Reload nur der Koordinator (Käfig ≥ 75 % oder kaputte Welt).",
+    "Führende Zahlen, die nicht schwanken, je Akt MB vor ↔ nach — wird die Welt schlechter, nimmst du zurück.",
+    "Bilder vorher ↔ nachher an GLEICHER Pose, dazu eines aus der Sicht der Referenz.",
+    "Engine-Gesetz: fern gilt f(saat, t) auf der GPU, nur die Blase um den Spieler greift ein; die CPU schreibt nur Änderungen.",
+    "Nur Werkbank-Wege: kein eigenes Mess-Skript, kein `node -e`, kein curl an die Seite — was fehlt, wird ein Griff oder ein `fund`.",
+    "Vor jedem Befund: wer hat zuletzt umgestellt, getauscht, geladen?",
+    "Die Abgabe ist EINE Mappe (`lande` legt sie zum Kopf), der Bericht ihr Pfad und drei Sätze; im Commit-Rumpf EINMAL `LEHRE <macher>: …` · `GLIED <macher>: <Domäne>/<Glied>` · `Quelle: …` (Zahl, Jahr) · `GRIFF <macher>: …`.",
 ]);
 // je git-Ruf seine Dauer (die langsamsten stehen in der letzten Zeile des Briefs — die Kosten beim Namen)
 const RUFE = [];
@@ -1301,6 +1302,15 @@ const schlangeText = (S) =>
         ...((S.zu || []).length ? [`  ZU (${S.zu.length}, geschlossen von der Landung): ${S.zu.map((x) => `${x.id} ${String(x.kopf).slice(0, 8)} (${x.macher})`).join(" · ")}`] : []), // prettier-ignore
         ...S.fehlt.map((f) => `  FEHLT: ${f}`),
     ].join("\n");
+// (platz8, A24a) die Schlange für den Platz, der zog: sein Zug ganz, jeder Block EINE Zeile aus Kennung und Halter — den Titel einer
+// fremden Zeile liest kein Lauf, jeder folgende Ruf zahlt ihn (Anthropic 2025, Prompt Caching: Cache-Lesen 0,1 × Eingabe je Token und Ruf;
+// gemessen 9.12.: der ziehende Brief 18 619 Zeichen, davon die Tafel mit vollen Titeln ≈ 15 k)
+const schlangeKurz = (S) =>
+    [
+        `  OFFEN ${S.offen ?? "?"} · zu ${(S.zu || []).length} · Reihe A → B → C (die Titel: \`brief\` ohne Namen)`,
+        ...["A", "B", "C"].filter((b) => (S[b] || []).length).map((b) => `  ${b}: ${S[b].map((x) => `${x.id} ${x.halter || (x.ortHalter ? `Ort ${x.ortHalter}` : "frei")}${x.halb ? " halb" : ""}`).join(" · ")}`), // prettier-ignore
+    ].join("\n");
+const macherText = (S) => [S.zug ? zugText(S.zug) : "DIE SCHLANGE: kein Zug", schlangeKurz(S)].join("\n");
 // (liest) die Schlange dieses Geräts aus den zwei Quellen des Klons
 // (recherche1) dazu der Block „Grok“ (scripts/lib/referenz.cjs `grokBlock`): die Reihe ist eine Funktion DIESER Schlange — je Zeile ein
 // Zeichen `ref` (● liegt · ○ bestellt · ✕ frei ohne Bestellung an der Linie · – gehalten), dazu offen, geliefert, letzte Lieferung, Wort
@@ -1426,13 +1436,14 @@ async function brief(buch, ctx) {
         if (neu && !zeile) {
             const S1 = schlangeHier(root, { ohneGrok: true, wundenBlatt: ctx.wundenBlatt });
             const kann = wahlReihe(S1).some((y) => !y.halter && (y.geraet === "beide" || y.geraet === hier));
-            if (!kann) return schlangeText(Object.assign(S1, { zug: zugZiehen(S1, { neu, hier, baum: baumZ }) }));
+            if (!kann) return macherText(Object.assign(S1, { zug: zugZiehen(S1, { neu, hier, baum: baumZ }) }));
         }
         const gefragt = ctx.aktVon ? await tuerenFragen({ ...ctx, port: portZ }).catch(() => []) : [];
         const S = schlangeHier(root, { ohneGrok: !!neu, wundenBlatt: ctx.wundenBlatt, gefragt });
         if (neu) S.zug = zugZiehen(S, { neu, gefragt, hier, zeile, auf, baum: baumZ });
         // (platz8, A20) beim Namen zählt nur der Zug: die Tafel der Schlange las der Platz nie (17 Zeilen, ≈ 6 k Zeichen vor dem I)
-        return zeile ? zugText(S.zug) : schlangeText(S);
+        // (platz8, A24a) der Platz, der ohne Namen zieht, liest seinen Zug und die Schlange als Kennungen — die vollen Titel nur ohne Namen
+        return zeile ? zugText(S.zug) : neu ? macherText(S) : schlangeText(S);
     }
     if (!/^[a-z][a-z0-9-]*[a-z-]$|^[a-z]$/.test(String(buch || "")))
         throw new Absage("brief <buch>: der Name des Buchs, wie seine Zweige heißen (relief für relief1 … relief4; wuchs, flur, fluss …)");
@@ -1725,7 +1736,7 @@ async function brief(buch, ctx) {
     if (heim && heim.wahl && heim.fern) p(handGriffZeile(neu));
     // (platz6, A22 Lauf 3) die Zeile der fernen Tür nennt die Griffe der Welt nur als Hand — node verweigert sie dort (raum-halter.cjs `handPflicht`)
     if (heim && heim.wahl)
-        p(`**Deine Tür:** ${heim.wahl.geraet} :${heim.wahl.port}${heim.fern ? " über den Raum (der Wächter dort ruft sie; ein Tausch reist als Änderung gegen den Blob der Linie)" : " an diesem Gerät"} — gewählt ${heim.text}. ${heim.fern ? `Jeder Griff der Welt geht über die Hand (oben) an diese Tür — über node verweigert ihn dein Baum beim Namen (kein Rückfall, auch nicht mit \`--port\`/\`--geraet\`); \`schritt\`, \`mappe\`, \`lande\`, \`wort\` bleiben node an diesem Gerät und halten keine Welt, \`studio\` öffnet seine Seite dort.` : `Jeder Griff aus deinem Baum ohne Flag geht dorthin (jeder Weg der Welt: \`akt\` · \`tausch\` · \`bild\` · \`schau\` · \`blick\` · \`lies\` · \`reise\` · \`fahrt\` · \`probe\` — und \`studio\` öffnet seine Seite dort), \`schritt\` und \`lande\` bleiben am Gerät; \`--port\`/\`--geraet\` übersteuern.`} ${heim.ort ? `Liegt in \`${String(heim.ort).replace(/\\/g, "/")}\`; der Platz endet mit \`lande\`, \`schritt A\` oder dem Ende deines Agenten.` : "KEIN PLATZ: der Brief nannte keinen Baum (`--baum <pfad>`), die Wahl liegt nirgends."}`); // prettier-ignore
+        p(`**Deine Tür:** ${heim.wahl.geraet} :${heim.wahl.port}${heim.fern ? " über den Raum (der Wächter dort ruft sie; ein Tausch reist als Änderung gegen den Blob der Linie)" : " an diesem Gerät"} — gewählt ${heim.text}. ${heim.fern ? `Die Griffe der Welt gehen über die Hand (oben) an diese Tür, \`studio\` öffnet seine Seite dort.` : `Jeder Griff aus deinem Baum ohne Flag geht dorthin (jeder Weg der Welt: \`akt\` · \`tausch\` · \`bild\` · \`schau\` · \`blick\` · \`lies\` · \`reise\` · \`fahrt\` · \`probe\` — und \`studio\` öffnet seine Seite dort), \`schritt\` und \`lande\` bleiben am Gerät; \`--port\`/\`--geraet\` übersteuern.`} ${heim.ort ? `Liegt in \`${String(heim.ort).replace(/\\/g, "/")}\`; der Platz endet mit \`lande\`, \`schritt A\` oder dem Ende deines Agenten.` : "KEIN PLATZ: der Brief nannte keinen Baum (`--baum <pfad>`), die Wahl liegt nirgends."}`); // prettier-ignore
     else if (heim) p(`**Deine Tür:** ${heim.text} — die Griffe gehen an die Welt des Geräts (\`git config werkbank.welt\`)`);
     // (brief2) DIE ZEILE DER SCHLANGE: belegt, weil Zeile 1 sie nennt (`briefZeilen`) — `lande` schreibt ihre Schlüssel in den Rumpf und
     // schließt sie damit (`schliesseZeile`); PLAN.md führt dabei niemand von Hand
@@ -1864,7 +1875,9 @@ async function brief(buch, ctx) {
     }
     // DER WERKTISCH OHNE ZUG (werk20; Wort des Schöpfers 7.12. 13:3x „keine züge, ci's oder messkarten“): der Satz „der erste Bau-Schritt:
     // studio <name> reihe --neben <referenz>“ fiel — das Studio öffnet EINMAL und folgt dem Speichern heiß, seine Wache stößt jede Turbulenz
-    p(`${FACH_KOPF.werktisch}${fach("werktisch")} — öffnen EINMAL: \`node scripts/werkbank.cjs studio ${studio || "<name>"} oeffne --tuer <frei>\`, danach nur speichern (\`sieh\` zeigt den Zug): das Studio tauscht heiß, seine Wache stößt dir jede Turbulenz als Wort (STROM …) · die Welt ist Abnahme, nie Werktisch`); // prettier-ignore
+    // (platz8, A24a) „ohne Studio: <Grund>“ öffnet keins — der Griff zum Öffnen stünde nur als Last im Kontext jedes Rufs
+    if (/^\s*ohne Studio\b/i.test(fach("werktisch"))) p(`${FACH_KOPF.werktisch}${fach("werktisch")}`);
+    else p(`${FACH_KOPF.werktisch}${fach("werktisch")} — öffnen EINMAL: \`node scripts/werkbank.cjs studio ${studio || "<name>"} oeffne --tuer <frei>\`, danach nur speichern (\`sieh\` zeigt den Zug): das Studio tauscht heiß, seine Wache stößt dir jede Turbulenz als Wort (STROM …) · die Welt ist Abnahme, nie Werktisch`); // prettier-ignore
     // DIE LEHREN DER ANDEREN (werk20, Koordinator 12:5x): die letzten LEHRE_N Lehren aller Geräte (`lehrenZeilen`)
     for (const z of lehrenZeilen(null, ow.lehren)) p(z);
     p(FACH_KOPF.referenz + fach("referenz"));
@@ -2127,6 +2140,9 @@ function schlangeGesetzSelbsttest(worte = null) {
     const SK = (m) => schlangeLesen(planH, worte, pl, "Radeon", koepfe, null, m);
     const sk = SK();
     if (sk.zu.map((x) => `${x.id}:${x.kopf}`).join() !== "A2:29bf41b5dd" || sk.A.map((x) => x.id).join() !== "A1,A10,A11" || !sk.A[1].halb || sk.A[1].halb.kopf !== "b2b2b2b2c3" || !/ZU \(1, geschlossen von der Landung\): A2 29bf41b5 \(treppe1\)/.test(schlangeText(sk)) || !/A10 · brief2 · halb b2b2b2b2 \(brief2\)/.test(schlangeText(sk))) f.push(`Schlange A10: Schluss zu ${sk.zu.map((x) => x.id)} · offen ${sk.A.map((x) => x.id)} (Soll zu A2 · offen A1,A10 halb,A11)`); // prettier-ignore
+    // (platz8, A24a) der ziehende Platz liest die Schlange als Kennungen: A10 mit Halter und halb, kein Titel, kürzer als die Tafel
+    const mk = macherText(sk);
+    if (!/^ {2}A: .*A10 brief2 halb/m.test(mk) || sk.A.some((x) => x.titel && mk.includes(x.titel)) || mk.length >= schlangeText(sk).length) f.push(`A24a: die Schlange des ziehenden Platzes trägt Titel oder keine Kennung — ${mk.slice(0, 160)}`); // prettier-ignore
     if (SK("halb schließt").zu.map((x) => x.id).join() === "A2") f.push("Schlange A10: die Mutante „halb schließt“ blieb grün — A10 wäre mit dem halben Kopf zu");
     // (lauf1) das Urteil im Rumpf: STUFE hält die Zeile offen, GRÜN schließt sie
     {

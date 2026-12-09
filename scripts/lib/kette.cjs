@@ -178,7 +178,11 @@ function ketteZeilen(d, stand, { glied = null, kreise = [] } = {}) {
         z.push(`- ${mein ? "→ " : ""}${s.name} (${s.einheit}): Kern-Funktion ${s.kern ? `ja · ${s.kern}${s.kernN > 1 ? ` (+${s.kernN - 1})` : ""}` : "NEIN"} · Hand-Zahlen in Welt-Dateien ${s.hand.n}${s.hand.datei ? ` (die meisten ${s.hand.nDatei} in ${s.hand.datei})` : ""} · Köpfe ${KREIS.stunden} h ${s.koepfe}`); // prettier-ignore
     }
     const hier = kreise.filter((k) => k.d === d);
-    for (const k of hier.slice(0, KREIS.max)) z.push(`- ${kreisText(k)}`);
+    // (platz8, A24a) beim Namen steht der Kreis am eigenen Glied, die Kreise der anderen Glieder in EINER Zeile (9.12.: 6 fremde Kreise ≈ 1,8 k Zeichen je Brief)
+    const mein = glied ? hier.filter((k) => k.glied === glied.name) : hier;
+    for (const k of mein.slice(0, KREIS.max)) z.push(`- ${kreisText(k)}`);
+    const rest = hier.filter((k) => !mein.includes(k));
+    if (rest.length) z.push(`- ${rest.length} KREIS${rest.length === 1 ? "" : "E"} an anderen Gliedern: ${rest.map((k) => `${k.glied} an ${k.datei} ×${k.koepfe.length}`).join(" · ")}`); // prettier-ignore
     if (!hier.length) z.push(`- kein KREIS in dieser Kette (≥ ${KREIS.koepfe} Köpfe an derselben Datei und demselben Glied binnen ${KREIS.stunden} h ohne neue Kern-Funktion)`); // prettier-ignore
     return z;
 }
