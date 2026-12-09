@@ -1,0 +1,6 @@
+16c-nachtrag: Suchweg (09.12.2026, Zürich)
+1. OpenAlex (api.openalex.org, offene Programmschnittstelle) nennt für beide MIT‐Arbeiten einen DSpace@MIT‐Ort mit Lizenz „cc-by-nc“ (belege/openalex_suche_*.json). Das ist eine Zweitangabe, keine Lesung der Quelle.
+2. https://dspace.mit.edu/handle/1721.1/115671 und /87700: HTTP 405 mit „Human Verification“ (AWS WAF CAPTCHA). Blockseiten gespeichert. Nicht umgangen.
+3. Ein Suchtreffer lieferte https://dspace.mit.edu/handle/1721.1/115671?show=full und den Bitstream https://dspace.mit.edu/bitstream/handle/1721.1/115671/1036985549-MIT.pdf?sequence=1 : beide ebenfalls AWS‐WAF‐Prüfseite. Nicht umgangen.
+4. hdl.handle.net/1721.1/115671 und /87700: HTTP 500.
+Ergebnis: keine Zahl gelesen, keine Lizenz aus der Quelle gelesen. Es steht keine Schwarmgrösse in der Tafel.
