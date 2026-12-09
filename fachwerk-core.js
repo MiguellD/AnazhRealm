@@ -5964,7 +5964,8 @@
         });
         var zeile = PORTAL_RENDER_CONFIG.lod.budget.haus[3];
         var soll = zeile && zeile.tris > 0 ? zeile.tris : Infinity;
-        var aus = [];
+        var aus = [],
+            weg = [];
         for (var k = 0; k < roh.length && aus.length < KOERPER_TEILE_MAX; k++) {
             var probe = aus.concat([roh[k]]);
             var G = { pos: [], nrm: [], idx: [] },
@@ -5973,8 +5974,19 @@
                 });
             for (var j = 0; j < alle.length; j++) _teilGitter(alle[j], alle, G);
             if (G.idx.length / 3 <= soll) aus = probe;
+            else weg.push(roh[k]);
         }
+        var bruch = giebelZeileHaelt(weg, aus);
+        if (bruch) console.warn("fachwerk: NERV GIEBEL-ZEILE " + ((B.p && B.p.kultur) || "?") + " " + ((B.p && B.p.seed) || "?") + ": " + bruch);
         return aus;
+    }
+    // DER NERV DER GIEBEL-ZEILE (B9 platz7): ein Giebel-Teil (1 Dreieck) fällt nie an den Dreiecken der Zeile der Stufe 3 — fällt
+    // eines (`weg`: die Teile, die die Zeile abwies), zeigt die ferne Stufe diese Seite im Mittel des Keils (viktorianisch Same 3:
+    // ΔE00 7,4 > 6, Hardeberg 2001). Schwelle 0; still, solange jedes passt. Die 24 Teile des Welt-Marchs sind ein eigenes Maß.
+    function giebelZeileHaelt(weg, aus) {
+        var n = 0;
+        for (var i = 0; i < weg.length; i++) if (weg[i].teil && weg[i].teil.giebel) n++;
+        return n ? n + " Giebel-Teile fielen an den Dreiecken der Zeile der Stufe 3 (" + aus.length + " Teile stehen, Schwelle 0)" : null;
     }
     function _koerperRoh(B) {
         var p = B.p || {};
@@ -6003,20 +6015,22 @@
             gR = r;
             dazu(huelleTeil("box", x0 + IW, x1 - IW, y0, y1, z0 + IW, z1 - IW, farbe(r)), r, ring > 0 ? { ring: ring + IW } : null);
         };
-        var keil = function (x0, x1, y0, y1, z0, z1, first, walm, rolle, haut) {
+        var keil = function (x0, x1, y0, y1, z0, z1, first, walm, rolle, haut, paar) {
             var ex = walm > 0 ? { first: first, walm: _hr(walm) } : { first: first };
             ex.klasse = [_hr3(farbe(gR)), _hr3(farbe(rolle))];
+            if (paar) ex.paar = 1;
             dazu(huelleTeil("keil", x0, x1, y0, y1, z0, z1, farbe(rolle), ex), rolle, haut);
         };
         // das Giebel-Dreieck einer Seite (B9 platz7, `sattel`): ein Halbkeil im Stoff der Wand seiner Masse (`gR`), beide Klassen
         // im Wand-Ton — das Soll ersetzt sie durch die gemessenen dieser Seite
-        var giebelTeil = function (x0, x1, y0, y1, z0, z1, first) {
-            // im Rang nach dem Sockel (KOERPER_RANG): Kamin, Vordach und Sockel tragen den Umriss, der Giebel nur den Ton — er
+        // `aussen` (-1 · +1): die Seite längs des Firsts, an der das Teil vor dem Ortgang steht — sein Gitter trägt nur dieses Dreieck (_keilFlaechen)
+        var giebelTeil = function (x0, x1, y0, y1, z0, z1, first, aussen) {
+            // im Rang nach dem Kamin (KOERPER_RANG): Kamin, Vordach und Sockel tragen den Umriss, der Giebel nur den Ton — er
             // fällt zuerst, wenn die Zeile der Stufe 3 voll ist
             var g = _hr3(farbe(gR)),
                 r0 = rang;
             rang = KOERPER_RANG.kamin + 0.5;
-            dazu(huelleTeil("keil", x0, x1, y0, y1, z0, z1, farbe(gR), { first: first, klasse: [g, g], giebel: 1 }), gR, null);
+            dazu(huelleTeil("keil", x0, x1, y0, y1, z0, z1, farbe(gR), { first: first, klasse: [g, g], giebel: aussen }), gR, null);
             rang = r0;
         };
         // Satteldach über [x0,x1] × [z0,z1] (schon nach innen gerückt), der First in der Mitte längs `achse`, die Traufe
@@ -6026,12 +6040,12 @@
             if (!(yFirst > yFuss + 0.05)) return;
             if (achse === "x") {
                 var zm = (z0 + z1) / 2;
-                keil(x0, x1, yFuss, yFirst, z0, zm, "+z", walm, rolle, haut);
-                keil(x0, x1, yFuss, yFirst, zm, z1, "-z", walm, rolle, haut);
+                keil(x0, x1, yFuss, yFirst, z0, zm, "+z", walm, rolle, haut, 1);
+                keil(x0, x1, yFuss, yFirst, zm, z1, "-z", walm, rolle, haut, 1);
             } else {
                 var xm = (x0 + x1) / 2;
-                keil(x0, xm, yFuss, yFirst, z0, z1, "+x", walm, rolle, haut);
-                keil(xm, x1, yFuss, yFirst, z0, z1, "-x", walm, rolle, haut);
+                keil(x0, xm, yFuss, yFirst, z0, z1, "+x", walm, rolle, haut, 1);
+                keil(xm, x1, yFuss, yFirst, z0, z1, "-x", walm, rolle, haut, 1);
             }
             // DER GIEBEL IST EIN TEIL JE SEITE (B9 platz7): vor jedem Ende des Satteldachs steht das Giebel-Dreieck als eigenes
             // Teil (zwei Halbkeile, GIEBEL_TIEF tief, GIEBEL_VOR vor dem Ortgang, unter der Deckung um GIEBEL_ORT gesenkt —
@@ -6043,17 +6057,17 @@
                 [
                     [x0 - GIEBEL_VOR, x0 + GIEBEL_TIEF],
                     [x1 - GIEBEL_TIEF, x1 + GIEBEL_VOR],
-                ].forEach(function (e) {
-                    giebelTeil(e[0], e[1], yFuss, yG, z0, zm, "+z");
-                    giebelTeil(e[0], e[1], yFuss, yG, zm, z1, "-z");
+                ].forEach(function (e, k) {
+                    giebelTeil(e[0], e[1], yFuss, yG, z0, zm, "+z", 2 * k - 1);
+                    giebelTeil(e[0], e[1], yFuss, yG, zm, z1, "-z", 2 * k - 1);
                 });
             else
                 [
                     [z0 - GIEBEL_VOR, z0 + GIEBEL_TIEF],
                     [z1 - GIEBEL_TIEF, z1 + GIEBEL_VOR],
-                ].forEach(function (e) {
-                    giebelTeil(x0, xm, yFuss, yG, e[0], e[1], "+x");
-                    giebelTeil(xm, x1, yFuss, yG, e[0], e[1], "-x");
+                ].forEach(function (e, k) {
+                    giebelTeil(x0, xm, yFuss, yG, e[0], e[1], "+x", 2 * k - 1);
+                    giebelTeil(xm, x1, yFuss, yG, e[0], e[1], "-x", 2 * k - 1);
                 });
         };
         // die Dachhaut des Gesetzbuchs: die Ziegel liegen 0,08 m über der Ebene (eindeckenFlaeche `lift`), 3 cm stark — mit den
@@ -6209,11 +6223,17 @@
             if (f === "+x") return [c[0] + h[0] - V, y, c[2] + U];
             return [c[0] - h[0] + V, y, c[2] + U];
         };
+        // DIE ZEILE ZAHLT NUR, WAS EIN AUGE SIEHT (B9 platz7; Epic 2018 Proxy-LOD: die unzugängliche Innen-Geometrie fällt vor dem
+        // Vereinfachen, ein Fortnite-Haus 2 880 → 412 Dreiecke): das Giebel-Teil (`giebel` -1 · +1, die Seite vor dem Ortgang) trägt nur
+        // sein äußeres Dreieck — die Schräge liegt unter der Deckung, die Rückseite im Dach —, 1 statt 6 Dreiecke; ein Sattel-Paar
+        // (`paar`) trägt keine Firstwand, die beiden Halbkeile stehen dort Rücken an Rücken. Bis hier kostete ein Sattel mit Giebel
+        // 36 Dreiecke der 96 der Stufe 3, 26 von 137 Giebel-Teilen in 32 Kulturen fielen aus der Zeile (viktorianisch alle vier).
+        if (t.giebel) return [t.giebel < 0 ? [P(-hU, 0, yB), P(-hU, 0, yT), P(-hU, run, yB)] : [P(hU, 0, yB), P(hU, run, yB), P(hU, 0, yT)]];
         // der Boden (die Untersicht des Überstands) nur, wo der Keil gesehen wird (L2) — der Wurf braucht ihn nie
         var F = boden ? [[P(-hU, 0, yB), P(-hU, run, yB), P(hU, run, yB), P(hU, 0, yB)]] : [];
         if (!(w > 0)) {
             F.push([P(-hU, 0, yT), P(hU, 0, yT), P(hU, run, yB), P(-hU, run, yB)]);
-            F.push([P(-hU, 0, yB), P(hU, 0, yB), P(hU, 0, yT), P(-hU, 0, yT)]);
+            if (!t.paar) F.push([P(-hU, 0, yB), P(hU, 0, yB), P(hU, 0, yT), P(-hU, 0, yT)]);
             F.push([P(hU, 0, yB), P(hU, run, yB), P(hU, 0, yT)]);
             F.push([P(-hU, 0, yB), P(-hU, 0, yT), P(-hU, run, yB)]);
             return F;
@@ -6222,7 +6242,7 @@
             yW = yB + (1 - w) * H,
             rH = Math.max(0, hU - w * run);
         F.push([P(-rH, 0, yT), P(rH, 0, yT), P(hU, v1, yW), P(hU, run, yB), P(-hU, run, yB), P(-hU, v1, yW)]);
-        F.push([P(-hU, 0, yB), P(hU, 0, yB), P(hU, 0, yW), P(rH, 0, yT), P(-rH, 0, yT), P(-hU, 0, yW)]);
+        if (!t.paar) F.push([P(-hU, 0, yB), P(hU, 0, yB), P(hU, 0, yW), P(rH, 0, yT), P(-rH, 0, yT), P(-hU, 0, yW)]);
         if (w < 1) {
             F.push([P(hU, 0, yB), P(hU, run, yB), P(hU, v1, yW), P(hU, 0, yW)]);
             F.push([P(-hU, 0, yB), P(-hU, 0, yW), P(-hU, v1, yW), P(-hU, run, yB)]);
@@ -19642,6 +19662,11 @@
             var f = [];
             if (!giebelTonHaelt([0.2, 0.11, 0.09], [0.62, 0.6, 0.55])) f.push("Backstein gegen Weiß: der Nerv schweigt");
             if (giebelTonHaelt([0.2, 0.11, 0.09], [0.21, 0.11, 0.09])) f.push("gleicher Ton: der Nerv feuert");
+            // die Giebel-Zeile (B9 platz7): ein gefallenes Giebel-Teil feuert, eine volle Zeile schweigt
+            var gT = { teil: { giebel: 1 } },
+                kT = { teil: { art: "keil" } };
+            if (!giebelZeileHaelt([gT], [kT, gT])) f.push("Giebel-Zeile: ein gefallenes Giebel-Teil, der Nerv schweigt");
+            if (giebelZeileHaelt([kT], [kT, gT, gT])) f.push("Giebel-Zeile: alle Giebel stehen, der Nerv feuert");
             // die Hülle (B9): ein Keil mit Giebel Weiß und Dach Rot zeigt je Fläche den Ton ihrer Klasse — steil Weiß, flach Rot
             var W = [0.62, 0.6, 0.55],
                 R = [0.3, 0.1, 0.08],
