@@ -9843,8 +9843,9 @@
         return v;
     }
     // DIE LEIB-ANTWORT IM SELBEN TAKT (praesenz3, Sprosse erleben.spieler.praesenz#1: Taste → erstes Bild mit Leib ≤ 50 ms). Band:
-    // Claypool & Claypool 2006 („On Latency and Player Actions in Online Games“): der Avatar in der eigenen Sicht ist die
-    // empfindlichste Klasse, Eingabe ≤ 50 ms — ein fester Sim-Schritt (1/60 s = 16,7 ms) ist ein Drittel davon, die Taste darf auf
+    // Ivkovic, Stavness, Gutwin, Sutcliffe 2015 (CHI, „Local Latencies on Aiming in 3D Shooter Games“): die lokale Latenz echter
+    // Systeme 23–243 ms, schon 41 ms mindern die Leistung; Claypool & Claypool 2006 (CACM 49(11), Tab. 1) nennen für den Avatar in
+    // der eigenen Sicht 100 ms über das NETZ — die 50 ms sind das Soll der Karte, Eingabe ≤ 50 ms — ein fester Sim-Schritt (1/60 s = 16,7 ms) ist ein Drittel davon, die Taste darf auf
     // keine Schrittgrenze warten. Die Sim läuft der Wanduhr bis zu einem Schritt voraus; dieser vorausliegende Schritt trug die
     // Eingabe seines Beginns. Ging der Leib in ihm zu Fuß am Boden (kein Sattel, kein Wasser, kein Verb, kein Rutsch, kein Stoß,
     // kein Sprung), ist er eine Funktion von Lage, Tempo und Tafel davor und nimmt die geänderte Tafel des Takts neu.
@@ -9890,12 +9891,12 @@
     }
     // DIE LEIB-ANTWORT IM BILD (praesenz4, Sprosse erleben.spieler.praesenz#1, Wort bild_leib_antwort_p95_ms ≤ 50): von der Taste
     // (`event.timeStamp` des Drucks, nie der Wiederholung) bis zum ERSTEN gezeichneten Bild, in dem der Leib ≥ `wegM` von seiner
-    // Lage im letzten Bild vor der Taste steht — gemessen an jedem gespielten Bild, keine Reihe. Band: Claypool & Claypool 2006
-    // (CACM 49(11), „Latency and Player Actions in Online Games“): der Avatar in der eigenen Sicht ist die empfindlichste Klasse →
-    // Taste bis Leib im Bild p95 ≤ 50 ms. Die Zahl zählt je `fachMs` ein Fach (das letzte: darüber); das p95 ist eine Lesung der
+    // Lage im letzten Bild vor der Taste steht — gemessen an jedem gespielten Bild, keine Reihe. Band: Ivkovic et al. 2015
+    // (CHI): lokale Latenz echter Systeme 23–243 ms, die Leistung sinkt schon ab 41 ms → das Soll der Karte, Taste bis Leib im Bild
+    // p95 ≤ 50 ms (Claypool & Claypool 2006, CACM 49(11) Tab. 1: Avatar in eigener Sicht 100 ms — das ist die Schwelle des NETZES). Die Zahl zählt je `fachMs` ein Fach (das letzte: darüber); das p95 ist eine Lesung der
     // Fächer. Nur die Anfahrt aus der Ruhe (der Leib stand im Bild davor, < `ruheM`) ist eine Probe: im Gang bewegt sich der Leib
     // ohnehin. Antwortet er binnen `ohneMs` nicht (Wand, freie Sicht, Schublade), war es keine Antwort, die das Bild schuldet.
-    var LEIB_ANTWORT_BILD = Object.freeze({ msMax: 50, wegM: 0.01, ruheM: 0.001, fachMs: 1, faecher: 200, nMin: 20, frischMs: 250, ohneMs: 500 }); // prettier-ignore
+    var LEIB_ANTWORT_BILD = Object.freeze({ msMax: 50, wegM: 0.01, ruheM: 0.001, fachMs: 1, faecher: 200, nMin: 20, frischMs: 250, ohneMs: 500, erstesMin: 0.9 }); // prettier-ignore
     // DAS QUANTIL VON FÄCHERN (die Lesung jeder Ratsche, die je Wert ein Fach zählt — der Fuß je 0,5 cm, die Antwort je 1 ms): die
     // obere Kante des Fachs, in dem der Anteil `q` (0,95) erreicht ist; das letzte Fach zählt alles darüber → Infinity. → die Zahl
     // in Einheiten der Breite, NaN ohne Probe
@@ -9912,17 +9913,22 @@
     // DIE TASTE (je Takt, nach dem Schritt): `A` das Gedächtnis ({} beim ersten Ruf — Geschichte: die Taste ist ein Ereignis mit
     // Zeit, die Antwort ihr Ende), `tasteT` der Stempel des letzten Drucks, `jetzt` die Uhr, `geht` die Tafel trägt Weg (vor/quer).
     // → wahr, wenn dieser Takt eine Probe beginnt: die Tafel springt aus der Ruhe auf Weg, der Leib stand, die Taste ist frisch und neu
-    function leibAntwortTaste(A, tasteT, jetzt, geht, F) {
+    // `nimmt`: der Takt nahm die Tafel in den Schritt, der schon vorauslief (praesenz3 `leibSchrittNeu`) — die Probe zählt es
+    function leibAntwortTaste(A, tasteT, jetzt, geht, F, nimmt) {
         F = F || LEIB_ANTWORT_BILD;
         var an = !!geht && !A.geht;
         A.geht = !!geht;
         if (!an || !A.still || !(tasteT > (Number.isFinite(A.genommen) ? A.genommen : -Infinity))) return false;
         if (!(jetzt - tasteT <= F.frischMs)) return false;
-        [A.genommen, A.t0, A.rx, A.ry, A.rz] = [tasteT, tasteT, A.px, A.py, A.pz];
+        [A.genommen, A.t0, A.rx, A.ry, A.rz, A.k, A.nimmt, A.tTakt] = [tasteT, tasteT, A.px, A.py, A.pz, 0, !!nimmt, jetzt];
         return true;
     }
     // DAS BILD (je gezeichnetem Bild, nach dem Zeichnen): `t` die Uhr, (x, y, z) der Leib, den es zeigt. → die ms der Antwort, wenn
-    // dieses Bild sie als erstes zeigt (gezählt in `A.hist`, `A.n`), sonst null
+    // dieses Bild sie als erstes zeigt (gezählt in `A.hist`, `A.n`), sonst null. DIE ZERLEGUNG (platz6): je Probe zählt `A.bilder`
+    // die Bilder bis zur Antwort (Fach 1 = das erste Bild nach der Taste) und `A.erstMm` den Weg, den das erste Bild zeigt (je mm) —
+    // `A.nimmtBilder` dasselbe für die Proben, deren Takt die Tafel in den vorauslaufenden Schritt nahm: steht die Antwort im ersten
+    // Bild, hängt ihr p95 an der Bildzeit; im zweiten, am Weg des Leibs. `A.warten` (Taste → der Takt, der sie nahm) und `A.zeichnen`
+    // (dieser Takt → das Bild steht) zählen je 1 ms wie `A.hist`: ihre Summe ist die Antwort
     function leibAntwortBild(A, t, x, y, z, F) {
         F = F || LEIB_ANTWORT_BILD;
         var H = A.hist,
@@ -9931,10 +9937,24 @@
             H = A.hist = [];
             for (var i = 0; i <= F.faecher; i++) H.push(0);
         }
+        if (!A.warten) {
+            [A.bilder, A.nimmtBilder, A.erstMm, A.warten, A.zeichnen] = [[0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0], [], [], []];
+            for (var j = 0; j <= 30; j++) A.erstMm.push(0);
+            for (j = 0; j <= F.faecher; j++) A.warten.push(0), A.zeichnen.push(0);
+        }
         if (Number.isFinite(A.t0)) {
-            if (Math.hypot(x - A.rx, y - A.ry, z - A.rz) >= F.wegM) {
+            var weg = Math.hypot(x - A.rx, y - A.ry, z - A.rz);
+            A.k = (A.k || 0) + 1;
+            if (A.k === 1) A.erstMm[Math.min(30, Math.floor(weg * 1000))]++;
+            if (weg >= F.wegM) {
                 ms = t - A.t0;
                 H[Math.min(F.faecher, Math.max(0, Math.floor(ms / F.fachMs)))]++;
+                A.bilder[Math.min(8, A.k)]++;
+                if (Number.isFinite(A.tTakt)) {
+                    A.warten[Math.min(F.faecher, Math.max(0, Math.floor((A.tTakt - A.t0) / F.fachMs)))]++;
+                    A.zeichnen[Math.min(F.faecher, Math.max(0, Math.floor((t - A.tTakt) / F.fachMs)))]++;
+                }
+                if (A.nimmt) A.nimmtBilder[Math.min(8, A.k)]++;
                 [A.n, A.letzt, A.t0] = [(A.n || 0) + 1, ms, NaN];
             } else if (t - A.t0 > F.ohneMs) [A.ohne, A.t0] = [(A.ohne || 0) + 1, NaN];
         }
@@ -9943,12 +9963,23 @@
         return ms;
     }
     // DER NERV DER ANTWORT IM BILD (die Ratsche der Zelle): gerufen, wenn eine Probe fällt — O(Fächer), selten. Ab `nMin` Proben
-    // ist das p95 der Fächer das Wort der Sprosse. → null (still) oder { ms, schwelle, n }
+    // ist das p95 der Fächer das Wort der Sprosse. DER TÄTER AUS DER ZERLEGUNG (platz6): steht die Antwort in ≥ `erstesMin` der
+    // Proben im ersten Bild nach der Taste, schuldet sie der Leib nicht — ihr p95 ist Warten auf das Bild plus Zeichnen (`taeter`
+    // "bild"); sonst braucht der Leib mehr als ein Bild bis 1 cm (`taeter` "leib": Anfahr-Rampe, Sim-Schritt, Interpolation). Band
+    // der Rampe: Quake III (pm_accelerate 10) und Source (sv_accelerate 5,5) tragen den Leib 1 cm in 16–28 ms — ein Bild, das früher
+    // kommt, zeigt ihn ehrlich unter 1 cm. → null (still) oder { ms, schwelle, n, erstes, warten, zeichnen, taeter }
     function leibAntwortSpaet(A, F) {
         F = F || LEIB_ANTWORT_BILD;
         if (!(A.n >= F.nMin)) return null;
         var p = faecherP(A.hist, F.fachMs, 0.95);
-        return p <= F.msMax ? null : { ms: p, schwelle: F.msMax, n: A.n };
+        if (p <= F.msMax) return null;
+        var B = A.bilder || [],
+            alle = 0;
+        for (var i = 0; i < B.length; i++) alle += B[i];
+        var erstes = alle ? B[1] / alle : NaN;
+        var warten = A.warten ? faecherP(A.warten, F.fachMs, 0.95) : NaN,
+            zeichnen = A.zeichnen ? faecherP(A.zeichnen, F.fachMs, 0.95) : NaN;
+        return { ms: p, schwelle: F.msMax, n: A.n, erstes: erstes, warten: warten, zeichnen: zeichnen, taeter: erstes >= F.erstesMin ? "bild" : "leib" }; // prettier-ignore
     }
     // DER SELBSTTEST: ein Leib, der still steht; die Taste kommt, die Tafel trägt Weg im Takt 5 ms danach, das Bild nach 16 ms zeigt
     // 5 mm (keine Antwort), das nach 33 ms 2 cm → 33 ms. Zwanzig solche Proben: der Nerv schweigt (p95 34 ms); zwanzig zu 80 ms
@@ -9977,6 +10008,20 @@
         for (i = 0; i < 20; i++) probe(80);
         var U = leibAntwortSpaet(A);
         if (!U || !(U.ms > 50)) v.push("der Nerv schweigt bei der Hälfte der Proben zu 80 ms");
+        else if (U.taeter !== "leib" || U.erstes !== 0) v.push("das zweite Bild jeder Antwort nennt nicht den Leib: " + U.taeter);
+        // die Zerlegung: die Antwort steht im ERSTEN Bild, 76 ms nach dem Takt, der die Taste nahm → der Täter ist das Bild
+        var E = {},
+            te = 0;
+        for (i = 0; i < 20; i++) {
+            for (var k2 = 0; k2 < 3; k2++) leibAntwortBild(E, (te += 16), 0, 0, 0);
+            leibAntwortTaste(E, te, te, false);
+            leibAntwortTaste(E, te + 1, te + 5, true, null, true);
+            leibAntwortBild(E, te + 81, 0.02, 0, 0);
+            te += 81;
+        }
+        var UE = leibAntwortSpaet(E);
+        if (!UE || UE.taeter !== "bild" || UE.erstes !== 1 || UE.zeichnen !== 77 || UE.warten !== 5 || E.nimmtBilder[1] !== 20 || E.erstMm[20] !== 20)
+            v.push("die Antwort im ersten Bild nennt nicht das Bild: " + JSON.stringify(UE));
         var B = {};
         leibAntwortBild(B, 0, 0, 0, 0);
         leibAntwortBild(B, 16, 0.1, 0, 0); // der Leib geht

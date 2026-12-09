@@ -2121,8 +2121,8 @@ class AnazhRealm_dirigent_takt {
         // lag das Bild um zwei Schritte zurück, ohne Schritt sprang es auf den Zustand; der gezeichnete Wagen lief je Bild
         // 0,56–2,3-mal so weit, wie die Physik ihn trug (Spielgang, Null-Renderer, p95 der Abweichung).
         if (!st._fixedPrevPos) st._fixedPrevPos = mesh.position.clone();
-        // DIE LEIB-ANTWORT IM SELBEN TAKT (praesenz3, koerper `leibSchrittNeu` · `eingabeImSchritt`; Claypool & Claypool 2006: Eingabe
-        // ≤ 50 ms): die Sim läuft bis zu einem Schritt voraus, und der vorausliegende Schritt trug die Tafel seines Beginns — jede Taste
+        // DIE LEIB-ANTWORT IM SELBEN TAKT (praesenz3, koerper `leibSchrittNeu` · `eingabeImSchritt`; Ivkovic et al. 2015: lokale
+        // Latenz ab 41 ms mindert die Leistung, das Soll der Karte ≤ 50 ms): die Sim läuft bis zu einem Schritt voraus, und der vorausliegende Schritt trug die Tafel seines Beginns — jede Taste
         // wartete bis 16,7 ms auf die nächste Schrittgrenze (OMEN, Markt Debaunert, Taste bis 1 cm im Bild Third p95 66,9 ms, `warten`
         // 35–48 ms: erst das zweite Bild). Ging der Leib im letzten Schritt zu Fuß am Boden (`_freierSchritt`, unten), ist der Schritt
         // eine Funktion von Lage, Tempo, Ausdauer und Tafel davor: er nimmt die geänderte Tafel dieses Takts neu — Anfahrt, Halt,
@@ -2199,7 +2199,7 @@ class AnazhRealm_dirigent_takt {
         const U = KL.eingabeImSchritt(neu, genommen, -st._fixedAccumulator);
         if (U)
             this._bruchMelden(`LEIB: die Taste des Spielers wartet auf die Schrittgrenze, koerper eingabeImSchritt (Schwelle ${U.schwelle} ms) · Täter: stamm/dirigent-takt.js _loopFixedStep (praesenz3)`); // prettier-ignore
-        this._leibAntwortTaste(T); // die Tafel dieses Takts beginnt die Probe der Antwort im Bild (praesenz4)
+        this._leibAntwortTaste(T, genommen); // die Tafel dieses Takts beginnt die Probe der Antwort im Bild (praesenz4)
         // bei hartem Cap den Rest-Akkumulator verwerfen (Zeit fallen lassen statt einholen → kein Spiral)
         if (steps >= AnazhRealm.FIXED_MAX_STEPS && st._fixedAccumulator > 0) st._fixedAccumulator = 0;
         st._fixedSimTime = simTime;
@@ -3572,7 +3572,7 @@ class AnazhRealm_dirigent_takt {
     }
 
     // DIE LEIB-ANTWORT IM BILD (praesenz4, Sprosse erleben.spieler.praesenz#1, Wort bild_leib_antwort_p95_ms ≤ 50; koerper
-    // `leibAntwortTaste` · `leibAntwortBild` · `leibAntwortSpaet`; Claypool & Claypool 2006: der Avatar in der eigenen Sicht ≤ 50 ms):
+    // `leibAntwortTaste` · `leibAntwortBild` · `leibAntwortSpaet`; Ivkovic et al. 2015, CHI: lokale Latenz ab 41 ms mindert die Leistung → Soll ≤ 50 ms):
     // jeder Druck einer Taste stempelt die Zeit des Geräts (`event.timeStamp`, nie die Wiederholung); springt die Tafel eines Takts
     // aus der Ruhe auf Weg, beginnt die Probe; das erste gezeichnete Bild, das den Leib ≥ 1 cm von seiner Lage davor zeigt, beendet
     // sie. Gemessen an jedem gespielten Bild, keine Reihe — `_leibAntwortZahl` trägt die Fächer je 1 ms (das p95 liest
@@ -3582,13 +3582,20 @@ class AnazhRealm_dirigent_takt {
         if (!e.repeat) this._tasteT = e.timeStamp;
     }
 
-    _leibAntwortTaste(T) {
+    _leibAntwortTaste(T, genommen) {
         if (!this._tasteHoerer && typeof window !== "undefined") {
             this._tasteHoerer = (e) => this._tasteNimm(e);
             window.addEventListener("keydown", this._tasteHoerer, true);
         }
         const A = this._leibAntwortZahl || (this._leibAntwortZahl = {});
-        AnazhRealm._leibTakt().leibAntwortTaste(A, this._tasteT, performance.now(), T.vor !== 0 || T.quer !== 0);
+        AnazhRealm._leibTakt().leibAntwortTaste(
+            A,
+            this._tasteT,
+            performance.now(),
+            T.vor !== 0 || T.quer !== 0,
+            null,
+            genommen
+        );
     }
 
     // DAS BILD DER ANTWORT: nach dem Zeichnen, der Leib, den dieses Bild zeigt. Der Nerv urteilt, wenn eine Probe fällt (selten,
@@ -3601,8 +3608,14 @@ class AnazhRealm_dirigent_takt {
         const p = pm.position;
         if (KL.leibAntwortBild(A, performance.now(), p.x, p.y, p.z) == null) return;
         const U = KL.leibAntwortSpaet(A);
-        if (U)
-            this._bruchMelden(`LEIB: die Antwort des Leibs im Bild bricht koerper leibAntwortSpaet — p95 ${U.ms} ms über ${U.schwelle} ms in ${U.n} Proben · Täter: stamm/dirigent-takt.js _loopFixedStep · _loopRender (praesenz4)`); // prettier-ignore
+        if (!U) return;
+        // der Täter aus der Zerlegung (platz6): steht die Antwort im ersten Bild, ist es die Bildzeit der Welt, nie der Eingabe-Pfad
+        const zl = `im ersten Bild ${Math.round(100 * U.erstes)} %, Warten p95 ${U.warten} ms, Zeichnen p95 ${U.zeichnen} ms`;
+        const wer =
+            U.taeter === "bild"
+                ? "die Bildzeit der Welt (der Abstand der gezeichneten Bilder und das Zeichnen, leiter same.preis.takt)"
+                : "stamm/koerper-bewegung.js _loopPlayerMovement · stamm/dirigent-takt.js _loopFixedStep (der Leib braucht mehr als ein Bild bis 1 cm)";
+        this._bruchMelden(`LEIB: die Antwort des Leibs im Bild bricht koerper leibAntwortSpaet — p95 ${U.ms} ms über ${U.schwelle} ms in ${U.n} Proben, ${zl} · Täter: ${wer} (praesenz4 · platz6)`); // prettier-ignore
     }
 
     _loopRender() {
