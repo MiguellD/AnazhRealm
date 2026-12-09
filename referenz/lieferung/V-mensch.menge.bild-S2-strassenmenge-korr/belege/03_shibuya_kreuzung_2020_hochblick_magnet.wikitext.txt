@@ -1,0 +1,22 @@
+Titel: File:MAGNET by SHIBUYA109 Shibuya Crossing (49997701212).jpg
+URL: https://commons.wikimedia.org/wiki/File:MAGNET_by_SHIBUYA109_Shibuya_Crossing_(49997701212).jpg
+Abgerufen via Commons-API (action=query, prop=revisions)
+
+== {{int:filedesc}} ==
+{{Information
+| Description = MAGNET by SHIBUYA109 渋谷スクランブル交差点
+| Source      = [https://www.flickr.com/photos/31029865@N06/49997701212/ MAGNET by SHIBUYA109: Shibuya Crossing]
+| Date        = 2020-01-05 15:33
+| Author      = [https://www.flickr.com/people/31029865@N06 Dick Thomas Johnson] from Tokyo, Japan
+| Permission  = 
+| other_versions=
+}}
+
+=={{int:license-header}}==
+{{cc-by-2.0}}
+{{FlickreviewR|status=passed|author=Dick Thomas Johnson|sourceurl=https://flickr.com/photos/31029865@N06/49997701212|archive=|reviewdate=2024-01-11 05:50:29|reviewlicense=cc-by-2.0|reviewer=FlickreviewR 2}}
+[[Category:Photographs by Dick Thomas Johnson]]
+[[Category:Views of Shibuya Crossing from MAGNET by Shibuya109]]
+[[Category:Shibuya Hachiko square]]
+[[Category:Shibuya Crossing in 2020]]
+[[Category:January 2020 in Tokyo]]

@@ -1,0 +1,22 @@
+Titel: File:Formula One 10.JPG
+URL: https://commons.wikimedia.org/wiki/File:Formula_One_10.JPG
+Abgerufen via Commons-API (action=query, prop=revisions)
+
+== {{int:filedesc}} ==
+{{Information
+|Description = Looking towards a packed Piccadilly Circus from Lower Regent Street, where some of the 500,000 people were crowded for the Formula One parade.
+|Source = michaelpead.co.uk
+* [http://www.michaelpead.co.uk/photography MICHAEL PEAD :: Photography]
+* [http://www.michaelpead.co.uk/photography/london/f1.shtml MICHAEL PEAD :: Photos of the Formula One Event]
+|Date = 2004-07-06
+|Author = Michael Pead
+|Permission = The author gives permission to use this file under the [https://creativecommons.org/licenses/by-sa/2.0/uk/deed.en_GB Attribution-ShareAlike 2.0 UK: England & Wales] license.
+|other_versions = 
+}}
+
+== {{int:license-header}} ==
+{{cc-by-sa-2.0-uk}}
+{{watermark removed}}
+
+[[Category:Sports in the City of Westminster]]
+[[Category:Crowds]]

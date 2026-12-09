@@ -1,0 +1,25 @@
+Titel: File:Shibuya Pedestrian Scramble (30003087044).jpg
+URL: https://commons.wikimedia.org/wiki/File:Shibuya_Pedestrian_Scramble_(30003087044).jpg
+Abgerufen via Commons-API (action=query, prop=revisions)
+
+== {{int:filedesc}} ==
+{{Information
+| Description = Shibuya Pedestrian Scramble
+| Source      = [https://www.flickr.com/photos/tilomitra/30003087044/ Shibuya Pedestrian Scramble]
+| Date        = {{Japanphoto|2016-10-16 22:38}}
+| Author      = [https://www.flickr.com/people/52543494@N08 tilex]
+| Permission  = 
+| other_versions=
+}}
+
+=={{int:license-header}}==
+{{cc-by-2.0}}
+{{User:FlickreviewR/reviewed-pass|tilex|https://flickr.com/photos/52543494@N08/30003087044|2016-11-08 18:43:40|cc-by-2.0|}}
+
+[[Category:2016 advertisements in Tokyo]]
+[[Category:SoftBank Mobile advertisements]]
+[[Category:October 2016 in Tokyo]]
+[[Category:Rain in Tokyo]]
+[[Category:Shibuya Crossing in 2016]]
+[[Category:People with umbrellas in Japan]]
+[[Category:Shibuya Hachiko square]]

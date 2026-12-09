@@ -1,0 +1,20 @@
+Titel: File:Hachiko-1.jpg
+URL: https://commons.wikimedia.org/wiki/File:Hachiko-1.jpg
+Abgerufen via Commons-API (action=query, prop=revisions)
+
+=={{int:filedesc}}==
+{{Information
+|description={{ja|1=ハチ公前広場}}{{en|Hachikō Square}}
+|date={{Taken on|2018-03-03 16:31:34|location=Japan}}
+|source={{own}}
+|author=[[User:江戸村のとくぞう|江戸村のとくぞう]]
+|permission=
+|other versions=
+}}
+
+=={{int:license-header}}==
+{{self|cc-by-sa-4.0}}
+
+[[Category:Shibuya Hachiko square]]
+[[Category:March 2018 in Tokyo]]
+[[Category:Shibuya Crossing in 2018]]

@@ -1,0 +1,16 @@
+s000 (File:Cruce de Shibuya (1328726246).jpg) Raster 6x4, jede Zelle in 3x3 Unterzellen (Reihen 1-3, Spalten a-c); Zuordnung nach Position der Koerpermitte/Fuesse; Format: Unterzelle gehend/stehend-wartend; Gesamtzahl je Bild NICHT gebildet (Regel: keine Summen) - Zellliste = Beleg
+Reihe A (A1-A6): Gebaeude/Himmel, keine Personen
+B1: B1.3b 4 Personen auf offenem Oberdeck eines Busses (stehend, nicht gehend), B1.3c 6/0 am Gehweg
+B2: B2.3a 3/0 ; B2.3b 4/0 ; B2.3c 9/0 (Gehweg, klein)
+B3: B3.3a 8/0 ; B3.3b 5/0 ; B3.3c 7/0
+B4: B4.2a 12/0 ; B4.2b 10/0 ; B4.2c 3/0 ; B4.3a 9/0 ; B4.3b 12/0 ; B4.3c 8/0 (Gehweg/Wartebereich jenseits, klein, teils stehend)
+B5: B5.2a 8/0 ; B5.2b 4/0 ; B5.3a 6/0 ; B5.3b 3/0 ; B5.3c 8/0
+B6: B6.2a 5/0 ; B6.2b 7/0 ; B6.3a 8/0 ; B6.3b 8/0 ; B6.3c 8/0
+C1: C1.1a 1/0 ; C1.1b 1/0 ; C1.1c 4/0 ; C1.2a 3/0 ; C1.2b 4/0 ; C1.2c 3/0 ; C1.3a 1/0
+C2: C2.1a 6/0 ; C2.1b 8/0 ; C2.1c 7/0 ; C2.2a 4/0 ; C2.2b 6/0 ; C2.2c 5/0 ; C2.3a 2/0 ; C2.3c 1/0
+C3: C3.1a 8/0 ; C3.1b 9/0 ; C3.1c 14/0 ; C3.2a 5/0 ; C3.2b 8/0 ; C3.2c 4/0 ; C3.3a 1/0 ; C3.3b 3/0 ; C3.3c 3/0
+C4: C4.1a 14/0 ; C4.1b 8/0 ; C4.1c 9/0 ; C4.2a 8/0 ; C4.2b 7/0 ; C4.2c 6/0 ; C4.3a 2/0 ; C4.3b 2/0 ; C4.3c 1/0
+C5: C5.1a 6/0 ; C5.1b 5/0 ; C5.1c 7/0 ; C5.2a 4/0 ; C5.2b 4/0 ; C5.2c 4/0 ; C5.3a 1/0 ; C5.3c 1/0
+C6: C6.1a 6/0 ; C6.1b 6/0 ; C6.1c 6/0 ; C6.2a 4/0 ; C6.2b 4/0 ; C6.2c 1/0 ; C6.3a 1/0 ; C6.3b 1/0 ; C6.3c 2/0
+D1: D1.1c 1/0 (Mann, geht) ; D1.2a Randperson ; D2-D6: leer (Fahrbahn, Kamera, Mast)
+--- Nachtrag: B1.3b "4 Personen auf offenem Oberdeck eines Busses (stehend)" = 0/4 stehend. D4-D6 rechts: Fahrbahn und Kameramast, keine Personen (Ausschnitt geprueft).

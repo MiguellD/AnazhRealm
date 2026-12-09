@@ -1,0 +1,26 @@
+Titel: File:Christmas shopping crowd on Meir, Antwerp, 2024.jpg
+URL: https://commons.wikimedia.org/wiki/File:Christmas_shopping_crowd_on_Meir,_Antwerp,_2024.jpg
+Abgerufen via Commons-API (action=query, prop=revisions)
+
+=={{int:filedesc}}==
+{{Information
+|description={{en|1=Christmas shopping crowd on Meir, Antwerp, 2024}}
+|date=2024-12-22 14:30:51
+|source={{own}}
+|author=[[User:DimiTalen|DimiTalen]]
+|permission=
+|other versions=
+}}
+{{Location|51.218127|4.408493|heading:100}}
+
+=={{int:license-header}}==
+{{self|cc-zero}}
+
+[[Category:2024 photos by User:DimiTalen]]
+[[Category:Belgium photographs taken on 2024-12-22]]
+[[Category:Taken with Nikon D3200]]
+[[Category:2024 in Antwerp]]
+[[Category:Meir (Antwerp)]]
+[[Category:Shops in Antwerp]]
+[[Category:Crowded streets]]
+[[Category:ICI Paris XL]]

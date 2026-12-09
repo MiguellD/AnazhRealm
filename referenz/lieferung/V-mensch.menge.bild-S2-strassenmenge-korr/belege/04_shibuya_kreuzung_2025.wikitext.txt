@@ -1,0 +1,23 @@
+Titel: File:Shibuya, Tokyo, Japan Feb 21 2025 - 54345489911.jpg
+URL: https://commons.wikimedia.org/wiki/File:Shibuya,_Tokyo,_Japan_Feb_21_2025_-_54345489911.jpg
+Abgerufen via Commons-API (action=query, prop=revisions)
+
+=={{int:filedesc}}==
+{{Information
+|description={{en|1=渋谷交差点}}
+|date=2025-02-21 07:50:22
+|source=https://www.flickr.com/photos/47022937@N03/54345489911/
+|author=GoToVan
+|permission=
+|other versions=
+}}
+
+=={{int:license-header}}==
+{{cc-by-2.0}}{{FlickreviewR|status=passed|author=GoToVan|sourceurl=https://flickr.com/photos/47022937@N03/54345489911|archive=|reviewdate=2025-04-12 02:00:40|reviewlicense=cc-by-2.0|reviewer=FlickreviewR 2}}
+
+[[Category:Adeletron 3030 uploads to be categorized]]
+[[Category:Shibuya photographs taken on 2025-02-21]]
+[[Category:Shibuya Crossing in 2025]]
+[[Category:2025 at Shibuya Station]]
+[[Category:Shibuya Hachiko square]]
+[[Category:February 2025 in rail transport in Tokyo]]

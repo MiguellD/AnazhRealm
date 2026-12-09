@@ -1,0 +1,14 @@
+s058 (File:Shibuya Station- 2024 April 27 various 00 08 00 673000.jpeg) Raster 6x4, jede Zelle in 3x3 Unterzellen (Reihen 1-3 oben nach unten, Spalten a-c links nach rechts); Zuordnung nach Position der Koerpermitte; Format: Unterzelle gehend/stehend-wartend; am Foto gezaehlt, Naeherung; keine Gesamtzahl gebildet (Regel: keine Summen)
+Reihe A, B: Himmel/Gebaeude/Werbeflaechen, keine Personen
+C1: C1.2b 1/0 (Mann mit Brille) ; C1.2c 6/0 (Gruppe am rechten Rand) ; C1.3a 1/0 (Mann mit Maske) ; C1.3b 2/0 ; C1.3c 4/0
+C2: C2.2a 14/0 ; C2.2b 16/0 ; C2.2c 22/0 (dicht, Hinterkoepfe) ; C2.3a 6/0 ; C2.3b 5/0 ; C2.3c 4/0
+C3: C3.2a 24/0 ; C3.2b 22/0 ; C3.2c 20/0 (dicht) ; C3.3a 5/0 ; C3.3b 4/0 ; C3.3c 4/0
+C4: C4.2a 18/0 ; C4.2b 20/0 ; C4.2c 20/0 ; C4.3a 3/0 ; C4.3b 4/0 ; C4.3c 5/0
+C5: C5.2a 16/0 ; C5.2b 18/0 ; C5.2c 20/0 ; C5.3a 3/0 ; C5.3b 4/0 ; C5.3c 2/0
+C6: C6.2a 6/0 ; C6.2b 3/0 (u.a. Frau in roter Jacke vor Relief) ; C6.2c 6/0 ; C6.3a 3/0 ; C6.3b 1/0 ; C6.3c 1/0
+D1: D1.1c 1/0 (Person in weiss, Oberkoerper) ; D1.2a 1/0 (Mann beige Hose, angeschnitten links) ; D1.2c 1/0 (Schuluniform, Rock)
+D2: D2.1a 2/0 (Beine ferner Personen oben) ; D2.2b 0/1 (Frau im braunen Mantel, blickt auf Handy, steht)
+D3: D3.1a 1/0 (Beine weisses Kleid) ; D3.1c 1/0 (Beine am rechten Rand) ; D3.2b 1/0 (Person im dunklen Mantel, Ruecken)
+D4: D4.1c 2/0 (Beinpaare oben) ; D4.2a 2/0 (Person helle Jacke links, Beine einer weiteren Person)
+D5: D5.1a 1/0 (Beine) ; D5.2c 1/0 (Person im hellen Mantel, angeschnitten rechts)
+D6: D6.1a 2/0 (Beine) ; D6.1b 1/0 (Beine) ; D6.2c Koffer, keine Person

@@ -1,0 +1,110 @@
+Bildsumme der Rasterzaehlung, Bild 02 - am Foto gezaehlt, Naeherung
+Quelle der Summanden: belege/zaehlung_02_s005_raster.txt (unveraendert)
+Format der Zellliste: Unterzelle gehend/stehend-wartend. Jede Unterzelle genau einmal gezaehlt.
+Getrennt summiert: gehend und stehend-wartend. Keine Gesamtsumme gehend+stehend, keine Anteile, Quoten, Dichten, keine Vergleiche.
+
+Summanden (Zelle | Wert wie in der Zellliste | Zeile der Zellliste):
+  Z.  2  B1.2a  6/0
+  Z.  2  B1.2b  12/0
+  Z.  2  B1.2c  18/0
+  Z.  2  B1.3a  8/0
+  Z.  2  B1.3b  20/0
+  Z.  2  B1.3c  16/0
+  Z.  3  B2.2a  22/0
+  Z.  3  B2.2b  14/0
+  Z.  3  B2.2c  14/0
+  Z.  3  B2.3a  16/0
+  Z.  3  B2.3b  18/0
+  Z.  3  B2.3c  22/0
+  Z.  4  B3.1b  6/0
+  Z.  4  B3.1c  10/0
+  Z.  4  B3.2a  14/0
+  Z.  4  B3.2b  22/0
+  Z.  4  B3.2c  16/0
+  Z.  4  B3.3a  16/0
+  Z.  4  B3.3b  20/0
+  Z.  4  B3.3c  16/0
+  Z.  5  B4.1a  6/0
+  Z.  5  B4.2a  12/0
+  Z.  5  B4.2b  10/0
+  Z.  5  B4.2c  12/0
+  Z.  5  B4.3a  14/0
+  Z.  5  B4.3b  12/0
+  Z.  5  B4.3c  14/0
+  Z.  6  C1.1a  6/0
+  Z.  6  C1.1b  5/0
+  Z.  6  C1.1c  7/0
+  Z.  6  C1.2a  6/0
+  Z.  6  C1.2b  1/0
+  Z.  6  C1.2c  3/0
+  Z.  6  C1.3a  5/0
+  Z.  6  C1.3b  2/0
+  Z.  6  C1.3c  2/0
+  Z.  7  C2.1a  12/0
+  Z.  7  C2.1b  9/0
+  Z.  7  C2.1c  12/0
+  Z.  7  C2.2a  5/0
+  Z.  7  C2.2b  3/0
+  Z.  7  C2.2c  7/0
+  Z.  7  C2.3a  2/0
+  Z.  7  C2.3b  1/0
+  Z.  7  C2.3c  2/0
+  Z.  8  C3.1a  6/0
+  Z.  8  C3.1b  8/0
+  Z.  8  C3.1c  6/0
+  Z.  8  C3.2a  8/0
+  Z.  8  C3.2b  8/0
+  Z.  8  C3.2c  2/0
+  Z.  8  C3.3a  3/0
+  Z.  8  C3.3b  3/0
+  Z.  8  C3.3c  0
+  Z.  9  C4.1a  6/0
+  Z.  9  C4.1b  6/0
+  Z.  9  C4.1c  8/0
+  Z.  9  C4.2a  1/0
+  Z.  9  C4.2b  4/0
+  Z.  9  C4.2c  4/0
+  Z.  9  C4.3b  1/0
+  Z. 10  C5.1a  3/0
+  Z. 10  C5.1b  4/0
+  Z. 10  C5.2a  2/0
+  Z. 10  C5.2b  2/0
+  Z. 10  C5.3a  1/0
+  Z. 10  C5.3b  3/0
+  Z. 11  C6.1b  1/0
+  Z. 11  C6.3a  1/0
+  Z. 12  B5.3a  9/0
+  Z. 12  B5.3b  12/0
+  Z. 12  B5.3c  8/0
+  Z. 13  B6.3a  8/0
+  Z. 13  B6.3b  6/0
+  Z. 13  B6.3c  1/0
+  Z. 14  D2.1a  2/0
+  Z. 14  D2.1b  3/0
+  Z. 14  D2.1c  1/0
+  Z. 15  D3.1b  1/0
+  Z. 15  D3.1c  1/0
+  Z. 15  D3.2b  2/0
+  Z. 15  D3.2c  1/0
+  Z. 16  D4.2b  2/0
+  Z. 16  D4.2c  1/0
+  Z. 16  D4.3b  1/0
+  Z. 16  D4.3c  1/0
+  Z. 17  D5.1a  1/0
+  Z. 17  D5.2a  2/0
+  Z. 18  D1.1a  2/0
+  Z. 18  D1.1b  1/0
+  Z. 18  D1.1c  0/1
+  Z. 18  D6.1a  1/0
+  Z. 18  D6.3a  1/0
+
+Sonderfaelle und Entscheidungen:
+  - D1.1c (Z.18): 0/1 (Person mit Rucksack sitzt hinter dem Signalkasten) - als stehend-wartend gezaehlt.
+  - Nachtrag Z.18: "oben in D1.1b/D1.1c Beine weiterer Personen am oberen Bildrand, nicht einzeln zugeordnet" - keine Zahl, nicht gezaehlt.
+  - C3.3c (Z.8): Eintrag "0" ohne Schraegstrich = keine Person, 0/0.
+  - Nachtrag D1/D6 (Z.18) enthaelt neue Unterzellen (D1.1a, D1.1b, D1.1c, D6.1a, D6.3a), keine Wiederholung frueherer Eintraege.
+
+Anzahl Summanden (Zellen): 93
+Bildsumme gehend: 635
+Bildsumme stehend-wartend: 1
+Vermerk: am Foto gezaehlt, Naeherung (Summe der Zellwerte der Rasterzaehlung).

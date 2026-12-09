@@ -1,0 +1,44 @@
+Titel: File:Overhead view of crowd at Oxford Street Fair 1912 (3190883367).jpg
+URL: https://commons.wikimedia.org/wiki/File:Overhead_view_of_crowd_at_Oxford_Street_Fair_1912_(3190883367).jpg
+Abgerufen via Commons-API (action=query, prop=revisions)
+
+== {{int:filedesc}} ==
+{{information
+|description={{en|1=Persistent URL: [http://digital.lib.muohio.edu/u?/snyder,1442 digital.lib.muohio.edu/u?/snyder,1442]
+:Subject (TGM): Fairs; Streets; City and town life; Crowds;
+:Location: Oxford, Ohio
+}}
+|date=1912-10
+|author=Snyder, Frank R. 
+<br>Flickr: [https://www.flickr.com/people/31033598@N03 Miami U. Libraries - Digital Collections]
+|source=https://www.flickr.com/photos/muohio_digital_collections/3190883367/
+|permission={{User:Fæ/Flickr API}}
+|other_versions=
+|other_fields={{Information field|name=Flickr sets|value={{flatlist|
+*Photographs of Frank R. Snyder
+}}}}{{Information field|name=Flickr tags|value={{flatlist|
+*Fairs
+*Streets
+*City and town life
+*Crowds
+*snyder photographs
+*miami university libraries
+*miami digital collections
+*history of miami university
+*oxford ohio
+}}}}
+}}
+
+== {{int:license-header}} ==
+{{Flickr-no known copyright restrictions}}
+{{PD-1923}}
+{{User:FlickreviewR/reviewed-pass-change|Miami U. Libraries - Digital Collections|https://www.flickr.com/photos/31033598@N03/3190883367|2015-03-13 09:50:30|No known copyright restrictions|}}
+
+
+[[Category:October 1912 United States photographs]]
+[[Category:Oxford Street Fair photographs by Frank R. Snyder]]
+[[Category:Crowds]]
+[[Category:Files from Miami University Libraries - Digital Collections]]
+[[Category:Photos uploaded from Flickr by Fæ using a script]]
+[[Category:October 1912 in Ohio]]
+[[Category:1912 in Oxford, Ohio]]

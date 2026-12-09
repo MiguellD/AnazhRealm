@@ -1,0 +1,17 @@
+Titel: File:Shibuya Station- 2024 April 27 various 00 08 00 673000.jpeg
+URL: https://commons.wikimedia.org/wiki/File:Shibuya_Station-_2024_April_27_various_00_08_00_673000.jpeg
+Abgerufen via Commons-API (action=query, prop=revisions)
+
+== {{int:filedesc}} ==
+{{Information
+|description=渋谷駅 (Shibuya Station)
+|date=2024-04-26 17:49:31
+|source={{own}}
+|author=[[User:Nesnad|Nesnad]]
+|permission=|other versions=}}
+{{location|35.659169|139.700942|alt:17.36_heading:163.66_source:exif}}
+
+== {{int:license-header}} ==
+{{self|cc-by-4.0}}
+[[Category:Shibuya Hachiko square]]
+[[Category:April 2024 in rail transport in Tokyo]]

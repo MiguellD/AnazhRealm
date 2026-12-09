@@ -1,0 +1,64 @@
+Bildsumme der Rasterzaehlung, Bild 06 - am Foto gezaehlt, Naeherung
+Quelle der Summanden: belege/zaehlung_06_s058_raster.txt (unveraendert)
+Format der Zellliste: Unterzelle gehend/stehend-wartend. Jede Unterzelle genau einmal gezaehlt.
+Getrennt summiert: gehend und stehend-wartend. Keine Gesamtsumme gehend+stehend, keine Anteile, Quoten, Dichten, keine Vergleiche.
+
+Summanden (Zelle | Wert wie in der Zellliste | Zeile der Zellliste):
+  Z.  3  C1.2b  1/0
+  Z.  3  C1.2c  6/0
+  Z.  3  C1.3a  1/0
+  Z.  3  C1.3b  2/0
+  Z.  3  C1.3c  4/0
+  Z.  4  C2.2a  14/0
+  Z.  4  C2.2b  16/0
+  Z.  4  C2.2c  22/0
+  Z.  4  C2.3a  6/0
+  Z.  4  C2.3b  5/0
+  Z.  4  C2.3c  4/0
+  Z.  5  C3.2a  24/0
+  Z.  5  C3.2b  22/0
+  Z.  5  C3.2c  20/0
+  Z.  5  C3.3a  5/0
+  Z.  5  C3.3b  4/0
+  Z.  5  C3.3c  4/0
+  Z.  6  C4.2a  18/0
+  Z.  6  C4.2b  20/0
+  Z.  6  C4.2c  20/0
+  Z.  6  C4.3a  3/0
+  Z.  6  C4.3b  4/0
+  Z.  6  C4.3c  5/0
+  Z.  7  C5.2a  16/0
+  Z.  7  C5.2b  18/0
+  Z.  7  C5.2c  20/0
+  Z.  7  C5.3a  3/0
+  Z.  7  C5.3b  4/0
+  Z.  7  C5.3c  2/0
+  Z.  8  C6.2a  6/0
+  Z.  8  C6.2b  3/0
+  Z.  8  C6.2c  6/0
+  Z.  8  C6.3a  3/0
+  Z.  8  C6.3b  1/0
+  Z.  8  C6.3c  1/0
+  Z.  9  D1.1c  1/0
+  Z.  9  D1.2a  1/0
+  Z.  9  D1.2c  1/0
+  Z. 10  D2.1a  2/0
+  Z. 10  D2.2b  0/1
+  Z. 11  D3.1a  1/0
+  Z. 11  D3.1c  1/0
+  Z. 11  D3.2b  1/0
+  Z. 12  D4.1c  2/0
+  Z. 12  D4.2a  2/0
+  Z. 13  D5.1a  1/0
+  Z. 13  D5.2c  1/0
+  Z. 14  D6.1a  2/0
+  Z. 14  D6.1b  1/0
+
+Sonderfaelle und Entscheidungen:
+  - D2.2b (Z.10): 0/1 (Frau im braunen Mantel, blickt auf Handy, steht) - als stehend-wartend gezaehlt.
+  - D6.2c (Z.14): "Koffer, keine Person" - nicht gezaehlt.
+
+Anzahl Summanden (Zellen): 49
+Bildsumme gehend: 330
+Bildsumme stehend-wartend: 1
+Vermerk: am Foto gezaehlt, Naeherung (Summe der Zellwerte der Rasterzaehlung).

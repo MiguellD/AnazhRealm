@@ -1,0 +1,9 @@
+c07 (File:Christmas shopping crowd on Meir, Antwerp, 2024.jpg) Raster 6x4, jede Zelle in 3x3 Unterzellen (Reihen 1-3 oben nach unten, Spalten a-c links nach rechts); Zuordnung nach Position der Koerpermitte; Format: Unterzelle gehend/stehend-wartend; am Foto gezaehlt, Naeherung; keine Gesamtzahl gebildet (Regel: keine Summen)
+Reihen A, B: Fassaden/Himmel, keine Personen. Reihe C: unterer Rand C mit entfernter Menge (siehe unten C3.3)
+C3.3: C3.3a 6/0 ; C3.3b 8/0 ; C3.3c 6/0 (entfernte Menge am unteren Rand von Reihe C, klein)
+D1: D1.1a 7/0 ; D1.1b 6/0 ; D1.1c 8/0 ; D1.2a 5/0 ; D1.2b 4/0 ; D1.2c 3/0 ; D1.3a 1/0 (Frau mit Schal, Gesicht) ; D1.3b 1/0 ; D1.3c 1/0
+D2: D2.1a 7/0 ; D2.1b 6/0 ; D2.1c 7/0 ; D2.2a 4/0 (Frau mit Maske, telefoniert) ; D2.2b 2/0 ; D2.2c 4/0 ; D2.3a 1/0 ; D2.3b 1/0 ; D2.3c 1/0
+D3: D3.1a 7/0 ; D3.1b 9/0 ; D3.1c 8/0 ; D3.2a 4/0 ; D3.2b 4/0 ; D3.2c 3/0 ; D3.3a 1/0 ; D3.3b 2/0 ; D3.3c 1/0
+D4: D4.1a 8/0 ; D4.1b 6/0 ; D4.1c 7/0 ; D4.2a 1/0 ; D4.2b 1/0 ; D4.2c 1/0 ; D4.3a 1/0 ; D4.3b 1/0 ; D4.3c 1/0
+D5: D5.1a 5/0 ; D5.1b 4/0 ; D5.1c 4/0 ; D5.2a 2/0 ; D5.2b 2/0 ; D5.2c 1/0 ; D5.3a 1/0 ; D5.3b 1/0 ; D5.3c 0 (Baum/Kinderwagen)
+D6: D6.1a 3/0 ; D6.1b 2/0 ; D6.1c 3/0 ; D6.2a 2/0 ; D6.2b 1/0 ; D6.2c 0 (Abfallbehaelter) ; D6.3a 1/0 ; D6.3b 0 ; D6.3c 0

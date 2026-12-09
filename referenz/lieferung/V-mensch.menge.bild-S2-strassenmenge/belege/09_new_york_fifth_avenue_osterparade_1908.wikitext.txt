@@ -1,0 +1,38 @@
+Titel: File:Easter Parade (Fifth Avenue, New York) LCCN2014680295.jpg
+URL: https://commons.wikimedia.org/wiki/File:Easter_Parade_(Fifth_Avenue,_New_York)_LCCN2014680295.jpg
+Abgerufen via Commons-API (action=query, prop=revisions)
+
+
+=={{int:filedesc}}==
+{{Information
+|description={{en|1=''Title:'' Easter Parade [Fifth Avenue, New York]
+''Abstract/medium:'' 1 negative : glass ; 5 x 7 in. or smaller.}}
+|date=4/19/08 
+|author=Bain News Service, publisher
+|source=Library of Congress
+* ''Catalog:'' https://lccn.loc.gov/2014680295
+* ''Image download:'' https://cdn.loc.gov/service/pnp/ggbain/00200/00297v.jpg
+* ''Original url:'' https://www.loc.gov/pictures/item/2014680295/
+|permission=No known restrictions on publication. For more information, see George Grantham Bain Collection - Rights and Restrictions Information https://www.loc.gov/rr/print/res/274_bain.html{{LOC-image|id=ggbain.00297}}
+|other_versions=<gallery>
+Easter Parade (Fifth Avenue, New York) LCCN2014680295.tif|<div style="text-align:center">tif<br>5,804 × 4,229</div>
+</gallery>
+| other_fields = 
+{{Information field|name=Collection|value=George Grantham Bain Collection}}
+{{Information field|name=Notes|value=
+*Forms part of: George Grantham Bain Collection (Library of Congress).
+*Title from data provided by the Bain News Service on the negative.
+*General information about the George Grantham Bain Collection is available at https://hdl.loc.gov/loc.pnp/pp.ggbain}}
+{{Information field|name=Part of|value=[https://www.loc.gov/collections/bain bain collection] · prints and photographs division}}
+{{Information field|name=Subject|value=new york · glass negatives}}
+{{Information field|name=Genre|value=Glass negatives}}}}
+
+=={{int:license-header}}==
+{{PD-Bain}}
+{{PD-US-no notice}}
+
+[[Category:Images uploaded by Fæ]]
+[[Category:George Grantham Bain Collection]]
+[[Category:Easter Parade in New York City]]
+[[Category:1908 in New York City]]
+[[Category:Easter 1908]]

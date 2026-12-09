@@ -1,0 +1,20 @@
+Titel: File:Pedestrians crowding The Shambles in York, looking south-east from near its northern end under illuminated Christmas wreaths and garlands..jpg
+URL: https://commons.wikimedia.org/wiki/File:Pedestrians_crowding_The_Shambles_in_York,_looking_south-east_from_near_its_northern_end_under_illuminated_Christmas_wreaths_and_garlands..jpg
+Abgerufen via Commons-API (action=query, prop=revisions)
+
+== {{int:filedesc}} ==
+{{Information
+|description={{en|1=A crowded view looking south-east along The Shambles in the historic city centre of York, North Yorkshire, England, taken from near the northern (King's Square) end looking towards Pavement. One of Europe's best-preserved medieval shopping streets—historically known as the Great Flesh Shambles when it was lined with butchers' shops—the narrow lane is flanked by overhanging, jettied timber-framed and brick historic buildings decorated for the Christmas season with illuminated evergreen wreaths and garlands.
+
+On the east (left) side of the street, visible signage and buildings include Roly's Fudge Pantry York at 2 Shambles (an early 18th-century Grade II listed house), the hanging clapperboard sign of Take One Gifts at 3 Shambles, the blue hanging sign of The Shambles Sweet Shop at 5 Shambles, and the rendered, jettied 15th-century upper storeys of 7–8 Shambles (Grade II* listed) with exposed timber brackets, a 20-pane first-floor sash window, and a dark hanging shield sign depicting crossed brooms. On the west (right) side, a dark-blue timber shopfront stands in the foreground ahead of projecting shopfronts and hanging three-dimensional trade signs, with a black-and-white half-timbered building visible at the far end of the street.}}
+|source={{own}}
+|author=[[User:Human2923|Human2923]]
+|date={{According to Exif data|2015-01-27}}
+}}
+
+== {{int:license-header}} ==
+{{self|cc-zero}}
+
+{{Uploaded from Mobile|platform=Android|version=6.8.0~null}}
+
+[[Category:The Shambles, York]]

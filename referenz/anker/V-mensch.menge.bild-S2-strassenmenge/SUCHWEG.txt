@@ -1,0 +1,22 @@
+SUCHWEG V-mensch.menge.bild-S2-strassenmenge (Punkt 1187, 09.12.2026, Zeit Zuerich)
+Quelle: Wikimedia Commons API (Suche, Kategorien, imageinfo, Wikitext). Lizenz je Bild einmal ueber den Commons-Wikitext geprueft (belege/*.wikitext.txt).
+
+Gesucht wurde nach:
+- Shibuya Crossing / Hachiko-Platz (Kategorien Shibuya Crossing, Shibuya Hachiko square, Pedestrian scrambles in Japan)
+- belebte Einkaufsstrassen, Maerkte, Paraden, Strassenfeste, historisch (Library of Congress / Bain Collection, NYPL, Miami University Libraries)
+- Beschreibungen mit gedruckter Personenzahl (people, Personen, Menschen, thousands)
+
+Aufgenommen (12): siehe INDEX.csv.
+- 01-07: Rasterzaehlung am Foto, Zelllisten in belege/zaehlung_01 ... zaehlung_07.
+- 08-12: ohne Zaehlung am Foto.
+
+Gedruckte Zahl gefunden:
+- 12 File:Formula One 10.JPG: "some of the 500,000 people were crowded for the Formula One parade" (Ereigniszahl).
+- File:Apollo 11 Astronauts Swarmed by Thousands In Mexico City Parade (NASA, PD): nur "thousands", keine Ziffer, nicht aufgenommen.
+
+Zaehlmethode am Foto:
+Raster 6x4 (Bild 03: 8x6), jede Zelle in 3x3 Unterzellen, Ausschnitte vergroessert und einzeln angesehen, Zuordnung nach Koerpermitte/Fuessen, je Unterzelle gehend / stehend-wartend. Keine Bildsumme gebildet (Regel: keine Summen).
+
+Nicht aufgenommen / Grenzen:
+- Bilder mit NC/ND-Lizenz, Haendlerseiten, Scans von Google/Gallica: nicht verwendet.
+- Crowd-Counting-Datensaetze (Forschung) wurden gesucht, aber kein Datensatz mit freier Lizenz (PD/CC0/CC BY/CC BY-SA) und gedruckter Kopfzahl je Bild, der zugleich ein freies Strassenfoto liefert, als Beleg aufgenommen.

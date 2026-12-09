@@ -1,0 +1,92 @@
+Bildsumme der Rasterzaehlung, Bild 01 - am Foto gezaehlt, Naeherung
+Quelle der Summanden: belege/zaehlung_01_s000_raster.txt (unveraendert)
+Format der Zellliste: Unterzelle gehend/stehend-wartend. Jede Unterzelle genau einmal gezaehlt.
+Getrennt summiert: gehend und stehend-wartend. Keine Gesamtsumme gehend+stehend, keine Anteile, Quoten, Dichten, keine Vergleiche.
+
+Summanden (Zelle | Wert wie in der Zellliste | Zeile der Zellliste):
+  Z.  3  B1.3b  0/4 (Nachtrag Z.16)
+  Z.  3  B1.3c  6/0
+  Z.  4  B2.3a  3/0
+  Z.  4  B2.3b  4/0
+  Z.  4  B2.3c  9/0
+  Z.  5  B3.3a  8/0
+  Z.  5  B3.3b  5/0
+  Z.  5  B3.3c  7/0
+  Z.  6  B4.2a  12/0
+  Z.  6  B4.2b  10/0
+  Z.  6  B4.2c  3/0
+  Z.  6  B4.3a  9/0
+  Z.  6  B4.3b  12/0
+  Z.  6  B4.3c  8/0
+  Z.  7  B5.2a  8/0
+  Z.  7  B5.2b  4/0
+  Z.  7  B5.3a  6/0
+  Z.  7  B5.3b  3/0
+  Z.  7  B5.3c  8/0
+  Z.  8  B6.2a  5/0
+  Z.  8  B6.2b  7/0
+  Z.  8  B6.3a  8/0
+  Z.  8  B6.3b  8/0
+  Z.  8  B6.3c  8/0
+  Z.  9  C1.1a  1/0
+  Z.  9  C1.1b  1/0
+  Z.  9  C1.1c  4/0
+  Z.  9  C1.2a  3/0
+  Z.  9  C1.2b  4/0
+  Z.  9  C1.2c  3/0
+  Z.  9  C1.3a  1/0
+  Z. 10  C2.1a  6/0
+  Z. 10  C2.1b  8/0
+  Z. 10  C2.1c  7/0
+  Z. 10  C2.2a  4/0
+  Z. 10  C2.2b  6/0
+  Z. 10  C2.2c  5/0
+  Z. 10  C2.3a  2/0
+  Z. 10  C2.3c  1/0
+  Z. 11  C3.1a  8/0
+  Z. 11  C3.1b  9/0
+  Z. 11  C3.1c  14/0
+  Z. 11  C3.2a  5/0
+  Z. 11  C3.2b  8/0
+  Z. 11  C3.2c  4/0
+  Z. 11  C3.3a  1/0
+  Z. 11  C3.3b  3/0
+  Z. 11  C3.3c  3/0
+  Z. 12  C4.1a  14/0
+  Z. 12  C4.1b  8/0
+  Z. 12  C4.1c  9/0
+  Z. 12  C4.2a  8/0
+  Z. 12  C4.2b  7/0
+  Z. 12  C4.2c  6/0
+  Z. 12  C4.3a  2/0
+  Z. 12  C4.3b  2/0
+  Z. 12  C4.3c  1/0
+  Z. 13  C5.1a  6/0
+  Z. 13  C5.1b  5/0
+  Z. 13  C5.1c  7/0
+  Z. 13  C5.2a  4/0
+  Z. 13  C5.2b  4/0
+  Z. 13  C5.2c  4/0
+  Z. 13  C5.3a  1/0
+  Z. 13  C5.3c  1/0
+  Z. 14  C6.1a  6/0
+  Z. 14  C6.1b  6/0
+  Z. 14  C6.1c  6/0
+  Z. 14  C6.2a  4/0
+  Z. 14  C6.2b  4/0
+  Z. 14  C6.2c  1/0
+  Z. 14  C6.3a  1/0
+  Z. 14  C6.3b  1/0
+  Z. 14  C6.3c  2/0
+  Z. 15  D1.1c  1/0
+
+Sonderfaelle und Entscheidungen:
+  - B1.3b (Z.3): "4 Personen auf offenem Oberdeck eines Busses (stehend, nicht gehend)" - ohne Schraegstrich geschrieben. Laut Nachtrag Z.16 gilt B1.3b = 0/4 stehend. Einmal gezaehlt, als 0 gehend / 4 stehend-wartend (nicht 4 gehend).
+  - D1.2a (Z.15): "Randperson" - Randvermerk ohne Zahl, nicht gezaehlt.
+  - B4 (Z.6): Anmerkung "Gehweg/Wartebereich jenseits, klein, teils stehend" - die Eintraege stehen als x/0 in der Liste; es gilt der eingetragene Zellwert (x gehend / 0 stehend), keine Umdeutung.
+  - Reihe A (Z.2): Gebaeude/Himmel, keine Personen. D2-D6 (Z.15/16): leer.
+
+Anzahl Summanden (Zellen): 75
+Bildsumme gehend: 393
+Bildsumme stehend-wartend: 4
+Vermerk: am Foto gezaehlt, Naeherung (Summe der Zellwerte der Rasterzaehlung).

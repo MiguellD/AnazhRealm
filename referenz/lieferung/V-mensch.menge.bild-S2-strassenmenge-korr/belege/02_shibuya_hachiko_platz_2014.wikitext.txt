@@ -1,0 +1,21 @@
+Titel: File:JAP Tokyo Shibuya Hachiko Square.jpg
+URL: https://commons.wikimedia.org/wiki/File:JAP_Tokyo_Shibuya_Hachiko_Square.jpg
+Abgerufen via Commons-API (action=query, prop=revisions)
+
+=={{int:filedesc}}==
+{{Information
+|description    = {{en|1=Hachikō square, Shibuya, Tokyo, Japan.}}
+|date           = 2014-09-26 16:22:13
+|source         = {{own}}
+|author         = [[User:Grueslayer|Grueslayer]]
+|permission     = {{User:Grueslayer/Licence}}
+|other versions = 
+}}
+
+=={{int:license-header}}==
+{{self|cc-by-sa-4.0}}
+
+[[Category:Shibuya Hachiko square]]
+[[Category:Files by User:Grueslayer]]
+[[Category:Pedestrian scrambles in Japan]]
+[[Category:Shibuya Crossing in 2014]]

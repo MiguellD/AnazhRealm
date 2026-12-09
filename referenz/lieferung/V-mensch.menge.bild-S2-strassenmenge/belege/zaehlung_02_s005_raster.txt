@@ -1,0 +1,18 @@
+s005 (File:JAP Tokyo Shibuya Hachiko Square.jpg) Raster 6x4, jede Zelle in 3x3 Unterzellen; Zuordnung nach Koerpermitte/Fuessen; Format: gehend/stehend-wartend; keine Gesamtzahl gebildet
+B1: B1.2a 6/0 ; B1.2b 12/0 ; B1.2c 18/0 ; B1.3a 8/0 ; B1.3b 20/0 ; B1.3c 16/0
+B2: B2.2a 22/0 ; B2.2b 14/0 ; B2.2c 14/0 ; B2.3a 16/0 ; B2.3b 18/0 ; B2.3c 22/0
+B3: B3.1b 6/0 ; B3.1c 10/0 ; B3.2a 14/0 ; B3.2b 22/0 ; B3.2c 16/0 ; B3.3a 16/0 ; B3.3b 20/0 ; B3.3c 16/0
+B4: B4.1a 6/0 ; B4.2a 12/0 ; B4.2b 10/0 ; B4.2c 12/0 ; B4.3a 14/0 ; B4.3b 12/0 ; B4.3c 14/0
+C1: C1.1a 6/0 ; C1.1b 5/0 ; C1.1c 7/0 ; C1.2a 6/0 ; C1.2b 1/0 ; C1.2c 3/0 ; C1.3a 5/0 ; C1.3b 2/0 ; C1.3c 2/0
+C2: C2.1a 12/0 ; C2.1b 9/0 ; C2.1c 12/0 ; C2.2a 5/0 ; C2.2b 3/0 ; C2.2c 7/0 ; C2.3a 2/0 ; C2.3b 1/0 ; C2.3c 2/0
+C3: C3.1a 6/0 ; C3.1b 8/0 ; C3.1c 6/0 ; C3.2a 8/0 ; C3.2b 8/0 ; C3.2c 2/0 ; C3.3a 3/0 ; C3.3b 3/0 ; C3.3c 0
+C4: C4.1a 6/0 ; C4.1b 6/0 ; C4.1c 8/0 ; C4.2a 1/0 ; C4.2b 4/0 ; C4.2c 4/0 ; C4.3b 1/0
+C5: C5.1a 3/0 ; C5.1b 4/0 ; C5.2a 2/0 ; C5.2b 2/0 ; C5.3a 1/0 ; C5.3b 3/0
+C6: C6.1b 1/0 ; C6.3a 1/0
+B5: B5.3a 9/0 ; B5.3b 12/0 ; B5.3c 8/0
+B6: B6.3a 8/0 ; B6.3b 6/0 ; B6.3c 1/0
+D2: D2.1a 2/0 ; D2.1b 3/0 ; D2.1c 1/0
+D3: D3.1b 1/0 ; D3.1c 1/0 ; D3.2b 2/0 ; D3.2c 1/0
+D4: D4.2b 2/0 ; D4.2c 1/0 ; D4.3b 1/0 ; D4.3c 1/0
+D5: D5.1a 1/0 ; D5.2a 2/0
+--- Nachtrag D1 und D6 (Ausschnitt geprueft): D1.1a 2/0 (zwei gehende Personen am linken Rand) ; D1.1b 1/0 (Frau weisse Jacke, geht) ; D1.1c 0/1 (Person mit Rucksack sitzt hinter dem Signalkasten) ; oben in D1.1b/D1.1c Beine weiterer Personen am oberen Bildrand, nicht einzeln zugeordnet ; D6.1a 1/0 (Beine oben) ; D6.3a 1/0 (Mann schwarzer Pullover, geht)

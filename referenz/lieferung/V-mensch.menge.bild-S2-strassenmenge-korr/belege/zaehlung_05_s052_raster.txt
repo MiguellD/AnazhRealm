@@ -1,0 +1,20 @@
+s052 (File:Shibuya Pedestrian Scramble (30003087044).jpg) Raster 6x4, jede Zelle in 3x3 Unterzellen; Zuordnung nach Koerpermitte (Schirm = 1 Person); Format gehend/stehend-wartend; keine Gesamtzahl gebildet
+Reihe A: Gebaeude/Himmel, keine Personen
+B3: B3.3a 2/0 (Schirme unten links) ; B3.3b 2/0 ; B3.3c 1/0
+B4: B4.3a 0 ; B4.3b 3/0 (Personen am Eingang) ; B4.3c 1/0
+B5: B5.3a 1/0 ; B5.3b 2/0 ; B5.3c 3/0 (Gruppe am Eingang)
+B6: B6.1b 2/0 (Personen in Fenster oben) ; B6.3a 3/0 ; B6.3b 0
+--- Nachtrag Zaehlung C- und D-Reihe (Raster 6x4, 3x3 Unterzellen, Zuordnung nach Koerpermitte, Schirm = 1 Person), Format gehend/stehend-wartend
+C1: C1.1c 1/0 ; C1.2b 1/0 ; C1.2c 1/0 ; C1.3a 3/0
+C2: C2.1a 1/0 ; C2.1b 3/0 ; C2.1c 7/0 ; C2.2a 1/0 ; C2.2b 6/0 ; C2.2c 3/0 ; C2.3b 4/0 ; C2.3c 2/0
+C3: C3.1a 8/0 ; C3.1b 8/0 ; C3.1c 4/0 ; C3.2a 3/0 ; C3.2b 6/0 ; C3.2c 5/0 ; C3.3a 1/0 ; C3.3b 1/0
+C4: C4.1a 2/0 ; C4.1b 5/0 ; C4.1c 5/0 ; C4.2a 3/0 ; C4.2b 4/0 ; C4.2c 3/0 ; C4.3a 3/0 ; C4.3b 3/0 ; C4.3c 3/0
+C5: C5.1a 5/0 ; C5.1b 5/0 ; C5.1c 2/0 ; C5.2a 4/0 ; C5.2b 4/0 ; C5.2c 4/0 ; C5.3a 4/0 ; C5.3b 4/0 ; C5.3c 1/0
+C6: C6.1a 4/0 ; C6.1b 2/0 ; C6.2a 5/0 ; C6.2b 5/0 ; C6.2c 3/0 ; C6.3a 1/0 ; C6.3b 3/0 ; C6.3c 3/0
+D1: D1.1a 2/0 ; D1.1b 1/0 ; D1.2b 1/0 ; D1.2c 1/0 ; D1.3a 1/0 ; D1.3b 1/0
+D2: D2.1a 1/0 ; D2.1b 1/0 ; D2.1c 3/0 ; D2.2a 1/0 ; D2.2c 1/0 ; D2.3a 1/0 ; D2.3b 1/0
+D3: D3.1a 1/0 ; D3.1b 1/0 ; D3.1c 1/0 ; D3.2b 1/0 ; D3.2c 1/0 ; D3.3c 1/0
+D4: D4.1a 1/0 ; D4.1b 1/0 ; D4.1c 3/0 ; D4.2b 1/0 ; D4.2c 1/0 ; D4.3a 1/0 ; D4.3b 1/0
+D5: D5.1a 2/0 ; D5.1b 2/0 ; D5.1c 1/0 ; D5.2b 1/0 ; D5.2c 1/0 ; D5.3c 1/0
+D6: D6.1a 1/0 ; D6.1b 2/0 ; D6.1c 2/0 ; D6.2a 3/0 ; D6.2c 1/0 ; D6.3a 1/0 ; D6.3b 2/0 ; D6.3c 1/0
+B1/B2: Baeume/Gebaeude, keine Personen auf der Strasse

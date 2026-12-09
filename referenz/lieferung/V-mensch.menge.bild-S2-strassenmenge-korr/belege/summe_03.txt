@@ -1,0 +1,271 @@
+Bildsumme der Rasterzaehlung, Bild 03 - am Foto gezaehlt, Naeherung
+Quelle der Summanden: belege/zaehlung_03_s012_raster_v2.txt (unveraendert)
+Format der Zellliste: Unterzelle gehend/stehend-wartend. Jede Unterzelle genau einmal gezaehlt.
+Getrennt summiert: gehend und stehend-wartend. Keine Gesamtsumme gehend+stehend, keine Anteile, Quoten, Dichten, keine Vergleiche.
+
+Summanden (Zelle | Wert wie in der Zellliste | Zeile der Zellliste):
+  Z.  5  A1.1a  2/0
+  Z.  6  A1.1b  0/0
+  Z.  7  A1.1c  0/0
+  Z.  8  A1.2a  0/0
+  Z.  9  A1.2b  0/0
+  Z. 10  A1.2c  1/0
+  Z. 11  A1.3a  0/0
+  Z. 12  A1.3b  3/0
+  Z. 13  A1.3c  0/0
+  Z. 14  A2.1a  3/0
+  Z. 15  A2.1b  1/0
+  Z. 16  A2.1c  2/0
+  Z. 17  A2.2a  0/0
+  Z. 18  A2.2b  0/0
+  Z. 19  A2.2c  0/0
+  Z. 20  A2.3a  0/0
+  Z. 21  A2.3b  0/0
+  Z. 22  A2.3c  0/0
+  Z. 23  A3.1a  1/0
+  Z. 24  A3.1b  1/0
+  Z. 25  A3.1c  0/0
+  Z. 26  A3.2a  0/0
+  Z. 27  A3.2b  2/0
+  Z. 28  A3.2c  0/0
+  Z. 29  A3.3a  0/0
+  Z. 30  A3.3b  0/0
+  Z. 31  A3.3c  0/0
+  Z. 32  A4.1a  0/0
+  Z. 33  A4.1b  2/0
+  Z. 34  A4.1c  1/0
+  Z. 35  A4.2a  0/0
+  Z. 36  A4.2b  2/0
+  Z. 37  A4.2c  2/0
+  Z. 38  A4.3a  6/0
+  Z. 39  A4.3b  2/0
+  Z. 40  A4.3c  1/0
+  Z. 41  B1.1a  0/0
+  Z. 42  B1.1b  1/0
+  Z. 43  B1.1c  0/0
+  Z. 44  B1.2a  1/0
+  Z. 45  B1.2b  0/0
+  Z. 46  B1.2c  0/0
+  Z. 47  B1.3a  0/0
+  Z. 48  B1.3b  0/0
+  Z. 49  B1.3c  3/0
+  Z. 50  B2.1a  1/0
+  Z. 51  B2.1b  0/0
+  Z. 52  B2.1c  0/0
+  Z. 53  B2.2a  0/0
+  Z. 54  B2.2b  0/0
+  Z. 55  B2.2c  0/0
+  Z. 56  B2.3a  3/0
+  Z. 57  B2.3b  1/0
+  Z. 58  B2.3c  1/0
+  Z. 59  B3.1a  0/0
+  Z. 60  B3.1b  0/0
+  Z. 61  B3.1c  3/0
+  Z. 62  B3.2a  0/0
+  Z. 63  B3.2b  0/0
+  Z. 64  B3.2c  2/0
+  Z. 65  B3.3a  1/0
+  Z. 66  B3.3b  1/0
+  Z. 67  B3.3c  1/0
+  Z. 68  B4.1a  3/0
+  Z. 69  B4.1b  1/0
+  Z. 70  B4.1c  3/0
+  Z. 71  B4.2a  3/0
+  Z. 72  B4.2b  0/0
+  Z. 73  B4.2c  2/0
+  Z. 74  B4.3a  2/0
+  Z. 75  B4.3b  1/0
+  Z. 76  B4.3c  1/0
+  Z. 77  B5.1a  3/0
+  Z. 78  B5.1b  2/0
+  Z. 79  B5.2c  1/0
+  Z. 80  B6.2a  1/0
+  Z. 81  B6.3a  2/0
+  Z. 82  B6.3b  1/0
+  Z. 83  B7.3a  1/0
+  Z. 84  B8.3a  1/0
+  Z. 85  C1.1a  2/0
+  Z. 86  C1.1b  0/0
+  Z. 87  C1.1c  2/0
+  Z. 88  C1.2a  2/0
+  Z. 89  C1.2b  1/0
+  Z. 90  C1.2c  2/0
+  Z. 91  C1.3a  2/0
+  Z. 92  C1.3b  1/0
+  Z. 93  C2.1a  1/0
+  Z. 94  C2.1b  1/0
+  Z. 95  C2.1c  0/0
+  Z. 96  C2.2a  1/0
+  Z. 97  C2.2b  1/0
+  Z. 98  C4.1a  1/0
+  Z. 99  C4.1b  1/0
+  Z.100  C4.1c  1/0
+  Z.101  C4.2a  2/0
+  Z.102  C4.2b  2/0
+  Z.103  C4.2c  3/0
+  Z.104  C4.3a  1/0
+  Z.105  C4.3b  2/0
+  Z.106  C4.3c  2/0
+  Z.107  C5.1a  2/0
+  Z.108  C5.1b  4/0
+  Z.109  C5.1c  3/0
+  Z.110  C5.2a  2/0
+  Z.111  C5.2b  3/0
+  Z.112  C5.2c  2/0
+  Z.113  C5.3a  2/0
+  Z.114  C5.3b  2/0
+  Z.115  C5.3c  3/0
+  Z.116  C6.1a  8/0
+  Z.117  C6.1b  1/0
+  Z.118  C6.1c  2/0
+  Z.119  C6.2a  3/0
+  Z.120  C6.2b  3/0
+  Z.121  C6.2c  4/0
+  Z.122  C6.3a  3/0
+  Z.123  C6.3b  3/0
+  Z.124  C6.3c  4/0
+  Z.125  C7.1a  1/0
+  Z.126  C7.1b  1/0
+  Z.127  C7.2a  6/0
+  Z.128  C7.2b  6/0
+  Z.129  C7.2c  2/0
+  Z.130  C7.3a  7/0
+  Z.131  C7.3b  6/0
+  Z.132  C7.3c  7/0
+  Z.133  C8.2a  6/0
+  Z.134  C8.2b  7/0
+  Z.135  C8.2c  5/0
+  Z.136  C8.3a  6/0
+  Z.137  C8.3b  7/0
+  Z.138  C8.3c  6/0
+  Z.139  D2.1a  1/0
+  Z.140  D2.1b  1/0
+  Z.141  D2.2a  1/0
+  Z.142  D2.2b  2/0
+  Z.143  D2.3a  2/0
+  Z.144  D2.3b  1/0
+  Z.145  D4.1a  2/0
+  Z.146  D4.1b  2/0
+  Z.147  D4.1c  4/0
+  Z.148  D4.2a  3/0
+  Z.149  D4.2b  3/0
+  Z.150  D4.2c  3/0
+  Z.151  D4.3a  4/0
+  Z.152  D4.3b  4/0
+  Z.153  D4.3c  2/0
+  Z.154  D5.1a  2/0
+  Z.155  D5.1b  3/0
+  Z.156  D5.1c  2/0
+  Z.157  D5.2a  3/0
+  Z.158  D5.2b  2/0
+  Z.159  D5.2c  2/0
+  Z.160  D5.3a  2/0
+  Z.161  D5.3b  3/0
+  Z.162  D5.3c  3/0
+  Z.163  D6.1a  4/0
+  Z.164  D6.1b  5/0
+  Z.165  D6.1c  7/0
+  Z.166  D6.2a  3/0
+  Z.167  D6.2b  2/0
+  Z.168  D6.2c  6/0
+  Z.169  D6.3a  2/0
+  Z.170  D6.3b  3/0
+  Z.171  D6.3c  2/0
+  Z.172  D7.1a  6/0
+  Z.173  D7.1b  6/0
+  Z.174  D7.1c  4/0
+  Z.175  D7.2a  4/0
+  Z.176  D7.2b  2/0
+  Z.177  D7.2c  3/0
+  Z.178  D7.3a  4/0
+  Z.179  D7.3b  2/0
+  Z.180  D7.3c  5/0
+  Z.181  D8.1a  5/0
+  Z.182  D8.1b  4/0
+  Z.183  D8.1c  4/0
+  Z.184  D8.2a  1/0
+  Z.185  D8.2b  2/0
+  Z.186  D8.2c  4/0
+  Z.187  D8.3a  3/0
+  Z.188  D8.3b  4/0
+  Z.189  D8.3c  5/0
+  Z.190  E2.1a  1/0
+  Z.191  E3.1c  1/0
+  Z.192  E3.2c  2/0
+  Z.193  E3.3c  1/0
+  Z.194  E4.1a  3/0
+  Z.195  E4.1b  2/0
+  Z.196  E4.1c  3/0
+  Z.197  E4.2a  2/0
+  Z.198  E4.2b  2/0
+  Z.199  E4.2c  1/0
+  Z.200  E4.3a  1/0
+  Z.201  E4.3b  1/0
+  Z.202  E5.1a  2/0
+  Z.203  E5.1b  1/0
+  Z.204  E5.1c  1/0
+  Z.205  E5.2a  3/0
+  Z.206  E5.2b  2/0
+  Z.207  E5.2c  1/0
+  Z.208  E6.1a  3/0
+  Z.209  E6.1b  1/0
+  Z.210  E6.2a  2/0
+  Z.211  E6.2b  1/0
+  Z.212  E6.2c  1/0
+  Z.213  E7.1b  1/0
+  Z.214  E7.1c  3/0
+  Z.215  E7.2a  3/0
+  Z.216  E7.2b  2/0
+  Z.217  E7.2c  2/0
+  Z.218  E7.3a  2/0
+  Z.219  E7.3b  2/0
+  Z.220  E7.3c  3/0
+  Z.221  E8.1a  3/0
+  Z.222  E8.1b  3/0
+  Z.223  E8.1c  3/0
+  Z.224  E8.2a  2/0
+  Z.225  E8.2b  3/0
+  Z.226  E8.2c  3/0
+  Z.227  E8.3a  1/0
+  Z.228  E8.3b  1/0
+  Z.229  E8.3c  2/0
+  Z.230  F4.1a  2/0
+  Z.231  F4.1b  1/0
+  Z.232  F5.2c  1/0
+  Z.233  F5.3b  1/0
+  Z.234  F5.3c  1/0
+  Z.235  F6.1a  2/0
+  Z.236  F6.1b  1/0
+  Z.237  F6.1c  1/0
+  Z.238  F6.2a  1/0
+  Z.239  F6.2c  1/0
+  Z.240  F6.3a  2/0
+  Z.241  F6.3c  1/0
+  Z.242  F7.1a  0/0
+  Z.243  F7.1b  1/0
+  Z.244  F7.1c  0/0
+  Z.245  F7.2a  1/0
+  Z.246  F7.2b  1/0
+  Z.247  F7.3a  2/0
+  Z.248  F7.3b  1/0
+  Z.249  F8.1a  2/0
+  Z.250  F8.1b  2/0
+  Z.251  F8.1c  3/0
+  Z.252  F8.2a  1/0
+  Z.253  F8.2b  1/0
+  Z.254  F8.2c  2/0
+  Z.255  F8.3a  1/0
+  Z.256  F8.3b  1/0
+  Z.258  A5 (Zelle, Z.258)  2/0
+  Z.258  A6 (Zelle, Z.258)  1/0
+
+Sonderfaelle und Entscheidungen:
+  - Bereinigte Zellliste v2: jede Unterzelle steht genau einmal (Z.3 der Zellliste). Wo "fruehere Werte" vermerkt sind (z. B. C5.1c, C5.3c, C6.1a, C6.1b, C6.2a, E4.1a, E4.1b, E4.1c, E4.2b), gilt nur der eingetragene v2-Wert vor dem Semikolon; die frueheren Werte sind nicht gezaehlt.
+  - C6.1a (Z.116): v2-Wert 8/0; Anmerkung "Haltung eher wartend/stehend, Bewegungszustand am Standbild unsicher" - es gilt der eingetragene Wert 8 gehend / 0 stehend.
+  - A5: 2/0 und A6: 1/0 (Z.258): Zellwerte ohne Unterzelle, aus frueherem Durchgang. Fuer A5 und A6 gibt es keine Unterzellen-Eintraege in der Liste, daher keine Doppelzaehlung. Als Zellwerte der Liste aufgenommen.
+  - Zellen ohne Personen (Z.258): C3, D1, D3, E1, E3, A7, A8, F1, F2, F3.
+
+Anzahl Summanden (Zellen): 254
+Bildsumme gehend: 510
+Bildsumme stehend-wartend: 0
+Vermerk: am Foto gezaehlt, Naeherung (Summe der Zellwerte der Rasterzaehlung).

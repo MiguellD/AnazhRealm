@@ -1,0 +1,26 @@
+Titel: File:Cruce de Shibuya (1328726246).jpg
+URL: https://commons.wikimedia.org/wiki/File:Cruce_de_Shibuya_(1328726246).jpg
+Abgerufen via Commons-API (action=query, prop=revisions)
+
+== {{int:filedesc}} ==
+{{Information
+| Description = Cruce de Shibuya
+| Source      = [https://www.flickr.com/photos/davidbarrena/1328726246/ Cruce de Shibuya]
+| Date        = 2007-07-21 02:53
+| Author      = [https://www.flickr.com/people/45623007@N00 David Barrena]
+| Permission  = 
+| other_versions=
+}}
+
+=={{int:license-header}}==
+{{cc-by-2.0}}
+{{User:FlickreviewR/reviewed-pass|David Barrena|https://flickr.com/photos/45623007@N00/1328726246|2016-10-25 12:30:50|cc-by-2.0|}}
+
+[[Category:2007 advertisements in Tokyo]]
+[[Category:Tokyu Department Store Toyoko Store West Building]]
+[[Category:Shibuya Hachiko square]]
+[[Category:C.C. Lemon advertisements]]
+[[Category:SoftBank Mobile advertisements]]
+[[Category:KDDI advertisements]]
+[[Category:Shibuya Crossing in 2007]]
+[[Category:July 2007 in Tokyo]]
