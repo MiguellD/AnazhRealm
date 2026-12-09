@@ -3368,26 +3368,22 @@ class AnazhRealm_vegetation_baum {
         const D = AnazhRealm.LOD_DISTANCES;
         if (!D || !lu || !lu.uLodD0) return;
         const R = AnazhRealm.LOD_RUHE;
-        const S =
-            this._lodRuheStand || (this._lodRuheStand = { x: NaN, y: 0, z: 0, perf: NaN, band: "", t: 0, cfg: "" });
-        const a = lu.uLodAuge ? lu.uLodAuge.value : null;
+        const S = this._lodRuheStand || (this._lodRuheStand = { cfg: "" });
         const t = Number.isFinite(this.state.spielZeit) ? this.state.spielZeit : 0;
         const perf = lu.uLodPerf ? lu.uLodPerf.value : 1;
         const band = D.thresh01 + "|" + D.thresh12 + "|" + D.fade + "|" + D.fade0;
-        const bewegt =
-            !a ||
-            !(Math.hypot(a.x - S.x, a.y - S.y, a.z - S.z) <= R.augeM) ||
-            perf !== S.perf ||
-            band !== S.band ||
-            t < S.t;
-        if (bewegt) {
-            if (a) [S.x, S.y, S.z] = [a.x, a.y, a.z];
-            [S.perf, S.band, S.t] = [perf, band, t];
-        }
-        // DAS GEWICHT DER BLENDE ist das Gesetz `_ueberblendungVon` (veg1, rein, unten): GENAU 0 ab `R.s` nach dem Wechsel, ohne
-        // Zahl am Ende — bis hier eine Formel am Ort, und ein Gewicht ohne Zahl hielt das Band offen (`_lodBandRuhe`)
-        const g = AnazhRealm._ueberblendungVon(t - S.t, R.s);
-        const c = AnazhRealm._lodBandRuhe(D, g, this._lodRuheCfg || (this._lodRuheCfg = {}));
+        // DIE HÜLLE DER BLENDE (platz1, B11: „das offene Band beim Kreisen des Auges“ — bis hier stand jedes Band voll offen, solange
+        // das Auge sich bewegte: 4 m und 8 m Mischbild im Gehen, ein Baum im gleichen Abstand blieb gemischt, solange man kreiste) ist
+        // das Gesetz `_ueberblendungHuelle` (rein, unten): je Band die Strecke, die das Auge in `R.s` zurücklegt, abklingend in der Zeit
+        const h = AnazhRealm._ueberblendungHuelle(
+            S,
+            t,
+            lu.uLodAuge ? lu.uLodAuge.value : null,
+            perf + "|" + band,
+            D,
+            R
+        );
+        const c = AnazhRealm._lodBandRuhe(D, h.g, this._lodRuheCfg || (this._lodRuheCfg = {}), h.g0);
         lu.uLodD0.value = c.d0;
         lu.uLodD1.value = c.d1;
         lu.uLodFade.value = c.fade;
@@ -3406,13 +3402,13 @@ class AnazhRealm_vegetation_baum {
         }
         // DER NERV „LOD HÄNGT" (`_ueberblendungHaengt`, O(1) auf den eben gesetzten Breiten): nach der Dauer steht jedes
         // Band bei der Klemme — einmal je Ruhe gemeldet
-        const h = AnazhRealm._ueberblendungHaengt(Math.max(c.fade, c.fade0), R.restM, t - S.t, R.s);
-        if (h && !S.haengt) {
+        const hg = AnazhRealm._ueberblendungHaengt(Math.max(c.fade, c.fade0), R.restM, h.tSeit, R.s);
+        if (hg && !S.haengt) {
             S.haengt = true;
             this._bruchMelden(
-                `LOD HÄNGT (vegetation-baum): ${(h.tSeit || 0).toFixed(2)} s nach dem Wechsel (Soll ≤ ${R.s} s) überblenden die Masken noch über ${h.offenM} m (Klemme ${R.restM} m) · Täter: stamm/vegetation-baum.js (_lodBandRuhe) oder das Gesetz _ueberblendungVon`
+                `LOD HÄNGT (vegetation-baum): ${(hg.tSeit || 0).toFixed(2)} s nach dem Wechsel (Soll ≤ ${R.s} s) überblenden die Masken noch über ${hg.offenM} m (Klemme ${R.restM} m) · Täter: stamm/vegetation-baum.js (_lodBandRuhe) oder das Gesetz _ueberblendungVon`
             );
-        } else if (!h) S.haengt = false;
+        } else if (!hg) S.haengt = false;
     }
 }
 _stammZonen(AnazhRealm, [AnazhRealm_vegetation_baum]);
@@ -3514,21 +3510,97 @@ AnazhRealm._ueberblendungSelbsttest = function (f) {
     if (!N(NaN, 0.001, 0, d)) v.push("der Nerv schweigt bei einer Breite ohne Zahl");
     if (!f && !AnazhRealm._ueberblendungSelbsttest((t, dd) => Math.max(0.1, 1 - t / dd)).length)
         v.push("der Mutant hängt bei 0,1 und die Prüfung schweigt");
+    // die Hülle der Blende (platz1, B11): beim Kreisen im Gehen ist jedes Band die Strecke in s, nach Ruhe und Sprung zu
+    if (!f) v.push(...AnazhRealm._ueberblendungHuelleSelbsttest());
     return v;
 };
 
-// Die Bänder nach der Ruhe (rein): jedes Band [d − F, d] schließt mit dem Gewicht g (1 offen · 0 geschlossen) zu seiner Mitte —
-// Breite F · g (nie unter `restM`, die Klemme der Maske), Ende d − F (1 − g)/2. Rückgabe { d0, d1, fade, fade0 } (in `out`).
+/// Die Bänder nach der Ruhe (rein): jedes Band [d − F, d] schließt mit dem Gewicht g (1 offen · 0 geschlossen) zu seiner Mitte —
+// Breite F · g (nie unter `restM`, die Klemme der Maske), Ende d − F (1 − g)/2. `g0` das Gewicht des Bands L0↔L1 (ohne: g).
+// Rückgabe { d0, d1, fade, fade0 } (in `out`).
 // Ein Gewicht ohne Zahl schließt (veg1, wie das Gesetz `_ueberblendungVon`): bis hier hielt es das Band für immer offen.
-AnazhRealm._lodBandRuhe = function (D, g, out) {
+AnazhRealm._lodBandRuhe = function (D, g, out, g0) {
     const o = out || {};
-    const w = Math.max(0, Math.min(1, Number.isFinite(g) ? g : 0));
+    const z = (x) => Math.max(0, Math.min(1, Number.isFinite(x) ? x : 0));
+    const w = z(g);
+    const w0 = g0 === undefined ? w : z(g0);
     const min = AnazhRealm.LOD_RUHE.restM;
     o.fade = Math.max(D.fade * w, Math.min(D.fade, min));
-    o.fade0 = Math.max(D.fade0 * w, Math.min(D.fade0, min));
+    o.fade0 = Math.max(D.fade0 * w0, Math.min(D.fade0, min));
     o.d1 = D.thresh12 - (D.fade * (1 - w)) / 2;
-    o.d0 = D.thresh01 - (D.fade0 * (1 - w)) / 2;
+    o.d0 = D.thresh01 - (D.fade0 * (1 - w0)) / 2;
     return o;
+};
+
+// DIE HÜLLE DER BLENDE (platz1, B11 der Schlange; Gesetz des Schöpfers: „der Übergang zwischen zwei Stufen ist eine Funktion der
+// Zeit seit dem Wechsel, die in endlicher Zeit bei 0 oder 1 ankommt — kein Zustand bleibt hängen“): ein Baum, der eine Schwelle kreuzt,
+// braucht ein Band, das er in `R.s` Sekunden durchquert — seine Breite ist die Strecke, die das Auge in `R.s` zurücklegt (|v| · s;
+// der Abstand eines Baums ändert sich nie schneller als das Auge, der Maßstab der Wahrnehmung ≤ 1 nur langsamer). Das Gewicht je Band
+// ist die HÜLLE: max(|v| · s / F, das letzte Gewicht abklingend nach `_ueberblendungVon(t − tH, s)`) — ruht das Auge, schließt es
+// binnen s; ein Sprung (Ort, Uhr rückwärts, Bänder oder Streck neu, ein Auge ohne Zahl) öffnet voll und schließt binnen s. Bis hier
+// stand jedes Band voll offen, solange das Auge sich regte (L0↔L1 4 m, L1↔Karte 8 m im Gehen: eine Kreuzung 2,9 s und 5,7 s, ein Baum
+// im gleichen Abstand beim Kreisen dauerhaft gemischt). Quelle: Unity Technologies 2024, LODGroup.crossFadeAnimationDuration 0,5 s
+// (SpeedTree-Blende ≤ 0,5 s). `S` der Stand (Geschichte: Ort und Zeit der letzten Lesung, je Band Gewicht und Zeit seines Anstiegs),
+// `a` { x, y, z } das Auge, `sig` die Kennung von Streck und Bändern → { g, g0, tSeit } (tSeit: Sekunden seit dem letzten Anstieg)
+AnazhRealm._ueberblendungHuelle = function (S, t, a, sig, D, R, mutante) {
+    const U = AnazhRealm._ueberblendungVon;
+    const neu = !a || !S.huelle || sig !== S.sig || !(t >= S.tPos) || !Number.isFinite(a.x + a.y + a.z);
+    if (neu) {
+        Object.assign(S, { huelle: true, sig, tPos: t, h: 1, h0: 1, tH: t, tH0: t });
+        if (a) [S.x, S.y, S.z] = [a.x, a.y, a.z];
+        return { g: 1, g0: 1, tSeit: 0 };
+    }
+    let v = 0;
+    const d = Math.hypot(a.x - S.x, a.y - S.y, a.z - S.z);
+    if (d > R.augeM) {
+        v = t > S.tPos ? d / (t - S.tPos) : Infinity;
+        [S.x, S.y, S.z, S.tPos] = [a.x, a.y, a.z, t];
+    }
+    const zug = (F) => (mutante === "voll" && v > 0 ? 1 : Math.min(1, F > 0 ? (v * R.s) / F : 1));
+    const jetzt = U(t - S.tH, R.s) * S.h;
+    const jetzt0 = U(t - S.tH0, R.s) * S.h0;
+    const w = zug(D.fade);
+    const w0 = zug(D.fade0);
+    if (w >= jetzt && w > 0) [S.h, S.tH] = [w, t];
+    if (w0 >= jetzt0 && w0 > 0) [S.h0, S.tH0] = [w0, t];
+    return { g: Math.max(w, jetzt), g0: Math.max(w0, jetzt0), tSeit: t - Math.max(S.tH, S.tH0) };
+};
+// DER SELBSTTEST DER HÜLLE (rein, mit Mutant „voll“ = das alte Gesetz: jedes Band voll offen, solange das Auge sich regt): ein Auge,
+// das im Gehen (1,4 m/s, 60 Bilder/s) 10 s um einen Baum kreist, dann ruht; ein Sprung von 500 m → [Verstöße]
+AnazhRealm._ueberblendungHuelleSelbsttest = function (mutante) {
+    const v = [];
+    const R = AnazhRealm.LOD_RUHE;
+    const D = { thresh01: 25, thresh12: 60, fade: 8, fade0: 4 };
+    const S = {};
+    const H = (t, a) => AnazhRealm._ueberblendungHuelle(S, t, a, "x", D, R, mutante);
+    const r = 25;
+    let breit = 0;
+    let breit0 = 0;
+    H(0, { x: r, y: 0, z: 0 });
+    for (let i = 1; i <= 600; i++) {
+        const t = i / 60;
+        const p = (1.4 * t) / r;
+        const h = H(t, { x: r * Math.cos(p), y: 0, z: r * Math.sin(p) });
+        if (t > 2) ((breit = Math.max(breit, h.g * D.fade)), (breit0 = Math.max(breit0, h.g0 * D.fade0)));
+    }
+    const soll = 1.4 * R.s * 1.1; // die Strecke in s, 10 % Toleranz der Lesung je Bild
+    if (!(breit <= soll && breit0 <= soll)) v.push(`Kreisen im Gehen: Mischband ${breit.toFixed(2)} m / ${breit0.toFixed(2)} m (Soll ≤ ${soll.toFixed(2)} m)`); // prettier-ignore
+    if (!(breit >= 1.4 * R.s * 0.9 && breit0 >= 1.4 * R.s * 0.9)) v.push(`Kreisen im Gehen: Band ${breit.toFixed(2)} m schmaler als die Strecke in ${R.s} s — die Kreuzung springt`); // prettier-ignore
+    // die Ruhe: nach s geschlossen (auf der Klemme)
+    const a = { x: r * Math.cos((1.4 * 10) / r), y: 0, z: r * Math.sin((1.4 * 10) / r) };
+    const ruh = H(10 + R.s + 0.01, a);
+    if (ruh.g > 0 || ruh.g0 > 0)
+        v.push(`die Ruhe schließt nicht binnen ${R.s} s: g ${ruh.g.toFixed(3)} · g0 ${ruh.g0.toFixed(3)}`);
+    // ein Sprung von 500 m öffnet voll, und s danach ist alles zu
+    const sp = H(11, { x: 525, y: 0, z: 0 });
+    const zu = H(11 + R.s + 0.01, { x: 525, y: 0, z: 0 });
+    if (sp.g < 1 || sp.g0 < 1 || zu.g > 0 || zu.g0 > 0)
+        v.push(`der Sprung: offen ${sp.g}/${sp.g0}, nach ${R.s} s ${zu.g}/${zu.g0} (Soll 1/1 → 0/0)`);
+    // die Uhr rückwärts und ein Auge ohne Zahl öffnen voll
+    if (H(5, { x: 525, y: 0, z: 0 }).g !== 1 || H(5.1, null).g !== 1)
+        v.push("die Uhr rückwärts oder ein Auge ohne Zahl öffnet nicht");
+    if (!mutante && !AnazhRealm._ueberblendungHuelleSelbsttest("voll").length) v.push("der Mutant „voll“ (das alte Gesetz) bleibt grün — der Fall misst nichts"); // prettier-ignore
+    return v;
 };
 
 // DECKEN DIE ZWEI STUFEN JEDES BANDS ZUSAMMEN VOLL? (rein, der Nerv von `_lodBandSpiegeln`): am Gesetz `gesetz`
