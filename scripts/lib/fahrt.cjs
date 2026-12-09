@@ -187,6 +187,56 @@ function pngRgb(u8, W, H) {
     return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), stueck("IHDR", ihdr), stueck("IDAT", zlib.deflateSync(roh)), stueck("IEND", Buffer.alloc(0))]); // prettier-ignore
 }
 
+// DER BLICK ALS SERIE (platz7 9.12., Rot an 2f6b60ff; Schöpfer: „omen war genau im wechsel, wie im studio über zeit hätte geholfen, 3 fotos
+// über 3 sekunden oder so“): ein Einzelbild lügt, wo die Welt wechselt oder etwas vor der Kamera steht — an der OMEN zeigte der Ich-Blick
+// 17:21–17:34 eine gleichmäßige braune Fläche (σ des Daumens 0,65–2,02 Luma, gesunde Bilder ≥ 19,5), die gemeldet wurde als „Schleier
+// der Blende“; bei Gier 0 stand dieselbe Fläche nur rechts, links die Nacht richtig belichtet. Bei Verdacht nimmt der Blick darum
+// eine SERIE derselben Pose über ≥ `dauerS` und einen GEGEN-BLICK (Gier + π): das Licht trifft jede Richtung, ein Ding vor der Kamera
+// nur eine. Band: FFmpeg Filters 7.1 — blackdetect (d 2,0 s, pic_th 0,98, pix_th 0,10: ein Bild ist schwarz, wenn 98 % der Pixel
+// unter 10 % Luma liegen, und erst über 2 s ein Befund), freezedetect (d 2 s), scdet (Schwelle 10 % der größten Änderung, gut 8–14 %).
+const BLICK_SERIE = Object.freeze({
+    n: 3, // drei Bilder derselben Pose (der Schöpfer: „3 fotos über 3 sekunden“)
+    dauerS: 2, // so lange spannt die Serie mindestens (blackdetect/freezedetect d = 2 s)
+    flaecheSigma: 4, // σ der Luma des Daumens 64 × 36 darunter: eine Fläche ohne Gegenstand (OMEN 9.12.: 0,65–2,02 Fläche, ≥ 19,5 Welt)
+    schwarzPix: 25.5, // pix_th 0,10 × 255: der Anteil darunter steht in der Zeile, urteilt aber nie — die Nacht ist dunkel und trotzdem Welt
+    uebergang: 20.4, // ΔBild ab 8 % von 255 (scdet, das untere Ende des guten Bands): die Welt wechselt zwischen zwei Bildern
+});
+// DIE FLÄCHE (rein): ein Daumen (Luma 0 … 255) → { mittel, sigma, hell, dunkel, schwarz (Anteil unter pix_th), leer }
+function flaeche(L) {
+    if (!L || !L.length) return null;
+    let s = 0, q = 0, hi = -Infinity, lo = Infinity, sw = 0; // prettier-ignore
+    for (const x of L) [s, q, hi, lo, sw] = [s + x, q + x * x, Math.max(hi, x), Math.min(lo, x), sw + (x < BLICK_SERIE.schwarzPix ? 1 : 0)];
+    const mittel = s / L.length, sigma = Math.sqrt(Math.max(0, q / L.length - mittel * mittel)), schwarz = sw / L.length; // prettier-ignore
+    return { mittel: +mittel.toFixed(1), sigma: +sigma.toFixed(2), hell: +hi.toFixed(1), dunkel: +lo.toFixed(1), schwarz: +schwarz.toFixed(3), leer: sigma < BLICK_SERIE.flaecheSigma }; // prettier-ignore
+}
+// DAS URTEIL DER SERIE (rein): `serie` [Daumen] derselben Pose in der Zeit, `gegen` der Daumen der Gegenrichtung (oder null), `dauerS` die
+// Spanne → { urteil: STEHT | IM ÜBERGANG | LEER | VERDECKT | ZU KURZ, dBild, flaechen, gegen, zeile }. IM ÜBERGANG: ein Übergang ≥ 8 %
+// oder die Serie wechselt zwischen Fläche und Welt — das Einzelbild ist kein Befund. LEER: jede Richtung eine Fläche über die ganze Spanne
+// — ein Bruch des Zeichnens oder des Lichts. VERDECKT: die Pose zeigt stehend eine Fläche, die Gegenrichtung die Welt — ein Ding vor der
+// Kamera, nie das Licht. STEHT: die Welt steht und zeigt etwas
+function blickSerie({ serie = [], gegen = null, dauerS = 0 } = {}) {
+    const B = BLICK_SERIE;
+    const fl = serie.map(flaeche);
+    const dBild = serie.slice(1).map((L, i) => bildDelta(serie[i], L));
+    const fg = gegen ? flaeche(gegen) : null;
+    const sig = fl.map((f) => (f ? f.sigma : "?")).join(" · ");
+    const dz = dBild.map((d) => (d == null ? "?" : d)).join(" · ");
+    let urteil;
+    if (serie.length < 2 || fl.some((f) => !f)) urteil = "ZU KURZ";
+    else if (dBild.some((d) => d != null && d >= B.uebergang) || (fl.some((f) => f.leer) && fl.some((f) => !f.leer))) urteil = "IM ÜBERGANG";
+    else if (!(dauerS >= B.dauerS) && fl.every((f) => f.leer)) urteil = "ZU KURZ";
+    else if (fl.every((f) => f.leer)) urteil = fg && !fg.leer ? "VERDECKT" : "LEER";
+    else urteil = "STEHT";
+    const grund = {
+        STEHT: "die Welt steht und zeigt etwas",
+        "IM ÜBERGANG": `die Welt wechselt (ΔBild ≥ ${B.uebergang} oder Fläche ↔ Welt) — das Einzelbild ist kein Befund, erneut blicken`,
+        LEER: `jede Richtung eine Fläche über ${dauerS.toFixed(1)} s — die Welt zeichnet nichts (Licht oder Bild)`,
+        VERDECKT: `diese Richtung zeigt stehend eine Fläche (ein Ding vor dem Auge oder freier Himmel), die Gegenrichtung die Welt (σ ${fg ? fg.sigma : "?"}) — nie das Licht`,
+        "ZU KURZ": `unter ${B.dauerS} s oder ohne Daumen kein Urteil`,
+    }[urteil];
+    return { urteil, dBild, flaechen: fl, gegen: fg, dauerS, zeile: `SERIE ${urteil} · ${serie.length} Bilder über ${dauerS.toFixed(1)} s · ΔBild ${dz || "—"} · σ ${sig}${fg ? ` · Gegen-Blick σ ${fg.sigma}` : ""} — ${grund}` }; // prettier-ignore
+}
+
 function fahrtSelbsttest() {
     const f = [];
     const a = achse("abstand=300>2:6");
@@ -232,7 +282,23 @@ function fahrtSelbsttest() {
     const p = streifen([{ W: 2, H: 2, u8: new Uint8Array(16).fill(200) }, null], new Set([0]), 10);
     const b = require("./abnahme-urteil.cjs").pngLesen(p);
     if (!(b.W > 20 && b.H === 22) || b.u8[4 * (6 * b.W + 6)] !== 240) f.push(`streifen: ${b.W}×${b.H}, Rand ${b.u8[4 * (6 * b.W + 6)]}`);
+    // DER BLICK ALS SERIE (platz7 9.12.): die Fälle der OMEN — die braune Fläche stehend, Gegen-Blick Welt → VERDECKT; jede Richtung
+    // Fläche → LEER; Fläche ↔ Welt → IM ÜBERGANG; die Welt → STEHT; schwarz zu 98 % (blackdetect) ist eine Fläche; unter 2 s kein Urteil
+    const flach = (v, n = 64 * 36) => Float32Array.from({ length: n }, (_, i) => v + ((i * 7) % 5) * 0.5); // σ ≈ 0,7 wie an der OMEN
+    const welt = (n = 64 * 36) => Float32Array.from({ length: n }, (_, i) => (i % 64 < 32 ? 10 : 120) + ((i * 13) % 17)); // σ ≈ 55
+    const fall = (soll, a) => { const u = blickSerie(a); if (u.urteil !== soll) f.push(`blickSerie: ${soll} erwartet, ${u.zeile}`); }; // prettier-ignore
+    fall("VERDECKT", { serie: [flach(27), flach(27), flach(27)], gegen: welt(), dauerS: 3 });
+    fall("LEER", { serie: [flach(27), flach(27), flach(27)], gegen: flach(26), dauerS: 3 });
+    fall("LEER", { serie: [flach(3), flach(3), flach(3)], gegen: null, dauerS: 3 });
+    fall("IM ÜBERGANG", { serie: [flach(27), welt(), welt()], gegen: null, dauerS: 3 });
+    fall("STEHT", { serie: [welt(), welt(), welt()], gegen: null, dauerS: 3 });
+    fall("ZU KURZ", { serie: [flach(27), flach(27), flach(27)], gegen: welt(), dauerS: 0.5 });
+    // die Nacht ist keine Fläche: Sterne auf 1,3 % der Pixel, 98,7 % unter pix_th (blackdetect nennte sie schwarz) — σ 22 trägt sie
+    const sw = Float32Array.from({ length: 2304 }, (_, i) => (i < 30 ? 200 : 4));
+    if (flaeche(sw).leer || flaeche(sw).schwarz < 0.98) f.push(`flaeche: die Sternennacht ist eine Fläche (${JSON.stringify(flaeche(sw))})`);
+    if (!flaeche(new Float32Array(2304)).leer) f.push("flaeche: das schwarze Bild ist keine Fläche");
+    if (flaeche(welt()).leer) f.push("flaeche: die Welt ist eine Fläche");
     return f;
 }
 
-module.exports = { FAHRT, achse, schritte, ortImAbstand, daumen, bildDelta, sprung, fahrtMass, streifen, pngRgb, fahrtSelbsttest };
+module.exports = { BLICK_SERIE, flaeche, blickSerie, FAHRT, achse, schritte, ortImAbstand, daumen, bildDelta, sprung, fahrtMass, streifen, pngRgb, fahrtSelbsttest };

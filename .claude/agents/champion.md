@@ -62,7 +62,10 @@ deiner nächsten Antwort — lies sie, bevor du den nächsten Tausch legst.
 `git show origin/koordination:DENKWEISE.md`): das Gesetz als reine Funktion im Kern (node, Millisekunden) → das Werk im leichten
 Studio neben der Referenz → eingefädelt an EINEM Ort der Welt; das Studio prüft das Werk, die Welt prüft das Bild. Der Schnitt
 (Ablauf A–C unten); das Gesetz im Kern zitiert seine Quelle in EINER Kommentar-Zeile (Autor, Jahr, Zahl) — so steht der nächste
-Arbeiter auf ihr, statt neu zu suchen.
+Arbeiter auf ihr, statt neu zu suchen. Das Bild der Welt ist eine SERIE, wo ein Einzelbild lügen kann (9.12.: eine Fläche vor der Kamera
+ging als „Schleier der Blende“ an einen Macher): `blick` nimmt sie selbst bei Verdacht (Fläche, junge Welt, frischer Tausch), `blick
+--serie` auf Zuruf — dieselbe Pose über ≥ 2 s und der Gegen-Blick, Urteil STEHT · IM ÜBERGANG · LEER · VERDECKT; ein Paar gilt nur bei
+gleicher Pose und Welt-Uhr.
 
 **K — KONTROLLIEREN:** **Soll-Ist** — Zahl vorher↔nachher gegen das Soll des Pflichtenhefts, gleiche Bedingung (`schritt K "…" --blatt
 …`, die Tür urteilt je Zahl), dazu das Bild im Spiel (G5, G6; Ablauf D). Konsum

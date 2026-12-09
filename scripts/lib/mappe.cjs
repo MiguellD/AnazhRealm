@@ -9,7 +9,7 @@
 const fs = require("fs");
 const path = require("path");
 
-const MAPPE = Object.freeze({ bildMax: 9, bildPx: 380, endung: /\.(png|jpe?g|webp)$/i, rollen: ["Referenz", "vorher", "nachher", "Sicht der Referenz"], refRolle: "Referenz (INDEX)", fahrt: /^[\w.-]+?-(fahrt|reise)-/ }); // prettier-ignore
+const MAPPE = Object.freeze({ bildMax: 9, bildPx: 380, endung: /\.(png|jpe?g|webp)$/i, rollen: ["Referenz", "vorher", "nachher", "Sicht der Referenz"], refRolle: "Referenz (INDEX)", fahrt: /^[\w.-]+?-(fahrt|reise)-/, serie: /-(s\d|gegen)\.jpe?g$/i, weltOrt: /eingef(ä|ae)delt|spawn|markt|dorf|t(ü|ue)r\s*\d{4}|:\d{4}\b|\bomen\b|radeon|an der welt/i }); // prettier-ignore
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); // prettier-ignore
 const tagVon = (jetzt) => { const d = new Date(jetzt); return String(d.getDate()).padStart(2, "0") + String(d.getMonth() + 1).padStart(2, "0"); }; // prettier-ignore
 
@@ -33,7 +33,7 @@ function mappeBilder(s, dateien = [], refFoto = null) {
         if (aus.length >= MAPPE.bildMax) break;
         if (!MAPPE.endung.test(d.pfad) || /-mappe\./.test(d.pfad) || da.has(path.resolve(d.pfad).toLowerCase())) continue;
         const art = (MAPPE.fahrt.exec(path.basename(d.pfad)) || [])[1];
-        aus.push({ pfad: d.pfad, name: path.basename(d.pfad), rolle: art ? (art === "reise" ? "Reise" : "Fahrt") : "", ...(d.fahrt ? { fahrt: d.fahrt } : {}) }); // prettier-ignore
+        aus.push({ pfad: d.pfad, name: path.basename(d.pfad), rolle: art ? (art === "reise" ? "Reise" : "Fahrt") : MAPPE.serie.test(d.pfad) ? "Serie" : "", ...(d.fahrt ? { fahrt: d.fahrt } : {}) }); // prettier-ignore
     }
     return aus;
 }
@@ -127,7 +127,11 @@ function mappeSoll(s, bilder = [], kopf = null, glied = undefined, o = {}) {
     const kN = B.K ? (B.K.zeilen || []).length : 0;
     const kGut = B.K ? (B.K.mark || []).length : 0;
     const studio = bilder.find((b) => /studio|neben/i.test(b.name) && !/^(Fahrt|Reise)$/.test(b.rolle));
-    const fahrt = bilder.filter((b) => b.rolle === "Fahrt" || b.rolle === "Reise");
+    const fahrt = bilder.filter((b) => b.rolle === "Fahrt" || b.rolle === "Reise" || b.rolle === "Serie");
+    // (platz7 9.12., Koordinator A18 Punkt 8) DIE SERIE GILT FÜR JEDEN GEGENSTAND AN DER WELT, nicht nur mit Studio: nennt ein Brief ohne
+    // Studio einen Ort der Welt (Zeile 2 oder 5: eingefädelt, Tür, Spawn, Markt …), fordert die Mappe den Übergang als Fahrt oder den Blick
+    // als Serie (`blick --serie`: dieselbe Pose über ≥ 2 s und der Gegen-Blick) — ein Einzelbild der Welt ist kein Befund
+    const anWelt = art === "ohneStudio" && MAPPE.weltOrt.test(`${s.werktisch || ""} ${s.ort || ""}`);
     const F = (kopf && kopf.felder) || {};
     const ort = art === "ohne" ? "ohne Brief an dieser Tür" : art === "leer" ? "der Brief trägt keine fünf Zeilen" : String(s.ort || "").slice(0, 240);
     const z = [
@@ -148,7 +152,9 @@ function mappeSoll(s, bilder = [], kopf = null, glied = undefined, o = {}) {
                   // (`studio <name> reihe --fahrt …`, `fahrt …`, `reise …` legen den Streifen in den Blatt-Ort)
                   ["R Fahrt: der Übergang als Streifen einer Achse, Sprünge gezählt", fahrt.map((b) => `${b.name}${b.fahrt ? ` (${b.fahrt})` : ""}`).join(" · "), fahrt.length > 0], // prettier-ignore
               ]
-            : []),
+            : anWelt
+              ? [["R Fahrt oder Serie: der Gegenstand an der Welt über die Zeit (fahrt, reise, blick --serie)", fahrt.map((b) => `${b.name}${b.fahrt ? ` (${b.fahrt})` : ""}`).join(" · "), fahrt.length > 0]] // prettier-ignore
+              : []),
         ["A Karte: Referenz · vorher · nachher · Sicht", B.A && `${(B.A.bilder || []).length} Bilder · ${B.A.summe}`, !!B.A && (B.A.bilder || []).length === 4],
         // DIE KARTE DES KOPFS: LEHRE · GLIED · QUELLE · GRIFF stehen EINMAL, im Commit-Rumpf (`kopfRumpf`) — vor dem ersten Kopf OHNE
         kopf
@@ -541,6 +547,11 @@ function mappeSelbsttest() {
     function K2von2() {
         return S.blattNorm("K", S.blattText("K", "a | ≤ 1 | 2 | 0 ; b | ≥ 3 | 2 | 4").roh).blatt;
     }
+    // (platz7 9.12.) ohne Studio mit Ort an der Welt: die Zeile R fordert die Serie; der Blick als Serie (`-s2.jpg`, `-gegen.jpg`) trägt sie
+    const sW = { ort: "Spawn der OMEN", werktisch: "ohne Studio: der Griff blick, eingefädelt an der OMEN-Tür 4851", blaetter: { I, E, K: K2von2() } }; // prettier-ignore
+    const rW = (b) => mappeSoll(sW, b).find((z) => /^R Fahrt oder Serie/.test(z.soll));
+    const mitSerie = mappeBilder(sW, [{ pfad: "/b/p7-blick-s2.jpg", ms: 2 }, { pfad: "/b/p7-blick-gegen.jpg", ms: 3 }]);
+    if (!rW([]) || rW([]).ok || !rW(mitSerie) || !rW(mitSerie).ok || mitSerie[0].rolle !== "Serie") f.push(`ohne Studio an der Welt: die Zeile R fordert die Serie nicht oder die Serie trägt sie nicht (${JSON.stringify([rW([]), rW(mitSerie)])})`); // prettier-ignore
     // die Fahrt: ein Streifen im Blatt-Ort trägt die Zeile R, mit seiner Zahl der Sprünge
     const mitFahrt = mappeBilder(s, [{ pfad: "/b/n1-fahrt-tetrapoda-regler-alter.jpg", ms: 4, fahrt: "0 Sprung · regler:alter" }]);
     const zf = mappeSoll(s, mitFahrt).find((z) => /^R Fahrt/.test(z.soll));

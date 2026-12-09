@@ -3280,8 +3280,11 @@ class AnazhRealm_bild_himmel {
             (px) => {
                 if (nr !== A.tafelNr) return false;
                 const w = __weltLicht.tafelAusPixeln(px, W);
-                A.tafel = A.tafelFlug = { W, werte: w, medium, stufe };
-                if (klar && A.anker == null) A.anker = __weltLicht.tafelAnker(w, W);
+                // die Tafel, die den Anker trägt, trägt es beim Namen: ihr Wechsel auf die erste Tafel des Mediums ist das Laden, kein
+                // Gang (planet-core `blendeBeginntNeu`, platz7 9.12.)
+                const traegtAnker = klar && A.anker == null;
+                A.tafel = A.tafelFlug = { W, werte: w, medium, stufe, anker: traegtAnker };
+                if (traegtAnker) A.anker = __weltLicht.tafelAnker(w, W);
                 return true;
             },
             (e) => {
@@ -3765,14 +3768,20 @@ class AnazhRealm_bild_himmel {
         const L = (o && o.himmel && o.himmel.licht) || {};
         const m = (o && o.himmel && o.himmel.bahn && o.himmel.bahn.mond) || {};
         const bahn = (o && o.himmel && o.himmel.bahn) || {};
-        const ein = o ? { tafel: o.tafel, anker: o.anker, glocke: o.glocke ? o.glocke[1] : 0, wetter: L.wetter, e0: L.e0, beta: L.beta, grau: L.grau, hKm: o.hKm, mond: m.nah, breite: bahn.breite, dekl: bahn.dekl, zeit: bahn.zeit } : null; // prettier-ignore
+        const ein = o ? { tafel: o.tafel, anker: o.anker, glocke: o.glocke ? o.glocke[1] : 0, wetter: L.wetter, e0: L.e0, beta: L.beta, grau: L.grau, hKm: o.hKm, mond: m.nah, breite: bahn.breite, dekl: bahn.dekl, zeit: bahn.zeit, bahnVorlaeufig: o.himmel && o.himmel.bahn === __weltLicht.BUEHNE_BAHN } : null; // prettier-ignore
         // EIN ERKLÄRTER SPRUNG DES HIMMELS (platz7 9.12.: der Uhr-Schreiber, das Jahr, der Anker, das Medium — `_applyDayNightToScene`)
         // ist Geschichte wie der Sprung des Auges: dort steht das erste Bild wie kalt geladen, der Nerv beginnt neu. Bis hier sah er nur
         // die Uhr — die Rückgabe des Jahrs nach einem Blick mit `--saison` riss ihn um 0,22–5,1 EV, „keine Eingabe sprang“ (die Bahn
         // stand nicht unter seinen Eingaben). Der Merker gilt EINMAL (das Anwenden des Tags); ein Schuss liest danach wieder den Gang
+        // WO DIE BLENDE NEU BEGINNT, sagt der Kern (planet-core `blendeBeginntNeu`, GLIED Licht/Auge, platz7 9.12.): das erste Bild, der
+        // erklärte Sprung, der Sprung des Auges — und die ANKUNFT beim Laden, an der Eingabe selbst erkannt: die Tafel des Ankers weicht der
+        // ersten des Mediums (OMEN 9.12. 3,67 EV, FUND cc7ff6524e), die Bahn der Bühne der des Planeten-Ankers (2,82 EV) — der Merker
+        // `_himmelSprung` des Ankers kam ein Bild zu spät. Bis hier feuerte der Nerv in jedem kalten Laden und jedem Tausch eines Kerns
         const sprung = this._blendeSprungBild === true;
         this._blendeSprungBild = false;
-        const neu = sprung || !p || !(Math.hypot(p.x - N.x, p.y - N.y, p.z - N.z) <= AnazhRealm.RAUM.sprungM);
+        const wegM = p ? Math.hypot(p.x - N.x, p.y - N.y, p.z - N.z) : NaN;
+        const vj = (e) => e && { tafel: e.tafel, bahnVorlaeufig: e.bahnVorlaeufig };
+        const neu = !!globalThis.__planetCore.blendeBeginntNeu({ erklaert: sprung, wegM, sprungM: AnazhRealm.RAUM.sprungM, vor: vj(N.ein), jetzt: vj(ein) }); // prettier-ignore
         const B = neu ? null : __weltLicht.belichtungStetig(N.k, k, uhr - N.uhr);
         if (B) {
             const was = !ein || !N.ein ? [] : Object.keys(ein).filter((x) => ein[x] !== N.ein[x] && !(typeof ein[x] === "number" && Math.abs(ein[x] - N.ein[x]) <= 1e-9 * Math.max(1e-30, Math.abs(ein[x])))); // prettier-ignore

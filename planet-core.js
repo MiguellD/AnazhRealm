@@ -4305,6 +4305,35 @@
     }
     return { abwGrad: abw, mutantAbwGrad: mutant, nervFeuert: !!horizontHaelt(3390, R, 10), nervStill: !horizontHaelt(R, R, 10) };
   }
+  // GLIED Licht/Auge — WO DIE BLENDE NEU BEGINNT (platz7 9.12., Rot an 2f6b60ff, FUND cc7ff6524e): die Blende des Auges ist eine stetige
+  // Funktion der Leuchtdichte (≤ 0,1 EV je Uhrschritt, USNO Circular 171: 0,4–0,5 Dekaden je Grad der Sonne); sie springt nur an der
+  // GESCHICHTE — dort steht das erste Bild wie kalt geladen, und wer zwei Bilder vergleicht, vergleicht erst ab dort. Geschichte ist:
+  // das erste Bild, ein erklärter Sprung des Himmels (Uhr, Jahr — der Schreiber meldet ihn), ein Sprung des Auges über `sprungM` (Reise,
+  // Sonde, Ankunft) und DIE ANKUNFT einer vorläufigen Eingabe — an der EINGABE selbst erkannt, nie an einem Merker des Schreibers (der
+  // Merker kam ein Bild zu spät: die Belichtung las den neuen Anker, bevor der Tag ihn als Sprung anwandte): (a) die Tafel des ANKERS
+  // (klare Luft am Boden, zuerst gezeichnet) weicht der ersten Tafel des Mediums; (b) die Bahn der Bühne (`BUEHNE_BAHN`: Deklination 0,
+  // Zeitgleichung 0, kein Mond) weicht der Bahn des Planeten-Ankers. Gemessen nach dem Laden an der OMEN 9.12.: ≈ 17:15 Uhr 16,265 → 16,268 h,
+  // k 1,342 → 17,08 (3,67 EV, Tafel Anker → Medium, Mond 0 → 0,016) · 18:13 Uhr 1,666 → 1,667 h, k 1,851e4 → 1,308e5 (2,82 EV, Breite
+  // 0,2756 → −0,8816, Dekl 0 → 0,281). Ein späterer Wechsel der Tafel (eine Stufe des Mediums, 100 m der Augenhöhe) ist KEIN Neubeginn.
+  // Rein: `z` = { erklaert, wegM, sprungM, vor, jetzt } mit vor/jetzt = { tafel, bahnVorlaeufig } → der Grund des Neubeginns oder null
+  function blendeBeginntNeu(z) {
+    const v = z && z.vor, j = (z && z.jetzt) || {};
+    if (!v || !v.tafel) return 'erstes Bild';
+    if (z.erklaert) return 'Sprung des Himmels';
+    if (!(z.wegM <= z.sprungM)) return 'Sprung des Auges';
+    if (v.tafel.anker === true && j.tafel !== v.tafel) return 'Ankunft des Mediums';
+    if (v.bahnVorlaeufig === true && j.bahnVorlaeufig !== true) return 'Ankunft der Sonne';
+    return null;
+  }
+  // DIE PROBE (rein): die Fälle der Welt — Laden (Tafel des Ankers → des Mediums, Bahn der Bühne → des Ankers) beginnt neu, die Stufe des
+  // Mediums danach nicht, der Gang ohne Wechsel nicht, Reise und Uhr-Sprung beginnen neu → { ok, faelle }
+  function blendeBeginntNeuProbe() {
+    const A = { anker: true }, M1 = { anker: false }, M2 = { anker: false };
+    const f = (erklaert, wegM, tv, tj, bv = false, bj = false) => blendeBeginntNeu({ erklaert, wegM, sprungM: 50, vor: tv && { tafel: tv, bahnVorlaeufig: bv }, jetzt: { tafel: tj, bahnVorlaeufig: bj } });
+    const faelle = { laden: f(false, 0, A, M1), sonne: f(false, 0, M1, M1, true, false), stufe: f(false, 0, M1, M2), gang: f(false, 0.03, M1, M1), buehne: f(false, 0, M1, M1, true, true), anker: f(false, 0, A, A), reise: f(false, 400, M1, M1), uhr: f(true, 0, M1, M1), erstes: f(false, 0, null, M1) };
+    const ok = faelle.laden === 'Ankunft des Mediums' && faelle.sonne === 'Ankunft der Sonne' && faelle.stufe === null && faelle.gang === null && faelle.buehne === null && faelle.anker === null && faelle.reise === 'Sprung des Auges' && faelle.uhr === 'Sprung des Himmels' && faelle.erstes === 'erstes Bild';
+    return { ok, faelle };
+  }
   function scheibeBytes(S) {
     let n = 0; for (const key of ['sw', 'sm', 'sr', 'sAus', 'sgrp', 'qS', 'pz', 'pom', 'rho', 'nbStart', 'nbList', 'ketten', 'kettenIdx', 'nahtAmp', 'randTafel', 'zKopf', 'zListe', 'zLB', 'zF', 'kKopf', 'kAnz', 'kListe', 'sKopf', 'sListe', 'paarTafel', 'paarZeilen']) if (S[key]) n += S[key].byteLength;
     return n + 128;
@@ -4318,7 +4347,7 @@
     PLANET_WASSER_N: WASSER_N, planetWasserGitter, planetWasserR,
     MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme, TREIBHAUS, planetKuesteDerZeit, KRATER, planetKrater, planetKraterNaechst, kraterForm, kraterAusEinschlag, kraterVorbildAbw, UMPOL, planetPolaritaet, planetStreifenProbe, ERDE_HYPS, PLATTEN, planetPlattenSaat, planetPlattenProbe,
     planetAnker, planetFlaeche, planetKarteVon, planetOrt, planetGrossFeld, GROSS, ortEisZeit, EIS_ZEITEN, planetOrtDerZeit, NACHKLANG_MA, sternEpoche,
-    horizontSenkung, horizontImBild, horizontHaelt, horizontProbe,
+    horizontSenkung, horizontImBild, horizontHaelt, horizontProbe, blendeBeginntNeu, blendeBeginntNeuProbe,
     _intern: Object.freeze({ terme, planBytes, scheibeBytes, abschnitt, acosF, gdh1, fib, biomFarbe, wasserZellen, wasserLauf, guertelP, scheibeKern, tempoAbl, abschnittIndex,
       bahnElemente, tagesEinstrahlung, bahnKoerper, eisZustand, eisMeerM, klimaStrahlung, EIS_BAHN }),
   });

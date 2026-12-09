@@ -143,9 +143,11 @@
 //                                                           (diag-<kern>-contract, MINT_FORCE), den Umschlag und die Mesh-Goldens der Arten, deren Wuchs
 //                                                           der Kopf gegen die Linie erreicht (mint-asset-goldens MINT_FOLGT, im Node-vm), neu und
 //                                                           nennt in EINER Zeile die Fälle, die gegen HEAD anders sind — das Signal ist diese Zeile, nicht das Rot
-//   node scripts/werkbank.cjs blick [--gier <rad>] [--nick <rad>] [--datei f.jpg] | blick --selbsttest
+//   node scripts/werkbank.cjs blick [--gier <rad>] [--nick <rad>] [--datei f.jpg] [--serie | --einzeln] | blick --selbsttest
 //                                                           DER BLICK DES SPIELERS (`blickBefehl`): der Frame der ersten Person nach dem letzten
 //                                                           Pass, mit Pose, Alter und `_weltOffen()` — verweigert, solange die Welt baut
+//                                                           bei Verdacht (Fläche σ < 4, Welt < 120 s, Tausch < 10 s) oder `--serie` DIE SERIE: dieselbe Pose 3× über ≥ 2 s + Gegen-Blick
+//                                                           (Gier + π) → STEHT · IM ÜBERGANG (Exit 2) · LEER (Exit 1) · VERDECKT (fahrt.cjs `blickSerie`)
 //   node scripts/werkbank.cjs schritt <I|P|E|R|K|A> "<zeile>" [--blatt "<zeilen mit ; · zellen mit |>"] | schritt --an <macher> "<zeile>"
 //                                                           DER IPERKA-STAND des Machers (WERKBANK_AUTOR) an der Tür, das Blatt je Buchstabe
 //                                                           (scripts/lib/schritt.cjs BLATT_FORM); ohne Blatt des Vorgängers weigert sich der Buchstabe
@@ -18001,7 +18003,17 @@ const BLICK_SPIELER = (gier, nick, bilder = BLICK_BILDER, trotz = false) => `con
         if (st.cameraMode !== vor.modus) r.setCameraMode(vor.modus);
     }
     const zurueck = st.cameraMode === vor.modus && st.yaw === vor.gier && st.pitch === vor.nick;
-    return { bild, n, pose, weltOffen, alter, zurueck, vor, ...(${!!trotz} && { offen, trotz: true }) };`;
+    // DER DAUMEN DES BILDS (platz7 9.12.): die Luma auf 64 × 36, dasselbe Maß wie „das Bild zeigt nichts“ — das Urteil der Serie
+    // (fahrt.cjs blickSerie) liest ihn in node, ohne das JPEG zu entschlüsseln
+    let daumen = null;
+    if (bild) {
+        const im = new Image(); im.src = bild; await im.decode();
+        const k = document.createElement("canvas"); [k.width, k.height] = [64, 36];
+        const g = k.getContext("2d", { willReadFrequently: true }); g.drawImage(im, 0, 0, 64, 36);
+        const d = g.getImageData(0, 0, 64, 36).data; daumen = [];
+        for (let i = 0; i < d.length; i += 4) daumen.push(Math.round(10 * (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2])) / 10);
+    }
+    return { bild, n, pose, weltOffen, alter, zurueck, vor, daumen, ...(${!!trotz} && { offen, trotz: true }) };`;
 // DER BEFUND EINER ANTWORT (rein, der Selbsttest liest ihn): Bild nur aus einer Antwort ohne offenes Feld, sonst der Grund beim Namen
 function blickBefund(a) {
     const e = (a && a.ergebnis) || null;
@@ -18011,6 +18023,18 @@ function blickBefund(a) {
         return { bild: null, grund: `VERWEIGERT: ${e.verweigert || "die Welt baut noch"}${offen.length ? ` — offen ${offen.map(([k, v]) => `${k} ${v}`).join(" · ")}` : ""}`, offen: Object.fromEntries(offen), e }; // prettier-ignore
     if (!e.bild) return { bild: null, grund: `kein Frame binnen 20 s (${e.n || 0} Bilder der Spieler-Kamera) — läuft der Loop der Welt?`, e };
     return { bild: Buffer.from(String(e.bild).split(",")[1] || "", "base64"), grund: null, e, ...(offen.length && { offen: Object.fromEntries(offen) }) };
+}
+// DER VERDACHT (rein, platz7 9.12.): wann ein Einzelbild lügen kann — eine Fläche (σ des Daumens unter BLICK_SERIE.flaecheSigma), eine Welt
+// jünger als BLICK_VERDACHT.weltS (die Ankunft baut), ein Tausch jünger als BLICK_VERDACHT.tauschS (die Welt leitet neu ab) → [Grund]
+const BLICK_VERDACHT = Object.freeze({ weltS: 120, tauschS: 10 });
+const blickTauschS = (tausch) => Math.min(Infinity, ...(tausch || []).map((t) => (Number.isFinite(t.seitS) ? t.seitS : Infinity)));
+function blickVerdacht({ e, tausch, flaeche }) {
+    const g = [];
+    if (flaeche && flaeche.leer) g.push(`Fläche (σ ${flaeche.sigma} Luma)`);
+    if (e && e.alter && e.alter.seitLadenS < BLICK_VERDACHT.weltS) g.push(`Welt seit ${e.alter.seitLadenS} s`);
+    const ts = blickTauschS(tausch);
+    if (ts < BLICK_VERDACHT.tauschS) g.push(`Tausch vor ${ts} s`);
+    return g;
 }
 async function blickBefehl() {
     const t0 = Date.now();
@@ -18055,6 +18079,30 @@ async function blickBefehl() {
     ordnerFuer(datei);
     fs.writeFileSync(datei, B.bild);
     const p = e.pose || {};
+    // DER BLICK ALS SERIE BEI VERDACHT (platz7 9.12., fahrt.cjs `blickSerie`): zeigt das Bild eine Fläche, ist die Welt jung oder ein
+    // Tausch frisch, nimmt der Griff dieselbe Pose noch zweimal über ≥ 2 s und einmal die Gegenrichtung (Gier + π) — ein gesunder Blick
+    // bleibt EIN Bild. Bis hier ging die braune Fläche an der OMEN (17:21–17:34, Gier −0,92) als „Schleier der Blende“ an einen Macher
+    const FS = require("./lib/fahrt.cjs");
+    const verdacht = blickVerdacht({ e, tausch: akt.tausch, flaeche: FS.flaeche(e.daumen) });
+    let serie = null;
+    if (hat("serie")) verdacht.push("--serie");
+    if (verdacht.length && !hat("einzeln")) {
+        const nimm = async (g, n) => blickBefund(await rufe("/eval", { code: BLICK_SPIELER(g, n, BLICK_BILDER, true), name: "blick-spieler", stunde: stundeWort(), saison: saisonWort(), gier: g, nick: n })); // prettier-ignore
+        const bilder = [{ b: B, t: Date.now() }];
+        while (bilder.length < FS.BLICK_SERIE.n) {
+            await sleep(1000);
+            const b = await nimm(p.gier, p.nick);
+            if (!b.bild) break;
+            bilder.push({ b, t: Date.now() });
+        }
+        // der Gegen-Blick spiegelt die Sicht durch das Auge: Gier + π, Nick − (der Himmel über dir ↔ der Boden unter dir)
+        const gegen = await nimm(+(((p.gier + Math.PI + Math.PI) % (2 * Math.PI)) - Math.PI).toFixed(3), -p.nick || 0);
+        const vorn = datei.replace(/\.(jpe?g|png)$/i, "");
+        const dateien = bilder.slice(1).map((x, i) => (fs.writeFileSync(`${vorn}-s${i + 2}.jpg`, x.b.bild), `${vorn}-s${i + 2}.jpg`));
+        if (gegen.bild) fs.writeFileSync(`${vorn}-gegen.jpg`, gegen.bild), dateien.push(`${vorn}-gegen.jpg`); // prettier-ignore
+        const u = FS.blickSerie({ serie: bilder.map((x) => (x.b.e || {}).daumen), gegen: gegen.bild ? (gegen.e || {}).daumen : null, dauerS: (bilder[bilder.length - 1].t - bilder[0].t) / 1000 }); // prettier-ignore
+        serie = { verdacht, urteil: u.urteil, zeile: u.zeile, dBild: u.dBild, sigma: u.flaechen.map((f) => f && f.sigma), gegenSigma: u.gegen && u.gegen.sigma, dateien }; // prettier-ignore
+    }
     // DER BELEG DES BILDS (werk 2, das Abnahme-Buch): was die Welt von diesem Autor trug (`/akt` tausch, je Datei der jüngste Blob) und
     // der Code, mit dem dieser Akt lief — die Werkbank und ihre Bibliothek, dazu jede Datei des Baums, die vom Kopf der Welt abweicht
     const traegt = {};
@@ -18067,7 +18115,7 @@ async function blickBefehl() {
     const basis = abnahmeBasis({ welt: akt.welt });
     const eigen = basis ? gitRuf("diff", "--name-only", "--no-renames", basis).stdout.split("\n").filter(Boolean) : [];
     for (const d of [...(ab && ab.status === 0 ? ab.stdout.split("\n").filter(Boolean) : []), ...eigen]) code[d] = fs.existsSync(path.join(root, d)) ? werkBlob(fs.readFileSync(path.join(root, d))) : ABNAHME_WEG; // prettier-ignore
-    const zeile ={ bild: datei, wann: new Date().toISOString(), port: PORT, autor: autorName(), pose: p, alter: e.alter, weltOffen: e.weltOffen, ...(B.offen && { offen: B.offen }), zurueck: e.zurueck, vor: e.vor, tuer, bilder: e.n, ...(B.stunde && { stunde: B.stunde }), traegt, code }; // prettier-ignore
+    const zeile ={ bild: datei, wann: new Date().toISOString(), port: PORT, autor: autorName(), pose: p, alter: e.alter, weltOffen: e.weltOffen, ...(B.offen && { offen: B.offen }), zurueck: e.zurueck, vor: e.vor, tuer, bilder: e.n, ...(B.stunde && { stunde: B.stunde }), ...(serie && { serie }), traegt, code }; // prettier-ignore
     const abnahme = datei.replace(/\.(jpe?g|png)$/i, "") + ".abnahme.json";
     jsonAb(abnahme, zeile);
     const patch = abnahmePatch(basis, eigen);
@@ -18076,7 +18124,12 @@ async function blickBefehl() {
     const of = Object.entries(B.offen || {}).map(([k, v]) => `${k} ${v}`).join(" · ");
     console.log(`  ${al} · ${of ? `TROTZ OFFEN nach ${Math.round((warteBis - t0) / 1000)} s: ${of}` : `_weltOffen() alle 0 (${Object.keys(e.weltOffen || {}).length} Felder)`} · Sicht ${e.zurueck ? "zurück wie vorher" : "NICHT zurück"} (${e.vor.modus}, Gier ${(+e.vor.gier).toFixed(3)}, Nick ${(+e.vor.nick).toFixed(3)}) · ${tz}`); // prettier-ignore
     stundeZeile(B);
-    if (!e.zurueck || (B.stunde && !B.stunde.ok)) process.exitCode = 1;
+    // DIE SERIE SPRICHT ZULETZT: LEER ist ein Bruch (Exit 1), IM ÜBERGANG kein Befund (Exit 2, erneut blicken), VERDECKT ein Ding vor dem Auge
+    if (serie) console.log(`  ${serie.zeile} · Verdacht: ${serie.verdacht.join(" · ")} · Bilder ${serie.dateien.map((d) => path.basename(d)).join(", ")}`); // prettier-ignore
+    else if (e.daumen) console.log(`  EIN BILD (kein Verdacht: σ ${(FS.flaeche(e.daumen) || {}).sigma}, Welt ${e.alter ? e.alter.seitLadenS : "?"} s, jüngster Tausch ${blickTauschS(akt.tausch)} s) — --einzeln nimmt nie eine Serie`); // prettier-ignore
+    else console.log("  OHNE DAUMEN: die Tür baut den Blick aus einem älteren Code (kein daumen) — kein Urteil der Serie");
+    if (!e.zurueck || (B.stunde && !B.stunde.ok) || (serie && serie.urteil === "LEER")) process.exitCode = 1;
+    else if (serie && serie.urteil === "IM ÜBERGANG") process.exitCode = 2;
 }
 function blickSelbsttest() {
     const f = [];
@@ -18090,6 +18143,12 @@ function blickSelbsttest() {
     if (!d.bild || !d.offen || d.offen.leute !== 1403) f.push("nach der kurzen Spanne gab die offene Welt kein Bild oder verschwieg ihre Felder");
     if (blickBefund({ fehler: "eval brach" }).bild) f.push("ein Fehler der Tür gab ein Bild");
     if (blickBefund({ ergebnis: { offen: {}, bild: null, n: 0 } }).bild) f.push("eine Antwort ohne Frame gab ein Bild");
+    // DER VERDACHT (platz7 9.12.): die Fläche der OMEN (σ 1,44), die junge Welt und der frische Tausch rufen die Serie, die stehende Welt nie
+    const alt = { alter: { seitLadenS: 1409.6 } };
+    if (blickVerdacht({ e: alt, tausch: [{ seitS: 575 }], flaeche: { leer: true, sigma: 1.44 } }).length !== 1) f.push("die Fläche der OMEN rief keine Serie");
+    if (blickVerdacht({ e: alt, tausch: [{ seitS: 575 }], flaeche: { leer: false, sigma: 39 } }).length) f.push("die stehende Welt rief eine Serie");
+    if (!blickVerdacht({ e: { alter: { seitLadenS: 30 } }, tausch: [], flaeche: null }).length) f.push("die junge Welt rief keine Serie");
+    if (!blickVerdacht({ e: alt, tausch: [{ seitS: 575 }, { seitS: 3 }], flaeche: null }).length) f.push("der frische Tausch rief keine Serie");
     // die Welt-Seite, nie ein Studio-Slave im selben Browser
     if (!istWeltSeite("http://localhost:4396/index.html") || !istWeltSeite("http://127.0.0.1:4490/index.html?welt=1")) f.push("istWeltSeite erkennt die Welt nicht");
     if (istWeltSeite("http://127.0.0.1:53766/worlds/portale/index.html") || istWeltSeite("about:blank")) f.push("istWeltSeite nahm ein Studio oder eine leere Seite");
