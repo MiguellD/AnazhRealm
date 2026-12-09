@@ -1890,7 +1890,7 @@
     }
 
     // DIE STREU EINER REGION (B-Streu): ihre Felder (Steilheit · Feuchte · lebendig je Texel, Float32 wie jeder Bake) und die
-    // Würfe ihrer Zellen — je Schicht in Zeilen-Reihe (cz-major, cx-minor) jede Zelle, die Abstand, Steilheit und den Dichte-Wurf
+    // Würfe ihrer Zellen — je Schicht in der Reihe ihres Rangs (`streuRang`) jede Zelle, die Abstand, Steilheit und den Dichte-Wurf
     // trägt, als STREU_WURF Zahlen [cellX, cellZ, x, z, yaw, scale, hash, lebendig, feuchte]. EINE Regel für den Haupt-Faden
     // (One-Shot) und den Streu-Faden (voxel-worker `streu-region`, die Region der Ankunft); die Leser des Orts reicht der Host
     // (`leser`: surfaceYAt · slopeAt · feuchteAt · fieldAt). Was der Zustand des Hosts urteilt (Promotion, Tat, Wasser, Asset, die
@@ -1922,6 +1922,51 @@
         };
     }
     const STREU_WURF = 9;
+    // DER RANG EINES WURFS (ankunft2 9.12., FUND dcebe2c3ea): eine reine Funktion der Zelle `cx`,`cz` in ihrer Region (0 … n−1 je
+    // Achse) und des Salzes ihrer Schicht → eine ganze Zahl, je Zelle der Region eine andere. Die Reihe der Ränge ist PROGRESSIV und
+    // geschichtet: die Zelle sinkt durch den Quadbaum der Region (je Ebene zwei Bits, auf 2^stufen Teile der Region skaliert), die
+    // GROBE Ebene steht in den NIEDRIGEN Bits des Rangs (die Morton-Zahl Ziffer um Ziffer umgekehrt) — die ersten 4^k Ränge legen je
+    // Feld der Ebene k einen Wurf; je Knoten mischt ein Hash die Reihe seiner vier Kinder (Owen 1995, „scrambled nets“), so steht kein
+    // Gitter im Bild. Der Deckel einer Region ist damit eine Schwelle auf dem Rang: jede Vorsilbe der Reihe ist eine gleichmäßige
+    // Stichprobe derselben Fläche (Dunbar & Humphreys 2006, progressive Poisson-Scheiben; Clark & Evans 1954: R = 1 zufällig,
+    // 2,1491 Sechseck — die Reihe trägt R ≈ 1,2–1,4), ein kleinerer Deckel ist eine Teilmenge des größeren. Bis hier kam die Reihe
+    // der Zeilen (cz-major), und der Deckel brach sie ab: 55 von ≈ 2 800 Würfen, die Bäume einer Region in ihren ersten zwei
+    // Zellreihen (R 0,22, Z-Ausdehnung 0,02 — im Bild Baumreihen alle 256 m). `tafel` (Int8Array, −1 gefüllt, 2·4^(stufen−1)) ist das
+    // Gedächtnis der Mischung je Knoten für EINE Region und Schicht — sein Schlüssel ist der Knoten, Salz und Stufen trägt der Aufrufer.
+    function streuRang(cx, cz, n, salt, tafel = null) {
+        let stufen = 1;
+        while (1 << stufen < n) stufen++;
+        const u = Math.floor((cx * (1 << stufen)) / n);
+        const v = Math.floor((cz * (1 << stufen)) / n);
+        let knoten = 1;
+        let rang = 0;
+        for (let k = 0; k < stufen; k++) {
+            const b = stufen - 1 - k;
+            const d = ((u >> b) & 1) | (((v >> b) & 1) << 1);
+            let misch = tafel ? tafel[knoten] : -1;
+            if (misch < 0) {
+                misch = streuPcg((knoten * 2654435761) ^ (salt >>> 0), (k + 1) * 40503) & 3;
+                if (tafel) tafel[knoten] = misch;
+            }
+            rang += (d ^ misch) * 4 ** k;
+            knoten = knoten * 4 + d;
+        }
+        return rang;
+    }
+    // der Rang der Zelle `cellX`,`cellZ` (Welt-Zellen der Schicht `layer`: name, cellM) in der Region `regX`,`regZ` — dieselbe Zahl, nach
+    // der `streuRegion` ihre Würfe reiht (Leser: der Nerv des Deckels im Host, `_scatterPass`)
+    function streuRangDerZelle(cellX, cellZ, regX, regZ, layer, regionM) {
+        const n = Math.round(regionM / layer.cellM);
+        let salt = 0;
+        for (let i = 0; i < layer.name.length; i++) salt = (salt * 131 + layer.name.charCodeAt(i)) >>> 0;
+        return streuRang(cellX - Math.round((regX * regionM) / layer.cellM), cellZ - Math.round((regZ * regionM) / layer.cellM), n, salt); // prettier-ignore
+    }
+    // DER NERV DES DECKELS (ankunft2 9.12.): ein Pass, der Plätze setzt, nimmt die Würfe in steigendem Rang — `vorher` der Rang des
+    // letzten gesetzten Platzes, `jetzt` der des neuen. Fällt der Rang, bricht der Deckel eine andere Reihe ab als die des Rangs
+    // (die Region wird von ihrer Reihenfolge abhängig, nicht von Saat und Ort) → true
+    function streuDeckelNachRangBricht(vorher, jetzt) {
+        return Number.isFinite(vorher) && Number.isFinite(jetzt) && jetzt < vorher;
+    }
     function streuFelder(B, L) {
         const R = B.res;
         const felder = new Map();
@@ -1974,10 +2019,13 @@
             );
         const feld = streuFelder(a.bake, a.leser);
         return a.layers.map((layer) => {
-            const out = [];
+            const roh = [];
             const klima = layer.kind === "rock" ? 1 : layer.kind === "tree" ? W.wald : W.decke;
             const cellM = layer.cellM;
             const n = Math.round(SC.regionM / cellM);
+            const stufen = Math.max(1, Math.ceil(Math.log2(Math.max(2, n))));
+            const mischTafel = new Int8Array(2 * 4 ** (stufen - 1)).fill(-1);
+            const fach = new Int32Array(4 ** stufen).fill(-1); // je Rang der Ort seines Wurfs in `roh`
             const bx = Math.round((a.regX * SC.regionM) / cellM);
             const bz = Math.round((a.regZ * SC.regionM) / cellM);
             const slopeMax = Number.isFinite(layer.slopeMax) ? layer.slopeMax : SC.slopeMax;
@@ -2006,9 +2054,17 @@
                             : Math.min(0.95, floor + f.lebendig * SC.densityScale);
                     if (streuPcgFloat(cellX ^ salt, cellZ, 9) >= prob * a.fdScale * klima) continue;
                     const h = streuPcg((cellX ^ a.seedHash ^ salt) >>> 0, (cellZ * 2654435761) >>> 0);
-                    out.push(cellX, cellZ, tf.x, tf.z, tf.yaw, tf.scale, h, f.lebendig, f.moisture);
+                    roh.push(cellX, cellZ, tf.x, tf.z, tf.yaw, tf.scale, h, f.lebendig, f.moisture);
+                    fach[streuRang(cx, cz, n, salt, mischTafel)] = roh.length - STREU_WURF;
                 }
-            return new Float64Array(out);
+            // die Würfe in der Reihe ihres Rangs (`streuRang`, je Zelle der Region ein anderer): ein Fach je Rang, gelesen in
+            // steigender Reihe — der Deckel des Hosts nimmt eine Vorsilbe, eine Schwelle auf dem Rang
+            const SW = STREU_WURF;
+            const out = new Float64Array(roh.length);
+            let j = 0;
+            for (let r = 0; r < fach.length; r++)
+                if (fach[r] >= 0) for (let k = 0, o = fach[r]; k < SW; k++) out[j++] = roh[o + k];
+            return out;
         });
     }
 
@@ -2086,6 +2142,9 @@
         streuPcgFloat,
         streuZelle,
         STREU_WURF,
+        streuRang,
+        streuRangDerZelle,
+        streuDeckelNachRangBricht,
         streuRegion,
     });
 })(typeof self !== "undefined" ? self : typeof globalThis !== "undefined" ? globalThis : this);

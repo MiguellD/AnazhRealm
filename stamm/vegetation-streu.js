@@ -616,11 +616,20 @@ class AnazhRealm_vegetation_streu {
                     S.w++;
                 }
             }
-        // DER PASS BIS ZUM CAP: jeder Wurf, der steht oder wartet, nimmt seinen Platz
+        // DER PASS BIS ZUM CAP: jeder Wurf, der steht oder wartet, nimmt seinen Platz. Die Würfe kommen in der Reihe ihres Rangs
+        // (phyto-core `streuRang`): der Cap nimmt eine Vorsilbe der Reihe — eine Schwelle auf dem Rang, die Plätze liegen
+        // gleichmäßig über der Region, ein kleinerer Cap ist eine Teilmenge des größeren (bis 9.12. die Reihe der Zeilen: die
+        // Bäume einer Region in ihren ersten zwei Zellreihen, FUND dcebe2c3ea)
+        const P = globalThis.__phytoCore;
         for (; S.i < darts.length && S.plaetze.length < cap; S.i += W) {
             if (voll()) return;
             const r = this._streuWurf(region, layer, layerSalt, darts, S.i, regX, regZ, auge);
             if (r === false) continue;
+            // DER NERV DES DECKELS (`streuDeckelNachRangBricht`): der neue Platz trägt keinen kleineren Rang als der letzte
+            const rang = P.streuRangDerZelle(darts[S.i], darts[S.i + 1], regX, regZ, layer, SC.regionM);
+            if (P.streuDeckelNachRangBricht(S.rang, rang) && !region._deckelGemeldet)
+                (region._deckelGemeldet = true), this._bruchMelden(`STREU-DECKEL NICHT NACH RANG: Region ${regX},${regZ} Schicht ${layer.name} setzt Platz ${S.plaetze.length} mit Rang ${rang} nach Rang ${S.rang} — der Cap ${cap} bricht eine andere Reihe ab als die des Rangs, die Streu hängt an der Reihenfolge statt an Saat und Ort (Schwelle: der Rang fällt; Täter: phyto-wald.js streuRegion)`); // prettier-ignore
+            S.rang = rang;
             S.plaetze.push({ i: S.i, cell: r || null });
             if (r) region.cells.push(r);
         }

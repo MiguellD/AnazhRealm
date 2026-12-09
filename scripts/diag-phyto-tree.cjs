@@ -751,4 +751,42 @@ if (process.argv.includes("--silhouetten")) {
     ok("Silhouetten-Paare: das Gesetz der Wuchsform trägt 100 Saaten je Art unterscheidbar (≥ 95 %)", gP >= 95, `Gesetz ${gP} % · Welt ${wP} %`); // prettier-ignore
 }
 
+// (s) DER DECKEL DER STREU IST EINE SCHWELLE AUF DEM RANG (ankunft2 9.12., FUND dcebe2c3ea): `streuRegion` reiht die Würfe nach
+// `streuRang` — die Vorsilbe des Caps (55 Bäume einer 256-m-Region) liegt gleichmäßig über der Fläche (Clark & Evans 1954: R = 1
+// zufällig, 2,1491 Sechseck; Soll 0,9–1,6, die Reihe der Zeilen trug 0,22) und deckt die Region (Z-Ausdehnung ≥ 0,8, Zeilen 0,02);
+// die Menge der Würfe bleibt dieselbe; der Nerv `streuDeckelNachRangBricht` feuert auf die Zeilen-Reihe, still auf der des Rangs
+{
+    const C = mainCore;
+    const W = C.STREU_WURF;
+    const SC = { regionM: 256, innerM: 64, outerM: 384, slopeMax: 0.9, densityFloor: 0.05, densityScale: 1.5 };
+    const baum = { name: "tree", cellM: 3.4, floor: 0.05, scaleBase: 1, scaleVar: 0.5, slopeMax: 0.9, kind: "tree" };
+    const leser = { surfaceYAt: () => 0, slopeAt: () => 0.1, feuchteAt: () => 0.5, fieldAt: (x, z) => ({ lebendig: 0.3 + 0.2 * Math.sin(x / 40) * Math.cos(z / 55) }) }; // prettier-ignore
+    const [d] = C.streuRegion({ regX: 2, regZ: 2, px: 896, pz: 640, fdScale: 1, wuchs: { wald: 1, decke: 1 }, seedHash: 12345, layers: [baum], bake: { res: 32, sizeM: 256, texelM: 8 }, SC, leser }); // prettier-ignore
+    const pts = [];
+    let faellt = 0;
+    let rang0;
+    for (let i = 0; i < d.length; i += W) {
+        const r = C.streuRangDerZelle(d[i], d[i + 1], 2, 2, baum, 256);
+        if (C.streuDeckelNachRangBricht(rang0, r)) faellt++;
+        rang0 = r;
+        if (pts.length < 55) pts.push([d[i + 2], d[i + 3]]);
+    }
+    const z = pts.map((p) => p[1]);
+    const zAlle = Array.from({ length: d.length / W }, (_, k) => d[k * W + 3]);
+    const xAlle = Array.from({ length: d.length / W }, (_, k) => d[k * W + 2]);
+    const spanne = (v) => Math.max(...v) - Math.min(...v);
+    let nn = 0;
+    for (const p of pts) nn += Math.min(...pts.filter((q) => q !== p).map((q) => Math.hypot(p[0] - q[0], p[1] - q[1])));
+    const R = nn / pts.length / (0.5 * Math.sqrt((spanne(xAlle) * spanne(zAlle)) / pts.length));
+    const ausd = spanne(z) / spanne(zAlle);
+    // die Zeilen-Reihe (cz, dann cx) derselben Würfe — der Bruch, den der Nerv nennt
+    const zeilen = Array.from({ length: d.length / W }, (_, k) => [d[k * W + 1], d[k * W]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]); // prettier-ignore
+    let feuert = false;
+    for (let k = 1; k < zeilen.length && !feuert; k++)
+        feuert = C.streuDeckelNachRangBricht(C.streuRangDerZelle(zeilen[k - 1][1], zeilen[k - 1][0], 2, 2, baum, 256), C.streuRangDerZelle(zeilen[k][1], zeilen[k][0], 2, 2, baum, 256)); // prettier-ignore
+    console.log(`      STREU-DECKEL: ${d.length / W} Würfe, Cap 55 → Clark-Evans R ${R.toFixed(2)} · Z-Ausdehnung ${ausd.toFixed(2)} · Rang fällt ${faellt}× · Nerv auf Zeilen-Reihe ${feuert ? "feuert" : "still"}`); // prettier-ignore
+    ok("Streu-Deckel: die Vorsilbe des Rangs liegt gleichmäßig (Clark-Evans R 0,9–1,6, Z-Ausdehnung ≥ 0,8)", R >= 0.9 && R <= 1.6 && ausd >= 0.8, `R ${R.toFixed(2)} · Z ${ausd.toFixed(2)}`); // prettier-ignore
+    ok("Streu-Deckel: der Nerv schweigt auf der Reihe des Rangs und feuert auf der Zeilen-Reihe", faellt === 0 && feuert, `fällt ${faellt} · Zeilen ${feuert}`); // prettier-ignore
+}
+
 wandEnde(errs, "PHYTO-KERN: der Wuchs trägt die Gesetze, Main + Worker aus EINER Quelle (Gesetz #0).");

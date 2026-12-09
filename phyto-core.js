@@ -1052,6 +1052,9 @@
         kleeStufe,
         bodenStoffe,
         STREU_WURF,
+        streuRang,
+        streuRangDerZelle,
+        streuDeckelNachRangBricht,
         streuRegion,
     } = N;
 
@@ -1966,6 +1969,9 @@
         streuPcgFloat: streuPcgFloat,
         streuZelle: streuZelle,
         streuRegion: streuRegion,
+        streuRang: streuRang,
+        streuRangDerZelle: streuRangDerZelle,
+        streuDeckelNachRangBricht: streuDeckelNachRangBricht,
         STREU_WURF: STREU_WURF,
         vn2: vn2,
         fbm2: fbm2,
