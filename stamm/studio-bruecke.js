@@ -886,101 +886,39 @@ class AnazhRealm_studio_bruecke {
         return { ...u, ankunft: u.fall === "bauer" && T.produkte.some((p) => p.leser === "_kernWeltAmOrt") };
     }
     // DIE ART EINES BUCHS (`kernTausch`): sein Namensraum — die Zeile des Manifests, sonst der Text (`var __xCore =` · `root.__xCore =`)
-    // — und, trägt es Top-Level-Bindungen, die ein zweites Laden im Raum der Seite nicht neu bindet (`const`, `let`, `class`: „bereits
-    // deklariert“; foundry-core trägt 21 davon neben 187 `var` und `function`), die Liste seiner Top-Level-Namen (`klassisch`)
+    // — und, trägt es Top-Level-Bindungen (`const`, `let`, `class`; foundry-core trägt 22), die Liste seiner Top-Level-Namen
+    // (`klassisch`, die Hülle zählt sie: `buchNamen`) — ein solches Buch zieht um (`_klassischPlan`)
     static _kernBuchArt(text, ns) {
-        const namen = [...text.matchAll(/^(const|let|var|function|async function|class) ([A-Za-z_$][\w$]*)/gm)].map(
-            (m) => ({ art: m[1].replace("async ", ""), n: m[2] })
-        );
+        const namen = AnazhRealm._huelleGesetz().buchNamen(text);
         const lex = namen.some((x) => x.art === "const" || x.art === "let" || x.art === "class");
         const m = ns ? null : /(?:^var |\b(?:root|self|globalThis)\.)(__\w+Core)\s*=(?!=)/m.exec(text);
         return { ns: ns || (m && m[1]) || null, klassisch: lex ? namen : null };
     }
-    // DER UMZUG EINES KLASSISCHEN BUCHS (`kernTausch`; Band: Erlang/OTP `code_change` — die Fassung wechselt, der Zustand wandert,
-    // erlang.org/doc/system/release_handling): der neue Text läuft in SEINEM Raum (eine Funktion um ihn, als Blob-Skript), seine
-    // Top-Level-Namen kommen heraus; die alten lexikalischen Bindungen der Seite liest ein zweites Blob-Skript. Dann je Name:
-    // `function` und `var` — die Seite nimmt den neuen Wert (`setze`); ein offenes Objekt (`const WIND = {…}`) — die alte Bindung
-    // spiegelt die neuen Schlüssel, und jede Zelle (`{ value }`, die ein Stoff oder Knoten hält) REIST in das neue (`spiegle`); ein
-    // unveränderter Wert bleibt. NICHT reist (`nicht`, die Seite lädt laut neu): ein geänderter fester Wert (Zahl, gefrorene Tafel)
-    // einer Bindung, die ein anderes Buch der Seite liest — sie bliebe alt —, und ein Name, den das Buch selbst schreibt (Zustand)
-    // und ein anderes Buch liest. Nichts davon fasst die Seite an, bis `_klassischAnnehmen` (nach der Pflicht).
+    // DAS GESETZ DES UMZUGS WOHNT IN DER HÜLLE (schlange1, Schlange A3 + A8): worlds/huelle/huelle.js `klassischPlan` ·
+    // `klassischAnnehmen` · `buchNamen` — die Seite jedes Studios und die Welt ziehen ein klassisches Buch nach EINEM Gesetz um (bis
+    // hier stand es hier, und jedes Studio lud dasselbe Buch kalt: 34 von 1 089 Zügen der Radeon 8.–9.12.). Fehlt die Hülle, bricht
+    // der Tausch laut (fail-closed), nie ein Zwilling hier
+    static _huelleGesetz() {
+        const H = globalThis.AnazhHuelle;
+        if (!H || typeof H.klassischPlan !== "function")
+            throw new Error(
+                "die Hülle (worlds/huelle/huelle.js) trägt das Gesetz des Umzugs nicht — `klassischPlan` fehlt"
+            );
+        return H;
+    }
+    // DER UMZUG EINES KLASSISCHEN BUCHS (`kernTausch`): das Gesetz der Hülle, geladen als Blob-Skript der Seite, gelesen gegen die
+    // anderen Bücher der Seite (`_seitenTexte`); nichts fasst die Seite an, bis `_klassischAnnehmen` (nach der Pflicht)
     async _klassischPlan(text, url, namen, eigene) {
-        const fang = "__kernFang" + (AnazhRealm._fangNr = (AnazhRealm._fangNr | 0) + 1);
-        const liste = (L) =>
-            "{" +
-            L.map((x) => `${JSON.stringify(x.n)}: typeof ${x.n} === "undefined" ? undefined : ${x.n}`).join(", ") +
-            "}";
-        const lexArt = (x) => x.art === "const" || x.art === "let" || x.art === "class";
-        let vorher, neu;
-        try {
-            await AnazhRealm._skriptLaden(`globalThis.${fang} = ${liste(namen.filter(lexArt))};`, url);
-            vorher = globalThis[fang];
-            await AnazhRealm._skriptLaden(
-                `globalThis.${fang} = (function () {\n${text}\n;return ${liste(namen)};\n})();`,
-                url
-            );
-            neu = globalThis[fang];
-        } finally {
-            delete globalThis[fang];
-        }
-        if (!neu) throw new Error(url.replace(/\?.*$/, "").replace(/^.*\//, "") + " gibt seine Namen nicht heraus");
-        const esc = (n) => n.replace(/\$/g, "\\$");
-        const schreibt = (n) =>
-            (
-                text.match(
-                    new RegExp(
-                        "(^|[^\\w$.])" + esc(n) + "\\s*(?:[-+*/%&|^]|\\*\\*|<<|>>>?|&&|\\|\\||\\?\\?)?=(?![=>])",
-                        "g"
-                    )
-                ) || []
-            ).length > 1;
-        let leser = null;
-        const liest = async (n) => {
-            leser = leser || (await this._seitenTexte(eigene));
-            const re = new RegExp("(^|[^\\w$.])" + esc(n) + "(?![\\w$])");
-            return leser.some((t) => re.test(t));
-        };
-        const offen = (v) =>
-            !!v &&
-            typeof v === "object" &&
-            !Object.isFrozen(v) &&
-            [Object.prototype, null].includes(Object.getPrototypeOf(v));
-        const roh = (v) =>
-            JSON.stringify(v, (k, w) =>
-                typeof w === "function" ? String(w) : ArrayBuffer.isView(w) ? Array.from(w) : w
-            );
-        const gleich = (a, b) => a === b || (typeof a === typeof b && typeof a !== "number" && roh(a) === roh(b));
-        const p = { url, neu, setze: [], spiegle: [], nicht: [], zahl: null };
-        for (const x of namen) {
-            const v = neu[x.n];
-            if (lexArt(x)) {
-                const a = vorher[x.n];
-                if (a !== undefined && offen(a) && offen(v)) p.spiegle.push([a, v]);
-                else if (a === undefined ? v === undefined : gleich(a, v) && !(x.art === "let" && schreibt(x.n)))
-                    continue;
-                else if (await liest(x.n))
-                    p.nicht.push(
-                        `${x.n} (${x.art}) ${a === undefined ? "ist neu" : schreibt(x.n) ? "ist sein Zustand" : "änderte sich"} — ein anderes Buch der Seite liest die alte Bindung`
-                    );
-                continue;
-            }
-            if (x.art === "var" && schreibt(x.n) && (await liest(x.n)))
-                p.nicht.push(`${x.n} (var) ist sein Zustand — ein anderes Buch der Seite liest ihn am Wirt`);
-            p.setze.push([x.n, v]);
-        }
-        p.zahl = { setze: p.setze.length, spiegle: p.spiegle.length, nicht: p.nicht.length };
-        return p;
+        return AnazhRealm._huelleGesetz().klassischPlan({
+            text,
+            url,
+            namen,
+            laden: (code, u) => AnazhRealm._skriptLaden(code, u),
+            leser: () => this._seitenTexte(eigene),
+        });
     }
     static _klassischAnnehmen(p) {
-        const zelle = (v) => !!v && typeof v === "object" && !Array.isArray(v) && "value" in v;
-        for (const [n, v] of p.setze) globalThis[n] = v;
-        for (const [a, v] of p.spiegle) {
-            for (const k of Object.keys(a)) if (!(k in v)) delete a[k];
-            for (const k of Object.keys(v))
-                if (zelle(a[k]) && zelle(v[k]))
-                    v[k] = a[k]; // die Zelle reist: Stoffe und Knoten halten sie
-                else a[k] = v[k];
-        }
+        AnazhRealm._huelleGesetz().klassischAnnehmen(p);
     }
     // DIE LESER DER SCHLÜSSEL `namen` IM STAND NACH DEM ZUG (`kernTausch`, die Pflicht am Zug): je Name die Skripte der Seite und der
     // Faden des Gesetzes (`FADEN_QUELLE.faden`), deren Code ihn als Namen trägt (`x.name`, `name`, `["name"]`) — vom Server, wie er

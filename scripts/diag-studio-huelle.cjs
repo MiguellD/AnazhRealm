@@ -543,7 +543,18 @@ function selbsttest() {
     h9 += ` · Recht der Welt ${recht ? "angewandt" : "NICHT angewandt"} (Scheibe ${scheibe.castShadow ? "wirft" : "-"}/${scheibe.material.forceSinglePass ? "ein Zug" : "zwei Züge"}, Glut ${licht.castShadow ? "wirft" : "-"}, Lack ${lack.castShadow ? "wirft" : "-"})`;
     const h9ok = /ein Licht PointLight .* die Belichtung undefined statt 1 · ein Himmel neben/.test(h9) && recht;
     console.log(`${h9ok ? "✅" : "❌"} SELBST-TEST H9 ${h9}`);
-    return ok && h9ok && !gangBasis.length;
+    // DER NERV DES TAUSCHS (schlange1, huelle `tauschHeiss`): provoziert — ein klassisches Buch lädt kalt an seinen Bindungen auf einer
+    // Seite mit blob: → er feuert; ohne Bruch (die Hülle selbst, eine Seite ohne blob:) → still
+    const H14 = /    function tauschHeiss\(datei, grund, blob\) \{[\s\S]*?\n    \}\n/.exec(echt["worlds/huelle/huelle.js"] || "");
+    let h14ok = false;
+    if (H14) {
+        const nerv = require("vm").runInNewContext(H14[0] + "; tauschHeiss", {});
+        const feuert = nerv("foundry-core.js", "trägt Top-Level-Bindungen (const · let · class) — ein zweites Laden bindet sie nicht neu", true); // prettier-ignore
+        const still = [nerv("worlds/huelle/huelle.js", "die Hülle selbst — sie trägt die Brücke der Seite", true), nerv("foundry-core.js", "trägt Top-Level-Bindungen", false)]; // prettier-ignore
+        h14ok = /^NERV tauschHeiss: foundry-core\.js/.test(feuert || "") && still.every((x) => x === null);
+        console.log(`${h14ok ? "✅" : "❌"} SELBST-TEST H14 Nerv tauschHeiss: provoziert → ${feuert ? "feuert" : "still"}, ohne Bruch → ${still.every((x) => x === null) ? "still" : "feuert"}`); // prettier-ignore
+    } else console.log("❌ SELBST-TEST H14 die Hülle trägt den Nerv tauschHeiss nicht");
+    return ok && h9ok && h14ok && !gangBasis.length;
 }
 
 // ── DER GANG (`--engine`, Rezept linse: lokal die GPU, CI swiftshader): je Seite der Hülle EIN Besuch im echten Browser —

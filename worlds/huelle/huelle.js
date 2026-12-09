@@ -1987,6 +1987,137 @@
     // erst dann bindet die Seite (`bruecke({ tausch })`) und baut ihr Werk. Bis hier lud fachwerk (Faden der Bühne) bei jedem Zug die
     // Seite ganz: Zug 52 an fachwerk-core.js 2 333 ms Laden, Speichern → Bild 10,2 s.
     //   tausch(dateien) → { getauscht: [{ datei, ns }], kalt: [{ datei, grund }], fehler: [text], buehne: [{ ms, kerne }], ms }
+    // DER UMZUG EINES KLASSISCHEN BUCHS — EIN Gesetz für die Seite eines Studios und die Welt (schlange1, Schlange A3 + A8; Band:
+    // Erlang/OTP `code_change` — die Fassung wechselt, der Zustand wandert, erlang.org/doc/system/release_handling; Flutter Hot Reload
+    // 2025: „Reloaded 1 of 448 libraries in 978 ms“, docs.flutter.dev/tools/hot-reload). Bis hier lud JEDES Studio einen Kern mit
+    // Top-Level-Bindungen (const · let · class) kalt — 34 von 1 089 Zügen der Radeon 8.–9.12. (foundry-core 16, koerperstudio 10,
+    // fachwerk 8) —, während der Tausch der Welt (`kernTausch`) ihn schon umzog: ein Zwilling des Gesetzes, zwei Antworten auf
+    // dieselbe Datei. Jetzt steht das Gesetz HIER, die Brücke der Welt ruft es (`_klassischPlan` · `_klassischAnnehmen`).
+    // Der neue Text läuft in SEINEM Raum (eine Funktion um ihn, als Blob-Skript), seine Top-Level-Namen kommen heraus; die alten
+    // lexikalischen Bindungen der Seite liest ein zweites Blob-Skript. Je Name: `function` und `var` — die Seite nimmt den neuen Wert
+    // (`setze`); ein offenes Objekt (`const WIND = {…}`) — die alte Bindung spiegelt die neuen Schlüssel, jede Zelle (`{ value }`, die
+    // ein Stoff oder Knoten hält) REIST in das neue (`spiegle`); ein unveränderter Wert bleibt. NICHT reist (`nicht`, die Seite lädt
+    // laut neu): ein geänderter fester Wert einer Bindung, die ein anderes Buch der Seite liest, und ein Name, den das Buch selbst
+    // schreibt (Zustand) und ein anderes Buch liest. Nichts davon fasst die Seite an, bis `klassischAnnehmen`.
+    //   buchNamen(text) → [{ art, n }] · lexikalisch(namen) → bool
+    function buchNamen(text) {
+        return Array.from(String(text || "").matchAll(/^(const|let|var|function|async function|class) ([A-Za-z_$][\w$]*)/gm)).map(function (m) {
+            return { art: m[1].replace("async ", ""), n: m[2] };
+        });
+    }
+    function lexArt(x) {
+        return x.art === "const" || x.art === "let" || x.art === "class";
+    }
+    //   klassischPlan({ text, url, namen, laden(code, url) → Promise, leser() → Promise<[text]> }) → { url, neu, setze, spiegle, nicht, zahl }
+    async function klassischPlan(o) {
+        var text = o.text,
+            url = o.url,
+            namen = o.namen || buchNamen(o.text);
+        var fang = "__kernFang" + (wurzel.__kernFangNr = (wurzel.__kernFangNr | 0) + 1);
+        var liste = function (L) {
+            return "{" + L.map((x) => JSON.stringify(x.n) + ": typeof " + x.n + ' === "undefined" ? undefined : ' + x.n).join(", ") + "}"; // prettier-ignore
+        };
+        var vorher, neu;
+        try {
+            await o.laden("globalThis." + fang + " = " + liste(namen.filter(lexArt)) + ";", url);
+            vorher = wurzel[fang];
+            await o.laden("globalThis." + fang + " = (function () {\n" + text + "\n;return " + liste(namen) + ";\n})();", url);
+            neu = wurzel[fang];
+        } finally {
+            delete wurzel[fang];
+        }
+        if (!neu) throw new Error(String(url).replace(/\?.*$/, "").replace(/^.*\//, "") + " gibt seine Namen nicht heraus");
+        var esc = (n) => n.replace(/\$/g, "\\$");
+        var schreibt = function (n) {
+            return (text.match(new RegExp("(^|[^\\w$.])" + esc(n) + "\\s*(?:[-+*/%&|^]|\\*\\*|<<|>>>?|&&|\\|\\||\\?\\?)?=(?![=>])", "g")) || []).length > 1; // prettier-ignore
+        };
+        // DER LESER EINER BINDUNG liest sie im CODE — nie in einem Kommentar, einer Zeichenkette oder als Schlüssel eines Objekts
+        // (`{ labor: false }` in foundry-core ist kein Leser von `labor` in koerperstudio; bis hier lud das Studio daran kalt, 18,8 s)
+        var leser = null;
+        var nurCode = function (t) {
+            return String(t)
+                .replace(/\/\*[\s\S]*?\*\//g, " ")
+                .replace(/(^|[^:\\])\/\/.*$/gm, "$1")
+                .replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`/g, '""');
+        };
+        var liest = async function (n) {
+            leser = leser || (await o.leser()).map(nurCode);
+            var re = new RegExp("(^|[^\\w$.])" + esc(n) + "(?![\\w$])", "g");
+            var schluessel = new RegExp("[{,]\\s*" + esc(n) + "\\s*:", "g");
+            return leser.some((t) => (t.match(re) || []).length > (t.match(schluessel) || []).length);
+        };
+        var offen = (v) => !!v && typeof v === "object" && !Object.isFrozen(v) && [Object.prototype, null].includes(Object.getPrototypeOf(v)); // prettier-ignore
+        var roh = (v) => JSON.stringify(v, (k, w) => (typeof w === "function" ? String(w) : ArrayBuffer.isView(w) ? Array.from(w) : w)); // prettier-ignore
+        var gleich = (a, b) => a === b || (typeof a === typeof b && typeof a !== "number" && roh(a) === roh(b));
+        var p = { url: url, neu: neu, setze: [], spiegle: [], nicht: [], zahl: null };
+        for (var x of namen) {
+            var v = neu[x.n];
+            if (lexArt(x)) {
+                var a = vorher[x.n];
+                if (a !== undefined && offen(a) && offen(v)) p.spiegle.push([a, v]);
+                else if (a === undefined ? v === undefined : gleich(a, v) && !(x.art === "let" && schreibt(x.n))) continue;
+                else if (await liest(x.n))
+                    p.nicht.push(x.n + " (" + x.art + ") " + (a === undefined ? "ist neu" : schreibt(x.n) ? "ist sein Zustand" : "änderte sich") + " — ein anderes Buch der Seite liest die alte Bindung"); // prettier-ignore
+                continue;
+            }
+            if (x.art === "var" && schreibt(x.n) && (await liest(x.n))) p.nicht.push(x.n + " (var) ist sein Zustand — ein anderes Buch der Seite liest ihn am Wirt"); // prettier-ignore
+            p.setze.push([x.n, v]);
+        }
+        p.zahl = { setze: p.setze.length, spiegle: p.spiegle.length, nicht: p.nicht.length };
+        return p;
+    }
+    function klassischAnnehmen(p) {
+        var zelle = (v) => !!v && typeof v === "object" && !Array.isArray(v) && "value" in v;
+        for (var sv of p.setze) wurzel[sv[0]] = sv[1];
+        for (var av of p.spiegle) {
+            var a = av[0],
+                v = av[1];
+            for (var k of Object.keys(a)) if (!(k in v)) delete a[k];
+            for (var k2 of Object.keys(v))
+                if (zelle(a[k2]) && zelle(v[k2])) v[k2] = a[k2]; // die Zelle reist: Stoffe und Knoten halten sie
+                else a[k2] = v[k2];
+        }
+    }
+    // EIN SKRIPT AUS TEXT als Blob (die CSP der Seite trägt blob:, kein eval); sein Wurf beim Laden bricht das Versprechen beim Namen
+    function skriptBlob(text, u) {
+        return new Promise(function (ja, nein) {
+            var b = URL.createObjectURL(new Blob([text], { type: "text/javascript" }));
+            var name = String(u).replace(/\?.*$/, "").replace(/^.*\//, "");
+            var wurf = null;
+            var hoer = function (ev) {
+                if (ev.filename === b) wurf = name + ":" + ev.lineno + ":" + ev.colno + " " + ev.message;
+            };
+            var s = doc.createElement("script");
+            var ende = function (f) {
+                wurzel.removeEventListener("error", hoer);
+                s.remove();
+                URL.revokeObjectURL(b);
+                if (f) nein(new Error(f));
+                else ja();
+            };
+            wurzel.addEventListener("error", hoer);
+            s.onload = () => ende(wurf);
+            s.onerror = () => ende(name + " lädt nicht als Skript (die CSP der Seite trägt kein blob:)");
+            s.src = b;
+            (doc.head || doc.documentElement).appendChild(s);
+        });
+    }
+    // trägt die CSP der Seite blob: für Skripte? (ohne CSP: ja)
+    function blobErlaubt() {
+        var m = doc.querySelector('meta[http-equiv="Content-Security-Policy"]');
+        var c = m ? String(m.getAttribute("content") || "") : "";
+        var s = /(?:^|;)\s*script-src([^;]*)/.exec(c) || /(?:^|;)\s*default-src([^;]*)/.exec(c);
+        return !s || /\bblob:/.test(s[1]);
+    }
+    // DER NERV DES TAUSCHS (schlange1, die Ratsche der Klasse „Tausch, der neu lädt statt heiß zu tauschen“): rein, O(1), an der
+    // Stelle, wo ein Zug sein Kalt SETZT. Ein Grund, den das Gesetz heiß trägt — Top-Level-Bindungen auf einer Seite mit blob: (der
+    // Umzug oben) —, ist ein Bruch: der kalte Zweig kam zurück. Schwelle aus der Quelle (Vite HMR: ein Modul mit Grenze lädt nie die
+    // Seite, vite.dev/guide/api-hmr): 0 solche Ladungen. → null | die Zeile des Bruchs
+    function tauschHeiss(datei, grund, blob) {
+        if (!blob || !/Top-Level-Bindungen/.test(String(grund || ""))) return null;
+        return "NERV tauschHeiss: " + datei + " lädt kalt an seinen Bindungen (const · let · class), obwohl der Umzug (klassischPlan) sie heiß trägt — Täter: der kalte Zweig des Tauschs (worlds/huelle/huelle.js tausch)"; // prettier-ignore
+    }
+    var nervGemeldet = new Set();
     var tauschAnnahme = null;
     // der Wirt der Bühne (jede zeichnet mit dem Renderer der Welt, `buehne`) — er trägt die Naht des Stamms
     function stammWirt() {
@@ -2069,11 +2200,17 @@
         // DER NAMENSRAUM EINES BUCHS: die Regel der Welt (`_kernBuchArt`: `var __xCore =` · `root.__xCore =`, die Zeile mit EINER Datei
         // nennt ihn im Manifest); ein Skript außerhalb des Manifests: sein erster Namensraum (`__x`)
         var KERN_NS = /(?:^var |\b(?:root|self|globalThis)\.)(__\w+Core)\s*=(?!=)/m;
+        var blob = blobErlaubt();
         var nimm = async function (d, ns) {
             var t = await lies(d);
             var h = heiss.find((x) => x.datei === d);
             if (!h) heiss.push((h = { datei: d, el: skripte.get(d), adresse: t.adresse }));
-            if (/^(?:const|let|class) /m.test(t.text)) kalt.push({ datei: d, grund: "trägt Top-Level-Bindungen (const · let · class) — ein zweites Laden bindet sie nicht neu" }); // prettier-ignore
+            // ein klassisches Buch (Top-Level-Bindungen) zieht um (`klassischPlan`) — kalt nur auf einer Seite, deren CSP kein blob: trägt
+            var namen = buchNamen(t.text);
+            if (namen.some(lexArt)) {
+                if (blob) h.klassisch = namen;
+                else kalt.push({ datei: d, grund: "trägt Top-Level-Bindungen und die CSP der Seite kein blob: — der Umzug läuft als Blob-Skript" }); // prettier-ignore
+            }
             h.ns = h.ns || ns;
             return h;
         };
@@ -2130,6 +2267,14 @@
             kalt = heiss.concat(nurFaden.map((x) => ({ datei: x }))).map(function (h) {
                 return { datei: h.datei, grund: "die Seite nimmt keinen Tausch an (`bruecke` ohne `tausch`)" };
             });
+        // der Nerv an der Stelle, wo der Zug sein Kalt setzt: ein Grund, den das Gesetz heiß trägt, steht als Bruch beim Namen (einmal je
+        // Täter laut, in jeder Antwort als Grund des Kalts — die Zeile des Zugs trägt ihn)
+        kalt = kalt.map(function (k) {
+            var bruch = tauschHeiss(k.datei, k.grund, blob);
+            if (!bruch) return k;
+            if (!nervGemeldet.has(k.datei)) (nervGemeldet.add(k.datei), console.error(bruch));
+            return { datei: k.datei, grund: bruch };
+        });
         if (kalt.length || !(heiss.length || nurFaden.length || stammHeiss.length)) return aus({ kalt: kalt });
         schritt("lesen");
         var stammGetauscht = [];
@@ -2156,7 +2301,27 @@
                 return aus({ getauscht: stammGetauscht });
             }
         }
-        // laden: je Kern ein Skript desselben Ursprungs; sein Wurf (das `error` des Fensters an seiner Adresse) hält ALLE alten Bücher
+        // DER PLAN DES UMZUGS (`klassischPlan`) je klassischem Buch, bevor die Seite etwas anfasst: was nicht reist, lädt die Seite laut
+        // kalt beim Namen; die anderen Bücher der Seite sind die Leser einer alten Bindung
+        var eigene = heiss.map((x) => x.datei);
+        var seitenTexte = async function () {
+            var aus2 = [];
+            // die Engine (vendor/) liest kein Buch der Welt — ihr gekürzter Text trüge jeden kurzen Namen (`_H`) als falschen Leser
+            for (var sd2 of skripte.keys()) if (eigene.indexOf(sd2) < 0 && !/^vendor\//.test(sd2)) aus2.push((await lies(sd2)).text);
+            for (var s2 of doc.scripts) if (!s2.src) aus2.push(s2.textContent || "");
+            return aus2;
+        };
+        try {
+            for (var xk of heiss)
+                if (xk.klassisch) xk.plan = await klassischPlan({ text: texte.get(xk.datei).text, url: xk.adresse, namen: xk.klassisch, laden: skriptBlob, leser: seitenTexte }); // prettier-ignore
+        } catch (e) {
+            return aus({ fehler: ["der neue Text wirft beim Umzug — " + ((e && e.message) || e) + " — das alte Buch bleibt"] });
+        }
+        var reistNicht = heiss.filter((x) => x.plan && x.plan.nicht.length);
+        if (reistNicht.length) return aus({ kalt: reistNicht.map((x) => ({ datei: x.datei, grund: "sein Zustand reist nicht — " + x.plan.nicht.slice(0, 3).join("; ") })) }); // prettier-ignore
+        schritt("umzug");
+        // laden: je Kern ein Skript desselben Ursprungs (ein klassisches Buch: sein Umzug); sein Wurf (das `error` des Fensters an seiner
+        // Adresse) hält ALLE alten Bücher
         var alt = heiss.map(function (x) {
             return wurzel[x.ns];
         });
@@ -2167,7 +2332,8 @@
         wurzel.addEventListener("error", fang);
         try {
             for (var x of heiss)
-                await new Promise(function (ja) {
+                if (x.plan) klassischAnnehmen(x.plan);
+                else await new Promise(function (ja) {
                     var el = doc.createElement("script");
                     el.src = x.adresse;
                     el.onload = ja;
@@ -5035,6 +5201,10 @@
         bruecke: bruecke,
         tausch: tausch,
         zugEnde: zugEnde,
+        buchNamen: buchNamen,
+        klassischPlan: klassischPlan,
+        klassischAnnehmen: klassischAnnehmen,
+        tauschHeiss: tauschHeiss,
         gang: function () {
             return gang;
         },
