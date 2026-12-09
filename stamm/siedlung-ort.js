@@ -5160,23 +5160,42 @@ class AnazhRealm_siedlung_ort {
         // die Vorräte (`_dorfBereiten`): ein fertiger, dessen Ort hinter dem Spieler zurückbleibt (jenseits des Rings seiner Sicht
         // um `vorlaufM` und außer der doppelten Zeit seines Vorlaufs, `_autoSettlementZelle` — die Trasse rückt den Anker bis
         // 128 m), fällt; kehrt er zurück, bereitet er sich neu vor
+        const U = this._uhr;
+        const von = U ? U.t : performance.now(); // der Zeiger der Buch-Uhr beim Eintritt: der Nerv liest die Teile ohne eigene Lesung
+        const lap = (n) => this._perfSenseLap(n); // die Teile des Vorlaufs beim Namen der Buch-Uhr (vorlauf1)
         const V = this._dorfVorraete || (this._dorfVorraete = new Map());
         const amEdit = this._dorfEditZellen(); // die Zellen, deren Ort eine Schreib-Stelle trägt: ihr Grund fällt nie
-        let rate = 1; // je Takt EINE Rate des Wasser-Urteils eines bereiten Vorrats (`_dorfWasserUrteil`)
+        lap("_dorfEditZellen");
+        // je Takt EINE Rate: das Wasser-Urteil eines bereiten Vorrats (`_dorfWasserUrteil`), EIN Grund, der liegt, oder EIN Grund, der
+        // fällt. DER SPRUNG LÄSST NICHT ALLES IN SEINEM BILD FALLEN (vorlauf1 9.12., DENKWEISE Satz 8): ein Vorrat, dessen Ort hinter
+        // dem Spieler bleibt, fällt sofort aus dem Rang (`faellt`: das Tor des nächsten Vorrats zählt ihn nicht mehr — nach dem Sprung
+        // steht die Reihe wie kalt geladen), sein Grund aber fällt in der Rate, EINER je Takt — jeder Fall ist ein Erdbau, der wirkt
+        // (`_erdbauWirkt`: Normalform, Ränder, Wald, Fäden). Bis hier fielen alle im Takt des Sprungs (Markt Debaunert → 600 −650,
+        // 4496: der Vorlauf 210,8 ms, davon `_dorfVorratGrundFaellt` 209,4). Band: Epic, Level Streaming — was ein Sprung entlädt,
+        // fällt in Scheiben (`s.UnregisterComponentsTimeLimit` 1,0 ms je Bild, Körnung 5), nie im Bild des Sprungs.
+        let rate = 1;
+        let gefallen = 0; // die Gründe, die in diesem Takt fielen (der Nerv zählt sie je Sprung)
         for (const [k, w] of V) {
             const [qx, qz, nah] = this._ortAmSchirm(k, w.x, w.z, w.mehrM, playerPos);
             const sicht = nah + A.vorlaufM;
-            if (
+            w.faellt =
                 w.da &&
                 !amEdit.keys.has(k) &&
                 (qx - playerPos.x) ** 2 + (qz - playerPos.z) ** 2 > (sicht + A.vorlaufM) ** 2 &&
-                !(this._bedarfZeit(qx, qz, sicht) <= 2 * (A.bereitS + (this._dorfRate ? A.bauZeitMaxS : 0)))
-            ) {
+                !(this._bedarfZeit(qx, qz, sicht) <= 2 * (A.bereitS + (this._dorfRate ? A.bauZeitMaxS : 0)));
+            lap("_ortAmSchirm");
+            const fall = AnazhRealm.vorratFall(w.faellt, w.grund, rate);
+            if (fall === AnazhRealm.VORRAT_FALL.wartet) continue; // sein Grund fällt in einem der nächsten Takte
+            if (fall === AnazhRealm.VORRAT_FALL.jetzt) {
+                if (w.grund) ((rate = 0), gefallen++);
                 this._dorfVorratGrundFaellt(w);
                 V.delete(k);
+                lap("_dorfVorratGrundFaellt");
+                continue;
             } else if (w.da && rate && w.wasser.nass === undefined) {
                 this._dorfWasserSchritt(w.wasser);
                 rate = 0;
+                lap("_dorfWasserSchritt");
             } else if (w.da && rate && !w.grund && w.v2) {
                 // DER GRUND LIEGT IM VORLAUF (w12-dorf-strom): der Erdbau ist Funktion des Orts, nie seines Erwachens — er
                 // liegt, sobald das Wasser-Urteil des Vorrats steht, und der Wald um den Ort plant am künftigen Grund, bevor
@@ -5187,8 +5206,12 @@ class AnazhRealm_siedlung_ort {
                 this._erdbauSetzen(w.ort, w.v2.erdbau, w.wasser.nass, true);
                 w.grund = true;
                 rate = 0;
+                lap("_erdbauSetzen");
             }
-            if (w.da && V.has(k)) w.vorgebacken = this._dorfVorbacken(w, playerPos, k);
+            if (w.da && V.has(k)) {
+                w.vorgebacken = this._dorfVorbacken(w, playerPos, k);
+                lap("_dorfVorbacken");
+            }
         }
         // DIE ZELLEN NACH DER ZEIT BIS BEDARF (w13-dorf-strom): die Ringe um den Spieler reichen so weit, wie der Vorlauf eines
         // Orts im Tempo der Bahn trägt (im Stand zwei Zellen, je `cellM` Weg in `bereitS` eine mehr), die Zellen in der Reihe
@@ -5204,6 +5227,7 @@ class AnazhRealm_siedlung_ort {
             reihe.push([info ? this._spielerD2(info.x, info.z) : 0, cx, cz]);
         };
         for (let dz = -ringe; dz <= ringe; dz++) for (let dx = -ringe; dx <= ringe; dx++) frage(pcx + dx, pcz + dz);
+        lap("_autoSettlementCellInfo");
         // DIE DÖRFER AN DER TRASSE (w28-trasse-ort): ein Dorf an ihrer Flanke liegt bis `zugM` fern von seiner Zelle — im Rechteck
         // der Ringe fragt die Rang-Welt nach ihren Zellen (stadt-core `trassenOrte`), die außerhalb der Ringe stehen
         const RT = this._siedlungRang();
@@ -5220,6 +5244,7 @@ class AnazhRealm_siedlung_ort {
             ))
                 if (Math.abs(cx - pcx) > ringe || Math.abs(cz - pcz) > ringe) frage(cx, cz);
         reihe.sort((a, b) => a[0] - b[0]);
+        lap("_siedlungRang");
         // DER VORRAT FOLGT DEM ZUG (stadt-am-schirm, Gebot 7): ein Ort wird gebraucht, wenn die Bahn seinen Ring erreicht UND der
         // Zug ihn nimmt — der Zug hebt EINEN Ort zur Zeit, vor dem nächsten liegen sein Rest und jeder Vorrat, der schon wartet
         // (je Ort seine Bau-Zeit wie in `_autoSettlementZelle`: seine Häuser durch die gemessene Rate, mindestens der Vorlauf der
@@ -5231,7 +5256,7 @@ class AnazhRealm_siedlung_ort {
         const R = this._dorfRate > 0 ? this._dorfRate : 0;
         let vor = this._dorfBauZeit(0); // der Rest des offenen Zugs
         for (const w of V.values())
-            vor += Math.max(AnazhRealm.BEDARF.vorlaufS, Math.min(A.bauZeitMaxS, R ? (w.nH || 0) / R : 0));
+            if (AnazhRealm.vorratImTor(w)) vor += Math.max(AnazhRealm.BEDARF.vorlaufS, Math.min(A.bauZeitMaxS, R ? (w.nH || 0) / R : 0)); // prettier-ignore
         // DER GRUND AM EDIT IST GESETZ, NIE WEG (mp-folge 3): eine Zelle, deren Ort eine Schreib-Stelle in seinem Ring der Sicht
         // trägt (`_dorfEditZellen`), ist fällig, wo immer der Spieler steht — gemessen an der Stelle, nicht am Spieler —, und ihr
         // Vorrat fällt nie (oben): der Boden an jedem Edit ist f(Saat, Ort-Schlüssel, Edits) auf JEDER Seite. Bis hier legte jede
@@ -5241,7 +5266,46 @@ class AnazhRealm_siedlung_ort {
             if (!reihe.some(([, cx, cz]) => this._autoSettlementZelle(cx, cz, playerPos, cells, false)))
                 for (const [key, cx, cz, s] of amEdit.liste)
                     if (!V.has(key) && this._autoSettlementZelle(cx, cz, s, cells, false)) break; // EIN Vorrat je Takt
+        this._vorlaufNerv(von, lap("_autoSettlementZelle"), playerPos, gefallen);
         return reihe;
+    }
+    // DER NERV DES VORLAUFS (vorlauf1 9.12., „VORLAUF SCHLEIFT“; die Ratsche, passiv): an der Stelle, an der der Vorlauf seine Arbeit
+    // des Takts beendet, steht seine Zeit (`von` der Zeiger der Buch-Uhr beim Eintritt, `bis` der letzte Schnitt — keine eigene
+    // Lesung) gegen die Scheibe der Ankunft (`vorlaufHaelt`). Der Sprung ist derselbe wie der der Bahn (`_bedarfTakt`): ein Weg über
+    // `SCHEIBE.sprungM`, schneller als jedes Fahrzeug (`_bedarfSprung` je Sekunde der Spiel-Uhr), zwischen zwei Takten des Vorlaufs;
+    // die Ankunft die `SCHEIBE.ankunft` Takte danach — dieselbe Zahl, mit der die Scheibe des Buchs die Ankunft gibt. Reißt sie, steht
+    // der Vorlauf EINMAL je Sprung im Bruch-Buch, mit seinen Teilen beim Namen der Buch-Uhr. Das Gedächtnis des letzten Sprungs
+    // (`_vorlaufStand.reihe`: je Sprung das teuerste Bild der Ankunft und seine Teile) liest die Tür (`lies`).
+    _vorlaufNerv(von, bis, p, gefallen = 0) {
+        const S = AnazhRealm.SCHEIBE;
+        const t = Number(this.state.spielZeit) || 0;
+        const N = this._vorlaufStand || (this._vorlaufStand = { x: p.x, z: p.z, t, ankunft: 0, sprung: null, gemeldet: true }); // prettier-ignore
+        const ms = bis - von;
+        const weg = Math.hypot(p.x - N.x, p.z - N.z);
+        const dt = Math.max(0, t - N.t);
+        N.t = t;
+        if (weg > S.sprungM && weg > this._bedarfSprung() * dt) {
+            N.ankunft = S.ankunft;
+            N.sprung = { von: [Math.round(N.x), Math.round(N.z)], nach: [Math.round(p.x), Math.round(p.z)], maxMs: 0, bild: 0, teile: null, takte: 0, gruende: 0, gruendeImBild: 0 }; // prettier-ignore
+            N.reihe = [...(N.reihe || []).slice(-3), N.sprung]; // die letzten vier Sprünge (hin und zurück einer Reise)
+            N.gemeldet = false;
+        } else if (N.ankunft > 0) N.ankunft--;
+        N.x = p.x;
+        N.z = p.z;
+        const J = N.sprung;
+        if (!J || !(N.ankunft > 0)) return;
+        J.takte++;
+        J.gruende += gefallen;
+        if (ms <= J.maxMs) return;
+        const B = this._uhr ? this._uhr.bild : {};
+        J.maxMs = Math.round(ms * 100) / 100;
+        J.bild = J.takte;
+        J.gruendeImBild = gefallen;
+        J.teile = AnazhRealm.VORLAUF_TEILE.filter((n) => B[n] > 0.05).map((n) => `${n} ${B[n].toFixed(1)}`).join(" · "); // prettier-ignore
+        const grund = AnazhRealm.vorlaufHaelt(ms, AnazhRealm.scheibeVoll("siedlung-ort"));
+        if (!grund || N.gemeldet) return;
+        N.gemeldet = true;
+        this._bruchMelden(`VORLAUF SCHLEIFT: der Vorlauf der Orte nach dem Sprung ${J.von.join(",")} → ${J.nach.join(",")} — ${grund}, im ${J.bild}. Takt der Ankunft (${J.teile || "ohne Teil"}) · Täter: stamm/siedlung-ort.js (_dorfVorlauf)`); // prettier-ignore
     }
     // DIE ZELLEN AM EDIT (mp-folge 3, `_dorfVorlauf`): je Schreib-Stelle (`worldMeta.voxelEdits`, EINE je Zelle des Erdbau-Rasters
     // `ERDBAU.zelleM`) die Zellen, deren Ort sie in seinem Ring der Sicht trägt (`nah` + `vorlaufM` + die Probe-Ringe der Stelle,
@@ -7033,6 +7097,79 @@ AnazhRealm.AUTO_SETTLEMENT = Object.freeze({
     // die Zellen des Erdbaus je Rate seines Wasser-Urteils (`_dorfErwachen`, stadt-erwachen)
     wasserZellenJeTakt: 200,
 });
+// DIE TEILE DES VORLAUFS beim Namen der Buch-Uhr (`_dorfVorlauf`, vorlauf1): der Nerv (`_vorlaufNerv`) nennt sie im Bruch
+AnazhRealm.VORLAUF_TEILE = Object.freeze([
+    "_dorfEditZellen",
+    "_ortAmSchirm",
+    "_dorfVorratGrundFaellt",
+    "_dorfWasserSchritt",
+    "_erdbauSetzen",
+    "_dorfVorbacken",
+    "_autoSettlementCellInfo",
+    "_siedlungRang",
+    "_autoSettlementZelle",
+]);
+// rein, DER NERV DER ZELLE (vorlauf1, „VORLAUF SCHLEIFT“): hält der Vorlauf eines Takts der Ankunft (`ms`) die Scheibe seines Buchs
+// (`scheibeMs`, in der Ankunft die volle) samt dem Rauschen der Uhr? → null oder der Grund. Band: Epic, Level Streaming
+// (`s.UnregisterComponentsTimeLimit` 1,0 ms je Bild, Körnung 5): was ein Sprung fallen lässt, fällt in Scheiben, nie im Bild des Sprungs.
+AnazhRealm.vorlaufHaelt = function (ms, scheibeMs) {
+    const s = scheibeMs + AnazhRealm.SCHEIBE.rausch;
+    return ms > s ? `${ms.toFixed(1)} ms über der Scheibe ${s.toFixed(1)} ms` : null;
+};
+// DER FALL EINES VORRATS IM TAKT (rein, vorlauf1; `_dorfVorlauf`): bleibt er (`faellt` falsch), fällt er jetzt (ohne Grund frei,
+// mit Grund nur, solange der Takt seine EINE Rate hat) oder wartet sein Grund auf die Rate eines nächsten Takts
+AnazhRealm.VORRAT_FALL = Object.freeze({ bleibt: 0, jetzt: 1, wartet: 2 });
+AnazhRealm.vorratFall = function (faellt, grund, rate) {
+    const F = AnazhRealm.VORRAT_FALL;
+    return !faellt ? F.bleibt : grund && !rate ? F.wartet : F.jetzt;
+};
+// rein: zählt der Vorrat im Tor des nächsten (die Zeit des Vorlaufs, die vor einem neuen Vorrat liegt)? Nur, wer bleibt — ein
+// fallender gehört dem Ort, den der Spieler verließ; nach dem Sprung steht das Tor wie kalt geladen
+AnazhRealm.vorratImTor = (w) => !w.faellt;
+// der Selbsttest (rein) → die Fehler. DER PRÜFSTEIN (DENKWEISE Satz 8): nach dem Sprung fallen alle Vorräte des verlassenen Orts —
+// das Tor zählt im ersten Takt keinen (wie kalt geladen), je Takt fällt höchstens EIN Grund, und nach so vielen Takten, wie Gründe
+// lagen, ist keiner mehr da. Die Mutanten: der alte Fall (jeder Grund im Takt des Sprungs) und das alte Tor (es zählt die fallenden).
+// Der Nerv: 30 ms im Takt des Sprungs feuert; die Scheibe und das Rauschen der Uhr über ihr bleiben still.
+AnazhRealm._vorlaufSelbsttest = function (fall = AnazhRealm.vorratFall, imTor = AnazhRealm.vorratImTor) {
+    const f = [];
+    const F = AnazhRealm.VORRAT_FALL;
+    // der verlassene Ort: sechs Vorräte, vier mit Grund — und ein bleibender am neuen Ort
+    const V = new Map([1, 2, 3, 4, 5, 6].map((i) => [i, { faellt: true, grund: i <= 4 }]));
+    V.set(7, { faellt: false, grund: false });
+    const tor = [...V.values()].filter(imTor).length;
+    if (tor !== 1) f.push(`das Tor zählt nach dem Sprung ${tor} Vorräte, kalt geladen 1`);
+    let takte = 0;
+    while ([...V.values()].some((w) => w.faellt) && takte < 20) {
+        takte++;
+        let rate = 1;
+        let gruende = 0;
+        for (const [k, w] of V) {
+            const r = fall(w.faellt, w.grund, rate);
+            if (r !== F.jetzt) continue;
+            if (w.grund) ((rate = 0), gruende++);
+            V.delete(k);
+        }
+        if (gruende > 1) f.push(`im ${takte}. Takt nach dem Sprung fielen ${gruende} Gründe (höchstens 1)`);
+    }
+    if (takte !== 4) f.push(`die vier Gründe fielen in ${takte} Takten (soll 4)`);
+    if (!V.has(7)) f.push("der bleibende Vorrat fiel");
+    const voll = AnazhRealm.scheibeVoll("siedlung-ort");
+    if (!AnazhRealm.vorlaufHaelt(30, voll)) f.push("der Nerv: 30 ms im Takt des Sprungs feuerte nicht");
+    if (AnazhRealm.vorlaufHaelt(voll, voll)) f.push("der Nerv: der Vorlauf in seiner Scheibe feuerte");
+    if (AnazhRealm.vorlaufHaelt(voll + AnazhRealm.SCHEIBE.rausch / 2, voll))
+        f.push("der Nerv: das Rauschen der Uhr feuerte");
+    return f;
+};
+// die Mutanten des Selbsttests (rein): jeder muss ihn brechen
+AnazhRealm._vorlaufMutanten = function () {
+    const f = [];
+    const alterFall = (faellt) => (faellt ? AnazhRealm.VORRAT_FALL.jetzt : AnazhRealm.VORRAT_FALL.bleibt);
+    if (!AnazhRealm._vorlaufSelbsttest(alterFall).length)
+        f.push("der alte Fall (alle Gründe im Takt des Sprungs) bestand");
+    if (!AnazhRealm._vorlaufSelbsttest(undefined, () => true).length)
+        f.push("das alte Tor (es zählt die fallenden) bestand");
+    return f;
+};
 // DER EINE SIEDLUNGS-GESETZ-LESER (Zensus 17.07.): das Memo setzt der Buch-Ingest (`_foundryIngestSiedlung`, validiert
 // ganz-oder-gar-nicht); kaltes Buch → null: ohne Gesetz entsteht kein Dorf (fail-closed, die Leser prüfen), nie ein
 // Ersatz-Gesetz.
