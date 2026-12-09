@@ -61,6 +61,7 @@ class AnazhRealm_vegetation_streu {
         const [mx, mz] = [(region.regX + 0.5) * SC.regionM, (region.regZ + 0.5) * SC.regionM];
         if (this._ensureHydroTilesAround(mx, mz, SC.regionM / 2 + 16)) return;
         cont.flug = true;
+        cont.flugT0 = performance.now(); // der Nerv STREU-AUFTRAG HÄNGT (`_tickScatterStreaming`) liest sie
         const erd = this._erdbauStand | 0;
         this._nebenAuftrag("streu", Object.assign({ type: "streu-region" }, a)).then(
             (msg) => {
@@ -445,7 +446,11 @@ class AnazhRealm_vegetation_streu {
             _pz: playerPos ? playerPos.z : 0,
             _weiter: 0,
         };
-        if (Number.isFinite(deadlineMs)) {
+        // DER VORHANG BAUT IM FADEN (ankunft2 9.12., B1): der Scheiben-Modus gilt unter JEDER Frist, auch der unendlichen des
+        // Ladeschirms (`_bauFrist` → Infinity, P1b) — nur ohne Frist (Null-Renderer, Linsen) baut die Region als One-Shot. Bis hier
+        // rechnete unter dem Vorhang jede Region ihre Würfe im Haupt-Faden (One-Shot), eine je Takt: nach dem Sprung 600 −650 an
+        // der OMEN stand die Streu im Blick 5 → 3 → 3 → 1 bis 4,2 s, der Streu-Faden schlief.
+        if (deadlineMs != null) {
             // Scheiben-Modus: der SNAPSHOT der bau-zeitlichen Eingänge — die Fortsetzung
             // liest IHN, nie die Live-Werte (sonst driftete der emitted-Satz gegen den
             // One-Shot, wenn Spieler/Regler zwischen zwei Scheiben wandern).
@@ -2169,7 +2174,14 @@ class AnazhRealm_vegetation_streu {
             if (!reg || !reg._cont) continue;
             const wartet = !reg._cont.darts;
             this._scatterRegion(reg.regX, reg.regZ, playerPos, deadlineMs);
-            if (wartet && reg._cont && !reg._cont.darts) continue; // sie wartet auf die Würfe des Fadens und hält keinen Takt
+            if (wartet && reg._cont && !reg._cont.darts) {
+                // DER NERV „STREU-AUFTRAG HÄNGT“ (ankunft2 9.12.): ein Auftrag, der länger fliegt als der Deckel des Vorhangs, hält die
+                // Region und mit ihr das Bild — der Faden verlor ihn oder steht. O(1) je wartender Region, still, solange er kommt.
+                const C = reg._cont;
+                if (!C.gemeldet && AnazhRealm._streuAuftragHaengt(C.flug ? C.flugT0 : null, performance.now()))
+                    (C.gemeldet = true), this._bruchMelden(`STREU-AUFTRAG HÄNGT: Region ${reg.regX},${reg.regZ} wartet seit ${Math.round((performance.now() - C.flugT0) / 1000)} s auf die Würfe des Fadens, Deckel ${AnazhRealm.ANKUNFT_VORHANG.deckelS} s (Täter: stamm/vegetation-streu.js _streuFadenSchicken)`); // prettier-ignore
+                continue; // sie wartet auf die Würfe des Fadens und hält keinen Takt
+            }
             work++;
             if (reg._cont) {
                 _sliceFull = true;
@@ -2198,7 +2210,7 @@ class AnazhRealm_vegetation_streu {
                   [vRegX, vRegZ],
               ]
             : [[pRegX, pRegZ]])
-            for (let dz = -SC.ringRegions; dz <= SC.ringRegions && !_sliceFull && !_buchKalt; dz++)
+            for (let dz = -SC.ringRegions; dz <= SC.ringRegions && !_buchKalt; dz++)
                 for (let dx = -SC.ringRegions; dx <= SC.ringRegions; dx++) {
                     const [rx, rz] = [ax + dx, az + dz];
                     const rk = `${rx},${rz}`;
@@ -2214,9 +2226,17 @@ class AnazhRealm_vegetation_streu {
                         neu.push([this._bedarfWeg(mx, mz), rx, rz]);
                 }
         neu.sort((a, b) => a[0] - b[0]);
+        // DER AUFTRAG IST KEINE ARBEIT (ankunft2 9.12., B1; Unity Manual 2025 backgroundLoadingPriority: der Lade-Faden lädt alle
+        // Aufträge zugleich, nur die Integration im Haupt-Faden trägt das Budget, Normal 10 ms je Bild): lebt der Streu-Faden und
+        // gilt eine Frist, schickt eine neue Region hier nur ihren Auftrag (`_streuFadenSchicken`) — jede in Reichweite im selben
+        // Takt, auch neben einer offenen Scheibe; ihre Plätze baut die Fortsetzung oben, eine je Takt. Bis hier zählte der Auftrag
+        // als die Region des Takts (maxRegionsPerFrame 1), und die offene Scheibe der vorigen sperrte ihn: die Regionen im Blick
+        // rechneten nacheinander, Auftrag nach Bau.
+        const nurAuftrag = deadlineMs != null && this._waldFadenLebt();
         for (const [, rx, rz] of neu) {
-            if (work >= SC.maxRegionsPerFrame) break;
+            if (!nurAuftrag && (_sliceFull || work >= SC.maxRegionsPerFrame)) break;
             this._scatterRegion(rx, rz, playerPos, deadlineMs);
+            if (nurAuftrag) continue;
             work++;
             if (Number.isFinite(deadlineMs) && performance.now() > deadlineMs) {
                 _sliceFull = true;
@@ -3524,6 +3544,12 @@ AnazhRealm._schirmPx = function (m, d, zeilen) {
 AnazhRealm._brennweite = function (zeilen) {
     const fov = AnazhRealm._sichtfeldGrad > 0 ? AnazhRealm._sichtfeldGrad : AnazhRealm.KAM_FOV_GRAD;
     return AnazhRealm._stufeKern().brennweite(AnazhRealm.LOD_SCHIRM, zeilen, fov);
+};
+
+// HÄNGT DER AUFTRAG EINER STREU-REGION? (der Nerv in `_tickScatterStreaming`): er fliegt (`t0` die Zeit seines Schickens, null: er
+// fliegt nicht) länger als der Deckel des Vorhangs (ANKUNFT_VORHANG.deckelS) — so lange hält höchstens ein Sprung sein Bild.
+AnazhRealm._streuAuftragHaengt = function (t0, jetzt, deckelS = AnazhRealm.ANKUNFT_VORHANG.deckelS) {
+    return t0 != null && Number.isFinite(t0) && jetzt - t0 > deckelS * 1000;
 };
 
 // STREU_NADEL — das Nadelholz unter den Arten, die die Baum-Schicht der Streu wählt (`_scatterSpeciesForCell`): es trägt den
