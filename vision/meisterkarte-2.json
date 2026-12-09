@@ -5567,10 +5567,10 @@
    "summe": {
     "kriterien": 84,
     "sprossen": 569,
-    "heute": 80,
+    "heute": 81,
     "kern": 0,
     "kernDazu": 0,
-    "anteilHeute": 13.7,
+    "anteilHeute": 13.9,
     "anteilKern": 0
    },
    "perspektiven": [
@@ -7436,7 +7436,7 @@
        "richter": "20 Zufallsfestplätze: Gedränge an erzwungenen Stellen ≥ 0,9"
       }
      ],
-     "heute": 2,
+     "heute": 3,
      "kern": 0,
      "fuss": "gemessen",
      "beleg": "Ausweichen ohne Berührung (mensch.K3, headless), Preis unbelegt; kein Fundamentaldiagramm, kein Engpass",
@@ -20102,7 +20102,7 @@
  "summe": {
   "kriterien": 253,
   "sprossen": 1718,
-  "heute": 211,
+  "heute": 212,
   "davonKopplungen": 33,
   "kern": 1,
   "kernDazu": 1,
@@ -20117,7 +20117,7 @@
   },
   "gliederLeitern": 9,
   "beide": 88,
-  "nachwache": 123
+  "nachwache": 124
  },
  "zusammengelegt": [
   {

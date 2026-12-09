@@ -1,0 +1,50 @@
+{
+ "leiter": "mensch.menge.dichte",
+ "sprosse": 3,
+ "sha": "207f96efabbb46c3f31a988f97651fcbae785f41",
+ "datum": "2026-12-09T15:26:05.858Z",
+ "soll": "v(ρ) ± 15 % der Weidmann-Kurve, 0,5–4 P/m²",
+ "geraete": [
+  {
+   "geraet": "radeon",
+   "richter": {
+    "wert": "v_rho_abw_pct 1.3 % (≤ 15) · v_rho_weidmann_kurve_min 0.57 (≥ 0.5) · v_rho_weidmann_kurve_max 0.57 (≤ 4)",
+    "urteil": "GRÜN"
+   },
+   "preis": {
+    "fehlt": "die Mappe trägt keinen Preis — der Preis ist die Leiter same.preis"
+   }
+  }
+ ],
+ "nerv": {
+  "art": "GRÜN",
+  "quelle": "mappe: das K des Machers bei lande (scripts/lib/mappe.cjs buchtAus → tafel-akte.cjs mappeAkten)",
+  "autor": "platz8",
+  "tuer": 4496,
+  "mappe": "artifacts/meister-0912/platz8-mappe.html",
+  "bild": "artifacts/meister-0912/platz8-nachher.jpg",
+  "woerter": [
+   {
+    "wort": "v_rho_abw_pct",
+    "wert": 1.3,
+    "richtung": "≤",
+    "soll": 15,
+    "einheit": "%"
+   },
+   {
+    "wort": "v_rho_weidmann_kurve_min",
+    "wert": 0.57,
+    "richtung": "≥",
+    "soll": 0.5,
+    "einheit": "zahl"
+   },
+   {
+    "wort": "v_rho_weidmann_kurve_max",
+    "wert": 0.57,
+    "richtung": "≤",
+    "soll": 4,
+    "einheit": "zahl"
+   }
+  ]
+ }
+}
