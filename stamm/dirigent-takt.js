@@ -2181,6 +2181,7 @@ class AnazhRealm_dirigent_takt {
         const U = KL.eingabeImSchritt(neu, genommen, -st._fixedAccumulator);
         if (U)
             this._bruchMelden(`LEIB: die Taste des Spielers wartet auf die Schrittgrenze, koerper eingabeImSchritt (Schwelle ${U.schwelle} ms) · Täter: stamm/dirigent-takt.js _loopFixedStep (praesenz3)`); // prettier-ignore
+        this._leibAntwortTaste(T); // die Tafel dieses Takts beginnt die Probe der Antwort im Bild (praesenz4)
         // bei hartem Cap den Rest-Akkumulator verwerfen (Zeit fallen lassen statt einholen → kein Spiral)
         if (steps >= AnazhRealm.FIXED_MAX_STEPS && st._fixedAccumulator > 0) st._fixedAccumulator = 0;
         st._fixedSimTime = simTime;
@@ -3548,6 +3549,40 @@ class AnazhRealm_dirigent_takt {
         gu.strength.value = AnazhRealm.GODRAY.pegel * this._godrayFrameGate(sunDir.y, weatherSun) * sm(0.02, 0.25, facing) * onScreen; // prettier-ignore
     }
 
+    // DIE LEIB-ANTWORT IM BILD (praesenz4, Sprosse erleben.spieler.praesenz#1, Wort bild_leib_antwort_p95_ms ≤ 50; koerper
+    // `leibAntwortTaste` · `leibAntwortBild` · `leibAntwortSpaet`; Claypool & Claypool 2006: der Avatar in der eigenen Sicht ≤ 50 ms):
+    // jeder Druck einer Taste stempelt die Zeit des Geräts (`event.timeStamp`, nie die Wiederholung); springt die Tafel eines Takts
+    // aus der Ruhe auf Weg, beginnt die Probe; das erste gezeichnete Bild, das den Leib ≥ 1 cm von seiner Lage davor zeigt, beendet
+    // sie. Gemessen an jedem gespielten Bild, keine Reihe — `_leibAntwortZahl` trägt die Fächer je 1 ms (das p95 liest
+    // koerper `faecherP`). Der Hörer steht am Rand des Geräts vor jedem Hörer des Spiels (Capture) und ruft diese Methode beim Namen:
+    // er hängt einmal, beim ersten Takt, und folgt jedem Tausch des Buchs.
+    _tasteNimm(e) {
+        if (!e.repeat) this._tasteT = e.timeStamp;
+    }
+
+    _leibAntwortTaste(T) {
+        if (!this._tasteHoerer && typeof window !== "undefined") {
+            this._tasteHoerer = (e) => this._tasteNimm(e);
+            window.addEventListener("keydown", this._tasteHoerer, true);
+        }
+        const A = this._leibAntwortZahl || (this._leibAntwortZahl = {});
+        AnazhRealm._leibTakt().leibAntwortTaste(A, this._tasteT, performance.now(), T.vor !== 0 || T.quer !== 0);
+    }
+
+    // DAS BILD DER ANTWORT: nach dem Zeichnen, der Leib, den dieses Bild zeigt. Der Nerv urteilt, wenn eine Probe fällt (selten,
+    // O(Fächer)): das p95 über 50 ms ab 20 Proben meldet `_bruchMelden` im selben Bild.
+    _leibAntwortBild() {
+        const A = this._leibAntwortZahl;
+        const pm = this.state.playerMesh;
+        if (!A || !pm) return;
+        const KL = AnazhRealm._leibTakt();
+        const p = pm.position;
+        if (KL.leibAntwortBild(A, performance.now(), p.x, p.y, p.z) == null) return;
+        const U = KL.leibAntwortSpaet(A);
+        if (U)
+            this._bruchMelden(`LEIB: die Antwort des Leibs im Bild bricht koerper leibAntwortSpaet — p95 ${U.ms} ms über ${U.schwelle} ms in ${U.n} Proben · Täter: stamm/dirigent-takt.js _loopFixedStep · _loopRender (praesenz4)`); // prettier-ignore
+    }
+
     _loopRender() {
         // ### Rendering ###
         // DER BLICK DES BILDS (K59): die Kamera dieses Bilds steht — wen sie sieht, der ruht nicht mehr (`_ruheImBild`
@@ -3756,6 +3791,7 @@ class AnazhRealm_dirigent_takt {
             }
         }
         this._uhrZeichnet(false);
+        this._leibAntwortBild(); // das erste Bild, das den Leib nach der Taste zeigt, beendet die Probe (praesenz4)
         this._perfSenseLap("_loopRender");
         // DER SPIEGEL DES GESETZES (D10): nach dem Bild der Post-Kette, aus ihrer Tiefe — das Wasser des nächsten liest ihn
         if (!direkt) this._spiegelPassZeichne();

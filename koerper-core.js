@@ -9852,6 +9852,112 @@
         if (leibSchrittNeu(steh, geh, false)) v.push("der Leib in der Luft nimmt den Schritt neu");
         return v;
     }
+    // DIE LEIB-ANTWORT IM BILD (praesenz4, Sprosse erleben.spieler.praesenz#1, Wort bild_leib_antwort_p95_ms ≤ 50): von der Taste
+    // (`event.timeStamp` des Drucks, nie der Wiederholung) bis zum ERSTEN gezeichneten Bild, in dem der Leib ≥ `wegM` von seiner
+    // Lage im letzten Bild vor der Taste steht — gemessen an jedem gespielten Bild, keine Reihe. Band: Claypool & Claypool 2006
+    // (CACM 49(11), „Latency and Player Actions in Online Games“): der Avatar in der eigenen Sicht ist die empfindlichste Klasse →
+    // Taste bis Leib im Bild p95 ≤ 50 ms. Die Zahl zählt je `fachMs` ein Fach (das letzte: darüber); das p95 ist eine Lesung der
+    // Fächer. Nur die Anfahrt aus der Ruhe (der Leib stand im Bild davor, < `ruheM`) ist eine Probe: im Gang bewegt sich der Leib
+    // ohnehin. Antwortet er binnen `ohneMs` nicht (Wand, freie Sicht, Schublade), war es keine Antwort, die das Bild schuldet.
+    var LEIB_ANTWORT_BILD = Object.freeze({ msMax: 50, wegM: 0.01, ruheM: 0.001, fachMs: 1, faecher: 200, nMin: 20, frischMs: 250, ohneMs: 500 }); // prettier-ignore
+    // DAS QUANTIL VON FÄCHERN (die Lesung jeder Ratsche, die je Wert ein Fach zählt — der Fuß je 0,5 cm, die Antwort je 1 ms): die
+    // obere Kante des Fachs, in dem der Anteil `q` (0,95) erreicht ist; das letzte Fach zählt alles darüber → Infinity. → die Zahl
+    // in Einheiten der Breite, NaN ohne Probe
+    function faecherP(H, breite, q) {
+        q = q == null ? 0.95 : q;
+        var n = 0,
+            s = 0,
+            i;
+        for (i = 0; i < H.length; i++) n += H[i];
+        if (!n) return NaN;
+        for (i = 0; i < H.length; i++) if ((s += H[i]) >= q * n) return i === H.length - 1 ? Infinity : (i + 1) * breite;
+        return Infinity;
+    }
+    // DIE TASTE (je Takt, nach dem Schritt): `A` das Gedächtnis ({} beim ersten Ruf — Geschichte: die Taste ist ein Ereignis mit
+    // Zeit, die Antwort ihr Ende), `tasteT` der Stempel des letzten Drucks, `jetzt` die Uhr, `geht` die Tafel trägt Weg (vor/quer).
+    // → wahr, wenn dieser Takt eine Probe beginnt: die Tafel springt aus der Ruhe auf Weg, der Leib stand, die Taste ist frisch und neu
+    function leibAntwortTaste(A, tasteT, jetzt, geht, F) {
+        F = F || LEIB_ANTWORT_BILD;
+        var an = !!geht && !A.geht;
+        A.geht = !!geht;
+        if (!an || !A.still || !(tasteT > (Number.isFinite(A.genommen) ? A.genommen : -Infinity))) return false;
+        if (!(jetzt - tasteT <= F.frischMs)) return false;
+        [A.genommen, A.t0, A.rx, A.ry, A.rz] = [tasteT, tasteT, A.px, A.py, A.pz];
+        return true;
+    }
+    // DAS BILD (je gezeichnetem Bild, nach dem Zeichnen): `t` die Uhr, (x, y, z) der Leib, den es zeigt. → die ms der Antwort, wenn
+    // dieses Bild sie als erstes zeigt (gezählt in `A.hist`, `A.n`), sonst null
+    function leibAntwortBild(A, t, x, y, z, F) {
+        F = F || LEIB_ANTWORT_BILD;
+        var H = A.hist,
+            ms = null;
+        if (!H) {
+            H = A.hist = [];
+            for (var i = 0; i <= F.faecher; i++) H.push(0);
+        }
+        if (Number.isFinite(A.t0)) {
+            if (Math.hypot(x - A.rx, y - A.ry, z - A.rz) >= F.wegM) {
+                ms = t - A.t0;
+                H[Math.min(F.faecher, Math.max(0, Math.floor(ms / F.fachMs)))]++;
+                [A.n, A.letzt, A.t0] = [(A.n || 0) + 1, ms, NaN];
+            } else if (t - A.t0 > F.ohneMs) [A.ohne, A.t0] = [(A.ohne || 0) + 1, NaN];
+        }
+        A.still = Number.isFinite(A.px) && Math.hypot(x - A.px, y - A.py, z - A.pz) < F.ruheM;
+        [A.px, A.py, A.pz] = [x, y, z];
+        return ms;
+    }
+    // DER NERV DER ANTWORT IM BILD (die Ratsche der Zelle): gerufen, wenn eine Probe fällt — O(Fächer), selten. Ab `nMin` Proben
+    // ist das p95 der Fächer das Wort der Sprosse. → null (still) oder { ms, schwelle, n }
+    function leibAntwortSpaet(A, F) {
+        F = F || LEIB_ANTWORT_BILD;
+        if (!(A.n >= F.nMin)) return null;
+        var p = faecherP(A.hist, F.fachMs, 0.95);
+        return p <= F.msMax ? null : { ms: p, schwelle: F.msMax, n: A.n };
+    }
+    // DER SELBSTTEST: ein Leib, der still steht; die Taste kommt, die Tafel trägt Weg im Takt 5 ms danach, das Bild nach 16 ms zeigt
+    // 5 mm (keine Antwort), das nach 33 ms 2 cm → 33 ms. Zwanzig solche Proben: der Nerv schweigt (p95 34 ms); zwanzig zu 80 ms
+    // dazu: er feuert. Ein Leib, der schon geht, beginnt keine Probe; die alte Taste und die gehaltene nie; eine Taste ohne
+    // Antwort fällt nach 500 ms. Fächer: das letzte ist Infinity, leer NaN. → [] oder die Verstöße
+    function leibAntwortBildSelbsttest() {
+        var v = [],
+            A = {},
+            t = 0,
+            probe = function (ms) {
+                for (var k = 0; k < 3; k++) leibAntwortBild(A, (t += 16), 0, 0, 0); // der Leib steht
+                leibAntwortTaste(A, t, t, false);
+                var tt = t + 1;
+                if (!leibAntwortTaste(A, tt, tt + 4, true)) return "keine Probe";
+                leibAntwortBild(A, tt + 16, 0.005, 0, 0);
+                var r = leibAntwortBild(A, tt + ms, 0.02, 0, 0);
+                leibAntwortTaste(A, tt, tt + ms, false);
+                t = tt + ms;
+                for (k = 0; k < 2; k++) leibAntwortBild(A, (t += 16), 0.02, 0, 0);
+                return r;
+            };
+        var r1 = probe(33);
+        if (r1 !== 33) v.push("die Antwort nach 33 ms zählt " + r1);
+        for (var i = 1; i < 20; i++) probe(33);
+        if (leibAntwortSpaet(A)) v.push("der Nerv feuert bei p95 34 ms");
+        for (i = 0; i < 20; i++) probe(80);
+        var U = leibAntwortSpaet(A);
+        if (!U || !(U.ms > 50)) v.push("der Nerv schweigt bei der Hälfte der Proben zu 80 ms");
+        var B = {};
+        leibAntwortBild(B, 0, 0, 0, 0);
+        leibAntwortBild(B, 16, 0.1, 0, 0); // der Leib geht
+        if (leibAntwortTaste(B, 17, 20, true)) v.push("ein gehender Leib beginnt eine Probe");
+        var C = {};
+        leibAntwortBild(C, 0, 0, 0, 0);
+        leibAntwortBild(C, 16, 0, 0, 0);
+        if (leibAntwortTaste(C, -400, 20, true)) v.push("eine alte Taste beginnt eine Probe");
+        leibAntwortTaste(C, 17, 20, false);
+        if (!leibAntwortTaste(C, 17, 20, true) || leibAntwortTaste(C, 17, 21, false) || leibAntwortTaste(C, 17, 22, true))
+            v.push("dieselbe Taste beginnt zwei Proben");
+        leibAntwortBild(C, 600, 0, 0, 0);
+        if (Number.isFinite(C.t0) || C.ohne !== 1) v.push("die Taste ohne Antwort fällt nicht nach 500 ms");
+        if (faecherP([0, 0, 1], 1) !== Infinity || !Number.isNaN(faecherP([0, 0], 1)) || faecherP([1, 19, 0], 0.5) !== 1)
+            v.push("das Quantil der Fächer irrt");
+        return v;
+    }
     // (leib1: der Zwilling des Nervs `leibStetig` — kein Leser im Stamm mehr; er bleibt, bis die Linie keinen Leser trägt, der ihn
     // liest: der Kern-Tausch hält jeden Pflicht-Schlüssel eines lebenden Lesers, und fällt im nächsten Kern-Kopf)
     // → { m, schritt, vielfach, sprung }: der Versatz (dx, dz) in dt Sekunden bei Tempo v gegen den Schritt des Bilds
@@ -17913,6 +18019,14 @@
         leibSchrittNeu: leibSchrittNeu,
         eingabeImSchritt: eingabeImSchritt,
         leibAntwortSelbsttest: leibAntwortSelbsttest,
+        // praesenz4 — DIE LEIB-ANTWORT IM BILD: Taste → erstes gezeichnetes Bild mit Leib ≥ 1 cm, Fächer, Nerv (Leser:
+        // dirigent-takt _loopFixedStep · _loopRender, die Lesung jeder Fächer-Ratsche)
+        LEIB_ANTWORT_BILD: LEIB_ANTWORT_BILD,
+        faecherP: faecherP,
+        leibAntwortTaste: leibAntwortTaste,
+        leibAntwortBild: leibAntwortBild,
+        leibAntwortSpaet: leibAntwortSpaet,
+        leibAntwortBildSelbsttest: leibAntwortBildSelbsttest,
         leibAufholen: leibAufholen,
         leibZeugenTempo: leibZeugenTempo,
         leibZug: leibZug,
