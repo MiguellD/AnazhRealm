@@ -10724,6 +10724,18 @@ function stammRegelSelbsttest(teile) {
     const r = require("vm").runInContext("new AnazhRealm()", K.ctx);
     if (typeof A._codeKern !== "function" || typeof r._bauerFaden !== "function" || typeof r._stammHerkunft !== "function")
         return ["die Naht trägt die Regel nicht (`_codeKern`, `_stammHerkunft`, `_bauerFaden`): jeder geänderte Bauer ohne Faden beim Namen lädt die Welt neu"]; // prettier-ignore
+    // DIE WURZEL DES STAMM-TAUSCHS (speichern1 9.12.): eine Studio-Seite ohne <base> lädt den Stamm ihrer Bühne von der Wurzel der Welt —
+    // der Tausch sucht dort, nie unter der Basis des Dokuments; der Nerv feuert, wenn er am falschen Ort sucht, und schweigt am rechten
+    if (typeof A.stammWurzel !== "function" || typeof A.stammPfadBruch !== "function") f.push("die Naht trägt stammWurzel/stammPfadBruch nicht — ein Stamm-Buch der Studio-Seite erreicht der Tausch nicht");
+    else {
+        const o = "http://127.0.0.1:5/__baum/teile/";
+        const srcs = [`${o}worlds/huelle/huelle.js?v=1`, `${o}stamm/dirigent-kern.js?v=1`, `${o}stamm/koerper-leib.js?v=1`];
+        if (A.stammWurzel(srcs, "stamm/dirigent-kern.js") !== o) f.push(`stammWurzel: ${A.stammWurzel(srcs, "stamm/dirigent-kern.js")}, Soll ${o}`);
+        if (A.stammWurzel(["http://x/a.js", "", null], "stamm/dirigent-kern.js") !== null) f.push("stammWurzel: eine Seite ohne Kern nennt eine Wurzel");
+        if (!A.stammPfadBruch(srcs, "stamm/koerper-leib.js", `${o}worlds/koerperstudio/index.html`)) f.push("NERV stammPfad: die Basis des Dokuments (der Fall 9.12.) feuert nicht");
+        if (A.stammPfadBruch(srcs, "stamm/koerper-leib.js", o)) f.push("NERV stammPfad: feuert an der Wurzel des Kerns");
+        if (A.stammPfadBruch(srcs, "stamm/siedlung-ort.js", o)) f.push("NERV stammPfad: feuert an einem Buch, das die Seite nicht trägt");
+    }
     const gleich = (a, b, soll, was) => (A._codeKern(a) === A._codeKern(b)) === soll || f.push(`_codeKern: ${was}`);
     gleich("f() {\n    // alt\n    return 1; // x\n}", "f() {\n    // neu, zwei Zeilen\n    // lang\n    return 1;\n}", true, "nur Kommentar und Umbruch trennt sie — derselbe Code");
     gleich("f() { return 1; }", "f() { return 2; }", false, "eine Zahl ändert den Code");
@@ -17472,6 +17484,28 @@ function studioGeaendert(gelesen, stand = (d) => fs.statSync(d).mtimeMs, mitStan
     }
     return ab;
 }
+// EIN SPEICHERN IST EIN EREIGNIS (speichern1 9.12.; Wort des Schöpfers über A3: „Ein Speichern ist ein Ereignis“): nach seinem Zug gilt
+// der Stand jeder Datei des Abdrucks (`studioGeaendert(…, true)`: „a.js@123#4096“) als gelesen, wie der Zug auch endete — bis hier galt
+// eine Datei erst als gelesen, wenn die Seite sie holte; ein Zug, dessen Tausch brach (das alte Buch bleibt, die Seite holt nichts),
+// fuhr darum alle STUDIO_STILL_MS mit DEMSELBEN Speichern neu (Radeon 9.12.: 718 Züge „STAMM-TAUSCH … kein tauschbares Buch der
+// Seite“, Speichern → Bild 25,6 · 53,4 · 81,8 · 112,6 · 142,8 s an einem Kommentar). Der Bruch steht EINMAL im Zug, das nächste
+// Speichern fährt den nächsten. `mutante` „ohne Ereignis“: der alte Weg (der Selbsttest fällt an ihr) → die gesetzten Pfade
+function studioGelesenNach(gelesen, ab, wurzel = root, mutante = null) {
+    const gesetzt = [];
+    if (mutante === "ohne Ereignis") return gesetzt;
+    for (const x of ab || []) {
+        const m = /^(.*)@([^@#]+)(?:#[^@]*)?$/.exec(String(x));
+        if (!m) continue;
+        const fp = path.join(wurzel, m[1]);
+        if (!gelesen.has(fp)) continue;
+        const s = m[2] === "weg" ? null : Number(m[2]);
+        if (s !== null && !Number.isFinite(s)) continue;
+        const alt = gelesen.get(fp);
+        gelesen.set(fp, s === null || alt === null ? s : Math.max(alt, s));
+        gesetzt.push(m[1]);
+    }
+    return gesetzt;
+}
 // DER TAKT DER ECHTZEIT (rein): `abdruck` = die geänderten Dateien mit Stand (leer = nichts geändert). Ein Zug fährt erst, wenn der
 // Abdruck seit `still` ms gleich blieb — ein Macher, der drei Dateien speichert, bekommt EINEN Zug, nicht drei halbe
 // DIE LÜCKE (abgenommen 5.12., `git checkout -- koerper-core.js`: Zug 18 lud die Seite, als das Buch fehlte — `__koerperCore` undefiniert —,
@@ -18833,7 +18867,9 @@ async function studioHalter() {
                 Object.assign(o, await laden());
                 o.weg = "laden";
             } else {
-                o.weg = t.getauscht.length ? "tausch" : "steht";
+                // ein Tausch ohne getauschtes Buch, der einen Fehler trägt, BRACH — „kein Buch geändert“ hieß bis hier auch der Zug, dessen
+                // Stamm-Buch der Tausch nicht erreichte (garage :4472 9.12., stamm/siedlung-ort.js)
+                o.weg = t.getauscht.length ? "tausch" : (t.fehler || []).length ? "brach" : "steht";
                 o.tauschMs = t.ms;
                 o.stehtMs = t.stehtMs;
                 o.tauschNs = t.getauscht.map((x) => x.ns);
@@ -18841,8 +18877,13 @@ async function studioHalter() {
                 z.geladen = z.geladen || Date.now();
             }
         } catch (e) {
+            // DER TAUSCH BRACH, DIE SEITE LUD NICHT (speichern1 9.12.: Zug 2 an :4472 hieß „lud die Seite — KALT ohne Grund“, als die Seite
+            // binnen 60 s nicht antwortete): der Weg heißt beim Namen, nie ein kaltes Laden, das nicht stattfand
+            o.weg = o.weg || (o.kalt && o.kalt.length ? "laden" : "brach");
             o.fehler.push(fehlerText(e).split("\n")[0]);
         }
+        // dieses Speichern ist gefahren: sein Stand gilt als gelesen, auch wenn der Tausch brach (`studioGelesenNach`)
+        if (o.weg !== "laden") studioGelesenNach(gelesen, ab);
         // DIE STUNDE DER REIHE (werk30): der erste Zug einer Reihe liest die Stunde seiner Bühne; nennt die Adresse sie nicht, lädt er
         // EINMAL mit ihr (`uhrInAdresse` in `laden`) — ab da steht jeder Zug der Reihe zu dieser Stunde, auch nach einem Sprung der Welt
         if (R === reihe && R.uhr == null && !o.fehler.length) {
@@ -19380,6 +19421,7 @@ async function studioHalter() {
 function studioWegZeile(o) {
     const d = (o.getauscht || []).join(", ") || "nichts";
     if (o.weg === "steht") return "die Seite stand (kein Buch geändert) — neu geschossen, nicht geladen";
+    if (o.weg === "brach") return `der Tausch brach (${d}) — die Seite steht mit dem alten Buch, nicht geladen`;
     if (o.weg === "tausch") return `getauscht in ${o.tauschMs} ms: ${d}${o.tauschNs && o.tauschNs.length ? ` (${o.tauschNs.join(", ")} neu, die Seite stand)` : ""}${o.stehtMs != null ? ` · die Bühne zeichnete nach ${o.stehtMs} ms` : ""}`; // prettier-ignore
     const k = (o.kalt || []).map((x) => (x.datei === "-" ? x.grund : `${x.datei}: ${x.grund}`)).join(" · ");
     return `lud die Seite${o.ladeMs != null ? ` in ${o.ladeMs} ms` : ""}${o.getauscht && o.getauscht.length ? ` (geändert ${d})` : ""} — KALT ${k || "ohne Grund"}`; // prettier-ignore
@@ -19855,6 +19897,19 @@ function studioSelbsttest() {
     const ist = studioGeaendert(g, stand).join();
     if (ist !== "b.js,weg.js,neu.js") f.push(`studioGeaendert: ${ist}, Soll b.js,weg.js,neu.js (die geänderte, die verschwundene, die entstandene — nie die gleiche, nie die weiter fehlende)`); // prettier-ignore
     if (studioGeaendert(g, stand, true, () => 7)[0] !== "b.js@11#7") f.push("studioGeaendert mitStand trägt Stand und Größe nicht");
+    // EIN SPEICHERN IST EIN EREIGNIS: nach seinem Zug (der Tausch brach, die Seite holte nichts) steht kein Zug mehr an — der Fall der
+    // Radeon 9.12. (stamm/koerper-leib.js, fünf Züge an EINEM Speichern); die verschwundene gilt als weg, eine ungelesene bleibt draußen
+    for (const mut of [null, "ohne Ereignis"]) {
+        const g2 = new Map(g);
+        const vor = studioGeaendert(g2, stand, true, () => 7);
+        studioGelesenNach(g2, [...vor, "nie.js@99#1"], root, mut);
+        const nach = studioGeaendert(g2, stand).join();
+        if (!mut && (nach !== "" || g2.has(path.join(root, "nie.js")))) f.push(`studioGelesenNach: nach dem Zug steht noch an „${nach}“, Soll nichts (ein Speichern fährt EINEN Zug)`); // prettier-ignore
+        if (mut && nach === "") f.push("studioGelesenNach: die Mutante „ohne Ereignis“ fiel nicht — der Selbsttest sieht die Wiederholung nicht");
+    }
+    const gm = new Map([[path.join(root, "a.js"), 10]]);
+    studioGelesenNach(gm, ["a.js@5#1"]);
+    if (gm.get(path.join(root, "a.js")) !== 10) f.push("studioGelesenNach: ein älterer Stand nahm den gelesenen zurück");
     // die halb geschriebene Datei: gleicher Stand, andere Größe — die Ruhe beginnt neu, kein Zug
     let h = studioTakt({ abdruck: "", seit: null }, "a@1#0", 1000);
     h = studioTakt(h, "a@1#4096", 1200);

@@ -1105,15 +1105,32 @@ class AnazhRealm_studio_bruecke {
         // der Faden des Gesetzes (voxel-worker.js) ist kein Skript der Seite — er tauscht durch `fadenTausch`
         // DER PFAD AB DER WURZEL DER WELT (takt 32): die Seite der Welt steht an ihr, eine Studio-Seite mit dem Stamm (worlds/bild)
         // nennt sie als Basis des Dokuments (`<base>`) und lädt die Bücher mit voller Adresse — verglichen wird der Pfad der Adresse
-        const pfad = (u) => new URL(u, document.baseURI).pathname;
+        // DIE WURZEL IST DER ORT DES KERNS, NIE DIE BASIS DES DOKUMENTS (speichern1 9.12.): eine Studio-Seite ohne `<base>`
+        // (worlds/koerperstudio) lädt den Stamm ihrer Bühne von der Wurzel der Welt (huelle `weltEngine`), der Tausch suchte ihn unter
+        // worlds/koerperstudio/stamm/ — jedes Stamm-Buch hieß „kein tauschbares Buch der Seite“ (Radeon 9.12.: 718 Züge, siedlung-ort
+        // 622, koerper-leib 31), das alte Buch blieb, und der Halter zog dasselbe Speichern alle 6 s neu
+        const basis = AnazhRealm.stammWurzel(
+            [...document.scripts].map((s) => s.src),
+            AnazhRealm.KERN_BUCH
+        );
+        if (!basis)
+            throw bruch(`die Seite trägt ${AnazhRealm.KERN_BUCH} nicht als Skript — die Wurzel der Welt ist unbekannt`);
+        const pfad = (u) => new URL(u, basis).pathname;
         const wurzel = /^[\w-]+\.js$/.test(String(datei));
         const geladen = [...document.scripts].some((s) => !!s.getAttribute("src") && pfad(s.src) === pfad(datei));
-        if ((!wurzel && !/^stamm\/[\w-]+\.js$/.test(String(datei))) || !geladen)
+        if ((!wurzel && !/^stamm\/[\w-]+\.js$/.test(String(datei))) || !geladen) {
+            const nerv = AnazhRealm.stammPfadBruch(
+                [...document.scripts].map((s) => s.src),
+                datei,
+                basis
+            );
+            if (nerv) this._bruchMelden(nerv);
             throw bruch("kein tauschbares Buch der Seite (stamm/<buch>.js oder ein Buch der Wurzel)");
+        }
         // der Text, den die Seite JETZT trägt (vor dem Abruf des neuen: der Abruf schreibt den Speicher des Browsers neu)
         const kern = datei === AnazhRealm.KERN_BUCH;
         const altText = wurzel || kern ? await this._buchGeladen(datei) : null;
-        const url = new URL(datei + "?v=" + AnazhRealm.VERSION, document.baseURI).href;
+        const url = new URL(datei + "?v=" + AnazhRealm.VERSION, basis).href;
         // `getragen`: der Text, den die Seite schon trägt (ein Leser der Wurzel bindet neu, `_wurzelTausch`) — nie der des Servers
         let text = getragen;
         if (text == null) {
@@ -7769,6 +7786,46 @@ _stammZonen(AnazhRealm, [AnazhRealm_studio_bruecke]);
 // ===== ATLAS · Studio/bruecke — Außen-Konstanten =====
 // DAS BUCH DES KERNS (takt 15): die Klasse selbst — es tauscht als Zone (`_kernZone`), nur Konstruktor, Naht und Boot laden
 AnazhRealm.KERN_BUCH = "stamm/dirigent-kern.js";
+// DIE WURZEL DER WELT (rein, speichern1 9.12.; `stammTausch`): die Adresse, unter der die Seite das Buch des Kerns lud, ohne den Pfad des
+// Buchs — die Seite der Welt, eine Studio-Seite mit `<base>` und eine ohne (ihre Bühne lädt den Stamm von der Wurzel) nennen dieselbe.
+// `srcs` die Adressen der Skripte, `kern` der Pfad des Kerns ab der Wurzel → href | null
+AnazhRealm.stammWurzel = (srcs, kern) => {
+    for (const s of srcs || []) {
+        let u = null;
+        try {
+            u = new URL(String(s || ""));
+        } catch {
+            /* kein Skript mit Adresse */
+        }
+        if (u && u.pathname.endsWith("/" + kern)) return u.origin + u.pathname.slice(0, -kern.length);
+    }
+    return null;
+};
+// DER NERV DES PFADS (rein, O(Skripte), speichern1 9.12.; die Ratsche der Klasse „ein Stamm-Buch der Seite erreicht der Tausch nicht“):
+// an der Stelle, wo `stammTausch` „kein tauschbares Buch der Seite“ SETZT — trägt die Seite ein Skript, dessen Pfad auf `/<datei>`
+// endet, unter einer anderen Wurzel als `basis`, sucht der Tausch am falschen Ort (der Fall der Radeon 9.12.: die Basis des Dokuments
+// statt der Wurzel des Kerns). Schwelle 0 solche Absagen (Vite HMR: ein Modul, das die Seite trägt, erreicht sein Update immer)
+// → null | die Zeile des Bruchs
+AnazhRealm.stammPfadBruch = (srcs, datei, basis) => {
+    const soll = (() => {
+        try {
+            return new URL(String(datei), basis).pathname;
+        } catch {
+            return null;
+        }
+    })();
+    for (const s of srcs || []) {
+        let p = null;
+        try {
+            p = new URL(String(s || "")).pathname;
+        } catch {
+            /* kein Skript mit Adresse */
+        }
+        if (p && p !== soll && p.endsWith("/" + datei))
+            return `NERV stammPfad: ${datei} lädt die Seite unter ${p}, der Tausch sucht es unter ${soll} — Täter: die Wurzel des Tauschs (stamm/studio-bruecke.js stammTausch, stammWurzel)`; // prettier-ignore
+    }
+    return null;
+};
 // DIE GRENZE DES RUFS ZUR RUFZEIT (`_rufHalter`, laut in jeder Antwort eines Tauschs mit Ruf): was weder Text noch Linse sieht
 AnazhRealm.RUF_GRENZE =
     "Grenze: ein Closure, das den Namensraum selbst über seinen Ruf hinaus fängt, sieht kein Text, die Linse sieht nur Felder";
