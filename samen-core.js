@@ -442,7 +442,69 @@
             Object.freeze({ id: "gegenwart",   lab: "Gegenwart",     ab: Object.freeze({ mitteleuropa: 1990, alpin: 1990, mediterran: 1990, nordisch: 1990, fernost: 1990, antik: 1990 }) }),
             Object.freeze({ id: "zukunft",     lab: "Zukunft",       ab: Object.freeze({ mitteleuropa: 2030, alpin: 2030, mediterran: 2030, nordisch: 2030, fernost: 2030, antik: 2030 }) }),
         ]),
+        // DIE UNTER-EPOCHEN (platz2 9.12., Schlange B12 zweiter Lauf): die Zeitbänder der Bauweise und der Tracht, je Region ihr
+        // Beginn — die Tafeln der Bücher (fachwerk REGION_HIST und TRACHT, die Legenden EPOCHEN) nennen ihre Zeile beim NAMEN einer
+        // Unter-Epoche (`zeitJahr`), keine trägt ein eigenes Jahr. Die Folge je Region steigt streng (der Nerv `zeitKnotenBruch`
+        // beim Laden jeder Tafel, `zeitTafel`). Die Periodisierung der Kunstgeschichte Mitteleuropas: die Römische Kaiserzeit ab
+        // Christi Geburt (die Zählung der Archäologie nördlich der Alpen), das Spätmittelalter ab 1250, im Norden ab 1350 (die Pest),
+        // in Japan ab 1336 (Muromachi); die Renaissance ab 1500, in Italien ab 1400 (Quattrocento), im Norden und in den Alpen ab
+        // 1550 (nach der Reformation 1536), in Japan ab 1603 (Edo); der Barock ab 1650 (der Westfälische Friede 1648); die Zeit um
+        // 1800 (Klassizismus; die „große männliche Entsagung“ der dunklen Tracht, Flügel 1930); die Gründerzeit ab 1871, im Norden
+        // ab 1880 (der industrielle Durchbruch 1870–1890), in Japan ab 1868 (Meiji); die Jahrhundertwende 1900 (der Anzug, die
+        // Reform-Architektur); die Zwischenkriegszeit ab 1919 (Bauhaus), in den Alpen ab 1930; die Nachkriegszeit ab 1945, in Japan
+        // ab 1955 (der Wiederaufbau der Städte); die Spätmoderne ab 1965 (die Jeans als Alltag, die volle Moderne). Die Alpen 1350 /
+        // 1550 / 1930 und die Zeilen ohne Leser (mediterran und antik nach dem Mittelalter) sind ANGENOMMEN.
+        phasen: Object.freeze([
+            Object.freeze({ id: "kaiserzeit",       lab: "Römische Kaiserzeit", ab: Object.freeze({ mitteleuropa: 0,    alpin: 0,    mediterran: 0,    nordisch: 0,    fernost: 0,    antik: 0 }) }),
+            Object.freeze({ id: "fruehmittelalter", lab: "Frühmittelalter",     ab: Object.freeze({ mitteleuropa: 500,  alpin: 500,  mediterran: 500,  nordisch: 1050, fernost: 1185, antik: 500 }) }),
+            Object.freeze({ id: "spaetmittelalter", lab: "Spätmittelalter",     ab: Object.freeze({ mitteleuropa: 1250, alpin: 1350, mediterran: 1250, nordisch: 1350, fernost: 1336, antik: 1250 }) }),
+            Object.freeze({ id: "renaissance",      lab: "Renaissance",         ab: Object.freeze({ mitteleuropa: 1500, alpin: 1550, mediterran: 1400, nordisch: 1550, fernost: 1603, antik: 1400 }) }),
+            Object.freeze({ id: "barock",           lab: "Barock",              ab: Object.freeze({ mitteleuropa: 1650, alpin: 1650, mediterran: 1650, nordisch: 1650, fernost: 1700, antik: 1650 }) }),
+            Object.freeze({ id: "klassizismus",     lab: "Klassizismus",        ab: Object.freeze({ mitteleuropa: 1800, alpin: 1800, mediterran: 1800, nordisch: 1800, fernost: 1800, antik: 1800 }) }),
+            Object.freeze({ id: "gruenderzeit",     lab: "Gründerzeit",         ab: Object.freeze({ mitteleuropa: 1871, alpin: 1871, mediterran: 1871, nordisch: 1880, fernost: 1868, antik: 1871 }) }),
+            Object.freeze({ id: "jahrhundertwende", lab: "Jahrhundertwende",    ab: Object.freeze({ mitteleuropa: 1900, alpin: 1900, mediterran: 1900, nordisch: 1900, fernost: 1900, antik: 1900 }) }),
+            Object.freeze({ id: "zwischenkrieg",    lab: "Zwischenkriegszeit",  ab: Object.freeze({ mitteleuropa: 1919, alpin: 1930, mediterran: 1919, nordisch: 1919, fernost: 1919, antik: 1919 }) }),
+            Object.freeze({ id: "nachkrieg",        lab: "Nachkriegszeit",      ab: Object.freeze({ mitteleuropa: 1945, alpin: 1945, mediterran: 1945, nordisch: 1945, fernost: 1955, antik: 1945 }) }),
+            Object.freeze({ id: "spaetmoderne",     lab: "Spätmoderne",         ab: Object.freeze({ mitteleuropa: 1965, alpin: 1965, mediterran: 1965, nordisch: 1965, fernost: 1965, antik: 1965 }) }),
+        ]),
     });
+    // DAS JAHR EINER EPOCHE ODER UNTER-EPOCHE beim Namen in einer Region (ZEIT_GESETZ: `epochen` und `phasen`) — die EINE Quelle jedes
+    // Knotens einer Tafel; ein fremder Name oder eine fremde Region bricht laut
+    function zeitJahr(id, region) {
+        const z = ZEIT_GESETZ.phasen.find((p) => p.id === id) || ZEIT_GESETZ.epochen.find((e) => e.id === id);
+        if (!z) throw new Error("samen-core zeitJahr: „" + id + "“ ist keine Epoche und keine Unter-Epoche der Welt (ZEIT_GESETZ)");
+        if (!(region in z.ab)) throw new Error("samen-core zeitJahr: die Region „" + region + "“ ist keine der Welt (ZEIT_GESETZ.regionen)");
+        return z.ab[region];
+    }
+    // DIE UNTER-EPOCHE eines Jahrs in einer Region → { id, lab, ab, bis } (vor der Kaiserzeit die Epoche des Jahrs, `epocheVon`)
+    function zeitPhase(jahr, region) {
+        const P = ZEIT_GESETZ.phasen;
+        let k = -1;
+        for (let i = 0; i < P.length; i++) if (zeitJahr(P[i].id, region) <= jahr) k = i;
+        if (k < 0) {
+            const e = epocheVon(jahr, region);
+            return { id: e.id, lab: e.lab, ab: e.ab, bis: Math.min(e.bis, zeitJahr(P[0].id, region)) };
+        }
+        return { id: P[k].id, lab: P[k].lab, ab: zeitJahr(P[k].id, region), bis: k + 1 < P.length ? zeitJahr(P[k + 1].id, region) : Infinity };
+    }
+    // DIE TAFEL EINES BUCHS auf der Zeit der Welt: je Region ihre Zeilen, das Feld `feld` (ein Index der Reihe oder ein Name) trägt
+    // den NAMEN einer (Unter-)Epoche → dieselbe Tafel mit ihrem Jahr in der Region (eine Kopie je Zeile). Steigen die
+    // Jahre einer Region nicht streng, bricht sie beim Laden laut (der Nerv `zeitKnotenBruch`) — eine Tafel, die die Zeit falsch
+    // ordnet, steht nie still in der Welt
+    function zeitTafel(tafel, feld) {
+        const T = {};
+        for (const region of Object.keys(tafel)) {
+            const Z = tafel[region].map((z) => {
+                const k = Array.isArray(z) ? z.slice() : Object.assign({}, z);
+                k[feld] = zeitJahr(z[feld], region);
+                return k;
+            });
+            const b = zeitKnotenBruch(Z.map((z) => z[feld]));
+            if (b) throw new Error("samen-core zeitTafel: die Tafel ordnet die Zeit in " + region + " falsch — Zeile " + b.i + " (" + tafel[region][b.i][feld] + ", " + b.jetzt + ") liegt nicht nach ihrer Vorgängerin (" + b.vorher + ")"); // prettier-ignore
+            T[region] = Z;
+        }
+        return T;
+    }
     // DIE LAGE EINES JAHRS zwischen steigenden Knoten-Jahren J → { i, t }: der Knoten i, an dem das Jahr steht oder hinter dem es
     // liegt, und der Anteil t ∈ [0, 1) des Wegs zum nächsten — vor dem ersten Knoten { 0, 0 }, ab dem letzten { n − 1, 0 }, auf einem
     // Knoten genau { k, 0 } (die Kurve trägt dort SEINEN Wert, bit-gleich). Ein Jahr ohne Zahl steht am ersten Knoten.
@@ -499,6 +561,71 @@
         return null;
     }
 
+    // ═══ DER STAND DER WELT (platz2 9.12., Schlange B12; Schöpfer 9.12.: „statussymbolniveau“) ═══
+    // EINE Achse Stand s ∈ [0, 1] für jedes Gesetzbuch: s ist der RANG eines Haushalts in der Verteilung des Vermögens seines Orts
+    // (0 der ärmste, 1 der reichste) — jedes Buch antwortet mit eigenen Werten (Haus: Raumprogramm, Geschosse und Zier über `wohl`).
+    // Das Vermögen ist lognormal um den Median: ln(V / Median) ~ N(0, σ²), σ eine Kurve über das Jahr (`zeitKurve`). Alfani 2017
+    // (EINITE, „Europe's rich 1300–present“): der Anteil der obersten 10 % am Vermögen stieg von 45–55 % um 1500 auf 70–80 % um 1800,
+    // die Reichen (≥ 10 × Median) waren um 1500 3–5 % der Haushalte. Für die Lognormale ist der Anteil der obersten 10 %
+    // 1 − Φ(z₀,₉ − σ) mit z₀,₉ = 1,2816: 50 % ⇒ σ = 1,2816, 75 % ⇒ σ = 1,9561 — und dieselbe σ von 1500 trägt 3,6 % Reiche (im Band:
+    // zwei Zahlen der Quelle, EIN Gesetz). Vor 1500 und nach 1800 hält die Kurve ihr Ende (ANGENOMMEN, bis eine Quelle es trägt).
+    // Die Stufen: reich ab 10 × Median (Alfani), wohlhabend das oberste Zehntel, arm unter ½ Median (die relative Armut, OECD).
+    // prettier-ignore
+    const STAND_GESETZ = Object.freeze({
+        sigma: Object.freeze([Object.freeze([1500, 1.2816]), Object.freeze([1800, 1.9561])]),
+        band: Object.freeze({ reich1500: Object.freeze([0.03, 0.05]), oben1500: Object.freeze([0.45, 0.55]), oben1800: Object.freeze([0.70, 0.80]) }),
+        reichAb: 10, wohlhabendAb: 0.9, armUnter: 0.5,
+        stufen: Object.freeze([
+            Object.freeze({ id: "arm", lab: "arm" }), Object.freeze({ id: "mittel", lab: "mittel" }),
+            Object.freeze({ id: "wohlhabend", lab: "wohlhabend" }), Object.freeze({ id: "reich", lab: "reich" }),
+        ]),
+    });
+    // Φ (Abramowitz & Stegun 7.1.26, |Fehler| < 1,5e-7) und Φ⁻¹ (Acklam 2003, |relativer Fehler| < 1,2e-9)
+    function normalVerteilung(x) {
+        const z = Math.abs(x) / Math.SQRT2, t = 1 / (1 + 0.3275911 * z);
+        const e = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-z * z);
+        return 0.5 * (1 + (x < 0 ? -e : e));
+    }
+    function normalQuantil(p) {
+        const a = [-39.69683028665376, 220.9460984245205, -275.9285104469687, 138.357751867269, -30.66479806614716, 2.506628277459239];
+        const b = [-54.47609879822406, 161.5858368580409, -155.6989798598866, 66.80131188771972, -13.28068155288572];
+        const c = [-0.007784894002430293, -0.3223964580411365, -2.400758277161838, -2.549732539343734, 4.374664141464968, 2.938163982698783];
+        const d = [0.007784695709041462, 0.3224671290700398, 2.445134137142996, 3.754408661907416];
+        const q = p < 0.02425 ? Math.sqrt(-2 * Math.log(p)) : p > 1 - 0.02425 ? Math.sqrt(-2 * Math.log(1 - p)) : 0;
+        if (p < 0.02425) return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
+        if (p > 1 - 0.02425) return -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
+        const r = (p - 0.5) * (p - 0.5);
+        return ((((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * (p - 0.5)) / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+    }
+    // σ des Vermögens im Jahr (die Kurve des Gesetzes oder die genannten Knoten `knoten`)
+    function standSigma(jahr, knoten) {
+        return zeitKurve(knoten || STAND_GESETZ.sigma, Number.isFinite(jahr) ? jahr : STAND_GESETZ.sigma[0][0]);
+    }
+    // DAS VERMÖGEN eines Haushalts vom Rang s im Jahr: das Vielfache des Medians, exp(σ · Φ⁻¹(s)) — s geklemmt auf [0,001; 0,999]
+    function standVermoegen(s, jahr) {
+        const p = Math.min(0.999, Math.max(0.001, +s));
+        return Math.exp(standSigma(jahr) * normalQuantil(p));
+    }
+    // DIE STUFE des Rangs s im Jahr → { id, lab, vielfach }: reich ab 10 × Median, wohlhabend im obersten Zehntel, arm unter ½ Median
+    function standStufe(s, jahr) {
+        const G = STAND_GESETZ, v = standVermoegen(s, jahr), S = G.stufen;
+        const z = v >= G.reichAb ? S[3] : s >= G.wohlhabendAb ? S[2] : v < G.armUnter ? S[0] : S[1];
+        return { id: z.id, lab: z.lab, vielfach: v };
+    }
+    // der Anteil der Reichen (≥ 10 × Median) im Jahr: 1 − Φ(ln 10 / σ)
+    function standReichAnteil(jahr, knoten) {
+        return 1 - normalVerteilung(Math.log(STAND_GESETZ.reichAb) / standSigma(jahr, knoten));
+    }
+    // DER NERV DES STANDS (die Ratsche): die Kurve σ trägt die Zahlen ihrer Quelle — die Reichen um 1500 und der Anteil der obersten
+    // 10 % um 1500 und 1800 im Band (Alfani 2017). → null (hält) | { was, wert, band }. `knoten` (optional) prüft andere Knoten (der
+    // Selbsttest provoziert so den Bruch). Der Leser, der den Stand an ein Werk SETZT (die Hülle, `standFach`), fragt ihn
+    function standBruch(knoten) {
+        const B = STAND_GESETZ.band, oben = (j) => 1 - normalVerteilung(normalQuantil(0.9) - standSigma(j, knoten));
+        const proben = [["reich1500", standReichAnteil(1500, knoten)], ["oben1500", oben(1500)], ["oben1800", oben(1800)]];
+        for (const [was, w] of proben) if (!(w >= B[was][0] && w <= B[was][1])) return { was: was, wert: w, band: B[was] };
+        return null;
+    }
+
     // DIE SAAT DER EINGANGS-WELT (Welle saat-argument): die Wurzel der Welt, die ohne genannte Saat geboren wird (brandneuer
     // Spieler, ein Save ohne Saat) — hier EINMAL, weil Seite, Faden und Studio sie lesen. Ihr EINER Leser in der Welt ist das Heil
     // (`_weltMetaHeil`, stamm/speicher-welten.js); kein Leser der Saat ersetzt eine fehlende still durch sie.
@@ -529,6 +656,14 @@
         zeitStufe: zeitStufe,
         epocheVon: epocheVon,
         zeitKnotenBruch: zeitKnotenBruch,
+        zeitJahr: zeitJahr,
+        zeitPhase: zeitPhase,
+        zeitTafel: zeitTafel,
+        STAND_GESETZ: STAND_GESETZ,
+        standVermoegen: standVermoegen,
+        standStufe: standStufe,
+        standReichAnteil: standReichAnteil,
+        standBruch: standBruch,
         VERSION: VERSION,
         STUDIO_VERTRAG: 1, // G4.3 — EINE Versions-Semantik
         FUNKTION: 1, // studio-vertrag §9 — ein Gesetz-Kern: reine Funktionen, keine Rezepte, keine Gestalt

@@ -646,7 +646,7 @@ function frameGenesis(){ blick({r:320, el:0.62, az:0.55, tx:20, ty:0, tz:-10, we
 function applyMeta(){
   const k=$('pK').value, name=k==='samen'?kulturFromSeed(SEED):k;
   const kp=k!=='manuell'&&bauRezept({bauweise:name},null,SEED), los=kp?Object.assign(kp,{kultur:name}):Object.assign(readParams(),{kultur:null});
-  const hp=bauRezept({nutzung:'wohnhaus',los},{personen:RW.leute,wohl:RW.wohl/50},SEED);
+  const hp=bauRezept({nutzung:'wohnhaus',los},{personen:RW.leute,wohl:FC.wohlVomStand(RW.rang,ZEIT.jetzt.jahr)},SEED);
   formSetzen({W:hp.W, D:hp.D, storeys:hp.storeys, annexN:hp.annexN|0, balcony:hp.balcony|0});
   if($('pG'))$('pG').value=hp.grundriss;
 }
@@ -659,12 +659,12 @@ const LODNAME=['Editor · voll (live)','Ring A · Promotion (gebakt)','Chunk Stu
 // Form (Meta-Gesetz, LOD-Sonde, Dorf, Explosion). Der EINE Generator schreibt RW, readParams liest RW, nie das DOM.
 const $=id=>document.getElementById(id);
 const hipName=h=>h<0.02?'Satteldach':(h>0.98?'Walmdach':'Krüppelwalm');
-const RW={};
+const RW={rang:0.5};   // rang: das Fach Stand (der Median)
 let HAUS_PARAMS=FC.PARAMS_BY_KIND.haus;
 // DER HAUSHALT (das Bau-Gesetz, `bauRezept`): Personen und Wohlstand legen das Raumprogramm des Wohnhauses auf die Kultur — dasselbe
 // Gesetz, das jedes Los des Dorfs baut. Jahr und Klima fielen mit dem Labor-Meta-Gesetz (w28-bau-rezept): keine Zeile liest sie, bis der rahmen
 // Klima trägt.
-const BED_META=[{id:'leute',lab:'👥 Personen',min:1,max:12,step:1,def:3},{id:'wohl',lab:'💰 Wohlstand',min:0,max:100,step:1,def:50}];
+const BED_META=[{id:'leute',lab:'👥 Personen',min:1,max:12,step:1,def:3}];   // der Wohlstand ist das Fach Stand der Hülle (B12, `stand` an der Erklärung) — gefallen die eigene Zeile „Wohlstand 0–100“
 // die LOD-Sonde ist das Fach Stufe der Hülle (huelle12 8.12., `stufeFach`: dieselbe Reihe wie Tier, Mensch und Pflanze, je Stufe ihr Wort aus LODNAME; die Kamera bleibt stehen — die Stufen direkt vergleichbar) — gefallen der Schieber 0..4
 const BED_DORF=[{id:'nH',lab:'Häuser',min:4,max:320,step:1,def:12},{id:'budget',lab:'Prim-Budget',min:100000,max:400000,step:10000,def:170000}];
 // die Explosion ist das Fach Ansicht der Hülle (huelle12 8.12., `ansicht`: 0..1 wie Garage, Tier und Mensch — gefallen der Satz 0..100)
@@ -672,7 +672,6 @@ const ANSICHT={explosion:0,dreh:0}, VS={alter:0,tC:7,niederschlagMm:547.5,kueste
 function reglerFmt(z,v){ switch(z.id){
   case 'W': case 'D': return (+v).toFixed(1)+' m'; case 'pitchDeg': return v+'°'; case 'hip': return hipName(v);
   case 'roofCurve': case 'bend': case 'terrAsym': return Math.round(v*100)+' %'; case 'annexN': return v?v+'×':'aus';
-  case 'wohl': return v<33?'arm':v>66?'reich':'mittel';
   case 'budget': return Math.round(v/1000)+'k'; }
   return null; }
 function readParams(){
@@ -745,7 +744,11 @@ const STUDIO=AnazhHuelle.studio({welt:'fachwerk', werk:werkDerBuehne, lod:stufeD
   // Wahl im Pool aus dem Samen), das Dorf wächst in Region und Jahr (DORF `erbe`). GEFALLEN: die Wahl der Epoche als Name der Tafel
   // (die Auswahl „Epoche“ der Seite über die Legenden der Tafel) — ein Name statt eines Jahrs, ein zweites Gesetz der Zeit neben dem des Orts
   zeit:{ort:$('reglerZeit'),jahr:[-800,2030,ZEIT.jetzt.jahr],region:ZEIT.jetzt.region,etikett:z=>bauweiseDerZeit(z),
-    bei:z=>sitz.schritt(()=>{ ZEIT.jetzt=z; if(!$('pDorf').checked){ $('pK').value='samen'; $('vK').textContent='Samen→'+kulturFromSeed(SEED); applyKultur('samen', SEED); } regen(true); })},
+    bei:z=>sitz.schritt(()=>{ ZEIT.jetzt=z; if(!$('pDorf').checked){ $('pK').value='samen'; $('vK').textContent='Samen→'+kulturFromSeed(SEED); applyKultur('samen', SEED); applyMeta(); } regen(true); })},
+  // DER STAND DES HAUSHALTS ist das Fach der Hülle (B12 zweiter Lauf, `standFach`): der Rang im Vermögen des Orts, das Gesetz ist
+  // samen-core STAND_GESETZ (Alfani 2017), die Antwort des Hauses `wohlVomStand` im Jahr des Fachs Zeit — derselbe Rang baut 1800
+  // weiter gespreizt als 1500
+  stand:{ort:$('reglerMeta'),werte:RW,leeren:false,jahr:()=>ZEIT.jetzt.jahr,bei:()=>sitz.schritt(()=>{ applyMeta(); regen(true); })},
   nachBau:(g)=>werkGebaut(g), takt:(dt)=>laborTakt(dt)});
 const formRegler=STUDIO.regler, dorfRegler=STUDIO.saetze.dorf, expRegler=STUDIO.ansicht.regler;
 const scene=STUDIO.szene, camera=STUDIO.kamera, renderer=STUDIO.buehne.renderer, sun=STUDIO.buehne.sonne;

@@ -86,7 +86,8 @@ const REGLER_ERBE = {
     // die Ansicht und das Alter sind Fächer der Erklärung (huelle12 8.12., huelle `ansichtFach`, `alterFach`): dieselbe Zeile in jedem
     // Studio, das die Achse liest
     garage: { explode: { fach: "ansicht" }, dreh: { fach: "ansicht" }, anim: { fach: "gang" } },
-    fachwerk: { exp: { fach: "ansicht" }, lod: { fach: "stufe" } },
+    // der Wohlstand ist das Fach Stand der Hülle (B12 zweiter Lauf, `standFach`: der Rang im Vermögen, samen-core STAND_GESETZ)
+    fachwerk: { exp: { fach: "ansicht" }, lod: { fach: "stufe" }, wohl: { fach: "stand" } },
     tetrapoda: { alter: { fach: "alter" }, tempo: { fach: "gang" } },
 };
 // H4 — die Ofen-Studios (die Welt bäckt ihre Gestalt über BAKERS_BY_KIND); der Gang liest ihre L0 an der Kosten-Leiste (keine Ausnahme).
@@ -404,8 +405,25 @@ function pruefe(karte) {
             for (const r of SC.ZEIT_GESETZ.regionen) for (let j = -9700, a = -1; j <= 2100; j += 7) if (SC.epocheVon(j, r).achse < a) rot.push(`H15 samen-core.js: die Achse fällt in ${r} bei ${j}`);
                 else a = SC.epocheVon(j, r).achse;
             if (SC.zeitKnotenBruch([-5000, -3000, 1700, 1900]) || !SC.zeitKnotenBruch([1700, 1600])) rot.push("H15 samen-core.js: der Nerv `zeitKnotenBruch` schweigt am Bruch oder feuert ohne");
+            // die Unter-Epochen (B12 zweiter Lauf): je Region streng steigend, der Beginn aus der Periodisierung (Spätmittelalter 1250,
+            // Renaissance 1500 / Italien 1400, Barock 1650, Gründerzeit 1871), eine Tafel mit fallender Zeile bricht beim Laden
+            for (const r of SC.ZEIT_GESETZ.regionen) if (SC.zeitKnotenBruch(SC.ZEIT_GESETZ.phasen.map((p) => p.ab[r]))) rot.push(`H15 samen-core.js: die Unter-Epochen fallen in ${r}`);
+            for (const [id, r, j] of [["spaetmittelalter", "mitteleuropa", 1250], ["renaissance", "mitteleuropa", 1500], ["renaissance", "mediterran", 1400], ["barock", "mitteleuropa", 1650], ["gruenderzeit", "mitteleuropa", 1871]]) if (SC.zeitJahr(id, r) !== j || SC.zeitPhase(j, r).id !== id) rot.push(`H15 samen-core.js: ${id} in ${r} beginnt nicht ${j}`); // prettier-ignore
+            let tafelBricht = false;
+            try { SC.zeitTafel({ mitteleuropa: [["barock", 0], ["renaissance", 1]] }, 0); } catch (e) { tafelBricht = /ordnet die Zeit/.test(e.message); } // prettier-ignore
+            if (!tafelBricht) rot.push("H15 samen-core.js: `zeitTafel` lädt eine Tafel, die die Zeit falsch ordnet");
+            // DER STAND (B12 zweiter Lauf, Alfani 2017): die Reichen (≥ 10 × Median) um 1500 im Band 3–5 %, der Nerv `standBruch` still
+            // auf der Kurve des Gesetzes und laut auf einer Kurve ohne Spreizung
+            const reich = SC.standReichAnteil(1500);
+            if (!(reich >= 0.03 && reich <= 0.05)) rot.push(`H15 samen-core.js: die Reichen um 1500 ${(reich * 100).toFixed(1)} % außer dem Band 3–5 % (Alfani 2017)`);
+            if (SC.standBruch() || !SC.standBruch([[1500, 0.8], [1800, 0.8]])) rot.push("H15 samen-core.js: der Nerv `standBruch` schweigt am Bruch oder feuert ohne");
+            if (!(SC.standVermoegen(0.5, 1500) > 0.999 && SC.standVermoegen(0.5, 1500) < 1.001)) rot.push("H15 samen-core.js: der Median des Stands ist nicht das Einfache des Medians");
         }
-        const zwilling = [["vehicle-core.js", /if \(jahr <= J\[i\]\) return i - 1 \+/], ["koerper-core.js", /\(a = P\[i\]\), \(b = P\[i \+ 1\]\)/], ["fachwerk-zeit.js", /for \(const r of Z\) if \(r\.ab <= t\)/], ["fachwerk-core.js", /EPOCHEN\[(?:achse\[k\]|E\[k\])\]\.jahr(?: \+ d \+ EPOCHEN\[achse\[k\]\]\.spanne)? <= [tj]\) e = /]]; // prettier-ignore
+        // die Tafeln der Bücher nennen ihre Zeile beim Namen einer (Unter-)Epoche — ein Jahr als Schwelle einer Tafel ist der Zwilling
+        // der Zeit (B12 zweiter Lauf: REGION_HIST, TRACHT, die Legenden EPOCHEN, das Mittelalter des Wagens)
+        const tafelJahr = [["fachwerk-zeit.js", /const REGION_HIST=\{|\[(?:-?\d+),\['(?:mittelalterlich|holzhuette|griechisch|russisch|japanisch)/], ["fachwerk-zeit.js", /\{ab:(?:-Infinity|\d+),/], ["vehicle-core.js", /\bmittelalter: 500,/], ["fachwerk-core.js", /return EPOCHEN\[a\]\.jahr - EPOCHEN\[b\]\.jahr;\n\s*\}\);\n\s*\}\n/]]; // prettier-ignore
+        for (const [rel, rx] of tafelJahr) if (rx.test(karte[rel] || "")) rot.push(`H15 ${rel}: eine Tafel trägt ihr eigenes Jahr als Schwelle — die Zeile nennt ihre Unter-Epoche (samen-core \`zeitJahr\`, \`zeitTafel\`)`);
+        const zwilling = [["vehicle-core.js", /if \(jahr <= J\[i\]\) return i - 1 \+/], ["koerper-core.js", /\(a = P\[i\]\), \(b = P\[i \+ 1\]\)/], ["fachwerk-zeit.js", /for \(const r of Z\) if \(r\.ab <= t\)|while\(j\+1<H\.length&&y>=H\[j\+1\]\[0\]\) j\+\+;/], ["fachwerk-core.js", /EPOCHEN\[(?:achse\[k\]|E\[k\])\]\.jahr(?: \+ d \+ EPOCHEN\[achse\[k\]\]\.spanne)? <= [tj]\) e = /]]; // prettier-ignore
         for (const [rel, rx] of zwilling) if (rx.test(karte[rel] || "")) rot.push(`H15 ${rel}: rechnet sein Jahr in eigener Schleife — die Zeit-Achse ist samen-core \`zeitAchse\` · \`zeitKurve\` · \`zeitStufe\``);
     }
     // H5 — das Ziel-Bild je Welt, gebacken an den Quellen von heute
@@ -456,6 +474,9 @@ function selbsttest() {
     const echt = baum();
     // je Fall [Name, Datei, Fundstelle (Text oder RegExp am Namen), Täter, Soll-Rot] bzw. [..., null, Nicht-Rot]
     const faelle = [
+        // H15 (B12 zweiter Lauf): eine Tafel, die wieder ihr eigenes Jahr als Schwelle trägt; eine Unter-Epoche, die in einer Region fällt
+        ["H15 die Tracht trägt wieder ein Jahr als Schwelle", "fachwerk-zeit.js", "{ab:'renaissance',      top:'pullover',frau:'kleid', warm:'mantel', bottom:'hose', shoes:'boot',       farben:['black'", "{ab:1500,      top:'pullover',frau:'kleid', warm:'mantel', bottom:'hose', shoes:'boot',       farben:['black'", /^H15 fachwerk-zeit\.js: eine Tafel trägt ihr eigenes Jahr/], // prettier-ignore
+        ["H15 der Barock beginnt in Mitteleuropa vor der Renaissance", "samen-core.js", "lab: \"Barock\",              ab: Object.freeze({ mitteleuropa: 1650,", "lab: \"Barock\",              ab: Object.freeze({ mitteleuropa: 1450,", /^H15 samen-core\.js: die Unter-Epochen fallen in mitteleuropa/], // prettier-ignore
         ["H1 ein Hand-Regler in der garage (index.html)", "worlds/garage/index.html", '<div id="sliders"></div>', '<div id="sliders"><input type="range" id="sTaeter" min="0" max="1"></div>', /^H1 worlds\/garage\/index\.html:\d+ .*: ein Hand-Regler/],
         ["H1 ein Werkstatt-Schieber von Hand im Stamm (das Werkstatt-Modul)", stammLib.dateiVon(ROOT, REGLER_GLIED), /(_workshopRenderStudioParams\([^)]*\) \{)/, '$1\n        const _t = document.createElement("input");\n        _t.type = "range";', new RegExp(`^H1 ${stammLib.dateiVon(ROOT, REGLER_GLIED)}:\\d+ .*: ein Hand-Regler`)],
         ["H2 eine eigene ready in der schmiede", "worlds/schmiede/schmiede.js", "AnazhHuelle.bruecke(", 'window.parent.postMessage({ type: "ready", world: "schmiede" }, "*");\nAnazhHuelle.bruecke(', /^H2 worlds\/schmiede\/schmiede\.js:\d+ .*: eine eigene ready/],

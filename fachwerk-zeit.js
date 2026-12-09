@@ -42,15 +42,18 @@
     // ZEIT-GESETZ: jedes Gebäude trägt ein Baujahr; Kern=alt, Rand=jung — der Gradient EMERGIERT aus dem Wachstum.
     // WOHLSTANDS-GESETZ: Nähe zum Kern = Wohlstand → Breite/Geschosse/Balkon. SONDERBAU-GESETZ: ab Schwellen
     // weiß das Dorf, was es braucht (Kirche·Gasthaus·Schmiede·Brunnen). HOF-GESETZ: Agrarparzellen tragen Scheunen.
+    // DIE ZEILEN NENNEN IHRE UNTER-EPOCHE (B12 platz2 9.12., zweiter Lauf): das Jahr jeder Zeile ist das der Unter-Epoche in der
+    // Region (samen-core ZEIT_GESETZ.phasen, `zeitTafel`) — bis hier trug die Tafel eigene Jahre, dieselben, die jetzt das Gesetz trägt
+    // (bit-gleich); die erste Zeile gilt von Anfang an (`steinzeit`).
     // prettier-ignore
-    const REGION_HIST={
-  mitteleuropa:[[0,['mittelalterlich']],[1250,['mittelalterlich','tudor','alemannisch','fraenkisch']],[1500,['alemannisch','fraenkisch','niedersaechsisch','tudor']],[1650,['barock','renaissance','franzoesisch']],[1800,['hanseatisch','georgian','viktorianisch','hollaendisch']],[1900,['modern']],[1965,['modern','volle_moderne']]],
-  alpin:       [[0,['holzhuette']],[1350,['holzhuette','russisch']],[1550,['alpenchalet','schwarzwald']],[1800,['schwarzwald','alpenchalet','skandinavisch']],[1930,['modern']]],
-  mediterran:  [[-800,['griechisch','roemisch']],[500,['provenzalisch','italienisch']],[1400,['italienisch','spanisch','provenzalisch']],[1650,['barock','andalusisch','spanisch']],[1900,['modern']]],
-  nordisch:    [[0,['russisch','norwegisch']],[1550,['skandinavisch','norwegisch']],[1880,['skandinavisch','modern']],[1945,['modern']]],
-  fernost:     [[0,['japanisch','chinesisch']],[1900,['japanisch','chinesisch','modern']],[1955,['modern','volle_moderne']]],
-  antik:       [[-800,['griechisch','roemisch']],[0,['roemisch','griechisch']]],
-};
+    const REGION_HIST=samenKern().zeitTafel({
+  mitteleuropa:[['steinzeit',['mittelalterlich']],['spaetmittelalter',['mittelalterlich','tudor','alemannisch','fraenkisch']],['renaissance',['alemannisch','fraenkisch','niedersaechsisch','tudor']],['barock',['barock','renaissance','franzoesisch']],['klassizismus',['hanseatisch','georgian','viktorianisch','hollaendisch']],['jahrhundertwende',['modern']],['spaetmoderne',['modern','volle_moderne']]],
+  alpin:       [['steinzeit',['holzhuette']],['spaetmittelalter',['holzhuette','russisch']],['renaissance',['alpenchalet','schwarzwald']],['klassizismus',['schwarzwald','alpenchalet','skandinavisch']],['zwischenkrieg',['modern']]],
+  mediterran:  [['steinzeit',['griechisch','roemisch']],['fruehmittelalter',['provenzalisch','italienisch']],['renaissance',['italienisch','spanisch','provenzalisch']],['barock',['barock','andalusisch','spanisch']],['jahrhundertwende',['modern']]],
+  nordisch:    [['steinzeit',['russisch','norwegisch']],['renaissance',['skandinavisch','norwegisch']],['gruenderzeit',['skandinavisch','modern']],['nachkrieg',['modern']]],
+  fernost:     [['steinzeit',['japanisch','chinesisch']],['jahrhundertwende',['japanisch','chinesisch','modern']],['nachkrieg',['modern','volle_moderne']]],
+  antik:       [['steinzeit',['griechisch','roemisch']],['kaiserzeit',['roemisch','griechisch']]],
+},0);
     // DIE TRACHT DER REGION IM JAHR (siedlung.K4, `trachtBei`): je Region die Zeilen ab ihrem Jahr — der Schnitt (top · bottom ·
     // shoes, die Wahlen des Mensch-Gesetzes koerper-core `kleidZonen`), `warm` (die Lage, die die Kälte dazu nimmt, koerper
     // `trachtDesTags`; ohne: der Schnitt trägt sich selbst), die Farben (`CLOTH_COLORS`) mit ihrem `anteil` (koerper `trachtFarbe`: der
@@ -58,7 +61,7 @@
     // der Epoche (EPOCHEN): eine Region ohne Epoche (nordisch) las die Achse aller — Fresnid, nordisch 904, trug die Tracht der
     // Antike (Poncho, kurze Hose, barfuß), und jede Epoche trug im Sommer das T-Shirt.
     // prettier-ignore
-    const TRACHT={
+    const TRACHT=samenKern().zeitTafel({
   // die Tunika bis ans Knie, Hose oder Beinlinge, der Wendeschuh aus Leder, in der Kälte der Umhang aus Wolle darüber (`warm`: umhang):
   // Wikingerzeit (Hurstwic, „Clothing in the Viking Age“; Haithabu-Funde)
   // und Frühmittelalter; das Wams mit langem Ärmel über der Hose, Stiefel ab dem 16. Jh.; der Anzug ab 1900; die Jeans ab 1965
@@ -75,35 +78,35 @@
   // Das Kleid der Frau trägt eigene Farben (`frauFarben`, `frauAnteil`, ANGENOMMEN): in der Farbe des Anzugs las jede zweite Frau
   // in der Reihe der Tracht als Zwilling der anderen (zwölf nebeneinander, 50 Reihen: 68 Zwillings-Paare von 3 300).
   // Bis bewohner9 trug ab 1930 jeder das T-Shirt über der Jeans im Turnschuh: Daetert (1949) las wie eine Straße von heute.
-  nordisch:    [{ab:-Infinity, top:'tunika',  frau:'kleid', warm:'umhang', bottom:'hose', shoes:'wendeschuh', farben:['schafbraun','schafgrau','natur','waid','waidgruen','krapp'], anteil:[24,21,14,18,11,12], schuhe:['leder','lederdunkel']},
-                {ab:1550,      top:'pullover',frau:'kleid', warm:'mantel', bottom:'hose', shoes:'boot',       farben:['grey','navy','black','white','burgundy'], schuhe:['leder','lederdunkel','black']},
-                {ab:1900,      top:'sakko',   frau:'rock',  warm:'mantel', bottom:'hose', shoes:'halbschuh',  farben:['charcoal','navy','grey','schafbraun','black','olive','burgundy'], anteil:[22,18,18,14,12,8,8], schuhe:['black','lederdunkel','leder']},
-                {ab:1965,      top:'tshirt',  warm:'pullover', bottom:'pants', shoes:'sneaker', farben:['navy','blue','grey','white','charcoal','red']}],
+  nordisch:    [{ab:'steinzeit', top:'tunika',  frau:'kleid', warm:'umhang', bottom:'hose', shoes:'wendeschuh', farben:['schafbraun','schafgrau','natur','waid','waidgruen','krapp'], anteil:[24,21,14,18,11,12], schuhe:['leder','lederdunkel']},
+                {ab:'renaissance',      top:'pullover',frau:'kleid', warm:'mantel', bottom:'hose', shoes:'boot',       farben:['grey','navy','black','white','burgundy'], schuhe:['leder','lederdunkel','black']},
+                {ab:'jahrhundertwende',      top:'sakko',   frau:'rock',  warm:'mantel', bottom:'hose', shoes:'halbschuh',  farben:['charcoal','navy','grey','schafbraun','black','olive','burgundy'], anteil:[22,18,18,14,12,8,8], schuhe:['black','lederdunkel','leder']},
+                {ab:'spaetmoderne',      top:'tshirt',  warm:'pullover', bottom:'pants', shoes:'sneaker', farben:['navy','blue','grey','white','charcoal','red']}],
   // (die Farben vor 1500 je Region wie im Norden die Wolle des Schafs als Mehrheit, die Pflanzenfarben der Region gedämpft — die
   // Teilung ANGENOMMEN, die Zahl des Nordens als Anker: 59 % ungefärbt)
-  mitteleuropa:[{ab:-Infinity, top:'tunika',  frau:'kleid', warm:'umhang', bottom:'hose', shoes:'wendeschuh', farben:['schafbraun','schafgrau','natur','krapp','waid','wau'], anteil:[22,19,18,17,14,10], schuhe:['leder','lederdunkel']},
-                {ab:1500,      top:'pullover',frau:'kleid', warm:'mantel', bottom:'hose', shoes:'boot',       farben:['black','navy','burgundy','sand','white'], schuhe:['leder','lederdunkel','black']},
-                {ab:1650,      top:'pullover',frau:'kleid', warm:'mantel', bottom:'hose', shoes:'boot',       farben:['burgundy','navy','red','mustard','white'], schuhe:['leder','lederdunkel','black']},
-                {ab:1800,      top:'pullover',frau:'kleid', warm:'mantel', bottom:'hose', shoes:'boot',       farben:['black','charcoal','grey','navy','white'], schuhe:['leder','lederdunkel','black']},
-                {ab:1900,      top:'sakko',   frau:'rock',  warm:'mantel', bottom:'hose', shoes:'halbschuh',  farben:['charcoal','grey','navy','schafbraun','black','olive','sand','burgundy'], anteil:[22,18,16,14,10,8,6,6], frauFarben:['navy','burgundy','green','schafbraun','blue','grey','red','mustard','sand','teal'], frauAnteil:[16,14,12,12,10,10,8,6,6,6], schuhe:['black','lederdunkel','leder']},
-                {ab:1965,      top:'tshirt',  warm:'pullover', bottom:'pants', shoes:'sneaker', farben:['navy','blue','grey','white','charcoal','teal','red','black']}],
+  mitteleuropa:[{ab:'steinzeit', top:'tunika',  frau:'kleid', warm:'umhang', bottom:'hose', shoes:'wendeschuh', farben:['schafbraun','schafgrau','natur','krapp','waid','wau'], anteil:[22,19,18,17,14,10], schuhe:['leder','lederdunkel']},
+                {ab:'renaissance',      top:'pullover',frau:'kleid', warm:'mantel', bottom:'hose', shoes:'boot',       farben:['black','navy','burgundy','sand','white'], schuhe:['leder','lederdunkel','black']},
+                {ab:'barock',      top:'pullover',frau:'kleid', warm:'mantel', bottom:'hose', shoes:'boot',       farben:['burgundy','navy','red','mustard','white'], schuhe:['leder','lederdunkel','black']},
+                {ab:'klassizismus',      top:'pullover',frau:'kleid', warm:'mantel', bottom:'hose', shoes:'boot',       farben:['black','charcoal','grey','navy','white'], schuhe:['leder','lederdunkel','black']},
+                {ab:'jahrhundertwende',      top:'sakko',   frau:'rock',  warm:'mantel', bottom:'hose', shoes:'halbschuh',  farben:['charcoal','grey','navy','schafbraun','black','olive','sand','burgundy'], anteil:[22,18,16,14,10,8,6,6], frauFarben:['navy','burgundy','green','schafbraun','blue','grey','red','mustard','sand','teal'], frauAnteil:[16,14,12,12,10,10,8,6,6,6], schuhe:['black','lederdunkel','leder']},
+                {ab:'spaetmoderne',      top:'tshirt',  warm:'pullover', bottom:'pants', shoes:'sneaker', farben:['navy','blue','grey','white','charcoal','teal','red','black']}],
   // die Lederhose der Alpen ab dem 16. Jh. (kurz, mit Stiefel)
-  alpin:       [{ab:-Infinity, top:'tunika',  frau:'kleid', warm:'umhang', bottom:'hose', shoes:'wendeschuh', farben:['schafbraun','schafgrau','natur','waidgruen','krapp'], anteil:[25,20,14,22,19], schuhe:['leder','lederdunkel']},
-                {ab:1550,      top:'pullover',frau:'kleid', warm:'mantel', bottom:'shorts',shoes:'boot',       farben:['green','olive','grey','white','red'], schuhe:['leder','lederdunkel','black']},
-                {ab:1900,      top:'sakko',   frau:'rock',  warm:'mantel', bottom:'hose', shoes:'halbschuh',  farben:['charcoal','olive','grey','green','schafbraun','navy'], anteil:[20,18,18,16,16,12], schuhe:['black','lederdunkel','leder']},
-                {ab:1965,      top:'tshirt',  warm:'pullover', bottom:'pants', shoes:'sneaker', farben:['navy','blue','grey','white','green','red']}],
+  alpin:       [{ab:'steinzeit', top:'tunika',  frau:'kleid', warm:'umhang', bottom:'hose', shoes:'wendeschuh', farben:['schafbraun','schafgrau','natur','waidgruen','krapp'], anteil:[25,20,14,22,19], schuhe:['leder','lederdunkel']},
+                {ab:'renaissance',      top:'pullover',frau:'kleid', warm:'mantel', bottom:'shorts',shoes:'boot',       farben:['green','olive','grey','white','red'], schuhe:['leder','lederdunkel','black']},
+                {ab:'jahrhundertwende',      top:'sakko',   frau:'rock',  warm:'mantel', bottom:'hose', shoes:'halbschuh',  farben:['charcoal','olive','grey','green','schafbraun','navy'], anteil:[20,18,18,16,16,12], schuhe:['black','lederdunkel','leder']},
+                {ab:'spaetmoderne',      top:'tshirt',  warm:'pullover', bottom:'pants', shoes:'sneaker', farben:['navy','blue','grey','white','green','red']}],
   // die Tunika der Antike bis ans Knie über nackten Beinen, der Lederschuh (calceus); Beinkleid ab dem Frühmittelalter
-  mediterran:  [{ab:-Infinity, top:'tunika',  frau:'kleid', warm:'umhang', bottom:'none',  shoes:'wendeschuh', farben:['natur','schafgrau','krapp','wau','waid'], anteil:[34,25,18,13,10], schuhe:['leder','lederdunkel']},
-                {ab:500,       top:'tunika',  frau:'kleid', warm:'umhang', bottom:'hose', shoes:'wendeschuh', farben:['natur','schafgrau','krapp','wau','waid'], anteil:[34,25,18,13,10], schuhe:['leder','lederdunkel']},
-                {ab:1400,      top:'pullover',frau:'kleid', warm:'mantel', bottom:'hose', shoes:'boot',       farben:['white','sand','teal','red','black'], schuhe:['leder','lederdunkel','black']},
-                {ab:1900,      top:'sakko',   frau:'rock',  warm:'mantel', bottom:'hose', shoes:'halbschuh',  farben:['sand','charcoal','navy','white','grey','schafbraun'], anteil:[20,18,16,16,16,14], schuhe:['black','lederdunkel','leder']},
-                {ab:1965,      top:'tshirt',  warm:'pullover', bottom:'pants', shoes:'sneaker', farben:['white','sand','teal','red','navy']}],
-  antik:       [{ab:-Infinity, top:'tunika',  frau:'kleid', warm:'umhang', bottom:'none',  shoes:'wendeschuh', farben:['natur','schafgrau','krapp','wau','waid'], anteil:[34,25,18,13,10], schuhe:['leder','lederdunkel']}],
+  mediterran:  [{ab:'steinzeit', top:'tunika',  frau:'kleid', warm:'umhang', bottom:'none',  shoes:'wendeschuh', farben:['natur','schafgrau','krapp','wau','waid'], anteil:[34,25,18,13,10], schuhe:['leder','lederdunkel']},
+                {ab:'fruehmittelalter',       top:'tunika',  frau:'kleid', warm:'umhang', bottom:'hose', shoes:'wendeschuh', farben:['natur','schafgrau','krapp','wau','waid'], anteil:[34,25,18,13,10], schuhe:['leder','lederdunkel']},
+                {ab:'renaissance',      top:'pullover',frau:'kleid', warm:'mantel', bottom:'hose', shoes:'boot',       farben:['white','sand','teal','red','black'], schuhe:['leder','lederdunkel','black']},
+                {ab:'jahrhundertwende',      top:'sakko',   frau:'rock',  warm:'mantel', bottom:'hose', shoes:'halbschuh',  farben:['sand','charcoal','navy','white','grey','schafbraun'], anteil:[20,18,16,16,16,14], schuhe:['black','lederdunkel','leder']},
+                {ab:'spaetmoderne',      top:'tshirt',  warm:'pullover', bottom:'pants', shoes:'sneaker', farben:['white','sand','teal','red','navy']}],
+  antik:       [{ab:'steinzeit', top:'tunika',  frau:'kleid', warm:'umhang', bottom:'none',  shoes:'wendeschuh', farben:['natur','schafgrau','krapp','wau','waid'], anteil:[34,25,18,13,10], schuhe:['leder','lederdunkel']}],
   // das gegürtete Gewand über der Hose, der flache Schuh; der Anzug ab 1900 in den Städten, die Moderne ab 1965
-  fernost:     [{ab:-Infinity, top:'tunika',  frau:'kleid', warm:'umhang', bottom:'hose', shoes:'wendeschuh', farben:['natur','waid','schafgrau','krapp','schafbraun'], anteil:[28,26,18,14,14], schuhe:['leder','lederdunkel']},
-                {ab:1900,      top:'sakko',   frau:'rock',  warm:'mantel', bottom:'hose', shoes:'halbschuh',  farben:['charcoal','navy','grey','black','schafbraun'], anteil:[24,22,20,18,16], schuhe:['black','lederdunkel','leder']},
-                {ab:1965,      top:'tshirt',  warm:'pullover', bottom:'pants', shoes:'sneaker', farben:['navy','teal','red','white','black']}],
-};
+  fernost:     [{ab:'steinzeit', top:'tunika',  frau:'kleid', warm:'umhang', bottom:'hose', shoes:'wendeschuh', farben:['natur','waid','schafgrau','krapp','schafbraun'], anteil:[28,26,18,14,14], schuhe:['leder','lederdunkel']},
+                {ab:'jahrhundertwende',      top:'sakko',   frau:'rock',  warm:'mantel', bottom:'hose', shoes:'halbschuh',  farben:['charcoal','navy','grey','black','schafbraun'], anteil:[24,22,20,18,16], schuhe:['black','lederdunkel','leder']},
+                {ab:'spaetmoderne',      top:'tshirt',  warm:'pullover', bottom:'pants', shoes:'sneaker', farben:['navy','teal','red','white','black']}],
+},'ab');
     // DAS KLEID DES PLANS (`kleidung`, der Export der Tracht einer Zeile — Leser: der Wirt `_bewohnerGestalten`, gate:settlement J):
     // jedes Feld der Zeile außer `ab`, die Reihen als Kopie
     function kleidungVon(tr) {
@@ -114,23 +117,45 @@
     }
     // die Tracht der Region `region` im Jahr t: die letzte ihrer Zeilen ab t (eine Region ohne Zeilen bricht laut) — die Stufe liest
     // die EINE Zeit-Achse der Welt (samen-core `zeitStufe`, B12 platz2 9.12.; bis hier eine eigene Schleife, bit-gleich)
+    // DIE ANTWORT DES HAUSES AUF DEN STAND (B12 platz2 9.12., zweiter Lauf): der Rang s eines Haushalts im Jahr → sein Wohlstand `wohl`
+    // (das Raumprogramm des Wohnhauses, `bauRezept` haushalt.wohl: 1 = der Median) — eine Dekade des Vermögens ist eine Stufe des
+    // Hauses: wohl = 1 + log₁₀(Vermögen / Median) (samen-core `standVermoegen`), geklemmt auf [0, 2]. Der Median baut wie bis hier der
+    // Regler „Wohlstand 50“; das reichste Zehntel um 1500 (× 5,2) baut 1,72, um 1800 (× 12,3) 2 — die Spreizung wächst mit der Zeit
+    function wohlVomStand(s, jahr) {
+        const v = samenKern().standVermoegen(s, jahr);
+        return Math.min(2, Math.max(0, 1 + Math.log10(v)));
+    }
     function trachtBei(region, t) {
         const Z = TRACHT[region];
         if (!Z) throw new Error("fachwerk trachtBei: die Region „" + region + "“ trägt keine Tracht (TRACHT) — fail-closed");
         return samenKern().zeitStufe(Z, t);
     }
     // prettier-ignore
+    // DIE LEGENDEN UND DIE ZEIT DER WELT (B12 platz2 9.12., zweiter Lauf): jede Legende nennt ihre (Unter-)Epoche beim Namen (`zeit`,
+    // samen-core ZEIT_GESETZ) — ihr Platz auf der Zeitachse ihrer Region ist deren Beginn (`zeitachse`, `epocheImJahr`: „dorf 7 300
+    // 1560“ liest die Legende der Epoche des Jahrs, nie eine eigene Schwelle). `jahr` und `spanne` sind die GESCHICHTE der Legende
+    // (der Ort wächst in diesem Fenster), kein Knoten der Zeit: ihre Mitte liegt in ihrer Epoche, sonst bricht die Tafel beim Laden.
     const EPOCHEN={   // Legacy-Wahl → fixiert Region+Zeit (Pool-Override); 'gewuerfelt' überlässt ALLES dem Samen. `technik`: was der Stand der Saat tragen muss, damit die Epoche steht (TECHNIK unten)
-  antike:      {region:'antik',        jahr:80,   spanne:70,  groesse:'markt', technik:['kalkmoertel','eisen']},
-  mittelalter: {region:'mitteleuropa', jahr:1320, spanne:90,  groesse:'dorf',  technik:['zimmerei','eisen']},
-  hanse:       {region:'mitteleuropa', jahr:1560, spanne:140, groesse:'markt', technik:['ziegelei','eisen'], pool:['hanseatisch','hollaendisch','niedersaechsisch'], mark:{k:'hanseatisch',set:{turm:1,storeys:4}}},
-  barock:      {region:'mitteleuropa', jahr:1700, spanne:80,  groesse:'markt', technik:['kalkmoertel','glas','kupfer'], pool:['barock','renaissance','franzoesisch'], mark:{k:'barock',set:{kuppel:1,W:14,D:11}}},
-  gruenderzeit:{region:'mitteleuropa', jahr:1860, spanne:60,  groesse:'markt', technik:['ziegelei','glas','stahl'], pool:['viktorianisch','georgian','hanseatisch'], mark:{k:'viktorianisch',set:{turm:1,storeys:3}}},
-  alpin:       {region:'alpin',        jahr:1620, spanne:220, groesse:'dorf',  technik:['zimmerei']},
-  mediterran:  {region:'mediterran',   jahr:1520, spanne:260, groesse:'dorf',  technik:['kalkmoertel']},
-  fernost:     {region:'fernost',      jahr:1250, spanne:300, groesse:'dorf',  technik:['zimmerei']},
-  moderne:     {region:'mitteleuropa', jahr:1935, spanne:70,  groesse:'stadt', technik:['stahlbeton','stahlbau'], pool:['modern','volle_moderne'], mark:{k:'hochhaus',set:{}}},
+  antike:      {region:'antik',        zeit:'kaiserzeit',       jahr:80,   spanne:70,  groesse:'markt', technik:['kalkmoertel','eisen']},
+  mittelalter: {region:'mitteleuropa', zeit:'spaetmittelalter', jahr:1320, spanne:90,  groesse:'dorf',  technik:['zimmerei','eisen']},
+  hanse:       {region:'mitteleuropa', zeit:'renaissance',      jahr:1560, spanne:140, groesse:'markt', technik:['ziegelei','eisen'], pool:['hanseatisch','hollaendisch','niedersaechsisch'], mark:{k:'hanseatisch',set:{turm:1,storeys:4}}},
+  barock:      {region:'mitteleuropa', zeit:'barock',           jahr:1700, spanne:80,  groesse:'markt', technik:['kalkmoertel','glas','kupfer'], pool:['barock','renaissance','franzoesisch'], mark:{k:'barock',set:{kuppel:1,W:14,D:11}}},
+  gruenderzeit:{region:'mitteleuropa', zeit:'industrie',        jahr:1860, spanne:60,  groesse:'markt', technik:['ziegelei','glas','stahl'], pool:['viktorianisch','georgian','hanseatisch'], mark:{k:'viktorianisch',set:{turm:1,storeys:3}}},
+  alpin:       {region:'alpin',        zeit:'neuzeit',          jahr:1620, spanne:220, groesse:'dorf',  technik:['zimmerei']},
+  mediterran:  {region:'mediterran',   zeit:'neuzeit',          jahr:1520, spanne:260, groesse:'dorf',  technik:['kalkmoertel']},
+  fernost:     {region:'fernost',      zeit:'mittelalter',      jahr:1250, spanne:300, groesse:'dorf',  technik:['zimmerei']},
+  moderne:     {region:'mitteleuropa', zeit:'moderne',          jahr:1935, spanne:70,  groesse:'stadt', technik:['stahlbeton','stahlbau'], pool:['modern','volle_moderne'], mark:{k:'hochhaus',set:{}}},
 };
+    // der Beginn der Epoche einer Legende in ihrer Region (die EINE Zeit, samen-core `zeitJahr`) — und die Probe beim Laden: die Mitte
+    // ihres Fensters liegt in ihrer Epoche (eine Legende, die eine andere Zeit erzählt als ihr Name, bricht laut)
+    function legendeAb(k) {
+        return samenKern().zeitJahr(EPOCHEN[k].zeit, EPOCHEN[k].region);
+    }
+    for (const k of Object.keys(EPOCHEN)) {
+        const E = EPOCHEN[k], m = E.jahr + E.spanne / 2, S = samenKern(), P = S.ZEIT_GESETZ.phasen.some((p) => p.id === E.zeit);
+        const z = P ? S.zeitPhase(m, E.region) : S.epocheVon(m, E.region);
+        if (z.id !== E.zeit) throw new Error("fachwerk EPOCHEN: die Legende " + k + " erzählt " + m + " (" + z.id + "), nennt aber „" + E.zeit + "“ (samen-core ZEIT_GESETZ)"); // prettier-ignore
+    }
     // ════ DAS TECHNIK-GESETZ (mensch.wirtschaft.technik, additiv) — die Technik WÄCHST aus Voraussetzungen, sie ist keine Liste ════
     //   Eine Technik steht im Stand einer Saat genau dann, wenn
     //     (a) ihre Stoffe am Ort der Saat vorkommen (`technikVorkommen`),
@@ -273,8 +298,7 @@
       var y=isFinite(b.baujahr)?b.baujahr:Infinity, n=bauTechnik(b); if(traegt(stand,n,jahre,y)) return b;
       if(TECHNIK.rolle[b.rolle]&&!traegt(stand,[TECHNIK.rolle[b.rolle]],jahre,y)) b.rolle='wohnhaus';
       if(!traegt(stand,bauTechnik(b),jahre,y)){
-        var H=REGION_HIST[region]||REGION_HIST.mitteleuropa, j=0, k=null;
-        while(j+1<H.length&&y>=H[j+1][0]) j++;
+        var H=REGION_HIST[region]||REGION_HIST.mitteleuropa, j=H.indexOf(samenKern().zeitStufe(H,y,0)), k=null;   // die Zeile der Region im Baujahr (die EINE Zeit, B12)
         for(;j>=0&&!k;j--){ var c=H[j][1].filter(function(x){ return KULTUR[x]&&traegt(stand,kulturTechnik(x),jahre,y); }); if(c.length) k=c[(b.seed>>>0)%c.length]; }
         if(!k) k=TECHNIK.notbau[region]||TECHNIK.notbau.mitteleuropa;
         Object.assign(b, bauRezept({bauweise:k}, null, b.seed), {kultur:k}); }
@@ -285,7 +309,7 @@
     function epocheDerSaat(name, stand, jahre){
       var E=EPOCHEN[name]; if(!E) return null;
       var a=zeitachse(E.region), e=null;
-      for(var i=0;i<a.length;i++) if(EPOCHEN[a[i]].jahr<=E.jahr&&traegt(stand,EPOCHEN[a[i]].technik,jahre,EPOCHEN[a[i]].jahr)) e=a[i];
+      for(var i=0;i<a.length;i++) if(legendeAb(a[i])<=legendeAb(name)&&traegt(stand,EPOCHEN[a[i]].technik,jahre,EPOCHEN[a[i]].jahr)) e=a[i];
       return e; }
     // OFFEN (mensch.wirtschaft.technik#4): der Handel als Weg zum Stoff (Kalk aus dem Nachbar-Gau) schließt die Lücke erst mit der
     // Ausbreitung über die Handelsdichte — bis dahin steht der Rückfall benannt am Plan.
@@ -360,7 +384,7 @@
       return {sorte:sorte, strom:hat('strom'), ort:LEUCHTE_DER_ZEIT[sorte].ort, gestalt:LEUCHTE_DER_ZEIT[sorte].gestalt}; }
 
     Object.assign(N, {
-        REGION_HIST, TRACHT, kleidungVon, trachtBei, EPOCHEN, TECHNIK, technikT, technikVorkommen, technikJahre, technikPfade,
+        REGION_HIST, TRACHT, kleidungVon, trachtBei, wohlVomStand, EPOCHEN, legendeAb, TECHNIK, technikT, technikVorkommen, technikJahre, technikPfade,
         technikStand, bauTechnik, traegt, kulturTechnik, technikBau, epocheDerSaat, technikRueckfall, technikImBild,
         technikDerZeit, LEUCHTE_DER_ZEIT, LEUCHTE_ORT, leuchteDesPlans,
     });

@@ -85,7 +85,7 @@
     } = N;
     // fachwerk-zeit.js — die Zeit (Region und Tracht, Epochen, Technik der Zeit, Leuchte der Zeit) (kern-umzug --naht)
     const {
-        REGION_HIST, TRACHT, kleidungVon, trachtBei, EPOCHEN, TECHNIK, technikT, technikVorkommen, technikJahre, technikPfade,
+        REGION_HIST, TRACHT, kleidungVon, trachtBei, wohlVomStand, EPOCHEN, legendeAb, TECHNIK, technikT, technikVorkommen, technikJahre, technikPfade,
         technikStand, bauTechnik, traegt, kulturTechnik, technikBau, epocheDerSaat, technikRueckfall, technikImBild,
         technikDerZeit, LEUCHTE_DER_ZEIT, LEUCHTE_ORT, leuchteDesPlans,
     } = N;
@@ -7240,14 +7240,14 @@
             if (GROESSE_BAND[k][0] === klasse) return [k ? GROESSE_BAND[k - 1][1] : 4, Math.min(stadtKern().GROESSE_WAND, GROESSE_BAND[k][1] - 1)];
         throw new Error("fachwerk: keine Größen-Klasse " + klasse);
     }
-    // die Zeitachse einer Region: ihre Epochen der Tafel nach dem Jahr
+    // die Zeitachse einer Region: ihre Legenden nach dem Beginn ihrer Epoche in der Zeit der Welt (`legendeAb`, samen-core ZEIT_GESETZ)
     function zeitachse(region) {
         return Object.keys(EPOCHEN)
             .filter(function (k) {
                 return EPOCHEN[k].region === region;
             })
             .sort(function (a, b) {
-                return EPOCHEN[a].jahr - EPOCHEN[b].jahr;
+                return legendeAb(a) - legendeAb(b);
             });
     }
     // die Epoche eines Jahrs t (Saat-Verschiebung d): die jüngste der Achse, deren Spanne bis t endet, sonst die erste; eine
@@ -7269,20 +7269,21 @@
             t
         ).k;
     }
-    // DAS JAHR EINES SATZES (siedlung.K4, „dorf 7 300 1560"): die Epoche der Tafel, deren Zeitachse eine Chronik trägt (mehr als
-    // eine Epoche ihrer Region), die bis zum Jahr j begann — die jüngste, vor der ersten die erste. Der Ort steht am Ende ihrer
-    // Spanne (DORF), wie Teil J ihn misst; Leser: der Satz „dorf" und der Akt `spawn_village` des Wirts
+    // DAS JAHR EINES SATZES (siedlung.K4, „dorf 7 300 1560"): die Legende der Tafel, deren Zeitachse eine Chronik trägt (mehr als
+    // eine Legende ihrer Region), deren Epoche bis zum Jahr j begann (die EINE Zeit der Welt, `legendeAb`; B12 zweiter Lauf: bis hier
+    // galt der Beginn des Fensters der Legende als Schwelle — 1520 las Mittelalter, 1670 Hanse, 1920 Gründerzeit) — die jüngste, vor
+    // der ersten die erste. Der Ort steht am Ende ihrer Spanne (DORF), wie Teil J ihn misst; Leser: der Satz „dorf" und `spawn_village`
     function epocheImJahr(j) {
         var E = Object.keys(EPOCHEN)
             .filter(function (k) {
                 return zeitachse(EPOCHEN[k].region).length > 1;
             })
             .sort(function (a, b) {
-                return EPOCHEN[a].jahr - EPOCHEN[b].jahr;
+                return legendeAb(a) - legendeAb(b);
             });
         return samenKern().zeitStufe(
             E.map(function (k) {
-                return { k: k, ab: EPOCHEN[k].jahr };
+                return { k: k, ab: legendeAb(k) };
             }),
             j
         ).k;
@@ -19486,6 +19487,7 @@
         STADT_DICHTE: STADT_DICHTE,
         EPOCHEN: EPOCHEN,
         TRACHT: TRACHT, // siedlung.K4 — die Tracht je Region und Jahr (Leser: der Export `kleidung`, gate:settlement, diag-koerper-kern L4)
+        wohlVomStand: wohlVomStand, // B12 — die Antwort des Hauses auf den Stand der Welt (Leser: das Fach Stand des Fachwerk-Studios)
         trachtBei: trachtBei,
         kleidungVon: kleidungVon,
         TECHNIK: TECHNIK, // das Technik-Gesetz: Graph, Vorkommen, Bauweise im Bild (Leiter mensch.wirtschaft.technik; Leser: DORF, gate:settlement T)

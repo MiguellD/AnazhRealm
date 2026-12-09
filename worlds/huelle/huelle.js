@@ -4296,7 +4296,10 @@
         // Zwilling; der STAND (Wohlstand · Rang · Statussymbol, 0–1) und der STIL (Bauweise, Kultur, Tradition eines Werks) haben noch
         // kein Fach der Hülle: wer sie trägt, trägt einen eigenen Satz, wer sie liest, liest sie ohne Regler — die Löcher beim Namen
         { id: "epoche", lab: "Epoche · Jahr", fach: /[{,\s]zeit\s*:\s*\{/, eigen: /\bpEpoche\b|\bLEIB_ORT\s*=\s*\{\s*epoche\b|\bEPOCHEN\s*\[/, liest: /\bepocheAusJahr\(|\btrachtBei\(|\bepocheVon\(|\bplan\.jahr\b/ }, // prettier-ignore
-        { id: "stand", lab: "Stand · Wohlstand", fach: /[{,\s]stand\s*:\s*\{/, eigen: /\bid\s*:\s*["'](?:wohl|wohlstand|rang|stand)["']/, liest: /\bwohl\s*:|\bwohlstand\b|\bstatus\w*\b/i }, // prettier-ignore
+        // der Stand ist das Fach der Hülle (`standFach`, B12 zweiter Lauf: der Rang im Vermögen des Orts, samen-core STAND_GESETZ); ein
+        // Leser ist, wer den Wohlstand eines Werks setzt oder das Gesetz ruft — bis hier zählte jedes Wort „status“ (die Farben des
+        // Messschiebers der Garage, die Zeile „portal-status“ des Skeletts) als Leser ohne Regler: zwei Löcher, die keine waren
+        { id: "stand", lab: "Stand · Wohlstand", fach: /[{,\s]stand\s*:\s*\{/, eigen: /\bid\s*:\s*["'](?:wohl|wohlstand|rang|stand)["']/, liest: /\bwohl\s*:|\bwohlstand\b|\bstandStufe\(|\bstandVermoegen\(/i }, // prettier-ignore
         { id: "stil", lab: "Stil · Kultur", fach: /[{,\s]stil\s*:\s*\{/, eigen: /\bKULTNAMES\b|\bapplyKultur\(|\bTRADITIONEN\b|\bCULTURES\b/, liest: /\bkultur\w*\s*[=(]|\bbauweise\b|\btradition\w*\b/i }, // prettier-ignore
     ];
     // DIE REGIONEN DER WELT: der Plan eines Orts trägt `region` (fachwerk REGION_HIST — ihre Bauweisen lösen sich in Zeitbändern ab,
@@ -4344,6 +4347,46 @@
                     w.kultur = R.indexOf(s.region);
                 }
                 if (Number.isFinite(s.jahr)) w.epoche = Math.min(z.jahr[1], Math.max(z.jahr[0], Math.round(s.jahr)));
+                r.sync();
+            },
+        };
+    }
+    // DAS FACH STAND (platz2 9.12., Schlange B12 zweiter Lauf; Schöpfer: „statussymbolniveau“): der Rang eines Haushalts im Vermögen
+    // seines Orts, 0–1, als EIN Regler der Hülle — das Gesetz ist samen-core STAND_GESETZ (lognormal, σ über das Jahr nach Alfani 2017),
+    // jedes Buch antwortet mit eigenen Werten (das Haus mit seinem Raumprogramm, fachwerk `wohlVomStand`). Das Etikett nennt das
+    // Vielfache des Medians und die Stufe im Jahr des Orts. Der Nerv: trägt die Kurve die Zahlen ihrer Quelle nicht (`standBruch`),
+    // bricht das Fach laut. s = { ort, jahr() (das Jahr des Orts), bei(stufe), werte + achse (Vorgabe „rang“) oder rang (Start),
+    // leeren, ruheMs } → { regler, rang(), stufe(), setzen(rang) }
+    function standFach(s) {
+        if (!s || !s.ort || typeof s.bei !== "function" || typeof s.jahr !== "function") throw new Error("DIE ERKLÄRUNG: stand braucht { ort, jahr(), bei(stufe) }");
+        const S = wurzel.__samenCore;
+        if (!S || typeof S.standStufe !== "function") throw new Error("DIE ERKLÄRUNG: der Stand der Welt fehlt (samen-core.js `standStufe` lädt vor jedem Kern)");
+        const b = S.standBruch();
+        if (b) throw new Error("DER STAND: die Kurve des Vermögens trägt ihre Quelle nicht — " + b.was + " " + b.wert.toFixed(3) + " außer " + b.band.join("–") + " (samen-core STAND_GESETZ, Alfani 2017)"); // prettier-ignore
+        const id = s.achse || "rang";
+        const w = s.werte || {};
+        if (!Number.isFinite(w[id])) w[id] = Number.isFinite(s.rang) ? s.rang : 0.5;
+        const stufe = () => S.standStufe(w[id], s.jahr());
+        const vielfach = (v) => (v < 10 ? v.toFixed(1).replace(".", ",") : String(Math.round(v)));
+        const r = regler(s.ort, [{ id, lab: "Stand", min: 0, max: 1, step: 0.01, def: w[id], grp: "STAND", law: "der Rang des Haushalts im Vermögen seines Orts (samen-core STAND_GESETZ, Alfani 2017)" }], {
+            werte: w,
+            ruheMs: s.ruheMs == null ? 120 : s.ruheMs,
+            zuruecksetzen: false,
+            gesetze: false,
+            gruppen: false,
+            leeren: s.leeren,
+            format: (z, v) => {
+                const t = S.standStufe(v, s.jahr());
+                return "Rang " + v.toFixed(2).replace(".", ",") + " · × " + vielfach(t.vielfach) + " Median · " + t.lab;
+            },
+            nachRuhe: () => s.bei(stufe()),
+        });
+        return {
+            regler: r,
+            rang: () => w[id],
+            stufe,
+            setzen: (v) => {
+                w[id] = Math.min(1, Math.max(0, +v));
                 r.sync();
             },
         };
@@ -5171,6 +5214,7 @@
             return (S.saetze[name] = satzBauen(name, o.saetze[name]));
         };
         if (o.zeit) S.zeit = zeitFach(o.zeit);
+        if (o.stand) S.standFach = standFach(o.stand);
         if (o.uhr) S.uhr = uhrFach(o.uhr);
         // die Zeile der Bühne am eigenen Zeichner (`zeileFach`; über der EINEN Bühne baut sie der Kopf, `kopf` → `B.leiste`; ein
         // eigener Zeichner ohne Zeile und ohne Grund ist rot beim Namen, gate:studio-huelle H13)

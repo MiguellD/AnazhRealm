@@ -9663,7 +9663,8 @@
     const WAGEN_ZEIT = {
         rad: -3500, // Bronocice-Gefäß (Polen), um 3500 v. Chr.
         speiche: -2000, // Sintaschta / Kriwoje Osero (Ural), um 2000 v. Chr.
-        mittelalter: 500, // GEWÄHLT: das Ende Westroms 476
+        // (das Mittelalter ist kein Jahr des Wagens: es beginnt, wo die Zeit der Welt es nennt — samen-core `epocheVon` in der Region
+        // des Orts, `wagenEpoche`; bis B12 zweiter Lauf GEWÄHLT 500 für jede Region, auch im Norden der Wikingerzeit)
         neuzeit: 1550, // die Kutsche nördlich der Alpen, 2. Hälfte des 16. Jh. (de.wikipedia „Kutsche“, „Kobelwagen“)
         feder: 1800, // Obadiah Elliott, elliptische Feder, Patent 1804 (en.wikipedia „Leaf spring“)
         rikscha: 1869, // die Jinrikisha, Japan um 1869 (en.wikipedia „Rickshaw“)
@@ -10436,6 +10437,16 @@
             xGriff = F.L + (F.deichselL != null ? F.deichselL : 2.4) - 0.15;
         return (F.L / 2 - f * xGriff) / (1 - f);
     }
+    // STEHT DER ORT IM MITTELALTER? Die EINE Zeit der Welt (samen-core `epocheVon`, B12 zweiter Lauf) in der Region des Orts: die
+    // Kultur auf ihren Raum (`KULTUR_RAUM`), der Raum über sein Erbe (`RAUM_ERBT`) auf eine Region der Welt — der Norden der
+    // Wikingerzeit (bis 1050) und Japan bis Kamakura (1185) fahren den Wagen der Antike, nicht den des Mittelalters
+    function wagenMittelalter(j, kultur) {
+        const S = globalThis.__samenCore;
+        if (!S || !S.epocheVon) throw new Error("vehicle: das Mittelalter des Wagens liest die Zeit der Welt (samen-core.js `epocheVon`)");
+        let r = KULTUR_RAUM[kultur] || "mitteleuropa";
+        while (S.ZEIT_GESETZ.regionen.indexOf(r) < 0 && RAUM_ERBT[r]) r = RAUM_ERBT[r];
+        return S.epocheVon(j, r).i >= S.ZEIT_GESETZ.epochen.findIndex((e) => e.id === "mittelalter");
+    }
     function wagenFuer(gattung, jahr, saat, kultur) {
         const j = +jahr;
         if (!Number.isFinite(j)) return { rezept: gattung, ov: null, stufe: "heute" }; // ohne Jahr der Wagen von heute (das Labor)
@@ -10451,7 +10462,7 @@
             if (j >= M[i - 1][0] && j < M[i][0]) anteil = M[i - 1][1] + ((M[i][1] - M[i - 1][1]) * (j - M[i - 1][0])) / (M[i][0] - M[i - 1][0]); // prettier-ignore
         if (u >= anteil || (gattung === "pickup" && j < WAGEN_ZEIT.pickup)) {
             const Z = WAGEN_ZEIT,
-                band = j < Z.speiche ? "scheibe" : j < Z.mittelalter ? "antike" : j < Z.neuzeit ? "mittelalter" : j < Z.feder ? "neuzeit" : "feder",
+                band = j < Z.speiche ? "scheibe" : !wagenMittelalter(j, kultur) ? "antike" : j < Z.neuzeit ? "mittelalter" : j < Z.feder ? "neuzeit" : "feder", // prettier-ignore
                 T = WAGEN_KULTUR[band],
                 raum = raumDesWagens(KULTUR_RAUM[kultur] || "mitteleuropa", saat);
             // die Zeile des Raums, sonst die des Raums, den er erbt (`RAUM_ERBT`), sonst die der Zeit
