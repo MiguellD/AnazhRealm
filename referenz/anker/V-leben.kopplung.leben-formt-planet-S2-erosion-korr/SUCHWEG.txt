@@ -1,0 +1,45 @@
+SUCHWEG Punkt V-leben.kopplung.leben-formt-planet-S2 (Auftrag "1246", REIHE-Rang 1253), Erosion gerodet ≥ 5× bewaldet, Rutschung sichtbar
+Stand 09.12.2026 (Europe/Zurich), Fotosucher
+
+Doppelarbeit: /workspace/claude-paket-2611/antwort/IN_ARBEIT.txt enthielt schon die Zeile "V-leben.kopplung.leben-formt-planet-S2;fotosucher;2026-12-09 02:54". Keine neue Zeile angehängt.
+Zielordner vor dem Anlegen geprüft: /workspace/claude-paket-2611/antwort/V-leben.kopplung.leben-formt-planet-S2-erosion/ existierte nicht.
+Rang: REIHE.csv Zeile mit Rang 1246 ist V-same.massstab.physik-S2, die Punkt-ID steht mit Rang 1253 in Zeile 154. Nach der Punkt-ID gearbeitet.
+
+Abgleich mit früheren Lieferungen: Dateititel und Artikel-URLs gegen alle INDEX*.csv unter /workspace geprüft (find -name "INDEX*.csv" und rg -F). Treffer für "Yunnan" betrafen nur andere Dateien (26b-hofhaus), die gelieferte Yunnan-Datei ist nirgends früher geliefert.
+
+Fotos, Wikimedia Commons (Suche über die API, Namensraum 6, mit Beschreibung und Lizenz):
+1. "lavaka Madagascar", "Lavaka erosion", "deforested hillside erosion", "deforestation erosion gully", "landslide clearcut", "Haiti Dominican Republic border deforestation", "Loess Plateau erosion gully", "landslide logged slope", "landslide clearcut Oregon", "debris flow logged hillside", "landslide logging road scar", "Tongass landslide clearcut", "soil erosion forest cultivated comparison USDA", "erosion after deforestation hillside photograph", "Hugh Hammond Bennett erosion gully hillside cleared", "forest service landslide timber harvest", "Cyclone Bola", "Waipaoa", "Tarndale", "shallow landslides pasture", "landslides Gisborne", "Tairāwhiti erosion", "Cyclone Gabrielle slips", "slip erosion hill country", "forestry slash landslide".
+2. Kategorien gelistet bzw. gesucht: Lavakas (8 Dateien), Deforestation in Haiti (1), Erosion in Madagascar, Effects of erosion in Madagascar, Erosional slopes in Madagascar, Deforestation in Kenya (5), Soil erosion (205), Gully erosion, Erosion channels, "landslides logging", "deforestation erosion", "Haiti deforestation", "soil erosion Madagascar", "clearcutting landslide", "Landslides caused by deforestation".
+
+Fotos, Fachartikel (Europe PMC, nur OPEN_ACCESS:y) und Web:
+3. Europe PMC: "lavaka erosion Madagascar", "deforestation soil erosion forest versus cleared t ha-1 yr-1", "landslide density forest clear-cut harvested slopes", "Loess Plateau soil erosion vegetation restoration erosion rate", "Haiti deforestation erosion", "landslides deforestation shallow landslide forest cover erosion ratio", "tropical forest conversion soil loss plots", "landslides triggered clear-cutting forest harvest landslide frequency times higher", "erosion rates forest cropland ratio 10 times higher deforested catchment", "soil erosion under forest compared to cultivated land Mg ha-1 year-1 field photographs", "gully erosion deforestation photograph hillslope landslide scars", "Benggang collapsing gully erosion", "landslide scars deforested slopes forest conversion cyclone", "mass wasting forest conversion pasture landslide density", "sediment yield deforested catchment forested catchment times".
+4. Websuche: Lavaka/Copernicus, Erosion Wald gegen gerodet "times higher", USGS/Oregon Rutschungsdichte Kahlschlag, Cyclone Bola Weide gegen Wald, MDPI Rutschungen Entwaldung.
+5. Abbildungen aus den Artikeln in grosser Fassung vom Verlag geladen: Sci Rep media.springernature.com (Fig5 JPG 1770x1327), MDPI land-02-00370-g002.png und -g003.png, MDPI water-15-04211-g010.png, Copernicus esurf-10-209-2022-f01-web.png. Als JPEG-Kopie geliefert, Originale in belege/.
+Abrufe mit User-Agent "Fotosucher-AnazhRealm/1.0 (research; AnazhRealm reference photos)", mindestens 1,5 s Abstand, kein HTTP 429. Ein Abruf von svs.gsfc.nasa.gov/2640 (NASA, Haiti-Grenze) brach nach 40 s mit Zeitüberschreitung ab und wurde nicht wiederholt.
+
+Auswahl: 17 Commons-Dateien und 6 Artikel angesehen, davon 11 Bilder geliefert. Alle Kandidaten selbst angesehen, einzeln und auf Übersichtsbögen.
+
+Nicht geliefert:
+- Erosion en Lavaka ... Dufournet (btv1b101210662): Gallica-Scan, nicht erlaubt.
+- File:Cox Lavaka W16.jpg (Ronadh): Wikitext nur {{GFDL|migration=relicense}}, die Commons-Metadaten nennen CC BY-SA 3.0, die Lizenz je Bild ist aus dem Wikitext nicht eindeutig, deshalb nicht verwendet. Bild selbst gut.
+- File:Lavaka à végétations.jpg (CC BY-SA 4.0): bewachsener Lavaka, keine Rodung und keine Zahl, nicht passend zum Gegenlauf.
+- File:Anjozorobe et lavaka.jpg: Dorf vor Hügeln, Lavaka am Foto kaum erkennbar.
+- File:Mania oli 2017082 (Tsiribihina) lrg.jpg, File:Haiti deforestation.jpg und File:La deforestación en la frontera domínico-haitiana.tif (NASA, PD): Satellitenbilder, keine Fotos von Hängen, keine Zahl im Bild.
+- NARA-Aufnahmen File:Photograph of Gully Erosion - NARA - 2129077.jpg (Shawnee National Forest, 1941), File:Photograph of 800 Foot Long Gully in an Abandoned Field - NARA - 2128694.jpg, File:Erosion in nonterraced field - NARA - 286150.jpg (alle PD-USGov): Gullies auf Ackerland, kein Waldvergleich, keine Zahl. Als Reserve brauchbar, falls Koordi mehr Zustandsbilder will.
+- File:Soil erosion in the South (1915) (14592152307).jpg (Internet Archive Book Images, "No known copyright restrictions"): Gully im hellen Boden, keine Zahl, Lizenzangabe kein klares PD/CC.
+- Sci Adv 2024 "Gullying and landscape evolution: Lavaka in Lac Alaotra" (PMC11086618) und Sci Adv 2024 "Uncontrolled deforestation ... tropical island's water and land resources" (PMC11323937): Lizenz CC BY-NC 4.0, nicht erlaubt.
+- Iran, SOIL Discussions soil-2021-2 (CC BY 4.0): gedruckt etwa fünffach (Wald 5.0 und 5.9, Weinberg 25.9 und 32.5 Mg ha−1 yr−1), aber nur Karten und Diagramme, keine Fotos. Nur als Bereichszahl in der Tafel.
+- Nature Sustainability 2021, Kivu Rift (Depicker et al.): "deforestation increases the odds of landsliding by a factor of 10 to 28", aber nur Karten und Diagramme, Lizenz der Seite nicht geprüft. Nicht verwendet.
+- PeerJ 2022 Benggang (PMC9166684, CC BY): Fotos von Benggang-Gräben (Fig 1 und 7), Zahlen sind Bodenwasser-Kennlinien, kein Abtragsverhältnis. Nicht geliefert.
+- Sci Rep 2026 Rill erosion NiCo (PMC13194724, CC BY): Drohnenbilder von Feldern, Zahlen zu Rillen, kein Wald-Verhältnis, Bilder nicht einzeln bewertet. Nicht geliefert.
+- Ghimire Fig 2 (A bis C) und Fig 3 sind in 02 und 03 enthalten, nicht doppelt geliefert.
+
+Quellen mit passender Zahl, aber ohne freie Lizenz (nur Hinweis, nicht verwendet, keine Zahl in INDEX oder Tafel):
+- Mardon & Rowan, New Zealand Journal of Forestry Science 23 (1993), Scion-PDF: Cyclone Bola, Weide gegen Wald bei Rutschungsdichte (laut Abstract 16 mal anfälliger), Scan ohne Lizenzvermerk.
+- Litchfield et al., Waipaoa Sedimentary System, IAHS Publ. 325 (2008): Fig. 4b Foto Rutschungen nach Cyclone Bola, Weide gegen Wald, Fotos von N. Trustrum, "Copyright © 2008 IAHS Press".
+- Te Ara, "Landslides in cleared country" (Foto Noel Trustrum): Lizenz der Seite nicht geprüft.
+- Oregon Department of Forestry, Storm Impacts and Landslides of 1996 (Technical Report 4): Verhältnis Rutschungsdichte Kahlschlag gegen Altbestand, Luftbild 17:1 bis 21:1, Feldaufnahme ca. 2:1. Staatsbericht ohne Lizenzvermerk, nicht als CC oder PD belegt.
+- FAO, "Forests and landslides": Urheberrecht FAO, keine freie Lizenz.
+- Elsevier-Fassung der Iran-Arbeit (J. Environ. Radioact. 2022).
+
+Gesucht und nicht gefunden: ein Foto mit sichtbarer Rutschung UND gedruckter Zahl "gerodet ≥ 5× bewaldet" in derselben freien Quelle (PD, CC0, CC BY, CC BY-SA). USGS-, USFS- und NPS-Fotos auf Commons zu Rutschungen nach Kahlschlag oder Brand wurden mit den Suchen oben nicht gefunden (die Commons-Suche liefert bei mehreren Wörtern oft 0 Treffer). Die einzigen Forstdienst-Fotos waren die Shasta-Trinity-Aufnahmen (Strassenböschung, CC0, Shopstone), eines davon als 10 geliefert.

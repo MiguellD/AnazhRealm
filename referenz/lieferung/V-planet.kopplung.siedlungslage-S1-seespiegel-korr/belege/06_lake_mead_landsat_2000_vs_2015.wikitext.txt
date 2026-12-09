@@ -1,0 +1,24 @@
+Titel: File:Lake Mead 2000 2015 comparison.gif
+URL: https://commons.wikimedia.org/wiki/File:Lake_Mead_2000_2015_comparison.gif
+Abgerufen via Commons-API (action=query, prop=revisions), Revision 2026-07-15T00:17:51Z
+
+=={{int:filedesc}}==
+{{Information
+|description={{en|1=A comparison of water levels in Lake Mead in 2000 and 2015}}
+|date=2015-08-18
+|source=https://earthobservatory.nasa.gov/images/86426/losses-in-lake-mead
+|author=NASA Earth Observatory images by Joshua Stevens, using Landsat data from the U.S. Geological Survey
+|permission=
+|other versions=
+}}
+
+=={{int:license-header}}==
+{{PD-USGov-NASA}}
+
+[[Category:Aerial photographs Lake Mead]]
+[[Category:Satellite pictures by Landsat 8]]
+[[Category:Animations of satellite pictures]]
+[[Category:Animated GIF files]]
+[[Category:Drought in Nevada]]
+[[Category:Droughts in the 2010s]]
+[[Category:August 2015 in Nevada]]
