@@ -740,34 +740,61 @@ function bildkartePlatz(blick) {
     if (blick.d == null) return null;
     return (BILDKARTE.plaetze.find((p) => p.d && blick.d >= p.d[0] && blick.d < p.d[1]) || {}).platz || null;
 }
-// die Karte eines Themas aus den INDEX-Zeilen und der Reihe (`K-<thema>-<platz>`) → { thema, zeilen, ungeortet, plaetze: [{ platz, soll,
-// belegt: [name], bestellt: [punkt], leer }] }
+// (platz6, A19) die BESTELLUNG eines Ordners (rein): `K-<thema>-<platz>[-ersatz|-reihe|-nachtrag…]` → { thema, platz, punkt } | null — der Ordner
+// ist die Antwort auf genau einen Platz; die Zeile, die der Lieferer dort „passt“ nennt, steht in ihm, auch ohne d (Lachambre, Lagarde,
+// Jover 2017: der Platz ist ein Abstandsband — NAH 0,2–2 m · MITTEL 2–100 m · FERN ≥ 100 m —, die Bestellung nennt das Band)
+function bildkarteOrdner(ordner) {
+    const m = /^K-([a-z]+)-([a-z]+)(?:-|$)/i.exec(String(ordner || ""));
+    if (!m) return null;
+    const thema = m[1].toLowerCase(), platz = m[2].toLowerCase(); // prettier-ignore
+    if (!BILDKARTE.themen[thema] || !BILDKARTE.plaetze.some((p) => p.platz === platz)) return null;
+    return { thema, platz, punkt: `K-${thema}-${platz}` };
+}
+// die Karte eines Themas aus den INDEX-Zeilen und der Reihe (`K-<thema>-<platz>`) → { thema, zeilen, ungeortet, ausBestellung,
+// eingeschraenkt, plaetze: [{ platz, soll, belegt: [name (Herkunft)], bestellt: [punkt], leer }] }. Der Platz einer Zeile ist eine
+// FUNKTION: ihr eigenes blick (d · takt) zuerst, sonst die Bestellung ihres Ordners, wenn der Lieferer sie „passt“ nennt; „eingeschränkt“
+// und eine Lücke belegen nie
 function bildkarte(root, thema, { zeilen = indexLesen(root), reihe = fs.existsSync(reiheDatei(root)) ? reiheLesen(root) : [] } = {}) {
     const T = BILDKARTE.themen[thema];
     if (!T) throw new Absage(`referenz karte: kein Thema „${thema}“ — Themen: ${Object.keys(BILDKARTE.themen).join(" · ")}`);
-    const zs = zeilen.filter((z) => T.wort.test(`${z.ordner} ${z.datei} ${z.wahrheit} ${z.mass}`));
+    const zs = zeilen.filter((z) => (bildkarteOrdner(z.ordner) || {}).thema === thema || T.wort.test(`${z.ordner} ${z.datei} ${z.wahrheit} ${z.mass}`)); // prettier-ignore
     const je = new Map(BILDKARTE.plaetze.map((p) => [p.platz, []]));
     const lichter = new Map();
-    let ungeortet = 0;
+    let ungeortet = 0, ausBestellung = 0, eingeschraenkt = 0; // prettier-ignore
     for (const z of zs) {
         const p = poseVon(z);
-        const pl = bildkartePlatz(p.blick);
-        if (pl) je.get(pl).push(`${z.ordner}/${z.datei}${p.blick.d != null ? ` (d ${p.blick.d} m)` : ` (takt ${p.blick.takt} s)`}`);
+        const eigen = bildkartePlatz(p.blick);
+        const b = eigen ? null : bildkarteOrdner(z.ordner);
+        const passt = b && b.thema === thema && /^passt/i.test(String(z.status || "").trim());
+        if (b && b.thema === thema && !passt) eingeschraenkt++;
+        const pl = eigen || (passt ? b.platz : null);
+        if (eigen) je.get(pl).push(`${z.ordner}/${z.datei}${p.blick.d != null ? ` (d ${p.blick.d} m)` : ` (takt ${p.blick.takt} s)`}`);
+        else if (pl) je.get(pl).push(`${z.ordner}/${z.datei} (Bestellung ${b.punkt}, ohne d)`), ausBestellung++;
         else ungeortet++;
-        if (pl && p.licht && !p.licht.fehler && p.licht.art) lichter.set(p.licht.art, `${z.ordner}/${z.datei} (${p.licht.art})`);
+        if (eigen && p.licht && !p.licht.fehler && p.licht.art) lichter.set(p.licht.art, `${z.ordner}/${z.datei} (${p.licht.art})`);
     }
-    if (lichter.size >= 2) je.set("licht", [...lichter.values()]);
+    if (lichter.size >= 2) je.set("licht", [...lichter.values(), ...je.get("licht")]);
     const plaetze = BILDKARTE.plaetze.map((p) => {
         const punkt = `K-${thema}-${p.platz}`;
         const r = reihe.filter((z) => z.punkt === punkt && !String(z.stand).startsWith("gestrichen"));
         return { platz: p.platz, soll: T.soll[p.platz] || p.soll, belegt: je.get(p.platz), bestellt: r.map((z) => `${z.punkt} ${z.stand}`), leer: !je.get(p.platz).length }; // prettier-ignore
     });
-    return { thema, zeilen: zs.length, ungeortet, plaetze };
+    return { thema, zeilen: zs.length, ungeortet, ausBestellung, eingeschraenkt, plaetze };
 }
-function bildkarteText(k) {
+// NERV karteHaelt (rein, platz6 A19): die Reihe sagt „gebrückt“, die Karte sagt „leer“ — der Punkt ist zu, aber sein Platz trägt kein Foto
+// (bis 9.12.: vier Punkte K-schnee-* schlossen nach dem Namen, zwei auf eine Lücke). Schwelle 0: ein Platz ist belegt nur durch eine Zeile
+// in ihm (Lachambre 2017: der Platz ist ein Foto im Abstandsband, nie ein Name) → null | der Riss beim Namen
+function karteHaelt(reihe, karte) {
+    const leer = new Set(karte.plaetze.filter((p) => p.leer).map((p) => `K-${karte.thema}-${p.platz}`));
+    const riss = (reihe || []).filter((z) => z.stand === "gebrückt" && leer.has(z.punkt));
+    return riss.length ? `${riss.map((z) => `${z.punkt} gebrückt (${z.lieferung || "ohne Lieferung"})`).join(" · ")} — der Platz ist leer` : null;
+}
+function bildkarteText(k, reihe = null) {
     const leer = k.plaetze.filter((p) => p.leer).length;
+    const riss = reihe ? karteHaelt(reihe, k) : null;
     return [
-        `- BILDKARTE ${k.thema.toUpperCase()} (${k.plaetze.length - leer} von ${k.plaetze.length} Plätzen belegt; ${k.zeilen} Zeilen zum Thema, ${k.ungeortet} ohne Platz — ihr \`blick\` nennt kein d/takt):`,
+        `- BILDKARTE ${k.thema.toUpperCase()} (${k.plaetze.length - leer} von ${k.plaetze.length} Plätzen belegt; ${k.zeilen} Zeilen zum Thema, ${k.ungeortet} ohne Platz — ihr \`blick\` nennt kein d/takt${k.ausBestellung ? `; ${k.ausBestellung} stehen durch ihre Bestellung, ohne d — der Lieferer trägt \`blick … d <m>\` nach, damit die Abnahme im selben Abstand steht` : ""}${k.eingeschraenkt ? `; ${k.eingeschraenkt} „eingeschränkt“ belegen nicht` : ""}):`, // prettier-ignore
+        ...(riss ? [`  ${GROK_ZEICHEN.fehlt} RISS karteHaelt: ${riss}`] : []),
         ...k.plaetze.map((p) => `  ${p.leer ? GROK_ZEICHEN.fehlt : GROK_ZEICHEN.liegt} ${p.platz.toUpperCase()}: ${p.leer ? `LEER — Soll: ${p.soll}` : p.belegt.slice(0, 2).map((x) => `\`${x}\``).join(" · ")}${p.bestellt.length ? ` · Reihe: ${p.bestellt.join(" · ")}` : p.leer ? ` · nicht bestellt (\`referenz karte ${k.thema} --bestelle\`)` : ""}`), // prettier-ignore
     ];
 }
@@ -1161,7 +1188,7 @@ function briefZeilen(root, { leitern = [], buch = "", sprossen = [], text = "" }
     const offen = reihe.filter((z) => z.stand === "offen");
     const zu = reihe.filter((z) => z.stand === "gebrückt");
     if (reihe.length) o.push(`- Reihe bei Grok (referenz/REIHE.csv): offen ${offen.length}${offen.length ? ` — ${offen.slice(0, 3).map((z) => `${z.punkt} (Rang ${z.rang}, seit ${z.seit}): ${z.was.slice(0, 90)}`).join(" · ")}` : ""} · gebrückt ${zu.length}${zu.length ? ` — ${zu.slice(0, 3).map((z) => `${z.punkt} → ${z.lieferung}`).join(" · ")}` : ""}`); // prettier-ignore
-    for (const th of bildkarteThemen([buch, ...leitern].join(" "))) o.push(...bildkarteText(bildkarte(root, th, { zeilen, reihe: reiheAlle })));
+    for (const th of bildkarteThemen([buch, ...leitern].join(" "))) o.push(...bildkarteText(bildkarte(root, th, { zeilen, reihe: reiheAlle }), reiheAlle));
     o.push('- fehlt eine Zahl: `referenz bestelle "<was, mit Pose>" --mass "<die Zahl, die fehlt>" --buch <buch> [--sprosse <leiter>#<n>]` (Grok sieht sie mit deinem Kopf)'); // prettier-ignore
     o.push('- der Griff: `referenz suche "<wort>"` → `studio <name> reihe --neben <ordner>/<datei>` · fehlt es: selbst im Netz (Fachquelle mit Seite, Commons PD/CC0/CC-BY/CC-BY-SA) → `referenz neu <ordner> <url> --lizenz … --mass "…" --beleg "…"`'); // prettier-ignore
     return o;
@@ -1273,11 +1300,26 @@ function reiheSchliessen(root, zeilen = reiheLesen(root)) {
     // (A19) eine unfreie Lieferung schließt keinen Punkt: sie kam nie an die Linie
     const lief = csvObjekte(path.join(root, "referenz", "LIEFERUNGEN.csv")).filter((l) => !/^ganz unfrei/.test(l.lizenz || "")).map((l) => ({ ...l, ids: lieferKennungen(root, l) })); // prettier-ignore
     let n = 0;
+    // (platz6) der Platz einer Bildkarte schließt nur, wenn die Karte ihn danach belegt zeigt — eine Lücke („nichts geliefert“, ein leerer
+    // INDEX) oder nur „eingeschränkt“ lässt ihn offen, beim Namen in `lieferung` (vorher: 4 von 4 K-Punkten gebrückt bei leerem Platz)
+    const karten = new Map();
+    const indexZeilen = [];
+    const karte = (th) => {
+        if (!indexZeilen.length) indexZeilen.push(...indexLesen(root));
+        if (!karten.has(th)) karten.set(th, bildkarte(root, th, { zeilen: indexZeilen, reihe: [] }));
+        return karten.get(th);
+    };
     for (const z of zeilen.filter((x) => x.stand === "offen")) {
         const id = z.punkt.toLowerCase();
         const nr = (/^(\d+)/.exec(id) || [])[1];
         const l = lief.find((x) => (x.geliefert || x.um) > z.seit && (x.ids.has(id) || (nr && x.ids.has(nr) && id !== nr)));
-        if (l) Object.assign(z, { stand: "gebrückt", lieferung: l.lieferung }), n++;
+        if (!l) continue;
+        const b = bildkarteOrdner(z.punkt);
+        if (b && karte(b.thema).plaetze.find((p) => p.platz === b.platz).leer) {
+            z.lieferung = `${l.lieferung} — Platz leer`;
+            continue;
+        }
+        Object.assign(z, { stand: "gebrückt", lieferung: l.lieferung }), n++;
     }
     return n;
 }
@@ -1781,7 +1823,7 @@ async function referenzBefehl(argv, ctx) {
         const th = rest[0] || "";
         if (!BILDKARTE.themen[th]) throw new Absage(`referenz karte <thema> [--bestelle] — Themen: ${Object.keys(BILDKARTE.themen).join(" · ")}`);
         const neu = argv.includes("--bestelle") ? bildkarteBestellen(root, th, { buch: optAus(argv, "--buch"), von: process.env.WERKBANK_AUTOR, puls: true }) : []; // prettier-ignore
-        for (const z of bildkarteText(bildkarte(root, th))) console.log(z);
+        for (const z of bildkarteText(bildkarte(root, th), reiheLesen(root))) console.log(z);
         if (neu.length) console.log(`BESTELLT ${neu.join(" · ")} — die Zeilen landen mit deinem Kopf, Grok liest sie im PULS`);
         return;
     }
@@ -2122,6 +2164,33 @@ zwei Zeilen";Museum;ok`,
             fs.statSync(kl).isDirectory() && g18(kl, "status", "--porcelain").trim() && "der Arbeitsbaum wurde berührt",
         ].filter(Boolean);
         if (fehl18.length) f.push(`(18) Antwort herein: ${fehl18.join(" · ")}`);
+        // (19) DER PLATZ IST EINE FUNKTION DER LIEFERUNG (platz6, A19): die Bestellung im Ordner trägt den Platz einer „passt“-Zeile ohne d,
+        // das eigene blick geht vor, „eingeschränkt“ und eine Lücke belegen nie — und ein K-Punkt schließt nur auf einen belegten Platz;
+        // der Nerv karteHaelt feuert am provozierten Bruch (gebrückt bei leerem Platz) und schweigt ohne ihn
+        const k19 = (o, zeilen) => {
+            fs.mkdirSync(path.join(ankerOrdner(root), o), { recursive: true });
+            fs.writeFileSync(path.join(ankerOrdner(root), o, "INDEX.csv"), `${[...KOPF, "blick"].join(";")}\n${zeilen.join("\n")}${zeilen.length ? "\n" : ""}`); // prettier-ignore
+        };
+        fs.rmSync(path.join(ankerOrdner(root), "31-schrein"), { recursive: true, force: true }); // der kaputte INDEX aus (15) hat seinen Fall getragen
+        k19("K-schnee-mittel", []); // die Lücke: „nichts geliefert“
+        k19("K-schnee-nah-ersatz", ["a.jpg;u;CC0;w;b;eingeschränkt: Makro einer Flocke;m;", "b.jpg;u;CC0;w;b;passt: Hang;m;;az ? el 4 d 3000 — der Hang km entfernt"]); // prettier-ignore
+        k19("K-schnee-licht-ersatz-reihe", ["c.jpg;u;CC BY 4.0;w;b;passt: derselbe Ort bedeckt und unter Sonne;m;"]);
+        fs.appendFileSync(lbz, ["K-schnee-mittel", "K-schnee-nah-ersatz", "K-schnee-licht-ersatz-reihe"].map((o) => `${o};2026-12-09 20:00;${o};0;0;0.0;0;0;keine;1;;2026-12-09 20:00;frei\n`).join("")); // prettier-ignore
+        const kz = ["mittel", "nah", "licht"].map((p, i) => ({ rang: 500 + i, punkt: `K-schnee-${p}`, stand: "offen", buch: "schnee", sprosse: "", was: `Bildkarte schnee ${p}`, mass: "", von: "bildkarte", seit: "2026-12-09 17:00", lieferung: "" })); // prettier-ignore
+        const kk = bildkarte(root, "schnee", { reihe: [] });
+        const pl19 = Object.fromEntries(kk.plaetze.map((p) => [p.platz, p.belegt.length]));
+        const n19 = reiheSchliessen(root, kz);
+        const st19 = Object.fromEntries(kz.map((z) => [z.punkt, z.stand]));
+        const still19 = karteHaelt(kz, kk);
+        const riss19 = karteHaelt(kz.map((z) => (z.punkt === "K-schnee-nah" ? { ...z, stand: "gebrückt", lieferung: "K-schnee-nah-ersatz" } : z)), kk); // prettier-ignore
+        const fehl19 = [
+            JSON.stringify(["K-schnee-bewegung-ersatz-reihe", "K-schnee-nah", "K-foo-nah", "K-schnee-oben", "V-a-S1"].map((o) => (bildkarteOrdner(o) || {}).platz || null)) !== '["bewegung","nah",null,null,null]' && "bildkarteOrdner", // prettier-ignore
+            (pl19.nah !== 0 || pl19.mittel !== 0 || pl19.fern < 1 || pl19.licht !== 1 || kk.eingeschraenkt !== 1 || kk.ausBestellung !== 1) && `die Plätze ${JSON.stringify(pl19)} · eingeschränkt ${kk.eingeschraenkt} · aus Bestellung ${kk.ausBestellung} (Soll nah 0 · mittel 0 · fern ≥ 1 · licht 1 · 1 · 1)`, // prettier-ignore
+            (n19 !== 1 || st19["K-schnee-licht"] !== "gebrückt" || st19["K-schnee-mittel"] !== "offen" || st19["K-schnee-nah"] !== "offen" || !/Platz leer/.test(kz[0].lieferung)) && `Schließen auf belegten Platz: ${n19} ${JSON.stringify(st19)} ${kz[0].lieferung}`, // prettier-ignore
+            still19 && `der Nerv karteHaelt feuert ohne Bruch: ${still19}`,
+            !/K-schnee-nah gebrückt/.test(riss19 || "") && "der Nerv karteHaelt schweigt am provozierten Bruch (gebrückt bei leerem Platz)",
+        ].filter(Boolean);
+        if (fehl19.length) f.push(`(19) Bildkarte aus der Lieferung: ${fehl19.join(" · ")}`);
     } catch (e) {
         f.push(`der Selbsttest warf: ${e.stack || e}`);
     } finally {
@@ -2134,7 +2203,7 @@ zwei Zeilen";Museum;ok`,
 // `--neben <ordner>/<datei>`: ein Name aus einem INDEX (kein Laufwerk, kein Pfad nach oben), den es als Datei nicht gibt
 const istName = (d) => /^[a-z0-9][a-z0-9._-]*\/[^/\\:]+$/i.test(String(d)) && !fs.existsSync(path.resolve(String(d)));
 
-module.exports = { refZeile, ankerFuer, ankerText, refNein, ANKER, POSE_SPALTEN, poseLesen, poseText, poseForm, poseVon, poseZumBild, poseSetzen, posenRechnen, posenPruefen, csvTafel, REFERENZ, BILDPAAR, bildpaar, bildpaarBand, bildpaarNaehe, referenzBefehl, referenzSelbsttest, indexLesen, suche, hole, neu, bruecke, raeumen, ortSetzen, speicherOrt, lizenzFrei, abrufUrl, ordnerFuerLeitern, lieferungenOffen, briefZeilen, reiheLesen, reiheFrisch, reiheAusBacklog, grokBlock, einholen, einholenFaellig, einholenAnstossen, pulsText, GROK_ZEICHEN, bestelle, streiche, istName, csvSaetze, BILDKARTE, bildkarte, bildkarteText, bildkarteBestellen, bildkartePlatz, gegenstandWirklich, lieferungLizenz, lizenzUnfrei }; // prettier-ignore
+module.exports = { refZeile, ankerFuer, ankerText, refNein, ANKER, POSE_SPALTEN, poseLesen, poseText, poseForm, poseVon, poseZumBild, poseSetzen, posenRechnen, posenPruefen, csvTafel, REFERENZ, BILDPAAR, bildpaar, bildpaarBand, bildpaarNaehe, referenzBefehl, referenzSelbsttest, indexLesen, suche, hole, neu, bruecke, raeumen, ortSetzen, speicherOrt, lizenzFrei, abrufUrl, ordnerFuerLeitern, lieferungenOffen, briefZeilen, reiheLesen, reiheFrisch, reiheAusBacklog, grokBlock, einholen, einholenFaellig, einholenAnstossen, pulsText, GROK_ZEICHEN, bestelle, streiche, istName, csvSaetze, BILDKARTE, bildkarte, bildkarteText, bildkarteBestellen, bildkartePlatz, bildkarteOrdner, karteHaelt, gegenstandWirklich, lieferungLizenz, lizenzUnfrei }; // prettier-ignore
 
 // das Kind der Wache (`einholenAnstossen`): `node scripts/lib/referenz.cjs einholen` im Baum der Wache — eine Zeile ins Log
 if (require.main === module && process.argv[2] === "einholen") {
