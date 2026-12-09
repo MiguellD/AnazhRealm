@@ -2674,13 +2674,23 @@ class AnazhRealm_koerper_leib {
     // bestellt ohne Leib war er Vorrat) — ihre Ankunft trägt die Hand neu (`_ofenSpielerVorlagen`). Der Leib tauscht nie im Griff
     // (Lehre 14: der Leerlauf tauscht) — bis hier tauschte ein Griff nach der Ankunft den ganzen Leib (`applyPlayerSoul`) auf dem
     // Pfad der Eingabe, und jeder Leser des alten Leibs hielt eine leere Hand.
+    // DIE FEINE IST GEDÄCHTNIS (platz2 9.12., erleben.spieler.hand#1; DENKWEISE Satz 8): kam sie (`z.feinDa`) und liegt doch weder im Memo
+    // noch roh, fiel sie mit einem Tausch des Körper-Buchs (`_ofenKernFaellt`, der Leib selbst stand: „Gestalt gleich“) — der Leser,
+    // der sie braucht, bestellt sie EINMAL neu (`_ofenSpielerVorlagen`: was im Memo liegt, bleibt; die fehlende Stufe geht in den Faden).
+    // Bis hier griff die Hand im Ego nach jedem Tausch von koerper-core nie wieder (Radeon :4496, Akt 3958: `_leibHandMitte` null,
+    // `feinDa` wahr, die Spieler-Vorlage lod 0 fehlte, 0 Griffe in 3 Akten), bis die Seite neu lud.
     _leibFuerHand() {
         const st = this.state;
-        const z = this._spielerVorlagen;
+        let z = this._spielerVorlagen;
         const pm = st.playerMesh;
         if (!st._weltbildDa || !z || !pm || this._leibHandMitte(pm.userData.rig)) return;
         const g = pm.userData._gelenk;
         if (!g || g.nahStufe !== 1) return;
+        if (z.feinDa === true && !z.nachHand) {
+            this._spielerVorlagen = null;
+            z = this._ofenSpielerVorlagen();
+            z.nachHand = true;
+        }
         z.hand = true;
         if (z.rang) {
             z.rang.kopf = true;

@@ -387,7 +387,11 @@ class AnazhRealm_koerper_bewegung {
         // DAS LOSLASSEN: Schulter, Ellbogen und Hand kehren aus der letzten Pose des Griffs im selben Profil in die Gang-Pose zurück
         if (G.letzt && vor && !G.los) G.los = { t0: t, letzt: G.letzt, dauer: G.letzt.dauer };
         G.letzt = null;
-        if (!G.los) return;
+        // DIE HAND IN DER RUHE IST GEZEIGT (platz2, erleben.spieler.hand#1): die Gang-Pose dieses Bilds ist die Hand, von der der nächste
+        // Griff ausgeht — ohne sie begann ein Griff aus der Ruhe erst im Bild NACH der Eingabe (t0 = t), seine Wirkung stand ein Bild
+        // später (an der Radeon 18 von 40 Proben bei 64–160 ms); mit ihr beginnt er im Bild davor wie aus dem Loslassen (koerper
+        // `handWirkungLauf`, Mutant „der Griff aus der Ruhe beginnt ein Bild zu spät“)
+        if (!G.los) return void (G.zeig = jetzt);
         const s = KC.greifRuck((t - G.los.t0) / G.los.dauer);
         if (s >= 1 || !vor) {
             G.los = null;
@@ -458,8 +462,12 @@ class AnazhRealm_koerper_bewegung {
             const px = KC.bildPixelM(d, cam ? (cam.fov * Math.PI) / 180 : NaN, el ? el.height : NaN);
             if (KC.handWirkungBild(G.wirk, ms, z.p, px) != null) {
                 const U = KC.handWirkungSpaet(G.wirk);
-                if (U)
-                    this._bruchMelden(`HAND: die Wirkung im Bild bricht koerper handWirkungSpaet — p95 ${U.ms} ms über ${U.schwelle} ms in ${U.n} Proben (Bild ${(dtS * 1000).toFixed(0)} ms) · Täter: die Bildzeit der Welt (stamm/dirigent-takt.js _loopRender) oder die Anfahrt (koerper greifLage) · platz2`); // prettier-ignore
+                if (U) {
+                    // der Täter aus der Zerlegung (koerper `handWirkungSpaet`): steht die Wirkung im ersten Bild nach der Eingabe, ist es die
+                    // Bildzeit der Welt; sonst die Hand (der Griff begann ein Bild zu spät, oder die Anfahrt nimmt zu spät ein Pixel)
+                    const wer = U.taeter === "bild" ? "die Bildzeit der Welt (leiter same.preis.takt)" : "stamm/koerper-bewegung.js _greifTakt (der Anfang des Griffs) · koerper greifLage (die Anfahrt)"; // prettier-ignore
+                    this._bruchMelden(`HAND: die Wirkung im Bild bricht koerper handWirkungSpaet — p95 ${U.ms} ms über ${U.schwelle} ms in ${U.n} Proben, im ersten Bild ${Math.round(100 * U.erstes)} % (Bild ${(dtS * 1000).toFixed(0)} ms) · Täter: ${wer} · platz2`); // prettier-ignore
+                }
             }
         }
         if ((nerv || sp) && !G.gemeldet) {
