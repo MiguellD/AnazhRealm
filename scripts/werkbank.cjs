@@ -17082,11 +17082,38 @@ function fleckZeile(datei) {
     });
     console.log(`  FLECK (Oklab): ${je.join(" | ")}`);
 }
-async function bildBeleg(o) {
+// DIE SENKUNG DES HORIZONTS (horizont1 9.12., Karte 2 planet.geologie.platten#3: `bild px py pz lx ly lz --fov f --horizont`, die Achse
+// waagrecht): der Leser des Kerns (planet-core `horizontImBild`) liest die Linie im gespeicherten Bild, das Gesetz ist die Tangente aus dem
+// EINEN Radius des Planeten der Welt (`_sonnenAnker.koerper.radiusKm`) bei der Augenhöhe über ihrem Meer (py − waterLevel). Dazu die
+// Probe des Kerns: der Leser an gemalten Bildern, der flache Mutant, der Nerv `horizontHaelt` gereizt und still
+async function horizontZeile(datei, pose) {
+    if (!argv.includes("--horizont") || !datei || !fs.existsSync(datei)) return;
+    const P = require("../planet-core.js");
+    const [py, ly] = [Number(pose[1]), Number(pose[4])];
+    const dx = Math.hypot(Number(pose[3]) - Number(pose[0]), Number(pose[5]) - Number(pose[2]));
+    const nick = (Math.atan2(ly - py, dx) * 180) / Math.PI;
+    const fov = Number(opt("--fov"));
+    if (!(fov > 0)) throw new Absage("bild --horizont: das Sichtfeld fehlt — `--fov <Grad>`, senkrecht wie die Kamera der Welt");
+    const w = await rufe("/lesen", { code: "return { R: r._sonnenAnker ? r._sonnenAnker.koerper.radiusKm : null, meer: r.state.waterLevel }" }); // prettier-ignore
+    const welt = (w && (w.ergebnis || w.wert || w)) || {};
+    if (!(welt.R > 0)) throw new Absage(`bild --horizont: der Planet der Welt nennt keinen Radius (${JSON.stringify(welt).slice(0, 120)})`);
+    const px = AU.pngLesen(fs.readFileSync(datei));
+    const Y = new Float32Array(px.W * px.H);
+    for (let i = 0; i < Y.length; i++) Y[i] = 0.2126 * px.u8[4 * i] + 0.7152 * px.u8[4 * i + 1] + 0.0722 * px.u8[4 * i + 2];
+    const L = P.horizontImBild(Y, px.W, px.H, fov, nick);
+    const hKm = (py - welt.meer) / 1000;
+    const soll = (-P.horizontSenkung(welt.R, hKm) * 180) / Math.PI;
+    const pr = P.horizontProbe(welt.R);
+    const g = (x, n = 3) => (x == null ? "—" : x.toFixed(n).replace(".", ","));
+    console.log(`  HORIZONT bei Auge ${g(hKm, 3)} km über dem Meer (R ${welt.R} km, Sichtfeld ${fov}°, Achse ${g(nick, 2)}°): im Bild ${L ? g(L.grad) : "—"}° (Zeile ${L ? g(L.zeile, 1) : "—"}, Streuung ${L ? g(L.streuungGrad, 3) : "—"}° über ${L ? L.baender : 0} Bänder) · Gesetz acos(R/(R+h)) ${g(soll)}° · horizont_senkung_bild_abw_grad ${L ? g(Math.abs(L.grad - soll)) : "—"} (Soll ≤ 0,1)`); // prettier-ignore
+    console.log(`  HORIZONT-PROBE des Kerns: Leser ±${g(pr.abwGrad, 4)}° · flacher Mutant ${g(pr.mutantAbwGrad, 2)}° ${pr.mutantAbwGrad > 0.1 ? "ROT (wie er soll)" : "GRÜN (der Leser sieht den flachen Boden nicht!)"} · Nerv horizontHaelt ${pr.nervFeuert && pr.nervStill ? "feuert gereizt, still am Planeten" : "TAUB"}`); // prettier-ignore
+}
+async function bildBeleg(o, pose = null) {
     const datei = o && (o.datei || (o.ergebnis && o.ergebnis.datei));
     if (!datei || typeof datei !== "string") return;
     nahtZeile(datei);
     fleckZeile(datei);
+    if (pose) await horizontZeile(datei, pose);
     const abnahme = datei.replace(/\.png$/i, "") + ".abnahme.json";
     if (!fs.existsSync(abnahme)) return;
     const akt = await rufe("/akt").catch(() => null);
@@ -23010,6 +23037,15 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         selbsttestEnde(await AA.bildLinsenSelbsttest(), "die Bild-Linsen nennen den Leib vor der Linse, das leere Ziel, Gras in Magenta, die hochgerechnete Leinwand, den Fuß unter dem Bild, den Baum des Samens ohne Stufe, den Baum, der nach dem Sprung im Saum seines Orts fällt, und den nahen Leib ohne sein Teil ROT beim Namen, jede Mutante von main besteht nicht");
         selbsttestEnde(await SP.fensterSelbsttest(), "`/fenster` antwortet am gleichen Fenster ohne Takt, auch wenn die Welt nicht steht, und lässt sie nach einem Wechsel des Schirms an ihm leben; die Mutanten (main 01a6714a, der Stand vor w28-probe-schirm) bestehen nicht");
         process.exit(0);
+    } else if (cmd === "horizont") {
+        // `horizont <bild.png> --fov <Grad> --auge-km <h>` (horizont1): derselbe Leser wie `bild … --horizont` an einem gespeicherten Bild
+        // (das Vorher eines Zugs) — die Achse waagrecht, der Radius und das Meer aus der Welt (ein Lese-Ruf, kein Akt)
+        const km = Number(opt("--auge-km"));
+        if (!a[0] || !fs.existsSync(path.resolve(a[0])) || !(km >= 0)) throw new Absage("horizont <bild.png> --fov <Grad> --auge-km <h> — ein gespeichertes Bild, die Augenhöhe über dem Meer in km");
+        const meer = (await rufe("/lesen", { code: "return r.state.waterLevel" })).ergebnis;
+        if (!argv.includes("--horizont")) argv.push("--horizont");
+        await horizontZeile(path.resolve(a[0]), [0, meer + km * 1000, 0, 1000, meer + km * 1000, 0]);
+        process.exit(0);
     } else if (cmd === "bild" && opt("--portraet") != null) o = await portraet(opt("--portraet"));
     else if (cmd === "bild") {
         // die Pose fällt schon am Rufer (er trägt das Werkzeug seines Baums, die offene Welt das ihres Starts): ohne `--gesicht`/`--arm`
@@ -23023,7 +23059,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             if (schauDruck(o, "bild")) process.exit(1);
             o = o.innen;
         }
-        await bildBeleg(o);
+        await bildBeleg(o, a);
     } else if (cmd === "methode")
         o = await rufe("/methode", { name: a[0], terrain: hat("terrain"), quelle: opt("--quelle") });
     else if (cmd === "tausch" && SELBST) {

@@ -2855,9 +2855,15 @@ class AnazhRealm_bild_himmel {
         const H = AnazhRealm._weltGesetz(this.state.worldMeta).himmel;
         const W = __weltLicht;
         const m = this._atmoWelt;
-        if (m && m.K === K && m.H === H && m.W === W) return m.G;
-        const G = W.luftGesetz(Object.freeze({ ...K, rayleighTiefe: Object.freeze(H.rayleighTiefe.slice()) }));
-        this._atmoWelt = { K, H, W, G };
+        // DER BODEN DER LUFT IST DER EINE RADIUS DES PLANETEN (horizont1 9.12.): erdeM aus dem Körper der Welt (`_sonnenAnker`), der Rand
+        // um die Dicke der Luft des Kerns darüber — bis der Anker antwortet, der Boden des Kerns (die Ankunft wartet auf ihn, Term „licht“)
+        const R = this._sonnenAnker ? this._sonnenAnker.koerper.radiusKm : null;
+        if (m && m.K === K && m.H === H && m.W === W && m.R === R) return m.G;
+        const boden = R > 0 ? { erdeM: R * 1000, randM: R * 1000 + (K.randM - K.erdeM) } : {};
+        const G = W.luftGesetz(
+            Object.freeze({ ...K, rayleighTiefe: Object.freeze(H.rayleighTiefe.slice()), ...boden })
+        );
+        this._atmoWelt = { K, H, W, G, R };
         return G;
     }
 
@@ -3083,6 +3089,7 @@ class AnazhRealm_bild_himmel {
         const G = this._atmoGesetz();
         if (A.gesetz !== G) {
             A.gesetz = G;
+            if (U.RG) U.RG.value = G.erdeM / 1000; // der Boden der Tafeln: der Radius des Planeten (welt-licht `atmoTafeln`, horizont1)
             A.anker = null;
             A.belichtung = null;
             A.mediumBeta = null; // die Uniforms des Mediums und die Tafeln (Durchlass, Ψ_ms, Himmels-Sicht) zeichnen neu
@@ -3114,6 +3121,14 @@ class AnazhRealm_bild_himmel {
         }
         const h = anker ? 0.001 : Math.max(0.001, Math.round(this._atmoAugeKm() * 100) / 100);
         U.hKm.value = h;
+        // DER NERV „HORIZONT OHNE KRÜMMUNG“ (planet-core `horizontHaelt`, horizont1 9.12., O(1) je neuer Augenhöhe): die Senkung, die die
+        // Tafeln tragen (ihr Boden-Radius `A.RG`), gegen die Tangente aus dem EINEN Radius des Planeten der Welt — über 0,1° reißt er
+        const Rp = this._sonnenAnker && this._sonnenAnker.koerper.radiusKm;
+        if (Rp && this._horizontNervH !== h) {
+            this._horizontNervH = h;
+            const riss = globalThis.__planetCore.horizontHaelt(U.RG.value, Rp, h);
+            if (riss) this._bruchMelden(`HORIZONT OHNE KRÜMMUNG (planet-core horizontHaelt, horizont1): ${riss}`);
+        }
         U.sonne.value.copy(sunDir).normalize();
         U.mond.value.copy(moonDir).normalize();
         const E0 = this._atmoE0(tint);

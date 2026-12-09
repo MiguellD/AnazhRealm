@@ -473,9 +473,10 @@ var __weltLicht = (function () {
         const { Fn, float, vec2, vec3, vec4, uv, texture, exp, sqrt, max, clamp, select, Loop, If, dot, length } = T;
         const G = o.G;
         const Z = ATMO_LUT;
-        const RG = G.erdeM / 1000,
-            RT = G.randM / 1000;
-        const H = Math.sqrt(RT * RT - RG * RG);
+        // DER BODEN DER LUFT IST DER RADIUS DES PLANETEN (horizont1 9.12., Karte 2 planet.geologie.platten#3): RG ist eine Uniform (`U.RG`, km),
+        // die Welt setzt sie aus ihrem Gesetz (`_atmoGesetz`: erdeM aus `_sonnenAnker.koerper.radiusKm`); die Dicke der Luft `DK` bleibt die
+        // des Gesetzes. Bis hier stand RG als Zahl im Graphen (6 360 km, Bruneton) — der Horizont jeder Tafel war die Tangente dieser Zahl
+        const DK = (G.randM - G.erdeM) / 1000;
         const PI = Math.PI;
         const M = o.M;
         const U = teilen({
@@ -489,6 +490,7 @@ var __weltLicht = (function () {
             albedo: T.uniform(new THREE.Vector3().fromArray(M.albedo)),
             erde: T.uniform(new THREE.Vector3().fromArray(ATMO_ERDE)),
             hKm: T.uniform(0.002),
+            RG: T.uniform(G.erdeM / 1000), // der Boden der Luft (km): der Radius des Planeten der Welt
             sonne: T.uniform(new THREE.Vector3(0, 1, 0)),
             mond: T.uniform(new THREE.Vector3(0, -1, 0)),
             // DAS LICHT JETZT — DIE EINHEIT DER TAFELN (`tafelEinheit`): die Tafeln tragen den Himmel je Einheit des Lichts der
@@ -506,6 +508,8 @@ var __weltLicht = (function () {
             // das Ergrauen des Himmels unter der Decke des Wetters (0 klar … 1 grau, `himmelGrau`; die Bühne trägt 0)
             grau: T.uniform(0),
         });
+        const RG = U.RG, RT = U.RG.add(DK), RG2 = U.RG.mul(U.RG);
+        const H2 = RT.mul(RT).sub(RG2), H = sqrt(H2);
         // DAS ERBE DER PUFFER (studio20 7.12.; Band: Unreal Live Coding und Unity Shader Reload binden die LEBENDEN Puffer — Ziele und
         // Uniform-Objekte überleben den Reload, nur der Code dahinter wechselt): baut ein neuer Text das Licht einer stehenden Bühne
         // (`o.erbe`, das alte A), zeichnen die neuen Pässe in DIESELBEN Ziele (nach Name und Größe) und binden DIESELBEN Uniform-Objekte
@@ -567,7 +571,7 @@ var __weltLicht = (function () {
                 r
                     .mul(r)
                     .mul(mu.mul(mu).sub(1))
-                    .add(RG * RG)
+                    .add(RG2)
                     .greaterThanEqual(0)
             );
         const zumRand = (r, mu) =>
@@ -580,7 +584,7 @@ var __weltLicht = (function () {
                             r
                                 .mul(r)
                                 .mul(mu.mul(mu).sub(1))
-                                .add(RT * RT),
+                                .add(RT.mul(RT)),
                             0
                         )
                     )
@@ -595,15 +599,15 @@ var __weltLicht = (function () {
                             r
                                 .mul(r)
                                 .mul(mu.mul(mu).sub(1))
-                                .add(RG * RG),
+                                .add(RG2),
                             0
                         )
                     )
                 );
         const durchlass = (r, mu) => {
-            const rho = sqrt(max(r.mul(r).sub(RG * RG), 0));
+            const rho = sqrt(max(r.mul(r).sub(RG2), 0));
             const d = max(zumRand(r, mu), 0);
-            const dMin = float(RT).sub(r);
+            const dMin = RT.sub(r);
             const dMax = rho.add(H);
             const xmu = d.sub(dMin).div(max(dMax.sub(dMin), 1e-4));
             const tau = texture(rtT.texture, vec2(subUv(xmu, Z.durchlass[0]), subUv(rho.div(H), Z.durchlass[1]))).level(
@@ -643,7 +647,7 @@ var __weltLicht = (function () {
                 exp(
                     texture(
                         rtMS.texture,
-                        vec2(subUv(msLage(mus), Z.mehrfach[0]), subUv(h.div(RT - RG), Z.mehrfach[1]))
+                        vec2(subUv(msLage(mus), Z.mehrfach[0]), subUv(h.div(DK), Z.mehrfach[1]))
                     ).level(float(0)).rgb
                 ).sub(MS_BODEN * (1 + MS_HAUCH)),
                 vec3(0)
@@ -668,14 +672,14 @@ var __weltLicht = (function () {
             const q = uv();
             const xmu = ausUv(q.x, Z.durchlass[0]);
             const rho = ausUv(q.y, Z.durchlass[1]).mul(H).toVar();
-            const r = sqrt(rho.mul(rho).add(RG * RG)).toVar();
-            const dMin = float(RT).sub(r);
+            const r = sqrt(rho.mul(rho).add(RG2)).toVar();
+            const dMin = RT.sub(r);
             const d = dMin.add(xmu.mul(rho.add(H).sub(dMin))).toVar();
             const mu = clamp(
                 select(
                     d.lessThan(1e-4),
                     float(1),
-                    float(H * H)
+                    H2
                         .sub(rho.mul(rho))
                         .sub(d.mul(d))
                         .div(r.mul(d).mul(2))
@@ -698,7 +702,7 @@ var __weltLicht = (function () {
             const q = uv();
             const cMs = ausUv(q.x, Z.mehrfach[0]).mul(2).sub(1).toVar();
             const mus = cMs.mul(cMs.abs()).toVar();
-            const h = max(ausUv(q.y, Z.mehrfach[1]).mul(RT - RG), 0.001).toVar();
+            const h = max(ausUv(q.y, Z.mehrfach[1]).mul(DK), 0.001).toVar();
             const r = h.add(RG).toVar();
             const sun = vec3(sqrt(max(float(1).sub(mus.mul(mus)), 0)), mus, 0).toVar();
             const Lsum = vec3(0).toVar();
@@ -775,7 +779,7 @@ var __weltLicht = (function () {
             );
         });
         // ── die Himmels-Sicht: Richtung ↔ Texel (Azimut absolut, Breite quadratisch um den Horizont des Auges) ──
-        const horizontEl = () => T.acos(float(RG).div(U.hKm.add(RG))).negate();
+        const horizontEl = () => T.acos(RG.div(U.hKm.add(RG))).negate();
         // die Breite der Tafel zur Höhe `el` (rad) — Richtungen gleicher Höhe teilen sie (das Band des Grats, `_horizontHimmel`)
         const himmelBreite = (el) => {
             const hz = horizontEl().toVar();
@@ -854,7 +858,7 @@ var __weltLicht = (function () {
             // GTX 1050, Dorf 00 Uhr, Blick nach Westen aus 40 m — der Himmel fiel von Luma 14–16 auf 1 unter 5° Höhe, das Land davor
             // war Schwarz auf Schwarz. Der Boden unter dem Horizont: Lambert mit der Welt-Albedo im Licht von Sonne und Mond.
             If(boden.not(), () => {
-                const q = r0.div(RG + G.nacht.glutHoeheM / 1000);
+                const q = r0.div(RG.add(G.nacht.glutHoeheM / 1000));
                 const vanRhijn = float(1).div(sqrt(max(float(1).sub(q.mul(q).mul(float(1).sub(mu.mul(mu)))), 1e-4))).toVar();
                 const zenit = max(durchlass(r0, float(1)), vec3(1e-6));
                 L.addAssign(nacht.mul(vanRhijn).mul(exp(T.log(zenit).mul(vanRhijn.sub(1)))));
@@ -1687,6 +1691,7 @@ var __weltLicht = (function () {
     // des mittleren Durchlasses, gegen den der Wurf misst (im Regen ist die Karte fast ganz Wolke).
     const WOLKEN_SCHICHT = Object.freeze({
         hoeheM: 800,
+        dickeM: 580, // die Dicke der Decke: 1 Einheit des groben fbm ≈ 0,73 · hoeheM — das Auge darüber sieht sie nicht mehr von unten (`himmelSicht`)
         steilMin: 0.05,
         karte: 512,
         zelleM: 16,
@@ -1939,8 +1944,18 @@ var __weltLicht = (function () {
             const steil = max(vDir.y, HG.hor[0]);
             const luft = (y) => TSL.exp(vec3(...luftTiefe(y)).negate().div(steil));
             const hW = WOLKEN_SCHICHT.hoeheM;
-            sicht.assign(mix(luftLicht, himmel, luft(hW)));
-            TSL.If(vDir.y.greaterThan(HG.hor[0]), () => {
+            // DAS AUGE ÜBER DER DECKE (horizont1 9.12., Karte 2 planet.geologie.platten#3): die Decke hängt `hoeheM` über dem Auge, solange
+            // das Auge unter ihr steht, wo ihr Wurf sie hält (über dem Meer, `_wolkenKarteTakt`); steigt es durch sie (Dicke `dickeM`),
+            // tragen Wolke, Vorhang und die Luft unter der Decke nichts mehr — darüber zeichnet die Atmosphäre allein, und ihr Horizont
+            // ist die Tangente acos(RG/(RG + h)) der Tafeln. Bis hier hing die Decke bei 10 km Augenhöhe 800 m über der Kamera, die
+            // Vorhänge standen vor ihr, der Horizont im Bild lag bei +1,08° statt −3,21° (Streuung 1 064 px über 16 Bänder). Am Boden
+            // (Auge unter `hoeheM` über dem Meer) ist `unter` genau 1
+            const unter = float(1)
+                .sub(TSL.smoothstep(hW, hW + WOLKEN_SCHICHT.dickeM, A.U.hKm.mul(1000)))
+                .toVar();
+            const vorDecke = luft(hW).sub(1).mul(unter).add(1).toVar();
+            sicht.assign(mix(luftLicht, himmel, vorDecke));
+            TSL.If(vDir.y.greaterThan(HG.hor[0]).and(unter.greaterThan(0)), () => {
                 // DIE FRONT AM ORT DER WOLKE, EINMAL (`H.frontHier` → vec2(Deckung, Regen), bild-himmel `_himmelSicht`): Muster,
                 // Dicke und Licht der Wolke lesen DENSELBEN Wert — bis hier entrollte die Kuppel `frontAm` je Leser neu, fünfmal je
                 // Pixel am selben Ort (gelesen mit `werkbank shader --nur himmel`). Ohne die Front (die Bühne eines Studios) die
@@ -1948,7 +1963,7 @@ var __weltLicht = (function () {
                 // (`_frontUniformen`) — ein Träger dieses Namens schwärzte die Kuppel (oberes Drittel sunny 15,1)
                 const hier = H.frontHier ? H.frontHier.toVar() : TSL.vec2(H.cloudCover, 0);
                 const Hw = Object.assign(Object.create(H), { cloudCover: hier.x });
-                const cloudAmt = wolkenMenge(HG, Hw, vDir);
+                const cloudAmt = wolkenMenge(HG, Hw, vDir).mul(unter);
                 // DAS LICHT DER WOLKE aus den Tafeln: Sonne und Mond durch die Atmosphäre bis zur Wolken-Ebene (`WOLKEN_SCHICHT`
                 // über dem Auge — dieselbe Schicht, die ihren Schatten wirft) auf ihre Oberseite, dazu der Himmel von oben (der
                 // Zenit der Himmels-Sicht, E/π) — Lambert. So ist die Mittags-Wolke weiß über dem Blau und die Nacht-Wolke dunkler
@@ -1992,7 +2007,7 @@ var __weltLicht = (function () {
                 // Himmel, die Decke am Horizont las hell (Nami, Sicht der Referenz Foggdam, oberes Drittel 197,2). Die Decke der
                 // Luft ist die volle Schicht (`HG.deck`) am Schwerpunkt ihrer Streuung (`luftHier`, oben) mit der Dicke ihres Regens;
                 // hinter den Lücken des Musters (1 − Menge) bleibt der klare Himmel jenseits der Schicht
-                sicht.assign(mix(luftLicht, mix(himmel, diffus.add(saum), cloudAmt), luft(hW)));
+                sicht.assign(mix(luftLicht, mix(himmel, diffus.add(saum), cloudAmt), vorDecke));
             });
             // DER REGEN UNTER DER DECKE (`WOLKEN_SCHICHT.regen`): der Strahl läuft unter der Schicht durch die Vorhänge der
             // Front — je Stück die Stärke des Regens dort, wo er aus der Decke fiel (gegen den Wind versetzt, `schraeg`), und
@@ -2024,7 +2039,7 @@ var __weltLicht = (function () {
                     const fr = H.amOrt(ort.sub(wind.mul(float(hW).sub(ym).mul(R.schraeg))));
                     const reicht = float(hW).mul(TSL.clamp(fr.y.mul(R.reichweite), 0, 1).oneMinus());
                     const weg = max(TSL.clamp(float(hW).div(steig), d0, d1).sub(TSL.clamp(reicht.div(steig), d0, d1)), 0);
-                    const a = float(1).sub(TSL.exp(weg.mul(-sigma).mul(fr.y)));
+                    const a = float(1).sub(TSL.exp(weg.mul(-sigma).mul(fr.y))).mul(unter);
                     const tR = float(WOLKEN_SCHICHT.tauJeMenge * HG.deck).mul(wolkenDicke(fr.y));
                     const durchLuft = TSL.exp(luftTiefeKnoten(ym).negate().div(steig));
                     const vorhang = mix(luftLicht, lichtWolke.mul(unten(tR, fr.x)), durchLuft);
@@ -2045,7 +2060,7 @@ var __weltLicht = (function () {
     }
     // DER DURCHLASS DER LUFT ZUR SONNE AN DER WOLKE (`WOLKEN_SCHICHT.hoeheM` über dem Auge der Tafel): wie viel Sonne ihre Oberseite trifft
     function wolkeSonne(A) {
-        return A.durchlass(A.U.hKm.add(A.RG + WOLKEN_SCHICHT.hoeheM / 1000), A.U.sonne.y);
+        return A.durchlass(A.U.hKm.add(A.RG.add(WOLKEN_SCHICHT.hoeheM / 1000)), A.U.sonne.y);
     }
     // DAS LICHT AUF DER WOLKE aus den Tafeln (`himmelSicht`): Sonne (Durchlass `tSonne`, `wolkeSonne`) und Mond durch die Atmosphäre bis
     // zur Wolken-Ebene auf ihre Oberseite, dazu der Himmel von oben (der Zenit der Himmels-Sicht, E/π) — Lambert
@@ -2054,7 +2069,7 @@ var __weltLicht = (function () {
     function wolkeLicht(A, tSonne) {
         const T = globalThis.THREE.TSL;
         const U = A.U;
-        const rW = U.hKm.add(A.RG + WOLKEN_SCHICHT.hoeheM / 1000);
+        const rW = U.hKm.add(A.RG.add(WOLKEN_SCHICHT.hoeheM / 1000));
         return (tSonne || wolkeSonne(A))
             .mul(T.max(U.sonne.y, 0))
             .mul(U.sonneE)

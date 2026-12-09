@@ -4234,6 +4234,77 @@
     return KRATER.vorbilder.map((v) => ({ name: v.name, dM: kraterAusEinschlag(v.lM, v.vKmS, v.rho, v.winkelGrad, PLANET_ERDE.g).dM, sollM: v.dM }))
       .map((r) => Object.assign(r, { abwProzent: 100 * (r.dM - r.sollM) / r.sollM }));
   }
+  // ── DER HORIZONT (Karte 2 planet.geologie.platten#3): seine Senkung ist eine Funktion der Krümmung, nie eine Linie der Kuppel ──
+  // Die Tangente vom Auge in der Höhe h über der Kugel vom Radius R berührt sie um δ = acos(R/(R+h)) unter der Waagrechten —
+  // gerechnet als atan2(√(h(2R+h)), R): bei h = 1 km steht R/(R+h) bei 0,99984, dort verlöre acos die Stellen. R = 6 371 km:
+  // 1,015° bei 1 km, 3,209° bei 10 km, 10,13° bei 100 km (Journal of Navigation 1948, 1:272: Dip = 1,93′·√h[m], die Näherung
+  // kleiner Winkel derselben Tangente). R und h in derselben Einheit → rad; ein Auge unter dem Grund bricht beim Namen (K10).
+  function horizontSenkung(R, h) {
+    if (!(R > 0) || !(h >= 0)) throw new Error('horizontSenkung: Radius ' + R + ' und Augenhöhe ' + h + ' tragen keine Tangente (R > 0, h ≥ 0)');
+    return katan2(Math.sqrt(h * (2 * R + h)), R);
+  }
+  // DER LESER DER HORIZONTLINIE IM BILD: Y die Luma je Pixel (Zeilen von oben, w × hPx, beliebiger Bereich), fovGrad das senkrechte
+  // Sichtfeld der Kamera, nickGrad die Neigung ihrer Achse (+ nach oben) → die Höhe der Linie in Grad über der Waagrechten (−: darunter)
+  // und ihre Streuung über die Bänder. Die Fluchtlinie der Waagrechten liegt bei Neigung 0 in der Mitte (Zeile hPx/2). Je Band von
+  // `baender` Spalten das Profil der mittleren Luma (das Mittel des Bands glättet), darin der KNICK: die Zeile, an der die Luma nach unten
+  // am steilsten fällt. Der Rand der Kugel ist dort, wo der Strahl den Boden zu treffen beginnt — sein Weg zum Boden fällt mit der Wurzel
+  // der Senkung, die Helligkeit springt; der SAUM der Luft darüber (der hellste Strahl streift sie in ≈ 3 km Höhe) steigt und fällt glatt.
+  // Subpixel am Schwerpunkt des Falls über die Nachbar-Zeilen, die Kante zwischen r und r + 1 bei y = r + 1; dann der Median der Bänder.
+  // Bis hier las der Leser das Maximum der Helligkeit, den Saum: 0,15° über der Tangente bei 100 km, 0,7° bei 10 km
+  function horizontImBild(Y, w, hPx, fovGrad, nickGrad = 0, baender = 16) {
+    if (!(w > 0 && hPx > 6 && Y && Y.length >= w * hPx && fovGrad > 0 && fovGrad < 180))
+      throw new Error('horizontImBild: ein Bild ' + w + ' × ' + hPx + ' mit Sichtfeld ' + fovGrad + '° trägt keine Linie');
+    const G = PI / 180, f = (hPx / 2) / (ksin(fovGrad * G / 2) / kcos(fovGrad * G / 2));
+    const nb = Math.max(1, Math.min(baender, w)), lagen = [];
+    const p = new Float64Array(hPx);
+    for (let b = 0; b < nb; b++) {
+      const x0 = Math.floor(b * w / nb), x1 = Math.floor((b + 1) * w / nb);
+      for (let r = 0; r < hPx; r++) { let s = 0; for (let x = x0; x < x1; x++) s += Y[r * w + x]; p[r] = s / (x1 - x0); }
+      let m = 0;
+      for (let r = 1; r + 1 < hPx; r++) if (p[r] - p[r + 1] > p[m] - p[m + 1]) m = r;
+      if (!(p[m] - p[m + 1] > 0)) continue;
+      let sw = 0, sy = 0;
+      for (let q = Math.max(0, m - 1); q <= Math.min(hPx - 2, m + 1); q++) { const d = p[q] - p[q + 1]; if (d > 0) { sw += d; sy += d * (q + 1); } }
+      const y = sy / sw;
+      // die Höhe des Strahls durch die Mitte des Bands: der Kegel gleicher Senkung schneidet die Bildebene als Bogen (am Rand höher)
+      const dx = (x0 + x1) / 2 - w / 2;
+      lagen.push([nickGrad + katan((hPx / 2 - y) / Math.sqrt(dx * dx + f * f)) / G, y]);
+    }
+    if (!lagen.length) return null;
+    lagen.sort((a, b) => a[0] - b[0]);
+    const [grad, y] = lagen[lagen.length >> 1];
+    return { grad, zeile: y, streuungGrad: lagen[lagen.length - 1][0] - lagen[0][0], baender: lagen.length };
+  }
+  // DER NERV „HORIZONT OHNE KRÜMMUNG“ (O(1), wo die Welt die Augenhöhe in die Tafeln des Himmels legt): die Senkung, die die Tafeln
+  // tragen (ihr Boden-Radius RTafel), gegen die Senkung aus dem Radius des Planeten RPlanet, beide in km bei der Augenhöhe hKm —
+  // reißt über 0,1° (das Band der Sprosse) → null | der Grund
+  function horizontHaelt(RTafel, RPlanet, hKm) {
+    if (!(RPlanet > 0)) return 'der Planet trägt keinen Radius (' + RPlanet + ' km)';
+    const ist = horizontSenkung(RTafel, hKm) / (PI / 180), soll = horizontSenkung(RPlanet, hKm) / (PI / 180);
+    return Math.abs(ist - soll) <= 0.1 ? null : 'Senkung der Tafeln ' + ist.toFixed(3) + '° (Boden ' + RTafel + ' km) gegen die Tangente des Planeten ' + soll.toFixed(3) + '° (R ' + RPlanet + ' km) bei Auge ' + hKm + ' km — über 0,1°';
+  }
+  // DIE PROBE (rein, Millisekunden): je Höhe 1 · 10 · 100 km ein Bild 64 × 1 080 im Sichtfeld 30° — der Himmel steigt glatt zur Linie
+  // des Gesetzes, darüber der SAUM der Luft (+60 Luma, 0,3° über der Linie, σ 0,15°: dort läge das Maximum), an der Linie der Fall auf
+  // den Boden, der im Dunst dunkelt, und eine zweite Kante 7° tiefer (der Rand des Fern-Rings); der Leser liest die Linie auf ±0,02°, nie
+  // den Saum. Der Mutant (der flache Boden: die Linie an der Fluchtlinie) reißt das Band, und der Nerv
+  // feuert am Radius der Tafeln von 3 390 km (Mars), schweigt an 6 371 km → { abwGrad, mutantAbwGrad, nervFeuert, nervStill }
+  function horizontProbe(R = PLANET_ERDE.radiusKm) {
+    const w = 64, h = 1080, fov = 30, G = PI / 180, f = (h / 2) / (ksin(fov * G / 2) / kcos(fov * G / 2));
+    const bild = (elGrad) => {
+      const Y = new Float32Array(w * h), y0 = h / 2 - f * ksin(elGrad * G) / kcos(elGrad * G), yRing = h / 2 - f * ksin((elGrad - 7) * G) / kcos((elGrad - 7) * G);
+      const ys = y0 - f * ksin(0.3 * G) / kcos(0.3 * G), sg = f * ksin(0.15 * G) / kcos(0.15 * G);
+      for (let r = 0; r < h; r++) for (let x = 0; x < w; x++)
+        Y[r * w + x] = r + 0.5 < y0 ? 60 + 90 * (r + 0.5) / y0 + 60 * kexp((-0.5 * (r + 0.5 - ys) * (r + 0.5 - ys)) / (sg * sg)) : (r + 0.5 < yRing ? 100 - 30 * (r + 0.5 - y0) / (yRing - y0) : 40) + 6 * (((r * 7 + x * 13) % 11) / 11);
+      return Y;
+    };
+    let abw = 0, mutant = 0;
+    for (const hKm of [1, 10, 100]) {
+      const soll = horizontSenkung(R, hKm) / G;
+      abw = Math.max(abw, Math.abs(horizontImBild(bild(-soll), w, h, fov).grad + soll));
+      mutant = Math.max(mutant, Math.abs(horizontImBild(bild(0), w, h, fov).grad + soll));
+    }
+    return { abwGrad: abw, mutantAbwGrad: mutant, nervFeuert: !!horizontHaelt(3390, R, 10), nervStill: !horizontHaelt(R, R, 10) };
+  }
   function scheibeBytes(S) {
     let n = 0; for (const key of ['sw', 'sm', 'sr', 'sAus', 'sgrp', 'qS', 'pz', 'pom', 'rho', 'nbStart', 'nbList', 'ketten', 'kettenIdx', 'nahtAmp', 'randTafel', 'zKopf', 'zListe', 'zLB', 'zF', 'kKopf', 'kAnz', 'kListe', 'sKopf', 'sListe', 'paarTafel', 'paarZeilen']) if (S[key]) n += S[key].byteLength;
     return n + 128;
@@ -4247,6 +4318,7 @@
     PLANET_WASSER_N: WASSER_N, planetWasserGitter, planetWasserR,
     MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme, TREIBHAUS, planetKuesteDerZeit, KRATER, planetKrater, planetKraterNaechst, kraterForm, kraterAusEinschlag, kraterVorbildAbw, UMPOL, planetPolaritaet, planetStreifenProbe, ERDE_HYPS, PLATTEN, planetPlattenSaat, planetPlattenProbe,
     planetAnker, planetFlaeche, planetKarteVon, planetOrt, planetGrossFeld, GROSS, ortEisZeit, EIS_ZEITEN, planetOrtDerZeit, NACHKLANG_MA, sternEpoche,
+    horizontSenkung, horizontImBild, horizontHaelt, horizontProbe,
     _intern: Object.freeze({ terme, planBytes, scheibeBytes, abschnitt, acosF, gdh1, fib, biomFarbe, wasserZellen, wasserLauf, guertelP, scheibeKern, tempoAbl, abschnittIndex,
       bahnElemente, tagesEinstrahlung, bahnKoerper, eisZustand, eisMeerM, klimaStrahlung, EIS_BAHN }),
   });
