@@ -2566,7 +2566,15 @@ async function nervLesen(tuer) {
     }
     return { welt: weltZeile(akt), fremd, ungelesen, ms: Date.now() - t0 };
 }
-const nervDrucken = (n) => [n.welt, ...(n.ungelesen ? [`NEBEN DER TÜR ungelesen (${n.ms} ms): ${n.ungelesen} — keine Kachel ändert sich`] : n.fremd.length ? n.fremd.map((p) => `NEBEN DER TÜR (die Kachel seines Machers trägt ihn rot): ${p.zeile}`) : [`NEBEN DER TÜR: keiner (nur Tür, Folge, Wache, Nerv und dieser Ruf; gelesen in ${n.ms} ms)`])].forEach((z) => console.log(z)); // prettier-ignore
+// (platz6, Schlange A24) die Prozesse neben der Tür stehen EINMAL ganz, wenn sich einer änderte — sonst eine Zeile „unverändert“
+const nervDrucken = (n) => {
+    console.log(n.welt);
+    if (n.ungelesen || !n.fremd.length) return console.log(n.ungelesen ? `NEBEN DER TÜR ungelesen (${n.ms} ms): ${n.ungelesen} — keine Kachel ändert sich` : `NEBEN DER TÜR: keiner (nur Tür, Folge, Wache, Nerv und dieser Ruf; gelesen in ${n.ms} ms)`); // prettier-ignore
+    const Z = n.fremd.map((p) => `NEBEN DER TÜR (die Kachel seines Machers trägt ihn rot): ${p.zeile}`);
+    const b = require("./lib/haushalt.cjs").gesagtBlock(`NEBEN DER TÜR ${Z.length}:`, Z);
+    if (b === false) console.log(`NEBEN DER TÜR ${Z.length} unverändert`);
+    else if (b === null) Z.forEach((z) => console.log(z));
+};
 // die Linse des Nervs (Mutante „der Fremde bleibt ungenannt“): ein node aus einem anderen Baum und ein verwaister Automations-Chrome
 // stehen beim Namen mit ihrem Macher; Tür, Folge, der Chrome der Tür, der eigene Ruf mit seinen Kindern, ein node ohne Baum nie
 function schrittNervSelbsttest(mutante = false) {
@@ -23714,9 +23722,12 @@ function wundenKopf() {
     const ms = Number(process.hrtime.bigint() - t0) / 1e6;
     if (process.env.WERK_WUNDEN_MS) console.log(`WUNDEN-KOPF ${ms.toFixed(1)} ms · ${z.length} Zeilen`);
     if (!z.length) return;
-    console.log(`WUNDEN ${z.length} · ${path.basename(baum)}${blatt ? ` · Blatt ${werkVor(blatt.um, Date.now())}` : ""}`);
+    // DIE WUNDEN STEHEN EINMAL (platz6, Schlange A24; Koordinator Tor 1): ganz, wenn sich eine änderte — sonst EINE Zeile „unverändert“
+    const kopf = `WUNDEN ${z.length} · ${path.basename(baum)}${blatt ? ` · Blatt ${werkVor(blatt.um, Date.now())}` : ""}`;
     // ein Vermerk heißt nie ROT/❌ (scripts/lib/urteil-zeile.cjs): die Wunde ist nicht das Urteil DIESES Befehls
-    for (const x of z) console.log("  " + vermerk(x));
+    const block = require("./lib/haushalt.cjs").gesagtBlock(kopf, z.map((x) => "  " + vermerk(x)));
+    if (block === false) return console.log(`WUNDEN ${z.length} unverändert`);
+    if (block === null) for (const x of [kopf, ...z.map((y) => "  " + vermerk(y))]) console.log(x);
     console.log("");
 }
 const vermerk = (x) => String(x).replace(/[❌⛔]\s*/g, "").replace(/(?<![A-Za-zÄÖÜäöüß])ROT(?![A-Za-zÄÖÜäöüß])/g, "rot");
@@ -24026,6 +24037,9 @@ async function hilfeBefehl(a) {
 }
 hauptLauf(async () => {
     const cmd = argv[0];
+    // DAS GESAGTE (platz6, Schlange A24): die Antwort an einen Macher nennt nur, was dieser Lauf noch nicht las — 27 % jeder Antwort
+    // standen wörtlich schon in einer früheren (45 Läufe 9.12.); der Lauf beginnt mit dem Zug seiner Zeile (`brief` ohne `--fuenf`)
+    if (!SELBST && !hat("wache")) require("./lib/haushalt.cjs").gesagtAnlegen({ autor: process.env.WERKBANK_AUTOR, cmd, frisch: cmd === "brief" && !hat("fuenf") }); // prettier-ignore
     if (["tausch", "probe"].includes(cmd) && !SELBST) rufUhrAn(argv.filter((x, i) => x !== "--port" && argv[i - 1] !== "--port").join(" ").slice(0, 80)); // prettier-ignore
     rufGlied("Laden");
     if (["start", "folge", "reflex"].includes(cmd) && !SELBST) hakenSetzen();

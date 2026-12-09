@@ -160,7 +160,170 @@ function journalAus(zeilen) {
     }
     return S;
 }
+// ── DIE LAST JE GRIFF IM KONTEXT (platz6 9.12., Schlange A24; Schöpfer 22:0x: „sind von 10, auf 7, auf 3 macher bei gleichem
+// tokenverbrauch?“) ── jeder Zug liest den ganzen Kontext neu, der Kontext wächst um das, was jede Antwort eines Werkzeugs hineinlegt:
+// ein Lauf kostet darum mit dem QUADRAT seiner Rufe. Gerechnet aus dem Transkript (rein): Kontext bei Ruf 40 und 80, Rufe, und je
+// Griff (werkbank <sub> · hand <sub> · Read · Grep …) Zahl und Tokens seiner Antworten (Zeichen / 4). Band: Anthropic, „Effective
+// context engineering for AI agents“ (2025) — das kleinste Set hoch-signaliger Tokens; Soll der Zeile: Ruf 40 ≤ 110 k, Ruf 80 ≤ 150 k.
+const LAST = Object.freeze({ zeichenJeToken: 4, ruf: Object.freeze([40, 80]) });
+const griffName = (c) => {
+    const cmd = String((c.input || {}).command || "");
+    const w = /werkbank\.cjs\s+([a-z][a-z-]*)/.exec(cmd);
+    if (w) return "werkbank " + w[1];
+    const h = /hand\.ps1\s+([a-z][a-z-]*)/.exec(cmd);
+    if (h) return "hand " + h[1];
+    if (/\bgit\s/.test(cmd)) return "git";
+    return c.name;
+};
+const textLaenge = (x) => (typeof x === "string" ? x.length : Array.isArray(x) ? x.reduce((a, y) => a + textLaenge(y && (y.text != null ? y.text : y.content)), 0) : 0); // prettier-ignore
+// Je Griff zwei Zahlen: `tok` die Zeichen seiner Antworten / 4 (Bilder zählen nicht als Zeichen) und `wuchs` — was der Kontext vom Zug
+// des Griffs zum nächsten Zug wuchs (die Wahrheit der API: Antwort + Bild + Denken + Hinweise des Werkzeugs, je Griff des Zugs geteilt).
+function kontextLast(zeilen) {
+    const ruf = new Map(); // message.id → Kontext (Eingabe + Cache)
+    const griffeVon = new Map(); // message.id → [Griff]
+    const griffVon = new Map(); // tool_use_id → Griff
+    const G = new Map(); // Griff → { n, tok, wuchs, bilder }
+    for (const l of zeilen) {
+        if (!l || l[0] !== "{") continue;
+        let j;
+        try {
+            j = JSON.parse(l);
+        } catch {
+            continue;
+        }
+        const m = j.message;
+        if (!m || !Array.isArray(m.content) && j.type !== "assistant") continue;
+        if (j.type === "assistant" && m.usage) {
+            const u = m.usage;
+            ruf.set(m.id, (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0));
+            const gs = griffeVon.get(m.id) || [];
+            for (const c of m.content || []) if (c.type === "tool_use") griffVon.set(c.id, griffName(c)), gs.push(griffName(c));
+            griffeVon.set(m.id, gs);
+        } else if (j.type === "user")
+            for (const c of m.content) {
+                if (!c || c.type !== "tool_result") continue;
+                const g = griffVon.get(c.tool_use_id) || "?";
+                const e = G.get(g) || { n: 0, tok: 0, wuchs: 0, bilder: 0 };
+                (e.n += 1), (e.tok += Math.round(textLaenge(c.content) / LAST.zeichenJeToken)), G.set(g, e);
+                if (Array.isArray(c.content)) e.bilder += c.content.filter((y) => y && y.type === "image").length;
+            }
+    }
+    const ids = [...ruf.keys()];
+    for (let i = 0; i + 1 < ids.length; i++) {
+        const d = ruf.get(ids[i + 1]) - ruf.get(ids[i]);
+        if (d < 0) continue; // verdichtet
+        const gs = griffeVon.get(ids[i]).length ? griffeVon.get(ids[i]) : ["Text"];
+        for (const g of gs) {
+            const e = G.get(g) || { n: 0, tok: 0, wuchs: 0, bilder: 0 };
+            (e.wuchs += d / gs.length), (e.bis40 = (e.bis40 || 0) + (i + 1 < 40 ? d / gs.length : 0)), G.set(g, e);
+        }
+    }
+    const K = [...ruf.values()];
+    const bei = (n) => (K.length >= n ? K[n - 1] : null);
+    return { rufe: K.length, k1: bei(1), k40: bei(40), k80: bei(80), ende: K.length ? K[K.length - 1] : null, griffe: [...G].sort((a, b) => b[1].wuchs - a[1].wuchs) };
+}
+// ── DAS GESAGTE (platz6 9.12., Schlange A24: „die Antwort eines Griffs nennt nur, was sich änderte“) ── gemessen an 45 Läufen: die
+// Werkbank antwortet je Lauf ≈ 31 k Tokens, 27 % davon stand wörtlich schon in einer früheren Antwort desselben Laufs (NEBEN DER TÜR
+// je Ruf siebenmal, die Erklärung der Blätter, Zeilen der Selbsttests) — und jeder folgende Zug liest es neu. Band: Anthropic,
+// „Writing effective tools for agents“ (2025): die knappe Antwort 72 statt 206 Tokens; EEMUA 191 (Alarm-Flut > 10 je 10 min ist ein
+// Fehler der Anlage, nicht des Bedieners). Gesetz: eine Zeile ≥ 40 Zeichen, die der Lauf schon las, fällt; Absage, Fehler, Urteil und
+// das Wort des Koordinators gehen IMMER durch (ein Macher, der dieselbe Absage zweimal bekommt, muss sie zweimal lesen).
+const GESAGT = Object.freeze({ minZeichen: 40, max: 8000, lebtMs: 8 * 3600e3, immer: /^\W{0,3}(KOORDINATOR|NERV|ABSTURZ|ZUM SCHLUSS|HALT|VERWORFEN|URTEIL|Error|✗|❌)|\bAbsage\b|verweigert|^[\w-]+( --\w+)?( \w+)?: / }); // prettier-ignore
+const zeileHash = (t) => {
+    let h = 2166136261; // FNV-1a 32 bit
+    for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619);
+    return (h >>> 0).toString(36);
+};
+// (rein) das Gesagte (Set der Hashes, wird ergänzt), ein Text aus ganzen Zeilen → { text, gesamt, behalten, aus, zeichen, brach }
+function nurNeu(gesagt, text, mutante = null) {
+    const Z = String(text).split("\n");
+    const raus = [];
+    let aus = 0, zeichen = 0, brach = null; // prettier-ignore
+    for (let i = 0; i < Z.length; i++) {
+        const t = Z[i].trim();
+        const immer = t.length < GESAGT.minZeichen || (mutante !== "Absage fällt" && GESAGT.immer.test(t));
+        const h = immer ? null : zeileHash(t);
+        if (h && gesagt.has(h)) {
+            (aus += 1), (zeichen += t.length);
+            // DER NERV (O(1) je Zeile, auf dem Wert, der ohnehin gerechnet wird): eine Zeile des Gesetzes „immer“ fällt nie
+            if (GESAGT.immer.test(t) && !brach) brach = `gesagtHaelt: eine Zeile, die immer durchgeht, fiel — „${t.slice(0, 80)}“`;
+            continue;
+        }
+        if (h) gesagt.add(h);
+        raus.push(Z[i]);
+    }
+    if (raus.length + aus !== Z.length && !brach) brach = `gesagtHaelt: ${raus.length} behalten + ${aus} ausgelassen ≠ ${Z.length} Zeilen`;
+    return { text: raus.join("\n"), gesamt: Z.length, behalten: raus.length, aus, zeichen, brach };
+}
+// (Gerät) das Gedächtnis des Gesagten am Ausgang EINES Griffs: liest/schreibt `<tmp>/anazh-gesagt-<autor>.json`; `frisch` beginnt den
+// Lauf (der Zug einer Zeile, `brief` ohne `--fuenf`). Gilt nur für einen Macher, der selbst ruft — nie im Kind eines Griffs (sein
+// Vater liest die ganze Antwort), nie für Koordinator, Folge, Wache, Selbsttest, CI. `WERKBANK_GANZ=1` zeigt alles.
+function gesagtAnlegen({ autor, cmd, frisch, aus = process.stdout, env = process.env, jetzt = Date.now() } = {}) {
+    if (!autor || /^(koordinator|meister|folge|wache|unbenannt|hilfe-probe)/i.test(autor) || env.CI || env.WERKBANK_GANZ || env.WERKBANK_GESAGT) return null; // prettier-ignore
+    if (["folge", "start", "erwachen", "reflex", "haushalt"].includes(cmd)) return null;
+    env.WERKBANK_GESAGT = "1";
+    const datei = path.join(require("os").tmpdir(), `anazh-gesagt-${String(autor).replace(/[^\w.-]/g, "_")}.json`);
+    let alt = null;
+    try {
+        alt = JSON.parse(fs.readFileSync(datei, "utf8"));
+    } catch {}
+    const gesagt = new Set(!frisch && alt && jetzt - alt.seit < GESAGT.lebtMs ? alt.h : []);
+    const seit = !frisch && alt && jetzt - alt.seit < GESAGT.lebtMs ? alt.seit : jetzt;
+    const orig = aus.write.bind(aus);
+    const st = { rest: "", aus: 0, zeichen: 0, brach: null };
+    // ein Stück, dessen Zeilen alle fielen, hinterlässt keine Leerzeile (`console.log` schreibt je Zeile ein Stück)
+    const durch = (s) => {
+        const r = nurNeu(gesagt, s);
+        (st.aus += r.aus), (st.zeichen += r.zeichen), (st.brach = st.brach || r.brach);
+        return r.behalten ? r.text : null;
+    };
+    aus.write = (chunk, enc, cb) => {
+        const s = st.rest + (typeof chunk === "string" ? chunk : Buffer.from(chunk).toString("utf8"));
+        const i = s.lastIndexOf("\n");
+        const fertig = typeof enc === "function" ? enc : cb;
+        if (i < 0) return (st.rest = s), fertig && fertig(), true;
+        st.rest = s.slice(i + 1);
+        const t = durch(s.slice(0, i));
+        if (t == null) return fertig && fertig(), true;
+        return orig(t + "\n", fertig);
+    };
+    process.on("exit", () => {
+        try {
+            const rest = st.rest ? durch(st.rest) || "" : "";
+            const fuss = st.aus ? `· ${st.aus} Zeilen wie in diesem Lauf schon gesagt ausgelassen (≈ ${Math.round(st.zeichen / LAST.zeichenJeToken)} Tokens; WERKBANK_GANZ=1 zeigt alles)\n` : ""; // prettier-ignore
+            const nerv = st.brach ? `NERV ${st.brach} (Täter scripts/lib/haushalt.cjs nurNeu, Schlange A24)\n` : "";
+            if (rest || fuss || nerv) fs.writeSync(aus.fd != null ? aus.fd : 1, (rest ? rest + "\n" : "") + nerv + fuss);
+            fs.writeFileSync(datei, JSON.stringify({ seit, h: [...gesagt].slice(-GESAGT.max) }));
+        } catch {}
+    });
+    // EIN BLOCK ALS EINHEIT (Koordinator 9.12., Tor 1 A24: „die Wunden vorn sind sein Wunsch … sie fallen nie still, sie stehen EINMAL,
+    // wenn sie sich ändern, danach eine Zeile ‚n Wunden unverändert‘“): ändert sich eine Zeile, steht der ganze Block an der Linie vorbei
+    gesagtJetzt = {
+        block: (kopf, zeilen) => {
+            const h = zeileHash("BLOCK\n" + zeilen.join("\n"));
+            if (gesagt.has(h)) return false;
+            gesagt.add(h);
+            for (const z of zeilen) if (z.trim().length >= GESAGT.minZeichen) gesagt.add(zeileHash(z.trim()));
+            orig([kopf, ...zeilen].join("\n") + "\n");
+            return true;
+        },
+    };
+    return { datei, gesagt, st };
+}
+let gesagtJetzt = null;
+// (Gerät) ein Block (Kopf + Zeilen), der nur ganz oder als „unverändert“ steht; der Kopf zählt nicht zum Vergleich →
+// true (gedruckt) · false (wie schon gesagt) · null (kein Gedächtnis: der Rufer druckt selbst)
+const gesagtBlock = (kopf, zeilen) => (gesagtJetzt ? gesagtJetzt.block(kopf, zeilen) : null);
 const kTok = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} M` : `${Math.round(n / 1000)} k`).replace(".", ",");
+// die Zeile des Kontexts EINES Machers (rein; der Brief des Koordinators): Rufe · Kontext bei Ruf 40 und 80 gegen das Soll der Zeile A24 ·
+// die zwei Griffe, die am meisten wuchsen
+const LAST_SOLL = Object.freeze({ k40: 110e3, k80: 150e3, rufe: 100 });
+function lastZeile(name, L) {
+    if (!L || !L.rufe) return `${name} ohne Rufe`;
+    const k = (v, s) => (v == null ? "–" : `${kTok(v)}${v > s ? " ROT" : ""}`);
+    const sum = L.griffe.reduce((a, [, e]) => a + e.wuchs, 0) || 1;
+    return `${name} Rufe ${L.rufe}${L.rufe > LAST_SOLL.rufe ? " ROT" : ""} · Ruf 40 ${k(L.k40, LAST_SOLL.k40)} · Ruf 80 ${k(L.k80, LAST_SOLL.k80)} · wuchs am meisten ${L.griffe.slice(0, 2).map(([g, e]) => `${g} ${Math.round((100 * e.wuchs) / sum)} %`).join(", ")}`; // prettier-ignore
+}
 const minText = (ms) => `${Math.round(ms / 60000)} min`;
 const teuerste = (M, f = (n) => `×${n}`) => [...M].sort((a, b) => b[1] - a[1]).slice(0, JOURNAL.teuerste).map(([k, n]) => `${k} ${f(n)}`); // prettier-ignore
 // die Zeile EINER Stufe (rein): Dauer · Züge · Tokens · Kontext je Zug · die drei teuersten Dinge beim Namen
@@ -220,7 +383,10 @@ function journaleJuengste(n = 6, wurzel = path.join(require("os").homedir(), ".c
                     if (/\d$/.test(name) && !/^agent-/.test(name)) alle.push({ name, f, ms: fs.statSync(f).mtimeMs });
                 } catch {}
         }
-    return alle.sort((a, b) => b.ms - a.ms).slice(0, n).map((x) => ({ name: x.name, ms: x.ms, stufen: journalAus(fs.readFileSync(x.f, "utf8").split("\n")) }));
+    return alle.sort((a, b) => b.ms - a.ms).slice(0, n).map((x) => {
+        const z = fs.readFileSync(x.f, "utf8").split("\n");
+        return { name: x.name, ms: x.ms, stufen: journalAus(z), last: kontextLast(z) };
+    });
 }
 // die Summe über Macher (rein): Anteil je Stufe an Minuten und Dollar, die längsten Wartezeiten beim Namen
 function journalSumme(J) {
@@ -642,6 +808,18 @@ function haushaltSelbsttest() {
     const RW = haushaltRechnung({ a: { usd: 50, macherH: 10, laufend: 0, deckel: 4, beginn: j7 + 864e5, ende: rw.reset } }, "a", w1.eiche, j7 + 864e5 + 3600e3); // prettier-ignore
     if (Math.abs(RW.prozent - 6) > 1e-9 || RW.restH < 100) f.push(`Woche Rechnung: ${RW.prozent} % (Soll 4 + 50/25 = 6) · Rest ${RW.restH} h`);
     if (haushaltFenster([], j7 + 60e3, w0.eiche).beginn !== j7 || !/^HAUSHALT · Woche geeicht bei 0 %/.test(haushaltKopf({ um: j7, ich: "a", eiche: w0.eiche, geraete: { a: { usd: 1, ende: rw.reset } } }, j7))) f.push("Woche: Anker oder Kopfzeile"); // prettier-ignore
+    // DAS GESAGTE (A24): die zweite Antwort nennt nur das Neue, eine Absage und kurze Zeilen gehen immer durch, der Nerv schweigt;
+    // provoziert (Mutante „Absage fällt“) fällt die wiederholte Absage und der Nerv gesagtHaelt feuert
+    const lang = "NEBEN DER TÜR (die Kachel seines Machers trägt ihn rot): pid 1 chrome --allow";
+    const absage = "schritt --blatt I: 2 Mängel in einer Absage — (1) REF ist eine Zeile eines INDEX unter referenz/anker";
+    const G1 = new Set();
+    const a1 = nurNeu(G1, [lang, absage, "WELT STEHT", "neu eins, lang genug für das Gedächtnis des Laufs"].join("\n"));
+    const a2 = nurNeu(G1, [lang, absage, "WELT STEHT", "neu zwei, lang genug für das Gedächtnis des Laufs"].join("\n"));
+    if (a1.aus !== 0 || a2.aus !== 1 || a2.text.includes(lang) || !a2.text.includes(absage) || !a2.text.includes("WELT STEHT") || !a2.text.includes("neu zwei") || a1.brach || a2.brach) f.push(`das Gesagte: aus ${a1.aus}/${a2.aus}, Nerv ${a1.brach || a2.brach || "still"}, zweite Antwort „${a2.text.slice(0, 80)}“`); // prettier-ignore
+    const G2 = new Set();
+    nurNeu(G2, absage, "Absage fällt");
+    const m = nurNeu(G2, absage, "Absage fällt");
+    if (!m.brach || !/gesagtHaelt/.test(m.brach)) f.push(`Mutante „Absage fällt“: der Nerv gesagtHaelt schwieg (aus ${m.aus})`);
     return f;
 }
-module.exports = { journaleJuengste, journalSumme, JOURNAL, journalAus, journalZeile, transkriptVon, journalVon, HAUSHALT, HAUSHALT_BLATT, HAUSHALT_EICHE, eicheReset, eicheWoche, DECKEL, deckelVon, haushaltTafel, haushaltKopf, PREISE, haushaltZeile, haushaltName, haushaltFenster, haushaltFalte, haushaltRechnung, haushaltSoll, haushaltEiche, eicheJeProzent, haushaltLeser, usdText, haushaltSelbsttest }; // prettier-ignore
+module.exports = { gesagtBlock, lastZeile, LAST_SOLL, nurNeu, GESAGT, gesagtAnlegen, kontextLast, LAST, journaleJuengste, journalSumme, JOURNAL, journalAus, journalZeile, transkriptVon, journalVon, HAUSHALT, HAUSHALT_BLATT, HAUSHALT_EICHE, eicheReset, eicheWoche, DECKEL, deckelVon, haushaltTafel, haushaltKopf, PREISE, haushaltZeile, haushaltName, haushaltFenster, haushaltFalte, haushaltRechnung, haushaltSoll, haushaltEiche, eicheJeProzent, haushaltLeser, usdText, haushaltSelbsttest }; // prettier-ignore

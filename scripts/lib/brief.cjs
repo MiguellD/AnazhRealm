@@ -2005,6 +2005,8 @@ async function briefKoordinator(ctx) {
         p(`- Anteil je Stufe: ${Su.anteil.join(" · ")} (zusammen ${Math.round(Su.ms / 60000)} min, ${H.usdText(Su.usd)})`);
         p(`- die längsten Wartezeiten: ${Su.warten.join(" · ") || "keine über " + H.JOURNAL.warteMs / 1000 + " s"}`);
         p(`- die Schale der Rufe (Soll Bash 0 je Lauf, Schlange A21): ${Su.schale || "keine Rufe"}`);
+        // DER KONTEXT JE MACHER (platz6, Schlange A24): ein Lauf kostet mit dem QUADRAT seiner Rufe — Soll Ruf 40 ≤ 110 k, Ruf 80 ≤ 150 k, Rufe ≤ 100
+        p(`- der Kontext je Macher (Soll A24: Rufe ≤ ${H.LAST_SOLL.rufe} · Ruf 40 ≤ 110 k · Ruf 80 ≤ 150 k): ${J.map((j) => H.lastZeile(j.name, j.last)).join(" | ")}`); // prettier-ignore
         p(`- ${Su.hand} (\`scripts/hand.ps1\`: ein Griff an die Welt eines anderen Geräts ohne Prozess hier; Soll A22: ≥ 3 von 5 Machern an einer fremden Welt)`); // prettier-ignore
     }
     // die fehlenden Griffe: die Zeile GRIFF im Commit-Rumpf der jüngsten Köpfe der Linie (mappe2: EIN Fach, scripts/lib/mappe.cjs `rumpfFelder`)
