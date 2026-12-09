@@ -4193,6 +4193,24 @@ class AnazhRealm_kreatur_leben {
         if (Math.hypot(tx - p.x, tz - p.z) < 1e-6) return null;
         return Math.atan2(tz - p.z, tx - p.x);
     }
+    // CREATURE_ARCHETYPES — Tier-Baupläne als Bruchteile der Körper-Länge L: legFrac = Hüfte→Boden,
+    // segRatio = Ober:Unterschenkel, torsoW/H = Rumpf-Querschnitt, neckFrac/neckTilt = Hals, headFrac,
+    // tailFrac, eyeFront (1 = Jäger vorwärts, 0 = Pflanzer seitlich), kneeFwd = Knie-Knick. Die EINE
+    // Quelle ist tetrapoda-core.ARCHETYPES (der Stamm liest nur); der Physik-Richter sichert das Stehen.
+    static get CREATURE_ARCHETYPES() {
+        const core = (typeof globalThis !== "undefined" && globalThis.__tetrapodaCore) || null;
+        return (core && core.ARCHETYPES) || null;
+    }
+    // DIE EINE NAH-GRENZE DES ANALOG-FELDS (Schöpfer-Wort 30.09.: „am Ende AAA-Niveau, nicht Kapseln"): bis hierher ist
+    // das Studio-Mesh die Gestalt jeder Klasse (Baum · Bau · Tier · Streu), jenseits darf der Analog-Satz tragen. Ein
+    // Analog-Satz diesseits ist ein Befund mit Namen (`_analogZensus`, gate:analog-nah). Bis zu ihr ist das Studio-Tier die Gestalt,
+    // dahinter die Glieder-Kapseln im Welt-March — die Grenze des Felds im Stufen-Gesetz (`_feldGrenzen`: der Eintritt (1 − h)·ab aus
+    // der Zeile LOD_SCHIRM.fehler.tier, die EINE Ableitung der Ferne `_wechselGesetz`); bis 04.10. stand der Eintritt bei 55 m, bis
+    // 3.12. fest 64 m an jedem Schirm. Hier: der Eintritt am Schirm des Solls (1080 Zeilen, 64 m) — für die Linsen ohne Schirm; die
+    // Welt fragt den lebenden (`_feldGrenzen(false).ein`).
+    static get ANALOG_NAH_M() {
+        return AnazhRealm._wechselGesetz("tier", 3, 1, 0) * (1 - AnazhRealm.LOD_SCHIRM.hyst);
+    }
 }
 _stammZonen(AnazhRealm, [AnazhRealm_kreatur_leben]);
 
@@ -4209,16 +4227,6 @@ AnazhRealm._kampfGroesseGesetz = function () {
     return AnazhRealm._kampfGroesseMemo;
 };
 
-// CREATURE_ARCHETYPES — Tier-Baupläne als Bruchteile der Körper-Länge L: legFrac = Hüfte→Boden,
-// segRatio = Ober:Unterschenkel, torsoW/H = Rumpf-Querschnitt, neckFrac/neckTilt = Hals, headFrac,
-// tailFrac, eyeFront (1 = Jäger vorwärts, 0 = Pflanzer seitlich), kneeFwd = Knie-Knick. Die EINE
-// Quelle ist tetrapoda-core.ARCHETYPES (der Stamm liest nur); der Physik-Richter sichert das Stehen.
-Object.defineProperty(AnazhRealm, "CREATURE_ARCHETYPES", {
-    get() {
-        const core = (typeof globalThis !== "undefined" && globalThis.__tetrapodaCore) || null;
-        return (core && core.ARCHETYPES) || null;
-    },
-});
 AnazhRealm.CREATURE_ARCHETYPE_NAMES = Object.freeze(Object.keys(AnazhRealm.CREATURE_ARCHETYPES));
 // Die EINE Skelett-g-Quelle der studio-gedockten Seelen: dieselben Werte, die CREATURE_SOULS beim
 // Init in `_creatureSkeleton` gießt — damit `_tetrapodaSoulParts` zur BAU-Zeit dasselbe g mit
@@ -4468,17 +4476,6 @@ AnazhRealm.CREATURE_SPAWN_CLEAR_M = 3;
 AnazhRealm.CREATURE_SPAWN_FAR_MIN = 130; // V18.315 — Boot-Kreaturen spawnen ≥130 m fern: sie tauchen aus der Distanz auf, ihr Satz blendet ein (_weltFeldEintrag, einblenden)
 // Berg-Schatten (feld-natives Hi-Z, s. _archRegionBundleCull): konservativer Sichtlinien-Test
 // Kamera→Kugel-Oberkante gegen das EINE Höhen-Gesetz — je bergiger die Welt, desto billiger.
-// DIE EINE NAH-GRENZE DES ANALOG-FELDS (Schöpfer-Wort 30.09.: „am Ende AAA-Niveau, nicht Kapseln"): bis hierher ist
-// das Studio-Mesh die Gestalt jeder Klasse (Baum · Bau · Tier · Streu), jenseits darf der Analog-Satz tragen. Ein
-// Analog-Satz diesseits ist ein Befund mit Namen (`_analogZensus`, gate:analog-nah). Bis zu ihr ist das Studio-Tier die Gestalt,
-// dahinter die Glieder-Kapseln im Welt-March — die Grenze des Felds im Stufen-Gesetz (`_feldGrenzen`: der Eintritt (1 − h)·ab aus
-// der Zeile LOD_SCHIRM.fehler.tier, die EINE Ableitung der Ferne `_wechselGesetz`); bis 04.10. stand der Eintritt bei 55 m, bis
-// 3.12. fest 64 m an jedem Schirm. Hier: der Eintritt am Schirm des Solls (1080 Zeilen, 64 m) — für die Linsen ohne Schirm; die
-// Welt fragt den lebenden (`_feldGrenzen(false).ein`).
-Object.defineProperty(AnazhRealm, "ANALOG_NAH_M", {
-    get: () => AnazhRealm._wechselGesetz("tier", 3, 1, 0) * (1 - AnazhRealm.LOD_SCHIRM.hyst),
-    enumerable: true,
-});
 // DIE REGION DES BESTANDS (oekologie.K2#2, `_bestandRegion`): die Kachel hat die Fläche des Reviers (Seite revierM·√π) in
 // zellen × zellen Zellen des Rasters (tetrapoda BESTAND_GESETZ rasterM 50 m: 4 × 4 auf 200 m Seite — bis w27-tiere-sicht 7 × 7
 // auf 354 m, dieselbe Gemeinschaft auf dem dreifachen Land: 0,72 Köpfe je ha; die Station tiere.K5#1 zählte an der Mess-Wiese

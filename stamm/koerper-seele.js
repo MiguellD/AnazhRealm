@@ -1900,6 +1900,12 @@ class AnazhRealm_koerper_seele {
             this._animateCompoundMotion(mesh, customRoles, currentTime, p.walkPhase, isMoving, p.emotions);
         }
     }
+    // DIE EINE SCHWIMM-LEHNE: jede Compound-Seele (Built-ins, Custom, Peers) legt sich unter Wasser über
+    // dieselbe Daten-Zeile (der Rig-Avatar in _animateHuman ebenso). Sie wohnt im Schwimm-Gesetz
+    // (schwimmen.leanSoul), gelesen fail-closed über _schwimmGesetz.
+    static get SOUL_SWIM_LEAN() {
+        return AnazhRealm._schwimmGesetz().leanSoul;
+    }
 }
 _stammZonen(AnazhRealm, [AnazhRealm_koerper_seele]);
 
@@ -1973,14 +1979,6 @@ AnazhRealm.WEAR_HARDNESS_CEIL = 3.0; // härte≥3 (eisen+) → ~1/3 Verschleiß
 AnazhRealm.WEAR_STAT_FLOOR = 0.3; // wear-Faktor auf den Treffer-Schaden: min 30 % auch bei 0 % wear
 AnazhRealm.REPAIR_COST_FRACTION = 0.5; // eine Reparatur kostet 50 % der Voll-Bau-Kosten × Schaden
 AnazhRealm.REPAIR_TARGET_WEAR = 1.0; // eine erfolgreiche Reparatur stellt voll her
-// DIE EINE SCHWIMM-LEHNE: jede Compound-Seele (Built-ins, Custom, Peers) legt sich unter Wasser über
-// dieselbe Daten-Zeile (der Rig-Avatar in _animateHuman ebenso). Sie wohnt im Schwimm-Gesetz
-// (schwimmen.leanSoul), gelesen fail-closed über _schwimmGesetz.
-Object.defineProperty(AnazhRealm, "SOUL_SWIM_LEAN", {
-    get() {
-        return AnazhRealm._schwimmGesetz().leanSoul;
-    },
-});
 // ALTLASTEN-NULL — die Gnaden-Frist nach dem feld-nativen Tod (Sekunden):
 // innerhalb dieser Frist zieht kein Schaden und feuert kein zweiter Respawn.
 AnazhRealm.RESPAWN_GRACE_SEC = 8;

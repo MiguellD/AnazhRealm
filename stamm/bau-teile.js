@@ -3115,6 +3115,14 @@ class AnazhRealm_bau_teile {
         }
         return { dx: maxX - minX, dy: maxY - minY, dz: maxZ - minZ };
     }
+    // ═══ DIE OAKESHOTT-TYPOLOGIE ═══
+    // Gemessene Klingen-Referenz (Querschnitt · Länge · Hohlkehle · distale Verjüngung, Längen in m);
+    // `_buildBladedWeapon` leitet die Klinge ab, die Balance folgt aus den Massen. Die EINE Quelle ist
+    // schmiede-core.OAKESHOTT_TYPES (Getter-Delegat, fail-closed: kalter Kern → null, nie ein Nachbau).
+    static get OAKESHOTT_TYPES() {
+        const core = (typeof globalThis !== "undefined" && globalThis.__schmiedeCore) || null;
+        return (core && core.OAKESHOTT_TYPES) || null;
+    }
 }
 _stammZonen(AnazhRealm, [AnazhRealm_bau_teile]);
 
@@ -3148,16 +3156,6 @@ AnazhRealm.CLASSICAL_ORDERS = Object.freeze({
         marble: 0xe6e0d2,
         capitalColor: 0xeae3d4,
     }),
-});
-// ═══ DIE OAKESHOTT-TYPOLOGIE ═══
-// Gemessene Klingen-Referenz (Querschnitt · Länge · Hohlkehle · distale Verjüngung, Längen in m);
-// `_buildBladedWeapon` leitet die Klinge ab, die Balance folgt aus den Massen. Die EINE Quelle ist
-// schmiede-core.OAKESHOTT_TYPES (Getter-Delegat, fail-closed: kalter Kern → null, nie ein Nachbau).
-Object.defineProperty(AnazhRealm, "OAKESHOTT_TYPES", {
-    get() {
-        const core = (typeof globalThis !== "undefined" && globalThis.__schmiedeCore) || null;
-        return (core && core.OAKESHOTT_TYPES) || null;
-    },
 });
 
 // === Compound-Tag-Affordances ===

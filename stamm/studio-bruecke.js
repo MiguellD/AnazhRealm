@@ -1241,6 +1241,14 @@ class AnazhRealm_studio_bruecke {
         const zustandWert = (v) => v !== null && typeof v === "object" && !Object.isFrozen(v);
         const tafel = new Map(Reflect.ownKeys(A).map((k) => [k, Object.getOwnPropertyDescriptor(A, k)]));
         const namen = [...text.matchAll(/^class (AnazhRealm_\w+)\b/gm)].map((m) => m[1]);
+        // DER LETZTE KALTE WEG EINES GESETZES (platz7 9.12., FUND 47b4d055d3): ein Gesetz an AnazhRealm ist ein Glied seiner Zone
+        // (`static get X()` der Klasse, ECMA-262 ClassDefinitionEvaluation: configurable true) — die Naht trägt es wie jede Methode, jeder
+        // nächste Tausch nimmt es heiß. Bis hier standen 17 Gesetze in sechs Büchern als `Object.defineProperty(ies)(AnazhRealm, …)` ohne
+        // configurable (MDN/ECMA: Default false, ein solcher Accessor wechselt get/set nie, TypeError auch bei gleichem Text) — eine Welt,
+        // die sie so lud, trägt sie fest. Trägt die Zone des neuen Texts ein statisches Glied, das hier fest steht (kein Glied einer Zone
+        // steht je fest), lädt die Welt EINMAL (`neuLaden` beim Namen, kern-heiss `buchUebergang`), bevor der Text läuft, danach heiß
+        const fest = [...new Set([...text.matchAll(/^ {4}static\s+(?:async\s+)?(?:get\s+|set\s+)?\*?([A-Za-z_$][\w$]*)\s*[(=;]/gm)].map((m) => m[1]))].filter((k) => !["length", "name", "prototype"].includes(k) && (Object.getOwnPropertyDescriptor(A, k) || {}).configurable === false); // prettier-ignore
+        if (fest.length) return { datei, neuLaden: `${fest.join(", ")} steht in dieser Welt nicht konfigurierbar (geladen vor dem Gesetz der Zone) — die Welt lädt EINMAL, danach heiß`, alt: [] }; // prettier-ignore
         const T = (globalThis.__stammTausch = { alt: {}, rueck: [], glieder: [], gerufen: false });
         const ohne = ["constructor", "length", "name", "prototype"];
         const def = Object.defineProperty; // die echte Einzahl: der Lauf des Buchs hält `Object.defineProperty` kurz selbst (unten)
@@ -1303,18 +1311,18 @@ class AnazhRealm_studio_bruecke {
                 if (jetzt && (jetzt.configurable || jetzt.writable)) Object.defineProperty(A, k, d);
             }
         };
-        // EIN GESETZ, DAS NICHT KONFIGURIERBAR STEHT (`Object.defineProperty(AnazhRealm, "KOERPER_DIAL_MAP", { get })` in koerper-leib,
-        // bau-teile, koerper-seele, kreatur-leben): die Hülle reicht dem Buch ein `Object`, dessen `defineProperty` an AnazhRealm einen
-        // gleichen Getter stehen lässt (dasselbe Gesetz, nichts zu tauschen) und einen geänderten beim Namen bricht — bis hier warf
-        // jeder Tausch von koerper-leib „Cannot redefine property: KOERPER_DIAL_MAP“. Die MEHRZAHL (`Object.defineProperties(AnazhRealm,
-        // { ARMOR_STAT_WEIGHT: { get }, … })` in koerper-fahrt, koerper-bewegung) geht je Schlüssel durch DIESELBE Einzahl — bis hier lief
-        // sie am Proxy vorbei, und jeder Tausch der zwei Bücher warf „Cannot redefine property: ARMOR_STAT_WEIGHT“
+        // EIN GESETZ DER ALTEN FORM (`Object.defineProperty(AnazhRealm, "KOERPER_DIAL_MAP", { get })` ohne configurable — die Linie trägt
+        // keines mehr, die Probe kern-heiss (d) hält jeden Kopf, der eines bringt; es reist noch im Text eines Baums vor seinem Rebase und
+        // in der Geschichte der Tür, die ihn nach einem Laden nachspielt): die Hülle reicht dem Buch ein `Object`, dessen `defineProperty`
+        // an AnazhRealm einen gleichen Getter stehen lässt (dasselbe Gesetz, nichts zu tauschen) und einen geänderten beim Namen bricht —
+        // ohne sie warf jeder zweite Tausch eines solchen Texts „Cannot redefine property: KOERPER_DIAL_MAP“. Die MEHRZAHL
+        // (`Object.defineProperties(AnazhRealm, { ARMOR_STAT_WEIGHT: { get }, … })`) geht je Schlüssel durch DIESELBE Einzahl
         const einzahl = (ziel, name, d) => {
             const jetzt = Object.getOwnPropertyDescriptor(ziel, name);
             if (ziel !== A || !jetzt || jetzt.configurable) return def(ziel, name, d);
             if (["get", "set", "value"].every((f) => String(jetzt[f]) === String(d[f]))) return ziel;
             throw new TypeError(
-                `${String(name)} steht nicht konfigurierbar und trägt ein neues Gesetz — die Naht des Buchs braucht configurable: true`
+                `${String(name)} steht nicht konfigurierbar und trägt ein neues Gesetz — ein Gesetz an AnazhRealm ist ein \`static get\` seiner Zone`
             );
         };
         // die Mehrzahl nach ihrem Gesetz (ECMA-262 ObjectDefineProperties): die eigenen aufzählbaren Schlüssel des Deskriptor-Objekts

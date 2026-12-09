@@ -3315,6 +3315,27 @@ class AnazhRealm_koerper_bewegung {
             this._bruchMelden(`Rumble: das Pad lehnt dual-rumble ab (${err})`)
         );
     }
+    // VIEW-HEIGHT-SMOOTHING: die Füße rasten hart, das AUGE folgt per exp-Tiefpass (das Voxel-Terrain
+    // ist auf Frame-Skala rau, ~0.23 m/Frame). K = Dämpfungs-Rate (höher = responsiver); ein leichter
+    // Lag auf rauem Grund IST die Dämpfung. MAX_LAG = darüber snappt das Auge (Teleport/Respawn). In der
+    // Luft 1:1; bei harter Landung führt der View-Punch-Dip. Das Landungs-/Kamera-Gefühl wohnt im
+    // Gesetzbuch (fx.bewegung.landung: dipProV/dipMax/minTempo/erholK/kameraK; minTempo gatet auch den
+    // Landungs-Klang) — die Statics sind Leser (Getter, fail-closed).
+    static get CAMERA_SMOOTH_K() {
+        return AnazhRealm._landungGesetz().kameraK;
+    }
+    static get LAND_DIP_SCALE() {
+        return AnazhRealm._landungGesetz().dipProV;
+    }
+    static get LAND_DIP_MAX() {
+        return AnazhRealm._landungGesetz().dipMax;
+    }
+    static get LAND_DIP_MIN_SPEED() {
+        return AnazhRealm._landungGesetz().minTempo;
+    }
+    static get LAND_DIP_RECOVER_K() {
+        return AnazhRealm._landungGesetz().erholK;
+    }
 }
 _stammZonen(AnazhRealm, [AnazhRealm_koerper_bewegung]);
 
@@ -3458,39 +3479,6 @@ AnazhRealm.PLAYER_STAB = 0.15;
 // PM_SlideMove: Wand = 1, Ecke = 2, Kerbe = 3 — mehr Ebenen sind degeneriert,
 // dann greift der fail-closed Voll-Stopp).
 AnazhRealm.SLIDE_CLIP_PLANES = 3;
-// VIEW-HEIGHT-SMOOTHING: die Füße rasten hart, das AUGE folgt per exp-Tiefpass (das Voxel-Terrain
-// ist auf Frame-Skala rau, ~0.23 m/Frame). K = Dämpfungs-Rate (höher = responsiver); ein leichter
-// Lag auf rauem Grund IST die Dämpfung. MAX_LAG = darüber snappt das Auge (Teleport/Respawn). In der
-// Luft 1:1; bei harter Landung führt der View-Punch-Dip. Das Landungs-/Kamera-Gefühl wohnt im
-// Gesetzbuch (fx.bewegung.landung: dipProV/dipMax/minTempo/erholK/kameraK; minTempo gatet auch den
-// Landungs-Klang) — die Statics sind Leser (Getter, fail-closed).
-Object.defineProperties(AnazhRealm, {
-    CAMERA_SMOOTH_K: {
-        get() {
-            return AnazhRealm._landungGesetz().kameraK;
-        },
-    },
-    LAND_DIP_SCALE: {
-        get() {
-            return AnazhRealm._landungGesetz().dipProV;
-        },
-    },
-    LAND_DIP_MAX: {
-        get() {
-            return AnazhRealm._landungGesetz().dipMax;
-        },
-    },
-    LAND_DIP_MIN_SPEED: {
-        get() {
-            return AnazhRealm._landungGesetz().minTempo;
-        },
-    },
-    LAND_DIP_RECOVER_K: {
-        get() {
-            return AnazhRealm._landungGesetz().erholK;
-        },
-    },
-});
 // Der größte Versatz, den das Auge gleitend nachholt (`_augeHoehe`): der höchste Tritt des Leibs in EINEM Schritt — Stufe +
 // Haftung der Kapsel (koerper-core `LEIB.kapsel`: 0,6 + 0,25 m); darüber ist es ein Fall oder Teleport (Schnitt). Vorher eine
 // eigene Zahl 0,5 m: die höchste legale Stufe galt dem Auge als Teleport.

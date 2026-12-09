@@ -12934,7 +12934,11 @@ function buchGlieder(t, datei = "stamm/") {
     const s = String(t || "");
     const aus = new Map([...s.matchAll(BUCH_GLIED)].map((m) => [m[1], "AnazhRealm."]));
     if (!datei.startsWith("stamm/")) return aus;
-    for (const m of s.matchAll(BUCH_METHODE)) if (!KEIN_GLIED.has(m[1]) && !aus.has(m[1])) aus.set(m[1], "this.");
+    // nur im Rumpf einer Klasse `class AnazhRealm_…` bis zu ihrem `}` in Spalte 0 (platz7 9.12.: das `get() {` eines Deskriptors
+    // `Object.defineProperty(AnazhRealm, "X", { get() {…} })` steht auch 4 Zeichen tief — als die 17 Gesetze `static get` ihrer Zone
+    // wurden, hieß „die Methode get() fällt aus dem Buch“, und jedes `Map.get(` der Welt galt als ihr Leser)
+    const rumpf = [...s.matchAll(/^class AnazhRealm_\w+[^\n]*\{\n([\s\S]*?)^\}/gm)].map((m) => m[1]).join("\n");
+    for (const m of rumpf.matchAll(BUCH_METHODE)) if (!KEIN_GLIED.has(m[1]) && !aus.has(m[1])) aus.set(m[1], "this.");
     return aus;
 }
 // ein Glied fehlt nur, wenn es kein anderes Buch definiert (`anderswo`, der Leser findet die Definition): ein umgezogenes geht durch
@@ -13352,6 +13356,16 @@ async function landeBefehl() {
             // `plan.laden` ohne die Naht des Tauschs — kein heißer Weg, und an keiner Tür mit `--echt` reist die kalte Fracht
             // (`kaltTauschen`: „die Seite liest den save-server des Baums“); speicher-faden.js hielt so jeden Kopf an der Wand
             for (const d of T.plan.laden) if (!T.kalt.includes(d)) ueber.set(d, `${d} lädt nur mit der Seite`);
+            // … und ein Buch des Stamms, das an der Linie Gesetze ohne configurable trug und sie am Kopf als `static get` seiner Zone
+            // trägt (platz7 9.12., `buchUebergang`): die Naht lädt jede Welt, die die Linie trägt, EINMAL (`neuLaden` beim Namen)
+            const stammB = dateienH.filter((d) => /^stamm\/[\w-]+\.js$/.test(d));
+            if (stammB.length) {
+                const umfeld = { seite: KH.seiteVon(lies(H)("index.html")), naht: KH.naht(lies(H)("stamm/studio-bruecke.js")) };
+                for (const d of stammB) {
+                    const u = KH.buchUebergang(d, lies(L)(d), lies(H)(d), umfeld);
+                    if (u) ueber.set(d, u.grund);
+                }
+            }
         }
         const je = dateienH.map((d) => ({ d, blob: blob.get(d) || ABNAHME_WEG, art: art(d), grund: kalt.get(d), patch: pa[d], linie: linie.get(d) || null, ...(ueber.has(d) ? { uebergang: ueber.get(d) } : {}) })); // prettier-ignore
         if (ueber.size) console.log(`LANDE · DER LETZTE KALTE WEG: ${[...new Set(ueber.values())].join(" · ")}`);
@@ -13523,6 +13537,12 @@ function landeSelbsttest() {
         const ruf = grep(["stamm/bild-kosten.js:2786:        if (this._geraeteMessung === undefined) this._geraeteMessungAblage();", "stamm/x.js:4:        mesh._geraeteMessungAblage;"]); // prettier-ignore
         const m = namenFehlen(new Map([["stamm/dirigent-regler.js", regA]]), new Map([["stamm/dirigent-regler.js", regN]]), (n, art) => namenLeser(n, "k1", ruf, art)); // prettier-ignore
         if (m.length !== 1 || !/^die Methode _geraeteMessungAblage\(\) fällt aus dem Buch, 1 Leser.*bild-kosten\.js:2786$/.test(m[0])) f.push(`die Methode (fa097082): ${JSON.stringify(m)}`); // prettier-ignore
+        // (platz7) das `get() {` eines Deskriptors am Kopf des Buchs ist keine Methode der Klasse: ein Gesetz, das `static get` seiner Zone wird, verliert nichts
+        const gesA = "class AnazhRealm_leib {\n    _a() {\n        return 1;\n    }\n}\n_stammZonen(AnazhRealm, [AnazhRealm_leib]);\nObject.defineProperty(AnazhRealm, \"X\", {\n    get() {\n        return 1;\n    },\n});\n"; // prettier-ignore
+        const gesN = "class AnazhRealm_leib {\n    _a() {\n        return 1;\n    }\n    static get X() {\n        return 1;\n    }\n}\n_stammZonen(AnazhRealm, [AnazhRealm_leib]);\n"; // prettier-ignore
+        const mapGet = grep(["stamm/dirigent-kern.js:1141:            const d = this.get(t);"]);
+        const ges = namenFehlen(new Map([["stamm/koerper-leib.js", gesA]]), new Map([["stamm/koerper-leib.js", gesN]]), (n, art) => namenLeser(n, "k1", mapGet, art)); // prettier-ignore
+        if (ges.length) f.push(`ein Gesetz, das \`static get\` seiner Zone wird, fiel an der Wand der Namen: ${JSON.stringify(ges)}`);
         const um = grep(["stamm/bild-kosten.js:2786:        this._geraeteMessungAblage();", "stamm/bild-kosten.js:3001:    _geraeteMessungAblage() {"]);
         if (namenFehlen(new Map([["stamm/dirigent-regler.js", regA]]), new Map([["stamm/dirigent-regler.js", regN]]), (n, art) => namenLeser(n, "k1", um, art)).length) f.push("eine umgezogene Methode fiel an der Wand der Namen"); // prettier-ignore
         // `ueber`: die Welt trägt bild-kosten schon ohne den Ruf — die Zeile der Revision fällt, der Text darüber liest nicht

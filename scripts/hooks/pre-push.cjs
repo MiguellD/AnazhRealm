@@ -21,7 +21,14 @@ const cp = require("child_process");
 const fs = require("fs");
 
 const HAKEN = Object.freeze({ ref: "refs/heads/welt", gegen: "origin/welt", leer: /^0+$/ });
-const TAKT = Object.freeze({ fristMs: 10000 });
+const TAKT = Object.freeze({ fristMs: 10000, wandMs: 5000 });
+// EINE UHR FÜR DEN GANZEN HAKEN (platz7 9.12.; stoff2 b416a66c: der erste Schub endete „über 15 s“ ohne ein einziges Urteil — die Glieder
+// hatten ihre eigene Frist von 10 s ab dem Start des Takts, die Wand 15 s ab dem Start des Hakens; was davor lief (git diff, Linie,
+// Plan) am belasteten Gerät länger als 5 s, ließ die Wand mitten im Takt fallen, und sie sagte nur „der Schub geht“). Jetzt endet der Takt
+// an der Frist ab dem Start des HAKENS, und die Wand druckt, was steht: jedes geurteilte Glied mit seinem Urteil (ROT hält auch dort),
+// jedes offene beim Namen, und die Stelle, an der der Haken hing
+const T0 = Date.now();
+const lauf = { phase: "Start", stand: null };
 // DIE WELT DES GERÄTS: der Port steht dort, wo die Folge ihn beim Start schreibt (`git config werkbank.welt`) → Zahl | null — er nennt
 // dem Autor den Befehl seines Urteils (`urteil <kopf> --port <n>`)
 function weltPort(git) {
@@ -113,11 +120,19 @@ function taktPlan(buecher, lintPfade = []) {
 function taktUrteil(erg, ms) {
     const rot = erg.filter((x) => x.code !== null && x.code !== 0), offen = erg.filter((x) => x.code === null);
     const s = (n) => (n / 1000).toFixed(1) + " s";
-    const zeilen = [`TAKT im Schub · ${s(ms)}: ${erg.map((x) => `${x.name} ${x.code === null ? "OFFEN" : x.code ? "ROT" : "GRÜN"}${x.code === null ? "" : " " + s(x.ms)}`).join(" · ") || "kein Glied"}`]; // prettier-ignore
+    const zeilen = [`TAKT im Schub · ${s(ms)}${lauf.vorMs ? ` (davor ${s(lauf.vorMs)}: git, Linie, Plan)` : ""}: ${erg.map((x) => `${x.name} ${x.code === null ? "OFFEN" : x.code ? "ROT" : "GRÜN"}${x.code === null ? "" : " " + s(x.ms)}`).join(" · ") || "kein Glied"}`]; // prettier-ignore
     for (const x of rot) zeilen.push(`  ROT ${x.name}:`, ...String(x.aus || "").trim().split("\n").slice(-12).map((z) => "    " + z));
     if (offen.length) zeilen.push(`HAKEN: ${offen.map((x) => x.name).join(", ")} über der Frist ${s(TAKT.fristMs)} nicht geurteilt — der Schub geht, die Folge urteilt den Kopf nach der Landung`); // prettier-ignore
     if (rot.length) zeilen.push("HAKEN: der Schub auf welt HÄLT — ROT im Takt (oben, mit der Zeile des Glieds); heile und schiebe neu");
     return { halten: rot.length > 0, zeilen };
+}
+// DIE WAND (rein): der Stand des Takts (null: er begann nie), die Stelle des Hakens, die Zeit → { code, zeilen } — ein geurteiltes ROT
+// hält, sonst geht der Schub, aber nie ohne Urteil beim Namen
+function wandUrteil(stand, phase, ms) {
+    const u = stand ? taktUrteil(stand, ms) : null;
+    const s = (n) => (n / 1000).toFixed(1) + " s";
+    const zeilen = [...(u ? u.zeilen : []), `HAKEN: über ${s(ms)} — ${u ? "der Takt stand an der Wand, sein Urteil steht oben" : `kein Urteil: der Takt begann nie, der Haken hing an „${phase}“`} — ${u && u.halten ? "ROT hält" : "der Schub geht ohne das Urteil der offenen Glieder, die Folge urteilt den Kopf"}`]; // prettier-ignore
+    return { code: u && u.halten ? 1 : 0, zeilen };
 }
 // DER LAUF (alle Glieder zugleich, die Frist als eigene Uhr): an der Frist und beim Ende des Hakens endet jeder Baum eines Glieds
 const kinder = new Set();
@@ -127,9 +142,10 @@ function baumEnde(p) {
     if (process.platform === "win32") BAUM.baumEndeLos([p]);
     else p.kill("SIGKILL");
 }
-function taktLauf(plan, fristMs = TAKT.fristMs) {
+function taktLauf(plan, fristMs = Math.max(1000, TAKT.fristMs - (Date.now() - T0))) {
     const t0 = Date.now();
     const erg = plan.map((g) => ({ name: g.name, code: null, ms: 0, aus: "" }));
+    lauf.stand = erg;
     const laeufe = plan.map(
         (g, i) =>
             new Promise((ok) => {
@@ -180,6 +196,12 @@ function selbsttest() {
     soll(u([{ name: "prettier", code: 0, ms: 900 }, { name: "lint", code: 1, ms: 4100, aus: "stamm/a.js\n  3:1 error x" }]), [true, "HAKEN: der Schub auf welt HÄLT — ROT im Takt (oben, mit der "], "ROT eines geurteilten Glieds hält"); // prettier-ignore
     soll(u([{ name: "prettier", code: 0, ms: 900 }]), [false, ""], "alles grün geht still");
     soll(u([{ name: "prettier", code: 0, ms: 900 }, { name: "diag-atlas --check", code: null }]), [false, "HAKEN: diag-atlas --check über der Frist 10.0 s nicht geurte"], "ein Glied über der Frist hält nie, es steht beim Namen"); // prettier-ignore
+    // DIE WAND: ein geurteiltes ROT hält auch dort, ein Takt, der nie begann, nennt die Stelle
+    const w = (st, ph) => { const x = wandUrteil(st, ph, 15200); return [x.code, x.zeilen[x.zeilen.length - 1].slice(0, 60)]; }; // prettier-ignore
+    soll(w([{ name: "kern-heiss", code: 1, ms: 3000, aus: "HAKEN: x reist nur kalt" }, { name: "lint", code: null }], "Takt"), [1, "HAKEN: über 15.2 s — der Takt stand an der Wand, sein Urteil"], "die Wand: ein geurteiltes ROT hält"); // prettier-ignore
+    soll(w([{ name: "prettier", code: 0, ms: 900 }, { name: "lint", code: null }], "Takt"), [0, "HAKEN: über 15.2 s — der Takt stand an der Wand, sein Urteil"], "die Wand: grün und offen gehen, beim Namen"); // prettier-ignore
+    soll(w(null, "git diff der Bücher"), [0, "HAKEN: über 15.2 s — kein Urteil: der Takt begann nie, der H"], "die Wand: ohne Takt nennt sie die Stelle"); // prettier-ignore
+    if (!wandUrteil(null, "git diff der Bücher", 15200).zeilen.join().includes("„git diff der Bücher“")) f.push("die Wand nennt die Stelle nicht");
     soll(urteilZeilen("refs/heads/x aaaabbbbccccdddd refs/heads/welt 0000\nrefs/heads/k eeee refs/heads/koordination ffff\n", 4851), [`dein Urteil: node scripts/werkbank.cjs urteil aaaabbbbcccc --port 4851`], "dein Urteil: nur der Kopf auf welt");
     soll(urteilZeilen("(delete) 0000 refs/heads/welt bbbb\n", 4851), [], "ein Löschen von welt: kein Urteil");
     const lg = (vorn, merges) => (a) => (a[0] === "merge-base" ? { status: vorn ? 0 : 1 } : { status: 0, stdout: merges });
@@ -193,7 +215,7 @@ function selbsttest() {
         console.error("❌ SELBSTTEST ROT — " + f.join(" · "));
         process.exit(1);
     }
-    console.log("✅ SELBSTTEST GRÜN — der Haken prüft nur einen Schub auf welt (die Bücher seit der Gabel, ohne gelöschte, ein unbekannter ferner Stand gegen origin/welt) mit den Gliedern des Takts (Prettier, Rauch der Tür, Lint, Atlas), ROT hält, ein Glied über der Frist hält nie und steht beim Namen; jeder Schub auf welt nennt den Befehl seines Urteils; die Linie bleibt gerade");
+    console.log("✅ SELBSTTEST GRÜN — der Haken prüft nur einen Schub auf welt (die Bücher seit der Gabel, ohne gelöschte, ein unbekannter ferner Stand gegen origin/welt) mit den Gliedern des Takts (Prettier, Rauch der Tür, Lint, Atlas), ROT hält, ein Glied über der Frist hält nie und steht beim Namen, die Wand druckt jedes Urteil (ROT hält auch dort) und die Stelle, an der der Haken hing; jeder Schub auf welt nennt den Befehl seines Urteils; die Linie bleibt gerade");
 }
 
 if (require.main === module) {
@@ -208,11 +230,16 @@ if (require.main === module) {
         for (const s of ["SIGINT", "SIGTERM", "SIGHUP", "SIGBREAK"]) process.on(s, () => ende(1));
         // ein geschlossenes Rohr (git ist fort) wirft EPIPE beim Schreiben: der Haken endet mit seinen Gliedern, statt abzustürzen
         for (const s of [process.stdout, process.stderr]) s.on("error", () => ende(1));
-        setTimeout(() => (console.error(`HAKEN: über ${TAKT.fristMs / 1000 + 5} s — der Haken endet, der Schub geht laut`), ende(0)), TAKT.fristMs + 5000).unref(); // prettier-ignore
+        setTimeout(() => {
+            const w = wandUrteil(lauf.stand && lauf.stand.map((x) => ({ ...x })), lauf.phase, Date.now() - T0);
+            for (const z of w.zeilen) console.error(z);
+            ende(w.code);
+        }, TAKT.fristMs + TAKT.wandMs).unref();
         let ein = "";
         process.stdin.on("data", (d) => (ein += d));
         process.stdin.on("end", async () => {
             let buecher;
+            lauf.phase = "git diff der Bücher";
             try {
                 buecher = schubBuecher(ein, git);
             } catch (e) {
@@ -221,6 +248,7 @@ if (require.main === module) {
             }
             const port = weltPort(git);
             const urteil = () => port && urteilZeilen(ein, port).forEach((z) => console.error(z));
+            lauf.phase = "die Linie (merge-base, rev-list)";
             const lu = linienUrteil(ein, git);
             if (lu) {
                 console.error(umstellen(lu, git));
@@ -229,8 +257,11 @@ if (require.main === module) {
             const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
             const lintCmd = String((pkg.scripts && pkg.scripts.lint) || "").split("&&").map((x) => x.trim()).find((x) => x.startsWith("eslint ")) || "";
             const lintPfade = lintCmd.split(/\s+/).slice(1).filter((x) => !x.startsWith("-")).map((x) => x.replace(/\/+$/, ""));
+            lauf.phase = "der Plan des Takts";
             const plan = taktPlan(buecher.filter((d) => fs.existsSync(d)), lintPfade);
             if (!plan.length) process.exit((urteil(), 0));
+            lauf.phase = "der Takt";
+            lauf.vorMs = Date.now() - T0;
             const r = await taktLauf(plan);
             const u = taktUrteil(r.erg, r.ms);
             for (const z of u.zeilen) console.error(z);
@@ -240,4 +271,4 @@ if (require.main === module) {
         });
     }
 }
-module.exports = { schubBuecher, taktPlan, taktUrteil, taktLauf, urteilZeilen, linienUrteil, weltPort, HAKEN, TAKT };
+module.exports = { schubBuecher, taktPlan, taktUrteil, taktLauf, wandUrteil, urteilZeilen, linienUrteil, weltPort, HAKEN, TAKT };

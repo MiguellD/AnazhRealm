@@ -3988,6 +3988,22 @@ class AnazhRealm_koerper_leib {
         for (let i = 0; i < ts.length; i++) ts[i].rotation.y = 0;
         tb._gang = null;
     }
+    // Dial↔Genom-Zuordnung (axis = base + mul·dial): height→kh · mass→build · tone→muscle · gender→sex.
+    // Der Körper baut direkt aus koerper-core.bauMensch(dials); die Tabelle dient nur der
+    // Genom→Dial-Brücke (`_dialsAusGenom`, Peers/NPCs, invertiert je Zeile) und den Stat-Konsumenten
+    // (`_koerperDials`). Die EINE Quelle ist koerper-core.DIAL_MAP, gelesen durch den Gesetz-Strom fail-closed (K2: kein
+    // leerer Ersatz, der still ohne Dials baut).
+    static get KOERPER_DIAL_MAP() {
+        return AnazhRealm.Gesetz("koerper:DIAL_MAP") || AnazhRealm._kernPflichtBruch("koerper:DIAL_MAP");
+    }
+    // TETRAPODA_DIAL_MAP — Dial→Archetyp-Zuordnung (axis = base + mul·dial, auf das deer-Paar geeicht:
+    // bei Lab-Startwerten fallen die Archetyp-Werte fast byte-gleich): neck→neckFrac · leg→legFrac
+    // (Einheiten-Brücke) · build→torsoW · diet→eyeFront (Carnivor frontal, Herbivor lateral).
+    // Bewusst unmapped: size (die Welt-Größe ist Physik des Erbes über das Alter, leben-core; g.size ist stats-tragend).
+    // Die EINE Quelle ist tetrapoda-core.DIAL_MAP (Gesetz-Strom, fail-closed wie KOERPER_DIAL_MAP).
+    static get TETRAPODA_DIAL_MAP() {
+        return AnazhRealm.Gesetz("tetrapoda:DIAL_MAP") || AnazhRealm._kernPflichtBruch("tetrapoda:DIAL_MAP");
+    }
 }
 _stammZonen(AnazhRealm, [AnazhRealm_koerper_leib]);
 
@@ -4291,16 +4307,6 @@ AnazhRealm.MOTION_EMOTION_PROFILES = Object.freeze([
 // Die Zuordnung Profil → Rig wohnt im Gesetzbuch (koerper-core MOTION_RIG_MAP, w4-koerper-park): die Pose an Land
 // (`leibRigPose`) liest sie in Welt und Körper-Studio.
 AnazhRealm.MOTION_RIG_MAP = AnazhRealm._kernKopie("koerper", "MOTION_RIG_MAP", (K) => K.MOTION_RIG_MAP);
-// Dial↔Genom-Zuordnung (axis = base + mul·dial): height→kh · mass→build · tone→muscle · gender→sex.
-// Der Körper baut direkt aus koerper-core.bauMensch(dials); die Tabelle dient nur der
-// Genom→Dial-Brücke (`_dialsAusGenom`, Peers/NPCs, invertiert je Zeile) und den Stat-Konsumenten
-// (`_koerperDials`). Die EINE Quelle ist koerper-core.DIAL_MAP, gelesen durch den Gesetz-Strom fail-closed (K2: kein
-// leerer Ersatz, der still ohne Dials baut).
-Object.defineProperty(AnazhRealm, "KOERPER_DIAL_MAP", {
-    get() {
-        return AnazhRealm.Gesetz("koerper:DIAL_MAP") || AnazhRealm._kernPflichtBruch("koerper:DIAL_MAP");
-    },
-});
 // Welche CREATURE_SOULS-Gestalt welches tetrapoda-Rezept liest: wesen = Hirsch (deer), die
 // Gattungs-Tiere ihre eigene (wolf/fox/bear). Die Dials überschreiben NUR die vier Zahl-Achsen
 // (TETRAPODA_DIAL_MAP); Shapes+Materialien bleiben → Tags byte-gleich. sprite/geist bleiben bewusst
@@ -4312,16 +4318,6 @@ AnazhRealm.TETRAPODA_SOUL_MAP = Object.freeze({
     baer: "bear",
     reh: "reh",
     wildschwein: "wildschwein",
-});
-// TETRAPODA_DIAL_MAP — Dial→Archetyp-Zuordnung (axis = base + mul·dial, auf das deer-Paar geeicht:
-// bei Lab-Startwerten fallen die Archetyp-Werte fast byte-gleich): neck→neckFrac · leg→legFrac
-// (Einheiten-Brücke) · build→torsoW · diet→eyeFront (Carnivor frontal, Herbivor lateral).
-// Bewusst unmapped: size (die Welt-Größe ist Physik des Erbes über das Alter, leben-core; g.size ist stats-tragend).
-// Die EINE Quelle ist tetrapoda-core.DIAL_MAP (Gesetz-Strom, fail-closed wie KOERPER_DIAL_MAP).
-Object.defineProperty(AnazhRealm, "TETRAPODA_DIAL_MAP", {
-    get() {
-        return AnazhRealm.Gesetz("tetrapoda:DIAL_MAP") || AnazhRealm._kernPflichtBruch("tetrapoda:DIAL_MAP");
-    },
 });
 // DER DECKEL DES GANGS (rad, ~34°): so weit nickt und wankt ein gehender Leib höchstens — steiler ist Kletterwand, kein Gang.
 // Leser: `_slopePitch` (Mensch und Tier), der Wank der Tier-Proben, die Kletterwand des Tier-Schritts (`_kreaturKletterwand`).

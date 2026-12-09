@@ -3336,6 +3336,35 @@ class AnazhRealm_koerper_fahrt {
         for (const p of (bp && bp.parts) || []) if (p) m += this._teilMasse(p);
         return m * sc * sc * sc;
     }
+    // Stat-Stacking: Compound-Tags ausgerüsteter Werkzeuge/Rüstung/Waffen werden zur Soul-Tag-Basis
+    // addiert, dann läuft STAT_FROM_TAGS (Rüstung spürbar, Werkzeug leicht, Waffe/gehaltenes Gerät
+    // stark). Die Gewichte wohnen im Gesetzbuch (koerper:kampf.fold via _kampfFold, fail-closed); die
+    // Statics sind nur Leser.
+    static get ARMOR_STAT_WEIGHT() {
+        return AnazhRealm._kampfFold().armor;
+    }
+    static get TOOL_STAT_WEIGHT() {
+        return AnazhRealm._kampfFold().tool;
+    }
+    static get WEAPON_STAT_WEIGHT() {
+        return AnazhRealm._kampfFold().weapon;
+    }
+    static get HELD_STAT_WEIGHT() {
+        return AnazhRealm._kampfFold().held;
+    }
+    // Welt-Reaktion: die Aufsitz-Regeln wohnen in ihren Gesetzbüchern — E-Mount-Reichweite =
+    // vehicle:FAHR.mountRangeM, Sitz-Hüfte = koerper:anatomie.sitzHipOffset (Körperzentrum der
+    // sitzenden Pose über dem Sattelpunkt; gilt jedem Sitz). Die Statics sind Leser (Getter, fail-closed).
+    static get MOUNT_RANGE_M() {
+        const v = AnazhRealm.Gesetz("vehicle:FAHR.mountRangeM", null);
+        if (Number.isFinite(v) && v > 0) return v;
+        return AnazhRealm._kernPflichtBruch("vehicle:FAHR.mountRangeM");
+    }
+    static get SITZ_HIP_OFFSET() {
+        const v = AnazhRealm.Gesetz("koerper:anatomie.sitzHipOffset", null);
+        if (Number.isFinite(v)) return v;
+        return AnazhRealm._kernPflichtBruch("koerper:anatomie.sitzHipOffset");
+    }
 }
 _stammZonen(AnazhRealm, [AnazhRealm_koerper_fahrt]);
 
@@ -3479,32 +3508,6 @@ AnazhRealm._fahrSchrittGesetz = function () {
 // (Schoepfer: keine Avatar-Aura im Nervensystem; die Tag-Achsen sprechen
 // weiter durch Substanz/Resonanz/Werkstatt-Chips — nicht durch einen Glow).
 
-// Stat-Stacking: Compound-Tags ausgerüsteter Werkzeuge/Rüstung/Waffen werden zur Soul-Tag-Basis
-// addiert, dann läuft STAT_FROM_TAGS (Rüstung spürbar, Werkzeug leicht, Waffe/gehaltenes Gerät
-// stark). Die Gewichte wohnen im Gesetzbuch (koerper:kampf.fold via _kampfFold, fail-closed); die
-// Statics sind nur Leser.
-Object.defineProperties(AnazhRealm, {
-    ARMOR_STAT_WEIGHT: {
-        get() {
-            return AnazhRealm._kampfFold().armor;
-        },
-    },
-    TOOL_STAT_WEIGHT: {
-        get() {
-            return AnazhRealm._kampfFold().tool;
-        },
-    },
-    WEAPON_STAT_WEIGHT: {
-        get() {
-            return AnazhRealm._kampfFold().weapon;
-        },
-    },
-    HELD_STAT_WEIGHT: {
-        get() {
-            return AnazhRealm._kampfFold().held;
-        },
-    },
-});
 // Die Angriffs-Größen, in die das gehaltene Gerät faltet (computePlayerStats, K-D15): Schaden, Rückschlag, Tempo,
 // Präzision — nie Schutz, Leben, Ausdauer oder Gang.
 AnazhRealm.HELD_ANGRIFF_STATS = Object.freeze(["damage", "knockback", "attackSpeed", "precision"]);
@@ -3531,25 +3534,6 @@ AnazhRealm.BALANCING_CHAOS_DRAIN_PER_SEC = 0.05;
 // trägt ein Auftriebs-Feld den Spieler (Fall gedämpft + Aufwärts-Drift).
 AnazhRealm.LIFTING_RANGE_M = 10;
 
-// Welt-Reaktion: die Aufsitz-Regeln wohnen in ihren Gesetzbüchern — E-Mount-Reichweite =
-// vehicle:FAHR.mountRangeM, Sitz-Hüfte = koerper:anatomie.sitzHipOffset (Körperzentrum der
-// sitzenden Pose über dem Sattelpunkt; gilt jedem Sitz). Die Statics sind Leser (Getter, fail-closed).
-Object.defineProperties(AnazhRealm, {
-    MOUNT_RANGE_M: {
-        get() {
-            const v = AnazhRealm.Gesetz("vehicle:FAHR.mountRangeM", null);
-            if (Number.isFinite(v) && v > 0) return v;
-            return AnazhRealm._kernPflichtBruch("vehicle:FAHR.mountRangeM");
-        },
-    },
-    SITZ_HIP_OFFSET: {
-        get() {
-            const v = AnazhRealm.Gesetz("koerper:anatomie.sitzHipOffset", null);
-            if (Number.isFinite(v)) return v;
-            return AnazhRealm._kernPflichtBruch("koerper:anatomie.sitzHipOffset");
-        },
-    },
-});
 AnazhRealm.MOUNT_FOLLOW_HEIGHT = 1.5; // Spieler sitzt oben drauf
 AnazhRealm.ZOOM_FOV_DEG = 25; // Magnifying-Compound zoomt auf 25°
 AnazhRealm.KAM_FOV_GRAD = 75; // die Ruhe des Sichtfelds (vertikal) ohne Wahl des Spielers (`state.zugang.fov`, 60–100°); `_kamFov` legt Tempo und Bogen-Auszug darauf
