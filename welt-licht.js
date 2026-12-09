@@ -61,6 +61,24 @@ var __weltLicht = (function () {
         const still = !ozonHaelt(R.medium(G, R.betaKlar(G), null));
         return { feuert, still, ok: feuert && still };
     }
+    // DER NERV „ABDRUCK ALT“ (himmel1 9.12., DENKWEISE Satz 8: nach einem SPRUNG der Uhr steht die Welt im ersten Bild, wie sie kalt
+    // geladen stünde): die Himmels-Sicht ist ein GEDÄCHTNIS der Sonne, mit der sie gezeichnet wurde (`lage`, Einheitsvektor) — nach dem
+    // Sprung trägt sie die Sonne der neuen Stunde (`sonne`) bis auf eine Teilung ihrer Spalte (Hillaire 2020: `breite` 192 Spalten über
+    // den Azimut, 1,875° je Spalte, `teilung`-tel davon), sonst zeichnet eine Kachel das Licht von vorher → null | der Grund
+    function abdruckHaelt(lage, sonne, breite = ATMO_LUT.himmel[0], teilung = 16) {
+        if (!lage) return "die Himmels-Sicht trägt nach dem Sprung keine Sonne (nie gezeichnet)";
+        const c = (2 * Math.PI) / breite / teilung;
+        const d = Math.min(1, Math.max(-1, lage.x * sonne.x + lage.y * sonne.y + lage.z * sonne.z));
+        const w = Math.acos(d);
+        return w > c ? `die Himmels-Sicht trägt die Sonne von ${((w * 180) / Math.PI).toFixed(3)}° vorher (Schwelle eine Teilung der Spalte ${((c * 180) / Math.PI).toFixed(3)}°)` : null; // prettier-ignore
+    }
+    // die Probe des Nervs: eine Sicht der Sonne von 2 Stunden vorher (30°) → feuert; dieselbe Sonne → still
+    function abdruckHaeltProbe() {
+        const s = { x: 0, y: 0.5, z: Math.sqrt(0.75) };
+        const feuert = !!abdruckHaelt({ x: 0, y: 0, z: 1 }, s);
+        const still = !abdruckHaelt({ ...s }, s);
+        return { feuert, still, ok: feuert && still };
+    }
 
     // DIE TAFELN DER EINEN ATMOSPHÄRE (D3, Hillaire 2020; `atmoTafeln`): Größen (Texel) und Marsch-Schritte. Transmittance
     // 256×64 und Ψ_ms 64×32 je Medium (cos Sonnen-Zenit quadratisch dicht um den Horizont wie die Bestrahlungs-Tafel: bei −5°
@@ -4683,6 +4701,8 @@ var __weltLicht = (function () {
         luftGesetz,
         ozonHaelt,
         ozonHaeltProbe,
+        abdruckHaelt,
+        abdruckHaeltProbe,
         augeLeuchtdichte,
         belichtungKetteHaelt,
         belichtungKetteProbe,

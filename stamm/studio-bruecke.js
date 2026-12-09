@@ -1778,6 +1778,8 @@ class AnazhRealm_studio_bruecke {
                 "luftGesetz",
                 "ozonHaelt",
                 "nachtAnteil",
+                // der Nerv ABDRUCK ALT (himmel1 9.12.): bild-himmel `_atmoTakt` ruft ihn je Sprung der Uhr — nichts davon ist gegossen
+                "abdruckHaelt",
                 // die Eichung selbst: jeder Leser ruft sie je Bild (`belichtung`, `_belichtungStufen`); gegossen ist nur `deckel` (bild-kosten
                 // `_vorBelichtung`: T.float(BELICHTUNG.deckel), `deckeln`) — ein Tausch, der den Deckel ändert, trägt einen Faden
                 "BELICHTUNG",

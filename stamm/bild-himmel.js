@@ -3140,10 +3140,17 @@ class AnazhRealm_bild_himmel {
         // ehe der Karten-Takt fragte: die Karte begann nie (gate:kamera-leib, swiftshader, Mess-Wiese: 15 Karten und 494 Bauten
         // standen nach 600 s offen, das Weltbild nie; main 0 nach 215 s).
         if (!anker && !sprung && st._skyEnvLast && this._gpuLeineStraff()) return A;
+        // DER SPRUNG BLEIBT, BIS DIE SICHT STEHT (himmel1 9.12., DENKWEISE Satz 8): zeichnet eine Tafel im Sprung nicht (die Pipeline im
+        // Vorbau), trägt der nächste Takt den Sprung weiter — an der Leine und der Drossel der Umgebung vorbei. Bis hier fiel der Sprung
+        // mit dem ersten Versuch, und die Leine hielt danach die Sicht der alten Stunde über Takte (eine Kachel trug das Licht von vorher)
+        const offen = () => {
+            if (sprung) ((this._himmelSprung = true), this._abdruckNerv(A));
+            return A;
+        };
         // eine Tafel, deren Pipeline noch im Vorbau steht (`_atmoZeichne` false), zeichnet der nächste Takt ganz neu
         if (!A.tafelnFrisch) {
             const durchlass = this._atmoZeichne(A.qT, A.rtT);
-            if (!this._atmoZeichne(A.qMS, A.rtMS) || !durchlass) return A;
+            if (!this._atmoZeichne(A.qMS, A.rtMS) || !durchlass) return offen();
             A.tafelnFrisch = true;
             // was aus Durchlass und Ψ_ms rechnet, zeichnet mit (w28-tafel-ganz): die Himmels-Sicht, die Bestrahlung (und mit ihr
             // die Belichtung) und über die Version der Himmels-Sicht die Umgebung (`_ensureSkyEnvironment`)
@@ -3155,11 +3162,12 @@ class AnazhRealm_bild_himmel {
         // ihre Version die Umgebung mit (Equirekt, PMREM, Rücklesung): die Bühne der Werkbank springt je Takt, an der Radeon
         // (Meister-Welt, Markt Daetert, 6.12.) 261 Neuzeichnungen in 13,7 s ohne eine Änderung, `_applyDayNightToScene` 134 ms je s
         if (A.himmelSchluessel !== schluessel || !this._atmoSichtGilt()) {
-            if (!this._atmoZeichne(A.qSV, A.rtSV)) return A;
+            if (!this._atmoZeichne(A.qSV, A.rtSV)) return offen();
             A.himmelSchluessel = schluessel;
             A.himmelLage = { sonne: U.sonne.value.clone(), mond: U.mond.value.clone() };
             A.himmelVersion++;
         }
+        if (sprung) this._abdruckNerv(A);
         // die Bestrahlungs-Tafel je Medium und je 100 m Höhe des Auges (sie hängt nicht an der Sonne: jede Stunde liest sie)
         const tafel = `${A.mediumBeta}:${Math.round(h * 10)}`;
         if (A.tafelSchluessel !== tafel) {
@@ -3171,6 +3179,14 @@ class AnazhRealm_bild_himmel {
         }
         this._horizontKarteTakt();
         return A;
+    }
+
+    // DER NERV „ABDRUCK ALT“ (welt-licht `abdruckHaelt`, O(1) je Sprung der Uhr, himmel1): nach dem Sprung trägt die Himmels-Sicht die
+    // Sonne der neuen Stunde bis auf eine Teilung ihrer Spalte — sonst steht im ersten Bild eine Kachel des Lichts von vorher
+    _abdruckNerv(A) {
+        if (!A.himmelLage) return; // vor der ersten Sicht gibt es keinen Abdruck, der alt sein könnte (der Bau, kein Sprung)
+        const riss = __weltLicht.abdruckHaelt(A.himmelLage.sonne, A.U.sonne.value, A.rtSV.width, AnazhRealm.ATMO_SICHT_TEILUNG); // prettier-ignore
+        if (riss) this._bruchMelden(`ABDRUCK ALT (welt-licht abdruckHaelt, himmel1): ${riss}`);
     }
 
     // GILT DIE HIMMELS-SICHT NOCH (Gebot 7: Kosten an Änderung, nie je Bild)? Sie ist eine Tafel von `rtSV.width` Spalten über
