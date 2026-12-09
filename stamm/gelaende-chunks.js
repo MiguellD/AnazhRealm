@@ -3268,6 +3268,15 @@ class AnazhRealm_gelaende_chunks {
         const F = folge || this._editFolge(null);
         const k = `${F.von}|${String(F.n | 0).padStart(4, "0")}|${art}|${radius}|${x}|${yClamped}|${z}`;
         const newEdit = { x, y: yClamped, z, r: radius, mode: art, w: F.w, k };
+        // DIE HERKUNFT DES EREIGNISSES (vorlauf2; die Grube am Markt Debaunert 9.12., zwei Edits ohne Urheber): der Edit trägt den
+        // Autor seines Akts und dessen Nummer (`AnazhRealm.editHerkunft`) — der Nerv am Setzer nennt einen ohne beim Namen
+        const akt = globalThis.__werkAkt || null;
+        Object.assign(newEdit, AnazhRealm.editHerkunft(akt, F, (this.state.p2p && this.state.p2p.peerId) || ""));
+        const riss = AnazhRealm.editHerkunftHaelt(newEdit, akt);
+        if (riss)
+            this._bruchMelden(
+                `EDIT OHNE AUTOR: ${riss} bei ${x.toFixed(1)} ${z.toFixed(1)} (gelaende-chunks · vorlauf2)`
+            );
         // Kein Deckel (K23): jeder Edit bleibt, Main und Worker tragen dieselbe Liste; die Leser fragen je Chunk (die
         // Karte, `_voxelEditKarte`). Bis K23 verdrängte ein FIFO-Deckel (256) still den ersten — nur im Main.
         globalThis.__gelaendeCore.editEinreihen(edits, newEdit, this._voxelEditKarte(), this._editGen);
@@ -3290,6 +3299,28 @@ class AnazhRealm_gelaende_chunks {
         if (ctx) ctx.editN = (ctx.editN | 0) + 1;
         const w = a ? a.w : ctx ? ctx.startTime : st.spielZeit;
         return { w, von: a ? a.von : (st.p2p && st.p2p.peerId) || "", n: ctx ? ctx.editN : 0 };
+    }
+
+    // DIE RÜCKNAHME EINES EREIGNISSES (vorlauf2): der Edit mit der Kennung `id` (`AnazhRealm.editKennung`) fällt aus der Geschichte
+    // — kein drittes Ereignis (Aufschütten ist eins und hinterließe eine Schüttung über dem Gesetz), danach steht der Boden aus Saat
+    // und übriger Geschichte, wie er kalt geladen stünde. Die Liste ist eine neue (Karte, Speicher, Ferne lesen sie ganz neu), die
+    // Wirkung geht den Weg des zurückgespielten Stands (`_editWirkt`, der Faden bekommt die ganze Liste), die Tat des Akts
+    // (`_tatSchreiben` in `_erdbauAkt`: graben, ebnen) fällt mit ihm. → { ok, edit, tat, edits } oder { ok: false, grund }
+    _editZuruecknehmen(id) {
+        const wm = this.state.worldMeta;
+        const L = wm && Array.isArray(wm.voxelEdits) ? wm.voxelEdits : [];
+        const i = L.findIndex((e) => AnazhRealm.editKennung(e) === id);
+        if (i < 0) return { ok: false, grund: `kein Edit ${id} in der Geschichte (${L.length} Edits)` };
+        const ed = L[i];
+        wm.voxelEdits = L.filter((_, j) => j !== i);
+        const T = Array.isArray(wm.taten) ? wm.taten : [];
+        const tk = T.findIndex((t) => AnazhRealm.editTatGehoert(ed, t));
+        const tat = tk < 0 ? null : T[tk];
+        if (tat) wm.taten = T.filter((_, j) => j !== tk);
+        this._editWirkt(ed, false);
+        this._voxelZustandPost({ type: "state-update", delta: { voxelEdits: this._snapshotVoxelEdits() } });
+        this._scheduleEditSave();
+        return { ok: true, edit: ed, tat, edits: wm.voxelEdits.length };
     }
 
     // DIE WIRKUNG EINES EDITS (der EINE Reaktiv-Pfad): Faden, Stau, Gras, Neubau, Wasser — für den neuen Edit (`neu`: der Faden
@@ -3819,3 +3850,90 @@ AnazhRealm.FIELD_GRAD_EPS = 0.6;
 // Max Auswurf-Iterationen pro Kugel (collide-and-slide): typisch 0–2 (flache Penetration), 4 tragen
 // auch eine tiefere robust an die Oberfläche; der gesweepte Schritt hält sie radius-beschränkt.
 AnazhRealm.FIELD_RESOLVE_ITERS = 4;
+
+// DIE HERKUNFT EINES EDITS (vorlauf2; Grube am Markt Debaunert 9.12. 08:33–08:41: zwei Edits r 3,5 ohne Urheber, niemand konnte den
+// Bruch zurückgeben). Jedes Ereignis der Geschichte des Bodens trägt, wer es schrieb, und den Akt, in dem es fiel — CoreProtect
+// (Rollback je u:<user> t:<time>, Radius 10 Blöcke als Vorgabe; docs.coreprotect.net/commands): die Rücknahme braucht den Urheber
+// jeder Änderung, Soll 100 %. Rein: (Akt der Tür `__werkAkt` | null, Folge {w, von, n}, eigene Kennung) → { autor, akt }
+//   · die Rutschung des Hangs (`von` „hang:…“, gelaende-boden `_hangRutscht`) ist das Gesetz, kein Akt;
+//   · der Edit eines Mitspielers (`von` ≠ die eigene Kennung) gehört ihm, auch im Fenster eines Akts;
+//   · im Akt der Werkbank sein Autor (x-autor bzw. WERKBANK_AUTOR) und seine Nummer; sonst die Hand des Spielers.
+AnazhRealm.editHerkunft = function (akt, folge, eigen) {
+    const von = (folge && folge.von) || "";
+    if (von.startsWith("hang:")) return { autor: "gesetz", akt: 0 };
+    if (von && von !== eigen) return { autor: `mitspieler:${von}`, akt: 0 };
+    if (akt && akt.autor) return { autor: String(akt.autor), akt: Number(akt.nr) | 0 };
+    return { autor: "spieler", akt: 0 };
+};
+// DER NERV AM SETZER (die Ratsche, O(1) am gesetzten Edit): "" oder der Riss — ein Edit ohne Autor, ohne ganze Akt-Nummer, oder im
+// Akt der Werkbank einer, der nicht dessen Autor und Nummer trägt (Schwelle aus der Quelle: 0 Edits ohne Urheber)
+AnazhRealm.editHerkunftHaelt = function (ed, akt) {
+    if (!ed || typeof ed.autor !== "string" || !ed.autor) return "kein Autor";
+    if (!Number.isInteger(ed.akt) || ed.akt < 0) return `Autor ${ed.autor} ohne Akt-Nummer (${ed.akt})`;
+    const fremd = ed.autor === "gesetz" || ed.autor.startsWith("mitspieler:");
+    if (akt && akt.autor && !fremd && (ed.autor !== String(akt.autor) || ed.akt !== (Number(akt.nr) | 0)))
+        return `im Akt ${akt.nr} von ${akt.autor} trägt er ${ed.autor} · ${ed.akt}`;
+    return "";
+};
+// DIE KENNUNG EINES EDITS: FNV-1a (32 Bit, 8 Hex) über x, y, z, r und Art — die Zahlen, die der Speicher verlustfrei trägt
+// (Float64, speicher-faden), also dieselbe Kennung vor und nach einem Laden; zwei Edits an derselben Stelle trennt ihr y
+AnazhRealm.editKennung = function (ed) {
+    const s = `${ed.x}|${ed.y}|${ed.z}|${ed.r}|${ed.mode}`;
+    let h = 0x811c9dc5;
+    for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
+    return (h >>> 0).toString(16).padStart(8, "0");
+};
+// die Tat, die derselbe Akt neben den Edit schrieb (`_erdbauAkt` → `_tatSchreiben`, x/z auf 1 cm gerundet): graben zum Graben,
+// ebnen zum Ebnen, gleicher Radius
+AnazhRealm.editTatGehoert = function (ed, t) {
+    const tat = { carve: "graben", ebne: "ebnen" }[ed.mode];
+    return (
+        !!tat && !!t && t.tat === tat && t.r === ed.r && Math.abs(t.x - ed.x) < 0.006 && Math.abs(t.z - ed.z) < 0.006
+    );
+};
+// DER SELBSTTEST (rein, Millisekunden): der Akt der Werkbank, die Hand, der Hang und der Mitspieler tragen je ihren Urheber, der Nerv
+// schweigt an ihnen und feuert an der Provokation (ohne Autor, fremde Nummer im Akt); die Kennung ist stabil und trennt y; die Tat
+// gehört nur zu ihrem Edit. `herkunft` tauscht das Gesetz (die Mutanten). → [Fehler]
+AnazhRealm._editHerkunftSelbsttest = function (herkunft = AnazhRealm.editHerkunft) {
+    const f = [];
+    const H = AnazhRealm.editHerkunftHaelt;
+    const akt = { nr: 712, autor: "praesenz3", was: "erdbau graben" };
+    const ed = (a, folge) => ({ x: -1167.981576005812, y: 134.5, z: -645.4060784313724, r: 3.5, mode: "carve", ...herkunft(a, folge, "ich") }); // prettier-ignore
+    const fall = [
+        ["Akt der Werkbank", ed(akt, { von: "ich" }), akt, "praesenz3", 712],
+        ["Hand des Spielers", ed(null, { von: "ich" }), null, "spieler", 0],
+        ["Hang im Akt", ed(akt, { von: "hang:3,4" }), akt, "gesetz", 0],
+        ["Mitspieler im Akt", ed(akt, { von: "peer9" }), akt, "mitspieler:peer9", 0],
+    ];
+    for (const [n, e, a, autor, nr] of fall) {
+        if (e.autor !== autor || e.akt !== nr) f.push(`${n}: ${e.autor} · ${e.akt} (Soll ${autor} · ${nr})`);
+        if (H(e, a)) f.push(`${n}: der Nerv feuerte am Gesetz — ${H(e, a)}`);
+    }
+    if (!H({ x: 0, y: 0, z: 0, r: 3.5, mode: "carve" }, null)) f.push("der Nerv schwieg am Edit ohne Autor");
+    if (!H({ autor: "spieler", akt: 0 }, akt)) f.push("der Nerv schwieg am Edit der Hand im Akt 712");
+    const K = AnazhRealm.editKennung;
+    const a = { x: -1167.981576005812, y: 134.51373490887497, z: -645.4060784313724, r: 3.5, mode: "carve" };
+    const b = { ...a, y: 134.50724392806356 };
+    if (!/^[0-9a-f]{8}$/.test(K(a)) || K(a) !== K({ ...a, autor: "x", akt: 3 }) || K(a) === K(b))
+        f.push(`die Kennung: ${K(a)} ${K(b)}`);
+    const t = { tat: "graben", x: -1167.98, z: -645.41, h: 87.79, r: 3.5 };
+    if (
+        !AnazhRealm.editTatGehoert(a, t) ||
+        AnazhRealm.editTatGehoert({ ...a, mode: "fill" }, t) ||
+        AnazhRealm.editTatGehoert({ ...a, r: 5 }, t)
+    )
+        f.push("die Tat des Edits");
+    return f;
+};
+// die Mutanten: ohne Akt (jeder Edit der Hand) und ohne Gesetz des Hangs bestehen den Selbsttest nicht → [Fehler]
+AnazhRealm._editHerkunftMutanten = function () {
+    const f = [];
+    if (!AnazhRealm._editHerkunftSelbsttest(() => ({ autor: "spieler", akt: 0 })).length)
+        f.push("Mutante „ohne Akt“ bestand");
+    if (
+        !AnazhRealm._editHerkunftSelbsttest((a) => (a ? { autor: a.autor, akt: a.nr } : { autor: "spieler", akt: 0 }))
+            .length
+    )
+        f.push("Mutante „ohne Hang und Mitspieler“ bestand");
+    return f;
+};

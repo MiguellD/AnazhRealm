@@ -9,7 +9,7 @@
 //                                                           es als Schau — hin, der Schirm am Ort, zurück; ein fernes `bild` ebenso)
 //   node scripts/werkbank.cjs schau <x> <z> | --ort <id> [--ziel "wagen 3"] [--stufen …] [-- eval|bild|schirm]  mein Werk an seinem Ort:
 //                                                           die Antwort nennt Sekunden je Glied, Auge, Abstand und Blick zum Ziel (Wurf = ROT)
-//   node scripts/werkbank.cjs erdbau <graben|fuellen|ebnen|zeige> <x> <z> [--r 3.5] [--datei f.png]  DER ERDBAU ALS AKT: der Weg des
+//   node scripts/werkbank.cjs erdbau <graben|fuellen|ebnen|zeige> <x> <z> [--r 3.5] [--datei f.png] | erdbau zurueck <kennung>  DER ERDBAU ALS AKT: der Weg des
 //                                                           Spielers (`_erdbauAkt`), der Boden-Leser davor/danach (`bodenProfilAn`), das Bild in die Grube
 //   node scripts/werkbank.cjs umstellen --ort <id> [--pose p] [--sicht ego|third] an einen MESSORT (spec/profiband/haushalt.json
 //                                                           `messorte`): Spieler, Blick, Dorf-Zug, Ort-Takt und Sicht; buehne betritt ihre Welt;
@@ -1548,9 +1548,9 @@ const BILD_DES_AKTS = async (nr, tausch) => {
     }
     o.rufe = window.__bildUhr ? __bildUhr.calls : -1;
     // DIE GESCHICHTE DES BODENS IM AKT (wache1, `erdbauBuchen`): die Edits, die die Welt in diesem Akt neu trägt (`__werkEdits0` setzt der
-    // Beginn des Akts) — Ort, Radius, Art; ein Akt ohne Erdbau trägt nichts
+    // Beginn des Akts) — Ort, Radius, Art, und je Edit Kennung, Autor und Akt (vorlauf2); ein Akt ohne Erdbau trägt nichts
     const eds = (window.anazhRealm && anazhRealm.state && anazhRealm.state.worldMeta && anazhRealm.state.worldMeta.voxelEdits) || null;
-    if (Array.isArray(eds) && Number.isFinite(window.__werkEdits0) && eds.length !== window.__werkEdits0) o.erdbau = { vor: window.__werkEdits0, nach: eds.length, neu: eds.slice(Math.max(window.__werkEdits0, eds.length - 8)).map((e) => ({ x: Math.round(e.x * 10) / 10, z: Math.round(e.z * 10) / 10, r: e.r, mode: e.mode })) }; // prettier-ignore
+    if (Array.isArray(eds) && Number.isFinite(window.__werkEdits0) && eds.length !== window.__werkEdits0) o.erdbau = { vor: window.__werkEdits0, nach: eds.length, neu: eds.slice(Math.max(window.__werkEdits0, eds.length - 8)).map((e) => ({ x: Math.round(e.x * 10) / 10, z: Math.round(e.z * 10) / 10, r: e.r, mode: e.mode, kennung: anazhRealm.constructor.editKennung ? anazhRealm.constructor.editKennung(e) : null, autor: e.autor || null, akt: Number.isInteger(e.akt) ? e.akt : null })) }; // prettier-ignore
     if (tausch) {
         const r = window.anazhRealm, P = Object.getPrototypeOf(r); // prettier-ignore
         const v = Object.keys(r).filter((k) => typeof r[k] === "function" && typeof P[k] === "function" && r[k] !== P[k] && k !== "_gameLoopTick" && k !== "_takt"); // prettier-ignore
@@ -20961,9 +20961,13 @@ function erdbauLebt(v, t, o) {
         const n = Math.abs(e.nach - e.vor);
         const k = (e.neu || [])[0] || null;
         const arten = [...new Set((e.neu || []).map((x) => ({ carve: "graben", fill: "füllen", ebne: "ebnen" })[x.mode] || x.mode))].join(", ");
-        const zurueck = k ? ` — zurück: \`erdbau ${k.mode === "carve" ? "fuellen" : "graben"} ${k.x} ${k.z} --r ${k.r}\` (die Geschichte bleibt, der Boden kehrt)` : "";
+        // der Rückweg ist die Rücknahme des Ereignisses (vorlauf2), nie ein Gegen-Ereignis (Aufschütten ist ein drittes und lässt eine
+        // Schüttung über dem Gesetz); ohne Kennung (eine Seite vor vorlauf2) nennt `erdbau zeige` sie am Ort
+        const L = e.neu || [];
+        const zurueck = k ? ` — zurück: ${L.every((x) => x.kennung) ? L.map((x) => `\`erdbau zurueck ${x.kennung}\``).join(" · ") : `\`erdbau zeige ${k.x} ${k.z}\` nennt die Kennungen, dann \`erdbau zurueck <kennung>\``} (das Ereignis fällt aus der Geschichte)` : ""; // prettier-ignore
+        const ohne = L.filter((x) => x.kennung && !x.autor).length;
         const gewollt = /^erdbau\b/.test(e.was);
-        return { an: [e.autor, `koordinator@${o.geraet}`], fall: WL().fallSchluessel({ klasse: "erdbau", tuer: o.tuer, taeter: [e.autor], blobs: [String(e.nr)] }), stoss: !gewollt, text: `${gewollt ? "ERDBAU" : "ROT ERDBAU"} WELT :${o.tuer} — Akt ${e.nr} (${e.autor} · ${e.was}) änderte den Boden bleibend: ${n} Edit${n === 1 ? "" : "s"} (${arten || "?"})${k ? ` bei ${k.x} ${k.z}, r ${k.r}` : ""}${gewollt ? "" : " — kein Erdbau-Akt, ein Versehen?"}${zurueck} (Fall Erdbau ${o.tuer}·${e.nr})` }; // prettier-ignore
+        return { an: [e.autor, `koordinator@${o.geraet}`], fall: WL().fallSchluessel({ klasse: "erdbau", tuer: o.tuer, taeter: [e.autor], blobs: [String(e.nr)] }), stoss: !gewollt, text: `${gewollt ? "ERDBAU" : "ROT ERDBAU"} WELT :${o.tuer} — Akt ${e.nr} (${e.autor} · ${e.was}) änderte den Boden bleibend: ${n} Edit${n === 1 ? "" : "s"} (${arten || "?"})${k ? ` bei ${k.x} ${k.z}, r ${k.r}` : ""}${gewollt ? "" : " — kein Erdbau-Akt, ein Versehen?"}${ohne ? ` — ${ohne} ohne Autor` : ""}${zurueck} (Fall Erdbau ${o.tuer}·${e.nr})` }; // prettier-ignore
     });
     return { zustand, worte };
 }
@@ -21069,9 +21073,9 @@ function wacheNervSelbsttest() {
     const o = { tuer: 4851, geraet: "LAPTOP-4BN3RL0L", jetzt: 1e6, lebend: new Set(["baum3"]), halter: (b) => (b === "siedlung-verkehr" ? ["leistung4", "koordinator"] : []) };
     const zwei = (fn, a, b) => { const r1 = fn(null, a, o); const r2 = fn(r1.zustand, b, o); const r3 = fn(r2.zustand, b, o); return [r1.worte, r2.worte, r3.worte]; }; // prettier-ignore
     // der Boden: der Spieler (kein Akt) gräbt nichts ins Buch; ein eval von praesenz3 gräbt 3 Löcher am Markt → EIN Wort mit Stoß
-    const grube = { nr: 712, autor: "praesenz3", was: "eval blick-spieler", um: 1e6 - 5000, vor: 40, nach: 43, neu: [{ x: -1168, z: -652, r: 3.5, mode: "carve" }] };
+    const grube = { nr: 712, autor: "praesenz3", was: "eval blick-spieler", um: 1e6 - 5000, vor: 40, nach: 43, neu: [{ x: -1168, z: -652, r: 3.5, mode: "carve", kennung: "6eaefe72", autor: "praesenz3", akt: 712 }, { x: -1168, z: -652, r: 3.5, mode: "carve", kennung: "07c723a7", autor: null, akt: null }] }; // prettier-ignore
     const eb = zwei(erdbauLebt, { erdbau: [] }, { erdbau: [grube, { nr: 700, autor: "koordinator", was: "eval", um: 1e6, vor: 39, nach: 40, neu: [] }] });
-    if (eb.map((w) => w.length).join(" ") !== "0 1 0" || !eb[1][0].stoss || !/erdbau fuellen -1168 -652 --r 3.5/.test(eb[1][0].text) || eb[1][0].an[0] !== "praesenz3") f.push(`der Boden: ${JSON.stringify(eb)}`); // prettier-ignore
+    if (eb.map((w) => w.length).join(" ") !== "0 1 0" || !eb[1][0].stoss || !/1 ohne Autor — zurück: `erdbau zurueck 6eaefe72` · `erdbau zurueck 07c723a7`/.test(eb[1][0].text) || eb[1][0].an[0] !== "praesenz3") f.push(`der Boden: ${JSON.stringify(eb)}`); // prettier-ignore
     const gewollt = erdbauLebt(null, { erdbau: [{ ...grube, was: "erdbau graben" }] }, o).worte;
     if (gewollt.length !== 1 || gewollt[0].stoss) f.push(`der gewollte Erdbau stößt: ${JSON.stringify(gewollt)}`);
     // der verwaiste Blob (`verwaistHeilen`, tuer9): die Nacht an der OMEN 9.12. — Rücktausch, Wort, Rauschen, Mutanten
@@ -23049,24 +23053,34 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         }
         o.s = +((Date.now() - t0) / 1000).toFixed(1);
     } else if (cmd === "erdbau") {
-        // DER ERDBAU ALS AKT (relief5): `erdbau <graben|fuellen|ebnen|zeige> <x> <z> [--r 3.5] [--datei f.png]` — der EINE Weg des
+        // DER ERDBAU ALS AKT (relief5): `erdbau <graben|fuellen|ebnen|zeige> <x> <z> [--r 3.5] [--datei f.png] | erdbau zurueck <kennung>` — der EINE Weg des
         // Spielers (`_erdbauAkt`: der DSL-Op, er reist zu den Mitspielern) an der stehenden Welt, davor und danach der Boden-Leser
         // (`bodenProfilAn`: Horizont, Decke, Belag, Stoff unter dem Fuß); mit `--datei` das Bild schräg in die Grube (die Kamera
         // r + 3 m vom Mittelpunkt, 3,2 m über dem Gesetz, der Blick auf die Wand gegenüber). `zeige` setzt nichts, es liest und sieht.
+        // DIE RÜCKNAHME (vorlauf2): `erdbau zurueck <kennung>` nimmt EIN Ereignis aus der Geschichte des Bodens (`_editZuruecknehmen`;
+        // Aufschütten wäre ein drittes Ereignis, keine Rücknahme) — die Kennung nennt `erdbau zeige` (die Edits im Umkreis 25 m mit
+        // Kennung, Autor und Akt) und das Wort der Wache an den Täter
+        if (a[0] === "zurueck") {
+            if (!/^[0-9a-f]{8}$/.test(a[1] || "")) throw new Absage("erdbau zurueck <kennung> — 8 Hex, aus `erdbau zeige <x> <z>`; die Welt bleibt unberührt");
+            o = await evalRuf(`const z = r._editZuruecknehmen(${JSON.stringify(a[1])}); return z.ok ? { ...z, edit: { ...z.edit, kennung: ${JSON.stringify(a[1])} } } : z;`);
+        } else {
         const art = { graben: "carve", fuellen: "fill", ebnen: "ebne", zeige: null }[a[0]];
         const [x, z, rr] = [Number(a[1]), Number(a[2]), Number(opt("--r", 3.5))];
         if (art === undefined || !Number.isFinite(x) || !Number.isFinite(z) || !(rr > 0))
-            throw new Absage("erdbau <graben|fuellen|ebnen|zeige> <x> <z> [--r 3.5] [--datei f.png] — die Welt bleibt unberührt");
+            throw new Absage("erdbau <graben|fuellen|ebnen|zeige> <x> <z> [--r 3.5] [--datei f.png] | erdbau zurueck <kennung> — die Welt bleibt unberührt");
         o = await evalRuf(
             `const P = (b) => ({ gesetz: +b.gesetz.toFixed(3), feld: +b.feld.toFixed(3), tief: +b.tief.toFixed(3), decke: +b.decke.toFixed(3), horizont: b.horizont, stoff: b.stoff, gestein: b.gestein, pflaster: +b.belag.pflaster.toFixed(3), kontakt: b.kontakt });
             const vor = P(r.bodenProfilAn(${x}, ${z}, 0));
             const akt = ${JSON.stringify(art)} ? r._erdbauAkt(${JSON.stringify(art)}, ${x}, r.hoeheMitHerkunft(${x}, ${z}).y, ${z}, ${rr}) : null;
-            return { getan: akt ? akt.getan : null, vor, nach: P(r.bodenProfilAn(${x}, ${z}, 0)), edits: (r.state.worldMeta.voxelEdits || []).length };`
+            const E = r.state.worldMeta.voxelEdits || [];
+            const nah = E.filter((e) => Math.hypot(e.x - ${x}, e.z - ${z}) < 25).map((e) => ({ kennung: r.constructor.editKennung(e), autor: e.autor || null, akt: Number.isInteger(e.akt) ? e.akt : null, mode: e.mode, r: e.r, x: +e.x.toFixed(2), y: +e.y.toFixed(3), z: +e.z.toFixed(2) }));
+            return { getan: akt ? akt.getan : null, vor, nach: P(r.bodenProfilAn(${x}, ${z}, 0)), edits: E.length, nah, ohneAutor: E.filter((e) => !e.autor).length };`
         );
         const v = o && o.ergebnis && o.ergebnis.vor;
         if (v && opt("--datei")) {
             const d = rr + 3;
             o.bild = await rufe("/bild", bildLast([x + d * 0.7, v.gesetz + 3.2, z + d * 0.7, x - rr * 0.35, v.gesetz - rr * 0.6, z - rr * 0.35])); // prettier-ignore
+        }
         }
     } else if (cmd === "bild" && SELBST) {
         selbsttestEnde(gpuSelbsttestAlle(), "die GPU des Akts: die gesunde Schlange ist grün und nennt ihre längste Arbeit mit Aufrufen, Dreiecken, MB und neuen Pipelines, das verlorene Gerät, „Device is lost“ im Akt und ein Auftrag, der die GPU über TdrDelay 2 s hielt, sind ROT, die Schlange über 2 s steht als Zeile mit ihrer Dauer (TdrDelay gilt je Paket), der Auftrag über 500 ms steht ÜBER DEM BAND, der Faden, der hielt, heißt so; zwei Mutanten bestehen nicht (ohne Gerät, das Rot der Schlange)"); // prettier-ignore
