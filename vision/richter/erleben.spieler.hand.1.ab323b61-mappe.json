@@ -1,0 +1,43 @@
+{
+ "leiter": "erleben.spieler.hand",
+ "sprosse": 1,
+ "sha": "ab323b610a22581527dff636b9919df9a0f9a222",
+ "datum": "2026-12-09T21:09:21.965Z",
+ "soll": "Eingabe → erstes Bild mit Wirkung p95 ≤ 50 ms, Trefferpunkt = Zielpunkt ± 1 Zelle, beide Geräte",
+ "geraete": [
+  {
+   "geraet": "radeon",
+   "richter": {
+    "wert": "erstes_bild_wirkung_p_ms 41 ms (≤ 50) · trefferpunkt_abw 0 (≤ 1)",
+    "urteil": "GRÜN"
+   },
+   "preis": {
+    "fehlt": "die Mappe trägt keinen Preis — der Preis ist die Leiter same.preis"
+   }
+  }
+ ],
+ "nerv": {
+  "art": "GRÜN",
+  "quelle": "mappe: das K des Machers bei lande (scripts/lib/mappe.cjs buchtAus → tafel-akte.cjs mappeAkten)",
+  "autor": "ankunft2",
+  "tuer": 4496,
+  "mappe": "artifacts/meister-0912/ankunft2-mappe.html",
+  "bild": "artifacts/meister-0912/ankunft2-b5b-welt-nachher.jpg",
+  "woerter": [
+   {
+    "wort": "erstes_bild_wirkung_p_ms",
+    "wert": 41,
+    "richtung": "≤",
+    "soll": 50,
+    "einheit": "ms"
+   },
+   {
+    "wort": "trefferpunkt_abw",
+    "wert": 0,
+    "richtung": "≤",
+    "soll": 1,
+    "einheit": "zahl"
+   }
+  ]
+ }
+}

@@ -12079,10 +12079,10 @@
    "summe": {
     "kriterien": 40,
     "sprossen": 274,
-    "heute": 21,
+    "heute": 22,
     "kern": 0,
     "kernDazu": 0,
-    "anteilHeute": 7.9,
+    "anteilHeute": 8.2,
     "anteilKern": 0
    },
    "perspektiven": [
@@ -12347,7 +12347,7 @@
        "richter": "N = 1 000 (Saat, Art, Glied, Stoff, Tätigkeit): Anteil plausibler Wirkung ≥ 0,8"
       }
      ],
-     "heute": 0,
+     "heute": 1,
      "kern": 0,
      "fuss": "gemessen",
      "beleg": "Taste→Wirkung p95 81–235 ms (§25.K1 = 0); Halten und Führen (Klinge, Werkzeug, Bogen) 10/10 in der alten Karte, aber nie gegen Real-Foto oder Stoff-Stichprobe.",
@@ -20102,11 +20102,11 @@
  "summe": {
   "kriterien": 253,
   "sprossen": 1718,
-  "heute": 213,
+  "heute": 214,
   "davonKopplungen": 33,
   "kern": 1,
   "kernDazu": 1,
-  "anteilHeute": 11.3,
+  "anteilHeute": 11.4,
   "anteilKern": 0.1,
   "kapitel": 7,
   "perspektiven": 42,
@@ -20117,7 +20117,7 @@
   },
   "gliederLeitern": 9,
   "beide": 88,
-  "nachwache": 125
+  "nachwache": 126
  },
  "zusammengelegt": [
   {
