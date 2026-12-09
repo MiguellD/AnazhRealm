@@ -3865,6 +3865,9 @@ AnazhRealm.editHerkunft = function (akt, folge, eigen) {
     if (akt && akt.autor) return { autor: String(akt.autor), akt: Number(akt.nr) | 0 };
     return { autor: "spieler", akt: 0 };
 };
+// die Herkunft eines Edits, der ohne sie ankam (ein Stand von vor 9.12., ein Edit, den eine Sitzung vor der Herkunft setzte): beim
+// Namen, nie still die Hand des Spielers (`_weltMetaHeil`, platz4)
+AnazhRealm.EDIT_HERKUNFT_VOR = Object.freeze({ autor: "vor 9.12.", akt: 0 });
 // DER NERV AM SETZER (die Ratsche, O(1) am gesetzten Edit): "" oder der Riss — ein Edit ohne Autor, ohne ganze Akt-Nummer, oder im
 // Akt der Werkbank einer, der nicht dessen Autor und Nummer trägt (Schwelle aus der Quelle: 0 Edits ohne Urheber)
 AnazhRealm.editHerkunftHaelt = function (ed, akt) {

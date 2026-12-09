@@ -84,6 +84,10 @@ class AnazhRealm_speicher_welten {
                 [delete m.settlementCells[k], gefallen.push(k)];
         // der Trampelpfad reiste gepackt (`_trittPacken`): die Welt liest ihn als Zellen "i,j" → [n, t]
         if (Array.isArray(m.tritt)) m.tritt = AnazhRealm._trittAuspacken(m.tritt);
+        // DIE HERKUNFT JEDES EDITS (platz4): ein Edit, der ohne Autor ankam (ein Stand von vor der Herkunft, 9.12.), heißt beim Namen
+        // `EDIT_HERKUNFT_VOR` — nie still „spieler“; die Herkunft der übrigen reiste mit dem Stand (`_editsAusStand`)
+        for (const e of Array.isArray(m.voxelEdits) ? m.voxelEdits : [])
+            if (e && !e.autor) Object.assign(e, AnazhRealm.EDIT_HERKUNFT_VOR);
         AnazhRealm._weltGesetz(m);
         return gefallen;
     }
@@ -1975,26 +1979,19 @@ class AnazhRealm_speicher_welten {
                 ganz: ganzE,
                 ab,
                 n: 0,
-                xyzr: new Float64Array((zahl - ab) * 4),
-                modus: new Uint8Array(zahl - ab),
+                ...AnazhRealm._editPack(zahl - ab),
             };
         };
         const packen = (bis) => {
             if (P.ab + P.modus.length < bis) {
-                const [xyzr, modus] = [new Float64Array((bis - P.ab) * 4), new Uint8Array(bis - P.ab)];
-                xyzr.set(P.xyzr.subarray(0, P.n * 4));
-                modus.set(P.modus.subarray(0, P.n));
-                Object.assign(P, { xyzr, modus });
+                const neu = AnazhRealm._editPack(bis - P.ab);
+                neu.xyzr.set(P.xyzr.subarray(0, P.n * 4));
+                neu.modus.set(P.modus.subarray(0, P.n));
+                neu.akt.set(P.akt.subarray(0, P.n));
+                for (let j = 0; j < P.n; j++) neu.wer[j] = P.wer[j];
+                Object.assign(P, neu);
             }
-            for (let i = P.ab + P.n, j = P.n; i < bis; i++, j++) {
-                const e = P.eds[i];
-                P.xyzr[j * 4] = e.x;
-                P.xyzr[j * 4 + 1] = e.y;
-                P.xyzr[j * 4 + 2] = e.z;
-                // das Ebnen (relief4) reist mit negativem Maß — das Bit des Modus kennt nur Graben und Aufschütten
-                P.xyzr[j * 4 + 3] = e.mode === "ebne" ? -e.r : e.r;
-                P.modus[j] = e.mode === "fill" ? 1 : 0;
-            }
+            for (let i = P.ab + P.n, j = P.n; i < bis; i++, j++) AnazhRealm._editPacken(P, j, P.eds[i]);
             S.werk += (bis - P.ab - P.n) / 32;
             P.n = bis - P.ab;
         };
@@ -2044,8 +2041,8 @@ class AnazhRealm_speicher_welten {
             }
             const transfer = [];
             if (P.ganz || P.n) {
-                nachricht.edits = { ab: P.ab, xyzr: P.xyzr, modus: P.modus };
-                transfer.push(P.xyzr.buffer, P.modus.buffer);
+                nachricht.edits = { ab: P.ab, xyzr: P.xyzr, modus: P.modus, wer: P.wer, akt: P.akt };
+                transfer.push(P.xyzr.buffer, P.modus.buffer, P.akt.buffer);
             }
             return { nachricht, transfer };
         };
@@ -2128,7 +2125,9 @@ class AnazhRealm_speicher_welten {
                 yield;
                 let wy = S.werk;
                 for (const m of Object.keys(v)) {
-                    const r = v[m] && v[m][AnazhRealm.STAND_ROH];
+                    // das fertige Stück trägt nur ein Objekt (`STAND_ROH`); ein leerer Text ist ein Wert — bis platz4 gab `"" && …`
+                    // den leeren Text als Stück: `"slug":` ohne Wert, der ganze Stand kein JSON mehr (eine Welt mit `slug: ""`)
+                    const r = v[m] && typeof v[m] === "object" ? v[m][AnazhRealm.STAND_ROH] : undefined;
                     const j = r !== undefined ? r : JSON.stringify(v[m]);
                     if (j === undefined) continue;
                     ordnung.push(m);
@@ -2537,27 +2536,12 @@ class AnazhRealm_speicher_welten {
     }
 
     // Der Stand von der Platte in die Form des Objekts (die Rettungs-Kette, Leser des Platzes): die kompakten Edits des
-    // Speicher-Fadens {n, xyzr, modus} zurück nach `worldMeta.voxelEdits` (x, y, z, r Float64 little-endian, Modus-Bit 1 =
-    // fill). Ein Stand ohne den Teil (vor dem Speicher-Faden) bleibt, wie er ist.
+    // Speicher-Fadens {n, xyzr, modus, autoren, her} zurück nach `worldMeta.voxelEdits` (`AnazhRealm._editsAusStand`). Ein Stand
+    // ohne den Teil (vor dem Speicher-Faden) bleibt, wie er ist.
     _standNormal(s) {
         const k = s && s.voxelEdits;
         if (!k || typeof k !== "object") return s;
-        const bytes = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
-        const d = new DataView(bytes(k.xyzr).buffer);
-        const modus = bytes(k.modus);
-        if (d.byteLength !== k.n * 32) throw new Error(`voxelEdits: ${d.byteLength} Bytes für ${k.n} Edits`);
-        const edits = new Array(k.n);
-        for (let i = 0; i < k.n; i++) {
-            const f = (j) => d.getFloat64(i * 32 + j * 8, true);
-            const r = f(3);
-            edits[i] = {
-                x: f(0),
-                y: f(1),
-                z: f(2),
-                r: Math.abs(r),
-                mode: r < 0 ? "ebne" : modus[i >> 3] & (1 << (i & 7)) ? "fill" : "carve",
-            };
-        }
+        const edits = AnazhRealm._editsAusStand(k);
         delete s.voxelEdits;
         if (k.n) s.worldMeta = { ...(s.worldMeta || {}), voxelEdits: edits };
         return s;
@@ -2927,6 +2911,134 @@ AnazhRealm.STAND_ROH = Symbol("stand-roh");
 // Das Zeichen vor dem Namen eines Kopf-Felds unter den Teilen eines Stands (speicher-faden.js `KOPF_TEIL`, dasselbe Zeichen):
 // kein Name der Tafel beginnt mit einem Steuerzeichen
 AnazhRealm.KOPF_TEIL = "\u0002";
+// DIE EDITS IM STAND (speicher-faden.js `editsAnhaengen` · `editsJson`): je Edit x, y, z, r als Float64 little-endian (das Ebnen trägt
+// ein negatives r), der Modus als Bit (1 = fill) und DIE HERKUNFT (platz4, FUND 132f6b5557 — ein Ereignis der Geschichte ist erst
+// ganz, wenn es das Laden überlebt, DENKWEISE Satz 8; CoreProtect: jede Änderung je Nutzer und Zeit, Soll 100 % mit Urheber): die
+// Namen der Autoren einmal (`autoren`), je Edit in `her` sein Index (Uint16, 0xFFFF ohne) und die Nummer seines Akts (Uint32). Der
+// Pack des Haupt-Fadens für `n` Edits und das Packen des Edits `e` an die Stelle `j` (`_standAenderung`, der Selbsttest).
+AnazhRealm.EDIT_OHNE_HERKUNFT = 0xffff;
+AnazhRealm._editPack = (n) => ({
+    xyzr: new Float64Array(n * 4),
+    modus: new Uint8Array(n),
+    wer: new Array(n).fill(""),
+    akt: new Uint32Array(n),
+});
+AnazhRealm._editPacken = function (P, j, e) {
+    P.xyzr[j * 4] = e.x;
+    P.xyzr[j * 4 + 1] = e.y;
+    P.xyzr[j * 4 + 2] = e.z;
+    // das Ebnen (relief4) reist mit negativem Maß — das Bit des Modus kennt nur Graben und Aufschütten
+    P.xyzr[j * 4 + 3] = e.mode === "ebne" ? -e.r : e.r;
+    P.modus[j] = e.mode === "fill" ? 1 : 0;
+    // ein Edit ohne Autor (gesetzt vor der Herkunft, in einer Sitzung, die seither nie lud) reist ohne — der Leser nennt ihn
+    P.wer[j] = typeof e.autor === "string" ? e.autor : "";
+    P.akt[j] = P.wer[j] && Number.isInteger(e.akt) && e.akt > 0 ? e.akt : 0;
+};
+// DER LESER (`_standNormal`): die kompakten Edits {n, xyzr, modus, autoren, her} zurück in die Form der Liste. Ein Stand ohne `her`
+// (vor der Herkunft) gibt keinen Autor — `_weltMetaHeil` nennt ihn `EDIT_HERKUNFT_VOR`. DER NERV am Setzer der geladenen Herkunft (O(1)
+// je Edit, die Ratsche): jeder Edit, dem der Stand einen Autor gibt, hält `editHerkunftHaelt` (Schwelle 0 ohne Urheber) — ein Index
+// über der Tafel, eine Herkunft, die nicht n Edits trägt, ist ein korruptes Glied (er wirft, die Rettungs-Kette nimmt den `.bak`).
+AnazhRealm._editsAusStand = function (k) {
+    const bytes = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
+    const d = new DataView(bytes(k.xyzr).buffer);
+    const modus = bytes(k.modus);
+    if (d.byteLength !== k.n * 32) throw new Error(`voxelEdits: ${d.byteLength} Bytes für ${k.n} Edits`);
+    const h = k.her === undefined ? null : new DataView(bytes(k.her).buffer);
+    if (h && (h.byteLength !== k.n * 6 || !Array.isArray(k.autoren)))
+        throw new Error(`voxelEdits: die Herkunft trägt ${h.byteLength} Bytes für ${k.n} Edits`);
+    const edits = new Array(k.n);
+    for (let i = 0; i < k.n; i++) {
+        const f = (j) => d.getFloat64(i * 32 + j * 8, true);
+        const r = f(3);
+        const e = {
+            x: f(0),
+            y: f(1),
+            z: f(2),
+            r: Math.abs(r),
+            mode: r < 0 ? "ebne" : modus[i >> 3] & (1 << (i & 7)) ? "fill" : "carve",
+        };
+        const nr = h ? h.getUint16(i * 6, true) : AnazhRealm.EDIT_OHNE_HERKUNFT;
+        if (nr !== AnazhRealm.EDIT_OHNE_HERKUNFT) {
+            [e.autor, e.akt] = [k.autoren[nr], h.getUint32(i * 6 + 2, true)];
+            const riss = AnazhRealm.editHerkunftHaelt(e, null);
+            if (riss) throw new Error(`voxelEdits: Edit ${i} ${riss} (Autor ${nr} von ${k.autoren.length})`);
+        }
+        edits[i] = e;
+    }
+    return edits;
+};
+// DER SELBSTTEST DER HERKUNFT IM STAND (rein, Millisekunden; der Griff `werkbank.cjs erdbau speicher`): fünf Edits — der Akt der
+// Werkbank, die Hand, der Hang, der Mitspieler und einer ohne Autor — gehen durch den Pack der Seite, die Gesetze des Fadens `G`
+// ({ editsNeu, editsAnhaengen, editsJson } aus dem Text von speicher-faden.js; Anhang ab 0, dann ab 2) und den Leser zurück: jeder
+// trägt Autor, Akt und Kennung wie vorher, der ohne heißt `EDIT_HERKUNFT_VOR`; ein Stand von vor der Herkunft lädt, jeder Edit beim
+// Namen; der Nerv feuert an einem Index über der Tafel und an einer kurzen Herkunft. `packen` tauscht das Gesetz des Packs. → [Fehler]
+AnazhRealm._editSpeicherSelbsttest = function (G, packen = AnazhRealm._editPacken) {
+    const f = [];
+    const K = AnazhRealm.editKennung;
+    const VOR = AnazhRealm.EDIT_HERKUNFT_VOR;
+    const ort = { x: -1167.981576005812, y: 134.51373490887497, z: -645.4060784313724 };
+    const eds = [
+        { ...ort, r: 3.5, mode: "carve", autor: "platz4", akt: 4711 },
+        { ...ort, y: 133.25, r: 2, mode: "fill", autor: "spieler", akt: 0 },
+        { ...ort, x: -1170.5, r: 5, mode: "ebne", autor: "gesetz", akt: 0 },
+        { ...ort, z: -640.125, r: 1.5, mode: "carve", autor: "mitspieler:peer9", akt: 0 },
+        { ...ort, x: -1160.25, r: 4, mode: "fill" },
+    ];
+    const E = G.editsNeu();
+    for (const [ab, bis] of [
+        [0, 2],
+        [2, eds.length],
+    ]) {
+        const P = AnazhRealm._editPack(bis - ab);
+        for (let i = ab; i < bis; i++) packen(P, i - ab, eds[i]);
+        G.editsAnhaengen(E, ab, P.xyzr, P.modus, P.wer, P.akt);
+    }
+    const stand = JSON.parse(G.editsJson(E));
+    const heil = (k) => {
+        const m = { seed: "selbsttest", voxelEdits: AnazhRealm._editsAusStand(k) };
+        AnazhRealm._weltMetaHeil(m);
+        return m.voxelEdits;
+    };
+    const geladen = heil(stand);
+    if (geladen.length !== eds.length) f.push(`${geladen.length} Edits geladen, ${eds.length} gesetzt`);
+    eds.forEach((e, i) => {
+        const g = geladen[i] || {};
+        const [autor, akt] = e.autor ? [e.autor, e.akt] : [VOR.autor, VOR.akt];
+        if (g.autor !== autor || g.akt !== akt)
+            f.push(`Edit ${i}: ${g.autor} · ${g.akt} nach dem Laden (Soll ${autor} · ${akt})`);
+        if (K(g) !== K(e)) f.push(`Edit ${i}: Kennung ${K(g)} nach dem Laden, vorher ${K(e)}`);
+    });
+    const alt = heil({ n: stand.n, xyzr: stand.xyzr, modus: stand.modus });
+    if (alt.some((g) => g.autor !== VOR.autor || g.akt !== VOR.akt))
+        f.push(`ein Stand von vor der Herkunft lädt nicht beim Namen: ${alt.map((g) => g.autor).join(", ")}`);
+    const feuert = (k) => {
+        try {
+            AnazhRealm._editsAusStand(k);
+            return false;
+        } catch {
+            return true;
+        }
+    };
+    if (!feuert({ ...stand, autoren: (stand.autoren || []).slice(0, 1) }))
+        f.push("der Nerv schwieg am Autor über der Tafel");
+    if (!feuert({ ...stand, her: String(stand.her || "").slice(0, 8) }))
+        f.push("der Nerv schwieg an der kurzen Herkunft");
+    return f;
+};
+// die Mutanten: ein Faden, der die Herkunft nicht schreibt (der Stand bis 9.12.), und ein Pack, der sie nicht sendet, bestehen den
+// Selbsttest nicht → [Fehler]
+AnazhRealm._editSpeicherMutanten = function (G) {
+    const f = [];
+    const ohneHer = (E) => {
+        const s = JSON.parse(G.editsJson(E));
+        return JSON.stringify({ n: s.n, xyzr: s.xyzr, modus: s.modus });
+    };
+    if (!AnazhRealm._editSpeicherSelbsttest({ ...G, editsJson: ohneHer }).length)
+        f.push("Mutante „Faden ohne Herkunft“ bestand");
+    const ohneWer = (P, j, e) => AnazhRealm._editPacken(P, j, { ...e, autor: undefined });
+    if (!AnazhRealm._editSpeicherSelbsttest(G, ohneWer).length) f.push("Mutante „Pack ohne Autor“ bestand");
+    return f;
+};
 AnazhRealm.BLUEPRINT_KNOWN_KEYS = Object.freeze([
     "name",
     "label",

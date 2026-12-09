@@ -11,6 +11,8 @@
 //                                                           die Antwort nennt Sekunden je Glied, Auge, Abstand und Blick zum Ziel (Wurf = ROT)
 //   node scripts/werkbank.cjs erdbau <graben|fuellen|ebnen|zeige> <x> <z> [--r 3.5] [--datei f.png] | erdbau zurueck <kennung>  DER ERDBAU ALS AKT: der Weg des
 //                                                           Spielers (`_erdbauAkt`), der Boden-Leser davor/danach (`bodenProfilAn`), das Bild in die Grube
+//   node scripts/werkbank.cjs erdbau speicher [--faden <datei>]  ohne Welt: Autor, Akt und Kennung jedes Edits überleben Speichern → Laden
+//                                                           (`_editSpeicherSelbsttest` am Text des Speicher-Fadens, mit Mutanten)
 //   node scripts/werkbank.cjs umstellen --ort <id> [--pose p] [--sicht ego|third] an einen MESSORT (spec/profiband/haushalt.json
 //                                                           `messorte`): Spieler, Blick, Dorf-Zug, Ort-Takt und Sicht; buehne betritt ihre Welt;
 //                                                           mit `anlauf` schwingt der Ort dort ein (Gründung, Stadt), `dach` stellt aufs Dach
@@ -12729,6 +12731,10 @@ function landeAbnahme(dateien, buch, jetzt, mutante = null, studio = null) {
     for (const x of dateien) {
         // EINE KALTE DATEI IST BELEGT WIE JEDE (werk29, die kalte Fracht): derselbe Autor lud die Welt seiner Tür mit DIESEM Blob kalt
         // (`tausch <d> --aus .`, die Zeile trägt `kalt`) und ein Bild steht danach — bis hier fiel jede kalte Datei ohne Weg an dieser Wand
+        // DER LETZTE KALTE WEG (giesserei1 9.12.): eine Datei, die die Probe als Übergang befindet (`uebergang`: ein Kern, an der Linie
+        // kalt aus Bindungen und am Kopf heiß — `kernUebergang`; eine Datei, die nur mit der Seite lädt — `plan.laden`), ist ohne Tausch
+        // angenommen — keine Welt, die mit dem Text der Linie lud, nimmt sie heiß; die Tür lädt EINMAL kalt aus der Linie
+        if (x.uebergang) continue;
         if (x.art === "kalt") {
             const kt = buch.filter((z) => z.art === "tausch" && z.kalt && z.traegt && z.traegt[x.d] === x.blob);
             const ab = kt.length ? Math.min(...kt.map((z) => z.um)) : null;
@@ -12736,10 +12742,6 @@ function landeAbnahme(dateien, buch, jetzt, mutante = null, studio = null) {
             else if (mutante !== "ohne-bild" && !buch.some((z) => z.bild && z.um >= ab && z.traegt && z.traegt[x.d] === x.blob)) aus.push(`kein Bild nach dem kalten Tausch von ${x.d} (${k(x.blob)}) — \`bild\` aus diesem Baum`); // prettier-ignore
             continue;
         }
-        // DER LETZTE KALTE WEG (giesserei1 9.12.): eine heiße Datei eines Kerns, den die Probe an der Linie kalt (Bindungen am Kopf) und am
-        // Kopf heiß nennt (`uebergang`, gerechnet von `kernUebergang`), ist ohne Tausch angenommen — keine Welt, die mit dem Text der Linie
-        // lud, nimmt sie heiß; die Tür lädt EINMAL kalt aus der Linie, danach tauscht sie heiß
-        if (x.art === "heiss" && x.uebergang) continue;
         const feld = x.art === "heiss" ? "traegt" : "code";
         const griff = x.art === "heiss" ? `\`werkbank probe ${x.d} -- bild <px py pz lx ly lz>\` (Tausch und Bild in einem Akt; geht er nicht heiß: \`tausch ${x.d} --aus .\` lädt die Welt EINMAL mit deinem Blob, dann \`bild\`)` :"`werkbank blick` aus diesem Baum (der Leser eines Kopfs ohne Seitenbezug ist ein Akt der Tür mit seinem Code)"; // prettier-ignore
         const mit = buch.filter((z) => z[feld] && z[feld][x.d] !== undefined);
@@ -13209,6 +13211,10 @@ async function landeBefehl() {
                 const u = KH.kernUebergang(c, lies(L), lies(H));
                 if (u) for (const d of u.dateien) ueber.set(d, u.grund);
             }
+            // … UND EINE DATEI, DIE NUR MIT DER SEITE LÄDT (platz4 9.12., Wort des Koordinators: „derselbe Übergang, nie als Zwilling“):
+            // `plan.laden` ohne die Naht des Tauschs — kein heißer Weg, und an keiner Tür mit `--echt` reist die kalte Fracht
+            // (`kaltTauschen`: „die Seite liest den save-server des Baums“); speicher-faden.js hielt so jeden Kopf an der Wand
+            for (const d of T.plan.laden) if (!T.kalt.includes(d)) ueber.set(d, `${d} lädt nur mit der Seite`);
         }
         const je = dateienH.map((d) => ({ d, blob: blob.get(d) || ABNAHME_WEG, art: art(d), grund: kalt.get(d), patch: pa[d], linie: linie.get(d) || null, ...(ueber.has(d) ? { uebergang: ueber.get(d) } : {}) })); // prettier-ignore
         if (ueber.size) console.log(`LANDE · DER LETZTE KALTE WEG: ${[...new Set(ueber.values())].join(" · ")}`);
@@ -13462,6 +13468,8 @@ function landeSelbsttest() {
             else if (w(u).length) f.push(`der befundene Übergang const → var fällt an der Wand: ${w(u).join(" | ")}`);
             if (KH.kernUebergang(Z, L(linieT), L(kaltT))) f.push("ein Übergang zu einem weiter kalten Kopf (const am Kopf) wird befunden");
             if (KH.kernUebergang(Z, L(kopfT), L(kopfT))) f.push("ein Kern, der an der Linie schon heiß war, trägt einen kalten Übergang");
+            const sf = (u) => landeAbnahme([{ d: "speicher-faden.js", blob: b1, art: "kalt", grund: "Seite", ...(u ? { uebergang: u } : {}) }], buch, J); // prettier-ignore
+            if (sf("speicher-faden.js lädt nur mit der Seite").length || !/der kalte Weg/.test(sf(null).join())) f.push(`die Datei, die nur mit der Seite lädt: mit Befund ${sf("x").join()} / ohne ${sf(null).join()}`); // prettier-ignore
             if (!KH.kernUebergang(Z, L(linieT), L(kaltT), "ohne-befund")) f.push("Mutante „ohne-befund“ hält den weiter kalten Kopf auch — der Fall misst nichts");
         }
         // HEISS GEGEN DIE LINIE (tuer3, Täter 658ae726 von licht1, 8.12.): welt-licht.js tauschte an der Radeon heiß gegen seinen vorigen
@@ -23114,6 +23122,20 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         const schauRot = schauDruck(o, hinten[0]);
         if (!schauRot && hinten[0] === "bild") await bildBeleg(o && o.innen);
         process.exit(schauRot ? 1 : 0);
+    }
+    else if (cmd === "erdbau" && a[0] === "speicher") {
+        // DIE HERKUNFT ÜBERLEBT DAS LADEN (platz4, FUND 132f6b5557): `erdbau speicher [--faden <datei>]` — ohne Welt, in Millisekunden nach
+        // dem Laden der Klasse: der Stamm des Baums im vm (`stammLib.ladeKlasse`), die Gesetze des Speicher-Fadens aus seinem Text (die
+        // Seite trägt kein `new Function`, ihre CSP verbietet es), dann `_editSpeicherSelbsttest` (Pack → Faden → Leser → Heil: Autor,
+        // Akt, Kennung gleich; ein alter Stand beim Namen; der Nerv) und seine Mutanten. `--faden` nimmt einen anderen Text (das Vorher).
+        const vm = require("vm");
+        const K = stammLib.ladeKlasse(root);
+        Object.assign(K.ctx, { atob, btoa });
+        const datei = opt("--faden") || path.join(root, "speicher-faden.js");
+        const G = new (vm.runInContext("Function", K.ctx))("self", "indexedDB", `${fs.readFileSync(datei, "utf8")}\nreturn { editsNeu, editsAnhaengen, editsJson };`)({}, undefined); // prettier-ignore
+        const [f, m] = [K.AnazhRealm._editSpeicherSelbsttest(G), K.AnazhRealm._editSpeicherMutanten(G)];
+        console.log(`ERDBAU SPEICHER ${path.relative(root, datei)}: ${f.length ? `ROT ${f.length} — ${f.join(" · ")}` : "5 Edits mit Autor, Akt und Kennung gleich nach dem Laden, der alte Stand beim Namen, der Nerv feuert"} · Mutanten ${m.length ? `ROT — ${m.join(" · ")}` : "2 von 2 rot"}`); // prettier-ignore
+        process.exit(f.length || m.length ? 1 : 0);
     }
     else if (cmd === "erdbau" && a[0] === "probe") {
         // DIE PROBEGRUBE (relief6): `erdbau probe <x> <z> [--r 3.5] [--datei <pfad ohne .png>] [--bleibt]` — der Spaten gräbt (der EINE

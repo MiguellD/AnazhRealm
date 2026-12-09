@@ -14,7 +14,9 @@
 //
 // DIE EDITS (Welt = Seed + Edits + Leben): je Edit x, y, z, r als Float64 (verlustfrei, little-endian) und der Modus als Bit
 // (1 = fill; das Ebnen, relief4, trägt ein negatives r), im Stand base64 unter `voxelEdits` {n, xyzr, modus} — 43 Zeichen je
-// Edit statt 64 im Objekt-JSON. Der Leser
+// Edit statt 64 im Objekt-JSON. DIE HERKUNFT reist mit (platz4, FUND 132f6b5557: ein Ereignis der Geschichte überlebt das Laden):
+// die Namen der Autoren einmal (`autoren`), je Edit in `her` sein Index als Uint16 (0xFFFF = ohne Herkunft: ein Haupt-Faden, der
+// sie nicht sandte) und die Nummer seines Akts als Uint32, little-endian — 8 Zeichen je Edit dazu. Der Leser
 // (`_standNormal`) legt sie zurück nach `worldMeta.voxelEdits`.
 //
 // Ops (in der Reihenfolge der Nachrichten): stand · ablegen · loeschen · abbild · server · still. Eine Nachricht mit Zusage
@@ -90,11 +92,16 @@ function b64(bytes) {
     return btoa(s);
 }
 
-// Die Edits einer Welt: wachsende Puffer (x, y, z, r je Edit, little-endian) und die Modus-Bits.
+// Die Edits einer Welt: wachsende Puffer (x, y, z, r je Edit, little-endian), die Modus-Bits und die Herkunft (je Edit der Index
+// seines Autors in `autoren` und die Nummer seines Akts: 6 Bytes, little-endian).
+const OHNE_HERKUNFT = 0xffff;
 function editsNeu() {
-    return { n: 0, xyzr: new DataView(new ArrayBuffer(4096 * 32)), modus: new Uint8Array(512) };
+    const [xyzr, her] = [new DataView(new ArrayBuffer(4096 * 32)), new DataView(new ArrayBuffer(4096 * 6))];
+    return { n: 0, xyzr, modus: new Uint8Array(512), her, autoren: [], autorNr: new Map() };
 }
-function editsAnhaengen(E, ab, xyzr, modus) {
+// `wer` (der Autor je Edit, "" ohne) und `akt` (seine Akt-Nummer) begleiten den Anhang; ein Haupt-Faden ohne sie (vor der Herkunft)
+// hängt Edits ohne Herkunft an — der Leser nennt sie beim Namen (`_weltMetaHeil`)
+function editsAnhaengen(E, ab, xyzr, modus, wer, akt) {
     if (ab > E.n) throw new Error(`Edit-Lücke: der Anhang beginnt bei ${ab}, der Faden hält ${E.n}`);
     const n = ab + modus.length;
     if (n * 32 > E.xyzr.byteLength) {
@@ -107,18 +114,30 @@ function editsAnhaengen(E, ab, xyzr, modus) {
         neu.set(E.modus);
         E.modus = neu;
     }
+    if (n * 6 > E.her.byteLength) {
+        const neu = new DataView(new ArrayBuffer(Math.max(n * 6, E.her.byteLength * 2)));
+        new Uint8Array(neu.buffer).set(new Uint8Array(E.her.buffer, 0, E.n * 6));
+        E.her = neu;
+    }
     for (let i = 0; i < modus.length; i++) {
         const j = ab + i;
         for (let k = 0; k < 4; k++) E.xyzr.setFloat64(j * 32 + k * 8, xyzr[i * 4 + k], true);
         if (modus[i]) E.modus[j >> 3] |= 1 << (j & 7);
         else E.modus[j >> 3] &= ~(1 << (j & 7));
+        const autor = (wer && wer[i]) || "";
+        let nr = autor ? E.autorNr.get(autor) : OHNE_HERKUNFT;
+        if (nr === undefined) E.autorNr.set(autor, (nr = E.autoren.push(autor) - 1));
+        if (autor && nr >= OHNE_HERKUNFT) throw new Error(`${E.autoren.length} Autoren — der Index trägt 65 535`);
+        E.her.setUint16(j * 6, nr, true);
+        E.her.setUint32(j * 6 + 2, autor && akt ? akt[i] : 0, true);
     }
     E.n = n;
 }
 function editsJson(E) {
     const xyzr = b64(new Uint8Array(E.xyzr.buffer, 0, E.n * 32));
     const modus = b64(E.modus.subarray(0, Math.ceil(E.n / 8)));
-    return `{"n":${E.n},"xyzr":"${xyzr}","modus":"${modus}"}`;
+    const her = b64(new Uint8Array(E.her.buffer, 0, E.n * 6));
+    return `{"n":${E.n},"xyzr":"${xyzr}","modus":"${modus}","autoren":${JSON.stringify(E.autoren)},"her":"${her}"}`;
 }
 
 // DIE EINE KOMPOSITION: die Teile in der Ordnung der Tafel — die Listen als Arrays ihrer Glieder, die Edits kompakt.
@@ -210,7 +229,7 @@ const OPS = {
                 throw new Error(`${stuecke.length} Stücke, ${i} benannt`);
             if (m.edits) {
                 if (m.edits.ab === 0) W.edits = editsNeu();
-                editsAnhaengen(W.edits, m.edits.ab, m.edits.xyzr, m.edits.modus);
+                editsAnhaengen(W.edits, m.edits.ab, m.edits.xyzr, m.edits.modus, m.edits.wer, m.edits.akt);
             }
             const json = komponiere(W);
             const fest = await schreibeAtomar(m.welt, m.at, json);
