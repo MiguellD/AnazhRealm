@@ -3656,11 +3656,16 @@ class AnazhRealm_dirigent_takt {
         const p = pm.position;
         // die Glieder (platz8): der Abstand der Bilder zählt die Antwort in Bildern, die Buch-Uhr des laufenden Takts (`U.bild`, bis
         // hier) nennt an der Antwort das Buch, das am längsten zwischen Taste und Bild stand
+        // — gelesen NUR bei offenem Eingang (Heil platz8 10.12.): ohne Taste merkt sich das Bild allein die Lage des Leibs (`A.still`)
+        if (!Number.isFinite(A.t0)) return void KL.leibAntwortBild(A, performance.now(), p.x, p.y, p.z);
         const Ur = this._uhr;
         const bildMs = Ur && Ur.letzt ? Ur.letzt.frameMs : 0;
         const buchVon = this._buchVonFn || (this._buchVonFn = (k) => this._buchVon(k));
         if (KL.leibAntwortBild(A, performance.now(), p.x, p.y, p.z, null, bildMs, Ur && Ur.bild, buchVon) == null)
             return;
+        // der Nerv urteilt je `nMin` Antworten (20, 40, …), nie je Taste: jede Meldung trägt ihr n im Text, ist also ein neuer
+        // Eintrag im Bruch-Buch mit Fundort und ERROR-Zeile — je Taste war das eine Flut
+        if (A.n % KL.LEIB_ANTWORT_BILD.nMin) return;
         const U = KL.leibAntwortSpaet(A);
         if (!U) return;
         // der Täter aus der Zerlegung (platz6): steht die Antwort im ersten Bild, ist es die Bildzeit der Welt, nie der Eingabe-Pfad
