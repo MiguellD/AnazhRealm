@@ -12794,6 +12794,15 @@ const folgeStreifen = (o) => {
     const satz = (stand || o.rot[0]).replace(/ · Täter-Kopf .*$/, "").replace(/^Bruch-Buch: /, "").split(" · ")[0];
     return `FOLGE ROT · ${wer} · ${satz.length > 120 ? satz.slice(0, 119) + "…" : satz}${kreis ? ` · ${kreisSatz(kreis)}` : ""}`;
 };
+// DER HALT STEHT IM BANNER (platz3 10.12., Schlange A22b, Rot zuerst; der Fall 10.12.: die Folge an :4496 hielt von 00:49 bis 01:26 vor
+// neun Köpfen an referenz/REIHE.csv, „WIP ohne Autor“ — die Zeile stand nur im Log, das rote Banner der Meister-Ansicht schwieg 37 min).
+// Band: Google SRE Book (2016) Kap. 6 — ein Alarm, den niemand sieht, ist keiner; Soll 0 min stumm hinter der Linie. (rein) Schritt mit
+// `haelt`, die Linie, der Beginn des Halts (ms) → der Streifen: ROT, die Datei des Grunds, Köpfe hinter der Linie, seit wann
+const folgeHaeltStreifen = (o, von, seit) => {
+    const n = (o.koepfe || o.landungen || []).length;
+    const satz = String(o.haelt || "").replace(/ — nichts angefasst.*$/, "");
+    return `FOLGE ROT · HÄLT vor ${von} ${String(o.ziel || "").slice(0, 8)} · ${n} Köpfe hinter der Linie seit ${new Date(seit).toTimeString().slice(0, 5)} · ${satz.length > 160 ? satz.slice(0, 159) + "…" : satz}`; // prettier-ignore
+};
 // DIE WUNDE REIST ZUM TÄTER (fluss 26; Koordinator 6.12.: fünf Köpfe der Radeon landeten mit einem Rot, das erst ein anderes Gerät beim
 // Namen nannte, und der Koordinator trug die Zeilen zwischen den Geräten): jedes Rot eines Schritts mit einem Täter-Kopf steht als
 // Wunde im Blatt der Folge (`FOLGE_WUNDEN`, je Gerät die jüngsten FOLGE_WUNDEN_N) — der Wächter des Geräts trägt es im Stand durch den
@@ -15702,6 +15711,9 @@ async function folgeBefehl() {
             const k1 = folgeStreifen({ ...o, rot: [], tat: ["a", "b"], kreis: ok });
             const k2 = folgeStreifen({ ...o, rot: ["Bildzeit 8 → 40 ms · Täter-Kopf 49ff06e4db wetter: x"], kreis: ok });
             if (k1 !== "FOLGE ROT · 49ff06e4db wetter · KREIS stamm/dirigent-takt.js · Glied Ankunft/Bild · 3 Köpfe ohne Kern-Funktion — der nächste Kopf schneidet das Glied im Kern" || k2 !== "FOLGE ROT · 49ff06e4db wetter · Bildzeit 8 → 40 ms · KREIS stamm/dirigent-takt.js · Glied Ankunft/Bild · 3 Köpfe ohne Kern-Funktion" || kreisDerLandung(kr, [h("9")]).length) f.push(`der KREIS im Streifen: ${k1} | ${k2}`); // prettier-ignore
+            // (A22b) der Halt der Folge steht ROT im Banner mit der Datei, den Köpfen hinter der Linie und dem Beginn
+            const hs = folgeHaeltStreifen({ ziel: "2e357ed03c00", koepfe: ["a", "b", "c"], haelt: "Konflikt des WIP mit origin/welt an referenz/REIHE.csv (WIP ohne Autor, Linie stoff-gang: 1 Konflikt(e) im Dreiweg) — nichts angefasst, der Autor führt" }, "origin/welt", new Date(2026, 11, 10, 0, 49).getTime()); // prettier-ignore
+            if (hs !== "FOLGE ROT · HÄLT vor origin/welt 2e357ed0 · 3 Köpfe hinter der Linie seit 00:49 · Konflikt des WIP mit origin/welt an referenz/REIHE.csv (WIP ohne Autor, Linie stoff-gang: 1 Konflikt(e) im Dreiweg)") f.push(`folgeHaeltStreifen: ${hs}`); // prettier-ignore
             // die Wunde zum Täter (fluss 26): ein Rot mit Täter-Kopf steht, das Rot des Stands und ein Schritt ohne Rot nie; dieselbe Zeile einmal
             const wu = folgeWunde({ ...o, rot: ["Bruch-Buch: KERN-TAUSCH fachwerk: wirft beim Laden · Täter-Kopf 85f244f2 x"], taeter: ["85f244f2 MiguellD: feld: y"] }, 5, "RADEON", 4496); // prettier-ignore
             let blatt = { wunden: [{ kopf: "85f244f2", zeile: "KERN-TAUSCH fachwerk: wirft beim Laden", um: 1 }, { kopf: "aaaa111", zeile: "z", um: 0 }] };
@@ -16556,6 +16568,7 @@ async function folgeBefehl() {
     await rufe("/weltkopf", { lebt: !!lebt }).catch(() => null);
     console.log(`FOLGE ${uhr()}: die offene Welt (Port ${PORT}) folgt ${von} — Takt ${takt / 1000} s${lebt ? ", die Welt lebt" : ""} · die Karte 2 bucht bei „lande“ aus der Mappe, die Folge misst für sie nichts`);
     let gehalten = null;
+    let haeltSeit = null; // (A22b) seit wann die Folge hält — ihr Streifen steht im Banner der Welt, bis ein Zug ihn nimmt
     let wurf = null;
     let standRot = false;
     const streifen = new Map();
@@ -16635,11 +16648,18 @@ async function folgeBefehl() {
             return undefined;
         });
         if (o !== undefined) wurf = null;
+        // (A22b) die Welt trägt die Linie wieder ohne Schritt der Folge (der Halt fiel von Hand): ihr Streifen fällt im selben Takt
+        if (o === null && haeltSeit !== null) (haeltSeit = null), (gehalten = null), await banner(null).catch(() => null);
         if (o && o.sammelt) {
             if (gesammelt !== o.ziel + o.sammelt) console.log(`FOLGE ${uhr()} SAMMELT vor ${von} ${o.ziel.slice(0, 8)}: ${o.sammelt}`), urteilFehlt(() => urteilAblegen(o.koepfe, urteilAus(o))); // prettier-ignore
             gesammelt = o.ziel + o.sammelt;
         } else if (o && o.haelt) {
-            if (gehalten !== o.ziel + o.haelt) console.log(`FOLGE ${uhr()} HÄLT${o.ziel ? ` vor ${von} ` + o.ziel.slice(0, 8) : ""}: ${o.haelt}`), urteilFehlt(() => urteilAblegen(o.koepfe || [], urteilAus(o))); // prettier-ignore
+            if (haeltSeit === null) haeltSeit = Date.now();
+            if (gehalten !== o.ziel + o.haelt) {
+                console.log(`FOLGE ${uhr()} HÄLT${o.ziel ? ` vor ${von} ` + o.ziel.slice(0, 8) : ""}: ${o.haelt}`);
+                urteilFehlt(() => urteilAblegen(o.koepfe || [], urteilAus(o)));
+                await banner(folgeHaeltStreifen(o, von, haeltSeit)).catch((e) => console.log(`FOLGE ${uhr()}: der Streifen des Halts erreicht die Welt nicht — ${String(e.message).slice(0, 120)}`)); // prettier-ignore
+            }
             gehalten = o.ziel + o.haelt;
         } else if (o) {
             gehalten = gesammelt = null;
@@ -16682,7 +16702,9 @@ async function folgeBefehl() {
             } catch (e) {
                 console.log(`FOLGE ${uhr()}: die Kreise der Landung sind nicht lesbar — ${String((e && e.message) || e).slice(0, 160)}`);
             }
-            const s = folgeStreifen(o);
+            // (A22b) der Streifen des Halts fällt mit dem ersten Zug danach, auch wenn dieser Schritt selbst keinen setzt
+            const s = folgeStreifen(o) === undefined && haeltSeit !== null ? null : folgeStreifen(o);
+            haeltSeit = null;
             if (s !== undefined) await banner(s).catch((e) => console.log(`FOLGE ${uhr()}: der Streifen erreicht die Welt nicht — ${String(e.message).slice(0, 120)}`)); // prettier-ignore
             try {
                 folgeWundeAblegen(folgeWunde(o, Date.now(), require("os").hostname().replace(/[^\w.-]/g, "-").slice(0, 40), PORT)); // das Gerät beim Namen (bis fluss 27 fiel `\w` beim Einsetzen: „--------“)
