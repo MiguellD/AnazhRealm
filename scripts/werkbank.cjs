@@ -1729,18 +1729,18 @@ function treppeSelbsttest() {
     // à 74,1 ms, dann 20 à 38,8) urteilt nach dem Ende und steht. Die Mutante „Seite ohne Gießer“ (bis platz8) schließt bei 0 — ROT
     const gAlt = { a: globalThis.anazhRealm, r: globalThis.r };
     globalThis.anazhRealm = { state: {} };
-    globalThis.r = { _werkeImSchirm: () => 5, _abgeleitete: new Map([["fachwerk", { zaehle: () => ({ alt: 2, neu: 9, offen: 1 }) }]]) };
+    globalThis.r = { _weltOffen: () => ({ foundry: 83, alter: 5, karten: 0, wald: 7 }), _abgeleitete: new Map([["fachwerk", { zaehle: () => ({ alt: 2, neu: 9, offen: 1 }) }]]) };
     const kSeite = (s) => {
         const o = s(null);
         return { o, ende: Object.keys(o).length ? 60 : 0, vor: Object.keys(s(o)).length };
     };
-    const kMut = new Function(`return ${String(ableitungOffenSeite).replace(/const werke[\s\S]*?z\.fassung = fassung;/, "")}`)();
+    const kMut = new Function(`return ${String(ableitungOffenSeite).replace(/const wo = [\s\S]*?z\.fassung = fassung;/, "")}`)();
     const k1 = kSeite(ableitungOffenSeite);
     const k0 = kSeite(kMut);
     globalThis.anazhRealm = gAlt.a;
     globalThis.r = gAlt.r;
     const farbe = reihe([60, 74.1], [20, 38.8]);
-    if (k1.o.werke !== 5 || k1.o.fassung !== 3 || k1.vor) f.push(`(k) die Seite las den Gießer nicht: ${JSON.stringify(k1.o)}, über dem Vorher ${k1.vor}`); // prettier-ignore
+    if (k1.o.foundry !== 83 || k1.o.alter !== 5 || k1.o.fassung !== 3 || "karten" in k1.o || "wald" in k1.o || k1.vor) f.push(`(k) die Seite las den Gießer nicht: ${JSON.stringify(k1.o)}, über dem Vorher ${k1.vor}`); // prettier-ignore
     const kG = tauschRueckGrund(V(38.8), wJ(farbe, k1.ende), null);
     if (kG) f.push(`(k) die Ableitung des Gießers zog zurück: ${kG}`);
     if (k0.ende !== 0 || !tauschRueckGrund(V(38.8), wJ(farbe, k0.ende), null)) f.push(`(k) die Mutante „Seite ohne Gießer“ trug die Farbe — der Fall misst nichts (ende ${k0.ende})`); // prettier-ignore
@@ -2265,12 +2265,13 @@ function ableitungOffenSeite(vor) {
     if (r._bewohnerSiedlungen) for (const S of r._bewohnerSiedlungen.values()) if (S && S.koerperNeu && S.liste) leiber++;
     if (leiber) z.leiber = leiber;
     // DIE ABLEITUNG DES GIESSERS (platz8 10.12., Fund platz7 Wort 5d360e02aa: fachwerk-core.js mit neuer Farbe in `fragFuer` zog
-    // zweimal zurück, 38,8 → 74,1 ms bei `ende 0`): die Werke, deren Körper der neue Guss noch liefert (`_kernWerkeNeu` →
-    // `_werkAltertOffen`, im Schirm `_werkeImSchirm`), und jedes Abgeleitete einer alten Fassung (`_abgeleitete` zaehle: alt + offen)
-    // halten die Ableitung offen — gemessen wird erst an der fertig abgeleiteten Welt (Shipilëv 2013, JMH: 5 × 10 s Aufwärmen vor
-    // der Messung; Kubernetes startupProbe: die Liveness urteilt erst nach dem Start, 30 × 10 s)
-    const werke = typeof r._werkeImSchirm === "function" ? r._werkeImSchirm() : 0;
-    if (werke > 0) z.werke = werke;
+    // zweimal zurück, 38,8 → 74,1 ms bei `ende 0`): die Schlange des Gießers (`_weltOffen` foundry: Aufträge, Antworten, die
+    // verdeckte `_foundryIngestQueue` — an der OMEN zog der Tausch mit `_werkeImSchirm` 0 zurück, während sie noch einspeiste), die
+    // Werke, deren Körper der Guss noch liefert (alter = `_werkeImSchirm`), die Karten, die er neu backt, und jedes Abgeleitete
+    // einer alten Fassung (`_abgeleitete` zaehle: alt + offen) halten die Ableitung offen — gemessen wird erst an der fertig
+    // abgeleiteten Welt (Shipilëv 2013, JMH: 5 × 10 s Aufwärmen vor der Messung; Kubernetes startupProbe: 30 × 10 s)
+    const wo = typeof r._weltOffen === "function" ? r._weltOffen() : null;
+    if (wo) for (const k of ["foundry", "alter", "karten"]) if (wo[k] > 0) z[k] = wo[k];
     let fassung = 0;
     if (r._abgeleitete) for (const e of r._abgeleitete.values()) if (e && typeof e.zaehle === "function") { const q = e.zaehle(); if (q) fassung += (q.alt | 0) + (q.offen | 0); } // prettier-ignore
     if (fassung > 0) z.fassung = fassung;
