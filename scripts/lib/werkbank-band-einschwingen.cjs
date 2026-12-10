@@ -125,6 +125,15 @@ const rufNull = (wd = require("worker_threads").workerData, jetzt = performance.
 const FADEN_HALT_MS = 1000;
 const fadenHaltNerv = (was, fadenMs) => (/^schritt/.test(String(was)) && Number.isFinite(fadenMs) && fadenMs > FADEN_HALT_MS ? `NERV faden-halt: ${String(was).slice(0, 40)} hielt den Faden ${Math.round(fadenMs)} ms am Stück (Schwelle ${FADEN_HALT_MS} ms, Nielsen 1993) — ein sync Glied hält die Antworten daneben an · Täter raum (scripts/werkbank.cjs schritt, das längste Glied der Zeile ZEIT)` : null); // prettier-ignore
 const uhrNullNerv = (ladenMs, wandMs) => (Number.isFinite(ladenMs) && Number.isFinite(wandMs) && ladenMs > wandMs + 50 ? `NERV uhr-null: das Glied Laden zählt ${Math.round(ladenMs)} ms, seit dem Ruf vergingen ${Math.round(wandMs)} ms — die Uhr läuft ab einem anderen Start als dem des Griffs (Schwelle 50 ms) · Täter raum (scripts/werkbank.cjs rufNull, raum-halter.cjs handStandFaden t0)` : null); // prettier-ignore
+// DER NERV DES KOPFS (platz7 10.12., Schlange A21; rein, O(1), auf den Marken, die die Uhr ohnehin setzt): das Glied Worte — der Kopf jeder
+// Antwort an einen Macher — bleibt unter der Grenze des Sofort (Nielsen 1993: 0,1 s); bis hier fuhr es je Griff `git rev-parse` für den
+// Namen und lud das Brief-Buch samt zweitem Lesen des Stroms (0,15–0,21 s kalt im Faden der Hand) → Text | null
+const KOPF_WORTE_MS = 100;
+const kopfWorteNerv = (marken) => {
+    const i = (marken || []).findIndex(([n]) => n === "Worte");
+    const ms = i > 0 ? marken[i][1] - marken[i - 1][1] : NaN;
+    return Number.isFinite(ms) && ms > KOPF_WORTE_MS ? `NERV kopf-worte: der Kopf der Worte hielt die Antwort ${Math.round(ms)} ms (Schwelle ${KOPF_WORTE_MS} ms, Nielsen 1993: 0,1 s gilt als sofort) — ein Buch oder ein Prozess kam in den Kopf · Täter wort (scripts/lib/werkbank-wort-griff.cjs worteKopf, welt-boot.cjs werkbankAutor)` : null; // prettier-ignore
+};
 const RUF_UHR = { an: null, marken: [], neben: [], faden: null, null: rufNull() };
 const rufGlied = (name, extra = "") => void RUF_UHR.marken.push([name, performance.now() - RUF_UHR.null, extra]);
 const rufNeben = (name, ms, extra = "") => void RUF_UHR.neben.push([name, ms, extra]);
@@ -167,6 +176,11 @@ function uhrSelbsttest() {
     if (!/^NERV uhr-null/.test(uhrNullNerv(765000, 1400) || "") || uhrNullNerv(400, 1400) !== null) f.push("der Nerv uhr-null feuert nicht oder ohne Bruch");
     // (platz3, A22b) der Nerv des Fadens: provoziert (schritt K hielt 1 400 ms am Stück) laut, ohne Bruch (300 ms) und außerhalb von schritt still
     if (!/^NERV faden-halt/.test(fadenHaltNerv("schritt K", 1400) || "") || fadenHaltNerv("schritt K", 300) !== null || fadenHaltNerv("brief", 5000) !== null) f.push("der Nerv faden-halt feuert nicht oder ohne Bruch"); // prettier-ignore
+    // (platz7, A21) der Nerv des Kopfs: provoziert (Worte 210 ms nach Wunden, das Vorher) laut, ohne Bruch (35 ms) und ohne Glied still
+    if (!/^NERV kopf-worte: .* 210 ms/.test(kopfWorteNerv([["Laden", 200], ["Wunden", 210], ["Worte", 420]]) || "") || kopfWorteNerv([["Laden", 200], ["Wunden", 210], ["Worte", 245]]) !== null || kopfWorteNerv([["Laden", 200]]) !== null) f.push("der Nerv kopf-worte feuert nicht oder ohne Bruch"); // prettier-ignore
+    // (platz7, A21) der Name aus der Datei HEAD wie git: ein Zweig nennt sich, die Linie und ein loser Kopf nennen keinen
+    const ZH = require("./welt-boot.cjs").zweigAusHead;
+    if (ZH("ref: refs/heads/platz7\n") !== "platz7" || ZH("ref: refs/heads/main\n") !== null || ZH("2ee0856bc5f0\n") !== null) f.push(`der Name aus HEAD: ${ZH("ref: refs/heads/platz7\n")} · ${ZH("ref: refs/heads/main\n")}`); // prettier-ignore
     // (platz3, A22b) die Klon-config ohne Prozess: die Form der Datei (Abschnitt, Unterabschnitt, Anführung, Kommentar) und jeder Wert der
     // Werkbank dieses Klons gleich dem, was `git config --get` sagt
     const K = require("./welt-boot.cjs").klonConfigWerte('[core]\n\tbare = false\n[werkbank]\n\twelt = 4496 # Tür\n\tBroker = "ws://127.0.0.1:4313"\n[remote "origin"]\n\turl = "C:\\\\a b"\n[werkbank]\n\twelt = 4851\n'); // prettier-ignore
@@ -191,6 +205,8 @@ function rufUhrAn(was, schwelleMs = 0) {
         if (nerv) console.log(nerv);
         const halt = fadenHaltNerv(RUF_UHR.an, RUF_UHR.faden.max / 1e6);
         if (halt) console.log(halt);
+        const kopf = kopfWorteNerv(RUF_UHR.marken);
+        if (kopf) console.log(kopf);
     });
 }
 const hat = (k) => argv.includes("--" + k);

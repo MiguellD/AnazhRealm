@@ -2448,15 +2448,30 @@ async function seitenAbbruch(page) {
 // der Zweig seines Baums — derselbe Name, unter dem der Wächter ihn als Arbeiter führt (werkbank.cjs `werkGeraetStand`: Zweig, Baum).
 // Ein Zweig der Linie (main, welt, folge-welt, koordination, punkte-maschine) und ein loser Kopf nennen keinen Macher
 const ZWEIG_DER_LINIE = /^(HEAD|main|master|welt|folge-welt|koordination|punkte-maschine|integ-probe)$/;
+// DER NAME KOSTET KEINEN PROZESS (platz7 10.12., Schlange A21; Nielsen 1993: 0,1 s gilt als sofort): bis hier fuhr JEDER Griff
+// `git rev-parse` im Kopf (85 ms am Windows-Gerät, im Faden der Hand je Griff), auch wenn `--autor` oder WERKBANK_AUTOR den Namen schon
+// trug — jetzt fragt er den Zweig nur ohne Namen, und liest ihn aus der Datei HEAD des Baums wie git selbst. (rein) der Text von HEAD →
+// der Zweig als Macher-Name oder null (ein loser Kopf, ein Zweig der Linie, ein Name mit „/“)
+const zweigAusHead = (text) => {
+    const n = (/^ref:\s*refs\/heads\/(\S+)\s*$/m.exec(String(text || "")) || [])[1] || "";
+    return n && !ZWEIG_DER_LINIE.test(n) && /^[\w.-]{1,40}$/.test(n) ? n : null;
+};
 let zweigAutor;
 const werkbankAutor = () => {
     const i = process.argv.indexOf("--autor");
+    const genannt = (i > 0 && process.argv[i + 1]) || process.env.WERKBANK_AUTOR;
+    if (genannt) return genannt;
     if (zweigAutor === undefined) {
-        const z = require("child_process").spawnSync("git", ["rev-parse", "--abbrev-ref", "HEAD"], { cwd: ROOT, encoding: "utf8", timeout: 5000, windowsHide: true }); // prettier-ignore
-        const n = String((z && z.stdout) || "").trim();
-        zweigAutor = n && !ZWEIG_DER_LINIE.test(n) && /^[\w.-]{1,40}$/.test(n) ? n : null;
+        const g = gitVerzeichnis(ROOT);
+        let head = "";
+        try {
+            head = g ? fs.readFileSync(path.join(g, "HEAD"), "utf8") : "";
+        } catch {
+            head = ""; // kein git-Verzeichnis: ohne Zweig heißt der Rufer „unbenannt“, beim Namen
+        }
+        zweigAutor = zweigAusHead(head);
     }
-    return (i > 0 && process.argv[i + 1]) || process.env.WERKBANK_AUTOR || zweigAutor || "unbenannt";
+    return zweigAutor || "unbenannt";
 };
 // EIN SELBSTTEST BERÜHRT NIE DIE LEBENDE WELT (fluss 24; 5.12.: `werkbank nerv --selbsttest` fuhr einen echten Nerv und schrieb zwei
 // fremde ROT-Zeilen ins Bruch-Buch der Meister-Welt): ein Prozess mit `--selbsttest`/`--selftest` ruft eine Tür nur, die er selbst
@@ -3070,6 +3085,7 @@ module.exports = {
     werkbankTor,
     werkbankRuf,
     werkbankAutor,
+    zweigAusHead,
     attrappeAn,
     selbsttestTuer,
     seitenAbbruch,

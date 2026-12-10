@@ -277,12 +277,15 @@ function worteKopf(extra = {}, kopf = "WORTE") {
     const blatt = werkJson(WERK_WUNDEN);
     const baum = path.resolve(root);
     const B = blatt && blatt.baeume ? blatt.baeume[baum] : null;
-    // (tuer3, 19:27) der Rückweg erbt: ein Wort an einen toten Macher meines Buchs ist meins (`wortErbe`, das Urteil `platzTot`)
+    // (tuer3, 19:27) der Rückweg erbt: ein Wort an einen toten Macher meines Buchs ist meins (`wortErbe`, das Urteil `platzTot`); (platz7
+    // A21) das Urteil kommt aus seinem eigenen Blatt — der Kopf jeder Antwort lud dafür das Brief-Buch (0,1 s kalt je Griff der Hand)
     const totU = new Map();
-    const tot = (n) => (totU.has(n) ? totU.get(n) : (totU.set(n, require("./brief.cjs").platzTot(n, jetzt)), totU.get(n)));
+    const tot = (n) => (totU.has(n) ? totU.get(n) : (totU.set(n, require("./platz-leben.cjs").platzTot(n, jetzt)), totU.get(n)));
     // (platz8, A20) das Erbe folgt der Zeile (`wortErbe`): die Zeilen der Briefe, gelesen erst, wenn ein Toter adressiert ist
     let zv = null;
-    const zeilenVon = (n) => (zv || (zv = ((BR, b) => (m) => BR.zeileVon(((b[m] || {}).fuenf || {}).gesetz))(require("./brief.cjs"), require("./brief.cjs").briefeJetzt(jetzt).briefe)))(n); // prettier-ignore
+    // (platz7 A21) die Zeilen eines Briefs aus dem Blatt des Platzes und dem Strom, den dieser Kopf schon las (`F` unten) — bis hier lud
+    // jeder Griff dafür das Brief-Buch und las den Strom ein zweites Mal (52 ms im Faden der Hand)
+    const zeilenVon = (n) => (zv || (zv = ((PL, b) => (m) => PL.zeileVon(((b[m] || {}).fuenf || {}).gesetz))(require("./platz-leben.cjs"), require("./platz-leben.cjs").briefeJetzt(jetzt, F).briefe)))(n); // prettier-ignore
     const ich = { autor, geraet: W.geraetHier(), namen: [B && B.name, path.basename(baum)].filter(Boolean), dateien: B ? [...B.offen.map((o) => o.d), ...B.gelandet.flatMap((g) => g.dateien || [])] : [], tot, zeilenVon, ...extra }; // prettier-ignore
     const F = W.wortLesen(jetzt);
     // (platz8, A15) EINMAL je Hörer: ein zweites Wort desselben Schlüssels (`koordKlasse`) quittiert der Koordinator still mit

@@ -226,7 +226,7 @@ hauptLauf(async () => {
     // standen wörtlich schon in einer früheren (45 Läufe 9.12.); der Lauf beginnt mit dem Zug seiner Zeile (`brief` ohne `--fuenf`)
     if (!SELBST && !hat("wache")) require("./lib/haushalt.cjs").gesagtAnlegen({ autor: process.env.WERKBANK_AUTOR, cmd, frisch: cmd === "brief" && !hat("fuenf") }); // prettier-ignore
     // tausch und probe tragen die Uhr immer, jeder andere kurze Griff ab FLUSS_MS; was hängt (Folge, Tür, Ohr), trägt keine
-    if (!SELBST && cmd && !["start", "folge", "erwachen", "reflex"].includes(cmd) && !hat("warte") && !hat("wache")) rufUhrAn(argv.filter((x, i) => x !== "--port" && argv[i - 1] !== "--port").join(" ").slice(0, 80), ["tausch", "probe"].includes(cmd) ? 0 : FLUSS_MS); // prettier-ignore
+    if (!SELBST && cmd && !["start", "folge", "erwachen", "reflex"].includes(cmd) && !hat("warte") && !hat("wache")) rufUhrAn(argv.filter((x, i) => x !== "--port" && argv[i - 1] !== "--port").join(" ").slice(0, 80), ["tausch", "probe"].includes(cmd) || process.env.WERKBANK_GANZ ? 0 : FLUSS_MS); // prettier-ignore
     rufGlied("Laden");
     if (["start", "folge", "reflex"].includes(cmd) && !SELBST) hakenSetzen();
     // DER WUNDEN-KOPF: jede Antwort an einen Autor beginnt mit seinen offenen Wunden (nie am Wächter selbst, nie im Selbsttest)
