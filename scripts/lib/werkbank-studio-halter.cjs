@@ -1095,6 +1095,8 @@ async function studioHalter() {
                 if (o.sicht) o.pose = { ...((await werte(STUDIO_STAND)).pose || {}), sicht: o.sicht };
             }
             if (!o.gleichNach) o.unruhig = "zwei Bilder nacheinander blieben verschieden (12 Versuche) — die Seite steht nicht";
+            // (platz6) die Uhr der Bühne zum Bild (Bruchteil des Tags) — das Paar vorher ↔ nachher (mappe.cjs paarGleich) liest `buehne.uhr`
+            o.buehne = { uhr: await werte(STUDIO_UHR).catch(() => null) };
             const h = pngHelle(png);
             if (h.mittel < BLICK_SCHWARZ.mittel && h.max < BLICK_SCHWARZ.max) o.schwarz = `die Leinwand ist schwarz (Luma ${h.mittel} im Mittel, ${h.max} hellstes Pixel)`;
             let bild = png;

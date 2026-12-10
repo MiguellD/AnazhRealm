@@ -7,7 +7,7 @@
 // Ziel-Farbe mit Schutt) — eben, offen, die Farbe der Erde der Palette (`BODEN_FARBE.dirt`). Die Halme der Nah-Wiese und die Streu
 // stehen NICHT hier: der Rasen zeigt den Grund, den der Stoff ihm gibt.
 // Die Sichten der Werkbank (`studio gelaende reihe --sichten`): je Streifen Augenhöhe 1,6 m, Blick 45° zum Boden —
-//   pflaster=-12,1.6,6>-12,0,7.6 · weg=-4,1.6,6>-4,0,7.6 · acker=4,1.6,6>4,0,7.6 · rasen=12,1.6,6>12,0,7.6
+//   pflaster=-12,1.6,6>-12,0,7.6 · weg=-4,1.6,6>-4,0,7.6 · acker=4,1.6,6>4,0,7.6 · rasen=12,1.6,6>12,0,7.6 · land=0,260,20>0,0,300
 // das Feld des Korns (`--feld`) misst je Zelle E20 (der Anteil der Leistung über 20 Zyklen je Feldbreite) gegen das Foto der Klasse.
 "use strict";
 (function () {
@@ -298,12 +298,89 @@
         STUDIO.wecke();
         return kartenStand(wirt);
     };
+    // DAS LAND DER ZEILE (A21, 10.12.: „ein DEIN WEG ins Studio taugt erst, wenn das Studio den Ort der Zeile zeigt“): die Makro-Fläche
+    // der Welt (`_terrainMacroSurfaceY`, dieselbe Funktion wie Fern-Ring und Chunk) und ihre Gewässer (`wasserSpiegel` des Kerns: Meer,
+    // See, Fluss) als Tafel neben dem Feld — LAND.halb m um die Mitte, maßstabsgleich verkleinert (1 : LAND.mass, Höhe wie Breite), damit
+    // jeder Schnitt an Relief und Flussnetz hier sein Bild hat statt in 7,8 GB. Der Maßstab einer Reliefkarte: Imhof 1965, Überhöhung 1.
+    const LAND = Object.freeze({ halb: 3000, teilung: 160, mass: 15, z0: 300 });
+    const land = (wirt) => {
+        // die Gewässer stehen erst mit der Heimat der Hydrosphäre (sie entsteht im Faden, `_hydroBestellen`) — die Tafel wartet auf sie
+        // OFFEN (FUND worlds/gelaende): die Bühne fährt keinen Voxel-Faden, die Heimat entsteht dort nie — ohne sie nennt der Stand es
+        const H = wirt.state.hydrosphere && wirt.state.hydrosphere.ready ? wirt.state.hydrosphere : { fluesse: "ohne Hydrosphäre: 0", seen: 0 };
+        const mx = H.dim ? H.originX + (H.dim * H.cell) / 2 : 0;
+        const mz = H.dim ? H.originZ + (H.dim * H.cell) / 2 : 0;
+        const T = window.THREE;
+        const K = globalThis.__gelaendeCore;
+        const L = wirt._gelaende();
+        const n = LAND.teilung + 1;
+        const schritt = (2 * LAND.halb) / LAND.teilung;
+        const meer = typeof L.waterLevel === "number" ? L.waterLevel : 0;
+        const pos = new Float32Array(n * n * 3);
+        const farbe = new Float32Array(n * n * 3);
+        const hoch = new Float32Array(n * n);
+        const nass = new Uint8Array(n * n);
+        for (let j = 0; j < n; j++)
+            for (let i = 0; i < n; i++) {
+                const x = mx - LAND.halb + i * schritt;
+                const z = mz - LAND.halb + j * schritt;
+                const y = wirt._terrainMacroSurfaceY(x, z, false);
+                const w = H.dim ? K.wasserSpiegel(L, x, z) : -Infinity;
+                const k = i + j * n;
+                hoch[k] = Math.max(y, w);
+                nass[k] = w > y + 0.05 ? 1 : 0;
+                pos.set([(x - mx) / LAND.mass, (hoch[k] - meer) / LAND.mass, LAND.z0 + (z - mz) / LAND.mass], k * 3);
+            }
+        const idx = [];
+        for (let j = 0; j < n; j++)
+            for (let i = 0; i < n; i++) {
+                const k = i + j * n;
+                const dx = hoch[Math.min(i + 1, n - 1) + j * n] - hoch[Math.max(i - 1, 0) + j * n];
+                const dz = hoch[i + Math.min(j + 1, n - 1) * n] - hoch[i + Math.max(j - 1, 0) * n];
+                const hang = Math.min(1, Math.hypot(dx, dz) / (2 * schritt) / 0.6); // 0,6 = 31° — Fels statt Grün
+                const h = (hoch[k] - meer) / 800;
+                const c = nass[k] ? [0.12, 0.3, 0.46] : h < 0.25 ? [0.3, 0.42, 0.18] : h < 0.6 ? [0.42, 0.4, 0.26] : h < 1 ? [0.46, 0.44, 0.4] : [0.86, 0.88, 0.9]; // prettier-ignore
+                const r = nass[k] ? 1 : 1 - 0.35 * hang;
+                farbe.set([c[0] * r, c[1] * r, c[2] * r], k * 3);
+                if (i < n - 1 && j < n - 1) idx.push(k, k + n, k + 1, k + 1, k + n, k + n + 1);
+            }
+        const geo = new T.BufferGeometry();
+        geo.setAttribute("position", new T.BufferAttribute(pos, 3));
+        geo.setAttribute("color", new T.BufferAttribute(farbe, 3));
+        geo.setIndex(idx);
+        geo.computeVertexNormals();
+        geo.computeBoundingSphere();
+        const m = new T.Mesh(geo, wirt._buildToonNodeMaterial({ vertexColors: true, side: T.DoubleSide }));
+        m.name = "boden-land";
+        m.receiveShadow = true;
+        stand.land = { mitte: [Math.round(mx), Math.round(mz)], fluesse: H.fluesse, seen: H.seen, nass: nass.reduce((a, b) => a + b, 0) / nass.length, hoch: [Math.min(...hoch), Math.max(...hoch)].map((v) => Math.round(v)) }; // prettier-ignore
+        return m;
+    };
+    // die Tafel legt sich hinter das Feld (`legen`), eigenständig: ein heißer Tausch dieser Datei nimmt die alte Tafel und legt neu
+    let landGelegt = null;
+    const landLegen = (g, S) => {
+        legen(g, S);
+        if (landGelegt) return;
+        landGelegt = gelegt.then(() => S.buehne.engine()).then((wirt) => {
+            for (let o; (o = S.szene.getObjectByName("boden-land")); ) {
+                S.szene.remove(o);
+                o.geometry.dispose();
+            }
+            S.szene.add(land(wirt));
+            const d = stand.land;
+            standEl.textContent += `\nLand 1:${LAND.mass} um ${d.mitte.join(" | ")} (z ${LAND.z0}): ${d.fluesse} Flüsse · ${d.seen} Seen · nass ${(100 * d.nass).toFixed(1)} % · Höhe ${d.hoch.join(" … ")} m`; // prettier-ignore
+            STUDIO.wecke();
+        });
+        landGelegt.catch((e) => {
+            stand.fehler = String((e && e.message) || e);
+            standEl.textContent = "DER BODEN · FEHLER (Land) " + stand.fehler;
+        });
+    };
     const STUDIO = AnazhHuelle.studio({
         welt: "gelaende",
         ziel: app,
         fov: 75, // die Brennweite der ersten Person der Welt
         werk: (wirt) => ({ preset: rezeptDer(wirt, "ausstattung"), seed: 1 }),
-        nachBau: legen,
+        nachBau: landLegen,
         takt: () => karten !== null && !!STUDIO.buehne.wirt && kartenTakt(STUDIO.buehne.wirt),
     });
     window.__boden = {

@@ -60,7 +60,7 @@ function paarGleich(a, b) {
     else { const d = Math.abs(ua - ub) % 24; if (Math.min(d, 24 - d) > PAAR.uhrH) g.push(`Uhr ${ua} ↔ ${ub} h`); } // prettier-ignore
     const sa = (a.alter && a.alter.saison) ?? (a.buehne && a.buehne.saison), sb = (b.alter && b.alter.saison) ?? (b.buehne && b.buehne.saison); // prettier-ignore
     if (sa != null && sb != null && sa !== sb) g.push(`Saison ${sa} ↔ ${sb}`);
-    const ka = pa.kamera, kb = pb.kamera; // prettier-ignore
+    const ka = pa.kamera || pa.ort, kb = pb.kamera || pb.ort; // prettier-ignore — (platz6) das Studio-Bild nennt die Kamera `pose.ort`
     if (!Array.isArray(ka) || !Array.isArray(kb)) g.push("ohne Pose");
     else { const d = Math.hypot(ka[0] - kb[0], ka[1] - kb[1], ka[2] - kb[2]); if (!(d <= PAAR.kameraM)) g.push(`Kamera ${d.toFixed(2)} m auseinander`); } // prettier-ignore
     const w = (x, y) => { const d = Math.abs(x - y) % (2 * Math.PI); return Math.min(d, 2 * Math.PI - d); }; // prettier-ignore
@@ -1274,6 +1274,9 @@ function mappeSelbsttest() {
         // das Welt-Bild `bild`: Uhr als Bruchteil des Tags in `buehne`, die Pose als Blick-Vektor — gleich grün, 1,2 h oder 10° rot
         const bi = (uhr, blick = [0.668, -0.328, 0.668]) => ({ pose: { kamera: [-110, 150, -110], blick }, buehne: { uhr, saison: "summer" } });
         pf.push([bi(0.3), bi(0.3), true], [bi(0.3), bi(0.35), false], [bi(0.3), bi(0.3, [0.8, -0.328, 0.5]), false]);
+        // (platz6) das Studio-Bild `studio <name> bild --kamera`: die Kamera heißt `pose.ort` — gleich grün, 2 m daneben rot
+        const st = (x) => ({ pose: { ort: [x, 260, 20], ziel: [0, 0, 300], blick: [0, -0.68, 0.733] }, buehne: { uhr: 0.18 } });
+        pf.push([st(0), st(0), true], [st(0), st(2), false]);
         for (const [a, b, soll] of pf) if (paarGleich(a, b).gleich !== soll) f.push(`das Paar ${JSON.stringify([a && a.alter, b && b.alter])}: ${paarGleich(a, b).grund} (Soll ${soll ? "gleich" : "ungleich"})`); // prettier-ignore
         // (platz3) der Werktisch eines Kern-Briefs: die gewählte Lösung trägt ein Wort der Zeile 2 → grün; ein fremdes Wort rot; ein Studio-Brief
         // verlangt weiter sein Studio
