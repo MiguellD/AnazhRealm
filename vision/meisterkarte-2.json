@@ -12079,10 +12079,10 @@
    "summe": {
     "kriterien": 40,
     "sprossen": 274,
-    "heute": 22,
+    "heute": 23,
     "kern": 0,
     "kernDazu": 0,
-    "anteilHeute": 8.2,
+    "anteilHeute": 8.7,
     "anteilKern": 0
    },
    "perspektiven": [
@@ -13171,7 +13171,7 @@
        "richter": "fremder Nachbau, Stichprobe 100 Welten: Welt-Bild an gleicher Pose gleich in 100 %"
       }
      ],
-     "heute": 1,
+     "heute": 2,
      "kern": 0,
      "fuss": "gemessen",
      "beleg": "Welt 1 041 B, Regel 335 B, Bauplan 428 B, signiert, forkbar; Fusion byte-gleich auf zwei Geräten (§28.K2) — headless; fremdes Gerät mit frischem Profil ungemessen (§22.K5 1/2). — KARTE: 0 — headless (R2).",
@@ -20102,11 +20102,11 @@
  "summe": {
   "kriterien": 253,
   "sprossen": 1718,
-  "heute": 214,
+  "heute": 215,
   "davonKopplungen": 33,
   "kern": 1,
   "kernDazu": 1,
-  "anteilHeute": 11.4,
+  "anteilHeute": 11.5,
   "anteilKern": 0.1,
   "kapitel": 7,
   "perspektiven": 42,
@@ -20117,7 +20117,7 @@
   },
   "gliederLeitern": 9,
   "beide": 88,
-  "nachwache": 126
+  "nachwache": 127
  },
  "zusammengelegt": [
   {

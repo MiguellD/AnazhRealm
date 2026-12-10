@@ -17753,9 +17753,22 @@
    "naechste": true,
    "hash": "3acb4fbe7414",
    "richter": "B (anderes Gerät, Speicher leer) sieht das Werk; Bildpaar A ↔ B gleich ± Rauschen",
-   "woerter": [],
-   "grund": "„B (anderes Gerät, Speicher leer) sieht das Werk“ nennt kein Maß · „Bildpaar A ↔ B gleich ± Rauschen“ nennt kein Maß",
-   "teil": []
+   "woerter": [
+    {
+     "wort": "bildpaar_pixe",
+     "richtung": "≥",
+     "soll": 0.75,
+     "einheit": null,
+     "aus": "Pixel-Anteil ≥ 0,75 (Lin 2014)",
+     "quelle": "Lin 2014",
+     "gesetzt": {
+      "zeile": "Bildpaar gleich Werk an beiden Tueren",
+      "um": "2026-12-10T01:14:28.839Z",
+      "kopf": "1362b2f871e776ae97d23934d8324c075804b9cb",
+      "von": "platz3"
+     }
+    }
+   ]
   },
   {
    "leiter": "erleben.schoepfen.teilen",

@@ -1,0 +1,44 @@
+{
+ "leiter": "erleben.schoepfen.teilen",
+ "sprosse": 2,
+ "sha": "1362b2f871e776ae97d23934d8324c075804b9cb",
+ "datum": "2026-12-10T03:13:08.995Z",
+ "soll": "B (anderes Gerät, Speicher leer) sieht das Werk; Bildpaar A ↔ B gleich ± Rauschen",
+ "geraete": [
+  {
+   "geraet": "radeon",
+   "richter": {
+    "wert": "bildpaar_pixe 0.889 (≥ 0.75)",
+    "urteil": "GRÜN"
+   },
+   "preis": {
+    "fehlt": "die Mappe trägt keinen Preis — der Preis ist die Leiter same.preis"
+   }
+  }
+ ],
+ "nerv": {
+  "art": "GRÜN",
+  "quelle": "mappe: das K des Machers bei lande (scripts/lib/mappe.cjs buchtAus → tafel-akte.cjs mappeAkten)",
+  "autor": "platz3",
+  "tuer": null,
+  "mappe": "artifacts/meister-1012/platz3-mappe.html",
+  "bild": "artifacts/meister-1012/platz3-mappe.png",
+  "woerter": [
+   {
+    "wort": "bildpaar_pixe",
+    "vorher": 0.14,
+    "wert": 0.889,
+    "richtung": "≥",
+    "soll": 0.75,
+    "einheit": null,
+    "quelle": "Lin 2014",
+    "gesetzt": {
+     "zeile": "Bildpaar gleich Werk an beiden Tueren",
+     "um": "2026-12-10T01:14:28.839Z",
+     "kopf": "1362b2f871e776ae97d23934d8324c075804b9cb",
+     "von": "platz3"
+    }
+   }
+  ]
+ }
+}
