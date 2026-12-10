@@ -6288,6 +6288,22 @@ function zeilenStartHaelt(presetId, st, zeilen) {
     }
     return null;
 }
+// DER NERV DER RINDE (B9; Carpentier, Giguère & Gaudreault 2018, BarkNet: die Rinde allein nennt die Art zu 97,81 % je Baum): ein
+// Zug an einer Achsen-Zeile formt den Baum, er wechselt nie seine Art — die Rinde der gezogenen Dials ist die der Art (phyto-core
+// `rindeDerArt`). Zwei Phänotypen, saat-frei, O(1) je Ruhe der Hand; still (null) bis zum Bruch, dann der Satz für `_bruchMelden`.
+function zugRindeHaelt(presetId, ov) {
+    const pre = PRESETS[presetId],
+        A = pre && pre.s ? __achsenDerArt(pre) : null,
+        core = typeof self !== "undefined" && self.__phytoCore;
+    if (A !== REGLER_ACHSE.tree || !ov || !core || typeof core.artPhaenotyp !== "function") return null;
+    const D = Object.assign({}, pre.s);
+    for (const [id, dial] of A) if (typeof ov[id] === "number") D[dial] = ov[id];
+    const art = core.artPhaenotyp(pre.s, pre).barkType,
+        zug = core.artPhaenotyp(D, pre).barkType;
+    if (art === zug) return null;
+    const an = A.filter(([, dial]) => D[dial] !== pre.s[dial]).map(([id, dial]) => `${id} ${pre.s[dial]} → ${D[dial]}`);
+    return `RINDE: ${presetId} wechselt am Zug (${an.join(", ")}) die Rinde ${art} → ${zug} — die Rinde trägt die Art (Carpentier et al. 2018: 97,81 % je Baum) · Täter phyto-core artPhaenotyp (B9)`;
+}
 // DIE PRÄGUNG AUF DEN P-VEKTOR (stoffe.K5#2, w13-jung-gestalt) — der EINE Weg eines `ov` in die Parameter, für den Körper
 // (buildInstance) wie für den gefühlten Baum (skelettDerGestalt): jeder Schlüssel ersetzt sein Feld NACH der Ableitung (die
 // Regler der Werkstatt, die Wald-Overrides), das Alter nie — `ov.alter` ist der Eingang der Ableitung (phyto-core
@@ -13500,6 +13516,7 @@ __terrainCore.GRAS_SPITZE_HELL = GRAS_SPITZE_HELL;
 // DIE WIESE (W1): der Büschel-Tint und die Bodenschicht reisen zum Stamm — Labor und Nah-Wiese lesen dasselbe Gesetz.
 __terrainCore.wiesenTint = wiesenTint;
 __terrainCore.zeilenStartHaelt = zeilenStartHaelt; // B9 — der Nerv des Regler-Starts, die Werkstatt meldet seinen Satz
+__terrainCore.zugRindeHaelt = zugRindeHaelt; // B9 — der Nerv der Rinde am Zug, die Werkstatt meldet seinen Satz
 __terrainCore.wiesenTintMittel = wiesenTintMittel; // w28-wiese-schale — der Tint des Orts im Mittel (der Grund der Wiese)
 __terrainCore.groundCover = groundCover;
 // DIE PLATZIERUNG (Welt-Skala je Preset) reist mit zum SYNCHRONEN Stamm-Leser (rein additiv, Leben-Schau 2, 09.10.): die

@@ -1165,7 +1165,7 @@
         return kb > 0 ? Math.max(0, kb - yb) : dh;
     }
 
-    function treePhenotype(api, slim, trop, delta, leaf) {
+    function treePhenotype(api, slim, trop, delta, leaf, typ) {
         const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
         const lerp = (a, b, t) => a + (b - a) * t;
         const conif = clamp((api - 0.62) / 0.2, 0, 1);
@@ -1174,12 +1174,20 @@
         const weep = !isCon && !isShrub ? clamp((trop - 0.5) / 0.4, 0, 1) : 0;
         let height = lerp(2.2, 6.0, api * 0.35 + leaf * 0.3 + (1 - slim) * 0.35);
         if (isCon) height *= 1.4;
-        let barkType;
-        if (isShrub) barkType = "smooth";
-        else if (isCon) barkType = slim < 0.4 ? "sequoia" : "conifer";
-        else if (weep > 0.4) barkType = "willow";
-        else if (slim > 0.66) barkType = "birch";
-        else barkType = "oak";
+        // `typ` (B9): die Rinde der Art (`artPhaenotyp`) — ohne ihn wählen die Schwellen der Dials, die die Art trägt
+        const barkType =
+            typ ||
+            (isShrub
+                ? "smooth"
+                : isCon
+                  ? slim < 0.4
+                      ? "sequoia"
+                      : "conifer"
+                  : weep > 0.4
+                    ? "willow"
+                    : slim > 0.66
+                      ? "birch"
+                      : "oak");
         if (barkType === "sequoia") height *= 1.6;
         if (isShrub) height = lerp(1.5, 2.6, leaf * 0.5 + 0.5);
         const oakness = clamp((1 - slim) * 1.5, 0, 1) * (1 - conif) * (1 - weep * 0.7);
@@ -1631,8 +1639,15 @@
     // Buche ihre glatte graue Rinde, der Karst-Baum seinen Wurzelanlauf, das Totholz seine vergraute Borke). Die EINE
     // Quelle für Rinde, Laubfarbe, Nadel-Art und Krone jedes Baums — die Ableitung `treeParams`, die Fern-Farbe und die
     // Nadel der Karte im Wirt, die Pflanzen-Linsen lesen sie; eine Hand-Abschrift im Preset gibt es nicht mehr.
+    // DIE RINDE GEHÖRT DER ART (B9; Carpentier, Giguère & Gaudreault 2018, BarkNet: 23 Arten aus der Rinde allein zu 97,81 % je Baum
+    // über alle Stammdurchmesser): ihr Typ (Borke, Laubton, der Mammut-Wuchs) folgt den Dials der Art (`art.s`), nie dem Zug der Hand —
+    // bis B9 wählten die Schwellen der gezogenen Dials ihn: die Eiche trug ab slim 0,66 die Birke, ab trop 0,66 die Weide.
+    function rindeDerArt(art) {
+        const s = art && art.s;
+        return s ? treePhenotype(s.api, s.slim, s.trop, s.delta, s.leaf).barkType : undefined;
+    }
     function artPhaenotyp(dials, art) {
-        const ph = treePhenotype(dials.api, dials.slim, dials.trop, dials.delta, dials.leaf);
+        const ph = treePhenotype(dials.api, dials.slim, dials.trop, dials.delta, dials.leaf, rindeDerArt(art));
         return art && art.ph ? Object.assign(ph, art.ph) : ph;
     }
     // DIE EINE ABLEITUNG Dials → P (K24): `dials` = {api,slim,trop,delta,leaf} (das Rezept), `seedInt` = die Saat

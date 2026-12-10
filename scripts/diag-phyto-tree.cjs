@@ -184,6 +184,43 @@ const pPaare = vm.runInContext(
 const pRot = pPaare.map((p) => p.fall + ": " + pDiff(JSON.parse(p.gesehen), JSON.parse(p.gesetz)).join(", ")).filter((z) => !z.endsWith(": "));
 for (const z of pRot.slice(0, 3)) console.log("      P-ZWILLING " + z);
 ok(`P-Zwilling: gesehener Baum (deriveParamsPlant) = Gesetz (treeParams), ${PZ.arten.length} Arten × ${PZ.samen.length} Gestalten × ${PZ.stufen.length} Stufen`, !pRot.length, pPaare.length + " Fälle, " + pRot.length + " abweichend");
+// DIE RINDE AM ZUG (B9; Carpentier, Giguère & Gaudreault 2018, BarkNet: die Rinde allein nennt die Art zu 97,81 % je Baum): jede
+// Baum-Art über jede Achsen-Zeile in 101 Schritten — der Nerv `zugRindeHaelt` bleibt still, die Höhe springt je Schritt < 2 % (Regan
+// & Hamstra 1992). Selbsttest: die Mutante (die Rinde aus den gezogenen Dials, das Gesetz vor B9) feuert beim Namen.
+const rindeFege = (mutante) =>
+    vm.runInContext(
+        `(function () {
+        const C = self.__phytoCore, ap = C.artPhaenotyp, wechsel = [];
+        let hoch = 0;
+        if (${mutante}) C.artPhaenotyp = (d, art) => ap(d, art && { ph: art.ph });
+        try {
+            for (const id in PRESETS) {
+                const pre = PRESETS[id];
+                if (pre.kind !== "tree" || !pre.s) continue;
+                for (const [zid, dial] of REGLER_ACHSE.tree) {
+                    const z = PARAMS_BY_KIND.tree.find((r) => r.id === zid);
+                    let vor = null, hv = null;
+                    for (let i = 0; i <= 100; i++) {
+                        const v = z.min + ((z.max - z.min) * i) / 100, s = zugRindeHaelt(id, { [zid]: v });
+                        const t = s ? (s.match(/Rinde \\w+ → (\\w+)/) || [])[1] : "art", h = C.artPhaenotyp(Object.assign({}, pre.s, { [dial]: v }), pre).height;
+                        if (vor !== null && t !== vor) wechsel.push(id + "." + zid + "@" + v.toFixed(2) + " " + vor + "→" + t);
+                        if (hv) hoch = Math.max(hoch, Math.abs(h / hv - 1));
+                        vor = t;
+                        hv = h;
+                    }
+                }
+            }
+        } finally {
+            C.artPhaenotyp = ap;
+        }
+        return { wechsel, hoch };
+    })()`,
+        fsb
+    );
+const [rindeMut, rindeIst] = [rindeFege(true), rindeFege(false)];
+console.log(`      RINDE vorher (Mutante) ${rindeMut.wechsel.length} Wechsel, Höhe je Schritt ${(rindeMut.hoch * 100).toFixed(1)} % · nachher ${rindeIst.wechsel.length} Wechsel, ${(rindeIst.hoch * 100).toFixed(1)} % — ${rindeMut.wechsel.join(" | ")}`);
+ok("Rinde am Zug Selbsttest: die Rinde aus den gezogenen Dials feuert", rindeMut.wechsel.length > 0, rindeMut.wechsel[0] || "still");
+ok("Rinde am Zug: jede Baum-Art über jede Achsen-Zeile ohne Rindenwechsel, Höhe je Schritt < 2 %", !rindeIst.wechsel.length && rindeIst.hoch < 0.02, rindeIst.wechsel[0] || (rindeIst.hoch * 100).toFixed(1) + " %");
 
 // ── DAS SKELETT IM HAUPT-THREAD (Integration K20 × K16) ──
 // Der gefühlte Baum (`_baumGestaltTeile` ← `_populateBlockerAABBs` ← `spawnArchitecture`) wächst `skelettDerGestalt` im

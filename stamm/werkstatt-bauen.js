@@ -2676,6 +2676,9 @@ class AnazhRealm_werkstatt_bauen {
                     ws.studioOv[preset][id] = v;
                 },
                 nachRuhe: () => {
+                    const rindeSatz =
+                        tcB9 && tcB9.zugRindeHaelt ? tcB9.zugRindeHaelt(preset, ws.studioOv[preset]) : null;
+                    if (rindeSatz) this._bruchMelden(rindeSatz);
                     if (typeof this._workshopRebuildPreviewMesh === "function") this._workshopRebuildPreviewMesh();
                     if (this._wsKostenMessen) this._wsKostenMessen();
                 },
