@@ -1,0 +1,2 @@
+datei;url;lizenz;wahrheit;beleg;status;mass;sha256
+001_swe-agent-components.png;https://arxiv.org/html/2405.15793v3/swe-agent-components.png;CC BY 4.0;Fenster 100 Zeilen loest am meisten, 30 Zeilen -3,7 pp, ganze Datei verliert den Fokus (Ablation SWE-bench Lite 300);Yang et al. 2024, SWE-agent: Agent-Computer Interfaces, NeurIPS, arXiv 2405.15793, Abb. 10 File Viewer und Search;ok;Fenster 100 Zeilen loest am meisten, 30 Zeilen -3,7 pp, ganze Datei verliert den Fokus (Ablation SWE-bench Lite 300);9d85f5fcfad7d5b96f80265f2d2e152a8276529bdd0cd47f695e2b040e4e38ca
