@@ -1448,8 +1448,9 @@ class AnazhRealm_feld_leben {
                                             this._bruchMelden(
                                                 `KRATER OHNE GESETZ (planet-core kraterHaelt, einschlag1): ${riss}`
                                             );
-                                        const abw = [0.25, 0.5, 0.75].map((f) => Math.abs(ring(f) / d - f * f));
-                                        return { dD: d / c.dM, profil: (100 * (abw[0] + abw[1] + abw[2])) / 3 };
+                                        // das Profil gegen die gemessene Kurve von Meteor Crater (USGS 3DEP), nie gegen die Parabel
+                                        const profil = PC.kraterProfilAbw((f) => ring(f) / d);
+                                        return { dD: d / c.dM, profil };
                                     });
                                     append([
                                         "chat.befehl.krater.weg",

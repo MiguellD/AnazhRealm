@@ -2161,7 +2161,16 @@ if (require.main !== module && isMainThread) { /* als Modul geladen: nur Exporte
     U.push({ name: 'Mass ueber alle Krater (vorher)', urteil: 'GRÜN', wert: alle.toFixed(1) + ' % ueber ' + nAlle + ' Krater · ' + ((ns() - a) / 1e9).toFixed(1) + ' s' });
     U.push({ name: 'einfache_krater_tiefe_durchmesser_abw_pct (Naepfe)', urteil: nNapf && napf <= 20 ? 'GRÜN' : 'ROT', wert: napf.toFixed(1) + ' % ueber ' + nNapf + ' Naepfe', schwelle: '≤ 20 %' });
     U.push({ name: 'Nerv still', urteil: bruch === 0 ? 'GRÜN' : 'ROT', wert: bruch });
-    const F = P.kraterForm(400, 9.81), k0 = { dM: 400, tiefeM: F.tiefeM, frisch: 1, komplex: 0 };
+    // C34: das Profil des Napfs (planet-core kraterNapf) gegen Meteor Crater 3DEP, daneben die frühere Parabel
+    const kN = { dM: 1170, tiefeM: 163, randM: 40, komplex: 0 }, anteil = (n) => (f) => (n ? Math.pow(f, n) : (P.kraterNapf(kN, f) - P.kraterNapf(kN, 0)) / kN.tiefeM);
+    const pN = P.kraterProfilAbw(anteil(0)), pP = P.kraterProfilAbw(anteil(2));
+    U.push({ name: 'profil_reale_krater_pct (Kern, Napf gegen Meteor 3DEP)', urteil: pN <= 15 ? 'GRÜN' : 'ROT', wert: pN.toFixed(1) + ' % · Parabel ' + pP.toFixed(1) + ' %', schwelle: '≤ 15 %' });
+    // C34 die Wand: der frische Pike-Napf von Meteors Größe — Neigung am Rand mit Meteors n (vorher) und mit der Wand-Grenze (jetzt)
+    const FP = P.kraterForm(1170, 9.81), kP = { dM: 1170, tiefeM: FP.tiefeM, randM: FP.randM, komplex: 0 };
+    const wV = (Math.atan((P.KRATER.napfN * 2 * kP.tiefeM) / 1170) * 180) / Math.PI, wJ = P.kraterWandGrad(kP);
+    const pPike = P.kraterProfilAbw((f) => (P.kraterNapf(kP, f) - P.kraterNapf(kP, 0)) / kP.tiefeM);
+    U.push({ name: 'Wandneigung am Rand in Grad (Pike-Napf D 1170 m, d/D ' + (kP.tiefeM / 1170).toFixed(3) + ', n ' + P.kraterNapfN(kP).toFixed(2) + ')', urteil: wJ <= P.KRATER.wandGrad + 0.01 ? 'GRÜN' : 'ROT', wert: wV.toFixed(1) + ' -> ' + wJ.toFixed(1) + ' Grad · Profil gegen Meteor ' + pPike.toFixed(1) + ' %', schwelle: '≤ 44 · Profil ≤ 15 %' });
+    const F = P.kraterForm(400, 9.81), k0 ={ dM: 400, tiefeM: F.tiefeM, frisch: 1, komplex: 0 };
     const p1 = P.kraterHaelt(k0, 0.5 * F.tiefeM), p2 = P.kraterHaelt(Object.assign({}, k0, { tiefeM: 0.3 * 400 }), 0.3 * 400);
     U.push({ name: 'Nerv feuert provoziert (Boden halb, Gesetz 0,3)', urteil: p1 && p2 ? 'GRÜN' : 'ROT', wert: (p1 || 'still') + ' · ' + (p2 || 'still') });
     drucken('Krater · Kern ' + P.VERSION, U); if (U.some(u => u.urteil !== 'GRÜN')) process.exit(1); }

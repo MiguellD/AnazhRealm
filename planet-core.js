@@ -4222,6 +4222,12 @@
     n20JeKm2A: 0.36e-14, steigung: 2, dMinM: 100, klassen: 11, uebergangKm: 3.2,
     tiefeA: 0.196, tiefeB: 1.01, randA: 0.036, randB: 1.01, komplexB: 0.301, bergA: 0.0049, bergB: 1.297, bodenAnteil: 0.4,
     auswurfR: 3, luftLM: 50, eisenAnteil: 0.05, abtragNassMJeMa: 30, abtragTrockenMJeMa: 0.3, kachelKm: 16, frischWahl: 0.95, ddBand: 0.2,
+    // DER NAPF (C34): Tiefe über dem Boden ~ rho^napfN — USGS 3DEP West-Ost durch Meteor Crater (D 1170 m, d 163 m) trägt bei r/R
+    // 0,25 · 0,5 · 0,75 den Anteil 0,008 · 0,074 · 0,363 der Tiefe (`profilMeteor`), die Parabel (n 2) liegt 14,4 % daneben, n 3,5 0,5 %
+    napfN: 3.5, profilR: Object.freeze([0.25, 0.5, 0.75]), profilMeteor: Object.freeze([0.008, 0.074, 0.363]),
+    // DIE WAND: die Neigung am Rand ist n·d/R — Meteor (n 3,5, d 163 m, R 585 m) steht dort bei atan(0,975) = 44,3°, steiler hält
+    // der Schutt nicht; ein tieferer Napf (Pike d/D 0,19) flacht n auf tan(44°)·R/d ab, statt die Wand über den Schutt zu stellen
+    wandGrad: 44,
     vKmS: 20, rhoImpaktor: 2700, rhoZiel: 2500, winkelGrad: 45,
     vorbilder: Object.freeze([
       Object.freeze({ name: 'Meteor Crater', lM: 40, vKmS: 12, rho: 7800, winkelGrad: 45, dM: 1190 }),
@@ -4334,6 +4340,31 @@
     const ab = istTiefeM / k.tiefeM - 1;
     if (!(Math.abs(ab) <= KRATER.ddBand)) return 'der Boden trägt ' + (+istTiefeM).toFixed(1) + ' m statt ' + k.tiefeM.toFixed(1) + ' m Tiefe (' + (100 * ab).toFixed(0) + ' %, D ' + k.dM.toFixed(0) + ' m)';
     return null;
+  }
+  // DIE FORM ÜBER DEM GRUND (C34, die eine Quelle für gelaende-core `kraterY` und das Studio): der Hub eines Kraters bei rho = r/R über
+  // dem geebneten Grund — innen der Napf randM − tiefeM·(1 − rho^napfN) (USGS 3DEP Meteor Crater), komplex der flache Boden bis 0,4 R
+  // mit Zentralberg (Hale & Grieve 1982), außen die Auswurf-Decke randM·(rho^−3 − 1/27)/(1 − 1/27) bis 3 R (McGetchin et al. 1973)
+  // der Exponent des Napfs: Meteors n, abgeflacht, wo n·d/R die Wand über tan(wandGrad) stellte (die Randneigung ist n·d/R)
+  const WAND_TAN = Math.tan((KRATER.wandGrad * Math.PI) / 180);
+  function kraterNapfN(k) {
+    return Math.min(KRATER.napfN, (WAND_TAN * k.dM) / (2 * k.tiefeM));
+  }
+  // die Neigung der Wand am Rand in Grad (die Steigung des Napfs bei rho 1)
+  function kraterWandGrad(k) {
+    return (Math.atan((kraterNapfN(k) * 2 * k.tiefeM) / k.dM) * 180) / Math.PI;
+  }
+  function kraterNapf(k, rho) {
+    if (rho >= 3) return 0;
+    if (rho > 1) return (k.randM * (1 / (rho * rho * rho) - 1 / 27)) / (1 - 1 / 27);
+    if (!k.komplex) return k.randM - k.tiefeM * (1 - Math.pow(rho, kraterNapfN(k)));
+    if (rho > 0.4) return k.randM - k.tiefeM * (1 - ((rho - 0.4) / 0.6) ** 2);
+    return k.randM - k.tiefeM + k.bergM * Math.exp(-((rho / 0.12) ** 2));
+  }
+  // das Profil eines Napfs gegen die gemessene Kurve: `anteil(f)` der Tiefe bei r/R f (Rand bis Mitte) → mittlere Abweichung in %
+  function kraterProfilAbw(anteil) {
+    let s = 0;
+    for (let i = 0; i < KRATER.profilR.length; i++) s += Math.abs(anteil(KRATER.profilR[i]) - KRATER.profilMeteor[i]);
+    return (100 * s) / KRATER.profilR.length;
   }
   // S2 DIE ENERGIE: die Abweichung des Gesetzes von den Vorbildern (Prozent, je Vorbild) auf der Schwere der Erde
   function kraterVorbildAbw() {
@@ -4451,7 +4482,7 @@
     planetPlan, planetScheibe, planetRodung, RODUNG_GESETZ, SAUERSTOFF_GESETZ, sauerstoffGeschichte, sauerstoffPal, OZON_GESETZ, ozonQuerschnitt, kanalAntwort, kanalMittel, ozonKanal, ozonProbe, planetRichtung, planetBreiteLaenge, planetPunkt, planetPunktR, planetHuelle, planetMeer, planetVulkane, planetKarte, planetKarteAusschnitt,
     KLIMA, KOEPPEN, WHITTAKER, planetKlimaGlobal, planetKlima, planetKlimaR, planetBiom, planetPet: petMm, KOHLENSTOFF_GESETZ, BODEN_C_GESETZ, pflanzenNpp, pflanzenKohlenstoff, kohlenstoffNachBrand, CO2_SAEGE_GESETZ, co2Saege,
     PLANET_WASSER_N: WASSER_N, planetWasserGitter, planetWasserR,
-    MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme, TREIBHAUS, planetKuesteDerZeit, KRATER, planetKrater, planetKraterNaechst, kraterForm, kraterAusEinschlag, kraterVorbildAbw, kraterHaelt, UMPOL, planetPolaritaet, planetStreifenProbe, ERDE_HYPS, PLATTEN, planetPlattenSaat, planetPlattenProbe,
+    MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme, TREIBHAUS, planetKuesteDerZeit, KRATER, planetKrater, planetKraterNaechst, kraterForm, kraterAusEinschlag, kraterVorbildAbw, kraterHaelt, kraterNapf, kraterNapfN, kraterWandGrad, kraterProfilAbw, UMPOL, planetPolaritaet, planetStreifenProbe, ERDE_HYPS, PLATTEN, planetPlattenSaat, planetPlattenProbe,
     planetAnker, planetFlaeche, planetKarteVon, planetOrt, planetGrossFeld, GROSS, ortEisZeit, EIS_ZEITEN, planetOrtDerZeit, planetLagerstaette, lagerstaetteHaelt, lagerstaettePasst, lagerstaetteJury, LAGER, LAGER_SETTING, NACHKLANG_MA, sternEpoche,
     horizontSenkung, horizontImBild, horizontHaelt, horizontProbe, blendeBeginntNeu, blendeBeginntNeuProbe,
     _intern: Object.freeze({ terme, planBytes, scheibeBytes, abschnitt, acosF, gdh1, fib, biomFarbe, wasserZellen, wasserLauf, guertelP, scheibeKern, tempoAbl, abschnittIndex,
