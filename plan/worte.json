@@ -17755,7 +17755,7 @@
    "richter": "B (anderes Gerät, Speicher leer) sieht das Werk; Bildpaar A ↔ B gleich ± Rauschen",
    "woerter": [
     {
-     "wort": "bildpaar_pixe",
+     "wort": "bildpaar_pixel_anteil",
      "richtung": "≥",
      "soll": 0.75,
      "einheit": null,
