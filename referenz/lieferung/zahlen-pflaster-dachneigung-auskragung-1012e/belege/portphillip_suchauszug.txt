@@ -1,0 +1,13 @@
+Auszug aus dem Ergebnis der Websuche vom 2026-12-10 (Suchtext: Port Phillip City Council "Conservation Details and Terminology" roof pitch Victorian gable), Quelle https://www.portphillip.vic.gov.au/media/eozbkfry/conservation_details_and_terminology.pdf. Der Text wurde so uebernommen, die Zeilennummern L18 bis L175 stammen aus dem Suchwerkzeug.
+L18: i) Early Victorian (1850s)
+L51: Roof Form
+L52: Hipped roof generally 20 to 30 degrees, pitch
+L53: with some simple parapets.
+L147: ii) Italianate (1850s to 1880s)
+L149: Roof
+L150: "M" shaped hipped slate roof to generally detached
+L174: Roof Form
+L175: 15 to 25 degrees pitch. Hipped, occasionally gabled.
+L299: 20 to 30 degrees pitch. "M" shaped, hipped.   (Epoche im Auszug nicht sichtbar, nicht uebernommen)
+L641-L644: Roof Form / 20 to 30 degree pitch, large gable ends, (perhaps with / porch roof form a minimum 15 degree pitch); low, wide over / hung roof.   (Epoche im Auszug nicht sichtbar)
+Abruf des PDF: curl am 2026-12-10 13:3x ergab HTTP 429 (25207 Byte Fehlerseite), WebFetch ergab eine Zeitueberschreitung.

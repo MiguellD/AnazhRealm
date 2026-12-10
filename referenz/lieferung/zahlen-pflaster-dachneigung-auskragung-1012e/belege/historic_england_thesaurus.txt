@@ -1,0 +1,3 @@
+Websuche am 2026-12-10, Treffer http://purl.org/heritagedata/schemes/eh_tmt2/concepts/102892 (Heritage Data): cc:license https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/, cc:attributionName Historic England, skos:prefLabel „Jettied Building“, skos:broader „Timber Framed Building“, skos:scopeNote „A building where the upper storeys rest on projecting floor joists and so create the effect of an overhang.“ Keine Masse.
+Abruf von historicengland.org.uk (Listing Selection Guide Domestic 1: Vernacular Houses): curl HTTP 403 (Pruefseite), WebFetch Zeitueberschreitung; nicht umgangen.
+Abruf von buildingarchaeology.org (Hewett, Jettying and floor-framing in medieval Essex): lieferte eine Pruefseite „One moment, please...“ statt des PDF; nicht umgangen.

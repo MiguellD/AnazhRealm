@@ -1,0 +1,5 @@
+Seite https://www.youtube.com/watch?v=fhGAY-KDQaQ am 2026-12-10 per curl abgerufen.
+Kanal: ['Eric Herot']
+Titel: ['Blizzard Nemo Snowfall Timelapse']
+Lizenzzeilen: ['Creative Commons Attribution license (reuse allowed)']
+Beschreibung (Anfang): ['Starting at about 12:20 pm Friday, before the snow had started to stick, and running until 2:07 pm Saturday, after the snowfall ended.']

@@ -1,0 +1,352 @@
+2026-12-10, Zuercher Zeit. Die Uhrzeiten sind die Dateizeiten der Zwischenstaende auf der Box (ls -l). Reihenfolge der Quellen: Commons, Openverse, iNaturalist, US-Behoerden, CC-BY-Zeitschriften; wo eine Quelle fuer ein Thema nicht passt, steht der Grund.
+13:24 Start der Runde (STAND.md), 4,6 GB frei.
+13:25 Commons-Videosuche (filetype:video, nur Public domain, CC0, CC BY, CC BY-SA; hier ohne Pflicht auf Dauer und Zeilen, in cand/vsearch.json) mit diesen 33 Suchbegriffen (Treffer insgesamt, davon mit freier Lizenz, mindestens 5 s und mindestens 480 Zeilen):
+  - time-lapse four seasons: 3 Treffer, 3 brauchbar
+  - timelapse seasons changing: 7 Treffer, 7 brauchbar
+  - timelapse snow melting: 4 Treffer, 1 brauchbar
+  - timelapse spring leaves: 1 Treffer, 1 brauchbar
+  - timelapse autumn foliage: 0 Treffer, 0 brauchbar
+  - timelapse construction building: 5 Treffer, 5 brauchbar
+  - timelapse construction site crane: 1 Treffer, 1 brauchbar
+  - timelapse bridge construction: 4 Treffer, 4 brauchbar
+  - timelapse tower construction: 2 Treffer, 2 brauchbar
+  - timelapse demolition: 3 Treffer, 3 brauchbar
+  - timelapse flood rising: 0 Treffer, 0 brauchbar
+  - timelapse tide: 6 Treffer, 6 brauchbar
+  - timelapse sunrise city: 3 Treffer, 3 brauchbar
+  - timelapse glacier: 17 Treffer, 17 brauchbar
+  - timelapse ice breakup: 0 Treffer, 0 brauchbar
+  - timelapse snowfall: 9 Treffer, 5 brauchbar
+  - timelapse day to night: 30 Treffer, 26 brauchbar
+  - timelapse growth plant: 4 Treffer, 2 brauchbar
+  - pedestrians walking street: 16 Treffer, 13 brauchbar
+  - people walking crossing fixed camera: 0 Treffer, 0 brauchbar
+  - pedestrian crossing: 30 Treffer, 26 brauchbar
+  - street scene 1900: 7 Treffer, 4 brauchbar
+  - Lumière: 30 Treffer, 18 brauchbar
+  - workers leaving factory: 14 Treffer, 4 brauchbar
+  - traffic timelapse intersection: 1 Treffer, 1 brauchbar
+  - cars driving highway: 30 Treffer, 30 brauchbar
+  - trams street: 30 Treffer, 25 brauchbar
+  - train arriving station: 30 Treffer, 28 brauchbar
+  - boats passing harbour: 1 Treffer, 1 brauchbar
+  - horse carriage street film: 5 Treffer, 2 brauchbar
+  - Edison film street: 26 Treffer, 9 brauchbar
+  - 1896 film street scene: 0 Treffer, 0 brauchbar
+  - archive film street: 30 Treffer, 19 brauchbar
+13:25 Kurzliste von 17 Titeln (cand/short1.json), 13:26 Kontaktboegen sh1.jpg und sh2.jpg, 13:27 acc0.jpg und acc1.jpg, 13:27 Lizenznachweis der Quellen (belege/ia_belfort.json und YouTube-Seiten per curl), 13:28 bis 13:29 Einzelbilder per Commons-API (iiurlparam seek, keine Videos gespeichert), 13:29 frames_check.jpg.
+13:32 bis 13:33 zweite Videosuche (Commons, filetype:video, Treffer insgesamt / brauchbar): Sortie de l usine Lumière 0/0; Arrival of a Train at La Ciotat 8/6; Employees leaving Pathé 0/0; crowd leaving the factory film 1900 0/0; New York street 1903 film 3/0; Brooklyn Bridge film 1899 2/1; Herald Square film 1896 0/0; Market Street San Francisco 1905 1/1; London Westminster Bridge film 1896 1/1; Paris Place de la Concorde film 30/29; Pittsburgh street scene film 1/1; Sunday morning crowd film 1901 0/0; people crossing the street fixed camera 4K 0/0; Shibuya crossing 9/9; Times Square pedestrians 4/4; road traffic timelapse fixed camera 0/0; busy intersection timelapse 0/0; highway traffic night timelapse 0/0; bike traffic 30/27; ferry arriving harbour 2/1. Danach Kontaktbogen sh3.jpg (13:33) und Metadaten (vmeta1.json 13:33), Einzelbilder, frames_all.jpg (13:40).
+
+VERWORFENE UND NICHT UEBERNOMMENE VIDEOS, mit Grund
+- 3 min pedestrian crossing Katella Avenue: gesichtet im Kontaktbogen: feste Kamera, aber der Bildausschnitt richtet sich auf den Ampel-Druckknopf, Gehende kaum im Bild
+- Alaskan Way Viaduct timelapse: gesichtet: Fahrt auf dem Viadukt (Quelle YouTube CC BY geprueft), zwischen den Einzelbildern keine nutzbare Veraenderung bei fester Kamera; Kamera bewegt sich mit dem Auto
+- Chicago Apple Store Construction Timelapse 2017-03-13: gesichtet: Schnitte, keine feste Kamera; zudem hat die Videobeschreibung Musik unter einer nichtkommerziellen Lizenz (YouTube-Seite HYQTxD6oK-8); nicht uebernommen
+- Lamplugh Glacier timelapse: gesichtet: keine sichtbare Veraenderung zwischen den Bildern
+- One Year. One Tree. One Drone: gesichtet: keine nutzbare sichtbare Veraenderung zwischen den Bildern
+- Premiere Viticulture Napa Vineyard Timelapse: gesichtet: keine sichtbare Veraenderung
+- Studio Ocho Ocho Construction Timelapse: gesichtet: keine sichtbare Veraenderung
+- Timelapse- Building a Livestock Enclosure: gesichtet: keine sichtbare Veraenderung
+- Timelapse from building of Tellenes vindkraft: gesichtet: keine sichtbare Veraenderung
+- L'Arrivée d'un train en gare de La Ciotat (1897): gesichtet, gut (Gehende und Zug, 3840×2160, Commons PD-old-70-expired), aber Quelle ist ein YouTube-Scan mit Standard-Lizenz (Kanal Andy Myers); nach der Regel der strengeren Angabe zurueckgehalten, 8 Bilder in fr/ciotat_*
+- Shibuya Scramble Crossing.ogv: Aufloesung 640×480, zu klein; nicht weiter geprueft
+- Merisilta Oulu 20141231 02: gesichtet im Kontaktbogen sh3: die Faehre bewegt sich kaum, keine sichtbare Veraenderung
+- Avenue des Champs-Élysées, place de la Concorde - AI53745: gesichtet im Kontaktbogen sh3: 768×576, weit entfernte Szene, kaum Gehende erkennbar
+- Belfort, letztes Bild bei 337,0 s: Einzelbild verworfen: anderer Zoom nach Schnitt
+- Shibuya Crossing (video), Bild bei 11,0 s: Einzelbild verworfen: Schnitt mit anderem Ausschnitt
+- A Trip down market street (1906): nach Beschreibung („shot from the front of a cable car“) bewegte Kamera, nicht fest; Titel und Beschreibung, Video nicht gesichtet
+- New Brooklyn to New York via Brooklyn Bridge, no. 2 (1899): nach Titel Fahrt ueber die Bruecke, bewegte Kamera; nicht gesichtet
+- Early English Traffic, Turn of the Century London: 640×480 und 647 s Zusammenschnitt; nicht gesichtet
+- Bike lifting / Car caravan / Singing in Times Square: Protestkundgebung, nach Titeln Handkamera; nicht gesichtet
+
+WEITERE TREFFER DER 33 SUCHEN (freie Lizenz laut Commons), die nicht in die Kurzliste kamen; Grund fuer alle: nach Titel und Dauer nicht ausgewaehlt, nicht gesichtet
+- "FAITH IN THE FUTURE" HISTORY OF FRUEHAUF TRAILERS TRUCKING INDUS | 2108 s 854×480 | Public domain | gefunden bei „cars driving highway“
+- (Vale do Rio Doce) Campanário, Frei Inocêncio e Mathias Lobato -  | 3525 s 2560×1440 | CC BY 4.0 | gefunden bei „cars driving highway“
+- 003 Starlink satellites passing over the Swiss night sky as seen  | 12 s 3840×2160 | CC BY-SA 4.0 | gefunden bei „timelapse day to night“
+- 0230 New Horizons 01 00 38 00-0036.webm | 1080 s 640×480 | Public Domain | gefunden bei „workers leaving factory“
+- 0603 Look at Pontiac for 1954 M02940 20 01 09 00 3mb.webm | 603 s 640×480 | Public Domain | gefunden bei „cars driving highway“
+- 104th Street curve, New York, elevated railway (1899).webm | 156 s 640×480 | Public domain | gefunden bei „Edison film street“
+- 1895-lumiere-une-partie-de-cartes.webm | 51 s 540×360 | Public domain | gefunden bei „Lumière“
+- 1904 annual baby parade, Asbury Park, New Jersey.webm | 335 s 1440×1080 | Public domain | gefunden bei „Edison film street“
+- 1989-2024 Satellite Timelapse of Chek Lap Kok Airport Island, Lan | 44 s 1480×898 | CC0 | gefunden bei „timelapse bridge construction“
+- 2007-08-03 Taipei Metro train arriving at Zhishan Station.ogv | 81 s 640×480 | CC BY-SA 3.0 | gefunden bei „train arriving station“
+- 2018-04-25 Démolition hôpital Belfort timelapse.webm | 126 s 3840×2160 | CC BY 4.0 | gefunden bei „timelapse demolition“
+- 2020-10-13 - Artemis I Core Stage On B-Stand At Night 4K Timelaps | 20 s 3840×2160 | Public domain | gefunden bei „timelapse day to night“
+- 20200329 - Manchester - Short film about Coronavirus.webm | 215 s 1920×1080 | CC BY-SA 3.0 | gefunden bei „archive film street“
+- 202308 Train 5612 arriving at Tongguanyi Station, Chongqing.webm | 44 s 3840×2160 | CC BY-SA 4.0 | gefunden bei „train arriving station“
+- 2026-09-15 Mayor Mamdani Unveils Vision Zero Reimagined to Make S | 2580 s 1920×1080 | CC BY 4.0 | gefunden bei „pedestrians walking street“
+- 21st We Will Not Stop! Videos (9) - Crosswalk Occupation.webm | 132 s 1920×1080 | CC BY-SA 4.0 | gefunden bei „pedestrian crossing“
+- 24 Hours of the Winter Storm Moving Across the Southern US (CIRA  | 11 s 1920×1080 | Public domain | gefunden bei „timelapse snowfall“
+- 2M62U-0354 with train arriving at Zavodskaya station.webm | 59 s 1920×1080 | CC BY 3.0 | gefunden bei „train arriving station“
+- A Trip Down Market Street (1906).webm | 686 s 3260×2420 | Public domain | gefunden bei „archive film street“
+- A Trip Down Market Street (High Res).webm | 690 s 654×480 | Public domain | gefunden bei „archive film street“
+- A Walk Through the Rongankatu Underpass, Tampere.webm | 57 s 1920×1080 | CC BY 3.0 | gefunden bei „pedestrians walking street“
+- A goods-train arriving in Ganagapura road railway station (2024). | 41 s 1920×1080 | CC BY-SA 4.0 | gefunden bei „train arriving station“
+- AFN Naples TV Spot - Crosswalk Safety (1019940).webm | 30 s 1920×1080 | Public domain | gefunden bei „pedestrian crossing“
+- ATAC MA 200 arriving at Vitinia station.ogv | 20 s 1920×1080 | CC BY-SA 4.0 | gefunden bei „train arriving station“
+- Air traffic in the Swiss night sky as seen from Oeschinensee Vide | 10 s 3840×2160 | CC BY-SA 4.0 | gefunden bei „timelapse day to night“
+- Alexander Gerst’s Earth timelapses (2017 reissue) ESA380570.webm | 358 s 3840×2160 | CC BY-SA 3.0 igo | gefunden bei „timelapse sunrise city“
+- Alexander Gerst’s Earth timelapses (2017 reissue).webm | 358 s 3840×2160 | CC BY-SA 3.0 | gefunden bei „timelapse sunrise city“
+- Amateur film - New Orleans Carnival Week, February 22, 1941.webm | 565 s 640×480 | Public Domain | gefunden bei „archive film street“
+- Aquarium (1896) - Louis Lumière.webm | 54 s 480×360 | Public domain | gefunden bei „Lumière“
+- Army pack train bringing supplies.ogv | 109 s 320×240 | Public domain | gefunden bei „Edison film street“
+- Arrest in chinatown.ogv | 27 s 320×240 | Public domain | gefunden bei „Edison film street“
+- Arrival of a Train at La Ciotat (The Lumière Brothers, 1895).webm | 49 s 540×360 | Public domain | gefunden bei „Lumière“
+- Artemis II Mission Patch On VAB Timelapse (KSC-20250404-RV-FMX01- | 155 s 3840×2160 | Public domain | gefunden bei „timelapse day to night“
+- Astor Battery on parade -.webm | 65 s 640×480 | Public domain | gefunden bei „Edison film street“
+- Auguste & Louis Lumière - Fumerie d’opium (1899).webm | 56 s 640×480 | Public domain | gefunden bei „Lumière“
+- Auguste & Louis Lumière - Japonaise faisant sa toilette (1899).we | 62 s 640×480 | Public domain | gefunden bei „Lumière“
+- Auguste & Louis Lumière - Le roi du Cambodge se rendant au palais | 51 s 640×480 | Public domain | gefunden bei „Lumière“
+- Auguste & Louis Lumière - Le village de Namo - Panorama pris d'un | 42 s 640×480 | Public domain | gefunden bei „Lumière“
+- Auguste & Louis Lumière - Mexico. Transport de la cloche de l’Ind | 56 s 640×480 | Public domain | gefunden bei „Lumière“
+- Auguste & Louis Lumière - Promenade du dragon à Cholon - I (1900) | 48 s 640×480 | Public domain | gefunden bei „Lumière“
+- Auguste & Louis Lumière - Saigon. La sortie de l’arsenal (1899).w | 48 s 640×480 | Public domain | gefunden bei „Lumière“
+- Auguste & Louis Lumière- Baignade de chevaux (1896).webm | 56 s 640×480 | Public domain | gefunden bei „Lumière“
+- Auguste & Louis Lumière- Danse Indienne (1898).webm | 54 s 640×480 | Public domain | gefunden bei „Lumière“
+- Auguste & Louis Lumière- Danse japonaise - III. Geishas en jinrik | 55 s 640×480 | Public domain | gefunden bei „Lumière“
+- Auguste & Louis Lumière- Duel au pistolet (1896).webm | 47 s 640×480 | Public domain | gefunden bei „Lumière“
+- Auguste & Louis Lumière- Enfants annamites ramassant des sapèques | 54 s 640×480 | Public domain | gefunden bei „Lumière“
+- Auguste & Louis Lumière- Lassage des boeufs pour le labour (1896) | 57 s 640×480 | Public domain | gefunden bei „Lumière“
+- Auguste & Louis Lumière- Moulin à homme pour l’arrosage des riziè | 55 s 640×480 | Public domain | gefunden bei „Lumière“
+- Auguste & Louis Lumière- Repas d'Indiens (1896).webm | 52 s 640×480 | Public domain | gefunden bei „Lumière“
+- Auguste & Louis Lumière- Sortie des Usines Lumière à Lyon (1895). | 46 s 480×360 | Public domain | gefunden bei „Lumière“
+- Awaroa Inlet - timelapse.webm | 44 s 1920×1080 | CC BY 3.0 | gefunden bei „timelapse tide“
+- BART train arriving at Powell station.webm | 34 s 1920×1080 | CC BY-SA 4.0 | gefunden bei „train arriving station“
+- BTS train arriving to Nana Station.webm | 24 s 3840×2160 | CC BY-SA 4.0 | gefunden bei „train arriving station“
+- Backwards Limo-Driving Police Chase - 2006.webm | 185 s 1920×1080 | Public domain | gefunden bei „cars driving highway“
+- Barisan Pekerdja.webm | 554 s 768×576 | Public domain | gefunden bei „workers leaving factory“
+- Belisha beacon.webm | 11 s 1024×576 | CC BY-SA 4.0 | gefunden bei „pedestrian crossing“
+- BepiColombo’s fourth Mercury flyby- the movie ESA501296.webm | 83 s 3840×2160 | CC BY-SA 3.0 igo | gefunden bei „time-lapse four seasons“
+- Bird's-eye view of San Francisco.ogv | 168 s 320×240 | Public domain | gefunden bei „Edison film street“
+- Body-Cam Footage of the Detainment of Donald Eugene Fields II.web | 723 s 1920×1080 | Public domain | gefunden bei „cars driving highway“
+- Bodycam Footage Of Police Shooting Kidnapping Suspect in Richmond | 579 s 1920×1080 | Public domain | gefunden bei „cars driving highway“
+- Bodycam Shows Cops Shooting Knife-Wielding Suspect at Chico Petco | 100 s 1920×1080 | Public domain | gefunden bei „street scene 1900“
+- Bullet train arriving in Anshan West (Anshanxi) station.webm | 43 s 3840×2160 | CC BY-SA 4.0 | gefunden bei „train arriving station“
+- Buster and the Dude.webm | 89 s 320×240 | Public domain | gefunden bei „Edison film street“
+- Carillon kondigt werkpauze aan Weeknummer 51-08 - Open Beelden -  | 76 s 320×240 | CC BY-SA 3.0 nl | gefunden bei „workers leaving factory“
+- Cars driving at night.webm | 160 s 1920×1080 | CC BY 3.0 | gefunden bei „cars driving highway“
+- Chase Through Indian Canyon Ends With Police Shootout - 2006.webm | 71 s 1920×1080 | Public domain | gefunden bei „cars driving highway“
+- Chicago - State St at Madison Ave, 1897.ogv | 28 s 320×240 | Public domain | gefunden bei „Edison film street“
+- Chicago Scenes (ca. 1974).webm | 666 s 1920×1080 | Public domain | gefunden bei „street scene 1900“
+- China city walk, Wuhan China, A stroll through Wuhan Jiangtan ped | 1195 s 3840×2160 | CC BY 3.0 | gefunden bei „pedestrians walking street“
+- Cicada Brood X timelapse 4 2021.hd3840.webm | 34 s 3840×2160 | CC BY 4.0 | gefunden bei „timelapse day to night“
+- Cicada Final Molt and Darkening timelapse 14 2021-05-27.webm | 68 s 3840×2160 | CC BY 4.0 | gefunden bei „timelapse day to night“
+- Clancy in Wall Street (1930).webm | 4397 s 480×360 | Public domain | gefunden bei „archive film street“
+- Cleveland Fire Department, 1900-03.webm | 81 s 1440×1080 | Public domain | gefunden bei „Edison film street“
+- Cleveland Fire Department, 1900.ogg | 104 s 640×480 | Public domain | gefunden bei „Edison film street“
+- Close-up of an Arabidopsis thaliana growing in a Growth chamber s | 47 s 640×360 | CC BY 3.0 | gefunden bei „timelapse growth plant“
+- Columbia Glacier, Alaska.webm | 37 s 3840×2160 | CC BY 3.0 | gefunden bei „timelapse glacier“
+- Common murre colony at Yaquina Head (33132424368).webm | 12 s 1920×1080 | Public domain | gefunden bei „timelapse seasons changing“
+- Construction Timelapse - SPIE.webm | 182 s 1280×720 | CC BY 3.0 | gefunden bei „timelapse construction building“
+- Corner Madison and State streets, Chicago -.webm | 49 s 480×360 | Public domain | gefunden bei „Edison film street“
+- Crab Nebula- The Crab in Action & The Case of The Dog That Did No | 12 s 360×240 | Public domain | gefunden bei „timelapse day to night“
+- Crossing Gibraltar's Airport Runway.webm | 52 s 640×360 | CC BY 3.0 | gefunden bei „pedestrian crossing“
+- Crossing Guard (970643).webm | 60 s 1920×1080 | Public domain | gefunden bei „pedestrian crossing“
+- Crosswalk at San José International Airport Consolidated Rental C | 6 s 1920×1080 | CC BY-SA 4.0 | gefunden bei „pedestrian crossing“
+- Crosswalk occupying at the We Will Not Stop! protest.webm | 31 s 1280×720 | CC BY-SA 4.0 | gefunden bei „pedestrian crossing“
+- Cyclist-controlled traffic light phases.webm | 7 s 1080×1920 | CC BY 4.0 | gefunden bei „pedestrian crossing“
+- Danse serpentine (Lumière, 1897).webm | 53 s 1366×1024 | Public domain | gefunden bei „Lumière“
+- Day and Night Evolution of Fires in Texas Panhandle (CIRA 2024-02 | 38 s 1920×1080 | Public domain | gefunden bei „timelapse day to night“
+- Down Three Dark Streets trailer.webm | 120 s 480×360 | Public domain | gefunden bei „archive film street“
+- Dream Street (film, 1921).webm | 6044 s 640×480 | Public domain | gefunden bei „archive film street“
+- Duke of York at Montreal and Quebec 1901.ogv | 227 s 320×240 | Public domain | gefunden bei „horse carriage street film“
+- Eagan Police Catch Man Reading Novel Behind The Wheel.webm | 203 s 1920×1080 | Public domain | gefunden bei „cars driving highway“
+- Early English Traffic, Turn of the Century London (1896-1903).web | 647 s 640×480 | Public domain | gefunden bei „horse carriage street film“
+- Eastriverandbrooklynbridge1903-snd.ogv | 75 s 320×240 | Public domain | gefunden bei „Edison film street“
+- Easy Street 1917.ogv | 1380 s 400×300 | Public domain | gefunden bei „archive film street“
+- Easy Street, 1917, Charles Chaplin.webm | 1136 s 480×360 | Public domain | gefunden bei „archive film street“
+- Encyclopaedia Britannica Films - Atomic Alert (Elementary version | 634 s 640×480 | Public Domain | gefunden bei „archive film street“
+- Exploded gas tanks us mint.ogv | 138 s 320×240 | Public domain | gefunden bei „Edison film street“
+- Exploded gas tanks, U.S. Mint, Emporium and Spreckels Bld'g -.web | 178 s 640×480 | Public domain | gefunden bei „Edison film street“
+- Farthinder Brunnsjögatan Hedemora 20201124.webm | 18 s 1920×1080 | CC BY-SA 4.0 | gefunden bei „pedestrian crossing“
+- Felony Hit and Run Traffic Collision 1-22-2024 NR24209rc.webm | 28 s 1920×1080 | Public domain | gefunden bei „pedestrians walking street“
+- Film footage of the Golden Temple in Amritsar, by Roger Dumas, ci | 126 s 768×576 | CC BY 4.0 | gefunden bei „street scene 1900“
+- Film reels.webm | 7 s 1280×720 | CC BY 3.0 | gefunden bei „archive film street“
+- Films Lumiere 1 - Compilation.ogg | 1997 s 400×300 | CC0 | gefunden bei „Lumière“
+- First Korean film, circa 1901, by Burton Holmes.webm | 312 s 480×360 | Public domain | gefunden bei „archive film street“
+- Flatiron Building and Street Scene October 8th 1902 New York City | 63 s 320×240 | Public domain | gefunden bei „archive film street“
+- Fleeing Car Thief Shrieks in Agony as K-9 Carrier Bites Him.webm | 307 s 1920×1080 | Public domain | gefunden bei „cars driving highway“
+- Fleeing Woman Denies Driving Blames Husband Instead for DUI.webm | 206 s 1920×1080 | Public domain | gefunden bei „cars driving highway“
+- Florida Driver Learns the Hard Way During 100+ MPH Stop.webm | 857 s 3840×2160 | Public domain | gefunden bei „cars driving highway“
+- Florida Man Caught impersonating U.S. Marshal After Running Red L | 481 s 1920×1080 | Public domain | gefunden bei „cars driving highway“
+- Florida Man Claims He ‘Teleported’ into Stolen BMW Before Crashin | 225 s 1920×1080 | Public domain | gefunden bei „cars driving highway“
+- Florida Man Driving Stolen Box Truck Leads Deputies on a Wild Cha | 507 s 1920×1080 | Public domain | gefunden bei „cars driving highway“
+- Florida Man Steals Two Police Cars During Chase.webm | 729 s 1920×1080 | Public domain | gefunden bei „cars driving highway“
+- Florida Woman Flees Car Dealership During Test Drive & Ends Reckl | 124 s 1920×1080 | Public domain | gefunden bei „cars driving highway“
+- Floridian man in stolen truck chased by police in Alachua County  | 507 s 1920×1080 | Public domain | gefunden bei „cars driving highway“
+- Fort Valley Road Vista in the Snow (51875770986).webm | 0 s 1620×1080 | Public domain | gefunden bei „timelapse snowfall“
+- Fresno Officer Gets Shot in The Vest During Shootout With Armed S | 216 s 1920×1080 | Public domain | gefunden bei „cars driving highway“
+- Google Earth Timelapse- Columbia Glacier, Alaska.webm | 12 s 3840×2160 | CC BY 3.0 | gefunden bei „timelapse glacier“
+- Google Timelapse- Farmer Glacier, Antarctica.webm | 12 s 3840×2160 | CC BY 3.0 | gefunden bei „timelapse glacier“
+- Google Timelapse- Hourihan Glacier, Antarctica.webm | 12 s 3840×2160 | CC BY 3.0 | gefunden bei „timelapse glacier“
+- Google Timelapse- Langhovde Glacier, Antarctica.webm | 12 s 3840×2160 | CC BY 3.0 | gefunden bei „timelapse glacier“
+- Google Timelapse- Mendenhall Glacier, Juneau, Alaska.webm | 12 s 3840×2160 | CC BY 3.0 | gefunden bei „timelapse glacier“
+- Google Timelapse- Pine Island Glacier, Antarctica.webm | 12 s 3840×2160 | CC BY 3.0 | gefunden bei „timelapse glacier“
+- Google Timelapse- Shirase Glacier Antarctica.webm | 12 s 3840×2160 | CC BY 3.0 | gefunden bei „timelapse glacier“
+- Google Timelapse- Totten Glacier, Antarctica.webm | 12 s 3840×2160 | CC BY 3.0 | gefunden bei „timelapse glacier“
+- Google Timelapse- Tucker And Whitehall Glaciers, Antarctica.webm | 12 s 3840×2160 | CC BY 3.0 | gefunden bei „timelapse glacier“
+- Great blue heron at Yaquina Head (33033269288).webm | 19 s 1920×1080 | Public domain | gefunden bei „timelapse seasons changing“
+- Hamburg (Timelapse-Test).webm | 59 s 1920×1080 | CC BY 3.0 | gefunden bei „timelapse day to night“
+- Hesitant-avoidance-while-walking-an-error-of-social-behavior-gene | 14 s 320×240 | CC BY 4.0 | gefunden bei „pedestrians walking street“
+- Home Movies - Western U.S., New Mexico, Mexico, California, Color | 2578 s 640×480 | Public Domain | gefunden bei „cars driving highway“
+- Hotel vendome.ogv | 50 s 320×240 | Public domain | gefunden bei „horse carriage street film“
+- Humpback whale mother and calf south of Gerringong Boat Harbour,  | 140 s 3840×2160 | CC BY 3.0 | gefunden bei „boats passing harbour“
+- Inbound train arriving at Fitchburg station.webm | 115 s 1920×1080 | CC BY 2.0 | gefunden bei „train arriving station“
+- Inbound train arriving at Lawrence station.webm | 64 s 1920×1080 | CC BY 2.0 | gefunden bei „train arriving station“
+- Incredible Street Performers!║Mr. Bean's Holiday (segment of the  | 322 s 1920×1040 | CC BY 3.0 | gefunden bei „archive film street“
+- KRL Commuterline train arriving at Sudirman Station.webm | 22 s 640×368 | CC BY-SA 4.0 | gefunden bei „train arriving station“
+- Karachi Congress, 1930's - Film 19544.webm | 319 s 640×480 | Public domain | gefunden bei „archive film street“
+- Karnaychi (karnay musicians) at the Didor International Film Fest | 196 s 640×480 | CC BY-SA 3.0 | gefunden bei „archive film street“
+- Knowledge belongs to all of us - 2030.wikimedia.org.webm | 492 s 3840×2160 | CC BY-SA 4.0 | gefunden bei „timelapse day to night“
+- Kolomna tram 001 2007-01 1167827340 Kirova avenue LVS-97.webm | 29 s 640×480 | CC BY 4.0 | gefunden bei „trams street“
+- Kolomna tram 001 2007-01 1167827940 Kirova avenue LVS-97.webm | 9 s 640×480 | CC BY 4.0 | gefunden bei „trams street“
+- Kolomna tram 001 2007-01 1167828120 Zelonaya street LVS-97.webm | 20 s 640×480 | CC BY 4.0 | gefunden bei „trams street“
+- Kolomna tram 001 2007-01 1167828540 October Revolution street LVS | 12 s 640×480 | CC BY 4.0 | gefunden bei „trams street“
+- Kolomna tram 002 2007-01 1167821099 October Revolution street LVS | 27 s 640×480 | CC BY 4.0 | gefunden bei „trams street“
+- Kolomna tram 102 2006-09 1159365480 Suvorova street 71-605.webm | 17 s 320×240 | CC BY 4.0 | gefunden bei „trams street“
+- Kolomna tram 107 2006-09 1159365186 Suvorova street 71-608KM.webm | 33 s 320×240 | CC BY 4.0 | gefunden bei „trams street“
+- Kolomna tram 127 2007-01 1167823320 Zelonaya street 71-605.webm | 38 s 640×480 | CC BY 4.0 | gefunden bei „trams street“
+- LAPD Cop Shoots Suspect Charging Him With Knife.webm | 368 s 1920×1080 | Public domain | gefunden bei „pedestrians walking street“
+- La Sortie de l'Usine Lumière à Lyon (le Premier Film) (1895).webm | 40 s 480×360 | Public domain | gefunden bei „Lumière“
+- La Sortie de l'Usine Lumière à Lyon I 1895.webm | 38 s 1364×1024 | Public domain | gefunden bei „Lumière“
+- La Sortie de l'usine Lumière à Lyon, II.webm | 42 s 640×360 | Public domain | gefunden bei „Lumière“
+- La Sortie de l'usine Lumière à Lyon, III.webm | 39 s 640×360 | Public domain | gefunden bei „Lumière“
+- La sortie de l'usine Lumière à Lyon 2.webm | 44 s 480×360 | Public domain | gefunden bei „Lumière“
+- La sortie de l'usine Lumière à Lyon 3.webm | 39 s 452×340 | Public domain | gefunden bei „Lumière“
+- Laveuses Vue Lumière 60.webm | 46 s 1440×1080 | Public domain | gefunden bei „Lumière“
+- Locomotiva chegando na Estação ferroviária-Locomotive arriving at | 96 s 1920×1080 | CC BY 3.0 | gefunden bei „train arriving station“
+- Loie Fuller - Vue Lumière No 76 - Serpentine Dance - 1896.ogv | 49 s 400×300 | Public domain | gefunden bei „Lumière“
+- Lowrider film Giveitup 51 japan.webm | 239 s 1280×720 | CC BY 3.0 | gefunden bei „archive film street“
+- Lumière Brothers - The Serpentine Dance (c.1899).webm | 43 s 320×240 | Public domain | gefunden bei „Lumière“
+- Matangi train arriving at Waikanae railway station.webm | 18 s 1920×1080 | CC BY-SA 4.0 | gefunden bei „train arriving station“
+- Metro train arriving in agargaon station.webm | 124 s 1920×1080 | CC BY-SA 4.0 | gefunden bei „train arriving station“
+- Miracle on 34th Street trailer.webm | 306 s 480×360 | Public domain | gefunden bei „archive film street“
+- Modesto Police Officer Shoots Driver Who Accelerates Toward Him.w | 766 s 1920×1080 | Public domain | gefunden bei „cars driving highway“
+- Month-Long Timelapse of Receding Sea Ice Northwest of Alaska (CIR | 20 s 1920×1080 | Public domain | gefunden bei „timelapse day to night“
+- More Heavy Rain, Snow, and Wind Hitting Western U S (NESDIS 2023- | 138 s 3840×2160 | Public domain | gefunden bei „cars driving highway“
+- Moscow retro trams and monorail trains near Rostokino depot.webm | 267 s 854×480 | CC BY 3.0 | gefunden bei „trams street“
+- Moscow retro trams and monorail trains near depot.webm | 85 s 1920×1080 | CC BY 3.0 | gefunden bei „trams street“
+- Moscow tram 0112 2006-02 1140703200 Chertanovskaya Street GS-4.we | 19 s 320×240 | CC BY 4.0 | gefunden bei „trams street“
+- Moscow tram 0112 2006-02 1140703500 Chertanovskaya Street GS-4.we | 12 s 320×240 | CC BY 4.0 | gefunden bei „trams street“
+- Moscow tram 1103 2014-09 1410986940 Krzhizhanovskogo Street 71-61 | 38 s 1280×720 | CC BY 4.0 | gefunden bei „trams street“
+- Moscow tram 2036 2008-03 1205680740 Rostokino tram stop 71-619.we | 19 s 960×720 | CC BY 4.0 | gefunden bei „trams street“
+- Moscow tram 2112 2008-03 1205680980 Rostokino tram stop 71-619.we | 29 s 960×720 | CC BY 4.0 | gefunden bei „trams street“
+- Moscow tram 2799 2008-03 1204477200 Dezhnyova Passage Tatra T3.we | 41 s 960×720 | CC BY 4.0 | gefunden bei „trams street“
+- Moscow tram 2858 2008-07 1217004955 Sushchyovskaya Street Tatra T | 19 s 960×720 | CC BY 4.0 | gefunden bei „trams street“
+- Moscow tram 3100 2008-04 1209384000 Novoshchukinskaya street 71-6 | 403 s 960×720 | CC BY 4.0 | gefunden bei „trams street“
+- Multi-Day Timelapse of the Snow Cover in the Southeast US (CIRA 2 | 4 s 1920×1080 | Public domain | gefunden bei „timelapse snowfall“
+- NASA-WeeklyArcticSeaIceAge-1984-2019.webm | 126 s 1920×1080 | Public domain | gefunden bei „time-lapse four seasons“
+- Newark-Athlete-1891.webm | 129 s 854×480 | Public domain | gefunden bei „Edison film street“
+- Oats Street city bound train through ped crossing N.webm | 12 s 1920×1440 | CC BY-SA 4.0 | gefunden bei „pedestrian crossing“
+- Op wie stemt u (1948).ogv | 100 s 352×288 | CC BY-SA 3.0 nl | gefunden bei „pedestrians walking street“
+- OpenAI Sora in Action- Tokyo Walk.webm | 60 s 1920×1080 | Public domain | gefunden bei „pedestrians walking street“
+- Orange Line train arriving at Oak Grove station, April 2018.webm | 68 s 1920×1080 | CC BY 2.0 | gefunden bei „train arriving station“
+- Oregon Deputy Saves 2 Year-Old From Middle Of Highway.webm | 43 s 1920×1080 | Public domain | gefunden bei „cars driving highway“
+- Outbound train arriving at Boston College station.webm | 51 s 1920×1080 | CC BY 2.0 | gefunden bei „train arriving station“
+- Outbound train arriving at Lechmere station, 2020.webm | 42 s 1920×1080 | CC BY 2.0 | gefunden bei „train arriving station“
+- Outbound train arriving at Malden Center station (1).webm | 55 s 1920×1080 | CC BY 2.0 | gefunden bei „train arriving station“
+- Outbound train arriving at Malden Center station (2).webm | 54 s 1920×1080 | CC BY 2.0 | gefunden bei „train arriving station“
+- Outbound train arriving at Newton Highlands station, March 2021.w | 33 s 1920×1080 | CC BY 2.0 | gefunden bei „train arriving station“
+- Outbound train arriving at North Leominster station.webm | 77 s 1920×1080 | CC BY 2.0 | gefunden bei „train arriving station“
+- Outbound train arriving at Worcester station.webm | 175 s 1920×1080 | CC BY 2.0 | gefunden bei „train arriving station“
+- Oxalis Triangularis Photonasty Timelapse Darkening.ogv | 4 s 1280×720 | CC BY-SA 3.0 | gefunden bei „timelapse day to night“
+- Oxalis Triangularis Photonasty Timelapse.ogv | 6 s 1280×720 | CC BY-SA 3.0 | gefunden bei „timelapse day to night“
+- P9200126 Train arriving at Van Buren St.ogv | 49 s 320×240 | CC BY-SA 4.0 | gefunden bei „train arriving station“
+- PCC streetcar near Butler station.webm | 21 s 1920×1080 | CC BY 2.0 | gefunden bei „trams street“
+- Paris Exhibition viewed from the Seine 1.ogv | 193 s 320×240 | Public domain | gefunden bei „street scene 1900“
+- Paris Exhibition viewed from the Seine 2.ogv | 184 s 320×240 | Public domain | gefunden bei „street scene 1900“
+- Parque Olímpico da Barra da Tijuca - Time Lapse - noite.webm | 14 s 1920×1080 | CC BY-SA 4.0 | gefunden bei „timelapse day to night“
+- Pedestrian Crossing.ogv | 124 s 400×300 | Public domain | gefunden bei „pedestrian crossing“
+- Pedestrian crossing light washington dc.ogv | 63 s 1440×810 | CC BY 3.0 | gefunden bei „pedestrian crossing“
+- Pedestrian crossing on Saint Anthony Street at the intersection w | 12 s 640×480 | Public domain | gefunden bei „pedestrian crossing“
+- Pedestrian killed in Hit and Run Traffic Collision NR24121ktdm.we | 33 s 2560×1440 | Public domain | gefunden bei „pedestrian crossing“
+- Piedira pasejo en strato Respubliko (Tjumeno).webm | 31 s 1920×1080 | CC BY-SA 4.0 | gefunden bei „pedestrian crossing“
+- Piedirantoj ĉe kruciĝo de stratoj Respubliko kaj Orĝonikidze (Tju | 31 s 1920×1080 | CC BY-SA 4.0 | gefunden bei „pedestrian crossing“
+- Polar-Orbiting Satellites Capture Lola’s Evolution (CIRA 2023-10- | 11 s 1920×1080 | Public domain | gefunden bei „timelapse day to night“
+- President McKinley's funeral cortege at Washington, D.C..webm | 377 s 1440×1080 | Public domain | gefunden bei „horse carriage street film“
+- Red green flashing pedestrian crossing.webm | 4 s 1080×1920 | CC0 | gefunden bei „pedestrian crossing“
+- Red red flashing pedestrian crossing.webm | 3 s 1008×1118 | CC0 | gefunden bei „pedestrian crossing“
+- Reversal film projector..webm | 14 s 1920×1080 | CC BY 3.0 | gefunden bei „archive film street“
+- Roncesvalles Ave crossing at Galley Ave, PXO Type A lights flashi | 13 s 1920×1080 | CC BY-SA 4.0 | gefunden bei „pedestrian crossing“
+- SBB-CFF-FFS train arriving at Bern train station.webm | 28 s 1280×720 | CC BY-SA 4.0 | gefunden bei „train arriving station“
+- Saint Petersburg tram 8016 2018-02 1517758291 Peterhofskoe Shosse | 26 s 1920×1080 | CC BY 4.0 | gefunden bei „trams street“
+- Saint Petersburg tram 8019 2018-02 1517758718 Avtovo tram viaduct | 26 s 1920×1080 | CC BY 4.0 | gefunden bei „trams street“
+- Saint Petersburg tram 8120 2018-02 1517758657 Kronshtadtskaya str | 23 s 1920×1080 | CC BY 4.0 | gefunden bei „trams street“
+- Saint Petersburg tram 8902 2018-02 1517759120 Peterhofskoe Shosse | 20 s 1920×1080 | CC BY 4.0 | gefunden bei „trams street“
+- Saint Petersburg tram 8902 2018-02 1517759123 Peterhofskoe Shosse | 61 s 1920×1080 | CC BY 4.0 | gefunden bei „trams street“
+- Saint Petersburg tram 8902 2018-02 1517759124 Peterhofskoe Shosse | 8 s 1920×1080 | CC BY 4.0 | gefunden bei „trams street“
+- Saint Petersburg tram 8902 2018-02 1517759126 Peterhofskoe Shosse | 4 s 1920×1080 | CC BY 4.0 | gefunden bei „trams street“
+- Saint Petersburg tram 8902 2018-02 1517759127 Peterhofskoe Shosse | 5 s 1920×1080 | CC BY 4.0 | gefunden bei „trams street“
+- Saint Petersburg tram 8902 2018-02 1517759128 Peterhofskoe Shosse | 14 s 1920×1080 | CC BY 4.0 | gefunden bei „trams street“
+- Salt Marsh Tidal Creek Timelapse.webm | 25 s 1920×1080 | CC BY 3.0 | gefunden bei „timelapse tide“
+- Scarlet Street (1945) by Fritz Lang.webm | 6143 s 1472×1072 | Public domain | gefunden bei „archive film street“
+- Scene in the Swiss village at Paris Exposition.ogv | 102 s 320×240 | Public domain | gefunden bei „street scene 1900“
+- Scramble Crossing at Robinson Road in Singapore - September 2022. | 24 s 1920×1080 | CC BY 4.0 | gefunden bei „pedestrian crossing“
+- Seattle - Fremont Bridge film clip.ogv | 57 s 480×360 | CC BY 2.0 | gefunden bei „archive film street“
+- See Live Movies of the Atlantic Ocean's Hurricane Alley (HD Movie | 61 s 1280×720 | Public domain | gefunden bei „time-lapse four seasons“
+- Shanghai, China. The amazing Lujiazui. 4K HDR.webm | 3949 s 1920×1080 | CC BY 3.0 | gefunden bei „pedestrians walking street“
+- Shibuya Crossing, Tokyo, Japan (video).webm | 59 s 1920×1080 | CC BY-SA 4.0 | gefunden bei „pedestrian crossing“
+- Shibuya Crossing.ogv | 90 s 640×480 | CC BY 2.0 | gefunden bei „pedestrian crossing“
+- Shibuya Scramble Crossing.ogv | 62 s 640×480 | CC BY-SA 3.0 | gefunden bei „pedestrian crossing“
+- Shrinking Aletsch Glacier, Switzerland (51784985618).webm | 5 s 512×512 | CC BY 2.0 | gefunden bei „timelapse glacier“
+- Sistema de orquestas y coros juveniles e infantiles del Zulia, Ve | 466 s 1280×544 | CC BY 3.0 | gefunden bei „archive film street“
+- Snow at Yaquina Head on the Oregon Coast (46160309475).webm | 16 s 1920×1080 | Public domain | gefunden bei „timelapse seasons changing“
+- Solstice Timelapse - Day and Night in the Midnight Sun.webm | 30 s 542×360 | CC BY 3.0 | gefunden bei „timelapse day to night“
+- Soundscapes of Norrköping (1) - Skvallertorget.webm | 57 s 1920×1080 | CC BY 3.0 | gefunden bei „pedestrians walking street“
+- Soundscapes of Norrköping (4) - Train station.webm | 67 s 1920×1080 | CC BY 3.0 | gefunden bei „pedestrians walking street“
+- Southbound train arriving at Harvard station, 2018.webm | 23 s 1920×1080 | CC BY 2.0 | gefunden bei „train arriving station“
+- Southeast Area Hit & Run.webm | 15 s 1920×1080 | Public domain | gefunden bei „pedestrians walking street“
+- Starowislna trams.webm | 122771 s 1920×1080 | CC BY-SA 4.0 | gefunden bei „trams street“
+- State of the Union Address (January 25, 2011) Barack Obama (White | 3715 s 312×176 | Public domain | gefunden bei „workers leaving factory“
+- State of the Union Address (January 27, 2010) Barack Obama (White | 4184 s 369×208 | Public domain | gefunden bei „workers leaving factory“
+- Strawberries time-lapse.ogv | 30 s 1280×720 | CC BY 2.0 | gefunden bei „timelapse day to night“
+- Strawberry growth (Video).webm | 12 s 1920×1080 | CC BY-SA 3.0 | gefunden bei „timelapse day to night“
+- Street Angel (1928) by Frank Borzage.webm | 6088 s 1360×1072 | Public domain | gefunden bei „archive film street“
+- Street Angel (1937 film).ogv | 521 s 352×288 | Public domain | gefunden bei „archive film street“
+- Street Angel (1937).webm | 5441 s 1400×1080 | Public domain | gefunden bei „archive film street“
+- Street Girl (1929).webm | 5208 s 480×360 | Public domain | gefunden bei „archive film street“
+- Street of Chance (1930 film).webm | 4528 s 720×544 | Public domain | gefunden bei „archive film street“
+- Streets of New York (1913).webm | 2510 s 854×480 | Public domain | gefunden bei „archive film street“
+- Sun sets on Full Artemis II Stack at Launch Pad 39B Time Lapse (S | 24 s 5776×4336 | Public domain | gefunden bei „timelapse day to night“
+- Sunset on Halfdome timelapse Yosemite CA 2023-07-15 20-11-06 1.we | 11 s 3840×2160 | CC BY 4.0 | gefunden bei „timelapse glacier“
+- Teddy Roosevelt, San Francisco, 1903.ogv | 149 s 320×240 | Public domain | gefunden bei „horse carriage street film“
+- Teen Driver Pushes Honda To The Limit Trying To Escape Police.web | 285 s 1920×1080 | Public domain | gefunden bei „cars driving highway“
+- Tehran Morning Drive in Nowrooz, Seoul Street, Chamran & Sadr Hig | 502 s 3840×2160 | CC BY 3.0 | gefunden bei „cars driving highway“
+- The Chuo Line trains pass from the Mitaka overpass.webm | 30 s 1920×1080 | CC BY-SA 4.0 | gefunden bei „pedestrian crossing“
+- The Unappreciated Joke(1903).webm | 55 s 320×240 | Public domain | gefunden bei „Edison film street“
+- Three Forks Recreation Site (35325347691).webm | 24 s 1920×1080 | Public domain | gefunden bei „cars driving highway“
+- Three Forks Recreation Site (35415684966).webm | 24 s 1920×1080 | Public domain | gefunden bei „cars driving highway“
+- Tides in the Mont-Saint-Michel Bay, France (49983232718).webm | 13 s 1080×1080 | CC BY 2.0 | gefunden bei „timelapse tide“
+- Time Lapse of New York City.ogv | 90 s 500×281 | CC BY 2.0 | gefunden bei „timelapse day to night“
+- Time-lapse of Gold Harbour, South Georgia Island.webm | 76 s 3840×2160 | CC BY 3.0 | gefunden bei „timelapse glacier“
+- Timelapse of I-285 and SR 400 interchange construction in Georgia | 21 s 1920×1080 | CC BY 3.0 | gefunden bei „timelapse bridge construction“
+- Timelapse of Snowmelt in Northern Lower Michigan (CIRA 2026-04-20 | 4 s 1920×1080 | Public domain | gefunden bei „timelapse snow melting“
+- Timelapse of Swiss mountains.webm | 67 s 1920×1080 | CC BY 3.0 | gefunden bei „timelapse glacier“
+- Timelapse of the Soyuz MS-22 launch from Baikonur.webm | 17 s 3369×5053 | CC BY-SA 4.0 | gefunden bei „traffic timelapse intersection“
+- Timelapse of the sky at night and in the day.webm | 46 s 1281×852 | CC BY-SA 2.0 | gefunden bei „timelapse day to night“
+- Timelapse video- Fish Lake Campground, Steens Mountain (289566696 | 32 s 1920×1080 | Public domain | gefunden bei „timelapse day to night“
+- Timelapse-nuit-belfort.ogv | 14 s 1280×720 | CC BY 3.0 | gefunden bei „timelapse day to night“
+- Train arriving at Carmelit Downtown Station.webm | 21 s 1920×1080 | CC BY-SA 4.0 | gefunden bei „train arriving station“
+- Train arriving at Uttara Center metro station.webm | 54 s 1920×1080 | CC BY-SA 4.0 | gefunden bei „train arriving station“
+- Train is arriving to Aurangabad Railway Station, Aurangabad, Indi | 175 s 1920×1080 | CC BY 3.0 | gefunden bei „train arriving station“
+- Tula tram 81 2008-03 1205781060 Tula Tatra T3.webm | 17 s 960×720 | CC BY 4.0 | gefunden bei „trams street“
+- USS Raleigh C-8 in 1899.ogv | 44 s 320×240 | Public domain | gefunden bei „Edison film street“
+- VIA Rail train 33 arriving at Alexandria Station, May 24 2024.web | 48 s 2560×1440 | CC BY 4.0 | gefunden bei „train arriving station“
+- Verkeersles aan kleuters met politie-poppenkast Weeknummer 73-41  | 87 s 384×288 | CC BY-SA 3.0 nl | gefunden bei „pedestrians walking street“
+- WP25 Times Square billboard.webm | 30 s 2304×1980 | CC BY-SA 4.0 | gefunden bei „timelapse tower construction“
+- WP25Mireia.webm | 42 s 1080×1920 | CC BY-SA 4.0 | gefunden bei „street scene 1900“
+- WP25Yuriko.webm | 51 s 1080×1920 | CC BY-SA 4.0 | gefunden bei „timelapse day to night“
+- Walk on an Autumn Night in Shanghai, China 4K HDR.webm | 3668 s 1920×1080 | CC BY 3.0 | gefunden bei „pedestrians walking street“
+- Warsaw Ghetto in color - Film 1942.webm | 535 s 320×240 | Public domain | gefunden bei „archive film street“
+- What Happened on Twenty Third Street New York City (1901) - yt.we | 78 s 480×360 | Public domain | gefunden bei „Edison film street“
+- Whathappenedontwentythirdstreet-thomasedisoninc.ogv | 50 s 320×240 | Public domain | gefunden bei „Edison film street“
+- When black is read.webm | 453 s 720×480 | Public domain | gefunden bei „pedestrians walking street“
+- Why We Fight- War Comes to America.webm | 3969 s 1920×1080 | Public domain | gefunden bei „Edison film street“
+- Wikipedia - 25 years of humanity at its best.webm | 236 s 1920×1080 | CC BY-SA 4.0 | gefunden bei „timelapse spring leaves“
+- Wikipedia Edit 2015.webm | 235 s 1920×1080 | CC BY-SA 3.0 | gefunden bei „timelapse seasons changing“
+- World Mosaic Time-lapse Blue Marble background with Sea Ice Index | 54 s 1920×960 | CC BY 2.0 | gefunden bei „timelapse glacier“
+- Zoo Station, Chongqing — Train Arrival.webm | 12 s 1920×1080 | CC BY 4.0 | gefunden bei „train arriving station“
+- Černý Most, vláček Čerňáček na přechodu.webm | 23 s 1920×1080 | CC BY 4.0 | gefunden bei „pedestrian crossing“
+- Петрозаводск, ул.Новосулажгорская, ж.д. переход.webm | 7 s 1920×1080 | CC BY-SA 4.0 | gefunden bei „pedestrian crossing“
+- ניסוי ברכב אוטונומי במרכז הניסויים הלאומי לתחבורה חכמה של נתיבי א | 45 s 3840×2160 | CC BY-SA 4.0 | gefunden bei „cars driving highway“
+
+Openverse, iNaturalist, US-Behoerden und Zeitschriften: fuer Videoreihen nicht durchsucht, weil Openverse (Bilder) und iNaturalist Standbilder liefern; die Standbildreihen stehen in den Ordnern zeit-webcam-feste-kamera-rainier-beehive-1012e und zeit-paare-reihen-nasa-noaa-usgs-1012e.

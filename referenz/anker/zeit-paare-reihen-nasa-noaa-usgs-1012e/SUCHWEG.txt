@@ -1,0 +1,82 @@
+2026-12-10, Zuercher Zeit. Die Uhrzeiten sind die Dateizeiten der Zwischenstaende auf der Box (ls -l). Reihenfolge der Quellen: Commons, Openverse, iNaturalist, US-Behoerden, CC-BY-Zeitschriften; wo eine Quelle fuer ein Thema nicht passt, steht der Grund.
+Protokoll der Suchlaeufe (Maschinenprotokoll, Datum Uhrzeit, Quelle, Suchbegriff, Trefferzahl):
+2026-12-10 13:35	Openverse	flickr	webcam	20
+2026-12-10 13:35	Openverse	flickr	webcam snapshot	20
+2026-12-10 13:35	Openverse	flickr	web cam time series	1
+2026-12-10 13:35	Openverse	flickr	time lapse same spot webcam	0
+2026-12-10 13:36	Openverse	flickr	construction progress same view	3
+2026-12-10 13:36	Openverse	flickr	four seasons same view	4
+2026-12-10 13:36	Openverse	flickr	volcano webcam	20
+2026-12-10 13:36	Openverse	flickr	Kilauea webcam	3
+2026-12-10 13:36	Openverse	flickr	Mount St. Helens webcam	0
+2026-12-10 13:36	Openverse	flickr	photo every day same view	17
+2026-12-10 13:36	Openverse	flickr	same view winter summer	20
+2026-12-10 13:36	Openverse	flickr	construction site progress photos week	9
+2026-12-10 13:36	Commons	construction progress same viewpoint	50
+2026-12-10 13:36	Commons	Baufortschritt Bildserie Baustelle	0
+2026-12-10 13:36	Commons	construction timelapse frame camera	3
+2026-12-10 13:36	Commons	webcam image series	50
+2026-12-10 13:36	Commons	Bauzustand Webcam	0
+2026-12-10 13:36	Commons	time-lapse photography series construction building stages	50
+2026-12-10 13:36	Commons	Jahreszeiten gleicher Standpunkt	50
+2026-12-10 13:36	Commons	same view four seasons	50
+2026-12-10 13:36	Commons	seasons same location photographs	50
+2026-12-10 13:36	Commons	spring summer autumn winter series same tree	50
+2026-12-10 13:36	Commons	Kamera fester Standpunkt Baustelle	0
+2026-12-10 13:36	Commons	USACE construction progress photo	50
+2026-12-10 13:36	Commons	Corps of Engineers dam construction progress	50
+2026-12-10 13:37	Commons	USGS webcam	50
+2026-12-10 13:37	Commons	NOAA webcam image	8
+2026-12-10 13:37	Commons	Hubble time-lapse before after	50
+2026-12-10 13:37	Commons	Ice breakup river webcam	1
+2026-12-10 13:37	Commons	tidal time series same view	50
+2026-12-10 13:38	Commons	Hoover Dam construction progress photograph 193	26
+2026-12-10 13:38	Commons	Boulder Dam construction Bureau of Reclamation view from	50
+2026-12-10 13:38	Commons	Grand Coulee Dam construction progress	50
+2026-12-10 13:38	Commons	Glen Canyon Dam construction progress photograph	50
+2026-12-10 13:38	Commons	Shasta Dam construction progress	50
+2026-12-10 13:38	Commons	Golden Gate Bridge construction photograph 1935	39
+2026-12-10 13:38	Commons	Panama Canal construction Gatun Locks photograph	50
+2026-12-10 13:38	Commons	Empire State Building construction 1930 same view	50
+2026-12-10 13:38	Commons	Washington Monument construction	50
+2026-12-10 13:38	Commons	Statue of Liberty pedestal construction	50
+2026-12-10 13:38	Commons	Library of Congress construction progress photograph series	50
+2026-12-10 13:38	Commons	Bonneville Dam construction progress	50
+2026-12-10 13:38	Commons	Fort Peck Dam construction progress	50
+2026-12-10 13:38	Commons	Tennessee Valley Authority construction progress Norris Dam	50
+2026-12-10 13:38	Commons	New River Gorge Bridge construction	50
+2026-12-10 13:38	Commons	Verrazano Narrows Bridge construction progress	9
+2026-12-10 13:38	Commons	Air Web Cam Photo	19
+
+NASA, NOAA, USGS, USACE (Commons, 13:30 bis 13:31, cand/q_us.json, Treffer je Suche):
+  - USGS webcam lava lake rising Halemaumau series: 0 Treffer
+  - Kilauea Halemaumau crater webcam images: 4 Treffer
+  - USGS Mount St. Helens dome growth photographs: 1 Treffer
+  - USGS webcam photograph time series: 0 Treffer
+  - USGS repeat photography: 26 Treffer
+  - NASA before and after landsat: 21 Treffer
+  - NASA Earth Observatory flooding before after: 31 Treffer
+  - NASA earth observatory time series lake shrinking: 1 Treffer
+  - NASA Landsat seasonal change: 28 Treffer
+  - NASA MODIS image series: 39 Treffer
+  - NOAA before after hurricane aerial: 3 Treffer
+  - NOAA coastal change before and after: 4 Treffer
+  - NOAA Great Lakes ice cover satellite: 16 Treffer
+  - USACE flood before after: 1 Treffer
+  - USACE construction progress photo: 19 Treffer
+  - US Army Corps of Engineers dam construction time: 2 Treffer
+  - Army Corps of Engineers lock construction progress: 0 Treffer
+  - NPS webcam: 39 Treffer
+  - Yellowstone webcam Old Faithful: 40 Treffer
+  - Mount Rainier webcam: 20 Treffer
+
+Gesichtet: 13:31 Kontaktbogen cand/us_T.jpg (34 Kandidaten), 13:34 Metadaten und Wikitext (cand/stills_meta.json), 13:35 Download der Originale mit SHA1-Pruefung.
+Uebernommen: 23 Bilder (Grant Glacier 3, Bahia Blanca 2, Grossbritannien 2, Jamaika 2, Lake Bosumtwi 2, Katrina 3, Michael 4, Eis 5).
+Verworfen mit Grund:
+- Boulder Glacier in 1932 und 1988: Flickr-Public-Domain-Mark, aber 1932 von einem Fotografen der Great Northern Railway (T.J. Hileman), kein Bundeswerk belegt; strengere Annahme.
+- Flash Floods Swamp North Carolina (zwei NASA-Bilder, davon eines mit Sentinel-2-Daten, Copernicus im Wikitext): Datenlizenz nicht PD oder CC im Sinn der Regel.
+- Aral Sea 1989-2008, Aru Range, Bhubaneswar und Cuttack (Falschfarben vor Zyklon), Cyclone Nargis (540×712), Assateague, Snowy Mountains: Montage oder kein Zeitpaar.
+- Commons USACE construction progress photo, Corps of Engineers dam construction progress (Folsom-Damm, Cannelton): gesichtet (cand/folsom.jpg), Handaufnahmen von verschiedenen Standpunkten und Tagen, kein gleicher Standpunkt.
+- Commons Bauwerke (Hoover Dam, Grand Coulee, Glen Canyon, Shasta, Golden Gate, Panama Canal, Empire State, Washington Monument, Statue of Liberty, Bonneville, Fort Peck, Norris Dam, New River Gorge, Verrazano): nach Titel und Treffergruppen keine Reihe vom gleichen Standpunkt, nicht einzeln gesichtet.
+- Openverse Flickr construction progress same view, same view winter summer, photo every day same view: Einzelbilder unterschiedlicher Standpunkte (1024 px) oder Archivbilder; keine feste Reihe.
+iNaturalist: Zeitreihen vom selben Standpunkt gibt es dort nicht (Beobachtungen einzelner Organismen), nicht durchsucht. CC-BY-Zeitschriften: nicht durchsucht, weil Satelliten- und Wiederholungsfotos von US-Behoerden die Frage beantworten.
