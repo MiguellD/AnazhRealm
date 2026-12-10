@@ -1979,7 +1979,6 @@ class AnazhRealm_bild_sicht {
     // Gesetz im Fragment → keine Drift). Ohne Device/TSL kein Pass, die Schalen tragen den Blick.
     _feldPassEnsure(_fr) {
         const st = this.state;
-        if (st.feldPass) return st.feldPass;
         if (!st.scene || typeof THREE === "undefined") return null;
         // Fähigkeits-Wand am BACKEND: das Fragment ist rohes WGSL (TSL.wgslFn), das auf dem WebGL2-
         // Rückfall existiert, aber nie kompiliert — eine Existenz-Prüfung ist blind. Ohne WebGPU kein Pass
@@ -2038,6 +2037,10 @@ class AnazhRealm_bild_sicht {
             rMin: TSL.uniform(8000),
             hMax: TSL.uniform(500),
             elevMax: TSL.uniform(PN.elevMax),
+            // die Mitte der Zeilen-Ballung = die Kimm −acos(R/(R+h)) des Bakes, nie 0 (C3, _feldPanoramaRechnen)
+            elevMitte: TSL.uniform(0),
+            // 1/(2R) des Körpers: der Treffer des Panoramas liegt d²/2R über seinem flachen Bild (C3, `punktKugel`)
+            kruemm: TSL.uniform(0),
             nah: TSL.uniform(0.1),
             fern: TSL.uniform(9000),
             fwd: TSL.uniform(new THREE.Vector3(0, 0, -1)),
@@ -2429,12 +2432,12 @@ class AnazhRealm_bild_sicht {
         // → Farbe unter dem Licht der Welt; die Luft legt der Pass-Knoten auf. Rückgabe: rgb + Treffer-Distanz (0 =
         // Himmel → verworfen). textureDimensions braucht f32/i32-Casts (WGSL-Spec).
         const panorama = TSL.wgslFn(
-            "fn feldPanorama(ndc: vec2<f32>, camPos: vec3<f32>, invVP: mat4x4<f32>, elevMax: f32, pano: texture_2d<f32>, panoSchnee: texture_2d<f32>, band: vec2<f32>, schnee: vec3<f32>, zungeTafel: texture_2d<f32>) -> vec4<f32> {\n" +
+            "fn feldPanorama(ndc: vec2<f32>, camPos: vec3<f32>, invVP: mat4x4<f32>, elevMax: f32, elevMitte: f32, pano: texture_2d<f32>, panoSchnee: texture_2d<f32>, band: vec2<f32>, schnee: vec3<f32>, zungeTafel: texture_2d<f32>) -> vec4<f32> {\n" +
                 "    let fern4 = invVP * vec4<f32>(ndc.x, ndc.y, 1.0, 1.0);\n" +
                 "    let fernP = fern4.xyz / fern4.w;\n" +
                 "    let dir = normalize(fernP - camPos);\n" +
                 "    let PI = 3.14159265358979;\n" +
-                "    let e = asin(clamp(dir.y, -1.0, 1.0));\n" +
+                "    let e = asin(clamp(dir.y, -1.0, 1.0)) - elevMitte;\n" +
                 "    if (abs(e) > elevMax) { return vec4<f32>(0.0); }\n" +
                 "    let dim = textureDimensions(pano, 0);\n" +
                 "    let a = atan2(dir.z, dir.x);\n" +
@@ -2487,9 +2490,15 @@ class AnazhRealm_bild_sicht {
         const fern4 = U.invVP.mul(TSL.vec4(ndcNode, 1.0, 1.0));
         const dirN = fern4.xyz.div(fern4.w).sub(U.camPos).normalize();
         const punktVon = (t) => U.camPos.add(dirN.mul(t));
-        const imDunst = (ruf) => {
+        // DER TREFFER AUF DER KUGEL (C3): die Strecke t des Bakes endet auf der gekrümmten Fläche; flach gelesen läge der Punkt
+        // d²/2R unter ihr (300 km: 7 km unter dem Meer) — Licht und Luft rechneten dort in Wasser und Fels, das Band unter der Kimm
+        const punktKugel = (t) => {
+            const d = dirN.xz.length().mul(t);
+            return punktVon(t).add(TSL.vec3(0.0, d.mul(d).mul(U.kruemm), 0.0));
+        };
+        const imDunst = (ruf, punktF = punktVon) => {
             const t = ruf.a;
-            const punkt = punktVon(t);
+            const punkt = punktF(t);
             return TSL.Fn(() => {
                 TSL.Discard(t.lessThan(0.25)); // 0-Sentinel: kein Treffer bzw. Himmel
                 return TSL.vec4(luft.mische(ruf.rgb, U.camPos, punkt), 1.0);
@@ -2576,13 +2585,17 @@ class AnazhRealm_bild_sicht {
             camPos: U.camPos,
             invVP: U.invVP,
             elevMax: U.elevMax,
+            elevMitte: U.elevMitte,
             pano: TSL.texture(panoTex),
             panoSchnee: TSL.texture(panoSchneeTex),
             band: HU.eisSchnee,
             schnee: TSL.vec3(...AnazhRealm.BODEN_FARBE.schnee),
             zungeTafel: TSL.texture(this._schneeZungeTafel()),
         });
-        mat.outputNode = imDunst(TSL.vec4(pano.rgb.mul(WL.at(TSL.vec3(0.0, 1.0, 0.0), punktVon(pano.a))), pano.a));
+        mat.outputNode = imDunst(
+            TSL.vec4(pano.rgb.mul(WL.at(TSL.vec3(0.0, 1.0, 0.0), punktKugel(pano.a))), pano.a),
+            punktKugel
+        );
         const geo = new THREE.BufferGeometry();
         geo.setAttribute(
             "position",
@@ -2774,7 +2787,7 @@ class AnazhRealm_bild_sicht {
             "    ankerX: f32, ankerZ: f32, camX: f32, camY: f32,\n" +
             "    camZ: f32, rMin: f32, rMax: f32, hMax: f32,\n" +
             "    elevMax: f32, feldAz: f32, feldRad: f32, panoAz: f32,\n" +
-            "    panoElev: f32, pad0: f32, pad1: f32, pad2: f32,\n" +
+            "    panoElev: f32, rPlanet: f32, meer: f32, elevMitte: f32,\n" +
             "};\n" +
             "@group(0) @binding(0) var<uniform> S: PS;\n" +
             "@group(0) @binding(1) var<storage, read> feld: array<f32>;\n" +
@@ -2821,6 +2834,12 @@ class AnazhRealm_bild_sicht {
             "    let b = mix(feldTexel(ix0, iy1), feldTexel(ix1, iy1), tx);\n" +
             "    return mix(a, b, ty);\n" +
             "}\n" +
+            "fn flaecheAn(rel: vec2<f32>, r: f32, p: vec3<f32>, cam: vec3<f32>, kruemm: f32) -> vec4<f32> {\n" +
+            "    var h = feldAn(rel, r);\n" +
+            "    let d = length(p.xz - cam.xz);\n" +
+            "    h.x = h.x - d * d * kruemm;\n" +
+            "    return h;\n" +
+            "}\n" +
             "@compute @workgroup_size(64)\n" +
             "fn main(@builtin(global_invocation_id) gid: vec3<u32>) {\n" +
             "    let idx = gid.x;\n" +
@@ -2833,7 +2852,7 @@ class AnazhRealm_bild_sicht {
             "    let a = ((f32(ia) + 0.5) / S.panoAz) * 2.0 * PI - PI;\n" +
             "    // WAHRNEHMUNGS-ALLOKATION: quadratische Elevation (Zeilen ballen am Horizont)\n" +
             "    let sSym = ((f32(ie) + 0.5) / S.panoElev) * 2.0 - 1.0;\n" +
-            "    let e = sign(sSym) * sSym * sSym * S.elevMax;\n" +
+            "    let e = sign(sSym) * sSym * sSym * S.elevMax + S.elevMitte;\n" +
             "    let cosE = cos(e);\n" +
             "    let dir = vec3<f32>(cos(a) * cosE, sin(e), sin(a) * cosE);\n" +
             "    let camPos = vec3<f32>(S.camX, S.camY, S.camZ);\n" +
@@ -2842,6 +2861,8 @@ class AnazhRealm_bild_sicht {
             "    // HIMMELS-FRÜH-AUS: steigt der Strahl und liegt schon am March-Start über\n" +
             "    // hMax, kann kein Terrain mehr kommen (die Höhe wächst monoton) — kein March.\n" +
             "    if (dir.y >= 0.0 && camPos.y + dir.y * (S.rMin * 0.8) > S.hMax) { return; }\n" +
+            // DIE FLÄCHE IST EINE KUGEL (C3, Karte 2 planet.geologie.platten#3): das Feld sinkt um d²/2R unter die Ebene des Auges
+            "    let kruemm = select(0.0, 0.5 / S.rPlanet, S.rPlanet > 0.0);\n" +
             "    var tVor = S.rMin * 0.8;\n" +
             "    for (var i: i32 = 0; i < 96; i = i + 1) {\n" +
             "        let q = (f32(i) + 1.0) / 96.0;\n" +
@@ -2852,7 +2873,7 @@ class AnazhRealm_bild_sicht {
             "        let r = length(rel);\n" +
             "        if (r < S.rMin) { tVor = t; continue; }\n" +
             "        if (r > S.rMax) { break; }\n" +
-            "        let h = feldAn(rel, r);\n" +
+            "        let h = flaecheAn(rel, r, pos, camPos, kruemm);\n" +
             "        if (pos.y <= h.x) {\n" +
             "            var aB = tVor;\n" +
             "            var bB = t;\n" +
@@ -2865,7 +2886,7 @@ class AnazhRealm_bild_sicht {
             "                let pm = camPos + dir * m;\n" +
             "                let relM = pm.xz - vec2<f32>(S.ankerX, S.ankerZ);\n" +
             "                let rM = length(relM);\n" +
-            "                let hM = feldAn(relM, rM);\n" +
+            "                let hM = flaecheAn(relM, rM, pm, camPos, kruemm);\n" +
             "                if (pm.y <= hM.x) { bB = m; tFein = m; hF = hM; relF = relM; rF = rM; } else { aB = m; }\n" +
             "            }\n" +
             "            pano[o] = hF.y; pano[o + 1u] = hF.z; pano[o + 2u] = hF.w; pano[o + 3u] = tFein; pano[o + 4u] = feldSchneeAn(relF, rF);\n" +
@@ -2873,6 +2894,28 @@ class AnazhRealm_bild_sicht {
             "        }\n" +
             "        tVor = t;\n" +
             "    }\n" +
+            // DIE KIMM (C3): jenseits des Felds trägt der Planet seine mittlere Fläche (das Meer, die Farbe des äußersten Rings), und
+            // ihr Schnitt mit dem Strahl ist geschlossen — (cos²e/2R)·t² + dir.y·t + h = 0, die stabile Wurzel t = 2h/(−dir.y + √D).
+            // Kein Marsch über 1 000 km (96 Schritte wären dort 8 km weit, der Saum an der Kimm): die Grundform ist analytisch, das Relief
+            // wird nur im Feld gesucht (Policarpo & Oliveira 2005). Bis hier endete die Welt am Feldrand 40 km, darunter malte der Himmel —
+            // bei 10 km Auge lag die Kimm 14,8° statt 3,21° tief (Dip acos(R/(R+h)), Bowditch 2002 Tab. 22: 1,93′·√h[m])
+            "    let hA = camPos.y - S.meer;\n" +
+            "    if (S.rPlanet <= 0.0 || dir.y >= 0.0 || hA <= 0.0) { return; }\n" +
+            "    let D = dir.y * dir.y - 2.0 * cosE * cosE * hA / S.rPlanet;\n" +
+            "    if (D < 0.0) { return; }\n" +
+            "    let tK = 2.0 * hA / (sqrt(D) - dir.y);\n" +
+            // die Farbe der Kugel ist das MITTEL des äußersten Rings (8 Azimute), nie der Ring in Strahlrichtung: der warf Wasser und Eis
+            // als Kacheln bis 357 km unter die Kimm (10 km Auge, platz5-C3-v2-10000.png: ein Band aus blauen Blöcken)
+            "    let rA = S.rMax * 0.98;\n" +
+            "    var cK = vec3<f32>(0.0);\n" +
+            "    var sK = 0.0;\n" +
+            "    for (var j: i32 = 0; j < 8; j = j + 1) {\n" +
+            "        let wJ = f32(j) * 0.785398163;\n" +
+            "        let relJ = vec2<f32>(cos(wJ), sin(wJ)) * rA;\n" +
+            "        cK = cK + feldAn(relJ, rA).yzw;\n" +
+            "        sK = sK + feldSchneeAn(relJ, rA);\n" +
+            "    }\n" +
+            "    pano[o] = cK.x * 0.125; pano[o + 1u] = cK.y * 0.125; pano[o + 2u] = cK.z * 0.125; pano[o + 3u] = tK; pano[o + 4u] = sK * 0.125;\n" +
             "}\n"
         );
     }
@@ -2917,6 +2960,13 @@ class AnazhRealm_bild_sicht {
             uni[10] = P.rad;
             uni[11] = PN.az;
             uni[12] = PN.elev;
+            // DIE KUGEL (C3): Radius des Körpers und Meer — die Kimm liegt acos(R/(R+h)) unter der Waagrechten, dort ballen die Zeilen
+            const koerper = this._sonnenAnker && this._sonnenAnker.koerper;
+            uni[13] = koerper && koerper.radiusKm > 0 ? koerper.radiusKm * 1000 : 0;
+            uni[14] = this.state && Number.isFinite(this.state.waterLevel) ? this.state.waterLevel : 0;
+            uni[15] = uni[13] > 0 ? -Math.acos(uni[13] / (uni[13] + Math.max(cy - uni[14], 1))) : 0;
+            fp.U.elevMitte.value = uni[15];
+            fp.U.kruemm.value = uni[13] > 0 ? 0.5 / uni[13] : 0;
             const uniBuf = neu({ size: 64, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
             device.queue.writeBuffer(uniBuf, 0, uni.buffer, 0, 64);
             const feldBuf = neu({
