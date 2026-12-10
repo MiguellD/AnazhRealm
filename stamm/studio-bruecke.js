@@ -395,9 +395,25 @@ class AnazhRealm_studio_bruecke {
         // DER SCHRITT DER KETTE (Hülle 24; Probe 1099, 7.12.: der Rücktausch von fachwerk verwaiste nach 23 s, und niemand wusste, an
         // welchem await): die Marke der Tür (`_tauschLauf`) trägt den Schritt, an dem die Kette steht — verwaist sie, nennt
         // `_tauschVerwaist` ihn beim Namen
+        // … und seine Zeit (platz7 10.12., `tauschBildLang`): jede lange Aufgabe der Seite während der Kette wird ihren Schritten zugeteilt
+        const zeit = [];
+        const lang = AnazhRealm._tauschLangeAufgaben();
         const schritt = (s) => {
             const L = this._tauschLauf;
             if (L && L.was === String(id)) L.schritt = s;
+            zeit.push({ s, t: performance.now() });
+        };
+        // das Ende der Kette (jeder Ausgang, auch „nichts“): die Aufgaben liegen erst nach ihrem Ende im Puffer; der Nerv urteilt
+        // TAUSCH_BILD_NACH ms später und zählt, was die Kette danach anstieß (Ofen, Leser im Takt, Wache), als „nach“
+        const fertig = () => {
+            schritt("nach");
+            setTimeout(() => {
+                const nerv = AnazhRealm.tauschBildLang(id, lang.nimm(), zeit);
+                if (nerv) this._bruchMelden(nerv);
+                if (!AnazhRealm.__tauschBildGeprueft)
+                    for (const f of AnazhRealm._tauschBildSelbsttest((AnazhRealm.__tauschBildGeprueft = true)))
+                        this._bruchMelden(f);
+            }, AnazhRealm.TAUSCH_BILD_NACH);
         };
         schritt("lesen");
         const kerne = JSON.parse(await hole(adresse("cores.manifest.json")));
@@ -406,6 +422,7 @@ class AnazhRealm_studio_bruecke {
         const urls = zeile.scripts.map(adresse);
         const texte = [];
         for (const u of urls) texte.push(await hole(u));
+        schritt("buchart");
         const buecher = texte.map((t) => AnazhRealm._kernBuchArt(t, zeile.scripts.length === 1 ? zeile.ns : null));
         // DIE FAMILIEN EINES KERNS (gtx-phyto-familien): eine Datei ohne eigenen Namensraum ist eine Familie des Kerns, der nach ihr
         // in der Zeile steht und ihre Naht schließt (phyto-blatt.js … phyto-jahr.js vor phyto-core.js: `__phytoCore`)
@@ -439,8 +456,10 @@ class AnazhRealm_studio_bruecke {
         // kam die Datei nicht an, und der Tausch sagt „lädt neu“ mit ihrem Namen VOR dem Laden, nie GRÜN über dem alten Rumpf.
         // Das Zeichen: jede Funktion des Namensraums trägt den Code des neuen Texts (`_nsFaehrt`) — der Faden lädt denselben Text
         // (`_gesetzFaedenTausch`, die Quelle `ersetze`)
+        schritt("getragen");
         const getragen = [];
         for (const d of zeile.scripts) getragen.push(await this._buchGeladen(d));
+        schritt("angekommen");
         const getragenFaeden = zeile.scripts.map((d, i) => (typeof this._buchFaeden === "function" ? this._buchFaeden(d, getragen[i]) : getragen[i])); // prettier-ignore
         const angekommen = () => {
             const fehlt = [];
@@ -468,6 +487,7 @@ class AnazhRealm_studio_bruecke {
             // seine Leser neu ab, was er vielleicht nicht mehr ableitete — die Körper der Rezepte und die gemerkten Pläne des Buchs
             const heil = this._tauschHalb && this._tauschHalb.has(id) ? this._kernHeilNeu(id, T) : null;
             this.log(`KERN-TAUSCH ${id}: ${urteilZeile} — kein Leser liest eine Änderung, nichts fällt${heil ? ` · HEIL nach dem Verwaisen: ${heil}` : ""}`, "INFO"); // prettier-ignore
+            fertig();
             return { kern: id, dateien: urls, faeden: 0, alt: [], urteil: urteilZeile, namensraum: an.n, ...(heil ? { heil } : {}) }; // prettier-ignore
         }
         // DIE RUF-ZEILE LÄDT NUR IHRE NAMENSRÄUME (Koordinator 7.12., fernost: der Kuppel-Tausch lud die ganze Zeile phyto samt
@@ -599,6 +619,10 @@ class AnazhRealm_studio_bruecke {
             nurJe(getragenFaeden)
         );
         if (!faedenUrteil.alt.length) merkeFaeden();
+        // das Bild atmet zwischen den Antworten der Fäden und den Lesern: sonst trägt die letzte Antwort die ganze Kette als EINE
+        // Aufgabe (Mikro-Aufgaben) — der Stand dazwischen ist derselbe wie während der Fäden (web.dev RAIL, Google 2020: ≤ 50 ms)
+        const atme = () => new Promise((r) => setTimeout(r, 0));
+        await atme();
         schritt("leser");
         const frei = (S0.frei | 0) - frei0; // die Adressen alter Fassungen, die dieser Tausch freigab (die Antwort nennt sie)
         const faeden = faedenUrteil.n;
@@ -613,12 +637,15 @@ class AnazhRealm_studio_bruecke {
         // DIE FASSUNG DES BUCHS (`_fassungTausch`, huelle 6.12.): die Fäden tragen das neue Buch — jetzt gilt seine Fassung, und
         // jedes Abgeleitete, das es liest, bestellt am Ort neu, VOR dem Ofen und den Lesern; das Alte bleibt, bis das Neue ankommt
         this._fassungTausch(id, texte);
+        await atme(); // (auch zwischen Lesern, Gießer und jedem Leser der Zeile: je Schritt eine Aufgabe)
         // DIE GIESSER DES TAUSCHS (umbau2 9.12., `_kernGiesser`): eine Zeile, deren Leser Instanzen gießen (`produkte[].giesser`), fragt,
         // welche Glieder ein Gießer liest und welche die Änderung erreicht — der Ofen und jeder dieser Leser urteilen daran
         // (`urteil.giesser`), auch im Ruf zur Rufzeit: eine Zahl, die eine Instanz aus dem alten Glied ableitete (das Tempo ihres Tags),
         // hält das alte Gesetz wie ein Halter seine Funktion
+        schritt("gießer");
         const giesser = T.produkte.some((p) => p.giesser) ? await this._kernGiesser(id, urteil, buecher, texte) : null;
         if (giesser) urteil.giesser = giesser;
+        schritt("ofen");
         // DIE FASSUNG DER GIESSER (platz5 9.12., `giesserFassung`): der Schlüssel der Vorlagen des Buchs (`_ofenFassung`) trägt sie, nie die
         // Fassung des ganzen Buchs — ein Tausch, der keinen Gießer trifft, lässt jede Vorlage unter ihrem Schlüssel; ohne Urteil die des Buchs
         const giesserVor = AnazhRealm.fassung(id + ":giesser");
@@ -674,6 +701,7 @@ class AnazhRealm_studio_bruecke {
                     abgeleitet.push(`${p.leser} Gestalt gleich (${p.gestalt.join(", ")} unberührt)`);
                     continue;
                 }
+                await atme();
                 schritt(`leser ${p.leser}`);
                 const n = await this[p.leser](id, urteil);
                 abgeleitet.push(`${p.leser}${n != null && typeof n !== "object" ? ` ${n}` : ""}`);
@@ -704,6 +732,7 @@ class AnazhRealm_studio_bruecke {
             ...planLeser,
         ].join(" · ");
         // die Zahl der Abgeleiteten des Buchs, NACH den Lesern: wer neu bestellt hat, zählt als offen
+        fertig();
         const fassungZeile = this._fassungZahl(id);
         const an = angekommen();
         if (an.fehlt.length) return nichtAn(an.fehlt);
@@ -2042,6 +2071,24 @@ class AnazhRealm_studio_bruecke {
     // Code: ihr Tausch baut nichts neu (gemessen 4.12.: ein Kommentar in einem Bauer lud die Meister-Welt neu wie ein neues Gesetz)
     static _codeKern(q) {
         const s = String(q);
+        return s.length < AnazhRealm.CODE_KERN_MERK ? AnazhRealm._codeKernRein(s) : AnazhRealm._codeKernEintrag(s).kern;
+    }
+    // DAS GEDÄCHTNIS DES CODES (Satz 8: sein Schlüssel IST der Text — wegwerfbar, nie falsch): ein großes Buch (koerper-core 1,3 MB,
+    // `_codeKern` 90 ms) liest der Tausch je Namensraum und je Faden neu — der Eintrag trägt den Code und je Quelle, ob er sie enthält
+    // (`hat`), der Code erst, wenn ihn einer fragt; die letzten vier Texte, der älteste fällt
+    static _codeKernEintrag(s) {
+        const M = (AnazhRealm.__codeKernMerk ||= new Map());
+        let e = M.get(s);
+        if (e) M.delete(s);
+        else {
+            let kern = null;
+            e = { hat: new Map(), get kern() { return (kern ??= AnazhRealm._codeKernRein(s)); } }; // prettier-ignore
+        }
+        M.set(s, e);
+        while (M.size > 4) M.delete(M.keys().next().value);
+        return e;
+    }
+    static _codeKernRein(s) {
         const aus = [];
         const stapel = []; // je offener Schablone die Tiefe ihrer Klammern in `${…}`
         const vorRegex = /^(?:return|typeof|case|do|else|in|of|new|delete|void|throw|yield|await)$/;
@@ -3226,16 +3273,33 @@ class AnazhRealm_studio_bruecke {
             .map((k) => [k, Function.prototype.toString.call(ns[k]), ns[k].name]);
     }
     static _quellenFahren(quellen, text, getragen = null) {
-        const [neu, vor] = [AnazhRealm._codeKern(text), getragen == null ? null : AnazhRealm._codeKern(getragen)];
+        // je Text EIN Gedächtnis und je Quelle EIN Treffer (`_codeKernEintrag`): Namensraum und jeder Faden fragen dasselbe. Eine
+        // Funktion, die der Text erklärt, IST ein Stück von ihm (`Function.prototype.toString` gibt die Quelle wörtlich) — der wörtliche
+        // Fund, ab dem letzten weitergesucht, trägt fast jede Quelle in einem Lauf über den Text; nur was er nicht findet (eine Fassung,
+        // die nur Kommentar trennt, oder ein altes Glied), fragt den Code (koerper-core 1,3 MB: 344 → wenige ms je Tausch)
+        const roh = String(text);
+        const N = AnazhRealm._codeKernEintrag(roh);
+        let vor;
+        const getrCode = () =>
+            vor === undefined ? (vor = getragen == null ? null : AnazhRealm._codeKern(getragen)) : vor;
         const aus = { alt: [], n: 0 };
+        let ab = 0;
         for (const [k, q, name] of quellen) {
             if (q.includes("[native code]")) continue;
-            const c = AnazhRealm._codeKern(q).trim();
+            let c = null;
+            const code = () => (c ??= AnazhRealm._codeKern(q).trim());
+            let hat = N.hat.get(q);
+            if (hat === undefined) {
+                let i = roh.indexOf(q, ab);
+                if (i < 0 && ab > 0) i = roh.indexOf(q);
+                if (i >= 0) ab = i + q.length;
+                N.hat.set(q, (hat = i >= 0 || N.kern.includes(code())));
+            }
             // das eigene Glied: sein Code stand im getragenen Text, oder der neue Text erklärt eine Funktion seines Namens
             const eigen = () =>
-                (vor !== null && vor.includes(c)) ||
+                (getrCode() !== null && vor.includes(code())) ||
                 (/^[A-Za-z_$][\w$]*$/.test(name) && new RegExp(`function\\s*\\*?\\s*${name.replace(/\$/g, "\\$")}\\s*\\(`).test(text)); // prettier-ignore
-            if (neu.includes(c)) aus.n++;
+            if (hat) aus.n++;
             else if (eigen()) aus.alt.push(k);
         }
         return aus;
@@ -8173,6 +8237,59 @@ AnazhRealm.tauschBautNeuBruch = (datei, gestaltAnders, neuGebaut, was) =>
     gestaltAnders === 0 && neuGebaut > 0
         ? `NERV TAUSCH BAUT NEU: ${datei} änderte keinen Gießer und baute ${neuGebaut} neu (${was || "?"}) — Täter: der Faden ohne Gestalt-Urteil (stamm/studio-bruecke.js stammTausch, gestaltGleich)`
         : null;
+// DER NERV DES LANGEN BILDS IM TAUSCH (rein, platz7 10.12., Schlange A16; die Ratsche „ein Tausch hält die Welt an“): jede lange Aufgabe
+// der Seite während der Kette (`lang`: [{ start, dauer }], `_tauschLangeAufgaben`) wird den Schritten (`zeit`: [{ s, t }], `schritt`)
+// zugeteilt, über deren Spanne sie lag — über dem Band steht der Schritt, der das Bild hielt, beim Namen und mit ms. Quelle: web.dev
+// RAIL (Google 2020) und W3C Long Tasks API — eine Aufgabe über 50 ms hält Eingabe und Bild → null | die Zeile des Bruchs
+AnazhRealm.TAUSCH_BILD_MS = 50;
+// ab dieser Länge (Zeichen) merkt `_codeKern` seinen Text: darunter kostet der Lauf weniger als das Nachschlagen (eine Funktion)
+AnazhRealm.CODE_KERN_MERK = 65536;
+AnazhRealm.TAUSCH_BILD_NACH = 3000;
+AnazhRealm.tauschBildLang = (datei, lang, zeit) => {
+    let w = null;
+    for (const a of lang || []) if (a.dauer > AnazhRealm.TAUSCH_BILD_MS && (!w || a.dauer > w.dauer)) w = a;
+    if (!w || !zeit || !zeit.length) return null;
+    const ende = w.start + w.dauer;
+    const je = w.start < zeit[0].t ? [`davor ${Math.round(Math.min(zeit[0].t, ende) - w.start)}`] : [];
+    for (let i = 0; i < zeit.length; i++) {
+        const bis = Math.min(i + 1 < zeit.length ? zeit[i + 1].t : ende, ende);
+        const von = Math.max(zeit[i].t, w.start);
+        if (bis - von >= 1) je.push(`${zeit[i].s} ${Math.round(bis - von)}`);
+    }
+    return `NERV TAUSCH-BILD LANG: ${datei} hielt das Bild ${Math.round(w.dauer)} ms (Band ${AnazhRealm.TAUSCH_BILD_MS} ms, RAIL) — Schritte ${je.join(" · ")} ms · Täter: stamm/studio-bruecke.js kernTausch`; // prettier-ignore
+};
+// die langen Aufgaben der Seite (passiv: EIN Beobachter je Seite, ein Ring der letzten 128; kein Takt): `nimm()` gibt die seit dem Ruf
+AnazhRealm._tauschLangeAufgaben = () => {
+    let R = AnazhRealm.__langeAufgaben;
+    const PO = globalThis.PerformanceObserver;
+    if (!R && typeof PO === "function" && (PO.supportedEntryTypes || []).includes("longtask")) {
+        R = AnazhRealm.__langeAufgaben = [];
+        const auf = (l) => {
+            for (const e of l) R.push({ start: e.startTime, dauer: e.duration });
+            if (R.length > 128) R.splice(0, R.length - 128);
+        };
+        (AnazhRealm.__langeBeob = new PO((l) => auf(l.getEntries()))).observe({ type: "longtask" });
+        R.auf = auf;
+    }
+    const ab = performance.now();
+    // `takeRecords`: was im Puffer wartet, zählt, bevor der Beobachter es bekommt
+    const nimm = () => (R && AnazhRealm.__langeBeob && R.auf(AnazhRealm.__langeBeob.takeRecords()), (R || []).filter((a) => a.start + a.dauer >= ab)); // prettier-ignore
+    return { nimm };
+};
+// der Selbsttest des Nervs (rein): provoziert feuert er und nennt den Schritt, ohne Bruch schweigt er
+AnazhRealm._tauschBildSelbsttest = () => {
+    const f = [];
+    const z = [
+        { s: "lesen", t: 0 },
+        { s: "gießer", t: 100 },
+        { s: "ende", t: 400 },
+    ];
+    const n = AnazhRealm.tauschBildLang("x", [{ start: 90, dauer: 300 }], z);
+    if (!n || !/gießer 290/.test(n))
+        f.push("NERV tauschBildLang: eine Aufgabe von 300 ms im Gießer schweigt oder nennt ihn nicht");
+    if (AnazhRealm.tauschBildLang("x", [{ start: 90, dauer: 40 }], z)) f.push("NERV tauschBildLang: 40 ms feuern");
+    return f;
+};
 // DER SCHLÜSSEL DER KARTE AUF DER PLATTE (rein, O(Stempel), karte4 9.12., Schlange A9a; DENKWEISE Satz 8): die Bytes einer Karte sind
 // eine Funktion der Engine (der Stempel `w`, `start.wirt`: die Module der Import-Karte) und des Gesetzes des Stamms, das sie backt (der
 // Rest `…|g<Fassung>`, die Hülle des Bakes, stoff-karte `_karteGesetz`). Ein Stempel mit einer Quelle des Stamms trägt MEHR als seine
