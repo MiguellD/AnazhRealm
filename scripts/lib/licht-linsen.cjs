@@ -2405,110 +2405,6 @@ function nahFernSicht(opts) {
     })();
 }
 
-// DAS URTEIL NAH GEGEN FERN (rein): beide Leser lesen EIN Gesetz an der Stelle (`gesetz`), jeder liegt in SEINEM Band — der
-// Boden-Satz eng (`nah`: Karte 8 Bit im Raster N), der Fern-Ring nach seiner Abtastung (`fern`: Schale 0, 24 m; über 132 m
-// −12 … +18 %), dazu der Grün-Anteil g / (r + g + b). ROT beim Namen (Klasse, Ort, der TÄTER: der Leser außerhalb seines Bands),
-// wenn einer Klasse Orte fehlen (je drei Wald- und Wiesen-Orte), ein Schuss leer blieb oder nicht stillstand, das Gesetz fehlt, die
-// Karte der Fern-Krone nicht steht, die Welt nicht stand (`welt`: 5 × 5 Chunks im Boden-Satz) oder ein Daten-Bild des Boden-Stoffs
-// die GPU des Hauptbilds nicht erreicht (`upload`: Version gehoben, drei Takte Ruhe, die GPU hält sie).
-function nahFernUrteil(messung, band) {
-    band = Object.assign({ nah: 0.1, fern: 0.25, gruenNah: 0.03, gruenFern: 0.05, jeKlasse: 3 }, band || {});
-    const befunde = [];
-    const zeilen = [];
-    const w = messung && messung.welt;
-    if (w && w.gestanden !== true)
-        befunde.push(
-            `NAH-FERN Welt: das Quadrat der Linse stand nach ${(w.ms / 1000).toFixed(0)} s nicht (Chunk ${w.chunk}, fehlt ` +
-                `${(w.fehlt || []).length}: ${(w.fehlt || []).slice(0, 6).join(" ")}; gebaut ${w.gebaut}, Ring ${w.ring}, im Bau ` +
-                `${w.imBau}, Karte ${w.karte})`
-        );
-    const up = messung && messung.upload;
-    if (up && up.ruhig !== true)
-        befunde.push(
-            `NAH-FERN Upload: der Boden-Satz ruhte in ${up.versuche} Versuchen nie drei Takte — die Probe ist blind`
-        );
-    if (up && !(up.bilder >= 3))
-        befunde.push(
-            `NAH-FERN Upload: ${up.bilder} von 3 Bildern gezeichnet (die GPU-Leine hielt) — die Probe ist blind`
-        );
-    if (up && !(up.texe?.length))
-        befunde.push("NAH-FERN Upload: kein Daten-Bild des Boden-Stoffs gefunden — die Probe ist blind");
-    for (const u of (up?.texe) || [])
-        if (!(u.gpu >= u.soll))
-            befunde.push(
-                `NAH-FERN Upload: ${u.name} — die GPU hält Version ${u.gpu}, der Schreiber hob sie auf ${u.soll}; der Boden ` +
-                    "zeichnet im Hauptbild ein altes Bild"
-            );
-    if (messung?.nahKarte === 0)
-        befunde.push(
-            "NAH-FERN Karte: die Fern-Krone des nahen Bodens steht nicht für diesen Ort (bereit 0 oder Füll-Job offen) — der Boden mischt nichts"
-        );
-    for (const k of ["wald", "wiese"]) {
-        const n = (messung?.orte || []).filter((o) => o.klasse === k).length;
-        if (n < band.jeKlasse)
-            befunde.push(
-                `NAH-FERN ${k}: ${n} Orte — das Urteil braucht mindestens ${band.jeKlasse}` +
-                    (messung?.kandidaten
-                        ? ` (${messung.kandidaten.n} Kandidaten im Quadrat, stärkste Deckung ${messung.kandidaten.deckungMax})`
-                        : "")
-            );
-    }
-    const gr = (c) => c[1] / Math.max(1e-6, c[0] + c[1] + c[2]);
-    const pz = (v) => `${v >= 0 ? "+" : ""}${(v * 100).toFixed(0)} %`;
-    for (const o of (messung?.orte) || []) {
-        if (!o.nah || !o.fern || !o.nah.n || !o.fern.n) {
-            befunde.push(
-                `NAH-FERN ${o.klasse} ${o.ort.join("/")}: leerer Schuss (nah ${o.nah ? o.nah.n : 0} px, fern ${o.fern ? o.fern.n : 0} px)`
-            );
-            continue;
-        }
-        const unstet = ["nah", "fern"].filter((k) => o[k].still === false || o[k].wiederholt === false);
-        if (unstet.length) {
-            befunde.push(
-                `NAH-FERN ${o.klasse} ${o.ort.join("/")}: der Schuss ${unstet.join(" und ")} stand nicht still oder wiederholte ` +
-                    `sich nicht (Runden ${o.runden || 1}, verworfen ${JSON.stringify(o.verworfen || [])}, Spur ` +
-                    `${JSON.stringify((o[unstet[0]].spur || {}).hell || [])})`
-            );
-            continue;
-        }
-        const gY = o.gesetz?.Y > 0 ? o.gesetz.Y : null;
-        if (!gY) {
-            befunde.push(`NAH-FERN ${o.klasse} ${o.ort.join("/")}: ohne das Gesetz an der Stelle kein Urteil`);
-            continue;
-        }
-        const dY = o.nah.Y / o.fern.Y - 1;
-        const dN = o.nah.Y / gY - 1;
-        const dF = o.fern.Y / gY - 1;
-        const gG = o.gesetz.rgb ? gr(o.gesetz.rgb) : null;
-        const gN = gG == null ? 0 : gr(o.nah.rgb) - gG;
-        const gF = gG == null ? 0 : gr(o.fern.rgb) - gG;
-        zeilen.push({
-            klasse: o.klasse,
-            ort: o.ort,
-            deckung: o.deckung,
-            nahY: o.nah.Y,
-            fernY: o.fern.Y,
-            gesetzY: gY,
-            dY: +dY.toFixed(3),
-            nahGesetz: +dN.toFixed(3),
-            fernGesetz: +dF.toFixed(3),
-            gruenNah: +gN.toFixed(3),
-            gruenFern: +gF.toFixed(3),
-            runden: o.runden || 1,
-        });
-        const taeter = [];
-        if (Math.abs(dN) > band.nah || Math.abs(gN) > band.gruenNah)
-            taeter.push(`Boden-Satz ${pz(dN)} (Grün ${gN >= 0 ? "+" : ""}${gN.toFixed(3)})`);
-        if (Math.abs(dF) > band.fern || Math.abs(gF) > band.gruenFern)
-            taeter.push(`Fern-Ring ${pz(dF)} (Grün ${gF >= 0 ? "+" : ""}${gF.toFixed(3)})`);
-        if (taeter.length)
-            befunde.push(
-                `NAH-FERN ${o.klasse} ${o.ort.join("/")} (Deckung ${o.deckung}): Boden-Satz Y ${o.nah.Y} gegen Fern-Ring Y ${o.fern.Y} ` +
-                    `(${pz(dY)}) — zwei Farben derselben Stelle; Täter ${taeter.join(" und ")} gegen das Gesetz Y ${gY}`
-            );
-    }
-    return { befunde, zeilen };
-}
 
 // __laubGegenlicht({ art, abstand, sonne }) — DAS LAUB IM GEGENLICHT (phyto-core `laubDurchlass`): der nächste Baum der Art
 // (Täter-Klasse f:<art>:L<stufe>, ein Exemplar aus der Instanz-Liste seiner Laub-Senke) aus `abstand` Metern (Augenhöhe 1,7 m,
@@ -4491,6 +4387,5 @@ module.exports = {
     albedoAuswerten,
     stoffPasst,
     wirtStoff,
-    nahFernUrteil,
     TAFEL_BLICKE,
 };

@@ -3457,85 +3457,6 @@ function sollIstAbweisung(alt, neu, q) {
     return gruende;
 }
 
-// DIE LAUB-SILHOUETTE WIE DIE STATION lod.K1#1 — der Messplatz des GPU-Probe-Dienstes (`werkbank kante`, `gate:laub-kante`; `wb` die
-// Rufe der Werkbank): frisch an der Mess-Wiese, 1920 × 1080, die Tafel-Pose der Klasse laub-kante (ihr `mass.werkzeug`), dann der
-// Spielgang der Station (Ego, 8 s auf der Bahn, das Auge zum Waldhang der Tafel, das Ziel vor dem Hang, höchstens 12 m); je Schuss die
-// Teil-Klassen ab 5 000 px mit ihrer Kante, Soll ≤ 0,22, zweiton 0 und frei im Band der Tafel (die freie Insel), die Bilder in die Post. Die Zahl misst, der Richter ist die Station
-async function laubKanteGang({ rufe, umstellen, evalRuf, eigeneWelt, ergebnis }) {
-    const lk = jsonLesen("spec/abnahme/soll-tafel.json").klassen.find((k) => k.id === "laub-kante"),
-        w = lk.mass.werkzeug.split(" "),
-        frei = lk.soll.eigenschaften.find((e) => e.groesse === "frei").band[1]; // die freie Insel, das Band der Tafel
-    const [px, py, pz, lx, ly, lz] = w.slice(2);
-    const klasse = w[11].slice(1, -1);
-    const datei = (n) => process.env.RUNNER_TEMP && require("path").join(process.env.RUNNER_TEMP, "probe", n + ".png");
-    // DAS URTEIL TRÄGT DEN EXIT (w28-probe-urteil): bis dahin stand „lod.K1#1 … ROT“ im Log, zurück ging nur `.abnahme`, die Werkbank
-    // endete mit 0 und der Kopf der Probe mit GRÜN — jetzt geht jeder rote Schuss als `fehler` (Zeichenkette) an `endeMit`
-    const rot = [];
-    const urteil = (titel, b) => {
-        if (!b.klasse) throw new Error(`${titel}: /bild ohne Klasse: ${b.fehler} ${(b.stapel || []).join(" | ")}`);
-        const je = Object.entries(b.klasse.klassen).filter((e) => e[1].pixel >= 5000 && e[1].kante != null);
-        const haelt = (e) => e[1].kante <= 0.22 && !e[1].zweiton && e[1].frei <= frei;
-        const gut = je.every(haelt);
-        console.log(
-            `lod.K1#1 ${titel} ${gut ? "GRÜN" : "ROT"}`,
-            JSON.stringify(je.map((e) => [e[0], e[1].kante, e[1].pixel, e[1].zweiton, e[1].frei, e[1].inseln]))
-        );
-        // die Rinde der Karte (`rindeAus`): je Art die Pixel, die die Klasse als Holz verließen, und wie treu die Karte zurückkam
-        if (b.klasse.rinde)
-            console.log(`lod.K1#1 ${titel} Rinde der Karte (kein Laub)`, JSON.stringify(b.klasse.rinde));
-        if (!gut)
-            rot.push(
-                `${titel} ${je
-                    .filter((e) => !haelt(e))
-                    .map((e) => `${e[0]} ${e[1].kante}${e[1].frei > frei ? " frei " + e[1].frei : ""}`)
-                    .join(", ")}`
-            );
-        return b;
-    };
-    const halt = await eigeneWelt(["--ort", "wiese"]);
-    try {
-        await rufe("/fenster", { w: 1920, h: 1080 });
-        urteil(
-            "Tafel-Pose",
-            await rufe("/bild", { px, py, pz, lx, ly, lz, w: 1920, h: 1080, ziel: w[9], klasse, datei: datei("tafel") })
-        );
-        // DER BAUM OHNE STUFE an derselben Pose, in derselben Welt (w28-nadel-bestand): jeder Baum des Samens im Blick trägt eine Stufe
-        const z = ergebnis(await evalRuf("return __baumStufeZensus();"));
-        if (!z.chunks) throw new Error(`Tafel-Pose: der Zensus des Samens kam nicht (${z.fehler})`);
-        const bs = require("./ausgabe-aufnahme.cjs").baumStufeUrteil(z);
-        console.log(`lod.K1#1 Tafel-Pose Baum-Stufe ${bs.rot.length ? "ROT" : "GRÜN"}: ${bs.zeile}`);
-        rot.push(...bs.rot);
-        await umstellen({ ort: "wiese", sicht: "ego" });
-        await rufe("/lauf", { sek: 8, ein: 2, regler: "frei", tiere: "halten", ruhe: 0, wandern: "bahn" });
-        const [ax, ay, az, bx, by, bz] = ergebnis(
-            await evalRuf(
-                "const st = r.state, pm = st.playerMesh.position; st.yaw = r._blickGierZu(-269 - pm.x, -1036 - pm.z); st.pitch = 0; " +
-                    "for (let i = 0; i < 30; i++) r._loopCamera(performance.now() + i * 100); const c = st.camera, d = new T.Vector3(); c.getWorldDirection(d); " +
-                    "let t = 2; while (t < 100 && r._voxelSurfaceY(c.position.x + t * d.x, c.position.z + t * d.z) < c.position.y + t * d.y - 0.5) t++; " +
-                    "t = Math.max(3, Math.min(12, 0.6 * t)); return [c.position.x, c.position.y, c.position.z, c.position.x + t * d.x, c.position.y + t * d.y, c.position.z + t * d.z];"
-            )
-        );
-        const b = await rufe("/bild", {
-            px: ax,
-            py: ay,
-            pz: az,
-            lx: bx,
-            ly: by,
-            lz: bz,
-            w: 1920,
-            h: 1080,
-            wahl: 0,
-            klasse,
-            datei: datei("spielgang"),
-        });
-        const abnahme = urteil("Spielgang", b).abnahme;
-        return rot.length
-            ? { abnahme, fehler: `lod.K1#1 ROT: ${rot.join(" · ")} (Soll ≤ 0,22, zweiton 0)` }
-            : { abnahme };
-    } finally {
-        halt?.();
-    }
-}
 
 module.exports = {
     SCHWELLEN,
@@ -3557,7 +3478,6 @@ module.exports = {
     sollTafelZeile,
     sollTafelSelbsttest,
     sollIstAbweisung,
-    laubKanteGang,
     pngLesen,
     bildMasse,
     bildRauschen,

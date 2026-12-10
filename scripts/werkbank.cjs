@@ -47,9 +47,6 @@
 //                                                           (`tryMouseBreak`, der Blick je Klick auf den Boden im Kreis um das Ziel) —
 //                                                           Verben, Taten der Welt vorher → nachher, die Lesung des Nexus (ein AKT);
 //                                                           `--rechts` die rechte Hand (`tryMousePlace`), mit `--sprint` das Ebnen
-//   node scripts/werkbank.cjs albedo --tafel [--datei f.json] [--ordner d]  DIE WELT-SEITE DER ALBEDO-TAFEL (je Klasse ihr Exemplar,
-//                                                           jede Stufe zu jeder Uhr der Tafel; die Zählung je Mesh-Klasse fiel mit material-k3-stufen)
-//                                                           (spec/farbe/albedo-tafel.json, Eichung 0,180; Nachzug diag-albedo-tafel.cjs --nachziehen)
 //   node scripts/werkbank.cjs licht [--uhr u] [--ist <id>]  DIE LICHT-BILANZ (18-%-Karte, je Licht, unter der Bühne zur Uhr u —
 //                                                           ohne Uhr Mittag; `--ist` in die Soll-Tafel, K5 urteilt sie mit dem Soll ihrer Uhr)
 //   node scripts/werkbank.cjs licht --tag [--kurz] [--orte genesis,wiese,wiese:third] [--eigen] [--ordner d] [--datei f.json]
@@ -76,8 +73,6 @@
 //                                                           DIE TAKT-SPITZE je Methode beim Gehen oder Fahren (scripts/lib/haenger-linse.cjs)
 //   node scripts/werkbank.cjs stand [n] [--ein s] [--ruhe max-s] [--regler voll|frei] [--tiere frei|halten] [--sim s]
 //                                                           DIE STAND-LINSE: die Fege-Takte im Stand, Folge B A A B (scripts/lib/stand-linse.cjs)
-//   node scripts/werkbank.cjs sicht [--ruhe n] [--sonne n] [--drehen n] [--dreh-grad g] [--gehen n] [--tag laeuft|steht]
-//                                                           [--ein s] [--regler voll] DIE SICHT-LINSE je Frame im echten Loop (scripts/lib/sicht-linse.cjs)
 //   node scripts/werkbank.cjs lauf [sek] [--ein s] [--regler frei|voll] [--tiere halten|frei|n] [--wetter w] [--ruhe max-s] [--wandern bahn|kreis] [--luecke s]
 //                                                           | lauf --selbsttest — DER ECHTE LAUF: Frame- und GPU-Zeit, Befehle, Dreiecke und VRAM je Frame und Pass;
 //                                                           `kreis` geht eine Runde in [sek] Spiel-s und zählt die Tiere im Bild (`KREIS`, tiere.K5)
@@ -90,28 +85,19 @@
 //                                                           die Belegung frei (der Knopf „vor“, KeyO durch den Reload, der Leib
 //                                                           ≥ 0,1 m; `taeter` · `blind`) — der Kasten hält ab 800 px, headless 640 x 360
 //                                                           nicht (das Ich): dort `--echt`
-//   node scripts/werkbank.cjs haenger [sek] [--ein s] [--regler voll|frei] [--tiere frei|halten] [--wandern bahn|sprung]
-//                                                           [--schwelle ms] [--probe] [--json datei] | haenger --auswerten <x.roh.json>
-//                                                           DIE HÄNGER-LINSE: jeder Frame über der Schwelle mit Ursache (scripts/lib/haenger-linse.cjs)
 //   node scripts/werkbank.cjs schirm [--datei f.png]         DER SCHIRM: das Bild, das der Spieler jetzt sieht (ein Leser, < 2 s)
 //   node scripts/werkbank.cjs fenster <w> <h>               Viewport wechseln wie ein Spieler (resize-Ereignis); `takte` > 0 nur nach einem Wechsel des Schirms
-//   node scripts/werkbank.cjs stufen [--ort dorf] [--eigen]  DIE STUFEN AM SCHIRM: das Bild in 1080 Zeilen trägt die Stufen der Welt,
-//                                                           die ab dem Boot in 1080 Zeilen lebte (`start --fenster 1920x1080`); der Täter daneben
 //   node scripts/werkbank.cjs gpu-bank [n] [--runden r]      DIE GPU-BANK: GPU-Zeit je Frame, n Frames ohne rAF
 //   node scripts/werkbank.cjs zerlegen [--runden r] [--n frames] [--nur a,b] [--json datei] [--bilder [ordner]]
 //                                                           [--selbsttest [--last iter]] DIE GPU-ZERLEGUNG je Verbraucher, ABBA (scripts/lib/zerlege-linse.cjs)
-//   node scripts/werkbank.cjs ziele [--n frames] [--json datei]
-//                                                           DER ZIEL-ZENSUS: jede GPU-Textur mit Erzeuger, Schreibern, Lesern (scripts/lib/ziel-zensus.cjs)
 //   node scripts/werkbank.cjs shader [--nur <regex>] [--top n] [--ordner d]
 //                                                           [--stoff boden [--gegen alt.wgsl] [--datei neu.wgsl]] | shader --selbsttest
 //                                                           DIE SHADER-KOSTEN je gezeichnetem Programm (scripts/lib/shader-kosten.cjs)
 //   node scripts/werkbank.cjs band [--ort <id>] [--datei f.json] [--proben n] [--cap sek]
 //                                                           DIE BAND-LINSE gegen Haushalt und Ratsche des Orts (spec/profiband/, scripts/lib/band-urteil.cjs)
 //   node scripts/werkbank.cjs weg [--datei f.json] [--ratsche r.json]   DER WEG DES SPEICHERS: Heap nach GC je Pose der Ratsche, Urteil H8 (scripts/lib/speicher-proben.cjs)
-//   node scripts/werkbank.cjs runde [--datei f.json] [--nur a|b|reise]   DIE RUNDE DES SPEICHERS: dieselbe Runde zweimal (reise: je Runde zwei ferne Orte), Zensus an der Start-Pose
 //   node scripts/werkbank.cjs ratsche [--ort <id>] <band-*.json | messfolge-*.json …> [--nur vram] [--neu]
 //                                                           DIE RATSCHE aus ≥ 4 Läufen eines Orts × Geräts × Sicht; `--neu` der Re-Mint (nur Node)
-//   node scripts/werkbank.cjs gpu-fehler                     DIE GPU-FEHLER-LINSE nach `start --gpu-fehler` (scripts/lib/gpu-fehler.cjs)
 //   node scripts/werkbank.cjs abdruck [--datei f.json] [--orte genesis,wiese,dorf] [--takte 240]  DER ABDRUCK DER WELT (headless, ohne
 //                                                           laufende Werkbank; scripts/lib/abdruck.cjs): je Ort und benanntem Ding ein Inhalt-Hash
 //   node scripts/werkbank.cjs abdruck --gegen <datei|sha> [--mit f.json]  nennt je Domäne die Dinge, die anders sind (Exit 0)
@@ -183,13 +169,19 @@
 //   node scripts/werkbank.cjs reflex [<datei …>]           DER REFLEX OHNE WELT: die Glieder der Vorab-Statik, deren Feld die Bücher berührt
 //                                                           (ohne Bücher die geänderten des Baums), Rot = Exit 1
 //   node scripts/werkbank.cjs pop [--eigen] | pop --selbsttest  DER POP am Schirm (gate:pop)
-//   node scripts/werkbank.cjs kante [--eigen]              DIE LAUB-KANTE (lod.K1#1, gate:laub-kante)
 //   node scripts/werkbank.cjs wirt [--gib] [--heap] | wirt --selbsttest  DIE WIRT-WACHE: jeder Haken am Wirt (r, Prototyp, r.state, window)
 //   node scripts/werkbank.cjs gpu-tod [--stunden 12]       die Ereignisse der Karte im System-Log (nvlddmkm, Display) gegen das Log der Tür
 //   node scripts/werkbank.cjs erwachen                     DAS GERÄT ERWACHT: die Dienste außerhalb jeder Sitzung heben (scripts/lib/erwachen.cjs)
 //   node scripts/werkbank.cjs uebergabe --port <tür>       DIE TÜR ÜBERGIBT SICH an ihren Nachfolger mit dem neuen Code, die Welt lädt nicht
 //   node scripts/werkbank.cjs hilfe [<befehl>] | hilfe --selbsttest  DIE HILFE: die Zeilen des Befehls hier; jede Absage nennt dieselben
 //                                                           (scripts/lib/absage.cjs) — der Selbsttest fragt jeden Befehl ohne Argument (Stapel = ROT)
+//   node scripts/werkbank.cjs wo <wort>                     EIN WORT → SEIN BLOCK (Datei, von, Spanne): EIN Read statt Grep (scripts/lib/brief.cjs)
+//   node scripts/werkbank.cjs mappe [<macher>] [--port <tür>] DIE MAPPE: je IPERKA-Buchstabe das Blatt, die Bilder, Soll ↔ Ist (scripts/lib/mappe.cjs)
+//   node scripts/werkbank.cjs dort --geraet <omen|gtx|radeon> <befehl …>  DER BEFEHL AM FREMDEN GERÄT über seinen Wächter
+//   node scripts/werkbank.cjs teilen …                      DAS TEILEN EINES WERKS (Urteil, Empfang als Werk-Code); `teilen --selbsttest`
+//   node scripts/werkbank.cjs horizont <bild.png> --fov <grad> --auge-km <h>  DER HORIZONT-LESER an einem gespeicherten Bild
+//   node scripts/werkbank.cjs lebewesen tier|leib [<art|name|beruf>] [--sied <siedlung>]  DER EINE FINDER DER LEBEWESEN
+//   node scripts/werkbank.cjs zeugen [--aus <log,…>]        DIE FALSCHEN ZEUGEN: welcher Nerv wie oft falsch rief
 //   node scripts/werkbank.cjs reload | status | stop
 //
 // DIE MESS-SERIE: jeder `start` fährt ein eigenes Browser-Profil (ERST-Boot), jedes `reload` einen ZWEIT-Boot; `--serie <name>`
@@ -228,7 +220,7 @@ const { FLUSS_INSTALL } = require("./lib/fluss-linse.cjs");
 const SICHT = require("./lib/sicht-linse.cjs");
 const DIAET = require("./lib/diaet-linse.cjs");
 const STAND = require("./lib/stand-linse.cjs");
-const SP = require("./lib/schirm-proben.cjs"); // die Stufen am Schirm (`stufen`)
+const SP = require("./lib/schirm-proben.cjs"); // das Fenster am Schirm (`fenster`)
 const { GPU_FEHLER_INSTALL, GPU_FEHLER_OBJEKT } = require("./lib/gpu-fehler.cjs");
 const BAND = require("./lib/band-urteil.cjs");
 const ZL = require("./lib/zerlege-linse.cjs");
@@ -14638,10 +14630,10 @@ function landeSelbsttest() {
         new Set([uLang, "const neueStelle = etwasGanzAnderes(nichtVerwandt);", "const ferne = blattBacken(erle, deltaE, 9.9);", "function kernTexte(kern) { return lesen(kern + \"-core.js\"); }"]), // prettier-ignore
         new Map([["h2", ["const neueStelle = etwasGanzAnderes(nichtVerwandt);"]], ["h6", ["function kernTexte(kern) { return lesen(kern + \"-core.js\"); }"]]]), // prettier-ignore
         new Map([
-            ["s phyto-core.js", [{ plus: ["export const eicheFrei = solitaerStamm(h, d, 15.7);", "}"], minus: [] }]],
-            ["v phyto-core.js", [{ plus: ["const ferne = blattBacken(erle, deltaE, 0.0);"], minus: ["const ferne = blattBacken(erle, deltaE, 9.9);"] }]],
-            ["w phyto-core.js", [{ plus: ["const kernQuelle = kernText(\"foundry\");"], minus: ["const kernText = ausDatei(path.join(__dirname, foundry));"] }]],
-            ["x phyto-core.js", [{ plus: ["return _kernTexte[kern] || (_kernTexte[kern] = ausDatei(kern));", "// DER EINE LESER DER KERNE: je Kern ein Text"], minus: [] }]],
+            ["s\u0000phyto-core.js", [{ plus: ["export const eicheFrei = solitaerStamm(h, d, 15.7);", "}"], minus: [] }]],
+            ["v\u0000phyto-core.js", [{ plus: ["const ferne = blattBacken(erle, deltaE, 0.0);"], minus: ["const ferne = blattBacken(erle, deltaE, 9.9);"] }]],
+            ["w\u0000phyto-core.js", [{ plus: ["const kernQuelle = kernText(\"foundry\");"], minus: ["const kernText = ausDatei(path.join(__dirname, foundry));"] }]],
+            ["x\u0000phyto-core.js", [{ plus: ["return _kernTexte[kern] || (_kernTexte[kern] = ausDatei(kern));", "// DER EINE LESER DER KERNE: je Kern ein Text"], minus: [] }]],
         ]),
         new Map([["phyto-core.js", new Set(["// DER EINE LESER DER KERNE: je Kern ein Text"])]]),
     );
@@ -19064,53 +19056,6 @@ async function browserAnschluss(port, wer) {
 const CDP_FRIST_MS = 25000;
 // die Seite der Welt im Browser einer Werkbank (rein): `index.html` an der Wurzel des Servers, nie ein Studio unter /worlds/
 const istWeltSeite = (url) => /^https?:\/\/[^/]+\/index\.html(?:[?#]|$)/.test(String(url || ""));
-// DER BLICK OHNE AKT (die EINE Naht für `blick` und den Bild-Posten der Folge): das Bild der Welt, wie sie gerade steht —
-// `Page.captureScreenshot` (ohne Ausschnitt) über den DevTools-Port des Profils der Sitzung (`/status` nennt es, frei an der Tür), keine Kamera, keine
-// Bühne, kein Takt, keine Tür. → JPEG-Puffer; bricht beim Namen, nie still
-async function blickNehmen({ blind = false } = {}) {
-    // die Welt-Seite suchen, flach anhängen, das Bild nehmen, lösen — der Browser und die Seite der Werkbank bleiben unberührt
-    const { cdp, ende, hoere } = await browserAnschluss(PORT, "blick");
-    let uhr;
-    const frist = new Promise((_, nein) => (uhr = setTimeout(() => (ende(), nein(new Error("blick: die Seite gab binnen 15 s kein Bild"))), 15000)));
-    const nimm = async () => {
-        const { targetInfos } = await cdp("Target.getTargets");
-        // die Welt-Seite ist das `index.html` an der Wurzel ihres Servers — nie ein Studio (`/worlds/<name>/index.html`); die Reiter der
-        // Werkstatt sind Rahmen IN ihr, kein eigenes Ziel (`studioHalter`)
-        const seite = targetInfos.find((t) => t.type === "page" && istWeltSeite(t.url));
-        if (!seite) throw new Error(`blick: keine Welt-Seite im Browser (${targetInfos.map((t) => t.type + " " + t.url).join(" | ").slice(0, 200)})`);
-        const { sessionId } = await cdp("Target.attachToTarget", { targetId: seite.targetId, flatten: true });
-        // BLIND (der Bild-Posten): nur die Leinwand — die Bänder von NERV und FOLGE nennen Kopf und Macher (4496 4.12.: „FOLGE ROT ·
-        // fe50b3c784 micha: omen-a …“ stand über dem Bild), das HUD nennt Welt und Werkzeug; ein Urteil ohne Namen sieht keins davon.
-        // `visibility` (kein Umbau des Layouts, die Leinwand bleibt sichtbar unter verborgenen Eltern), nach dem Bild wieder weg
-        const BLIND_CSS = "(() => { let s = document.getElementById('__blindPosten'); if (!s) { s = document.createElement('style'); s.id = '__blindPosten'; s.textContent = '* { visibility: hidden !important } canvas { visibility: visible !important }'; document.head.appendChild(s); } })()"; // prettier-ignore
-        const SICHT = "(() => { const g = document.getElementById('webgpu-gate'); const s = g && getComputedStyle(g); const tor = g && s.display !== 'none' && s.visibility !== 'hidden' && +s.opacity > 0 && g.getClientRects().length ? g.textContent.replace(/\\s+/g, ' ').trim().slice(0, 100) : null; const c = [...document.querySelectorAll('canvas')].map((x) => x.getBoundingClientRect()).sort((a, b) => b.width * b.height - a.width * a.height)[0]; const r = window.anazhRealm, w = r && typeof r._werkstattListe === 'function' ? r._werkstattListe().find((x) => x.vorn) : null; return JSON.stringify({ tor, c: c && [c.x, c.y, c.width, c.height], werkstatt: w ? w.name + (w.baum ? ' (' + w.baum + ')' : '') : null }); })()"; // prettier-ignore
-        const sicht = JSON.parse((await cdp("Runtime.evaluate", { expression: SICHT, returnByValue: true }, sessionId)).result.value);
-        if (sicht.tor) throw new Error(`blick ROT: über der Welt steht das Tor #webgpu-gate („${sicht.tor}“) — kein Bild der Welt`);
-        if (!sicht.c || sicht.c[2] < 2) throw new Error("blick ROT: die Seite trägt keine Leinwand");
-        // ein Studio vorn in der Werkstatt: die Welt ruht unter ihm — sein Rahmen ist nie ein Weltbild (der Grund beim Namen, kein Bild)
-        if (sicht.werkstatt) throw new Error(`blick: in der Werkstatt steht das Studio ${sicht.werkstatt} vorn — die Welt ruht, kein Weltbild (der Reiter „Werkbank“ oder Esc gibt sie frei)`); // prettier-ignore
-        if (blind) await cdp("Runtime.evaluate", { expression: BLIND_CSS }, sessionId);
-        try {
-            // die Mitte der Leinwand (die Hälfte je Achse, ohne Bänder und Leiste), auf 64 px Breite: ihre Helligkeit — ohne Ausschnitt
-            // (`leinwandMitte`: ein `clip` stellte die Ansicht der Seite um, die eine Aufnahme der Tür daneben klein stehen ließ)
-            const s = { send: (m, p) => cdp(m, p, sessionId), auf: (f) => { let an = true; hoere((d) => an && d.method === "Page.screencastFrame" && d.sessionId === sessionId && f(d.params)); return () => (an = false); } }; // prettier-ignore
-            const hs = await leinwandMitte(s, sicht.c, { breite: 64, fristMs: 5000 });
-            if (!hs) throw new Error("blick ROT: der Compositor gab binnen 5 s kein Bild der Mitte");
-            const h = hs[0];
-            if (h.mittel < BLICK_SCHWARZ.mittel && h.max < BLICK_SCHWARZ.max) throw new Error(`blick ROT: die Leinwand ist schwarz (Luma der Mitte ${h.mittel} im Mittel, ${h.max} hellstes Pixel, ${h.n} Pixel) — die Seite gab kein Bild der Welt`); // prettier-ignore
-            return Buffer.from((await cdp("Page.captureScreenshot", { format: "jpeg", quality: 90, optimizeForSpeed: true }, sessionId)).data, "base64"); // JPEG: ein PNG der vollen Leinwand kam an der Radeon binnen 20 s nicht, JPEG in 0,5 s
-        } finally {
-            if (blind) await cdp("Runtime.evaluate", { expression: "document.getElementById('__blindPosten')?.remove()" }, sessionId);
-            await cdp("Target.detachFromTarget", { sessionId });
-        }
-    };
-    try {
-        return await Promise.race([frist, nimm()]);
-    } finally {
-        clearTimeout(uhr);
-        ende();
-    }
-}
 
 // ── DER BLICK DES SPIELERS (`blick [--gier <rad>] [--nick <rad>] [--datei f.jpg]`, fluss 5.12. nach der Vorlage der GTX
 // `koordination:bericht/0512-werkzeug/blick-spieler.cjs`): ein Bild der Welt ist erst ein Befund, wenn seine Kamera bekannt ist und
@@ -25843,174 +25788,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         if (pop.length && typeof o.fehler !== "string") o.fehler = pop.join(" · ");
     }
     else if (cmd === "bedienung") o = await rufe("/bedienung", { runden: opt("--runden", 3), staffel: opt("--staffel") });
-    else if (cmd === "albedo" && hat("nah-fern")) {
-        // DIE ALBEDO NAH GEGEN FERN: je Ort im Chunk-Quadrat Boden-Satz gegen Fern-Ring aus 420 m, dazu das Gesetz an
-        // der Stelle; `--selbsttest` (ohne Welt) prüft das Urteil: im Band grün (auch ein Ring, der im Band seiner Abtastung
-        // rauscht), der Boden-Satz doppelt so hell rot mit dem Täter Boden-Satz, ein Ring neben dem Gesetz mit dem Täter
-        // Fern-Ring, zu wenige Orte, ein leerer Schuss, ein fehlendes Gesetz und eine Karte, die nicht steht, laut.
-        if (SELBST) {
-            const ort = (klasse, x, nY, fY, nG, gY) => ({
-                klasse,
-                ort: [x, 0],
-                deckung: klasse === "wald" ? 0.9 : 0.3,
-                nah: { n: 4096, Y: nY, rgb: [nY * 0.8, nY * (nG || 1.1), nY * 0.5] },
-                fern: { n: 4096, Y: fY, rgb: [fY * 0.8, fY * 1.1, fY * 0.5] },
-                gesetz: { Y: gY || fY },
-            });
-            const ruhig = ["wald", "wald", "wald", "wiese", "wiese", "wiese"].map((k, i) =>
-                ort(k, i * 50, 0.06, 0.058)
-            );
-            const f = [];
-            // das Urteil, wenn der erste Ort `x` ist und die übrigen ruhig stehen
-            const nf = (orte, mehr) => LL.nahFernUrteil({ orte, ...mehr }), erst = (x) => nf(ruhig.map((o, i) => (i ? o : x)));
-            const pruefe = (name, u, muss) => {
-                const ok = muss ? u.befunde.some((b) => muss.test(b)) : u.befunde.length === 0;
-                if (!ok) f.push(`${name}: ${u.befunde.join(" · ") || "(grün)"}`);
-            };
-            pruefe("im Band", nf(ruhig), null);
-            pruefe(
-                "main (Boden doppelt so hell)",
-                erst(ort("wald", 0, 0.115, 0.056)),
-                /^NAH-FERN wald 0\/0 .*Y 0.115 gegen Fern-Ring Y 0.056 \(\+105 %\).*Täter Boden-Satz \+105 %/
-            );
-            pruefe(
-                "der Ring neben dem Gesetz",
-                erst(ort("wald", 0, 0.055, 0.075, 1.1, 0.056)),
-                /Täter Fern-Ring \+34 %/
-            );
-            pruefe(
-                "das Rauschen des Rings im Band",
-                erst(ort("wald", 0, 0.055, 0.066, 1.1, 0.056)),
-                null
-            );
-            pruefe(
-                "ohne Gesetz",
-                erst(Object.assign(ort("wald", 0, 0.06, 0.06), { gesetz: null })),
-                /ohne das Gesetz an der Stelle/
-            );
-            pruefe("zu wenige Wiesen-Orte", nf(ruhig.slice(0, 4)), /NAH-FERN wiese: 1 Orte/);
-            pruefe(
-                "leerer Schuss",
-                LL.nahFernUrteil({
-                    orte: ruhig.concat([Object.assign(ort("wiese", 400, 0.06, 0.06), { nah: { n: 0 } })]),
-                }),
-                /leerer Schuss/
-            );
-            pruefe("Karte steht nicht", nf(ruhig, { nahKarte: 0 }), /NAH-FERN Karte: .*bereit 0/);
-            const frisch = [
-                { name: "fern-krone-nah", soll: 4, gpu: 4 },
-                { name: "wege-karte:nah", soll: 21, gpu: 21 },
-            ];
-            const hoch = (texe, ruhigOk, bilder) => ({
-                ruhig: ruhigOk !== false,
-                versuche: 1,
-                bilder: bilder == null ? 3 : bilder,
-                texe,
-            });
-            pruefe(
-                "das Hauptbild lädt jedes Daten-Bild",
-                nf(ruhig, { upload: hoch(frisch) }),
-                null
-            );
-            pruefe(
-                "ein Daten-Bild bleibt alt",
-                LL.nahFernUrteil({
-                    orte: ruhig,
-                    upload: hoch([frisch[0], { name: "kronen-streu:nah", soll: 18, gpu: 17 }]),
-                }),
-                /NAH-FERN Upload: kronen-streu:nah — die GPU hält Version 17, der Schreiber hob sie auf 18/
-            );
-            pruefe(
-                "die Upload-Probe ohne Bild",
-                nf(ruhig, { upload: hoch([]) }),
-                /die Probe ist blind/
-            );
-            pruefe(
-                "die Upload-Probe ohne gezeichnetes Bild",
-                nf(ruhig, { upload: hoch(frisch, true, 0) }),
-                /NAH-FERN Upload: 0 von 3 Bildern gezeichnet/
-            );
-            pruefe(
-                "die Upload-Probe in einer Welt, die nie ruht",
-                nf(ruhig, { upload: hoch(frisch, false) }),
-                /NAH-FERN Upload: der Boden-Satz ruhte in 1 Versuchen nie drei Takte/
-            );
-            pruefe(
-                "die Welt steht",
-                nf(ruhig, { welt: { gestanden: true, ms: 900, chunk: "-21,-20", fehlt: [] } }),
-                null
-            );
-            pruefe(
-                "die Welt stand nicht",
-                LL.nahFernUrteil({
-                    orte: ruhig,
-                    welt: {
-                        gestanden: false,
-                        ms: 120000,
-                        chunk: "-21,-20",
-                        fehlt: ["-19,-18"],
-                        gebaut: 1,
-                        ring: 2,
-                        imBau: 3,
-                        karte: 1,
-                    },
-                }),
-                /NAH-FERN Welt: das Quadrat der Linse stand nach 120 s nicht \(Chunk -21,-20, fehlt 1: -19,-18/
-            );
-            pruefe(
-                "ein Schuss, der nicht stillsteht",
-                erst(Object.assign(ort("wald", 0, 0.06, 0.058), { nah: { n: 4096, Y: 0.6, rgb: [0.6, 0.6, 0.6], still: false, spur: { hell: [[4096, 0.69]] } } })),
-                /NAH-FERN wald 0\/0: der Schuss nah stand nicht still oder wiederholte sich nicht/
-            );
-            pruefe(
-                "ein Paar, das sich in vier Runden nicht wiederholt",
-                LL.nahFernUrteil({
-                    orte: ruhig.map((o, i) => {
-                        if (i) return o;
-                        const w = ort("wald", 0, 0.06, 0.058);
-                        w.fern.wiederholt = false;
-                        return Object.assign(w, { runden: 4, verworfen: [[0.06, 0.15]] });
-                    }),
-                }),
-                /NAH-FERN wald 0\/0: der Schuss fern stand nicht still oder wiederholte sich nicht \(Runden 4/
-            );
-            selbsttestEnde(f, "das Nah-Fern-Urteil nennt die zwei Farben derselben Stelle beim Namen");
-            process.exit(0);
-        }
-        o = await rufe("/albedo", { nahFern: true, datei: opt("--datei") });
-        if (o?.zeilen) {
-            const w = o.messung?.welt;
-            if (w)
-                console.log(
-                    `  Welt ${w.gestanden ? "steht" : "STAND NICHT"} nach ${w.ms} ms (${w.takte} Takte): Chunk ${w.chunk}, ` +
-                        `fehlt ${w.fehlt.length}, gebaut ${w.gebaut}, Ring ${w.ring}, im Bau ${w.imBau}, Karte ${w.karte}`
-                );
-            for (const z of o.zeilen)
-                console.log(
-                    `  ${z.klasse.padEnd(5)} ${z.ort.join("/").padEnd(12)} Deckung ${z.deckung} · nah Y ${z.nahY} · fern Y ${z.fernY} · ` +
-                        `${(z.dY * 100).toFixed(0)} % · Gesetz Y ${z.gesetzY}: nah ${z.nahGesetz} (Grün ${z.gruenNah}), fern ${z.fernGesetz} (Grün ${z.gruenFern}) · Runden ${z.runden}`
-                );
-            const up = o.messung?.upload;
-            if (up)
-                console.log(
-                    `  Upload im Hauptbild (${up.ruhig ? "ruhig" : "UNRUHIG"}, Versuch ${up.versuche}, ${up.bilder} Bilder): ` +
-                        (up.texe || []).map((u) => `${u.name} GPU ${u.gpu}/${u.soll}`).join(" · ")
-                );
-            for (const b of o.befunde) console.log("  ROT " + b);
-            console.log(
-                o.befunde.length
-                    ? "\n❌ NAH-FERN ROT — zwei Farben derselben Stelle"
-                    : "\n✅ NAH-FERN GRÜN — EINE Boden-Farbe je Ort"
-            );
-            if (o.datei) console.log(o.datei);
-            process.exit(o.befunde.length ? 1 : 0);
-        }
-    } else if (cmd === "albedo") {
-        // die Tafel (`--tafel` bleibt das Wort der Rufer); ein Fehler der Tafel ist nie grün
-        o = await rufe("/albedo", { ordner: opt("--ordner"), datei: opt("--datei") });
-        if (o?.tabelle) endeMit(o.tabelle + "\n\n" + o.datei + "\n" + o.ordner, o.urteil === "GRUEN");
-        endeMit(o);
-    } else if (cmd === "licht" && hat("tag")) {
+    else if (cmd === "licht" && hat("tag")) {
         // DIE TAG-ACHSE (S7, W7): je Messort (`--orte`, Standard der Spawn und die Mess-Wiese in Ego; die Sicht nach dem
         // Doppelpunkt, `wiese:third`) die Uhr-Kurve aus dem Ausgabe-Pfad (`__tagKurve`), ihre Nachtastung (`tagFeinUhren`) und ihr
         // Urteil `tagKurveUrteil` (licht-linsen.cjs); `--kurz` und `--eigen` die Wand der Karte, `--ordner d` die Bilder,
@@ -26404,17 +26182,6 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             tiere: opt("--tiere", "frei"),
             sim: opt("--sim"),
         });
-    else if (cmd === "sicht")
-        o = await rufe("/sicht", {
-            ruhe: opt("--ruhe"),
-            sonne: opt("--sonne"),
-            drehen: opt("--drehen"),
-            drehGrad: opt("--dreh-grad"),
-            gehen: opt("--gehen"),
-            tag: opt("--tag", "laeuft"),
-            ein: opt("--ein"),
-            regler: opt("--regler", "voll"),
-        });
     else if (cmd === "zaehlen")
         o = await rufe(
             "/zaehlen",
@@ -26423,9 +26190,9 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
                 a.length >= 6 ? { px: a[0], py: a[1], pz: a[2], lx: a[3], ly: a[4], lz: a[5] } : {}
             )
         );
-    else if (cmd === "weg" || cmd === "runde") {
+    else if (cmd === "weg") {
         // der Weg des Speichers (H8) · die Runde des Speichers (dieselbe Runde zweimal, Zensus an der Start-Pose)
-        const o = await require("./lib/speicher-proben.cjs")[cmd === "weg" ? "wegFahrt" : "rundeFahrt"]({ umstellen, rufe });
+        const o = await require("./lib/speicher-proben.cjs").wegFahrt({ umstellen, rufe });
         endeMit(o.text, o.gruen);
     } else if (cmd === "band") {
         o = await rufe("/band", {
@@ -26600,7 +26367,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             o.buehnenTiere < Number(opt("--tiere")) && `BÜHNE ROT: ${o.buehnenTiere} von ${opt("--tiere")} Tieren stehen am Ende`,
         ].filter(Boolean);
         if (rot.length) endeMit(JSON.stringify(o, null, 1) + "\n" + rot.join("\n"));
-    } else if (cmd === "haenger" || cmd === "takt") {
+    } else if (cmd === "takt") {
         // `takt` ist die Takt-Spitze des Gehens (Bahn, 30 s nach 2 s Einschwingen), `haenger` die Hänger über der Schwelle
         const spitze = cmd === "takt";
         if (SELBST) {
@@ -26651,12 +26418,6 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         if (L && !L.ganz) endeMit(o, false);
     }
     else if (cmd === "fenster") o = await rufe("/fenster", { w: a[0], h: a[1] });
-    else if (cmd === "gpu-fehler") {
-        o = await rufe("/gpu-fehler", { selbsttest: SELBST });
-        const Z = o.zerstoert || [], s = Z.find((z) => z.pass === "selbsttest");
-        if (SELBST) endeMit(s && /destroy/.test(s.zerstoerer) ? `SELBSTTEST GRÜN — die zerstörte Bindung steht beim Namen: ${s.weg}, ${s.zerstoerer.slice(0, 120)}` : `SELBSTTEST ROT — blind (${Z.length} genannt)`, !!s); // prettier-ignore
-        if (Z.length) console.log(`ZERSTÖRTE BINDUNG ROT ×${Z.length}: ${Z.slice(0, 3).map((z) => `${z.pass} · ${z.weg} · ${z.objekt || "?"} · ${z.zerstoerer}`).join(" | ")}`.slice(0, 1200)); // prettier-ignore
-    }
     else if (cmd === "gpu-bank") o = await rufe("/gpu-bank", { n: a[0], runden: opt("--runden", 3) });
     else if (cmd === "latenz") {
         if (SELBST) {
@@ -26679,13 +26440,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         if (selbst) console.log(`VERZUGPROBE ${gut ? "GRÜN" : "ROT"}: Verzug 3 Bilder hebt p50 um ${hub} ms ${o.fehler || mit.fehler || ""}`);
         process.exit(gut ? 0 : 1);
     }
-    else if (cmd === "kante") o = await AU.laubKanteGang({ rufe, umstellen, evalRuf, eigeneWelt, ergebnis }); // lod.K1#1, gate:laub-kante
-    else if (cmd === "stufen") endeMit(...(await SP.stufenGang({ rufe, umstellen, eigeneWelt, opt, hat }))); // gate:schirm-stufen
-    else if (cmd === "ziele") {
-        o = await rufe("/ziele", { n: opt("--n"), json: opt("--json") });
-        if (o?.tabelle) endeMit(o.tabelle + "\n" + o.datei, o.ok);
-        endeMit(o);
-    } else if (cmd === "zerlegen") {
+    else if (cmd === "zerlegen") {
         const bi = argv.indexOf("--bilder");
         o = await rufe("/zerlegen", {
             runden: opt("--runden"),

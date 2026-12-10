@@ -1,5 +1,5 @@
 "use strict";
-// scripts/lib/schirm-proben.cjs — DIE STUFEN AM SCHIRM (w28-probe-schirm; `werkbank stufen`, `gate:schirm-stufen`): ein Bild in 1080
+// scripts/lib/schirm-proben.cjs — DIE STUFEN AM SCHIRM (w28-probe-schirm; `werkbank fenster`; der Gang `stufen` fiel 10.12. ohne Rufer in 14 Tagen): ein Bild in 1080
 // Zeilen kommt aus einer Welt, die in 1080 Zeilen GELEBT hat. Der Täter (GTX 1050, Dorf, main 68d24688): die Werkbank lebt in 640 × 360
 // und stellt das Fenster für jedes Bild auf seine Leinwand — die Welt stand danach ohne Takt (`_weltSteht` las den Schirm nicht), der
 // Schuss zeichnete die Stufen-Wahl eines Drittel-Schirms: 10 von 50 Bewohnern als Feld-Kapseln bis 6,6 m ans Auge, die Tore des
@@ -83,45 +83,6 @@ async function stufenRoute(page, b) {
 // (`gleich`: sie steht noch nicht, ihr Schirm wechselt nicht — 0 Takte); die Sitzung nach ihrem Schuss, der ihr Fenster ohne Takt
 // zurückließ, erst dorthin und dann auf das Bild (`wechsel`: Takte > 0, die Welt wählte zuletzt am Schirm).
 const [SITZUNG, BILD] = [[640, 360], [1920, 1080]]; // prettier-ignore
-async function stufenGang({ rufe, umstellen, eigeneWelt, opt, hat }) {
-    const ort = opt("--ort", "dorf");
-    const fensterAuf = async ([w, h]) => {
-        const a = await rufe("/fenster", { w, h });
-        const s =
-            (await rufe("/eval", { code: "return [r._schirm().hoehe, (r._weltStand || {}).zeilen];" })).ergebnis || [];
-        return { nach: [w, h], takte: a.takte, ms: a.ms, fehler: a.fehler, schirm: s[0], gelebt: s[1] };
-    };
-    const lies = async (fenster) => {
-        const halt = await eigeneWelt(["--ort", ort, "--fenster", fenster.join("x")]);
-        try {
-            const gleich = halt && (await fensterAuf(fenster));
-            if (halt) await umstellen({ ort });
-            const z = await rufe("/stufen", { w: BILD[0], h: BILD[1], uhr: opt("--uhr", null) });
-            if (!z.schuss) throw new Error(`stufen: kein Zensus (${z.fehler || "ohne Antwort"})`);
-            const wechsel =
-                halt && z.stand.gelebt !== z.schuss.schirm[1]
-                    ? [await fensterAuf(fenster), await fensterAuf(BILD)]
-                    : [];
-            return Object.assign(z, { fenster: { gleich, wechsel } });
-        } finally {
-            halt?.();
-        }
-    };
-    const A = await lies(SITZUNG);
-    if (!hat("eigen")) {
-        const d = AA.stufenAbweichung(A.stand, A.schuss);
-        return [`STUFEN AM SCHIRM (die laufende Sitzung): nach dem Fenster-Wechsel ${A.stand.gelebt} → ${A.schuss.schirm[1]} Zeilen wählten ${d.dinge} Dinge neu (${A.takte} Takte)${d.dinge ? `: ${d.zeile}` : ""}`, true]; // prettier-ignore
-    }
-    const B = await lies(BILD);
-    const U = AA.stufenUrteil({ schuss: A.schuss, gelebt: B.schuss, stand: A.stand });
-    U.rot.push(...fensterUrteil("die Sitzung", A.fenster), ...fensterUrteil("die gelebte Welt", B.fenster));
-    const kopf = `STUFEN AM SCHIRM · ${ort} · Sitzung ${A.stand.gelebt} Zeilen → Bild ${A.schuss.schirm[1]} (${A.takte} Takte bis zum Schuss) · ${Object.keys(B.schuss.klassen).length} Klassen, ${Object.keys(B.schuss.bewohner).length} Bewohner`; // prettier-ignore
-    const taeter = `der Täter (die Welt auf ${A.stand.gelebt} Zeilen, ohne Takt geschossen — main): ${U.taeter.dinge} Dinge anders${U.taeter.dinge ? `: ${U.taeter.zeile}` : ""}`; // prettier-ignore
-    const fenster = `das Fenster: gleich ${[A, B].map((x) => `${x.fenster.gleich.takte} Takte in ${x.fenster.gleich.ms} ms`).join(" · ")} · Wechsel ${A.fenster.wechsel.map((f) => `→ ${f.nach[1]} Zeilen ${f.takte} Takte`).join(" ")}`; // prettier-ignore
-    return U.rot.length
-        ? [`${kopf}\n❌ ROT — ${U.rot.join("\n   ")}\n   ${taeter}\n   ${fenster}`, false]
-        : [`${kopf}\n   ${taeter}\n   ${fenster}\n✅ GRÜN — jedes Ding trägt im Bild die Stufe der Welt, die ab dem Boot in ${B.schuss.schirm[1]} Zeilen lebte (0 Abweichungen)`, true]; // prettier-ignore
-}
 
 // DAS URTEIL DES FENSTERS (rein; `werkbank stufen --eigen`): `gleich` — die Antwort von `/fenster` am Fenster der frischen Welt: ohne
 // Takt (der Täter von main 01a6714a ließ sie dort auswachsen); `wechsel` — je `/fenster`, vor dem der Schirm andere Zeilen trug als
@@ -330,7 +291,6 @@ module.exports = {
     FENSTER_VORGABE,
     fensterSelbsttest,
     stufenRoute,
-    stufenGang,
     oberflaecheRechtecke,
     oberflaecheAnteil,
     oberflaecheZeile,

@@ -943,6 +943,12 @@ const SOLL_WORT = /(?:^|·\s*)Wort\s+/;
 const SOLL_ENDE = /\.\s+[A-ZÄÖÜ„]|\.\s*$|\s·\s+(?:[A-ZÄÖÜ]{3,}\b|Gesetz\b|Ort\b|Sprosse\b|Gerät\b|Befund\b|Hindernis\b|Band\b)/;
 const SOLL_PFEIL = /(?:(-?\d[\d.,]*)\s*[^\s\d→]{0,4}\s*)?→\s*(≤|≥|<|>|=)?\s*(-?\d[\d.,]*)\s*([a-zA-Zµ%°]{1,4}\b|[%°])?/;
 const SOLL_VGL = /(≤|≥|<=|>=|<|>|=)\s*(-?\d[\d.,]*)\s*([a-zA-Zµ%°]{1,4}\b|[%°])?/;
+// DER VERGLEICH IN WORTEN (platz8, A24a; Fund a51d51978e): „kein Bild über 50 ms“ las SOLL_BLOSS als „= 50“ — die Zeile A16 konnte
+// nie schließen, weil jede bessere Zahl am „=“ scheiterte. Das Wort vor der Zahl IST der Vergleich, eine Verneinung davor kehrt ihn
+// um (über → ≤, unter → ≥); „höchstens/bis“ ist ≤, „mindestens“ ist ≥. Mutante „Wort blind“: der Selbsttest liest wieder „= 50“.
+const WORTVGL = Object.freeze({ über: ">", ueber: ">", "mehr als": ">", unter: "<", "weniger als": "<", höchstens: "≤", hoechstens: "≤", maximal: "≤", bis: "≤", mindestens: "≥", wenigstens: "≥" }); // prettier-ignore
+const SOLL_WORTVGL = new RegExp(`(?:^|\\s)(${Object.keys(WORTVGL).join("|")})\\s+(-?\\d[\\d.,]*)\\s*([a-zA-Zµ%°]{1,4}\\b|[%°])?`, "i");
+const SOLL_NEIN = /(?:^|\s)(?:kein(?:e|en|em|er|es)?|nie|nicht)(?=\s|$)/i;
 const zahlVon = (s) => Number(String(s).replace(/\s/g, "").replace(",", "."));
 function postenAus(teil) {
     const s = String(teil || "").trim();
@@ -952,6 +958,14 @@ function postenAus(teil) {
     if (!m) {
         // (platz8, A24a) ein Pfeil ohne Zahl dahinter ist ein Soll in Worten („0 von 58 → jeder neue Lauf …“, A18a) — keine Zahl der Zeile
         if (/→/.test(s)) return null;
+        const w = SOLL_WORTVGL.exec(s);
+        if (w) {
+            const vor = s.slice(0, w.index);
+            const nein = SOLL_NEIN.test(vor);
+            const name = `${vor.replace(SOLL_NEIN, " ")} ${s.slice(w.index + w[0].length)}`.replace(/\s+/g, " ").trim();
+            const vgl = WORTVGL[w[1].toLowerCase()];
+            return /[a-zA-ZäöüÄÖÜ]{3}/.test(name) ? { name, soll: `${nein ? { ">": "≤", "<": "≥" }[vgl] || vgl : vgl} ${w[2]}${w[3] ? ` ${w[3]}` : ""}` } : null; // prettier-ignore
+        }
         const b = SOLL_BLOSS.exec(s);
         const rest = b ? `${s.slice(0, b.index)} ${s.slice(b.index + b[0].length)}`.replace(/\s+/g, " ").trim() : "";
         return b && /[a-zA-ZäöüÄÖÜ]{3}/.test(rest) ? { name: rest, soll: `= ${b[1]}` } : null;
@@ -1768,6 +1782,8 @@ function schrittSelbsttest() {
         if (kB6a.map((k) => `${k[0]}=${k[1]}`).join("|") !== "planet#1 sprung_e=≤ 0,1|Sprung je Uhrschritt über die ganze Ba=≤ 0,02|Banner neue Brüche BLENDE an :4496 nac== 0" || oB6a.length || sollPosten("x · Soll: Läufe mit gelesener Zahl 0 von 58 → jeder neue Lauf").length) f.push(`kAusUrteil am Kopf 2f6b60ff: ${JSON.stringify(kB6a)} · offen ${JSON.stringify(oB6a)} (Soll 3 Zeilen, 0 offen, Soll in Worten 0 Posten)`); // prettier-ignore
         const b3c = sollPosten("Gang am Hang · Soll Hub-Fehler p95 ≤ 3 cm (fuss_p95_cm), 0 neue Puffer, Bildzeit nicht schlechter; im Bild eine Serie (nah · mittel · fern) · Ort stamm/stoff-gang.js"); // prettier-ignore
         if (b3c.map((p) => `${p.name}=${p.soll}`).join("|") !== "Hub-Fehler p95=≤ 3 cm|neue Puffer== 0") f.push(`sollPosten liest „Soll“ ohne Doppelpunkt und die bloße Zahl nicht: ${JSON.stringify(b3c)}`); // prettier-ignore
+        const a16w = sollPosten("Tausch des Koerper-Buchs · Soll: kein Bild über 50 ms, Rufe höchstens 100, Treffer mindestens 3 · Ort stamm/x.js"); // prettier-ignore
+        if (a16w.map((p) => `${p.name}=${p.soll}`).join("|") !== "Bild=≤ 50 ms|Rufe=≤ 100|Treffer=≥ 3") f.push(`sollPosten liest den Vergleich in Worten nicht („kein Bild über 50 ms“ = ≤ 50 ms): ${JSON.stringify(a16w)}`); // prettier-ignore
         if (a18.length !== 3 || a18[0].soll !== "≤ 0" || a24.map((p) => p.soll).join("|") !== "≤ 110 k|≤ 150 k|≤ 100" || c3.length !== 1 || c3[0].soll !== "≤ 0.1 °") f.push(`sollPosten liest die Titel nicht: A18 ${JSON.stringify(a18)} · A24a ${JSON.stringify(a24)} · C3 ${JSON.stringify(c3)}`); // prettier-ignore
         if (!u18 || u18.urteil !== "STUFE" || (u18.ohneSoll || []).length !== 2 || !/SOLL DER ZEILE ohne K-Zeile \(2 von 3/.test(u18.zeile) || !u18b || u18b.urteil !== "GRÜN" || !uC || uC.urteil !== "GRÜN" || !uA || uA.urteil !== "GRÜN") f.push(`das Soll der Zeile: A18 ${u18 && u18.urteil} ${JSON.stringify(u18 && u18.ohneSoll)} (Soll STUFE, 2 offen) · Mutante „Zeilen-Soll blind“ ${u18b && u18b.urteil} (Soll GRÜN) · C3 ${uC && uC.urteil} · A24a ${uA && uA.urteil} (Soll GRÜN)`); // prettier-ignore
         if (!urteilHaelt({ urteil: "GRÜN", ohneSoll: ["A18: Vorher ohne Zahl ≤ 0"] }) || urteilHaelt(u18) || urteilHaelt(uC)) f.push("der Nerv URTEIL-LÜCKE: GRÜN mit ungemessenem Posten feuert nicht, oder STUFE/GRÜN gedeckt feuert");
