@@ -1490,9 +1490,11 @@ class AnazhRealm_dirigent_ankunft {
             const z = zellen.get(k);
             return !z || (z._jahrDrift !== true && (!!rundum || z._imBlick === true));
         };
+        // der Zeuge: der Schlüssel der ersten Karte im Blick (der stille Halter zieht ihn an den Kopf der Schlange, `_ankunftZiehe`)
         let karten = 0;
-        for (const k of this._impostorBakeQueue || []) if (imBild(k)) karten++;
-        if (karten) luecke("karten", ["ankunft.karten", { n: karten }], false, karten, undefined, `Karten ${karten} im Blick (stoff-karte _impostorBakeQueue: Schlange ${this._impostorBakeQueue.length})`); // prettier-ignore
+        let ersteKarte;
+        for (const k of this._impostorBakeQueue || []) if (imBild(k) && karten++ === 0) ersteKarte = k;
+        if (karten) luecke("karten", ["ankunft.karten", { n: karten }], false, karten, ersteKarte, `Karten ${karten} im Blick (stoff-karte _impostorBakeQueue: Schlange ${this._impostorBakeQueue.length})`); // prettier-ignore
         return out;
     }
 
