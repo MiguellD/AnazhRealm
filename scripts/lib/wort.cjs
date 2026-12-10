@@ -58,11 +58,15 @@ function wortSieben(w) {
 // Jede Klasse trägt `stoss`: WECKEN darf nur, was eine Entscheidung von ihm verlangt — eine Welt oder Tür steht (`welt`), ein Tor wartet auf
 // seine Korrektur (`tor1`), ein Platz ist frei und der Haushalt trägt einen Macher (`platz`: GERÄT … unter Deckel — die Kachel stößt erst,
 // wenn der Haushalt nicht drosselt, scripts/lib/schritt.cjs `geraetKachel`), das Wort eines Menschen mit Stoß (der Schöpfer, `wort
-// --stoss`, die Verkündung eines Gesetzes). Das Wort eines Machers und Tor 2 sind POST: vorn in seiner nächsten Antwort, einmal, nie ein
-// Wecken. RENTE fiel: das Ende eines Agenten ist das Ergebnis des Agenten. Band: EEMUA 191 (2013) / ANSI/ISA-18.2 (2016) — acceptable
-// 0–1, manageable 2–4 Alarme je 10 min je Bediener, ISA-18.2 höchstens ≈ 2 im Mittel; Prometheus Alertmanager (group_wait 30 s: Anlässe
-// derselben halben Minute sind EIN Ruf)
-const KOORD = Object.freeze({ flutN: 10, flutMs: 10 * 60e3, gruppeMs: 30e3, intervallMs: Object.freeze({ tor1: 5 * 60e3, platz: 5 * 60e3 }), klassen: Object.freeze(["tor1", "welt", "platz", "wort", "tor2"]), stoss: Object.freeze(["tor1", "welt", "platz"]) }); // prettier-ignore
+// --stoss`, die Verkündung eines Gesetzes). Das Wort eines Machers ist POST: vorn in seiner nächsten Antwort, einmal, nie ein Wecken.
+// (platz8, A15; Koordinator 10.12.: die ABSCHLUSSPRÄSENTATION von platz5 kam als Post 21 min nach ihrem Wort, gebündelt mit dem
+// nächsten Tor 1) TOR 2 STÖSST: ein Ende (Abschluss · VERWORFEN · ZERLEG) ist die fällige Entscheidung „nachbesetzen“ — gebündelt
+// KOORD.gruppeMs, ohne Intervall. RENTE fiel: das Ende eines Agenten ist das Ergebnis des Agenten. Band: EEMUA 191 (2013) / ANSI/ISA-18.2
+// (2016) — acceptable 0–1, manageable 2–4 Alarme je 10 min je Bediener, jeder Alarm verlangt eine Handlung; Prometheus Alertmanager
+// (group_wait 30 s: Anlässe derselben halben Minute sind EIN Ruf). DIE ZEILE: höchstens zeileMax Zeichen je Ereignis (der Rufer des
+// Koordinators kappt bei ≈ 500), die Handlung (Griff, Mappe) in den ersten handlungMax — Band: Opsgenie Alert API (Atlassian 2024),
+// message ≤ 130 Zeichen, der Rest steht in der Beschreibung
+const KOORD = Object.freeze({ flutN: 10, flutMs: 10 * 60e3, gruppeMs: 30e3, intervallMs: Object.freeze({ tor1: 5 * 60e3, platz: 5 * 60e3 }), klassen: Object.freeze(["tor1", "welt", "platz", "wort", "tor2"]), stoss: Object.freeze(["tor1", "welt", "platz", "tor2"]), zeileMax: 400, handlungMax: 130 }); // prettier-ignore
 const KOORD_ADRESSE = /^koordinator(@.*)?$/i;
 // die Stimmen der Maschine (kein Mensch, kein Macher): sie sprechen nur mit einer Klasse ihres Texts zum Koordinator
 const MASCHINE = new Set(["strom", "tuer", "andon", "grok", "schloss", "halter", "folge", "buch", "nachreicher", "studio", "unbenannt", "rauch", "verwaist", "treppe", "wache", "werkbank", "?"]); // prettier-ignore
@@ -128,9 +132,58 @@ function koordGriff(w) {
     const macher = (/^(?:ZWISCHEN|ABSCHLUSS)PRÄSENTATION (\S+)/.exec(String(w.text || "")) || [])[1];
     if (kl.klasse === "tor1") return `\`schritt --an ${macher || "<macher>"} "<Korrektur>"\` — oder nichts, dann baut er weiter`;
     if (kl.klasse === "welt") return `\`schirm --port ${tuer || "<tür>"} --datei <bild>\` (das rote Banner zuerst)`;
-    if (kl.klasse === "platz") return "einen Macher starten nach dem Platz-Kreis (artifacts/meister-0812/platz-kreis.md) — oder den Deckel senken";
-    if (kl.klasse === "tor2") return "die Mappe ansehen und das Falsche nennen";
+    if (kl.klasse === "platz") return "einen Macher starten (Platz-Kreis, artifacts/meister-0812/platz-kreis.md) — oder den Deckel senken";
+    if (kl.klasse === "tor2") return "nachbesetzen nach dem Platz-Kreis · die Mappe ansehen und das Falsche nennen";
     return `\`wort --an ${w.von} "…"\``;
+}
+// DIE STOSSZEILE (platz8, A15; rein): EIN Stoß in EINER Zeile ≤ `budget` — vorn, was er tut: Klasse · Macher und Tor · [Kennung] · GRIFF
+// · Mappe (die Handlung in den ersten KOORD.handlungMax), dahinter der Rest des Texts nach „ · “, gekürzt mit „…“. Ein Tor trägt seinen
+// Griff der Klasse (das „frag nach“ des Texts fällt — es ist ein Wort an den Macher, die Korrektur ist `schritt --an`); jede andere Klasse
+// den Griff im Text, sonst den der Klasse. → string
+function stossTeile(w) {
+    const kl = koordKlasse(w) || { klasse: "wort" };
+    const t = String(w.text || "").replace(/\s+—\s+frag nach:\s*`[^`]*`\s*$/, "");
+    const teile = t.split(" · ");
+    const tor = /^(?:ZWISCHEN|ABSCHLUSS)PRÄSENTATION /.test(teile[0]);
+    const wer = tor ? teile[0].replace(/^(?:ZWISCHEN|ABSCHLUSS)PRÄSENTATION /, "") : kl.klasse === "wort" ? `${w.von}@${w.geraet}` : "";
+    const imText = (/`[^`]+`/.exec(t) || [])[0];
+    const griff = tor || !imText ? koordGriff({ ...w, text: t.replace(/`/g, "") }) : imText;
+    const mappe = teile.find((x) => /^Mappe \S/.test(x));
+    const rest = (tor ? teile.slice(1) : kl.klasse === "wort" ? [t] : teile).filter((x) => x !== mappe);
+    // die Handlung endet mit dem Griff: so viele Zeichen liest er, bis er weiß, was er tut
+    const handlung = [`${kl.stoss === false ? "POST" : "STOSS"} ${kl.klasse}${wer ? ` ${wer}` : ""} [${w.id}]`, griff && `GRIFF ${griff}`].filter(Boolean).join(" · "); // prettier-ignore
+    return { handlung, mappe, rest };
+}
+function stossZeile(w, budget = KOORD.zeileMax) {
+    const s = stossTeile(w);
+    const z = [s.handlung, s.mappe, ...s.rest].filter(Boolean).join(" · ");
+    return z.length <= budget ? z : `${z.slice(0, budget - 1)}…`;
+}
+// (rein) die Zeilen eines Weckens als EREIGNISSE: je Ereignis so viele Zeilen, wie in KOORD.zeileMax passen (getrennt durch „\n“) —
+// keine Zeile wird geteilt, keine geht verloren → string[]
+function stossEreignisse(zeilen, max = KOORD.zeileMax) {
+    const aus = [];
+    for (const z of zeilen) {
+        const l = aus.length && `${aus[aus.length - 1]}\n${z}`;
+        if (l && l.length <= max) aus[aus.length - 1] = l;
+        else aus.push(z.slice(0, max));
+    }
+    return aus;
+}
+// DAS LEHEN DES OHRS (platz8, A15; Koordinator 10.12.: „der Monitor des Rufers endet nach 30 min — ein neu gestellter Stoß verliert
+// nichts und trägt nichts doppelt“): je Hörer EIN Halter — wer `wort --warte` stellt, nimmt das Lehen (seine Prozess-Kennung); ein
+// früherer Ruf, dessen Rufer ihn nicht mehr hört, sieht vor jedem Lesen das fremde Lehen und endet still, statt Stöße zu quittieren,
+// die niemand liest. Die Datei liegt neben dem Protokoll, je Hörer `<wer>`
+const ohrLehenDatei = (wer) => path.join(path.dirname(WORT_LOG), `anazh-ohr-${String(wer).replace(/[^\w@.-]/g, "_")}.lehen`);
+function ohrLehenNimm(wer, pid = process.pid) {
+    fs.writeFileSync(ohrLehenDatei(wer), String(pid));
+}
+function ohrLehenHaelt(wer, pid = process.pid) {
+    try {
+        return fs.readFileSync(ohrLehenDatei(wer), "utf8").trim() === String(pid);
+    } catch {
+        return true;
+    }
 }
 // ═══ DER BRUCH IST EIN EREIGNIS MIT TÄTER, ZEIT UND KLASSE (bruch1 9.12.; Schlange A11: „Gemeldet wird einmal je Fall, nie alle paar Minuten
 // neu“ — die Nacht 9.12. 01:33–01:54 sprach die Wache „VERWAIST WELT :4496 — 15 fremde Blobs“ fünfmal neu: der Fall stand nur als „(Fall …)“
@@ -464,7 +517,7 @@ function wortOhr(geraet, jetzt = Date.now(), datei = WORT_LOG, spanneMs = 3600e3
     const g = String(geraet).toLowerCase();
     const vertritt = istMeisterGeraet(geraet) ? wortVertritt(F, jetzt) : new Set();
     const anK = (w) => (Array.isArray(w.an) ? w.an : []).some((a) => /^koordinator$/i.test(a) || koordGeraet(a) === g || vertritt.has(koordGeraet(a))); // prettier-ignore
-    const jung = (w) => jetzt - Number(w.um) < spanneMs;
+    const jung = (w) => Number(w.um) <= jetzt && jetzt - Number(w.um) < spanneMs;
     const alt = [...roh.values()].filter((w) => jung(w) && anK(w));
     const ich = { autor: "koordinator", geraet, namen: [], dateien: [], koordinator: true, vertritt };
     const neu = [...F.worte.values()].filter((w) => jung(w) && wortAnMich(w, ich));
@@ -476,14 +529,26 @@ function wortOhr(geraet, jetzt = Date.now(), datei = WORT_LOG, spanneMs = 3600e3
     const st = [...new Map(neu.filter(koordStoss).map((w) => [koordKlasse(w).schluessel, w])).values()];
     const wecken = [];
     const letzt = {};
-    const gel = new Set();
-    for (let u = jetzt - 60 * 60e3; st.length && u <= jetzt; u += 10e3) {
+    const gel = new Map();
+    // (platz8, A15) je Wecken die EREIGNISSE, die der Stoß druckt (`stossEreignisse` über `stossZeile`): ihre Länge am Rufer
+    const ereignisse = [];
+    for (let u = jetzt - spanneMs; st.length && u <= jetzt; u += 10e3) {
         const offen = st.filter((w) => w.um <= u && !gel.has(w));
         const wann = stossFaellig(offen, letzt);
         if (wann == null || wann > u) continue;
         wecken.push(u);
-        for (const w of offen) (gel.add(w), (letzt[koordKlasse(w).klasse] = u));
+        ereignisse.push(...stossEreignisse(offen.slice().sort((a, b) => a.um - b.um).map((w) => stossZeile(w))));
+        for (const w of offen) (gel.set(w, u), (letzt[koordKlasse(w).klasse] = u));
     }
+    // DAS ECHTE OHR (die Quittungen des Koordinators im Fenster): was er las, wie oft, wie spät — das Vorher jedes Gesetzes am Protokoll
+    const K = `koordinator@${geraet}`.toLowerCase();
+    const quitt = new Map();
+    for (const e of ev) if (e.g && String(e.wer || "").toLowerCase() === K && Number(e.um) <= jetzt && jung({ um: e.um })) quitt.set(e.g, [...(quitt.get(e.g) || []), Number(e.um)]); // prettier-ignore
+    const gelesen = [...quitt.keys()].map((id) => roh.get(id)).filter(Boolean);
+    const tor2 = (w) => (koordKlasse(w) || {}).klasse === "tor2";
+    const verzug = (xs) => (xs.length ? Math.round(Math.max(...xs) / 1000) : null);
+    const handlung = st.map((w) => stossTeile(w).handlung.length);
+    const rohZ = st.map((w) => wortZeile(w, jetzt).length);
     let stossMax = 0;
     for (let i = 0, j = 0; i < wecken.length; i++) {
         while (wecken[i] - wecken[j] >= KOORD.flutMs) j++;
@@ -493,7 +558,15 @@ function wortOhr(geraet, jetzt = Date.now(), datei = WORT_LOG, spanneMs = 3600e3
     const aeltest = Math.min(...[...F.worte.values()].filter((w) => !w.gesetz).map((w) => w.um));
     const k0 = (w) => koordKlasse({ ...w, von: String(w.von || ""), text: String(w.text || "") });
     const altK = alt.filter(k0);
-    return { adressiert: alt.length, ausser: alt.length - altK.length, doppeltVorher: altK.length - new Set(altK.map((w) => k0(w).schluessel)).size, gehoert: schl.size, doppelt: neu.length - schl.size, je, stoesse, wecken: wecken.length, stossMax, fensterMin: Number.isFinite(aeltest) ? Math.round((jetzt - aeltest) / 60e3) : null }; // prettier-ignore
+    // das echte Ohr: gelesen, davon außerhalb seiner Klassen, mehr als einmal gelesen, STROM gelesen, Tor 2 bis zum Lesen (s, das späteste);
+    // das Gesetz: Tor 2 bis zum Wecken (s), die Ereignisse des Stoßes (Zahl · über zeileMax · die längste), Zeichen bis zum Griff (die
+    // meisten), der Rohtext eines Stoßes (die längste Zeile, über zeileMax)
+    // prettier-ignore
+    return {
+        adressiert: alt.length, ausser: alt.length - altK.length, doppeltVorher: altK.length - new Set(altK.map((w) => k0(w).schluessel)).size, gehoert: schl.size, doppelt: neu.length - schl.size, je, stoesse, wecken: wecken.length, stossMax, fensterMin: Number.isFinite(aeltest) ? Math.round((jetzt - aeltest) / 60e3) : null,
+        gelesen: gelesen.length, gelesenAusser: gelesen.filter((w) => !k0(w)).length, gelesenDoppelt: [...quitt.values()].filter((x) => x.length > 1).length, gelesenStrom: gelesen.filter((w) => w.von === "strom").length, tor2Gelesen: verzug(gelesen.filter((w) => tor2(w) && jung(w)).map((w) => Math.min(...quitt.get(w.id)) - w.um)),
+        tor2Wecken: verzug(st.filter(tor2).filter((w) => gel.has(w)).map((w) => gel.get(w) - w.um)), ereignisse: ereignisse.length, ereignisUeber: ereignisse.filter((x) => x.length > KOORD.zeileMax).length, ereignisMax: Math.max(0, ...ereignisse.map((x) => x.length)), handlungMax: Math.max(0, ...handlung), rohMax: Math.max(0, ...rohZ), rohUeber: rohZ.filter((n) => n > KOORD.zeileMax).length,
+    };
 }
 // DER NERV DES OHRS (platz8, A15): mehr als KOORD.flutN Worte seiner Klassen binnen KOORD.flutMs an den Koordinator dieses Geräts ist eine
 // Flut (EEMUA 191) — eine Klasse spricht zu oft, ihr Erzeuger ist der Täter. (rein) → null | { n, klasse, von, je }
@@ -1467,7 +1540,11 @@ function wortSelbsttest() {
 // Flut zählt nur Stöße und spricht beim Übertritt; ein frischer platz4 (geboren t+100) sieht vom Strom an seinen Namen nur, was nach seiner
 // Geburt kam, dazu das Gesetz und den Fund an der Datei, die er hält. Mutanten: „post-weckt“ (jede Klasse weckt, der Stand bis hier) ·
 // „erbe-blind“ (der Leser kennt kein Leben)
-const OHR_MUTANTEN = Object.freeze(["doppel-gehoert", "flut-blind", "post-weckt", "erbe-blind", "ohne-intervall"]);
+// (platz8, A15) TOR 2 STÖSST, DIE ZEILE TRÄGT DIE HANDLUNG VORN, DAS LEHEN HÄLT EINER: Abschluss und VERWORFEN eines Andon wecken; ein
+// Tor 1 von 600 Zeichen steht in einer Zeile ≤ 400 mit dem Griff in den ersten 130 und der Mappe; drei Zeilen von 300 sind drei
+// Ereignisse; der neu gestellte Ruf hält das Lehen, der frühere nicht mehr. Mutanten: „zeile-roh“ (der Stoß druckt den Rohtext, der
+// Stand bis hier) · „lehen-blind“ (jeder Ruf hält)
+const OHR_MUTANTEN = Object.freeze(["doppel-gehoert", "flut-blind", "post-weckt", "erbe-blind", "ohne-intervall", "zeile-roh", "lehen-blind"]);
 function ohrSelbsttest(mutante = null) {
     const f = [];
     const t = Date.parse("2026-12-09T13:30:00");
@@ -1522,8 +1599,29 @@ function ohrSelbsttest(mutante = null) {
     // DER STOSS: es weckt genau die Entscheidung — Tor 1 ×2 (dazu das eine der drei), ROT WELT, KREIST, offline, unter Deckel, der Schöpfer
     const weckt = mutante === "post-weckt" ? (x) => !!koordKlasse(x) : koordStoss;
     const stoss = gehoert.filter(weckt).map((x) => x.text.slice(0, 24));
-    const sollStoss = [0, 1, 5, 6, 7, 8, 9, 10].map((i) => hoert[i].text.slice(0, 24)).concat(drei[0].text.slice(0, 24));
-    if (stoss.slice().sort().join("|") !== sollStoss.slice().sort().join("|")) f.push(`der Stoß weckt ${stoss.length} (${stoss.join(" · ")}) — Soll ${sollStoss.length}: Tor 1, Welt, Platz (unter Deckel, PLATZ FREI mit Haushalt), Schöpfer; Tor 2, VERWORFEN, Wort eines Machers, PLATZ FREI ohne Haushalt sind Post`); // prettier-ignore
+    const sollStoss = [0, 1, 2, 5, 6, 7, 8, 9, 10].map((i) => hoert[i].text.slice(0, 24)).concat(drei[0].text.slice(0, 24));
+    if (stoss.slice().sort().join("|") !== sollStoss.slice().sort().join("|")) f.push(`der Stoß weckt ${stoss.length} (${stoss.join(" · ")}) — Soll ${sollStoss.length}: Tor 1, Tor 2, Welt, Platz (unter Deckel, PLATZ FREI mit Haushalt), Schöpfer; Wort eines Machers, PLATZ FREI ohne Haushalt sind Post`); // prettier-ignore
+    // (platz8, A15) DIE ZEILE: ein Tor 1 von 600 Zeichen (die Form des Wächters, 10.12. 04:3x) → EINE Zeile ≤ 400, Griff in den ersten 130,
+    // die Mappe darin; ein Tor 2 nennt das Nachbesetzen; drei Zeilen von 300 sind drei Ereignisse, drei von 100 eines
+    const mappe = "Mappe C:/Users/micha/AnazhRealm-platz5/artifacts/werkbank/platz5-mappe.html";
+    const t1 = wortNeu({ von: "andon", geraet: R, an: [K], text: `ZWISCHENPRÄSENTATION platz5 → R (IPER) · Ort „${"x".repeat(180)}“ · I 4 M · 1 W · P Pfad ${"y".repeat(160)} · E I Schritt im Takt 7.94 ↔ II Worker-Faden 6.95, Sieger I Schritt im Takt · ${mappe} — frag nach: \`wort --an platz5 "…"\``, stoss: true }, t + 40); // prettier-ignore
+    const t2 = wortNeu({ von: "andon", geraet: R, an: [K], text: `ABSCHLUSSPRÄSENTATION platz5 (IPERKA) · ohne Zeile · K 6 von 8 im Soll · ${mappe} — frag nach: \`wort --an platz5 "…"\``, stoss: true }, t + 41); // prettier-ignore
+    const zeile = mutante === "zeile-roh" ? (x) => wortZeile(x, t + 60) : (x) => stossZeile(x);
+    const z1 = zeile(t1);
+    const h1 = mutante === "zeile-roh" ? z1.indexOf("`") : stossTeile(t1).handlung.length;
+    if (t1.text.length < 550 || z1.length > KOORD.zeileMax || !(h1 > 0 && h1 <= KOORD.handlungMax) || !z1.includes(mappe) || !/`schritt --an platz5 /.test(z1.slice(0, KOORD.handlungMax)) || !/^STOSS tor2 platz5 .*nachbesetzen/.test(zeile(t2))) f.push(`die Zeile: Tor 1 von ${t1.text.length} Zeichen → ${z1.length} (Soll ≤ ${KOORD.zeileMax}), der Griff endet bei ${h1} (Soll ≤ ${KOORD.handlungMax}), Mappe ${z1.includes(mappe) ? "da" : "fehlt"}; Tor 2 „${zeile(t2).slice(0, 60)}“ (Soll STOSS tor2 … nachbesetzen)`); // prettier-ignore
+    const ev3 = [stossEreignisse(["a".repeat(300), "b".repeat(300), "c".repeat(300)]), stossEreignisse(["a".repeat(100), "b".repeat(100), "c".repeat(100)])];
+    if (ev3[0].length !== 3 || ev3[1].length !== 1 || ev3.flat().some((x) => x.length > KOORD.zeileMax)) f.push(`die Ereignisse: 3 × 300 → ${ev3[0].length} (Soll 3), 3 × 100 → ${ev3[1].length} (Soll 1)`); // prettier-ignore
+    // DAS LEHEN: der neu gestellte Ruf (pid 2) hält, der frühere (pid 1) nicht mehr
+    const lw = `selbsttest-${process.pid}@ohr`;
+    ohrLehenNimm(lw, 1);
+    const l1 = ohrLehenHaelt(lw, 1);
+    ohrLehenNimm(lw, 2);
+    const l2 = [mutante === "lehen-blind" ? true : ohrLehenHaelt(lw, 1), ohrLehenHaelt(lw, 2)];
+    try {
+        fs.unlinkSync(ohrLehenDatei(lw));
+    } catch {}
+    if (!l1 || l2[0] || !l2[1]) f.push(`das Lehen: der erste hält ${l1} (Soll true), nach dem zweiten hält der erste ${l2[0]} (Soll false), der zweite ${l2[1]} (Soll true)`); // prettier-ignore
     if (!/^`schritt --an platz6 /.test(koordGriff(hoert[0]) || "") || !/^`schirm --port 4851 /.test(koordGriff(hoert[6]) || "") || !/Platz-Kreis/.test(koordGriff(hoert[9]) || "") || koordGriff(wortNeu({ von: "andon", geraet: R, an: [K], text: "ROT WELT :4496 — tot: `tausch a.js --zurueck`" }, t)) !== null) f.push("der Griff der Zeile: Tor 1 → `schritt --an`, Welt → `schirm --port`, Platz → Platz-Kreis, ein Griff im Text bleibt"); // prettier-ignore
     if (wortFuer(F, { autor: "platz2", geraet: R, namen: [], dateien: [] }, t + 600).filter((x) => x.von === "strom").length !== 1) f.push("STROM mit Tausch erreicht den Tauschenden nicht");
     if (F.worte.size !== hoert.length + geboren.length + drei.length) f.push(`das Fenster: ${F.worte.size} Worte gefaltet (Soll ${hoert.length + geboren.length + drei.length}) — STROM ohne Täter belegt es`); // prettier-ignore
@@ -1532,14 +1630,14 @@ function ohrSelbsttest(mutante = null) {
     const r2 = wortFuerDoppel(F2, ich, t + 700);
     if (r2.neu.length || r2.doppel.length) f.push(`nach dem Lesen hört er noch ${r2.neu.length} (Soll 0)`);
     // TAUB zählt nur Stöße: drei Post-Worte mit dem Feld `stoss`, nie gelesen, machen ihn nicht taub; ein ungelesenes Tor 1 schon
-    const post = [w("andon", R, [K], "ABSCHLUSSPRÄSENTATION platz9 (IPERKA) · Urteil STUFE", 30), w("platz9", R, [K], "platz9: gelandet", 31, { stoss: false }), w("platz4", R, [K], "VERWORFEN platz4 x: verworfen: y weil 0", 32, { stoss: false })]; // prettier-ignore
+    const post = [w("platz9", R, [K], "platz9: Abschluss gesendet", 30, { stoss: false }), w("platz9", R, [K], "platz9: gelandet", 31, { stoss: false }), w("platz4", R, [K], "VERWORFEN platz4 x: verworfen: y weil 0", 32, { stoss: false })]; // prettier-ignore
     if (mutante !== "post-weckt" && (wortTaub(wortFalten(post.map((x) => ({ w: x })), t + 60e3), R, t + 60e3) || !wortTaub(wortFalten([...post, hoert[0]].map((x) => ({ w: x })), t + 60e3), R, t + 60e3))) f.push("taub: Post macht taub oder ein ungelesenes Tor 1 nicht"); // prettier-ignore
     // DER NERV: 11 Stöße in 10 min feuern, 10 schweigen; 11 Post-Worte schweigen; der Übertritt spricht EINMAL (ohne das jüngste: still)
     const B = mutante === "flut-blind" ? { ...KOORD, flutN: Infinity } : KOORD;
     const tore = (n, text = (i) => `ZWISCHENPRÄSENTATION platz${i + 1} → R (IPER) · Ort`) => wortFalten(Array.from({ length: n }, (_, i) => ({ w: wortNeu({ von: "andon", geraet: R, an: [K], text: text(i), stoss: true }, t + i * 1000) })), t + 20e3); // prettier-ignore
     const elf = tore(11);
     const juengst = [...elf.worte.values()].sort((a, b) => b.um - a.um)[0];
-    const fl = [wortFlut(elf, R, t + 20e3, B), wortFlut(tore(10), R, t + 20e3, B), wortFlut(tore(11, (i) => `ABSCHLUSSPRÄSENTATION platz${i + 1} (IPERKA)`), R, t + 20e3, B), wortFlut(elf, R, t + 20e3, B, new Set([juengst.id]))]; // prettier-ignore
+    const fl = [wortFlut(elf, R, t + 20e3, B), wortFlut(tore(10), R, t + 20e3, B), wortFlut(wortFalten(Array.from({ length: 11 }, (_, i) => ({ w: wortNeu({ von: `platz${i + 1}`, geraet: R, an: [K], text: `platz${i + 1}: gelandet`, stoss: false }, t + i * 1000) })), t + 20e3), R, t + 20e3, B), wortFlut(elf, R, t + 20e3, B, new Set([juengst.id]))]; // prettier-ignore
     if (!fl[0] || fl[0].n !== 11 || fl[0].klasse !== "tor1" || fl[0].von !== "andon" || fl[1] || fl[2] || fl[3]) f.push(`der Nerv FLUT: provoziert ${JSON.stringify(fl[0])} (Soll 11 × tor1 von andon), still ${JSON.stringify(fl.slice(1))} (Soll null · null · null)`); // prettier-ignore
     // DAS LEBEN: platz4 geboren t+100 — vom Strom an ihn sieht er nur das Wort danach, das Gesetz und den Fund an seiner Datei
     const P = "platz4";
@@ -1717,4 +1815,4 @@ function briefReiseSelbsttest(mutante = null) {
     return f;
 }
 
-module.exports = { RAUM_RUF, wegReist, rufReist, blobKennung, hunksAus, hunksAnwenden, tauschAenderung, tauschZusammen, GERAETE, geraetAufloesen, wacheVon, rufPacken, rufSammeln, rufDatei, bildVon, bildVonSelbsttest, raumRuf, rundwegGlieder, rufAntwort, rufBedienen, raumRufSelbsttest, halterVon, halterZeile, halterGesetz, hunksDerBasis, bereichAbbilden, hunksStossen, HALTER, halterSelbsttest, halterGitSelbsttest, HALTER_MUTANTEN, GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, wortTaub, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortFuerDoppel, wortFlut, koordKlasse, koordStoss, koordGriff, stossFaellig, stossLetzt, lebenSeit, LEBEN, KOORD, istKoordinator, wortOhr, wortErbe, wortZuLang, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer, FALL, fallSchluessel, fallOffen, BRIEF_REISE, BRIEFE_ORT, briefSieben, briefeLegen, briefeProjizieren }; // prettier-ignore
+module.exports = { RAUM_RUF, wegReist, rufReist, blobKennung, hunksAus, hunksAnwenden, tauschAenderung, tauschZusammen, GERAETE, geraetAufloesen, wacheVon, rufPacken, rufSammeln, rufDatei, bildVon, bildVonSelbsttest, raumRuf, rundwegGlieder, rufAntwort, rufBedienen, raumRufSelbsttest, halterVon, halterZeile, halterGesetz, hunksDerBasis, bereichAbbilden, hunksStossen, HALTER, halterSelbsttest, halterGitSelbsttest, HALTER_MUTANTEN, GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, wortTaub, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortFuerDoppel, wortFlut, koordKlasse, koordStoss, koordGriff, stossZeile, stossTeile, stossEreignisse, ohrLehenNimm, ohrLehenHaelt, ohrLehenDatei, stossFaellig, stossLetzt, lebenSeit, LEBEN, KOORD, istKoordinator, wortOhr, wortErbe, wortZuLang, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer, FALL, fallSchluessel, fallOffen, BRIEF_REISE, BRIEFE_ORT, briefSieben, briefeLegen, briefeProjizieren }; // prettier-ignore

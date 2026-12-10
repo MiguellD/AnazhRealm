@@ -47,13 +47,17 @@ const KACHEL = Object.freeze({ frischMs: 60e3, orangeMs: 5 * 60e3, rotMs: 10 * 6
 // des 9.12. mit Umsetzen und „cannot lock ref“ ≈ 6 min, das Doppelte und Luft)
 const LANDE_LAEUFT_MS = 15 * 60e3;
 const landeLaeuft = (e, jetzt) => !!(e && e.buchstabe !== "A" && e.letzt && Number.isFinite(e.letzt.landet) && jetzt - e.letzt.landet >= 0 && jetzt - e.letzt.landet < LANDE_LAEUFT_MS); // prettier-ignore
+// (platz8, A15; Koordinator 10.12. 05:38: „andon ROT platz5 — 10 min ohne Lebenszeichen“, als platz5 längst geendet hatte) GELANDET IST
+// ENDE: der Blick nach `lande` leitet K ab und trägt die Zeile „gelandet: <kopf>“ weiter (Zeile 1225: nach „A“ dieselbe Aufgabe) — wessen
+// Zeile so steht, dessen Aufgabe ist gelandet; seine Stille ist Rente, nie Stillstand
+const gelandetZeile = (e) => e.buchstabe === "A" || /^gelandet: /.test(String(e.zeile || ""));
 function kachelStufe(e, jetzt, warten = null) {
     const um = Math.max(e.regung || 0, e.seit || 0);
     const still = Math.max(0, jetzt - um);
     const L = e.letzt || {};
     // `lande` meldet seinen Beginn (`/schritt {landet}`) — ist das sein jüngstes Lebenszeichen, wartet er auf die Landung, höchstens landetMs
-    const wartet = /^A$/.test(e.buchstabe) ? null : warten || (L.landet && L.landet >= um && still < KACHEL.landetMs ? "lande" : null); // prettier-ignore
-    const stufe = e.buchstabe === "A" ? "klein" : wartet ? "wartet" : still >= KACHEL.rotMs ? "rot" : still >= KACHEL.orangeMs ? "orange" : "klein"; // prettier-ignore
+    const wartet = gelandetZeile(e) ? null : warten || (L.landet && L.landet >= um && still < KACHEL.landetMs ? "lande" : null); // prettier-ignore
+    const stufe = gelandetZeile(e) ? "klein" : wartet ? "wartet" : still >= KACHEL.rotMs ? "rot" : still >= KACHEL.orangeMs ? "orange" : "klein"; // prettier-ignore
     return { stufe, um, stillS: Math.round(still / 1000), wartet, frischMs: KACHEL.frischMs };
 }
 // DAS WORT DER ROTEN KACHEL (rein): an den Koordinator DIESES Geräts (`koordinator@<gerät>`, scripts/lib/wort.cjs) und an den Macher
@@ -63,7 +67,7 @@ function kachelStufe(e, jetzt, warten = null) {
 // (wer Quelle und Profis liest, regt die Tür nicht); 6.12. ab 21:54 trugen 4 von 4 Stößen nur „n min ohne Lebenszeichen“, zwei davon in
 // „I“. Die Kachel färbt dort weiter orange und rot; ein Wort mit Stoß spricht erst NACH der Präsentation — 10 min ohne Regung im BAUEN
 function kachelWort(autor, s, geraet) {
-    if (!BAUEN.test(String(s.buchstabe))) return null;
+    if (!BAUEN.test(String(s.buchstabe)) || (gelandetZeile(s) && !s.fehlt)) return null; // gelandet ohne fehlendes Blatt: Rente
     const k = s.kachel;
     const min = Math.round(k.stillS / 60);
     // der Ort aus Zeile 5 des Briefs (werk 15, `fuenfLesen`) statt „dein Ort, deine Zahl“ ohne Ort und Zahl (werk 7: ein fehlendes Blatt
@@ -211,7 +215,7 @@ function kachelImBaum(schritte, baumUm, jetzt) {
     for (const [autor, s] of Object.entries(schritte || {})) {
         const k = s && s.kachel;
         const u = k && k.stufe !== "wartet" && !/^A$/.test(s.buchstabe) ? Math.max(B[s.baum] || 0, B[autor] || 0) : 0;
-        o[autor] = u > (k ? k.um || 0 : 0) ? { ...s, kachel: { ...kachelStufe({ buchstabe: s.buchstabe, regung: u, seit: 0 }, jetzt), baum: u } } : s; // prettier-ignore
+        o[autor] = u > (k ? k.um || 0 : 0) ? { ...s, kachel: { ...kachelStufe({ buchstabe: s.buchstabe, zeile: s.zeile, regung: u, seit: 0 }, jetzt), baum: u } } : s; // prettier-ignore
     }
     return o;
 }

@@ -24190,6 +24190,24 @@ function worteKopf(extra = {}, kopf = "WORTE") {
         if (Number.isFinite(seit)) r = W.wortFuerDoppel(F, { ...ich, lebenSeit: seit }, jetzt);
     }
     const { neu, doppel, vorher = [] } = r;
+    // (platz8, A15) DER STOSS LIEST NUR STÖSSE: je Stoß EINE Zeile (`stossZeile`, die Handlung vorn), die Zeilen gepackt zu Ereignissen ≤
+    // KOORD.zeileMax (der Rufer kappte bei ≈ 500: Mappe und Frage fielen hinten weg); die Post bleibt ungelesen für seine nächste Antwort
+    if (extra.nurStoss) {
+        const st = neu.filter(W.koordStoss).sort((a, b) => a.um - b.um);
+        const still = doppel.filter(W.koordStoss);
+        if (!st.length && !still.length) return [];
+        const flut = st.length && W.wortFlut(F, ich.geraet, jetzt) && !W.wortFlut(F, ich.geraet, jetzt, W.KOORD, new Set(st.map((w) => w.id))) ? W.wortFlut(F, ich.geraet, jetzt) : null; // prettier-ignore
+        // DIE QUITTUNG GILT, WENN DER HÖRER AUSGAB (Koordinator 10.12. 06:2x: „quittiert das sterbende Ohr ein Wort, ist es verloren“): hier
+        // quittiert nur das Doppelte; jedes Ereignis trägt die Kennungen seiner Zeilen, der Wartende quittiert sie NACH seinem Druck
+        const quittiere = (ids) => ids.length && W.wortAnhaengen(ids.map((id) => ({ g: id, wer: W.wer(autor, ich.geraet), um: Date.now() })));
+        quittiere(still.map((w) => w.id));
+        const zeilen = [...st.map((w) => ({ z: W.stossZeile(w), id: w.id })), ...(flut ? [{ z: `FLUT ${flut.n} Stöße in ${W.KOORD.flutMs / 60e3} min (EEMUA 191: über ${W.KOORD.flutN}) — ${flut.je} × ${flut.klasse} von ${flut.von}: \`fund scripts/lib/wort.cjs "…"\``, id: null }] : [])]; // prettier-ignore
+        let k = 0;
+        return W.stossEreignisse(zeilen.map((x) => x.z)).map((text) => {
+            const ids = zeilen.slice(k, (k += text.split("\n").length)).map((x) => x.id).filter(Boolean);
+            return { text, quittiere: () => quittiere(ids) };
+        });
+    }
     if (!neu.length && !doppel.length && !vorher.length) return 0;
     const nStoss = W.istKoordinator(ich) ? neu.filter(W.koordStoss).length : null;
     if (neu.length) console.log(`${kopf} ${neu.length} an ${autor}${kopf === "WORTE" ? "" : `@${ich.geraet}`}${nStoss != null ? ` (${nStoss} Stoß · ${neu.length - nStoss} Post)` : ""}${doppel.length ? ` (${doppel.length} doppelt, still quittiert)` : ""}`); // prettier-ignore
@@ -24197,8 +24215,8 @@ function worteKopf(extra = {}, kopf = "WORTE") {
         const erbe = W.wortErbe(w, ich);
         const kl = W.istKoordinator(ich) ? W.koordKlasse(w) : null;
         // (ankunft2) am Koordinator EINE Zeile je Wort: STOSS oder POST, die Klasse, der Text, der Griff (steht keiner im Text, der der Klasse)
-        const griff = kl ? W.koordGriff(w) : null;
-        console.log("  " + (erbe ? `ERBE von ${erbe} (sein Agent endete, du hältst sein Buch) · ` : "") + (kl ? `${kl.stoss ? "STOSS" : "POST"} [${kl.klasse}] ` : "") + vermerk(W.wortZeile(w, jetzt)) + (griff ? ` → GRIFF ${griff}` : "")); // prettier-ignore
+        // (platz8, A15) dieselbe Zeile wie am Stoß (`stossZeile`, ungekürzt): die Handlung vorn
+        console.log("  " + (erbe ? `ERBE von ${erbe} (sein Agent endete, du hältst sein Buch) · ` : "") + (kl ? vermerk(W.stossZeile(w, Infinity)) : vermerk(W.wortZeile(w, jetzt)))); // prettier-ignore
     }
     // DER NERV DES OHRS (platz8, A15; EEMUA 191): mehr als KOORD.flutN STÖSSE in 10 min — eine Klasse weckt zu oft, ihr Erzeuger heißt; (ankunft2)
     // EINMAL je Übertritt: nur, wenn erst die eben gelesenen Worte die Schwelle reißen (bis hier stand die Zeile vorn in JEDER Antwort)
@@ -24237,23 +24255,43 @@ function wortGriff(cmd, a, autor) {
         // Alertmanager group_wait 30 s · group_interval 5 m); das Wecken liest ALLE offenen Worte. `--immer`: der Ruf endet nie und druckt
         // je Wecken einen Block — EIN Monitor statt eines Neustarts je Wort
         const immer = hat("immer");
+        // (platz8, A15; Koordinator 10.12. 04:27–05:57) JEDES EREIGNIS EINE ENTSCHEIDUNG: das Scharfstellen schweigt (bis hier trug jedes
+        // Scharfstellen als erstes Ereignis die Zeile „hält, bis …“ — 3 in 90 min ohne Entscheidung); je Wecken nur die Stöße, je Ereignis ≤
+        // KOORD.zeileMax, die Ereignisse eines Weckens im Abstand von 1,5 s (jedes kommt einzeln am Rufer an). DAS LEHEN: der neu gestellte
+        // Ruf hält, ein früherer endet still vor seinem nächsten Lesen (`ohrLehenHaelt`) — nichts verloren an einen Ruf, den keiner hört
+        const lehen = W.wer(autor, geraet);
+        W.ohrLehenNimm(lehen);
         return new Promise((ja) => {
             let w = null;
             let uhr = null;
+            let druckt = false;
+            let zug = null;
+            const ende = () => (clearTimeout(uhr), clearTimeout(zug), w && w.close(), ja());
             // gelesen und quittiert wird an der EINEN Stelle (`worteKopf`), je Schlüssel EINMAL
             const pruefe = () => {
                 clearTimeout(uhr);
+                if (druckt) return;
+                if (!W.ohrLehenHaelt(lehen)) return ende();
                 const F = W.wortLesen(Date.now());
                 const wann = W.stossFaellig(W.wortFuer(F, ich).filter(W.koordStoss), W.stossLetzt(F, ich));
                 if (wann == null) return;
                 if (wann > Date.now()) return void (uhr = setTimeout(pruefe, wann - Date.now() + 50));
-                worteKopf({ koordinator: true }, "STOSS");
-                if (immer) return;
-                if (w) w.close();
-                ja();
+                const ereignisse = worteKopf({ koordinator: true, nurStoss: true });
+                if (!Array.isArray(ereignisse) || !ereignisse.length) return;
+                druckt = true;
+                // je Ereignis: hält das Lehen noch → drucken, DANN quittieren; sonst endet der Ruf und der neue trägt den Rest
+                const drucke = (i) => {
+                    if (i >= ereignisse.length) return void ((druckt = false), immer ? pruefe() : ende());
+                    if (!W.ohrLehenHaelt(lehen)) return ende();
+                    console.log(ereignisse[i].text);
+                    ereignisse[i].quittiere();
+                    zug = setTimeout(() => drucke(i + 1), 1500);
+                };
+                drucke(0);
             };
-            console.log(`WORT --warte${immer ? " --immer" : ""}: ${autor}@${geraet} hält, bis eine Entscheidung fällig ist (${W.KOORD.stoss.join(" · ")} · das Wort eines Menschen mit Stoß; gebündelt ${W.KOORD.gruppeMs / 1000} s, Tor 1 und Platz höchstens je ${W.KOORD.intervallMs.tor1 / 60e3} min; die Post steht vorn in deiner nächsten Antwort; ${W.WORT_LOG})`); // prettier-ignore
-            w = fs.watch(path.dirname(W.WORT_LOG), (_, f) => String(f || "") === path.basename(W.WORT_LOG) && pruefe());
+            // derselbe Ordner trägt Protokoll und Lehen: ein neu gestellter Ruf weckt den früheren, der still endet
+            const horcht = new Set([W.WORT_LOG, W.ohrLehenDatei(lehen)].map((p) => path.basename(p)));
+            w = fs.watch(path.dirname(W.WORT_LOG), (_, f) => horcht.has(String(f || "")) && pruefe());
             pruefe();
         });
     }
@@ -24273,8 +24311,14 @@ function wortGriff(cmd, a, autor) {
         if (!hat("ohr")) worteKopf();
         // (platz8, A15) DAS OHR in einer Zeile: was an den Koordinator ging ↔ was er hört, dieselbe Stunde, dasselbe Protokoll
         if (W.istKoordinator({ autor }) || hat("ohr")) {
-            const o = W.wortOhr(geraet, jetzt);
-            console.log(`OHR koordinator@${geraet} · letzte Stunde: an seine Adresse ${o.adressiert} Worte (außerhalb seiner Klassen ${o.ausser}, doppelt ${o.doppeltVorher}) → er hört ${o.gehoert} (${Object.entries(o.je).map(([k, n]) => `${k} ${n}`).join(" · ") || "—"}; außerhalb 0, doppelt ${o.doppelt}), davon Stöße ${o.stoesse} → ${o.wecken} Wecken (gebündelt ${W.KOORD.gruppeMs / 1000} s, je Klasse ${W.KOORD.intervallMs.tor1 / 60e3} min), höchstens ${o.stossMax} in ${W.KOORD.flutMs / 60e3} min (Band EEMUA 191: manageable 2–4 je 10 min) · das Fenster der Faltung reicht ${o.fensterMin ?? "–"} min zurück\n`); // prettier-ignore
+            // (platz8, A15) `--bis HH:MM --spanne <min>`: dasselbe Ohr über ein vergangenes Fenster (heute, Ortszeit) — das Vorher am Protokoll
+            const bisM = /^(\d{1,2}):(\d{2})$/.exec(String(opt("--bis", "")));
+            const bis = bisM ? new Date(new Date(jetzt).setHours(Number(bisM[1]), Number(bisM[2]), 0, 0)).getTime() : jetzt;
+            const spanneMin = Math.max(1, Number(opt("--spanne", 60)) || 60);
+            const o = W.wortOhr(geraet, bis, W.WORT_LOG, spanneMin * 60e3);
+            const s = (x) => (x == null ? "–" : `${x} s`);
+            if (bisM || hat("spanne")) console.log(`OHR GELESEN koordinator@${geraet} · ${spanneMin} min bis ${new Date(bis).toLocaleTimeString("de-CH")}: er las ${o.gelesen} Worte (außerhalb seiner Klassen ${o.gelesenAusser}, mehr als einmal ${o.gelesenDoppelt}, STROM ${o.gelesenStrom}), Tor 2 bis zum Lesen ${s(o.tor2Gelesen)} · DAS GESETZ: Tor 2 bis zum Wecken ${s(o.tor2Wecken)}, ${o.ereignisse} Ereignisse (über ${W.KOORD.zeileMax} Zeichen ${o.ereignisUeber}, das längste ${o.ereignisMax}), Zeichen bis zum Griff höchstens ${o.handlungMax} (Band ${W.KOORD.handlungMax}), der Rohtext eines Stoßes bis ${o.rohMax} (über ${W.KOORD.zeileMax}: ${o.rohUeber})`); // prettier-ignore
+            console.log(`OHR koordinator@${geraet} · ${spanneMin} min: an seine Adresse ${o.adressiert} Worte (außerhalb seiner Klassen ${o.ausser}, doppelt ${o.doppeltVorher}) → er hört ${o.gehoert} (${Object.entries(o.je).map(([k, n]) => `${k} ${n}`).join(" · ") || "—"}; außerhalb 0, doppelt ${o.doppelt}), davon Stöße ${o.stoesse} → ${o.wecken} Wecken (gebündelt ${W.KOORD.gruppeMs / 1000} s, je Klasse ${W.KOORD.intervallMs.tor1 / 60e3} min), höchstens ${o.stossMax} in ${W.KOORD.flutMs / 60e3} min (Band EEMUA 191: manageable 2–4 je 10 min) · das Fenster der Faltung reicht ${o.fensterMin ?? "–"} min zurück\n`); // prettier-ignore
             if (hat("ohr")) return null;
         }
         const L = W.wortLeitstand(W.wortLesen(jetzt), 24);
