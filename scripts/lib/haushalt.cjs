@@ -311,15 +311,18 @@ function kontextLast(zeilen, mutante = null) {
 // message.id einer Antwort mit usage), der Kontext ist ihr letzter Wert.
 // Liu et al. 2025, BATS (arXiv 2511.17006): der Budget-Stand nach jeder Werkzeug-Antwort spart 40,4 % Suchrufe und 31,3 % Kosten.
 // Der Zustand ist GEDÄCHTNIS (Schlüssel: Transkript und Versatz), wegwerfbar: ohne ihn zählt der Takt die Datei einmal ganz.
-const TAKT = Object.freeze({ merke: 32, jungMs: 10 * 60e3 }); // jungMs: ein Transkript, das 10 min schwieg, ist nicht mehr der laufende Macher
+// (ankunft2 10.12., A24a Lauf 2) DIE STUFE IM TAKT: 7 Läufe griffen vor dem ersten `schritt I` 30–78 Rufe (Median ≈ 64) — Grep und Read,
+// nie gemeldet, weil der Fuß nur Ruf und Kontext kannte. Der Takt liest die Stempel (STUFE_RE) im selben Strom: vorI = der Ruf, der
+// `schritt I` rief; über TAKT.vorI ohne ihn nennt der Fuß den Verzug (champion.md: I ≤ ein Zehntel des Auftrags = 10 von 100 Rufen).
+const TAKT = Object.freeze({ merke: 32, jungMs: 10 * 60e3, vorI: 10, v: 2 }); // jungMs: ein Transkript, das 10 min schwieg, ist nicht mehr der laufende Macher
 function haushaltTakt(z, buf, groesse) {
-    let s = { versatz: 0, rufe: 0, kontext: 0, gemeldet: 0, ids: [], ...(z || {}) };
+    let s = { versatz: 0, rufe: 0, kontext: 0, gemeldet: 0, ids: [], stufe: null, vorI: 0, v: TAKT.v, ...(z || {}) };
     let brach = null;
     // DER NERV haushaltTaktHaelt (O(1), auf Zahlen, die der Takt ohnehin hat): eine Datei wächst nur — ist sie kürzer als der Versatz,
     // wurde das Transkript ersetzt, und jede Zahl des Gedächtnisses lügt; die Zählung beginnt neu, der Bruch nennt vorher → jetzt
     if (groesse < s.versatz) {
         brach = `haushaltTaktHaelt: Transkript ${s.versatz} → ${groesse} Bytes, Schwelle: es wächst nur (Täter scripts/lib/haushalt.cjs haushaltAmFuss)`;
-        s = { versatz: 0, rufe: 0, kontext: 0, gemeldet: 0, ids: [] };
+        s = { versatz: 0, rufe: 0, kontext: 0, gemeldet: 0, ids: [], stufe: null, vorI: 0, v: TAKT.v };
         return { zustand: s, zeile: null, brach, neu: true };
     }
     const ende = buf ? buf.lastIndexOf(10) : -1;
@@ -338,14 +341,21 @@ function haushaltTakt(z, buf, groesse) {
             const u = m.usage, k = (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0);
             if (!ids.includes(m.id)) (s.rufe += 1), ids.push(m.id), ids.length > TAKT.merke && ids.shift();
             s.kontext = k;
+            for (const c of m.content || []) {
+                const st = c && c.type === "tool_use" && STUFE_RE.exec(String((c.input && c.input.command) || ""));
+                if (st) (s.stufe = st[1]), st[1] === "I" && !s.vorI && (s.vorI = s.rufe);
+            }
         }
         (s.ids = ids), (s.versatz += ende + 1);
     }
     if (!(s.kontext >= 0)) brach = `haushaltTaktHaelt: Kontext ${s.kontext}, Schwelle ≥ 0 (Täter scripts/lib/haushalt.cjs haushaltTakt)`;
+    // der Nerv an der Stufe (O(1)): der Ruf, der I stempelte, liegt im Lauf — sonst zählt das Gedächtnis zwei Läufe als einen
+    if (s.vorI > s.rufe) brach = `haushaltTaktHaelt: I bei Ruf ${s.vorI} > Rufe ${s.rufe}, Schwelle vorI ≤ Rufe (Täter scripts/lib/haushalt.cjs haushaltTakt)`; // prettier-ignore
     if (s.rufe <= s.gemeldet) return { zustand: s, zeile: null, brach };
     s.gemeldet = s.rufe;
     const soll = s.rufe <= LAST.ruf[0] ? LAST_SOLL.k40 : LAST_SOLL.k80;
-    const zeile = `HAUSHALT Ruf ${s.rufe} von ${LAST_SOLL.rufe} · Kontext ${kTok(s.kontext)} von ${kTok(soll)}${s.rufe > LAST_SOLL.rufe ? " · über dem Soll der Zeile A24a" : ""}`; // prettier-ignore
+    const stufe = s.vorI ? ` · Stufe ${s.stufe} (I bei Ruf ${s.vorI})` : s.rufe > TAKT.vorI ? ` · I fällig seit Ruf ${TAKT.vorI} (champion.md: ein Zehntel) — \`schritt I\` jetzt, dann bauen` : ""; // prettier-ignore
+    const zeile = `HAUSHALT Ruf ${s.rufe} von ${LAST_SOLL.rufe} · Kontext ${kTok(s.kontext)} von ${kTok(soll)}${stufe}${s.rufe > LAST_SOLL.rufe ? " · über dem Soll der Zeile A24a" : ""}`; // prettier-ignore
     return { zustand: s, zeile, brach };
 }
 // (Gerät) der Fuß EINER Antwort an den Macher `autor`: das Gedächtnis `alt` ({ f, …Zustand des Takts }) trägt sein Transkript; ist es
@@ -358,7 +368,7 @@ function haushaltAmFuss(autor, alt, jetzt = Date.now(), suche = transkriptSuche)
     } catch {
         f = null;
     }
-    const z = f ? alt : null;
+    const z = f && alt.v === TAKT.v ? alt : null; // der Schlüssel trägt die Fassung des Takts: ein Gedächtnis von vor der Stufe zählt ganz neu
     if (!f) f = (suche(autor) || {}).f;
     if (!f) return { takt: null, text: `NERV haushaltTaktHaelt: kein Transkript trägt den Namen ${autor} (Täter scripts/lib/haushalt.cjs transkriptSuche)\n` }; // prettier-ignore
     const lies = (von) => {
@@ -456,7 +466,10 @@ function gesagtAnlegen({ autor, cmd, frisch, aus = process.stdout, env = process
             } catch (e) {
                 fussH = `NERV haushaltTaktHaelt: ${String((e && e.message) || e).slice(0, 120)} (Täter scripts/lib/haushalt.cjs haushaltAmFuss)\n`;
             }
-            if (rest || fuss || nerv || fussH) fs.writeSync(aus.fd != null ? aus.fd : 1, (rest ? rest + "\n" : "") + nerv + fuss + fussH);
+            // (ankunft2, A24a Lauf 2) im Faden der Hand (raum-halter.cjs handStandFaden) trägt der Strom keine fd: fd 1 war die Konsole des
+            // Wächters, der Fuß erreichte keinen Macher (0 von 12 Hand-Antworten trugen ihn) — dort schreibt der Strom selbst
+            const t = (rest ? rest + "\n" : "") + nerv + fuss + fussH;
+            if (t) aus.fd != null || require("worker_threads").isMainThread ? fs.writeSync(aus.fd != null ? aus.fd : 1, t) : orig(t);
             fs.writeFileSync(datei, JSON.stringify({ seit, h: [...gesagt].slice(-GESAGT.max), ...(takt ? { takt } : {}) }));
         } catch {}
     });
@@ -951,6 +964,12 @@ function haushaltSelbsttest() {
         if (!/^HAUSHALT Ruf 4 von 100 · Kontext 41 k von 110 k$/.test(zeilen[zeilen.length - 1] || "")) f.push(`A24a: Zeile des Takts „${zeilen[zeilen.length - 1]}“`); // prettier-ignore
         if (haushaltTakt(z, Buffer.alloc(0), z.versatz).zeile) f.push("A24a: der Takt sprach ohne neuen Ruf");
         if (!/haushaltTaktHaelt/.test(haushaltTakt(z, Buffer.alloc(0), 10).brach || "")) f.push("A24a: der Nerv haushaltTaktHaelt schwieg am geschrumpften Transkript");
+        // (ankunft2, Lauf 2) die Stufe: 11 Rufe ohne Stempel → der Fuß nennt den Verzug; der Ruf über die Hand, der `schritt I` stempelt
+        // (Ruf 12) → „Stufe I (I bei Ruf 12)“; ein Gedächtnis mit I hinter dem letzten Ruf weckt den Nerv, das echte schweigt
+        const Ts = Array.from({ length: 11 }, (_, i) => zug(`s${i}`, 20000 + i, 5, [])).concat(zug("sI", 30000, 5, [{ type: "tool_use", id: "uI", name: "PowerShell", input: { command: "& scripts/hand.ps1 schritt I 'x' --blatt 'y'" } }])); // prettier-ignore
+        const s11 = haushaltTakt(null, Buffer.from(Ts.slice(0, 11).join("\n") + "\n"), 1e9), s12 = haushaltTakt(s11.zustand, Buffer.from(Ts[11] + "\n"), 1e9); // prettier-ignore
+        if (!/I fällig seit Ruf 10/.test(s11.zeile) || !/Stufe I \(I bei Ruf 12\)$/.test(s12.zeile) || s12.brach) f.push(`A24a: Stufe im Takt „${s11.zeile}“ · „${s12.zeile}“ · ${s12.brach}`); // prettier-ignore
+        if (!/I bei Ruf 99 > Rufe 12/.test(haushaltTakt({ ...s12.zustand, vorI: 99 }, Buffer.alloc(0), 1e9).brach || "")) f.push("A24a: der Nerv haushaltTaktHaelt schwieg an I hinter dem letzten Ruf"); // prettier-ignore
         // der Fuß an der Datei: zuerst alles (Ruf 4), ein neuer Ruf → Ruf 5, ohne neuen Ruf still, ersetzt → Nerv und neu gezählt,
         // kein Transkript beim Namen → Nerv
         const D = path.join(fs.mkdtempSync(path.join(require("os").tmpdir(), "haushalt-fuss-")), "agent-x.jsonl");
