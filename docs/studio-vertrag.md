@@ -1193,7 +1193,10 @@ Kern-Probe (`gate:worker-dichte --kern`) mutiert sie. Die Felder selbst: der Üb
 DIE GEZEIT (karte2.planet.wasser.gezeiten): das Gesetz `GEZEIT` (M2 + S2 aus EINER Uhr: die Stunde der Sonne
 und die Elongation des Monds der Kosmos-Funktion am Tag der Prozesse, das Alter der Gezeit 36 h — der Spiegel in Stufen) mit
 der Stufe `gezeitStufe(stunde, mond, hafen)`, der Hafenzeit der Welt `gezeitHafen` (aus ihrer Geburt: die Welt-Uhr 0 steht im
-Mittel, die Ebbe läuft), dem Hub `gezeitHub` und dem Träger `gezeitStand` `{stunde, mond, hafen, k}`; nur das Meer hebt sich. Der Spiegel in
+Mittel, die Ebbe läuft), dem Hub `gezeitHub` und dem Träger `gezeitStand` `{stunde, mond, hafen, k}`; nur das Meer hebt sich. Die Bucht schwingt
+(C70, Garrett 1972): `gezeitResonanz` (Viertelwellen-Kanal mit Lorentz-Reibung) mit Nerv `gezeitResonanzHaelt`, Bild
+`gezeitGegenFundy`, Selbsttest `gezeitResonanzSelbsttest`; ihre Geometrie misst `gezeitBucht` (als Gang `gezeitBuchtLauf`) aus
+der Funktion des Geländes. Der Spiegel in
 seinen Teilen `spiegelTeile` (`SPIEGEL_TEILE` je Punkt) und ihre EINE Zusammensetzung `spiegelZurStufe` — `atlasSpiegel` ruft
 sie, der Fern-Ring setzt mit ihr je Stufe neu — über `spiegelMitGezeit`, `spiegelMeer`, `spiegelNiedrigst` und
 `gezeitHubStufe`; das Watt `hydroWatt` (je Zelle die Flut-Schwelle) mit seinem Schlick `wattSchlick`; das höchste Hochwasser
