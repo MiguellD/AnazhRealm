@@ -2727,7 +2727,8 @@ class AnazhRealm_werkstatt_bauen {
             reset.title = this._t("bauen.zuruecksetzen-titel");
             reset.addEventListener("click", () => {
                 delete ws.studioOv[preset];
-                this._workshopRenderStudioParams(panel);
+                // derselbe Bauplan wie beim Zeichnen: ohne ihn las die Leiste die Rezept-Wahl und hielt die alten Regler-Stände
+                this._workshopRenderStudioParams(panel, bp);
                 if (typeof this._workshopRebuildPreviewMesh === "function") this._workshopRebuildPreviewMesh();
             });
             btnRow.appendChild(reset);
