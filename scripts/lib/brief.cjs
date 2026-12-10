@@ -866,6 +866,7 @@ const zugText = (z) =>
           : [
                 `DEIN ZUG${z.beimNamen ? " BEIM NAMEN" : ""}${z.schon ? " (schon gezogen)" : ""}: ${z.x.id} · ${z.x.buch} · ${z.x.titel}${z.x.ort ? ` · Ort ${z.x.ort}` : ""} — belegt für ${z.macher} seit ${new Date(z.um).toTimeString().slice(0, 8)} (vorläufiger Brief im Wort-Strom, reist ≤ 15 s an jedes Gerät; ein späterer Zug derselben Zeile verweigert beim Namen). Zeile 1 deiner fünf nennt „${z.x.id} der Schlange“, dann \`brief ${z.x.buch} --name ${z.macher} --baum ${z.baum || "<baum>"} --zeile ${z.x.id} --fuenf <datei>\``, // prettier-ignore
                 ...((z.x.erbe || []).length ? [`DAS ERBE DER ZEILE ${z.x.id} (${z.x.erbe.length} Läufe, der jüngste zuerst — sein Nachher ist dein Vorher, ein verworfener Pfad ist im E rot):`, ...z.x.erbe.slice(0, 4).map((l) => `- ${l.urteil} · ${l.macher}${l.kopf ? ` · Kopf ${l.kopf}` : ""} · ${l.zeile.slice(0, 300)}`)] : [`DAS ERBE DER ZEILE ${z.x.id}: kein früherer Lauf`]), // prettier-ignore
+                ...ortZeilen(z.ort),
                 ...laufAuftrag(z.x.erbe, z.x.id),
                 // derselbe Kopf wie der jüngste Lauf der Zeile: DEIN LAUF trägt sein Offen schon — das Erbe des Platzes nennt nur Kopf und Lehre
                 ...erbeZeilen(z.erbe && (z.x.erbe || []).some((l) => l.kopf && l.kopf === z.erbe.kopf) ? { ...z.erbe, offen: "", urteil: "" } : z.erbe, z.macher),
@@ -1059,20 +1060,113 @@ function zeileVon(gesetz, mutante = null) {
 // mit offset/limit. Quelle: Anthropic 2025, Context management — 84 % weniger Tokens in 100 Zügen ohne alte Antworten der Werkzeuge.
 // Rein: (Text, Worte der fünf) → { zeilen, text, weg, brach } · der Nerv: jede Spanne liegt in der Datei und überlappt die nächste nicht
 const KARTE = Object.freeze({ max: 6, dateien: 3, minZeilen: 5 }); // je Datei ≈ 170 Zeichen: der Brief bleibt ≤ BRIEF_MAX
-const DEKL = /^(?:(?:async\s+)?function\*?\s+([\w$]+)|class\s+([\w$]+)|(?:const|let|var)\s+([\w$]+)\s*=|#{1,3}\s+(.{1,40}))/;
-function ortKarte(text, worte = "", mutante = null) {
+// (platz8, A24a) DIE SPANNEN EINES TEXTS (rein): bis hier sah die Karte nur Spalte 0 — in stamm/dirigent-ankunft.js (eine Klasse, 2 Deklarationen
+// auf 2 000 Zeilen) suchte der Macher seine Methoden mit `Grep "^    _[A-Za-z]+\("` und las sie in Stücken (A17 und B9 10.12.: 87 Rufe bis zum I,
+// dieselbe Datei 5- bis 9-mal). Jetzt: Spalte 0 (function, class, const/let/var, # Überschrift) UND Einrückung 4 (function, Methode); eine Deklaration
+// der Spalte 0 reicht bis zur nächsten der Spalte 0 (sie umschließt ihre Methoden), eine der Einrückung 4 bis zur nächsten überhaupt.
+// Quelle: Yang et al. 2024, SWE-agent (NeurIPS) Tab. 3 — Fenster 30 Z. löst 14,3 %, 100 Z. 18,0 %, die ganze Datei 12,7 %: der Ort als EIN Stück
+const DEKL0 = /^(?:(?:export\s+)?(?:async\s+)?function\*?\s+([\w$]+)|(?:export\s+)?class\s+([\w$]+)|(?:export\s+)?(?:const|let|var)\s+([\w$]+)\s*=|#{1,3}\s+(.{1,40}))/; // prettier-ignore
+const DEKL4 = /^ {4}(?:(?:async\s+)?function\*?\s+([\w$]+)\s*\(|(?:(?:static|async|get|set)\s+)*\*?([\w$]+)\s*\([^)]*\)\s*\{\s*$)/;
+const DEKL_NICHT = /^(?:if|for|while|switch|catch|return|function|else|do|try|with|typeof|new|await|super)$/;
+function deklSpannen(text, mutante = null) {
     const z = String(text || "").split("\n");
     const d = [];
-    z.forEach((l, i) => { const m = DEKL.exec(l); if (m) d.push({ name: (m[1] || m[2] || m[3] || m[4]).trim(), von: i + 1 }); }); // prettier-ignore
-    d.forEach((x, i) => (x.bis = mutante === "Spanne kippt" && i === 0 ? z.length + 1 : d[i + 1] ? d[i + 1].von - 1 : z.length));
+    z.forEach((l, i) => {
+        const m = DEKL0.exec(l) || DEKL4.exec(l);
+        const name = m ? String(m[1] || m[2] || m[3] || m[4] || "").trim() : "";
+        if (name && !DEKL_NICHT.test(name)) d.push({ name, von: i + 1, tief: l.startsWith(" ") });
+    });
+    d.forEach((x, i) => {
+        const n = d.slice(i + 1).find((y) => x.tief || !y.tief);
+        x.bis = mutante === "Spanne kippt" && i === 0 ? z.length + 1 : n ? n.von - 1 : z.length;
+        x.huelle = !x.tief && d.some((y) => y.tief && y.von > x.von && y.von <= x.bis);
+    });
+    return { zeilen: z.length, d };
+}
+// rein: die innerste Spanne um Zeile n (eine Methode vor ihrer Klasse) | null
+const spanneUm = (d, n) => d.filter((x) => x.von <= n && n <= x.bis).sort((a, b) => b.von - a.von)[0] || null;
+// rein: (Text, Worte der fünf, Treffer „name@von“→n) → { zeilen, text, weg, brach } — gewählt werden die Treffer des Erbes, dann die genannten
+// Namen, dann die größten Blätter (eine Hülle nur, wenn sie getroffen oder genannt ist) · der Nerv: jede Spanne liegt in der Datei, keine
+// überlappt die nächste derselben Tiefe
+function ortKarte(text, worte = "", mutante = null, treffer = null) {
+    const { zeilen, d } = deklSpannen(text, mutante);
     const gross = d.filter((x) => x.bis - x.von + 1 >= KARTE.minZeilen);
     const w = String(worte || "");
-    const genannt = gross.filter((x) => w.includes(x.name));
-    const rest = gross.filter((x) => !genannt.includes(x) && !/selbsttest/i.test(x.name)).sort((a, b) => b.bis - b.von - (a.bis - a.von));
-    const wahl = [...genannt, ...rest].slice(0, KARTE.max).sort((a, b) => a.von - b.von);
-    const brach = wahl.find((x, i) => x.von > x.bis || x.bis > z.length || (wahl[i + 1] && x.bis >= wahl[i + 1].von));
-    return { zeilen: z.length, text: wahl.map((x) => `${x.name} ${x.von}–${x.bis}`).join(" · "), weg: gross.length - wahl.length, brach: brach ? `ortKarteHaelt: ${brach.name} ${brach.von}–${brach.bis} bei ${z.length} Zeilen` : null }; // prettier-ignore
+    const T = treffer || new Map();
+    const t = (x) => T.get(`${x.name}@${x.von}`) || 0;
+    const getroffen = gross.filter((x) => t(x) > 0).sort((a, b) => t(b) - t(a));
+    const wort = (n) => new RegExp(`(?:^|[^\\w$])${n.replace(/[$]/g, "\\$")}(?![\\w$])`).test(w); // als ganzes Wort: „a“ steht in jedem Titel
+    const genannt = gross.filter((x) => !getroffen.includes(x) && /^[\w$]+$/.test(x.name) && wort(x.name));
+    // mit Treffern (der Zug) nur, was das Erbe oder die Zeile nennt: ein Füller von 2 000 Zeilen lädt zum Lesen ein, nicht zum Finden
+    const rest = treffer ? [] : gross.filter((x) => !getroffen.includes(x) && !genannt.includes(x) && !x.huelle && !/selbsttest/i.test(x.name)).sort((a, b) => b.bis - b.von - (a.bis - a.von)); // prettier-ignore
+    const wahl = [...getroffen, ...genannt, ...rest].slice(0, KARTE.max).sort((a, b) => a.von - b.von);
+    // mit Treffern auch die Nachbarn: was die gewählten Spannen rufen (B9 10.12.: 12 von 16 Reads neben dem Erbe lagen in sichtTon, sollTon,
+    // _verbandSicht — gerufen aus tonUebertrag; der Macher fand sie per Grep, je eine Runde)
+    const zl = treffer ? String(text || "").split("\n") : [];
+    const namen = new Map(gross.filter((x) => !wahl.includes(x) && !x.huelle).map((x) => [x.name, x]));
+    const ruf = new Map();
+    for (const x of treffer ? wahl : []) for (const m of zl.slice(x.von - 1, x.bis).join("\n").matchAll(/([\w$]+)\s*\(/g)) { const y = namen.get(m[1]); if (y) ruf.set(y, (ruf.get(y) || 0) + 1); } // prettier-ignore
+    const nachbarn = [...ruf].sort((a, b) => b[1] - a[1]).slice(0, KARTE.max).map(([y]) => y).sort((a, b) => a.von - b.von);
+    const brach = wahl.find((x, i) => { const n = wahl.slice(i + 1).find((y) => y.tief === x.tief); return x.von > x.bis || x.bis > zeilen || (n && x.bis >= n.von); }); // prettier-ignore
+    return { zeilen, text: wahl.map((x) => `${x.name} ${x.von}–${x.bis}${t(x) ? ` (${t(x)})` : ""}`).join(" · ") + (nachbarn.length ? ` · ruft ${nachbarn.map((x) => `${x.name} ${x.von}–${x.bis}`).join(" · ")}` : ""), weg: gross.length - wahl.length - nachbarn.length, brach: brach ? `ortKarteHaelt: ${brach.name} ${brach.von}–${brach.bis} bei ${zeilen} Zeilen` : null }; // prettier-ignore
 }
+// (platz8, A24a) DER ORT AUS DEM ERBE (rein): die Zeile der Schlange nennt ihren Ort von Hand, und an A17 wie B9 lag er daneben — der Macher
+// suchte. Das Erbe der Zeile kennt ihn: die Zeilen, die ihre Köpfe schrieben. (`git show -U0` der Köpfe, Texte an origin/welt) → je Datei die
+// Spannen, in denen die hinzugefügten Zeilen HEUTE stehen (wörtlich gesucht: eine Zeile über 12 Zeichen, die höchstens 3-mal vorkommt)
+const ORT_ERBE = Object.freeze({ zeichen: 12, mehrfach: 3, dateien: 3, koepfe: 4, nie: /(?:^|\/)(?:artifacts|referenz|vendor|docs)\/|\.(?:md|json|txt|csv)$/ }); // prettier-ignore
+function ortAusErbe(diff, texte) {
+    const plus = new Map();
+    let d = null;
+    for (const z of String(diff || "").split("\n")) {
+        if (z.startsWith("+++ ")) d = z.startsWith("+++ b/") && !ORT_ERBE.nie.test(z.slice(6)) ? z.slice(6) : null;
+        else if (d && z.startsWith("+") && z.trim().length > ORT_ERBE.zeichen) (plus.get(d) || plus.set(d, []).get(d)).push(z.slice(1).trim()); // prettier-ignore
+    }
+    const aus = [];
+    for (const [datei, zeilen] of plus) {
+        const t = texte.get(datei);
+        if (t == null) continue;
+        const wo = new Map();
+        String(t).split("\n").forEach((l, i) => { const k = l.trim(); if (k.length > ORT_ERBE.zeichen) (wo.get(k) || wo.set(k, []).get(k)).push(i + 1); }); // prettier-ignore
+        const { d: D } = deklSpannen(t);
+        const treffer = new Map();
+        let n = 0;
+        for (const k of new Set(zeilen)) {
+            const at = wo.get(k);
+            if (!at || at.length > ORT_ERBE.mehrfach) continue;
+            n++;
+            const s = spanneUm(D, at[0]);
+            if (s) treffer.set(`${s.name}@${s.von}`, (treffer.get(`${s.name}@${s.von}`) || 0) + 1);
+        }
+        if (n) aus.push({ datei, text: t, n, treffer });
+    }
+    return aus.sort((a, b) => b.n - a.n).slice(0, ORT_ERBE.dateien);
+}
+// der Ort des Zugs (liest git): die Köpfe des Erbes der Zeile (höchstens 4) → ihre Spannen an `spitze`; ohne Erbe die Dateien der Zeile
+function ortDesZugs(root, x, spitze = "origin/welt") {
+    const git = (a) => require("child_process").execFileSync("git", ["-C", root, ...a], { encoding: "utf8", windowsHide: true, maxBuffer: 1 << 26, stdio: ["ignore", "pipe", "ignore"] }); // prettier-ignore
+    const welt = (D) => { const o = D.length ? catFileBatch(root, D.map((d) => `${spitze}:${d}`)) : {}; return new Map(D.filter((d) => o[`${spitze}:${d}`]).map((d) => [d, o[`${spitze}:${d}`].inhalt])); }; // prettier-ignore
+    const koepfe = [...new Set((x.erbe || []).map((l) => String(l.kopf || "")).filter((k) => /^[0-9a-f]{7,40}$/.test(k)))].slice(0, ORT_ERBE.koepfe); // prettier-ignore
+    const worte = [x.titel, x.ort, ...(x.erbe || []).slice(0, ORT_ERBE.koepfe).map((l) => l.zeile)].filter(Boolean).join(" "); // die Namen, die das Erbe nennt
+    try {
+        const diff = koepfe.length ? git(["show", "-U0", "--no-color", "--format=", ...koepfe]) : "";
+        // die Dateien, die die Zeile selbst nennt (Titel, Ort), stehen mit ihren genannten Funktionen daneben
+        const genannt = (worte.match(ORT_DATEI) || []).filter((d) => !ORT_ERBE.nie.test(d));
+        const D = [...new Set([...[...diff.matchAll(/^\+\+\+ b\/(.+)$/gm)].map((m) => m[1]), ...genannt].filter((d) => !ORT_ERBE.nie.test(d)))];
+        const T = welt(D);
+        const aus = ortAusErbe(diff, T);
+        const karten = aus.map((a) => ({ datei: a.datei, ...ortKarte(a.text, worte, null, a.treffer) }));
+        for (const d of genannt) if (T.has(d) && !karten.some((k) => k.datei === d)) karten.push({ datei: d, ...ortKarte(T.get(d), worte, null, new Map()) }); // prettier-ignore
+        return { koepfe: aus.length ? koepfe.length : 0, karten: karten.filter((k) => k.text).slice(0, ORT_ERBE.dateien + 1) };
+    } catch (e) {
+        return { koepfe: koepfe.length, karten: [], fehler: String((e && e.message) || e).split("\n")[0].slice(0, 160) };
+    }
+}
+const ortZeilen = (o) =>
+    o && o.fehler
+        ? [`DEIN ORT: git las ihn nicht (${o.fehler}) — Täter scripts/lib/brief.cjs ortDesZugs`]
+        : o && o.karten.length
+        ? [`DEIN ORT ${o.koepfe ? `AUS DEM ERBE (die Zeilen seiner ${o.koepfe} Köpfe, wie sie an origin/welt stehen; (n) = Zeilen des Erbes darin)` : "DER ZEILE (an origin/welt)"} — EINE Spanne = EIN Read (offset=von, limit=bis−von+1), nie dieselbe Funktion in Stücken:`, ...o.karten.map((k) => `- \`${k.datei}\` ${k.zeilen} Z.: ${k.text}${k.weg ? ` · +${k.weg}` : ""}${k.brach ? ` · NERV ${k.brach}` : ""}`)] // prettier-ignore
+        : [];
 const SCHLANGE_RUMPF = /^SCHLANGE (\S+): (.+)$/m;
 const schlangeRumpfZeile = (macher, schluessel) => ((schluessel || []).length ? `SCHLANGE ${macher}: ${schluessel.join(" · ")}` : null);
 const rumpfMitSchlange = (text, zeile) => require("./schritt.cjs").rumpfMit(text, zeile, SCHLANGE_RUMPF);
@@ -1536,6 +1630,8 @@ async function brief(buch, ctx) {
         const gefragt = ctx.aktVon ? await tuerenFragen({ ...ctx, port: portZ }).catch(() => []) : [];
         const S = schlangeHier(root, { ohneGrok: !!neu, wundenBlatt: ctx.wundenBlatt, gefragt });
         if (neu) S.zug = zugZiehen(S, { neu, gefragt, hier, zeile, auf, baum: baumZ });
+        // (platz8, A24a) nach dem Schloss: der Ort aus dem Erbe der Zeile (zwei git-Rufe), damit EIN Read je Spanne reicht
+        if (S.zug && S.zug.x) S.zug.ort = ortDesZugs(root, S.zug.x);
         // (platz8, A20) beim Namen zählt nur der Zug: die Tafel der Schlange las der Platz nie (17 Zeilen, ≈ 6 k Zeichen vor dem I)
         // (platz8, A24a) der Platz, der ohne Namen zieht, liest seinen Zug und die Schlange als Kennungen — die vollen Titel nur ohne Namen
         return zeile ? zugText(S.zug) : neu ? macherText(S) : schlangeText(S);
@@ -2663,6 +2759,11 @@ function briefSelbsttest() {
         const t = ["// kopf", "function a() {", ...Array(9).fill("  x;"), "}", "const B = 1;", "function klein() {", "  y;", "  y;", "  y;", "}"].join("\n"); // prettier-ignore
         const k = ortKarte(t, "klein"), m = ortKarte(t, "", "Spanne kippt");
         if (k.text !== "a 2–12 · klein 14–18" || k.brach || !m.brach) f.push(`ortKarte: ${JSON.stringify(k)} · Mutante ${m.brach}`); // prettier-ignore
+        // (platz8, A24a) die Methoden einer Klasse und der Ort aus dem Erbe: die Zeile des Kopfs steht heute in _stufeOffen, die Hülle K fällt
+        const tk = ["class K {", "    _stufeOffen(x) {", "        if (x) {", "            return this.zeileDesErbes;", "        }", "        return this._hilf(x);", "    }", "    _hilf(x) {", "        const a = 1;", "        const b = 2;", "        return a + b + x;", "    }", "    _fremd() {", "        return 1;", "        //", "        //", "    }", "}"].join("\n"); // prettier-ignore
+        const [e] = ortAusErbe("+++ b/k.js\n@@ -0,0 +4 @@\n+            return this.zeileDesErbes;\n+++ b/notiz.md\n+ eine Zeile, die nie zählt", new Map([["k.js", tk], ["notiz.md", "x"]])); // prettier-ignore
+        const ke = e && ortKarte(e.text, "", null, e.treffer);
+        if (!ke || ke.text !== "_stufeOffen 2–7 (1) · ruft _hilf 8–12" || ke.brach || !ortKarte(tk, "K", "Spanne kippt", e.treffer).brach) f.push(`ortAusErbe: ${JSON.stringify(ke)}`); // prettier-ignore
     }
     if (briefUeber("**A** kurz\nx") !== null || !/die größten Blöcke: Blätter 47 · A kurz 11/.test(briefUeber(bu, 20) || "")) f.push(`briefUeber: ${briefUeber(bu, 20)}`); // prettier-ignore
     // (platz8, A24a) eine lange Lehre steht gekürzt — jedes Zeichen zahlt jeder folgende Ruf
@@ -2735,7 +2836,7 @@ function briefSelbsttest() {
     return f;
 }
 
-module.exports = { wahlReihe, familieWurzel, schlangeZahl, cZeile, standZeilen, startZeilen, freiePlaetzeLesen, endeVon, brief, briefeJetzt, laufAuftrag, ortWissen, gitLos, ORT_DATEI, schlangeLesen, schlangeHier, schlangeText, SCHLANGE, zeileVon, schliesseZeile, schlussVon, briefZeilen, schlangeSchluessel, schlangeRumpfZeile, rumpfMitSchlange, leistungsZeile, landeSchluessel, landeSoll, lastTafel, heimWahl, HEIM, PLATZ, platzLebt, platzVon, platzTot, transkriptEndet, briefKoordinator, koordinatorPunkte, journalBlock, lehrenZeilen, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF, lebenszeichen, lebtVon, BELEGT };
+module.exports = { deklSpannen, ortKarte, ortAusErbe, ortDesZugs, ortZeilen, wahlReihe, familieWurzel, schlangeZahl, cZeile, standZeilen, startZeilen, freiePlaetzeLesen, endeVon, brief, briefeJetzt, laufAuftrag, ortWissen, gitLos, ORT_DATEI, schlangeLesen, schlangeHier, schlangeText, SCHLANGE, zeileVon, schliesseZeile, schlussVon, briefZeilen, schlangeSchluessel, schlangeRumpfZeile, rumpfMitSchlange, leistungsZeile, landeSchluessel, landeSoll, lastTafel, heimWahl, HEIM, PLATZ, platzLebt, platzVon, platzTot, transkriptEndet, briefKoordinator, koordinatorPunkte, journalBlock, lehrenZeilen, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF, lebenszeichen, lebtVon, BELEGT };
 // (platz6) DIE PROBE DES SCHLOSSES (Selbsttest „Zug A13“ (4)): ein Kind wartet bis zur gemeinsamen ms, zieht aus dem Buch die erste freie
 // Zeile, hält sie 150 ms zwischen Lesen und Schreiben (das Fenster des Briefs, gestaucht) und nennt sie — mit `ohne` am Schloss vorbei
 if (require.main === module && process.env.ANAZH_ZUG_PROBE) {

@@ -110,8 +110,9 @@ der Leitern der Karte 2 · 5 % einer benannten Klasse schneiden und den Rest „
   `node -e`; ein Prüf-Schritt, der Minuten braucht, ist selbst der Fund.
 - **Der Kontext ist dein Haushalt** (A24a, 10.12.: Sockel ≈ 25 k, dann wachsen Denken ≈ 30 %, Read ≈ 30 %; jeder
   Zug liest alles davor neu, ein Lauf kostet mit dem Quadrat seiner Rufe; Soll Ruf 40 ≤ 110 k, Ruf 80 ≤ 150 k, Rufe ≤ 100; bei 100 k
-  verdichtet der Kopf, danach liest du nur das Stück, das fehlt — den Stand tragen Brief-Datei und `schritt`): erst `Grep
-  -n` (`-C 3`, `head_limit`), dann `Read` mit `offset` und `limit` ≤ 40, nie dieselben Zeilen zweimal, nie zurück nach `Edit`; jede
+  verdichtet der Kopf, danach liest du nur das Stück, das fehlt — den Stand tragen Brief-Datei und `schritt`): nennt dein Zug
+  DEIN ORT oder die Karte eine Spanne, liest du sie mit EINEM `Read` (`offset`=von, `limit`=Spanne), nie dieselbe Funktion in Stücken;
+  sonst erst `Grep -n` (`-C 3`, `head_limit`), dann `Read` mit `offset` und `limit` ≤ 40; nie dieselben Zeilen zweimal, nie zurück nach `Edit`; jede
   lange Ausgabe in eine Datei und nur ihr Stück lesen, sonst kappen (`| Select-Object -First 20`, `--stat`); kein `Glob` über volle
   Ordner; unabhängige Griffe in EINEM Zug; denken heißt entscheiden — ein Absatz je Entscheidung, nie das Gelesene nacherzählen.
 - **Die Welt** hält der Meister des Geräts: keine zweite Spiel-Seite, nie `reload | folge | status`, nichts unter `gpu-lauf.sh`. Du
