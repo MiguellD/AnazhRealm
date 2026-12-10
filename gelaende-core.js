@@ -13353,12 +13353,15 @@
         }
         return { verstaerkung: A, kopfM: A * mundM, eigenH: (4 * laengeM) / c / 3600, stromMs: U, schritte: n + 1 };
     }
-    // DER NERV DER RESONANZ: ein Kanal unter seiner Eigenperiode (T0 < T) verstärkt (A ≥ 1), die Reibung deckelt jede Spitze — still
-    // bis zum Bruch. → null oder der Riss als Text; `z` = { verstaerkung, eigenH, periodeH, schritte }.
+    // DER NERV DER RESONANZ: die Reibung dämpft nur — der Kopf trägt höchstens die reibungsfreie Merian-Verstärkung 1/|cos(π/2·T0/T)|,
+    // endlich und > 0, der Fixpunkt steht binnen seiner Schritte; ein flacher, reibender Kanal darf unter 1 fallen (Friedrichs 2010,
+    // „Contemporary Issues in Estuarine Physics“ Kap. 3: reibungs-dominierte Ästuare dämpfen landwärts) — still bis zum Bruch.
+    // → null oder der Riss als Text; `z` = { verstaerkung, eigenH, periodeH, schritte }.
     function gezeitResonanzHaelt(z) {
-        const frei = !(z.eigenH < z.periodeH) || z.verstaerkung >= 1 - 1e-9;
-        if (Number.isFinite(z.verstaerkung) && z.verstaerkung > 0 && frei && z.schritte < GEZEIT_RESONANZ.schritte) return null;
-        return "die Bucht verstärkt " + (+z.verstaerkung).toFixed(2) + "× bei T0 " + (+z.eigenH).toFixed(2) + " h gegen " + z.periodeH + " h in " + z.schritte + " Schritten (Garrett 1972: endlich, ≥ 1 unter der Eigenperiode, Fixpunkt binnen " + GEZEIT_RESONANZ.schritte + ")";
+        const merian = 1 / Math.max(1e-9, Math.abs(Math.cos((Math.PI / 2) * (z.eigenH / z.periodeH))));
+        const gedeckt = z.verstaerkung <= merian * (1 + 1e-6);
+        if (Number.isFinite(z.verstaerkung) && z.verstaerkung > 0 && gedeckt && z.schritte < GEZEIT_RESONANZ.schritte) return null;
+        return "die Bucht verstärkt " + (+z.verstaerkung).toFixed(2) + "× bei T0 " + (+z.eigenH).toFixed(2) + " h gegen " + z.periodeH + " h in " + z.schritte + " Schritten (Merian/Garrett 1972: endlich, > 0, ≤ reibungsfrei " + merian.toFixed(2) + "×, Fixpunkt binnen " + GEZEIT_RESONANZ.schritte + ")";
     }
     // DIE BUCHT VON FUNDY gegen ihr Bild: Mund (Outer Bay) M2 2,1 m (PLoS ONE 2021, 10.1371/journal.pone.0257538, Tab. 2), Länge
     // 270 km, mittlere Tiefe 75 m → der Hub am Kopf (2·η) gegen den Hub bis 16 m (Minas, Burntcoat Head; die Tafel der Referenz)
@@ -13371,7 +13374,10 @@
         const f = [];
         const ok = { verstaerkung: 3, eigenH: 11, periodeH: 12.42, schritte: 6 };
         if (gezeitResonanzHaelt(ok) !== null) f.push("still ohne Bruch");
-        if (!gezeitResonanzHaelt({ ...ok, verstaerkung: 0.5 })) f.push("feuert, wenn die Bucht unter der Eigenperiode dämpft");
+        if (!gezeitResonanzHaelt({ ...ok, verstaerkung: 8 })) f.push("feuert, wenn die Bucht über Merian verstärkt");
+        const flach = gezeitResonanz(20e3, 1, 1.505);
+        if (!(flach.verstaerkung < 1) || gezeitResonanzHaelt({ ...flach, periodeH: 12.42 }))
+            f.push("der flache reibende Kanal dämpft (" + flach.verstaerkung.toFixed(2) + "×) und der Nerv bleibt still");
         if (!gezeitResonanzHaelt({ ...ok, verstaerkung: Infinity })) f.push("feuert, wenn die Verstärkung unendlich ist");
         // die kurze tiefe Bucht folgt dem Meer (A → 1), die Viertelwelle steht bei T0 = T
         const kurz = gezeitResonanz(1e3, 200, 1);
@@ -13380,7 +13386,68 @@
         const fu = gezeitGegenFundy();
         if (gezeitResonanzHaelt({ ...fu, periodeH: 12.42 })) f.push("der Nerv feuert an Fundy");
         if (fu.abwPct > 30) f.push("Fundy trägt " + fu.hubM.toFixed(1) + " m Hub statt 16 ±30 %");
+        // DIE BUCHT IM GELÄNDE: ein Kanal 270 km × 60 km, 75 m tief, im Land, der Mund offen — die Strahlen finden Fundy
+        const meer = (x, z) => (z > 0 && z < 270e3 && Math.abs(x) < 30e3) || z >= 270e3 ? -75 : 20;
+        const b = gezeitBucht(meer, 0, 2e3, 0);
+        if (Math.abs(b.laengeM - 270e3) > 8e3 || Math.abs(b.tiefeM - 75) > 1) f.push("die Strahlen messen die Kanal-Bucht " + (b.laengeM / 1e3).toFixed(0) + " km × " + b.tiefeM.toFixed(0) + " m statt 270 km × 75 m");
+        // der Mund treibt mit A_M2 der Welt (1,505 m) statt Fundys 2,1 m — weniger Strom, weniger Reibung: die Bucht trägt > 8 m
+        if (!(b.hubM > 8 && b.verstaerkung > fu.verstaerkung)) f.push("die Kanal-Bucht trägt " + b.hubM.toFixed(2) + " m bei " + b.verstaerkung.toFixed(2) + "× (Fundy " + fu.verstaerkung.toFixed(2) + "×) statt > 8 m");
+        const offen = gezeitBucht((x, z) => (z > 0 ? -30 : 20), 0, 1e3, 0);
+        if (Math.abs(offen.verstaerkung - 1) > 0.05) f.push("die offene Küste verstärkt " + offen.verstaerkung.toFixed(2) + "× statt 1");
         return f;
+    }
+    // DIE BUCHT AN DER KÜSTE (C70): die Geometrie, die `gezeitResonanz` braucht, aus der Funktion des Geländes `hoeheAt(x, z)` am
+    // Punkt (x, z) des Meers unter dem Ruhe-Spiegel `meerY` — gemessen, nie gesetzt. 16 Strahlen (Schritt 2 km, bis 300 km) suchen das
+    // Land; der weiteste Strahl ist der Mund, sein Gegenstrahl führt an den Kopf. Von dort läuft die Achse zum Mund, bis beide Seiten
+    // 30 km offen stehen (die Bucht öffnet ins Meer, Garrett 1972: der Mund liegt am Schelfrand) — die Länge ist der Weg, die Tiefe
+    // das Mittel der Achse. Die offene Küste (kein Kopf) hat Länge 0 und folgt dem Meer (A = 1). Der Mund treibt mit A_M2 der Welt.
+    // Ein Generator (`gezeitBuchtLauf`, je Strahl und Achsen-Schritt ein `yield`), damit ein Gang ihn über Bilder verteilt.
+    const GEZEIT_BUCHT = Object.freeze({ strahlen: 16, schritt: 2e3, weit: 300e3, offen: 30e3 });
+    function* gezeitBuchtLauf(hoeheAt, x, z, meerY) {
+        const B = GEZEIT_BUCHT;
+        const nass = (px, pz) => hoeheAt(px, pz) < meerY;
+        const strahl = (px, pz, dx, dz, bis) => {
+            for (let s = B.schritt; s <= bis; s += B.schritt) if (!nass(px + dx * s, pz + dz * s)) return s;
+            return Infinity;
+        };
+        const d = [];
+        for (let i = 0; i < B.strahlen; i++) {
+            const w = (2 * Math.PI * i) / B.strahlen;
+            d.push(strahl(x, z, Math.cos(w), Math.sin(w), B.weit));
+            yield;
+        }
+        let m = 0;
+        for (let i = 1; i < B.strahlen; i++) if (d[i] > d[m]) m = i;
+        const zurueck = d[(m + B.strahlen / 2) % B.strahlen];
+        const w = (2 * Math.PI * m) / B.strahlen;
+        const [ux, uz] = [Math.cos(w), Math.sin(w)];
+        let laenge = 0;
+        let tiefe = 0;
+        let n = 0;
+        if (Number.isFinite(zurueck)) {
+            // der Kopf liegt am Land hinter dem Punkt; die Achse läuft von dort zum Mund
+            const [kx, kz] = [x - ux * zurueck, z - uz * zurueck];
+            for (let s = B.schritt; s <= B.weit; s += B.schritt) {
+                const [px, pz] = [kx + ux * s, kz + uz * s];
+                const h = hoeheAt(px, pz);
+                if (!(h < meerY)) break;
+                tiefe += meerY - h;
+                n++;
+                laenge = s;
+                if (strahl(px, pz, -uz, ux, B.offen) === Infinity && strahl(px, pz, uz, -ux, B.offen) === Infinity) break;
+                yield;
+            }
+        }
+        const tiefeM = n ? tiefe / n : Math.max(1, meerY - hoeheAt(x, z));
+        const r = gezeitResonanz(laenge, Math.max(1, tiefeM), GEZEIT.teile[0].amp);
+        return { ...r, laengeM: laenge, tiefeM, richtung: w, hubM: 2 * r.kopfM, offen: laenge === 0 };
+    }
+    function gezeitBucht(hoeheAt, x, z, meerY) {
+        const g = gezeitBuchtLauf(hoeheAt, x, z, meerY);
+        for (;;) {
+            const s = g.next();
+            if (s.done) return s.value;
+        }
     }
     // DAS WATT IM BILD (der Bezug der Ufer-Bänder): der Anteil der Zeit, die der Grund `a` Meter über dem Ruhe-Spiegel unter Wasser
     // liegt (die Überflutungs-Dauer der Küsten-Ökologie) — unter dem Sinus der mittleren Tide A_M2: acos(a / A) / π, 1 unter dem
@@ -14176,6 +14243,8 @@
         gezeitResonanzHaelt: gezeitResonanzHaelt,
         gezeitGegenFundy: gezeitGegenFundy,
         gezeitResonanzSelbsttest: gezeitResonanzSelbsttest,
+        gezeitBucht: gezeitBucht,
+        gezeitBuchtLauf: gezeitBuchtLauf,
         spiegelTeile: spiegelTeile,
         spiegelZurStufe: spiegelZurStufe,
         spiegelMitGezeit: spiegelMitGezeit,
