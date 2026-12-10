@@ -1,0 +1,4 @@
+2026-12-10, Zürcher Zeit
+12:42 Commons-API (revisions, categories) für NYC, Jena und Québec: Vorlagen und Kategorien gelesen.
+12:43 archive.org/wayback/available für youtube.com/watch?v=RwKjos0lwi8 und 20_cpY4jXH8: Schnappschüsse 20230730121744 und 20240731015543.
+12:44 Beide Schnappschüsse geladen und auf die Lizenzzeile und ownerChannelName geprüft (belege/wayback_youtube.txt).
