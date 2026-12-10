@@ -375,7 +375,81 @@ async function fahrt(T, b) {
     return { datei: streifenAb(T, `fahrt-${T.port}-${a.name}-streifen.png`, bilder, new Set(m.spruenge.map((q) => q.i + 1))), tuer, fahrt: { achse: a, werte: gefahren, auf, von, schritte, ...(bahn ? { bahn } : {}), ...(gang ? { gang } : {}), s: sGesamt, deckelS, nichtGefahren, mass } }; // prettier-ignore
 }
 
-const WEGE = Object.freeze({ "/reise": reise, "/reise-erst": reiseErst, "/reise-steht": reiseSteht, "/fahrt": fahrt });
+// ── /dsl ── DER INNERE AKT DER WELT (platz8 10.12., Schlange C8; Fund an raum-halter.cjs: kein Griff konnte über die Hand an einem
+// fernen Gerät eine Tat der Welt tun — der Guss einer Lava-Zelle lief nur als eval am eigenen Gerät). Der Akt nimmt NUR ein Programm
+// der Spiel-DSL als DATEN (Listen aus Text, Zahl, Wahrheit; kein Objekt, keine Funktion, kein Code) und gibt es dem EINEN Leser des
+// Spiels, `dslRun` (stamm/feld-dsl.js) mit der Quelle des Menschen — derselbe Weg wie ein Satz im Chat; jeder Kopf des Programms
+// (das Op, bei `chain` jedes Glied) muss ein benanntes Op des Spiels (`dslEffects`) sein, sonst verweigert die Seite vor der ersten
+// Tat. Ein freies eval gibt es hier nie. Band: OWASP Injection Prevention (2021) — Allow-List der Befehle, Daten nie als Code
+const DSL_BAND = Object.freeze({ tiefe: 8, zeichen: 4000, op: /^[a-z_][a-z0-9_]*$/ });
+// (rein) die Worte des Rufers → das Programm: `lava -40 0 8 lava -24 0 8` (ein Wort, das keine Zahl ist, beginnt ein Op; mehr als
+// eines wird `chain`) oder EIN Wort, das mit `[` beginnt (JSON)
+function dslAusWorten(w) {
+    const a = (w || []).map(String);
+    if (a.length === 1 && a[0].trim().startsWith("[")) return JSON.parse(a[0]);
+    const ops = [];
+    for (const x of a) {
+        const n = Number(x);
+        if (x.trim() !== "" && Number.isFinite(n) && ops.length) ops[ops.length - 1].push(n);
+        else ops.push([x]);
+    }
+    return ops.length === 1 ? ops[0] : ["chain", ...ops];
+}
+// (rein) das Programm → null (es taugt) | der Grund der Absage
+function dslProgrammPruefen(p) {
+    if (!Array.isArray(p) || !p.length) return "das Programm ist eine Liste, das Op zuerst";
+    let zeichen = 0;
+    try {
+        zeichen = JSON.stringify(p).length;
+    } catch {
+        return "das Programm ist kein JSON";
+    }
+    if (zeichen > DSL_BAND.zeichen) return `das Programm trägt ${zeichen} Zeichen > ${DSL_BAND.zeichen}`;
+    const geh = (x, t) => {
+        if (t > DSL_BAND.tiefe) return `tiefer als ${DSL_BAND.tiefe}`;
+        if (x === null || typeof x === "boolean" || typeof x === "string") return null;
+        if (typeof x === "number") return Number.isFinite(x) ? null : `die Zahl ${x} ist nicht endlich`;
+        if (Array.isArray(x)) {
+            for (const y of x) {
+                const g = geh(y, t + 1);
+                if (g) return g;
+            }
+            return null;
+        }
+        return `ein ${typeof x} ist kein Wort der DSL (nur Liste, Text, Zahl, Wahrheit)`;
+    };
+    const g = geh(p, 0);
+    if (g) return g;
+    const koepfe = p[0] === "chain" ? p.slice(1).map((s) => (Array.isArray(s) ? s[0] : s)) : [p[0]];
+    const schlecht = koepfe.filter((k) => typeof k !== "string" || !DSL_BAND.op.test(k));
+    return schlecht.length ? `kein Name eines Ops: ${schlecht.map((k) => JSON.stringify(k)).join(", ")}` : null;
+}
+// in der Seite: die Köpfe gegen die Ops des Spiels, dann EIN Lauf des Spiel-Lesers (`r` ist die Welt der Seite)
+const DSL_LAUF = (p) => {
+    const R = typeof r !== "undefined" ? r : null; // eslint-disable-line no-undef
+    if (!R || typeof R.dslRun !== "function" || !R.dslEffects) return { fehler: "die Seite trägt keinen Leser der DSL (dslRun)" };
+    const koepfe = p[0] === "chain" ? p.slice(1).map((s) => (Array.isArray(s) ? s[0] : s)) : [p[0]];
+    const fremd = koepfe.filter((k) => k === "chain" || !Object.prototype.hasOwnProperty.call(R.dslEffects, k));
+    if (fremd.length) return { fehler: `kein Op des Spiels: ${fremd.join(", ")}` };
+    const t0 = performance.now();
+    const e = R.dslRun(p, { source: "human" }) || {};
+    return { ok: !!e.ok, log: JSON.parse(JSON.stringify((e.log || []).slice(0, 40))), programId: e.programId || null, feldWand: !!e.feldWand, ms: +(performance.now() - t0).toFixed(1) }; // prettier-ignore
+};
+async function dsl(T, b) {
+    let p = b.program;
+    try {
+        if (!p && b.worte) p = dslAusWorten(b.worte);
+    } catch (e) {
+        return { fehler: `dsl: die Worte sind kein Programm (${e.message})` };
+    }
+    const nein = dslProgrammPruefen(p);
+    if (nein) return { fehler: `dsl: ${nein}` };
+    const e = (await T.page.evaluate(DSL_LAUF, p).catch((x) => ({ fehler: String(x.message).split("\n")[0] }))) || { fehler: "die Seite antwortete nicht" };
+    T.log(`dsl ${JSON.stringify(p).slice(0, 120)} → ${e.fehler ? `ROT ${e.fehler}` : `${(e.log || []).length} Ereignisse in ${e.ms} ms`}`);
+    return Object.assign({ dsl: Object.assign({ program: p }, e) }, e.fehler ? { fehler: `dsl: ${e.fehler}` } : {});
+}
+
+const WEGE = Object.freeze({ "/reise": reise, "/reise-erst": reiseErst, "/reise-steht": reiseSteht, "/fahrt": fahrt, "/dsl": dsl });
 
 // DER SELBSTTEST (node, Millisekunden): die Wege gegen eine gestellte Tür — die Reise ist EINE Schau mit zwei Schirmen ohne HUD, die
 // Fahrt am Ort je Schritt EIN Bild im Akt und keine Schau, am fernen Ort EINE Schau mit der Fahrt in ihr; das Ding der Bahn ist Text,
@@ -497,7 +571,20 @@ async function wegeSelbsttest() {
     } catch (e) {
         f.push(`das Ding der Bahn baut nicht: ${e.message}`);
     }
+    // der innere Akt /dsl: die Worte werden EIN Programm (mehrere Ops → chain), Daten laufen in den Leser des Spiels, Code und fremde
+    // Köpfe nie — die Mutanten (ein Objekt, eine Funktion als Text-Kopf, ein Op außerhalb des Spiels) fallen vor der ersten Tat
+    const w = dslAusWorten(["lava", "-56", "0", "-8", "lava", "-40", "0", "-8"]);
+    if (JSON.stringify(w) !== '["chain",["lava",-56,0,-8],["lava",-40,0,-8]]') f.push(`dsl: die Worte ${JSON.stringify(w)}`);
+    if (dslProgrammPruefen(["lava", -40, 0, 8]) || dslProgrammPruefen(w)) f.push("dsl: ein gültiges Programm fiel");
+    for (const m of [{ eval: "x" }, ["lava", { x: 1 }], ["r.dslRun(1)"], ["chain", ["lava", 0, 0, 0], ["process.exit"]], "lava", [], ["lava", Infinity]]) {
+        if (!dslProgrammPruefen(m)) f.push(`dsl: die Mutante ${JSON.stringify(m)} lief`);
+    }
+    const D = [];
+    const DT = { log: () => {}, page: { evaluate: async (fn, p) => (D.push(p), fn === DSL_LAUF ? { ok: true, log: [{ event: "lava" }], ms: 1 } : null) } };
+    const dz = await dsl(DT, { worte: ["lava", "-40", "0", "8"] });
+    const dn = await dsl(DT, { program: [{ code: "1" }] });
+    if (!dz.dsl || dz.fehler || D.length !== 1 || !dn.fehler || D.length !== 1) f.push(`dsl: ${JSON.stringify(dz).slice(0, 160)} · ${JSON.stringify(dn).slice(0, 120)}`);
     return f;
 }
 
-module.exports = { WEGE, WEGE_BAND, BAHN_DING, wegeSelbsttest };
+module.exports = { WEGE, WEGE_BAND, BAHN_DING, wegeSelbsttest, dslAusWorten, dslProgrammPruefen };

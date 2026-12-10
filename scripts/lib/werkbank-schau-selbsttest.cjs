@@ -47,6 +47,22 @@ async function fahrtBefehl(a) {
 // (`uhrHin`), springt an den Ort (EINE Schau), nimmt das erste Bild gleich nach der Ankunft und das gestandene nach dem Warten (beide
 // ohne HUD) und stellt Ort und Zeit zurück. Das gestandene Bild vertritt das kalt geladene; ΔBild ist die Zahl des Sprungs, was im
 // ersten Bild offen war, steht beim Namen seiner Stufe, der Halter der Ankunft beim Namen seines Buchs
+// DER INNERE AKT DER WELT (platz8 10.12., Schlange C8; der Weg `/dsl` in scripts/lib/tuer-wege.cjs): `dsl lava -40 0 8 [lava -24 0 8 …]`
+// oder `dsl '[…]'` — EIN Akt, die Tür gibt das Programm als Daten dem Leser des Spiels (`dslRun`), nur benannte Ops, nie Code
+async function dslBefehl(a) {
+    const worte = [];
+    for (let k = 0; k < a.length; k++) {
+        if (String(a[k]).startsWith("--")) k++;
+        else worte.push(String(a[k]));
+    }
+    if (!worte.length) throw new Absage("dsl <op> <zahl…> [<op> <zahl…>] | dsl '[\"lava\",-40,0,8]' — nur benannte Ops des Spiels (dslEffects), nie Code; die Welt bleibt unberührt"); // prettier-ignore
+    const t0 = Date.now();
+    const o = await rufe("/dsl", { worte });
+    const D = o.dsl || {};
+    const ev = (D.log || []).map((e) => Object.entries(e).map(([k, v]) => `${k} ${typeof v === "number" ? +v.toFixed(2) : JSON.stringify(v)}`).join(" ")); // prettier-ignore
+    console.log([`DSL an ${o.tuer || tuerOrt("/dsl")} · ${JSON.stringify(D.program || worte).slice(0, 300)} · EIN Akt ${((Date.now() - t0) / 1000).toFixed(1)} s${D.ms != null ? `, im Spiel ${D.ms} ms` : ""}${D.programId ? ` · ${D.programId}` : ""}${D.feldWand ? " · die Wand des Felds hielt es" : ""}`, ...ev.map((z) => `  ${z}`), ...(o.fehler ? [`  ROT ${o.fehler}`] : []), ...(o.wirkung ? [`  ${o.wirkung}`] : [])].join("\n")); // prettier-ignore
+    if (o.fehler || !D.ok) process.exitCode = 1;
+}
 async function reiseBefehl(a) {
     const [x, z] = [Number(a[0]), Number(a[1])];
     if (!Number.isFinite(x) || !Number.isFinite(z)) throw new Absage("reise <x> <z> [--uhr h] [--saison <wort>] [--warte s] — der Ort fehlt oder ist keine Zahl; die Welt bleibt unberührt"); // prettier-ignore
@@ -484,5 +500,5 @@ function zugOrdnung(liste, manifest, { datei = (x) => (typeof x === "string" ? x
     return { reihe, pflicht: mutante === "buch vor kern" ? vorn.length + buecher.length + kerne.length : vorn.length + kerne.length, kerne, buecher, kalt };
 }
 
-Object.assign(WERKBANK_NAMEN, { fahrtBefehl, reiseBefehl, schauSelbsttest, vorherHimmel, saisonWort, stundeWort, stundeZeile, bildLast, loopGabe, fadenNamen, buchZeile, buchNamen, SPEICHER_HUB_MB, speicherFalte, ORT_GLEICH_M, ortGleich, SPEICHER_SEITE, speicherStand, SPEICHER_STELLEN, SPEICHER_HALTER_MB, speicherHalter, speicherReise, speicherSeite, speicherOrte, ohneStand, LESE_NEBEN_MS, leserHoertUmzug, umzugLaeuftZeile, loopVorUrteil, tuerEinreihen, TUER_IMMER_VORN, tuerWahl, umzugHalter, STAMM_BUCH, TAUSCH_NAHT, HUELLE_GESETZ, KERN_BUCH, kernRang, zugReihe, zugOrdnung }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { fahrtBefehl, reiseBefehl, dslBefehl, schauSelbsttest, vorherHimmel, saisonWort, stundeWort, stundeZeile, bildLast, loopGabe, fadenNamen, buchZeile, buchNamen, SPEICHER_HUB_MB, speicherFalte, ORT_GLEICH_M, ortGleich, SPEICHER_SEITE, speicherStand, SPEICHER_STELLEN, SPEICHER_HALTER_MB, speicherHalter, speicherReise, speicherSeite, speicherOrte, ohneStand, LESE_NEBEN_MS, leserHoertUmzug, umzugLaeuftZeile, loopVorUrteil, tuerEinreihen, TUER_IMMER_VORN, tuerWahl, umzugHalter, STAMM_BUCH, TAUSCH_NAHT, HUELLE_GESETZ, KERN_BUCH, kernRang, zugReihe, zugOrdnung }); // prettier-ignore
 module.exports = { binden: () => { ({ AA, AU, Absage, FAHRT_LIB, SCHAU_DING_TEXT, SCHAU_RUHT, ankunftGedaechtnis, argv, autorName, fehlerText, fs, jsonAb, jsonLesen, kaltVorab, lebewesenSelbsttest, opt, path, root, rufe, schauGlieder, schauHalter, schauHeim, schauOrt, schauVerlauf, tuerOrt, umzugReihe, zugReiheLesen } = WERKBANK_NAMEN); } }; // prettier-ignore

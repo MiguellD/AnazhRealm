@@ -154,6 +154,7 @@ function tuerWegeSelbsttest() {
         fs.mkdirSync(lib, { recursive: true });
         fs.writeFileSync(path.join(dir, "scripts", "werkbank.cjs"), "// die Tür");
         schreib("fahrt.cjs", "module.exports = { v: 1 };");
+        schreib("lebewesen.cjs", "module.exports = {};"); // jedes Buch aus TUER_HEISS liegt auf der Platte (B3d nahm lebewesen auf)
         schreib("tuer-wege.cjs", weg(1));
         schreib("anders.cjs", "module.exports = 1;");
         const L = tuerWegeLader(dir);
@@ -179,7 +180,7 @@ function tuerWegeSelbsttest() {
     } catch (e) {
         f.push(`der Lader warf: ${e.message}`);
     } finally {
-        for (const n of ["fahrt.cjs", "tuer-wege.cjs"]) delete require.cache[path.join(lib, n)];
+        for (const n of ["fahrt.cjs", "lebewesen.cjs", "tuer-wege.cjs"]) delete require.cache[path.join(lib, n)];
         fs.rmSync(dir, { recursive: true, force: true });
     }
     return f;
