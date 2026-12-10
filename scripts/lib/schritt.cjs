@@ -375,6 +375,16 @@ const NUTZWERT_BASIS = Object.freeze({
 });
 // (rein) DIE GEWICHTE AUS DEM PAARWEISEN VERGLEICH: je Kriterium seine Siege P (n Kriterien: je 0 bis n − 1, Σ P = n(n − 1)/2 — jedes Paar
 // genau einmal entschieden) → { g: Gmax · (P + 1)/n je Kriterium } oder { fehler }
+// (rein) eine Zelle T1 → [_, n, m] oder null: „n/m“ (auch in Klammern hinter einer Zahl), sonst bei bekanntem m ein Prozent, das genau ein n trifft
+function t1Zelle(c, mZahl) {
+    const s = String(c == null ? "" : c);
+    const nm = /^\s*(\d+)\s*\/\s*(\d+)\s*$/.exec(s) || /\(\s*(\d+)\s*\/\s*(\d+)\s*\)/.exec(s);
+    if (nm) return nm;
+    const p = blattZahl(s);
+    if (!Number.isInteger(mZahl) || mZahl < 1 || !Number.isFinite(p) || /\/|[^\d\s%.,]/.test(s.trim())) return null;
+    const ns = Array.from({ length: mZahl + 1 }, (_, n) => n).filter((n) => Math.abs((100 * n) / mZahl - p) <= 0.5);
+    return ns.length === 1 ? [s, String(ns[0]), String(mZahl)] : null;
+}
 function paarGewichte(siege, gMax = NUTZWERT_BASIS.gMax) {
     const n = (siege || []).length;
     const P = (siege || []).map(Number);
@@ -427,7 +437,9 @@ function nutzwertRechnen(roh, Z = String) {
     const basis0 = roh.basis && typeof roh.basis === "object" ? roh.basis : {};
     // (A18) T1 ZÄHLT, ES SCHÄTZT NICHT: „n/m“ je Entwurf — n der m Forderungen (M) des Pflichtenhefts, die sein Bild trägt; kennt die Tür das
     // I (`roh.mZahl`), ist m dessen Zahl der M. Die Zahl X der Kurve ist 100 · n/m
-    const t1 = (Array.isArray(basis0.T1) ? basis0.T1 : []).slice(0, va.length).map((c) => /^\s*(\d+)\s*\/\s*(\d+)\s*$/.exec(String(c == null ? "" : c))); // prettier-ignore
+    // (platz8, A24a) angenommen wird jede EINDEUTIGE Schrift (Postel 1981, RFC 793: „liberal in what you accept“): „3/4“, „75 % (3/4)“, und
+    // kennt die Tür m, ein „%“, das genau EIN n von 0..m trifft (±0,5) — 25 der 51 E-Absagen in 46 Läufen 9./10.12. waren ein „100 | 75“
+    const t1 = (Array.isArray(basis0.T1) ? basis0.T1 : []).slice(0, va.length).map((c) => t1Zelle(c, roh.mZahl)); // prettier-ignore
     if (basis0.T1 && (t1.length !== va.length || t1.some((m) => !m || !(Number(m[2]) > 0) || Number(m[1]) > Number(m[2])))) return { fehler: `${form} — T1 zählt die Forderungen (M) deines Pflichtenhefts, die das Bild des Entwurfs trägt: „T1 | 3/4 | 2/4“ (n von m, keine Schätzung in %)` }; // prettier-ignore
     if (basis0.T1 && Number.isInteger(roh.mZahl) && t1.some((m) => Number(m[2]) !== roh.mZahl)) return { fehler: `${form} — T1 zählt gegen die ${roh.mZahl} Forderungen (M) deines Pflichtenhefts: „T1 | n/${roh.mZahl} | …“` }; // prettier-ignore
     const basis = { ...basis0, ...(basis0.T1 ? { T1: t1.map((m) => String(Math.round((1000 * Number(m[1])) / Number(m[2])) / 10)) } : {}) };
@@ -524,7 +536,10 @@ function blattNorm(buchstabe, roh) {
         // Ein laufendes I-Blatt der Tür bleibt, wie es ist — nur ein neues weist ab
         const ref = REF_NAME.test(String(roh.referenz || "").trim().replace(/\\/g, "/").replace(/^referenz\/anker\//, "")) ? String(roh.referenz).trim().replace(/\\/g, "/").replace(/^referenz\/anker\//, "").slice(0, 200) : ""; // prettier-ignore
         if (!ref) mangel.push(`schritt --blatt I: REF ist eine Zeile eines INDEX unter referenz/anker — „REF | <ordner>/<datei>“ (\`referenz suche "<wort>"\`; passt keiner: \`referenz neu <ordner> <url> --lizenz … --mass "…" --beleg "…"\`)${roh.referenz ? ` — genannt „${String(roh.referenz).slice(0, 80)}“` : ""}`); // prettier-ignore
-        const pr = Array.isArray(roh.profi) ? roh.profi.map(Z) : [];
+        // (platz8, A24a) PROFI IST DIE QUELLE, wo keine eigene Zeile steht: champion.md I-3 „die Profis: mindestens EINE äußere Quelle mit
+        // ZAHL“ — die Q-Zeile trägt sie schon (25 der 30 PROFI-Absagen in 46 Läufen fehlten nur als Zeile); genannt wird die zweite Quelle, sonst die erste
+        const qPr = (Array.isArray(roh.quellen) && roh.quellen[0]) || roh.quelle;
+        const pr = Array.isArray(roh.profi) ? roh.profi.map(Z) : Array.isArray(qPr) ? [Z(qPr[1]), Z(qPr[0])] : [];
         if (!pr[0] || !/\b(1[5-9]|20)\d\d\b/.test(pr.join(" "))) mangel.push(`schritt --blatt I: PROFI fehlt — „PROFI | <wie löst Weltklasse es> | <Quelle mit Jahr>“ (champion.md I-4: die Profis, nie nur das eigene Bild)${pr[0] ? ` — genannt „${pr.join(" | ")}“` : ""}`); // prettier-ignore
         if (mangel.length) return { fehler: mangel.length === 1 ? mangel[0] : `schritt --blatt I: ${mangel.length} Mängel in einer Absage — ${mangel.map((m, i) => `(${i + 1}) ${m.replace(/^schritt --blatt I: /, "")}`).join(" · ")}` }; // prettier-ignore
         const ri = roh.ref && typeof roh.ref === "object" ? { url: String(roh.ref.url || "").slice(0, 200), lizenz: Z(roh.ref.lizenz), mass: String(roh.ref.mass || "").replace(/[\u0000-\u001f<>]/g, " ").slice(0, 160) } : null; // eslint-disable-line no-control-regex
@@ -593,12 +608,27 @@ const CHOKE = /^Chokepoint\b/i; // die Zeile des Morphkastens, die nur den gewä
 const STIRBT = /^(was\s+)?stirbt\b/i; // ihr Rand: was mit dem Schnitt stirbt
 const BLATT_NAME = Object.freeze({ I: "Pflichtenheft", P: "Morphkasten", E: "Nutzwert", K: "Soll-Ist", A: "Karte" });
 function blattText(buchstabe, text) {
-    const zeilen = String(text == null ? "" : text).split(/\s*[;\n]\s*/).map((z) => z.trim()).filter(Boolean).map((z) => z.split(/\s*\|\s*/)); // prettier-ignore
+    let zeilen =String(text == null ? "" : text).split(/\s*[;\n]\s*/).map((z) => z.trim()).filter(Boolean).map((z) => z.split(/\s*\|\s*/)); // prettier-ignore
     if (!zeilen.length) return { fehler: `schritt --blatt ${buchstabe}: leer` };
     if (buchstabe === "I") {
         // „Q <Autor Jahr> | <Zahl>“ die Quelle, „REF | <ordner>/<datei>“ die INDEX-Zeile, „PROFI | <wie> | <Quelle Jahr>“ — neben den Forderungen, nie eine Forderung
         // (platz5, A24a3) JEDE „Q …“ ist eine Quelle: bis hier fiel die zweite unter die Forderungen und wies das Blatt ab (38 Läufe 9./10.12.:
         // 43 Absagen des I, die meisten zwei Quellen). Band: Shingo 1986 (Poka-Yoke) — angenommen wird, was eindeutig ist, nie geraten
+        // (platz8, A24a) EINDEUTIG HEISST AUCH: eine Zeile ohne Marke direkt nach einer Zeile, der noch Zellen fehlen, ist ihr Rest (ein „;“ im
+        // Text — 5 der 30 PROFI-Absagen), und „Q | Autor Jahr | Zahl“ ist dieselbe Quelle wie „Q Autor Jahr | Zahl“. Band: Postel 1981
+        const marke = (z) => /^[MWQ](?:\s+\S|$)/.test(z[0]) || /^(?:REF|PROFI):?$/i.test(z[0]);
+        const nackt = (z) => /^(?:[MWQ]|PROFI:?)$/i.test(z[0]);
+        const zs = [];
+        for (const z of zeilen) {
+            const v = zs[zs.length - 1];
+            if (!v || marke(z) || !marke(v) || v.length >= (nackt(v) ? 3 : 2)) zs.push(z);
+            else if (v.length === 1 && /^(?:[MWQ]|REF:?|PROFI:?)$/i.test(v[0])) v.push(...z);
+            else {
+                v[v.length - 1] += `; ${z[0]}`;
+                v.push(...z.slice(1));
+            }
+        }
+        zeilen = zs.map((z) => (z[0] === "Q" && z.length > 1 ? [`Q ${z[1]}`, ...z.slice(2)] : z));
         const qs = zeilen.filter((z) => /^Q\s+\S/.test(z[0]));
         const q = qs[0];
         const r = zeilen.find((z) => /^REF:?$/i.test(z[0]));
@@ -612,9 +642,11 @@ function blattText(buchstabe, text) {
         // „stirbt: …“ ist der Rand des Chokepoints, keine Lösung — als eigene Zelle oder eigene Zeile direkt darunter
         for (let i = zeilen.length - 1; i > 0; i--) if (STIRBT.test(zeilen[i][0]) && CHOKE.test(zeilen[i - 1][0])) zeilen[i - 1].push(`stirbt: ${zeilen.splice(i, 1)[0].slice(1).join(" | ")}`); // prettier-ignore
         const eine = (z) => { const l = z.slice(1).map((c, i) => (STIRBT.test(c) ? -1 : i + 1)).filter((i) => i > 0); return CHOKE.test(z[0]) && l.length === 1 ? l[0] : 0; }; // prettier-ignore
-        const pfad = zeilen.map((z) => z.slice(1).findIndex((c) => c.startsWith("*")) + 1 || eine(z));
+        // (platz8, A24a) der Stern darf hinter der Nummer der Lösung stehen („II *Raster“ — 7 Absagen des P in 46 Läufen); er fällt beim Lesen
+        const STERN = /^(?:([IVX]+)\s+)?\*\s*/;
+        const pfad = zeilen.map((z) => z.slice(1).findIndex((c) => STERN.test(c)) + 1 || eine(z));
         if (pfad.some((x) => x < 1)) return { fehler: `schritt --blatt P: markiere je Teilfunktion die gewählte Lösung mit * („${zeilen[pfad.findIndex((x) => x < 1)][0]}“ trägt keinen)` }; // prettier-ignore
-        return { roh: { zeilen: zeilen.map((z) => z.map((c) => c.replace(/^\*\s*/, ""))), pfad } };
+        return { roh: { zeilen: zeilen.map((z) => z.map((c) => c.replace(STERN, (_, r) => (r ? `${r} ` : "")))), pfad } };
     }
     if (buchstabe === "A") {
         const b = zeilen.find((z) => z[0] === "B");
@@ -1754,6 +1786,17 @@ function schrittSelbsttest() {
         if (zweiQ.fehler || zweiQ.blatt.zeilen.length !== 1 || (zweiQ.blatt.quellen || []).length !== 1) f.push(`A24a: zwei Quellen im I ${zweiQ.fehler || JSON.stringify(zweiQ.blatt.quellen)}`); // prettier-ignore
         const randP = chokeP("Ort | a | *b ; Chokepoint + was stirbt | bildkarte | stirbt: K-Punkt ; Chokepoint | c ; stirbt | d");
         if (randP.fehler || randP.blatt.zeilen.length !== 3 || randP.blatt.mark[2][1] !== 1 || !/stirbt: d/.test(randP.blatt.zeilen[2].join(" "))) f.push(`A24a: der Rand „stirbt“ des Chokepoints ${randP.fehler || JSON.stringify(randP.blatt.zeilen)}`); // prettier-ignore
+        // (platz8, A24a) die echten Absagen der 46 Läufe 9./10.12.: PROFI fehlt als Zeile (gilt die Quelle), PROFI durch „;“ geteilt (der Rest
+        // gehört zu ihr), „Q | Autor Jahr | Zahl“, „II *Raster“ im P, T1 in % gegen m; mehrdeutig bleibt Absage — „M a | 1 ; b | 2“, 60 % bei m 4
+        const ohnePr = blattNorm("I", blattText("I", "M a | ≥ 1 ; Q Shingo 1986 | 112 Vorrichtungen ; Q | Postel 1981 | 1 Regel ; REF | haus/a.jpg").roh); // prettier-ignore
+        if (ohnePr.fehler || ohnePr.blatt.profi[1] !== "Postel 1981" || (ohnePr.blatt.quellen || []).length !== 1) f.push(`A24a: PROFI aus der Quelle ${ohnePr.fehler || JSON.stringify(ohnePr.blatt.profi)}`); // prettier-ignore
+        const geteilt = blattNorm("I", blattText("I", "M a | ≥ 1 ; Q Ericson 2005 | 1 Prüfung ; REF | haus/a.jpg ; PROFI | Raster-Anfrage ; ein Stempel je Objekt | Ericson 2005").roh); // prettier-ignore
+        if (geteilt.fehler || geteilt.blatt.profi[0] !== "Raster-Anfrage; ein Stempel je Objekt") f.push(`A24a: PROFI durch „;“ geteilt ${geteilt.fehler || JSON.stringify(geteilt.blatt.profi)}`); // prettier-ignore
+        if (!blattNorm("I", blattText("I", "M a | 1 ; b | 2 ; Q Shingo 1986 | 112 ; REF | haus/a.jpg").roh).fehler) f.push("A24a: eine Zeile ohne M nach einer ganzen Forderung wird geraten statt abgewiesen"); // prettier-ignore
+        const sternP = chokeP("Ort | I a | II *b ; Chokepoint | c");
+        if (sternP.fehler || sternP.blatt.mark[0][1] !== 2 || sternP.blatt.zeilen[0][2] !== "II b") f.push(`A24a: der Stern hinter der Nummer ${sternP.fehler || JSON.stringify(sternP.blatt.zeilen)}`); // prettier-ignore
+        const eT1 = (t1, m) => blattNorm("E", { ...blattText("E", NUTZWERT_BEISPIEL.replace("T1 | 1/1 | 0/1", `T1 | ${t1}`)).roh, mZahl: m }); // prettier-ignore
+        if (eT1("100 | 75", 4).fehler || eT1("100 % (4/4) | 3/4", 4).fehler || !eT1("100 | 60", 4).fehler || !eT1("100 | 75", undefined).fehler) f.push(`A24a: T1 in % gegen m ${eT1("100 | 75", 4).fehler || eT1("100 % (4/4) | 3/4", 4).fehler || "mehrdeutig angenommen"}`); // prettier-ignore
         if (chokeP("Ort | a | *b ; Chokepoint | stoff-gang, stirbt: x").fehler || !blattText("P", "Ort | a | b ; Chokepoint | c").fehler || !blattText("P", "Ort | *a | b ; Chokepoint | c | d").fehler) f.push("A24a: die Zeile Chokepoint im P"); // prettier-ignore
         if (kN(9).fehler || !/10 Größen/.test(kN(10).fehler || "")) f.push(`A24a: das Soll-Ist trägt 9 Größen (${kN(9).fehler} · ${kN(10).fehler})`); // prettier-ignore
         // (platz8, A20) fünf Zeilen ohne Nummer, wie PLATZ-KREIS sie nennt, lesen sich in ihrer Reihenfolge
