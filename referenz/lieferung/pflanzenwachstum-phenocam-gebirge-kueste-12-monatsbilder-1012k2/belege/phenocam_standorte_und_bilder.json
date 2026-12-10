@@ -1,0 +1,534 @@
+[
+ {
+  "site": "it25matschb2",
+  "camera": {
+   "Sitename": "it25matschb2",
+   "Lat": 46.6863,
+   "Lon": 10.5798,
+   "Elev": 1490,
+   "active": true,
+   "utc_offset": 1,
+   "date_first": "2015-03-11",
+   "date_last": "2026-12-09",
+   "infrared": "Y",
+   "contact1": "Alessandro Zandonai <alessandro DOT zandonai AT eurac DOT edu>",
+   "contact2": "Georg Niedrist <georg DOT niedrist AT eurac DOT edu>",
+   "sitemetadata": {
+    "site_description": "LTSER IT25 - Matsch/Mazia - Meadow station B2",
+    "site_type": "I",
+    "group": "LTSER Matsch/Mazia",
+    "camera_description": "StarDot NetCam SC",
+    "camera_orientation": "N",
+    "flux_data": true,
+    "flux_networks": [],
+    "flux_sitenames": "IT-MtM",
+    "dominant_species": "Dactylis glomerata, Taraxacum oficinale, Trifolium pratenese",
+    "primary_veg_type": "GR",
+    "secondary_veg_type": null,
+    "site_meteorology": true,
+    "MAT_site": 7.2,
+    "MAP_site": null,
+    "MAT_daymet": null,
+    "MAP_daymet": null,
+    "MAT_worldclim": 4.4,
+    "MAP_worldclim": 716.0,
+    "koeppen_geiger": "ET",
+    "ecoregion": null,
+    "landcover_igbp": 14,
+    "site_acknowledgements": "Eurac Research: project open air laboratory LTSER Matsch/Mazia; Funding: Autonomous Province of Bolzano",
+    "modified": "2022-01-03T19:21:48.285829-05:00"
+   },
+   "date_midday": null
+  },
+  "bilder": [
+   {
+    "date": "2025-01-15",
+    "path": "/data/archive/it25matschb2/2025/01/it25matschb2_2025_01_15_120000.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/it25matschb2/it25matschb2_2025_01_15_120000.jpg"
+   },
+   {
+    "date": "2025-02-15",
+    "path": "/data/archive/it25matschb2/2025/02/it25matschb2_2025_02_15_120000.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/it25matschb2/it25matschb2_2025_02_15_120000.jpg"
+   },
+   {
+    "date": "2025-03-15",
+    "path": "/data/archive/it25matschb2/2025/03/it25matschb2_2025_03_15_120000.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/it25matschb2/it25matschb2_2025_03_15_120000.jpg"
+   },
+   {
+    "date": "2025-04-15",
+    "path": "/data/archive/it25matschb2/2025/04/it25matschb2_2025_04_15_120000.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/it25matschb2/it25matschb2_2025_04_15_120000.jpg"
+   },
+   {
+    "date": "2025-05-15",
+    "path": "/data/archive/it25matschb2/2025/05/it25matschb2_2025_05_15_120000.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/it25matschb2/it25matschb2_2025_05_15_120000.jpg"
+   },
+   {
+    "date": "2025-06-15",
+    "path": "/data/archive/it25matschb2/2025/06/it25matschb2_2025_06_15_120000.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/it25matschb2/it25matschb2_2025_06_15_120000.jpg"
+   },
+   {
+    "date": "2025-07-15",
+    "path": "/data/archive/it25matschb2/2025/07/it25matschb2_2025_07_15_120000.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/it25matschb2/it25matschb2_2025_07_15_120000.jpg"
+   },
+   {
+    "date": "2025-08-15",
+    "path": "/data/archive/it25matschb2/2025/08/it25matschb2_2025_08_15_120000.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/it25matschb2/it25matschb2_2025_08_15_120000.jpg"
+   },
+   {
+    "date": "2025-09-15",
+    "path": "/data/archive/it25matschb2/2025/09/it25matschb2_2025_09_15_120000.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/it25matschb2/it25matschb2_2025_09_15_120000.jpg"
+   },
+   {
+    "date": "2025-10-15",
+    "path": "/data/archive/it25matschb2/2025/10/it25matschb2_2025_10_15_100000.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/it25matschb2/it25matschb2_2025_10_15_100000.jpg"
+   },
+   {
+    "date": "2025-11-15",
+    "path": "/data/archive/it25matschb2/2025/11/it25matschb2_2025_11_15_120000.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/it25matschb2/it25matschb2_2025_11_15_120000.jpg"
+   },
+   {
+    "date": "2025-12-15",
+    "path": "/data/archive/it25matschb2/2025/12/it25matschb2_2025_12_15_120000.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/it25matschb2/it25matschb2_2025_12_15_120000.jpg"
+   }
+  ]
+ },
+ {
+  "site": "it25matschp2",
+  "camera": {
+   "Sitename": "it25matschp2",
+   "Lat": 46.6842,
+   "Lon": 10.5851,
+   "Elev": 1550,
+   "active": true,
+   "utc_offset": 1,
+   "date_first": "2017-03-23",
+   "date_last": "2026-12-09",
+   "infrared": "Y",
+   "contact1": "Alessandro Zandonai <alessandro DOT zandonai AT eurac DOT edu>",
+   "contact2": "Georg Niedrist <georg DOT niedrist AT eurac DOT edu>",
+   "sitemetadata": {
+    "site_description": "LTSER IT25 - Matsch/Mazia - Pasture station P2",
+    "site_type": "I",
+    "group": "LTSER - Matsch/Mazia",
+    "camera_description": "StarDot NetCam SC",
+    "camera_orientation": "N",
+    "flux_data": true,
+    "flux_networks": [],
+    "flux_sitenames": "IT -MtP",
+    "dominant_species": "Festuca valesiaca, Brachypodium rupestre, Juniperus communis",
+    "primary_veg_type": "GR",
+    "secondary_veg_type": "SH",
+    "site_meteorology": true,
+    "MAT_site": 6.9,
+    "MAP_site": null,
+    "MAT_daymet": null,
+    "MAP_daymet": null,
+    "MAT_worldclim": 3.2,
+    "MAP_worldclim": 794.0,
+    "koeppen_geiger": "ET",
+    "ecoregion": null,
+    "landcover_igbp": 14,
+    "site_acknowledgements": "Eurac Research: project open air laboratory LTSER Matsch/Mazia; Funding: Autonomous Province of Bolzano",
+    "modified": "2022-01-03T19:21:50.487065-05:00"
+   },
+   "date_midday": null
+  },
+  "bilder": [
+   {
+    "date": "2025-01-15",
+    "path": "/data/archive/it25matschp2/2025/01/it25matschp2_2025_01_15_120000.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/it25matschp2/it25matschp2_2025_01_15_120000.jpg"
+   },
+   {
+    "date": "2025-02-15",
+    "path": "/data/archive/it25matschp2/2025/02/it25matschp2_2025_02_15_120000.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/it25matschp2/it25matschp2_2025_02_15_120000.jpg"
+   },
+   {
+    "date": "2025-03-15",
+    "path": "/data/archive/it25matschp2/2025/03/it25matschp2_2025_03_15_120000.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/it25matschp2/it25matschp2_2025_03_15_120000.jpg"
+   },
+   {
+    "date": "2025-04-15",
+    "path": "/data/archive/it25matschp2/2025/04/it25matschp2_2025_04_15_120000.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/it25matschp2/it25matschp2_2025_04_15_120000.jpg"
+   },
+   {
+    "date": "2025-05-15",
+    "path": "/data/archive/it25matschp2/2025/05/it25matschp2_2025_05_15_120000.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/it25matschp2/it25matschp2_2025_05_15_120000.jpg"
+   },
+   {
+    "date": "2025-06-15",
+    "path": "/data/archive/it25matschp2/2025/06/it25matschp2_2025_06_15_120000.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/it25matschp2/it25matschp2_2025_06_15_120000.jpg"
+   },
+   {
+    "date": "2025-07-15",
+    "path": "/data/archive/it25matschp2/2025/07/it25matschp2_2025_07_15_120000.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/it25matschp2/it25matschp2_2025_07_15_120000.jpg"
+   },
+   {
+    "date": "2025-08-15",
+    "path": "/data/archive/it25matschp2/2025/08/it25matschp2_2025_08_15_120000.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/it25matschp2/it25matschp2_2025_08_15_120000.jpg"
+   },
+   {
+    "date": "2025-09-15",
+    "path": "/data/archive/it25matschp2/2025/09/it25matschp2_2025_09_15_120000.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/it25matschp2/it25matschp2_2025_09_15_120000.jpg"
+   },
+   {
+    "date": "2025-10-15",
+    "path": "/data/archive/it25matschp2/2025/10/it25matschp2_2025_10_15_120000.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/it25matschp2/it25matschp2_2025_10_15_120000.jpg"
+   },
+   {
+    "date": "2025-11-15",
+    "path": "/data/archive/it25matschp2/2025/11/it25matschp2_2025_11_15_120000.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/it25matschp2/it25matschp2_2025_11_15_120000.jpg"
+   },
+   {
+    "date": "2025-12-15",
+    "path": "/data/archive/it25matschp2/2025/12/it25matschp2_2025_12_15_120000.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/it25matschp2/it25matschp2_2025_12_15_120000.jpg"
+   }
+  ]
+ },
+ {
+  "site": "montebondonegrass",
+  "camera": {
+   "Sitename": "montebondonegrass",
+   "Lat": 46.0147,
+   "Lon": 11.0458,
+   "Elev": 1550,
+   "active": true,
+   "utc_offset": 1,
+   "date_first": "2015-04-30",
+   "date_last": "2026-12-09",
+   "infrared": "Y",
+   "contact1": "Damiano Gianelle <damiano DOT gianelle AT fmach DOT it>",
+   "contact2": "Mauro Cavagna <mauro DOT cavagna AT fmach DOT it>",
+   "sitemetadata": {
+    "site_description": "Monte Bondone grassland FLUXNET site, Monte Bondone, Italy",
+    "site_type": "I",
+    "group": "PhenoCam",
+    "camera_description": "StarDot NetCam SC",
+    "camera_orientation": "N",
+    "flux_data": true,
+    "flux_networks": [
+     {
+      "Name": "ICOS",
+      "NetworkURL": "https://www.icos-ri.eu/",
+      "Description": "Integrated Carbon Observation System"
+     }
+    ],
+    "flux_sitenames": "IT-MBo",
+    "dominant_species": "Festuca rubra, Nardus stricta, Trifolium sp.",
+    "primary_veg_type": "GR",
+    "secondary_veg_type": "",
+    "site_meteorology": true,
+    "MAT_site": 5.5,
+    "MAP_site": 1250.0,
+    "MAT_daymet": null,
+    "MAP_daymet": null,
+    "MAT_worldclim": 4.9,
+    "MAP_worldclim": 732.0,
+    "koeppen_geiger": "Dfb",
+    "ecoregion": null,
+    "landcover_igbp": 10,
+    "site_acknowledgements": "The research activiteis are supported by Fondazione E. Mach ",
+    "modified": "2016-11-01T15:42:27.697681-04:00"
+   },
+   "date_midday": null
+  },
+  "bilder": [
+   {
+    "date": "2025-01-15",
+    "path": "/data/archive/montebondonegrass/2025/01/montebondonegrass_2025_01_15_115805.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/montebondonegrass/montebondonegrass_2025_01_15_115805.jpg"
+   },
+   {
+    "date": "2025-02-15",
+    "path": "/data/archive/montebondonegrass/2025/02/montebondonegrass_2025_02_15_115806.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/montebondonegrass/montebondonegrass_2025_02_15_115806.jpg"
+   },
+   {
+    "date": "2025-03-15",
+    "path": "/data/archive/montebondonegrass/2025/03/montebondonegrass_2025_03_15_115305.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/montebondonegrass/montebondonegrass_2025_03_15_115305.jpg"
+   },
+   {
+    "date": "2025-04-15",
+    "path": "/data/archive/montebondonegrass/2025/04/montebondonegrass_2025_04_15_115306.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/montebondonegrass/montebondonegrass_2025_04_15_115306.jpg"
+   },
+   {
+    "date": "2025-05-15",
+    "path": "/data/archive/montebondonegrass/2025/05/montebondonegrass_2025_05_15_115305.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/montebondonegrass/montebondonegrass_2025_05_15_115305.jpg"
+   },
+   {
+    "date": "2025-06-15",
+    "path": "/data/archive/montebondonegrass/2025/06/montebondonegrass_2025_06_15_115920.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/montebondonegrass/montebondonegrass_2025_06_15_115920.jpg"
+   },
+   {
+    "date": "2025-07-15",
+    "path": "/data/archive/montebondonegrass/2025/07/montebondonegrass_2025_07_15_115914.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/montebondonegrass/montebondonegrass_2025_07_15_115914.jpg"
+   },
+   {
+    "date": "2025-08-15",
+    "path": "/data/archive/montebondonegrass/2025/08/montebondonegrass_2025_08_15_120055.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/montebondonegrass/montebondonegrass_2025_08_15_120055.jpg"
+   },
+   {
+    "date": "2025-09-15",
+    "path": "/data/archive/montebondonegrass/2025/09/montebondonegrass_2025_09_15_115305.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/montebondonegrass/montebondonegrass_2025_09_15_115305.jpg"
+   },
+   {
+    "date": "2025-10-15",
+    "path": "/data/archive/montebondonegrass/2025/10/montebondonegrass_2025_10_15_115518.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/montebondonegrass/montebondonegrass_2025_10_15_115518.jpg"
+   },
+   {
+    "date": "2025-11-15",
+    "path": "/data/archive/montebondonegrass/2025/11/montebondonegrass_2025_11_15_115305.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/montebondonegrass/montebondonegrass_2025_11_15_115305.jpg"
+   },
+   {
+    "date": "2025-12-15",
+    "path": "/data/archive/montebondonegrass/2025/12/montebondonegrass_2025_12_15_115305.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/montebondonegrass/montebondonegrass_2025_12_15_115305.jpg"
+   }
+  ]
+ },
+ {
+  "site": "vancouversaltmarsh",
+  "camera": {
+   "Sitename": "vancouversaltmarsh",
+   "Lat": 49.0888,
+   "Lon": -122.8954,
+   "Elev": 4,
+   "active": true,
+   "utc_offset": -8,
+   "date_first": "2022-06-22",
+   "date_last": "2026-12-09",
+   "infrared": "N",
+   "contact1": "Sara Knox <sara DOT knox AT ubc DOT ca>",
+   "contact2": "Zoran Nesic <zoran DOT nesic AT ubc DOT ca>",
+   "sitemetadata": {
+    "site_description": "Coastal tidal salt marsh, British Columbia, Canada.",
+    "site_type": "I",
+    "group": null,
+    "camera_description": "StarDot NetCam SC",
+    "camera_orientation": "S",
+    "flux_data": true,
+    "flux_networks": [],
+    "flux_sitenames": "",
+    "dominant_species": "Distichlis spicata",
+    "primary_veg_type": "WL",
+    "secondary_veg_type": "GR",
+    "site_meteorology": true,
+    "MAT_site": 10.6,
+    "MAP_site": 1078.0,
+    "MAT_daymet": 10.65,
+    "MAP_daymet": 1244.0,
+    "MAT_worldclim": 9.9,
+    "MAP_worldclim": 1184.0,
+    "koeppen_geiger": "Cfb",
+    "ecoregion": 7,
+    "landcover_igbp": 1,
+    "site_acknowledgements": "NSERC Discovery and Alliance grants & CFI JELF",
+    "modified": "2022-06-15T11:31:49.465563-04:00"
+   },
+   "date_midday": null
+  },
+  "bilder": [
+   {
+    "date": "2025-01-15",
+    "path": "/data/archive/vancouversaltmarsh/2025/01/vancouversaltmarsh_2025_01_15_114806.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/vancouversaltmarsh/vancouversaltmarsh_2025_01_15_114806.jpg"
+   },
+   {
+    "date": "2025-02-15",
+    "path": "/data/archive/vancouversaltmarsh/2025/02/vancouversaltmarsh_2025_02_15_114806.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/vancouversaltmarsh/vancouversaltmarsh_2025_02_15_114806.jpg"
+   },
+   {
+    "date": "2025-03-15",
+    "path": "/data/archive/vancouversaltmarsh/2025/03/vancouversaltmarsh_2025_03_15_114806.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/vancouversaltmarsh/vancouversaltmarsh_2025_03_15_114806.jpg"
+   },
+   {
+    "date": "2025-04-15",
+    "path": "/data/archive/vancouversaltmarsh/2025/04/vancouversaltmarsh_2025_04_15_114806.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/vancouversaltmarsh/vancouversaltmarsh_2025_04_15_114806.jpg"
+   },
+   {
+    "date": "2025-05-15",
+    "path": "/data/archive/vancouversaltmarsh/2025/05/vancouversaltmarsh_2025_05_15_114806.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/vancouversaltmarsh/vancouversaltmarsh_2025_05_15_114806.jpg"
+   },
+   {
+    "date": "2025-06-15",
+    "path": "/data/archive/vancouversaltmarsh/2025/06/vancouversaltmarsh_2025_06_15_114807.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/vancouversaltmarsh/vancouversaltmarsh_2025_06_15_114807.jpg"
+   },
+   {
+    "date": "2025-07-15",
+    "path": "/data/archive/vancouversaltmarsh/2025/07/vancouversaltmarsh_2025_07_15_114806.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/vancouversaltmarsh/vancouversaltmarsh_2025_07_15_114806.jpg"
+   },
+   {
+    "date": "2025-08-15",
+    "path": "/data/archive/vancouversaltmarsh/2025/08/vancouversaltmarsh_2025_08_15_114806.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/vancouversaltmarsh/vancouversaltmarsh_2025_08_15_114806.jpg"
+   },
+   {
+    "date": "2025-09-15",
+    "path": "/data/archive/vancouversaltmarsh/2025/09/vancouversaltmarsh_2025_09_15_114806.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/vancouversaltmarsh/vancouversaltmarsh_2025_09_15_114806.jpg"
+   },
+   {
+    "date": "2025-10-15",
+    "path": "/data/archive/vancouversaltmarsh/2025/10/vancouversaltmarsh_2025_10_15_114806.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/vancouversaltmarsh/vancouversaltmarsh_2025_10_15_114806.jpg"
+   },
+   {
+    "date": "2025-11-15",
+    "path": "/data/archive/vancouversaltmarsh/2025/11/vancouversaltmarsh_2025_11_15_114806.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/vancouversaltmarsh/vancouversaltmarsh_2025_11_15_114806.jpg"
+   },
+   {
+    "date": "2025-12-15",
+    "path": "/data/archive/vancouversaltmarsh/2025/12/vancouversaltmarsh_2025_12_15_114807.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/vancouversaltmarsh/vancouversaltmarsh_2025_12_15_114807.jpg"
+   }
+  ]
+ },
+ {
+  "site": "torrepalacio",
+  "camera": {
+   "Sitename": "torrepalacio",
+   "Lat": 36.9905,
+   "Lon": -6.4426,
+   "Elev": 3,
+   "active": true,
+   "utc_offset": 1,
+   "date_first": "2017-03-24",
+   "date_last": "2026-12-09",
+   "infrared": "Y",
+   "contact1": "Abel Valero Lancho <abel AT ebd DOT csic DOT es>",
+   "contact2": "Joaquin Cobos <joaquin DOT cobos AT ebd DOT csic DOT es>",
+   "sitemetadata": {
+    "site_description": "Doñana marshes from the survey tower located at El Palacio",
+    "site_type": "I",
+    "group": "Donana",
+    "camera_description": "StarDot NetCam SC.",
+    "camera_orientation": "N",
+    "flux_data": false,
+    "flux_networks": [
+     {
+      "Name": "OTHER",
+      "NetworkURL": "",
+      "Description": "Other/Unaffiliated"
+     }
+    ],
+    "flux_sitenames": null,
+    "dominant_species": "Bolboschoenus maritimus",
+    "primary_veg_type": "WL",
+    "secondary_veg_type": "GR",
+    "site_meteorology": true,
+    "MAT_site": 17.0,
+    "MAP_site": 540.0,
+    "MAT_daymet": null,
+    "MAP_daymet": null,
+    "MAT_worldclim": 17.9,
+    "MAP_worldclim": 529.0,
+    "koeppen_geiger": "Csa",
+    "ecoregion": null,
+    "landcover_igbp": 7,
+    "site_acknowledgements": "This site is maintained by the ICTS Doñana Scientific Reserve (ICTS-2009-39) funded by Spanish Ministry of Science, Innovation and Universities. Phenocam camera was acquired by funding from the Structural Project \"Adaptation and improvement of the ICTS e-Infrastructure ICTS-RBD for LifeWatch (FEDER FICTS-2014/01/AIC-A-2011-0706)",
+    "modified": "2019-01-09T11:34:32.637861-05:00"
+   },
+   "date_midday": null
+  },
+  "bilder": [
+   {
+    "date": "2025-01-15",
+    "path": "/data/archive/torrepalacio/2025/01/torrepalacio_2025_01_15_114521.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/torrepalacio/torrepalacio_2025_01_15_114521.jpg"
+   },
+   {
+    "date": "2025-02-15",
+    "path": "/data/archive/torrepalacio/2025/02/torrepalacio_2025_02_15_114519.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/torrepalacio/torrepalacio_2025_02_15_114519.jpg"
+   },
+   {
+    "date": "2025-03-15",
+    "path": "/data/archive/torrepalacio/2025/03/torrepalacio_2025_03_15_114522.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/torrepalacio/torrepalacio_2025_03_15_114522.jpg"
+   },
+   {
+    "date": "2025-04-15",
+    "path": "/data/archive/torrepalacio/2025/04/torrepalacio_2025_04_15_114519.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/torrepalacio/torrepalacio_2025_04_15_114519.jpg"
+   },
+   {
+    "date": "2025-05-15",
+    "path": "/data/archive/torrepalacio/2025/05/torrepalacio_2025_05_15_061517.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/torrepalacio/torrepalacio_2025_05_15_061517.jpg"
+   },
+   {
+    "date": "2025-06-15",
+    "path": "/data/archive/torrepalacio/2025/06/torrepalacio_2025_06_15_114520.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/torrepalacio/torrepalacio_2025_06_15_114520.jpg"
+   },
+   {
+    "date": "2025-07-15",
+    "path": "/data/archive/torrepalacio/2025/07/torrepalacio_2025_07_15_114522.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/torrepalacio/torrepalacio_2025_07_15_114522.jpg"
+   },
+   {
+    "date": "2025-08-15",
+    "path": "/data/archive/torrepalacio/2025/08/torrepalacio_2025_08_15_114522.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/torrepalacio/torrepalacio_2025_08_15_114522.jpg"
+   },
+   {
+    "date": "2025-09-15",
+    "path": "/data/archive/torrepalacio/2025/09/torrepalacio_2025_09_15_114520.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/torrepalacio/torrepalacio_2025_09_15_114520.jpg"
+   },
+   {
+    "date": "2025-10-15",
+    "path": "/data/archive/torrepalacio/2025/10/torrepalacio_2025_10_15_114519.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/torrepalacio/torrepalacio_2025_10_15_114519.jpg"
+   },
+   {
+    "date": "2025-11-15",
+    "path": "/data/archive/torrepalacio/2025/11/torrepalacio_2025_11_15_114519.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/torrepalacio/torrepalacio_2025_11_15_114519.jpg"
+   },
+   {
+    "date": "2025-12-15",
+    "path": "/data/archive/torrepalacio/2025/12/torrepalacio_2025_12_15_114512.jpg",
+    "file": "/workspace/koordi-1012k/cand/pcimg/torrepalacio/torrepalacio_2025_12_15_114512.jpg"
+   }
+  ]
+ }
+]
