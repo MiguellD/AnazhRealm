@@ -194,6 +194,7 @@ async function studioAbloesen(tuer, grund) {
     const noch = await studioAkt(tuer, 1000);
     if (!noch) return { war: s, wie: "schloss auf ende", ms: Date.now() - t0 };
     if (noch.pid !== s.pid) throw new Error(`studio: an der Tür :${tuer} steht inzwischen der Halter ${noch.pid} (statt ${s.pid}) — die Werkbank beendet keinen fremden`); // prettier-ignore
+    if (!Number.isInteger(s.pid)) throw new Error(`studio: der Halter an der Tür :${tuer} nennt keinen Prozess dieses Geräts (über den Raum) — \`studio ${s.studio || "<name>"} ende --tuer ${tuer}\` an seinem Gerät löst ihn ab`); // prettier-ignore
     try {
         process.kill(s.pid);
     } catch (e) {
@@ -204,6 +205,15 @@ async function studioAbloesen(tuer, grund) {
     if (s.meister) await werkbankRuf(s.meister, "/eval", { code: `return typeof r._werkstattSchliesse === "function" ? (r._werkstattSchliesse(${JSON.stringify(STUDIO_REITER(tuer))}), true) : false;`, name: "studio-abloesen" }, AbortSignal.timeout(20000), null, STUDIO_HIER).catch(() => {}); // prettier-ignore
     return { war: s, wie: `antwortete ${STUDIO_STUMM_MS / 1000} s nicht auf ende — die Werkbank beendete den Prozess`, ms: Date.now() - t0 };
 }
+// LEBT DER HALTER? (rein am Prozess-Tisch dieses Geräts): true lebt · false tot · null ohne Prozess-Nummer (fremdes Gerät, nie gesehen)
+function halterLebt(pid) {
+    if (!Number.isInteger(pid) || pid <= 0) return null;
+    try {
+        return process.kill(pid, 0), true;
+    } catch (e) {
+        return e.code === "EPERM";
+    }
+}
 // DER RUF AN DEN HALTER MIT LEBENSZEICHEN (studio1 6.12.: `studio terrain reihe` hing 47 min an einem Halter, dessen Verbindung tot
 // war): neben der Antwort liest der Rufer alle 2 s `/akt` — schweigt die Tür STUDIO_STUMM_MS, steht sie TOT oder HÄNGT ihr Glied, fällt
 // der Ruf laut mit dem Grund aus dem Protokoll des Halters; sucht der Halter die Welt-Seite, sagt der Rufer es auf stderr
@@ -212,14 +222,20 @@ function studioRuf(tuer, weg, b) {
     let grund = null;
     let gesagt = "";
     let stumm = 0;
+    let pid = null;
     const wache = setInterval(async () => {
         const s = await studioAkt(tuer, 1500);
         if (!s) {
             stumm += 2000;
-            if (stumm >= STUDIO_STUMM_MS) (grund = `der Halter an der Tür :${tuer} antwortet seit ${stumm / 1000} s nicht${(() => { const l = studioLetzteZeile(path.basename(root), tuer); return l ? ` — seine letzte Zeile: ${l}` : ""; })()}`), ab.abort(); // prettier-ignore
+            // LEBEN IST NICHT ANTWORTEN (platz9 A21a; Kubernetes 2024: Liveness getrennt von Readiness, 10 s x 3 = 30 s Frist): der
+            // Halter am selben Gerät, der rechnet (Sicht, Bogen), schweigt — er fällt erst nach STUDIO_GLIED_MS, ein toter sofort
+            const lebt = halterLebt(pid);
+            if (lebt === false) stumm = Math.max(stumm, STUDIO_STUMM_MS);
+            if (stumm >= (lebt ? STUDIO_GLIED_MS : STUDIO_STUMM_MS)) (grund = `der Halter an der Tür :${tuer} antwortet seit ${stumm / 1000} s nicht${(() => { const l = studioLetzteZeile(path.basename(root), tuer); return l ? ` — seine letzte Zeile: ${l}` : ""; })()}`), ab.abort(); // prettier-ignore
             return;
         }
         stumm = 0;
+        pid = s.pid;
         const zs = studioZustand(s, studioLetzteZeile(s.baum || path.basename(root), tuer));
         if (zs.tot) return void ((grund = `der Halter ${s.pid} an der Tür :${tuer}: ${zs.text} — \`studio ${s.studio || "<name>"} ende --tuer ${tuer}\` löst ihn ab`), ab.abort()); // prettier-ignore
         if (/^SUCHT/.test(zs.text) && zs.text.replace(/\d+ s/, "") !== gesagt) (console.error(`[studio :${tuer}] ${zs.text}`), (gesagt = zs.text.replace(/\d+ s/, ""))); // prettier-ignore
