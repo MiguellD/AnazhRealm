@@ -13317,6 +13317,71 @@
     function gezeitStand(t, mond, hafen) {
         return Object.freeze({ stunde: t, mond, hafen, k: gezeitStufe(t, mond, hafen) });
     }
+    // DIE RESONANZ DER BUCHT (planet.wasser.gezeiten, C70; Garrett 1972, Nature 238:441: Golf von Maine und Fundy schwingen frei mit
+    // 13,3 h gegen M2 12,42 h — darum der Hub bis 16 m): eine Bucht der Länge `laengeM` und Tiefe `tiefeM`, an ihrem Mund vom offenen
+    // Meer mit der Amplitude `mundM` getrieben, ist ein Viertelwellen-Kanal (Merian: T0 = 4L/√(gh)); am geschlossenen Kopf steht
+    // η = mund / |cos(kL)|. Die Reibung macht k komplex, k² = ω(ω + i·r)/(g·h), mit dem linearisierten Boden-Widerstand
+    // r = 8·C_d·U/(3π·h) (Lorentz 1922, C_d = 0,0025 nach Taylor 1919); U ist der Strom am Mund, den der Kopf selbst treibt
+    // (U = η_kopf·√(g/h)·|sin kL|) — ein Fixpunkt, gerechnet, nie gesetzt. → { verstaerkung, kopfM, eigenH, stromMs, schritte }
+    const GEZEIT_RESONANZ = Object.freeze({ g: 9.81, cd: 0.0025, schritte: 40, genau: 1e-4 });
+    function gezeitResonanz(laengeM, tiefeM, mundM, periodeH = 12.42) {
+        if (!(laengeM >= 0 && tiefeM > 0 && mundM >= 0 && periodeH > 0))
+            throw new Error("gelaende-core gezeitResonanz: Länge, Tiefe, Mund oder Periode fehlt");
+        const R = GEZEIT_RESONANZ;
+        const c = Math.sqrt(R.g * tiefeM);
+        const w = (2 * Math.PI) / (periodeH * 3600);
+        const a = (w / c) * laengeM;
+        let A = 1;
+        let U = 0;
+        let n = 0;
+        let sinKL = 0;
+        for (; n < R.schritte; n++) {
+            const e = (8 * R.cd * U) / (3 * Math.PI * tiefeM) / w;
+            const s = Math.sqrt(1 + e * e);
+            const al = a * Math.sqrt((s + 1) / 2);
+            const be = a * Math.sqrt((s - 1) / 2);
+            const ch = Math.cosh(be);
+            const sh = Math.sinh(be);
+            const cos2 = Math.cos(al) ** 2 * ch * ch + Math.sin(al) ** 2 * sh * sh;
+            sinKL = Math.sqrt(Math.sin(al) ** 2 * ch * ch + Math.cos(al) ** 2 * sh * sh);
+            const An = 1 / Math.sqrt(cos2);
+            const Un = 0.5 * (U + An * mundM * Math.sqrt(R.g / tiefeM) * sinKL);
+            const fertig = Math.abs(An - A) <= R.genau * An && n > 0;
+            A = An;
+            U = Un;
+            if (fertig) break;
+        }
+        return { verstaerkung: A, kopfM: A * mundM, eigenH: (4 * laengeM) / c / 3600, stromMs: U, schritte: n + 1 };
+    }
+    // DER NERV DER RESONANZ: ein Kanal unter seiner Eigenperiode (T0 < T) verstärkt (A ≥ 1), die Reibung deckelt jede Spitze — still
+    // bis zum Bruch. → null oder der Riss als Text; `z` = { verstaerkung, eigenH, periodeH, schritte }.
+    function gezeitResonanzHaelt(z) {
+        const frei = !(z.eigenH < z.periodeH) || z.verstaerkung >= 1 - 1e-9;
+        if (Number.isFinite(z.verstaerkung) && z.verstaerkung > 0 && frei && z.schritte < GEZEIT_RESONANZ.schritte) return null;
+        return "die Bucht verstärkt " + (+z.verstaerkung).toFixed(2) + "× bei T0 " + (+z.eigenH).toFixed(2) + " h gegen " + z.periodeH + " h in " + z.schritte + " Schritten (Garrett 1972: endlich, ≥ 1 unter der Eigenperiode, Fixpunkt binnen " + GEZEIT_RESONANZ.schritte + ")";
+    }
+    // DIE BUCHT VON FUNDY gegen ihr Bild: Mund (Outer Bay) M2 2,1 m (PLoS ONE 2021, 10.1371/journal.pone.0257538, Tab. 2), Länge
+    // 270 km, mittlere Tiefe 75 m → der Hub am Kopf (2·η) gegen den Hub bis 16 m (Minas, Burntcoat Head; die Tafel der Referenz)
+    function gezeitGegenFundy() {
+        const r = gezeitResonanz(270e3, 75, 2.1);
+        const hub = 2 * r.kopfM;
+        return { ...r, hubM: hub, abwPct: (100 * Math.abs(hub - 16)) / 16 };
+    }
+    function gezeitResonanzSelbsttest() {
+        const f = [];
+        const ok = { verstaerkung: 3, eigenH: 11, periodeH: 12.42, schritte: 6 };
+        if (gezeitResonanzHaelt(ok) !== null) f.push("still ohne Bruch");
+        if (!gezeitResonanzHaelt({ ...ok, verstaerkung: 0.5 })) f.push("feuert, wenn die Bucht unter der Eigenperiode dämpft");
+        if (!gezeitResonanzHaelt({ ...ok, verstaerkung: Infinity })) f.push("feuert, wenn die Verstärkung unendlich ist");
+        // die kurze tiefe Bucht folgt dem Meer (A → 1), die Viertelwelle steht bei T0 = T
+        const kurz = gezeitResonanz(1e3, 200, 1);
+        if (Math.abs(kurz.verstaerkung - 1) > 0.01) f.push("die kurze Bucht verstärkt " + kurz.verstaerkung.toFixed(3) + "× statt 1");
+        if (Math.abs(gezeitResonanz(374e3, 100, 1).eigenH - 13.3) > 0.2) f.push("Merian: 374 km bei 100 m schwingen nicht mit 13,3 h");
+        const fu = gezeitGegenFundy();
+        if (gezeitResonanzHaelt({ ...fu, periodeH: 12.42 })) f.push("der Nerv feuert an Fundy");
+        if (fu.abwPct > 30) f.push("Fundy trägt " + fu.hubM.toFixed(1) + " m Hub statt 16 ±30 %");
+        return f;
+    }
     // DAS WATT IM BILD (der Bezug der Ufer-Bänder): der Anteil der Zeit, die der Grund `a` Meter über dem Ruhe-Spiegel unter Wasser
     // liegt (die Überflutungs-Dauer der Küsten-Ökologie) — unter dem Sinus der mittleren Tide A_M2: acos(a / A) / π, 1 unter dem
     // Niedrigwasser, 0 über dem Hochwasser. Der Schlick des Watts liegt, wo das Meer den Grund mehr als ein Achtel der Zeit deckt
@@ -14107,6 +14172,10 @@
         gezeitHafen: gezeitHafen,
         gezeitHub: gezeitHub,
         gezeitStand: gezeitStand,
+        gezeitResonanz: gezeitResonanz,
+        gezeitResonanzHaelt: gezeitResonanzHaelt,
+        gezeitGegenFundy: gezeitGegenFundy,
+        gezeitResonanzSelbsttest: gezeitResonanzSelbsttest,
         spiegelTeile: spiegelTeile,
         spiegelZurStufe: spiegelZurStufe,
         spiegelMitGezeit: spiegelMitGezeit,
