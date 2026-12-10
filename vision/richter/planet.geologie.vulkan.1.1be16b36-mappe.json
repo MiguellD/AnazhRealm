@@ -1,0 +1,40 @@
+{
+ "leiter": "planet.geologie.vulkan",
+ "sprosse": 1,
+ "sha": "1be16b36d35b7ca5f44c12ffc15ef80d713d2817",
+ "datum": "2026-12-10T17:34:10.515Z",
+ "soll": "Kruste bildet sich und die Glut verlischt im Bild nach der Abkühlkurve gemessener Laven ±30 %; Blindpaar Glutbild gegen Lava-Foto (2AFC ≤ 85 %)",
+ "geraete": [
+  {
+   "geraet": "radeon",
+   "richter": {
+    "wert": "bild_abkuehlkurve_gemessener_laven_abw_pct 14.5 % (≤ 30)",
+    "urteil": "GRÜN"
+   },
+   "preis": {
+    "fehlt": "die Mappe trägt keinen Preis — der Preis ist die Leiter same.preis"
+   }
+  }
+ ],
+ "nerv": {
+  "art": "GRÜN",
+  "quelle": "mappe: das K des Machers bei lande (scripts/lib/mappe.cjs buchtAus → tafel-akte.cjs mappeAkten)",
+  "autor": "platz8",
+  "tuer": 4496,
+  "mappe": "artifacts/meister-1012/platz8-mappe.html",
+  "bild": "artifacts/meister-1012/platz8-nachher.png",
+  "woerter": [
+   {
+    "wort": "bild_abkuehlkurve_gemessener_laven_abw_pct",
+    "vorher": 23.9,
+    "wert": 14.5,
+    "richtung": "≤",
+    "soll": 30,
+    "einheit": "%"
+   }
+  ],
+  "blind": [
+   "Blindpaar Glutbild gegen Lava-Foto (2AFC ≤ 85 %)"
+  ]
+ }
+}
