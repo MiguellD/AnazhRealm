@@ -355,8 +355,36 @@ function haushaltTakt(z, buf, groesse) {
     s.gemeldet = s.rufe;
     const soll = s.rufe <= LAST.ruf[0] ? LAST_SOLL.k40 : LAST_SOLL.k80;
     const stufe = s.vorI ? ` · Stufe ${s.stufe} (I bei Ruf ${s.vorI})` : s.rufe > TAKT.vorI ? ` · I fällig seit Ruf ${TAKT.vorI} (champion.md: ein Zehntel) — \`schritt I\` jetzt, dann bauen` : ""; // prettier-ignore
-    const zeile = `HAUSHALT Ruf ${s.rufe} von ${LAST_SOLL.rufe} · Kontext ${kTok(s.kontext)} von ${kTok(soll)}${stufe}${s.rufe > LAST_SOLL.rufe ? " · über dem Soll der Zeile A24a" : ""}`; // prettier-ignore
+    const zeile = `HAUSHALT Ruf ${s.rufe} von ${LAST_SOLL.rufe} · Kontext ${kTok(s.kontext)} von ${kTok(soll)}${stufe}${zielLinie(s.rufe, s.stufe)}`; // prettier-ignore
     return { zustand: s, zeile, brach };
+}
+// (platz8, A24a) DIE ZIELLINIE DES LAUFS (Liu et al. 2025, BATS arXiv 2511.17006: das Verbleibende in jeder Antwort, −40,4 % Suchrufe):
+// ab Ruf LAST.ruf[1] nennt der Fuß die Rufe bis LAST_SOLL.rufe und den nächsten Stempel der Stufe — vorher sprach er erst ab Ruf 101
+// (platz8 B3d 10.12.: 112 Rufe, 20 stumme Rufe zwischen 80 und 100). Rein, O(1) → " · …" | ""
+const NAECHSTER = Object.freeze({ I: "schritt P", P: "schritt E", E: "schritt R", R: "schritt K", K: "schritt A", A: "lande" });
+function zielLinie(rufe, stufe) {
+    if (rufe > LAST_SOLL.rufe) return " · über dem Soll der Zeile A24a — jetzt `schritt A` und `lande` (oder `tausch … --zurueck`)";
+    if (rufe < LAST.ruf[1]) return "";
+    const n = NAECHSTER[stufe] || "schritt I";
+    return ` · ZIELLINIE noch ${LAST_SOLL.rufe - rufe} Rufe — nächster Stempel \`${n}\`${n === "lande" ? "" : ", dann A und `lande`"}`;
+}
+// (platz8, A24a) DAS SOLL DER ZEILE AUS FREMDEN LÄUFEN (`haushalt journal --nach <kopf>`): die Läufe anderer Plätze, deren erster Ruf nach
+// der Zeit eines Kopfs liegt, gegen die vor ihm — je Größe der HÖCHSTE Wert (das Soll gilt je Lauf), mit den Namen der Macher in der
+// K-Zeile (scripts/lib/schritt.cjs sollOhneK zählt sie); „Rufe“ zählt nur ein Lauf, der schwieg (TAKT.jungMs) — ein laufender zählt
+// noch. J = journaleJuengste(n), rein → { nach: [{ name, rufe, k40, k80 }], vor: […], zeilen: ["<Größe> <Namen> | ≤ … | vorher | nachher"] }
+function journalNach(J, kopfMs, autor = "", jetzt = Date.now()) {
+    const beginn = (j) => (j.stufen && j.stufen.length ? Math.min(...j.stufen.map((s) => s.von || Infinity)) : j.ms);
+    const fremd = (J || []).filter((j) => j && j.last && j.name !== autor);
+    const L = (j) => ({ name: j.name, beginn: beginn(j), rufe: jetzt - j.ms > TAKT.jungMs ? j.last.rufe : null, k40: j.last.k40, k80: j.last.k80 }); // prettier-ignore
+    const nach = fremd.filter((j) => beginn(j) >= kopfMs).map(L);
+    const vor = fremd.filter((j) => beginn(j) < kopfMs).map(L);
+    const hoch = (A, g) => { const v = A.map((x) => x[g]).filter((x) => x != null); return v.length ? Math.max(...v) : null; }; // prettier-ignore
+    const wert = (g, v) => (v == null ? "–" : g === "rufe" ? String(v) : kTok(v));
+    const zeilen = [["Rufe", "rufe", `≤ ${LAST_SOLL.rufe}`], ["Ruf 40", "k40", `≤ ${kTok(LAST_SOLL.k40)}`], ["Ruf 80", "k80", `≤ ${kTok(LAST_SOLL.k80)}`]].map(([n, g, soll]) => {
+        const namen = [...new Set(nach.filter((x) => x[g] != null).map((x) => x.name))];
+        return `${n} ${namen.join(" ") || "kein Lauf"} | ${soll} | ${wert(g, hoch(vor, g))} | ${wert(g, hoch(nach, g))}`;
+    }); // prettier-ignore
+    return { nach, vor, zeilen };
 }
 // (Gerät) der Fuß EINER Antwort an den Macher `autor`: das Gedächtnis `alt` ({ f, …Zustand des Takts }) trägt sein Transkript; ist es
 // nicht mehr jung (TAKT.jungMs), sucht `transkriptSuche` es beim Namen neu. Liest nur die Bytes ab dem Versatz → { takt, text } (text
@@ -985,6 +1013,14 @@ function haushaltSelbsttest() {
         const s11 = haushaltTakt(null, Buffer.from(Ts.slice(0, 11).join("\n") + "\n"), 1e9), s12 = haushaltTakt(s11.zustand, Buffer.from(Ts[11] + "\n"), 1e9); // prettier-ignore
         if (!/I fällig seit Ruf 10/.test(s11.zeile) || !/Stufe I \(I bei Ruf 12\)$/.test(s12.zeile) || s12.brach) f.push(`A24a: Stufe im Takt „${s11.zeile}“ · „${s12.zeile}“ · ${s12.brach}`); // prettier-ignore
         if (!/I bei Ruf 99 > Rufe 12/.test(haushaltTakt({ ...s12.zustand, vorI: 99 }, Buffer.alloc(0), 1e9).brach || "")) f.push("A24a: der Nerv haushaltTaktHaelt schwieg an I hinter dem letzten Ruf"); // prettier-ignore
+        // (platz8) die Ziellinie: Ruf 79 still, Ruf 80 in R → „noch 20 Rufe — nächster Stempel `schritt K`“, Ruf 95 in A → `lande`, Ruf 101 über dem Soll
+        const zl = [zielLinie(79, "R"), zielLinie(80, "R"), zielLinie(95, "A"), zielLinie(101, "K")];
+        if (zl[0] || !/noch 20 Rufe — nächster Stempel `schritt K`, dann A/.test(zl[1]) || !/noch 5 Rufe — nächster Stempel `lande`$/.test(zl[2]) || !/über dem Soll/.test(zl[3])) f.push(`A24a: Ziellinie ${JSON.stringify(zl)}`); // prettier-ignore
+        // (platz8) das Soll der Zeile aus fremden Läufen: der Autor und ein Lauf vor dem Kopf zählen nicht nach dem Kopf, ein laufender zählt
+        // keine Rufe, je Größe der höchste Wert mit den Namen
+        const Jn = [["platz5", 500, 92, 96e3, 93e3], ["ankunft2", 600, 84, 38e3, 88e3], ["platz8", 700, 30, 50e3, null], ["platz7", 100, 112, 104e3, 77e3], ["platz6", 800, 45, 60e3, null]].map(([name, von, rufe, k40, k80], i) => ({ name, ms: i === 4 ? 1e7 : 2000, stufen: [{ von }], last: { rufe, k40, k80 } })); // prettier-ignore
+        const jn = journalNach(Jn, 400, "platz8", 1e7);
+        if (jn.zeilen[0] !== "Rufe platz5 ankunft2 | ≤ 100 | 112 | 92" || !/^Ruf 40 platz5 ankunft2 platz6 \| ≤ 110 k \| 104 k \| 96 k$/.test(jn.zeilen[1]) || !/^Ruf 80 platz5 ankunft2 \|/.test(jn.zeilen[2])) f.push(`A24a: journalNach ${JSON.stringify(jn.zeilen)}`); // prettier-ignore
         // der Fuß an der Datei: zuerst alles (Ruf 4), ein neuer Ruf → Ruf 5, ohne neuen Ruf still, ersetzt → Nerv und neu gezählt,
         // kein Transkript beim Namen → Nerv
         const D = path.join(fs.mkdtempSync(path.join(require("os").tmpdir(), "haushalt-fuss-")), "agent-x.jsonl");
@@ -1159,4 +1195,4 @@ function haushaltSelbsttest() {
     if (!m.brach || !/gesagtHaelt/.test(m.brach)) f.push(`Mutante „Absage fällt“: der Nerv gesagtHaelt schwieg (aus ${m.aus})`);
     return f;
 }
-module.exports = { gesagtBlock, lastZeile, LAST_SOLL, nurNeu, GESAGT, gesagtAnlegen, kontextLast, LAST, journaleJuengste, journalSumme, JOURNAL, journalAus, journalZeile, journalKurz,transkriptVon, transkriptSuche, journalVon, HAUSHALT, HAUSHALT_BLATT, HAUSHALT_EICHE, eicheReset, eicheWoche, DECKEL, deckelVon, haushaltTafel, haushaltKopf, PREISE, haushaltZeile, haushaltName, haushaltFenster, haushaltFalte, haushaltRechnung, haushaltSoll, haushaltEiche, eicheJeProzent, haushaltLeser, usdText, haushaltSelbsttest }; // prettier-ignore
+module.exports = { gesagtBlock, lastZeile, LAST_SOLL, nurNeu, GESAGT, gesagtAnlegen, kontextLast, LAST, journaleJuengste, journalNach, zielLinie, journalSumme, JOURNAL, journalAus, journalZeile, journalKurz,transkriptVon, transkriptSuche, journalVon, HAUSHALT, HAUSHALT_BLATT, HAUSHALT_EICHE, eicheReset, eicheWoche, DECKEL, deckelVon, haushaltTafel, haushaltKopf, PREISE, haushaltZeile, haushaltName, haushaltFenster, haushaltFalte, haushaltRechnung, haushaltSoll, haushaltEiche, eicheJeProzent, haushaltLeser, usdText, haushaltSelbsttest }; // prettier-ignore

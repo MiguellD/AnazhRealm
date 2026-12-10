@@ -321,6 +321,18 @@ hauptLauf(async () => {
         // DAS JOURNAL DER JÜNGSTEN MACHER (platz8 10.12., Schlange A24a): dieselbe Zeile, die `brief koordinator` druckt, ohne den Brief —
         // `haushalt journal [n]` je Macher seine Stufen (Züge · Dollar) und was er bis zum ersten `schritt I` las (Züge · Tokens)
         if (argv[1] === "journal") {
+            // (platz8, A24a) `haushalt journal --nach <kopf>`: die K-Zeilen des Zeilen-Solls aus den Läufen anderer Plätze nach dem Kopf
+            const iN = argv.indexOf("--nach");
+            if (iN > 0) {
+                const kopf = String(argv[iN + 1] || "");
+                const r = require("child_process").spawnSync("git", ["log", "-1", "--format=%ct", kopf], { encoding: "utf8" });
+                const kopfMs = Number(String(r.stdout || "").trim()) * 1000;
+                if (!/^[\w./-]+$/.test(kopf) || !(kopfMs > 0)) throw new Absage(`haushalt journal --nach <kopf>: „${kopf}“ ist kein Kopf dieses Baums`);
+                const N = HL.journalNach(HL.journaleJuengste(24), kopfMs, process.env.WERKBANK_AUTOR || "");
+                console.log(`HAUSHALT · Läufe anderer Plätze nach ${kopf.slice(0, 10)} (${new Date(kopfMs).toTimeString().slice(0, 5)}): ${N.nach.map((x) => `${x.name} ab ${new Date(x.beginn).toTimeString().slice(0, 5)} Rufe ${x.rufe == null ? "läuft" : x.rufe}`).join(" · ") || "keiner"} · davor ${N.vor.length}`); // prettier-ignore
+                console.log(`K-Zeilen des Zeilen-Solls (je Größe der höchste Wert, vorher = die Läufe davor) — \`schritt K --blatt "${N.zeilen.join(" ; ")}"\``);
+                return null;
+            }
             const J = HL.journaleJuengste(Math.max(1, Number(argv[2]) || 6));
             const Su = HL.journalSumme(J);
             console.log(`HAUSHALT · Journal der jüngsten ${J.length} Macher: ${Su.anteil.join(" · ")} (zusammen ${Math.round(Su.ms / 60000)} min, ${HL.usdText(Su.usd)})`); // prettier-ignore
