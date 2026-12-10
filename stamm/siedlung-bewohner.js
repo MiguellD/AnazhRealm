@@ -3712,7 +3712,16 @@ class AnazhRealm_siedlung_bewohner {
                     if (div !== 0 && (b.takt = (b.takt + 1) % div) === 0) {
                         const dtA = Math.min(0.25, b.animDt);
                         b.animDt = 0;
-                        const gang = this._gaitTick(g, b, geht ? (b.tempoJetzt ?? b.tempo) : 0, dtA, null);
+                        // DIE SOHLE DES NAHEN (B3d, Prášák, Hoyet & O'Sullivan 2011: ein Fuß-Versatz ab 21 mm sichtbar): der nahe
+                        // Bewohner nimmt die EINE Fuß-IK des Spielers — Lock, Probe der Sohle, Becken, Hang-Lehne — auf dem
+                        // Träger seines Schritts (`sohleG`, `_leibGrund`); im Sitz trägt der Sitz, nicht der Boden
+                        const sohle = g.position.y - AnazhRealm.PLAYER_FOOT_OFFSET * (b.groesse || 1);
+                        const boden = b.sitzBox
+                            ? null
+                            : b._fussBoden || (b._fussBoden = { _kapselTraegerY: sohle, _kapselStruktur: false });
+                        if (boden) boden._kapselTraegerY = Number.isFinite(b.sohleG) ? b.sohleG : sohle;
+                        const ikO = boden ? { ik: true, soleY: sohle, yaw: g.rotation.y, boden } : null;
+                        const gang = this._gaitTick(g, b, geht ? (b.tempoJetzt ?? b.tempo) : 0, dtA, ikO);
                         // die Person trägt ihren Gewichtswechsel (koerper `leibStandBein`: Phase und Periode aus ihrem Samen, `atem`)
                         if (g.userData.rig) g.userData.rig.standPerson = b.atem / 10;
                         if (g.userData.rig) this._bewohnerSitzRig(g.userData.rig, b); // (sein Sitz, `_bewohnerSitzen`)

@@ -796,8 +796,17 @@ class AnazhRealm_stoff_gang {
     // DER FUSS IM GRUND ZUR UHR DES BILDS (platz8, B3d; koerper `wegFussGrund`): ein Bewohner, den der Satz als Zeile zeigt (`zugFp`,
     // dieselbe Funktion der Uhr wie `_bewohnerGezeigt`), steht mit vier Stellen des Doppelschritts auf dem Grund, den sein Leib dort
     // hätte (`_leibGrund`) — B3c rechnete den Fuß gegen das Gerade seines Stücks, das Bild zeigt ihn gegen den Grund. → { cm (das
-    // größte |Sohle − Grund|), d (cm je Stelle), g, s } oder null (nah: den Fuß setzt die IK, `_leibAmBodenZahl`)
+    // größte |Sohle − Grund|), d (cm je Stelle), g, s } oder null. Den nahen setzt die Fuß-IK (B3d, `_gaitTick` mit `boden`): seine
+    // Lage ist die Lage der Sohle dieses Bilds über ihrem Grund, die der Nerv (`_fussNerv`) ohnehin rechnet — d je tragendem Fuß
     _gangSatzFussImGrund(b, jetzt = this.state.spielZeit) {
+        const ik = b && b.bildWie === "nah" && b.leib ? b.leib.userData._gaitIK : null;
+        if (ik && ik.boden) {
+            const d = [ik.probeL, ik.probeR]
+                .filter((p) => p && Number.isFinite(p.d))
+                .map((p) => +(p.d * 100).toFixed(1));
+            if (!d.length) return null;
+            return { cm: Math.max(...d.map(Math.abs)), d, g: +(-ik.hang || 0).toFixed(3), s: 0, nah: true };
+        }
         const F = b && b.bildWie !== "nah" ? b.zugFp : null;
         if (!F || typeof this._leibGrund !== "function") return null;
         const s0 = F.s0 || 0;
