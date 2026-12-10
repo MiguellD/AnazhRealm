@@ -1,0 +1,114 @@
+2026-12-10, Zuercher Zeit. Die Uhrzeiten sind Zeilen der Maschinenprotokolle (log/suchlog.txt und log/ov_log.txt der Runde 1012j; nur Zeilen ab 17:03, dem Beginn der Luckensuche) oder Dateizeiten der Zwischenstaende auf der Box (ls -l). Reihenfolge der Quellen: Commons, Openverse, iNaturalist, US-Behoerden, CC-BY-Zeitschriften. Abgefragt wurden in dieser Runde Commons (Wiederholungsfotos, Vorher-nachher-Paare und freie Videos, die Hauptquelle) und Openverse (vier Suchen, ohne brauchbare Reihe: die Treffer waren einzelne Flickr-Bilder ohne zweiten Zeitpunkt oder Bilder, die nichts mit Wandel zu tun haben). iNaturalist, die Behoerdenseiten (USGS, NOAA, NPS) und CC-BY-Zeitschriften wurden in dieser Runde nicht neu abgefragt; Behoerden-Vorher-nachher-Paare habe ich nur ueber die Commons-Suche gesucht (Suchbegriffe unten), die Bestaende der Vorrunden 1012g bis 1012i stehen in deren Ordnern.
+Maschinenprotokoll der Suchlaeufe von Runde 1012j (Datum Uhrzeit, Quelle, Suchbegriff, Trefferzahl; alle Suchlaeufe der Runde, auch die fuer die anderen Ordner dieser Lieferung):
+2026-12-10 17:08:09	Commons (API, Namespace Datei+Kategorie)	rephotography	20 Treffer gezeigt (gesamt 12881)
+2026-12-10 17:08:11	Commons (API, Namespace Datei+Kategorie)	repeat photography same viewpoint	20 Treffer gezeigt (gesamt 75)
+2026-12-10 17:08:15	Commons (API, Namespace Datei+Kategorie)	then and now same location	20 Treffer gezeigt (gesamt 1779441)
+2026-12-10 17:08:16	Commons (API, Namespace Datei+Kategorie)	Category:Rephotography	20 Treffer gezeigt (gesamt 91)
+2026-12-10 17:08:17	Commons (API, Namespace Datei+Kategorie)	Rephotographie	11 Treffer gezeigt (gesamt 11)
+2026-12-10 17:08:20	Commons (API, Namespace Datei+Kategorie)	same view years later	20 Treffer gezeigt (gesamt 616108)
+2026-12-10 17:08:30	Commons (API categorymembers)	Category:Rephotography [subcat|file]	23 Eintraege
+2026-12-10 17:08:39	Commons (API categorymembers)	Category:Rephotography in Sweden [subcat]	2 Eintraege
+2026-12-10 17:08:39	Commons (API categorymembers)	Category:Rephotography in the United States [subcat]	1 Eintraege
+2026-12-10 17:08:40	Commons (API categorymembers)	Category:Rephotography in Finland [subcat]	3 Eintraege
+2026-12-10 17:08:40	Commons (API categorymembers)	Category:Rephotography in France [subcat]	7 Eintraege
+2026-12-10 17:08:40	Commons (API categorymembers)	Category:Rephotography in Germany [subcat]	5 Eintraege
+2026-12-10 17:08:40	Commons (API categorymembers)	Category:Rephotography in the Netherlands [subcat]	0 Eintraege
+2026-12-10 17:08:40	Commons (API categorymembers)	Category:Rephotography in the United Kingdom [subcat]	1 Eintraege
+2026-12-10 17:08:50	Commons (API categorymembers)	Category:Rephotography by the Swedish National Heritage Board [file]	93 Eintraege
+2026-12-10 17:08:52	Commons (API categorymembers)	Category:Då och Nu images [file]	59 Eintraege
+2026-12-10 17:09:12	Commons (API, Namespace Datei+Kategorie)	before and after photo same viewpoint village years apart	0 Treffer gezeigt (gesamt None)
+2026-12-10 17:09:13	Commons (API, Namespace Datei+Kategorie)	geograph same view years later village	20 Treffer gezeigt (gesamt 687)
+2026-12-10 17:09:15	Commons (API, Namespace Datei+Kategorie)	USGS oblique aerial photograph before after hurricane coast	3 Treffer gezeigt (gesamt 3)
+2026-12-10 17:09:17	Commons (API, Namespace Datei+Kategorie)	NOAA aerial before after storm	20 Treffer gezeigt (gesamt 379)
+2026-12-10 17:09:18	Commons (API, Namespace Datei+Kategorie)	Documerica then and now same location	10 Treffer gezeigt (gesamt 10)
+2026-12-10 17:09:20	Commons (API, Namespace Datei+Kategorie)	Vorher Nachher Foto gleicher Standpunkt Dorf	0 Treffer gezeigt (gesamt 0)
+2026-12-10 17:09:22	Commons (API, Namespace Datei+Kategorie)	photo from the same spot 1900 and today village	20 Treffer gezeigt (gesamt 179)
+2026-12-10 17:09:23	Commons (API, Namespace Datei+Kategorie)	Category:Then and now photographs	20 Treffer gezeigt (gesamt 617)
+2026-12-10 17:09:25	Commons (API, Namespace Datei+Kategorie)	Category:Comparison photographs	20 Treffer gezeigt (gesamt 22)
+2026-12-10 17:09:26	Commons (API, Namespace Datei+Kategorie)	same place different years photographs coast	20 Treffer gezeigt (gesamt 28880)
+2026-12-10 17:09:58	Commons (API, filetype:video)	train passing station fixed camera	0 Treffer gezeigt
+2026-12-10 17:09:59	Commons (API, filetype:video)	ship passing harbour time-lapse	0 Treffer gezeigt
+2026-12-10 17:10:01	Commons (API, filetype:video)	airport aircraft landing take off time-lapse	0 Treffer gezeigt
+2026-12-10 17:10:03	Commons (API, filetype:video)	highway traffic time-lapse	3 Treffer gezeigt
+2026-12-10 17:10:07	Commons (API, filetype:video)	train	0 Treffer gezeigt
+2026-12-10 17:10:09	Commons (API, filetype:video)	railway timelapse	9 Treffer gezeigt
+2026-12-10 17:10:11	Commons (API, filetype:video)	ferry	25 Treffer gezeigt
+2026-12-10 17:10:12	Commons (API, filetype:video)	ship timelapse	12 Treffer gezeigt
+2026-12-10 17:10:14	Commons (API, filetype:video)	airplane landing	25 Treffer gezeigt
+2026-12-10 17:10:16	Commons (API, filetype:video)	boat harbor	25 Treffer gezeigt
+2026-12-10 17:10:18	Commons (API, filetype:video)	locomotive	25 Treffer gezeigt
+2026-12-10 17:10:19	Commons (API, filetype:video)	tram	25 Treffer gezeigt
+2026-12-10 17:10:27	Commons (API, filetype:video)	aircraft landing	12 Treffer gezeigt
+2026-12-10 17:10:28	Commons (API, filetype:video)	airplane takeoff	12 Treffer gezeigt
+2026-12-10 17:10:30	Commons (API, filetype:video)	container ship	12 Treffer gezeigt
+2026-12-10 17:10:32	Commons (API, filetype:video)	ship passing	12 Treffer gezeigt
+2026-12-10 17:10:34	Commons (API, filetype:video)	bicycle traffic	12 Treffer gezeigt
+2026-12-10 17:10:36	Commons (API, filetype:video)	cable car	12 Treffer gezeigt
+2026-12-10 17:10:47	Commons (API, filetype:video)	herd	9 Treffer gezeigt
+2026-12-10 17:10:48	Commons (API, filetype:video)	flock of birds	9 Treffer gezeigt
+2026-12-10 17:10:50	Commons (API, filetype:video)	wildebeest	9 Treffer gezeigt
+2026-12-10 17:10:52	Commons (API, filetype:video)	penguins	9 Treffer gezeigt
+2026-12-10 17:10:53	Commons (API, filetype:video)	seals	9 Treffer gezeigt
+2026-12-10 17:10:55	Commons (API, filetype:video)	sheep	9 Treffer gezeigt
+2026-12-10 17:10:56	Commons (API, filetype:video)	geese	9 Treffer gezeigt
+2026-12-10 17:11:06	Commons (API, filetype:video)	fountain	9 Treffer gezeigt
+2026-12-10 17:11:07	Commons (API, filetype:video)	waves breaking harbour	0 Treffer gezeigt
+2026-12-10 17:11:09	Commons (API, filetype:video)	flags waving	9 Treffer gezeigt
+2026-12-10 17:11:10	Commons (API, filetype:video)	cooling tower	9 Treffer gezeigt
+2026-12-10 17:11:12	Commons (API, filetype:video)	factory chimney	9 Treffer gezeigt
+2026-12-10 17:11:14	Commons (API, filetype:video)	aurora	9 Treffer gezeigt
+2026-12-10 17:11:15	Commons (API, filetype:video)	milky way	9 Treffer gezeigt
+2026-12-10 17:11:17	Commons (API, filetype:video)	star trails	9 Treffer gezeigt
+2026-12-10 17:11:27	Commons (API, filetype:video)	house construction time-lapse	9 Treffer gezeigt
+2026-12-10 17:11:29	Commons (API, filetype:video)	bridge construction timelapse	4 Treffer gezeigt
+2026-12-10 17:11:30	Commons (API, filetype:video)	wind turbine installation	1 Treffer gezeigt
+2026-12-10 17:11:32	Commons (API, filetype:video)	fog timelapse	5 Treffer gezeigt
+2026-12-10 17:11:33	Commons (API, filetype:video)	storm waves	9 Treffer gezeigt
+2026-12-10 17:11:35	Commons (API, filetype:video)	snowfall timelapse	9 Treffer gezeigt
+2026-12-10 17:11:36	Commons (API, filetype:video)	thunderstorm timelapse	9 Treffer gezeigt
+2026-12-10 17:11:38	Commons (API, filetype:video)	tide timelapse	6 Treffer gezeigt
+2026-12-10 17:12:01	Commons (API categorymembers)	Category:Rephotography in Bretagne [subcat|file]	6 Eintraege
+2026-12-10 17:12:02	Commons (API categorymembers)	Category:Då och Nu images [subcat|file]	59 Eintraege
+2026-12-10 17:12:02	Commons (API categorymembers)	Category:Rephotography by the Swedish National Heritage Board [subcat|file]	93 Eintraege
+2026-12-10 17:12:02	Commons (API categorymembers)	Category:Rephotography in Nouvelle-Aquitaine [subcat|file]	16 Eintraege
+2026-12-10 17:12:10	Commons (API categorymembers)	Category:Rephotography in Biarritz [subcat|file]	12 Eintraege
+2026-12-10 17:12:10	Commons (API categorymembers)	Category:Rephotography in Capbreton [subcat|file]	91 Eintraege
+2026-12-10 17:12:10	Commons (API categorymembers)	Category:Rephotography in Hauts-de-France [subcat|file]	10 Eintraege
+2026-12-10 17:12:11	Commons (API categorymembers)	Category:Rephotography in Grand Est [subcat|file]	6 Eintraege
+2026-12-10 17:12:11	Commons (API categorymembers)	Category:Rephotography in Occitanie [subcat|file]	2 Eintraege
+2026-12-10 17:12:11	Commons (API categorymembers)	Category:Rephotography in Provence-Alpes-Côte d'Azur [subcat|file]	2 Eintraege
+2026-12-10 17:12:21	Commons (API categorymembers)	Category:Rephotography in Capbreton [file]	91 Eintraege
+2026-12-10 17:16:28	Commons (API, filetype:video)	timelapse sheep flock	0 Treffer gezeigt
+2026-12-10 17:16:29	Commons (API, filetype:video)	birds flock timelapse	0 Treffer gezeigt
+2026-12-10 17:16:29	Commons (API, filetype:video)	seals beach	15 Treffer gezeigt
+2026-12-10 17:16:30	Commons (API, filetype:video)	penguins colony	9 Treffer gezeigt
+2026-12-10 17:16:31	Commons (API, filetype:video)	herd grazing	13 Treffer gezeigt
+2026-12-10 17:16:31	Commons (API, filetype:video)	tide timelapse	6 Treffer gezeigt
+2026-12-10 17:16:32	Commons (API, filetype:video)	northern lights timelapse	7 Treffer gezeigt
+2026-12-10 17:16:32	Commons (API, filetype:video)	storm waves coast	15 Treffer gezeigt
+2026-12-10 17:16:33	Commons (API, filetype:video)	star trails timelapse	8 Treffer gezeigt
+2026-12-10 17:16:38	Commons (API, filetype:video)	cooling tower demolition	6 Treffer gezeigt
+2026-12-10 17:16:39	Commons (API, filetype:video)	construction time-lapse building	11 Treffer gezeigt
+2026-12-10 17:16:39	Commons (API, filetype:video)	demolition implosion building	5 Treffer gezeigt
+2026-12-10 17:16:40	Commons (API, filetype:video)	house built timelapse	3 Treffer gezeigt
+2026-12-10 17:16:41	Commons (API, filetype:video)	fountain city	15 Treffer gezeigt
+2026-12-10 17:16:42	Commons (API, filetype:video)	chimney smoke	15 Treffer gezeigt
+2026-12-10 17:16:42	Commons (API, filetype:video)	flag	15 Treffer gezeigt
+2026-12-10 17:17:00	Commons (API categorymembers)	Category:Rephotography in Bretagne [subcat|file]	6 Eintraege
+2026-12-10 17:17:00	Commons (API categorymembers)	Category:Rephotography in France [subcat|file]	25 Eintraege
+2026-12-10 17:17:00	Commons (API categorymembers)	Category:Rephotography in Grand Est [subcat|file]	6 Eintraege
+2026-12-10 17:17:00	Commons (API categorymembers)	Category:Rephotography in Hauts-de-France [subcat|file]	10 Eintraege
+2026-12-10 17:17:00	Commons (API categorymembers)	Category:Rephotography in Nouvelle-Aquitaine [subcat|file]	16 Eintraege
+2026-12-10 17:17:00	Commons (API categorymembers)	Category:Rephotography in Occitanie [subcat|file]	2 Eintraege
+2026-12-10 17:17:08	Commons (API categorymembers)	Category:Rephotography in Biarritz [subcat|file]	12 Eintraege
+2026-12-10 17:17:08	Commons (API categorymembers)	Category:Rephotography in Brest [subcat|file]	27 Eintraege
+2026-12-10 17:17:08	Commons (API categorymembers)	Category:Rephotography in Lille [subcat|file]	26 Eintraege
+2026-12-10 17:17:08	Commons (API categorymembers)	Category:Rephotography in Île-de-France [subcat|file]	3 Eintraege
+2026-12-10 17:35	Openverse	-	repeat photography before and after	20
+2026-12-10 17:35	Openverse	-	rephotography then and now same place	0
+2026-12-10 17:35	Openverse	-	village then and now	20
+2026-12-10 17:36	Openverse	-	construction time-lapse	20
+
+Weitere Schritte, Uhrzeiten aus Dateizeiten der Zwischenstaende auf der Box:
+- 17:18 bis 17:18 je Standort die Dateien per Commons-API (prop=imageinfo, iiurlwidth=1600) geladen, Kontaktboegen cand/othsheet0..3.jpg gesichtet.\n
+Verworfene Treffer mit Grund: siehe ANTWORT.md, Abschnitt Zurueckgehalten.

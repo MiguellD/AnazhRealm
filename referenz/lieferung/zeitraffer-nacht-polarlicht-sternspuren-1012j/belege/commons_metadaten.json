@@ -1,0 +1,67 @@
+{
+ "File:Aurora-Iceland Northern Lights timelapse 2026-02-06.hd.webm": {
+  "titel": "File:Aurora-Iceland Northern Lights timelapse 2026-02-06.hd.webm",
+  "seite": "https://commons.wikimedia.org/wiki/File:Aurora-Iceland_Northern_Lights_timelapse_2026-02-06.hd.webm",
+  "revid": 1253021024,
+  "sha1": "2e3b1edf28b841d9b55f3f2aad0f8d6bec43ec66",
+  "lizenz": "CC BY 4.0",
+  "urheber": "G. Edward Johnson",
+  "credit": "Own work",
+  "datum": "2026-02-06 23:16:30",
+  "beschreibung": "I was in Iceland looking for the Aurora Borealis and took a big tour out to go find it. The space weather wasn't cooperative, but with the help of a 5 second exposure my camera captured some green dancing across the night sky. The green is caused by charged particles in the solar wind interacting with monatomic oxygen. The stars are out of focus which is why they appear as large white blobs. Time",
+  "koordinaten": {
+   "lat": 63.939965,
+   "lon": -21.395398,
+   "primary": "",
+   "globe": "earth"
+  },
+  "kategorien_lizenz": "CC-BY-4.0",
+  "abmessung": "1920x1080",
+  "dauer_s": 8.433
+ },
+ "File:Northern Lights in Motion- Timelapse of a Severe G4 Storm in 4K.webm": {
+  "titel": "File:Northern Lights in Motion- Timelapse of a Severe G4 Storm in 4K.webm",
+  "seite": "https://commons.wikimedia.org/wiki/File:Northern_Lights_in_Motion-_Timelapse_of_a_Severe_G4_Storm_in_4K.webm",
+  "revid": 1031130082,
+  "sha1": "4cb57610fa1fc8fe8e5b6fe9e7f729bb4643591d",
+  "lizenz": "CC BY 3.0",
+  "urheber": "Naztronomy",
+  "credit": "YouTube: Northern Lights in Motion: Timelapse of a Severe G4 Storm in 4K – View save archived versions on archive.org",
+  "datum": "2024-10-12",
+  "beschreibung": "Learn how to take these pictures: I used auto white balance because it was really difficult to get the colors right. Auto seems to do the best. The saturation and vibrance was untouched. I did a bit of dehazing, noise reduction, and contrast adjustment for each frame. If you're reading this and want to join our discord server, click here: s:  discord.gg sd67Che2AW 🌌 Curious about Astrophotography?",
+  "koordinaten": null,
+  "kategorien_lizenz": "CC-BY-3.0, Uploaded with video2commons",
+  "abmessung": "3840x2160",
+  "dauer_s": 104.822
+ },
+ "File:Alaskan Aurora Time Lapse (SVS15077).webm": {
+  "titel": "File:Alaskan Aurora Time Lapse (SVS15077).webm",
+  "seite": "https://commons.wikimedia.org/wiki/File:Alaskan_Aurora_Time_Lapse_(SVS15077).webm",
+  "revid": 1264680617,
+  "sha1": "22c6149e6ee6fef0985d525b0dc7ca8cd200b785",
+  "lizenz": "Public domain",
+  "urheber": "NASA's Scientific Visualization Studio - Amentum Services, Inc. Mike Toillion",
+  "credit": "Alaskan Aurora Time Lapse",
+  "datum": "18 August 2026, 20:55:00 (upload date)",
+  "beschreibung": "Alaskan Aurora Time Lapse",
+  "koordinaten": null,
+  "kategorien_lizenz": "NASA SVS files uploaded by OptimusPrimeBot, NASA videos in 2026, PD NASA, Uploaded with video2commons",
+  "abmessung": "4240x2832",
+  "dauer_s": 24.341
+ },
+ "File:Monument Valley Star Trails (Video).webm": {
+  "titel": "File:Monument Valley Star Trails (Video).webm",
+  "seite": "https://commons.wikimedia.org/wiki/File:Monument_Valley_Star_Trails_(Video).webm",
+  "revid": 1088628710,
+  "sha1": "3198054c1b53f92f77b441816f58b7db11cf678d",
+  "lizenz": "CC BY-SA 2.0",
+  "urheber": "Eric Kilby",
+  "credit": "Monument Valley Star Trails (Video) - Flickr",
+  "datum": "Taken on 14 January 2025",
+  "beschreibung": "Monument Valley at night. Combined from 150+ frames using LRTimelapse and then the star trails were animated from the timelapse video using ffmpeg.",
+  "koordinaten": null,
+  "kategorien_lizenz": "CC-BY-SA-2.0, Flickr images missing SDC creator, Flickr videos reviewed by trusted users, Uploaded with video2commons",
+  "abmessung": "1920x1080",
+  "dauer_s": 4.938
+ }
+}

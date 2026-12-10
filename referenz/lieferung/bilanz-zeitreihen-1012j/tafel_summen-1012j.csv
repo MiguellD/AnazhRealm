@@ -1,0 +1,152 @@
+gruppierung;gruppe;reihen;bilder;reihen_passend;reihen_bedingt;reihen_schwach;bilder_passend;bilder_bedingt;bilder_schwach;reihen_doppelt
+Art (Hauptart);Jahreszeiten;48;962;34;14;0;749;213;0;12
+Art (Hauptart);Schnee;4;127;2;2;0;106;21;0;0
+Art (Hauptart);Eis;15;321;7;8;0;120;201;0;3
+Art (Hauptart);Wasserstand;18;216;8;8;2;121;93;2;7
+Art (Hauptart);Tagesverlauf und Licht;17;251;16;1;0;203;48;0;4
+Art (Hauptart);Nacht;12;93;7;1;4;62;2;29;0
+Art (Hauptart);Wetter;9;173;8;1;0;171;2;0;0
+Art (Hauptart);Bau und Abbruch;10;130;4;6;0;70;60;0;0
+Art (Hauptart);Bewegung: Menschen;20;313;18;2;0;265;48;0;5
+Art (Hauptart);Bewegung: Tiere;14;264;10;4;0;205;59;0;0
+Art (Hauptart);Bewegung: Fahrzeuge;1;16;1;0;0;16;0;0;0
+Art (Hauptart);Bewegung: Wasser;9;168;9;0;0;168;0;0;0
+Art (Hauptart);Bewegung: Rauch, Fahnen, Wind, Feuer;8;256;7;1;0;184;72;0;4
+Art (Hauptart);Pflanzenwachstum;7;160;3;4;0;100;60;0;0
+Art (Hauptart);Wandel über Jahre (Wiederholungsfoto, historisch);31;114;5;8;18;75;20;19;24
+Art (Hauptart);Zerfall und Erosion;3;87;2;1;0;51;36;0;0
+Art (auch als Nebenart);Jahreszeiten;67;1437;44;23;0;979;458;0;18
+Art (auch als Nebenart);Schnee;43;885;30;13;0;727;158;0;12
+Art (auch als Nebenart);Eis;24;508;12;12;0;255;253;0;6
+Art (auch als Nebenart);Wasserstand;34;653;18;14;2;448;203;2;10
+Art (auch als Nebenart);Tagesverlauf und Licht;31;394;27;4;0;306;88;0;5
+Art (auch als Nebenart);Nacht;27;315;21;2;4;236;50;29;2
+Art (auch als Nebenart);Wetter;20;372;12;7;1;276;95;1;4
+Art (auch als Nebenart);Bau und Abbruch;11;132;4;7;0;70;62;0;0
+Art (auch als Nebenart);Bewegung: Menschen;22;358;20;2;0;310;48;0;5
+Art (auch als Nebenart);Bewegung: Tiere;14;264;10;4;0;205;59;0;0
+Art (auch als Nebenart);Bewegung: Fahrzeuge;4;39;4;0;0;39;0;0;0
+Art (auch als Nebenart);Bewegung: Wasser;19;350;17;2;0;322;28;0;2
+Art (auch als Nebenart);Bewegung: Rauch, Fahnen, Wind, Feuer;8;256;7;1;0;184;72;0;4
+Art (auch als Nebenart);Pflanzenwachstum;12;268;8;4;0;208;60;0;0
+Art (auch als Nebenart);Wandel über Jahre (Wiederholungsfoto, historisch);39;249;12;9;18;174;56;19;27
+Art (auch als Nebenart);Zerfall und Erosion;3;87;2;1;0;51;36;0;0
+Umgebung;Stadt;75;793;39;14;22;622;123;48;26
+Umgebung;Dorf / Kleinort;8;169;7;1;0;143;26;0;0
+Umgebung;Landschaft;49;1114;36;13;0;831;283;0;16
+Umgebung;Küste;15;301;8;7;0;188;113;0;4
+Umgebung;Gebirge / Gletscher;40;646;28;12;0;454;192;0;8
+Umgebung;Nahbereich / Innenraum / Studio;28;532;20;8;0;383;149;0;3
+Umgebung;Satellit / Luftbild;11;96;3;6;2;45;49;2;2
+Familie der Quelle;Commons-Video;75;1379;60;15;0;1033;346;0;11
+Familie der Quelle;USGS-HIVIS;32;783;27;5;0;596;187;0;9
+Familie der Quelle;NPS-Webcam;18;227;15;3;0;180;47;0;2
+Familie der Quelle;FMI-MONIMET;9;224;6;3;0;194;30;0;4
+Familie der Quelle;Zenodo-Phänokamera (Polar);8;192;2;6;0;44;148;0;2
+Familie der Quelle;Muybridge-Platten;7;137;7;0;0;137;0;0;0
+Familie der Quelle;Historisch-Ort (Commons);29;109;5;7;17;75;17;17;23
+Familie der Quelle;Schneepegel-Kamera (Snoqualmie);1;94;1;0;0;94;0;0;0
+Familie der Quelle;ICOS-Cities;3;78;3;0;0;78;0;0;0
+Familie der Quelle;Wiederholungsfoto (Gletscher);4;42;4;0;0;42;0;0;1
+Familie der Quelle;Satellit (NASA-Video);2;42;1;1;0;6;36;0;2
+Familie der Quelle;Satellit (Landsat-Zeitreihe, NASA);1;38;1;0;0;38;0;0;0
+Familie der Quelle;Foto-Folge (Commons);4;36;0;4;0;0;36;0;2
+Familie der Quelle;Satellit (GOES);1;31;1;0;0;31;0;0;0
+Familie der Quelle;Einzelfotos je Stadt (Commons);4;29;0;0;4;0;0;29;0
+Familie der Quelle;Wiederholungsfoto (Commons);3;29;2;1;0;25;4;0;2
+Familie der Quelle;USGS-RISE;2;28;2;0;0;28;0;0;0
+Familie der Quelle;Tafelfolge 365 Tage (Tylicki, Lund);1;25;1;0;0;25;0;0;0
+Familie der Quelle;Drohne;2;24;2;0;0;24;0;0;0
+Familie der Quelle;CoastCam (USGS);1;21;0;1;0;0;21;0;0
+Familie der Quelle;Verkehrskamera (Stadt Madrid);1;16;1;0;0;16;0;0;0
+Familie der Quelle;Satellit NASA/NOAA;7;15;0;5;2;0;13;2;0
+Familie der Quelle;Zenodo-Wildkamera;2;15;0;2;0;0;15;0;0
+Familie der Quelle;Einzel-Baustelle (Zenodo/Commons);1;12;0;1;0;0;12;0;0
+Familie der Quelle;Webcam-Bildschirmaufnahme;2;9;0;2;0;0;9;0;0
+Familie der Quelle;Luftbild NOAA;2;7;0;2;0;0;7;0;0
+Familie der Quelle;Wiederholungsfoto / Paar (USGS);1;3;0;1;0;0;3;0;0
+Familie der Quelle;Wiederholungsfoto / historisch (LoC);1;2;0;0;1;0;0;2;1
+Familie der Quelle;Foto-Paar Tag/Nacht (Commons);1;2;0;1;0;0;2;0;0
+Familie der Quelle;Foto-Paar (Commons);1;2;0;1;0;0;2;0;0
+Lieferung;0912x;34;304;22;4;8;279;17;8;14
+Lieferung;0912y;9;12;0;3;6;0;6;6;7
+Lieferung;0912z;4;6;0;1;3;0;3;3;3
+Lieferung;1012a;1;2;0;0;1;0;0;2;1
+Lieferung;1012b;4;18;2;2;0;12;6;0;1
+Lieferung;1012c;5;39;5;0;0;39;0;0;0
+Lieferung;1012d;12;71;6;4;2;48;21;2;0
+Lieferung;1012e;20;139;9;11;0;70;69;0;1
+Lieferung;1012f;10;109;4;6;0;53;56;0;3
+Lieferung;1012g;9;317;6;3;0;249;68;0;2
+Lieferung;1012h;14;389;7;7;0;184;205;0;2
+Lieferung;1012i;15;364;11;4;0;271;93;0;3
+Lieferung;früher;89;1881;69;16;4;1461;391;29;22
+Art mal Umgebung (Haupt- und Nebenart);Bau und Abbruch | Dorf / Kleinort;2;55;2;0;0;55;0;0;0
+Art mal Umgebung (Haupt- und Nebenart);Bau und Abbruch | Küste;2;7;0;2;0;0;7;0;0
+Art mal Umgebung (Haupt- und Nebenart);Bau und Abbruch | Landschaft;1;8;0;1;0;0;8;0;0
+Art mal Umgebung (Haupt- und Nebenart);Bau und Abbruch | Satellit / Luftbild;1;2;0;1;0;0;2;0;0
+Art mal Umgebung (Haupt- und Nebenart);Bau und Abbruch | Stadt;5;60;2;3;0;15;45;0;0
+Art mal Umgebung (Haupt- und Nebenart);Bewegung: Fahrzeuge | Stadt;4;39;4;0;0;39;0;0;0
+Art mal Umgebung (Haupt- und Nebenart);Bewegung: Menschen | Dorf / Kleinort;1;29;1;0;0;29;0;0;0
+Art mal Umgebung (Haupt- und Nebenart);Bewegung: Menschen | Landschaft;2;42;2;0;0;42;0;0;2
+Art mal Umgebung (Haupt- und Nebenart);Bewegung: Menschen | Nahbereich / Innenraum / Studio;10;180;8;2;0;132;48;0;3
+Art mal Umgebung (Haupt- und Nebenart);Bewegung: Menschen | Stadt;9;107;9;0;0;107;0;0;0
+Art mal Umgebung (Haupt- und Nebenart);Bewegung: Rauch, Fahnen, Wind, Feuer | Dorf / Kleinort;1;8;1;0;0;8;0;0;0
+Art mal Umgebung (Haupt- und Nebenart);Bewegung: Rauch, Fahnen, Wind, Feuer | Landschaft;6;240;5;1;0;168;72;0;4
+Art mal Umgebung (Haupt- und Nebenart);Bewegung: Rauch, Fahnen, Wind, Feuer | Nahbereich / Innenraum / Studio;1;8;1;0;0;8;0;0;0
+Art mal Umgebung (Haupt- und Nebenart);Bewegung: Tiere | Landschaft;5;121;2;3;0;70;51;0;0
+Art mal Umgebung (Haupt- und Nebenart);Bewegung: Tiere | Nahbereich / Innenraum / Studio;9;143;8;1;0;135;8;0;0
+Art mal Umgebung (Haupt- und Nebenart);Bewegung: Wasser | Dorf / Kleinort;1;26;1;0;0;26;0;0;0
+Art mal Umgebung (Haupt- und Nebenart);Bewegung: Wasser | Gebirge / Gletscher;5;41;4;1;0;37;4;0;2
+Art mal Umgebung (Haupt- und Nebenart);Bewegung: Wasser | Küste;1;24;1;0;0;24;0;0;0
+Art mal Umgebung (Haupt- und Nebenart);Bewegung: Wasser | Landschaft;9;199;9;0;0;199;0;0;0
+Art mal Umgebung (Haupt- und Nebenart);Bewegung: Wasser | Nahbereich / Innenraum / Studio;3;60;2;1;0;36;24;0;0
+Art mal Umgebung (Haupt- und Nebenart);Eis | Dorf / Kleinort;1;26;0;1;0;0;26;0;0
+Art mal Umgebung (Haupt- und Nebenart);Eis | Gebirge / Gletscher;11;213;6;5;0;86;127;0;2
+Art mal Umgebung (Haupt- und Nebenart);Eis | Küste;3;111;3;0;0;111;0;0;2
+Art mal Umgebung (Haupt- und Nebenart);Eis | Landschaft;2;23;0;2;0;0;23;0;0
+Art mal Umgebung (Haupt- und Nebenart);Eis | Nahbereich / Innenraum / Studio;1;33;0;1;0;0;33;0;0
+Art mal Umgebung (Haupt- und Nebenart);Eis | Satellit / Luftbild;3;47;1;2;0;6;41;0;2
+Art mal Umgebung (Haupt- und Nebenart);Eis | Stadt;3;55;2;1;0;52;3;0;0
+Art mal Umgebung (Haupt- und Nebenart);Jahreszeiten | Dorf / Kleinort;5;120;4;1;0;94;26;0;0
+Art mal Umgebung (Haupt- und Nebenart);Jahreszeiten | Gebirge / Gletscher;23;374;12;11;0;185;189;0;7
+Art mal Umgebung (Haupt- und Nebenart);Jahreszeiten | Küste;7;215;4;3;0;123;92;0;3
+Art mal Umgebung (Haupt- und Nebenart);Jahreszeiten | Landschaft;19;370;13;6;0;272;98;0;6
+Art mal Umgebung (Haupt- und Nebenart);Jahreszeiten | Satellit / Luftbild;1;5;0;1;0;0;5;0;0
+Art mal Umgebung (Haupt- und Nebenart);Jahreszeiten | Stadt;12;353;11;1;0;305;48;0;2
+Art mal Umgebung (Haupt- und Nebenart);Nacht | Dorf / Kleinort;1;12;1;0;0;12;0;0;0
+Art mal Umgebung (Haupt- und Nebenart);Nacht | Gebirge / Gletscher;5;60;5;0;0;60;0;0;0
+Art mal Umgebung (Haupt- und Nebenart);Nacht | Küste;2;28;2;0;0;28;0;0;1
+Art mal Umgebung (Haupt- und Nebenart);Nacht | Landschaft;1;24;1;0;0;24;0;0;0
+Art mal Umgebung (Haupt- und Nebenart);Nacht | Satellit / Luftbild;1;8;1;0;0;8;0;0;0
+Art mal Umgebung (Haupt- und Nebenart);Nacht | Stadt;17;183;11;2;4;104;50;29;1
+Art mal Umgebung (Haupt- und Nebenart);Pflanzenwachstum | Landschaft;4;73;4;0;0;73;0;0;0
+Art mal Umgebung (Haupt- und Nebenart);Pflanzenwachstum | Nahbereich / Innenraum / Studio;6;144;2;4;0;84;60;0;0
+Art mal Umgebung (Haupt- und Nebenart);Pflanzenwachstum | Stadt;2;51;2;0;0;51;0;0;0
+Art mal Umgebung (Haupt- und Nebenart);Schnee | Dorf / Kleinort;1;26;1;0;0;26;0;0;0
+Art mal Umgebung (Haupt- und Nebenart);Schnee | Gebirge / Gletscher;17;287;10;7;0;199;88;0;4
+Art mal Umgebung (Haupt- und Nebenart);Schnee | Küste;5;142;4;1;0;123;19;0;2
+Art mal Umgebung (Haupt- und Nebenart);Schnee | Landschaft;13;256;9;4;0;213;43;0;6
+Art mal Umgebung (Haupt- und Nebenart);Schnee | Stadt;7;174;6;1;0;166;8;0;0
+Art mal Umgebung (Haupt- und Nebenart);Tagesverlauf und Licht | Dorf / Kleinort;1;12;1;0;0;12;0;0;0
+Art mal Umgebung (Haupt- und Nebenart);Tagesverlauf und Licht | Gebirge / Gletscher;8;94;7;1;0;75;19;0;1
+Art mal Umgebung (Haupt- und Nebenart);Tagesverlauf und Licht | Küste;3;47;2;1;0;28;19;0;1
+Art mal Umgebung (Haupt- und Nebenart);Tagesverlauf und Licht | Landschaft;3;51;3;0;0;51;0;0;2
+Art mal Umgebung (Haupt- und Nebenart);Tagesverlauf und Licht | Stadt;16;190;14;2;0;140;50;0;1
+Art mal Umgebung (Haupt- und Nebenart);Wandel über Jahre (Wiederholungsfoto, historisch) | Gebirge / Gletscher;5;45;4;1;0;42;3;0;1
+Art mal Umgebung (Haupt- und Nebenart);Wandel über Jahre (Wiederholungsfoto, historisch) | Küste;1;13;1;0;0;13;0;0;0
+Art mal Umgebung (Haupt- und Nebenart);Wandel über Jahre (Wiederholungsfoto, historisch) | Landschaft;1;38;1;0;0;38;0;0;0
+Art mal Umgebung (Haupt- und Nebenart);Wandel über Jahre (Wiederholungsfoto, historisch) | Satellit / Luftbild;2;42;1;1;0;6;36;0;2
+Art mal Umgebung (Haupt- und Nebenart);Wandel über Jahre (Wiederholungsfoto, historisch) | Stadt;30;111;5;7;18;75;17;19;24
+Art mal Umgebung (Haupt- und Nebenart);Wasserstand | Dorf / Kleinort;3;78;2;1;0;52;26;0;0
+Art mal Umgebung (Haupt- und Nebenart);Wasserstand | Gebirge / Gletscher;5;155;4;1;0;151;4;0;3
+Art mal Umgebung (Haupt- und Nebenart);Wasserstand | Küste;6;94;0;6;0;0;94;0;1
+Art mal Umgebung (Haupt- und Nebenart);Wasserstand | Landschaft;13;242;10;3;0;169;73;0;6
+Art mal Umgebung (Haupt- und Nebenart);Wasserstand | Satellit / Luftbild;5;8;0;3;2;0;6;2;0
+Art mal Umgebung (Haupt- und Nebenart);Wasserstand | Stadt;2;76;2;0;0;76;0;0;0
+Art mal Umgebung (Haupt- und Nebenart);Wetter | Gebirge / Gletscher;5;57;3;2;0;48;9;0;0
+Art mal Umgebung (Haupt- und Nebenart);Wetter | Landschaft;8;260;7;1;0;188;72;0;4
+Art mal Umgebung (Haupt- und Nebenart);Wetter | Satellit / Luftbild;5;38;1;3;1;31;6;1;0
+Art mal Umgebung (Haupt- und Nebenart);Wetter | Stadt;2;17;1;1;0;9;8;0;0
+Art mal Umgebung (Haupt- und Nebenart);Zerfall und Erosion | Küste;1;13;1;0;0;13;0;0;0
+Art mal Umgebung (Haupt- und Nebenart);Zerfall und Erosion | Landschaft;2;74;1;1;0;38;36;0;0
