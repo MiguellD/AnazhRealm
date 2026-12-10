@@ -2449,6 +2449,24 @@ class AnazhRealm_gelaende_chunks {
         const skipAbove = Number.isFinite(macroSurf)
             ? Math.max(macroSurf + 12 + 4 * cfg.step, this._voxelEditsFillTop() + 2)
             : Infinity;
+        // DIE FLÄCHE IST FUNKTION (B1b, Satz 8; gelaende-core `flaecheDerSpalte`): ohne Geschichte (Edit, Keller) und ohne Höhle an
+        // der Fläche ist die Nullstelle der linearen Dichte die Fläche des Gesetzes — EINE Rechnung statt ~25 Proben der Säule
+        // (OMEN 10.12.: 1 069 von 1 069 Spalten gleich dem Scan, max 3,6e-15 m). Der Nerv liest die Dichte an ihr (O(1), Band 0,02 m).
+        const G = globalThis.__gelaendeCore;
+        const ev = this.state.worldMeta && this.state.worldMeta.voxelEdits;
+        const edits =
+            ev && ev.length
+                ? G.editsAm(G.editKarteSteht(this._editKarte, ev) ? this._editKarte : this._voxelEditKarte(), x, z)
+                : undefined;
+        const S = G.flaecheDerSpalte(colCtx, edits, colCtx.keller, Math.min(top, skipAbove) - 1.2, bottom + 1.2);
+        if (S === S) {
+            const riss = G.flaecheHaelt(this._fieldDensityAt(x, S, z, colCtx));
+            if (riss)
+                this._bruchMelden?.(
+                    `FLÄCHE bei ${Math.round(x / 64) * 64} ${Math.round(z / 64) * 64}: ${riss} — Täter gelaende-core.js flaecheDerSpalte/dichteBasis`
+                );
+            return S;
+        }
         let prevAir = true;
         let prevD = null; // Dichte der Luft-Probe 1.2 m darüber (null = Garantie-Luft, nicht gemessen)
         for (let y = top; y >= bottom; y -= 1.2) {

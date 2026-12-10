@@ -11167,6 +11167,39 @@
         return d;
     }
 
+    // DIE FLÄCHE DER SPALTE ALS FUNKTION (B1b, Satz 8): ohne Edit, Keller und Höhle an der Fläche ist die Dichte über dem Boden
+    // linear in y (`dichteBasis` = gewaesserForm(surf − y)) — ihre Nullstelle IST die Fläche des Gesetzes, der Säulen-Scan fand
+    // dieselbe Zahl (OMEN 10.12.: 1 069 von 1 069 Spalten, max 3,6e-15 m; Band ±0,02 m: Epic 2020, UE 4.26 MIN_FLOOR_DIST 1,9 cm).
+    // NaN, wo die Spalte GESCHICHTE trägt (Edit, Keller), die Höhle die Fläche berührt oder sie außerhalb [unten, oben) liegt — dort
+    // tastet der Leser die Säule ab. ctx ist `dichteSpalte` dieser Spalte.
+    function flaecheDerSpalte(ctx, edits, keller, oben, unten) {
+        if ((edits && edits.length) || keller || !ctx) return NaN;
+        const S = ctx.hydroActive ? gewaesserForm(ctx.surf, 0, ctx.hydroCarve, ctx.lake) : ctx.surf;
+        if (!(S === S)) return NaN;
+        if (ctx.wild > 0 && ctx.surf + ctx.ceilOffset > S - 1.2) return NaN;
+        return S < oben && S >= unten ? S : NaN;
+    }
+    // DER NERV DER FLÄCHE (Ratsche, O(1)): die Dichte des Felds an der Fläche des Gesetzes ist 0 — trägt sie mehr als das Band,
+    // fuhr `dichteBasis` an der Formel vorbei (ein neuer Term, der nicht linear in y ist). → null oder der Riss als Text
+    const FLAECHE_BAND = 0.02;
+    function flaecheHaelt(d) {
+        return Math.abs(d) <= FLAECHE_BAND ? null : "das Feld trägt " + d.toFixed(4) + " statt 0 an der Fläche des Gesetzes (Band 0,02 m, Epic 2020 MIN_FLOOR_DIST)";
+    }
+    function flaecheSelbsttest() {
+        const f = [];
+        if (flaecheHaelt(0) !== null || flaecheHaelt(0.01) !== null) f.push("still ohne Riss");
+        if (!flaecheHaelt(0.5)) f.push("feuert bei 0,5");
+        const ctx = { surf: 40, wild: 0, ceilOffset: -16, hydroActive: false };
+        if (flaecheDerSpalte(ctx, undefined, null, 200, -50) !== 40) f.push("Fläche ohne Geschichte = surf");
+        if (!isNaN(flaecheDerSpalte(ctx, [{}], null, 200, -50))) f.push("Edit → NaN");
+        if (!isNaN(flaecheDerSpalte(ctx, undefined, { hohl: 1 }, 200, -50))) f.push("Keller → NaN");
+        if (!isNaN(flaecheDerSpalte({ surf: 40, wild: 1, ceilOffset: 2, hydroActive: false }, undefined, null, 200, -50))) f.push("Höhlenmund → NaN");
+        if (!isNaN(flaecheDerSpalte(ctx, undefined, null, 30, -50))) f.push("über dem Band → NaN");
+        const lk = { bedY: 10, w: 0.5 };
+        if (Math.abs(flaecheDerSpalte({ surf: 40, wild: 0, ceilOffset: -16, hydroActive: true, lake: lk }, undefined, null, 200, -50) - 25) > 1e-9) f.push("See-Becken mischt die Fläche");
+        return f;
+    }
+
     // DIE SPALTE (x, z) der Dichte: die rein 2D-Arbeit (die Höhe ~61 % der Kosten, das Wildnis-Gewicht, die Decke der Höhle,
     // Kanal und See-Becken) EINMAL je Spalte; `dichteBasis` liest sie über das ganze y-Band. Die Decke der Höhle bleibt unter dem
     // Boden (16 m, unter Wasser 24 m — kein Abfluss), DIE MÜNDUNG ist Gesetz (`hoehlenMund`): wo die Flanke Fels trägt, hebt ihr
@@ -12768,6 +12801,9 @@
         flussBank: flussBank,
         seeBecken: seeBecken,
         gewaesserForm: gewaesserForm,
+        flaecheDerSpalte: flaecheDerSpalte,
+        flaecheHaelt: flaecheHaelt,
+        flaecheSelbsttest: flaecheSelbsttest,
         dichteSpalte: dichteSpalte,
         dichteBasis: dichteBasis,
         dichte: dichte,

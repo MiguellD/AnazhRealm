@@ -2480,6 +2480,10 @@ function voxelSurfaceY(x, z, gitter, L = state) {
     const skipAbove = Number.isFinite(macroSurf)
         ? Math.max(macroSurf + 12 + 4 * cfg.step, editsFillTop(L) + 2)
         : Infinity;
+    // DIE FLÄCHE IST FUNKTION (B1b, wie `_voxelSurfaceY` des Mains; gelaende-core `flaecheDerSpalte`): ohne Geschichte die Fläche
+    // des Gesetzes, sonst die Säule
+    const S = G.flaecheDerSpalte(colCtx, editsDerSpalte(x, z, L), K, Math.min(top, skipAbove) - 1.2, bottom + 1.2);
+    if (S === S) return S;
     let prevAir = true;
     let prevD = null;
     for (let y = top; y >= bottom; y -= 1.2) {
@@ -2831,9 +2835,11 @@ function terrainColumnContext(x, z, L = state) {
 // Die Lage `L` trägt die Edits des Zustands oder keine (`genesisPlan`: die Lage der Geburt liest die Basis) — die Karte ist die
 // EINE des Zustands.
 function terrainDensityAtCol(x, y, z, ctx, L = state) {
-    const edits =
-        !L.hydroComputing && L.voxelEdits && L.voxelEdits.length ? G.editsAm(editKarteFrisch(), x, z) : undefined;
-    return G.mitEdits(G.dichteBasis(x, y, z, ctx), x, y, z, edits);
+    return G.mitEdits(G.dichteBasis(x, y, z, ctx), x, y, z, editsDerSpalte(x, z, L));
+}
+// DIE GESCHICHTE DER SPALTE (B1b, wie `_editsDerSpalte` des Mains): die Edits ihres Chunks, undefined ohne Edit
+function editsDerSpalte(x, z, L = state) {
+    return !L.hydroComputing && L.voxelEdits && L.voxelEdits.length ? G.editsAm(editKarteFrisch(), x, z) : undefined;
 }
 // die EINE Punkt-API: die Dichte an (x, y, z) samt Edits
 function terrainDensityAt(x, y, z) {

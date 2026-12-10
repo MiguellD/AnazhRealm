@@ -1152,6 +1152,11 @@ function validateManifest(m, kern) {
             check("gelaende-core.js: unter einer Decke liegt kein Schnee (ueberdachungSelbsttest leer)", G.ueberdachungSelbsttest().length === 0, G.ueberdachungSelbsttest().join(" · ")); // prettier-ignore
             const voll = G.ueberdachungHaelt(40, 32);
             check("SELBST-TEST: 40 Decken im Umkreis bei 32 Plätzen feuern ueberdachungHaelt beim Namen", /8 von 40 Decken/.test(voll || ""), String(voll)); // prettier-ignore
+            // B1b — DIE FLÄCHE IST FUNKTION (gelaende-core `flaecheDerSpalte`, Epic 2020 MIN_FLOOR_DIST 1,9 cm): der Selbsttest ist leer;
+            // ein Feld, das an der Fläche 0,5 m trägt, MUSS den Nerv beim Namen feuern.
+            check("gelaende-core.js: die Fläche der Spalte ohne Geschichte ist die des Gesetzes (flaecheSelbsttest leer)", G.flaecheSelbsttest().length === 0, G.flaecheSelbsttest().join(" · ")); // prettier-ignore
+            const flRiss = G.flaecheHaelt(0.5);
+            check("SELBST-TEST: 0,5 m Dichte an der Fläche feuert flaecheHaelt beim Namen", /0\.5000 statt 0/.test(flRiss || ""), String(flRiss)); // prettier-ignore
             check("gelaende-core.js: unter einer Decke ist die Decke des Schnees 0 (schneeOffen mit offen 0)", G.schneeOffen({}, 0, 0, 0, 0, () => 0) === 0, "schneeOffen ≠ 0"); // prettier-ignore
         })();
         (function mengeBaender() {
