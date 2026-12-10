@@ -1174,6 +1174,8 @@ function validateManifest(m, kern) {
             // eine Haut über der Schmelze MUSS den Nerv beim Namen feuern.
             const lvHon = G.lavaGegenHon({ stein: { rho: 2650, c: 790, tSchmelz: 1500 } });
             check("gelaende-core.js: die Haut der Lava folgt Hon 1994 (lavaSelbsttest leer)", G.lavaSelbsttest().length === 0, G.lavaSelbsttest().join(" · ") + " · Kurve " + lvHon.abwPct.toFixed(1) + " % · Glut-Ende " + lvHon.glutEndeS.toFixed(0) + " s"); // prettier-ignore
+            const gzFu = G.gezeitGegenFundy();
+            check("gelaende-core.js: die Bucht schwingt nach Merian und Garrett 1972 (gezeitResonanzSelbsttest leer)", G.gezeitResonanzSelbsttest().length === 0, G.gezeitResonanzSelbsttest().join(" · ") + " · Fundy " + gzFu.hubM.toFixed(2) + " m gegen 16 m = " + gzFu.abwPct.toFixed(1) + " % · A " + gzFu.verstaerkung.toFixed(2) + " · T0 " + gzFu.eigenH.toFixed(2) + " h · U " + gzFu.stromMs.toFixed(2) + " m/s · " + gzFu.schritte + " Schritte"); // prettier-ignore
             const lvRiss = G.lavaHautHaelt({ haut: 1600, luftK: 300, inneresK: 1500, kruste: 0.1 });
             check("SELBST-TEST: eine Haut von 1600 K über der Schmelze feuert lavaHautHaelt beim Namen", /1600\.0 K/.test(lvRiss || ""), String(lvRiss)); // prettier-ignore
             const lvGrund = G.lavaGrundHaelt({ haut: 300, byte: 0 });
