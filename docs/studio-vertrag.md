@@ -1075,8 +1075,9 @@ mit seinem Nerv `schneeStandHaelt` und Selbsttest `schneeStandSelbsttest`, der �
 dieselbe Funktion) mit ihrem Nerv `ueberdachungHaelt` und Selbsttest `ueberdachungSelbsttest`, das Relief unter der Decke
 `RELIEF_UNTER_SCHNEE`/`deckeTiefe`/`reliefUnterDecke` (B13, Niu & Yang 2007: die Tiefe der Decke aus ihrer Deckung, f 0,5 → 3,4 cm
 — jeder Kipp des Grunds, Pflaster, Acker, Erde, trägt unter ihr nur, was ihre Tiefe von seiner lässt) mit seinem Nerv `reliefUnterDeckeHaelt`, der Zunge der Grenze `schneeZunge`, ihrem Band
-`schneeBand` und der Linie über das Jahr `schneeJahr`, die Lava `LAVA`/`lava` (stoffe.K3-2: Newton-Abkühlung der
-Zeile `stein` des Wirts, an der Luft und unter Dampf am Wasser, die Glut über dem Draper-Punkt) — ihr Gang und ihre Glut als EIN
+`schneeBand` und der Linie über das Jahr `schneeJahr`, die Lava `LAVA`/`lava` (stoffe.K3-2: die Haut `lavaHaut` über der
+Kruste nach Hon et al. 1994, GSA Bull. 106:351 — 0,0779 m·√(t/h), 303 °C nach 1 h —, an der Luft und unter Dampf am Wasser, die
+Glut über dem Draper-Punkt; Nerv `lavaHautHaelt`, Selbsttest `lavaSelbsttest`) — ihr Gang und ihre Glut als EIN
 Gesetz jedes heißen Körpers `waermeGang`/`glutAus` (die Lava, der Stahl der Esse) —, der Pegel `PEGEL`/`abfluss`/`pegelSchmelze`/
 `pegelTafel`/`pegelHub` (stoffe.K3-2: der Abfluss der Schmelze hebt den Spiegel jedes Sees und Flusses nach Manning bis zur Krone
 des Betts, die Dürre senkt ihn bis zum leeren Bett; die Lage trägt die Tafel, `L.pegel`, je Höhe und Lag-Klasse des Laufs, der

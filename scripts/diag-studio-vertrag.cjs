@@ -1157,6 +1157,11 @@ function validateManifest(m, kern) {
             check("gelaende-core.js: die Fläche der Spalte ohne Geschichte ist die des Gesetzes (flaecheSelbsttest leer)", G.flaecheSelbsttest().length === 0, G.flaecheSelbsttest().join(" · ")); // prettier-ignore
             const flRiss = G.flaecheHaelt(0.5);
             check("SELBST-TEST: 0,5 m Dichte an der Fläche feuert flaecheHaelt beim Namen", /0\.5000 statt 0/.test(flRiss || ""), String(flRiss)); // prettier-ignore
+            // C8 — DIE HAUT DER LAVA (gelaende-core `lava`, Hon et al. 1994 GSA Bull. 106:351: 303 °C nach 1 h): der Selbsttest ist leer;
+            // eine Haut über der Schmelze MUSS den Nerv beim Namen feuern.
+            check("gelaende-core.js: die Haut der Lava folgt Hon 1994 (lavaSelbsttest leer)", G.lavaSelbsttest().length === 0, G.lavaSelbsttest().join(" · ")); // prettier-ignore
+            const lvRiss = G.lavaHautHaelt({ haut: 1600, luftK: 300, inneresK: 1500, kruste: 0.1 });
+            check("SELBST-TEST: eine Haut von 1600 K über der Schmelze feuert lavaHautHaelt beim Namen", /1600\.0 K/.test(lvRiss || ""), String(lvRiss)); // prettier-ignore
             check("gelaende-core.js: unter einer Decke ist die Decke des Schnees 0 (schneeOffen mit offen 0)", G.schneeOffen({}, 0, 0, 0, 0, () => 0) === 0, "schneeOffen ≠ 0"); // prettier-ignore
         })();
         (function mengeBaender() {
