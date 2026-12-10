@@ -400,12 +400,30 @@ function t1Zelle(c, mZahl) {
     const ns = Array.from({ length: mZahl + 1 }, (_, n) => n).filter((n) => Math.abs((100 * n) / mZahl - p) <= 0.5);
     return ns.length === 1 ? [s, String(ns[0]), String(mZahl)] : null;
 }
+// (platz6, A21) DIE SIEGE AUS DER ORDNUNG: nennt der Macher statt der Siege eine Rangfolge (mehr = wichtiger, „2 · 1 · 1“ — 27 Absagen
+// des E in den Läufen 9./10.12.), sind die Siege eindeutig — jedes Paar geht an das höhere, Gleichstand je ½. Quelle: Zangemeister 1976
+// (Paarvergleich, Summe der Siege n·(n−1)/2, Unentschieden ½); ein gültiger Siege-Vektor bleibt, wie er steht
+let paarMutante = null; // „ohne-halb“: der Gleichstand zählt 0 statt ½ — der Nerv muss es sehen
+function paarAusOrdnung(v) {
+    return v.map((a) => v.reduce((s, b) => s + (b < a ? 1 : 0) + (b === a ? (paarMutante === "ohne-halb" ? 0 : 0.5) : 0), -(paarMutante === "ohne-halb" ? 0 : 0.5))); // prettier-ignore
+}
+// NERV paar-summe: jedes Paar genau einmal entschieden heißt Σ Siege = n·(n−1)/2 (Zangemeister 1976) — still, bis die Ableitung bricht
+const paarNerv = (P, n) => { const s = P.reduce((a, p) => a + p, 0); return s === (n * (n - 1)) / 2 ? null : `NERV paar-summe: die Siege aus der Ordnung summieren ${s} statt ${(n * (n - 1)) / 2} (Zangemeister 1976: jedes Paar genau einmal, Gleichstand ½) · Täter scripts/lib/schritt.cjs paarAusOrdnung`; }; // prettier-ignore
 function paarGewichte(siege, gMax = NUTZWERT_BASIS.gMax) {
     const n = (siege || []).length;
-    const P = (siege || []).map(Number);
+    let P = (siege || []).map((s) => Number(String(s).trim().replace(",", ".")));
     const soll = (n * (n - 1)) / 2;
-    if (!n || P.some((p) => !Number.isInteger(p) || p < 0 || p > n - 1) || P.reduce((s, p) => s + p, 0) !== soll) return { fehler: `die Siege P je Kriterium (${n} Kriterien: je 0 bis ${Math.max(0, n - 1)}, Summe ${soll} — jedes Paar genau einmal entschieden), genannt ${P.join(" · ") || "keine"}` }; // prettier-ignore
-    return { g: P.map((p) => (gMax * (p + 1)) / n) };
+    const zahl = (siege || []).every((s) => /\d/.test(String(s))); // eine leere Zelle ist keine 0 (Shingo 1986: nie raten)
+    const gueltig = (Q) => zahl && !Q.some((p) => !Number.isInteger(p) || p < 0 || p > n - 1) && Q.reduce((s, p) => s + p, 0) === soll;
+    let aus = null;
+    if (n > 1 && !gueltig(P) && P.every(Number.isFinite) && zahl) {
+        aus = P;
+        P = paarAusOrdnung(P);
+        const nv = paarNerv(P, n);
+        if (nv) return { fehler: nv };
+    }
+    if (!n || (!aus && !gueltig(P))) return { fehler: `die Siege P je Kriterium (${n} Kriterien: je 0 bis ${Math.max(0, n - 1)}, Summe ${soll} — jedes Paar genau einmal entschieden; eine Rangfolge mit Zahlen, mehr = wichtiger, nimmt die Tür auch), genannt ${(siege || []).join(" · ") || "keine"}` }; // prettier-ignore
+    return { g: P.map((p) => (gMax * (p + 1)) / n), ...(aus ? { ordnung: `Siege aus der Ordnung ${aus.join(" · ")} → ${P.map((p) => String(p).replace(".", ",")).join(" · ")}` } : {}) }; // prettier-ignore
 }
 // (rein) die Siege der Basis aus ihren Paar-Entscheiden — jedes Paar genau einmal; ein Widerspruch ist ein Bruch der EINEN Quelle
 function paarSiege(kriterien) {
@@ -470,7 +488,7 @@ function nutzwertRechnen(roh, Z = String) {
     const pg = paarGewichte(eigen.map((z) => String(z[2] == null ? "" : z[2]).replace(/^\s*P\s*/i, "")));
     if (pg.fehler) return { fehler: `schritt --blatt E: ${pg.fehler}` };
     const muss = Array.isArray(roh.muss) ? roh.muss.slice(0, va.length).map((c) => Z(c).trim().toLowerCase()) : [];
-    if (muss.length !== va.length) return { fehler: `schritt --blatt E: die Zeile MUSS fehlt: je Entwurf „-“ (hält ${B.muss.join(" · ")}) oder die gebrochenen` }; // prettier-ignore
+    if (muss.length !== va.length) return { fehler: `schritt --blatt E: die Zeile MUSS trägt je Entwurf eine Zelle — „-“ (hält ${B.muss.join(" · ")}) oder die gebrochenen; für deine ${va.length}: „MUSS | ${va.map(() => "-").join(" | ")}“` }; // prettier-ignore
     const bruch = muss.map((c) => (/^(-|–|0|keine?|ja)?$/.test(c) ? [] : c.split(/[\s,+]+/).filter(Boolean)));
     const fremd = bruch.flat().filter((w) => !B.muss.includes(w));
     if (fremd.length) return { fehler: `schritt --blatt E: MUSS kennt ${B.muss.join(" · ")} (genannt ${fremd.join(" · ")})` };
@@ -494,7 +512,7 @@ function nutzwertRechnen(roh, Z = String) {
     const zeilen = [[`Basis ${Math.round(B.anteil * 100)} % (T1…W4)`, String(Math.round(B.anteil * 100)), ...eb.map(String)], ...E.map((e, i) => [Z(e.k), String(r1(voll[B.kriterien.length + i].anteil)), ...voll[B.kriterien.length + i].e.map(String)]), ["Summe", "100", ...va.map((_, j) => (bruch[j].length ? `✕ ${bruch[j].join("+")}` : String(summe[j])))]]; // prettier-ignore
     const n = zeilen.length - 1;
     const b = { art: "nutzwert", kopf: ["Kriterium", "G %", ...va], zeilen, mark: [[n, w + 2]], rot: va.map((_, j) => (bruch[j].length ? [n, j + 2] : null)).filter(Boolean) }; // prettier-ignore
-    b.summe = `${va.map((v, j) => `${v} ${bruch[j].length ? "✕" : summe[j]}`).join(" ↔ ")}, Sieger ${va[w]}${eng != null ? ` · Gewichte entscheiden, nicht Fakten (${eng} %) → umkehrbarer` : ""}`; // prettier-ignore
+    b.summe = `${va.map((v, j) => `${v} ${bruch[j].length ? "✕" : summe[j]}`).join(" ↔ ")}, Sieger ${va[w]}${eng != null ? ` · Gewichte entscheiden, nicht Fakten (${eng} %) → umkehrbarer` : ""}${pg.ordnung ? ` · ${pg.ordnung}` : ""}`; // prettier-ignore
     b.voll = voll.map((c) => [c.k, r1(c.anteil), kurveText(c.kurve), c.x, c.e]);
     b.eng = eng;
     return { blatt: b };
@@ -661,8 +679,12 @@ function blattText(buchstabe, text) {
         const eine = (z) => { const l = z.slice(1).map((c, i) => (STIRBT.test(c) ? -1 : i + 1)).filter((i) => i > 0); return CHOKE.test(z[0]) && l.length === 1 ? l[0] : 0; }; // prettier-ignore
         // (platz8, A24a) der Stern darf hinter der Nummer der Lösung stehen („II *Raster“ — 7 Absagen des P in 46 Läufen); er fällt beim Lesen
         const STERN = /^(?:([IVX]+)\s+)?\*\s*/;
+        // (platz6, A21) die Kopfzeile „Teilfunktion | Lösung 1 | …“ (ohne Stern) ist der Kopf der Tabelle, keine Teilfunktion — 11 Absagen des P
+        if (zeilen.length > 1 && /^(Teil-?\s*funktion(en)?|Funktion)\b/i.test(zeilen[0][0]) && !zeilen[0].some((c) => STERN.test(c))) zeilen.shift(); // prettier-ignore
         const pfad = zeilen.map((z) => z.slice(1).findIndex((c) => STERN.test(c)) + 1 || eine(z));
-        if (pfad.some((x) => x < 1)) return { fehler: `schritt --blatt P: markiere je Teilfunktion die gewählte Lösung mit * („${zeilen[pfad.findIndex((x) => x < 1)][0]}“ trägt keinen)` }; // prettier-ignore
+        // die Absage zeigt die Form aus den EIGENEN Zellen: die Zeile ohne Stern, ihre letzte Lösung gesternt (Shingo 1986: der Fehler zeigt seine Heilung)
+        const ohne = zeilen[pfad.findIndex((x) => x < 1)];
+        if (ohne) return { fehler: `schritt --blatt P: markiere je Teilfunktion die gewählte Lösung mit * („${ohne[0]}“ trägt keinen) — je Zeile EINE Teilfunktion mit 2 bis 5 Lösungen, z. B. „${ohne.length > 2 ? [...ohne.slice(0, -1), `*${ohne[ohne.length - 1]}`].join(" | ") : `${ohne[0]} | ${ohne[1] || "<Lösung>"} | *<gewählt>`}“` }; // prettier-ignore
         return { roh: { zeilen: zeilen.map((z) => z.map((c) => c.replace(STERN, (_, r) => (r ? `${r} ` : "")))), pfad } };
     }
     if (buchstabe === "A") {
@@ -1931,6 +1953,23 @@ function schrittSelbsttest() {
         if (eT1("100 | 75", 4).fehler || eT1("100 % (4/4) | 3/4", 4).fehler || !eT1("100 | 60", 4).fehler || !eT1("100 | 75", undefined).fehler) f.push(`A24a: T1 in % gegen m ${eT1("100 | 75", 4).fehler || eT1("100 % (4/4) | 3/4", 4).fehler || "mehrdeutig angenommen"}`); // prettier-ignore
         if (chokeP("Ort | a | *b ; Chokepoint | stoff-gang, stirbt: x").fehler || !blattText("P", "Ort | a | b ; Chokepoint | c").fehler || !blattText("P", "Ort | *a | b ; Chokepoint | c | d").fehler) f.push("A24a: die Zeile Chokepoint im P"); // prettier-ignore
         if (kN(9).fehler || !/10 Größen/.test(kN(10).fehler || "")) f.push(`A24a: das Soll-Ist trägt 9 Größen (${kN(9).fehler} · ${kN(10).fehler})`); // prettier-ignore
+        // (platz6, A21) DAS WIEDERSPIEL der echten Absagen 9./10.12.: Siege als Rangfolge mit Gleichstand (platz5 C3: „2 · 1 · 1“), die
+        // Kopfzeile des Morphkastens — angenommen; ein gültiger Siege-Vektor bleibt byte-gleich; mehrdeutig (Wörter statt Zahlen) bleibt Absage
+        const eP = (p) => blattNorm("E", blattText("E", NUTZWERT_BEISPIEL.replace("P 2 | 9", `P ${p[0]} | 9`).replace("P 1 | 20", `P ${p[1]} | 20`).replace("P 0 | 7", `P ${p[2]} | 7`)).roh); // prettier-ignore
+        const alt = blattNorm("E", blattText("E", NUTZWERT_BEISPIEL).roh);
+        const rang = eP(["2", "1", "1"]);
+        if (rang.fehler || !/Siege aus der Ordnung 2 · 1 · 1 → 2 · 0,5 · 0,5/.test(rang.blatt.summe)) f.push(`A21: Siege als Rangfolge mit Gleichstand ${rang.fehler || rang.blatt.summe}`); // prettier-ignore
+        if (alt.fehler || /Ordnung/.test(alt.blatt.summe) || JSON.stringify(eP(["2", "1", "0"])) !== JSON.stringify(alt)) f.push("A21: der gültige Siege-Vektor bleibt nicht byte-gleich"); // prettier-ignore
+        if (!eP(["a", "b", "c"]).fehler || !eP(["2", "", "1"]).fehler) f.push("A21: Siege ohne Zahl werden geraten statt abgewiesen");
+        try {
+            paarMutante = "ohne-halb";
+            if (!/^schritt --blatt E: NERV paar-summe: .* 2 statt 3/.test(eP(["2", "1", "1"]).fehler || "") || eP(["3", "2", "1"]).fehler) f.push("A21: der Nerv paar-summe feuert nicht beim Bruch oder ohne Bruch"); // prettier-ignore
+        } finally {
+            paarMutante = null;
+        }
+        const kopfP = chokeP("Teilfunktion | Lösung 1 | Lösung 2 ; Ort | a | *b ; Chokepoint | c");
+        if (kopfP.fehler || kopfP.blatt.zeilen.length !== 2) f.push(`A21: die Kopfzeile des Morphkastens ${kopfP.fehler || JSON.stringify(kopfP.blatt.zeilen)}`); // prettier-ignore
+        if (!/z\. B\. „Entwurf I \| a \| \*b“/.test(blattText("P", "Entwurf I | a | b ; Chokepoint | c").fehler || "")) f.push("A21: die Absage des P zeigt nicht die Form aus den eigenen Zellen"); // prettier-ignore
         // (platz8, A20) fünf Zeilen ohne Nummer, wie PLATZ-KREIS sie nennt, lesen sich in ihrer Reihenfolge
         const ohneNr = fuenfLesen(["GESETZ — GLIED: D9/Schlange. A20 der Schlange", "WERKTISCH — ohne Studio: node im Baum", "REFERENZ: Shingo 1985, Rüstzeit < 10 min", "WERKZEUG: der Brief", "DER EINE ORT: scripts/lib/brief.cjs"].join("\n")); // prettier-ignore
         if (!ohneNr.fuenf || ohneNr.ort !== "scripts/lib/brief.cjs" || !/^GLIED: D9\/Schlange/.test(ohneNr.fuenf.gesetz) || !/^ohne Studio/.test(ohneNr.fuenf.werktisch)) f.push(`A20: fünf Zeilen ohne Nummer: ${JSON.stringify(ohneNr).slice(0, 200)}`); // prettier-ignore
@@ -2086,14 +2125,14 @@ function nutzwertSelbsttest() {
     const nerv = paarSiege(B.kriterien.map((k) => (k.k === "T1" ? { ...k, schlaegt: k.schlaegt.filter((x) => x !== "T2") } : k)));
     if (!nerv.fehler || !/T1–T2 ist nicht entschieden/.test(nerv.fehler) || paarSiege(B.kriterien).fehler) f.push(`der Nerv der Basis: provoziert ${nerv.fehler || "still"} · unberührt ${paarSiege(B.kriterien).fehler || "still"}`); // prettier-ignore
     const pg = paarGewichte([2, 1, 0]);
-    if ((pg.g || []).map((g) => Math.round(g * 100) / 100).join() !== "10,6.67,3.33" || !paarGewichte([2, 2, 0]).fehler || paarGewichte([1, 1, 1]).fehler || !paarGewichte([3, 0, 0]).fehler) f.push(`die Gewichte aus Siegen: ${JSON.stringify(pg)} (Σ ≠ n(n−1)/2 und P > n − 1 brechen, ein Kreis gilt)`); // prettier-ignore
+    if ((pg.g || []).map((g) => Math.round(g * 100) / 100).join() !== "10,6.67,3.33" || (paarGewichte([2, 2, 0]).g || []).join() !== [2.5, 2.5, 1].map((p) => (NUTZWERT_BASIS.gMax * p) / 3).join() || paarGewichte([1, 1, 1]).fehler || !paarGewichte(["x", 1, 0]).fehler || !paarGewichte([2]).fehler) f.push(`die Gewichte aus Siegen: ${JSON.stringify(pg)} (eine Rangfolge gilt als Ordnung mit Gleichstand ½, ein Kreis gilt, ohne Zahl bricht)`); // prettier-ignore
     const ek = [[["zu", 0, 100], 50, 5], [["ab", 1, 3], 2, 5], [["ab", 1, 3], 0, 10], [["opt", 0, 7, 14], 7, 10], [["opt", 0, 7, 14], 10.5, 5], [["opt", 0, 7, 14], 14, 0], [["opt", 0, 7, 14], -1, 0], [["zu", 0, 9], 99, 10]]; // prettier-ignore
     for (const [k, x, soll] of ek) if (erfuellung(k, x) !== soll) f.push(`die Kurve ${kurveText(k)} bei ${x}: ${erfuellung(k, x)} statt ${soll}`);
     if (!Number.isNaN(erfuellung(["zu", 0, 1], NaN)) || kurveAus("opt 0/7/3") || kurveAus("zu 5/5") || JSON.stringify(kurveAus("ab 0,5/1,5")) !== '["ab",0.5,1.5]') f.push("eine Kurve ohne Zahl oder mit fallenden Stützen gilt, oder das Komma fällt"); // prettier-ignore
     const nb = (s) => { const t = blattText("E", s); return t.fehler ? t : blattNorm("E", t.roh); }; // prettier-ignore
     const basis = (w2a, w2b) => `T1 | 4/5 | 4/5 ; T5 | 5 | 5 ; T2 | 1 | 1 ; T3 | 0 | 0 ; W4 | 3 | 3 ; W1 | 3 | 3 ; T4 | 0 | 0 ; W2 | ${w2a} | ${w2b} ; W3 | 60 | 60`;
     // die Weigerungen beim Namen: ohne Basis (die Form bis hier), die Note aus dem Bauch, zwei eigene, ohne MUSS, ein fremdes MUSS, ohne Kurve
-    const nein = [["I | II ; A | 5 | 9 | 6", /die Basis trägt je Entwurf eine Zahl: T1/], [{ kriterien: [["A", 5]], varianten: [["I", [9]], ["II", [6]]] }, /Note aus dem Bauch fiel/], [`I | II ; ${basis(0, 0)} ; a | zu 0/1 | P 1 | 1 | 0 ; b | zu 0/1 | P 0 | 1 | 0 ; MUSS | - | -`, /3 bis 5 eigene Kriterien \(genannt 2\)/], [`I | II ; ${basis(0, 0)} ; a | zu 0/1 | P 2 | 1 | 0 ; b | zu 0/1 | P 1 | 1 | 0 ; c | zu 0/1 | P 0 | 1 | 0`, /die Zeile MUSS fehlt/], [`I | II ; ${basis(0, 0)} ; a | zu 0/1 | P 2 | 1 | 0 ; b | zu 0/1 | P 1 | 1 | 0 ; c | zu 0/1 | P 0 | 1 | 0 ; MUSS | - | hübsch`, /MUSS kennt .*genannt hübsch/], [`I | II ; ${basis(0, 0)} ; a | gut | P 2 | 1 | 0 ; b | zu 0/1 | P 1 | 1 | 0 ; c | zu 0/1 | P 0 | 1 | 0 ; MUSS | - | -`, /„a“ trägt keine Kurve/], [`I | II ; ${basis(0, 0)} ; a | zu 0/1 | P 2 | 1 | 0 ; b | zu 0/1 | P 2 | 1 | 0 ; c | zu 0/1 | P 0 | 1 | 0 ; MUSS | - | -`, /die Siege P je Kriterium/], [`I Pool | II Ref ; ${basis(0, 0)} ; Zweige s | ab 0,2/0,8 | P 2 | 0,2 | 0,4 ; Brief s | ab 2–3,2 | P 1 | 2,3 | 2,7 ; git | ab 0/10 | P 0 | 2 | 1 ; MUSS | - | -`, /„Brief s“ trägt keine Kurve \(„ab 2–3,2“/]]; // prettier-ignore
+    const nein = [["I | II ; A | 5 | 9 | 6", /die Basis trägt je Entwurf eine Zahl: T1/], [{ kriterien: [["A", 5]], varianten: [["I", [9]], ["II", [6]]] }, /Note aus dem Bauch fiel/], [`I | II ; ${basis(0, 0)} ; a | zu 0/1 | P 1 | 1 | 0 ; b | zu 0/1 | P 0 | 1 | 0 ; MUSS | - | -`, /3 bis 5 eigene Kriterien \(genannt 2\)/], [`I | II ; ${basis(0, 0)} ; a | zu 0/1 | P 2 | 1 | 0 ; b | zu 0/1 | P 1 | 1 | 0 ; c | zu 0/1 | P 0 | 1 | 0`, /die Zeile MUSS trägt je Entwurf eine Zelle .*„MUSS \| - \| -“/], [`I | II ; ${basis(0, 0)} ; a | zu 0/1 | P 2 | 1 | 0 ; b | zu 0/1 | P 1 | 1 | 0 ; c | zu 0/1 | P 0 | 1 | 0 ; MUSS | - | hübsch`, /MUSS kennt .*genannt hübsch/], [`I | II ; ${basis(0, 0)} ; a | gut | P 2 | 1 | 0 ; b | zu 0/1 | P 1 | 1 | 0 ; c | zu 0/1 | P 0 | 1 | 0 ; MUSS | - | -`, /„a“ trägt keine Kurve/], [`I | II ; ${basis(0, 0)} ; a | zu 0/1 | P 2 | 1 | 0 ; b | zu 0/1 | P viel | 1 | 0 ; c | zu 0/1 | P 0 | 1 | 0 ; MUSS | - | -`, /die Siege P je Kriterium/], [`I Pool | II Ref ; ${basis(0, 0)} ; Zweige s | ab 0,2/0,8 | P 2 | 0,2 | 0,4 ; Brief s | ab 2–3,2 | P 1 | 2,3 | 2,7 ; git | ab 0/10 | P 0 | 2 | 1 ; MUSS | - | -`, /„Brief s“ trägt keine Kurve \(„ab 2–3,2“/]]; // prettier-ignore
     for (const [s, re] of nein) {
         const x = typeof s === "string" ? nb(s) : blattNorm("E", s);
         // (platz7, A21) der Grund steht in den ersten 200 Zeichen, die Form dahinter — das abgewiesene Blatt von platz7 (10.12., die Kurve als
