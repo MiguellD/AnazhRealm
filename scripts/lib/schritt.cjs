@@ -1021,12 +1021,18 @@ function sollOhneK(posten = [], Z = [], mutante = null, autor = "") {
 // (rein) die K-Zeilen aus der Zeile URTEIL eines Kopfs („K <Größe> <vorher> → <nachher> (Soll …, im Soll) · …“) → [[Größe, Soll, vorher,
 // nachher]] — damit urteilt der Schluss einer Zeile (scripts/lib/brief.cjs `schlussAmSoll`) aus dem Kopf und dem Titel, nie aus dem Wort GRÜN
 // — das Soll trägt Dezimal-Kommas („Soll ≤ 0,02, im Soll“), der Name Doppelpunkte („:4496“, „19:30“), die Art steht davor (K · M · W)
-const K_IN_URTEIL = /([^·]+?) (\S+) → (\S+) \(Soll ([^)]+?)(?:, [^,)]*)?\)/g;
-function kAusUrteil(zeile) {
+// (platz8, A24a vierter Lauf) DER WERT TRÄGT SEINE EINHEIT: „94 k → 104 k“ · „1,9 (n 7) → 2,4 (n 22)“ — bis hier las die Regex nur
+// ein Wort vor „(Soll“, verlor jede K-Zeile mit Einheit oder Zusatz, und GRÜN-Köpfe (fc284e8a47 A24a: Ruf 40 · Ruf 80; e31cd7f88a B3d:
+// Fuß p95) hielten ihre Zeile halb. Ein Wert mit Ziffer darf EINE Einheit (≤ 6 Zeichen, nicht mit Ziffer) oder EINE Klammer tragen.
+// Band: NIST SP 811 (2008) §7.2 / SI-Broschüre (2019) §5.4.3 — Zahl, EIN Leerzeichen, Einheit. Mutante „Einheit blind“ (der Stand bis hier)
+const K_WERT = String.raw`(?:\S*\d\S*(?: \((?!Soll\b)[^()]*\)| [^\s\d()·→–—-][^\s()·→]{0,5})?|\S+)`; // „–“ ist das ungemessene Vorher, nie eine Einheit
+const K_IN_URTEIL = new RegExp(String.raw`([^·]+?) (${K_WERT}) → (${K_WERT}) \(Soll ([^)]+?)(?:, [^,)]*)?\)`, "g");
+const K_IN_URTEIL_BLIND = /([^·]+?) (\S+) → (\S+) \(Soll ([^)]+?)(?:, [^,)]*)?\)/g;
+function kAusUrteil(zeile, mutante = null) {
     const t = String(zeile || "");
     const ab = t.search(/ · K /);
     if (ab < 0) return [];
-    return [...t.slice(ab + 3).matchAll(K_IN_URTEIL)].map((m) => [m[1].trim().replace(/^[KMW]\s+/, ""), m[4].trim(), m[2], m[3]]);
+    return [...t.slice(ab + 3).matchAll(mutante === "Einheit blind" ? K_IN_URTEIL_BLIND : K_IN_URTEIL)].map((m) => [m[1].trim().replace(/^[KMW]\s+/, ""), m[4].trim(), m[2], m[3]]); // prettier-ignore
 }
 // (platz3, Schlange A13 zweiter Lauf) DAS VIERTE URTEIL: HALT (Schöpfer 9.12. ≈ 20:0x zu den offenen A-Zeilen: „sind diese punkte endlich
 // erledigt, viele sind essenziell das du nicht driftest“ — am 9.12. trugen 30 Köpfe der Schlange ein URTEIL, 13 davon landeten mit offener
@@ -1780,6 +1786,15 @@ function schrittSelbsttest() {
         const kB6a = kAusUrteil("URTEIL platz7: GRÜN · 7 von 7 im Soll · K planet#1 sprung_e 0,0235 → 0,0082 (Soll ≤ 0,1, im Soll) · M Sprung je Uhrschritt über die ganze Ba 0,0235 → 0,0082 (Soll ≤ 0,02, im Soll) · M Banner neue Brüche BLENDE an :4496 nac 2 → 0 (Soll = 0, im Soll)"); // prettier-ignore
         const oB6a = sollOhneK(sollPosten("das Jahr springt · Soll: Sprung je Uhrschritt über die ganze Bahn ≤ 0,02 EV, Banner-Brüche BLENDE 2 → 0"), kB6a); // prettier-ignore
         if (kB6a.map((k) => `${k[0]}=${k[1]}`).join("|") !== "planet#1 sprung_e=≤ 0,1|Sprung je Uhrschritt über die ganze Ba=≤ 0,02|Banner neue Brüche BLENDE an :4496 nac== 0" || oB6a.length || sollPosten("x · Soll: Läufe mit gelesener Zahl 0 von 58 → jeder neue Lauf").length) f.push(`kAusUrteil am Kopf 2f6b60ff: ${JSON.stringify(kB6a)} · offen ${JSON.stringify(oB6a)} (Soll 3 Zeilen, 0 offen, Soll in Worten 0 Posten)`); // prettier-ignore
+        // (platz8, A24a vierter Lauf) DER WERT TRÄGT SEINE EINHEIT: die Zeilen URTEIL von fc284e8a47 (A24a) und e31cd7f88a (B3d), gekürzt —
+        // „94 k → 104 k“ und „1,9 (n 7) → 2,4 (n 22)“ sind K-Zeilen; einheitenblind blieb A24a ohne Ruf 40 · Ruf 80 halb
+        const uFc = "URTEIL platz8: GRÜN · 6 von 6 im Soll · K Fuss nennt ab Ruf 80 das Verbleibende -  20 → 0 (Soll ≤ 0, im Soll) · Rufe platz7 ankunft2 385 → 95 (Soll ≤ 100, im Soll) · Ruf 40 platz7 platz5 ankunft2 94 k → 104 k (Soll ≤ 110 k, im Soll) · Ruf 80 ankunft2 platz5 platz7 94 k → 93 k (Soll ≤ 150 k, im Soll)"; // prettier-ignore
+        const uE3 = "URTEIL platz8: GRÜN · 7 von 7 im Soll · K erleben.spieler.praesenz#1 fuss_p95_cm F 1,9 (n 7) → 2,4 (n 22) (Soll ≤ 3, im Soll) · erleben.spieler.praesenz#1 Fuss-Fehler i 1,9 (n 2, Satz) → 0 (n 1, IK) (Soll ≤ 3, im Soll) · aufrufe 107 → 108 (Soll ≤ 111, im Soll)"; // prettier-ignore
+        const kFc = kAusUrteil(uFc);
+        const kE3 = kAusUrteil(uE3);
+        const oFc = sollOhneK(p24a, kFc, null, "platz8");
+        const oFcB = sollOhneK(p24a, kAusUrteil(uFc, "Einheit blind"), null, "platz8");
+        if (kFc.length !== 4 || kFc[2].join("|") !== "Ruf 40 platz7 platz5 ankunft2|≤ 110 k|94 k|104 k" || kFc[1][0] !== "Rufe platz7 ankunft2" || oFc.length || oFcB.length !== 2 || kE3.length !== 3 || kE3[0].slice(2).join("|") !== "1,9 (n 7)|2,4 (n 22)" || kE3[1][0] !== "erleben.spieler.praesenz#1 Fuss-Fehler i") f.push(`kAusUrteil verliert den Wert mit Einheit: fc284e8a47 ${JSON.stringify(kFc)} offen ${oFc.length} (Soll 4 Zeilen, 0 offen, Mutante „Einheit blind“ ${oFcB.length}, Soll 2) · e31cd7f88a ${JSON.stringify(kE3)} (Soll 3)`); // prettier-ignore
         const b3c = sollPosten("Gang am Hang · Soll Hub-Fehler p95 ≤ 3 cm (fuss_p95_cm), 0 neue Puffer, Bildzeit nicht schlechter; im Bild eine Serie (nah · mittel · fern) · Ort stamm/stoff-gang.js"); // prettier-ignore
         if (b3c.map((p) => `${p.name}=${p.soll}`).join("|") !== "Hub-Fehler p95=≤ 3 cm|neue Puffer== 0") f.push(`sollPosten liest „Soll“ ohne Doppelpunkt und die bloße Zahl nicht: ${JSON.stringify(b3c)}`); // prettier-ignore
         const a16w = sollPosten("Tausch des Koerper-Buchs · Soll: kein Bild über 50 ms, Rufe höchstens 100, Treffer mindestens 3 · Ort stamm/x.js"); // prettier-ignore
