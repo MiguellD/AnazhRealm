@@ -58,9 +58,23 @@ function wacheGastArgv(argv) {
     if (!/^[\w-]{1,60}$/.test(String(baum || ""))) return { fehler: `/befehl: der Gast-Baum „${String(baum).slice(0, 60)}“ taugt nicht als Name` };
     if (!/^[0-9a-f]{40}$/.test(String(stand || ""))) return { fehler: "/befehl: --stand <kennung der Linie, 40 Zeichen> fehlt" };
     const t = argv.indexOf("--tuer");
-    const tuer = t >= 0 && /^\d+$/.test(String(argv[t + 1])) ? Number(argv[t + 1]) : Number(process.env.WERKBANK_STUDIO_TUER || 4470);
+    // ohne --tuer nennt die Tür der Wächter beim Halter des Gast-Baums (`tuerDesGasts`), nie eine Vorgabe — 4470 traf das Werk eines fremden Baums
+    const tuer = t >= 0 && /^\d+$/.test(String(argv[t + 1])) ? Number(argv[t + 1]) : null;
     return { baum, stand, tuer, argv: argv.filter((x, k) => k !== i && k !== i + 1 && k !== j && k !== j + 1) };
 }
+// (rein, platz9 A21a) DIE TÜR GEHÖRT DEM BAUM, DESSEN HALTER SIE HÄLT: halter = [{ tuer, baum | null }] aller Studio-Türen dieses Geräts →
+// { tuer } die Tür, deren Halter `gastBaum` nennt · reihe/oeffne ohne eigenen Halter die erste freie · sonst { fehler } beim Namen, nie
+// eine fremde Tür (Kubernetes 2024, Service sessionAffinity ClientIP: derselbe Rufer an dasselbe Ziel, 10800 s)
+function tuerDesGasts(halter, gastBaum, verb) {
+    const eigen = halter.find((h) => h.baum === gastBaum);
+    if (eigen) return { tuer: eigen.tuer };
+    if (!verb || verb === "hilfe") return { tuer: null };
+    const frei = halter.find((h) => !h.baum);
+    if (verb === "reihe" || verb === "oeffne") return frei ? { tuer: frei.tuer } : { fehler: `/befehl: alle ${halter.length} Studio-Türen halten fremde Bäume — keine frei für ${gastBaum}` }; // prettier-ignore
+    return { fehler: `/befehl: kein Halter hält ${gastBaum} an :${STUDIO_TUEREN.von}–${STUDIO_TUEREN.bis} — erst \`studio <name> reihe\`; \`${verb}\` nimmt nie das Werk einer fremden Tür` }; // prettier-ignore
+}
+// NERV tuerFremd (O(1), still bis zum Bruch): die Tür, an die der Wächter einen Gast schickt, hält keinen fremden Baum
+const tuerFremd = (halter, tuer, gastBaum) => { const h = halter.find((x) => x.tuer === tuer); return h && h.baum && h.baum !== gastBaum ? `NERV tuerFremd: :${tuer} hält ${h.baum}, der Gast ist ${gastBaum} (Täter scripts/lib/werkbank-reflex-start.cjs tuerDesGasts)` : null; }; // prettier-ignore
 // DER GAST-BAUM AM GERÄT (bis auf git und Dateien): `<eltern dieses Baums>/gast-<baum>` — ein Arbeitsbaum am Stand der Linie des Rufers
 // (fehlt der Kopf, holt der Wächter die Linie), node_modules als Verbindung zu diesem Baum, darauf die Texte des Rufers. Geschrieben wird
 // nur, was sich änderte (der Halter fährt genau dann EINEN Zug); was der Rufer nicht mehr trägt, kehrt zum Stand zurück. → { pfad, zeile }
@@ -169,6 +183,15 @@ function wacheBefehlSelbsttest() {
     const H = wacheGastArgv(["tausch", "stamm/x.js", "--port", "4851", "--gast", "AnazhRealm-teile", "--stand", "b".repeat(40)]);
     if (!H || H.fehler || H.baum !== "AnazhRealm-teile" || JSON.stringify(H.argv) !== JSON.stringify(["tausch", "stamm/x.js", "--port", "4851"])) f.push(`Gast der Hand: ${JSON.stringify(H)}`); // prettier-ignore
     if (wacheGastArgv(["studio", "g", "oeffne"]) !== null) f.push("ein Studio ohne --gast wurde ein Gast");
+    // (platz9 A21a) ohne --tuer: die eigene Tür, nie 4470 eines fremden Baums; ohne Halter sieh beim Namen, reihe frei; der Nerv feuert nur am Bruch
+    const O = wacheGastArgv(["studio", "gelaende", "sieh", "--gast", "AnazhRealm-giesserei2", "--stand", "c".repeat(40)]);
+    if (!O || O.tuer !== null) f.push(`Gast ohne --tuer nahm eine Vorgabe: ${JSON.stringify(O)}`);
+    const HT = [{ tuer: 4470, baum: "gast-AnazhRealm-brand" }, { tuer: 4471, baum: null }, { tuer: 4479, baum: "gast-AnazhRealm-giesserei2" }];
+    const ist = (v, b) => JSON.stringify(tuerDesGasts(HT, b, v));
+    if (ist("sieh", "gast-AnazhRealm-giesserei2") !== '{"tuer":4479}') f.push(`tuerDesGasts sieh eigen: ${ist("sieh", "gast-AnazhRealm-giesserei2")}`);
+    if (ist("reihe", "gast-AnazhRealm-x") !== '{"tuer":4471}') f.push(`tuerDesGasts reihe frei: ${ist("reihe", "gast-AnazhRealm-x")}`);
+    if (!JSON.parse(ist("sieh", "gast-AnazhRealm-x")).fehler) f.push("tuerDesGasts sieh ohne Halter nahm eine Tür");
+    if (!tuerFremd(HT, 4470, "gast-AnazhRealm-giesserei2") || tuerFremd(HT, 4479, "gast-AnazhRealm-giesserei2") || tuerFremd(HT, 4471, "gast-AnazhRealm-x")) f.push("NERV tuerFremd feuert falsch"); // prettier-ignore
     return f;
 }
 // DIE ÜBERGABE IM NÄCHSTEN TAKT (fluss 23): trägt die Tür einen anderen Code als die Folge (`werkzeugStempel`, `/status` boot.code; eine
@@ -591,5 +614,5 @@ function weltFassung(traegt, d, ladeKopf, show) {
     return g.stdout;
 }
 
-Object.assign(WERKBANK_NAMEN, { platzEnde, PLATZ_PULS_MS, PLATZ_PULS, platzPuls, STUDIO_TUEREN, studioHalterFallen, HALTER_FALLEN, wacheGastArgv, studioGastBaum, gastZugAbnahme, dortBefehl, wacheBefehlSelbsttest, folgeUebergabeTakt, FOLGE_NEU, folgeHueter, folgeHueterLebt, eigenerCode, MACHER_LINIE, LEITER_WORT, macherDerLinie, frontBereich, frontenLesen, REFLEX, GL, reflexZeiten, reflexPlan, BEFEHL_JS, befehlArgv, reflexStart, reflexEnde, gliedName, leiternAmBuch, karteStand, EINFLUSS_BUECHER, funktionenImSchnitt, leserVon, einflussZeilen, sprossenWechsel, MASSE_WECHSEL, masseWechsel, FREMD_FENSTER_MS, weltFassung }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { platzEnde, PLATZ_PULS_MS, PLATZ_PULS, platzPuls, STUDIO_TUEREN, studioHalterFallen, HALTER_FALLEN, wacheGastArgv, tuerDesGasts, tuerFremd, studioGastBaum, gastZugAbnahme, dortBefehl, wacheBefehlSelbsttest, folgeUebergabeTakt, FOLGE_NEU, folgeHueter, folgeHueterLebt, eigenerCode, MACHER_LINIE, LEITER_WORT, macherDerLinie, frontBereich, frontenLesen, REFLEX, GL, reflexZeiten, reflexPlan, BEFEHL_JS, befehlArgv, reflexStart, reflexEnde, gliedName, leiternAmBuch, karteStand, EINFLUSS_BUECHER, funktionenImSchnitt, leserVon, einflussZeilen, sprossenWechsel, MASSE_WECHSEL, masseWechsel, FREMD_FENSTER_MS, weltFassung }); // prettier-ignore
 module.exports = { binden: () => { ({ Absage, FOLGE_OHNE_WELT, GIT_OHNE_HOLEN, HALTER_LIB, PORT, STUDIO_GAST, WERKBANK, WL, argv, fs, gitKennung, gitRuf, gitText, jsonAb, jsonLesen, mappeSeiteFern, nebenRuf, path, root, rufNeben, rufe, stammLib, studioAbloesen, studioAkt, tuerUebergeben, wacheBefehlArgv, werkbankRuf, zeugenBuchen } = WERKBANK_NAMEN); } }; // prettier-ignore

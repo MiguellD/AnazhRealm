@@ -2,7 +2,7 @@
 // werkbank-tuer-uebergeben.cjs — ein Teil der Werkbank (scripts/werkbank.cjs lädt die Teile der Reihe nach, jeder legt seine Namen in
 // werkbank-namen.cjs und bindet die der anderen, bevor ein Griff läuft): tuerUebergeben · tuerDa · wacheBefehl · tuerWegeLader · totenschein · tuerWegeSelbsttest
 const WERKBANK_NAMEN = require("./werkbank-namen.cjs");
-let { Absage, HALTER_LIB, PORT, STUDIO_HIER, TREPPE, WERKBANK, ablage, argv, autorName, dortBefehl, folgeHueterLebt, fs, gastZugAbnahme, path, root, rufe, sleep, studioAkt, studioGastBaum, studioZugZeilen, tuerFristVorbei, wacheGastArgv, werkBroker, werkbankRuf } = WERKBANK_NAMEN; // prettier-ignore
+let { Absage, HALTER_LIB, PORT, STUDIO_HIER, TREPPE, WERKBANK, ablage, argv, autorName, dortBefehl, folgeHueterLebt, fs, gastZugAbnahme, path, root, rufe, sleep, studioAkt, studioGastBaum, studioZugZeilen, tuerFristVorbei, wacheGastArgv, STUDIO_TUEREN, tuerDesGasts, tuerFremd, werkBroker, werkbankRuf } = WERKBANK_NAMEN; // prettier-ignore
 
 // DIE ÜBERGABE DER TÜR (werk 7 5.12.; `uebergabe --port P` und die Folge, wenn eine Landung den Code der Tür nachzog): der Nachfolger
 // startet mit dem Aufruf der Tür (`/status` · `boot.aufruf`: ihr Baum, ihre Schalter) und `--uebergabe`, abgelöst, sein Log ist
@@ -469,6 +469,18 @@ async function wacheBefehl({ last, wer, port, sag }) {
     const gastMs = Date.now() - t0;
     // (platz6, A22) der Gast-Baum trägt jeden Griff der Hand (scripts/lib/raum-halter.cjs HAND.griffe) — nur das Studio nimmt die Welt als Meister
     const studio = !!g && gast.argv[0] === "studio";
+    // (platz9 A21a) DIE TÜR DES GASTS: ohne --tuer fragt der Wächter jede Studio-Tür dieses Geräts nach ihrem Baum (parallel, ≤ 600 ms) und
+    // nimmt die des Gast-Baums (`tuerDesGasts`); sie reist als --tuer ins Kind, ins Blatt und in die Abnahme — EINE Tür je Ruf
+    if (studio) {
+        const halter = await Promise.all(Array.from({ length: STUDIO_TUEREN.bis - STUDIO_TUEREN.von + 1 }, (_, k) => STUDIO_TUEREN.von + k).map(async (tuer) => ({ tuer, baum: ((await studioAkt(tuer, 600).catch(() => null)) || {}).baum || null }))); // prettier-ignore
+        if (gast.tuer === null) {
+            const w = tuerDesGasts(halter, path.basename(g.pfad), gast.argv[2]);
+            if (w.fehler) throw new Error(w.fehler);
+            if (w.tuer !== null) Object.assign(gast, { tuer: w.tuer, argv: [...gast.argv, "--tuer", String(w.tuer)] });
+        }
+        const nerv = gast.argv[2] !== "reihe" && gast.argv[2] !== "oeffne" && gast.tuer !== null ? tuerFremd(halter, gast.tuer, path.basename(g.pfad)) : null; // prettier-ignore
+        if (nerv) sag(nerv);
+    }
     const argv = studio ? [...gast.argv, ...(gast.argv.includes("--meister") ? [] : ["--meister", String(port)])] : g ? gast.argv : z.argv;
     const datei = g ? path.join(g.pfad, "scripts", "werkbank.cjs") : WERKBANK;
     // SIEH OHNE KIND (der heiße Weg: Speichern → Bild): steht der Halter des Gast-Baums, fragt der Wächter ihn selbst — ein Kind
@@ -505,4 +517,4 @@ async function wacheBefehl({ last, wer, port, sag }) {
 }
 
 Object.assign(WERKBANK_NAMEN, { TUER_UEBERGABE_WARTE_MS, LINIE_STOSS, STOSS_BLICK_MS, linieStossen, linieStossLesen, folgeSchlaf, tuerFreiAbwarten, werkzeugStempel, TUER_HEISS, tuerHeissSha, tuerWegeLader, tuerWege, tuerWegeSelbsttest, BERICHTE, berichtEin, totenschein, TUER_SCHEIN_MS, tuerScheinLesen, berichtVon, TUER_WIEDERKEHR, scheinVorBoot, UEBERGABE_LUECKE_MS, tuerScheinLebt, tuerDa, raumWiederkehr, raumDa, tuerUebergeben, wacheBefehlArgv, wacheBefehl }); // prettier-ignore
-module.exports = { binden: () => { ({ Absage, HALTER_LIB, PORT, STUDIO_HIER, TREPPE, WERKBANK, ablage, argv, autorName, dortBefehl, folgeHueterLebt, fs, gastZugAbnahme, path, root, rufe, sleep, studioAkt, studioGastBaum, studioZugZeilen, tuerFristVorbei, wacheGastArgv, werkBroker, werkbankRuf } = WERKBANK_NAMEN); } }; // prettier-ignore
+module.exports = { binden: () => { ({ Absage, HALTER_LIB, PORT, STUDIO_HIER, TREPPE, WERKBANK, ablage, argv, autorName, dortBefehl, folgeHueterLebt, fs, gastZugAbnahme, path, root, rufe, sleep, studioAkt, studioGastBaum, studioZugZeilen, tuerFristVorbei, wacheGastArgv, STUDIO_TUEREN, tuerDesGasts, tuerFremd, werkBroker, werkbankRuf } = WERKBANK_NAMEN); } }; // prettier-ignore
