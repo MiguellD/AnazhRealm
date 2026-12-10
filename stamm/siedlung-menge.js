@@ -718,6 +718,8 @@ class AnazhRealm_siedlung_menge {
             const g = b.leib;
             if (!g) continue;
             g.userData._satz = !!b.kreis && !b.nah && !!Z;
+            if (!Z && !S.satzFehlt && (S.satzFehlt = AnazhRealm.satzNerv(Z, b)))
+                this._bruchMelden(`LEUTE OHNE SATZ: „${S.plan.name || S.key}“ — zuerst ${S.satzFehlt} · Täter: stamm/siedlung-bewohner.js (_bewohnerSatzLage)`); // prettier-ignore
             b.satzWar = !!(b.satzOrt && b.satzOrt.some((i) => i >= 0)); // (zeigte ihn das Bild bis hier — `gezeigt`)
             b.satzOrt = null;
             if (!b.kreis || !Z) {
@@ -1207,5 +1209,33 @@ AnazhRealm.rechnungSelbsttest = function (F = AnazhRealm.imSchirmOderGeaendert, 
     fall(N(10, 6, false) === null, "rechnungNerv: 4 Ungezeigte feuern");
     fall(N(11, 6, false) !== null, "rechnungNerv: 5 Ungezeigte schweigen");
     fall(N(40, 6, true) === null, "rechnungNerv: der Gang des Ereignisses feuert");
+    return bruch;
+};
+// DER SATZ IST EINE FUNKTION SEINER LEIBER (ankunft2 10.12., A17 Rot an der OMEN, D5 Gemeinschaft): sein Träger ist der erste
+// Leib der Liste, dessen Gestalt ihr Maß trägt — gibt es ihn, steht der Satz im selben Takt (`_bewohnerSatzLage`), sonst null.
+// Bis hier lag er nur bei Geburt und Körper-Tausch: Daetert trug 671 Leiber mit Maß und den Satz null, 15 Gesehene ohne Leib.
+// Band: arXiv 2510.20558 (2025, CC BY 4.0): die Menge trägt auf jeder der fünf Abstandsstufen D0–D4 EINE Darstellung, keine ohne.
+AnazhRealm.satzTraeger = function (liste, gestalten) {
+    for (const b of liste || []) if (b && b.leib && gestalten[b.gestalt] && gestalten[b.gestalt].mass) return b;
+    return null;
+};
+// DER NERV DES SATZES (die Ratsche): wo der Satz die Marke `_satz` eines Leibs SETZT, steht er im Kreis jenseits der Nah-Wahl
+// und der Satz fehlt — ein Gesehener ohne Darstellung (null: hält)
+AnazhRealm.satzNerv = function (satz, b) {
+    if (satz || !b || !b.leib || !b.kreis || b.nah) return null;
+    return `#${b.nr} ${b.rolle} im Kreis jenseits der Nah-Wahl, der Satz ist ${satz}`;
+};
+// der Beweis (rein): `T`/`N` eine fremde Fassung (der Mutant: der Träger nur bei der Geburt `() => null`, ein tauber Nerv) — leer = hält
+AnazhRealm.satzSelbsttest = function (T = AnazhRealm.satzTraeger, N = AnazhRealm.satzNerv) {
+    const bruch = [];
+    const fall = (ja, text) => ja || bruch.push(text);
+    const G = [{ mass: null }, { mass: { beinL: 0.9 } }];
+    const a = { leib: {}, gestalt: 0 };
+    const b = { leib: {}, gestalt: 1, kreis: true, nah: false, nr: 7, rolle: "bauer" };
+    fall(T([a, b], G) === b, "satzTraeger: der Leib mit Maß trägt den Satz nicht");
+    fall(T([a, { gestalt: 1 }], G) === null, "satzTraeger: ein Kopf ohne Leib trägt den Satz");
+    fall(N(null, b) !== null, "satzNerv: der Gesehene ohne Satz schweigt");
+    fall(N({}, b) === null, "satzNerv: der Gesehene im Satz feuert");
+    fall(N(null, { ...b, nah: true }) === null, "satzNerv: der Nahe (sein Rig zeichnet) feuert");
     return bruch;
 };

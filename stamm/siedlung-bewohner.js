@@ -2999,7 +2999,6 @@ class AnazhRealm_siedlung_bewohner {
         // gate:kreatur-takt bewohner — derselbe Bewohner, der an der Achse des Kopfs riss). Diese Wurzel steht offen.
         this._bewohnerLeibZahlen(S, b);
         this.state.scene.add(g);
-        this._bewohnerSatzLage(S, b);
     }
     // DIE ZAHLEN SEINES LEIBS AUS DEM KÖRPER-BUCH (die Geburt; der heiße Tausch von koerper-core, `_bewohnerKoerperNeu`): das Bein
     // seines Baus, seine Beinlänge, das Tempo seines Tags und sein Gang — je Bewohner Mikrosekunden, kein Leib, keine Geburt
@@ -3011,12 +3010,23 @@ class AnazhRealm_siedlung_bewohner {
         b.tempoBand = window.__koerperCore.leibGehen(b.beinL);
         this._bewohnerGang(b); // × lauf, mit dem Delta seines Satzes (der Kranke)
     }
-    // DER SATZ DER SIEDLUNG, sobald einer ihn tragen kann (die Geburt; der heiße Tausch): am ersten Leib (die Zeilen seines Gangs
+    // DER SATZ DER SIEDLUNG, sobald einer ihn tragen kann: am ersten Leib mit Maß (`AnazhRealm.satzTraeger`; die Zeilen seines Gangs
     // und seiner Stände backt der Takt, `_bewohnerGangBacken`). DIE MENGE TRÄGT KEIN FELD (menge-voll-3): bis hier backte jede
     // Gestalt dazu die Lagen ihrer Glieder-Kapseln, und jenseits von 19,8 m stand jeder Bewohner als Holzpuppe im Welt-March —
     // je Kapsel das Mittel der Töne seiner Ruhe (das Kleid wurde Haut und Hemd zugleich), die Pose der Lagen seiner Gestalt.
-    _bewohnerSatzLage(S, b) {
-        if (S.satz === null) S.satz = this._bewohnerSatz(S, b);
+    // EINE STELLE, EINE FUNKTION (ankunft2 10.12., A17): der Takt legt ihn vor dem Schreiben, sobald er null ist und seine Vorlagen
+    // im Memo liegen — Geburt, Körper-Tausch und Werk-Wechsel rufen ihn nicht mehr; bis hier lag er nur dort, und wer nach dem
+    // Tausch schon geboren war, legte ihn nie wieder (OMEN: Daetert 671 Leiber mit Maß, Satz null, 15 Gesehene ohne Leib)
+    _bewohnerSatzLage(S, memo) {
+        if (S.satz !== null || !memo || S.raeume.some((R) => R.keys.some((k) => !memo.has(k)))) return false;
+        const b = AnazhRealm.satzTraeger(S.liste, S.gestalten);
+        // (sein Leib trägt die Knochen, solange der Satz an ihm backt — `_bewohnerLeibAn` + `_bewohnerBackt` wie im Backen; der Ferne
+        // trägt sie nicht, `_bewohnerLeibAb`: an ihm griff die erste Pose ins Leere, koerper `leibRigPose` r undefiniert)
+        if (!b || !this._bewohnerLeibAn(S, b)) return false;
+        this._bewohnerBackt(S, b);
+        S.satz = this._bewohnerSatz(S, b);
+        S.satzFehlt = null; // (der Nerv des Satzes, `satzNerv`: er darf wieder feuern)
+        return true;
     }
     // DER SCHLÜSSEL EINES GEDÄCHTNISSES DER LEUTE `name` (`BEWOHNER_GEDAECHTNIS`, platz4): die Fassungen der Glieder des Körper-Buchs, die
     // seine Wurzeln rufen (die Hülle merkt `_bewohnerKoerperAlle` je Tausch zum Stand des Buchs) — steht die Hülle nicht zum Stand
@@ -3768,6 +3778,7 @@ class AnazhRealm_siedlung_bewohner {
                 }
             }
             lap("_bewohnerLeibAb");
+            if (this._bewohnerSatzLage(S, memo)) anders = true; // der Satz ist eine Funktion seiner Leiber: null mit Leib, so steht er jetzt
             if (this._bewohnerSatzStufen(S, auge)) anders = true; // die Stufe am Schirm wechselt: der Satz neu
             lap("_bewohnerSatzStufen");
             if (anders) this._bewohnerSatzSchreiben(S);
@@ -9651,9 +9662,8 @@ class AnazhRealm_siedlung_bewohner {
         for (const b of S.liste) {
             if (!b.leib || !S.gestalten[b.gestalt].mass) continue;
             this._bewohnerLeibZahlen(S, b);
-            this._bewohnerSatzLage(S, b);
         }
-        return true;
+        return true; // (den Satz legt der Takt im selben Bild, `_bewohnerSatzLage`)
     }
 }
 _stammZonen(AnazhRealm, [AnazhRealm_siedlung_bewohner]);
