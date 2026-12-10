@@ -517,19 +517,52 @@ async function erwachenBefehl() {
 }
 // DIE HILFE EINES BEFEHLS (werk 8): seine Zeilen im Kopf dieser Datei — `node scripts/werkbank.cjs <befehl> …` und die eingerückten
 // Folgezeilen; ohne Befehl der ganze Kopf. Die EINE Quelle des Gebrauchs: `hilfe <befehl>` und jede Absage nennen dieselben Zeilen
-function hilfeZu(befehl) {
-    const kopf = ausDatei(WERKBANK).split('"use strict"')[0].trimEnd();
-    if (!befehl) return kopf;
-    const aus = [];
-    let drin = false;
+// DIE BLÖCKE DES KOPFS (platz7, A24a; rein auf dem Text): je Befehlszeile ein Block { namen, zeilen } samt seinen Folgezeilen
+function hilfeBloecke(kopf = ausDatei(WERKBANK).split('"use strict"')[0].trimEnd()) {
+    const bloecke = [];
+    let b = null;
     for (const z of kopf.split("\n")) {
         const m = /^\/\/\s{3}node scripts\/werkbank\.cjs (\S+(?: \| \S+)*)/.exec(z);
-        if (m) drin = m[1].split(" | ").includes(befehl);
-        else if (!/^\/\/\s{20,}\S/.test(z)) drin = false;
-        if (drin) aus.push(z.replace(/^\/\/ {0,3}/, "  "));
+        if (m) bloecke.push((b = { namen: m[1].split(" | "), zeilen: [] }));
+        else if (!/^\/\/\s{20,}\S/.test(z)) b = null;
+        if (b) b.zeilen.push(z.replace(/^\/\/ {0,3}/, "  "));
     }
-    return aus.join("\n");
+    return bloecke;
+}
+function hilfeZu(befehl) {
+    if (!befehl) return ausDatei(WERKBANK).split('"use strict"')[0].trimEnd();
+    return hilfeBloecke()
+        .filter((b) => b.namen.includes(befehl))
+        .flatMap((b) => b.zeilen)
+        .join("\n");
+}
+// DAS REGISTER UND DIE WORTSUCHE (platz7, A24a; Yang et al. 2024, SWE-agent: die zusammengefasste Suche löst 18,0 % gegen 12,0 % der
+// iterativen): 10 Läufe am 10.12. suchten die Form eines Griffs 9,4-mal je Lauf im Quelltext oder im ganzen Kopf (37 k Zeichen) —
+// `hilfe` ohne Wort ist eine Zeile je Befehl, `hilfe <wort>` (kein Befehl) jeder Block, der das Wort trägt: bis HILFE.ganz Blöcke
+// ganz, darüber je Block die Befehlszeile und die Zeilen mit dem Wort
+const HILFE = { registerMax: 8000, registerZeile: 88, zeile: 150, ganz: 3, trefferMax: 60 };
+const hilfeKurz = (z, n = HILFE.zeile) => (z.length > n ? z.slice(0, n - 1) + "…" : z);
+function hilfeRegister(bloecke = hilfeBloecke()) {
+    const zeilen = bloecke.map((b) => hilfeKurz(b.zeilen[0].replace(/^ {2}node scripts\/werkbank\.cjs /, "  ").replace(/\s{2,}/g, "  "), HILFE.registerZeile)); // prettier-ignore
+    return [`DIE WERKBANK — ${bloecke.length} Befehle, je einer in einer Zeile; \`hilfe <befehl>\` druckt seinen Block, \`hilfe <wort>\` (etwa --serie, zurueck, Tür) jeden Block, der das Wort trägt`, ...zeilen].join("\n"); // prettier-ignore
+}
+function hilfeSuche(wort, bloecke = hilfeBloecke()) {
+    const w = String(wort).toLowerCase();
+    const treffer = bloecke.filter((b) => b.zeilen.some((z) => z.toLowerCase().includes(w)));
+    if (!treffer.length) return "";
+    const kopf = `hilfe „${wort}“: ${treffer.length} Block/Blöcke (${treffer.map((b) => b.namen[0]).join(" · ")})`;
+    if (treffer.length <= HILFE.ganz) return [kopf, ...treffer.flatMap((b) => b.zeilen)].join("\n");
+    const aus = treffer.flatMap((b) => [hilfeKurz(b.zeilen[0]), ...b.zeilen.slice(1).filter((z) => z.toLowerCase().includes(w)).map((z) => "   … " + hilfeKurz(z.trim(), HILFE.zeile - 5))]); // prettier-ignore
+    return [kopf, ...aus.slice(0, HILFE.trefferMax), ...(aus.length > HILFE.trefferMax ? [`  … ${aus.length - HILFE.trefferMax} Zeilen mehr — ein Wort genauer`] : [])].join("\n"); // prettier-ignore
+}
+// DER NERV DES REGISTERS (rein, auf dem Text, den `hilfe` ohnehin rechnet): das Register trägt jeden Block in einer Zeile und bleibt
+// unter HILFE.registerMax Zeichen — sonst liest der Macher wieder den ganzen Kopf (Täter: der Block mit der längsten Zeile)
+function hilfeRegisterHaelt(register, bloecke) {
+    const zeilen = register.split("\n").length - 1;
+    if (zeilen !== bloecke.length) return `NERV hilfeRegister: ${zeilen} Zeilen für ${bloecke.length} Befehle — Täter scripts/lib/werkbank-wort-griff.cjs hilfeRegister`; // prettier-ignore
+    if (register.length > HILFE.registerMax) return `NERV hilfeRegister: ${register.length} Zeichen > ${HILFE.registerMax} (Yang 2024: das Fenster schlägt die ganze Datei) — Täter scripts/lib/werkbank-wort-griff.cjs hilfeRegister`; // prettier-ignore
+    return null;
 }
 
-Object.assign(WERKBANK_NAMEN, { WERK_CODE, WERK_LIB, WERK_ZEICHEN, werkWacheStarte, wacheBaumWahl, wacheBaum, werkWacheSichern, werkVor, werkBuchTafel, buchBefehl, KOPF_NACH, WUNDEN_BEFEHLE, WUNDE_GERAET_STILL_MS, WUNDE_STILL_MS, fremdAusBlatt, wundenZeilen, werkWacheWecken, wundenKopf, vermerk, worteKopf, wortGriff, halterVon, referenzAlsBild, hakenSetzen, erwachenBefehl, hilfeZu }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { WERK_CODE, WERK_LIB, WERK_ZEICHEN, werkWacheStarte, wacheBaumWahl, wacheBaum, werkWacheSichern, werkVor, werkBuchTafel, buchBefehl, KOPF_NACH, WUNDEN_BEFEHLE, WUNDE_GERAET_STILL_MS, WUNDE_STILL_MS, fremdAusBlatt, wundenZeilen, werkWacheWecken, wundenKopf, vermerk, worteKopf, wortGriff, halterVon, referenzAlsBild, hakenSetzen, erwachenBefehl, hilfeZu, hilfeBloecke, hilfeRegister, hilfeSuche, hilfeRegisterHaelt, HILFE }); // prettier-ignore
 module.exports = { binden: () => { ({ Absage, HL, PORT, SELBST, SKRIPTE, WERK, WERKBANK, WERK_HL, WERK_WUNDEN, WL, ablage, argv, ausDatei, autorName, buchVon, fs, gitKennung, gitRuf, gitZeile, hat, klonWert, nervDateien, nervEigen, nervZeilen, opt, path, prozessJetzt, root, rufe, selbsttestEnde, studioBildArt, werkBlob, werkBroker, werkJson, werkbankRuf } = WERKBANK_NAMEN); } }; // prettier-ignore

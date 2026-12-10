@@ -2,7 +2,7 @@
 // werkbank-hilfe-befehl.cjs — ein Teil der Werkbank (scripts/werkbank.cjs lädt die Teile der Reihe nach, jeder legt seine Namen in
 // werkbank-namen.cjs und bindet die der anderen, bevor ein Griff läuft): hilfeBefehl · frageProbe · FRAGE_NIE · frageBefehle · FRAGE
 const WERKBANK_NAMEN = require("./werkbank-namen.cjs");
-let { Absage, SELBST, SKRIPTE, STAPEL_ZEILE, WERKBANK, ausDatei, endeMit, fangAntwort, fangSelbsttest, hilfeZu, http, path, root, selbsttestEnde } = WERKBANK_NAMEN; // prettier-ignore
+let { Absage, SELBST, SKRIPTE, STAPEL_ZEILE, WERKBANK, ausDatei, endeMit, fangAntwort, fangSelbsttest, hilfeZu, hilfeBloecke, hilfeRegister, hilfeSuche, hilfeRegisterHaelt, HILFE, http, path, root, selbsttestEnde } = WERKBANK_NAMEN; // prettier-ignore
 
 // DIE PROBE DER FRAGEN (werk 8; Schöpfer 7.12. 04:10 „werkzeuge geschärft und gut untereinander geteilt, einheitlich“): jeder Befehl
 // dieser Datei (`cmd === "<name>"`) einmal OHNE Argument an einer toten Tür (ein Port, an dem eben noch die Probe selbst lauschte),
@@ -53,12 +53,29 @@ async function frageProbe(befehle = frageBefehle()) {
 }
 async function hilfeBefehl(a) {
     if (!SELBST) {
-        const h = hilfeZu(a[0]);
-        return endeMit(h || `hilfe: „${a[0]}“ trägt keine Zeile im Kopf von scripts/werkbank.cjs — \`hilfe\` nennt alle`, !!h);
+        // ohne Wort das Register, ein Befehl sein Block, sonst die Wortsuche; die Hilfe ist Text, kein Urteil: sie geht an stdout vorbei
+        // an der Urteils-Wache (ihr „(Wurf = ROT)“ beschreibt ein Urteil, es fällt keins)
+        // das Wort darf ein Schalter sein (`hilfe --serie`): es steht dann nicht unter den Argumenten, nur hinter `hilfe` im Aufruf
+        const w = a[0] || process.argv.slice(process.argv.indexOf("hilfe") + 1).find((x) => x.startsWith("--"));
+        const bl = hilfeBloecke();
+        const reg = !w && hilfeRegister(bl);
+        const h = reg ? [reg, hilfeRegisterHaelt(reg, bl)].filter(Boolean).join("\n") : (bl.some((b) => b.namen.includes(w)) ? hilfeZu(w) : hilfeSuche(w, bl)); // prettier-ignore
+        if (!h) return endeMit(`hilfe: „${w}“ steht in keinem Block im Kopf von scripts/werkbank.cjs — \`hilfe\` nennt alle Befehle`, false); // prettier-ignore
+        return new Promise(() => process.stdout.write(h + "\n", () => process.exit(0)));
     }
     const t0 = Date.now();
+    // 0 das Register und die Wortsuche (A24a): eine Zeile je Befehl unter HILFE.registerMax, die Form eines Schalters in einem Griff;
+    // die Mutante (das Register als ganzer Kopf) weckt den Nerv
+    const f0 = [];
+    const bl = hilfeBloecke();
+    const reg = hilfeRegister(bl);
+    if (hilfeRegisterHaelt(reg, bl)) f0.push(hilfeRegisterHaelt(reg, bl));
+    if (!hilfeRegisterHaelt(hilfeZu(), bl)) f0.push("Mutante (das Register ist der ganze Kopf) weckt den Nerv hilfeRegister nicht");
+    if (!/blick/.test(hilfeSuche("--serie", bl).split("\n")[0])) f0.push("hilfe --serie nennt den Block blick nicht");
+    if (hilfeSuche("zzq-kein-wort", bl)) f0.push("hilfe eines fremden Worts antwortet mit einem Block");
+    console.log(`REGISTER ${reg.length} Zeichen · ${bl.length} Befehle (Soll ≤ ${HILFE.registerMax}) · Kopf ${hilfeZu().length} Zeichen`);
     // 1 der Fang (rein) und seine Mutanten: ein Fang, der jede Absage als ABSTURZ druckt, und einer, der jeden Fehler als Absage druckt
-    const f = fangSelbsttest();
+    const f = [...fangSelbsttest(), ...f0];
     if (!fangSelbsttest((e, s) => ({ text: `${s} ABSTURZ: ${e.stack}`, exit: 2 })).length) f.push("Mutante (jede Absage ein ABSTURZ mit Stapel) blieb grün");
     if (!fangSelbsttest((e) => ({ text: e.message, exit: 1 })).length) f.push("Mutante (jeder Fehler eine Absage ohne Stapel) blieb grün");
     if (fangAntwort(new Absage("x", { hilfe: "" }), "w").exit !== 1) f.push("fangAntwort: die Absage endet nicht mit Exit 1");
@@ -81,8 +98,8 @@ async function hilfeBefehl(a) {
     const sz = String(s.stdout + s.stderr).split("\n").filter((z) => z.trim() && !/^(WUNDEN|WORTE|\s)/.test(z));
     if (s.status !== 1 || STAPEL_ZEILE.test(s.stderr) || !/^schritt: der Buchstabe fehlt/.test(sz[0] || "")) f.push(`schritt ohne Argument beim Namen: Exit ${s.status}, „${(sz[0] || "").slice(0, 120)}“${STAPEL_ZEILE.test(s.stderr) ? " MIT Stapel" : ""}`); // prettier-ignore
     else console.log(`schritt ohne Argument beim Namen: Exit 1 · ${sz[0]}`);
-    return selbsttestEnde(f, `eine Frage ohne Argument bekommt nie einen Stapel (${p.aus.length} Befehle an der toten Tür, schritt beim Namen eine Zeile und Exit 1), der echte Fehler bleibt ABSTURZ mit Stapel und Exit 2; die Mutanten des Fangs fallen`); // prettier-ignore
+    return selbsttestEnde(f, `eine Frage ohne Argument bekommt nie einen Stapel (${p.aus.length} Befehle an der toten Tür, schritt beim Namen eine Zeile und Exit 1), der echte Fehler bleibt ABSTURZ mit Stapel und Exit 2; die Mutanten des Fangs fallen; das Register trägt jeden Befehl in einer Zeile unter ${HILFE.registerMax} Zeichen, die Wortsuche findet die Form eines Schalters, der Nerv hilfeRegister weckt sich am ganzen Kopf`); // prettier-ignore
 }
 
 Object.assign(WERKBANK_NAMEN, { FRAGE_NIE, FRAGE, frageBefehle, frageProbe, hilfeBefehl }); // prettier-ignore
-module.exports = { binden: () => { ({ Absage, SELBST, SKRIPTE, STAPEL_ZEILE, WERKBANK, ausDatei, endeMit, fangAntwort, fangSelbsttest, hilfeZu, http, path, root, selbsttestEnde } = WERKBANK_NAMEN); } }; // prettier-ignore
+module.exports = { binden: () => { ({ Absage, SELBST, SKRIPTE, STAPEL_ZEILE, WERKBANK, ausDatei, endeMit, fangAntwort, fangSelbsttest, hilfeZu, hilfeBloecke, hilfeRegister, hilfeSuche, hilfeRegisterHaelt, HILFE, http, path, root, selbsttestEnde } = WERKBANK_NAMEN); } }; // prettier-ignore

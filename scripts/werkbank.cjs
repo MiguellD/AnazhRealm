@@ -31,16 +31,18 @@
 //                                                           (`--quelle` ein anderer Stand; --terrain das Chunk-Material neu)
 //   node scripts/werkbank.cjs tausch <datei|kern>         DER HEISSE TAUSCH: das Gesetzbuch neu in der offenen Seite (Stamm `kernTausch`),
 //                                                           die Welt leitet seine Erzeugnisse neu ab, bis sie steht; Exit 1 beim Bruch;
-//                                                           ein Buch ohne Tausch in der Sitzung (`neuLaden`) lädt die Seite laut neu
+//                                                           ein Buch ohne Tausch in der Sitzung (`neuLaden`) lädt die Seite laut neu;
+//                                                           `tausch a b … --aus <baum>` trägt alle Dateien EINES Zugs aus dem Baum,
+//                                                           `tausch <datei|kern> --zurueck` nimmt ihn zurück (scripts/lib/werkbank-tausch-aus.cjs)
 //   node scripts/werkbank.cjs folge [--takt 60] [--einmal] [--lebt] [--von origin/<zweig>] | --selbsttest  DIE OFFENE WELT FOLGT DEM MAIN
 //                                                           (misst nichts für die Karte: sie liest nur ihren Stand am Zweig)
-//   node scripts/werkbank.cjs karte --mappe [<macher>] [--kopf <hash>] [--aus <mappe.html> --vor <fuenf.txt>] [--trocken --baum <pfad>]  DIE KARTE 2 BUCHT AUS DER MAPPE (das K des
-//                                                           Machers → EINE Akte je Sprosse → buche-2 im dünnen Buch-Baum; `lande` ruft es selbst)
 //                                                           (oder dem Zweig eines anderen Geräts, `--von`): holt den Stand im Takt,
 //                                                           führt ihn in den Baum (hält beim Konflikt, der Baum bleibt ganz), tauscht die
 //                                                           Bücher der Landung heiß, lädt bei einer Stamm-Datei neu; ein neuer Bruch, ein Wurf
 //                                                           des Loops oder ein Sprung der Arbeit am Schirm (Zeichen-Aufrufe, Dreiecke je Bild;
 //                                                           die Bildzeit nur mit ihr oder über dem Doppelten) steht ROT beim Namen der Landung
+//   node scripts/werkbank.cjs karte --mappe [<macher>] [--kopf <hash>] [--aus <mappe.html> --vor <fuenf.txt>] [--trocken --baum <pfad>]  DIE KARTE 2 BUCHT AUS DER MAPPE (das K des
+//                                                           Machers → EINE Akte je Sprosse → buche-2 im dünnen Buch-Baum; `lande` ruft es selbst)
 //   node scripts/werkbank.cjs eval '<js>'                  Funktionsrumpf in der Seite (r = Welt, T = THREE) — ein AKT der Tür (er schreibt)
 //   node scripts/werkbank.cjs lies | lesen '<js>'          derselbe Rumpf, der nur LIEST: neben jedem Akt, nie in der Reihe
 //   node scripts/werkbank.cjs hand [n] [--ziel x,z] [--um m]  DIE HAND DES SPIELERS: n Klicks durch den Dispatcher des Spiels
@@ -176,8 +178,10 @@
 //   node scripts/werkbank.cjs gpu-tod [--stunden 12]       die Ereignisse der Karte im System-Log (nvlddmkm, Display) gegen das Log der Tür
 //   node scripts/werkbank.cjs erwachen                     DAS GERÄT ERWACHT: die Dienste außerhalb jeder Sitzung heben (scripts/lib/erwachen.cjs)
 //   node scripts/werkbank.cjs uebergabe --port <tür>       DIE TÜR ÜBERGIBT SICH an ihren Nachfolger mit dem neuen Code, die Welt lädt nicht
-//   node scripts/werkbank.cjs hilfe [<befehl>] | hilfe --selbsttest  DIE HILFE: die Zeilen des Befehls hier; jede Absage nennt dieselben
-//                                                           (scripts/lib/absage.cjs) — der Selbsttest fragt jeden Befehl ohne Argument (Stapel = ROT)
+//   node scripts/werkbank.cjs hilfe [<befehl>|<wort>] | hilfe --selbsttest  DIE HILFE: ohne Wort das Register (eine Zeile je Befehl),
+//                                                           ein Befehl seine Zeilen hier, ein Wort (serie, zurueck, Tür) jeder Block, der es trägt;
+//                                                           jede Absage nennt dieselben (scripts/lib/absage.cjs) — der Selbsttest fragt jeden
+//                                                           Befehl ohne Argument (Stapel = ROT)
 //   node scripts/werkbank.cjs wo <wort>                     EIN WORT → SEIN BLOCK (Datei, von, Spanne): EIN Read statt Grep (scripts/lib/brief.cjs)
 //   node scripts/werkbank.cjs mappe [<macher>] [--port <tür>] DIE MAPPE: je IPERKA-Buchstabe das Blatt, die Bilder, Soll ↔ Ist (scripts/lib/mappe.cjs)
 //   node scripts/werkbank.cjs dort --geraet <omen|gtx|radeon> <befehl …>  DER BEFEHL AM FREMDEN GERÄT über seinen Wächter
