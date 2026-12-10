@@ -1568,7 +1568,7 @@ function ausgabeAufnahme(W, H, warm, opt) {
         // die Abnahme vor jedem Speichern, und den Täter (bauSatz 45 m, P06) sah niemand.
         const abnahme = (u8, W2, H2, m) => {
             m.buehne.weltTakte = weltTakte; // so viele Takte wartete der Schuss, bis die Welt stand (A9)
-            const strom = [window.__standRegler, window.__standStroemte, window.__bildKurz].filter(Boolean).join(" · ");
+            const strom = [window.__standStroemte, window.__bildKurz].filter(Boolean).join(" · ");
             if (strom) m.buehne.stroemte = strom; // die lebende Welt: was an der Frist noch strömte
             m.bild = window.__bildMasse(u8, W2, H2);
             if (wahl) m.wahl = wahl;

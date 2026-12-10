@@ -5331,10 +5331,13 @@ async function starte() {
         if (orte && typeof r._ortePlaeneNeu === "function") r._ortePlaeneNeu(["ortPlan", "exportSettlement"]);
         return { zurueck, ...(orte ? { orteNeu: true } : {}) };
     };
-    // die Frist eines Bilds an der lebenden Welt (Regler und Ruhe zusammen): Nielsen 1993, 10 s — die Grenze, an der der Autor bei seiner Aufgabe bleibt
+    // DIE EINE ANTWORT-FRIST eines Bilds an der lebenden Welt (Nielsen 1993, 10 s — die Grenze, an der der Autor bei seiner Aufgabe
+    // bleibt; platz5 B3d 10.12.: die Frist galt nur dem Warten, der Schuss lief danach offen bis 35 s — `bild` am Spawn kehrte nach
+    // 18,3 s ein, als Schau am Hang nach 27,5 s): Ruhe bis BILD_RUHE_MS, die Geschichte des Schusses bis BILD_SCHUSS_MS, der Rest
+    // (Rücklese, Abnahme, PNG, Weg) bleibt in der Frist
     const BILD_FRIST_MS = 10000;
-    // die Frist des Schusses selbst (seit dem Beginn des Bild-Akts): 25 s vor der Wand der Tür bleiben für Rücklese, Abnahme und PNG
-    const BILD_SCHUSS_MS = TUER_HALT_MS - 25000;
+    const BILD_RUHE_MS = 4000;
+    const BILD_SCHUSS_MS = 8000;
     const tuerLaut = [];
     // die Akte, die ihren Rufer nicht überleben (unten, KEIN AKT ÜBERLEBT SEINEN RUFER): 4 s Gnade, der Abbruch antwortet binnen 1 s
     // AUCH DER EVAL (koordinator, 4.12. 02:25 am Meister): Akt 185 (holz · eval) hielt die Tür 369 s nach dem Tod seines Rufers — ein
@@ -7311,16 +7314,16 @@ async function starte() {
                     let o;
                     let voll = null;
                     // DIE FRIST DES BILDS AN DER LEBENDEN WELT (koordinator 4.12.: ein Bild an der Meister-Welt endete an der 60-s-Wand —
-                    // es wartete auf eine Welt ohne Regung, die unter `folge --lebt` nie kommt): ab hier BILD_FRIST_MS für Regler und
-                    // Ruhe zusammen, danach schießt es und nennt, was noch strömte. Die Tafel (`--ist`) schreibt nur eine stehende Welt
-                    // Die Frist ist ein EREIGNIS der Seite (zwei Uhren setzen `__standUm` und — 4 s früher, Raum für den Schuss —
-                    // `__standReglerUm`), nie ein Vergleich mit der Wanduhr in der Schleife (die Warte-Wand, welt-boot `scanWarteWand`)
+                    // es wartete auf eine Welt ohne Regung, die unter `folge --lebt` nie kommt): ab hier BILD_RUHE_MS für die Ruhe,
+                    // danach schießt es und nennt, was noch strömte. Die Tafel (`--ist`) schreibt nur eine stehende Welt
+                    // Die Frist ist ein EREIGNIS der Seite (zwei Uhren setzen `__standUm` und `__bildBisUm`), nie ein Vergleich mit der
+                    // Wanduhr in der Schleife (die Warte-Wand, welt-boot `scanWarteWand`)
                     // DIE FRIST DES SCHUSSES (fluss 25; Koordinator 5.12. 23:31: seit 22:52 entstand an der Meister-Welt kein `bild` eines Machers,
                     // 14 Akte starben stumm an der 60-s-Wand — gemessen 23:38 an drei eigenen Akten, auch `--wahl 0`: die Welt zeichnete 3 Bilder
                     // je Sekunde, p95 2,5 s je Bild, der Schuss braucht Erst-Zeichnung + 33 Bilder Geschichte): ab BILD_SCHUSS_MS schließt der
                     // Schuss Erst-Zeichnung und Geschichte, wo sie stehen, und schreibt es ins Bild (`__bildKurz` → `buehne.stroemte`) —
                     // ein Bild mit ehrlichem Vermerk statt keines. Nach dem Akt fällt jede Frist (`__standFrist` aus), kein fremder Schuss erbt sie
-                    await page.evaluate((f, fs) => { clearTimeout(window.__standUhr), clearTimeout(window.__standReglerUhr), clearTimeout(window.__bildBisUhr); window.__standFrist = !!f; window.__standUm = window.__standReglerUm = window.__bildBisUm = false; if (f) (window.__standUhr = setTimeout(() => (window.__standUm = true), f)), (window.__standReglerUhr = setTimeout(() => (window.__standReglerUm = true), f - 4000)), (window.__bildBisUhr = setTimeout(() => (window.__bildBisUm = true), fs)); window.__standStroemte = window.__standRegler = window.__bildKurz = null; }, welt.lebt && !b.ist ? BILD_FRIST_MS : 0, BILD_SCHUSS_MS); // prettier-ignore
+                    await page.evaluate((f, fs) => { clearTimeout(window.__standUhr), clearTimeout(window.__bildBisUhr); window.__standFrist = !!f; window.__standUm = window.__bildBisUm = false; if (f) (window.__standUhr = setTimeout(() => (window.__standUm = true), f)), (window.__bildBisUhr = setTimeout(() => (window.__bildBisUm = true), fs)); window.__standStroemte = window.__bildKurz = null; }, welt.lebt && !b.ist ? BILD_RUHE_MS : 0, BILD_SCHUSS_MS); // prettier-ignore
                     try {
                         lebt("vor dem Bild");
                         if (regler === "voll")
@@ -7338,20 +7341,16 @@ async function starte() {
                                     // Bilds, am Abbruch und spätestens an der Uhr der Seite (`uhrMs`) — die Welt bleibt, wie der Griff sie fand
                                     window.__reglerHeilen("der nächste Griff");
                                     window.__reglerSchuld = { fund: { decke, loadScale: s.perfSense.loadScale, pidPrevErr: s.perfSense.pidPrevErr, dichte: s._foliageDensityScale }, uhr: setTimeout(() => console.warn(window.__reglerHeilen("die Uhr der Seite")), uhrMs) }; // prettier-ignore
+                                    // DIE VOLLE WELT IST EIN WORT, KEIN WACHSEN (platz5 B3d 10.12., Satz 8 der Denkweise: entfalten statt
+                                    // nachjustieren): bis hier hob der Griff die Decke und wartete, bis der PID loadScale und die Laub-Dichte
+                                    // hochzog — die Dichte wächst nur in Ruhe und nie, solange die Welt streamt (dirigent-regler `wand`), am
+                                    // Spawn der OMEN 6,2 s bis zur Frist, und sie stand dort bei 0,604. Der Griff setzt die Stellglieder auf
+                                    // ihr Ziel; unter der Decke 1000 ms ist das Ziel des Reglers selbst 1, er hält sie; die Heilung gibt zurück
                                     s.perfTargetMs = 1000;
-                                    __loop(true);
-                                    // das EINE Warten (welt-boot `deckel`, jeder Gang zählt: 240 × 250 ms): wächst der Regler nicht zur vollen
-                                    // Welt, wirft der Deckel beim Namen — die Decke steht dann wieder, wo sie war
-                                    try {
-                                        // an der lebenden Welt endet das Warten an der Frist des Bilds und steht beim Namen (`__standStroemte`)
-                                        for (const weiter = __deckel("der Regler wächst zur vollen Welt (loadScale 1, Laub-Dichte 1)", 240, false); !istVoll(stand()) && !window.__standReglerUm && weiter(); ) await sleep(250); // prettier-ignore
-                                        if (!istVoll(stand())) window.__standRegler = `der Regler stand an der Frist bei ${JSON.stringify(stand())}`;
-                                    } catch (e) {
-                                        window.__reglerHeilen("der Wurf des Wartens");
-                                        throw e;
-                                    } finally {
-                                        __loop();
-                                    }
+                                    s.perfSense.loadScale = 1;
+                                    s.perfSense.pidPrevErr = 0;
+                                    s._foliageDensityScale = 1;
+                                    if (!istVoll(stand())) throw new Error(`der Regler nahm die volle Welt nicht: ${JSON.stringify(stand())} — ${window.__reglerHeilen("der Wurf des Setzens")}`); // prettier-ignore
                                 }
                                 return { decke, vorher, ms: Math.round(performance.now() - t0) };
                             }, BILD_FRIST_MS + 60000);
@@ -7361,7 +7360,7 @@ async function starte() {
                         // die Welt, wie der Griff sie fand: Decke, loadScale, Fehler des PID und Laub-Dichte (bis hier nur die Decke)
                         if (voll) voll.zurueck = await page.evaluate(() => window.__reglerHeilen("das Ende des Bilds")).catch((e) => `ROT: der Regler blieb gehoben — ${e.message}`); // prettier-ignore
                         if (fenster) await page.setViewport(vp);
-                        await page.evaluate(() => { clearTimeout(window.__standUhr), clearTimeout(window.__standReglerUhr), clearTimeout(window.__bildBisUhr); window.__standFrist = window.__bildBisUm = false; }).catch(() => {}); // prettier-ignore
+                        await page.evaluate(() => { clearTimeout(window.__standUhr), clearTimeout(window.__bildBisUhr); window.__standFrist = window.__bildBisUm = false; }).catch(() => {}); // prettier-ignore
                     }
                     lebt("das Bild");
                     // die Lage des Spielers vor ↔ nach dem Akt (der Beweis: der Bild-Akt verschiebt ihn um 0 m)
@@ -7387,7 +7386,7 @@ async function starte() {
                     rot.push(...AU.himmelUrteil(m, b.vorher ? b.vorher.oben : null));
                     const U = AA.ortUrteil(rot, spec?.ort.bekannt, b.ort);
                     [m.zeile, m.urteil] = [U.kopf + m.zeile.slice(kopfAlt.length) + (iu ? ` · ${iu.zeile}` : ""), U.u];
-                    if (m.buehne && m.buehne.stroemte) m.zeile += ` · STRÖMTE an der Frist ${BILD_FRIST_MS / 1000} s: ${m.buehne.stroemte}`;
+                    if (m.buehne && m.buehne.stroemte) m.zeile += ` · STRÖMTE an der Frist ${BILD_RUHE_MS / 1000} s: ${m.buehne.stroemte}`;
                     if (b.ist && U.u !== "GRÜN") throw new Error(`--ist ${b.ist}: das Bild ist nicht GRÜN, die Tafel bleibt — ${m.zeile}`);
                     const datei = zeitAblage(b.datei, "bild", "png").replace(/\.png$/i, U.u === "GRÜN" ? ".png" : "-rot.png");
                     ordnerFuer(datei);
