@@ -623,21 +623,32 @@ const SPROSSEN = {
             );
         },
     },
-    // die Glut: die Station setzt ihre Lava-Tat selbst und schießt am Spawn (k2-planet.js:1228); das Gesetz der Welt stellt keinen
-    // Vulkan (kein Schlüssel am Planet-Faden, kein Leser eines Ausbruchs) — Adressen der Glut sind nur die Lava-Zellen, die die Welt trägt
+    // die Glut: das Gesetz der Welt stellt keinen Vulkan (kein Schlüssel am Planet-Faden) — Glut steht nur an einer Lava-TAT des
+    // Spielers (stamm/feld-leben.js _lavaGiessen, die 16-m-Zelle; gelaende-core.js lava, Kruste nach Hon et al. 1994 H = 0,0779 m·√t/h).
+    // Der Fächer nimmt darum die Tat in die Pose (P.tat, ein Programm der Spiel-DSL): bis acht Land-Zellen im Ring 64-160 m um den Spieler, 40 m frei von Bauten, je
+    // Zelle elf Blicke (Azimut im Kreis, 12 · 16 · 20 m vom Zellen-Mittel, Ego 1,7 m, Blick 0,3 m über die Zelle); vor jedem Bild gießt
+    // der Tat-Schritt die Zelle neu, das Bild zeigt frische Glut. Ort `frei`: die Posen hängen am Spieler, jede stehende Welt trägt sie
     "planet.geologie.vulkan#1": {
-        ort: "dorf",
+        ort: "frei",
         gesetz: "meisterkarte-quelle/punkte/stationen/k2-planet.js:1228",
-        faecher: "jede Adresse, an der das Gesetz der Welt Glut stellt",
+        faecher: "Land-Zellen (16 m) im Ring 64-160 m um den Spieler, 40 m frei von Bauten, je Zelle bis elf freie Blicke (16 Azimute, 12/16/20 m, Ego 1,7 m, der Strahl 0,3 m über dem Gelände, Blick auf die Zelle), bis 44, vor jedem Bild die Lava-Tat an der Zelle (/dsl lava), Mittag",
+        ordner: "planet.geologie.vulkan.1-b1",
+        uhren: [0.5],
         mehr: {},
         wahl: 0,
         motiv: (a) => AN_DER_POSE(a) && GRUEN(a),
         rumpf: () =>
             SAAT +
-            "await r._fadenQuelle(); const o = await r._planetAuftrag({ type: 'planet-ort', samen: r._planetSamen(), breite: 10, laenge: 20, zeitMa: 0 });" +
-            "const namen = new Set(); for (let p = r; p && p !== Object.prototype; p = Object.getPrototypeOf(p)) for (const n of Object.getOwnPropertyNames(p)) namen.add(n);" +
-            "const N = [...namen], leser = N.filter((n) => /vulkan|volcan|magma|ausbruch|eruption|roehre/i.test(n)), schl = Object.keys(o).sort().join(',') + ' · delta ' + Object.keys(o.delta || {}).sort().join(',');" +
-            "return { saat, posen: [], lage: 'der Planet-Faden trägt ' + (/vulkan/.test(schl) ? 'einen' : 'keinen') + ' Vulkan (' + schl + '), die Welt ' + leser.length + ' Leser eines Ausbruchs; Glut steht nur an einer gesetzten Lava-Tat' };",
+            "const s = r.state, pm = s.playerMesh.position, hh = (x, z) => r.getTerrainHeightAt(x, z), meer = s.waterLevel, Z = 16, zellen = [], posen = []; let nass = 0;" +
+            "const bau = []; for (const e of s.architectures || []) if (e && e.position) bau.push([e.position.x, e.position.z]); for (const S of (r._bewohnerSiedlungen || new Map()).values()) if (S && S.plan && Array.isArray(S.plan.slots)) for (const sl of S.plan.slots) bau.push([S.ox + sl.x, S.oz + sl.z]); let gebaut = 0;" +
+            "for (const R of [64, 96, 128, 160]) for (let w = 0; w < 8; w++) { if (zellen.length >= 8) break; const ox = Math.cos((w * Math.PI) / 4) * R, oz = Math.sin((w * Math.PI) / 4) * R;" +
+            " const cx = Math.floor((pm.x + ox) / Z) * Z + Z / 2, cz = Math.floor((pm.z + oz) / Z) * Z + Z / 2, y = hh(cx, cz); if (!Number.isFinite(y) || (Number.isFinite(meer) && y < meer + 0.5)) { nass++; continue; } if (bau.some(([bx, bz]) => Math.hypot(bx - cx, bz - cz) < 40)) { gebaut++; continue; } zellen.push({ cx, cz, y }); }" +
+            // DIE FREIE SICHT: der Strahl Auge → Zelle läuft 0,3 m über dem Gelände (zehn Stützen), sonst verdeckt der Hang die Glut
+            "const frei = (ex, ez, ey, c) => { for (let t = 0.1; t < 0.95; t += 0.08) { const x = ex + (c.cx - ex) * t, z = ez + (c.cz - ez) * t; if (hh(x, z) > ey + (c.y + 0.3 - ey) * t - 0.3) return false; } return true; }; let verdeckt = 0;" +
+            "zellen.forEach((c, k) => { let n = 0; for (let j = 0; j < 48 && n < 11 && posen.length < 44; j++) { const az = ((j * 7) % 16 / 16) * 2 * Math.PI + k * 0.4, d = [12, 16, 20][Math.floor(j / 16)], ex = c.cx + Math.cos(az) * d, ez = c.cz + Math.sin(az) * d, ey = hh(ex, ez) + 1.7;" +
+            " if (!Number.isFinite(ey) || !frei(ex, ez, ey, c)) { verdeckt++; continue; } n++;" +
+            " posen.push({ tat: ['lava', c.cx, +c.y.toFixed(2), c.cz], pose: { px: +ex.toFixed(2), py: '+1.7', pz: +ez.toFixed(2), lx: c.cx, ly: '+0.3', lz: c.cz }, wort: 'Lava-Zelle ' + (k + 1) + ' (' + c.cx + ', ' + c.cz + '), frisch gegossen, Ego ' + d + ' m, Azimut ' + (Math.round((az * 180) / Math.PI) % 360) + '°' }); } });" +
+            "return { saat, posen, lage: zellen.length + ' Land-Zellen im Ring um den Spieler (' + Math.round(pm.x) + ', ' + Math.round(pm.z) + '), ' + nass + ' im Wasser, ' + gebaut + ' an Bauten verworfen, je bis 11 freie Blicke mit der Lava-Tat, ' + verdeckt + ' Blicke vom Hang verdeckt' };",
     },
 };
 
@@ -649,7 +660,7 @@ function faechern(basis, uhren, mehr) {
     // die KLASSE (ordnen × klasse): die Wahrheit des Gesetzes an der Adresse reist mit der Pose in die Akte — nie von Hand gesetzt
     // DIE UHR DER POSE: trägt eine Pose ihre eigene Uhr (die Klasse gilt nur zu ihr: der Akt zur Stunde, mensch.leib.ausdruck#1),
     // schießt der Fächer sie EINMAL zu dieser Uhr, nie über die Uhren des Fächers
-    const zu = (b, i, u) => aus.push(Object.assign({ basis: i, pose: b.pose, wort: b.wort, mehr: Object.assign({}, mehr, { uhr: u }) }, b.klasse != null ? { klasse: b.klasse } : {}, b.ziel ? { ziel: b.ziel } : {}, b.reise ? { reise: b.reise } : {})); // prettier-ignore
+    const zu = (b, i, u) => aus.push(Object.assign({ basis: i, pose: b.pose, wort: b.wort, mehr: Object.assign({}, mehr, { uhr: u }) }, b.klasse != null ? { klasse: b.klasse } : {}, b.ziel ? { ziel: b.ziel } : {}, b.reise ? { reise: b.reise } : {}, b.tat ? { tat: b.tat } : {})); // prettier-ignore
     for (const u of uhren) basis.forEach((b, i) => b.uhr == null && zu(b, i, u));
     basis.forEach((b, i) => b.uhr != null && zu(b, i, b.uhr));
     return aus;
@@ -776,6 +787,23 @@ async function start() {
     console.log("am Messort " + ort + " · " + JSON.stringify(lage));
 }
 
+// DIE SITZUNG AN DER STEHENDEN TÜR (`tuer --port <tür> --sha <kopf der Tür> --aus <ordner>`): kein eigener save-server, keine zweite
+// Seite — der Fächer schießt an der Welt, die der Meister des Geräts hält, je Akt ≤ 60 s (`schiesse --lauf-s 60`); die Sitzung liest nur
+// die Lage der Seite (Gerät, Version, Leinwand), der Ort heißt `tuer`: dort schießen nur Fächer am Ort `frei` (die Posen am Spieler)
+async function tuer() {
+    const aus = path.resolve(opt("--aus")), port = +opt("--port"), sha = opt("--sha");
+    if (!port || !sha) throw new Error("tuer: --port und --sha (der Kopf der Tür, `werkbank.cjs akt`) fehlen");
+    const lage = await evalSeite(
+        port,
+        "let adapter = null; try { adapter = __abnahmeMessen({}).geraet.adapter; } catch (e) { adapter = null; }" +
+            "const c = r.state.renderer.domElement; return { href: location.href, version: r.constructor.VERSION, leinwand: [c.width, c.height], adapter };",
+        30000
+    );
+    fs.mkdirSync(aus, { recursive: true });
+    fs.writeFileSync(path.join(aus, "sitzung.json"), JSON.stringify({ port, sha, ort: "tuer", lage, start: new Date().toISOString() }, null, 1));
+    console.log("an der Tür " + port + " · " + JSON.stringify(lage));
+}
+
 async function schiesse() {
     const aus = path.resolve(opt("--aus"));
     const S = JSON.parse(fs.readFileSync(path.join(aus, "sitzung.json"), "utf8"));
@@ -785,7 +813,7 @@ async function schiesse() {
     for (const id of String(opt("--sprosse", "")).split(",").filter(Boolean)) {
         const D = SPROSSEN[id];
         if (!D) throw new Error("kein Fächer für " + id + " (gebaut: " + Object.keys(SPROSSEN).join(", ") + ")");
-        if (D.ort !== S.ort) throw new Error(id + " misst am Messort " + D.ort + ", die Sitzung steht an " + S.ort);
+        if (D.ort !== S.ort && D.ort !== "frei") throw new Error(id + " misst am Messort " + D.ort + ", die Sitzung steht an " + S.ort);
         const hier = path.join(aus, D.ordner || ordner(id));
         const max = D.max || MAX;
         fs.mkdirSync(path.join(hier, "bild"), { recursive: true });
@@ -867,6 +895,16 @@ async function schiesse() {
                 console.log(id + " " + nr(i) + ": " + U.abnahme + " · " + akte.sek + " s");
                 continue;
             }
+            // DER TAT-SCHRITT (P.tat, Sprossen der Klasse P, deren Bild erst nach einer Tat des Spielers steht — vulkan#1): das Programm
+            // der Spiel-DSL als DATEN an den inneren Akt der Tür `/dsl` (scripts/lib/tuer-wege.cjs, derselbe Leser `dslRun` wie ein Satz im
+            // Chat), dann das Bild; eine Tat, die nicht trägt, endet den Lauf beim Namen (keine Akte, die Pose bleibt offen)
+            let tat = null;
+            if (P.tat) {
+                const e = await ruf(port, "/dsl", { program: P.tat }, 30000).catch((x) => ({ verbindung: x.message }));
+                const d = e && e.dsl;
+                if (!d || e.verbindung || e.fehler || !d.ok) throw new Error(id + " Bild " + nr(i) + ": die Tat " + JSON.stringify(P.tat) + " trug nicht — " + ((e && (e.verbindung || e.fehler)) || "ok " + (d && d.ok)));
+                tat = { program: P.tat, log: (d.log || []).slice(0, 4), ms: d.ms };
+            }
             let a = null, da = null;
             // ein Wurf der Werkbank an einer Pose: EIN zweiter Versuch, dann steht die Pose mit ihrem Fehler in der Akte
             for (let v = 0; v < 2 && !da; v++) {
@@ -876,7 +914,7 @@ async function schiesse() {
                 da = [a && a.datei, datei, rot].find((f) => f && fs.existsSync(f));
             }
             const abnahme = String((a && (a.abnahme || a.fehler)) || "").slice(0, 300);
-            const akte = Object.assign({ sprosse: id, nr: i + 1, basis: P.basis, sha: S.sha, geraet: S.lage.adapter, version: S.lage.version, ort: D.ort, saat: G.saat, gesetz: D.gesetz, pose: P.pose, uhr: P.mehr.uhr, wort: P.wort, abnahme, sek: 0, datum: new Date().toISOString() }, P.klasse != null ? { klasse: P.klasse } : {});
+            const akte = Object.assign({ sprosse: id, nr: i + 1, basis: P.basis, sha: S.sha, geraet: S.lage.adapter, version: S.lage.version, ort: D.ort, saat: G.saat, gesetz: D.gesetz, pose: P.pose, uhr: P.mehr.uhr, wort: P.wort, abnahme, sek: 0, datum: new Date().toISOString() }, P.klasse != null ? { klasse: P.klasse } : {}, tat ? { tat } : {});
             if (!da) Object.assign(akte, { traegt: false, fehler: "kein Bild nach zwei Versuchen" });
             else {
                 if (da !== datei) fs.renameSync(da, datei);
@@ -1048,6 +1086,8 @@ function selbsttest() {
     // (gültiger Seiten-Text); der Rumpf der Sprosse bleibt EINER (kein Zwilling), die Folge liegt in einem neuen Ordner
     const KF = SPROSSEN["mensch.sport.kunst#1"], takt = FOLGE_TAKT(400);
     t("die Folge: Meister oder Anfänger schießt je Pose 5 Bilder, 0,4 s Spiel dazwischen, der Loop läuft und ruht danach", !!KF.folge && KF.folge.n === 5 && KF.folge.ms === 400 && KF.ordner === "mensch.sport.kunst.1-b3" && /Folge von 5 Bildern/.test(KF.faecher) && /__loop\(true\)/.test(takt) && /finally \{ __loop\(false\); \}/.test(takt) && /setTimeout\(ok, 400\)/.test(takt) && (() => { try { new (Object.getPrototypeOf(async function () {}).constructor)(takt); return true; } catch { return false; } })() && Object.values(SPROSSEN).filter((d) => d.folge).length === 1);
+    const mitTat = faechern([{ pose: { px: 0 }, wort: "w", tat: ["lava", 8, 0, 8] }, { pose: { px: 1 }, wort: "v" }], [0.5], {});
+    t("der Tat-Schritt: eine Pose trägt ihre Tat (DSL als Daten) durch den Fächer, eine ohne Tat bleibt ohne", JSON.stringify(mitTat[0].tat) === '["lava",8,0,8]' && !("tat" in mitTat[1]) && SPROSSEN["planet.geologie.vulkan#1"].ort === "frei" && /\/dsl lava/.test(SPROSSEN["planet.geologie.vulkan#1"].faecher));
     let wurf = "";
     try {
         seiteVon("k2-mensch-stadt.js", "mensch.stadt.groesse", "GIBTESNICHT");
@@ -1064,9 +1104,9 @@ function selbsttest() {
 module.exports = { PFLANZEN_NAME, SPROSSEN, faechern, imWechsel, umfang, pngMass, MIN, MAX, ZEILEN, UHREN };
 if (require.main === module) {
     const cmd = process.argv[2];
-    const lauf = cmd === "--selftest" ? selbsttest : cmd === "start" ? start : cmd === "schiesse" ? schiesse : cmd === "stop" ? stop : cmd === "nachurteil" ? nachurteil : null;
+    const lauf = cmd === "--selftest" ? selbsttest : cmd === "start" ? start : cmd === "tuer" ? tuer : cmd === "schiesse" ? schiesse : cmd === "stop" ? stop : cmd === "nachurteil" ? nachurteil : null;
     if (!lauf) {
-        console.error("Aufruf: faecher.cjs start|schiesse|nachurteil|stop|--selftest (Kopf der Datei)");
+        console.error("Aufruf: faecher.cjs start|tuer|schiesse|nachurteil|stop|--selftest (Kopf der Datei)");
         process.exit(2);
     }
     Promise.resolve()
