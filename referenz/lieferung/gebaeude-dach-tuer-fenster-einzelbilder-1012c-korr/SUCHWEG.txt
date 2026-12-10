@@ -1,0 +1,3 @@
+2026-12-10, Zuercher Zeit. Die Uhrzeiten sind die Dateizeiten der Zwischenstaende auf der Box.
+13:07 Commons-API fuer File:Almhütte Villanderer Alm.jpg (extmetadata, Wikitext, revid 1120813893): Lizenzbaustein cc-by-sa-3.0, Autorenkasten Moroder gelesen.
+Die Stelle in /workspace/koordi-1012c/stage/gebaeude-dach-tuer-fenster-einzelbilder-1012c/INDEX.csv (Zeile dach_04) bestaetigt den abgeschnittenen Text.

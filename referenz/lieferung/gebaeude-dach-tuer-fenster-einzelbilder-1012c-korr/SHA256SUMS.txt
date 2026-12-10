@@ -1,0 +1,3 @@
+7758207fea75cb8d15d89e3bb03c6fdd5c6c866d4f3c8ea797fd96b7d5d96e37  ANTWORT.md
+dc366a28aaceb843b5f7db2ffeb3a01ffbbc988daf972bf843191cceceb3a6b4  SUCHWEG.txt
+28500488deca024017c3391b8f9bb13f1bb7ce2a2eb83f040226545676a3f03c  tafel_moroder-lizenzfeld-korr.csv

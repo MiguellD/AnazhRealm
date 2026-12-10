@@ -1,0 +1,12 @@
+Auszug aus der Flickr-Seite (abgerufen 2026-12-10 per curl):
+<title>20201029-NRCS-LSC-0509-CLIP | A tattered Texas state flag wa… | Flickr</title>
+"license": "https://creativecommons.org/publicdomain/mark/1.0/"
+license-info">
+	
+license-info">
+			
+title="Public Domain Work"
+title="Public Domain Work"
+"name": "Flickr"
+"name": "Flickr"
+"name": "U.S. Department of Agriculture"

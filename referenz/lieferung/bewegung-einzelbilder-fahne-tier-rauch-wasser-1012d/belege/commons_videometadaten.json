@@ -1,0 +1,54 @@
+{
+ "File:20201029-NRCS-LSC-0509-CLIP.webm": {
+  "url": "https://commons.wikimedia.org/wiki/File:20201029-NRCS-LSC-0509-CLIP.webm",
+  "lic": "Public domain",
+  "artist": "USDAgov",
+  "desc": "A tattered Texas state flag waves in the wind near Batesville, TX, on October 29, 2020. USDA Media by Lance Cheung.",
+  "date": "Taken on 2 December 2020, 17:49:31",
+  "revid": 1235209337,
+  "w": 1920,
+  "h": 1080,
+  "dur": 12.512,
+  "sha1": "100321ad612dbe483b33eedec20ff519e090b41c",
+  "wt": "== {{int:filedesc}} ==\n{{Information\n| description = {{en|1=A tattered Texas state flag waves in the wind near Batesville, TX, on October 29, 2020. USDA Media by Lance Cheung.}}\n| date = {{Taken on|2020-12-02T17:49:31Z|location=United States}}\n| source = [https://www.flickr.com/photos/usdagov/50673975486 20201029-NRCS-LSC-0509-CLIP]\n| author = [https://www.flickr.com/people/usdagov/ USDAgov]\n| other versions = <gallery>\n20201029-NRCS-LSC-0509-CLIP.jpg|JPG version\n</gallery>\n| other fields = {{information field|name=Flickr sets|value=Harvest; Schirmer Farms - Sesame Harvest}}{{information field|name=Flickr tags|value=harvest; sesame; texas}}\n}}\n=={{int:license-header}}==\n{{Flickrreview}}\n{{PD-USGov-USDA}}\n[[Category:Files from U.S. Department of Agriculture Flickr stream]]\n[[Category:U.S. Department of Agriculture Flickr files uploaded by OptimusPrimeBot with bad file names]]\n[[Category:Video display resolution 1920 x 1080]]\n\n[[Category:Uploaded with video2commons]]\n[[Category:Schirmer Farms]]"
+ },
+ "File:Peacock walking and eating.webm": {
+  "url": "https://commons.wikimedia.org/wiki/File:Peacock_walking_and_eating.webm",
+  "lic": "CC0",
+  "artist": "Mx. Granger",
+  "desc": "A male peacock walking and eating at Parque de Vacaciones de Funcionarios de UTE ANTEL.",
+  "date": "2017-05-24",
+  "revid": 1173726733,
+  "w": 1920,
+  "h": 1080,
+  "dur": 15.370000000000001,
+  "sha1": "a40a509e510193b0550501978e3cfaa8e373ca92",
+  "wt": "=={{int:filedesc}}==\n{{Information\n|description={{en|1=A male peacock walking and eating at {{w|Parque de Vacaciones de Funcionarios de UTE ANTEL||es}}.}}\n|date=2017-05-24\n|source={{own}}\n|author=[[User:Mx. Granger|Mx. Granger]]\n|permission=\n|other versions=\n}}\n{{Location|-34.425|-55.193}}\n\n=={{int:license-header}}==\n{{self|cc-zero}}\n\n[[Category:Pavo (male)]]\n[[Category:Videos of Pavo cristatus]]\n[[Category:Minas, Uruguay]]\n[[Category:Galliformes of Uruguay]]\n[[Category:Videos of 2017 from Uruguay]]\n[[Category:Nature of Lavalleja Department]]\n[[Category:Parque de Vacaciones UTE-ANTEL]]\n[[Category:2017 in Lavalleja Department]]\n[[Category:Videos of nature of Uruguay]]"
+ },
+ "File:Chimney smoke video dec 09.ogv": {
+  "url": "https://commons.wikimedia.org/wiki/File:Chimney_smoke_video_dec_09.ogv",
+  "lic": "CC BY-SA 3.0",
+  "artist": "Secretlondon",
+  "desc": "Smoke from a chimney. Taken at Samye Ling in Scotland.",
+  "date": "2009-12-29",
+  "revid": 856316369,
+  "w": 640,
+  "h": 480,
+  "dur": 10.64,
+  "sha1": "26f4a78520a11ff47cf2fec18e5286bbeb75a57e",
+  "wt": "== {{int:filedesc}} ==\n{{Information\n|Description={{en|1=Smoke from a chimney. Taken at Samye Ling in Scotland.}}\n|Source={{own}}\n|Author=[[User:Secretlondon|Secretlondon]]\n|Date=2009-12-29\n|Permission=\n|other_versions=\n}}\n{{location|55|17|15|N|3|11|11|W}}\n== {{int:license-header}} ==\n{{self|cc-by-sa-3.0|GFDL}}\n\n[[Category:Time-lapse videos from the United Kingdom]]\n[[Category:Videos of 2009]]\n[[Category:Videos of chimneys]]\n[[Category:Chimneys in Scotland]]\n[[Category:Video display resolution 640 x 480]]\n[[Category:Ogv videos]]"
+ },
+ "File:Sol Duc River flowing near salmon cascades 2022.webm": {
+  "url": "https://commons.wikimedia.org/wiki/File:Sol_Duc_River_flowing_near_salmon_cascades_2022.webm",
+  "lic": "CC BY-SA 4.0",
+  "artist": "Sea Cow",
+  "desc": "The Sol Duc River flowing near the salmon cascades in Olympic National Park.",
+  "date": "2022-06-02",
+  "revid": 1090006578,
+  "w": 3840,
+  "h": 2160,
+  "dur": 30.731,
+  "sha1": "a4bbe49e478666a8f86ca7bdb73ae282cde3d19f",
+  "wt": "=={{int:filedesc}}==\n{{Information\n|description={{en|1=The Sol Duc River flowing near the salmon cascades in Olympic National Park.}}\n|date=2022-06-02\n|source={{own}}\n|author=[[User:Sea Cow|Sea Cow]]\n|permission=\n|other versions=\n}}\n\n=={{int:license-header}}==\n{{self|cc-by-sa-4.0}}\n\n[[Category:Sol Duc River]]"
+ }
+}
