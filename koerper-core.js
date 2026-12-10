@@ -9948,6 +9948,10 @@
             return 0.2 * Math.min(z, 6);
         });
         if (Math.max.apply(null, stufe.map(Math.abs)) > 1e-9) v.push("der Fuß am Ende des Stücks steht neben dem Grund der Stufe: " + stufe.join(" "));
+        if (!wegFussSichtbar(quer, false)) v.push("der Fuß quer zum Hang (3 cm) hebt den Gehenden nicht in den Fuß");
+        if (wegFussSichtbar(d, false)) v.push("der Fuß am geraden Hang hebt den Gehenden in den Fuß");
+        if (wegFussSichtbar([0.015, 0, 0, 0], false) || !wegFussSichtbar([0, -0.015, 0, 0], true)) v.push("die Hysterese des Fußes hält nicht (1,5 cm: fern nein, nah ja)");
+        if (wegFussSichtbar([0.009, 0, 0, 0], true) || wegFussSichtbar([NaN, NaN, NaN, NaN], false)) v.push("der Fuß unter der halben Schwelle oder ohne Maß hält den Gehenden nah");
         return v;
     }
     // DER FUSS IM GRUND ZUR UHR DES BILDS (platz8, B3d der Schlange — GLIED Mensch/Bewegung, Sprosse erleben.spieler.praesenz#1): das Maß,
@@ -9974,6 +9978,16 @@
             aus.push(Z.y0 + Z.g * s + (Math.min(Math.max(t, 0), Z.L) - s) * gk - grund(Z.x0 + Z.ux * t + Z.uz * p[1], Z.z0 + Z.uz * t - Z.ux * p[1]));
         });
         return aus;
+    }
+    // TRÄGT DER GEHENDE DEN FUSS? (platz8, B3d — GLIED Mensch/Bewegung): `d` die vier Stellen Sohle − Grund des Satzes (`wegFussGrund`, m),
+    // `nah` trägt er ihn schon. Der Satz zeigt den Fuß sichtbar neben dem Grund ab `sicht` — dann trägt der Leib die EINE Fuß-IK des
+    // Spielers (`leibBeinQuer`, `_gaitTick`); der getragene hält sie bis zur Hälfte (`halt`), damit er am Rand nicht flackert.
+    // Prášák, Hoyet & O'Sullivan 2011 (Perception of footskate): Fuß-Versatz ab 21 mm sichtbar
+    var WEG_FUSS_SICHT = Object.freeze({ sicht: 0.021, halt: 0.5 });
+    function wegFussSichtbar(d, nah) {
+        var m = 0;
+        for (var i = 0; i < d.length; i++) if (Math.abs(d[i]) > m) m = Math.abs(d[i]);
+        return m >= WEG_FUSS_SICHT.sicht * (nah ? WEG_FUSS_SICHT.halt : 1);
     }
     // DIE SENKE DES BECKENS ÜBER ZWEI STEHENDEN FÜSSEN (Welt `_gaitApplyFussIK`, Körper-Studio `playFussAmBoden` — EIN Gesetz): `dyL`/`dyR`
     // der Boden unter jedem Fuß gegen die Sohle der Kapsel (m, + höher), `reich` das Bein (l1 + l2, m). Das Becken sinkt nur (heben
@@ -18939,6 +18953,8 @@
         // platz8 — DER FUSS IM GRUND ZUR UHR DES BILDS (Leser: stoff-gang _gangSatzFussImGrund · tuer-wege BAHN_DING)
         WEG_FUSS: WEG_FUSS,
         wegFussGrund: wegFussGrund,
+        WEG_FUSS_SICHT: WEG_FUSS_SICHT,
+        wegFussSichtbar: wegFussSichtbar,
         wegHangSelbsttest: wegHangSelbsttest,
         // praesenz3 — DIE LEIB-ANTWORT IM SELBEN TAKT: der freie Schritt nimmt die Tafel neu, der Nerv der wartenden Taste (Leser:
         // _loopFixedStep, Körper-Studio)

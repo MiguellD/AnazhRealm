@@ -3540,10 +3540,11 @@ class AnazhRealm_siedlung_bewohner {
                         // Rang. Bis hier lebten die vier Bedeutendsten (`nahLeiber` 4): am Brunnen nächst dem Platz von stadt-voll um 13 Uhr
                         // stand wohnhaus #742379 in 7,54 m im Bild (98 px Bedeutung) ohne Leib, der Fünfte hinter vier anderen, alle stehend.
                         const L = AnazhRealm.LOD_SCHIRM;
-                        // (und nur, wen etwas außer seiner Uhr bewegt — `_bewohnerBeeinflusst`; jeder andere geht im Satz)
+                        // (und nur, wen etwas außer seiner Uhr bewegt — `_bewohnerBeeinflusst` — oder wessen Fuß der Satz sichtbar
+                        // neben den Grund setzt — `_bewohnerFussSichtbar`, B3d; jeder andere geht im Satz)
                         if (
                             bd * BW.leibRegungM >= L.px * (b.nah ? 1 - L.hyst : 1) &&
-                            this._bewohnerBeeinflusst(S, b, spV)
+                            (this._bewohnerBeeinflusst(S, b, spV) || this._bewohnerFussSichtbar(b))
                         )
                             nah.push(b);
                     }
@@ -4690,6 +4691,31 @@ class AnazhRealm_siedlung_bewohner {
         const BW = AnazhRealm.BEWOHNER;
         const r = BW.begegnungM + BW.begegnungHystM * (b.nah ? 2 : 1) + spV * BW.ausweichS;
         return Number.isFinite(b.d2) && b.d2 < r * r;
+    }
+    // TRÄGT DER GEHENDE DEN FUSS? (platz8, B3d der Schlange; koerper `wegFussSichtbar` über `wegFussGrund`): der Satz zeigt den Gehenden
+    // auf seiner Zeile (`b.fp`, die Uhr wie `_bewohnerWegOrt`) oder — ohne Zeile, schon nah — an seiner Lage mit dem Gefälle seines
+    // Grunds zwischen den Füßen (± `vorFuss` · H in der Blickrichtung); steht eine der vier Sohlen sichtbar neben dem Grund, wählt ihn die EINE Nah-Wahl, und `_gaitTick` setzt seinen Fuß
+    // wie den des Spielers (`leibBeinQuer`). Der Preis bleibt der der Wahl (`nahLeiber`, `_leibPreis`). Bis hier ging jeder Gehende ohne
+    // Begegnung im Satz: am Hang schwebte oder steckte sein Fuß, rig 0 von 305. Band: Prášák, Hoyet & O'Sullivan 2011, ab 21 mm sichtbar
+    _bewohnerFussSichtbar(b, jetzt = this.state.spielZeit) {
+        if (!b.weg || b.drinnen || !b.leib) return false;
+        const K = window.__koerperCore;
+        const fo = AnazhRealm.PLAYER_FOOT_OFFSET * (b.groesse || 1);
+        const grund = (x, z) => this._leibGrund(x, z, b.sohleG) + fo;
+        const F = b.fp;
+        let Z, s;
+        if (F && F.weg === b.weg && !b.nah) {
+            Z = { x0: F.x0, y0: F.y0, z0: F.z0, ux: F.ux, uz: F.uz, g: F.gefaelle, L: F.L };
+            s = AnazhRealm._wegS(AnazhRealm.WEG_ZAHLEN, F.t0, F.v, F.L, jetzt);
+        } else {
+            const p = b.leib.position;
+            const [ux, uz] = [Math.sin(b.leib.rotation.y), Math.cos(b.leib.rotation.y)];
+            const a = K.WEG_HANG.vorFuss * 1.75 * (b.groesse || 1);
+            const g = (grund(p.x + ux * a, p.z + uz * a) - grund(p.x - ux * a, p.z - uz * a)) / (2 * a);
+            Z = { x0: p.x - ux, y0: p.y - g, z0: p.z - uz, ux, uz, g, L: 2 };
+            s = 1;
+        }
+        return K.wegFussSichtbar(K.wegFussGrund(Z, s, 1.75 * (b.groesse || 1), grund), !!b.nah);
     }
 
     // DER WEG ALS ZEILE (bewohner21; Schöpfer 7.12.: „eine ferne person muss keine mögliche änderung erwägen, lauft autonom … nur eine
