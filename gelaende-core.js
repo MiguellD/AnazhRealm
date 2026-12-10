@@ -3230,7 +3230,7 @@
     // Die Erstarrungs-Wärme trägt der Gang nicht (sie verzögerte die Erstarrung um ~ L/(c·ΔT)).
     // DER GANG UND DIE GLUT sind EIN Gesetz jedes heißen Körpers der Welt (`waermeGang`, `glutAus`: die Lava, der Stahl der Esse).
     // DIE HAUT (vulkan#1, C8): was das Auge sieht, ist nicht die Decke, sondern ihre Oberfläche über einer KRUSTE, die mit √t
-    // wächst — Hon, Kauahikaua, Denlinger, Mackay 1994 (Geology 22, Kilauea): C = 0,0779 m·√(t/h), T_Haut = 303 − 140·log10(t/h) °C.
+    // wächst — Hon, Kauahikaua, Denlinger, Mackay 1994 (GSA Bull. 106:351, Kilauea): C = 0,0779 m·√(t/h), T_Haut = 303 − 140·log10(t/h) °C.
     // Die Haut steht im Gleichgewicht: Leitung durch die Kruste k·(T_schmelz − T)/C = ε·σ·(T⁴ − T_Luft⁴) + h·(T − T_Luft)
     // (Keszthelyi & Denlinger 1996: Basalt ε 0,95, k ≈ 1 W/(m·K), freie Konvektion ~ 20 W/(m²·K); am Wasser Filmsieden ~ 1 000).
     // Bis hier lief die ganze Decke als EIN Newton-Körper (τ = ρ·c·d/α ≈ 3,9 h): die Haut glühte 3,8 h statt 93 s.
