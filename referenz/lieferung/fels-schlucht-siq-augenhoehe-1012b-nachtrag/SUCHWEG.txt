@@ -1,0 +1,8 @@
+fels-schlucht-siq-augenhoehe-1012b-nachtrag — Suchweg 10.12.2026 (Zürich), Quellen-Leiter
+1. Wikimedia Commons (API-Suche, 10.12.2026): nicht sinnvoll (nur Zahlen)
+2. Openverse: nicht sinnvoll
+3. iNaturalist: nicht sinnvoll
+4. US-Behörden (Public domain): nicht nötig
+5. CC-BY-Zeitschriften (Europe PMC, LICENSE „cc by“): Alexandria-Nachtrag: MDPI Geosciences 2022 und Water 2020 (CC BY)
+Übernommen: 8 Tafelzeilen
+Lücke: Neigung einer Schutthalde, eindeutig gemessen
