@@ -354,6 +354,45 @@ function refLogs(ordner, muster, seit = 0) {
 // (Arbeit an den Agenten mit der kürzesten Schlange); gemessen 8.12. 12:47: 4 Macher in EINER Schlange an 4496, „/mappe wartet auf Akt
 // 2553 seit 36 s“, die OMEN-Welt 4851 leer
 const HEIM = Object.freeze({ geraete: Object.freeze({ Radeon: 4496, OMEN: 4851 }), aktMs: 20000, lebtS: 3600, briefMs: 30 * 60e3, p95Max: 100 });
+// DAS GEDÄCHTNIS DER FREMDEN TÜR (Satz 8, A21) — Band: Kubernetes Informer/List-Watch (2016): jeder Leser liest den lokalen Cache, 0 Rufe
+// an den Server je Frage; Lamport 1978: ein fremder Stand ist nur mit seiner Zeit wahr. Der Wächter eines Geräts legt das `/akt` seiner
+// Tür klein mit `um` in seinen werk-stand (`abgleich` ≤ 60 s, ≈ 2 s nach jeder Regung), der Wächter hier hält es im Wunden-Blatt, der
+// Brief liest es und altert `seitSchritt` um (jetzt − um); älter als `altMs` (3 Abgleiche) schweigt die Tür beim Namen (der NERV)
+const TUER_GED = Object.freeze({ schritte: 48, reihe: 32, fremd: 64, text: 160, altMs: 3 * 60e3, blatt: "anazh-werk-wunden.json" });
+// (rein) das `/akt` einer Tür → ihr Gedächtnis { um, schritte, reihe, halter, leistung, haushalt, fremd } (nur Felder, die der Brief liest)
+function tuerGedaechtnis(t, um) {
+    if (!t || typeof t !== "object" || !Number.isFinite(um)) return null;
+    const G = TUER_GED, txt = (v) => (typeof v === "string" ? v.slice(0, G.text) : v); // prettier-ignore
+    const flach = (o) => (o && typeof o === "object" ? Object.fromEntries(Object.entries(o).filter(([, v]) => v == null || typeof v !== "object").slice(0, 24).map(([k, v]) => [k, txt(v)])) : null); // prettier-ignore
+    const geraete = t.haushalt && t.haushalt.geraete && typeof t.haushalt.geraete === "object" ? Object.fromEntries(Object.entries(t.haushalt.geraete).slice(0, 8).map(([h, g]) => [h, { deckel: g && Number.isInteger(g.deckel) ? g.deckel : null }])) : null; // prettier-ignore
+    return {
+        um,
+        schritte: Object.fromEntries(Object.entries(t.schritte && typeof t.schritte === "object" ? t.schritte : {}).slice(0, G.schritte).map(([a, s]) => [a, flach(s)])), // prettier-ignore
+        reihe: (Array.isArray(t.reihe) ? t.reihe : []).slice(0, G.reihe).map(flach),
+        halter: flach(t.halter),
+        leistung: t.leistung && Number.isFinite(t.leistung.p95) ? { p95: t.leistung.p95 } : null,
+        haushalt: geraete ? { ich: txt(t.haushalt.ich || null), geraete } : null,
+        fremd: (Array.isArray(t.fremd) ? t.fremd : []).slice(0, G.fremd).filter((h) => h && typeof h === "object").map((h) => ({ autor: txt(h.autor), datei: txt(h.datei), baum: txt(h.baum) })), // prettier-ignore
+    };
+}
+// (rein) das Gedächtnis zur Stunde `jetzt` → das `akt` des Briefs (seitSchritt gealtert) | { fehler } — der NERV: fehlt es oder ist es
+// älter als `altMs`, nennt der Fehler Gerät, Alter und Schwelle (die Wahl zählt die Tür dann wie eine schweigende: Last ∞)
+function tuerAusGedaechtnis(g, jetzt, geraet = "?") {
+    if (!g || !Number.isFinite(g.um)) return { fehler: `kein Gedächtnis der Tür ${geraet} im Wunden-Blatt (ihr Wächter trägt kein akt im werk-stand)` }; // prettier-ignore
+    const alt = jetzt - g.um;
+    if (alt > TUER_GED.altMs) return { fehler: `Gedächtnis der Tür ${geraet} ist ${Math.round(alt / 1000)} s alt (Schwelle ${TUER_GED.altMs / 1000} s: 3 Abgleiche ihres Wächters)` }; // prettier-ignore
+    const dt = Math.max(0, alt / 1000);
+    const schritte = Object.fromEntries(Object.entries(g.schritte || {}).map(([a, s]) => [a, s && Number.isFinite(s.seitSchritt) ? { ...s, seitSchritt: s.seitSchritt + dt } : s])); // prettier-ignore
+    return { akt: { ...g, schritte, alterS: Math.round(dt) } };
+}
+// der Selbsttest des Nervs: frisch → akt mit gealtertem seitSchritt · alt → feuert · fehlt → feuert
+function tuerGedaechtnisSelbsttest() {
+    const g = tuerGedaechtnis({ schritte: { a: { buchstabe: "R", seitSchritt: 10, blatt: { x: 1 } } }, fremd: [{ autor: "a", datei: "d", baum: "b", text: "x" }], leistung: { p95: 20 } }, 1000); // prettier-ignore
+    const frisch = tuerAusGedaechtnis(g, 6000, "T"), alt = tuerAusGedaechtnis(g, 1000 + TUER_GED.altMs + 1, "T"), leer = tuerAusGedaechtnis(null, 0, "T"); // prettier-ignore
+    const ok = frisch.akt && frisch.akt.schritte.a.seitSchritt === 15 && !("blatt" in frisch.akt.schritte.a) && !("text" in frisch.akt.fremd[0]) && /alt/.test(alt.fehler || "") && /kein Gedächtnis/.test(leer.fehler || ""); // prettier-ignore
+    if (!ok) throw new Error("tuerGedaechtnisSelbsttest: der Nerv der fremden Tür schweigt oder lügt");
+    return true;
+}
 // (rein) der Deckel eines Geräts aus dem Haushalt, den seine Tür (oder die Tür dieses Geräts) nennt — `haushalt.geraete[<rechner>].deckel`,
 // der Rechner ist `host`, für dieses Gerät `haushalt.ich` → Zahl | null (kein Haushalt: kein Deckel, die Zeile der Last nennt „Deckel ?“)
 function heimDeckel(k, kand = []) {
@@ -879,12 +918,14 @@ async function heimBestimmen({ aktVon, port, baum, neu, jetzt, ohneOrt = false, 
 // DIE LAST OHNE BRIEF (tuer3; `werkbank.cjs brief last`): dieselbe Frage an beide Türen wie der Brief, ohne Platz und ohne Eintrag —
 // je Tür die lebenden Macher und die Reihe, darunter beim Namen, wen erst der Platz (sein Agent) aus der Last nimmt
 // beide Türen fragen (`aktVon`, welt-boot.cjs): die Kandidaten des Heims, je { geraet, host, port, akt | fehler } — EIN Griff für die Last-Tafel
-// und die Schlange (platz1: ihr Halter einer Zeile und ihres Orts liest dieselben Antworten wie der Brief)
-async function tuerenFragen({ aktVon, port }) {
+// und die Schlange (platz1: ihr Halter einer Zeile und ihres Orts liest dieselben Antworten wie der Brief). Die Tür DIESES Geräts antwortet
+// live; eine FREMDE Tür ist ihr Gedächtnis im Wunden-Blatt (A21, `tuerAusGedaechtnis`) — kein Ruf über den Raum, keine Wartezeit
+async function tuerenFragen({ aktVon, port, jetzt = Date.now(), fremd }) {
     const WL = require("./wort.cjs");
     const hierName = WL.GERAETE[WL.geraetHier()] || WL.geraetHier();
     const kand = [{ geraet: hierName, host: null, port }, ...Object.entries(HEIM.geraete).filter(([g]) => g !== hierName && HEIM.geraete[hierName]).map(([g, p]) => ({ geraet: g, host: Object.keys(WL.GERAETE).find((h) => WL.GERAETE[h] === g), port: p }))]; // prettier-ignore
-    return Promise.all(kand.map((k) => aktVon(k.host, k.port, HEIM.aktMs).then((akt) => ({ ...k, akt }), (e) => ({ ...k, fehler: e.message })))); // prettier-ignore
+    const F = fremd || (kand.some((k) => k.host) ? (() => { try { return JSON.parse(fs.readFileSync(path.join(require("os").tmpdir(), TUER_GED.blatt), "utf8")).fremd || {}; } catch { return {}; } })() : {}); // prettier-ignore
+    return Promise.all(kand.map((k) => (k.host ? { ...k, ...tuerAusGedaechtnis(F[k.host] && F[k.host].akt, jetzt, k.geraet) } : aktVon(null, k.port, HEIM.aktMs).then((akt) => ({ ...k, akt }), (e) => ({ ...k, fehler: e.message }))))); // prettier-ignore
 }
 async function lastTafel({ aktVon, port, jetzt = Date.now() }) {
     const gefragt = await tuerenFragen({ aktVon, port });
@@ -1775,6 +1816,7 @@ async function brief(buch, ctx) {
             if (!(briefe[neu] && zeileVon(briefe[neu].fuenf && briefe[neu].fuenf.gesetz).join() === belegt.zeilen.join() && j - briefe[neu].um < BELEGT.lebenMs)) require("./wort.cjs").wortAnhaengen([{ b: { macher: neu, um: j, studio: null, fuenf: fuenf.fuenf } }]); // prettier-ignore
         });
     };
+    glied("Vorgänger");
     const heim = ctx.aktVon ? await heimBestimmen({ aktVon: ctx.aktVon, port, baum, neu, jetzt, buch, belegt, fuenf: fuenf && fuenf.fuenf, ohneOrt: !baumArg && path.resolve(baum) === path.resolve(root), pruef, gefragtVorab: heimFrage, glied }) : null; // prettier-ignore
     if (!geprueft) pruef([]);
     glied("Heim");
@@ -2651,6 +2693,11 @@ function wahlSelbsttest(worte) {
 }
 function briefSelbsttest() {
     const f = [];
+    try {
+        tuerGedaechtnisSelbsttest();
+    } catch (e) {
+        f.push(e.message);
+    }
     // DIE SCHLANGE (tuer4): A1 hält tuer4 (Buch werkbank, Radeon), A2 ist OMEN, B1 beide und frei → die Radeon zieht B1, die OMEN A2;
     // eine Zeile ohne Form steht beim Namen; C trägt die nächste ungebuchte Sprosse mit Maß-Wort zuerst, nie eine gebuchte
     const plan = ["# PLAN", "## SCHLANGE", "- A1 · werkbank · Schlange in der Werkstatt · Ort scripts/werkbank.cjs · — · Gerät radeon", "- A2 · licht · Belichtung k als f(t) · Ort welt-licht.js · Sprosse planet.kosmos.himmelsmechanik S1 · Gerät omen", "- B1 · referenz · Klassen-Statistik · Ort scripts/lib/referenz-bogen.cjs · — · Gerät beide", "- A9 kaputt", "## STAND", "- A3 · x · y · Ort z · Sprosse — · Gerät radeon"].join("\n"); // prettier-ignore
@@ -2871,7 +2918,7 @@ function briefSelbsttest() {
     return f;
 }
 
-module.exports = { deklSpannen, ortBloecke, woSpannen, woBefehl, BLOCK, ortKarte, ortAusErbe, ortDesZugs, ortZeilen, wahlReihe, familieWurzel, schlangeZahl, cZeile, standZeilen, startZeilen, freiePlaetzeLesen, endeVon, brief, briefeJetzt, laufAuftrag, ortWissen, gitLos, ORT_DATEI, schlangeLesen, schlangeHier, schlangeText, SCHLANGE, zeileVon, schliesseZeile, schlussVon, briefZeilen, schlangeSchluessel, schlangeRumpfZeile, rumpfMitSchlange, leistungsZeile, landeSchluessel, landeSoll, lastTafel, heimWahl, HEIM, PLATZ, platzLebt, platzVon, platzTot, transkriptEndet, briefKoordinator, koordinatorPunkte, journalBlock, lehrenZeilen, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF, lebenszeichen, lebtVon, BELEGT };
+module.exports = { deklSpannen, ortBloecke, woSpannen, woBefehl, BLOCK, ortKarte, ortAusErbe, ortDesZugs, ortZeilen, wahlReihe, familieWurzel, schlangeZahl, cZeile, standZeilen, startZeilen, freiePlaetzeLesen, endeVon, brief, briefeJetzt, laufAuftrag, ortWissen, gitLos, ORT_DATEI, schlangeLesen, schlangeHier, schlangeText, SCHLANGE, zeileVon, schliesseZeile, schlussVon, briefZeilen, schlangeSchluessel, schlangeRumpfZeile, rumpfMitSchlange, leistungsZeile, landeSchluessel, landeSoll, lastTafel, heimWahl, HEIM, PLATZ, platzLebt, platzVon, platzTot, transkriptEndet, briefKoordinator, koordinatorPunkte, journalBlock, lehrenZeilen, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF, lebenszeichen, lebtVon, BELEGT, TUER_GED, tuerGedaechtnis, tuerAusGedaechtnis, tuerGedaechtnisSelbsttest };
 // (platz6) DIE PROBE DES SCHLOSSES (Selbsttest „Zug A13“ (4)): ein Kind wartet bis zur gemeinsamen ms, zieht aus dem Buch die erste freie
 // Zeile, hält sie 150 ms zwischen Lesen und Schreiben (das Fenster des Briefs, gestaucht) und nennt sie — mit `ohne` am Schloss vorbei
 if (require.main === module && process.env.ANAZH_ZUG_PROBE) {

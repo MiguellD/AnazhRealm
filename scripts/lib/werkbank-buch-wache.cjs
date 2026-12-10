@@ -299,6 +299,8 @@ async function buchWache() {
             // DER ZUSTAND UND DIE GLIEDER DER WELT (fluss 38) aus demselben `/akt` — auch, wenn die Seite lädt und keinen Lese-Ruf nimmt
             ort.zustand = weltZustand(t);
             ort.glieder = gliederStand(t.glieder);
+            // DAS GEDÄCHTNIS DER TÜR (A21, Satz 8): dasselbe `/akt` klein mit Zeit im werk-stand — der Brief am anderen Gerät liest es statt eines Rufs
+            ort.akt = require("./brief.cjs").tuerGedaechtnis(t, Date.now());
         } catch {
             je = {}; // die Tür schweigt: kein Akt, die Bäume bleiben die Tatsache
             ort.zustand = weltZustand(null);
@@ -550,7 +552,7 @@ async function buchWache() {
                     // (platz7, A20a (3)) unter dem Deckel zählen die lebenden Plätze der Schlange (`schlangeZahl` → `zeug.plaetze`), nie die
                     // Bäume des Wächters — dieselbe Zahl wie Kachel und Ansicht; ohne Zahl im Stand steht es nicht unter dem Deckel
                     const unter = zeug.haushalt && Number.isInteger(zeug.haushalt.deckel) && Number.isFinite(zeug.plaetze) && zeug.plaetze < zeug.haushalt.deckel; // prettier-ignore
-                    fremd.set(s.geraet.slice(0, 40), { zeug, unterSeit: unter ? (vorher && vorher.unterSeit) || Date.now() : null, gehoert: Date.now(), haushalt: s.haushalt && typeof s.haushalt === "object" && Number.isFinite(s.haushalt.usd) ? s.haushalt : null, wunden: folgeWundenSieben(s.wunden), beendet: (Array.isArray(s.beendet) ? s.beendet : []).slice(0, 8).filter((b) => b && typeof b.name === "string" && Number.isFinite(b.um)).map((b) => ({ name: b.name.slice(0, 40), grund: String(b.grund || "").slice(0, 80), um: b.um })), arbeiter: s.arbeiter.slice(0, 16).map((a) => { const bs = (Array.isArray(a.buecher) ? a.buecher : []).slice(0, 48).filter((b) => b && typeof b.buch === "string"); return { name: String(a.name || "?").slice(0, 40), baum: typeof a.baum === "string" ? a.baum.slice(0, 60) : null, buecher: bs.map((b) => b.buch.slice(0, 100)).filter(Boolean), seit: Object.fromEntries(bs.filter((b) => Number.isFinite(b.seit)).map((b) => [b.buch.slice(0, 100), b.seit])) }; }) }); // prettier-ignore
+                    fremd.set(s.geraet.slice(0, 40), { zeug, akt: s.akt && typeof s.akt === "object" && Number.isFinite(s.akt.um) ? s.akt : null, unterSeit: unter ? (vorher && vorher.unterSeit) || Date.now() : null, gehoert: Date.now(), haushalt: s.haushalt && typeof s.haushalt === "object" && Number.isFinite(s.haushalt.usd) ? s.haushalt : null, wunden: folgeWundenSieben(s.wunden), beendet: (Array.isArray(s.beendet) ? s.beendet : []).slice(0, 8).filter((b) => b && typeof b.name === "string" && Number.isFinite(b.um)).map((b) => ({ name: b.name.slice(0, 40), grund: String(b.grund || "").slice(0, 80), um: b.um })), arbeiter: s.arbeiter.slice(0, 16).map((a) => { const bs = (Array.isArray(a.buecher) ? a.buecher : []).slice(0, 48).filter((b) => b && typeof b.buch === "string"); return { name: String(a.name || "?").slice(0, 40), baum: typeof a.baum === "string" ? a.baum.slice(0, 60) : null, buecher: bs.map((b) => b.buch.slice(0, 100)).filter(Boolean), seit: Object.fromEntries(bs.filter((b) => Number.isFinite(b.seit)).map((b) => [b.buch.slice(0, 100), b.seit])) }; }) }); // prettier-ignore
                     schreibeWunden();
                 }
             }
