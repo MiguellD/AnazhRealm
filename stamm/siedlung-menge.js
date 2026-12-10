@@ -68,7 +68,8 @@ class AnazhRealm_siedlung_menge {
         // Größe 1, die Beinlänge je Größe 1 (das Tempo des Tags, `_bewohnerGeburt`) und die Zeile ihrer Gelenk-Gestalt (die
         // Grenze der Grobstufe, `_bewohnerGelenkAb`) — wer ohne Leib steht und geht, liest sie hier (`_bewohnerBeinMass`)
         const rig = u.rig;
-        if (!G.mass) {
+        if (!G.mass || G.massStand !== S.massStand) {
+            G.massStand = S.massStand; // (ein Gedächtnis des Körper-Buchs: `_bewohnerKoerperNeu` hebt den Stand)
             const M0 = this._gaitBeinMass(rig);
             G.mass = {
                 knie: rig.legL.knee.position.clone(),
@@ -85,6 +86,8 @@ class AnazhRealm_siedlung_menge {
             const echt = !(this.state.renderer && this.state.renderer._isHeadlessNull);
             if (echt && !(this._trefferGliedNamen && this._trefferGliedNamen.has(u.gattung))) this._gliederBestellen(g);
         }
+        // (las er seine Zahlen an einem Maß aus dem alten Buch oder ohne Maß — jetzt steht es: er liest sie hier, `_bewohnerKoerperNeu`)
+        if (b.ableitStand === S.ableitStand && b.massStand !== (S.massStand | 0)) this._bewohnerLeibZahlen(S, b);
         const { teile, ruhe } = this._leibBauAn(g, G.dK, b.bauZu);
         u._tierBaum = { teile, wrap: gl.nah.parent, ruhe };
         // das Bein seines Baus ist EINE Zahl (`_bewohnerBeinMass`): sein Rig liest sie, wie sein Stand sie las

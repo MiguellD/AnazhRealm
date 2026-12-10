@@ -2978,7 +2978,7 @@ class AnazhRealm_siedlung_bewohner {
         g.userData._feldLageVon = b._feldLageVon = { b, S };
         b.bauZu = Object.assign({}, G.dK, b.bau);
         b.leib = g;
-        if (!G.mass) {
+        if (!G.mass || G.massStand !== S.massStand) {
             if (!this._bewohnerLeibAn(S, b)) {
                 b.leib = false;
                 return;
@@ -3009,6 +3009,12 @@ class AnazhRealm_siedlung_bewohner {
         b.beinL = Math.max(0.3, G.mass.beinL * b.groesse);
         b.tempoBand = window.__koerperCore.leibGehen(b.beinL);
         this._bewohnerGang(b); // × lauf, mit dem Delta seines Satzes (der Kranke)
+        b.massStand = S.massStand | 0; // (seine Zahlen tragen den Stand des Maßes, an dem sie gelesen sind — `_bewohnerLeibAn`)
+    }
+    // das Maß der Gestalt trägt den Stand des Körper-Buchs (`G.massStand`, `_bewohnerKoerperNeu`): nur dann liest ein Kopf daran
+    _bewohnerMassFrisch(S, b) {
+        const G = S.gestalten[b.gestalt];
+        return !!(G && G.mass && G.massStand === S.massStand);
     }
     // DER SATZ DER SIEDLUNG, sobald einer ihn tragen kann: am ersten Leib mit Maß (`AnazhRealm.satzTraeger`; die Zeilen seines Gangs
     // und seiner Stände backt der Takt, `_bewohnerGangBacken`). DIE MENGE TRÄGT KEIN FELD (menge-voll-3): bis hier backte jede
@@ -9530,15 +9536,10 @@ class AnazhRealm_siedlung_bewohner {
                 // trägt nur den Schirm (ein Rig oder draußen, gesehen, nicht fern); jeder andere leitet bei seinem Eintritt ab
                 // (`_bewohnerAbleitEintritt`: `_sichtTritt`, `_bewohnerLeibAn`). Bis hier ging jeder der 695 Köpfe in die Reihe
                 const t1 = performance.now();
-                S.ableitStand = (S.ableitStand | 0) + 1;
-                const rig = (b) => !!(b.leib && b.leib.userData.rig);
-                const imSchirm = S.liste.filter((b) => rig(b) || (!b.drinnen && b.gesehen !== false && b.ruht !== "fern")); // prettier-ignore
-                const vorB = new Map(imSchirm.filter(rig).map((b) => [b, S_(leibEin(b), true)]));
-                const reihe = kc.bewohnerAbleitReihe(imSchirm.map((b) => (b.gesehen !== false ? 2 : 0) + (b.leib ? 1 : 0))); // prettier-ignore
-                const A = (S.ableitung = { reihe: reihe.map((i) => imSchirm[i]), i: 0, n: reihe.length, eintritt: 0, bilder: 0 }); // prettier-ignore
-                A.it = this._bewohnerAbleitSchritte(S, A, (b) => vorB.get(b) !== S_(leibEin(b), false));
-                abgeleitet += reihe.length;
-                spaeter += S.liste.length - reihe.length;
+                const vorB = new Map(S.liste.filter((b) => b.leib && b.leib.userData.rig).map((b) => [b, S_(leibEin(b), true)])); // prettier-ignore
+                const n = this._bewohnerAbleitLegen(S, (b) => vorB.get(b) !== S_(leibEin(b), false));
+                abgeleitet += n;
+                spaeter += S.liste.length - n;
                 uhr.reihe += performance.now() - t1;
                 // (der Satz und das Buch der Abende bleiben: sie sind Gedächtnisse unter ihrem eigenen Schlüssel — trifft der Tausch ein
                 // Glied ihrer Hülle, backt der Takt den Satz hinter dem stehenden neu (`_bewohnerGangBacken`) und rechnet das Buch neu
@@ -9569,6 +9570,18 @@ class AnazhRealm_siedlung_bewohner {
         const r1 = (x) => Math.round(x * 10) / 10;
         return `${bleiben} Leiber stehen, ${gebaut} neu gebaut (Schlüssel anders: ${anders}), ${abgeleitet} Köpfe im Schirm leiten am Ort in Schritten ab, ${spaeter} bei ihrem Eintritt · Leser ${r1(performance.now() - uhr.t0)} ms (Hüllen ${r1(uhr.huellen)} · Gestalten ${r1(uhr.gestalten)} · Reihe ${r1(uhr.reihe)})${g ? "" : " — ohne Gießer-Urteil"}`; // prettier-ignore
     }
+    // DIE REIHE DER ABLEITUNG LEGEN (platz5, A16; beide Wege eines Tauschs von koerper-core: dieselben Vorlagen im Leser, andere in
+    // `_bewohnerKoerperNeu`): der Stand des Körper-Buchs steigt (`S.ableitStand`), die Reihe trägt nur den Schirm (ein Rig oder
+    // draußen, gesehen, nicht fern), der gesehene Leib zuerst (koerper `bewohnerAbleitReihe`); jeder andere leitet bei seinem
+    // Eintritt ab (`_bewohnerAbleitEintritt`). `leibAnders(b)`: sein Leib geht (sein Schlüssel). → die Zahl der Köpfe in der Reihe
+    _bewohnerAbleitLegen(S, leibAnders) {
+        S.ableitStand = (S.ableitStand | 0) + 1;
+        const imSchirm = S.liste.filter((b) => (b.leib && b.leib.userData.rig) || (!b.drinnen && b.gesehen !== false && b.ruht !== "fern")); // prettier-ignore
+        const reihe = window.__koerperCore.bewohnerAbleitReihe(imSchirm.map((b) => (b.gesehen !== false ? 2 : 0) + (b.leib ? 1 : 0))); // prettier-ignore
+        const A = (S.ableitung = { reihe: reihe.map((i) => imSchirm[i]), i: 0, n: reihe.length, eintritt: 0, bilder: 0 }); // prettier-ignore
+        A.it = this._bewohnerAbleitSchritte(S, A, leibAnders);
+        return reihe.length;
+    }
     // DER EINTRITT EINES KOPFS (platz5, A16): trägt er nicht den Stand des Körper-Buchs seiner Siedlung (`b.ableitStand`), steht er
     // vorn in der Reihe der Ableitung (`S.ableitung`, die offene Schlange) — sie läuft schon, oder sie beginnt mit ihm. `jetzt`: der
     // Leib wird in diesem Takt gebaut (`_bewohnerLeibAn`) — dann leitet er sofort ab (≈ 0,15 ms je Kopf), nie aus dem alten Buch
@@ -9576,7 +9589,8 @@ class AnazhRealm_siedlung_bewohner {
         if (b.ableitStand === S.ableitStand) return false;
         if (jetzt) {
             for (const W = this._bewohnerGenome(S, [b]); !W.next().done;);
-            if (b.leib && S.gestalten[b.gestalt] && S.gestalten[b.gestalt].mass) this._bewohnerLeibZahlen(S, b);
+            if (b.bauZu) b.bauZu = Object.assign({}, S.gestalten[b.gestalt].dK, b.bau); // (der Bau, auf den sein Leib gleich gießt)
+            if (b.leib && this._bewohnerMassFrisch(S, b)) this._bewohnerLeibZahlen(S, b);
             if (S.ableitung) S.ableitung.eintritt++;
             return true;
         }
@@ -9600,6 +9614,16 @@ class AnazhRealm_siedlung_bewohner {
             A.i += J; // (wer seit dem Tausch ging, ist nicht mehr da)
             if (!teil.length) continue;
             n += teil.length;
+            // DAS MASS DER GESTALT IST EIN GEDÄCHTNIS DES KÖRPER-BUCHS (`G.massStand` ↔ `S.massStand`, `_bewohnerKoerperNeu`): der erste
+            // Kopf einer Gestalt in der Reihe misst es an seinem Leib (`_bewohnerLeibAn`, ≈ 1,7 ms; nie am Fahrer, trägt sie einen
+            // anderen) — ein Schritt je Gestalt, bevor ein Kopf seine Zahlen liest
+            for (const gi of new Set(teil.map((b) => b.gestalt))) {
+                const G = S.gestalten[gi];
+                if (!G || (G.mass && G.massStand === S.massStand)) continue;
+                const m = teil.find((b) => b.gestalt === gi && b.leib && !b.amSteuer) || teil.find((b) => b.gestalt === gi && b.leib); // prettier-ignore
+                if (m && !m.leib.userData.rig && this._bewohnerLeibAn(S, m)) this._bewohnerBackt(S, m);
+                yield 0;
+            }
             for (const W = this._bewohnerGenome(S, teil); !W.next().done;);
             yield 0; // (das Genom und der Leib sind zwei Schritte: der erste Kopf nach dem Tausch zahlt beide kalt, zusammen 5,4 ms)
             for (const b of teil) {
@@ -9610,7 +9634,7 @@ class AnazhRealm_siedlung_bewohner {
                     continue;
                 }
                 if (b.bauZu) b.bauZu = Object.assign({}, S.gestalten[b.gestalt].dK, b.bau);
-                if (S.gestalten[b.gestalt].mass) this._bewohnerLeibZahlen(S, b);
+                if (this._bewohnerMassFrisch(S, b)) this._bewohnerLeibZahlen(S, b);
             }
             yield teil.length;
         }
@@ -9634,7 +9658,7 @@ class AnazhRealm_siedlung_bewohner {
         return true;
     }
     // … und im Takt, sobald jede Vorlage der Siedlung im Memo liegt: die Leiber gehen (auch der des Backens), der Satz fällt,
-    // je Gestalt misst ein neuer Leib ihr Maß (wie bei der Geburt), jeder Bewohner liest seine Zahlen neu, der Satz entsteht am ersten
+    // je Gestalt misst ein neuer Leib ihr Maß (wie bei der Geburt), der Schirm leitet in Schritten ab, der Satz entsteht am ersten
     // Leib, die Nah-Wahl zieht die Leiber im nächsten Takt neu an (`_bewohnerLeibAn`)
     _bewohnerKoerperNeu(S, memo) {
         if (!memo || [...S.gestalten, ...S.raeume].some((G) => G.keys.some((k) => !memo.has(k)))) return false;
@@ -9650,19 +9674,15 @@ class AnazhRealm_siedlung_bewohner {
             }
         if (S.satz) this._gangSatzAbschied(S.satz);
         S.satz = null;
-        for (const G of S.gestalten) G.mass = null;
-        for (const b of S.liste) if (b.leib) b.bauZu = Object.assign({}, S.gestalten[b.gestalt].dK, b.bau);
-        // je Gestalt misst ein Leib ihr Maß — zuerst nie am Fahrer (sein Leib gehört dem Wagen, `_verkehrSitz`; wie beim Backen,
-        // `_bewohnerGangBacken`), dann, wo eine Gestalt nur Fahrer trägt, an einem von ihnen: jede Gestalt mit Leuten trägt ihr Maß
-        for (const fahrer of [false, true])
-            for (const b of S.liste) {
-                const G = b.leib && S.gestalten[b.gestalt];
-                if (G && !G.mass && !!b.amSteuer === fahrer && this._bewohnerLeibAn(S, b)) this._bewohnerBackt(S, b);
-            }
-        for (const b of S.liste) {
-            if (!b.leib || !S.gestalten[b.gestalt].mass) continue;
-            this._bewohnerLeibZahlen(S, b);
-        }
+        // NUR DER SCHIRM (platz5, A16; Gebot 7 — Epic 2022, Animation Budget Allocator 1,0 ms je Bild): die Reihe trägt die Köpfe
+        // im Schirm unter dem Eimer, jeder andere leitet bei seinem Eintritt ab (`_bewohnerAbleitLegen`, derselbe Weg wie bei
+        // denselben Vorlagen); der Leib, der das Maß misst, liest danach seine Zahlen (`_bewohnerLeibAn`). Bis hier las dieser Takt
+        // Bau und Zahlen JEDES Kopfs (Daetert 695 Köpfe, Zahlen 13 ms) und ließ ihr Genom im alten Buch
+        // DAS MASS JE GESTALT misst ihr nächster Leib (`S.massStand`: die Reihe, die Nah-Wahl, der Satz, `_bewohnerLeibAn`) — bis hier
+        // goss dieser Takt je Gestalt einen Leib nur fürs Maß (Daetert 8 Gestalten, 13,7 ms an der OMEN); bis dahin liest, wer ohne
+        // Leib steht, das Maß davor
+        S.massStand = (S.massStand | 0) + 1;
+        this._bewohnerAbleitLegen(S, () => false);
         return true; // (den Satz legt der Takt im selben Bild, `_bewohnerSatzLage`)
     }
 }
