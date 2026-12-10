@@ -904,6 +904,9 @@ class AnazhRealm_gelaende_fern {
             mesh.matrixAutoUpdate = false; // Vertex-XZ sind absolute Welt-Koordinaten
             mesh.userData.inventar = "fern-ring"; // Identitäts-Stempel (H3-Familie)
             st.scene.add(mesh);
+            // DER MASSSTAB 0 GILT SOFORT (wie `_vorbauGast`): ein neues Mesh trägt die Welt-Matrix 1, bis die Szene es zieht — ein
+            // Pass davor sah den Gast mit Raum (Meister 4496 10.12. 00:44, GAST MIT RAUM am Horizont nach 61082fa7ca)
+            mesh.updateMatrixWorld(true);
             meshes.push(mesh);
             return mesh;
         };

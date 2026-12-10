@@ -1308,8 +1308,14 @@ class AnazhRealm_dirigent_ankunft {
         // 600 −650, der Leib am Ziel, das Auge 1 768 m daheim — 6 Streu-Regionen „fehlt“, die kein Streamer je baute, bis zum Deckel 10 s
         const p = this._daseinAuge() || pm.position;
         const weicht = AnazhRealm._torOrtWeicht(p, this._streuQuelle, AnazhRealm.SCATTER.regionM);
-        if (weicht && !this._torOrtGemeldet) this._bruchMelden(weicht);
-        this._torOrtGemeldet = !!weicht;
+        // der Zeuge urteilt erst nach einem Takt der Streu: wechselt das Auge (Sicht frei ↔ Leib, ein Sprung), zeigt `_streuQuelle`
+        // bis zum nächsten Takt auf das alte — das ist kein fremder Ort, der Streamer zieht im nächsten Takt nach (LAPTOP 10.12.
+        // „zählt bei −1 0, die Streu baut bei −1140 −659“ zwischen zwei Takten). Weicht er auch nach seinem Takt, ist es der Bruch.
+        const takt = this._streuTakt | 0;
+        this._torOrtTakt = weicht ? (this._torOrtTakt != null ? this._torOrtTakt : takt) : null;
+        const steht = !!weicht && takt > this._torOrtTakt;
+        if (steht && !this._torOrtGemeldet) this._bruchMelden(weicht);
+        this._torOrtGemeldet = steht;
         const R = Number.isFinite(st.architectureCullingRadius) ? st.architectureCullingRadius : 150;
         this._stufenVorlaufWahl(p, R, imBlick);
         let ungebaut = 0;
