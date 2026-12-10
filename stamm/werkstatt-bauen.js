@@ -2477,19 +2477,41 @@ class AnazhRealm_werkstatt_bauen {
         return null;
     }
 
+    // WOHIN DER REGLER EINES BAUPLANS SCHREIBT (platz7 10.12.): „studioOv“ — die PARAMS des Kerns (f.paramsByKind der Vorlage)
+    // nach ws.studioOv[Vorlage], die `_studioStampFor` dem gesetzten Werk und der Vorschau reicht; „teile“ — die Rezept-Regler
+    // nach bp.parts, nur für einen Rezept-Bauplan OHNE Vorlage-PARAMS (dort SIND die Teile das Werk); sonst null.
+    _workshopReglerQuelle(bp) {
+        const f = this._foundry;
+        const vorlage = bp && bp.name && typeof this._foundryPresetForEntry === "function" ? this._foundryPresetForEntry({ type: bp.name }) : null; // prettier-ignore
+        const rec = vorlage && f && f.recipes ? f.recipes[vorlage] : null;
+        const params = rec && f.paramsByKind && typeof rec.kind === "string" ? f.paramsByKind[rec.kind] : null;
+        if (Array.isArray(params) && params.length > 0) return "studioOv";
+        return this._workshopRecipeKind(bp) ? "teile" : null;
+    }
+
     _workshopRenderRecipePanel(bp) {
         if (typeof document === "undefined") return;
         const panel = document.getElementById("workshop-recipe-panel");
         if (!panel) return;
         const kind = this._workshopRecipeKind(bp);
-        if (!kind) {
-            // Generische Regler: Auswahl (Bauplan ODER Studio-Rezept) → LIVE-Buch-Rezept mit PARAMS-Tabelle
-            // (f.paramsByKind) → Slider aus den DATEN. Sonst Panel versteckt.
-            if (this._workshopRenderStudioParams(panel, bp)) return;
+        const quelle = this._workshopReglerQuelle(bp);
+        if (quelle !== "teile") {
+            // EINE Regler-Quelle: die PARAMS des Kerns (f.paramsByKind) → Slider aus den DATEN → ws.studioOv[Vorlage] → der
+            // Stempel des gesetzten Werks. Bis 10.12. zeigte ein Rezept-Bauplan mit Vorlage (Baum, Fels, Kristall: 35) die
+            // Rezept-Regler, die bp.parts schrieben — Vorschau und Welt setzen ihn aus der Vorlage, der Zug blieb ohne Wirkung.
+            if (this._workshopRenderStudioParams(panel, bp)) {
+                if (kind) this._workshopWuerfelZeile(panel, this._workshopRecipeSpec(bp, kind)); // der Same bleibt würfelbar
+                return;
+            }
             panel.hidden = true;
             panel.innerHTML = "";
             return;
         }
+        const vorlage = typeof this._foundryPresetForEntry === "function" ? this._foundryPresetForEntry({ type: bp.name }) : null; // prettier-ignore
+        if (!AnazhRealm._reglerPraegtHaelt(vorlage, quelle))
+            this._bruchMelden(
+                `REGLER OHNE WERK: „${bp.name}" trägt die Vorlage ${vorlage}, ihr Kern nennt keine PARAMS — die Rezept-Regler schreiben bp.parts, das gesetzte Werk liest ws.studioOv (stamm/werkstatt-bauen.js _workshopReglerQuelle, platz7)`
+            );
         panel.hidden = false;
         panel.innerHTML = "";
         const head = document.createElement("h4");
@@ -2562,15 +2584,7 @@ class AnazhRealm_werkstatt_bauen {
             });
             panel.appendChild(lodRow);
         }
-        const btnRow = document.createElement("div");
-        btnRow.className = "workshop-recipe-btns";
-        const dice = document.createElement("button");
-        dice.type = "button";
-        dice.className = "workshop-recipe-dice";
-        dice.textContent = this._t("bauen.neue-saat");
-        dice.title = this._t("bauen.neue-saat-titel");
-        dice.addEventListener("click", () => spec.dice());
-        btnRow.appendChild(dice);
+        const btnRow = this._workshopWuerfelZeile(panel, spec);
         const reset = document.createElement("button");
         reset.type = "button";
         reset.className = "workshop-recipe-reset";
@@ -2581,7 +2595,22 @@ class AnazhRealm_werkstatt_bauen {
             this._workshopRenderRecipePanel(bp); // Regler-Positionen zurückstellen
         });
         btnRow.appendChild(reset);
+    }
+
+    // die Würfel-Zeile eines Rezept-Bauplans: ein neuer Same (bp._grownSeed · _rockSeedBase · _crystalSeedBase), den
+    // `_werkSame` der Vorschau UND dem Setzen reicht — unter den Studio-Reglern wie unter den Rezept-Reglern
+    _workshopWuerfelZeile(panel, spec) {
+        const btnRow = document.createElement("div");
+        btnRow.className = "workshop-recipe-btns";
+        const dice = document.createElement("button");
+        dice.type = "button";
+        dice.className = "workshop-recipe-dice";
+        dice.textContent = this._t("bauen.neue-saat");
+        dice.title = this._t("bauen.neue-saat-titel");
+        dice.addEventListener("click", () => spec.dice());
+        btnRow.appendChild(dice);
         panel.appendChild(btnRow);
+        return btnRow;
     }
 
     // Generische Regler aus der PARAMS-Tabelle des Kerns (f.paramsByKind[kind]: id/lab/min/max/step/
@@ -3605,6 +3634,23 @@ AnazhRealm._aktionAusdauer = function () {
     const a = AnazhRealm.Gesetz("koerper:bewegung.aktionAusdauer", null);
     if (Number.isFinite(a)) return a;
     return AnazhRealm._kernPflichtBruch("koerper:bewegung.aktionAusdauer");
+};
+// rein, DER NERV DES REGLERS (platz7 10.12., Drehbuch Schritt 16 „der Werkstatt-Regler prägt, was platziert wird“): trägt ein
+// Bauplan eine Vorlage der Foundry, setzt die Welt ihn aus Vorlage + Stempel (`_studioStampFor` liest ws.studioOv[Vorlage]) —
+// sein Regler muss DORT schreiben; schreibt er bp.parts, zieht der Spieler am Regler und das gesetzte Werk bleibt die Vorlage
+// (bis 10.12. 35 von 35 Rezept-Bauplänen). Schwelle 0: ein Bauplan, eine Regler-Quelle (Card, Moran & Newell 1980, KLM:
+// jeder Griff ohne Wirkung kostet K 0,2 s + M 1,35 s ohne Ergebnis).
+AnazhRealm._reglerPraegtHaelt = function (vorlage, quelle) {
+    return !(vorlage && quelle !== "studioOv");
+};
+// der Selbsttest des Nervs (rein): provoziert (Vorlage, Regler auf die Teile) feuert er, sonst bleibt er still
+AnazhRealm._reglerPraegtSelbsttest = function () {
+    const f = [];
+    if (AnazhRealm._reglerPraegtHaelt("baum_eiche", "teile"))
+        f.push("provoziert (Vorlage, Regler auf die Teile): der Nerv schwieg");
+    if (!AnazhRealm._reglerPraegtHaelt("baum_eiche", "studioOv")) f.push("Vorlage mit Studio-Regler: der Nerv feuerte");
+    if (!AnazhRealm._reglerPraegtHaelt(null, "teile")) f.push("eigener Bauplan ohne Vorlage: der Nerv feuerte");
+    return f;
 };
 
 // DIE EINE TASTEN-TAFEL (spielgang.K3#2: die Belegung ist frei) — Aktion → Code: KeyboardEvent.code (layout-unabhängig, „KeyF"),
