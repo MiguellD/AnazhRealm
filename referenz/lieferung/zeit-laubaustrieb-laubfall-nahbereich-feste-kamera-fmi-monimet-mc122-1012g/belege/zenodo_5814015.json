@@ -1,0 +1,53 @@
+{
+ "id": 5814015,
+ "doi": "10.5281/zenodo.5814015",
+ "title": "Phenological time lapse images from crown camera MC122 in Lammi Birch stand",
+ "license": {
+  "id": "cc-by-4.0"
+ },
+ "access": "open",
+ "publication_date": "2022-01-03",
+ "creators": [
+  "Loehr, John",
+  "Böttcher, Kristin",
+  "Aurela, Mika",
+  "Kolari, Pasi",
+  "Tanis, Cemal Melih",
+  "Arslan, Ali Nadir",
+  "Peltoniemi, Mikko"
+ ],
+ "files": [
+  {
+   "key": "Monimet_MC122_2021_2021.zip",
+   "size": 7118849151,
+   "checksum": "md5:4a2e8b0de996fd29906721a15ee1fd58"
+  },
+  {
+   "key": "Monimet_MC122_2015_2016.zip",
+   "size": 13480077063,
+   "checksum": "md5:007449b24bc429bb4858a54d25cd2f3f"
+  },
+  {
+   "key": "Monimet_MC122_2017_2017.zip",
+   "size": 8237435286,
+   "checksum": "md5:ac3fc05ec15d695979dd804cfbba5669"
+  },
+  {
+   "key": "Monimet_MC122_2020_2020.zip",
+   "size": 5239843793,
+   "checksum": "md5:3698ca0f2d78bdd047b009dfdc9c01b9"
+  },
+  {
+   "key": "Monimet_MC122_2019_2019.zip",
+   "size": 7024447035,
+   "checksum": "md5:7da5b64b1b2590e006e0e0ef62f6f896"
+  },
+  {
+   "key": "Monimet_MC122_2018_2018.zip",
+   "size": 7508657233,
+   "checksum": "md5:704e364616278525ef7566970ec984c4"
+  }
+ ],
+ "url": "https://zenodo.org/records/5814015",
+ "beschreibung": " This record contains phenological time lapse images from camera Lammi Birch stand. Camera was mounted at crown view level at location 61.05211; 25.04180(N;E, WGS84). \n\n First set of images were taken between 08.05.2015--31.12.2016&nbsp;(Version 1). Subsequent Versions extend the record with newer images, and the version number indicates the years covered by the record. \nCameras were set to fix white balance, brightness automatically adjusted by camera.Image have equal resolution throughout the time series, time indicated in UTC+2. Images are taken half-hourly during fixed day-time period over the year. Gaps in time series and dark images possibly exist. \nMore details on the camera installations and operation history can be found at&nbsp;10.5281/zenodo.777952 \nThe cameras were set up and images collected under EU Life+ (LIFE ENV/FI/000409) Monimet project, http://monimet.fmi.fi. \nFor further information contact john.loehr@helsinki.fi "
+}

@@ -1,0 +1,58 @@
+{
+ "id": 7500295,
+ "doi": "10.5281/zenodo.7500295",
+ "title": "Phenological time lapse images from landscape camera MC124 in Lammi Mixed stand",
+ "license": {
+  "id": "cc-by-4.0"
+ },
+ "access": "open",
+ "publication_date": "2023-01-03",
+ "creators": [
+  "Loehr, John",
+  "Böttcher, Kristin",
+  "Aurela, Mika",
+  "Kolari, Pasi",
+  "Tanis, Cemal Melih",
+  "Arslan, Ali Nadir",
+  "Peltoniemi, Mikko"
+ ],
+ "files": [
+  {
+   "key": "Monimet_MC124_2019_2019.zip",
+   "size": 7068363131,
+   "checksum": "md5:221fe321aa7ec9adf0ec390db03b0185"
+  },
+  {
+   "key": "Monimet_MC124_2021_2021.zip",
+   "size": 5882935336,
+   "checksum": "md5:bd32622936954b4196f27e373e06765e"
+  },
+  {
+   "key": "Monimet_MC124_2022_2022.zip",
+   "size": 5826247690,
+   "checksum": "md5:2c61d7f987ff90e3e982fbaa11f572ba"
+  },
+  {
+   "key": "Monimet_MC124_2017_2017.zip",
+   "size": 8648524629,
+   "checksum": "md5:ffea7548a79be19abeae253385ac1f1a"
+  },
+  {
+   "key": "Monimet_MC124_2015_2016.zip",
+   "size": 9398009478,
+   "checksum": "md5:0e9b2aebfa071b2a47872a6bf655094c"
+  },
+  {
+   "key": "Monimet_MC124_2018_2018.zip",
+   "size": 7300059895,
+   "checksum": "md5:c7da4adc90ba2a3ced985d757e6fc29a"
+  },
+  {
+   "key": "Monimet_MC124_2020_2020.zip",
+   "size": 3625940364,
+   "checksum": "md5:a686ef6cab4b820571e135fc1b721fbd"
+  }
+ ],
+ "url": "https://zenodo.org/records/7500295",
+ "beschreibung": " This record contains phenological time lapse images from camera Lammi Mixed stand. Camera was mounted at landscape view level at location 61.05356; 25.03898(N;E, WGS84). \n\n First set of images were taken between 23.11.2015--31.12.2016&nbsp;(Version 1). Subsequent Versions extend the record with newer images, and the version number indicates the years covered by the record. \nCameras were set to fix white balance, brightness automatically adjusted by camera.Image have equal resolution throughout the time series, time indicated in UTC+2. Images are taken half-hourly during fixed day-time period over the year. Gaps in time series and dark images possibly exist. \nMore details on the camera installations and operation history can be found at&nbsp;10.5281/zenodo.777952 \nThe cameras were set up and images collected under EU Life+ (LIFE ENV/FI/000409) Monimet project, http://monimet.fmi.fi. \nFor further information contact john.loehr@helsinki.fi "
+}

@@ -1,0 +1,14 @@
+# Seespiegel ueber vier Jahre: USGS-Kamera am Medina Lake bei San Antonio, Texas (Runde 1012g)
+
+53 Originalbilder (JPEG, 1920×1080), eine Aufnahme alle 28 Tage nahe 12:00 Ortszeit, 1. Juni 2022 bis 11. November 2026 (6 Zieltage ohne verwertbares Bild: 28. Juni 2023, 18. Oktober 2023 und die vier vom 12. November 2025 bis 4. Februar 2026). Quelle: Kamera TX_Medina_Lake_near_San_Antonio der USGS-Bilddatenbank NIMS (Station 08179500). Gesamtgroesse 8.4 MB.
+
+Rechtslage: Die Bilder sind von USGS-Kameras des Netzes HIVIS/NIMS aufgenommen und tragen den USGS-Aufdruck. Die USGS-Seite „Copyrights and Credits“ (Kopie in belege/usgs_copyrights_and_credits.txt, abgerufen 2026-12-10) sagt, von USGS erzeugte Daten und Informationen gelten als US Public Domain; Ausnahmen sind fremde Bilder, die ausdruecklich als urheberrechtlich geschuetzt gekennzeichnet sind. Die USGS-Medienseite zu einer HIVIS-Kamera (belege/usgs_hivis_kamera_mediaseite_public_domain.txt) fuehrt „Public Domain“. Eine Angabe je einzelner Kamera gibt NIMS nicht; ein Widerspruch (Urheberrechtsvermerk) wurde weder in den Kameradaten noch in den Bildern gefunden. Im INDEX steht deshalb PD (US-Regierungswerk). Das USGS-Zeichen im Bild ist eine Marke und darf nicht als Hinweis auf eine Billigung verwendet werden.
+
+## Gedruckte Zahlen (USGS NWIS, nicht von mir berechnet)
+Zu jedem Bild steht die Seehoehe (Lake or reservoir water surface elevation above NGVD 1929, ft) aus dem Echtzeitdienst waterservices.usgs.gov (Dienst iv, Parameter 62614, Station 08179500) beim naechsten 15-Minuten-Wert (hoechstens 45 Minuten Abstand; alle 53 Bilder haben einen Wert; Qualifier A = approved), in belege/nwis_verwendete_werte.csv und in der Tafel. Niedrigster gedruckter Wert dieser Reihe: 969.23 ft am 28. Mai 2025; hoechster: 1022.05 ft am 19. August 2026. Die Bilder zeigen den Unterschied an der Wasserlinie und am freiliegenden Kalkufer.
+
+## Eigene Messungen und Einschraenkung
+Die Kamera ist nicht streng fest: Versatz (ORB mit RANSAC, eigene Messung) gegen das Referenzbild (8. Maerz 2023, 1920 px breit): 36 Bilder liegen innerhalb von 40 Pixeln (Status passend), 17 sind bedingt: bei einem Teil weicht der Blick um 45 bis rund 100 Pixel ab (26. Juli und 20. September 2023, 3. April und 21. August 2024, 23. Juli und 17. September 2025), am 27. Mai 2026 um +234 / +396 Pixel; bei den uebrigen ist der Versatz nicht messbar (spiegelnde Wasserflaeche, Dunst, wenig Struktur), und der Kontaktbogen zeigt ab Maerz 2026 einen anderen Bildausschnitt (flacherer Blick auf das Ufer). Die Reihe ist also fuer den Seespiegel brauchbar (Wasserlinie und Ufer sind in allen Bildern zu sehen), nicht fuer pixelgenaues Ueberlagern.
+
+## Grenzen
+Die Wasserlinie ist nur im Verhaeltnis zum Ufer sichtbar; die Seehoehe steht als gedruckter Wert daneben. Die Dateiliste nennt eine Dateigroesse (fs), die von der geladenen Datei abweicht; beide Werte stehen im INDEX.

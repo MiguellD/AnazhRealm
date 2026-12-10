@@ -1,0 +1,30 @@
+{
+ "camId": "CA_Merced_River_at_Happy_Isles_Bridge_Yosemite",
+ "nwisId": "11264500",
+ "camName": "Merced River at Happy Isles Bridge Yosemite",
+ "camDesc": "Camera used to transmit images of stream conditions.",
+ "lat": "37.73131496",
+ "lng": "-119.55905140",
+ "stateAbrv": "CA",
+ "tz": "America/Los_Angeles",
+ "createdDate": "2022-04-28T00:42:08.928Z",
+ "modifiedDate": "2026-02-13T16:51:31.342Z",
+ "newestImageDT": "2026-12-10T01:00:03.000Z",
+ "TL_enabled": true,
+ "TL_lastGeneratedDT": "2026-12-10T01:05:56.923Z",
+ "TL_lastImageUsedDT": "2026-12-10T01:00:03.000Z",
+ "hideCam": false,
+ "overlayDir": "https://usgs-nims-images.s3.amazonaws.com/overlay/CA_Merced_River_at_Happy_Isles_Bridge_Yosemite/",
+ "thumbDir": "https://usgs-nims-images.s3.amazonaws.com/thumbnail/CA_Merced_River_at_Happy_Isles_Bridge_Yosemite/",
+ "smallDir": "https://usgs-nims-images.s3.amazonaws.com/720/CA_Merced_River_at_Happy_Isles_Bridge_Yosemite/",
+ "tlDir": "https://usgs-nims-images.s3.amazonaws.com/timelapse/CA_Merced_River_at_Happy_Isles_Bridge_Yosemite/",
+ "ingest": {
+  "period": "daylight",
+  "intr": 15,
+  "specificArr": [],
+  "periodStart": "14:29",
+  "periodEnd": "00:59",
+  "daylightStartOffset": 0
+ },
+ "locus": "aws"
+}

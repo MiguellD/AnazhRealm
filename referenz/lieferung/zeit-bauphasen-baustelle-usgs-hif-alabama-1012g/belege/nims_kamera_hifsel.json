@@ -1,0 +1,28 @@
+{
+ "camId": "AL_Hydrologic_Instrumentation_Facility_(HIF)_construction",
+ "camName": "Hydrologic Instrumentation Facility HIF construction",
+ "camDesc": "Location of the new USGS Hydrologic Instrumentation Facility (HIF).  Camera is observing construction progress.  HIF 2.0 MultiVista PTZ",
+ "lat": "33.220986",
+ "lng": "-87.537467",
+ "stateAbrv": "AL",
+ "tz": "US/Central",
+ "createdDate": "2022-04-15T20:08:04.858Z",
+ "modifiedDate": "2026-11-24T21:32:21.870Z",
+ "newestImageDT": "2024-11-23T18:03:08.000Z",
+ "TL_enabled": false,
+ "TL_lastGeneratedDT": "2024-11-23T19:13:03.936Z",
+ "TL_lastImageUsedDT": "2024-11-23T18:03:08.000Z",
+ "hideCam": false,
+ "overlayDir": "https://usgs-nims-images.s3.amazonaws.com/overlay/AL_Hydrologic_Instrumentation_Facility_(HIF)_construction/",
+ "thumbDir": "https://usgs-nims-images.s3.amazonaws.com/thumbnail/AL_Hydrologic_Instrumentation_Facility_(HIF)_construction/",
+ "smallDir": "https://usgs-nims-images.s3.amazonaws.com/720/AL_Hydrologic_Instrumentation_Facility_(HIF)_construction/",
+ "tlDir": "https://usgs-nims-images.s3.amazonaws.com/timelapse/AL_Hydrologic_Instrumentation_Facility_(HIF)_construction/",
+ "ingest": {
+  "period": "247",
+  "intr": "",
+  "specificArr": [
+   "18:03"
+  ]
+ },
+ "locus": "aws"
+}

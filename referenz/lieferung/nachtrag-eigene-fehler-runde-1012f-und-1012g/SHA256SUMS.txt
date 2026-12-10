@@ -1,0 +1,3 @@
+b824f97ab44624959c51dd063f55da6e6ae7fcb790b7fe5dfe14ababbeb67569  ANTWORT.md
+04ede074a6ed9d83b26b86294090037928294a059d6d9d1c5c0f966581f4b85f  SUCHWEG.txt
+a6b19419ec98fd5f41238ff1eabf2f0c7eb4f7fd25d1d04bfd8e0a525e4c35df  tafel_eigene-fehler.csv

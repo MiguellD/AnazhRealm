@@ -1,0 +1,22 @@
+runde;fehler;betroffen;folge_oder_berichtigung;stand
+1012f;Madrid-Verkehr: Spannweite der Ausrichtung (Versatz) stand in einem ersten Entwurf falsch im Text, die Zahlen passten nicht zur Messung;ANTWORT.md Madrid (Entwurf);Text aus der Messung neu abgeleitet;vor der Lieferung korrigiert
+1012f;Versatzmessung (ORB): Bildaufdrucke und Banner wurden als Merkmale gefunden und lieferten scheinbar 0 Pixel Versatz;Messung in Entwurfsreihen;"Rand oben und unten ausgeblendet; danach nur Treffer im Bildinhalt gezaehlt";vor der Lieferung behoben
+1012f;Montijo-Bauphasen: Formulierung im Text stimmte nicht mit den Bildern ueberein;ANTWORT.md Montijo (Entwurf);Aussagen an den Bildern neu geprueft und berichtigt;vor der Lieferung korrigiert
+1012f;Brasstown Bald: „dreimal Suedost“ im Text war falsch;ANTWORT.md Brasstown (Entwurf);berichtigt;vor der Lieferung korrigiert
+1012f;FMI-Monimet Paljakka: Begruendung fuer den Status bedingt war unsauber formuliert;ANTWORT.md und INDEX Monimet (Entwurf);Formulierung berichtigt;vor der Lieferung korrigiert
+1012f;Eine Zeile im ANTWORT-Text begann mit „- Lizenz:“ und verletzte die Formatregel;ANTWORT.md (Entwurf);Zeile heisst jetzt „Rechtslage“;vor der Lieferung korrigiert
+1012f;"Eine rekursive Suche nach REIHE.csv auf dem Laptop blieb haengen; ich habe sie beendet und stattdessen git show origin/welt:referenz/REIHE.csv benutzt";Laptop MiguellD;nur der eigene Prozess betroffen;erledigt
+1012f;Das Einrichten der Python-Umgebung scheiterte zuerst an PEP 668 (pip ausserhalb eines venv);Box;eigenes venv angelegt;erledigt
+1012e;"Rainier-Formulierung in Runde 13 war zu stark; Korrekturordner wurde in Runde 14 geliefert";Rainier-Ordner 1012e;Korrekturordner in 1012f, in LIEFERUNGEN.csv eingetragen;erledigt
+1012f;"Zwischenstaende (cand/ 239 MB, send/ 309 MB, venv/ 275 MB) nach der Uebernahme nicht selbst aufgeraeumt; erst auf Aufforderung entfernt";Box /workspace/koordi-1012f;Speicher blieb bis dahin belegt;nachgeholt (cand/ und send/ geloescht, venv nach koordi-1012g verschoben)
+1012f;Im Bericht fehlte eine Liste der eigenen Fehler;Bericht an Michael;diese Liste;hier nachgetragen
+1012g;"venv wurde mit mv verschoben; die pip-Startdatei brach mit „required file not found“";Box;pip ueber python -m pip aufgerufen;erledigt
+1012g;erster USGS-Lauf scheiterte, weil tzdata fehlte (No time zone found);tools/usgs_pull.py;tzdata im venv installiert und neu gestartet;erledigt
+1012g;NIMS-listFiles mit limit 50000 lieferte bei grossen Kameras HTTP 502;tools/nims.py;Tagesfenster pro Zieltag statt Gesamtliste;erledigt
+1012g;Medina Lake: Dateiliste nannte Bilder, die beim Laden mit 404 antworteten;tools/usgs_pull.py;404 faengt jetzt das naechste Bild des Tages auf;erledigt
+1012g;Zenodo-Suche mit size=100 wurde abgelehnt (hoechstens 25);srch.py;Seitengroesse 25 und mehrere Seiten;erledigt
+1012g;Zenodo-Suche mit type=image brachte Rauschen (ICE-LAPSE-Unterwasserbilder);srch.py;auf type=dataset umgestellt, Treffer nach Namensstamm entdoppelt;erledigt
+1012g;"Erste Mittagsauswahl bei MC124 enthielt Fruehbilder, ein verwischtes Bild und ein Bild mit geaendertem Ausschnitt; bei MC130-2018 drei Bilder mit Frost, Dunkelheit oder Regentropfen";cand/mc124_2018, cand/mc130_2018;Kontaktbogen gesichtet, Nachbartage genommen (tools/alt2.py, apply_alt.py);vor der Lieferung korrigiert
+1012g;"MC130-2019: ab 20. Juni sind die Bilder beschaedigte Streifen; nur Maerz bis Mai geliefert (6 Bilder)";Monimet-Ordner;im ANTWORT und INDEX vermerkt;erledigt
+1012g;Erste Fassung des Suchwegs enthielt erfundene Uhrzeiten und eine falsche Behauptung zu MC105 (10. Oktober sei ein fehlender Zieltag) und eine falsche Ersetzen-Formulierung;SUCHWEG.txt / ANTWORT.md Monimet (Entwurf);durch Dateizeiten und Protokollzeilen ersetzt, Text berichtigt;vor der Lieferung korrigiert
+1012g;Gesamtgroesse der Bilder liegt bei etwa 160 MB und damit ueber dem Wunsch von 150 MB;Runde 1012g;"nicht gekuerzt, weil sonst Reihen lueckenhaft geworden waeren; ehrlich gemeldet";offen

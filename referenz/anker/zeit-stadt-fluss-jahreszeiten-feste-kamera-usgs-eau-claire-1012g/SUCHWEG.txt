@@ -1,0 +1,56 @@
+2026-12-10, Zuercher Zeit. Die Uhrzeiten sind Zeilen des Maschinenprotokolls (log/suchlog.txt, log/ov_log.txt) oder Dateizeiten der Zwischenstaende auf der Box (ls -l). Reihenfolge der Quellen: Commons, Openverse, iNaturalist, US-Behoerden, CC-BY-Zeitschriften; zusaetzlich Zenodo (Datensaetze) und die USGS-Bilddatenbank NIMS. Wo eine Quelle fuer ein Thema nicht passt, steht der Grund.
+Maschinenprotokoll der Suchlaeufe von Runde 1012g (Datum Uhrzeit, Quelle, Suchbegriff, Trefferzahl; bei Zenodo bedeutet die Zahl hinter gesamt die Gesamttrefferzahl der Suche, davor die Zahl der Treffer mit offener Lizenz auf den ersten zwei Ergebnisseiten):
+2026-12-10 14:51	Zenodo type=image	time-lapse camera river water level images	50 offene Treffer (gesamt 80057)
+2026-12-10 14:51	Zenodo type=image	webcam time-lapse seasons fixed camera	50 offene Treffer (gesamt 8569)
+2026-12-10 14:52	Zenodo type=dataset	building facade camera images seasons	31 offene Treffer (gesamt 53200)
+2026-12-10 14:52	Zenodo type=dataset	camera trap images season same location	12 offene Treffer (gesamt 81334)
+2026-12-10 14:52	Zenodo type=dataset	lake ice webcam images	42 offene Treffer (gesamt 39524)
+2026-12-10 14:52	Zenodo type=dataset	street camera images dataset year	11 offene Treffer (gesamt 240704)
+2026-12-10 14:52	Zenodo type=dataset	time-lapse camera river stage water level photographs	32 offene Treffer (gesamt 94428)
+2026-12-10 14:52	Zenodo type=dataset	time-lapse images glacier camera	13 offene Treffer (gesamt 51467)
+2026-12-10 14:52	Zenodo type=dataset	tree phenology close-up camera buds leaves images	26 offene Treffer (gesamt 54426)
+2026-12-10 14:52	Zenodo type=dataset	urban webcam images time series year	10 offene Treffer (gesamt 140619)
+2026-12-10 14:52	Zenodo type=dataset	village webcam	33 offene Treffer (gesamt 2438)
+2026-12-10 14:52	Zenodo type=dataset	webcam images seasonal fixed camera	18 offene Treffer (gesamt 47466)
+2026-12-10 14:52	Zenodo type=dataset	webcam snow cover images alpine station	35 offene Treffer (gesamt 53790)
+2026-12-10 14:52	Zenodo type=image	camera trap seasonal same location images	30 offene Treffer (gesamt 84032)
+2026-12-10 14:52	Zenodo type=image	repeat photography same viewpoint seasons	35 offene Treffer (gesamt 38049)
+2026-12-10 14:53	Zenodo type=dataset	Phenocam (PHE) measurements Freiburg	8 offene Treffer (gesamt 30493)
+2026-12-10 14:53	Zenodo type=dataset	Phenocam urban rooftop Freiburg	8 offene Treffer (gesamt 12731)
+2026-12-10 14:53	Zenodo type=dataset	bird feeder camera images year	3 offene Treffer (gesamt 58757)
+2026-12-10 14:53	Zenodo type=dataset	ski resort webcam images	22 offene Treffer (gesamt 29862)
+2026-12-10 14:53	Zenodo type=dataset	wildlife camera images seasons same camera snow summer	8 offene Treffer (gesamt 76581)
+2026-12-10 15:07	Zenodo type=dataset	bird nest camera images	11 offene Treffer (gesamt 38698)
+2026-12-10 15:07	Zenodo type=dataset	camera trap	12 offene Treffer (gesamt 7684)
+2026-12-10 15:07	Zenodo type=dataset	time-lapse images vegetation close-up leaf	7 offene Treffer (gesamt 62593)
+2026-12-10 15:07	Zenodo type=dataset	time-lapse photographs repeat river gauge staff	34 offene Treffer (gesamt 36305)
+2026-12-10 15:07	Zenodo type=dataset	trail camera images winter summer	20 offene Treffer (gesamt 41558)
+2026-12-10 15:11	Commons	Hochwasser gleicher Standpunkt Pegel Vergleich	1 (gesamt 1)
+2026-12-10 15:11	Commons	Laubfall Serie gleicher Baum	0 (gesamt 0)
+2026-12-10 15:11	Commons	camera trap deer snow summer same camera	50 (gesamt 254)
+2026-12-10 15:11	Commons	construction progress same viewpoint webcam	0 (gesamt 0)
+2026-12-10 15:11	Commons	lake level drought before after same place	50 (gesamt 8224)
+2026-12-10 15:11	Commons	same location photographed every month river	50 (gesamt 39391)
+2026-12-10 15:11	Commons	tree budburst photo series	2 (gesamt 2)
+2026-12-10 15:11	Commons	webcam Stadt Jahreszeiten	0 (gesamt 0)
+2026-12-10 15:12	Openverse	-	camera trap deer winter	3
+2026-12-10 15:12	Openverse	-	construction site time-lapse webcam	0
+2026-12-10 15:12	Openverse	-	lake drought low water same viewpoint	0
+2026-12-10 15:12	Openverse	-	river water level camera	20
+2026-12-10 15:12	Openverse	-	tree leaf fall time lapse	2
+2026-12-10 15:12	Openverse	-	webcam seasons same view	1
+
+Weitere Schritte, Uhrzeiten aus Dateizeiten der Zwischenstaende auf der Box:
+- 15:06 NIMS-Programmierschnittstelle (Dokumentation https://api.waterdata.usgs.gov/docs/nims/) gelesen, Kameraliste (1457 Eintraege, cand/usgs/cameras.json) geladen und Kameras mit langer Bildreihe gepruft (listFiles recent=false, limit 1).
+- 15:03 Bilder je Zieltag (nahe 12:00 Ortszeit) ueber listFiles mit Tagesfenster geladen (tools/usgs_pull.py), Kontaktbogen cand/usheet_chip_*.jpg gesichtet; NWIS-Werte (Dienst iv) in cand/nwis/ gespeichert.
+
+Verworfene oder nicht verwendete Treffer dieser Runde (Grund):
+- Zenodo-Treffer „ICE-LAPSE Antarctic benthic fauna image …“ (hunderte Datensaetze, CC BY 4.0): Unterwasserfotos einzelner Proben, keine Reihe vom festen Standpunkt.
+- Zenodo 10895738 „Phenocam (PHE) measurements at Freiburg–Chemiehochhaus (FRCHEM)“ (Stadtkamera auf einem Hochhaus, Juli bis Dezember 2023): Der Datensatz steht auf Zenodo unter cc-by-4.0 und die beigelegte Fair-Use-Erklaerung vom 2. Februar 2024 nennt CC BY 4.0. Die im selben Datensatz mitgelieferte Datei frchem_meta.txt enthaelt aber einen aelteren Fair-Use-Text, nach dem die Bilder nur fuer nicht-kommerzielle wissenschaftliche und Bildungszwecke freigegeben sind und der Datensatz PhenoCam v1.0 unter einer nicht-kommerziellen Variante verteilt wird. Bei Widerspruch gilt die strengere Angabe: zurueckgehalten, kein Bild gespeichert (nur die drei kleinen Textdateien, zur Pruefung gelesen). Dasselbe gilt fuer jede PhenoCam-Netzwerk-Kamera, deren Datensatz diese Meta-Datei mitfuehrt (zum Beispiel Hartheim 11049535).
+- Zenodo 5884485 „SkyFinder Dataset“ (Webcam-Bilder, auf Zenodo CC BY 4.0): Die Bilder stammen von oeffentlichen Webcams (AMOS), die Rechte der einzelnen Kameras sind nicht belegt, deshalb nicht verwendet.
+- Zenodo 3461072 „Helheim Terminus Camera Images 2009-2015“ (39604 Bilder, CC BY 4.0): echte Reihe vom festen Standpunkt (Gletscherfront), aber nur etwa 24 KB je Bild und hier nicht gesichtet; Kandidat fuer eine spaetere Runde.
+- Zenodo 15666188 „Time-Lapse Records of Lake Ice Phenology from 10 Small Arctic Lakes in North-West Finnish Lapland“ (CC BY 4.0): 13 Bilder des Sees WFL54 (Eisbildung im Herbst 2021, Eisaufbruch Fruehling 2022; 4032×3024 px, 26 MB) gezogen und gesichtet, wegen der Gesamtgroesse nicht in die Lieferung genommen (Wunsch unter 150 MB); Kandidat fuer eine spaetere Runde.
+- Zenodo Kamerafallen-Datensaetze (zum Beispiel 10021195 „Sherlock Camera Trap Dataset“): einzelne Tierbilder ohne belegte Reihe vom gleichen Standpunkt ueber Jahreszeiten; Tiere im Jahresverlauf bleiben offen.
+- Commons-Suchen (Ergebnisse nur Buchscans und PDF-Dateien) und Openverse-Suchen (einzelne Flickr-Fotos, keine Reihen): kein Treffer, der eine Reihe vom festen Standpunkt waere.
+- iNaturalist: in dieser Runde nicht abgefragt, weil Beobachtungen dort einzelne Fotos von wechselnden Standpunkten sind und keine feste Kamera liefern.
+- USGS-Kameras aus NIMS: von 1457 Kameras sind nur sechs gesichtet worden (Eau Claire, Medina Lake, Merced, HIF, dazu Probebilder anderer Kameras); weitere Kameras mit langer Bildreihe sind offen.
