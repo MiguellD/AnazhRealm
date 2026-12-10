@@ -1446,7 +1446,9 @@ async function gezeitProbe(page, url) {
 const REALISMUS_SAATEN = ["anazh-realm-seed", "w-sweepalpha0001-aaaaaa", "w-sweepbeta00002-bbbbbb"];
 // `mutante` [alt, neu] (optional): der Kern mit EINER ersetzten Zeile (der eingepflanzte Täter eines Selbsttests)
 function gelaendeKern(wurzel, mutante = ["", ""]) {
-    const c = require("./lib/asset-worker-harness.cjs").kernAusText([ausDatei(path.join(wurzel, "vendor", "simplex-noise.js")), String(kernQuelle(wurzel)).replace(...mutante)]);
+    // der Samen und der Planet laden vor dem Gelände (gelaende-core liest `samenOrt` und `ortQuelle` beim Namen — ohne sie brach die Linse beim ersten `lageAus`)
+    const vor = ["samen-core.js", "planet-core.js"].map((d) => ausDatei(path.join(wurzel, d)));
+    const c = require("./lib/asset-worker-harness.cjs").kernAusText([ausDatei(path.join(wurzel, "vendor", "simplex-noise.js")), ...vor, String(kernQuelle(wurzel)).replace(...mutante)]); // prettier-ignore
     return { G: c.__gelaendeCore, SimplexNoise: c.SimplexNoise };
 }
 // Die Lage einer frisch geborenen Welt der Saat: der Grund und die Lage-Rechnung aus DIESEM Kern (`GRUND`, `lageAus`),
@@ -1640,6 +1642,43 @@ function netzSelbsttest(wurzel, saat) {
     }
     return { je, sieht: Object.values(je).every((m) => m.sieht) };
 }
+// DIE MÜNDUNGEN (C21, planet.geologie.unterwelt#1): die Münder des Ort-Gesetzes (`hoehlenMuendungen`) im Fenster 20 × 20 km je
+// Land-km² (Land: 250-m-Raster über dem Wasser) — Band ARSO 2023 (Kataster Slowenien: 0,413 je km², Regionen 0,02 bis 0,86).
+// Im Fels heißt: 6 m bergein ist die Achse des Stollens Luft und 1,5 m über seiner Decke Fels. Ohne Ort-Gesetz (vorher): null.
+const MUND_BAND = Object.freeze({ min: 0.02, max: 0.86, felsPct: 90, halbM: 10000 });
+function muendungZahl(G, L) {
+    if (typeof G.hoehlenMuendungen !== "function") return null;
+    const t0 = Date.now();
+    const A = MUND_BAND.halbM;
+    let land = 0;
+    let alle = 0;
+    for (let z = -A + 125; z < A; z += 250)
+        for (let x = -A + 125; x < A; x += 250, alle++) if (G.hoehe(L, x, z, true) > L.waterLevel) land++;
+    const landKm2 = (land / alle) * (2 * A * 1e-3) ** 2;
+    const ms = G.hoehlenMuendungen(L, -A, -A, A, A);
+    const M = G.MUENDUNG;
+    let imFels = 0;
+    let ohneGang = 0;
+    let ohneDecke = 0;
+    let risse = 0;
+    for (const m of ms) {
+        if (G.mundHaelt(m)) risse++;
+        // 6 m hinter dem Tor: die Achse Luft, über der Firste Fels — der Mund ist ein Gang im Berg, kein Graben
+        const s = m.tor + 6;
+        const x = m.x + s * m.ux;
+        const z = m.z + s * m.uz;
+        const y = m.y + 0.5 * M.radius - s * M.fall;
+        const luft = G.dichte(L, x, y, z) < 0;
+        const fels = G.dichte(L, x, y + M.radius + 1.5, z) > 0;
+        if (luft && fels) imFels++;
+        else if (!luft) ohneGang++;
+        else ohneDecke++;
+    }
+    const jeKm2 = landKm2 > 0 ? +(ms.length / landKm2).toFixed(3) : 0;
+    const imFelsPct = ms.length ? +((100 * imFels) / ms.length).toFixed(1) : 0;
+    const gut = jeKm2 >= MUND_BAND.min && jeKm2 <= MUND_BAND.max && imFelsPct >= MUND_BAND.felsPct && risse === 0;
+    return { anzahl: ms.length, landKm2: +landKm2.toFixed(1), jeKm2, imFelsPct, ohneGang, ohneDecke, risse, gut, ms: Date.now() - t0 }; // prettier-ignore
+}
 function realismus() {
     // Das Gesetz kommt aus der gemessenen Wurzel (`--wurzel`: ein anderer Stand), die Linse (statistik, hangBaender)
     // immer aus DIESEM Baum — vorher und nachher misst dieselbe Rechnung.
@@ -1680,7 +1719,8 @@ function realismus() {
             m.rcBreiten >= 2 &&
             m.rcBreiten <= 3;
         const netz = netzUrteil(G, L, realismusLage(K, Z, saat)); // nach Raster und Läufen: das Netz dieser Lage hat gearbeitet
-        const urteil = { ...Z.urteil(st, sm), maeander: maeanderGut(maeander), kosten: kosten.imBudget, netz: netz.gut };
+        const mund = muendungZahl(G, L);
+        const urteil = { ...Z.urteil(st, sm), maeander: maeanderGut(maeander), kosten: kosten.imBudget, netz: netz.gut, ...(mund ? { mund: mund.gut } : {}) }; // prettier-ignore
         const taeter = {
             netz: netz.taeter,
             senken: "geschlossene Mulden ohne Auslass (flaeche: ein Profil-Minimum ohne Netz-Abfluss, oder das Detail T3)",
@@ -1694,6 +1734,7 @@ function realismus() {
                 maeander.glieder < 3
                     ? `${maeander.glieder} Flachland-Glieder im Feld (knotenSohle: kein Gefälle < 0,4 %)`
                     : `die Bahn der Flachland-Glieder ist keine Schleife in der Aue: Sinuosität ${maeander.sinuositaet}, λ ${maeander.lambdaBreiten} Breiten, Rc ${maeander.rcBreiten} Breiten (flussLaeufe/segment: der Mäander-Term)`,
+            mund: mund && `${mund.jeKm2} Mündungen je km² (Band ${MUND_BAND.min}–${MUND_BAND.max}, ARSO 2023), im Fels ${mund.imFelsPct} % (≥ ${MUND_BAND.felsPct}) — gelaende-core muendungDerZelle/dichteBasis`, // prettier-ignore
             kosten: `die Spalte kostet ${kosten.noise2DAlle} noise2D (Ebene ${kosten.noise2DEbene}) gegen das Budget ${SPALTEN_BUDGET.alle} (Ebene ${SPALTEN_BUDGET.ebenen}) — hoehe: die Terme je Spalte (Netz, Profil, Detail)`,
         };
         let stoer = null;
@@ -1719,6 +1760,7 @@ function realismus() {
             schicht,
             urteil,
             maeander,
+            mund,
             netz: { knoten: netz.knoten, profile: netz.profile, profilBau: netz.profilBau, einzugOhneLeser: netz.einzugOhneLeser, fuss: netz.fuss },
             stoerung: stoer && {
                 senken1mJeKm2: stoer.senken1mJeKm2,
@@ -1730,6 +1772,7 @@ function realismus() {
         console.log(
             `\n  ${saat}: Spalte ${kosten.noise2DAlle} noise2D (Ebene ${kosten.noise2DEbene}; warm ${kosten.usWarm} µs, Ebene ${kosten.usEbene} µs, noise2D ${kosten.usNoise2D} µs, Gedächtnis ${kosten.memoMsJeKm2} ms/km² = ${kosten.umgelegtUs} µs je 1,8-m-Spalte; kalt ${us.toFixed(2)} µs am 30-m-Raster) · Land ${st.landKm2} km² · Senken>1m ${st.senken1mJeKm2}/km² (${st.senken1m}, benannt ${st.senkenBenannt}; Minima ${st.minimaJeKm2}/km²; Fläche>1m ${(100 * st.anteilSenkeTiefer1m).toFixed(1)} %) · θ ${st.flint.theta} R² ${st.flint.r2} (${st.flint.klassen} Klassen aus ${st.flint.zellen} Zellen; je Zelle θ ${st.flint.thetaZelle} R² ${st.flint.r2Zelle}) · Hammond sanft ${st.hammond.sanft}/${st.hammond.fenster} · Dorfplätze ${st.dorfplaetze} · Hang p50 ${st.hang.p50Prozent} % p90 ${st.hang.p90Prozent} %`
         );
+        if (mund) console.log(`    Mündungen: ${mund.anzahl} auf ${mund.landKm2} km² Land = ${mund.jeKm2} je km² (Band ${MUND_BAND.min}–${MUND_BAND.max}) · im Fels ${mund.imFelsPct} % (ohne Gang ${mund.ohneGang}, ohne Decke ${mund.ohneDecke}) · Nerv ${mund.risse} Risse · ${mund.ms} ms`); // prettier-ignore
         console.log(
             `    Schicht-Ort ${ort ? `(${Math.round(ox)}, ${Math.round(oz)})` : "— (kein Schicht-Term)"}: Kliff≥60° ${(100 * schicht.kliff).toFixed(1)} % · Schutt 30–40° ${(100 * schicht.schutt).toFixed(1)} % (Ruhewinkel 33–37° ${(100 * schicht.ruhe).toFixed(1)} %) · Pediment 0,5–7° ${(100 * schicht.pediment).toFixed(1)} %`
         );

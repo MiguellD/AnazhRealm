@@ -2459,6 +2459,12 @@ class AnazhRealm_gelaende_chunks {
                 ? G.editsAm(G.editKarteSteht(this._editKarte, ev) ? this._editKarte : this._voxelEditKarte(), x, z)
                 : undefined;
         const S = G.flaecheDerSpalte(colCtx, edits, colCtx.keller, Math.min(top, skipAbove) - 1.2, bottom + 1.2);
+        // der Nerv des Munds (C21, `mundHaelt`, O(1) am Ort, den die Spalte ohnehin trägt): im Fels ab 40°, in seiner Zelle
+        const mundRiss = colCtx.mund && G.mundHaelt(colCtx.mund);
+        if (mundRiss)
+            this._bruchMelden?.(
+                `MUND bei ${Math.round(colCtx.mund.x)} ${Math.round(colCtx.mund.z)}: ${mundRiss} — Täter gelaende-core.js muendungDerZelle`
+            );
         if (S === S) {
             const riss = G.flaecheHaelt(this._fieldDensityAt(x, S, z, colCtx));
             if (riss)

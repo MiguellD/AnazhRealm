@@ -1057,7 +1057,7 @@ der Anker des Meers `planktonAnker` aus derselben Säule am Ort, Case 1 nach Mor
 Morel 2007 Gl. 17), die Primärproduktion der Säule `pp` und
 ihr Typ `produktionTyp` (fisch-folgt-plankton: Ryther 1969, der Fisch folgt ihr), die Streuschicht des Zooplanktons
 `streuSchicht` als Isolume, Aksnes 2017; Leser der Wirt `_wasserMedium` und der Planet-Faden `planet-ort`), der Mäander `MAEANDER`, das
-Schicht-Gesetz `schichtOrt`, der Höhlen-Mund `HOEHLEN_MUND`/`hoehlenMund`), die Schneegrenze `SCHNEE`/`schnee`, die
+Schicht-Gesetz `schichtOrt`, die Höhlen-Mündung `MUENDUNG`/`muendungDerZelle`, ein Ort je Zelle der Saat), die Schneegrenze `SCHNEE`/`schnee`, die
 Höhenstufe des Walds `waldStufe` (biome-hoehenstufen: die Höhe im Maß derselben Schneegrenze, phyto-core `forestStufe` liest sie), die
 Temperatur `TEMPERATUR`/`temperatur` (stoffe.K3: Höhe × Saison × Uhr; das Feld in Wellen `temperaturFeld`, mit der Trägheit
 eines Körpers, ausgewertet von `temperaturAus` unter dem Wetter `WOLKE`, wetter.K4: die Wolke dämpft den Tagesgang, der Regen

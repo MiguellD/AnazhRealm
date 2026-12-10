@@ -80,8 +80,9 @@
 "use strict";
 
 const PFLICHT = ["wiese", "hang", "muendung", "hoehle", "hinaus"];
-// Natürliche Mündungen je km² im Mittelgebirge (Karte K16): die Welt trägt die Höhlen sichtbar.
-const MUENDUNGEN_JE_KM2 = 1;
+// Natürliche Mündungen je km² Land (C21; ARSO 2023, Kataster Slowenien: 8 382 Höhlen auf 20 273 km² = 0,413, Regionen 0,02–0,86),
+// jede im Fels: am Tor Luft des Gangs unter Fels, der Gang mindestens 12 m tief.
+const MUENDUNGEN_BAND = Object.freeze({ min: 0.02, max: 0.86 });
 const IN_HOEHLE = ["muendung", "hoehle", "hinaus"];
 // (k) Der Fels-Stoff: höchstens 1 % der Fels-Vertices ohne das Gesetz (Summen-Reihenfolge der Krümmung an den
 // Satz-Nähten), Streuung σ/Mittel der Leuchtdichte ≥ 0,08 (die gleichförmige Masse liegt bei 0), Albedo ≤ 0,30 (nordstern §1).
@@ -121,14 +122,19 @@ function urteil(b) {
         for (const [feld, gleich] of Object.entries(sp.felder || {}))
             if (!gleich) v.push(`SPIEGEL: Chunk ${sp.chunk} (LOD ${sp.lod}): ${feld} weicht ab (Main ≠ Worker)`);
     }
-    // (l) MÜNDUNGEN IM GESETZ: die Welt trägt natürliche Mündungen — gefunden, nie gegraben, mindestens eine je km²
+    // (l) MÜNDUNGEN IM GESETZ: die Welt trägt natürliche Mündungen — Orte der Saat, nie gegraben, im Band des Katasters
     const mu = b.muendungen;
     if (!mu || !(mu.km2 > 0)) v.push("LEER: (l) Mündungen: keine Suche über das Gesetz (die Wand prüfte nichts)");
-    else if (!(mu.jeKm2 >= MUENDUNGEN_JE_KM2))
+    else if (!(mu.jeKm2 >= MUENDUNGEN_BAND.min && mu.jeKm2 <= MUENDUNGEN_BAND.max))
         v.push(
-            `KEINE MÜNDUNG: ${mu.anzahl} natürliche Mündungen in ${mu.km2} km² um die Mitte der Welt (${mu.jeKm2} je km², ` +
-                `mindestens ${MUENDUNGEN_JE_KM2}) — die Höhlen-Decke bricht an keiner Fels-Flanke durch (gelaende-core ` +
-                "`hoehlenMund`, Spalten-Kontext `ceilOffset`)"
+            `${mu.jeKm2 > MUENDUNGEN_BAND.max ? "ZU VIELE MÜNDUNGEN" : "KEINE MÜNDUNG"}: ${mu.anzahl} natürliche Mündungen ` +
+                `in ${mu.km2} km² Land um die Mitte der Welt (${mu.jeKm2} je km², Band ${MUENDUNGEN_BAND.min}–` +
+                `${MUENDUNGEN_BAND.max}, ARSO 2023) — gelaende-core \`muendungDerZelle\`, Spalten-Kontext \`mund\``
+        );
+    else if (mu.ohneFels > 0)
+        v.push(
+            `MUND OHNE FELS: ${mu.ohneFels} von ${mu.anzahl + mu.ohneFels} Mündungen des Gesetzes tragen am Tor keinen Gang ` +
+                "unter Fels — gelaende-core `muendungDerZelle` (Tor) / `dichteBasis` (Stollen)"
         );
     const blicke = new Map((b.blicke || []).map((x) => [x.name, x]));
     for (const name of PFLICHT) if (!blicke.has(name)) v.push(`LEER: Blick ${name} fehlt (kein Standort gefunden)`);
@@ -613,7 +619,7 @@ function selbsttest() {
             muendMin: 0.15,
             ohneAttribut: false,
         },
-        muendungen: { anzahl: 20, km2: 4, jeKm2: 5 },
+        muendungen: { anzahl: 60, km2: 399.2, jeKm2: 0.15, ohneFels: 0 },
     };
     const fehler = [];
     const faelle = [
@@ -634,9 +640,16 @@ function selbsttest() {
         ["kein Worker-Bau", ["stoffWorker.bauten=", 0], /LEER: \(n\) Stoff im Worker/],
         [
             "Höhle ohne Mündung",
-            ["muendungen=", { anzahl: 0, km2: 4, jeKm2: 0 }],
-            /KEINE MÜNDUNG: 0 natürliche Mündungen in 4 km²/,
+            ["muendungen=", { anzahl: 0, km2: 400, jeKm2: 0, ohneFels: 0 }],
+            /KEINE MÜNDUNG: 0 natürliche Mündungen in 400 km²/,
         ],
+        // der Stand vor C21: jede Flanke ab 40° hob die Decke (5 je km² an Saat 1)
+        [
+            "jede Flanke ein Mund",
+            ["muendungen=", { anzahl: 2000, km2: 400, jeKm2: 5, ohneFels: 0 }],
+            /ZU VIELE MÜNDUNGEN: 2000 natürliche Mündungen in 400 km²/,
+        ],
+        ["Mund als Graben", ["muendungen.ohneFels=", 3], /MUND OHNE FELS: 3 von 63 Mündungen/],
         ["Mündungs-Suche fehlt", ["muendungen=", null], /LEER: \(l\) Mündungen/],
         [
             "Loch an der Mündung",
@@ -866,7 +879,7 @@ const { installHoehlenStrahl } = require("./lib/hoehlen-strahl.cjs");
 // Die Mess-Wiese (die Blicke wiese und hang), die Mitte der Welt und das Quadrat der Mündungs-Suche um sie (halbe Seite, m).
 // Mündung, Höhlen-Raum und der Blick hinaus stehen nicht als Zahl hier: die Suche liest sie aus dem Gesetz der Welt.
 const { messort, WELT_MITTE } = require("./lib/welt-orte.cjs");
-const ORTE = { mess: messort("wiese"), welt: WELT_MITTE, mundHalb: 1000 };
+const ORTE = { mess: messort("wiese"), welt: WELT_MITTE, mundHalb: 10000 };
 const server = statikServer();
 
 (async () => {
@@ -1001,10 +1014,9 @@ const server = statikServer();
             }
             globalThis.__gelaendeCore = GK0;
 
-            // ── Standorte aus dem Gesetz: DIE MÜNDUNGS-SUCHE — im Quadrat um die Mitte der Welt jede Spalte mit einer Flanke
-            // ab 30° (der Hang der Welt-Höhe, unabhängig vom Mündungs-Term des Kerns), dann das Kriterium an ihr und ihren
-            // Nachbarn: Höhlen-Luft unter Fels, daneben Luft unter freiem Himmel, der Gang dahinter mindestens 12 m tief.
-            // Gegraben wird nichts — die Linse findet, was die Welt trägt; Mündungen näher als 25 m sind eine.
+            // ── Standorte aus dem Gesetz: DIE MÜNDUNGEN sind Orte der Saat (gelaende-core `hoehlenMuendungen`, C21: je Zelle von
+            // 1,25 km höchstens einer) im Quadrat um die Mitte der Welt, gezählt je km² Land. Das Feld prüft jeden am Tor: die
+            // Luft des Gangs unter Fels, davor Luft unter freiem Himmel, der Gang dahinter mindestens 12 m tief. Gegraben wird nichts.
             const fest = (x, y, z) => r._fieldDensityAt(x, y, z) > 0;
             // DAS GITTER DER STUFE 0: Mund, Gang und Auge liegen auf den Punkten, aus denen das Netz entsteht (Surface-Nets auf
             // 1,8 m) — dort ist das Feld das Gitter des Chunks. Ein Spalt flacher als ein Schritt fällt zwischen zwei feste
@@ -1017,62 +1029,43 @@ const server = statikServer();
                 for (let h = y + G0.step; h < y + 60; h += G0.step) if (fest(x, h, z)) return false;
                 return true;
             };
-            const mundAn = (X0, Z0) => {
-                const X = gitter(X0),
-                    Z = gitter(Z0);
-                const S = r._voxelSurfaceY(X, Z);
-                if (S == null) return null;
-                for (let j = Math.floor((S - 4 - gy0) / G0.step); gy0 + j * G0.step > S - 40; j--) {
-                    const y = gy0 + j * G0.step;
-                    if (fest(X, y, Z)) continue;
-                    for (const [dx, dz] of [
-                        [1, 0],
-                        [-1, 0],
-                        [0, 1],
-                        [0, -1],
-                    ]) {
-                        const ax = X + dx * 2 * G0.step,
-                            az = Z + dz * 2 * G0.step;
-                        if (fest(ax, y, az) || !himmel(ax, y, az)) continue;
-                        let L = 0;
-                        while (L < 30 && !fest(X - dx * L, y, Z - dz * L)) L += G0.step;
-                        if (L >= 12) return { x: X, y, z: Z, dx, dz, tief: L };
-                        break;
-                    }
-                }
-                return null;
-            };
-            const hoch = (x, z) => r._terrainMacroSurfaceY(x, z);
+            const GKm = globalThis.__gelaendeCore;
+            const MU = GKm.MUENDUNG;
             const wl = typeof st.waterLevel === "number" ? st.waterLevel : 0;
-            const mundListe = [];
             const HALB = ORTE.mundHalb;
             const [WX, WZ] = ORTE.welt;
-            for (let z = WZ - HALB; z < WZ + HALB; z += 3.6)
-                for (let x = WX - HALB; x < WX + HALB; x += 3.6) {
-                    const h0 = hoch(x, z);
-                    if (h0 < wl + 1) continue;
-                    const hang = Math.hypot(hoch(x + 1.8, z) - h0, hoch(x, z + 1.8) - h0) / 1.8;
-                    const hangGrad = +((Math.atan(hang) * 180) / Math.PI).toFixed(1);
-                    if (hangGrad < 30) continue;
-                    for (const [ox, oz] of [
-                        [0, 0],
-                        [3.6, 0],
-                        [-3.6, 0],
-                        [0, 3.6],
-                        [0, -3.6],
-                    ]) {
-                        const m = mundAn(x + ox, z + oz);
-                        if (!m) continue;
-                        if (!mundListe.some((q) => Math.hypot(q.x - m.x, q.z - m.z) < 25))
-                            mundListe.push(Object.assign(m, { hangGrad }));
-                        break;
-                    }
+            let land = 0,
+                alle = 0;
+            for (let z = WZ - HALB + 125; z < WZ + HALB; z += 250)
+                for (let x = WX - HALB + 125; x < WX + HALB; x += 250, alle++)
+                    if (r._terrainMacroSurfaceY(x, z) > wl) land++;
+            const km2 = +((land / alle) * ((2 * HALB) / 1000) ** 2).toFixed(1);
+            const mundListe = [];
+            let ohneFels = 0;
+            for (const q of GKm.hoehlenMuendungen(r._gelaende(), WX - HALB, WZ - HALB, WX + HALB, WZ + HALB)) {
+                // die Achse des Stollens bei s m bergein (dieselbe Rechnung wie `dichteBasis`), das Tor auf dem Gitter der Stufe 0
+                const yAn = (s) => q.y + 0.5 * MU.radius - MU.fall * Math.max(0, s);
+                const x = gitter(q.x + q.tor * q.ux),
+                    z = gitter(q.z + q.tor * q.uz);
+                const y = gy0 + Math.round((yAn(q.tor) - 1 - gy0) / G0.step) * G0.step;
+                const ax = q.x + (q.tor - MU.vor) * q.ux,
+                    az = q.z + (q.tor - MU.vor) * q.uz,
+                    ay = yAn(q.tor - MU.vor);
+                let tief = 0;
+                while (tief < 30 && !fest(x + tief * q.ux, yAn(q.tor + tief), z + tief * q.uz)) tief += G0.step;
+                const decke = fest(x + 6 * q.ux, yAn(q.tor + 6) + MU.radius + 1.5, z + 6 * q.uz);
+                if (fest(x, y, z) || !decke || tief < 12 || fest(ax, ay, az) || !himmel(ax, ay, az)) {
+                    ohneFels++;
+                    continue;
                 }
-            const km2 = ((2 * HALB) / 1000) ** 2;
+                const hangGrad = +((Math.atan(q.hang) * 180) / Math.PI).toFixed(1);
+                mundListe.push({ x, y, z, dx: -q.ux, dz: -q.uz, tief, hangGrad });
+            }
             aus.muendungen = {
                 anzahl: mundListe.length,
+                ohneFels,
                 km2,
-                jeKm2: +(mundListe.length / km2).toFixed(2),
+                jeKm2: km2 > 0 ? +(mundListe.length / km2).toFixed(3) : 0,
                 hangGrad: mundListe.map((m) => m.hangGrad).sort(aufsteigend),
             };
             mundListe.sort((a, b) => Math.hypot(a.x - WX, a.z - WZ) - Math.hypot(b.x - WX, b.z - WZ));

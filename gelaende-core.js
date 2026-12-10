@@ -5343,23 +5343,17 @@
         return y < boden ? boden - 8 * Math.tanh((boden - y) / 8) : y;
     }
 
-    // DIE HÖHLEN-MÜNDUNG (K16): die Höhlen-Decke liegt 16 m unter dem Boden (die Höhle bricht nie als Grube durch die
-    // Wiese); wo die Flanke Fels trägt — der Hang der Profil-Fläche (`flaeche`, ohne das Detail T3, das ihn um bis zur
-    // Hälfte steiler macht) von 40° bis 50° (über dem Geröll ab 33°, die Mündungs-Wand ist Fels) und das Kliff des
-    // Schicht-Gesetzes —, hebt das Gewicht die Decke um `hub` bis über den Boden: das Höhlen-Feld schneidet die Wand, der
-    // Mund steht im Fels. Gemessen (Mündungs-Suche nach dem Kriterium der Höhlen-Sicht, 4 km², drei Saaten): 5 · 1 · 14
-    // Mündungen je km². Leser: der Spalten-Kontext der Dichte in Stamm und Worker (`ceilOffset`), die Höhlen-Sicht.
-    const HOEHLEN_MUND = Object.freeze({ von: 40, bis: 50, hub: 24 });
+    // DIE HÖHLEN-MÜNDUNG (K16, C21): die Höhlen-Decke liegt 16 m unter dem Boden (die Höhle bricht nie als Grube durch die
+    // Wiese); der Mund ist ein ORT der Saat (`muendungDerZelle`), nie jede Flanke: bis C21 hob jede Flanke ab 40° die Decke
+    // und gab 5 · 1 · 14 Mündungen je km² (drei Saaten) — das Fünfzig- bis Siebenhundertfache des Katasters. `von` ist der
+    // Fels (über dem Geröll ab 33°); der Mund ist ein Stollen (`MUENDUNG`), die Decke der Höhle hebt sich nirgends mehr.
+    const HOEHLEN_MUND = Object.freeze({ von: 40 });
     // DIE BODEN-GENERATION (K16): die Zahl des Gelände-Gesetzes, unter dem ein Save seine Höhen schrieb. Ein Save einer anderen
     // Generation (vor K16: keine) zieht beim Laden um — jeder Bau und der Spieler stehen auf dem Boden dieses Gesetzes in ihrer
     // Höhe über Grund (Stamm `_bodenUmzug`). Jeder Schnitt, der den Boden bewegt, zählt sie hoch.
     // 2: der Mäander (die Aue fällt zur Bahn, die Zuflüsse münden auf ihr).
     const BODEN_GENERATION = 2;
     const MUND_TAN_VON = Math.tan((HOEHLEN_MUND.von * Math.PI) / 180);
-    const MUND_TAN_BIS = Math.tan((HOEHLEN_MUND.bis * Math.PI) / 180);
-    function hoehlenMund(hang) {
-        return hang > MUND_TAN_VON ? glatt(MUND_TAN_VON, MUND_TAN_BIS, hang) : 0;
-    }
 
     // ── DIE GELÄNDE-LINSE (K16): die Realismus-Statistik eines Höhen-Rasters — EINE Rechnung für die Wand
     // (`diag-worker-dichte --realismus`, Makro), die Gegenmessung am gebauten Boden und die Zahl-Leiste des Studios.
@@ -11330,7 +11324,7 @@
         if ((edits && edits.length) || keller || !ctx) return NaN;
         const S = ctx.hydroActive ? gewaesserForm(ctx.surf, 0, ctx.hydroCarve, ctx.lake) : ctx.surf;
         if (!(S === S)) return NaN;
-        if (ctx.wild > 0 && ctx.surf + ctx.ceilOffset > S - 1.2) return NaN;
+        if (ctx.wild > 0 && (ctx.mund || ctx.surf + ctx.ceilOffset > S - 1.2)) return NaN;
         return S < oben && S >= unten ? S : NaN;
     }
     // DER NERV DER FLÄCHE (Ratsche, O(1)): die Dichte des Felds an der Fläche des Gesetzes ist 0 — trägt sie mehr als das Band,
@@ -11348,25 +11342,122 @@
         if (!isNaN(flaecheDerSpalte(ctx, [{}], null, 200, -50))) f.push("Edit → NaN");
         if (!isNaN(flaecheDerSpalte(ctx, undefined, { hohl: 1 }, 200, -50))) f.push("Keller → NaN");
         if (!isNaN(flaecheDerSpalte({ surf: 40, wild: 1, ceilOffset: 2, hydroActive: false }, undefined, null, 200, -50))) f.push("Höhlenmund → NaN");
+        if (!isNaN(flaecheDerSpalte({ surf: 40, wild: 1, ceilOffset: -16, mund: {}, hydroActive: false }, undefined, null, 200, -50))) f.push("Mund-Stollen → NaN"); // prettier-ignore
         if (!isNaN(flaecheDerSpalte(ctx, undefined, null, 30, -50))) f.push("über dem Band → NaN");
         const lk = { bedY: 10, w: 0.5 };
         if (Math.abs(flaecheDerSpalte({ surf: 40, wild: 0, ceilOffset: -16, hydroActive: true, lake: lk }, undefined, null, 200, -50) - 25) > 1e-9) f.push("See-Becken mischt die Fläche");
         return f;
     }
 
+    // DIE MÜNDUNG IST EIN ORT DER SAAT (C21, planet.geologie.unterwelt#1): je Zelle von `zelle` m höchstens EIN Mund — der
+    // Fels (Hang der Profil-Fläche ≥ 40°, über dem Wasser) mit der höchsten Wand `wand` m bergein unter `proben` Orten der Saat,
+    // `rand` m vom Rand der Zelle (ein Punktprozess im zitterigen Gitter, Lagae & Dutré 2008); ohne Wand kein Mund. Der Mund ist
+    // ein Stollen von `radius` m, `vor` m vor der Wand bis `laenge` m hinter dem Tor (dort stehen `decke` m Fels über der
+    // Firste) mit `fall` Gefälle. Band: ARSO 2023 (Kataster Slowenien) 8 382 Höhlen auf 20 273 km² = 0,413 je km², Regionen 0,02 bis 0,86.
+    const MUENDUNG = Object.freeze({ zelle: 1250, rand: 80, proben: 64, radius: 4.5, laenge: 36, vor: 6, fall: 0.18, wand: 15, decke: 3, torBis: 18 }); // prettier-ignore
+    const M_WAND_MIN = 2 * MUENDUNG.radius + 3; // die Wand über dem Mund: der Stollen und 3 m Fels darüber
+    const MUENDUNG_GED = new WeakMap(); // GEDÄCHTNIS je Welt: Schlüssel Saat · Wasser · Grund · Wildnis, je Zelle (i, j)
+    const MUND_PROBE = { hang: 0 };
+    function muendungDerZelle(L, i, j) {
+        const lage = L.seed + "|" + L.waterLevel + "|" + L.baseHeight + "|" + L.erbgut.wildnis;
+        let g = MUENDUNG_GED.get(L);
+        if (!g || g.lage !== lage) MUENDUNG_GED.set(L, (g = { lage, sh: saatHash(String(L.seed) + ":muendung"), zellen: new Map() }));
+        const k = i + "," + j;
+        let m = g.zellen.get(k);
+        if (m !== undefined) return m;
+        m = null;
+        if (L.erbgut.wildnis > 0) {
+            const C = MUENDUNG.zelle;
+            const R = MUENDUNG.rand;
+            const wl = typeof L.waterLevel === "number" ? L.waterLevel : (L.baseHeight || 0) + 4;
+            // gewählt wird die höchste Wand: der Fels ab 40° am Ort, die Höhe des Bodens `wand` m bergein über ihm ≥ `wandMin` —
+            // eine Böschung von drei Metern trägt keinen Mund, über dem Stollen muss Fels stehen
+            let best = M_WAND_MIN;
+            for (let p = 0; p < MUENDUNG.proben; p++) {
+                const px = i * C + R + (C - 2 * R) * zufall(g.sh, i, j, 2 * p);
+                const pz = j * C + R + (C - 2 * R) * zufall(g.sh, i, j, 2 * p + 1);
+                const y = hoeheGrund(L, px, pz, true, MUND_PROBE);
+                if (!(MUND_PROBE.hang >= MUND_TAN_VON && y >= wl + 1)) continue;
+                const hang = MUND_PROBE.hang;
+                const gx = hoeheGrund(L, px + 2, pz, true) - hoeheGrund(L, px - 2, pz, true);
+                const gz = hoeheGrund(L, px, pz + 2, true) - hoeheGrund(L, px, pz - 2, true);
+                const gl = Math.hypot(gx, gz) || 1;
+                const ux = gx / gl;
+                const uz = gz / gl;
+                const wand = hoeheGrund(L, px + MUENDUNG.wand * ux, pz + MUENDUNG.wand * uz, true) - y;
+                if (!(wand > best)) continue;
+                // das TOR: der erste Schritt bergein, an dem über der Firste `decke` m Fels stehen — davor ist der Stollen ein
+                // Einschnitt in den Fuß der Wand, dahinter ein Gang im Berg
+                let tor = -1;
+                for (let s = 0; s <= MUENDUNG.torBis && tor < 0; s += 3) {
+                    const firste = y + 1.5 * MUENDUNG.radius - MUENDUNG.fall * s;
+                    if (hoeheGrund(L, px + s * ux, pz + s * uz, true) - firste >= MUENDUNG.decke) tor = s;
+                }
+                if (tor < 0) continue;
+                best = wand;
+                m = { x: px, z: pz, y, ux, uz, hang, wand, tor, i, j };
+            }
+            if (m) m = Object.freeze(m);
+        }
+        g.zellen.set(k, m);
+        return m;
+    }
+    // die Münder im Rechteck [x0, x1) × [z0, z1) (Karte, Linse, Höhlen-Sicht) — dieselbe Rechnung wie die Spalte
+    function hoehlenMuendungen(L, x0, z0, x1, z1) {
+        const C = MUENDUNG.zelle;
+        const aus = [];
+        for (let i = Math.floor(x0 / C); i * C < x1; i++)
+            for (let j = Math.floor(z0 / C); j * C < z1; j++) {
+                const m = muendungDerZelle(L, i, j);
+                if (m && m.x >= x0 && m.x < x1 && m.z >= z0 && m.z < z1) aus.push(m);
+            }
+        return aus;
+    }
+    // DER NERV DES MUNDS (Ratsche, O(1) am Mund, den die Spalte ohnehin trägt): der Mund steht im Fels (Hang ≥ 40°) und in
+    // seiner Zelle mit Rand — sonst ist das Ort-Gesetz gebrochen (Band: ARSO 2023, höchstens 1 je Zelle = 0,64 je km²). → null | Riss
+    function mundHaelt(m) {
+        if (!m) return null;
+        const C = MUENDUNG.zelle;
+        const R = MUENDUNG.rand - 1e-6;
+        const lx = m.x - m.i * C;
+        const lz = m.z - m.j * C;
+        if (!(m.hang >= MUND_TAN_VON)) return "der Mund steht am Hang " + ((Math.atan(m.hang) * 180) / Math.PI).toFixed(1) + "° statt im Fels ab 40° (ARSO 2023)"; // prettier-ignore
+        if (!(lx >= R && lx <= C - R && lz >= R && lz <= C - R)) return "der Mund liegt " + lx.toFixed(0) + " " + lz.toFixed(0) + " m in seiner Zelle, außerhalb des Rands " + MUENDUNG.rand + " m (höchstens 1 je Zelle)"; // prettier-ignore
+        return null;
+    }
+    function mundSelbsttest() {
+        const f = [];
+        const C = MUENDUNG.zelle;
+        if (mundHaelt(null) !== null || mundHaelt({ x: 600, z: 700, i: 0, j: 0, hang: 1.2 }) !== null) f.push("still ohne Riss");
+        if (!mundHaelt({ x: 600, z: 700, i: 0, j: 0, hang: 0.5 })) f.push("feuert am Hang 27°");
+        if (!mundHaelt({ x: C + 10, z: 700, i: 1, j: 0, hang: 1.2 })) f.push("feuert am Rand der Zelle");
+        return f;
+    }
+
     // DIE SPALTE (x, z) der Dichte: die rein 2D-Arbeit (die Höhe ~61 % der Kosten, das Wildnis-Gewicht, die Decke der Höhle,
     // Kanal und See-Becken) EINMAL je Spalte; `dichteBasis` liest sie über das ganze y-Band. Die Decke der Höhle bleibt unter dem
-    // Boden (16 m, unter Wasser 24 m — kein Abfluss), DIE MÜNDUNG ist Gesetz (`hoehlenMund`): wo die Flanke Fels trägt, hebt ihr
-    // Gewicht die Decke über den Boden. Füllt `out` und gibt es zurück.
+    // Boden (16 m, unter Wasser 24 m — kein Abfluss), DIE MÜNDUNG ist ein Ort (`muendungDerZelle`): in der Scheibe um ihn hebt sich
+    // die Decke über den Boden, im Gang des Stollens trägt `mund` ihn zu `dichteBasis`. Füllt `out` und gibt es zurück.
     const SPALTE_HANG = { hang: 0 };
     function dichteSpalte(L, x, z, out) {
         const base = L.baseHeight || 0;
         const surf = hoehe(L, x, z, true, SPALTE_HANG);
         const wild = L.erbgut.wildnis;
         let ceilOffset = -24;
+        let mund = null;
         if (wild > 0) {
             const wl = typeof L.waterLevel === "number" ? L.waterLevel : base + 4;
-            ceilOffset = surf < wl + 1 ? -24 : -16 + HOEHLEN_MUND.hub * hoehlenMund(SPALTE_HANG.hang);
+            ceilOffset = surf < wl + 1 ? -24 : -16;
+            if (surf >= wl + 1 && SPALTE_HANG.flaeche !== 1) {
+                const M = MUENDUNG;
+                const m = muendungDerZelle(L, Math.floor(x / M.zelle), Math.floor(z / M.zelle));
+                if (m) {
+                    const dx = x - m.x;
+                    const dz = z - m.z;
+                    const s = dx * m.ux + dz * m.uz;
+                    if (s > -M.vor - M.radius - 3 && s < m.tor + M.laenge + M.radius + 3 && Math.abs(dx * m.uz - dz * m.ux) < M.radius + 3) mund = m; // prettier-ignore
+                }
+            }
         }
         const h = L.hydrosphere;
         const aktiv = !!(h && h.ready && !L.hydroComputing);
@@ -11375,6 +11466,7 @@
         out.surf = surf;
         out.wild = wild;
         out.ceilOffset = ceilOffset;
+        out.mund = mund;
         out.hydroActive = aktiv;
         // EINE FLÄCHE DES ERDBAUS FORMT KEIN GEWÄSSER (relief3, „die Höhe eines Orts hat EINE Quelle“): Platz, Gasse und Grund
         // liegen auf ihrer Höhe, Damm, Kanal und See-Becken formen nur den Boden neben ihnen — am Ufer steht die Fläche als
@@ -11564,6 +11656,19 @@
                 const hall = n.noise3D(x * 0.0045 + 71.3, y * 0.006 - 12.7, z * 0.0045 + 5.1);
                 const hallCarve = Math.max(0, (hall - 0.5) / 0.5);
                 d -= hallCarve * caveEnv * 72;
+            }
+            const m = ctx.mund;
+            if (m) {
+                // der Stollen des Munds: Abstand zur Achse von `vor` m vor der Wand bis `laenge` m bergein, die Mitte einen halben
+                // Radius über dem Fuß der Wand, mit `fall` Gefälle — die Dichte ist das Minimum aus Fels und Stollen-Abstand
+                const M = MUENDUNG;
+                const yc = m.y + 0.5 * M.radius;
+                const s = Math.max(-M.vor, Math.min(m.tor + M.laenge, (x - m.x) * m.ux + (z - m.z) * m.uz));
+                const ax = m.x + s * m.ux - x;
+                const ay = yc - M.fall * Math.max(0, s) - y;
+                const az = m.z + s * m.uz - z;
+                const t = Math.sqrt(ax * ax + ay * ay + az * az) - M.radius;
+                if (t < d) d = t;
             }
         }
         if (ctx.hydroActive) d = gewaesserForm(d, y, ctx.hydroCarve, ctx.lake);
@@ -12851,7 +12956,11 @@
         WIND_FORM: WIND_FORM,
         windForm: windForm,
         HOEHLEN_MUND: HOEHLEN_MUND,
-        hoehlenMund: hoehlenMund,
+        MUENDUNG: MUENDUNG,
+        muendungDerZelle: muendungDerZelle,
+        hoehlenMuendungen: hoehlenMuendungen,
+        mundHaelt: mundHaelt,
+        mundSelbsttest: mundSelbsttest,
         BODEN_GENERATION: BODEN_GENERATION,
         erbgutNormal: erbgutNormal,
         wildnisY: wildnisY,
