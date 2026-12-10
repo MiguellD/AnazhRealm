@@ -712,6 +712,83 @@ const sollSchluessel = (s) => { const z = sollZelle(s); return (z.richtung || "=
 // trägt ein Text (Zeile 3 des Briefs) die Zahl x — „0,75“ und „0.75“ gleich
 const textTraegt = (t, x) => Number.isFinite(x) && (String(t || "").match(/-?\d+(?:[.,]\d+)?/g) || []).some((n) => Math.abs(Number(n.replace(",", ".")) - x) < 1e-9); // prettier-ignore
 const JAHR = /\b(1[5-9]|20)\d\d\b/;
+// (rein; platz8 10.12., A24a — Rot zuerst: 90199fe036 buchte teilen#2 mit EINEM Wort für „B sieht das Werk; Bildpaar gleich“) DIE
+// TEILSÄTZE EINES RICHTER-SATZES: dieselbe Trennung wie die Liste (meisterkarte-quelle/punkte/punkte.cjs worteAus) — „;“, „, “ vor
+// keiner Ziffer und „ UND “ außerhalb von Klammern; ein Teil, der nur sagt WO gemessen wird (dort WORT_BEDINGUNG), ist kein Maß
+const TEIL_BEDINGUNG = /^(in |an |auf |für )?(Ego( und Third)?|Third( und Ego)?|beide(n)? Geräte(n)?|jede[ms]? Gerät)$/i;
+function richterTeile(text) {
+    const t = String(text || ""), teile = []; // prettier-ignore
+    let tiefe = 0, a = 0; // prettier-ignore
+    for (let i = 0; i < t.length; i++) {
+        const c = t[i];
+        if (c === "(") tiefe++;
+        else if (c === ")") tiefe = Math.max(0, tiefe - 1);
+        else if (!tiefe && (c === ";" || (c === "," && t[i + 1] === " " && !/\d/.test(t[i + 2] || "")) || t.startsWith(" UND ", i))) {
+            teile.push(t.slice(a, i));
+            a = i + (c === " " ? 5 : 1);
+        }
+    }
+    teile.push(t.slice(a));
+    return teile.map((x) => x.trim()).filter((x) => x && !TEIL_BEDINGUNG.test(x));
+}
+// die Stämme eines Texts (klein, Umlaute aufgelöst, ≥ 3 Zeichen, ohne Füllwort und Zahl); zwei gleichen sich, wenn einer der Anfang des
+// anderen ist (≥ 4 Zeichen: „pixe“ ↔ „pixel“)
+const TEIL_STOP = new Set("der die das den dem des ein eine einen einem einer eines und oder als wie nach vor bis ohne für fuer nur alle jede jeder jedes beide beiden sein seine ihr ihre gegen über ueber bei mit aus von vom zum zur".split(" ")); // prettier-ignore
+const staemme = (t) => String(t || "").toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !TEIL_STOP.has(w) && !/^\d+$/.test(w)); // prettier-ignore
+const stammGleich = (a, b) => a === b || (Math.min(a.length, b.length) >= 4 && (a.startsWith(b) || b.startsWith(a)));
+// (rein) an welchen der `teile` ein Text fällt: den einzigen mit der größten Überlappung der Stämme, sonst -1 (Gleichstand, keine)
+function teilFuer(teile, text) {
+    const s = staemme(text);
+    const u = teile.map((t) => staemme(t).filter((x) => s.some((y) => stammGleich(x, y))).length);
+    const max = Math.max(0, ...u);
+    return max > 0 && u.filter((x) => x === max).length === 1 ? u.indexOf(max) : -1;
+}
+// (rein) DIE VIERTE WAND — DIE TEILSÄTZE OHNE WORT: `richter` der Satz, `woerter` die Wörter des Buchs ({ wort, aus, satz, gesetzt }),
+// `blind` die Teile des Blind-Richters → die Teilsätze, an die kein Wort fällt. Jedes Wort deckt GENAU EINEN: den es als `satz` trägt,
+// sonst den mit der größten Überlappung von Name, Maß und Forderung; ein Satz aus einem Teil nimmt jedes Wort. Band: Cooper 1990
+// (Stage-Gate) — jedes Must-meet ist ein Ja/Nein-Knockout, ein einziges Nein hält das Tor; Kaplan & Irvin 2015: was vorab registriert
+// ist, wird ganz berichtet (57 % → 8 % positive Studien), nie eine Teilmenge
+function teileOhneWort(richter, woerter, blind = []) {
+    const teile = richterTeile(richter).filter((x) => !(blind || []).some((b) => String(b).trim() === x));
+    if (teile.length === 1 && (woerter || []).length) return [];
+    const gedeckt = new Set();
+    for (const w of woerter || []) {
+        const satz = w.satz ? teile.indexOf(String(w.satz).trim()) : -1;
+        gedeckt.add(satz >= 0 ? satz : teilFuer(teile, [String(w.wort || "").replace(/_/g, " "), w.aus, w.gesetzt && w.gesetzt.zeile].join(" ")));
+    }
+    return teile.filter((_, i) => !gedeckt.has(i));
+}
+// (rein) DER GANZE NAME EINES WORTS: die Zelle des K schneidet bei zelleMax („erleben.schoepfen.teilen#2 bildpaar_pixe“, 40 Zeichen) —
+// der Name endet dann auf den Anfang eines Stamms seiner Forderung und wird aus dem Maß vor dem Vergleich zu Ende geschrieben
+// („Pixel-Anteil ≥ 0,75“ → bildpaar_pixel_anteil); null, wenn kein Stamm ihn trägt (ein halber Name wird nie ein Wort)
+function wortGanz(name, aus, zeile) {
+    const n = String(name || "").split("_");
+    const letzt = n[n.length - 1];
+    if (letzt.length < 3) return null;
+    for (const t of [aus, zeile]) {
+        const s = staemme(String(t || "").split(/[≥≤<>=±]/)[0]);
+        const i = s.findIndex((x) => x !== letzt && x.startsWith(letzt));
+        if (i >= 0) return [...n.slice(0, -1), ...s.slice(i, i + 3)].join("_");
+    }
+    return null;
+}
+// (rein) DAS BUCH HEILT SEINE HALBEN NAMEN: jedes gesetzte Wort, dessen Zelle `<leiter>#<n> <wort>` die Grenze zelleMax erreicht, trägt
+// den ganzen Namen aus seiner Forderung → { liste, zeilen } (zeilen leer: nichts zu heilen)
+function worteHeilen(liste) {
+    const zelleMax = require("./schritt.cjs").BLATT.zelleMax;
+    const zeilen = [];
+    const sprossen = ((liste && liste.sprossen) || []).map((s) => {
+        const woerter = (s.woerter || []).map((w) => {
+            if (!w.gesetzt || (s.leiter + "#" + s.n + " " + w.wort).length < zelleMax) return w;
+            const ganz = wortGanz(w.wort, w.aus, w.gesetzt.zeile);
+            if (!ganz || ganz === w.wort) return w;
+            zeilen.push(`${s.leiter}#${s.n}: der halbe Name ${w.wort} heißt ${ganz}`);
+            return { ...w, wort: ganz };
+        });
+        return zeilen.length && woerter.some((w, i) => w !== s.woerter[i]) ? { ...s, woerter } : s;
+    });
+    return { liste: zeilen.length ? { ...liste, sprossen } : liste, zeilen };
+}
 // (rein; platz8 10.12., A24a — Rot zuerst) DAS WORT EINER SPROSSE OHNE MASS KOMMT AUS DEM PFLICHTENHEFT DES MACHERS, der sie baut: 68 von
 // 1 260 Sprossen der Liste nennen im Richter-Satz keine Zahl, und buchtAus endete dort („die Wortliste nennt kein Maß“) — teilen#2 stand
 // GRÜN (Pixel 0,14 → 0,889, ≥ 0,75 Lin 2014) und buchte nie. Das Wort ist die Forderung (M) des I, deren Soll die Zeile der Sprosse im K
@@ -721,13 +798,23 @@ const JAHR = /\b(1[5-9]|20)\d\d\b/;
 // W die Sprosse der Liste, P = { I (Blatt I: zeilen [M|W, Anforderung, Soll], quelle, um, sollUm), kUm (die Zeit von K1), vor: { text, um }
 // (Zeile 3 des Briefs, für ein Blatt ohne Zeit) }, zeilen die gelesenen K-Zeilen der Sprosse → { wort } | { grund }
 function wortAusPflicht(W, P, zeilen, mutante = "") {
-    if (mutante !== "richter" && ((W.woerter || []).length || (W.teil || []).length || /\d/.test(String(W.richter || "")))) return { grund: "der Richter-Satz nennt schon ein Maß — die Sprosse nimmt kein zweites Wort" }; // prettier-ignore
+    // (3) nur an einem Teilsatz, der weder eine Zahl noch ein Wort trägt (die vierte Wand: jeder Teilsatz EIN Wort, platz8 10.12.)
+    const da = (W.woerter || []).length ? W.woerter : W.teil || [];
+    const offen = teileOhneWort(W.richter, da, W.blind).filter((t) => !/\d/.test(t));
+    if (mutante !== "richter" && !offen.length) return { grund: "der Richter-Satz nennt schon ein Maß — die Sprosse nimmt kein zweites Wort" }; // prettier-ignore
     const I = (P && P.I) || null;
     if (!I || !Array.isArray(I.zeilen)) return { grund: "kein Pflichtenheft (I) — ohne Forderung kein Wort" };
-    const kz = (zeilen || []).find((z) => z.name && z.richtung && Number.isFinite(z.soll));
+    const kz = (zeilen || []).find((z) => z.name && z.richtung && Number.isFinite(z.soll) && !da.some((w) => String(w.wort || "").startsWith(z.name)));
     if (!kz) return { grund: "keine Zeile der Sprosse im K trägt Größe, Richtung und Zahl" };
     const r = I.zeilen.find((x) => x[0] === "M" && sollZelle(x[2]).richtung === kz.richtung && Math.abs(sollZelle(x[2]).soll - kz.soll) < 1e-9); // prettier-ignore
     if (!r) return { grund: `keine Forderung (M) des Pflichtenhefts trägt ${kz.richtung} ${kz.soll}` };
+    // nie ein halber Name: die Zelle schnitt ihn (zelleMax), die Forderung schreibt ihn zu Ende
+    const name = kz.gekuerzt ? wortGanz(kz.name, r[2], r[1]) : kz.name;
+    if (!name) return { grund: `der Name ${kz.name} ist in der Zelle des K gekürzt und die Forderung „${r[1]}“ trägt ihn nicht ganz` };
+    const alle = richterTeile(W.richter);
+    const fi = offen.length === 1 ? 0 : teilFuer(offen, r[1] + " " + r[2] + " " + name.replace(/_/g, " "));
+    const satz = mutante === "richter" && !offen.length ? alle[0] || "" : offen[fi];
+    if (satz === undefined) return { grund: `die Forderung „${r[1]}“ fällt an keinen offenen Teilsatz (${offen.map((t) => "„" + t + "“").join(", ")})` };
     const eigen = /\(([^()]*)\)/.exec(String(r[2]) + " " + String(r[1]));
     const q = I.quelle || [];
     const quelle = eigen && JAHR.test(eigen[1]) ? eigen[1].trim() : JAHR.test(q[0] || "") && /\d/.test(q[1] || "") ? q[0] + " | " + q[1] : "";
@@ -738,7 +825,7 @@ function wortAusPflicht(W, P, zeilen, mutante = "") {
     const imBrief = P.vor && textTraegt(P.vor.text, kz.soll) && !textTraegt(P.vor.text, kz.wert);
     const um = Number.isFinite((I.sollUm || {})[key]) ? I.sollUm[key] : Number.isFinite(I.um) && !I.sollUm ? I.um : imBrief ? Number(P.vor.um) : NaN; // prettier-ignore
     if (mutante !== "nachher" && !(Number.isFinite(um) && Number.isFinite(P.kUm) && um <= P.kUm)) return { grund: Number.isFinite(um) ? `das Soll ${key} stand erst nach der Messung (${new Date(um).toISOString().slice(11, 19)} > K1 ${Number.isFinite(P.kUm) ? new Date(P.kUm).toISOString().slice(11, 19) : "ohne Zeit"})` : `keine Zeit beweist das Soll ${key} vor der Messung (das Blatt trägt keine, Zeile 3 des Briefs nennt es nicht oder schon das Nachher)` }; // prettier-ignore
-    return { wort: { wort: kz.name, richtung: kz.richtung, soll: kz.soll, einheit: null, aus: r[2], quelle, gesetzt: { zeile: r[1], um: new Date(um).toISOString() } } }; // prettier-ignore
+    return { wort: { wort: name, richtung: kz.richtung, soll: kz.soll, einheit: null, aus: r[2], quelle, satz, gesetzt: { zeile: r[1], um: new Date(um).toISOString() } } }; // prettier-ignore
 }
 // die Pflicht einer Tür (rein): e der Stand des Machers ({ blaetter, kRunden }) → { I, kUm } für wortInsBuch
 const pflichtAus = (e, vor = null) => { const B = (e && e.blaetter) || {}; const k1 = (e && e.kRunden && e.kRunden[0]) || B.K || {}; return { I: B.I || null, kUm: Number(k1.um), vor }; }; // prettier-ignore
@@ -752,13 +839,17 @@ function wortSetzen(liste, x) {
     if (i < 0) return { liste, neu: false, zeile: `${id}: das Buch kennt die Sprosse nicht — kein Wort` };
     const W = sp[i];
     if (W.hash !== x.hash) return { liste, neu: false, zeile: `${id}: das Buch trägt einen anderen Richter-Satz (${W.hash} ≠ ${x.hash}) — kein Wort` }; // prettier-ignore
-    if ((W.woerter || []).length) {
-        const gleich = W.woerter.length === 1 && W.woerter[0].wort === x.wort.wort && W.woerter[0].richtung === x.wort.richtung && W.woerter[0].soll === x.wort.soll; // prettier-ignore
-        return { liste, neu: false, zeile: `${id}: ${gleich ? "das Wort steht schon im Buch" : "das Buch trägt schon ein anderes Wort — kein zweites"}` }; // prettier-ignore
-    }
-    const { grund: _g, teil: _t, ...rest } = W;
-    const nach = { ...rest, woerter: [x.wort] };
+    const da = (W.woerter || []).length ? W.woerter : W.teil || [];
     const w = x.wort;
+    const gleich = da.find((v) => v.wort === w.wort && v.richtung === w.richtung && v.soll === w.soll);
+    if (gleich) return { liste, neu: false, zeile: `${id}: das Wort steht schon im Buch` };
+    // ein Wort je Teilsatz (die vierte Wand): an einen Teilsatz, der noch keins trägt, ein weiteres — nie ein zweites an denselben
+    const offen = teileOhneWort(W.richter, da, W.blind);
+    if (da.length && !(w.satz && offen.includes(String(w.satz).trim()))) return { liste, neu: false, zeile: `${id}: das Buch trägt schon ein anderes Wort — kein zweites` }; // prettier-ignore
+    const { grund: _g, teil: _t, ...rest } = W;
+    const woerter = [...da, w];
+    const bleibt = teileOhneWort(W.richter, woerter, W.blind).filter((t) => !/\d/.test(t));
+    const nach = bleibt.length && W.grund ? { ...rest, grund: W.grund, woerter } : { ...rest, woerter };
     return { liste: { ...liste, sprossen: sp.map((s, j) => (j === i ? nach : s)) }, neu: true, zeile: `${id}: das Wort ins Buch — ${w.wort} ${w.richtung} ${w.soll} (${w.quelle}), gesetzt ${w.gesetzt.um} von ${w.gesetzt.von || "?"} am Kopf ${String(w.gesetzt.kopf || "?").slice(0, 10)}` }; // prettier-ignore
 }
 // (rein) DIE SPROSSEN OHNE MASS IM K NEHMEN IHR WORT AUS DEM PFLICHTENHEFT, und zwar INS BUCH: K das Blatt, worte die Liste (roh), o = {
@@ -768,21 +859,23 @@ function wortInsBuch(K, worte, o = {}) {
     const { je } = kJe(K);
     let liste = worte;
     const neu = [], nicht = []; // prettier-ignore
-    for (const [id, Z] of je) {
-        const W = ((liste && liste.sprossen) || []).find((s) => s.leiter + " " + s.n === id);
-        if (!W || (W.woerter || []).length || (W.teil || []).length) continue;
-        const P = wortAusPflicht(W, o.pflicht, Z.zeilen, o.mutante);
-        if (!P.wort) {
-            nicht.push({ id: Z.leiter + "#" + Z.n, grund: "das Pflichtenheft gibt keins: " + P.grund });
-            continue;
-        }
-        const x = { leiter: Z.leiter, n: Z.n, hash: W.hash, wort: { ...P.wort, gesetzt: { ...P.wort.gesetzt, kopf: o.kopf || null, von: o.von || null } } }; // prettier-ignore
-        const s = wortSetzen(liste, x);
-        if (s.neu) {
+    // je Sprosse so viele Wörter, wie offene Teilsätze eine Forderung finden (die vierte Wand: ein Wort je Teilsatz)
+    for (const [id, Z] of je)
+        for (let k = 0; k < Z.zeilen.length; k++) {
+            const W = ((liste && liste.sprossen) || []).find((s) => s.leiter + " " + s.n === id);
+            const da = W && ((W.woerter || []).length ? W.woerter : W.teil || []);
+            if (!W || (da.length && (o.mutante === "richter" || !teileOhneWort(W.richter, da, W.blind).filter((t) => !/\d/.test(t)).length))) break; // prettier-ignore
+            const P = wortAusPflicht(W, o.pflicht, Z.zeilen, o.mutante);
+            if (!P.wort) {
+                if (!da.length) nicht.push({ id: Z.leiter + "#" + Z.n, grund: "das Pflichtenheft gibt keins: " + P.grund });
+                break;
+            }
+            const x = { leiter: Z.leiter, n: Z.n, hash: W.hash, wort: { ...P.wort, gesetzt: { ...P.wort.gesetzt, kopf: o.kopf || null, von: o.von || null } } }; // prettier-ignore
+            const s = wortSetzen(liste, x);
+            if (!s.neu) break;
             liste = s.liste;
             neu.push(x);
         }
-    }
     return { liste, neu, nicht };
 }
 // (rein) die Zeilen des K je Sprosse: K → { je: Map "leiter n" → { leiter, n, zeilen }, ohne }
@@ -851,6 +944,8 @@ function buchtAus(K, worte, o = {}) {
         else if (!rot.length && Z.n > heute + 1) aus(null, "nicht die nächste Sprosse (heute " + heute + ") — " + text, werte, text, W);
         else if (rot.length && Z.n > heute) aus(null, "außer Soll an einer ungebuchten Sprosse, nichts zu nehmen — " + text, werte, text, W);
         else if (rot.length && o.mutante !== "ungemessen" && !rot.some(verlorenImLauf)) aus(null, "ungemessen — " + rot.map((w) => w.wort + " vorher " + (Number.isFinite(w.vorher) ? w.vorher : "–") + " → " + w.wert).join(", ") + ": kein Verlust in diesem Lauf (vorher im Soll → nachher außer Soll), die Buchung (heute " + heute + ") steht", werte, text, W); // prettier-ignore
+        // DIE VIERTE WAND (platz8 10.12.): jeder Teilsatz des Richter-Satzes trägt ein Wort, sonst bucht ein Teil das Ganze (90199fe036)
+        else if (!rot.length && o.mutante !== "teil" && (W.grund || woerter.some((w) => w.gesetzt)) && teileOhneWort(W.richter, woerter, W.blind).length) aus(null, teileOhneWort(W.richter, woerter, W.blind).map((t) => "der Teilsatz „" + t + "“").join(", ") + " trägt kein Wort im Buch — die Sprosse bleibt offen, bis jeder Teil gemessen im Soll steht · " + text, werte, text, W); // prettier-ignore
         else if (!rot.length && !o.bild) aus(null, "die Mappe trägt kein Bild — " + text, werte, text, W);
         else aus(rot.length ? "ROT" : "GRÜN", rot.length ? "Gegen-Akte: " + rot.map((w) => w.wort).join(", ") + " außer Soll" : "", werte, text, W);
     }
@@ -1122,6 +1217,21 @@ function mappeSelbsttest() {
         const fall = { still: pb({ I: I0, kUm: 200 }), quelle: pb({ I: ohneQ, kUm: 200 }), quelleMut: pb({ I: ohneQ, kUm: 200 }, W0, "quelle"), nachher: pb(nach), nachherMut: pb(nach, W0, "nachher"), richter: pb({ I: I0, kUm: 200 }, zahl), richterMut: pb({ I: I0, kUm: 200 }, zahl, "richter"), brief: pb(alt("Pixel 0,14 → Soll ≥ 0,75 (Lin 2014)")), briefNach: pb(alt("Pixel 0,14 → 0,889, Soll ≥ 0,75")), ohneI: pb(undefined) }; // prettier-ignore
         const soll = { still: /^GRÜN$/, quelle: /keine äußere Quelle/, quelleMut: /^GRÜN$/, nachher: /erst nach der Messung/, nachherMut: /^GRÜN$/, richter: /nennt schon ein Maß/, richterMut: /^GRÜN$/, brief: /^GRÜN$/, briefNach: /keine Zeit beweist/, ohneI: /kein Pflichtenheft/ }; // prettier-ignore
         for (const [k, re] of Object.entries(soll)) if (!re.test(fall[k])) f.push(`das Wort aus dem Pflichtenheft, Fall ${k}: „${fall[k]}“ (Soll ${re})`);
+        // DIE VIERTE WAND an genau dem Fall 90199fe036: zwei Teilsätze, ein Wort (der halbe Name aus der Zelle bei zelleMax) → offen beim
+        // Namen; der Mutant ohne Wand bucht GRÜN; mit dem zweiten Wort am ersten Teilsatz bucht die Sprosse GRÜN
+        const L = "erleben.schoepfen.teilen";
+        const W2 = { leiter: L, n: 2, heute: 1, hash: "h3", richter: "B (anderes Gerät, Speicher leer) sieht das Werk; Bildpaar A ↔ B gleich ± Rauschen", woerter: [], teil: [], grund: "kein Maß" }; // prettier-ignore
+        const K2 = { zeilen: [[L + "#2 bildpaar_pixe", "≥ 0.75", "0.14", "0.889"]] };
+        const I2 = { zeilen: [["M", "Bildpaar gleich Werk an beiden Tueren", "Pixel-Anteil ≥ 0,75 (Lin 2014)"], ["M", "Werk im Speicher von B", "≥ 1 (Shapiro 2011)"]], quelle: ["", ""], um: 100 }; // prettier-ignore
+        const vier = (K, m = "") => { const B = wortInsBuch(K, { sprossen: [W2] }, { pflicht: { I: I2, kUm: 200 }, mutante: m, kopf: "k", von: "platz8" }); const s = buchtAus(K, B.liste, { bild: "b.png", mutante: m }).sprossen[0]; return { B, s, text: s.urteil || s.grund }; }; // prettier-ignore
+        const v1 = vier(K2), v1m = vier(K2, "teil"), v2 = vier({ zeilen: [...K2.zeilen, [L + "#2 werke_b", "≥ 1", "0", "1"]] }); // prettier-ignore
+        const w2 = (v1.B.liste.sprossen[0].woerter || [])[0] || {};
+        if (!/Teilsatz „B \(anderes Gerät, Speicher leer\) sieht das Werk“ trägt kein Wort/.test(v1.text)) f.push(`die vierte Wand: ein Wort für zwei Teilsätze bucht: „${v1.text}“`); // prettier-ignore
+        if (v1m.text !== "GRÜN") f.push(`die vierte Wand: der Mutant ohne Wand bucht nicht („${v1m.text}“) — der Fall prüft nichts`);
+        if (v2.text !== "GRÜN" || v2.B.neu.length !== 2) f.push(`die vierte Wand: zwei Wörter für zwei Teilsätze buchen nicht („${v2.text}“, ${v2.B.neu.length} Wörter)`);
+        if (w2.wort !== "bildpaar_pixel_anteil" || !/^Bildpaar/.test(w2.satz || "")) f.push(`der halbe Name: ${w2.wort} am Teilsatz „${w2.satz}“ (Soll bildpaar_pixel_anteil an „Bildpaar …“)`); // prettier-ignore
+        const H = worteHeilen({ sprossen: [{ ...W2, woerter: [{ wort: "bildpaar_pixe", richtung: "≥", soll: 0.75, aus: "Pixel-Anteil ≥ 0,75 (Lin 2014)", gesetzt: { zeile: "Bildpaar gleich Werk an beiden Tueren" } }] }] }); // prettier-ignore
+        if (H.liste.sprossen[0].woerter[0].wort !== "bildpaar_pixel_anteil" || H.zeilen.length !== 1 || worteHeilen(H.liste).zeilen.length) f.push(`worteHeilen: ${JSON.stringify(H.zeilen)}`); // prettier-ignore
     }
     // (platz6) DIE MAPPE DES LAUFS: ein Bild und ein Kopf aus dem vorigen Leben desselben Namens zählen nie — ab dem Beginn des Laufs
     // (`laufSeit`: der jüngere von Brief und Aufgabe); das Pflichtenheft kommt aus der Mappe zurück (`mappeI`)
@@ -1185,4 +1295,4 @@ function mappeSelbsttest() {
     return f;
 }
 
-module.exports = { verlorenImLauf, sollSchluessel, wortAusPflicht, pflichtAus, wortSetzen, wortInsBuch,REFZAHL,REFZAHL_SOLL, massZahlen, kSollAusRef, gegenstandDraussen, wirklichkeitKarte, wirklichkeitText, refZahlZeile, ACHSEN, GEDAECHTNIS, gegenstandText, achsenDesGegenstands, streifenAchse, streifenUrteil, serieZeilen, serieHaelt, serieGriff, karteDerMappe, PAAR, paarGleich, abnahmeNeben, refVon, refZeileMappe, paarZeile, MAPPE, mappeK, mappeI, laufSeit, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, BUCHUNG_FAELLE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeZeile, mappeSelbsttest };
+module.exports = { verlorenImLauf, sollSchluessel, richterTeile, teileOhneWort, wortGanz, worteHeilen, wortAusPflicht, pflichtAus, wortSetzen, wortInsBuch,REFZAHL,REFZAHL_SOLL, massZahlen, kSollAusRef, gegenstandDraussen, wirklichkeitKarte, wirklichkeitText, refZahlZeile, ACHSEN, GEDAECHTNIS, gegenstandText, achsenDesGegenstands, streifenAchse, streifenUrteil, serieZeilen, serieHaelt, serieGriff, karteDerMappe, PAAR, paarGleich, abnahmeNeben, refVon, refZeileMappe, paarZeile, MAPPE, mappeK, mappeI, laufSeit, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, BUCHUNG_FAELLE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeZeile, mappeSelbsttest };

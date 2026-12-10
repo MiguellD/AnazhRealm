@@ -62,16 +62,23 @@ function richterIn(karte, leiter, n) {
 }
 
 // die Form des Namens einer Sprosse im K (`<leiter>#<n>` oder „<leiter> S<n>“) liegt mit der Lesung in scripts/lib/mappe.cjs
-const { SPROSSE_NAME, verlorenImLauf } = require("./mappe.cjs");
+const { SPROSSE_NAME, verlorenImLauf, teileOhneWort } = require("./mappe.cjs");
 
 // DER NERV DER GEGEN-AKTE (rein, O(Wörter)): eine ROT-Akte aus der Mappe hält nur, wenn eines ihrer Wörter IN DIESEM LAUF verloren
 // ging — vorher im Soll gemessen, nachher außer Soll (mappe.cjs `verlorenImLauf`; Micco 2016: 1,5 % der Läufe kippen ohne Änderung,
 // rot zählt nur als pass → fail). Still → null; reißt er → der Text mit Ort, Wert vorher → jetzt, Schwelle und Täter. Die Nacht
 // des 10.12. (ankunft2 an B1b, „boots_geraet 0 | 0“ nie gemessen) nahm so zweimal die gebuchte same.preis.ankunft S2
+// Dazu die HALBE BUCHUNG (platz8 10.12., die vierte Wand): eine GRÜN-Akte aus der Mappe mit einem gesetzten Wort hält nur, wenn jeder
+// Teilsatz ihres Richter-Satzes (akte.soll) ein Wort trägt — 90199fe036 buchte teilen#2 mit einem Wort für zwei Teilsätze
 function gegenAkteHaelt(akte) {
     const n = (akte && akte.nerv) || {};
-    if (n.art !== "ROT" || !/^mappe:/.test(String(n.quelle || ""))) return null;
+    if (!/^mappe:/.test(String(n.quelle || ""))) return null;
     const w = n.woerter || [];
+    if (n.art === "GRÜN") {
+        const offen = w.some((x) => x.gesetzt) ? teileOhneWort(akte.soll, w) : [];
+        return offen.length ? "NERV GEGEN-AKTE: " + akte.leiter + " S" + akte.sprosse + " — " + offen.map((t) => "der Teilsatz „" + t + "“").join(", ") + " trägt kein Wort im Buch (" + w.map((x) => x.wort).join(", ") + " deckt den Rest): halbe Buchung · Täter " + (n.autor || "?") + " Tür " + (n.tuer || "?") : null; // prettier-ignore
+    }
+    if (n.art !== "ROT") return null;
     if (w.some(verlorenImLauf)) return null;
     const zahl = (x) => (Number.isFinite(x) ? x : "–");
     return "NERV GEGEN-AKTE: " + akte.leiter + " S" + akte.sprosse + " — " + (w.map((x) => x.wort + " vorher " + zahl(x.vorher) + " → " + zahl(x.wert) + " (" + x.richtung + " " + x.soll + ")").join(", ") || "kein Wort") + ": kein Verlust in diesem Lauf, ein ungemessenes Wort nimmt nie · Täter " + (n.autor || "?") + " Tür " + (n.tuer || "?"); // prettier-ignore
@@ -262,6 +269,10 @@ function bucheMappe(o) {
                     zeilen.push(s.zeile);
                     if (s.neu) (L = s.liste), n.push(x.leiter + "#" + x.n);
                 }
+                // die halben Namen (die Zelle des K schnitt bei zelleMax) heißen ganz, wie ihre Forderung sie schreibt
+                const H = M.worteHeilen(L);
+                for (const z of H.zeilen) zeilen.push(z), n.push(z.split(":")[0]);
+                L = H.liste;
                 if (n.length) fs.writeFileSync(path.join(o.baum, ...TAFEL.worte.split("/")), JSON.stringify(L, null, 1) + "\n");
                 return n;
             });
@@ -383,6 +394,13 @@ function selbsttest() {
         const echt = A(faelle[4][1]).akten[0];
         const nv = [gegenAkteHaelt(nacht), echt && gegenAkteHaelt(echt.akte), gegenAkteHaelt(g && g.akte)];
         if (nv[0] !== "NERV GEGEN-AKTE: same.preis.ankunft S2 — boots_geraet vorher – → 0 (≥ 4): kein Verlust in diesem Lauf, ein ungemessenes Wort nimmt nie · Täter ankunft2 Tür 4496" || nv[1] !== null || nv[2] !== null) f.push("gegenAkteHaelt: " + nv.map(String).join(" / ")); // prettier-ignore
+        // die HALBE BUCHUNG: die Akte 90199fe036 (teilen#2, ein Wort für zwei Teilsätze) reißt beim Namen des offenen Teilsatzes; mit dem
+        // Wort am zweiten Teilsatz → still
+        const wp = { wort: "bildpaar_pixe", vorher: 0.14, wert: 0.889, richtung: "≥", soll: 0.75, quelle: "Lin 2014", gesetzt: { zeile: "Bildpaar gleich Werk an beiden Tueren" } }; // prettier-ignore
+        const halb = { leiter: "erleben.schoepfen.teilen", sprosse: 2, soll: "B (anderes Gerät, Speicher leer) sieht das Werk; Bildpaar A ↔ B gleich ± Rauschen", nerv: { art: "GRÜN", quelle: "mappe: …", autor: "platz3", woerter: [wp] } }; // prettier-ignore
+        const ganz = { ...halb, nerv: { ...halb.nerv, woerter: [wp, { wort: "werke_b", vorher: 0, wert: 1, richtung: "≥", soll: 1, gesetzt: { zeile: "Werk im Speicher von B" } }] } }; // prettier-ignore
+        const hv = [gegenAkteHaelt(halb), gegenAkteHaelt(ganz)];
+        if (!/Teilsatz „B \(anderes Gerät, Speicher leer\) sieht das Werk“ trägt kein Wort.*Täter platz3/.test(hv[0] || "") || hv[1] !== null) f.push("gegenAkteHaelt, halbe Buchung: " + hv.map(String).join(" / ")); // prettier-ignore
         if (!echt || echt.akte.nerv.woerter[0].vorher !== 3) f.push("mappeAkten: die Gegen-Akte trägt ihr vorher nicht (" + JSON.stringify(echt && echt.akte.nerv.woerter) + ")"); // prettier-ignore
     }
     // holen: die Sperre der Spur wartet und holt noch einmal, ein anderer Fehler endet beim ersten Ruf
