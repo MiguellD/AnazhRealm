@@ -1,0 +1,347 @@
+2026-12-10, Zuercher Zeit. Die Uhrzeiten sind Zeilen des Maschinenprotokolls log/suchlog.txt der Runde 1012k (alle Zeilen ab 17:44, dem Beginn der Luckensuche; Zeilen der PhenoCam-Abfragen tragen die Dateizeit der Zwischenstaende auf der Box) oder Dateizeiten der Zwischenstaende (ls -l). Quellen in dieser Runde: Commons (Hauptquelle: Videos, Wiederholungsfotos, Kategorien), das PhenoCam-Netz der Northern Arizona University (Pflanzenwachstum, CC BY 4.0), Zenodo, PANGAEA, EnviDat, opendata.swiss, data.public.lu, die US-Behoerdenseite NPS ueber Commons, iNaturalist (Pflanzen, API v1) und Fachzeitschriften sowie Behoerdenseiten ueber WebSearch. Gesucht wurde in der Reihenfolge der Luecken aus der Bilanz 1012j.
+Maschinenprotokoll der Suchlaeufe von Runde 1012k (Datum Uhrzeit, Quelle, Suchbegriff, Trefferzahl; alle Suchlaeufe der Runde, auch die fuer die anderen Ordner dieser Lieferung; 339 Zeilen):
+2026-12-10 17:44:35	Zenodo (API, type=image)	time-lapse camera village	200
+2026-12-10 17:44:36	Zenodo (API, type=image)	webcam images village monthly	200
+2026-12-10 17:44:37	Zenodo (API, type=image)	fixed camera construction progress photographs	200
+2026-12-10 17:44:37	Zenodo (API, type=image)	phenocam village	200
+2026-12-10 17:44:38	Zenodo (API, type=image)	night time-lapse images fixed camera mountain	200
+2026-12-10 17:44:39	Zenodo (API, type=image)	camera images smoke city	200
+2026-12-10 17:45:12	Commons (API, filetype:video)	Lumière train arrival La Ciotat	8 Treffer gezeigt
+2026-12-10 17:45:13	Commons (API, filetype:video)	Edison street scene film 1900 fixed camera	0 Treffer gezeigt
+2026-12-10 17:45:13	Commons (API, filetype:video)	time-lapse smoke city skyline	0 Treffer gezeigt
+2026-12-10 17:45:14	Commons (API, filetype:video)	chimney smoke timelapse city	0 Treffer gezeigt
+2026-12-10 17:45:15	Commons (API, filetype:video)	time-lapse construction building site webcam	0 Treffer gezeigt
+2026-12-10 17:45:16	Commons (API, filetype:video)	time-lapse harbour ships fixed camera	0 Treffer gezeigt
+2026-12-10 17:45:16	Commons (API, filetype:video)	timelapse construction progress months	0 Treffer gezeigt
+2026-12-10 17:45:17	Commons (API, filetype:video)	railway station timelapse fixed camera trains	0 Treffer gezeigt
+2026-12-10 17:45:18	Commons (API, filetype:video)	road traffic timelapse fixed camera village	0 Treffer gezeigt
+2026-12-10 17:45:23	Commons (API, filetype:video)	time-lapse chimney	2 Treffer gezeigt
+2026-12-10 17:45:23	Commons (API, filetype:video)	timelapse smoke	12 Treffer gezeigt
+2026-12-10 17:45:24	Commons (API, filetype:video)	time-lapse construction	12 Treffer gezeigt
+2026-12-10 17:45:24	Commons (API, filetype:video)	timelapse construction site	12 Treffer gezeigt
+2026-12-10 17:45:25	Commons (API, filetype:video)	time-lapse harbour	12 Treffer gezeigt
+2026-12-10 17:45:26	Commons (API, filetype:video)	time-lapse traffic	12 Treffer gezeigt
+2026-12-10 17:45:26	Commons (API, filetype:video)	timelapse station train	5 Treffer gezeigt
+2026-12-10 17:45:27	Commons (API, filetype:video)	time-lapse fog valley	1 Treffer gezeigt
+2026-12-10 17:45:27	Commons (API, filetype:video)	timelapse village	6 Treffer gezeigt
+2026-12-10 17:45:28	Commons (API, filetype:video)	Zeitraffer Baustelle	0 Treffer gezeigt
+2026-12-10 17:45:28	Commons (API, filetype:video)	Zeitraffer Rauch	0 Treffer gezeigt
+2026-12-10 17:45:51	PhenoCam (API cameras, ganze Liste)	phenocam.nau.edu/api/cameras (1095 Standorte; Auswahl nach Beschreibung Wiese, Weide, Gebirge, Kueste, Marsch, Dorf)	1095
+2026-12-10 17:46:59	PhenoCam (Neuestes Bild je Standort)	data/latest/<Standort>.jpg fuer 141 Standorte, Kontaktboegen pcl_sheet0 bis 4 gesichtet (Suche nach Dorf, Siedlung, Tieren im Bild)	141
+2026-12-10 17:47:35	PhenoCam (API middayimages)	it25matschb2	Mittagsbilderliste
+2026-12-10 17:47:37	PhenoCam (API middayimages)	it25matschb3	Mittagsbilderliste
+2026-12-10 17:47:38	PhenoCam (API middayimages)	it25matschp2	Mittagsbilderliste
+2026-12-10 17:47:39	PhenoCam (API middayimages)	it25matschb1p	Mittagsbilderliste
+2026-12-10 17:47:41	PhenoCam (API middayimages)	it25matschs3	Mittagsbilderliste
+2026-12-10 17:47:42	PhenoCam (API middayimages)	it25matschf6	Mittagsbilderliste
+2026-12-10 17:47:43	PhenoCam (API middayimages)	torgnon-nd	Mittagsbilderliste
+2026-12-10 17:47:45	PhenoCam (API middayimages)	montebondonegrass	Mittagsbilderliste
+2026-12-10 17:47:46	PhenoCam (API middayimages)	gscheidegg	Mittagsbilderliste
+2026-12-10 17:47:46	PhenoCam (API middayimages)	schroeckalm	Mittagsbilderliste
+2026-12-10 17:47:48	PhenoCam (API middayimages)	niwot3	Mittagsbilderliste
+2026-12-10 17:47:49	PhenoCam (API middayimages)	vancouversaltmarsh	Mittagsbilderliste
+2026-12-10 17:47:50	PhenoCam (API middayimages)	alfacada	Mittagsbilderliste
+2026-12-10 17:47:52	PhenoCam (API middayimages)	torrepalacio	Mittagsbilderliste
+2026-12-10 17:47:53	PhenoCam (API middayimages)	donanaresoliman	Mittagsbilderliste
+2026-12-10 17:47:54	PhenoCam (API middayimages)	tidmarshplymouth	Mittagsbilderliste
+2026-12-10 17:47:55	PhenoCam (API middayimages)	aguamarga	Mittagsbilderliste
+2026-12-10 17:47:56	PhenoCam (API middayimages)	amoladeras7	Mittagsbilderliste
+2026-12-10 17:47:57	PhenoCam (API middayimages)	nevconness1	Mittagsbilderliste
+2026-12-10 17:47:58	PhenoCam (API middayimages)	moucherotte	Mittagsbilderliste
+2026-12-10 17:48:00	PhenoCam (API middayimages)	rosalia	Mittagsbilderliste
+2026-12-10 17:51:07	Commons (API, Datei)	Baufortschritt	15 Treffer gezeigt
+2026-12-10 17:51:07	Commons (API, Datei)	construction progress same viewpoint	15 Treffer gezeigt
+2026-12-10 17:51:08	Commons (API, Datei)	rephotography	15 Treffer gezeigt
+2026-12-10 17:51:09	Commons (API, Datei)	repeat photography glacier	15 Treffer gezeigt
+2026-12-10 17:51:10	Commons (API, Datei)	Wiederholungsfoto	0 Treffer gezeigt
+2026-12-10 17:51:10	Commons (API, Datei)	then and now same viewpoint 1900	15 Treffer gezeigt
+2026-12-10 17:51:11	Commons (API, Datei)	gleicher Standpunkt Vergleich	15 Treffer gezeigt
+2026-12-10 17:51:12	Commons (API, Datei)	Baustelle Fortschritt Monat	5 Treffer gezeigt
+2026-12-10 17:51:13	Commons (API, Datei)	webcam construction site photo series	9 Treffer gezeigt
+2026-12-10 17:51:44	EnviDat (CKAN API)	webcam	200
+2026-12-10 17:51:45	EnviDat (CKAN API)	time-lapse camera	200
+2026-12-10 17:51:46	EnviDat (CKAN API)	camera images village	200
+2026-12-10 17:51:47	EnviDat (CKAN API)	phenocam	200
+2026-12-10 17:51:49	EnviDat (CKAN API)	photo monitoring	200
+2026-12-10 17:51:56	Arctic Data Center (Solr API)	time-lapse camera village	200
+2026-12-10 17:51:57	Arctic Data Center (Solr API)	time-lapse photographs coastal erosion village	200
+2026-12-10 17:51:57	Arctic Data Center (Solr API)	webcam images community	200
+2026-12-10 17:51:58	Arctic Data Center (Solr API)	fixed camera images town months	200
+2026-12-10 17:51:59	Arctic Data Center (Solr API)	repeat photography	200
+2026-12-10 17:52:32	USGS NIMS (Kameraliste)	USGS National Imagery Management System, 1457 Kameras, nicht ausgewertet (keine Dorfansicht ermittelt)	1457
+2026-12-10 17:52:45	Commons (API, filetype:video)	one year timelapse	12 Treffer gezeigt
+2026-12-10 17:52:46	Commons (API, filetype:video)	four seasons timelapse	2 Treffer gezeigt
+2026-12-10 17:52:47	Commons (API, filetype:video)	time-lapse seasons village	0 Treffer gezeigt
+2026-12-10 17:52:47	Commons (API, filetype:video)	webcam timelapse	7 Treffer gezeigt
+2026-12-10 17:52:48	Commons (API, filetype:video)	time-lapse church	4 Treffer gezeigt
+2026-12-10 17:52:48	Commons (API, filetype:video)	timelapse snow village	0 Treffer gezeigt
+2026-12-10 17:52:49	Commons (API, filetype:video)	time-lapse harbor village	0 Treffer gezeigt
+2026-12-10 17:52:49	Commons (API, filetype:video)	timelapse mountain village	1 Treffer gezeigt
+2026-12-10 17:52:50	Commons (API, filetype:video)	Milky Way timelapse	12 Treffer gezeigt
+2026-12-10 17:52:50	Commons (API, filetype:video)	timelapse night village stars	0 Treffer gezeigt
+2026-12-10 17:52:51	Commons (API, filetype:video)	aurora timelapse	12 Treffer gezeigt
+2026-12-10 17:52:51	Commons (API, filetype:video)	timelapse stars night sky	6 Treffer gezeigt
+2026-12-10 17:53:04	Commons (API, filetype:video)	construction time-lapse	30 Treffer gezeigt
+2026-12-10 17:53:05	Commons (API, filetype:video)	construction timelapse	30 Treffer gezeigt
+2026-12-10 17:53:06	Commons (API, filetype:video)	Lumière	30 Treffer gezeigt
+2026-12-10 17:53:06	Commons (API, filetype:video)	building construction time lapse	11 Treffer gezeigt
+2026-12-10 17:53:07	Commons (API, filetype:video)	Edison film street	26 Treffer gezeigt
+2026-12-10 17:53:08	Commons (API, filetype:video)	ferry timelapse	5 Treffer gezeigt
+2026-12-10 17:53:08	Commons (API, filetype:video)	ship passing timelapse	0 Treffer gezeigt
+2026-12-10 17:53:09	Commons (API, filetype:video)	railway timelapse	9 Treffer gezeigt
+2026-12-10 17:53:09	Commons (API, filetype:video)	tram timelapse	3 Treffer gezeigt
+2026-12-10 17:53:10	Commons (API, filetype:video)	smoke	30 Treffer gezeigt
+2026-12-10 17:53:10	Commons (API, filetype:video)	train station time lapse	25 Treffer gezeigt
+2026-12-10 17:53:11	Commons (API, filetype:video)	chimney	30 Treffer gezeigt
+2026-12-10 17:53:12	Commons (API, filetype:video)	power plant steam	17 Treffer gezeigt
+2026-12-10 17:53:12	Commons (API, filetype:video)	wildfire smoke city timelapse	0 Treffer gezeigt
+2026-12-10 17:53:13	Commons (API, filetype:video)	smog city	3 Treffer gezeigt
+2026-12-10 17:53:39	Commons (API, filetype:video)	smoke city	40 Treffer gezeigt
+2026-12-10 17:53:40	Commons (API, filetype:video)	smoke skyline timelapse	0 Treffer gezeigt
+2026-12-10 17:53:41	Commons (API, filetype:video)	city fire smoke	40 Treffer gezeigt
+2026-12-10 17:53:41	Commons (API, filetype:video)	smoke plume town	6 Treffer gezeigt
+2026-12-10 17:53:42	Commons (API, filetype:video)	cooling tower steam	5 Treffer gezeigt
+2026-12-10 17:53:42	Commons (API, filetype:video)	steam plume timelapse	0 Treffer gezeigt
+2026-12-10 17:53:43	Commons (API, filetype:video)	volcano smoke town timelapse	0 Treffer gezeigt
+2026-12-10 17:53:43	Commons (API, filetype:video)	wildfire smoke timelapse city	0 Treffer gezeigt
+2026-12-10 17:53:44	Commons (API, filetype:video)	Rauchwolke	1 Treffer gezeigt
+2026-12-10 17:53:44	Commons (API, filetype:video)	smoke cityscape	0 Treffer gezeigt
+2026-12-10 17:53:45	Commons (API, filetype:video)	factory smoke	40 Treffer gezeigt
+2026-12-10 17:53:45	Commons (API, filetype:video)	industrial smoke time lapse	0 Treffer gezeigt
+2026-12-10 17:53:46	Commons (API, filetype:video)	burning smoke skyline	0 Treffer gezeigt
+2026-12-10 17:53:46	Commons (API, filetype:video)	smog skyline	0 Treffer gezeigt
+2026-12-10 17:54:06	Commons (API, filetype:video)	ELT construction	17 Treffer gezeigt
+2026-12-10 17:54:07	Commons (API, filetype:video)	Armazones	14 Treffer gezeigt
+2026-12-10 17:54:07	Commons (API, filetype:video)	Extremely Large Telescope construction	17 Treffer gezeigt
+2026-12-10 17:54:07	Commons (API, filetype:video)	Paranal timelapse	2 Treffer gezeigt
+2026-12-10 17:54:08	Commons (API, filetype:video)	Cerro Armazones time-lapse	1 Treffer gezeigt
+2026-12-10 17:54:08	Commons (API, filetype:video)	ESO timelapse	14 Treffer gezeigt
+2026-12-10 17:54:09	Commons (API, filetype:video)	construction site timelapse months	0 Treffer gezeigt
+2026-12-10 17:54:10	Commons (API, filetype:video)	bridge construction time-lapse	5 Treffer gezeigt
+2026-12-10 17:54:10	Commons (API, filetype:video)	stadium construction time-lapse	21 Treffer gezeigt
+2026-12-10 17:54:11	Commons (API, filetype:video)	dam construction time-lapse	2 Treffer gezeigt
+2026-12-10 17:54:11	Commons (API, filetype:video)	wind turbine construction timelapse	1 Treffer gezeigt
+2026-12-10 17:54:12	Commons (API, filetype:video)	house construction time lapse	22 Treffer gezeigt
+2026-12-10 17:54:13	Commons (API, filetype:video)	road construction time-lapse	5 Treffer gezeigt
+2026-12-10 17:54:13	Commons (API, filetype:video)	tunnel construction timelapse	0 Treffer gezeigt
+2026-12-10 17:54:14	Commons (API, filetype:video)	skyscraper construction time-lapse	0 Treffer gezeigt
+2026-12-10 17:56:49	PANGAEA (Suche)	time-lapse camera village	200
+2026-12-10 17:56:49	PANGAEA (Suche)	webcam images	200
+2026-12-10 17:56:50	PANGAEA (Suche)	Ny-Ålesund camera images	200
+2026-12-10 17:56:51	PANGAEA (Suche)	phenocam images	200
+2026-12-10 17:56:51	PANGAEA (Suche)	time lapse photography fixed camera	200
+2026-12-10 17:56:52	PANGAEA (Suche)	all-sky camera images	200
+2026-12-10 17:56:53	PANGAEA (Suche)	camera images settlement	200
+2026-12-10 17:57:11	Commons (API, filetype:video)	village timelapse	6 Treffer gezeigt
+2026-12-10 17:57:12	Commons (API, filetype:video)	village time-lapse	12 Treffer gezeigt
+2026-12-10 17:57:13	Commons (API, filetype:video)	hamlet timelapse	0 Treffer gezeigt
+2026-12-10 17:57:13	Commons (API, filetype:video)	rural timelapse	8 Treffer gezeigt
+2026-12-10 17:57:14	Commons (API, filetype:video)	farm timelapse	6 Treffer gezeigt
+2026-12-10 17:57:14	Commons (API, filetype:video)	fog valley timelapse	0 Treffer gezeigt
+2026-12-10 17:57:15	Commons (API, filetype:video)	mist village	1 Treffer gezeigt
+2026-12-10 17:57:16	Commons (API, filetype:video)	alpine village	5 Treffer gezeigt
+2026-12-10 17:57:17	Commons (API, filetype:video)	Dorf	30 Treffer gezeigt
+2026-12-10 17:57:17	Commons (API, filetype:video)	Dorf Zeitraffer	0 Treffer gezeigt
+2026-12-10 17:57:18	Commons (API, filetype:video)	clouds over village	7 Treffer gezeigt
+2026-12-10 17:57:18	Commons (API, filetype:video)	village fog clouds	3 Treffer gezeigt
+2026-12-10 17:57:19	Commons (API, filetype:video)	monsoon timelapse	1 Treffer gezeigt
+2026-12-10 17:57:19	Commons (API, filetype:video)	timelapse houses clouds	3 Treffer gezeigt
+2026-12-10 17:57:20	Commons (API, filetype:video)	timelapse rain storm	4 Treffer gezeigt
+2026-12-10 17:57:21	Commons (API, filetype:video)	snowfall timelapse	9 Treffer gezeigt
+2026-12-10 17:57:21	Commons (API, filetype:video)	thunderstorm timelapse village	0 Treffer gezeigt
+2026-12-10 17:57:22	Commons (API, filetype:video)	timelapse harvest	3 Treffer gezeigt
+2026-12-10 17:57:22	Commons (API, filetype:video)	timelapse sunrise village	2 Treffer gezeigt
+2026-12-10 17:57:23	Commons (API, filetype:video)	cattle timelapse	1 Treffer gezeigt
+2026-12-10 17:57:23	Commons (API, filetype:video)	sheep time-lapse	1 Treffer gezeigt
+2026-12-10 17:57:24	Commons (API, filetype:video)	goats village	6 Treffer gezeigt
+2026-12-10 17:57:24	Commons (API, filetype:video)	village street cows	4 Treffer gezeigt
+2026-12-10 17:57:25	Commons (API, filetype:video)	garden growth timelapse	0 Treffer gezeigt
+2026-12-10 17:57:25	Commons (API, filetype:video)	timelapse tractor field	3 Treffer gezeigt
+2026-12-10 17:57:26	Commons (API, filetype:video)	plant growth timelapse	4 Treffer gezeigt
+2026-12-10 17:57:26	Commons (API, filetype:video)	sunflower timelapse	1 Treffer gezeigt
+2026-12-10 17:57:27	Commons (API, filetype:video)	spring bloom timelapse	0 Treffer gezeigt
+2026-12-10 17:57:27	Commons (API, filetype:video)	tree leaves timelapse spring	0 Treffer gezeigt
+2026-12-10 17:57:28	Commons (API, filetype:video)	cherry blossom timelapse	0 Treffer gezeigt
+2026-12-10 17:57:40	Commons (API, Kategorien)	repeat photography	4
+2026-12-10 17:57:40	Commons (API, Kategorien)	rephotography	25
+2026-12-10 17:57:40	Commons (API, Kategorien)	same viewpoint photographs over time	0
+2026-12-10 17:57:40	Commons (API, Kategorien)	time series photographs same place	1
+2026-12-10 17:57:41	Commons (API, Kategorien)	Zeitreihe Fotos	0
+2026-12-10 17:57:41	Commons (API, Kategorien)	photographs taken from the same place	8
+2026-12-10 17:57:41	Commons (API, Kategorien)	then and now photographs	25
+2026-12-10 17:57:41	Commons (API, Kategorien)	webcam images	25
+2026-12-10 17:57:42	Commons (API, Kategorien)	photo points	25
+2026-12-10 17:57:42	Commons (API, Kategorien)	same view different years	25
+2026-12-10 17:58:12	Commons (API, Namespace 14)	repeat photography Glacier National Park	2
+2026-12-10 17:58:13	Commons (API, Namespace 6)	Jackson Glacier	50
+2026-12-10 17:58:14	Commons (API, Namespace 6)	Grinnell Glacier 19	50
+2026-12-10 17:58:19	Commons (API, Namespace 6)	Boulder Glacier	50
+2026-12-10 17:58:20	Commons (API, Namespace 6)	Sperry Glacier	50
+2026-12-10 17:58:22	Commons (API, Namespace 6)	Agassiz Glacier	50
+2026-12-10 17:58:23	Commons (API, Namespace 6)	Pumpelly Glacier	50
+2026-12-10 17:58:24	Commons (API, Namespace 6)	Blackfoot Glacier	50
+2026-12-10 17:58:25	Commons (API, Namespace 6)	Harrison Glacier	50
+2026-12-10 17:58:26	Commons (API, Namespace 6)	Gem Glacier	50
+2026-12-10 17:58:28	Commons (API, Namespace 6)	Salamander Glacier	50
+2026-12-10 17:58:29	Commons (API, Namespace 6)	Shepard Glacier	50
+2026-12-10 17:58:30	Commons (API, Namespace 6)	Swiftcurrent Glacier	50
+2026-12-10 17:58:31	Commons (API, Namespace 6)	Ahern Glacier	27
+2026-12-10 17:58:32	Commons (API, Namespace 6)	Logan Glacier	50
+2026-12-10 17:58:33	Commons (API, Namespace 6)	Sexton Glacier	50
+2026-12-10 17:58:34	Commons (API, Namespace 6)	Whitecrow Glacier	2
+2026-12-10 17:58:36	Commons (API, Namespace 6)	Rainbow Glacier	50
+2026-12-10 17:58:37	Commons (API, Namespace 6)	Chaney Glacier	50
+2026-12-10 17:58:38	Commons (API, Namespace 6)	Siyeh Glacier	50
+2026-12-10 17:58:39	Commons (API, Namespace 6)	Piegan Glacier	50
+2026-12-10 17:59:00	Commons (API, Kategorie auflisten)	Category:Mount Rainier National Park Air Quality Webcam Images (file)	19
+2026-12-10 17:59:00	Commons (API, Kategorie auflisten)	Category:Mount Rainier National Park Air Quality Webcam Images (subcat)	0
+2026-12-10 17:59:00	Commons (API, Kategorie auflisten)	Category:Webcam shots in Russia (file)	2
+2026-12-10 17:59:00	Commons (API, Kategorie auflisten)	Category:Webcam shots in Russia (subcat)	0
+2026-12-10 17:59:01	Commons (API, Kategorie auflisten)	Category:Webcam images (file)	0
+2026-12-10 17:59:01	Commons (API, Kategorie auflisten)	Category:Webcam images (subcat)	0
+2026-12-10 17:59:01	Commons (API, Kategorie auflisten)	Category:Webcams (file)	98
+2026-12-10 17:59:01	Commons (API, Kategorie auflisten)	Category:Webcams (subcat)	14
+2026-12-10 17:59:13	opendata.swiss (CKAN API)	webcam	200
+2026-12-10 17:59:14	opendata.swiss (CKAN API)	Webcam Bilder	200
+2026-12-10 17:59:14	opendata.swiss (CKAN API)	time-lapse	200
+2026-12-10 17:59:15	opendata.swiss (CKAN API)	Zeitraffer	200
+2026-12-10 17:59:16	opendata.swiss (CKAN API)	Wetterkamera	200
+2026-12-10 17:59:17	data.public.lu (CKAN API)	Webcam Bilder	404
+2026-12-10 17:59:17	data.public.lu (CKAN API)	webcam	404
+2026-12-10 17:59:19	data.public.lu (CKAN API)	Zeitraffer	404
+2026-12-10 17:59:19	data.public.lu (CKAN API)	time-lapse	404
+2026-12-10 17:59:20	data.public.lu (CKAN API)	Wetterkamera	404
+2026-12-10 18:01:06	Commons (API, filetype:video)	night timelapse coast	3 Treffer gezeigt
+2026-12-10 18:01:07	Commons (API, filetype:video)	Milky Way beach timelapse	1 Treffer gezeigt
+2026-12-10 18:01:07	Commons (API, filetype:video)	stars over sea timelapse	0 Treffer gezeigt
+2026-12-10 18:01:08	Commons (API, filetype:video)	night timelapse lighthouse	0 Treffer gezeigt
+2026-12-10 18:01:09	Commons (API, filetype:video)	aurora timelapse village	1 Treffer gezeigt
+2026-12-10 18:01:09	Commons (API, filetype:video)	night sky timelapse village	0 Treffer gezeigt
+2026-12-10 18:01:10	Commons (API, filetype:video)	aurora Tromsø timelapse	0 Treffer gezeigt
+2026-12-10 18:01:11	Commons (API, filetype:video)	star trails	30 Treffer gezeigt
+2026-12-10 18:01:11	Commons (API, filetype:video)	stars timelapse mountain hut	0 Treffer gezeigt
+2026-12-10 18:01:12	Commons (API, filetype:video)	Sternspuren	0 Treffer gezeigt
+2026-12-10 18:01:12	Commons (API, filetype:video)	night timelapse harbour village	0 Treffer gezeigt
+2026-12-10 18:01:13	Commons (API, filetype:video)	northern lights timelapse coast	0 Treffer gezeigt
+2026-12-10 18:01:14	Commons (API, filetype:video)	aurora timelapse Iceland	4 Treffer gezeigt
+2026-12-10 18:01:14	Commons (API, filetype:video)	aurora timelapse Norway	1 Treffer gezeigt
+2026-12-10 18:01:15	Commons (API, filetype:video)	night timelapse farm	1 Treffer gezeigt
+2026-12-10 18:01:16	Commons (API, filetype:video)	Milky Way timelapse desert	3 Treffer gezeigt
+2026-12-10 18:01:16	Commons (API, filetype:video)	night timelapse lake mountain	2 Treffer gezeigt
+2026-12-10 18:01:17	Commons (API, filetype:video)	moonrise timelapse	2 Treffer gezeigt
+2026-12-10 18:01:24	Commons (API, filetype:video)	seloncourt	6 Treffer gezeigt
+2026-12-10 18:01:25	Commons (API, filetype:video)	timelapse nuages	40 Treffer gezeigt
+2026-12-10 18:01:25	Commons (API, filetype:video)	timelapse seloncourt	4 Treffer gezeigt
+2026-12-10 18:01:26	Commons (API, filetype:video)	timelapse chevremont	1 Treffer gezeigt
+2026-12-10 18:01:27	Commons (API, filetype:video)	startrails	6 Treffer gezeigt
+2026-12-10 18:01:27	Commons (API, filetype:video)	timelapse Bresson	40 Treffer gezeigt
+2026-12-10 18:01:27	Commons (API, filetype:video)	timelapse brouillard	0 Treffer gezeigt
+2026-12-10 18:01:28	Commons (API, filetype:video)	timelapse neige	0 Treffer gezeigt
+2026-12-10 18:01:29	Commons (API, filetype:video)	timelapse coucher	12 Treffer gezeigt
+2026-12-10 18:01:29	Commons (API, filetype:video)	timelapse orage	1 Treffer gezeigt
+2026-12-10 18:01:30	Commons (API, filetype:video)	timelapse lever soleil	0 Treffer gezeigt
+2026-12-10 18:01:30	Commons (API, filetype:video)	timelapse lune	9 Treffer gezeigt
+2026-12-10 18:01:31	Commons (API, filetype:video)	timelapse ciel	5 Treffer gezeigt
+2026-12-10 18:01:31	Commons (API, filetype:video)	timelapse nuit	6 Treffer gezeigt
+2026-12-10 18:01:32	Commons (API, filetype:video)	timelapse Doubs	1 Treffer gezeigt
+2026-12-10 18:01:33	Commons (API, filetype:video)	timelapse Franche-Comté	2 Treffer gezeigt
+2026-12-10 18:01:53	iNaturalist (API v1)	observation_fields same individual
+2026-12-10 18:02:04	iNaturalist (API v1)	projects same tree through the seasons
+2026-12-10 18:02:05	iNaturalist (API v1)	projects tree phenology monitoring
+2026-12-10 18:02:06	iNaturalist (API v1)	projects my tree through the year
+2026-12-10 18:02:07	iNaturalist (API v1)	projects growth series
+2026-12-10 18:02:08	iNaturalist (API v1)	projects plant growth over time
+2026-12-10 18:02:09	iNaturalist (API v1)	projects seasonal change same plant
+2026-12-10 18:02:10	iNaturalist (API v1)	projects phenology garden
+2026-12-10 18:02:11	iNaturalist (API v1)	projects one tree year
+2026-12-10 18:02:19	Commons (API, Namespace 14)	Jahreszeiten Baum	2
+2026-12-10 18:02:19	Commons (API, Namespace 14)	seasonal changes	10
+2026-12-10 18:02:19	Commons (API, Namespace 14)	through the seasons	25
+2026-12-10 18:02:20	Commons (API, Namespace 14)	same tree photographed	16
+2026-12-10 18:02:20	Commons (API, Namespace 14)	tree in four seasons	9
+2026-12-10 18:02:21	Commons (API, Namespace 14)	monthly photographs	25
+2026-12-10 18:02:21	Commons (API, Namespace 14)	seasons of a tree	25
+2026-12-10 18:02:26	Commons (API, Namespace 14)	Wandel der Jahreszeiten	4
+2026-12-10 18:02:26	Commons (API, Namespace 14)	a year in photographs	25
+2026-12-10 18:02:26	Commons (API, Namespace 14)	plant growth stages	0
+2026-12-10 18:02:27	Commons (API, Namespace 14)	Wachstum Zeitreihe	0
+2026-12-10 18:02:27	Commons (API, Namespace 14)	time series of photographs	25
+2026-12-10 18:02:34	Commons (API, Kategorie auflisten)	Category:US National Archives series: Wilson Dam Construction Progress Photographs, 1922 - 1925 (file)	13
+2026-12-10 18:02:34	Commons (API, Kategorie auflisten)	Category:US National Archives series: Wilson Dam Construction Progress Photographs, 1922 - 1925 (subcat)	0
+2026-12-10 18:03:07	Commons (API, Kategorie auflisten)	Category:Boulder Glacier (Glacier National Park) (file)	0
+2026-12-10 18:03:07	Commons (API, Kategorie auflisten)	Category:Boulder Glacier (Glacier National Park) (subcat)	0
+2026-12-10 18:03:07	Commons (API, Kategorie auflisten)	Category:Grinnell Glacier (file)	139
+2026-12-10 18:03:07	Commons (API, Kategorie auflisten)	Category:Grinnell Glacier (subcat)	3
+2026-12-10 18:03:07	Commons (API, Kategorie auflisten)	Category:Jackson Glacier (Glacier National Park) (file)	35
+2026-12-10 18:03:07	Commons (API, Kategorie auflisten)	Category:Jackson Glacier (Glacier National Park) (subcat)	0
+2026-12-10 18:03:07	Commons (API, Kategorie auflisten)	Category:Sperry Glacier (file)	18
+2026-12-10 18:03:07	Commons (API, Kategorie auflisten)	Category:Sperry Glacier (subcat)	0
+2026-12-10 18:03:08	Commons (API, Kategorie auflisten)	Category:Agassiz Glacier (file)	9
+2026-12-10 18:03:08	Commons (API, Kategorie auflisten)	Category:Agassiz Glacier (subcat)	0
+2026-12-10 18:03:08	Commons (API, Kategorie auflisten)	Category:Blackfoot Glacier (file)	5
+2026-12-10 18:03:08	Commons (API, Kategorie auflisten)	Category:Blackfoot Glacier (subcat)	0
+2026-12-10 18:03:08	Commons (API, Kategorie auflisten)	Category:Gem Glacier (file)	0
+2026-12-10 18:03:08	Commons (API, Kategorie auflisten)	Category:Gem Glacier (subcat)	0
+2026-12-10 18:03:08	Commons (API, Kategorie auflisten)	Category:Harrison Glacier (file)	0
+2026-12-10 18:03:08	Commons (API, Kategorie auflisten)	Category:Harrison Glacier (subcat)	0
+2026-12-10 18:03:08	Commons (API, Kategorie auflisten)	Category:Salamander Glacier (file)	5
+2026-12-10 18:03:08	Commons (API, Kategorie auflisten)	Category:Salamander Glacier (subcat)	0
+2026-12-10 18:03:08	Commons (API, Kategorie auflisten)	Category:Shepard Glacier (file)	0
+2026-12-10 18:03:08	Commons (API, Kategorie auflisten)	Category:Shepard Glacier (subcat)	0
+2026-12-10 18:03:08	Commons (API, Kategorie auflisten)	Category:Swiftcurrent Glacier (file)	10
+2026-12-10 18:03:09	Commons (API, Kategorie auflisten)	Category:Glacier National Park (U.S.) in the 1900s (file)	0
+2026-12-10 18:03:09	Commons (API, Kategorie auflisten)	Category:Glacier National Park (U.S.) in the 1900s (subcat)	0
+2026-12-10 18:03:09	Commons (API, Kategorie auflisten)	Category:Glaciers of Glacier National Park (U.S.) (file)	0
+2026-12-10 18:03:09	Commons (API, Kategorie auflisten)	Category:Glaciers of Glacier National Park (U.S.) (subcat)	0
+2026-12-10 18:03:09	Commons (API, Kategorie auflisten)	Category:Pumpelly Glacier (file)	0
+2026-12-10 18:03:09	Commons (API, Kategorie auflisten)	Category:Pumpelly Glacier (subcat)	0
+2026-12-10 18:03:09	Commons (API, Kategorie auflisten)	Category:Swiftcurrent Glacier (subcat)	0
+2026-12-10 18:03:31	Commons (API, Kategorie auflisten)	Category:Rephotography (subcat)	11
+2026-12-10 18:03:31	Commons (API, Kategorie auflisten)	Category:Rephotography in Finland (file)	3
+2026-12-10 18:03:31	Commons (API, Kategorie auflisten)	Category:Rephotography in Finland (subcat)	3
+2026-12-10 18:03:31	Commons (API, Kategorie auflisten)	Category:Rephotography in France (file)	18
+2026-12-10 18:03:31	Commons (API, Kategorie auflisten)	Category:Rephotography in France (subcat)	7
+2026-12-10 18:03:31	Commons (API, Kategorie auflisten)	Category:Rephotography in Germany (file)	131
+2026-12-10 18:03:31	Commons (API, Kategorie auflisten)	Category:Rephotography in Germany (subcat)	5
+2026-12-10 18:03:31	Commons (API, Kategorie auflisten)	Category:Rephotography in Hungary (file)	4
+2026-12-10 18:03:32	Commons (API, Kategorie auflisten)	Category:Photo challenge/2026 - July - Disaster rephotography (file)	0
+2026-12-10 18:03:32	Commons (API, Kategorie auflisten)	Category:Photo challenge/2026 - July - Disaster rephotography (subcat)	0
+2026-12-10 18:03:32	Commons (API, Kategorie auflisten)	Category:Rephotography in Hungary (subcat)	1
+2026-12-10 18:03:32	Commons (API, Kategorie auflisten)	Category:Rephotography in Poland (file)	8
+2026-12-10 18:03:32	Commons (API, Kategorie auflisten)	Category:Rephotography in Poland (subcat)	0
+2026-12-10 18:03:32	Commons (API, Kategorie auflisten)	Category:Rephotography in Spain (file)	2
+2026-12-10 18:03:32	Commons (API, Kategorie auflisten)	Category:Rephotography in Spain (subcat)	0
+2026-12-10 18:03:32	Commons (API, Kategorie auflisten)	Category:Rephotography in Sweden (file)	8
+2026-12-10 18:03:32	Commons (API, Kategorie auflisten)	Category:Rephotography in Sweden (subcat)	2
+2026-12-10 18:03:32	Commons (API, Kategorie auflisten)	Category:Rephotography in the Netherlands (file)	10
+2026-12-10 18:03:32	Commons (API, Kategorie auflisten)	Category:Rephotography in the Netherlands (subcat)	0
+2026-12-10 18:03:32	Commons (API, Kategorie auflisten)	Category:Rephotography in the United Kingdom (file)	85
+2026-12-10 18:03:32	Commons (API, Kategorie auflisten)	Category:Rephotography in the United Kingdom (subcat)	1
+2026-12-10 18:03:33	Commons (API, Kategorie auflisten)	Category:Rephotography in the United States (file)	39
+2026-12-10 18:03:33	Commons (API, Kategorie auflisten)	Category:Rephotography in the United States (subcat)	1
+2026-12-10 18:06:29	iNaturalist (API projects)	phenology tree same location photos	0
+2026-12-10 18:06:31	iNaturalist (API projects)	time series photo same spot plant	0
+2026-12-10 18:06:32	iNaturalist (API projects)	seasonal photo series village	0
+2026-12-10 18:06:33	iNaturalist (API projects)	photo monitoring plant growth	0
+2026-12-10 18:06:42	iNaturalist (API observations, Plantae, CC BY/CC0/CC BY-SA)	same tree through the seasons	25 gezeigt (gesamt 25)
+2026-12-10 18:06:44	iNaturalist (API observations, Plantae, CC BY/CC0/CC BY-SA)	monthly photo of the same plant	17 gezeigt (gesamt 17)
+2026-12-10 18:06:46	iNaturalist (API observations, Plantae, CC BY/CC0/CC BY-SA)	seasonal change same spot	1 gezeigt (gesamt 1)
+2026-12-10 18:06:48	iNaturalist (API observations, Plantae, CC BY/CC0/CC BY-SA)	weekly growth photos	10 gezeigt (gesamt 10)
+2026-12-10 18:07:01	WebSearch (Behoerden)	repeat photography Alps village historical photographs same viewpoint series CC BY open data swisstopo WSL Eawag	5 Treffer: swisstopo Terrestrische Bilder und GLAMOS Wiederholungsfotos (Urheber swisstopo/VAW, keine CC-Lizenz genannt, daher nicht uebernommen)
+2026-12-10 18:07:01	WebSearch (Fachzeitschriften/Datenarchive)	open access dataset webcam images village mountain fixed camera time-lapse years CC BY Scientific Data	5 Treffer: OSTI East River Colorado (Hang, kein Dorf, Zip nicht geprueft), Fuji-Webcam-Arxiv (Archiv nicht frei), Samoylov PANGAEA (Tundra, kein Dorf), GeoPose3K (Flickr-Bilder, einzelne), Zenodo Tibet-Doerfer (Drohnen-Orthofotos, 1 Zeitpunkt)
+2026-12-10 18:07:43	Commons (API, filetype:video)	night coast timelapse	3 Treffer gezeigt
+2026-12-10 18:07:44	Commons (API, filetype:video)	Milky Way timelapse beach	1 Treffer gezeigt
+2026-12-10 18:07:44	Commons (API, filetype:video)	stars over sea time-lapse	1 Treffer gezeigt
+2026-12-10 18:07:45	Commons (API, filetype:video)	night harbour timelapse	1 Treffer gezeigt
+2026-12-10 18:07:46	Commons (API, filetype:video)	Küste Nacht Zeitraffer	0 Treffer gezeigt
+2026-12-10 18:07:46	Commons (API, filetype:video)	lighthouse night timelapse	0 Treffer gezeigt
+2026-12-10 18:07:47	Commons (API, filetype:video)	Sternenhimmel Zeitraffer	0 Treffer gezeigt
+2026-12-10 18:07:47	Commons (API, filetype:video)	moon rising over sea timelapse	0 Treffer gezeigt
+2026-12-10 18:07:47	Commons (API, filetype:video)	night sky timelapse sea	0 Treffer gezeigt
+2026-12-10 18:07:48	Commons (API, filetype:video)	aurora over sea timelapse	0 Treffer gezeigt
+
+Weitere Schritte, Uhrzeiten aus Dateizeiten der Zwischenstaende auf der Box:
+- Commons-Kategorie „Rephotography“ und alle elf Unterkategorien per API aufgelistet (Finland, France, Germany, Hungary, Netherlands, Poland, Spain, Sweden, United Kingdom, United States, Photo challenge); Rephotography in Germany: 131 Dateien, davon 56 des Hochladers VSchagow (Pirna, Dresden) mit Metadaten abgefragt (cand/pirna_meta.json).
+- Bildabgleich der Schoessergasse- und Gartenstrasse-Bilder mit tools/shift2.py (ORB, OpenCV 5).
+
+Verworfene Treffer mit Grund: siehe ANTWORT.md, Abschnitt Zurueckgehalten.
