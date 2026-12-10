@@ -1318,7 +1318,12 @@ class AnazhRealm_dirigent_ankunft {
         // 4496 7.12.: 14 681 Einträge, 4,5 ms je Bild, solange „bauten“ offen stand). EIN BLICK MIT DEM CULL (A17): ein Haus der
         // Stadt, das der Kegel des Culls nicht trägt (`_stadtAusserKegel` — seine Kiste IST sein Bild, der Cull baut es dort nie),
         // ist keine Lücke; bis hier fragte der Term den Kegel der Kamera, der Cull den des Auges, und wo sie auseinanderlagen,
-        // hielt ein Haus „ohne Bild“ die Ankunft, das nie gebaut wurde (OMEN, alemannisch #244348 in 63 m: 17 902 s)
+        // hielt ein Haus „ohne Bild“ die Ankunft, das nie gebaut wurde (OMEN, alemannisch #244348 in 63 m: 17 902 s).
+        // EIN PRÄDIKAT MIT DER KETTE (ankunft2, A17): ohne Bild ist, was die Kette an seinem Abstand zeigen soll und nicht zeigt —
+        // `_archImBild` (Mesh oder Instanz, der Satz im March, die Masse am Los; jenseits seines Pixel-Horizonts wählt sie KEIN Bild,
+        // dort fehlt nichts). Bis hier fragte der Term nur Mesh und Instanz: ein Baum jenseits seines Karten-Rands, eine Fernform im
+        // March hielten die Bauten, die die Abnahme des Blicks schon im Bild zählte (OMEN am Heim: 18 von 283 ohne Mesh, alle 18 im
+        // Bild nach der Kette, 7 jenseits des Pixel-Horizonts; am Sprung 2600 -2400 hielt eine Birke in 135 m den Vorhang bis 12,7 s)
         const nah = this._ankunftNah || (this._ankunftNah = []);
         nah.length = 0;
         this._blockerUmPlatz(p.x, p.z, R, nah);
@@ -1328,7 +1333,7 @@ class AnazhRealm_dirigent_ankunft {
             const dz = e.position.z - p.z;
             if (
                 dx * dx + dz * dz <= R * R &&
-                (!this._archIsRendered(e) || this._stufeOffen(e)) &&
+                (!this._archImBild(e) || this._stufeOffen(e)) &&
                 imBlick(e.position.x, e.position.z, 0, e.position.y) &&
                 !this._stadtAusserKegel(e)
             )
@@ -1340,6 +1345,10 @@ class AnazhRealm_dirigent_ankunft {
         if (zeuge && !rundum) {
             const w = this._schirmWertVon(zeuge.position.x, zeuge.position.z, ding, zeuge.position.y);
             const grund = AnazhRealm._ankunftNerv(w, AnazhRealm.SCHIRM.ssePx);
+            // … und der Zeuge steht diesseits seines Pixel-Horizonts, wenn ihm das Bild fehlt (`_ankunftBautFremd`, ankunft2 A17)
+            const fremd = AnazhRealm._ankunftBautFremd(this._archIsRendered(zeuge), this._archUnterPixel(zeuge));
+            if (fremd)
+                this._bruchMelden(`ANKUNFT WARTET AUF EINEN BAU, DEN DIE KETTE NICHT ZEIGT: ${this._foundryPresetForEntry(zeuge) || zeuge.type} #${zeuge.seed >>> 0} ${fremd} (Täter: stamm/dirigent-ankunft.js _weltbildLuecken, Term bauten fragt nicht _archImBild)`); // prettier-ignore
             if (grund)
                 this._bruchMelden(`ANKUNFT WARTET AUF UNSICHTBARES: ${this._foundryPresetForEntry(zeuge) || zeuge.type} #${zeuge.seed >>> 0} in ${Math.round(Math.hypot(zeuge.position.x - p.x, zeuge.position.z - p.z))} m hält die Bauten und ${grund} (Täter: stamm/dirigent-ankunft.js _weltbildLuecken)`); // prettier-ignore
         }
@@ -1943,6 +1952,14 @@ AnazhRealm._ankunftNerv = function (wert, ssePx) {
         ? "trägt am Schirm " + Math.round(wert * 10) / 10 + " px unter der Fehler-Grenze " + g + " px"
         : "liegt außer dem Schirm (Wert 0)";
 };
+// DER NERV DES EINEN PRÄDIKATS (ankunft2, A17): ein Bau, der die Ankunft „ohne Bild“ hält, steht diesseits seines Pixel-Horizonts —
+// jenseits trägt er 0 Pixel und 0 Nutzen (Funkhouser, Sequin 1993: Ziel 0,1 s je Bild), die Kette wählt dort kein Bild, und wer auf
+// ihn wartet, wartet auf ein Ding, das kein Cull baut. → null still · der Grund
+AnazhRealm._ankunftBautFremd = function (gerendert, unterPixel) {
+    return !gerendert && unterPixel
+        ? "steht jenseits seines Pixel-Horizonts (_archUnterPixel: die Kette wählt dort kein Bild)"
+        : null;
+};
 // der Beweis (ankunft1, in der Seite: `lies` ruft ihn): leer = jedes Gesetz des Schirm-Werts hält; der provozierte Bruch muss den Nerv wecken
 AnazhRealm._schirmSelbsttest = function (G) {
     const g = (G || AnazhRealm.SCHIRM).ssePx;
@@ -1981,6 +1998,11 @@ AnazhRealm._schirmSelbsttest = function (G) {
         bruch.push("ankunftNerv: ein naher Baum über 16 px weckt den Nerv");
     if (AnazhRealm._ankunftNerv(0, g) === null)
         bruch.push("ankunftNerv: ein Ding außer dem Schirm weckt den Nerv nicht");
+    // das eine Prädikat: ein ungebauter Bau jenseits seines Pixel-Horizonts weckt den Nerv, diesseits und gebaut bleibt er still
+    if (AnazhRealm._ankunftBautFremd(false, true) === null)
+        bruch.push("ankunftBautFremd: ein Halter jenseits des Pixel-Horizonts weckt den Nerv nicht");
+    if (AnazhRealm._ankunftBautFremd(false, false) !== null || AnazhRealm._ankunftBautFremd(true, true) !== null)
+        bruch.push("ankunftBautFremd: ein Halter diesseits oder ein gebauter weckt den Nerv");
     return bruch;
 };
 // DER VORHANG DES SPRUNGS (ankunft2, `_sprungVorhangWache`; reine Funktionen ohne Zustand der Welt): die Stufen des Schirms, die
