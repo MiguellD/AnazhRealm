@@ -210,6 +210,19 @@ function paarZeile(A, abn) {
     const p = paarGleich(a, n);
     return [soll, `${path.basename(b[1])} ↔ ${path.basename(b[2])}: ${p.grund}`, p.gleich];
 }
+// (rein; platz6, A21a, Fund 5) DAS MOTIV DER WELT: der Grund, warum das Nachher der Karte A das Motiv NICHT im Bild der Welt zeigt — leer,
+// wenn A Referenz · vorher · nachher trägt, das Nachher eine Abnahme der Welt ist (blick, `serie.urteil` STEHT) und das Paar gleich steht.
+// Das Urteil liest ihn (schritt.cjs motivStufe): GRÜN schließt nur, was das Bild zeigt. Quelle: Zhang 2018 (BAPPS) — Menschen 73,9 %, L2 63,2 %
+function motivDerWelt(A, abn) {
+    const b = (A && Array.isArray(A.bilder) ? A.bilder : []).map(String);
+    if (b.length < 3) return "Karte A ohne Referenz · vorher · nachher";
+    const [a, n] = abn || [abnahmeNeben(b[1]), abnahmeNeben(b[2])];
+    if (!n) return `das Nachher ${path.basename(b[2])} ist kein Bild der Welt (keine Abnahme von blick)`;
+    const u = n.serie && n.serie.urteil;
+    if (u !== "STEHT") return `das Nachher ${path.basename(b[2])} steht nicht (Serie ${u || "fehlt"} — blick --serie)`;
+    const p = paarGleich(a, n);
+    return p.gleich === true ? "" : `Paar ${path.basename(b[1])} ↔ ${path.basename(b[2])}: ${p.grund}`;
+}
 // (Platte) DAS BLATT EINER FAHRT neben ihrem Streifen (`<macher>-fahrt-….json`, scripts/lib/fahrt.cjs): die Zahl der Sprünge, bei der
 // Reise das ΔBild erst ↔ gestanden
 function fahrtBlatt(pfad) {
@@ -1278,6 +1291,12 @@ function mappeSelbsttest() {
         const st = (x) => ({ pose: { ort: [x, 260, 20], ziel: [0, 0, 300], blick: [0, -0.68, 0.733] }, buehne: { uhr: 0.18 } });
         pf.push([st(0), st(0), true], [st(0), st(2), false]);
         for (const [a, b, soll] of pf) if (paarGleich(a, b).gleich !== soll) f.push(`das Paar ${JSON.stringify([a && a.alter, b && b.alter])}: ${paarGleich(a, b).grund} (Soll ${soll ? "gleich" : "ungleich"})`); // prettier-ignore
+        // (platz6, A21a) das Motiv der Welt: C8 (Nachher ohne Serie) nennt einen Grund, Serie LEER ebenso, ein Studio-Paar ebenso; das Paar
+        // der Welt mit Serie STEHT ist leer
+        const Am = { bilder: ["r.jpg", "v.jpg", "n.jpg"] };
+        const steht = { ...ab(14), serie: { urteil: "STEHT" } };
+        const mf = [[Am, [ab(14), ab(14)], true], [Am, [ab(14), { ...ab(14), serie: { urteil: "LEER" } }], true], [Am, [null, null], true], [{ bilder: ["r.jpg"] }, null, true], [Am, [ab(15), steht], true], [Am, [ab(14), steht], false]]; // prettier-ignore
+        for (const [A, abn, grund] of mf) if (!!motivDerWelt(A, abn) !== grund) f.push(`Motiv der Welt ${JSON.stringify(abn && abn[1])}: „${motivDerWelt(A, abn)}“ (Soll ${grund ? "Grund" : "leer"})`); // prettier-ignore
         // (platz3) der Werktisch eines Kern-Briefs: die gewählte Lösung trägt ein Wort der Zeile 2 → grün; ein fremdes Wort rot; ein Studio-Brief
         // verlangt weiter sein Studio
         const P0 = (los) => ({ zeilen: [["Tausch-Ort", "Welt 4496", los]], mark: [[0, 2]] });
@@ -1298,4 +1317,4 @@ function mappeSelbsttest() {
     return f;
 }
 
-module.exports = { verlorenImLauf, sollSchluessel, richterTeile, teileOhneWort, wortGanz, worteHeilen, wortAusPflicht, pflichtAus, wortSetzen, wortInsBuch,REFZAHL,REFZAHL_SOLL, massZahlen, kSollAusRef, gegenstandDraussen, wirklichkeitKarte, wirklichkeitText, refZahlZeile, ACHSEN, GEDAECHTNIS, gegenstandText, achsenDesGegenstands, streifenAchse, streifenUrteil, serieZeilen, serieHaelt, serieGriff, karteDerMappe, PAAR, paarGleich, abnahmeNeben, refVon, refZeileMappe, paarZeile, MAPPE, mappeK, mappeI, laufSeit, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, BUCHUNG_FAELLE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeZeile, mappeSelbsttest };
+module.exports = { verlorenImLauf, sollSchluessel, richterTeile, teileOhneWort, wortGanz, worteHeilen, wortAusPflicht, pflichtAus, wortSetzen, wortInsBuch,REFZAHL,REFZAHL_SOLL, massZahlen, kSollAusRef, gegenstandDraussen, wirklichkeitKarte, wirklichkeitText, refZahlZeile, ACHSEN, GEDAECHTNIS, gegenstandText, achsenDesGegenstands, streifenAchse, streifenUrteil, serieZeilen, serieHaelt, serieGriff, karteDerMappe, PAAR, paarGleich, abnahmeNeben, motivDerWelt, refVon, refZeileMappe, paarZeile, MAPPE, mappeK, mappeI, laufSeit, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, BUCHUNG_FAELLE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeZeile, mappeSelbsttest };

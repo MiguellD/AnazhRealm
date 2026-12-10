@@ -1133,13 +1133,27 @@ function urteilDerTuer(akt, autor, tuer, rot = [], mutante = null, o = {}) {
     const bu = Number(o && o.briefUm) || 0;
     const auf = Number(s.aufgabe != null ? s.aufgabe : s.aufgabeUm) || 0; // die Tür trägt `aufgabe`, ihr Bild (`/akt`, `schrittBild`) `aufgabeUm`
     if (bu > auf && mutante !== "Lauf blind") return halt(`deine Tafel ist die des Laufs vor deinem Brief (Aufgabe ${new Date(auf).toTimeString().slice(0, 5)}, Brief ${new Date(bu).toTimeString().slice(0, 5)}) — \`schritt I --blatt …\` beginnt deinen Lauf frisch, dann P · E · K deines Laufs`); // prettier-ignore
-    return landeUrteil(s, autor, pfadAus(s.blaetter), rot, mutante, (o && o.sollZeile) || []);
+    return motivStufe(landeUrteil(s, autor, pfadAus(s.blaetter), rot, mutante, (o && o.sollZeile) || []), o && o.motiv, mutante);
+}
+// (platz6, A21a; Fund 5: die Mappe C8 schloss GRÜN aus Studio-Zahlen, ihr Weltbild zeigte Schnee auf der Lava) GRÜN SCHLIESST NUR, WAS DAS
+// BILD DER WELT ZEIGT: `motiv` ist der Grund aus `motivDerWelt` (scripts/lib/mappe.cjs) — leer, wenn das Nachher der Karte A eine Abnahme
+// der Welt ist (Serie STEHT, Paar mit dem Vorher); sonst wird GRÜN STUFE beim Namen. Quelle: Zhang 2018 (BAPPS) — Menschen urteilen am
+// Bildpaar zu 73,9 % gleich, L2 und SSIM daneben nur zu 63,2 / 63,1 %: die Zahl neben dem Bild ersetzt das Bild nie. Mutante „Motiv
+// schließt“ (der Stand bis hier: GRÜN trotz Grund — der Nerv URTEIL-LÜCKE feuert)
+function motivStufe(u, motiv, mutante = null) {
+    const m = String(motiv || "").slice(0, 200);
+    if (!u || u.urteil !== "GRÜN" || !m) return u;
+    if (mutante === "Motiv schließt") return { ...u, motiv: m };
+    const zeile = `${String(u.zeile).replace(/^(URTEIL \S+: )GRÜN/, "$1STUFE")} · MOTIV ohne Bild der Welt (GRÜN schließt nur, was das Bild zeigt): ${m}`; // prettier-ignore
+    return { ...u, urteil: "STUFE", motiv: m, offen: [...(u.offen || []), `Motiv: ${m}`], zeile: zeile.slice(0, URTEIL.zeileMax) };
 }
 // (rein, O(1)) DER NERV DER ZELLE — URTEIL-LÜCKE: ein Urteil, das landet (GRÜN · STUFE), trägt nie eine Lücke (Schwelle 0, Cooper 1990: ein
 // Must-meet ist ein Knockout vor dem Go); `lande` fragt ihn auf dem Urteil, das es ohnehin rechnet → "" (still) oder der Bruch beim Namen
 function urteilHaelt(u) {
     if (!u || (u.urteil !== "GRÜN" && u.urteil !== "STUFE")) return "";
     // (platz8, A24a) ein GRÜN schließt die Zeile — es trägt nie einen ungemessenen Posten ihres Solls (Schwelle 0)
+    // (platz6, A21a) ein GRÜN trägt nie einen Grund gegen das Motiv: das Nachher der Karte A ist ein Bild der Welt (Schwelle 0, Zhang 2018)
+    if (u.urteil === "GRÜN" && u.motiv) return `NERV URTEIL-LÜCKE: GRÜN ohne Bild der Welt (Schwelle 0) — ${u.motiv} · Täter scripts/lib/schritt.cjs motivStufe`; // prettier-ignore
     if (u.urteil === "GRÜN" && (u.ohneSoll || []).length) return `NERV URTEIL-LÜCKE: GRÜN mit ${u.ohneSoll.length} ungemessenem Posten des Solls der Zeile (Schwelle 0) — ${u.ohneSoll.slice(0, 3).join(" · ")} · Täter scripts/lib/schritt.cjs landeUrteil`; // prettier-ignore
     const n = (u.fehlt || []).length + (u.ohneK || []).length;
     return n ? `NERV URTEIL-LÜCKE: ${u.urteil} mit ${n} Lücke${n === 1 ? "" : "n"} (Schwelle 0) — ${[...(u.fehlt || []), ...(u.ohneK || [])].slice(0, 3).join(" · ")} · Täter scripts/lib/schritt.cjs landeUrteil` : ""; // prettier-ignore
@@ -1779,6 +1793,14 @@ function schrittSelbsttest() {
         const rzStumm = urteilDerTuer({ fehlerTuer: "ECONNREFUSED" }, "p1", 1, [], null, { rotZuerst: "FOLGE ROT · ab12cd34 p1" });
         const rzSchliesst = urteilDerTuer({ schritte: { p1: sI } }, "p1", 1, [], "Rot schließt", { rotZuerst: "FOLGE ROT · ab12cd34 p1" });
         if (!rzSchliesst || rzSchliesst.urteil !== "GRÜN") f.push(`Mutante „Rot schließt“: ${rzSchliesst && rzSchliesst.urteil} (Soll GRÜN — der Stand bis hier)`);
+        // (platz6, A21a) GRÜN SCHLIESST NUR, WAS DAS BILD DER WELT ZEIGT: ein Grund gegen das Motiv macht GRÜN zu STUFE, die Mutante
+        // „Motiv schließt“ (der Stand bis hier) ist GRÜN mit Grund und der Nerv feuert; ohne Grund bleibt GRÜN und der Nerv still
+        const mo = urteilDerTuer({ schritte: { p1: sK } }, "p1", 1, [], null, { motiv: "Nachher ohne Serie (C8)" });
+        const moBlind = urteilDerTuer({ schritte: { p1: sK } }, "p1", 1, [], "Motiv schließt", { motiv: "Nachher ohne Serie (C8)" });
+        const moLeer = urteilDerTuer({ schritte: { p1: sK } }, "p1", 1, [], null, { motiv: "" });
+        if (!mo || mo.urteil !== "STUFE" || !/MOTIV ohne Bild der Welt/.test(mo.zeile) || urteilHaelt(mo)) f.push(`Motiv: ${mo && mo.urteil} (Soll STUFE mit MOTIV, Nerv still)`); // prettier-ignore
+        if (!moBlind || moBlind.urteil !== "GRÜN" || !/ohne Bild der Welt/.test(urteilHaelt(moBlind) || "")) f.push(`Mutante „Motiv schließt“: ${moBlind && moBlind.urteil} (Soll GRÜN und Nerv feuert)`); // prettier-ignore
+        if (!moLeer || moLeer.urteil !== "GRÜN" || urteilHaelt(moLeer)) f.push(`Motiv leer: ${moLeer && moLeer.urteil} (Soll GRÜN, Nerv still)`);
         const vorig = urteilDerTuer({ schritte: { p1: sK1000(sK) } }, "p1", 1, [], null, { briefUm: 2000 });
         const vorigBlind = urteilDerTuer({ schritte: { p1: sK1000(sK) } }, "p1", 1, [], "Lauf blind", { briefUm: 2000 });
         // das Bild der Tür (`/akt`) trägt `aufgabeUm`, nie `aufgabe` (platz3s eigener Lauf stand HALT: „Aufgabe 01:00“)

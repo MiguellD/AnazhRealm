@@ -416,6 +416,8 @@ async function urteilVon(autor, tuer, rotZuerst = null, stand = null) {
         rot = [`fehlt: die Mappe liest sich nicht (${String((e && e.message) || e).slice(0, 120)}) — \`mappe\` nennt den Grund`]; // (platz3) nie still leer
     }
     rufNeben("Mappe", Date.now() - tMappe);
+    // (platz6, A21a) GRÜN schließt nur, was das Bild der Welt zeigt: der Grund gegen das Motiv der Karte A (leer = das Nachher ist ein Blick der Welt, Serie STEHT, Paar gleich)
+    o.motiv = M.motivDerWelt(s.blaetter && s.blaetter.A);
     return S.urteilDerTuer(akt, autor, tuer, rot, null, o);
 }
 function halterNein(tat, dateien) {
