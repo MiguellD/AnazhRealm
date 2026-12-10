@@ -937,6 +937,9 @@ function plaetzeJetzt({ briefe = {}, leben = new Map(), koepfe = [], lebend = []
 const plaetzeZeilen = (L, neu) => [
     `DIE PLÄTZE JETZT (${L.length} lebende Macher mit Brief neben ${neu}; ein Platz, der deinen Ort teilt, steht zuerst — sprich ihn per \`wort --an <macher>\` an, bevor du dort schneidest):`, // prettier-ignore
     ...L.map((x) => `- ${x.teilt.length ? `TEILT DEINEN ORT ${x.teilt.join(", ")} · ` : ""}${x.macher}${x.zeilen.length ? ` · ${x.zeilen.join(" + ")}` : ""}${x.baum ? ` · Baum ${x.baum}` : ""}${x.offen.length ? ` · hält ${x.offen.slice(0, 5).join(", ")}${x.offen.length > 5 ? ` (+${x.offen.length - 5})` : ""}` : ""}`), // prettier-ignore
+    // DIE REIHENFOLGE AN DER DATEI (platz6 10.12., A21; wait-die, Rosenkrantz 1978): AUSGECHECKT ordnet die Bäume nach ihrer ersten
+    // Änderung — wer deinen Ort schon offen hält, begann vor dir und landet zuerst; der Wartende liest die Linie, nie ein Wort
+    ...(L.some((x) => x.teilt.length) ? [`  REIHENFOLGE an deinem Ort: ${L.filter((x) => x.teilt.length).map((x) => `${x.macher} (${x.teilt.join(", ")})`).join(" · ")} begann vor dir — berühren sich eure Zeilen, landet er zuerst und du setzt danach vorwärts auf (\`git fetch origin; git rebase origin/welt\`) und rufst erneut; seine Landung steht auf der Linie, warte auf kein Wort`] : []), // prettier-ignore
 ];
 // `--zeile <id>` (platz8, A20): aus `ctx.zeile` oder der Zeile des Rufs — scripts/werkbank.cjs reicht dem Brief nur benannte Flags weiter
 // (ctx ≈ :23216), und die Datei hielt platz7 offen; die Kennung so, wie die Schlange sie schreibt (A20, B3c) oder eine Absage beim Namen
@@ -2724,7 +2727,7 @@ function schlangeGesetzSelbsttest(worte = null) {
         const la = laufAuftrag(eL, "A20").join("\n");
         if (!/die Zahlen außer Soll: Hand-Zeichen je Start 669 \(Soll ≤ 300, vorher 2802\)$/m.test(la) || /falsch gezogen/.test(la) || !/x ENDE$/m.test(la) || !/TEMPO: lande in Stufen, den ersten Kopf nach spätestens 60 min/.test(la)) f.push(`Zeile A20: DEIN LAUF — ${la.slice(0, 300)}`); // prettier-ignore
         if (/offen: |außer Soll/.test(laufAuftrag(eL, "A20", "Auftrag von Hand").join("\n"))) f.push("Zeile A20: die Mutante „Auftrag von Hand“ blieb grün");
-        if (PJ.map((x) => x.macher).join() !== "p1,p7" || !/^- TEILT DEINEN ORT scripts\/lib\/brief\.cjs · p1 · A21 · Baum AnazhRealm-platz1 · hält scripts\/lib\/brief\.cjs$/m.test(pt) || !/^- p7 · B6a · hält stamm\/bild-himmel\.js$/m.test(pt)) f.push(`Zeile A20: die Plätze jetzt — ${pt}`); // prettier-ignore
+        if (PJ.map((x) => x.macher).join() !== "p1,p7" || !/^- TEILT DEINEN ORT scripts\/lib\/brief\.cjs · p1 · A21 · Baum AnazhRealm-platz1 · hält scripts\/lib\/brief\.cjs$/m.test(pt) || !/^- p7 · B6a · hält stamm\/bild-himmel\.js$/m.test(pt) || !/^ {2}REIHENFOLGE an deinem Ort: p1 \(scripts\/lib\/brief\.cjs\) begann vor dir — .*`git fetch origin; git rebase origin\/welt`/m.test(pt) || /p7 \(/.test(pt)) f.push(`Zeile A20/A21: die Plätze jetzt und die Reihenfolge an deinem Ort — ${pt}`); // prettier-ignore
     }
     // die Leistungs-Zeile: außerhalb leistung die Scheibe, nie das Profi-Band
     if (/33 ms/.test(leistungsZeile("licht")) || !/buchScheibeVon\(Änderung\)/.test(leistungsZeile("brief")) || !/≤ 33 ms/.test(leistungsZeile("leistung"))) f.push(`Schlange A10: die Leistungs-Zeile außerhalb leistung: ${leistungsZeile("licht")}`); // prettier-ignore

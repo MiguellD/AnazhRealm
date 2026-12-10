@@ -1232,12 +1232,23 @@ const hunksStossen = (a, b, abstand = HALTER.abstand) => a[0] <= b[1] + 1 + abst
 // lebt, dateien: { [d]: { hunks, seit } } }] dieselben Tatsachen je anderem Baum, schon auf die Basis des Rufers abgebildet →
 // { halter: [{ d, wer, geraet, baum, seit, meinSeit }], gefallen: [{ wer, baum, dateien: [d] }] }. Halter ist, wer LEBT, dessen Hunks die
 // des Rufers berühren und dessen erste Änderung früher liegt; ein Toter mit berührendem Hunk fällt beim Namen; ein Baum ohne eigenen
-// Hunk (nur hinter der Linie) hält nichts
+// Hunk (nur hinter der Linie) hält nichts.
+// DIE ORDNUNG IST DIE DER BÄUME, NIE DIE JE DATEI (platz6 10.12., Schlange A21; der Fall 10.12.: platz7 öffnete gelaende-core 20:00 und
+// REIHE.csv 20:30, platz8 REIHE.csv 20:10 und gelaende-core 20:40 — je Datei hielt jeder die Datei des anderen früher, beide warteten,
+// ein Kreis). Wait-die (Rosenkrantz, Stearns, Lewis 1978, ACM TODS 3(2) 178: eine Ordnung aller Teilnehmer nach dem Stempel ihres
+// Beginns, ein Neustart behält ihn — 0 Kreise im Wartegraphen, keiner verhungert): der Rang eines Baums ist seine ERSTE Änderung über
+// ALLE seine offenen Dateien (`start`, sonst das Minimum seiner Hunk-Stempel), Gleichstand nach Name; halten kann nur der Frühere
+const baumStart = (X) => {
+    if (X && Number.isFinite(X.start)) return X.start;
+    const s = Object.values((X && X.dateien) || {}).flatMap((F) => (F.hunks || []).map((h) => (Number.isFinite(h[2]) ? h[2] : Number.isFinite(F.seit) ? F.seit : Infinity))); // prettier-ignore
+    return s.length ? Math.min(...s) : Infinity;
+};
+// (rein) a kommt vor b: der frühere Start, bei Gleichstand der kleinere Name — eine strenge Ordnung, ein Kreis ist unmöglich
+const baumVor = (a, b) => a.s < b.s || (a.s === b.s && String(a.wer || "") < String(b.wer || ""));
 function halterGesetz(ich, andere, jetzt) {
     const halter = [];
     const gefallen = new Map();
-    // die erste Änderung eines Hunks: seine eigene Zeit (`[lo, hi, seit]`), sonst die der Datei
-    const seitVon = (hs, F) => Math.min(...hs.map((h) => (Number.isFinite(h[2]) ? h[2] : Number.isFinite(F.seit) ? F.seit : Infinity)));
+    const mein = { s: Number.isFinite(baumStart(ich)) ? baumStart(ich) : jetzt, wer: ich && ich.wer };
     for (const [d, M] of Object.entries((ich && ich.dateien) || {})) {
         for (const A of andere || []) {
             const O = A.dateien && A.dateien[d];
@@ -1249,10 +1260,8 @@ function halterGesetz(ich, andere, jetzt) {
                 g.dateien.push(d);
                 continue;
             }
-            const s = seitVon(oh, O);
-            const m = seitVon(M.hunks.filter((h) => oh.some((o) => hunksStossen(h, o))), M);
-            const meinSeit = Number.isFinite(m) ? m : null;
-            if (Number.isFinite(s) && s < (meinSeit ?? jetzt)) halter.push({ d, wer: A.wer, geraet: A.geraet, baum: A.baum, seit: s, meinSeit });
+            const s = baumStart(A);
+            if (Number.isFinite(s) && baumVor({ s, wer: A.wer }, mein)) halter.push({ d, wer: A.wer, geraet: A.geraet, baum: A.baum, seit: s, meinSeit: Number.isFinite(baumStart(ich)) ? mein.s : null, ichWer: mein.wer }); // prettier-ignore
         }
     }
     return { halter, gefallen: [...gefallen.values()] };
@@ -1362,10 +1371,14 @@ function halterTatsachen(blatt, baum, dateien, auchIch = false, jetzt = Date.now
     const meinB = Object.entries(blatt.baeume || {}).find(([p]) => norm(p) === norm(baum));
     // unlesbare Tatsachen (git warf) halten die ganze Datei ab dem Augenblick des Blatts — nie still offen, nie still zu
     const ganz = (ds, seit) => ({ basis: null, git: null, dateien: Object.fromEntries(ds.map((d) => [d, { hunks: [[1, Infinity, seit[d] ?? jetzt]], seit: seit[d] ?? jetzt }])) }); // prettier-ignore
-    const I = baumTatsachen(baum, dateien, meinB ? seitVon(meinB[1]) : {}, jetzt) || ganz(dateien, meinB ? seitVon(meinB[1]) : {});
+    // der Rang eines Baums liest ALLE seine offenen Dateien (die Tat-Dateien zuerst, `dateienMax` kappt nie eine Tat-Datei), der Konflikt nur
+    // die der Tat — so steht jeder Baum an EINEM Platz der Ordnung, gleich welche Datei der Rufer berührt (platz6 10.12.)
+    const alle = (B, vorn) => [...new Set([...vorn, ...(((B && B.offen) || []).map((o) => o.d))])];
+    const I0 = baumTatsachen(baum, alle(meinB && meinB[1], dateien), meinB ? seitVon(meinB[1]) : {}, jetzt) || ganz(dateien, meinB ? seitVon(meinB[1]) : {}); // prettier-ignore
+    const I = { ...I0, start: baumStart(I0), wer: meinB ? meinB[1].name : null, dateien: Object.fromEntries(Object.entries(I0.dateien).filter(([d]) => dateien.includes(d))) }; // prettier-ignore
     const andere = [];
     for (const [p, B] of kand) {
-        const ds = (B.offen || []).map((o) => o.d).filter((d) => dateien.includes(d));
+        const ds = alle(B, (B.offen || []).map((o) => o.d).filter((d) => dateien.includes(d)));
         const T = baumTatsachen(p, ds, seitVon(B), jetzt) || ganz(ds, seitVon(B));
         if (T.basis && I.basis && T.basis !== I.basis && Object.keys(T.dateien).length) {
             const ab = hunksVoll(I.git("diff", "-U0", "--no-color", "--no-ext-diff", "--no-renames", T.basis, I.basis, "--", ...Object.keys(T.dateien)) || ""); // prettier-ignore
@@ -1402,12 +1415,16 @@ function halterVon(blatt, baum, buecher, jetzt, stillMs = 120e3, tatsachen = hal
             return { ...g, patch: null, fehler: `der Patch fiel nicht: ${e.message}` };
         }
     });
+    // fremde Geräte: der Rang ist das früheste ihrer Bücher, derselbe Platz in derselben Ordnung der Bäume (platz6 10.12.)
+    const m = baumStart(ich);
+    const mein = { s: Number.isFinite(m) ? m : jetzt, wer: ich.wer };
     for (const x of fremd) {
-        const M = ich.dateien[x.d];
-        const m = M ? Math.min(...M.hunks.map((h) => (Number.isFinite(h[2]) ? h[2] : Infinity)), Number.isFinite(M.seit) ? M.seit : Infinity) : Infinity;
-        const meinSeit = Number.isFinite(m) ? m : null;
-        if (x.seit < (meinSeit ?? jetzt)) aus.push({ ...x, meinSeit });
+        const F = Object.values(blatt.fremd[x.geraet].arbeiter.find((a) => a.name === x.wer).seit).filter(Number.isFinite);
+        const s = Math.min(x.seit, ...F);
+        if (baumVor({ s, wer: x.wer }, mein)) aus.push({ ...x, seit: s, meinSeit: Number.isFinite(m) ? m : null, ichWer: mein.wer });
     }
+    const nerv = halterKreisNerv(aus);
+    if (nerv) Object.defineProperty(aus, "nerv", { enumerable: false, value: nerv });
     Object.defineProperty(aus, "gefallen", { enumerable: false, value: gefallen });
     return aus;
 }
@@ -1416,7 +1433,16 @@ function halterZeile(tat, h) {
     const t = (um) => new Date(um).toTimeString().slice(0, 5);
     const je = new Map();
     for (const x of h) je.set(x.d, [...(je.get(x.d) || []), x]);
-    return `AUSGECHECKT — ${tat} verweigert: ${[...je].map(([d, l]) => `${d} hält ${[...new Set(l.map((x) => `${x.wer}@${x.geraet}${x.baum ? ` (Baum ${x.baum})` : ""} seit ${t(x.seit)}`))].join(" · ")}`).join(" · ")} — ${h.some((x) => Number.isFinite(x.meinSeit)) ? `dein Baum öffnete sie ${t(Math.min(...h.filter((x) => Number.isFinite(x.meinSeit)).map((x) => x.meinSeit)))}` : "dein Baum hält sie nicht offen"}; seine Zeilen berühren die deines Zugs (git xdiff, Abstand 0) und sein Platz lebt; frei wird sie, wenn der Halter landet oder seine Änderung zurücknimmt (\`git checkout -- <datei>\` in seinem Baum)`; // prettier-ignore
+    const wer = [...new Set(h.map((x) => x.wer))];
+    return `AUSGECHECKT — ${tat} verweigert: ${[...je].map(([d, l]) => `${d} hält ${[...new Set(l.map((x) => `${x.wer}@${x.geraet}${x.baum ? ` (Baum ${x.baum})` : ""} seit ${t(x.seit)}`))].join(" · ")}`).join(" · ")} — ${h.some((x) => Number.isFinite(x.meinSeit)) ? `dein Baum begann ${t(Math.min(...h.filter((x) => Number.isFinite(x.meinSeit)).map((x) => x.meinSeit)))}` : "dein Baum hält nichts offen"}; seine Zeilen berühren die deines Zugs (git xdiff, Abstand 0) und sein Platz lebt. REIHENFOLGE an der Datei (die Bäume nach ihrer ersten Änderung, wait-die): 1. ${wer.join(" · ")} landet · 2. du setzt danach vorwärts auf (\`git fetch origin; git rebase origin/welt\`) und rufst erneut — seine Landung nimmt seine Zeilen aus dem Spiel, die Linie sagt es, warte auf kein Wort; vorher frei nur, wenn er seine Änderung zurücknimmt (\`git checkout -- <datei>\` in seinem Baum)${h.nerv ? ` · ${h.nerv}` : ""}`; // prettier-ignore
+}
+// DER NERV DER ORDNUNG (platz6 10.12., Schlange A21; rein, O(1) je Halter, auf den Werten, die das Gesetz ohnehin rechnet): ein Halter,
+// dessen Baum NICHT vor dem des Rufers steht, ist ein möglicher Kreis — Coffman, Elphick, Shoshani 1971 (Computing Surveys 3(2) 70):
+// Kreis-Warten ist notwendig für jede gegenseitige Sperre; die Schwelle ist die Ordnung selbst (0 Verstöße)
+function halterKreisNerv(h) {
+    const t = (um) => (Number.isFinite(um) ? new Date(um).toTimeString().slice(0, 5) : "–");
+    const x = (h || []).find((y) => !baumVor({ s: y.seit, wer: y.wer }, { s: Number.isFinite(y.meinSeit) ? y.meinSeit : Infinity, wer: y.ichWer }));
+    return x ? `NERV halter-kreis: ${x.wer} hält ${x.d} ab ${t(x.seit)}, der Rufer ${x.ichWer || "?"} begann ${t(x.meinSeit)} — der Halter steht nicht vor ihm, die Ordnung der Bäume trägt einen Kreis · Täter wort (scripts/lib/wort.cjs halterGesetz · halterVon)` : null; // prettier-ignore
 }
 
 // DER SELBSTTEST (rein, und ein Protokoll im Temp): zwei Geräte konvergieren, ein Fund findet den Halter, die Quittung reist, das
@@ -1561,8 +1587,8 @@ function wortSelbsttest() {
     // die Zeile der Verweigerung nennt Halter, Baum, Zeit und den eigenen Augenblick
     const T0 = Date.parse("2026-12-08T10:00:00");
     const zn = halterZeile("tausch", [{ d: "stamm/kreatur-leib.js", wer: "jung1", geraet: "MiguellD", baum: "jung", seit: T0, meinSeit: T0 + 3600e3 }]);
-    if (!/^AUSGECHECKT — tausch verweigert: stamm\/kreatur-leib\.js hält jung1@MiguellD \(Baum jung\) seit 10:00 — dein Baum öffnete sie 11:00; seine Zeilen berühren/.test(zn)) f.push(`die Zeile der Verweigerung: ${zn}`); // prettier-ignore
-    if (!/ — dein Baum hält sie nicht offen;/.test(halterZeile("tausch", [{ d: "a.js", wer: "x", geraet: "G", seit: T0, meinSeit: null }]))) f.push("wer die Datei nicht hält, liest keinen eigenen Augenblick"); // prettier-ignore
+    if (!/^AUSGECHECKT — tausch verweigert: stamm\/kreatur-leib\.js hält jung1@MiguellD \(Baum jung\) seit 10:00 — dein Baum begann 11:00; seine Zeilen berühren.* REIHENFOLGE an der Datei .*1\. jung1 landet · 2\. du setzt danach vorwärts auf \(`git fetch origin; git rebase origin\/welt`\)/.test(zn)) f.push(`die Zeile der Verweigerung (mit der Reihenfolge an der Datei): ${zn}`); // prettier-ignore
+    if (!/ — dein Baum hält nichts offen;/.test(halterZeile("tausch", [{ d: "a.js", wer: "x", geraet: "G", seit: T0, meinSeit: null }]))) f.push("wer die Datei nicht hält, liest keinen eigenen Augenblick"); // prettier-ignore
     f.push(...ohrSelbsttest());
     for (const m of OHR_MUTANTEN) if (!ohrSelbsttest(m).length) f.push(`Mutante „${m}“ blieb grün — der Selbsttest des Ohrs sieht ${m} nicht`);
     f.push(...briefReiseSelbsttest());
@@ -1712,7 +1738,7 @@ function ohrSelbsttest(mutante = null) {
 // dieselben drei Zeilen 15412–15415 ungelandet, seit 01:35) → scheibe1 landet SOFORT, tuer10 fällt beim Namen, tuer9 (kein Zeilen-
 // Kontakt) bleibt ungenannt. Die Mutanten: „tote-halten“ (der Platz zählt nicht), „je-datei“ (jede Zeile berührt jede), „rebase-uhr“ (die
 // erste Änderung ist der Augenblick nach dem Rebase; dazu der Letzte, der verhungert: reise1 berührt scheibe1s Zeilen ab 01:50)
-const HALTER_MUTANTEN = Object.freeze(["tote-halten", "je-datei", "rebase-uhr"]);
+const HALTER_MUTANTEN = Object.freeze(["tote-halten", "je-datei", "rebase-uhr", "datei-ordnung"]);
 function halterSelbsttest(mutante = null) {
     const f = [];
     const N = (hm) => Date.parse(`2026-12-09T${hm}:00`);
@@ -1730,6 +1756,23 @@ function halterSelbsttest(mutante = null) {
     const S = halterGesetz(ich, spaet, J);
     const R = halterGesetz(spaet[0], [{ ...A("AnazhRealm-gw", "scheibe1", true, [[12177, 12186, erst]]), dateien: ich.dateien }], J);
     if (S.halter.length || R.halter.map((h) => h.wer).join() !== "scheibe1") f.push(`der Letzte verhungert: scheibe1 wartet hinter ${JSON.stringify(S.halter.map((h) => h.wer))}, reise1 hinter ${JSON.stringify(R.halter.map((h) => h.wer))} (Soll keiner · scheibe1)`); // prettier-ignore
+    // DER FALL 10.12. (platz6, A21; Wort 437c013e16): platz7 öffnete gelaende-core 20:00 und REIHE.csv 20:30, platz8 REIHE.csv 20:10 und
+    // gelaende-core 20:40, die Zeilen berühren sich in beiden — genau EINER geht durch (platz7, der frühere Baum), platz8 wartet auf ihn;
+    // die Mutante „datei-ordnung“ (der Rang je Datei: der Baum trägt nur die Tat-Datei, der Stand vor A21) sperrt beide gegenseitig
+    const Z = (hm) => Date.parse(`2026-12-10T${hm}:00`);
+    const GK = "src/gelaende-core.js";
+    const RE = "referenz/REIHE.csv";
+    const baum = (wer, gk, re, tat) => ({ wer, baum: `AnazhRealm-${wer}`, geraet: "MiguellD", lebt: true, dateien: Object.fromEntries([[GK, { hunks: [[100, 120, Z(gk)]], seit: Z(gk) }], [RE, { hunks: [[7, 9, Z(re)]], seit: Z(re) }]].filter(([d]) => mutante !== "datei-ordnung" || !tat || d === tat)) }); // prettier-ignore
+    const tatVon = (B, d) => ({ ...B, start: mutante === "datei-ordnung" ? undefined : baumStart(B), dateien: { [d]: B.dateien[d] } });
+    const p7 = baum("platz7", "20:00", "20:30");
+    const p8 = baum("platz8", "20:40", "20:10");
+    const sperrt = (B, A, d) => halterGesetz(tatVon(B, d), [mutante === "datei-ordnung" ? baum(A.wer, ...(A.wer === "platz7" ? ["20:00", "20:30"] : ["20:40", "20:10"]), d) : A], Z("21:00")).halter.length > 0; // prettier-ignore
+    const s7 = sperrt(p7, p8, RE) || sperrt(p7, p8, GK);
+    const s8 = sperrt(p8, p7, GK) && sperrt(p8, p7, RE);
+    if (s7 || !s8) f.push(`der Fall 10.12.: platz7 ${s7 ? "wartet" : "geht"}, platz8 ${s8 ? "wartet" : "geht"} (Soll platz7 geht, platz8 wartet — sonst sperren sich beide oder keiner)`); // prettier-ignore
+    // der Nerv der Ordnung: provoziert (ein Halter nach dem Rufer) laut, an der echten Ordnung still
+    const kreis = halterKreisNerv([{ d: GK, wer: "platz8", seit: Z("20:10"), meinSeit: Z("20:00"), ichWer: "platz7" }]);
+    if (!/^NERV halter-kreis: platz8/.test(kreis || "") || halterKreisNerv([{ d: GK, wer: "platz7", seit: Z("20:00"), meinSeit: Z("20:10"), ichWer: "platz8" }]) !== null) f.push("der Nerv halter-kreis feuert nicht oder ohne Bruch"); // prettier-ignore
     // die reinen Glieder: anstoßen ist ein Konflikt, eine trennende Zeile nicht; die Abbildung verschiebt und weitet
     if (!hunksStossen([5, 5], [6, 6]) || hunksStossen([5, 5], [7, 7]) || !hunksStossen([5.5, 5.5], [5.5, 5.5]) || hunksStossen([5.5, 5.5], [7, 7])) f.push("hunksStossen: anstoßen (Abstand 0) ist ein Konflikt, eine trennende Zeile nicht"); // prettier-ignore
     const ab = [[0, 0, 1, 3], [20, 2, 23, 1]];
