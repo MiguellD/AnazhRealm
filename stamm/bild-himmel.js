@@ -1974,6 +1974,7 @@ class AnazhRealm_bild_himmel {
         } else if (st.autoSeason === false) this._saisonAnker = null; // ein angehaltenes Jahr setzt beim Weiterlaufen neu an
         if (this._buehneSteht()) {
             this._springNippSprosse();
+            this._buchtSprosse();
             this._bluehBreiteSprosse();
         }
         // DIE RUHE IST DER FIXPUNKT (feld.K3): Tönung und Name sind eine Funktion der Phase — steht sie (das Wort, die Bühne,
@@ -2117,6 +2118,71 @@ class AnazhRealm_bild_himmel {
             let [lo, hi] = [Infinity, -Infinity];
             for (let i = 0; i < n; i++) [lo, hi] = [Math.min(lo, eta[i]), Math.max(hi, eta[i])];
             self._sprosse("planet.wasser.gezeiten", 2, [{ ...wort, wert: (100 * Math.abs(P - SOLL)) / SOLL }], "", { saat: k.saat, taktTage: Math.round(P * 1000) / 1000, sollTage: SOLL, mondtagH: Math.round(((2 * tagH) / fM) * 1000) / 1000, tage: N, abTag: Math.round(t0 * 100) / 100, hubM: [lo, hi] }, "welt"); // prettier-ignore
+        })();
+    }
+
+    // DIE BUCHTEN DER KÜSTE (Karte 2 planet.wasser.gezeiten S3, „20 Küsten aus 5 Saaten: Hub gegen Resonanz-Vorhersage ±30 %; ≥ 1
+    // Bucht > 8 m je 10⁴ km² Küste“): 20 Strahlen vom Heim der Saat (0, 0) suchen je die erste Küste (Land → Meer, Schritt 500 m bis
+    // 200 km, die Höhe ohne Detail); an ihr misst gelaende-core `gezeitBuchtLauf` die Bucht aus der Funktion des Geländes und
+    // `gezeitResonanz` sagt ihren Hub voraus (Garrett 1972: Fundy schwingt mit 13,3 h gegen 12,42 h, Hub bis 16 m). Der Hub, den die
+    // Welt an der Küste trägt, ist der des Meers (`gezeitHub`, 2 · A_M2 im Mittel) — die Abweichung je Küste misst, wie weit die Welt
+    // von ihren Buchten abweicht. Der Nerv `gezeitResonanzHaelt` wacht an jeder Bucht. Einmal je Saat und Ort (`_wirtSammler` hält
+    // die Saaten des Wirts), ein Schritt des Gangs je Takt.
+    _buchtSprosse() {
+        const L = this._gelaende();
+        const saat = String(AnazhRealm._saatJe(this));
+        const schl = saat + ":" + (L.ort.marke || "heim");
+        if (this._buchtSchl !== schl) {
+            this._buchtSchl = schl;
+            this._buchtLauf = this._gang("bucht", () => this._buchtGang(L, saat));
+        }
+        const g = this._buchtLauf;
+        if (g && g.next().done) this._buchtLauf = null;
+    }
+    _buchtGang(L, saat) {
+        const self = this;
+        return (function* () {
+            const G = globalThis.__gelaendeCore;
+            const meerY = Number.isFinite(self.state.waterLevel) ? self.state.waterLevel : 0;
+            const hoeheAt = (x, z) => G.hoehe(L, x, z, false);
+            const [N, SCHRITT, WEIT] = [20, 500, 200e3];
+            const kuesten = [];
+            for (let i = 0; i < N; i++) {
+                const w = (2 * Math.PI * i) / N;
+                const [ux, uz] = [Math.cos(w), Math.sin(w)];
+                let land = false;
+                let p = null;
+                for (let s = 0; s <= WEIT && !p; s += SCHRITT) {
+                    const nass = hoeheAt(ux * s, uz * s) < meerY;
+                    if (!nass) land = true;
+                    else if (land) p = [ux * s, uz * s];
+                    if (s % 25e3 === 0) yield;
+                }
+                if (!p) continue;
+                const lauf = G.gezeitBuchtLauf(hoeheAt, p[0], p[1], meerY);
+                let r;
+                while (!(r = lauf.next()).done) yield;
+                const b = r.value;
+                const riss = G.gezeitResonanzHaelt({ ...b, periodeH: 12.42 });
+                if (riss)
+                    self._bruchMelden(
+                        "BUCHT (planet.wasser.gezeiten S3) an " +
+                            p.map(Math.round).join("|") +
+                            ": " +
+                            riss +
+                            " · Täter gelaende-core gezeitBucht"
+                    );
+                kuesten.push({ x: Math.round(p[0]), z: Math.round(p[1]), laengeKm: Math.round(b.laengeM / 100) / 10, tiefeM: Math.round(b.tiefeM * 10) / 10, a: Math.round(b.verstaerkung * 100) / 100, hubM: Math.round(b.hubM * 100) / 100 }); // prettier-ignore
+            }
+            const hubWelt = 2 * G.GEZEIT.teile[0].amp; // der Hub des Meers an jeder Küste (M2, Springtide-frei)
+            const S = self._wirtSammler("_buchtSaaten", () => new Map());
+            S.set(saat, kuesten);
+            const alle = [...S.values()].flat();
+            const abw = alle.map((k) => (100 * Math.abs(hubWelt - k.hubM)) / k.hubM).sort((a, b) => a - b);
+            const p90 = abw.length ? abw[Math.min(abw.length - 1, Math.floor(0.9 * abw.length))] : null;
+            const buchten = alle.filter((k) => k.hubM > 8);
+            const bauM = alle.reduce((m, k) => Math.max(m, k.hubM), 0);
+            self._sprosse("planet.wasser.gezeiten", 3, [{ wort: "hub_resonanz_vorhersage_abw_pct", richtung: "≤", soll: 30, einheit: "%", wert: p90 }, { wort: "bucht", richtung: "≥", soll: 1, einheit: "", wert: buchten.length }, { wort: "bucht_m", richtung: ">", soll: 8, einheit: "Erd-m", wert: alle.length ? bauM : null }], "", { saaten: S.size, kuesten: alle.length, hubWeltM: Math.round(hubWelt * 100) / 100, kueste: kuesten.slice(0, 20) }, "welt"); // prettier-ignore
         })();
     }
 
