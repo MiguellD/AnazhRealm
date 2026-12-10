@@ -5882,6 +5882,33 @@
         const h1 = x * G.cs + z * G.sn;
         return Math.atan(Math.abs(G.te + G.amp * G.k * Math.cos(G.k * h1)));
     }
+    // DAS MASS DER FALTE an der Wand (x, z) der Lage L, hangauf (fx, fz) — gelesen an DERSELBEN Bank-Fläche, die der Shader zeichnet
+    // (`bankYO`): ein Scharnier ist, wo die Neigung der Bank das regionale Einfallen kreuzt (Scheitel und Mulde des Zugs). `lambdaJeDicke`
+    // misst λ/t im Profil quer zum Streichen (400 m, die doppelte Scharnier-Spanne; Currie, Patnode & Trump 1962: 27 ± 8), `scharniere`
+    // zählt die Scharniere entlang `laenge` m der Wand waagrecht, wie das Auge sie sieht. Ohne Falte (die Heimat) → λ/t null, 0 Scharniere.
+    // Der Leser der Station planet.geologie.gebirge#1 (FELS_AN): je Wand der Lage EIN Ruf, ~1 200 Proben der Fläche.
+    function felsFalte(L, x, z, fx, fz, laenge = 100) {
+        const G = felsGeologie(L),
+            d = 0.25,
+            h0 = x * G.cs + z * G.sn;
+        const neigung = (h1) => (bankYO(ZAHL, G, 0, h1 + d) - bankYO(ZAHL, G, 0, h1 - d)) / (2 * d) - G.te;
+        const kreuzt = (h, dh, n) => {
+            const at = [];
+            let v0 = 0;
+            for (let i = 0; i <= n; i++) {
+                const v = neigung(h + i * dh);
+                if (Math.abs(v) < 1e-6) continue; // eben im Rundungsrauschen (die Heimat ohne Falte): kein Vorzeichen
+                if (v0 * v < 0) at.push(i * dh);
+                v0 = v;
+            }
+            return at;
+        };
+        const P = kreuzt(h0 - 200, 0.5, 800);
+        const lambda = P.length >= 2 ? (2 * (P[P.length - 1] - P[0])) / (P.length - 1) : null;
+        const quer = -fz * G.cs + fx * G.sn; // dh1 je Meter der Wand waagrecht
+        const W = Math.abs(quer) > 1e-9 ? kreuzt(h0 - (quer * laenge) / 2, (quer * laenge) / 200, 200) : [];
+        return { lambdaJeDicke: lambda == null ? null : lambda / (FELS.bank * FELS.paketDicke[1]), scharniere: W.length, laenge };
+    }
     const fz = (a, b, c) => zufall(FELS_SAAT, a, b, c);
     // Trägt ein Netz der Kante `fuss` die Wellenlänge λ? 1 = ganz (fuss ≤ λ/4), 0 = nur ihr Mittel (fuss ≥ λ/2).
     const traegt = (lambda, fuss) => 1 - glatt(0.25 * lambda, 0.5 * lambda, fuss > 0 ? fuss : 0);
@@ -12634,6 +12661,7 @@
         felsWelle: felsWelleO,
         felsGeologie,
         felsEinfall,
+        felsFalte,
         faltungHaelt,
         faltungHaeltSelbsttest,
         FELS_GEO_HEIMAT,
