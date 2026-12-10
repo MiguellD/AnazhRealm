@@ -1,0 +1,48 @@
+{
+ "leiter": "planet.geologie.gebirge",
+ "sprosse": 1,
+ "sha": "4226e6216081669284b87e37d5438d2c7db193e0",
+ "datum": "2026-12-10T16:41:52.795Z",
+ "soll": "Blindpaar Felswand gegen Foto (2AFC ≤ 85 %); in Kollisionszonen ≥ 80 % der Wände verformt, im alten Kraton ≤ 20 %",
+ "geraete": [
+  {
+   "geraet": "radeon",
+   "richter": {
+    "wert": "kollisionszonen_pct 92.4 % (≥ 80) · alten_kraton_pct 0 % (≤ 20)",
+    "urteil": "GRÜN"
+   },
+   "preis": {
+    "fehlt": "die Mappe trägt keinen Preis — der Preis ist die Leiter same.preis"
+   }
+  }
+ ],
+ "nerv": {
+  "art": "GRÜN",
+  "quelle": "mappe: das K des Machers bei lande (scripts/lib/mappe.cjs buchtAus → tafel-akte.cjs mappeAkten)",
+  "autor": "platz7",
+  "tuer": 4496,
+  "mappe": "artifacts/meister-1012/platz7-mappe.html",
+  "bild": "artifacts/meister-0912/platz7-nachher3.jpg",
+  "woerter": [
+   {
+    "wort": "kollisionszonen_pct",
+    "vorher": 96.6,
+    "wert": 92.4,
+    "richtung": "≥",
+    "soll": 80,
+    "einheit": "%"
+   },
+   {
+    "wort": "alten_kraton_pct",
+    "vorher": 0,
+    "wert": 0,
+    "richtung": "≤",
+    "soll": 20,
+    "einheit": "%"
+   }
+  ],
+  "blind": [
+   "Blindpaar Felswand gegen Foto (2AFC ≤ 85 %)"
+  ]
+ }
+}
