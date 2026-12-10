@@ -741,14 +741,17 @@
             return null;
         }
         let best = null;
-        let bh = h;
+        // DAS STEILSTE GEFÄLLE (D8, O'Callaghan & Mark 1984): das Wasser nimmt den Nachbarn mit dem größten Fall je Meter, nie
+        // den bloß tiefsten — der tiefste zieht es auf die Diagonale (√2 weiter, mehr Fall), Ketten laufen parallel zum
+        // Hauptlauf und münden einzeln seitlich: 20 Saaten R_b 5,55 → 4,88, N1/N2 ≈ 6,0 → 5,2 (Peckham 1995: R_B ≈ 4,6).
+        let bs = 0;
         for (let dj = -1; dj <= 1; dj++)
             for (let di = -1; di <= 1; di++) {
                 if (!di && !dj) continue;
                 const m = knoten(N, kn.k, kn.i + di, kn.j + dj);
-                const mh = knotenHp(N, m);
-                if (mh < bh) {
-                    bh = mh;
+                const s = (knotenHp(N, m) - h) / Math.hypot(m.x - kn.x, m.z - kn.z);
+                if (s < bs) {
+                    bs = s;
                     best = m;
                 }
             }
@@ -3622,6 +3625,131 @@
                 }
         }
         return laeufe;
+    }
+    // DIE KENNZAHLEN DES SICHTBAREN NETZES (planet.relief.grossform#2): Hack 1957 L ∝ A^h, Band h 0,5–0,6 (Gray 1961: 0,568;
+    // Rigon et al. 1996, WRR 32:3367: 0,57–0,6); Horton 1945 / Strahler 1957 Bifurkation R_b 3–5. Das Netz ist das der Welt
+    // (`flussLaeufe`, Ebenen 0 und 1: je Knoten über dem Meer ein Glied, das zum Unterlieger oder auf die Rinne darunter
+    // mündet, `aus.von`). Je Glied die Fläche A an seinem Ende (Knoten-Zellen · S²) und die längste Bahn L von der Quelle bis
+    // dorthin (Knoten-Abstand, der Zufluss bis zu seinem Mündungspunkt); die Strahler-Ordnung je Glied. Gemessen wird nur an
+    // VOLLEN Gliedern (kein Oberlieger jenseits des Fensters, das ±`netzRand` m um das Quadrat [x0, x0+seite)² liegt) mit dem
+    // Ende im Quadrat: h die Steigung von ln L über ln A, R_b = e^(−Steigung) von ln N_ω über ω (N_ω die Läufe der Ordnung ω).
+    const NETZ_MASS = Object.freeze({ hack: [0.5, 0.6], rb: [3, 5], rand: 3200, ordnungen: 3 });
+    function netzKennzahlen(L, x0, z0, seite) {
+        if (!(seite > 0)) throw new Error("gelaende-core netzKennzahlen: die Seite des Quadrats fehlt");
+        const T = L.erbgut && L.erbgut.terme;
+        if (!T || !T.length || T[0].art !== "wildnis") return null;
+        const N = netzFuer(L);
+        const R = NETZ_MASS.rand;
+        const [px0, pz0, px1, pz1] = [x0 - R, z0 - R, x0 + seite + R, z0 + seite + R];
+        const alle = [];
+        const nr = new Map();
+        for (let k = 0; k <= 1; k++) {
+            const S = N.S[k];
+            for (let j = Math.floor(pz0 / S) - 1; j <= Math.floor(pz1 / S) + 1; j++)
+                for (let i = Math.floor(px0 / S) - 1; i <= Math.floor(px1 / S) + 1; i++) {
+                    const kn = knoten(N, k, i, j);
+                    if (kn.x < px0 || kn.x >= px1 || kn.z < pz0 || kn.z >= pz1 || knotenHp(N, kn) < N.wl) continue;
+                    const f = knotenFluss(N, kn);
+                    if (!f && (k === 0 || !(kn.aus && kn.aus.von))) continue; // die Senke ist kein Glied
+                    nr.set(kn, alle.length);
+                    alle.push(kn);
+                }
+        }
+        // je Glied: das Ende (der Unterlieger oder der Mündungspunkt auf der Rinne), das Glied, das es nimmt, die Fläche
+        const n = alle.length;
+        const [ex, ez, unter, A, ord, Lo, voll, kinder] = [new Float64Array(n), new Float64Array(n), new Int32Array(n), new Float64Array(n), new Int32Array(n), new Float64Array(n), new Uint8Array(n), new Int32Array(n)]; // prettier-ignore
+        const zu = Array.from({ length: n }, () => []);
+        for (let q = 0; q < n; q++) {
+            const kn = alle[q];
+            const f = knotenFluss(N, kn);
+            const t = f || kn.aus;
+            ex[q] = t.x;
+            ez[q] = t.z;
+            const u = nr.get(f || kn.aus.von);
+            unter[q] = u === undefined ? -1 : u;
+            A[q] = knotenA(N, kn) * N.S[kn.k] * N.S[kn.k];
+            // Hack 1957 misst L von der Wasserscheide: der Hang über dem Knoten, eine halbe Zelle, gehört zur Bahn
+            Lo[q] = N.S[kn.k] / 2;
+            const m = N.S[kn.k] + 2 * N.S[1];
+            voll[q] = Math.min(kn.x - px0, px1 - kn.x, kn.z - pz0, pz1 - kn.z, ex[q] - px0, px1 - ex[q], ez[q] - pz0, pz1 - ez[q]) > m ? 1 : 0; // prettier-ignore
+            if (unter[q] >= 0) (kinder[unter[q]]++, zu[unter[q]].push(q));
+        }
+        // ein Lauf der Ordnung ω zählt, wo er endet (Strahler 1957): an der Mündung in eine Rinne gleicher oder höherer Ordnung,
+        // am Ausgang des Netzes — und nur, wenn sein Glied voll ist und das Ende im Quadrat liegt
+        const laeufe = [];
+        const probe = (q) => voll[q] && ex[q] >= x0 && ex[q] < x0 + seite && ez[q] >= z0 && ez[q] < z0 + seite;
+        const zaehl = (w, q) => probe(q) && (laeufe[w] = (laeufe[w] || 0) + 1);
+        // von den Quellen stromab (Kahn): Ordnung, längste Bahn, Vollständigkeit
+        const offen = Int32Array.from(kinder);
+        const zug = [];
+        for (let q = 0; q < n; q++) if (!offen[q]) zug.push(q);
+        for (let z = 0; z < zug.length; z++) {
+            const q = zug[z];
+            // die Ordnung wächst Mündung für Mündung: erst der Knoten am Kopf des Glieds, dann die Zuflüsse auf der Rinne in
+            // der Folge ihres Wegs vom Kopf — nie alle Zuflüsse eines Glieds auf einmal
+            const [kopf, rinne] = [[], []];
+            for (const p of zu[q]) (alle[q] === knotenFluss(N, alle[p]) ? kopf : rinne).push(p);
+            let o = 1;
+            if (kopf.length) {
+                const mx = Math.max(...kopf.map((p) => ord[p]));
+                const c = kopf.filter((p) => ord[p] === mx).length;
+                o = c >= 2 ? mx + 1 : mx;
+                for (const p of kopf) if (c >= 2 || ord[p] < mx) zaehl(ord[p], p);
+            }
+            const weg = (p) => Math.hypot(ex[p] - alle[q].x, ez[p] - alle[q].z);
+            rinne.sort((a, b) => weg(a) - weg(b));
+            for (const p of rinne) {
+                const t = ord[p];
+                if (t >= o) zaehl(o, q);
+                if (t <= o) zaehl(t, p);
+                o = t > o ? t : t === o ? o + 1 : o;
+            }
+            ord[q] = o;
+            if (unter[q] < 0) zaehl(o, q);
+            Lo[q] += Math.hypot(ex[q] - alle[q].x, ez[q] - alle[q].z);
+            const u = unter[q];
+            if (u < 0) continue;
+            // der Zufluss auf die Rinne mündet mitten im Glied darunter: seine Bahn läuft von dort bis zu dessen Ende
+            const amStart = alle[u] === knotenFluss(N, alle[q]);
+            const weiter = amStart ? Lo[q] : Lo[q] + Math.hypot(ex[u] - ex[q], ez[u] - ez[q]) - Math.hypot(ex[u] - alle[u].x, ez[u] - alle[u].z); // prettier-ignore
+            if (weiter > Lo[u]) Lo[u] = weiter;
+            if (!voll[q]) voll[u] = 0;
+            if (!--offen[u]) zug.push(u);
+        }
+        // die Stichprobe: volle Glieder mit dem Ende im Quadrat
+        let [sx, sy, sxx, sxy, m] = [0, 0, 0, 0, 0];
+        for (let q = 0; q < n; q++) {
+            if (!probe(q)) continue;
+            const [a, l] = [Math.log(A[q]), Math.log(Lo[q])];
+            [sx, sy, sxx, sxy, m] = [sx + a, sy + l, sxx + a * a, sxy + a * l, m + 1];
+        }
+        const h = m > 2 ? (m * sxy - sx * sy) / (m * sxx - sx * sx) : NaN;
+        const om = [];
+        for (let w = 1; w < laeufe.length; w++) if (laeufe[w] > 0) om.push(w);
+        let rb = NaN;
+        if (om.length >= NETZ_MASS.ordnungen) {
+            const [mx, my] = [om.reduce((s, w) => s + w, 0) / om.length, om.reduce((s, w) => s + Math.log(laeufe[w]), 0) / om.length]; // prettier-ignore
+            const st = om.reduce((s, w) => s + (w - mx) * (Math.log(laeufe[w]) - my), 0) / om.reduce((s, w) => s + (w - mx) * (w - mx), 0); // prettier-ignore
+            rb = Math.exp(-st);
+        }
+        const im = (v, [a, b]) => v >= a && v <= b;
+        return { h, rb, glieder: m, laeufe: laeufe.slice(1).map((v) => v || 0), traegt: im(h, NETZ_MASS.hack) && im(rb, NETZ_MASS.rb) }; // prettier-ignore
+    }
+    // Der Kennwert der Sprosse über `saaten` (je eine Lage aus `lageGrund`, das Quadrat um die Heimat): der Anteil der Saaten,
+    // deren sichtbares Netz beide Kennzahlen trägt (Soll ≥ 80 % von 20).
+    function netzSaaten(saaten, Noise, seite) {
+        const je = saaten.map((s) => Object.assign({ saat: s }, netzKennzahlen(lageGrund(s, Noise), -seite / 2, -seite / 2, seite)));
+        return { pct: (100 * je.filter((r) => r.traegt).length) / Math.max(1, je.length), je };
+    }
+    // DER NERV DES ABFLUSSES (C40): ein Lauf des steilsten Gefälles sammelt stromab — das Einzugsgebiet jedes Glieds ist größer
+    // als das seines Oberliegers (Strahler 1957: der Baum ist zyklenfrei, die Fläche wächst bis zur Mündung). Nimmt die Fläche
+    // ab, lief das Wasser bergauf oder im Kreis. `lauf` aus `flussLaeufe`; → null oder der Riss mit Glied und Flächen.
+    function abflussHaelt(lauf) {
+        const G = lauf && lauf.glieder;
+        if (!G || lauf.term) return null;
+        for (let i = 1; i < G.length; i++)
+            if (!(G[i].A > G[i - 1].A)) return `Glied ${i} bei ${G[i].ax.toFixed(0)},${G[i].az.toFixed(0)}: Einzug ${G[i - 1].A.toFixed(0)} → ${G[i].A.toFixed(0)} m² fällt stromab`; // prettier-ignore
+        return null;
     }
     // DER LAUF BIS ZUR SENKE (same.kopplung.kohaerenz S1, „Wasser folgt dem Relief: Wasserläufe bergab in Senke oder Meer“): ein
     // Lauf aus `flussLaeufe` über den Rand seines Fensters und über seine Mündung (der Lauf der Ebene darunter, dessen Bahn ihn
@@ -13061,6 +13189,10 @@
         talWeg: talWeg, // der Weg des Wassers eines Orts bis zur Senke (Leser: fachwerk mundartVon über den Wirt, die Station der Sprache)
         benannteSeen: benannteSeen,
         flussLaeufe: flussLaeufe,
+        netzKennzahlen: netzKennzahlen,
+        netzSaaten: netzSaaten,
+        abflussHaelt: abflussHaelt,
+        NETZ_MASS: NETZ_MASS,
         flussSenke: flussSenke,
         schichtOrt: schichtOrt,
         kachelSchluessel: kachelSchluessel,

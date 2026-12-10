@@ -365,6 +365,8 @@ class AnazhRealm_wasser_hydro {
                     ? start
                     : Array.from({ length: 50 }, (_, i) => start[Math.floor((i * start.length) / 50)]);
             Z = this._kohaerenz = { saat, wahl, i: 0, ok: 0, ende: {} };
+            const riss = wahl.map((l) => G.abflussHaelt(l)).find(Boolean);
+            if (riss) this._bruchMelden(`ABFLUSS BERGAUF (gelaende-core abflussHaelt, C40): ${riss}`);
             return;
         }
         if (Z.i >= Z.wahl.length || !Z.wahl.length) return;
