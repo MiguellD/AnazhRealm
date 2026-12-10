@@ -1,0 +1,8 @@
+fels-schlucht-siq-augenhoehe-1012b — Suchweg 10.12.2026 (Zürich), Quellen-Leiter
+1. Wikimedia Commons (API-Suche, 10.12.2026): Commons 10.12.2026 (Dateien): „Siq Petra people“ 323 Treffer, „slot canyon hiker“ 203; Fotosucher 3-felswaende (18 Kandidaten, 5 übernommen, 3-11 wegen Lizenz „Attribution“ ohne Version draussen, 3-10 Hirsch und 3-12 Schild schwach)
+2. Openverse: nicht nötig
+3. iNaturalist: nicht sinnvoll
+4. US-Behörden (Public domain): MIL-STD-1472H (Augenhöhe, Public domain) übernommen; NASA-Handbücher nicht nötig
+5. CC-BY-Zeitschriften (Europe PMC, LICENSE „cc by“): Alexandria: Verdian u. a. 2021 (Earth Surface Dynamics, CC BY 4.0) und weitere in der Tafel
+Übernommen: 15 Fotos, 28 Tafelzeilen
+Lücke: gemessene Augenhöhe beim Gehen am Hang (Kopfbahn über Grund) aus einer freien Quelle

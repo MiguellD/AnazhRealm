@@ -1,0 +1,8 @@
+hang-gehen-steile-strasse-1012b — Suchweg 10.12.2026 (Zürich), Quellen-Leiter
+1. Wikimedia Commons (API-Suche, 10.12.2026): Commons 10.12.2026 (Dateien): „Baldwin Street“ 44560 Treffer (Wortsuche, gesichtet nach Titel), „Ffordd Pen Llech“ 45, „hiker steep slope“ 2089
+2. Openverse: nicht nötig
+3. iNaturalist: nicht sinnvoll
+4. US-Behörden (Public domain): NPS Denali (Public domain) übernommen
+5. CC-BY-Zeitschriften (Europe PMC, LICENSE „cc by“): Europe PMC 10.12.2026 „"ramp walking" AND incline AND OPEN_ACCESS:y“: 24 Treffer; Vielemeyer u. a. 2026 (Scientific Data, CC BY 4.0) übernommen
+Übernommen: 13 Fotos, 7 Tafelzeilen
+Lücke: Foto mit gemessener Neigung genau am Standort der gehenden Person

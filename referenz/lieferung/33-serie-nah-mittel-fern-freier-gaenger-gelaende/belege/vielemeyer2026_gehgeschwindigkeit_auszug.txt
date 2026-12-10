@@ -1,0 +1,2 @@
+Vielemeyer J., Tronicke L., Schreff L., Abel R., Lechler K., Müller R. (2026): A Full-Body Motion Capture Gait Dataset of Healthy Young Adults Walking Ramps Up and Down. Scientific Data 13:18. https://doi.org/10.1038/s41597-025-06535-y — „Open Access This article is licensed under a Creative Commons Attribution 4.0 International License“.
+S. 7 (Comparison to other data): „The walking speeds of these data sets are comparable to our study (level: 1.3 ±0.1 m/s, ramp walking. 1.3 ±0.1 m/s)“

@@ -1,0 +1,4 @@
+USGS Spectral Library Version 7 (Kokaly u. a. 2017, U.S. Geological Survey Data Series 1035, doi 10.3133/ds1035; Daten doi 10.5066/F7RR1WDJ, ScienceBase-Datei ASCIIdata_splib07a.zip, abgerufen 10.12.2026).
+Nutzung: USGS-Seite „USGS Spectral Library Contents Schematic“ (https://www.usgs.gov/media/images/usgs-spectral-library-contents-schematic), Abschnitt Sources/Usage: „Public Domain.“
+Jede Spektrum-Datei: erste Zeile Name, dann 2151 Werte (absolute Reflexion, Spalte AREF) zu den 2151 Wellenlängen der Datei splib07a_Wavelengths_ASD_0.35-2.5_microns_2151_ch.txt (in Mikrometer). -1.23e34 heisst kein Wert.
+In der Tafel stehen die Werte der Zeilen zu 0.45, 0.55 und 0.65 µm unverändert aus den Dateien. Keine Umrechnung in Farbe (Lab, RGB): die wäre eine eigene Rechnung; das Programm kann die Spektren selbst mit CIE-Normspektralwerten falten.

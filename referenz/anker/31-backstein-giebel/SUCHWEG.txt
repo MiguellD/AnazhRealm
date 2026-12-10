@@ -1,0 +1,8 @@
+31-backstein-giebel — Suchweg 10.12.2026 (Zürich), Quellen-Leiter
+1. Wikimedia Commons (API-Suche, 10.12.2026): „Treppengiebel Backstein“, „brick stepped gable“, „Backsteingotik Giebel“, „Dutch gable brick“, „Giebelhaus Backstein Stralsund“, HABS-Fotos; Fotosucher-Liste 2-backstein-giebel (15 Kandidaten, 6 übernommen)
+2. Openverse: nicht nötig, Commons reichte
+3. iNaturalist: nicht sinnvoll
+4. US-Behörden (Public domain): USGS Spectral Library Version 7 (Backstein-Spektren, Public domain) übernommen; HABS (Library of Congress) über Commons gesichtet
+5. CC-BY-Zeitschriften (Europe PMC, LICENSE „cc by“): „brick“ „CIELAB“ „facade“: keine freie Tafel mit gemessener Farbe eines Mauerziegels gefunden
+Übernommen: 18 Fotos, 41 Tafelzeilen
+Lücke: Giebelhöhe und Dachneigung eines fotografierten Backsteingiebels aus einer freien Bauaufnahme (etwa HABS-Zeichnung mit Massen)

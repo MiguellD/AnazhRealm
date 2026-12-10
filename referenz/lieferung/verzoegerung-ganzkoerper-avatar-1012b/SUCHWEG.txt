@@ -1,0 +1,8 @@
+verzoegerung-ganzkoerper-avatar-1012b — Suchweg 10.12.2026 (Zürich), Quellen-Leiter
+1. Wikimedia Commons (API-Suche, 10.12.2026): nicht sinnvoll (Zahl, kein Foto)
+2. Openverse: nicht sinnvoll
+3. iNaturalist: nicht sinnvoll
+4. US-Behörden (Public domain): keine Behörde misst das
+5. CC-BY-Zeitschriften (Europe PMC, LICENSE „cc by“): Europe PMC 10.12.2026: „"avatar" AND "delay detection threshold"“ 0 Treffer, „"delay detection" AND keypress AND visual“ 5 Treffer (keine Taste-zu-Leib-Schwelle); Eurographics Digital Library: Olimov u. a. 2024 (CC BY) übernommen
+Übernommen: 9 Tafelzeilen
+Lücke: Schwelle genau für Taste → erstes Bild der Figur mit freier Lizenz

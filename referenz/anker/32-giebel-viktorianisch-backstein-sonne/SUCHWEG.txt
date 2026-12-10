@@ -1,0 +1,8 @@
+32-giebel-viktorianisch-backstein-sonne — Suchweg 10.12.2026 (Zürich), Quellen-Leiter
+1. Wikimedia Commons (API-Suche, 10.12.2026): „Victorian brick gable“, „polychrome brickwork Victorian“, „HABS gable brick“, „Victorian Gothic brick house gable“, „bargeboard gable brick“; Fotosucher 2-06, 2-07, 2-13 übernommen, 2-10 (Nacht, Stuck) verworfen
+2. Openverse: nicht nötig
+3. iNaturalist: nicht sinnvoll
+4. US-Behörden (Public domain): USGS Spectral Library Version 7 übernommen; HABS-Bilder gesichtet (schwarzweiss, für Farbe ungeeignet)
+5. CC-BY-Zeitschriften (Europe PMC, LICENSE „cc by“): „CIEDE2000“ Schwellen nur in Zahnmedizin-Studien (Paravina-Werte im Programm schon belegt), nicht übernommen
+Übernommen: 9 Fotos, 15 Tafelzeilen
+Lücke: Farbmessung (Spektrometer oder Farbkarte im Bild) an einem viktorianischen Giebel mit freier Lizenz

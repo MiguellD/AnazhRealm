@@ -1,0 +1,8 @@
+29-serie-nah-mittel-fern-einem-gaenger-gasse — Suchweg 10.12.2026 (Zürich), Quellen-Leiter
+1. Wikimedia Commons (API-Suche, 10.12.2026): „woman walking alley“, „man walking narrow street“, „person walking alone path landscape“, „Wanderer allein Weg“, Videos „walks toward the camera“, „walking away from the camera“ (keine Reihe einer Person in drei Abständen); Fotosucher-Liste 1-gassen (29 Kandidaten)
+2. Openverse: über den Fotosucher geprüft, keine Reihe einer Person
+3. iNaturalist: nicht sinnvoll (Tiere und Pflanzen)
+4. US-Behörden (Public domain): FHWA Enhanced Night Visibility (Entdeckungsabstände), CDC NHANES (Körpergrösse); keine Bildreihe
+5. CC-BY-Zeitschriften (Europe PMC, LICENSE „cc by“): „gait“ „distance“ „recognition“ ohne freie Bildreihe; Vielemeyer 2026 (Gehgeschwindigkeit) übernommen
+Übernommen: 14 Fotos, 41 Tafelzeilen
+Lücke: Reihe EINER Person in drei gemessenen Abständen (etwa Versuchsfotos zur Personenerkennung mit freier Lizenz)

@@ -1,0 +1,8 @@
+kleidung-tiere-massstab-1012b — Suchweg 10.12.2026 (Zürich), Quellen-Leiter
+1. Wikimedia Commons (API-Suche, 10.12.2026): Fotosucher 6-kleidung-tiere: „ruler“, „size comparison“, „to scale“, „Tracht“, MET-Kostüme (22 Kandidaten, 12 übernommen, 6-17 und 6-18 Skala nicht lesbar)
+2. Openverse: nicht nötig
+3. iNaturalist: iNaturalist nicht durchsucht (Commons reichte)
+4. US-Behörden (Public domain): nicht durchsucht (Commons reichte); Foto 11 stammt von Virginia State Parks (CC BY 2.0)
+5. CC-BY-Zeitschriften (Europe PMC, LICENSE „cc by“): Alexandria: Säugetier-Masse aus Primärquellen CC BY, sonst Wikipedia zweite Hand
+Übernommen: 12 Fotos, 33 Tafelzeilen
+Lücke: Ganzkörperfotos von Kleidung an Menschen mit gedruckten Massen; grosse Wildtiere neben Massstab
