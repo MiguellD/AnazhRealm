@@ -467,7 +467,10 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             // DIE KARTE STEHT AUF DER PLATTE (werk19): jedes ihrer vier Bilder steht, sonst weist der Ruf ab; sie geht ins Abnahme-Buch des
             // Baums — `lande` liest sie dort neben dem Studio-Zug (ein Leser, ein Buch)
             if (B === "A") {
-                const fehlt = n.blatt.bilder.filter((p) => !fs.existsSync(path.resolve(p)));
+                // DER PFAD AM BAUM (platz6 A21a, Fund 7: `lande` im Faden des Wächters las studio-4477.jpg in AnazhRealm-mp, platz7 landete ohne
+        // Akte): ein Bild des Blatts steht ABSOLUT im Baum des Machers — der Leser rechnet nie mit dem Ort seines Prozesses
+        n.blatt.bilder = n.blatt.bilder.map((p) => path.resolve(p));
+        const fehlt = n.blatt.bilder.filter((p) => !fs.existsSync(p));
                 if (fehlt.length) throw new Absage(`schritt A --blatt: ${fehlt.length} von 4 Bildern der Karte stehen nicht: ${fehlt.join(" · ")}`);
                 abnahmeBuchen({ art: "karte", bilder: n.blatt.bilder.map((p) => path.resolve(p)), noten: n.blatt.zeilen.filter((z) => z[0] === "N").map((z) => z.slice(1)), lehre: n.blatt.lehre, ...(n.blatt.reflexion ? { reflexion: n.blatt.reflexion } : {}) }); // prettier-ignore
                 // DER FEHLENDE GRIFF IST EIN FUND (werk21): die dritte Zeile der Reflexion geht von selbst an das Buch werk (die Werkbank)

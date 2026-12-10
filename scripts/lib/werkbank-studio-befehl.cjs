@@ -258,6 +258,7 @@ async function studioAenderung() {
     const [geaendert, neu] = [gebucht, platte.split("\0").filter((z) => z.length > 3).map((z) => z.slice(3)).join("\n")];
     const namen = [...geaendert.split("\n"), ...neu.split("\n")].map((d) => d.trim()).filter((d) => d && !STUDIO_GAST.nie.test(d));
     const texte = {};
+    const binaer = {};
     const ohne = [];
     for (const d of new Set(namen)) {
         const p = path.join(root, d);
@@ -270,28 +271,31 @@ async function studioAenderung() {
         const b = st.size <= STUDIO_GAST.dateiMax ? fs.readFileSync(p) : null;
         // ein Text ist, was als UTF-8 verlustfrei hin und zurück geht (werkbank.cjs selbst trägt ein NUL im Text)
         const t = b && b.toString("utf8");
-        if (!b || !Buffer.from(t, "utf8").equals(b)) ohne.push(`${d} (${b ? "binär" : `${st.size} B`})`);
+        // EIN ZUG IST GANZ (platz6 A21a, Fund 6: referenz/anker/…/001_pahoehoe-toe.jpg fehlte im Gast der OMEN, das Bild neben der
+        // Referenz entstand nicht): ein Binärer bis dateiMax reist als base64 im eigenen Feld `binaer` — ein Wächter älteren Codes übergeht es
+        if (!b) ohne.push(`${d} (${st.size} B)`);
+        else if (!Buffer.from(t, "utf8").equals(b)) binaer[d] = b.toString("base64");
         else texte[d] = t;
     }
-    return { stand, texte, ohne };
+    return { stand, texte, binaer, ohne };
 }
 // DER RUFER AM ANDEREN GERÄT: `studio <name> <verb> …` → `/befehl` an den Wächter von `host` (oder `--gast-hier`: derselbe Weg an DIESEM
 // Gerät, ohne Raum — der Vorversuch des Wegs an der eigenen Welt), Ausgabe und Ausgang wie hier, das Bild an seiner Stelle
 async function studioFern(host, a) {
     const t0 = Date.now();
     const [name, verb = "oeffne"] = a;
-    const { stand, texte, ohne } = await studioAenderung();
+    const { stand, texte, binaer, ohne } = await studioAenderung();
     const bild = verb === "bild" ? zeitAblage(opt("--datei", ""), `studio-${name}`, "png") : ablage(`studio-${STUDIO_TUER}.jpg`);
     const weg = (x, i, l) => !["--geraet", "--port", "--datei"].includes(x) && !["--geraet", "--port", "--datei"].includes(l[i - 1]) && x !== "--gast-hier";
     // ohne Namen (`studio`: die Slaves jenes Geräts) reist nur der Befehl, kein Gast-Baum
     const argv = [...process.argv.slice(2).filter(weg), ...(name ? ["--gast", path.basename(root), "--stand", stand] : [])];
-    if (!name) Object.keys(texte).forEach((d) => delete texte[d]);
+    if (!name) [texte, binaer].forEach((x) => Object.keys(x).forEach((d) => delete x[d]));
     const ort = host ? `${WL().GERAETE[host] || host} über den Raum` : "dieses Gerät (--gast-hier)";
     const zahl = Object.keys(texte).length;
     console.error(`STUDIO ${name} ${verb} → ${ort} (der Ruf stand ${process.uptime().toFixed(1)} s nach dem Start des Prozesses): ${zahl} Datei${zahl === 1 ? "" : "en"} des Baums gegen die Linie ${stand.slice(0, 10)}${ohne.length ? ` · bleiben hier: ${ohne.join(", ")}` : ""}`); // prettier-ignore
     const o = host
-        ? await werkbankRuf(PORT, WL().RAUM_RUF.befehl, { argv, texte, datei: bild }, undefined, null, { host })
-        : await wacheBefehl({ last: { argv, texte }, wer: { autor: autorName() || "studio", baum: `${path.basename(root)}@hier` }, port: studioMeister(), sag: (z) => console.error(z) }); // prettier-ignore
+        ? await werkbankRuf(PORT, WL().RAUM_RUF.befehl, { argv, texte, binaer, datei: bild }, undefined, null, { host })
+        : await wacheBefehl({ last: { argv, texte, binaer }, wer: { autor: autorName() || "studio", baum: `${path.basename(root)}@hier` }, port: studioMeister(), sag: (z) => console.error(z) }); // prettier-ignore
     if (!o || !o.befehl) throw new Absage(`studio ${name} ${verb} an ${ort}: keine Ausführung — ${String((o && (o.fehler || JSON.stringify(o))) || "keine Antwort").slice(0, 300)}`, { hilfe: "" }); // prettier-ignore
     const b = o.befehl;
     if (b.aus) process.stdout.write(b.aus);

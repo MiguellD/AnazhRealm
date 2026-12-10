@@ -30,6 +30,12 @@ for ($n = 0; $null -eq $o; $n++) {
             $text = ''
             try { $text = (New-Object IO.StreamReader($r.GetResponseStream(), [Text.Encoding]::UTF8)).ReadToEnd() } catch { }
             $o = if ($text) { $text | ConvertFrom-Json } else { [pscustomobject]@{ fehler = "die Hand: $([int]$r.StatusCode) $($_.Exception.Message)" } }
+        } elseif ($_.Exception.Status -and "$($_.Exception.Status)" -ne 'ConnectFailure') {
+            # (platz6, A21a; 10.12.: `lande` meldete LANDE ROT nach gelungener Landung, 80,7 s, dort 4,6 s) die Antwort riss, NACHDEM der
+            # Waechter den Griff nahm: ein zweites Senden rechnete ihn noch einmal (der zweite lande fand nichts ueber der Linie). Nur ein
+            # Griff, der nie ankam (ConnectFailure), geht neu; jeder andere endet beim Namen (RFC 9110 9.2.2: POST ist nicht idempotent)
+            [Console]::Error.WriteLine("die Hand: die Antwort riss nach $([int]((Get-Date) - $t0).TotalSeconds) s ($($_.Exception.Status)) - der Griff lief dort vielleicht ganz; er geht NIE zweimal. Lies den Stand (``git log -1 origin/welt``, ``schritt``) statt neu zu rufen")
+            exit 2
         } elseif ($n -ge 30) {
             # (platz6, A21; Koordinator 10.12.: platz5 und platz7 standen still, bis erwachen den Waechter nach Minuten hob) der Weg beim Namen
             [Console]::Error.WriteLine("die Hand: an 127.0.0.1:$port lauscht seit 30 s kein Waechter - $($_.Exception.Message)`nDEIN WEG: ``node scripts/werkbank.cjs erwachen`` hebt ihn (das Geraet hebt ihn sonst alle 5 min selbst); bis dahin baust du weiter - Edit, Selbsttest, ``studio <name> hilfe`` - und reichst den Schritt nach")

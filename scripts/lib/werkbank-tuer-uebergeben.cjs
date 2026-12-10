@@ -465,7 +465,7 @@ async function wacheBefehl({ last, wer, port, sag }) {
     // dessen Dateien, die Welt dieses Geräts als Meister
     const gast = wacheGastArgv(z.argv);
     if (gast && gast.fehler) throw new Error(gast.fehler);
-    const g = gast ? studioGastBaum(gast, last.texte || {}) : null;
+    const g = gast ? studioGastBaum(gast, last.texte || {}, last.binaer || {}) : null;
     const gastMs = Date.now() - t0;
     // (platz6, A22) der Gast-Baum trägt jeden Griff der Hand (scripts/lib/raum-halter.cjs HAND.griffe) — nur das Studio nimmt die Welt als Meister
     const studio = !!g && gast.argv[0] === "studio";

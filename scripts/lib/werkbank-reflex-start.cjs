@@ -64,7 +64,7 @@ function wacheGastArgv(argv) {
 // DER GAST-BAUM AM GERÄT (bis auf git und Dateien): `<eltern dieses Baums>/gast-<baum>` — ein Arbeitsbaum am Stand der Linie des Rufers
 // (fehlt der Kopf, holt der Wächter die Linie), node_modules als Verbindung zu diesem Baum, darauf die Texte des Rufers. Geschrieben wird
 // nur, was sich änderte (der Halter fährt genau dann EINEN Zug); was der Rufer nicht mehr trägt, kehrt zum Stand zurück. → { pfad, zeile }
-function studioGastBaum({ baum, stand }, texte) {
+function studioGastBaum({ baum, stand }, texte, binaer = {}) {
     const cp = require("child_process");
     const pfad = path.join(path.dirname(root), `gast-${baum}`);
     const git = (cwd, ...x) => cp.spawnSync("git", x, { cwd, encoding: "utf8", windowsHide: true, maxBuffer: 1 << 26, env: { ...process.env, ...GIT_OHNE_HOLEN } }); // nie still aus dem Netz (gitDa); der Stand holt nur ausdrücklich
@@ -97,7 +97,7 @@ function studioGastBaum({ baum, stand }, texte) {
         vorher = [];
     }
     let geschrieben = 0, zurueck = 0; // prettier-ignore
-    for (const d of vorher.filter((d) => !(d in texte))) {
+    for (const d of vorher.filter((d) => !(d in texte) && !(d in binaer))) {
         if (imStand(d)) fiel(git(pfad, "checkout", "-q", stand, "--", d), `git checkout -- ${d}`);
         else fs.rmSync(path.join(pfad, d), { force: true });
         zurueck++;
@@ -111,8 +111,15 @@ function studioGastBaum({ baum, stand }, texte) {
         else (fs.mkdirSync(path.dirname(p), { recursive: true }), fs.writeFileSync(p, t));
         geschrieben++;
     }
+    // die Binären des Zugs (platz6 A21a, Fund 6): base64 aus `binaer`, geschrieben nur, wenn die Bytes sich änderten
+    for (const [d, b64] of Object.entries(binaer)) {
+        if (path.isAbsolute(d) || d.split(/[\\/]/).includes("..")) throw new Error(`der Gast-Baum: „${d}“ liegt außerhalb des Baums`);
+        const p = path.join(pfad, d), b = Buffer.from(String(b64), "base64"); // prettier-ignore
+        if (fs.existsSync(p) && fs.readFileSync(p).equals(b)) continue;
+        (fs.mkdirSync(path.dirname(p), { recursive: true }), fs.writeFileSync(p, b), geschrieben++);
+    }
     fs.mkdirSync(path.dirname(mf), { recursive: true });
-    fs.writeFileSync(mf, JSON.stringify(Object.keys(texte)));
+    fs.writeFileSync(mf, JSON.stringify([...Object.keys(texte), ...Object.keys(binaer)]));
     return { pfad, zeile: `Gast-Baum ${path.basename(pfad)}${neu ? " (neu)" : ""} am Stand ${stand.slice(0, 10)}: ${geschrieben} Datei${geschrieben === 1 ? "" : "en"} geschrieben, ${zurueck} zurück, ${Object.keys(texte).length} getragen` }; // prettier-ignore
 }
 // (platz8) die Abnahme-Zeile des jüngsten Zugs im Gast-Baum `pfad` an der Tür `tuer` (sein `studio-<tür>.zug.json`, `o.abnahme`) oder null
