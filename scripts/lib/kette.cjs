@@ -112,10 +112,61 @@ const deklTrifft = (name, x) => !!name && !/selbsttest/i.test(name) && x.wort.te
 
 // DER STAND DER KETTE (liest die Kerne, die Welt-Dateien und `linie` — die Köpfe der Linie binnen KREIS.stunden mit Betreff und Dateien):
 // je Glied { name, einheit, kern: "datei:zeile name" | null, kernN, hand: { n, datei, nDatei }, koepfe }
-function ketteStand(root, d, linie = []) {
+// (platz7, A21) DAS GEDÄCHTNIS DES STANDS: der Stand ohne Köpfe ist eine FUNKTION der Domäne und der Kern- und Welt-Dateien — sein
+// Schlüssel ist der Stempel (mtime, Größe) jeder Datei, die er liest; wegwerfbar, nie falsch (DENKWEISE Satz 8). Er liegt als Datei,
+// weil jeder Griff der Hand in einem frischen Faden rechnet; ein Stempel jünger als STAND.racyMs trägt keinen Schlüssel (git: „racy clean“).
+// Martin 2013 (aosabook, Ninja): der No-op-Lauf fragt nur Stempel statt Inhalte — SCons 30 s bis zum Start gegen Ninja knapp unter 1 s, Faktor >= 30.
+const STAND = Object.freeze({ ms: 150, racyMs: 2000, form: 1 }); // Band: Faktor >= 4 unter dem Neu-Lesen 0,6 s (gemessen 10.12.)
+const standDatei = (root, d) => path.join(require("os").tmpdir(), `anazh-kette-${require("crypto").createHash("sha1").update(`${path.resolve(root).toLowerCase()}|${d}`).digest("hex").slice(0, 12)}.json`); // prettier-ignore
+function standSchluessel(root, d, dateien) {
+    let juengst = 0;
+    const teile = [d, STAND.form, ...KETTE[d].glieder.map((x) => `${x.name}:${x.wort.source}`)];
+    for (const f of dateien) {
+        let s = null;
+        try {
+            s = fs.statSync(path.join(root, f));
+        } catch {
+            /* fehlt: der Stempel sagt es */
+        }
+        if (s) juengst = Math.max(juengst, s.mtimeMs);
+        teile.push(s ? `${f}:${s.mtimeMs}:${s.size}` : `${f}:-`);
+    }
+    return { schluessel: require("crypto").createHash("sha1").update(teile.join("\n")).digest("hex"), juengst, stempel: dateien.length }; // prettier-ignore
+}
+// der Nerv (rein, O(1)): ein Stand, der sein Gedächtnis traf, kostet doch mehr als das Band — das Gedächtnis griff nicht
+const standNerv = (g) => (g && g.treffer && g.ms > STAND.ms ? `NERV ketteGedaechtnis: der Stand der Kette traf sein Gedächtnis und kostete doch ${Math.round(g.ms)} ms (Schwelle ${STAND.ms} ms, Martin 2013: No-op fragt nur Stempel, Faktor >= 30) bei ${g.stempel} Stempeln · Täter scripts/lib/kette.cjs ketteStand` : null); // prettier-ignore
+function ketteStand(root, d, linie = [], o = {}) {
     const K = KETTE[d];
     if (!K) return null;
+    const t0 = o.jetzt || Date.now();
     const { kern, welt } = dateienVon(root);
+    const datei = o.datei || standDatei(root, d);
+    const k = standSchluessel(root, d, [...kern, ...welt]);
+    let alt = null;
+    try {
+        alt = JSON.parse(fs.readFileSync(datei, "utf8"));
+    } catch {
+        /* kein Gedächtnis: gelesen */
+    }
+    const treffer = !!(alt && alt.schluessel === k.schluessel && Array.isArray(alt.stand));
+    const stand = treffer ? alt.stand : standLesen(root, d, kern, welt);
+    if (!treffer && k.juengst < t0 - (o.racyMs ?? STAND.racyMs)) {
+        const tmp = `${datei}.${process.pid}.tmp`;
+        try {
+            fs.writeFileSync(tmp, JSON.stringify({ schluessel: k.schluessel, stand }));
+            fs.renameSync(tmp, datei);
+        } catch {
+            /* ein Gedächtnis, das nicht liegt, liest beim nächsten Ruf neu — nie falsch */
+        }
+    }
+    // die Köpfe sind eine Funktion der Linie des Rufs, nie des Gedächtnisses
+    const aus = stand.map((x) => ({ ...x, hand: { ...x.hand }, koepfe: 0 }));
+    for (const kp of linie) if ((kp.dateien || []).some((f) => !NIE_WELT.test(f))) K.glieder.forEach((x, i) => x.wort.test(betreffRumpf(kp.betreff)) && aus[i].koepfe++); // prettier-ignore
+    aus.gedaechtnis = { treffer, ms: Date.now() - t0, stempel: k.stempel };
+    return aus;
+}
+function standLesen(root, d, kern, welt) {
+    const K = KETTE[d];
     const stand = K.glieder.map((x, i) => ({ name: x.name, voll: gliedName(d, i), einheit: x.einheit, kern: null, kernN: 0, hand: { n: 0, datei: null, nDatei: 0 }, koepfe: 0 })); // prettier-ignore
     for (const f of kern) {
         let t = "";
@@ -153,7 +204,6 @@ function ketteStand(root, d, linie = []) {
             if (n > stand[i].hand.nDatei) stand[i].hand = { ...stand[i].hand, datei: f, nDatei: n };
         });
     }
-    for (const k of linie) if ((k.dateien || []).some((f) => !NIE_WELT.test(f))) K.glieder.forEach((x, i) => x.wort.test(betreffRumpf(k.betreff)) && stand[i].koepfe++); // prettier-ignore
     return stand;
 }
 // der Rumpf eines Betreffs ohne Buch-Präfix und ohne die Marke der Schlange („· SCHLANGE B12 stufe“, `lande` schreibt sie an jeden Kopf
@@ -369,7 +419,31 @@ function ketteSelbsttest() {
     if (!/mehrdeutig/.test(gliedAusZeile1("1. GESETZ: GLIED: Gestalt").fehler || "")) f.push("„Gestalt“ ist nicht mehrdeutig");
     if (!/kein Glied/.test(gliedAusZeile1(JSON.stringify({ gesetz: "GLIED: Licht/Mond" })).fehler || "")) f.push("ein unbekanntes Glied geht durch");
     if (domaeneVon({ buch: "licht" }) !== "D7" || domaeneVon({ buch: "vegetation" }) !== "D2" || domaeneVon({ buch: "probe", betreffe: ["x: die Blende"] }) !== "D7" || domaeneVon({ buch: "himmel", glied: { d: "D2" } }) !== "D2") f.push("die Domäne folgt nicht Glied, Buch und Betreff"); // prettier-ignore
+    // (platz7, A21) das Gedächtnis des Stands: der zweite Ruf trifft, eine geänderte Kern-Datei liest neu, ein frischer Stempel legt nichts;
+    // die Köpfe zählen frisch aus der Linie; der Nerv feuert nur an einem teuren Treffer
+    {
+        const r = fs.mkdtempSync(path.join(require("os").tmpdir(), "kette-st-"));
+        const datei = path.join(r, "ged.json");
+        try {
+            fs.writeFileSync(path.join(r, "cores.manifest.json"), JSON.stringify([{ id: "k", scripts: ["k.js"] }]));
+            fs.writeFileSync(path.join(r, "k.js"), "// GLIED Ankunft/Schlange\nfunction a() {}\n");
+            const kp = [{ h: "1", ms: 0, betreff: "x: die Schlange wartet", dateien: ["k.js"] }];
+            const s1 = ketteStand(r, "D9", kp, { datei, racyMs: -1e9 });
+            const s2 = ketteStand(r, "D9", [], { datei, racyMs: -1e9 });
+            fs.writeFileSync(path.join(r, "k.js"), "// GLIED Ankunft/Schlange\n// GLIED Ankunft/Schlange\nfunction a() {}\n");
+            const s3 = ketteStand(r, "D9", [], { datei, racyMs: -1e9 });
+            fs.rmSync(datei, { force: true });
+            ketteStand(r, "D9", [], { datei });
+            const gs = (s) => s.find((x) => x.name === "Schlange") || {};
+            if (s1.gedaechtnis.treffer || !s2.gedaechtnis.treffer || s3.gedaechtnis.treffer || gs(s3).kernN !== gs(s1).kernN + 1) f.push(`das Gedächtnis des Stands: Treffer ${s1.gedaechtnis.treffer}/${s2.gedaechtnis.treffer}/${s3.gedaechtnis.treffer}, kernN ${gs(s1).kernN} → ${gs(s3).kernN} (Soll nein/ja/nein, +1)`); // prettier-ignore
+            if (gs(s1).koepfe !== 1 || gs(s2).koepfe !== 0) f.push(`die Köpfe kommen aus dem Gedächtnis statt aus der Linie: ${gs(s1).koepfe}/${gs(s2).koepfe} (Soll 1/0)`);
+            if (fs.existsSync(datei)) f.push("ein frischer Stempel legte ein Gedächtnis (racy)");
+            if (!standNerv({ treffer: true, ms: 400, stempel: 1 }) || standNerv({ treffer: true, ms: 20, stempel: 1 }) || standNerv({ treffer: false, ms: 600, stempel: 1 })) f.push("der Nerv ketteGedaechtnis feuert falsch"); // prettier-ignore
+        } finally {
+            fs.rmSync(r, { recursive: true, force: true });
+        }
+    }
     return f;
 }
 
-module.exports = { KETTE, KREIS, DOMAENEN, NIE_WELT, gliedFinden, gliedAusZeile1, gliedName, kettenText, domaeneVon, ketteStand, ketteZeilen, kreiseAus, kreisText, linieLesen, kernNamen, kernNeuSeit, kreiseLesen, ketteSelbsttest }; // prettier-ignore
+module.exports = { KETTE, KREIS, DOMAENEN, NIE_WELT, gliedFinden, gliedAusZeile1, gliedName, kettenText, domaeneVon, ketteStand, standNerv, STAND, ketteZeilen, kreiseAus, kreisText, linieLesen, kernNamen, kernNeuSeit, kreiseLesen, ketteSelbsttest }; // prettier-ignore

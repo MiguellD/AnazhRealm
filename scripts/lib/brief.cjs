@@ -2074,11 +2074,14 @@ async function brief(buch, ctx) {
         const d = KT.domaeneVon({ buch, glied: fuenf && fuenf.glied, betreffe: koepfe.map((k) => k.betreff) });
         const tK = Date.now();
         const kreise = KT.kreiseLesen(root, jetzt, L);
+        const tS = Date.now();
         const stand = d ? KT.ketteStand(root, d, L.filter((k) => k.ms >= jetzt - KT.KREIS.stunden * 3600e3)) : null;
+        const nervStand = KT.standNerv(stand && stand.gedaechtnis);
         for (const z of KT.ketteZeilen(d, stand, { glied: fuenf && fuenf.glied, kreise })) p(z);
         const fremdK = kreise.filter((k) => k.d !== d);
         // (platz8, A24a) die Kreise anderer Ketten gezählt, nie beim Namen — sie liest ihr eigener Macher (≈ 200 Zeichen in jedem Ruf)
-        p(`- die Linie trägt ${kreise.length} KREIS${kreise.length === 1 ? "" : "E"}${fremdK.length ? ` (${fremdK.length} in anderen Ketten)` : ""} · Kette und Nerv ${Date.now() - tK} ms`); // prettier-ignore
+        p(`- die Linie trägt ${kreise.length} KREIS${kreise.length === 1 ? "" : "E"}${fremdK.length ? ` (${fremdK.length} in anderen Ketten)` : ""} · Kette und Nerv ${Date.now() - tK} ms (Kreise ${tS - tK} · Stand ${Date.now() - tS}${stand && stand.gedaechtnis ? (stand.gedaechtnis.treffer ? " aus dem Gedächtnis" : " gelesen") : ""})`); // prettier-ignore
+        if (nervStand) p(nervStand);
     }
     glied("Kette");
     p();
