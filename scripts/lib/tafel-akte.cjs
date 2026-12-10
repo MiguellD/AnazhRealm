@@ -13,7 +13,9 @@
 //     ohne Namen gehören zur zuletzt genannten Sprosse;
 //   · jedes Wort der Sprosse trägt im K seine Zahl („nachher“), das Soll der LISTE urteilt (nie das Soll, das der Macher schrieb);
 //   · GRÜN an der nächsten Sprosse (n = heute + 1) mit Bild in der Mappe → die Akte; außer Soll an einer gebuchten Sprosse → die
-//     Gegen-Akte (ROT), sie nimmt die Sprosse; sonst der Grund beim Namen, keine Akte.
+//     Gegen-Akte (ROT), sie nimmt die Sprosse — nur wenn ein Wort IN DIESEM LAUF verloren ging (vorher im Soll → nachher außer Soll;
+//     ein ungemessenes Wort nimmt nie, der Nerv `gegenAkteHaelt` hält jede Akte daran, `bucheMappe` heilt eine stehende, die reißt);
+//     sonst der Grund beim Namen, keine Akte. Griff der Heilung: `node scripts/lib/tafel-akte.cjs --heilen [--trocken]`.
 // Die Akte: vision/richter/<leiter>.<n>.<sha8>-mappe.json (die Form der Richter-Akte, vision/buche-2.cjs `fahrtPruefen`; `nerv`:
 // die Fahrt bucht ohne Preis-Tor, der Preis ist die Leiter same.preis). Gezählt wird sie von buche-2 im dünnen Buch-Baum (`bucheMappe`):
 // Arbeit ∝ neue Akten, kein tafel-buch, kein Takt — Band: Fowler 2006, „Continuous Integration“ (der Commit-Build urteilt den Commit
@@ -60,7 +62,20 @@ function richterIn(karte, leiter, n) {
 }
 
 // die Form des Namens einer Sprosse im K (`<leiter>#<n>` oder „<leiter> S<n>“) liegt mit der Lesung in scripts/lib/mappe.cjs
-const { SPROSSE_NAME } = require("./mappe.cjs");
+const { SPROSSE_NAME, verlorenImLauf } = require("./mappe.cjs");
+
+// DER NERV DER GEGEN-AKTE (rein, O(Wörter)): eine ROT-Akte aus der Mappe hält nur, wenn eines ihrer Wörter IN DIESEM LAUF verloren
+// ging — vorher im Soll gemessen, nachher außer Soll (mappe.cjs `verlorenImLauf`; Micco 2016: 1,5 % der Läufe kippen ohne Änderung,
+// rot zählt nur als pass → fail). Still → null; reißt er → der Text mit Ort, Wert vorher → jetzt, Schwelle und Täter. Die Nacht
+// des 10.12. (ankunft2 an B1b, „boots_geraet 0 | 0“ nie gemessen) nahm so zweimal die gebuchte same.preis.ankunft S2
+function gegenAkteHaelt(akte) {
+    const n = (akte && akte.nerv) || {};
+    if (n.art !== "ROT" || !/^mappe:/.test(String(n.quelle || ""))) return null;
+    const w = n.woerter || [];
+    if (w.some(verlorenImLauf)) return null;
+    const zahl = (x) => (Number.isFinite(x) ? x : "–");
+    return "NERV GEGEN-AKTE: " + akte.leiter + " S" + akte.sprosse + " — " + (w.map((x) => x.wort + " vorher " + zahl(x.vorher) + " → " + zahl(x.wert) + " (" + x.richtung + " " + x.soll + ")").join(", ") || "kein Wort") + ": kein Verlust in diesem Lauf, ein ungemessenes Wort nimmt nie · Täter " + (n.autor || "?") + " Tür " + (n.tuer || "?"); // prettier-ignore
+}
 
 // DIE AKTEN AUS DEM K DER MAPPE (rein): o = { K (das Blatt K der Tür: { zeilen: [[Größe, Soll, vorher, nachher]] }), worte (worteAus),
 // heute (heuteAus), kopf (40 Zeichen), autor, geraet, tuer, mappe (Pfad der Seite), bild (Pfad oder null), datum }
@@ -83,9 +98,14 @@ function mappeAkten(o) {
             datum: o.datum || new Date().toISOString(),
             soll: W.richter || null,
             geraete: [{ geraet: o.geraet || "?", richter: { wert: text, urteil }, preis: { fehlt: "die Mappe trägt keinen Preis — der Preis ist die Leiter same.preis" } }], // prettier-ignore
-            nerv: { art: urteil, quelle: "mappe: das K des Machers bei lande (scripts/lib/mappe.cjs buchtAus → tafel-akte.cjs mappeAkten)", autor: o.autor || null, tuer: o.tuer || null, mappe: o.mappe || null, bild: o.bild || null, woerter: werte.map((w) => ({ wort: w.wort, wert: w.wert, richtung: w.richtung, soll: w.soll, einheit: w.einheit || null })) }, // prettier-ignore
+            nerv: { art: urteil, quelle: "mappe: das K des Machers bei lande (scripts/lib/mappe.cjs buchtAus → tafel-akte.cjs mappeAkten)", autor: o.autor || null, tuer: o.tuer || null, mappe: o.mappe || null, bild: o.bild || null, woerter: werte.map((w) => ({ wort: w.wort, vorher: Number.isFinite(w.vorher) ? w.vorher : null, wert: w.wert, richtung: w.richtung, soll: w.soll, einheit: w.einheit || null })) }, // prettier-ignore
         };
         if (W.blind && W.blind.length) akte.nerv.blind = W.blind;
+        const riss = gegenAkteHaelt(akte);
+        if (riss) {
+            nicht.push({ id: S.id, grund: riss });
+            continue;
+        }
         akten.push({ datei: S.leiter + "." + S.n + "." + String(o.kopf).slice(0, 8) + "-mappe.json", akte, zeile: S.id + " " + urteil + (urteil === "ROT" ? " (" + S.grund + ")" : "") + " — " + text }); // prettier-ignore
     }
     if (!B.sprossen.length) nicht.push({ id: "K", grund: "das K nennt keine Sprosse (eine Zelle `<leiter>#<n> <wort der Liste>`)" + (B.ohne ? " — ohne Sprosse: " + B.ohne : "") }); // prettier-ignore
@@ -123,7 +143,7 @@ function bucheMappe(o) {
             return null;
         }
     };
-    if (!o.akten || !o.akten.length) return aus({ nichts: true, neu: [] });
+    if ((!o.akten || !o.akten.length) && !o.heilen) return aus({ nichts: true, neu: [] });
     // DIE SPERRE DES BAUMS: zwei Landungen desselben Geräts buchen nacheinander (die zweite wartet, bis die erste schob — ≈ 20 s)
     const sperre = o.baum.replace(/[\\/]+$/, "") + ".sperre";
     fs.mkdirSync(path.dirname(sperre), { recursive: true });
@@ -195,7 +215,7 @@ function bucheMappe(o) {
             // steht (bis auf das Datum), wird nie neu geschrieben
             const neuAkten = uhr("akten", () => {
                 const n = [];
-                for (const a of o.akten) {
+                for (const a of o.akten || []) {
                     const richter = richterIn(karte, a.akte.leiter, a.akte.sprosse);
                     if (!richter) {
                         zeilen.push(a.datei + ": die Karte kennt " + a.akte.leiter + " S" + a.akte.sprosse + " nicht — keine Akte");
@@ -214,7 +234,21 @@ function bucheMappe(o) {
                 }
                 return n;
             });
-            if (!neuAkten.length) return aus({ nichts: true, vorher, nachher: vorher, neu: [] });
+            // DIE HEILUNG (platz8 10.12.): eine stehende Gegen-Akte, deren Nerv reißt (kein Wort in ihrem Lauf verloren), fällt aus dem Baum —
+            // sie widerlegte nie eine Buchung; buche-2 rechnet die Karte danach aus den Akten, die halten (die Geschichte trägt der Commit)
+            const geheilt = uhr("heilen", () => {
+                const dir = path.join(o.baum, ...TAFEL.dir.split("/"));
+                const h = [];
+                for (const d of fs.existsSync(dir) ? fs.readdirSync(dir).filter((x) => x.endsWith("-mappe.json")) : []) {
+                    const riss = gegenAkteHaelt(lies(TAFEL.dir + "/" + d));
+                    if (!riss) continue;
+                    fs.rmSync(path.join(dir, d), { force: true });
+                    zeilen.push(d + " fällt — " + riss);
+                    h.push(d);
+                }
+                return h;
+            });
+            if (!neuAkten.length && !geheilt.length) return aus({ nichts: true, vorher, nachher: vorher, neu: [] });
             const k2 = uhr("buche-2", () => o.lauf(path.join("vision", "buche-2.cjs"), [], o.baum));
             const k2Z = String(k2.stdout || "").split(/\r?\n/);
             const summe = k2Z.find((z) => /^KARTE 2: /.test(z));
@@ -226,7 +260,7 @@ function bucheMappe(o) {
             const neu = [...h1].filter(([id, x]) => x > (h0.get(id) || 0)).map(([id, x]) => id + " S" + x);
             const st = uhr("stufe", () => g(["add", "-A", "--", ...BUCH_STUFE.filter((d) => d.startsWith(":") || fs.existsSync(path.join(o.baum, d)))])); // prettier-ignore
             if (st.status !== 0) return aus({ fehler: "git add: " + zeile(st), vorher, nachher });
-            if (o.trocken) return aus({ trocken: true, vorher, nachher, summe, neu, bewegt, akten: neuAkten, gestuft: g(["diff", "--cached", "--name-status"]).stdout.trim().split(/\r?\n/).filter(Boolean) }); // prettier-ignore
+            if (o.trocken) return aus({ trocken: true, vorher, nachher, summe, neu, bewegt, akten: neuAkten, geheilt,gestuft: g(["diff", "--cached", "--name-status"]).stdout.trim().split(/\r?\n/).filter(Boolean) }); // prettier-ignore
             const betreff = `Karte 2 ${nachher} von ${(s1 && s1.sprossen) || 1718}: gebucht aus der Mappe (${o.wer || "?"}) · ${vorher} → ${nachher}${neu.length ? " · " + neu.join(", ").slice(0, 160) : ""}`; // prettier-ignore
             const cm = g(["-c", "user.name=" + (o.wer || "lande"), "-c", "user.email=lande@anazh.invalid", "commit", "-q", "-m", betreff, "-m", [summe, ...bewegt, ...neuAkten, ...zeilen].join("\n").slice(0, 6000)]); // prettier-ignore
             if (cm.status !== 0) return aus({ fehler: "git commit: " + zeile(cm), vorher, nachher });
@@ -236,7 +270,7 @@ function bucheMappe(o) {
             let basis = g(["rev-parse", "HEAD^"]).stdout.trim();
             for (let w = 0; w < 6; w++) {
                 const p = uhr("schub", () => g(["push", "-q", "origin", "HEAD:refs/heads/" + TAFEL.zweig]));
-                if (p.status === 0) return aus({ commit: kopf, vorher, nachher, summe, neu, bewegt, akten: neuAkten, ...(v || w ? { versuche: v + w + 1 } : {}) }); // prettier-ignore
+                if (p.status === 0) return aus({ commit: kopf, vorher, nachher, summe, neu, bewegt, akten: neuAkten, geheilt,...(v || w ? { versuche: v + w + 1 } : {}) }); // prettier-ignore
                 if (!/non-fast-forward|fetch first|rejected|cannot lock ref|failed to update ref|stale info/i.test(String(p.stderr || p.stdout))) return aus({ fehler: "git push " + TAFEL.zweig + ": " + zeile(p), vorher, nachher }); // prettier-ignore
                 if (uhr("holen", () => holen(() => g(["fetch", "-q", "origin", holRef(TAFEL.zweig)]))).status !== 0) break;
                 const fremd = g(["diff", "--name-only", basis, "origin/" + TAFEL.zweig]).stdout.trim().split(/\r?\n/).filter(Boolean);
@@ -312,6 +346,9 @@ function selbsttest() {
             ["fehlt", [["a.b#3 luecke_pct", "≤ 2", "4", "1,5"]], {}, " | a.b#3: das K trägt anteil nic"],
             ["ohne Bild", [["a.b#3 luecke_pct", "≤ 2", "4", "1,5"], ["anteil", "≥ 0,9", "", "0,95"]], { bild: null }, " | a.b#3: die Mappe trägt kein B"],
             ["Gegen-Akte", [["a.b#2 kanten", "> 0", "3", "0"]], {}, "a.b.2.4717074e-mappe.json ROT | "],
+            // die Nacht des 10.12. (ankunft2 an B1b): das Wort nie gemessen, „0 | 0“ — nimmt nie; „– | 0“ ebenso
+            ["ungemessen", [["a.b#2 kanten", "> 0", "0", "0"]], {}, " | a.b#2: ungemessen — kanten vo"],
+            ["vorher leer", [["a.b#2 kanten", "> 0", "–", "0"]], {}, " | a.b#2: ungemessen — kanten vo"],
             ["außer Soll ungebucht", [["a.b#3 luecke_pct", "≤ 2", "1", "3"], ["anteil", "≥ 0,9", "1", "1"]], {}, " | a.b#3: außer Soll an einer un"],
             ["gebucht", [["a.b#2 kanten", "> 0", "0", "4"]], {}, " | a.b#2: steht schon gebucht (h"],
             ["kein Maß", [["c.d#1 irgendwas", "≤ 1", "2", "0"]], {}, " | c.d#1: die Wortliste nennt ke"],
@@ -323,6 +360,13 @@ function selbsttest() {
         }
         const g = A(faelle[0][1]).akten[0];
         if (!g || g.akte.sprosse !== 2 || !g.akte.nerv || g.akte.nerv.woerter[0].wert !== 0.18 || g.akte.soll !== worte.get("erleben.bild.himmel 2").richter || g.akte.sha.length !== 40) f.push("mappeAkten: die Form der Akte " + JSON.stringify(g || null).slice(0, 240)); // prettier-ignore
+        // DER NERV DER GEGEN-AKTE: die Akte ff8853d1 der Nacht, wie sie im Buch steht (ohne vorher) → reißt mit Ort, Wert und Täter; die
+        // echte Gegen-Akte (vorher 3 → 0) → still; eine GRÜN-Akte → still
+        const nacht = { leiter: "same.preis.ankunft", sprosse: 2, nerv: { art: "ROT", quelle: "mappe: das K des Machers bei lande (scripts/lib/mappe.cjs buchtAus → tafel-akte.cjs mappeAkten)", autor: "ankunft2", tuer: 4496, woerter: [{ wort: "boots_geraet", wert: 0, richtung: "≥", soll: 4, einheit: "zahl" }] } }; // prettier-ignore
+        const echt = A(faelle[4][1]).akten[0];
+        const nv = [gegenAkteHaelt(nacht), echt && gegenAkteHaelt(echt.akte), gegenAkteHaelt(g && g.akte)];
+        if (nv[0] !== "NERV GEGEN-AKTE: same.preis.ankunft S2 — boots_geraet vorher – → 0 (≥ 4): kein Verlust in diesem Lauf, ein ungemessenes Wort nimmt nie · Täter ankunft2 Tür 4496" || nv[1] !== null || nv[2] !== null) f.push("gegenAkteHaelt: " + nv.map(String).join(" / ")); // prettier-ignore
+        if (!echt || echt.akte.nerv.woerter[0].vorher !== 3) f.push("mappeAkten: die Gegen-Akte trägt ihr vorher nicht (" + JSON.stringify(echt && echt.akte.nerv.woerter) + ")"); // prettier-ignore
     }
     // holen: die Sperre der Spur wartet und holt noch einmal, ein anderer Fehler endet beim ersten Ruf
     {
@@ -385,6 +429,20 @@ function selbsttest() {
             if (z1 !== " | 2 | 3 | a S1 | true | 2 | true | 3 | true | 1 | number | Karte 2 3 von 9: gebucht aus der Mappe (licht2)") f.push("bucheMappe (erste Buchung): " + z1); // prettier-ignore
             const r2 = B();
             if (!r2.nichts || r2.fehler || läufe !== 1) f.push("bucheMappe (dieselbe Akte noch einmal): " + JSON.stringify(r2).slice(0, 200) + " · Läufe " + läufe);
+            // DIE HEILUNG: die falsche Gegen-Akte der Nacht steht am Zweig → ein Lauf ohne Akte (`heilen`) nimmt sie heraus, bucht und
+            // schiebt; der zweite findet nichts mehr
+            G(["fetch", "-q", "origin", TAFEL.zweig]);
+            G(["reset", "-q", "--hard", "origin/" + TAFEL.zweig]);
+            schreib("vision/richter/b.2.ff8853d1-mappe.json", JSON.stringify({ leiter: "b", sprosse: 2, nerv: { art: "ROT", quelle: "mappe: das K", autor: "ankunft2", tuer: 4496, woerter: [{ wort: "boots_geraet", wert: 0, richtung: "≥", soll: 4 }] } })); // prettier-ignore
+            G(["add", "vision/richter/b.2.ff8853d1-mappe.json"]);
+            G(["commit", "-q", "-m", "falsche Gegen-Akte"]);
+            G(["push", "-q", "origin", "HEAD:refs/heads/" + TAFEL.zweig]);
+            const r3 = B({ akten: [], heilen: true });
+            G(["fetch", "-q", "origin", TAFEL.zweig]);
+            const steht = G(["ls-tree", "-r", "--name-only", "origin/" + TAFEL.zweig, "vision/richter/"]).stdout.includes("b.2.ff8853d1-mappe.json");
+            const r4 = B({ akten: [], heilen: true });
+            const z3 = [r3.fehler || "", !!r3.commit, (r3.geheilt || []).join(), steht, läufe, !!r4.nichts].join(" | ");
+            if (z3 !== " | true | b.2.ff8853d1-mappe.json | false | 2 | true") f.push("bucheMappe (die Heilung): " + z3);
             if (fs.existsSync(baum + ".sperre")) f.push("bucheMappe: die Sperre des Baums blieb liegen");
         } catch (e) {
             f.push("bucheMappe (Fixtur): " + String(e.message).slice(0, 200));
@@ -395,4 +453,24 @@ function selbsttest() {
     return f;
 }
 
-module.exports = { TAFEL, SPROSSE_NAME, holRef, holen, worteAus, heuteAus, richterIn, mappeAkten, bucheMappe, gliederText, karteStandAm, saatAkte, selbsttest }; // prettier-ignore
+module.exports = { TAFEL, SPROSSE_NAME, holRef, holen, worteAus, heuteAus, richterIn, gegenAkteHaelt, mappeAkten, bucheMappe, gliederText, karteStandAm, saatAkte, selbsttest }; // prettier-ignore
+
+// DER GRIFF DER HEILUNG: `node scripts/lib/tafel-akte.cjs --heilen [--trocken]` — derselbe Buch-Baum wie `lande` (artifacts/werkbank/
+// buch-baum am Hauptbaum des Geräts), ohne Akte: jede stehende Gegen-Akte, deren Nerv reißt, fällt, buche-2 rechnet, der Zweig nimmt es
+if (require.main === module && process.argv.includes("--heilen")) {
+    const cp = require("child_process");
+    const ruf = (bin, args, cwd) => {
+        const r = cp.spawnSync(bin, args, { cwd, encoding: "utf8", maxBuffer: 1 << 28, windowsHide: true });
+        return { status: r.status, stdout: r.stdout || "", stderr: r.stderr || String(r.error || "") };
+    };
+    const repo = path.resolve(__dirname, "..", "..");
+    const haupt = path.dirname(path.resolve(repo, ruf("git", ["rev-parse", "--git-common-dir"], repo).stdout.trim() || ".git"));
+    const r = bucheMappe({ repo, baum: path.join(haupt, "artifacts", "werkbank", "buch-baum"), git: (a, cwd) => ruf("git", a, cwd), lauf: (d, a, cwd) => ruf(process.execPath, [d, ...a], cwd), akten: [], heilen: true, wer: process.env.WERKBANK_AUTOR || "heilen", trocken: process.argv.includes("--trocken") }); // prettier-ignore
+    for (const z of [...(r.zeilen || []), ...(r.bewegt || []), ...(r.gestuft || []).map((y) => "gestuft " + y)]) console.log("  " + z);
+    console.log(r.fehler ? "HEILUNG ROT: " + r.fehler : r.nichts ? "HEILUNG: keine Gegen-Akte reißt — nichts zu heilen" : "HEILUNG: Karte 2 " + r.vorher + " → " + r.nachher + (r.commit ? " · " + String(r.commit).slice(0, 10) : " (trocken)") + " · " + gliederText(r.glieder)); // prettier-ignore
+    process.exitCode = r.fehler ? 1 : 0;
+} else if (require.main === module && process.argv.includes("--selbsttest")) {
+    const f = selbsttest();
+    console.log(f.length ? "SELBSTTEST ROT — " + f.join("\n  ") : "SELBSTTEST GRÜN — die Akte aus dem K, der Nerv der Gegen-Akte, die Buchung und die Heilung im Buch-Baum");
+    process.exitCode = f.length ? 1 : 0;
+}

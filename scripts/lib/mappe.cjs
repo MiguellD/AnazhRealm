@@ -690,7 +690,7 @@ function woerterLesen(woerter, zeilen, mutante = "") {
         if (mein.length === 1) je[mein[0]].zeilen.push(z);
         else for (const i of mein) je[i].mehr = true;
     }
-    return woerter.map((w, i) => ({ ...w, wert: je[i].zeilen.length === 1 ? je[i].zeilen[0].wert : NaN, mehr: je[i].mehr || je[i].zeilen.length > 1 })); // prettier-ignore
+    return woerter.map((w, i) => ({ ...w, wert: je[i].zeilen.length === 1 ? je[i].zeilen[0].wert : NaN, vorher: je[i].zeilen.length === 1 ? je[i].zeilen[0].vorher : NaN, mehr: je[i].mehr || je[i].zeilen.length > 1 })); // prettier-ignore
 }
 
 // (rein) DIE BUCHUNG EINES K: `K` das Blatt K der Tür ({ zeilen: [[Größe, Soll, vorher, nachher]] }), `worte` die Wortliste
@@ -698,7 +698,11 @@ function woerterLesen(woerter, zeilen, mutante = "") {
 // bild (die Mappe trägt ein Bild), mutante } → { sprossen: [{ id, leiter, n, urteil: "GRÜN" | "ROT" | null, grund, werte, text, W }],
 // ohne: Grund einer Zeile „ohne Sprosse“ | null }. GRÜN an der nächsten Sprosse mit Bild → die Akte; außer Soll an einer gebuchten →
 // ROT (die Gegen-Akte); sonst der Grund beim Namen. Zeilen ohne Namen gehören zur zuletzt genannten Sprosse; eine Zeile
-// „ohne Sprosse | <Grund>“ nennt nie eine (auch wenn ihr Grund eine Sprosse beim Namen sagt, licht6 9.12.)
+// „ohne Sprosse | <Grund>“ nennt nie eine (auch wenn ihr Grund eine Sprosse beim Namen sagt, licht6 9.12.).
+// (platz8 10.12.) EIN UNGEMESSENES WORT NIMMT NIE: die Gegen-Akte braucht ein Wort, das IN DIESEM LAUF verloren ging — vorher gemessen
+// im Soll, nachher außer Soll; „0 | 0“ an einem nie berührten Wort (ankunft2 an B1b, zweimal Karte 214 → 213) ist kein Befund.
+// Quelle: Micco 2016 (Flaky Tests at Google) — 1,5 % der Läufe kippen ohne Änderung, rot zählt nur als pass → fail derselben Lage.
+const verlorenImLauf = (w) => Number.isFinite(w.vorher) && richtungHaelt(w.richtung, w.vorher, w.soll) && Number.isFinite(w.wert) && !richtungHaelt(w.richtung, w.wert, w.soll); // prettier-ignore
 function buchtAus(K, worte, o = {}) {
     const S = require("./schritt.cjs");
     const zelleMax = S.BLATT.zelleMax;
@@ -720,7 +724,7 @@ function buchtAus(K, worte, o = {}) {
         }
         if (!jetzt) continue;
         const nachher = z.length >= 4 ? z[3] : z[z.length - 1];
-        je.get(jetzt).zeilen.push({ name: wortNorm(String(z[0]).replace(SPROSSE_NAME, "")), gekuerzt: String(z[0]).length >= zelleMax, ...sollZelle(z[1]), wert: zahlIn(nachher) }); // prettier-ignore
+        je.get(jetzt).zeilen.push({ name: wortNorm(String(z[0]).replace(SPROSSE_NAME, "")), gekuerzt: String(z[0]).length >= zelleMax, ...sollZelle(z[1]), wert: zahlIn(nachher), vorher: z.length >= 4 ? zahlIn(z[2]) : NaN }); // prettier-ignore
     }
     const sprossen = [];
     for (const [id, Z] of je) {
@@ -758,6 +762,7 @@ function buchtAus(K, worte, o = {}) {
         if (!rot.length && Z.n <= heute) aus(null, "steht schon gebucht (heute " + heute + ") — " + text, werte, text, W);
         else if (!rot.length && Z.n > heute + 1) aus(null, "nicht die nächste Sprosse (heute " + heute + ") — " + text, werte, text, W);
         else if (rot.length && Z.n > heute) aus(null, "außer Soll an einer ungebuchten Sprosse, nichts zu nehmen — " + text, werte, text, W);
+        else if (rot.length && o.mutante !== "ungemessen" && !rot.some(verlorenImLauf)) aus(null, "ungemessen — " + rot.map((w) => w.wort + " vorher " + (Number.isFinite(w.vorher) ? w.vorher : "–") + " → " + w.wert).join(", ") + ": kein Verlust in diesem Lauf (vorher im Soll → nachher außer Soll), die Buchung (heute " + heute + ") steht", werte, text, W); // prettier-ignore
         else if (!rot.length && !o.bild) aus(null, "die Mappe trägt kein Bild — " + text, werte, text, W);
         else aus(rot.length ? "ROT" : "GRÜN", rot.length ? "Gegen-Akte: " + rot.map((w) => w.wort).join(", ") + " außer Soll" : "", werte, text, W);
     }
@@ -777,7 +782,12 @@ const BUCHUNG_FAELLE = Object.freeze({
         { leiter: "erleben.bild.nacht", n: 2, heute: 1, woerter: [{ wort: "quellen_50m_bodenfleck_1ev_anteil", richtung: "≥", soll: 0.9 }, { wort: "gassen_fotosatz_delta_ev_median", richtung: "≤", soll: 0.5, einheit: "EV" }], schweigt: { gassen_fotosatz_delta_ev_median: "kein Fotosatz im Baum" } }, // prettier-ignore
         { leiter: "erleben.spieler.praesenz", n: 1, heute: 0, woerter: [{ wort: "bild_leib_antwort_p95_ms", richtung: "≤", soll: 50, einheit: "ms" }] },
         { leiter: "same.entfaltung.schirm", n: 1, heute: 0, woerter: [], teil: [], grund: "„Frame p95 je Gerät“ nennt keinen Vergleich" },
+        { leiter: "same.preis.ankunft", n: 2, heute: 2, woerter: [{ wort: "boots_geraet", richtung: "≥", soll: 4, einheit: "zahl" }] },
     ] }, // prettier-ignore
+    // die Mappe von ankunft2 an B1b (10.12. 00:34 und 01:44): das Wort nie gemessen, „0 | 0“ — sie nahm zweimal die gebuchte S2
+    ankunft2: [["same.preis.ankunft#2 boots_geraet", "≥ 4", "0", "0"]],
+    ankunft2Verlust: [["same.preis.ankunft#2 boots_geraet", "≥ 4", "4", "1"]],
+    ankunft2Ohne: [["same.preis.ankunft#2 boots_geraet", "≥ 4", "–", "0"]],
     luft1: [["erleben.bild.ferne#1 koschmieder_t_t_sol", "≥ 0,8", "0,982", "1,000"], ["erleben.bild.ferne#1 koschmieder_t_t_sol", "≤ 1,2", "1,004", "1,000"], ["erleben.bild.ferne#1 ferne", "≥ 0,8", "0,995", "1,000"], ["Zahlen der Luft in bild-himmel", "0", "6", "0"], ["Bildzeit OMEN", "≤ 33 ms", "34,8", "34,0"]], // prettier-ignore
     licht6: [["ohne Sprosse", "erleben.bild.nacht#2 ungemessen, Gassen-", "—"], ["Quellen 56–112 m mit Fleck", "1", "0", "1"]],
     licht6Gemessen: [["erleben.bild.nacht#2 quellen_50m_bodenfl", "≥ 0,9", "0,4", "0,95"], ["gassen_fotosatz_delta_ev_median", "≤ 0,5", "—", "0,3"]], // prettier-ignore
@@ -997,6 +1007,11 @@ function mappeSelbsttest() {
     const wl = [[["planet.wetter.fremde-atmosphaeren#2 farb", "≤ 10", "14", "6"]], [["erleben.bild.kamera#1 luecke menschen %", "≤ 2", "5", "1"]], [["planet.geologie.platten#6 superkontinent", "≥ 1", "0", "1"], ["planet.geologie.platten#6 superkontinent", "≥ 30", "0", "40"]], [["a.b#1 x", "≤ 0", "1", "0"]]].map((zeilen) => buchtAus({ zeilen }, WL, { bild: "b.png" }).sprossen.map((s) => s.urteil || s.grund.slice(0, 30)).join()).join(" | "); // prettier-ignore
     if (wl !== "GRÜN | GRÜN | GRÜN | die Wortliste trägt ein Wort o") f.push(`die Liste, wie sie liegt: ${wl} (Soll GRÜN | GRÜN | GRÜN | ein Wort ohne Namen)`);
     for (const [k, z] of Object.entries(soll1)) if (!buchungZeile(b(k)).startsWith(z)) f.push(`Zeile 1 von ${k}: ${buchungZeile(b(k))} (Soll: ${z}…)`);
+    // (platz8) EIN UNGEMESSENES WORT NIMMT NIE — die Mappe von ankunft2 (0 | 0) und „– | 0“ nehmen nicht, „4 | 1“ nimmt; der Mutant ohne
+    // die Regel liest die Nacht wieder als Gegen-Akte
+    const an = ["ankunft2", "ankunft2Ohne", "ankunft2Verlust"].map((k) => b(k).sprossen[0]).map((s) => s.urteil || s.grund.split(" — ")[0]).join(); // prettier-ignore
+    if (an !== "ungemessen,ungemessen,ROT") f.push(`ein ungemessenes Wort bucht zurück: ${an} (Soll ungemessen,ungemessen,ROT)`);
+    if (b("ankunft2", { mutante: "ungemessen" }).sprossen[0].urteil !== "ROT") f.push("der Mutant ohne die Regel „ungemessen nimmt nie“ bleibt still");
     // (platz6) DIE MAPPE DES LAUFS: ein Bild und ein Kopf aus dem vorigen Leben desselben Namens zählen nie — ab dem Beginn des Laufs
     // (`laufSeit`: der jüngere von Brief und Aufgabe); das Pflichtenheft kommt aus der Mappe zurück (`mappeI`)
     {
@@ -1056,4 +1071,4 @@ function mappeSelbsttest() {
     return f;
 }
 
-module.exports = { REFZAHL, REFZAHL_SOLL, massZahlen, kSollAusRef, gegenstandDraussen, wirklichkeitKarte, wirklichkeitText, refZahlZeile, ACHSEN, GEDAECHTNIS, gegenstandText, achsenDesGegenstands, streifenAchse, streifenUrteil, serieZeilen, serieHaelt, serieGriff, karteDerMappe, PAAR, paarGleich, abnahmeNeben, refVon, refZeileMappe, paarZeile, MAPPE, mappeK, mappeI, laufSeit, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, BUCHUNG_FAELLE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeZeile, mappeSelbsttest };
+module.exports = { verlorenImLauf, REFZAHL,REFZAHL_SOLL, massZahlen, kSollAusRef, gegenstandDraussen, wirklichkeitKarte, wirklichkeitText, refZahlZeile, ACHSEN, GEDAECHTNIS, gegenstandText, achsenDesGegenstands, streifenAchse, streifenUrteil, serieZeilen, serieHaelt, serieGriff, karteDerMappe, PAAR, paarGleich, abnahmeNeben, refVon, refZeileMappe, paarZeile, MAPPE, mappeK, mappeI, laufSeit, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, BUCHUNG_FAELLE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeZeile, mappeSelbsttest };
