@@ -2649,12 +2649,18 @@ class AnazhRealm_werkstatt_bauen {
         head.textContent = this._t("bauen.studio-regler-kopf", { rezept: String(rec.lab || preset) });
         panel.appendChild(head);
         // DIE HÜLLE (K41, worlds/huelle/huelle.js): DERSELBE Regler-Generator wie in den Studio-Shells (kein Zwilling).
-        // Startwert-Kette: ov-Override → Rezept-Dial (rec.s) → def → min; jeder Zug schreibt seine Achse sofort in
-        // ws.studioOv[preset], die Vorschau baut, wenn die Hand ruht (Entprellung 180 ms der Hülle).
+        // Startwert-Kette: ov-Override → Wert der Art (rec.start, foundry-core `zeilenStart`, B9) → Rezept-Dial (rec.s) → def → min;
+        // jeder Zug schreibt seine Achse sofort in ws.studioOv[preset], die Vorschau baut, wenn die Hand ruht (Entprellung 180 ms).
+        const startAus = (d) =>
+            rec.start && typeof rec.start[d.id] === "number" ? rec.start[d.id] : rec.s && typeof rec.s[d.id] === "number" ? rec.s[d.id] : null; // prettier-ignore
+        const tcB9 = typeof globalThis !== "undefined" ? globalThis.__terrainCore : null;
+        const startSatz =
+            hasParams && tcB9 && tcB9.zeilenStartHaelt ? tcB9.zeilenStartHaelt(preset, rec.start, params) : null;
+        if (startSatz) this._bruchMelden(startSatz);
         if (hasParams)
             AnazhHuelle.regler(panel, params, {
                 werte: Object.assign({}, ws.studioOv[preset] || {}),
-                start: (d) => (rec.s && typeof rec.s[d.id] === "number" ? rec.s[d.id] : null),
+                start: startAus,
                 leeren: false,
                 gesetze: false,
                 zuruecksetzen: false,

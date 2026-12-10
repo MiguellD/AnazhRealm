@@ -477,6 +477,11 @@ const foundryKanal = (() => {
                 // `ph` der Art (K24: Rinde, Laub, Nadel und Krone eines Baums sind phyto-core artPhaenotyp(s, Art)).
                 book[id] = { kind: p.kind, panel: p.panel, s: Object.assign({}, p.s), fx: Object.assign({}, p.fx) };
                 if (p.ph) book[id].ph = Object.assign({}, p.ph);
+                // B9 — der Start jeder Regler-Zeile ist der Wert der Art (foundry-core `zeilenStart`): Dial oder Phänotyp-Feld
+                if (typeof zeilenStart === "function") {
+                    const st = zeilenStart(id);
+                    if (st) book[id].start = st;
+                }
                 if (basis) herkunft[id] = basis.id;
             }
         } catch (_e) {}

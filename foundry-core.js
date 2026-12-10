@@ -6188,26 +6188,27 @@ var PARAMS_BY_KIND = {
         { id: "klimaT", lab: "Jahresmittel °C", min: -2, max: 26, step: 0.5, def: 8, law: "λ × 2,4^((T − 8 °C)/10) — Q10 2,4 (Chambers et al. 2000)", grp: "Zerfall" },
     ],
     // DER BAUM (studios.K1, „EINE Regler-Tafel für alle Studios"): die Gesetz-Felder des Skeletts, wie die Ableitung `treeParams`
-    // (phyto-core) sie aus Reglern, Saat und Phänotyp der Art setzt — der Wert ersetzt das Feld NACH der Ableitung (der ov-Kanal von
-    // buildInstance), gelesen von `growSkeleton` und den Bau-Stufen; jedes Feld ist stufen-gleich (Blatt-Maß `leafSize` und
-    // Wurzeln `roots` tragen den Faktor ihrer Stufe und sind darum keine Zeile). Die Ränder halten die Budget-Zeile jeder Stufe
-    // (lod.budget.tree: L0 ≤ 12 000, L1 ≤ 2 900, L1/L0 ≤ 0,5 — gate:regler-wirkt STUFEN, Saat 1): darüber reißt delta 1,8 die L0
-    // (19 100), crownBase 0,3 die Mammut-L0 (13 120), trop ab 0,3 die Quote des Totholzes (0,51). Höhe und Stammzahl sind keine
-    // Zeile: das Welt-Maß (hoeheM) trägt die Höhe, eine zweite Stammachse verdoppelt den Baum (32 780).
+    // (phyto-core) sie aus Reglern, Saat und Phänotyp der Art setzt — die fünf Achsen-Zeilen (apical · slim · delta · trop · leafD)
+    // sind Dials der Ableitung (`zeilenGepraegt`, B9: jedes Feld folgt), die drei Feld-Zeilen ersetzen ihr Feld NACH ihr; jede
+    // startet am Wert der Art (`zeilenStart`), gelesen von `growSkeleton` und den Bau-Stufen; jedes Feld ist stufen-gleich (Blatt-Maß `leafSize` und
+    // Wurzeln `roots` tragen den Faktor ihrer Stufe und sind darum keine Zeile). Die Spanne jeder Zeile ist die der echten Arten
+    // (Quelle in `law`), nie die eines Budgets: das Budget je Stufe ist das Schirm-Gesetz (lod.budget.tree = LOD_AUGE.haushalt,
+    // 0,33 Dreiecke je Pixel × zeilen², L0 384 912) und hält jeden Rand (Eiche slim 1: 17 158 = 4,5 %). Höhe und Stammzahl sind
+    // keine Zeile: das Welt-Maß (hoeheM) trägt die Höhe, eine zweite Stammachse verdoppelt den Baum (32 780).
     tree: [
         { id: "apical", lab: "Apikaldominanz", min: 0, max: 1, step: 0.01, def: 0.5, law: "Leittrieb gegen Verzweigung — über 0,62 Quirle und Leittrieb (Nadelbaum), darunter die Laubkrone", grp: "Wuchs" },
         { id: "slim", lab: "Schlankheit", min: 0, max: 1, step: 0.01, def: 0.5, law: "H = k·D^(2/3) — McMahon, die elastische Knickgrenze (k 13 → 22)", grp: "Wuchs" },
-        { id: "delta", lab: "Verästelung Δ", min: 2, max: 2.3, step: 0.01, def: 2.2, law: "r_Stamm^Δ = Σ r_Ast^Δ — da Vinci / Pipe-Modell", grp: "Wuchs" },
-        { id: "trop", lab: "Gravitropismus", min: -0.5, max: 0.2, step: 0.01, def: -0.14, law: "Sollwinkel zur Vertikalen — aufrecht (−) bis überhängend (+)", grp: "Wuchs" },
-        { id: "crownBase", lab: "Kronenansatz", min: 0.35, max: 0.7, step: 0.01, def: 0.45, law: "Selbst-Astung: unter diesem Anteil der Höhe sterben die Schattenäste", grp: "Krone" },
+        { id: "delta", lab: "Verästelung Δ", min: 2, max: 2.42, step: 0.01, def: 2.2, law: "r_Stamm^Δ = Σ r_Ast^Δ — da Vinci / Pipe-Modell; gemessen 1,89–2,32 ± 0,10 (Eucalyptus 2,32, Quercus 2,25; arXiv 2009.10310, Eloy 2011)", grp: "Wuchs" },
+        { id: "trop", lab: "Gravitropismus", min: -0.5, max: 0.9, step: 0.01, def: -0.14, law: "Sollwinkel zur Vertikalen — aufrecht (−) bis hängend (+): der Sollwinkel der Hängeform reicht bis 180° (Digby & Firn 1995; Salix babylonica, Betula pendula)", grp: "Wuchs" },
+        { id: "crownBase", lab: "Kronenansatz", min: 0, max: 0.7, step: 0.01, def: 0.45, law: "Selbst-Astung: unter diesem Anteil der Höhe sterben die Schattenäste", grp: "Krone" },
         { id: "leafD", lab: "Belaubung", min: 0.05, max: 1, step: 0.01, def: 0.6, law: "Blattdichte je Trieb (Corner-Regel: Axialkonformität)", grp: "Krone" },
-        { id: "whorlSpacing", lab: "Quirl-Abstand", min: 0.09, max: 0.16, step: 0.005, def: 0.12, law: "Abstand der Astquirle als Anteil der Höhe (Nadelbaum: ein Quirl je Jahrestrieb)", grp: "Krone" },
+        { id: "whorlSpacing", lab: "Quirl-Abstand", min: 0.03, max: 0.16, step: 0.005, def: 0.12, law: "Abstand der Astquirle als Anteil der Höhe (Nadelbaum: ein Quirl je Jahrestrieb, Fichte 10–20 cm je Jahr jung, im Altbaum 0,03 der Höhe; Neimane 2016)", grp: "Krone" },
         { id: "flare", lab: "Stammfuß", min: 0, max: 1.2, step: 0.01, def: 0.3, law: "Wurzelanlauf: der Stamm weitet sich zum Boden (Strebepfeiler)", grp: "Stamm" },
     ],
     // DER FELS (huelle10 8.12., Schöpfer 7.12.: „welche regler nur in gewissen studios definiert … heben wir alle aufs selbe niveau“):
     // die sechs Achsen der Ableitung (`deriveParamsRock` → `rockPhenotype`), bis huelle8 die Dials des r128-Labors (DIAL_ZEILEN.rock),
     // seitdem ohne Zeile — die sechs Fels-Rezepte des terrain standen ohne Regler. Jede ist ein P-Feld; ein Zug verschiebt die Achse
-    // des Rezepts um denselben Betrag, und die Ableitung rechnet jedes Feld der Art neu (`felsGepraegt`): Säulen-Feld, Höhe, Zellen,
+    // des Rezepts auf seinen Wert, und die Ableitung rechnet jedes Feld der Art neu (`zeilenGepraegt`): Säulen-Feld, Höhe, Zellen,
     // Töne, Größe und Zahl der Kristalle folgen der Hand, nicht nur die Felder, die der Findling selbst liest.
     rock: [
         { id: "gen", lab: "Genese", min: 0, max: 1, step: 0.01, def: 0.55, law: "kristallin < 0,2 ≤ säulig < 0,44 ≤ massiv < 0,74 ≤ klastisch — die Achse wählt die Sorte (rockPhenotype)", grp: "Fels" },
@@ -6218,35 +6219,74 @@ var PARAMS_BY_KIND = {
         { id: "strat", lab: "Schichtung", min: 0, max: 1, step: 0.01, def: 0.15, law: "Sediment-Bänderung und Simse; Säulen grau → braun, Kristalle zonieren die Spitze zum Fuß", grp: "Fels" },
     ],
 };
-// DIE ACHSEN DES FELSES (huelle10): das P-Feld der Zeile ↔ der Dial des Rezepts (`pre.s`), den `deriveParamsRock` liest
-var FELS_ACHSE = [
-    ["gen", "gen"],
-    ["sph", "sph"],
-    ["elong", "elong"],
-    ["round", "rnd"],
-    ["rough", "rgh"],
-    ["strat", "str"],
-];
-// DIE PRÄGUNG DES FELSES (huelle10): die Ableitung des Rezepts P0; zieht die Hand eine Achse (ov), verschiebt sie den Dial um den
-// Abstand ihres Werts zu P0 und leitet NEU ab — jedes Feld der Art folgt (das Feld der Säulen, die Zahl der Kristalle), danach gilt
-// die Prägung wie überall (`__praegeP`). `P.basis` ist P0: die Emitter, die eine Achse unmittelbar lesen (der Kopf der Säule, die
-// Spitze des Kristalls), messen den Zug an ihr. Ohne ov bleibt jeder Bau byte-gleich (kein `basis`, dieselbe Ableitung).
-function felsGepraegt(pre, ov) {
-    const P0 = deriveParamsRock(pre);
-    const zug = ov ? FELS_ACHSE.filter(([id]) => typeof ov[id] === "number" && Math.abs(ov[id] - P0[id]) > 1e-9) : [];
-    if (!zug.length) return __praegeP(P0, ov);
-    const D = Object.assign({}, __dials),
-        sD = __dials;
-    for (const [id, dial] of zug) D[dial] = clamp(D[dial] + ov[id] - P0[id], 0, 1);
-    __dials = D;
-    let P;
-    try {
-        P = deriveParamsRock(pre);
-    } finally {
-        __dials = sD;
+// DIE ACHSEN DER WÄHLSCHEIBE (huelle10 der Fels, B9 der Baum): die Zeile der Regler-Tafel ↔ der Dial des Rezepts (`pre.s`), den
+// die Ableitung liest (`deriveParamsRock` · phyto-core `treeParams`). Eine Zeile ohne Achse (crownBase · whorlSpacing · flare) ist
+// ein Feld des Phänotyps und ersetzt es nach der Ableitung.
+var REGLER_ACHSE = {
+    rock: [
+        ["gen", "gen"],
+        ["sph", "sph"],
+        ["elong", "elong"],
+        ["round", "rnd"],
+        ["rough", "rgh"],
+        ["strat", "str"],
+    ],
+    // apical bleibt Feld (ersetzt P.apical): als Dial kippt die Laubart unter 0,25 in den Busch (40 634 Dreiecke) und über 0,62
+    // in einen leeren Bau (0) — die Ränder der Zeile hält nur das Feld im Budget (gate:regler-wirkt STUFEN)
+    tree: [
+        ["slim", "slim"],
+        ["delta", "delta"],
+        ["trop", "trop"],
+        ["leafD", "leaf"],
+    ],
+};
+function __achsenDerArt(pre) {
+    return pre.panel === "rock" ? REGLER_ACHSE.rock : pre.kind === "tree" || pre.kind === "shrub" ? REGLER_ACHSE.tree : null;
+}
+// DIE PRÄGUNG IM RAUM DER WÄHLSCHEIBE (B9; Regan & Hamstra 1992: das Auge trennt Seitenverhältnisse ab 2–5 % — ein Zug, der beim
+// ersten Griff um mehr springt, ist kein Regler): der Wert einer Achsen-Zeile IST ihr Dial; zieht die Hand eine (ov), leitet der
+// Kern mit dem gezogenen Dial NEU ab — jedes Feld der Art folgt (Kronenansatz, Anlauf, Wurzeln, Tiefe und Wind aus `slim`; das
+// Feld der Säulen, die Zahl der Kristalle) —, danach ersetzen die Feld-Zeilen ihr Feld (`__praegeP`). `P.basis` ist die Ableitung
+// des Rezepts: die Emitter, die eine Achse unmittelbar lesen (der Kopf der Säule, die Spitze des Kristalls), messen den Zug an
+// ihr. Ein ov gleich dem Dial des Rezepts (der Start der Zeile, `zeilenStart`) baut byte-gleich mit dem Bau ohne ov.
+function zeilenGepraegt(pre, ov, ableitung) {
+    const A = __achsenDerArt(pre),
+        S = pre.s;
+    const zug = A && ov ? A.filter(([id, dial]) => typeof ov[id] === "number" && Math.abs(ov[id] - S[dial]) > 1e-9) : [];
+    if (!zug.length) return __praegeP(ableitung(S), ov, A);
+    const D = Object.assign({}, S);
+    for (const [id, dial] of zug) D[dial] = ov[id];
+    const P = ableitung(D);
+    P.basis = ableitung(S);
+    return __praegeP(P, ov, A);
+}
+// DER START JEDER ZEILE (B9): der Wert der Art, von dem die Hand zieht — die Achse ihr Dial, das Feld sein Phänotyp (phyto-core
+// `artPhaenotyp`, saat-frei). Reist im Buch (`book[id].start`, foundry-bruecke), die Werkstatt setzt jeden Regler darauf.
+function zeilenStart(presetId) {
+    const pre = PRESETS[presetId],
+        A = pre && pre.s ? __achsenDerArt(pre) : null;
+    if (!A) return null;
+    const st = {};
+    for (const [id, dial] of A) if (typeof pre.s[dial] === "number") st[id] = pre.s[dial];
+    if (A === REGLER_ACHSE.tree && typeof pre.s.api === "number") st.apical = pre.s.api;
+    const core = typeof self !== "undefined" && self.__phytoCore;
+    if (A === REGLER_ACHSE.tree && core && typeof core.artPhaenotyp === "function") {
+        const ph = core.artPhaenotyp(pre.s, pre);
+        for (const k of ["crownBase", "whorlSpacing", "flare"]) if (typeof ph[k] === "number") st[k] = ph[k];
     }
-    P.basis = P0;
-    return __praegeP(P, ov);
+    return st;
+}
+// DER NERV DES STARTS (B9): eine Zeile, deren Start außerhalb ihrer Spanne liegt, springt beim ersten Griff auf den Rand — O(1)
+// je Zeile, wenn die Werkstatt die Tafel zeichnet; still (null) bis zum Bruch, dann der Satz für `_bruchMelden` mit Zeile, Start und
+// Spanne (Täter: die Spanne der Zeile in PARAMS_BY_KIND).
+function zeilenStartHaelt(presetId, st, zeilen) {
+    if (!st || !Array.isArray(zeilen)) return null;
+    for (const z of zeilen) {
+        const v = st[z.id];
+        if (typeof v === "number" && (v < z.min - 1e-9 || v > z.max + 1e-9))
+            return `REGLER: ${presetId}.${z.id} startet bei ${v.toFixed(3)} außerhalb ${z.min}–${z.max} — der erste Griff springt auf den Rand (Regan & Hamstra 1992: ab 2–5 % sichtbar) · Täter foundry-core PARAMS_BY_KIND (B9)`;
+    }
+    return null;
 }
 // DIE PRÄGUNG AUF DEN P-VEKTOR (stoffe.K5#2, w13-jung-gestalt) — der EINE Weg eines `ov` in die Parameter, für den Körper
 // (buildInstance) wie für den gefühlten Baum (skelettDerGestalt): jeder Schlüssel ersetzt sein Feld NACH der Ableitung (die
@@ -6254,9 +6294,21 @@ function felsGepraegt(pre, ov) {
 // `treeParams(…, alter)`: Tiefe, Kronenansatz, Anlauf, Blatt und der Schaft der Jugend aus EINER Hand), kein Feld. Bis
 // w13-jung-gestalt schrieb die Prägung `P.alter` ein zweites Mal: ein Wuchs ohne die Jugend der Ableitung trug ihren Schaft
 // doch (die Mutante der Sukzession [9, 2 928] statt [9, 2 933] Glieder, gate:stand-takt --brand; gate:phyto-core „Jugend").
-function __praegeP(P, ov) {
-    if (ov) for (const k of Object.keys(ov)) if (k !== "alter") P[k] = ov[k];
+function __praegeP(P, ov, achsen) {
+    if (ov) for (const k of Object.keys(ov)) if (k !== "alter" && !(achsen && achsen.some((a) => a[0] === k))) P[k] = ov[k];
     return P;
+}
+// die Ableitung der Pflanze an einem Dial-Satz (der Dial-Kontext des Wirts, `__dials`, wie im Bau)
+function __pflanzeAus(pre, alter) {
+    return (D) => {
+        const sD = __dials;
+        __dials = D;
+        try {
+            return deriveParamsPlant(pre, alter);
+        } finally {
+            __dials = sD;
+        }
+    };
 }
 function buildInstance(presetId, seed, lod, ov) {
     const sS = subject,
@@ -6278,12 +6330,20 @@ function buildInstance(presetId, seed, lod, ov) {
     try {
         const pre = PRESETS[presetId];
         if (pre.panel === "rock") {
-            const P = felsGepraegt(pre, ov);
+            const P = zeilenGepraegt(pre, ov, (D) => {
+                const sD = __dials;
+                __dials = D;
+                try {
+                    return deriveParamsRock(pre);
+                } finally {
+                    __dials = sD;
+                }
+            });
             __rockKind = P.kind;
             emitRock(P);
         } else {
             // die Jugend-Gestalt (stoffe.K5#2) reist als Prägung `ov.alter` in die EINE Ableitung (phyto-core `treeParams`)
-            const P = __praegeP(deriveParamsPlant(pre, ov ? ov.alter : undefined), ov); // Wald-Overrides (crownBase)
+            const P = zeilenGepraegt(pre, ov, __pflanzeAus(pre, ov ? ov.alter : undefined)); // Regler der Werkstatt, Wald-Overrides (crownBase)
             if (P.kind === "flower") {
                 const zeile = (PORTAL_RENDER_CONFIG.lod.budget.flower[lod] || {}).tris;
                 try {
@@ -6334,7 +6394,7 @@ function buildInstance(presetId, seed, lod, ov) {
                     }
                     const detail = (Pv._roehreDetail || 1) * Math.min(0.97, zeile / n);
                     RNG = mulberry32(Math.floor(seed) >>> 0); // derselbe Strom wie beim ersten Bau
-                    Pv = __praegeP(deriveParamsPlant(pre, ov ? ov.alter : undefined), ov);
+                    Pv = zeilenGepraegt(pre, ov, __pflanzeAus(pre, ov ? ov.alter : undefined));
                     Pv._roehreDetail = detail;
                 }
             } else emitTree(P); // (der Grammatik-Beipack fuer den Analog-Satz fiel 05.10. — fern ist der Baum seine Karte)
@@ -6372,17 +6432,18 @@ function skelettDerGestalt(presetId, seed, lod, ov) {
     const core = typeof self !== "undefined" && self.__phytoCore;
     if (!core || typeof core.treeParams !== "function" || typeof core.stufenRezept !== "function")
         throw new Error("phyto-core fehlt — das Skelett der Gestalt wohnt im Gesetzbuch (Ladereihenfolge)");
-    const d = pre.s;
-    const P = core.treeParams(
-        { api: d.api, delta: d.delta, slim: d.slim, trop: d.trop, leaf: d.leaf },
-        seed,
-        lod,
-        pre,
-        __weltSkalaArt(presetId),
-        ov ? ov.alter : undefined,
-        __gestaltenArt(presetId)
+    // dieselbe Prägung wie der gezeichnete Baum: die Achsen-Zeilen sind Dials der Ableitung (`zeilenGepraegt`, B9)
+    const P = zeilenGepraegt(pre, ov, (d) =>
+        core.treeParams(
+            { api: d.api, delta: d.delta, slim: d.slim, trop: d.trop, leaf: d.leaf },
+            seed,
+            lod,
+            pre,
+            __weltSkalaArt(presetId),
+            ov ? ov.alter : undefined,
+            __gestaltenArt(presetId)
+        )
     );
-    __praegeP(P, ov);
     const nodes = __wuchsDerStufe(P, core.stufenRezept(P.kind, lod), mulberry32(Math.floor(seed) >>> 0));
     if (P.tot) __totholzSchnitt(nodes, P, seed);
     return { P, nodes };
@@ -13438,6 +13499,7 @@ __terrainCore.PORTAL_GROUND = PORTAL_GROUND;
 __terrainCore.GRAS_SPITZE_HELL = GRAS_SPITZE_HELL;
 // DIE WIESE (W1): der Büschel-Tint und die Bodenschicht reisen zum Stamm — Labor und Nah-Wiese lesen dasselbe Gesetz.
 __terrainCore.wiesenTint = wiesenTint;
+__terrainCore.zeilenStartHaelt = zeilenStartHaelt; // B9 — der Nerv des Regler-Starts, die Werkstatt meldet seinen Satz
 __terrainCore.wiesenTintMittel = wiesenTintMittel; // w28-wiese-schale — der Tint des Orts im Mittel (der Grund der Wiese)
 __terrainCore.groundCover = groundCover;
 // DIE PLATZIERUNG (Welt-Skala je Preset) reist mit zum SYNCHRONEN Stamm-Leser (rein additiv, Leben-Schau 2, 09.10.): die
