@@ -991,8 +991,16 @@ class AnazhRealm_studio_gestalt {
         // PRÄGUNG-WELT — der Dock-Peek spiegelt den Flatten-Schlüssel: ein gestempelter
         // Eintrag ist erst „gedockt", wenn SEIN Unikat (|ov:-Key) im Cache liegt — sonst
         // urteilte der Rewarm „ready" über das falsche (ungeprägte) Asset.
-        const key = this._foundryKoerperKey(preset, variant, lod, this._artifactStudioOv(entry));
+        const key = this._foundryKoerperKey(preset, variant, lod, this._foundryEintragOv(entry, preset, lod, false));
         return f.cache.has(key) && f.cache.get(key) != null;
+    }
+    // DER EINE SCHLÜSSEL DES EINTRAGS (B12, Nielsen 1993: die Antwort binnen 1 s hält den Blick): Guss (`_foundryFlattenFor`) und
+    // Dock-Peek (`_foundryStufeBereit`) fragen DASSELBE ov — den Stempel und, wo die Stufe das Detail am Bild trägt, sein `__d`.
+    // Bis hier baute der Peek seinen Schlüssel ohne `__d`: er fragte einen Guss, den niemand gießt, das Haus in 8 m galt ewig kalt
+    // (`_nahWartet` stand, seine Kiste der Ferne blieb, an :4496 schwarzwald|9|1 gegossen als ov:62eee700, gefragt als ov:ef4f392b).
+    _foundryEintragOv(entry, preset, lod, ohneAuge) {
+        const stempelOv = this._artifactStudioOv(entry);
+        return ohneAuge ? stempelOv : this._augeOv(entry, preset, lod, stempelOv);
     }
     // `menge`: die Einträge, die er fragt — der Cull reicht seine wachen (`_cullWache`: jeder Kalte und Klassische der
     // Mesh-Zone wacht), sonst der Bestand.
@@ -1471,10 +1479,9 @@ class AnazhRealm_studio_gestalt {
         // Gestempelter Welt-Eintrag (entry.studioOv) baut sein Unikat: der ov-Hash trennt Cache-Key UND (via
         // leafKey) den Gruppen-Key — geprägt und ungeprägt vergiften sich nie. Der Request reicht ov als
         // 4. Arg. Ohne Stempel: der Körper-Schlüssel ohne ov.
-        const stempelOv = this._artifactStudioOv(entry);
         // DAS DETAIL AM BILD (`_augeDetail`): trägt die Stufe die Zeile `amBild` ihres Buchs, gießt sie das Werk am d des Eintrags
         // (Bildpunkte je Meter, `ov.__d`) — der Schlüssel trägt es, jede √2-Stufe ist ein eigener Guss; ohne Zeile der alte Weg
-        const entryOv = ohneAuge ? stempelOv : this._augeOv(entry, preset, lod, stempelOv);
+        const entryOv = this._foundryEintragOv(entry, preset, lod, ohneAuge);
         const key = this._foundryKoerperKey(preset, variant, lod, entryOv);
         const group = this._foundryCacheGet(key);
         if (group === undefined) {
@@ -1484,7 +1491,7 @@ class AnazhRealm_studio_gestalt {
                 // im selben Zug davor — sonst stellte sie sich erst nach der Ankunft ans Ende der Worker-Schlange, und die
                 // Stufe wartete doppelt.
                 vor: () => {
-                    if (stempelOv) return;
+                    if (this._artifactStudioOv(entry)) return;
                     const _wurf = this._foundryBudgetZeile(preset, lod).schatten;
                     if (_wurf !== false && _wurf !== lod) this._foundryFlattenFor(entry, preset, _wurf);
                 },
