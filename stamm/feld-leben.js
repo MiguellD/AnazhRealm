@@ -1753,6 +1753,17 @@ class AnazhRealm_feld_leben {
                                         { wort: "um_delta_h_strandneigung_abw_pct", wert: Math.abs(d.kuesteJeSoll - 1) * 100, richtung: "≤", soll: 25, einheit: "%" },
                                     ], samen, d, "welt") // prettier-ignore
                                 );
+                            // DIE LAGERSTÄTTEN DER ZEIT (Karte 2 planet.geologie.lagerstaette#1, planet-core `planetLagerstaette`): an
+                            // 48 Orten gleicher Fläche die Genese aus der Geschichte der Kruste, geprüft an der Tafel der Profis
+                            // (`lagerstaettePasst`, Sawkins 1990) und an der Jury der Form; der Nerv `lagerstaetteHaelt` meldet jede
+                            // Genese ohne ihr Ereignis beim Namen
+                            this._planetAuftrag({ type: "planet-lagerstaette", samen, zeitMa }, "Satz").then((d) => {
+                                for (const b of d.brueche) this._bruchMelden("LAGERSTAETTE " + b);
+                                this._sprosse("planet.geologie.lagerstaette", 1, [
+                                    { wort: "genese_passt_geschichte_orts_pct", wert: d.passtPct, richtung: "≥", soll: 85, einheit: "%" },
+                                    { wort: "jury_trennt_genesen_pct", wert: d.juryPct, richtung: "≥", soll: 80, einheit: "%" },
+                                ], samen, { n: d.n, mit: d.mit, genesen: d.genesen, ort: o.lagerstaette }, "welt"); // prettier-ignore
+                            });
                             const O = globalThis.__gelaendeCore.ortGesetz(r.ort);
                             append([
                                 "chat.befehl.reise.ziel",

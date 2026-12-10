@@ -609,6 +609,14 @@ function nachricht(e) {
             self.postMessage(
                 Object.assign({ type: "planet-drift-result", requestId: msg.requestId }, planetDriftAuftrag(msg))
             );
+        } else if (msg.type === "planet-lagerstaette") {
+            // DIE LAGERSTÄTTEN DER ZEIT (`planetLagerstaetteAuftrag`): bestellt von der Reise
+            self.postMessage(
+                Object.assign(
+                    { type: "planet-lagerstaette-result", requestId: msg.requestId },
+                    planetLagerstaetteAuftrag(msg)
+                )
+            );
         } else if (msg.type === "planet-ort") {
             // DER ORT AUF DEM PLANETEN (Reise, `planetOrtAuftrag`): bestellt vom Satz „reise <Breite> <Länge> [<Zeit>]“
             self.postMessage(
@@ -2053,6 +2061,9 @@ function planetOrtAuftrag(msg) {
         orogenAlterMa: p.orogenAlterMa,
         orogenStaerke: p.orogenStaerke,
         krusteAlterMa: o.krusteAlterMa,
+        // DIE LAGERSTÄTTE des Orts (karte2 planet.geologie.lagerstaette#1, planet-core `planetLagerstaette`): die Genese aus der
+        // Geschichte seiner Kruste — Leser: die Reise (stamm/feld-leben.js, der Nerv `lagerstaetteHaelt`)
+        lagerstaette: P.planetLagerstaette(plan, msg.breite * RAD, msg.laenge * RAD, msg.zeitMa),
         // DER GROSS-TERM (gelaende-core `grossTerm`): das Feld der Planeten-Höhe um den Ort, nur auf Wunsch der Geburt (`gross: true`,
         // die Reise) — 4 225 Punkte, kein Frager einer Station zahlt es
         ...(msg.gross === true ? { gross: P.planetGrossFeld(S, msg.breite * RAD, msg.laenge * RAD, o.stauchung) } : {}),
@@ -2092,6 +2103,43 @@ function planetOrtAuftrag(msg) {
         plankton: k.land
             ? null
             : planktonAmOrt(msg.breite * RAD, plan.koerper, o.meer.versatzErdM - p.hoeheM, o.auftrieb),
+    };
+}
+// DIE LAGERSTÄTTEN DER ZEIT (karte2 planet.geologie.lagerstaette#1): an 48 Orten gleicher Fläche die Genese aus der Geschichte der
+// Kruste (planet-core `planetLagerstaette`), die Probe der Profi-Tafel (`lagerstaettePasst`), das Urteil der Jury aus der Form
+// (`lagerstaetteJury`) und der Nerv (`lagerstaetteHaelt`) — Leser: die Reise (stamm/feld-leben.js, die Zeile der Sprosse).
+function planetLagerstaetteAuftrag(msg) {
+    const plan = planetPlanVon(msg.samen, msg.koerper);
+    const P = self.__planetCore;
+    const RAD = Math.PI / 180;
+    const n = 48;
+    let mit = 0,
+        passt = 0,
+        jury = 0,
+        halte = 0;
+    const genesen = { magmatisch: 0, hydrothermal: 0, sedimentaer: 0 },
+        brueche = [];
+    for (let i = 0; i < n; i++) {
+        const b = Math.asin(1 - (2 * (i + 0.5)) / n),
+            l = (((i * 137.508) % 360) - 180) * RAD;
+        const L = P.planetLagerstaette(plan, b, l, msg.zeitMa);
+        halte += L.halte;
+        const nerv = P.lagerstaetteHaelt(L);
+        if (nerv) brueche.push(nerv);
+        if (L.genese === "keine") continue;
+        mit++;
+        genesen[L.genese]++;
+        if (P.lagerstaettePasst(plan, b, l, msg.zeitMa, L)) passt++;
+        if (P.lagerstaetteJury(L) === L.genese) jury++;
+    }
+    return {
+        n,
+        mit,
+        halte,
+        genesen,
+        brueche,
+        passtPct: mit ? (100 * passt) / mit : 0,
+        juryPct: mit ? (100 * jury) / mit : 0,
     };
 }
 // DIE DRIFT DER JAHRE IM FADEN (Karte 2 planet.zeit.klimageschichte#1, planet-core `treibhausDrift`): derselbe Ort heute und nach

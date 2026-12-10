@@ -3774,6 +3774,100 @@
     o.existiert = true; o.breite = katan2(_oz3[1] / l, Math.sqrt(_oz3[0] * _oz3[0] + _oz3[2] * _oz3[2]) / l); o.laenge = katan2(_oz3[2], _oz3[0]);
     return o;
   }
+  // DIE LAGERSTÄTTE (Karte 2 planet.geologie.lagerstaette#1): eine Funktion der GESCHICHTE ihrer Kruste, nie ein Wurf. Der Ort folgt
+  // seinem Krustenstück rückwärts (planetOrtDerZeit) auf dem ABSOLUTEN Raster der Zeit (je 50 Ma — jeder Ort liest dieselben Scheiben
+  // aus dem Memo) und liest an jedem Halt den Planeten-Punkt; die Erzklasse folgt dem Plattenrand (Sawkins 1990, Groves & Bierlein 2007):
+  // Bogen-Vulkan → Porphyr-Stockwerk, aktives Orogen → Gold-Quarz-Gang, Rücken/Rift → Massivsulfid-Linse (hydrothermal) · Hotspot/Trapp
+  // → Ni-Cu-PGE-Schliere der Großprovinz (magmatisch) · Schelf-Meer über Kontinent → Eisenoolith-Lager (sedimentär). Die Erhaltung fällt
+  // mit dem Alter (Halbwert gesetzt 400 Ma); die stärkste erhaltene Spur setzt EINE Genese mit Bildungs-Alter, Form, Wirt und Erz. Die
+  // drei Genesen trennen sich an der Chemie ihrer Erze (Sun & Zhou 2022, Minerals 12:1293: 7 Typen zu 91,2 % DT / 95,4 % RF).
+  const LAGER = Object.freeze({ schrittMa: 50, schritte: 12, bogenKm: 300, plumeKm: 300, rueckenKm: 200, schelfKraft: 0.6, halbMa: 400, schwelle: 0.3,
+    passtKm: 500, passtMa: 10, passtTiefKm: 0.2 });
+  const LAGER_SETTING = Object.freeze([
+    Object.freeze({ name: 'bogen', genese: 'hydrothermal', form: 'stockwerk', wirt: 'porphyr', erz: 'kupferkies' }),
+    Object.freeze({ name: 'orogen', genese: 'hydrothermal', form: 'gang', wirt: 'schiefer', erz: 'gold-quarz' }),
+    Object.freeze({ name: 'ruecken', genese: 'hydrothermal', form: 'linse', wirt: 'basalt', erz: 'massivsulfid' }),
+    Object.freeze({ name: 'plume', genese: 'magmatisch', form: 'schliere', wirt: 'gabbro', erz: 'pentlandit' }),
+    Object.freeze({ name: 'schelf', genese: 'sedimentaer', form: 'lager', wirt: 'kalk', erz: 'eisenoolith' }),
+  ]);
+  // die Kraft des Settings i (0…1) am Punkt P — dieselbe Zeile liest der Nerv
+  function lagerKraft(P, i) {
+    const V = VULKAN_ART;
+    if (i === 0) return P.vulkanArt === V.bogen ? Math.max(0, 1 - P.vulkanAbstandKm / LAGER.bogenKm) : 0;
+    if (i === 1) return P.orogenAktiv ? P.orogenStaerke : 0;
+    if (i === 2) return Math.max(P.vulkanArt === V.ruecken ? 1 - P.vulkanAbstandKm / LAGER.rueckenKm : 0,
+      P.randArt === RAND_ART.divergent ? 1 - P.randAbstandKm / LAGER.rueckenKm : 0, 0);
+    if (i === 3) return (P.vulkanArt === V.hotspot || P.vulkanArt === V.trapp) ? Math.max(0, 1 - P.vulkanAbstandKm / LAGER.plumeKm) : 0;
+    return (P.kruste === KRUSTE.schelf || (P.kruste === KRUSTE.kontinent && P.hoeheKm < 0)) ? LAGER.schelfKraft : 0;
+  }
+  const _lgO = {}, _lgP = {}, _lg3 = new Float64Array(3);
+  function planetLagerstaette(plan, breite, laenge, zeitMa, aus) {
+    if (!plan || !plan.bilder) throw new Error('planetLagerstaette: plan fehlt (K10)');
+    if (!(typeof zeitMa === 'number' && Number.isFinite(zeitMa))) throw new Error('planetLagerstaette: zeitMa fehlt (K10)');
+    const o = aus || {}, dt = LAGER.schrittMa, tMin = plan.bilder[0];
+    let g = Math.floor(zeitMa / dt) * dt; if (g === zeitMa) g -= dt;
+    let best = 0, bi = -1, bt = zeitMa, bk = 0, bb = breite, bl = laenge, halte = 0;
+    for (let k = 0; k <= LAGER.schritte; k++) {
+      const t = k === 0 ? zeitMa : g - (k - 1) * dt;
+      if (t < tMin) break;
+      let b = breite, l = laenge;
+      if (k > 0) { planetOrtDerZeit(plan, breite, laenge, zeitMa, t, _lgO); if (!_lgO.existiert) break; b = _lgO.breite; l = _lgO.laenge; }
+      planetRichtung(b, l, _lg3); planetPunktR(planetScheibe(plan, t), _lg3[0], _lg3[1], _lg3[2], 40, _lgP); halte++;
+      const w = LAGER.halbMa / (LAGER.halbMa + (zeitMa - t));
+      for (let i = 0; i < LAGER_SETTING.length; i++) {
+        const kr = lagerKraft(_lgP, i), s = kr * w;
+        if (s > best) { best = s; bi = i; bt = t; bk = kr; bb = b; bl = l; }
+      }
+    }
+    o.halte = halte;
+    if (best < LAGER.schwelle) { o.genese = 'keine'; o.setting = null; o.form = null; o.wirt = null; o.erz = null; o.alterMa = 0; o.kraft = 0; o.wert = best; return o; }
+    const Z = LAGER_SETTING[bi];
+    o.genese = Z.genese; o.setting = Z.name; o.form = Z.form; o.wirt = Z.wirt; o.erz = Z.erz;
+    o.alterMa = zeitMa - bt; o.kraft = bk; o.wert = best; o.breiteDamals = bb; o.laengeDamals = bl;
+    return o;
+  }
+  // DER NERV DER LAGERSTÄTTE (O(1), auf den Werten, die das Gesetz ohnehin setzt): eine Genese ohne ihr Ereignis bricht beim Namen —
+  // das Setting trägt die Genese, die Kraft × Erhaltung trägt die Schwelle, das Alter liegt im gelesenen Raster. null = still.
+  function lagerstaetteHaelt(L) {
+    if (!L || L.genese === 'keine') return null;
+    const Z = LAGER_SETTING.find((z) => z.name === L.setting);
+    if (!Z) return 'lagerstaette: Setting ' + L.setting + ' ohne Zeile (Täter planet-core planetLagerstaette)';
+    if (Z.genese !== L.genese) return 'lagerstaette: Genese ' + L.genese + ' ≠ ' + Z.genese + ' des Settings ' + Z.name + ' (Täter planet-core planetLagerstaette)';
+    const w = LAGER.halbMa / (LAGER.halbMa + L.alterMa);
+    if (!(L.alterMa >= 0 && L.alterMa <= (LAGER.schritte + 1) * LAGER.schrittMa)) return 'lagerstaette: Alter ' + L.alterMa + ' Ma jenseits der gelesenen Geschichte (Täter planet-core planetLagerstaette)';
+    if (!(L.kraft * w >= LAGER.schwelle - 1e-9)) return 'lagerstaette: Kraft ' + L.kraft + ' × Erhaltung ' + w.toFixed(3) + ' unter der Schwelle ' + LAGER.schwelle + ' — die Genese steht ohne ihr Ereignis (Täter planet-core planetLagerstaette)';
+    return null;
+  }
+  // DIE PROBE DER GESCHICHTE (genese_passt_geschichte_orts_pct): unabhängig vom Gesetz liest sie die Tafel der Profis (Sawkins 1990) am
+  // Krustenstück zur Bildungszeit ± 10 Ma mit anderem Fuß (16 km): hydrothermal ⇐ ein konvergenter oder divergenter Rand, ein Bogen-
+  // oder Rücken-Vulkan ≤ 500 km oder ein aktives Orogen · magmatisch ⇐ Hotspot/Trapp ≤ 500 km · sedimentär ⇐ Kruste über ≤ 200 m
+  // unter dem Meer, nie Ozean-Boden. true = die Geschichte trägt die Genese.
+  const _lqO = {}, _lqP = {}, _lq3 = new Float64Array(3);
+  function lagerstaettePasst(plan, breite, laenge, zeitMa, L) {
+    if (!L || L.genese === 'keine') return null;
+    const tb = zeitMa - L.alterMa, V = VULKAN_ART, R = RAND_ART, km = LAGER.passtKm;
+    for (const dtm of [0, -LAGER.passtMa, LAGER.passtMa]) {
+      const t = Math.min(zeitMa, tb + dtm);
+      if (t < plan.bilder[0]) continue;
+      let b = breite, l = laenge;
+      if (t !== zeitMa) { planetOrtDerZeit(plan, breite, laenge, zeitMa, t, _lqO); if (!_lqO.existiert) continue; b = _lqO.breite; l = _lqO.laenge; }
+      planetRichtung(b, l, _lq3); planetPunktR(planetScheibe(plan, t), _lq3[0], _lq3[1], _lq3[2], 16, _lqP); const P = _lqP;
+      const va = P.vulkanArt, vnah = P.vulkanAbstandKm <= km;
+      if (L.genese === 'hydrothermal' && (((P.randArt === R.konvergent || P.randArt === R.divergent) && P.randAbstandKm <= km) || (vnah && (va === V.bogen || va === V.ruecken)) || P.orogenAktiv)) return true;
+      if (L.genese === 'magmatisch' && vnah && (va === V.hotspot || va === V.trapp)) return true;
+      if (L.genese === 'sedimentaer' && P.kruste !== KRUSTE.ozean && P.hoeheKm <= LAGER.passtTiefKm) return true;
+    }
+    return false;
+  }
+  // DIE JURY sieht nur die Gestalt im Fels (Form): Schliere → magmatisch, Gang/Stockwerk → hydrothermal, Lager/Linse → sedimentär (die
+  // Massivsulfid-Linse liegt geschichtet wie ein Sediment — die Jury verwechselt sie; ihr Fehler ist der Anteil der Rücken-Lagerstätten)
+  function lagerstaetteJury(L) {
+    if (!L || L.genese === 'keine') return null;
+    // zwei Merkmale wie der Feld-Geologe (Form + Wirtgestein): eine Linse im Basalt ist vulkanogen (VMS), eine Linse/ein Lager im Kalk Sediment
+    if (L.form === 'schliere') return 'magmatisch';
+    if (L.form === 'gang' || L.form === 'stockwerk' || L.wirt === 'basalt') return 'hydrothermal';
+    return 'sedimentaer';
+  }
   // ── DAS FELD (Karte 2 planet.geologie.inneres#1, erleben.sinne.feld#1) ──────────────────────────────────────────────────────────
   // Ein zentrierter Dipol aus dem Kern, schief zur Drehachse: die Gauß-Koeffizienten n = 1 (g₁⁰, g₁¹, h₁¹) des IGRF-13 (Alken et al.
   // 2021, Epoche 2020: g₁⁰ −29 405 nT, g₁¹ −1 451, h₁¹ 4 653 → 29,8 µT am Äquator, Pol 80,7° N · 72,7° W, Kippung 9,4°). Die Kippung
@@ -4346,7 +4440,7 @@
     KLIMA, KOEPPEN, WHITTAKER, planetKlimaGlobal, planetKlima, planetKlimaR, planetBiom, planetPet: petMm, KOHLENSTOFF_GESETZ, BODEN_C_GESETZ, pflanzenNpp, pflanzenKohlenstoff, kohlenstoffNachBrand, CO2_SAEGE_GESETZ, co2Saege,
     PLANET_WASSER_N: WASSER_N, planetWasserGitter, planetWasserR,
     MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme, TREIBHAUS, planetKuesteDerZeit, KRATER, planetKrater, planetKraterNaechst, kraterForm, kraterAusEinschlag, kraterVorbildAbw, UMPOL, planetPolaritaet, planetStreifenProbe, ERDE_HYPS, PLATTEN, planetPlattenSaat, planetPlattenProbe,
-    planetAnker, planetFlaeche, planetKarteVon, planetOrt, planetGrossFeld, GROSS, ortEisZeit, EIS_ZEITEN, planetOrtDerZeit, NACHKLANG_MA, sternEpoche,
+    planetAnker, planetFlaeche, planetKarteVon, planetOrt, planetGrossFeld, GROSS, ortEisZeit, EIS_ZEITEN, planetOrtDerZeit, planetLagerstaette, lagerstaetteHaelt, lagerstaettePasst, lagerstaetteJury, LAGER, LAGER_SETTING, NACHKLANG_MA, sternEpoche,
     horizontSenkung, horizontImBild, horizontHaelt, horizontProbe, blendeBeginntNeu, blendeBeginntNeuProbe,
     _intern: Object.freeze({ terme, planBytes, scheibeBytes, abschnitt, acosF, gdh1, fib, biomFarbe, wasserZellen, wasserLauf, guertelP, scheibeKern, tempoAbl, abschnittIndex,
       bahnElemente, tagesEinstrahlung, bahnKoerper, eisZustand, eisMeerM, klimaStrahlung, EIS_BAHN }),

@@ -2150,6 +2150,18 @@ if (require.main !== module && isMainThread) { /* als Modul geladen: nur Exporte
   else if (argv[0] === '--bytes') drucken('Bytes', bytes());
   else if (argv[0] === '--anker') { const selbst = argv.includes('--selftest') || argv.includes('--selbsttest'), a = ns(), U = ankerWand(selbst); drucken('Anker' + (selbst ? ' Selbsttest' : '') + ' · Kern ' + P.VERSION + ' · ' + ((ns() - a) / 1e9).toFixed(1) + ' s', U); if (U.some(u => u.urteil !== 'GRÜN')) process.exit(1); }
   else if (argv[0] === '--jahreszeit') { const U = []; if (argv.includes('--selbsttest')) jahreszeitSelbsttest((name, ok, wert) => U.push({ name, urteil: ok ? 'GRÜN' : 'ROT', wert })); jahreszeitZeile((name, ok, wert, schwelle) => U.push({ name, urteil: ok ? 'GRÜN' : 'ROT', wert, schwelle }), jahreszeit(P, ortGesetz())); drucken('Jahreszeiten-Vertrag · Kern ' + P.VERSION, U); if (U.some(u => u.urteil !== 'GRÜN')) process.exit(1); }
+  else if (argv[0] === '--lagerstaette') { // Karte 2 planet.geologie.lagerstaette#1: dieselbe Tafel wie die Reise (48 Orte gleicher Fläche) an drei Saaten + der Nerv provoziert
+    const U = [], g = { magmatisch: 0, hydrothermal: 0, sedimentaer: 0 }; let mit = 0, passt = 0, jury = 0, bruch = 0, n = 0; const a = ns();
+    for (const samen of SAATEN.slice(0, 3)) { const plan = planVon(samen); for (let i = 0; i < 48; i++) { const b = Math.asin(1 - (2 * (i + 0.5)) / 48), l = (((i * 137.508) % 360) - 180) * Math.PI / 180, L = P.planetLagerstaette(plan, b, l, 0); n++;
+      if (P.lagerstaetteHaelt(L)) bruch++; if (L.genese === 'keine') continue; mit++; g[L.genese]++; if (P.lagerstaettePasst(plan, b, l, 0, L)) passt++; if (P.lagerstaetteJury(L) === L.genese) jury++; } }
+    const ms = (ns() - a) / 1e6 / n;
+    U.push({ name: 'genese_passt_geschichte_orts_pct', urteil: passt / mit >= 0.85 ? 'GRÜN' : 'ROT', wert: (100 * passt / mit).toFixed(1) + ' % (' + passt + '/' + mit + ')', schwelle: '≥ 85 %' });
+    U.push({ name: 'jury_trennt_genesen_pct', urteil: jury / mit >= 0.8 ? 'GRÜN' : 'ROT', wert: (100 * jury / mit).toFixed(1) + ' %', schwelle: '≥ 80 %' });
+    U.push({ name: 'drei Genesen', urteil: g.magmatisch && g.hydrothermal && g.sedimentaer ? 'GRÜN' : 'ROT', wert: JSON.stringify(g) + ' · ohne ' + (n - mit) + ' von ' + n + ' · ' + ms.toFixed(1) + ' ms je Ort' });
+    U.push({ name: 'Nerv still', urteil: bruch === 0 ? 'GRÜN' : 'ROT', wert: bruch });
+    const prov = P.lagerstaetteHaelt({ genese: 'magmatisch', setting: 'plume', alterMa: 100, kraft: 0.01 });
+    U.push({ name: 'Nerv feuert provoziert', urteil: prov ? 'GRÜN' : 'ROT', wert: prov || 'still' });
+    drucken('Lagerstaette · Kern ' + P.VERSION, U); if (U.some(u => u.urteil !== 'GRÜN')) process.exit(1); }
   else if (argv[0] === '--selftest' || argv[0] === '--selbsttest') { const U = selbsttest(); drucken('Selbsttest', U); if (U.some(u => u.urteil !== 'GRÜN')) process.exit(1); }
   else if (argv.length === 0) { const a = ns(), U = welle1(P, fs.readFileSync(KERN, 'utf8')); drucken('Richter welle1 · Kern ' + P.VERSION + ' · ' + ((ns() - a) / 1e9).toFixed(0) + ' s', U); if (U.some(u => u.urteil !== 'GRÜN')) process.exit(1); }
   else { console.log('diag-planet: (ohne Argument: Richter welle1) | --karte | --karten | --bildsaaten [--schichten a,b] | --richter bau1|bau2|bau3|gesicht|gegner2|ort | --kosten [bau2 <alt-kern.js>] | --bytes | --anker [--selftest] | --selftest (= --selbsttest)'); process.exit(2); }
