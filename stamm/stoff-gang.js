@@ -761,7 +761,8 @@ class AnazhRealm_stoff_gang {
                 // der Mensch, Leroux 2002), das Tier folgt ganz; Sohle und Höhe misst die Vorlage der Senke (`_gangSatzHang`). Bis hier
                 // stand der vordere Fuß um z · g im Grund (Debaunert 4496, Gefälle 0,39: 14 cm)
                 const V = AnazhRealm._gangSatzHang(builder.geometry, !!raum);
-                if (V) lage.addAssign(T.vec3(0, window.__koerperCore.wegHang(AT, roh.y, lage.z, hub.g, wg0.z, T.float(V.sohle), T.float(V.hoehe), T.float(V.lotrecht)), 0)); // prettier-ignore
+                // (platz8, B3d) die Sohle bleibt auf ihrem Stück: `s` die Stelle der Hüfte — jenseits der Enden steigt keine Ecke weiter
+                if (V) lage.addAssign(T.vec3(0, window.__koerperCore.wegHang(AT, roh.y, lage.z, s, hub.g, wg0.z, T.float(V.sohle), T.float(V.hoehe), T.float(V.lotrecht)), 0)); // prettier-ignore
                 lage.addAssign(T.vec3(0, d.mul(hub.g), d));
                 // (der WebGL2-Rückfall trägt keine Bewegung der Instanz, `_senkenKnoten`)
                 const gl = !!(builder.renderer && builder.renderer.backend && builder.renderer.backend.isWebGLBackend);
