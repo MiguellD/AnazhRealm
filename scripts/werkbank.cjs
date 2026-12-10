@@ -24525,6 +24525,15 @@ hauptLauf(async () => {
             if (argv[2] !== undefined) throw new Absage("haushalt deckel: der Deckel ist das Wort des Schöpfers — er steht in scripts/lib/haushalt.cjs `DECKEL` und ändert sich nur mit einem Kopf, dessen Rumpf sein Wort wörtlich mit Datum trägt"); // prettier-ignore
             return console.log(`HAUSHALT · Deckel (scripts/lib/haushalt.cjs \`DECKEL\`): ${Object.entries(WERK_HL().DECKEL).map(([g, n]) => `${g} ${n}`).join(" · ")}`); // prettier-ignore
         }
+        // DAS JOURNAL DER JÜNGSTEN MACHER (platz8 10.12., Schlange A24a): dieselbe Zeile, die `brief koordinator` druckt, ohne den Brief —
+        // `haushalt journal [n]` je Macher seine Stufen (Züge · Dollar) und was er bis zum ersten `schritt I` las (Züge · Tokens)
+        if (argv[1] === "journal") {
+            const J = HL.journaleJuengste(Math.max(1, Number(argv[2]) || 6));
+            const Su = HL.journalSumme(J);
+            console.log(`HAUSHALT · Journal der jüngsten ${J.length} Macher: ${Su.anteil.join(" · ")} (zusammen ${Math.round(Su.ms / 60000)} min, ${HL.usdText(Su.usd)})`); // prettier-ignore
+            for (const j of J) console.log(`- ${j.name}: ${HL.journalKurz(j.stufen)}\n  ${HL.lastZeile(j.name, j.last).replace(/ ROT\b/g, " über Soll")}`); // Geschichte, kein Rot dieses Rufs
+            return null;
+        }
         return console.log(HL.haushaltTafel(blatt, Date.now()).join("\n"));
     }
     // DER GRIFF DES PROZESSES (fluss 31): die Prozess-Wunden der Macher dieses Geräts jetzt — `prozess` alle, `prozess <autor>` einer

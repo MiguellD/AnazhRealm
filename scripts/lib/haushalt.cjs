@@ -74,8 +74,11 @@ function haushaltName(beschreibung, id) {
 // Band: Watts Humphrey, Personal Software Process (SEI 2000, CMU/SEI-2000-TR-022) — Zeit und Defekte je PHASE protokolliert, die
 // Schätzung des nächsten Projekts lernt aus dem Phasen-Anteil (Ziel des PSP: Abweichung der Schätzung < 10 %, ohne Protokoll 40–60 %)
 const JOURNAL = Object.freeze({ teuerste: 3, warteMs: 20000 });
-const STUFE_RE = /node\s+\S*werkbank\.cjs\s+schritt\s+([IPERKA])\b/;
-const LANDE_RE = /node\s+\S*werkbank\.cjs\s+lande\b/;
+// (platz8 10.12., Schlange A24a) der Stempel kommt über node ODER über die Hand (`scripts/hand.ps1 schritt I`, A22b) — vorher sah das
+// Journal nur node: platz5 B3d stempelte I bis K per Hand, sein ganzer Lauf hieß „Brief“ (137 Züge, 24 min)
+const STUFE_RE = /(?:node\s+\S*werkbank\.cjs|hand\.ps1)\s+schritt\s+([IPERKA])\b/;
+const LANDE_RE = /(?:node\s+\S*werkbank\.cjs|hand\.ps1)\s+lande\b/;
+const BRIEF_RE = /(?:node\s+\S*werkbank\.cjs|hand\.ps1)\s+brief\b/;
 const GRIFF_RE = /node\s+\S*werkbank\.cjs\s+([a-z][a-z-]*)/;
 const HAND_RE = /scripts[\\/]hand\.ps1\s+[a-z]/;
 // die Stufen eines Transkripts (rein): Zeilen (jsonl) → [{ b, von, bis, zuege, aus, cr, cw, ein, usd, kontext, lesen: Map, griffe: Map, warten: Map }]
@@ -116,15 +119,45 @@ function journalAus(zeilen) {
                 const cmd = String(inp.command || "");
                 const st = STUFE_RE.exec(cmd);
                 const g = GRIFF_RE.exec(cmd);
-                rufe.push({ ts, id: c.id, art: c.name, hand: HAND_RE.test(cmd), was: inp.file_path || inp.pattern || (g ? "werkbank " + g[1] : String(inp.description || cmd.split(/\s+/).slice(0, 2).join(" "))), stufe: st ? st[1] : LANDE_RE.test(cmd) ? "A" : null, lesen: c.name === "Read" ? String(inp.file_path || "").replace(/\\/g, "/").split("/").slice(-2).join("/") : null }); // prettier-ignore
+                rufe.push({ ts, id: c.id, art: c.name, hand: HAND_RE.test(cmd), was: inp.file_path || inp.pattern || (g ? "werkbank " + g[1] : String(inp.description || cmd.split(/\s+/).slice(0, 2).join(" "))), stufe: st ? st[1] : null, lande: LANDE_RE.test(cmd), brief: BRIEF_RE.test(cmd), lesen: c.name === "Read" ? String(inp.file_path || "").replace(/\\/g, "/").split("/").slice(-2).join("/") : null }); // prettier-ignore
             }
         } else if (j.type === "user" && m && Array.isArray(m.content))
             for (const c of m.content) if (c && c.type === "tool_result" && c.tool_use_id) ende.set(c.tool_use_id, ts);
     }
     const A = [...ant.values()].sort((a, b) => a.ts - b.ts);
     if (!A.length) return [];
-    const grenzen = [{ b: "Brief", ts: A[0].ts }];
-    for (const r of rufe) if (r.stufe && r.stufe !== grenzen[grenzen.length - 1].b) grenzen.push({ b: r.stufe, ts: r.ts });
+    // DIE GRENZEN DER STUFEN (platz8 10.12., Schlange A24a; Koordinator: „Brief 55 % Zeit · 56 % Kosten“ — mehr als I bis A zusammen):
+    // `schritt <B> --blatt` trägt das ERGEBNIS seiner Stufe (I das Pflichtenheft, P den Morphkasten, K das Soll-Ist), der Stempel
+    // SCHLIESST sie — das Journal öffnete sie damit und schrieb die Arbeit von I dem Brief zu, die von R dem E. Der Brief endet mit der
+    // Antwort des letzten Rufs `brief`, die Zeit bis zum Stempel B ist B, nach dem letzten Stempel die nächste Stufe, ab `lande` A; ein
+    // nachgereichtes Blatt (ein früherer Buchstabe) öffnet nichts, nur R nach K ist die nächste Runde. Quelle: IEEE 1849-2016 (XES,
+    // lifecycle) — eine Aktivität trägt 2 Stempel, start und complete, ihre Dauer liegt zwischen ihnen; Cooper 1990 (Stage-Gate: das Tor
+    // urteilt die Lieferung der Stufe DAVOR)
+    const ORD = "IPERKA";
+    const nach = (r) => (ende.has(r.id) ? Math.max(r.ts, ende.get(r.id)) : r.ts + 1); // der Zug, der den Stempel rief, gehört zu seiner Stufe
+    const schluss = [];
+    let briefEnde = null, lande = null; // prettier-ignore
+    for (const r of rufe) {
+        if (lande != null) break;
+        if (r.lande) lande = r.ts;
+        else if (r.stufe) {
+            const l = schluss[schluss.length - 1];
+            if (l && l.b === r.stufe) l.ts = nach(r);
+            else if (!l || ORD.indexOf(r.stufe) > ORD.indexOf(l.b) || (r.stufe === "R" && l.b === "K")) schluss.push({ b: r.stufe, ts: nach(r) });
+        } else if (r.brief && !schluss.length) briefEnde = nach(r);
+    }
+    const rest = schluss.length ? ORD[Math.min(ORD.length - 1, ORD.indexOf(schluss[schluss.length - 1].b) + 1)] : "I";
+    const grenzen = [{ b: briefEnde != null ? "Brief" : (schluss[0] || { b: rest }).b, ts: A[0].ts }];
+    const auf = (b, ts) => {
+        const g = grenzen[grenzen.length - 1];
+        if (ts <= g.ts) g.b = b;
+        else if (g.b !== b) grenzen.push({ b, ts });
+    };
+    if (briefEnde != null) auf((schluss[0] || { b: rest }).b, briefEnde);
+    schluss.forEach((s, i) => auf((schluss[i + 1] || { b: rest }).b, s.ts));
+    if (lande != null) auf("A", lande);
+    // was ein Macher bis zum ersten `schritt I` las (der Leser: `haushalt journal`; Soll A24a: der Brief trägt den Lauf nicht)
+    const erstI = rufe.find((r) => r.stufe === "I");
     const S = grenzen.map((g, i) => ({ b: g.b, von: g.ts, bis: i + 1 < grenzen.length ? grenzen[i + 1].ts : A[A.length - 1].ts, zuege: 0, aus: 0, cr: 0, cw: 0, ein: 0, usd: 0, lesen: new Map(), griffe: new Map(), warten: new Map(), schale: { bash: 0, bashMs: 0, ps: 0, psMs: 0 } })); // prettier-ignore
     const stufeAm = (ts) => {
         let k = 0;
@@ -157,6 +190,10 @@ function journalAus(zeilen) {
         const ab = Math.max(0, ...verdichtet.filter((t) => t <= s.bis));
         const steht = rufe.filter((r) => r.ts >= ab && r.ts <= s.bis && groesse.get(r.id)).map((r) => [r.lesen || r.was.slice(0, 40), groesse.get(r.id)]); // prettier-ignore
         s.steht = { sockel, brief: brief || 0, n: steht.length, summe: steht.reduce((a, x) => a + x[1], 0), gross: steht.sort((a, b) => b[1] - a[1]).slice(0, JOURNAL.teuerste) };
+    }
+    if (erstI) {
+        const V = A.filter((r) => r.ts <= erstI.ts);
+        S.vorI = { zuege: V.length, rufe: rufe.filter((r) => r.ts <= erstI.ts).length, tok: V.reduce((a, r) => a + r.ein + r.cr + r.cw5 + r.cw1 + r.aus, 0), usd: V.reduce((a, r) => a + (r.usd || 0), 0), ms: erstI.ts - A[0].ts }; // prettier-ignore
     }
     return S;
 }
@@ -403,6 +440,14 @@ function journalZeile(s) {
     const steht = K ? ` · der Kontext steht aus: Sockel ${kTok(K.sockel)} (Brief ${kTok(K.brief)}, System + champion.md + CLAUDE.md ${kTok(Math.max(0, K.sockel - K.brief))})${K.n ? ` · ${K.n} Antworten der Werkzeuge ${kTok(K.summe)}` : ""}${K.gross.length ? ", die größten " + K.gross.map(([k, n]) => `${k} ${kTok(n)}`).join(", ") : ""}` : ""; // prettier-ignore
     const dinge = [...teuerste(s.lesen).map((x) => "gelesen " + x), ...teuerste(s.griffe).map((x) => "werkbank " + x), ...teuerste(s.warten, (ms) => `${Math.round(ms / 1000)} s gewartet`)].slice(0, 2 * JOURNAL.teuerste); // prettier-ignore
     return `${s.b} ${minText(s.bis - s.von)} · ${s.zuege} Züge · aus ${kTok(s.aus)} · Cache gelesen ${kTok(s.cr)} · geschrieben ${kTok(s.cw)} · ${usdText(s.usd)} · Kontext je Zug ${kTok(s.kontext)}${schaleText(s.schale)}${dinge.length ? " · " + dinge.join(" · ") : ""}${steht}`; // prettier-ignore
+}
+// der Lauf EINES Machers in einer Zeile (rein; `haushalt journal`): je Stufe Minuten · Züge · Dollar, dazu was er bis zum ersten `schritt I` las
+function journalKurz(S) {
+    const st = S.map((s) => `${s.b} ${minText(s.bis - s.von)} ${s.zuege} Z ${usdText(s.usd)}`).join(" · ");
+    const v = S.vorI;
+    const B = S.find((s) => s.b === "Brief");
+    const vor = B ? [...teuerste(B.lesen).map((x) => "gelesen " + x), ...teuerste(B.griffe).map((x) => "werkbank " + x)].join(", ") : "";
+    return `${st}${vor ? ` · im Brief ${vor}` : ""}${v ? ` · bis zum ersten \`schritt I\`: ${v.zuege} Züge · ${v.rufe} Rufe · ${kTok(v.tok)} Tokens · ${minText(v.ms)} · ${usdText(v.usd)}` : " · kein `schritt I`"}`; // prettier-ignore
 }
 // die Schale der Rufe (rein): „ · Bash 12 Rufe 166 s (Mittel 13,8 s) · PowerShell 30 Rufe 42 s (Mittel 1,4 s)“, leer ohne Rufe
 const sMittel = (ms, n) => `${(ms / n / 1000).toFixed(1).replace(".", ",")} s`;
@@ -857,9 +902,19 @@ function haushaltSelbsttest() {
         const z = [a(0, "m1", 1000, [{ type: "tool_use", id: "r1", name: "Read", input: { file_path: "C:/x/scripts/lib/brief.cjs" } }]), a(30, "m2", 2000, [b(30, "s1", "WERKBANK_AUTOR=w1 node scripts/werkbank.cjs schritt I \"q\"")]), a(60, "m3", 3000, [b(60, "g1", "node scripts/werkbank.cjs blick --port 4496")]), JSON.stringify({ type: "user", timestamp: t(95), message: { content: [{ type: "tool_result", tool_use_id: "g1" }] } }), a(120, "m4", 4000, [b(120, "s2", "node scripts/werkbank.cjs schritt P \"x\" --blatt \"a | b\"")]), a(150, "m5", 5000), a(151, "m5", 5000, [])]; // prettier-ignore
         const J = journalAus(z);
         const s = J.map((x) => `${x.b}:${x.zuege}:${x.cr}`).join(" ");
-        if (s !== "Brief:1:1000 I:2:5000 P:2:9000") f.push(`das Journal schneidet die Stufen falsch: ${s}`);
+        // (A24a) der Stempel SCHLIESST seine Stufe: die Züge bis `schritt I` sind I, bis `schritt P` P, danach E
+        if (s !== "I:2:3000 P:2:7000 E:1:5000") f.push(`das Journal schneidet die Stufen falsch: ${s}`);
         if (!J[1] || J[1].griffe.get("blick") !== 1 || !J[1].warten.size || J[0].lesen.get("lib/brief.cjs") !== 1) f.push("das Journal nennt Griff, Warten oder Lesen nicht beim Namen");
-        if (!/^I 2 min · 2 Züge/.test(journalZeile(J[1]))) f.push(`die Zeile der Stufe: ${journalZeile(J[1])}`);
+        if (!/^P 2 min · 2 Züge/.test(journalZeile(J[1]))) f.push(`die Zeile der Stufe: ${journalZeile(J[1])}`);
+        // (A24a) der Brief endet mit der Antwort des Rufs `brief`, der Stempel über die Hand zählt, ein nachgereichtes I öffnet nichts,
+        // `lande` öffnet A; bis zum ersten `schritt I` zwei Züge
+        const zh = z.map((l) => l.replace('"name":"Read","input":{"file_path":"C:/x/scripts/lib/brief.cjs"}', '"name":"PowerShell","input":{"command":"& scripts/hand.ps1 brief --zeile A1"}').replace("node scripts/werkbank.cjs schritt I", "& scripts/hand.ps1 schritt I")); // prettier-ignore
+        zh.splice(1, 0, JSON.stringify({ type: "user", timestamp: t(10), message: { content: [{ type: "tool_result", tool_use_id: "r1" }] } }));
+        zh.push(a(160, "m6", 6000, [b(160, "s3", "node scripts/werkbank.cjs schritt I --blatt \"M a | 1\"")]), a(170, "m7", 7000, [b(170, "l1", "& scripts/hand.ps1 lande -m \"x\"")]), a(180, "m8", 8000)); // prettier-ignore
+        const Jh = journalAus(zh);
+        const sh = Jh.map((x) => `${x.b}:${x.zuege}:${x.cr}`).join(" ");
+        if (sh !== "Brief:1:1000 I:1:2000 P:2:7000 E:2:11000 A:2:15000") f.push(`der Brief, die Hand, das nachgereichte Blatt oder lande schneiden falsch: ${sh}`); // prettier-ignore
+        if (!Jh.vorI || Jh.vorI.zuege !== 2 || !/bis zum ersten `schritt I`: 2 Züge/.test(journalKurz(Jh))) f.push(`bis zum ersten schritt I: ${journalKurz(Jh)}`);
         if (journalAus(z.map((l) => l.replace("schritt I", "schritt --an w2 I"))).some((x) => x.b === "I")) f.push("eine Zeile an einen anderen Macher (`schritt --an`) schnitt eine Stufe");
         // die Schale (A21): zwei Bash-Rufe in I, einer wartete 35 s — dieselben Rufe über PowerShell zählen dort, Bash 0
         if (!/ · Bash 2 Rufe 35 s \(Mittel 17,5 s\)/.test(journalZeile(J[1]))) f.push(`die Schale der Stufe fehlt: ${journalZeile(J[1])}`);
@@ -960,4 +1015,4 @@ function haushaltSelbsttest() {
     if (!m.brach || !/gesagtHaelt/.test(m.brach)) f.push(`Mutante „Absage fällt“: der Nerv gesagtHaelt schwieg (aus ${m.aus})`);
     return f;
 }
-module.exports = { gesagtBlock, lastZeile, LAST_SOLL, nurNeu, GESAGT, gesagtAnlegen, kontextLast, LAST, journaleJuengste, journalSumme, JOURNAL, journalAus, journalZeile, transkriptVon, transkriptSuche, journalVon, HAUSHALT, HAUSHALT_BLATT, HAUSHALT_EICHE, eicheReset, eicheWoche, DECKEL, deckelVon, haushaltTafel, haushaltKopf, PREISE, haushaltZeile, haushaltName, haushaltFenster, haushaltFalte, haushaltRechnung, haushaltSoll, haushaltEiche, eicheJeProzent, haushaltLeser, usdText, haushaltSelbsttest }; // prettier-ignore
+module.exports = { gesagtBlock, lastZeile, LAST_SOLL, nurNeu, GESAGT, gesagtAnlegen, kontextLast, LAST, journaleJuengste, journalSumme, JOURNAL, journalAus, journalZeile, journalKurz,transkriptVon, transkriptSuche, journalVon, HAUSHALT, HAUSHALT_BLATT, HAUSHALT_EICHE, eicheReset, eicheWoche, DECKEL, deckelVon, haushaltTafel, haushaltKopf, PREISE, haushaltZeile, haushaltName, haushaltFenster, haushaltFalte, haushaltRechnung, haushaltSoll, haushaltEiche, eicheJeProzent, haushaltLeser, usdText, haushaltSelbsttest }; // prettier-ignore
