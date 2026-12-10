@@ -11082,7 +11082,21 @@
     // je Lage (die lange Achse längs u, dann längs w) jedes Rechteck des Felds samt dem Ring, dessen Zellen alle frei sind — das
     // nächste zur Mitte, dessen Gefälle (die größte Spanne der Höhe an Ecken, Kanten und Mitte über seiner Diagonale) trägt.
     // Liefert {u, w, L, B, quer} (quer: die lange Achse längs w), {wartet: true} (eine Höhe fehlt noch) oder null (kein Feld).
+    // (die Wahl ist EINE Funktion, `spielFeldSchritte`: diese Fassung fährt sie in einem Zug und hält an der ersten fehlenden Höhe)
     function spielFeldWahl(R) {
+        var it = spielFeldSchritte(R),
+            r;
+        do r = it.next();
+        while (!r.done && r.value !== SPIEL_FELD_WARTET);
+        return r.done ? r.value : { wartet: true };
+    }
+    // DIE WAHL DES FELDS IN SCHRITTEN (platz5 10.12., Rot zuerst c5b8bbaa22; Gebot 7): dieselbe Wahl als Generator — er gibt nach der
+    // Tafel, nach jeder Stufe und je 32 Rechtecken ab (der Wirt zahlt sie unter seinem Eimer) und, wo eine Höhe fehlt, SPIEL_FELD_WARTET:
+    // das nächste `next()` fragt DASSELBE Rechteck neu (die Rechtecke davor trugen ihre Höhen und fielen am Gefälle; der Grund ist eine
+    // Funktion des Orts). Bis hier rechnete der Wirt die ganze Wahl je Bild, solange eine Höhe fehlte: Debaunert 101 × 101 Zellen,
+    // 7 148 frei — 15,1 ms im Median, 43,9 ms die längste (:4496, 10.12.), über dem Eimer von 1 ms je Takt (GEDAECHTNIS_EIMER)
+    var SPIEL_FELD_WARTET = Object.freeze({ wartet: true });
+    function* spielFeldSchritte(R) {
         var F = SPIEL_GESETZ.feld,
             n = R.n,
             z = R.zelleM,
@@ -11094,6 +11108,7 @@
         var zu = function (i0, j0, a, b) {
             return S[(i0 + a) * (n + 1) + j0 + b] - S[i0 * (n + 1) + j0 + b] - S[(i0 + a) * (n + 1) + j0] + S[i0 * (n + 1) + j0];
         };
+        yield;
         for (var s = 0; s < F.stufen.length; s++) {
             var L = F.fa[0] * F.stufen[s],
                 B = F.fa[1] * F.stufen[s],
@@ -11102,17 +11117,20 @@
             for (var q = 0; q < 2; q++) {
                 var a = Math.ceil((q ? B : L) / z + (2 * F.ringM) / z) + 1,
                     b = Math.ceil((q ? L : B) / z + (2 * F.ringM) / z) + 1;
-                for (var i0 = 0; i0 + a <= n; i0++)
+                for (var i0 = 0; i0 + a <= n; i0++) {
                     for (var j0 = 0; j0 + b <= n; j0++) {
                         if (zu(i0, j0, a, b) > 0) continue;
                         var u = (i0 + (a - 1) / 2 - m) * z,
                             w = (j0 + (b - 1) / 2 - m) * z;
                         kand.push([Math.hypot(u, w), q, u, w]);
                     }
+                    if (i0 % 16 === 15) yield;
+                }
             }
             kand.sort(function (x, y) {
                 return x[0] - y[0] || x[1] - y[1] || x[2] - y[2] || x[3] - y[3];
             });
+            yield;
             for (var k = 0; k < kand.length; k++) {
                 var Q = kand[k],
                     hu = (Q[1] ? B : L) / 2,
@@ -11122,11 +11140,16 @@
                 for (var e = -1; e <= 1; e++)
                     for (var f = -1; f <= 1; f++) {
                         var y = R.hoehe(Q[2] + e * hu, Q[3] + f * hw);
-                        if (!Number.isFinite(y)) return { wartet: true };
+                        if (!Number.isFinite(y)) {
+                            yield SPIEL_FELD_WARTET;
+                            [e, f, lo, hi] = [-1, -2, Infinity, -Infinity]; // (dasselbe Rechteck von vorn: f++ setzt die erste Ecke)
+                            continue;
+                        }
                         lo = Math.min(lo, y);
                         hi = Math.max(hi, y);
                     }
                 if (hi - lo <= F.gefaelle * 2 * Math.hypot(hu, hw)) return { u: Q[2], w: Q[3], L: L, B: B, quer: Q[1] === 1 };
+                if (k % 32 === 31) yield;
             }
         }
         return null;
@@ -18844,6 +18867,8 @@
         brettErlaubt: brettErlaubt,
         spielGaesteWahl: spielGaesteWahl,
         spielFeldWahl: spielFeldWahl,
+        spielFeldSchritte: spielFeldSchritte,
+        SPIEL_FELD_WARTET: SPIEL_FELD_WARTET,
         spielSchiriZ: spielSchiriZ,
         spielProgramm: spielProgramm,
         spielProgrammSchritte: spielProgrammSchritte,

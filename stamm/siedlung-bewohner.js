@@ -5677,15 +5677,39 @@ class AnazhRealm_siedlung_bewohner {
     // → {u, w, L, B, quer, frei(x, z)} im Rahmen des Platzes, {wartet} oder null. Gemerkt je Plan und Bestand der Bauten.
     _spielFeld(S) {
         const KC = window.__koerperCore;
-        if (typeof KC.spielFeldWahl !== "function") return AnazhRealm._kernPflichtBruch("koerper:spielFeldWahl");
+        if (typeof KC.spielFeldSchritte !== "function")
+            return AnazhRealm._kernPflichtBruch("koerper:spielFeldSchritte");
         const F = KC.SPIEL_GESETZ.feld;
         const n = 2 * Math.round(F.reichM / F.zelleM) + 1;
         // (das Raster rechnet über Bilder, `_spielFeldRaster`: steht es nicht, wartet das Feld — `_spielTag` fragt erst, wenn es steht)
         const R = this._spielFeldRaster(S);
         if (!R) return { wartet: true };
-        const hoehe = (u, w) => ((q) => this._voxelSurfaceY(q.x, q.z) ?? NaN)(R.welt(u, w));
-        const W = KC.spielFeldWahl({ n, zelleM: F.zelleM, frei: R.zellen, hoehe });
-        return W && !W.wartet ? Object.assign(W, { frei: R.frei }) : W;
+        // DIE WAHL RECHNET ÜBER BILDER (platz5 10.12., Rot zuerst c5b8bbaa22; Gebot 7, Satz 8): die Schritte des Kerns
+        // (`spielFeldSchritte`) je Takt, bis `GEDAECHTNIS_EIMER.scheibeMs` verbraucht ist, gemerkt in `S.feldWahl` unter Raster, Tag und
+        // Kern; fehlt eine Höhe, fragt der nächste Takt DASSELBE Rechteck. Bis hier rechnete jeder Takt, in dem das Feld wartete, die
+        // ganze Wahl neu — Debaunert 15,1 ms im Median, 43,9 ms die längste (:4496), derweil das stehende Programm galt
+        const tag = Math.floor(this._weltTag());
+        let M = S.feldWahl;
+        if (!M || M.R !== R || M.tag !== tag || M.KC !== KC) {
+            const hoehe = (u, w) => ((q) => this._voxelSurfaceY(q.x, q.z) ?? NaN)(R.welt(u, w));
+            M = S.feldWahl = {
+                R,
+                tag,
+                KC,
+                it: KC.spielFeldSchritte({ n, zelleM: F.zelleM, frei: R.zellen, hoehe }),
+                W: undefined,
+            };
+        }
+        if (M.W !== undefined) return M.W;
+        const r = AnazhRealm.scheibeFahren(
+            M.it,
+            AnazhRealm.GEDAECHTNIS_EIMER.scheibeMs,
+            undefined,
+            KC.SPIEL_FELD_WARTET
+        );
+        if (!r.done) return { wartet: true };
+        M.it = null;
+        return (M.W = r.value ? Object.assign(r.value, { frei: R.frei }) : null);
     }
     // DAS RASTER DES FREIEN GRUNDS (platz5, Schlange A16; Gebot 7): ein Gedächtnis je Plan und Bestand der Bauten, gerechnet über Bilder
     // — je Takt Zellen, bis `GEDAECHTNIS_EIMER.scheibeMs` verbraucht ist (wenigstens eine). → das Raster | null, solange es rechnet. Bis
@@ -9797,12 +9821,13 @@ AnazhRealm.gedaechtnisFielBruch = (name, alt, liste, schluessel) =>
 // zahlte der Eimer ganze Abende (≈ 32 ms, nach einem Tausch der erste 57–68 ms in einem Bild), bis A16a das Programm in einem Stück
 // (48–77 ms, OMEN 9.12.)
 AnazhRealm.GEDAECHTNIS_EIMER = Object.freeze({ msJeBild: 1.5, scheibeMs: 1 });
-// (rein bis auf die Uhr) fährt den Schritt `it` (ein Generator), bis `budgetMs` verbraucht ist — wenigstens einen Schritt → { done, value }
-AnazhRealm.scheibeFahren = (it, budgetMs, uhr = () => performance.now()) => {
+// (rein bis auf die Uhr) fährt den Schritt `it` (ein Generator), bis `budgetMs` verbraucht ist — wenigstens einen Schritt — oder er
+// `halt` abgibt (er wartet auf die Welt: der nächste Takt fragt neu) → { done, value }
+AnazhRealm.scheibeFahren = (it, budgetMs, uhr = () => performance.now(), halt) => {
     const t0 = uhr();
     let r;
     do r = it.next();
-    while (!r.done && uhr() - t0 < budgetMs);
+    while (!r.done && (halt === undefined || r.value !== halt) && uhr() - t0 < budgetMs);
     return r;
 };
 // DER ABEND DES BUCHS IN SCHRITTEN (rein bis auf das Buch `B.buch`, das er am Ende schreibt): das Programm des Tags `d` (steht es schon —
@@ -9858,6 +9883,21 @@ AnazhRealm._bewohnerGedaechtnisSelbsttest = () => {
     for (let r = null, k = 0; k < 6 && !(r && r.done); k++) (r = AnazhRealm.scheibeFahren(zehn, 1, () => t)), fahrten.push(r.done ? r.value : Math.round(t / 0.4)); // prettier-ignore
     if (fahrten.join() !== "3,6,9,ende") f.push(`scheibeFahren: ${fahrten.join()} statt 3,6,9,ende`);
     if (AnazhRealm.scheibeFahren({ next: () => ({ done: true, value: 7 }) }, 1, () => 0).value !== 7) f.push("scheibeFahren: ein Schritt ohne Halt kommt nicht heraus"); // prettier-ignore
+    // die Wahl des Felds in Schritten (koerper `spielFeldSchritte`, `_spielFeld`): 13 × 13 freie Zellen, die Höhe fehlt erst — der Eimer
+    // hält am Warten, ohne Uhr; kommt die Höhe, steht dasselbe Feld wie die Wahl in einem Zug
+    const KC = globalThis.__koerperCore;
+    if (KC && typeof KC.spielFeldSchritte === "function") {
+        let fehlt = true;
+        const R = { n: 13, zelleM: 2, frei: new Array(169).fill(1), hoehe: () => (fehlt ? NaN : 0) };
+        const it = KC.spielFeldSchritte(R);
+        const r0 = AnazhRealm.scheibeFahren(it, Infinity, () => 0, KC.SPIEL_FELD_WARTET);
+        fehlt = false;
+        const r1 = AnazhRealm.scheibeFahren(it, Infinity, () => 0, KC.SPIEL_FELD_WARTET);
+        const W = KC.spielFeldWahl(R);
+        if (r0.done || r0.value !== KC.SPIEL_FELD_WARTET)
+            f.push("spielFeldSchritte: die fehlende Höhe hält den Eimer nicht");
+        if (!r1.done || JSON.stringify(r1.value) !== JSON.stringify(W) || !W) f.push(`spielFeldSchritte: ${JSON.stringify(r1.value)} statt ${JSON.stringify(W)}`); // prettier-ignore
+    }
     if (!AnazhRealm.eimerBruch("das Buch der Abende", 2)) f.push("NERV eimerBruch: provoziert still");
     if (AnazhRealm.eimerBruch("das Buch der Abende", 1) || AnazhRealm.eimerBruch("das Buch der Abende", 0)) f.push("NERV eimerBruch: feuert ohne Bruch"); // prettier-ignore
     return f;
