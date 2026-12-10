@@ -87,6 +87,95 @@ async function taktLaufen(dt, n) {
     return +(st.spielZeit - z0).toFixed(3); // eslint-disable-line no-undef
 }
 
+// DER GANG DER FAHRT (platz5, B3d — Sprosse erleben.spieler.praesenz#1): je Schritt drückt die Tür `tasten` echte Tasten (CDP, die
+// Eingabe des Geräts, wie der Spieler sie drückt; W und S im Wechsel, der Spieler bleibt, wo er stand) — jede aus der Ruhe, die das
+// Spiel selbst misst (`_leibAntwortZahl.still`), gehalten bis das Bild den Leib zeigt (die Probe fällt: `n` oder `ohne` wächst), dann
+// los. Gemessen wird NICHT hier: die Ratschen des Spiels rechnen an jedem Bild ohnehin (dirigent-takt `_leibAntwortBild`, koerper-leib
+// `_fussNerv`, die Kamera am Boden), die Fahrt liest ihre Differenz. Band: Ivkovic et al. 2015 (CHI: lokale Latenz ab 41 ms mindert
+// die Leistung) → bild_leib_antwort_p95_ms ≤ 50; Prášák, Hoyet & O'Sullivan 2011 (Fuß neben dem Grund sichtbar ab 21 mm) → ≤ 3 cm
+const GANG = Object.freeze({ tasten: 8, ruheBilder: 3, ruheMax: 120, trefferMax: 60, keys: [["KeyW", "w", 87], ["KeyS", "s", 83]] }); // prettier-ignore
+// der Loop der Seite läuft während der Tasten (in der Seite) → lief er vorher
+function gangLoop(an) {
+    const R = st.renderer; // eslint-disable-line no-undef
+    const lief = typeof R.getAnimationLoop === "function" && !!R.getAnimationLoop();
+    if (an !== lief) __loop(an); // eslint-disable-line no-undef
+    return lief;
+}
+// warten in der Seite: `ruhe` (der Leib steht `bilder` gezeichnete Bilder still, die Tafel trägt keinen Weg) oder `treffer` (die Probe
+// seit `n0`/`o0` fiel) → { ok, k, n, ohne }
+async function gangWarte(art, n0, o0, bilder, max) {
+    let [k, ruhig, t, dtMax] = [0, 0, performance.now(), 0];
+    const t0 = t;
+    for (; k < max; k++) {
+        const A = r._leibAntwortZahl || {}; // eslint-disable-line no-undef
+        ruhig = A.still && !A.geht ? ruhig + 1 : 0;
+        if (art === "ruhe" ? ruhig >= bilder : (A.n || 0) > n0 || (A.ohne || 0) > o0) return { ok: true, k, n: A.n || 0, ohne: A.ohne || 0, ms: Math.round(performance.now() - t0), dtMax: Math.round(dtMax), letzt: A.letzt }; // prettier-ignore
+        await new Promise(requestAnimationFrame);
+        dtMax = Math.max(dtMax, performance.now() - t);
+        t = performance.now();
+    }
+    const A = r._leibAntwortZahl || {}; // eslint-disable-line no-undef
+    return { ok: false, k, n: A.n || 0, ohne: A.ohne || 0, ms: Math.round(performance.now() - t0), dtMax: Math.round(dtMax) };
+}
+// die Ratschen (in der Seite): `vor` null → ihr Stand; sonst das Maß seit `vor` mit koerper `faecherP` (die EINE Lesung der Fächer)
+function gangRatschen(vor) {
+    const KL = (typeof AnazhRealm !== "undefined" ? AnazhRealm : r.constructor)._leibTakt(); // eslint-disable-line no-undef
+    const [A, N, p] = [r._leibAntwortZahl || {}, r._leibAmBodenZahl || {}, st.playerMesh.position]; // eslint-disable-line no-undef
+    const L = (x) => (Array.isArray(x) ? x.slice() : []);
+    const j = { hist: L(A.hist), warten: L(A.warten), zeichnen: L(A.zeichnen), erst: (A.bilder || [])[1] || 0, n: A.n || 0, ohne: A.ohne || 0, fuss: L(N.hist), fussN: N.fuss || 0, fussBruch: N.fussBruch || 0, kamera: N.kamera || 0, kameraBruch: N.kameraBruch || 0, lage: [p.x, p.y, p.z] }; // prettier-ignore
+    if (!vor) return j;
+    const d = (k) => j[k].map((v, i) => v - (vor[k][i] || 0));
+    const q = (H, b) => {
+        const v = KL.faecherP(H, b, 0.95);
+        return Number.isFinite(v) ? v : v === Infinity ? "über dem letzten Fach" : null;
+    };
+    const n = j.n - vor.n;
+    const fb = KL.LEIB_ANTWORT_BILD.fachMs;
+    return { bild_leib_antwort_p95_ms: q(d("hist"), fb), n, ohne: j.ohne - vor.ohne, im_ersten_bild: n ? +((j.erst - vor.erst) / n).toFixed(2) : null, warten_p95_ms: q(d("warten"), fb), zeichnen_p95_ms: q(d("zeichnen"), fb), fuss_p95_cm: q(d("fuss"), 0.5), fuss_n: j.fussN - vor.fussN, fuss_bruch: j.fussBruch - vor.fussBruch, bilder_kamera_im_fels: j.kameraBruch - vor.kameraBruch, kamera_bilder: j.kamera - vor.kamera, weg_m: +Math.hypot(j.lage[0] - vor.lage[0], j.lage[2] - vor.lage[2]).toFixed(2) }; // prettier-ignore
+}
+// die Tasten eines Schritts: der Loop läuft, jede Taste aus der Ruhe bis zur Probe → { gedrueckt, treffer, ohne, unruhe }
+async function gangTasten(T, g, k) {
+    const z = { gedrueckt: 0, treffer: 0, ohne: 0, unruhe: 0, je: [] }; // je Taste „Antwort ms / Bilder bis zu ihr / längster Bild-Abstand ms / Bild in der Ruhe davor ms“
+    const lief = await T.page.evaluate(gangLoop, true);
+    try {
+        for (let i = 0; i < k && !T.abgebrochen(); i++) {
+            const R = await T.page.evaluate(gangWarte, "ruhe", 0, 0, GANG.ruheBilder, GANG.ruheMax);
+            if (!R.ok) {
+                z.unruhe++;
+                continue;
+            }
+            const [code, key, vk] = GANG.keys[g.tasten++ % GANG.keys.length];
+            await g.cdp.send("Input.dispatchKeyEvent", { type: "keyDown", code, key, windowsVirtualKeyCode: vk });
+            try {
+                const W = await T.page.evaluate(gangWarte, "treffer", R.n, R.ohne, 0, GANG.trefferMax);
+                z.gedrueckt++;
+                z.je.push(`${Math.round(W.letzt) || "—"}/${W.k}/${W.dtMax}/${Math.round(R.ms / Math.max(1, R.k))}`);
+                if (W.n > R.n) z.treffer++;
+                else z.ohne++;
+            } finally {
+                await g.cdp.send("Input.dispatchKeyEvent", { type: "keyUp", code, key, windowsVirtualKeyCode: vk });
+            }
+        }
+    } finally {
+        if (!lief) await T.page.evaluate(gangLoop, false);
+    }
+    for (const q of ["treffer", "ohne", "unruhe"]) g[q] += z[q];
+    g.je = (g.je || []).concat(z.je);
+    return z;
+}
+// die Zeile des Gangs (der Rufer druckt das Maß der Fahrt; die Wörter der Sprosse beim Namen)
+const gangZeile = (g) => {
+    const M = g.mass || {};
+    return `GANG ${g.tasten} Tasten (W/S): ${g.treffer} Proben · ${g.ohne} ohne Antwort · ${g.unruhe} ohne Ruhe · bild_leib_antwort_p95_ms ${M.bild_leib_antwort_p95_ms ?? "—"} (n ${M.n ?? 0}, Soll ≤ 50; im ersten Bild ${M.im_ersten_bild ?? "—"}, Warten p95 ${M.warten_p95_ms ?? "—"} ms, Zeichnen p95 ${M.zeichnen_p95_ms ?? "—"} ms) · fuss_p95_cm ${M.fuss_p95_cm ?? "—"} (${M.fuss_n ?? 0} Füße, ${M.fuss_bruch ?? 0} über 3 cm) · bilder_kamera_im_fels ${M.bilder_kamera_im_fels ?? "—"} von ${M.kamera_bilder ?? 0} · Netto-Weg ${M.weg_m ?? "—"} m · je Taste Antwort ms/Bilder/längster Abstand ms/Bild in der Ruhe davor ms ${(g.je || []).join(" ")}`; // prettier-ignore
+};
+// das Auge im Abstand `x` vor dem Ding, über dem Boden (am Hang lag die Linie zum Ding unter dem Grund) → die Pose des Bilds
+async function augeAuf(T, von, ding, x) {
+    const ort = F.ortImAbstand(von, ding, x);
+    const gy = await T.page.evaluate((px, pz) => (typeof window.anazhRealm.getTerrainHeightAt === "function" ? window.anazhRealm.getTerrainHeightAt(px, pz) : NaN), ort[0], ort[2]); // prettier-ignore
+    if (Number.isFinite(gy) && ort[1] < gy + WEGE_BAND.bodenM) ort[1] = +(gy + WEGE_BAND.bodenM).toFixed(2);
+    return { px: ort[0], py: ort[1], pz: ort[2], lx: ding[0], ly: ding[1], lz: ding[2] };
+}
+
 const zahl3 = (v, k) => {
     const x = Array.isArray(v) ? v.map(Number) : String(v || "").split(",").map(Number);
     if (x.length !== 3 || !x.every(Number.isFinite)) throw new Error(`${k} erwartet x,y,z, nicht „${v}“`);
@@ -187,7 +276,8 @@ async function fahrt(T, b) {
     } catch (e) {
         return { fehler: e.message };
     }
-    if (!["abstand", "uhr", "takt"].includes(a.name)) return { fehler: `fahrt ${a.name}: die Welt fährt abstand (die Kamera auf das Ziel), uhr (die Stunde 0–24) und takt mit Ziel (die Bahn eines Dings); Regler und Alter fährt das Studio` }; // prettier-ignore
+    if (!["abstand", "uhr", "takt", "gang"].includes(a.name)) return { fehler: `fahrt ${a.name}: die Welt fährt abstand (die Kamera auf das Ziel), uhr (die Stunde 0–24), takt mit Ziel (die Bahn eines Dings) und gang (echte Tasten, die Kamera im Abstand auf den Spieler); Regler und Alter fährt das Studio` }; // prettier-ignore
+    if (a.name === "gang" && !(Math.min(a.von, a.bis) > 0)) return { fehler: "fahrt gang: die Achse ist der Abstand der Kamera zum Spieler in Metern (gang=12>3:3)" };
     if (a.name === "uhr" && !(Math.min(a.von, a.bis) >= 0 && Math.max(a.von, a.bis) <= 24)) return { fehler: "fahrt uhr: die Stunde gilt von 0 bis 24" };
     if (a.name === "takt" && !b.ziel) return { fehler: "fahrt takt: die Welt läuft ihren Takt nur mit einem Ziel, dem die Kamera folgt (--ziel \"tier hirsch\")" }; // prettier-ignore
     if (a.n > F.FAHRT.weltMax) return { fehler: `fahrt ${a.name}: ${a.n} Schritte in der geteilten Welt — höchstens ${F.FAHRT.weltMax}` };
@@ -211,8 +301,15 @@ async function fahrt(T, b) {
     // (platz8, B3d) `abstand` mit Ziel: die Kamera steht je Schritt im Abstand vor dem Ding, wo es JETZT ist (der Gehende läuft davon)
     const bahn = a.name === "takt" || (a.name === "abstand" && b.ziel) ? { ziel: String(b.ziel), id: null, lage: [], takt: [] } : null; // prettier-ignore
     const uhrVor = a.name === "uhr" ? await T.page.evaluate(() => (typeof window.__uhrVor === "function" ? window.__uhrVor() : null)) : null; // eslint-disable-line no-undef
+    // (platz5, B3d) `gang`: die Tasten gehen als Eingabe des Geräts (CDP, wie der Spieler sie drückt) — der Klick fängt den Zeiger
+    const gang = a.name === "gang" ? { cdp: await T.page.target().createCDPSession(), vor: null, tasten: 0, treffer: 0, ohne: 0, unruhe: 0 } : null; // prettier-ignore
     let nichtGefahren = [];
     try {
+        if (gang) {
+            const vp = (T.page.viewport && T.page.viewport()) || { width: 640, height: 360 };
+            for (const type of ["mousePressed", "mouseReleased"]) await gang.cdp.send("Input.dispatchMouseEvent", { type, x: vp.width / 2, y: vp.height / 2, button: "left", clickCount: 1 }); // prettier-ignore
+            gang.vor = await T.page.evaluate(gangRatschen, null);
+        }
         for (const [i, x] of werte.entries()) {
             const s = (Date.now() - t0) / 1000;
             if (i && s + s / i > deckelS) {
@@ -230,15 +327,12 @@ async function fahrt(T, b) {
                 if (!bahn.id) Object.assign(bahn, { id: D.id, name: D.name, weg: D.weg });
                 bahn.lage.push(D.lage);
                 pose = D.pose;
-                if (a.name === "abstand") {
-                    const ding = [D.lage[0], (Number.isFinite(D.y) ? D.y : auf[1]) + WEGE_BAND.dingHochM, D.lage[1]];
-                    const ort = F.ortImAbstand(von, ding, x);
-                    // (das Auge steht über dem Boden, wie die Pose der Bahn: am Hang lag die Linie zum Ding unter dem Grund)
-                    const gy = await T.page.evaluate((px, pz) => (typeof window.anazhRealm.getTerrainHeightAt === "function" ? window.anazhRealm.getTerrainHeightAt(px, pz) : NaN), ort[0], ort[2]); // prettier-ignore
-                    if (Number.isFinite(gy) && ort[1] < gy + WEGE_BAND.bodenM) ort[1] = +(gy + WEGE_BAND.bodenM).toFixed(2);
-                    pose = { px: ort[0], py: ort[1], pz: ort[2], lx: ding[0], ly: ding[1], lz: ding[2] };
-                }
+                if (a.name === "abstand") pose = await augeAuf(T, von, [D.lage[0], (Number.isFinite(D.y) ? D.y : auf[1]) + WEGE_BAND.dingHochM, D.lage[1]], x); // prettier-ignore
                 schritt.ding = { lage: D.lage, gier: D.gier, nah: D.nah, weg: D.weg, fuss: D.fuss || null };
+            } else if (gang) {
+                schritt.tasten = await gangTasten(T, gang, Number(b.tasten) || GANG.tasten);
+                const P = await T.page.evaluate(() => { const p = st.playerMesh.position; return [p.x, p.y, p.z]; }); // eslint-disable-line no-undef
+                pose = await augeAuf(T, von, [P[0], P[1] + WEGE_BAND.dingHochM, P[2]], x);
             } else {
                 const ort = a.name === "abstand" ? F.ortImAbstand(von, auf, x) : von;
                 pose = { px: ort[0], py: ort[1], pz: ort[2], lx: auf[0], ly: auf[1], lz: auf[2] };
@@ -257,7 +351,10 @@ async function fahrt(T, b) {
         schritte.push({ fehler: String((e && e.message) || e) });
     } finally {
         if (uhrVor) await T.page.evaluate((v) => window.__uhrZurueck && window.__uhrZurueck(v), uhrVor).catch(() => {}); // eslint-disable-line no-undef
+        if (gang) await gang.cdp.detach().catch(() => {});
     }
+    // der Gang: das Maß der Ratschen seit dem ersten Schritt, gelesen in der Seite mit koerper `faecherP` (die Wörter der Sprosse)
+    if (gang) Object.assign(gang, { mass: gang.vor ? await T.page.evaluate(gangRatschen, gang.vor) : null, cdp: undefined, vor: undefined });
     // die Bahn: der Weg des Dings je Schritt in Metern (die Bewegung, der die Kamera folgte)
     if (bahn) bahn.wegM = bahn.lage.slice(1).map((p, i) => +Math.hypot(p[0] - bahn.lage[i][0], p[1] - bahn.lage[i][1]).toFixed(2));
     const sGesamt = +((Date.now() - t0) / 1000).toFixed(1);
@@ -266,8 +363,8 @@ async function fahrt(T, b) {
     const bilder = schritte.filter((q) => !q.fehler).map((q) => pngAn(T, q.datei));
     const m = F.fahrtMass(a, gefahren, bilder.map((p) => (p ? F.daumen(p.u8, p.W, p.H) : null)), []);
     const tuer = tuerName(T);
-    const mass = { dBild: m.dBild, spruenge: m.spruenge, zeile: m.zeile, fehlen: bilder.filter((p) => !p).length, tuer };
-    return { datei: streifenAb(T, `fahrt-${T.port}-${a.name}-streifen.png`, bilder, new Set(m.spruenge.map((q) => q.i + 1))), tuer, fahrt: { achse: a, werte: gefahren, auf, von, schritte, ...(bahn ? { bahn } : {}), s: sGesamt, deckelS, nichtGefahren, mass } }; // prettier-ignore
+    const mass = { dBild: m.dBild, spruenge: m.spruenge, zeile: gang ? `${m.zeile}\n  ${gangZeile(gang)}` : m.zeile, fehlen: bilder.filter((p) => !p).length, tuer }; // prettier-ignore
+    return { datei: streifenAb(T, `fahrt-${T.port}-${a.name}-streifen.png`, bilder, new Set(m.spruenge.map((q) => q.i + 1))), tuer, fahrt: { achse: a, werte: gefahren, auf, von, schritte, ...(bahn ? { bahn } : {}), ...(gang ? { gang } : {}), s: sGesamt, deckelS, nichtGefahren, mass } }; // prettier-ignore
 }
 
 const WEGE = Object.freeze({ "/reise": reise, "/reise-erst": reiseErst, "/reise-steht": reiseSteht, "/fahrt": fahrt });
@@ -359,6 +456,27 @@ async function wegeSelbsttest() {
     const kam = B.rufe.map(([, l]) => l.px).join(",");
     if (kam !== "4,5,6" || fb.fahrt.bahn.id !== "c1" || fb.fahrt.bahn.wegM.join() !== "1,1") f.push(`die Bahn: Kamera ${kam}, ${JSON.stringify(fb.fahrt.bahn)}`);
     if (!(await fahrt(B.T, { achse: "takt=0>2:3", auf: [0, 90, 0] })).fehler) f.push("der Takt ohne Ziel lief");
+    // der Gang: je Schritt `tasten` echte Tasten (keyDown/keyUp gepaart, W/S im Wechsel), jede aus der Ruhe bis zur Probe, EIN Bild je
+    // Schritt mit dem Auge am Spieler; das Maß der Ratschen trägt die Zeile. Die Mutante (eine Taste ohne keyUp) fällt am Paar
+    {
+        const G = tuer(true);
+        const tasten = [];
+        let [n, loop] = [0, false];
+        G.T.page = {
+            target: () => ({ createCDPSession: async () => ({ send: async (w, e) => void (w === "Input.dispatchKeyEvent" && tasten.push(`${e.type}:${e.key}`)), detach: async () => {} }) }), // prettier-ignore
+            evaluate: async (fn, ...a) => {
+                if (fn === gangLoop) return [loop, (loop = a[0])][0];
+                if (fn === gangWarte) return a[0] === "ruhe" ? { ok: true, k: 3, n, ohne: 0 } : { ok: true, k: 2, n: ++n, ohne: 0 };
+                if (fn === gangRatschen) return a[0] ? { bild_leib_antwort_p95_ms: 17, n: n - a[0].n, weg_m: 0.1 } : { n };
+                return fn.toString().includes("playerMesh") ? [5, 90, 5] : fn.toString().includes("voxelChunks") ? true : NaN;
+            },
+        };
+        const fg = await fahrt(G.T, { achse: "gang=12>4:2", tasten: 3, auf: [0, 90, 0], von: [0, 95, 40] });
+        const paar = tasten.join(" ");
+        const g = fg.fahrt && fg.fahrt.gang;
+        if (paar !== "keyDown:w keyUp:w keyDown:s keyUp:s keyDown:w keyUp:w keyDown:s keyUp:s keyDown:w keyUp:w keyDown:s keyUp:s" || G.rufe.filter(([w]) => w === "/bild").length !== 2 || !g || g.treffer !== 6 || g.mass.n !== 6 || !/bild_leib_antwort_p95_ms 17 \(n 6/.test(fg.fahrt.mass ? fg.fahrt.mass.zeile : (fg.mass || {}).zeile || "")) f.push(`der Gang: ${paar} · ${JSON.stringify(g)} · ${JSON.stringify(fg).slice(0, 300)}`); // prettier-ignore
+        if (!(await fahrt(G.T, { achse: "gang=0>4:2", auf: [0, 90, 0], von: [0, 95, 40] })).fehler) f.push("der Gang mit Abstand 0 lief");
+    }
     // die Mutante: eine Fahrt, die je Schritt eine Schau fährt (der Weg vor reise1), stünde hier mit 3 Schauen — der Fall zählt sie
     if (Fe.rufe.filter(([w]) => w === "/schau").length !== 1) f.push("die ferne Fahrt fuhr mehr als EINE Schau");
     // das Ding der Bahn in der Seite: der Text wird eine Funktion, und das Auge unter dem Boden steigt über ihn
