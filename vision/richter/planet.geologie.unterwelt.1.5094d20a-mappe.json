@@ -1,0 +1,53 @@
+{
+ "leiter": "planet.geologie.unterwelt",
+ "sprosse": 1,
+ "sha": "5094d20ae75b3958a6a0973a68a49253f3f1380e",
+ "datum": "2026-12-10T18:11:06.621Z",
+ "soll": "Mündungen je km² an 3 Saaten im Band; Mund im Bild an ≥ 90 % im Fels",
+ "geraete": [
+  {
+   "geraet": "radeon",
+   "richter": {
+    "wert": "mund_bild_pct 94 % (≥ 90) · muendungen_je_km2_min 0.127 zahl/km² (≥ 0.02) · muendungen_je_km2_max 0.167 zahl/km² (≤ 0.86)",
+    "urteil": "GRÜN"
+   },
+   "preis": {
+    "fehlt": "die Mappe trägt keinen Preis — der Preis ist die Leiter same.preis"
+   }
+  }
+ ],
+ "nerv": {
+  "art": "GRÜN",
+  "quelle": "mappe: das K des Machers bei lande (scripts/lib/mappe.cjs buchtAus → tafel-akte.cjs mappeAkten)",
+  "autor": "ankunft2",
+  "tuer": 4496,
+  "mappe": "artifacts/meister-1012/ankunft2-mappe.html",
+  "bild": "../AnazhRealm-falte/ankunft2-C21-nachher.jpg",
+  "woerter": [
+   {
+    "wort": "mund_bild_pct",
+    "vorher": null,
+    "wert": 94,
+    "richtung": "≥",
+    "soll": 90,
+    "einheit": "%"
+   },
+   {
+    "wort": "muendungen_je_km2_min",
+    "vorher": 1,
+    "wert": 0.127,
+    "richtung": "≥",
+    "soll": 0.02,
+    "einheit": "zahl/km²"
+   },
+   {
+    "wort": "muendungen_je_km2_max",
+    "vorher": 14,
+    "wert": 0.167,
+    "richtung": "≤",
+    "soll": 0.86,
+    "einheit": "zahl/km²"
+   }
+  ]
+ }
+}
