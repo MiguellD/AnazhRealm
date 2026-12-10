@@ -794,9 +794,17 @@ class AnazhRealm_dirigent_takt {
             A.rundumGefragt = s;
             if (!this._weltbildLuecken(true).length) A.rundum = s;
         }
-        if (A.steht != null) return;
+        // DIE NACHFÜLLER NACH `steht` (A16b): im selben Fenster des Verlaufs je schrittS gefragt — die Sekunde, in der sie schlossen
+        if (A.steht != null) {
+            if (st._weltbildDa && s <= V.n * V.schrittS && !(s - (A.nachGefragt ?? -Infinity) < V.schrittS)) {
+                A.nachGefragt = s;
+                this._ankunftNachTakt(A, this._ankunftOffen(o.leute), s);
+            }
+            return;
+        }
         const Z = this._ankunftOffen(o.leute);
         this._halterStillUrteil(A, Z, s);
+        this._ankunftNachTakt(A, Z, s);
         let leer = !!st._weltbildDa && !Z.sonst;
         for (const k of AnazhRealm.ANKUNFT_STUFEN) {
             const n = Z[k];
@@ -831,6 +839,25 @@ class AnazhRealm_dirigent_takt {
     // bleibt offen, bis ihr Bild steht. Bis hier zog ihn ein Nachzieher nach 10 s an den Kopf der Schlange (`_ankunftZiehe`) und ab
     // 60 s gab ihn eine grobe Freigabe ohne Bild frei — beides fiel mit der Ursache: die Schlange der Karten ordnet je Bild der Schirm
     // (`karteRang`), und der Term der Bauten fragt den Kegel des Culls (`_stadtAusserKegel`). O(Terme) je Takt, nur solange sie offen ist
+    // DIE NACHFÜLLER DER ANKUNFT (A16b, `ankunftNachUrteil`): je Stufe die Sekunde, in der ihr Nachfüller schloss (`A.nach`), ihr
+    // Meistes, ihr Halter; der Nerv nennt einen Nachfüller, der HALTER_STILL.meldeS nach `steht` noch offen ist, einmal beim Namen
+    _ankunftNachTakt(A, Z, s) {
+        const N = Z.nach;
+        if (!N) return;
+        const B = A.nach || (A.nach = {});
+        const offen = {};
+        for (const k of AnazhRealm.ANKUNFT_STUFEN) {
+            offen[k] = N[k] | 0;
+            if (offen[k]) B[k] = null;
+            else if (B[k] == null) B[k] = s;
+        }
+        const H = A.nachHalter || (A.nachHalter = {});
+        for (const k in N.terme) H[k] = N.terme[k].halter;
+        for (const k of AnazhRealm.ankunftNachUrteil(A, offen, s)) {
+            const t = Object.keys(N.terme).filter((x) => AnazhRealm.ANKUNFT_TERME[x] === k);
+            this._bruchMelden(`NACHFÜLLER OFFEN: die Stufe ${k} der Ankunft „${A.art}“ füllt ${Math.round(s - A.steht)} s nach dem ersten Bild noch nach — ${offen[k]} offen, es hält: ${t.map((x) => String(N.terme[x].halter).slice(0, 160)).join(" · ")} (Schwelle ${AnazhRealm.HALTER_STILL.meldeS} s; Unreal World Partition 2021: Nachfüller streamen, sie halten nicht; Täter: der Halter, gelesen in stamm/dirigent-takt.js _ankunftNachTakt)`); // prettier-ignore
+        }
+    }
     _halterStillUrteil(A, Z, s) {
         const H = A.still || (A.still = {});
         const G = AnazhRealm.HALTER_STILL;
@@ -839,8 +866,8 @@ class AnazhRealm_dirigent_takt {
             const stufe = AnazhRealm.ANKUNFT_TERME[k];
             this._bruchMelden(`ANKUNFT STEHT STILL: ${stufe ? `die Stufe ${stufe}` : "das Bild"} der Ankunft „${A.art}“ hält der Term ${k} ${Math.round(s - H[k].ab)} s ohne Regung — es hält: ${String(S.halter || k).slice(0, 200)} (Schwelle ${G.meldeS} s, Deckel des ersten Weltbilds; Nielsen 1993: 10 s; Täter: der Halter, gelesen in stamm/dirigent-takt.js _halterStillUrteil)`); // prettier-ignore
         };
-        for (const k in Z.still) urteile(k, Z.still[k]);
-        for (const k of ["blick", "zeichnet", "verkehr"]) if (Z.terme[k]) urteile(k, Z.terme[k]);
+        // die Nachfüller (ANKUNFT_NACH) halten die Ankunft nicht — sie nennt nach `steht` der Nerv der Nachfüller (`_ankunftNachTakt`)
+        for (const k in Z.still) if (AnazhRealm.ankunftHaelt(k)) urteile(k, Z.still[k]);
         for (const k in H) if (!Z.still[k] && !(k in Z.terme)) delete H[k]; // ein Term, der schloss, beginnt neu
     }
     // DER WALD DER ANKUNFT IST OFFEN (ankunft3; Gebot 7: die Ankunft kostet, was der Schirm am NEUEN Ort zeigt): die jüngste Ankunft
@@ -888,15 +915,24 @@ class AnazhRealm_dirigent_takt {
         // `still`: je Term des Blicks (mit Stufe oder ohne) seine Zahl, sein Halter und sein Zeuge (das erste Ding, das ihn hält) — das
         // Urteil über den stillen Halter (`halterStill`, `_ankunftStufenTakt`) liest sie; nicht aufzählbar wie `zeilen`
         Object.defineProperty(Z, "still", { value: {}, enumerable: false });
+        // `nach`: die Nachfüller (ANKUNFT_NACH) je Stufe und je Term — sie halten keine Stufe, `steht` wartet nicht auf sie; nicht
+        // aufzählbar: ein Leser der Stufen (die Tür, ANKUNFT_OFFEN) sähe sonst ein offenes Feld
+        Object.defineProperty(Z, "nach", { value: { boden: 0, bauten: 0, wald: 0, leute: 0, wagen: 0, terme: {} }, enumerable: false }); // prettier-ignore
         const pm = st.playerMesh;
         if (!pm) return Z;
         const T = AnazhRealm.ANKUNFT_TERME;
         const term = (k, n, halter) => {
-            const t = Z.terme[k] || (Z.terme[k] = { n: 0, halter });
+            const N = AnazhRealm.ankunftHaelt(k) ? Z.terme : Z.nach.terme;
+            const t = N[k] || (N[k] = { n: 0, halter });
             t.n += n;
         };
+        const zaehle = (k, n, halter) => {
+            if (AnazhRealm.ankunftHaelt(k)) Z[T[k]] += n;
+            else Z.nach[T[k]] += n;
+            term(k, n, halter);
+        };
         for (const l of this._weltbildLuecken()) {
-            if (T[l.term]) ((Z[T[l.term]] += l.n), term(l.term, l.n, l.halter || l.satz));
+            if (T[l.term]) zaehle(l.term, l.n, l.halter || l.satz);
             else Z.sonst += l.n;
             const S =
                 Z.still[l.term] || (Z.still[l.term] = { n: 0, halter: l.halter || l.satz, zeuge: l.zeuge || null });
@@ -911,15 +947,15 @@ class AnazhRealm_dirigent_takt {
         if (uhr) this._perfSenseLap("_weltbildLuecken");
         const gerendert = st.renderer && !st.renderer._isHeadlessNull;
         const blick = leute != null ? leute | 0 : gerendert ? this._bewohnerBlickOffen() : 0;
-        if (blick) (Z.leute += blick), term("blick", blick, `Leute im Blick ${blick} (siedlung-bewohner _bewohnerBlickOffen: Werk der Liste, Nah-Wahl, Ungeborene)`); // prettier-ignore
+        if (blick) zaehle("blick", blick, `Leute im Blick ${blick} (siedlung-bewohner _bewohnerBlickOffen: Werk der Liste, Nah-Wahl, Ungeborene)`); // prettier-ignore
         let ohneLeib = 0;
         if (gerendert && this._bewohnerSiedlungen && st.creaturesHidden !== true)
             for (const S of this._bewohnerSiedlungen.values())
                 for (const b of S.liste || []) if (b.gesehen && this._leibSchuldet(b)) ohneLeib++;
         if (uhr) this._perfSenseLap("_leibGezeichnet");
-        if (ohneLeib) (Z.leute += ohneLeib), term("zeichnet", ohneLeib, `Gesehene ${ohneLeib}, deren Leib nicht zeichnet (_leibGezeichnet)`); // prettier-ignore
-        Z.wagen = this._ankunftOhneVerkehr(pm.position);
-        if (Z.wagen) term("verkehr", Z.wagen, `${Z.wagen} städtische Siedlungen ohne Verkehr (_ankunftOhneVerkehr)`);
+        if (ohneLeib) zaehle("zeichnet", ohneLeib, `Gesehene ${ohneLeib}, deren Leib nicht zeichnet (_leibGezeichnet)`); // prettier-ignore
+        const wagen = this._ankunftOhneVerkehr(pm.position);
+        if (wagen) zaehle("verkehr", wagen, `${wagen} städtische Siedlungen ohne Verkehr (_ankunftOhneVerkehr)`);
         return Z;
     }
     // die städtischen Siedlungen im Nah-Ring, deren Verkehr noch nicht steht (er entsteht mit ihrer Liste, `_tickBewohner`)
@@ -968,6 +1004,9 @@ class AnazhRealm_dirigent_takt {
             steht: A.steht,
             // der Ring: die Sekunde, in der auch außer Blick nichts mehr offen war (null: noch offen)
             rundum: A.rundum ?? null,
+            // die Nachfüller (A16b, ANKUNFT_NACH): je Stufe die Sekunde, in der sie schlossen (null: noch offen), und ihre Halter
+            nach: A.nach || null,
+            nachHalter: A.nachHalter || null,
             // DER VORHANG DES SPRUNGS (ankunft2, `_sprungVorhangZu`): die Sekunde des ersten gezeigten Bilds, was darin offen war (leer im
             // Soll), und der Sprung, der ihn hob — ohne Vorhang fehlt das Feld (der Schirm stand am neuen Ort schon)
             ...(A.vorhang ? { gezeigt: A.gezeigt, gezeigtOffen: A.gezeigtOffen, vorhang: A.vorhang } : {}),
@@ -4178,6 +4217,8 @@ AnazhRealm.ANKUNFT_TERME = Object.freeze({
     "pflanzung.saat": "wald",
     "pflanzung.gesetzt": "wald",
     streu: "wald",
+    // die Streu, deren Region auf ihr Asset der Gießerei wartet (`_streuRegionWartet` „wartet auf ihr Asset“) — ein Nachfüller
+    "streu.asset": "wald",
     karten: "wald",
     leib: "leute",
     // die Terme außerhalb des Weltbilds (`_ankunftOffen`): die Leute im Blick, die Gesehenen ohne gezeichneten Leib, der Verkehr
@@ -4185,6 +4226,22 @@ AnazhRealm.ANKUNFT_TERME = Object.freeze({
     zeichnet: "leute",
     verkehr: "wagen",
 });
+// DIE NACHFÜLLER DER ANKUNFT (ankunft2, A16b; rein): die Terme, die das erste Bild NIE halten — sie füllen nach, während das Spiel
+// läuft: die Streu ohne Asset, die Leute im Blick, die Gesehenen ohne Leib, der Verkehr. `_ankunftOffen` zählt sie in `nach`, nicht in
+// den Stufen; `steht`, der Vorhang und das erste Weltbild warten nur auf die tragenden Terme. Epic, Unreal World Partition 2021: nur
+// Zellen mit bBlockOnSlowLoading halten das Spiel, der Rest streamt nach; Cerny 2019: Schnellreise 15 s -> 0,8 s
+AnazhRealm.ANKUNFT_NACH = Object.freeze(["streu.asset", "blick", "zeichnet", "verkehr"]);
+AnazhRealm.ankunftHaelt = (term) => !AnazhRealm.ANKUNFT_NACH.includes(term);
+// DER NERV DER NACHFÜLLER (rein, O(Stufen)): `A.nach` je Stufe die Sekunde, in der ihr Nachfüller schloss; `offen` je Stufe die Zahl
+// jetzt. Steht ein Nachfüller `HALTER_STILL.meldeS` nach `steht` noch offen und ist noch nicht gemeldet, nennt die Antwort die Stufen
+// (der Aufrufer meldet sie einmal) — die Ankunft wartet nicht auf ihn, aber er bleibt laut
+AnazhRealm.ankunftNachUrteil = (A, offen, s) => {
+    const raus = [];
+    if (A.steht == null || s - A.steht < AnazhRealm.HALTER_STILL.meldeS) return raus;
+    const G = A.nachGemeldet || (A.nachGemeldet = {});
+    for (const k in offen) if (offen[k] > 0 && A.nach[k] == null && !G[k]) ((G[k] = true), raus.push(k));
+    return raus;
+};
 AnazhRealm.ANKUNFT_GEDAECHTNIS = 6;
 // DIE ART EINER NEUEN ANKUNFT (rein; platz4 9.12., B1 „Ankunft 46 bis 133 s“): die letzte Ankunft `U` ({ art, welt, steht }) und der
 // Takt ({ weltbildDa, welt, sprung, tausch }) → "laden" · "welt" · "sprung" · "tausch" oder null (dieselbe Ankunft läuft). Ein Tausch

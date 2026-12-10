@@ -788,7 +788,8 @@ class AnazhRealm_dirigent_ankunft {
             if (st._nachlauf != null) this._nachlaufTakt();
             return true;
         }
-        const luecken = this._weltbildLuecken();
+        // das erste Weltbild wartet nur auf die tragenden Terme (A16b, `ankunftHaelt`): die Nachfüller füllen nach, während es spielt
+        const luecken = this._weltbildLuecken().filter((l) => AnazhRealm.ankunftHaelt(l.term));
         this._ladeTerme(luecken);
         const fehlt = luecken.map((l) => l.satz);
         if (fehlt.length) {
@@ -1483,8 +1484,13 @@ class AnazhRealm_dirigent_ankunft {
                 const w = g.slice(g.indexOf(" ") + 1);
                 je[w] = (je[w] | 0) + 1;
             }
+            // die Region, die auf ihr Asset der Gießerei wartet, ist ein Nachfüller (A16b, ANKUNFT_NACH „streu.asset“): sie hält
+            // nie das erste Bild, sie füllt nach — der Rest (fehlt, Scheibe offen) trägt die Stufe wald
+            const asset = Math.min(warten, je["wartet auf ihr Asset"] | 0);
             const H = Object.entries(je).map(([w, n]) => `${n} ${w}`);
-            luecke("streu", ["ankunft.streu", { n: warten }], false, warten, undefined, `Streu ${warten} Regionen: ${H.join(", ")} (vegetation-streu _streuRegionWartet, zuerst ${streuGrund[0]})`); // prettier-ignore
+            const zeile = `Streu ${warten} Regionen: ${H.join(", ")} (vegetation-streu _streuRegionWartet, zuerst ${streuGrund[0]})`; // prettier-ignore
+            if (warten - asset) luecke("streu", ["ankunft.streu", { n: warten - asset }], false, warten - asset, undefined, zeile); // prettier-ignore
+            if (asset) luecke("streu.asset", ["ankunft.streu", { n: asset }], false, asset, undefined, zeile);
         }
         // die Karte zählt, deren Leser der Kegel JETZT zeigt (`_karteImBlick`, dieselbe Frage, die ihren Rang in der Schlange
         // setzt, `karteRang` — vor und nach dem Bild `_rangImBlick`); ein Schlüssel ohne Zelle zählt immer. Die Karte im DRIFT des Jahrs
@@ -2060,6 +2066,12 @@ AnazhRealm._vorhangSelbsttest = function () {
     if (AnazhRealm._teilungWartetZuLang([3, 900, 1], W) || AnazhRealm._teilungWartetZuLang(null, W)) bruch.push("teilungWartetZuLang: eine Teilung, die rechnete statt wartete (oder ohne Uhr), feuert"); // prettier-ignore
     if (!AnazhRealm._torOrtWeicht({ x: 600, z: -650 }, { x: -1168, z: -652 }, 256)) bruch.push("torOrtWeicht: Tor am Leib, Streu am Auge 1 768 m fern, weckt den Nerv nicht"); // prettier-ignore
     if (AnazhRealm._torOrtWeicht({ x: 0, z: 0 }, { x: 200, z: 0 }, 256) || AnazhRealm._torOrtWeicht({ x: 0, z: 0 }, null, 256)) bruch.push("torOrtWeicht: ein Ort in der Region (oder ohne Streamer) feuert"); // prettier-ignore
+    // DIE NACHFÜLLER (A16b): blick, verkehr, streu.asset halten nicht, pflanzung und streu halten; der Nerv feuert einmal nach meldeS
+    if (AnazhRealm.ankunftHaelt("blick") || AnazhRealm.ankunftHaelt("streu.asset") || !AnazhRealm.ankunftHaelt("pflanzung") || !AnazhRealm.ankunftHaelt("streu")) bruch.push("ankunftHaelt: ein Nachfüller hält oder ein tragender Term hält nicht"); // prettier-ignore
+    const NA = { steht: 2, nach: { leute: null, wagen: 5 } },
+        NS = 2 + AnazhRealm.HALTER_STILL.meldeS;
+    if (AnazhRealm.ankunftNachUrteil(NA, { leute: 3, wagen: 0 }, NS).join() !== "leute") bruch.push("ankunftNachUrteil: ein offener Nachfüller nach meldeS weckt den Nerv nicht"); // prettier-ignore
+    if (AnazhRealm.ankunftNachUrteil(NA, { leute: 3, wagen: 0 }, NS + 1).length || AnazhRealm.ankunftNachUrteil({ steht: 2, nach: {} }, { leute: 3 }, NS - 1).length) bruch.push("ankunftNachUrteil: ein gemeldeter oder junger Nachfüller feuert"); // prettier-ignore
     return bruch;
 };
 // DER NERV „DAS TOR FRAGT AM FREMDEN ORT“ (ankunft2 B1b, die Ratsche von `_weltbildLuecken`): das Tor zählt seine Lücken am Ort, an
