@@ -1,0 +1,4 @@
+Auszug, abgerufen 10.12.2026 von https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits :
+„USGS-authored or produced data and information are considered to be in the U.S. Public Domain. While the content of most USGS websites is in the U.S. Public Domain, not all information, illustrations, or photographs on our site are. Some non-USGS photographs, images, and/or graphics that appear on USGS websites are used by the USGS with permission from the copyright holder […]“
+Die HIVIS-Kamerabilder stammen von USGS-eigenen Kameras an USGS-Pegeln (Bild trägt das USGS-Zeichen und die Stationsnummer).
+Bild-Quelle: öffentlicher S3-Behälter usgs-nims-images (Ordner overlay, je Kamera 1920×1080 oder 1280×980), Kamerakatalog: https://jj5utwupk5.execute-api.us-east-1.amazonaws.com/prod/cameras ; Messwerte: https://waterservices.usgs.gov/nwis/iv/ und /dv/ (vorläufige Daten).

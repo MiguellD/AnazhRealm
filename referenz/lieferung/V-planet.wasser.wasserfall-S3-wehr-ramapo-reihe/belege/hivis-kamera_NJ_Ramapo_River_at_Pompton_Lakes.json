@@ -1,0 +1,28 @@
+{
+ "camId": "NJ_Ramapo_River_at_Pompton_Lakes",
+ "nwisId": "01388000",
+ "camName": "Ramapo River at Pompton Lakes",
+ "camDesc": "Ramapo River at Pompton Lakes, NJ - Dam Spillway",
+ "lat": "40.99194444",
+ "lng": "-74.28",
+ "stateAbrv": "NJ",
+ "tz": "US/Eastern",
+ "defaultPCode": "00065",
+ "createdDate": "2024-06-19T15:42:26.148Z",
+ "modifiedDate": "2024-06-19T15:42:26.148Z",
+ "newestImageDT": "2026-12-09T23:00:03.000Z",
+ "TL_enabled": true,
+ "TL_lastGeneratedDT": "2026-12-09T21:15:49.023Z",
+ "TL_lastImageUsedDT": "2026-12-09T21:00:07.000Z",
+ "hideCam": false,
+ "overlayDir": "https://usgs-nims-images.s3.amazonaws.com/overlay/NJ_Ramapo_River_at_Pompton_Lakes/",
+ "thumbDir": "https://usgs-nims-images.s3.amazonaws.com/thumbnail/NJ_Ramapo_River_at_Pompton_Lakes/",
+ "smallDir": "https://usgs-nims-images.s3.amazonaws.com/720/NJ_Ramapo_River_at_Pompton_Lakes/",
+ "tlDir": "https://usgs-nims-images.s3.amazonaws.com/timelapse/NJ_Ramapo_River_at_Pompton_Lakes/",
+ "ingest": {
+  "period": "247",
+  "intr": 60,
+  "specificArr": []
+ },
+ "locus": "aws"
+}

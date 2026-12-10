@@ -1,0 +1,478 @@
+[
+ {
+  "day": "2024-07-15",
+  "key": "720/NJ_Ramapo_River_at_Pompton_Lakes/NJ_Ramapo_River_at_Pompton_Lakes___2024-07-15T15-00-11Z.jpg",
+  "t": "2024-07-15T15:00:11+00:00",
+  "q_dv": 60.8,
+  "iv": {
+   "00060": [
+    61.7,
+    "2024-07-15T15:00:00+00:00"
+   ],
+   "00065": [
+    6.93,
+    "2024-07-15T15:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/NJ_Ramapo_River_at_Pompton_Lakes___2024-07-15T15-00-11Z.jpg"
+ },
+ {
+  "day": "2024-08-15",
+  "key": "720/NJ_Ramapo_River_at_Pompton_Lakes/NJ_Ramapo_River_at_Pompton_Lakes___2024-08-15T15-00-05Z.jpg",
+  "t": "2024-08-15T15:00:05+00:00",
+  "q_dv": 177.0,
+  "iv": {
+   "00060": [
+    179.0,
+    "2024-08-15T15:00:00+00:00"
+   ],
+   "00065": [
+    7.53,
+    "2024-08-15T15:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/NJ_Ramapo_River_at_Pompton_Lakes___2024-08-15T15-00-05Z.jpg"
+ },
+ {
+  "day": "2024-09-15",
+  "key": "720/NJ_Ramapo_River_at_Pompton_Lakes/NJ_Ramapo_River_at_Pompton_Lakes___2024-09-15T16-00-16Z.jpg",
+  "t": "2024-09-15T16:00:16+00:00",
+  "q_dv": 43.9,
+  "iv": {
+   "00060": [
+    44.3,
+    "2024-09-15T16:00:00+00:00"
+   ],
+   "00065": [
+    6.79,
+    "2024-09-15T16:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/NJ_Ramapo_River_at_Pompton_Lakes___2024-09-15T16-00-16Z.jpg"
+ },
+ {
+  "day": "2024-10-15",
+  "key": "720/NJ_Ramapo_River_at_Pompton_Lakes/NJ_Ramapo_River_at_Pompton_Lakes___2024-10-15T17-00-11Z.jpg",
+  "t": "2024-10-15T17:00:11+00:00",
+  "q_dv": 22.8,
+  "iv": {
+   "00060": [
+    23.6,
+    "2024-10-15T17:00:00+00:00"
+   ],
+   "00065": [
+    6.58,
+    "2024-10-15T17:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/NJ_Ramapo_River_at_Pompton_Lakes___2024-10-15T17-00-11Z.jpg"
+ },
+ {
+  "day": "2024-10-27",
+  "key": "720/NJ_Ramapo_River_at_Pompton_Lakes/NJ_Ramapo_River_at_Pompton_Lakes___2024-10-27T16-00-13Z.jpg",
+  "t": "2024-10-27T16:00:13+00:00",
+  "q_dv": 16.9,
+  "iv": {
+   "00060": [
+    16.1,
+    "2024-10-27T16:00:00+00:00"
+   ],
+   "00065": [
+    6.48,
+    "2024-10-27T16:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/NJ_Ramapo_River_at_Pompton_Lakes___2024-10-27T16-00-13Z.jpg"
+ },
+ {
+  "day": "2024-11-15",
+  "key": "720/NJ_Ramapo_River_at_Pompton_Lakes/NJ_Ramapo_River_at_Pompton_Lakes___2024-11-15T16-00-06Z.jpg",
+  "t": "2024-11-15T16:00:06+00:00",
+  "q_dv": 24.8,
+  "iv": {
+   "00060": [
+    24.5,
+    "2024-11-15T16:00:00+00:00"
+   ],
+   "00065": [
+    6.59,
+    "2024-11-15T16:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/NJ_Ramapo_River_at_Pompton_Lakes___2024-11-15T16-00-06Z.jpg"
+ },
+ {
+  "day": "2025-02-15",
+  "key": "720/NJ_Ramapo_River_at_Pompton_Lakes/NJ_Ramapo_River_at_Pompton_Lakes___2025-02-15T17-00-10Z.jpg",
+  "t": "2025-02-15T17:00:10+00:00",
+  "q_dv": 111.0,
+  "iv": {
+   "00060": [
+    108.0,
+    "2025-02-15T17:00:00+00:00"
+   ],
+   "00065": [
+    7.29,
+    "2025-02-15T17:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/NJ_Ramapo_River_at_Pompton_Lakes___2025-02-15T17-00-10Z.jpg"
+ },
+ {
+  "day": "2025-03-15",
+  "key": "720/NJ_Ramapo_River_at_Pompton_Lakes/NJ_Ramapo_River_at_Pompton_Lakes___2025-03-15T16-00-43Z.jpg",
+  "t": "2025-03-15T16:00:43+00:00",
+  "q_dv": 205.0,
+  "iv": {
+   "00060": [
+    203.0,
+    "2025-03-15T16:00:00+00:00"
+   ],
+   "00065": [
+    7.6,
+    "2025-03-15T16:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/NJ_Ramapo_River_at_Pompton_Lakes___2025-03-15T16-00-43Z.jpg"
+ },
+ {
+  "day": "2025-04-15",
+  "key": "720/NJ_Ramapo_River_at_Pompton_Lakes/NJ_Ramapo_River_at_Pompton_Lakes___2025-04-15T16-00-07Z.jpg",
+  "t": "2025-04-15T16:00:07+00:00",
+  "q_dv": 573.0,
+  "iv": {
+   "00060": [
+    574.0,
+    "2025-04-15T16:00:00+00:00"
+   ],
+   "00065": [
+    8.27,
+    "2025-04-15T16:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/NJ_Ramapo_River_at_Pompton_Lakes___2025-04-15T16-00-07Z.jpg"
+ },
+ {
+  "day": "2025-05-10",
+  "key": "720/NJ_Ramapo_River_at_Pompton_Lakes/NJ_Ramapo_River_at_Pompton_Lakes___2025-05-10T16-00-27Z.jpg",
+  "t": "2025-05-10T16:00:27+00:00",
+  "q_dv": 1680.0,
+  "iv": {
+   "00060": [
+    2040.0,
+    "2025-05-10T16:00:00+00:00"
+   ],
+   "00065": [
+    9.51,
+    "2025-05-10T16:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/NJ_Ramapo_River_at_Pompton_Lakes___2025-05-10T16-00-27Z.jpg"
+ },
+ {
+  "day": "2025-05-15",
+  "key": "720/NJ_Ramapo_River_at_Pompton_Lakes/NJ_Ramapo_River_at_Pompton_Lakes___2025-05-15T16-00-03Z.jpg",
+  "t": "2025-05-15T16:00:03+00:00",
+  "q_dv": 841.0,
+  "iv": {
+   "00060": [
+    846.0,
+    "2025-05-15T16:00:00+00:00"
+   ],
+   "00065": [
+    8.56,
+    "2025-05-15T16:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/NJ_Ramapo_River_at_Pompton_Lakes___2025-05-15T16-00-03Z.jpg"
+ },
+ {
+  "day": "2025-06-15",
+  "key": "720/NJ_Ramapo_River_at_Pompton_Lakes/NJ_Ramapo_River_at_Pompton_Lakes___2025-06-15T16-00-04Z.jpg",
+  "t": "2025-06-15T16:00:04+00:00",
+  "q_dv": 192.0,
+  "iv": {
+   "00060": [
+    193.0,
+    "2025-06-15T16:00:00+00:00"
+   ],
+   "00065": [
+    7.57,
+    "2025-06-15T16:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/NJ_Ramapo_River_at_Pompton_Lakes___2025-06-15T16-00-04Z.jpg"
+ },
+ {
+  "day": "2025-07-15",
+  "key": "720/NJ_Ramapo_River_at_Pompton_Lakes/NJ_Ramapo_River_at_Pompton_Lakes___2025-07-15T16-00-08Z.jpg",
+  "t": "2025-07-15T16:00:08+00:00",
+  "q_dv": 727.0,
+  "iv": {
+   "00060": [
+    637.0,
+    "2025-07-15T16:00:00+00:00"
+   ],
+   "00065": [
+    8.35,
+    "2025-07-15T16:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/NJ_Ramapo_River_at_Pompton_Lakes___2025-07-15T16-00-08Z.jpg"
+ },
+ {
+  "day": "2025-09-15",
+  "key": "720/NJ_Ramapo_River_at_Pompton_Lakes/NJ_Ramapo_River_at_Pompton_Lakes___2025-09-15T16-00-07Z.jpg",
+  "t": "2025-09-15T16:00:07+00:00",
+  "q_dv": 25.6,
+  "iv": {
+   "00060": [
+    26.2,
+    "2025-09-15T16:00:00+00:00"
+   ],
+   "00065": [
+    6.61,
+    "2025-09-15T16:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/NJ_Ramapo_River_at_Pompton_Lakes___2025-09-15T16-00-07Z.jpg"
+ },
+ {
+  "day": "2025-10-15",
+  "key": "720/NJ_Ramapo_River_at_Pompton_Lakes/NJ_Ramapo_River_at_Pompton_Lakes___2025-10-15T16-00-05Z.jpg",
+  "t": "2025-10-15T16:00:05+00:00",
+  "q_dv": 84.7,
+  "iv": {
+   "00060": [
+    86.7,
+    "2025-10-15T16:00:00+00:00"
+   ],
+   "00065": [
+    7.1,
+    "2025-10-15T16:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/NJ_Ramapo_River_at_Pompton_Lakes___2025-10-15T16-00-05Z.jpg"
+ },
+ {
+  "day": "2025-11-15",
+  "key": "720/NJ_Ramapo_River_at_Pompton_Lakes/NJ_Ramapo_River_at_Pompton_Lakes___2025-11-15T17-00-04Z.jpg",
+  "t": "2025-11-15T17:00:04+00:00",
+  "q_dv": 57.1,
+  "iv": {
+   "00060": [
+    57.7,
+    "2025-11-15T17:00:00+00:00"
+   ],
+   "00065": [
+    6.9,
+    "2025-11-15T17:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/NJ_Ramapo_River_at_Pompton_Lakes___2025-11-15T17-00-04Z.jpg"
+ },
+ {
+  "day": "2025-12-15",
+  "key": "720/NJ_Ramapo_River_at_Pompton_Lakes/NJ_Ramapo_River_at_Pompton_Lakes___2025-12-15T17-00-11Z.jpg",
+  "t": "2025-12-15T17:00:11+00:00",
+  "q_dv": 56.1,
+  "iv": {
+   "00060": [
+    53.8,
+    "2025-12-15T17:00:00+00:00"
+   ],
+   "00065": [
+    6.87,
+    "2025-12-15T17:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/NJ_Ramapo_River_at_Pompton_Lakes___2025-12-15T17-00-11Z.jpg"
+ },
+ {
+  "day": "2026-01-15",
+  "key": "720/NJ_Ramapo_River_at_Pompton_Lakes/NJ_Ramapo_River_at_Pompton_Lakes___2026-01-15T17-00-22Z.jpg",
+  "t": "2026-01-15T17:00:22+00:00",
+  "q_dv": 178.0,
+  "iv": {
+   "00060": [
+    179.0,
+    "2026-01-15T17:00:00+00:00"
+   ],
+   "00065": [
+    7.53,
+    "2026-01-15T17:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/NJ_Ramapo_River_at_Pompton_Lakes___2026-01-15T17-00-22Z.jpg"
+ },
+ {
+  "day": "2026-02-15",
+  "key": "720/NJ_Ramapo_River_at_Pompton_Lakes/NJ_Ramapo_River_at_Pompton_Lakes___2026-02-15T17-00-10Z.jpg",
+  "t": "2026-02-15T17:00:10+00:00",
+  "q_dv": 75.7,
+  "iv": {
+   "00060": [
+    75.6,
+    "2026-02-15T17:00:00+00:00"
+   ],
+   "00065": [
+    7.03,
+    "2026-02-15T17:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/NJ_Ramapo_River_at_Pompton_Lakes___2026-02-15T17-00-10Z.jpg"
+ },
+ {
+  "day": "2026-03-15",
+  "key": "720/NJ_Ramapo_River_at_Pompton_Lakes/NJ_Ramapo_River_at_Pompton_Lakes___2026-03-15T16-00-04Z.jpg",
+  "t": "2026-03-15T16:00:04+00:00",
+  "q_dv": 675.0,
+  "iv": {
+   "00060": [
+    671.0,
+    "2026-03-15T16:00:00+00:00"
+   ],
+   "00065": [
+    8.24,
+    "2026-03-15T16:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/NJ_Ramapo_River_at_Pompton_Lakes___2026-03-15T16-00-04Z.jpg"
+ },
+ {
+  "day": "2026-04-15",
+  "key": "720/NJ_Ramapo_River_at_Pompton_Lakes/NJ_Ramapo_River_at_Pompton_Lakes___2026-04-15T16-00-03Z.jpg",
+  "t": "2026-04-15T16:00:03+00:00",
+  "q_dv": 186.0,
+  "iv": {
+   "00060": [
+    188.0,
+    "2026-04-15T16:00:00+00:00"
+   ],
+   "00065": [
+    7.51,
+    "2026-04-15T16:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/NJ_Ramapo_River_at_Pompton_Lakes___2026-04-15T16-00-03Z.jpg"
+ },
+ {
+  "day": "2026-05-15",
+  "key": "720/NJ_Ramapo_River_at_Pompton_Lakes/NJ_Ramapo_River_at_Pompton_Lakes___2026-05-15T16-00-06Z.jpg",
+  "t": "2026-05-15T16:00:06+00:00",
+  "q_dv": 115.0,
+  "iv": {
+   "00060": [
+    116.0,
+    "2026-05-15T16:00:00+00:00"
+   ],
+   "00065": [
+    7.27,
+    "2026-05-15T16:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/NJ_Ramapo_River_at_Pompton_Lakes___2026-05-15T16-00-06Z.jpg"
+ },
+ {
+  "day": "2026-06-15",
+  "key": "720/NJ_Ramapo_River_at_Pompton_Lakes/NJ_Ramapo_River_at_Pompton_Lakes___2026-06-15T16-00-03Z.jpg",
+  "t": "2026-06-15T16:00:03+00:00",
+  "q_dv": 86.3,
+  "iv": {
+   "00060": [
+    82.0,
+    "2026-06-15T16:00:00+00:00"
+   ],
+   "00065": [
+    7.07,
+    "2026-06-15T16:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/NJ_Ramapo_River_at_Pompton_Lakes___2026-06-15T16-00-03Z.jpg"
+ },
+ {
+  "day": "2026-07-15",
+  "key": "720/NJ_Ramapo_River_at_Pompton_Lakes/NJ_Ramapo_River_at_Pompton_Lakes___2026-07-15T16-00-04Z.jpg",
+  "t": "2026-07-15T16:00:04+00:00",
+  "q_dv": 75.1,
+  "iv": {
+   "00060": [
+    75.9,
+    "2026-07-15T16:00:00+00:00"
+   ],
+   "00065": [
+    7.03,
+    "2026-07-15T16:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/NJ_Ramapo_River_at_Pompton_Lakes___2026-07-15T16-00-04Z.jpg"
+ },
+ {
+  "day": "2026-08-15",
+  "key": "720/NJ_Ramapo_River_at_Pompton_Lakes/NJ_Ramapo_River_at_Pompton_Lakes___2026-08-15T16-00-07Z.jpg",
+  "t": "2026-08-15T16:00:07+00:00",
+  "q_dv": 114.0,
+  "iv": {
+   "00060": [
+    112.0,
+    "2026-08-15T16:00:00+00:00"
+   ],
+   "00065": [
+    7.25,
+    "2026-08-15T16:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/NJ_Ramapo_River_at_Pompton_Lakes___2026-08-15T16-00-07Z.jpg"
+ },
+ {
+  "day": "2026-09-15",
+  "key": "720/NJ_Ramapo_River_at_Pompton_Lakes/NJ_Ramapo_River_at_Pompton_Lakes___2026-09-15T16-00-08Z.jpg",
+  "t": "2026-09-15T16:00:08+00:00",
+  "q_dv": 170.0,
+  "iv": {
+   "00060": [
+    170.0,
+    "2026-09-15T16:00:00+00:00"
+   ],
+   "00065": [
+    7.5,
+    "2026-09-15T16:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/NJ_Ramapo_River_at_Pompton_Lakes___2026-09-15T16-00-08Z.jpg"
+ },
+ {
+  "day": "2026-10-15",
+  "key": "720/NJ_Ramapo_River_at_Pompton_Lakes/NJ_Ramapo_River_at_Pompton_Lakes___2026-10-15T16-00-06Z.jpg",
+  "t": "2026-10-15T16:00:06+00:00",
+  "q_dv": 215.0,
+  "iv": {
+   "00060": [
+    221.0,
+    "2026-10-15T16:00:00+00:00"
+   ],
+   "00065": [
+    7.65,
+    "2026-10-15T16:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/NJ_Ramapo_River_at_Pompton_Lakes___2026-10-15T16-00-06Z.jpg"
+ },
+ {
+  "day": "2026-11-15",
+  "key": "720/NJ_Ramapo_River_at_Pompton_Lakes/NJ_Ramapo_River_at_Pompton_Lakes___2026-11-15T17-00-03Z.jpg",
+  "t": "2026-11-15T17:00:03+00:00",
+  "q_dv": 207.0,
+  "iv": {
+   "00060": [
+    207.0,
+    "2026-11-15T17:00:00+00:00"
+   ],
+   "00065": [
+    7.61,
+    "2026-11-15T17:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/NJ_Ramapo_River_at_Pompton_Lakes___2026-11-15T17-00-03Z.jpg"
+ }
+]

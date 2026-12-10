@@ -1,0 +1,206 @@
+[
+ {
+  "day": "2026-04-11",
+  "key": "720/WI_Wisconsin_River_at_Wisconsin_Rapids/WI_Wisconsin_River_at_Wisconsin_Rapids___2026-04-11T17-00-03Z.jpg",
+  "t": "2026-04-11T17:00:03+00:00",
+  "q_dv": 10400.0,
+  "iv": {
+   "00060": [
+    10700.0,
+    "2026-04-11T17:00:00+00:00"
+   ],
+   "00065": [
+    4.71,
+    "2026-04-11T17:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/WI_Wisconsin_River_at_Wisconsin_Rapids___2026-04-11T17-00-03Z.jpg"
+ },
+ {
+  "day": "2026-04-12",
+  "key": "720/WI_Wisconsin_River_at_Wisconsin_Rapids/WI_Wisconsin_River_at_Wisconsin_Rapids___2026-04-12T17-00-03Z.jpg",
+  "t": "2026-04-12T17:00:03+00:00",
+  "q_dv": 15100.0,
+  "iv": {
+   "00060": [
+    14300.0,
+    "2026-04-12T17:00:00+00:00"
+   ],
+   "00065": [
+    5.39,
+    "2026-04-12T17:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/WI_Wisconsin_River_at_Wisconsin_Rapids___2026-04-12T17-00-03Z.jpg"
+ },
+ {
+  "day": "2026-04-13",
+  "key": "720/WI_Wisconsin_River_at_Wisconsin_Rapids/WI_Wisconsin_River_at_Wisconsin_Rapids___2026-04-13T17-00-15Z.jpg",
+  "t": "2026-04-13T17:00:15+00:00",
+  "q_dv": 32100.0,
+  "iv": {
+   "00060": [
+    33300.0,
+    "2026-04-13T17:00:00+00:00"
+   ],
+   "00065": [
+    8.77,
+    "2026-04-13T17:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/WI_Wisconsin_River_at_Wisconsin_Rapids___2026-04-13T17-00-15Z.jpg"
+ },
+ {
+  "day": "2026-04-14",
+  "key": "720/WI_Wisconsin_River_at_Wisconsin_Rapids/WI_Wisconsin_River_at_Wisconsin_Rapids___2026-04-14T17-00-04Z.jpg",
+  "t": "2026-04-14T17:00:04+00:00",
+  "q_dv": 41900.0,
+  "iv": {
+   "00060": [
+    40700.0,
+    "2026-04-14T17:00:00+00:00"
+   ],
+   "00065": [
+    10.1,
+    "2026-04-14T17:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/WI_Wisconsin_River_at_Wisconsin_Rapids___2026-04-14T17-00-04Z.jpg"
+ },
+ {
+  "day": "2026-04-15",
+  "key": "720/WI_Wisconsin_River_at_Wisconsin_Rapids/WI_Wisconsin_River_at_Wisconsin_Rapids___2026-04-15T17-00-03Z.jpg",
+  "t": "2026-04-15T17:00:03+00:00",
+  "q_dv": 48200.0,
+  "iv": {
+   "00060": [
+    49200.0,
+    "2026-04-15T17:00:00+00:00"
+   ],
+   "00065": [
+    11.39,
+    "2026-04-15T17:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/WI_Wisconsin_River_at_Wisconsin_Rapids___2026-04-15T17-00-03Z.jpg"
+ },
+ {
+  "day": "2026-04-16",
+  "key": "720/WI_Wisconsin_River_at_Wisconsin_Rapids/WI_Wisconsin_River_at_Wisconsin_Rapids___2026-04-16T17-00-21Z.jpg",
+  "t": "2026-04-16T17:00:21+00:00",
+  "q_dv": 37300.0,
+  "iv": {
+   "00060": [
+    37400.0,
+    "2026-04-16T17:00:00+00:00"
+   ],
+   "00065": [
+    9.55,
+    "2026-04-16T17:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/WI_Wisconsin_River_at_Wisconsin_Rapids___2026-04-16T17-00-21Z.jpg"
+ },
+ {
+  "day": "2026-04-17",
+  "key": "720/WI_Wisconsin_River_at_Wisconsin_Rapids/WI_Wisconsin_River_at_Wisconsin_Rapids___2026-04-17T17-00-05Z.jpg",
+  "t": "2026-04-17T17:00:05+00:00",
+  "q_dv": 24700.0,
+  "iv": {
+   "00060": [
+    24400.0,
+    "2026-04-17T17:00:00+00:00"
+   ],
+   "00065": [
+    7.41,
+    "2026-04-17T17:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/WI_Wisconsin_River_at_Wisconsin_Rapids___2026-04-17T17-00-05Z.jpg"
+ },
+ {
+  "day": "2026-04-18",
+  "key": "720/WI_Wisconsin_River_at_Wisconsin_Rapids/WI_Wisconsin_River_at_Wisconsin_Rapids___2026-04-18T17-00-06Z.jpg",
+  "t": "2026-04-18T17:00:06+00:00",
+  "q_dv": 25900.0,
+  "iv": {
+   "00060": [
+    24900.0,
+    "2026-04-18T17:00:00+00:00"
+   ],
+   "00065": [
+    7.49,
+    "2026-04-18T17:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/WI_Wisconsin_River_at_Wisconsin_Rapids___2026-04-18T17-00-06Z.jpg"
+ },
+ {
+  "day": "2026-04-19",
+  "key": "720/WI_Wisconsin_River_at_Wisconsin_Rapids/WI_Wisconsin_River_at_Wisconsin_Rapids___2026-04-19T17-00-05Z.jpg",
+  "t": "2026-04-19T17:00:05+00:00",
+  "q_dv": 27600.0,
+  "iv": {
+   "00060": [
+    29400.0,
+    "2026-04-19T17:00:00+00:00"
+   ],
+   "00065": [
+    8.23,
+    "2026-04-19T17:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/WI_Wisconsin_River_at_Wisconsin_Rapids___2026-04-19T17-00-05Z.jpg"
+ },
+ {
+  "day": "2026-04-20",
+  "key": "720/WI_Wisconsin_River_at_Wisconsin_Rapids/WI_Wisconsin_River_at_Wisconsin_Rapids___2026-04-20T17-00-06Z.jpg",
+  "t": "2026-04-20T17:00:06+00:00",
+  "q_dv": 20100.0,
+  "iv": {
+   "00060": [
+    20500.0,
+    "2026-04-20T17:00:00+00:00"
+   ],
+   "00065": [
+    6.64,
+    "2026-04-20T17:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/WI_Wisconsin_River_at_Wisconsin_Rapids___2026-04-20T17-00-06Z.jpg"
+ },
+ {
+  "day": "2026-04-21",
+  "key": "720/WI_Wisconsin_River_at_Wisconsin_Rapids/WI_Wisconsin_River_at_Wisconsin_Rapids___2026-04-21T17-00-05Z.jpg",
+  "t": "2026-04-21T17:00:05+00:00",
+  "q_dv": 16700.0,
+  "iv": {
+   "00060": [
+    16600.0,
+    "2026-04-21T17:00:00+00:00"
+   ],
+   "00065": [
+    5.9,
+    "2026-04-21T17:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/WI_Wisconsin_River_at_Wisconsin_Rapids___2026-04-21T17-00-05Z.jpg"
+ },
+ {
+  "day": "2026-04-22",
+  "key": "720/WI_Wisconsin_River_at_Wisconsin_Rapids/WI_Wisconsin_River_at_Wisconsin_Rapids___2026-04-22T17-00-11Z.jpg",
+  "t": "2026-04-22T17:00:11+00:00",
+  "q_dv": 14400.0,
+  "iv": {
+   "00060": [
+    14800.0,
+    "2026-04-22T17:00:00+00:00"
+   ],
+   "00065": [
+    5.53,
+    "2026-04-22T17:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/WI_Wisconsin_River_at_Wisconsin_Rapids___2026-04-22T17-00-11Z.jpg"
+ }
+]

@@ -1,0 +1,138 @@
+[
+ {
+  "day": "2026-07-26",
+  "key": "720/NY_Beaver_Kill_Cooks_Falls/NY_Beaver_Kill_Cooks_Falls___2026-07-26T16-00-06Z.jpg",
+  "t": "2026-07-26T16:00:06+00:00",
+  "q_dv": 156.0,
+  "iv": {
+   "00060": [
+    156.0,
+    "2026-07-26T16:00:00+00:00"
+   ],
+   "00065": [
+    1.42,
+    "2026-07-26T16:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/NY_Beaver_Kill_Cooks_Falls___2026-07-26T16-00-06Z.jpg"
+ },
+ {
+  "day": "2026-07-27",
+  "key": "720/NY_Beaver_Kill_Cooks_Falls/NY_Beaver_Kill_Cooks_Falls___2026-07-27T16-00-04Z.jpg",
+  "t": "2026-07-27T16:00:04+00:00",
+  "q_dv": 144.0,
+  "iv": {
+   "00060": [
+    144.0,
+    "2026-07-27T16:00:00+00:00"
+   ],
+   "00065": [
+    1.35,
+    "2026-07-27T16:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/NY_Beaver_Kill_Cooks_Falls___2026-07-27T16-00-04Z.jpg"
+ },
+ {
+  "day": "2026-07-28",
+  "key": "720/NY_Beaver_Kill_Cooks_Falls/NY_Beaver_Kill_Cooks_Falls___2026-07-28T16-00-13Z.jpg",
+  "t": "2026-07-28T16:00:13+00:00",
+  "q_dv": 3150.0,
+  "iv": {
+   "00060": [
+    199.0,
+    "2026-07-28T16:00:00+00:00"
+   ],
+   "00065": [
+    1.65,
+    "2026-07-28T16:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/NY_Beaver_Kill_Cooks_Falls___2026-07-28T16-00-13Z.jpg"
+ },
+ {
+  "day": "2026-07-29",
+  "key": "720/NY_Beaver_Kill_Cooks_Falls/NY_Beaver_Kill_Cooks_Falls___2026-07-29T16-00-42Z.jpg",
+  "t": "2026-07-29T16:00:42+00:00",
+  "q_dv": 10500.0,
+  "iv": {
+   "00060": [
+    11900.0,
+    "2026-07-29T16:00:00+00:00"
+   ],
+   "00065": [
+    11.11,
+    "2026-07-29T16:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/NY_Beaver_Kill_Cooks_Falls___2026-07-29T16-00-42Z.jpg"
+ },
+ {
+  "day": "2026-07-30",
+  "key": "720/NY_Beaver_Kill_Cooks_Falls/NY_Beaver_Kill_Cooks_Falls___2026-07-30T16-00-15Z.jpg",
+  "t": "2026-07-30T16:00:15+00:00",
+  "q_dv": 2900.0,
+  "iv": {
+   "00060": [
+    2900.0,
+    "2026-07-30T16:00:00+00:00"
+   ],
+   "00065": [
+    5.68,
+    "2026-07-30T16:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/NY_Beaver_Kill_Cooks_Falls___2026-07-30T16-00-15Z.jpg"
+ },
+ {
+  "day": "2026-07-31",
+  "key": "720/NY_Beaver_Kill_Cooks_Falls/NY_Beaver_Kill_Cooks_Falls___2026-07-31T16-00-16Z.jpg",
+  "t": "2026-07-31T16:00:16+00:00",
+  "q_dv": 1560.0,
+  "iv": {
+   "00060": [
+    1580.0,
+    "2026-07-31T16:00:00+00:00"
+   ],
+   "00065": [
+    4.39,
+    "2026-07-31T16:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/NY_Beaver_Kill_Cooks_Falls___2026-07-31T16-00-16Z.jpg"
+ },
+ {
+  "day": "2026-08-01",
+  "key": "720/NY_Beaver_Kill_Cooks_Falls/NY_Beaver_Kill_Cooks_Falls___2026-08-01T16-00-12Z.jpg",
+  "t": "2026-08-01T16:00:12+00:00",
+  "q_dv": 1020.0,
+  "iv": {
+   "00060": [
+    1030.0,
+    "2026-08-01T16:00:00+00:00"
+   ],
+   "00065": [
+    3.68,
+    "2026-08-01T16:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/NY_Beaver_Kill_Cooks_Falls___2026-08-01T16-00-12Z.jpg"
+ },
+ {
+  "day": "2026-08-02",
+  "key": "720/NY_Beaver_Kill_Cooks_Falls/NY_Beaver_Kill_Cooks_Falls___2026-08-02T16-00-08Z.jpg",
+  "t": "2026-08-02T16:00:08+00:00",
+  "q_dv": 763.0,
+  "iv": {
+   "00060": [
+    765.0,
+    "2026-08-02T16:00:00+00:00"
+   ],
+   "00065": [
+    3.23,
+    "2026-08-02T16:00:00+00:00"
+   ]
+  },
+  "path": "/workspace/koordi-0912z/hv/ov/NY_Beaver_Kill_Cooks_Falls___2026-08-02T16-00-08Z.jpg"
+ }
+]

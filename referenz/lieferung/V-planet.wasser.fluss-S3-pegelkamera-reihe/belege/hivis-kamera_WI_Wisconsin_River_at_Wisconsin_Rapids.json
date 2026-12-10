@@ -1,0 +1,27 @@
+{
+ "camId": "WI_Wisconsin_River_at_Wisconsin_Rapids",
+ "nwisId": "05400760",
+ "camName": "Wisconsin River at Wisconsin Rapids",
+ "camDesc": "Wisconsin River at Wisconsin Rapids, WI",
+ "lat": "44.3921593",
+ "lng": "-89.8271246",
+ "stateAbrv": "WI",
+ "tz": "US/Central",
+ "createdDate": "2022-10-05T14:34:25.714Z",
+ "modifiedDate": "2026-11-24T21:31:39.640Z",
+ "newestImageDT": "2026-12-09T23:00:03.000Z",
+ "TL_enabled": true,
+ "TL_lastGeneratedDT": "2026-12-09T23:15:58.257Z",
+ "TL_lastImageUsedDT": "2026-12-09T23:00:03.000Z",
+ "hideCam": false,
+ "overlayDir": "https://usgs-nims-images.s3.amazonaws.com/overlay/WI_Wisconsin_River_at_Wisconsin_Rapids/",
+ "thumbDir": "https://usgs-nims-images.s3.amazonaws.com/thumbnail/WI_Wisconsin_River_at_Wisconsin_Rapids/",
+ "smallDir": "https://usgs-nims-images.s3.amazonaws.com/720/WI_Wisconsin_River_at_Wisconsin_Rapids/",
+ "tlDir": "https://usgs-nims-images.s3.amazonaws.com/timelapse/WI_Wisconsin_River_at_Wisconsin_Rapids/",
+ "ingest": {
+  "period": "247",
+  "intr": 60,
+  "specificArr": []
+ },
+ "locus": "aws"
+}

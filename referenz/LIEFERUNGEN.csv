@@ -304,3 +304,10 @@ V-planet.wetter.nebel-S2-inversion-reihe;2026-12-10 00:49;V-planet.wetter.nebel-
 V-same.physik.feuer-S4-rauch-reihe;2026-12-10 00:49;V-same.physik.feuer-S4-rauch-reihe;24;24;5.6;0;0;31 ok · 0 anders · 0 fehlt;7;;2026-12-10 00:48;frei
 anker-wetterlage-datum-ort-nachtrag2-0912y;2026-12-10 00:49;;0;0;0.0;0;0;6 ok · 0 anders · 0 fehlt;7;;2026-12-10 00:48;frei
 anker-zeitreihe-ort-ersatz2-0912y;2026-12-10 00:49;anker-zeitreihe-ort-ersatz2-0912y;12;12;34.6;0;0;29 ok · 0 anders · 0 fehlt;17;;2026-12-10 00:48;frei
+V-mensch.stadt.nacht-S2-zeitraffer-reihe;2026-12-10 01:35;V-mensch.stadt.nacht-S2-zeitraffer-reihe;44;44;6.5;0;0;53 ok · 0 anders · 0 fehlt;9;;2026-12-10 01:34;frei
+V-planet.pflanzen.laub-S2-wind-reihe;2026-12-10 01:35;V-planet.pflanzen.laub-S2-wind-reihe;42;42;15.7;0;0;51 ok · 0 anders · 0 fehlt;9;;2026-12-10 01:34;frei
+V-planet.wasser.fluss-S3-pegelkamera-reihe;2026-12-10 01:35;V-planet.wasser.fluss-S3-pegelkamera-reihe;46;46;12.1;0;0;58 ok · 0 anders · 0 fehlt;12;;2026-12-10 01:34;frei
+V-planet.wasser.fluss-S4-hochwasser-ereignis-reihe;2026-12-10 01:35;V-planet.wasser.fluss-S4-hochwasser-ereignis-reihe;20;20;6.3;0;0;30 ok · 0 anders · 0 fehlt;10;;2026-12-10 01:34;frei
+V-planet.wasser.wasserfall-S3-wehr-ramapo-reihe;2026-12-10 01:35;V-planet.wasser.wasserfall-S3-wehr-ramapo-reihe;28;28;10.8;0;0;36 ok · 0 anders · 0 fehlt;8;;2026-12-10 01:34;frei
+anker-zeitreihe-ort-gross-0912z;2026-12-10 01:35;anker-zeitreihe-ort-gross-0912z;6;6;13.0;0;0;17 ok · 0 anders · 0 fehlt;11;;2026-12-10 01:34;frei
+bilanz-zeit-bewegung-0912z;2026-12-10 01:35;;0;0;0.0;0;0;2 ok · 0 anders · 0 fehlt;3;;2026-12-10 01:34;frei

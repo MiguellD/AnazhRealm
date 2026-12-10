@@ -1,0 +1,27 @@
+{
+ "camId": "AK_LOWE_R_AT_RUDLESTON_FALLS_NR_VALDEZ_AK",
+ "nwisId": "15226605",
+ "camName": "LOWE R AT RUDLESTON FALLS NR VALDEZ AK",
+ "camDesc": "Lowe River at Rudleston Falls near Valdez, AK - Image of upstream face of Bridge 557 of the Richardson Highway.",
+ "lat": "61.08373889",
+ "lng": "-145.8950583",
+ "stateAbrv": "AK",
+ "tz": "US/Alaska",
+ "defaultPCode": "00065",
+ "createdDate": "2024-06-17T18:15:27.186Z",
+ "modifiedDate": "2026-05-04T19:24:44.712Z",
+ "newestImageDT": "2026-12-09T21:00:07.000Z",
+ "TL_enabled": true,
+ "TL_lastGeneratedDT": "2026-12-09T21:01:01.903Z",
+ "TL_lastImageUsedDT": "2026-12-09T21:00:07.000Z",
+ "hideCam": false,
+ "overlayDir": "https://usgs-nims-images.s3.amazonaws.com/overlay/AK_LOWE_R_AT_RUDLESTON_FALLS_NR_VALDEZ_AK/",
+ "thumbDir": "https://usgs-nims-images.s3.amazonaws.com/thumbnail/AK_LOWE_R_AT_RUDLESTON_FALLS_NR_VALDEZ_AK/",
+ "smallDir": "https://usgs-nims-images.s3.amazonaws.com/720/AK_LOWE_R_AT_RUDLESTON_FALLS_NR_VALDEZ_AK/",
+ "tlDir": "https://usgs-nims-images.s3.amazonaws.com/timelapse/AK_LOWE_R_AT_RUDLESTON_FALLS_NR_VALDEZ_AK/",
+ "ingest": {
+  "period": "247",
+  "intr": 60
+ },
+ "locus": "aws"
+}

@@ -1,0 +1,9 @@
+anker-zeitreihe-ort-gross-0912z — Suchweg 09.12.2026 bis 10.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API): Volltextsuche (srsearch, Namensraum Datei): „Brandenburg Gate 1814“, „Quadriga Brandenburger Tor 1814 Rückkehr“, „Parthenon 1813“, „Parthenon Carrey 1674 drawing“, „Statue of Liberty 1953“, „Capitol 1845 Washington“, „Parthenon Dodwell 1805“, „View of Athens 1674“; Kategorie Jacques Carrey (46 Dateien, grösste 3000 px: Einzug in Jerusalem, nicht Athen)
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „Parthenon 1674“ → 5 Treffer, erste: Marble statue from the West pediment of the Parthe | 'The centaur's head is in Wurzburg' | South Metope V, the South Metopes of the Parthenon; Einzelbilder ohne Reihe vom selben Standpunkt mit belegter Zeit, nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „Parthenon 1674“ → 0 Beobachtungen; je Beobachtung ein Tag, keine Reihe, nicht übernommen.
+4. US-Behörden (Public domain): Library of Congress, Rijksmuseum, Yale Center for British Art und Nationaal Archief über Commons (alle als Public domain oder CC0 gekennzeichnet).
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „Brandenburg Gate 1814 Capitol 1846 Statue of Liberty 1953“ → 11 Treffer, erste Titel: Applications of Optical Fiber Sensors in Geotechnical Engineering: Lab | A Review of the Use of Titanium for Reinforcement of Masonry Structure; Titel gesichtet, keine Bildreihe übernommen.
+Übernommen: Fünf Bilder, siehe status.
+Vorgemerkt: Gallica und BnF: Carrey-Originale, Nutzungsbedingungen keine der vier Lizenzen.
+Lücke: Ein Bild von genau 1845 in der Grösse; Freiheitsstatue 1953 ist eine Reproduktion.

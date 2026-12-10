@@ -1,0 +1,9 @@
+V-mensch.stadt.nacht-S2-zeitraffer-reihe — Suchweg 09.12.2026 bis 10.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API): Videosuche (filetype:video, freie Lizenz): „city at night time-lapse“, „night city traffic time-lapse“, „skyline night time-lapse“ — 6 Videos gesichtet (Singapur, New York, Chrysler, San Francisco, ISS, Mumbai), 4 übernommen
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „city at night time-lapse“ → 86 Treffer, erste: Golden Gate Bridge at Night | The 2010 Perseids over the VLT | “怡和大廈 (舊稱康樂大廈) Jardine House (aka Connaught Centre; Einzelbilder ohne Reihe vom selben Standpunkt mit belegter Zeit, nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „city at night time-lapse“ → 0 Beobachtungen; je Beobachtung ein Tag, keine Reihe, nicht übernommen.
+4. US-Behörden (Public domain): NASA und NOAA über Commons: ISS-Zeitraffer „Ocean Moon Glint and City Night Lights in 4K“ (Public domain); weitere NASA-Videos der Nachtlichter (Earth at Night) nicht übernommen, da kein Stadtstandpunkt.
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „city night lights time-lapse“ → 3102 Treffer, erste Titel: Defining the hospital night: deriving and validating electronic health | Daytime lighting conditions alter home-cage behavior across both sexes; Titel gesichtet, keine Bildreihe übernommen.
+Übernommen: Vier Zeitraffer, 12 + 12 + 8 + 12 Bilder.
+Vorgemerkt: NASA-Nachtlichter-Karten (Black Marble) vorgemerkt.
+Lücke: Fotos einzelner Städte bei Nacht aus Foto-Kategorien; Satellitenzahlen.

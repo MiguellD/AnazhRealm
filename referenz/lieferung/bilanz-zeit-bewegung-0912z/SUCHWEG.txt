@@ -1,0 +1,9 @@
+bilanz-zeit-bewegung-0912z — Suchweg 09.12.2026 bis 10.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API): Auswertung der eigenen Lieferungen 0912w bis 0912z und der INDEX-Zählung auf dem Laptop (Stichwortzählung, 09.12.2026 23:30).
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „Parthenon 1674“ → 5 Treffer, erste: Marble statue from the West pediment of the Parthe | 'The centaur's head is in Wurzburg' | South Metope V, the South Metopes of the Parthenon; Einzelbilder ohne Reihe vom selben Standpunkt mit belegter Zeit, nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „Parthenon 1674“ → 0 Beobachtungen; je Beobachtung ein Tag, keine Reihe, nicht übernommen.
+4. US-Behörden (Public domain): Keine neue Suche für die Bilanz.
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „Brandenburg Gate 1814 Capitol 1846 Statue of Liberty 1953“ → 11 Treffer, erste Titel: Applications of Optical Fiber Sensors in Geotechnical Engineering: Lab | A Review of the Use of Titanium for Reinforcement of Masonry Structure; Titel gesichtet, keine Bildreihe übernommen.
+Übernommen: Keine neuen Bilder.
+Vorgemerkt: Keine.
+Lücke: Keine; die Bilanz ist Auswertung, nicht Beschaffung.

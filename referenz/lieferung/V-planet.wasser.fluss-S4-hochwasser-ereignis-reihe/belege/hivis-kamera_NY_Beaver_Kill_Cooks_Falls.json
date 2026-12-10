@@ -1,0 +1,27 @@
+{
+ "camId": "NY_Beaver_Kill_Cooks_Falls",
+ "nwisId": "01420500",
+ "camName": "Beaver Kill Cooks Falls",
+ "camDesc": "Beaver Kill at Cooks Falls, NY",
+ "lat": "41.94641667",
+ "lng": "-74.9796667",
+ "stateAbrv": "NY",
+ "tz": "US/Eastern",
+ "createdDate": "2024-06-29T22:49:22.766Z",
+ "modifiedDate": "2025-12-05T19:20:52.819Z",
+ "newestImageDT": "2026-12-09T22:00:09.000Z",
+ "TL_enabled": true,
+ "TL_lastGeneratedDT": "2026-12-09T20:11:06.555Z",
+ "TL_lastImageUsedDT": "2026-12-09T20:00:12.000Z",
+ "hideCam": false,
+ "overlayDir": "https://usgs-nims-images.s3.amazonaws.com/overlay/NY_Beaver_Kill_Cooks_Falls/",
+ "thumbDir": "https://usgs-nims-images.s3.amazonaws.com/thumbnail/NY_Beaver_Kill_Cooks_Falls/",
+ "smallDir": "https://usgs-nims-images.s3.amazonaws.com/720/NY_Beaver_Kill_Cooks_Falls/",
+ "tlDir": "https://usgs-nims-images.s3.amazonaws.com/timelapse/NY_Beaver_Kill_Cooks_Falls/",
+ "ingest": {
+  "period": "daylight",
+  "intr": 60,
+  "specificArr": []
+ },
+ "locus": "aws"
+}

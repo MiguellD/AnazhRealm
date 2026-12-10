@@ -1,0 +1,9 @@
+V-planet.wasser.fluss-S4-hochwasser-ereignis-reihe — Suchweg 09.12.2026 bis 10.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API): Ereignis-Auswahl aus den Tagesmitteln des Abflusses (NWIS dv): Beaver Kill 28. bis 30.07.2026 (Tagesmittel 3150, 10500, 2900), Wisconsin River 12. bis 17.04.2026 (Maximum 48200)
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „river flood low water“ → 240 Treffer, erste: Flooded Margaret Street, Brisbane, February 1893 | Charlotte Street, Brisbane during 1893 Floods | The Brisbane Flood, 1893; Einzelbilder ohne Reihe vom selben Standpunkt mit belegter Zeit, nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „river flood low water“ → 12 Beobachtungen; je Beobachtung ein Tag, keine Reihe, nicht übernommen.
+4. US-Behörden (Public domain): USGS HIVIS und NWIS wie im Schwesterordner.
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „river camera gauge flood“ → 3889 Treffer, erste Titel: A recall-optimized LSTM–XGBoost ensemble model for river flood forecas | Seasonal Fish Passage Patterns Through an Estuarine Fishway in Relatio; Titel gesichtet, keine Bildreihe übernommen.
+Übernommen: Zwei Ereignisse, 8 + 12 Bilder.
+Vorgemerkt: Weitere Ereignisse der Archivjahre 2022 bis 2026 möglich.
+Lücke: Bild und Spitze liegen nicht genau zusammen (ein Bild je Tag).

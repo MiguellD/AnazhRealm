@@ -1,0 +1,9 @@
+V-planet.wasser.fluss-S3-pegelkamera-reihe — Suchweg 09.12.2026 bis 10.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API): USGS HIVIS: Kamerakatalog (1457 Kameras), Auswahl nach Namen mit River, Creek, Rapids; Tagesmittel des Abflusses je Kamera aus NWIS (dv) und Auswahl von 14 Quantil-Tagen je Kamera; Commons: Videosuche „river flood time-lapse“, „river low water drought“ (nur Einzelvideos ohne feste Reihe)
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „river flood low water“ → 240 Treffer, erste: Flooded Margaret Street, Brisbane, February 1893 | Charlotte Street, Brisbane during 1893 Floods | The Brisbane Flood, 1893; Einzelbilder ohne Reihe vom selben Standpunkt mit belegter Zeit, nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „river flood low water“ → 12 Beobachtungen; je Beobachtung ein Tag, keine Reihe, nicht übernommen.
+4. US-Behörden (Public domain): USGS HIVIS und NWIS (waterservices.usgs.gov); Datenfreigabe „Imagery training dataset for the River Imagery Sensing (RISE) application“ (DOI 10.5066/P92QS4YE) vorgemerkt: 7z-Archive, zu gross für diese Runde.
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „river camera gauge flood“ → 3889 Treffer, erste Titel: A recall-optimized LSTM–XGBoost ensemble model for river flood forecas | Seasonal Fish Passage Patterns Through an Estuarine Fishway in Relatio; Titel gesichtet, keine Bildreihe übernommen.
+Übernommen: Drei feste Kameras, 14 + 14 + 18 Bilder.
+Vorgemerkt: RISE-Datenfreigabe (7z) noch nicht geöffnet.
+Lücke: Fliessgeschwindigkeit nicht gemessen; Rhein oder Elbe ohne freie Pegelkamera.

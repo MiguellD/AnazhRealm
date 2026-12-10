@@ -1,0 +1,9 @@
+V-planet.pflanzen.laub-S2-wind-reihe — Suchweg 09.12.2026 bis 10.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API): Videosuche (filetype:video): „leaves in the wind“, „trees swaying wind“; Kategorie Beaufort-Suche ohne Treffer für Laub
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „leaves in the wind“ → 240 Treffer, erste: today ...... the small boat .... between the leave | Maple Leaves Before the Wind Blew them Into My Nei | leaves in the wind; Einzelbilder ohne Reihe vom selben Standpunkt mit belegter Zeit, nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „leaves in the wind“ → 890 Beobachtungen; je Beobachtung ein Tag, keine Reihe, nicht übernommen.
+4. US-Behörden (Public domain): NOAA und NWS (Public domain): keine Echtzeit-Windvideos mit Laub gefunden.
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „leaves wind movement video“ → 17116 Treffer, erste Titel: Adapting form and function of cereals to abiotic stress and production | Overlooked Sunfleck Properties and Potential Implications for Crop Imp; Titel gesichtet, keine Bildreihe übernommen.
+Übernommen: Fünf Videos, 8 + 10 + 8 + 10 + 6 Bilder.
+Vorgemerkt: Windgeschwindigkeit je Video.
+Lücke: Wind-Messwerte zur Aufnahmezeit.
