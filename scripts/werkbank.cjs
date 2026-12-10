@@ -19269,12 +19269,17 @@ async function teilenBefehl(a) {
     if (!P) return console.log(`PAAR: B nennt keine Pose oder keinen Ort des Werks — kein Paar`), (process.exitCode = 1);
     // `--gier-a`: wohin A sich zum Empfang wendet (sein Werk braucht einen tragenden Ort vor ihm; die Pose des Paars nimmt das freie Auge)
     const gierA = opt("--gier-a", null) == null ? gierB : Number(opt("--gier-a"));
-    const AA = ergebnis(await rufe("/eval", { code: T.teilenCodeB(A.code, gierA, P), name: "werk-empfang", werkCode: A.code, gier: gierA, ...uhr }));
+    // am Welt-Ort des Werks von B (Akt /schau: der Spieler von A geht hin, die Kopie steht auf B's Ort, der Akt bringt ihn heim) — dasselbe
+    // Licht fällt nur am selben Ort zur selben Stunde; der Spieler von A bleibt danach, wo er stand
+    const sA = await rufe("/schau", { x: B.pose.kamera[0], z: B.pose.kamera[2], warteS: opt("--warte", 30), stufen: null, innen: { weg: "/eval", last: { code: T.teilenCodeB(A.code, gierA, P), name: "werk-empfang", werkCode: A.code, gier: gierA, ...uhr } }, ...uhr }); // prettier-ignore
+    if (!sA || sA.fehler || !sA.innen) schauDruck(sA || {}, "eval");
+    const AA = sA && sA.innen ? ergebnis(sA.innen) : { ok: false, grund: `der Akt /schau am Ort von B trug nicht: ${(sA && sA.fehler) || "keine innere Antwort"}` };
+    console.log(`PAAR-ORT A ging ${sA && sA.schauS != null ? sA.schauS + " s" : "?"} an B's Ort ${B.pose.kamera[0]},${B.pose.kamera[2]} und heim · Kopie auf ${(AA.ort || []).join(",")} · Werk B ${(B.ort || []).join(",")}`); // prettier-ignore
     const pu = T.paarUrteil({ b: B, a: AA, paar: P });
     const paarDatei = datei ? datei.replace(/\.(jpe?g|png)$/i, "") + "-paar-a.jpg" : zeitAblage("", "teilen-paar-a", "jpg");
     if (AA.paarBild) ordnerFuer(paarDatei), fs.writeFileSync(paarDatei, Buffer.from(String(AA.paarBild).split(",")[1] || "", "base64"));
     if (datei) jsonAb(datei.replace(/\.(jpe?g|png)$/i, "") + ".abnahme.json", { bild: datei, paar: { a: AA.paarBild ? paarDatei : null, b: datei, stunde, pose: { a: AA.paarPose, b: B.pose }, ort: { a: AA.ort, b: B.ort }, drehung: { a: AA.drehung, b: B.drehung == null ? null : B.drehung }, rahmen: { a: AA.paarRahmen, b: B.rahmen }, urteil: pu }, wann: new Date().toISOString(), autor: autorName(), a: { ...A, code: undefined, teileRoh: undefined }, b: { ...B, bild: undefined }, aa: { ...AA, bild: undefined, paarBild: undefined }, msTeilen, msWeg, msSchranke, wo, urteil: u }); // prettier-ignore
-    console.log(`PAAR ${tuerOrt("/eval")} ↔ ${wo} · Stunde ${stunde == null ? "— (jede Seite ihre)" : stunde} · Auge zum Werk Δ ${pu.lageCm} cm · Blick Δ ${pu.blickGrad}° · Drehung A ${AA.drehung} / B ${B.drehung == null ? "?" : B.drehung} · Rahmen A ${(AA.paarRahmen && AA.paarRahmen.roh || []).join(",")} · B ${(B.rahmen || []).join(",")} · Werk A: Abdruck ${AA.abdruck}, Teile A ≠ A' ${T.teileAbweichung(A, AA).length} · Bild A ${AA.paarBild ? paarDatei : "—"} · ${pu.gruen ? "GRÜN" : `ROT: ${pu.rot.join(" · ")}`}`); // prettier-ignore
+    console.log(`PAAR ${tuerOrt("/eval")} ↔ ${wo} · Stunde ${stunde == null ? "— (jede Seite ihre)" : stunde} · Werk-Ort Δ ${pu.ortCm} cm waagrecht, Fuß Δ ${pu.fussCm} cm · Pixel gleich ${AA.pixelTest && AA.pixelTest.anteil != null ? AA.pixelTest.anteil : "—"}, Größe ${AA.pixelTest && AA.pixelTest.groesse != null ? AA.pixelTest.groesse : "—"} · Auge zum Werk Δ ${pu.lageCm} cm · Blick Δ ${pu.blickGrad}° · Drehung A ${AA.drehung} / B ${B.drehung == null ? "?" : B.drehung} · Rahmen A ${(AA.paarRahmen && AA.paarRahmen.roh || []).join(",")} · B ${(B.rahmen || []).join(",")} · Werk A: Abdruck ${AA.abdruck}, Teile A ≠ A' ${T.teileAbweichung(A, AA).length} · Bild A ${AA.paarBild ? paarDatei : "—"} · ${pu.gruen ? "GRÜN" : `ROT: ${pu.rot.join(" · ")}`}`); // prettier-ignore
     if (!pu.gruen) process.exitCode = 1;
 }
 function teilenSelbsttestGanz() {
@@ -19283,7 +19288,7 @@ function teilenSelbsttestGanz() {
         new Function("r", "T", "return (async () => {" + TEILEN_LIB().teilenCodeA() + "\n})()");
         new Function("r", "T", "return (async () => {" + TEILEN_LIB().teilenCodeA({ provoziere: true }) + "\n})()");
         new Function("r", "T", "return (async () => {" + TEILEN_LIB().teilenCodeB("anazh-werk:abc") + "\n})()");
-        new Function("r", "T", "return (async () => {" + TEILEN_LIB().teilenCodeB("anazh-werk:abc", 0.5, { versatz: [0, 1.7, -6], blick: [0, -0.1, 1], drehung: 0 }) + "\n})()");
+        new Function("r", "T", "return (async () => {" + TEILEN_LIB().teilenCodeB("anazh-werk:abc", 0.5, { versatz: [0, 1.7, -6], blick: [0, -0.1, 1], drehung: 0, ort: [3, 40, -2] }) + "\n})()");
     } catch (e) {
         f.push(`der Code des Teilens lässt sich nicht lesen: ${e.message}`);
     }

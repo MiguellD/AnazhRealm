@@ -88,7 +88,10 @@ const paarLesen = (paar) => {
     const bild = paar.bild == null ? null : String(paar.bild);
     if (bild != null && (!bild.startsWith("data:image/jpeg;base64,") || bild.length > 1200000)) throw new Error("werk-empfang: das Bild des Paars ist kein JPEG (≤ 1,2 MB)"); // prettier-ignore
     const pixel = paar.pixel == null ? null : Number(paar.pixel);
-    return { versatz: v, blick: b, drehung: d, bild, pixel: Number.isFinite(pixel) ? pixel : null };
+    // der Welt-Ort des Werks der anderen Seite: dort steht die Kopie, am selben Ort zur selben Stunde fällt dasselbe Licht
+    const o = Array.isArray(paar.ort) ? paar.ort.map(Number) : [];
+    if (o.length !== 3 || !o.every(Number.isFinite)) throw new Error("werk-empfang: der Ort des Paars ist kein Punkt [x, y, z]"); // prettier-ignore
+    return { versatz: v, blick: b, drehung: d, bild, pixel: Number.isFinite(pixel) ? pixel : null, ort: o };
 };
 function teilenCodeB(werkCode, gier = null, paar = null) {
     if (gier != null && !Number.isFinite(Number(gier))) throw new Error("werk-empfang: die Gier ist keine Zahl");
@@ -157,8 +160,7 @@ function teilenCodeB(werkCode, gier = null, paar = null) {
         const warte = async (bis) => { while (!bis() && n < ${TEILEN.bilderMax} && performance.now() - t0 < 20000) { if (ruht()) r._gameLoopTick(performance.now()); await new Promise((ok) => setTimeout(ok, ruht() ? 16 : 30)); } };
         await warte(() => phase >= 2);
         tE = performance.now();
-        const auge = cam.getWorldPosition(new T.Vector3());
-        res = await r.empfangeWerk(${JSON.stringify(werkCode)}, { pos: P2 ? ["at", auge.x - P2.versatz[0], auge.y - P2.versatz[1], auge.z - P2.versatz[2]] : ["at_player_forward", ${TEILEN.vorMeter}] }); // prettier-ignore
+        res = await r.empfangeWerk(${JSON.stringify(werkCode)}, { pos: P2 ? ["at", ...P2.ort] :["at_player_forward", ${TEILEN.vorMeter}] }); // prettier-ignore
         msEmpfang = +(performance.now() - tE).toFixed(1);
         if (res.ok) {
             e = st.architectures.find((a) => a && a.id === res.id) || null;
@@ -269,7 +271,7 @@ function teilenUrteil({ a, b, msTeilen }) {
 function paarVon(b) {
     const k = b && b.pose && b.pose.kamera, d = b && b.pose && b.pose.blick, o = b && b.ort;
     if (![k, d, o].every((v) => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite))) return null;
-    return { versatz: k.map((v, i) => +(v - o[i]).toFixed(3)), blick: d.slice(), drehung: Number.isFinite(b.drehung) ? b.drehung : null, bild: typeof b.bild === "string" ? b.bild : null, pixel: Number.isFinite(b.pixel) ? b.pixel : null }; // prettier-ignore
+    return { versatz: k.map((v, i) => +(v - o[i]).toFixed(3)), blick: d.slice(), drehung: Number.isFinite(b.drehung) ? b.drehung : null, bild: typeof b.bild === "string" ? b.bild : null, pixel: Number.isFinite(b.pixel) ? b.pixel : null, ort: o.slice() }; // prettier-ignore
 }
 // (rein) DAS URTEIL DES PAARS: das Auge von A steht zum Werk wie das von B (Δ Lage ≤ `paarLageCm`, Δ Blick ≤ `paarBlickGrad` — die
 // Rundung der Antwort auf cm und 1/1000), und das Werk steht an beiden Seiten GANZ im Bild (sein Kasten im Rahmen, nie am Rand
@@ -277,10 +279,18 @@ function paarVon(b) {
 function paarUrteil({ b, a, paar }) {
     const rot = [];
     const [W, H] = TEILEN.vergleich;
-    let lageCm = null, blickGrad = null;
+    let lageCm = null, blickGrad = null, ortCm = null, fussCm = null;
     if (!a || !a.ok) rot.push(`A empfängt nicht: ${(a && a.grund) || "kein Ergebnis"}`);
     else if (!a.paarBild || !a.paarPose || !Array.isArray(a.ort)) rot.push("A nahm kein Bild des Paars");
     else {
+        // DER NERV DES ORTS (Hordley 2006: ≤ 2° Fehler der Licht-Richtung — derselbe Ort zur selben Stunde gibt dasselbe Licht): die Kopie
+        // bei A steht am Welt-Ort des Werks von B; jeder waagrechte Abstand über `paarLageCm` ist anderes Licht, kein Werk-Fehler. Die
+        // Höhe stellt der Fuß des Werks auf den Boden der Welt (`_werkFuss`) — ihr Unterschied ist der Boden, nie das Licht: er steht daneben
+        if (paar && Array.isArray(paar.ort)) {
+            ortCm = +(100 * Math.hypot(a.ort[0] - paar.ort[0], a.ort[2] - paar.ort[2])).toFixed(1);
+            fussCm = +(100 * Math.abs(a.ort[1] - paar.ort[1])).toFixed(1);
+            if (!(ortCm <= TEILEN.paarLageCm)) rot.push(`die Kopie bei A steht ${ortCm} cm vom Werk-Ort von B (Soll ≤ ${TEILEN.paarLageCm}) — anderes Licht`);
+        }
         const dd = paar.drehung == null || !Number.isFinite(a.drehung) ? 0 : a.drehung - paar.drehung, c = Math.cos(dd), s = Math.sin(dd);
         const um = ([x, y, z]) => [x * c + z * s, y, -x * s + z * c];
         const soll = um(paar.versatz), ist = a.paarPose.kamera.map((v, i) => v - a.ort[i]);
@@ -306,17 +316,24 @@ function paarUrteil({ b, a, paar }) {
     }
     const rb = b && b.rahmen;
     if (!rb || rb[0] <= 0 || rb[1] <= 0 || rb[2] >= W || rb[3] >= H) rot.push(`das Werk steht bei B nicht ganz im Bild (Rahmen ${rb ? rb.join(",") : "—"} von ${W}×${H})`);
-    return { rot, gruen: !rot.length, lageCm, blickGrad };
+    return { rot, gruen: !rot.length, lageCm, blickGrad, ortCm, fussCm };
 }
 
 function teilenSelbsttest() {
     const f = [];
     // DAS PAAR: B's Auge 6 m vor dem Werk, A trifft es auf den cm; ein verschobenes Auge, ein geschnittener Rahmen und ein gedrehtes Werk
-    const bP = { ok: true, pose: { kamera: [0, 1.7, -6], blick: [0, -0.12, 0.993] }, ort: [0, 0, 0], drehung: 0, rahmen: [120, 40, 200, 150] };
+    const bP = { ok: true, pose: { kamera: [10, 3.7, 4], blick: [0, -0.12, 0.993] }, ort: [10, 2, 10], drehung: 0, rahmen: [120, 40, 200, 150] };
     const pP = paarVon(bP);
     const aP = { ok: true, ort: [10, 2, 10], drehung: 0, paarBild: "x", paarPose: { kamera: [10, 3.7, 4], blick: [0, -0.12, 0.993] }, paarRahmen: { roh: [120, 40, 200, 150] } };
     if (!pP || !paarUrteil({ b: bP, a: aP, paar: pP }).gruen) f.push(`ein Paar gleicher Lage ist nicht grün: ${JSON.stringify(paarUrteil({ b: bP, a: aP, paar: pP }))}`);
     if (paarUrteil({ b: bP, a: { ...aP, paarPose: { ...aP.paarPose, kamera: [10, 3.7, 4.2] } }, paar: pP }).gruen) f.push("ein Auge 20 cm daneben blieb grün");
+    // der Nerv des Orts: die Kopie 1 300 m neben dem Werk von B (10.12. an der OMEN: anteil 0,14 bei gleicher Form) feuert, 2 cm schweigt
+    const weit = paarUrteil({ b: bP, a: { ...aP, ort: [-1164, 2, -616], paarPose: { ...aP.paarPose, kamera: [-1164, 3.7, -622] } }, paar: pP }); // prettier-ignore
+    if (weit.gruen || !weit.rot.some((r) => r.includes("anderes Licht"))) f.push(`eine Kopie 1 300 m vom Werk-Ort von B blieb ohne Nerv: ${JSON.stringify(weit)}`);
+    const nah = paarUrteil({ b: bP, a: { ...aP, ort: [10.02, 2, 10], paarPose: { ...aP.paarPose, kamera: [10.02, 3.7, 4] } }, paar: pP }); // prettier-ignore
+    if (!nah.gruen) f.push(`eine Kopie 2 cm neben dem Werk-Ort von B ist nicht grün: ${JSON.stringify(nah)}`);
+    const fuss = paarUrteil({ b: bP, a: { ...aP, ort: [10, 2.36, 10], paarPose: { ...aP.paarPose, kamera: [10, 4.06, 4] } }, paar: pP }); // prettier-ignore
+    if (!fuss.gruen || fuss.fussCm !== 36) f.push(`ein Fuß 36 cm über dem von B ist Boden, kein Licht — grün mit fussCm 36: ${JSON.stringify(fuss)}`);
     if (paarUrteil({ b: { ...bP, rahmen: [271, 49, 320, 105] }, a: aP, paar: pP }).gruen) f.push("ein Werk am Rand des Bilds von B (der erste Versuch an der OMEN) blieb grün");
     const aD = { ...aP, drehung: Math.PI / 2, paarPose: { kamera: [4, 3.7, 10], blick: [0.993, -0.12, 0] } };
     if (!paarUrteil({ b: bP, a: aD, paar: pP }).gruen) f.push(`ein um 90° gedrehtes Werk mit gedrehtem Auge ist nicht grün: ${JSON.stringify(paarUrteil({ b: bP, a: aD, paar: pP }))}`);
