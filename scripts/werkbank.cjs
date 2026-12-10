@@ -469,9 +469,17 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             if (B === "A") {
                 // DER PFAD AM BAUM (platz6 A21a, Fund 7: `lande` im Faden des Wächters las studio-4477.jpg in AnazhRealm-mp, platz7 landete ohne
         // Akte): ein Bild des Blatts steht ABSOLUT im Baum des Machers — der Leser rechnet nie mit dem Ort seines Prozesses
-        n.blatt.bilder = n.blatt.bilder.map((p) => path.resolve(p));
-        const fehlt = n.blatt.bilder.filter((p) => !fs.existsSync(p));
-                if (fehlt.length) throw new Absage(`schritt A --blatt: ${fehlt.length} von 4 Bildern der Karte stehen nicht: ${fehlt.join(" · ")}`);
+                // DAS BILD DER FREMDEN TÜR (platz6 A21a, Fund 8): steht ein Pfad nicht, nimmt die Karte das fern-Bild, das blick dort beim
+                // selben Namen in den Baum legte, samt seiner Abnahme — die Hand-Kopie Bild + Abnahme fällt
+                const gefunden = n.blatt.bilder.map((p) => require("./lib/mappe.cjs").karteBildFinden(p));
+                const fehlt = gefunden.filter((g) => !g.pfad);
+                if (fehlt.length) throw new Absage(`schritt A --blatt: ${fehlt.length} von 4 Bildern der Karte stehen nicht — gesucht: ${fehlt.map((g) => g.gesucht.join(" und ")).join(" · ")}`); // prettier-ignore
+                for (const g of gefunden) if (g.aus === "fern") console.log(`  KARTE nimmt das Bild der fremden Tür: ${g.pfad}${g.abnahme ? " (mit Abnahme)" : " (ohne Abnahme)"}`); // prettier-ignore
+                for (const g of gefunden.filter((x) => x.abnahmeVon)) {
+                    fs.copyFileSync(g.abnahmeVon, g.pfad.replace(/\.(jpe?g|png|webp)$/i, "") + ".abnahme.json");
+                    console.log(`  KARTE legt die Abnahme der fremden Tür neben ihr Bild: ${path.basename(g.abnahmeVon)} → ${path.basename(g.pfad)}`); // prettier-ignore
+                }
+                n.blatt.bilder = gefunden.map((g) => g.pfad);
                 abnahmeBuchen({ art: "karte", bilder: n.blatt.bilder.map((p) => path.resolve(p)), noten: n.blatt.zeilen.filter((z) => z[0] === "N").map((z) => z.slice(1)), lehre: n.blatt.lehre, ...(n.blatt.reflexion ? { reflexion: n.blatt.reflexion } : {}) }); // prettier-ignore
                 // DER FEHLENDE GRIFF IST EIN FUND (werk21): die dritte Zeile der Reflexion geht von selbst an das Buch werk (die Werkbank)
                 if (n.blatt.reflexion && n.blatt.reflexion.griff) {

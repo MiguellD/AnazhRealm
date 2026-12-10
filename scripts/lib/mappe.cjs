@@ -47,6 +47,42 @@ function mappeBilder(s, dateien = [], refFoto = null) {
 // Die Schwellen des Paars: die Kamera ≤ 0,5 m, Gier und Nick ≤ 2° (0,035 rad), die Uhr ≤ 0,1 h (die Sonne wandert 1,5°), dieselbe Saison
 const PAAR = Object.freeze({ kameraM: 0.5, winkelRad: 0.035, uhrH: 0.1 });
 const abnahmeNeben = (pfad) => { try { return JSON.parse(fs.readFileSync(String(pfad).replace(/\.(jpe?g|png|webp)$/i, "") + ".abnahme.json", "utf8")); } catch { return null; } }; // prettier-ignore
+// DAS BILD DER FREMDEN TÜR (platz6 A21a, Fund 8): `blick` an fremder Tür legt sein Bild als `fern-<gerät>-<name>` samt
+// `fern-<gerät>-<name ohne Endung>.abnahme.json` in `<baum>/artifacts/werkbank`, nie am Pfad, den der Macher nannte. Ein Pfad der Karte,
+// der nicht steht, wird das jüngste solche Bild beim selben Namen — seine Abnahme liest `abnahmeNeben` dort, ohne Kopie.
+// Quelle: Card, Moran & Newell 1980 (Keystroke-Level Model, CACM 23(7)): jeder Handgriff K 0,2 s, jeder mentale Schritt M 1,35 s — 2 -> 0.
+// Reine Funktion: `o.steht`, `o.liste`, `o.zeit` ersetzen das Dateisystem im Selbsttest.
+const KARTE_FERN_S = 120; // Aufnahme dort → Bild hier: ein Griff der Hand trägt ≤ 60 s (champion.md: Akt ≤ 60 s), dazu die Reise
+function karteBildFinden(p, o = {}) {
+    const baum = o.baum || process.cwd();
+    const steht = o.steht || ((x) => fs.existsSync(x));
+    const liste = o.liste || ((d) => { try { return fs.readdirSync(d); } catch { return []; } }); // prettier-ignore
+    const zeit = o.zeit || ((x) => { try { return fs.statSync(x).mtimeMs; } catch { return 0; } }); // prettier-ignore
+    const wann = o.wann || ((x) => { try { return Date.parse(JSON.parse(fs.readFileSync(x, "utf8")).wann) || 0; } catch { return 0; } }); // prettier-ignore
+    const voll = path.resolve(baum, String(p));
+    const ordner = path.join(baum, "artifacts", "werkbank");
+    const neben = (x) => x.replace(/\.(jpe?g|png|webp)$/i, "") + ".abnahme.json";
+    // `blick --datei <ziel>` über die Hand legt das Bild AM Ziel, seine Abnahme aber als fern-<gerät>-<Name dort>.abnahme.json: die
+    // Abnahme, deren Aufnahme (`wann`) dem Bild am nächsten liegt (≤ KARTE_FERN_S), gehört zu ihm — `abnahmeVon` nennt sie
+    if (steht(voll)) {
+        if (steht(neben(voll))) return { pfad: voll, aus: "steht", gesucht: [voll], abnahme: true };
+        const t = zeit(voll);
+        const nah = liste(ordner)
+            .filter((d) => /^fern-.*\.abnahme\.json$/.test(d))
+            .map((d) => ({ d: path.join(ordner, d), ab: Math.abs(t - wann(path.join(ordner, d))) }))
+            .filter((x) => x.ab <= KARTE_FERN_S * 1000)
+            .sort((a, b) => a.ab - b.ab)[0];
+        return { pfad: voll, aus: "steht", gesucht: [voll], abnahme: !!nah, ...(nah ? { abnahmeVon: nah.d } : {}) };
+    }
+    const name = path.basename(voll);
+    const treffer = liste(ordner)
+        .filter((d) => d.startsWith("fern-") && d.endsWith("-" + name))
+        .map((d) => path.join(ordner, d))
+        .sort((a, b) => zeit(b) - zeit(a));
+    const gesucht = [voll, path.join(ordner, `fern-*-${name}`)];
+    if (!treffer.length) return { pfad: null, aus: null, gesucht, abnahme: false };
+    return { pfad: treffer[0], aus: "fern", gesucht, abnahme: steht(treffer[0].replace(/\.(jpe?g|png|webp)$/i, "") + ".abnahme.json") }; // prettier-ignore
+}
 // (rein) a, b: zwei `*.abnahme.json` (pose, alter.uhr, alter.saison) → { gleich, grund }; eine fehlende Uhr ist UNGLEICH (vor dem 9.12.
 // trug kein Blick die Uhr — sein Paar beweist nichts über das Licht)
 function paarGleich(a, b) {
@@ -1314,7 +1350,27 @@ function mappeSelbsttest() {
         const pz = paarZeile(sA.blaetter.A, [ab(14), ab(16)]);
         if (pz[2] !== false || !/^fehlt: Paar/.test(`fehlt: ${pz[0]}`) || paarZeile(null)[2] !== "ohne") f.push(`die Zeile Paar: ${JSON.stringify(pz)}`);
     }
+    // (platz6, A21a, Fund 8) DAS BILD DER FREMDEN TÜR: steht · fern beim Namen (das jüngste, mit Abnahme) · ein fremder Name trifft nicht · nichts
+    {
+        const B = path.resolve("/baum");
+        const W = path.join(B, "artifacts", "werkbank");
+        const da = new Set([path.join(B, "a.png"), path.join(W, "fern-omen-1-n.png"), path.join(W, "fern-omen-1-n.abnahme.json"), path.join(W, "fern-omen-2-n.png")]); // prettier-ignore
+        const o = { baum: B, steht: (x) => da.has(x), liste: () => ["fern-omen-1-n.png", "fern-omen-1-n.abnahme.json", "fern-omen-2-n.png", "fern-omen-1-xn.png", "n.png"], zeit: (x) => (/-xn/.test(x) ? 30 : /-1-n/.test(x) ? 20 : 10) }; // prettier-ignore
+        const s1 = karteBildFinden("a.png", o);
+        const s2 = karteBildFinden("artifacts/meister-1012/n.png", o);
+        const s3 = karteBildFinden("artifacts/meister-1012/m.png", o);
+        if (s1.aus !== "steht" || s1.pfad !== path.join(B, "a.png")) f.push(`karteBildFinden: ein stehender Pfad bleibt (${JSON.stringify(s1)})`);
+        if (s2.aus !== "fern" || s2.pfad !== path.join(W, "fern-omen-1-n.png") || !s2.abnahme) f.push(`karteBildFinden: das jüngste fern-Bild beim Namen samt Abnahme (${JSON.stringify(s2)})`); // prettier-ignore
+        if (s3.pfad !== null || !s3.gesucht.some((g) => g.includes("fern-*-m.png"))) f.push(`karteBildFinden: kein Treffer nennt, was er suchte (${JSON.stringify(s3)})`); // prettier-ignore
+        // blick --datei: das Bild steht am Ziel, die Abnahme liegt als fern-*-blick-<t>.abnahme.json — die nächste Aufnahme ≤ 120 s gehört zu ihm
+        const da2 = new Set([path.join(B, "z.png")]);
+        const o2 = { baum: B, steht: (x) => da2.has(x), liste: () => ["fern-omen-blick-1.abnahme.json", "fern-omen-blick-2.abnahme.json", "fern-omen-blick-3.abnahme.json"], zeit: () => 100000, wann: (x) => (/-1\./.test(x) ? 10000 : /-2\./.test(x) ? 80000 : 99000 - 900000) }; // prettier-ignore
+        const s4 = karteBildFinden("z.png", o2);
+        if (s4.aus !== "steht" || !s4.abnahmeVon || !/blick-2\./.test(s4.abnahmeVon)) f.push(`karteBildFinden: die Abnahme der fremden Tür am nächsten zum Bild (${JSON.stringify(s4)})`); // prettier-ignore
+        const s5 = karteBildFinden("z.png", { ...o2, wann: () => 100000 - 121000 });
+        if (s5.abnahmeVon || s5.abnahme) f.push(`karteBildFinden: eine Abnahme fern vom Bild gehört nie zu ihm (${JSON.stringify(s5)})`);
+    }
     return f;
 }
 
-module.exports = { verlorenImLauf, sollSchluessel, richterTeile, teileOhneWort, wortGanz, worteHeilen, wortAusPflicht, pflichtAus, wortSetzen, wortInsBuch,REFZAHL,REFZAHL_SOLL, massZahlen, kSollAusRef, gegenstandDraussen, wirklichkeitKarte, wirklichkeitText, refZahlZeile, ACHSEN, GEDAECHTNIS, gegenstandText, achsenDesGegenstands, streifenAchse, streifenUrteil, serieZeilen, serieHaelt, serieGriff, karteDerMappe, PAAR, paarGleich, abnahmeNeben, motivDerWelt, refVon, refZeileMappe, paarZeile, MAPPE, mappeK, mappeI, laufSeit, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, BUCHUNG_FAELLE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeZeile, mappeSelbsttest };
+module.exports = { verlorenImLauf, sollSchluessel, richterTeile, teileOhneWort, wortGanz, worteHeilen, wortAusPflicht, pflichtAus, wortSetzen, wortInsBuch,REFZAHL,REFZAHL_SOLL, massZahlen, kSollAusRef, gegenstandDraussen, wirklichkeitKarte, wirklichkeitText, refZahlZeile, ACHSEN, GEDAECHTNIS, gegenstandText, achsenDesGegenstands, streifenAchse, streifenUrteil, serieZeilen, serieHaelt, serieGriff, karteDerMappe, PAAR, paarGleich, abnahmeNeben, karteBildFinden, motivDerWelt, refVon, refZeileMappe, paarZeile, MAPPE, mappeK, mappeI, laufSeit, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, BUCHUNG_FAELLE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeZeile, mappeSelbsttest };
