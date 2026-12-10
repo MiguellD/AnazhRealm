@@ -332,6 +332,16 @@ const rufNull = (wd = require("worker_threads").workerData, jetzt = performance.
 const FADEN_HALT_MS = 1000;
 const fadenHaltNerv = (was, fadenMs) => (/^schritt/.test(String(was)) && Number.isFinite(fadenMs) && fadenMs > FADEN_HALT_MS ? `NERV faden-halt: ${String(was).slice(0, 40)} hielt den Faden ${Math.round(fadenMs)} ms am Stück (Schwelle ${FADEN_HALT_MS} ms, Nielsen 1993) — ein sync Glied hält die Antworten daneben an · Täter raum (scripts/werkbank.cjs schritt, das längste Glied der Zeile ZEIT)` : null); // prettier-ignore
 const uhrNullNerv = (ladenMs, wandMs) => (Number.isFinite(ladenMs) && Number.isFinite(wandMs) && ladenMs > wandMs + 50 ? `NERV uhr-null: das Glied Laden zählt ${Math.round(ladenMs)} ms, seit dem Ruf vergingen ${Math.round(wandMs)} ms — die Uhr läuft ab einem anderen Start als dem des Griffs (Schwelle 50 ms) · Täter raum (scripts/werkbank.cjs rufNull, raum-halter.cjs handStandFaden t0)` : null); // prettier-ignore
+// DER ABSCHIED SAMMELT NUR VOR DER ROTEN LINIE (platz8, A21; OMEN 10.12.: der erzwungene Collector des Abschieds vor JEDEM Tausch kostete
+// 1 107 ms im Griff und hielt die Welt ein Bild von 1 107 ms an — platz5s Bild von 2 042 ms am eigenen Akt): V8 sammelt nebenläufig,
+// ein erzwungenes collectGarbage markiert atomar am Haupt-Faden (V8-Blog 2018 „Concurrent marking“: nebenläufig 60–70 % weniger
+// Markierzeit am Haupt-Faden). Erzwungen wird nur, wenn der Heap vorher + der Hub eines Zugs die rote Linie des Käfigs reißt (rein, O(1));
+// ohne Lesung sammelt er wie bisher. Hub: Akt 513 an der 4496 hob die Seite 1 104 → 2 561 MB
+const ABSCHIED_HUB_MB = 1457;
+const abschiedNoetig = (vorMb, grenzeMb, rotAnteil = 0.75, hubMb = ABSCHIED_HUB_MB) => !(Number.isFinite(vorMb) && Number.isFinite(grenzeMb) && grenzeMb > 0) || vorMb + hubMb > rotAnteil * grenzeMb; // prettier-ignore
+// DER NERV DES ABSCHIEDS (rein, O(1), auf der Spitze, die `speicherFalte` ohnehin rechnet): sparte der Abschied den Collector und riss die
+// Spitze des Zugs dennoch die rote Linie, war der Hub größer als ABSCHIED_HUB_MB — das Gesetz schätzte zu knapp → Text | null
+const abschiedNerv = (abschied, spitzeMb, grenzeMb, rotAnteil = 0.75) => (abschied && abschied.gespart && Number.isFinite(spitzeMb) && Number.isFinite(grenzeMb) && spitzeMb > rotAnteil * grenzeMb ? `NERV abschied: der Tausch sparte den Collector (vor ${abschied.vorMb} MB + Hub ${ABSCHIED_HUB_MB} MB ≤ ${Math.round(rotAnteil * grenzeMb)} MB), die Spitze stand bei ${Math.round(spitzeMb)} MB über der roten Linie ${Math.round(rotAnteil * grenzeMb)} MB (${Math.round(rotAnteil * 100)} % von ${Math.round(grenzeMb)} MB) — der Hub eines Zugs ist größer als gemessen · Täter werkbank (scripts/werkbank.cjs ABSCHIED_HUB_MB, tauschAbschied)` : null); // prettier-ignore
 const RUF_UHR = { an: null, marken: [], neben: [], faden: null, null: rufNull() };
 const rufGlied = (name, extra = "") => void RUF_UHR.marken.push([name, performance.now() - RUF_UHR.null, extra]);
 const rufNeben = (name, ms, extra = "") => void RUF_UHR.neben.push([name, ms, extra]);
@@ -374,6 +384,10 @@ function uhrSelbsttest() {
     if (!/^NERV uhr-null/.test(uhrNullNerv(765000, 1400) || "") || uhrNullNerv(400, 1400) !== null) f.push("der Nerv uhr-null feuert nicht oder ohne Bruch");
     // (platz3, A22b) der Nerv des Fadens: provoziert (schritt K hielt 1 400 ms am Stück) laut, ohne Bruch (300 ms) und außerhalb von schritt still
     if (!/^NERV faden-halt/.test(fadenHaltNerv("schritt K", 1400) || "") || fadenHaltNerv("schritt K", 300) !== null || fadenHaltNerv("brief", 5000) !== null) f.push("der Nerv faden-halt feuert nicht oder ohne Bruch"); // prettier-ignore
+    // (platz8, A21) der Abschied: 1 455 MB + Hub unter 75 % von 4 096 spart, 1 700 MB sammelt, ohne Lesung sammelt; der Nerv: gespart und die
+    // Spitze 3 200 MB über der Linie laut, gespart unter ihr oder gesammelt still
+    if (abschiedNoetig(1455, 4096) || !abschiedNoetig(1700, 4096) || !abschiedNoetig(null, 4096)) f.push("das Gesetz des Abschieds sammelt unter der Linie oder spart über ihr"); // prettier-ignore
+    if (!/^NERV abschied/.test(abschiedNerv({ gespart: true, vorMb: 1455 }, 3200, 4096) || "") || abschiedNerv({ gespart: true, vorMb: 1455 }, 2900, 4096) !== null || abschiedNerv({ vorMb: 1700 }, 3200, 4096) !== null) f.push("der Nerv abschied feuert nicht oder ohne Bruch"); // prettier-ignore
     // (platz3, A22b) die Klon-config ohne Prozess: die Form der Datei (Abschnitt, Unterabschnitt, Anführung, Kommentar) und jeder Wert der
     // Werkbank dieses Klons gleich dem, was `git config --get` sagt
     const K = require("./lib/welt-boot.cjs").klonConfigWerte('[core]\n\tbare = false\n[werkbank]\n\twelt = 4496 # Tür\n\tBroker = "ws://127.0.0.1:4313"\n[remote "origin"]\n\turl = "C:\\\\a b"\n[werkbank]\n\twelt = 4851\n'); // prettier-ignore
@@ -6073,7 +6087,13 @@ async function starte() {
                 await liest;
                 await nimm();
             },
-            ende: () => (clearInterval(uhr), clearTimeout(deckel), speicherFalte(L, abschied)),
+            ende: () => {
+                clearInterval(uhr), clearTimeout(deckel);
+                const F = speicherFalte(L, abschied);
+                const nerv = F && abschiedNerv(abschied, F.spitzeMb, abschied && abschied.grenzeMb, SPEICHER.rotAnteil);
+                if (nerv) (tod(nerv), void page.evaluate((t) => r._bruchMelden(t), nerv).catch(() => {}));
+                return F;
+            },
         };
     };
     // DER COLLECTOR IN JEDEM ISOLAT (die Seite und jeder Faden — EIN Käfig von 4 GiB für alle): der EINE Griff des Aufräumens; Leser
@@ -6123,6 +6143,8 @@ async function starte() {
         if (Date.now() - abschiedUm < SPEICHER.abschiedMs) return null;
         const t = Date.now();
         const vor = await heapLesen().catch(() => null);
+        const grenzeMb = Math.min(SPEICHER.kaefigMb, speicher.grenzeMb || SPEICHER.kaefigMb);
+        if (!abschiedNoetig(vor && vor.mb, grenzeMb, SPEICHER.rotAnteil)) return { vorMb: Math.round(vor.mb), nachMb: Math.round(vor.mb), ms: Date.now() - t, gespart: true, grenzeMb, linieMb: Math.round(SPEICHER.rotAnteil * grenzeMb) }; // prettier-ignore
         await sammeln();
         const nach = await heapLesen().catch(() => null);
         abschiedUm = Date.now();
@@ -10867,7 +10889,7 @@ const speicherFalte = (L, abschied = null) => {
     const hub = [...hoch].map(([name, m]) => ({ name, mb: r(m - (erst.get(name) || 0)) })).filter((x) => x.mb >= SPEICHER_HUB_MB).sort((a, b) => b.mb - a.mb).slice(0, 4); // prettier-ignore
     const F = { vorMb: r(l[0].mb), spitzeMb: r(Math.max(...l.map((x) => x.mb))), nachMb: r(l[l.length - 1].mb), lesungen: l.length, isolate: (l[l.length - 1].isolate || []).map((x) => ({ name: x.name, mb: x.mb == null ? null : r(x.mb) })).sort((a, b) => (b.mb ?? -1) - (a.mb ?? -1)), hub }; // prettier-ignore
     if (abschied) F.abschied = abschied;
-    F.zeile = `Speicher ${abschied ? `${abschied.vorMb} → hergegeben ${abschied.vorMb - abschied.nachMb} in ${abschied.ms} ms → ` : ""}${F.vorMb} → Spitze ${F.spitzeMb}${hub.length ? ` (${hub.map((x) => `${x.name} +${x.mb}`).join(", ")})` : ""} → ${F.nachMb} MB`; // prettier-ignore
+    F.zeile = `Speicher ${abschied && abschied.gespart ? `${abschied.vorMb} → Abschied ohne Collector (+ Hub ${ABSCHIED_HUB_MB} unter ${abschied.linieMb}) → ` : ""}${abschied && !abschied.gespart ? `${abschied.vorMb} → hergegeben ${abschied.vorMb - abschied.nachMb} in ${abschied.ms} ms → ` : ""}${F.vorMb} → Spitze ${F.spitzeMb}${hub.length ? ` (${hub.map((x) => `${x.name} +${x.mb}`).join(", ")})` : ""} → ${F.nachMb} MB`; // prettier-ignore
     return F;
 };
 // DIE REISE DES SPEICHERS (rein, takt 7, Leser `/umstellen` und `/akt` speicher.orte): `vor` und `nach` die gehaltenen Lesungen
