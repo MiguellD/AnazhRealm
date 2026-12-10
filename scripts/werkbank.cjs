@@ -326,6 +326,11 @@ const rufNull = (wd = require("worker_threads").workerData, jetzt = performance.
 // DER NERV DER UHR (rein, O(1), auf der Zahl, die die Zeile ohnehin trägt): kein Glied ist länger als die Wand-Zeit seit dem Ruf — sonst zählt
 // die Uhr ab einem anderen Start als dem des Griffs (der Wächter: 765 s „Laden“ bei 1,4 s Griff). Schwelle 50 ms (Auflösung der Uhr des
 // Fadens, `monitorEventLoopDelay` 20 ms × 2 + Rundung) → Text | null
+// DER NERV DES FADENS (platz3, A22b; rein, O(1), auf `monitorEventLoopDelay.max`, das die Zeile ohnehin misst): ein `schritt` hält seinen
+// Faden nie länger am Stück als das Band des Flusses (Nielsen 1993: 1 s) — ein sync Glied darüber hält jede Antwort daneben an (bis hier:
+// vier git-Rufe des K, 0,9–1,4 s, der Sockel des Nervs wartete 1 011 ms mit) → Text | null
+const FADEN_HALT_MS = 1000;
+const fadenHaltNerv = (was, fadenMs) => (/^schritt/.test(String(was)) && Number.isFinite(fadenMs) && fadenMs > FADEN_HALT_MS ? `NERV faden-halt: ${String(was).slice(0, 40)} hielt den Faden ${Math.round(fadenMs)} ms am Stück (Schwelle ${FADEN_HALT_MS} ms, Nielsen 1993) — ein sync Glied hält die Antworten daneben an · Täter raum (scripts/werkbank.cjs schritt, das längste Glied der Zeile ZEIT)` : null); // prettier-ignore
 const uhrNullNerv = (ladenMs, wandMs) => (Number.isFinite(ladenMs) && Number.isFinite(wandMs) && ladenMs > wandMs + 50 ? `NERV uhr-null: das Glied Laden zählt ${Math.round(ladenMs)} ms, seit dem Ruf vergingen ${Math.round(wandMs)} ms — die Uhr läuft ab einem anderen Start als dem des Griffs (Schwelle 50 ms) · Täter raum (scripts/werkbank.cjs rufNull, raum-halter.cjs handStandFaden t0)` : null); // prettier-ignore
 const RUF_UHR = { an: null, marken: [], neben: [], faden: null, null: rufNull() };
 const rufGlied = (name, extra = "") => void RUF_UHR.marken.push([name, performance.now() - RUF_UHR.null, extra]);
@@ -367,6 +372,13 @@ function uhrSelbsttest() {
     if (Math.abs(n0 - 763600) > 1 || rufNull(null, 765000, 11400) !== 0) f.push(`die Null der Uhr im Faden: ${n0}`);
     // der Nerv: provoziert (765 s Laden bei 1,4 s Wand) laut, ohne Bruch (0,4 s bei 1,4 s) still
     if (!/^NERV uhr-null/.test(uhrNullNerv(765000, 1400) || "") || uhrNullNerv(400, 1400) !== null) f.push("der Nerv uhr-null feuert nicht oder ohne Bruch");
+    // (platz3, A22b) der Nerv des Fadens: provoziert (schritt K hielt 1 400 ms am Stück) laut, ohne Bruch (300 ms) und außerhalb von schritt still
+    if (!/^NERV faden-halt/.test(fadenHaltNerv("schritt K", 1400) || "") || fadenHaltNerv("schritt K", 300) !== null || fadenHaltNerv("brief", 5000) !== null) f.push("der Nerv faden-halt feuert nicht oder ohne Bruch"); // prettier-ignore
+    // (platz3, A22b) die Klon-config ohne Prozess: die Form der Datei (Abschnitt, Unterabschnitt, Anführung, Kommentar) und jeder Wert der
+    // Werkbank dieses Klons gleich dem, was `git config --get` sagt
+    const K = require("./lib/welt-boot.cjs").klonConfigWerte('[core]\n\tbare = false\n[werkbank]\n\twelt = 4496 # Tür\n\tBroker = "ws://127.0.0.1:4313"\n[remote "origin"]\n\turl = "C:\\\\a b"\n[werkbank]\n\twelt = 4851\n'); // prettier-ignore
+    if (K.get("werkbank.welt") !== "4851" || K.get("werkbank.broker") !== "ws://127.0.0.1:4313" || K.get("remote.origin.url") !== "C:\\a b" || K.get("core.bare") !== "false") f.push(`die Klon-config liest sich anders als git: ${JSON.stringify([...K])}`); // prettier-ignore
+    for (const k of ["werkbank.welt", "werkbank.broker", "werkbank.weltbaum", "werkbank.blaetter"]) if (klonWert(k) !== gitRuf("config", "--get", k).stdout.trim()) f.push(`klonWert(${k}) „${klonWert(k)}“ ≠ git config „${gitRuf("config", "--get", k).stdout.trim()}“`); // prettier-ignore
     // die Glieder des Rundwegs (wort.cjs `rundwegGlieder`): Sockel 39 · Raum 6 · Quittung 11 · Antwort 13 (gemessen 10.12.), ein fehlendes Glied „–“
     const G = WL().rundwegGlieder({ t0: 0, offen: 39, raum: 45, quittung: 56, ende: 69 });
     if (G.text !== "Sockel 39 · Raum 6 · Quittung 11 · Antwort 13 ms" || G.ganz !== 69 || WL().rundwegGlieder({ t0: 0, ende: 5 }).sockel !== null) f.push(`die Glieder des Rundwegs: ${G.text}`); // prettier-ignore
@@ -384,6 +396,8 @@ function rufUhrAn(was, schwelleMs = 0) {
         const wd = require("worker_threads").workerData;
         const nerv = wd && wd.handStand && Number.isFinite(wd.handStand.t0) && RUF_UHR.marken.length ? uhrNullNerv(RUF_UHR.marken[0][1], Date.now() - wd.handStand.t0) : null; // prettier-ignore
         if (nerv) console.log(nerv);
+        const halt = fadenHaltNerv(RUF_UHR.an, RUF_UHR.faden.max / 1e6);
+        if (halt) console.log(halt);
     });
 }
 const hat = (k) => argv.includes("--" + k);
@@ -11760,6 +11774,8 @@ function folgePlan(dateien, manifest, wurzel = [], kalt = [], seite = [], teil =
 const folgeLadeGrund = (laden, kalt, ziel, form = null) =>
     `${laden.map((d) => `${d} (${kalt.includes(d) ? "die Naht des Tauschs selbst" : d === "cores.manifest.json" && form && form.length ? `die Ladeform der Seite wechselt: ${form.join(", ")}` : "kein heißer Weg: weder Kern, Stamm, Wurzel noch Faden"})`).join(", ")} · Kopf ${String(ziel).slice(0, 8)}`; // prettier-ignore
 const gitRuf = (...arg) => require("child_process").spawnSync("git", arg, { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 });
+// (platz3, A22b) ein Wert der Klon-config ohne git-Prozess (scripts/lib/welt-boot.cjs `klonWert`) — dasselbe wie `git config --get <k>`, je Ruf 0 statt 40–95 ms
+const klonWert = (k) => require("./lib/welt-boot.cjs").klonWert(root, k);
 // DIE EXISTENZ-FRAGE HOLT NIE (werk 1, 7.12.; gesehen 01:52 und 01:57 an der GTX: der Wächter fragte `cat-file -e <fremder Kopf>^{commit}`,
 // der Teil-Klon blob:none holte still die ganze Geschichte — `fetch -c fetch.negotiationAlgorithm=noop --filter=blob:none --stdin`
 // (promisor-remote.c), ohne ein einziges „have“: 72 822 Objekte, ein Pack je Stoß, Minuten im spawnSync). Jede Frage an einen Commit,
@@ -13740,7 +13756,7 @@ async function landeBefehl() {
     let rotZuerstT = null; // (platz3) der Täter des Rot-Kopfs: sein eigener Weg durch das Urteil (`urteilDerTuer` o.rotZuerst)
     // DER NERV VOR DER LANDUNG (werkbank1): die Zeile der Welt und die Prozesse neben der Tür, bevor der Zug sie berührt
     {
-        const tuer = Number(gitRuf("config", "--get", "werkbank.welt").stdout.trim()) || PORT;
+        const tuer = Number(klonWert("werkbank.welt")) || PORT;
         // die Landung beginnt (werk 14, `kachelStufe`): bis „A“ wartet die Kachel auf sie — Rebase, Haken und Schub sind kein Stillstand
         // (werk 7) DIE LANDUNG BEGINNT NUR MIT ALLEN BLÄTTERN VOR „A“ (scripts/lib/schritt.cjs `sprungFehlt`): fehlt eines, weigert sich die
         // Tür beim Namen, und `lande` endet ROT, bevor es etwas berührt — der Hinweis „METHODE: … ohne …“, der nie sperrte, fiel
@@ -13803,7 +13819,7 @@ async function landeBefehl() {
     // ein fremder Bruch ist ein Wort an seinen Halter (`fund`), er hält den Lauf nicht
     let urteil = null;
     if (/\d$/.test(String(autor))) {
-        const u = await urteilVon(autor, Number(gitRuf("config", "--get", "werkbank.welt").stdout.trim()) || PORT, rotZuerstT);
+        const u = await urteilVon(autor, Number(klonWert("werkbank.welt")) || PORT, rotZuerstT);
         if (!u && rotZuerstT) console.log(`LANDE · ROT ZUERST: ${rotZuerstT} — die Tür nennt kein Urteil (stumm oder ohne Stand), der Täter steht im Rumpf`); // prettier-ignore
         if (u && u.urteil === "VERWORFEN") {
             const W = require("./lib/wort.cjs");
@@ -14116,7 +14132,7 @@ async function landeBefehl() {
         console.log(`LANDE · die Verkündung des Gesetzes fiel: ${String(e.message).slice(0, 160)} — sag es den Koordinatoren mit \`wort --an koordinator@<gerät>\``); // prettier-ignore
     }
     // die Landung ist A im IPERKA-Stand des Machers (scripts/lib/schritt.cjs) — an der stehenden Welt des Geräts, ohne Warten
-    const weltTuer = Number(g("config", "--get", "werkbank.welt").stdout.trim()) || 0;
+    const weltTuer = Number(klonWert("werkbank.welt")) || 0;
     if (weltTuer) await werkbankRuf(weltTuer, "/schritt", { lande: `${kopfNun.slice(0, 10)} · ${g("log", "-1", "--format=%s", kopfNun).stdout.trim()}` }, AbortSignal.timeout(2000)).catch(() => {}); // prettier-ignore
     // DIE LANDUNG SCHLIESST DEN PLATZ (tuer3; schnee6 8.12.: gelandet, A an der Runde verweigert — der Platz zählte eine Stunde weiter)
     const platz = await platzEnde(root, `gelandet ${kopfNun.slice(0, 10)}`, autor).catch((e) => `blieb: ${e.message}`);
@@ -19854,7 +19870,7 @@ function studioDrei(wort, was) {
 // DIE HAUPTWERKBANK DES GERÄTS (die Tür, an deren Browser der Slave hängt): `--meister <tür>`, sonst `git config werkbank.welt` (die Folge
 // schreibt sie, alle Bäume des Klons lesen sie) — keine Vorgabe, kein Rückfall auf einen eigenen Browser
 function studioMeister() {
-    const t = String(opt("--meister", "") || gitRuf("config", "--get", "werkbank.welt").stdout.trim());
+    const t = String(opt("--meister", "") || klonWert("werkbank.welt"));
     if (!/^\d+$/.test(t)) throw new Absage("studio: dieses Gerät nennt keine Hauptwerkbank (`git config werkbank.welt` leer, kein `--meister <tür>`) — sie steht mit `node scripts/werkbank.cjs start --echt --port 4496`"); // prettier-ignore
     return Number(t);
 }
@@ -22033,6 +22049,16 @@ function briefDesRufers(wer, baum = root) {
     const h = require("./lib/welt-boot.cjs").heimLesen(baum);
     return { ...e, ...(h && h.geraet ? { heim: { geraet: h.geraet, port: h.port } } : {}) };
 }
+// (platz3, A22b) DER ORT DES KOPFS, async (`schritt K`): Zeile 5 des Briefs und was der Baum gegen die Linie ändert (`git diff --merge-base`
+// = merge-base und diff in EINEM Ruf, der Arbeitsbaum inklusive) → ortWissen (scripts/lib/brief.cjs) + `ms` — nie wartet der Faden darauf
+async function kOrtLos(autor) {
+    const t0 = Date.now();
+    const BR = require("./lib/brief.cjs");
+    const br = briefDesRufers(autor) || {};
+    const eigen = ((await BR.gitLos(root, ["diff", "--name-only", "--merge-base", "origin/welt"])) || "").split("\n");
+    const dateien = [...(String((br.fuenf && br.fuenf.ort) || br.ort || "").match(BR.ORT_DATEI) || []), ...eigen].map((d) => d.trim()).filter((d) => d && fs.existsSync(path.join(root, d))); // prettier-ignore
+    return { ...(await BR.ortWissen(root, dateien)), ms: Date.now() - t0 };
+}
 const WL = () => require("./lib/wort.cjs"); // DAS WORT (fluss 31): Griff, Wunden-Kopf und Wächter lesen EIN Protokoll je Gerät
 const HALTER_LIB = () => require("./lib/raum-halter.cjs"); // DER HALTER DES RAUMS (platz8): der Sockel jedes Geräts zum Broker, außerhalb des Wächters
 const SW_LIB = () => require("./lib/strom-wache.cjs"); // DIE STRÖMUNG VON INNEN (werk20): die Wache jeder Seite stößt ihre Zeile selbst
@@ -22128,21 +22154,26 @@ async function eErbeNein(autor, tuer) {
 // (`pfadAus`: Morphkasten und Sieger) und die roten Zeilen seiner Mappe (ohne die, die A selbst erst bringt: Karte, Lehre; ohne die
 // Soll-Ist-Zeile, ihre Zahlen nennt das Urteil selbst) → null | { urteil: GRÜN | STUFE | VERWORFEN, zeile, grund, verworfen } — eine rote
 // Zeile der Mappe urteilt nie, sie steht offen in der Zeile URTEIL
-async function urteilVon(autor, tuer, rotZuerst = null) {
+// (platz3, A22b) `stand` — der Stand, den der Rufer eben von der Tür bekam ({ schritte: { [autor]: … } }, `schritt K` aus der Antwort
+// auf /schritt): dann fragt das Urteil die Tür nicht noch einmal
+async function urteilVon(autor, tuer, rotZuerst = null, stand = null) {
     const S = require("./lib/schritt.cjs");
     const M = require("./lib/mappe.cjs");
     // (platz3) DIE STUMME TÜR IST KEIN PASSIERSCHEIN (`urteilDerTuer`): ohne Antwort oder ohne Stand HALT beim Namen, nie null
-    const akt = await werkbankRuf(tuer, "/akt").catch((e) => ({ fehlerTuer: String((e && e.message) || e).slice(0, 120) }));
+    const akt = stand || (await werkbankRuf(tuer, "/akt").catch((e) => ({ fehlerTuer: String((e && e.message) || e).slice(0, 120) })));
     const s = akt && akt.schritte && akt.schritte[autor];
     // (platz3, Tor 1) der eigene Weg des Rot-Kopfs und der Lauf statt des Namens: der Brief des Platzes am Gerät (`briefDesRufers`)
     const o = { rotZuerst, briefUm: (briefDesRufers(autor) || {}).um || 0 };
     // (platz8, A24a) das Soll der Zeile, die der Platz hält: jeder Posten eine K-Zeile, sonst STUFE (`landeUrteil` · `sollOhneK`)
+    const tSoll = Date.now(); // (platz3, A22b) die Glieder des Urteils stehen daneben in der Zeile ZEIT: Soll der Zeile · Mappe
     try {
         o.sollZeile = require("./lib/brief.cjs").landeSoll(root, autor);
     } catch (e) {
         console.log(`LANDE · SOLL DER ZEILE: liest sich nicht (${String((e && e.message) || e).slice(0, 120)}) — das Urteil prüft nur dein Pflichtenheft`);
     }
     if (!s || s.vererbtAn || rotZuerst) return S.urteilDerTuer(akt, autor, tuer, [], null, o); // (schloss1, `vererbtVon`) wessen Klasse ein Erbe trägt, geht nach A
+    rufNeben("Soll der Zeile", Date.now() - tSoll);
+    const tMappe = Date.now();
     let rot = [];
     try {
         const o = M.mappeOrdner(root);
@@ -22157,6 +22188,7 @@ async function urteilVon(autor, tuer, rotZuerst = null) {
     } catch (e) {
         rot = [`fehlt: die Mappe liest sich nicht (${String((e && e.message) || e).slice(0, 120)}) — \`mappe\` nennt den Grund`]; // (platz3) nie still leer
     }
+    rufNeben("Mappe", Date.now() - tMappe);
     return S.urteilDerTuer(akt, autor, tuer, rot, null, o);
 }
 function halterNein(tat, dateien) {
@@ -22182,10 +22214,10 @@ function werkBroker() {
     if (neu) {
         if (!/^wss?:\/\/[\w.[\]:-]+\/?$/.test(neu)) throw new Absage(`--broker erwartet ws://<host>:<port>, nicht „${neu}“`);
         // geschrieben nur bei einer Änderung (der Wächter startet mit `--broker` — sein Start schreibt nichts)
-        if (gitRuf("config", "--get", "werkbank.broker").stdout.trim() !== neu) gitRuf("config", "werkbank.broker", neu);
+        if (klonWert("werkbank.broker") !== neu) gitRuf("config", "werkbank.broker", neu);
         return neu;
     }
-    return gitRuf("config", "--get", "werkbank.broker").stdout.trim() || "ws://127.0.0.1:4313";
+    return klonWert("werkbank.broker") || "ws://127.0.0.1:4313";
 }
 // die Bäume des Klons mit ihrer Verwaltung (`<gemeinsam>/worktrees/<id>`): Pfad, Zweig und die Zeit ihrer letzten Regung in git
 // (HEAD-Log, Index) — nur `stat`, kein git-Ruf je Baum
@@ -22561,7 +22593,7 @@ function mappeSeiteFern(weg, last, wer, ordner) {
 }
 async function mappeLesen(wer, port = null, kopf = "") {
     if (!wer) throw new Absage("mappe <macher> — oder WERKBANK_AUTOR=<name>");
-    const tuer = port || Number(gitRuf("config", "--get", "werkbank.welt").stdout.trim()) || PORT;
+    const tuer = port || Number(klonWert("werkbank.welt")) || PORT;
     const M = require("./lib/mappe.cjs");
     // DIE MAPPE LIEST DORT, WO DER MACHER SCHRIEB (tuer3; Fund d895457108 patina6: `lande` fand „MAPPE fehlt“ — die Schritte standen an
     // der Heim-Tür OMEN, die Landung hatte die Heim-Datei schon geschlossen und fragte :4496): die Heim-Tür, dann dieses Gerät, dann
@@ -23148,7 +23180,7 @@ async function buchWache() {
     const imRaum = new Set();
     let raumWunde = null;
     const sag = (t) => console.log(`[buch ${new Date().toLocaleTimeString("de-DE")}] ${t}`);
-    const ort = { tuer: +(gitRuf("config", "--get", "werkbank.welt").stdout.trim() || PORT), kopf: "" };
+    const ort = { tuer: +(klonWert("werkbank.welt") || PORT), kopf: "" };
     const blaetter = new Map(); // Arbeiter → { key, data }: die letzte Vorschau je Arbeiter, gesendet bei Änderung und beim Beitritt
     let malt = Promise.resolve();
     const verkleinere = async (name, bild, key) => {
@@ -23814,7 +23846,7 @@ function werkWacheStarte(datei, broker) {
 // `erwachen` liest ihn) —, nie den des Rufers. Kennt das Gerät keinen, startet kein Wächter: ein lebender löst sich selbst ab (`abgleich`),
 // ein toter hebt `erwachen`. (rein) `kandidaten` Pfade in Rang-Folge, `da(p)` trägt p scripts/werkbank.cjs → der Pfad | null
 const wacheBaumWahl = (kandidaten, da) => kandidaten.filter((p) => typeof p === "string" && p.trim()).map((p) => path.resolve(p)).find((p) => da(p)) || null; // prettier-ignore
-const wacheBaum = (linie = null) => wacheBaumWahl([linie, (werkJson(WERK_WUNDEN) || {}).linie, gitRuf("config", "--get", "werkbank.weltbaum").stdout.trim()], (p) => fs.existsSync(path.join(p, "scripts", "werkbank.cjs"))); // prettier-ignore
+const wacheBaum = (linie = null) => wacheBaumWahl([linie, (werkJson(WERK_WUNDEN) || {}).linie, klonWert("werkbank.weltbaum")], (p) => fs.existsSync(path.join(p, "scripts", "werkbank.cjs"))); // prettier-ignore
 function werkWacheSichern(broker) {
     let alt = null;
     try {
@@ -24212,7 +24244,7 @@ async function erwachenBefehl() {
     if (SELBST) return selbsttestEnde(ER.erwachenSelbsttest(), "die Dienste des Geräts erkennen sich an ihrer Befehlszeile (die Folge der eigenen Tür, nie --einmal, nie ein Ruf), höchstens 3 Hebungen je Dienst in 10 min, die Kette der Ahnen nennt die Sitzung (claude) beim Namen und endet am toten Ahn oder an einer neu vergebenen Nummer, der Haupt-Klon geht nur sauber auf main ohne eigene Köpfe vorwärts, Wecker und Aufgabe tragen Pfade mit Leerzeichen und XML-Zeichen ganz; trocken: die deaktivierte Aufgabe heißt DEAKTIVIERT, ohne Aufgabe steht „kein Halter des Halters eingetragen“, der Leib von erwachen schreibt die Aufgabenplanung nie (Mutante: der Leib von 69710860 wird rot)"); // prettier-ignore
     // DER HALTER DES HALTERS NUR AUF AUSDRÜCKLICHEN RUF (Koordinator 7.12. 04:16): `erwachen plan an|aus|zeige` — `erwachen` selbst liest ihn nur
     if (argv[1] === "plan") {
-        const baum = gitRuf("config", "--get", "werkbank.weltbaum").stdout.trim() || root;
+        const baum = klonWert("werkbank.weltbaum") || root;
         return console.log(ER.planGriff(argv[2], baum, path.join(baum, "artifacts", "werkbank")).join("\n"));
     }
     const HL = WERK_HL();
@@ -24390,7 +24422,7 @@ hauptLauf(async () => {
         const lies = (port, code, ms) => werkbankRuf(port, "/lesen", { code }, AbortSignal.timeout(ms));
         // DAS AUFWACH-BLATT DES KOORDINATORS (werk21, scripts/lib/brief.cjs `briefKoordinator`): EIN Ruf, aus dem Stand gerechnet
         // DIE LAST OHNE BRIEF (tuer3, brief.cjs `lastTafel`): beide Türen, die lebenden Plätze, die toten beim Namen — kein Platz, kein Eintrag
-        if (a[0] === "last") return console.log(await require("./lib/brief.cjs").lastTafel({ aktVon: require("./lib/welt-boot.cjs").aktVon, port: tuer || Number(gitRuf("config", "--get", "werkbank.welt").stdout.trim()) || PORT })); // prettier-ignore
+        if (a[0] === "last") return console.log(await require("./lib/brief.cjs").lastTafel({ aktVon: require("./lib/welt-boot.cjs").aktVon, port: tuer || Number(klonWert("werkbank.welt")) || PORT })); // prettier-ignore
         if (a[0] === "koordinator") return console.log(await require("./lib/brief.cjs").briefKoordinator({ root, port: tuer, lies, ruf: (port, weg, last, ms) => werkbankRuf(port, weg, last, AbortSignal.timeout(ms)) })); // prettier-ignore
         // `aktVon` (tuer1): beide Türen nach Last fragen — die Heim-Tür des Machers und das Schloss seines Baums (brief.cjs `heimBestimmen`)
         const ctx = { root, baum: opt("--baum", ""), blaetter: opt("--blaetter", ""), fuenf: opt("--fuenf", ""), name: opt("--name", ""), auf: opt("--auf", ""), port: tuer, lies, aktVon: require("./lib/welt-boot.cjs").aktVon, wundenBlatt: WERK_WUNDEN, wundenZeilen, nervEigen, werkVor, leiterWort: LEITER_WORT, landungen: landungenBild() }; // prettier-ignore
@@ -24470,7 +24502,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
     if (cmd === "mappe") return console.log(await mappeGriff(a[0] || autor, hat("port") ? PORT : null));
     if (cmd === "schritt" || cmd === "schritte") {
         rufGlied("Wunden-Kopf");
-        const tuer = hat("port") ? PORT : Number(gitRuf("config", "--get", "werkbank.welt").stdout.trim()) || PORT;
+        const tuer = hat("port") ? PORT : Number(klonWert("werkbank.welt")) || PORT;
         const S = require("./lib/schritt.cjs");
         if (cmd === "schritte") return console.log(S.schritteTafel((await werkbankRuf(tuer, "/akt")).schritte)); // prettier-ignore
         if (!autor) throw new Absage("schritt: WERKBANK_AUTOR=<name> — der Stand gehört einem Macher");
@@ -24480,6 +24512,10 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         if (!/^[IPERKA]$/i.test(String(a[0] || ""))) throw new Absage(`schritt: ${a[0] ? `„${a[0]}“ ist kein Buchstabe` : "der Buchstabe fehlt"} — einer von I P E R K A, dann die Zeile`, { hilfe: [hilfeZu("schritt"), ...Object.entries(S.BLATT_FORM).map(([b, f]) => `  --blatt ${b}: "${f}"`)].join("\n") }); // prettier-ignore
         // DER NERV LÄUFT NEBEN DEM GRIFF (platz6, A21): Tür und Prozesse lesen sich, während Blatt, Journal und Brief rechnen
         const nervLos = nervLesen(tuer);
+        // (platz3, A22b) DAS WISSEN AM ORT LÄUFT NEBEN DEM NERV: ein K mit Blatt liest die Dateien seines Orts (Zeile 5 des Briefs und was
+        // der Baum über der Linie ändert, EIN git-Ruf `diff --merge-base`) und ihre Köpfe async, während Tür und Prozesse antworten — bis
+        // hier standen vier git-Rufe sync nach dem Blatt und hielten den Faden (das Glied Blatt 0,9–1,4 s, der Sockel des Nervs mit ihm)
+        const kOrt = String(a[0]).toUpperCase() === "K" && hat("blatt") ? kOrtLos(autor) : null;
         // A NENNT DAS URTEIL (lauf1, `landeUrteil`; davor die Richtung, tuer7): A sperrt nie — die Antwort sagt GRÜN (landet, die Zeile ist
         // zu), STUFE (landet, die Zeile bleibt oben offen) oder VERWORFEN (der Zug geht zurück, der Pfad ins Erbe der Zeile)
         if (String(a[0]).toUpperCase() === "A" && /\d$/.test(autor)) {
@@ -24520,12 +24556,8 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             // ändert — berührt Sprossen der Wortliste (`ortWissen`); nennt das Soll-Ist keine davon (und keine Zeile „ohne Sprosse | <Grund>“),
             // bucht `lande` nichts: die Weigerung nennt das Angebot mit Wort und Soll, bevor die Tür das Blatt nimmt
             if (B === "K") {
-                const BR = require("./lib/brief.cjs");
-                const br = briefDesRufers(autor) || {};
-                const basisW = gitRuf("merge-base", "HEAD", "origin/welt").stdout.trim();
-                const eigen = basisW ? gitRuf("diff", "--name-only", basisW).stdout.split("\n") : [];
-                const dateien = [...(String((br.fuenf && br.fuenf.ort) || br.ort || "").match(BR.ORT_DATEI) || []), ...eigen].map((d) => d.trim()).filter((d) => d && fs.existsSync(path.join(root, d))); // prettier-ignore
-                const ow = BR.ortWissen(root, dateien);
+                const ow = await (kOrt || kOrtLos(autor));
+                rufNeben("Ort", ow.ms, `${ow.dateien.length} Dateien, ${ow.koepfe.length} Köpfe, neben dem Nerv`);
                 const nein = S.kOhneSprosse(n.blatt.zeilen, ow.sprossen);
                 if (nein) throw new Absage(nein, { hilfe: "" });
                 console.log(`SPROSSE AM ORT · ${ow.sprossen.length ? ow.sprossen.map(S.sprosseText).join(" | ") : `keine an ${ow.dateien.length} Dateien`}`);
@@ -24598,7 +24630,9 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // (platz3) VOR DEM LANDEN EINE ZEILE: nach jedem K urteilt der Rufer wie `lande` (Blätter der Tür + Mappe des Laufs) und nennt, was zum
         // Schluss der Zeile fehlt — der Macher liest es in SEINER Antwort, nie erst in der Weigerung
         if (String(a[0]).toUpperCase() === "K" && blatt && /\d$/.test(autor)) {
-            const u = await urteilVon(autor, tuer);
+            // (platz3, A22b) der Stand ist der, den die Tür eben auf /schritt zurückgab (dasselbe `schrittBild`) — kein zweites /akt
+            const u = await urteilVon(autor, tuer, null, o.schritt ? { schritte: { [autor]: o.schritt } } : null);
+            rufGlied("Urteil");
             if (u) console.log(u.urteil === "GRÜN" ? `ZUM SCHLUSS DER ZEILE: nichts fehlt — GRÜN (${u.grund}); \`schritt A\`, dann \`lande\`` : S.schlussZeile(u));
         }
         // (tuer3) A schließt den Platz des Baums: die Heim-Datei fällt, die Heim-Tür eines anderen Geräts trägt A für seinen Gast
@@ -24624,7 +24658,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         const kopf = opt("--kopf", "");
         const dateien = kopf ? gitRuf("show", "--name-only", "--format=", kopf).stdout.split("\n").map((d) => d.trim()).filter(Boolean) : a.filter((x) => !String(x).startsWith("--") && x !== kopf); // prettier-ignore
         if (!dateien.length) throw new Absage("ort: die Dateien fehlen — `ort <datei> …` oder `ort --kopf <hash>`");
-        const ow = require("./lib/brief.cjs").ortWissen(root, dateien);
+        const ow = await require("./lib/brief.cjs").ortWissen(root, dateien);
         console.log(`ORT ${dateien.join(" · ")}${kopf ? ` (Kopf ${kopf.slice(0, 10)})` : ""}`);
         for (const x of ow.sprossen) console.log(`  SPROSSE ${S.sprosseText(x)} · „${x.richter.slice(0, 120)}“`);
         for (const z of require("./lib/brief.cjs").lehrenZeilen([], ow.lehren)) console.log(`  ${z}`);

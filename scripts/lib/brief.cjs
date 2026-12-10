@@ -53,22 +53,81 @@ function lehrenZeilen(worte = null, amOrt = []) {
         ...l.map((x) => `- ${x.text.slice(0, LEHRE_ZEICHEN)} (${x.von}@${x.geraet}, ${um(x.um)} UTC)`),
     ];
 }
-// DAS WISSEN AM ORT LESEN (tuer5; zwei git-Rufe, sync): die Köpfe der Linie an den Dateien des Orts (ORT.tage), ihre LEHRE-Zeilen, die
+// DAS WISSEN AM ORT LESEN (tuer5; zwei git-Rufe): die Köpfe der Linie an den Dateien des Orts (ORT.tage), ihre LEHRE-Zeilen, die
 // Sprossen, die der Ort berührt (scripts/lib/schritt.cjs `sprossenAmOrt`) — derselbe Leser für den Brief (I) und `schritt K`.
-// → { dateien, koepfe: [{ h, ms, rumpf, dateien }], sprossen, lehren: [{ text, von, um, kopf, datei }] }
-function ortWissen(root, dateien, worte = undefined) {
+// (platz3, A22b) ASYNC und GLEICHZEITIG: die zwei git-Rufe laufen nebeneinander und halten den Faden nie — bis hier standen sie sync
+// hintereinander im `schritt K` (0,9–1,4 s), und der Sockel des Nervs, der daneben öffnen sollte, wartete mit (Sockel 1 011 statt 56 ms)
+// (platz3, A22b; Git commit-graph, Stolee/Singh 2020: was die Linie schon beantwortet hat, fragt sie nie wieder — `git log -- pfad` 2–5×)
+// DAS GEDÄCHTNIS AM ORT: die Köpfe je Datei und die Wortliste sind eine FUNKTION der Spitze ihres Zweigs (origin/welt, origin/punkte-maschine,
+// gelesen ohne Prozess: `refOhneProzess`); das Gedächtnis trägt die Spitze im Schlüssel, eine neue Spitze fragt nur `alt..neu` (die Linie
+// geht nur vorwärts — `lande` schiebt sie), eine Datei ohne Gedächtnis das ganze Fenster. Gemessen 10.12. (Radeon, 1 744 Packs): git log
+// über 4 Dateien 0,4–0,9 s, git show der Wortliste 0,2 s — je K, je Brief, an jedem Platz neu
+// → Promise { dateien, koepfe: [{ h, ms, rumpf, dateien }], sprossen, lehren: [{ text, von, um, kopf, datei }] }
+const gitLos = (root, args) => new Promise((ja) => require("child_process").execFile("git", ["-C", root, ...args], { encoding: "utf8", windowsHide: true, maxBuffer: 1 << 27 }, (e, out) => ja(e ? null : String(out)))); // prettier-ignore
+const ORT_GEDAECHTNIS = { koepfe: "anazh-ort-koepfe.json", worte: "anazh-ort-worte.json" };
+function refOhneProzess(root, name) {
+    const klon = require("./welt-boot.cjs").klonOrt(root);
+    if (!klon) return null;
+    try {
+        const t = fs.readFileSync(path.join(klon, name), "utf8").trim();
+        if (/^[0-9a-f]{40}$/.test(t)) return t;
+    } catch {}
+    try {
+        const z = fs.readFileSync(path.join(klon, "packed-refs"), "utf8").split("\n").find((x) => x.trim().endsWith(` ${name}`));
+        return z && /^[0-9a-f]{40} /.test(z) ? z.slice(0, 40) : null;
+    } catch {
+        return null;
+    }
+}
+const ortGedaechtnis = (art) => path.join(require("os").tmpdir(), ORT_GEDAECHTNIS[art]);
+const gedaechtnisLesen = (art) => { try { return JSON.parse(fs.readFileSync(ortGedaechtnis(art), "utf8")) || {}; } catch { return {}; } }; // prettier-ignore
+// ein Gedächtnis, das nicht liegt, rechnet beim nächsten Mal neu (der Wert dieses Rufs ist richtig, er wird nur nicht gemerkt)
+const gedaechtnisLegen = (art, g) => { try { const p = ortGedaechtnis(art); const n = `${p}.${process.pid}.${require("worker_threads").threadId}`; fs.writeFileSync(n, JSON.stringify(g)); fs.renameSync(n, p); } catch {} }; // prettier-ignore
+const kopfBloecke = (text) => String(text || "").split("\x01").filter(Boolean).map((blk) => { const [h, t, b, rest] = blk.split("\x02"); return { h: h.trim(), ms: Number(t) * 1000, rumpf: b || "", dateien: (rest || "").split("\n").map((x) => x.trim()).filter(Boolean) }; }); // prettier-ignore
+async function ortKoepfe(root, D, tage) {
+    const spitze = refOhneProzess(root, "refs/remotes/origin/welt");
+    const grenze = Date.now() - tage * 864e5;
+    const G = gedaechtnisLesen("koepfe");
+    const je = G.klon === require("./welt-boot.cjs").klonOrt(root) && G.je ? G.je : {};
+    const log = (bereich, dd) => gitLos(root, ["log", bereich, "--no-merges", `--since=${tage} days ago`, "--format=%x01%H%x02%ct%x02%B%x02", "--name-only", "--", ...dd]); // prettier-ignore
+    const neu = new Map(); // datei → koepfe
+    const voll = D.filter((d) => !(spitze && je[d] && je[d].spitze && Array.isArray(je[d].koepfe)));
+    const fort = new Map(); // alte Spitze → Dateien
+    for (const d of D.filter((x) => !voll.includes(x))) {
+        if (je[d].spitze === spitze) neu.set(d, je[d].koepfe);
+        else fort.set(je[d].spitze, [...(fort.get(je[d].spitze) || []), d]);
+    }
+    const auf = (text, dd, alt = new Map()) => { for (const d of dd) neu.set(d, [...kopfBloecke(text).filter((k) => k.dateien.includes(d)), ...(alt.get(d) || [])]); }; // prettier-ignore
+    const nochmal = [];
+    await Promise.all([
+        ...(voll.length ? [log(spitze || "origin/welt", voll).then((t) => auf(t, voll))] : []),
+        ...[...fort].map(([alt, dd]) => log(`${alt}..${spitze}`, dd).then((t) => (t === null ? nochmal.push(...dd) : auf(t, dd, new Map(dd.map((d) => [d, je[d].koepfe])))))), // prettier-ignore
+    ]);
+    if (nochmal.length) auf(await log(spitze, nochmal), nochmal); // die alte Spitze kennt der Klon nicht mehr: das ganze Fenster
+    if (spitze) {
+        for (const [d, kk] of neu) je[d] = { spitze, seit: Date.now(), koepfe: kk.filter((k) => k.ms >= grenze) };
+        gedaechtnisLegen("koepfe", { klon: require("./welt-boot.cjs").klonOrt(root), je });
+    }
+    const alle = new Map();
+    for (const [d, kk] of neu) for (const k of kk) if (k.ms >= grenze) alle.set(k.h, { ...k, dateien: [...new Set([...((alle.get(k.h) || {}).dateien || []), d])] }); // prettier-ignore
+    return [...alle.values()].sort((a, b) => b.ms - a.ms);
+}
+async function ortWorte(root) {
+    const sha = refOhneProzess(root, "refs/remotes/origin/punkte-maschine");
+    const G = sha ? gedaechtnisLesen("worte") : {};
+    if (sha && G.sha === sha && G.W) return G.W;
+    let W = null;
+    try {
+        W = JSON.parse((await gitLos(root, ["show", `${sha || "origin/punkte-maschine"}:plan/worte.json`])) || "null");
+    } catch {}
+    if (sha && W) gedaechtnisLegen("worte", { sha, W });
+    return W;
+}
+async function ortWissen(root, dateien, worte = undefined) {
     const S = require("./schritt.cjs");
     const D = [...new Set(dateien || [])].filter(Boolean);
     if (!D.length) return { dateien: [], koepfe: [], sprossen: [], lehren: [] };
-    const zeig = (args) => { try { return require("child_process").execFileSync("git", ["-C", root, ...args], { encoding: "utf8", windowsHide: true, maxBuffer: 1 << 27, stdio: ["ignore", "pipe", "ignore"] }); } catch { return ""; } }; // prettier-ignore
-    const koepfe = zeig(["log", "origin/welt", "--no-merges", `--since=${S.ORT.tage} days ago`, "--format=%x01%H%x02%ct%x02%B%x02", "--name-only", "--", ...D]).split("\x01").filter(Boolean).map((blk) => { const [h, t, b, rest] = blk.split("\x02"); return { h: h.trim(), ms: Number(t) * 1000, rumpf: b || "", dateien: (rest || "").split("\n").map((x) => x.trim()).filter(Boolean) }; }); // prettier-ignore
-    let W = worte;
-    if (W === undefined)
-        try {
-            W = JSON.parse(zeig(["show", "origin/punkte-maschine:plan/worte.json"]));
-        } catch {
-            W = null;
-        }
+    const [koepfe, W] = await Promise.all([ortKoepfe(root, D, S.ORT.tage), worte === undefined ? ortWorte(root) : worte]);
     const texte = new Map();
     for (const d of D.filter((x) => !S.ORT.nie.test(x)))
         try {
@@ -887,7 +946,7 @@ async function heimBestimmen({ aktVon, port, baum, neu, jetzt, ohneOrt = false, 
         throw new Absage(`brief: den Baum ${path.basename(baum)} hält ${s.autor} (${s.buchstabe}, seit ${Math.round(s.seitS / 60)} min) — zwei Macher in einem Baum tauschen und landen einander fremde Blobs; ein freier Baum mit \`--baum <pfad>\`, oder ${s.autor} endet erst (\`schritt A\`)`); // prettier-ignore
     }
     if (!r.wahl) return { wahl: null, gefragt, text: `keine Tür antwortet — ${heimLastText(r.lasten)}` };
-    const wahl = { geraet: r.wahl.geraet, port: r.wahl.port, um: jetzt, macher: neu, ...(buch ? { buch } : {}), ...(belegt && belegt.zeilen.length ? { zeile: belegt.zeilen[0], zeilen: belegt.zeilen, schluessel: belegt.schluessel } : {}), grund: heimGrund(r, ortTuer).slice(0, 400) }; // `buch` (tuer4): der Halter einer Zeile der Schlange
+    const wahl = { geraet: r.wahl.geraet, port: r.wahl.port, um: jetzt, macher: neu, ...(buch ? { buch } : {}), ...(belegt && belegt.zeilen.length ? { zeile: belegt.zeilen[0], zeilen: belegt.zeilen, schluessel: belegt.schluessel, ...(Array.isArray(belegt.soll) ? { soll: belegt.soll } : {}) } : {}), grund: heimGrund(r, ortTuer).slice(0, 400) }; // `buch` (tuer4): der Halter einer Zeile der Schlange
     // (tuer3) ein Brief ohne `--baum` aus dem Baum des Koordinators legt keinen Platz: dort arbeitet kein Macher (der Test-Brief des
     // Koordinators 8.12. stand als „Macher ohne Brief“ an der Tür, seine Heim-Datei im Folge-Baum AnazhRealm-mp)
     const ort = ohneOrt ? null : require("./welt-boot.cjs").heimSchreiben(baum, wahl);
@@ -1305,10 +1364,20 @@ function briefZeilen(gesetz, S, buch, mutante = null, zeile = null) {
 // (platz8, A24a) das Soll der Zeilen als Posten (scripts/lib/schritt.cjs `sollPosten`) — der Brief nennt sie, `lande` urteilt an ihnen (rein)
 const sollDerZeilen = (zeilen) => (zeilen || []).flatMap((x) => require("./schritt.cjs").sollPosten(x.titel).map((p) => ({ ...p, id: x.id })));
 // (liest) das Soll der Zeilen, die der Platz hält — `lande` (scripts/werkbank.cjs `urteilVon`) gibt es dem Urteil
+// (platz3, A22b) DAS SOLL IST DAS DES LAUFS: der Brief legt es mit den Schlüsseln in die Heim-Datei (`heimBestimmen`), `schritt K` und
+// `lande` lesen es dort — ein Gedächtnis, dessen Schlüssel der Lauf ist (ein Brief, ein Leben, eine Zeile); bis hier rechnete jedes K die
+// ganze Schlange neu (cat-file, git log, Wort-Strom, Enden: das Glied Ende 1,3–2,0 s). Eine Heim-Datei ohne Soll (ein Brief vor diesem
+// Code) rechnet es EINMAL und legt es dazu
 function landeSoll(root, autor) {
+    const WB = require("./welt-boot.cjs");
+    const h = WB.heimLesen(root);
+    const lauf = !!(h && h.macher === autor && Array.isArray(h.schluessel) && h.schluessel.length);
+    if (lauf && Array.isArray(h.soll)) return h.soll;
     const L = landeSchluessel(root, autor);
     if (!L.schluessel.length) return [];
-    return sollDerZeilen(zeilenAlle(schlangeHier(root, { ohneGrok: true })).filter((x) => L.schluessel.includes(x.schluessel)));
+    const soll = sollDerZeilen(zeilenAlle(schlangeHier(root, { ohneGrok: true })).filter((x) => L.schluessel.includes(x.schluessel)));
+    if (lauf) WB.heimSchreiben(root, { ...h, soll });
+    return soll;
 }
 // (platz8, A24a) wie viele Zeilen A · B · C ihr Soll als Posten tragen — die ohne beim Namen (die Hand schreibt sie als „<Name> ≤ x“)
 const sollLesbar = (S) => {
@@ -1705,7 +1774,7 @@ async function brief(buch, ctx) {
     // nennen, sonst weigert sich `schritt K`), die Lehren der Köpfe an diesen Dateien zuerst (die Median-Gewichte der E-Blätter des
     // Buchs fielen mit A14: jedes E steht auf der Basis, scripts/lib/schritt.cjs NUTZWERT_BASIS)
     const ortDateien = [...new Set([...((fuenf && String(fuenf.fuenf.ort || "").match(ORT_DATEI)) || []), ...dateien.keys()])].filter((d) => fs.existsSync(path.join(root, d))); // prettier-ignore
-    const ow = ortWissen(root, ortDateien, W);
+    const ow = await ortWissen(root, ortDateien, W);
 
     // ── der Druck ──
     const leise = (z) => String(z).replace(/[❌⛔]\s*/g, "").replace(/(?<![A-Za-zÄÖÜäöüß])ROT(?![A-Za-zÄÖÜäöüß])/g, "rot"); // ein Vermerk heißt nie ROT (urteil-zeile)
@@ -2666,7 +2735,7 @@ function briefSelbsttest() {
     return f;
 }
 
-module.exports = { wahlReihe, familieWurzel, schlangeZahl, cZeile, standZeilen, startZeilen, freiePlaetzeLesen, endeVon, brief, briefeJetzt, laufAuftrag, ortWissen, ORT_DATEI, schlangeLesen, schlangeHier, schlangeText, SCHLANGE, zeileVon, schliesseZeile, schlussVon, briefZeilen, schlangeSchluessel, schlangeRumpfZeile, rumpfMitSchlange, leistungsZeile, landeSchluessel, landeSoll, lastTafel, heimWahl, HEIM, PLATZ, platzLebt, platzVon, platzTot, transkriptEndet, briefKoordinator, koordinatorPunkte, journalBlock, lehrenZeilen, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF, lebenszeichen, lebtVon, BELEGT };
+module.exports = { wahlReihe, familieWurzel, schlangeZahl, cZeile, standZeilen, startZeilen, freiePlaetzeLesen, endeVon, brief, briefeJetzt, laufAuftrag, ortWissen, gitLos, ORT_DATEI, schlangeLesen, schlangeHier, schlangeText, SCHLANGE, zeileVon, schliesseZeile, schlussVon, briefZeilen, schlangeSchluessel, schlangeRumpfZeile, rumpfMitSchlange, leistungsZeile, landeSchluessel, landeSoll, lastTafel, heimWahl, HEIM, PLATZ, platzLebt, platzVon, platzTot, transkriptEndet, briefKoordinator, koordinatorPunkte, journalBlock, lehrenZeilen, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF, lebenszeichen, lebtVon, BELEGT };
 // (platz6) DIE PROBE DES SCHLOSSES (Selbsttest „Zug A13“ (4)): ein Kind wartet bis zur gemeinsamen ms, zieht aus dem Buch die erste freie
 // Zeile, hält sie 150 ms zwischen Lesen und Schreiben (das Fenster des Briefs, gestaucht) und nennt sie — mit `ohne` am Schloss vorbei
 if (require.main === module && process.env.ANAZH_ZUG_PROBE) {

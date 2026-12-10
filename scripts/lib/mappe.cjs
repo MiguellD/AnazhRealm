@@ -15,9 +15,10 @@ const tagVon = (jetzt) => { const d = new Date(jetzt); return String(d.getDate()
 
 // der Blatt-Ort des Geräts (dieselbe Vorlage wie der Brief, scripts/lib/brief.cjs: `git config werkbank.blaetter`, sonst
 // <Hauptbaum>/artifacts/meister-{tag}) → der Ordner von heute
+// (platz3, A22b) ohne git-Prozess: die config und das gemeinsame git-Verzeichnis liest scripts/lib/welt-boot.cjs `klonWert` · `klonOrt`
 function mappeOrdner(root, jetzt = Date.now()) {
-    const g = (k) => { try { return require("child_process").execFileSync("git", ["-C", root, ...k], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], windowsHide: true }).trim(); } catch { return ""; } }; // prettier-ignore
-    const v = g(["config", "--get", "werkbank.blaetter"]) || `${path.dirname(path.resolve(root, g(["rev-parse", "--git-common-dir"]) || ".git")).replace(/\\/g, "/")}/artifacts/meister-{tag}`; // prettier-ignore
+    const WB = require("./welt-boot.cjs");
+    const v = WB.klonWert(root, "werkbank.blaetter") || `${path.dirname(WB.klonOrt(root) || path.resolve(root, ".git")).replace(/\\/g, "/")}/artifacts/meister-{tag}`; // prettier-ignore
     return v.replace("{tag}", tagVon(jetzt));
 }
 

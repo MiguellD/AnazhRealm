@@ -1868,8 +1868,7 @@ const startTaeter = (e, rezept, ms, frist, eigen) => {
 // dieses Ports selbst (`tuer`, ihr Start und ihre Heilung) und jedes Gerät ohne offene Welt (die CI)
 const WELT_FRAGE_MS = 1500;
 function weltPortDesGeraets(cwd = ROOT) {
-    const r = require("child_process").spawnSync("git", ["config", "--get", "werkbank.welt"], { cwd, encoding: "utf8", windowsHide: true }); // prettier-ignore
-    const t = String((r && r.stdout) || "").trim();
+    const t = klonWert(cwd, "werkbank.welt");
     return /^\d+$/.test(t) ? Number(t) : null;
 }
 const tuerAntwortet = (port, frist = WELT_FRAGE_MS) =>
@@ -2507,6 +2506,50 @@ function gitVerzeichnis(baum) {
         return null;
     }
 }
+// (platz3, A22b) DAS GEMEINSAME git-VERZEICHNIS DES KLONS ohne Prozess (`commondir` eines Arbeitsbaums, sonst sein git-Verzeichnis) — dasselbe
+// wie `git rev-parse --git-common-dir` → Pfad | null
+function klonOrt(baum) {
+    const g = gitVerzeichnis(baum);
+    if (!g) return null;
+    try {
+        return path.resolve(g, fs.readFileSync(path.join(g, "commondir"), "utf8").trim());
+    } catch {
+        return g;
+    }
+}
+// (platz3, A22b; Git-Doku git-config „Syntax“: Abschnitt [name], Schlüssel ohne Groß/klein, Wert mit \\ \" und "…") DER WERT DER
+// KLON-CONFIG OHNE PROZESS: `klonWert(baum, "werkbank.welt")` ist `git config --get werkbank.welt` (die Werte der Werkbank stehen nur in der
+// config des Klons) — bis hier rief jeder Griff ihn als git-Prozess, je Ruf 40–95 ms sync („vor dem Raum“), ein `schritt K` drei- bis
+// fünfmal; gelesen wird die Datei, gemerkt bis ihre Zeit sich ändert (ein `git config werkbank.x …` gilt beim nächsten Lesen) → Text | ""
+const KLON_CONFIG = { pfad: null, ms: -1, werte: new Map() };
+function klonConfigWerte(text) {
+    const W = new Map();
+    let abschnitt = "";
+    for (const roh of String(text || "").split(/\r?\n/)) {
+        const z = roh.trim();
+        const a = /^\[\s*([^\]\s"]+)(?:\s+"([^"]*)")?\s*\]\s*(.*)$/.exec(z);
+        if (a) abschnitt = a[2] != null ? `${a[1].toLowerCase()}.${a[2]}` : a[1].toLowerCase();
+        const kv = /^([A-Za-z][\w-]*)\s*(?:=\s*(.*))?$/.exec(a ? a[3] : z);
+        if (!kv || !abschnitt || /^[#;]/.test(z)) continue;
+        let v = String(kv[2] ?? "true").replace(/\s+[#;].*$/, "");
+        v = v.replace(/"((?:[^"\\]|\\.)*)"/g, "$1").replace(/\\(["\\])/g, "$1").trim();
+        W.set(`${abschnitt}.${kv[1].toLowerCase()}`, v); // der letzte Eintrag gilt, wie bei `git config --get`
+    }
+    return W;
+}
+function klonWert(baum, schluessel) {
+    const ort = klonOrt(baum);
+    if (!ort) return "";
+    const pfad = path.join(ort, "config");
+    try {
+        const ms = fs.statSync(pfad).mtimeMs;
+        if (KLON_CONFIG.pfad !== pfad || KLON_CONFIG.ms !== ms) Object.assign(KLON_CONFIG, { pfad, ms, werte: klonConfigWerte(fs.readFileSync(pfad, "utf8")) });
+    } catch {
+        return "";
+    }
+    const i = String(schluessel).lastIndexOf(".");
+    return KLON_CONFIG.werte.get(`${String(schluessel).slice(0, i).toLowerCase()}.${String(schluessel).slice(i + 1).toLowerCase()}`) || "";
+}
 // DER NAME DES GERÄTS IST EINER (tuer4; Koordinator 20:2x: buch8 stand mit Heim „radeon“ an KEINER Tür in der Last — `heimWahl`
 // verglich „radeon“ mit „Radeon“): jede Heim-Datei trägt den Namen aus wort.cjs GERAETE, beim Schreiben wie beim Lesen alter Dateien
 const geraetKanon = (g) => { const W = require("./wort.cjs").GERAETE; const n = String(g || "").trim().toLowerCase(); const h = Object.keys(W).find((k) => k.toLowerCase() === n || W[k].toLowerCase() === n); return h ? W[h] : String(g || ""); }; // prettier-ignore
@@ -2605,7 +2648,7 @@ function rufOrt(weg, port) {
 }
 // die Linie je Datei für den Tausch über den Raum (wort.cjs `raumRuf` → `tauschAenderung`): ohne Holen — fehlt der Blob, reist der Text ganz
 const basisDerLinie = (d) => { const g = require("child_process").spawnSync("git", ["show", `origin/welt:${d}`], { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 28, windowsHide: true, env: { ...process.env, GIT_NO_LAZY_FETCH: "1" } }); return g.status === 0 ? g.stdout : null; }; // prettier-ignore
-const raumBroker = () => String(require("child_process").spawnSync("git", ["config", "--get", "werkbank.broker"], { cwd: ROOT, encoding: "utf8", timeout: 5000, windowsHide: true }).stdout || "").trim() || "ws://127.0.0.1:4313"; // prettier-ignore
+const raumBroker = () => klonWert(ROOT, "werkbank.broker") || "ws://127.0.0.1:4313"; // prettier-ignore
 // (tuer3) ein Ruf an das Gerät `host` unter dem Namen eines Machers (`wer` { autor, baum }) — der Platz endet an seiner Heim-Tür auch
 // dann, wenn nicht er ruft (der Wächter für den toten Agenten, `platzEnde`)
 const rufAls = (host, weg, nutzlast, wer) => require("./wort.cjs").raumRuf({ broker: raumBroker(), host, weg, nutzlast, autor: wer.autor, baum: wer.baum, ablage: path.join(ROOT, "artifacts", "werkbank") }); // prettier-ignore
@@ -2925,6 +2968,9 @@ module.exports = {
     heimLesen,
     geraetKanon,
     heimSchreiben,
+    klonOrt,
+    klonWert,
+    klonConfigWerte,
     heimSchliessen,
     heimEndeLesen,
     heimWieder,
