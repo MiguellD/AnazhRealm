@@ -22,13 +22,16 @@ class AnazhRealm_siedlung_menge {
     // Bau an seiner Gruppe trägt (`rig`, `_gelenk`, …), an ihrem `userData` (`_leibTeile` merkt die Namen für den Abschied).
     // Er hält seine Haltung jenseits der Stufen-Grenze (`haltungFest`: kein Sprung in die A-Pose der Vorlage). → trägt er ihn?
     _bewohnerLeibAn(S, b) {
-        const G = S.gestalten[b.gestalt];
         const g = b.leib;
         const u = g.userData;
         if (u.rig) return true;
         // DAS NEUE KÖRPER-BUCH KOMMT NOCH (heiss-tausch-1, `_bewohnerKoerperNeu`): die Gestalt liest schon seine Dials, ihre Vorlagen
         // backt der Faden noch — kein Leib, bis sie im Memo liegen (sonst gösse der Haupt-Faden ihn ohne Vorlage, Lehre 14)
         if (S.koerperNeu) return false;
+        // der Leib gießt nie aus einem Satz vor dem Tausch (platz5, A16): trägt der Kopf den Stand des Körper-Buchs nicht, leitet er
+        // jetzt ab — EIN Kopf, im Bild seines Eintritts (`_bewohnerAbleitEintritt`)
+        this._bewohnerAbleitEintritt(S, b, true);
+        const G = S.gestalten[b.gestalt];
         const alt = this._activePeerUebergabe;
         this._activePeerUebergabe = {};
         let k = null;
@@ -1010,6 +1013,7 @@ class AnazhRealm_siedlung_menge {
                 if (V) ja = V.frei;
             }
             if (ja !== b.gesehen) anders = this._sichtTritt(S, b, ja);
+            else if (ja && b.ableitStand !== S.ableitStand) this._bewohnerAbleitEintritt(S, b); // (aus dem Haus in den Schirm)
         }
         [S.sichtOffen, S.sichtRest] = [false, null];
         if (!offen.length) return anders;
@@ -1043,6 +1047,7 @@ class AnazhRealm_siedlung_menge {
             (S.eingetreten || (S.eingetreten = [])).push(b);
             const Z = S.zug;
             if (b.zugSprung && !b.ankunft && Z && Z.ereignis && Z.ereignis.marsch) this._zugStellen(S, Z, b);
+            this._bewohnerAbleitEintritt(S, b); // der Satz eines Kopfs vor dem Tausch des Körper-Buchs leitet bei seinem Eintritt ab (A16)
         }
         b.gesehen = ja;
         return true;

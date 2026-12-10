@@ -799,6 +799,7 @@ class AnazhRealm_siedlung_bewohner {
         for (const b of liste) {
             if (nK++ % 32 === 0) yield; // (in Raten zu 32 Köpfen ≈ 5 ms — bewohner12: an Daetert 695 Köpfe in EINEM Schritt, 104 ms)
             const gen = (b.genom = this._rollHumanoidGenome(b.seed, b.epoche));
+            b.ableitStand = S.ableitStand; // (der Kopf trägt den Stand des Körper-Buchs, aus dem er ableitete — `_bewohnerAbleitEintritt`)
             let best = 0;
             S.gestalten.forEach((G, gi) => {
                 if (ab(gen, G.gen) < ab(gen, S.gestalten[best].gen)) best = gi;
@@ -9447,6 +9448,7 @@ class AnazhRealm_siedlung_bewohner {
     _bewohnerKoerperAlle(id = "koerper", urteil = null) {
         const g = urteil && urteil.giesser;
         const kc = window.__koerperCore;
+        const uhr = { t0: performance.now(), huellen: 0, gestalten: 0, reihe: 0 }; // (die Scheiben des Lesers im Tausch-Bild, beim Namen)
         const S_ = (e, vor) => AnazhRealm.ableitungsSchluessel(e, AnazhRealm.giesserFassungen(id, g, vor));
         const E = AnazhRealm.BEWOHNER_LEIB_EINGANG.schluessel;
         const leibEin = (b) => Object.fromEntries(E.map((k) => [k, b[k]]));
@@ -9490,12 +9492,15 @@ class AnazhRealm_siedlung_bewohner {
         }
         if (g && zahlen(true) === zahlen(false))
             return "kein Glied, das ein Kopf liest, ist anders — jeder steht, wie er stand";
-        let [gebaut, bleiben, abgeleitet, anders] = [0, 0, 0, 0];
+        let [gebaut, bleiben, abgeleitet, anders, spaeter] = [0, 0, 0, 0, 0];
+        uhr.huellen = performance.now() - uhr.t0;
         for (const S of this._bewohnerSiedlungen ? this._bewohnerSiedlungen.values() : []) {
             if (S.folge) [S.folge, S.umzug] = [(this._bewohnerFort(S.folge), null), true]; // (die Folge beginnt mit dem neuen Buch)
             if (!S.liste || !S.gestalten) continue;
+            const t0 = performance.now();
             const neu = this._bewohnerGestalten(S);
             const NR = this._bewohnerRaeume(S);
+            uhr.gestalten += performance.now() - t0;
             const vorlagen = (Gs, Rs) => ({ g: Gs.map((G) => G.keys), r: Rs.map((R) => R.keys) });
             if (g && S.raeume && S_(vorlagen(S.gestalten, S.raeume), true) === S_(vorlagen(neu, NR), false)) {
                 S.gestalten.forEach((G, gi) => Object.assign(G, neu[gi], { keys: G.keys, bestellt: G.bestellt, tonZeile: G.tonZeile, mass: G.mass })); // prettier-ignore
@@ -9509,10 +9514,21 @@ class AnazhRealm_siedlung_bewohner {
                 // DIE ABLEITUNG IST EIN SCHRITT, NIE EIN BILD (platz5, Schlange A16): der Tausch legt sie nur (`S.ableitung`), der Takt
                 // fährt sie unter dem Eimer (`_bewohnerAbleitTakt`), der gesehene Leib zuerst (koerper `bewohnerAbleitReihe`). Bis hier
                 // leitete der Tausch jeden Kopf in EINEM Bild ab — Daetert 695 Köpfe: Genom 104 ms + Zahlen 13 ms (OMEN 10.12.)
-                const vorB = new Map(S.liste.map((b) => [b, S_(leibEin(b), true)]));
-                const reihe = kc.bewohnerAbleitReihe(S.liste.map((b) => (b.gesehen !== false ? 2 : 0) + (b.leib ? 1 : 0))); // prettier-ignore
-                S.ableitung = { it: this._bewohnerAbleitSchritte(S, reihe.map((i) => S.liste[i]), (b) => vorB.get(b) !== S_(leibEin(b), false)), n: reihe.length, bilder: 0 }; // prettier-ignore
+                // DER SATZ EINES KOPFS IST EIN GEDÄCHTNIS, SEIN SCHLÜSSEL TRÄGT DAS KÖRPER-BUCH (platz5, A16; Gebot 7 — Epic 2022, Animation
+                // Budget Allocator 1,0 ms je Bild: nur der gezeigte Leib rechnet): der Tausch hebt den Stand (`S.ableitStand`), die Reihe
+                // trägt nur den Schirm (ein Rig oder draußen, gesehen, nicht fern); jeder andere leitet bei seinem Eintritt ab
+                // (`_bewohnerAbleitEintritt`: `_sichtTritt`, `_bewohnerLeibAn`). Bis hier ging jeder der 695 Köpfe in die Reihe
+                const t1 = performance.now();
+                S.ableitStand = (S.ableitStand | 0) + 1;
+                const rig = (b) => !!(b.leib && b.leib.userData.rig);
+                const imSchirm = S.liste.filter((b) => rig(b) || (!b.drinnen && b.gesehen !== false && b.ruht !== "fern")); // prettier-ignore
+                const vorB = new Map(imSchirm.filter(rig).map((b) => [b, S_(leibEin(b), true)]));
+                const reihe = kc.bewohnerAbleitReihe(imSchirm.map((b) => (b.gesehen !== false ? 2 : 0) + (b.leib ? 1 : 0))); // prettier-ignore
+                const A = (S.ableitung = { reihe: reihe.map((i) => imSchirm[i]), i: 0, n: reihe.length, eintritt: 0, bilder: 0 }); // prettier-ignore
+                A.it = this._bewohnerAbleitSchritte(S, A, (b) => vorB.get(b) !== S_(leibEin(b), false));
                 abgeleitet += reihe.length;
+                spaeter += S.liste.length - reihe.length;
+                uhr.reihe += performance.now() - t1;
                 // (der Satz und das Buch der Abende bleiben: sie sind Gedächtnisse unter ihrem eigenen Schlüssel — trifft der Tausch ein
                 // Glied ihrer Hülle, backt der Takt den Satz hinter dem stehenden neu (`_bewohnerGangBacken`) und rechnet das Buch neu
                 // (`_spielEloTakt`); bis platz4 fielen beide hier bei jedem Glied des Buchs)
@@ -9539,16 +9555,40 @@ class AnazhRealm_siedlung_bewohner {
         // DER NERV (umbau1 `tauschBautNeuBruch`, hier am Ort der Leute): gebaut ohne geänderten Schlüssel ist die Klasse „ein Tausch baut alle neu“
         const nerv = AnazhRealm.tauschBautNeuBruch(`KERN-TAUSCH ${id} → die Leute`, g ? anders : gebaut, gebaut, "_bewohnerKoerperAlle"); // prettier-ignore
         if (nerv) this._bruchMelden(nerv);
-        return `${bleiben} Leiber stehen, ${gebaut} neu gebaut (Schlüssel anders: ${anders}), ${abgeleitet} Köpfe leiten am Ort in Schritten ab${g ? "" : " — ohne Gießer-Urteil"}`; // prettier-ignore
+        const r1 = (x) => Math.round(x * 10) / 10;
+        return `${bleiben} Leiber stehen, ${gebaut} neu gebaut (Schlüssel anders: ${anders}), ${abgeleitet} Köpfe im Schirm leiten am Ort in Schritten ab, ${spaeter} bei ihrem Eintritt · Leser ${r1(performance.now() - uhr.t0)} ms (Hüllen ${r1(uhr.huellen)} · Gestalten ${r1(uhr.gestalten)} · Reihe ${r1(uhr.reihe)})${g ? "" : " — ohne Gießer-Urteil"}`; // prettier-ignore
+    }
+    // DER EINTRITT EINES KOPFS (platz5, A16): trägt er nicht den Stand des Körper-Buchs seiner Siedlung (`b.ableitStand`), steht er
+    // vorn in der Reihe der Ableitung (`S.ableitung`, die offene Schlange) — sie läuft schon, oder sie beginnt mit ihm. `jetzt`: der
+    // Leib wird in diesem Takt gebaut (`_bewohnerLeibAn`) — dann leitet er sofort ab (≈ 0,15 ms je Kopf), nie aus dem alten Buch
+    _bewohnerAbleitEintritt(S, b, jetzt = false) {
+        if (b.ableitStand === S.ableitStand) return false;
+        if (jetzt) {
+            for (const W = this._bewohnerGenome(S, [b]); !W.next().done;);
+            if (b.leib && S.gestalten[b.gestalt] && S.gestalten[b.gestalt].mass) this._bewohnerLeibZahlen(S, b);
+            if (S.ableitung) S.ableitung.eintritt++;
+            return true;
+        }
+        const A = S.ableitung || (S.ableitung = { reihe: [], i: 0, n: 0, eintritt: 0, bilder: 0, it: null });
+        if (A.reihe.indexOf(b, A.i) >= 0) return false;
+        A.reihe.splice(A.i, 0, b);
+        [A.n, A.eintritt] = [A.n + 1, A.eintritt + 1];
+        if (!A.it) A.it = this._bewohnerAbleitSchritte(S, A, () => false);
+        return true;
     }
     // DIE SCHRITTE DER ABLEITUNG (platz5, A16): je Schritt `BW.ableitJeSchritt` Köpfe der Reihe — ihr Genom aus dem neuen Buch
     // (`_bewohnerGenome`, dieselbe Ableitung wie die Liste), dann ihr Leib: anders (`leibAnders`, sein Schlüssel) → ab, die Nah-Wahl
     // zieht ihn neu an; sonst seine Zahlen am Ort (`_bewohnerLeibZahlen`). Liefert {n, gebaut} — ein Zustand rein, einer raus
-    *_bewohnerAbleitSchritte(S, liste, leibAnders) {
+    // Die Reihe ist eine offene Schlange (`A.reihe` ab `A.i`): ein Eintretender steht vorn (`_bewohnerAbleitEintritt`); wer den Stand
+    // schon trägt (sein Leib wurde inzwischen gebaut), fällt aus dem Schritt
+    *_bewohnerAbleitSchritte(S, A, leibAnders) {
         const J = AnazhRealm.BEWOHNER.ableitJeSchritt;
-        let gebaut = 0;
-        for (let i = 0; i < liste.length; i += J) {
-            const teil = liste.slice(i, i + J).filter((b) => S.liste.includes(b)); // (wer seit dem Tausch ging, ist nicht mehr da)
+        let [gebaut, n] = [0, 0];
+        while (A.i < A.reihe.length) {
+            const teil = A.reihe.slice(A.i, A.i + J).filter((b) => b.ableitStand !== S.ableitStand && S.liste.includes(b)); // prettier-ignore
+            A.i += J; // (wer seit dem Tausch ging, ist nicht mehr da)
+            if (!teil.length) continue;
+            n += teil.length;
             for (const W = this._bewohnerGenome(S, teil); !W.next().done;);
             yield 0; // (das Genom und der Leib sind zwei Schritte: der erste Kopf nach dem Tausch zahlt beide kalt, zusammen 5,4 ms)
             for (const b of teil) {
@@ -9563,7 +9603,7 @@ class AnazhRealm_siedlung_bewohner {
             }
             yield teil.length;
         }
-        return { n: liste.length, gebaut };
+        return { n, gebaut };
     }
     // DER TAKT DER ABLEITUNG: fährt `S.ableitung` eine Scheibe (`GEDAECHTNIS_EIMER.scheibeMs`, wenigstens einen Schritt) und
     // misst sie; der Nerv (koerper `bewohnerScheibeBruch`) meldet die Scheibe über dem Maß. true = Köpfe sind neu (der Satz schreibt
@@ -9578,7 +9618,7 @@ class AnazhRealm_siedlung_bewohner {
         const nerv = window.__koerperCore.bewohnerScheibeBruch(ms, AnazhRealm.BEWOHNER.ableitMass);
         if (nerv) this._bruchMelden(`ABLEITUNG DER LEUTE (${S.key}, Bild ${A.bilder}): ${nerv} — Täter _bewohnerAbleitSchritte`); // prettier-ignore
         if (r.done)
-            [S.ableitung, S.ableitungZuletzt] = [null, { n: r.value.n, gebaut: r.value.gebaut, bilder: A.bilder, maxMs: Math.max(A.maxMs || 0, ms) }]; // prettier-ignore
+            [S.ableitung, S.ableitungZuletzt] = [null, { n: r.value.n, eintritt: A.eintritt, gebaut: r.value.gebaut, bilder: A.bilder, maxMs: Math.max(A.maxMs || 0, ms) }]; // prettier-ignore
         else A.maxMs = Math.max(A.maxMs || 0, ms);
         return true;
     }
