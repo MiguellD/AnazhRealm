@@ -1148,12 +1148,80 @@ function lieferungenOffen(root, o = {}) {
     const jetzt = o.jetzt || Date.now();
     const offen = [];
     for (const e of fs.readdirSync(s.eingang, { withFileTypes: true }))
-        if (e.isDirectory() && !gebrueckt.has(e.name)) offen.push({ name: e.name, stunden: +((jetzt - fs.statSync(path.join(s.eingang, e.name)).mtimeMs) / 3.6e6).toFixed(1) }); // prettier-ignore
+        if (e.isDirectory() && !gebrueckt.has(e.name)) {
+            const mtimeMs = fs.statSync(path.join(s.eingang, e.name)).mtimeMs;
+            offen.push({ name: e.name, mtimeMs, stunden: +((jetzt - mtimeMs) / 3.6e6).toFixed(1) });
+        }
     return { eingang: s.eingang, offen: offen.sort((a, b) => a.stunden - b.stunden) };
 }
+// (platz7, A21) DAS GEDÄCHTNIS DES VORRATS: der Vorrat ist eine FUNKTION der Dateien unter referenz/, des Geräte-Stands und des Eingangs —
+// sein Schlüssel ist der Stempel (mtime, Größe) jeder Datei, die er liest, und die Namen jedes Ordners, den er aufzählt; wegwerfbar, nie
+// falsch (DENKWEISE Satz 8). Er liegt als Datei, weil jeder Griff der Hand in einem frischen Faden rechnet. Ein Stempel jünger als RACY_MS
+// zur Zeit des Rechnens trägt keinen Schlüssel (die Uhr der Platte löst grob auf; git nennt es „racy clean“) — dann rechnet der nächste neu.
+// Martin 2013 (aosabook, Ninja): der No-op-Lauf fragt nur Stempel statt Inhalte — SCons 30 s bis zum Start gegen Ninja knapp unter 1 s, Faktor >= 30 (CC BY 3.0).
+const VORRAT_MS = 150; // Band: Faktor >= 10 unter dem Neu-Lauf 0,8-1,6 s (gemessen 10.12.)
+const RACY_MS = 2000;
+const VORRAT_FORM = 1;
+const vorratDatei = (root) => path.join(os.tmpdir(), `anazh-vorrat-${crypto.createHash("sha1").update(path.resolve(root).toLowerCase()).digest("hex").slice(0, 12)}.json`); // prettier-ignore
+// Die Stempel fragt der Schlüssel parallel im libuv-Pool, während der Brief in git rechnet: je INDEX die Datei, je Lieferung der Ordner
+// (seine mtime ändert sich mit jedem Eintrag, der kommt oder geht), vom Eingang nur die Namen — das Alter der offenen rechnet die Uhr.
+async function vorratSchluessel(root) {
+    const P = fs.promises;
+    const ls = (p) => P.readdir(p).then((x) => x.sort(), () => null);
+    const st = (p) => P.stat(p).then((s) => ({ p, s }), () => ({ p, s: null }));
+    const ref = path.join(root, "referenz");
+    const anker = ankerOrdner(root);
+    const lw = path.join(ref, "lieferung");
+    const [stand, ao, lo] = await Promise.all([P.readFile(STAND, "utf8").then((t) => JSON.parse(t), () => ({})), ls(anker), ls(lw)]);
+    const eo = stand.eingang ? await ls(stand.eingang) : null;
+    const S = await Promise.all([STAND, ...["TAFEL.md", "REIHE.csv", "LIEFERUNGEN.csv"].map((f) => path.join(ref, f)), ...(ao || []).map((o) => path.join(anker, o, "INDEX.csv")), ...(lo || []).map((l) => path.join(lw, l))].map(st)); // prettier-ignore
+    let juengst = 0;
+    const teile = [`anker:${(ao || []).join("/")}`, `lieferung:${(lo || []).join("/")}`, `eingang:${stand.eingang || ""}:${(eo || []).join("/")}`];
+    for (const { p, s } of S) {
+        if (s) juengst = Math.max(juengst, s.mtimeMs);
+        teile.push(s ? `${p}:${s.mtimeMs}:${s.size}` : `${p}:-`);
+    }
+    return { schluessel: crypto.createHash("sha1").update(teile.join("\n")).digest("hex"), juengst, stempel: S.length };
+}
+// der Nerv (reine Funktion, O(1)): ein Ruf, dessen Schlüssel sich nicht änderte, kostet mehr als das Band — das Gedächtnis griff nicht
+const vorratNerv = (v) => (v && v.treffer && v.ms > VORRAT_MS ? `NERV vorratGedaechtnis: der Vorrat traf sein Gedächtnis und kostete doch ${Math.round(v.ms)} ms (Schwelle ${VORRAT_MS} ms, Martin 2013: No-op fragt nur Stempel, Faktor >= 30) bei ${v.stempel} Stempeln · Täter scripts/lib/referenz.cjs briefVorrat` : null); // prettier-ignore
 // (platz7, A21) DER VORRAT DES BRIEFS: was `briefZeilen` liest, ohne die Worte des Buchs zu kennen (INDEX je Anker, TAFEL, REIHE, Eingang,
 // Lieferungen, Speicher) — der Brief liest ihn, während die Linie in git rechnet, statt danach im Faden (Glied Referenz 0,8 s, 10.12.)
-function briefVorrat(root) {
+async function briefVorrat(root, o = {}) {
+    const t0 = Date.now();
+    const jetzt = o.jetzt || t0;
+    const datei = o.datei || vorratDatei(root);
+    const [k, roh] = await Promise.all([vorratSchluessel(root), fs.promises.readFile(datei, "utf8").catch(() => null)]);
+    let alt = null;
+    try {
+        alt = roh && JSON.parse(roh);
+    } catch {
+        /* kein Gedächtnis: rechnen */
+    }
+    let v;
+    const treffer = !!(alt && alt.form === VORRAT_FORM && alt.schluessel === k.schluessel);
+    if (treffer) v = alt.vorrat;
+    else {
+        v = vorratRechnen(root);
+        if (k.juengst < t0 - (o.racyMs ?? RACY_MS)) {
+            const tmp = `${datei}.${process.pid}.tmp`;
+            try {
+                fs.writeFileSync(tmp, JSON.stringify({ form: VORRAT_FORM, schluessel: k.schluessel, vorrat: v }));
+                fs.renameSync(tmp, datei);
+            } catch {
+                /* ein Gedächtnis, das nicht liegt, rechnet beim nächsten Ruf neu — nie falsch */
+            }
+        }
+    }
+    // die Stunden des Eingangs sind eine Funktion der Uhr und der offenen Ordner, nie des Gedächtnisses
+    const mt = await Promise.all(v.lo.offen.map((x) => fs.promises.stat(path.join(v.lo.eingang, x.name)).then((s) => s.mtimeMs, () => x.mtimeMs))); // prettier-ignore
+    v.lo.offen = v.lo.offen.map((x, i) => ({ ...x, mtimeMs: mt[i], stunden: +((jetzt - mt[i]) / 3.6e6).toFixed(1) })).sort((a, b) => a.stunden - b.stunden); // prettier-ignore
+    const ms = Date.now() - t0;
+    v.gedaechtnis = { treffer, ms, stempel: k.stempel };
+    v.nerv = vorratNerv(v.gedaechtnis);
+    return v;
+}
+function vorratRechnen(root) {
     let ort = null;
     try {
         ort = speicherOrt();
@@ -2218,6 +2286,29 @@ zwei Zeilen";Museum;ok`,
             !/K-schnee-nah gebrückt/.test(riss19 || "") && "der Nerv karteHaelt schweigt am provozierten Bruch (gebrückt bei leerem Platz)",
         ].filter(Boolean);
         if (fehl19.length) f.push(`(19) Bildkarte aus der Lieferung: ${fehl19.join(" · ")}`);
+        // (20) das Gedächtnis des Vorrats (platz7, A21): gleicher Stempel → Treffer mit gleichem Wert · neuer Ordner, geänderte Datei → neu
+        // gerechnet · der Nerv feuert am provozierten Bruch, still ohne
+        const vd = path.join(tmp, "vorrat.json");
+        const v1 = await briefVorrat(root, { datei: vd, racyMs: -1e9 });
+        const v2 = await briefVorrat(root, { datei: vd, racyMs: -1e9 });
+        const pa = path.join(ankerOrdner(root), "vorrat-probe");
+        fs.mkdirSync(pa, { recursive: true });
+        fs.writeFileSync(path.join(pa, "INDEX.csv"), "datei;lizenz\nprobe1.jpg;CC0\n");
+        const v3 = await briefVorrat(root, { datei: vd, racyMs: -1e9 });
+        fs.writeFileSync(path.join(pa, "INDEX.csv"), "datei;lizenz\nprobe1.jpg;CC0\nprobe2.jpg;CC0\n");
+        const v4 = await briefVorrat(root, { datei: vd, racyMs: -1e9 });
+        fs.writeFileSync(path.join(pa, "INDEX.csv"), "datei;lizenz\nprobe1.jpg;CC0\nprobe3.jpg;CC0\nprobe4.jpg;CC0\n");
+        const v5 = await briefVorrat(root, { datei: vd }); // frisch geschrieben: racy, nie gespeichert
+        const v6 = await briefVorrat(root, { datei: vd });
+        const fehl20 = [
+            (v1.gedaechtnis.treffer || !v2.gedaechtnis.treffer || JSON.stringify(v1.zeilen) !== JSON.stringify(v2.zeilen)) && `gleicher Stempel: Treffer ${v1.gedaechtnis.treffer}/${v2.gedaechtnis.treffer} (Soll nein/ja, gleiche Zeilen)`, // prettier-ignore
+            (v3.gedaechtnis.treffer || v3.zeilen.length !== v2.zeilen.length + 1) && `neuer Ordner: Treffer ${v3.gedaechtnis.treffer}, Zeilen ${v2.zeilen.length} -> ${v3.zeilen.length} (Soll nein, +1)`, // prettier-ignore
+            (v4.gedaechtnis.treffer || v4.zeilen.length !== v3.zeilen.length + 1) && `geänderte Datei: Treffer ${v4.gedaechtnis.treffer}, Zeilen ${v3.zeilen.length} -> ${v4.zeilen.length} (Soll nein, +1)`, // prettier-ignore
+            (v5.gedaechtnis.treffer || v6.gedaechtnis.treffer || v6.zeilen.length !== v4.zeilen.length + 1) && `racy: Treffer ${v5.gedaechtnis.treffer}/${v6.gedaechtnis.treffer}, Zeilen ${v6.zeilen.length} (Soll nein/nein: ein frischer Stempel trägt keinen Schlüssel)`, // prettier-ignore
+            !/NERV vorratGedaechtnis: .* 400 ms/.test(vorratNerv({ treffer: true, ms: 400, stempel: 3 }) || "") && "der Nerv vorratGedaechtnis schweigt am provozierten Bruch",
+            (vorratNerv({ treffer: true, ms: 20 }) || vorratNerv({ treffer: false, ms: 900 })) && "der Nerv vorratGedaechtnis feuert ohne Bruch",
+        ].filter(Boolean);
+        if (fehl20.length) f.push(`(20) Gedächtnis des Vorrats: ${fehl20.join(" · ")}`);
     } catch (e) {
         f.push(`der Selbsttest warf: ${e.stack || e}`);
     } finally {
@@ -2230,7 +2321,7 @@ zwei Zeilen";Museum;ok`,
 // `--neben <ordner>/<datei>`: ein Name aus einem INDEX (kein Laufwerk, kein Pfad nach oben), den es als Datei nicht gibt
 const istName = (d) => /^[a-z0-9][a-z0-9._-]*\/[^/\\:]+$/i.test(String(d)) && !fs.existsSync(path.resolve(String(d)));
 
-module.exports = { refZeile, ankerFuer, ankerText, refNein, ANKER, POSE_SPALTEN, poseLesen, poseText, poseForm, poseVon, poseZumBild, poseSetzen, posenRechnen, posenPruefen, csvTafel, REFERENZ, BILDPAAR, bildpaar, bildpaarBand, bildpaarNaehe, referenzBefehl, referenzSelbsttest, indexLesen, suche, hole, neu, bruecke, raeumen, ortSetzen, speicherOrt, lizenzFrei, abrufUrl, ordnerFuerLeitern, lieferungenOffen, briefZeilen, briefVorrat, reiheLesen, reiheFrisch, reiheAusBacklog, grokBlock, einholen, einholenFaellig, einholenAnstossen, pulsText, GROK_ZEICHEN, bestelle, streiche, istName, csvSaetze, BILDKARTE, bildkarte, bildkarteText, bildkarteBestellen, bildkartePlatz, bildkarteOrdner, karteHaelt, gegenstandWirklich, lieferungLizenz, lizenzUnfrei }; // prettier-ignore
+module.exports = { refZeile, ankerFuer, ankerText, refNein, ANKER, POSE_SPALTEN, poseLesen, poseText, poseForm, poseVon, poseZumBild, poseSetzen, posenRechnen, posenPruefen, csvTafel, REFERENZ, BILDPAAR, bildpaar, bildpaarBand, bildpaarNaehe, referenzBefehl, referenzSelbsttest, indexLesen, suche, hole, neu, bruecke, raeumen, ortSetzen, speicherOrt, lizenzFrei, abrufUrl, ordnerFuerLeitern, lieferungenOffen, briefZeilen, briefVorrat, vorratNerv, reiheLesen, reiheFrisch, reiheAusBacklog, grokBlock, einholen, einholenFaellig, einholenAnstossen, pulsText, GROK_ZEICHEN, bestelle, streiche, istName, csvSaetze, BILDKARTE, bildkarte, bildkarteText, bildkarteBestellen, bildkartePlatz, bildkarteOrdner, karteHaelt, gegenstandWirklich, lieferungLizenz, lizenzUnfrei }; // prettier-ignore
 
 // das Kind der Wache (`einholenAnstossen`): `node scripts/lib/referenz.cjs einholen` im Baum der Wache — eine Zeile ins Log
 if (require.main === module && process.argv[2] === "einholen") {

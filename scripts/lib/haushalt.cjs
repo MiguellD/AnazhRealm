@@ -375,12 +375,14 @@ function zielLinie(rufe, stufe) {
 function journalNach(J, kopfMs, autor = "", jetzt = Date.now()) {
     const beginn = (j) => (j.stufen && j.stufen.length ? Math.min(...j.stufen.map((s) => s.von || Infinity)) : j.ms);
     const fremd = (J || []).filter((j) => j && j.last && j.name !== autor);
-    const L = (j) => ({ name: j.name, beginn: beginn(j), rufe: jetzt - j.ms > TAKT.jungMs ? j.last.rufe : null, k40: j.last.k40, k80: j.last.k80 }); // prettier-ignore
+    // (platz7, A21) die Bash-Rufe des Laufs: die Summe der Schale über seine Stufen (null, wenn keine Stufe eine Schale trägt)
+    const bash = (j) => { const s = (j.stufen || []).filter((x) => x && x.schale); return s.length ? s.reduce((a, x) => a + (x.schale.bash || 0), 0) : null; }; // prettier-ignore
+    const L = (j) => ({ name: j.name, beginn: beginn(j), rufe: jetzt - j.ms > TAKT.jungMs ? j.last.rufe : null, k40: j.last.k40, k80: j.last.k80, bash: bash(j) }); // prettier-ignore
     const nach = fremd.filter((j) => beginn(j) >= kopfMs).map(L);
     const vor = fremd.filter((j) => beginn(j) < kopfMs).map(L);
     const hoch = (A, g) => { const v = A.map((x) => x[g]).filter((x) => x != null); return v.length ? Math.max(...v) : null; }; // prettier-ignore
-    const wert = (g, v) => (v == null ? "–" : g === "rufe" ? String(v) : kTok(v));
-    const zeilen = [["Rufe", "rufe", `≤ ${LAST_SOLL.rufe}`], ["Ruf 40", "k40", `≤ ${kTok(LAST_SOLL.k40)}`], ["Ruf 80", "k80", `≤ ${kTok(LAST_SOLL.k80)}`]].map(([n, g, soll]) => {
+    const wert = (g, v) => (v == null ? "–" : g === "rufe" || g === "bash" ? String(v) : kTok(v));
+    const zeilen = [["Rufe", "rufe", `≤ ${LAST_SOLL.rufe}`], ["Ruf 40", "k40", `≤ ${kTok(LAST_SOLL.k40)}`], ["Ruf 80", "k80", `≤ ${kTok(LAST_SOLL.k80)}`], ["Bash-Rufe je Macher-Lauf", "bash", "= 0"]].map(([n, g, soll]) => {
         const namen = [...new Set(nach.filter((x) => x[g] != null).map((x) => x.name))];
         return `${n} ${namen.join(" ") || "kein Lauf"} | ${soll} | ${wert(g, hoch(vor, g))} | ${wert(g, hoch(nach, g))}`;
     }); // prettier-ignore
@@ -1020,6 +1022,9 @@ function haushaltSelbsttest() {
         // keine Rufe, je Größe der höchste Wert mit den Namen
         const Jn = [["platz5", 500, 92, 96e3, 93e3], ["ankunft2", 600, 84, 38e3, 88e3], ["platz8", 700, 30, 50e3, null], ["platz7", 100, 112, 104e3, 77e3], ["platz6", 800, 45, 60e3, null]].map(([name, von, rufe, k40, k80], i) => ({ name, ms: i === 4 ? 1e7 : 2000, stufen: [{ von }], last: { rufe, k40, k80 } })); // prettier-ignore
         const jn = journalNach(Jn, 400, "platz8", 1e7);
+        // (platz7, A21) die K-Zeile Bash: die Summe der Schale je Lauf, der höchste Lauf je Seite; ohne Schale „kein Lauf“
+        const jb = journalNach([["platz5", [{ von: 500, schale: { bash: 2 } }, { von: 600, schale: { bash: 1 } }]], ["platz6", [{ von: 700, schale: { bash: 0 } }]], ["platz4", [{ von: 100, schale: { bash: 4 } }]], ["platz3", [{ von: 800 }]]].map(([name, stufen]) => ({ name, ms: 2000, stufen, last: { rufe: 1 } })), 400, "platz8", 1e7); // prettier-ignore
+        if (jb.zeilen[3] !== "Bash-Rufe je Macher-Lauf platz5 platz6 | = 0 | 4 | 3" || journalNach([], 400).zeilen[3] !== "Bash-Rufe je Macher-Lauf kein Lauf | = 0 | – | –") f.push(`A21: journalNach Bash ${JSON.stringify(jb.zeilen[3])}`); // prettier-ignore
         if (jn.zeilen[0] !== "Rufe platz5 ankunft2 | ≤ 100 | 112 | 92" || !/^Ruf 40 platz5 ankunft2 platz6 \| ≤ 110 k \| 104 k \| 96 k$/.test(jn.zeilen[1]) || !/^Ruf 80 platz5 ankunft2 \|/.test(jn.zeilen[2])) f.push(`A24a: journalNach ${JSON.stringify(jn.zeilen)}`); // prettier-ignore
         // der Fuß an der Datei: zuerst alles (Ruf 4), ein neuer Ruf → Ruf 5, ohne neuen Ruf still, ersetzt → Nerv und neu gezählt,
         // kein Transkript beim Namen → Nerv

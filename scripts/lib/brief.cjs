@@ -1837,6 +1837,9 @@ async function brief(buch, ctx) {
     const reflogRoh =zweige.map((zw) => ({ zw, taten: reflogTaten(path.join(gemein, "logs", "refs", "heads", zw.name)) }));
     const buchBaeume = [...new Set(zweige.filter((z) => z.baum).map((z) => z.baum))];
     const baum = baumArg || buchBaeume[0] || path.resolve(root);
+    // (platz7, A21) Stand und Abstand des Baums folgen nicht aus der Linie: git rechnet sie ab hier neben der Runde, statt nach ihr in
+    // Runde 2 (Glied Baum 0,4 s, 10.12.) — kein Schritt bis dorthin schreibt in den Baum
+    const baumP = Promise.all([git(baum, "status", "--porcelain=v1", "-b"), git(baum, "rev-list", "--left-right", "--count", "HEAD...origin/welt")]); // prettier-ignore
 
     // das Wunden-Blatt des Wächters (EINE Datei, dieselbe, die der Wunden-Kopf jeder Antwort liest)
     let blatt = null;
@@ -1883,7 +1886,7 @@ async function brief(buch, ctx) {
     if (zeileF && !belegt.zeilen.includes(zeileF)) throw new Absage(`brief --zeile ${zeileF}: die Zeile steht nicht offen in der SCHLANGE (zu, oder nicht in PLAN.md) — \`brief --zeile ${zeileF} --name ${ctx.name || "<macher>"}\` nennt den Grund`); // prettier-ignore
     if (zeileF && !zeileVon(fuenf.fuenf.gesetz).includes(zeileF)) fuenf.fuenf.gesetz = `${zeileF} der Schlange · ${fuenf.fuenf.gesetz}`;
     glied("Schlange");
-    const refVorrat = require("./referenz.cjs").briefVorrat(root);
+    const refVorrat = await require("./referenz.cjs").briefVorrat(root); // die Stempel im Pool, während runde1 in git rechnet
     glied("Vorrat");
     const [linie, worte, stand, tuer, gesetzLinie, gesetzZuletzt] = await runde1;
     glied("Linie");
@@ -1956,9 +1959,8 @@ async function brief(buch, ctx) {
     // ── Runde 2: der Baum · die Zeilen der Nachbarn (diff -U0 gegen die Basis mit der Linie) · die fremden Zweige an origin ──
     const mitOffen = nachbarn.filter((x) => x.offen.length);
     const fernLies = fern.slice(0, BRIEF.zweigeMax);
-    const [baumStatus, baumAbstand, ...zeilen] = await Promise.all([
-        git(baum, "status", "--porcelain=v1", "-b"),
-        git(baum, "rev-list", "--left-right", "--count", "HEAD...origin/welt"),
+    const [[baumStatus, baumAbstand], ...zeilen] = await Promise.all([
+        baumP,
         ...mitOffen.map((x) => git(x.wo, "diff", "-U0", "--merge-base", "origin/welt", "--", ...x.offen)),
         ...fernLies.map((z) => git(root, "diff", "-U0", `origin/welt...${z.h}`)),
     ]);
@@ -2284,6 +2286,7 @@ async function brief(buch, ctx) {
         // in einer Absage nennt (gemessen A24a Lauf 4: ein Ruf verloren)
         p(`**Dein E steht auf der Basis** (Anteil ${Math.round(B.anteil * 100)} %, NUTZWERT_BASIS): ${B.kriterien.map((k, i) => `${k.k} ${k.name} G ${G(i)} (X ${k.k === "T1" ? "n/m — n deiner m Forderungen (M) im Bild, keine %" : k.groesse}, ${k.kurve[0]} ${k.kurve.slice(1).join("/")})`).join(" · ")}; dazu ${B.eigenMin}–${B.eigenMax} eigene (Anteil ${Math.round((1 - B.anteil) * 100)} %) mit Kurve zu · ab · opt und Siegen P im Paar (n Kriterien: Summe n·(n−1)/2); MUSS ${B.muss.join(" · ")}; Vorsprung < ${Math.round(B.vorsprung * 100)} % → der umkehrbarere Entwurf. Form (dieselbe, die \`schritt E\` prüft): \`--blatt "${require("./schritt.cjs").BLATT_FORM.E}"\``); // prettier-ignore
     }
+    if (refVorrat.nerv) p(refVorrat.nerv);
     const text = o.join("\n");
     const nerv = briefUeber(text);
     return nerv ? `${text}\n${nerv}` : text;
