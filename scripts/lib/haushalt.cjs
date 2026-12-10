@@ -192,6 +192,7 @@ function kontextLast(zeilen, mutante = null) {
     const griffVon = new Map(); // tool_use_id → Griff
     const ortVon = new Map(); // tool_use_id → [Griffe seines Zugs, Stelle]
     const G = new Map(); // Griff → { n, tok, wuchs, bilder }
+    let verdichtet = 0; // (platz5, A24a) die Verdichtungen des Laufs (compact_boundary im Transkript)
     const lesName = (c) => {
         const e = c.input || {};
         const a = Number(e.offset) || 1, b = a + (Number(e.limit) || 2000);
@@ -208,6 +209,7 @@ function kontextLast(zeilen, mutante = null) {
         } catch {
             continue;
         }
+        if (j.type === "system" && j.subtype === "compact_boundary") verdichtet++;
         const m = j.message;
         if (!m || !Array.isArray(m.content) && j.type !== "assistant") continue;
         if (j.type === "assistant" && m.usage) {
@@ -262,7 +264,7 @@ function kontextLast(zeilen, mutante = null) {
     // doppelt sich ein Token, lügt die Zeile des Koordinators über ihre Anteile
     const summeG = [...G.values()].reduce((s, e) => s + e.wuchs, 0);
     const brach = Math.abs(summeG - summeD) > 1 ? `kontextLastHaelt: Arten ${Math.round(summeG)} ≠ Wuchs ${Math.round(summeD)} Tokens` : null;
-    return { rufe: K.length, k1: bei(1), k40: bei(40), k80: bei(80), ende: K.length ? K[K.length - 1] : null, griffe: [...G].sort((a, b) => b[1].wuchs - a[1].wuchs), brach }; // prettier-ignore
+    return { rufe: K.length, k1: bei(1), k40: bei(40), k80: bei(80), ende: K.length ? K[K.length - 1] : null, spitze: K.reduce((a, b) => Math.max(a, b), 0), verdichtet, griffe: [...G].sort((a, b) => b[1].wuchs - a[1].wuchs), brach }; // prettier-ignore
 }
 // ── DAS GESAGTE (platz6 9.12., Schlange A24: „die Antwort eines Griffs nennt nur, was sich änderte“) ── gemessen an 45 Läufen: die
 // Werkbank antwortet je Lauf ≈ 31 k Tokens, 27 % davon stand wörtlich schon in einer früheren Antwort desselben Laufs (NEBEN DER TÜR
@@ -368,11 +370,30 @@ const werkzeugSatzBruch = (L) => {
     const g = (L.griffe || []).map(([a]) => a).filter((a) => AUSSER_SATZ.includes(a));
     return g.length ? ` · NERV werkzeugSatz: ${g.join(", ")} im Lauf (Täter .claude/agents/champion.md tools:)` : "";
 };
+// DIE DECKE DES KONTEXTS (platz5, A24a): der Kopf des champion verdichtet bei `autoCompactWindow` (Anthropic 2025, Context management:
+// 84 % weniger Tokens in 100 Zügen; Claude Code Subagents: Fenster ≥ 100 000) — die EINE Quelle ist die Zeile im Kopf, hier nur gelesen.
+// Nerv (rein, O(1) auf Spitze und Verdichtungen, die kontextLast ohnehin rechnet): stand der Lauf über Decke + eine Werkzeug-Antwort
+// (25 k, LAST) und verdichtete nie, trug sein Kopf die Decke nicht → „ · NERV kontextDecke: …“ | ""
+const deckeAusKopf = (text) => Number((/^autoCompactWindow:\s*(\d+)/m.exec(text || "") || [])[1]) || null;
+let deckeGelesen;
+const decke = () => {
+    if (deckeGelesen === undefined)
+        try {
+            deckeGelesen = deckeAusKopf(fs.readFileSync(path.join(__dirname, "..", "..", ".claude", "agents", "champion.md"), "utf8"));
+        } catch {
+            deckeGelesen = null;
+        }
+    return deckeGelesen;
+};
+const kontextDeckeBruch = (L, D = decke()) =>
+    L.verdichtet || !L.spitze || L.spitze <= (D || 0) + 25e3
+        ? ""
+        : ` · NERV kontextDecke: Spitze ${kTok(L.spitze)} ohne Verdichtung, Decke ${D ? kTok(D) : "fehlt"} (Täter .claude/agents/champion.md autoCompactWindow)`; // prettier-ignore
 function lastZeile(name, L) {
     if (!L || !L.rufe) return `${name} ohne Rufe`;
     const k = (v, s) => (v == null ? "–" : `${kTok(v)}${v > s ? " ROT" : ""}`);
     const sum = L.griffe.reduce((a, [, e]) => a + e.wuchs, 0) || 1;
-    return `${name} Rufe ${L.rufe}${L.rufe > LAST_SOLL.rufe ? " ROT" : ""} · Sockel ${k(L.k1, LAST_SOLL.k1)} · Ruf 40 ${k(L.k40, LAST_SOLL.k40)} · Ruf 80 ${k(L.k80, LAST_SOLL.k80)} · wuchs am meisten ${L.griffe.slice(0, 3).map(([g, e]) => `${g} ${Math.round((100 * e.wuchs) / sum)} %`).join(", ")}${L.brach ? ` · NERV ${L.brach} (Täter scripts/lib/haushalt.cjs kontextLast)` : ""}${werkzeugSatzBruch(L)}`; // prettier-ignore
+    return `${name} Rufe ${L.rufe}${L.rufe > LAST_SOLL.rufe ? " ROT" : ""} · Sockel ${k(L.k1, LAST_SOLL.k1)} · Ruf 40 ${k(L.k40, LAST_SOLL.k40)} · Ruf 80 ${k(L.k80, LAST_SOLL.k80)} · wuchs am meisten ${L.griffe.slice(0, 3).map(([g, e]) => `${g} ${Math.round((100 * e.wuchs) / sum)} %`).join(", ")}${L.brach ? ` · NERV ${L.brach} (Täter scripts/lib/haushalt.cjs kontextLast)` : ""}${L.verdichtet ? ` · verdichtet ${L.verdichtet}` : ""}${werkzeugSatzBruch(L)}${kontextDeckeBruch(L)}`; // prettier-ignore
 }
 const minText = (ms) => `${Math.round(ms / 60000)} min`;
 const teuerste = (M, f = (n) => `×${n}`) => [...M].sort((a, b) => b[1] - a[1]).slice(0, JOURNAL.teuerste).map(([k, n]) => `${k} ${f(n)}`); // prettier-ignore
@@ -781,6 +802,13 @@ function haushaltSelbsttest() {
         const L1 = (k1, g) => lastZeile("m", { rufe: 5, k1, griffe: [[g, { wuchs: 1 }]] });
         if (!/Sockel 40 k ROT/.test(L1(40e3, "Read")) || /ROT|NERV/.test(L1(35e3, "Read"))) f.push(`A24a: Sockel ${L1(40e3, "Read")} · ${L1(35e3, "Read")}`); // prettier-ignore
         if (!/NERV werkzeugSatz/.test(L1(35e3, "Bash")) || /NERV/.test(L1(35e3, "PowerShell"))) f.push(`A24a: Nerv werkzeugSatz ${L1(35e3, "Bash")}`); // prettier-ignore
+        // die Decke: der Kopf trägt sie (eine Quelle), ein Lauf darüber ohne Verdichtung feuert, mit Verdichtung oder darunter still
+        const Ld = (spitze, verdichtet) => ({ rufe: 90, k1: 25e3, spitze, verdichtet, griffe: [["Read", { wuchs: 1 }]] });
+        if (!(decke() >= 1e5)) f.push(`A24a: die Decke im Kopf von .claude/agents/champion.md fehlt (${decke()})`);
+        if (!/kontextDecke/.test(kontextDeckeBruch(Ld(180e3, 0), 1e5)) || kontextDeckeBruch(Ld(180e3, 2), 1e5) || kontextDeckeBruch(Ld(118e3, 0), 1e5) || !/fehlt/.test(kontextDeckeBruch(Ld(180e3, 0), null))) f.push(`A24a: Nerv kontextDecke ${kontextDeckeBruch(Ld(180e3, 0), 1e5)}`); // prettier-ignore
+        const Tv = ['{"type":"assistant","message":{"id":"a","usage":{"input_tokens":120000},"content":[]}}', '{"type":"system","subtype":"compact_boundary"}', '{"type":"assistant","message":{"id":"b","usage":{"input_tokens":30000},"content":[]}}']; // prettier-ignore
+        const Lv = kontextLast(Tv);
+        if (Lv.verdichtet !== 1 || Lv.spitze !== 120e3) f.push(`A24a: kontextLast zählt Verdichtung ${Lv.verdichtet}, Spitze ${Lv.spitze}`);
     }
     {
         // (platz6, A21) DIE EINE SUCHE: der Name in der eigenen Sitzung liest nur deren Beschreibungen, vom jüngsten her; ohne Sitzung
