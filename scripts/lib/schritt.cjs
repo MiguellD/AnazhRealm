@@ -251,20 +251,31 @@ const blattZahl = (s) => {
 // „ja · nein“ zählen 1 · 0 (bis hier stand „ja“ ohne Urteil: „Nerv provoziert feuert | ja | ja | ja“ war in keiner Mappe grün)
 const RICHTUNG = Object.freeze({ ja: /^(ja|yes|true|an)$/i, nein: /^(nein|no|false|aus)$/i });
 const sollBool = (x) => (RICHTUNG.ja.test(String(x == null ? "" : x).trim()) ? 1 : RICHTUNG.nein.test(String(x == null ? "" : x).trim()) ? 0 : NaN); // prettier-ignore
+// (platz8) EIN BAND HAT KEINE RICHTUNG (Koordinator 10.12.: B9 von ankunft2 „B/H der Eiche | im Band 0,32–0,63 | 0,506 | 0,527“ fiel
+// VERWORFEN — das Band las sich als „= 0,32“, beide Werte drin, der nähere hieß besser): „im Band a–b“ · „a–b m“ · „a..b“ · „a … b“ ·
+// „zwischen a und b“ · „a bis b“ ist das Soll „∈“ [a, b]; gezählt wird nur der Abstand nach außen (0 = drin) — drin → drin ist gleich und
+// im Soll. Bestand bis 2f824ae161: 4 Band-Zeilen (3 Köpfe + B9), 2 falsch geurteilt. Band: JCGM 106:2012 §3.3 / OIML G 1-106 (Toleranz-
+// intervall [T_L, T_U] = das Intervall der zulässigen Werte, konform ist jeder Wert darin — keine Lage im Intervall ist besser). Mutante „Band blind“ (der Stand bis hier): „= a“.
+const SOLL_BAND = /^(?:im\s+)?(?:Band\s+)?(?:zwischen\s+)?(-?\d+(?:[.,]\d+)?)\s*(?:[a-zA-Zµ%°]{1,4}\s*)?(?:–|—|-|…|\.\.\.?|bis|und)\s*(-?\d+(?:[.,]\d+)?)(?=\s|$|[a-zA-Zµ%°])/i; // prettier-ignore
 function sollTeile(soll) {
     const s = zeichenHeil(soll).trim();
+    const band = richtungMutante === "Band blind" ? null : SOLL_BAND.exec(s);
+    if (band) {
+        const [lo, hi] = [blattZahl(band[1]), blattZahl(band[2])].sort((x, y) => x - y);
+        return { v: "∈", a: lo, b: hi, zahl: blattZahl };
+    }
     const v = /^(≤|<|≥|>|=)?/.exec(s)[1] || "=";
     const rest = s.replace(/^(≤|<|≥|>|=)\s*/, "");
     const zahl = Number.isFinite(sollBool(rest)) ? sollBool : blattZahl;
     return { v, a: zahl(rest), zahl };
 }
-const sollVergleich = (v, b, a) => ({ "≤": b <= a, "<": b < a, "≥": b >= a, ">": b > a, "=": b === a })[v];
+const sollVergleich = (v, b, a, hi = a) => ({ "≤": b <= a, "<": b < a, "≥": b >= a, ">": b > a, "=": b === a, "∈": b >= a && b <= hi })[v]; // prettier-ignore
 // ist `ist` im Soll? „≤ 0,25“ · „< 33“ · „≥ 9“ · „> 0“ · „= 0“ (ohne Vergleich: gleich) · „ja“ — null, wenn eins von beiden keine Zahl trägt
 function sollErfuellt(soll, ist) {
-    const { v, a, zahl } = sollTeile(soll);
+    const { v, a, b: hi, zahl } = sollTeile(soll);
     const b = zahl(ist);
     if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
-    return sollVergleich(v, b, a);
+    return sollVergleich(v, b, a, hi);
 }
 // DAS WISSEN AM ORT (tuer5 8.12.; Wort des Koordinators: „Das Wissen eines Kopfs ist eine Funktion der Linie und nicht des Zufalls, wer
 // zuletzt landete“ — Basis-Köpfe mit Buchung 0 von 4: leib1 · schnee8 · patina7 · ferne1 maßen im K, keiner nannte die Sprosse; eine Lehre
@@ -858,16 +869,17 @@ let richtungMutante = null; // „blind“: die Richtung des Solls fällt (grö�
 const VORHER_LEER = /^(|–|—|-|ungemessen|ohne Zahl)$/i; // (A18) das Vorher ohne Messung
 function richtungZeile(z) {
     if (!Array.isArray(z) || OHNE_SPROSSE.test(String(z[0] || "").trim())) return null;
-    const { v: v0, a, zahl } = sollTeile(z[1]);
+    const { v: v0, a, b: hi, zahl } = sollTeile(z[1]);
     const v = richtungMutante === "blind" ? "≥" : v0;
     const [vor, nach] = [zahl(z[2]), zahl(z[3])];
     // EIN UNGEMESSENES VORHER IST „–“, NIE 0 (platz8 9.12., Schlange A18; B2 wurde VERWORFEN, weil ein ungemessenes Vorher als 0 stand und
     // das erste gemessene −0,4 „schlechter“ hieß): „–“ · „—“ · „ungemessen“ · leer zählt die Zeile als NEU — im Soll gezählt, nie besser,
     // nie schlechter (es gibt keinen Vergleich); die Mutante „ungezaehlt“ zählt es wie bis hier nicht (der Macher schrieb darum 0)
-    if (Number.isFinite(a) && Number.isFinite(nach) && VORHER_LEER.test(String(z[2] == null ? "" : z[2]).trim()) && richtungMutante !== "ungezaehlt") return { richtung: "neu", imSoll: sollVergleich(v, nach, a), weg: sollVergleich(v, nach, a) ? 1 : 0 }; // prettier-ignore
+    if (Number.isFinite(a) && Number.isFinite(nach) && VORHER_LEER.test(String(z[2] == null ? "" : z[2]).trim()) && richtungMutante !== "ungezaehlt") return { richtung: "neu", imSoll: sollVergleich(v, nach, a, hi), weg: sollVergleich(v, nach, a, hi) ? 1 : 0 }; // prettier-ignore
     if (![a, vor, nach].every(Number.isFinite)) return null;
-    const imSoll = sollVergleich(v, nach, a);
-    const abstand = (x) => (v === "≤" || v === "<" ? Math.max(0, x - a) : v === "≥" || v === ">" ? Math.max(0, a - x) : Math.abs(x - a));
+    const imSoll = sollVergleich(v, nach, a, hi);
+    // das Band zählt nur den Abstand nach außen (0 = drin): besser heißt, er sinkt; drin → drin ist gleich
+    const abstand = (x) => (v === "∈" ? Math.max(0, a - x, x - hi) : v === "≤" || v === "<" ? Math.max(0, x - a) : v === "≥" || v === ">" ? Math.max(0, a - x) : Math.abs(x - a)); // prettier-ignore
     const dVor = abstand(vor);
     const dNach = imSoll ? 0 : abstand(nach);
     const richtung = dNach < dVor ? "besser" : dNach > dVor && !imSoll ? "schlechter" : "gleich";
@@ -1820,6 +1832,23 @@ function schrittSelbsttest() {
         } finally {
             richtungMutante = null;
         }
+        // (platz8) EIN BAND HAT KEINE RICHTUNG: B9 von ankunft2 (10.12., VERWORFEN) und die drei Band-Zeilen des Bestands (Zeilen URTEIL der
+        // Köpfe c6f3912c03 · b58add4760 · 3577cebe1d, gekürzt) — 0,22 → 1,06 im Band 0,9–1,6 stand „besser 76 %“ statt im Soll
+        const band = () => {
+            const b9 = (landeUrteil(neuK("B/H der Eiche an den Raendern | im Band 0,32–0,63 | 0,506 | 0,527"), "ankunft2", "") || {}).urteil;
+            const kB = kAusUrteil("URTEIL p: STUFE · K beide Umrisse im Band der Stieleiche (Vo – → 0,69 (Soll 0,32..0,63, neu 0 %) · Windbrett am Ortgang gegen REF 093 0,10 → 0,10 (Soll 0,15-0,25 m, gleich 0 %) · Clark-Evans R der Baum-Streu einer gedec 0,22 → 1,06 (Soll 0,9–1,6, besser 76 %)"); // prettier-ignore
+            return [b9, ...kB.map((z) => { const r = richtungZeile(z) || {}; return `${r.richtung}${r.imSoll ? "+" : "-"}`; })].join("|"); // prettier-ignore
+        };
+        const bandJetzt = band();
+        richtungMutante = "Band blind";
+        let bandBlind;
+        try {
+            bandBlind = band();
+        } finally {
+            richtungMutante = null;
+        }
+        if (bandJetzt !== "GRÜN|neu-|gleich-|besser+" || bandBlind !== "VERWORFEN|neu-|gleich-|besser-") f.push(`das Band liest sich als Richtung: B9 und Bestand ${bandJetzt} (Soll GRÜN|neu-|gleich-|besser+) · Mutante „Band blind“ ${bandBlind} (Soll VERWORFEN|neu-|gleich-|besser-)`); // prettier-ignore
+        if (g("im Band 2–5", "3", "4") !== "gleich" || g("zwischen 2 und 5", "7", "6") !== "besser" || g("2..5", "3", "6") !== "schlechter" || g("2 bis 5", "1", "6") !== "gleich" || g("2 … 5 m", "–", "4") !== "neu" || sollErfuellt("0,15-0,25 m", "0,2") !== true || sollErfuellt("im Band 0,32–0,63", "0,7") !== false || sollTeile("1 718").v !== "=" || sollTeile("3 von 3").v !== "=" || sollTeile("≤ 3").v !== "≤") f.push("das Band je Form (im Band · zwischen · .. · bis · …) oder ein Nicht-Band (1 718 · 3 von 3 · ≤ 3) liest sich falsch"); // prettier-ignore
         if ((landeUrteil({ blaetter: { K: blattNorm("K", kb(3)).blatt } }, "p1", "", [], "gleich landet") || {}).urteil !== "STUFE") f.push("Mutante „gleich landet“ blieb ohne Wirkung — der Selbsttest sieht das Halb-Landen nicht"); // prettier-ignore
         const mix = { blaetter: { K: blattNorm("K", { zeilen: [["Leiber", "<= 1", "3", "2"], ["ms je Bild", "<= 5", "4", "9"]] }).blatt } };
         if ((landeUrteil(mix, "p1") || {}).urteil !== "VERWORFEN" || (landeUrteil(mix, "p1", "", [], "schlechter landet") || {}).urteil !== "STUFE") f.push("Mutante „schlechter landet“ blieb ohne Wirkung — der Selbsttest sieht die Ratsche nicht"); // prettier-ignore
