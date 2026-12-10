@@ -52,16 +52,20 @@ const abnahmeNeben = (pfad) => { try { return JSON.parse(fs.readFileSync(String(
 function paarGleich(a, b) {
     if (!a || !b) return { gleich: false, grund: `ohne Abnahme am ${!a ? "vorher" : "nachher"} (\`blick\` legt <bild>.abnahme.json mit Pose und Welt-Uhr)` }; // prettier-ignore
     const pa = a.pose || {}, pb = b.pose || {}; // prettier-ignore
-    const ua = a.alter && a.alter.uhr, ub = b.alter && b.alter.uhr; // prettier-ignore
+    // die Uhr in Stunden: der Blick legt `alter.uhr` (h), das Welt-Bild `bild` legt `buehne.uhr` als Bruchteil des Tags (0,5 = Mittag)
+    const uhrH = (x) => (x.alter && Number.isFinite(x.alter.uhr) ? x.alter.uhr : x.buehne && Number.isFinite(x.buehne.uhr) ? +(x.buehne.uhr * 24).toFixed(2) : null); // prettier-ignore
+    const ua = uhrH(a), ub = uhrH(b); // prettier-ignore
     const g = [];
     if (!Number.isFinite(ua) || !Number.isFinite(ub)) g.push("ohne Welt-Uhr");
     else { const d = Math.abs(ua - ub) % 24; if (Math.min(d, 24 - d) > PAAR.uhrH) g.push(`Uhr ${ua} ↔ ${ub} h`); } // prettier-ignore
-    const sa = a.alter && a.alter.saison, sb = b.alter && b.alter.saison; // prettier-ignore
+    const sa = (a.alter && a.alter.saison) ?? (a.buehne && a.buehne.saison), sb = (b.alter && b.alter.saison) ?? (b.buehne && b.buehne.saison); // prettier-ignore
     if (sa != null && sb != null && sa !== sb) g.push(`Saison ${sa} ↔ ${sb}`);
     const ka = pa.kamera, kb = pb.kamera; // prettier-ignore
     if (!Array.isArray(ka) || !Array.isArray(kb)) g.push("ohne Pose");
     else { const d = Math.hypot(ka[0] - kb[0], ka[1] - kb[1], ka[2] - kb[2]); if (!(d <= PAAR.kameraM)) g.push(`Kamera ${d.toFixed(2)} m auseinander`); } // prettier-ignore
     const w = (x, y) => { const d = Math.abs(x - y) % (2 * Math.PI); return Math.min(d, 2 * Math.PI - d); }; // prettier-ignore
+    const va = pa.blick, vb = pb.blick; // prettier-ignore
+    if (Array.isArray(va) && Array.isArray(vb)) { const c = (va[0] * vb[0] + va[1] * vb[1] + va[2] * vb[2]) / (Math.hypot(...va) * Math.hypot(...vb) || 1); if (Math.acos(Math.min(1, Math.max(-1, c))) > PAAR.winkelRad) g.push("Blickrichtung auseinander"); } // prettier-ignore
     for (const k of ["gier", "nick"]) if (Number.isFinite(pa[k]) && Number.isFinite(pb[k]) && w(pa[k], pb[k]) > PAAR.winkelRad) g.push(`${k[0].toUpperCase() + k.slice(1)} ${pa[k]} ↔ ${pb[k]}`); // prettier-ignore
     return { gleich: !g.length, grund: g.length ? g.join(" · ") : `Pose und Uhr gleich (${ua} h)` };
 }
@@ -1050,6 +1054,9 @@ function mappeSelbsttest() {
         // das Paar: gleiche Pose und Uhr grün; eine Stunde, ein Meter, eine fehlende Uhr (Blicke vor dem 9.12.) und ein fehlendes Vorher rot
         const ab = (uhr, x = 0, gier = 0.5) => ({ pose: { kamera: [x, 2, 0], gier, nick: -0.1 }, alter: { uhr, saison: "winter" } });
         const pf = [[ab(14), ab(14.05), true], [ab(14), ab(15), false], [ab(14), ab(14, 1), false], [ab(14), ab(14, 0, 0.6), false], [ab(null), ab(14), false], [null, ab(14), false], [ab(23.98), ab(0.02), true]]; // prettier-ignore
+        // das Welt-Bild `bild`: Uhr als Bruchteil des Tags in `buehne`, die Pose als Blick-Vektor — gleich grün, 1,2 h oder 10° rot
+        const bi = (uhr, blick = [0.668, -0.328, 0.668]) => ({ pose: { kamera: [-110, 150, -110], blick }, buehne: { uhr, saison: "summer" } });
+        pf.push([bi(0.3), bi(0.3), true], [bi(0.3), bi(0.35), false], [bi(0.3), bi(0.3, [0.8, -0.328, 0.5]), false]);
         for (const [a, b, soll] of pf) if (paarGleich(a, b).gleich !== soll) f.push(`das Paar ${JSON.stringify([a && a.alter, b && b.alter])}: ${paarGleich(a, b).grund} (Soll ${soll ? "gleich" : "ungleich"})`); // prettier-ignore
         // (platz3) der Werktisch eines Kern-Briefs: die gewählte Lösung trägt ein Wort der Zeile 2 → grün; ein fremdes Wort rot; ein Studio-Brief
         // verlangt weiter sein Studio

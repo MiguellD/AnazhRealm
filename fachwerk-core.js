@@ -3986,6 +3986,8 @@
         laternenglas: "glas",
         glasfern: "glas",
     };
+    // DIE GRUNDFARBE EINES STOFFS (B9): THREE zeichnet Farbe × Vertex × Karte (`__eins` mittelt die Karte auf 1) — `huelleImStoff` teilt sie
+    var STOFF_GRUND = { putz: 0xe7e3da };
     // prettier-ignore
     function materials(){ if(M) return M;
       _texBk=texZiegelwand(VERBAND_GESETZ.mauerwerk,7); _texQz=texZiegelwand(VERBAND_GESETZ.qingzhuan,29); _texZi=texDach(VERBAND_GESETZ.deckung.grund,11); _texZi2=texDach(0x803a28,13); _texPu=texPutz(17); _texSt=texStein(23);
@@ -4007,7 +4009,7 @@
   backstein:new THREE.MeshStandardMaterial({vertexColors:true,color:0x8c5746,map:_texBk||null,roughness:.92,metalness:0,side:THREE.DoubleSide}),
   qingzhuan:new THREE.MeshStandardMaterial({vertexColors:true,color:VERBAND_GESETZ.qingzhuan.grund,map:_texQz||null,roughness:.92,metalness:0,side:THREE.DoubleSide}),   // 青砖 (VERBAND_GESETZ.qingzhuan): der grau gebrannte Ziegel — trägt ihn ein Bau (`mauerStoff`), malt er die Rolle backstein
   lehm:   new THREE.MeshStandardMaterial({vertexColors:true,color:0xbfb09a,roughness:.98,metalness:0,side:THREE.DoubleSide}),
-  putz:   new THREE.MeshStandardMaterial({vertexColors:true,color:0xe7e3da,map:_texPu||null,roughness:.94,metalness:0,side:THREE.DoubleSide}),   /*Kellenwurf-Karte × wandTon-Vertex — Putz atmet*/
+  putz:   new THREE.MeshStandardMaterial({vertexColors:true,color:STOFF_GRUND.putz,map:_texPu||null,roughness:.94,metalness:0,side:THREE.DoubleSide}),   /*Kellenwurf-Karte × wandTon-Vertex — Putz atmet*/
   dachmod:new THREE.MeshStandardMaterial({color:0x3b3e44,roughness:.62,metalness:.08,side:THREE.DoubleSide}), // STIL modern: anthrazit Dach
   gras:   new THREE.MeshStandardMaterial({color:0x5b7a3a,roughness:1,metalness:0}),
   weg:    new THREE.MeshStandardMaterial({color:0xb7ab8e,roughness:.98,metalness:0}),
@@ -6434,6 +6436,12 @@
         geoms.putz = G;
         return geoms;
     }
+    // DAS GITTER IM STOFF (B9): der gesehene Ton durch die Grundfarbe des Stoffs, sonst färbt er doppelt (Giebel ΔE00 8,1; Hardeberg 2001 ΔE*ab > 6, Epic 2018 Proxy LOD)
+    function huelleImStoff(G, hex) {
+        var g = _linHex(hex);
+        for (var i = 0; i < G.col.length; i++) G.col[i] /= Math.max(1e-4, g[i % 3]);
+        return G;
+    }
     // Der L2-Körper: dieselbe Liste mit den Rollen-Stoffen des Gesetzbuchs gebakt (Kontakt-AO, Material-Illusion, Welt-
     // UV — `bakeLOD`), in der Lage des Baus (B.q). DER STOFF DES TEILS (haus-stufe-stoff): die Wand trägt den Stoff ihres Stils
     // (`_wandRolle`), das Dach den seiner Deckung (`dachRolle` der Massen) — beide nennt der Bau; jedes andere Teil (Schornstein,
@@ -6854,7 +6862,7 @@
   if(B.frag&&B.fragStufe===stufe) return B.frag;                                             // Ein Slot je Gebäude: Stufenwechsel verdrängt, Demotion trifft den warmen Cache
   if(stufe>=2||(stufe===1&&turmBau(B))) sollTon(B);                                           // DER WARM-PFAD (S8): jede Körper-Stufe baut auf ihrem gemessenen Soll (Wand-Ton, Sicht-Ton)
   const geoms={}; let marken=null;
-  if(stufe===3){ huelleGeoms(koerperTeile(B), geoms, B.q); }                         // VOGEL = DIE STUFE 3 des Vertrags (nurWurf): die EINE Liste als EIN Gitter in EINEM Stoff
+  if(stufe===3){ huelleImStoff(huelleGeoms(koerperTeile(B), geoms, B.q).putz, STOFF_GRUND.putz); }                       // VOGEL = DIE STUFE 3 des Vertrags (nurWurf): die EINE Liste als EIN Gitter in EINEM Stoff
   else if(stufe===2&&(B.p.storeys||1)>=6){ marken=lod2Koerper(B, geoms); const mb=(B.fenster&&B.masse&&B.raum)?null:stapelBau(Object.assign({},B.p,{nur:MASSNUR}),LOD1F); fensterFern(mb?fensterVon(mb):B.fenster, B, geoms, mb); erdgeschossFern(B, geoms); }   // ferner Turm: der Körper der Liste + seine Fenster + sein Erdgeschoss (Gesims, Türen), KEIN build
   else { const turm=(B.p.storeys||1)>=6;
     const wrap=bauOrtWrap(B);
@@ -19679,6 +19687,9 @@
                 if (giebelTonHaelt(kl ? R : W, c)) f.push("Hülle: Fläche der Klasse " + kl + " im falschen Ton");
                 kl ? flach++ : steil++;
             }
+            var gP = _linHex(STOFF_GRUND.putz),
+                HS = huelleImStoff({ col: H.col.slice(0, 3) }, STOFF_GRUND.putz).col;
+            if (giebelTonHaelt([H.col[0], H.col[1], H.col[2]], [HS[0] * gP[0], HS[1] * gP[1], HS[2] * gP[2]])) f.push("Hülle im Stoff: Vertex × Grundfarbe ≠ Ton");
             if (!steil || !flach) f.push("Hülle: der Keil trägt keine " + (steil ? "flache" : "steile") + " Fläche");
             return f;
         },
