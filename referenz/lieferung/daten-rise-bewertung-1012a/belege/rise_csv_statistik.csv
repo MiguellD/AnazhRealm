@@ -1,0 +1,5 @@
+csv;zeilen;von;bis;n_abfluss;min_abfluss_ft3s;max_abfluss_ft3s;n_pegel;min_pegel_ft;max_pegel_ft;n_wassertemp;min_C;max_C
+01387998_RamapoAboveDamAtPomptonLakesNJ;11656;2019-09-04;2021-03-01;0;;;11656;9.91;11.51;0;;
+01437500_NeversinkRiverAtGodeffroyNY;14977;2019-03-06;2022-04-05;14829;82.6;9150.0;14976;2.9;9.22;14560;-0.2;27.6
+05536890_ChicagoSanitaryandShipCanalNearLemontIL;2771;2021-09-28;2022-04-29;2771;-1030.0;9680.0;2771;23.8;25.73;0;;
+12439500_OkanoganRiverAtOrovilleWA;14475;2019-04-16;2022-10-01;14234;-382.0;3230.0;14463;5.49;13.48;14475;0.5;29.4

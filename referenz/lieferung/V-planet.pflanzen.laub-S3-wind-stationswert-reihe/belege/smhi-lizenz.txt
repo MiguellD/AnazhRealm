@@ -1,0 +1,4 @@
+Auszug, abgerufen 10.12.2026 von https://www.smhi.se/data/om-smhis-data/villkor-for-anvandning :
+„Med våra öppna data följer licensvillkoren Creative commons Erkännande 4.0 SE. ... Du ska ange SMHI som källa och även ange om du har ändrat i licensmaterialet.“
+Daten: https://opendata-download-metobs.smhi.se/api/version/latest/parameter/4/station/54290/period/corrected-archive/data.csv (Parameter 4: Vindhastighet, Medelwert 10 min, einmal pro Stunde; Parameter 21: Böe, Maximum, einmal pro Stunde). Station Skillinge A (54290), 55,489 N, 14,3144 E.
+Quelle: SMHI.

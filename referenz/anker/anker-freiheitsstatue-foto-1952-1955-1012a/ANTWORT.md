@@ -1,0 +1,5 @@
+# anker-freiheitsstatue-foto-1952-1955-1012a
+
+Stand 10.12.2026 (Zürich), Runde 9.
+
+Lücke „echtes Foto der Freiheitsstatue um 1953“. Der Anker aus 0912z ist eine Reproduktion (Anefo, 29.01.1953, CC0). Neu: zwei echte Fotos aus der Nähe des Jahres, kein einziges von 1953 selbst: 1952 (Fackel und Hand, Angelo Rizzuto, Schwarzweiss, von der Library of Congress über Commons, CC0) und 1955 (Farbdia vom Wasser aus, CC BY-SA 3.0, 2520×1680 px). Ein Foto der ganzen Statue aus genau 1953 fand ich unter den erlaubten Lizenzen nicht. Geprüft: Commons-Kategorie „Statue of Liberty in 1953“ (nur die Anefo-Reportage, 320×249 px, Schiff Kungsholm), Kategorien der Jahrzehnte 1940er und 1950er; das Angebot „Statue of Liberty (NBY 7030)“ von 1951 ist eine Postkarte (Zeichnung), die Rizzuto-Aufnahme von 08.1954 trägt „No restrictions“ ohne CC- oder PD-Angabe und ist nicht übernommen. Die Suche in der Library of Congress und in NARA über die Box scheiterte an einer Cloudflare-Prüfseite beziehungsweise an fehlendem Zugang, beides nicht umgangen.

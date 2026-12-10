@@ -1,0 +1,9 @@
+V-planet.wasser.fluss-S5-geschwindigkeit-messung-reihe — Suchweg 10.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API): Keine Commons-Suche, die Reihe stammt aus Behördendaten. USGS Water Data OGC API: Sammlung channel-measurements für die drei Standorte mit HIVIS-Kamera (Beaver Kill 01420500, Wisconsin River 05400760, Ramapo 01388000, Zeitraum ab Kamerabeginn bis 10.12.2026); Zuordnung zu HIVIS-Bildern nach kleinstem Zeitabstand am selben UTC-Tag (S3-Schlüsselliste); die alte Seite waterdata.usgs.gov/nwis/measurements antwortete mit 403 und wurde nicht verwendet.
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „river flow velocity“ → 48 Treffer, erste: Fast Flowing Bubbling Waters | 'Islands' in Chryse Planitia | Macon County students entering the creek; Einzelbilder ohne Reihe vom selben Standpunkt mit belegter Zeit, nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „river flow velocity“ → 10 Beobachtungen; je Beobachtung ein Tag, keine Reihe, nicht übernommen.
+4. US-Behörden (Public domain): USGS (Public domain): channel-measurements und HIVIS-Bilder (Quelle dieser Ordner).
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „river flow velocity discharge measurement camera“ → 171 Treffer, erste Titel: River Surface Velocity and Discharge Estimation Using Optical Flow and | Fish Behavior and Physical Forces at an Innovative Axial-flow Hydrokin; Titel gesichtet, keine Bildreihe übernommen.
+Übernommen: Alle Messungen mit Bild im Abstand von höchstens 30 min.
+Vorgemerkt: Messungen ohne nahes Bild; Lowe River (keine Messungen).
+Lücke: Oberflächengeschwindigkeit im Bild nicht belegt; nur drei Flüsse in den USA.

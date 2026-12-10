@@ -1,0 +1,27 @@
+{
+ "camId": "NJ_Ramapo_River_above_dam_at_Pompton_Lakes",
+ "nwisId": "01387998",
+ "camName": "Ramapo River above dam at Pompton Lakes",
+ "camDesc": "Ramapo River above dam at Pompton Lakes, NJ",
+ "lat": "40.99277778",
+ "lng": "-74.27888889",
+ "stateAbrv": "NJ",
+ "tz": "US/Eastern",
+ "createdDate": "2024-06-19T15:35:34.810Z",
+ "modifiedDate": "2024-06-19T15:35:34.810Z",
+ "newestImageDT": "2026-12-09T23:00:03.000Z",
+ "TL_enabled": true,
+ "TL_lastGeneratedDT": "2026-12-09T23:21:14.547Z",
+ "TL_lastImageUsedDT": "2026-12-09T23:00:03.000Z",
+ "hideCam": false,
+ "overlayDir": "https://usgs-nims-images.s3.amazonaws.com/overlay/NJ_Ramapo_River_above_dam_at_Pompton_Lakes/",
+ "thumbDir": "https://usgs-nims-images.s3.amazonaws.com/thumbnail/NJ_Ramapo_River_above_dam_at_Pompton_Lakes/",
+ "smallDir": "https://usgs-nims-images.s3.amazonaws.com/720/NJ_Ramapo_River_above_dam_at_Pompton_Lakes/",
+ "tlDir": "https://usgs-nims-images.s3.amazonaws.com/timelapse/NJ_Ramapo_River_above_dam_at_Pompton_Lakes/",
+ "ingest": {
+  "period": "247",
+  "intr": 60,
+  "specificArr": []
+ },
+ "locus": "aws"
+}

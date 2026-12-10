@@ -1,0 +1,9 @@
+V-mensch.stadt.nacht-S3-chicago-einzelfotos — Suchweg 10.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API): Commons-Kategorie Night in Chicago: 715 Dateien, 301 ab 2500 px, 233 nachts (Lizenzen CC BY, CC BY-SA, CC0, Public domain; ohne NC und ND); aus 14 Städten (Hongkong, Tokio, Singapur, Zürich, Prag, Paris, Chicago, Schanghai, Wien, Lissabon, Budapest, Hamburg, Seoul, London) wurden vier gewählt.
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „city at night skyline“ → 240 Treffer, erste: New York City by Night Skyline | city-lights-night-skyline | Kisumu City, Kenya - Night Skyline (55038160251); Einzelbilder ohne Reihe vom selben Standpunkt mit belegter Zeit, nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „city at night skyline“ → 0 Beobachtungen; je Beobachtung ein Tag, keine Reihe, nicht übernommen.
+4. US-Behörden (Public domain): USGS, NASA und NOAA: keine Fotos einzelner Städte bei Nacht mit Blick- und Lichtangabe (ISS-Fotos der NASA sind Zeitraffer, schon in 0912z).
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „city night skyline photography light“ → 7 Treffer, erste Titel: Pixel-Wise Sky-Obstacle Segmentation in Fisheye Imagery Using Deep Lea | The Central Role of Oxidative Stress in Diabetic Retinopathy: Advances; Titel gesichtet, keine Bildreihe übernommen.
+Übernommen: Alle gewählten Fotos: 8
+Vorgemerkt: Zehn weitere Städte der Suche (Tokio, Singapur, Paris, Schanghai, Wien, Lissabon, Budapest, Hamburg, Seoul, London) sind nicht abgelegt.
+Lücke: Keine Reihe vom selben Standpunkt, keine Helligkeitsmessung.

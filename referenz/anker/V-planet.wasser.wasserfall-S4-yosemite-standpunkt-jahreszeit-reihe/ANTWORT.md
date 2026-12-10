@@ -1,0 +1,7 @@
+# V-planet.wasser.wasserfall-S4-yosemite-standpunkt-jahreszeit-reihe
+
+Stand 10.12.2026 (Zürich), Runde 9.
+
+Lücke „natürlicher Wasserfall mit fester Kamera, möglichst mit Abfluss oder über die Jahreszeiten“. Eine fest montierte, frei lizenzierte Kamera an einem natürlichen Wasserfall habe ich nicht gefunden (NPS-Webcams ohne Archiv-Lizenz, USGS-HIVIS hat nur Wehre und Flüsse). Stattdessen: 12 Fotos der Yosemite Falls von Commons, die ein Merkmalsabgleich (ORB, RANSAC-Homographie auf 202 Dateien der Kategorien zu Yosemite Falls) demselben Standpunkt im Yosemite Valley zuordnet, mit Aufnahmedatum von 2006 bis 2021. Sie decken Februar, April (vier Jahre), Mai, Juni, Juli, August, September, Oktober und November ab; Dezember, Januar und März fehlen. Zu jedem Foto steht der Tagesmittelwert des Abflusses des Merced River bei Pohono Bridge (USGS 11266500, 00060) vom Aufnahmetag: von 18,3 ft³ pro s (19.09.2013, der Fall ist trocken) bis 4290 ft³ pro s (30.04.2006).
+
+Grenzen: Das ist kein Kamerabild an einem festen Mast; Bildausschnitt, Brennweite und Standort schwanken (Merkmalsabgleich, keine Pixelgleichheit). Der Pegel liegt am Merced River unterhalb des Wasserfalls; er ist ein Mass für die Schneeschmelze und den Abfluss im Tal, nicht für die Wassermenge des Falls selbst. Zwei Aufnahmedaten (Februar 2013 und Juli 2011) stammen aus dem „Taken on“-Eintrag eines Panoramio-Imports. Verworfen: zwei Panoramio-Dateien, deren Datum das Hochladedatum ist (2. April 2013, 14. Juli 2003), ein Bild mit Bus und ein stark herangezoomter Ausschnitt (April 2007).

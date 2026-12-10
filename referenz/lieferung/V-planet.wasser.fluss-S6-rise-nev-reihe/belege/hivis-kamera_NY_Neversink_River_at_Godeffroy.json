@@ -1,0 +1,27 @@
+{
+ "camId": "NY_Neversink_River_at_Godeffroy",
+ "nwisId": "01437500",
+ "camName": "Neversink River at Godeffroy",
+ "camDesc": "Neversink River at Godeffroy, NY",
+ "lat": "41.4413611",
+ "lng": "-74.60188889",
+ "stateAbrv": "NY",
+ "tz": "US/Eastern",
+ "createdDate": "2024-06-29T22:09:10.987Z",
+ "modifiedDate": "2026-02-10T16:14:25.026Z",
+ "newestImageDT": "2026-12-09T23:00:03.000Z",
+ "TL_enabled": true,
+ "TL_lastGeneratedDT": "2026-12-09T20:00:50.336Z",
+ "TL_lastImageUsedDT": "2026-12-09T20:00:08.000Z",
+ "hideCam": false,
+ "overlayDir": "https://usgs-nims-images.s3.amazonaws.com/overlay/NY_Neversink_River_at_Godeffroy/",
+ "thumbDir": "https://usgs-nims-images.s3.amazonaws.com/thumbnail/NY_Neversink_River_at_Godeffroy/",
+ "smallDir": "https://usgs-nims-images.s3.amazonaws.com/720/NY_Neversink_River_at_Godeffroy/",
+ "tlDir": "https://usgs-nims-images.s3.amazonaws.com/timelapse/NY_Neversink_River_at_Godeffroy/",
+ "ingest": {
+  "period": "247",
+  "intr": 60,
+  "specificArr": []
+ },
+ "locus": "aws"
+}

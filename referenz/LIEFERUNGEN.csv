@@ -311,3 +311,15 @@ V-planet.wasser.fluss-S4-hochwasser-ereignis-reihe;2026-12-10 01:35;V-planet.was
 V-planet.wasser.wasserfall-S3-wehr-ramapo-reihe;2026-12-10 01:35;V-planet.wasser.wasserfall-S3-wehr-ramapo-reihe;28;28;10.8;0;0;36 ok · 0 anders · 0 fehlt;8;;2026-12-10 01:34;frei
 anker-zeitreihe-ort-gross-0912z;2026-12-10 01:35;anker-zeitreihe-ort-gross-0912z;6;6;13.0;0;0;17 ok · 0 anders · 0 fehlt;11;;2026-12-10 01:34;frei
 bilanz-zeit-bewegung-0912z;2026-12-10 01:35;;0;0;0.0;0;0;2 ok · 0 anders · 0 fehlt;3;;2026-12-10 01:34;frei
+V-mensch.stadt.nacht-S3-chicago-einzelfotos;2026-12-10 02:10;V-mensch.stadt.nacht-S3-chicago-einzelfotos;8;8;18.3;0;0;21 ok · 0 anders · 0 fehlt;13;;2026-12-10 02:09;frei
+V-mensch.stadt.nacht-S3-hongkong-einzelfotos;2026-12-10 02:10;V-mensch.stadt.nacht-S3-hongkong-einzelfotos;7;7;11.1;0;0;19 ok · 0 anders · 0 fehlt;12;;2026-12-10 02:09;frei
+V-mensch.stadt.nacht-S3-prag-einzelfotos;2026-12-10 02:10;V-mensch.stadt.nacht-S3-prag-einzelfotos;6;6;14.0;0;0;17 ok · 0 anders · 0 fehlt;11;;2026-12-10 02:09;frei
+V-mensch.stadt.nacht-S3-zuerich-einzelfotos;2026-12-10 02:10;V-mensch.stadt.nacht-S3-zuerich-einzelfotos;8;8;12.2;0;0;21 ok · 0 anders · 0 fehlt;13;;2026-12-10 02:09;frei
+V-planet.pflanzen.laub-S3-wind-stationswert-reihe;2026-12-10 02:10;V-planet.pflanzen.laub-S3-wind-stationswert-reihe;30;30;6.5;0;0;47 ok · 0 anders · 0 fehlt;17;;2026-12-10 02:09;frei
+V-planet.wasser.fluss-S5-geschwindigkeit-messung-reihe;2026-12-10 02:10;V-planet.wasser.fluss-S5-geschwindigkeit-messung-reihe;65;65;19.0;0;0;77 ok · 0 anders · 0 fehlt;12;;2026-12-10 02:09;frei
+V-planet.wasser.fluss-S6-rise-nev-reihe;2026-12-10 02:10;V-planet.wasser.fluss-S6-rise-nev-reihe;18;18;5.3;0;0;27 ok · 0 anders · 0 fehlt;9;;2026-12-10 02:09;frei
+V-planet.wasser.fluss-S6-rise-ramo-reihe;2026-12-10 02:10;V-planet.wasser.fluss-S6-rise-ramo-reihe;10;10;1.3;0;0;19 ok · 0 anders · 0 fehlt;9;;2026-12-10 02:09;frei
+V-planet.wasser.wasserfall-S4-yosemite-standpunkt-jahreszeit-reihe;2026-12-10 02:10;V-planet.wasser.wasserfall-S4-yosemite-standpunkt-jahreszeit-reihe;12;12;28.4;0;0;31 ok · 0 anders · 0 fehlt;19;;2026-12-10 02:09;frei
+anker-freiheitsstatue-foto-1952-1955-1012a;2026-12-10 02:10;anker-freiheitsstatue-foto-1952-1955-1012a;2;2;1.6;0;0;9 ok · 0 anders · 0 fehlt;7;;2026-12-10 02:09;frei
+bilanz-zeit-bewegung-1012a;2026-12-10 02:10;;0;0;0.0;0;0;2 ok · 0 anders · 0 fehlt;3;;2026-12-10 02:09;frei
+daten-rise-bewertung-1012a;2026-12-10 02:10;;0;0;0.0;0;0;7 ok · 0 anders · 0 fehlt;7;;2026-12-10 02:09;frei

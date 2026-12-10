@@ -1,0 +1,474 @@
+{
+ "quelle": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/channel-measurements/items?monitoring_location_id=USGS-01388000&limit=1000&f=json&time=2024-06-19/2026-12-10",
+ "abgerufen": "10.12.2026",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "c16a9c21-d9ef-478d-bd77-2575a8d1af33",
+    "monitoring_location_id": "USGS-01388000",
+    "field_visit_id": "00afd4f6-f633-45b1-a65a-bd729e2a6601",
+    "measurement_number": "563",
+    "time": "2024-07-08T15:58:27+00:00",
+    "channel_name": "main",
+    "channel_flow": "170",
+    "channel_flow_unit": "ft^3/s",
+    "channel_width": "118",
+    "channel_width_unit": "ft",
+    "channel_area": "183",
+    "channel_area_unit": "ft^2",
+    "channel_velocity": "0.93",
+    "channel_velocity_unit": "ft/s",
+    "channel_location_distance": "2000.00",
+    "channel_location_distance_unit": "ft",
+    "channel_stability": "Firm",
+    "channel_material": "Gravel",
+    "channel_evenness": "Even",
+    "horizontal_velocity_description": "Even",
+    "vertical_velocity_description": "Unknown",
+    "longitudinal_velocity_description": "Pulsating",
+    "measurement_type": "Wading",
+    "last_modified": "2026-11-19T16:31:11.949681+00:00",
+    "channel_measurement_type": "point_velocity",
+    "channel_location_direction": "Downstream"
+   },
+   "id": "c16a9c21-d9ef-478d-bd77-2575a8d1af33",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -74.28,
+     40.99194444444444
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "fac8f7e1-c516-4d66-a07a-ccaf64b70019",
+    "monitoring_location_id": "USGS-01388000",
+    "field_visit_id": "e45117e4-cc8e-4701-af31-ae7ba1be2022",
+    "measurement_number": "564",
+    "time": "2024-08-29T16:10:20+00:00",
+    "channel_name": "main",
+    "channel_flow": "79.2",
+    "channel_flow_unit": "ft^3/s",
+    "channel_width": "114",
+    "channel_width_unit": "ft",
+    "channel_area": "157",
+    "channel_area_unit": "ft^2",
+    "channel_velocity": "0.50",
+    "channel_velocity_unit": "ft/s",
+    "channel_location_distance": "1200.00",
+    "channel_location_distance_unit": "ft",
+    "channel_stability": "Firm",
+    "channel_material": "Gravel",
+    "channel_evenness": "Even",
+    "horizontal_velocity_description": "Even",
+    "vertical_velocity_description": "Unknown",
+    "longitudinal_velocity_description": "Steady",
+    "measurement_type": "Wading",
+    "last_modified": "2026-11-19T16:31:11.949681+00:00",
+    "channel_measurement_type": "point_velocity",
+    "channel_location_direction": "Downstream"
+   },
+   "id": "fac8f7e1-c516-4d66-a07a-ccaf64b70019",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -74.28,
+     40.99194444444444
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "50d06b48-8df2-4507-bc33-15c18e215cbd",
+    "monitoring_location_id": "USGS-01388000",
+    "field_visit_id": "bc7b3140-6a83-422e-903c-df7134ec067a",
+    "measurement_number": "568",
+    "time": "2025-03-18T17:45:42+00:00",
+    "channel_name": "Main",
+    "channel_flow": "479",
+    "channel_flow_unit": "ft^3/s",
+    "channel_width": "91.0",
+    "channel_width_unit": "ft",
+    "channel_area": "594",
+    "channel_area_unit": "ft^2",
+    "channel_velocity": "0.81",
+    "channel_velocity_unit": "ft/s",
+    "channel_location_distance": "3000.00",
+    "channel_location_distance_unit": "ft",
+    "channel_stability": "Firm",
+    "channel_material": "Cobbles",
+    "channel_evenness": "Uneven",
+    "horizontal_velocity_description": "Unspecified",
+    "vertical_velocity_description": "Standard",
+    "longitudinal_velocity_description": "Pulsating",
+    "measurement_type": "BridgeDownstreamSide",
+    "last_modified": "2026-11-19T16:31:11.949681+00:00",
+    "channel_measurement_type": "adcp",
+    "channel_location_direction": "Downstream"
+   },
+   "id": "50d06b48-8df2-4507-bc33-15c18e215cbd",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -74.28,
+     40.99194444444444
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "e3712083-a3ad-4325-b366-6160b8f67996",
+    "monitoring_location_id": "USGS-01388000",
+    "field_visit_id": "6605a391-0ce8-4392-9b58-4c8a75845308",
+    "measurement_number": "569",
+    "time": "2025-05-08T16:24:25+00:00",
+    "channel_name": "Main",
+    "channel_flow": "405",
+    "channel_flow_unit": "ft^3/s",
+    "channel_width": "86.2",
+    "channel_width_unit": "ft",
+    "channel_area": "595",
+    "channel_area_unit": "ft^2",
+    "channel_velocity": "0.68",
+    "channel_velocity_unit": "ft/s",
+    "channel_location_distance": "2000.00",
+    "channel_location_distance_unit": "ft",
+    "channel_stability": "Soft",
+    "channel_material": "SiltMud",
+    "channel_evenness": "Uneven",
+    "horizontal_velocity_description": "Unspecified",
+    "vertical_velocity_description": "Standard",
+    "longitudinal_velocity_description": "Pulsating",
+    "measurement_type": "BridgeDownstreamSide",
+    "last_modified": "2026-11-19T16:31:11.949681+00:00",
+    "channel_measurement_type": "adcp",
+    "channel_location_direction": "Downstream"
+   },
+   "id": "e3712083-a3ad-4325-b366-6160b8f67996",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -74.28,
+     40.99194444444444
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "6b0f15ff-1acc-4248-aec4-c65e3284b371",
+    "monitoring_location_id": "USGS-01388000",
+    "field_visit_id": "60285fed-1931-4455-b465-475bed96e45a",
+    "measurement_number": "570",
+    "time": "2025-06-23T15:23:56+00:00",
+    "channel_name": "main",
+    "channel_flow": "203",
+    "channel_flow_unit": "ft^3/s",
+    "channel_width": "86.2",
+    "channel_width_unit": "ft",
+    "channel_area": "565",
+    "channel_area_unit": "ft^2",
+    "channel_velocity": "0.36",
+    "channel_velocity_unit": "ft/s",
+    "channel_location_distance": "1000.00",
+    "channel_location_distance_unit": "ft",
+    "channel_stability": "Unspecified",
+    "channel_material": "Unspecified",
+    "channel_evenness": "Unspecified",
+    "horizontal_velocity_description": "Uneven",
+    "vertical_velocity_description": "Unspecified",
+    "longitudinal_velocity_description": "Unspecified",
+    "measurement_type": "BridgeDownstreamSide",
+    "last_modified": "2026-11-19T16:31:11.949681+00:00",
+    "channel_measurement_type": "adcp",
+    "channel_location_direction": "Downstream"
+   },
+   "id": "6b0f15ff-1acc-4248-aec4-c65e3284b371",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -74.28,
+     40.99194444444444
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "750b6461-15ed-4bdb-b313-07b89a9fcebe",
+    "monitoring_location_id": "USGS-01388000",
+    "field_visit_id": "9670db33-4d61-401a-8a33-74942244e8ce",
+    "measurement_number": "572",
+    "time": "2025-11-24T17:38:35+00:00",
+    "channel_name": "main",
+    "channel_flow": "44.0",
+    "channel_flow_unit": "ft^3/s",
+    "channel_width": "114",
+    "channel_width_unit": "ft",
+    "channel_area": "148",
+    "channel_area_unit": "ft^2",
+    "channel_velocity": "0.30",
+    "channel_velocity_unit": "ft/s",
+    "channel_location_distance": "2000.00",
+    "channel_location_distance_unit": "ft",
+    "channel_stability": "Firm",
+    "channel_material": "Cobbles",
+    "channel_evenness": "Uneven",
+    "horizontal_velocity_description": "Even",
+    "vertical_velocity_description": "Unknown",
+    "longitudinal_velocity_description": "Steady",
+    "measurement_type": "Wading",
+    "last_modified": "2026-11-19T16:31:11.949681+00:00",
+    "channel_measurement_type": "point_velocity",
+    "channel_location_direction": "Downstream"
+   },
+   "id": "750b6461-15ed-4bdb-b313-07b89a9fcebe",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -74.28,
+     40.99194444444444
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "e77662fa-4e29-462f-a094-aff20097524f",
+    "monitoring_location_id": "USGS-01388000",
+    "field_visit_id": "a5934b0b-e731-422d-93f1-3fde6a497d37",
+    "measurement_number": "573",
+    "time": "2026-01-06T17:07:08+00:00",
+    "channel_name": "main",
+    "channel_flow": "117",
+    "channel_flow_unit": "ft^3/s",
+    "channel_width": "117",
+    "channel_width_unit": "ft",
+    "channel_area": "164",
+    "channel_area_unit": "ft^2",
+    "channel_velocity": "0.72",
+    "channel_velocity_unit": "ft/s",
+    "channel_location_distance": "2000.00",
+    "channel_location_distance_unit": "ft",
+    "channel_stability": "Firm",
+    "channel_material": "Gravel",
+    "channel_evenness": "Uneven",
+    "horizontal_velocity_description": "Uneven",
+    "vertical_velocity_description": "Unknown",
+    "longitudinal_velocity_description": "Steady",
+    "measurement_type": "Wading",
+    "last_modified": "2026-11-19T16:31:11.949681+00:00",
+    "channel_measurement_type": "point_velocity",
+    "channel_location_direction": "Downstream"
+   },
+   "id": "e77662fa-4e29-462f-a094-aff20097524f",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -74.28,
+     40.99194444444444
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "05597be9-4453-41f0-bf5e-b9aafbdedba4",
+    "monitoring_location_id": "USGS-01388000",
+    "field_visit_id": "d766856f-cb74-46a1-9658-344752b066c1",
+    "measurement_number": "574",
+    "time": "2026-03-09T15:36:06+00:00",
+    "channel_name": "main",
+    "channel_flow": "1440",
+    "channel_flow_unit": "ft^3/s",
+    "channel_width": "93.2",
+    "channel_width_unit": "ft",
+    "channel_area": "716",
+    "channel_area_unit": "ft^2",
+    "channel_velocity": "2.01",
+    "channel_velocity_unit": "ft/s",
+    "channel_location_distance": "3000.00",
+    "channel_location_distance_unit": "ft",
+    "channel_stability": "Firm",
+    "channel_material": "Cobbles",
+    "channel_evenness": "Uneven",
+    "horizontal_velocity_description": "Uneven",
+    "vertical_velocity_description": "Unknown",
+    "longitudinal_velocity_description": "Pulsating",
+    "measurement_type": "BridgeDownstreamSide",
+    "last_modified": "2026-11-19T16:31:11.949681+00:00",
+    "channel_measurement_type": "adcp",
+    "channel_location_direction": "Downstream"
+   },
+   "id": "05597be9-4453-41f0-bf5e-b9aafbdedba4",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -74.28,
+     40.99194444444444
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "0581c85b-3c6c-4891-ab77-402438b219fc",
+    "monitoring_location_id": "USGS-01388000",
+    "field_visit_id": "6f20fb7e-d89f-4e61-b59e-637bacdee89f",
+    "measurement_number": "575",
+    "time": "2026-03-11T14:49:01+00:00",
+    "channel_name": "main",
+    "channel_flow": "953",
+    "channel_flow_unit": "ft^3/s",
+    "channel_width": "91.7",
+    "channel_width_unit": "ft",
+    "channel_area": "666",
+    "channel_area_unit": "ft^2",
+    "channel_velocity": "1.43",
+    "channel_velocity_unit": "ft/s",
+    "channel_location_distance": "3000.00",
+    "channel_location_distance_unit": "ft",
+    "channel_stability": "Firm",
+    "channel_material": "Cobbles",
+    "channel_evenness": "Uneven",
+    "horizontal_velocity_description": "Uneven",
+    "vertical_velocity_description": "Unknown",
+    "longitudinal_velocity_description": "Steady",
+    "measurement_type": "BridgeDownstreamSide",
+    "last_modified": "2026-11-19T16:31:11.949681+00:00",
+    "channel_measurement_type": "adcp",
+    "channel_location_direction": "Downstream"
+   },
+   "id": "0581c85b-3c6c-4891-ab77-402438b219fc",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -74.28,
+     40.99194444444444
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "b2160c2d-f49d-4b37-a686-7bea886eadc3",
+    "monitoring_location_id": "USGS-01388000",
+    "field_visit_id": "bc5ef1ea-6826-4dd8-a736-58e014a652fe",
+    "measurement_number": "576",
+    "time": "2026-05-29T15:39:36+00:00",
+    "channel_name": "main",
+    "channel_flow": "129",
+    "channel_flow_unit": "ft^3/s",
+    "channel_width": "116",
+    "channel_width_unit": "ft",
+    "channel_area": "173",
+    "channel_area_unit": "ft^2",
+    "channel_velocity": "0.74",
+    "channel_velocity_unit": "ft/s",
+    "channel_location_distance": "2000.00",
+    "channel_location_distance_unit": "ft",
+    "channel_stability": "Firm",
+    "channel_material": "Gravel",
+    "channel_evenness": "Uneven",
+    "horizontal_velocity_description": "Even",
+    "vertical_velocity_description": "Unknown",
+    "longitudinal_velocity_description": "Steady",
+    "measurement_type": "Wading",
+    "last_modified": "2026-11-19T16:31:11.949681+00:00",
+    "channel_measurement_type": "point_velocity",
+    "channel_location_direction": "Downstream"
+   },
+   "id": "b2160c2d-f49d-4b37-a686-7bea886eadc3",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -74.28,
+     40.99194444444444
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "e7987d7f-ce7c-46eb-a242-e7440c2bd7cb",
+    "monitoring_location_id": "USGS-01388000",
+    "field_visit_id": "8453cb70-4fde-4da8-8f17-f602e60e98ee",
+    "measurement_number": "577",
+    "time": "2026-08-11T16:27:52+00:00",
+    "channel_name": "main",
+    "channel_flow": "196",
+    "channel_flow_unit": "ft^3/s",
+    "channel_width": "118",
+    "channel_width_unit": "ft",
+    "channel_area": "217",
+    "channel_area_unit": "ft^2",
+    "channel_velocity": "0.91",
+    "channel_velocity_unit": "ft/s",
+    "channel_location_distance": "2000.00",
+    "channel_location_distance_unit": "ft",
+    "channel_stability": "Firm",
+    "channel_material": "Cobbles",
+    "channel_evenness": "Uneven",
+    "horizontal_velocity_description": "Uneven",
+    "vertical_velocity_description": "Unknown",
+    "longitudinal_velocity_description": "Steady",
+    "measurement_type": "Wading",
+    "last_modified": "2026-11-19T16:31:11.949681+00:00",
+    "channel_measurement_type": "point_velocity",
+    "channel_location_direction": "Downstream"
+   },
+   "id": "e7987d7f-ce7c-46eb-a242-e7440c2bd7cb",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -74.28,
+     40.99194444444444
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "af16d248-fd4b-44f3-8561-a0fe69653880",
+    "monitoring_location_id": "USGS-01388000",
+    "field_visit_id": "449124a2-8e49-4c24-b759-fdbd393be73d",
+    "measurement_number": "578",
+    "time": "2026-11-18T17:17:44+00:00",
+    "channel_name": "main",
+    "channel_flow": "138",
+    "channel_flow_unit": "ft^3/s",
+    "channel_width": "119",
+    "channel_width_unit": "ft",
+    "channel_area": "180",
+    "channel_area_unit": "ft^2",
+    "channel_velocity": "0.77",
+    "channel_velocity_unit": "ft/s",
+    "channel_location_distance": "2000.00",
+    "channel_location_distance_unit": "ft",
+    "channel_stability": "Firm",
+    "channel_material": "Gravel",
+    "channel_evenness": "Uneven",
+    "horizontal_velocity_description": "Even",
+    "vertical_velocity_description": "Unknown",
+    "longitudinal_velocity_description": "Steady",
+    "measurement_type": "Wading",
+    "last_modified": "2026-11-19T16:31:11.949681+00:00",
+    "channel_measurement_type": "point_velocity",
+    "channel_location_direction": "Downstream"
+   },
+   "id": "af16d248-fd4b-44f3-8561-a0fe69653880",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -74.28,
+     40.99194444444444
+    ]
+   }
+  }
+ ]
+}

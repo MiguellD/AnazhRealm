@@ -1,0 +1,22 @@
+[
+ {
+  "STATION": "99734599999",
+  "DATE": "2012-06-25T20:00:00",
+  "NAME": "CLEARWATER BEACH, FL US",
+  "LATITUDE": "27.97",
+  "LONGITUDE": "-82.83",
+  "REPORT_TYPE": "FM-18",
+  "WND": "190,1,N,0139,1",
+  "OC1": "0196,5"
+ },
+ {
+  "STATION": "99734599999",
+  "DATE": "2012-06-25T21:00:00",
+  "NAME": "CLEARWATER BEACH, FL US",
+  "LATITUDE": "27.97",
+  "LONGITUDE": "-82.83",
+  "REPORT_TYPE": "FM-18",
+  "WND": "200,1,N,0154,1",
+  "OC1": "0201,5"
+ }
+]

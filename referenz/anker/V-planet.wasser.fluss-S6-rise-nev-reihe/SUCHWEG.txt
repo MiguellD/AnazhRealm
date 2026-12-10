@@ -1,0 +1,9 @@
+V-planet.wasser.fluss-S6-rise-nev-reihe — Suchweg 10.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API): Keine Commons-Suche, die Reihe stammt aus Behördendaten. ScienceBase-Objekt 62547935d34e21f8276f425d (Dateiliste, Metadaten-XML, CSV-Dateien); Abgleich der RISE-Kamera-Zeitstempel mit dem HIVIS-Behälter.
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „river camera images stage discharge“ → 0 Treffer; Einzelbilder ohne Reihe vom selben Standpunkt mit belegter Zeit, nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „river camera images stage discharge“ → 0 Beobachtungen; je Beobachtung ein Tag, keine Reihe, nicht übernommen.
+4. US-Behörden (Public domain): USGS (Public domain): RISE-CSV und HIVIS-Bilder.
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „river camera images stage discharge dataset“ → 128 Treffer, erste Titel: Exploring transferability of plastic-water hyacinth interaction and de | A Correlative Microscopy Dataset for Multimodal Data Fusion and Image ; Titel gesichtet, keine Bildreihe übernommen.
+Übernommen: Bilder der Kamera NY_Neversink_River_at_Godeffroy mit Werten aus der CSV.
+Vorgemerkt: Die 7z-Archive (nicht abrufbar); Okanogan und Chicago-Kanal (RISE-Kameras im HIVIS-Behälter erst ab November 2022, die RISE-Bilder bis 2022 liegen nur im 7z-Archiv).
+Lücke: Bilder der 7z-Archive selbst nicht geöffnet.

@@ -1,0 +1,2199 @@
+{
+ "2006-04-30": {
+  "name": "ns1:timeSeriesResponseType",
+  "declaredType": "org.cuahsi.waterml.TimeSeriesResponseType",
+  "scope": "javax.xml.bind.JAXBElement$GlobalScope",
+  "value": {
+   "queryInfo": {
+    "queryURL": "http://waterservices.usgs.gov/nwis/dv/format=json&sites=11266500&parameterCd=00060,00065&startDT=2006-04-30&endDT=2006-04-30&statCd=00001,00002,00003",
+    "criteria": {
+     "locationParam": "[ALL:11266500]",
+     "variableParam": "[00060, 00065]",
+     "timeParam": {
+      "beginDateTime": "2006-04-30T00:00:00.000",
+      "endDateTime": "2006-04-30T00:00:00.000"
+     },
+     "parameter": []
+    },
+    "note": [
+     {
+      "value": "[ALL:11266500]",
+      "title": "filter:sites"
+     },
+     {
+      "value": "[mode=RANGE, modifiedSince=null] interval={INTERVAL[2006-04-30T00:00:00.000-04:00/2006-04-30T00:00:00.000-04:00]}",
+      "title": "filter:timeRange"
+     },
+     {
+      "value": "methodIds=[ALL]",
+      "title": "filter:methodId"
+     },
+     {
+      "value": "2026-12-10T00:55:53.569Z",
+      "title": "requestDT"
+     },
+     {
+      "value": "7355de00-f434-11f1-9a7a-005056beda50",
+      "title": "requestId"
+     },
+     {
+      "value": "Provisional data are subject to revision. Go to http://waterdata.usgs.gov/nwis/help/?provisional for more information.",
+      "title": "disclaimer"
+     },
+     {
+      "value": "caas01",
+      "title": "server"
+     }
+    ]
+   },
+   "timeSeries": [
+    {
+     "sourceInfo": {
+      "siteName": "MERCED R A POHONO BRIDGE NR YOSEMITE CA",
+      "siteCode": [
+       {
+        "value": "11266500",
+        "network": "NWIS",
+        "agencyCode": "USGS"
+       }
+      ],
+      "timeZoneInfo": {
+       "defaultTimeZone": {
+        "zoneOffset": "-08:00",
+        "zoneAbbreviation": "PST"
+       },
+       "daylightSavingsTimeZone": {
+        "zoneOffset": "-07:00",
+        "zoneAbbreviation": "PDT"
+       },
+       "siteUsesDaylightSavingsTime": true
+      },
+      "geoLocation": {
+       "geogLocation": {
+        "srs": "EPSG:4326",
+        "latitude": 37.71627778,
+        "longitude": -119.6656667
+       },
+       "localSiteXY": []
+      },
+      "note": [],
+      "siteType": [],
+      "siteProperty": [
+       {
+        "value": "ST",
+        "name": "siteTypeCd"
+       },
+       {
+        "value": "18040008",
+        "name": "hucCd"
+       },
+       {
+        "value": "06",
+        "name": "stateCd"
+       },
+       {
+        "value": "06043",
+        "name": "countyCd"
+       }
+      ]
+     },
+     "variable": {
+      "variableCode": [
+       {
+        "value": "00060",
+        "network": "NWIS",
+        "vocabulary": "NWIS:UnitValues",
+        "variableID": 45807197,
+        "default": true
+       }
+      ],
+      "variableName": "Streamflow, ft&#179;/s",
+      "variableDescription": "Discharge, cubic feet per second",
+      "valueType": "Derived Value",
+      "unit": {
+       "unitCode": "ft3/s"
+      },
+      "options": {
+       "option": [
+        {
+         "value": "Mean",
+         "name": "Statistic",
+         "optionCode": "00003"
+        }
+       ]
+      },
+      "note": [],
+      "noDataValue": -999999.0,
+      "variableProperty": [],
+      "oid": "45807197"
+     },
+     "values": [
+      {
+       "value": [
+        {
+         "value": "4290",
+         "qualifiers": [
+          "A"
+         ],
+         "dateTime": "2006-04-30T00:00:00.000"
+        }
+       ],
+       "qualifier": [
+        {
+         "qualifierCode": "A",
+         "qualifierDescription": "Approved for publication -- Processing and review completed.",
+         "qualifierID": 0,
+         "network": "NWIS",
+         "vocabulary": "uv_rmk_cd"
+        }
+       ],
+       "qualityControlLevel": [],
+       "method": [
+        {
+         "methodDescription": "",
+         "methodID": 327887
+        }
+       ],
+       "source": [],
+       "offset": [],
+       "sample": [],
+       "censorCode": []
+      }
+     ],
+     "name": "USGS:11266500:00060:00003"
+    }
+   ]
+  },
+  "nil": false,
+  "globalScope": true,
+  "typeSubstituted": false
+ },
+ "2007-04-12": {
+  "name": "ns1:timeSeriesResponseType",
+  "declaredType": "org.cuahsi.waterml.TimeSeriesResponseType",
+  "scope": "javax.xml.bind.JAXBElement$GlobalScope",
+  "value": {
+   "queryInfo": {
+    "queryURL": "http://waterservices.usgs.gov/nwis/dv/format=json&sites=11266500&parameterCd=00060,00065&startDT=2007-04-12&endDT=2007-04-12&statCd=00001,00002,00003",
+    "criteria": {
+     "locationParam": "[ALL:11266500]",
+     "variableParam": "[00060, 00065]",
+     "timeParam": {
+      "beginDateTime": "2007-04-12T00:00:00.000",
+      "endDateTime": "2007-04-12T00:00:00.000"
+     },
+     "parameter": []
+    },
+    "note": [
+     {
+      "value": "[ALL:11266500]",
+      "title": "filter:sites"
+     },
+     {
+      "value": "[mode=RANGE, modifiedSince=null] interval={INTERVAL[2007-04-12T00:00:00.000-04:00/2007-04-12T00:00:00.000-04:00]}",
+      "title": "filter:timeRange"
+     },
+     {
+      "value": "methodIds=[ALL]",
+      "title": "filter:methodId"
+     },
+     {
+      "value": "2026-12-10T00:55:58.518Z",
+      "title": "requestDT"
+     },
+     {
+      "value": "76490650-f434-11f1-9a7a-005056beda50",
+      "title": "requestId"
+     },
+     {
+      "value": "Provisional data are subject to revision. Go to http://waterdata.usgs.gov/nwis/help/?provisional for more information.",
+      "title": "disclaimer"
+     },
+     {
+      "value": "caas01",
+      "title": "server"
+     }
+    ]
+   },
+   "timeSeries": [
+    {
+     "sourceInfo": {
+      "siteName": "MERCED R A POHONO BRIDGE NR YOSEMITE CA",
+      "siteCode": [
+       {
+        "value": "11266500",
+        "network": "NWIS",
+        "agencyCode": "USGS"
+       }
+      ],
+      "timeZoneInfo": {
+       "defaultTimeZone": {
+        "zoneOffset": "-08:00",
+        "zoneAbbreviation": "PST"
+       },
+       "daylightSavingsTimeZone": {
+        "zoneOffset": "-07:00",
+        "zoneAbbreviation": "PDT"
+       },
+       "siteUsesDaylightSavingsTime": true
+      },
+      "geoLocation": {
+       "geogLocation": {
+        "srs": "EPSG:4326",
+        "latitude": 37.71627778,
+        "longitude": -119.6656667
+       },
+       "localSiteXY": []
+      },
+      "note": [],
+      "siteType": [],
+      "siteProperty": [
+       {
+        "value": "ST",
+        "name": "siteTypeCd"
+       },
+       {
+        "value": "18040008",
+        "name": "hucCd"
+       },
+       {
+        "value": "06",
+        "name": "stateCd"
+       },
+       {
+        "value": "06043",
+        "name": "countyCd"
+       }
+      ]
+     },
+     "variable": {
+      "variableCode": [
+       {
+        "value": "00060",
+        "network": "NWIS",
+        "vocabulary": "NWIS:UnitValues",
+        "variableID": 45807197,
+        "default": true
+       }
+      ],
+      "variableName": "Streamflow, ft&#179;/s",
+      "variableDescription": "Discharge, cubic feet per second",
+      "valueType": "Derived Value",
+      "unit": {
+       "unitCode": "ft3/s"
+      },
+      "options": {
+       "option": [
+        {
+         "value": "Mean",
+         "name": "Statistic",
+         "optionCode": "00003"
+        }
+       ]
+      },
+      "note": [],
+      "noDataValue": -999999.0,
+      "variableProperty": [],
+      "oid": "45807197"
+     },
+     "values": [
+      {
+       "value": [
+        {
+         "value": "825",
+         "qualifiers": [
+          "A"
+         ],
+         "dateTime": "2007-04-12T00:00:00.000"
+        }
+       ],
+       "qualifier": [
+        {
+         "qualifierCode": "A",
+         "qualifierDescription": "Approved for publication -- Processing and review completed.",
+         "qualifierID": 0,
+         "network": "NWIS",
+         "vocabulary": "uv_rmk_cd"
+        }
+       ],
+       "qualityControlLevel": [],
+       "method": [
+        {
+         "methodDescription": "",
+         "methodID": 327887
+        }
+       ],
+       "source": [],
+       "offset": [],
+       "sample": [],
+       "censorCode": []
+      }
+     ],
+     "name": "USGS:11266500:00060:00003"
+    }
+   ]
+  },
+  "nil": false,
+  "globalScope": true,
+  "typeSubstituted": false
+ },
+ "2007-04-15": {
+  "name": "ns1:timeSeriesResponseType",
+  "declaredType": "org.cuahsi.waterml.TimeSeriesResponseType",
+  "scope": "javax.xml.bind.JAXBElement$GlobalScope",
+  "value": {
+   "queryInfo": {
+    "queryURL": "http://waterservices.usgs.gov/nwis/dv/format=json&sites=11266500&parameterCd=00060,00065&startDT=2007-04-15&endDT=2007-04-15&statCd=00001,00002,00003",
+    "criteria": {
+     "locationParam": "[ALL:11266500]",
+     "variableParam": "[00060, 00065]",
+     "timeParam": {
+      "beginDateTime": "2007-04-15T00:00:00.000",
+      "endDateTime": "2007-04-15T00:00:00.000"
+     },
+     "parameter": []
+    },
+    "note": [
+     {
+      "value": "[ALL:11266500]",
+      "title": "filter:sites"
+     },
+     {
+      "value": "[mode=RANGE, modifiedSince=null] interval={INTERVAL[2007-04-15T00:00:00.000-04:00/2007-04-15T00:00:00.000-04:00]}",
+      "title": "filter:timeRange"
+     },
+     {
+      "value": "methodIds=[ALL]",
+      "title": "filter:methodId"
+     },
+     {
+      "value": "2026-12-10T00:56:06.877Z",
+      "title": "requestDT"
+     },
+     {
+      "value": "7b4481c0-f434-11f1-9a7a-005056beda50",
+      "title": "requestId"
+     },
+     {
+      "value": "Provisional data are subject to revision. Go to http://waterdata.usgs.gov/nwis/help/?provisional for more information.",
+      "title": "disclaimer"
+     },
+     {
+      "value": "caas01",
+      "title": "server"
+     }
+    ]
+   },
+   "timeSeries": [
+    {
+     "sourceInfo": {
+      "siteName": "MERCED R A POHONO BRIDGE NR YOSEMITE CA",
+      "siteCode": [
+       {
+        "value": "11266500",
+        "network": "NWIS",
+        "agencyCode": "USGS"
+       }
+      ],
+      "timeZoneInfo": {
+       "defaultTimeZone": {
+        "zoneOffset": "-08:00",
+        "zoneAbbreviation": "PST"
+       },
+       "daylightSavingsTimeZone": {
+        "zoneOffset": "-07:00",
+        "zoneAbbreviation": "PDT"
+       },
+       "siteUsesDaylightSavingsTime": true
+      },
+      "geoLocation": {
+       "geogLocation": {
+        "srs": "EPSG:4326",
+        "latitude": 37.71627778,
+        "longitude": -119.6656667
+       },
+       "localSiteXY": []
+      },
+      "note": [],
+      "siteType": [],
+      "siteProperty": [
+       {
+        "value": "ST",
+        "name": "siteTypeCd"
+       },
+       {
+        "value": "18040008",
+        "name": "hucCd"
+       },
+       {
+        "value": "06",
+        "name": "stateCd"
+       },
+       {
+        "value": "06043",
+        "name": "countyCd"
+       }
+      ]
+     },
+     "variable": {
+      "variableCode": [
+       {
+        "value": "00060",
+        "network": "NWIS",
+        "vocabulary": "NWIS:UnitValues",
+        "variableID": 45807197,
+        "default": true
+       }
+      ],
+      "variableName": "Streamflow, ft&#179;/s",
+      "variableDescription": "Discharge, cubic feet per second",
+      "valueType": "Derived Value",
+      "unit": {
+       "unitCode": "ft3/s"
+      },
+      "options": {
+       "option": [
+        {
+         "value": "Mean",
+         "name": "Statistic",
+         "optionCode": "00003"
+        }
+       ]
+      },
+      "note": [],
+      "noDataValue": -999999.0,
+      "variableProperty": [],
+      "oid": "45807197"
+     },
+     "values": [
+      {
+       "value": [
+        {
+         "value": "651",
+         "qualifiers": [
+          "A"
+         ],
+         "dateTime": "2007-04-15T00:00:00.000"
+        }
+       ],
+       "qualifier": [
+        {
+         "qualifierCode": "A",
+         "qualifierDescription": "Approved for publication -- Processing and review completed.",
+         "qualifierID": 0,
+         "network": "NWIS",
+         "vocabulary": "uv_rmk_cd"
+        }
+       ],
+       "qualityControlLevel": [],
+       "method": [
+        {
+         "methodDescription": "",
+         "methodID": 327887
+        }
+       ],
+       "source": [],
+       "offset": [],
+       "sample": [],
+       "censorCode": []
+      }
+     ],
+     "name": "USGS:11266500:00060:00003"
+    }
+   ]
+  },
+  "nil": false,
+  "globalScope": true,
+  "typeSubstituted": false
+ },
+ "2009-04-29": {
+  "name": "ns1:timeSeriesResponseType",
+  "declaredType": "org.cuahsi.waterml.TimeSeriesResponseType",
+  "scope": "javax.xml.bind.JAXBElement$GlobalScope",
+  "value": {
+   "queryInfo": {
+    "queryURL": "http://waterservices.usgs.gov/nwis/dv/format=json&sites=11266500&parameterCd=00060,00065&startDT=2009-04-29&endDT=2009-04-29&statCd=00001,00002,00003",
+    "criteria": {
+     "locationParam": "[ALL:11266500]",
+     "variableParam": "[00060, 00065]",
+     "timeParam": {
+      "beginDateTime": "2009-04-29T00:00:00.000",
+      "endDateTime": "2009-04-29T00:00:00.000"
+     },
+     "parameter": []
+    },
+    "note": [
+     {
+      "value": "[ALL:11266500]",
+      "title": "filter:sites"
+     },
+     {
+      "value": "[mode=RANGE, modifiedSince=null] interval={INTERVAL[2009-04-29T00:00:00.000-04:00/2009-04-29T00:00:00.000-04:00]}",
+      "title": "filter:timeRange"
+     },
+     {
+      "value": "methodIds=[ALL]",
+      "title": "filter:methodId"
+     },
+     {
+      "value": "2026-12-10T00:56:12.151Z",
+      "title": "requestDT"
+     },
+     {
+      "value": "7e687e10-f434-11f1-9a7a-005056beda50",
+      "title": "requestId"
+     },
+     {
+      "value": "Provisional data are subject to revision. Go to http://waterdata.usgs.gov/nwis/help/?provisional for more information.",
+      "title": "disclaimer"
+     },
+     {
+      "value": "caas01",
+      "title": "server"
+     }
+    ]
+   },
+   "timeSeries": [
+    {
+     "sourceInfo": {
+      "siteName": "MERCED R A POHONO BRIDGE NR YOSEMITE CA",
+      "siteCode": [
+       {
+        "value": "11266500",
+        "network": "NWIS",
+        "agencyCode": "USGS"
+       }
+      ],
+      "timeZoneInfo": {
+       "defaultTimeZone": {
+        "zoneOffset": "-08:00",
+        "zoneAbbreviation": "PST"
+       },
+       "daylightSavingsTimeZone": {
+        "zoneOffset": "-07:00",
+        "zoneAbbreviation": "PDT"
+       },
+       "siteUsesDaylightSavingsTime": true
+      },
+      "geoLocation": {
+       "geogLocation": {
+        "srs": "EPSG:4326",
+        "latitude": 37.71627778,
+        "longitude": -119.6656667
+       },
+       "localSiteXY": []
+      },
+      "note": [],
+      "siteType": [],
+      "siteProperty": [
+       {
+        "value": "ST",
+        "name": "siteTypeCd"
+       },
+       {
+        "value": "18040008",
+        "name": "hucCd"
+       },
+       {
+        "value": "06",
+        "name": "stateCd"
+       },
+       {
+        "value": "06043",
+        "name": "countyCd"
+       }
+      ]
+     },
+     "variable": {
+      "variableCode": [
+       {
+        "value": "00060",
+        "network": "NWIS",
+        "vocabulary": "NWIS:UnitValues",
+        "variableID": 45807197,
+        "default": true
+       }
+      ],
+      "variableName": "Streamflow, ft&#179;/s",
+      "variableDescription": "Discharge, cubic feet per second",
+      "valueType": "Derived Value",
+      "unit": {
+       "unitCode": "ft3/s"
+      },
+      "options": {
+       "option": [
+        {
+         "value": "Mean",
+         "name": "Statistic",
+         "optionCode": "00003"
+        }
+       ]
+      },
+      "note": [],
+      "noDataValue": -999999.0,
+      "variableProperty": [],
+      "oid": "45807197"
+     },
+     "values": [
+      {
+       "value": [
+        {
+         "value": "1830",
+         "qualifiers": [
+          "A"
+         ],
+         "dateTime": "2009-04-29T00:00:00.000"
+        }
+       ],
+       "qualifier": [
+        {
+         "qualifierCode": "A",
+         "qualifierDescription": "Approved for publication -- Processing and review completed.",
+         "qualifierID": 0,
+         "network": "NWIS",
+         "vocabulary": "uv_rmk_cd"
+        }
+       ],
+       "qualityControlLevel": [],
+       "method": [
+        {
+         "methodDescription": "",
+         "methodID": 327887
+        }
+       ],
+       "source": [],
+       "offset": [],
+       "sample": [],
+       "censorCode": []
+      }
+     ],
+     "name": "USGS:11266500:00060:00003"
+    }
+   ]
+  },
+  "nil": false,
+  "globalScope": true,
+  "typeSubstituted": false
+ },
+ "2011-07-13": {
+  "name": "ns1:timeSeriesResponseType",
+  "declaredType": "org.cuahsi.waterml.TimeSeriesResponseType",
+  "scope": "javax.xml.bind.JAXBElement$GlobalScope",
+  "value": {
+   "queryInfo": {
+    "queryURL": "http://waterservices.usgs.gov/nwis/dv/format=json&sites=11266500&parameterCd=00060,00065&startDT=2011-07-13&endDT=2011-07-13&statCd=00001,00002,00003",
+    "criteria": {
+     "locationParam": "[ALL:11266500]",
+     "variableParam": "[00060, 00065]",
+     "timeParam": {
+      "beginDateTime": "2011-07-13T00:00:00.000",
+      "endDateTime": "2011-07-13T00:00:00.000"
+     },
+     "parameter": []
+    },
+    "note": [
+     {
+      "value": "[ALL:11266500]",
+      "title": "filter:sites"
+     },
+     {
+      "value": "[mode=RANGE, modifiedSince=null] interval={INTERVAL[2011-07-13T00:00:00.000-04:00/2011-07-13T00:00:00.000-04:00]}",
+      "title": "filter:timeRange"
+     },
+     {
+      "value": "methodIds=[ALL]",
+      "title": "filter:methodId"
+     },
+     {
+      "value": "2026-12-10T00:56:17.034Z",
+      "title": "requestDT"
+     },
+     {
+      "value": "81525790-f434-11f1-9a7a-005056beda50",
+      "title": "requestId"
+     },
+     {
+      "value": "Provisional data are subject to revision. Go to http://waterdata.usgs.gov/nwis/help/?provisional for more information.",
+      "title": "disclaimer"
+     },
+     {
+      "value": "caas01",
+      "title": "server"
+     }
+    ]
+   },
+   "timeSeries": [
+    {
+     "sourceInfo": {
+      "siteName": "MERCED R A POHONO BRIDGE NR YOSEMITE CA",
+      "siteCode": [
+       {
+        "value": "11266500",
+        "network": "NWIS",
+        "agencyCode": "USGS"
+       }
+      ],
+      "timeZoneInfo": {
+       "defaultTimeZone": {
+        "zoneOffset": "-08:00",
+        "zoneAbbreviation": "PST"
+       },
+       "daylightSavingsTimeZone": {
+        "zoneOffset": "-07:00",
+        "zoneAbbreviation": "PDT"
+       },
+       "siteUsesDaylightSavingsTime": true
+      },
+      "geoLocation": {
+       "geogLocation": {
+        "srs": "EPSG:4326",
+        "latitude": 37.71627778,
+        "longitude": -119.6656667
+       },
+       "localSiteXY": []
+      },
+      "note": [],
+      "siteType": [],
+      "siteProperty": [
+       {
+        "value": "ST",
+        "name": "siteTypeCd"
+       },
+       {
+        "value": "18040008",
+        "name": "hucCd"
+       },
+       {
+        "value": "06",
+        "name": "stateCd"
+       },
+       {
+        "value": "06043",
+        "name": "countyCd"
+       }
+      ]
+     },
+     "variable": {
+      "variableCode": [
+       {
+        "value": "00060",
+        "network": "NWIS",
+        "vocabulary": "NWIS:UnitValues",
+        "variableID": 45807197,
+        "default": true
+       }
+      ],
+      "variableName": "Streamflow, ft&#179;/s",
+      "variableDescription": "Discharge, cubic feet per second",
+      "valueType": "Derived Value",
+      "unit": {
+       "unitCode": "ft3/s"
+      },
+      "options": {
+       "option": [
+        {
+         "value": "Mean",
+         "name": "Statistic",
+         "optionCode": "00003"
+        }
+       ]
+      },
+      "note": [],
+      "noDataValue": -999999.0,
+      "variableProperty": [],
+      "oid": "45807197"
+     },
+     "values": [
+      {
+       "value": [
+        {
+         "value": "2110",
+         "qualifiers": [
+          "A"
+         ],
+         "dateTime": "2011-07-13T00:00:00.000"
+        }
+       ],
+       "qualifier": [
+        {
+         "qualifierCode": "A",
+         "qualifierDescription": "Approved for publication -- Processing and review completed.",
+         "qualifierID": 0,
+         "network": "NWIS",
+         "vocabulary": "uv_rmk_cd"
+        }
+       ],
+       "qualityControlLevel": [],
+       "method": [
+        {
+         "methodDescription": "",
+         "methodID": 327887
+        }
+       ],
+       "source": [],
+       "offset": [],
+       "sample": [],
+       "censorCode": []
+      }
+     ],
+     "name": "USGS:11266500:00060:00003"
+    }
+   ]
+  },
+  "nil": false,
+  "globalScope": true,
+  "typeSubstituted": false
+ },
+ "2011-08-10": {
+  "name": "ns1:timeSeriesResponseType",
+  "declaredType": "org.cuahsi.waterml.TimeSeriesResponseType",
+  "scope": "javax.xml.bind.JAXBElement$GlobalScope",
+  "value": {
+   "queryInfo": {
+    "queryURL": "http://waterservices.usgs.gov/nwis/dv/format=json&sites=11266500&parameterCd=00060,00065&startDT=2011-08-10&endDT=2011-08-10&statCd=00001,00002,00003",
+    "criteria": {
+     "locationParam": "[ALL:11266500]",
+     "variableParam": "[00060, 00065]",
+     "timeParam": {
+      "beginDateTime": "2011-08-10T00:00:00.000",
+      "endDateTime": "2011-08-10T00:00:00.000"
+     },
+     "parameter": []
+    },
+    "note": [
+     {
+      "value": "[ALL:11266500]",
+      "title": "filter:sites"
+     },
+     {
+      "value": "[mode=RANGE, modifiedSince=null] interval={INTERVAL[2011-08-10T00:00:00.000-04:00/2011-08-10T00:00:00.000-04:00]}",
+      "title": "filter:timeRange"
+     },
+     {
+      "value": "methodIds=[ALL]",
+      "title": "filter:methodId"
+     },
+     {
+      "value": "2026-12-10T00:56:25.330Z",
+      "title": "requestDT"
+     },
+     {
+      "value": "86443610-f434-11f1-9a7a-005056beda50",
+      "title": "requestId"
+     },
+     {
+      "value": "Provisional data are subject to revision. Go to http://waterdata.usgs.gov/nwis/help/?provisional for more information.",
+      "title": "disclaimer"
+     },
+     {
+      "value": "caas01",
+      "title": "server"
+     }
+    ]
+   },
+   "timeSeries": [
+    {
+     "sourceInfo": {
+      "siteName": "MERCED R A POHONO BRIDGE NR YOSEMITE CA",
+      "siteCode": [
+       {
+        "value": "11266500",
+        "network": "NWIS",
+        "agencyCode": "USGS"
+       }
+      ],
+      "timeZoneInfo": {
+       "defaultTimeZone": {
+        "zoneOffset": "-08:00",
+        "zoneAbbreviation": "PST"
+       },
+       "daylightSavingsTimeZone": {
+        "zoneOffset": "-07:00",
+        "zoneAbbreviation": "PDT"
+       },
+       "siteUsesDaylightSavingsTime": true
+      },
+      "geoLocation": {
+       "geogLocation": {
+        "srs": "EPSG:4326",
+        "latitude": 37.71627778,
+        "longitude": -119.6656667
+       },
+       "localSiteXY": []
+      },
+      "note": [],
+      "siteType": [],
+      "siteProperty": [
+       {
+        "value": "ST",
+        "name": "siteTypeCd"
+       },
+       {
+        "value": "18040008",
+        "name": "hucCd"
+       },
+       {
+        "value": "06",
+        "name": "stateCd"
+       },
+       {
+        "value": "06043",
+        "name": "countyCd"
+       }
+      ]
+     },
+     "variable": {
+      "variableCode": [
+       {
+        "value": "00060",
+        "network": "NWIS",
+        "vocabulary": "NWIS:UnitValues",
+        "variableID": 45807197,
+        "default": true
+       }
+      ],
+      "variableName": "Streamflow, ft&#179;/s",
+      "variableDescription": "Discharge, cubic feet per second",
+      "valueType": "Derived Value",
+      "unit": {
+       "unitCode": "ft3/s"
+      },
+      "options": {
+       "option": [
+        {
+         "value": "Mean",
+         "name": "Statistic",
+         "optionCode": "00003"
+        }
+       ]
+      },
+      "note": [],
+      "noDataValue": -999999.0,
+      "variableProperty": [],
+      "oid": "45807197"
+     },
+     "values": [
+      {
+       "value": [
+        {
+         "value": "517",
+         "qualifiers": [
+          "A"
+         ],
+         "dateTime": "2011-08-10T00:00:00.000"
+        }
+       ],
+       "qualifier": [
+        {
+         "qualifierCode": "A",
+         "qualifierDescription": "Approved for publication -- Processing and review completed.",
+         "qualifierID": 0,
+         "network": "NWIS",
+         "vocabulary": "uv_rmk_cd"
+        }
+       ],
+       "qualityControlLevel": [],
+       "method": [
+        {
+         "methodDescription": "",
+         "methodID": 327887
+        }
+       ],
+       "source": [],
+       "offset": [],
+       "sample": [],
+       "censorCode": []
+      }
+     ],
+     "name": "USGS:11266500:00060:00003"
+    }
+   ]
+  },
+  "nil": false,
+  "globalScope": true,
+  "typeSubstituted": false
+ },
+ "2011-10-12": {
+  "name": "ns1:timeSeriesResponseType",
+  "declaredType": "org.cuahsi.waterml.TimeSeriesResponseType",
+  "scope": "javax.xml.bind.JAXBElement$GlobalScope",
+  "value": {
+   "queryInfo": {
+    "queryURL": "http://waterservices.usgs.gov/nwis/dv/format=json&sites=11266500&parameterCd=00060,00065&startDT=2011-10-12&endDT=2011-10-12&statCd=00001,00002,00003",
+    "criteria": {
+     "locationParam": "[ALL:11266500]",
+     "variableParam": "[00060, 00065]",
+     "timeParam": {
+      "beginDateTime": "2011-10-12T00:00:00.000",
+      "endDateTime": "2011-10-12T00:00:00.000"
+     },
+     "parameter": []
+    },
+    "note": [
+     {
+      "value": "[ALL:11266500]",
+      "title": "filter:sites"
+     },
+     {
+      "value": "[mode=RANGE, modifiedSince=null] interval={INTERVAL[2011-10-12T00:00:00.000-04:00/2011-10-12T00:00:00.000-04:00]}",
+      "title": "filter:timeRange"
+     },
+     {
+      "value": "methodIds=[ALL]",
+      "title": "filter:methodId"
+     },
+     {
+      "value": "2026-12-10T00:56:30.702Z",
+      "title": "requestDT"
+     },
+     {
+      "value": "8977e9d0-f434-11f1-9a7a-005056beda50",
+      "title": "requestId"
+     },
+     {
+      "value": "Provisional data are subject to revision. Go to http://waterdata.usgs.gov/nwis/help/?provisional for more information.",
+      "title": "disclaimer"
+     },
+     {
+      "value": "caas01",
+      "title": "server"
+     }
+    ]
+   },
+   "timeSeries": [
+    {
+     "sourceInfo": {
+      "siteName": "MERCED R A POHONO BRIDGE NR YOSEMITE CA",
+      "siteCode": [
+       {
+        "value": "11266500",
+        "network": "NWIS",
+        "agencyCode": "USGS"
+       }
+      ],
+      "timeZoneInfo": {
+       "defaultTimeZone": {
+        "zoneOffset": "-08:00",
+        "zoneAbbreviation": "PST"
+       },
+       "daylightSavingsTimeZone": {
+        "zoneOffset": "-07:00",
+        "zoneAbbreviation": "PDT"
+       },
+       "siteUsesDaylightSavingsTime": true
+      },
+      "geoLocation": {
+       "geogLocation": {
+        "srs": "EPSG:4326",
+        "latitude": 37.71627778,
+        "longitude": -119.6656667
+       },
+       "localSiteXY": []
+      },
+      "note": [],
+      "siteType": [],
+      "siteProperty": [
+       {
+        "value": "ST",
+        "name": "siteTypeCd"
+       },
+       {
+        "value": "18040008",
+        "name": "hucCd"
+       },
+       {
+        "value": "06",
+        "name": "stateCd"
+       },
+       {
+        "value": "06043",
+        "name": "countyCd"
+       }
+      ]
+     },
+     "variable": {
+      "variableCode": [
+       {
+        "value": "00060",
+        "network": "NWIS",
+        "vocabulary": "NWIS:UnitValues",
+        "variableID": 45807197,
+        "default": true
+       }
+      ],
+      "variableName": "Streamflow, ft&#179;/s",
+      "variableDescription": "Discharge, cubic feet per second",
+      "valueType": "Derived Value",
+      "unit": {
+       "unitCode": "ft3/s"
+      },
+      "options": {
+       "option": [
+        {
+         "value": "Mean",
+         "name": "Statistic",
+         "optionCode": "00003"
+        }
+       ]
+      },
+      "note": [],
+      "noDataValue": -999999.0,
+      "variableProperty": [],
+      "oid": "45807197"
+     },
+     "values": [
+      {
+       "value": [
+        {
+         "value": "537",
+         "qualifiers": [
+          "A"
+         ],
+         "dateTime": "2011-10-12T00:00:00.000"
+        }
+       ],
+       "qualifier": [
+        {
+         "qualifierCode": "A",
+         "qualifierDescription": "Approved for publication -- Processing and review completed.",
+         "qualifierID": 0,
+         "network": "NWIS",
+         "vocabulary": "uv_rmk_cd"
+        }
+       ],
+       "qualityControlLevel": [],
+       "method": [
+        {
+         "methodDescription": "",
+         "methodID": 327887
+        }
+       ],
+       "source": [],
+       "offset": [],
+       "sample": [],
+       "censorCode": []
+      }
+     ],
+     "name": "USGS:11266500:00060:00003"
+    }
+   ]
+  },
+  "nil": false,
+  "globalScope": true,
+  "typeSubstituted": false
+ },
+ "2013-02-18": {
+  "name": "ns1:timeSeriesResponseType",
+  "declaredType": "org.cuahsi.waterml.TimeSeriesResponseType",
+  "scope": "javax.xml.bind.JAXBElement$GlobalScope",
+  "value": {
+   "queryInfo": {
+    "queryURL": "http://waterservices.usgs.gov/nwis/dv/format=json&sites=11266500&parameterCd=00060,00065&startDT=2013-02-18&endDT=2013-02-18&statCd=00001,00002,00003",
+    "criteria": {
+     "locationParam": "[ALL:11266500]",
+     "variableParam": "[00060, 00065]",
+     "timeParam": {
+      "beginDateTime": "2013-02-18T00:00:00.000",
+      "endDateTime": "2013-02-18T00:00:00.000"
+     },
+     "parameter": []
+    },
+    "note": [
+     {
+      "value": "[ALL:11266500]",
+      "title": "filter:sites"
+     },
+     {
+      "value": "[mode=RANGE, modifiedSince=null] interval={INTERVAL[2013-02-18T00:00:00.000-05:00/2013-02-18T00:00:00.000-05:00]}",
+      "title": "filter:timeRange"
+     },
+     {
+      "value": "methodIds=[ALL]",
+      "title": "filter:methodId"
+     },
+     {
+      "value": "2026-12-10T00:56:39.069Z",
+      "title": "requestDT"
+     },
+     {
+      "value": "8e749dc0-f434-11f1-9a7a-005056beda50",
+      "title": "requestId"
+     },
+     {
+      "value": "Provisional data are subject to revision. Go to http://waterdata.usgs.gov/nwis/help/?provisional for more information.",
+      "title": "disclaimer"
+     },
+     {
+      "value": "caas01",
+      "title": "server"
+     }
+    ]
+   },
+   "timeSeries": [
+    {
+     "sourceInfo": {
+      "siteName": "MERCED R A POHONO BRIDGE NR YOSEMITE CA",
+      "siteCode": [
+       {
+        "value": "11266500",
+        "network": "NWIS",
+        "agencyCode": "USGS"
+       }
+      ],
+      "timeZoneInfo": {
+       "defaultTimeZone": {
+        "zoneOffset": "-08:00",
+        "zoneAbbreviation": "PST"
+       },
+       "daylightSavingsTimeZone": {
+        "zoneOffset": "-07:00",
+        "zoneAbbreviation": "PDT"
+       },
+       "siteUsesDaylightSavingsTime": true
+      },
+      "geoLocation": {
+       "geogLocation": {
+        "srs": "EPSG:4326",
+        "latitude": 37.71627778,
+        "longitude": -119.6656667
+       },
+       "localSiteXY": []
+      },
+      "note": [],
+      "siteType": [],
+      "siteProperty": [
+       {
+        "value": "ST",
+        "name": "siteTypeCd"
+       },
+       {
+        "value": "18040008",
+        "name": "hucCd"
+       },
+       {
+        "value": "06",
+        "name": "stateCd"
+       },
+       {
+        "value": "06043",
+        "name": "countyCd"
+       }
+      ]
+     },
+     "variable": {
+      "variableCode": [
+       {
+        "value": "00060",
+        "network": "NWIS",
+        "vocabulary": "NWIS:UnitValues",
+        "variableID": 45807197,
+        "default": true
+       }
+      ],
+      "variableName": "Streamflow, ft&#179;/s",
+      "variableDescription": "Discharge, cubic feet per second",
+      "valueType": "Derived Value",
+      "unit": {
+       "unitCode": "ft3/s"
+      },
+      "options": {
+       "option": [
+        {
+         "value": "Mean",
+         "name": "Statistic",
+         "optionCode": "00003"
+        }
+       ]
+      },
+      "note": [],
+      "noDataValue": -999999.0,
+      "variableProperty": [],
+      "oid": "45807197"
+     },
+     "values": [
+      {
+       "value": [
+        {
+         "value": "192",
+         "qualifiers": [
+          "A"
+         ],
+         "dateTime": "2013-02-18T00:00:00.000"
+        }
+       ],
+       "qualifier": [
+        {
+         "qualifierCode": "A",
+         "qualifierDescription": "Approved for publication -- Processing and review completed.",
+         "qualifierID": 0,
+         "network": "NWIS",
+         "vocabulary": "uv_rmk_cd"
+        }
+       ],
+       "qualityControlLevel": [],
+       "method": [
+        {
+         "methodDescription": "",
+         "methodID": 327887
+        }
+       ],
+       "source": [],
+       "offset": [],
+       "sample": [],
+       "censorCode": []
+      }
+     ],
+     "name": "USGS:11266500:00060:00003"
+    }
+   ]
+  },
+  "nil": false,
+  "globalScope": true,
+  "typeSubstituted": false
+ },
+ "2013-09-19": {
+  "name": "ns1:timeSeriesResponseType",
+  "declaredType": "org.cuahsi.waterml.TimeSeriesResponseType",
+  "scope": "javax.xml.bind.JAXBElement$GlobalScope",
+  "value": {
+   "queryInfo": {
+    "queryURL": "http://waterservices.usgs.gov/nwis/dv/format=json&sites=11266500&parameterCd=00060,00065&startDT=2013-09-19&endDT=2013-09-19&statCd=00001,00002,00003",
+    "criteria": {
+     "locationParam": "[ALL:11266500]",
+     "variableParam": "[00060, 00065]",
+     "timeParam": {
+      "beginDateTime": "2013-09-19T00:00:00.000",
+      "endDateTime": "2013-09-19T00:00:00.000"
+     },
+     "parameter": []
+    },
+    "note": [
+     {
+      "value": "[ALL:11266500]",
+      "title": "filter:sites"
+     },
+     {
+      "value": "[mode=RANGE, modifiedSince=null] interval={INTERVAL[2013-09-19T00:00:00.000-04:00/2013-09-19T00:00:00.000-04:00]}",
+      "title": "filter:timeRange"
+     },
+     {
+      "value": "methodIds=[ALL]",
+      "title": "filter:methodId"
+     },
+     {
+      "value": "2026-12-10T00:56:44.432Z",
+      "title": "requestDT"
+     },
+     {
+      "value": "91a6f1f0-f434-11f1-9a7a-005056beda50",
+      "title": "requestId"
+     },
+     {
+      "value": "Provisional data are subject to revision. Go to http://waterdata.usgs.gov/nwis/help/?provisional for more information.",
+      "title": "disclaimer"
+     },
+     {
+      "value": "caas01",
+      "title": "server"
+     }
+    ]
+   },
+   "timeSeries": [
+    {
+     "sourceInfo": {
+      "siteName": "MERCED R A POHONO BRIDGE NR YOSEMITE CA",
+      "siteCode": [
+       {
+        "value": "11266500",
+        "network": "NWIS",
+        "agencyCode": "USGS"
+       }
+      ],
+      "timeZoneInfo": {
+       "defaultTimeZone": {
+        "zoneOffset": "-08:00",
+        "zoneAbbreviation": "PST"
+       },
+       "daylightSavingsTimeZone": {
+        "zoneOffset": "-07:00",
+        "zoneAbbreviation": "PDT"
+       },
+       "siteUsesDaylightSavingsTime": true
+      },
+      "geoLocation": {
+       "geogLocation": {
+        "srs": "EPSG:4326",
+        "latitude": 37.71627778,
+        "longitude": -119.6656667
+       },
+       "localSiteXY": []
+      },
+      "note": [],
+      "siteType": [],
+      "siteProperty": [
+       {
+        "value": "ST",
+        "name": "siteTypeCd"
+       },
+       {
+        "value": "18040008",
+        "name": "hucCd"
+       },
+       {
+        "value": "06",
+        "name": "stateCd"
+       },
+       {
+        "value": "06043",
+        "name": "countyCd"
+       }
+      ]
+     },
+     "variable": {
+      "variableCode": [
+       {
+        "value": "00060",
+        "network": "NWIS",
+        "vocabulary": "NWIS:UnitValues",
+        "variableID": 45807197,
+        "default": true
+       }
+      ],
+      "variableName": "Streamflow, ft&#179;/s",
+      "variableDescription": "Discharge, cubic feet per second",
+      "valueType": "Derived Value",
+      "unit": {
+       "unitCode": "ft3/s"
+      },
+      "options": {
+       "option": [
+        {
+         "value": "Mean",
+         "name": "Statistic",
+         "optionCode": "00003"
+        }
+       ]
+      },
+      "note": [],
+      "noDataValue": -999999.0,
+      "variableProperty": [],
+      "oid": "45807197"
+     },
+     "values": [
+      {
+       "value": [
+        {
+         "value": "18.3",
+         "qualifiers": [
+          "A"
+         ],
+         "dateTime": "2013-09-19T00:00:00.000"
+        }
+       ],
+       "qualifier": [
+        {
+         "qualifierCode": "A",
+         "qualifierDescription": "Approved for publication -- Processing and review completed.",
+         "qualifierID": 0,
+         "network": "NWIS",
+         "vocabulary": "uv_rmk_cd"
+        }
+       ],
+       "qualityControlLevel": [],
+       "method": [
+        {
+         "methodDescription": "",
+         "methodID": 327887
+        }
+       ],
+       "source": [],
+       "offset": [],
+       "sample": [],
+       "censorCode": []
+      }
+     ],
+     "name": "USGS:11266500:00060:00003"
+    }
+   ]
+  },
+  "nil": false,
+  "globalScope": true,
+  "typeSubstituted": false
+ },
+ "2014-05-20": {
+  "name": "ns1:timeSeriesResponseType",
+  "declaredType": "org.cuahsi.waterml.TimeSeriesResponseType",
+  "scope": "javax.xml.bind.JAXBElement$GlobalScope",
+  "value": {
+   "queryInfo": {
+    "queryURL": "http://waterservices.usgs.gov/nwis/dv/format=json&sites=11266500&parameterCd=00060,00065&startDT=2014-05-20&endDT=2014-05-20&statCd=00001,00002,00003",
+    "criteria": {
+     "locationParam": "[ALL:11266500]",
+     "variableParam": "[00060, 00065]",
+     "timeParam": {
+      "beginDateTime": "2014-05-20T00:00:00.000",
+      "endDateTime": "2014-05-20T00:00:00.000"
+     },
+     "parameter": []
+    },
+    "note": [
+     {
+      "value": "[ALL:11266500]",
+      "title": "filter:sites"
+     },
+     {
+      "value": "[mode=RANGE, modifiedSince=null] interval={INTERVAL[2014-05-20T00:00:00.000-04:00/2014-05-20T00:00:00.000-04:00]}",
+      "title": "filter:timeRange"
+     },
+     {
+      "value": "methodIds=[ALL]",
+      "title": "filter:methodId"
+     },
+     {
+      "value": "2026-12-10T00:56:49.561Z",
+      "title": "requestDT"
+     },
+     {
+      "value": "94b59180-f434-11f1-9a7a-005056beda50",
+      "title": "requestId"
+     },
+     {
+      "value": "Provisional data are subject to revision. Go to http://waterdata.usgs.gov/nwis/help/?provisional for more information.",
+      "title": "disclaimer"
+     },
+     {
+      "value": "caas01",
+      "title": "server"
+     }
+    ]
+   },
+   "timeSeries": [
+    {
+     "sourceInfo": {
+      "siteName": "MERCED R A POHONO BRIDGE NR YOSEMITE CA",
+      "siteCode": [
+       {
+        "value": "11266500",
+        "network": "NWIS",
+        "agencyCode": "USGS"
+       }
+      ],
+      "timeZoneInfo": {
+       "defaultTimeZone": {
+        "zoneOffset": "-08:00",
+        "zoneAbbreviation": "PST"
+       },
+       "daylightSavingsTimeZone": {
+        "zoneOffset": "-07:00",
+        "zoneAbbreviation": "PDT"
+       },
+       "siteUsesDaylightSavingsTime": true
+      },
+      "geoLocation": {
+       "geogLocation": {
+        "srs": "EPSG:4326",
+        "latitude": 37.71627778,
+        "longitude": -119.6656667
+       },
+       "localSiteXY": []
+      },
+      "note": [],
+      "siteType": [],
+      "siteProperty": [
+       {
+        "value": "ST",
+        "name": "siteTypeCd"
+       },
+       {
+        "value": "18040008",
+        "name": "hucCd"
+       },
+       {
+        "value": "06",
+        "name": "stateCd"
+       },
+       {
+        "value": "06043",
+        "name": "countyCd"
+       }
+      ]
+     },
+     "variable": {
+      "variableCode": [
+       {
+        "value": "00060",
+        "network": "NWIS",
+        "vocabulary": "NWIS:UnitValues",
+        "variableID": 45807197,
+        "default": true
+       }
+      ],
+      "variableName": "Streamflow, ft&#179;/s",
+      "variableDescription": "Discharge, cubic feet per second",
+      "valueType": "Derived Value",
+      "unit": {
+       "unitCode": "ft3/s"
+      },
+      "options": {
+       "option": [
+        {
+         "value": "Mean",
+         "name": "Statistic",
+         "optionCode": "00003"
+        }
+       ]
+      },
+      "note": [],
+      "noDataValue": -999999.0,
+      "variableProperty": [],
+      "oid": "45807197"
+     },
+     "values": [
+      {
+       "value": [
+        {
+         "value": "988",
+         "qualifiers": [
+          "A"
+         ],
+         "dateTime": "2014-05-20T00:00:00.000"
+        }
+       ],
+       "qualifier": [
+        {
+         "qualifierCode": "A",
+         "qualifierDescription": "Approved for publication -- Processing and review completed.",
+         "qualifierID": 0,
+         "network": "NWIS",
+         "vocabulary": "uv_rmk_cd"
+        }
+       ],
+       "qualityControlLevel": [],
+       "method": [
+        {
+         "methodDescription": "",
+         "methodID": 327887
+        }
+       ],
+       "source": [],
+       "offset": [],
+       "sample": [],
+       "censorCode": []
+      }
+     ],
+     "name": "USGS:11266500:00060:00003"
+    }
+   ]
+  },
+  "nil": false,
+  "globalScope": true,
+  "typeSubstituted": false
+ },
+ "2015-04-10": {
+  "name": "ns1:timeSeriesResponseType",
+  "declaredType": "org.cuahsi.waterml.TimeSeriesResponseType",
+  "scope": "javax.xml.bind.JAXBElement$GlobalScope",
+  "value": {
+   "queryInfo": {
+    "queryURL": "http://waterservices.usgs.gov/nwis/dv/format=json&sites=11266500&parameterCd=00060,00065&startDT=2015-04-10&endDT=2015-04-10&statCd=00001,00002,00003",
+    "criteria": {
+     "locationParam": "[ALL:11266500]",
+     "variableParam": "[00060, 00065]",
+     "timeParam": {
+      "beginDateTime": "2015-04-10T00:00:00.000",
+      "endDateTime": "2015-04-10T00:00:00.000"
+     },
+     "parameter": []
+    },
+    "note": [
+     {
+      "value": "[ALL:11266500]",
+      "title": "filter:sites"
+     },
+     {
+      "value": "[mode=RANGE, modifiedSince=null] interval={INTERVAL[2015-04-10T00:00:00.000-04:00/2015-04-10T00:00:00.000-04:00]}",
+      "title": "filter:timeRange"
+     },
+     {
+      "value": "methodIds=[ALL]",
+      "title": "filter:methodId"
+     },
+     {
+      "value": "2026-12-10T00:56:54.771Z",
+      "title": "requestDT"
+     },
+     {
+      "value": "97d08d20-f434-11f1-9a7a-005056beda50",
+      "title": "requestId"
+     },
+     {
+      "value": "Provisional data are subject to revision. Go to http://waterdata.usgs.gov/nwis/help/?provisional for more information.",
+      "title": "disclaimer"
+     },
+     {
+      "value": "caas01",
+      "title": "server"
+     }
+    ]
+   },
+   "timeSeries": [
+    {
+     "sourceInfo": {
+      "siteName": "MERCED R A POHONO BRIDGE NR YOSEMITE CA",
+      "siteCode": [
+       {
+        "value": "11266500",
+        "network": "NWIS",
+        "agencyCode": "USGS"
+       }
+      ],
+      "timeZoneInfo": {
+       "defaultTimeZone": {
+        "zoneOffset": "-08:00",
+        "zoneAbbreviation": "PST"
+       },
+       "daylightSavingsTimeZone": {
+        "zoneOffset": "-07:00",
+        "zoneAbbreviation": "PDT"
+       },
+       "siteUsesDaylightSavingsTime": true
+      },
+      "geoLocation": {
+       "geogLocation": {
+        "srs": "EPSG:4326",
+        "latitude": 37.71627778,
+        "longitude": -119.6656667
+       },
+       "localSiteXY": []
+      },
+      "note": [],
+      "siteType": [],
+      "siteProperty": [
+       {
+        "value": "ST",
+        "name": "siteTypeCd"
+       },
+       {
+        "value": "18040008",
+        "name": "hucCd"
+       },
+       {
+        "value": "06",
+        "name": "stateCd"
+       },
+       {
+        "value": "06043",
+        "name": "countyCd"
+       }
+      ]
+     },
+     "variable": {
+      "variableCode": [
+       {
+        "value": "00060",
+        "network": "NWIS",
+        "vocabulary": "NWIS:UnitValues",
+        "variableID": 45807197,
+        "default": true
+       }
+      ],
+      "variableName": "Streamflow, ft&#179;/s",
+      "variableDescription": "Discharge, cubic feet per second",
+      "valueType": "Derived Value",
+      "unit": {
+       "unitCode": "ft3/s"
+      },
+      "options": {
+       "option": [
+        {
+         "value": "Mean",
+         "name": "Statistic",
+         "optionCode": "00003"
+        }
+       ]
+      },
+      "note": [],
+      "noDataValue": -999999.0,
+      "variableProperty": [],
+      "oid": "45807197"
+     },
+     "values": [
+      {
+       "value": [
+        {
+         "value": "244",
+         "qualifiers": [
+          "A"
+         ],
+         "dateTime": "2015-04-10T00:00:00.000"
+        }
+       ],
+       "qualifier": [
+        {
+         "qualifierCode": "A",
+         "qualifierDescription": "Approved for publication -- Processing and review completed.",
+         "qualifierID": 0,
+         "network": "NWIS",
+         "vocabulary": "uv_rmk_cd"
+        }
+       ],
+       "qualityControlLevel": [],
+       "method": [
+        {
+         "methodDescription": "",
+         "methodID": 327887
+        }
+       ],
+       "source": [],
+       "offset": [],
+       "sample": [],
+       "censorCode": []
+      }
+     ],
+     "name": "USGS:11266500:00060:00003"
+    }
+   ]
+  },
+  "nil": false,
+  "globalScope": true,
+  "typeSubstituted": false
+ },
+ "2015-06-11": {
+  "name": "ns1:timeSeriesResponseType",
+  "declaredType": "org.cuahsi.waterml.TimeSeriesResponseType",
+  "scope": "javax.xml.bind.JAXBElement$GlobalScope",
+  "value": {
+   "queryInfo": {
+    "queryURL": "http://waterservices.usgs.gov/nwis/dv/format=json&sites=11266500&parameterCd=00060,00065&startDT=2015-06-11&endDT=2015-06-11&statCd=00001,00002,00003",
+    "criteria": {
+     "locationParam": "[ALL:11266500]",
+     "variableParam": "[00060, 00065]",
+     "timeParam": {
+      "beginDateTime": "2015-06-11T00:00:00.000",
+      "endDateTime": "2015-06-11T00:00:00.000"
+     },
+     "parameter": []
+    },
+    "note": [
+     {
+      "value": "[ALL:11266500]",
+      "title": "filter:sites"
+     },
+     {
+      "value": "[mode=RANGE, modifiedSince=null] interval={INTERVAL[2015-06-11T00:00:00.000-04:00/2015-06-11T00:00:00.000-04:00]}",
+      "title": "filter:timeRange"
+     },
+     {
+      "value": "methodIds=[ALL]",
+      "title": "filter:methodId"
+     },
+     {
+      "value": "2026-12-10T00:57:00.058Z",
+      "title": "requestDT"
+     },
+     {
+      "value": "9af74890-f434-11f1-9a7a-005056beda50",
+      "title": "requestId"
+     },
+     {
+      "value": "Provisional data are subject to revision. Go to http://waterdata.usgs.gov/nwis/help/?provisional for more information.",
+      "title": "disclaimer"
+     },
+     {
+      "value": "caas01",
+      "title": "server"
+     }
+    ]
+   },
+   "timeSeries": [
+    {
+     "sourceInfo": {
+      "siteName": "MERCED R A POHONO BRIDGE NR YOSEMITE CA",
+      "siteCode": [
+       {
+        "value": "11266500",
+        "network": "NWIS",
+        "agencyCode": "USGS"
+       }
+      ],
+      "timeZoneInfo": {
+       "defaultTimeZone": {
+        "zoneOffset": "-08:00",
+        "zoneAbbreviation": "PST"
+       },
+       "daylightSavingsTimeZone": {
+        "zoneOffset": "-07:00",
+        "zoneAbbreviation": "PDT"
+       },
+       "siteUsesDaylightSavingsTime": true
+      },
+      "geoLocation": {
+       "geogLocation": {
+        "srs": "EPSG:4326",
+        "latitude": 37.71627778,
+        "longitude": -119.6656667
+       },
+       "localSiteXY": []
+      },
+      "note": [],
+      "siteType": [],
+      "siteProperty": [
+       {
+        "value": "ST",
+        "name": "siteTypeCd"
+       },
+       {
+        "value": "18040008",
+        "name": "hucCd"
+       },
+       {
+        "value": "06",
+        "name": "stateCd"
+       },
+       {
+        "value": "06043",
+        "name": "countyCd"
+       }
+      ]
+     },
+     "variable": {
+      "variableCode": [
+       {
+        "value": "00060",
+        "network": "NWIS",
+        "vocabulary": "NWIS:UnitValues",
+        "variableID": 45807197,
+        "default": true
+       }
+      ],
+      "variableName": "Streamflow, ft&#179;/s",
+      "variableDescription": "Discharge, cubic feet per second",
+      "valueType": "Derived Value",
+      "unit": {
+       "unitCode": "ft3/s"
+      },
+      "options": {
+       "option": [
+        {
+         "value": "Mean",
+         "name": "Statistic",
+         "optionCode": "00003"
+        }
+       ]
+      },
+      "note": [],
+      "noDataValue": -999999.0,
+      "variableProperty": [],
+      "oid": "45807197"
+     },
+     "values": [
+      {
+       "value": [
+        {
+         "value": "480",
+         "qualifiers": [
+          "A"
+         ],
+         "dateTime": "2015-06-11T00:00:00.000"
+        }
+       ],
+       "qualifier": [
+        {
+         "qualifierCode": "A",
+         "qualifierDescription": "Approved for publication -- Processing and review completed.",
+         "qualifierID": 0,
+         "network": "NWIS",
+         "vocabulary": "uv_rmk_cd"
+        }
+       ],
+       "qualityControlLevel": [],
+       "method": [
+        {
+         "methodDescription": "",
+         "methodID": 327887
+        }
+       ],
+       "source": [],
+       "offset": [],
+       "sample": [],
+       "censorCode": []
+      }
+     ],
+     "name": "USGS:11266500:00060:00003"
+    }
+   ]
+  },
+  "nil": false,
+  "globalScope": true,
+  "typeSubstituted": false
+ },
+ "2021-11-02": {
+  "name": "ns1:timeSeriesResponseType",
+  "declaredType": "org.cuahsi.waterml.TimeSeriesResponseType",
+  "scope": "javax.xml.bind.JAXBElement$GlobalScope",
+  "value": {
+   "queryInfo": {
+    "queryURL": "http://waterservices.usgs.gov/nwis/dv/format=json&sites=11266500&parameterCd=00060,00065&startDT=2021-11-02&endDT=2021-11-02&statCd=00001,00002,00003",
+    "criteria": {
+     "locationParam": "[ALL:11266500]",
+     "variableParam": "[00060, 00065]",
+     "timeParam": {
+      "beginDateTime": "2021-11-02T00:00:00.000",
+      "endDateTime": "2021-11-02T00:00:00.000"
+     },
+     "parameter": []
+    },
+    "note": [
+     {
+      "value": "[ALL:11266500]",
+      "title": "filter:sites"
+     },
+     {
+      "value": "[mode=RANGE, modifiedSince=null] interval={INTERVAL[2021-11-02T00:00:00.000-04:00/2021-11-02T00:00:00.000-04:00]}",
+      "title": "filter:timeRange"
+     },
+     {
+      "value": "methodIds=[ALL]",
+      "title": "filter:methodId"
+     },
+     {
+      "value": "2026-12-10T00:57:05.020Z",
+      "title": "requestDT"
+     },
+     {
+      "value": "9dec6cb0-f434-11f1-9a7a-005056beda50",
+      "title": "requestId"
+     },
+     {
+      "value": "Provisional data are subject to revision. Go to http://waterdata.usgs.gov/nwis/help/?provisional for more information.",
+      "title": "disclaimer"
+     },
+     {
+      "value": "caas01",
+      "title": "server"
+     }
+    ]
+   },
+   "timeSeries": [
+    {
+     "sourceInfo": {
+      "siteName": "MERCED R A POHONO BRIDGE NR YOSEMITE CA",
+      "siteCode": [
+       {
+        "value": "11266500",
+        "network": "NWIS",
+        "agencyCode": "USGS"
+       }
+      ],
+      "timeZoneInfo": {
+       "defaultTimeZone": {
+        "zoneOffset": "-08:00",
+        "zoneAbbreviation": "PST"
+       },
+       "daylightSavingsTimeZone": {
+        "zoneOffset": "-07:00",
+        "zoneAbbreviation": "PDT"
+       },
+       "siteUsesDaylightSavingsTime": true
+      },
+      "geoLocation": {
+       "geogLocation": {
+        "srs": "EPSG:4326",
+        "latitude": 37.71627778,
+        "longitude": -119.6656667
+       },
+       "localSiteXY": []
+      },
+      "note": [],
+      "siteType": [],
+      "siteProperty": [
+       {
+        "value": "ST",
+        "name": "siteTypeCd"
+       },
+       {
+        "value": "18040008",
+        "name": "hucCd"
+       },
+       {
+        "value": "06",
+        "name": "stateCd"
+       },
+       {
+        "value": "06043",
+        "name": "countyCd"
+       }
+      ]
+     },
+     "variable": {
+      "variableCode": [
+       {
+        "value": "00060",
+        "network": "NWIS",
+        "vocabulary": "NWIS:UnitValues",
+        "variableID": 45807197,
+        "default": true
+       }
+      ],
+      "variableName": "Streamflow, ft&#179;/s",
+      "variableDescription": "Discharge, cubic feet per second",
+      "valueType": "Derived Value",
+      "unit": {
+       "unitCode": "ft3/s"
+      },
+      "options": {
+       "option": [
+        {
+         "value": "Mean",
+         "name": "Statistic",
+         "optionCode": "00003"
+        }
+       ]
+      },
+      "note": [],
+      "noDataValue": -999999.0,
+      "variableProperty": [],
+      "oid": "45807197"
+     },
+     "values": [
+      {
+       "value": [
+        {
+         "value": "394",
+         "qualifiers": [
+          "A"
+         ],
+         "dateTime": "2021-11-02T00:00:00.000"
+        }
+       ],
+       "qualifier": [
+        {
+         "qualifierCode": "A",
+         "qualifierDescription": "Approved for publication -- Processing and review completed.",
+         "qualifierID": 0,
+         "network": "NWIS",
+         "vocabulary": "uv_rmk_cd"
+        }
+       ],
+       "qualityControlLevel": [],
+       "method": [
+        {
+         "methodDescription": "",
+         "methodID": 327887
+        }
+       ],
+       "source": [],
+       "offset": [],
+       "sample": [],
+       "censorCode": []
+      }
+     ],
+     "name": "USGS:11266500:00060:00003"
+    }
+   ]
+  },
+  "nil": false,
+  "globalScope": true,
+  "typeSubstituted": false
+ }
+}

@@ -1,0 +1,591 @@
+{
+ "quelle": "https://api.waterdata.usgs.gov/ogcapi/v0/collections/channel-measurements/items?monitoring_location_id=USGS-01420500&limit=1000&f=json&time=2024-06-29/2026-12-10",
+ "abgerufen": "10.12.2026",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "df1f2606-f37a-4092-8f5a-648da4bb750e",
+    "monitoring_location_id": "USGS-01420500",
+    "field_visit_id": "e3011223-4509-4cb8-9013-dcc9764471b6",
+    "measurement_number": "1230",
+    "time": "2024-07-31T14:39:37+00:00",
+    "channel_name": "ft2",
+    "channel_flow": "103",
+    "channel_flow_unit": "ft^3/s",
+    "channel_width": "204",
+    "channel_width_unit": "ft",
+    "channel_area": "214",
+    "channel_area_unit": "ft^2",
+    "channel_velocity": "0.48",
+    "channel_velocity_unit": "ft/s",
+    "channel_location_distance": "2000.00",
+    "channel_location_distance_unit": "ft",
+    "channel_stability": "Firm",
+    "channel_material": "CobblesBoulders",
+    "channel_evenness": "Uneven",
+    "horizontal_velocity_description": "Even",
+    "vertical_velocity_description": "Standard",
+    "longitudinal_velocity_description": "Steady",
+    "measurement_type": "Wading",
+    "last_modified": "2026-12-04T17:12:40.554471+00:00",
+    "channel_measurement_type": "point_velocity",
+    "channel_location_direction": "Downstream"
+   },
+   "id": "df1f2606-f37a-4092-8f5a-648da4bb750e",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -74.9796666666667,
+     41.9464166666667
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "908055a3-8558-4c14-b5a4-239a6d23b54a",
+    "monitoring_location_id": "USGS-01420500",
+    "field_visit_id": "8c627e1c-293b-411c-865b-c1101410c510",
+    "measurement_number": "1231",
+    "time": "2024-09-16T15:50:33+00:00",
+    "channel_name": "ft2",
+    "channel_flow": "100",
+    "channel_flow_unit": "ft^3/s",
+    "channel_width": "170",
+    "channel_width_unit": "ft",
+    "channel_area": "251",
+    "channel_area_unit": "ft^2",
+    "channel_velocity": "0.40",
+    "channel_velocity_unit": "ft/s",
+    "channel_location_distance": "2000.00",
+    "channel_location_distance_unit": "ft",
+    "channel_stability": "Firm",
+    "channel_material": "CobblesBoulders",
+    "channel_evenness": "Uneven",
+    "horizontal_velocity_description": "Even",
+    "vertical_velocity_description": "Standard",
+    "longitudinal_velocity_description": "Steady",
+    "measurement_type": "Wading",
+    "last_modified": "2026-12-04T17:12:40.554471+00:00",
+    "channel_measurement_type": "point_velocity",
+    "channel_location_direction": "Downstream"
+   },
+   "id": "908055a3-8558-4c14-b5a4-239a6d23b54a",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -74.9796666666667,
+     41.9464166666667
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "4fe642dc-bc23-44fa-9d9a-b93c6f1b8aa9",
+    "monitoring_location_id": "USGS-01420500",
+    "field_visit_id": "46d085ab-d0cd-443e-8abb-6a8a7d7c6165",
+    "measurement_number": "1232",
+    "time": "2024-11-12T15:19:40+00:00",
+    "channel_name": "ft2",
+    "channel_flow": "72.6",
+    "channel_flow_unit": "ft^3/s",
+    "channel_width": "170",
+    "channel_width_unit": "ft",
+    "channel_area": "239",
+    "channel_area_unit": "ft^2",
+    "channel_velocity": "0.30",
+    "channel_velocity_unit": "ft/s",
+    "channel_location_distance": "4000.00",
+    "channel_location_distance_unit": "ft",
+    "channel_stability": "Firm",
+    "channel_material": "CobblesBoulders",
+    "channel_evenness": "Uneven",
+    "horizontal_velocity_description": "Even",
+    "vertical_velocity_description": "Standard",
+    "longitudinal_velocity_description": "Steady",
+    "measurement_type": "Wading",
+    "last_modified": "2026-12-04T17:12:40.554471+00:00",
+    "channel_measurement_type": "point_velocity",
+    "channel_location_direction": "Downstream"
+   },
+   "id": "4fe642dc-bc23-44fa-9d9a-b93c6f1b8aa9",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -74.9796666666667,
+     41.9464166666667
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "4a72435c-1e69-4073-9d73-faae2706bd44",
+    "monitoring_location_id": "USGS-01420500",
+    "field_visit_id": "36a46566-6e81-46aa-8696-0b2926c855ae",
+    "measurement_number": "1233",
+    "time": "2025-01-13T15:35:33+00:00",
+    "channel_name": "AIN",
+    "channel_flow": "349",
+    "channel_flow_unit": "ft^3/s",
+    "channel_width": "88.3",
+    "channel_width_unit": "ft",
+    "channel_area": "204",
+    "channel_area_unit": "ft^2",
+    "channel_velocity": "1.71",
+    "channel_velocity_unit": "ft/s",
+    "channel_location_distance": "0.00",
+    "channel_location_distance_unit": "ft",
+    "channel_stability": "Firm",
+    "channel_material": "CobblesBoulders",
+    "channel_evenness": "Uneven",
+    "horizontal_velocity_description": "Uneven",
+    "vertical_velocity_description": "NonStandard",
+    "longitudinal_velocity_description": "Pulsating",
+    "measurement_type": "BridgeDownstreamSide",
+    "last_modified": "2026-12-04T17:12:40.554471+00:00",
+    "channel_measurement_type": "adcp",
+    "channel_location_direction": "AtTheGage"
+   },
+   "id": "4a72435c-1e69-4073-9d73-faae2706bd44",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -74.9796666666667,
+     41.9464166666667
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "c6e97b6c-fd01-4f6e-a329-6c854386b5d0",
+    "monitoring_location_id": "USGS-01420500",
+    "field_visit_id": "0553238e-2b15-4af6-923f-557e673d7ca8",
+    "measurement_number": "1234",
+    "time": "2025-03-10T16:52:19+00:00",
+    "channel_name": "main",
+    "channel_flow": "765",
+    "channel_flow_unit": "ft^3/s",
+    "channel_width": "114",
+    "channel_width_unit": "ft",
+    "channel_area": "333",
+    "channel_area_unit": "ft^2",
+    "channel_velocity": "2.30",
+    "channel_velocity_unit": "ft/s",
+    "channel_location_distance": "0.00",
+    "channel_location_distance_unit": "ft",
+    "channel_stability": "Firm",
+    "channel_material": "CobblesBoulders",
+    "channel_evenness": "Uneven",
+    "horizontal_velocity_description": "Uneven",
+    "vertical_velocity_description": "Standard",
+    "longitudinal_velocity_description": "Pulsating",
+    "measurement_type": "BridgeDownstreamSide",
+    "last_modified": "2026-12-04T17:12:40.554471+00:00",
+    "channel_measurement_type": "adcp",
+    "channel_location_direction": "AtTheGage"
+   },
+   "id": "c6e97b6c-fd01-4f6e-a329-6c854386b5d0",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -74.9796666666667,
+     41.9464166666667
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "36b0ba54-8f94-43d1-bba2-4aac2d12f109",
+    "monitoring_location_id": "USGS-01420500",
+    "field_visit_id": "2b602ef2-57f8-42ae-ad67-41a58f4e6659",
+    "measurement_number": "1235",
+    "time": "2025-07-24T16:06:52+00:00",
+    "channel_name": "ft2-tmr",
+    "channel_flow": "163",
+    "channel_flow_unit": "ft^3/s",
+    "channel_width": "175",
+    "channel_width_unit": "ft",
+    "channel_area": "290",
+    "channel_area_unit": "ft^2",
+    "channel_velocity": "0.56",
+    "channel_velocity_unit": "ft/s",
+    "channel_location_distance": "4000.00",
+    "channel_location_distance_unit": "ft",
+    "channel_stability": "Firm",
+    "channel_material": "CobblesBoulders",
+    "channel_evenness": "Uneven",
+    "horizontal_velocity_description": "Even",
+    "vertical_velocity_description": "Standard",
+    "longitudinal_velocity_description": "Steady",
+    "measurement_type": "Wading",
+    "last_modified": "2026-12-04T17:12:40.554471+00:00",
+    "channel_measurement_type": "point_velocity",
+    "channel_location_direction": "Downstream"
+   },
+   "id": "36b0ba54-8f94-43d1-bba2-4aac2d12f109",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -74.9796666666667,
+     41.9464166666667
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "d4076920-18e5-4f0e-8673-8e8d295181cb",
+    "monitoring_location_id": "USGS-01420500",
+    "field_visit_id": "2b602ef2-57f8-42ae-ad67-41a58f4e6659",
+    "measurement_number": "1236",
+    "time": "2025-07-24T16:07:00+00:00",
+    "channel_name": "ft2-gls",
+    "channel_flow": "160",
+    "channel_flow_unit": "ft^3/s",
+    "channel_width": "175",
+    "channel_width_unit": "ft",
+    "channel_area": "296",
+    "channel_area_unit": "ft^2",
+    "channel_velocity": "0.54",
+    "channel_velocity_unit": "ft/s",
+    "channel_location_distance": "4000.00",
+    "channel_location_distance_unit": "ft",
+    "channel_stability": "Firm",
+    "channel_material": "CobblesBoulders",
+    "channel_evenness": "Uneven",
+    "horizontal_velocity_description": "Even",
+    "vertical_velocity_description": "Standard",
+    "longitudinal_velocity_description": "Steady",
+    "measurement_type": "Wading",
+    "last_modified": "2026-12-04T17:12:40.554471+00:00",
+    "channel_measurement_type": "point_velocity",
+    "channel_location_direction": "Downstream"
+   },
+   "id": "d4076920-18e5-4f0e-8673-8e8d295181cb",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -74.9796666666667,
+     41.9464166666667
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "d5fd2214-d3db-4fa8-8eb1-be77309f2ad5",
+    "monitoring_location_id": "USGS-01420500",
+    "field_visit_id": "936dafab-b45c-4bad-9ff8-9f38ba88fff5",
+    "measurement_number": "1237",
+    "time": "2025-11-21T16:13:29+00:00",
+    "channel_name": "main",
+    "channel_flow": "472",
+    "channel_flow_unit": "ft^3/s",
+    "channel_width": "94.7",
+    "channel_width_unit": "ft",
+    "channel_area": "222",
+    "channel_area_unit": "ft^2",
+    "channel_velocity": "2.13",
+    "channel_velocity_unit": "ft/s",
+    "channel_location_distance": "0.00",
+    "channel_location_distance_unit": "ft",
+    "channel_stability": "Firm",
+    "channel_material": "CobblesBoulders",
+    "channel_evenness": "Uneven",
+    "horizontal_velocity_description": "Uneven",
+    "vertical_velocity_description": "NonStandard",
+    "longitudinal_velocity_description": "Pulsating",
+    "measurement_type": "BridgeDownstreamSide",
+    "last_modified": "2026-12-04T17:12:40.554471+00:00",
+    "channel_measurement_type": "adcp",
+    "channel_location_direction": "AtTheGage"
+   },
+   "id": "d5fd2214-d3db-4fa8-8eb1-be77309f2ad5",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -74.9796666666667,
+     41.9464166666667
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "7eab3523-2921-4de0-af05-35ab46f514fb",
+    "monitoring_location_id": "USGS-01420500",
+    "field_visit_id": "c1c29805-855e-492d-9e48-e370fcd76946",
+    "measurement_number": "1238",
+    "time": "2026-03-10T14:11:53+00:00",
+    "channel_name": "main",
+    "channel_flow": "3000",
+    "channel_flow_unit": "ft^3/s",
+    "channel_width": "136",
+    "channel_width_unit": "ft",
+    "channel_area": "558",
+    "channel_area_unit": "ft^2",
+    "channel_velocity": "5.38",
+    "channel_velocity_unit": "ft/s",
+    "channel_location_distance": "0.00",
+    "channel_location_distance_unit": "ft",
+    "channel_stability": "Firm",
+    "channel_material": "CobblesBoulders",
+    "channel_evenness": "Uneven",
+    "horizontal_velocity_description": "Uneven",
+    "vertical_velocity_description": "Standard",
+    "longitudinal_velocity_description": "Pulsating",
+    "measurement_type": "BridgeDownstreamSide",
+    "last_modified": "2026-12-04T17:12:40.554471+00:00",
+    "channel_measurement_type": "adcp",
+    "channel_location_direction": "AtTheGage"
+   },
+   "id": "7eab3523-2921-4de0-af05-35ab46f514fb",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -74.9796666666667,
+     41.9464166666667
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "8e9f8a66-133a-48b8-8fff-0a2e4a899677",
+    "monitoring_location_id": "USGS-01420500",
+    "field_visit_id": "c1c29805-855e-492d-9e48-e370fcd76946",
+    "measurement_number": "1239",
+    "time": "2026-03-10T14:51:00+00:00",
+    "channel_name": "SxS check",
+    "channel_flow": "2840",
+    "channel_flow_unit": "ft^3/s",
+    "channel_width": "116",
+    "channel_width_unit": "ft",
+    "channel_area": "589",
+    "channel_area_unit": "ft^2",
+    "channel_velocity": "4.83",
+    "channel_velocity_unit": "ft/s",
+    "channel_location_distance": "15.00",
+    "channel_location_distance_unit": "ft",
+    "channel_stability": "Firm",
+    "channel_material": "CobblesBoulders",
+    "channel_evenness": "Uneven",
+    "horizontal_velocity_description": "Uneven",
+    "vertical_velocity_description": "Standard",
+    "longitudinal_velocity_description": "Pulsating",
+    "measurement_type": "BridgeDownstreamSide",
+    "last_modified": "2026-12-04T17:12:40.554471+00:00",
+    "channel_measurement_type": "point_velocity",
+    "channel_location_direction": "Downstream"
+   },
+   "id": "8e9f8a66-133a-48b8-8fff-0a2e4a899677",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -74.9796666666667,
+     41.9464166666667
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "d28627b2-a881-4914-a8ef-467ee58da4cc",
+    "monitoring_location_id": "USGS-01420500",
+    "field_visit_id": "7a91d6f1-e2e1-4d15-8fd2-ad4ec46e039f",
+    "measurement_number": "1240",
+    "time": "2026-03-12T15:02:55+00:00",
+    "channel_name": "main",
+    "channel_flow": "5260",
+    "channel_flow_unit": "ft^3/s",
+    "channel_width": "170",
+    "channel_width_unit": "ft",
+    "channel_area": "877",
+    "channel_area_unit": "ft^2",
+    "channel_velocity": "6.00",
+    "channel_velocity_unit": "ft/s",
+    "channel_location_distance": "0.00",
+    "channel_location_distance_unit": "ft",
+    "channel_stability": "Firm",
+    "channel_material": "CobblesBoulders",
+    "channel_evenness": "Uneven",
+    "horizontal_velocity_description": "Uneven",
+    "vertical_velocity_description": "Standard",
+    "longitudinal_velocity_description": "Pulsating",
+    "measurement_type": "BridgeDownstreamSide",
+    "last_modified": "2026-12-04T17:12:40.554471+00:00",
+    "channel_measurement_type": "adcp",
+    "channel_location_direction": "AtTheGage"
+   },
+   "id": "d28627b2-a881-4914-a8ef-467ee58da4cc",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -74.9796666666667,
+     41.9464166666667
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "a54dba63-4e80-40ae-b104-6b4aea2a95cd",
+    "monitoring_location_id": "USGS-01420500",
+    "field_visit_id": "3c1b404b-3014-4d11-9451-78bdefdbfc96",
+    "measurement_number": "1241",
+    "time": "2026-06-24T15:27:22+00:00",
+    "channel_name": "DS Bridge",
+    "channel_flow": "171",
+    "channel_flow_unit": "ft^3/s",
+    "channel_width": "80.0",
+    "channel_width_unit": "ft",
+    "channel_area": "177",
+    "channel_area_unit": "ft^2",
+    "channel_velocity": "0.97",
+    "channel_velocity_unit": "ft/s",
+    "channel_location_distance": "75.00",
+    "channel_location_distance_unit": "ft",
+    "channel_stability": "Firm",
+    "channel_material": "CobblesBoulders",
+    "channel_evenness": "Uneven",
+    "horizontal_velocity_description": "Uneven",
+    "vertical_velocity_description": "Standard",
+    "longitudinal_velocity_description": "Steady",
+    "measurement_type": "BridgeDownstreamSide",
+    "last_modified": "2026-12-04T17:12:40.554471+00:00",
+    "channel_measurement_type": "adcp",
+    "channel_location_direction": "Upstream"
+   },
+   "id": "a54dba63-4e80-40ae-b104-6b4aea2a95cd",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -74.9796666666667,
+     41.9464166666667
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "986b0697-df8b-4c0f-a776-e2a167c301cd",
+    "monitoring_location_id": "USGS-01420500",
+    "field_visit_id": "5a01e1d1-db24-4844-933e-5943363046d8",
+    "measurement_number": "1242",
+    "time": "2026-07-29T14:13:30+00:00",
+    "channel_name": "BeaverKill_1",
+    "channel_flow": "15200",
+    "channel_flow_unit": "ft^3/s",
+    "channel_width": "153",
+    "channel_width_unit": "ft",
+    "channel_area": "1440",
+    "channel_area_unit": "ft^2",
+    "channel_velocity": "10.5",
+    "channel_velocity_unit": "ft/s",
+    "channel_location_distance": "35.00",
+    "channel_location_distance_unit": "ft",
+    "channel_stability": "Firm",
+    "channel_material": "CobblesBoulders",
+    "channel_evenness": "Even",
+    "horizontal_velocity_description": "Uneven",
+    "vertical_velocity_description": "Standard",
+    "longitudinal_velocity_description": "Pulsating",
+    "measurement_type": "BridgeDownstreamSide",
+    "last_modified": "2026-12-04T17:12:40.554471+00:00",
+    "channel_measurement_type": "point_velocity",
+    "channel_location_direction": "Upstream"
+   },
+   "id": "986b0697-df8b-4c0f-a776-e2a167c301cd",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -74.9796666666667,
+     41.9464166666667
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "b9450281-9397-4ff5-a152-25cbdae42809",
+    "monitoring_location_id": "USGS-01420500",
+    "field_visit_id": "5a01e1d1-db24-4844-933e-5943363046d8",
+    "measurement_number": "1243",
+    "time": "2026-07-29T15:08:00+00:00",
+    "channel_name": "BeaverKill_2",
+    "channel_flow": "13800",
+    "channel_flow_unit": "ft^3/s",
+    "channel_width": "162",
+    "channel_width_unit": "ft",
+    "channel_area": "1440",
+    "channel_area_unit": "ft^2",
+    "channel_velocity": "9.56",
+    "channel_velocity_unit": "ft/s",
+    "channel_location_distance": "35.00",
+    "channel_location_distance_unit": "ft",
+    "channel_stability": "Firm",
+    "channel_material": "CobblesBoulders",
+    "channel_evenness": "Uneven",
+    "horizontal_velocity_description": "Uneven",
+    "vertical_velocity_description": "Standard",
+    "longitudinal_velocity_description": "Pulsating",
+    "measurement_type": "BridgeDownstreamSide",
+    "last_modified": "2026-12-04T17:12:40.554471+00:00",
+    "channel_measurement_type": "point_velocity",
+    "channel_location_direction": "Upstream"
+   },
+   "id": "b9450281-9397-4ff5-a152-25cbdae42809",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -74.9796666666667,
+     41.9464166666667
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "id": "8d9d3ac8-0bd5-40f1-a5c7-945f26110391",
+    "monitoring_location_id": "USGS-01420500",
+    "field_visit_id": "e9fc88f7-0b28-4c79-9a59-447f2da6eefd",
+    "measurement_number": "1244",
+    "time": "2026-10-19T18:13:20+00:00",
+    "channel_name": "ADCP_USBridge",
+    "channel_flow": "303",
+    "channel_flow_unit": "ft^3/s",
+    "channel_width": "67.1",
+    "channel_width_unit": "ft",
+    "channel_area": "296",
+    "channel_area_unit": "ft^2",
+    "channel_velocity": "1.02",
+    "channel_velocity_unit": "ft/s",
+    "channel_location_distance": "95.00",
+    "channel_location_distance_unit": "ft",
+    "channel_stability": "Firm",
+    "channel_material": "CobblesBoulders",
+    "channel_evenness": "Uneven",
+    "horizontal_velocity_description": "Uneven",
+    "vertical_velocity_description": "Standard",
+    "longitudinal_velocity_description": "Steady",
+    "measurement_type": "BridgeUpstreamSide",
+    "last_modified": "2026-12-04T17:12:40.554471+00:00",
+    "channel_measurement_type": "adcp",
+    "channel_location_direction": "Upstream"
+   },
+   "id": "8d9d3ac8-0bd5-40f1-a5c7-945f26110391",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     -74.9796666666667,
+     41.9464166666667
+    ]
+   }
+  }
+ ]
+}

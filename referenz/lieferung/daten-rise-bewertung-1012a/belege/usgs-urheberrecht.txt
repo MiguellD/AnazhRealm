@@ -1,0 +1,4 @@
+Auszug, abgerufen 10.12.2026 von https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits :
+„USGS-authored or produced data and information are considered to be in the U.S. Public Domain.“ (Nutzungsbedingung der USGS; Quelle der Bilder: öffentlicher S3-Behälter usgs-nims-images, HIVIS-Kamerakatalog)
+
+RISE-Freigabe: Reneau, P.C., and Johnson, K.E., 2024, Imagery training dataset for the River Imagery Sensing (RISE) application: U.S. Geological Survey data release, https://doi.org/10.5066/P92QS4YE. Metadaten (belege/rise_metadaten_FGDC.xml): useconst „None. Users are advised to read the dataset's metadata thoroughly to understand appropriate use and data limitations.“

@@ -1,0 +1,9 @@
+V-planet.wasser.wasserfall-S4-yosemite-standpunkt-jahreszeit-reihe — Suchweg 10.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API): Commons: Kategorien zu Yosemite Falls (202 Dateien), Standpunkt-Abgleich mit OpenCV (ORB, Brute-Force, Lowe-Verhältnis 0,75, RANSAC); Suche nach festen Wasserfall-Kameras: NPS-Webcam, USGS-HIVIS (keine natürlichen Fälle), Commons-Videosuche.
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „waterfall seasons“ → 240 Treffer, erste: Waterfall (seasonal...) | Autumn | Magic Lights; Einzelbilder ohne Reihe vom selben Standpunkt mit belegter Zeit, nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „waterfall seasons“ → 11 Beobachtungen; je Beobachtung ein Tag, keine Reihe, nicht übernommen.
+4. US-Behörden (Public domain): USGS NWIS: Tagesmittel 00060 für die Station 11266500; HIVIS-Kamerakatalog (1457 Kameras) auf Wasserfälle durchsucht: nur Wehre.
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „waterfall discharge seasons fixed camera“ → 4 Treffer, erste Titel: ESICM LIVES 2026. | ESICM LIVES 2025; Titel gesichtet, keine Bildreihe übernommen.
+Übernommen: Zwölf Fotos aus einem Standpunkt-Cluster.
+Vorgemerkt: Fest montierte Wasserfallkamera; Dezember, Januar, März.
+Lücke: Keine feste Kamera; Pegel nicht am Fall.

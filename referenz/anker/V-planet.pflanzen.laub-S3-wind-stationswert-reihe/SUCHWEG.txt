@@ -1,0 +1,9 @@
+V-planet.pflanzen.laub-S3-wind-stationswert-reihe — Suchweg 10.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API): Videosuche (Kategorie Videos of winds, 66 Dateien; Kategorie Videos of trees) und Auswahl nach Ort, Datum und Uhrzeit; Stationssuche: NOAA ISD (Stationsliste isd-history.csv, nächste Stationen je Aufnahmeort), SMHI (Parameter 4 und 21), GeoSphere (Stationsliste klima-v2-10min).
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „wind speed trees video station“ → 0 Treffer; Einzelbilder ohne Reihe vom selben Standpunkt mit belegter Zeit, nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „wind speed trees video station“ → 0 Beobachtungen; je Beobachtung ein Tag, keine Reihe, nicht übernommen.
+4. US-Behörden (Public domain): NOAA und NWS: ISD-Stationsdaten KPIE, Clearwater Beach, KEYW (Public domain). USGS hat keine Windstationen an den Orten.
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „wind speed anemometer leaves video“ → 34 Treffer, erste Titel: Seasonal collection of in situ optical and thermal images dataset and  | Model experiments and theory of flame front propagation in forest fire; Titel gesichtet, keine Bildreihe übernommen.
+Übernommen: Vier Videos: Debby (8 Bilder), Laura (8), Ystad (6), Steiermark (8).
+Vorgemerkt: Minneapolis, Indianapolis, Valencia, Herzliya, Appleton Farms, Cool breeze, Faculty of Geography, Chaya (Gründe in ANTWORT.md).
+Lücke: Kein Stationswert am Aufnahmeort selbst; Aufnahmeuhrzeit fehlt bei drei von vier Videos.

@@ -1,0 +1,7 @@
+# V-planet.wasser.fluss-S6-rise-nev-reihe
+
+Stand 10.12.2026 (Zürich), Runde 9.
+
+RISE-Datenfreigabe der USGS (DOI 10.5066/P92QS4YE): Ausgewertet wurde die CSV-Datei 01437500_NeversinkRiverAtGodeffroyNY.csv (14977 Zeilen, 2019-03-06 bis 2022-04-05). Die Bilder der Freigabe liegen in 7z-Archiven (0,2 bis 26 GB), die ich von hier nicht laden konnte (die Download-Adresse des ScienceBase-Managers lieferte eine HTML-Seite statt des Archivs, der S3-Behälter antwortete 403). Dieselben Kamerabilder mit identischem Zeitstempel liegen aber im öffentlichen HIVIS-Behälter der USGS (Kamera NY_Neversink_River_at_Godeffroy); daraus sind 18 Bilder gewählt, gleichmässig über den Wertebereich des Abflusses (82.6 bis 7460 ft³ pro s) bei Tageslicht (14 bis 19 Uhr UTC), höchstens zwei je Monat. Zu jedem Bild stehen die Werte der CSV-Zeile (Abfluss, Pegel, Wassertemperatur, jeweils mit Qualitätscode; A heisst approved).
+Wassertemperatur ist beim Neversink vorhanden.
+Grenzen: Der Neversink-Ausschnitt wechselt: bis Mai 2020 blickt die Kamera quer über den Fluss auf die Brücke, ab September 2021 steht sie anders (Wald im Hintergrund, Brücke von der Seite); die Bilder 15 bis 18 gehören zur neuen Aufstellung. Die Bildgleichheit zwischen HIVIS-Bild und dem Bild im 7z-Archiv ist nicht per Hash geprüft (gleiche Kamera, gleiche Sekunde im Dateinamen). Die Wetterspalten der Freigabe (Wind, Temperatur, Niederschlag) stammen laut Metadaten aus Meteostat und werden hier nicht verwendet, weil die Lizenz von Meteostat nicht in die erlaubte Liste fällt.

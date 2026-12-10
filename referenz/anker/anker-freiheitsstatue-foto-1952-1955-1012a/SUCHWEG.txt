@@ -1,0 +1,9 @@
+anker-freiheitsstatue-foto-1952-1955-1012a — Suchweg 10.12.2026 (Zürich), Quellen-Leiter in fünf Stufen
+1. Wikimedia Commons (API): Commons-Volltextsuche (11 Anfragen: Statue of Liberty 1952, 1953, 1954, 1955, 1950s, Liberty Island 1953, Rizzuto u. a.), Kategorien „Statue of Liberty in 1953“, „in the 1950s“, „by year“; Library of Congress (Antwort 403 mit Prüfseite, nicht abgerufen).
+2. Openverse (api.openverse.org, images, license=cc0,by,by-sa,pdm): „Statue of Liberty 1953“ → 8 Treffer, erste: File:Spinozamonument Amsterdam.jpg | Philadelphia City Hall, Philadelphia, Pennsylvania | Philadelphia City Hall, Philadelphia, Pennsylvania; Einzelbilder ohne Reihe vom selben Standpunkt mit belegter Zeit, nicht übernommen.
+3. iNaturalist (api.inaturalist.org, photo_license=cc0,cc-by,cc-by-sa, research grade): „Statue of Liberty 1953“ → 0 Beobachtungen; je Beobachtung ein Tag, keine Reihe, nicht übernommen.
+4. US-Behörden (Public domain): NARA und Library of Congress: nicht zugänglich von der Box (Cloudflare-Prüfseite); zwei Dateien kommen als Commons-Kopien von LoC-Bildern.
+5. CC-BY-Zeitschriften (Europe PMC, OPEN_ACCESS:y, LICENSE „CC BY“): „Statue of Liberty 1953 photograph“ → 0 Treffer; Titel gesichtet, keine Bildreihe übernommen.
+Übernommen: Zwei echte Fotos (1952, 1955).
+Vorgemerkt: Anefo-Reproduktion 1953 (bereits in 0912z), Postkarte 1951, Rizzuto 08.1954 (Lizenz „No restrictions“).
+Lücke: Kein Foto von 1953 selbst.

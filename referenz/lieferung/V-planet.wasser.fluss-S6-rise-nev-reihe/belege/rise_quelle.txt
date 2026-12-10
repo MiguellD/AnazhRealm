@@ -1,0 +1,3 @@
+USGS Data Release „Imagery training dataset for the River Imagery Sensing (RISE) application“, Reneau, P.C., and Johnson, K.E., 2024, https://doi.org/10.5066/P92QS4YE (ScienceBase-Objekt 62547935d34e21f8276f425d).
+Verwendet: die CSV-Datei 01437500_NeversinkRiverAtGodeffroyNY.csv der Freigabe (Spalten sitenum, dir, cameratimestamp, NWIStimestamp, NWISdiff, 00010, 00060, 00065 und je Parameter ein _cd-Qualitätscode, A = approved). Die Spalten ab METEOtimestamp (Wetterdaten) werden nicht verwendet.
+Das Bild zu einer Zeile ist hier das HIVIS-Bild der gleichen Kamera mit identischem Zeitstempel (S3-Behälter usgs-nims-images); die 7z-Archive der Freigabe waren auf diesem Weg nicht abrufbar, die Bildgleichheit wurde nicht per Hash geprüft.

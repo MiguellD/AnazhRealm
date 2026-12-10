@@ -1,0 +1,4 @@
+Auszüge, abgerufen 10.12.2026:
+1) NCEI Open Data Policy (https://www.ncei.noaa.gov/sites/default/files/2023-12/NCEI%20PD-10-2-02%20-%20Open%20Data%20Policy%20Signed.pdf), Abschnitt 4a: „Environmental data and information produced by NOAA or any Federal agency are available fully and openly to data users ... These data are in the public domain in the United States.“
+2) Registry of Open Data on AWS, NOAA ISD (https://registry.opendata.aws/noaa-isd/): „NOAA data disseminated through NODD are open to the public and can be used as desired.“
+Abruf der Daten: https://www.ncei.noaa.gov/access/services/data/v1?dataset=global-hourly (Stationsnummer, Zeitraum, Format json). Verwendet werden nur Stationen in den USA (Flughafen- und Küstenstation).
