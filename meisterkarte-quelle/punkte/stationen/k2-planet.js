@@ -1623,14 +1623,23 @@ L.perspektive("geologie", (() => {
                         if (e >= 10) verformt++;
                     }
                 // die steilsten Wände der Lage (hangauf fx/fz): der Fächer stellt das Ego 40 m hangab vor jede (vision/pruefer/faecher.cjs gebirge#1)
-                for (const q of steil) q.yEgo = Math.round(K.hoehe(L, q.x - q.fx * 40, q.z - q.fz * 40, true) * 100) / 100;
-                return { zone, waende, verformt, einS, einQ, bilder: steil, breite, laenge };
+                // DAS MASS DER FALTE je steile Wand aus dem Kern (felsFalte: λ/t quer zum Streichen, Scharniere je 100 m Wand; Currie 1962: 27 ± 8)
+                let lamS = 0, lamN = 0, scharS = 0;
+                for (const q of steil) {
+                    q.yEgo = Math.round(K.hoehe(L, q.x - q.fx * 40, q.z - q.fz * 40, true) * 100) / 100;
+                    if (typeof K.felsFalte !== "function") continue;
+                    const f = K.felsFalte(L, q.x, q.z, q.fx, q.fz, 100);
+                    q.scharniere = f.scharniere;
+                    scharS += f.scharniere;
+                    if (f.lambdaJeDicke != null) (lamS += f.lambdaJeDicke), lamN++;
+                }
+                return { zone, waende, verformt, einS, einQ, bilder: steil, breite, laenge, lamS, lamN, scharS, steilN: steil.length };
             };
             // DAS BILD VOR DEM FÄCHER: 200 Lagen × 1 km² brauchen den Deckel der Leiter — geschossen danach, lag kein Bild mehr darin
             // (Nachtrag 01:09: „Bild fehlt (kein Bild im Deckel der Leiter)“); die Pose steht in der Heimat, die Lagen reisen nicht
             const bild = M.bildVorab; // das Auge fuhr vor der Arbeit (M.vorAuge)
             const RF = await FAECHER((c) => H.seite(c), {
-                gesetz: { fn: FELS_AN, export: "voxel-worker.js planetOrtAuftrag (die Zone: orogenAktiv · orogenStaerke · krusteAlterMa) · gelaende-core.js felsEinfall (das Einfallen der Lage)", leser: "gelaende-core.js felsGeologie (die Bänke im Fels-Stoff: Vertex felsStoff und Shader felsFein/felsWelle)" },
+                gesetz: { fn: FELS_AN, export: "voxel-worker.js planetOrtAuftrag (die Zone: orogenAktiv · orogenStaerke · krusteAlterMa) · gelaende-core.js felsEinfall (das Einfallen der Lage) · gelaende-core.js felsFalte (λ/t und Scharniere der Wand)", leser: "gelaende-core.js felsGeologie (die Bänke im Fels-Stoff: Vertex felsStoff und Shader felsFein/felsWelle)" },
                 adressen: { orte: Array.from({ length: U[1].orte }, (_, j) => j) },
                 mit: { halb: U[1].halb },
                 ms: U[1].ms,
@@ -1641,6 +1650,9 @@ L.perspektive("geologie", (() => {
                     zonen: { wie: "verschieden", feld: "zone", nur: (a, w) => w.zone === "kollision" || w.zone === "kraton" },
                     // die Streuung des Einfallens über ALLE Wände der Orte (Grad) — EIN Einfallen für jede Wand ist 0
                     einfallStreu: { wie: (v, aus) => { const n = aus.reduce((s, x) => s + x.w.waende, 0); if (!n) return 0; const m = aus.reduce((s, x) => s + x.w.einS, 0) / n; return Math.sqrt(Math.max(0, aus.reduce((s, x) => s + x.w.einQ, 0) / n - m * m)); }, feld: "waende" },
+                    // die Falte der Kollisions-Wände: λ/t (Soll 27 ± 8) und Scharniere je 100 m Wand (Soll ≥ 3, das Auge sieht die Welle)
+                    lambdaJeDicke: { wie: (v, aus) => { const n = aus.reduce((s, x) => s + (x.w.lamN || 0), 0); return n ? aus.reduce((s, x) => s + (x.w.lamS || 0), 0) / n : null; }, feld: "zone", nur: (a, w) => w.zone === "kollision" },
+                    scharniere: { wie: (v, aus) => { const n = aus.reduce((s, x) => s + (x.w.steilN || 0), 0); return n ? aus.reduce((s, x) => s + (x.w.scharS || 0), 0) / n : null; }, feld: "zone", nur: (a, w) => w.zone === "kollision" },
                 },
                 schlecht: { feld: "waende", richtung: "max" },
                 pose: (a, w) => "Ego vor der Wand der Lage " + w.breite + "°/" + w.laenge + "° (" + w.zone + ")",
@@ -1662,7 +1674,7 @@ L.perspektive("geologie", (() => {
             const einStreu = w.ein.length ? Math.sqrt(w.ein.reduce((s, x) => s + (x - einMittel) * (x - einMittel), 0) / w.ein.length) : 0;
             aus[1] = {
                 werte: { verformtProzent: r3(RF.werte.kollision), kratonProzent: r3(RF.werte.kraton) },
-                zeuge: { antworten: w.n + RF.adressen, waende: w.wand + (RF.werte.waende || 0), zonen: RF.werte.zonen || 0, einfallGrad: r3(einMittel), einfallStreuGrad: r3(RF.werte.einfallStreu != null ? RF.werte.einfallStreu : einStreu), einfallStreuHeimatGrad: r3(einStreu), streichenGrad: r3(w.streichenGrad), adressen: RF.adressen, ohneFaehigkeit: RF.fehltAn.length },
+                zeuge: { antworten: w.n + RF.adressen, waende: w.wand + (RF.werte.waende || 0), zonen: RF.werte.zonen || 0, einfallGrad: r3(einMittel), einfallStreuGrad: r3(RF.werte.einfallStreu != null ? RF.werte.einfallStreu : einStreu), einfallStreuHeimatGrad: r3(einStreu), streichenGrad: r3(w.streichenGrad), adressen: RF.adressen, ohneFaehigkeit: RF.fehltAn.length, lambdaJeDicke: r3(RF.werte.lambdaJeDicke), scharniereJe100m: r3(RF.werte.scharniere) },
                 auge: bild,
             };
             if (RF.fehlt) aus[1].taeter = "Leser fehlt: " + RF.fehlt + " · " + RF.akte;
