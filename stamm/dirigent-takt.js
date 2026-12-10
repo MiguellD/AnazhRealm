@@ -827,35 +827,21 @@ class AnazhRealm_dirigent_takt {
         else A.grund = Z.grund || W.grund || null;
     }
     // DER STILLE HALTER (ankunft2, A17, `halterStill`): je Term des Blicks — die Lücken des Weltbilds (`Z.still`) und die Leute und
-    // Wagen (`Z.terme`) — das Urteil über seinen Stillstand: nach `ziehS` wird er einmal nachgezogen (`_ankunftZiehe`), ab `grobS`
-    // zählt er nicht mehr zu seiner Stufe (die Stufe steht mit dem groben Glied) und der Nerv nennt ihn einmal beim Namen. Die Ankunft
-    // trägt `gezogen` (je Term die Sekunde des Zugs) und `grob` (je Term sein Halter). O(Terme) je Takt, nur solange sie offen ist
+    // Wagen (`Z.terme`) — ein ZEUGE, kein Richter: steht ein Halter `meldeS` still, nennt der Nerv ihn einmal beim Namen; die Stufe
+    // bleibt offen, bis ihr Bild steht. Bis hier zog ihn ein Nachzieher nach 10 s an den Kopf der Schlange (`_ankunftZiehe`) und ab
+    // 60 s gab ihn eine grobe Freigabe ohne Bild frei — beides fiel mit der Ursache: die Schlange der Karten ordnet je Bild der Schirm
+    // (`karteRang`), und der Term der Bauten fragt den Kegel des Culls (`_stadtAusserKegel`). O(Terme) je Takt, nur solange sie offen ist
     _halterStillUrteil(A, Z, s) {
         const H = A.still || (A.still = {});
         const G = AnazhRealm.HALTER_STILL;
         const urteile = (k, S) => {
-            const u = AnazhRealm.halterStill(H, k, AnazhRealm.halterZeichen(S.n, S.halter), s);
-            if (u === "zieh") return void (((A.gezogen || (A.gezogen = {}))[k] = s), this._ankunftZiehe(k, S.zeuge));
-            if (!u) return;
+            if (AnazhRealm.halterStill(H, k, AnazhRealm.halterZeichen(S.n, S.halter), s) !== "still!") return;
             const stufe = AnazhRealm.ANKUNFT_TERME[k];
-            if (stufe) Z[stufe] = Math.max(0, Z[stufe] - S.n);
-            else Z.sonst = Math.max(0, Z.sonst - S.n);
-            (A.grob || (A.grob = {}))[k] = String(S.halter || k).slice(0, 200);
-            if (u === "grob!")
-                this._bruchMelden(`ANKUNFT STEHT GROB: ${stufe ? `die Stufe ${stufe}` : "das Bild"} der Ankunft „${A.art}“ hielt der Term ${k} ${Math.round(s - H[k].ab)} s still, nachgezogen bei ${A.gezogen && A.gezogen[k] != null ? A.gezogen[k] : "–"} s — es hielt: ${A.grob[k]} (Schwelle ${G.grobS} s, Deckel des ersten Weltbilds; Nielsen 1993: 10 s; Täter: der Halter, gelesen in stamm/dirigent-takt.js _halterStillUrteil)`); // prettier-ignore
+            this._bruchMelden(`ANKUNFT STEHT STILL: ${stufe ? `die Stufe ${stufe}` : "das Bild"} der Ankunft „${A.art}“ hält der Term ${k} ${Math.round(s - H[k].ab)} s ohne Regung — es hält: ${String(S.halter || k).slice(0, 200)} (Schwelle ${G.meldeS} s, Deckel des ersten Weltbilds; Nielsen 1993: 10 s; Täter: der Halter, gelesen in stamm/dirigent-takt.js _halterStillUrteil)`); // prettier-ignore
         };
         for (const k in Z.still) urteile(k, Z.still[k]);
         for (const k of ["blick", "zeichnet", "verkehr"]) if (Z.terme[k]) urteile(k, Z.terme[k]);
         for (const k in H) if (!Z.still[k] && !(k in Z.terme)) delete H[k]; // ein Term, der schloss, beginnt neu
-    }
-    // DER STILLE HALTER WIRD NACHGEZOGEN (ankunft2, A17; einmal je Stillstand, `halterStill` → "zieh"): der Zeuge eines Dings wacht auf
-    // (`_cullWecken`: sein gemerktes Nein zum Stand `_dockNein`/`_platzNein` und sein Schlaf auf einer Zusage, die nie kam, fallen, Cull
-    // und Stufen-Wahl fragen ihn im nächsten Gang); die Karte im Blick tritt an den Kopf ihrer Schlange (`_impostorBakeQueue`)
-    _ankunftZiehe(k, zeuge) {
-        if (zeuge && typeof zeuge === "object" && zeuge.position) return void this._cullWecken(zeuge);
-        const q = this._impostorBakeQueue;
-        const i = k === "karten" && q && zeuge != null ? q.indexOf(zeuge) : -1;
-        if (i > 0) q.unshift(q.splice(i, 1)[0]);
     }
     // DER WALD DER ANKUNFT IST OFFEN (ankunft3; Gebot 7: die Ankunft kostet, was der Schirm am NEUEN Ort zeigt): die jüngste Ankunft
     // ist ein Sprung oder eine andere Welt, sie steht noch nicht, und ihre Stufe wald trägt im Blick noch Offenes. Bis hier war der
@@ -4271,13 +4257,13 @@ AnazhRealm._ankunftArtMutante = (U, o) =>
     !U ? (o.weltbildDa ? "tausch" : "laden") : o.welt !== U.welt ? "welt" : o.sprung ? "sprung" : o.tausch !== U.tausch ? "tausch" : null; // prettier-ignore
 // DER VERLAUF JE TERM (`_ankunftStufenTakt`): eine Probe je `schrittS` Sekunden, höchstens `n` (die erste bleibt, die zweite fällt)
 AnazhRealm.ANKUNFT_VERLAUF = Object.freeze({ schrittS: 1, n: 120 });
-// DER STILLE HALTER (ankunft2, A17; D9/Schlange; DENKWEISE Satz 8: „die Ankunft wartet nie auf ein Gedächtnis; zur Frist steht das grobe
-// Glied“): ein Term, dessen Zahl und Halter sich `ziehS` Sekunden nicht regen, wird EINMAL nachgezogen (`_ankunftZiehe`: sein Zeuge
-// wacht auf, zuerst in die Schlange); regt er sich bis `grobS` nicht, hält er seine Stufe nicht mehr — sie steht mit dem groben Glied,
-// das schon zeichnet, und der Nerv ANKUNFT STEHT GROB nennt ihn. Bis hier hielt EIN Ding im Blick ohne Bild die Stufe ohne Ende (OMEN
-// :4851 10.12. 02:38: bauten seit 17 902 s, alemannisch #244348 in 63 m; :4496 wald 151 s an EINER Karte der `_impostorBakeQueue`).
+// DER STILLE HALTER (ankunft2, A17; D9/Schlange): ein ZEUGE, kein Richter — ein Term, dessen Zahl und Halter sich `meldeS` Sekunden
+// nicht regen, nennt der Nerv ANKUNFT STEHT STILL einmal beim Namen; seine Stufe bleibt offen, bis ihr Bild steht (DENKWEISE Satz 8:
+// kein Nachzieher, keine Freigabe ohne Bild). Die Ursache der bekannten Fälle fiel an der Wurzel: die Back-Schlange der Karten ordnet
+// je Bild der Schirm (`karteRang`, bis hier „einmal im Blick“ für immer — :4496 wald 151 s an EINER Karte der `_impostorBakeQueue`),
+// der Term der Bauten fragt den Kegel des Culls (`_stadtAusserKegel` — OMEN :4851: bauten 17 902 s, alemannisch #244348 in 63 m).
 // Band: Nielsen 1993 (Usability Engineering 5.5) — nach 10 s wandert die Aufmerksamkeit; der Deckel des ersten Weltbilds 60 s
-AnazhRealm.HALTER_STILL = Object.freeze({ ziehS: 10, grobS: 60 }); // grobS = WELTBILD_DECKEL_MS
+AnazhRealm.HALTER_STILL = Object.freeze({ meldeS: 60 }); // meldeS = WELTBILD_DECKEL_MS
 // das Zeichen eines Halters (rein): seine Zahl und sein Satz ohne Abstand und ohne Klammer — die Schlange hinter ihm und der Schritt
 // des Spielers regen ihn nicht, nur ein anderes Ding oder eine andere Zahl
 AnazhRealm.halterZeichen = (n, halter) =>
@@ -4285,19 +4271,17 @@ AnazhRealm.halterZeichen = (n, halter) =>
         .replace(/\([^)]*\)/g, "")
         .replace(/in \d+ m/g, "")
         .trim()}`;
-// das Urteil über einen Term (rein, O(1)): das Gedächtnis `H` je Term `k` { zeichen, ab, gezogen, grob }, das Zeichen jetzt und die
-// Sekunde der Ankunft `s` → null (er regt sich oder wartet) · "zieh" (einmal, nach `ziehS`) · "grob!" (der erste Takt am Deckel) ·
-// "grob" (jeder weitere)
+// das Urteil über einen Term (rein, O(1)): das Gedächtnis `H` je Term `k` { zeichen, ab, laut }, das Zeichen jetzt und die Sekunde
+// der Ankunft `s` → null (er regt sich oder wartet) · "still!" (der erste Takt an `meldeS`, der Nerv spricht) · "still" (jeder weitere)
 AnazhRealm.halterStill = function (H, k, zeichen, s, G = AnazhRealm.HALTER_STILL) {
     const h = H[k];
-    if (!h || h.zeichen !== zeichen) return void (H[k] = { zeichen, ab: s, gezogen: false, grob: false });
-    const still = s - h.ab;
-    if (still >= G.grobS) return h.grob ? "grob" : ((h.grob = true), "grob!");
-    if (still >= G.ziehS && !h.gezogen) return ((h.gezogen = true), "zieh");
-    return null;
+    if (!h || h.zeichen !== zeichen) return void (H[k] = { zeichen, ab: s, laut: false });
+    if (s - h.ab < G.meldeS) return null;
+    return h.laut ? "still" : ((h.laut = true), "still!");
 };
-// der Selbsttest (in der Seite, `lies`): der Fall der OMEN — EIN Ding hält still → nach 10 s gezogen, nach 60 s grob, einmal laut; ein
-// Halter, der sich regt, bleibt still; die Schlange hinter ihm regt ihn nicht. `f` nimmt die Mutante (der Stand bis A17) → [Fehler]
+// der Selbsttest (in der Seite, `lies`): der Fall der OMEN — EIN Ding hält still → der Nerv spricht nach 60 s genau einmal und hält ihn
+// still bis zum Ende (keine Freigabe); ein Halter, der sich regt, bleibt still; die Schlange hinter ihm regt ihn nicht. `f` nimmt die
+// Mutante (ein Nerv, der nie spricht) → [Fehler]
 AnazhRealm._halterStillSelbsttest = function (f = AnazhRealm.halterStill) {
     const F = [];
     const H = {};
@@ -4306,19 +4290,18 @@ AnazhRealm._halterStillSelbsttest = function (f = AnazhRealm.halterStill) {
     for (let s = 0; s <= 17902; s += s < 120 ? 1 : 600)
         urteil.push([s, f(H, "bauten", z(1, 31 - (s % 7), 63 + (s % 3)), s)]);
     const erst = (u) => (urteil.find(([, x]) => x === u) || [])[0];
-    if (erst("zieh") !== 10) F.push(`der stille Halter wird nicht nach 10 s gezogen (${erst("zieh")})`);
-    if (erst("grob!") !== 60) F.push(`die Stufe steht nicht am Deckel 60 s grob (${erst("grob!")})`);
-    if (urteil.filter(([, x]) => x === "grob!").length !== 1)
-        F.push("der Nerv meldet den groben Halter nicht genau einmal");
-    if (urteil[urteil.length - 1][1] !== "grob") F.push("nach 17 902 s hält der stille Halter die Stufe wieder");
+    if (erst("still!") !== 60) F.push(`der Nerv nennt den stillen Halter nicht am Deckel 60 s (${erst("still!")})`);
+    if (urteil.filter(([, x]) => x === "still!").length !== 1)
+        F.push("der Nerv meldet den stillen Halter nicht genau einmal");
+    if (urteil[urteil.length - 1][1] !== "still") F.push("nach 17 902 s gilt der stille Halter nicht mehr als still");
     const R = {};
     let regt = 0;
     for (let s = 0; s <= 120; s++)
         if (f(R, "karten", AnazhRealm.halterZeichen(1 + (s % 5), "Karten im Blick"), s)) regt++;
-    if (regt) F.push(`ein Halter, der sich je Sekunde regt, wird ${regt}-mal gezogen oder grob`);
+    if (regt) F.push(`ein Halter, der sich je Sekunde regt, wird ${regt}-mal still gemeldet`);
     return F;
 };
-// die Mutante: kein Urteil — der stille Halter hält ohne Ende (der Stand bis A17); der Selbsttest muss fallen
+// die Mutante: ein Nerv, der nie spricht — der stille Halter hält ohne Ende und ohne Namen; der Selbsttest muss fallen
 AnazhRealm._halterStillMutante = () => null;
 // DAS OFFENE MELDET SICH (`_weltOffenAlter`): so lange (s) darf ein offenes Feld bei stehender Ankunft still stehen, dann nennt es
 // sich einmal laut mit seinem Halter — das Fenster der Ruhe des Preises (60 s, `PREIS_RUHE_S`), das Soll des Markts ≤ 60 s

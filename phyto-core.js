@@ -976,6 +976,7 @@
         karteSaumSchluessel,
         karteSaumMuster,
         karteMasse,
+        karteRang,
         impostorMips,
         bc1Kodiere,
         bc3Kodiere,
@@ -2142,6 +2143,7 @@
         lodCrossfadeMask: lodCrossfadeMask, // W5.3 — die EINE Studio-Dither-Blenden-Quelle (FIX v37)
         KARTEN_GESETZ: KARTEN_GESETZ, // W6 — der Karten-Atlas: Schwelle · Normal-Teiler · kleinste Mip-Seite
         karteMasse: karteMasse,
+        karteRang: karteRang, // GLIED Ankunft/Schlange — der Rang einer Karte in der Back-Schlange aus dem Schirm (Funkhouser 1993)
         karteRinge: karteRinge, // lod.K3 — die Hebungs-Ringe der Schicht (die Atlas-Diät)
         karteGlaetteGaenge: karteGlaetteGaenge,
         impostorMips: impostorMips,

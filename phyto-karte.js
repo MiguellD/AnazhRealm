@@ -496,6 +496,15 @@
     //           vierten Kanal der Normale (kein eigenes Ziel)
     // `R` (karteRinge): die Schicht trägt die Hebungs-Ringe — ihre Höhe ist die der Bänder, die Mip-Kette endet an der
     // kleinsten Ansicht; ohne R die eine waagrechte Reihe (V Ansichten in voller Zelle).
+    // GLIED Ankunft/Schlange — Funkhouser & Séquin 1993 (SIGGRAPH '93, 247–254): der Nutzen wird je Bild neu gerechnet, nur
+    // für das potenziell Sichtbare. Der Rang einer Karte in der Back-Schlange ist eine FUNKTION des Schirms: der Abzug
+    // zuerst (-1), dann was der Kegel JETZT zeigt (0), dann das Übrige (1), der Jahres-Drift zuletzt (2); innerhalb des Rangs
+    // die Bedarfs-Weite d2. Kein gehaltener Wert („einmal im Blick“) — wer sich dreht, ordnet die Schlange im nächsten Bild um.
+    function karteRang(abzug, drift, imBlick, d2) {
+        if (abzug) return -1;
+        const r = drift ? 2 : imBlick ? 0 : 1;
+        return r * 1e31 + (Number.isFinite(d2) ? Math.min(d2, 1e30) : 1e30);
+    }
     function karteMasse(cw, ch, V, nt, fmt, R) {
         const w = cw | 0,
             h = R ? R.hoehe : (ch | 0) * (V | 0),
@@ -1520,6 +1529,7 @@
         karteSaumSchluessel,
         karteSaumMuster,
         karteMasse,
+        karteRang,
         impostorMips,
         bc1Kodiere,
         bc3Kodiere,

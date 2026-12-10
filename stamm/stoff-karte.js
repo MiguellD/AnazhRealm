@@ -721,9 +721,15 @@ class AnazhRealm_stoff_karte {
     }
 
     // Eine neue Zelle (Schicht) im Atlas; mit echtem Renderer reiht sie ihren Bake sofort ein (nah zuerst über
-    // `_bedarfD2`). Rahmen und Pixel liefert der Bake; der Null-Renderer bäckt nie (der Aufrufer setzt den Rahmen).
+    // `karteRang`). Rahmen und Pixel liefert der Bake; der Null-Renderer bäckt nie (der Aufrufer setzt den Rahmen).
     _impostorZelleNeu(at, key, preset, variant, ov) {
+        const R = this;
         const z = {
+            // die Bedarfs-Weite² beim Lesen gerechnet (`_karteD2`), nie gehalten: der Text der Gesetz-Wurzel `_karteWeltBacken` bleibt
+            // Byte für Byte, so backt ein Tausch des Rangs keine Karte neu (A17: der Rang ist kein Byte, Mokhov et al. 2018)
+            get _bedarfD2() {
+                return R._karteD2(this);
+            },
             key,
             idx: at.n++, // die erste Schicht (die Gestalt, die die Welt jetzt zeigt); die zweite legt `_karteZweiteBeginnt` (`zweitIdx`)
             _jahrSchicht: this._karteKahlBraucht() ? "kahl" : "voll",
@@ -733,7 +739,8 @@ class AnazhRealm_stoff_karte {
             frame: null,
             gebacken: false,
             gescheitert: false,
-            _bedarfD2: Infinity,
+            _leserWo: null, // der nächste Wartende (`_foundryBuildImpostorFlat`); Weg und Blick rechnet `karteRang` je Bild
+            _leserBlick: null,
             _flat: null,
             ende: null, // die Zusage der Karte: true gebacken, false gescheitert (`_karteEndet`)
             _endeLoes: null,
@@ -1071,20 +1078,50 @@ class AnazhRealm_stoff_karte {
             if (D) D.konto -= performance.now() - t0;
         }
     }
+    // Steht die Karte JETZT im Blick — der Kegel an einem ihrer Leser (`_leserBlick`, sonst der nächste), nie „einmal gesehen“
+    _karteImBlick(z) {
+        return !!z && this._karteRangVon(z).imBlick;
+    }
+    // DER RANG ALS GEDÄCHTNIS (Gebot 7, A17): `karteRang` je Zelle, sein Schlüssel trägt jede Eingabe — der Blick (`_ersterBlick`,
+    // ein Gegenstand, solange Kamera und Spieler stehen), die Phase des Blicks (`_blickRang`: vor dem Weltbild, Vorhang, Wald
+    // offen), die Leser (`_leserV`, studio-bruecke), Drift und Abzug. Gerechnet wird, wenn der Blick oder die Schlange sich
+    // ändert, nie je Takt: ein stehender Spieler zahlt je Karte einen Vergleich statt zweier Kegel-Proben.
+    _karteRangVon(z) {
+        const B = this._ersterBlick();
+        const nur = !this.state._weltbildDa || !!this._sprungVorhang || this._ankunftWaldOffen();
+        const drift = z._jahrDrift === true;
+        const abzug = !!z._abzug;
+        const m = z._rang;
+        if (m && m.B === B && m.nur === nur && m.v === z._leserV && m.drift === drift && m.abzug === abzug) return m;
+        const imBlick =
+            (z._leserBlick != null && this._rangImBlick(z._leserBlick)) ||
+            (z._leserWo != null && this._rangImBlick(z._leserWo));
+        const wert = globalThis.__phytoCore.karteRang(abzug, drift, imBlick, this._karteD2(z));
+        return (z._rang = { B, nur, v: z._leserV, drift, abzug, imBlick, wert });
+    }
+    // die Bedarfs-Weite² der Karte JETZT: der nächste Wartende in seinem Rang (`_foundryAuftragD2`, ohne Leser ∞)
+    _karteD2(z) {
+        return z && z._leserWo != null ? this._foundryAuftragD2(z._leserWo) : Infinity;
+    }
     // die Reihe eines Takts (`_tickKarteWelt`): die Karten der Schlange bis `bis`, die nächste zuerst
     _karteWeltReihe(at, q, bis, frist, nurHalbe) {
         const buch = this._karteWechselBuch(at);
         const blick = buch ? this._karteBlickZeile(at, buch, null) : null;
-        const d2 = (k) => {
+        // DER RANG AUS DEM SCHIRM (`karteRang`, GLIED Ankunft/Schlange): ein wartender Abzug (das Labor im Tor, `_karteAbzug`)
+        // zuerst, dann die Karten, die der Kegel JETZT zeigt (platz8, A9; Satz 8: das erste Bild nach dem Sprung wie kalt geladen),
+        // die zweite Schicht des Jahrs (`_jahrDrift`) zuletzt — das Gedächtnis je Zelle (`_karteRangVon`) rechnet nur, was Blick
+        // oder Leser änderten; steht die Reihe schon, bleibt es bei einem Gang über die Schlange.
+        const rangVon = (k) => {
             const z = at.zellen.get(k);
-            // ein wartender Abzug (das Labor im Tor, `_karteAbzug`) zuerst, die zweite Schicht des Jahrs (`_jahrDrift`) zuletzt
-            if (z && z._abzug) return -1;
-            // … und vor allen anderen die Karten im Schirm (platz8, A9; Satz 8: das erste Bild nach dem Sprung wie kalt geladen — an der
-            // OMEN, Akt 556, stand die letzte Karte im Schirm nach 10,9 s neu, im selben Takt wie die letzte außer Blick)
-            const rang = z && z._jahrDrift === true ? 2 : z && z._imBlick !== true ? 1 : 0;
-            return rang * 1e31 + (z && Number.isFinite(z._bedarfD2) ? Math.min(z._bedarfD2, 1e30) : 1e30);
+            return z ? this._karteRangVon(z).wert : 1e31 + 1e30;
         };
-        q.sort((a, b) => d2(a) - d2(b));
+        let geordnet = true;
+        for (let i = 1, vor = q.length ? rangVon(q[0]) : 0; geordnet && i < q.length; i++) {
+            const r = rangVon(q[i]);
+            if (r < vor) geordnet = false;
+            vor = r;
+        }
+        if (!geordnet) q.sort((a, b) => rangVon(a) - rangVon(b));
         // die halbe Karte zuerst
         if (at.offen && q.includes(at.offen.z.key)) q.unshift(...q.splice(q.indexOf(at.offen.z.key), 1));
         let n = 0;
@@ -1222,7 +1259,7 @@ class AnazhRealm_stoff_karte {
     // die ms je neu gebackener Karte (der Bake, `_karteWeltBacken`: ein Ruf, dessen Wert niemand nimmt — nie ein Glied des Gesetzes)
     _karteWechselGebacken(at, z, ms) {
         const W = at.gesetzWechsel;
-        if (W && W.buch) W.buch.backMs.push(z._imBlick === true ? Math.round(ms) : -Math.round(ms)); // negativ: außer Blick
+        if (W && W.buch) W.buch.backMs.push(this._karteImBlick(z) ? Math.round(ms) : -Math.round(ms)); // negativ: außer Blick
     }
     _karteWechselWarte(buch, z, e) {
         if (e === true) return;
@@ -1243,7 +1280,7 @@ class AnazhRealm_stoff_karte {
         if (buch.tZuletzt != null && t - buch.tZuletzt > 50 && (buch.lange || (buch.lange = [])).length < 200)
             buch.lange.push([s, Math.round(t - buch.tZuletzt)]);
         buch.tZuletzt = t;
-        const o = AnazhRealm.karteWechselOffen(at.zellen.values(), W.zu);
+        const o = AnazhRealm.karteWechselOffen(at.zellen.values(), W.zu, (z) => this._karteImBlick(z));
         for (let k = (W.offenJetzt == null ? W.neu : W.offenJetzt) - o.offen; k > 0; k--) buch.gelegt.push(s);
         [W.offenJetzt, W.imSchirmJetzt] = [o.offen, o.imSchirm];
         if (o.imSchirm === 0 && W.imSchirmS == null) W.imSchirmS = s;
@@ -2663,7 +2700,7 @@ class AnazhRealm_stoff_karte {
             [z._jahrSchicht, z._zweitOffen, z._platte, z._weltNeu, z._jahrDrift] = [s, false, undefined, true, false];
             if (!q.includes(z.key)) q.push(z.key);
             n++;
-            if (z._imBlick === true) imSchirm++;
+            if (this._karteImBlick(z)) imSchirm++;
         }
         // die Zahl je Wechsel des Gesetzes (`at.gesetzWechsel`): wie viele backen neu, wie viele standen schon darunter
         const stehen = [...at.zellen.values()].filter((z) => z.gebacken).length - n;
@@ -2854,7 +2891,12 @@ class AnazhRealm_stoff_karte {
                 this._karteSchichtReihen(z);
             }
             const L = z._liegt;
-            if (z._imBlick === true && L[braucht] === undefined && !z._abzug && (!z._jahrArten || z._jahrArten.length))
+            if (
+                this._karteImBlick(z) &&
+                L[braucht] === undefined &&
+                !z._abzug &&
+                (!z._jahrArten || z._jahrArten.length)
+            )
                 fehlt.push(z.key);
             // (eine Zelle, deren erste Gestalt neu backt — ein neues Gesetz, ihre Schicht leer —, beginnt die zweite erst nach ihr:
             // `_karteJahrGelegt`; sonst zöge der Jahres-Takt sie in den Drift, und ihre Schicht stünde bis zum Konto leer)
@@ -2960,15 +3002,16 @@ AnazhRealm.karteZeigtAlt = (L, GJ, F, reihen, leer) => {
     return "";
 };
 // DER STAND EINES GESETZ-WECHSELS (platz8, A9; rein, O(Zellen)): eine gebackene Karte ist OFFEN, solange keine ihrer Schichten unter dem
-// Gesetz `F` liegt — sie steht leer (`_karteSchichtLeeren`); `imSchirm` die offenen im Blick (Satz 8: das erste Bild wie kalt geladen)
-AnazhRealm.karteWechselOffen = (zellen, F) => {
+// Gesetz `F` liegt — sie steht leer (`_karteSchichtLeeren`); `imSchirm` die offenen, die der Kegel JETZT zeigt (`imBlick`, der Takt
+// reicht `_karteImBlick`; Satz 8: das erste Bild wie kalt geladen)
+AnazhRealm.karteWechselOffen = (zellen, F, imBlick = () => false) => {
     let [offen, imSchirm] = [0, 0];
     for (const z of zellen) {
         if (!z || !z.gebacken || z.gescheitert || z._abzug) continue;
         const GJ = z._gesetzJe || {};
         if (Object.keys(GJ).some((s) => GJ[s] === F)) continue;
         offen++;
-        if (z._imBlick === true) imSchirm++;
+        if (imBlick(z)) imSchirm++;
     }
     return { offen, imSchirm };
 };
@@ -3067,13 +3110,43 @@ AnazhRealm._karteDriftSelbsttest = function () {
     // der Stand des Wechsels (platz8, A9): offen ist, was keine Schicht unter dem Gesetz trägt; der Nerv feuert nach 10 s mit Karten im
     // Schirm, davor und ohne sie schweigt er
     const Z = [
-        { gebacken: true, _gesetzJe: { voll: "a1" }, _imBlick: true },
-        { gebacken: true, _gesetzJe: { voll: "a1", kahl: "b2" }, _imBlick: true },
+        { gebacken: true, _gesetzJe: { voll: "a1" }, vorn: true },
+        { gebacken: true, _gesetzJe: { voll: "a1", kahl: "b2" }, vorn: true },
         { gebacken: true, _gesetzJe: { voll: "a1" } },
-        { gebacken: false, _imBlick: true },
+        { gebacken: false, vorn: true },
     ];
-    const o = AnazhRealm.karteWechselOffen(Z, "b2");
+    const o = AnazhRealm.karteWechselOffen(Z, "b2", (z) => z.vorn === true);
     if (o.offen !== 2 || o.imSchirm !== 1) f.push(`karteWechselOffen ${o.offen}/${o.imSchirm} statt 2/1`);
+    // DER RANG AUS DEM SCHIRM (`karteRang`, A17): der Abzug zuerst, die Karte im Blick vor der nahen außer Blick, der Drift zuletzt —
+    // und wer sich dreht, ordnet um: dieselbe nahe Karte, eben noch im Blick vorn, fällt außer Blick hinter die ferne im Blick
+    const KR = globalThis.__phytoCore && globalThis.__phytoCore.karteRang;
+    if (KR) {
+        const reihe = (a) =>
+            a
+                .map((r, i) => [KR(...r), i])
+                .sort((x, y) => x[0] - y[0])
+                .map((x) => x[1])
+                .join("");
+        const vorher = reihe([
+            [false, false, false, 4],
+            [false, false, true, 400],
+            [true, false, false, 1e6],
+            [false, true, true, 1],
+        ]);
+        if (vorher !== "2103")
+            f.push(`karteRang ordnet ${vorher} statt 2103 (Abzug · im Blick · nah außer Blick · Drift)`);
+        const vorn = reihe([
+            [false, false, true, 4],
+            [false, false, true, 400],
+        ]);
+        const gedreht = reihe([
+            [false, false, false, 4],
+            [false, false, true, 400],
+        ]);
+        if (vorn !== "01" || gedreht !== "10") f.push(`karteRang vor/nach der Drehung ${vorn}/${gedreht} statt 01/10`);
+        if (KR(false, false, false, Infinity) <= KR(false, false, true, 1e9))
+            f.push("karteRang: der ferne Blick fällt hinter das Unbekannte");
+    }
     const R = AnazhRealm.karteWechselRiss;
     if (!R(12, 3, 32)) f.push("provoziert (3 im Schirm alt nach 12 s): der Nerv des Wechsels schwieg");
     if (R(5, 30, 32) || R(12, 0, 32))

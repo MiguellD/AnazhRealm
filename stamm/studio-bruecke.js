@@ -7324,13 +7324,23 @@ class AnazhRealm_studio_bruecke {
         const z = this._foundryEnsureImpostorRecord(preset, variant, ovE || undefined, ovE ? undefined : wer);
         if (z === null) return ovE ? false : null; // geprägt+backend → Geometrie · sonst L2 kalt
         if (!z) return false;
-        // Bedarf-Stempel für den Karten-Takt (nah zuerst): die kleinste Distanz² eines wartenden Lesers zum Spieler — der
-        // Eintrag an seinem Ort, der Wartende in seinem Rang (`_foundryAuftragD2`, ohne Ort ∞).
+        // Die Leser der Karte für den Karten-Takt (`karteRang`): ein GEDÄCHTNIS des Orts, nie ein gehaltener Wert — Weg und
+        // Blick rechnet der Rang aus ihm, wenn Blick oder Leser sich ändern (`_karteRangVon`). `_leserWo` der nächste Wartende (wer näher
+        // fragt, ersetzt ihn), `_leserBlick` einer, den der Kegel zeigt (wer im Blick fragt, ersetzt einen, der ihn verließ).
+        // Bis hier hielt die Karte die kleinste Distanz² und „einmal im Blick“ für immer: nach einer Drehung stand die
+        // Schlange hinter Karten, die keiner mehr sah (OMEN 35 von 69 Zellen, :4496 151 s Stille, A17).
         if (!z.gebacken) {
             const wo = wer ? wer.wo : entry && (entry.position || entry.wo);
-            const d2 = this._foundryAuftragD2(wo);
-            if (!(z._bedarfD2 <= d2)) z._bedarfD2 = d2;
-            if (z._imBlick !== true) z._imBlick = this._rangImBlick(wo); // die Lücke im Blick (`_weltbildLuecken`)
+            if (wo != null) {
+                if (z._leserWo == null || this._foundryAuftragD2(wo) < this._foundryAuftragD2(z._leserWo)) {
+                    z._leserWo = wo;
+                    z._leserV = (z._leserV | 0) + 1; // der Schlüssel des Rang-Gedächtnisses (`_karteRangVon`)
+                }
+                if (!(z._leserBlick != null && this._rangImBlick(z._leserBlick)) && this._rangImBlick(wo)) {
+                    z._leserBlick = wo;
+                    z._leserV = (z._leserV | 0) + 1;
+                }
+            }
         }
         // Mit echtem Renderer trägt die Karte erst gebacken: bis dahin liefert der Flatten für die Baum-Fernstufe NICHTS
         // (false), nie Geometrie — nah trägt die Wunsch-Stufe, fern wartet der Baum (ein Karten-Ding hat keinen Satz).

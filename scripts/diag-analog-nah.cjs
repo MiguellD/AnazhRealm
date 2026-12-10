@@ -117,11 +117,11 @@ hauptLauf(async () => {
                 let bake = 0;
                 r._tickImpostorBake = () => (bake++, 0);
                 try { sched.call(r, st.playerMesh.position); } finally { delete r._tickImpostorBake; }
-                // S2: die Welt-Karte bäckt im Rang ihres nächsten Wartenden (`_bedarfD2`), nie in Ankunfts-Folge (der erste Takt an
+                // S2: die Welt-Karte bäckt im Rang ihres nächsten Wartenden (`_leserWo`, `karteRang`), nie in Ankunfts-Folge (der erste Takt an
                 // freier Leine: der Takt der Linse zeichnet nicht, die Queue löst die Bilder vor dem Stopp erst mit der nächsten
                 // Abgabe) — und die Leine fragt die Karte, nie den Ring (lod.K3): gespannt nach dem ersten Takt backt nur die
                 // begonnene Karte (`at.offen`) weiter, keine neue. Die Reihe heil: nah, fern | fern | —
-                const at = { zellen: new Map([["fern", { key: "fern", _bedarfD2: 400 }], ["nah", { key: "nah", _bedarfD2: 4 }]]) };
+                const at = { zellen: new Map([["fern", { key: "fern", _leserWo: 400 }], ["nah", { key: "nah", _leserWo: 4 }]]) };
                 const stub = { _foundryEnabled: () => true, _ensureAssetFoundry: () => ({ ready: true }), _impostorAtlasTexturen: () => true, _karteWeltBacken: (a, z) => (wo.push(z.key), null), _gpuLeineStraff: () => wo.length > 1 };
                 Object.assign(r, stub, { _impostorBakeQueue: ["fern", "nah"] });
                 try { tick.call(r, at); at.offen = { z: at.zellen.get("fern") }; tick.call(r, at); delete at.offen; tick.call(r, at); } finally { for (const k in stub) delete r[k]; r._impostorBakeQueue = q; }

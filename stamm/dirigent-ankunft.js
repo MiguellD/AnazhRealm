@@ -888,7 +888,6 @@ class AnazhRealm_dirigent_ankunft {
         this._foundryErneuernFrei(); // die letzte Fassung trug das Bild — jetzt baut jeder Studio-Faden sie nach (einheit15)
         st._nachlauf = 0;
         st._rundumDa = null;
-        this._ersterBlickAus();
         const w = st._weltbildWarten;
         st._weltbildWarten = null;
         if (w) w.erfuellt(st._weltbildDa);
@@ -1124,7 +1123,7 @@ class AnazhRealm_dirigent_ankunft {
     }
     // Liegt der Leser (`wo`: Ort, Zahl d² mit Blick-Schlüssel oder ein Rang-Datensatz) im Blick? Die Frage der LÜCKE, nie des
     // Rangs: vor und nach dem Bild dieselbe (`_imErstenBlick`; eine Zahl trägt den Blick nur vor dem Bild, `_blickRang`). Leser:
-    // die Karte (`z._imBlick`, `_foundryBuildImpostorFlat`) und der Wecker der Streu (`_bildWartet`). Bis ankunft.K2 fragten sie
+    // die Karte (`_karteImBlick` an ihren Lesern, neu je Blick) und der Wecker der Streu (`_bildWartet`). Bis ankunft.K2 fragten sie
     // den Rang (`_rangImBild`), der ab dem Bild alles hineinnimmt — `_weltbildFehlt()` zählte nach der Kontrolle jede Karte der
     // Back-Schlange und jedes aufgeschobene Wald-Stück im Blick (Radeon kalt 8ef49bef: 3 ferne Bäume, 4 Wald-Stücke offen).
     _rangImBlick(wo) {
@@ -1136,13 +1135,6 @@ class AnazhRealm_dirigent_ankunft {
                 this._haeltErstesBild(w.x, w.z, AnazhRealm.ERSTER_BLICK.dingM)
             );
         return Number.isFinite(w) && w < AnazhRealm.ERSTER_BLICK.ausserD2;
-    }
-    // Steht das Bild, fällt der Blick-Schlüssel aus dem Bedarf jeder Karte — ab jetzt gilt nah zuerst rundum. Der Rang eines
-    // Auftrags, der eine solche Zahl trägt, misst sie frisch (`_foundryAuftragD2`, B5: in Schlange, Flug und Wächter derselbe).
-    _ersterBlickAus() {
-        const A = AnazhRealm.ERSTER_BLICK.ausserD2;
-        const ab = (v) => (Number.isFinite(v) && v >= A ? v - A : v);
-        for (const z of this._impostorAtlas().zellen.values()) z._bedarfD2 = ab(z._bedarfD2);
     }
 
     // Was dem ersten Weltbild fehlt — leer heißt: es steht. Je Lücke ein Satz für die Stand-Zeile (mit ihrer Zahl, die sinkt,
@@ -1323,7 +1315,10 @@ class AnazhRealm_dirigent_ankunft {
         // DIE BAUTEN DER ANKUNFT AUS DER NÄHE, NIE AUS DEM BESTAND (ankunft5, Gebot 7): gefragt sind die Einträge im Radius der
         // Mesh-Zone um den Spieler — die Plätze des Blocker-Netzes um ihn (`_blockerUmPlatz`, Zellen BLOCKER_ZELLE m, in der Ordnung
         // des Bestands: der Zeuge bleibt derselbe). Bis hier ging die offene Ankunft je Bild jeden Eintrag der Welt (Markt Daetert
-        // 4496 7.12.: 14 681 Einträge, 4,5 ms je Bild, solange „bauten“ offen stand)
+        // 4496 7.12.: 14 681 Einträge, 4,5 ms je Bild, solange „bauten“ offen stand). EIN BLICK MIT DEM CULL (A17): ein Haus der
+        // Stadt, das der Kegel des Culls nicht trägt (`_stadtAusserKegel` — seine Kiste IST sein Bild, der Cull baut es dort nie),
+        // ist keine Lücke; bis hier fragte der Term den Kegel der Kamera, der Cull den des Auges, und wo sie auseinanderlagen,
+        // hielt ein Haus „ohne Bild“ die Ankunft, das nie gebaut wurde (OMEN, alemannisch #244348 in 63 m: 17 902 s)
         const nah = this._ankunftNah || (this._ankunftNah = []);
         nah.length = 0;
         this._blockerUmPlatz(p.x, p.z, R, nah);
@@ -1334,7 +1329,8 @@ class AnazhRealm_dirigent_ankunft {
             if (
                 dx * dx + dz * dz <= R * R &&
                 (!this._archIsRendered(e) || this._stufeOffen(e)) &&
-                imBlick(e.position.x, e.position.z, 0, e.position.y)
+                imBlick(e.position.x, e.position.z, 0, e.position.y) &&
+                !this._stadtAusserKegel(e)
             )
                 zeuge = ungebaut++ ? zeuge : e;
         }
@@ -1481,16 +1477,16 @@ class AnazhRealm_dirigent_ankunft {
             const H = Object.entries(je).map(([w, n]) => `${n} ${w}`);
             luecke("streu", ["ankunft.streu", { n: warten }], false, warten, undefined, `Streu ${warten} Regionen: ${H.join(", ")} (vegetation-streu _streuRegionWartet, zuerst ${streuGrund[0]})`); // prettier-ignore
         }
-        // die Karte zählt, deren Leser im Blick stand, als er sie verlangte (`z._imBlick`, `_foundryBuildImpostorFlat` —
-        // vor und nach dem Bild dieselbe Frage, `_rangImBlick`); ein Schlüssel ohne Zelle zählt immer. Die Karte im DRIFT des Jahrs
+        // die Karte zählt, deren Leser der Kegel JETZT zeigt (`_karteImBlick`, dieselbe Frage, die ihren Rang in der Schlange
+        // setzt, `karteRang` — vor und nach dem Bild `_rangImBlick`); ein Schlüssel ohne Zelle zählt immer. Die Karte im DRIFT des Jahrs
         // (`_jahrDrift`, eine Stufe vorwärts, sie backt in der Scheibe je Bild nach) ist keine Lücke: ihre Schicht von eben zeichnet
         // (karte-puls1: sonst stand die Welt bis 30 s je Stufe „offen karten“, und jeder `blick` wartete auf sie)
         const zellen = this._impostorAtlas().zellen;
         const imBild = (k) => {
             const z = zellen.get(k);
-            return !z || (z._jahrDrift !== true && (!!rundum || z._imBlick === true));
+            return !z || (z._jahrDrift !== true && (!!rundum || this._karteImBlick(z)));
         };
-        // der Zeuge: der Schlüssel der ersten Karte im Blick (der stille Halter zieht ihn an den Kopf der Schlange, `_ankunftZiehe`)
+        // der Zeuge: der Schlüssel der ersten Karte im Blick (der Nerv des stillen Halters nennt ihn, `halterStill`)
         let karten = 0;
         let ersteKarte;
         for (const k of this._impostorBakeQueue || []) if (imBild(k) && karten++ === 0) ersteKarte = k;
