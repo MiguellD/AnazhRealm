@@ -1724,6 +1724,26 @@ function treppeSelbsttest() {
     const jm = wJ(lang, 60, true);
     if (!tauschRueckGrund(V(33.5), jm, null)) f.push("(j) die Mutante „ab Bild 3“ trug die lange Ableitung — der Fall misst nichts");
     if (!wacheNachAbleitung(jm)) f.push("(j) der Nerv schwieg an der Mutante „ab Bild 3“");
+    // (k) DIE SEITE KENNT DEN GIESSER (platz8 10.12., Fund platz7 Wort 5d360e02aa, 38,8 → 74,1 ms bei `ende 0`): 5 alternde Werke im
+    // Schirm und 3 Abgeleitete alter Fassung halten die Ableitung offen, dieselben vor dem Tausch nicht; die Farbe des Gießers (60 Bilder
+    // à 74,1 ms, dann 20 à 38,8) urteilt nach dem Ende und steht. Die Mutante „Seite ohne Gießer“ (bis platz8) schließt bei 0 — ROT
+    const gAlt = { a: globalThis.anazhRealm, r: globalThis.r };
+    globalThis.anazhRealm = { state: {} };
+    globalThis.r = { _werkeImSchirm: () => 5, _abgeleitete: new Map([["fachwerk", { zaehle: () => ({ alt: 2, neu: 9, offen: 1 }) }]]) };
+    const kSeite = (s) => {
+        const o = s(null);
+        return { o, ende: Object.keys(o).length ? 60 : 0, vor: Object.keys(s(o)).length };
+    };
+    const kMut = new Function(`return ${String(ableitungOffenSeite).replace(/const werke[\s\S]*?z\.fassung = fassung;/, "")}`)();
+    const k1 = kSeite(ableitungOffenSeite);
+    const k0 = kSeite(kMut);
+    globalThis.anazhRealm = gAlt.a;
+    globalThis.r = gAlt.r;
+    const farbe = reihe([60, 74.1], [20, 38.8]);
+    if (k1.o.werke !== 5 || k1.o.fassung !== 3 || k1.vor) f.push(`(k) die Seite las den Gießer nicht: ${JSON.stringify(k1.o)}, über dem Vorher ${k1.vor}`); // prettier-ignore
+    const kG = tauschRueckGrund(V(38.8), wJ(farbe, k1.ende), null);
+    if (kG) f.push(`(k) die Ableitung des Gießers zog zurück: ${kG}`);
+    if (k0.ende !== 0 || !tauschRueckGrund(V(38.8), wJ(farbe, k0.ende), null)) f.push(`(k) die Mutante „Seite ohne Gießer“ trug die Farbe — der Fall misst nichts (ende ${k0.ende})`); // prettier-ignore
     f.push(...wacheGleichesSelbsttest());
     // (i) DER TÄTER STEHT IM STAPEL (tuer4; FUND tiere1 an der OMEN): zwei fremde Tausche, der ÄLTERE (stoff-karte.js) definiert die
     // innerste werfende Funktion — er fällt, der jüngere (kreatur-leben.js) bleibt; ohne Treffer im Stapel der jüngste; Mutante „ohne Stapel“
@@ -2244,6 +2264,16 @@ function ableitungOffenSeite(vor) {
     let leiber = 0;
     if (r._bewohnerSiedlungen) for (const S of r._bewohnerSiedlungen.values()) if (S && S.koerperNeu && S.liste) leiber++;
     if (leiber) z.leiber = leiber;
+    // DIE ABLEITUNG DES GIESSERS (platz8 10.12., Fund platz7 Wort 5d360e02aa: fachwerk-core.js mit neuer Farbe in `fragFuer` zog
+    // zweimal zurück, 38,8 → 74,1 ms bei `ende 0`): die Werke, deren Körper der neue Guss noch liefert (`_kernWerkeNeu` →
+    // `_werkAltertOffen`, im Schirm `_werkeImSchirm`), und jedes Abgeleitete einer alten Fassung (`_abgeleitete` zaehle: alt + offen)
+    // halten die Ableitung offen — gemessen wird erst an der fertig abgeleiteten Welt (Shipilëv 2013, JMH: 5 × 10 s Aufwärmen vor
+    // der Messung; Kubernetes startupProbe: die Liveness urteilt erst nach dem Start, 30 × 10 s)
+    const werke = typeof r._werkeImSchirm === "function" ? r._werkeImSchirm() : 0;
+    if (werke > 0) z.werke = werke;
+    let fassung = 0;
+    if (r._abgeleitete) for (const e of r._abgeleitete.values()) if (e && typeof e.zaehle === "function") { const q = e.zaehle(); if (q) fassung += (q.alt | 0) + (q.offen | 0); } // prettier-ignore
+    if (fassung > 0) z.fassung = fassung;
     if (st._deferredAvatarSoul) z.spieler = 1;
     if (st._pendingCreatureSnapshots && st._pendingCreatureSnapshots.length) z.tiere = st._pendingCreatureSnapshots.length;
     if (!vor) return z;
