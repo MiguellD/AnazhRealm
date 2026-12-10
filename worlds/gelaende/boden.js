@@ -328,7 +328,7 @@
         gelegt = S.buehne.engine().then((wirt) => {
             malen(wirt);
             // ein heißer Tausch dieser Datei legt neu: Feld und Hang des alten Laufs fallen (sonst stünden sie doppelt)
-            for (const name of ["boden-feld", "boden-hang", "boden-hang-fern", "boden-platz", "boden-aufschluss"])
+            for (const name of ["boden-feld", "boden-hang", "boden-hang-fern", "boden-platz", "boden-aufschluss", "boden-see"])
                 for (let o; (o = S.szene.getObjectByName(name)); ) {
                     S.szene.remove(o);
                     o.geometry.dispose();
@@ -339,6 +339,11 @@
             S.szene.add(h);
             S.szene.add(fernHang(wirt, h));
             for (const w of aufschluss(wirt)) S.szene.add(w);
+            // DER SEE (C61 platz6 10.12.): Wasser im Stoff der Welt vor dem Hang, der Spiegel des Wirts zeichnet den Hang hinein
+            const see = wirt._buehneWasser(20, -45, 0, 0.1, 3, 64, S.buehne.grund && S.buehne.grund());
+            see.name = "boden-see";
+            stand.seePegel = +see.geometry.attributes.position.getY(0).toFixed(2);
+            S.szene.add(see);
             standEl.textContent = `DER BODEN · Stoff des Chunk-Bodens der Welt\nStreifen ${stand.klassen.join(" · ")} (je 8 m, x −16 … 16) · Hang der Jahreszeit (z −40 … −380)\nAufschluss x ${AUF.x} (0 · Eisenhut · Quarzgang · Bänder): ${stand.aufschluss.map((a) => `${a.art}: L* ${a.L} C* ${a.C} h ${a.h}° ΔL* ${a.dL90} L*1/99 ${a.L01}/${a.L99} Rost ${a.rost} % (Mulde ${a.rostMulde} · Kuppe ${a.rostKuppe})${a.nerv ? " NERV " + a.nerv : ""}`).join(" | ")}`;
             // die Phase der Adresse (`?jahr=`) oder der Heimat, die die Bühne schon trägt — sonst der Sommer
             const j = S.buehne.jahrIst();

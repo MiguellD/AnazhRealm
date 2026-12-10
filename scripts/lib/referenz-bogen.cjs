@@ -819,6 +819,86 @@ function bedingungZeile(b, ab, vorZug) {
 // ── DAS BENANNTE MASS (`--mass @name[,@name]` oder `--mass "name=<code>"`): ein Maß, das einen Macher besser machte, liegt HIER mit
 // Namen und steht jedem Studio offen; der Bogen nennt, welche Maße der Zug nutzte. Code läuft im Rahmen mit `w` (das Werk, wie
 // EINPASSEN es findet), `T` (THREE) und gibt { name: zahl | { wert, band: [lo, hi] } } — wer ein freies Maß hebt, trägt es hier ein ──
+// läuft IN der Seite (`@spiegel`): je Pose Uhr und Wetter über die Schreiber der Welt, acht Bilder Ruhe, dann das Bild der Leinwand
+// (192 × 108) und die Tiefe des scenePass; Wasser = Welt-Punkt binnen 0,12 m am Pegel des Sees der Bühne. Der Wirt ist die Bühne
+// (`__boden.studio.buehne.wirt`, worlds/gelaende), nie `window.anazhRealm` — im Studio steht keine Welt, das Maß las null
+async function spiegelMassSeite() {
+    const B = window.__boden, R = B && B.studio && B.studio.buehne && B.studio.buehne.wirt, S = R && R.state; // prettier-ignore
+    const see = B && B.studio.szene.getObjectByName("boden-see");
+    if (see) see.geometry.computeBoundingBox();
+    const pegel = see ? see.geometry.boundingBox.max.y : null, bb = see && see.geometry.boundingBox; // prettier-ignore
+    if (!S || !S.scenePass || typeof pegel !== "number") return { spiegel_min: null, grund: "ohne Bühne, scenePass oder See (boden-see)" }; // prettier-ignore
+    globalThis.aufsteigend = globalThis.aufsteigend || ((a, b) => a - b);
+    globalThis.rang = globalThis.rang || ((s, q = 0.5) => s[Math.min(s.length - 1, Math.floor(q * s.length))]);
+    const ruhe = () => new Promise((ok) => { let n = 0; const t = () => (++n >= 8 ? ok() : requestAnimationFrame(t)); requestAnimationFrame(t); setTimeout(ok, 3000); }); // prettier-ignore
+    const [W, H] = [192, 108], cv = Object.assign(document.createElement("canvas"), { width: W, height: H }); // prettier-ignore
+    const g = cv.getContext("2d", { willReadFrequently: true }), TSL = window.THREE.TSL, T3 = window.THREE; // prettier-ignore
+    const pose = async () => {
+        await new Promise((ok) => requestAnimationFrame(ok));
+        g.drawImage(S.renderer.domElement, 0, 0, W, H);
+        const px = g.getImageData(0, 0, W, H).data, L = new Float32Array(W * H); // prettier-ignore
+        for (let p = 0; p < W * H; p++) L[p] = 0.2126 * px[p * 4] + 0.7152 * px[p * 4 + 1] + 0.0722 * px[p * 4 + 2];
+        await __scheibe();
+        const q = S.scenePass.getTextureNode("depth").value, [tw, th] = [q.image.width, q.image.height]; // prettier-ignore
+        const a = TSL.instancedArray(tw * th, "float"), i = TSL.instanceIndex; // prettier-ignore
+        S.renderer.compute(TSL.Fn(() => a.element(i).assign(TSL.texture(q).load(TSL.ivec2(TSL.int(i.mod(tw)), TSL.int(i.div(tw)))).r))().compute(tw * th)); // prettier-ignore
+        const tiefe = new Float32Array(await S.renderer.getArrayBufferAsync(a.value));
+        const cam = S.camera;
+        cam.updateMatrixWorld(true);
+        const vp = new T3.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), ivp = vp.clone().invert(); // prettier-ignore
+        const s = { tiefe, tw, th, vp: vp.elements, ivp: ivp.elements, auge: new T3.Vector3().setFromMatrixPosition(cam.matrixWorld).toArray() }; // prettier-ignore
+        const I = s.ivp, m = new Uint8Array(W * H); // prettier-ignore
+        let nw = 0;
+        for (let p = 0; p < W * H; p++) {
+            const x = p % W, y = (p - x) / W, z = tiefe[((((y + 0.5) * th) / H) | 0) * tw + ((((x + 0.5) * tw) / W) | 0)]; // prettier-ignore
+            if (!(z < 0.99999)) continue;
+            const v = [((x + 0.5) / W) * 2 - 1, 1 - ((y + 0.5) / H) * 2, z];
+            const ww = I[3] * v[0] + I[7] * v[1] + I[11] * v[2] + I[15];
+            // Wasser ist, was am Pegel UND über dem See liegt: der Grund der Bühne steht 0,1 m unter dem Pegel, binnen 0,12 m zählte
+            // das Gras ringsum als Wasser (70 % des Bilds, Zug 28, das Bild zeigte keins)
+            const [wx, wz] = [(I[0] * v[0] + I[4] * v[1] + I[8] * v[2] + I[12]) / ww, (I[2] * v[0] + I[6] * v[1] + I[10] * v[2] + I[14]) / ww]; // prettier-ignore
+            if (wx < bb.min.x || wx > bb.max.x || wz < bb.min.z || wz > bb.max.z) continue;
+            if (Math.abs((I[1] * v[0] + I[5] * v[1] + I[9] * v[2] + I[13]) / ww - pegel) < 0.12) ((m[p] = 1), nw++);
+        }
+        await __scheibe(); // je Stück ≤ 40 ms am Haupt-Faden (der Griff der Tür): 12 Posen am Stück hielten ihn 1,8 s (Zug 30)
+        const pa = nw ? window.spiegelPartner(m, W, H, s).partner : null, sp = [0, 0, 0, 0, 0, 0]; // prettier-ignore
+        await __scheibe();
+        for (let y0 = 0; pa && y0 + 8 <= H; y0 += 8) {
+            const zz = [0, 0, 0, 0, 0, 0];
+            bloecke: for (let x0 = 0; x0 + 8 <= W; x0 += 8) {
+                let [sa, sb, k] = [0, 0, 0];
+                for (let j = 0; j < 8; j++)
+                    for (let i2 = 0, p = (y0 + j) * W + x0; i2 < 8; i2++, p++) {
+                        if (m[p] !== 1) continue bloecke;
+                        if (pa[p] >= 0) [sa, sb, k] = [sa + L[p], sb + L[pa[p]], k + 1];
+                    }
+                if (k >= 32) [1, sa / k, sb / k, (sa / k) ** 2, (sb / k) ** 2, (sa * sb) / (k * k)].forEach((v, i3) => (zz[i3] += v)); // prettier-ignore
+            }
+            const [xx, yy, xy] = [zz[3] - (zz[1] * zz[1]) / zz[0], zz[4] - (zz[2] * zz[2]) / zz[0], zz[5] - (zz[1] * zz[2]) / zz[0]]; // prettier-ignore
+            if (!(zz[0] >= 2 && yy > 1e-6)) continue;
+            [sp[0], sp[3], sp[4]] = [sp[0] + zz[0], sp[3] + yy, sp[4] + yy];
+            if (xx > 1e-6) sp[5] += yy * (xy / Math.sqrt(xx * yy));
+        }
+        return { r: window.spiegelPearson(sp), wasser: nw / (W * H), bloecke: sp[0] };
+    };
+    const zeilen = [], rs = []; // prettier-ignore
+    await ruhe(); // die erste Pose nach dem Tausch fand den scenePass ohne Tiefe (0 Blöcke, Zug 27)
+    for (const u of [0.3, 0.45, 0.6, 0.75])
+        for (const wt of ["sunny", "foggy", "rainy"]) {
+            R.setTimeOfDay(u, "regler");
+            R._setWeather(wt, "human");
+            await ruhe();
+            const e = await pose();
+            if (e.r != null) rs.push(e.r);
+            zeilen.push(`${u}/${wt}:${e.r == null ? "-" : e.r.toFixed(3)}/${Math.round(e.wasser * 100)}%/${e.bloecke}`);
+        }
+    return {
+        spiegel_min: { wert: rs.length ? +Math.min(...rs).toFixed(3) : null, band: [0.6, 1] },
+        spiegel_mittel: rs.length ? +(rs.reduce((a, b) => a + b, 0) / rs.length).toFixed(3) : null,
+        posen_gemessen: { wert: rs.length, band: [12, 12] },
+        posen: zeilen.join(" "),
+    };
+}
 const MASSE = {
     // die Kosten der geteilten Gruppen am Renderer der Welt (worlds/bild, `buehne({ stamm: true })`): je gezeichnetem Bild der Bühne
     // die geladenen geteilten Gruppen (bild-diaet `_diaetGruppeLaden`), die Abschnitte der Ansicht und ihre Glieder — Band: EIN
@@ -846,6 +926,17 @@ const MASSE = {
     lavaSchnee: {
         wozu: "Schnee auf der Lava der Bühne (B13a, Edwards 2015: über 0 °C liegt keine Decke): Haut °C, Texel der Decke in den Kronen-Karten, Anteil warm (Byte A ≥ 1), je Texel die Haut SEINER Dicke (der dünne Rand kühlt früher): Schnee auf warmer Haut (Soll 0 %), kalte Haut bedeckt (Soll 100 %); das Vorher am selben Bild: das Byte bis B13a endete am Draper-Punkt mit 0 (heute A ≤ 1), dort lag Schnee auf warmer Haut",
         code: "const e = globalThis.__boden && __boden.studio.buehne.wirt; const st = (globalThis.__boden && __boden.stand().lava) || null; if (!e || !st) return { fehlt: 'keine Lava auf der Bühne (__boden.lava)' }; const G = globalThis.__gelaendeCore, sto = { stein: e._stoff('stein') }, H = new Map(); const haut = (b) => { let T = H.get(b); if (T === undefined) H.set(b, (T = G.lava(st.s, false, st.ort[2], sto, (b / 255) * G.LAVA.dicke).temperatur)); return T; }; let d = 0, m = 0, nw = 0, sw = 0, al = 0, kb = 0; for (const s of (e.state.wegeKarte || { stufen: [] }).stufen) { const [B, A] = [s.kronen.lava, s.kronen.glut]; for (let k = 0; k < B.length; k++) if (B[k] > 0) { d++; if (A[k] > 0) m++; if (haut(B[k]) > 0) { nw++; if (A[k] === 0) sw++; if (A[k] <= 1) al++; } else if (A[k] === 0) kb++; } } return { hautC: st.haut, krusteM: st.kruste, glutEndeS: st.glutEndeS, lavaTexel: d, warmTexel: nw, warmPct: d ? +((100 * m) / d).toFixed(1) : 0, schneeAufWarmPct: nw ? +((100 * sw) / nw).toFixed(1) : 0, schneeAufWarmVorherPct: nw ? +((100 * al) / nw).toFixed(1) : 0, kaltBedecktPct: d > nw ? +((100 * kb) / (d - nw)).toFixed(1) : null };", // prettier-ignore
+    },
+    // DIE SPIEGEL-TREUE IM STUDIO (platz6 10.12., Schlange C61): die Welt der Bühne (`window.anazhRealm`, worlds/gelaende) mit
+    // Wasser und Spiegel-Pass an 12 Posen (4 Uhren × 3 Wetter) — Block-Luma des Wassers gegen den idealen Spiegel-Partner aus der
+    // Tiefe der Aufnahme, Pearson je Block-Zeile (die EINE Achse `spiegelPartner`/`spiegelPearson` der Abnahme); Soll ≥ 0,6
+    // (Llyn Padarn r 0,922 als Bild der Realität)
+    spiegel: {
+        wozu: "spiegelTreue des Wassers an 12 Posen (4 Uhren × 3 Wetter, Soll ≥ 0,6), kleinste und Mittel, Wasser-Anteil des Bilds",
+        get code() {
+            const { ABNAHME_INSTALL } = require("./abnahme-urteil.cjs");
+            return `if (!window.__klassenMasse) (0, eval)(${JSON.stringify(ABNAHME_INSTALL)}); return await (${spiegelMassSeite})();`;
+        },
     },
     kasten: {
         wozu: "Länge × Breite × Höhe des Werks in Metern, im eigenen Rahmen (ohne seine Drehung in der Szene) — die Elle der Blaupause",
