@@ -184,6 +184,101 @@
         m.receiveShadow = true;
         return m;
     };
+    // DER AUFSCHLUSS DER LAGERSTÄTTE (C26): vier Wände nebeneinander (x `AUF.x` ± …, Ebene z 0, Blick von +z) im Fels-Stoff des
+    // Kerns (`felsFarbe` mit der Basis der Welt), je eine Art des Lager-Felses (`felsLagerStoff`): 0 der Fels ohne Lagerstätte ·
+    // 1 Eisenhut · 2 Quarzgang · 3 gebänderte Eisen-Lage. Der Stand nennt je Wand L*, C*, h_ab (Median der Vertices) — das Band der
+    // Quelle (Munsell: Goethit 7.5YR 5/10–10YR 7/10, Hämatit 7.5R 3/3–2.5YR 4/11) steht neben dem Bild. Sicht: aufschluss=400,5,26>400,5,0
+    const AUF = Object.freeze({ x: 400, breite: 14, hoehe: 10, abstand: 16, nx: 84, ny: 60, relief: 0.7 });
+    const linLab = (r, g, b) => {
+        const f = (u) => (u > 0.008856 ? Math.cbrt(u) : 7.787 * u + 16 / 116);
+        const X = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047),
+            Y = f(0.2126 * r + 0.7152 * g + 0.0722 * b),
+            Z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883);
+        const A = 500 * (X - Y),
+            B = 200 * (Y - Z);
+        return [116 * Y - 16, Math.hypot(A, B), ((Math.atan2(B, A) * 180) / Math.PI + 360) % 360];
+    };
+    const aufschluss = (wirt) => {
+        const T = window.THREE;
+        const K = globalThis.__gelaendeCore;
+        const BF = wirt.constructor.BODEN_FARBE;
+        const B = K.felsBasis(BF.rock, null, null, BF.dirt);
+        const waende = [];
+        stand.aufschluss = [];
+        for (let art = 0; art <= 3; art++) {
+            const G = Object.freeze({ ...K.FELS_GEO_HEIMAT, lager: art });
+            const cx = AUF.x + (art - 1.5) * AUF.abstand;
+            const geo = new T.PlaneGeometry(AUF.breite, AUF.hoehe, AUF.nx, AUF.ny);
+            const p = geo.attributes.position;
+            const n = p.count;
+            // die mittlere Krümmung der Wand (1/m, > 0 konvex) aus ihrer Formel: −½ Δz — der Leser ist der Rost in der Nische
+            const krumm = new Float32Array(n);
+            for (let i = 0; i < n; i++) {
+                const x = cx + p.getX(i),
+                    y = AUF.hoehe / 2 + p.getY(i);
+                const a = x * 0.9 + y * 0.4,
+                    b = x * 2.3 - y * 1.7;
+                p.setXYZ(i, x, y, AUF.relief * (Math.sin(a) * 0.5 + Math.sin(b) * 0.25));
+                krumm[i] = 0.5 * AUF.relief * (0.5 * 0.97 * Math.sin(a) + 0.25 * 8.18 * Math.sin(b));
+            }
+            geo.computeVertexNormals();
+            const N = geo.attributes.normal;
+            const farbe = new Float32Array(n * 3);
+            const out = [0, 0, 0];
+            const L = [],
+                C = [],
+                H = [];
+            // der Rost (Goethit-Ocker: C* ≥ 35, h_ab 40–80°) je Fläche, in der Mulde und auf der Kuppe
+            const rost = { alle: 0, mulde: 0, nm: 0, kuppe: 0, nk: 0 };
+            for (let i = 0; i < n; i++) {
+                const k = krumm[i];
+                K.felsFarbe(B, p.getX(i), p.getY(i), p.getZ(i), N.getX(i), N.getY(i), N.getZ(i), k, 1, 0.2, 0.25, out, 0, G);
+                farbe.set(out, i * 3);
+                const lab = linLab(out[0], out[1], out[2]);
+                L.push(lab[0]);
+                C.push(lab[1]);
+                H.push(lab[2]);
+                const ist = lab[1] >= 35 && lab[2] >= 40 && lab[2] <= 80 ? 1 : 0;
+                rost.alle += ist;
+                if (k < -0.06) (rost.mulde += ist), rost.nm++;
+                else if (k > 0.08) (rost.kuppe += ist), rost.nk++;
+            }
+            const med = (v) => +v.sort((a, b) => a - b)[v.length >> 1].toFixed(0);
+            const spanne = (v) => +(v[Math.floor(v.length * 0.95)] - v[Math.floor(v.length * 0.05)]).toFixed(0);
+            const pct = (a, b) => (b ? Math.round((100 * a) / b) : 0);
+            stand.aufschluss.push({
+                art,
+                L: med(L),
+                C: med(C),
+                h: med(H),
+                dL90: spanne(L),
+                L99: +L[Math.floor(n * 0.99)].toFixed(0),
+                L01: +L[Math.floor(n * 0.01)].toFixed(0),
+                rost: pct(rost.alle, n),
+                rostMulde: pct(rost.mulde, rost.nm),
+                rostKuppe: pct(rost.kuppe, rost.nk),
+                nerv: K.lagerFelsHaelt(G),
+            });
+            // im Satz des Chunk-Bodens (Stufe 0, Mulde 0, Himmel offen, kein Schutt): die Vertex-Farbe IST der Fels (`felsImVertex`)
+            const vier = (q, w) => {
+                const a = new Float32Array(n * 4);
+                for (let i = 0; i < n; i++) a.set([q[i * 3], q[i * 3 + 1], q[i * 3 + 2], w], 4 * i);
+                return new T.BufferAttribute(a, 4);
+            };
+            geo.setAttribute("color", vier(farbe, 0));
+            geo.setAttribute("aFarbeZiel", vier(farbe, 0));
+            geo.setAttribute("aNormalZiel", vier(N.array, 1));
+            geo.setAttribute("normal", vier(N.array, 0));
+            geo.setAttribute("aZunge", new T.BufferAttribute(new Float32Array(n), 1));
+            geo.setAttribute("aMorphTarget", new T.BufferAttribute(Float32Array.from(p.array), 3));
+            geo.computeBoundingSphere();
+            const m = new T.Mesh(geo, wirt._getVoxelChunkMaterial());
+            m.name = "boden-aufschluss";
+            m.receiveShadow = true;
+            waende.push(m);
+        }
+        return waende;
+    };
     // DER SPRUNG DER JAHRESZEIT: die Phase durch das Jahr der Bühne (`buehne.jahr`, derselbe Schreiber `_tickSeason` wie die Welt),
     // ihr Versatz und das Band in Welt-Höhe — EIN Schreiben des Uniforms (in der Welt schreibt es `_dayNightApplyWaterMaterials` je Bild)
     const phase = async (wirt, p) => {
@@ -229,7 +324,7 @@
         gelegt = S.buehne.engine().then((wirt) => {
             malen(wirt);
             // ein heißer Tausch dieser Datei legt neu: Feld und Hang des alten Laufs fallen (sonst stünden sie doppelt)
-            for (const name of ["boden-feld", "boden-hang", "boden-hang-fern", "boden-platz"])
+            for (const name of ["boden-feld", "boden-hang", "boden-hang-fern", "boden-platz", "boden-aufschluss"])
                 for (let o; (o = S.szene.getObjectByName(name)); ) {
                     S.szene.remove(o);
                     o.geometry.dispose();
@@ -239,7 +334,8 @@
             const h = hang(wirt);
             S.szene.add(h);
             S.szene.add(fernHang(wirt, h));
-            standEl.textContent = `DER BODEN · Stoff des Chunk-Bodens der Welt\nStreifen ${stand.klassen.join(" · ")} (je 8 m, x −16 … 16) · Hang der Jahreszeit (z −40 … −380)`;
+            for (const w of aufschluss(wirt)) S.szene.add(w);
+            standEl.textContent = `DER BODEN · Stoff des Chunk-Bodens der Welt\nStreifen ${stand.klassen.join(" · ")} (je 8 m, x −16 … 16) · Hang der Jahreszeit (z −40 … −380)\nAufschluss x ${AUF.x} (0 · Eisenhut · Quarzgang · Bänder): ${stand.aufschluss.map((a) => `${a.art}: L* ${a.L} C* ${a.C} h ${a.h}° ΔL* ${a.dL90} L*1/99 ${a.L01}/${a.L99} Rost ${a.rost} % (Mulde ${a.rostMulde} · Kuppe ${a.rostKuppe})${a.nerv ? " NERV " + a.nerv : ""}`).join(" | ")}`;
             // die Phase der Adresse (`?jahr=`) oder der Heimat, die die Bühne schon trägt — sonst der Sommer
             const j = S.buehne.jahrIst();
             return phase(wirt, Number.isFinite(j) ? j : HANG.phasen.sommer);
@@ -416,6 +512,17 @@
         stand: () => Object.assign({}, stand, { karten: STUDIO.buehne.wirt ? kartenStand(STUDIO.buehne.wirt) : null }),
         // die Karten der Bühne (`kartenLegen`): ein Laubbaum des Buchs (ohne Namen der erste), volle und kahle Schicht
         karten: (preset) => STUDIO.buehne.engine().then((wirt) => kartenLegen(wirt, preset)),
+        // der Aufschluss neu gelegt (nach dem heißen Tausch des Kerns, der die Seite stehen lässt) → der Stand der vier Wände
+        aufschluss: () =>
+            STUDIO.buehne.engine().then((wirt) => {
+                for (let o; (o = STUDIO.szene.getObjectByName("boden-aufschluss")); ) {
+                    STUDIO.szene.remove(o);
+                    o.geometry.dispose();
+                }
+                for (const w of aufschluss(wirt)) STUDIO.szene.add(w);
+                STUDIO.wecke();
+                return stand.aufschluss;
+            }),
         // die Phase des Jahrs: eine Zahl (0 die Gleiche des Frühlings) oder ein Name aus `HANG.phasen`
         phase: (p) => STUDIO.buehne.engine().then((wirt) => phase(wirt, typeof p === "string" ? HANG.phasen[p] : p)),
         // die Lava der Bühne (`lava`): ein Guss an `LAVA_ORT`, `s` Sekunden alt

@@ -469,7 +469,11 @@
     // des Gelände-Studios: sie ändert keine Höhe, und ihre Farbe trägt nur ein Fuß ≤ 4 m (am Fuß 1 m |Δ| 0,018 je Kanal, ab 4 m 0) —
     // die Karte des Studios (30 m) sähe sie nie (gate:gelaende-studio „TOT“). planetOrt setzt sie aus der Gebirgs-Stärke, `ortErbgut`
     // trägt sie, `erbgutNormal` klemmt sie, `felsGeologie` liest sie.
-    const ORT_GEOLOGIE = Object.freeze([{ id: "faltung", min: 0, max: 1, def: 0, law: "Faltung der Bänke (Schenkel bis 60°)" }]);
+    const ORT_GEOLOGIE = Object.freeze([
+        { id: "faltung", min: 0, max: 1, def: 0, law: "Faltung der Bänke (Schenkel bis 60°)" },
+        // der Fels der Lagerstätte (C26): 0 keine · 1 Eisenhut über Sulfid · 2 Quarzgang · 3 gebänderte Eisen-Lage (`felsLagerStoff`)
+        { id: "lager", min: 0, max: 3, def: 0, law: "Fels der Lagerstätte aus der Genese des Orts (planet-core planetLagerstaette)" },
+    ]);
     // Die Spline-Stützpunkte der Großform (monoton, Fritsch–Carlson): C → OFFSET m über der Basis (der Meeresspiegel liegt
     // bei Basis − 3), E → RELIEF m (E tief = Gebirge).
     const OFFSET_KNOTEN = Object.freeze([
@@ -6051,14 +6055,15 @@
     // DER NERV DER FALTE (C14): hält die gesetzte Geologie G das Gesetz? λ/t im Band der Quelle (27 ± 8) und kein Schenkel
     // steiler als `FALTUNG.grad` (a·k ≤ tan). O(1) auf Werten, die der Leser ohnehin hält. → null (hält) oder der Grund
     function faltungHaelt(G) {
-        if (!G || !(G.k > 0)) return null; // die Heimat ohne Falte
+        if (!G) return null;
+        if (!(G.k > 0)) return lagerFelsHaelt(G); // die Heimat ohne Falte — der Lager-Fels (C26) fragt mit
         const t = FELS.bank * FELS.paketDicke[1],
             lt = TAU / G.k / t,
             steil = (Math.atan(Math.abs(G.amp * G.k)) * 180) / Math.PI;
         if (!(lt >= FALTUNG.band[0] && lt <= FALTUNG.band[1]))
             return `λ/t ${lt.toFixed(1)} außerhalb ${FALTUNG.band[0]}–${FALTUNG.band[1]} (Currie 1962: 27)`;
         if (!(steil <= FALTUNG.grad + 1e-6)) return `Schenkel ${steil.toFixed(1)}° steiler als ${FALTUNG.grad}°`;
-        return null;
+        return lagerFelsHaelt(G);
     }
     // DER SELBSTTEST DES NERVS: die alte Falte (λ 400 m) feuert, ein Schenkel von 80° feuert, das Gesetz bleibt still. → [] oder die Verstöße
     function faltungHaeltSelbsttest() {
@@ -6080,7 +6085,9 @@
         const t0 = L.erbgut.terme && L.erbgut.terme[0];
         const faltung = t0 && typeof t0.faltung === "number" ? t0.faltung : 0; // das Feld der Geologie (ORT_GEOLOGIE), kein Regler
         const m = Math.hypot(P.streichC, P.streichS);
-        if (!(faltung > 0) && !(m > 0)) G = FELS_GEO_HEIMAT;
+        const lager = t0 && t0.lager >= 1 && t0.lager <= 3 ? Math.round(t0.lager) : 0; // der Fels der Lagerstätte (C26)
+        if (!(faltung > 0) && !(m > 0) && !lager) G = FELS_GEO_HEIMAT;
+        else if (!(faltung > 0) && !(m > 0)) G = Object.freeze({ ...FELS_GEO_HEIMAT, lager });
         else {
             const fall = m > 0 ? Math.atan2(P.streichS, P.streichC) / 2 + Math.PI / 2 : FELS.streichen;
             const k = TAU / FALTUNG.lambda;
@@ -6090,6 +6097,7 @@
                 sn: Math.sin(fall),
                 amp: Math.tan((faltung * FALTUNG.grad * Math.PI) / 180) / k,
                 k,
+                lager,
             });
         }
         _felsGeoMemo.set(L.erbgut, G);
@@ -6865,6 +6873,14 @@
             g *= md;
             b *= md;
         }
+        // Der Fels der Lagerstätte (C26): die Genese des Orts IST der Stein — er liegt über Bank, Korn und Rinde (der Rost sitzt
+        // selbst in der Mulde, `krumm`), nur Flechte und Moos wachsen darüber.
+        if (G.lager) {
+            const w = felsLagerStoff(G.lager, x, sy, z, G.cs, G.sn, _lagerFarbe, k);
+            r += (_lagerFarbe[0] - r) * w;
+            g += (_lagerFarbe[1] - g) * w;
+            b += (_lagerFarbe[2] - b) * w;
+        }
         // Flechte am trockenen Licht, Moos am feuchten Sims — beide nur unter dem Himmel, in Flecken (das Rauschen nur, wo
         // das Netz die Flecken trägt).
         const h = himmel > 0 ? (himmel < 1 ? himmel : 1) : 0;
@@ -6890,6 +6906,171 @@
         out[1] = g;
         out[2] = b;
         return out;
+    }
+    // DER FELS DER LAGERSTÄTTE (C26): die Genese des Orts (planet-core `planetLagerstaette`) färbt den anstehenden Stein —
+    // 1 Eisenhut (Gossan) über Sulfid: schwarzbraune Kruste, Goethit-Ocker in Poren und Nischen · 2 Quarzgang: steile, weiße
+    // Gänge quer zum Streichen, schwellend, mit dunklem Salband und gebleichtem Hof · 3 gebänderte Eisen-Lage: rotbraune Bänder im hellen Mergel längs der Bank.
+    // Farben linear sRGB aus Munsell (Purdue Diss. AAI8423380, 1984: Goethit 7.5YR 5/10–10YR 7/10, Hämatit 7.5R 3/3–2.5YR 4/11).
+    const LAGER_FELS = Object.freeze({
+        goethit: [0.515, 0.223, 0.026],
+        haematit: [0.205, 0.045, 0.026],
+        limonit: [0.155, 0.061, 0.017],
+        grund: [0.091, 0.06, 0.037], // schwarzbraune Limonit-Kruste, Munsell 10YR 3/2 (das Foto: L* ≈ 34)
+        quarz: [0.56, 0.55, 0.52],
+        quarzGrau: [0.4, 0.4, 0.39], // der durchscheinende Quarz zwischen dem Milchigen
+        salband: [0.035, 0.03, 0.025], // dunkle Hülle aus Biotit, Ton und Sulfid
+        hof: [0.3, 0.29, 0.24], // der gebleichte Hof (Serizit)
+        bandRot: [0.262, 0.061, 0.026],
+        bandHell: [0.305, 0.283, 0.223],
+        ton: 1.2, // m, die Schwankung Limonit/Hämatit im Grund (weich, nie ein Fleck mit Rand)
+        pore: 0.3, // m, die Zelle des Boxworks, in der der Goethit sitzt
+        gangAbstand: 4, // m
+        gangBreite: 0.25, // m (× 0,6–1,4 je Gang, × 0,4–1,6 längs: pinch and swell)
+        schwell: 3, // m, die Wellenlänge des Schwellens längs des Gangs
+        rand: 0.05, // m, die Unruhe des Salbands
+        salbandBreite: 0.06, // m (× 0,7–1,3 je Gang)
+        hofBreite: 0.3, // m, gebleichter Hof (phyllisch 0,1–1 m)
+        bandDicke: 0.5, // m je Bandpaar
+        deckung: [0, 1, 1, 0.85],
+        band: Object.freeze([null, { l: [25, 45], h: [30, 80], c: 12 }, { l: 70, c: 10, dl: 30 }, { l: [25, 70], dl: 15 }]),
+    });
+    const LAGER_SAAT = 0x1a6e5;
+    // die Form der Genese (planet-core LAGER_SETTING) → die Art des Felses: Stockwerk, Linse, Schliere tragen Sulfid unter dem
+    // Eisenhut · der Gang trägt Quarz · das Lager trägt die Bänder des Eisenooliths · keine Genese keinen
+    function lagerArt(form) {
+        return form === "stockwerk" || form === "linse" || form === "schliere" ? 1 : form === "gang" ? 2 : form === "lager" ? 3 : 0;
+    }
+    // → Deckung w ∈ [0, 1]; out ← die Farbe des Lager-Felses (linear). x, z Welt (m), sy die Bank-Koordinate, cs/sn das Streichen,
+    // krumm die mittlere Krümmung (1/m, < 0 die Mulde) — der Rost des Eisenhuts sitzt in Poren und Nischen (Blanchard 1968: der
+    // Goethit-Ocker füllt die Zellen des Boxworks, die Kuppe trägt die dunkle Kruste).
+    function felsLagerStoff(art, x, sy, z, cs, sn, out, krumm) {
+        const P = LAGER_FELS;
+        let a, c, t;
+        if (art === 1) {
+            // der Grund: schwarzbraune Kruste, weich zum Limonit und zum Hämatit getönt — kein Fleck mit Rand
+            t = 0.3 * glatt(0.35, 0.85, wert3(x / P.ton, sy / P.ton, z / P.ton, LAGER_SAAT));
+            const th = 0.35 * glatt(0.45, 0.8, wert3(x / (2 * P.ton), sy / (2 * P.ton), z / (2 * P.ton), LAGER_SAAT ^ 0x3c));
+            // die Pore des Boxworks (zwei Oktaven, das Korn ≈ P.pore/3) und die Nische: in der Mulde voll, auf der Kuppe gedämpft
+            const f = P.pore / 3,
+                korn = wert3(x / f, sy / f, z / f, LAGER_SAAT ^ 0x5a),
+                pn = 0.6 * wert3(x / P.pore, sy / P.pore, z / P.pore, LAGER_SAAT ^ 0x77) + 0.4 * korn,
+                nische = glatt(FELS.muldeK[0], FELS.muldeK[1], krumm < 0 ? -krumm : 0),
+                kuppe = glatt(FELS.kanteK[0], FELS.kanteK[1], krumm > 0 ? krumm : 0),
+                rost = Math.min(1, glatt(0.6, 0.72, pn) * (0.4 + 0.6 * nische) + 0.6 * nische * glatt(0.48, 0.62, pn)),
+                lack = (1 - 0.2 * kuppe) * (0.75 + 0.5 * korn);
+            for (let i = 0; i < 3; i++) {
+                const g0 = (P.grund[i] + (P.limonit[i] - P.grund[i]) * t) * (1 - th) + P.haematit[i] * th;
+                out[i] = g0 * lack + (P.goethit[i] - g0 * lack) * rost;
+            }
+            return P.deckung[1];
+        }
+        if (art === 2) {
+            // der Gang quer zum Streichen: er schwillt und schnürt längs (pinch and swell), sein Salband ist unruhig und dunkel,
+            // dahinter der gebleichte Hof; der Quarz selbst ist milchig mit durchscheinenden Schlieren
+            const v = -x * sn + z * cs + 0.3 * sy,
+                u = x * cs + z * sn,
+                i = Math.floor(v / P.gangAbstand),
+                schwell = Math.min(1.6, Math.max(0.4, 1 + 2 * (wert3(u / P.schwell, sy / P.schwell, i * 7.3, LAGER_SAAT ^ 0x55) - 0.5))),
+                hb = 0.5 * P.gangBreite * (0.6 + 0.8 * zufall(LAGER_SAAT, i, 0, 0)) * schwell,
+                sb = P.salbandBreite * (0.7 + 0.6 * zufall(LAGER_SAAT, i, 1, 0)),
+                d = Math.abs(v - (i + 0.5) * P.gangAbstand) + P.rand * (2 * wert3(u / 0.6, sy / 0.6, v / 0.6, LAGER_SAAT ^ 0x33) - 1),
+                gang = 1 - glatt(hb, hb + 0.02, d),
+                salband = (1 - gang) * (1 - glatt(hb + sb, hb + sb + 0.03, d)),
+                hof = 0.6 * (1 - gang - salband) * (1 - glatt(hb + sb, hb + sb + P.hofBreite, d)),
+                w = gang + salband + hof;
+            if (!(w > 0)) return 0;
+            const q = 0.4 * glatt(0.4, 0.75, wert3(u / 0.15, sy / 0.15, v / 0.15, LAGER_SAAT ^ 0x99));
+            for (let j = 0; j < 3; j++)
+                out[j] = (gang * (P.quarz[j] + (P.quarzGrau[j] - P.quarz[j]) * q) + salband * P.salband[j] + hof * P.hof[j]) / w;
+            return w;
+        }
+        if (art === 3) {
+            const q = sy / P.bandDicke;
+            t = glatt(0.25, 0.75, 0.5 + 0.5 * Math.sin(TAU * q));
+            a = P.bandHell;
+            c = P.bandRot;
+            for (let j = 0; j < 3; j++) out[j] = a[j] + (c[j] - a[j]) * t;
+            return P.deckung[3];
+        }
+        return 0;
+    }
+    const _lagerFarbe = [0, 0, 0];
+    // linear sRGB → CIELAB (D65), die Haut des Nervs
+    function linLab(r, g, b) {
+        const X = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047,
+            Y = 0.2126 * r + 0.7152 * g + 0.0722 * b,
+            Z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883,
+            f = (u) => (u > 0.008856 ? Math.cbrt(u) : 7.787 * u + 16 / 116);
+        const fx = f(X),
+            fy = f(Y),
+            fz3 = f(Z),
+            A = 500 * (fx - fy),
+            B = 200 * (fy - fz3);
+        let h = (Math.atan2(B, A) * 180) / Math.PI;
+        if (h < 0) h += 360;
+        return { l: 116 * fy - 16, c: Math.hypot(A, B), h };
+    }
+    // DER NERV DES LAGER-FELSES (C26): je NEUER Geologie einmal — 24 feste Proben des Gesetzes, ihr gedecktes Mittel im
+    // Munsell-Band der Quelle (Eisenhut L* 25–45, h_ab 30–80°, C* ≥ 12 · Quarzgang Kern L* ≥ 70, C* ≤ 10, Salband ΔL* ≥ 30 ·
+    // Bänder L* 25–70, ΔL* ≥ 15).
+    // → null (hält) oder der Grund
+    function lagerFelsHaelt(G, stoff) {
+        const art = G && G.lager;
+        if (!art) return null;
+        const fn = stoff || felsLagerStoff,
+            o = [0, 0, 0],
+            cs = G.cs,
+            sn = G.sn,
+            Bd = LAGER_FELS.band[art];
+        let r = 0,
+            g = 0,
+            b = 0,
+            W = 0,
+            lMin = 101,
+            lMax = -1;
+        // der Gang: 96 Proben quer zum Streichen über zwei Gänge (Schritt 8 cm) — der hellste ist der Kern, der dunkelste das Salband
+        let hell = null;
+        for (let i = 0, n = art === 2 ? 96 : 24; i < n; i++) {
+            const v = i * 0.0833,
+                x = art === 2 ? -v * sn : (i * 1.37) % 9,
+                sy = art === 2 ? 0 : (i * 0.173) % 2,
+                z = art === 2 ? v * cs : (i * 2.11) % 7;
+            const w = fn(art, x, sy, z, cs, sn, o, ((i % 5) - 2) * 0.25);
+            if (!(w > (art === 2 ? 0.8 : 0.5))) continue;
+            r += o[0];
+            g += o[1];
+            b += o[2];
+            W++;
+            if (art !== 1) {
+                const lab = linLab(o[0], o[1], o[2]);
+                if (lab.l < lMin) lMin = lab.l;
+                if (lab.l > lMax) (lMax = lab.l), (hell = lab);
+            }
+        }
+        if (!W) return `LAGER-FELS ${art}: keine Probe gedeckt`;
+        const L = linLab(r / W, g / W, b / W);
+        if (art === 1 && !(L.l >= Bd.l[0] && L.l <= Bd.l[1] && L.h >= Bd.h[0] && L.h <= Bd.h[1] && L.c >= Bd.c))
+            return `LAGER-FELS (C26 felsLagerStoff) Eisenhut L* ${L.l.toFixed(0)} h_ab ${L.h.toFixed(0)}° C* ${L.c.toFixed(0)} außerhalb L* ${Bd.l[0]}–${Bd.l[1]}, ${Bd.h[0]}–${Bd.h[1]}°, C* ≥ ${Bd.c} (Munsell 10YR 3/2 + 7.5YR 5/10)`;
+        if (art === 2 && !(hell.l >= Bd.l && hell.c <= Bd.c && lMax - lMin >= Bd.dl))
+            return `LAGER-FELS (C26 felsLagerStoff) Quarzgang Kern L* ${hell.l.toFixed(0)} C* ${hell.c.toFixed(0)}, Salband ΔL* ${(lMax - lMin).toFixed(0)} außerhalb L* ≥ ${Bd.l}, C* ≤ ${Bd.c}, ΔL* ≥ ${Bd.dl}`;
+        if (art === 3 && !(L.l >= Bd.l[0] && L.l <= Bd.l[1] && lMax - lMin >= Bd.dl))
+            return `LAGER-FELS (C26 felsLagerStoff) Bänder L* ${L.l.toFixed(0)} ΔL* ${(lMax - lMin).toFixed(0)} außerhalb ${Bd.l[0]}–${Bd.l[1]}, ΔL* ≥ ${Bd.dl}`;
+        return null;
+    }
+    // DER SELBSTTEST: ein grauer Eisenhut feuert, ein rostiger Quarz feuert, ungebänderte Bänder feuern; das Gesetz und die
+    // Heimat bleiben still. → [] oder die Verstöße
+    function lagerFelsHaeltSelbsttest() {
+        const v = [],
+            G = (lager) => ({ ...FELS_GEO_HEIMAT, lager }),
+            grau = (a, x, y, z, c, s, o) => ((o[0] = o[1] = o[2] = 0.2), 1);
+        if (!lagerFelsHaelt(G(1), grau)) v.push("grauer Eisenhut feuert nicht");
+        if (!lagerFelsHaelt(G(2), (a, x, y, z, c, s, o) => ((o[0] = 0.5), (o[1] = 0.2), (o[2] = 0.03), 1))) v.push("rostiger Quarz feuert nicht");
+        if (!lagerFelsHaelt(G(3), grau)) v.push("Bänder ohne Kontrast feuern nicht");
+        if (!lagerFelsHaelt(G(1), (a, x, y, z, c, s, o) => ((o[0] = 0.5), (o[1] = 0.25), (o[2] = 0.05), 1))) v.push("heller Eisenhut feuert nicht");
+        if (!lagerFelsHaelt(G(2), (a, x, y, z, c, s, o) => ((o[0] = o[1] = o[2] = 0.55), 1))) v.push("Gang ohne Salband feuert nicht");
+        for (const a of [1, 2, 3]) if (lagerFelsHaelt(G(a))) v.push(`das Gesetz ${a} feuert: ${lagerFelsHaelt(G(a))}`);
+        if (lagerFelsHaelt(FELS_GEO_HEIMAT)) v.push("die Heimat feuert");
+        return v;
     }
     // Die mittlere Krümmung je Vertex (1/m, > 0 konvex) eines indizierten Netzes: je Kante (i, j) −2 n_i · (p_j − p_i) /
     // |p_j − p_i|², gemittelt — auf einer Kugel vom Radius ρ genau 1/ρ. P, N: Float32-Felder (xyz), I: Index (oder null);
@@ -12999,6 +13180,11 @@
         felsFalte,
         faltungHaelt,
         faltungHaeltSelbsttest,
+        LAGER_FELS,
+        lagerArt,
+        felsLagerStoff,
+        lagerFelsHaelt,
+        lagerFelsHaeltSelbsttest,
         FELS_GEO_HEIMAT,
         FALTUNG,
         grossTerm,

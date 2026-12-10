@@ -2030,6 +2030,7 @@ function planetOrtAuftrag(msg) {
     const d = o.delta;
     // die Küste der Zeit (planet-core `planetKuesteDerZeit`): Land und Küste am Meer der Zeit (Eis der Bahn + Treibhaus), nie am Meer der Scheibe
     const k = P.planetKuesteDerZeit(p.hoeheM, p.kont, o.meer.versatzErdM);
+    const lagerstaette = P.planetLagerstaette(plan, msg.breite * RAD, msg.laenge * RAD, msg.zeitMa);
     return {
         samen: msg.samen,
         version: P.VERSION,
@@ -2063,7 +2064,7 @@ function planetOrtAuftrag(msg) {
         krusteAlterMa: o.krusteAlterMa,
         // DIE LAGERSTÄTTE des Orts (karte2 planet.geologie.lagerstaette#1, planet-core `planetLagerstaette`): die Genese aus der
         // Geschichte seiner Kruste — Leser: die Reise (stamm/feld-leben.js, der Nerv `lagerstaetteHaelt`)
-        lagerstaette: P.planetLagerstaette(plan, msg.breite * RAD, msg.laenge * RAD, msg.zeitMa),
+        lagerstaette,
         // DER GROSS-TERM (gelaende-core `grossTerm`): das Feld der Planeten-Höhe um den Ort, nur auf Wunsch der Geburt (`gross: true`,
         // die Reise) — 4 225 Punkte, kein Frager einer Station zahlt es
         ...(msg.gross === true ? { gross: P.planetGrossFeld(S, msg.breite * RAD, msg.laenge * RAD, o.stauchung) } : {}),
@@ -2083,7 +2084,9 @@ function planetOrtAuftrag(msg) {
             },
             wuchs: { decke: d.wuchs.decke, wald: d.wuchs.wald },
             eis: { zeit: d.eis.zeit },
-            wildnis: Object.assign({}, d.wildnis),
+            // der Fels der Lagerstätte (C26, gelaende-core `lagerArt`): die Form der Genese wird der Stein des Orts — die Heimat trägt
+            // keinen (def 0), das Δ ist der Wert selbst; Leser gelaende-core `felsGeologie` → `felsLagerStoff`
+            wildnis: Object.assign({}, d.wildnis, { lager: G.lagerArt(lagerstaette.form) }),
             // die Krater der Kachel (planet-core `planetKrater`; Leser gelaende-core `kraterY` an der Höhe der Reise-Welt)
             krater: d.krater.map((k) => Object.assign({}, k)),
         },
