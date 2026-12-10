@@ -780,7 +780,7 @@ class AnazhRealm_siedlung_bewohner {
     // und Tiefe aus seinem Bau gegen den des Typs (`breite`, `tiefe`, je ±`restMax`). SEINE FARBEN sind seine eigenen: Haut, Haar
     // und die Farben seiner Tracht aus seinem Samen (`farben`), als Palette in der Ton-Tafel (`tonZeilen` [Kopf, Gestalt],
     // koerper `menschPalette`) — Leib, Satz und Feld zeigen sie (bis mensch.K4 trug jeder die Farben seiner Gestalt).
-    *_bewohnerGenome(S) {
+    *_bewohnerGenome(S, liste = S.liste) {
         const BW = AnazhRealm.BEWOHNER;
         const kc = window.__koerperCore;
         if (typeof kc.menschPalette !== "function") return AnazhRealm._kernPflichtBruch("koerper:menschPalette");
@@ -796,7 +796,7 @@ class AnazhRealm_siedlung_bewohner {
         const RR = S.raeume || (S.raeume = this._bewohnerRaeume(S));
         for (const R of RR) if (!R.tonZeile) R.tonZeile = this._tonZeile(kc.menschPalette(R.dK, R.f.skin, R.f.hair));
         let nK = 0;
-        for (const b of S.liste) {
+        for (const b of liste) {
             if (nK++ % 32 === 0) yield; // (in Raten zu 32 Köpfen ≈ 5 ms — bewohner12: an Daetert 695 Köpfe in EINEM Schritt, 104 ms)
             const gen = (b.genom = this._rollHumanoidGenome(b.seed, b.epoche));
             let best = 0;
@@ -3280,7 +3280,7 @@ class AnazhRealm_siedlung_bewohner {
             this._bewohnerVorlagen(S, da);
             lap("_bewohnerVorlagen");
             if (S.koerperNeu && this._bewohnerKoerperNeu(S, memo)) anders = true; // der heiße Tausch des Körper-Buchs, sobald seine Vorlagen da sind
-            if (S.ableitungNeu) [S.ableitungNeu, anders] = [false, true]; // die Zahlen des Buchs am Ort neu abgeleitet (`_bewohnerKoerperAlle`): der Satz neu
+            if (this._bewohnerAbleitTakt(S)) anders = true; // die Zahlen des Buchs am Ort, eine Scheibe je Bild (`_bewohnerKoerperAlle`): der Satz neu
             if (this._bewohnerGangBacken(S, BW.gangJeTakt)) anders = true;
             lap("_bewohnerGangBacken");
             // in der Reihe der Liste (wer geweckt oder besucht wurde, kam hinten dazu)
@@ -9506,24 +9506,16 @@ class AnazhRealm_siedlung_bewohner {
                         this._tonZeileFrei(X.tonZeile);
                         X.tonZeile = this._tonZeile(kc.menschPalette(X.dK, X.f.skin, X.f.hair));
                     }
+                // DIE ABLEITUNG IST EIN SCHRITT, NIE EIN BILD (platz5, Schlange A16): der Tausch legt sie nur (`S.ableitung`), der Takt
+                // fährt sie unter dem Eimer (`_bewohnerAbleitTakt`), der gesehene Leib zuerst (koerper `bewohnerAbleitReihe`). Bis hier
+                // leitete der Tausch jeden Kopf in EINEM Bild ab — Daetert 695 Köpfe: Genom 104 ms + Zahlen 13 ms (OMEN 10.12.)
                 const vorB = new Map(S.liste.map((b) => [b, S_(leibEin(b), true)]));
-                for (const W = this._bewohnerGenome(S); !W.next().done;); // (das Genom jedes Kopfs aus dem neuen Buch, am Ort — dieselbe Ableitung wie die Liste)
-                for (const b of S.liste) {
-                    if (!b.leib) continue;
-                    const G = S.gestalten[b.gestalt];
-                    if (b.leib.userData.rig && !b.backt && vorB.get(b) !== S_(leibEin(b), false)) {
-                        this._bewohnerLeibAb(b); // (sein eigener Leib ist anders: die Nah-Wahl zieht ihn im nächsten Takt neu an)
-                        [b.nah, gebaut, anders] = [false, gebaut + 1, anders + 1];
-                        continue;
-                    }
-                    if (b.leib.userData.rig) bleiben++;
-                    if (b.bauZu) b.bauZu = Object.assign({}, G.dK, b.bau);
-                    if (G.mass) (this._bewohnerLeibZahlen(S, b), abgeleitet++);
-                }
+                const reihe = kc.bewohnerAbleitReihe(S.liste.map((b) => (b.gesehen !== false ? 2 : 0) + (b.leib ? 1 : 0))); // prettier-ignore
+                S.ableitung = { it: this._bewohnerAbleitSchritte(S, reihe.map((i) => S.liste[i]), (b) => vorB.get(b) !== S_(leibEin(b), false)), n: reihe.length, bilder: 0 }; // prettier-ignore
+                abgeleitet += reihe.length;
                 // (der Satz und das Buch der Abende bleiben: sie sind Gedächtnisse unter ihrem eigenen Schlüssel — trifft der Tausch ein
                 // Glied ihrer Hülle, backt der Takt den Satz hinter dem stehenden neu (`_bewohnerGangBacken`) und rechnet das Buch neu
                 // (`_spielEloTakt`); bis platz4 fielen beide hier bei jedem Glied des Buchs)
-                S.ableitungNeu = true; // (der Takt schreibt die Matrizen des Satzes neu: Punkt, Skala und Zeilen jedes Kopfs)
                 continue;
             }
             anders++;
@@ -9547,7 +9539,48 @@ class AnazhRealm_siedlung_bewohner {
         // DER NERV (umbau1 `tauschBautNeuBruch`, hier am Ort der Leute): gebaut ohne geänderten Schlüssel ist die Klasse „ein Tausch baut alle neu“
         const nerv = AnazhRealm.tauschBautNeuBruch(`KERN-TAUSCH ${id} → die Leute`, g ? anders : gebaut, gebaut, "_bewohnerKoerperAlle"); // prettier-ignore
         if (nerv) this._bruchMelden(nerv);
-        return `${bleiben} Leiber stehen, ${gebaut} neu gebaut (Schlüssel anders: ${anders}), ${abgeleitet} Köpfe am Ort neu abgeleitet${g ? "" : " — ohne Gießer-Urteil"}`; // prettier-ignore
+        return `${bleiben} Leiber stehen, ${gebaut} neu gebaut (Schlüssel anders: ${anders}), ${abgeleitet} Köpfe leiten am Ort in Schritten ab${g ? "" : " — ohne Gießer-Urteil"}`; // prettier-ignore
+    }
+    // DIE SCHRITTE DER ABLEITUNG (platz5, A16): je Schritt `BW.ableitJeSchritt` Köpfe der Reihe — ihr Genom aus dem neuen Buch
+    // (`_bewohnerGenome`, dieselbe Ableitung wie die Liste), dann ihr Leib: anders (`leibAnders`, sein Schlüssel) → ab, die Nah-Wahl
+    // zieht ihn neu an; sonst seine Zahlen am Ort (`_bewohnerLeibZahlen`). Liefert {n, gebaut} — ein Zustand rein, einer raus
+    *_bewohnerAbleitSchritte(S, liste, leibAnders) {
+        const J = AnazhRealm.BEWOHNER.ableitJeSchritt;
+        let gebaut = 0;
+        for (let i = 0; i < liste.length; i += J) {
+            const teil = liste.slice(i, i + J).filter((b) => S.liste.includes(b)); // (wer seit dem Tausch ging, ist nicht mehr da)
+            for (const W = this._bewohnerGenome(S, teil); !W.next().done;);
+            yield 0; // (das Genom und der Leib sind zwei Schritte: der erste Kopf nach dem Tausch zahlt beide kalt, zusammen 5,4 ms)
+            for (const b of teil) {
+                if (!b.leib) continue;
+                if (b.leib.userData.rig && !b.backt && leibAnders(b)) {
+                    this._bewohnerLeibAb(b);
+                    [b.nah, gebaut] = [false, gebaut + 1];
+                    continue;
+                }
+                if (b.bauZu) b.bauZu = Object.assign({}, S.gestalten[b.gestalt].dK, b.bau);
+                if (S.gestalten[b.gestalt].mass) this._bewohnerLeibZahlen(S, b);
+            }
+            yield teil.length;
+        }
+        return { n: liste.length, gebaut };
+    }
+    // DER TAKT DER ABLEITUNG: fährt `S.ableitung` eine Scheibe (`GEDAECHTNIS_EIMER.scheibeMs`, wenigstens einen Schritt) und
+    // misst sie; der Nerv (koerper `bewohnerScheibeBruch`) meldet die Scheibe über dem Maß. true = Köpfe sind neu (der Satz schreibt
+    // ihre Matrizen neu)
+    _bewohnerAbleitTakt(S) {
+        const A = S.ableitung;
+        if (!A) return false;
+        const t0 = performance.now();
+        const r = AnazhRealm.scheibeFahren(A.it, AnazhRealm.GEDAECHTNIS_EIMER.scheibeMs);
+        const ms = performance.now() - t0;
+        A.bilder++;
+        const nerv = window.__koerperCore.bewohnerScheibeBruch(ms, AnazhRealm.BEWOHNER.ableitMass);
+        if (nerv) this._bruchMelden(`ABLEITUNG DER LEUTE (${S.key}, Bild ${A.bilder}): ${nerv} — Täter _bewohnerAbleitSchritte`); // prettier-ignore
+        if (r.done)
+            [S.ableitung, S.ableitungZuletzt] = [null, { n: r.value.n, gebaut: r.value.gebaut, bilder: A.bilder, maxMs: Math.max(A.maxMs || 0, ms) }]; // prettier-ignore
+        else A.maxMs = Math.max(A.maxMs || 0, ms);
+        return true;
     }
     // … und im Takt, sobald jede Vorlage der Siedlung im Memo liegt: die Leiber gehen (auch der des Backens), der Satz fällt,
     // je Gestalt misst ein neuer Leib ihr Maß (wie bei der Geburt), jeder Bewohner liest seine Zahlen neu, der Satz entsteht am ersten
@@ -9987,6 +10020,11 @@ AnazhRealm.BEWOHNER = Object.freeze({
     // die Achsen seines Gemüts (`_bewohnerGemuet`): die Furcht, die er erinnert — die Stände des Satzes lesen sie (`_bewohnerStaende`)
     gemuet: Object.freeze(["sorrow", "chaos"]),
     gangJeTakt: 2,
+    // die Ableitung nach einem Tausch des Körper-Buchs (`_bewohnerAbleitSchritte`): je Schritt EIN Kopf (warm ≈ 0,2 ms an Daetert,
+    // der erste nach dem Tausch kalt bis 4 ms — mit 8 Köpfen je Schritt stand die erste Scheibe bei 13,6–34 ms, OMEN 10.12.) — der
+    // Stoß b des Eimers; das Maß der Scheibe im Bild 4 ms (Soll A16), darüber meldet der Nerv
+    ableitJeSchritt: 1,
+    ableitMass: 4,
     platzRandM: 10,
     planH: 0.25,
     // die gezeigten Grüße der Welt, an denen der Trenner die Gruß-Form prüft (`_bewohnerGrussEnde`): die letzten so viele

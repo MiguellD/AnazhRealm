@@ -10035,6 +10035,10 @@
         // das Ziel des stehenden Fußes: der Lock entläuft R, die Pose zeigte die Sohle 3,3 cm unter dem Boden — ohne das Gesetz
         // feuert der Nerv, neu aufgesetzt steht die Sohle auf der Geraden der Probe und er schweigt
         if (leibStandZiel(0.3, 0.7, 0.1, 0.8, 0.85) !== 0 || leibStandZiel(0.6, 0.7, 0.1, 0.8, 0.85) !== 1 || leibStandZiel(0.9, 0.7, 0.86, 0.1, 0.85) !== 2 || leibStandZiel(0.6, 0.7, 0.1, 0.03, 0.85) !== 2) v.push("das Ziel des stehenden Fußes irrt: Lock in R → 0, neu in R → 1, sonst 2"); // prettier-ignore
+        // die Reihe der Ableitung: gesehen mit Leib (3) vor gesehen (2) vor Leib (1) vor Rest, gleicher Rang stabil; der Nerv der
+        // Scheibe feuert über dem Maß (117 ms, das Vorher in einem Bild) und schweigt darunter
+        if (bewohnerAbleitReihe([0, 3, 1, 3, 2]).join() !== "1,3,4,2,0") v.push("die Reihe der Ableitung irrt: Rang absteigend, stabil");
+        if (!bewohnerScheibeBruch(117, 4) || bewohnerScheibeBruch(1.2, 4) !== null) v.push("der Nerv der Scheibe feuert nicht über dem Maß oder bricht darunter"); // prettier-ignore
         if (!fussAmBoden(-0.033, 0, true) || fussAmBoden(leibStandZiel(0.6, 0.7, 0.1, 0.8, 0.85) === 1 ? 0 : -0.033, 0, true)) v.push("der Lösen-Pfad: der Nerv feuert nicht ohne das Gesetz oder bricht mit ihm");
         // der Deckel des Beckens: auf der Ebene 0,05 Bein (byte-gleich wie bis hier), am 30°-Hang 0,4 m hinter der Hüfte + 0,23 m, nie über 0,3 Bein
         if (leibBeckenDeckel(0.9, 0.4, 0) !== 0.05 * 0.9) v.push("der Deckel des Beckens auf der Ebene ist nicht 0,05 Bein");
@@ -11258,6 +11262,24 @@
             else (out[l - 1]--, out[l]++);
         }
         return out;
+    }
+    // DIE REIHE DER ABLEITUNG (platz5, Schlange A16; Glied Gemeinschaft): ein getauschtes Buch der Bewohner leitet ihre Köpfe in
+    // Schritten ab, nie in EINEM Bild (Epic Animation Budget Allocator: BudgetMs 1,0 ms je Bild; Turner 1986 Token Bucket, Stoß b = 1
+    // Schritt) — prio[i] = der Rang des Kopfs i (2 im Schirm, +1 mit Leib); liefert die Indizes absteigend nach Rang, bei gleichem
+    // Rang in ihrer Folge (stabil), sodass der gesehene Leib zuerst neu steht. Bis hier: Daetert 695 Köpfe in EINEM Bild, 117 ms.
+    function bewohnerAbleitReihe(prio) {
+        var n = prio.length,
+            r = new Array(n);
+        for (var i = 0; i < n; i++) r[i] = i;
+        r.sort(function (a, b) {
+            return prio[b] - prio[a] || a - b;
+        });
+        return r;
+    }
+    // DER NERV DER SCHEIBE: ms = was eine Scheibe der Ableitung im Bild kostete, mass = ihr Maß (der Eimer 1 ms + Stoß eines
+    // Schritts, Soll ≤ 4 ms je Bild) — ein Text, wo sie darüber lag, sonst null (O(1), auf der Zahl, die der Takt ohnehin misst).
+    function bewohnerScheibeBruch(ms, mass) {
+        return ms > mass ? "die Scheibe der Ableitung kostete " + ms.toFixed(1) + " ms > " + mass + " ms in einem Bild" : null;
     }
     // DAS PROGRAMM DES ABENDS an einem Platz: same = der Same des Platzes, tag = der Tag der Welt (ganzzahlig), gaeste = die Gäste
     // seines Treffs [{same, rolle, mann, alterJ, masse, beinM, kraft, kampf, brett, orte}] (der Wirt: wer seinen Abend am Platz hat;
@@ -18807,6 +18829,8 @@
         leibBeckenSenke: leibBeckenSenke,
         leibBeckenBedarf: leibBeckenBedarf,
         leibStandZiel: leibStandZiel,
+        bewohnerAbleitReihe: bewohnerAbleitReihe,
+        bewohnerScheibeBruch: bewohnerScheibeBruch,
         leibBeckenDeckel: leibBeckenDeckel,
         leibHangVor: leibHangVor,
         leibFussRolle: leibFussRolle,
