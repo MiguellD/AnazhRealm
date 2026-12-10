@@ -1124,7 +1124,9 @@ der Funde in node), der Schutt
 am Steilen `HANG_SCHUTT`/`HANG_SCHUTT_ST`/`hangSchuttAnteil`/`hangSchutt` (Flecken, deren Mittel die Kurve der Steile ist; die Ferne
 liest `HANG_SCHUTT_ST` im Boden-Shader) und der Fächer unter der Wand `SCHUTT_FAECHER`/`schuttFaecher` (der Schatten 27,5° ihrer
 Krone, Evans & Hungr 1993; Leser `felsStoff` und `felsStoffPunkt`), das Moos `MOOS`/`moosKlima`/`moosDeckung` (Feuchte des Bodens oder de Martonne des Orts,
-der Nordhang hält das Wasser; Fels und Erde aus EINEM Gesetz) und sein Fleck `moosFleck` (wo die Masche ihn nicht trägt, das Mittel
+der Nordhang hält das Wasser; Fels und Erde aus EINEM Gesetz; die Schwelle `MOOS.nass` an Bartels 2018 geeicht), die Anteile des
+Bodens `BODEN_ANTEILE`/`bodenAnteile` mit dem Nerv `bodenAnteileHaelt` und `bodenAnteileSelbsttest` (Moos je Feuchte-Drittel an 30
+Zufallsposen gegen Bartels 2018 31,0/19,8/2,8 %, Schutt unter 30° gegen DiBiase 2012; Leser das Studio des Geländes) und sein Fleck `moosFleck` (wo die Masche ihn nicht trägt, das Mittel
 seines Gesetzes; Linse `gate:hoehlen-sicht` (q)) und die Erde in der Farbe ihres Klimas `ERDE_KLIMA`/`ortErde` (Humus
 nach Jenny, Hämatit nach Schwertmann, relativ zur Heimat — Leser `_bodenFarbeAt` und der Worker `bodenFarbe`; die
 Wege und der Acker offen), der Anschnitt des Erdbaus als Unterboden `felsAnschnitt`/`anschnittErde` (Bw 10YR 4/4 über der Erde des Orts, der

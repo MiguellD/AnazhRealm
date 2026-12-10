@@ -1140,6 +1140,15 @@ function validateManifest(m, kern) {
                 fv.join(" · ")
             );
         })();
+        (function bodenAnteile() {
+            // C51 — DIE ANTEILE DES BODENS (gelaende-core `bodenAnteile`, Bartels 2018 Tab. 1: Moos nass 31 · feucht 19,8 · trocken
+            // 2,8 %; DiBiase 2012: kein Schutt unter 30°): die Heimat im Band ≤ 20 %, der Nerv feuert beim Namen, ohne Bruch still.
+            const G = KERNE.__gelaendeCore;
+            const L = G.lageGrund(KERNE.__samenCore.EINGANG, require(path.join(root, "vendor", "simplex-noise.js")));
+            const f = G.bodenAnteileSelbsttest(L);
+            const a = G.bodenAnteile(L);
+            check(`gelaende-core.js: die Anteile des Bodens liegen im Band der Profis (bodenAnteileSelbsttest leer, anteile_abw_pct ${a.anteileAbwPct.toFixed(1)} · Moos ${a.moos.map((v) => (100 * v).toFixed(1)).join("/")} % · Schutt flach ${(100 * a.schuttFlach).toFixed(1)} % · steil ${(100 * a.schuttSteil).toFixed(1)} %)`, f.length === 0, f.join(" · ")); // prettier-ignore
+        })();
         (function schneeStand() {
             // A12 — DER STAND GEGEN DIE GEZEICHNETE DECKE (gelaende-core `schneeStandAm`, Richmond 2018: Einsinken ab der Schnee-
             // Oberfläche): der Selbsttest ist leer; der alte Abzug (der Tritt 0,45 m unter dem Grund) MUSS den Nerv beim Namen feuern.

@@ -359,6 +359,19 @@ body.gelaende-studio-an #statusbar,body.gelaende-studio-an #fps{display:none!imp
                 sohleA.horizont === "R" && sohleA.decke === 0 && sohleA.stoff === "stein",
                 `Bodenprofil der Braunerde (gelaende-core BODEN_PROFIL): Decke bis ${m(BP.deckeM[1])}, Ah bis ${m(BP.ahM)} (Profil Grillhof 18 cm), Bv bis ${m(BP.bvM)} (30 cm), Cv bis ${m(BP.cvM)} (USDA „deep“ 100–150 cm), darunter R`, // prettier-ignore
             ],
+            anteileZeile(G, L),
+        ];
+    }
+    // DIE ANTEILE DES BODENS (boden#1, gelaende-core `bodenAnteile`): Moos je Drittel der Feuchte und Schutt je Hangklasse an 30
+    // Zufallsposen gegen Bartels 2018 und DiBiase 2012 — Band anteile_abw_pct ≤ 20 %.
+    function anteileZeile(G, L) {
+        const a = G.bodenAnteile(L);
+        const p = (v) => `${(100 * v).toFixed(1)} %`;
+        return [
+            "Anteile des Bodens",
+            `Moos nass ${p(a.moos[0])} · feucht ${p(a.moos[1])} · trocken ${p(a.moos[2])} · Schutt < 30° ${p(a.schuttFlach)} · ≥ 40° ${p(a.schuttSteil)} — anteile_abw_pct ${a.anteileAbwPct.toFixed(1)}`, // prettier-ignore
+            a.anteileAbwPct <= 20 && !a.bruch,
+            a.bruch || `Soll Moos ${a.soll.map(p).join(" · ")} (Bartels 2018), Schutt < 30° ≤ 2 % (DiBiase 2012), ${a.punkte} Punkte`,
         ];
     }
 
@@ -886,6 +899,8 @@ body.gelaende-studio-an #statusbar,body.gelaende-studio-an #fps{display:none!imp
         // DIE PROBE (gate:worker-dichte --studio) und die Werkbank lesen das Studio hier.
         window.__gelaendeStudio = Object.freeze({
             ruhig,
+            // die Anteile des Bodens (C51): Moos je Feuchte-Drittel gegen Bartels 2018, Schutt am Flachen gegen DiBiase 2012
+            anteile: () => (st.realm && typeof st.realm._gelaende === "function" ? anteileZeile(st.G, st.realm._gelaende()) : null),
             // der Stand der GEZEIGTEN Spur (A oder B) — plan ist immer der Entwurf
             zustand() {
                 const e = st.erg[st.zeige] || {};

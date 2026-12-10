@@ -7271,7 +7271,10 @@
     const MOOS = Object.freeze({
         martonne: Object.freeze([20, 55]),
         schatten: 0.5,
-        nass: Object.freeze([0.35, 0.8]),
+        // die Nässe, ab der das Moos deckt, bis es voll deckt — geeicht an Bartels et al. (2018, Front. Plant Sci. 9:858, Tab. 1: Deckung
+        // je Waldtyp entlang des Depth-to-Water-Gradienten, Nadel am nassen Ende 31,0 % · Misch 19,8 % · Laub am trockenen Ende 2,8 %,
+        // `BODEN_ANTEILE`); bis 10.12. [0,35, 0,8] ohne Quelle: feucht 13,2 % (−33 %)
+        nass: Object.freeze([0.2, 0.7]),
         gitter: 5.4, // m: die Feuchte der Erde je Chunk auf diesem Gitter (wie der Schutt, `FELS_STOFF.netz.schuttGitter`)
         // m: der Teppich der Erde — das Netz der Nähe (Kante 1,8 m) trägt erst Flecken ab 2 × 1,8 m halber Welle (`traegt`): der Fleck
         // des Simses (`FELS.moosLambda` 3,4 m) läge auf der Erde nur als sein Mittel, ein grüner Schleier statt Polstern
@@ -7369,6 +7372,97 @@
         const f = fe > 0 ? (fe < 1 ? fe : 1) : 0;
         const m = 1 - (1 - f) * (1 - km * (0.5 + 0.5 * s));
         return glatt(MOOS.nass[0], MOOS.nass[1], m) * glatt(0.15, 0.7, ny);
+    }
+    // DIE ANTEILE DES BODENS (karte2.planet.relief.boden#1, anteile_abw_pct ≤ 20 %): an `posen` Zufallsposen (Saat „boden-anteile“,
+    // ± `weite` m) je ein Feld `feld` m im Schritt `schritt` m — die Steile und der Nordhang aus der Höhe, die Deckung des Mooses
+    // (`moosDeckung` × `FELS.moosDeckung` × das Fleck-Mittel, die Erwartung der Fläche) je Drittel der Feuchte fe gegen Bartels et al.
+    // (2018, Front. Plant Sci. 9:858, Tab. 1: die Deckung je Waldtyp, die entlang des Depth-to-Water-Index geordnet liegen — Nadel am
+    // nassen Ende 31,0 % · Misch 19,8 % · Laub am trockenen Ende 2,8 %; die Drittel der Feuchte sind ihr Stellvertreter); der Schutt am Steilen
+    // (`hangSchutt`) unter 30° gegen DiBiase, Heimsath & Whipple (2012, ESPL 37:855: darunter kaum entblößt, ≤ `schuttFlach`).
+    // Die Abweichung je Klasse |Ist − Soll| / max(Soll, `nenner`) (die trockene Klasse streut 0–17 % um 2,8 %).
+    // → { moos[3], soll[3], abw[3], schuttFlach, schuttSteil (≥ 40°), anteileAbwPct, punkte, bruch }. Leser: das Studio des Geländes.
+    const BODEN_ANTEILE = Object.freeze({
+        moos: Object.freeze([0.31, 0.198, 0.028]),
+        fe: Object.freeze([5 / 6, 1 / 2, 1 / 6]),
+        schuttFlach: 0.02,
+        nenner: 0.1,
+        posen: 30,
+        weite: 2048,
+        feld: 48,
+        schritt: 4,
+    });
+    const _BA_FLACH = 1 - Math.cos((30 * Math.PI) / 180),
+        _BA_STEIL = 1 - Math.cos((40 * Math.PI) / 180);
+    function bodenAnteile(L, posen) {
+        const A = BODEN_ANTEILE,
+            N = posen > 0 ? posen : A.posen,
+            s = saatHash("boden-anteile");
+        const km = moosKlima(L),
+            fm = FELS.moosDeckung * moosFleckMittel();
+        const M = [0, 0, 0];
+        let punkte = 0,
+            flach = 0,
+            sFlach = 0,
+            steil = 0,
+            sSteil = 0;
+        for (let i = 0; i < N; i++) {
+            const px = (zufall(s, i, 1, 0) * 2 - 1) * A.weite,
+                pz = (zufall(s, i, 2, 0) * 2 - 1) * A.weite;
+            for (let u = 0; u < A.feld; u += A.schritt)
+                for (let v = 0; v < A.feld; v += A.schritt) {
+                    const x = px + u,
+                        z = pz + v;
+                    const gx = (hoehe(L, x + 1, z, true) - hoehe(L, x - 1, z, true)) / 2;
+                    const gz = (hoehe(L, x, z + 1, true) - hoehe(L, x, z - 1, true)) / 2;
+                    const ny = 1 / Math.sqrt(1 + gx * gx + gz * gz),
+                        st = 1 - ny;
+                    const hs = hangSchutt(x, z, st);
+                    if (st < _BA_FLACH) {
+                        flach++;
+                        sFlach += hs;
+                    } else if (st >= _BA_STEIL) {
+                        steil++;
+                        sSteil += hs;
+                    }
+                    for (let k = 0; k < 3; k++) M[k] += fm * moosDeckung(A.fe[k], km, gz * ny, ny);
+                    punkte++;
+                }
+        }
+        const moos = M.map((m) => m / punkte);
+        const abw = moos.map((m, k) => Math.abs(m - A.moos[k]) / Math.max(A.moos[k], A.nenner));
+        const schuttFlach = flach ? sFlach / flach : 0;
+        const aus = {
+            moos,
+            soll: A.moos,
+            abw,
+            schuttFlach,
+            schuttSteil: steil ? sSteil / steil : 0,
+            anteileAbwPct: 100 * Math.max(abw[0], abw[1], abw[2], schuttFlach > A.schuttFlach ? 1 : 0),
+            punkte,
+        };
+        aus.bruch = bodenAnteileHaelt(aus);
+        return aus;
+    }
+    // DER NERV DER ANTEILE: das Gesetz der Quelle ordnet das Moos nass ≥ feucht ≥ trocken (Bartels 2018) und hält den Schutt unter 30°
+    // unter `schuttFlach` (DiBiase 2012) — O(1) auf den Zahlen, die `bodenAnteile` ohnehin rechnet. → null oder der Bruch beim Namen.
+    function bodenAnteileHaelt(a) {
+        const m = a.moos;
+        if (!(m[0] >= m[1] && m[1] >= m[2]))
+            return `bodenAnteile: Moos nass ${m[0].toFixed(3)} · feucht ${m[1].toFixed(3)} · trocken ${m[2].toFixed(3)} nicht geordnet (Bartels 2018) — Täter MOOS.nass/moosDeckung`;
+        if (a.schuttFlach > BODEN_ANTEILE.schuttFlach)
+            return `bodenAnteile: Schutt unter 30° ${a.schuttFlach.toFixed(3)} > ${BODEN_ANTEILE.schuttFlach} (DiBiase 2012) — Täter hangSchutt`;
+        return null;
+    }
+    // (rein) der Selbsttest der Anteile → [] oder die Fehler beim Namen: die Heimat (planNormal({})) trägt die Anteile im Band
+    // (≤ 20 %, die Zahl steht im Fehler), ein umgekehrtes Moos und ein Schutt am Flachen MÜSSEN den Nerv beim Namen feuern.
+    function bodenAnteileSelbsttest(L) {
+        const f = [];
+        const a = bodenAnteile(L);
+        if (a.bruch || !(a.anteileAbwPct <= 20)) f.push(`Heimat anteile_abw_pct ${a.anteileAbwPct.toFixed(1)} · Moos ${a.moos.map((v) => v.toFixed(3)).join("/")} · Schutt flach ${a.schuttFlach.toFixed(3)} · ${a.bruch || ""}`); // prettier-ignore
+        if (!bodenAnteileHaelt({ moos: [0.1, 0.2, 0.3], schuttFlach: 0 })) f.push("umgekehrtes Moos feuert nicht");
+        if (!bodenAnteileHaelt({ moos: [0.3, 0.2, 0.1], schuttFlach: 0.1 })) f.push("Schutt am Flachen feuert nicht");
+        if (bodenAnteileHaelt({ moos: [0.3, 0.2, 0.03], schuttFlach: 0 })) f.push("Band ohne Bruch feuert");
+        return f;
     }
     // Der Fleck des Mooses (λ `lm`: der Sims `FELS.moosLambda`, die Erde `MOOS.lambda`): wo das Netz ihn trägt (`tm`), sonst sein
     // Mittel — Fels und Erde teilen die Form. DAS MITTEL IST DAS MITTEL SEINES GESETZES (`moosFleckMittel`): der Erwartungswert von
@@ -13176,6 +13270,10 @@
         anschnittErde: anschnittErde,
         felsAnschnitt: felsAnschnitt,
         moosDeckung: moosDeckung,
+        BODEN_ANTEILE: BODEN_ANTEILE,
+        bodenAnteile: bodenAnteile,
+        bodenAnteileHaelt: bodenAnteileHaelt,
+        bodenAnteileSelbsttest: bodenAnteileSelbsttest,
         moosFleck: moosFleck, // Leser: gate:hoehlen-sicht (q) — das Fern-Mittel gegen das Nah-Mittel
         hangSchuttAnteil: hangSchuttAnteil,
         hangSchutt: hangSchutt,
