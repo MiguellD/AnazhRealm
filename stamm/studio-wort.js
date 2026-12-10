@@ -669,10 +669,12 @@ class AnazhRealm_studio_wort {
         let verb = false;
         if (i < toks.length && G.verb.test(toks[i].w)) [verb, i] = [true, i + 1];
         else if (i + 1 < toks.length && toks[i].w === "ich" && G.wunsch.test(toks[i + 1].w)) [verb, i] = [true, i + 2];
-        let n = null;
         let verneint = null;
-        const np = []; // die Wörter der Nominal-Phrase (Adjektive, Nomen)
-        const teile = []; // { modus: mit|ohne, adj: [tok], nomen: tok }
+        // DIE GLIEDER DER REIHUNG („ein paar Birken und ein Fachwerkhaus“): „und“ zwischen Nominal-Phrasen öffnet ein Glied mit
+        // eigener Zahl und eigenen Wörtern (`np`: Adjektive, Nomen); `eigen`: das Glied trägt Artikel oder Zahl (sonst erbt es die Zahl)
+        const glieder = [{ n: null, eigen: false, np: [] }];
+        let gl = glieder[0];
+        const teile = []; // { modus: mit|ohne, adj: [tok], nomen: tok, gl: das Glied }
         let ort = null; // { op, wort?, roh }
         let ortOffen = null;
         let modus = "np";
@@ -690,13 +692,17 @@ class AnazhRealm_studio_wort {
                 modus = "np";
                 continue;
             }
-            if (G.fuell.has(w) || w === "und") continue;
+            if (w === "und") {
+                if (modus === "np" && gl.np.length) glieder.push((gl = { n: null, eigen: false, np: [] }));
+                continue;
+            }
+            if (G.fuell.has(w)) continue;
             if (G.sehr.has(w)) {
                 if (toks[i + 1]) toks[i + 1].sehr = true;
                 continue;
             }
             if (w === "mit" || w === "ohne") {
-                teile.push({ modus: w, adj: [], nomen: null });
+                teile.push({ modus: w, adj: [], nomen: null, gl });
                 modus = "teil";
                 continue;
             }
@@ -729,49 +735,67 @@ class AnazhRealm_studio_wort {
                 const tl = teile[teile.length - 1];
                 if (G.artikel.has(w) || Object.hasOwn(G.zahl, w)) continue;
                 if (eigenschaft(w)) tl.adj.push(t);
-                else if (tl.nomen) teile.push({ modus: tl.modus, adj: [], nomen: t });
+                else if (tl.nomen) teile.push({ modus: tl.modus, adj: [], nomen: t, gl: tl.gl });
                 else tl.nomen = t;
                 continue;
             }
             if (w === "ein" && toks[i + 1] && toks[i + 1].w === "paar") {
-                if (n == null) n = 3;
+                if (gl.n == null) gl.n = 3;
+                gl.eigen = true;
                 i++;
                 continue;
             }
-            if (Object.hasOwn(G.zahl, w)) {
-                if (n == null) n = G.zahl[w];
+            if (Object.hasOwn(G.zahl, w) || /^\d+$/.test(w)) {
+                if (gl.n == null) gl.n = Object.hasOwn(G.zahl, w) ? G.zahl[w] : Number(w);
+                gl.eigen = true;
                 continue;
             }
-            if (/^\d+$/.test(w)) {
-                if (n == null) n = Number(w);
+            if (G.artikel.has(w)) {
+                gl.eigen = true;
                 continue;
             }
-            if (G.artikel.has(w)) continue;
             if (G.hier.has(w)) {
                 ort = ort || { op: ["at_player_forward", 6], wo: ["chat.satz.vor-dir"] };
                 continue;
             }
-            np.push(t);
+            gl.np.push(t);
         }
         // DAS NOMEN: das Wort des Katalogs; ein Hain/Wald ist einer seiner Art (ohne Art: der Präfix-Stamm des Art-Gesetzes)
         const nomen = [];
-        const adj = [];
-        let hain = false;
-        for (const t of np) {
-            const e = eigenschaft(t.w);
-            const h = e ? null : werkWort(t.w);
-            if (e) adj.push(Object.assign(t, { e }));
-            else if (h) nomen.push(Object.assign(t, { h }));
-            else {
-                const m = /^(.*?)(hain|wald|gruppe|waeldchen)$/.exec(t.w);
-                const stamm = m ? m[1] || AnazhRealm.KIND_POLICY.tree.prefix.replace(/_+$/, "") : null;
-                const hs = stamm ? werkWort(stamm) : null;
-                if (hs) {
-                    hain = true;
-                    nomen.push(Object.assign(t, { h: hs }));
-                } else unbekannt.push(t.roh);
+        for (const g of glieder) {
+            Object.assign(g, { nomen: [], adj: [], hain: false, teile: [] });
+            for (const t of g.np) {
+                const e = eigenschaft(t.w);
+                const h = e ? null : werkWort(t.w);
+                if (e) g.adj.push(Object.assign(t, { e }));
+                else if (h) g.nomen.push(Object.assign(t, { h }));
+                else {
+                    const m = /^(.*?)(hain|wald|gruppe|waeldchen)$/.exec(t.w);
+                    const stamm = m ? m[1] || AnazhRealm.KIND_POLICY.tree.prefix.replace(/_+$/, "") : null;
+                    const hs = stamm ? werkWort(stamm) : null;
+                    if (hs) {
+                        g.hain = true;
+                        g.nomen.push(Object.assign(t, { h: hs }));
+                    } else unbekannt.push(t.roh);
+                }
             }
+            nomen.push(...g.nomen);
         }
+        // ein Glied ohne Werk („große und alte Eichen“) gibt Adjektive, Zahl und Teile an das nächste (am Ende an das vorige);
+        // ein Glied ohne Artikel und Zahl erbt die Zahl des vorigen („ein paar Birken und Eichen“: je drei)
+        for (let k = glieder.length - 1; k >= 0 && glieder.length > 1; k--) {
+            const g = glieder[k];
+            if (g.nomen.length) continue;
+            const ziel = glieder[k + 1] || glieder[k - 1];
+            ziel.adj.unshift(...g.adj);
+            if (ziel.n == null) ziel.n = g.n;
+            ziel.eigen = ziel.eigen || g.eigen;
+            for (const tl of teile) if (tl.gl === g) tl.gl = ziel;
+            glieder.splice(k, 1);
+        }
+        for (let k = 1; k < glieder.length; k++)
+            if (glieder[k].n == null && !glieder[k].eigen) glieder[k].n = glieder[k - 1].n;
+        for (const tl of teile) tl.gl.teile.push(tl);
         if (!verb && unbekannt.length) return null; // ohne Verb ist ein Satz mit fremden Wörtern Gespräch, kein Werk
         if (!nomen.length) {
             if (verneint && verb) return { verneint };
@@ -787,102 +811,143 @@ class AnazhRealm_studio_wort {
         if (verneint) return { verneint };
         if (ortOffen) return { offen: "ort", wort: ortOffen, absage: ["chat.satz.ort-unbekannt", { ort: ortOffen }] };
         const K = this._studioWortKatalog();
-        // der Kopf: das genaueste Werk (die kleinste Stufe: „gotisches Haus“ → das gotische), bei Gleichstand das erste; ein Werk
-        // einer anderen Art oder ein zweites derselben Stufe trägt ein Satz nicht — beim Namen
-        let kopf = nomen[0];
-        for (const t of nomen) if (t.h.t.stufe < kopf.h.t.stufe) kopf = t;
-        const art = K.artVon[kopf.h.t.ziel];
-        for (const t of nomen)
-            if (t !== kopf && !(K.artVon[t.h.t.ziel] === art && t.h.t.stufe >= 2 && kopf.h.t.stufe < t.h.t.stufe))
-                unbekannt.push(t.roh);
-        // ein Adjektiv, das ein Werk derselben Art nennt („modernes Haus“), wählt das Werk, wenn das Nomen nur die Art nennt
-        for (const t of adj.slice()) {
-            const h = kopf.h.t.stufe >= 2 ? this._studioWortTreffer(t.e.wort, true) : null;
-            if (h && h.stufe < 2 && K.artVon[h.ziel] === art) {
-                kopf = Object.assign({}, kopf, { h: { t: h, wort: t.e.wort } });
-                adj.splice(adj.indexOf(t), 1);
+        // DAS WERK EINES GLIEDS: je Glied derselbe Weg zum EINEN Stempel (spawn_studio → _studioStampFor); das zweite Glied steht
+        // ohne genannten Ort in der Reihe unten (nebeneinander, die Seite des Ort-Ops) — alle im Blick
+        const werkDes = (g) => {
+            const adj = g.adj;
+            const teile = g.teile;
+            const nomen = g.nomen;
+            // der Kopf: das genaueste Werk (die kleinste Stufe: „gotisches Haus“ → das gotische), bei Gleichstand das erste; ein Werk
+            // einer anderen Art oder ein zweites derselben Stufe trägt ein Satz nicht — beim Namen
+            let kopf = nomen[0];
+            for (const t of nomen) if (t.h.t.stufe < kopf.h.t.stufe) kopf = t;
+            const art = K.artVon[kopf.h.t.ziel];
+            for (const t of nomen)
+                if (t !== kopf && !(K.artVon[t.h.t.ziel] === art && t.h.t.stufe >= 2 && kopf.h.t.stufe < t.h.t.stufe))
+                    unbekannt.push(t.roh);
+            // ein Adjektiv, das ein Werk derselben Art nennt („modernes Haus“), wählt das Werk, wenn das Nomen nur die Art nennt
+            for (const t of adj.slice()) {
+                const h = kopf.h.t.stufe >= 2 ? this._studioWortTreffer(t.e.wort, true) : null;
+                if (h && h.stufe < 2 && K.artVon[h.ziel] === art) {
+                    kopf = Object.assign({}, kopf, { h: { t: h, wort: t.e.wort } });
+                    adj.splice(adj.indexOf(t), 1);
+                }
+            }
+            const name = kopf.h.t.ziel;
+            const PBK = (this._foundry && this._foundry.paramsByKind) || {};
+            const zeilen = Array.isArray(PBK[art]) ? PBK[art] : [];
+            const ov = {};
+            const gepraegt = [];
+            const wert = (d, f) => {
+                const v = d.min + Math.max(0, Math.min(1, f)) * (d.max - d.min);
+                const s = d.step > 0 ? d.step : 0.01;
+                return Number((Math.round(v / s) * s).toFixed(4));
+            };
+            const zahl = (v) => String(v).replace(".", ",");
+            // ein Adjektiv prägt die Regler seiner Art (im Teil nur die Regler des Teils); „sehr“ schiebt den Anteil an den Rand
+            const praege = (t, nur) => {
+                const treffer = [];
+                for (const [id, f0] of Object.entries(t.e.vek)) {
+                    const d = zeilen.find((z) => z && z.id === id && (!nur || nur.includes(z)));
+                    if (!d) continue;
+                    const f = t.sehr ? (f0 >= 0.5 ? (1 + f0) / 2 : f0 / 2) : f0;
+                    ov[id] = wert(d, f);
+                    treffer.push(`${d.lab} ${zahl(ov[id])}`);
+                }
+                if (treffer.length) gepraegt.push(`„${t.roh}“ → ${treffer.join(", ")}`);
+                else unbekannt.push(t.roh);
+            };
+            for (const t of adj) praege(t, null);
+            // DER TEIL: sein Wort ist ein Name eines Reglers der Art (genau: „Turm“, „Balkon“, „Stelzen“; als Anfang ≥ 4: „Dach“ →
+            // Dachneigung, Dachform …). Genau EIN Regler ohne Adjektiv ist ein Merkmal: „mit“ setzt ihn auf 1 (höchstens sein
+            // Rand), „ohne“ auf seinen Boden; Adjektive prägen nur die Regler des Teils.
+            const namen = (d) =>
+                String(d.lab)
+                    .split(/[^A-Za-zÄÖÜäöüß]+/)
+                    .filter(Boolean)
+                    .map((x) => ohneUmlaut(falte(x)));
+            for (const tl of teile) {
+                if (!tl.nomen) {
+                    for (const t of tl.adj) unbekannt.push(t.roh);
+                    continue;
+                }
+                const st = staemme(tl.nomen.w).map(ohneUmlaut);
+                const genau = zeilen.filter((d) => namen(d).some((x) => st.includes(x)));
+                const anfang = genau.length
+                    ? genau
+                    : zeilen.filter((d) => namen(d).some((x) => st.some((s) => s.length >= 4 && x.startsWith(s))));
+                if (!anfang.length) {
+                    unbekannt.push(...tl.adj.map((t) => t.roh), tl.nomen.roh);
+                    continue;
+                }
+                if (tl.adj.length && tl.modus === "mit") {
+                    for (const t of tl.adj) praege(Object.assign(t, { e: eigenschaft(t.w) }), anfang);
+                    continue;
+                }
+                if (anfang.length !== 1) {
+                    unbekannt.push(tl.nomen.roh);
+                    continue;
+                }
+                const d = anfang[0];
+                ov[d.id] = tl.modus === "mit" ? Math.min(d.max, Math.max(d.min, 1)) : d.min;
+                gepraegt.push(`„${tl.modus} ${tl.nomen.roh}“ → ${d.lab} ${zahl(ov[d.id])}`);
+            }
+            let n = g.n;
+            if (n == null || (g.hain && n === 1)) n = g.hain ? 6 : 1;
+            n = Math.max(1, Math.min(24, Math.round(n)));
+            // die Reichweite eines Glieds aus demselben Abstand, mit dem spawn_studio streut (abstand·√n) plus halber Leib
+            const abst = this._studioSpawnAbstand(name);
+            const natur = this._istNatur({ type: name });
+            const pos = ort ? ort.op : ["at_player_forward", 10];
+            const seed = this._bauSame("studio:" + name);
+            const label = this._werkLabel(name);
+            const program = ["spawn_studio", kopf.h.wort, pos, n, seed];
+            if (Object.keys(ov).length) program.push(ov);
+            return {
+                program,
+                gepraegt,
+                label,
+                describe: [
+                    natur ? "chat.satz.studio-gewachsen" : "chat.satz.studio-gebaut",
+                    { n: String(n), was: label, wo: ort ? ort.wo : ["chat.satz.vor-dir"] },
+                ],
+                deutung: { ziel: name, n, ort: pos[0], ov },
+                natur,
+                reich: (n > 1 ? abst * Math.sqrt(n) : 0) + abst / 2,
+            };
+        };
+        // DIE REIHUNG wird EIN Programm: ein Glied ist sein spawn_studio, mehrere Glieder ein chain derselben Stempel
+        const werke = glieder.map(werkDes);
+        // DIE REIHE ohne genannten Ort: die Glieder stehen NEBENEINANDER in der Folge des Satzes (das erste links), jedes
+        // so breit wie seine Reichweite, so steht kein Werk im anderen und keins hinter dem anderen; die Reihe rückt so weit
+        // vor, dass sie in ±35° des Blicks passt (tan 35° = 0,70), nie näher als 10 m
+        if (!ort && werke.length > 1) {
+            const breit = werke.reduce((s, w) => s + 2 * w.reich, 0);
+            const weit = Math.min(50, Math.max(10, Math.round((breit / 2 / 0.7) * 10) / 10));
+            let links = -breit / 2;
+            for (const w of werke) {
+                const seit = Math.round((links + w.reich) * 10) / 10;
+                links += 2 * w.reich;
+                w.program[2] = ["at_player_forward", weit, seit];
             }
         }
-        const name = kopf.h.t.ziel;
-        const PBK = (this._foundry && this._foundry.paramsByKind) || {};
-        const zeilen = Array.isArray(PBK[art]) ? PBK[art] : [];
-        const ov = {};
-        const gepraegt = [];
-        const wert = (d, f) => {
-            const v = d.min + Math.max(0, Math.min(1, f)) * (d.max - d.min);
-            const s = d.step > 0 ? d.step : 0.01;
-            return Number((Math.round(v / s) * s).toFixed(4));
-        };
-        const zahl = (v) => String(v).replace(".", ",");
-        // ein Adjektiv prägt die Regler seiner Art (im Teil nur die Regler des Teils); „sehr“ schiebt den Anteil an den Rand
-        const praege = (t, nur) => {
-            const treffer = [];
-            for (const [id, f0] of Object.entries(t.e.vek)) {
-                const d = zeilen.find((z) => z && z.id === id && (!nur || nur.includes(z)));
-                if (!d) continue;
-                const f = t.sehr ? (f0 >= 0.5 ? (1 + f0) / 2 : f0 / 2) : f0;
-                ov[id] = wert(d, f);
-                treffer.push(`${d.lab} ${zahl(ov[id])}`);
-            }
-            if (treffer.length) gepraegt.push(`„${t.roh}“ → ${treffer.join(", ")}`);
-            else unbekannt.push(t.roh);
-        };
-        for (const t of adj) praege(t, null);
-        // DER TEIL: sein Wort ist ein Name eines Reglers der Art (genau: „Turm“, „Balkon“, „Stelzen“; als Anfang ≥ 4: „Dach“ →
-        // Dachneigung, Dachform …). Genau EIN Regler ohne Adjektiv ist ein Merkmal: „mit“ setzt ihn auf 1 (höchstens sein
-        // Rand), „ohne“ auf seinen Boden; Adjektive prägen nur die Regler des Teils.
-        const namen = (d) =>
-            String(d.lab)
-                .split(/[^A-Za-zÄÖÜäöüß]+/)
-                .filter(Boolean)
-                .map((x) => ohneUmlaut(falte(x)));
-        for (const tl of teile) {
-            if (!tl.nomen) {
-                for (const t of tl.adj) unbekannt.push(t.roh);
-                continue;
-            }
-            const st = staemme(tl.nomen.w).map(ohneUmlaut);
-            const genau = zeilen.filter((d) => namen(d).some((x) => st.includes(x)));
-            const anfang = genau.length
-                ? genau
-                : zeilen.filter((d) => namen(d).some((x) => st.some((s) => s.length >= 4 && x.startsWith(s))));
-            if (!anfang.length) {
-                unbekannt.push(...tl.adj.map((t) => t.roh), tl.nomen.roh);
-                continue;
-            }
-            if (tl.adj.length && tl.modus === "mit") {
-                for (const t of tl.adj) praege(Object.assign(t, { e: eigenschaft(t.w) }), anfang);
-                continue;
-            }
-            if (anfang.length !== 1) {
-                unbekannt.push(tl.nomen.roh);
-                continue;
-            }
-            const d = anfang[0];
-            ov[d.id] = tl.modus === "mit" ? Math.min(d.max, Math.max(d.min, 1)) : d.min;
-            gepraegt.push(`„${tl.modus} ${tl.nomen.roh}“ → ${d.lab} ${zahl(ov[d.id])}`);
-        }
-        if (n == null || (hain && n === 1)) n = hain ? 6 : 1;
-        n = Math.max(1, Math.min(24, Math.round(n)));
-        const pos = ort ? ort.op : ["at_player_forward", 10];
-        const seed = this._bauSame("studio:" + name);
-        const label = this._werkLabel(name);
-        const program = ["spawn_studio", kopf.h.wort, pos, n, seed];
-        if (Object.keys(ov).length) program.push(ov);
-        const zusatz = [];
+        const program = werke.length === 1 ? werke[0].program : ["chain", ...werke.map((w) => w.program)];
+        const riss = AnazhRealm._satzReiheHaelt(glieder.length, program);
+        if (riss)
+            this._bruchMelden(
+                `SATZ: die Reihung trägt nicht jedes Glied — ${riss} · Täter: stamm/studio-wort.js (_satzDeutung, die Reihung)`
+            );
+        const zusatz = werke.slice(1).map((w) => w.describe);
+        const gepraegt = werke.flatMap((w) => w.gepraegt);
         if (gepraegt.length) zusatz.push(["chat.satz.gepraegt", { liste: gepraegt.join(" · ") }]);
         if (unbekannt.length)
-            zusatz.push(["chat.satz.ungedeutet", { woerter: unbekannt.map((w) => `„${w}“`).join(", "), was: label }]);
-        return {
-            program,
-            describe: [
-                this._istNatur({ type: name }) ? "chat.satz.studio-gewachsen" : "chat.satz.studio-gebaut",
-                { n: String(n), was: label, wo: ort ? ort.wo : ["chat.satz.vor-dir"] },
-            ],
-            zusatz,
-            ungedeutet: unbekannt,
-            deutung: { ziel: name, n, ort: pos[0], ov },
-        };
+            zusatz.push([
+                "chat.satz.ungedeutet",
+                { woerter: unbekannt.map((w) => `„${w}“`).join(", "), was: werke.map((w) => w.label).join(", ") },
+            ]);
+        const aus = { program, describe: werke[0].describe, zusatz, ungedeutet: unbekannt, deutung: werke[0].deutung };
+        if (werke.length > 1) aus.reihe = werke.map((w) => w.deutung);
+        return aus;
     }
 
     // DER REISE-SATZ (erleben.schoepfen.satz, Fund OMEN 5.12.: „reise zur nächsten Stadt ab 300 Häusern“): nach dem Verb der Reise
@@ -1180,6 +1245,14 @@ AnazhRealm.SATZ_KORPUS = Object.freeze(
             { ziel: "baum_eiche", ort: "near_werk", hoch: ["flare"], tief: ["slim"], hilfe: true },
         ],
         ["pflanz mir drei birken", { ziel: "baum_birke", n: 3, hilfe: true }],
+        [
+            "lass mir ein paar birken und ein fachwerkhaus wachsen",
+            { ziel: "baum_birke", n: 3, reihe: ["baum_birke", "haus_alemannisch"], hilfe: true },
+        ],
+        [
+            "drei eichen und zwei kiefern am see",
+            { ziel: "baum_eiche", n: 3, ort: "near_water", reihe: ["baum_eiche", "baum_kiefer"] },
+        ],
         ["setz eine knorrige alte eiche vor mich", { ziel: "baum_eiche", hoch: ["flare"], tief: ["apical"] }],
         ["eine junge schlanke birke hier", { ziel: "baum_birke", hoch: ["slim"], tief: ["flare"] }],
         ["pflanz eine kahle tanne", { ziel: "baum_tanne", tief: ["leafD"] }],
@@ -1246,3 +1319,12 @@ AnazhRealm.SATZ_KORPUS = Object.freeze(
         ["reise 47 8", { reise: null }],
     ].map(([satz, soll]) => Object.freeze([satz, Object.freeze(soll)]))
 );
+
+// DER NERV DER REIHUNG (Ficler & Goldberg 2016, ACL P16-1079: Koordination in 38,8 % der PTB-Sätze, jedes Konjunkt ein Kopf):
+// je Glied genau EIN spawn_studio im Programm — still, solange die Reihung jedes Glied trägt; sonst der Riss beim Namen.
+AnazhRealm._satzReiheHaelt = (glieder, program) => {
+    const p = Array.isArray(program) ? program : [];
+    const werke = p[0] === "chain" ? p.slice(1) : [p];
+    const n = werke.filter((w) => Array.isArray(w) && w[0] === "spawn_studio").length;
+    return n === glieder && werke.length === glieder ? null : `${glieder} Glieder, ${n} spawn_studio im Programm`;
+};

@@ -2497,12 +2497,14 @@ class AnazhRealm_feld_dsl {
             },
             // Spawn-Position VOR dem Spieler statt in ihm: yaw-Vektor × dist (Default 5 m; Chat-Patterns
             // nutzen 8 m, da Standard-Strukturen ~6–10 m groß sind).
-            at_player_forward: ([dist], ctx) => {
+            at_player_forward: ([dist, seit], ctx) => {
                 const d = zahl("at_player_forward", ["dsl.was.abstand"], dist, 1, 50, 5);
+                // die Seite (m, + rechts im Blick) stellt die Glieder einer Reihung nebeneinander statt hintereinander
+                const s = zahl("at_player_forward", ["dsl.was.abstand"], seit, -50, 50, 0);
                 const p = spieler("at_player_forward", ctx);
                 // „vor dir" liest die EINE Vorwärts-Richtung (_blickVorn, waagrecht) — dieselbe wie Kamera und Phantom.
                 const v = this._blickVorn(ctx.state.yaw, 0);
-                return { x: p.x + v.x * d, y: p.y, z: p.z + v.z * d };
+                return { x: p.x + v.x * d - v.z * s, y: p.y, z: p.z + v.z * d + v.x * s };
             },
             near_player: ([radius], ctx) => {
                 const r = zahl("near_player", ["dsl.was.radius"], radius, 1, 100);
