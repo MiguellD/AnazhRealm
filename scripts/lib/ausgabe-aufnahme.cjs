@@ -375,9 +375,14 @@ async function weltStehtWarten(max) {
     // UND AUF DIE LEUTE IM BLICK (tag 5.12., `_weltOffen().leute`: wer im Kegel noch ankommt, und der Sprung der Uhr, den die Siedlung
     // noch nicht nahm — `_bewohnerOffen`): bis hier schoss `bild --uhr 0,755` an Daetert nach 0 Takten, die Partie des Abends ohne
     // Spieler, Tore und Ball, die Leute an ihren Orten des Mittags
+    // DER BODEN UND DIE BAUTEN IM BLICK (platz8, B3d; Epic UE5 World Partition 2022: das Ziel ist geladen, sobald die Zellen im
+    // Ladekreis der Quelle stehen; Cerny 2019: Schnellreise 15 s → 0,8 s): der Schuss fragt die Ankunft, was das Auge zeigt
+    // (`_ankunftOffen` boden · bauten, dieselbe Frage wie die Uhr der Ankunft) — bis hier fragte er den Sack des Rings
+    // (`_weltOffen` chunks · foundry), an der Hang-Pose 81 offene Chunks außer Blick, und jedes ferne Bild wartete die Frist ab
     const angekommen = () => {
-        const o = r._weltOffen();
-        return r._weltSteht() || (!o.chunks && !o.foundry && !o.auge && !o.leute);
+        if (r._weltSteht()) return true;
+        const [o, A] = [r._weltOffen(), r._ankunftOffen()];
+        return !A.boden && !A.bauten && !o.auge && !o.leute;
     };
     // DAS IM BILD (Hülle 22; Probe 1078, 7.12.: das Bild im getauschten Zustand schoss nach 0 Takten — die Frist war vom Regler und
     // der Pose verbraucht —, und 19 Körper der Foundry backten noch; das Bild zeigte das alte Dach, der Beweis fehlte): ein Werk im
@@ -388,8 +393,8 @@ async function weltStehtWarten(max) {
         while (!angekommen() && !window.__standUm) (await takt(), n++);
         while (imBild() && !window.__bildBisUm) (await takt(), n++);
         if (!angekommen() || imBild()) {
-            const o = r._weltOffen();
-            stroemte = `Chunks ${o.chunks} · Bauten ${o.foundry} · im Bild ${o.alter | 0} · Auge ${o.auge || 0} offen (nach ${n} Takten an der Frist — die Welt lebt)`;
+            const [o, A] = [r._weltOffen(), r._ankunftOffen()];
+            stroemte = `Boden ${A.boden} · Bauten ${A.bauten} im Blick · im Bild ${o.alter | 0} · Auge ${o.auge || 0} · Leute ${o.leute || 0} offen (nach ${n} Takten an der Frist — die Welt lebt)`;
         }
     } else if (!r._weltSteht()) n += await __weltStehtNach(takt, max);
     if (st.timeOfDay !== uhr) r._uhrSetzen(uhr, "regler");

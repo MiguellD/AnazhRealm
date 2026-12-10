@@ -6573,7 +6573,10 @@ async function starte() {
             }
             if (req.url === "/bild" && !imAkt && Number.isFinite(Number(b.px)) && Number.isFinite(Number(b.pz))) {
                 const fern = await page.evaluate((x, z) => !!st.voxelChunks && !st.voxelChunks.has(`${Math.floor(x / r._voxelChunkConfig(0).span)},${Math.floor(z / r._voxelChunkConfig(0).span)}`), +b.px, +b.pz).catch(() => false); // prettier-ignore
-                if (fern) [req.url, b] = ["/schau", { x: +b.px, z: +b.pz, innen: { weg: "/bild", last: b } }];
+                // DAS FERNE BILD IST EINE SCHNELLREISE (platz8, B3d; Cerny 2019: 15 s → 0,8 s): wie die Fahrt wartet die Schau auf den
+                // Boden (Deckel 8 s, `WEGE_BAND.warteS`) und schießt im Regler der Welt (`frei`) — bis hier hob `voll` die Decke auf
+                // 1000 ms und wartete, bis der frisch erreichte Ring in loadScale 1 stand: an der Hang-Pose hielt der Akt die Welt 180 s
+                if (fern) [req.url, b] = ["/schau", { x: +b.px, z: +b.pz, stufen: ["boden"], warteS: 8, innen: { weg: "/bild", last: { ...b, regler: b.regler || "frei" } } }]; // prettier-ignore
             }
             // ein Tausch ohne Ziel (weder kern noch datei noch zug) kommt von einem Rufer, der neuer ist als diese Tür: sein Wort
             // fällt mit dem Satz statt mit `kernTausch(null)` und dem Wurf des Banners
