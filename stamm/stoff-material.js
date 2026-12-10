@@ -4087,10 +4087,18 @@ class AnazhRealm_stoff_material {
             // DIE GEOLOGIE DER LAGE (Karte 2 planet.geologie.gebirge#1): Streichen, Einfallen und Faltung der Bänke sind Gesetz des
             // Orts (gelaende-core `felsGeologie`) — fünf Uniforms, je Bild aus der Lage der Welt gelesen (gemerkt je Erbgut); der
             // Vertex (`felsStoff`) liest dieselbe Geologie. Die Heimat trägt `FELS_GEO_HEIMAT` (Faltung 0: dieselbe Fläche).
-            const _geoU = (f) =>
-                _T
-                    .uniform(f(GK.felsGeologie(this._gelaende())))
-                    .onRenderUpdate(() => f(GK.felsGeologie(this._gelaende())));
+            // Der Nerv der Falte (gelaende-core `faltungHaelt`, C14): je NEUER Geologie einmal gefragt, still bis zum Bruch.
+            let _geoNervG = null;
+            const _geoLage = () => {
+                const g = GK.felsGeologie(this._gelaende());
+                if (g !== _geoNervG) {
+                    _geoNervG = g;
+                    const grund = GK.faltungHaelt(g);
+                    if (grund) this._bruchMelden(`FALTUNG der Lage: ${grund} (Täter: gelaende-core FALTUNG)`);
+                }
+                return g;
+            };
+            const _geoU = (f) => _T.uniform(f(_geoLage())).onRenderUpdate(() => f(_geoLage()));
             const _geo = {
                 te: _geoU((g) => g.te),
                 cs: _geoU((g) => g.cs),

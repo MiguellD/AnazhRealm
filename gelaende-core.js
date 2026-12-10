@@ -5822,7 +5822,30 @@
     // Gürteln fallen meist 20–60°, die Tafel-Deckschichten der Kratone < 5° (Ramsay & Huber 1987; Twiss & Moores 2007). Die Heimat
     // (faltung 0, ohne Streichen) trägt `FELS_GEO_HEIMAT`: dieselbe Fläche wie vorher, bis aufs Bit. Wer keine Lage hat (die
     // Fels-Gestalten der Foundry, das Gelände-Studio), liest die Heimat; jeder Leser der Welt liest seine Lage.
-    const FALTUNG = Object.freeze({ grad: 60, lambda: 400 });
+    // Die Wellenlänge folgt der dominanten Bank (C14): Currie, Patnode & Trump 1962 (GSA Bull. 73:655), λ ≈ 27 × Mächtigkeit.
+    const FALTUNG = Object.freeze({ grad: 60, lambdaJeDicke: 27, lambda: 27 * FELS.bank * FELS.paketDicke[1], band: [19, 35] });
+    // DER NERV DER FALTE (C14): hält die gesetzte Geologie G das Gesetz? λ/t im Band der Quelle (27 ± 8) und kein Schenkel
+    // steiler als `FALTUNG.grad` (a·k ≤ tan). O(1) auf Werten, die der Leser ohnehin hält. → null (hält) oder der Grund
+    function faltungHaelt(G) {
+        if (!G || !(G.k > 0)) return null; // die Heimat ohne Falte
+        const t = FELS.bank * FELS.paketDicke[1],
+            lt = TAU / G.k / t,
+            steil = (Math.atan(Math.abs(G.amp * G.k)) * 180) / Math.PI;
+        if (!(lt >= FALTUNG.band[0] && lt <= FALTUNG.band[1]))
+            return `λ/t ${lt.toFixed(1)} außerhalb ${FALTUNG.band[0]}–${FALTUNG.band[1]} (Currie 1962: 27)`;
+        if (!(steil <= FALTUNG.grad + 1e-6)) return `Schenkel ${steil.toFixed(1)}° steiler als ${FALTUNG.grad}°`;
+        return null;
+    }
+    // DER SELBSTTEST DES NERVS: die alte Falte (λ 400 m) feuert, ein Schenkel von 80° feuert, das Gesetz bleibt still. → [] oder die Verstöße
+    function faltungHaeltSelbsttest() {
+        const v = [],
+            k = TAU / FALTUNG.lambda;
+        if (!faltungHaelt({ k: TAU / 400, amp: 0 })) v.push("λ 400 m feuert nicht");
+        if (!faltungHaelt({ k, amp: Math.tan((80 * Math.PI) / 180) / k })) v.push("Schenkel 80° feuert nicht");
+        if (faltungHaelt({ k, amp: Math.tan((FALTUNG.grad * Math.PI) / 180) / k })) v.push("das Gesetz feuert");
+        if (faltungHaelt(FELS_GEO_HEIMAT)) v.push("die Heimat feuert");
+        return v;
+    }
     const FELS_GEO_HEIMAT = Object.freeze({ te: FELS_TE, cs: FELS_CS, sn: FELS_SN, amp: 0, k: 0 });
     const _felsGeoMemo = new WeakMap();
     function felsGeologie(L) {
@@ -12611,6 +12634,8 @@
         felsWelle: felsWelleO,
         felsGeologie,
         felsEinfall,
+        faltungHaelt,
+        faltungHaeltSelbsttest,
         FELS_GEO_HEIMAT,
         FALTUNG,
         grossTerm,
