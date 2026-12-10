@@ -1,0 +1,25 @@
+reihe;nr;datei;videoposition_s;ort;pixel
+nyc;1;nyc_01_t00005.0s.jpg;5;New York, Chelsea;3840×2160
+nyc;2;nyc_02_t00150.0s.jpg;150;New York, Chelsea;3840×2160
+nyc;3;nyc_03_t00300.0s.jpg;300;New York, Chelsea;3840×2160
+nyc;4;nyc_04_t00450.0s.jpg;450;New York, Chelsea;3840×2160
+nyc;5;nyc_05_t00600.0s.jpg;600;New York, Chelsea;3840×2160
+nyc;6;nyc_06_t00750.0s.jpg;750;New York, Chelsea;3840×2160
+nyc;7;nyc_07_t00900.0s.jpg;900;New York, Chelsea;3840×2160
+nyc;8;nyc_08_t01050.0s.jpg;1050;New York, Chelsea;3840×2160
+nyc;9;nyc_09_t01212.0s.jpg;1212;New York, Chelsea;3840×2160
+jena;1;jena_01_t00002.0s.jpg;2;Jena;3840×1294
+jena;2;jena_02_t00012.0s.jpg;12;Jena;3840×1294
+jena;3;jena_03_t00024.0s.jpg;24;Jena;3840×1294
+jena;4;jena_04_t00036.0s.jpg;36;Jena;3840×1294
+jena;5;jena_05_t00048.0s.jpg;48;Jena;3840×1294
+jena;6;jena_06_t00060.0s.jpg;60;Jena;3840×1294
+jena;7;jena_07_t00072.0s.jpg;72;Jena;3840×1294
+jena;8;jena_08_t00084.0s.jpg;84;Jena;3840×1294
+jena;9;jena_09_t00094.0s.jpg;94;Jena;3840×1294
+qc;1;qc_01_t00001.5s.jpg;1.5;Québec, Rue Saint-Louis;1080×1920
+qc;2;qc_02_t00007.0s.jpg;7;Québec, Rue Saint-Louis;1080×1920
+qc;3;qc_03_t00014.0s.jpg;14;Québec, Rue Saint-Louis;1080×1920
+qc;4;qc_04_t00021.0s.jpg;21;Québec, Rue Saint-Louis;1080×1920
+qc;5;qc_05_t00028.0s.jpg;28;Québec, Rue Saint-Louis;1080×1920
+qc;6;qc_06_t00035.0s.jpg;35;Québec, Rue Saint-Louis;1080×1920

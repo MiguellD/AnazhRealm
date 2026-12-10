@@ -1,0 +1,7 @@
+2026-12-10, Zürcher Zeit. Die Uhrzeiten sind die Dateizeiten der Zwischenstände auf der Box.
+11:48–11:53 Wayback (archive.org/wayback/available) für 29 Unsplash-Seiten: nur created_at, kein Ortsfeld. Die aktuelle Unsplash-napi antwortet mit 403 und wurde nicht umgangen.
+11:54 Commons SDC (wbgetentities) und imageinfo für die 65 offenen Zeilen: kein GPS, kein SDC-Ort.
+11:55 Commons-API für alle 219 Dateien: Wikitext, extmetadata und das Rohfeld metadata DateTimeOriginal (EXIF).
+bis 11:58 Quellseiten und Archive für Flickr 014, 017 und 086 (nur Wohnort des Nutzers), 500px 080, 126, 180 und 190 (location und latitude null), NOAA nssl0001 für 198 (kein Datum) und Nationaal Archief für 151 („ongedateerd“).
+12:15 Abgleich mit NACHTRAG_wetterlage.csv (blick) und Belegauszüge aus dem Wikitext (belege/auszuege.json).
+Openverse, iNaturalist und US-Behörden kamen für diese Einzeldateien nicht in Frage, weil Datum und Ort nur auf der jeweiligen Quellseite stehen.

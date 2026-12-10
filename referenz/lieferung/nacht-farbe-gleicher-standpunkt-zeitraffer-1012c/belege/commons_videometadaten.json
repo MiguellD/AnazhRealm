@@ -1,0 +1,41 @@
+{
+ "File:Overnight Timelapse of Rue-St-Louis facing Porte St-Louis.webm": {
+  "url": "https://commons.wikimedia.org/wiki/File:Overnight_Timelapse_of_Rue-St-Louis_facing_Porte_St-Louis.webm",
+  "lic": "CC BY 4.0",
+  "artist": "Magpieturtle",
+  "desc": "Overnight Timelapse of Rue-St-Louis facing Porte St-Louis taken from Hotêl Manoir de l’Esplanade",
+  "date": "2024-07-23",
+  "gps": " ",
+  "revid": 1020421923,
+  "w": 1080,
+  "h": 1920,
+  "dur": 35.9,
+  "sha1": "626ae6a238e9583f657ece3da4d93da185a7207c"
+ },
+ "File:Time-lapse of New York City skyline July 2023.webm": {
+  "url": "https://commons.wikimedia.org/wiki/File:Time-lapse_of_New_York_City_skyline_July_2023.webm",
+  "lic": "CC BY 3.0",
+  "artist": "David Schwab",
+  "desc": "Recorded from the 36th floor of the Motto by Hilton New York City Chelsea hotel from the evening of July 22 to early morning July 24, 2023 using a GoPro Hero Black11",
+  "date": "2023-07-27",
+  "gps": " ",
+  "revid": 1291012098,
+  "w": 3840,
+  "h": 2160,
+  "dur": 1221.153,
+  "sha1": "b1ec851279a4ac0ebc36fbe08965325952e0d7d6"
+ },
+ "File:Time lapse of Jena, Germany on 24 March 2024.webm": {
+  "url": "https://commons.wikimedia.org/wiki/File:Time_lapse_of_Jena,_Germany_on_24_March_2024.webm",
+  "lic": "CC BY 3.0",
+  "artist": "Micha Gläß-Stöcker",
+  "desc": "Time lapse of Jena, Germany on 24 March 2024. One picture was taken every 5 seconds for 17280 pictures in total, merged with ffmpeg at 180fps, then converted to 60fps.",
+  "date": "2024-03-24",
+  "gps": " ",
+  "revid": 1107385944,
+  "w": 3840,
+  "h": 1294,
+  "dur": 95.999,
+  "sha1": "968c19a3353c0797507b6efe10eef66dc8cad3d0"
+ }
+}

@@ -1,0 +1,11 @@
+2026-12-10, Zürcher Zeit
+Die Funde stammen aus der Commons-Sichtung ab 11:47. Die Suchen sind um 12:26 und 12:27 nachgeprüft (Commons-API, list=search, Namensraum Datei):
+12:26 „night time-lapse city filetype:video“: 20 Treffer (Tyler Sparks NYC liegt schon im Bestand, dazu Midnight City Blackpool und andere)
+12:26 „timelapse skyline night filetype:video“: 0 Treffer
+12:26 „overnight timelapse filetype:video“: 5 Treffer, darunter Rue-St-Louis in Québec
+12:26 „time-lapse New York City skyline filetype:video“: 1 Treffer, NYC Juli 2023
+12:27 „time lapse Jena filetype:video“: 1 Treffer, Jena 24. März 2024
+12:27 „time lapse city filetype:video“: 172 Treffer, darunter NYC 2023, Jena, Silom Bangkok und Chicago River
+Gegen 12:00 die Bilder aus den 1080p-Derivaten geholt. upload.wikimedia.org antwortete teils mit 429, deshalb mit Pausen wiederholt. Danach die Bilder aus den Original-webm neu geholt, für die höhere Auflösung.
+YouTube-Seiten RwKjos0lwi8 und 20_cpY4jXH8 geprüft (Lizenzzeile, Auszüge in belege/).
+Openverse, iNaturalist, US-Behörden und Zeitschriften haben wir für Zeitraffer nicht durchsucht, das bleibt offen.

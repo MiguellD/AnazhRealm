@@ -1,0 +1,8 @@
+2026-12-10, Zürcher Zeit
+12:00 Bestandsvergleich: alle 215 INDEX.csv von origin/welt (Box-Stand 10:04), Stichwortzählung je Bereich als Näherung.
+12:03 Commons-Volltextsuche mit Kategorie „Quality images“: thatched, slate, wooden shingle, tiled, sod, corrugated iron roof.
+12:04 Commons-Suchen incategory:<Kategorie> mit incategory:"Quality images" für 12 Dach-, 10 Tür- und 10 Fensterkategorien, danach deepcat:<Kategorie> mit Quality images für 11 Kategorien. Filter: JPEG, lange Seite mindestens 3000 px, Lizenz PD, CC0, CC BY oder CC BY-SA.
+12:14 Kontaktbögen aus 250-px-Vorschaubildern (42 Dach, 32 Tür, 28 Fenster), gesichtet und ausgewählt.
+12:15 Metadaten der 43 ausgewählten Bilder (extmetadata, revid, sha1).
+12:17 Originale geladen, die SHA1 jeder Datei gegen Commons geprüft.
+Openverse, iNaturalist und US-Behörden haben wir für diese Motive nicht durchsucht: Commons mit Quality images lieferte genug grosse, freie Bilder. Das bleibt offen.

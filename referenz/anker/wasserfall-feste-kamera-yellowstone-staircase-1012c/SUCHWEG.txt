@@ -1,0 +1,13 @@
+2026-12-10, Zürcher Zeit
+Die Funde stammen aus der Commons-Sichtung in der ersten Hälfte der Runde, ab 11:47. Die Suchen sind um 12:26 nachgeprüft (Commons-API, list=search, Namensraum Datei):
+12:26 „waterfall timelapse filetype:video“: 4 Treffer, darunter Staircase Falls und Svartifoss
+12:26 „waterfall webcam filetype:video“: 9 Treffer, nur Yosemite-Filme ohne feste Kamera
+12:26 „Wasserfall Zeitraffer filetype:video“: 0 Treffer
+12:26 incategory:"Time-lapse videos of waterfalls": 0 Treffer, die Kategorie gibt es nicht
+12:26 „Yellowstone waterfall filetype:video“: 7 Treffer, darunter das 2-Stunden-Video von Artist Point
+12:26 „Grand Canyon of the Yellowstone filetype:video“: 4 Treffer, darunter dasselbe Video
+12:27 NPS-Webcam-Seiten yell und yose (nps.gov …/photosmultimedia/webcams.htm) geprüft: Dort steht kein „public domain“ und kein „creative commons“, es gibt kein Bildarchiv, nur Live-Bilder. Nicht genommen.
+BLM, NOAA und USACE: Wir haben dort keine Webcam-Reihe von Wasserfällen gesucht und keine gefunden. Diese Stellen bleiben offen.
+YouTube-Seite YLRVJNv9is8 geprüft (Lizenzzeile, Auszug in belege/).
+Bilder: Yellowstone aus dem 1080p-Derivat (das Original hat 1080p), Staircase aus der Original-webm.
+USGS HIVIS und PhenoCam waren wie gefordert ausgeschlossen.
