@@ -297,33 +297,40 @@ function werkKonfig(gemein) {
     }
     return m;
 }
-// welcher Baum welchen Zweig trägt: `worktrees/<id>/HEAD` und `gitdir` je Baum, der Hauptbaum aus `HEAD` des Klons
-function zweigBaeume(gemein) {
+// welcher Baum welchen Zweig trägt: `worktrees/<id>/HEAD` je Baum (der Hauptbaum aus `HEAD` des Klons); `gitdir` und das Dasein des
+// Baums nur, wo HEAD einen Zweig nach `muster` trägt. (platz7, A21) Die Griffe laufen im Threadpool neben git — bis hier 534 Bäume × 3
+// Griffe im Faden (10.12.: 347 ms), jetzt 534 Lesungen nebeneinander + 3 Griffe je Buch-Zweig
+async function zweigBaeume(gemein, muster = null) {
     const m = new Map();
-    const lies = (dir, pfad) => {
+    const fsp = fs.promises;
+    const lies = async (dir, gitdir) => {
         try {
-            const r = /^ref: refs\/heads\/(.+)$/m.exec(fs.readFileSync(path.join(dir, "HEAD"), "utf8"));
-            if (r && fs.existsSync(pfad)) m.set(r[1].trim(), path.resolve(pfad));
+            const r = /^ref: refs\/heads\/(.+)$/m.exec(await fsp.readFile(path.join(dir, "HEAD"), "utf8"));
+            if (!r || (muster && !muster.test(r[1].trim()))) return;
+            const pfad = gitdir === null ? path.dirname(gemein) : path.dirname((await fsp.readFile(path.join(dir, "gitdir"), "utf8")).trim());
+            await fsp.access(pfad);
+            m.set(r[1].trim(), path.resolve(pfad));
         } catch {}
     };
-    lies(gemein, path.dirname(gemein));
     let ids = [];
     try {
         ids = fs.readdirSync(path.join(gemein, "worktrees"));
     } catch {}
-    for (const id of ids) {
-        const dir = path.join(gemein, "worktrees", id);
-        try {
-            lies(dir, path.dirname(fs.readFileSync(path.join(dir, "gitdir"), "utf8").trim()));
-        } catch {}
-    }
+    await Promise.all([lies(gemein, null), ...ids.map((id) => lies(path.join(gemein, "worktrees", id), true))]);
     return m;
 }
 // die Zweige unter einem Ref-Log-Ordner mit ihrem Kopf (die letzte Zeile) und der Zeit ihrer letzten Regung: `muster` wählt nach Namen,
-// `seit` nach Zeit (dann nur `stat`, gelesen wird nur, was sich regte)
-function refLogs(ordner, muster, seit = 0) {
-    const out = [];
-    const geh = (dir, pre) => {
+// `seit` nach Zeit (dann nur `stat`, gelesen wird nur, was sich regte). (platz7, A21) `lose` = der Ref-Ordner derselben Zweige: git bewegt
+// jede Ref als lose Datei (Sperrdatei + Umbenennen), gepackt wird nur in `packed-refs` — ist `packed-refs` älter als `seit`, regte sich seither
+// nur, was lose liegt; nur sein Log wird befragt (10.12.: 2 852 → 1 175 stat), alle Griffe im Threadpool neben git (Hostetler 2022, FSMonitor
+// + untracked-cache: git status 17,6 s → 0,83 s, nur befragen, was sich regen konnte)
+// (rein, O(1)) NERV zweigeWarten (nach platz8, A21 zweige-pool.patch): wartet der Faden länger als die Schwelle auf Bäume und Buch-Zweige,
+// fragt er wieder mehr Dateien als sich regen konnten (10.12.: 0,2 s im Median unter Last, vorher 0,8 s) → Text | null
+const ZWEIGE_WARTEN_S = 0.5;
+const zweigeWartenNerv = (wartS, schwelle = ZWEIGE_WARTEN_S) => (Number.isFinite(wartS) && wartS > schwelle ? `NERV zweigeWarten: der Faden wartete ${wartS.toFixed(2)} s auf Bäume und Buch-Zweige (Schwelle ${schwelle} s, libuv 2024: 4 Fäden im Pool) — Täter scripts/lib/brief.cjs refLogs/zweigBaeume` : null); // prettier-ignore
+async function refLogs(ordner, muster, seit = 0, lose = null) {
+    const namen = [];
+    const geh = (dir, pre, aus) => {
         let e = [];
         try {
             e = fs.readdirSync(dir, { withFileTypes: true });
@@ -332,19 +339,40 @@ function refLogs(ordner, muster, seit = 0) {
         }
         for (const x of e) {
             const name = pre + x.name;
-            if (x.isDirectory()) geh(path.join(dir, x.name), name + "/");
-            else if (!muster || muster.test(name)) {
-                const p = path.join(dir, x.name);
-                const ms = fs.statSync(p).mtimeMs;
-                if (ms < seit) continue;
-                const z = fs.readFileSync(p, "utf8").trimEnd().split("\n").pop() || "";
-                const h = z.split(" ")[1];
-                if (h && !/^0+$/.test(h)) out.push({ name, h, ms });
-            }
+            if (x.isDirectory()) geh(path.join(dir, x.name), name + "/", aus);
+            else if (!muster || muster.test(name)) aus.push(name);
         }
     };
-    geh(ordner, "");
-    return out;
+    geh(ordner, "", namen);
+    let wahl = namen;
+    if (lose) {
+        let packMs = 0;
+        try {
+            packMs = fs.statSync(lose.packed).mtimeMs;
+        } catch {}
+        if (packMs < seit) {
+            const l = [];
+            geh(lose.refs, "", l);
+            const ls = new Set(l);
+            wahl = namen.filter((n) => ls.has(n));
+        }
+    }
+    const fsp = fs.promises;
+    const out = await Promise.all(
+        wahl.map(async (name) => {
+            const p = path.join(ordner, name);
+            try {
+                const ms = (await fsp.stat(p)).mtimeMs;
+                if (ms < seit) return null;
+                const z = (await fsp.readFile(p, "utf8")).trimEnd().split("\n").pop() || "";
+                const h = z.split(" ")[1];
+                return h && !/^0+$/.test(h) ? { name, h, ms } : null;
+            } catch {
+                return null;
+            }
+        }),
+    );
+    return out.filter(Boolean);
 }
 
 // ═══ DIE HEIM-TÜR (tuer1 8.12.; Schöpfer: „verteilt die queue über die beiden geräte falls mehrere macher die gesamtwelt nutzen“) ═══
@@ -1797,10 +1825,14 @@ async function brief(buch, ctx) {
     const hauptBaum = path.dirname(gemein);
     const vorlage = ctx.blaetter || konf.get("blaetter") || `${hauptBaum.replace(/\\/g, "/")}/artifacts/meister-{tag}`;
     const vorlageQuelle = ctx.blaetter ? "--blaetter (gesetzt in git config werkbank.blaetter)" : konf.has("blaetter") ? "git config werkbank.blaetter" : "ohne Wort: <Hauptbaum>/artifacts/meister-{tag} — ein Gerät mit anderem Ort setzt einmal `--blaetter <ordner mit {tag}>`"; // prettier-ignore
-    const baumVon = zweigBaeume(gemein);
-    const zweige = refLogs(path.join(gemein, "logs", "refs", "heads"), zweigRe).map((z) => ({ ...z, n: Number(zweigRe.exec(z.name)[1] || 0), baum: baumVon.get(z.name) || null })); // prettier-ignore
+    // (platz7, A21) Bäume und Buch-Zweige wartet der Faden ab (≈ 120 Griffe); erst danach füllen die Ref-Logs an origin (≈ 1 175 stat) den
+    // Threadpool (libuv: 4 Fäden) bis zur Runde — vorn in der Reihe hielten sie das Glied Zweige 0,2–0,6 s an
+    const wartZ = Date.now();
+    const [baumVon, zweigeRoh] = await Promise.all([zweigBaeume(gemein, zweigRe), refLogs(path.join(gemein, "logs", "refs", "heads"), zweigRe)]); // prettier-ignore
+    const nervZweige = zweigeWartenNerv((Date.now() - wartZ) / 1000);
+    const fernP = refLogs(path.join(gemein, "logs", "refs", "remotes", "origin"), null, jetzt - BRIEF.zweigH * 3600e3, { refs: path.join(gemein, "refs", "remotes", "origin"), packed: path.join(gemein, "packed-refs") }); // prettier-ignore
+    const zweige = zweigeRoh.map((z) => ({ ...z, n: Number(zweigRe.exec(z.name)[1] || 0), baum: baumVon.get(z.name) || null })); // prettier-ignore
     zweige.sort((a, b) => b.n - a.n || b.ms - a.ms);
-    const fernAlle = refLogs(path.join(gemein, "logs", "refs", "remotes", "origin"), null, jetzt - BRIEF.zweigH * 3600e3).filter((z) => !STAMM_ZWEIGE.test(z.name)); // prettier-ignore
     glied("Zweige");
     const reflogRoh =zweige.map((zw) => ({ zw, taten: reflogTaten(path.join(gemein, "logs", "refs", "heads", zw.name)) }));
     const buchBaeume = [...new Set(zweige.filter((z) => z.baum).map((z) => z.baum))];
@@ -1862,7 +1894,7 @@ async function brief(buch, ctx) {
     }
     const W = worte.ok ? JSON.parse(worte.out) : null;
     const S = stand.ok ? JSON.parse(stand.out) : null;
-    const fern = fernAlle.filter((z) => !gelandet.has(z.h));
+    const fern = (await fernP).filter((z) => !STAMM_ZWEIGE.test(z.name) && !gelandet.has(z.h));
     const taten = new Map();
     for (const { zw, taten: tz } of reflogRoh) for (const x of tz) if (gelandet.has(x.h)) taten.set(x.h, { ...gelandet.get(x.h), h: x.h, zweig: zw.name }); // prettier-ignore
     const koepfe = [...taten.values()].sort((a, b) => b.ms - a.ms);
@@ -2006,6 +2038,7 @@ async function brief(buch, ctx) {
     const leise = (z) => String(z).replace(/[❌⛔]\s*/g, "").replace(/(?<![A-Za-zÄÖÜäöüß])ROT(?![A-Za-zÄÖÜäöüß])/g, "rot"); // ein Vermerk heißt nie ROT (urteil-zeile)
     const o = [];
     const p = (z = "") => o.push(z);
+    if (nervZweige) p(nervZweige);
     p(`Lies zuerst DIE GOLDENE DEFINITION in CLAUDE.md — sie ist bindend. Du bist der Macher „${buch} ${nr}“. Arbeite nach \`.claude/agents/champion.md\` (IPERKA).`); // prettier-ignore
     // DAS GESETZ DER MACHER IST DAS DER LINIE (werk 15; Vorversuch 6.12.: die Sitzung des Koordinators lädt `champion.md` aus dem
     // Hauptbaum — dort stand es seit dem 4.12., ohne die Methode, und 36 von 36 Machern der Radeon bekamen kein Pflichtenheft ins Gesetz):
@@ -2620,6 +2653,8 @@ function schlangeGesetzSelbsttest(worte = null) {
         const nerv = (m) => { try { zugZiehen(SD(), { neu: "p9", zeile: "A12", schloss: path.join(require("os").tmpdir(), `anazh-a20-nerv-${process.pid}.lock`) }, m); return ""; } catch (e) { return String(e.message); } }; // prettier-ignore
         if (!/^NERV zugBeimNamen: --zeile A12 zog (?!A12 )[ABC]\d+[a-z]? für p9/.test(nerv("Name überhört"))) f.push(`Zeile A20: der Nerv zugBeimNamen feuert nicht am provozierten Bruch: ${nerv("Name überhört") || "still"}`); // prettier-ignore
         if (!/VERWEIGERT für p9: A12 hält p7/.test(zugText({ macher: "p9", zeile: "A12", nein: "A12 hält p7" }))) f.push("Zeile A20: zugText nennt die Absage nicht beim Namen");
+        // (platz7, A21) NERV zweigeWarten: provoziert (1,2 s Warten) feuert er mit Wert und Täter, im Soll (0,05 s) schweigt er
+        if (!/^NERV zweigeWarten: .*1\.20 s .*Täter scripts\/lib\/brief\.cjs/.test(zweigeWartenNerv(1.2) || "") || zweigeWartenNerv(0.05) !== null) f.push(`Zeile A21: der Nerv zweigeWarten feuert nicht am Bruch oder spricht im Soll: ${zweigeWartenNerv(1.2)} · ${zweigeWartenNerv(0.05)}`); // prettier-ignore
         let wirft = 0;
         for (const a of [["--zeile", "A20"], ["--zeile", "x"], []]) try { zeileArg({}, ["node", "w", "brief", ...a]); } catch { wirft++; } // prettier-ignore
         if (zeileArg({}, ["node", "w", "brief", "--zeile", "B3c"]) !== "B3c" || wirft !== 1 || zeileArg({}, ["node", "w"]) !== null) f.push("Zeile A20: zeileArg liest --zeile nicht oder nimmt eine falsche Kennung");
