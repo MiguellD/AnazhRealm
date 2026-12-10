@@ -106,6 +106,45 @@ function arenaFall(c) {
         `alle 23 Gattungen im Rezept-Namensraum (PRESETS)`,
         GATTUNGEN.length === 23 && GATTUNGEN.every((g) => /^[a-z0-9_-]+$/.test(g) && SC.PRESETS[g])
     );
+    // DER NERV werkstoffZeitBruch (platz5, B12): still über das Zeit-Gesetz jeder Region, feuert bei umgekehrten Epochen (Thomsen 1836)
+    {
+        const Z = globalThis.__samenCore.ZEIT_GESETZ;
+        const regionen = Object.keys(Z.epochen[0].ab);
+        const still = regionen.every((r) => SC.werkstoffZeitBruch(r) === null);
+        const feuert = !!SC.werkstoffZeitBruch("mitteleuropa", Z.epochen.slice().reverse());
+        const jahre = [-1500, -50, 1400].map((j) => SC.werkstoffDerZeit(j, "mitteleuropa"));
+        check(
+            `Nerv werkstoffZeitBruch still über ${regionen.length} Regionen, feuert umgekehrt · Jahr → ${jahre.join(" · ")}`,
+            still && feuert && jahre.join() === "bronze,eisen,stahl",
+            `still ${still} · feuert ${feuert} · Bruch ${JSON.stringify(regionen.map((r) => [r, SC.werkstoffZeitBruch(r)]).filter((x) => x[1])[0] || null)}`
+        );
+        // DIE GESTALT DER ZEIT (gestaltDerZeit): −1500 = Naue II (kein Kreuz, Blatt, 0,60–0,85 m), 1400 = die Tradition byte-gleich
+        const gStill = regionen.every((r) => SC.gestaltZeitBruch(r) === null);
+        const gFeuert = !!SC.gestaltZeitBruch("mitteleuropa", [1400, -1500]);
+        const form = (jahr) => {
+            const P = JSON.parse(JSON.stringify(SC.GATTUNGEN.Langschwert));
+            P.task.werkstoff = SC.werkstoffDerZeit(jahr === undefined ? 1400 : jahr, "mitteleuropa");
+            SC.applyTask(P);
+            SC.snapBases(P);
+            if (jahr !== undefined) Object.assign(P, { jahr, region: "mitteleuropa" });
+            SC.shapeByTradition(P, SC.TRADITIONEN.Frank);
+            const breite = (t) => {
+                const xs = SC.sectionAt(t, P).map((p) => p[0]);
+                return Math.max(...xs) - Math.min(...xs);
+            };
+            const bauch = breite(0.65) / breite(0.25);
+            return { P, quer: P.parier / (P.w0 / 2), lang: P.klinge + P.griff, bauch };
+        };
+        const ohne = form(),
+            spaet = form(1400),
+            bronze = form(-1500);
+        const gleich = ["parier", "griff", "klinge", "w0", "wTip"].every((k) => ohne.P[k] === spaet.P[k]) && !spaet.P.zeitGuard;
+        check(
+            `Gestalt der Zeit: −1500 Kreuz/Halbbreite ${bronze.quer.toFixed(2)} (≤ 1,3) · Länge ${bronze.lang.toFixed(2)} m (0,60–0,85) · Blatt ${bronze.bauch.toFixed(2)} (≥ 1,15) · 1400 gleich ${gleich} · Nerv still/feuert`,
+            bronze.quer <= 1.3 && bronze.lang >= 0.6 && bronze.lang <= 0.85 && bronze.bauch >= 1.15 && gleich && gStill && gFeuert,
+            `still ${gStill} · feuert ${gFeuert} · 1400 Kreuz/Halbbreite ${spaet.quer.toFixed(2)}`
+        );
+    }
 
     // ── ULTRAGUSS U6d — das Wirts-Schnitt-Gesetz wohnt im Kern (die EINE Formel-Quelle
     //    des Stamm-bladeProfile; der Stamm delegiert fail-closed, OAKESHOTT_TYPES ist

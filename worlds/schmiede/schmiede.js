@@ -320,11 +320,15 @@ function renderBogenTafel(P){
 // Die Hülle (K41): die Sitzung trägt jede Tat (Regler-Zug, Gattung, Tradition, Zurücksetzen) als EINEN Rückgängig-
 // Schritt über P samt Gattung und Tradition; der Regler-Generator liest PARAMS_BLADE bzw. PARAMS_IMPACT (je modus) und
 // schreibt P in place, ein Aufbau je Bild.
+const ZG=globalThis.__samenCore.ZEIT_GESETZ,epAb=id=>Object.values(ZG.epochen.find(e=>e.id===id).ab);
+const ZEIT_SPANNE=[Math.max(...epAb('bronzezeit')),Math.max(...epAb(ZG.epochen[ZG.epochen.length-1].id))];
+let zeitStand={region:'mitteleuropa',jahr:1400};   // das Langschwert des Start-Bilds: Spätmittelalter (Fach Zeit, unten)
+let klingeRoh=false;
 const tradName=T=>Object.keys(TRADITIONEN).find(k=>TRADITIONEN[k]===T)||'Frank';
 let basisP=null;   // P nach dem letzten Gattungs-/Traditions-Zug — das Ziel von „Zurücksetzen“
 // (markiert: ob die Gattung noch leuchtet — ein Regler-Zug löscht die Marke, sein Rückgängig stellt sie wieder her)
-const sitz=AnazhHuelle.sitzung({werte:P,zustand:()=>({gattung:currentGattung,trad:tradName(currentTrad),markiert:!!pdiv.querySelector('button.on')}),
-  zustandSetzen:z=>{currentGattung=z.gattung;currentTrad=TRADITIONEN[z.trad]||currentTrad;SC.setTradition(currentTrad);
+const sitz=AnazhHuelle.sitzung({werte:P,zustand:()=>({gattung:currentGattung,trad:tradName(currentTrad),markiert:!!pdiv.querySelector('button.on'),zeit:Object.assign({},zeitStand)}),
+  zustandSetzen:z=>{currentGattung=z.gattung;currentTrad=TRADITIONEN[z.trad]||currentTrad;SC.setTradition(currentTrad);zeitStand=z.zeit;klingenStoff();
     [...pdiv.querySelectorAll('button')].forEach(c=>c.classList.toggle('on',z.markiert&&c.textContent===currentGattung));
     [...tdiv.children].forEach(c=>c.classList.toggle('on',c.textContent===z.trad));},
   anwenden:()=>{buildSliders();rebuild();}});
@@ -333,8 +337,24 @@ const sdiv=document.getElementById('sliders');let regler=null;
 // DIE ERKLÄRUNG (huelle3 7.12., Schöpfer: „heben wir alle aufs selbe niveau“): die Schmiede erklärt sich mit studio() auf ihrer Bühne
 // der Hülle — die Parameter des Modus (Klinge PARAMS_BLADE · Wucht PARAMS_IMPACT) sind die Regler des Kastens; ein Wechsel des Modus
 // erklärt die Seite neu (dieselbe Bühne, die Fächer fallen neu ab)
+// DAS FACH ZEIT (platz5, Schlange B12): das Jahr und die Region der Welt wählen das Metall (schmiede-core `werkstoffDerZeit` über
+// samen-core `epocheVon`, Thomsen 1836) — das Jahr deckelt, die Tradition wählt darunter. Die Spanne beginnt, wo JEDE Region Bronze
+// trägt (die späteste Bronzezeit des Gesetzes), und endet an der letzten Epoche — beide aus ZEIT_GESETZ, keine Hand-Zahl (oben).
+const werkstoffJetzt=()=>SC.werkstoffDerZeit(zeitStand.jahr,zeitStand.region,tradWerkstoff(currentTrad));
+// der Stoff der Klinge folgt dem Werkstoff (Bronze · Eisen · Stahl blank/roh) — derselbe Wert, den Masse und Fase lesen
+function klingenStoff(){const ws=(P.task&&P.task.werkstoff)||P.werkstoff||'stahl';
+  bladeMat=ws==='bronze'?M.bronze:ws==='eisen'?M.iron:klingeRoh?M.steelRaw:M.steel;}
+function zeitSetzen(s){zeitStand=s;const b=SC.werkstoffZeitBruch(s.region);
+  if(b){const text='NERV werkstoffZeitBruch: '+s.region+' '+b.id+' Härte '+b.vorher+' → '+b.jetzt+' (Thomsen 1836: Stein → Bronze → Eisen → Stahl steigt) · Täter schmiede-core werkstoffDerZeit';
+    const wirt=BUEHNE&&BUEHNE.wirt;if(wirt&&typeof wirt._bruchMelden==='function')wirt._bruchMelden(text);else console.error(text);}
+  const g=SC.gestaltZeitBruch(s.region);
+  if(g){const text='NERV gestaltZeitBruch: '+s.region+' '+g.jahr+' '+g.was+' '+g.vorher+' → '+g.jetzt+' (Oakeshott 2002: das Kreuz wächst, das Blatt der Bronze schwindet) · Täter schmiede-core gestaltDerZeit';
+    const wirt=BUEHNE&&BUEHNE.wirt;if(wirt&&typeof wirt._bruchMelden==='function')wirt._bruchMelden(text);else console.error(text);}
+  applyTrad(currentTrad,true);}
 function buildSliders(){
   regler=AnazhHuelle.studio({welt:'schmiede',buehne:BUEHNE,kern:SC,parameter:(P.modus==='wucht')?PARAMS_IMPACT:PARAMS_BLADE,
+    zeit:{ort:document.getElementById('epocheOrt'),jahr:[ZEIT_SPANNE[0],ZEIT_SPANNE[1],zeitStand.jahr],region:zeitStand.region,
+      bei:s=>sitz.schritt(()=>zeitSetzen(s)),etikett:s=>{const w=SC.werkstoffDerZeit(s.jahr,s.region,tradWerkstoff(currentTrad));return w[0].toUpperCase()+w.slice(1);}},
     regler:{ort:sdiv,werte:P,ruheMs:0,sitzung:sitz,
       basis:()=>basisP,
       bei:()=>[...pdiv.querySelectorAll('button')].forEach(c=>c.classList.remove('on')),
@@ -368,7 +388,10 @@ function gattungWaehlen(name){delete P.guardOverride;P.backSpike=false;P.beak=fa
 // Traditionen
 const tdiv=document.getElementById('trads');
 function applyTrad(T,doRebuild){currentTrad=T;SC.setTradition(T);
-  if(P.task){ P.task.werkstoff=tradWerkstoff(T); applyTask(P); snapBases(P); }   // Kopf neu aus Aufgabe × Kultur-Metall ableiten (β/Wange/Masse)
+  const ws=werkstoffJetzt();P.werkstoff=ws;   // das Metall aus Jahr × Kultur (Klinge: Masse und Fase lesen es)
+  if(P.task){ P.task.werkstoff=ws; applyTask(P); snapBases(P); }   // Kopf neu aus Aufgabe × Kultur-Metall ableiten (β/Wange/Masse)
+  klingenStoff();
+  P.jahr=zeitStand.jahr;P.region=zeitStand.region;   // die Gestalt der Zeit (gestaltDerZeit): Kreuz, Blatt, Länge aus demselben Jahr
   shapeByTradition(P,T);basisP=Object.assign({},P);
   if(doRebuild)rebuild();}
 for(const tn in TRADITIONEN){const b=document.createElement('button');b.className='btn';b.textContent=tn;
@@ -384,7 +407,7 @@ function applyVis(){const imp=P.modus==='wucht';
   if(gSpine)gSpine.visible=show.spine;if(gSection)gSection.visible=show.section&&!imp;
   if(gLehren)gLehren.visible=show.lehren;if(gMass)gMass.visible=show.mass;if(gWeapon)gWeapon.visible=show.steel;}
 // Stahl/Roh + Schnitt-Karte
-document.getElementById('finish').onclick=function(){bladeMat=(bladeMat===M.steel)?M.steelRaw:M.steel;this.classList.toggle('on');rebuild();};
+document.getElementById('finish').onclick=function(){klingeRoh=!klingeRoh;klingenStoff();this.classList.toggle('on',klingeRoh);rebuild();};
 const schliffB=document.getElementById('schliff');schliffB.onclick=()=>{show.section=!show.section;schliffB.classList.toggle('on',show.section);applyVis();};
 
 // ════════════════════════════════════════════════════════════════════
@@ -1323,12 +1346,11 @@ R.setAnimationLoop(animate);
         /* DER TAUSCH (huelle `tausch`): ein neuer Schmiede-Kern steht im Namensraum — die Shell bindet ihn neu (Kern, Stoffe,
            Tradition beim Namen) und baut ihr Werk; Bühne, Kamera, Gattung und Regler bleiben, die Seite lädt nicht. */
         tausch: function () {
-            var name = tradName(currentTrad),
-                roh = bladeMat === M.steelRaw;
+            var name = tradName(currentTrad);
             kernBinden();
             currentTrad = TRADITIONEN[name] || TRADITIONEN.Frank;
             SC.setTradition(currentTrad);
-            bladeMat = roh ? M.steelRaw : M.steel;
+            klingenStoff();
             buildSliders();
             rebuild();
         },

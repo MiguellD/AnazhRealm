@@ -282,7 +282,8 @@
         return ht * (1 - Math.pow(e, 8)); // 'flach' — Barren, scharf abfallende Kante (Basis für tiefe Hohlkehle)
     }
     function sectionAt(t, P) {
-        const w = P.w0 * (1 - (1 - P.wTip) * t),
+        // das Weidenblatt (gestaltDerZeit `blatt`, Naue II): der Bauch sin²(π t²) trägt die größte Breite bei t ≈ 0,7, Heft und Spitze bleiben
+        const w = P.w0 * (1 - (1 - P.wTip) * t) * (P.blatt > 0 ? 1 + P.blatt * Math.pow(Math.sin(Math.PI * t * t), 2) : 1),
             th = P.th0 * (1 - (1 - P.thTip) * t),
             hw = w / 2,
             ht = th / 2;
@@ -729,7 +730,17 @@
         const m = accentMat(T.accent);
         const x = S.xGuard + S.gThk * 0.5,
             half = P.parier;
-        const eg = P.guardOverride !== undefined ? P.guardOverride : T.guard; // METAGESETZ: effektives Gehilz (Gattung kann Tradition überstimmen)
+        // METAGESETZ: effektives Gehilz (die Zeit deckelt, die Gattung kann die Tradition überstimmen)
+        const eg = P.zeitGuard || (P.guardOverride !== undefined ? P.guardOverride : T.guard);
+        if (eg === "heft") {
+            // Heftschultern (Naue II, gestaltDerZeit): der gegossene Bogen umfasst die Klinge, kein Kreuz ragt über die Schneiden
+            const sh = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 14), m);
+            sh.scale.set(0.022, half, 0.009);
+            sh.position.set(S.xGuard, 0, 0);
+            sh.castShadow = true;
+            g.add(sh);
+            return g;
+        }
         if (eg === "keine") {
             // keine Parierstange → Zwinge/Bolster verbindet Griff → Klinge (kein Spalt!)
             const fer = latheX(
@@ -2772,6 +2783,9 @@
         P._socketB = P.socketR;
         P._kopfB = P.kopfLen;
         P._betaB = P.beta;
+        // Kreuz und Griff: was die Zeit schrieb (_zeitParier/_zeitGriff), ist keine neue Basis der Gattung
+        if (P.parier !== P._zeitParier) P._parierB = P.parier;
+        if (P.griff !== P._zeitGriff) P._griffB = P.griff;
     }
     // ── shapeByTradition: DIE ZWEITE ACHSE — Tradition × Gattung biegt die Form. Reine Funktion (UI + headless). ──
     function shapeByTradition(P, T) {
@@ -2791,6 +2805,21 @@
             P.fuller = cl((P._fullerB || 0) * (T.kehle !== undefined ? T.kehle : 1), 0, 0.85);
             P.klinge = cl(P._klingeB * (T.laenge || 1), 0.12, 1.45);
             P.flat = cl((P._flatB || 0.45) + (T.betaFlat || 0), 0.22, 0.74); // β-Bias: flacher → stumpfer
+            // DIE DRITTE ACHSE — die Zeit (gestaltDerZeit): das Jahr des Orts DECKELT Kreuz, Länge und Griff und legt das Blatt an;
+            // ohne Jahr (P.jahr fehlt) und ab dem Spätmittelalter bleibt die Gestalt der Tradition byte-gleich
+            delete P.zeitGuard;
+            P.blatt = 0;
+            if (Number.isFinite(P.jahr) && P._parierB !== undefined) {
+                const z = gestaltDerZeit(P.jahr, P.region);
+                const hw = P.w0 * 0.5 * 1.2; // die Heftschultern umfassen die Klinge (Naue II)
+                P.parier = z.kreuz >= 1 ? P._parierB : hw + (Math.max(hw, P._parierB) - hw) * z.kreuz;
+                if (z.kreuz < 0.5) P.zeitGuard = "heft";
+                P.blatt = z.blatt;
+                P.klinge = Math.min(P.klinge, z.klingeMax);
+                if (P._griffB !== undefined) P.griff = Math.min(P._griffB, z.griffMax);
+                P._zeitParier = P.parier;
+                P._zeitGriff = P.griff;
+            }
         } else {
             // Wucht: der Kopf
             P.reach = (P._reachB || 0) * (T.headBulk || 1);
@@ -2833,6 +2862,65 @@
         const a = T && T.accent;
         return a === "bronze" ? "bronze" : a === "eisen" ? "eisen" : "stahl";
     } // die Kultur-Metalle koppeln an die Material-Gesetze
+    // DER WERKSTOFF DER ZEIT (platz5, Schlange B12): die Epoche der Welt (samen-core ZEIT_GESETZ, das EINE Zeit-Gesetz) wählt das
+    // Metall der Klinge — kein eigenes Jahr-Raster hier. Thomsen 1836: Stein → Bronze (Mitteleuropa −2200) → Eisen (−800); Williams
+    // 2012 („The Sword and the Crucible“): Stahlklingen tragen das Mittelalter (ab 500, Ulfberht ~800–1000). Das Jahr DECKELT, die
+    // Kultur wählt darunter (`wahl`, das Kultur-Metall aus tradWerkstoff): kein Volk schmiedet ein Metall vor seiner Zeit, ein
+    // Bronze-Volk bleibt Bronze. → "stein"|"bronze"|"eisen"|"stahl"
+    const WERKSTOFF_DER_EPOCHE = { steinzeit: "stein", bronzezeit: "bronze", eisenzeit: "eisen" };
+    function werkstoffDerZeit(jahr, region, wahl) {
+        const e = root.__samenCore.epocheVon(jahr, region || "mitteleuropa");
+        const zeit = WERKSTOFF_DER_EPOCHE[e.id] || "stahl";
+        return wahl && WERKSTOFF[wahl] && WERKSTOFF[wahl].haerte < WERKSTOFF[zeit].haerte ? wahl : zeit;
+    }
+    // DER NERV (die Ratsche): über die Epochen einer Region steigt die Härte des Werkstoffs nie (WERKSTOFF.haerte, die Zahl, die das
+    // Gesetz ohnehin trägt) — sonst schmiedet ein späteres Jahr weicher als ein früheres. `epochen` (Selbsttest): eine andere Folge
+    // als die des Gesetzes. → null | { id, vorher, jetzt }
+    function werkstoffZeitBruch(region, epochen) {
+        const r = region || "mitteleuropa";
+        let h0 = -Infinity;
+        for (const e of epochen || root.__samenCore.ZEIT_GESETZ.epochen) {
+            const h = WERKSTOFF[werkstoffDerZeit(e.ab[r], r)].haerte;
+            if (h < h0) return { id: e.id, vorher: h0, jetzt: h };
+            h0 = h;
+        }
+        return null;
+    }
+    // DIE GESTALT DER ZEIT (platz5, Schlange B12): die Epoche wechselt nicht nur das Metall, auch die Form — drei Kurven über die
+    // Knoten des EINEN Zeit-Gesetzes (samen-core zeitJahr), keine Tafel je Buch. Naue II (Griffzungenschwert, 13.–6. Jh. v. Chr.,
+    // Wikipedia „Bronze Age sword“: meist 60–70 cm, bis 85 cm): Heftschultern statt Kreuz, Weidenblatt mit dem Bauch bei ~2/3;
+    // das Blatt vergeht über die Eisenzeit (La Tène: parallele Schneiden bis zur Kaiserzeit), das Kreuz wächst vom Frühmittelalter
+    // (Wikinger ~10 cm) zum Spätmittelalter (~20 cm, Peirce/Oakeshott 2002). → { kreuz 0..1, blatt 0..1, klingeMax m, griffMax m }
+    function gestaltDerZeit(jahr, region) {
+        const r = region || "mitteleuropa",
+            zj = root.__samenCore.zeitJahr;
+        const sm = (a, b, x) => {
+            const u = Math.max(0, Math.min(1, (x - a) / (b - a)));
+            return u * u * (3 - 2 * u);
+        };
+        const bronze = 1 - sm(zj("eisenzeit", r), zj("kaiserzeit", r), jahr);
+        return {
+            kreuz: sm(zj("fruehmittelalter", r), zj("spaetmittelalter", r), jahr),
+            blatt: bronze,
+            klingeMax: bronze > 0 ? 0.55 + (1.45 - 0.55) * (1 - bronze) : Infinity,
+            griffMax: bronze > 0 ? 0.11 + (0.4 - 0.11) * (1 - bronze) : Infinity,
+        };
+    }
+    // DER NERV (die Ratsche): über die Epochen einer Region wächst das Kreuz nie zurück und das Blatt nie wieder auf — sonst trüge
+    // ein späteres Jahr eine ältere Gestalt. `jahre` (Selbsttest): eine andere Folge als die der Epochen. → null | { jahr, was, vorher, jetzt }
+    function gestaltZeitBruch(region, jahre) {
+        const r = region || "mitteleuropa";
+        let k0 = -Infinity,
+            b0 = Infinity;
+        for (const j of jahre || root.__samenCore.ZEIT_GESETZ.epochen.map((e) => e.ab[r])) {
+            const g = gestaltDerZeit(j, r);
+            if (g.kreuz < k0) return { jahr: j, was: "kreuz", vorher: k0, jetzt: g.kreuz };
+            if (g.blatt > b0) return { jahr: j, was: "blatt", vorher: b0, jetzt: g.blatt };
+            k0 = g.kreuz;
+            b0 = g.blatt;
+        }
+        return null;
+    }
     // ── BOGENMAT: elastische Konstanten der Wurfarm-Materialien (E=Steifigkeit, dehnung=max Biegung vor Bruch) ──
     const BOGENMAT = {
         // die Dichte des Holz-Arms ist die Zeile der Esche (baukasten-holz K1; bis K1 720 ohne Art)
@@ -6295,6 +6383,10 @@
         ableitenBogen: ableitenBogen,
         applyTask: applyTask,
         tradWerkstoff: tradWerkstoff,
+        werkstoffDerZeit: werkstoffDerZeit,
+        werkstoffZeitBruch: werkstoffZeitBruch,
+        gestaltDerZeit: gestaltDerZeit,
+        gestaltZeitBruch: gestaltZeitBruch,
         // Gattungs-/Traditions-Fläche (die Shell-UI liest DIESE Daten)
         GATTUNGEN: GATTUNGEN,
         OAKESHOTT_TYPES: OAKESHOTT_TYPES,
