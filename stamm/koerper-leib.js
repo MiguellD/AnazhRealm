@@ -952,8 +952,10 @@ class AnazhRealm_koerper_leib {
         const vor =
             ((lock.x - hv.x) * Math.sin(ik.yaw) + (lock.z - hv.z) * Math.cos(ik.yaw)) * (ik.wpl / (ik.wz || ik.wpl)) +
             rx;
-        const unten = (hv.y - (probe.g + ik.soleH) - ry) / Math.cos(leg.hip.userData.stossRoll || 0);
-        return AnazhRealm._leibTakt().leibBeckenBedarf(vor, unten, AnazhRealm._gaitReich(ik.l1 + ik.l2)); // (spieler1: dasselbe im Körper-Studio)
+        // R gilt im Raum (platz8, koerper `leibBeinQuer`): die Kette rollt den Ort quer zur Gier an — lotrecht und quer statt / cos(Roll)
+        const quer = (lock.x - hv.x) * Math.cos(ik.yaw) - (lock.z - hv.z) * Math.sin(ik.yaw);
+        const unten = hv.y - (probe.g + ik.soleH) - ry;
+        return AnazhRealm._leibTakt().leibBeckenBedarf(vor, unten, AnazhRealm._gaitReich(ik.l1 + ik.l2), quer); // (spieler1: dasselbe im Körper-Studio)
     }
     _gaitLegIK(leg, ik, probe, lock, foot, imStand, w, rolle) {
         const av = this._gaitTmpV || (this._gaitTmpV = new THREE.Vector3());
@@ -1019,18 +1021,28 @@ class AnazhRealm_koerper_leib {
         const vorAn = (x, z) =>
             ((x - hv.x) * Math.sin(ik.yaw) + (z - hv.z) * Math.cos(ik.yaw)) * (ik.wpl / (ik.wz || ik.wpl)) + rx;
         // die quer gerollte Kette (der Ausfallschritt) reicht lotrecht nur um cos(Roll) — ihre Ebene trägt die längere Strecke
-        const untenAn = () => (hv.y - (probe.g + ik.soleH) - ry) / Math.cos(leg.hip.userData.stossRoll || 0);
-        let [vor, unten] = [vorAn(tx, tz), untenAn()];
+        const KC = AnazhRealm._leibTakt();
+        const untenV = hv.y - (probe.g + ik.soleH) - ry;
+        // DAS BEIN IM RAUM (platz8, koerper `leibBeinQuer` — dasselbe im Körper-Studio): dreht der Leib im Stand (bis 0,9 rad am Hang),
+        // liegt der Lock quer zur Gier; die Hüfte rollt die Ebene der Kette vom Knöchel der Pose auf ihn — die ebene Kette verfehlte
+        // ihn um den Querversatz (Studio am Hang: 14 von 15 Ständen glitten, bis 13,5 cm)
+        const querAn = (x, z) => (x - hv.x) * Math.cos(ik.yaw) - (z - hv.z) * Math.sin(ik.yaw);
+        const untenAn = (x, z) =>
+            geht ? KC.leibBeinQuer(querAn(x, z), untenV).unten : untenV / Math.cos(leg.hip.userData.stossRoll || 0);
         // der flache Knöchel der Pose (ohne die Rolle), wo der Lock nicht hält: dort steht der Fuß, und der Nerv misst ihn
         const [lx, lz] = [av.x - rx * (ik.wz || ik.wpl) / ik.wpl * Math.sin(ik.yaw), av.z - rx * (ik.wz || ik.wpl) / ik.wpl * Math.cos(ik.yaw)]; // prettier-ignore
+        let [vor, unten] = [vorAn(tx, tz), untenAn(tx, tz)];
+        const entlaeuft = () =>
+            Math.hypot(vor, unten) > R + 1e-6 ||
+            KC.leibBeinQuer(querAn(tx, tz), untenV).rest > KC.FUSS_GLEITEN.schwelleM;
         if (!(unten > 0.05)) {
             lock.on = false;
-            this._fussGleitenNerv(lock, geht, lx, av.y - ik.soleH - ry, lz, ik);
+            this._fussGleitenNerv(lock, geht, lx, av.y - ik.soleH - ry, lz, ik, 3);
             return this._fussNerv(av.y - ik.soleH - ry - probe.g, av, ik, probe); // Boden über der Hüfte (Klippe/ungebaut) — NaN-Wand
         }
         const R = AnazhRealm._gaitReich(ik.l1 + ik.l2);
         let ziel = 0;
-        if (geht && Math.hypot(vor, unten) > R + 1e-6) {
+        if (geht && entlaeuft()) {
             // DAS ZIEL ENTLÄUFT DER REICHWEITE (platz5, koerper `leibStandZiel`): der Fuß setzt im SELBEN Bild unter dem Knöchel der
             // Pose neu auf (`_gaitSetzen`, wie jeder Stand-Beginn) und die Kette stellt ihn dorthin; nur wo auch der neue Ort R
             // entläuft, zeigt das Bild die Pose. Vorher zeigte es sie stets ein Bild lang: unter dem gesunkenen Becken lag ihre
@@ -1038,15 +1050,16 @@ class AnazhRealm_koerper_leib {
             const [vorL, untenL] = [vor, unten];
             [lock.x, lock.z] = [lx, lz];
             this._gaitSetzen(ik, probe, lock);
-            [tx, tz, vor, unten] = [lock.x, lock.z, vorAn(lock.x, lock.z), untenAn()];
-            ziel = AnazhRealm._leibTakt().leibStandZiel(vorL, untenL, vor, unten, R);
+            [tx, tz, vor, unten] = [lock.x, lock.z, vorAn(lock.x, lock.z), untenAn(lock.x, lock.z)];
+            ziel = KC.leibStandZiel(vorL, untenL, vor, unten, R);
+            if (ziel === 1 && entlaeuft()) ziel = 2;
             if (ziel !== 1) {
                 lock.on = false;
-                this._fussGleitenNerv(lock, true, lx, av.y - ik.soleH - ry, lz, ik);
+                this._fussGleitenNerv(lock, true, lx, av.y - ik.soleH - ry, lz, ik, 2);
                 return this._fussNerv(av.y - ik.soleH - ry - probe.g, av, ik, probe, ziel); // auch der neue Ort entläuft R → die Pose übernimmt
             }
         }
-        this._fussGleitenNerv(lock, geht, tx, probe.g, tz, ik); // der Lock hält: der flache Fuß steht auf seinem Ort
+        this._fussGleitenNerv(lock, geht, tx, probe.g, tz, ik, ziel === 1 ? 1 : 0); // der Lock hält: der flache Fuß steht auf seinem Ort
         this._fussNerv(0, av, ik, probe, ziel); // die Kette reicht: die Sohle steht auf der Geraden der Probe (`_twoBoneIK` trifft das Ziel)
         const res = this._twoBoneIK(ik.l1, ik.l2, vor, unten);
         leg.hip.rotation.x = res.hip;
@@ -1054,7 +1067,12 @@ class AnazhRealm_koerper_leib {
         // die Sohle liegt dem Boden an (der rollende Fuß kippt um seine Rolle darüber hinaus)
         const kipp = this._gaitSohlenKipp(tx, tz, ik.yaw, probe.g, null, ik);
         leg.ankle.rotation.x = (rollt ? rolle.roll : 0) - (res.hip + res.knee) - probe.kipp;
-        leg.ankle.rotation.z = kipp.quer - (leg.hip.userData.stossRoll || 0);
+        // die Hüfte rollt die Kette vom Knöchel der Pose auf den Ort, der Knöchel rollt zurück — die Sohle bleibt am Boden
+        const dRoll = geht
+            ? KC.leibBeinQuer(querAn(tx, tz), untenV).roll - KC.leibBeinQuer(querAn(lx, lz), untenV).roll
+            : 0;
+        if (dRoll) leg.hip.rotation.z += dRoll;
+        leg.ankle.rotation.z = kipp.quer - (leg.hip.userData.stossRoll || 0) - dRoll;
     }
     // DER NERV DES FUSSES (praesenz1, koerper `fussAmBoden` — die Ratsche der Zelle): wo die Fuß-IK die Lage eines tragenden Fußes
     // SETZT, misst sie die Sohle (der Knöchel des Bilds − seine Höhe über der Sohle − die Rolle) gegen den Boden, auf dem ihre Gerade
@@ -1079,11 +1097,15 @@ class AnazhRealm_koerper_leib {
     // Fußes bis zum Abheben — hält der Lock, steht er auf seinem Ort; löst er im Stand (Reichweite, Boden über der Hüfte), steht er, wo
     // die Pose ihn trägt, und der Weg dorthin ist das Gleiten. Hebt er ab, zählt `_fussGleitenZahl` den Schritt; über 1 cm meldet
     // `_bruchMelden` im selben Bild. O(1), Werte, die die Kette ohnehin rechnet. `kontakt` der Fuß steht im Gang.
-    _fussGleitenNerv(lock, kontakt, x, y, z, ik) {
+    _fussGleitenNerv(lock, kontakt, x, y, z, ik, weg = 0) {
         const C = AnazhRealm._leibTakt();
         const G = lock.gleiten || (lock.gleiten = {});
-        const [n0, s0] = [G.schritte || 0, G.gesetzt || 0];
+        const [n0, s0, an0] = [G.schritte || 0, G.gesetzt || 0, G.an];
         C.stuetzGleiten(G, kontakt, x, y, z, lock.setzen); // ein Setzen des Leibs trennt die Strecken (praesenz5)
+        // der Weg des Stands (platz8): wodurch der Fuß dort stand — 1 der Lock hielt, 2 neu aufgesetzt, 4 die Pose, 8 Boden über der Hüfte — und
+        // wie weit sich der Leib im Stand drehte (rad)
+        if (G.an && !an0) [G.weg, G.gier0, G.dreh] = [0, ik ? ik.yaw : 0, 0];
+        if (G.an) [G.weg, G.dreh] = [G.weg | (1 << weg), Math.max(G.dreh, Math.abs(Math.atan2(Math.sin(ik.yaw - G.gier0), Math.cos(ik.yaw - G.gier0))))]; // prettier-ignore
         if ((G.schritte || 0) === n0) return;
         const bew = !!(ik && ik.boden);
         const N0 = this._fussGleitenZahl || (this._fussGleitenZahl = { schritte: 0, gleiten: 0, maxM: 0, gesetzt: 0 });
@@ -1094,6 +1116,9 @@ class AnazhRealm_koerper_leib {
         const U = C.fussGleitet(G.letzt);
         if (!U) return;
         N.gleiten++;
+        (N.wege || (N.wege = {}))[G.weg | 0] = (N.wege[G.weg | 0] || 0) + 1;
+        (N.dreh || (N.dreh = [])).push(+(G.dreh || 0).toFixed(2), Math.round(100 * U.m));
+        if (N.dreh.length > 40) N.dreh.splice(0, 2);
         if (!N.erst) N.erst = `${(100 * U.m).toFixed(1)} cm (Schwelle ${(100 * U.schwelle).toFixed(0)} cm) bei ${G.x.toFixed(1)},${G.z.toFixed(1)}`; // prettier-ignore
         this._bruchMelden(`FUSS GLEITET: der stehende Fuß ${bew ? "eines Bewohners" : "des Spielers"} gleitet — koerper fussGleitet; zuerst ${N.erst} · Täter: stamm/koerper-leib.js (_gaitLegIK, spieler1)`); // prettier-ignore
     }

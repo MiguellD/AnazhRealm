@@ -872,7 +872,7 @@ function playFussAmBoden() {
     // wie die Welt); `play.fussDeckel` (Anteil des Beins) setzt ihn fest, 0,05 ist das Gesetz der Ebene, das bis hier auch am Hang galt
     var mehr = 0, deckel = 0;
     beine.forEach(function (b) { if (!b[2] || !b[1].on) return; b[0].hip.getWorldPosition(_FH); var kp = _bodenKipp(b[1].x, b[1].z, sy, cy), rb = KC.leibFussRolle(b[3], 0, kp, M.wpl), vw = (b[1].x - _FH.x) * sy + (b[1].z - _FH.z) * cy;
-      var bd = KC.leibBeckenBedarf(vw * (M.wpl / M.wz) + rb[0], _FH.y - (b[1].y + M.soleH) - rb[1], R); if (bd > mehr) { mehr = bd; deckel = KC.leibBeckenDeckel(M.l1 + M.l2, vw, kp); } });
+      var bd = KC.leibBeckenBedarf(vw * (M.wpl / M.wz) + rb[0], _FH.y - (b[1].y + M.soleH) - rb[1], R, (b[1].x - _FH.x) * cy - (b[1].z - _FH.z) * sy); if (bd > mehr) { mehr = bd; deckel = KC.leibBeckenDeckel(M.l1 + M.l2, vw, kp); } });
     if (play.fussDeckel != null) deckel = play.fussDeckel * (M.l1 + M.l2);
     if (mehr > 0 && mehr <= deckel) { r.hips.position.y -= mehr / M.k; leibGruppe.updateMatrixWorld(true); }
   }
@@ -890,8 +890,13 @@ function playFussAmBoden() {
     var kipp = _bodenKipp(tx, tz, sy, cy);
     var rr = KC.leibFussRolle(rol, 0, kipp, M.wpl);
     var vor = ((tx - _FH.x) * sy + (tz - _FH.z) * cy) * (M.wpl / M.wz) + rr[0], unten = _FH.y - (ty + M.soleH) - rr[1];
+    // das Bein erreicht seinen Ort im Raum (platz8, koerper `leibBeinQuer`, wie die Welt): die Hüfte rollt die Ebene der Kette vom Knöchel
+    // der Pose auf den Ort quer zur Gier (Achse cos, -sin wie `leibStossPose`)
+    var BQ = KC.leibBeinQuer((tx - _FH.x) * cy - (tz - _FH.z) * sy, unten), BP = KC.leibBeinQuer((_FV.x - _FH.x) * cy - (_FV.z - _FH.z) * sy, unten), dRoll = geht ? BQ.roll - BP.roll : 0; // prettier-ignore
+    if (geht) unten = BQ.unten;
     var res = KC.leibZweiKnochen(M.l1, M.l2, vor, unten);
-    if (geht && Math.hypot(vor, unten) > R + 1e-6) res.reached = false; // die EINE Schwelle der Welt (K07)
+    if (geht && (Math.hypot(vor, unten) > R + 1e-6 || BQ.rest > KC.FUSS_GLEITEN.schwelleM)) res.reached = false; // die EINE Schwelle der Welt (K07), im Raum
+    if (res.reached && dRoll) { leg.hip.rotation.z += dRoll; leg.ankle.rotation.z -= dRoll; }
     var Z = play.fussZahl || (play.fussZahl = { stand: 0, reicht: 0, fehlM: 0 });
     if (geht) Z.stand++;
     if (!res.reached) { if (geht) lock.los = (lock.los || 0) + 1; lock.on = false; return; } // das Ziel entläuft der Reichweite: die Pose übernimmt (wie die Welt)
@@ -919,8 +924,10 @@ function playGleiten() {
     // ihr, je Bild und stehendem Fuß (m, + schwebt) — die Reihe des Hangs liest das p95 je Richtung
     if (isFinite(m) && play.fussMass) { var bu = _bodenUnter(_FV.x, _FV.z); if (isFinite(bu)) { gleiten.sohle.push([_FV.y - play.fussMass.soleH - bu, _FV.x, bu, _FV.z]); if (gleiten.sohle.length > 6000) gleiten.sohle.shift(); } }
     // je Schritt das Gewicht des Gangs beim Aufsetzen (w0) und wie oft der Lock im Stand die Reichweite verlor (los) — warum ein Schritt gleitet (praesenz5)
-    var F_ = FUSS[f[0]]; if (!war && G.an) { G.w0 = g.w; F_.los = 0; }
-    if (war && !G.an) { gleiten.schritte.push({ fuss: f[0], x: G.x, y: G.y, z: G.z, m: G.letzt, nerv: !!KC.fussGleitet(G.letzt), w0: G.w0, los: F_.los || 0 }); if (gleiten.schritte.length > 400) gleiten.schritte.shift(); }
+    var F_ = FUSS[f[0]]; if (!war && G.an) { G.w0 = g.w; G.gier0 = play.faceYaw; G.wMin = g.w; F_.los = 0; }
+    // wohin er glitt (platz8): beim Größten des Stands der Weg längs und quer zur Gier des Aufsetzens und lotrecht, dazu die Drehung des Leibs
+    if (G.an) { G.wMin = Math.min(G.wMin, g.w); if (m > 0 && m >= G.max) { var dx = _FV.x - G.x, dz = _FV.z - G.z, s0 = Math.sin(G.gier0), c0 = Math.cos(G.gier0); G.dv = [dx * s0 + dz * c0, dx * c0 - dz * s0, _FV.y - G.y, play.faceYaw - G.gier0]; } }
+    if (war && !G.an) { gleiten.schritte.push({ fuss: f[0], x: G.x, y: G.y, z: G.z, m: G.letzt, nerv: !!KC.fussGleitet(G.letzt), w0: G.w0, wMin: G.wMin, los: F_.los || 0, dv: G.dv || [0, 0, 0, 0] }); G.dv = null; if (gleiten.schritte.length > 400) gleiten.schritte.shift(); }
   });
 }
 function playHud() {
@@ -1680,10 +1687,21 @@ async function reiheDesHangs(o) {
     // ein neuer Lauf ist ein Setzen des Leibs: die Stände beginnen am neuen Ort (koerper `stuetzGleiten`, praesenz5)
     gleiten.L = {}; gleiten.R = {}; gleiten.schritte = []; gleiten.sohle = []; FUSS.L.on = FUSS.R.on = false;
     vorf = { tasten: 'W', szene: null };
-    var ring = [], bilder = 0;
+    var ring = [], bilder = 0, dtR = o.dt > 0 ? o.dt : 1 / 60;
+    // DIE TASTEN DER TÜR (platz8, B3d — wie `fahrt gang` der Welt, scripts/lib/tuer-wege GANG): `o.tippen` Tasten, abwechselnd W und S,
+    // je aus der Ruhe (Gewicht des Gangs unter 0,01 drei Bilder lang, höchstens 120) gedrückt, bis der Leib 1 cm ging (höchstens 60
+    // Bilder), dann los; der Leib steht dafür in der Mitte des Hangs. `o.dt` die Zeit je Bild (s; die Welt zeichnet am Hang 56–189 ms)
+    var tip = o.tippen > 0 ? { n: 0, an: false, ruhig: 0, k: 0, p0: null } : null;
+    if (tip) { play.p = [S0[0] + (ri_ === 'quer' ? HANG.h[0] - 0.6 : 0), NaN, (HANG.z0 + HANG.z1) / 2, S0[3]]; play.p[1] = _boxOben(hangTeil, play.p[0], play.p[2], 0); play.p.length = 3; vorf = { tasten: '', szene: null }; }
     // je Schritt die Scheibe der Tür (`__scheibe`: gibt ab, wenn der Faden 40 ms hielt) — der Haupt-Faden der Seite bleibt frei
-    for (var i = 0; i < nMax && !R.fertig(play.p); i++) {
-      await scheibe(); vorf = vorf || { tasten: 'W', szene: null }; STUDIO.schritt(1 / 60); bilder++;
+    for (var i = 0; i < nMax && (tip ? tip.n < o.tippen : !R.fertig(play.p)); i++) {
+      await scheibe();
+      if (tip) {
+        var gw = play.gait ? play.gait.w : 0;
+        if (tip.an) { tip.k++; if (Math.hypot(play.p[0] - tip.p0[0], play.p[2] - tip.p0[2]) > 0.01 || tip.k > 60) { tip.an = false; tip.n++; tip.ruhig = 0; tip.k = 0; vorf.tasten = ''; } }
+        else { tip.ruhig = gw < 0.01 ? tip.ruhig + 1 : 0; tip.k++; if (tip.ruhig >= 3 || tip.k > 120) { tip.an = true; tip.k = 0; tip.p0 = play.p.slice(); vorf.tasten = tip.n % 2 ? 'S' : 'W'; } }
+      } else vorf = vorf || { tasten: 'W', szene: null };
+      STUDIO.schritt(dtR); bilder++;
       if (zeigt && i % 8 === 0 && play.rig) { ring.push(lage()); if (ring.length > 9) ring.shift(); }
     }
     vorf = null; play.steht = true; // der Leib hält im Schritt: das Bild zeigt ihn im Gang am Hang
@@ -1691,7 +1709,7 @@ async function reiheDesHangs(o) {
     var cm = am.map(function (x) { return 100 * x.m; });
     var so = gleiten.sohle.filter(function (s) { return R.amHang(s[1], s[2], s[3]); }).map(function (s) { return 100 * Math.abs(s[0]); });
     var schlimm = am.reduce(function (a, x) { return !a || x.m > a.m ? x : a; }, null), nr = schlimm ? am.indexOf(schlimm) : -1;
-    je[regel + '_' + ri_] = { schlimmNr: nr, schlimmW0: schlimm ? +schlimm.w0.toFixed(2) : null, schlimmLos: schlimm ? schlimm.los : null, schlimmZ: schlimm ? +schlimm.z.toFixed(2) : null, schritte: am.length, gleitenP95cm: +q(cm, 0.95).toFixed(2), gleitenMaxCm: +Math.max.apply(null, cm.concat([0])).toFixed(2), nerv: am.filter(function (x) { return x.nerv; }).length, sohleP95cm: +q(so, 0.95).toFixed(2), sohleMaxCm: +Math.max.apply(null, so.concat([0])).toFixed(2), sohleBilder: so.length, sohleNerv: so.filter(function (c) { return c > 100 * KC.LEIB_AM_BODEN.fussM; }).length, bilder: bilder, lockReicht: play.fussZahl ? +(play.fussZahl.reicht / Math.max(1, play.fussZahl.stand)).toFixed(3) : null };
+    je[regel + '_' + ri_] = { schlimmNr: nr, schlimmW0: schlimm ? +schlimm.w0.toFixed(2) : null, schlimmLos: schlimm ? schlimm.los : null, schlimmDv: schlimm ? schlimm.dv.map(function (v, k) { return k < 3 ? Math.round(100 * v) : +v.toFixed(2); }).join(',') + ',' + schlimm.wMin.toFixed(2) : null, schlimmZ: schlimm ? +schlimm.z.toFixed(2) : null, schritte: am.length, gleitenP95cm: +q(cm, 0.95).toFixed(2), gleitenMaxCm: +Math.max.apply(null, cm.concat([0])).toFixed(2), nerv: am.filter(function (x) { return x.nerv; }).length, sohleP95cm: +q(so, 0.95).toFixed(2), sohleMaxCm: +Math.max.apply(null, so.concat([0])).toFixed(2), sohleBilder: so.length, sohleNerv: so.filter(function (c) { return c > 100 * KC.LEIB_AM_BODEN.fussM; }).length, bilder: bilder, lockReicht: play.fussZahl ? +(play.fussZahl.reicht / Math.max(1, play.fussZahl.stand)).toFixed(3) : null };
     if (!zeigt) continue;
     await scheibe();
     // DER STREIFEN: die Gelenke je Lage als Linien in der Farbe der Richtung, heller je später

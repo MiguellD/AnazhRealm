@@ -9768,6 +9768,23 @@
         var D = Number.isFinite(deckel) && deckel > 0 ? deckel : LEIB_TAKT_DECKEL;
         return !Number.isFinite(dt) || dt > D;
     }
+    // DAS BEIN ERREICHT SEINEN ORT IM RAUM (platz8, B3d der Schlange — GLIED Mensch/Bewegung): der stehende Fuß ist ein Ort (Geschichte
+    // seit dem Aufsetzen), die Hüfte trägt ihn. Dreht der Leib im Stand (die Wende der Taste S, 0,9 rad in einem Stand), liegt der Ort
+    // QUER zur Ebene der Kette; die ebene Zwei-Knochen-Kette setzte nur hip.x/knee.x und trug den Fuß um die Hüfte herum (Studio
+    // `reiheDesHangs` tippen: 13 von 15 Ständen glitten, bis 13,5 cm, der Nerv am Lock sah 0). Die Hüfte rollt die Ebene der Kette auf
+    // den Ort (Kovar, Schreiner & Gleicher 2002, Footskate Cleanup: die IK erreicht das Ziel des Fußes; derselbe Roll wie
+    // `leibStossPose`, quer = Achse (cos gier, -sin gier)), im Band ±0,6 rad (≈ 34°, unter der Abduktion 45° und Adduktion 30° der
+    // Hüfte, AAOS 1965). `quer` der Ort quer zur Hüfte (m), `untenV` lotrecht unter ihr (m), `maxRoll` rad. → { roll, unten, rest }:
+    // `unten` die Strecke des Orts in der gerollten Ebene (für die Kette), `rest` der Fehlweg quer, den das Band nicht trägt (m).
+    var LEIB_BEIN_ROLL = 0.6;
+    function leibBeinQuer(quer, untenV, maxRoll) {
+        var M = Number.isFinite(maxRoll) && maxRoll > 0 ? maxRoll : LEIB_BEIN_ROLL;
+        var q = Number.isFinite(quer) ? quer : 0;
+        var th = Math.max(-M, Math.min(M, Math.atan2(q, untenV))),
+            s = Math.sin(th),
+            c = Math.cos(th);
+        return { roll: th, unten: q * s + untenV * c, rest: Math.abs(q * c - untenV * s) };
+    }
     // DER NERV „FUSS GLEITET“ (die Ratsche der Zelle): `m` der Weg des stehenden Fußes seit dem Aufsetzen (stuetzGleiten) → null (still,
     // auch ohne Zahl: der Fuß schwingt) oder { m, schwelle }
     function fussGleitet(m, F) {
@@ -9968,7 +9985,9 @@
     // DER BEDARF EINES STEHENDEN FUSSES AN R (Welt `_gaitLockBedarf`, Körper-Studio `playFussAmBoden`): `vor` sein Ort vor der Hüfte, `unten`
     // die Hüfte über seiner Sohle (m, im lotrechten Maß der Kette), `R` die Reichweite (tetrapoda `gangReich`) — wie weit das Becken
     // sinken muss, damit die Kette ihn reicht. → m (0: er liegt in R) oder Infinity (vorn/hinten jenseits von R, kein Senken hilft)
-    function leibBeckenBedarf(vor, unten, R) {
+    // `quer` (platz8): sein Ort quer zur Gier — die Kette rollt ihn an (`leibBeinQuer`), R gilt im Raum: √(R² − vor² − quer²)
+    function leibBeckenBedarf(vor, unten, R, quer) {
+        if (Number.isFinite(quer) && quer) vor = Math.hypot(vor, quer);
         if (!Number.isFinite(unten) || !(Math.abs(vor) < R)) return Infinity;
         return Math.max(0, unten - Math.sqrt(R * R - vor * vor));
     }
@@ -10042,8 +10061,13 @@
         if (leibBeckenSenke(0.2, 0.1, 0.9) !== 0) v.push("das Becken sinkt für einen höheren Fuß");
         if (Math.abs(leibBeckenBedarf(0.3, 0.9, 0.85) - (0.9 - Math.sqrt(0.85 * 0.85 - 0.09))) > 1e-12) v.push("der Bedarf an R ist nicht unten − √(R² − vor²)");
         if (Math.abs(leibHangVor(0.75, Math.PI / 6) - 0.75 * Math.sin(Math.PI / 6) * Math.cos(Math.PI / 6)) > 1e-12 || leibHangVor(0.75, 0) !== 0 || !(leibHangVor(0.75, -0.3) < 0)) v.push("der Stand am Hang liegt nicht um h · sin θ · cos θ bergauf");
-        if (leibBeckenBedarf(0.1, 0.5, 0.85) !== 0 || leibBeckenBedarf(0.9, 0.5, 0.85) !== Infinity) v.push("der Bedarf an R irrt in R oder jenseits");
+        if (leibBeckenBedarf(0.1, 0.5, 0.85) !== 0 || leibBeckenBedarf(0.9, 0.5, 0.85) !== Infinity || Math.abs(leibBeckenBedarf(0.3, 0.9, 0.85, 0.4) - leibBeckenBedarf(0.5, 0.9, 0.85)) > 1e-12 || leibBeckenBedarf(0.3, 0.9, 0.85, 0) !== leibBeckenBedarf(0.3, 0.9, 0.85)) v.push("der Bedarf an R irrt in R oder jenseits");
         if (leibTaktLuecke(1 / 60) || leibTaktLuecke(0.25) || !leibTaktLuecke(0.26) || !leibTaktLuecke(NaN) || leibTaktLuecke(0.4, 0.5)) v.push("die Lücke des Takts irrt am Deckel");
+        // das Bein im Raum: der Leib drehte im Stand, der Ort liegt 0,2 m quer unter 0,8 m — die ebene Kette verfehlt ihn um 0,2 m (der
+        // Nerv feuert), gerollt trifft sie ihn (rest 0, still); jenseits des Bands bleibt der Fehlweg stehen und das Ziel setzt neu auf
+        var bq = leibBeinQuer(0.2, 0.8), bw = leibBeinQuer(0.8, 0.5), b0 = leibBeinQuer(0, 0.8); // prettier-ignore
+        if (!fussGleitet(leibBeinQuer(0.2, 0.8, 1e-9).rest) || fussGleitet(bq.rest) || Math.abs(bq.unten - Math.hypot(0.2, 0.8)) > 1e-12 || !(bq.roll > 0)) v.push("das Bein erreicht den Ort quer zur Ebene nicht (Roll atan2(quer, unten))"); // prettier-ignore
+        if (!(bw.rest > 0.1) || Math.abs(bw.roll - LEIB_BEIN_ROLL) > 1e-12 || b0.roll !== 0 || b0.unten !== 0.8 || b0.rest !== 0) v.push("das Band des Hüft-Rolls irrt (±0,6 rad, quer 0 byte-gleich eben)"); // prettier-ignore
         // das Ziel des stehenden Fußes: der Lock entläuft R, die Pose zeigte die Sohle 3,3 cm unter dem Boden — ohne das Gesetz
         // feuert der Nerv, neu aufgesetzt steht die Sohle auf der Geraden der Probe und er schweigt
         if (leibStandZiel(0.3, 0.7, 0.1, 0.8, 0.85) !== 0 || leibStandZiel(0.6, 0.7, 0.1, 0.8, 0.85) !== 1 || leibStandZiel(0.9, 0.7, 0.86, 0.1, 0.85) !== 2 || leibStandZiel(0.6, 0.7, 0.1, 0.03, 0.85) !== 2) v.push("das Ziel des stehenden Fußes irrt: Lock in R → 0, neu in R → 1, sonst 2"); // prettier-ignore
@@ -18840,6 +18864,8 @@
         fussGleitet: fussGleitet,
         LEIB_TAKT_DECKEL: LEIB_TAKT_DECKEL,
         leibTaktLuecke: leibTaktLuecke,
+        leibBeinQuer: leibBeinQuer,
+        LEIB_BEIN_ROLL: LEIB_BEIN_ROLL,
         leibBeckenSenke: leibBeckenSenke,
         leibBeckenBedarf: leibBeckenBedarf,
         leibStandZiel: leibStandZiel,
