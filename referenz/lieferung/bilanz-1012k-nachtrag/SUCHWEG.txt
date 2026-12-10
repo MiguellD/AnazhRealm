@@ -1,0 +1,4 @@
+2026-12-10, Zuercher Zeit, Runde 1012l, Nachtrag. Keine Suche und keine Messung; nur Nachrechnen aus vorhandenen Dateien.
+Quellen: der Ordner bilanz-1012k (ANTWORT.md, tafel_bilanz-1012k.csv, tafel_luecken-1012k.csv) und der Korrekturordner pflanzenwachstum-phenocam-gebirge-kueste-12-monatsbilder-1012k2-korr (Befund der Metadateien, 10.12.2026 18:32).
+Rechnung: 306 Bilder und 43 Reihen in tafel_bilanz-1012k.csv; die 5 Zeilen mit der Familie PhenoCam-Netzwerk (je 12 Bilder, alle Status passend) abgezogen ergibt 38 Reihen und 246 Bilder. Passend vorher 29 Reihen und 227 Bilder; minus 5 Reihen und 60 Bilder ergibt 24 Reihen und 167 Bilder. Bedingt (12 Reihen, 72 Bilder) und schwach (2 Reihen, 7 Bilder) bleiben.
+Gesamtbestand: 269 Reihen und 3957 Bilder laut bilanz-1012k; minus 5 und 60 ergibt 264 Reihen und 3897 Bilder.
