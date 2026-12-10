@@ -807,7 +807,11 @@ class AnazhRealm_stoff_gang {
             if (!d.length) return null;
             return { cm: Math.max(...d.map(Math.abs)), d, g: +(-ik.hang || 0).toFixed(3), s: 0, nah: true };
         }
-        const F = b && b.bildWie !== "nah" ? b.zugFp : null;
+        // DER ZEUGE MISST, WAS DAS BILD ZEIGT (platz8 10.12., B3d): die Zeile nur, wenn der Satz ihn in diesem Bild als Satz oder fern
+        // trägt (`satzOrt`, dieselbe Bedingung wie `lage` im Satz) — `zugFp` bleibt stehen, wenn der Leib den Kreis verlässt. Bis hier
+        // maß die Bahn an der OMEN (Welt 01:15) 12 Zeilen, p95 6,1 cm: 12 von 12 gehörten Leibern außerhalb des Kreises, 590 s nach ihrem Ende
+        const so = b && b.satzOrt;
+        const F = b && b.bildWie !== "nah" && so && (so[1] >= 0 || so[2] >= 0) ? b.zugFp : null;
         if (!F || typeof this._leibGrund !== "function") return null;
         const s0 = F.s0 || 0;
         const s = s0 + Math.min(Math.max(F.v * (jetzt - F.t0), 0), F.L - s0);
