@@ -765,11 +765,21 @@ function zugSchloss(fn, ort = ZUG.schloss) {
 // nicht durchkommt“) ═══ EINE Reihe für den Zug, den Vorschlag und die Ansicht: A vor B vor C (die Karte), die A-Zeilen laufen PARALLEL —
 // ein freier Platz zieht ohne Zeile im Prompt die oberste freie, die kein LEBENDER Platz hält; ist A leer oder gehalten, B, dann C. Bis
 // hier zog der Zug nie C, und der Koordinator wählte und setzte von Hand. Band: Anderson 2010 (Kanban): gezogen wird die oberste Karte
-// nach Klasse, nie geschoben. (rein) → [Zeile] in der Reihe der Wahl. Mutanten „ohne C“ · „B zuerst“
+// nach Klasse, nie geschoben. (rein) → [Zeile] in der Reihe der Wahl. Mutanten „ohne C“ · „B zuerst“ · „Apparat zuerst“
+// (platz7, A21; Koordinator 10.12.: „zwölf Köpfe gelandet, und Karte 2 steht trotzdem bei 214 — die Schlange trägt fast nur noch
+// Apparat-Zeilen, und die buchen keine Sprosse“) WELT VOR APPARAT: eine Zeile, die eine Sprosse der Karte 2 bucht (A/B mit `Sprosse`,
+// jede C aus plan/worte.json mit Ort aus `_sprosse` und Gesetz aus Richter und Wort), steht vor jeder Zeile ohne Sprosse; eine
+// Apparat-Zeile zieht der Platz ohne Zeile nur, wenn keine Welt-Zeile frei ist — beim Namen (`--zeile`) zieht sie immer. Bis hier
+// zog jeder freie Platz zuerst A16/A21 (Apparat), C nie. Reinertsen 2009 (WSJF = Kosten der Verzögerung / Dauer): eine Zeile mit
+// 0 Sprossen Verzögerung steht hinter jeder mit ≥ 1
+const istWelt = (x) => !!(x && x.sprosse && !/^[—-]$/.test(String(x.sprosse).trim()));
 function wahlReihe(S, mutante = null) {
     const [A, B, C] = [(S && S.A) || [], (S && S.B) || [], [...((S && S.C) || []), ...((S && S.cWeiter) || [])]];
     if (mutante === "ohne C") return [...A, ...B];
-    return mutante === "B zuerst" ? [...B, ...A, ...C] : [...A, ...B, ...C];
+    if (mutante === "B zuerst") return [...B, ...A, ...C];
+    if (mutante === "Apparat zuerst") return [...A, ...B, ...C];
+    const AB = [...A, ...B];
+    return [...AB.filter(istWelt), ...C, ...AB.filter((x) => !istWelt(x))];
 }
 function zugWahl(S, { neu, briefe = {}, leben = new Map(), koepfe = [], hier = null, zeile = null, ende = null }, jetzt = Date.now(), mutante = null) {
     // (platz7, A20a) eine Familie ist EINE Zeile: ein Platz, der irgendeine ihrer Kennungen nennt, hält sie
@@ -801,7 +811,7 @@ function zugWahl(S, { neu, briefe = {}, leben = new Map(), koepfe = [], hier = n
     // in der Reihe A → B → C eine freie Zeile vor ihr — es fragt nur die Zeilen VOR x, ohne Bruch kostet es nichts als diesen Gang
     const freiRein = (y) => !zeileBelegt({ ids: ids(y), neu, briefe, leben, koepfe, ende }, jetzt).length;
     const okRein = (y) => !y.ortHalter && (!hier || y.geraet === "beide" || y.geraet === hier) && freiRein(y);
-    const R = wahlReihe(S);
+    const R = wahlReihe(S, mutante);
     const vorher = R.slice(0, Math.max(0, R.indexOf(x))).find(okRein);
     const h = freiRein(x) ? null : zeileBelegt({ ids: ids(x), neu, briefe, leben, koepfe, ende }, jetzt)[0];
     const bruch = h ?`${h.wer} hält sie lebend` : vorher ? `die Reihe A → B → C gibt ${vorher.id} vor ihr frei` : R.includes(x) ? null : "sie steht nicht in der Reihe"; // prettier-ignore
@@ -2709,15 +2719,23 @@ function wahlSelbsttest(worte) {
     // Sprosse); ohne B → C3 (die Karte, Maß-Wort zuerst); an der OMEN (A1 nur Radeon) → A2. Der Vorschlag ist derselbe Zug
     const br2 = { ...br, tuer5: { um: J, fuenf: { gesetz: "A2 der Schlange" } } };
     const ohneB = P.split("\n").filter((z) => !/^- B/.test(z)).join("\n");
-    const S1 = schlangeLesen(P, worte, [{ macher: "tuer4", zeilen: ["A1"] }], "Radeon");
-    const z1 = zw(schlangeLesen(P, worte, [], "Radeon"));
-    const z1b = zw(schlangeLesen(P, worte, [], "Radeon"), { briefe: br2, leben: lb(br2) });
-    const z1c = zw(schlangeLesen(ohneB, worte, [], "Radeon"), { briefe: br2, leben: lb(br2) });
-    const z1o = zw(schlangeLesen(P, worte, [], "OMEN"), { hier: "omen" });
+    // (platz7, A21) die Reihe der Klassen A → B → C gilt unter Apparat wie unter Welt — hier geprüft in der Reihe vor „Welt vor Apparat“
+    const AZ = "Apparat zuerst";
+    const S1 = schlangeLesen(P, worte, [{ macher: "tuer4", zeilen: ["A1"] }], "Radeon", [], null, AZ);
+    const z1 = zw(schlangeLesen(P, worte, [], "Radeon"), {}, AZ);
+    const z1b = zw(schlangeLesen(P, worte, [], "Radeon"), { briefe: br2, leben: lb(br2) }, AZ);
+    const z1c = zw(schlangeLesen(ohneB, worte, [], "Radeon"), { briefe: br2, leben: lb(br2) }, AZ);
+    const z1o = zw(schlangeLesen(P, worte, [], "OMEN"), { hier: "omen" }, AZ);
+    // (platz7, A21) WELT VOR APPARAT: ohne Zeile zieht der Platz B2 (Sprosse g.h S7) vor A2/B1 (Apparat), ohne B2 die C der Karte, ohne
+    // jede Welt-Zeile wieder A2; beim Namen bleibt A2 ziehbar; die Mutante „Apparat zuerst“ zieht A2 — sie muss rot werden
+    const SW = schlangeLesen(P, worte, [], "Radeon");
+    const wW = [zw(SW).x, zw(schlangeLesen(ohneB2, worte, [], "Radeon")).x, zw(schlangeLesen(ohneB2, { sprossen: [] }, [], "Radeon")).x, zw(SW, { zeile: "A2" }).x, SW.vor].map((x) => (x || {}).id); // prettier-ignore
+    if (wW.join(" ") !== "B2 C3 A2 A2 B2" || !/^C/.test(wW[1] || "")) f.push(`A21: Welt vor Apparat — ohne Zeile ${wW[0]}, ohne B2 ${wW[1]}, ohne Welt ${wW[2]}, beim Namen A2 ${wW[3]}, Vorschlag ${wW[4]} (Soll B2 · C3 · A2 · A2 · B2)`); // prettier-ignore
+    if ((zw(SW, {}, AZ).x || {}).id === "B2") f.push("A21: die Mutante „Apparat zuerst“ blieb grün");
     if ((S1.vor || {}).id !== "A2" || (z1.x || {}).id !== "A2" || (z1b.x || {}).id !== "B1" || (z1c.x || {}).id !== "C3" || (z1o.x || {}).id !== "A2") f.push(`A20a (1): tuer4 hält A1 — Vorschlag ${(S1.vor || {}).id}, Zug ${(z1.x || {}).id}, mit tuer5 an A2 ${(z1b.x || {}).id}, ohne B ${(z1c.x || {}).id}, OMEN ${(z1o.x || {}).id} (Soll A2 · A2 · B1 · C3 · A2)`); // prettier-ignore
     if ((zw(schlangeLesen(P, worte, [], "Radeon"), {}, "B zuerst").x || {}).id !== "B1") f.push("A20a (1): die Mutante „B zuerst“ blieb grün");
     // der Nerv wahlReihe: provoziert (Mutante „blind ziehen“ nimmt A1, die tuer4 lebend hält) feuert er beim Namen, ohne Bruch schweigt er
-    const zB = zw(schlangeLesen(P, worte, [], "Radeon"), {}, "blind ziehen");
+    const zB = zw(schlangeLesen(ohneB2, { sprossen: [] }, [], "Radeon"), {}, "blind ziehen"); // ohne Welt-Zeile (A21) steht A1 oben
     if (!/^NERV wahlReihe: p9 zog A1 — tuer4 hält sie lebend/.test(wahlNerv(zB, "p9") || "") || wahlNerv(z1, "p9") || wahlNerv(z1c, "p9")) f.push(`A20a (1): der Nerv wahlReihe — provoziert ${wahlNerv(zB, "p9") || "still"} · ohne Bruch ${wahlNerv(z1, "p9") || "still"}`); // prettier-ignore
     // (2) C ist ziehbar: als oberste freie (oben) und beim Namen, mit Buch, Ort und Wort; eine Sprosse einer Zeile B ist kein zweites C
     const cO = new Map([["e.f", ["stamm/ef.js"]]]);
@@ -2760,7 +2778,7 @@ function wahlSelbsttest(worte) {
     const S6 = schlangeLesen(P, worte, [{ macher: "tuer4", geraet: "radeon", zeilen: ["A1"] }], "Radeon");
     Object.defineProperty(S6, "quellen", { value: { briefe: br, leben: lb(br), koepfe: [], lebend: [], ende: null } });
     const st = standZeilen(S6, { tuer4: { buchstabe: "R" } }, J + 10).join("\n");
-    if (!/^- tuer4 · R · A1 werkbank · radeon$/m.test(st) || !/^\*\*Die Plätze\*\* \(1 lebend/m.test(st) || !/offen 4 .*die oberste freie A2/.test(st)) f.push(`A20a (6): die Plätze — ${st}`); // prettier-ignore
+    if (!/^- tuer4 · R · A1 werkbank · radeon$/m.test(st) || !/^\*\*Die Plätze\*\* \(1 lebend/m.test(st) || !/offen 4 .*die oberste freie B2/.test(st)) f.push(`A20a (6): die Plätze — ${st}`); // prettier-ignore
     if (/^- tuer4/m.test(standZeilen(S6, {}, J + 10, "Hand-STAND").join("\n"))) f.push("A20a (6): die Mutante „Hand-STAND“ blieb grün");
     // (6, Tor 1) je frei gewordenem Platz EINE Start-Zeile: p7 endete vor 10 min → NAME · BAUM ohne Zeile; tuer4 lebt (seine Marke ist alt),
     // p2 endete vor dem Fenster — beide stehen nicht da. Mutante „Absatz“ schreibt Zeile und Erbe in den Prompt
@@ -2774,7 +2792,7 @@ function wahlSelbsttest(worte) {
     // als oberste freie (A1, A2 gehalten) — mit ihrem Soll heute; Mutante „Zähler sperrt“ fällt
     const br8 = { ...br, tuer5: { um: J, geraet: "radeon", fuenf: { gesetz: "A2 der Schlange" } } };
     const n8 = zw(S3(), { zeile: "A3" });
-    const o8 = (m = null) => zw(S3(), { briefe: br8, leben: lb(br8) }, m);
+    const o8 = (m = null) => zw(schlangeLesen(P3, { sprossen: [] }, [], "Radeon", k3), { briefe: br8, leben: lb(br8) }, m); // ohne Welt-Zeile (A21) — nur Apparat
     if ((n8.x || {}).id !== "A3" || n8.nein || (o8().x || {}).id !== "A3" || !((o8().x || {}).laeufe || {}).n) f.push(`A20a (8): der Zähler sperrt — beim Namen ${n8.nein || (n8.x || {}).id} · oberste freie ${(o8().x || {}).id}`); // prettier-ignore
     if (!zw(S3(), { zeile: "A3" }, "Zähler sperrt").nein || (o8("Zähler sperrt").x || {}).id === "A3") f.push("A20a (8): die Mutante „Zähler sperrt“ blieb grün");
     // (9) DIE FAMILIE: A12 „zerlegt aus A3“ (Hand) und A3 sind EINE Zeile (A12 trägt das Soll, `familie` A3,A12 — offen 11, nicht 12); der
@@ -2818,10 +2836,10 @@ function briefSelbsttest() {
     const pl = [{ macher: "tuer4", buch: "werkbank", geraet: "Radeon", zeilen: ["A1"] }];
     const sr = schlangeLesen(plan, worte, pl, "Radeon");
     const so = schlangeLesen(plan, worte, pl, "OMEN");
-    // (A20a (1)) tuer4 hält an der Radeon A1, A2 ist OMEN → die Radeon zieht B1; die OMEN A2
-    if (sr.A.map((x) => `${x.id}:${x.halter || "frei"}`).join() !== "A1:tuer4,A2:frei" || (sr.vor && sr.vor.id) !== "B1" || (so.vor && so.vor.id) !== "A2") f.push(`Schlange: A ${sr.A.map((x) => `${x.id}:${x.halter}`)} · Radeon zieht ${sr.vor && sr.vor.id} · OMEN zieht ${so.vor && so.vor.id} (Soll A1:tuer4,A2:frei · B1 · A2)`); // prettier-ignore
+    // (A20a (1)) tuer4 hält an der Radeon A1, A2 ist OMEN → die Radeon zieht die Welt-Zeile C3 vor dem Apparat B1 (A21); die OMEN A2
+    if (sr.A.map((x) => `${x.id}:${x.halter || "frei"}`).join() !== "A1:tuer4,A2:frei" || (sr.vor && sr.vor.id) !== "C3" || (so.vor && so.vor.id) !== "A2") f.push(`Schlange: A ${sr.A.map((x) => `${x.id}:${x.halter}`)} · Radeon zieht ${sr.vor && sr.vor.id} · OMEN zieht ${so.vor && so.vor.id} (Soll A1:tuer4,A2:frei · C3 · A2)`); // prettier-ignore
     if (sr.C.map((x) => x.sprosse).join() !== "e.f S3,c.d S2" || !sr.fehlt.some((x) => /A9 kaputt/.test(x)) || sr.A.some((x) => x.id === "A3")) f.push(`Schlange: C ${sr.C.map((x) => x.sprosse)} · fehlt ${sr.fehlt.join(" | ")}`); // prettier-ignore
-    if (!/keinen Abschnitt/.test(schlangeLesen("# PLAN", worte).fehlt.join()) || !/schlägt vor: B1/.test(schlangeText(sr)) || !/OFFEN 3 /.test(schlangeText(sr))) f.push(`Schlange: ohne Abschnitt oder Text — ${schlangeText(sr).split("\n").slice(0, 2).join(" | ")}`); // prettier-ignore
+    if (!/keinen Abschnitt/.test(schlangeLesen("# PLAN", worte).fehlt.join()) || !/schlägt vor: C3/.test(schlangeText(sr)) || !/OFFEN 3 /.test(schlangeText(sr))) f.push(`Schlange: ohne Abschnitt oder Text — ${schlangeText(sr).split("\n").slice(0, 2).join(" | ")}`); // prettier-ignore
     f.push(...wahlSelbsttest(worte));
     f.push(...schlangeGesetzSelbsttest(worte));
     // die Heim-Tür (tuer1): 4 lebende Macher + Reihe an der Radeon, die OMEN leer → OMEN; Gleichstand → dieses Gerät; eine stumme Tür
