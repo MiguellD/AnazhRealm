@@ -1196,12 +1196,15 @@ function schliesseZeile(kopf, briefe = null, mutante = null) {
     // 24746460d3 B5a: Betreff „stufe“, URTEIL GRÜN, der Schlüssel schloss) DIE STRENGERE BEHAUPTUNG GILT: nennt der Betreff eine Kennung
     // „stufe“, hält jeder Schluss derselben Kennung halb, gleich was URTEIL sagt (Cooper 1990, Stage-Gate: Hold ist kein Go). Mutante „stufe überstimmt“
     const stufe = new Set(betreff.filter((b) => b.halb && mutante !== "stufe überstimmt").map((b) => b.id));
-    if (m) return [...(m[2].match(/S-[ABC]\d{1,4}[a-z]?-[0-9a-f]{6}/g) || []).map((s) => ({ schluessel: s, id: s.split("-")[1], macher: m[1], kopf: h, halb: halb || stufe.has(s.split("-")[1]), ms })), ...betreff]; // prettier-ignore
+    // (platz8, A24a dritter Lauf) die Zeile URTEIL GRÜN reist mit dem Schluss: `schlussAmSoll` urteilt aus ihrer K-Tafel und dem Titel
+    const gruen = (/^URTEIL \S+: GRÜN\b.*$/m.exec(rumpf) || [])[0];
+    if (gruen) for (const b of betreff) b.urteil = gruen;
+    if (m) return [...(m[2].match(/S-[ABC]\d{1,4}[a-z]?-[0-9a-f]{6}/g) || []).map((s) => ({ schluessel: s, id: s.split("-")[1], macher: m[1], kopf: h, halb: halb || stufe.has(s.split("-")[1]), ms, ...(gruen ? { urteil: gruen } : {}) })), ...betreff]; // prettier-ignore
     const o = [...betreff];
     for (const macher of new Set([...rumpf.matchAll(RUMPF_MACHER)].map((x) => x[1]))) {
         const b = briefe && briefe[macher];
         if (!b || !b.fuenf || !(Number(b.um) <= Number(kopf.ms))) continue;
-        for (const id of zeileVon(b.fuenf.gesetz)) if (!o.some((x) => x.id === id)) o.push({ schluessel: null, id, macher, kopf: h, halb: halb || stufe.has(id), ms });
+        for (const id of zeileVon(b.fuenf.gesetz)) if (!o.some((x) => x.id === id)) o.push({ schluessel: null, id, macher, kopf: h, halb: halb || stufe.has(id), ms, ...(gruen ? { urteil: gruen } : {}) });
     }
     return o;
 }
@@ -1311,6 +1314,18 @@ function schlussVon(koepfe, briefe = null, mutante = null) {
 // (platz1) `ortHalt(x)` → der Name des lebenden Machers, der eine Datei des Orts der Zeile hält (`ortBelegt`), oder null — eine solche
 // Zeile ist nicht frei: der Vorschlag überspringt sie, der Platz zieht die nächste
 // (A20a) `cOrte` Map Leiter → [Datei, die `_sprosse("<leiter>", …)` ruft] — der Ort einer Zeile C (schlangeHier liest ihn aus der Linie)
+// (platz8, A24a dritter Lauf; Koordinator 10.12.: „eine Zeile schließt nur, wenn JEDE Zahl ihres eigenen Solls als K-Zeile gemessen im Soll
+// steht“ — 1364f3189f schloss A24a und mit ihr die Familie A24 aus dem Wort GRÜN, seine K-Tafel maß das Soll am eigenen Lauf statt an zwei
+// fremden nach dem Kopf) DER SCHLUSS IST EINE FUNKTION DES KOPFS UND DES SOLLS, kein gehaltenes Wort: ein GRÜN-Schluss (`urteil`, die
+// Zeile URTEIL des Kopfs) gilt nur, wenn jeder Posten des Titels (scripts/lib/schritt.cjs `sollPosten`, mit Prüfstand) eine K-Zeile seiner
+// Tafel trägt (`sollOhneK` · `kAusUrteil`) — sonst ist er halb (STUFE) und nennt die Posten in `falsch`. Rückwirkend für jeden Kopf der
+// Linie, ohne Eintrag. Band: Cooper 1990 (Must-meet = Knockout vor dem Go). Mutante „Schluss blind“ (der Stand bis hier). (rein)
+function schlussAmSoll(x, s, mutante = null) {
+    if (!s || s.halb || !s.urteil || mutante === "Schluss blind") return s;
+    const S = require("./schritt.cjs");
+    const offen = S.sollOhneK(S.sollPosten(x && x.titel), S.kAusUrteil(s.urteil), null, s.macher);
+    return offen.length ? { ...s, halb: true, falsch: offen } : s;
+}
 function schlangeLesen(plan, worte, plaetze = [], geraet = null, koepfe = [], briefe = null, mutante = null, ortHalt = null, strom = [], cOrte = null) {
     const S = { A: [], B: [], C: [], jenseits: [], zu: [], fehlt: [], vor: null };
     const zeilen = String(plan || "").split(/\r?\n/);
@@ -1335,7 +1350,8 @@ function schlangeLesen(plan, worte, plaetze = [], geraet = null, koepfe = [], br
     // der irgendeine davon nennt, hält sie. Schließt ihr jüngstes Glied, ist die Familie zu; die Läufe (`laeufeVon`) nennen das Soll heute
     // und sperren nie
     const lege = (M, blk) => {
-        const st = M.map((x) => [x, schlussVonX(x)]);
+        const st = M.map((x) => [x, schlussAmSoll(x, schlussVonX(x), mutante)]);
+        for (const [x, s] of st) if (s && s.falsch) S.zuFalsch.push({ id: x.id, kopf: s.kopf, macher: s.macher, offen: s.falsch });
         const zuM = st.filter(([, s]) => s && !s.halb);
         // zu: ein Kopf der Linie schloss das Glied — es zählt nicht ins WIP-Limit und zieht keinen Platz mehr (Kanban: Done)
         for (const [x, s] of zuM) S.zu.push({ ...x, kopf: s.kopf, macher: s.macher });
@@ -1368,6 +1384,7 @@ function schlangeLesen(plan, worte, plaetze = [], geraet = null, koepfe = [], br
         (voll ? S.jenseits : S[blk]).push(y);
     };
     Object.defineProperty(S, "cWeiter", { enumerable: false, writable: true, value: [] });
+    Object.defineProperty(S, "zuFalsch", { enumerable: false, writable: true, value: [] }); // (platz8, A24a) GRÜN ohne gemessenes Soll der Zeile
     const gelesen = [];
     for (let i = ab + 1; ab >= 0 && i < zeilen.length && !/^## /.test(zeilen[i]); i++) {
         const z = zeilen[i].trim();
@@ -1489,6 +1506,7 @@ const schlangeText = (S) =>
         ...((S.jenseits || []).length ? [`  JENSEITS DES DECKELS (${S.jenseits.length}, nie die oberste freie, nur beim Namen \`brief --zeile <id> --name <macher>\`): ${S.jenseits.map((x) => `${x.id}${x.halter ? ` (${x.halter})` : ""}`).join(" · ")}`] : []), // prettier-ignore
         ...(S.grok ? [`  GROK: offen ${S.grok.offen} · geliefert ${S.grok.geliefert} · letzte Lieferung ${S.grok.letzte || "–"} · ohne Bestellung an der Linie ${S.grok.fehlen}${S.grok.wort ? ` · Wort: ${S.grok.wort.text.slice(0, 100)}` : ""} · nächste: ${(S.grok.naechste || []).map((n) => n.punkt).join(", ")}`] : []), // prettier-ignore
         ...((S.zu || []).length ? [`  ZU (${S.zu.length}, geschlossen von der Landung): ${S.zu.map((x) => `${x.id} ${String(x.kopf).slice(0, 8)} (${x.macher})`).join(" · ")}`] : []), // prettier-ignore
+        ...((S.zuFalsch || []).length ? [`  GRÜN OHNE SOLL DER ZEILE (${S.zuFalsch.length}, offen, halb): ${S.zuFalsch.map((x) => `${x.id} ${String(x.kopf).slice(0, 8)} (${x.macher}) fehlt ${x.offen.length}: ${x.offen[0].slice(0, 70)}`).join(" · ")}`] : []), // prettier-ignore
         ...S.fehlt.map((f) => `  FEHLT: ${f}`),
     ].join("\n");
 // (platz8, A24a) die Schlange für den Platz, der zog: sein Zug ganz, jeder Block EINE Zeile aus Kennung und Halter — den Titel einer
@@ -2369,6 +2387,13 @@ function schlangeGesetzSelbsttest(worte = null) {
     const SK = (m) => schlangeLesen(planH, worte, pl, "Radeon", koepfe, null, m);
     const sk = SK();
     if (sk.zu.map((x) => `${x.id}:${x.kopf}`).join() !== "A2:29bf41b5dd" || sk.A.map((x) => x.id).join() !== "A1,A10,A11" || !sk.A[1].halb || sk.A[1].halb.kopf !== "b2b2b2b2c3" || !/ZU \(1, geschlossen von der Landung\): A2 29bf41b5 \(treppe1\)/.test(schlangeText(sk)) || !/A10 · brief2 · halb b2b2b2b2 \(brief2\)/.test(schlangeText(sk))) f.push(`Schlange A10: Schluss zu ${sk.zu.map((x) => x.id)} · offen ${sk.A.map((x) => x.id)} (Soll zu A2 · offen A1,A10 halb,A11)`); // prettier-ignore
+    // (platz8, A24a, Rot zuerst) DER SCHLUSS AM SOLL: 1364f3189f schloss A24a GRÜN mit acht K-Zeilen der vierten Wand und keiner zum
+    // Soll der Zeile (Rufe ≤ 100 · Ruf 40 ≤ 110 k · Ruf 80 ≤ 150 k an zwei Läufen anderer Plätze) — die Zeile bleibt offen, halb;
+    // Mutante „Schluss blind“ schließt sie wie vorher
+    const x24 = { id: "A24a", titel: "der Kontext eines Laufs bleibt klein · Soll an zwei echten Läufen anderer Plätze nach dem Kopf: Ruf 40 ≤ 110 k · Ruf 80 ≤ 150 k · Rufe ≤ 100" }; // prettier-ignore
+    const s1364 = { kopf: "1364f3189f", macher: "platz8", halb: false, urteil: "URTEIL platz8: GRÜN · K Buchungen auf halbem Richter-Satz 1 → 0 (Soll 0) · Ruf 40 – → 82 (Soll ≤ 110 k) · Rufe – → 64 (Soll ≤ 100)" }; // prettier-ignore
+    const a1364 = schlussAmSoll(x24, s1364);
+    if (!a1364.halb || !a1364.falsch || a1364.falsch.length !== 3 || schlussAmSoll(x24, s1364, "Schluss blind").halb) f.push(`Schlange A24a: der Schluss von 1364f3189f ohne Soll der Zeile hält ${a1364.halb ? "halb" : "zu"} · offen ${(a1364.falsch || []).length} (Soll halb · 3, Mutante zu)`); // prettier-ignore
     // (platz8, A24a) der ziehende Platz liest die Schlange als Kennungen: A10 mit Halter und halb, kein Titel, kürzer als die Tafel
     const mk = macherText(sk);
     if (!/^ {2}A: .*A10 brief2 halb/m.test(mk) || sk.A.some((x) => x.titel && mk.includes(x.titel)) || mk.length >= schlangeText(sk).length) f.push(`A24a: die Schlange des ziehenden Platzes trägt Titel oder keine Kennung — ${mk.slice(0, 160)}`); // prettier-ignore
