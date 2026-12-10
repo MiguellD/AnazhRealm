@@ -2179,7 +2179,7 @@ async function brief(buch, ctx) {
         const w = x.s.woerter.length
             ? x.s.woerter.map((v) => `${v.wort} ${v.richtung} ${v.soll}${v.einheit && v.einheit !== "zahl" ? " " + v.einheit : ""}`).join(" · ") // prettier-ignore
             : `kein eindeutiges Maß (${x.s.grund || "der Richter nennt keins"})`;
-        p(`- ${x.l} S${x.n} — ${x.gebucht(x.s) ? "gebucht" : x.s.naechste ? "OFFEN, die nächste" : "offen"} (Leiter heute ${x.s.heute}) · „${x.s.richter}“ · Wort: ${w}${x.s.blind && x.s.blind.length ? ` · Blind: ${x.s.blind.join("; ")}` : ""} · genannt: ${x.wo.slice(0, 3).join(", ")}`); // prettier-ignore
+        p(`- ${x.l} S${x.n} — ${x.gebucht(x.s) ? "gebucht" : x.s.naechste ? "OFFEN, die nächste" : "offen"} (Leiter heute ${x.s.heute}) · „${x.s.richter}“ · Wort: ${w}${x.s.blind && x.s.blind.length ? ` · Blind: ${x.s.blind.join("; ")} — bucht NUR die Prüfer-Akte (R11), nie die Mappe (tafel-akte.cjs mappeAkten)` : ""} · genannt: ${x.wo.slice(0, 3).join(", ")}`); // prettier-ignore
     }
     // (tuer5) die Sprossen, die der Ort berührt — dasselbe Angebot, mit dem `schritt K` ein Soll-Ist ohne Sprosse verweigert
     if (!ow.sprossen.length) still.push("Sprossen am Ort — dein K trägt `ohne Sprosse | <Grund>`");

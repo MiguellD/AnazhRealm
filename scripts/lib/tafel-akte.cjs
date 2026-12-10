@@ -100,6 +100,14 @@ function mappeAkten(o) {
             continue;
         }
         const { W, werte, text, urteil } = S;
+        // (platz8, 10.12.) DIE BLINDE SPROSSE bucht nie aus der Mappe: an einer Sprosse der Klasse P | K (auge-klasse.cjs; die Wortliste
+        // nennt ihr `blind` aus dem Zensus vision/pruefer/zensus.json) urteilt NUR der geeichte Blind-Prüfer (R11, vision/buche-2.cjs
+        // `fahrtUrteil`: ohne haltende Prüfer-Akte „NICHTS“). Eine GRÜN-Akte ohne sie hob nie — vulkan#1 und gebirge#1 landeten GRÜN bei
+        // 214 → 214 still; jetzt steht die Sprosse in `nicht` mit dem Weg beim Namen
+        if (W.blind && W.blind.length) {
+            nicht.push({ id: S.id, grund: `blind (${W.blind.join("; ")}) — bucht NUR die Prüfer-Akte (R11, vision/buche-2.cjs fahrtUrteil), nie die Mappe: Fächer vision/pruefer/faecher.cjs (≥ 40 Posen) → paare.cjs → pruefer.cjs blatt · eichung · urteil am Kopf; das K ${urteil} ${text}` }); // prettier-ignore
+            continue;
+        }
         const akte = {
             leiter: S.leiter,
             sprosse: S.n,
@@ -109,7 +117,6 @@ function mappeAkten(o) {
             geraete: [{ geraet: o.geraet || "?", richter: { wert: text, urteil }, preis: { fehlt: "die Mappe trägt keinen Preis — der Preis ist die Leiter same.preis" } }], // prettier-ignore
             nerv: { art: urteil, quelle: "mappe: das K des Machers bei lande (scripts/lib/mappe.cjs buchtAus → tafel-akte.cjs mappeAkten)", autor: o.autor || null, tuer: o.tuer || null, mappe: o.mappe || null, bild: o.bild || null, woerter: werte.map((w) => ({ wort: w.wort, vorher: Number.isFinite(w.vorher) ? w.vorher : null, wert: w.wert, richtung: w.richtung, soll: w.soll, einheit: w.einheit || null, ...(w.gesetzt ? { quelle: w.quelle || null, gesetzt: w.gesetzt } : {}) })) }, // prettier-ignore
         };
-        if (W.blind && W.blind.length) akte.nerv.blind = W.blind;
         const riss = gegenAkteHaelt(akte);
         if (riss) {
             nicht.push({ id: S.id, grund: riss });
@@ -361,9 +368,10 @@ function selbsttest() {
                 { leiter: "a.b", n: 3, heute: 2, richter: "x", woerter: [{ wort: "luecke_pct", richtung: "≤", soll: 2, einheit: "%" }, { wort: "anteil", richtung: "≥", soll: 0.9, einheit: "zahl" }] }, // prettier-ignore
                 { leiter: "a.b", n: 2, heute: 2, richter: "y", woerter: [{ wort: "kanten", richtung: ">", soll: 0, einheit: "zahl" }] },
                 { leiter: "c.d", n: 1, heute: 0, richter: "z", woerter: [], grund: "kein Vergleich" },
+                { leiter: "e.f", n: 1, heute: 0, richter: "v", woerter: [{ wort: "abw_pct", richtung: "≤", soll: 30, einheit: "%" }], blind: ["Blindpaar Glutbild gegen Lava-Foto (2AFC ≤ 85 %)"] }, // prettier-ignore
             ],
         });
-        const heute = new Map([["erleben.bild.himmel", 1], ["a.b", 2], ["c.d", 0]]); // prettier-ignore
+        const heute = new Map([["erleben.bild.himmel", 1], ["a.b", 2], ["c.d", 0], ["e.f", 0]]); // prettier-ignore
         const A = (zeilen, x = {}) => mappeAkten({ K: { zeilen }, worte, heute, kopf: "4717074e" + "0".repeat(32), autor: "licht2", geraet: "radeon", tuer: 4496, mappe: "m.html", bild: "b.png", datum: "2026-12-08T19:00:00Z", ...x }); // prettier-ignore
         const kurz = (r) => [r.akten.map((a) => a.datei + " " + a.akte.geraete[0].richter.urteil).join(), r.nicht.map((n) => n.id + ": " + n.grund.slice(0, 22)).join(" / ")].join(" | "); // prettier-ignore
         const faelle = [
@@ -381,6 +389,8 @@ function selbsttest() {
             ["gebucht", [["a.b#2 kanten", "> 0", "0", "4"]], {}, " | a.b#2: steht schon gebucht (h"],
             ["kein Maß", [["c.d#1 irgendwas", "≤ 1", "2", "0"]], {}, " | c.d#1: die Wortliste nennt ke"],
             ["ohne Namen", [["max_abweichung_ev", "≤ 0,3", "0,6", "0,18"]], {}, " | K: das K nennt keine Spro"],
+            // die blinde Sprosse (vulkan#1 am 10.12.: GRÜN im K, 214 → 214 in der Buchung) schreibt keine Akte, sie nennt den Prüfer-Weg
+            ["blind", [["e.f#1 abw_pct", "≤ 30", "36", "14,5"]], {}, " | e.f#1: blind (Blindpaar Glutb"],
         ];
         for (const [name, zeilen, x, soll] of faelle) {
             const ist = kurz(A(zeilen, x));
