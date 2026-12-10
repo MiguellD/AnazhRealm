@@ -442,7 +442,7 @@ async function halterSelbsttest() {
 // Wächters HIER (`handStandFaden`), `env` die Namen, die der Körper aus der Shell des Agenten mitbringt (das Transkript findet seine Sitzung)
 // (platz3, A22b) `referenz` rechnet im Faden wie jeder Griff des Stands: bis hier ging `referenz suche` eines Machers mit Heim OMEN als node an
 // der Radeon (1 Prozess je Lauf im Journal), der Index liegt im Baum
-const HAND = Object.freeze({ port: 4312, griffe: Object.freeze(["akt", "lies", "blick", "bild", "schau", "tausch", "reise", "fahrt", "probe"]), stand: Object.freeze(["schritt", "mappe", "lande", "wort", "fund", "brief", "referenz"]), env: Object.freeze(["CLAUDE_CODE_SESSION_ID", "WERKBANK_GANZ", "WERKBANK_GESAGT", "WERKBANK_LANDE_NEU"]), heimFrei: Object.freeze(["brief"]), dateiMax: 4 << 20, koerperMax: 64 << 10, wiederMs: 1000, wegMs: 500, frachtMax: 6 << 20, daten: /\.(png|jpe?g|json|html|txt)$/i, innen: Object.freeze(["bild", "schirm", "karte"]) }); // prettier-ignore
+const HAND = Object.freeze({ port: 4312, griffe: Object.freeze(["akt", "lies", "blick", "bild", "schau", "tausch", "reise", "fahrt", "probe"]), stand: Object.freeze(["schritt", "mappe", "lande", "wort", "fund", "brief", "referenz"]), env: Object.freeze(["CLAUDE_CODE_SESSION_ID", "WERKBANK_GANZ", "WERKBANK_GESAGT", "WERKBANK_LANDE_NEU"]), heimFrei: Object.freeze(["brief"]), beleg: Object.freeze(["tausch", "probe", "bild", "blick", "fahrt", "reise"]), linie: Object.freeze(["origin/welt"]), dateiMax: 4 << 20, koerperMax: 64 << 10, wiederMs: 1000, wegMs: 500, frachtMax: 6 << 20, daten: /\.(png|jpe?g|json|html|txt)$/i, innen: Object.freeze(["bild", "schirm", "karte"]) }); // prettier-ignore
 
 // (rein) die Zeile eines Griffs der Hand: der Körper { argv, autor, baum } und `heim` (die Heim-Datei des Baums, { geraet } | null),
 // `hier` der Rechnername dieses Geräts, `aufloesen` Name → Rechnername, `istDatei(rel)` → { argv (ohne --geraet, ohne --datei), host,
@@ -633,34 +633,28 @@ function prozesseLande(baum, autor, { marke = false, jetzt = Date.now() } = {}) 
     return { L, zeile: prozesseZeile(autor, L, hier, fern), nerv: prozessNerv(autor, L, hier) };
 }
 
-// der Kopf eines Baums aus seinen Dateien (kein git-Prozess): HEAD, dann der Ref im Baum, im gemeinsamen Verzeichnis, in packed-refs → Kennung | null
-function kopfVonBaum(baum) {
-    try {
-        const g = path.join(baum, ".git");
-        const gd = fs.statSync(g).isDirectory() ? g : path.resolve(baum, /^gitdir:\s*(.+)$/m.exec(fs.readFileSync(g, "utf8"))[1].trim());
-        const head = fs.readFileSync(path.join(gd, "HEAD"), "utf8").trim();
-        if (/^[0-9a-f]{40}$/.test(head)) return head;
-        const ref = (/^ref:\s*(\S+)$/.exec(head) || [])[1];
-        if (!ref) return null;
-        let gemein = gd;
-        try {
-            gemein = path.resolve(gd, fs.readFileSync(path.join(gd, "commondir"), "utf8").trim());
-        } catch {
-            /* ein Haupt-Baum: sein Verzeichnis ist das gemeinsame */
-        }
-        for (const b of [gd, gemein])
-            try {
-                const k = fs.readFileSync(path.join(b, ref), "utf8").trim();
-                if (/^[0-9a-f]{40}$/.test(k)) return k;
-            } catch {
-                /* der Ref liegt gepackt */
-            }
-        const z = fs.readFileSync(path.join(gemein, "packed-refs"), "utf8").split("\n").find((l) => l.endsWith(` ${ref}`));
-        return z && /^[0-9a-f]{40} /.test(z) ? z.slice(0, 40) : null;
-    } catch {
-        return null;
+// DIE HERMETISCHE HAND (platz7 10.12., Schlange A24a; der Fall 10.12. 13:04–13:09: platz8 mit Heim OMEN — `blick` über die Hand trug im
+// Beleg 0 von 3 Nicht-Skript-Dateien seines Kopfs, denn der Blick nennt keine Datei, also reiste keine, und der rohe Kopf seines Baums,
+// ein lokaler Commit, war dort unbekannt; die Lande-Wand sagte „kein Bild nach dem Kopf“). Das Gesetz: ein Griff, der Dateien trägt
+// oder einen Beleg schreibt (HAND.beleg), trägt die EIGENE Änderung des Rufer-Baums — die Basis an der Linie (merge-base mit
+// HAND.linie, dort bekannt oder geholt) und jede Datei des Diffs gegen sie (gelöscht: null); der Gast steht an der Basis, der Diff liegt
+// darauf, und was der Gast belegt, ist, was der Rufer landet. Band: Bazel Remote Execution API v2 (2019) — die Aktion trägt ihren ganzen
+// Input-Baum (input_root_digest), ihr Schlüssel jede Eingabe; eine fehlende Eingabe ist ein anderer Schlüssel.
+// (rein bis auf `git(args)` → stdout | null) → { basis, dateien: [rel] } | null (keine Linie im Baum)
+function handEigenes(git) {
+    for (const linie of HAND.linie) {
+        const basis = String(git(["merge-base", "HEAD", linie]) || "").trim();
+        if (!/^[0-9a-f]{40}$/.test(basis)) continue;
+        const d = git(["diff", "--name-only", "-z", "--no-renames", basis]);
+        return d === null ? null : { basis, dateien: d.split("\0").filter(Boolean) };
     }
+    return null;
 }
+// der git eines Baums für `handEigenes` (zwei Prozesse je Griff mit Beleg, nie aus dem Netz)
+const handGitIn = (baum) => (args) => {
+    const r = require("child_process").spawnSync("git", args, { cwd: baum, encoding: "utf8", windowsHide: true, maxBuffer: 1 << 24, env: { ...process.env, GIT_NO_LAZY_FETCH: "1" } }); // prettier-ignore
+    return r.status === 0 ? r.stdout : null;
+};
 
 // DER NERV DER HAND (rein; an der Stelle, wo die Tür die Antwort setzt, auf den zwei Zahlen, die sie ohnehin trägt): der Weg kostet
 // höchstens HAND.wegMs über dem Rechnen dort — die Schwelle ist das Soll der Zeile A22 (ein Griff über den Raum ≤ derselbe Griff am Gerät
@@ -877,10 +871,10 @@ function handStandVorspann(baum, cp = require("child_process"), proc = process) 
 
 // DIE TÜR DER HAND (im stehenden Wächter, werkbank.cjs `buchWache`): POST /hand { argv, autor, baum } → { code, aus, err, ms, dortMs, host,
 // datei (das Bild an DIESEM Gerät), texte, ohne }. `ruf(host, nutzlast, wer, ablage)` ist der Raum-Ruf `/befehl` (wort.cjs `raumRuf`),
-// `heim(baum)` die Heim-Datei, `kopf(baum)` der Kopf. Hält ein anderer Prozess den Port (der Vorgänger im Wechsel des Wächters), lauscht
+// `heim(baum)` die Heim-Datei, `eigenes(baum)` die eigene Änderung des Baums (`handEigenes`). Hält ein anderer Prozess den Port (der Vorgänger im Wechsel des Wächters), lauscht
 // sie nach HAND.wiederMs erneut; `zu()` schließt sie (wer geht, nimmt keinen Griff mehr)
 // `eigen` ist der Baum des Wächters (`handBaumWahl`), `heime()` die Heime der Bäume des Klons
-function handTuer({ port = HAND.port, ruf, heim = () => null, kopf = kopfVonBaum, hier = os.hostname(), aufloesen = (g) => g, sag = () => {}, melde = null, eigen = path.resolve(__dirname, "..", ".."), heime = () => heimeDerBaeume(eigen) }) { // prettier-ignore
+function handTuer({ port = HAND.port, ruf, heim = () => null, eigenes = (b) => handEigenes(handGitIn(b)), hier = os.hostname(), aufloesen = (g) => g, sag = () => {}, melde = null, eigen = path.resolve(__dirname, "..", ".."), heime = () => heimeDerBaeume(eigen) }) { // prettier-ignore
     const http = require("http");
     const st = { port: null, rufe: 0, n: 0, nerv: null };
     let server = null, geschlossen = false; // prettier-ignore
@@ -920,17 +914,25 @@ function handTuer({ port = HAND.port, ruf, heim = () => null, kopf = kopfVonBaum
                 st.rufe--;
             }
         }
+        // DIE HERMETISCHE HAND (`handEigenes`): ein Griff mit Beleg oder mit Dateien trägt Basis und Diff seines Baums, nie nur, was er nennt
+        const eig = HAND.beleg.includes(z.argv[0]) || z.dateien.length ? eigenes(baum) : null;
+        if (!eig && z.dateien.length) return antworte(res, 400, { fehler: `die Hand: der Baum ${baum} hat keine Basis an der Linie (${HAND.linie.join(" · ")}) — ohne Basis kein Gast-Baum; \`git fetch origin welt\` in deinem Baum` }); // prettier-ignore
         const texte = {};
         const ohne = [];
-        for (const rel of z.dateien) {
-            const b = fs.readFileSync(path.join(baum, rel));
+        for (const rel of new Set([...z.dateien, ...(eig ? eig.dateien : [])])) {
+            let b = null;
+            try {
+                b = fs.readFileSync(path.join(baum, rel));
+            } catch {
+                texte[rel] = null; // der Diff löscht sie: im Gast fällt sie (werkbank-reflex-start.cjs `studioGastBaum`)
+                continue;
+            }
             const t = b.toString("utf8");
             if (b.length > HAND.dateiMax || !Buffer.from(t, "utf8").equals(b)) ohne.push(rel);
             else texte[rel] = t;
         }
-        // trägt der Griff Dateien, rechnet er im Gast-Baum des Machers am Stand seines Baums — dort liegen seine Texte auf der Linie
-        const stand = Object.keys(texte).length ? kopf(baum) : null;
-        if (Object.keys(texte).length && !stand) return antworte(res, 400, { fehler: `die Hand: der Kopf des Baums ${baum} ist nicht lesbar — ohne Stand kein Gast-Baum` }); // prettier-ignore
+        // trägt der Griff Dateien, rechnet er im Gast-Baum des Machers an der Basis seines Baums — darauf liegt sein ganzer Diff
+        const stand = Object.keys(texte).length ? eig.basis : null;
         const argv = stand ? [...z.argv, "--gast", path.basename(baum), "--stand", stand] : z.argv;
         st.rufe++;
         st.n++;
@@ -945,7 +947,7 @@ function handTuer({ port = HAND.port, ruf, heim = () => null, kopf = kopfVonBaum
             // die Fracht an ihren Ort (nach der Zahl des Wegs: das Ablegen ist Arbeit hier, nie Weg); ein Wächter dort ohne Fracht sagt es
             let fracht = "";
             try {
-                fracht = b.fracht ? handFrachtAblegen({ baum, fracht: b.fracht, host: z.host, fern: o.fernDatei || null }).zeile : ["tausch", "probe", "bild", "blick", "fahrt", "reise"].includes(z.argv[0]) ? `FRACHT ROT: der Wächter an ${z.host} gab keine Fracht zurück (älterer Code) — Abnahme und Blätter dieses Griffs liegen dort` : ""; // prettier-ignore
+                fracht = b.fracht ? handFrachtAblegen({ baum, fracht: b.fracht, host: z.host, fern: o.fernDatei || null }).zeile : HAND.beleg.includes(z.argv[0]) ? `FRACHT ROT: der Wächter an ${z.host} gab keine Fracht zurück (älterer Code) — Abnahme und Blätter dieses Griffs liegen dort` : ""; // prettier-ignore
             } catch (e) {
                 fracht = `FRACHT ROT: ${e.message}`;
             }
@@ -1123,6 +1125,11 @@ async function handSelbsttest() {
     } finally {
         fs.rmSync(fr, { recursive: true, force: true });
     }
+    // (A24a) DIE EIGENE ÄNDERUNG (rein): die Basis an der Linie und jeder Pfad des Diffs gegen sie (auch mit Leerzeichen); ohne Linie null
+    const gitFalsch = (linie) => (a) => (a[0] === "merge-base" ? (linie ? `${"e".repeat(40)}\n` : null) : a[0] === "diff" && a.includes("e".repeat(40)) ? "worlds/a b.js\0stamm/x.js\0" : null); // prettier-ignore
+    const e1 = handEigenes(gitFalsch(true));
+    if (!e1 || e1.basis !== "e".repeat(40) || e1.dateien.join("|") !== "worlds/a b.js|stamm/x.js") f.push(`handEigenes: ${JSON.stringify(e1)}`);
+    if (handEigenes(gitFalsch(false)) !== null) f.push("handEigenes ohne Linie gab eine Basis");
     // am echten Dienst
     const WL = require("./wort.cjs");
     const frei = () => new Promise((ja) => { const s = net.createServer().listen(0, "127.0.0.1", () => { const p = s.address().port; s.close(() => ja(p)); }); }); // prettier-ignore
@@ -1158,7 +1165,8 @@ async function handSelbsttest() {
         });
         const handPort = await frei();
         const waechter = path.join(tmp, "AnazhRealm-mp");
-        T = handTuer({ port: handPort, hier: "RADEON", eigen: waechter, heime: () => [{ macher: "platz6", baum, um: 1 }], heim: () => ({ geraet: "TESTGERAET" }), ruf: (host, nutzlast, wer, ablage) => WL.raumRuf({ broker, host, weg: WL.RAUM_RUF.befehl, nutzlast, autor: wer.autor, baum: wer.baum, ablage }) }); // prettier-ignore
+        let EIG = { basis: "c".repeat(40), dateien: [] }; // die eigene Änderung des Baums (`handEigenes`, hier ohne git)
+        T = handTuer({ port: handPort, hier: "RADEON", eigen: waechter, heime: () => [{ macher: "platz6", baum, um: 1 }], heim: () => ({ geraet: "TESTGERAET" }), eigenes: (b) => (path.resolve(b) === path.resolve(baum) ? EIG : null), ruf: (host, nutzlast, wer, ablage) => WL.raumRuf({ broker, host, weg: WL.RAUM_RUF.befehl, nutzlast, autor: wer.autor, baum: wer.baum, ablage }) }); // prettier-ignore
         for (let n = 0; n < 40 && !T.stand().port; n++) await new Promise((ja) => setTimeout(ja, 25));
         const post = (k) => fetch(`http://127.0.0.1:${handPort}/hand`, { method: "POST", body: JSON.stringify(k) }).then(async (r) => ({ status: r.status, o: await r.json() })); // prettier-ignore
         const t0 = Date.now();
@@ -1178,10 +1186,22 @@ async function handSelbsttest() {
         for (let n = 0; n < 200 && !Faden.stand().port; n++) await new Promise((ja) => setTimeout(ja, 25));
         const rf = await fetch(`http://127.0.0.1:${fadenPort}/hand`, { method: "POST", body: JSON.stringify({ argv: ["akt", "--geraet", "TESTGERAET"], autor: "platz6", baum }) }).then(async (r) => ({ status: r.status, o: await r.json() })).catch((e) => ({ fehler: e.message })); // prettier-ignore
         if (rf.status !== 200 || rf.o.code !== 0 || gefahren[gefahren.length - 1].last.argv.join(" ") !== "akt") f.push(`die Tür im Faden: ${JSON.stringify(rf).slice(0, 300)}`); // prettier-ignore
+        // (A24a) DIE HERMETISCHE HAND: der Blick nennt keine Datei und trägt doch den ganzen Diff des Baums (Werk, Skript, Löschung) an seiner
+        // Basis — die Mutante „der rohe Blick“ (keine eigene Änderung, wie bis 10.12.) trägt nichts, und dieselbe Prüfung feuert
+        fs.mkdirSync(path.join(baum, "worlds", "w"), { recursive: true });
+        fs.writeFileSync(path.join(baum, "worlds", "w", "w.js"), "// Werk\n");
+        const blickTraegt = (g) => (g && g.last.argv.join(" ") === `blick --gast AnazhRealm-test --stand ${"d".repeat(40)}` && g.last.texte["worlds/w/w.js"] === "// Werk\n" && g.last.texte["weg.js"] === null && g.last.texte["stamm/x.js"] === "// Text des Machers\n" ? null : JSON.stringify(g && { argv: g.last.argv, texte: g.last.texte })); // prettier-ignore
+        EIG = { basis: "d".repeat(40), dateien: ["worlds/w/w.js", "weg.js", "stamm/x.js"] };
         const r2 = await post({ argv: ["blick", "--datei", "b.png"], autor: "platz6", baum });
-        if (r2.status !== 200 || gefahren[2].last.argv.join(" ") !== "blick" || Object.keys(gefahren[2].last.texte).length || r2.o.datei !== path.join(baum, "b.png")) f.push(`der Blick über die Hand: ${JSON.stringify(r2)} · dort ${JSON.stringify(gefahren[2] && gefahren[2].last.argv)}`); // prettier-ignore
+        if (r2.status !== 200 || blickTraegt(gefahren[2]) || r2.o.texte !== 3 || r2.o.datei !== path.join(baum, "b.png")) f.push(`der Blick über die Hand trägt den Diff seines Baums nicht: ${JSON.stringify(r2).slice(0, 300)} · dort ${blickTraegt(gefahren[2])}`); // prettier-ignore
+        EIG = null;
+        const r2m = await post({ argv: ["blick", "--datei", "b.png"], autor: "platz6", baum });
+        if (r2m.status !== 200 || !blickTraegt(gefahren[3])) f.push(`die Mutante „der rohe Blick“ blieb still: ${JSON.stringify(r2m).slice(0, 200)}`); // prettier-ignore
+        // ohne Basis an der Linie trägt kein Griff Dateien — beim Namen, nie ein Gast am rohen Kopf
+        const r2b = await post({ argv: ["tausch", "stamm/x.js"], autor: "platz6", baum });
+        if (r2b.status !== 400 || !/keine Basis an der Linie/.test(r2b.o.fehler || "") || gefahren.length !== 4) f.push(`ein Tausch ohne Basis reiste: ${JSON.stringify(r2b).slice(0, 200)}`); // prettier-ignore
         const r3 = await post({ argv: ["start", "--echt"], autor: "platz6", baum });
-        if (r3.status !== 400 || gefahren.length !== 3) f.push(`ein Dienst reiste über die Hand: ${JSON.stringify(r3)}`);
+        if (r3.status !== 400 || gefahren.length !== 4) f.push(`ein Dienst reiste über die Hand: ${JSON.stringify(r3)}`);
         // (A22b) DER STAND IM FADEN: die Werkbank des Baums rechnet in diesem Prozess — argv, Name, Sitzung, cwd des Kinds, Ausgang; nichts reist
         fs.mkdirSync(path.join(baum, "scripts"), { recursive: true });
         fs.writeFileSync(path.join(baum, "scripts", "werkbank.cjs"), 'const k = require("child_process").execSync(process.platform === "win32" ? "cd" : "pwd", { encoding: "utf8" }).trim();\nconsole.log([...process.argv.slice(2), process.env.WERKBANK_AUTOR, process.env.CLAUDE_CODE_SESSION_ID, process.env.WERKBANK_PORT || "-", process.pid, process.cwd(), k].join("|"));\nconsole.error("rot");\nprocess.exitCode = 4;\n'); // prettier-ignore
@@ -1193,7 +1213,7 @@ async function handSelbsttest() {
         if (vorPort === undefined) delete process.env.WERKBANK_PORT;
         else process.env.WERKBANK_PORT = vorPort;
         const soll = ["schritt", "K", "a b", "platz6", "sitzung-1", "-", String(process.pid), baum, baum].join("|");
-        if (rs.status !== 200 || rs.o.code !== 4 || rs.o.aus.trim().toLowerCase() !== soll.toLowerCase() || rs.o.err.trim() !== "rot" || gefahren.length !== 3 || !/kein neuer/.test(rs.o.gast || "")) f.push(`der Stand im Faden: ${JSON.stringify(rs).slice(0, 400)} · Soll ${soll}`); // prettier-ignore
+        if (rs.status !== 200 || rs.o.code !== 4 || rs.o.aus.trim().toLowerCase() !== soll.toLowerCase() || rs.o.err.trim() !== "rot" || gefahren.length !== 4 || !/kein neuer/.test(rs.o.gast || "")) f.push(`der Stand im Faden: ${JSON.stringify(rs).slice(0, 400)} · Soll ${soll}`); // prettier-ignore
         // (A22b, Rot zuerst) derselbe Griff aus dem Baum des Wächters rechnet im Baum des Rufers (cwd = sein Baum), nie im Wächter-Baum
         const ru = await post({ argv: ["referenz", "bestelle", "x"], autor: "platz6", baum: waechter });
         if (ru.status !== 200 || !ru.o.aus.toLowerCase().includes(`|${baum.toLowerCase()}|`) || !/umgeleitet aus dem Heim des Wächters AnazhRealm-mp in den Baum des Rufers AnazhRealm-test/.test(ru.o.gast || "")) f.push(`der Griff aus dem Baum des Wächters: ${JSON.stringify(ru).slice(0, 400)}`); // prettier-ignore
@@ -1454,7 +1474,7 @@ function ramSelbsttest() {
     return f;
 }
 
-module.exports = { HALTER, halterDatei, halterLesen, halterNerv, rufKennung, halterLauf, raumSockel, halterStarten, halterSelbsttest, HAND, handZeile, handBaumWahl, heimeDerBaeume, handPflicht, handPflichtAmEingang, PROZESS_JOURNAL, prozesseDesLaufs, PROZESSE_RUMPF, prozesseZeile, prozessNerv, prozesseLande, kopfVonBaum, handNerv, handTuer, handTuerFaden, handStandFaden, handMitCwd, handStandVorspann, blattOrtVon, handFrachtVor, handFracht, handFrachtAblegen, handSelbsttest, RAM, ramRolle, ramBild, ramWachstum, ramNerv, ramZeile, ramStart, ramLesen, ramSelbsttest }; // prettier-ignore
+module.exports = { HALTER, halterDatei, halterLesen, halterNerv, rufKennung, halterLauf, raumSockel, halterStarten, halterSelbsttest, HAND, handZeile, handBaumWahl, heimeDerBaeume, handPflicht, handPflichtAmEingang, PROZESS_JOURNAL, prozesseDesLaufs, PROZESSE_RUMPF, prozesseZeile, prozessNerv, prozesseLande, handEigenes, handNerv, handTuer, handTuerFaden, handStandFaden, handMitCwd, handStandVorspann, blattOrtVon, handFrachtVor, handFracht, handFrachtAblegen, handSelbsttest, RAM, ramRolle, ramBild, ramWachstum, ramNerv, ramZeile, ramStart, ramLesen, ramSelbsttest }; // prettier-ignore
 
 // DER FADEN DER HAND (`handTuerFaden`): dieselbe Tür mit dem Raum-Ruf, dem Heim und den Namen der Geräte — geladen nur in ihm
 const WT = require("worker_threads");

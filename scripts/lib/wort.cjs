@@ -1361,6 +1361,10 @@ function halterTatsachen(blatt, baum, dateien, auchIch = false, jetzt = Date.now
     }
     return { ich: I, andere };
 }
+// WER AN DER TAT VORBEIGEHT (platz7 10.12., A24a): `--auf a,b` (der Rufer übernimmt sie beim Namen), jeder vererbte Macher (sein Erbe hält
+// den Baum) und VON HAUS AUS die eigene Kennung des Rufers — über die Hand tut ein Macher seine Tat im Gast-Baum am Heim, sein eigener
+// Baum am Gerät hält dieselben Bücher früher offen; vorher sperrte er sich selbst und musste sich mit `--auf <sich>` übernehmen
+const halterAuf = (aufText, ich, vererbt = []) => new Set([...String(aufText || "").split(","), ...vererbt, ich || ""].map((x) => String(x).trim().toLowerCase()).filter(Boolean)); // prettier-ignore
 // `blatt` das Wunden-Blatt, `baum` der Pfad des Rufers, `buecher` [{ d, buch }] die Dateien der Tat, `tatsachen` (blatt, baum, dateien, auchIch, jetzt) →
 // { ich, andere } (der Selbsttest legt sie rein hinein) → [{ d, buch, wer, geraet, baum, seit, meinSeit }]; `.gefallen` nennt die Toten
 // mit ihrem Patch
@@ -1405,6 +1409,12 @@ function halterZeile(tat, h) {
 // Gesetz bleibt, das Gelöste fällt, das Eigene kommt nicht zurück, ein Bruchstück im Protokoll bricht nichts
 function wortSelbsttest() {
     const f = [];
+    // die Selbst-Sperre (A24a): der Rufer platz8 hält im eigenen Baum, was er im Gast-Baum landet — er geht an sich vorbei, nie an platz6;
+    // die Mutante „ohne-ich“ (die Kennung fehlt in `auf`, der Stand vor A24a) muss feuern
+    const vorbei = (auf) => [{ wer: "platz8" }, { wer: "platz6" }, { wer: "tuer3" }, { wer: "schnee4" }].filter((x) => !auf.has(x.wer)).map((x) => x.wer).join(); // prettier-ignore
+    const echt = vorbei(halterAuf(" Tuer3 ,", "Platz8", ["schnee4"]));
+    if (echt !== "platz6") f.push(`halterAuf: vor der Tat stehen ${echt} (Soll nur platz6 — die eigene Kennung, --auf und das Erbe gehen vorbei)`);
+    if (vorbei(halterAuf(" Tuer3 ,", null, ["schnee4"])) === "platz6") f.push("halterAuf: die Mutante ohne-ich feuert nicht — der Rufer ohne Kennung ginge an sich vorbei");
     const t = 1.8e12;
     const a = wortNeu({ von: "koordinator", geraet: "RADEON", an: ["fluss"], text: "lies zuerst die Quelle" }, t);
     const g = wortNeu({ von: "schoepfer", geraet: "RADEON", an: ["alle"], text: "die Welt ist Abnahme, nie Werktisch", gesetz: true }, t + 1); // prettier-ignore
@@ -1815,4 +1825,4 @@ function briefReiseSelbsttest(mutante = null) {
     return f;
 }
 
-module.exports = { RAUM_RUF, wegReist, rufReist, blobKennung, hunksAus, hunksAnwenden, tauschAenderung, tauschZusammen, GERAETE, geraetAufloesen, wacheVon, rufPacken, rufSammeln, rufDatei, bildVon, bildVonSelbsttest, raumRuf, rundwegGlieder, rufAntwort, rufBedienen, raumRufSelbsttest, halterVon, halterZeile, halterGesetz, hunksDerBasis, bereichAbbilden, hunksStossen, HALTER, halterSelbsttest, halterGitSelbsttest, HALTER_MUTANTEN, GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, wortTaub, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortFuerDoppel, wortFlut, koordKlasse, koordStoss, koordGriff, stossZeile, stossTeile, stossEreignisse, ohrLehenNimm, ohrLehenHaelt, ohrLehenDatei, stossFaellig, stossLetzt, lebenSeit, LEBEN, KOORD, istKoordinator, wortOhr, wortErbe, wortZuLang, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer, FALL, fallSchluessel, fallOffen, BRIEF_REISE, BRIEFE_ORT, briefSieben, briefeLegen, briefeProjizieren }; // prettier-ignore
+module.exports = { RAUM_RUF, wegReist, rufReist, blobKennung, hunksAus, hunksAnwenden, tauschAenderung, tauschZusammen, GERAETE, geraetAufloesen, wacheVon, rufPacken, rufSammeln, rufDatei, bildVon, bildVonSelbsttest, raumRuf, rundwegGlieder, rufAntwort, rufBedienen, raumRufSelbsttest, halterVon, halterAuf, halterZeile, halterGesetz, hunksDerBasis, bereichAbbilden, hunksStossen, HALTER, halterSelbsttest, halterGitSelbsttest, HALTER_MUTANTEN, GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, wortTaub, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortFuerDoppel, wortFlut, koordKlasse, koordStoss, koordGriff, stossZeile, stossTeile, stossEreignisse, ohrLehenNimm, ohrLehenHaelt, ohrLehenDatei, stossFaellig, stossLetzt, lebenSeit, LEBEN, KOORD, istKoordinator, wortOhr, wortErbe, wortZuLang, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer, FALL, fallSchluessel, fallOffen, BRIEF_REISE, BRIEFE_ORT, briefSieben, briefeLegen, briefeProjizieren }; // prettier-ignore

@@ -420,10 +420,9 @@ async function urteilVon(autor, tuer, rotZuerst = null, stand = null) {
 }
 function halterNein(tat, dateien) {
     const manifest = jsonLesen("cores.manifest.json");
-    // `--auf <halter>` (schloss1): wer einen Halter beim Namen übernimmt, geht an ihm vorbei — die Tür sagt es ihm (`halterSperre`)
-    const auf = new Set(String(opt("--auf", "")).split(",").map((x) => x.trim().toLowerCase()).filter(Boolean));
-    // ein vererbter Macher (scripts/lib/schritt.cjs `vererbtVon`) hält keinen Baum mehr — sein Erbe hält ihn (8.12.: schnee4 → schnee5)
-    for (const v of require("./schritt.cjs").vererbtVon(werkJson(WERK_BRIEFE) || {}).keys()) auf.add(v);
+    // an der Tat vorbei gehen `--auf <halter>` (schloss1), jeder vererbte Macher (scripts/lib/schritt.cjs `vererbtVon`, 8.12.: schnee4 →
+    // schnee5) und von Haus aus der Rufer selbst (A24a: über die Hand hält sein eigener Baum dieselben Bücher) — wort.cjs `halterAuf`
+    const auf = WL().halterAuf(opt("--auf", ""), autorName(), [...require("./schritt.cjs").vererbtVon(werkJson(WERK_BRIEFE) || {}).keys()]);
     const h = WL().halterVon(werkJson(WERK_WUNDEN), path.resolve(root), dateien.map((d) => ({ d, buch: buchVon(d, manifest) })), Date.now(), WUNDE_STILL_MS).filter((x) => !auf.has(String(x.wer).toLowerCase())); // prettier-ignore
     if (!h.length) return null;
     const zeile = WL().halterZeile(tat, h);

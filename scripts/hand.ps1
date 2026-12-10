@@ -12,16 +12,8 @@
 $baum = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $port = if ($env:WERKBANK_HAND) { [int]$env:WERKBANK_HAND } else { 4312 }
 $argv = @($args | ForEach-Object { [string]$_ })
-# DER BAUM REIST MIT (platz7 9.12., Schlange A23 Lauf 3): der Gast-Baum trug nur die Dateien des Zugs - ein Kern, den der Baum aendert und
-# der Zug nicht traegt, fehlte dort, und kein Urteil vor der Tuer sah ihn (OMEN 17:10: stamm/siedlung-verkehr.js ohne vehicle-core.js,
-# 1036 Wuerfe). Jedes Buch, jeder Kern und das Manifest, die der Baum gegen die Linie aendert, reisen als `--baum-mit <datei>` in den
-# Gast-Baum (nie in den Zug: der Wert einer Flagge ist kein Griff) - dort nennen MISCHSTAND und GLIED FEHLT sie vor der Tuer.
-if ($argv.Count -gt 1 -and $argv[0] -eq 'tausch' -and ($argv -contains '--aus') -and -not ($argv -contains '--zurueck')) {
-    $anders = @(& git -C $baum diff --name-only 'origin/welt...HEAD') + @(& git -C $baum diff --name-only HEAD)
-    foreach ($d in ($anders | Where-Object { $_ -match '^(stamm/[\w-]+\.js|[\w.-]+\.js|cores\.manifest\.json)$' } | Sort-Object -Unique)) {
-        if (($argv -notcontains $d) -and (Test-Path -LiteralPath (Join-Path $baum $d) -PathType Leaf)) { $argv += @('--baum-mit', $d) }
-    }
-}
+# DER BAUM REIST MIT: jeder Griff mit Beleg oder Dateien traegt die Basis seines Baums an der Linie und den ganzen Diff gegen sie
+# (die Tuer rechnet ihn, raum-halter.cjs `handEigenes`, A24a 10.12.) - hier reist nur der Griff.
 # (platz3, A22b) die Griffe des Stands rechnen im Faden des Waechters: die Sitzung dieser Shell reist mit (raum-halter.cjs HAND.env)
 $umgebung = @{}
 foreach ($k in 'CLAUDE_CODE_SESSION_ID', 'WERKBANK_GANZ', 'WERKBANK_GESAGT', 'WERKBANK_LANDE_NEU') { $v = [Environment]::GetEnvironmentVariable($k); if ($v) { $umgebung[$k] = $v } }
