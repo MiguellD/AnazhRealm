@@ -1,0 +1,10 @@
+2026-12-10, Zuercher Zeit. Keine neue Suchrunde: nur die Pruefung des Lizenzbefunds von Michael (Nachpruefung Runde 19).
+
+Schritte:
+- 18:32 Fuenf Metadateien mit curl geladen: https://phenocam.nau.edu/data/archive/<site>/<site>_meta.txt fuer it25matschb2, it25matschp2, montebondonegrass, vancouversaltmarsh, torrepalacio (alle HTTP 200). Aus jeder Datei die Zeilen 1 bis 33 (Lizenzabschnitt, Feld fairuse_statement) uebernommen, die Zeilen mit den Kontaktdaten (ab Zeile 34, „contact1“) weggelassen. Ablage: belege/phenocam_<site>_meta_lizenzabschnitt.txt.
+- Pruefung auf weitere betroffene Ordner: Volltextsuche nach „phenocam“ und „nau.edu“ in /workspace/claude-paket-2611/antwort (alle Text-, Tabellen- und Belegdateien), Pruefung der url-Spalte aller INDEX.csv, Zaehlung der Bilddateien je Ordner, dazu WORT.md (Abschnitt vom 09.12.) und /workspace/claude-paket-2611/zurueckgezogen-nc.
+- Ergebnis: Ausser den beiden PhenoCam-Ordnern enthaelt kein gelieferter Ordner in antwort Bilder von phenocam.nau.edu.
+
+Verworfene Treffer mit Grund:
+- Die ICOS-Ordner (1012i) nennen „phenocam“ nur im Namen der ICOS-Sammlung; sie stammen vom ICOS Carbon Portal mit CC BY 4.0. Sie sind nicht als PhenoCam-Netzwerk-Datensatz gewertet.
+- V-same.physik.feuer-S2-rothermel: Treffer „nau.edu“ ist eine Kursseite der Northern Arizona University (forstwirtschaftliches PDF), kein PhenoCam-Bild.
