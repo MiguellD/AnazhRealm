@@ -85,6 +85,9 @@
 //                                                           die Belegung frei (der Knopf „vor“, KeyO durch den Reload, der Leib
 //                                                           ≥ 0,1 m; `taeter` · `blind`) — der Kasten hält ab 800 px, headless 640 x 360
 //                                                           nicht (das Ich): dort `--echt`
+//   node scripts/werkbank.cjs haenger [sek] [--ein s] [--regler voll|frei] [--tiere frei|halten] [--wandern bahn|sprung]
+//                                                           [--schwelle ms] [--probe] [--json datei] | haenger --auswerten <x.roh.json>
+//                                                           DIE HÄNGER-LINSE: jeder Frame über der Schwelle mit Ursache (scripts/lib/haenger-linse.cjs)
 //   node scripts/werkbank.cjs schirm [--datei f.png]         DER SCHIRM: das Bild, das der Spieler jetzt sieht (ein Leser, < 2 s)
 //   node scripts/werkbank.cjs fenster <w> <h>               Viewport wechseln wie ein Spieler (resize-Ereignis); `takte` > 0 nur nach einem Wechsel des Schirms
 //   node scripts/werkbank.cjs gpu-bank [n] [--runden r]      DIE GPU-BANK: GPU-Zeit je Frame, n Frames ohne rAF
@@ -26367,7 +26370,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             o.buehnenTiere < Number(opt("--tiere")) && `BÜHNE ROT: ${o.buehnenTiere} von ${opt("--tiere")} Tieren stehen am Ende`,
         ].filter(Boolean);
         if (rot.length) endeMit(JSON.stringify(o, null, 1) + "\n" + rot.join("\n"));
-    } else if (cmd === "takt") {
+    } else if (cmd === "haenger" || cmd === "takt") {
         // `takt` ist die Takt-Spitze des Gehens (Bahn, 30 s nach 2 s Einschwingen), `haenger` die Hänger über der Schwelle
         const spitze = cmd === "takt";
         if (SELBST) {
