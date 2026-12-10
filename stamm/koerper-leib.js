@@ -1016,10 +1016,11 @@ class AnazhRealm_koerper_leib {
         // der rollende Fuß im Gang (rolle aus der Pose): der Knöchel über der Stelle der Sohle, die trägt, die Sohle gekippt
         const rollt = !!(geht && rolle && rolle.roll);
         const [rx, ry] = this._gaitRollung(rollt && rolle, probe, ik);
-        const vor =
-            ((tx - hv.x) * Math.sin(ik.yaw) + (tz - hv.z) * Math.cos(ik.yaw)) * (ik.wpl / (ik.wz || ik.wpl)) + rx;
+        const vorAn = (x, z) =>
+            ((x - hv.x) * Math.sin(ik.yaw) + (z - hv.z) * Math.cos(ik.yaw)) * (ik.wpl / (ik.wz || ik.wpl)) + rx;
         // die quer gerollte Kette (der Ausfallschritt) reicht lotrecht nur um cos(Roll) — ihre Ebene trägt die längere Strecke
-        const unten = (hv.y - (probe.g + ik.soleH) - ry) / Math.cos(leg.hip.userData.stossRoll || 0);
+        const untenAn = () => (hv.y - (probe.g + ik.soleH) - ry) / Math.cos(leg.hip.userData.stossRoll || 0);
+        let [vor, unten] = [vorAn(tx, tz), untenAn()];
         // der flache Knöchel der Pose (ohne die Rolle), wo der Lock nicht hält: dort steht der Fuß, und der Nerv misst ihn
         const [lx, lz] = [av.x - rx * (ik.wz || ik.wpl) / ik.wpl * Math.sin(ik.yaw), av.z - rx * (ik.wz || ik.wpl) / ik.wpl * Math.cos(ik.yaw)]; // prettier-ignore
         if (!(unten > 0.05)) {
@@ -1027,13 +1028,26 @@ class AnazhRealm_koerper_leib {
             this._fussGleitenNerv(lock, geht, lx, av.y - ik.soleH - ry, lz, ik);
             return this._fussNerv(av.y - ik.soleH - ry - probe.g, av, ik, probe); // Boden über der Hüfte (Klippe/ungebaut) — NaN-Wand
         }
-        if (geht && Math.hypot(vor, unten) > AnazhRealm._gaitReich(ik.l1 + ik.l2) + 1e-6) {
-            lock.on = false;
-            this._fussGleitenNerv(lock, true, lx, av.y - ik.soleH - ry, lz, ik);
-            return this._fussNerv(av.y - ik.soleH - ry - probe.g, av, ik, probe); // das Ziel entläuft der Reichweite → Lock löst, die Pose übernimmt
+        const R = AnazhRealm._gaitReich(ik.l1 + ik.l2);
+        let ziel = 0;
+        if (geht && Math.hypot(vor, unten) > R + 1e-6) {
+            // DAS ZIEL ENTLÄUFT DER REICHWEITE (platz5, koerper `leibStandZiel`): der Fuß setzt im SELBEN Bild unter dem Knöchel der
+            // Pose neu auf (`_gaitSetzen`, wie jeder Stand-Beginn) und die Kette stellt ihn dorthin; nur wo auch der neue Ort R
+            // entläuft, zeigt das Bild die Pose. Vorher zeigte es sie stets ein Bild lang: unter dem gesunkenen Becken lag ihre
+            // Sohle bis 3,5 cm im Pflaster (Markt :4496, Nerv fussAmBoden 3 von 137 311 Bewohner-Füßen), das nächste Bild setzte neu auf.
+            const [vorL, untenL] = [vor, unten];
+            [lock.x, lock.z] = [lx, lz];
+            this._gaitSetzen(ik, probe, lock);
+            [tx, tz, vor, unten] = [lock.x, lock.z, vorAn(lock.x, lock.z), untenAn()];
+            ziel = AnazhRealm._leibTakt().leibStandZiel(vorL, untenL, vor, unten, R);
+            if (ziel !== 1) {
+                lock.on = false;
+                this._fussGleitenNerv(lock, true, lx, av.y - ik.soleH - ry, lz, ik);
+                return this._fussNerv(av.y - ik.soleH - ry - probe.g, av, ik, probe, ziel); // auch der neue Ort entläuft R → die Pose übernimmt
+            }
         }
         this._fussGleitenNerv(lock, geht, tx, probe.g, tz, ik); // der Lock hält: der flache Fuß steht auf seinem Ort
-        this._fussNerv(0, av, ik, probe); // die Kette reicht: die Sohle steht auf der Geraden der Probe (`_twoBoneIK` trifft das Ziel)
+        this._fussNerv(0, av, ik, probe, ziel); // die Kette reicht: die Sohle steht auf der Geraden der Probe (`_twoBoneIK` trifft das Ziel)
         const res = this._twoBoneIK(ik.l1, ik.l2, vor, unten);
         leg.hip.rotation.x = res.hip;
         leg.knee.rotation.x = res.knee;
@@ -1047,13 +1061,14 @@ class AnazhRealm_koerper_leib {
     // ruht (`probe.g`) — O(1), Werte, die die Kette ohnehin rechnet; die Zahl je Fuß und Bild zählt `_leibAmBodenZahl` (der Anteil
     // über 3 cm ist das p95 der Sprosse; `hist` je 0,5 cm von |d| bis 20 cm, das letzte Fach darüber — das p95 in cm ist eine
     // Lesung dieser Fächer, ohne Takt). `d` die Höhe der Sohle über dem Boden (m), `wo` der Knöchel.
-    _fussNerv(d, wo, ik, probe) {
+    _fussNerv(d, wo, ik, probe, ziel = 0) {
         const N0 =
             this._leibAmBodenZahl || (this._leibAmBodenZahl = { fuss: 0, fussBruch: 0, kamera: 0, kameraBruch: 0 });
         const bew = !!(ik && ik.boden); // der Halter ist ein Bewohner (B3d): sein eigenes Fach, das p95 des Spielers bleibt seins
         const N = bew ? N0.bewohner || (N0.bewohner = { fuss: 0, fussBruch: 0, kamera: 0, kameraBruch: 0 }) : N0;
         if (probe) probe.d = d; // die Lage der Sohle dieses Bilds — der Leser der Serie (`_gangSatzFussImGrund`) nimmt sie
         N.fuss++;
+        if (ziel) (N.loesen || (N.loesen = [0, 0, 0]))[ziel]++; // `leibStandZiel` beim Lösen: [–, neu aufgesetzt, die Pose]
         const H = N.hist || (N.hist = new Array(41).fill(0));
         H[Number.isFinite(d) ? Math.min(40, Math.floor(Math.abs(d) * 200)) : 40]++;
         const U = AnazhRealm._leibTakt().fussAmBoden(d, 0, true);

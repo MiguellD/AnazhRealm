@@ -9961,6 +9961,17 @@
         if (!Number.isFinite(unten) || !(Math.abs(vor) < R)) return Infinity;
         return Math.max(0, unten - Math.sqrt(R * R - vor * vor));
     }
+    // DAS ZIEL DES STEHENDEN FUSSES (platz5, B3d der Schlange — GLIED Mensch/Bewegung; Pražák, Hoyet & O'Sullivan 2011, SCA: Gleiten
+    // ab 21 mm wahrnehmbar → Fuß am Boden ≤ 3 cm): `vorL`/`untenL` der Lock vor und unter der Hüfte, `vorN`/`untenN` derselbe Fuß neu
+    // aufgesetzt unter dem Knöchel der Pose (m, im lotrechten Maß der Kette), `R` die Reichweite. → 0 der Lock hält · 1 der Fuß setzt
+    // im selben Bild neu auf (die Kette reicht den neuen Ort) · 2 die Pose (kein Ort in R). Vorher zeigte der Gang beim Lösen die Pose
+    // ein Bild lang, ihre Sohle lag unter dem gesunkenen Becken bis 3,5 cm im Pflaster (Markt :4496, 3 von 137 311 Bewohner-Füßen).
+    function leibStandZiel(vorL, untenL, vorN, untenN, R) {
+        var inR = function (v, u) {
+            return u > 0.05 && Math.hypot(v, u) <= R + 1e-6;
+        };
+        return inR(vorL, untenL) ? 0 : inR(vorN, untenN) ? 1 : 2;
+    }
     // DER DECKEL DES BECKENS AM HANG (platz4, B3c der Schlange — GLIED Mensch/Bewegung, Sprosse erleben.spieler.praesenz#1): wie weit das
     // Becken für einen stehenden Fuß jenseits von R sinken darf, bevor der Lock löst und der Fuß TRITT (Stufe, Kante). Auf der Ebene
     // 0,05 Bein; am stetigen Hang liegt der Fuß, der `vor` (m, waagrecht längs der Fahrt) vor oder hinter der Hüfte aufsetzt, um
@@ -10021,6 +10032,10 @@
         if (Math.abs(leibBeckenBedarf(0.3, 0.9, 0.85) - (0.9 - Math.sqrt(0.85 * 0.85 - 0.09))) > 1e-12) v.push("der Bedarf an R ist nicht unten − √(R² − vor²)");
         if (Math.abs(leibHangVor(0.75, Math.PI / 6) - 0.75 * Math.sin(Math.PI / 6) * Math.cos(Math.PI / 6)) > 1e-12 || leibHangVor(0.75, 0) !== 0 || !(leibHangVor(0.75, -0.3) < 0)) v.push("der Stand am Hang liegt nicht um h · sin θ · cos θ bergauf");
         if (leibBeckenBedarf(0.1, 0.5, 0.85) !== 0 || leibBeckenBedarf(0.9, 0.5, 0.85) !== Infinity) v.push("der Bedarf an R irrt in R oder jenseits");
+        // das Ziel des stehenden Fußes: der Lock entläuft R, die Pose zeigte die Sohle 3,3 cm unter dem Boden — ohne das Gesetz
+        // feuert der Nerv, neu aufgesetzt steht die Sohle auf der Geraden der Probe und er schweigt
+        if (leibStandZiel(0.3, 0.7, 0.1, 0.8, 0.85) !== 0 || leibStandZiel(0.6, 0.7, 0.1, 0.8, 0.85) !== 1 || leibStandZiel(0.9, 0.7, 0.86, 0.1, 0.85) !== 2 || leibStandZiel(0.6, 0.7, 0.1, 0.03, 0.85) !== 2) v.push("das Ziel des stehenden Fußes irrt: Lock in R → 0, neu in R → 1, sonst 2"); // prettier-ignore
+        if (!fussAmBoden(-0.033, 0, true) || fussAmBoden(leibStandZiel(0.6, 0.7, 0.1, 0.8, 0.85) === 1 ? 0 : -0.033, 0, true)) v.push("der Lösen-Pfad: der Nerv feuert nicht ohne das Gesetz oder bricht mit ihm");
         // der Deckel des Beckens: auf der Ebene 0,05 Bein (byte-gleich wie bis hier), am 30°-Hang 0,4 m hinter der Hüfte + 0,23 m, nie über 0,3 Bein
         if (leibBeckenDeckel(0.9, 0.4, 0) !== 0.05 * 0.9) v.push("der Deckel des Beckens auf der Ebene ist nicht 0,05 Bein");
         if (Math.abs(leibBeckenDeckel(1, -0.4, -Math.PI / 6) - (0.05 + 0.4 * Math.tan(Math.PI / 6))) > 1e-12) v.push("der Deckel am 30°-Hang trägt den Boden unter dem Fuß nicht");
@@ -18791,6 +18806,7 @@
         fussGleitet: fussGleitet,
         leibBeckenSenke: leibBeckenSenke,
         leibBeckenBedarf: leibBeckenBedarf,
+        leibStandZiel: leibStandZiel,
         leibBeckenDeckel: leibBeckenDeckel,
         leibHangVor: leibHangVor,
         leibFussRolle: leibFussRolle,
