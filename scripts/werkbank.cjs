@@ -1938,6 +1938,54 @@ const BILD_DES_AKTS = async (nr, tausch) => {
     return o;
 };
 const WIRKUNG_LESEN_MS = 1500;
+// DER SAMMLER DER SEITE NUR AM WACHSEN (A21, platz8; OMEN 10.12.: jedes Akt-Ende hielt die Welt 325–464 ms, die Radeon 66 ms — gelesen
+// mit einer Uhr der Bilder in der Seite: der Blick war 160 ms vorher fertig, das Bild stand während `aktLiegen`). Quelle: V8
+// src/inspector/v8-heap-profiler-agent-impl.cc `startSampling` setzt IMMER kSamplingForceGC, und sampling-heap-profiler.cc
+// `GetAllocationProfile` ruft damit `CollectAllGarbage(kSamplingProfiler)` — jede Lesung der Stichprobe ist ein voller Sammler im Faden
+// der Welt; Band: W3C Long Tasks (2017) 50 ms. Gesetz: das Buch der SEITE liest der Akt nur, wenn ihr Haufen (`totalSize`, O(1), kein
+// Sammler) seit der letzten Lesung um `bandByte` wuchs — darunter rauscht die Stichprobe ohnehin (±stichByte); die Fäden lesen je Akt
+// weiter (ihr Sammler läuft in ihrem eigenen Faden). `hoch` ist der Haufen der letzten LESUNG, `wuchs` das Wachsen seit ihr.
+// (rein) (totalSize | null, Haufen der letzten Lesung | undefined, Band) → { lesen, hoch, wuchs }
+const STICH_SEITE = Object.freeze({ bandByte: 4 * 4194304, langMs: 50 });
+const stichSeiteWahl = (total, hoch, band = STICH_SEITE.bandByte) => {
+    if (!Number.isFinite(total)) return { lesen: true, hoch, wuchs: null };
+    if (!Number.isFinite(hoch)) return { lesen: true, hoch: total, wuchs: null };
+    const wuchs = total - hoch;
+    return wuchs >= band ? { lesen: true, hoch: total, wuchs } : { lesen: false, hoch, wuchs };
+};
+// DIE WIRKUNG SAGT, WAS IST (Koordinator 10.12.: der getragene Wert hieß „ließ +0 MB“, obwohl nichts gelesen wurde, und das Wachsen
+// dreier kleiner Akte landete beim vierten als SEIN Zurücklassen — ein stiller alter Wert und ein falscher Täter in der Strömung):
+// der ausgelassene Akt nennt das Wachsen des Haufens und das Band, die Lesung nach ausgelassenen Akten die Zahl der Akte, über die
+// ihr Zuwachs lief. (rein) ({ gelesen, wuchs, akte } | null) → „ · Buch der Seite nicht gelesen (…)“ | „ · Zuwachs der Seite über n Akte“ | ""
+const stichSeiteZeile = (s, B = STICH_SEITE) => {
+    if (!s) return "";
+    const mb = (x) => `${x > 0 ? "+" : ""}${(x / 1048576).toFixed(1)}`;
+    if (!s.gelesen) return ` · Buch der Seite nicht gelesen (Haufen wuchs ${Number.isFinite(s.wuchs) ? mb(s.wuchs) : "?"} MB seit der Lesung, Band ${B.bandByte / 1048576} MB, ${s.akte} Akt${s.akte > 1 ? "e" : ""} ausgelassen)`; // prettier-ignore
+    return s.akte > 1 ? ` · Zuwachs der Seite über ${s.akte} Akte` : "";
+};
+// DER NERV (rein, O(1), an der Stelle, wo die Tür die Lesung der Seite fährt): ein voller Sammler im Faden der Welt ohne Wachsen über dem
+// Band, der die Welt länger als STICH_SEITE.langMs hielt — der Täter ist die Lesung je Akt (`stichLesen`). → Zeile | null
+const stichSeiteNerv = ({ wahl, ms } = {}, B = STICH_SEITE) => (wahl && wahl.lesen && Number.isFinite(wahl.wuchs) && wahl.wuchs < B.bandByte && ms > B.langMs ? `NERV stichSeite: die Lesung des Buchs der Seite hielt die Welt ${Math.round(ms)} ms (> ${B.langMs} ms, voller Sammler) bei ${(wahl.wuchs / 1048576).toFixed(1)} MB Wachsen unter dem Band ${B.bandByte / 1048576} MB — Täter stichLesen (werkbank.cjs)` : null); // prettier-ignore
+// der Selbsttest (rein, ms): ein stehender Haufen liest nicht, ein wachsender liest und hebt das Hochwasser, ein ungelesener liest, der
+// Nerv feuert an einem Sammler ohne Wachsen und schweigt am Wachsen; die Mutante „jeder Akt liest“ (der Stand bis A21) besteht nicht
+function stichSeiteSelbsttest(wahl = stichSeiteWahl) {
+    const f = [];
+    const M = 1048576;
+    const a = wahl(900 * M, 900 * M), b = wahl(910 * M, 900 * M), c = wahl(930 * M, 900 * M), d = wahl(null, 900 * M), e = wahl(800 * M, 900 * M); // prettier-ignore
+    if (a.lesen || b.lesen) f.push(`der stehende Haufen (0 und 10 MB) liest: ${a.lesen} ${b.lesen}`);
+    if (!c.lesen || c.hoch !== 930 * M) f.push(`der wachsende Haufen (30 MB) liest nicht oder hebt das Hochwasser nicht: ${JSON.stringify(c)}`);
+    if (!d.lesen) f.push("der ungelesene Haufen liest nicht");
+    if (e.lesen || e.hoch !== 900 * M) f.push(`der geschrumpfte Haufen liest oder senkt das Hochwasser: ${JSON.stringify(e)}`);
+    if (!wahl(900 * M, undefined).lesen) f.push("die erste Lesung fällt aus");
+    if (!stichSeiteNerv({ wahl: { lesen: true, wuchs: 2 * M }, ms: 412 })) f.push("der Nerv schweigt an 412 ms Sammler bei 2 MB Wachsen");
+    if (stichSeiteNerv({ wahl: { lesen: true, wuchs: 30 * M }, ms: 412 }) || stichSeiteNerv({ wahl: { lesen: true, wuchs: 2 * M }, ms: 12 }) || stichSeiteNerv({ wahl: { lesen: false, wuchs: 0 }, ms: 0 }) || stichSeiteNerv()) f.push("der Nerv feuert ohne Bruch"); // prettier-ignore
+    const z1 = stichSeiteZeile({ gelesen: false, wuchs: 3 * M, akte: 2 }), z2 = stichSeiteZeile({ gelesen: true, wuchs: 17 * M, akte: 4 }); // prettier-ignore
+    if (!/nicht gelesen \(Haufen wuchs \+3\.0 MB seit der Lesung, Band 16 MB, 2 Akte ausgelassen\)/.test(z1) || /ließ/.test(z1)) f.push(`der ausgelassene Akt sagt nicht, was ist: „${z1}“`); // prettier-ignore
+    if (!/über 4 Akte/.test(z2) || stichSeiteZeile({ gelesen: true, wuchs: 17 * M, akte: 1 }) || stichSeiteZeile(null)) f.push(`die Lesung nach ausgelassenen Akten nennt ihre Akte nicht (oder spricht ohne Grund): „${z2}“`); // prettier-ignore
+    if (!/Buch der Seite nicht gelesen/.test(liegenZeile({ mb: 0, buecher: "", seite: { gelesen: false, wuchs: 0, akte: 1 } }))) f.push("die WIRKUNG des Akts trägt die Zeile der Seite nicht");
+    if (wahl === stichSeiteWahl && !stichSeiteSelbsttest(() => ({ lesen: true, hoch: 0, wuchs: 0 })).length) f.push("die Mutante „jeder Akt liest“ besteht");
+    return f;
+}
 // DIE GPU DES AKTS (treiber 1; OMEN 7.12. 03:38 · 04:27 · 04:36: drei „[Device] is lost“ an der 4851, je mit einem Fehler von nvlddmkm
 // „Error occurred on GPUID: 100“ 12 s bis 153 s VOR der Meldung der Seite, nie ein TDR 4101 — eine leichte Probe von 1,55 s Haupt-Faden
 // war grün, der Tod kam nach ihrem Ende, und kein Akt nannte die Arbeit, die die GPU hielt): am Ende jedes Akts fragt die Tür die
@@ -2372,7 +2420,7 @@ const liegenZeile = (l) => {
     if (l === undefined) return "";
     if (!l) return " · Speicher ungelesen";
     const mb = Math.round(l.mb);
-    return ` · ließ ${mb > 0 ? "+" : ""}${mb} MB${l.buecher ? ` (${l.buecher})` : ""}`;
+    return ` · ließ ${mb > 0 ? "+" : ""}${mb} MB${l.buecher ? ` (${l.buecher})` : ""}${stichSeiteZeile(l.seite)}`;
 };
 const WIRKUNG_DURCH_MS = 100; // RAIL: Antwort binnen 100 ms — darüber sieht der Spieler das Bild stehen
 // DAS BUCH DER LADUNGEN (takt 6; Schöpfer 6.12.: „ist der neustart der grund …“; Meister-Welt 6.12. 04:13 → 12:37: 33 Ladungen der
@@ -5880,12 +5928,13 @@ async function starte() {
     // Haupt-Faden der Seite — bei 512 KiB je Probe (≈ 1000 Proben in 500 MB) stand das Bild jedes Akts 300–600 ms (trivialer
     // `eval`: 391 · 403 · 546 ms). Ein Achtel der Proben ist ein Achtel des Baums; die Zahl bleibt erwartungstreu (jede Probe zählt
     // ihren Abstand), ihr Rauschen je Akt ±4 MiB — gelesen wird ein Zurücklassen in MB, nie ein Byte
-    const stich = { an: new WeakSet(), je: new Map() };
+    const stich = { an: new WeakSet(), je: new Map(), hoch: new WeakMap(), aus: new WeakMap() };
     // `buchen` false (fluss 52, die Reise): nur lesen, was lebt — die Buchung des Akts (`stich.je`, gegen die der nächste Akt seinen
     // Zuwachs misst) bleibt, wie sie war; dazu `stellen`, die lebenden Bytes je Stelle im Buch („gelaende-core netzNeu:617“)
     const stichLesen = async (buchen = true) => {
         const stellen = buchen ? null : new Map();
         let frisch = 0; // Isolate, deren Stichprobe eben begann (oder die diesmal nicht antworteten)
+        let seite = null; // was die Seite in diesem Akt tat (`stichSeiteWahl` → `stichSeiteZeile`)
         const karte = buchNamen();
         const ws = page.workers();
         const namen = fadenNamen(ws.map((f) => f.url()), ws.map((f) => fadenSelbst.get(f)));
@@ -5902,7 +5951,21 @@ async function starte() {
                     // endet, und die neue beginnt mit `stichByte`)
                     return void (await frist(c.send("HeapProfiler.enable").then(() => c.send("HeapProfiler.stopSampling").catch(() => null)).then(() => c.send("HeapProfiler.startSampling", { samplingInterval: SPEICHER.stichByte }))).catch(() => stich.an.delete(c))); // prettier-ignore
                 }
+                // die Seite nur am Wachsen (`stichSeiteWahl`): sonst trägt ihr Buch die letzte Lesung, und die Welt zeichnet durch
+                let wahl = null;
+                if (buchen && c === kopfCdp && stich.je.has(c)) {
+                    const h = await frist(c.send("Runtime.getHeapUsage")).catch(() => null);
+                    wahl = stichSeiteWahl(h && h !== "frist" ? h.totalSize : null, stich.hoch.get(c));
+                    stich.hoch.set(c, wahl.hoch);
+                    // die Seite trägt ihr Buch und sagt es (`stichSeiteZeile`); die Lesung nennt die Akte, über die ihr Zuwachs lief
+                    seite = wahl.lesen ? { gelesen: true, wuchs: wahl.wuchs, akte: (stich.aus.get(c) || 0) + 1 } : { gelesen: false, wuchs: wahl.wuchs, akte: (stich.aus.get(c) || 0) + 1 }; // prettier-ignore
+                    stich.aus.set(c, wahl.lesen ? 0 : seite.akte);
+                    if (!wahl.lesen) return void neu.set(c, stich.je.get(c));
+                }
+                const t0 = Date.now();
                 const p = await frist(c.send("HeapProfiler.getSamplingProfile")).catch(() => (stich.an.delete(c), null));
+                const nerv = stichSeiteNerv({ wahl, ms: Date.now() - t0 });
+                if (nerv) (console.log(`[tür] ${nerv}`), void page.evaluate((t) => window.anazhRealm && anazhRealm._bruchMelden && anazhRealm._bruchMelden(t), nerv).catch(() => {})); // prettier-ignore
                 if (p && p !== "frist") {
                     neu.set(c, heapBuecher(p.profile, karte, name));
                     if (stellen) heapBuecher(p.profile, karte, name, true).forEach((x, k) => stellen.set(k, (stellen.get(k) || 0) + x)); // prettier-ignore
@@ -5916,7 +5979,7 @@ async function starte() {
         if (buchen) stich.je = neu;
         const lebt = new Map();
         for (const m of neu.values()) m.forEach((x, b) => lebt.set(b, (lebt.get(b) || 0) + x));
-        return { d, lebt, stellen, frisch };
+        return { d, lebt, stellen, frisch, seite };
     };
     // EINE LESUNG JE AKT (fluss 49): was der Akt liegen ließ, gelesen EINMAL — vor seiner Antwort (neben der Uhr des Bilds, `wirkung`
     // trägt es zum Macher) und gebucht danach (`speicherZeile`: die Zeile im Log, `speicher.je`); dieselbe Zusage für beide Leser
@@ -5924,7 +5987,7 @@ async function starte() {
     const aktLiegen = (akt) =>
         akt.liegen ||
         (akt.liegen = stichLesen().then(
-            (B) => (B ? { mb: [...B.d.values()].reduce((a, x) => a + x, 0) / 1048576, buecher: buchZeile(B.d, 1048576), B } : null),
+            (B) => (B ? { mb: [...B.d.values()].reduce((a, x) => a + x, 0) / 1048576, buecher: buchZeile(B.d, 1048576), seite: B.seite, B } : null),
             () => null
         ));
     // DER SCHNAPPSCHUSS DER LEINWAND (`schwarzUrteil`): die Mitte der Leinwand `[x, y, w, h]` (CSS-Pixel) auf SCHWARZ.breite px, als PNG
@@ -25648,7 +25711,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         return;
     }
     else if (cmd === "probe" && SELBST) {
-        selbsttestEnde(gpuSelbsttestAlle(), "die GPU des Akts: die gesunde Schlange ist grün und nennt ihre längste Arbeit mit Aufrufen, Dreiecken, MB und neuen Pipelines, das verlorene Gerät, „Device is lost“ im Akt und ein Auftrag, der die GPU über TdrDelay 2 s hielt, sind ROT, die Schlange über 2 s steht als Zeile mit ihrer Dauer (TdrDelay gilt je Paket), der Auftrag über 500 ms steht ÜBER DEM BAND, der Faden, der hielt, heißt so; zwei Mutanten bestehen nicht (ohne Gerät, das Rot der Schlange)"); // prettier-ignore
+        selbsttestEnde([...gpuSelbsttestAlle(), ...stichSeiteSelbsttest()], "der Sammler der Seite nur am Wachsen (stichSeiteWahl, Nerv stichSeiteNerv) · die GPU des Akts:die gesunde Schlange ist grün und nennt ihre längste Arbeit mit Aufrufen, Dreiecken, MB und neuen Pipelines, das verlorene Gerät, „Device is lost“ im Akt und ein Auftrag, der die GPU über TdrDelay 2 s hielt, sind ROT, die Schlange über 2 s steht als Zeile mit ihrer Dauer (TdrDelay gilt je Paket), der Auftrag über 500 ms steht ÜBER DEM BAND, der Faden, der hielt, heißt so; zwei Mutanten bestehen nicht (ohne Gerät, das Rot der Schlange)"); // prettier-ignore
         process.exit(0);
     } else if (cmd === "probe") {
         require("./lib/urteil-zeile.cjs").urteiltSelbst(); // der Exit der Probe ist ihr Urteil (wie am Tausch)
