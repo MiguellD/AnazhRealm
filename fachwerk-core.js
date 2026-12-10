@@ -7807,6 +7807,13 @@
     alle.forEach((b,ai)=>{ deck(b); for(const f of za[ai].fr) deck(f.v); }); }
   // DER STOFF ALTERT AM BAU (haus-stoff-1, `stoffAlter`): nach der Deckung des Orts trägt jeder Bau und jede Fassung die Palette seines Alters im Jahr des Orts (T) — Holz im Wetter, der Teer des Rangs, das Deck-Alter des Reets
   alle.forEach((b,ai)=>{ b.col=stoffAlter(b,T,DP.klima); for(const f of za[ai].fr) f.v.col=stoffAlter(f.v,T,DP.klima); });
+  // DER STAND JE HAUS (B12, samen-core `standLos`): das Los aus dem Wohl seines Haushalts (Vielfaches des Medians), dem Jahr des Orts
+  // und der Saat des Baus — absolut, ein reicher Ort steht höher; jede Fassung trägt den Stand ihres Hauses, `buildInstance` liest
+  // ihn als Schaden Sw (Silva, de Brito et al. 2021); bis hier stand jedes Haus bei 0,5
+  { const SK=samenKern();
+    alle.forEach((b,ai)=>{ const se=Number.isFinite(b.seed)?b.seed:SK.samenHash(DP.seed+':stand:'+ai), s=SK.standLos(b.wohl,jahr,se), br=SK.standLosBruch(b.wohl,jahr,se,s);
+      if(br) throw new Error("fachwerk DORF: der Stand des Hauses "+ai+" bricht — "+br.was+" "+br.wert+" außer "+br.band.join("–")+" (samen-core STAND_LOS, English Housing Survey) · Täter: fachwerk-core.js DORF"); // prettier-ignore
+      b.stand=s; for(const f of za[ai].fr) f.v.stand=s; }); }
   // DER GEHALTENE HIMMEL HEBT DAS DACH (`himmelNeigung`): nach dem Ort der Himmel, den der Spieler hält — jeder Bau und jede Fassung
   if(DP.himmel!=null){ const hebe=b=>{ b.pitchDeg=himmelNeigung(b, b.pitchDeg, DP.himmel); }; alle.forEach((b,ai)=>{ hebe(b); for(const f of za[ai].fr) hebe(f.v); }); }
   return {seed:DP.seed||1, name:ORTSNAME(region, DP.seed||1, DP.mundart), mundart:DP.mundart||null, region, groesse, netzKlasse, kernel, jahr, spanne, staedtisch, houses, lose, nGestalt:alle.length-nBurg-(herr&&!muenze?1:0), grammatik, zugHandwerk, chronik:C,
@@ -10823,12 +10830,12 @@
         // `_gefuegeStoff` liest sie (Abplatzen, Spritzsaum, Läufer, Grau); die Bytes des Baus bleiben gleich
         var SKs = samenKern(), sw = SKs.standSchaden(p.stand), swb = SKs.standSchadenBruch(p.stand, sw);
         if (swb) throw new Error("fachwerk buildInstance: der Schaden des Stands bricht — " + swb.was + " " + swb.wert + " außer " + swb.band.join("–") + " bei Stand " + p.stand + " (samen-core STAND_SCHADEN, Silva, de Brito et al. 2021) · Täter: fachwerk-core.js buildInstance"); // prettier-ignore
+        // DORF-ERLEBNIS — die separierten Tür-Flügel (nur Stufe 0) reisen als
+        // eigene Kinder mit Scharnier-userData mit (der porta-Flügel-Pfad); sie tragen den Schaden ihres Hauses wie jede Wand
+        if (gm.__tuerFluegel) for (var tf = 0; tf < gm.__tuerFluegel.length; tf++) g.add(gm.__tuerFluegel[tf]);
         g.traverse(function (o) {
             if (o.geometry) o.geometry.userData.__stand = sw;
         });
-        // DORF-ERLEBNIS — die separierten Tür-Flügel (nur Stufe 0) reisen als
-        // eigene Kinder mit Scharnier-userData mit (der porta-Flügel-Pfad).
-        if (gm.__tuerFluegel) for (var tf = 0; tf < gm.__tuerFluegel.length; tf++) g.add(gm.__tuerFluegel[tf]);
         g.updateMatrixWorld(true);
         // DIE HÜLLE (Welle L): JEDE Stufe trägt die Solids des Gesetzbuchs (die der Stufe 0 — begehbar, Tür offen, die
         // Hofmauer zu); die Welt kollidiert in jeder Ferne, wie das Haus nah gezeichnet ist, nie mit einer Stufen-Box.

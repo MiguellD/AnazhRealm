@@ -668,6 +668,46 @@
         if (standSchaden(Math.min(1, (stand || 0) + 0.01), G) > sw + 1e-12) return { was: "fällt", wert: sw, band: [0, sw] };
         return null;
     }
+    // DER STAND JE HAUS (B12 fünfter Lauf, Koordinator 10.12.: „der Stand eines Hauses ist eine Funktion aus Saat, Ort, Welt-Uhr und
+    // dem Wohl seines Haushalts … absolut, nie der Rang im Dorf“): das Wohl w ist das Vielfache des Medians (dieselbe Achse wie
+    // `standVermoegen`), sein Rang im Vermögen der Zeit z_w = ln w ÷ σ(Jahr); der Stand des HAUSES ist Φ(ρ · z_w + √(1 − ρ²) · η) mit
+    // η ~ N(0, 1) aus der Saat des Baus — gleich auf jedem Peer, nie gehalten. ρ ist die Bindung des Zustands an das Geld; Quelle:
+    // English Housing Survey (Live Table DA3203, gelesen bei der Health Foundation 2023: im untersten Fünftel des Einkommens 17,4 %
+    // der Haushalte in Wohnungen unter dem Mindeststandard, im obersten 10,4 % — das Verhältnis 1,67; EHS 2024–25: 14–17 % gegen 12 %,
+    // 1,2–1,4). ρ = 0,11 trägt 1,55, die Mitte; die Grenze des Lebensendes (Sw ≥ 0,20, Silva, de Brito et al. 2021) liegt bei
+    // 1 − √(0,2 ÷ 0,3) = 18,4 % der Häuser (EHS 2022 je Besitzform 10–21 %). Ein reicher Ort steht höher, ein armer tiefer — mit
+    // derselben Streuung, die die Daten zeigen: das Geld erklärt wenig vom Zustand. `seed` → der Strom des Salzes STAND_LOS.salz
+    // prettier-ignore
+    const STAND_LOS = Object.freeze({ rho: 0.11, verhaeltnis: Object.freeze([1.2, 1.7]), lebensende: 0.2, band: Object.freeze([0.1, 0.21]), salz: 0x5a7d });
+    function standLos(wohl, jahr, seed, P) {
+        const G = P || STAND_LOS, w = Number.isFinite(wohl) && wohl > 0 ? wohl : 1;
+        const u = Math.min(1 - 1e-9, Math.max(1e-9, salzStrom(seed >>> 0, G.salz)()));
+        return normalVerteilung(G.rho * (Math.log(w) / standSigma(jahr)) + Math.sqrt(1 - G.rho * G.rho) * normalQuantil(u));
+    }
+    // das Verhältnis des Lebensendes im untersten zum obersten Fünftel des Vermögens, das ρ trägt: ∫ φ(x) · Φ((c − ρx) ÷ √(1 − ρ²))
+    // über x < −q₀,₈ gegen x > q₀,₈ (Trapez, 400 Schritte) — einmal je Gesetz gerechnet, der Nerv liest die Zahl
+    const losVerhaeltnis = new Map();
+    function standLosVerhaeltnis(P) {
+        const G = P || STAND_LOS;
+        if (losVerhaeltnis.has(G)) return losVerhaeltnis.get(G);
+        const c = normalQuantil(1 - Math.sqrt(G.lebensende / STAND_SCHADEN.max)), q = normalQuantil(0.8), r = Math.sqrt(1 - G.rho * G.rho);
+        const teil = (a, b) => { let f = 0; const h = (b - a) / 400; for (let i = 0; i <= 400; i++) { const x = a + i * h; f += (i % 400 ? 1 : 0.5) * Math.exp(-x * x / 2) * normalVerteilung((c - G.rho * x) / r); } return f * h; }; // prettier-ignore
+        const v = teil(-8, -q) / teil(q, 8);
+        losVerhaeltnis.set(G, v);
+        return v;
+    }
+    // DER NERV DES STANDS JE HAUS (die Ratsche auf dem Wert, den der Ort ohnehin setzt, O(1)): der Stand in (0, 1) und das Los seines
+    // Wohls, Jahrs und seiner Saat; mehr Wohl nie tieferer Stand; die Grenze des Lebensendes und das Verhältnis der Fünftel, das ρ
+    // trägt, im Band der Quelle → null (hält) | { was, wert, band }. `P` (optional) prüft ein anderes Gesetz
+    function standLosBruch(wohl, jahr, seed, s, P) {
+        const G = P || STAND_LOS, soll = standLos(wohl, jahr, seed, G), grenze = 1 - Math.sqrt(G.lebensende / STAND_SCHADEN.max), v = standLosVerhaeltnis(G); // prettier-ignore
+        if (!(s > 0 && s < 1)) return { was: "stand", wert: s, band: [0, 1] };
+        if (Math.abs(s - soll) > 1e-12) return { was: "los", wert: s, band: [soll, soll] };
+        if (G.rho > 0 && !(standLos((wohl > 0 ? wohl : 1) * 2, jahr, seed, G) > s)) return { was: "wohl", wert: s, band: [s, 1] };
+        if (!(grenze >= G.band[0] && grenze <= G.band[1])) return { was: "lebensende", wert: grenze, band: G.band };
+        if (!(v >= G.verhaeltnis[0] && v <= G.verhaeltnis[1])) return { was: "fünftel", wert: v, band: G.verhaeltnis };
+        return null;
+    }
 
     // DIE SAAT DER EINGANGS-WELT (Welle saat-argument): die Wurzel der Welt, die ohne genannte Saat geboren wird (brandneuer
     // Spieler, ein Save ohne Saat) — hier EINMAL, weil Seite, Faden und Studio sie lesen. Ihr EINER Leser in der Welt ist das Heil
@@ -713,6 +753,10 @@
         STAND_SCHADEN: STAND_SCHADEN,
         standSchaden: standSchaden,
         standSchadenBruch: standSchadenBruch,
+        STAND_LOS: STAND_LOS,
+        standLos: standLos,
+        standLosVerhaeltnis: standLosVerhaeltnis,
+        standLosBruch: standLosBruch,
         VERSION: VERSION,
         STUDIO_VERTRAG: 1, // G4.3 — EINE Versions-Semantik
         FUNKTION: 1, // studio-vertrag §9 — ein Gesetz-Kern: reine Funktionen, keine Rezepte, keine Gestalt

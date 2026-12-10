@@ -831,8 +831,12 @@ const foundryKanal = (() => {
             // DIE LAGE JE ECKE ebenso (fachwerk `geometry.userData.__lage`, GEFUEGE_GESETZ.lauf: die Tiefe unter dem Dach) — sie
             // reist als `aLage`, wo die Geometrie keine eigene trägt, und mit ihr die Zeile je Ecke (die Welt liest beide als Paar)
             const ll = geo.userData && geo.userData.__lage;
-            if (!out.aLage && ll && ll.length === A.position.count * 2) {
-                out.aLage = { array: Float32Array.from(ll), itemSize: 2 };
+            // ein Stoff des Verbands ohne eigene Lage (Balken, Tür, Latte: `__lage` trägt nur die Wand) und mit Schaden des Stands
+            // trägt die Lage 0 · 0 — dieselbe, die der Bau-Satz einer fehlenden gibt —, damit die dritte Stelle ihn erreicht
+            const swV = +(geo.userData && geo.userData.__stand) || 0;
+            const lage = ll && ll.length === A.position.count * 2 ? ll : swV > 0 ? new Float32Array(A.position.count * 2) : null;
+            if (!out.aLage && lage) {
+                out.aLage = { array: Float32Array.from(lage), itemSize: 2 };
                 if (!out.aVerband) out.aVerband = { array: new Float32Array(A.position.count).fill(out.mat.verband), itemSize: 1 };
             }
         }

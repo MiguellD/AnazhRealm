@@ -428,6 +428,11 @@ function pruefe(karte) {
             const sw0 = SC.standSchaden(0);
             if (!(sw0 >= 0.2 && sw0 <= 0.3) || SC.standSchaden(1) !== 0) rot.push(`H15 samen-core.js: der Schaden trägt seine Quelle nicht (Sw Stand 0 ${sw0}, Stand 1 ${SC.standSchaden(1)} statt 0,20–0,30 und 0)`); // prettier-ignore
             if (SC.standSchadenBruch(0.4, SC.standSchaden(0.4)) || !SC.standSchadenBruch(0.4, 0.2, { max: 0.5, band: [0.2, 0.3], potenz: 2 }) || !SC.standSchadenBruch(0.4, 0.29)) rot.push("H15 samen-core.js: der Nerv `standSchadenBruch` schweigt am Bruch oder feuert ohne"); // prettier-ignore
+            // DAS LOS DES STANDS (B12 fünfter Lauf, English Housing Survey): Φ(ρ · ln w ÷ σ + √(1 − ρ²) · η); das Verhältnis des
+            // Lebensendes im untersten zum obersten Fünftel im Band 1,2–1,7; der Nerv `standLosBruch` still am Gesetz, laut an einem
+            // falschen Stand, an einem Stand außerhalb (0, 1) und an ρ 0,6 (Verhältnis außer dem Band)
+            const vf = SC.standLosVerhaeltnis(), sl = SC.standLos(1, 1700, 4711), P6 = { ...SC.STAND_LOS, rho: 0.6 };
+            if (!(vf >= 1.2 && vf <= 1.7) || !(SC.standLos(3, 1700, 4711) > sl) || SC.standLosBruch(1, 1700, 4711, sl) || !SC.standLosBruch(1, 1700, 4711, sl + 0.01) || !SC.standLosBruch(1, 1700, 4711, 1) || !SC.standLosBruch(1, 1700, 4711, SC.standLos(1, 1700, 4711, P6), P6)) rot.push(`H15 samen-core.js: der Nerv \`standLosBruch\` schweigt am Bruch oder feuert ohne, oder das Los trägt sein Wohl nicht (Fünftel ${vf.toFixed(2)})`); // prettier-ignore
         }
         // die Tafeln der Bücher nennen ihre Zeile beim Namen einer (Unter-)Epoche — ein Jahr als Schwelle einer Tafel ist der Zwilling
         // der Zeit (B12 zweiter Lauf: REGION_HIST, TRACHT, die Legenden EPOCHEN, das Mittelalter des Wagens)
