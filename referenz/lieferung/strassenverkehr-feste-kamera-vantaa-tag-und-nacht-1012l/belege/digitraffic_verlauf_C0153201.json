@@ -1,0 +1,551 @@
+{
+ "quelle": "https://tie.digitraffic.fi/api/weathercam/v1/stations/C01532/history",
+ "abgerufen": "2026-12-10",
+ "hinweis": "Verlauf Preset C0153201 mit lastModified (UTC) und sizeBytes; die Bild-URL je gewaehlter Version steht in INDEX.csv Spalte url",
+ "verlauf": [
+  {
+   "lastModified": "2026-12-09T18:06:56Z",
+   "sizeBytes": 135705
+  },
+  {
+   "lastModified": "2026-12-09T18:17:00Z",
+   "sizeBytes": 138866
+  },
+  {
+   "lastModified": "2026-12-09T18:26:55Z",
+   "sizeBytes": 133018
+  },
+  {
+   "lastModified": "2026-12-09T18:36:52Z",
+   "sizeBytes": 143177
+  },
+  {
+   "lastModified": "2026-12-09T18:46:55Z",
+   "sizeBytes": 143628
+  },
+  {
+   "lastModified": "2026-12-09T18:56:55Z",
+   "sizeBytes": 145292
+  },
+  {
+   "lastModified": "2026-12-09T19:06:56Z",
+   "sizeBytes": 146752
+  },
+  {
+   "lastModified": "2026-12-09T19:16:53Z",
+   "sizeBytes": 158745
+  },
+  {
+   "lastModified": "2026-12-09T19:27:01Z",
+   "sizeBytes": 147109
+  },
+  {
+   "lastModified": "2026-12-09T19:36:59Z",
+   "sizeBytes": 131052
+  },
+  {
+   "lastModified": "2026-12-09T19:46:59Z",
+   "sizeBytes": 138853
+  },
+  {
+   "lastModified": "2026-12-09T19:56:56Z",
+   "sizeBytes": 137245
+  },
+  {
+   "lastModified": "2026-12-09T20:06:54Z",
+   "sizeBytes": 136176
+  },
+  {
+   "lastModified": "2026-12-09T20:16:52Z",
+   "sizeBytes": 135858
+  },
+  {
+   "lastModified": "2026-12-09T20:26:57Z",
+   "sizeBytes": 122489
+  },
+  {
+   "lastModified": "2026-12-09T20:36:57Z",
+   "sizeBytes": 137147
+  },
+  {
+   "lastModified": "2026-12-09T20:46:55Z",
+   "sizeBytes": 136812
+  },
+  {
+   "lastModified": "2026-12-09T20:56:53Z",
+   "sizeBytes": 121143
+  },
+  {
+   "lastModified": "2026-12-09T21:06:50Z",
+   "sizeBytes": 122054
+  },
+  {
+   "lastModified": "2026-12-09T21:16:56Z",
+   "sizeBytes": 138081
+  },
+  {
+   "lastModified": "2026-12-09T21:26:57Z",
+   "sizeBytes": 127503
+  },
+  {
+   "lastModified": "2026-12-09T21:36:57Z",
+   "sizeBytes": 132424
+  },
+  {
+   "lastModified": "2026-12-09T21:46:56Z",
+   "sizeBytes": 129460
+  },
+  {
+   "lastModified": "2026-12-09T21:56:56Z",
+   "sizeBytes": 129530
+  },
+  {
+   "lastModified": "2026-12-09T22:06:29Z",
+   "sizeBytes": 123286
+  },
+  {
+   "lastModified": "2026-12-09T22:16:59Z",
+   "sizeBytes": 136907
+  },
+  {
+   "lastModified": "2026-12-09T22:26:58Z",
+   "sizeBytes": 130389
+  },
+  {
+   "lastModified": "2026-12-09T22:36:54Z",
+   "sizeBytes": 128953
+  },
+  {
+   "lastModified": "2026-12-09T22:46:55Z",
+   "sizeBytes": 130899
+  },
+  {
+   "lastModified": "2026-12-09T22:56:53Z",
+   "sizeBytes": 132816
+  },
+  {
+   "lastModified": "2026-12-09T23:06:54Z",
+   "sizeBytes": 138567
+  },
+  {
+   "lastModified": "2026-12-09T23:17:00Z",
+   "sizeBytes": 129833
+  },
+  {
+   "lastModified": "2026-12-09T23:26:56Z",
+   "sizeBytes": 129301
+  },
+  {
+   "lastModified": "2026-12-09T23:37:00Z",
+   "sizeBytes": 120718
+  },
+  {
+   "lastModified": "2026-12-09T23:46:56Z",
+   "sizeBytes": 130201
+  },
+  {
+   "lastModified": "2026-12-09T23:56:54Z",
+   "sizeBytes": 128028
+  },
+  {
+   "lastModified": "2026-12-10T00:06:56Z",
+   "sizeBytes": 131776
+  },
+  {
+   "lastModified": "2026-12-10T00:17:02Z",
+   "sizeBytes": 130546
+  },
+  {
+   "lastModified": "2026-12-10T00:27:02Z",
+   "sizeBytes": 129412
+  },
+  {
+   "lastModified": "2026-12-10T00:36:56Z",
+   "sizeBytes": 127876
+  },
+  {
+   "lastModified": "2026-12-10T00:46:55Z",
+   "sizeBytes": 127916
+  },
+  {
+   "lastModified": "2026-12-10T00:56:54Z",
+   "sizeBytes": 129763
+  },
+  {
+   "lastModified": "2026-12-10T01:06:57Z",
+   "sizeBytes": 122112
+  },
+  {
+   "lastModified": "2026-12-10T01:16:56Z",
+   "sizeBytes": 131471
+  },
+  {
+   "lastModified": "2026-12-10T01:27:19Z",
+   "sizeBytes": 138974
+  },
+  {
+   "lastModified": "2026-12-10T01:36:56Z",
+   "sizeBytes": 137290
+  },
+  {
+   "lastModified": "2026-12-10T01:46:54Z",
+   "sizeBytes": 127354
+  },
+  {
+   "lastModified": "2026-12-10T01:56:55Z",
+   "sizeBytes": 133955
+  },
+  {
+   "lastModified": "2026-12-10T02:06:56Z",
+   "sizeBytes": 128515
+  },
+  {
+   "lastModified": "2026-12-10T02:16:54Z",
+   "sizeBytes": 124061
+  },
+  {
+   "lastModified": "2026-12-10T02:26:53Z",
+   "sizeBytes": 126750
+  },
+  {
+   "lastModified": "2026-12-10T02:36:54Z",
+   "sizeBytes": 137583
+  },
+  {
+   "lastModified": "2026-12-10T02:46:56Z",
+   "sizeBytes": 127725
+  },
+  {
+   "lastModified": "2026-12-10T02:56:55Z",
+   "sizeBytes": 136697
+  },
+  {
+   "lastModified": "2026-12-10T03:06:54Z",
+   "sizeBytes": 146711
+  },
+  {
+   "lastModified": "2026-12-10T03:16:57Z",
+   "sizeBytes": 130450
+  },
+  {
+   "lastModified": "2026-12-10T03:26:54Z",
+   "sizeBytes": 129850
+  },
+  {
+   "lastModified": "2026-12-10T03:36:57Z",
+   "sizeBytes": 126683
+  },
+  {
+   "lastModified": "2026-12-10T03:46:55Z",
+   "sizeBytes": 126948
+  },
+  {
+   "lastModified": "2026-12-10T03:56:55Z",
+   "sizeBytes": 125334
+  },
+  {
+   "lastModified": "2026-12-10T04:06:54Z",
+   "sizeBytes": 132597
+  },
+  {
+   "lastModified": "2026-12-10T04:16:54Z",
+   "sizeBytes": 129887
+  },
+  {
+   "lastModified": "2026-12-10T04:26:53Z",
+   "sizeBytes": 121655
+  },
+  {
+   "lastModified": "2026-12-10T04:36:54Z",
+   "sizeBytes": 145482
+  },
+  {
+   "lastModified": "2026-12-10T04:47:01Z",
+   "sizeBytes": 139054
+  },
+  {
+   "lastModified": "2026-12-10T04:56:55Z",
+   "sizeBytes": 136675
+  },
+  {
+   "lastModified": "2026-12-10T05:06:56Z",
+   "sizeBytes": 133932
+  },
+  {
+   "lastModified": "2026-12-10T05:16:58Z",
+   "sizeBytes": 141933
+  },
+  {
+   "lastModified": "2026-12-10T05:26:55Z",
+   "sizeBytes": 140611
+  },
+  {
+   "lastModified": "2026-12-10T05:36:55Z",
+   "sizeBytes": 139562
+  },
+  {
+   "lastModified": "2026-12-10T05:46:54Z",
+   "sizeBytes": 151554
+  },
+  {
+   "lastModified": "2026-12-10T05:56:57Z",
+   "sizeBytes": 146865
+  },
+  {
+   "lastModified": "2026-12-10T06:06:53Z",
+   "sizeBytes": 140095
+  },
+  {
+   "lastModified": "2026-12-10T06:16:54Z",
+   "sizeBytes": 139918
+  },
+  {
+   "lastModified": "2026-12-10T06:26:55Z",
+   "sizeBytes": 140439
+  },
+  {
+   "lastModified": "2026-12-10T06:36:55Z",
+   "sizeBytes": 144689
+  },
+  {
+   "lastModified": "2026-12-10T06:46:55Z",
+   "sizeBytes": 156958
+  },
+  {
+   "lastModified": "2026-12-10T06:56:52Z",
+   "sizeBytes": 184188
+  },
+  {
+   "lastModified": "2026-12-10T07:06:54Z",
+   "sizeBytes": 178179
+  },
+  {
+   "lastModified": "2026-12-10T07:16:54Z",
+   "sizeBytes": 180318
+  },
+  {
+   "lastModified": "2026-12-10T07:26:54Z",
+   "sizeBytes": 183014
+  },
+  {
+   "lastModified": "2026-12-10T07:36:55Z",
+   "sizeBytes": 197594
+  },
+  {
+   "lastModified": "2026-12-10T07:46:55Z",
+   "sizeBytes": 177501
+  },
+  {
+   "lastModified": "2026-12-10T07:56:54Z",
+   "sizeBytes": 176288
+  },
+  {
+   "lastModified": "2026-12-10T08:06:55Z",
+   "sizeBytes": 199184
+  },
+  {
+   "lastModified": "2026-12-10T09:15:03Z",
+   "sizeBytes": 190770
+  },
+  {
+   "lastModified": "2026-12-10T09:40:42Z",
+   "sizeBytes": 211881
+  },
+  {
+   "lastModified": "2026-12-10T09:54:54Z",
+   "sizeBytes": 214088
+  },
+  {
+   "lastModified": "2026-12-10T10:05:22Z",
+   "sizeBytes": 209084
+  },
+  {
+   "lastModified": "2026-12-10T10:15:23Z",
+   "sizeBytes": 200457
+  },
+  {
+   "lastModified": "2026-12-10T10:25:31Z",
+   "sizeBytes": 207824
+  },
+  {
+   "lastModified": "2026-12-10T10:35:28Z",
+   "sizeBytes": 198420
+  },
+  {
+   "lastModified": "2026-12-10T10:45:26Z",
+   "sizeBytes": 185812
+  },
+  {
+   "lastModified": "2026-12-10T10:55:29Z",
+   "sizeBytes": 192410
+  },
+  {
+   "lastModified": "2026-12-10T11:05:24Z",
+   "sizeBytes": 196491
+  },
+  {
+   "lastModified": "2026-12-10T11:15:28Z",
+   "sizeBytes": 196515
+  },
+  {
+   "lastModified": "2026-12-10T11:25:31Z",
+   "sizeBytes": 190623
+  },
+  {
+   "lastModified": "2026-12-10T11:35:26Z",
+   "sizeBytes": 190897
+  },
+  {
+   "lastModified": "2026-12-10T11:45:27Z",
+   "sizeBytes": 178306
+  },
+  {
+   "lastModified": "2026-12-10T11:55:27Z",
+   "sizeBytes": 186796
+  },
+  {
+   "lastModified": "2026-12-10T12:05:22Z",
+   "sizeBytes": 183633
+  },
+  {
+   "lastModified": "2026-12-10T12:15:27Z",
+   "sizeBytes": 182945
+  },
+  {
+   "lastModified": "2026-12-10T12:25:30Z",
+   "sizeBytes": 185781
+  },
+  {
+   "lastModified": "2026-12-10T12:35:31Z",
+   "sizeBytes": 180239
+  },
+  {
+   "lastModified": "2026-12-10T12:45:27Z",
+   "sizeBytes": 181930
+  },
+  {
+   "lastModified": "2026-12-10T12:55:26Z",
+   "sizeBytes": 177341
+  },
+  {
+   "lastModified": "2026-12-10T13:05:23Z",
+   "sizeBytes": 163068
+  },
+  {
+   "lastModified": "2026-12-10T13:15:29Z",
+   "sizeBytes": 160191
+  },
+  {
+   "lastModified": "2026-12-10T13:25:28Z",
+   "sizeBytes": 162667
+  },
+  {
+   "lastModified": "2026-12-10T13:35:28Z",
+   "sizeBytes": 133824
+  },
+  {
+   "lastModified": "2026-12-10T13:45:25Z",
+   "sizeBytes": 156948
+  },
+  {
+   "lastModified": "2026-12-10T13:55:25Z",
+   "sizeBytes": 139805
+  },
+  {
+   "lastModified": "2026-12-10T14:05:27Z",
+   "sizeBytes": 146406
+  },
+  {
+   "lastModified": "2026-12-10T14:15:27Z",
+   "sizeBytes": 147429
+  },
+  {
+   "lastModified": "2026-12-10T14:25:23Z",
+   "sizeBytes": 134508
+  },
+  {
+   "lastModified": "2026-12-10T14:35:26Z",
+   "sizeBytes": 137487
+  },
+  {
+   "lastModified": "2026-12-10T14:45:32Z",
+   "sizeBytes": 141663
+  },
+  {
+   "lastModified": "2026-12-10T14:55:27Z",
+   "sizeBytes": 136167
+  },
+  {
+   "lastModified": "2026-12-10T15:05:30Z",
+   "sizeBytes": 142846
+  },
+  {
+   "lastModified": "2026-12-10T15:15:26Z",
+   "sizeBytes": 130942
+  },
+  {
+   "lastModified": "2026-12-10T15:25:32Z",
+   "sizeBytes": 129641
+  },
+  {
+   "lastModified": "2026-12-10T15:35:28Z",
+   "sizeBytes": 132391
+  },
+  {
+   "lastModified": "2026-12-10T15:45:28Z",
+   "sizeBytes": 128236
+  },
+  {
+   "lastModified": "2026-12-10T15:55:24Z",
+   "sizeBytes": 139969
+  },
+  {
+   "lastModified": "2026-12-10T16:05:28Z",
+   "sizeBytes": 143752
+  },
+  {
+   "lastModified": "2026-12-10T16:15:29Z",
+   "sizeBytes": 138083
+  },
+  {
+   "lastModified": "2026-12-10T16:25:25Z",
+   "sizeBytes": 125573
+  },
+  {
+   "lastModified": "2026-12-10T16:35:27Z",
+   "sizeBytes": 150550
+  },
+  {
+   "lastModified": "2026-12-10T16:45:27Z",
+   "sizeBytes": 139255
+  },
+  {
+   "lastModified": "2026-12-10T16:55:27Z",
+   "sizeBytes": 134207
+  },
+  {
+   "lastModified": "2026-12-10T17:05:24Z",
+   "sizeBytes": 144572
+  },
+  {
+   "lastModified": "2026-12-10T17:15:24Z",
+   "sizeBytes": 135426
+  },
+  {
+   "lastModified": "2026-12-10T17:25:24Z",
+   "sizeBytes": 150299
+  },
+  {
+   "lastModified": "2026-12-10T17:35:23Z",
+   "sizeBytes": 177935
+  },
+  {
+   "lastModified": "2026-12-10T17:45:27Z",
+   "sizeBytes": 138407
+  },
+  {
+   "lastModified": "2026-12-10T17:55:30Z",
+   "sizeBytes": 130394
+  }
+ ]
+}

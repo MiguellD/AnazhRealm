@@ -1,0 +1,9 @@
+{
+ "quelle": "https://tie.digitraffic.fi/swagger/openapi.json",
+ "abgerufen": "2026-12-10",
+ "titel": "Digitraffic Road API",
+ "lizenz": {
+  "name": "Creative Commons 4.0 BY",
+  "url": "https://creativecommons.org/licenses/by/4.0/"
+ }
+}

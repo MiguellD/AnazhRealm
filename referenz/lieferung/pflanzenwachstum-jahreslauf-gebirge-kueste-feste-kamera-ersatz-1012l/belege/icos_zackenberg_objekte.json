@@ -1,0 +1,317 @@
+{
+ "quelle": "ICOS Data Portal, meta.icos-cp.eu/objects/<id> (JSON)",
+ "abgerufen": "2026-12-10",
+ "objekte": [
+  {
+   "bild": "GL-ZaF_PHEN_20260611110601_C01.jpg",
+   "objekt": "fG4OK2HXYtS_mUxRDu6-EypS",
+   "zip": "GL-ZaF_PHEN_20260611_C01.zip",
+   "pid": "11676/fG4OK2HXYtS_mUxRDu6-EypS",
+   "titel": "ICOS ETC Daily phenocam images from Zackenberg Fen",
+   "lizenz": {
+    "baseLicence": "https://creativecommons.org/licenses/by/4.0",
+    "name": "ICOS CCBY4 Data Licence",
+    "url": "http://meta.icos-cp.eu/ontologies/cpmeta/icosLicence",
+    "webpage": "https://data.icos-cp.eu/licence"
+   },
+   "intervall": {
+    "start": "2026-06-10T22:00:00Z",
+    "stop": "2026-06-11T22:00:00Z"
+   },
+   "station": "Zackenberg Fen",
+   "lat": 74.48152,
+   "lon": -20.555773,
+   "alt": 42.0,
+   "version": "neueste Version"
+  },
+  {
+   "bild": "GL-ZaF_PHEN_20260619110601_C01.jpg",
+   "objekt": "VxazdMltYJfHAhuRAIve4hU_",
+   "zip": "GL-ZaF_PHEN_20260619_C01.zip",
+   "pid": "11676/VxazdMltYJfHAhuRAIve4hU_",
+   "titel": "ICOS ETC Daily phenocam images from Zackenberg Fen",
+   "lizenz": {
+    "baseLicence": "https://creativecommons.org/licenses/by/4.0",
+    "name": "ICOS CCBY4 Data Licence",
+    "url": "http://meta.icos-cp.eu/ontologies/cpmeta/icosLicence",
+    "webpage": "https://data.icos-cp.eu/licence"
+   },
+   "intervall": {
+    "start": "2026-06-18T22:00:00Z",
+    "stop": "2026-06-19T22:00:00Z"
+   },
+   "station": "Zackenberg Fen",
+   "lat": 74.48152,
+   "lon": -20.555773,
+   "alt": 42.0,
+   "version": "neueste Version"
+  },
+  {
+   "bild": "GL-ZaF_PHEN_20260627110602_C01.jpg",
+   "objekt": "L2nxemFACRjorc9ulTCZXaxr",
+   "zip": "GL-ZaF_PHEN_20260627_C01.zip",
+   "pid": "11676/L2nxemFACRjorc9ulTCZXaxr",
+   "titel": "ICOS ETC Daily phenocam images from Zackenberg Fen",
+   "lizenz": {
+    "baseLicence": "https://creativecommons.org/licenses/by/4.0",
+    "name": "ICOS CCBY4 Data Licence",
+    "url": "http://meta.icos-cp.eu/ontologies/cpmeta/icosLicence",
+    "webpage": "https://data.icos-cp.eu/licence"
+   },
+   "intervall": {
+    "start": "2026-06-26T22:00:00Z",
+    "stop": "2026-06-27T22:00:00Z"
+   },
+   "station": "Zackenberg Fen",
+   "lat": 74.48152,
+   "lon": -20.555773,
+   "alt": 42.0,
+   "version": "neueste Version"
+  },
+  {
+   "bild": "GL-ZaF_PHEN_20260705110602_C01.jpg",
+   "objekt": "0sHWe3ixtcCf9pe4cuRHTgxo",
+   "zip": "GL-ZaF_PHEN_20260705_C01.zip",
+   "pid": "11676/0sHWe3ixtcCf9pe4cuRHTgxo",
+   "titel": "ICOS ETC Daily phenocam images from Zackenberg Fen",
+   "lizenz": {
+    "baseLicence": "https://creativecommons.org/licenses/by/4.0",
+    "name": "ICOS CCBY4 Data Licence",
+    "url": "http://meta.icos-cp.eu/ontologies/cpmeta/icosLicence",
+    "webpage": "https://data.icos-cp.eu/licence"
+   },
+   "intervall": {
+    "start": "2026-07-04T22:00:00Z",
+    "stop": "2026-07-05T22:00:00Z"
+   },
+   "station": "Zackenberg Fen",
+   "lat": 74.48152,
+   "lon": -20.555773,
+   "alt": 42.0,
+   "version": "neueste Version"
+  },
+  {
+   "bild": "GL-ZaF_PHEN_20260713103601_C01.jpg",
+   "objekt": "WMSyAjivO1X5sxDU7mWjE40q",
+   "zip": "GL-ZaF_PHEN_20260713_C01.zip",
+   "pid": "11676/WMSyAjivO1X5sxDU7mWjE40q",
+   "titel": "ICOS ETC Daily phenocam images from Zackenberg Fen",
+   "lizenz": {
+    "baseLicence": "https://creativecommons.org/licenses/by/4.0",
+    "name": "ICOS CCBY4 Data Licence",
+    "url": "http://meta.icos-cp.eu/ontologies/cpmeta/icosLicence",
+    "webpage": "https://data.icos-cp.eu/licence"
+   },
+   "intervall": {
+    "start": "2026-07-12T22:00:00Z",
+    "stop": "2026-07-13T22:00:00Z"
+   },
+   "station": "Zackenberg Fen",
+   "lat": 74.48152,
+   "lon": -20.555773,
+   "alt": 42.0,
+   "version": "neueste Version"
+  },
+  {
+   "bild": "GL-ZaF_PHEN_20260716113601_C01.jpg",
+   "objekt": "7gAER-oMGu5fQnnAxUEuQrzs",
+   "zip": "GL-ZaF_PHEN_20260716_C01.zip",
+   "pid": "11676/7gAER-oMGu5fQnnAxUEuQrzs",
+   "titel": "ICOS ETC Daily phenocam images from Zackenberg Fen",
+   "lizenz": {
+    "baseLicence": "https://creativecommons.org/licenses/by/4.0",
+    "name": "ICOS CCBY4 Data Licence",
+    "url": "http://meta.icos-cp.eu/ontologies/cpmeta/icosLicence",
+    "webpage": "https://data.icos-cp.eu/licence"
+   },
+   "intervall": {
+    "start": "2026-07-15T22:00:00Z",
+    "stop": "2026-07-16T22:00:00Z"
+   },
+   "station": "Zackenberg Fen",
+   "lat": 74.48152,
+   "lon": -20.555773,
+   "alt": 42.0,
+   "version": "neueste Version"
+  },
+  {
+   "bild": "GL-ZaF_PHEN_20260721110602_C01.jpg",
+   "objekt": "19IeuZ_NQTyGsUWf3TOKxIfl",
+   "zip": "GL-ZaF_PHEN_20260721_C01.zip",
+   "pid": "11676/19IeuZ_NQTyGsUWf3TOKxIfl",
+   "titel": "ICOS ETC Daily phenocam images from Zackenberg Fen",
+   "lizenz": {
+    "baseLicence": "https://creativecommons.org/licenses/by/4.0",
+    "name": "ICOS CCBY4 Data Licence",
+    "url": "http://meta.icos-cp.eu/ontologies/cpmeta/icosLicence",
+    "webpage": "https://data.icos-cp.eu/licence"
+   },
+   "intervall": {
+    "start": "2026-07-20T22:00:00Z",
+    "stop": "2026-07-21T22:00:00Z"
+   },
+   "station": "Zackenberg Fen",
+   "lat": 74.48152,
+   "lon": -20.555773,
+   "alt": 42.0,
+   "version": "neueste Version"
+  },
+  {
+   "bild": "GL-ZaF_PHEN_20260729110601_C01.jpg",
+   "objekt": "UU2oR_1DukmnvbOguNe14jCx",
+   "zip": "GL-ZaF_PHEN_20260729_C01.zip",
+   "pid": "11676/UU2oR_1DukmnvbOguNe14jCx",
+   "titel": "ICOS ETC Daily phenocam images from Zackenberg Fen",
+   "lizenz": {
+    "baseLicence": "https://creativecommons.org/licenses/by/4.0",
+    "name": "ICOS CCBY4 Data Licence",
+    "url": "http://meta.icos-cp.eu/ontologies/cpmeta/icosLicence",
+    "webpage": "https://data.icos-cp.eu/licence"
+   },
+   "intervall": {
+    "start": "2026-07-28T22:00:00Z",
+    "stop": "2026-07-29T22:00:00Z"
+   },
+   "station": "Zackenberg Fen",
+   "lat": 74.48152,
+   "lon": -20.555773,
+   "alt": 42.0,
+   "version": "neueste Version"
+  },
+  {
+   "bild": "GL-ZaF_PHEN_20260806110601_C01.jpg",
+   "objekt": "i1JHpJy_Q6YZwPjrtWUZqPem",
+   "zip": "GL-ZaF_PHEN_20260806_C01.zip",
+   "pid": "11676/i1JHpJy_Q6YZwPjrtWUZqPem",
+   "titel": "ICOS ETC Daily phenocam images from Zackenberg Fen",
+   "lizenz": {
+    "baseLicence": "https://creativecommons.org/licenses/by/4.0",
+    "name": "ICOS CCBY4 Data Licence",
+    "url": "http://meta.icos-cp.eu/ontologies/cpmeta/icosLicence",
+    "webpage": "https://data.icos-cp.eu/licence"
+   },
+   "intervall": {
+    "start": "2026-08-05T22:00:00Z",
+    "stop": "2026-08-06T22:00:00Z"
+   },
+   "station": "Zackenberg Fen",
+   "lat": 74.48152,
+   "lon": -20.555773,
+   "alt": 42.0,
+   "version": "neueste Version"
+  },
+  {
+   "bild": "GL-ZaF_PHEN_20260814110601_C01.jpg",
+   "objekt": "1oBSeL51lbZHPqXV-zeJiRqP",
+   "zip": "GL-ZaF_PHEN_20260814_C01.zip",
+   "pid": "11676/1oBSeL51lbZHPqXV-zeJiRqP",
+   "titel": "ICOS ETC Daily phenocam images from Zackenberg Fen",
+   "lizenz": {
+    "baseLicence": "https://creativecommons.org/licenses/by/4.0",
+    "name": "ICOS CCBY4 Data Licence",
+    "url": "http://meta.icos-cp.eu/ontologies/cpmeta/icosLicence",
+    "webpage": "https://data.icos-cp.eu/licence"
+   },
+   "intervall": {
+    "start": "2026-08-13T22:00:00Z",
+    "stop": "2026-08-14T22:00:00Z"
+   },
+   "station": "Zackenberg Fen",
+   "lat": 74.48152,
+   "lon": -20.555773,
+   "alt": 42.0,
+   "version": "neueste Version"
+  },
+  {
+   "bild": "GL-ZaF_PHEN_20260822110601_C01.jpg",
+   "objekt": "17mMvkzLW3EVThAvjp-xHnbm",
+   "zip": "GL-ZaF_PHEN_20260822_C01.zip",
+   "pid": "11676/17mMvkzLW3EVThAvjp-xHnbm",
+   "titel": "ICOS ETC Daily phenocam images from Zackenberg Fen",
+   "lizenz": {
+    "baseLicence": "https://creativecommons.org/licenses/by/4.0",
+    "name": "ICOS CCBY4 Data Licence",
+    "url": "http://meta.icos-cp.eu/ontologies/cpmeta/icosLicence",
+    "webpage": "https://data.icos-cp.eu/licence"
+   },
+   "intervall": {
+    "start": "2026-08-21T22:00:00Z",
+    "stop": "2026-08-22T22:00:00Z"
+   },
+   "station": "Zackenberg Fen",
+   "lat": 74.48152,
+   "lon": -20.555773,
+   "alt": 42.0,
+   "version": "neueste Version"
+  },
+  {
+   "bild": "GL-ZaF_PHEN_20260831110601_C01.jpg",
+   "objekt": "H4pEW70wVKh0F1e4bKW9pw0i",
+   "zip": "GL-ZaF_PHEN_20260831_C01.zip",
+   "pid": "11676/H4pEW70wVKh0F1e4bKW9pw0i",
+   "titel": "ICOS ETC Daily phenocam images from Zackenberg Fen",
+   "lizenz": {
+    "baseLicence": "https://creativecommons.org/licenses/by/4.0",
+    "name": "ICOS CCBY4 Data Licence",
+    "url": "http://meta.icos-cp.eu/ontologies/cpmeta/icosLicence",
+    "webpage": "https://data.icos-cp.eu/licence"
+   },
+   "intervall": {
+    "start": "2026-08-30T22:00:00Z",
+    "stop": "2026-08-31T22:00:00Z"
+   },
+   "station": "Zackenberg Fen",
+   "lat": 74.48152,
+   "lon": -20.555773,
+   "alt": 42.0,
+   "version": "neueste Version"
+  },
+  {
+   "bild": "GL-ZaF_PHEN_20260904110602_C01.jpg",
+   "objekt": "HFJkLUviP6G1o0l6iltQyZBF",
+   "zip": "GL-ZaF_PHEN_20260904_C01.zip",
+   "pid": "11676/HFJkLUviP6G1o0l6iltQyZBF",
+   "titel": "ICOS ETC Daily phenocam images from Zackenberg Fen",
+   "lizenz": {
+    "baseLicence": "https://creativecommons.org/licenses/by/4.0",
+    "name": "ICOS CCBY4 Data Licence",
+    "url": "http://meta.icos-cp.eu/ontologies/cpmeta/icosLicence",
+    "webpage": "https://data.icos-cp.eu/licence"
+   },
+   "intervall": {
+    "start": "2026-09-03T22:00:00Z",
+    "stop": "2026-09-04T22:00:00Z"
+   },
+   "station": "Zackenberg Fen",
+   "lat": 74.48152,
+   "lon": -20.555773,
+   "alt": 42.0,
+   "version": "neueste Version"
+  },
+  {
+   "bild": "GL-ZaF_PHEN_20260905110601_C01.jpg",
+   "objekt": "6MHlPMbpNl4oyLDWeWrhCxze",
+   "zip": "GL-ZaF_PHEN_20260905_C01.zip",
+   "pid": "11676/6MHlPMbpNl4oyLDWeWrhCxze",
+   "titel": "ICOS ETC Daily phenocam images from Zackenberg Fen",
+   "lizenz": {
+    "baseLicence": "https://creativecommons.org/licenses/by/4.0",
+    "name": "ICOS CCBY4 Data Licence",
+    "url": "http://meta.icos-cp.eu/ontologies/cpmeta/icosLicence",
+    "webpage": "https://data.icos-cp.eu/licence"
+   },
+   "intervall": {
+    "start": "2026-09-04T22:00:00Z",
+    "stop": "2026-09-05T22:00:00Z"
+   },
+   "station": "Zackenberg Fen",
+   "lat": 74.48152,
+   "lon": -20.555773,
+   "alt": 42.0,
+   "version": "neueste Version"
+  }
+ ],
+ "stationstext": [
+  "The station Zackenberg, is located in central Northeast Greenland within the area of Greenland National Park. From the west, north and east valley is surrounded by mountains (>1000 m a.s.l.) and the southern margin is set by the Young Sund fjord. Study site is characterized by high arctic climate conditions, the ground is covered by snow for about 236 days per year. Study area is underlain by continuous permafrost with active layer depth reaching ca. 0.85 m, increasing by ca. 0.01 m every year (Lund et al. 2014). The length of the growing season is highly variable and dependent on the day of the snowmelt. The peak of vegetation greenness generally takes place in late July/early August and the end of the growing season usually occurs in early September."
+ ]
+}

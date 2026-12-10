@@ -1,0 +1,41 @@
+{
+ "quelle": "https://tie.digitraffic.fi/api/weathercam/v1/stations",
+ "abgerufen": "2026-12-10",
+ "station": {
+  "id": "C01532",
+  "name": "vt4_Vantaa_Leppäkorpi",
+  "collectionStatus": "GATHERING",
+  "dataUpdatedTime": "2026-12-10T15:25:38Z",
+  "presets": [
+   {
+    "id": "C0153201",
+    "inCollection": true
+   },
+   {
+    "id": "C0153202",
+    "inCollection": true
+   },
+   {
+    "id": "C0153203",
+    "inCollection": true
+   },
+   {
+    "id": "C0153204",
+    "inCollection": true
+   },
+   {
+    "id": "C0153209",
+    "inCollection": true
+   }
+  ],
+  "state": null
+ },
+ "lage": {
+  "type": "Point",
+  "coordinates": [
+   25.114463,
+   60.360185,
+   0.0
+  ]
+ }
+}

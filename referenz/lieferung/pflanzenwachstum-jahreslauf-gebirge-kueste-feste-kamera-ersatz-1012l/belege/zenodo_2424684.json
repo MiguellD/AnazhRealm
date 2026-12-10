@@ -1,0 +1,63 @@
+{
+ "quelle": "https://zenodo.org/records/2424684",
+ "abgerufen": "2026-12-10",
+ "doi": "10.5281/zenodo.2424684",
+ "titel": "Daily images of Suldenferner",
+ "veroeffentlicht": "2018-12-19",
+ "zugang": "open",
+ "lizenz": {
+  "id": "cc-by-4.0"
+ },
+ "urheber": [
+  "Nicholson, Lindsey"
+ ],
+ "beschreibung": " Photographs taken by an automatic camera overlooking the debris-covered part of Suldenferner, Ortler Group, Italy. Format: JPEG, provided in .zip format per year Filenames: numerical incrementing Camera model: Harbortronics Timelapse package F (https://www.harbortronics.com/Products/TimeLapsePackageF/) Camera location: 46&deg;29&#39;27.7&quot;N / 10&deg;35&#39;53.7&quot; E Timelapse video compiled from these photos at 2fps in .mp4 format. 2015 Partial year: 15 September &ndash; 31 December No position changes All images at ca.10:00 2016 Whole year No position changes All images at ca.10:00 2017 Whole year Camera position changes on 12/07 All images at ca.10:00 except 01 July and 05 August which are at 11:00 Image from 04/08 is missing 2018 Partial year: 01 January &ndash; 29 August (latest download) Camera position changes on 29/07 All images at ca.10:00 ",
+ "dateien": [
+  {
+   "name": "Suldenferner_daily_images_2015.zip",
+   "bytes": 874667051,
+   "checksum": "md5:2446b6b92afdf430cfec73ee5974e18c"
+  },
+  {
+   "name": "Suldenferner_daily_images_2016.zip",
+   "bytes": 2703320388,
+   "checksum": "md5:0f4300dd015c3fdb57e4760c0a7f75a9"
+  },
+  {
+   "name": "Suldenferner_dailyimages_2018.zip",
+   "bytes": 1712221686,
+   "checksum": "md5:746adf0e2ebc5873bc23a697b196714e"
+  },
+  {
+   "name": "Suldenferner_2017.mp4",
+   "bytes": 20641724,
+   "checksum": "md5:3b21f7d5d2ea971bde68df446500b8a0"
+  },
+  {
+   "name": "Suldenferner_2016.mp4",
+   "bytes": 19612878,
+   "checksum": "md5:6088bc6f9de3e7e0eb2139dc7d4a8ba4"
+  },
+  {
+   "name": "Suldenferner_2015.mp4",
+   "bytes": 6498592,
+   "checksum": "md5:204dfed8ec9f0cdd67a4c7afe86660f9"
+  },
+  {
+   "name": "Suldenferner_daily_images_2017.zip",
+   "bytes": 2707839551,
+   "checksum": "md5:c5806d4db628bb9988a90c825be1cd94"
+  },
+  {
+   "name": "Suldenferner_2018.mp4",
+   "bytes": 12598784,
+   "checksum": "md5:f8be40e1b090d966961a5049dcefcb73"
+  },
+  {
+   "name": "SDF_automatic_camera_view.jpg",
+   "bytes": 2041310,
+   "checksum": "md5:bd946656d3901d23e92869dc2681fdbb"
+  }
+ ],
+ "verwandt": null
+}

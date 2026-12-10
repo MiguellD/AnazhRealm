@@ -1,0 +1,30 @@
+{
+ "sites_abisko_2021": {
+  "quelle": "SITES Data Portal, meta.fieldsites.se/objects/_eH4XDbU40TFpwbVIyx9nFLu",
+  "abgerufen": "2026-12-10",
+  "datei": "SITES_P01-RGB_ANS_OBS_20210401-20211130_L1_bihourly.zip",
+  "groesse": 2285004421,
+  "titel": "Phenocam - Quality Filtered Images from Abisko Scientific Research Station, Mast 4.5m Phenocam 01",
+  "lizenz": {
+   "baseLicence": "https://creativecommons.org/licenses/by/4.0",
+   "name": "SITES CCBY4 Data Licence",
+   "url": "https://meta.fieldsites.se/ontologies/sites/sitesLicence",
+   "webpage": "https://data.fieldsites.se/licence"
+  },
+  "pid": "11676.1/_eH4XDbU40TFpwbVIyx9nFLu",
+  "station": "Abisko Scientific Research Station",
+  "lat": 68.354444,
+  "lon": 18.815833,
+  "alt": 385.0,
+  "messpunkt": "Abisko Scientific Research Station, Mast 4.5m Phenocam 01",
+  "intervall": {
+   "start": "2021-04-01T10:00:00Z",
+   "stop": "2021-11-30T14:00:00Z"
+  },
+  "spezifikation": "Phenocam - Quality Filtered Images",
+  "spezifikation_kommentar": [
+   "Quality-filtered phenocamera photos collected from 10 a.m. to 2 p.m."
+  ],
+  "sha256_hash": "_eH4XDbU40TFpwbVIyx9nFLuGntd9k2d0oTAXhDndi4"
+ }
+}
