@@ -1,0 +1,37 @@
+{
+ "leiter": "planet.relief.grossform",
+ "sprosse": 2,
+ "sha": "32d264fefd4885f17ed0ea2bbaa112fc84d26db8",
+ "datum": "2026-12-10T21:14:54.935Z",
+ "soll": "≥ 80 % der Saaten tragen beide Kennzahlen im sichtbaren Netz",
+ "geraete": [
+  {
+   "geraet": "radeon",
+   "richter": {
+    "wert": "saaten_tragen_kennzahlen_sichtbaren_pct 100 % (≥ 80)",
+    "urteil": "GRÜN"
+   },
+   "preis": {
+    "fehlt": "die Mappe trägt keinen Preis — der Preis ist die Leiter same.preis"
+   }
+  }
+ ],
+ "nerv": {
+  "art": "GRÜN",
+  "quelle": "mappe: das K des Machers bei lande (scripts/lib/mappe.cjs buchtAus → tafel-akte.cjs mappeAkten)",
+  "autor": "platz5",
+  "tuer": 4496,
+  "mappe": "artifacts/meister-1012/platz5-mappe.html",
+  "bild": "artifacts/meister-1012/platz5-C40-nachher.jpg",
+  "woerter": [
+   {
+    "wort": "saaten_tragen_kennzahlen_sichtbaren_pct",
+    "vorher": 85,
+    "wert": 100,
+    "richtung": "≥",
+    "soll": 80,
+    "einheit": "%"
+   }
+  ]
+ }
+}
