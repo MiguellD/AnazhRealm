@@ -474,12 +474,12 @@ async function buchWache() {
     // DER WÄCHTER IST DIE TÜR DES GERÄTS IM RAUM (netz1): ein `werk-ruf` von fern — quittiert sofort, dann der Griff an der eigenen Tür
     // unter dem Namen des Rufers (`x-autor`, `x-baum` = <baum>@<gerät>), die Antwort samt der Datei des Akts in Stücken zurück an den Rufer
     const rufKoerbe = new Map();
-    // (tuer1) ein Tausch, der als Änderung reist, setzt sich aus dem Blob dieses Klons zusammen (`blobLesen`); ein `/eval` reist nur als
+    // (tuer1) ein Tausch, der als Änderung reist, setzt sich aus dem Blob dieses Klons zusammen (`blobeLesen`, alle Blobe eines Zugs in EINER Frage, A22c); ein `/eval` reist nur als
     // Blick (`blick-spieler`) und ohne Code — den Code baut DIESER Wächter (BLICK_SPIELER), nie der Rufer
     // (platz6) `werk-empfang` trägt einen Werk-Code als DATEN — der Code des Empfangs entsteht HIER aus ihm (scripts/lib/teilen.cjs `teilenCodeB`)
     const fernLast = (weg, last) => (weg === "/eval" ? { ...last, code: last.name === "werk-empfang" ? TEILEN_LIB().teilenCodeB(last.werkCode, Number.isFinite(last.gier) ? last.gier : null) : BLICK_SPIELER(Number.isFinite(last.gier) ? last.gier : null, Number.isFinite(last.nick) ? last.nick : null, BLICK_BILDER, true) } : last); // prettier-ignore
     // ohne Holen (`gitDa`, werk 1): die Kennung kommt aus einer Nachricht — fehlt der Blob, sagt der Wächter es, der Rufer schickt ganz
-    const blobLesen = (k) => (/^[0-9a-f]{40}$/.test(k) ? ((g) => (g.status === 0 ? g.stdout : null))(gitDa("cat-file", "blob", k)) : null);
+    const blobeLesen = (ks) => { const k = ks.filter((x) => /^[0-9a-f]{40}$/.test(x)); const t = WL().gitBlobe(root, k); return Object.fromEntries(k.map((x, i) => [x, t[i]])); }; // prettier-ignore
     // (tuer2) EIN BEFEHL AM GERÄT (scripts/lib/wort.cjs `RAUM_RUF.befehl`): `/befehl` geht nie an die Tür — DIESER Wächter führt
     // `werkbank.cjs <argv>` an seinem Gerät aus (`wacheBefehl`, der Code seines Baums, außerhalb jeder Sitzung); jeder andere Weg an seine Tür
     // (platz8) jede Antwort trägt den Halter des Raums (Name, seit wann, die wievielte Generation des Wächters, Abbrüche) — die FERN-Zeile des
@@ -490,7 +490,7 @@ async function buchWache() {
     const rufVonFern = (s, von) => {
         ort.rufe = (ort.rufe || 0) + 1;
         return WL()
-            .rufBedienen(rufKoerbe, s, von, tuerRufFern, (data) => offen && ws.send(JSON.stringify({ type: "subworld-net", worldId: WERK.raum, an: von, data: JSON.stringify({ type: "werk-antwort", pv: WERK.pv, id: s.id, ...data }) })), blobLesen) // prettier-ignore
+            .rufBedienen(rufKoerbe, s, von, tuerRufFern, (data) => offen && ws.send(JSON.stringify({ type: "subworld-net", worldId: WERK.raum, an: von, data: JSON.stringify({ type: "werk-antwort", pv: WERK.pv, id: s.id, ...data }) })), blobeLesen) // prettier-ignore
             .then((z) => z && sag(`${z} an :${ort.tuer}`), (e) => sag(`RUF von ${von}: ${e.message}`))
             .finally(() => ort.rufe--);
     };

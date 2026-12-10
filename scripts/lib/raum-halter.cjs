@@ -854,6 +854,9 @@ function handFadenStarten(baum, datei, workerData, opt = {}) {
 }
 // einen warmen Faden für den Baum stellen (nach jedem Griff, still im Hintergrund; der Wächter hält höchstens WARM.max, jeder ruht ≤ ruheMs)
 function handWarmStellen(baum) {
+    // (A22c) nur der Wächter hält warme Fäden: ein Griff-Faden, der selbst Griffe stellt (der Selbsttest), hielte sonst seine eigenen
+    // warmen Fäden (`ruheMs` 900 s) und endete erst mit ihnen — Selbsttest über die Hand 888 s gegen 15 s lokal
+    if (!require("worker_threads").isMainThread) return;
     const datei = path.join(baum, "scripts", "werkbank.cjs");
     if (WARM.faeden.has(baum) || !fs.existsSync(datei)) return;
     if (WARM.faeden.size >= WARM.max) {
@@ -1295,6 +1298,9 @@ async function handSelbsttest() {
     } finally {
         if (T) T.zu();
         if (Faden) Faden.zu();
+        // (A22c) die warmen Fäden, die die Probe-Griffe stellten, enden mit der Probe — sonst ruhte der Lauf ihre `ruheMs` (900 s) mit
+        for (const x of WARM.faeden.values()) (clearTimeout(x.ruhe), x.w.terminate());
+        WARM.faeden.clear();
         try {
             w.close();
         } catch {}

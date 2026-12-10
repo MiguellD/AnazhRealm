@@ -747,25 +747,31 @@ function hunksAnwenden(basis, hunks) {
     for (let i = p; i < a.length; i++) aus.push(a[i]);
     return aus.join("\n");
 }
-// (rein bis auf `basisVon`) die Texte eines Tauschs → { texte (nur, was ganz reisen muss), aenderung: { d: { basis, blob, hunks } } };
-// `basisVon(d)` → der Text, den die Linie trägt, oder null (neue Datei: sie reist ganz); die Änderung reist nur, wenn sie kleiner ist
-function tauschAenderung(texte, basisVon) {
+// (rein bis auf `basenVon(namen)` — EINE Frage je Zug, A22c) die Texte eines Tauschs → { texte (nur, was ganz reisen muss), aenderung: { d: { basis, blob, hunks } } };
+// `basenVon([d])` → { d: der Text, den die Linie trägt, oder null (neue Datei: sie reist ganz) } — EINE Frage je Zug, nie eine je Datei;
+// die Änderung reist nur, wenn sie kleiner ist
+function tauschAenderung(texte, basenVon) {
     const ganz = {};
     const aenderung = {};
+    const namen = Object.keys(texte || {}).filter((d) => typeof texte[d] === "string"); // eine gelöschte Datei (null) reist als null
+    const basen = (namen.length && basenVon(namen)) || {};
     for (const [d, t] of Object.entries(texte || {})) {
-        const basis = typeof t === "string" ? basisVon(d) : null; // eine gelöschte Datei (null) reist als null
+        const basis = typeof t === "string" && typeof basen[d] === "string" ? basen[d] : null;
         const hunks = typeof basis === "string" ? hunksAus(basis, t) : null;
         if (hunks && hunksAnwenden(basis, hunks) === t && JSON.stringify(hunks).length < t.length / 2) aenderung[d] = { basis: blobKennung(basis), blob: blobKennung(t), hunks }; // prettier-ignore
         else ganz[d] = t;
     }
     return { texte: ganz, aenderung };
 }
-// (rein bis auf `blobLesen`) am Wächter: die Änderungen → die ganzen Texte, jede Kennung geprüft; `fehlt` nennt die Basen, die er nicht trägt
-function tauschZusammen(last, blobLesen) {
+// (rein bis auf `blobeLesen([kennung])` → { kennung: Text | null }, EINE Frage je Zug) am Wächter: die Änderungen → die ganzen Texte,
+// jede Kennung geprüft; `fehlt` nennt die Basen, die er nicht trägt
+function tauschZusammen(last, blobeLesen) {
     const texte = { ...(last.texte || {}) };
     const fehlt = [];
-    for (const [d, x] of Object.entries(last.aenderung || {})) {
-        const basis = blobLesen(String(x.basis));
+    const liste = Object.entries(last.aenderung || {});
+    const blobe = (liste.length && blobeLesen(liste.map(([, x]) => String(x.basis)))) || {};
+    for (const [d, x] of liste) {
+        const basis = blobe[String(x.basis)];
         if (typeof basis !== "string" || blobKennung(basis) !== x.basis) {
             fehlt.push(d);
             continue;
@@ -777,6 +783,35 @@ function tauschZusammen(last, blobLesen) {
     const aus = { ...last, texte };
     delete aus.aenderung;
     return { last: aus, fehlt };
+}
+// DIE BASEN EINES ZUGS IN EINER FRAGE (platz9, A22c): bis hier fragte jede Datei eines Zugs git in einem eigenen Prozess (`git show`,
+// `cat-file blob`) — 76 Dateien eines Studio-Rufs 14,3 s an der Radeon, die 11–14 s VOR dem Raum; `git cat-file --batch` liest alle
+// über EINEN Prozess: 1,1 s. Band: Bazel 2019 „Builds without the Bytes“ / REAPI v2 `BatchReadBlobs` — Blobe reisen gebündelt, je Zug
+// eine Frage. `fragen` = Objektnamen (`origin/welt:<pfad>` oder Kennung) → je Frage der Text oder null; ohne Holen (GIT_NO_LAZY_FETCH)
+function gitBlobe(cwd, fragen, env = process.env) {
+    if (!fragen.length) return [];
+    const g = require("child_process").spawnSync("git", ["cat-file", "--batch"], { cwd, input: `${fragen.join("\n")}\n`, maxBuffer: 1 << 29, windowsHide: true, env: { ...env, GIT_NO_LAZY_FETCH: "1" } }); // prettier-ignore
+    return g.status === 0 ? catFileTeilen(g.stdout, fragen.length) : fragen.map(() => null);
+}
+// (rein) die Ausgabe von `git cat-file --batch` → je Frage der Text oder null („<frage> missing“); die Größe zählt Bytes, nie Zeichen
+function catFileTeilen(buf, n) {
+    const aus = [];
+    let i = 0;
+    while (aus.length < n && i < buf.length) {
+        const nl = buf.indexOf(10, i);
+        if (nl < 0) break;
+        const kopf = buf.toString("utf8", i, nl).split(" ");
+        i = nl + 1;
+        if (kopf.length !== 3 || !/^\d+$/.test(kopf[2])) {
+            aus.push(null);
+            continue;
+        }
+        const g = Number(kopf[2]);
+        aus.push(kopf[1] === "blob" ? buf.toString("utf8", i, i + g) : null);
+        i += g + 1;
+    }
+    while (aus.length < n) aus.push(null);
+    return aus;
 }
 // die Namen der Geräte (dieselbe Tafel wie scripts/lib/brief.cjs GERAET_NAME): der Rufer nennt „omen“, „gtx“, „radeon“ oder den Rechnernamen
 const GERAETE = Object.freeze({ MiguellD: "Radeon", "LAPTOP-4BN3RL0L": "OMEN", "DESKTOP-23QVBVH": "GTX" });
@@ -861,11 +896,11 @@ function bildVonSelbsttest() {
 // DER RUFER (`werkbankRuf` mit `--geraet`, scripts/lib/welt-boot.cjs): tritt dem Raum bei, findet den Wächter, schickt den Ruf, wartet auf
 // die Quittung (RAUM_RUF.quittungMs — sonst lebt dort kein Wächter, beim Namen) und dann ohne Frist auf die Antwort; geht der Wächter
 // fort, fällt der Ruf beim Namen. Die mitgereiste Datei liegt danach am Gerät des Rufers (`ablage`), `datei` nennt sie
-// `basisVon(d)` (tuer1): der Text der Linie je Datei — ein `/tausch` mit Texten reist dann als Änderung (`tauschAenderung`); sagt der
+// `basenVon(namen)` (tuer1): die Texte der Linie aller Dateien in EINER Frage — ein `/tausch` mit Texten reist dann als Änderung (`tauschAenderung`); sagt der
 // Wächter, ihm fehle eine Basis (`basisFehlt`), geht derselbe Ruf EINMAL mit den ganzen Texten dieser Dateien
 async function raumRuf(r) {
-    const { host, weg, nutzlast, basisVon } = r;
-    const ganz = nutzlast && nutzlast.texte && basisVon ? tauschAenderung(nutzlast.texte, basisVon) : null;
+    const { host, weg, nutzlast, basenVon } = r;
+    const ganz = nutzlast && nutzlast.texte && basenVon ? tauschAenderung(nutzlast.texte, basenVon) : null;
     if (!ganz || !Object.keys(ganz.aenderung).length) return raumRufEinmal(r);
     // die Änderung reist EINGEHÜLLT (`raum`): ein Wächter älteren Codes reicht die Hülle an seine Tür, die sie ohne Ziel abweist
     // (`ohneZiel`, nie ein halber Tausch) — dann reisen die Texte ganz, wie bei der fehlenden Basis
@@ -1017,8 +1052,8 @@ function rufAntwort(o, fehler, ms) {
 
 // DER WÄCHTER BEDIENT DEN RUF (`buchWache`, und der Selbsttest am echten Dienst): `koerbe` Map id → Korb, `s` das Stück, `von` der Rufer,
 // `tuerRuf(weg, last, { autor, baum })` die eigene Tür, `zurueck(daten)` sendet an den Rufer → die Zeile fürs Log, oder null (Stück fehlt noch)
-// `blobLesen(kennung)` → der Text des Blobs am Gerät des Wächters oder null: ein Tausch, der als Änderung reist, wird hier ganz
-async function rufBedienen(koerbe, s, von, tuerRuf, zurueck, blobLesen = () => null) {
+// `blobeLesen(kennungen)` → { kennung: Text } in EINER Frage (git cat-file --batch, A22c) — der Text des Blobs am Gerät des Wächters oder null: ein Tausch, der als Änderung reist, wird hier ganz
+async function rufBedienen(koerbe, s, von, tuerRuf, zurueck, blobeLesen = () => ({})) {
     // DAS GEDÄCHTNIS DER KENNUNG (platz8, RAUM HÄLT): ein Ruf bleibt RAUM_RUF.gedaechtnisMs unter seiner Kennung — kommt er nach einem Abbruch
     // wieder (der Rufer wiederholt, `raumRufEinmal`), quittiert der Wächter nur, solange er läuft, und schickt dieselbe Antwort, wenn er
     // fertig ist: die Tür fährt jeden Ruf genau EINMAL
@@ -1047,7 +1082,7 @@ async function rufBedienen(koerbe, s, von, tuerRuf, zurueck, blobLesen = () => n
     if (!rufReist(r.weg, r.last)) fehler = `der Griff ${r.weg} reist nicht über den Raum`;
     else
         try {
-            const z = r.last && r.last.raum && r.last.raum.aenderung ? tauschZusammen(r.last.raum, blobLesen) : { last: r.last || {}, fehlt: [] }; // prettier-ignore
+            const z = r.last && r.last.raum && r.last.raum.aenderung ? tauschZusammen(r.last.raum, blobeLesen) : { last: r.last || {}, fehlt: [] }; // prettier-ignore
             o = z.fehlt.length ? { basisFehlt: z.fehlt } : await tuerRuf(r.weg, z.last, { autor, baum: `${String(r.baum || "?").slice(0, 30)}@${String(s.von || "?").slice(0, 20)}` }); // prettier-ignore
         } catch (e) {
             fehler = `die Tür an ${geraetHier()}: ${e.message}`;
@@ -1096,7 +1131,7 @@ async function raumRufSelbsttest() {
             const m = JSON.parse(String(ev.data));
             if (m.type !== "subworld-net") return;
             const s = JSON.parse(m.data);
-            if (s.type === "werk-ruf") rufBedienen(koerbe, s, m.peerId, async (weg, last, wer) => (gerufen.push([weg, last, wer]), weg === "/tausch" ? { ms: 3 } : weg === "/reise" ? { datei: bild, reise: { erst: { datei: erstDort } }, ms: 5 } : { datei: bild, ms: 7 }), (d) => W.send(JSON.stringify({ type: "subworld-net", worldId: "werkstatt", an: m.peerId, data: JSON.stringify({ type: "werk-antwort", pv: 1, id: s.id, ...d }) })), (k) => blobs.get(k) || null); // prettier-ignore
+            if (s.type === "werk-ruf") rufBedienen(koerbe, s, m.peerId, async (weg, last, wer) => (gerufen.push([weg, last, wer]), weg === "/tausch" ? { ms: 3 } : weg === "/reise" ? { datei: bild, reise: { erst: { datei: erstDort } }, ms: 5 } : { datei: bild, ms: 7 }), (d) => W.send(JSON.stringify({ type: "subworld-net", worldId: "werkstatt", an: m.peerId, data: JSON.stringify({ type: "werk-antwort", pv: 1, id: s.id, ...d }) })), (ks) => Object.fromEntries(ks.map((k) => [k, blobs.get(k) || null]))); // prettier-ignore
         });
         // die Linie am Gerät des Wächters: ein Buch von ≈ 600 kB, dessen Blob er trägt (der Zufall macht es unpackbar klein)
         const zeilen = Array.from({ length: 9000 }, (_, i) => `const z${i} = "${crypto.randomBytes(24).toString("base64")}";`);
@@ -1121,21 +1156,24 @@ async function raumRufSelbsttest() {
         // der Tausch eines großen Buchs reist als Änderung in mehreren Stücken nie — in EINEM, die Tür dort sieht den ganzen Text
         const ganzStuecke = rufPacken({ texte: { "stamm/a.js": neu } }).length;
         const vor = gerufen.length;
-        const ta = await raumRuf({ broker, host: "TESTGERAET", weg: "/tausch", nutzlast: { datei: "stamm/a.js", texte: { "stamm/a.js": neu } }, autor: "tuer1", baum: "x", ablage: tmp, basisVon: () => basis }); // prettier-ignore
+        const ta = await raumRuf({ broker, host: "TESTGERAET", weg: "/tausch", nutzlast: { datei: "stamm/a.js", texte: { "stamm/a.js": neu } }, autor: "tuer1", baum: "x", ablage: tmp, basenVon: (n) => Object.fromEntries(n.map((d) => [d, basis])) }); // prettier-ignore
         const tt = gerufen[vor];
         if (!tt || !tt[1].texte || tt[1].texte["stamm/a.js"] !== neu || tt[1].aenderung || tt[1].raum || !ta.raum || ta.raum.aenderung !== 1) f.push(`der Tausch als Änderung kam nicht ganz an (${tt ? typeof tt[1].texte["stamm/a.js"] : "kein Ruf"})`); // prettier-ignore
-        const ae = tauschAenderung({ "stamm/a.js": neu }, () => basis);
+        const ae = tauschAenderung({ "stamm/a.js": neu }, (n) => Object.fromEntries(n.map((d) => [d, basis])));
+        // die Basen EINES Zugs in EINER Frage (A22c): `git cat-file --batch` → je Frage Text oder null, Größe in Bytes (Umlaut, fehlend)
+        const cf = catFileTeilen(Buffer.from("aa blob 3\nä!\nx:y missing\nbb blob 0\n\n"), 3);
+        if (cf[0] !== "ä!" || cf[1] !== null || cf[2] !== "") f.push(`catFileTeilen: ${JSON.stringify(cf)}`);
         const anteil = JSON.stringify(ae.aenderung).length / neu.length;
         if (ganzStuecke < 2 || anteil > 0.1) f.push(`die Änderung trägt ${(100 * anteil).toFixed(1)} % des Texts (Band ≤ 10 %, rsync 1996) bei ${ganzStuecke} Stücken ganz`); // prettier-ignore
         // fehlt dem Wächter die Basis, reist derselbe Tausch ganz (in Stücken) — die Tür sieht denselben Text
         const vor2 = gerufen.length;
-        await raumRuf({ broker, host: "TESTGERAET", weg: "/tausch", nutzlast: { datei: "stamm/a.js", texte: { "stamm/a.js": neu } }, autor: "tuer1", baum: "x", ablage: tmp, basisVon: () => basis + "anders" }); // prettier-ignore
+        await raumRuf({ broker, host: "TESTGERAET", weg: "/tausch", nutzlast: { datei: "stamm/a.js", texte: { "stamm/a.js": neu } }, autor: "tuer1", baum: "x", ablage: tmp, basenVon: (n) => Object.fromEntries(n.map((d) => [d, basis + "anders"])) }); // prettier-ignore
         if (gerufen.length !== vor2 + 1 || gerufen[vor2][1].texte["stamm/a.js"] !== neu || gerufen[vor2][1].datei !== "stamm/a.js" || tt[1].datei !== "stamm/a.js") f.push("ohne Basis am Wächter kam der ganze Text nicht an, oder das Buch (`datei`) fiel unterwegs"); // prettier-ignore
         // Mutante: ein Hunk, der nicht passt, fällt beim Namen am Wächter, nie still
         const falsch = { aenderung: { "stamm/a.js": { ...ae.aenderung["stamm/a.js"], hunks: [[0, 0, ["x"]]] } } };
         let wurf = "";
         try {
-            tauschZusammen(falsch, (k) => blobs.get(k) || null);
+            tauschZusammen(falsch, (ks) => Object.fromEntries(ks.map((k) => [k, blobs.get(k) || null])));
         } catch (e) {
             wurf = e.message;
         }
@@ -1900,4 +1938,4 @@ function briefReiseSelbsttest(mutante = null) {
     return f;
 }
 
-module.exports = { RAUM_RUF, wegReist, rufReist, blobKennung, hunksAus, hunksAnwenden, tauschAenderung, tauschZusammen, GERAETE, geraetAufloesen, wacheVon, rufPacken, rufSammeln, rufDatei, bildVon, bildVonSelbsttest, raumRuf, rundwegGlieder, rufAntwort, rufBedienen, raumRufSelbsttest, halterVon, halterAuf, halterZeile, halterGesetz, hunksDerBasis, bereichAbbilden, hunksStossen, HALTER, halterSelbsttest, halterGitSelbsttest, HALTER_MUTANTEN, GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, wortTaub, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortFuerDoppel, wortFlut, koordKlasse, koordStoss, koordGriff, stossZeile, stossTeile, stossEreignisse, ohrLehenNimm, ohrLehenHaelt, ohrLehenDatei, stossFaellig, stossLetzt, lebenSeit, LEBEN, KOORD, istKoordinator, wortOhr, wortErbe, wortZuLang, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer, FALL, fallSchluessel, fallOffen, BRIEF_REISE, BRIEFE_ORT, briefSieben, briefeLegen, briefeProjizieren }; // prettier-ignore
+module.exports = { RAUM_RUF, wegReist, rufReist, blobKennung, hunksAus, hunksAnwenden, tauschAenderung, tauschZusammen, gitBlobe, catFileTeilen, GERAETE, geraetAufloesen, wacheVon, rufPacken, rufSammeln, rufDatei, bildVon, bildVonSelbsttest, raumRuf, rundwegGlieder, rufAntwort, rufBedienen, raumRufSelbsttest, halterVon, halterAuf, halterZeile, halterGesetz, hunksDerBasis, bereichAbbilden, hunksStossen, HALTER, halterSelbsttest, halterGitSelbsttest, HALTER_MUTANTEN, GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, wortTaub, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortFuerDoppel, wortFlut, koordKlasse, koordStoss, koordGriff, stossZeile, stossTeile, stossEreignisse, ohrLehenNimm, ohrLehenHaelt, ohrLehenDatei, stossFaellig, stossLetzt, lebenSeit, LEBEN, KOORD, istKoordinator, wortOhr, wortErbe, wortZuLang, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer, FALL, fallSchluessel, fallOffen, BRIEF_REISE, BRIEFE_ORT, briefSieben, briefeLegen, briefeProjizieren }; // prettier-ignore
