@@ -244,13 +244,20 @@ function gitFrageSync(cwd) {
             else Atomics.wait(wort, 0, v, Math.min(1000, frist - (Date.now() - t0)));
         }
     };
-    const kennung = (name) => {
+    const frag = (name, was) => {
         Atomics.store(wort, 0, 0);
         const id = ++nr;
-        port1.postMessage({ id, name: String(name), wort });
+        port1.postMessage({ id, name: String(name), wort, was });
         const a = warte(id, name);
         if (a.fehler) throw new Error(a.fehler);
-        return a.kennung;
+        return a;
+    };
+    const kennung = (name) => frag(name).kennung;
+    // DER INHALT EINES OBJEKTS (platz8, Schlange A21): ein Blob nach Kennung oder `<rev>:<pfad>` als Buffer, null wenn git ihn nicht kennt
+    // — derselbe Prozess wie die Kennung; bis hier kostete jeder Text vor der Tür einen `git show`/`git diff` (OMEN 10.12.: ≈ 1 s je Prozess)
+    const inhalt = (name) => {
+        const a = frag(name, "inhalt");
+        return a.inhalt ? Buffer.from(a.inhalt.buffer, a.inhalt.byteOffset, a.inhalt.byteLength) : null;
     };
     // `aus`: der Kern tritt ab und sein Prozess ist beendet, wenn der Ruf zurückkehrt (ein Wegwerf-Klon, den sein Selbsttest löscht)
     const aus = () => {
@@ -261,7 +268,7 @@ function gitFrageSync(cwd) {
         warte(id, "(aus)");
         w.terminate();
     };
-    const S = { kennung, da: (name) => kennung(name) !== null, commit: (name) => kennung(`${name}^{commit}`), aus };
+    const S = { kennung, inhalt, da: (name) => kennung(name) !== null, commit: (name) => kennung(`${name}^{commit}`), aus };
     syncKerne.set(k, S);
     return S;
 }
@@ -277,10 +284,15 @@ const wt = (() => {
 if (!wt.isMainThread && wt.workerData && wt.workerData.gitFrageCwd) {
     const K = kern(wt.workerData.gitFrageCwd);
     const port = wt.workerData.port;
-    port.on("message", ({ id, name, wort, aus }) => {
+    port.on("message", ({ id, name, wort, aus, was }) => {
         const fertig = () => (Atomics.store(wort, 0, 1), Atomics.notify(wort, 0));
         if (aus) return void K.ende().finally(() => (port.postMessage({ id }), fertig()));
         if (!K.laeuft()) (Atomics.store(wort, 0, 2), Atomics.notify(wort, 0)); // kalt: git startet erst
+        if (was === "inhalt")
+            return void K.frage("contents", name).then(
+                (b) => port.postMessage({ id, inhalt: b && b.art === "blob" ? new Uint8Array(b.inhalt) : null }),
+                (e) => port.postMessage({ id, fehler: String((e && e.message) || e) })
+            ).finally(fertig); // prettier-ignore
         K.kennung(name).then(
             (kennung) => port.postMessage({ id, kennung }),
             (e) => port.postMessage({ id, fehler: String((e && e.message) || e) })
@@ -320,6 +332,9 @@ async function selbsttest(cwd, n = 8) {
     const S = gitFrageSync(cwd);
     if (S.kennung("HEAD:scripts/werkbank.cjs") !== alt[2]) f.push("das synchrone Gesicht antwortet anders als rev-parse");
     if (S.da("0123456789abcdef0123456789abcdef01234567^{commit}")) f.push("das synchrone Gesicht kennt einen erfundenen Kopf");
+    const pj = cp.spawnSync("git", ["show", "HEAD:package.json"], { cwd, windowsHide: true }).stdout; // prettier-ignore
+    if (!pj || !pj.equals(S.inhalt("HEAD:package.json") || Buffer.alloc(0)) || !pj.equals(S.inhalt(alt[4]) || Buffer.alloc(0))) f.push("der Inhalt des synchronen Gesichts ≠ git show (Pfad oder Kennung)"); // prettier-ignore
+    if (S.inhalt("HEAD:gibt/es/nicht.js") !== null || S.inhalt("HEAD:scripts") !== null) f.push("der Inhalt nennt ein Unbekanntes oder einen Baum");
     if (JSON.stringify(pfadFrage("a:b/c.js")) !== '{"baum":"a:b","name":"c.js"}' || JSON.stringify(pfadFrage("HEAD:x")) !== '{"baum":"HEAD^{tree}","name":"x"}' || pfadFrage("HEAD^{commit}") !== null || pfadFrage(":x") !== null) f.push("pfadFrage"); // prettier-ignore
     K.ende();
     M.ende();

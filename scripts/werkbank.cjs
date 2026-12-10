@@ -11825,12 +11825,34 @@ const gitDa = (...arg) => require("child_process").spawnSync("git", arg, { cwd: 
 // des Klons (`hash-object -w`) — so kennt der nächste Tausch jedes Baums die Fassung, die die Welt trägt —, der Diff fragt ohne Holen
 // (`gitDa`); eine Fassung, die kein Baum dieses Klons schrieb, steht als ungelesen beim Namen, nie still leer.
 // `alt` die Kennung der Fassung, die die Welt trägt, `d` das Buch im Baum → der Text des Diffs ("" ohne Änderung)
+// Geelnard 2017: ein Prozess-Start kostet unter Windows > 20 × Linux; Myers 1986: der Zeilen-Diff O(ND) — beides im Prozess (Schlange A21)
 function tauschDiff(alt, d) {
-    const neu = gitRuf("hash-object", "-w", "--", d).stdout.trim();
+    const buf = fs.readFileSync(path.join(root, d));
+    const neu = blobLegen(buf);
     if (!alt || alt === neu) return "";
-    const g = gitDa("diff", "-U3", alt, neu);
-    if (g.status !== 0) console.log(`  KANN ${d}: die Fassung ${alt.slice(0, 8)}, die die Welt trägt, kennt dieser Klon nicht (${gitZeile(g).slice(0, 80)}) — das Delta der Strömung ist für dieses Buch ungelesen`); // prettier-ignore
-    return g.stdout;
+    const a = require("./lib/git-frage.cjs").gitFrageSync(root).inhalt(alt);
+    if (!a) return void console.log(`  KANN ${d}: die Fassung ${alt.slice(0, 8)}, die die Welt trägt, kennt dieser Klon nicht — das Delta der Strömung ist für dieses Buch ungelesen`) || ""; // prettier-ignore
+    return require("./lib/zeilen-diff.cjs").zeilenDiff(a.toString("utf8"), buf.toString("utf8"), d);
+}
+// DER BLOB IM KLON (rein bis auf EINE Datei): die Kennung wie `git hash-object -w`, das lose Objekt nur, wenn der Kern es nicht kennt —
+// der nächste Tausch aus jedem Baum dieses Klons kennt die Fassung, die die Welt trägt, ohne einen git-Prozess
+function blobLegen(buf) {
+    buf = blobRoh(buf);
+    const kopf = Buffer.from(`blob ${buf.length}\0`);
+    const id = require("crypto").createHash("sha1").update(kopf).update(buf).digest("hex");
+    const GF = require("./lib/git-frage.cjs");
+    if (GF.gitFrageSync(root).da(id)) return id;
+    const ziel = path.join(GF.gemeinVon(root) || path.join(root, ".git"), "objects", id.slice(0, 2), id.slice(2));
+    fs.mkdirSync(path.dirname(ziel), { recursive: true });
+    const tmp = `${ziel}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, require("zlib").deflateSync(Buffer.concat([kopf, buf])), { mode: 0o444 });
+    try {
+        fs.renameSync(tmp, ziel);
+    } catch (e) {
+        fs.rmSync(tmp, { force: true });
+        if (!fs.existsSync(ziel)) throw e;
+    }
+    return id;
 }
 // DIE KOPF- UND EXISTENZ-FRAGE IN EINEM PROZESS (werk 4, scripts/lib/git-frage.cjs; gemessen an der GTX: ein Prozess je Frage ≈ 1,2 s,
 // das Glied warm ≈ 17 ms): die Kennung eines Namens — Ref, `X^{commit}`, `<rev>:<pfad>` — oder "" (unbekannt), beantwortet von EINEM
@@ -18075,24 +18097,10 @@ function zugGliedLesen({ texte = {}, weltKopf, manifest = [], quelle = null, bau
     const lebend = {};
     for (const t of tausch || []) if (t && t.datei && t.blob) lebend[t.datei] = t.blob;
     const zeig = (cwd, rev, d) => { const r = sp(cwd, ["show", `${rev}:${d}`]); return r.status === 0 ? r.stdout : ""; }; // prettier-ignore
-    // EIN Prozess für alle Texte der Welt (`cat-file --batch`): der lebende Blob, sonst der Kopf der Welt
+    // die Texte der Welt aus dem stehenden Kern des Klons (kein Prozess je Tausch): der lebende Blob, sonst der Kopf der Welt
     const stapel = (ds) => {
-        const fragen = ds.map((d) => (lebend[d] ? lebend[d] : `${weltKopf}:${d}`));
-        const r = require("child_process").spawnSync("git", ["cat-file", "--batch"], { cwd: root, input: fragen.join("\n") + "\n", maxBuffer: 1 << 29, windowsHide: true, env: { ...process.env, ...GIT_OHNE_HOLEN } }); // prettier-ignore
-        const b = r.stdout || Buffer.alloc(0);
-        const aus = {};
-        let p = 0;
-        for (const d of ds) {
-            const e = b.indexOf(10, p);
-            if (e < 0) break;
-            const kopf = b.slice(p, e).toString("utf8").split(" ");
-            p = e + 1;
-            if (kopf[1] !== "blob") { aus[d] = ""; continue; } // prettier-ignore
-            const n = +kopf[2];
-            aus[d] = b.slice(p, p + n).toString("utf8");
-            p += n + 1;
-        }
-        return aus;
+        const K = require("./lib/git-frage.cjs").gitFrageSync(root);
+        return Object.fromEntries(ds.map((d) => [d, (K.inhalt(lebend[d] || `${weltKopf}:${d}`) || "").toString("utf8")]));
     };
     const weltText = (d) => stapel([d])[d] || "";
     const grep = (cwd, rev, args, pfade) => {
@@ -18627,7 +18635,8 @@ async function tauschAus({ buch, zeile, akt0, weltKopf, mit = [], wort = null, z
     // reist nie im Zug der Welt; ein Zug, der kalt lädt, nennt jede Datei mit ihrem Grund und geht nur mit dem Wort `--kalt` — sonst nimmt
     // er keine Tür. Die Tür urteilt mit derselben Funktion noch einmal (ein Rufer älteren Codes)
     if (!zurueck) {
-        const lies = (d) => { const r = gitRuf("show", `${weltKopf}:${d}`); return r.status === 0 ? r.stdout : gitRuf("show", `HEAD:${d}`).stdout || ""; }; // prettier-ignore
+        const K = require("./lib/git-frage.cjs").gitFrageSync(root);
+        const lies = (d) => (K.inhalt(`${weltKopf}:${d}`) || K.inhalt(`HEAD:${d}`) || "").toString("utf8");
         const html = lies("index.html");
         const nahtW = lies(TAUSCH_NAHT);
         const KU = zugKaltUrteil({ dateien: Object.keys(texte), texte, manifest: texte["cores.manifest.json"] ? JSON.parse(texte["cores.manifest.json"]) : M0, naht: kaltBuecher(null, nahtW), seite: weltStudioSeiten(html), teil: seitenTeile(null, nahtW) }); // prettier-ignore
@@ -22332,8 +22341,12 @@ function werkBaeume() {
 // DIE PRÜFSUMME EINES INHALTS, wie git sie dem Blob gibt (sha1 über „blob <n>\0“ + Inhalt; Text mit CRLF zuerst nach LF — das
 // `* text=auto eol=lf` der .gitattributes): der Vergleich einer gespeicherten Datei mit der Basis ohne einen git-Ruf (gemessen an der
 // Radeon unter Last: jeder git-Ruf ≈ 1,2 s, schon `git --version`)
+// der Inhalt, wie git ihn als Blob legt (CRLF → LF in Text); EINE Stelle für werkBlob und blobLegen
+function blobRoh(buf) {
+    return !buf.includes(0) && buf.includes(13) ? Buffer.from(buf.toString("latin1").replace(/\r\n/g, "\n"), "latin1") : buf;
+}
 function werkBlob(buf) {
-    if (!buf.includes(0) && buf.includes(13)) buf = Buffer.from(buf.toString("latin1").replace(/\r\n/g, "\n"), "latin1");
+    buf = blobRoh(buf);
     return require("crypto").createHash("sha1").update(`blob ${buf.length}\0`).update(buf).digest("hex");
 }
 // DER BAUM EINES ARBEITERS (die Tatsache): `voll` liest die Basis (merge-base HEAD origin/welt), ihre Blobs (`ls-tree`) und die Dateien,
@@ -25452,7 +25465,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         }
         if (opt("--aus") != null || hat("zurueck")) return void (await tauschAus({ buch, zeile, akt0, weltKopf, mit, wort: wb, zugDateien }));
         if (zugGriffe) {
-            const ab = zugDateien.filter((d) => gitRuf("hash-object", "--", d).stdout.trim() !== gitKennung(`${weltKopf}:${d}`));
+            const ab = zugDateien.filter((d) => werkBlob(fs.readFileSync(path.join(root, d))) !== gitKennung(`${weltKopf}:${d}`));
             if (ab.length) throw new Absage(`tausch: ${ab.join(", ")} weicht vom Kopf der Welt ${weltKopf.slice(0, 8)} ab — ohne Angabe tauscht der Zug nur ihren Kopf; dein Stand geht heiß und BLEIBT mit \`werkbank tausch ${[wb, ...mit].join(" ")} --aus .\``); // prettier-ignore
             const zug = [...new Map(zugGriffe.map((g) => (g.zeile ? [g.zeile.id, { kern: g.zeile.id }] : [g.buch, { datei: g.buch }]))).values()];
             const reflex = reflexStart(zugDateien);
@@ -25469,7 +25482,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             }
             console.log(`TAUSCH ZUG an ${tuerOrt("/tausch")}: ${(o.zug || []).map((z) => `${z.kern} ${z.ms} ms`).join(" → ")} · EIN Akt, ${o.takte} Takt · ${((o.stehtMs || 0) / 1000).toFixed(1)} s`); // prettier-ignore
         } else {
-        const ab =(buch ? [buch] : zeile.scripts).filter((d) => gitRuf("hash-object", "--", d).stdout.trim() !== gitKennung(`${weltKopf}:${d}`)); // prettier-ignore
+        const ab =(buch ? [buch] : zeile.scripts).filter((d) => werkBlob(fs.readFileSync(path.join(root, d))) !== gitKennung(`${weltKopf}:${d}`)); // prettier-ignore
         if (ab.length)
             throw new Absage(`tausch: ${ab.join(", ")} weicht vom Kopf der Welt ${weltKopf.slice(0, 8)} ab — ohne Angabe tauscht die Welt nur ihren Kopf; dein Stand geht heiß und BLEIBT mit \`werkbank tausch ${w} --aus .\` (zurück: \`--zurueck\`), oder hin und zurück als Probe: \`werkbank probe ${ab.join(" ")}\` (die Antwort trägt Strom, Glieder und Maße vorher → nachher; ein Bild: \`-- bild …\`)`); // prettier-ignore
         // der Reflex am Tausch (er spricht binnen REFLEX.fristMs, der Nerv feuert nach ihm, `reflexEnde`)
