@@ -2006,7 +2006,7 @@ class AnazhRealm_bild_sicht {
         // DAS PANORAMA (Schattierungs-Persistenz): rgb = Rampen-Farbe, a =
         // Treffer-Distanz (0 = Himmel). Gebacken vom Compute (_feldPanoramaMal),
         // gelesen vom billigen Fragment — der 96-Schritt-March je Pixel ist tot.
-        // In HALBER Genauigkeit (rgba16float, w28-preis-ort): fp16 trägt die Distanz auf 2⁻¹¹ relativ (≤ 20 m bei 40 km, unter
+        // In HALBER Genauigkeit (rgba16float, w28-preis-ort): fp16 trägt die Distanz in KM auf 2⁻¹¹ relativ (≤ 20 m bei 40 km, endlich bis 65 504 km — in Metern wurde jeder Treffer jenseits 65,5 km ∞, unter
         // der Auflösung des Dunsts) und die Farbe wie jedes HDR-Ziel — 0,94 MB statt 1,88 im Grafikspeicher. Die Werte des
         // Compute bleiben Float32, das Setzen wandelt (`_feldPanoramaMal`); Float16Array trägt jeder Chrome ab 135.
         if (typeof globalThis.Float16Array !== "function")
@@ -2470,10 +2470,11 @@ class AnazhRealm_bild_sicht {
                 "    // Treffer, schnee7 `_schneeZungeFn` — bis hier 0): der Teil, der ihn trägt, an denselben vier Texeln; der Treffer aus seiner Distanz\n" + // prettier-ignore
                 "    let fT = (textureLoad(panoSchnee, vec2<i32>(x0, y0), 0).r * w00 + textureLoad(panoSchnee, vec2<i32>(x1, y0), 0).r * w10\n" +
                 "        + textureLoad(panoSchnee, vec2<i32>(x0, y1), 0).r * w01 + textureLoad(panoSchnee, vec2<i32>(x1, y1), 0).r * w11) / deck;\n" +
-                "    let treffer = camPos + dir * pT.a;\n" +
+                "    let tM = pT.a * 1000.0; // der Texel trägt km (fp16 endet bei 65 504, die Kimm liegt bis 1 242 km fern)\n" +
+                "    let treffer = camPos + dir * tM;\n" +
                 "    let decke = smoothstep(band.x, band.y, treffer.y + schneeZunge(zungeTafel, treffer.xz)) * fT;\n" +
                 "    // die Rampen-Farbe ist Albedo (das Licht der Welt legt der Pass-Knoten auf, die Normale oben)\n" +
-                "    return vec4<f32>(mix(pT.rgb, schnee, decke), pT.a);\n" +
+                "    return vec4<f32>(mix(pT.rgb, schnee, decke), tM);\n" +
                 "}",
             [this._schneeZungeFn(TSL)]
         );
@@ -2996,7 +2997,7 @@ class AnazhRealm_bild_sicht {
                     PD[k * 4] = werte[o];
                     PD[k * 4 + 1] = werte[o + 1];
                     PD[k * 4 + 2] = werte[o + 2];
-                    PD[k * 4 + 3] = werte[o + 3];
+                    PD[k * 4 + 3] = werte[o + 3] * 0.001; // km: fp16 endet bei 65 504, die Kimm liegt bis 1 242 km fern
                     PS[k] = werte[o + 4];
                 }
                 fp.panoTex.needsUpdate = true;
