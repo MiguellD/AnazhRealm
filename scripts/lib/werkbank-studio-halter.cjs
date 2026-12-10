@@ -1055,7 +1055,8 @@ async function studioHalter() {
             // eine neue Reihe an derselben Seite erbt Stunde (die der Bühne, die Adresse trägt sie) und Phase der Reihe davor (werk30):
             // zwei Reihen ohne Änderung drucken dieselben Zahlen
             const vor = reihe && reihe.name === z.name && !neu ? reihe : null;
-            const uhr = z.geladen && !neu ? await werte(STUDIO_UHR).catch(() => null) : null; // nur die Seite, die bleibt — nie die Stunde eines anderen Studios
+            // die Stunde des Rufers (`--uhr`, platz9 A21a) vor der Stunde der Seite, die bleibt — nie die Stunde eines anderen Studios
+            const uhr = b.uhr != null ? b.uhr : z.geladen && !neu ? await werte(STUDIO_UHR).catch(() => null) : null;
             reihe = { name: z.name, nach: b.nach || null, sichten: b.sichten || [], fov: b.fov || null, neben: b.neben || [], feld: b.feld || [], rahmen: b.rahmen || null, kopf: b.kopf || null, mass: b.mass || null, fahrt: b.fahrt || null, stelle: b.stelle || null, welt: b.welt, vorher: {}, vorherZug: null, uhr, phase: vor ? vor.phase : null, sichtNeu: !!b.sichtNeu }; // prettier-ignore
             const amOrt = !neu && !!z.geladen && (uhr == null || /(^|&)uhr=/.test(z.query || "") || z.uhrAdresse === uhr);
             return { zug: await zug(amOrt ? STUDIO_REIHE_AM_ORT : "Reihe", amOrt ? studioGeaendert(gelesen, undefined, true) : []) };

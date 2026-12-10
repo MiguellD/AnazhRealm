@@ -380,9 +380,15 @@ function studioHilfe(name, wurzel = root) {
         `WO DU BAUST, WAS FEHLT: das Gesetz als reine Funktion in seinem Kern (${kern || `ein neuer ${name}-core.js`}), die Fähigkeit des Studios als Funktion an seiner Oberfläche in worlds/${name}/${haupt}, ein Maß, das dich besser machte, in scripts/lib/referenz-bogen.cjs MASSE — dann \`${st("sieh")}\``, // prettier-ignore
     ].join("\n");
 }
+// die Worte, die `studio <name> reihe` liest (die Reihe hier, Tür und Gerät der Werkbank) — jedes andere verweigert beim Namen
+const REIHE_WORTE = new Set(["tuer", "geraet", "gast-hier", "query", "wort", "werk", "fov", "nach", "mass", "rahmen", "kopf", "sicht-neu", "uhr", "welt", "sichten", "neben", "feld", "fahrt", "stelle", "port", "datei", "gast", "stand", "meister"]); // prettier-ignore
 async function studioBefehl(a) {
     // (A21) `studio <name> hilfe` ist Text aus den Dateien, an jedem Gerät, vor jeder Tür
     if (a[1] === "hilfe") return console.log(studioHilfe(a[0]));
+    // KEIN PARAMETER FÄLLT STILL (platz9, A21a): ein Wort, das die Reihe nicht kennt, verweigert beim Namen, hier vor jeder Tür — sonst
+    // stünde die Reihe bei der Vorgabe der Bühne und Vorher gleich Nachher sähe aus wie ein Werk
+    const fremd = a[1] !== "reihe" ? [] : argv.filter((s) => /^--[a-z]/.test(s)).map((s) => s.slice(2).split("=")[0]).filter((k) => !REIHE_WORTE.has(k)); // prettier-ignore
+    if (fremd.length) throw new Absage(`studio reihe: --${fremd.join(", --")} kennt die Reihe nicht — sie nimmt ${[...REIHE_WORTE].map((k) => "--" + k).join(" · ")}`); // prettier-ignore
     // DAS STUDIO WANDERT MIT DER WELT (tuer3): arbeitet der Baum an einem anderen Gerät (Heim-Tür oder `--geraet`), öffnet es dort
     const fern = fernHost();
     if (fern || hat("gast-hier")) return studioFern(fern, a);
@@ -502,6 +508,13 @@ async function studioBefehl(a) {
         b.rahmen = require("./referenz-bogen.cjs").rahmen(opt("--rahmen"));
         b.kopf = require("./referenz-bogen.cjs").kopf(opt("--kopf"));
         if (hat("sicht-neu")) b.sichtNeu = true; // die Sicht der Referenz neu suchen und im Gedächtnis überschreiben (werk30)
+        // DIE STUNDE DES RUFERS (platz9, A21a): `--uhr` als Bruchteil des Tags (0–1, wie `werkbank bild --uhr`) oder in Stunden (> 1 bis
+        // 24) — die Reihe steht zu IHR, nie zur Stunde, die die Bühne zufällig trug (platz5 10.12.: --uhr 12 fiel still, Stunde 0,839)
+        if (opt("--uhr") != null) {
+            const u = Number(opt("--uhr"));
+            if (!(u >= 0 && u <= 24)) throw new Absage(`studio reihe --uhr: Bruchteil des Tags 0–1 oder Stunden bis 24 — „${opt("--uhr")}“`);
+            b.uhr = +(u > 1 ? u / 24 : u).toFixed(4);
+        }
         // DER IMPULS ZUM MEISTER (`studioWeltAkt`): nach jedem Zug der innere Akt in der Hauptwerkbank — die Form steht vor der Tür
         if (opt("--welt") != null) studioWeltAkt((b.welt = String(opt("--welt"))), "x.png");
         b.sichten = studioSichten(opt("--sichten", ""));
