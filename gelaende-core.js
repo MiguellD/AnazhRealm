@@ -3644,7 +3644,7 @@
     // mündet, `aus.von`). Je Glied die Fläche A an seinem Ende (Knoten-Zellen · S²) und die längste Bahn L von der Quelle bis
     // dorthin (Knoten-Abstand, der Zufluss bis zu seinem Mündungspunkt); die Strahler-Ordnung je Glied. Gemessen wird nur an
     // VOLLEN Gliedern (kein Oberlieger jenseits des Fensters, das ±`netzRand` m um das Quadrat [x0, x0+seite)² liegt) mit dem
-    // Ende im Quadrat: h die Steigung von ln L über ln A, R_b = e^(−Steigung) von ln N_ω über ω (N_ω die Läufe der Ordnung ω).
+    // Ende im Quadrat: h die Steigung von ln L über ln A, R_b das Mittel (N_ω − B_ω)/N_(ω+1) je Becken (N_ω die Läufe, B_ω die Becken der Ordnung ω).
     const NETZ_MASS = Object.freeze({ hack: [0.5, 0.6], rb: [3, 5], rand: 3200, ordnungen: 3 });
     function netzKennzahlen(L, x0, z0, seite) {
         if (!(seite > 0)) throw new Error("gelaende-core netzKennzahlen: die Seite des Quadrats fehlt");
@@ -3686,17 +3686,17 @@
             voll[q] = Math.min(kn.x - px0, px1 - kn.x, kn.z - pz0, pz1 - kn.z, ex[q] - px0, px1 - ex[q], ez[q] - pz0, pz1 - ez[q]) > m ? 1 : 0; // prettier-ignore
             if (unter[q] >= 0) (kinder[unter[q]]++, zu[unter[q]].push(q));
         }
-        // ein Lauf der Ordnung ω zählt, wo er endet (Strahler 1957): an der Mündung in eine Rinne gleicher oder höherer Ordnung,
-        // am Ausgang des Netzes — und nur, wenn sein Glied voll ist und das Ende im Quadrat liegt
-        const laeufe = [];
+        // ein Lauf der Ordnung ω endet (Strahler 1957) an der Mündung in eine Rinne gleicher oder höherer Ordnung oder am
+        // Ausgang des Netzes; das Ereignis merkt sich das Glied, an dem es fällt (gezählt wird unten, je Becken)
         const probe = (q) => voll[q] && ex[q] >= x0 && ex[q] < x0 + seite && ez[q] >= z0 && ez[q] < z0 + seite;
-        const zaehl = (w, q) => probe(q) && (laeufe[w] = (laeufe[w] || 0) + 1);
+        const ereig = [];
         // von den Quellen stromab (Kahn): Ordnung, längste Bahn, Vollständigkeit
         const offen = Int32Array.from(kinder);
         const zug = [];
         for (let q = 0; q < n; q++) if (!offen[q]) zug.push(q);
         for (let z = 0; z < zug.length; z++) {
             const q = zug[z];
+            const zaehl = (w) => ereig.push(w, q);
             // die Ordnung wächst Mündung für Mündung: erst der Knoten am Kopf des Glieds, dann die Zuflüsse auf der Rinne in
             // der Folge ihres Wegs vom Kopf — nie alle Zuflüsse eines Glieds auf einmal
             const [kopf, rinne] = [[], []];
@@ -3706,18 +3706,18 @@
                 const mx = Math.max(...kopf.map((p) => ord[p]));
                 const c = kopf.filter((p) => ord[p] === mx).length;
                 o = c >= 2 ? mx + 1 : mx;
-                for (const p of kopf) if (c >= 2 || ord[p] < mx) zaehl(ord[p], p);
+                for (const p of kopf) if (c >= 2 || ord[p] < mx) zaehl(ord[p]);
             }
             const weg = (p) => Math.hypot(ex[p] - alle[q].x, ez[p] - alle[q].z);
             rinne.sort((a, b) => weg(a) - weg(b));
             for (const p of rinne) {
                 const t = ord[p];
-                if (t >= o) zaehl(o, q);
-                if (t <= o) zaehl(t, p);
+                if (t >= o) zaehl(o);
+                if (t <= o) zaehl(t);
                 o = t > o ? t : t === o ? o + 1 : o;
             }
             ord[q] = o;
-            if (unter[q] < 0) zaehl(o, q);
+            if (unter[q] < 0) zaehl(o);
             Lo[q] += Math.hypot(ex[q] - alle[q].x, ez[q] - alle[q].z);
             const u = unter[q];
             if (u < 0) continue;
@@ -3728,6 +3728,22 @@
             if (!voll[q]) voll[u] = 0;
             if (!--offen[u]) zug.push(u);
         }
+        // N_ω nur in VOLLSTÄNDIGEN Becken (Horton 1945 / Strahler 1957 zählen je ganzem Becken; Peckham 1995, WRR 31:1023:
+        // R_B ≈ 4,6): ein Becken ist der volle Baum über seinem Ausgang, gezählt, wenn der Ausgang im Quadrat liegt. Das Fenster
+        // schneidet sonst den Stamm halber Becken ab und lässt ihre ganzen Zuflüsse stehen — die Zensur hebt R_b über 5.
+        const wurzel = new Int32Array(n).fill(-1);
+        for (let z = zug.length - 1; z >= 0; z--) {
+            const q = zug[z];
+            const u = unter[q];
+            if (voll[q]) wurzel[q] = u >= 0 && voll[u] ? wurzel[u] : q;
+        }
+        const laeufe = [];
+        const zu1 = (w) => (laeufe[w] = (laeufe[w] || 0) + 1);
+        for (let e = 0; e < ereig.length; e += 2) if (wurzel[ereig[e + 1]] >= 0 && probe(wurzel[ereig[e + 1]])) zu1(ereig[e]); // prettier-ignore
+        // der Ausgang eines Beckens, das in ein angeschnittenes Glied mündet: sein letzter Lauf endet dort
+        for (let q = 0; q < n; q++) if (wurzel[q] === q && unter[q] >= 0 && probe(q)) zu1(ord[q]);
+        const becken = [];
+        for (let q = 0; q < n; q++) if (wurzel[q] === q && probe(q)) becken[ord[q]] = (becken[ord[q]] || 0) + 1;
         // die Stichprobe: volle Glieder mit dem Ende im Quadrat
         let [sx, sy, sxx, sxy, m] = [0, 0, 0, 0, 0];
         for (let q = 0; q < n; q++) {
@@ -3736,22 +3752,33 @@
             [sx, sy, sxx, sxy, m] = [sx + a, sy + l, sxx + a * a, sxy + a * l, m + 1];
         }
         const h = m > 2 ? (m * sxy - sx * sy) / (m * sxx - sx * sx) : NaN;
-        const om = [];
-        for (let w = 1; w < laeufe.length; w++) if (laeufe[w] > 0) om.push(w);
-        let rb = NaN;
-        if (om.length >= NETZ_MASS.ordnungen) {
-            const [mx, my] = [om.reduce((s, w) => s + w, 0) / om.length, om.reduce((s, w) => s + Math.log(laeufe[w]), 0) / om.length]; // prettier-ignore
-            const st = om.reduce((s, w) => s + (w - mx) * (Math.log(laeufe[w]) - my), 0) / om.reduce((s, w) => s + (w - mx) * (w - mx), 0); // prettier-ignore
-            rb = Math.exp(-st);
+        // R_b je Becken (Strahler 1957): die Läufe der Ordnung ω, die ein Lauf ω+1 aufnimmt, sind N_ω − B_ω — der Stamm eines
+        // Beckens der Ordnung ω mündet in die Küste oder den Rand, nie in einen Elter. Gemittelt nach Schumm 1956: jedes Paar
+        // gewichtet mit der Zahl seiner Läufe (die gepoolte Horton-Regression zählte die Stämme mit: R_b 6,05 an saat-17).
+        let [rs, rw, paare] = [0, 0, 0];
+        for (let w = 1; w + 1 < laeufe.length; w++) {
+            const [a, b] = [(laeufe[w] || 0) - (becken[w] || 0), laeufe[w + 1] || 0];
+            if (!(b > 0)) continue;
+            [rs, rw, paare] = [rs + (a / b) * (a + b), rw + a + b, paare + 1];
         }
+        const rb = paare >= NETZ_MASS.ordnungen - 1 ? rs / rw : NaN;
         const im = (v, [a, b]) => v >= a && v <= b;
-        return { h, rb, glieder: m, laeufe: laeufe.slice(1).map((v) => v || 0), traegt: im(h, NETZ_MASS.hack) && im(rb, NETZ_MASS.rb) }; // prettier-ignore
+        return { h, rb, glieder: m, laeufe: laeufe.slice(1).map((v) => v || 0), becken: Array.from({ length: Math.max(0, laeufe.length - 1) }, (_, i) => becken[i + 1] || 0), traegt: im(h, NETZ_MASS.hack) && im(rb, NETZ_MASS.rb) }; // prettier-ignore
     }
     // Der Kennwert der Sprosse über `saaten` (je eine Lage aus `lageGrund`, das Quadrat um die Heimat): der Anteil der Saaten,
     // deren sichtbares Netz beide Kennzahlen trägt (Soll ≥ 80 % von 20).
     function netzSaaten(saaten, Noise, seite) {
         const je = saaten.map((s) => Object.assign({ saat: s }, netzKennzahlen(lageGrund(s, Noise), -seite / 2, -seite / 2, seite)));
         return { pct: (100 * je.filter((r) => r.traegt).length) / Math.max(1, je.length), je };
+    }
+    // DER NERV DER ZÄHLUNG (C40): in vollständigen Becken beginnt jeder Lauf der Ordnung ω+1 am Zusammenfluss zweier Läufe der
+    // Ordnung ω, die nicht Stamm ihres Beckens sind (Strahler 1957) — also N_ω − B_ω ≥ 2·N_(ω+1). Reißt das, zählt die Ordnung
+    // einen Lauf ohne seine zwei Quellen. `k` aus `netzKennzahlen`; → null oder der Riss. O(Ordnungen), auf Werten der Zählung.
+    function netzHaelt(k) {
+        const [N, B] = [k && k.laeufe, (k && k.becken) || []];
+        if (!N) return null;
+        for (let w = 1; w < N.length; w++) if (N[w - 1] - (B[w - 1] || 0) < 2 * N[w]) return `Ordnung ${w} → ${w + 1}: N − B ${N[w - 1]} − ${B[w - 1] || 0} < 2 · ${N[w]} (ein Lauf ohne seine zwei Quellen)`; // prettier-ignore
+        return null;
     }
     // DER NERV DES ABFLUSSES (C40): ein Lauf des steilsten Gefälles sammelt stromab — das Einzugsgebiet jedes Glieds ist größer
     // als das seines Oberliegers (Strahler 1957: der Baum ist zyklenfrei, die Fläche wächst bis zur Mündung). Nimmt die Fläche
@@ -13386,6 +13413,7 @@
         netzKennzahlen: netzKennzahlen,
         netzSaaten: netzSaaten,
         abflussHaelt: abflussHaelt,
+        netzHaelt: netzHaelt,
         NETZ_MASS: NETZ_MASS,
         flussSenke: flussSenke,
         schichtOrt: schichtOrt,

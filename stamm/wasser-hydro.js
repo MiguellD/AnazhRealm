@@ -367,6 +367,10 @@ class AnazhRealm_wasser_hydro {
             Z = this._kohaerenz = { saat, wahl, i: 0, ok: 0, ende: {} };
             const riss = wahl.map((l) => G.abflussHaelt(l)).find(Boolean);
             if (riss) this._bruchMelden(`ABFLUSS BERGAUF (gelaende-core abflussHaelt, C40): ${riss}`);
+            // die Kennzahlen des sichtbaren Netzes dieser Saat (Hack h, Horton R_b, 10 km um die Mitte), EINMAL je Saat
+            Z.netz = G.netzKennzahlen(this._gelaende(), -5000, -5000, 10000);
+            const rissN = G.netzHaelt(Z.netz);
+            if (rissN) this._bruchMelden(`STRAHLER HALB (gelaende-core netzHaelt, C40): ${rissN}`);
             return;
         }
         if (Z.i >= Z.wahl.length || !Z.wahl.length) return;
