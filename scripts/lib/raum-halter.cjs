@@ -815,27 +815,77 @@ function handFrachtAblegen({ baum, fracht, host, fern = null, jetzt = Date.now()
 // stehenden Wächters — die werkbank.cjs SEINES Baums, sein argv, sein Name, die Sitzung seiner Shell (HAND.env), der Baum als cwd jedes
 // Kinds (`handStandVorspann`); `process.exit` endet nur den Faden. Band: Node v20, Worker 6,8 ms und 4–8 MB gegen Prozess 32,4 ms und
 // 31–36 MB (javascript.plainenglish.io 2025); Bazel-Commit 4cc7b77 (2017): kein lokaler Rückfall → Promise { code, aus, err, ms, pid }
-function handStandFaden({ baum, argv, autor, env = {} }) {
-    const { Worker } = require("worker_threads");
-    const datei = path.join(baum, "scripts", "werkbank.cjs");
-    if (!fs.existsSync(datei)) return Promise.reject(new Error(`im Baum ${baum} steht keine scripts/werkbank.cjs`));
+// DER WARME FADEN (platz7 10.12., Schlange A21; PEP 690, Meyer/Bravo/Ravier 2022: Start −40 bis −70 %, wenn die Arbeit des Ladens vor
+// dem Griff liegt statt in ihm): je Baum steht EIN Faden bereit, dessen Bootstrap gelaufen ist und der jede Datei, die der letzte Griff
+// des Baums lud, schon übersetzt hält (`vm.compileFunction`) — AUSGEWERTET wird erst im Griff, mit dessen argv, env und Uhr; ein
+// Gedächtnis, nie ein gehaltener Wert: sein Schlüssel ist der Stempel (mtime, Größe) jeder Datei, eine geänderte lädt frisch. Bis hier
+// lud jeder Griff kalt: vor der Werkbank 84–143 ms, die Teile 180–400 ms (Glied Laden 0,31–0,58 s bei Griffen von 0,9–2,1 s)
+const WARM = { faeden: new Map(), dateien: new Map(), code: new Map(), pfade: new Map(), max: 8, ruheMs: 15 * 60 * 1000, dateienMax: 600 };
+const handUmgebung = (env, autor) => {
     // die Umgebung des Wächters ohne seine eigenen Namen der Werkbank (Tür, Übergabe, Hüter) — dazu, was die Shell des Rufers mitgab
     const basis = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^WERKBANK_/.test(k) && k !== "CLAUDE_CODE_SESSION_ID"));
     const mit = {};
     for (const k of HAND.env) if (env && typeof env[k] === "string" && env[k] && env[k].length <= 400) mit[k] = env[k];
-    const t0 = Date.now(); // auch die Null der Uhr im Faden (werkbank.cjs `rufNull`)
-    return new Promise((ja) => {
-        const w = new Worker(__filename, { workerData: { handStand: { baum, datei, t0 } }, argv, env: { ...basis, ...mit, WERKBANK_AUTOR: autor, WERKBANK_HAND_FADEN: "1" }, stdout: true, stderr: true }); // prettier-ignore
-        const o = { code: null, aus: "", err: "", ms: 0, pid: null };
-        // fertig, wenn der Faden endete und beide Ströme leer sind — spätestens 250 ms nach seinem Ende (ein Strom ohne `end` hält nie)
-        let offen = 3, ms = 0; // prettier-ignore
-        const fertig = () => --offen === 0 && ja({ ...o, ms });
-        w.stdout.setEncoding("utf8").on("data", (c) => (o.aus += c)).on("end", fertig);
-        w.stderr.setEncoding("utf8").on("data", (c) => (o.err += c)).on("end", fertig);
-        w.on("message", (m) => m && m.pid && (o.pid = m.pid));
-        w.on("error", (e) => (o.err += `${(e && e.stack) || e}\n`));
-        w.on("exit", (code) => ((o.code = code), (ms = Date.now() - t0), setTimeout(() => offen > 0 && ((offen = 0), ja({ ...o, ms })), 250).unref(), fertig())); // prettier-ignore
+    return { ...basis, ...mit, WERKBANK_AUTOR: autor, WERKBANK_HAND_FADEN: "1" };
+};
+// der Faden mit seinen Strömen: was er schreibt, sammelt `o`, bis ein Griff ihn nimmt (`nimm(t0)` → Promise wie `handStandFaden`)
+function handFadenStarten(baum, datei, workerData, opt = {}) {
+    const { Worker } = require("worker_threads");
+    const w = new Worker(__filename, { workerData, stdout: true, stderr: true, ...opt });
+    const o = { code: null, aus: "", err: "", ms: 0, pid: null };
+    let ja = null, t0 = Date.now(), offen = 3, ende = null; // prettier-ignore
+    const fertig = () => --offen === 0 && ja && ja({ ...o, ms: ende - t0 });
+    w.stdout.setEncoding("utf8").on("data", (c) => (o.aus += c)).on("end", fertig);
+    w.stderr.setEncoding("utf8").on("data", (c) => (o.err += c)).on("end", fertig);
+    let bereit = null;
+    const istBereit = new Promise((r) => (bereit = r));
+    w.on("message", (m) => {
+        if (m && m.pid) o.pid = m.pid;
+        if (m && m.bereit) bereit(true);
+        // die Dateien, die der Griff lud: der nächste warme Faden des Baums übersetzt sie vorab (höchstens WARM.dateienMax)
+        if (m && Array.isArray(m.dateien)) WARM.dateien.set(baum, [...new Set([...(WARM.dateien.get(baum) || []), ...m.dateien])].slice(-WARM.dateienMax));
+        if (m && Array.isArray(m.code)) WARM.code.set(baum, new Map([...(WARM.code.get(baum) || []), ...m.code]));
+        if (m && Array.isArray(m.pfade)) WARM.pfade.set(baum, new Map([...(WARM.pfade.get(baum) || []), ...m.pfade].slice(-4 * WARM.dateienMax)));
     });
+    w.on("error", (e) => ((o.err += `${(e && e.stack) || e}\n`), bereit(false)));
+    w.on("exit", (code) => ((o.code = code), (ende = Date.now()), bereit(false), setTimeout(() => offen > 0 && ((offen = 0), ja && ja({ ...o, ms: ende - t0 })), 250).unref(), fertig())); // prettier-ignore
+    const nimm = (t) => new Promise((r) => ((ja = r), (t0 = t), ende != null && offen <= 0 && r({ ...o, ms: ende - t0 })));
+    return { w, o, istBereit, nimm };
+}
+// einen warmen Faden für den Baum stellen (nach jedem Griff, still im Hintergrund; der Wächter hält höchstens WARM.max, jeder ruht ≤ ruheMs)
+function handWarmStellen(baum) {
+    const datei = path.join(baum, "scripts", "werkbank.cjs");
+    if (WARM.faeden.has(baum) || !fs.existsSync(datei)) return;
+    if (WARM.faeden.size >= WARM.max) {
+        const [alt, f] = WARM.faeden.entries().next().value;
+        WARM.faeden.delete(alt);
+        f.w.terminate();
+    }
+    const f = handFadenStarten(baum, datei, { handWarm: { baum, datei, dateien: [datei, ...(WARM.dateien.get(baum) || [])], code: [...(WARM.code.get(baum) || [])], pfade: [...(WARM.pfade.get(baum) || [])] } });
+    f.w.unref();
+    f.ruhe = setTimeout(() => WARM.faeden.get(baum) === f && (WARM.faeden.delete(baum), f.w.terminate()), WARM.ruheMs).unref();
+    f.istBereit.then((ok) => !ok && WARM.faeden.get(baum) === f && WARM.faeden.delete(baum));
+    WARM.faeden.set(baum, f);
+}
+async function handStandFaden({ baum, argv, autor, env = {} }) {
+    const datei = path.join(baum, "scripts", "werkbank.cjs");
+    if (!fs.existsSync(datei)) throw new Error(`im Baum ${baum} steht keine scripts/werkbank.cjs`);
+    const umgebung = handUmgebung(env, autor);
+    const t0 = Date.now(); // auch die Null der Uhr im Faden (werkbank.cjs `rufNull`)
+    const warm = WARM.faeden.get(baum);
+    let f;
+    if (warm && (await Promise.race([warm.istBereit, false]))) {
+        WARM.faeden.delete(baum);
+        clearTimeout(warm.ruhe);
+        warm.w.ref();
+        warm.w.postMessage({ griff: { argv, env: umgebung, t0 } });
+        f = warm;
+    } else f = handFadenStarten(baum, datei, { handStand: { baum, datei, t0 } }, { argv, env: umgebung });
+    try {
+        return { ...(await f.nimm(t0)), warm: f === warm };
+    } finally {
+        handWarmStellen(baum);
+    }
 }
 
 // DER NERV DES STANDS (rein, O(1), an der Stelle, wo die Antwort des Fadens steht): ein Griff des Stands rechnete in einem ANDEREN Prozess
@@ -1492,7 +1542,80 @@ if (!WT.isMainThread && WT.workerData && WT.workerData.handStand && !globalThis.
     handStandVorspann(baum);
     WT.parentPort.postMessage({ pid: process.pid });
     require("module").enableCompileCache?.(); // die Werkbank (2,4 MB) aus dem Bytecode-Cache, nie je Griff neu kompiliert (werkbank.cjs Kopf)
+    handGeladenMelden(datei);
+}
+
+// was der Griff lud, meldet er dem Wächter — der nächste warme Faden des Baums übersetzt genau das vorab
+function handGeladenMelden(datei) {
+    const M = require("module");
+    const melde = () => WT.parentPort.postMessage({ dateien: Object.keys(require.cache).filter((d) => /\.c?js$/.test(d)), pfade: Object.entries(M._pathCache || {}) }); // prettier-ignore
+    process.once("exit", melde);
     require(datei);
+    melde();
+}
+
+// DER WARME FADEN (`handWarmStellen`): Vorspann und Übersetzen jetzt, Auswerten erst im Griff — der Schlüssel ist der Inhalt der Datei
+if (!WT.isMainThread && WT.workerData && WT.workerData.handWarm && !globalThis.handWarmLaeuft) {
+    globalThis.handWarmLaeuft = true;
+    const { baum, datei, dateien, code = [], pfade = [] } = WT.workerData.handWarm;
+    const Module = require("module");
+    const vm = require("vm");
+    handStandVorspann(baum);
+    // der Bytecode des letzten warmen Griffs (V8 `createCachedData` NACH dem Laden: er trägt auch die Funktionen, die das Laden rief) —
+    // V8 prüft ihn gegen die Quelle und verwirft ihn, wenn sie sich änderte (`cachedDataRejected`), dann übersetzt die Quelle
+    const BC = new Map(code);
+    const VOR = new Map();
+    for (const d of new Set(dateien)) {
+        try {
+            const inhalt = fs.readFileSync(d, "utf8");
+            const quelle = `(function (exports, require, module, __filename, __dirname) { ${inhalt.replace(/^#!/, "//")}\n})`;
+            const script = new vm.Script(quelle, { filename: d, cachedData: BC.get(d) });
+            const s = fs.statSync(d);
+            VOR.set(d, { inhalt, script, fn: script.runInThisContext(), alt: !BC.has(d) || script.cachedDataRejected, stempel: `${s.mtimeMs}:${s.size}` }); // prettier-ignore
+        } catch {} // eine Datei, die sich nicht übersetzen lässt (ESM, Syntax), lädt im Griff auf dem gewöhnlichen Weg und nennt dort ihren Fehler
+    }
+    // die Auflösung der Namen (`require("./lib/x.cjs")` → Pfad) aus dem letzten Griff — nur, was noch steht
+    for (const [k, d] of pfade) if (fs.existsSync(d)) Module._pathCache[k] = d;
+    const GENUTZT = [];
+    // die Datei lesen nur, wenn ihr Stempel (mtime, Größe) sich seit dem Übersetzen änderte — sonst trägt der Faden ihren Inhalt schon
+    for (const ext of [".js", ".cjs"].filter((e) => Module._extensions[e])) {
+        const lade = Module._extensions[ext]; // (ohne eigenes `.cjs` lädt node es über `.js`)
+        Module._extensions[ext] = function (mod, d) {
+            const v = VOR.get(d);
+            if (!v) return lade.apply(this, arguments);
+            const s = fs.statSync(d, { throwIfNoEntry: false });
+            return s && `${s.mtimeMs}:${s.size}` === v.stempel ? mod._compile(v.inhalt, d) : lade.apply(this, arguments);
+        };
+    }
+    const alt = Module.prototype._compile;
+    Module.prototype._compile = function (inhalt, d, format) {
+        const v = VOR.get(d);
+        if (!v || v.inhalt !== inhalt || (format && format !== "commonjs")) return alt.apply(this, arguments);
+        VOR.delete(d);
+        GENUTZT.push([d, v]);
+        const mod = this;
+        const r = (id) => mod.require(id);
+        r.resolve = (q, o) => Module._resolveFilename(q, mod, false, o);
+        r.resolve.paths = (q) => Module._resolveLookupPaths(q, mod);
+        r.main = process.mainModule;
+        r.extensions = Module._extensions;
+        r.cache = Module._cache;
+        return v.fn.call(mod.exports, mod.exports, r, mod, d, path.dirname(d));
+    };
+    WT.parentPort.once("message", ({ griff }) => {
+        process.argv = [process.argv[0], process.argv[1], ...griff.argv];
+        for (const k of Object.keys(process.env)) delete process.env[k];
+        Object.assign(process.env, griff.env);
+        WT.workerData.handStand = { baum, datei, t0: griff.t0, warm: true, vorab: VOR.size };
+        globalThis.handStandLaeuft = true;
+        WT.parentPort.postMessage({ pid: process.pid });
+        Module.enableCompileCache?.();
+        handGeladenMelden(datei);
+        // nur was neu übersetzt wurde, gibt seinen Bytecode an den Wächter — im ruhigen Gang kostet das nichts
+        const neu = GENUTZT.filter(([, v]) => v.alt).map(([d, v]) => [d, v.script.createCachedData()]);
+        if (neu.length) WT.parentPort.postMessage({ code: neu });
+    });
+    WT.parentPort.postMessage({ bereit: true });
 }
 
 if (require.main === module && WT.isMainThread) {

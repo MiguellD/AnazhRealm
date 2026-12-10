@@ -134,6 +134,11 @@ const kopfWorteNerv = (marken) => {
     const ms = i > 0 ? marken[i][1] - marken[i - 1][1] : NaN;
     return Number.isFinite(ms) && ms > KOPF_WORTE_MS ? `NERV kopf-worte: der Kopf der Worte hielt die Antwort ${Math.round(ms)} ms (Schwelle ${KOPF_WORTE_MS} ms, Nielsen 1993: 0,1 s gilt als sofort) — ein Buch oder ein Prozess kam in den Kopf · Täter wort (scripts/lib/werkbank-wort-griff.cjs worteKopf, welt-boot.cjs werkbankAutor)` : null; // prettier-ignore
 };
+// DER NERV DES WARMEN FADENS (platz7 10.12., Schlange A21; rein, O(1), auf der Marke Laden, die die Uhr ohnehin setzt): ein Griff, den der
+// warme Faden des Wächters trug (raum-halter.cjs `handWarmStellen`), lädt die Werkbank unter der Grenze des Sofort (Nielsen 1993: 0,1 s;
+// gemessen warm 38–58 ms gegen kalt 270–580 ms) — darüber griff das Vorab-Übersetzen nicht (Stempel, Hook, Bytecode) → Text | null
+const LADEN_WARM_MS = 100;
+const ladenWarmNerv = (stand, ladenMs) => (stand && stand.warm && Number.isFinite(ladenMs) && ladenMs > LADEN_WARM_MS ? `NERV laden-warm: der warme Faden lud die Werkbank in ${Math.round(ladenMs)} ms (Schwelle ${LADEN_WARM_MS} ms, Nielsen 1993: 0,1 s gilt als sofort; ${stand.vorab ?? "?"} Dateien vorab übersetzt) — die Vorarbeit griff nicht · Täter hand (scripts/lib/raum-halter.cjs handWarmStellen, der Zweig handWarm)` : null); // prettier-ignore
 const RUF_UHR = { an: null, marken: [], neben: [], faden: null, null: rufNull() };
 const rufGlied = (name, extra = "") => void RUF_UHR.marken.push([name, performance.now() - RUF_UHR.null, extra]);
 const rufNeben = (name, ms, extra = "") => void RUF_UHR.neben.push([name, ms, extra]);
@@ -178,6 +183,8 @@ function uhrSelbsttest() {
     if (!/^NERV faden-halt/.test(fadenHaltNerv("schritt K", 1400) || "") || fadenHaltNerv("schritt K", 300) !== null || fadenHaltNerv("brief", 5000) !== null) f.push("der Nerv faden-halt feuert nicht oder ohne Bruch"); // prettier-ignore
     // (platz7, A21) der Nerv des Kopfs: provoziert (Worte 210 ms nach Wunden, das Vorher) laut, ohne Bruch (35 ms) und ohne Glied still
     if (!/^NERV kopf-worte: .* 210 ms/.test(kopfWorteNerv([["Laden", 200], ["Wunden", 210], ["Worte", 420]]) || "") || kopfWorteNerv([["Laden", 200], ["Wunden", 210], ["Worte", 245]]) !== null || kopfWorteNerv([["Laden", 200]]) !== null) f.push("der Nerv kopf-worte feuert nicht oder ohne Bruch"); // prettier-ignore
+    // (platz7, A21) der Nerv des warmen Fadens: provoziert (warm, Laden 270 ms, das kalte Vorher) laut, ohne Bruch (warm 45 ms) und kalt still
+    if (!/^NERV laden-warm: .* 270 ms/.test(ladenWarmNerv({ warm: true, vorab: 70 }, 270) || "") || ladenWarmNerv({ warm: true }, 45) !== null || ladenWarmNerv({ t0: 1 }, 580) !== null) f.push("der Nerv laden-warm feuert nicht oder ohne Bruch"); // prettier-ignore
     // (platz7, A21) der Name aus der Datei HEAD wie git: ein Zweig nennt sich, die Linie und ein loser Kopf nennen keinen
     const ZH = require("./welt-boot.cjs").zweigAusHead;
     if (ZH("ref: refs/heads/platz7\n") !== "platz7" || ZH("ref: refs/heads/main\n") !== null || ZH("2ee0856bc5f0\n") !== null) f.push(`der Name aus HEAD: ${ZH("ref: refs/heads/platz7\n")} · ${ZH("ref: refs/heads/main\n")}`); // prettier-ignore
@@ -207,6 +214,8 @@ function rufUhrAn(was, schwelleMs = 0) {
         if (halt) console.log(halt);
         const kopf = kopfWorteNerv(RUF_UHR.marken);
         if (kopf) console.log(kopf);
+        const warm = ladenWarmNerv(wd && wd.handStand, RUF_UHR.marken.length && RUF_UHR.marken[0][0] === "Laden" ? RUF_UHR.marken[0][1] : NaN);
+        if (warm) console.log(warm);
     });
 }
 const hat = (k) => argv.includes("--" + k);
