@@ -572,8 +572,8 @@ class AnazhRealm_siedlung_wege {
         return _T.vec3(kanal(0), kanal(1), kanal(2));
     }
 
-    // Die Zelle (cx, cz) → { asche: ihre Rest-Wärme q = e^(−t/τ) (der Gang des Kerns, `_lavaZustand`), busch: die Luft T_u (K),
-    // wald: 0 } (die Form, die `_brandNarbeFn` mittelt) ihrer jüngsten Lava oder null; der Speicher für EINEN Gang.
+    // Die Zelle (cx, cz) → { asche: das Alter ihrer jüngsten Lava (s, `_lavaZustand`), busch: die Luft (°C), wald: 1 am Wasser }
+    // (die Form, die `_brandNarbeFn` mittelt: am Rand zweier Güsse das gemittelte Alter) oder null; der Speicher für EINEN Gang.
     _lavaJeZelle() {
         const M = new Map();
         return (cx, cz) => {
@@ -585,9 +585,9 @@ class AnazhRealm_siedlung_wege {
                 if (a) {
                     const L = this._lavaZustand(a);
                     z = {
-                        asche: Math.exp(-Math.max(0, L.alterS) / L.tau),
-                        busch: this._temperaturAt(a.y, 0) + 273.15,
-                        wald: 0,
+                        asche: Math.max(0, L.alterS),
+                        busch: this._temperaturAt(a.y, 0),
+                        wald: a.wasser === 1 ? 1 : 0,
                     };
                 }
                 M.set(k, (c = z));
@@ -597,16 +597,37 @@ class AnazhRealm_siedlung_wege {
     }
 
     // Die Fläche [x0, x1) × [z0, z1) in EINE Stufe: B die Decke (der Rand `m` der Narbe), A ihre Temperatur in der Spanne
-    // (`_lavaSpanne`). DIE DECKE KÜHLT VOM RAND HER: `m` ist ihre Dicke (1 im Innern, zum Rand dünn) und der Gang des Kerns hat
-    // τ = ρ·c·d / α — die dünne Decke kühlt im Verhältnis ihrer Dicke schneller, ihre Rest-Wärme ist q^(1/m) (q die der Zelle).
+    // (`_lavaSpanne`), die HAUT des Kerns (`lava`: Alter, Luft, Wasser, Dicke m · `LAVA.dicke` — Hon 1994, die Kruste ∝ √t; die
+    // dünne Decke am Rand erstarrt früher). Der Kern rechnet je Schlüssel (Dicke-Byte, Alter in s, Luft, Wasser) EINMAL je Gang.
     // Rückgabe: 2, wenn sich eine Decke änderte, 1 nur ein Leuchten, sonst 0.
     _lavaFlaeche(stufe, x0, z0, x1, z1, zelle) {
         const [B, A, rand] = [stufe.kronen.lava, stufe.kronen.glut, this._brandNarbeFn(zelle)];
         const [td, t0] = this._lavaSpanne();
+        const G = globalThis.__gelaendeCore;
+        const st = { stein: this._stoff("stein") };
+        const M = new Map();
+        const haut = (d, n) => {
+            const [s, w] = [Math.round(n.asche), n.wald > 0.5];
+            const k = d + "," + s + "," + Math.round(n.busch) + "," + w;
+            let T = M.get(k);
+            if (T === undefined) {
+                const L = G.lava(s, w, Math.round(n.busch), st, (d / 255) * G.LAVA.dicke);
+                M.set(k, (T = L.temperatur + 273.15));
+                // DER NERV DER HAUT (`lavaHautHaelt`, still bis zum Bruch): die Haut zwischen Luft und Schmelze
+                const riss = G.lavaHautHaelt({
+                    haut: T,
+                    luftK: Math.round(n.busch) + 273.15,
+                    inneresK: t0,
+                    kruste: L.kruste,
+                });
+                if (riss) this._bruchMelden(`LAVA: ${riss} bei Alter ${s} s, Dicke ${d}/255 · Täter: gelaende-core.js (lava)`, new Error("riss")); // prettier-ignore
+            }
+            return T;
+        };
         return this._deckeTexel(stufe, x0, z0, x1, z1, (k, x, z) => {
             const n = rand(x, z);
             const d = n ? Math.round(n.m * 255) : 0;
-            const T = d > 0 ? n.busch + (t0 - n.busch) * n.asche ** (255 / d) : 0;
+            const T = d > 0 ? haut(d, n) : 0;
             const g = d > 0 ? Math.round(Math.min(1, Math.max(0, (T - td) / (t0 - td))) * 255) : 0;
             const aus = d !== B[k] ? 2 : g !== A[k] ? 1 : 0;
             [B[k], A[k]] = [d, g];
@@ -1882,10 +1903,11 @@ class AnazhRealm_siedlung_wege {
                     const aa = _T.fwidth(c);
                     const rand = _T.smoothstep(_T.float(K.randDicke[0]), _T.float(K.randDicke[1]), L);
                     const riss = _T.float(1).sub(_T.smoothstep(_T.float(0), w.mul(K.offen).mul(rand).add(aa), c));
-                    // die Temperatur der Oberfläche (die Haut der Scholle `platte` des Innern, der Riss das Innere) als `kalt`
+                    // die Temperatur der Oberfläche als `kalt`: die Scholle ist die HAUT des Kerns (`lava`, Hon 1994: über der
+                    // Kruste C ∝ √t), der Riss zeigt die Schmelze darunter (t0) und schließt sich, wie die Haut die Glut verliert
                     const [td, t0] = this._lavaSpanne();
-                    const T = w
-                        .mul(_T.mix(rand.mul(K.platte), _T.float(1), riss))
+                    const T = _T
+                        .mix(w, _T.float(1), riss)
                         .mul(t0 - td)
                         .add(td);
                     const kalt = _T.float(k7(1 / t0)).sub(_T.float(1).div(T));
@@ -5172,13 +5194,12 @@ AnazhRealm.GLUT_BILD = Object.freeze({
 });
 // DIE KRUSTE DER LAVA (`_lavaKruste`): das Feld der Schollen (die Raum-Probe des Laub-Rands, λ ≈ 1,4 m) und der feinen Risse (die
 // Kiesel-Oktave des Mikro-Reliefs, `TERRAIN_BUMP.freq2`, ihr Anteil `rissAnteil`) — beide lädt der Boden-Stoff ohnehin; der Riss
-// ist offen bis |n| < `offen` · w (beim Ausbruch etwa die Hälfte der Fläche im weichen Band, σ des Felds 0,25), die Haut der
-// Scholle hat `platte` der Temperatur des Innern; am Rand der Decke (Dicke unter `randDicke`) reißt nichts. Die kalte Fuge
+// ist offen bis |n| < `offen` · w (beim Ausbruch etwa die Hälfte der Fläche im weichen Band, σ des Felds 0,25), die Scholle trägt
+// die Haut des Kerns (`lava`), der Riss die Schmelze; am Rand der Decke (Dicke unter `randDicke`) reißt nichts. Die kalte Fuge
 // (|n| < `fuge`) dunkelt die Kruste auf `fugeTon`, die Schollen streuen ±`ton` im Ton, ihre Kante hebt sich um `relief` (m).
 AnazhRealm.LAVA_KRUSTE = Object.freeze({
     rissAnteil: 0.2,
     offen: 0.17,
-    platte: 0.62,
     randDicke: Object.freeze([0.5, 1]),
     fuge: 0.035,
     fugeTon: 0.45,

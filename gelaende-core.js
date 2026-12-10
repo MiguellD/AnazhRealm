@@ -3229,14 +3229,45 @@
     // sie ERSTARRT (Stein); die GLUT (0…1) ist ihre Strahlung über dem Draper-Punkt (∝ T⁴), die die glut-Achse der Welt trägt.
     // Die Erstarrungs-Wärme trägt der Gang nicht (sie verzögerte die Erstarrung um ~ L/(c·ΔT)).
     // DER GANG UND DIE GLUT sind EIN Gesetz jedes heißen Körpers der Welt (`waermeGang`, `glutAus`: die Lava, der Stahl der Esse).
+    // DIE HAUT (vulkan#1, C8): was das Auge sieht, ist nicht die Decke, sondern ihre Oberfläche über einer KRUSTE, die mit √t
+    // wächst — Hon, Kauahikaua, Denlinger, Mackay 1994 (Geology 22, Kilauea): C = 0,0779 m·√(t/h), T_Haut = 303 − 140·log10(t/h) °C.
+    // Die Haut steht im Gleichgewicht: Leitung durch die Kruste k·(T_schmelz − T)/C = ε·σ·(T⁴ − T_Luft⁴) + h·(T − T_Luft)
+    // (Keszthelyi & Denlinger 1996: Basalt ε 0,95, k ≈ 1 W/(m·K), freie Konvektion ~ 20 W/(m²·K); am Wasser Filmsieden ~ 1 000).
+    // Bis hier lief die ganze Decke als EIN Newton-Körper (τ = ρ·c·d/α ≈ 3,9 h): die Haut glühte 3,8 h statt 93 s.
     const LAVA = Object.freeze({
         ueberhitzung: 150,
         dicke: 1,
-        luft: 150,
+        kruste: 0.0779 / 60,
+        leitung: 1,
+        emission: 0.95,
+        luft: 20,
         wasser: 1000,
         glueht: 798,
         sieden: 373.15,
     });
+    const STEFAN_BOLTZMANN = 5.670374419e-8;
+    // DIE HAUT (K) über der Kruste `C` (m) auf der Schmelze `TiK` an der Luft `TuK` mit dem Übergang `h`: die Wurzel der Bilanz,
+    // Newton von oben (die Bilanz ist konvex und steigt, der Schritt bleibt in [TuK, TiK]). C = 0 → die Schmelze selbst.
+    function lavaHaut(TiK, TuK, C, h) {
+        if (!(C > 0) || !(TiK > TuK)) return TiK;
+        const V = LAVA;
+        const es = V.emission * STEFAN_BOLTZMANN;
+        const g = V.leitung / C;
+        let T = TiK;
+        for (let i = 0; i < 12; i++) {
+            const f = es * (T ** 4 - TuK ** 4) + h * (T - TuK) - g * (TiK - T);
+            const d = f / (4 * es * T ** 3 + h + g);
+            T -= d;
+            if (Math.abs(d) < 0.01) break;
+        }
+        return Math.min(TiK, Math.max(TuK, T));
+    }
+    // DER NERV DER HAUT: die Haut liegt zwischen Luft und Schmelze, die Kruste wächst nie rückwärts — still bis zum Bruch.
+    // → null oder der Riss als Text; `z` = { haut, luftK, inneresK (K), kruste (m) }.
+    function lavaHautHaelt(z) {
+        if (Number.isFinite(z.haut) && z.haut >= z.luftK - 0.01 && z.haut <= z.inneresK + 0.01 && z.kruste >= 0) return null;
+        return "die Haut der Lava trägt " + (+z.haut).toFixed(1) + " K außerhalb [Luft " + z.luftK.toFixed(1) + ", Schmelze " + z.inneresK.toFixed(1) + "] (Hon 1994: Haut zwischen Luft und Schmelze)";
+    }
     // DER WÄRME-GANG (Newton): die Temperatur (K) eines Körpers, der von `vonK` nach `s` Sekunden gegen `zielK` strebt (τ s) —
     // geschlossen, darum auch der exakte Schritt eines Takts gegen ein Ziel, das über den Schritt steht.
     function waermeGang(zielK, vonK, s, tau) {
@@ -3247,23 +3278,48 @@
         const g4 = LAVA.glueht ** 4;
         return Math.min(1, Math.max(0, (TK ** 4 - g4) / (vollK ** 4 - g4)));
     }
-    function lava(alterS, amWasser, luftC, stoff) {
+    // DIE LAVA (`alterS` s nach dem Guss, Decke `dicke` m): die Kruste wächst mit √t, bis sie die halbe Decke erreicht (`fest`);
+    // danach kühlt die feste Platte als Ganzes (Carslaw & Jaeger 1959: erste Mode τ = d²·ρ·c/(π²·k)). `temperatur` ist die HAUT,
+    // die das Auge sieht, `innen` die Schmelze unter ihr (der Riss zeigt sie), `glut` die Strahlung der Haut über dem Draper-Punkt.
+    function lava(alterS, amWasser, luftC, stoff, dicke) {
         if (!Number.isFinite(alterS) || !Number.isFinite(luftC)) throw new Error("gelaende-core lava: Alter oder Luft fehlt");
         const S = stoff && stoff.stein;
         if (!(S && S.rho * S.c > 0 && S.tSchmelz > 0))
             throw new Error("gelaende-core lava: der Stoff fehlt (die Zeile stein der Stoff-Tafel)");
         const V = LAVA;
-        const tau = (S.rho * S.c * V.dicke) / (amWasser ? V.wasser : V.luft);
+        const d = dicke > 0 ? dicke : V.dicke;
+        const t = Math.max(0, alterS);
         const tu = luftC + 273.15;
         const t0 = S.tSchmelz + V.ueberhitzung;
-        const T = waermeGang(tu, t0, alterS, tau);
+        const halb = d / 2;
+        const fest = (halb / V.kruste) ** 2;
+        const kruste = Math.min(halb, V.kruste * Math.sqrt(t));
+        const tauPlatte = (d * d * S.rho * S.c) / (Math.PI * Math.PI * V.leitung);
+        const innen = t < fest ? t0 : waermeGang(tu, Math.min(t0, S.tSchmelz), t - fest, tauPlatte);
+        const haut = lavaHaut(kruste > 0 ? Math.min(innen, S.tSchmelz) : innen, tu, kruste, amWasser ? V.wasser : V.luft);
         return {
-            temperatur: T - 273.15,
-            glut: glutAus(T, t0),
-            erstarrt: T < S.tSchmelz,
-            dampf: !!amWasser && T > V.sieden,
-            tau,
+            temperatur: haut - 273.15,
+            innen: innen - 273.15,
+            glut: glutAus(haut, t0),
+            kruste,
+            erstarrt: t >= fest,
+            dampf: !!amWasser && haut > V.sieden,
         };
+    }
+    function lavaSelbsttest() {
+        const f = [];
+        const z = { haut: 900, luftK: 300, inneresK: 1500, kruste: 0.1 };
+        if (lavaHautHaelt(z) !== null) f.push("still ohne Riss");
+        if (!lavaHautHaelt({ ...z, haut: 1600 })) f.push("feuert, wenn die Haut über der Schmelze steht");
+        if (!lavaHautHaelt({ ...z, haut: 250 })) f.push("feuert, wenn die Haut unter der Luft steht");
+        const st = { stein: { rho: 2650, c: 790, tSchmelz: 1500 } };
+        if (Math.abs(lava(0, false, 20, st).temperatur - 1376.85) > 0.01) f.push("t = 0 ist die Schmelze");
+        // Hon 1994: 1 h → 303 °C ±30 % über der Luft; die Glut der Haut endet nach Minuten, nie nach Stunden
+        const h1 = lava(3600, false, 20, st).temperatur;
+        if (Math.abs(h1 - 20 - 283) > 0.3 * 283) f.push("1 h trägt " + h1.toFixed(0) + " °C statt 303 ±30 %");
+        if (lava(30, false, 20, st).glut <= 0 || lava(600, false, 20, st).glut > 0) f.push("Glut-Ende zwischen 30 und 600 s");
+        if (lava(3600, true, 20, st).temperatur >= h1) f.push("am Wasser kälter");
+        return f;
     }
 
     // DIE STUFE DES FRAGERS (w28-feld-fuss): ein Frager nennt die Weite seiner Masche `fuss` (m, die Wurzel ihrer Fläche) und
@@ -12844,6 +12900,9 @@
         waermeGang: waermeGang,
         glutAus: glutAus,
         lava: lava,
+        lavaHaut: lavaHaut,
+        lavaHautHaelt: lavaHautHaelt,
+        lavaSelbsttest: lavaSelbsttest,
         grossform: grossformAus,
         LANDMARKE: LANDMARKE,
         landmarke: landmarke,
