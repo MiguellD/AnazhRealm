@@ -646,6 +646,28 @@
         if (!(q >= G.deckel[0] && q <= G.deckel[1])) return { was: "deckel", wert: q, band: G.deckel };
         return null;
     }
+    // DER SCHADEN DES STANDS (B12 vierter Lauf, Schöpfer 10.12.: „gleiches Los, gleiche Gestalt“): die Schwere der Verwitterung der
+    // Fassade Sw (Anteil der geschädigten Fläche, gewichtet) aus dem Stand des Hauses — der Ärmste trägt das Lebensende, der Reichste
+    // die gepflegte Wand, dazwischen stetig und konvex (die Pflege wächst mit dem Vermögen, `standPflege`). Quelle: Silva, de Brito
+    // et al. 2021 (Buildings 11, 615, CC BY 4.0): Sw gepflegt 0, Lebensende der Putz- und Holzfassade bei Sw 0,20–0,30 → der Wert
+    // des Lebensendes 0,30 am Stand 0, der Median (0,5) 0,075. Leser: fachwerk-core `buildInstance` (die Zahl je Haus, `__stand`),
+    // der Wirt `_gefuegeStoff` (Abplatzen, Spritzsaum, Läufer, Grau).
+    const STAND_SCHADEN = Object.freeze({ max: 0.3, band: Object.freeze([0.2, 0.3]), potenz: 2 });
+    function standSchaden(stand, P) {
+        const G = P || STAND_SCHADEN, s = Number.isFinite(stand) ? Math.min(1, Math.max(0, stand)) : 0.5;
+        return G.max * Math.pow(1 - s, G.potenz);
+    }
+    // DER NERV DES SCHADENS (die Ratsche auf dem Wert, den `buildInstance` ohnehin rechnet): das Lebensende im Band der Quelle, Sw im
+    // Intervall [0, max], gepflegt (Stand 1) 0, und Sw fällt im Stand → null (hält) | { was, wert, band }
+    function standSchadenBruch(stand, sw, P) {
+        const G = P || STAND_SCHADEN;
+        if (!(G.max >= STAND_SCHADEN.band[0] && G.max <= STAND_SCHADEN.band[1])) return { was: "lebensende", wert: G.max, band: STAND_SCHADEN.band };
+        if (standSchaden(1, G) !== 0) return { was: "gepflegt", wert: standSchaden(1, G), band: [0, 0] };
+        if (!(sw >= 0 && sw <= G.max)) return { was: "sw", wert: sw, band: [0, G.max] };
+        if (Math.abs(sw - standSchaden(stand, G)) > 1e-9) return { was: "sw(stand)", wert: sw, band: [standSchaden(stand, G), standSchaden(stand, G)] }; // prettier-ignore
+        if (standSchaden(Math.min(1, (stand || 0) + 0.01), G) > sw + 1e-12) return { was: "fällt", wert: sw, band: [0, sw] };
+        return null;
+    }
 
     // DIE SAAT DER EINGANGS-WELT (Welle saat-argument): die Wurzel der Welt, die ohne genannte Saat geboren wird (brandneuer
     // Spieler, ein Save ohne Saat) — hier EINMAL, weil Seite, Faden und Studio sie lesen. Ihr EINER Leser in der Welt ist das Heil
@@ -688,6 +710,9 @@
         STAND_PFLEGE: STAND_PFLEGE,
         standPflege: standPflege,
         standPflegeBruch: standPflegeBruch,
+        STAND_SCHADEN: STAND_SCHADEN,
+        standSchaden: standSchaden,
+        standSchadenBruch: standSchadenBruch,
         VERSION: VERSION,
         STUDIO_VERTRAG: 1, // G4.3 — EINE Versions-Semantik
         FUNKTION: 1, // studio-vertrag §9 — ein Gesetz-Kern: reine Funktionen, keine Rezepte, keine Gestalt

@@ -584,10 +584,23 @@ class AnazhRealm_siedlung_satz {
             if (!attr.some((a) => a[3] === nm)) continue;
             const out = this._satzWerkbank(nm, N, Float32Array);
             const q = A.aLage;
-            if (q && q.itemSize !== 2) throw new Error(`_satzBlock(${wer}): Attribut aLage passt nicht`);
-            if (q) for (let j = 0; j < cnt; j++) AnazhRealm._satzKernSpalte(out, j * n, q.array, v0, n, 2, k);
+            // die Breite der Lage: 3 (u · v · Schaden, foundry-bruecke) — 2 trägt eine Gestalt, die vor dem Gesetz des Stands
+            // geboren und im Gedächtnis der Welt steht (der heiße Tausch), ihr Schaden ist 0
+            if (q && q.itemSize !== 3 && q.itemSize !== 2)
+                throw new Error(`_satzBlock(${wer}): Attribut aLage passt nicht`);
+            if (q) for (let j = 0; j < cnt; j++) AnazhRealm._satzKernSpalte(out, j * n, q.array, v0, n, q.itemSize, k);
             else out.fill(0, 0, N);
             attributes[nm] = { array: out, itemSize: 1, count: N };
+        }
+        // DER SCHADEN DES STANDS (B12 vierter Lauf, samen-core `standSchaden`) ist die dritte Stelle der Lage (`_foundryBuildMesh`);
+        // der Satz packt ihn in die vierte Stelle seiner Normalen (snorm8, `BAU_SATZ_ATTR`) — eine Gestalt ohne Lage trägt 0 (gepflegt)
+        if (attr.some((a) => a[3] === "aStand")) {
+            const out = this._satzWerkbank("aStand", N, Float32Array);
+            const q = A.aLage;
+            if (q && q.itemSize === 3)
+                for (let j = 0; j < cnt; j++) AnazhRealm._satzKernSpalte(out, j * n, q.array, v0, n, 3, 2);
+            else out.fill(0, 0, N);
+            attributes.aStand = { array: out, itemSize: 1, count: N };
         }
         if (bau && bau.alter) AnazhRealm._satzAlterEcken(attributes, geo, im, cnt, ab, n, bau);
         return attributes;
@@ -1967,7 +1980,8 @@ AnazhRealm.WILLE_VERGEHT_MS = 10000;
 AnazhRealm.SATZ_WERK_RUHE_MS = 2000;
 AnazhRealm.BAU_SATZ_ATTR = Object.freeze([
     Object.freeze(["position", 3]),
-    Object.freeze(["normal", 3, "snorm8"]),
+    // die vierte Stelle: der Schaden des Stands je Haus (B12, samen-core `standSchaden`, `_satzBlockEcken`)
+    Object.freeze(["normal", 3, "snorm8", "aStand"]),
     // die vierte Stelle von Farbe und Glut: die Lage der Ecke in ihrer Wand (w28-haus-stoff, `aLage` der Lieferung: Felder
     // quer · Felder hoch, fachwerk `_wandLage`) — das Gefüge der fernen Fachwerk-Wand steht am Haus, nicht am Raster der Welt
     Object.freeze(["color", 3, "half", "aLageU"]),

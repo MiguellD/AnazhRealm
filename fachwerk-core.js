@@ -3616,6 +3616,14 @@
         // Bits der Ecke (≤ 127). `tafelAb`: ab diesem Verhältnis der zweiten zur größten Streuung seiner Ecken ist das Teil eine
         // Tafel (0,5: Seiten ab 1 : 1,4 — das Brett-Feld 1,8 × 1,5 m; der Riegel 1,8 × 0,9 m bleibt ein Balken), `_faserAchse`.
         faser: { ab: 11, klassen: 16, toene: 7, ton: 0.26, tonRaster: 0.05, tafelAb: 0.5, art: "holz", hirn: 9, hirnAb: 0.7 },
+        // DER SCHADEN DES STANDS (B12 vierter Lauf): k = Sw ÷ Lebensende (samen-core `standSchaden`, 0 gepflegt … 1 am Lebensende)
+        // wirkt auf die Zeilen, die das Haus schon trägt — der Spritz-Saum wächst mit der aufsteigenden Feuchte (`saum`: Höhe × 1 + k;
+        // DIN 18533 Spritzwasser 0,30 m, kapillar aufsteigend bis ≈ 1 m) und dunkelt (`nass`), die Läufer unter dem Dach (`lauf`), das
+        // Grau des Holzes auf jeder Seite (`grau`); der Putz platzt ab (`platz`): die Fläche über der Schwelle eines Rauschens der
+        // Zelle `zelle` (m) ist Sw (Silva, de Brito et al. 2021: Sw = Anteil der geschädigten Fläche; die Schwelle σ · ln((1 − Sw)/Sw)
+        // ÷ 1,7, die logistische Näherung der Normalen), darunter der Grund `grund` (der Unterputz × die Albedo des Putzes, linear
+        // gemessen im Foto fassade-verfall, Haag 2016, CC BY-SA 4.0: R 0,61–0,70 · G 0,44–0,55 · B 0,34–0,46), die Kante `kante`
+        stand: { saum: 1, nass: 0.6, lauf: 2, grau: 0.8, platz: { zelle: [0.45, 0.35], sigma: 0.36, kante: 0.06, grund: [0.65, 0.49, 0.4], tiefe: 0.006 } },
     };
     // der Silber-Leser zählt nicht unter den Feldern des Gesetzes (wer die Felder aufzählt — die Vertrags-Wand im vm ohne die Schmiede —,
     // weckt die Zeile des Holzes nicht; gelesen wird er beim Namen)
@@ -10810,6 +10818,14 @@
             n = ohneStein(gm);
         }
         var g = geomsZuGruppe(gm);
+        // DER SCHADEN DES STANDS (B12 vierter Lauf): EINE Zahl je Haus, Sw aus dem Stand (samen-core `standSchaden`, Silva, de Brito et
+        // al. 2021: Lebensende Sw 0,20–0,30) — jede Geometrie trägt sie (`__stand`), die Brücke reicht sie als dritte Stelle der Lage `aLage`, der Wirt
+        // `_gefuegeStoff` liest sie (Abplatzen, Spritzsaum, Läufer, Grau); die Bytes des Baus bleiben gleich
+        var SKs = samenKern(), sw = SKs.standSchaden(p.stand), swb = SKs.standSchadenBruch(p.stand, sw);
+        if (swb) throw new Error("fachwerk buildInstance: der Schaden des Stands bricht — " + swb.was + " " + swb.wert + " außer " + swb.band.join("–") + " bei Stand " + p.stand + " (samen-core STAND_SCHADEN, Silva, de Brito et al. 2021) · Täter: fachwerk-core.js buildInstance"); // prettier-ignore
+        g.traverse(function (o) {
+            if (o.geometry) o.geometry.userData.__stand = sw;
+        });
         // DORF-ERLEBNIS — die separierten Tür-Flügel (nur Stufe 0) reisen als
         // eigene Kinder mit Scharnier-userData mit (der porta-Flügel-Pfad).
         if (gm.__tuerFluegel) for (var tf = 0; tf < gm.__tuerFluegel.length; tf++) g.add(gm.__tuerFluegel[tf]);

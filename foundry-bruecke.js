@@ -836,6 +836,13 @@ const foundryKanal = (() => {
                 if (!out.aVerband) out.aVerband = { array: new Float32Array(A.position.count).fill(out.mat.verband), itemSize: 1 };
             }
         }
+        // DER SCHADEN DES STANDS (B12 vierter Lauf) ist die dritte Stelle der Lage: EINE Zahl je Haus (fachwerk
+        // `geometry.userData.__stand`, samen-core `standSchaden`) — der Wirt `_gefuegeStoff` liest u · v · Schaden als EIN vec3
+        if (out.aLage && out.aLage.itemSize === 2) {
+            const l2 = out.aLage.array, n = l2.length / 2, l3 = new Float32Array(n * 3), sw = +(geo.userData && geo.userData.__stand) || 0; // prettier-ignore
+            for (let i = 0; i < n; i++) (l3[i * 3] = l2[i * 2]), (l3[i * 3 + 1] = l2[i * 2 + 1]), (l3[i * 3 + 2] = sw);
+            out.aLage = { array: l3, itemSize: 3 };
+        }
         if (geo.index) out.index = new Uint32Array(Array.from(geo.index.array));
         // Welt-Transform der Instanz (buildInstance setzt g.position.y; Meshes koennen lokal
         // versetzt sein) in die Vertices backen, damit AnazhRealm den Baum am Ursprung erhaelt.

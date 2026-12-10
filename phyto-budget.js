@@ -670,7 +670,7 @@
             )
                 attrs.push({ name: "aVerband", size: 1 });
             if (!attrs.some((x) => x.name === "aLage") && g.teile.some((p) => p.m.aLage && p.m.aLage.array))
-                attrs.push({ name: "aLage", size: 2 });
+                attrs.push({ name: "aLage", size: 3 }); // u · v · der Schaden des Stands (B12, foundry-bruecke)
             for (const p of g.teile) p.rueck = p.seite === 2 && g.seite !== 2;
             // Je Gelenk ein Eimer (geometrisch faltet nur, was am selben Gelenk hängt; der Ofen bindet die Eimer
             // eines Stoffs starr zu EINEM Draw). Unverändert reist ein Teil, an dem nichts zu tun ist: allein im

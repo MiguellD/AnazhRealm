@@ -423,6 +423,11 @@ function pruefe(karte) {
             const qReich = SC.standPflege(10);
             if (SC.standPflege(1) !== 1 || !(qReich > 0.25 && qReich < 0.26)) rot.push(`H15 samen-core.js: die Pflege trägt ihre Quelle nicht (Median ${SC.standPflege(1)}, 10 × Median ${qReich.toFixed(3)} statt 0,251)`); // prettier-ignore
             if (SC.standPflegeBruch(3, SC.standPflege(3)) || !SC.standPflegeBruch(3, 0.5, { eps: 1.5, deckel: [0.25, 4] }) || !SC.standPflegeBruch(3, 0.9)) rot.push("H15 samen-core.js: der Nerv `standPflegeBruch` schweigt am Bruch oder feuert ohne"); // prettier-ignore
+            // DER SCHADEN (B12 vierter Lauf, Silva, de Brito et al. 2021): Sw am Stand 0 im Lebensende 0,20–0,30, gepflegt 0; der Nerv
+            // `standSchadenBruch` still am Gesetz, laut an einem Lebensende 0,5 (außer dem Band) und an einem falschen Sw
+            const sw0 = SC.standSchaden(0);
+            if (!(sw0 >= 0.2 && sw0 <= 0.3) || SC.standSchaden(1) !== 0) rot.push(`H15 samen-core.js: der Schaden trägt seine Quelle nicht (Sw Stand 0 ${sw0}, Stand 1 ${SC.standSchaden(1)} statt 0,20–0,30 und 0)`); // prettier-ignore
+            if (SC.standSchadenBruch(0.4, SC.standSchaden(0.4)) || !SC.standSchadenBruch(0.4, 0.2, { max: 0.5, band: [0.2, 0.3], potenz: 2 }) || !SC.standSchadenBruch(0.4, 0.29)) rot.push("H15 samen-core.js: der Nerv `standSchadenBruch` schweigt am Bruch oder feuert ohne"); // prettier-ignore
         }
         // die Tafeln der Bücher nennen ihre Zeile beim Namen einer (Unter-)Epoche — ein Jahr als Schwelle einer Tafel ist der Zwilling
         // der Zeit (B12 zweiter Lauf: REGION_HIST, TRACHT, die Legenden EPOCHEN, das Mittelalter des Wagens)

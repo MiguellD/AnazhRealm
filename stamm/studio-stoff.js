@@ -1087,19 +1087,37 @@ class AnazhRealm_studio_stoff {
         const [bahn] = skala(GG.lauf.bahn[0], GG.lauf.bahn[1], 151.0, wolke.mul(1.5));
         // das Wetter: die Seite der Fläche gegen die Richtung, aus der es kommt (−1 Lee … 1 Wetterseite; der EINE Wind der Welt)
         const wetter = T.dot(nG, this._windUniformsEnsure().uWetterVon);
+        // DER SCHADEN DES STANDS (B12 vierter Lauf, `GG.stand`): Sw je Haus (`V.stand`, samen-core `standSchaden`) und k = Sw ÷
+        // Lebensende (0 gepflegt … 1)
+        const SS = GG.stand;
+        const SP = SS.platz;
+        const sw = V.stand || T.float(0.0);
+        const kStand = sw.mul(1 / globalThis.__samenCore.STAND_SCHADEN.max).clamp(0.0, 1.0);
         // der Spritz-Saum: die Höhe über dem Fuß des Baus (`V.hoch`: die der Ecke — dieselbe in jeder Stufe; ohne Angabe keiner),
         // sein Rand von Wolke und Zug gebrochen (`spritz.rand`: ¾ die Wolke, ¼ der Zug; fern, wo beide ihr Mittel sind, eine
-        // gerade Kante: derselbe Anteil der Fläche)
+        // gerade Kante: derselbe Anteil der Fläche); die aufsteigende Feuchte hebt ihn mit dem Schaden (× 1 + k · `stand.saum`)
         const rand = GG.spritz.rand;
+        const hebt = T.float(1.0).add(kStand.mul(SS.saum));
         const saum = T.float(1.0)
             .sub(
                 T.smoothstep(
-                    GG.spritz.voll,
-                    GG.spritz.aus,
+                    hebt.mul(GG.spritz.voll),
+                    hebt.mul(GG.spritz.aus),
                     V.hoch.add(wolke.mul(0.75 * rand)).add(zug.mul(0.25 * rand))
                 )
             )
             .mul(V.hochDa);
+        // DAS ABPLATZEN DES PUTZES (nur die Zeilen mit Saum und ohne Grau — Putz, Lehmputz, das Gefach —, nie im Balken): die Fläche
+        // über der Schwelle des Rauschens der Zelle `platz.zelle` ist Sw; fern, wo das Rauschen sein Mittel ist, steht der Anteil
+        // selbst (mittel-treu: der Ton des Hauses springt in keiner Ferne)
+        const [platzN, platzSteht] = skala(SP.zelle[0], SP.zelle[1], 233.0, wolke.mul(0.5));
+        const swq = sw.clamp(1e-4, 0.5);
+        const schwelle = T.log(T.float(1.0).sub(swq).div(swq)).mul(SP.sigma / 1.7);
+        const putz = T.step(1e-4, mehr.y)
+            .mul(T.float(1.0).sub(T.step(1e-4, hub.w)))
+            .mul(T.float(1.0).sub(V.fuge || T.float(0.0)))
+            .mul(T.step(1e-4, sw));
+        const platz = T.mix(swq, T.smoothstep(schwelle, schwelle.add(SP.kante), platzN), platzSteht).mul(putz);
         // der Läufer unter dem Dach: 1 an der Dachhaut, über `lauf.weit` Meter Tiefe auf 0 (ohne Angabe 0)
         const unterDach = V.tiefe
             ? T.step(0.5, V.tiefe).mul(T.float(1.0).sub(T.smoothstep(0.0, GG.lauf.weit, V.tiefe.sub(1.0))))
@@ -1131,9 +1149,14 @@ class AnazhRealm_studio_stoff {
             .add(korn.mul(ton.x))
             .add(zug.mul(ton.y))
             .add(wolke.mul(ton.z))
-            .add(bahn.mul(mehr.z).mul(unterDach))
+            .add(
+                bahn
+                    .mul(mehr.z)
+                    .mul(unterDach)
+                    .mul(T.float(1.0).add(kStand.mul(SS.lauf)))
+            )
             .mul(T.float(1.0).add(wetter.mul(ton.w)))
-            .mul(T.float(1.0).sub(mehr.y.mul(saum)))
+            .mul(T.float(1.0).sub(mehr.y.mul(saum).mul(T.float(1.0).add(kStand.mul(SS.nass)))))
             .mul(T.float(1.0).add(balken.mul(mehr.w)))
             .mul(kante)
             .mul(lage.w);
@@ -1141,9 +1164,14 @@ class AnazhRealm_studio_stoff {
         const sl = GG.silber.reduce((q, x, k) => q + x * LUMA[k], 0) || 1;
         const silber = T.vec3(...GG.silber.map((x) => x / sl));
         // das Silber der Wetterseite: das der Fläche — in der Fuge des Verbands das der Fuge (der Balken der fernen Fachwerk-Wand)
-        const grau = T.mix(hub.w, mehr.x, V.fuge).mul(wetter.max(0.0)).mul(T.float(1.0).add(wolke)).clamp(0.0, 1.0);
-        // das Relief: der Gradient der Höhe in der Welt aus den Ableitungen am Schirm, die Wölbung des Steins im Verband dazu
-        const hoehe = korn.mul(hub.x).add(zug.mul(hub.y)).add(wolke.mul(hub.z));
+        // (das ungepflegte Holz graut auf jeder Seite: k · `stand.grau` zur Wetterseite)
+        const grau = T.mix(hub.w, mehr.x, V.fuge)
+            .mul(wetter.max(0.0).add(kStand.mul(SS.grau)))
+            .mul(T.float(1.0).add(wolke))
+            .clamp(0.0, 1.0);
+        // das Relief: der Gradient der Höhe in der Welt aus den Ableitungen am Schirm, die Wölbung des Steins im Verband dazu; die
+        // abgeplatzte Fläche liegt `platz.tiefe` unter dem Putz (ihre Kante steht im Licht)
+        const hoehe = korn.mul(hub.x).add(zug.mul(hub.y)).add(wolke.mul(hub.z)).sub(platz.mul(SP.tiefe));
         // die Seite der Fläche wie r184s eigene Normale (`normalView`): beim Bau des PROGRAMMS aus der Seite seines Stoffs — der
         // einseitige liest sie nicht (`front_facing` ist eine Stelle zwischen Ecke und Pixel), die flache Normale blickt schon zum Auge
         const n = T.Fn((bau) => (bau.isFlatShading() ? nG : T.directionToFaceDirection(nG)), "vec3")();
@@ -1166,7 +1194,8 @@ class AnazhRealm_studio_stoff {
             .mul(kissenSteht);
         return {
             farbe: (rgb) => {
-                const c = T.vec3(rgb.mul(faktor));
+                const c0 = T.vec3(rgb.mul(faktor));
+                const c = T.mix(c0, c0.mul(T.vec3(...SP.grund)), platz);
                 return T.mix(c, silber.mul(T.dot(c, T.vec3(...LUMA))), grau);
             },
             // (die Fase des Steins im Verband: die Neigung des Kamms, `_verbandStoff` `fase`)
@@ -1906,20 +1935,26 @@ class AnazhRealm_studio_stoff {
                       ? TSL.attribute("aVerband", "float")
                       : this._stoffWert(TSL, "userData.stoffWerte.verband");
             // die Lage der Ecke in ihrer Wand (im Satz: die vierten Stellen von Farbe und Glut, `BAU_SATZ_ATTR`; sonst `aLage`)
-            // — EIN Varying
-            const ecke =
+            // — EIN Varying. Mit ihr reist DER SCHADEN DES STANDS (B12 vierter Lauf, samen-core `standSchaden`): EINE Zahl je Haus,
+            // die dritte Stelle der Lage (`aLage` u · v · Schaden), im Satz die vierte Stelle seiner Normalen (snorm8 × 4), als dritte
+            // Stelle desselben Varyings (der Satz-Stoff steht bei 15 von 16 Stellen zwischen Ecke und Pixel — keine neue). Der Knoten
+            // der Normalen trägt einen eigenen Schlüssel: r184 teilt Attribut-Knoten nach dem Namen, `normalGeometry` ist vec3
+            const normal4 = satz === true ? TSL.attribute("normal", "vec4") : null;
+            if (normal4) normal4.getHash = () => "normal:vec4";
+            const ecke3 =
                 satz === true
                     ? TSL.varying(
-                          TSL.vec2(TSL.attribute("color", "vec4").w, TSL.attribute("aGlut", "vec4").w),
+                          TSL.vec3(TSL.attribute("color", "vec4").w, TSL.attribute("aGlut", "vec4").w, normal4.w),
                           "vWandLage"
                       )
                     : eckLage
-                      ? TSL.varying(TSL.attribute("aLage", "vec2"), "vWandLage")
+                      ? TSL.varying(TSL.attribute("aLage", "vec3"), "vWandLage")
                       : null;
+            const ecke = ecke3 ? ecke3.xy : null;
             // DAS GEFÜGE (haus-gefuege, fachwerk GEFUEGE_GESETZ) am selben Ort, aus derselben Nummer: Korn, Faser und Verwitterung in
             // der Farbe, das Relief in der Normale, seine Spanne in der Rauheit (`_gefuegeStoff`) — der Zweig des Verbands trägt es
             // immer (EINE Signatur, dieselben Knoten-Plätze)
-            const stein = {};
+            const stein = { stand: ecke3 ? ecke3.z.clamp(0.0, 1.0) : TSL.float(0.0) };
             const farbe = mat.colorNode;
             const fuge = this._verbandStoff(TSL, nr, ecke, stein, farbe.rgb);
             const gefuege = this._gefuegeStoff(TSL, nr, stein);

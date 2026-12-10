@@ -918,7 +918,7 @@ function verbandUrteil(fall, t, mesh, ecken) {
     for (let i = 0; i < v.count; i++)
         if (v.array[i] !== t.aVerband.array[i]) return `${fall}: Verband je Ecke — die Art ${t.kind} verfälscht die Zeile an Ecke ${i}`;
     if (!ecken || ecken.verband !== true) return `${fall}: Verband je Ecke — der Stoff der Art ${t.kind} liest nur die Zeile seines Materials`;
-    if (!!t.aLage !== (ecken.lage === true) || (t.aLage && !(l && l.itemSize === 2)))
+    if (!!t.aLage !== (ecken.lage === true) || (t.aLage && !(l && l.itemSize === 3)))
         return `${fall}: Verband je Ecke — die Lage der Art ${t.kind} reist nicht an den Stoff (aLage ${t.aLage ? "da" : "fehlt"}, ecken.lage ${ecken.lage})`;
     return null;
 }

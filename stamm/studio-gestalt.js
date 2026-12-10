@@ -425,7 +425,10 @@ class AnazhRealm_studio_gestalt {
             );
         // und ihre Lage in der Wand (`aLage`, fachwerk `_wandLage`) — der Bau-Satz legt sie in die vierten Stellen von Farbe und Glut
         const lageEcke = !!(m.aLage && m.aLage.array);
-        if (lageEcke) geo.setAttribute("aLage", new T.BufferAttribute(m.aLage.array, 2));
+        // … mit dem Schaden des Stands als dritter Stelle (B12, samen-core `standSchaden`, foundry-bruecke): u · v · Schaden
+        if (lageEcke && m.aLage.itemSize !== 3)
+            throw new Error(`_foundryBuildMesh: die Lage reist als u · v · Schaden (3), nicht ${m.aLage.itemSize}`);
+        if (lageEcke) geo.setAttribute("aLage", new T.BufferAttribute(m.aLage.array, 3));
         // DER TON JE ECKE (mensch.K4, koerper `menschTon`): der Mensch trägt ihn — sein Stoff färbt jede Ecke nach der Palette
         // des Leibs, der ihn zeichnet (`_tonFaktor`)
         const ton = !!(m.aTon && m.aTon.array);
