@@ -1728,8 +1728,12 @@ async function brief(buch, ctx) {
     const fernAlle = refLogs(path.join(gemein, "logs", "refs", "remotes", "origin"), null, jetzt - BRIEF.zweigH * 3600e3).filter((z) => !STAMM_ZWEIGE.test(z.name)); // prettier-ignore
 
     // ── Runde 1: die Linie mit Betreff, Rumpf und Dateien · die Wortliste und der Stand der Karte · das Bruch-Buch der Welt ──
-    const [linie, worte, stand, tuer, gesetzLinie, gesetzZuletzt] = await Promise.all([
-        git(root, "log", "origin/welt", "--no-merges", `--since=${BRIEF.linieTage} days ago`, "--format=%x01%H%x02%ct%x02%s%x02%b%x02", "--name-only"), // prettier-ignore
+    // (platz7, A21) DIE RUNDE RECHNET, DER FADEN LIEST DANEBEN: was nicht aus ihr folgt (Ref-Logs, Wunden-Blatt, Übergabe-Blätter, die
+    // Schlange, der Vorrat der Referenz), liest der Faden, während git rechnet; die Linie (2,4 MB, 10.12.) schreibt git in eine Datei, damit
+    // keine Röhre vollläuft, solange der Faden liest — bis hier standen Vorgänger 0,7 s und Referenz 0,8 s NACH der Runde im Faden
+    const linieDatei = path.join(require("os").tmpdir(), `anazh-brief-linie-${process.pid}-${jetzt}-${Math.random().toString(36).slice(2, 8)}.txt`); // prettier-ignore
+    const runde1 = Promise.all([
+        git(root, "log", "origin/welt", "--no-merges", `--since=${BRIEF.linieTage} days ago`, "--format=%x01%H%x02%ct%x02%s%x02%b%x02", "--name-only", `--output=${linieDatei}`).then((r) => { try { return { ...r, out: r.ok ? fs.readFileSync(linieDatei, "utf8") : "" }; } catch (e) { return { ok: false, out: "", err: e.message }; } finally { fs.rmSync(linieDatei, { force: true }); } }), // prettier-ignore
         git(root, "show", "origin/punkte-maschine:plan/worte.json"),
         git(root, "show", "origin/punkte-maschine:vision/karte-2-stand.json"),
         port ? ctx.lies(port, tuerCode, BRIEF.tuerMs).then((r) => (r && r.ergebnis ? { zeilen: r.ergebnis } : { fehler: (r && r.fehler) || "leer" }), (e) => ({ fehler: e.message })) : Promise.resolve({ fehler: "kein Port (git config werkbank.welt)" }), // prettier-ignore
@@ -1737,18 +1741,7 @@ async function brief(buch, ctx) {
         git(root, "show", "origin/welt:.claude/agents/champion.md"),
         git(root, "log", "-1", "--date=format:%d.%m. %H:%M", "--format=%h · %ad · %s", "origin/welt", "--", ".claude/agents/champion.md"),
     ]);
-    glied("Linie");
-    const gelandet = new Map();
-    for (const blk of linie.out.split("\x01").filter(Boolean)) {
-        const [h, t, s, b, rest] = blk.split("\x02");
-        gelandet.set(h.trim(), { ms: Number(t) * 1000, betreff: s, rumpf: b, dateien: (rest || "").split("\n").map((x) => x.trim()).filter(Boolean) }); // prettier-ignore
-    }
-    const W = worte.ok ? JSON.parse(worte.out) : null;
-    const S = stand.ok ? JSON.parse(stand.out) : null;
-    const fern = fernAlle.filter((z) => !gelandet.has(z.h));
-    const taten = new Map();
-    for (const zw of zweige) for (const x of reflogTaten(path.join(gemein, "logs", "refs", "heads", zw.name))) if (gelandet.has(x.h)) taten.set(x.h, { ...gelandet.get(x.h), h: x.h, zweig: zw.name }); // prettier-ignore
-    const koepfe = [...taten.values()].sort((a, b) => b.ms - a.ms);
+    const reflogRoh = zweige.map((zw) => ({ zw, taten: reflogTaten(path.join(gemein, "logs", "refs", "heads", zw.name)) }));
     const buchBaeume = [...new Set(zweige.filter((z) => z.baum).map((z) => z.baum))];
     const baum = baumArg || buchBaeume[0] || path.resolve(root);
 
@@ -1794,6 +1787,21 @@ async function brief(buch, ctx) {
     if (belegt.widerspruch) throw new Absage(`brief --zeile ${zeileF}: Zeile 1 der fünf nennt ${belegt.widerspruch.join(", ")} — der Brief zieht nie eine andere Zeile als die genannte; schreibe „${zeileF} der Schlange“ in Zeile 1`); // prettier-ignore
     if (zeileF && !belegt.zeilen.includes(zeileF)) throw new Absage(`brief --zeile ${zeileF}: die Zeile steht nicht offen in der SCHLANGE (zu, oder nicht in PLAN.md) — \`brief --zeile ${zeileF} --name ${ctx.name || "<macher>"}\` nennt den Grund`); // prettier-ignore
     if (zeileF && !zeileVon(fuenf.fuenf.gesetz).includes(zeileF)) fuenf.fuenf.gesetz = `${zeileF} der Schlange · ${fuenf.fuenf.gesetz}`;
+    const refVorrat = require("./referenz.cjs").briefVorrat(root);
+    glied("Daneben");
+    const [linie, worte, stand, tuer, gesetzLinie, gesetzZuletzt] = await runde1;
+    glied("Linie");
+    const gelandet = new Map();
+    for (const blk of linie.out.split("\x01").filter(Boolean)) {
+        const [h, t, s, b, rest] = blk.split("\x02");
+        gelandet.set(h.trim(), { ms: Number(t) * 1000, betreff: s, rumpf: b, dateien: (rest || "").split("\n").map((x) => x.trim()).filter(Boolean) }); // prettier-ignore
+    }
+    const W = worte.ok ? JSON.parse(worte.out) : null;
+    const S = stand.ok ? JSON.parse(stand.out) : null;
+    const fern = fernAlle.filter((z) => !gelandet.has(z.h));
+    const taten = new Map();
+    for (const { zw, taten: tz } of reflogRoh) for (const x of tz) if (gelandet.has(x.h)) taten.set(x.h, { ...gelandet.get(x.h), h: x.h, zweig: zw.name }); // prettier-ignore
+    const koepfe = [...taten.values()].sort((a, b) => b.ms - a.ms);
     // (platz1) DIE ZEILE ATOMAR, DER ORT FREI (`zeileBelegt`, `ortBelegt`): mit den Antworten der Türen, vor der Heim-Datei und vor jedem Satz —
     // hält ein lebender Macher die Zeile oder eine Datei ihres Orts, endet der Brief beim Namen und belegt nichts
     const auf = String(ctx.auf || "").split(",").map((x) => x.trim()).filter(Boolean);
@@ -2157,7 +2165,7 @@ async function brief(buch, ctx) {
     // (referenz/REIHE.csv) — kein Koordinator schreibt das von Hand, keine Lieferung liegt ungelesen
     // (recherche1) dazu die Sprossen am Ort: je Sprosse die gebrückten Zeilen (der Ordner, der sie richtet, seine Zeilen mit MASS) und ihre
     // Lieferung in der Reihe — vorher nannte der Brief nur Leitern des Buchs (Buch referenz: „kein Ordner“, obwohl der Ort leben.pflanzen.dichte S1 trug)
-    for (const z of require("./referenz.cjs").briefZeilen(root, { leitern: [...new Set([...sprossen.map((x) => x.l), ...ow.sprossen.map((a) => a.leiter)])], buch, sprossen: [...sprossen.map((x) => ({ leiter: x.l, n: x.n })), ...ow.sprossen.map((a) => ({ leiter: a.leiter, n: a.n }))], text: [...belegt.zeilen.map((id) => (zeilenAlle(S0).find((x) => x.id === id) || {}).titel || ""), String((fuenf && fuenf.fuenf && fuenf.fuenf.gesetz) || "").slice(0, 400)].join(" ") })) p(z); // prettier-ignore
+    for (const z of require("./referenz.cjs").briefZeilen(root, { leitern: [...new Set([...sprossen.map((x) => x.l), ...ow.sprossen.map((a) => a.leiter)])], buch, sprossen: [...sprossen.map((x) => ({ leiter: x.l, n: x.n })), ...ow.sprossen.map((a) => ({ leiter: a.leiter, n: a.n }))], text: [...belegt.zeilen.map((id) => (zeilenAlle(S0).find((x) => x.id === id) || {}).titel || ""), String((fuenf && fuenf.fuenf && fuenf.fuenf.gesetz) || "").slice(0, 400)].join(" "), vorrat: refVorrat })) p(z); // prettier-ignore
     glied("Referenz");
     fachP("werkzeug");
     fachP("ort");

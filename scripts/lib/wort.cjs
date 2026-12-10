@@ -269,14 +269,19 @@ function wortFalten(ereignisse, jetzt) {
     for (const e of ereignisse) wortEinlegen(F, e);
     for (const id of F.los) F.worte.delete(id);
     for (const [m, b] of F.briefe) if (!(jetzt - b.um < BRIEF_REISE.lebenMs)) F.briefe.delete(m); // ein Brief reist BRIEF_REISE.lebenMs, das Buch des Geräts hält ihn länger
-    const alle = [...F.worte.values()].sort((a, b) => b.um - a.um);
-    const bleibt = new Set([
-        ...alle.filter((w) => w.gesetz).slice(0, WORT.gesetzMax),
-        ...alle.filter((w) => !w.gesetz && jetzt - w.um < WORT.lebenMs).slice(0, WORT.max),
-    ].map((w) => w.id)); // prettier-ignore
+    const bleibt = wortBleibt(F.worte, jetzt);
     for (const id of [...F.worte.keys()]) if (!bleibt.has(id)) F.worte.delete(id);
     for (const id of [...F.gelesen.keys()]) if (!F.worte.has(id)) F.gelesen.delete(id);
     return F;
+}
+// das Fenster der Faltung (rein): die Kennungen, die ein Gerät hält — die jüngsten WORT.gesetzMax Gesetze, die jüngsten WORT.max Worte
+// binnen WORT.lebenMs; derselbe Rand gilt beim Mischen (`wortMischen`), sonst brächte der Raum zurück, was die Faltung hier fallen ließ
+function wortBleibt(worte, jetzt) {
+    const alle = [...worte.values()].sort((a, b) => b.um - a.um);
+    return new Set([
+        ...alle.filter((w) => w.gesetz).slice(0, WORT.gesetzMax),
+        ...alle.filter((w) => !w.gesetz && jetzt - w.um < WORT.lebenMs).slice(0, WORT.max),
+    ].map((w) => w.id)); // prettier-ignore
 }
 function wortEinlegen(F, e) {
     if (!e || typeof e !== "object") return false;
@@ -345,12 +350,19 @@ function wortVerdichten(jetzt = Date.now(), datei = WORT_LOG) {
         return false;
     }
     if (st.size <= WORT.logMax) return false;
-    const F = wortLesen(jetzt, datei);
-    const S = wortStand(F);
-    const ev = [...S.worte.map((w) => ({ w })), ...Object.entries(S.gelesen).flatMap(([g, m]) => Object.entries(m).map(([k, um]) => ({ g, wer: k, um }))), ...S.los.map((id) => ({ los: id })), ...S.briefe.map((b) => ({ b }))]; // prettier-ignore
+    const ev = wortVerdichtet(wortLesen(jetzt, datei));
     fs.writeFileSync(datei + ".neu", ev.map((e) => JSON.stringify(e)).join("\n") + (ev.length ? "\n" : ""));
     fs.renameSync(datei + ".neu", datei);
     return true;
+}
+// DIE VERDICHTUNG TRÄGT DIE GANZE FALTUNG, nie den Stand zum Reisen (platz7, 10.12.; Koordinator 15:40: „mein Stoß bekommt im
+// Minutentakt ALTE Stöße“ mit OMEN-Pfaden, 403865e646 · 0dd012d5aa · e62d7c49ce, > 10 seit 15:30): bis hier schrieb sie `wortStand` —
+// gedeckelt auf WORT.sendeB (≈ 91 von 120 Worten); die ältesten Worte des Fensters fielen samt Quittung, der Stand der OMEN trug sie
+// noch, `wortMischen` legte sie neu, und der Koordinator hörte sie ungelesen wieder. (rein) Faltung → Ereignisse
+function wortVerdichtet(F) {
+    const worte = [...F.worte.values()].sort((a, b) => a.um - b.um);
+    const gelesen = [...F.gelesen].flatMap(([g, m]) => [...m].map(([wer, um]) => ({ g, wer, um })));
+    return [...worte.map((w) => ({ w })), ...gelesen, ...[...F.los].slice(-400).map((id) => ({ los: id })), ...[...((F.briefe && F.briefe.values()) || [])].map((b) => ({ b }))]; // prettier-ignore
 }
 
 // DER STAND ZUM REISEN (rein): die Faltung als Daten, gedeckelt auf WORT.sendeB (die ältesten Worte ohne Gesetz fallen zuerst, dann die
@@ -364,7 +376,8 @@ function wortStand(F) {
     return s;
 }
 // EIN FREMDER STAND (rein): die Ereignisse, die dieses Gerät noch nicht trägt — der Rufer hängt sie an
-function wortMischen(F, s) {
+// — nur, was im Fenster der Faltung hier bleibt (`wortBleibt`): ein Wort, das dieses Gerät schon fallen ließ, ist kein neues
+function wortMischen(F, s, jetzt = Date.now()) {
     const neu = [];
     const probe = { worte: new Map(F.worte), gelesen: new Map([...F.gelesen].map(([k, m]) => [k, new Map(m)])), los: new Set(F.los), briefe: new Map(F.briefe || []) }; // prettier-ignore
     const lege = (e) => wortEinlegen(probe, e) && neu.push(e);
@@ -374,7 +387,8 @@ function wortMischen(F, s) {
         for (const [k, um] of Object.entries(m && typeof m === "object" ? m : {}).slice(0, 64)) lege({ g, wer: k, um });
     for (const id of Array.isArray(s.los) ? s.los.slice(0, 400) : []) lege({ los: id });
     for (const b of Array.isArray(s.briefe) ? s.briefe.slice(0, 2 * BRIEF_REISE.max) : []) lege({ b });
-    return neu.filter((e) => !e.w || !probe.los.has(e.w.id));
+    const bleibt = wortBleibt(probe.worte, jetzt);
+    return neu.filter((e) => !e.w || (!probe.los.has(e.w.id) && bleibt.has(e.w.id)));
 }
 
 // AN WEN (rein): `ich` = { autor, geraet, namen: [Zweig, Baum], dateien: [offen und gelandet im eigenen Baum] } — ein Wort an „alle“,
@@ -1422,12 +1436,12 @@ function wortSelbsttest() {
     // zwei Geräte, jedes mit einem Teil — nach je einem Austausch tragen beide dasselbe (die Ordnung zählt nicht)
     const R = wortFalten([{ w: a }, { w: g }], t + 10);
     const G = wortFalten([{ w: d }], t + 10);
-    const zuG = wortMischen(G, wortStand(R));
-    const zuR = wortMischen(R, wortStand(G));
+    const zuG = wortMischen(G, wortStand(R), t + 10);
+    const zuR = wortMischen(R, wortStand(G), t + 10);
     const R2 = wortFalten([{ w: a }, { w: g }, ...zuR], t + 10);
     const G2 = wortFalten([{ w: d }, ...zuG], t + 10);
     if ([...R2.worte.keys()].sort().join() !== [...G2.worte.keys()].sort().join() || R2.worte.size !== 3) f.push(`zwei Geräte konvergieren nicht: ${[...R2.worte.keys()]} gegen ${[...G2.worte.keys()]}`); // prettier-ignore
-    if (wortMischen(R2, wortStand(G2)).length) f.push("ein zweiter Austausch trägt noch Neues (die Vereinigung ist nicht fest)");
+    if (wortMischen(R2, wortStand(G2), t + 10).length) f.push("ein zweiter Austausch trägt noch Neues (die Vereinigung ist nicht fest)");
     // an wen: fluss31 hört „fluss“ (sein Buch) und das Gesetz an alle; leib4 hört den Fund über die Adresse UND über die Datei
     const fluss = { autor: "fluss31", geraet: "RADEON", namen: ["fluss31"], dateien: [] };
     const ids = (x) => x.map((w) => w.id).join();
@@ -1453,7 +1467,7 @@ function wortSelbsttest() {
     }
     // die Quittung: gelesen an RADEON reist zu GTX, dort ist es für fluss31 gelesen, für einen anderen nicht
     const R3 = wortFalten([{ w: a }, { w: g }, ...zuR, { g: a.id, wer: "fluss31@RADEON", um: t + 20 }], t + 30);
-    const G3 = wortFalten([{ w: d }, ...zuG, ...wortMischen(G2, wortStand(R3))], t + 30);
+    const G3 = wortFalten([{ w: d }, ...zuG, ...wortMischen(G2, wortStand(R3), t + 30)], t + 30);
     if (wortFuer(G3, fluss).some((w) => w.id === a.id)) f.push("die Quittung reiste nicht: fluss31 hört das gelesene Wort erneut");
     if (!wortLeitstand(G3).find((w) => w.id === a.id).gelesen.includes("fluss31@RADEON")) f.push("der Leitstand nennt den Leser nicht");
     // das Gesetz bleibt nach der Lebenszeit, das Wort fällt; gelöst fällt auch das Gesetz
@@ -1461,7 +1475,22 @@ function wortSelbsttest() {
     if (spaet.worte.has(a.id) || !spaet.worte.has(g.id)) f.push("nach der Lebenszeit: das Wort blieb oder das Gesetz fiel");
     if (wortFalten([{ w: g }, { los: g.id }], t).worte.has(g.id)) f.push("ein gelöstes Gesetz steht noch");
     if (ids(wortGesetze(R2, fluss)) !== g.id) f.push("der Brief findet das angeheftete Gesetz nicht");
-    if (wortMischen(wortFalten([{ los: d.id }], t), { worte: [d] }).length) f.push("ein gelöstes Wort kam über den Raum zurück");
+    if (wortMischen(wortFalten([{ los: d.id }], t), { worte: [d] }, t).length) f.push("ein gelöstes Wort kam über den Raum zurück");
+    // (platz7) DAS ALTE WORT KOMMT NICHT ZURÜCK: 120 Worte à ≈ 800 Zeichen sprengen den Stand zum Reisen (WORT.sendeB) — die Verdichtung
+    // hält dennoch das älteste samt Quittung (die Mutante `wortStand` ließ es fallen, der Koordinator hörte es neu); ein Wort älter als
+    // das Fenster, das ein anderes Gerät noch trägt, mischt sich nicht ein
+    {
+        const viele = Array.from({ length: WORT.max }, (_, i) => wortNeu({ von: "platz5", geraet: "OMEN", an: ["koordinator@MiguellD"], text: `Mappe ${i} ${"x".repeat(780)}` }, t + 100 + i)); // prettier-ignore
+        const K = { autor: "koordinator", geraet: "MiguellD", koordinator: true, namen: [], dateien: [] };
+        const Fv = wortFalten([...viele.map((w) => ({ w })), ...viele.map((w) => ({ g: w.id, wer: wer(K.autor, K.geraet), um: t + 500 }))], t + 600); // prettier-ignore
+        const nachher = wortFalten(wortVerdichtet(Fv), t + 600);
+        const mutante = wortFalten([...wortStand(Fv).worte.map((w) => ({ w })), ...Object.entries(wortStand(Fv).gelesen).flatMap(([g, m]) => Object.entries(m).map(([k, um]) => ({ g, wer: k, um })))], t + 600); // prettier-ignore
+        const zurueck = (F) => wortFuer(wortFalten([...wortVerdichtet(F), ...wortMischen(F, { worte: viele }, t + 600)], t + 600), K, t + 600).length; // prettier-ignore
+        if (zurueck(nachher) !== 0) f.push(`Verdichtung: ${zurueck(nachher)} quittierte Worte kamen über den Raum ungelesen zurück (Soll 0)`);
+        if (zurueck(mutante) === 0) f.push("Verdichtung: die Mutante (der gedeckelte Stand) lässt kein Wort zurückkommen — der Selbsttest misst nichts");
+        const alt = wortNeu({ von: "platz5", geraet: "OMEN", an: ["koordinator@MiguellD"], text: "uralt" }, t + 50);
+        if (wortMischen(nachher, { worte: [alt] }, t + 600).length) f.push("Mischen: ein Wort älter als das Fenster kam über den Raum herein");
+    }
     // das Sieb: ohne Kennung, ohne Text, mit Winkeln
     if (wortSieben({ id: "zz", text: "x", um: 1 }) || wortSieben({ id: a.id, text: "", um: 1 })) f.push("das Sieb nahm ein Wort ohne Kennung oder Text");
     if (/[<>]/.test(wortSieben({ ...a, text: "<b>x</b>" }).text)) f.push("das Sieb ließ Winkel durch");

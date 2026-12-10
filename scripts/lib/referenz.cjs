@@ -1151,21 +1151,30 @@ function lieferungenOffen(root, o = {}) {
         if (e.isDirectory() && !gebrueckt.has(e.name)) offen.push({ name: e.name, stunden: +((jetzt - fs.statSync(path.join(s.eingang, e.name)).mtimeMs) / 3.6e6).toFixed(1) }); // prettier-ignore
     return { eingang: s.eingang, offen: offen.sort((a, b) => a.stunden - b.stunden) };
 }
-function briefZeilen(root, { leitern = [], buch = "", sprossen = [], text = "" } = {}) {
-    const worte = [buch, ...leitern.map((l) => l.split(".").pop())];
-    const o = [];
-    // (platz8, A18) DIE ANKER DER ZEILE beim Pfad: die Worte der Zeile (Titel der Schlange, Gesetz des Briefs) gegen jeden INDEX — das
-    // Pflichtenheft nimmt einen davon (oder einen neuen aus `referenz neu`) als REF; bis hier stand je Zeile nur ein Zeichen ● ○ ✕
-    const refZeile = (anker) =>
-        o.push(`- REF für dein Pflichtenheft („REF | <ordner>/<datei>“ — der Griff \`schritt I\` nimmt nur eine Zeile eines INDEX): ${anker.length ? anker.map(ankerText).join(" · ") : 'kein Anker trägt die Worte deiner Zeile — lege ihn an: `referenz neu <ordner> <url> --lizenz … --mass "<Zahl>" --beleg "…"`'}`); // prettier-ignore
+// (platz7, A21) DER VORRAT DES BRIEFS: was `briefZeilen` liest, ohne die Worte des Buchs zu kennen (INDEX je Anker, TAFEL, REIHE, Eingang,
+// Lieferungen, Speicher) — der Brief liest ihn, während die Linie in git rechnet, statt danach im Faden (Glied Referenz 0,8 s, 10.12.)
+function briefVorrat(root) {
     let ort = null;
     try {
         ort = speicherOrt();
     } catch {
         /* ohne Speicher */
     }
-    const zeilen = indexLesen(root);
-    const ordner = ordnerFuerLeitern(root, leitern, worte);
+    const lw = path.join(root, "referenz", "lieferung");
+    const lieferDateien = [];
+    if (fs.existsSync(lw)) for (const l of fs.readdirSync(lw)) for (const f of fs.readdirSync(path.join(lw, l)).filter((x) => /\.(csv|md)$/i.test(x))) lieferDateien.push(`${l}/${f}`); // prettier-ignore
+    return { ort, zeilen: indexLesen(root), reihen: referenzReihen(root), reiheAlle: reiheLesen(root), lo: lieferungenOffen(root), lieferDateien };
+}
+function briefZeilen(root, { leitern = [], buch = "", sprossen = [], text = "", vorrat = null } = {}) {
+    const worte = [buch, ...leitern.map((l) => l.split(".").pop())];
+    const o = [];
+    const V = vorrat || briefVorrat(root);
+    // (platz8, A18) DIE ANKER DER ZEILE beim Pfad: die Worte der Zeile (Titel der Schlange, Gesetz des Briefs) gegen jeden INDEX — das
+    // Pflichtenheft nimmt einen davon (oder einen neuen aus `referenz neu`) als REF; bis hier stand je Zeile nur ein Zeichen ● ○ ✕
+    const refZeile = (anker) =>
+        o.push(`- REF für dein Pflichtenheft („REF | <ordner>/<datei>“ — der Griff \`schritt I\` nimmt nur eine Zeile eines INDEX): ${anker.length ? anker.map(ankerText).join(" · ") : 'kein Anker trägt die Worte deiner Zeile — lege ihn an: `referenz neu <ordner> <url> --lizenz … --mass "<Zahl>" --beleg "…"`'}`); // prettier-ignore
+    const { ort, zeilen } = V;
+    const ordner = ordnerFuerLeitern(root, leitern, worte, V.reihen);
     // (platz8, A24a) die Ordner des Buchs zuerst: trägt das Buch eigene Ordner (Leiter oder Name), stehen ihre Zeilen als REF — die
     // Worte der Zeile allein zogen fremde Anker (Buch werkbank: Kutsche, Porsche, Muybridge, ≈ 1 000 Zeichen in jedem Ruf), während
     // `werkbank-tor-stage-gate` fehlte; ohne eigenen Ordner gilt die Suche über die Worte der Zeile
@@ -1181,8 +1190,8 @@ function briefZeilen(root, { leitern = [], buch = "", sprossen = [], text = "" }
     o.push(`- Referenz zum Buch (\`referenz/\`, Groks Vorarbeit): ${ordner.length ? ordner.slice(0, 6).map((r) => `\`${r.ordner}\` (${zahl(r.ordner)}${r.genau ? "" : r.leiter === "Wort" ? ", am Wort" : ", Familie"})`).join(" · ") : "kein Ordner richtet die Leitern des Buchs"}${ort ? "" : " · dieses Gerät nennt keinen Speicher (`referenz ort <ordner>`)"}`); // prettier-ignore
     // (recherche1) je Sprosse des Buchs und des Orts: was geliefert liegt — der Ordner, der ihre Leiter genau richtet, zwei Zeilen mit MASS
     // zuerst, und ihre Punkte der Reihe mit Lieferung (die Tafel unter referenz/lieferung/)
-    const reihen = referenzReihen(root);
-    const reiheAlle = reiheLesen(root);
+    const reihen = V.reihen;
+    const reiheAlle = V.reiheAlle;
     for (const s of [...new Map(sprossen.map((x) => [`${x.leiter}#${x.n}`, x])).values()].slice(0, 4)) {
         const id = `${s.leiter}#${s.n}`;
         const ord = ordnerFuerLeitern(root, [s.leiter], [], reihen).filter((r) => r.genau);
@@ -1190,16 +1199,11 @@ function briefZeilen(root, { leitern = [], buch = "", sprossen = [], text = "" }
         const rz = reiheAlle.filter((z) => z.sprosse === id && !String(z.stand).startsWith("gestrichen"));
         o.push(`- Referenz zur Sprosse ${id}: ${ord.length ? ord.slice(0, 3).map((r) => `\`${r.ordner}\` (${zahl(r.ordner)})`).join(" · ") : "kein Ordner"}${bsp.length ? ` — ${bsp.map((z) => `\`${z.name}\`${z.mass ? ` MASS ${String(z.mass).slice(0, 80)}` : ""}`).join(" · ")}` : ""} · Reihe: ${rz.length ? rz.map((z) => `${z.punkt} ${z.stand}${z.lieferung ? ` → \`referenz/lieferung/${z.lieferung}\`` : ""}`).join(" · ") : ord.length ? "belegt, der Ordner ist die Lieferung" : "keine Bestellung"}`); // prettier-ignore
     }
-    const lw = path.join(root, "referenz", "lieferung");
-    const tafeln = [];
-    if (fs.existsSync(lw))
-        for (const l of fs.readdirSync(lw))
-            for (const f of fs.readdirSync(path.join(lw, l)).filter((x) => /\.(csv|md)$/i.test(x)))
-                if (worte.some((w) => w.length >= 4 && f.toLowerCase().includes(w.toLowerCase()))) tafeln.push(`${l}/${f}`);
+    const tafeln = V.lieferDateien.filter((lf) => worte.some((w) => w.length >= 4 && lf.split("/").pop().toLowerCase().includes(w.toLowerCase())));
     if (tafeln.length) o.push(`- Wissens-Tafeln zum Buch: ${tafeln.slice(0, 5).map((x) => `\`referenz/lieferung/${x}\``).join(" · ")}`);
-    const lo = lieferungenOffen(root);
+    const lo = V.lo;
     if (lo.offen.length) o.push(`- UNGEBRÜCKT im Eingang: ${lo.offen.slice(0, 5).map((x) => `${x.name} (${x.stunden} h)`).join(" · ")} — \`referenz bruecke ${lo.eingang}/<lieferung>\``); // prettier-ignore
-    const reihe = reiheDesBuchs(root, { buch, leitern });
+    const reihe = reiheDesBuchs(root, { buch, leitern }, reiheAlle);
     const offen = reihe.filter((z) => z.stand === "offen");
     const zu = reihe.filter((z) => z.stand === "gebrückt");
     if (reihe.length) o.push(`- Reihe bei Grok (referenz/REIHE.csv): offen ${offen.length}${offen.length ? ` — ${offen.slice(0, 3).map((z) => `${z.punkt} (Rang ${z.rang}, seit ${z.seit}): ${z.was.slice(0, 90)}`).join(" · ")}` : ""} · gebrückt ${zu.length}${zu.length ? ` — ${zu.slice(0, 3).map((z) => `${z.punkt} → ${z.lieferung}`).join(" · ")}` : ""}`); // prettier-ignore
@@ -1679,9 +1683,9 @@ function grokBlock(root, S, worte, o = {}) {
     };
 }
 // die Zeilen der Reihe eines Buchs (brief): sein Name, seine Leitern, das letzte Glied jeder Leiter im Text
-function reiheDesBuchs(root, { buch = "", leitern = [] } = {}) {
+function reiheDesBuchs(root, { buch = "", leitern = [] } = {}, alle = reiheLesen(root)) {
     const ws = [buch, ...leitern.map((l) => l.split(".").pop())].map((x) => String(x).toLowerCase()).filter((x) => x.length >= 4);
-    return reiheLesen(root).filter((z) => z.buch === buch || leitern.some((l) => z.sprosse.startsWith(l + "#")) || ws.some((w) => `${z.was} ${z.punkt}`.toLowerCase().includes(w))); // prettier-ignore
+    return alle.filter((z) => z.buch === buch || leitern.some((l) => z.sprosse.startsWith(l + "#")) || ws.some((w) => `${z.was} ${z.punkt}`.toLowerCase().includes(w))); // prettier-ignore
 }
 
 // ── der Befehl ──
@@ -2226,7 +2230,7 @@ zwei Zeilen";Museum;ok`,
 // `--neben <ordner>/<datei>`: ein Name aus einem INDEX (kein Laufwerk, kein Pfad nach oben), den es als Datei nicht gibt
 const istName = (d) => /^[a-z0-9][a-z0-9._-]*\/[^/\\:]+$/i.test(String(d)) && !fs.existsSync(path.resolve(String(d)));
 
-module.exports = { refZeile, ankerFuer, ankerText, refNein, ANKER, POSE_SPALTEN, poseLesen, poseText, poseForm, poseVon, poseZumBild, poseSetzen, posenRechnen, posenPruefen, csvTafel, REFERENZ, BILDPAAR, bildpaar, bildpaarBand, bildpaarNaehe, referenzBefehl, referenzSelbsttest, indexLesen, suche, hole, neu, bruecke, raeumen, ortSetzen, speicherOrt, lizenzFrei, abrufUrl, ordnerFuerLeitern, lieferungenOffen, briefZeilen, reiheLesen, reiheFrisch, reiheAusBacklog, grokBlock, einholen, einholenFaellig, einholenAnstossen, pulsText, GROK_ZEICHEN, bestelle, streiche, istName, csvSaetze, BILDKARTE, bildkarte, bildkarteText, bildkarteBestellen, bildkartePlatz, bildkarteOrdner, karteHaelt, gegenstandWirklich, lieferungLizenz, lizenzUnfrei }; // prettier-ignore
+module.exports = { refZeile, ankerFuer, ankerText, refNein, ANKER, POSE_SPALTEN, poseLesen, poseText, poseForm, poseVon, poseZumBild, poseSetzen, posenRechnen, posenPruefen, csvTafel, REFERENZ, BILDPAAR, bildpaar, bildpaarBand, bildpaarNaehe, referenzBefehl, referenzSelbsttest, indexLesen, suche, hole, neu, bruecke, raeumen, ortSetzen, speicherOrt, lizenzFrei, abrufUrl, ordnerFuerLeitern, lieferungenOffen, briefZeilen, briefVorrat, reiheLesen, reiheFrisch, reiheAusBacklog, grokBlock, einholen, einholenFaellig, einholenAnstossen, pulsText, GROK_ZEICHEN, bestelle, streiche, istName, csvSaetze, BILDKARTE, bildkarte, bildkarteText, bildkarteBestellen, bildkartePlatz, bildkarteOrdner, karteHaelt, gegenstandWirklich, lieferungLizenz, lizenzUnfrei }; // prettier-ignore
 
 // das Kind der Wache (`einholenAnstossen`): `node scripts/lib/referenz.cjs einholen` im Baum der Wache — eine Zeile ins Log
 if (require.main === module && process.argv[2] === "einholen") {
