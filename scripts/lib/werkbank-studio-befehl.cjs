@@ -313,7 +313,56 @@ async function studioFern(host, a) {
 }
 // DER RUFER (`studio <name> [verb] …`): weckt den Halter, wenn die Tür nicht antwortet, und spricht EINEN Akt; `studio` ohne Namen nennt
 // je Slave des Geräts eine Zeile
+// WAS DAS STUDIO KANN (platz6, A21; Koordinator 10.12.: 14 Läufe, 0 Rufe `studio`, die Werkzeuge erklären ihren Weg nicht): rein aus
+// den Dateien von worlds/<name> — seine Kerne, seine Oberfläche (`window.__x` mit Datei:Zeile), seine Bedienung, die Verben, die Maße
+// des Bogens und WO man baut, was fehlt; ohne Tür, ohne Seite (Hick 1952: der fertige Weg statt der Wahl unter allen Befehlen)
+function studioHilfe(name, wurzel = root) {
+    const welten = path.join(wurzel, "worlds");
+    const alle = fs.existsSync(welten) ? fs.readdirSync(welten).filter((d) => fs.statSync(path.join(welten, d)).isDirectory()) : [];
+    if (!name || !alle.includes(name)) return `studio hilfe: „${name || ""}“ ist kein Studio — die Studios: ${alle.join(" · ")} (\`studio <name> hilfe\`)`;
+    const dir = path.join(welten, name);
+    const dateien = fs.readdirSync(dir).filter((d) => /\.(js|html|json|cjs|mjs)$/.test(d)).sort();
+    const kerne = new Set();
+    const flaeche = [];
+    for (const d of dateien) {
+        const zeilen = fs.readFileSync(path.join(dir, d), "utf8").split("\n");
+        zeilen.forEach((z, i) => {
+            for (const m of z.matchAll(/([\w-]+-core\.js)/g)) kerne.add(m[1]);
+            const w = /^\s*(?:globalThis|self|window)\.(__?\w+)\s*=\s*(.*)$/.exec(z);
+            if (!w || flaeche.length >= 12) return;
+            // ein Objekt über mehrere Zeilen: seine Schlüssel sind die Zeilen eine Stufe tiefer als die Zuweisung
+            const tief = /\{\s*$/.test(w[2]) ? z.search(/\S/) + 4 : -1;
+            const keys = [];
+            for (let j = i + 1; tief > 0 && j < Math.min(zeilen.length, i + 80); j++) {
+                const k = zeilen[j].search(/\S/);
+                if (k >= 0 && k < tief) break;
+                const m = k === tief && /^\s*(?:async\s+|get\s+)?(\w+)\s*(?:[,:(]|$)/.exec(zeilen[j]);
+                if (m) keys.push(m[1]);
+            }
+            flaeche.push(`  ${w[1]} — worlds/${name}/${d}:${i + 1} ${keys.length ? `{ ${keys.join(", ")} }` : w[2].replace(/\s+/g, " ")}`.slice(0, 200));
+        });
+    }
+    const json = (d) => { try { return JSON.parse(fs.readFileSync(path.join(dir, d), "utf8")); } catch { return null; } }; // prettier-ignore
+    const bed = json("bedienung.json") || json("manifest.json");
+    const bedZ = bed ? Object.entries(bed).map(([k, v]) => `${k}${v && typeof v === "object" ? ` (${(Array.isArray(v) ? v.map((x) => (x && (x.name || x.titel || x.id)) || "").filter(Boolean) : Object.keys(v)).slice(0, 8).join(", ")})` : ""}`).join(" · ") : null; // prettier-ignore
+    const masse = Object.entries(require("./referenz-bogen.cjs").MASSE || {}).map(([k, v]) => `@${k} ${String((v && v.wozu) || "").slice(0, 70)}`);
+    const kern = [...kerne].find((k) => k.startsWith(name)) || [...kerne][0];
+    const haupt = ["studio.js", "index.html"].find((d) => dateien.includes(d)) || dateien.find((d) => !/-core\.js$/.test(d)) || dateien[0] || "-";
+    const st = (r) => `node scripts/werkbank.cjs studio ${name} ${r}`;
+    return [
+        `STUDIO ${name} — worlds/${name}: ${dateien.length} Dateien (${dateien.slice(0, 12).join(", ")}${dateien.length > 12 ? ", …" : ""})`,
+        `KERNE (die Gesetze, die es lädt): ${[...kerne].join(" · ") || "keiner"}`,
+        `OBERFLÄCHE (was \`studio ${name} lesen\`/\`eval\` ruft):`,
+        ...(flaeche.length ? flaeche : ["  keine `window.__x` — das Studio zeigt nur sein Bild"]),
+        ...(bedZ ? [`BEDIENUNG (${json("bedienung.json") ? "bedienung.json" : "manifest.json"}): ${bedZ.slice(0, 300)}`] : []),
+        `VERBEN: \`${st("oeffne --tuer 447x")}\` EINMAL · \`${st('reihe --tuer 447x --neben <ordner>/<datei> --mass "@kasten"')}\` (die Sicht der Referenz sucht sich, --fahrt <achse>=a>b:n legt den Streifen) · \`${st("sieh")}\` nach jedem Speichern, das Bild artifacts/werkbank/studio-<tür>.jpg (Vorher · Nachher · Referenz, UMRISS · MASSE · FARBE ΔE00) · lesen · eval · bild · welt · tausch · ende`, // prettier-ignore
+        `MASSE des Bogens (--mass "@name"): ${masse.join(" · ") || "-"}`,
+        `WO DU BAUST, WAS FEHLT: das Gesetz als reine Funktion in seinem Kern (${kern || `ein neuer ${name}-core.js`}), die Fähigkeit des Studios als Funktion an seiner Oberfläche in worlds/${name}/${haupt}, ein Maß, das dich besser machte, in scripts/lib/referenz-bogen.cjs MASSE — dann \`${st("sieh")}\``, // prettier-ignore
+    ].join("\n");
+}
 async function studioBefehl(a) {
+    // (A21) `studio <name> hilfe` ist Text aus den Dateien, an jedem Gerät, vor jeder Tür
+    if (a[1] === "hilfe") return console.log(studioHilfe(a[0]));
     // DAS STUDIO WANDERT MIT DER WELT (tuer3): arbeitet der Baum an einem anderen Gerät (Heim-Tür oder `--geraet`), öffnet es dort
     const fern = fernHost();
     if (fern || hat("gast-hier")) return studioFern(fern, a);
@@ -356,7 +405,7 @@ async function studioBefehl(a) {
         if (!x) return console.log(`STUDIO: an der Tür :${STUDIO_TUER} hält kein Halter — nichts offen`);
         return console.log(`STUDIO ${x.war.studio || "-"} geschlossen (Halter ${x.war.pid} ${x.wie}, ${(x.ms / 1000).toFixed(1)} s; sein Reiter in der Werkstatt der Welt schließt; die Welt bleibt)`); // prettier-ignore
     }
-    if (!["oeffne", "reihe", "sieh", "eval", "lesen", "bild", "tausch", "welt"].includes(verb)) throw new Absage(`studio: das Verb „${verb}“ kennt der Griff nicht — oeffne · reihe · sieh · welt · eval · lesen · bild · tausch · ende`); // prettier-ignore
+    if (!["oeffne", "reihe", "sieh", "eval", "lesen", "bild", "tausch", "welt"].includes(verb)) throw new Absage(`studio: das Verb „${verb}“ kennt der Griff nicht — hilfe · oeffne · reihe · sieh · welt · eval · lesen · bild · tausch · ende`); // prettier-ignore
     studioSeite(name);
     const t0 = Date.now();
     // `sieh [--ohne-welt]`: der Zug und das Urteil der Welt · `welt`: der Impuls von Hand (auch ein Kern des Bodens, nie ein kaltes Buch)
@@ -474,5 +523,5 @@ async function studioBefehl(a) {
     if (typeof o.fehler === "string" || o.schwarz) process.exitCode = 1;
 }
 
-Object.assign(WERKBANK_NAMEN, { studioWegZeile, studioZugZeilen, kopfAnders, PRAEGE_DIR, praegeFaelle, praegeBefehl, kopfBefehl, STUDIO_HIER, studioAkt, studioLetzteZeile, studioZustand, studioAbloesen, studioRuf, STUDIO_GAST, studioAenderung, studioFern, studioBefehl }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { studioWegZeile, studioZugZeilen, kopfAnders, PRAEGE_DIR, praegeFaelle, praegeBefehl, kopfBefehl, STUDIO_HIER, studioAkt, studioLetzteZeile, studioZustand, studioAbloesen, studioRuf, STUDIO_GAST, studioAenderung, studioFern, studioBefehl, studioHilfe }); // prettier-ignore
 module.exports = { binden: () => { ({ Absage, FAHRT_LIB, KOPF_NACH, PORT, RB_LIB, STUDIO_GLIED_MS, STUDIO_REITER, STUDIO_STUMM_MS, STUDIO_TUER, STUDIO_TUEREN, WERKBANK, WL, ablage, argv, ausDatei, autorName, fernHost, fleckZeile, fs, gitRuf, gitText, hat, jsonLesen, jsonSchreiben, opt, ordnerFuer, path, raumZugBuchen, raumZugNerv, root, rufe, sleep, stammLib, studioBildArt, studioCode, studioDrei, studioFelder, studioMeister, studioPoseZeile, studioSeite, studioSichten, studioWeltAkt, wacheBefehl, werkbankRuf, worteKopf, wundenKopf, zeitAblage } = WERKBANK_NAMEN); } }; // prettier-ignore

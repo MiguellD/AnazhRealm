@@ -175,6 +175,23 @@ const NUR_UMSTAND = /\[Akt \d+ · [^\]]*\]|gerufen von [\w-]+|Baum [0-9a-f]{6,}(
 // nannte der Brief eines Machers mit fernem Heim `schritt` und `lande` als node (je Lauf 7 + 1 Prozesse hier, die Wand verwies jeden an
 // die Hand) — `fern` nennt jeden Griff so, wie er für diesen Baum geht: über die Hand, im Faden des Wächters, ohne Prozess
 const griffNativ = (neu, rest, fern = false) => `$env:WERKBANK_AUTOR='${neu}'; ${fern ? "& scripts/hand.ps1" : "node scripts/werkbank.cjs"} ${rest}`;
+// DEIN WEG (platz6, A21; Koordinator 10.12.: 14 Läufe, 0 Rufe `werkbank studio`, ≈ 15 % der Rufe suchen im Apparat): die fertigen Griffe
+// einer Zeile von I bis A in EINEM Block — Studio, Referenz, Tür, Zeile und Baum stehen eingesetzt, nichts ist im Quelltext zu suchen
+// (Hick 1952 / Hyman 1953: T = b·log2(n+1) — 89 gleichrangige Befehle 6,5 bit, ein fertiger Weg ≈ 0); eine reine Funktion
+const deinWeg = ({ neu, zeile, studio, ohneStudio, ref, baum, fern }) => {
+    const tuer = /(\d)$/.test(String(neu)) ? `447${/(\d)$/.exec(neu)[1]}` : "<frei>";
+    const s = studio || "<name>";
+    const st = (r) => `\`node scripts/werkbank.cjs studio ${s} ${r}\``;
+    const g = (r) => `\`${griffNativ(neu, r, fern).replace(/^\$env:WERKBANK_AUTOR='[^']*'; /, "")}\``;
+    return [
+        `**DEIN WEG** (Zeile ${zeile || "<zeile>"}; jeder Griff fertig, vor jedem Ruf \`$env:WERKBANK_AUTOR='${neu}'\` — \`werkbank.cjs hilfe\` nennt die acht Griffe vorn, die Linsen darunter, nie Grep im Quelltext)`, // prettier-ignore
+        `- I: ${g(`referenz suche "<wort>"`)}${ref ? ` → REF \`${ref}\`` : ""} · ${g('schritt I "<zeile>" --blatt "…"')}`,
+        ohneStudio
+            ? `- R (ohne Studio): Edit → der Selbsttest deines Buchs → der echte Griff; ${g('schritt R "<zeile>"')}`
+            : `- R im Werktisch \`worlds/${s}\`: ${st("hilfe")} (was es kann, wo du baust, was fehlt) → EINMAL ${st(`reihe --tuer ${tuer}${ref ? ` --neben ${ref}` : " --neben <ordner>/<datei>"} --mass "@kasten"`)} (die Sicht der Referenz sucht sich) → nur speichern, ${st("sieh")}, lies \`artifacts/werkbank/studio-${tuer}.jpg\``,
+        `- A: ${g(`tausch <dateien> --aus ${String(baum || "<baum>").replace(/\\/g, "/")}`)} → ${g("blick --serie")} → ${g(`lande -m "<Klasse · Zahl vorher → nachher> · SCHLANGE ${zeile || "<zeile>"} zu|stufe"`)} · nicht besser: ${g("tausch <dateien> --zurueck")}`,
+    ];
+};
 // DIE HAND (platz6 9.12., Schlange A22): ein Baum mit Heim an einem anderen Gerät ruft jeden Griff der Welt ohne Prozess an diesem Gerät
 // (scripts/hand.ps1 → die Tür am Wächter → /befehl an den Wächter dort; je Griff 0 statt 1 node + 2 git, `akt` 2 130 → 983 ms) — rein
 const handGriffZeile = (neu) => `**DIE HAND — dein Griff an die Welt** (deine Tür liegt an einem anderen Gerät): \`$env:WERKBANK_AUTOR='${neu}'; & scripts/hand.ps1 <griff …>\` für ${require("./raum-halter.cjs").HAND.griffe.join(" · ")} — der Griff rechnet am Gerät deiner Tür (Gast-Baum mit deinen Texten), an diesem Gerät startet kein Prozess; Abnahme-Zeilen und Blätter (Fahrt, Reise, Bild) kommen von selbst in dein Buch und deinen Blatt-Ort, \`lande\` und \`mappe\` sehen sie. Derselbe Griff über \`node scripts/werkbank.cjs\` verweigert in deinem Baum beim Namen (er startete hier node, ≈ 0,9 s, 80–170 MB). Auch ${require("./raum-halter.cjs").HAND.stand.map((g) => `\`${g}\``).join(" · ")} gehen über \`& scripts/hand.ps1\` — sie rechnen im Faden des Wächters an diesem Gerät, ohne Prozess; nur \`studio\` bleibt node.`; // prettier-ignore
@@ -2265,8 +2282,9 @@ async function brief(buch, ctx) {
     // DER WERKTISCH OHNE ZUG (werk20; Wort des Schöpfers 7.12. 13:3x „keine züge, ci's oder messkarten“): der Satz „der erste Bau-Schritt:
     // studio <name> reihe --neben <referenz>“ fiel — das Studio öffnet EINMAL und folgt dem Speichern heiß, seine Wache stößt jede Turbulenz
     // (platz8, A24a) „ohne Studio: <Grund>“ öffnet keins — der Griff zum Öffnen stünde nur als Last im Kontext jedes Rufs
-    if (/^\s*ohne Studio\b/i.test(fach("werktisch"))) fachP("werktisch");
-    else p(`${selbst ? "**Werktisch:** " : FACH_KOPF.werktisch + fach("werktisch") + " — "}öffnen EINMAL: \`node scripts/werkbank.cjs studio ${studio || "<name>"} oeffne --tuer <frei>\`, danach nur speichern (\`sieh\` zeigt den Zug): das Studio tauscht heiß, seine Wache stößt dir jede Turbulenz als Wort (STROM …) · die Welt ist Abnahme, nie Werktisch`); // prettier-ignore
+    // (platz6, A21) die Griffe stehen in DEIN WEG unter der Referenz, die Zeile hier trägt nur das Wort der fünf
+    const ohneStudio = /^\s*ohne Studio\b/i.test(fach("werktisch"));
+    fachP("werktisch");
     // DIE LEHREN DER ANDEREN (werk20, Koordinator 12:5x): die letzten LEHRE_N Lehren aller Geräte (`lehrenZeilen`)
     glied("Fächer");
     for (const z of lehrenZeilen(null, ow.lehren)) p(z);
@@ -2277,12 +2295,16 @@ async function brief(buch, ctx) {
     // (referenz/REIHE.csv) — kein Koordinator schreibt das von Hand, keine Lieferung liegt ungelesen
     // (recherche1) dazu die Sprossen am Ort: je Sprosse die gebrückten Zeilen (der Ordner, der sie richtet, seine Zeilen mit MASS) und ihre
     // Lieferung in der Reihe — vorher nannte der Brief nur Leitern des Buchs (Buch referenz: „kein Ordner“, obwohl der Ort leben.pflanzen.dichte S1 trug)
-    for (const z of require("./referenz.cjs").briefZeilen(root, { leitern: [...new Set([...sprossen.map((x) => x.l), ...ow.sprossen.map((a) => a.leiter)])], buch, sprossen: [...sprossen.map((x) => ({ leiter: x.l, n: x.n })), ...ow.sprossen.map((a) => ({ leiter: a.leiter, n: a.n }))], text: [...belegt.zeilen.map((id) => (zeilenAlle(S0).find((x) => x.id === id) || {}).titel || ""), String((fuenf && fuenf.fuenf && fuenf.fuenf.gesetz) || "").slice(0, 400)].join(" "), vorrat: refVorrat })) p(z); // prettier-ignore
+    let refErst = null;
+    for (const z of require("./referenz.cjs").briefZeilen(root, { leitern: [...new Set([...sprossen.map((x) => x.l), ...ow.sprossen.map((a) => a.leiter)])], buch, sprossen: [...sprossen.map((x) => ({ leiter: x.l, n: x.n })), ...ow.sprossen.map((a) => ({ leiter: a.leiter, n: a.n }))], text: [...belegt.zeilen.map((id) => (zeilenAlle(S0).find((x) => x.id === id) || {}).titel || ""), String((fuenf && fuenf.fuenf && fuenf.fuenf.gesetz) || "").slice(0, 400)].join(" "), vorrat: refVorrat })) { p(z); refErst = refErst || ((/`referenz\/anker\/([^`/]+\/[^`/]+)`/.exec(z) || [])[1]) || null; } // prettier-ignore
     glied("Referenz");
     fachP("werkzeug");
     fachP("ort");
     p();
-    p(`**Die Hand:** jeden Ruf von node und git mit dem PowerShell-Werkzeug, nie über die Git-Bash (dort kostet ein Griff 13,8 statt 1,4 s); setze deinen IPERKA-Buchstaben bei jedem Wechsel — \`${griffNativ(neu, 'schritt <I|P|E|R|K|A> "<zeile>"', !!(heim && heim.wahl && heim.fern))}\` (älter als 30 min heißt ALT) · nie \`timeout\`/kill um einen werkbank-Ruf; \`lande\` im Hintergrund, ende nicht, solange es läuft · deine Prozess-Wunden: \`werkbank.cjs prozess ${neu}\` · die Form jedes Griffs in EINEM Griff: \`werkbank.cjs hilfe <befehl|wort>\`, nie Grep im Quelltext · ein Fund an fremder Datei: \`werkbank.cjs fund <datei> "…"\` (an den, der sie hält — nie eine Zeile an den Koordinator)`); // prettier-ignore
+    const studioFuenf = (/\bworlds\/([\w-]+)|\bstudio ([a-z][\w-]*)/i.exec(fach("werktisch")) || []).slice(1).find(Boolean);
+    for (const z of deinWeg({ neu, zeile: zeile || belegt.zeilen[0], studio: studioFuenf || studio, ohneStudio, ref: refErst, baum, fern: !!(heim && heim.wahl && heim.fern) })) p(z); // prettier-ignore
+    p();
+    p(`**Die Hand:** jeden Ruf von node und git mit dem PowerShell-Werkzeug, nie über die Git-Bash (dort kostet ein Griff 13,8 statt 1,4 s); setze deinen IPERKA-Buchstaben bei jedem Wechsel (\`schritt <I|P|E|R|K|A>\` wie in DEIN WEG; älter als 30 min heißt ALT) · nie \`timeout\`/kill um einen werkbank-Ruf; \`lande\` im Hintergrund, ende nicht, solange es läuft · deine Prozess-Wunden: \`werkbank.cjs prozess ${neu}\` · ein Fund an fremder Datei: \`werkbank.cjs fund <datei> "…"\` (an den, der sie hält — nie eine Zeile an den Koordinator)`); // prettier-ignore
     // DIE BLÄTTER DER METHODE (Schöpfer 6.12. ≈ 13:46; scripts/lib/schritt.cjs BLATT): an I · P · E · K reist das Blatt mit dem Schritt
     // und steht in der Kachel des Machers an jedem Gerät — R zeigt das Bild des Studio-Auges, A das Bild im Spiel
     // (werk 15) das Blatt in EINER Zeile am Ruf — Zeilen mit „;“, Zellen mit „|“; jeder Wechsel trägt das Blatt der Buchstaben davor, sonst
@@ -2842,6 +2864,10 @@ function briefSelbsttest() {
     if (!/keinen Abschnitt/.test(schlangeLesen("# PLAN", worte).fehlt.join()) || !/schlägt vor: C3/.test(schlangeText(sr)) || !/OFFEN 3 /.test(schlangeText(sr))) f.push(`Schlange: ohne Abschnitt oder Text — ${schlangeText(sr).split("\n").slice(0, 2).join(" | ")}`); // prettier-ignore
     f.push(...wahlSelbsttest(worte));
     f.push(...schlangeGesetzSelbsttest(worte));
+    // DEIN WEG (platz6, A21): Studio, Tür, Referenz, Zeile und Baum stehen eingesetzt, fern geht über die Hand; ohne Studio kein Werktisch
+    const dw = deinWeg({ neu: "platz6", zeile: "A21", studio: "gelaende", ref: "x/y.png", baum: "C:\\b", fern: true }).join("\n");
+    const dwo = deinWeg({ neu: "koordinator", zeile: "B2", ohneStudio: true }).join("\n");
+    if (!/studio gelaende reihe --tuer 4476 --neben x\/y\.png/.test(dw) || !/studio gelaende hilfe/.test(dw) || !/& scripts\/hand\.ps1 tausch <dateien> --aus C:\/b/.test(dw) || !/SCHLANGE A21 zu\|stufe/.test(dw) || /studio/.test(dwo) || !/--tuer|SCHLANGE B2/.test(dwo)) f.push(`DEIN WEG: ${dw.split("\n")[2]} | ${dwo.split("\n")[2]}`); // prettier-ignore
     // die Heim-Tür (tuer1): 4 lebende Macher + Reihe an der Radeon, die OMEN leer → OMEN; Gleichstand → dieses Gerät; eine stumme Tür
     // wählt nie; ein Brief der letzten 30 min mit Heim OMEN zählt dort; ein anderer lebender Macher im selben Baum ist das Schloss
     const J = 1e12;

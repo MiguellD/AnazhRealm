@@ -545,9 +545,16 @@ function hilfeZu(befehl) {
 // ganz, darüber je Block die Befehlszeile und die Zeilen mit dem Wort
 const HILFE = { registerMax: 8000, registerZeile: 88, zeile: 150, ganz: 3, trefferMax: 60 };
 const hilfeKurz = (z, n = HILFE.zeile) => (z.length > n ? z.slice(0, n - 1) + "…" : z);
+// DIE ACHT GRIFFE EINES LAUFS VORN (platz6, A21; Koordinator 10.12.: 89 Befehle gleichrangig, ≈ 60 davon Linsen, 0 Rufe `studio` in
+// 14 Läufen): Hick 1952 / Hyman 1953, T = b·log2(n+1) — die Wahl unter 89 kostet 6,5 bit, unter 8 Griffen 3,2 bit; die Linsen und der
+// Betrieb stehen getrennt darunter. Der Buchstabe nennt, wo im IPERKA-Lauf der Griff fällt
+const GRIFFE = [["brief", "I"], ["referenz", "I"], ["schritt", "I–A"], ["studio", "R"], ["tausch", "R"], ["blick", "K"], ["lande", "A"], ["wort", "A"]]; // prettier-ignore
 function hilfeRegister(bloecke = hilfeBloecke()) {
-    const zeilen = bloecke.map((b) => hilfeKurz(b.zeilen[0].replace(/^ {2}node scripts\/werkbank\.cjs /, "  ").replace(/\s{2,}/g, "  "), HILFE.registerZeile)); // prettier-ignore
-    return [`DIE WERKBANK — ${bloecke.length} Befehle, je einer in einer Zeile; \`hilfe <befehl>\` druckt seinen Block, \`hilfe <wort>\` (etwa --serie, zurueck, Tür) jeden Block, der das Wort trägt`, ...zeilen].join("\n"); // prettier-ignore
+    const zeile = (b, vor = "") => hilfeKurz(b.zeilen[0].replace(/^ {2}node scripts\/werkbank\.cjs /, `  ${vor}`).replace(/(\S)\s{2,}/g, "$1  "), HILFE.registerZeile); // prettier-ignore
+    const griff = (b) => GRIFFE.find(([n]) => b.namen.includes(n));
+    const vorn = GRIFFE.flatMap(([n, buchst]) => bloecke.filter((b) => griff(b) && griff(b)[0] === n).map((b) => zeile(b, `${buchst.padEnd(3)} `)));
+    const rest = bloecke.filter((b) => !griff(b)).map((b) => zeile(b));
+    return [`DIE WERKBANK — ${bloecke.length} Befehle; \`hilfe <befehl>\` druckt seinen Block, \`hilfe <wort>\` (etwa --serie, zurueck, Tür) jeden Block, der das Wort trägt`, `DIE ACHT GRIFFE EINES LAUFS (${GRIFFE.map(([n]) => n).join(" · ")}; der Buchstabe ist der IPERKA-Schritt — den fertigen Weg deiner Zeile druckt \`brief\` als DEIN WEG)`, ...vorn, `DIE LINSEN UND DER BETRIEB — ${rest.length} Befehle (messen, wachen, koordinieren; ein Lauf braucht sie selten)`, ...rest].join("\n"); // prettier-ignore
 }
 function hilfeSuche(wort, bloecke = hilfeBloecke()) {
     const w = String(wort).toLowerCase();
@@ -561,11 +568,11 @@ function hilfeSuche(wort, bloecke = hilfeBloecke()) {
 // DER NERV DES REGISTERS (rein, auf dem Text, den `hilfe` ohnehin rechnet): das Register trägt jeden Block in einer Zeile und bleibt
 // unter HILFE.registerMax Zeichen — sonst liest der Macher wieder den ganzen Kopf (Täter: der Block mit der längsten Zeile)
 function hilfeRegisterHaelt(register, bloecke) {
-    const zeilen = register.split("\n").length - 1;
+    const zeilen = register.split("\n").filter((z) => z.startsWith("  ")).length; // (A21) die Köpfe der Griffe und Linsen zählen nicht
     if (zeilen !== bloecke.length) return `NERV hilfeRegister: ${zeilen} Zeilen für ${bloecke.length} Befehle — Täter scripts/lib/werkbank-wort-griff.cjs hilfeRegister`; // prettier-ignore
     if (register.length > HILFE.registerMax) return `NERV hilfeRegister: ${register.length} Zeichen > ${HILFE.registerMax} (Yang 2024: das Fenster schlägt die ganze Datei) — Täter scripts/lib/werkbank-wort-griff.cjs hilfeRegister`; // prettier-ignore
     return null;
 }
 
-Object.assign(WERKBANK_NAMEN, { WERK_CODE, WERK_LIB, WERK_ZEICHEN, werkWacheStarte, wacheBaumWahl, wacheBaum, werkWacheSichern, werkVor, werkBuchTafel, buchBefehl, KOPF_NACH, WUNDEN_BEFEHLE, WUNDE_GERAET_STILL_MS, WUNDE_STILL_MS, fremdAusBlatt, wundenZeilen, werkWacheWecken, wundenKopf, vermerk, worteKopf, wortGriff, halterVon, referenzAlsBild, hakenSetzen, erwachenBefehl, hilfeZu, hilfeBloecke, hilfeRegister, hilfeSuche, hilfeRegisterHaelt, HILFE }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { WERK_CODE, WERK_LIB, WERK_ZEICHEN, werkWacheStarte, wacheBaumWahl, wacheBaum, werkWacheSichern, werkVor, werkBuchTafel, buchBefehl, KOPF_NACH, WUNDEN_BEFEHLE, WUNDE_GERAET_STILL_MS, WUNDE_STILL_MS, fremdAusBlatt, wundenZeilen, werkWacheWecken, wundenKopf, vermerk, worteKopf, wortGriff, halterVon, referenzAlsBild, hakenSetzen, erwachenBefehl, hilfeZu, hilfeBloecke, hilfeRegister, hilfeSuche, hilfeRegisterHaelt, HILFE, GRIFFE }); // prettier-ignore
 module.exports = { binden: () => { ({ Absage, HL, PORT, SELBST, SKRIPTE, WERK, WERKBANK, WERK_HL, WERK_WUNDEN, WL, ablage, argv, ausDatei, autorName, buchVon, fs, gitKennung, gitRuf, gitZeile, hat, klonWert, nervDateien, nervEigen, nervZeilen, opt, path, prozessJetzt, root, rufe, selbsttestEnde, studioBildArt, werkBlob, werkBroker, werkJson, werkbankRuf } = WERKBANK_NAMEN); } }; // prettier-ignore

@@ -31,7 +31,8 @@ for ($n = 0; $null -eq $o; $n++) {
             try { $text = (New-Object IO.StreamReader($r.GetResponseStream(), [Text.Encoding]::UTF8)).ReadToEnd() } catch { }
             $o = if ($text) { $text | ConvertFrom-Json } else { [pscustomobject]@{ fehler = "die Hand: $([int]$r.StatusCode) $($_.Exception.Message)" } }
         } elseif ($n -ge 30) {
-            [Console]::Error.WriteLine("die Hand: an 127.0.0.1:$port lauscht seit 30 s kein Waechter - $($_.Exception.Message)")
+            # (platz6, A21; Koordinator 10.12.: platz5 und platz7 standen still, bis erwachen den Waechter nach Minuten hob) der Weg beim Namen
+            [Console]::Error.WriteLine("die Hand: an 127.0.0.1:$port lauscht seit 30 s kein Waechter - $($_.Exception.Message)`nDEIN WEG: ``node scripts/werkbank.cjs erwachen`` hebt ihn (das Geraet hebt ihn sonst alle 5 min selbst); bis dahin baust du weiter - Edit, Selbsttest, ``studio <name> hilfe`` - und reichst den Schritt nach")
             exit 2
         } else {
             Start-Sleep -Seconds 1

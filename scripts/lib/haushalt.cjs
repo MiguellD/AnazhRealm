@@ -314,7 +314,7 @@ function kontextLast(zeilen, mutante = null) {
 // (ankunft2 10.12., A24a Lauf 2) DIE STUFE IM TAKT: 7 Läufe griffen vor dem ersten `schritt I` 30–78 Rufe (Median ≈ 64) — Grep und Read,
 // nie gemeldet, weil der Fuß nur Ruf und Kontext kannte. Der Takt liest die Stempel (STUFE_RE) im selben Strom: vorI = der Ruf, der
 // `schritt I` rief; über TAKT.vorI ohne ihn nennt der Fuß den Verzug (champion.md: I ≤ ein Zehntel des Auftrags = 10 von 100 Rufen).
-const TAKT = Object.freeze({ merke: 32, jungMs: 10 * 60e3, vorI: 10, v: 2 }); // jungMs: ein Transkript, das 10 min schwieg, ist nicht mehr der laufende Macher
+const TAKT = Object.freeze({ merke: 32, jungMs: 10 * 60e3, lebtMs: 120e3, vorI: 10, v: 2 }); // jungMs: ein Transkript, das 10 min schwieg, ist nicht mehr der laufende Macher
 function haushaltTakt(z, buf, groesse) {
     let s = { versatz: 0, rufe: 0, kontext: 0, gemeldet: 0, ids: [], stufe: null, vorI: 0, v: TAKT.v, ...(z || {}) };
     let brach = null;
@@ -394,7 +394,9 @@ function journalNach(J, kopfMs, autor = "", jetzt = Date.now()) {
 function haushaltAmFuss(autor, alt, jetzt = Date.now(), suche = transkriptSuche) {
     let f = alt && alt.f;
     try {
-        if (!f || jetzt - fs.statSync(f).mtimeMs > TAKT.jungMs) f = null;
+        // (platz6, A21; Koordinator 10.12.: platz7 hörte nach 40 eigenen Rufen bei „Ruf 104“ auf) der Takt zählt das LEBEN, nicht den
+        // Namen: wer ruft, schrieb eben sein Transkript — schwieg das gemerkte TAKT.lebtMs, lebt dort ein früheres Leben desselben Namens
+        if (!f || jetzt - fs.statSync(f).mtimeMs > TAKT.lebtMs) f = null;
     } catch {
         f = null;
     }

@@ -71,6 +71,9 @@ async function hilfeBefehl(a) {
     const reg = hilfeRegister(bl);
     if (hilfeRegisterHaelt(reg, bl)) f0.push(hilfeRegisterHaelt(reg, bl));
     if (!hilfeRegisterHaelt(hilfeZu(), bl)) f0.push("Mutante (das Register ist der ganze Kopf) weckt den Nerv hilfeRegister nicht");
+    // (A21) die acht Griffe vorn: brief zuerst, studio und lande über dem Kopf der Linsen, keine Linse darüber
+    const [vorn = "", hinten = ""] = reg.split("\nDIE LINSEN");
+    if (!/^ {2}I +brief/.test(vorn.split("\n")[2] || "") || !/studio/.test(vorn) || !/lande/.test(vorn) || /^ {2}(stand|puls|kette) /m.test(vorn) || !hinten) f0.push(`hilfe: die acht Griffe stehen nicht vorn — ${vorn.split("\n").slice(1, 3).join(" | ")}`); // prettier-ignore
     if (!/blick/.test(hilfeSuche("--serie", bl).split("\n")[0])) f0.push("hilfe --serie nennt den Block blick nicht");
     if (hilfeSuche("zzq-kein-wort", bl)) f0.push("hilfe eines fremden Worts antwortet mit einem Block");
     console.log(`REGISTER ${reg.length} Zeichen · ${bl.length} Befehle (Soll ≤ ${HILFE.registerMax}) · Kopf ${hilfeZu().length} Zeichen`);
