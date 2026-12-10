@@ -3313,9 +3313,14 @@
         const tauPlatte = (d * d * S.rho * S.c) / (Math.PI * Math.PI * V.leitung);
         const innen = t < fest ? t0 : waermeGang(tu, Math.min(t0, S.tSchmelz), t - fest, tauPlatte);
         const haut = lavaHaut(kruste > 0 ? Math.min(innen, S.tSchmelz, V.krusteBasis) : innen, tu, kruste, amWasser ? V.wasser : V.luft);
+        // DER RISS: der Spalt der Kruste zeigt ihre Basis — die 1070-°C-Isotherme (Hon 1994), solange darunter Schmelze liegt;
+        // danach die Platte selbst. Nie kälter als die Haut.
+        const riss = Math.max(haut, t < fest ? Math.min(t0, V.krusteBasis) : innen);
         return {
             temperatur: haut - 273.15,
             innen: innen - 273.15,
+            riss: riss - 273.15,
+            rissGlut: glutAus(riss, t0),
             glut: glutAus(haut, t0),
             kruste,
             erstarrt: t >= fest,
@@ -3334,6 +3339,9 @@
         const h1 = lava(3600, false, 20, st).temperatur;
         if (Math.abs(h1 - 20 - 283) > 0.3 * 283) f.push("1 h trägt " + h1.toFixed(0) + " °C statt 303 ±30 %");
         if (lava(3600, true, 20, st).temperatur >= h1) f.push("am Wasser kälter");
+        // der Riss nach 10 min glüht an der Kruste-Basis (1070 °C), die Haut nicht mehr
+        const r10 = lava(600, false, 20, st);
+        if (Math.abs(r10.riss - 1070) > 0.01 || !(r10.rissGlut > 0) || r10.glut > 0) f.push("der Riss nach 10 min zeigt nicht die Schmelze");
         const g = lavaGegenHon(st);
         if (g.abwPct > 30) f.push("die Kurve weicht " + g.abwPct.toFixed(1) + " % von Hon 1994 ab (Soll ≤ 30 %)");
         if (Math.abs(g.glutEndeS - 93) > 0.3 * 93) f.push("Glut-Ende " + g.glutEndeS.toFixed(0) + " s statt 93 ±30 %");

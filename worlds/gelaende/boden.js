@@ -195,6 +195,34 @@
         STUDIO.wecke();
         return stand.phase;
     };
+    // DIE LAVA DER BÜHNE (C8 platz8, 10.12.): EIN Guss an `LAVA_ORT` mit dem Gesetz der Welt — die Tat deckt ihre 16-m-Zelle, der
+    // Rand der Narbe (`_brandNarbeFn`), die Haut des Kerns je Dicke (`_lavaFlaeche` → gelaende-core `lava`, Hon 1994) in der
+    // Kronen-Karte jeder Wege-Stufe; der Stoff des Chunk-Bodens zeichnet Schollen, Risse und Glut (`_lavaKruste`). `lava(s)` spult
+    // die Uhr: das Alter des Gusses in s (0 Ausbruch · 30 · 109 Draper-Punkt der Haut · 600). Die Sicht: lava=8,1.6,-1>8,0,7
+    const LAVA_ORT = Object.freeze({ x: 8, z: 8, luftC: 20 });
+    const lava = (wirt, s) => {
+        const wk = wirt._wegeKarteEnsure();
+        const cs = wirt.constructor.LIFE_FIELD.cell;
+        const [lx, lz] = [Math.floor(LAVA_ORT.x / cs), Math.floor(LAVA_ORT.z / cs)];
+        const alter = Math.max(0, +s || 0);
+        const zelle = (cx, cz) => (cx === lx && cz === lz ? { asche: alter, busch: LAVA_ORT.luftC, wald: 0 } : null);
+        let aus = 0;
+        for (const stufe of wk.stufen) {
+            stufe.kronen.lava.fill(0);
+            stufe.kronen.glut.fill(0);
+            wirt._deckeStufeMalen(stufe, [LAVA_ORT], (st, x0, z0, x1, z1) => {
+                aus = Math.max(aus, wirt._lavaFlaeche(st, x0, z0, x1, z1, zelle));
+            });
+            wirt._kronenHoch(stufe, Infinity);
+        }
+        const st = { stein: wirt._stoff("stein") };
+        const G = globalThis.__gelaendeCore;
+        const L = G.lava(alter, false, LAVA_ORT.luftC, st);
+        const H = G.lavaGegenHon(st);
+        stand.lava = { s: alter, gemalt: aus, haut: +L.temperatur.toFixed(0), riss: +L.riss.toFixed(0), kruste: +L.kruste.toFixed(4), glut: +L.glut.toFixed(3), rissGlut: +L.rissGlut.toFixed(3), honAbwPct: +H.abwPct.toFixed(1), glutEndeS: +H.glutEndeS.toFixed(0) }; // prettier-ignore
+        STUDIO.wecke();
+        return stand.lava;
+    };
     let gelegt = null;
     const legen = (g, S) => {
         if (gelegt) return;
@@ -390,6 +418,8 @@
         karten: (preset) => STUDIO.buehne.engine().then((wirt) => kartenLegen(wirt, preset)),
         // die Phase des Jahrs: eine Zahl (0 die Gleiche des Frühlings) oder ein Name aus `HANG.phasen`
         phase: (p) => STUDIO.buehne.engine().then((wirt) => phase(wirt, typeof p === "string" ? HANG.phasen[p] : p)),
+        // die Lava der Bühne (`lava`): ein Guss an `LAVA_ORT`, `s` Sekunden alt
+        lava: (s) => (gelegt || STUDIO.buehne.engine()).then(() => STUDIO.buehne.engine()).then((wirt) => lava(wirt, s)),
         // DIE ZUNGE AUF DER GPU (schnee7 8.12.): die WGSL-Texte des Schnees (`_schneeZungeTexte`, Leser Halm und Panorama) roh am Gerät
         // der Bühne über n × n Orten (±r m um den Ursprung) gegen den Kern `schneeZunge` an denselben f32-Orten — die Vorprobe jedes
         // Schnitts an der Zunge: größte und mittlere Abweichung in m (Soll ≤ 0,1 m, eine Ecke des Rauschens weit daneben zeigt Meter)

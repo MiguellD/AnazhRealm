@@ -1077,25 +1077,29 @@ class AnazhRealm_siedlung_wege {
                 [stufe.trittHoch, stufe.trittUpload] = [false, jetzt];
             }
             if (stufe.fluss.hydroN !== hydroN) this._flussKarteMalen(stufe, hydroN);
-            // Neu gemalte Kronen, Aschen und Laven gehen gebündelt hoch (höchstens ein Upload je Stufe und `uploadMs`): das Abbild
-            // zieht nur im Schmutz-Rechteck aus der Summe (R, gekappt bei 255), der Asche (G) und der Lava (B Decke, A Glut) nach.
-            const kr = stufe.kronen;
-            if (kr.schmutz && jetzt - kr.upload >= AnazhRealm.LAUB_STREU.uploadMs) {
-                const [i0, i1, j0, j1] = kr.schmutz;
-                const N = kr.N;
-                for (let j = j0; j <= j1; j++)
-                    for (let k = j * N + i0, e = j * N + i1; k <= e; k++) {
-                        const v = kr.summe[k];
-                        kr.daten[4 * k] = v > 255 ? 255 : v;
-                        kr.daten[4 * k + 1] = kr.asche[k];
-                        kr.daten[4 * k + 2] = kr.lava[k];
-                        kr.daten[4 * k + 3] = kr.glut[k];
-                    }
-                this._wegeSchichtHoch(kr.tex, stufe.schicht);
-                kr.schmutz = null;
-                kr.upload = jetzt;
-            }
+            this._kronenHoch(stufe, jetzt);
         }
+    }
+
+    // Neu gemalte Kronen, Aschen und Laven gehen gebündelt hoch (höchstens ein Upload je Stufe und `uploadMs`): das Abbild zieht
+    // nur im Schmutz-Rechteck aus der Summe (R, gekappt bei 255), der Asche (G) und der Lava (B Decke, A Glut) nach. Der EINE Griff
+    // des Uploads für den Takt der Welt und die Bühne des Bodens (`__boden.lava`, `jetzt` = Infinity drängt).
+    _kronenHoch(stufe, jetzt) {
+        const kr = stufe.kronen;
+        if (!kr.schmutz || !(jetzt - kr.upload >= AnazhRealm.LAUB_STREU.uploadMs)) return;
+        const [i0, i1, j0, j1] = kr.schmutz;
+        const N = kr.N;
+        for (let j = j0; j <= j1; j++)
+            for (let k = j * N + i0, e = j * N + i1; k <= e; k++) {
+                const v = kr.summe[k];
+                kr.daten[4 * k] = v > 255 ? 255 : v;
+                kr.daten[4 * k + 1] = kr.asche[k];
+                kr.daten[4 * k + 2] = kr.lava[k];
+                kr.daten[4 * k + 3] = kr.glut[k];
+            }
+        this._wegeSchichtHoch(kr.tex, stufe.schicht);
+        kr.schmutz = null;
+        kr.upload = Number.isFinite(jetzt) ? jetzt : performance.now();
     }
 
     // Der Stand der Hydrosphäre, den die Fluss-Karte trägt: die Zahl bereiter Regionen (Heimat + Kacheln) — kommt eine
@@ -1913,7 +1917,11 @@ class AnazhRealm_siedlung_wege {
                     // er glüht, solange das Innere flüssig ist (das Byte A ≥ 1, `_lavaFlaeche`) — nie nur die ~100 s der Haut
                     const [td, t0] = this._lavaSpanne();
                     const wr = _T.max(w, _T.step(_T.float(0.5 / 255), w).mul(k7((globalThis.__gelaendeCore.LAVA.krusteBasis - td) / (t0 - td)))); // prettier-ignore
-                    const riss = _T.float(1).sub(_T.smoothstep(_T.float(0), wr.mul(K.offen).mul(rand).add(aa), c));
+                    // zwei Netze (Dance, Hancock, Sparks, Wallman 2001, J. Struct. Geol.: Pahoehoe-Kruste 24,2 cm (10,5–48) zwischen
+                    // Platten von Metern): die Schollen (λ 1,4 m) und die Kiesel-Oktave (`freq2`, ≈ 37 cm), schmaler um `fein`
+                    const o = wr.mul(K.offen).mul(rand);
+                    const cf = r.x.abs();
+                    const riss = _T.float(1).sub(_T.min(_T.smoothstep(_T.float(0), o.add(aa), c), _T.smoothstep(_T.float(0), o.mul(K.fein).add(_T.fwidth(cf)), cf))); // prettier-ignore
                     // die Temperatur der Oberfläche als `kalt`: die Scholle ist die HAUT des Kerns (`lava`, Hon 1994: über der
                     // Kruste C ∝ √t), der Riss die Schmelze darunter (`wr`)
                     const T = _T
@@ -5210,6 +5218,7 @@ AnazhRealm.GLUT_BILD = Object.freeze({
 AnazhRealm.LAVA_KRUSTE = Object.freeze({
     rissAnteil: 0.2,
     offen: 0.17,
+    fein: 0.4,
     randDicke: Object.freeze([0.5, 1]),
     fuge: 0.035,
     fugeTon: 0.45,
