@@ -543,8 +543,9 @@ class AnazhRealm_siedlung_wege {
     // mehr), 1 beim Ausbruch — im Innern der Decke das Byte A der Kronen-Karte; ändert es sich, malt der Takt neu (`_lavaTakt`).
     _lavaWaerme(a) {
         const [td, t0] = this._lavaSpanne();
-        const T = this._lavaZustand(a).temperatur + 273.15;
-        return Math.min(1, Math.max(0, (T - td) / (t0 - td)));
+        const L = this._lavaZustand(a);
+        // 1/255, solange das Innere flüssig ist (der Riss glüht, `_lavaFlaeche`): sein Erstarren malt die Zelle neu
+        return Math.min(1, Math.max(L.erstarrt ? 0 : 1 / 255, (L.temperatur + 273.15 - td) / (t0 - td)));
     }
 
     // DAS LEUCHTEN DER LAVA (TSL, Leser `_lavaKruste`) aus der Temperatur `w` ihrer Oberfläche in der Spanne: beim Ausbruch t0
@@ -605,14 +606,16 @@ class AnazhRealm_siedlung_wege {
         const [td, t0] = this._lavaSpanne();
         const G = globalThis.__gelaendeCore;
         const st = { stein: this._stoff("stein") };
-        const M = new Map();
+        const [M, flues] = [new Map(), new Set()];
+        let hk = "";
         const haut = (d, n) => {
             const [s, w] = [Math.round(n.asche), n.wald > 0.5];
-            const k = d + "," + s + "," + Math.round(n.busch) + "," + w;
-            let T = M.get(k);
+            hk = d + "," + s + "," + Math.round(n.busch) + "," + w;
+            let T = M.get(hk);
             if (T === undefined) {
                 const L = G.lava(s, w, Math.round(n.busch), st, (d / 255) * G.LAVA.dicke);
-                M.set(k, (T = L.temperatur + 273.15));
+                M.set(hk, (T = L.temperatur + 273.15));
+                if (!L.erstarrt) flues.add(hk);
                 // DER NERV DER HAUT (`lavaHautHaelt`, still bis zum Bruch): die Haut zwischen Luft und Schmelze
                 const riss = G.lavaHautHaelt({
                     haut: T,
@@ -628,7 +631,11 @@ class AnazhRealm_siedlung_wege {
             const n = rand(x, z);
             const d = n ? Math.round(n.m * 255) : 0;
             const T = d > 0 ? haut(d, n) : 0;
-            const g = d > 0 ? Math.round(Math.min(1, Math.max(0, (T - td) / (t0 - td))) * 255) : 0;
+            // A ≥ 1, solange das Innere flüssig ist (der Riss liest es, `_lavaKruste`); 0 erst die erstarrte Decke
+            const g =
+                d > 0
+                    ? Math.max(flues.has(hk) ? 1 : 0, Math.round(Math.min(1, Math.max(0, (T - td) / (t0 - td))) * 255))
+                    : 0;
             const aus = d !== B[k] ? 2 : g !== A[k] ? 1 : 0;
             [B[k], A[k]] = [d, g];
             return aus;
@@ -1902,12 +1909,15 @@ class AnazhRealm_siedlung_wege {
                     const c = n.abs();
                     const aa = _T.fwidth(c);
                     const rand = _T.smoothstep(_T.float(K.randDicke[0]), _T.float(K.randDicke[1]), L);
-                    const riss = _T.float(1).sub(_T.smoothstep(_T.float(0), w.mul(K.offen).mul(rand).add(aa), c));
-                    // die Temperatur der Oberfläche als `kalt`: die Scholle ist die HAUT des Kerns (`lava`, Hon 1994: über der
-                    // Kruste C ∝ √t), der Riss zeigt die Schmelze darunter (t0) und schließt sich, wie die Haut die Glut verliert
+                    // der Riss zeigt die Schmelze unter der Kruste: ihre Basis ist die 1070-°C-Isotherme (Hon 1994, `LAVA.krusteBasis`),
+                    // er glüht, solange das Innere flüssig ist (das Byte A ≥ 1, `_lavaFlaeche`) — nie nur die ~100 s der Haut
                     const [td, t0] = this._lavaSpanne();
+                    const wr = _T.max(w, _T.step(_T.float(0.5 / 255), w).mul(k7((globalThis.__gelaendeCore.LAVA.krusteBasis - td) / (t0 - td)))); // prettier-ignore
+                    const riss = _T.float(1).sub(_T.smoothstep(_T.float(0), wr.mul(K.offen).mul(rand).add(aa), c));
+                    // die Temperatur der Oberfläche als `kalt`: die Scholle ist die HAUT des Kerns (`lava`, Hon 1994: über der
+                    // Kruste C ∝ √t), der Riss die Schmelze darunter (`wr`)
                     const T = _T
-                        .mix(w, _T.float(1), riss)
+                        .mix(w, wr, riss)
                         .mul(t0 - td)
                         .add(td);
                     const kalt = _T.float(k7(1 / t0)).sub(_T.float(1).div(T));
