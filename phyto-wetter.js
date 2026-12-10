@@ -689,6 +689,19 @@
         var st = WIND_FELD.front.stufen.sturm + (ort ? wetterVersatz(ort).sturm : 0);
         return frontAnteil(frontVerteilung(), st);
     }
+    // DER STURM EINES JAHRS gegen das Klima: `n` Sturm-Worte unter `schritte` Wetter-Zügen des Jahrs, geteilt durch den Sturm des
+    // Klimas `klima` (`wetterSturmKlima`; 1 = ein Jahr wie das Klima). Ein Ort ohne Sturm-Klima (die Front erreicht die Sturm-Stufe
+    // dort nie, Anteil 0) und ein Jahr ohne gezählten Zug tragen keinen Sturm: 0 — bis hier rechnete der Wirt n/schritte/klima = 0/0
+    // = NaN, und `riffReihe` warf in jedem Bild (vegetation-streu `sturmVon`). Leser: das Riff.
+    function wetterSturmJahr(n, schritte, klima) {
+        if (!(n >= 0 && schritte >= 0 && klima >= 0)) {
+            throw new Error(
+                "wetterSturmJahr: Zählung oder Klima ist keine Zahl ≥ 0 (" + n + ", " + schritte + ", " + klima + ")"
+            );
+        }
+        if (klima === 0 || schritte === 0) return 0;
+        return n / schritte / klima;
+    }
     var _wetterVersatzJe = new WeakMap();
     function wetterVersatz(ort) {
         var vs = _wetterVersatzJe.get(ort);
@@ -1035,6 +1048,7 @@
         MEER_FERNE,
         meerIndexK,
         wetterSturmKlima,
+        wetterSturmJahr,
         wetterAt,
         RECHNUNG_ZAHL,
         frontForm,

@@ -958,6 +958,7 @@
         MEER_FERNE,
         meerIndexK,
         wetterSturmKlima,
+        wetterSturmJahr,
         wetterAt,
         RECHNUNG_ZAHL,
         frontForm,
@@ -2093,6 +2094,7 @@
         LAGE_FENSTER: LAGE_FENSTER, // die Lagen vor und hinter dem Spieler, die die Kuppel trägt
         MEER_FERNE: MEER_FERNE, // planet.wetter.extreme#4 — die Fernwirkung des Meers auf den Regen (Walker-Welle, Quote je K)
         wetterMeerIndexK: meerIndexK,
+        wetterSturmJahr: wetterSturmJahr, // der Sturm eines Jahrs gegen das Klima, ohne Sturm-Klima 0 (Leser: das Riff)
         wetterSturmKlima: wetterSturmKlima, // der Anteil der Sturm-Zeit im Klima des Orts (Leser: das Riff) // der Index des Beckens der Woche, den `wetterAt` liest (planet-core `planetMeerWaerme`)
         WETTER_LAGE: WETTER_LAGE, // planet.wetter.lagen#2 — der Durchzug: Phase, Front-Stärke, Druck, Drehung
         lageWaerme: lageWaerme, // planet.wetter.extreme#2 — die Wärme der Luftmasse des Blocks (K) an Ort und Uhr

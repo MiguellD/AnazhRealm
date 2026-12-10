@@ -1982,7 +1982,7 @@ class AnazhRealm_vegetation_streu {
                 const t = (j * jeJahr + i) * Z;
                 if (P.wetterAt(saat, 0, 0, t, ortW, t / K.jahrK).zeile === "sturm") n++;
             }
-            return n / jeJahr / klima;
+            return P.wetterSturmJahr(n, jeJahr, klima);
         };
         // DREI PUNKTE DES GÜRTELS (Klasse „1 von 3 Orten gesehen“, Koordinator 4.12.): das Riff ist ein Gürtel zwischen
         // ±`breiteMaxGrad` (Kleypas 1999) — die Zeile liest die Reihe des Gesetzes am Punkt der Welt und an den Stützpunkten des
