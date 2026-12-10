@@ -540,18 +540,25 @@
             }
         }
         // die mineralischen Rollen jedes Stils: die Tünche im Alter seit ihrer Erneuerung, Stein und Ziegel im Alter des Baus
+        // DIE PFLEGE DES STANDS (B12 dritter Lauf): das Wohl des Haushalts (`b.wohl`, 1 + log10 des Vielfachen des Medians — DORF je
+        // Los, das Fach Stand der Werkstatt) pflegt die Tünche und das Reet: ihre Abnutzung seit der Erneuerung läuft mal q = v^−0,6
+        // (samen-core `standPflege`, Gyourko & Tracy 2006: Elastizität 0,60). Dieselbe Phase der Erneuerung, nur ihr Grad — die Fahrt
+        // über den Stand ist stetig, der Median (wohl 1) byte-gleich; Holz und Stein altern im Wetter, nicht im Geldbeutel
+        var SK = samenKern(), wv = isFinite(b.wohl) ? Math.pow(10, b.wohl - 1) : 1, q = wv === 1 ? 1 : SK.standPflege(wv);
+        var qb = wv === 1 ? null : SK.standPflegeBruch(wv, q);
+        if (qb) throw new Error("fachwerk stoffAlter: die Pflege des Stands bricht — " + qb.was + " " + qb.wert + " außer " + qb.band.join("–") + " bei wohl " + b.wohl + " (samen-core STAND_PFLEGE, Gyourko & Tracy 2006) · Täter: fachwerk-core.js stoffAlter"); // prettier-ignore
         var T = S.tuenche, erneuert = T.jahre[0] + (T.jahre[1] - T.jahre[0]) * _alterWurf(b.seed, 2);
         for (var m in S.mineral) {
             var v = col[m] != null ? col[m] : DEFCOL[m];
             if (typeof v !== "number") continue;
-            var am = T.rollen[m] ? alter % erneuert : alter;
+            var am = T.rollen[m] ? (alter % erneuert) * q : alter;
             if (am > 0) setze(m, SG.verschleiss({ klasse: "mineral", hex: v }, am, Object.assign({}, klima, { aussen: S.mineral[m] })).lin);
         }
         if (DECKUNG_GESETZ[deck].rolle === "stroh") {
             var R = S.reet, leben = R.leben[0] + (R.leben[1] - R.leben[0]) * _alterWurf(b.seed, 1), da = alter % leben, t = da / leben;
             var wetter = _linHex(col.stroh != null ? col.stroh : DECKUNG_GESETZ.reet.farbe[0]);
             var ton = _mischLin(_linHex(R.frisch), wetter, 1 - Math.exp((-3 * da) / R.grauJahre));
-            setze("stroh", _mischLin(ton, _linHex(SG.VERSCHLEISS.moos.hex), R.moosAnteil * t));
+            setze("stroh", _mischLin(ton, _linHex(SG.VERSCHLEISS.moos.hex), Math.min(1, R.moosAnteil * t * q)));
         }
         return neu || b.col || null;
     }
@@ -10032,6 +10039,10 @@
         { id: "vorkragung",  lab: "Vorkragung (Jetty)",  min: 0,  max: 1,  step: 1,    def: 0,  law: "Obergeschoss kragt vor (mittelalterl. Fachwerk)",             grp: "AUSSTATTUNG" },
         { id: "pilotis",     lab: "Pilotis (Stelzen)",   min: 0,  max: 1,  step: 1,    def: 0,  law: "Stützen unter dem Haus, alles folgt baseY",                   grp: "AUSSTATTUNG" },
         { id: "terrasse",    lab: "Terrassierung",       min: 0,  max: 1,  step: 1,    def: 0,  law: "SETBACK-Gesetz (NYC 1916), hohle Tiers mit Lochwänden",       grp: "AUSSTATTUNG" },
+        // DER ZUSTAND (B12): gleiches Los, gleiche Gestalt — Stand, Alter und Jahr des Orts prägen die Palette (`zustandsPalette` → `stoffAlter`)
+        { id: "stand",       lab: "Stand",               min: 0,  max: 1,  step: 0.01, def: 0.5, law: "Rang im Vermögen des Orts (samen-core STAND_GESETZ, Alfani 2017) → Pflege v^−0,6", grp: "ZUSTAND" },
+        { id: "alter",       lab: "Alter",               min: 0,  max: 400, step: 1,   def: 0,  law: "Jahre seit dem Bau (0 = der Tag der Geburt)",                 grp: "ZUSTAND" },
+        { id: "jahr",        lab: "Jahr des Orts",       min: -800, max: 2030, step: 1, def: 1320, law: "das Jahr, in dem der Stand gilt (Ungleichheit der Epoche)", grp: "ZUSTAND" },
     ];
 
     // ═══════════════════════════════════════════════════════════════════════
@@ -10110,6 +10121,14 @@
             }
         }
         return P;
+    }
+    // DER ZUSTAND IST EINE FUNKTION (B12): trägt der Bau die Zeilen Alter > 0, Stand und Jahr (der Vertrag `PARAMS`, Werkstatt und Stempel
+    // reichen sie), prägt `stoffAlter` seine Palette — dieselbe Rechnung wie jedes Los des DORFs, das Wohl aus `wohlVomStand` im Jahr des
+    // Orts. Alter 0 (die Vorgabe, jedes Haus des Dorfs: es trägt seine Palette schon) lässt den Bau byte-gleich
+    function zustandsPalette(p) {
+        if (!(p.alter > 0)) return;
+        var c = stoffAlter(Object.assign({}, p, { baujahr: p.jahr - p.alter, wohl: wohlVomStand(p.stand, p.jahr) }), p.jahr);
+        if (c) p.col = c;
     }
 
     // DIE HÜLLE IST DER KÖRPER (los-huelle): die Box `ext`, die das Los liest (`hausSlot` → `dorfLayout`, `exportSettlement`), umfasst
@@ -10762,6 +10781,7 @@
         var p = hausParams(pre, ov || null);
         var sd = Number(seed);
         if (isFinite(sd) && !(ov && typeof ov === "object" && ov.seed != null)) p.seed = sd;
+        zustandsPalette(p);
         var L = lod | 0;
         var stufe = HOST_STUFEN[0];
         for (var i = 0; i < HOST_STUFEN.length; i++) if (HOST_STUFEN[i] <= L) stufe = HOST_STUFEN[i];

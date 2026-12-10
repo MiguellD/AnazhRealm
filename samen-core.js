@@ -625,6 +625,27 @@
         for (const [was, w] of proben) if (!(w >= B[was][0] && w <= B[was][1])) return { was: was, wert: w, band: B[was] };
         return null;
     }
+    // DIE PFLEGE DES STANDS (B12 dritter Lauf, Schöpfer 10.12.: „Stand ist ein Zustand auf gleichem Los und gleicher Gestalt“): der
+    // Stand formt kein Raumprogramm, er pflegt — das Geld für Instandhaltung wächst mit dem Vermögen v (Vielfaches des Medians) mit
+    // der Elastizität ε, die Abnutzung zwischen zwei Erneuerungen schrumpft wie v^−ε. Quelle: Gyourko & Tracy 2006 (Wharton WP 432),
+    // Einkommens-Elastizität der Ausgaben für Reparatur und Instandhaltung 0,60 (CEX), Band 0,4–0,8. Der Deckel ¼–4 hält die Ränder
+    // der Lognormale (Rang 0,001 / 0,999) vom Unsinn fern. → der Faktor auf das Alter seit der letzten Erneuerung; der Median 1.
+    const STAND_PFLEGE = Object.freeze({ eps: 0.6, band: Object.freeze([0.4, 0.8]), deckel: Object.freeze([0.25, 4]) });
+    function standPflege(v, P) {
+        const G = P || STAND_PFLEGE, w = Number.isFinite(v) && v > 0 ? v : 1;
+        return Math.min(G.deckel[1], Math.max(G.deckel[0], Math.pow(w, -G.eps)));
+    }
+    // DER NERV DER PFLEGE (die Ratsche, O(1) auf dem Wert, den der Leser ohnehin rechnet): q · v^ε = 1 innerhalb des Deckels, die
+    // Elastizität im Band der Quelle, der Median 1 → null (hält) | { was, wert, band }. `P` (optional) prüft ein anderes Gesetz
+    function standPflegeBruch(v, q, P) {
+        const G = P || STAND_PFLEGE;
+        if (!(G.eps >= STAND_PFLEGE.band[0] && G.eps <= STAND_PFLEGE.band[1])) return { was: "eps", wert: G.eps, band: STAND_PFLEGE.band };
+        if (standPflege(1, G) !== 1) return { was: "median", wert: standPflege(1, G), band: [1, 1] };
+        const roh = Math.pow(v, -G.eps);
+        if (roh >= G.deckel[0] && roh <= G.deckel[1] && Math.abs(q * Math.pow(v, G.eps) - 1) > 1e-9) return { was: "q·v^ε", wert: q * Math.pow(v, G.eps), band: [1, 1] }; // prettier-ignore
+        if (!(q >= G.deckel[0] && q <= G.deckel[1])) return { was: "deckel", wert: q, band: G.deckel };
+        return null;
+    }
 
     // DIE SAAT DER EINGANGS-WELT (Welle saat-argument): die Wurzel der Welt, die ohne genannte Saat geboren wird (brandneuer
     // Spieler, ein Save ohne Saat) — hier EINMAL, weil Seite, Faden und Studio sie lesen. Ihr EINER Leser in der Welt ist das Heil
@@ -664,6 +685,9 @@
         standStufe: standStufe,
         standReichAnteil: standReichAnteil,
         standBruch: standBruch,
+        STAND_PFLEGE: STAND_PFLEGE,
+        standPflege: standPflege,
+        standPflegeBruch: standPflegeBruch,
         VERSION: VERSION,
         STUDIO_VERTRAG: 1, // G4.3 — EINE Versions-Semantik
         FUNKTION: 1, // studio-vertrag §9 — ein Gesetz-Kern: reine Funktionen, keine Rezepte, keine Gestalt

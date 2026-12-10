@@ -646,7 +646,9 @@ function frameGenesis(){ blick({r:320, el:0.62, az:0.55, tx:20, ty:0, tz:-10, we
 function applyMeta(){
   const k=$('pK').value, name=k==='samen'?kulturFromSeed(SEED):k;
   const kp=k!=='manuell'&&bauRezept({bauweise:name},null,SEED), los=kp?Object.assign(kp,{kultur:name}):Object.assign(readParams(),{kultur:null});
-  const hp=bauRezept({nutzung:'wohnhaus',los},{personen:RW.leute,wohl:FC.wohlVomStand(RW.rang,ZEIT.jetzt.jahr)},SEED);
+  // der Haushalt im Median (wohl 1): der Stand formt kein Raumprogramm, er pflegt die Patina (`werkDerBuehne` → fachwerk `stoffAlter`) —
+  // GEFALLEN (B12 dritter Lauf): wohl aus dem Fach Stand; Geschosse, Kopfzahl und Anbau sind ganze Zahlen, die Fahrt sprang bei Rang 0,5
+  const hp=bauRezept({nutzung:'wohnhaus',los},{personen:RW.leute,wohl:1},SEED);
   formSetzen({W:hp.W, D:hp.D, storeys:hp.storeys, annexN:hp.annexN|0, balcony:hp.balcony|0});
   if($('pG'))$('pG').value=hp.grundriss;
 }
@@ -659,8 +661,12 @@ const LODNAME=['Editor · voll (live)','Ring A · Promotion (gebakt)','Chunk Stu
 // Form (Meta-Gesetz, LOD-Sonde, Dorf, Explosion). Der EINE Generator schreibt RW, readParams liest RW, nie das DOM.
 const $=id=>document.getElementById(id);
 const hipName=h=>h<0.02?'Satteldach':(h>0.98?'Walmdach':'Krüppelwalm');
-const RW={rang:0.5};   // rang: das Fach Stand (der Median)
+const RW={stand:0.5};   // stand: das Fach Stand (der Median) — die Zeile `stand` des Kerns
 let HAUS_PARAMS=FC.PARAMS_BY_KIND.haus;
+// DER ZUSTAND (B12): die Zeilen stand · alter · jahr des Kerns tragen die Fächer Stand, Verschleiß und Zeit — die Form zeigt sie nicht doppelt
+const formZeilen=()=>HAUS_PARAMS.filter(z=>z.grp!=='ZUSTAND');
+// das ov des Werks: die Form aus RW, der Zustand aus den Fächern — EIN Satz für Bühne, Kosten-Leiste und Welt
+function ovDerBuehne(){ const ov={}; formZeilen().forEach(z=>{ ov[z.id]=RW[z.id]; }); ov.stand=RW.stand; ov.alter=VS.alter; ov.jahr=ZEIT.jetzt.jahr; return ov; }
 // DER HAUSHALT (das Bau-Gesetz, `bauRezept`): Personen und Wohlstand legen das Raumprogramm des Wohnhauses auf die Kultur — dasselbe
 // Gesetz, das jedes Los des Dorfs baut. Jahr und Klima fielen mit dem Labor-Meta-Gesetz (w28-bau-rezept): keine Zeile liest sie, bis der rahmen
 // Klima trägt.
@@ -725,7 +731,7 @@ const app=document.getElementById('app');
 // DIE ERKLÄRUNG trägt das Fach Regler ganz (huelle4 7.12.): der Satz der 21 B4-Zeilen des Kerns und vier benannte Sätze der
 // Bedienung — Haushalt (Meta-Gesetz), LOD-Sonde, Dorf, Explosion; bis hier rief das Labor den Generator viermal neben der Erklärung.
 const STUDIO=AnazhHuelle.studio({welt:'fachwerk', werk:werkDerBuehne, lod:stufeDerBuehne, fov:45, ziel:app, boden:PFLASTER,
-  parameter:HAUS_PARAMS,
+  parameter:formZeilen(),
   regler:{ort:$('reglerForm'),werte:RW,sitzung:sitz,format:reglerFmt,basis:()=>{ const kp=$('pK').value!=='manuell'&&bauRezept({bauweise:$('pK').value==='samen'?kulturFromSeed(SEED):$('pK').value},null,SEED); return kp||null; },
     nachRuhe:()=>regen(true)},
   saetze:{
@@ -745,10 +751,10 @@ const STUDIO=AnazhHuelle.studio({welt:'fachwerk', werk:werkDerBuehne, lod:stufeD
   // (die Auswahl „Epoche“ der Seite über die Legenden der Tafel) — ein Name statt eines Jahrs, ein zweites Gesetz der Zeit neben dem des Orts
   zeit:{ort:$('reglerZeit'),jahr:[-800,2030,ZEIT.jetzt.jahr],region:ZEIT.jetzt.region,etikett:z=>bauweiseDerZeit(z),
     bei:z=>sitz.schritt(()=>{ ZEIT.jetzt=z; if(!$('pDorf').checked){ $('pK').value='samen'; $('vK').textContent='Samen→'+kulturFromSeed(SEED); applyKultur('samen', SEED); applyMeta(); } regen(true); })},
-  // DER STAND DES HAUSHALTS ist das Fach der Hülle (B12 zweiter Lauf, `standFach`): der Rang im Vermögen des Orts, das Gesetz ist
-  // samen-core STAND_GESETZ (Alfani 2017), die Antwort des Hauses `wohlVomStand` im Jahr des Fachs Zeit — derselbe Rang baut 1800
-  // weiter gespreizt als 1500
-  stand:{ort:$('reglerMeta'),werte:RW,leeren:false,jahr:()=>ZEIT.jetzt.jahr,bei:()=>sitz.schritt(()=>{ applyMeta(); regen(true); })},
+  // DER STAND DES HAUSHALTS ist das Fach der Hülle (B12, `standFach`): der Rang im Vermögen des Orts, das Gesetz ist samen-core
+  // STAND_GESETZ (Alfani 2017); das Haus antwortet auf gleichem Los und gleicher Gestalt mit seiner PFLEGE (`werkDerBuehne`: das
+  // Wohl `wohlVomStand` im Jahr des Fachs Zeit → `stoffAlter`, samen-core `standPflege`) — sichtbar, sobald das Werk altert
+  stand:{ort:$('reglerMeta'),werte:RW,achse:'stand',leeren:false,jahr:()=>ZEIT.jetzt.jahr,bei:()=>sitz.schritt(()=>{ regen(true); })},
   nachBau:(g)=>werkGebaut(g), takt:(dt)=>laborTakt(dt)});
 const formRegler=STUDIO.regler, dorfRegler=STUDIO.saetze.dorf, expRegler=STUDIO.ansicht.regler;
 const scene=STUDIO.szene, camera=STUDIO.kamera, renderer=STUDIO.buehne.renderer, sun=STUDIO.buehne.sonne;
@@ -786,11 +792,11 @@ function werkDerBuehne(){
   const aus=$('pAus')?$('pAus').value:'haus';
   if(aus==='haus'&&WELTWERK&&WELTWERK.k===$('pK').value&&WELTWERK.seed===SEED&&WELTWERK.rw===JSON.stringify(RW)) return WELTWERK.w;
   if(aus!=='haus'&&FC.AUSSTATTUNG[aus]) return {kind:'ausstattung', preset:aus, seed:1+((SEED>>>0)%(FC.AUSSTATTUNG[aus].gestalten||1)), ov:{}};
-  const k=$('pK').value, ov={}; FC.PARAMS_BY_KIND.haus.forEach(z=>{ ov[z.id]=RW[z.id]; });
-  const pk=FC.PRESETS[k]?k:kulturFromSeed(SEED);
-  // DAS ALTER DES WERKS (Fach verschleiss): die Palette des Baus im Alter VS.alter, am Regen der Nässe — die Rechnung des Dorfs
-  if(VS.alter>0){ const b=Object.assign({}, bauRezept({bauweise:pk},null,SEED)||{}, ov, {seed:SEED, baujahr:0}); const col=FC.stoffAlter(b, VS.alter, {tC:VS.tC, niederschlagMm:VS.niederschlagMm, kuesteM:VS.kuesteM}); if(col) ov.col=col; }
-  return {kind:'haus', preset:pk, seed:SEED, ov}; }
+  const k=$('pK').value, pk=FC.PRESETS[k]?k:kulturFromSeed(SEED);
+  // DER ZUSTAND DES WERKS (Fächer Stand · Verschleiß · Zeit): reist als Zeilen stand · alter · jahr durch den Vertrag, der Kern prägt
+  // die Palette (`zustandsPalette` → `stoffAlter`, die Rechnung des Dorfs). GEFALLEN: die Palette `ov.col` der Seite — die Klemme des
+  // Vertrags (netz-portal `_studioWerkPruefen`) warf sie fort, die Fahrt über Alter und Stand stand stumm (ΔBild 0)
+  return {kind:'haus', preset:pk, seed:SEED, ov:ovDerBuehne()}; }
 // DAS HAUS EINER STELLE DER WELT (Weltwerke im Studio): reicht die Sitzung ein Haus, wie die Welt es setzt (`welt`: Gestalt,
 // Stufe und Drehung ihres Eintrags; `werkbank studio fachwerk … --werk`), zeigt die Bühne GENAU dieses Haus — Kultur, Samen und
 // Stempel des Eintrags (`ov`: Nutzung, Programm, Farben, Brandwand, Sockel am Hang) in der Stufe und Drehung der Welt. Es gilt,
@@ -933,7 +939,7 @@ function formSetzen(o){ formRegler.setzen(o,true); }
 // Bau wie der Foundry-Worker) gegen die Budget-Zeile je Stufe, die NUR-WURF-Stufe 3 eingeschlossen. Ohne Kultur
 // („manuell“/„Samen“) misst sie die Kultur des Samens.
 const kostenLeiste=AnazhHuelle.kosten($('kosten'),{budget:FC.PORTAL_RENDER_CONFIG.lod.budget.haus,stufen:FC.PORTAL_RENDER_CONFIG.lod.kindStages.haus,renderer:renderer,
-  bauen:s=>{ const k=$('pK').value; const id=FC.PRESETS[k]?k:kulturFromSeed(SEED); const ov={}; HAUS_PARAMS.forEach(z=>{ ov[z.id]=RW[z.id]; }); return FC.buildInstance(id,SEED,s,ov); },
+  bauen:s=>{ const k=$('pK').value; const id=FC.PRESETS[k]?k:kulturFromSeed(SEED); return FC.buildInstance(id,SEED,s,ovDerBuehne()); },
   quelle:'gemessen an der Welt-Gestalt (fachwerk-core buildInstance, der Same der Bühne, die Regler als ov); L3·Wurf = der Fernkörper im Schatten'});
 // Eine Auswahl ist ein Rückgängig-Schritt: zurück auf den Wert vor der Wahl (gemerkt nach jedem Bau), dann die Wahl als Tat.
 const WAHL=['pK','pB','pG','pStil','pDachTyp','pBogenTyp','pTerrain','pDorf'], wahlVor={};

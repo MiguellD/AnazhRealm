@@ -418,6 +418,11 @@ function pruefe(karte) {
             if (!(reich >= 0.03 && reich <= 0.05)) rot.push(`H15 samen-core.js: die Reichen um 1500 ${(reich * 100).toFixed(1)} % außer dem Band 3–5 % (Alfani 2017)`);
             if (SC.standBruch() || !SC.standBruch([[1500, 0.8], [1800, 0.8]])) rot.push("H15 samen-core.js: der Nerv `standBruch` schweigt am Bruch oder feuert ohne");
             if (!(SC.standVermoegen(0.5, 1500) > 0.999 && SC.standVermoegen(0.5, 1500) < 1.001)) rot.push("H15 samen-core.js: der Median des Stands ist nicht das Einfache des Medians");
+            // DIE PFLEGE (B12 dritter Lauf, Gyourko & Tracy 2006, ε 0,60): der Median pflegt mit 1, der Reiche (10 × Median) mit
+            // 10^−0,6 ≈ 0,25; der Nerv `standPflegeBruch` still am Gesetz, laut an ε 1,5 (außer dem Band) und an einem falschen q
+            const qReich = SC.standPflege(10);
+            if (SC.standPflege(1) !== 1 || !(qReich > 0.25 && qReich < 0.26)) rot.push(`H15 samen-core.js: die Pflege trägt ihre Quelle nicht (Median ${SC.standPflege(1)}, 10 × Median ${qReich.toFixed(3)} statt 0,251)`); // prettier-ignore
+            if (SC.standPflegeBruch(3, SC.standPflege(3)) || !SC.standPflegeBruch(3, 0.5, { eps: 1.5, deckel: [0.25, 4] }) || !SC.standPflegeBruch(3, 0.9)) rot.push("H15 samen-core.js: der Nerv `standPflegeBruch` schweigt am Bruch oder feuert ohne"); // prettier-ignore
         }
         // die Tafeln der Bücher nennen ihre Zeile beim Namen einer (Unter-)Epoche — ein Jahr als Schwelle einer Tafel ist der Zwilling
         // der Zeit (B12 zweiter Lauf: REGION_HIST, TRACHT, die Legenden EPOCHEN, das Mittelalter des Wagens)
