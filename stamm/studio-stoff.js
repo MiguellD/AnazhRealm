@@ -1269,6 +1269,9 @@ class AnazhRealm_studio_stoff {
         // `aRegler` (unten am Verband); im Satz zählt seine Stelle, nie diese
         const eckVerband = satz !== true && !!ecken && ecken.verband === true;
         const eckLage = eckVerband && ecken.lage === true;
+        // ohne Verband je Ecke (das Werk mit EINEM Stoff je Teil: Bank, Leiter, Gerät, Ausstattung) trägt `aLage` nur den Schaden des
+        // Stands — der Stoff liest die dritte Stelle, nie u · v (das Korn bleibt in der Welt)
+        const eckStand = satz !== true && !eckVerband && !!ecken && ecken.lage === true;
         if (!this._foundryMats) this._foundryMats = {};
         const T = THREE;
         const TSL = T.TSL;
@@ -1313,7 +1316,7 @@ class AnazhRealm_studio_stoff {
             (_krone ? "|krone" : "") +
             (ton ? "|ton" : "") +
             (jahr ? "|jahr" + (jahrArt ? ":" + jahrArt : "") : "") +
-            (eckVerband ? (eckLage ? "|eckVb+lage" : "|eckVb") : "");
+            (eckVerband ? (eckLage ? "|eckVb+lage" : "|eckVb") : eckStand ? "|stand" : "");
         if (this._foundryMats[key]) return this._foundryMats[key];
         let mat;
         // HAUT-VOLLENDUNG (19.07.): die Lab-Haut trägt CLEARCOAT (matSkin
@@ -1954,7 +1957,13 @@ class AnazhRealm_studio_stoff {
             // DAS GEFÜGE (haus-gefuege, fachwerk GEFUEGE_GESETZ) am selben Ort, aus derselben Nummer: Korn, Faser und Verwitterung in
             // der Farbe, das Relief in der Normale, seine Spanne in der Rauheit (`_gefuegeStoff`) — der Zweig des Verbands trägt es
             // immer (EINE Signatur, dieselben Knoten-Plätze)
-            const stein = { stand: ecke3 ? ecke3.z.clamp(0.0, 1.0) : TSL.float(0.0) };
+            const stein = {
+                stand: ecke3
+                    ? ecke3.z.clamp(0.0, 1.0)
+                    : eckStand
+                      ? TSL.varying(TSL.attribute("aLage", "vec3").z, "vStand").clamp(0.0, 1.0)
+                      : TSL.float(0.0),
+            };
             const farbe = mat.colorNode;
             const fuge = this._verbandStoff(TSL, nr, ecke, stein, farbe.rgb);
             const gefuege = this._gefuegeStoff(TSL, nr, stein);
@@ -2099,7 +2108,15 @@ class AnazhRealm_studio_stoff {
             // Fels zuerst, trug die Wand seines (headless, Start an der Genesis). Die Folge der Bauten verschob w13-kreatur-blick.
             mikro ? "mikro" : "",
             // der Verband webt in colorNode (`_verbandStoff`): sein Zweig steht in der Signatur
-            verband ? (eckVerband ? (eckLage ? "verband:ecke+lage" : "verband:ecke") : "verband") : "",
+            verband
+                ? eckVerband
+                    ? eckLage
+                        ? "verband:ecke+lage"
+                        : "verband:ecke"
+                    : eckStand
+                      ? "verband:stand"
+                      : "verband"
+                : "",
             // DIE KRONE (K68-N1, `_laubStoffNormale`) schreibt Normale und Empfangs-Ort: ein Klingen-Laub mit Krone (Baum, Strauch)
             // und eines ohne (Farn, Blüte, Schilf) bauen eigene Graphen
             _krone ? "krone" : "",

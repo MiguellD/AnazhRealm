@@ -7809,9 +7809,10 @@
   alle.forEach((b,ai)=>{ b.col=stoffAlter(b,T,DP.klima); for(const f of za[ai].fr) f.v.col=stoffAlter(f.v,T,DP.klima); });
   // DER STAND JE HAUS (B12, samen-core `standLos`): das Los aus dem Wohl seines Haushalts (Vielfaches des Medians), dem Jahr des Orts
   // und der Saat des Baus — absolut, ein reicher Ort steht höher; jede Fassung trägt den Stand ihres Hauses, `buildInstance` liest
-  // ihn als Schaden Sw (Silva, de Brito et al. 2021); bis hier stand jedes Haus bei 0,5
-  { const SK=samenKern();
-    alle.forEach((b,ai)=>{ const se=Number.isFinite(b.seed)?b.seed:SK.samenHash(DP.seed+':stand:'+ai), s=SK.standLos(b.wohl,jahr,se), br=SK.standLosBruch(b.wohl,jahr,se,s);
+  // ihn als Schaden Sw (Silva, de Brito et al. 2021); bis hier stand jedes Haus bei 0,5. Das Wohl des ORTS (`DP.wohl`, Vielfaches des
+  // Medians, Default 1 = byte-alt) multipliziert das des Haushalts — der Regler des Studios ist diese Eingabe, nie ein zweiter Weg
+  { const SK=samenKern(), vO=Number.isFinite(DP.wohl)&&DP.wohl>0?DP.wohl:1;
+    alle.forEach((b,ai)=>{ const se=Number.isFinite(b.seed)?b.seed:SK.samenHash(DP.seed+':stand:'+ai), w=(Number.isFinite(b.wohl)&&b.wohl>0?b.wohl:1)*vO, s=SK.standLos(w,jahr,se), br=SK.standLosBruch(w,jahr,se,s);
       if(br) throw new Error("fachwerk DORF: der Stand des Hauses "+ai+" bricht — "+br.was+" "+br.wert+" außer "+br.band.join("–")+" (samen-core STAND_LOS, English Housing Survey) · Täter: fachwerk-core.js DORF"); // prettier-ignore
       b.stand=s; for(const f of za[ai].fr) f.v.stand=s; }); }
   // DER GEHALTENE HIMMEL HEBT DAS DACH (`himmelNeigung`): nach dem Ort der Himmel, den der Spieler hält — jeder Bau und jede Fassung
@@ -11279,11 +11280,15 @@
         // Kapitell, das Kreuz in der Form seiner Epoche (Tatzen · Balken · Kugel), gesetzt von `ortAusstattung` neben der Gasse des Markts
         denkmal: { lab: "Marktkreuz · Stufen, Säule, Kreuz", gestalten: 3, siteTag: "platz", salz: 0xae83, tritt: { typ: "kasten", ex: 1.2, ez: 1.2 } },
     };
+    // DER STAND JEDES WERKS (B12): dieselbe Zeile wie am Haus — `buildAusstattung` liest ihn als Schaden Sw = 0,3 · (1 − s)² (samen-core
+    // `standSchaden`, Silva, de Brito et al. 2021: Lebensende 0,20–0,30) und derselbe Chokepoint (`_gefuegeStoff`) zeigt ihn am Holz
+    var STAND_ZEILE = { id: "stand", lab: "Stand", min: 0, max: 1, step: 0.01, def: 0.5, law: "die Pflege des Werks → Schaden Sw = 0,3·(1−s)² (Silva 2021)", grp: "ZUSTAND" };
     // B4 — die Regler der Ausstattung (die Werkstatt baut ihre Slider daraus, der ov-Kanal liest dieselben ids).
     var AUS_PARAMS = [
         { id: "groesse", lab: "Größe", min: 0.8, max: 1.25, step: 0.05, def: 1, law: "das Grundmaß (Ring · Tisch · Kranz); die Proportionen folgen", grp: "FORM" },
         { id: "fuelle", lab: "Fülle", min: 0, max: 1, step: 0.05, def: 0.6, law: "wie viel das Ding trägt — Scheite und Flamme · Waren · Seil und Eimer", grp: "AUSSTATTUNG" },
         { id: "verwitterung", lab: "Verwitterung", min: 0, max: 1, step: 0.05, def: 0.5, law: "das Alter der Fläche — Ruß, Erdsaum, Moos, Sonnenbleiche", grp: "MATERIAL" },
+        STAND_ZEILE,
     ];
     // DIE LEUCHTEN JE SORTE (leuchten-sorte): je Sorte außer dem Bezug der Mast und die Wandlaterne als eigene Gestalt — DIESELBE Form
     // (`LEUCHTE_FORM`: Bau, Maß, Wurf, Hülle, Farben der Form), ihr Glas der Stoff ihrer Sorte (`laternenglas_<sorte>`, das Datum
@@ -12733,6 +12738,9 @@
         PORTAL_RENDER_CONFIG.lod.kindStages[GERAETE[_gw].kind] = [0, 1, 3];
         PORTAL_RENDER_CONFIG.lod.budget[GERAETE[_gw].kind] = GERAET_BUDGET[GERAETE[_gw].kind];
     }
+    [BANK_PARAMS, LEITER_PARAMS, BRUECKE_PARAMS, GRABEN_PARAMS, GERAET_PARAMS].forEach(function (T) {
+        T.push(STAND_ZEILE);
+    });
     var AUS_ARTEN = { ausstattung: AUS_PARAMS, bank: BANK_PARAMS, leiter: LEITER_PARAMS, bruecke: BRUECKE_PARAMS, steg: BRUECKE_PARAMS, graben: GRABEN_PARAMS };
     for (var _ga in GERAETE) AUS_ARTEN[GERAETE[_ga].kind] = GERAET_PARAMS;
     // `grund`: das Werk steht auf dem Grund seines Orts (der Trockengraben: sein Hohlraum liegt im Erdbau des Orts, `ortPlan`) — der Ort
@@ -15028,8 +15036,14 @@
             _ausDetail = 1;
             _ausNord = null;
         }
+        // DER SCHADEN DES STANDS (B12): derselbe Kanal wie am Haus (`geometry.userData.__stand` → aLage.z), dieselbe Ratsche
+        var SKs = samenKern(),
+            sw = SKs.standSchaden(p.stand),
+            swb = SKs.standSchadenBruch(p.stand, sw);
+        if (swb) throw new Error("fachwerk buildAusstattung: der Schaden des Stands bricht — " + swb.was + " " + swb.wert + " außer " + swb.band.join("–") + " (samen-core STAND_SCHADEN, Silva 2021) · Täter: fachwerk-core.js buildAusstattung"); // prettier-ignore
         g.traverse(function (o) {
             if (o.isMesh && o.material && o.material.emissive && o.material.emissive.getHex() !== 0) o.castShadow = false;
+            if (o.geometry) o.geometry.userData.__stand = sw;
         });
         ausRaster(g);
         g.userData = { kind: pre.kind, rezeptId: rezeptId, seed: seed, lod: stufe };
@@ -15899,6 +15913,7 @@
             budget: isFinite(dp.budget) ? Number(dp.budget) : undefined,
             jahr: isFinite(dp.jahr) ? Number(dp.jahr) : undefined, // das Jahr des Orts (Staffel 2, `wachstum`); ohne es das Ende der Epoche
             erbe: kw ? kw.erbe : dp.erbe && typeof dp.erbe === "object" ? dp.erbe : undefined, // die Kachel einer Stadt: Region, Jahr und Spanne ihrer Mitte (`viertelWort`)
+            wohl: isFinite(dp.wohl) ? Number(dp.wohl) : undefined, // das Wohl des Orts (B12, Vielfaches des Medians): der Stand je Haus (`standLos`), ohne es 1
             klima: dp.klima, // das Klima des Orts (REGION_KLIMA): der Wirt nennt es, ein Plan ohne Ort (das Labor) nicht
             himmel: dp.himmel, // der Regen des gehaltenen Himmels (`himmelNeigung`): der Wirt nennt ihn, solange ein Wort gilt
             mundart: kw ? undefined : dp.mundart, // die Mundart des Orts (`mundartVon`): der Wirt nennt sie, die Kachel einer Stadt des Worts und das Labor nicht

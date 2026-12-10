@@ -202,7 +202,7 @@ function trasseAufWelt(dp){
   return GK.hoehenRaster(L, WELT.ort.x, WELT.ort.z, FC.trasseRahmen(dp.nH)); }
 function ortAufWelt(dp, plan, lay, hoehe){
   const L=WELT.L;
-  const v2=FC.ortPlan(FC.exportSettlement({seed:dp.seed, nH:dp.nH, epoche:dp.epoche, budget:dp.budget, hoehe}), WELT.ort, GK.ortCtx(L));
+  const v2=FC.ortPlan(FC.exportSettlement({seed:dp.seed, nH:dp.nH, epoche:dp.epoche, budget:dp.budget, erbe:dp.erbe, wohl:dp.wohl, hoehe}), WELT.ort, GK.ortCtx(L));
   let k=0; const ys=[];
   const geparkt=(q)=>!q||!q.obb||Math.abs(q.obb.cx)>5000||Math.abs(q.obb.cz)>5000;                // die ±9999-Parkplätze des Layouts reisen nicht
   for(let i=0;i<plan.houses.length;i++){ const q=lay.pl[i];
@@ -698,7 +698,9 @@ const ZEIT={jetzt:{region:'mitteleuropa',jahr:1320}}, ZEIT_SPANNE=200;   // die 
 // die Bauweise, die die Region im Jahr trägt: ihre Stufe der Historie (REGION_HIST, samen-core `zeitStufe`), im Pool die Wahl des Samens
 function bauweiseDerZeit(z,s=SEED){ const P=window.__samenCore.zeitStufe(REGION_HIST[z.region],z.jahr,0)[1]; return P[(s>>>0)%P.length]; }
 // das Dorf in Region und Jahr: gewachsen aus dem Samen, seine Gegenwart ist das Jahr des Fachs (DORF `erbe`: Region, Gründung, Spanne)
-function dorfDerZeit(){ const z=ZEIT.jetzt; return {epoche:'gewuerfelt', erbe:{region:z.region, jahr:z.jahr-ZEIT_SPANNE, spanne:ZEIT_SPANNE}}; }
+// der Regler des Stands ist im Ort der Rang seines Wohls (`wohl`, Vielfaches des Medians, samen-core `standVermoegen`): DORF
+// würfelt den Stand je Haus daraus (`standLos`) — Stand 0,5 = Median = byte-alt; im Einzelhaus ist er der gesetzte Stand
+function dorfDerZeit(){ const z=ZEIT.jetzt; return {epoche:'gewuerfelt', wohl:window.__samenCore.standVermoegen(RW.stand,z.jahr), erbe:{region:z.region, jahr:z.jahr-ZEIT_SPANNE, spanne:ZEIT_SPANNE}}; }
 const sitz=AnazhHuelle.sitzung({werte:RW,sperren:true,seed:SEED,
   zustand:()=>({k:$('pK').value,b:$('pB').value,g:$('pG').value,stil:$('pStil').value,dach:$('pDachTyp').value,bogen:$('pBogenTyp').value,
     aus:$('pAus').value,dorf:$('pDorf').checked,zeit:Object.assign({},ZEIT.jetzt),terrain:$('pTerrain').checked,seed:SEED,farbe:farbeJetzt}),
@@ -791,7 +793,7 @@ function werkGebaut(g){
 function werkDerBuehne(){
   const aus=$('pAus')?$('pAus').value:'haus';
   if(aus==='haus'&&WELTWERK&&WELTWERK.k===$('pK').value&&WELTWERK.seed===SEED&&WELTWERK.rw===JSON.stringify(RW)) return WELTWERK.w;
-  if(aus!=='haus'&&FC.AUSSTATTUNG[aus]) return {kind:'ausstattung', preset:aus, seed:1+((SEED>>>0)%(FC.AUSSTATTUNG[aus].gestalten||1)), ov:{}};
+  if(aus!=='haus'&&FC.AUSSTATTUNG[aus]) return {kind:'ausstattung', preset:aus, seed:1+((SEED>>>0)%(FC.AUSSTATTUNG[aus].gestalten||1)), ov:{stand:RW.stand}};   // der Stand des Werks (B12): derselbe Regler, dieselbe Zeile wie am Haus
   const k=$('pK').value, pk=FC.PRESETS[k]?k:kulturFromSeed(SEED);
   // DER ZUSTAND DES WERKS (Fächer Stand · Verschleiß · Zeit): reist als Zeilen stand · alter · jahr durch den Vertrag, der Kern prägt
   // die Palette (`zustandsPalette` → `stoffAlter`, die Rechnung des Dorfs). GEFALLEN: die Palette `ov.col` der Seite — die Klemme des
