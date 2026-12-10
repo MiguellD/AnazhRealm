@@ -9757,6 +9757,17 @@
     function leibAufsatzVor(vorPose, w) {
         return Number.isFinite(vorPose) && w >= 0.35 && w < 1 ? vorPose / w : vorPose;
     }
+    // DIE LÜCKE DES TAKTS IST EIN SETZEN (platz5, B3d der Schlange — GLIED Mensch/Bewegung): ein Stand ist ein Gedächtnis zwischen zwei
+    // Posen DESSELBEN Gangs — NVIDIA Kimodo 2025: Kontakt gilt nur zwischen zwei Bildern. Trug der Takt eines Leibs mehr Zeit, als seine
+    // Pose aufnimmt (`deckel`, die Pose des Bewohners schreitet höchstens 0,25 s je Takt), lief der Leib ohne Pose weiter (jenseits der
+    // Nah-Wahl, ohne Gelenk-Stufe, nach dem Sprung der Uhr oder des Auges): sein Lock ist ein Ort von gestern, und die Kette, die ihn
+    // sucht, zog den Fuß bis 37 cm über den Boden (Hang :4496, 4 von 10 Schritten je `bild`). Die Lücke ist ein Ereignis — die Füße
+    // setzen am neuen Ort neu auf (`_leibSetzen`, wie Reise und Spawn des Spielers). `dt` die Zeit des Takts (s) → true: die Lücke
+    var LEIB_TAKT_DECKEL = 0.25;
+    function leibTaktLuecke(dt, deckel) {
+        var D = Number.isFinite(deckel) && deckel > 0 ? deckel : LEIB_TAKT_DECKEL;
+        return !Number.isFinite(dt) || dt > D;
+    }
     // DER NERV „FUSS GLEITET“ (die Ratsche der Zelle): `m` der Weg des stehenden Fußes seit dem Aufsetzen (stuetzGleiten) → null (still,
     // auch ohne Zahl: der Fuß schwingt) oder { m, schwelle }
     function fussGleitet(m, F) {
@@ -10032,6 +10043,7 @@
         if (Math.abs(leibBeckenBedarf(0.3, 0.9, 0.85) - (0.9 - Math.sqrt(0.85 * 0.85 - 0.09))) > 1e-12) v.push("der Bedarf an R ist nicht unten − √(R² − vor²)");
         if (Math.abs(leibHangVor(0.75, Math.PI / 6) - 0.75 * Math.sin(Math.PI / 6) * Math.cos(Math.PI / 6)) > 1e-12 || leibHangVor(0.75, 0) !== 0 || !(leibHangVor(0.75, -0.3) < 0)) v.push("der Stand am Hang liegt nicht um h · sin θ · cos θ bergauf");
         if (leibBeckenBedarf(0.1, 0.5, 0.85) !== 0 || leibBeckenBedarf(0.9, 0.5, 0.85) !== Infinity) v.push("der Bedarf an R irrt in R oder jenseits");
+        if (leibTaktLuecke(1 / 60) || leibTaktLuecke(0.25) || !leibTaktLuecke(0.26) || !leibTaktLuecke(NaN) || leibTaktLuecke(0.4, 0.5)) v.push("die Lücke des Takts irrt am Deckel");
         // das Ziel des stehenden Fußes: der Lock entläuft R, die Pose zeigte die Sohle 3,3 cm unter dem Boden — ohne das Gesetz
         // feuert der Nerv, neu aufgesetzt steht die Sohle auf der Geraden der Probe und er schweigt
         if (leibStandZiel(0.3, 0.7, 0.1, 0.8, 0.85) !== 0 || leibStandZiel(0.6, 0.7, 0.1, 0.8, 0.85) !== 1 || leibStandZiel(0.9, 0.7, 0.86, 0.1, 0.85) !== 2 || leibStandZiel(0.6, 0.7, 0.1, 0.03, 0.85) !== 2) v.push("das Ziel des stehenden Fußes irrt: Lock in R → 0, neu in R → 1, sonst 2"); // prettier-ignore
@@ -18826,6 +18838,8 @@
         stuetzGleiten: stuetzGleiten,
         leibAufsatzVor: leibAufsatzVor,
         fussGleitet: fussGleitet,
+        LEIB_TAKT_DECKEL: LEIB_TAKT_DECKEL,
+        leibTaktLuecke: leibTaktLuecke,
         leibBeckenSenke: leibBeckenSenke,
         leibBeckenBedarf: leibBeckenBedarf,
         leibStandZiel: leibStandZiel,

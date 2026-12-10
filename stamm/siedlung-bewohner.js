@@ -3727,7 +3727,11 @@ class AnazhRealm_siedlung_bewohner {
                         b.beinL
                     );
                     if (div !== 0 && (b.takt = (b.takt + 1) % div) === 0) {
-                        const dtA = Math.min(0.25, b.animDt);
+                        // DIE LÜCKE DES TAKTS IST EIN SETZEN (platz5, koerper `leibTaktLuecke`): lief der Leib länger ohne Pose, als
+                        // sein Takt aufnimmt (jenseits der Nah-Wahl, ohne Gelenk-Stufe, nach dem Sprung), setzen die Füße am Ort neu auf
+                        const LT = AnazhRealm._leibTakt();
+                        if (LT.leibTaktLuecke(b.animDt)) g.userData._leibSetzen = (g.userData._leibSetzen || 0) + 1;
+                        const dtA = Math.min(LT.LEIB_TAKT_DECKEL, b.animDt);
                         b.animDt = 0;
                         // DIE SOHLE DES NAHEN (B3d, Prášák, Hoyet & O'Sullivan 2011: ein Fuß-Versatz ab 21 mm sichtbar): der nahe
                         // Bewohner nimmt die EINE Fuß-IK des Spielers — Lock, Probe der Sohle, Becken, Hang-Lehne — auf dem
