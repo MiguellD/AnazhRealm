@@ -4,7 +4,7 @@ description: Standard-Arbeiter AnazhRealm. IMMER bei Code, Diff, Bug, Lab, Core,
 tools: PowerShell, Read, Edit, Write, Grep, Glob, WebSearch, WebFetch
 model: opus
 effort: high
-autoCompactWindow: 100000
+autoCompactWindow: 140000
 ---
 
 # CHAMPION — Gesetz über dem Auftrag

@@ -17,6 +17,24 @@
 const cp = require("child_process");
 const path = require("path");
 
+// STILL IM SUBAGENTEN (platz8 10.12., Schlange A24a): der Brief des Koordinators gehört dem Koordinator; ein Macher bekam ihn nach
+// JEDER Verdichtung (source compact) — Lauf 8bdaf07c00: 7 × ≈ 8 300 Zeichen. Claude-Code-Doku Hooks (2026): `agent_id` steht im Eingang nur im Subagenten.
+const imSubagenten = (roh) => {
+  try {
+    return Boolean(JSON.parse(String(roh).replace(/^﻿/, "").trim() || "{}").agent_id);
+  } catch {
+    return false;
+  }
+};
+const eingang = () => {
+  try {
+    return process.stdin.isTTY ? "" : require("fs").readFileSync(0, "utf8");
+  } catch {
+    return "";
+  }
+};
+if (imSubagenten(eingang())) process.exit(0);
+
 const START = Object.freeze({ fetchMs: 20000, briefMs: 70000, wandMs: 10000 });
 const wurzel = process.env.CLAUDE_PROJECT_DIR || path.resolve(__dirname, "..", "..");
 const sag = (t) => process.stdout.write(t + "\n");
