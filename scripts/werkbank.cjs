@@ -34,7 +34,7 @@
 //                                                           ein Buch ohne Tausch in der Sitzung (`neuLaden`) lädt die Seite laut neu
 //   node scripts/werkbank.cjs folge [--takt 60] [--einmal] [--lebt] [--von origin/<zweig>] | --selbsttest  DIE OFFENE WELT FOLGT DEM MAIN
 //                                                           (misst nichts für die Karte: sie liest nur ihren Stand am Zweig)
-//   node scripts/werkbank.cjs karte --mappe [<macher>] [--kopf <hash>] [--trocken --baum <pfad>]  DIE KARTE 2 BUCHT AUS DER MAPPE (das K des
+//   node scripts/werkbank.cjs karte --mappe [<macher>] [--kopf <hash>] [--aus <mappe.html> --vor <fuenf.txt>] [--trocken --baum <pfad>]  DIE KARTE 2 BUCHT AUS DER MAPPE (das K des
 //                                                           Machers → EINE Akte je Sprosse → buche-2 im dünnen Buch-Baum; `lande` ruft es selbst)
 //                                                           (oder dem Zweig eines anderen Geräts, `--von`): holt den Stand im Takt,
 //                                                           führt ihn in den Baum (hält beim Konflikt, der Baum bleibt ganz), tauscht die
@@ -13812,7 +13812,7 @@ async function landeBefehl() {
         eBlatt = (st && st.schritt && st.schritt.blaetter && st.schritt.blaetter.E) || null;
         // ZEILE 1 DER LANDUNG (buchung1 9.12.): welche Sprosse dieser Kopf trägt und ob sie bucht, mit dem Wort — vor allem anderen
         try {
-            console.log(`LANDE · ${landeBuchungZeile(autor, st && st.schritt && st.schritt.blaetter)}`);
+            console.log(`LANDE · ${landeBuchungZeile(autor, st && st.schritt && st.schritt.blaetter, st && st.schritt)}`);
         } catch (e) {
             console.log(`LANDE · BUCHUNG ROT — die Lesung des K warf: ${String((e && e.message) || e).slice(0, 160)}`);
         }
@@ -15262,7 +15262,7 @@ const karteZeile = (b) =>
 // im Soll und erfuhr erst nach dem Schub, dass die Lesung ihr Wort „mehrdeutig“ fand): bevor der Zug etwas berührt, sagt `lande`, welche
 // Sprosse das K trägt und ob sie bucht — dieselbe reine Lesung wie die Akte danach (scripts/lib/mappe.cjs `buchtAus`), die Liste und
 // die Karte vom Zweig punkte-maschine, das Bild aus der Karte A oder dem Blatt-Ort. `B` die Blätter des Machers an der Tür
-function landeBuchungZeile(autor, B) {
+function landeBuchungZeile(autor, B, e = null) {
     const M = require("./lib/mappe.cjs");
     const T = require("./lib/tafel-akte.cjs");
     if (!B || !B.K) return `BUCHUNG keine — ${autor} trägt kein K an der Tür (die Sprosse bucht mit \`schritt K --blatt "<leiter>#<n> <wort> | <Soll> | <vorher> | <nachher>"\`)`; // prettier-ignore
@@ -15272,7 +15272,8 @@ function landeBuchungZeile(autor, B) {
     if (!worte) return `BUCHUNG ROT — origin/${T.TAFEL.zweig} trägt ${T.TAFEL.worte} nicht, keine Sprosse lesbar`;
     const ordner = M.mappeOrdner(root);
     const bild = ((B.A && B.A.bilder) || []).length > 0 || (fs.existsSync(ordner) && fs.readdirSync(ordner).some((n) => n.startsWith(`${autor}-`) && M.MAPPE.endung.test(n) && !/-mappe\./.test(n))); // prettier-ignore
-    return M.buchungZeile(M.buchtAus(B.K, worte, { heute: T.heuteAus(lies(T.TAFEL.karte)), bild }));
+    const WB = M.wortInsBuch(B.K, worte, { pflicht: M.pflichtAus(e || { blaetter: B }), von: autor });
+    return M.buchungZeile(M.buchtAus(B.K, WB.liste, { heute: T.heuteAus(lies(T.TAFEL.karte)), bild })); // prettier-ignore
 }
 // DIE BUCHUNG AUS DER MAPPE (rein bis auf git, den Buch-Baum und das Blatt des Geräts): o = { autor, kopf (40), s (der Stand des
 // Machers an der Tür, `/akt` → schritte), m (`mappeSchreiben`), tuer, trocken, baum, landeUm } → [Zeile …]
@@ -15291,7 +15292,13 @@ function karteAusMappe(o) {
     const rel = (p) => (p ? path.relative(haupt, path.resolve(p)).split(path.sep).join("/") : null);
     const bild = rel(A[2] || A[0] || ((o.m && o.m.bildPfade) || [])[0] || null); // das Nachher der Karte, sonst das erste Bild der Mappe
     const geraet = String(WL().GERAETE[WL().geraetHier()] || WL().geraetHier()).toLowerCase();
-    const R = T.mappeAkten({ K, worte: T.worteAus(worte), heute: T.heuteAus(lies(T.TAFEL.karte)), kopf: o.kopf, autor: o.autor, geraet, tuer: o.tuer || null, mappe: o.m ? rel(o.m.html) : null, bild, datum: new Date().toISOString() }); // prettier-ignore
+    // (platz8, A24a) die Pflicht der Tür: eine Sprosse ohne Maß nimmt ihr Wort aus dem I des Machers, vor K gesetzt — INS Buch
+    // (mappe.cjs `wortInsBuch`); gebucht wird nur aus dem Buch, bucheMappe schreibt das Wort im selben Commit nach plan/worte.json
+    const M = require("./lib/mappe.cjs");
+    const WB = M.wortInsBuch(K, worte, { pflicht: M.pflichtAus(o.s, o.vor || null), kopf: o.kopf, von: o.autor });
+    for (const x of WB.nicht) z.push(`KARTE 2 · ${x.id}: kein Wort ins Buch — ${x.grund}`);
+    for (const x of WB.neu) z.push(`KARTE 2 · ${x.leiter}#${x.n}: das Wort ins Buch — ${x.wort.wort} ${x.wort.richtung} ${x.wort.soll} (${x.wort.quelle}, gesetzt ${x.wort.gesetzt.um})`); // prettier-ignore
+    const R = T.mappeAkten({ K, worte: T.worteAus(WB.liste), heute: T.heuteAus(lies(T.TAFEL.karte)), kopf: o.kopf, autor: o.autor, geraet, tuer: o.tuer || null, mappe: o.m ? rel(o.m.html) : null, bild, datum: new Date().toISOString() }); // prettier-ignore
     for (const x of R.nicht) z.push(`KARTE 2 · ${x.id}: keine Akte — ${x.grund}`);
     for (const a of R.akten) z.push(`KARTE 2 · AKTE ${a.zeile}`);
     if (!R.akten.length) return z;
@@ -15306,7 +15313,7 @@ function karteAusMappe(o) {
     const seit = Date.now();
     let e;
     try {
-        e = T.bucheMappe({ repo: root, baum: o.baum || KARTE_BAUM(), git, lauf, akten: R.akten, wer: o.autor, trocken: !!o.trocken });
+        e = T.bucheMappe({ repo: root, baum: o.baum || KARTE_BAUM(), git, lauf, akten: R.akten, woerter: WB.neu.filter((x) => R.akten.some((a) => a.akte.leiter === x.leiter && a.akte.sprosse === x.n)), wer: o.autor, trocken: !!o.trocken }); // prettier-ignore
     } catch (x) {
         e = { fehler: "die Buchung warf: " + String((x && x.message) || x).slice(0, 200), ms: Date.now() - seit };
     }
@@ -15322,16 +15329,29 @@ function karteAusMappe(o) {
     z.push(karteZeile(b));
     return z;
 }
-// `karte --mappe [<macher>] [--kopf <hash>] [--trocken --baum <pfad>]`: dieselbe Buchung wie `lande`, für einen Kopf, dessen Macher noch an
+// `karte --mappe [<macher>] [--kopf <hash>] [--aus <mappe.html> --vor <fuenf.txt>] [--trocken --baum <pfad>]`: dieselbe Buchung wie `lande`, für einen Kopf, dessen Macher noch an
 // der Tür steht (sein K liest die Tür) — der Kopf aus der Zeile seines Stands („gelandet: <hash>“), sonst `--kopf`
+// (platz8, A24a) `--aus <mappe.html> --vor <fuenf.txt>`: ein Kopf, dessen Macher die Tür verließ — sein K und sein I liest die Mappe
+// (`mappeK`, `mappeI`), die Zeit des Worts Zeile 3 seines Briefs (sie nennt das Soll und noch kein Nachher), die Zeit von K die Mappe
+function mappeAusDatei(wer, html, vor) {
+    const M = require("./lib/mappe.cjs");
+    const t = fs.readFileSync(html, "utf8");
+    const K = M.mappeK(t);
+    if (!K) throw new Absage(`karte --aus ${html}: die Mappe trägt keine K-Tafel`);
+    const png = html.replace(/\.html$/, ".png");
+    const zeile3 = vor ? String(fs.readFileSync(vor, "utf8")).split(/\r?\n/).filter((z) => z.trim())[2] || "" : "";
+    const s = { zeile: "", blaetter: { K: { zeilen: K, um: fs.statSync(html).mtimeMs }, I: { zeilen: M.mappeI(t) || [] }, A: { bilder: fs.existsSync(png) ? [png] : [] } } }; // prettier-ignore
+    return { s, m: { html, bildPfade: s.blaetter.A.bilder }, tuer: null, vor: vor ? { text: zeile3, um: fs.statSync(vor).mtimeMs } : null };
+}
 async function karteMappeBefehl(wer) {
     if (!wer) throw new Absage("karte --mappe <macher> — oder WERKBANK_AUTOR=<name>");
-    const ma = await mappeLesen(wer, null, "");
+    const aus = String(opt("--aus", "") || "");
+    const ma = aus ? mappeAusDatei(wer, path.resolve(aus), opt("--vor", "") ? path.resolve(String(opt("--vor", ""))) : null) : await mappeLesen(wer, null, ""); // prettier-ignore
     const h = String(opt("--kopf", "") || (/gelandet: ([0-9a-f]{7,40})\b/.exec(String(ma.s.zeile || "")) || [])[1] || "");
     const kopf = h && gitKennung(h);
     if (!kopf) throw new Absage(`karte --mappe ${wer}: welcher Kopf? (\`--kopf <hash>\` — die Zeile des Stands nennt keinen gelandeten)`);
     if (gitDa("merge-base", "--is-ancestor", kopf, "origin/welt").status !== 0) throw new Absage(`karte --mappe: ${kopf.slice(0, 10)} liegt nicht auf origin/welt — gebucht wird nur ein gelandeter Kopf`); // prettier-ignore
-    const z = karteAusMappe({ autor: wer, kopf, s: ma.s, m: ma.m, tuer: ma.tuer, trocken: hat("trocken"), baum: opt("--baum", "") ? path.resolve(String(opt("--baum", ""))) : null }); // prettier-ignore
+    const z = karteAusMappe({ autor: wer, kopf, s: ma.s, m: ma.m, tuer: ma.tuer, vor: ma.vor || null, trocken: hat("trocken"), baum: opt("--baum", "") ? path.resolve(String(opt("--baum", ""))) : null }); // prettier-ignore
     for (const x of z) console.log(x);
     return endeMit("", !z.some((x) => /^KARTE 2 ROT/.test(x)));
 }

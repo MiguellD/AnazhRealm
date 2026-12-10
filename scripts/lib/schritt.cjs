@@ -818,6 +818,15 @@ function stufenFort(alt, b, jetzt) {
     if (vor && SCHRITT.buchstaben.includes(vor) && alt.seit && vor !== String(b).charAt(0)) st[vor] = (st[vor] || 0) + Math.max(0, jetzt - alt.seit); // prettier-ignore
     return st;
 }
+// (rein; platz8 10.12., A24a) DIE ZEIT DES BLATTS: jedes Blatt trägt `um`, das I dazu je Forderung (M) die Zeit, zu der ihr Soll ZUERST
+// stand (`sollUm`, Schlüssel scripts/lib/mappe.cjs `sollSchluessel`) — ein wiederholtes I erbt sie, ein gelockertes Soll ist ein neuer
+// Schlüssel mit neuer Zeit. Daran liest buchtAus, ob das Wort einer Sprosse ohne Maß vor der ersten Messung stand (Kaplan & Irvin 2015)
+function blattZeit(b, blatt, alt, jetzt) {
+    if (b !== "I") return { ...blatt, um: jetzt };
+    const vor = (alt && alt.sollUm) || {};
+    const key = require("./mappe.cjs").sollSchluessel;
+    return { ...blatt, um: jetzt, sollUm: Object.fromEntries((blatt.zeilen || []).filter((z) => z[0] === "M").map((z) => [key(z[2]), Number.isFinite(vor[key(z[2])]) ? vor[key(z[2])] : jetzt])) }; // prettier-ignore
+}
 // die Stufen jetzt in s (rein): die laufende Stufe mit ihrer Zeit bis `jetzt`
 function stufenJetzt(e, jetzt) {
     const st = stufenFort(e, "", jetzt);
@@ -1114,6 +1123,7 @@ function schrittFortRoh(e, ev, jetzt, dauern, macher = false, innen = false) {
         const i = SCHRITT.buchstaben.indexOf(b);
         if (e && !frisch && ev.blatt !== undefined && !String(ev.zeile || "").trim() && i < SCHRITT.buchstaben.indexOf(String(e.buchstabe).charAt(0))) {
             const n = blattNorm(b, mitM(b, ev.blatt, e.blaetter));
+            if (!n.fehler) n.blatt = blattZeit(b, n.blatt, (e.blaetter || {})[b], jetzt);
             return n.fehler ? { fehler: n.fehler } : { e: { ...e, blaetter: { ...(e.blaetter || {}), [b]: n.blatt }, ...(b === "K" ? kRundeSetzen(e, n.blatt) : {}) } }; // prettier-ignore
         }
         // DREI RUNDEN (lauf1 9.12.; Schöpfer, der Lauf: „Höchstens DREI Runden. Steht das Soll früher, gehst du sofort zu A“): steht K3,
@@ -1129,6 +1139,7 @@ function schrittFortRoh(e, ev, jetzt, dauern, macher = false, innen = false) {
         if (ev.blatt !== undefined) {
             const n = blattNorm(b, mitM(b, ev.blatt, x.blaetter));
             if (n.fehler) return { fehler: n.fehler };
+            n.blatt = blattZeit(b, n.blatt, (x.blaetter || {})[b], jetzt);
             x.blaetter = { ...x.blaetter, [b]: n.blatt };
             if (b === "K") Object.assign(x, kRundeSetzen(frisch ? null : e, n.blatt));
         }
@@ -1409,6 +1420,11 @@ function schrittSelbsttest() {
     const d = {};
     const m = new Map();
     let t = Date.parse("2026-12-05T10:00:00Z");
+    // (platz8, A24a) die Zeit des Blatts: das Soll erbt seine erste Zeit, ein gelockertes Soll trägt die Zeit des Lockerns
+    const z1 = blattZeit("I", { zeilen: [["M", "Pixel", "≥ 0,75 (Lin 2014)"]] }, null, 100);
+    const z2 = blattZeit("I", { zeilen: [["M", "Pixel", "≥ 0,75 (Lin 2014)"]] }, z1, 200);
+    const z3 = blattZeit("I", { zeilen: [["M", "Pixel", "≥ 0,5 (Lin 2014)"]] }, z2, 300);
+    if (!(z2.um === 200 && z2.sollUm["≥0.75"] === 100 && z3.sollUm["≥0.5"] === 300 && blattZeit("K", {}, null, 7).um === 7)) f.push(`blattZeit: das Soll erbt seine erste Zeit nicht (${JSON.stringify([z2, z3])})`); // prettier-ignore
     const fort = (a, ev) => {
         const r = schrittFort(m.get(a), ev, t, d);
         if (r.e) m.set(a, r.e);

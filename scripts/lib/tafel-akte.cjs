@@ -84,6 +84,8 @@ function mappeAkten(o) {
     const akten = [], nicht = []; // prettier-ignore
     // WELCHE SPROSSE DAS K TRÄGT, liest EINE Funktion (scripts/lib/mappe.cjs `buchtAus`, buchung1 9.12.): der exakte Name, sonst die
     // eindeutige Abkürzung, sonst der zweite Schlüssel Richtung und Soll der Zeile; ein schweigendes Wort bucht nie. Hier entsteht nur die Akte
+    // (platz8, A24a) das Wort kommt NUR aus dem Buch; ein Wort, das ein Pflichtenheft ins Buch setzte (mappe.cjs `wortInsBuch`), nennt
+    // die Akte mit Quelle, Zeit, Setzer und Kopf (nerv.woerter[].gesetzt)
     const B = require("./mappe.cjs").buchtAus(o.K, o.worte, { heute: o.heute, bild: o.bild });
     for (const S of B.sprossen) {
         if (!S.urteil) {
@@ -98,7 +100,7 @@ function mappeAkten(o) {
             datum: o.datum || new Date().toISOString(),
             soll: W.richter || null,
             geraete: [{ geraet: o.geraet || "?", richter: { wert: text, urteil }, preis: { fehlt: "die Mappe trägt keinen Preis — der Preis ist die Leiter same.preis" } }], // prettier-ignore
-            nerv: { art: urteil, quelle: "mappe: das K des Machers bei lande (scripts/lib/mappe.cjs buchtAus → tafel-akte.cjs mappeAkten)", autor: o.autor || null, tuer: o.tuer || null, mappe: o.mappe || null, bild: o.bild || null, woerter: werte.map((w) => ({ wort: w.wort, vorher: Number.isFinite(w.vorher) ? w.vorher : null, wert: w.wert, richtung: w.richtung, soll: w.soll, einheit: w.einheit || null })) }, // prettier-ignore
+            nerv: { art: urteil, quelle: "mappe: das K des Machers bei lande (scripts/lib/mappe.cjs buchtAus → tafel-akte.cjs mappeAkten)", autor: o.autor || null, tuer: o.tuer || null, mappe: o.mappe || null, bild: o.bild || null, woerter: werte.map((w) => ({ wort: w.wort, vorher: Number.isFinite(w.vorher) ? w.vorher : null, wert: w.wert, richtung: w.richtung, soll: w.soll, einheit: w.einheit || null, ...(w.gesetzt ? { quelle: w.quelle || null, gesetzt: w.gesetzt } : {}) })) }, // prettier-ignore
         };
         if (W.blind && W.blind.length) akte.nerv.blind = W.blind;
         const riss = gegenAkteHaelt(akte);
@@ -116,7 +118,7 @@ function mappeAkten(o) {
 // abgeschafften Folge-Messung, 4–17 GB im alten Kegel) — buche-2 liest nur vision/richter/*.json, die Karte, den Prüfer und die
 // Stationen-Klassen. Gemessen 8.12. an der Radeon: Kegel 18,7 s einmal, buche-2 11,9 s je Lauf
 const BUCH_KEGEL = ["/vision/", "!/vision/richter/welt/", "/plan/", "/meisterkarte-quelle/punkte/*", "!/meisterkarte-quelle/punkte/*/", "/meisterkarte-quelle/punkte/stationen/"]; // prettier-ignore
-const BUCH_STUFE = ["vision/meisterkarte-2.json", "vision/meisterkarte-2.html", "vision/karte-2-stand.json", ":(glob)vision/richter/*-mappe.json"]; // prettier-ignore
+const BUCH_STUFE = ["vision/meisterkarte-2.json", "vision/meisterkarte-2.html", "vision/karte-2-stand.json", ":(glob)vision/richter/*-mappe.json", "plan/worte.json"]; // prettier-ignore
 const BUCH_SPERRE_MS = 5 * 60e3; // eine Sperre, deren Halter so lange schweigt, ist tot
 // DIE BUCHUNG DER AKTEN (rein bis auf git, den Lauf von buche-2 und die Sperre des Baums): o = { repo (ein Baum des Klons), baum (Pfad
 // des Buch-Baums), git(args, cwd) → { status, stdout, stderr }, lauf(datei, args, cwd) → dito, akten [{ datei, akte }], wer, trocken,
@@ -248,7 +250,22 @@ function bucheMappe(o) {
                 }
                 return h;
             });
-            if (!neuAkten.length && !geheilt.length) return aus({ nichts: true, vorher, nachher: vorher, neu: [] });
+            // DAS WORT INS BUCH (platz8, A24a; Koordinator: „gebucht wird nur aus dem Buch“): eine Sprosse ohne Maß, deren Wort ein
+            // Pflichtenheft vor der Messung setzte (mappe.cjs `wortInsBuch`), trägt es ab diesem Commit in plan/worte.json — derselbe Kopf
+            // schreibt Wort und Akte, beide stehen oder keiner
+            const neuWorte = uhr("worte", () => {
+                const M = require("./mappe.cjs");
+                let L = lies(TAFEL.worte);
+                const n = [];
+                for (const x of o.woerter || []) {
+                    const s = M.wortSetzen(L, x);
+                    zeilen.push(s.zeile);
+                    if (s.neu) (L = s.liste), n.push(x.leiter + "#" + x.n);
+                }
+                if (n.length) fs.writeFileSync(path.join(o.baum, ...TAFEL.worte.split("/")), JSON.stringify(L, null, 1) + "\n");
+                return n;
+            });
+            if (!neuAkten.length && !geheilt.length && !neuWorte.length) return aus({ nichts: true, vorher, nachher: vorher, neu: [] });
             const k2 = uhr("buche-2", () => o.lauf(path.join("vision", "buche-2.cjs"), [], o.baum));
             const k2Z = String(k2.stdout || "").split(/\r?\n/);
             const summe = k2Z.find((z) => /^KARTE 2: /.test(z));
@@ -403,6 +420,7 @@ function selbsttest() {
             schreib("meisterkarte-quelle/punkte/punkte.cjs", "1;\n");
             schreib("meisterkarte-quelle/punkte/messung/gross.json", "{}\n");
             schreib("stamm/fremd.js", "1;\n");
+            schreib(TAFEL.worte, JSON.stringify({ sprossen: [{ leiter: "a", n: 1, hash: "h1", woerter: [], grund: "nennt kein Maß", teil: [] }] }) + "\n"); // prettier-ignore
             G(["add", "-A"]);
             G(["commit", "-q", "-m", "basis"]);
             for (const z of [TAFEL.zweig, "main", "welt"]) G(["push", "-q", "origin", "HEAD:refs/heads/" + z]);
@@ -420,8 +438,12 @@ function selbsttest() {
             };
             const akte = { datei: "a.1.4717074e-mappe.json", akte: { leiter: "a", sprosse: 1, sha: "4717074e" + "0".repeat(32), datum: "d", soll: null, geraete: [{ geraet: "radeon", richter: { wert: "w 1 (≤ 2)", urteil: "GRÜN" } }], nerv: { art: "GRÜN" } } }; // prettier-ignore
             const B = (x) => bucheMappe({ repo: k, baum, git: gitR, lauf, akten: [akte], wer: "licht2", ...x });
-            const r1 = B();
+            // das Wort der masslosen Sprosse geht im selben Kopf ins Buch (plan/worte.json), nie neben ihm
+            const r1 = B({ woerter: [{ leiter: "a", n: 1, hash: "h1", wort: { wort: "x", richtung: "≥", soll: 1, quelle: "Q 2015", gesetzt: { um: "u", von: "v", kopf: "k" } } }] }); // prettier-ignore
             G(["fetch", "-q", "origin", TAFEL.zweig]);
+            const wB = JSON.parse(G(["show", "origin/" + TAFEL.zweig + ":" + TAFEL.worte]).stdout || "{}").sprossen || [];
+            const zw = [wB.length, wB[0] && (wB[0].woerter || []).map((w) => w.wort + w.richtung + w.soll + " " + w.quelle).join(), wB[0] && "grund" in wB[0]].join(" | "); // prettier-ignore
+            if (zw !== "1 | x≥1 Q 2015 | false") f.push("bucheMappe (das Wort ins Buch): " + zw);
             const oben = G(["ls-tree", "-r", "--name-only", "origin/" + TAFEL.zweig, "vision/richter/"]).stdout.includes("z.1.abcdef12-mappe.json");
             const st = karteStandAm(G);
             const dünn = fs.existsSync(path.join(baum, "vision", "buche-2.cjs")) && fs.existsSync(path.join(baum, "meisterkarte-quelle", "punkte", "punkte.cjs")) && !fs.existsSync(path.join(baum, "vision", "richter", "welt")) && !fs.existsSync(path.join(baum, "stamm")) && !fs.existsSync(path.join(baum, "meisterkarte-quelle", "punkte", "messung")); // prettier-ignore

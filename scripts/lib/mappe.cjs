@@ -707,10 +707,88 @@ function woerterLesen(woerter, zeilen, mutante = "") {
 // im Soll, nachher außer Soll; „0 | 0“ an einem nie berührten Wort (ankunft2 an B1b, zweimal Karte 214 → 213) ist kein Befund.
 // Quelle: Micco 2016 (Flaky Tests at Google) — 1,5 % der Läufe kippen ohne Änderung, rot zählt nur als pass → fail derselben Lage.
 const verlorenImLauf = (w) => Number.isFinite(w.vorher) && richtungHaelt(w.richtung, w.vorher, w.soll) && Number.isFinite(w.wert) && !richtungHaelt(w.richtung, w.wert, w.soll); // prettier-ignore
-function buchtAus(K, worte, o = {}) {
+// der Schlüssel eines Solls („≥ 0,75 (Lin 2014)“ → „≥0.75“): unter ihm hält das I-Blatt die Zeit, zu der das Soll zuerst stand (`sollUm`)
+const sollSchluessel = (s) => { const z = sollZelle(s); return (z.richtung || "=") + (Number.isFinite(z.soll) ? z.soll : "?"); }; // prettier-ignore
+// trägt ein Text (Zeile 3 des Briefs) die Zahl x — „0,75“ und „0.75“ gleich
+const textTraegt = (t, x) => Number.isFinite(x) && (String(t || "").match(/-?\d+(?:[.,]\d+)?/g) || []).some((n) => Math.abs(Number(n.replace(",", ".")) - x) < 1e-9); // prettier-ignore
+const JAHR = /\b(1[5-9]|20)\d\d\b/;
+// (rein; platz8 10.12., A24a — Rot zuerst) DAS WORT EINER SPROSSE OHNE MASS KOMMT AUS DEM PFLICHTENHEFT DES MACHERS, der sie baut: 68 von
+// 1 260 Sprossen der Liste nennen im Richter-Satz keine Zahl, und buchtAus endete dort („die Wortliste nennt kein Maß“) — teilen#2 stand
+// GRÜN (Pixel 0,14 → 0,889, ≥ 0,75 Lin 2014) und buchte nie. Das Wort ist die Forderung (M) des I, deren Soll die Zeile der Sprosse im K
+// trägt; es gilt hinter drei Wänden: (1) ihre äußere Quelle mit Jahr und Zahl, (2) gesetzt VOR der ersten Messung (K1) und seitdem nicht
+// gelockert, (3) nie an einer Sprosse, deren Richter-Satz schon eine Zahl nennt. Band: Kaplan & Irvin 2015 (PLoS ONE 10(8) e0132382) —
+// nach der Pflicht, den Endpunkt VOR der Messung zu registrieren, fiel der Anteil positiver Studien von 57 % (17/30) auf 8 % (2/25).
+// W die Sprosse der Liste, P = { I (Blatt I: zeilen [M|W, Anforderung, Soll], quelle, um, sollUm), kUm (die Zeit von K1), vor: { text, um }
+// (Zeile 3 des Briefs, für ein Blatt ohne Zeit) }, zeilen die gelesenen K-Zeilen der Sprosse → { wort } | { grund }
+function wortAusPflicht(W, P, zeilen, mutante = "") {
+    if (mutante !== "richter" && ((W.woerter || []).length || (W.teil || []).length || /\d/.test(String(W.richter || "")))) return { grund: "der Richter-Satz nennt schon ein Maß — die Sprosse nimmt kein zweites Wort" }; // prettier-ignore
+    const I = (P && P.I) || null;
+    if (!I || !Array.isArray(I.zeilen)) return { grund: "kein Pflichtenheft (I) — ohne Forderung kein Wort" };
+    const kz = (zeilen || []).find((z) => z.name && z.richtung && Number.isFinite(z.soll));
+    if (!kz) return { grund: "keine Zeile der Sprosse im K trägt Größe, Richtung und Zahl" };
+    const r = I.zeilen.find((x) => x[0] === "M" && sollZelle(x[2]).richtung === kz.richtung && Math.abs(sollZelle(x[2]).soll - kz.soll) < 1e-9); // prettier-ignore
+    if (!r) return { grund: `keine Forderung (M) des Pflichtenhefts trägt ${kz.richtung} ${kz.soll}` };
+    const eigen = /\(([^()]*)\)/.exec(String(r[2]) + " " + String(r[1]));
+    const q = I.quelle || [];
+    const quelle = eigen && JAHR.test(eigen[1]) ? eigen[1].trim() : JAHR.test(q[0] || "") && /\d/.test(q[1] || "") ? q[0] + " | " + q[1] : "";
+    if (!quelle && mutante !== "quelle") return { grund: `die Forderung „${r[1]}“ nennt keine äußere Quelle mit Jahr und Zahl` };
+    // die Zeit des Solls: das Blatt trägt sie je Soll (ein gelockertes Soll ist ein neuer Schlüssel, seine Zeit ist die des Lockerns); ein
+    // Blatt aus der Zeit davor beweist sie mit Zeile 3 seines Briefs, die vor dem Lauf stand: sie nennt das Soll und noch kein Nachher
+    const key = sollSchluessel(r[2]);
+    const imBrief = P.vor && textTraegt(P.vor.text, kz.soll) && !textTraegt(P.vor.text, kz.wert);
+    const um = Number.isFinite((I.sollUm || {})[key]) ? I.sollUm[key] : Number.isFinite(I.um) && !I.sollUm ? I.um : imBrief ? Number(P.vor.um) : NaN; // prettier-ignore
+    if (mutante !== "nachher" && !(Number.isFinite(um) && Number.isFinite(P.kUm) && um <= P.kUm)) return { grund: Number.isFinite(um) ? `das Soll ${key} stand erst nach der Messung (${new Date(um).toISOString().slice(11, 19)} > K1 ${Number.isFinite(P.kUm) ? new Date(P.kUm).toISOString().slice(11, 19) : "ohne Zeit"})` : `keine Zeit beweist das Soll ${key} vor der Messung (das Blatt trägt keine, Zeile 3 des Briefs nennt es nicht oder schon das Nachher)` }; // prettier-ignore
+    return { wort: { wort: kz.name, richtung: kz.richtung, soll: kz.soll, einheit: null, aus: r[2], quelle, gesetzt: { zeile: r[1], um: new Date(um).toISOString() } } }; // prettier-ignore
+}
+// die Pflicht einer Tür (rein): e der Stand des Machers ({ blaetter, kRunden }) → { I, kUm } für wortInsBuch
+const pflichtAus = (e, vor = null) => { const B = (e && e.blaetter) || {}; const k1 = (e && e.kRunden && e.kRunden[0]) || B.K || {}; return { I: B.I || null, kUm: Number(k1.um), vor }; }; // prettier-ignore
+// (rein; platz8 10.12., Wort des Koordinators: „das Wort gehört INS Buch … gebucht wird nur aus dem Buch“ — Gebot 4, EINE Quelle)
+// DAS WORT INS BUCH SETZEN: `liste` plan/worte.json (roh), `x` = { leiter, n, hash, wort } → { liste, zeile, neu }. Die Sprosse muss
+// dieselbe sein (hash des Richter-Satzes) und noch ohne Wort stehen; steht dasselbe Wort schon, ändert sich nichts
+function wortSetzen(liste, x) {
+    const sp = (liste && liste.sprossen) || [];
+    const i = sp.findIndex((s) => s.leiter === x.leiter && s.n === x.n);
+    const id = x.leiter + "#" + x.n;
+    if (i < 0) return { liste, neu: false, zeile: `${id}: das Buch kennt die Sprosse nicht — kein Wort` };
+    const W = sp[i];
+    if (W.hash !== x.hash) return { liste, neu: false, zeile: `${id}: das Buch trägt einen anderen Richter-Satz (${W.hash} ≠ ${x.hash}) — kein Wort` }; // prettier-ignore
+    if ((W.woerter || []).length) {
+        const gleich = W.woerter.length === 1 && W.woerter[0].wort === x.wort.wort && W.woerter[0].richtung === x.wort.richtung && W.woerter[0].soll === x.wort.soll; // prettier-ignore
+        return { liste, neu: false, zeile: `${id}: ${gleich ? "das Wort steht schon im Buch" : "das Buch trägt schon ein anderes Wort — kein zweites"}` }; // prettier-ignore
+    }
+    const { grund: _g, teil: _t, ...rest } = W;
+    const nach = { ...rest, woerter: [x.wort] };
+    const w = x.wort;
+    return { liste: { ...liste, sprossen: sp.map((s, j) => (j === i ? nach : s)) }, neu: true, zeile: `${id}: das Wort ins Buch — ${w.wort} ${w.richtung} ${w.soll} (${w.quelle}), gesetzt ${w.gesetzt.um} von ${w.gesetzt.von || "?"} am Kopf ${String(w.gesetzt.kopf || "?").slice(0, 10)}` }; // prettier-ignore
+}
+// (rein) DIE SPROSSEN OHNE MASS IM K NEHMEN IHR WORT AUS DEM PFLICHTENHEFT, und zwar INS BUCH: K das Blatt, worte die Liste (roh), o = {
+// pflicht (pflichtAus), kopf, von, mutante } → { liste (das Buch mit den neuen Wörtern), neu: [{ leiter, n, hash, wort }], nicht: [{ id,
+// grund }] }. Gebucht wird danach NUR aus `liste` (buchtAus nimmt kein Wort am Buch vorbei); bucheMappe schreibt `neu` in plan/worte.json
+function wortInsBuch(K, worte, o = {}) {
+    const { je } = kJe(K);
+    let liste = worte;
+    const neu = [], nicht = []; // prettier-ignore
+    for (const [id, Z] of je) {
+        const W = ((liste && liste.sprossen) || []).find((s) => s.leiter + " " + s.n === id);
+        if (!W || (W.woerter || []).length || (W.teil || []).length) continue;
+        const P = wortAusPflicht(W, o.pflicht, Z.zeilen, o.mutante);
+        if (!P.wort) {
+            nicht.push({ id: Z.leiter + "#" + Z.n, grund: "das Pflichtenheft gibt keins: " + P.grund });
+            continue;
+        }
+        const x = { leiter: Z.leiter, n: Z.n, hash: W.hash, wort: { ...P.wort, gesetzt: { ...P.wort.gesetzt, kopf: o.kopf || null, von: o.von || null } } }; // prettier-ignore
+        const s = wortSetzen(liste, x);
+        if (s.neu) {
+            liste = s.liste;
+            neu.push(x);
+        }
+    }
+    return { liste, neu, nicht };
+}
+// (rein) die Zeilen des K je Sprosse: K → { je: Map "leiter n" → { leiter, n, zeilen }, ohne }
+function kJe(K) {
     const S = require("./schritt.cjs");
     const zelleMax = S.BLATT.zelleMax;
-    const liste = worte instanceof Map ? worte : new Map(((worte && worte.sprossen) || []).map((s) => [s.leiter + " " + s.n, s]));
     const je = new Map();
     let jetzt = null;
     let ohne = null;
@@ -730,6 +808,11 @@ function buchtAus(K, worte, o = {}) {
         const nachher = z.length >= 4 ? z[3] : z[z.length - 1];
         je.get(jetzt).zeilen.push({ name: wortNorm(String(z[0]).replace(SPROSSE_NAME, "")), gekuerzt: String(z[0]).length >= zelleMax, ...sollZelle(z[1]), wert: zahlIn(nachher), vorher: z.length >= 4 ? zahlIn(z[2]) : NaN }); // prettier-ignore
     }
+    return { je, ohne };
+}
+function buchtAus(K, worte, o = {}) {
+    const liste = worte instanceof Map ? worte : new Map(((worte && worte.sprossen) || []).map((s) => [s.leiter + " " + s.n, s]));
+    const { je, ohne } = kJe(K);
     const sprossen = [];
     for (const [id, Z] of je) {
         const kurz = Z.leiter + "#" + Z.n;
@@ -739,6 +822,7 @@ function buchtAus(K, worte, o = {}) {
             aus(null, "die Wortliste (plan/worte.json) kennt die Sprosse nicht");
             continue;
         }
+        // das Wort kommt NUR aus dem Buch; eine Sprosse ohne Maß nimmt es vorher per wortInsBuch dort hinein (platz8, A24a)
         const woerter = W.woerter && W.woerter.length ? W.woerter : W.teil || [];
         if (!woerter.length) {
             aus(null, "die Wortliste nennt kein Maß" + (W.grund ? " — " + W.grund : ""));
@@ -1016,6 +1100,29 @@ function mappeSelbsttest() {
     const an = ["ankunft2", "ankunft2Ohne", "ankunft2Verlust"].map((k) => b(k).sprossen[0]).map((s) => s.urteil || s.grund.split(" — ")[0]).join(); // prettier-ignore
     if (an !== "ungemessen,ungemessen,ROT") f.push(`ein ungemessenes Wort bucht zurück: ${an} (Soll ungemessen,ungemessen,ROT)`);
     if (b("ankunft2", { mutante: "ungemessen" }).sprossen[0].urteil !== "ROT") f.push("der Mutant ohne die Regel „ungemessen nimmt nie“ bleibt still");
+    // (platz8, A24a) DAS WORT AUS DEM PFLICHTENHEFT: teilen#2, wie es stand (Richter ohne Zahl, I „≥ 0,75 (Lin 2014)“ vor K1) bucht GRÜN; jede
+    // der drei Wände weist ab — und ihr Mutant, der sie fallen lässt, bucht (die Wand feuert); ohne I bleibt die Sackgasse beim Namen
+    {
+        const W0 = { leiter: "x.y", n: 2, heute: 1, richter: "B (anderes Gerät) sieht das Werk", woerter: [], teil: [] };
+        const KP = { zeilen: [["x.y#2 bildpaar_pixel", "≥ 0.75", "0.14", "0.889"]] };
+        const I0 = { zeilen: [["M", "Bildpaar gleich", "≥ 0,75 (Lin 2014)"]], quelle: ["Lin 2014", "0,75"], um: 100, sollUm: { [sollSchluessel("≥ 0,75 (Lin 2014)")]: 100 } }; // prettier-ignore
+        // der Weg ist EINER: wortInsBuch setzt das Wort ins Buch, buchtAus bucht nur aus dem Buch (ohne Wort im Buch: kein Maß)
+        const pb = (p, W = W0, m = "") => { const B = wortInsBuch(KP, { sprossen: [W] }, { pflicht: p, mutante: m, kopf: "1362b2f871", von: "platz3" }); const s = buchtAus(KP, B.liste, { bild: "b.png", mutante: m }).sprossen[0]; return s.urteil || (B.nicht[0] && B.nicht[0].grund) || s.grund; }; // prettier-ignore
+        const B1 = wortInsBuch(KP, { sprossen: [{ ...W0, hash: "h1", grund: "kein Maß" }] }, { pflicht: { I: I0, kUm: 200 }, kopf: "1362b2f871", von: "platz3" }); // prettier-ignore
+        const e1 = B1.liste.sprossen[0], w1 = e1.woerter[0] || {}; // prettier-ignore
+        if (!(B1.neu.length === 1 && !("grund" in e1) && w1.wort === "bildpaar_pixel" && w1.soll === 0.75 && w1.quelle === "Lin 2014" && w1.gesetzt.kopf === "1362b2f871" && w1.gesetzt.von === "platz3" && w1.gesetzt.um === new Date(100).toISOString())) f.push(`wortInsBuch: der Eintrag im Buch ${JSON.stringify(e1).slice(0, 200)}`); // prettier-ignore
+        if (buchtAus(KP, { sprossen: [W0] }, { bild: "b.png", pflicht: { I: I0, kUm: 200 } }).sprossen[0].urteil) f.push("buchtAus nimmt ein Wort am Buch vorbei (o.pflicht)");
+        const x1 = B1.neu[0];
+        const ws = { gleich: wortSetzen(B1.liste, x1).zeile, hash: wortSetzen({ sprossen: [{ ...W0, hash: "h2" }] }, x1).zeile, anders: wortSetzen(B1.liste, { ...x1, wort: { ...x1.wort, soll: 0.5 } }).zeile }; // prettier-ignore
+        if (!(/steht schon/.test(ws.gleich) && /anderen Richter-Satz/.test(ws.hash) && /kein zweites/.test(ws.anders))) f.push(`wortSetzen: ${JSON.stringify(ws)}`);
+        const ohneQ = { ...I0, zeilen: [["M", "Bildpaar gleich", "≥ 0,75"]], quelle: ["", ""] };
+        const nach = { I: { ...I0, sollUm: { "≥0.75": 300 } }, kUm: 200 };
+        const zahl = { ...W0, richter: "Bildpaar A ↔ B ≥ 0,8" };
+        const alt = (t) => ({ I: { zeilen: I0.zeilen }, kUm: 90, vor: { text: t, um: 90 } });
+        const fall = { still: pb({ I: I0, kUm: 200 }), quelle: pb({ I: ohneQ, kUm: 200 }), quelleMut: pb({ I: ohneQ, kUm: 200 }, W0, "quelle"), nachher: pb(nach), nachherMut: pb(nach, W0, "nachher"), richter: pb({ I: I0, kUm: 200 }, zahl), richterMut: pb({ I: I0, kUm: 200 }, zahl, "richter"), brief: pb(alt("Pixel 0,14 → Soll ≥ 0,75 (Lin 2014)")), briefNach: pb(alt("Pixel 0,14 → 0,889, Soll ≥ 0,75")), ohneI: pb(undefined) }; // prettier-ignore
+        const soll = { still: /^GRÜN$/, quelle: /keine äußere Quelle/, quelleMut: /^GRÜN$/, nachher: /erst nach der Messung/, nachherMut: /^GRÜN$/, richter: /nennt schon ein Maß/, richterMut: /^GRÜN$/, brief: /^GRÜN$/, briefNach: /keine Zeit beweist/, ohneI: /kein Pflichtenheft/ }; // prettier-ignore
+        for (const [k, re] of Object.entries(soll)) if (!re.test(fall[k])) f.push(`das Wort aus dem Pflichtenheft, Fall ${k}: „${fall[k]}“ (Soll ${re})`);
+    }
     // (platz6) DIE MAPPE DES LAUFS: ein Bild und ein Kopf aus dem vorigen Leben desselben Namens zählen nie — ab dem Beginn des Laufs
     // (`laufSeit`: der jüngere von Brief und Aufgabe); das Pflichtenheft kommt aus der Mappe zurück (`mappeI`)
     {
@@ -1078,4 +1185,4 @@ function mappeSelbsttest() {
     return f;
 }
 
-module.exports = { verlorenImLauf, REFZAHL,REFZAHL_SOLL, massZahlen, kSollAusRef, gegenstandDraussen, wirklichkeitKarte, wirklichkeitText, refZahlZeile, ACHSEN, GEDAECHTNIS, gegenstandText, achsenDesGegenstands, streifenAchse, streifenUrteil, serieZeilen, serieHaelt, serieGriff, karteDerMappe, PAAR, paarGleich, abnahmeNeben, refVon, refZeileMappe, paarZeile, MAPPE, mappeK, mappeI, laufSeit, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, BUCHUNG_FAELLE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeZeile, mappeSelbsttest };
+module.exports = { verlorenImLauf, sollSchluessel, wortAusPflicht, pflichtAus, wortSetzen, wortInsBuch,REFZAHL,REFZAHL_SOLL, massZahlen, kSollAusRef, gegenstandDraussen, wirklichkeitKarte, wirklichkeitText, refZahlZeile, ACHSEN, GEDAECHTNIS, gegenstandText, achsenDesGegenstands, streifenAchse, streifenUrteil, serieZeilen, serieHaelt, serieGriff, karteDerMappe, PAAR, paarGleich, abnahmeNeben, refVon, refZeileMappe, paarZeile, MAPPE, mappeK, mappeI, laufSeit, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, BUCHUNG_FAELLE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeZeile, mappeSelbsttest };
