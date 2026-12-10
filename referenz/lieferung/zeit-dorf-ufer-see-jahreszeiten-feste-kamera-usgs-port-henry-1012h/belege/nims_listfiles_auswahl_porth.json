@@ -1,0 +1,236 @@
+[
+ {
+  "target": "2021-01-06",
+  "day": "2021-01-06",
+  "file": "NY_Lake_Champlain_at_Port_Henry___2021-01-06T17-00-01Z.jpg",
+  "ts": "2021-01-06T17-00-01Z",
+  "local": "2021-01-06 12:00:01-05:00",
+  "fs": 722409,
+  "camId": "NY_Lake_Champlain_at_Port_Henry"
+ },
+ {
+  "target": "2021-01-20",
+  "day": "2021-01-20",
+  "file": "NY_Lake_Champlain_at_Port_Henry___2021-01-20T17-00-00Z.jpg",
+  "ts": "2021-01-20T17-00-00Z",
+  "local": "2021-01-20 12:00:00-05:00",
+  "fs": 732187,
+  "camId": "NY_Lake_Champlain_at_Port_Henry"
+ },
+ {
+  "target": "2021-02-03",
+  "day": "2021-02-03",
+  "file": "NY_Lake_Champlain_at_Port_Henry___2021-02-03T17-00-02Z.jpg",
+  "ts": "2021-02-03T17-00-02Z",
+  "local": "2021-02-03 12:00:02-05:00",
+  "fs": 745506,
+  "camId": "NY_Lake_Champlain_at_Port_Henry"
+ },
+ {
+  "target": "2021-02-17",
+  "day": "2021-02-17",
+  "file": "NY_Lake_Champlain_at_Port_Henry___2021-02-17T17-00-00Z.jpg",
+  "ts": "2021-02-17T17-00-00Z",
+  "local": "2021-02-17 12:00:00-05:00",
+  "fs": 710274,
+  "camId": "NY_Lake_Champlain_at_Port_Henry"
+ },
+ {
+  "target": "2021-03-03",
+  "day": "2021-03-03",
+  "file": "NY_Lake_Champlain_at_Port_Henry___2021-03-03T17-00-02Z.jpg",
+  "ts": "2021-03-03T17-00-02Z",
+  "local": "2021-03-03 12:00:02-05:00",
+  "fs": 731059,
+  "camId": "NY_Lake_Champlain_at_Port_Henry"
+ },
+ {
+  "target": "2021-03-17",
+  "day": "2021-03-17",
+  "file": "NY_Lake_Champlain_at_Port_Henry___2021-03-17T16-00-02Z.jpg",
+  "ts": "2021-03-17T16-00-02Z",
+  "local": "2021-03-17 12:00:02-04:00",
+  "fs": 791656,
+  "camId": "NY_Lake_Champlain_at_Port_Henry"
+ },
+ {
+  "target": "2021-03-31",
+  "day": "2021-03-31",
+  "file": "NY_Lake_Champlain_at_Port_Henry___2021-03-31T16-00-02Z.jpg",
+  "ts": "2021-03-31T16-00-02Z",
+  "local": "2021-03-31 12:00:02-04:00",
+  "fs": 792429,
+  "camId": "NY_Lake_Champlain_at_Port_Henry"
+ },
+ {
+  "target": "2021-04-14",
+  "day": "2021-04-14",
+  "file": "NY_Lake_Champlain_at_Port_Henry___2021-04-14T16-00-03Z.jpg",
+  "ts": "2021-04-14T16-00-03Z",
+  "local": "2021-04-14 12:00:03-04:00",
+  "fs": 805101,
+  "camId": "NY_Lake_Champlain_at_Port_Henry"
+ },
+ {
+  "target": "2021-04-28",
+  "day": "2021-04-28",
+  "file": "NY_Lake_Champlain_at_Port_Henry___2021-04-28T16-00-03Z.jpg",
+  "ts": "2021-04-28T16-00-03Z",
+  "local": "2021-04-28 12:00:03-04:00",
+  "fs": 788152,
+  "camId": "NY_Lake_Champlain_at_Port_Henry"
+ },
+ {
+  "target": "2021-05-12",
+  "day": "2021-05-12",
+  "file": "NY_Lake_Champlain_at_Port_Henry___2021-05-12T16-00-03Z.jpg",
+  "ts": "2021-05-12T16-00-03Z",
+  "local": "2021-05-12 12:00:03-04:00",
+  "fs": 730367,
+  "camId": "NY_Lake_Champlain_at_Port_Henry"
+ },
+ {
+  "target": "2021-05-26",
+  "day": "2021-05-26",
+  "file": "NY_Lake_Champlain_at_Port_Henry___2021-05-26T16-00-02Z.jpg",
+  "ts": "2021-05-26T16-00-02Z",
+  "local": "2021-05-26 12:00:02-04:00",
+  "fs": 715544,
+  "camId": "NY_Lake_Champlain_at_Port_Henry"
+ },
+ {
+  "target": "2021-06-09",
+  "day": "2021-06-09",
+  "file": "NY_Lake_Champlain_at_Port_Henry___2021-06-09T16-00-02Z.jpg",
+  "ts": "2021-06-09T16-00-02Z",
+  "local": "2021-06-09 12:00:02-04:00",
+  "fs": 739270,
+  "camId": "NY_Lake_Champlain_at_Port_Henry"
+ },
+ {
+  "target": "2021-06-23",
+  "day": "2021-06-23",
+  "file": "NY_Lake_Champlain_at_Port_Henry___2021-06-23T16-00-02Z.jpg",
+  "ts": "2021-06-23T16-00-02Z",
+  "local": "2021-06-23 12:00:02-04:00",
+  "fs": 690434,
+  "camId": "NY_Lake_Champlain_at_Port_Henry"
+ },
+ {
+  "target": "2021-07-07",
+  "day": "2021-07-07",
+  "file": "NY_Lake_Champlain_at_Port_Henry___2021-07-07T16-00-02Z.jpg",
+  "ts": "2021-07-07T16-00-02Z",
+  "local": "2021-07-07 12:00:02-04:00",
+  "fs": 700921,
+  "camId": "NY_Lake_Champlain_at_Port_Henry"
+ },
+ {
+  "target": "2021-07-21",
+  "day": "2021-07-21",
+  "file": "NY_Lake_Champlain_at_Port_Henry___2021-07-21T16-00-01Z.jpg",
+  "ts": "2021-07-21T16-00-01Z",
+  "local": "2021-07-21 12:00:01-04:00",
+  "fs": 696937,
+  "camId": "NY_Lake_Champlain_at_Port_Henry"
+ },
+ {
+  "target": "2021-08-04",
+  "day": "2021-08-04",
+  "file": "NY_Lake_Champlain_at_Port_Henry___2021-08-04T16-00-02Z.jpg",
+  "ts": "2021-08-04T16-00-02Z",
+  "local": "2021-08-04 12:00:02-04:00",
+  "fs": 708909,
+  "camId": "NY_Lake_Champlain_at_Port_Henry"
+ },
+ {
+  "target": "2021-08-18",
+  "day": "2021-08-18",
+  "file": "NY_Lake_Champlain_at_Port_Henry___2021-08-18T16-00-02Z.jpg",
+  "ts": "2021-08-18T16-00-02Z",
+  "local": "2021-08-18 12:00:02-04:00",
+  "fs": 675184,
+  "camId": "NY_Lake_Champlain_at_Port_Henry"
+ },
+ {
+  "target": "2021-09-01",
+  "day": "2021-09-01",
+  "file": "NY_Lake_Champlain_at_Port_Henry___2021-09-01T16-00-03Z.jpg",
+  "ts": "2021-09-01T16-00-03Z",
+  "local": "2021-09-01 12:00:03-04:00",
+  "fs": 675570,
+  "camId": "NY_Lake_Champlain_at_Port_Henry"
+ },
+ {
+  "target": "2021-09-15",
+  "day": "2021-09-15",
+  "file": "NY_Lake_Champlain_at_Port_Henry___2021-09-15T16-00-03Z.jpg",
+  "ts": "2021-09-15T16-00-03Z",
+  "local": "2021-09-15 12:00:03-04:00",
+  "fs": 735517,
+  "camId": "NY_Lake_Champlain_at_Port_Henry"
+ },
+ {
+  "target": "2021-09-29",
+  "day": "2021-09-29",
+  "file": "NY_Lake_Champlain_at_Port_Henry___2021-09-29T16-00-02Z.jpg",
+  "ts": "2021-09-29T16-00-02Z",
+  "local": "2021-09-29 12:00:02-04:00",
+  "fs": 660309,
+  "camId": "NY_Lake_Champlain_at_Port_Henry"
+ },
+ {
+  "target": "2021-10-13",
+  "day": "2021-10-13",
+  "file": "NY_Lake_Champlain_at_Port_Henry___2021-10-13T16-01-41Z.jpg",
+  "ts": "2021-10-13T16-01-41Z",
+  "local": "2021-10-13 12:01:41-04:00",
+  "fs": 808807,
+  "camId": "NY_Lake_Champlain_at_Port_Henry"
+ },
+ {
+  "target": "2021-10-27",
+  "day": "2021-10-27",
+  "file": "NY_Lake_Champlain_at_Port_Henry___2021-10-27T15-59-59Z.jpg",
+  "ts": "2021-10-27T15-59-59Z",
+  "local": "2021-10-27 11:59:59-04:00",
+  "fs": 741794,
+  "camId": "NY_Lake_Champlain_at_Port_Henry"
+ },
+ {
+  "target": "2021-11-10",
+  "day": "2021-11-10",
+  "file": "NY_Lake_Champlain_at_Port_Henry___2021-11-10T17-02-12Z.jpg",
+  "ts": "2021-11-10T17-02-12Z",
+  "local": "2021-11-10 12:02:12-05:00",
+  "fs": 822295,
+  "camId": "NY_Lake_Champlain_at_Port_Henry"
+ },
+ {
+  "target": "2021-11-24",
+  "day": "2021-11-24",
+  "file": "NY_Lake_Champlain_at_Port_Henry___2021-11-24T17-00-00Z.jpg",
+  "ts": "2021-11-24T17-00-00Z",
+  "local": "2021-11-24 12:00:00-05:00",
+  "fs": 813309,
+  "camId": "NY_Lake_Champlain_at_Port_Henry"
+ },
+ {
+  "target": "2021-12-08",
+  "day": "2021-12-08",
+  "file": "NY_Lake_Champlain_at_Port_Henry___2021-12-08T17-00-00Z.jpg",
+  "ts": "2021-12-08T17-00-00Z",
+  "local": "2021-12-08 12:00:00-05:00",
+  "fs": 784934,
+  "camId": "NY_Lake_Champlain_at_Port_Henry"
+ },
+ {
+  "target": "2021-12-22",
+  "day": "2021-12-22",
+  "file": "NY_Lake_Champlain_at_Port_Henry___2021-12-22T17-00-00Z.jpg",
+  "ts": "2021-12-22T17-00-00Z",
+  "local": "2021-12-22 12:00:00-05:00",
+  "fs": 718167,
+  "camId": "NY_Lake_Champlain_at_Port_Henry"
+ }
+]

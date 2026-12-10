@@ -1,0 +1,25 @@
+{
+ "camId": "NY_Reynolds_Channel_at_Point_Lookout",
+ "nwisId": "01310740",
+ "camName": "Reynolds Channel at Point Lookout",
+ "camDesc": "Reynolds Channel at Point Lookout, NY",
+ "lat": "40.5934366",
+ "lng": "-73.5837396",
+ "stateAbrv": "NY",
+ "tz": "US/Eastern",
+ "createdDate": "2022-11-16T17:04:03.158Z",
+ "modifiedDate": "2026-11-24T21:31:54.292Z",
+ "newestImageDT": "2026-12-10T14:00:12.000Z",
+ "TL_enabled": false,
+ "hideCam": false,
+ "overlayDir": "https://usgs-nims-images.s3.amazonaws.com/overlay/NY_Reynolds_Channel_at_Point_Lookout/",
+ "thumbDir": "https://usgs-nims-images.s3.amazonaws.com/thumbnail/NY_Reynolds_Channel_at_Point_Lookout/",
+ "smallDir": "https://usgs-nims-images.s3.amazonaws.com/720/NY_Reynolds_Channel_at_Point_Lookout/",
+ "tlDir": "https://usgs-nims-images.s3.amazonaws.com/timelapse/NY_Reynolds_Channel_at_Point_Lookout/",
+ "ingest": {
+  "period": "247",
+  "intr": 60,
+  "specificArr": []
+ },
+ "locus": "aws"
+}

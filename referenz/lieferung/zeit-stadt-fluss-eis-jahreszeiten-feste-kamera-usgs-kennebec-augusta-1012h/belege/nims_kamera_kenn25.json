@@ -1,0 +1,27 @@
+{
+ "camId": "ME_Kennebec_River_at_Calumet_Bridge_at_Augusta",
+ "nwisId": "01049320",
+ "camName": "Kennebec River at Calumet Bridge at Augusta",
+ "camDesc": "Kennebec River at Calumet Bridge at Augusta, Maine",
+ "lat": "44.3186111",
+ "lng": "-69.7716667",
+ "stateAbrv": "ME",
+ "tz": "US/Eastern",
+ "createdDate": "2022-11-16T19:21:39.074Z",
+ "modifiedDate": "2026-07-10T14:21:03.564Z",
+ "newestImageDT": "2026-12-10T14:45:04.000Z",
+ "TL_enabled": true,
+ "TL_lastGeneratedDT": "2026-12-10T11:45:52.410Z",
+ "TL_lastImageUsedDT": "2026-12-10T11:45:03.000Z",
+ "hideCam": false,
+ "overlayDir": "https://usgs-nims-images.s3.amazonaws.com/overlay/ME_Kennebec_River_at_Calumet_Bridge_at_Augusta/",
+ "thumbDir": "https://usgs-nims-images.s3.amazonaws.com/thumbnail/ME_Kennebec_River_at_Calumet_Bridge_at_Augusta/",
+ "smallDir": "https://usgs-nims-images.s3.amazonaws.com/720/ME_Kennebec_River_at_Calumet_Bridge_at_Augusta/",
+ "tlDir": "https://usgs-nims-images.s3.amazonaws.com/timelapse/ME_Kennebec_River_at_Calumet_Bridge_at_Augusta/",
+ "ingest": {
+  "period": "daylight",
+  "intr": 15,
+  "specificArr": []
+ },
+ "locus": "aws"
+}

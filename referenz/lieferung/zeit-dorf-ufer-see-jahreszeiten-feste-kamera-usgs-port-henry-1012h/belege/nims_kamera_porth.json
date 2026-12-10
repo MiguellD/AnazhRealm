@@ -1,0 +1,27 @@
+{
+ "camId": "NY_Lake_Champlain_at_Port_Henry",
+ "nwisId": "04294413",
+ "camName": "Lake Champlain at Port Henry",
+ "camDesc": "Lake Champlain at Port Henry, NY",
+ "lat": "44.05275",
+ "lng": "-73.4535",
+ "stateAbrv": "NY",
+ "tz": "US/Eastern",
+ "createdDate": "2022-11-16T17:16:37.598Z",
+ "modifiedDate": "2025-12-05T19:20:36.374Z",
+ "newestImageDT": "2026-12-10T14:00:03.000Z",
+ "TL_enabled": true,
+ "TL_lastGeneratedDT": "2026-12-10T11:45:57.731Z",
+ "TL_lastImageUsedDT": "2026-12-10T11:00:03.000Z",
+ "hideCam": false,
+ "overlayDir": "https://usgs-nims-images.s3.amazonaws.com/overlay/NY_Lake_Champlain_at_Port_Henry/",
+ "thumbDir": "https://usgs-nims-images.s3.amazonaws.com/thumbnail/NY_Lake_Champlain_at_Port_Henry/",
+ "smallDir": "https://usgs-nims-images.s3.amazonaws.com/720/NY_Lake_Champlain_at_Port_Henry/",
+ "tlDir": "https://usgs-nims-images.s3.amazonaws.com/timelapse/NY_Lake_Champlain_at_Port_Henry/",
+ "ingest": {
+  "period": "247",
+  "intr": 60,
+  "specificArr": []
+ },
+ "locus": "aws"
+}

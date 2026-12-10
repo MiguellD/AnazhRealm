@@ -1,0 +1,27 @@
+{
+ "camId": "NY_MOHAWK_RIVER_AT_COHOES_NY",
+ "nwisId": "01357500",
+ "camName": "MOHAWK RIVER AT COHOES NY",
+ "camDesc": "Mohawk River at Cohoes, NY",
+ "lat": "42.78538889",
+ "lng": "-73.70777778",
+ "stateAbrv": "NY",
+ "tz": "US/Eastern",
+ "createdDate": "2024-06-29T22:32:25.626Z",
+ "modifiedDate": "2026-01-27T21:56:42.110Z",
+ "newestImageDT": "2026-12-10T14:00:03.000Z",
+ "TL_enabled": true,
+ "TL_lastGeneratedDT": "2026-12-10T12:01:43.163Z",
+ "TL_lastImageUsedDT": "2026-12-10T12:00:03.000Z",
+ "hideCam": false,
+ "overlayDir": "https://usgs-nims-images.s3.amazonaws.com/overlay/NY_MOHAWK_RIVER_AT_COHOES_NY/",
+ "thumbDir": "https://usgs-nims-images.s3.amazonaws.com/thumbnail/NY_MOHAWK_RIVER_AT_COHOES_NY/",
+ "smallDir": "https://usgs-nims-images.s3.amazonaws.com/720/NY_MOHAWK_RIVER_AT_COHOES_NY/",
+ "tlDir": "https://usgs-nims-images.s3.amazonaws.com/timelapse/NY_MOHAWK_RIVER_AT_COHOES_NY/",
+ "ingest": {
+  "period": "daylight",
+  "intr": 60,
+  "specificArr": []
+ },
+ "locus": "aws"
+}

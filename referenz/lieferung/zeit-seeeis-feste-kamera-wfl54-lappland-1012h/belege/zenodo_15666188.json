@@ -1,0 +1,157 @@
+{
+ "created": "2025-07-11T10:34:41.865407+00:00",
+ "modified": "2025-07-11T10:34:42.192197+00:00",
+ "id": 15666188,
+ "conceptrecid": "15666187",
+ "doi": "10.5281/zenodo.15666188",
+ "conceptdoi": "10.5281/zenodo.15666187",
+ "doi_url": "https://doi.org/10.5281/zenodo.15666188",
+ "metadata": {
+  "title": "Time-Lapse Records of Lake Ice Phenology from 10 Small Arctic Lakes in North-West Finnish Lapland, 2020\u200a\u200a\u2013\u200a\u20602022",
+  "doi": "10.5281/zenodo.15666188",
+  "publication_date": "2025-07-11",
+  "description": "<p>Field camera records, capturing the freezing (ice-on) and melting (ice-off) progression of 10 small lakes in north-west Finnish Lapland from fall 2020 to spring 2022. One trail camera (Willfine 4.0 P-CG, 100&deg; FOV) was installed along the shore of each study lake. At low elevations (&lt; 300 m a.s.l.), cameras were positioned at by the lakeshoreline, approx. 2 m above ground. At high elevations (&gt; 700 m a.s.l.), cameras stood at distances of 50&ndash;150 m from the shoreline, 5&ndash;15 m above the lake. Most of each lake's surface is in frame (see overview figure). Images were recorded bi-hourly. Records of the following lakes are included:</p>\n<div>\n<table style=\"width: 100%; border-collapse: collapse; border-width: 0.5px; border-spacing: 0px; height: 1007px;\">\n<tbody>\n<tr style=\"height: 80px;\">\n<td style=\"width: 23.262411%; border-width: 0.5px; height: 80px;\">\n<p><a name=\"T1\"></a><strong>Lake</strong></p>\n</td>\n<td style=\"width: 15.035461%; border-width: 0.5px; height: 80px;\">\n<p><strong>Coordinates</strong></p>\n</td>\n<td style=\"width: 10.969267%; border-width: 0.5px; height: 80px;\">\n<p><strong>Elevation</strong></p>\n</td>\n<td style=\"width: 8.132388%; border-width: 0.5px; height: 80px;\">\n<p><strong>Area</strong></p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 80px;\">\n<p><strong>Max. </strong></p>\n<p><strong>depth</strong></p>\n</td>\n<td style=\"width: 8.132388%; border-width: 0.5px; height: 80px;\">\n<p><strong>Secchi </strong></p>\n<p><strong>depth</strong></p>\n</td>\n<td style=\"width: 27.51773%; border-width: 0.5px; height: 80px;\" colspan=\"4\">\n<p><strong>Field records</strong></p>\n</td>\n</tr>\n<tr style=\"height: 47px;\">\n<td style=\"width: 23.262411%; border-width: 0.5px; height: 47px;\">\n<p>&nbsp;</p>\n</td>\n<td style=\"width: 15.035461%; border-width: 0.5px; height: 47px;\">\n<p>[&deg;N, &deg;E]</p>\n</td>\n<td style=\"width: 10.969267%; border-width: 0.5px; height: 47px;\">\n<p>[m a.s.l.]</p>\n</td>\n<td style=\"width: 8.132388%; border-width: 0.5px; height: 47px;\">\n<p>[ha]</p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 47px;\">\n<p>[m]</p>\n</td>\n<td style=\"width: 8.132388%; border-width: 0.5px; height: 47px;\">\n<p>[m]</p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 47px;\">\n<p>On 20</p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 47px;\">\n<p>Off 21</p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 47px;\">\n<p>On 21</p>\n</td>\n<td style=\"width: 6.808511%; border-width: 0.5px; height: 47px;\">\n<p>Off 22</p>\n</td>\n</tr>\n<tr style=\"height: 80px;\">\n<td style=\"width: 23.262411%; border-width: 0.5px; height: 80px;\">\n<p><strong>wfl5</strong></p>\n<p>J&auml;nkk&auml;j&auml;rvi</p>\n</td>\n<td style=\"width: 15.035461%; border-width: 0.5px; height: 80px;\">\n<p>68.099,</p>\n<p>23.394</p>\n</td>\n<td style=\"width: 10.969267%; border-width: 0.5px; height: 80px;\">\n<p>248</p>\n</td>\n<td style=\"width: 8.132388%; border-width: 0.5px; height: 80px;\">\n<p>4.3</p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 80px;\">\n<p>3.4</p>\n</td>\n<td style=\"width: 8.132388%; border-width: 0.5px; height: 80px;\">\n<p>2.7</p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 80px;\">\n<p>x</p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 80px;\">\n<p>&nbsp;</p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 80px;\">\n<p>&nbsp;</p>\n</td>\n<td style=\"width: 6.808511%; border-width: 0.5px; height: 80px;\">\n<p>x</p>\n</td>\n</tr>\n<tr style=\"height: 80px;\">\n<td style=\"width: 23.262411%; border-width: 0.5px; height: 80px;\">\n<p><strong>wfl29</strong></p>\n<p>Etu-Vuossij&auml;rvi</p>\n</td>\n<td style=\"width: 15.035461%; border-width: 0.5px; height: 80px;\">\n<p>68.100,</p>\n<p>23.412</p>\n</td>\n<td style=\"width: 10.969267%; border-width: 0.5px; height: 80px;\">\n<p>246</p>\n</td>\n<td style=\"width: 8.132388%; border-width: 0.5px; height: 80px;\">\n<p>4.0</p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 80px;\">\n<p>8.5</p>\n</td>\n<td style=\"width: 8.132388%; border-width: 0.5px; height: 80px;\">\n<p>3.0</p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 80px;\">\n<p>x</p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 80px;\">\n<p>x</p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 80px;\">\n<p>x</p>\n</td>\n<td style=\"width: 6.808511%; border-width: 0.5px; height: 80px;\">\n<p>x</p>\n</td>\n</tr>\n<tr style=\"height: 80px;\">\n<td style=\"width: 23.262411%; border-width: 0.5px; height: 80px;\">\n<p><strong>wfl6</strong></p>\n<p>Kirjoituskannonriipi</p>\n</td>\n<td style=\"width: 15.035461%; border-width: 0.5px; height: 80px;\">\n<p>68.128,</p>\n<p>23.355</p>\n</td>\n<td style=\"width: 10.969267%; border-width: 0.5px; height: 80px;\">\n<p>251</p>\n</td>\n<td style=\"width: 8.132388%; border-width: 0.5px; height: 80px;\">\n<p>1.5</p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 80px;\">\n<p>4.3</p>\n</td>\n<td style=\"width: 8.132388%; border-width: 0.5px; height: 80px;\">\n<p>&ge; 4.3</p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 80px;\">\n<p>x</p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 80px;\">\n<p>&nbsp;</p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 80px;\">\n<p>&nbsp;</p>\n</td>\n<td style=\"width: 6.808511%; border-width: 0.5px; height: 80px;\">\n<p>&nbsp;</p>\n</td>\n</tr>\n<tr style=\"height: 80px;\">\n<td style=\"width: 23.262411%; border-width: 0.5px; height: 80px;\">\n<p><strong>wfl30</strong></p>\n</td>\n<td style=\"width: 15.035461%; border-width: 0.5px; height: 80px;\">\n<p>68.132,</p>\n<p>23.357</p>\n</td>\n<td style=\"width: 10.969267%; border-width: 0.5px; height: 80px;\">\n<p>251</p>\n</td>\n<td style=\"width: 8.132388%; border-width: 0.5px; height: 80px;\">\n<p>1.3</p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 80px;\">\n<p>4.0</p>\n</td>\n<td style=\"width: 8.132388%; border-width: 0.5px; height: 80px;\">\n<p>3.1</p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 80px;\">\n<p>x</p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 80px;\">\n<p>x</p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 80px;\">\n<p>x</p>\n</td>\n<td style=\"width: 6.808511%; border-width: 0.5px; height: 80px;\">\n<p>&nbsp;</p>\n</td>\n</tr>\n<tr style=\"height: 80px;\">\n<td style=\"width: 23.262411%; border-width: 0.5px; height: 80px;\">\n<p><strong>wfl11</strong></p>\n<p>Pikku Saarij&auml;rvi</p>\n</td>\n<td style=\"width: 15.035461%; border-width: 0.5px; height: 80px;\">\n<p>68.398,</p>\n<p>22.853</p>\n</td>\n<td style=\"width: 10.969267%; border-width: 0.5px; height: 80px;\">\n<p>313</p>\n</td>\n<td style=\"width: 8.132388%; border-width: 0.5px; height: 80px;\">\n<p>2.2</p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 80px;\">\n<p>4.0</p>\n</td>\n<td style=\"width: 8.132388%; border-width: 0.5px; height: 80px;\">\n<p>&ge; 4.0</p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 80px;\">\n<p>x</p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 80px;\">\n<p>&nbsp;</p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 80px;\">\n<p>x</p>\n</td>\n<td style=\"width: 6.808511%; border-width: 0.5px; height: 80px;\">\n<p>x</p>\n</td>\n</tr>\n<tr style=\"height: 80px;\">\n<td style=\"width: 23.262411%; border-width: 0.5px; height: 80px;\">\n<p><strong>wfl12</strong></p>\n</td>\n<td style=\"width: 15.035461%; border-width: 0.5px; height: 80px;\">\n<p>68.442,</p>\n<p>22.590</p>\n</td>\n<td style=\"width: 10.969267%; border-width: 0.5px; height: 80px;\">\n<p>333</p>\n</td>\n<td style=\"width: 8.132388%; border-width: 0.5px; height: 80px;\">\n<p>2.0</p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 80px;\">\n<p>1.9</p>\n</td>\n<td style=\"width: 8.132388%; border-width: 0.5px; height: 80px;\">\n<p>&ge; 1.9</p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 80px;\">\n<p>x</p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 80px;\">\n<p>&nbsp;</p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 80px;\">\n<p>&nbsp;</p>\n</td>\n<td style=\"width: 6.808511%; border-width: 0.5px; height: 80px;\">\n<p>&nbsp;</p>\n</td>\n</tr>\n<tr style=\"height: 80px;\">\n<td style=\"width: 23.262411%; border-width: 0.5px; height: 80px;\">\n<p><strong>wfl13</strong></p>\n</td>\n<td style=\"width: 15.035461%; border-width: 0.5px; height: 80px;\">\n<p>68.468,</p>\n<p>22.432</p>\n</td>\n<td style=\"width: 10.969267%; border-width: 0.5px; height: 80px;\">\n<p>323</p>\n</td>\n<td style=\"width: 8.132388%; border-width: 0.5px; height: 80px;\">\n<p>2.6</p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 80px;\">\n<p>4.0</p>\n</td>\n<td style=\"width: 8.132388%; border-width: 0.5px; height: 80px;\">\n<p>&ge; 4.0</p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 80px;\">\n<p>x</p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 80px;\">\n<p>x</p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 80px;\">\n<p>x</p>\n</td>\n<td style=\"width: 6.808511%; border-width: 0.5px; height: 80px;\">\n<p>x</p>\n</td>\n</tr>\n<tr style=\"height: 80px;\">\n<td style=\"width: 23.262411%; border-width: 0.5px; height: 80px;\">\n<p><strong>wfl54</strong></p>\n</td>\n<td style=\"width: 15.035461%; border-width: 0.5px; height: 80px;\">\n<p>69.033,</p>\n<p>21.120</p>\n</td>\n<td style=\"width: 10.969267%; border-width: 0.5px; height: 80px;\">\n<p>797</p>\n</td>\n<td style=\"width: 8.132388%; border-width: 0.5px; height: 80px;\">\n<p>9.3</p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 80px;\">\n<p>8.0</p>\n</td>\n<td style=\"width: 8.132388%; border-width: 0.5px; height: 80px;\">\n<p>7.0</p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 80px;\">\n<p>x</p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 80px;\">\n<p>&nbsp;</p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 80px;\">\n<p>x</p>\n</td>\n<td style=\"width: 6.808511%; border-width: 0.5px; height: 80px;\">\n<p>x</p>\n</td>\n</tr>\n<tr style=\"height: 80px;\">\n<td style=\"width: 23.262411%; border-width: 0.5px; height: 80px;\">\n<p><strong>wfl55</strong></p>\n<p>J&aacute;gonaj&aacute;vri</p>\n</td>\n<td style=\"width: 15.035461%; border-width: 0.5px; height: 80px;\">\n<p>69.057,</p>\n<p>21.211</p>\n</td>\n<td style=\"width: 10.969267%; border-width: 0.5px; height: 80px;\">\n<p>774</p>\n</td>\n<td style=\"width: 8.132388%; border-width: 0.5px; height: 80px;\">\n<p>20.4</p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 80px;\">\n<p>2.0</p>\n</td>\n<td style=\"width: 8.132388%; border-width: 0.5px; height: 80px;\">\n<p>&ge; 2.0</p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 80px;\">\n<p>&nbsp;</p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 80px;\">\n<p>&nbsp;</p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 80px;\">\n<p>x</p>\n</td>\n<td style=\"width: 6.808511%; border-width: 0.5px; height: 80px;\">\n<p>&nbsp;</p>\n</td>\n</tr>\n<tr style=\"height: 80px;\">\n<td style=\"width: 23.262411%; border-width: 0.5px; height: 80px;\">\n<p><strong>wfl56</strong></p>\n</td>\n<td style=\"width: 15.035461%; border-width: 0.5px; height: 80px;\">\n<p>69.173,</p>\n<p>21.046</p>\n</td>\n<td style=\"width: 10.969267%; border-width: 0.5px; height: 80px;\">\n<p>1011</p>\n</td>\n<td style=\"width: 8.132388%; border-width: 0.5px; height: 80px;\">\n<p>9.6</p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 80px;\">\n<p>15.0</p>\n</td>\n<td style=\"width: 8.132388%; border-width: 0.5px; height: 80px;\">\n<p>&ge; 15.0</p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 80px;\">\n<p>x</p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 80px;\">\n<p>x</p>\n</td>\n<td style=\"width: 6.903073%; border-width: 0.5px; height: 80px;\">\n<p>&nbsp;</p>\n</td>\n<td style=\"width: 6.808511%; border-width: 0.5px; height: 80px;\">\n<p>&nbsp;</p>\n</td>\n</tr>\n</tbody>\n</table>\n</div>\n<p>&nbsp;</p>\n<p><strong>Note:</strong> Files are named after their creation date and time. Due to camera-internal time resetting, some field records' EXIF dates had to be reconstructed. The following table lists records with <strong>incorrect</strong> timestamps and their correction.</p>\n<div>\n<table style=\"border-collapse: collapse; width: 100%; height: 133px; border-width: 0.5px;\"><colgroup><col style=\"width: 24.952741%;\"><col style=\"width: 24.952741%;\"><col style=\"width: 24.952741%;\"><col style=\"width: 24.952741%;\"></colgroup>\n<tbody>\n<tr style=\"height: 19px;\">\n<td style=\"height: 19px; border-width: 0.5px;\"><strong>Lake</strong></td>\n<td style=\"height: 19px; border-width: 0.5px;\"><strong>Season</strong></td>\n<td style=\"height: 19px; border-width: 0.5px;\"><strong>Incorrectly labeled starting date</strong></td>\n<td style=\"height: 19px; border-width: 0.5px;\"><strong>Correct starting date</strong></td>\n</tr>\n<tr style=\"height: 19px;\">\n<td style=\"height: 19px; border-width: 0.5px;\"><strong>wfl5</strong></td>\n<td style=\"height: 19px; border-width: 0.5px;\">Ice-off 2022</td>\n<td style=\"height: 19px; border-width: 0.5px;\">2022.05.15_06.00</td>\n<td style=\"height: 19px; border-width: 0.5px;\">2022.05.12_06.00</td>\n</tr>\n<tr style=\"height: 19px;\">\n<td style=\"height: 19px; border-width: 0.5px;\"><strong>wfl30</strong></td>\n<td style=\"height: 19px; border-width: 0.5px;\">Ice-off 2021</td>\n<td style=\"height: 19px; border-width: 0.5px;\">2021.05.15_10.00</td>\n<td style=\"height: 19px; border-width: 0.5px;\">2021.05.16_10.00</td>\n</tr>\n<tr style=\"height: 19px;\">\n<td style=\"height: 19px; border-width: 0.5px;\"><strong>wfl11</strong></td>\n<td style=\"height: 19px; border-width: 0.5px;\">Ice-off 2022</td>\n<td style=\"height: 19px; border-width: 0.5px;\">2022.05.18_04.39</td>\n<td style=\"height: 19px; border-width: 0.5px;\">2022.05.19_04.39</td>\n</tr>\n<tr style=\"height: 19px;\">\n<td style=\"height: 19px; border-width: 0.5px;\"><strong>wfl13</strong></td>\n<td style=\"height: 19px; border-width: 0.5px;\">Ice-off 2022</td>\n<td style=\"height: 19px; border-width: 0.5px;\">2022.05.13_20.20</td>\n<td style=\"height: 19px; border-width: 0.5px;\">2022.05.14_20.20</td>\n</tr>\n<tr style=\"height: 19px;\">\n<td style=\"height: 19px; border-width: 0.5px;\"><strong>wfl55</strong></td>\n<td style=\"height: 19px; border-width: 0.5px;\">Ice-on 2021</td>\n<td style=\"height: 19px; border-width: 0.5px;\">2021.09.07_09.30</td>\n<td style=\"height: 19px; border-width: 0.5px;\">2021.10.07_09.30</td>\n</tr>\n<tr style=\"height: 19px;\">\n<td style=\"height: 19px; border-width: 0.5px;\"><strong>wfl56</strong></td>\n<td style=\"height: 19px; border-width: 0.5px;\">Ice-off 2021</td>\n<td style=\"height: 19px; border-width: 0.5px;\">2021.05.18_14.00</td>\n<td style=\"height: 19px; border-width: 0.5px;\">2021.05.19_14.00</td>\n</tr>\n</tbody>\n</table>\n</div>",
+  "access_right": "open",
+  "creators": [
+   {
+    "name": "Weckstr\u00f6m, Jan",
+    "affiliation": "University of Helsinki",
+    "orcid": "0000-0001-5604-617X"
+   },
+   {
+    "name": "Str\u00f6tz, Ludwig",
+    "affiliation": "University of Helsinki",
+    "orcid": "0009-0004-6324-4253"
+   },
+   {
+    "name": "Heikkil\u00e4, Maija",
+    "affiliation": "University of Helsinki",
+    "orcid": "0000-0003-3885-8670"
+   },
+   {
+    "name": "Weckstr\u00f6m, Kaarina",
+    "affiliation": "University of Helsinki",
+    "orcid": "0000-0002-3889-0788"
+   }
+  ],
+  "keywords": [
+   "Subarctic",
+   "Arctic",
+   "In Situ Observations",
+   "Finland",
+   "Ice Phenology",
+   "Lake"
+  ],
+  "dates": [
+   {
+    "type": "collected",
+    "description": "Time-lapse collection period",
+    "start": "2020-09",
+    "end": "2022-06"
+   }
+  ],
+  "version": "1",
+  "resource_type": {
+   "title": "Dataset",
+   "type": "dataset"
+  },
+  "license": {
+   "id": "cc-by-4.0"
+  },
+  "relations": {
+   "version": [
+    {
+     "index": 0,
+     "is_last": true,
+     "parent": {
+      "pid_type": "recid",
+      "pid_value": "15666187"
+     }
+    }
+   ]
+  }
+ },
+ "title": "Time-Lapse Records of Lake Ice Phenology from 10 Small Arctic Lakes in North-West Finnish Lapland, 2020\u200a\u200a\u2013\u200a\u20602022",
+ "links": {
+  "self": "https://zenodo.org/api/records/15666188",
+  "self_html": "https://zenodo.org/records/15666188",
+  "preview_html": "https://zenodo.org/records/15666188?preview=1",
+  "doi": "https://doi.org/10.5281/zenodo.15666188",
+  "self_doi": "https://doi.org/10.5281/zenodo.15666188",
+  "self_doi_html": "https://zenodo.org/doi/10.5281/zenodo.15666188",
+  "reserve_doi": "https://zenodo.org/api/records/15666188/draft/pids/doi",
+  "parent": "https://zenodo.org/api/records/15666187",
+  "parent_html": "https://zenodo.org/records/15666187",
+  "parent_doi": "https://doi.org/10.5281/zenodo.15666187",
+  "parent_doi_html": "https://zenodo.org/doi/10.5281/zenodo.15666187",
+  "self_iiif_manifest": "https://zenodo.org/api/iiif/record:15666188/manifest",
+  "self_iiif_sequence": "https://zenodo.org/api/iiif/record:15666188/sequence/default",
+  "files": "https://zenodo.org/api/records/15666188/files",
+  "media_files": "https://zenodo.org/api/records/15666188/media-files",
+  "thumbnails": {
+   "10": "https://zenodo.org/api/iiif/record:15666188:Camera_Sites.pdf/full/%5E10,/0/default.jpg",
+   "50": "https://zenodo.org/api/iiif/record:15666188:Camera_Sites.pdf/full/%5E50,/0/default.jpg",
+   "100": "https://zenodo.org/api/iiif/record:15666188:Camera_Sites.pdf/full/%5E100,/0/default.jpg",
+   "250": "https://zenodo.org/api/iiif/record:15666188:Camera_Sites.pdf/full/%5E250,/0/default.jpg",
+   "750": "https://zenodo.org/api/iiif/record:15666188:Camera_Sites.pdf/full/%5E750,/0/default.jpg",
+   "1200": "https://zenodo.org/api/iiif/record:15666188:Camera_Sites.pdf/full/%5E1200,/0/default.jpg"
+  },
+  "latest": "https://zenodo.org/api/records/15666188/versions/latest",
+  "latest_html": "https://zenodo.org/records/15666188/latest",
+  "versions": "https://zenodo.org/api/records/15666188/versions",
+  "draft": "https://zenodo.org/api/records/15666188/draft",
+  "access_links": "https://zenodo.org/api/records/15666188/access/links",
+  "access_grants": "https://zenodo.org/api/records/15666188/access/grants",
+  "access_users": "https://zenodo.org/api/records/15666188/access/users",
+  "access_request": "https://zenodo.org/api/records/15666188/access/request",
+  "access": "https://zenodo.org/api/records/15666188/access",
+  "communities": "https://zenodo.org/api/records/15666188/communities",
+  "communities-suggestions": "https://zenodo.org/api/records/15666188/communities-suggestions",
+  "request_deletion": "https://zenodo.org/api/records/15666188/request-deletion",
+  "file_modification": "https://zenodo.org/api/records/15666188/file-modification",
+  "quota_increase": "https://zenodo.org/api/records/15666188/quota-increase",
+  "requests": "https://zenodo.org/api/records/15666188/requests"
+ },
+ "updated": "2025-07-11T10:34:42.192197+00:00",
+ "recid": "15666188",
+ "revision": 4,
+ "files": [
+  {
+   "id": "a330870e-c163-4e16-823c-8ab833cfcfd3",
+   "key": "Ice_Pictures.zip",
+   "size": 12606806419,
+   "checksum": "md5:321f5ce7445c90f457e8c0b21b32dd32",
+   "links": {
+    "self": "https://zenodo.org/api/records/15666188/files/Ice_Pictures.zip/content"
+   }
+  },
+  {
+   "id": "9d836603-b545-4bcb-87af-0fa634794eab",
+   "key": "Camera_Sites.pdf",
+   "size": 4144797,
+   "checksum": "md5:84f0e1f274200b01522da9cdd9abca68",
+   "links": {
+    "self": "https://zenodo.org/api/records/15666188/files/Camera_Sites.pdf/content"
+   }
+  }
+ ],
+ "swh": {},
+ "owners": [
+  {
+   "id": "1343452"
+  }
+ ],
+ "status": "published",
+ "stats": {
+  "downloads": 2294,
+  "unique_downloads": 438,
+  "views": 456,
+  "unique_views": 437,
+  "version_downloads": 2294,
+  "version_unique_downloads": 438,
+  "version_unique_views": 437,
+  "version_views": 456
+ },
+ "state": "done",
+ "submitted": true
+}

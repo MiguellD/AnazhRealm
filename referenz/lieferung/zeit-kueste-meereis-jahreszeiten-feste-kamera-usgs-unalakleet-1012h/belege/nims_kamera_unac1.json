@@ -1,0 +1,27 @@
+{
+ "camId": "AK_Unalakleet_C1",
+ "nwisId": "999999",
+ "camName": "Unalakleet C1",
+ "camDesc": "Evaluation of coastal change, sea-ice dynamics, beach slope. CAMERA 1",
+ "lat": "63.875909",
+ "lng": "-160.7955352",
+ "stateAbrv": "AK",
+ "tz": "US/Alaska",
+ "createdDate": "2023-03-30T18:58:02.933Z",
+ "modifiedDate": "2023-03-30T18:58:02.933Z",
+ "newestImageDT": "2026-12-10T02:30:02.000Z",
+ "TL_enabled": true,
+ "TL_lastGeneratedDT": "2026-12-10T04:40:52.437Z",
+ "TL_lastImageUsedDT": "2026-12-10T02:30:02.000Z",
+ "hideCam": false,
+ "overlayDir": "https://usgs-nims-images.s3.amazonaws.com/overlay/AK_Unalakleet_C1/",
+ "thumbDir": "https://usgs-nims-images.s3.amazonaws.com/thumbnail/AK_Unalakleet_C1/",
+ "smallDir": "https://usgs-nims-images.s3.amazonaws.com/720/AK_Unalakleet_C1/",
+ "tlDir": "https://usgs-nims-images.s3.amazonaws.com/timelapse/AK_Unalakleet_C1/",
+ "ingest": {
+  "period": "247",
+  "intr": 30,
+  "specificArr": []
+ },
+ "locus": "aws"
+}

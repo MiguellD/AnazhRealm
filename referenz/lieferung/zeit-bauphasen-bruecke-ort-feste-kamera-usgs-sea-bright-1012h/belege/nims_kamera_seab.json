@@ -1,0 +1,28 @@
+{
+ "camId": "NJ_Shrewsbury_River_at_Sea_Bright",
+ "nwisId": "01407600",
+ "camName": "Shrewsbury River at Sea Bright",
+ "camDesc": "Shrewsbury River at Sea Bright, NJ",
+ "lat": "40.36555556",
+ "lng": "-73.9747222",
+ "stateAbrv": "NJ",
+ "tz": "US/Eastern",
+ "createdDate": "2024-06-19T17:09:26.549Z",
+ "modifiedDate": "2025-12-04T15:06:30.226Z",
+ "newestImageDT": "2026-12-10T14:48:22.000Z",
+ "TL_enabled": true,
+ "TL_lastGeneratedDT": "2026-12-10T13:20:52.592Z",
+ "TL_lastImageUsedDT": "2026-12-10T13:12:21.000Z",
+ "hideCam": false,
+ "overlayDir": "https://usgs-nims-images.s3.amazonaws.com/overlay/NJ_Shrewsbury_River_at_Sea_Bright/",
+ "thumbDir": "https://usgs-nims-images.s3.amazonaws.com/thumbnail/NJ_Shrewsbury_River_at_Sea_Bright/",
+ "smallDir": "https://usgs-nims-images.s3.amazonaws.com/720/NJ_Shrewsbury_River_at_Sea_Bright/",
+ "tlDir": "https://usgs-nims-images.s3.amazonaws.com/timelapse/NJ_Shrewsbury_River_at_Sea_Bright/",
+ "ingest": {
+  "period": "247",
+  "intr": 12,
+  "hourlyStart": true,
+  "specificArr": []
+ },
+ "locus": "aws"
+}

@@ -1,0 +1,46 @@
+2026-12-10, Zuercher Zeit. Die Uhrzeiten sind Zeilen des Maschinenprotokolls (log/suchlog.txt, log/ov_log.txt) oder Dateizeiten der Zwischenstaende auf der Box (ls -l). Reihenfolge der Quellen: Commons, Openverse, iNaturalist, US-Behoerden, CC-BY-Zeitschriften; zusaetzlich Zenodo (Datensaetze) und die USGS-Bilddatenbank NIMS. Wo eine Quelle fuer ein Thema nicht passt, steht der Grund.
+Maschinenprotokoll der Suchlaeufe von Runde 1012h (Datum Uhrzeit, Quelle, Suchbegriff, Trefferzahl; bei Zenodo bedeutet die Zahl hinter gesamt die Gesamttrefferzahl der Suche, davor die Zahl der Treffer mit offener Lizenz auf den ersten zwei Ergebnisseiten):
+2026-12-10 15:38	USGS NIMS /cameras + listFiles(recent=false,limit=1)	Alle 1457 Kameras: aeltestes Bild je Kamera abgefragt	1387 mit Bildern, 0 Fehler
+2026-12-10 15:43	Zenodo type=dataset	bird nest webcam images dataset	20 offene Treffer (gesamt 229666)
+2026-12-10 15:43	Zenodo type=dataset	fixed camera village street time-lapse images	10 offene Treffer (gesamt 63431)
+2026-12-10 15:43	Zenodo type=dataset	nest box camera images	18 offene Treffer (gesamt 39063)
+2026-12-10 15:43	Zenodo type=dataset	nest camera time-lapse images year	10 offene Treffer (gesamt 71715)
+2026-12-10 15:43	Zenodo type=dataset	penguin time-lapse camera images colony	9 offene Treffer (gesamt 52086)
+2026-12-10 15:43	Zenodo type=dataset	remote camera images same site winter summer wildlife dataset	15 offene Treffer (gesamt 272003)
+2026-12-10 15:43	Zenodo type=dataset	seabird colony camera images time-lapse	9 offene Treffer (gesamt 52075)
+2026-12-10 15:43	Zenodo type=dataset	time-lapse camera harbor images year	10 offene Treffer (gesamt 71084)
+2026-12-10 15:43	Zenodo type=dataset	trail camera images same location across seasons ungulates	11 offene Treffer (gesamt 131734)
+2026-12-10 15:43	Zenodo type=dataset	webcam images town square year images dataset	35 offene Treffer (gesamt 240865)
+2026-12-10 15:43	Zenodo type=dataset	wildlife camera trap images seasons same camera snow summer	20 offene Treffer (gesamt 77643)
+2026-12-10 15:53	Commons (API, Namespace Datei+Kategorie)	Category:Webcam images	15 Treffer gezeigt (gesamt 32)
+2026-12-10 15:53	Commons (API, Namespace Datei+Kategorie)	fixed camera same view all seasons town	15 Treffer gezeigt (gesamt 1457)
+2026-12-10 15:53	Commons (API, Namespace Datei+Kategorie)	nest box camera chicks images	15 Treffer gezeigt (gesamt 109)
+2026-12-10 15:53	Commons (API, Namespace Datei+Kategorie)	time-lapse images harbor season boats	15 Treffer gezeigt (gesamt 365)
+2026-12-10 15:53	Commons (API, Namespace Datei+Kategorie)	webcam time-lapse village year	0 Treffer gezeigt (gesamt 0)
+2026-12-10 15:53	Commons (API, Namespace Datei+Kategorie)	wildlife camera trap same location seasons	15 Treffer gezeigt (gesamt 194)
+2026-12-10 15:54	Openverse	-	camera trap fox seasons	0
+2026-12-10 15:54	Openverse	-	harbor webcam same view	1
+2026-12-10 15:54	Openverse	-	nest box camera	20
+2026-12-10 15:54	Openverse	-	town square webcam	2
+2026-12-10 15:54	Openverse	-	village webcam time-lapse	0
+2026-12-10 15:54	iNaturalist (API /v1/projects)	camera trap	43 Projekte gesamt
+2026-12-10 15:54	iNaturalist (API /v1/projects)	nest camera	0 Projekte gesamt
+2026-12-10 15:54	iNaturalist (API /v1/projects)	webcam time-lapse	0 Projekte gesamt
+
+Weitere Schritte, Uhrzeiten aus Dateizeiten der Zwischenstaende auf der Box:
+- 15:30 NIMS-Kameraliste (1457 Kameras) geladen, 15:38 je Kamera das aelteste Bild abgefragt (tools/screen.py), 372 Kameras mit Bildern ab 2023-07 und noch heute behalten; Miniaturen 15:39; 36 nach Beschreibung gewaehlte angesehen (cand/usheet_pick_*.jpg).
+- 15:42 Bilder je Zieltag nahe 12:00 Ortszeit ueber listFiles mit Tagesfenster geladen (tools/usgs_pull.py), Kontaktboegen cand/usheet_unac1_*.jpg gesichtet.
+
+Verworfene oder nicht verwendete Treffer dieser Runde (Grund):
+- Zenodo 2424684 „Daily images of Suldenferner“ (Gletscherkamera in der Ortlergruppe, ein Bild pro Tag um 10:00, CC BY 4.0): eine echte feste Reihe, aber das Zip 2016 hat 366 Bilder mit im Mittel 7,4 MB je Bild (Zip-Verzeichnis gelesen); sechs Bilder wuerden schon 44 MB brauchen, deshalb fuer die Grenze von 150 MB nicht genommen; Kandidat fuer eine Runde mit mehr Platz.
+- Zenodo 17714903 „Town Square Activity Detection Dataset“ (Marktplatz von Sant Mateu, Spanien): enthaelt nur CSV-Tabellen mit Erkennungen, keine Bilder.
+- Zenodo 5172214 „Investigating automated bird detection from webcams“: Trainingsbilder aus Livestreams der Cornell Lab of Ornithology; der Datensatz steht auf CC BY 4.0, die Rechte an den Livebildern selbst sind nicht belegt, und es sind keine Reihen vom gleichen Standpunkt ueber Jahreszeiten; nicht verwendet.
+- Zenodo 11440456 „Camera trap data Amsterdamse Waterleidingduinen“: nur pilot1 (August 2021 bis Dezember 2022) hat Kameras mit langem Einsatz; pilot2 (ein Standort, bis Maerz 2022) und pilot3 (nur Maerz 2023) sind zu kurz. Die dritte Kamera des Pakets pilot1 (AWD 4) habe ich nicht gesichtet.
+- Zenodo 15029094 und 19075864 „Phenomenological images CL-CAM1B, Crater Lake, Deception Island“ (CC BY 4.0): gleiche Art von Reihe wie Limnopolar Lake, nicht gezogen (je etwa 1,3 GB Zip).
+- Zenodo 15666188 weitere Seen des Datensatzes (WFL5, WFL11, WFL13, WFL29, WFL30, WFL55, WFL56): nicht gezogen, nur WFL54 (Groesse).
+- Zenodo-Treffer wie Kamerafallen- und Vogelnest-Datensaetze (zum Beispiel 14508932 „Rhode Island wildlife camera trap survey“, 11 MB, nur Tabellen; 23533328 „Bird usage of wood ant colonies“, ohne Bilddateien im Zip-Verzeichnis geprueft nicht gesichtet): keine Bildreihe vom gleichen Standpunkt ueber Jahreszeiten, die ich belegen konnte.
+- Commons (API-Suche, Dateien und Kategorien): die Treffer waren Buchscans und PDF-Dateien; die Kategorie „Mount Rainier National Park Air Quality Webcam Images“ hat nur 19 Dateien vom 14. bis 22. Januar 2025 (schon in Runde 1012e bearbeitet). Kein weiterer Treffer mit fester Kamera ueber Jahreszeiten.
+- Openverse-Suchen („village webcam time-lapse“, „town square webcam“, „harbor webcam same view“, „camera trap fox seasons“, „nest box camera“): einzelne Flickr- und Geograph-Fotos, keine Reihen vom festen Standpunkt.
+- iNaturalist (Projektsuche „camera trap“, „webcam time-lapse“, „nest camera“): Beobachtungsprojekte mit Einzelfotos von wechselnden Standpunkten, keine feste Kamera; keine Bilder entnommen.
+- USGS NIMS: von 1457 Kameras haben 372 ein Bild vor August 2023 und noch Bilder 2026; von allen 372 habe ich Miniaturen geladen, gesichtet habe ich 36 nach Beschreibung ausgewaehlte (Kuesten, Haefen, Orte, Eis). Nicht verwendet: Ashland Breakwater Lighthouse (Bild rosa Farbfehler und Nebel), CoastCam Sand Key, Marconi Beach, Madeira Beach, Isla Verde (Strandkameras erst seit April 2023, Isla Verde dunkel), Colville River bei Umiat und Pend Oreille River bei Newport (Linse beschlagen), Eel River bei Fernbridge (dunkel), Mississippi bei St. Paul (Nachtbild), Atlantic City Inside Thorofare 2024 (40 Bilder gezogen, 32 MB; Ort weit entfernt, Wasser und Himmel dominieren, nicht geliefert), Reynolds Channel 2024 (45 Bilder gezogen, nicht geliefert, 2023 gewaehlt), Kennebec 2023 (von Juni bis November „Current image temporarily unavailable“, deshalb 2025).
+- Zenodo 3461072 Helheim: Kamera A wechselt die Blickrichtung mehrfach (zum Beispiel um etwa +165 Pixel in y zwischen Mai und Juli 2010 gemessen); nur die Bilder, deren Blick zum Referenzbild passt, sind geliefert.

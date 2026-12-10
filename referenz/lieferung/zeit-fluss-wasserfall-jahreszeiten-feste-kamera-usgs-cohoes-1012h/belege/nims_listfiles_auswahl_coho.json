@@ -1,0 +1,236 @@
+[
+ {
+  "target": "2023-01-04",
+  "day": "2023-01-04",
+  "file": "NY_MOHAWK_RIVER_AT_COHOES_NY___2023-01-04T17-00-05Z.jpg",
+  "ts": "2023-01-04T17-00-05Z",
+  "local": "2023-01-04 12:00:05-05:00",
+  "fs": 111972,
+  "camId": "NY_MOHAWK_RIVER_AT_COHOES_NY"
+ },
+ {
+  "target": "2023-01-18",
+  "day": "2023-01-18",
+  "file": "NY_MOHAWK_RIVER_AT_COHOES_NY___2023-01-18T17-00-04Z.jpg",
+  "ts": "2023-01-18T17-00-04Z",
+  "local": "2023-01-18 12:00:04-05:00",
+  "fs": 100824,
+  "camId": "NY_MOHAWK_RIVER_AT_COHOES_NY"
+ },
+ {
+  "target": "2023-02-01",
+  "day": "2023-02-01",
+  "file": "NY_MOHAWK_RIVER_AT_COHOES_NY___2023-02-01T17-00-03Z.jpg",
+  "ts": "2023-02-01T17-00-03Z",
+  "local": "2023-02-01 12:00:03-05:00",
+  "fs": 122808,
+  "camId": "NY_MOHAWK_RIVER_AT_COHOES_NY"
+ },
+ {
+  "target": "2023-02-15",
+  "day": "2023-02-15",
+  "file": "NY_MOHAWK_RIVER_AT_COHOES_NY___2023-02-15T17-00-00Z.jpg",
+  "ts": "2023-02-15T17-00-00Z",
+  "local": "2023-02-15 12:00:00-05:00",
+  "fs": 109964,
+  "camId": "NY_MOHAWK_RIVER_AT_COHOES_NY"
+ },
+ {
+  "target": "2023-03-01",
+  "day": "2023-03-01",
+  "file": "NY_MOHAWK_RIVER_AT_COHOES_NY___2023-03-01T17-00-02Z.jpg",
+  "ts": "2023-03-01T17-00-02Z",
+  "local": "2023-03-01 12:00:02-05:00",
+  "fs": 121665,
+  "camId": "NY_MOHAWK_RIVER_AT_COHOES_NY"
+ },
+ {
+  "target": "2023-03-15",
+  "day": "2023-03-15",
+  "file": "NY_MOHAWK_RIVER_AT_COHOES_NY___2023-03-15T16-00-01Z.jpg",
+  "ts": "2023-03-15T16-00-01Z",
+  "local": "2023-03-15 12:00:01-04:00",
+  "fs": 160928,
+  "camId": "NY_MOHAWK_RIVER_AT_COHOES_NY"
+ },
+ {
+  "target": "2023-03-29",
+  "day": "2023-03-29",
+  "file": "NY_MOHAWK_RIVER_AT_COHOES_NY___2023-03-29T16-00-02Z.jpg",
+  "ts": "2023-03-29T16-00-02Z",
+  "local": "2023-03-29 12:00:02-04:00",
+  "fs": 113400,
+  "camId": "NY_MOHAWK_RIVER_AT_COHOES_NY"
+ },
+ {
+  "target": "2023-04-12",
+  "day": "2023-04-12",
+  "file": "NY_MOHAWK_RIVER_AT_COHOES_NY___2023-04-12T16-00-01Z.jpg",
+  "ts": "2023-04-12T16-00-01Z",
+  "local": "2023-04-12 12:00:01-04:00",
+  "fs": 106804,
+  "camId": "NY_MOHAWK_RIVER_AT_COHOES_NY"
+ },
+ {
+  "target": "2023-04-26",
+  "day": "2023-04-26",
+  "file": "NY_MOHAWK_RIVER_AT_COHOES_NY___2023-04-26T16-00-01Z.jpg",
+  "ts": "2023-04-26T16-00-01Z",
+  "local": "2023-04-26 12:00:01-04:00",
+  "fs": 109081,
+  "camId": "NY_MOHAWK_RIVER_AT_COHOES_NY"
+ },
+ {
+  "target": "2023-05-10",
+  "day": "2023-05-10",
+  "file": "NY_MOHAWK_RIVER_AT_COHOES_NY___2023-05-10T16-00-02Z.jpg",
+  "ts": "2023-05-10T16-00-02Z",
+  "local": "2023-05-10 12:00:02-04:00",
+  "fs": 111240,
+  "camId": "NY_MOHAWK_RIVER_AT_COHOES_NY"
+ },
+ {
+  "target": "2023-05-24",
+  "day": "2023-05-24",
+  "file": "NY_MOHAWK_RIVER_AT_COHOES_NY___2023-05-24T16-00-02Z.jpg",
+  "ts": "2023-05-24T16-00-02Z",
+  "local": "2023-05-24 12:00:02-04:00",
+  "fs": 113017,
+  "camId": "NY_MOHAWK_RIVER_AT_COHOES_NY"
+ },
+ {
+  "target": "2023-06-07",
+  "day": "2023-06-07",
+  "file": "NY_MOHAWK_RIVER_AT_COHOES_NY___2023-06-07T16-00-01Z.jpg",
+  "ts": "2023-06-07T16-00-01Z",
+  "local": "2023-06-07 12:00:01-04:00",
+  "fs": 109111,
+  "camId": "NY_MOHAWK_RIVER_AT_COHOES_NY"
+ },
+ {
+  "target": "2023-06-21",
+  "day": "2023-06-21",
+  "file": "NY_MOHAWK_RIVER_AT_COHOES_NY___2023-06-21T16-00-01Z.jpg",
+  "ts": "2023-06-21T16-00-01Z",
+  "local": "2023-06-21 12:00:01-04:00",
+  "fs": 119744,
+  "camId": "NY_MOHAWK_RIVER_AT_COHOES_NY"
+ },
+ {
+  "target": "2023-07-05",
+  "day": "2023-07-05",
+  "file": "NY_MOHAWK_RIVER_AT_COHOES_NY___2023-07-05T16-00-03Z.jpg",
+  "ts": "2023-07-05T16-00-03Z",
+  "local": "2023-07-05 12:00:03-04:00",
+  "fs": 108464,
+  "camId": "NY_MOHAWK_RIVER_AT_COHOES_NY"
+ },
+ {
+  "target": "2023-07-19",
+  "day": "2023-07-19",
+  "file": "NY_MOHAWK_RIVER_AT_COHOES_NY___2023-07-19T16-00-03Z.jpg",
+  "ts": "2023-07-19T16-00-03Z",
+  "local": "2023-07-19 12:00:03-04:00",
+  "fs": 105455,
+  "camId": "NY_MOHAWK_RIVER_AT_COHOES_NY"
+ },
+ {
+  "target": "2023-08-02",
+  "day": "2023-08-02",
+  "file": "NY_MOHAWK_RIVER_AT_COHOES_NY___2023-08-02T16-00-01Z.jpg",
+  "ts": "2023-08-02T16-00-01Z",
+  "local": "2023-08-02 12:00:01-04:00",
+  "fs": 123555,
+  "camId": "NY_MOHAWK_RIVER_AT_COHOES_NY"
+ },
+ {
+  "target": "2023-08-16",
+  "day": "2023-08-16",
+  "file": "NY_MOHAWK_RIVER_AT_COHOES_NY___2023-08-16T16-00-03Z.jpg",
+  "ts": "2023-08-16T16-00-03Z",
+  "local": "2023-08-16 12:00:03-04:00",
+  "fs": 122008,
+  "camId": "NY_MOHAWK_RIVER_AT_COHOES_NY"
+ },
+ {
+  "target": "2023-08-30",
+  "day": "2023-08-30",
+  "file": "NY_MOHAWK_RIVER_AT_COHOES_NY___2023-08-30T16-00-01Z.jpg",
+  "ts": "2023-08-30T16-00-01Z",
+  "local": "2023-08-30 12:00:01-04:00",
+  "fs": 112986,
+  "camId": "NY_MOHAWK_RIVER_AT_COHOES_NY"
+ },
+ {
+  "target": "2023-09-13",
+  "day": "2023-09-13",
+  "file": "NY_MOHAWK_RIVER_AT_COHOES_NY___2023-09-13T16-00-01Z.jpg",
+  "ts": "2023-09-13T16-00-01Z",
+  "local": "2023-09-13 12:00:01-04:00",
+  "fs": 94299,
+  "camId": "NY_MOHAWK_RIVER_AT_COHOES_NY"
+ },
+ {
+  "target": "2023-09-27",
+  "day": "2023-09-27",
+  "file": "NY_MOHAWK_RIVER_AT_COHOES_NY___2023-09-27T16-00-01Z.jpg",
+  "ts": "2023-09-27T16-00-01Z",
+  "local": "2023-09-27 12:00:01-04:00",
+  "fs": 122627,
+  "camId": "NY_MOHAWK_RIVER_AT_COHOES_NY"
+ },
+ {
+  "target": "2023-10-11",
+  "day": "2023-10-11",
+  "file": "NY_MOHAWK_RIVER_AT_COHOES_NY___2023-10-11T16-00-04Z.jpg",
+  "ts": "2023-10-11T16-00-04Z",
+  "local": "2023-10-11 12:00:04-04:00",
+  "fs": 120631,
+  "camId": "NY_MOHAWK_RIVER_AT_COHOES_NY"
+ },
+ {
+  "target": "2023-10-25",
+  "day": "2023-10-25",
+  "file": "NY_MOHAWK_RIVER_AT_COHOES_NY___2023-10-25T16-00-03Z.jpg",
+  "ts": "2023-10-25T16-00-03Z",
+  "local": "2023-10-25 12:00:03-04:00",
+  "fs": 134783,
+  "camId": "NY_MOHAWK_RIVER_AT_COHOES_NY"
+ },
+ {
+  "target": "2023-11-08",
+  "day": "2023-11-08",
+  "file": "NY_MOHAWK_RIVER_AT_COHOES_NY___2023-11-08T17-00-02Z.jpg",
+  "ts": "2023-11-08T17-00-02Z",
+  "local": "2023-11-08 12:00:02-05:00",
+  "fs": 114729,
+  "camId": "NY_MOHAWK_RIVER_AT_COHOES_NY"
+ },
+ {
+  "target": "2023-11-22",
+  "day": "2023-11-22",
+  "file": "NY_MOHAWK_RIVER_AT_COHOES_NY___2023-11-22T17-00-00Z.jpg",
+  "ts": "2023-11-22T17-00-00Z",
+  "local": "2023-11-22 12:00:00-05:00",
+  "fs": 103278,
+  "camId": "NY_MOHAWK_RIVER_AT_COHOES_NY"
+ },
+ {
+  "target": "2023-12-06",
+  "day": "2023-12-06",
+  "file": "NY_MOHAWK_RIVER_AT_COHOES_NY___2023-12-06T17-00-02Z.jpg",
+  "ts": "2023-12-06T17-00-02Z",
+  "local": "2023-12-06 12:00:02-05:00",
+  "fs": 109859,
+  "camId": "NY_MOHAWK_RIVER_AT_COHOES_NY"
+ },
+ {
+  "target": "2023-12-20",
+  "day": "2023-12-20",
+  "file": "NY_MOHAWK_RIVER_AT_COHOES_NY___2023-12-20T17-00-00Z.jpg",
+  "ts": "2023-12-20T17-00-00Z",
+  "local": "2023-12-20 12:00:00-05:00",
+  "fs": 98444,
+  "camId": "NY_MOHAWK_RIVER_AT_COHOES_NY"
+ }
+]

@@ -1,0 +1,16 @@
+eventID;deploymentID;eventStart;eventEnd;scientificName;count;classificationMethod;classifiedBy;observationType
+2f59049d-12ae-4719-9a17-b4bd246c7bd9;AWD_2_13082021_pilot bc34dfce-8ee3-4e97-870e-d53079b80ce1;2022-03-30T13:30:59+0200;2022-03-30T13:31:02+0200;Vulpes vulpes;1;machine;Western Europe v1 (deprecated);animal
+0c9e82ee-35b8-4d3f-b587-65bc5c61f224;AWD_2_13082021_pilot bc34dfce-8ee3-4e97-870e-d53079b80ce1;2022-04-08T17:13:50+0200;2022-04-08T17:13:54+0200;Vulpes vulpes;1;machine;Western Europe v1 (deprecated);animal
+066cc636-fdf0-4d10-a336-45ac577855ff;AWD_3_13082021_pilot fc4f6806-8b00-4aef-8f08-0fb901143504;2022-07-17T08:32:56+0200;2022-07-17T08:33:14+0200;Oryctolagus cuniculus;1;human;Jitske Schreijer;animal
+933e9723-9d2e-4eb3-af1f-1b27585bf523;AWD_3_13082021_pilot fc4f6806-8b00-4aef-8f08-0fb901143504;2021-12-16T16:42:56+0100;2021-12-16T16:43:00+0100;Oryctolagus cuniculus;1;human;Rotem Zilber;animal
+b5fa812c-28a0-46c7-8890-82f1fe6301aa;AWD_3_13082021_pilot fc4f6806-8b00-4aef-8f08-0fb901143504;2022-01-14T12:03:23+0100;2022-01-14T12:03:27+0100;Oryctolagus cuniculus;1;human;Rotem Zilber;animal
+b5948454-f086-4805-83c9-7daeaced9b85;AWD_2_13082021_pilot bc34dfce-8ee3-4e97-870e-d53079b80ce1;2022-07-11T08:17:18+0200;2022-07-11T08:20:03+0200;Oryctolagus cuniculus;1;machine;Western Europe v2 (deprecated);animal
+e86ec68d-752d-45d0-8f78-0af3f1f2aab2;AWD_2_13082021_pilot bc34dfce-8ee3-4e97-870e-d53079b80ce1;2022-07-29T16:07:51+0200;2022-07-29T16:08:11+0200;Vulpes vulpes;1;human;Jitske Schreijer;animal
+86e76f43-3fc2-4ba4-902a-58fc99a07e9a;AWD_2_13082021_pilot bc34dfce-8ee3-4e97-870e-d53079b80ce1;2022-09-23T11:16:01+0200;2022-09-23T11:16:13+0200;Vulpes vulpes;1;machine;Western Europe v2 (deprecated);animal
+f3edc754-b2ed-47ff-940f-1836604d31af;AWD_2_13082021_pilot bc34dfce-8ee3-4e97-870e-d53079b80ce1;2021-12-18T10:12:27+0100;2021-12-18T10:12:31+0100;Vulpes vulpes;1;machine;Western Europe v1 (deprecated);animal
+d1747922-147d-49b5-8545-895d168f0eac;AWD_2_13082021_pilot bc34dfce-8ee3-4e97-870e-d53079b80ce1;2022-01-24T08:39:41+0100;2022-01-24T08:39:45+0100;Vulpes vulpes;1;human;Rotem Zilber;animal
+07997288-49a1-4166-973f-b48c04a9046b;AWD_3_13082021_pilot fc4f6806-8b00-4aef-8f08-0fb901143504;2022-03-14T17:12:22+0100;2022-03-14T17:12:25+0100;Oryctolagus cuniculus;1;human;Rotem Zilber;animal
+b00cd5e0-4a89-4034-ac8c-34d0e2654abc;AWD_2_13082021_pilot bc34dfce-8ee3-4e97-870e-d53079b80ce1;2022-05-15T16:34:40+0200;2022-05-15T16:34:57+0200;Vulpes vulpes;1;machine;Western Europe v1 (deprecated);animal
+bb7300ce-3424-4c77-a4d8-1ade96b35e6f;AWD_2_13082021_pilot bc34dfce-8ee3-4e97-870e-d53079b80ce1;2022-06-12T09:30:34+0200;2022-06-12T09:30:51+0200;Vulpes vulpes;1;machine;Western Europe v1 (deprecated);animal
+7ea81312-52a6-4539-a129-64d6ac896a5c;AWD_2_13082021_pilot bc34dfce-8ee3-4e97-870e-d53079b80ce1;2022-06-28T08:20:28+0200;2022-06-28T08:20:41+0200;Oryctolagus cuniculus;1;human;Rotem Zilber;animal
+cb1dd575-eb57-4fb7-8622-2eb106052549;AWD_2_13082021_pilot bc34dfce-8ee3-4e97-870e-d53079b80ce1;2022-08-07T11:30:20+0200;2022-08-07T11:30:40+0200;Vulpes vulpes;1;machine;Western Europe v2 (deprecated);animal

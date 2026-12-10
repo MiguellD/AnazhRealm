@@ -1,0 +1,13 @@
+gruppe;zeit;datei;pixel;eigene_messung_helligkeit_von_255;eigene_messung_versatz_x_px_gegen_referenz;eigene_messung_versatz_y_px_gegen_referenz;orb_treffer;status;sichtung
+ice_on_2021;2021-09-12 12:00;WFL54_20210912_1200.jpg;4032×3024;127;-6;-8;841;passend;
+ice_on_2021;2021-09-24 12:00;WFL54_20210924_1200.jpg;4032×3024;122;;;;bedingt;
+ice_on_2021;2021-10-06 12:00;WFL54_20211006_1200.jpg;4032×3024;125;+0;+0;9999;passend;
+ice_on_2021;2021-10-09 12:00;WFL54_20211009_1200.jpg;4032×3024;166;;;;bedingt;
+ice_on_2021;2021-10-12 12:00;WFL54_20211012_1200.jpg;4032×3024;117;+2;+7;135;passend;
+ice_on_2021;2021-10-15 12:00;WFL54_20211015_1200.jpg;4032×3024;169;;;;bedingt;
+ice_on_2021;2021-10-24 12:00;WFL54_20211024_1200.jpg;4032×3024;141;;;;bedingt;
+ice_off_2022;2022-05-30 12:30;WFL54_20220530_1230.jpg;4032×3024;152;-6;-2;337;passend;
+ice_off_2022;2022-06-02 12:30;WFL54_20220602_1230.jpg;4032×3024;139;-13;-1;1106;passend;
+ice_off_2022;2022-06-08 12:30;WFL54_20220608_1230.jpg;4032×3024;127;+0;+0;9999;passend;
+ice_off_2022;2022-06-17 12:30;WFL54_20220617_1230.jpg;4032×3024;134;-5;-3;808;passend;
+ice_off_2022;2022-06-23 12:30;WFL54_20220623_1230.jpg;4032×3024;114;-4;-1;726;passend;

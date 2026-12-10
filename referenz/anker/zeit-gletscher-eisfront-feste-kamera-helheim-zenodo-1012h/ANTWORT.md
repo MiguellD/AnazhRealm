@@ -1,0 +1,17 @@
+# Gletscherfront ueber Jahre: zwei feste Kameras am Helheim-Gletscher, Suedostgroenland (Runde 1012h)
+
+119 Originalbilder (JPEG, 640×504), aus dem Zenodo-Datensatz 3461072 „Helheim Terminus Camera Images 2009-2015“ (Denise Holland, NYU Abu Dhabi; laut Datensatz zwei Kameras nahe der Gletscherfront in Suedostgroenland, 2009 bis 2015; 39 331 Bilder in einem Zip von 704 156 939 Byte, davon 25 663 Kamera A und 13 668 Kamera B). Das Zip wurde nicht geladen; nur die Bilder kamen per HTTP-Bereichsabruf, jedes ist gegen die CRC32 aus dem Zip-Verzeichnis geprueft. Gesamtgroesse der Bilder 2.5 MB.
+
+Rechtslage: Zenodo-Datensatz 3461072; das Lizenzfeld steht laut Zenodo-API am 2026-12-10 auf cc-by-4.0, Zugriff open (Kopie der Datensatz-Angaben in belege/zenodo_3461072.json). Die Beschreibung im Datensatz besteht aus einem Satz; Koordinaten und Zeitzone stehen nicht darin. Einen abweichenden Hinweis habe ich in Beschreibung und Dateiliste nicht gefunden. Im INDEX steht CC BY 4.0; Namensnennung ist Pflicht (Urheber siehe wahrheit-Feld und belege).
+
+## Auswahl
+Zieltage alle 14 Tage ab dem 12. August 2009, jeweils das Bild mit der Aufnahmezeit nahe 15:00 laut Dateiname (Zeitzone im Datensatz nicht genannt). Kamera B: alle 88 Zieltage von August 2009 bis August 2013 (die Reihe der Kamera endet dort). Kamera A hat 127 Zieltage; geliefert sind nur die 31 Bilder, deren Blick gegen das Bild vom 11. Juli 2012 hoechstens 40 Pixel in x und y abweicht (eigene Messung), weil die Kamera A im Lauf der Jahre die Blickrichtung mehrfach geaendert hat (zum Beispiel gegen ein Bild vom Juni 2010 um etwa 165 Pixel in y). Fuer die Winterbilder von Kamera A war der Blick nicht messbar; sie sind nicht dabei. Verteilung der gelieferten Bilder von Kamera A nach Jahr: 2009: 4, 2010: 5, 2011: 5, 2012: 11, 2013: 6.
+
+## Was die Reihe zeigt (Sichtung im Kontaktbogen)
+Beide Kameras stehen auf einem Felsrand und blicken ueber helles Eis und Schnee auf Berge im Hintergrund; Kamera A zeigt zusaetzlich zerklueftetes Eis und einen braunen Felsvordergrund. Im Sommer liegt die Eisflaeche hell und zeigt Spalten und Eisbrocken, im Winter ist die Szene verschneit und oft diesig oder grau (einzelne Bilder sind fast einfarbig grau); gegen Abend und Morgen gibt es rosa Himmel. Eine Aussage zum Rueckzug der Gletscherfront habe ich nicht gemessen und treffe ich nicht.
+
+## Eigene Messungen
+Versatz (ORB mit RANSAC, obere und untere 7 Prozent ausgeblendet; eigene Messung). Kamera A, Referenzbild A_201207111504.jpg: von Bild zu Bild bei 28 von 30 Paaren messbar, x -10 bis +8 px, y -4 bis +2 px; gegen das Referenzbild bei 30 von 30 messbar, x -1 bis +24 px, y -2 bis +4 px. Kamera B, Referenzbild B_201008111504.jpg: von Bild zu Bild bei 49 von 87 Paaren messbar, x -11 bis +1 px, y -2 bis +2 px; gegen das Referenzbild bei 36 von 87 messbar, x -12 bis +1 px, y -2 bis +48 px. Status passend heisst Versatz gegen das Referenzbild hoechstens 40 Pixel; 64 von 119 Bildern sind passend, 55 bedingt (nicht messbar, meist Winter und Nebel). Helligkeit ebenfalls eigene Messung.
+
+## Grenzen
+Die Bilder sind klein (640×504 Pixel, nach den Zip-Eintraegen rund 24 KB je Bild). Die Zeitangabe im Dateinamen hat keine genannte Zeitzone. Der Datensatz nennt keine Koordinaten oder Hoehen der Kameras; HEL_A und HEL_B sind die Kuerzel aus den Ordnernamen im Zip. Die Bilder von Kamera A liegen fast nur in den Monaten Mai bis Oktober, Winter fehlen dort (nicht messbar).
