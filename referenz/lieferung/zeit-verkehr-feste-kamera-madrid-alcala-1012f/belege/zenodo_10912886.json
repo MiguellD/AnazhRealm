@@ -1,0 +1,40 @@
+{
+ "id": 10912886,
+ "doi": "10.5281/zenodo.10912886",
+ "title": "Self-Learning Vehicle Detection Dataset for Urban Environments",
+ "license": {
+  "id": "cc-by-4.0"
+ },
+ "access": "open",
+ "publication_date": "2024-04-03",
+ "creators": [
+  "Guerrero-Contreras, Gabriel",
+  "Balderas-Díaz, Sara",
+  "García-Pascual, Abel",
+  "Muñoz, Andrés"
+ ],
+ "files": [
+  {
+   "key": "valid-self-learning.zip",
+   "size": 483290,
+   "checksum": "md5:93f4221c3110e398d5e38be8fa8fc614"
+  },
+  {
+   "key": "training.zip",
+   "size": 8041407,
+   "checksum": "md5:d798656e46ab00e4cfa12c52c418923b"
+  },
+  {
+   "key": "valid-fine-tuning.zip",
+   "size": 921961,
+   "checksum": "md5:3ed5d96c3d1882c1a301be20b391853b"
+  },
+  {
+   "key": "auto-labeled.zip",
+   "size": 37711649,
+   "checksum": "md5:808efa355c44b1ecbf376d45dc7e53b8"
+  }
+ ],
+ "url": "https://zenodo.org/records/10912886",
+ "beschreibung": " This dataset was collected as part of a research study aimed at enhancing vehicle detection algorithms through a self-learning approach tailored for urban environments. The primary objective was to minimize dependency on extensive manual labeling and improve adaptability and effectiveness in dynamic urban conditions. The study utilized urban camera infrastructures to gather real-time traffic data, focusing on a diverse range of vehicle types. \n The dataset includes images captured from traffic cameras situated at the intersection of Calle de Alcal&aacute; and Calle de Vel&aacute;zquez in Madrid, Spain, operated by the Madrid City Council. Data collection spanned from November 30, 2023, to December 6, 2023, covering daytime traffic between 8:30 hours and 18:00 hours. A total of 770 images were captured at approximately 5-minute intervals. \n This dataset specifically targets five vehicle types: buses, cars, motorcycles, trucks, and vans, chosen to encompass a wide range of vehicle sizes, shapes, and functionalities commonly encountered in city traffic. A subset of 134 images was manually labeled, into sets for training, validation (fine-tuning phase), and validation (self-training phase). The remaining 653 images were labeled automatically via the self-learning process proposed in the research. "
+}

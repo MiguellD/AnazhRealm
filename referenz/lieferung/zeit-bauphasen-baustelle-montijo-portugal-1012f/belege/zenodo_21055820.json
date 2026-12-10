@@ -1,0 +1,23 @@
+{
+ "id": 21055820,
+ "doi": "10.5281/zenodo.21055820",
+ "title": "Construction site timelapse photos from Montijo in Portugal",
+ "license": {
+  "id": "cc-by-4.0"
+ },
+ "access": "open",
+ "publication_date": "2026-06-30",
+ "creators": [
+  "Barros Garcia, Rui",
+  "Pereira Silva, Ruben"
+ ],
+ "files": [
+  {
+   "key": "GG2133_TIMELAPSE_MONTIJOSITE.zip",
+   "size": 21110658246,
+   "checksum": "md5:d1fff76ac679212812503151f568abe0"
+  }
+ ],
+ "url": "https://zenodo.org/records/21055820",
+ "beschreibung": " Timelapse photos record (with 3289 photos) from a construction site in Portugal (in Montijo) from company Garcia, Garcia S.A., with meteorological data from Coopernicus database in excel. \n Photos are taken from working hours, with a 15 minutes time difference from 2025-04 to 2025-03. Photo name follows nomenclature \"YYYY-MM-DD_HH-MM\". \n Several meteorological conditions can be observed (e.g. sun, clouds, rain, fog, etc.) alongside with evolving construction site alterations (e.g. earth, sub-base, bitominous).&nbsp; "
+}

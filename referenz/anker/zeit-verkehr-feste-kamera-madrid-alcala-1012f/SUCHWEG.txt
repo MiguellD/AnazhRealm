@@ -1,0 +1,59 @@
+2026-12-10, Zuercher Zeit. Die Uhrzeiten sind Zeilen des Maschinenprotokolls oder Dateizeiten der Zwischenstaende auf der Box (ls -l). Reihenfolge der Quellen: Commons, Openverse, iNaturalist, US-Behoerden, CC-BY-Zeitschriften; zusaetzlich Zenodo und web.archive.org. Wo eine Quelle fuer ein Thema nicht passt, steht der Grund.
+Maschinenprotokoll der Suchlaeufe von Runde 1012f (Datum Uhrzeit, Quelle, Suchbegriff, Trefferzahl; bei Zenodo ohne Zahl bedeutet die Zahl die Gesamttrefferzahl der Suche):
+2026-12-10 13:55	Commons	Old Faithful webcam screen capture	33 (gesamt 33)
+2026-12-10 13:55	Commons	Old Faithful Geyser eruption webcam snow	0 (gesamt 0)
+2026-12-10 13:55	Commons	Steamboat Geyser eruption webcam	0 (gesamt 0)
+2026-12-10 13:55	Commons	Yellowstone webcam screen capture	27 (gesamt 27)
+2026-12-10 13:55	Commons	Air Quality Webcam National Park Service	28 (gesamt 28)
+2026-12-10 13:55	Commons	webcam screen capture national park	6 (gesamt 6)
+2026-12-10 13:56	Commons allpages Praefixe	Beehive Geyser eruption; Lion Geyser eruption; Old Faithful Geyser eruption; Castle Geyser; Grand Geyser; Daisy Geyser; Riverside Geyser; Beehive Geyser-; Lion Geyser-; Giantess; Plume Geyser; Sawmill Geyser; Anemone Geyser; Aurum; Old Faithful	2068 Dateien
+2026-12-10 13:57	Zenodo	webcam time series images seasons fixed camera	127649
+2026-12-10 13:57	Zenodo	phenology webcam images mountain snow cover time-lapse	65550
+2026-12-10 13:57	Zenodo	landscape webcam images year	60082
+2026-12-10 13:57	Zenodo	traffic camera images dataset	227725
+2026-12-10 13:57	Zenodo	forest canopy camera images phenology	53211
+2026-12-10 13:58	Zenodo	snow cover webcam images Alps	44751
+2026-12-10 14:02	Zenodo	traffic camera fixed images CC BY	25 (gesamt 2652823)
+2026-12-10 14:02	Zenodo	highway webcam images time series	25 (gesamt 767084)
+2026-12-10 14:02	Zenodo	river water level camera images	25 (gesamt 694197)
+2026-12-10 14:02	Zenodo	construction site time-lapse images	25 (gesamt 435027)
+2026-12-10 14:02	Zenodo	webcam snow cover images time series	25 (gesamt 806619)
+2026-12-10 14:08	Commons	traffic webcam screenshot	7 (gesamt 7)
+2026-12-10 14:08	Commons	Verkehrskamera Webcam	0 (gesamt 0)
+2026-12-10 14:08	Commons	highway camera still images	50 (gesamt 15515)
+2026-12-10 14:08	Commons	traffic camera image series	50 (gesamt 2081)
+2026-12-10 14:08	Commons	Webcam Autobahn	50 (gesamt 88259)
+2026-12-10 14:09	Zenodo	traffic surveillance video frames intersection dataset	25 (gesamt 450622)
+2026-12-10 14:09	Zenodo	vehicle counting fixed camera dataset images	25 (gesamt 566346)
+2026-12-10 14:09	Zenodo	road traffic webcam dataset 24 hours	25 (gesamt 757103)
+2026-12-10 14:09	Zenodo	urban street camera images year time-lapse	25 (gesamt 489820)
+2026-12-10 14:09	Zenodo	CCTV traffic images dataset	25 (gesamt 459234)
+2026-12-10 14:09	Commons	webcam capture	50 (gesamt 173)
+2026-12-10 14:09	Commons	from webcam image	50 (gesamt 18286)
+2026-12-10 14:09	Commons	webcam screenshot daily	7 (gesamt 7)
+2026-12-10 14:19	Commons	repeat photography same viewpoint	50 (gesamt 75)
+2026-12-10 14:19	Commons	same view every month	50 (gesamt 416868)
+2026-12-10 14:19	Commons	four seasons same place photographs	50 (gesamt 46989)
+2026-12-10 14:19	Commons	Jahreszeiten gleicher Standpunkt	50 (gesamt 101)
+2026-12-10 14:20	Commons	monthly photograph same spot	50 (gesamt 7613)
+2026-12-10 14:20	Commons	year time-lapse webcam frames	0 (gesamt 0)
+2026-12-10 14:20	Commons	photo point monitoring	50 (gesamt 10099)
+2026-12-10 14:20	Commons	fixed point photography	50 (gesamt 6089)
+2026-12-10 14:08	Openverse	flickr	webcam	20
+2026-12-10 14:08	Openverse	flickr	traffic camera	20
+2026-12-10 14:08	Openverse	flickr	webcam timelapse	5
+2026-12-10 14:08	Openverse	flickr	web cam view	20
+2026-12-10 14:08	Openverse	flickr	webcam snapshot weather	0
+2026-12-10 14:08	Openverse	flickr	volcano webcam	20
+2026-12-10 14:08	Openverse	flickr	glacier webcam	0
+2026-12-10 14:08	Openverse	flickr	harbor webcam	6
+2026-12-10 14:08	Openverse	flickr	street webcam snapshot	0
+2026-12-10 14:08	Openverse	flickr	ski resort webcam	0
+2026-12-10 14:08	Openverse	flickr	webcam capture every hour	1
+2026-12-10 14:08	Openverse	flickr	camera on roof sky view timelapse	0
+
+Weitere Schritte, Uhrzeiten aus den Dateizeiten der Zwischenstaende:
+- 14:09 Zenodo-Suchen zu Verkehrskameras (Suchbegriffe oben); Treffer geprueft: 15072407 (Medellin CCTV49, 347 Bilder in 640×640 px laut Beschreibung, mit Roboflow beschriftet, Inhalt nicht weiter geprueft, nicht verwendet), 7727882 (Intersection Monitoring, zwei Aufnahmen von je etwa 140 s mit einem Testfahrzeug, keine reine Verkehrsreihe, nicht verwendet), 10912886 (Madrid, verwendet).
+- 14:10 erste Probe aus dem Zip (12 Bilder), Kontaktbogen cand/madrid_sheet.jpg: wechselnde Bildausschnitte. 14:18 bis 14:19 alle 653 Bilder geladen und nach Bildausschnitt gruppiert (ORB mit RANSAC), groesste Gruppe 119 Bilder mit schwankendem Zoom; danach 14:19 enge Auswahl auf 61 Bilder mit hoechstens 4 px Versatz.
+- 14:30 Seite datos.madrid.es/dataset/202088-0-trafico-camaras gelesen (HTTP 200), Lizenzzeile CC BY 4.0.
+- Nicht gefunden: eine Verkehrsreihe auf Commons (Suchbegriffe „traffic webcam screenshot“, „Verkehrskamera Webcam“, „highway camera still images“, „traffic camera image series“, „Webcam Autobahn“; die Treffer sind Einzelfotos von Strassen, keine feste Kamera) und auf Flickr ueber Openverse („traffic camera“: Fotos von Warnschildern und Kameras, keine Bilder einer Kamera).

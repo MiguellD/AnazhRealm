@@ -1,0 +1,20 @@
+datei;datum;uhrzeit_laut_dateiname;eigene_messung_helligkeit_gesamt_von_255;eigene_messung_obere_haelfte_von_255;eigene_messung_untere_haelfte_von_255;eigene_messung_versatz_x_px;eigene_messung_versatz_y_px;sichtung;wetter_anders
+rainier_2025-01-14_0830AM.jpg;2025-01-14;08:30 AM;121;180;72;;;bedeckter grauer Himmel, keine Morgenroete, Bergkette links verschneit;ja
+rainier_2025-01-14_0400PM.jpg;2025-01-14;04:00 PM;110;171;55;+4;+1;tiefe Sonne mit Linsenreflex im Bild, blauer Himmel;nein
+rainier_2025-01-14_0445PM.jpg;2025-01-14;04:45 PM;103;188;39;+3;+1;Sonnenuntergang, oranger Horizont, klar;nein
+rainier_2025-01-15_0800AM.jpg;2025-01-15;08:00 AM;125;211;58;+0;+0;orange Morgenhimmel, klar;nein
+rainier_2025-01-15_0500PM.jpg;2025-01-15;05:00 PM;105;189;40;+1;-1;Abendrot, einzelne Wolken;nein
+rainier_2025-01-16_0800AM.jpg;2025-01-16;08:00 AM;124;210;54;-2;+0;orange Morgenhimmel, klar;nein
+rainier_2025-01-16_0445PM.jpg;2025-01-16;04:45 PM;141;221;60;-6;-2;dichter Dunst oder Nebel, Fernsicht fast weg, grauer Himmel;ja
+rainier_2025-01-17_0815AM.jpg;2025-01-17;08:15 AM;125;204;54;-3;-0;Wolkendecke und Nebelschwaden im Tal, Sonne auf den Baumwipfeln;ja
+rainier_2025-01-17_0530PM.jpg;2025-01-17;05:30 PM;87;171;22;-28;+10;sehr dunkel, Wolkenbank ueber dem Horizont;ja
+rainier_2025-01-18_0815AM.jpg;2025-01-18;08:15 AM;124;217;57;-1;-5;hohe Schleierwolken, Berge klar;leicht
+rainier_2025-01-18_0500PM.jpg;2025-01-18;05:00 PM;117;204;47;-2;-3;klar, Abendrot;nein
+rainier_2025-01-19_0815AM.jpg;2025-01-19;08:15 AM;125;202;53;-2;-4;klar, Morgenrot;nein
+rainier_2025-01-19_0500PM.jpg;2025-01-19;05:00 PM;116;203;47;-3;-3;klar, Abendrot;nein
+rainier_2025-01-20_0800AM.jpg;2025-01-20;08:00 AM;128;219;54;-4;-5;klar, kraeftiges Morgenrot;nein
+rainier_2025-01-20_0515PM.jpg;2025-01-20;05:15 PM;104;195;40;-3;-2;Abendrot, wenige Wolken;nein
+rainier_2025-01-21_0800AM.jpg;2025-01-21;08:00 AM;125;212;56;-5;-3;klar, blasses Morgenrot;nein
+rainier_2025-01-21_0500PM.jpg;2025-01-21;05:00 PM;110;194;41;-3;-7;tiefe Sonne mit Strahlen, Abendrot;nein
+rainier_2025-01-22_0730AM.jpg;2025-01-22;07:30 AM;128;217;60;-2;-5;klar, rosa Himmel;nein
+rainier_2025-01-22_0500PM.jpg;2025-01-22;05:00 PM;109;182;49;-2;-1;Abendrot, einzelne Wolkenstreifen;nein

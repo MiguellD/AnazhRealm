@@ -1,0 +1,43 @@
+{
+ "id": 3724962,
+ "doi": "10.5281/zenodo.3724962",
+ "title": "Phenological time lapse images from landscape camera MC130 in Tvärminne Archipelago shore",
+ "license": {
+  "id": "cc-by-4.0"
+ },
+ "access": "open",
+ "publication_date": "2020-03-23",
+ "creators": [
+  "Böttcher, Kristin",
+  "Peltoniemi, Mikko",
+  "Aurela, Mika",
+  "Tanis, Cemal Melih",
+  "Kolari, Pasi",
+  "Arslan, Ali Nadir",
+  "Norkko, Joanna"
+ ],
+ "files": [
+  {
+   "key": "Monimet_MC130_2017_2017.zip",
+   "size": 8174790233,
+   "checksum": "md5:26ac0c8982b7f17797624f82ffbc1e47"
+  },
+  {
+   "key": "Monimet_MC130_2018_2018.zip",
+   "size": 8443392937,
+   "checksum": "md5:48eed5bd77f7e6090c9eff1c4fd32818"
+  },
+  {
+   "key": "Monimet_MC130_2019_2019.zip",
+   "size": 3838303195,
+   "checksum": "md5:986b31aed5a23337bcb6d3a12309d039"
+  },
+  {
+   "key": "Monimet_MC130_2015_2016.zip",
+   "size": 8424921566,
+   "checksum": "md5:a3baeb7924dab8fcaa415f2f5b31d501"
+  }
+ ],
+ "url": "https://zenodo.org/records/3724962",
+ "beschreibung": " This record contains phenological time lapse images from camera Tv&auml;rminne Archipelago shore. Camera was mounted at landscape view level at location 59.844555, 23.249109(N;E, WGS84). \n\n First set of images were taken between 03.12.2015--31.12.2016&nbsp;(Version 1). Subsequent Versions extend the record with newer images, and the version number indicates the years covered by the record. \nCameras were set to fix white balance, brightness automatically adjusted by camera.Image have equal resolution throughout the time series, time indicated in UTC+2. Images are taken half-hourly during fixed day-time period over the year. Gaps in time series and dark images possibly exist. \nMore details on the camera installations and operation history can be found at doi&nbsp;10.5281/zenodo.777952 \nThe cameras were set up and images collected under EU Life+ (LIFE ENV/FI/000409) Monimet project, http://monimet.fmi.fi. \nFor further information contact kristin.bottcher@ymparisto.fi&nbsp; "
+}

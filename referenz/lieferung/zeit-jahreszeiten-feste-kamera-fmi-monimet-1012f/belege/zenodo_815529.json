@@ -1,0 +1,28 @@
+{
+ "id": 815529,
+ "doi": "10.5281/zenodo.815529",
+ "title": "Phenological time lapse images from landscape camera MC117 in Paljakka Spruce stand (2015-2016)",
+ "license": {
+  "id": "cc-by-4.0"
+ },
+ "access": "open",
+ "publication_date": "2017-06-21",
+ "creators": [
+  "Peltoniemi, Mikko",
+  "Karhu, Jouni",
+  "Aurela, Mika",
+  "Böttcher, Kristin",
+  "Kolari, Pasi",
+  "Arslan, Ali Nadir",
+  "Tanis, Cemal Melih"
+ ],
+ "files": [
+  {
+   "key": "Monimet_MC117_2015_2016.zip",
+   "size": 12776080137,
+   "checksum": "md5:5c2180c0d50679e216e37eaf70a25615"
+  }
+ ],
+ "url": "https://zenodo.org/records/815529",
+ "beschreibung": " This dataset contains phenological time lapse images from camera Paljakka Spruce stand. Camera was mounted at landscape view level at location 64.677381;28.114014(N;E, WGS84). Images were taken between 27.05.2015--06.07.2016. \nCameras were set to fix white balance, brightness automatically adjusted by camera.Image have equal resolution throughout the time series, time indicated in UTC+2. Images are taken half-hourly during fixed day-time period over the year. Gaps in time series and dark images possibly exist. \nMore details on the camera installations and operation history can be found at 10.5281/zenodo.777952 \nThe cameras were set up and images collected under EU Life+ (LIFE ENV/FI/000409) Monimet project, http://monimet.fmi.fi. \nFor further information contact Mikko Peltoniemi (mikko.peltoniemi@luke.fi) "
+}

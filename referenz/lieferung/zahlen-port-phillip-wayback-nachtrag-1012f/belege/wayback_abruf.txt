@@ -1,0 +1,21 @@
+Abruf am 2026-12-10, Zuercher Zeit (Dateizeit 14:21), per curl:
+Verfuegbarkeit: https://archive.org/wayback/available?url=https://www.portphillip.vic.gov.au/media/eozbkfry/conservation_details_and_terminology.pdf -> Schnappschuss 20250406001945, Status 200.
+Kopie: https://web.archive.org/web/20250406001945id_/https://www.portphillip.vic.gov.au/media/eozbkfry/conservation_details_and_terminology.pdf -> HTTP 200, 44967 Byte, PDF 1.3.
+SHA256 der Kopie: 03db84f5b57a677912859183423ab6b624c79ebf2f5903a38efba81b11151bdb (Kopie nicht behalten: Lizenz nicht geprueft).
+pdftotext -layout, Zeilen mit den Ueberschriften und den Roof-Form-Zeilen:
+16:i) Early Victorian (1850s)
+39:Roof Form             Hipped roof generally 20 to 30 degrees, pitch
+117:ii) Italianate (1850s to 1880s)
+137:Roof Form             15 to 25 degrees pitch. Hipped, occasionally gabled.
+213:  iii) Mid-Late Victorian (1860s to 1880s)
+239:  Roof Form               20 to 30 degrees pitch. “M” shaped, hipped.
+314:iv) Boom Style (1880s to early 1890s)
+338:Roof Form             Low pitched “M” shaped, hipped roof behind parapet, up
+408:v) Edwardian (1900s to 1910s)
+426:Roof Form             High, 30 to 40 degree pitch, asymmetrical roof form. In
+492:vi) Californian Bungalow (1920s)
+507:Roof Form             20 to 30 degree pitch, large gable ends, (perhaps with
+563:vii) Spanish Mission (Late 1920s to Early 1930s)
+575:Roof Form              20 to 30 degree pitch.
+
+Direkter Abruf am 2026-12-10 in 1012e: curl HTTP 429, WebFetch Zeitueberschreitung (nicht umgangen); der Archivweg ist der einfache Zweitweg.

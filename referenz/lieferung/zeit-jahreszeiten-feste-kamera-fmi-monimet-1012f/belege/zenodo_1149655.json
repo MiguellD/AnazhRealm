@@ -1,0 +1,32 @@
+{
+ "id": 1149655,
+ "doi": "10.5281/zenodo.1149655",
+ "title": "Phenological time lapse images from landscape camera MC112 in Parkano Mixed stand",
+ "license": {
+  "id": "cc-by-4.0"
+ },
+ "access": "open",
+ "publication_date": "2017-06-21",
+ "creators": [
+  "Peltoniemi, Mikko",
+  "Aurela, Mika",
+  "Böttcher, Kristin",
+  "Kolari, Pasi",
+  "Tanis, Cemal Melih",
+  "Arslan, Ali Nadir"
+ ],
+ "files": [
+  {
+   "key": "Monimet_MC112_2017_2017.zip",
+   "size": 7285488618,
+   "checksum": "md5:33dacaf9bdef97fa9b7dd75ee16716fe"
+  },
+  {
+   "key": "Monimet_MC112_2015_2016.zip",
+   "size": 13495019860,
+   "checksum": "md5:109b8c0397192c5144199db52ec946ea"
+  }
+ ],
+ "url": "https://zenodo.org/records/1149655",
+ "beschreibung": " This record contains phenological time lapse images from camera Parkano Mixed stand. Camera was mounted at landscape view level at location 62.028368; 23.041569(N;E, WGS84). \n\n First set of images were taken between 07.05.2015--31.12.2016&nbsp;(Version 1). Subsequent Versions extend the record with newer images, and the version number indicates the years covered by the record. \nCameras were set to fix white balance, brightness automatically adjusted by camera.Image have equal resolution throughout the time series, time indicated in UTC+2. Images are taken half-hourly during fixed day-time period over the year. Gaps in time series and dark images possibly exist. \nMore details on the camera installations and operation history can be found at doi&nbsp;10.5281/zenodo.777952 \nThe cameras were set up and images collected under EU Life+ (LIFE ENV/FI/000409) Monimet project, http://monimet.fmi.fi. \nFor further information contact Mikko Peltoniemi (mikko.peltoniemi@luke.fi) "
+}

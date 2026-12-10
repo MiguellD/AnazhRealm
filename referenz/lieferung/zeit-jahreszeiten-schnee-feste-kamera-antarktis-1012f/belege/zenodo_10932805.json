@@ -1,0 +1,22 @@
+{
+ "id": 10932805,
+ "doi": "10.5281/zenodo.10932805",
+ "title": "Phenomenological images (CL-CAM1B) of Crater Lake CALM site, Deception island, Antarctica (2023).",
+ "license": {
+  "id": "cc-by-4.0"
+ },
+ "access": "open",
+ "publication_date": "2024-04-05",
+ "creators": [
+  "de Pablo, M.A."
+ ],
+ "files": [
+  {
+   "key": "DEC_CL_CAM1B_2023_v100.zip",
+   "size": 1397267333,
+   "checksum": "md5:9b60f71b98a7ec54e28a19acfed2395e"
+  }
+ ],
+ "url": "https://zenodo.org/records/10932805",
+ "beschreibung": " Images acquired by a phenomenological automatic time-lapse camera (CL-CAM1B) located in Crater Lake permafrost and active layer monitoring site in Crater Lake sounders in Deception island, Antarctica, in 2023. \n \n File code: DEC_CL_CAM1B_2023_v100 \n Location code: DEC \n Site code: CL \n Instrument code: CAM1B \n Period: 2023 \n Version: 1.0.0 (jpg images as they were obtained from camera, without processing) \n Camera/manufacturer: CC5MPX by&nbsp;Campbell Scientific Inc. \n Resolution/Type/Format: 5Mpixels in RGB in jpg files \n Frequency: 3 images per day at 14h, 15h and 16h GMT \n Site: Close to Crater Lake CALM site, in Crater Lake sounders of Deception island, Antarctica. \n Location:&nbsp; \n Elevation: \n Initial dataset date/time: March 6, 2023 16:00h GMT \n Final dataset date/time: February 18, 2024 16:00h GMT \n Gaps: None \n Notes:\n \n Folders: 12 \n Files: 1048 \n Other files: none \n Folder names structure: year_month \n Datafiles names structure: &nbsp;Site_camera_year_month_day_hour_minute_second.jpg \n \n \n "
+}

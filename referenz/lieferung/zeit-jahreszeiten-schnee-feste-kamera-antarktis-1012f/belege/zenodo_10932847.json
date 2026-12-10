@@ -1,0 +1,22 @@
+{
+ "id": 10932847,
+ "doi": "10.5281/zenodo.10932847",
+ "title": "Phenomenological images (LL-CAM2) of Limnopolar Lake CALM site, Byers Peninsula, Livingston island, Antarctica (2023).",
+ "license": {
+  "id": "cc-by-4.0"
+ },
+ "access": "open",
+ "publication_date": "2024-04-05",
+ "creators": [
+  "de Pablo, M.A."
+ ],
+ "files": [
+  {
+   "key": "LIV_LL_CAM2_2023_v100.zip",
+   "size": 1877248785,
+   "checksum": "md5:50a96c3d36c18e3fee483c86b685e79d"
+  }
+ ],
+ "url": "https://zenodo.org/records/10932847",
+ "beschreibung": " Images acquired by a phenomenological automatic time-lapse camera (LL-CAM2) located in Limnopolar Lake permafrost and active layer monitoring site in the Limnopolar Lake basin in Byers Peninsular, Livingston island, Antarctica, in 2023. \n \n Location: Livingston Island, Antarctica \n Site: Limnopolar Lake sounders \n Instrument/Experiment: Phenomenological time-lapse automatic photographic camera \n Period: 2023 \n Version: 1.0.0 (jpg images as they were obtained from camera, without processing) \n Camera/manufacturer: CC5MPX by&nbsp;Campbell Scientific Inc. \n Resolution/Type/Format: 5Mpixels in RGB in jpg files \n Frequency: 3 images per day at 14h, 15h and 16h GMT \n Site: Close to Limnopolar Lake CALM site, in Limnopolar Lake basin (Byers Peninsula), Livingston island, Antarctica. \n Latitude:&nbsp; &nbsp;-62.6485556&nbsp; &nbsp; \n Longitude:-61.1013611 \n Elevation:&nbsp; 77 m \n Initial dataset date/time: February 8, 2023 14:00h GMT \n Final dataset date/time: February 10, 2024 16:00h GMT \n Gaps: None \n Notes:\n \n File code: LIV_LL_CAM2_2023_v100 \n Location code: LIV \n Site code: LL \n Instrument code: CAM2 \n Folders: 13 \n Files: 1103 \n Other files: none \n Folder names structure: year_month \n Datafiles names structure: &nbsp;Site_camera_year_month_day_hour_minute_second.jpg \n \n \n "
+}

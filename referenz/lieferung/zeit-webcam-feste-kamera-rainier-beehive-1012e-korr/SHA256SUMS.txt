@@ -1,0 +1,3 @@
+9878719d6f6ed1057f68c21681af18199259827b4f14baf5c5274b34d54dcfe4  ANTWORT.md
+7a1e7a8f8b2d3735d220d3ade2d0f8a8e2256497ef3103d0954015fc856af7de  SUCHWEG.txt
+242603eb1234cff0b51afbc260883c180bc0ccdca847e01e5defefd6c92084ff  tafel_rainier-sichtung-korrektur.csv

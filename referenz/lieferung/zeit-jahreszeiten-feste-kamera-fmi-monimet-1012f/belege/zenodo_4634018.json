@@ -1,0 +1,47 @@
+{
+ "id": 4634018,
+ "doi": "10.5281/zenodo.4634018",
+ "title": "Phenological time lapse images from landscape camera MC105 in Punkaharju Spruce stand",
+ "license": {
+  "id": "cc-by-4.0"
+ },
+ "access": "open",
+ "publication_date": "2021-03-24",
+ "creators": [
+  "Peltoniemi, Mikko",
+  "Aurela, Mika",
+  "Böttcher, Kristin",
+  "Kolari, Pasi",
+  "Tanis, Cemal Melih",
+  "Arslan, Ali Nadir"
+ ],
+ "files": [
+  {
+   "key": "Monimet_MC105_2019_2019.zip",
+   "size": 1381068838,
+   "checksum": "md5:019b0f5fe96070bf37968d7950aad9e4"
+  },
+  {
+   "key": "Monimet_MC105_2018_2018.zip",
+   "size": 2517882885,
+   "checksum": "md5:463d63891cdef3e5126a687566de30cb"
+  },
+  {
+   "key": "Monimet_MC105_2014_2016.zip",
+   "size": 3146322672,
+   "checksum": "md5:b47ab251737bda6caa64549b0511f24d"
+  },
+  {
+   "key": "Monimet_MC105_2020_2020.zip",
+   "size": 25523040,
+   "checksum": "md5:1b0ca46b25147f8909aed094ed85fe6d"
+  },
+  {
+   "key": "Monimet_MC105_2017_2017.zip",
+   "size": 2490832971,
+   "checksum": "md5:ed70e9760a7793211870400c6f243975"
+  }
+ ],
+ "url": "https://zenodo.org/records/4634018",
+ "beschreibung": " This record contains phenological time lapse images from camera Punkaharju Spruce stand. Camera was mounted at landscape view level at location 61.81364556; 29.31993611(N;E, WGS84). \n\n First set of images were taken between 17.06.2014--31.12.2016&nbsp;(Version 1). Subsequent Versions extend the record with newer images, and the version number indicates the years covered by the record. \nCameras were set to fix white balance, brightness automatically adjusted by camera.Image have equal resolution throughout the time series, time indicated in UTC+2. Images are taken half-hourly during fixed day-time period over the year. Gaps in time series and dark images possibly exist. \nMore details on the camera installations and operation history can be found at doi 10.5281/zenodo.777952 \nThe cameras were set up and images collected under EU Life+ (LIFE ENV/FI/000409) Monimet project, http://monimet.fmi.fi. \nFor further information contact Mikko Peltoniemi (mikko.peltoniemi@luke.fi) "
+}
