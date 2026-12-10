@@ -2,7 +2,7 @@
 // werkbank-studio-halter.cjs — ein Teil der Werkbank (scripts/werkbank.cjs lädt die Teile der Reihe nach, jeder legt seine Namen in
 // werkbank-namen.cjs und bindet die der anderen, bevor ein Griff läuft): studioHalter
 const WERKBANK_NAMEN = require("./werkbank-namen.cjs");
-let { Absage, BLICK_SCHWARZ, FAHRT_LIB, INHALT_SCHATTEN_PP, KALT_WEG, RB_LIB, STUDIO_BILDTAKT_MS, STUDIO_BOGEN_CODE, STUDIO_BOGEN_HOEHE, STUDIO_CODE, STUDIO_DAUMEN, STUDIO_INSTALL, STUDIO_LAST, STUDIO_LEER_SPANNE, STUDIO_POSE, STUDIO_REGLER, STUDIO_REIHE_AM_ORT, STUDIO_REISE, STUDIO_REITER, STUDIO_RUHE, STUDIO_RUHE_MS, STUDIO_SCHEIBE, STUDIO_SCHLUSS_MS, STUDIO_SICHT, STUDIO_STAND, STUDIO_STEHT, STUDIO_STILL_MS, STUDIO_TAKT_MS, STUDIO_TUER, STUDIO_UHR, STUDIO_WELT_MS, STUDIO_WELT_WARTE_MS, STUDIO_WIEDER_MS, STUDIO_WIEDER_TAKT_MS, SW_LIB, TAUSCH_NAHT, WACHE, WL, ablage, abnahmeBasis, abnahmeBuchen, abnahmePatch, ausDatei, autorName, browserAnschluss, fadenBuch, fehlerText, fs, gitDa, gitRuf, http, istWeltSeite, jsonAb, jsonLesen, kaltBuecher, ordnerFuer, path, pngHelle, root, seitenTeile, sleep, statikServer, stromKann, studioBildArt, studioCdpFehler, studioGastIst, studioGeaendert, studioGelesenNach, studioLastZeile, studioMassZeile, studioMeister, studioPoseZeile, studioSeite, studioSichtGedaechtnis, studioTakt, studioWegZeile, studioWeltAkt, studioWeltPlan, studioWeltZeilen, studioZugZeile, topLevelBindungen, weltSteht, werkBlob, werkbankRuf, wurzelBuecher, zugReihe } = WERKBANK_NAMEN; // prettier-ignore
+let { Absage, BLICK_SCHWARZ, FAHRT_LIB, INHALT_SCHATTEN_PP, KALT_WEG, RB_LIB, STUDIO_BILDTAKT_MS, STUDIO_BOGEN_CODE, STUDIO_BOGEN_HOEHE, STUDIO_CODE, STUDIO_DAUMEN, STUDIO_INSTALL, STUDIO_LAST, STUDIO_LEER_SPANNE, STUDIO_POSE, STUDIO_REGLER, STUDIO_REIHE_AM_ORT, STUDIO_REISE, STUDIO_REITER, STUDIO_RUHE, STUDIO_RUHE_MS, STUDIO_SCHEIBE, STUDIO_SCHLUSS_MS, STUDIO_SICHT, STUDIO_STAND, STUDIO_STEHT, STUDIO_STILL_MS, STUDIO_TAKT_MS, STUDIO_TUER, STUDIO_UHR, STUDIO_WELT_MS, STUDIO_WELT_WARTE_MS, STUDIO_WIEDER_MS, STUDIO_WIEDER_TAKT_MS, SW_LIB, TAUSCH_NAHT, WACHE, WL, ablage, abnahmeBasis, abnahmeBuchen, abnahmePatch, ausDatei, autorName, browserAnschluss, fadenBuch, fehlerText, fs, gitDa, gitRuf, http, istWeltSeite, jsonAb, jsonLesen, kaltBuecher, ordnerFuer, path, pngHelle, root, seitenTeile, sleep, statikServer, stromKann, studioBildArt, studioCdpFehler, studioGastIst, studioGeaendert, studioGelesenNach, studioLastZeile, studioMassZeile, studioOhneWerk, studioMeister, studioPoseZeile, studioSeite, studioSichtGedaechtnis, studioTakt, studioWegZeile, studioWeltAkt, studioWeltPlan, studioWeltZeilen, studioZugZeile, topLevelBindungen, weltSteht, werkBlob, werkbankRuf, wurzelBuecher, zugReihe } = WERKBANK_NAMEN; // prettier-ignore
 
 async function studioHalter() {
     const meister = studioMeister();
@@ -641,6 +641,9 @@ async function studioHalter() {
             o.fehler.push(`LAST: ${fehlerText(e).split("\n")[0]}`);
         }
         schritt("last");
+        // DIE REIHE OHNE WERK VERWEIGERT (platz9, A21a; `studioOhneWerk`): kein Bild, kein Bogen — die Verweigerung steht vorn beim Namen
+        const ohneWerk = studioOhneWerk(R.nach, o.last);
+        if (ohneWerk) o.fehler.unshift(ohneWerk);
         // DIE PHASE DER REIHE (werk30, der Haken `S.takt`): die Takt-Uhr des Studios steht für Sichten und Referenz auf der Phase des
         // Vorher (der erste Zug nimmt seine, auf 1/60 s gerundet) — danach läuft sie weiter
         let phase = null;
@@ -650,7 +653,7 @@ async function studioHalter() {
         const sichten = R.sichten && R.sichten.length ? R.sichten : [{ name: "seite" }];
         // das Nachher bleibt als Leinwand in der Seite (STUDIO_POSE `merke`); nur die Seite ohne Pose reist als PNG
         const nachher = {};
-        for (const v of sichten) {
+        for (const v of ohneWerk ? [] : sichten) {
             try {
                 if (!v.ort) nachher[v.name] = await ruhigesBild(6, "image/jpeg").then((rb) => ((o.mitte = o.mitte || rb.mitte), { b64: rb.png.toString("base64"), art: "image/jpeg" })); // JPEG: der Kodierer der Seite steht am Haupt-Faden der Welt — ein PNG der vollen Leinwand kostet ihn ein Mehrfaches
                 else {
@@ -683,7 +686,7 @@ async function studioHalter() {
         const bwName = bw && bw.kind ? `${bw.kind} ${bw.preset} Same ${bw.seed == null ? "?" : bw.seed}` : null;
         const wahl = { werk: (R.nach && o.last && o.last.werk) || bwName || (o.last && o.last.werk) || null, query: String(z.query || "").split("&").filter((p) => p && !/^uhr=/.test(p)).join("&"), worte: z.worte || [], ...(z.werk ? { gereicht: z.werk } : {}), ...(Object.keys(nachArt).length ? { nach: nachArt } : {}) }; // prettier-ignore
         const la = (R.nach && o.last && o.last.art) || (bw && bw.kind ? bw : null) || (o.last && o.last.art) || {};
-        for (const [i, d] of [...new Set(R.neben || [])].slice(0, 3).entries()) {
+        for (const [i, d] of [...new Set(ohneWerk ? [] : R.neben || [])].slice(0, 3).entries()) {
             try {
                 const roh = fs.readFileSync(d);
                 const ref = { b64: roh.toString("base64"), art: studioBildArt(d) };
@@ -849,7 +852,10 @@ async function studioHalter() {
             ...(o.fahrt ? [{ text: o.fahrt.zeile, rot: o.fahrt.spruenge.length > 0 }] : []),
             ...o.fehler.slice(0, 6).map((f) => ({ text: `FEHLER ${f}`, rot: true })),
         ];
-        try {
+        // (platz9, A21a) OHNE WERK KEIN BILD: ein Bogen ohne das Werk der Reihe zeigte das Motiv nie — kein Abzug an der festen Adresse,
+        // den eine Mappe als Nachher tragen könnte; die Verweigerung steht in `fehler` (sieh nennt sie)
+        if (ohneWerk) (fs.rmSync(BILD, { force: true }), (o.bild = null));
+        else try {
             const b = await ruf(STUDIO_BOGEN_CODE(), { reihen, zeilen, hoehe: STUDIO_BOGEN_HOEHE, art: "image/jpeg" });
             fs.writeFileSync(BILD, Buffer.from(b.bild, "base64"));
             o.bild = BILD;
@@ -1155,4 +1161,4 @@ async function studioHalter() {
 }
 
 Object.assign(WERKBANK_NAMEN, { studioHalter }); // prettier-ignore
-module.exports = { binden: () => { ({ Absage, BLICK_SCHWARZ, FAHRT_LIB, INHALT_SCHATTEN_PP, KALT_WEG, RB_LIB, STUDIO_BILDTAKT_MS, STUDIO_BOGEN_CODE, STUDIO_BOGEN_HOEHE, STUDIO_CODE, STUDIO_DAUMEN, STUDIO_INSTALL, STUDIO_LAST, STUDIO_LEER_SPANNE, STUDIO_POSE, STUDIO_REGLER, STUDIO_REIHE_AM_ORT, STUDIO_REISE, STUDIO_REITER, STUDIO_RUHE, STUDIO_RUHE_MS, STUDIO_SCHEIBE, STUDIO_SCHLUSS_MS, STUDIO_SICHT, STUDIO_STAND, STUDIO_STEHT, STUDIO_STILL_MS, STUDIO_TAKT_MS, STUDIO_TUER, STUDIO_UHR, STUDIO_WELT_MS, STUDIO_WELT_WARTE_MS, STUDIO_WIEDER_MS, STUDIO_WIEDER_TAKT_MS, SW_LIB, TAUSCH_NAHT, WACHE, WL, ablage, abnahmeBasis, abnahmeBuchen, abnahmePatch, ausDatei, autorName, browserAnschluss, fadenBuch, fehlerText, fs, gitDa, gitRuf, http, istWeltSeite, jsonAb, jsonLesen, kaltBuecher, ordnerFuer, path, pngHelle, root, seitenTeile, sleep, statikServer, stromKann, studioBildArt, studioCdpFehler, studioGastIst, studioGeaendert, studioGelesenNach, studioLastZeile, studioMassZeile, studioMeister, studioPoseZeile, studioSeite, studioSichtGedaechtnis, studioTakt, studioWegZeile, studioWeltAkt, studioWeltPlan, studioWeltZeilen, studioZugZeile, topLevelBindungen, weltSteht, werkBlob, werkbankRuf, wurzelBuecher, zugReihe } = WERKBANK_NAMEN); } }; // prettier-ignore
+module.exports = { binden: () => { ({ Absage, BLICK_SCHWARZ, FAHRT_LIB, INHALT_SCHATTEN_PP, KALT_WEG, RB_LIB, STUDIO_BILDTAKT_MS, STUDIO_BOGEN_CODE, STUDIO_BOGEN_HOEHE, STUDIO_CODE, STUDIO_DAUMEN, STUDIO_INSTALL, STUDIO_LAST, STUDIO_LEER_SPANNE, STUDIO_POSE, STUDIO_REGLER, STUDIO_REIHE_AM_ORT, STUDIO_REISE, STUDIO_REITER, STUDIO_RUHE, STUDIO_RUHE_MS, STUDIO_SCHEIBE, STUDIO_SCHLUSS_MS, STUDIO_SICHT, STUDIO_STAND, STUDIO_STEHT, STUDIO_STILL_MS, STUDIO_TAKT_MS, STUDIO_TUER, STUDIO_UHR, STUDIO_WELT_MS, STUDIO_WELT_WARTE_MS, STUDIO_WIEDER_MS, STUDIO_WIEDER_TAKT_MS, SW_LIB, TAUSCH_NAHT, WACHE, WL, ablage, abnahmeBasis, abnahmeBuchen, abnahmePatch, ausDatei, autorName, browserAnschluss, fadenBuch, fehlerText, fs, gitDa, gitRuf, http, istWeltSeite, jsonAb, jsonLesen, kaltBuecher, ordnerFuer, path, pngHelle, root, seitenTeile, sleep, statikServer, stromKann, studioBildArt, studioCdpFehler, studioGastIst, studioGeaendert, studioGelesenNach, studioLastZeile, studioMassZeile, studioOhneWerk, studioMeister, studioPoseZeile, studioSeite, studioSichtGedaechtnis, studioTakt, studioWegZeile, studioWeltAkt, studioWeltPlan, studioWeltZeilen, studioZugZeile, topLevelBindungen, weltSteht, werkBlob, werkbankRuf, wurzelBuecher, zugReihe } = WERKBANK_NAMEN); } }; // prettier-ignore

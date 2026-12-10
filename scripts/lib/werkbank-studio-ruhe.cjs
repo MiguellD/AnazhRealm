@@ -364,6 +364,13 @@ function STUDIO_LAST(a) {
     };
 }
 // die Zeile der Last: je Stufe „Dreiecke von Zeile (Δ) · Meshes (Δ) · ms“, ROT über der Zeile; `vor` = das Laden davor (dasselbe Werk)
+// (rein; platz9, A21a) DIE REIHE OHNE WERK VERWEIGERT: trägt die Reihe ein `--nach`, das kein Werk gab (die Last kennt keins), legt
+// der Zug KEIN Bild neben die Referenz — das Bild der Bühne zeigte das Vorgabe-Werk der Brücke unter dem Namen der Reihe (platz7 Zug 59,
+// C56: sechs von sechs Feldern Lagerfeuer statt Graben) → Text der Verweigerung | null
+function studioOhneWerk(nach, last) {
+    if (!nach || !last || last.werk || !last.unbekannt) return null;
+    return `VERWEIGERT: ${last.unbekannt} — kein Bild neben die Referenz (das Bild zeigte das Werk der Brücke, nie das der Reihe); \`--nach\` gibt { kind, preset, seed } zurück oder setzt window.__g.userData.werk`; // prettier-ignore
+}
 function studioLastZeile(last, vor) {
     if (last.unbekannt) return `  LAST ${last.werk ? `${last.werk} (${last.von}) — ` : ""}${last.unbekannt}`;
     const t = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, " ");
@@ -625,5 +632,5 @@ function studioPoseZeile(p) {
 // und welt-boot.cjs beim Start; weicht er vom Stand auf der Platte ab, schließt der Rufer den Halter und weckt einen neuen
 const studioCode = () => [WERKBANK, ...WERKBANK_NAMEN.WERKBANK_TEILE, path.join(SKRIPTE, "lib", "welt-boot.cjs"), path.join(SKRIPTE, "lib", "referenz-bogen.cjs"), path.join(SKRIPTE, "lib", "fahrt.cjs")].map((d) => Math.round(fs.statSync(d).mtimeMs)).join(",");
 
-Object.assign(WERKBANK_NAMEN, { teilenSelbsttestGanz, STUDIO_TUER, HERZ_MS, STUDIO_RUHE_MS, STUDIO_TAKT_MS, STUDIO_STILL_MS, STUDIO_LUECKE_MS, STUDIO_BILDTAKT_MS, STUDIO_SCHEIBE, STUDIO_LEER_SPANNE, INHALT_SCHATTEN_PP, STUDIO_WELT_MS, STUDIO_WIEDER_TAKT_MS, STUDIO_WIEDER_MS, STUDIO_SCHLUSS_MS, STUDIO_STUMM_MS, STUDIO_GLIED_MS, RB_LIB, FAHRT_LIB, STUDIO_SICHT_DATEI, studioSichtGedaechtnis, STUDIO_UHR, STUDIO_REISE, studioSeite, studioGeaendert, studioGelesenNach, studioTakt, studioSichten, studioFelder, studioMassZeile, studioCdpFehler, STUDIO_INSTALL, STUDIO_STAND, STUDIO_LAST, studioLastZeile, STUDIO_RUHE, STUDIO_STEHT, STUDIO_POSE, STUDIO_SICHT, STUDIO_DAUMEN, STUDIO_REGLER, studioPoseZeile, studioCode }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { teilenSelbsttestGanz, STUDIO_TUER, HERZ_MS, STUDIO_RUHE_MS, STUDIO_TAKT_MS, STUDIO_STILL_MS, STUDIO_LUECKE_MS, STUDIO_BILDTAKT_MS, STUDIO_SCHEIBE, STUDIO_LEER_SPANNE, INHALT_SCHATTEN_PP, STUDIO_WELT_MS, STUDIO_WIEDER_TAKT_MS, STUDIO_WIEDER_MS, STUDIO_SCHLUSS_MS, STUDIO_STUMM_MS, STUDIO_GLIED_MS, RB_LIB, FAHRT_LIB, STUDIO_SICHT_DATEI, studioSichtGedaechtnis, STUDIO_UHR, STUDIO_REISE, studioSeite, studioGeaendert, studioGelesenNach, studioTakt, studioSichten, studioFelder, studioMassZeile, studioCdpFehler, STUDIO_INSTALL, STUDIO_STAND, STUDIO_LAST, studioLastZeile, studioOhneWerk, STUDIO_RUHE, STUDIO_STEHT, STUDIO_POSE, STUDIO_SICHT, STUDIO_DAUMEN, STUDIO_REGLER, studioPoseZeile, studioCode }); // prettier-ignore
 module.exports = { binden: () => { ({ Absage, SKRIPTE, TEILEN_LIB, WERKBANK, fs, opt, path, root, studioDrei } = WERKBANK_NAMEN); } }; // prettier-ignore

@@ -319,6 +319,14 @@ function landeSelbsttest() {
         const z = landeMain(gf, k9, gf);
         if (!soll.test(z) || rufe.filter((r) => r === `push -q origin ${k9}:refs/heads/main`).length !== schub || rufe.some((r) => /--force|\+c9/.test(r))) f.push(`landeMain (${vorfahr ? "Vorfahr" : "fremd"}, ${M.slice(0, 2)}): ${z} · ${rufe.join(" | ")}`); // prettier-ignore
     }
+    // (platz9, A21a) der gefallene Schub: provoziert (Empty reply, dann Erfolg) geht er ein zweites Mal; abgewiesen nie; drei Fehler → bleibt
+    for (const [fehler, soll, schub] of [[["Empty reply from server"], /main folgt der Linie: .* im 2\. Versuch/, 2], [["! [rejected] (fetch first)"], /main bleibt bei a100000000 — der Schub fiel 1-mal/, 1], [["x", "x", "x", "x"], /der Schub fiel 3-mal/, 3]]) { // prettier-ignore
+        const rufe = [], rest = [...fehler]; // prettier-ignore
+        fs.writeFileSync(fh, `${m1}\t\tbranch 'main' of https://x\n`);
+        const gf = (...a) => (rufe.push(a.join(" ")), a[0] === "push" && rest.length ? { status: 1, stdout: "", stderr: rest.shift() } : { status: 0, stdout: a[0] === "rev-parse" ? fh : a[0] === "rev-list" ? "3" : "", stderr: "" }); // prettier-ignore
+        const z = landeMain(gf, k9, gf, 0);
+        if (!soll.test(z) || rufe.filter((r) => r.startsWith("push ")).length !== schub) f.push(`landeMain gefallener Schub (${fehler[0]}): ${z} · ${rufe.join(" | ")}`); // prettier-ignore
+    }
     fs.rmSync(fh, { force: true });
     const b = [landeBasis(R, 10 * h), landeBasis(R, 20 * h), landeBasis(R, 40 * h)].join();
     if (b !== "c0,c1,") f.push(`landeBasis: ${b}, Soll c0,c1, (der älteste Stand im Fenster, über ein reset hinweg)`);

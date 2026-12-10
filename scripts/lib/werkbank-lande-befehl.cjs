@@ -437,7 +437,9 @@ async function landeBefehl() {
 // danach (Band: Ananthanarayanan et al., EuroSys 2019 — der Stamm mit Urteil nach dem Einlass stand 52 % der Zeit grün): nach dem
 // Schub auf welt schiebt `lande` denselben Kopf als main vor — nur vorwärts (main ist sein Vorfahr), nie mit Gewalt. Bleibt main
 // stehen (ein fremder Stand am main, ein Rennen), sagt die Zeile es beim Namen; die nächste Landung holt alle Köpfe nach
-function landeMain(g, kopf, gitDaHier = gitDa) {
+const LANDE_MAIN_VERSUCHE = 3;
+const LANDE_MAIN_PAUSE_MS = 1500;
+function landeMain(g, kopf, gitDaHier = gitDa, pauseMs = LANDE_MAIN_PAUSE_MS) {
     const hol = g("fetch", "-q", "--refmap=", "origin", "+refs/heads/main");
     if (hol.status !== 0) return `LANDE · main bleibt — die Ferne gab main nicht (${gitZeile(hol)}); die nächste Landung schiebt ihn nach`; // prettier-ignore
     const M = fetchZweig(g, "main");
@@ -445,8 +447,17 @@ function landeMain(g, kopf, gitDaHier = gitDa) {
     if (M === kopf) return `LANDE · main steht schon auf ${kopf.slice(0, 10)}`;
     if (gitDaHier("merge-base", "--is-ancestor", M, kopf).status !== 0) return `LANDE · main ${M.slice(0, 10)} trägt, was die Linie nicht trägt — main bleibt (nur vorwärts, nie mit Gewalt); der Koordinator führt ihn in die Linie`; // prettier-ignore
     const n = g("rev-list", "--count", "--no-merges", `${M}..${kopf}`).stdout.trim();
-    const s = g("push", "-q", "origin", `${kopf}:refs/heads/main`);
-    return s.status === 0 ? `LANDE · main folgt der Linie: ${M.slice(0, 10)} → ${kopf.slice(0, 10)} (${n} Köpfe)` : `LANDE · main bleibt bei ${M.slice(0, 10)} — der Schub fiel (${gitZeile(s)}); die nächste Landung schiebt ihn nach`; // prettier-ignore
+    // (platz9, A21a; buch-wache.log: „der Schub fiel (… Empty reply from server)“ — main blieb bis zur nächsten Landung hinter welt) ein
+    // vorübergehend gefallener Schub geht noch einmal, höchstens LANDE_MAIN_VERSUCHE (Google SRE Book 2016, Kap. 21: je Anfrage höchstens
+    // 3 Versuche); ein abgewiesener (main ging weiter) nie — nur vorwärts
+    let s = null, v = 0; // prettier-ignore
+    while (v < LANDE_MAIN_VERSUCHE) {
+        if (v++) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, pauseMs);
+        s = g("push", "-q", "origin", `${kopf}:refs/heads/main`);
+        if (s.status === 0 || /rejected|non-fast-forward|fetch first/i.test(String(s.stderr || ""))) break;
+    }
+    const mal = v > 1 ? ` im ${v}. Versuch` : "";
+    return s.status === 0 ? `LANDE · main folgt der Linie: ${M.slice(0, 10)} → ${kopf.slice(0, 10)} (${n} Köpfe)${mal}` : `LANDE · main bleibt bei ${M.slice(0, 10)} — der Schub fiel ${v}-mal (${gitZeile(s)}); die nächste Landung schiebt ihn nach`; // prettier-ignore
 }
 // die Türen der Studio-Halter, die DIESER Baum hält (ihr Ziel-Blatt in seiner Ablage)
 function studioHalterDesBaums() {

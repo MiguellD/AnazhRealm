@@ -260,9 +260,11 @@ async function buchWache() {
         ort.geht = true;
         sag(grund);
         if (ort.hand) ort.hand.zu(); // (platz6) wer geht, nimmt keinen Griff der Hand mehr — der Nachfolger lauscht am selben Port
+        // (platz9, A21a) die laufenden Griffe der Hand zählen mit — `lande` im Faden des Wächters endet samt main und Mappe, bevor er geht
+        const laufen = () => ort.rufe + ((ort.hand && ort.hand.stand().rufe) || 0);
         const zu = (n) => {
-            if (ort.rufe > 0 && n * 250 < WACHE_LEEREN_MS) return void setTimeout(() => zu(n + 1), 250);
-            if (n) sag(ort.rufe > 0 ? `${ort.rufe} Rufe liefen nach ${WACHE_LEEREN_MS / 1000} s noch — dieser geht ohne sie` : `die laufenden Rufe sind beantwortet nach ${((n * 250) / 1000).toFixed(1)} s — dieser geht`); // prettier-ignore
+            if (laufen() > 0 && n * 250 < WACHE_LEEREN_MS) return void setTimeout(() => zu(n + 1), 250);
+            if (n) sag(laufen() > 0 ? `${laufen()} Rufe liefen nach ${WACHE_LEEREN_MS / 1000} s noch — dieser geht ohne sie` : `die laufenden Rufe sind beantwortet nach ${((n * 250) / 1000).toFixed(1)} s — dieser geht`); // prettier-ignore
             try {
                 if (ws) ws.close();
             } catch {

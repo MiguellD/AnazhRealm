@@ -955,6 +955,7 @@ function handTuer({ port = HAND.port, ruf, heim = () => null, eigenes = (b) => h
         if (z.stand) {
             st.rufe++;
             st.n++;
+            if (melde) melde({ ...st }); // (platz9, A21a) der Wächter zählt den laufenden Griff, bevor er geht
             try {
                 const o = await handStandFaden({ baum, argv: z.argv, autor: r.autor, env: r.env });
                 const nerv = handStandNerv({ griff: z.argv[0], pid: o.pid, hier: process.pid });
@@ -965,6 +966,7 @@ function handTuer({ port = HAND.port, ruf, heim = () => null, eigenes = (b) => h
                 return antworte(res, 502, { fehler: `die Hand: ${e.message}` });
             } finally {
                 st.rufe--;
+            if (melde) melde({ ...st });
             }
         }
         // DIE HERMETISCHE HAND (`handEigenes`): ein Griff mit Beleg oder mit Dateien trägt Basis und Diff seines Baums, nie nur, was er nennt
@@ -995,6 +997,7 @@ function handTuer({ port = HAND.port, ruf, heim = () => null, eigenes = (b) => h
         const argv = stand ? [...z.argv, "--gast", path.basename(baum), "--stand", stand] : z.argv;
         st.rufe++;
         st.n++;
+        if (melde) melde({ ...st });
         try {
             const o = await ruf(z.host, { argv, texte, binaer, ...(z.ziel ? { datei: z.ziel } : {}) }, { autor: r.autor, baum: path.basename(baum) }, path.join(baum, "artifacts", "werkbank")); // prettier-ignore
             const b = o && o.befehl;
@@ -1016,11 +1019,13 @@ function handTuer({ port = HAND.port, ruf, heim = () => null, eigenes = (b) => h
             return antworte(res, 502, { fehler: `die Hand: ${e.message}` });
         } finally {
             st.rufe--;
+            if (melde) melde({ ...st });
         }
     };
     const lausche = () => {
         if (geschlossen) return;
-        const s = http.createServer((q, a) => bediene(q, a).catch((e) => antworte(a, 500, { fehler: `die Hand warf: ${e.message}` })));
+        // wer geht, nimmt keinen Griff mehr — auch nicht auf einer offen gehaltenen Verbindung (keep-alive), beim Namen statt still
+        const s = http.createServer((q, a) => (geschlossen ? Promise.resolve(antworte(a, 503, { fehler: "die Hand geht (der Wächter übergibt) — ruf in einigen Sekunden erneut" })) : bediene(q, a)).catch((e) => antworte(a, 500, { fehler: `die Hand warf: ${e.message}` })));
         s.once("error", (e) => {
             if (e && e.code === "EADDRINUSE") return void setTimeout(lausche, HAND.wiederMs).unref();
             sag(`die Hand lauscht nicht an ${port} — ${e.message}`);
@@ -1068,9 +1073,11 @@ function handTuerFaden({ broker, port = HAND.port, sag = () => {} }) {
     starte();
     return {
         stand: () => ({ ...st }),
+        // (platz9, A21a; LANDE ROT nach Erfolg: der Wächter ging mitten in `lande` und riss den Faden samt Griff — welt stand, main nicht,
+        // die Hand sagte Ausgang 2) wer geht, schließt nur das Ohr; der Faden lebt, bis `stand().rufe` 0 ist (der Wächter wartet, `gehe`)
         zu: () => {
             zu = true;
-            if (w) w.terminate();
+            if (w) w.postMessage({ zu: true });
         },
     };
 }
@@ -1266,7 +1273,7 @@ async function handSelbsttest() {
         if (r3.status !== 400 || gefahren.length !== 4) f.push(`ein Dienst reiste über die Hand: ${JSON.stringify(r3)}`);
         // (A22b) DER STAND IM FADEN: die Werkbank des Baums rechnet in diesem Prozess — argv, Name, Sitzung, cwd des Kinds, Ausgang; nichts reist
         fs.mkdirSync(path.join(baum, "scripts"), { recursive: true });
-        fs.writeFileSync(path.join(baum, "scripts", "werkbank.cjs"), 'const k = require("child_process").execSync(process.platform === "win32" ? "cd" : "pwd", { encoding: "utf8" }).trim();\nconsole.log([...process.argv.slice(2), process.env.WERKBANK_AUTOR, process.env.CLAUDE_CODE_SESSION_ID, process.env.WERKBANK_PORT || "-", process.pid, process.cwd(), k].join("|"));\nconsole.error("rot");\nprocess.exitCode = 4;\n'); // prettier-ignore
+        fs.writeFileSync(path.join(baum, "scripts", "werkbank.cjs"), 'if (process.argv.includes("langsam")) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 600);\nconst k = require("child_process").execSync(process.platform === "win32" ? "cd" : "pwd", { encoding: "utf8" }).trim();\nconsole.log([...process.argv.slice(2), process.env.WERKBANK_AUTOR, process.env.CLAUDE_CODE_SESSION_ID, process.env.WERKBANK_PORT || "-", process.pid, process.cwd(), k].join("|"));\nconsole.error("rot");\nprocess.exitCode = 4;\n'); // prettier-ignore
         const vorPort = process.env.WERKBANK_PORT;
         process.env.WERKBANK_PORT = "4496"; // der Name des Wächters reist nie in den Faden
         const ts = Date.now();
@@ -1287,6 +1294,17 @@ async function handSelbsttest() {
         handSelbsttest.zahl.echtMs = Date.now() - te;
         if (re.status !== 200 || re.o.code !== 1 || !/„Q“ ist kein Buchstabe/.test(`${re.o.aus}${re.o.err}`) || !/kein neuer/.test(re.o.gast || "")) f.push(`die echte Werkbank im Faden: ${JSON.stringify(re).slice(0, 300)}`); // prettier-ignore
         else console.log(`HAND-ZAHL: \`schritt Q\` der echten Werkbank im Faden ${handSelbsttest.zahl.echtMs} ms ohne neuen Prozess · der Stand-Griff der Attrappe ${handSelbsttest.zahl.standMs} ms`); // prettier-ignore
+        // (platz9, A21a) WER GEHT, LÄSST DEN LAUFENDEN GRIFF ZU ENDE: der Faden schließt mitten in einem Griff (600 ms) — die Antwort kommt
+        // ganz (Ausgang 4, nie die gerissene Verbindung), `stand().rufe` zählt ihn, bis er endet, und ein neuer Griff findet kein Ohr mehr.
+        // Mutante wie bis 11.12. (`zu` = terminate): die Antwort reißt, hand.ps1 sagte Ausgang 2, main blieb stehen
+        const rl = fetch(`http://127.0.0.1:${fadenPort}/hand`, { method: "POST", body: JSON.stringify({ argv: ["schritt", "K", "langsam"], autor: "platz6", baum }) }).then(async (r) => ({ status: r.status, o: await r.json() })).catch((e) => ({ fehler: e.message })); // prettier-ignore
+        for (let n = 0; n < 80 && !Faden.stand().rufe; n++) await new Promise((ja) => setTimeout(ja, 25));
+        const rufeLauf = Faden.stand().rufe;
+        Faden.zu();
+        const rlo = await rl;
+        for (let n = 0; n < 80 && Faden.stand().rufe; n++) await new Promise((ja) => setTimeout(ja, 25));
+        const nachZu = await fetch(`http://127.0.0.1:${fadenPort}/hand`, { method: "POST", body: "{}" }).then((r) => (r.status === 503 ? "zu" : "offen")).catch(() => "zu");
+        if (rufeLauf !== 1 || rlo.status !== 200 || rlo.o.code !== 4 || !/langsam/.test(rlo.o.aus || "") || Faden.stand().rufe !== 0 || nachZu !== "zu") f.push(`der gehende Faden riss den laufenden Griff: ${JSON.stringify({ rufeLauf, rufe: Faden.stand().rufe, nachZu, status: rlo.status, code: rlo.o && rlo.o.code, fehler: rlo.fehler })}`); // prettier-ignore
         if (handStandNerv({ griff: "schritt", pid: 7, hier: 7 }) !== null || !/NERV hand-stand/.test(handStandNerv({ griff: "schritt", pid: 8, hier: 7 }) || "") || !handStandNerv({ griff: "lande", pid: null, hier: 7 })) f.push("der Nerv des Stands feuert falsch (still im Wächter, laut bei fremdem oder ungenanntem Prozess)"); // prettier-ignore
         const a1 = handMitCwd("execFile", ["git", ["status"], () => {}], "B");
         const a2 = handMitCwd("exec", ["dir", undefined, () => {}], "B");
@@ -1547,7 +1565,9 @@ if (!WT.isMainThread && WT.workerData && WT.workerData.handFaden) {
     const { broker, port } = WT.workerData.handFaden;
     const WL = require("./wort.cjs");
     const WB = require("./welt-boot.cjs");
-    handTuer({ port, ruf: (host, nutzlast, wer, ablage) => WL.raumRuf({ broker, host, weg: WL.RAUM_RUF.befehl, nutzlast, autor: wer.autor, baum: wer.baum, ablage }), heim: (b) => WB.heimLesen(b), hier: WL.geraetHier(), aufloesen: (g) => WL.geraetAufloesen(g), sag: (t) => WT.parentPort.postMessage({ sag: t }), melde: (s) => WT.parentPort.postMessage({ stand: s }) }); // prettier-ignore
+    // (platz9, A21a) wer geht, schließt nur das Ohr (`zu`): der laufende Griff endet im alten Faden und sendet seine Antwort
+    const T = handTuer({ port, ruf: (host, nutzlast, wer, ablage) => WL.raumRuf({ broker, host, weg: WL.RAUM_RUF.befehl, nutzlast, autor: wer.autor, baum: wer.baum, ablage }), heim: (b) => WB.heimLesen(b), hier: WL.geraetHier(), aufloesen: (g) => WL.geraetAufloesen(g), sag: (t) => WT.parentPort.postMessage({ sag: t }), melde: (s) => WT.parentPort.postMessage({ stand: s }) }); // prettier-ignore
+    WT.parentPort.on("message", (m) => m && m.zu && T.zu());
 }
 
 // (die raum-halter.cjs des Baums, die seine Werkbank lädt, sieht denselben workerData — sie läuft den Vorspann nie ein zweites Mal)
