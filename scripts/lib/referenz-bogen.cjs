@@ -830,39 +830,54 @@ async function spiegelMassSeite() {
     if (!S || !S.scenePass || typeof pegel !== "number") return { spiegel_min: null, grund: "ohne Bühne, scenePass oder See (boden-see)" }; // prettier-ignore
     globalThis.aufsteigend = globalThis.aufsteigend || ((a, b) => a - b);
     globalThis.rang = globalThis.rang || ((s, q = 0.5) => s[Math.min(s.length - 1, Math.floor(q * s.length))]);
-    const ruhe = () => new Promise((ok) => { let n = 0; const t = () => (++n >= 8 ? ok() : requestAnimationFrame(t)); requestAnimationFrame(t); setTimeout(ok, 3000); }); // prettier-ignore
+    // die Bühne zeichnet nur, wenn man sie weckt (huelle `S.wecke`): ohne Wecken stand an 10 Posen dasselbe Bild (r 0,607, Zug 35)
+    const ruhe = () => (B.studio.wecke && B.studio.wecke(), new Promise((ok) => { let n = 0; const t = () => (++n >= 8 ? ok() : requestAnimationFrame(t)); requestAnimationFrame(t); setTimeout(ok, 3000); })); // prettier-ignore
     const [W, H] = [192, 108], cv = Object.assign(document.createElement("canvas"), { width: W, height: H }); // prettier-ignore
     const g = cv.getContext("2d", { willReadFrequently: true }), TSL = window.THREE.TSL, T3 = window.THREE; // prettier-ignore
+    const scheibe = window.__scheibe || (() => new Promise((ok) => setTimeout(ok, 0))); // das Studio trägt den Griff der Tür nicht
+    let lese = null;
     const pose = async () => {
         await new Promise((ok) => requestAnimationFrame(ok));
         g.drawImage(S.renderer.domElement, 0, 0, W, H);
         const px = g.getImageData(0, 0, W, H).data, L = new Float32Array(W * H); // prettier-ignore
         for (let p = 0; p < W * H; p++) L[p] = 0.2126 * px[p * 4] + 0.7152 * px[p * 4 + 1] + 0.0722 * px[p * 4 + 2];
-        await __scheibe();
+        await scheibe();
         const q = S.scenePass.getTextureNode("depth").value, [tw, th] = [q.image.width, q.image.height]; // prettier-ignore
-        const a = TSL.instancedArray(tw * th, "float"), i = TSL.instanceIndex; // prettier-ignore
-        S.renderer.compute(TSL.Fn(() => a.element(i).assign(TSL.texture(q).load(TSL.ivec2(TSL.int(i.mod(tw)), TSL.int(i.div(tw)))).r))().compute(tw * th)); // prettier-ignore
-        const tiefe = new Float32Array(await S.renderer.getArrayBufferAsync(a.value));
+        // EIN Rechen-Knoten für alle Posen: je Pose ein neuer kompilierte die Pipeline am Haupt-Faden neu (1,8 s, Zug 31)
+        if (!lese || lese.tw !== tw || lese.th !== th) {
+            const a = TSL.instancedArray(tw * th, "float"), i = TSL.instanceIndex; // prettier-ignore
+            lese = { tw, th, a, k: TSL.Fn(() => a.element(i).assign(TSL.texture(q).load(TSL.ivec2(TSL.int(i.mod(tw)), TSL.int(i.div(tw)))).r))().compute(tw * th) }; // prettier-ignore
+        }
+        S.renderer.compute(lese.k);
+        await scheibe();
+        const tiefe = new Float32Array(await S.renderer.getArrayBufferAsync(lese.a.value));
         const cam = S.camera;
         cam.updateMatrixWorld(true);
         const vp = new T3.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), ivp = vp.clone().invert(); // prettier-ignore
-        const s = { tiefe, tw, th, vp: vp.elements, ivp: ivp.elements, auge: new T3.Vector3().setFromMatrixPosition(cam.matrixWorld).toArray() }; // prettier-ignore
-        const I = s.ivp, m = new Uint8Array(W * H); // prettier-ignore
+        const auge = new T3.Vector3().setFromMatrixPosition(cam.matrixWorld).toArray(), I = ivp.elements, M = vp.elements; // prettier-ignore
+        // Wasser ist, wo der Sehstrahl die Ebene des Pegels über dem See trifft, bevor er auf Festes stößt: der Tiefen-Puffer des
+        // scenePass trägt nur das Feste (den Grund 3 m tiefer, das Gras 0,1 m unter dem Glas) — binnen 0,12 m am Pegel zählte das
+        // Gras am Feld als Wasser (70 % des Bilds, Zug 28), im Becken fand das Maß kein Wasser (0 %, Zug 37). Der Wasser-Pixel
+        // trägt darum die Tiefe seines Punkts auf der Ebene, so spiegelt `spiegelPartner` an der Fläche statt am Grund.
+        const tiefeW = new Float32Array(W * H), m = new Uint8Array(W * H); // prettier-ignore
         let nw = 0;
         for (let p = 0; p < W * H; p++) {
             const x = p % W, y = (p - x) / W, z = tiefe[((((y + 0.5) * th) / H) | 0) * tw + ((((x + 0.5) * tw) / W) | 0)]; // prettier-ignore
-            if (!(z < 0.99999)) continue;
-            const v = [((x + 0.5) / W) * 2 - 1, 1 - ((y + 0.5) / H) * 2, z];
+            tiefeW[p] = z;
+            const v = [((x + 0.5) / W) * 2 - 1, 1 - ((y + 0.5) / H) * 2, Math.min(z, 0.99999)];
             const ww = I[3] * v[0] + I[7] * v[1] + I[11] * v[2] + I[15];
-            // Wasser ist, was am Pegel UND über dem See liegt: der Grund der Bühne steht 0,1 m unter dem Pegel, binnen 0,12 m zählte
-            // das Gras ringsum als Wasser (70 % des Bilds, Zug 28, das Bild zeigte keins)
-            const [wx, wz] = [(I[0] * v[0] + I[4] * v[1] + I[8] * v[2] + I[12]) / ww, (I[2] * v[0] + I[6] * v[1] + I[10] * v[2] + I[14]) / ww]; // prettier-ignore
-            if (wx < bb.min.x || wx > bb.max.x || wz < bb.min.z || wz > bb.max.z) continue;
-            if (Math.abs((I[1] * v[0] + I[5] * v[1] + I[9] * v[2] + I[13]) / ww - pegel) < 0.12) ((m[p] = 1), nw++);
+            const d = [0, 1, 2].map((k) => (I[k] * v[0] + I[k + 4] * v[1] + I[k + 8] * v[2] + I[k + 12]) / ww - auge[k]);
+            const t = (pegel - auge[1]) / d[1];
+            if (!(d[1] < 0 && t <= 1.0001)) continue;
+            const q = [auge[0] + t * d[0], pegel, auge[2] + t * d[2]];
+            if (q[0] < bb.min.x || q[0] > bb.max.x || q[2] < bb.min.z || q[2] > bb.max.z) continue;
+            tiefeW[p] = (M[2] * q[0] + M[6] * q[1] + M[10] * q[2] + M[14]) / (M[3] * q[0] + M[7] * q[1] + M[11] * q[2] + M[15]); // prettier-ignore
+            ((m[p] = 1), nw++);
         }
-        await __scheibe(); // je Stück ≤ 40 ms am Haupt-Faden (der Griff der Tür): 12 Posen am Stück hielten ihn 1,8 s (Zug 30)
+        const s = { tiefe: tiefeW, tw: W, th: H, vp: M, ivp: I, auge };
+        await scheibe(); // je Stück ≤ 40 ms am Haupt-Faden (der Griff der Tür): 12 Posen am Stück hielten ihn 1,8 s (Zug 30)
         const pa = nw ? window.spiegelPartner(m, W, H, s).partner : null, sp = [0, 0, 0, 0, 0, 0]; // prettier-ignore
-        await __scheibe();
+        await scheibe();
         for (let y0 = 0; pa && y0 + 8 <= H; y0 += 8) {
             const zz = [0, 0, 0, 0, 0, 0];
             bloecke: for (let x0 = 0; x0 + 8 <= W; x0 += 8) {
@@ -882,16 +897,31 @@ async function spiegelMassSeite() {
         return { r: window.spiegelPearson(sp), wasser: nw / (W * H), bloecke: sp[0] };
     };
     const zeilen = [], rs = []; // prettier-ignore
+    // der Blick über den See (die Sicht `teich` der Reihe): vom Ufer 4 m hoch über die Wasserfläche zum Hang — die Kamera der
+    // Reihe stand am Feld bei x 0, dort zählte nur das Gras am Pegel (Zug 34: Wasser 1 % des Bilds)
+    const K = B.studio.kamera, ku = B.studio.kugel, alt = [K.position.clone(), ku.target.clone()]; // prettier-ignore
+    K.position.set(see.geometry.boundingBox.getCenter(new T3.Vector3()).x, pegel + 4, bb.max.z + 6);
+    ku.target.set(K.position.x, pegel, bb.max.z - 34);
+    if (ku.update) ku.update();
     await ruhe(); // die erste Pose nach dem Tausch fand den scenePass ohne Tiefe (0 Blöcke, Zug 27)
     for (const u of [0.3, 0.45, 0.6, 0.75])
         for (const wt of ["sunny", "foggy", "rainy"]) {
+            window.__spiegelSchritt = `${u}/${wt} Uhr`;
             R.setTimeOfDay(u, "regler");
+            await scheibe();
+            window.__spiegelSchritt = `${u}/${wt} Wetter`;
             R._setWeather(wt, "human");
+            await scheibe();
+            window.__spiegelSchritt = `${u}/${wt} Ruhe`;
             await ruhe();
+            window.__spiegelSchritt = `${u}/${wt} Pose`;
             const e = await pose();
             if (e.r != null) rs.push(e.r);
             zeilen.push(`${u}/${wt}:${e.r == null ? "-" : e.r.toFixed(3)}/${Math.round(e.wasser * 100)}%/${e.bloecke}`);
         }
+    K.position.copy(alt[0]);
+    ku.target.copy(alt[1]);
+    if (ku.update) ku.update();
     return {
         spiegel_min: { wert: rs.length ? +Math.min(...rs).toFixed(3) : null, band: [0.6, 1] },
         spiegel_mittel: rs.length ? +(rs.reduce((a, b) => a + b, 0) / rs.length).toFixed(3) : null,
