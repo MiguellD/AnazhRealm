@@ -62198,7 +62198,7 @@
     "flur-luft-2"
    ],
    "bereitBisAufDenFaecher": true,
-   "fehlt": "der Lauf ab dem Fächer: Blatt bauen (paare.cjs --spiel <ablage>/bild — bild.cjs braucht den Canvas im headless-Browser), 5 Prüfer-Kontexte zu ≤ 12 Aufgaben — 41 Paare + 10 Fang (Haiku·low, pruefer-auftrag.md), urteil (b steht am 29.11.: 50 gesichtete Fotos — flur-luft-1 Feldmosaike weltweit 18, flur-luft-2 Drohnenfotos deutscher Felder, Raine und Hecken 32)",
+   "fehlt": "der Lauf ab dem Fächer: Blatt bauen (paare.cjs --spiel <ablage>/bild — bild.cjs rechnet im Canvas der stehenden Seite, --port <Tür>), 5 Prüfer-Kontexte zu ≤ 12 Aufgaben — 41 Paare + 10 Fang (Haiku·low, pruefer-auftrag.md), urteil (b steht am 29.11.: 50 gesichtete Fotos — flur-luft-1 Feldmosaike weltweit 18, flur-luft-2 Drohnenfotos deutscher Felder, Raine und Hecken 32)",
    "faecher": {
     "sha": "68b213afae8",
     "geraet": "amd rdna-3",

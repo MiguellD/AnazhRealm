@@ -4,7 +4,8 @@
 // Foto des Motivs gegen seine gestörte Fassung, Stufe 3 — die Herkunft „stoerung“ der Eichung), dann das Blatt in Teilen zu 25.
 //
 //   node vision/pruefer/paare.cjs --sprosse <leiter#n> --spiel <Ordner der Spiel-Bilder> --sha <Kopf> --geraet "<Gerät>"
-//        --ziel <Korpus-Ordner> --zuordnung <Ordner außerhalb des Korpus> --bauer <Kennung> [--aus <Ordner, sonst der Korpus>] [--saat 1]
+//        --ziel <Korpus-Ordner> --zuordnung <Ordner außerhalb des Korpus> --bauer <Kennung> --port <Tür: der Canvas von bild.cjs>
+//        [--aus <Ordner, sonst der Korpus>] [--saat 1]
 //        [--kennung <leiter.n-bK>: das zweite Blatt derselben Sprosse in eigenem Ordner, das erste bleibt als Akte stehen]
 //        [--posten <Welt-Baum> statt --spiel: die Bild-Posten der Folge (`werkbank folge --tafel`, je neuer Ort-Akte einer Sprosse mit
 //         blindem Teil EIN passives Bild unter artifacts/werkbank/blind-posten/<leiter.n>/ mit .json: Kopf, Gerät, Ort, Pose) — genommen
@@ -62,8 +63,8 @@ async function haupt(argv) {
     const spielDir = arg("--posten") ? path.join(path.resolve(arg("--posten")), "artifacts", "werkbank", "blind-posten", id.replace("#", ".")) : path.resolve(arg("--spiel")), sg = new Set();
     const spiel = (arg("--posten") ? postenBilder(spielDir, id, arg("--sha"), arg("--geraet")) : fs.readdirSync(spielDir)).filter((n) => /\.(png|jpe?g)$/i.test(n)).sort().map((n) => ({ n, b: fs.readFileSync(path.join(spielDir, n)) })).filter((x) => { const h = sha(x.b); return !sg.has(h) && sg.add(h); });
     if (spiel.length < P.MIN_PAARE) throw new Error("Spiel-Bilder fehlen: " + spiel.length + " verschiedene in " + spielDir + " < " + P.MIN_PAARE + " (ein Fächer von Posen am Motiv, EIN Kopf, EIN Gerät)");
-    const B = await bild.oeffne();
-    console.log("Canvas im headless-Browser (ohne GPU), PID " + B.pid);
+    const B = await bild.oeffne({ port: arg("--port") });
+    console.log("Canvas in der stehenden Seite der Tür " + B.port);
     try {
         // die Buntheit verriete die Seite an der Form: ein schwarz-weißes Foto neben einem farbigen Spiel-Bild — und eine farbige Karte neben
         // einer grauen Schummerung (planet.geologie.platten#1: beide Seiten grau) — gemessen an der Spiel-Seite, nicht von Hand
@@ -138,8 +139,8 @@ async function klasseBlatt(arg, P, bild, z, id, ziel, aus, zuWurzel, saat) {
     if (arg("--sha") && !String([...kopf][0]).startsWith(arg("--sha"))) throw new Error("--sha " + arg("--sha") + " ist nicht der Kopf des Fächers " + [...kopf][0]);
     const optionen = [...new Set(bilder.map((x) => String(x.a.klasse)))].sort();
     if (optionen.length < 2) throw new Error("eine Klasse allein ist keine Ordnung: " + optionen.join());
-    const B = await bild.oeffne();
-    console.log("Canvas im headless-Browser (ohne GPU), PID " + B.pid);
+    const B = await bild.oeffne({ port: arg("--port") });
+    console.log("Canvas in der stehenden Seite der Tür " + B.port);
     try {
         const kennung = arg("--kennung") || id.replace("#", "."), pd = path.join(aus, "paare", kennung), blattW = path.join(aus, "blatt", kennung), zuW = path.join(zuWurzel, kennung), kontaktW = path.join(aus, "kontakt", kennung);
         for (const d of [pd, blattW, zuW, kontaktW]) fs.rmSync(d, { recursive: true, force: true });

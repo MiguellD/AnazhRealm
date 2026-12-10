@@ -2,7 +2,7 @@
 // aus den Sätzen von vision/pruefer/quellen.json (`eichungen`), in TEIL-BLÄTTERN zu 25 Aufgaben (ein Prüfer-Kontext trägt nicht 200
 // Bilder), jedes Bild durch denselben Canvas (bild.cjs: Zuschnitt, EIN Pixelmaß, EIN Kodierer), die Zuordnung getrennt und gehasht.
 //
-//   node vision/pruefer/eichblatt.cjs --ziel <Korpus-Ordner> --zuordnung <Ordner außerhalb des Korpus> --bauer <Kennung> [--nur <blatt>] [--saat 1]
+//   node vision/pruefer/eichblatt.cjs --ziel <Korpus-Ordner> --zuordnung <Ordner außerhalb des Korpus> --bauer <Kennung> --port <Tür: der Canvas von bild.cjs> [--nur <blatt>] [--saat 1]
 //
 // WARUM je Art (Urteil vom 26.11. über das erste Blatt „Foto oder Render?“ aus Sonden-Illustration gegen Landschafts-Foto): ein
 // Prüfer trennte dort am MOTIV — ≥ 0,8 hätte nichts über die Machart bewiesen. Darum:
@@ -34,8 +34,8 @@ async function haupt(argv) {
     const vorrat = (ids) => ids.flatMap((id) => { const s = M.saetze.find((x) => x.id === id); if (!s) throw new Error("Korpus fehlt: der Satz „" + id + "“ steht nicht im Manifest"); return (s.dateien || []).filter((f) => !nicht.has(id + "/" + f.datei)).map((f) => ({ id, f, pfad: path.join(ziel, s.ablage, f.datei) })); });
     const frisch = (liste) => liste.filter((x) => !gesehen.has(x.f.sha256) && gesehen.add(x.f.sha256));
     const reihum = (gruppen, n) => { const r = []; for (let i = 0; r.length < n && gruppen.some((g) => g[i]); i++) for (const g of gruppen) if (g[i] && r.length < n) r.push(g[i]); return r; };
-    const B = await bild.oeffne();
-    console.log("Canvas im headless-Browser (ohne GPU), PID " + B.pid);
+    const B = await bild.oeffne({ port: arg("--port") });
+    console.log("Canvas in der stehenden Seite der Tür " + B.port);
     try {
         for (const [id, E] of Object.entries(M.eichungen)) {
             if (arg("--nur") && arg("--nur") !== id) continue;
