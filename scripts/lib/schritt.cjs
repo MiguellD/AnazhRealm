@@ -444,10 +444,9 @@ const kurveText = (k) => `${k[0]} ${k.slice(1).join("/")}`;
 // `voll` je Kriterium [Kennung, Anteil %, Kurve, [X], [E]] für Mappe, Rumpf und K
 function nutzwertRechnen(roh, Z = String) {
     const B = NUTZWERT_BASIS;
-    const form = `schritt --blatt E: „${BLATT_FORM.E}“`;
-    if (Array.isArray(roh.kriterien)) return { fehler: `${form} — die Note aus dem Bauch fiel (A14): die Basis T1 … W3 trägt je Entwurf eine Zahl X, deine ${B.eigenMin} bis ${B.eigenMax} eigenen Kriterien ihre Kurve, ihre Siege P und je Entwurf X` }; // prettier-ignore
+    if (Array.isArray(roh.kriterien)) return { fehler: `schritt --blatt E: die Note aus dem Bauch fiel (A14): die Basis T1 … W3 trägt je Entwurf eine Zahl X, deine ${B.eigenMin} bis ${B.eigenMax} eigenen Kriterien ihre Kurve, ihre Siege P und je Entwurf X` }; // prettier-ignore
     const va = (Array.isArray(roh.varianten) ? roh.varianten : []).map((v) => Z(v).trim()).filter(Boolean);
-    if (va.length < 2 || va.length + 2 > BLATT.spaltenMax) return { fehler: `${form} — 2 bis ${BLATT.spaltenMax - 2} Entwürfe in der ersten Zeile` };
+    if (va.length < 2 || va.length + 2 > BLATT.spaltenMax) return { fehler: `schritt --blatt E: 2 bis ${BLATT.spaltenMax - 2} Entwürfe in der ersten Zeile` };
     const xs = (cells) => { const x = (Array.isArray(cells) ? cells : []).slice(0, va.length).map(blattZahl); return x.length === va.length && x.every(Number.isFinite) ? x : null; }; // prettier-ignore
     const basis0 = roh.basis && typeof roh.basis === "object" ? roh.basis : {};
     // (A18) T1 ZÄHLT, ES SCHÄTZT NICHT: „n/m“ je Entwurf — n der m Forderungen (M) des Pflichtenhefts, die sein Bild trägt; kennt die Tür das
@@ -455,26 +454,26 @@ function nutzwertRechnen(roh, Z = String) {
     // (platz8, A24a) angenommen wird jede EINDEUTIGE Schrift (Postel 1981, RFC 793: „liberal in what you accept“): „3/4“, „75 % (3/4)“, und
     // kennt die Tür m, ein „%“, das genau EIN n von 0..m trifft (±0,5) — 25 der 51 E-Absagen in 46 Läufen 9./10.12. waren ein „100 | 75“
     const t1 = (Array.isArray(basis0.T1) ? basis0.T1 : []).slice(0, va.length).map((c) => t1Zelle(c, roh.mZahl)); // prettier-ignore
-    if (basis0.T1 && (t1.length !== va.length || t1.some((m) => !m || !(Number(m[2]) > 0) || Number(m[1]) > Number(m[2])))) return { fehler: `${form} — T1 zählt die Forderungen (M) deines Pflichtenhefts, die das Bild des Entwurfs trägt: „T1 | 3/4 | 2/4“ (n von m, keine Schätzung in %)` }; // prettier-ignore
-    if (basis0.T1 && Number.isInteger(roh.mZahl) && t1.some((m) => Number(m[2]) !== roh.mZahl)) return { fehler: `${form} — T1 zählt gegen die ${roh.mZahl} Forderungen (M) deines Pflichtenhefts: „T1 | n/${roh.mZahl} | …“` }; // prettier-ignore
+    if (basis0.T1 && (t1.length !== va.length || t1.some((m) => !m || !(Number(m[2]) > 0) || Number(m[1]) > Number(m[2])))) return { fehler: `schritt --blatt E: T1 zählt die Forderungen (M) deines Pflichtenhefts, die das Bild des Entwurfs trägt: „T1 | 3/4 | 2/4“ (n von m, keine Schätzung in %)` }; // prettier-ignore
+    if (basis0.T1 && Number.isInteger(roh.mZahl) && t1.some((m) => Number(m[2]) !== roh.mZahl)) return { fehler: `schritt --blatt E: T1 zählt gegen die ${roh.mZahl} Forderungen (M) deines Pflichtenhefts: „T1 | n/${roh.mZahl} | …“` }; // prettier-ignore
     const basis = { ...basis0, ...(basis0.T1 ? { T1: t1.map((m) => String(Math.round((1000 * Number(m[1])) / Number(m[2])) / 10)) } : {}) };
     const fehlt = B.kriterien.filter((k) => !xs(basis[k.k]));
-    if (fehlt.length) return { fehler: `${form} — die Basis trägt je Entwurf eine Zahl: ${fehlt.map((k) => `${k.k} ${k.name} (${k.groesse})`).join(" · ")}` }; // prettier-ignore
+    if (fehlt.length) return { fehler: `schritt --blatt E: die Basis trägt je Entwurf eine Zahl: ${fehlt.map((k) => `${k.k} ${k.name} (${k.groesse})`).join(" · ")}` }; // prettier-ignore
     const eigen = Array.isArray(roh.eigen) ? roh.eigen.filter(Array.isArray) : [];
-    if (eigen.length < B.eigenMin || eigen.length > B.eigenMax) return { fehler: `${form} — ${B.eigenMin} bis ${B.eigenMax} eigene Kriterien (genannt ${eigen.length}): „<Kriterium mit Einheit> | zu Xmin/Xmax · ab Xmin/Xmax · opt Xmin/Xopt/Xmax | P <Siege> | <X je Entwurf>“` }; // prettier-ignore
+    if (eigen.length < B.eigenMin || eigen.length > B.eigenMax) return { fehler: `schritt --blatt E: ${B.eigenMin} bis ${B.eigenMax} eigene Kriterien (genannt ${eigen.length}): „<Kriterium mit Einheit> | zu Xmin/Xmax · ab Xmin/Xmax · opt Xmin/Xopt/Xmax | P <Siege> | <X je Entwurf>“` }; // prettier-ignore
     const E = [];
     for (const [name, kt, , x] of eigen) {
         const k = kurveAus(kt);
-        if (!Z(name).trim() || !k || !xs(x)) return { fehler: `${form} — das eigene Kriterium „${Z(name)}“ trägt ${!k ? `keine Kurve („${Z(kt)}“ — zu Xmin/Xmax · ab Xmin/Xmax · opt Xmin/Xopt/Xmax, Xmin < Xmax)` : `nicht je Entwurf eine Zahl X`}` }; // prettier-ignore
+        if (!Z(name).trim() || !k || !xs(x)) return { fehler: `schritt --blatt E: das eigene Kriterium „${Z(name)}“ trägt ${!k ? `keine Kurve („${Z(kt)}“ — zu Xmin/Xmax · ab Xmin/Xmax · opt Xmin/Xopt/Xmax, Xmin < Xmax)` : `nicht je Entwurf eine Zahl X`}` }; // prettier-ignore
         E.push({ k: Z(name).trim(), kurve: k, x: xs(x) });
     }
     const pg = paarGewichte(eigen.map((z) => String(z[2] == null ? "" : z[2]).replace(/^\s*P\s*/i, "")));
-    if (pg.fehler) return { fehler: `${form} — ${pg.fehler}` };
+    if (pg.fehler) return { fehler: `schritt --blatt E: ${pg.fehler}` };
     const muss = Array.isArray(roh.muss) ? roh.muss.slice(0, va.length).map((c) => Z(c).trim().toLowerCase()) : [];
-    if (muss.length !== va.length) return { fehler: `${form} — die Zeile MUSS fehlt: je Entwurf „-“ (hält ${B.muss.join(" · ")}) oder die gebrochenen` }; // prettier-ignore
+    if (muss.length !== va.length) return { fehler: `schritt --blatt E: die Zeile MUSS fehlt: je Entwurf „-“ (hält ${B.muss.join(" · ")}) oder die gebrochenen` }; // prettier-ignore
     const bruch = muss.map((c) => (/^(-|–|0|keine?|ja)?$/.test(c) ? [] : c.split(/[\s,+]+/).filter(Boolean)));
     const fremd = bruch.flat().filter((w) => !B.muss.includes(w));
-    if (fremd.length) return { fehler: `${form} — MUSS kennt ${B.muss.join(" · ")} (genannt ${fremd.join(" · ")})` };
+    if (fremd.length) return { fehler: `schritt --blatt E: MUSS kennt ${B.muss.join(" · ")} (genannt ${fremd.join(" · ")})` };
     const sb = BASIS_G.reduce((s, g) => s + g, 0);
     const se = pg.g.reduce((s, g) => s + g, 0);
     const r1 = (v) => Math.round(v * 10) / 10;
@@ -482,7 +481,7 @@ function nutzwertRechnen(roh, Z = String) {
     const summe = va.map((_, j) => Math.round(voll.reduce((s, c) => s + c.anteil * c.e[j], 0)) / 100);
     const eb = va.map((_, j) => r1(voll.slice(0, B.kriterien.length).reduce((s, c) => s + c.anteil * c.e[j], 0) / (100 * B.anteil)));
     const frei = va.map((_, j) => j).filter((j) => !bruch[j].length).sort((a, b) => summe[b] - summe[a] || a - b);
-    if (!frei.length) return { fehler: `${form} — kein Entwurf hält die MUSS-Forderungen (${va.map((v, j) => `${v}: ${bruch[j].join("+")}`).join(" · ")}) — ein neuer Entwurf im P` }; // prettier-ignore
+    if (!frei.length) return { fehler: `schritt --blatt E: kein Entwurf hält die MUSS-Forderungen (${va.map((v, j) => `${v}: ${bruch[j].join("+")}`).join(" · ")}) — ein neuer Entwurf im P` }; // prettier-ignore
     // DER VORSPRUNG: < 10 % vor dem Zweiten heißt „Gewichte entscheiden, nicht Fakten“ — dann der umkehrbarere der beiden (W2), gleich: der erste
     let w = frei[0];
     let eng = null;
@@ -572,8 +571,11 @@ function blattNorm(buchstabe, roh) {
     } else if (art === "nutzwert") {
         // DAS NUTZWERT-BLATT AUF DER BASIS (A14, `nutzwertRechnen`): die sieben Kriterien der Basis mit ihrer Zahl X, 3 bis 5 eigene mit Kurve
         // und Siegen P, die Zeile MUSS — die Tür rechnet Gewicht, Erfüllung, Filter, Vorsprung und Sieger; der Macher schreibt nie eine Note
+        // (platz7, A21) DER GRUND VOR DER FORM: bis hier stand jede Absage des E als „<Form, ≈ 900 Zeichen> — <Grund>“, der Grund hinter
+        // dem Rand jeder Kachel und jedes gekappten Lesers (10.12.: ein Lauf hing an `schritt E`, sah „nur die Form, ohne Grund“ und fand K und
+        // `lande` gesperrt). Band: Nielsen 1994, Heuristik 9 („error messages … precisely indicate the problem“) — das Problem steht vorn
         const r = nutzwertRechnen(roh, Z);
-        if (r.fehler) return { fehler: r.fehler };
+        if (r.fehler) return { fehler: `${r.fehler} — die Form: „${BLATT_FORM.E}“` };
         b = r.blatt;
     } else if (art === "karte") {
         // DIE KARTE (werk19; Wort des Schöpfers an die OMEN 7.12.: „am Schluss steht die Karte — Referenzfoto · vorher · nachher · nachher in
@@ -2091,9 +2093,12 @@ function nutzwertSelbsttest() {
     const nb = (s) => { const t = blattText("E", s); return t.fehler ? t : blattNorm("E", t.roh); }; // prettier-ignore
     const basis = (w2a, w2b) => `T1 | 4/5 | 4/5 ; T5 | 5 | 5 ; T2 | 1 | 1 ; T3 | 0 | 0 ; W4 | 3 | 3 ; W1 | 3 | 3 ; T4 | 0 | 0 ; W2 | ${w2a} | ${w2b} ; W3 | 60 | 60`;
     // die Weigerungen beim Namen: ohne Basis (die Form bis hier), die Note aus dem Bauch, zwei eigene, ohne MUSS, ein fremdes MUSS, ohne Kurve
-    const nein = [["I | II ; A | 5 | 9 | 6", /die Basis trägt je Entwurf eine Zahl: T1/], [{ kriterien: [["A", 5]], varianten: [["I", [9]], ["II", [6]]] }, /Note aus dem Bauch fiel/], [`I | II ; ${basis(0, 0)} ; a | zu 0/1 | P 1 | 1 | 0 ; b | zu 0/1 | P 0 | 1 | 0 ; MUSS | - | -`, /3 bis 5 eigene Kriterien \(genannt 2\)/], [`I | II ; ${basis(0, 0)} ; a | zu 0/1 | P 2 | 1 | 0 ; b | zu 0/1 | P 1 | 1 | 0 ; c | zu 0/1 | P 0 | 1 | 0`, /die Zeile MUSS fehlt/], [`I | II ; ${basis(0, 0)} ; a | zu 0/1 | P 2 | 1 | 0 ; b | zu 0/1 | P 1 | 1 | 0 ; c | zu 0/1 | P 0 | 1 | 0 ; MUSS | - | hübsch`, /MUSS kennt .*genannt hübsch/], [`I | II ; ${basis(0, 0)} ; a | gut | P 2 | 1 | 0 ; b | zu 0/1 | P 1 | 1 | 0 ; c | zu 0/1 | P 0 | 1 | 0 ; MUSS | - | -`, /„a“ trägt keine Kurve/], [`I | II ; ${basis(0, 0)} ; a | zu 0/1 | P 2 | 1 | 0 ; b | zu 0/1 | P 2 | 1 | 0 ; c | zu 0/1 | P 0 | 1 | 0 ; MUSS | - | -`, /die Siege P je Kriterium/]]; // prettier-ignore
+    const nein = [["I | II ; A | 5 | 9 | 6", /die Basis trägt je Entwurf eine Zahl: T1/], [{ kriterien: [["A", 5]], varianten: [["I", [9]], ["II", [6]]] }, /Note aus dem Bauch fiel/], [`I | II ; ${basis(0, 0)} ; a | zu 0/1 | P 1 | 1 | 0 ; b | zu 0/1 | P 0 | 1 | 0 ; MUSS | - | -`, /3 bis 5 eigene Kriterien \(genannt 2\)/], [`I | II ; ${basis(0, 0)} ; a | zu 0/1 | P 2 | 1 | 0 ; b | zu 0/1 | P 1 | 1 | 0 ; c | zu 0/1 | P 0 | 1 | 0`, /die Zeile MUSS fehlt/], [`I | II ; ${basis(0, 0)} ; a | zu 0/1 | P 2 | 1 | 0 ; b | zu 0/1 | P 1 | 1 | 0 ; c | zu 0/1 | P 0 | 1 | 0 ; MUSS | - | hübsch`, /MUSS kennt .*genannt hübsch/], [`I | II ; ${basis(0, 0)} ; a | gut | P 2 | 1 | 0 ; b | zu 0/1 | P 1 | 1 | 0 ; c | zu 0/1 | P 0 | 1 | 0 ; MUSS | - | -`, /„a“ trägt keine Kurve/], [`I | II ; ${basis(0, 0)} ; a | zu 0/1 | P 2 | 1 | 0 ; b | zu 0/1 | P 2 | 1 | 0 ; c | zu 0/1 | P 0 | 1 | 0 ; MUSS | - | -`, /die Siege P je Kriterium/], [`I Pool | II Ref ; ${basis(0, 0)} ; Zweige s | ab 0,2/0,8 | P 2 | 0,2 | 0,4 ; Brief s | ab 2–3,2 | P 1 | 2,3 | 2,7 ; git | ab 0/10 | P 0 | 2 | 1 ; MUSS | - | -`, /„Brief s“ trägt keine Kurve \(„ab 2–3,2“/]]; // prettier-ignore
     for (const [s, re] of nein) {
         const x = typeof s === "string" ? nb(s) : blattNorm("E", s);
+        // (platz7, A21) der Grund steht in den ersten 200 Zeichen, die Form dahinter — das abgewiesene Blatt von platz7 (10.12., die Kurve als
+        // Band „ab 2–3,2“) stand mit seinem Grund hinter 900 Zeichen Form; die Mutante ist die alte Reihenfolge „<Form> — <Grund>“
+        if (x.fehler && re.test(x.fehler) && re.exec(x.fehler).index > 200) f.push(`E „${String(typeof s === "string" ? s : JSON.stringify(s)).slice(0, 60)}“: der Grund steht erst ab Zeichen ${re.exec(x.fehler).index}, hinter der Form (Soll ≤ 200)`); // prettier-ignore
         if (!x.fehler || !re.test(x.fehler)) f.push(`E „${String(typeof s === "string" ? s : JSON.stringify(s)).slice(0, 60)}“: ${x.fehler ? x.fehler.slice(-160) : "gilt als Blatt"} (soll ${re})`); // prettier-ignore
     }
     // der MUSS-Filter: III bricht „zwilling“ und läge vorn — nicht benotet, rot, nie Sieger
