@@ -1,0 +1,28 @@
+{
+ "camId": "TX_Trinity_Rv_at_Dallas",
+ "nwisId": "08057000",
+ "camName": "Trinity Rv at Dallas",
+ "camDesc": "Trinity Rv at Commerce St. Bridge, Dallas, TX",
+ "lat": "32.7748517",
+ "lng": "-96.8219464",
+ "stateAbrv": "TX",
+ "tz": "US/Central",
+ "createdDate": "2024-07-24T20:11:10.436Z",
+ "modifiedDate": "2026-07-01T15:25:41.433Z",
+ "newestImageDT": "2026-12-10T15:00:12.000Z",
+ "TL_enabled": true,
+ "TL_lastGeneratedDT": "2026-12-10T12:50:49.688Z",
+ "TL_lastImageUsedDT": "2026-12-10T12:00:04.000Z",
+ "hideCam": false,
+ "overlayDir": "https://usgs-nims-images.s3.amazonaws.com/overlay/TX_Trinity_Rv_at_Dallas/",
+ "thumbDir": "https://usgs-nims-images.s3.amazonaws.com/thumbnail/TX_Trinity_Rv_at_Dallas/",
+ "smallDir": "https://usgs-nims-images.s3.amazonaws.com/720/TX_Trinity_Rv_at_Dallas/",
+ "tlDir": "https://usgs-nims-images.s3.amazonaws.com/timelapse/TX_Trinity_Rv_at_Dallas/",
+ "ingest": {
+  "period": "247",
+  "intr": 60,
+  "hourlyStart": true,
+  "specificArr": []
+ },
+ "locus": "aws"
+}

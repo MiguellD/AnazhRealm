@@ -1,0 +1,27 @@
+{
+ "camId": "MN_Mississippi_River_at_St_Paul",
+ "nwisId": "05331000",
+ "camName": "Mississippi River at St Paul",
+ "camDesc": "Mississippi River at St Paul, MN",
+ "lat": "44.9444444",
+ "lng": "-93.0881111",
+ "stateAbrv": "MN",
+ "tz": "US/Central",
+ "createdDate": "2022-11-04T20:13:11.011Z",
+ "modifiedDate": "2026-11-10T18:49:54.751Z",
+ "newestImageDT": "2026-12-10T15:00:12.000Z",
+ "TL_enabled": true,
+ "TL_lastGeneratedDT": "2026-12-10T15:01:03.924Z",
+ "TL_lastImageUsedDT": "2026-12-10T15:00:12.000Z",
+ "hideCam": false,
+ "overlayDir": "https://usgs-nims-images.s3.amazonaws.com/overlay/MN_Mississippi_River_at_St_Paul/",
+ "thumbDir": "https://usgs-nims-images.s3.amazonaws.com/thumbnail/MN_Mississippi_River_at_St_Paul/",
+ "smallDir": "https://usgs-nims-images.s3.amazonaws.com/720/MN_Mississippi_River_at_St_Paul/",
+ "tlDir": "https://usgs-nims-images.s3.amazonaws.com/timelapse/MN_Mississippi_River_at_St_Paul/",
+ "ingest": {
+  "period": "247",
+  "intr": 60,
+  "specificArr": []
+ },
+ "locus": "aws"
+}

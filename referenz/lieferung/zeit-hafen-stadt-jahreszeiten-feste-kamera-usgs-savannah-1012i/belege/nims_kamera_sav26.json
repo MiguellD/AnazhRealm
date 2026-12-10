@@ -1,0 +1,27 @@
+{
+ "camId": "GA_Savannah_River_at_USACE_Dock_at_Savannah",
+ "nwisId": "021989773",
+ "camName": "Savannah River at USACE Dock at Savannah",
+ "camDesc": "Savannah River at USACE Dock at Savannah, GA",
+ "lat": "32.08041667",
+ "lng": "-81.0813611",
+ "stateAbrv": "GA",
+ "tz": "US/Eastern",
+ "createdDate": "2022-11-18T20:39:01.955Z",
+ "modifiedDate": "2026-05-28T13:15:32.550Z",
+ "newestImageDT": "2026-12-10T15:30:22.000Z",
+ "TL_enabled": true,
+ "TL_lastGeneratedDT": "2026-12-10T14:05:55.837Z",
+ "TL_lastImageUsedDT": "2026-12-10T14:00:03.000Z",
+ "hideCam": false,
+ "overlayDir": "https://usgs-nims-images.s3.amazonaws.com/overlay/GA_Savannah_River_at_USACE_Dock_at_Savannah/",
+ "thumbDir": "https://usgs-nims-images.s3.amazonaws.com/thumbnail/GA_Savannah_River_at_USACE_Dock_at_Savannah/",
+ "smallDir": "https://usgs-nims-images.s3.amazonaws.com/720/GA_Savannah_River_at_USACE_Dock_at_Savannah/",
+ "tlDir": "https://usgs-nims-images.s3.amazonaws.com/timelapse/GA_Savannah_River_at_USACE_Dock_at_Savannah/",
+ "ingest": {
+  "period": "247",
+  "intr": 15,
+  "specificArr": []
+ },
+ "locus": "aws"
+}

@@ -1,0 +1,27 @@
+{
+ "camId": "ID_South_Fork_Coeur_d_Alene_River_above_Placer_Creek_at_Wallace",
+ "nwisId": "12413131",
+ "camName": "South Fork Coeur d Alene River above Placer Creek at Wallace",
+ "camDesc": "South Fork Coeur d'Alene River above Placer Creek at Wallace, ID",
+ "lat": "47.47518056",
+ "lng": "-115.9284444",
+ "stateAbrv": "ID",
+ "tz": "US/Mountain",
+ "createdDate": "2024-06-25T13:22:40.234Z",
+ "modifiedDate": "2024-06-25T13:22:40.234Z",
+ "newestImageDT": "2026-12-09T23:00:03.000Z",
+ "TL_enabled": true,
+ "TL_lastGeneratedDT": "2026-12-10T01:10:56.516Z",
+ "TL_lastImageUsedDT": "2026-12-09T23:00:03.000Z",
+ "hideCam": false,
+ "overlayDir": "https://usgs-nims-images.s3.amazonaws.com/overlay/ID_South_Fork_Coeur_d_Alene_River_above_Placer_Creek_at_Wallace/",
+ "thumbDir": "https://usgs-nims-images.s3.amazonaws.com/thumbnail/ID_South_Fork_Coeur_d_Alene_River_above_Placer_Creek_at_Wallace/",
+ "smallDir": "https://usgs-nims-images.s3.amazonaws.com/720/ID_South_Fork_Coeur_d_Alene_River_above_Placer_Creek_at_Wallace/",
+ "tlDir": "https://usgs-nims-images.s3.amazonaws.com/timelapse/ID_South_Fork_Coeur_d_Alene_River_above_Placer_Creek_at_Wallace/",
+ "ingest": {
+  "period": "daylight",
+  "intr": 60,
+  "specificArr": []
+ },
+ "locus": "aws"
+}

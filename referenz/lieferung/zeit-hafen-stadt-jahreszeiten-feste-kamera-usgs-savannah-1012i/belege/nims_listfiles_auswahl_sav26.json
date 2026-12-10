@@ -1,0 +1,218 @@
+[
+ {
+  "target": "2026-01-07",
+  "day": "2026-01-07",
+  "file": "GA_Savannah_River_at_USACE_Dock_at_Savannah___2026-01-07T17-00-03Z.jpg",
+  "ts": "2026-01-07T17-00-03Z",
+  "local": "2026-01-07 12:00:03-05:00",
+  "fs": 198667,
+  "camId": "GA_Savannah_River_at_USACE_Dock_at_Savannah"
+ },
+ {
+  "target": "2026-01-21",
+  "day": "2026-01-21",
+  "file": "GA_Savannah_River_at_USACE_Dock_at_Savannah___2026-01-21T17-00-03Z.jpg",
+  "ts": "2026-01-21T17-00-03Z",
+  "local": "2026-01-21 12:00:03-05:00",
+  "fs": 207146,
+  "camId": "GA_Savannah_River_at_USACE_Dock_at_Savannah"
+ },
+ {
+  "target": "2026-02-04",
+  "day": "2026-02-04",
+  "file": "GA_Savannah_River_at_USACE_Dock_at_Savannah___2026-02-04T17-00-13Z.jpg",
+  "ts": "2026-02-04T17-00-13Z",
+  "local": "2026-02-04 12:00:13-05:00",
+  "fs": 197053,
+  "camId": "GA_Savannah_River_at_USACE_Dock_at_Savannah"
+ },
+ {
+  "target": "2026-02-18",
+  "day": "2026-02-18",
+  "file": "GA_Savannah_River_at_USACE_Dock_at_Savannah___2026-02-18T17-00-03Z.jpg",
+  "ts": "2026-02-18T17-00-03Z",
+  "local": "2026-02-18 12:00:03-05:00",
+  "fs": 200125,
+  "camId": "GA_Savannah_River_at_USACE_Dock_at_Savannah"
+ },
+ {
+  "target": "2026-03-04",
+  "day": "2026-03-04",
+  "file": "GA_Savannah_River_at_USACE_Dock_at_Savannah___2026-03-04T17-00-03Z.jpg",
+  "ts": "2026-03-04T17-00-03Z",
+  "local": "2026-03-04 12:00:03-05:00",
+  "fs": 200818,
+  "camId": "GA_Savannah_River_at_USACE_Dock_at_Savannah"
+ },
+ {
+  "target": "2026-03-18",
+  "day": "2026-03-18",
+  "file": "GA_Savannah_River_at_USACE_Dock_at_Savannah___2026-03-18T16-00-03Z.jpg",
+  "ts": "2026-03-18T16-00-03Z",
+  "local": "2026-03-18 12:00:03-04:00",
+  "fs": 205432,
+  "camId": "GA_Savannah_River_at_USACE_Dock_at_Savannah"
+ },
+ {
+  "target": "2026-04-01",
+  "day": "2026-04-01",
+  "file": "GA_Savannah_River_at_USACE_Dock_at_Savannah___2026-04-01T16-00-03Z.jpg",
+  "ts": "2026-04-01T16-00-03Z",
+  "local": "2026-04-01 12:00:03-04:00",
+  "fs": 201244,
+  "camId": "GA_Savannah_River_at_USACE_Dock_at_Savannah"
+ },
+ {
+  "target": "2026-04-15",
+  "day": "2026-04-15",
+  "file": "GA_Savannah_River_at_USACE_Dock_at_Savannah___2026-04-15T16-00-03Z.jpg",
+  "ts": "2026-04-15T16-00-03Z",
+  "local": "2026-04-15 12:00:03-04:00",
+  "fs": 201815,
+  "camId": "GA_Savannah_River_at_USACE_Dock_at_Savannah"
+ },
+ {
+  "target": "2026-04-29",
+  "day": "2026-04-29",
+  "file": "GA_Savannah_River_at_USACE_Dock_at_Savannah___2026-04-29T16-00-09Z.jpg",
+  "ts": "2026-04-29T16-00-09Z",
+  "local": "2026-04-29 12:00:09-04:00",
+  "fs": 183342,
+  "camId": "GA_Savannah_River_at_USACE_Dock_at_Savannah"
+ },
+ {
+  "target": "2026-05-13",
+  "day": "2026-05-13",
+  "file": "GA_Savannah_River_at_USACE_Dock_at_Savannah___2026-05-13T16-00-02Z.jpg",
+  "ts": "2026-05-13T16-00-02Z",
+  "local": "2026-05-13 12:00:02-04:00",
+  "fs": 182099,
+  "camId": "GA_Savannah_River_at_USACE_Dock_at_Savannah"
+ },
+ {
+  "target": "2026-05-27",
+  "day": "2026-05-27",
+  "file": "GA_Savannah_River_at_USACE_Dock_at_Savannah___2026-05-27T16-00-05Z.jpg",
+  "ts": "2026-05-27T16-00-05Z",
+  "local": "2026-05-27 12:00:05-04:00",
+  "fs": 202316,
+  "camId": "GA_Savannah_River_at_USACE_Dock_at_Savannah"
+ },
+ {
+  "target": "2026-06-10",
+  "day": "2026-06-10",
+  "file": "GA_Savannah_River_at_USACE_Dock_at_Savannah___2026-06-10T16-00-06Z.jpg",
+  "ts": "2026-06-10T16-00-06Z",
+  "local": "2026-06-10 12:00:06-04:00",
+  "fs": 234445,
+  "camId": "GA_Savannah_River_at_USACE_Dock_at_Savannah"
+ },
+ {
+  "target": "2026-06-24",
+  "day": "2026-06-24",
+  "file": "GA_Savannah_River_at_USACE_Dock_at_Savannah___2026-06-24T16-00-02Z.jpg",
+  "ts": "2026-06-24T16-00-02Z",
+  "local": "2026-06-24 12:00:02-04:00",
+  "fs": 246103,
+  "camId": "GA_Savannah_River_at_USACE_Dock_at_Savannah"
+ },
+ {
+  "target": "2026-07-08",
+  "day": "2026-07-08",
+  "file": "GA_Savannah_River_at_USACE_Dock_at_Savannah___2026-07-08T16-00-03Z.jpg",
+  "ts": "2026-07-08T16-00-03Z",
+  "local": "2026-07-08 12:00:03-04:00",
+  "fs": 262934,
+  "camId": "GA_Savannah_River_at_USACE_Dock_at_Savannah"
+ },
+ {
+  "target": "2026-07-22",
+  "day": "2026-07-22",
+  "file": "GA_Savannah_River_at_USACE_Dock_at_Savannah___2026-07-22T16-00-09Z.jpg",
+  "ts": "2026-07-22T16-00-09Z",
+  "local": "2026-07-22 12:00:09-04:00",
+  "fs": 216925,
+  "camId": "GA_Savannah_River_at_USACE_Dock_at_Savannah"
+ },
+ {
+  "target": "2026-08-05",
+  "day": "2026-08-05",
+  "file": "GA_Savannah_River_at_USACE_Dock_at_Savannah___2026-08-05T16-00-08Z.jpg",
+  "ts": "2026-08-05T16-00-08Z",
+  "local": "2026-08-05 12:00:08-04:00",
+  "fs": 238465,
+  "camId": "GA_Savannah_River_at_USACE_Dock_at_Savannah"
+ },
+ {
+  "target": "2026-08-19",
+  "day": "2026-08-19",
+  "file": "GA_Savannah_River_at_USACE_Dock_at_Savannah___2026-08-19T16-00-15Z.jpg",
+  "ts": "2026-08-19T16-00-15Z",
+  "local": "2026-08-19 12:00:15-04:00",
+  "fs": 235141,
+  "camId": "GA_Savannah_River_at_USACE_Dock_at_Savannah"
+ },
+ {
+  "target": "2026-09-02",
+  "day": "2026-09-02",
+  "file": "GA_Savannah_River_at_USACE_Dock_at_Savannah___2026-09-02T16-00-03Z.jpg",
+  "ts": "2026-09-02T16-00-03Z",
+  "local": "2026-09-02 12:00:03-04:00",
+  "fs": 222982,
+  "camId": "GA_Savannah_River_at_USACE_Dock_at_Savannah"
+ },
+ {
+  "target": "2026-09-16",
+  "day": "2026-09-16",
+  "file": "GA_Savannah_River_at_USACE_Dock_at_Savannah___2026-09-16T16-00-16Z.jpg",
+  "ts": "2026-09-16T16-00-16Z",
+  "local": "2026-09-16 12:00:16-04:00",
+  "fs": 216427,
+  "camId": "GA_Savannah_River_at_USACE_Dock_at_Savannah"
+ },
+ {
+  "target": "2026-09-30",
+  "day": "2026-09-30",
+  "file": "GA_Savannah_River_at_USACE_Dock_at_Savannah___2026-09-30T16-00-09Z.jpg",
+  "ts": "2026-09-30T16-00-09Z",
+  "local": "2026-09-30 12:00:09-04:00",
+  "fs": 250463,
+  "camId": "GA_Savannah_River_at_USACE_Dock_at_Savannah"
+ },
+ {
+  "target": "2026-10-14",
+  "day": "2026-10-14",
+  "file": "GA_Savannah_River_at_USACE_Dock_at_Savannah___2026-10-14T16-00-08Z.jpg",
+  "ts": "2026-10-14T16-00-08Z",
+  "local": "2026-10-14 12:00:08-04:00",
+  "fs": 191218,
+  "camId": "GA_Savannah_River_at_USACE_Dock_at_Savannah"
+ },
+ {
+  "target": "2026-10-28",
+  "day": "2026-10-28",
+  "file": "GA_Savannah_River_at_USACE_Dock_at_Savannah___2026-10-28T16-00-04Z.jpg",
+  "ts": "2026-10-28T16-00-04Z",
+  "local": "2026-10-28 12:00:04-04:00",
+  "fs": 207457,
+  "camId": "GA_Savannah_River_at_USACE_Dock_at_Savannah"
+ },
+ {
+  "target": "2026-11-11",
+  "day": "2026-11-11",
+  "file": "GA_Savannah_River_at_USACE_Dock_at_Savannah___2026-11-11T17-00-03Z.jpg",
+  "ts": "2026-11-11T17-00-03Z",
+  "local": "2026-11-11 12:00:03-05:00",
+  "fs": 247002,
+  "camId": "GA_Savannah_River_at_USACE_Dock_at_Savannah"
+ },
+ {
+  "target": "2026-11-25",
+  "day": "2026-11-25",
+  "file": "GA_Savannah_River_at_USACE_Dock_at_Savannah___2026-11-25T17-00-02Z.jpg",
+  "ts": "2026-11-25T17-00-02Z",
+  "local": "2026-11-25 12:00:02-05:00",
+  "fs": 147334,
+  "camId": "GA_Savannah_River_at_USACE_Dock_at_Savannah"
+ }
+]

@@ -1,0 +1,17 @@
+# Eine Grossstadt von oben im Jahreslauf: feste Phaenokamera in Zuerich (Runde 1012i)
+
+26 Originalbilder (JPEG, 1296×960 Pixel) aus der Sammlung „ICOS Cities phenocam imagery from Zurich“ (DOI 10.18160/WQV4-2E91, ICOS ERIC - Carbon Portal; Urheber laut Sammlung Stavros Stagakis, ICOS Cities, ICOS ERIC - Carbon Portal). Phaenokamera Stardot Netcam SC5 in Zuerich (Bildaufdruck „Hardau II NetCamSC“; 47.38139 N, 8.51008 E laut Sammlung), Blick von oben ueber Daecher der Stadt bis zu Huegeln am Horizont, im Vordergrund Baeume einer Gruenflaeche und eine Strasse; grosse Teile des Bildes sind schwarz abgedeckt. Aufnahmen alle 30 Minuten in einem Fenster am Tag, je Tag ein Zip. Gesamtgroesse 3.3 MB.
+
+Rechtslage: Die Sammlung traegt laut ICOS-Portal die „ICOS CCBY4 Data Licence“ mit der Grundlizenz Creative Commons Attribution 4.0 (belege/icos_sammlung_zurich.json); der DOI-Eintrag bei DataCite nennt „Creative Commons Attribution 4.0 International“ (cc-by-4.0, rightsUri https://creativecommons.org/licenses/by/4.0/legalcode); die Seite https://data.icos-cp.eu/licence sagt: „ICOS data is licensed under a Creative Commons Attribution 4.0 international licence“ (Kopie belege/icos_datenlizenz_seite.html, abgerufen 2026-12-10). Einen abweichenden Hinweis habe ich nicht gefunden. Im INDEX steht CC BY 4.0; Namensnennung ist Pflicht. Der Abruf einer Datei verlangt auf dem ICOS-Portal die Annahme der Lizenz (ein Aufruf mit der Lizenz-Annahme der Datei, ohne Anmeldung, ohne Bezahlung); das ist hier geschehen, siehe SUCHWEG.txt.
+
+## Auswahl
+Zieltage alle 14 Tage (2023-01-08 bis 2023-12-24), je Zieltag das Bild des Tagesarchivs, dessen Aufnahmezeit im Dateinamen der Uhrzeit 14:30 am naechsten liegt (bei Tagen mit weniger Bildern im Archiv die naechstliegende Zeit; die Zeit steht je Bild im INDEX und in der tafel-Datei). Fehlt der Tag in der Sammlung, wurde der Nachbartag bis drei Tage davor oder danach genommen. Alle 26 Zieltage haben ein Bild. Anzahl Bilder je Tagesarchiv (Zip): {1: 4, 3: 1, 4: 1, 5: 1, 8: 19} (Bilder je Archiv: Anzahl Zieltage).
+
+## Was die Reihe zeigt (Sichtung im Kontaktbogen)
+Ueber den schwarzen Abdeckungen sieht man oben einen Streifen mit Stadtdaechern und Huegeln am Horizont; unten im Bild Baeume einer Gruenflaeche, links eine Strasse. Die Baeume sind von Januar bis Ende April kahl, im Mai belaubt, im Herbst braun-gelb, im Dezember wieder kahl. Das Bild vom 22. Januar ist nebelgrau.
+
+## Eigene Messungen
+Versatz (ORB mit RANSAC; eigene Messung), Referenzbild Zurich_2023_05_28_143136.jpg: von Bild zu Bild bei 25 von 25 Paaren messbar, x -0 bis +1 px, y -1 bis +1 px; gegen das Referenzbild bei 25 von 25 messbar, x -0 bis +0 px, y -1 bis +1 px. Status passend heisst Versatz hoechstens 40 Pixel gegen das Referenzbild; 26 von 26 Bildern sind passend, 0 bedingt. Helligkeit ebenfalls eigene Messung.
+
+## Grenzen
+Das Bildfeld ist grossteils schwarz abgedeckt (Datenschutz; die Abdeckungen gehoeren zu den Originalbildern). Der Zeitaufdruck im Bild nennt „CET“, auch im Sommer (zum Beispiel „Mon Jul 10 2023 13:01 CET“ bei Zuerich) und zeigt dieselbe Uhrzeit wie der Dateiname; die Zeitzone ist im Datensatz nicht genannt, die Uhrzeit ist also die Kamerauhr. Zeitraum der Sammlung laut Mitgliedsnamen: 12. Juli 2022 bis 31. Dezember 2024; die Beschreibung nennt als Ende den 3. Dezember 2024. Es ist keine Tagesreihe von Morgen bis Nacht moeglich, da jedes Tagesarchiv nur ein Zeitfenster von wenigen Stunden enthaelt.

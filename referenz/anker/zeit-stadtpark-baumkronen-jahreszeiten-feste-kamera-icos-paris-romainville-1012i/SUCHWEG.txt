@@ -1,0 +1,72 @@
+2026-12-10, Zuercher Zeit. Die Uhrzeiten sind Zeilen des Maschinenprotokolls (log/suchlog.txt, log/ov_log.txt; nur Zeilen ab 16:17 dieser Runde 1012i, aeltere Zeilen aus dem Ordner der Vorrunde sind weggelassen) oder Dateizeiten der Zwischenstaende auf der Box (ls -l). Reihenfolge der Quellen: Commons, Openverse, iNaturalist, US-Behoerden, CC-BY-Zeitschriften; zusaetzlich Zenodo (Datensaetze), das ICOS Carbon Portal (Sammlungen mit CC-BY-Lizenz), PANGAEA und die USGS-Bilddatenbank NIMS. Wo eine Quelle fuer ein Thema nicht passt, steht der Grund.
+Maschinenprotokoll der Suchlaeufe von Runde 1012i (Datum Uhrzeit, Quelle, Suchbegriff, Trefferzahl; bei Zenodo bedeutet die Zahl hinter gesamt die Gesamttrefferzahl der Suche, davor die Zahl der Treffer mit offener Lizenz auf den ersten zwei Ergebnisseiten):
+2026-12-10 16:18	Zenodo type=dataset	camera images river flood Europe time-lapse	1 offene Treffer (gesamt 70920)
+2026-12-10 16:18	Zenodo type=dataset	fixed camera images town square	15 offene Treffer (gesamt 47800)
+2026-12-10 16:18	Zenodo type=dataset	phenology camera images Europe daily	31 offene Treffer (gesamt 55905)
+2026-12-10 16:18	Zenodo type=dataset	time-lapse camera images glacier Svalbard	14 offene Treffer (gesamt 52175)
+2026-12-10 16:18	Zenodo type=dataset	time-lapse images lake camera Switzerland	2 offene Treffer (gesamt 60070)
+2026-12-10 16:18	Zenodo type=dataset	time-lapse photographs Greenland Zackenberg camera	11 offene Treffer (gesamt 28616)
+2026-12-10 16:18	Zenodo type=dataset	webcam archive images city	31 offene Treffer (gesamt 83837)
+2026-12-10 16:18	Zenodo type=dataset	webcam images hourly day night cycle	24 offene Treffer (gesamt 52474)
+2026-12-10 16:18	Zenodo type=dataset	webcam images snow cover Alps	38 offene Treffer (gesamt 44771)
+2026-12-10 16:18	Zenodo type=dataset	webcam village time-lapse	29 offene Treffer (gesamt 21178)
+2026-12-10 16:18	Zenodo type=image	time-lapse camera	1 offene Treffer (gesamt 5325)
+2026-12-10 16:18	Zenodo type=image	town square	24 offene Treffer (gesamt 10625)
+2026-12-10 16:18	Zenodo type=image	webcam	7 offene Treffer (gesamt 14)
+2026-12-10 16:19	Commons (API, Namespace Datei+Kategorie)	Category:Photographs from fixed cameras	15 Treffer gezeigt (gesamt 21)
+2026-12-10 16:19	Commons (API, Namespace Datei+Kategorie)	Category:Time-lapse photographs	2 Treffer gezeigt (gesamt 2)
+2026-12-10 16:19	Commons (API, Namespace Datei+Kategorie)	Category:Webcam views	3 Treffer gezeigt (gesamt 3)
+2026-12-10 16:19	Commons (API, Namespace Datei+Kategorie)	Zeitraffer Webcam Marktplatz	0 Treffer gezeigt (gesamt 0)
+2026-12-10 16:19	Commons (API, Namespace Datei+Kategorie)	time-lapse same position one year photographs	15 Treffer gezeigt (gesamt 4511)
+2026-12-10 16:19	Commons (API, Namespace Datei+Kategorie)	webcam Zeitraffer Dorf	0 Treffer gezeigt (gesamt 0)
+2026-12-10 16:19	Commons (API, Namespace Datei+Kategorie)	webcam images each hour day	15 Treffer gezeigt (gesamt 29)
+2026-12-10 16:19	Zenodo type=image	fixed camera sequence	1 offene Treffer (gesamt 12830)
+2026-12-10 16:19	Zenodo type=image	harbour webcam	24 offene Treffer (gesamt 471)
+2026-12-10 16:19	Zenodo type=image	village street camera	15 offene Treffer (gesamt 20727)
+2026-12-10 16:20	USGS NIMS /cameras + listFiles(recent=false,limit=1)	Alle 1457 Kameras: aeltestes Bild je Kamera abgefragt	1387 mit Bildern, 0 Fehler
+2026-12-10 16:31	Zenodo type=dataset	camera images flood monitoring dataset	20 offene Treffer (gesamt 236972)
+2026-12-10 16:31	Zenodo type=dataset	glacier camera daily images Alps	44 offene Treffer (gesamt 46330)
+2026-12-10 16:31	Zenodo type=dataset	photo monitoring fixed station images seasons landscape	26 offene Treffer (gesamt 74491)
+2026-12-10 16:31	Zenodo type=dataset	river webcam images water level dataset	46 offene Treffer (gesamt 265021)
+2026-12-10 16:31	Zenodo type=dataset	street camera images long-term dataset	27 offene Treffer (gesamt 240878)
+2026-12-10 16:31	Zenodo type=dataset	time-lapse camera snow depth images mountain	13 offene Treffer (gesamt 65764)
+2026-12-10 16:31	Zenodo type=dataset	webcam dataset images Europe cities	34 offene Treffer (gesamt 233269)
+2026-12-10 16:32	Zenodo type=dataset	harbour camera images dataset	18 offene Treffer (gesamt 226945)
+2026-12-10 16:32	Zenodo type=dataset	ice phenology lake webcam images	39 offene Treffer (gesamt 41587)
+2026-12-10 16:32	Zenodo type=dataset	village webcam	32 offene Treffer (gesamt 2438)
+2026-12-10 16:41	Openverse	-	Webcam Marktplatz Zeitraffer	0
+2026-12-10 16:41	Openverse	-	fixed camera one year same view	4
+2026-12-10 16:41	Openverse	-	harbour webcam time-lapse day	0
+2026-12-10 16:41	Openverse	-	phenocam city	0
+2026-12-10 16:41	Openverse	-	webcam time-lapse village square	0
+2026-12-10 16:41	Openverse	-	webcam timelapse town hall	0
+2026-12-10 16:41	iNaturalist (API /v1/projects)	fixed camera village	0 Projekte gefunden
+2026-12-10 16:41	iNaturalist (API /v1/projects)	phenocam	0 Projekte gefunden
+2026-12-10 16:41	iNaturalist (API /v1/projects)	webcam time-lapse	0 Projekte gefunden
+2026-12-10 16:42	Commons (API, Namespace Datei+Kategorie)	Gemeinde Webcam CC BY Archiv	0 Treffer gezeigt (gesamt 0)
+2026-12-10 16:42	Commons (API, Namespace Datei+Kategorie)	timelapse town square camera year	0 Treffer gezeigt (gesamt 0)
+2026-12-10 16:42	Commons (API, Namespace Datei+Kategorie)	webcam Zeitraffer Tag Nacht	0 Treffer gezeigt (gesamt 0)
+2026-12-10 16:42	Commons (API, Namespace Datei+Kategorie)	webcam village time-lapse Europe	0 Treffer gezeigt (gesamt 0)
+2026-12-10 16:42	Pangaea (advanced/search.php)	time-lapse camera images village	HTTP 200
+2026-12-10 16:42	Pangaea (advanced/search.php)	webcam images town	HTTP 200
+
+Weitere Schritte, Uhrzeiten aus Dateizeiten der Zwischenstaende auf der Box:
+- 16:35 Sammlung -htVfitpaDj-858l2doGnPVy (ICOS Carbon Portal, citymeta.icos-cp.eu) als JSON gelesen, Mitgliederliste (435 Tagesarchive), Lizenzangaben gelesen; 16:33 Lizenzseite data.icos-cp.eu/licence gesichert.
+- 16:35 je Zieltag das Tagesarchiv geladen (Aufruf der Lizenz-Annahme des ICOS-Portals fuer die Datei, danach Download, tools/icos.py und tools/icos_pull.py), Bild mit der naechsten Uhrzeit entnommen, CRC32 aus dem Zip-Verzeichnis gelesen; Kontaktbogen cand/sh_rom_0.jpg gesichtet (tools/build_i2.py rom24).
+
+Verworfene oder nicht verwendete Treffer dieser Runde (Grund):
+- USGS Port Jervis 2025 (Delaware River): die Kamera wurde Mitte Mai 2025 neu ausgerichtet, die Bruecke ist erst ab 28. Mai im Bild; deshalb die Reihe 2026 genommen.
+- USGS Savannah 2025 (USACE Dock): im September 2025 neu ausgerichtet; die Reihe 2026 ist durchgehend gleich ausgerichtet und wurde genommen.
+- USGS GLRI Waterway 5 (Reihe 2025 und 2026) und AO3 (Wisconsin): Blickrichtung wechselt oder Luecken in der Reihe (Sichtung der Kontaktboegen cand/usheet_glri5_0.jpg, usheet_glri526_0.jpg, usheet_ao326_0.jpg); nicht geliefert. GLRI Waterway 4 (2026) dagegen ist durchgehend gleich ausgerichtet und geliefert.
+- USGS CoastCam Marconi Beach 2025 (marc1) und Sand Key (2025 und 2026): Luecken oder Blickwechsel; Sand Key 2026 hat nur 11 von 24 Zieltagen (Maerz bis August), daher nicht geliefert.
+- USGS Ludlow Thorofare at Ocean City (2025, Hafen mit Booten, im Kontaktbogen gleich ausgerichtet): gleiche Art Motiv wie die Haefen aus Runde 1012h (Belmar, Reynolds Channel); nicht geliefert, Kandidat fuer eine spaetere Runde.
+- Zenodo 19076110 „Phenomenological images LL-CAM2 Limnopolar Lake 2025“: 2025 verhangen (Nebel), nach Sichtung der Kandidaten nicht geliefert.
+- Zenodo 15666188 WFL56 (Eisbildung 2020): im Kontaktbogen neblig, nicht geliefert; die uebrigen Seen des Datensatzes nicht gezogen.
+- ICOS Cities phenocam Paris-Vincennes (DOI 10.18160/XV60-6G7R, CC BY 4.0, 135 Tagesarchive Juli bis Dezember 2024): im Kontaktbogen nur Zweige und Laub aus der Naehe mit schwarzen Abdeckungen, keine Siedlung; nicht geliefert.
+- ICOS Cities Tagesarchive allgemein: jedes Tages-Zip enthaelt nur 8 (Zuerich, Muenchen) bis 12 (Paris) Bilder in einem Fenster von 3,5 bis 5,5 Stunden (zum Beispiel Zuerich 13:01 bis 16:31, Muenchen 10:01 bis 13:31, Romainville 09:04 bis 14:34 laut Dateiname), also keine Tagesreihe von Morgen bis Nacht; Romainville-Tagesreihen (21. Juni und 21. Dezember 2024) habe ich gezogen und gesichtet, aber nicht geliefert (Baumkronen ohne Siedlung).
+- Zenodo 2424684 „Daily images of Suldenferner“: Zip mit 366 Bildern zu im Mittel 7,4 MB; fuer die Grenze von 150 MB zu gross.
+- Mapillary (Strassenfotos): Lizenz mit Einschraenkung der gewerblichen Nutzung, nicht frei; nicht verwendet.
+- Romanian Traffic Webcams (Zenodo-Treffer): Bilder nur auf Anfrage, kein offener Dateizugriff; nicht verwendet.
+- Commons und Openverse (Suchbegriffe im Protokoll oben): kein Treffer, der eine feste Kamera auf Platz oder Dorf ausserhalb der USA zeigte (Titel der Treffer gesichtet; bei Openverse kamen nur vier Treffer, darunter Astronomiebilder und ein Flickr-Foto eines Museums). Die Zenodo-Suchen mit type=image brachten keine Kameraarchive (Titel gesichtet).
+- PANGAEA (Suche „webcam images town“ und „time-lapse camera images village“): Treffer waren Drohnenbilder, Videos (Lena-Delta, Samoylov) oder unpassende Datensaetze; die Samoylov-Zeitrafferbilder (Miesner et al. 2024, zwei Datensaetze) sind ein Kandidat fuer eine spaetere Runde, nicht gesichtet und nicht gezogen.
+- FMI MONIMET (Zenodo 7500328 MC129 und 7500244 MC114): Zips von je 5 bis 8,5 GB; in dieser Runde nicht gezogen.

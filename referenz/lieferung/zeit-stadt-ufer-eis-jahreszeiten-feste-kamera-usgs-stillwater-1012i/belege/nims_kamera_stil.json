@@ -1,0 +1,29 @@
+{
+ "camId": "MN_St_Croix_River_at_Stillwater",
+ "nwisId": "05341550",
+ "camName": "St Croix River at Stillwater",
+ "camDesc": "St Croix River at Stillwater, MN",
+ "lat": "45.05607806",
+ "lng": "-92.8040963",
+ "stateAbrv": "MN",
+ "tz": "US/Central",
+ "createdDate": "2022-11-04T20:20:30.860Z",
+ "modifiedDate": "2026-10-08T15:18:10.181Z",
+ "newestImageDT": "2026-12-10T15:00:12.000Z",
+ "TL_enabled": true,
+ "TL_lastGeneratedDT": "2026-12-10T14:00:50.808Z",
+ "TL_lastImageUsedDT": "2026-12-10T14:00:12.000Z",
+ "hideCam": false,
+ "overlayDir": "https://usgs-nims-images.s3.amazonaws.com/overlay/MN_St_Croix_River_at_Stillwater/",
+ "thumbDir": "https://usgs-nims-images.s3.amazonaws.com/thumbnail/MN_St_Croix_River_at_Stillwater/",
+ "smallDir": "https://usgs-nims-images.s3.amazonaws.com/720/MN_St_Croix_River_at_Stillwater/",
+ "tlDir": "https://usgs-nims-images.s3.amazonaws.com/timelapse/MN_St_Croix_River_at_Stillwater/",
+ "ingest": {
+  "period": "daylight",
+  "intr": 60,
+  "specificArr": [],
+  "periodStart": "08:00",
+  "periodEnd": "17:05"
+ },
+ "locus": "aws"
+}

@@ -1,0 +1,29 @@
+{
+ "camId": "MA_Marconi_Beach_near_Wellfleet_CAMERA_1",
+ "nwisId": "888888",
+ "camName": "Marconi Beach near Wellfleet CAMERA 1",
+ "camDesc": "CoastCam - Marconi Beach near Wellfleet, MA - Camera 1 - CACO-02 C1",
+ "lat": "41.892648",
+ "lng": "-69.96318",
+ "stateAbrv": "MA",
+ "tz": "US/Eastern",
+ "createdDate": "2023-04-30T22:15:34.678Z",
+ "modifiedDate": "2025-12-05T16:52:59.904Z",
+ "newestImageDT": "2026-12-10T15:30:03.000Z",
+ "TL_enabled": true,
+ "TL_lastGeneratedDT": "2026-12-10T12:01:04.620Z",
+ "TL_lastImageUsedDT": "2026-12-10T12:00:03.000Z",
+ "hideCam": false,
+ "overlayDir": "https://usgs-nims-images.s3.amazonaws.com/overlay/MA_Marconi_Beach_near_Wellfleet_CAMERA_1/",
+ "thumbDir": "https://usgs-nims-images.s3.amazonaws.com/thumbnail/MA_Marconi_Beach_near_Wellfleet_CAMERA_1/",
+ "smallDir": "https://usgs-nims-images.s3.amazonaws.com/720/MA_Marconi_Beach_near_Wellfleet_CAMERA_1/",
+ "tlDir": "https://usgs-nims-images.s3.amazonaws.com/timelapse/MA_Marconi_Beach_near_Wellfleet_CAMERA_1/",
+ "ingest": {
+  "period": "daylight",
+  "intr": 30,
+  "specificArr": [],
+  "daylightStartOffset": -30,
+  "daylightEndOffset": 30
+ },
+ "locus": "aws"
+}

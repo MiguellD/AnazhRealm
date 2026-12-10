@@ -1,0 +1,27 @@
+{
+ "camId": "NY_Delaware_River_at_Port_Jervis",
+ "nwisId": "01434000",
+ "camName": "Delaware River at Port Jervis",
+ "camDesc": "Delaware River at Port Jervis, NY",
+ "lat": "41.3705833",
+ "lng": "-74.69713889",
+ "stateAbrv": "NY",
+ "tz": "US/Eastern",
+ "createdDate": "2024-06-29T21:53:23.703Z",
+ "modifiedDate": "2026-10-26T19:35:35.799Z",
+ "newestImageDT": "2026-12-10T15:30:01.000Z",
+ "TL_enabled": true,
+ "TL_lastGeneratedDT": "2026-12-10T13:50:49.011Z",
+ "TL_lastImageUsedDT": "2026-12-10T13:45:04.000Z",
+ "hideCam": false,
+ "overlayDir": "https://usgs-nims-images.s3.amazonaws.com/overlay/NY_Delaware_River_at_Port_Jervis/",
+ "thumbDir": "https://usgs-nims-images.s3.amazonaws.com/thumbnail/NY_Delaware_River_at_Port_Jervis/",
+ "smallDir": "https://usgs-nims-images.s3.amazonaws.com/720/NY_Delaware_River_at_Port_Jervis/",
+ "tlDir": "https://usgs-nims-images.s3.amazonaws.com/timelapse/NY_Delaware_River_at_Port_Jervis/",
+ "ingest": {
+  "period": "247",
+  "intr": 15,
+  "specificArr": []
+ },
+ "locus": "aws"
+}

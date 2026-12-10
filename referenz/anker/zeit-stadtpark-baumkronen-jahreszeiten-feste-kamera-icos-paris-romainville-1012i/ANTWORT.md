@@ -1,0 +1,17 @@
+# Baumkronen und Stadtrand von Paris im Jahreslauf: feste Phaenokamera in Romainville (Runde 1012i)
+
+26 Originalbilder (JPEG, 1296×960 Pixel) aus der Sammlung „ICOS Cities phenocam imagery from Romainville“ (DOI 10.18160/RTFJ-BT3W, ICOS ERIC - Carbon Portal; Urheber laut Sammlung ICOS Cities, ICOS ERIC - Carbon Portal (Autorenfeld der Sammlung siehe belege)). Phaenokamera Stardot Netcam SC5 in Romainville bei Paris (48.88531 N laut Sammlung), Blick von oben auf Baumkronen, am unteren Rand ein helles Dach und eine Strasse; Teile des Bildes sind schwarz abgedeckt. Aufnahmen alle 30 Minuten in einem Fenster am Tag, je Tag ein Zip. Gesamtgroesse 5.2 MB.
+
+Rechtslage: Die Sammlung traegt laut ICOS-Portal die „ICOS CCBY4 Data Licence“ mit der Grundlizenz Creative Commons Attribution 4.0 (belege/icos_sammlung_romainville.json); der DOI-Eintrag bei DataCite nennt „Creative Commons Attribution 4.0 International“ (cc-by-4.0, rightsUri https://creativecommons.org/licenses/by/4.0/legalcode); die Seite https://data.icos-cp.eu/licence sagt: „ICOS data is licensed under a Creative Commons Attribution 4.0 international licence“ (Kopie belege/icos_datenlizenz_seite.html, abgerufen 2026-12-10). Einen abweichenden Hinweis habe ich nicht gefunden. Im INDEX steht CC BY 4.0; Namensnennung ist Pflicht. Der Abruf einer Datei verlangt auf dem ICOS-Portal die Annahme der Lizenz (ein Aufruf mit der Lizenz-Annahme der Datei, ohne Anmeldung, ohne Bezahlung); das ist hier geschehen, siehe SUCHWEG.txt.
+
+## Auswahl
+Zieltage alle 14 Tage (2024-01-08 bis 2024-12-23), je Zieltag das Bild des Tagesarchivs, dessen Aufnahmezeit im Dateinamen der Uhrzeit 11:34 am naechsten liegt (bei Tagen mit weniger Bildern im Archiv die naechstliegende Zeit; die Zeit steht je Bild im INDEX und in der tafel-Datei). Fehlt der Tag in der Sammlung, wurde der Nachbartag bis drei Tage davor oder danach genommen. Alle 26 Zieltage haben ein Bild. Anzahl Bilder je Tagesarchiv (Zip): {10: 1, 11: 1, 12: 24} (Bilder je Archiv: Anzahl Zieltage).
+
+## Was die Reihe zeigt (Sichtung im Kontaktbogen)
+Blick von oben auf dicht stehende Baumkronen, am unteren rechten Rand ein helles gewoelbtes Dach und eine Strasse; Teile oben und links sind schwarz abgedeckt. Die Baeume sind von Januar bis Anfang April kahl, ab dem 15. April belaubt, ab Ende September faerbt sich das Laub, im November und Dezember kahl; das Bild vom 11. November ist neblig. Auf zwei Bildern (4. Maerz, 14. Oktober) liegt ein runder dunkler Schatten auf den Baumkronen.
+
+## Eigene Messungen
+Versatz (ORB mit RANSAC; eigene Messung), Referenzbild Romainville_2024_05_27_113405.jpg: von Bild zu Bild bei 25 von 25 Paaren messbar, x -1 bis +28 px, y -8 bis +0 px; gegen das Referenzbild bei 25 von 25 messbar, x -3 bis +30 px, y -7 bis +4 px. Status passend heisst Versatz hoechstens 40 Pixel gegen das Referenzbild; 26 von 26 Bildern sind passend, 0 bedingt. Helligkeit ebenfalls eigene Messung.
+
+## Grenzen
+Das Bildfeld ist grossteils schwarz abgedeckt (Datenschutz; die Abdeckungen gehoeren zu den Originalbildern). Der Zeitaufdruck im Bild nennt „CET“, auch im Sommer (zum Beispiel „Mon Jul 10 2023 13:01 CET“ bei Zuerich) und zeigt dieselbe Uhrzeit wie der Dateiname; die Zeitzone ist im Datensatz nicht genannt, die Uhrzeit ist also die Kamerauhr. Zeitraum der Sammlung laut Mitgliedsnamen: 26. September 2023 bis 31. Dezember 2024; die Beschreibung nennt den 31. Dezember 2024 als Ende. Es ist keine Tagesreihe von Morgen bis Nacht moeglich, da jedes Tagesarchiv nur ein Zeitfenster von wenigen Stunden enthaelt.

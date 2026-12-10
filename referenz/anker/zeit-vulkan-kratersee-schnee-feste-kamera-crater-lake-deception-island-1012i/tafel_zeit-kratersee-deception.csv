@@ -1,0 +1,13 @@
+gruppe;zeit;datei;pixel;eigene_messung_helligkeit_von_255;eigene_messung_versatz_x_px_gegen_referenz;eigene_messung_versatz_y_px_gegen_referenz;orb_treffer;status;sichtung
+CL;2023-03-08 15:00;CL_CAM1B_20230308.jpg;2592×1984;131;-14;+18;25;passend;
+CL;2023-03-23 15:00;CL_CAM1B_20230323.jpg;2592×1984;133;+0;+0;9999;passend;
+CL;2023-04-22 15:00;CL_CAM1B_20230422.jpg;2592×1984;141;;;;bedingt;
+CL;2023-05-22 15:00;CL_CAM1B_20230522.jpg;2592×1984;139;;;;bedingt;
+CL;2023-07-06 15:00;CL_CAM1B_20230706.jpg;2592×1984;137;;;;bedingt;
+CL;2023-08-05 15:00;CL_CAM1B_20230805.jpg;2592×1984;137;;;;bedingt;
+CL;2023-09-19 15:00;CL_CAM1B_20230919.jpg;2592×1984;144;;;;bedingt;
+CL;2023-10-19 15:00;CL_CAM1B_20231019.jpg;2592×1984;153;;;;bedingt;
+CL;2023-11-03 15:00;CL_CAM1B_20231103.jpg;2592×1984;142;;;;bedingt;
+CL;2023-12-03 15:00;CL_CAM1B_20231203.jpg;2592×1984;137;;;;bedingt;
+CL;2024-01-02 15:00;CL_CAM1B_20240102.jpg;2592×1984;133;;;;bedingt;
+CL;2024-02-01 15:00;CL_CAM1B_20240201.jpg;2592×1984;140;;;;bedingt;

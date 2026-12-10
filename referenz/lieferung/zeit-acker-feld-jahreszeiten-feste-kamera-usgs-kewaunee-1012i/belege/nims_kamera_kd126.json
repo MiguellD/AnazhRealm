@@ -1,0 +1,25 @@
+{
+ "camId": "WI_KD1_FIELD",
+ "nwisId": "442405087414401",
+ "camName": "KD1 FIELD",
+ "camDesc": "Discovery Farms Partner Monitoring -  Waterway  near KD1 FIELD near Kewaunee, WI",
+ "lat": "44.40127778",
+ "lng": "-87.6955556",
+ "stateAbrv": "WI",
+ "tz": "US/Central",
+ "createdDate": "2022-10-11T16:48:19.866Z",
+ "modifiedDate": "2026-11-24T21:33:20.477Z",
+ "newestImageDT": "2026-12-10T15:00:03.000Z",
+ "TL_enabled": false,
+ "hideCam": false,
+ "overlayDir": "https://usgs-nims-images.s3.amazonaws.com/overlay/WI_KD1_FIELD/",
+ "thumbDir": "https://usgs-nims-images.s3.amazonaws.com/thumbnail/WI_KD1_FIELD/",
+ "smallDir": "https://usgs-nims-images.s3.amazonaws.com/720/WI_KD1_FIELD/",
+ "tlDir": "https://usgs-nims-images.s3.amazonaws.com/timelapse/WI_KD1_FIELD/",
+ "ingest": {
+  "period": "daylight",
+  "intr": 60,
+  "specificArr": []
+ },
+ "locus": "aws"
+}

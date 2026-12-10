@@ -1,0 +1,218 @@
+[
+ {
+  "target": "2026-01-07",
+  "day": "2026-01-07",
+  "file": "NY_Delaware_River_at_Port_Jervis___2026-01-07T17-00-03Z.jpg",
+  "ts": "2026-01-07T17-00-03Z",
+  "local": "2026-01-07 12:00:03-05:00",
+  "fs": 197713,
+  "camId": "NY_Delaware_River_at_Port_Jervis"
+ },
+ {
+  "target": "2026-01-21",
+  "day": "2026-01-21",
+  "file": "NY_Delaware_River_at_Port_Jervis___2026-01-21T17-00-03Z.jpg",
+  "ts": "2026-01-21T17-00-03Z",
+  "local": "2026-01-21 12:00:03-05:00",
+  "fs": 228142,
+  "camId": "NY_Delaware_River_at_Port_Jervis"
+ },
+ {
+  "target": "2026-02-04",
+  "day": "2026-02-04",
+  "file": "NY_Delaware_River_at_Port_Jervis___2026-02-04T17-00-13Z.jpg",
+  "ts": "2026-02-04T17-00-13Z",
+  "local": "2026-02-04 12:00:13-05:00",
+  "fs": 187395,
+  "camId": "NY_Delaware_River_at_Port_Jervis"
+ },
+ {
+  "target": "2026-02-18",
+  "day": "2026-02-18",
+  "file": "NY_Delaware_River_at_Port_Jervis___2026-02-18T17-00-03Z.jpg",
+  "ts": "2026-02-18T17-00-03Z",
+  "local": "2026-02-18 12:00:03-05:00",
+  "fs": 154764,
+  "camId": "NY_Delaware_River_at_Port_Jervis"
+ },
+ {
+  "target": "2026-03-04",
+  "day": "2026-03-04",
+  "file": "NY_Delaware_River_at_Port_Jervis___2026-03-04T17-00-04Z.jpg",
+  "ts": "2026-03-04T17-00-04Z",
+  "local": "2026-03-04 12:00:04-05:00",
+  "fs": 163281,
+  "camId": "NY_Delaware_River_at_Port_Jervis"
+ },
+ {
+  "target": "2026-03-18",
+  "day": "2026-03-18",
+  "file": "NY_Delaware_River_at_Port_Jervis___2026-03-18T16-00-03Z.jpg",
+  "ts": "2026-03-18T16-00-03Z",
+  "local": "2026-03-18 12:00:03-04:00",
+  "fs": 196899,
+  "camId": "NY_Delaware_River_at_Port_Jervis"
+ },
+ {
+  "target": "2026-04-01",
+  "day": "2026-04-01",
+  "file": "NY_Delaware_River_at_Port_Jervis___2026-04-01T16-00-03Z.jpg",
+  "ts": "2026-04-01T16-00-03Z",
+  "local": "2026-04-01 12:00:03-04:00",
+  "fs": 201208,
+  "camId": "NY_Delaware_River_at_Port_Jervis"
+ },
+ {
+  "target": "2026-04-15",
+  "day": "2026-04-15",
+  "file": "NY_Delaware_River_at_Port_Jervis___2026-04-15T16-00-13Z.jpg",
+  "ts": "2026-04-15T16-00-13Z",
+  "local": "2026-04-15 12:00:13-04:00",
+  "fs": 218387,
+  "camId": "NY_Delaware_River_at_Port_Jervis"
+ },
+ {
+  "target": "2026-04-29",
+  "day": "2026-04-29",
+  "file": "NY_Delaware_River_at_Port_Jervis___2026-04-29T16-00-09Z.jpg",
+  "ts": "2026-04-29T16-00-09Z",
+  "local": "2026-04-29 12:00:09-04:00",
+  "fs": 200383,
+  "camId": "NY_Delaware_River_at_Port_Jervis"
+ },
+ {
+  "target": "2026-05-13",
+  "day": "2026-05-13",
+  "file": "NY_Delaware_River_at_Port_Jervis___2026-05-13T16-00-06Z.jpg",
+  "ts": "2026-05-13T16-00-06Z",
+  "local": "2026-05-13 12:00:06-04:00",
+  "fs": 206502,
+  "camId": "NY_Delaware_River_at_Port_Jervis"
+ },
+ {
+  "target": "2026-05-27",
+  "day": "2026-05-27",
+  "file": "NY_Delaware_River_at_Port_Jervis___2026-05-27T16-00-06Z.jpg",
+  "ts": "2026-05-27T16-00-06Z",
+  "local": "2026-05-27 12:00:06-04:00",
+  "fs": 202489,
+  "camId": "NY_Delaware_River_at_Port_Jervis"
+ },
+ {
+  "target": "2026-06-10",
+  "day": "2026-06-10",
+  "file": "NY_Delaware_River_at_Port_Jervis___2026-06-10T16-00-06Z.jpg",
+  "ts": "2026-06-10T16-00-06Z",
+  "local": "2026-06-10 12:00:06-04:00",
+  "fs": 241003,
+  "camId": "NY_Delaware_River_at_Port_Jervis"
+ },
+ {
+  "target": "2026-06-24",
+  "day": "2026-06-24",
+  "file": "NY_Delaware_River_at_Port_Jervis___2026-06-24T16-00-16Z.jpg",
+  "ts": "2026-06-24T16-00-16Z",
+  "local": "2026-06-24 12:00:16-04:00",
+  "fs": 241615,
+  "camId": "NY_Delaware_River_at_Port_Jervis"
+ },
+ {
+  "target": "2026-07-08",
+  "day": "2026-07-08",
+  "file": "NY_Delaware_River_at_Port_Jervis___2026-07-08T16-00-03Z.jpg",
+  "ts": "2026-07-08T16-00-03Z",
+  "local": "2026-07-08 12:00:03-04:00",
+  "fs": 243217,
+  "camId": "NY_Delaware_River_at_Port_Jervis"
+ },
+ {
+  "target": "2026-07-22",
+  "day": "2026-07-22",
+  "file": "NY_Delaware_River_at_Port_Jervis___2026-07-22T16-00-12Z.jpg",
+  "ts": "2026-07-22T16-00-12Z",
+  "local": "2026-07-22 12:00:12-04:00",
+  "fs": 200121,
+  "camId": "NY_Delaware_River_at_Port_Jervis"
+ },
+ {
+  "target": "2026-08-05",
+  "day": "2026-08-05",
+  "file": "NY_Delaware_River_at_Port_Jervis___2026-08-05T16-00-08Z.jpg",
+  "ts": "2026-08-05T16-00-08Z",
+  "local": "2026-08-05 12:00:08-04:00",
+  "fs": 204515,
+  "camId": "NY_Delaware_River_at_Port_Jervis"
+ },
+ {
+  "target": "2026-08-19",
+  "day": "2026-08-19",
+  "file": "NY_Delaware_River_at_Port_Jervis___2026-08-19T16-00-22Z.jpg",
+  "ts": "2026-08-19T16-00-22Z",
+  "local": "2026-08-19 12:00:22-04:00",
+  "fs": 244184,
+  "camId": "NY_Delaware_River_at_Port_Jervis"
+ },
+ {
+  "target": "2026-09-02",
+  "day": "2026-09-02",
+  "file": "NY_Delaware_River_at_Port_Jervis___2026-09-02T16-00-27Z.jpg",
+  "ts": "2026-09-02T16-00-27Z",
+  "local": "2026-09-02 12:00:27-04:00",
+  "fs": 202003,
+  "camId": "NY_Delaware_River_at_Port_Jervis"
+ },
+ {
+  "target": "2026-09-16",
+  "day": "2026-09-16",
+  "file": "NY_Delaware_River_at_Port_Jervis___2026-09-16T16-00-15Z.jpg",
+  "ts": "2026-09-16T16-00-15Z",
+  "local": "2026-09-16 12:00:15-04:00",
+  "fs": 206281,
+  "camId": "NY_Delaware_River_at_Port_Jervis"
+ },
+ {
+  "target": "2026-09-30",
+  "day": "2026-09-30",
+  "file": "NY_Delaware_River_at_Port_Jervis___2026-09-30T16-00-32Z.jpg",
+  "ts": "2026-09-30T16-00-32Z",
+  "local": "2026-09-30 12:00:32-04:00",
+  "fs": 244279,
+  "camId": "NY_Delaware_River_at_Port_Jervis"
+ },
+ {
+  "target": "2026-10-14",
+  "day": "2026-10-14",
+  "file": "NY_Delaware_River_at_Port_Jervis___2026-10-14T16-00-08Z.jpg",
+  "ts": "2026-10-14T16-00-08Z",
+  "local": "2026-10-14 12:00:08-04:00",
+  "fs": 205304,
+  "camId": "NY_Delaware_River_at_Port_Jervis"
+ },
+ {
+  "target": "2026-10-28",
+  "day": "2026-10-28",
+  "file": "NY_Delaware_River_at_Port_Jervis___2026-10-28T16-00-04Z.jpg",
+  "ts": "2026-10-28T16-00-04Z",
+  "local": "2026-10-28 12:00:04-04:00",
+  "fs": 226837,
+  "camId": "NY_Delaware_River_at_Port_Jervis"
+ },
+ {
+  "target": "2026-11-11",
+  "day": "2026-11-11",
+  "file": "NY_Delaware_River_at_Port_Jervis___2026-11-11T17-00-04Z.jpg",
+  "ts": "2026-11-11T17-00-04Z",
+  "local": "2026-11-11 12:00:04-05:00",
+  "fs": 204508,
+  "camId": "NY_Delaware_River_at_Port_Jervis"
+ },
+ {
+  "target": "2026-11-25",
+  "day": "2026-11-25",
+  "file": "NY_Delaware_River_at_Port_Jervis___2026-11-25T17-00-07Z.jpg",
+  "ts": "2026-11-25T17-00-07Z",
+  "local": "2026-11-25 12:00:07-05:00",
+  "fs": 206217,
+  "camId": "NY_Delaware_River_at_Port_Jervis"
+ }
+]
