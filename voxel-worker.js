@@ -579,7 +579,7 @@ function nachricht(e) {
             const P = self.__planetCore;
             const RAD = Math.PI / 180;
             const k = P.planetKraterNaechst(plan, msg.breite * RAD, msg.laenge * RAD, msg.zeitMa, 12800, {
-                frischMin: 0.95,
+                frischMin: P.KRATER.frischWahl,
                 dMinM: 200,
                 tiefeMaxM: 100,
             });

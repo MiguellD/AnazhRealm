@@ -1419,7 +1419,16 @@ class AnazhRealm_feld_leben {
                                 .then(() => {
                                     const K = globalThis.__gelaendeCore;
                                     const L = this._gelaende();
-                                    const kr = L.ort.teil.delta.krater;
+                                    // die Wörter nennen den EINFACHEN FRISCHEN Napf: verwitterte (Tiefe·frisch) und komplexe Krater
+                                    // trägt die Kachel mit, gemessen wird nur, was die Wahl des Ziels nennt (planet-core `frischWahl`)
+                                    const PC = globalThis.__planetCore;
+                                    const kr = L.ort.teil.delta.krater.filter(
+                                        (c) => !c.komplex && c.frisch >= PC.KRATER.frischWahl
+                                    );
+                                    if (!kr.length)
+                                        throw new Error(
+                                            "der Ort trägt keinen einfachen frischen Krater (Δ ohne frisch?)"
+                                        );
                                     const h = (x, y) => K.hoehe(L, x, y, true);
                                     const je = kr.map((c) => {
                                         const R = c.dM / 2;
@@ -1434,6 +1443,11 @@ class AnazhRealm_feld_leben {
                                             return s / 16 - h0;
                                         };
                                         const d = ring(1);
+                                        const riss = PC.kraterHaelt(c, d);
+                                        if (riss)
+                                            this._bruchMelden(
+                                                `KRATER OHNE GESETZ (planet-core kraterHaelt, einschlag1): ${riss}`
+                                            );
                                         const abw = [0.25, 0.5, 0.75].map((f) => Math.abs(ring(f) / d - f * f));
                                         return { dD: d / c.dM, profil: (100 * (abw[0] + abw[1] + abw[2])) / 3 };
                                     });

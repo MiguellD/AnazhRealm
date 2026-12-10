@@ -3623,7 +3623,7 @@
     // (`planetKrater`, Radius `KRATER.kachelKm`) — die Form in Metern der Welt um den Ort (x Ost, z Süd); Leser: gelaende-core
     // `kraterY` an der Höhe jeder Reise-Welt (der Anker trägt keinen: die Heimat liest den Planeten nie)
     d.krater = planetKrater(S.plan, breite, laenge, S.zeitMa, KRATER.kachelKm).map((k) => ({ x: k.x, z: k.z, dM: k.dM, tiefeM: k.tiefeM,
-      randM: k.randM, bergM: k.bergM, komplex: k.komplex ? 1 : 0 }));
+      randM: k.randM, bergM: k.bergM, komplex: k.komplex ? 1 : 0, frisch: k.frisch }));
     o.delta = d; return o;
   }
   // ortRoh liest den Anker der Heimat `hp`, den sein Aufrufer am Schlüssel des Ort-Gesetzes fand (planetOrt, ortAnkerRoh)
@@ -4221,7 +4221,7 @@
   const KRATER = Object.freeze({
     n20JeKm2A: 0.36e-14, steigung: 2, dMinM: 100, klassen: 11, uebergangKm: 3.2,
     tiefeA: 0.196, tiefeB: 1.01, randA: 0.036, randB: 1.01, komplexB: 0.301, bergA: 0.0049, bergB: 1.297, bodenAnteil: 0.4,
-    auswurfR: 3, luftLM: 50, eisenAnteil: 0.05, abtragNassMJeMa: 30, abtragTrockenMJeMa: 0.3, kachelKm: 16,
+    auswurfR: 3, luftLM: 50, eisenAnteil: 0.05, abtragNassMJeMa: 30, abtragTrockenMJeMa: 0.3, kachelKm: 16, frischWahl: 0.95, ddBand: 0.2,
     vKmS: 20, rhoImpaktor: 2700, rhoZiel: 2500, winkelGrad: 45,
     vorbilder: Object.freeze([
       Object.freeze({ name: 'Meteor Crater', lM: 40, vKmS: 12, rho: 7800, winkelGrad: 45, dM: 1190 }),
@@ -4322,6 +4322,18 @@
         if (k.frisch >= wahl.frischMin && !k.komplex && k.dM >= wahl.dMinM && k.tiefeM <= wahl.tiefeMaxM &&
           (!best || k.x * k.x + k.z * k.z < best.x * best.x + best.z * best.z)) best = k;
     return best;
+  }
+  // DER NERV DES NAPFS (S1): ein einfacher frischer Krater trägt Tiefe/Durchmesser 0,2 ± `ddBand` (Pike 1977 d = 0,196·D^1,01 km;
+  // Stopar et al. 2017, LOLA: 0,17–0,21) und am Boden der Welt die Tiefe seines Gesetzes — `istTiefeM` Rand bis Mitte an der Höhe des
+  // Wirts; O(1) auf Werten, die der Satz ohnehin rechnet → null | der Grund (verwitterte und komplexe Krater fragt er nicht)
+  function kraterHaelt(k, istTiefeM) {
+    if (!k || !(k.dM > 0) || !Number.isFinite(k.frisch)) return 'der Krater trägt keine Form (dM ' + (k && k.dM) + ', frisch ' + (k && k.frisch) + ')';
+    if (k.komplex || k.frisch < KRATER.frischWahl) return null;
+    const dd = k.tiefeM / (k.frisch * k.dM);
+    if (Math.abs(dd / 0.2 - 1) > KRATER.ddBand) return 'Tiefe/Durchmesser des Gesetzes ' + dd.toFixed(3) + ' liegt neben 0,2 ± ' + KRATER.ddBand * 100 + ' % (D ' + k.dM.toFixed(0) + ' m)';
+    const ab = istTiefeM / k.tiefeM - 1;
+    if (!(Math.abs(ab) <= KRATER.ddBand)) return 'der Boden trägt ' + (+istTiefeM).toFixed(1) + ' m statt ' + k.tiefeM.toFixed(1) + ' m Tiefe (' + (100 * ab).toFixed(0) + ' %, D ' + k.dM.toFixed(0) + ' m)';
+    return null;
   }
   // S2 DIE ENERGIE: die Abweichung des Gesetzes von den Vorbildern (Prozent, je Vorbild) auf der Schwere der Erde
   function kraterVorbildAbw() {
@@ -4439,7 +4451,7 @@
     planetPlan, planetScheibe, planetRodung, RODUNG_GESETZ, SAUERSTOFF_GESETZ, sauerstoffGeschichte, sauerstoffPal, OZON_GESETZ, ozonQuerschnitt, kanalAntwort, kanalMittel, ozonKanal, ozonProbe, planetRichtung, planetBreiteLaenge, planetPunkt, planetPunktR, planetHuelle, planetMeer, planetVulkane, planetKarte, planetKarteAusschnitt,
     KLIMA, KOEPPEN, WHITTAKER, planetKlimaGlobal, planetKlima, planetKlimaR, planetBiom, planetPet: petMm, KOHLENSTOFF_GESETZ, BODEN_C_GESETZ, pflanzenNpp, pflanzenKohlenstoff, kohlenstoffNachBrand, CO2_SAEGE_GESETZ, co2Saege,
     PLANET_WASSER_N: WASSER_N, planetWasserGitter, planetWasserR,
-    MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme, TREIBHAUS, planetKuesteDerZeit, KRATER, planetKrater, planetKraterNaechst, kraterForm, kraterAusEinschlag, kraterVorbildAbw, UMPOL, planetPolaritaet, planetStreifenProbe, ERDE_HYPS, PLATTEN, planetPlattenSaat, planetPlattenProbe,
+    MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme, TREIBHAUS, planetKuesteDerZeit, KRATER, planetKrater, planetKraterNaechst, kraterForm, kraterAusEinschlag, kraterVorbildAbw, kraterHaelt, UMPOL, planetPolaritaet, planetStreifenProbe, ERDE_HYPS, PLATTEN, planetPlattenSaat, planetPlattenProbe,
     planetAnker, planetFlaeche, planetKarteVon, planetOrt, planetGrossFeld, GROSS, ortEisZeit, EIS_ZEITEN, planetOrtDerZeit, planetLagerstaette, lagerstaetteHaelt, lagerstaettePasst, lagerstaetteJury, LAGER, LAGER_SETTING, NACHKLANG_MA, sternEpoche,
     horizontSenkung, horizontImBild, horizontHaelt, horizontProbe, blendeBeginntNeu, blendeBeginntNeuProbe,
     _intern: Object.freeze({ terme, planBytes, scheibeBytes, abschnitt, acosF, gdh1, fib, biomFarbe, wasserZellen, wasserLauf, guertelP, scheibeKern, tempoAbl, abschnittIndex,

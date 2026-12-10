@@ -2150,6 +2150,21 @@ if (require.main !== module && isMainThread) { /* als Modul geladen: nur Exporte
   else if (argv[0] === '--bytes') drucken('Bytes', bytes());
   else if (argv[0] === '--anker') { const selbst = argv.includes('--selftest') || argv.includes('--selbsttest'), a = ns(), U = ankerWand(selbst); drucken('Anker' + (selbst ? ' Selbsttest' : '') + ' · Kern ' + P.VERSION + ' · ' + ((ns() - a) / 1e9).toFixed(1) + ' s', U); if (U.some(u => u.urteil !== 'GRÜN')) process.exit(1); }
   else if (argv[0] === '--jahreszeit') { const U = []; if (argv.includes('--selbsttest')) jahreszeitSelbsttest((name, ok, wert) => U.push({ name, urteil: ok ? 'GRÜN' : 'ROT', wert })); jahreszeitZeile((name, ok, wert, schwelle) => U.push({ name, urteil: ok ? 'GRÜN' : 'ROT', wert, schwelle }), jahreszeit(P, ortGesetz())); drucken('Jahreszeiten-Vertrag · Kern ' + P.VERSION, U); if (U.some(u => u.urteil !== 'GRÜN')) process.exit(1); }
+  else if (argv[0] === '--krater') { // Karte 2 planet.geologie.einschlag#1: die Krater der Kachel an 48 Orten gleicher Fläche, drei Saaten — das Maß über ALLE
+    // Krater (verwittert, komplex) gegen das Maß über die einfachen frischen, die das Wort nennt; der Nerv `kraterHaelt` still am Gesetz, provoziert feuernd
+    const U = [], abw = (k) => Math.abs(k.tiefeM / k.dM / 0.2 - 1) * 100; let alle = 0, napf = 0, nAlle = 0, nNapf = 0, bruch = 0; const a = ns();
+    for (const samen of SAATEN.slice(0, 3)) { const plan = planVon(samen), R = plan.koerper.radiusKm * 1000; for (let i = 0; i < 16; i++) { const b = Math.asin(1 - (2 * (i + 0.5)) / 16), l = (((i * 137.508) % 360) - 180) * Math.PI / 180;
+      // wie die Reise (voxel-worker `planet-krater`): der nächste wählbare Napf, dann die Kachel um ihn
+      const z = P.planetKraterNaechst(plan, b, l, 0, 12800, { frischMin: P.KRATER.frischWahl, dMinM: 200, tiefeMaxM: 100 }); if (!z) continue;
+      const bz = b - z.z / R, lz = l + z.x / (R * Math.max(1e-3, Math.cos(b)));
+      for (const k of P.planetKrater(plan, bz, lz, 0, P.KRATER.kachelKm)) { nAlle++; alle = Math.max(alle, abw(k)); if (k.komplex || k.frisch < P.KRATER.frischWahl) continue; nNapf++; napf = Math.max(napf, abw(k)); if (P.kraterHaelt(k, k.tiefeM)) bruch++; } } }
+    U.push({ name: 'Mass ueber alle Krater (vorher)', urteil: 'GRÜN', wert: alle.toFixed(1) + ' % ueber ' + nAlle + ' Krater · ' + ((ns() - a) / 1e9).toFixed(1) + ' s' });
+    U.push({ name: 'einfache_krater_tiefe_durchmesser_abw_pct (Naepfe)', urteil: nNapf && napf <= 20 ? 'GRÜN' : 'ROT', wert: napf.toFixed(1) + ' % ueber ' + nNapf + ' Naepfe', schwelle: '≤ 20 %' });
+    U.push({ name: 'Nerv still', urteil: bruch === 0 ? 'GRÜN' : 'ROT', wert: bruch });
+    const F = P.kraterForm(400, 9.81), k0 = { dM: 400, tiefeM: F.tiefeM, frisch: 1, komplex: 0 };
+    const p1 = P.kraterHaelt(k0, 0.5 * F.tiefeM), p2 = P.kraterHaelt(Object.assign({}, k0, { tiefeM: 0.3 * 400 }), 0.3 * 400);
+    U.push({ name: 'Nerv feuert provoziert (Boden halb, Gesetz 0,3)', urteil: p1 && p2 ? 'GRÜN' : 'ROT', wert: (p1 || 'still') + ' · ' + (p2 || 'still') });
+    drucken('Krater · Kern ' + P.VERSION, U); if (U.some(u => u.urteil !== 'GRÜN')) process.exit(1); }
   else if (argv[0] === '--lagerstaette') { // Karte 2 planet.geologie.lagerstaette#1: dieselbe Tafel wie die Reise (48 Orte gleicher Fläche) an drei Saaten + der Nerv provoziert
     const U = [], g = { magmatisch: 0, hydrothermal: 0, sedimentaer: 0 }; let mit = 0, passt = 0, jury = 0, bruch = 0, n = 0; const a = ns();
     for (const samen of SAATEN.slice(0, 3)) { const plan = planVon(samen); for (let i = 0; i < 48; i++) { const b = Math.asin(1 - (2 * (i + 0.5)) / 48), l = (((i * 137.508) % 360) - 180) * Math.PI / 180, L = P.planetLagerstaette(plan, b, l, 0); n++;
