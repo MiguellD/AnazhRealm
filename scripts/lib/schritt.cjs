@@ -541,8 +541,9 @@ function blattNorm(buchstabe, roh) {
     if (!art) return { fehler: `schritt --blatt: ${buchstabe} zeigt das Bild (R das Studio-Auge) — ein Blatt tragen I · P · E · K · A` }; // prettier-ignore
     if (!roh || typeof roh !== "object") return { fehler: "schritt --blatt: das Blatt ist kein Objekt" };
     // (netz1 8.12.) „<=“ · „>=“ · „->“ werden ihr Zeichen, BEVOR das Sieb die Winkel streicht — bis hier stand „≤ 1“ als „= 1“ und „0 → 1“ als
-    // „0 - 1“ im Blatt (nah1: „0 - = 1“), und das Urteil las den Vergleich falsch
-    const Z = (v) => zeichenHeil(v).replace(/[\u0000-\u001f<>]/g, "").slice(0, BLATT.zelleMax); // eslint-disable-line no-control-regex
+    // „0 - 1“ im Blatt (nah1: „0 - = 1“), und das Urteil las den Vergleich falsch. (platz6, A21a) ein einzelnes „>“ · „<“ bleibt: das Sieb
+    // strich es, „> 0“ stand als „= 0“ im Blatt — `sollTeile` liest beide Winkel, die Mappe setzt jede Zelle durch `esc` (mappe.cjs)
+    const Z = (v) => zeichenHeil(v).replace(/[\u0000-\u001f]/g, "").slice(0, BLATT.zelleMax); // eslint-disable-line no-control-regex
     const zeilen = Array.isArray(roh.zeilen) ? roh.zeilen.filter(Array.isArray) : [];
     const zu = (n, was) => (n > BLATT.zeilenMax ? `schritt --blatt: ${n} ${was} — die Kachel trägt ${BLATT.zeilenMax}` : null);
     let b;
@@ -574,7 +575,7 @@ function blattNorm(buchstabe, roh) {
         const pr = Array.isArray(roh.profi) ? roh.profi.map(Z) : Array.isArray(qPr) ? [Z(qPr[1]), Z(qPr[0])] : [];
         if (!pr[0] || !/\b(1[5-9]|20)\d\d\b/.test(pr.join(" "))) mangel.push(`schritt --blatt I: PROFI fehlt — „PROFI | <wie löst Weltklasse es> | <Quelle mit Jahr>“ (champion.md I-4: die Profis, nie nur das eigene Bild)${pr[0] ? ` — genannt „${pr.join(" | ")}“` : ""}`); // prettier-ignore
         if (mangel.length) return { fehler: mangel.length === 1 ? mangel[0] : `schritt --blatt I: ${mangel.length} Mängel in einer Absage — ${mangel.map((m, i) => `(${i + 1}) ${m.replace(/^schritt --blatt I: /, "")}`).join(" · ")}` }; // prettier-ignore
-        const ri = roh.ref && typeof roh.ref === "object" ? { url: String(roh.ref.url || "").slice(0, 200), lizenz: Z(roh.ref.lizenz), mass: String(roh.ref.mass || "").replace(/[\u0000-\u001f<>]/g, " ").slice(0, 160) } : null; // eslint-disable-line no-control-regex
+        const ri = roh.ref && typeof roh.ref === "object" ? { url: String(roh.ref.url || "").slice(0, 200), lizenz: Z(roh.ref.lizenz), mass: zeichenHeil(roh.ref.mass || "").replace(/[\u0000-\u001f]/g, " ").slice(0, 160) } : null; // eslint-disable-line no-control-regex
         b = { art, kopf: ["", "Anforderung", "Soll"], zeilen: zeilen.map((z) => [z[0], Z(z[1]), Z(z[2])]), mark: zeilen.map((z, i) => (z[0] === "M" ? [i, 0] : null)).filter(Boolean), rot: [], quelle: [q[0], q[1]], ...(Array.isArray(roh.quellen) && roh.quellen.length ? { quellen: roh.quellen.slice(0, 3).map((x) => [Z(x[0]), Z(x[1])]) } : {}), referenz: ref, profi: [pr[0], pr.slice(1).join(" | ")], ...(ri ? { ref: ri } : {}) }; // prettier-ignore
         b.summe = `${zeilen.filter((z) => z[0] === "M").length} M · ${zeilen.filter((z) => z[0] === "W").length} W`;
     } else if (art === "morphkasten") {
@@ -601,7 +602,7 @@ function blattNorm(buchstabe, roh) {
         // ihr Name), je Forderung Note 0–10 und Ist, EINE Lehre — `lande` liest sie aus dem Abnahme-Buch des Baums
         const bilder = Array.isArray(roh.bilder) ? roh.bilder.map((p) => String(p || "").trim()) : [];
         const noten = Array.isArray(roh.noten) ? roh.noten.filter(Array.isArray) : [];
-        const lehre = String(roh.lehre || "").replace(/[\u0000-\u001f<>]/g, " ").trim(); // eslint-disable-line no-control-regex
+        const lehre = zeichenHeil(roh.lehre || "").replace(/[\u0000-\u001f]/g, " ").trim(); // eslint-disable-line no-control-regex
         // DIE REFLEXION (werk21; Wort des Schöpfers 7.12. 14:46: „was hätte ihn effizienter, schneller, qualitativer besser gemacht?“) —
         // UMWEG · QUELLE · GRIFF stehen EINMAL, im Commit-Rumpf des Kopfs (mappe2 8.12.: tuer1 schrieb sie in den Rumpf, die Mappe las das
         // Blatt A und stand ROT); die Mappe, der Brief des Nachfolgers und der Koordinator lesen sie dort (scripts/lib/mappe.cjs `kopfRumpf`)
@@ -1951,6 +1952,9 @@ function schrittSelbsttest() {
         const rumpf = rumpfMit("a · 1 → 2\n\nb\n\nCo-Authored-By: X <x@y>", w2.zeile, URTEIL_ZEILE);
         if (!/\nURTEIL p1: STUFE · 0 von 1 .*\n\nCo-Authored-By: X/.test(rumpf) || rumpfMit(rumpf, "URTEIL p1: neu", URTEIL_ZEILE) !== rumpf) f.push(`die Zeile URTEIL im Rumpf: ${rumpf}`); // prettier-ignore
         if (blattNorm("I", blattText("I", "M Kitz | 0 -> <= 1 ; Q Clutton-Brock 1982 | 8 Wochen ; REF | haus/a.jpg ; PROFI | Bild neben Referenz | ISO 3664 2009").roh).blatt.zeilen[0][2] !== "0 → ≤ 1") f.push("„<=“ und „->“ verlieren ihr Zeichen im Blatt"); // prettier-ignore
+        // (platz6, A21a) ein einzelner Winkel bleibt: „> 0“ stand als „ 0“ (= 0) im Blatt, und 1 hielt das Soll nicht
+        const kW = blattNorm("K", { zeilen: [["Referenzen", "> 0", "0", "1"]] }).blatt;
+        if (!kW || kW.zeilen[0][1] !== "> 0" || sollErfuellt(kW.zeilen[0][1], "1") !== true) f.push(`ein einzelner Winkel fällt aus dem Blatt: ${kW && kW.zeilen[0][1]}`); // prettier-ignore
         // (platz8, A20) alle Mängel in einer Absage: ohne Quelle, REF und PROFI, mit einer Zeile ohne M/W — EIN Ruf nennt alle vier
         const vier = blattNorm("I", blattText("I", "M a | ≥ 1 ; Rest des Satzes | x").roh).fehler || "";
         if (!/4 Mängel in einer Absage — \(1\) jede Zeile beginnt mit M .*„Rest des Satzes \| x“.* · \(2\) die Quelle fehlt .* · \(3\) REF ist .* · \(4\) PROFI fehlt/.test(vier)) f.push(`A20: das I-Blatt nennt nicht alle Mängel in einer Absage: ${vier.slice(0, 200)}`); // prettier-ignore

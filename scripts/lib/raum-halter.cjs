@@ -968,6 +968,10 @@ function handTuer({ port = HAND.port, ruf, heim = () => null, eigenes = (b) => h
         const eig = HAND.beleg.includes(z.argv[0]) || z.dateien.length ? eigenes(baum) : null;
         if (!eig && z.dateien.length) return antworte(res, 400, { fehler: `die Hand: der Baum ${baum} hat keine Basis an der Linie (${HAND.linie.join(" · ")}) — ohne Basis kein Gast-Baum; \`git fetch origin welt\` in deinem Baum` }); // prettier-ignore
         const texte = {};
+        // (platz6, A21a; Koordinator 10.12.: die Hand trug keine Binärdateien — ein Bild des Zugs fiel in `ohne`, der Gast-Baum dort rechnete
+        // ohne es) ein Binärer bis HAND.dateiMax reist als base64 im Feld `binaer`, wie `studio` ihn trägt (werkbank-studio-befehl.cjs
+        // studioAenderung) und der Gast ihn schreibt (werkbank-reflex-start.cjs studioGastBaum); nur Übergroßes bleibt in `ohne`
+        const binaer = {};
         const ohne = [];
         for (const rel of new Set([...z.dateien, ...(eig ? eig.dateien : [])])) {
             let b = null;
@@ -978,16 +982,18 @@ function handTuer({ port = HAND.port, ruf, heim = () => null, eigenes = (b) => h
                 continue;
             }
             const t = b.toString("utf8");
-            if (b.length > HAND.dateiMax || !Buffer.from(t, "utf8").equals(b)) ohne.push(rel);
+            if (b.length > HAND.dateiMax) ohne.push(rel);
+            else if (!Buffer.from(t, "utf8").equals(b)) binaer[rel] = b.toString("base64");
             else texte[rel] = t;
         }
         // trägt der Griff Dateien, rechnet er im Gast-Baum des Machers an der Basis seines Baums — darauf liegt sein ganzer Diff
-        const stand = Object.keys(texte).length ? eig.basis : null;
+        const reist = Object.keys(texte).length + Object.keys(binaer).length;
+        const stand = reist ? eig.basis : null;
         const argv = stand ? [...z.argv, "--gast", path.basename(baum), "--stand", stand] : z.argv;
         st.rufe++;
         st.n++;
         try {
-            const o = await ruf(z.host, { argv, texte, ...(z.ziel ? { datei: z.ziel } : {}) }, { autor: r.autor, baum: path.basename(baum) }, path.join(baum, "artifacts", "werkbank")); // prettier-ignore
+            const o = await ruf(z.host, { argv, texte, binaer, ...(z.ziel ? { datei: z.ziel } : {}) }, { autor: r.autor, baum: path.basename(baum) }, path.join(baum, "artifacts", "werkbank")); // prettier-ignore
             const b = o && o.befehl;
             if (!b) return antworte(res, 502, { fehler: `die Hand: ${z.host} führte ${z.argv[0]} nicht aus — ${String((o && (o.fehler || JSON.stringify(o))) || "keine Antwort").slice(0, 300)}` }); // prettier-ignore
             const ms = Date.now() - t0;
@@ -1002,7 +1008,7 @@ function handTuer({ port = HAND.port, ruf, heim = () => null, eigenes = (b) => h
                 fracht = `FRACHT ROT: ${e.message}`;
             }
             if (melde) melde({ ...st });
-            return antworte(res, 200, { code: b.code, aus: b.aus || "", err: b.err || "", ms, dortMs: b.ms, host: z.host, gast: [b.gast, umgeleitet].filter(Boolean).join(" · ") || null, datei: o.fernDatei ? o.fernDatei.hier : null, texte: Object.keys(texte).length, ohne, ...(fracht ? { fracht } : {}), ...(nerv ? { nerv } : {}) }); // prettier-ignore
+            return antworte(res, 200, { code: b.code, aus: b.aus || "", err: b.err || "", ms, dortMs: b.ms, host: z.host, gast: [b.gast, umgeleitet].filter(Boolean).join(" · ") || null, datei: o.fernDatei ? o.fernDatei.hier : null, texte: reist, ohne, ...(fracht ? { fracht } : {}), ...(nerv ? { nerv } : {}) }); // prettier-ignore
         } catch (e) {
             return antworte(res, 502, { fehler: `die Hand: ${e.message}` });
         } finally {
@@ -1240,10 +1246,13 @@ async function handSelbsttest() {
         // Basis — die Mutante „der rohe Blick“ (keine eigene Änderung, wie bis 10.12.) trägt nichts, und dieselbe Prüfung feuert
         fs.mkdirSync(path.join(baum, "worlds", "w"), { recursive: true });
         fs.writeFileSync(path.join(baum, "worlds", "w", "w.js"), "// Werk\n");
-        const blickTraegt = (g) => (g && g.last.argv.join(" ") === `blick --gast AnazhRealm-test --stand ${"d".repeat(40)}` && g.last.texte["worlds/w/w.js"] === "// Werk\n" && g.last.texte["weg.js"] === null && g.last.texte["stamm/x.js"] === "// Text des Machers\n" ? null : JSON.stringify(g && { argv: g.last.argv, texte: g.last.texte })); // prettier-ignore
-        EIG = { basis: "d".repeat(40), dateien: ["worlds/w/w.js", "weg.js", "stamm/x.js"] };
+        // (platz6, A21a) und ein Binärer des Zugs (die Referenz eines Studios, kein UTF-8) reist als base64 im Feld `binaer`, nie in `ohne`
+        const jpg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
+        fs.writeFileSync(path.join(baum, "worlds", "w", "r.jpg"), jpg);
+        const blickTraegt = (g) => (g && g.last.argv.join(" ") === `blick --gast AnazhRealm-test --stand ${"d".repeat(40)}` && g.last.texte["worlds/w/w.js"] === "// Werk\n" && g.last.texte["weg.js"] === null && g.last.texte["stamm/x.js"] === "// Text des Machers\n" && (g.last.binaer || {})["worlds/w/r.jpg"] === jpg.toString("base64") ? null : JSON.stringify(g && { argv: g.last.argv, texte: g.last.texte, binaer: g.last.binaer })); // prettier-ignore
+        EIG = { basis: "d".repeat(40), dateien: ["worlds/w/w.js", "weg.js", "stamm/x.js", "worlds/w/r.jpg"] };
         const r2 = await post({ argv: ["blick", "--datei", "b.png"], autor: "platz6", baum });
-        if (r2.status !== 200 || blickTraegt(gefahren[2]) || r2.o.texte !== 3 || r2.o.datei !== path.join(baum, "b.png")) f.push(`der Blick über die Hand trägt den Diff seines Baums nicht: ${JSON.stringify(r2).slice(0, 300)} · dort ${blickTraegt(gefahren[2])}`); // prettier-ignore
+        if (r2.status !== 200 || blickTraegt(gefahren[2]) || r2.o.texte !== 4 || r2.o.ohne.length || r2.o.datei !== path.join(baum, "b.png")) f.push(`der Blick über die Hand trägt den Diff seines Baums nicht: ${JSON.stringify(r2).slice(0, 300)} · dort ${blickTraegt(gefahren[2])}`); // prettier-ignore
         EIG = null;
         const r2m = await post({ argv: ["blick", "--datei", "b.png"], autor: "platz6", baum });
         if (r2m.status !== 200 || !blickTraegt(gefahren[3])) f.push(`die Mutante „der rohe Blick“ blieb still: ${JSON.stringify(r2m).slice(0, 200)}`); // prettier-ignore

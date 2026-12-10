@@ -72,7 +72,10 @@ async function landeBefehl() {
     // mit -F prüft jede Wand den TEXT (die erste Zeile der Datei), nie ihren Pfad; der Kopf entsteht aus der Datei
     const datF = iM < 0 && iF >= 0 ? String(argv[iF + 1] || "") : "";
     if (datF && !fs.existsSync(datF)) rot(`-F ${datF}: die Datei fehlt`);
-    const betreff = iM >= 0 ? String(argv[iM + 1] || "") : datF ? fs.readFileSync(datF, "utf8").split(/\r?\n/)[0].trim() : "";
+    // (platz6, A21a) der Text der Datei ohne Byte-Order-Mark: PowerShell 5.1 `Out-File -Encoding utf8` schreibt EF BB BF vorn, git commit -F trug
+    // es in den Betreff (ac57a4f0e9 auf welt) — der Kopf entsteht aus dem gereinigten Text, nie aus den Bytes der Datei
+    const textF = datF ? fs.readFileSync(datF, "utf8").replace(/^\uFEFF/, "") : "";
+    const betreff = iM >= 0 ? String(argv[iM + 1] || "") : datF ? textF.split(/\r?\n/)[0].trim() : "";
     const nimmt = argv.flatMap((x, i) => (argv[i - 1] === "--nimmt" ? [x] : []));
     // (a) der Index wird der Kopf — mit dem Bild dessen, was er trägt (bis hier die Zeile `git diff --cached --stat` im Brief)
     const index = g("diff", "--cached", "--stat").stdout.trim();
@@ -122,7 +125,7 @@ async function landeBefehl() {
     }
     if (index) {
         console.log(index);
-        const c = datF ? gs("commit", "-q", "-F", datF) : gs("commit", "-q", "-m", betreff);
+        const c = datF ? gs("commit", "-q", "-m", textF) : gs("commit", "-q", "-m", betreff);
         if (c.status !== 0) rot(landeSchlossZeile(c) || `der Kopf entsteht nicht: ${gitZeile(c)}`);
         gemacht = g("log", "-1", "--format=%s").stdout.trim();
     }

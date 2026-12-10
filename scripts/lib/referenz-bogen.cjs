@@ -786,13 +786,24 @@ function bedingungVergleich(vor, nach) {
     if (JSON.stringify(vor.wahl || null) !== JSON.stringify(nach.wahl || null)) ab.push({ was: "WAHL", vor: vor.wahl, nach: nach.wahl });
     for (const k of new Set([...Object.keys(vor.sicht || {}), ...Object.keys(nach.sicht || {})]))
         if (JSON.stringify((vor.sicht || {})[k] || null) !== JSON.stringify((nach.sicht || {})[k] || null)) ab.push({ was: `SICHT ${k}`, vor: (vor.sicht || {})[k], nach: (nach.sicht || {})[k] }); // prettier-ignore
+    // (platz6, A21a; FUND e237b2d4cd) das LICHT je Referenz: die Sonne der Bühne auf 0,5° (Unreal AutomationScreenshotOptions 2022: fester
+    // Shot je Vergleich) und das Wetter — ein Vorher ohne Licht-Zug gegen ein Nachher unter dem Licht der Referenz ist nie gleich
+    for (const k of new Set([...Object.keys(vor.licht || {}), ...Object.keys(nach.licht || {})])) {
+        const a = (vor.licht || {})[k] || null;
+        const b = (nach.licht || {})[k] || null;
+        if (!a && !b) continue;
+        if (!a || !b || Math.abs(a.az - b.az) > 0.5 || Math.abs(a.el - b.el) > 0.5 || (a.wetter || null) !== (b.wetter || null)) ab.push({ was: `LICHT ${k}`, vor: a, nach: b }); // prettier-ignore
+    }
     return ab;
 }
+// das Licht eines Zugs als Bedingung (rein): der Licht-Zug der Referenz (`LICHT_CODE`) → { az, el, wetter } der Sonne zur Kamera | null
+const lichtBedingung = (L) => (L && !L.fehlt && L.sonne ? { az: +Number(L.sonne.az).toFixed(1), el: +Number(L.sonne.el).toFixed(1), wetter: L.wetter || null } : null); // prettier-ignore
 // die Fußzeile der Bedingung: gleich → was gleich gehalten ist; verschieden → jede Abweichung beim Namen, ohne Zahl gegen das Vorher
 function bedingungZeile(b, ab, vorZug) {
     const z = (v) => String(v).replace(".", ",");
     const wert = (was, v) => {
-        if (v == null) return "—";
+        if (v == null) return was === "LICHT" ? "ohne Licht der Referenz" : "—";
+        if (was === "LICHT") return `Sonne ${z(v.az)}°/${z(v.el)}°${v.wetter ? " " + v.wetter : ""}`;
         if (was === "STUNDE") return z(+v.toFixed(3));
         if (was === "PHASE") return `${z(+v.toFixed(2))} s`;
         if (was === "WAHL") return [v.werk, v.query, (v.worte || []).join("+"), v.gereicht && `gereicht ${v.gereicht.preset || JSON.stringify(v.gereicht).slice(0, 40)}`, v.nach && `--nach ${JSON.stringify(v.nach).slice(0, 40)}`].filter(Boolean).join(" ") || "Vorgabe"; // prettier-ignore
@@ -801,6 +812,7 @@ function bedingungZeile(b, ab, vorZug) {
     if (!b) return { text: "", rot: false };
     if (ab.length) return { text: `VORHER ≠ NACHHER (Vorher Zug ${vorZug}): ${ab.map((x) => `${x.was.split(" ")[0] === "SICHT" ? x.was : x.was + " VERSCHIEDEN"} ${wert(x.was.split(" ")[0], x.vor)} ↔ ${wert(x.was.split(" ")[0], x.nach)}`).join(" · ")} — keine Zahl gegen das Vorher`, rot: true }; // prettier-ignore
     const s = Object.entries(b.sicht || {}).map(([k, v]) => `Sicht ${k.split("|")[0]} ${wert("SICHT", v)}`);
+    for (const [k, v] of Object.entries(b.licht || {})) if (v) s.push(`Licht ${k.split("|")[0]} ${wert("LICHT", v)}`);
     return { text: `GLEICH MIT GLEICH${vorZug ? ` (Vorher Zug ${vorZug})` : " (dieser Zug ist das Vorher)"}: Stunde ${wert("STUNDE", b.stunde)} · Takt ${wert("PHASE", b.phase)} · Wahl ${wert("WAHL", b.wahl)}${s.length ? " · " + s.join(" · ") : ""}`, rot: false }; // prettier-ignore
 }
 
@@ -907,6 +919,12 @@ function selbsttest() {
     const ab = bedingungVergleich(b0, { ...b0, stunde: 0.92, phase: 9, wahl: { ...b0.wahl, werk: "kreatur fuchs Same 1" }, sicht: { "w.jpg": { ...b0.sicht["w.jpg"], az: 75 } } }); // prettier-ignore
     if (ab.map((x) => x.was).join(",") !== "STUNDE,PHASE,WAHL,SICHT w.jpg") f.push(`Abweichungen ${ab.map((x) => x.was).join(",")} statt STUNDE,PHASE,WAHL,SICHT w.jpg`); // prettier-ignore
     if (!/keine Zahl/.test(bedingungZeile(b0, ab, 1).text) || bedingungZeile(b0, [], 1).rot) f.push("die Fußzeile der Bedingung nennt die Abweichung nicht");
+    // (platz6, A21a; FUND e237b2d4cd) das Licht: Vorher ohne Licht-Zug ↔ Nachher unter der Sonne der Referenz ist verschieden; 0,3° Rauschen gleich
+    const L0 = lichtBedingung({ sonne: { az: 120, el: 35 }, wetter: "klar" });
+    const bL = { ...b0, licht: { "w.jpg": L0 } };
+    const abL = bedingungVergleich({ ...b0, licht: { "w.jpg": null } }, bL).map((x) => x.was).join(",");
+    if (abL !== "LICHT w.jpg" || bedingungVergleich(bL, { ...b0, licht: { "w.jpg": { ...L0, az: 120.3 } } }).length || lichtBedingung({ fehlt: "kein Licht-Zug" }) !== null) f.push(`GLEICH MIT GLEICH prüft das Licht nicht: ${abL || "keine Abweichung"} (Soll LICHT w.jpg, 0,3° gleich)`); // prettier-ignore
+    if (!/Licht w\.jpg Sonne 120°\/35° klar/.test(bedingungZeile(bL, [], 1).text)) f.push(`die Zeile GLEICH MIT GLEICH nennt das Licht nicht: ${bedingungZeile(bL, [], 1).text}`);
     if (sichtSchluessel({ ref: "ab", art: "kreatur", preset: "wolf" }) === sichtSchluessel({ ref: "ab", art: "kreatur", preset: "fuchs" })) f.push("der Schlüssel der Sicht trennt die Presets nicht"); // prettier-ignore
     // vorn und hinten: ein Eintrag des alten Suchers gilt nicht, der Kopf im Foto trennt die Schlüssel, die Zeile nennt den Rücken
     if (sichtGilt("abc|-|-|kreatur|wolf|v1") || !sichtGilt(sichtSchluessel({ ref: "ab" }))) f.push("ein Eintrag des alten Suchers gilt noch");
@@ -932,4 +950,4 @@ function selbsttest() {
     return f;
 }
 
-module.exports = { selbsttest, KERN, WERK_FINDEN, EINPASSEN_CODE, ZEICHNEN_CODE, LICHT_CODE, ZURUECK_CODE, lichtZeile, rahmen, kopf, zeile, MASSE, massPlan, sichtSchluessel, sichtGilt, SICHT_DECKUNG_MIN, uhrInAdresse, bedingungVergleich, bedingungZeile }; // prettier-ignore
+module.exports = { selbsttest, KERN, WERK_FINDEN, EINPASSEN_CODE, ZEICHNEN_CODE, LICHT_CODE, ZURUECK_CODE, lichtZeile, rahmen, kopf, zeile, MASSE, massPlan, sichtSchluessel, sichtGilt, SICHT_DECKUNG_MIN, uhrInAdresse, bedingungVergleich, bedingungZeile, lichtBedingung }; // prettier-ignore

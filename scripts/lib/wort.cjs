@@ -20,8 +20,10 @@ const WORT = Object.freeze({ lebenMs: 3 * 24 * 3600e3, max: 120, textMax: 900, g
 const WORT_LOG = path.join(os.tmpdir(), "anazh-werk-worte.log");
 const geraetHier = () => os.hostname().replace(/[^\w.-]/g, "-").slice(0, 40);
 const buchVon = (autor) => String(autor || "").replace(/\d+$/, "");
+// (platz6, A21a; Koordinator 10.12.: „Die Hand verschluckt ,>' in Worten“) das Sieb streicht nur Steuerzeichen: es strich auch „<“ · „>“,
+// „0 -> 1“ kam als „0 -  1“ an — kein Leser der Worte setzt sie in HTML (Konsole, brief-Markdown), die Mappe setzt jede Zelle durch `esc`
 // eslint-disable-next-line no-control-regex
-const T = (v, n) => (typeof v === "string" ? v.replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, n) : "");
+const T = (v, n) => (typeof v === "string" ? v.replace(/[\u0000-\u001f]/g, " ").trim().slice(0, n) : "");
 
 // DAS SIEB (rein): ein Wort aus dem Raum oder vom Rand des Protokolls — Kennung, Text, Zeit Pflicht; Adressen gedeckelt
 function wortSieben(w) {
@@ -454,7 +456,7 @@ function wortErbe(w, ich, mutante = null) {
 // EIN WORT ÜBER DER GRENZE WIRD VERWEIGERT, NIE STILL GEKAPPT (platz8, A20 Punkt 5; das Wort 242b8ce516 des Koordinators kam mit 900 von
 // ≈ 1 500 Zeichen an, „STEHT oder IM ÜBE“ — das Sieb `T` kürzt auf WORT.textMax, der Auftrag (2)/(3) fehlte dem Macher). (rein) → Absage | null
 const wortZuLang = (text) => {
-    const n = String(text || "").replace(/[\u0000-\u001f<>]/g, " ").trim().length; // eslint-disable-line no-control-regex
+    const n = String(text || "").replace(/[\u0000-\u001f]/g, " ").trim().length; // eslint-disable-line no-control-regex
     return n > WORT.textMax ? `das Wort trägt ${n} Zeichen — der Strom trägt höchstens ${WORT.textMax} (WORT.textMax, scripts/lib/wort.cjs); kürzen oder in zwei Worte teilen, nie still gekappt` : null; // prettier-ignore
 };
 // die ungelesenen Worte an mich, älteste zuerst
@@ -1517,9 +1519,10 @@ function wortSelbsttest() {
         const alt = wortNeu({ von: "platz5", geraet: "OMEN", an: ["koordinator@MiguellD"], text: "uralt" }, t + 50);
         if (wortMischen(nachher, { worte: [alt] }, t + 600).length) f.push("Mischen: ein Wort älter als das Fenster kam über den Raum herein");
     }
-    // das Sieb: ohne Kennung, ohne Text, mit Winkeln
+    // das Sieb: ohne Kennung, ohne Text; (platz6, A21a) der Pfeil „0 -> 1“ und „< 2“ kommen ganz an, ein Steuerzeichen nie
     if (wortSieben({ id: "zz", text: "x", um: 1 }) || wortSieben({ id: a.id, text: "", um: 1 })) f.push("das Sieb nahm ein Wort ohne Kennung oder Text");
-    if (/[<>]/.test(wortSieben({ ...a, text: "<b>x</b>" }).text)) f.push("das Sieb ließ Winkel durch");
+    const pfeil = wortSieben({ ...a, text: "Referenz 0 -> 1, Soll < 2\u0007" }).text;
+    if (pfeil !== "Referenz 0 -> 1, Soll < 2") f.push(`das Sieb verschluckt Winkel oder lässt Steuerzeichen durch: „${pfeil}“`);
     // das Protokoll: zwei Schreiber hängen an, ein Bruchstück am Ende zählt nicht
     const datei = path.join(os.tmpdir(), `anazh-wort-selbsttest-${process.pid}.log`);
     try {

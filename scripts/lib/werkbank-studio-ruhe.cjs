@@ -31,7 +31,19 @@ function teilenSelbsttestGanz() {
 // `--mass` → der Bogen Vorher (erster Zug der Reihe) · Nachher · Referenz mit der Zeile, auf der festen Adresse `studio-<tür>.jpg`.
 // Der Macher: einmal `reihe`, dann Edit → `sieh` → Bild lesen. Profis: webpack `watchOptions.aggregateTimeout` (Vorgabe 20 ms, Beispiel
 // 600 ms: Änderungen einer Ruhe = EIN Bau) · Flutter Hot Reload, Edit → Bild 978 ms (Beispiel der Doku) · Unity „Prefab Mode in isolation“.
-const STUDIO_TUER = Number(opt("--tuer", process.env.WERKBANK_STUDIO_TUER || 4470));
+// (platz6, A21a; Koordinator 10.12.: „`studio sieh` ohne `--tuer` tauscht an einer fremden Tür“) ohne `--tuer` die Tür DIESES Baums: das
+// jüngste Protokoll seines Halters (`artifacts/werkbank/studio-<tür>.log`, der Halter schreibt es im Baum) — bis hier fiel jeder Griff
+// ohne Tür auf 4470, wo der Halter eines anderen Macherbaums stand; ein Baum ohne Protokoll nimmt 4470 (die Absage des fremden Baums greift)
+const tuerDesBaums = () => {
+    try {
+        const d = path.join(root, "artifacts", "werkbank");
+        const l = fs.readdirSync(d).filter((x) => /^studio-447\d\.log$/.test(x)).map((x) => ({ t: Number(x.slice(7, 11)), m: fs.statSync(path.join(d, x)).mtimeMs })); // prettier-ignore
+        return l.length ? l.sort((a, b) => b.m - a.m)[0].t : null;
+    } catch {
+        return null;
+    }
+};
+const STUDIO_TUER = Number(opt("--tuer", process.env.WERKBANK_STUDIO_TUER || tuerDesBaums() || 4470));
 // DER HERZSCHLAG EINES MACHERS (fluss 24): 10 min ohne Laut, und er lebt nicht — der Wächter führt ihn nicht mehr als Arbeiter
 // (`werkArbeiterEnde`), sein Halter schließt den Reiter. Band: Slack „away“ nach 10 min ohne Regung (Slack Developer Docs)
 const HERZ_MS = 10 * 60000;

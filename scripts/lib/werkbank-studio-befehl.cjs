@@ -414,7 +414,10 @@ async function studioBefehl(a) {
     const t0 = Date.now();
     // `sieh [--ohne-welt]`: der Zug und das Urteil der Welt · `welt`: der Impuls von Hand (auch ein Kern des Bodens, nie ein kaltes Buch)
     if (verb === "sieh" || verb === "welt") {
-        if (!(await lebt())) throw new Absage(`studio ${name} ${verb}: an der Tür :${STUDIO_TUER} hält kein Halter — erst \`studio ${name} reihe …\``);
+        const s = await lebt();
+        if (!s) throw new Absage(`studio ${name} ${verb}: an der Tür :${STUDIO_TUER} hält kein Halter — erst \`studio ${name} reihe …\``);
+        // (platz6, A21a) der Zug an der Tür eines ANDEREN Baums ist nicht meiner — `sieh` · `welt` fragten nie, wem der Halter gehört
+        if (s.baum && s.baum !== path.basename(root)) throw new Absage(`studio ${name} ${verb}: an der Tür :${STUDIO_TUER} hält der Baum ${s.baum} sein Studio ${s.studio || "-"} (Halter ${s.pid}) — deine Tür mit \`--tuer 447x\`, \`studio\` nennt die besetzten`); // prettier-ignore
         const o = verb === "welt" ? await studioRuf(STUDIO_TUER, "/welt", {}) : await studioRuf(STUDIO_TUER, "/sieh", { ...(opt("--seit") != null ? { seit: Number(opt("--seit")) } : {}), ohneWelt: hat("ohne-welt") }); // prettier-ignore
         if (o.fehler && typeof o.fehler === "string") throw new Error(`studio ${name} ${verb}: ${o.fehler}`);
         console.log(studioZugZeilen(o.zug).join("\n") + (o.offen ? `\n  NOCH OFFEN nach ${Math.round(o.gewartetMs / 1000)} s: ein Zug fährt oder eine Änderung steht an — erneut \`sieh\`` : "") + (o.weltOffen ? "\n  DIE WELT URTEILT NOCH — erneut `sieh`" : "")); // prettier-ignore

@@ -778,7 +778,8 @@ async function studioHalter() {
         schritt("fahrt");
         // DIE BEDINGUNG DES ZUGS (werk30): Stunde der Bühne, Phase der Takt-Uhr, Wahl, Sicht je Referenz — dann läuft die Uhr weiter
         if (phase != null) await werte("(() => { const U = (window.__studio || {}).takt; if (U) U.halt = null; return true; })()").catch(() => false); // prettier-ignore
-        o.bedingung = { stunde: await werte(STUDIO_UHR).catch(() => null), phase, wahl, sicht: Object.fromEntries(o.referenz.map((r) => [r.datei, r.sicht])) }; // prettier-ignore
+        // (platz6, A21a; FUND e237b2d4cd: GLEICH MIT GLEICH prüfte kein Licht) das Licht der Referenz, unter dem der Zug die Farbe maß, je Referenz
+        o.bedingung = { stunde: await werte(STUDIO_UHR).catch(() => null), phase, wahl, sicht: Object.fromEntries(o.referenz.map((r) => [r.datei, r.sicht])), licht: Object.fromEntries(o.referenz.map((r) => [r.datei, RB_LIB().lichtBedingung(r.licht)])) }; // prettier-ignore
         if (weltLadungen !== l0) return Object.assign(o, { weltLud: true });
         if (w.ms >= 1000) o.weltWarten = { s: +(w.ms / 1000).toFixed(1), grund: w.grund };
         const mz = studioMassZeile(o.mass, letzter && letzter.studio === z.name ? letzter.mass : null);
