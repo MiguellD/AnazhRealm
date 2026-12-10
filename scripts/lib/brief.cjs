@@ -1564,21 +1564,80 @@ function catFileBatch(root, refs) {
     }
     return o;
 }
-let schlangeKoepfeGemerkt = { spitze: null, koepfe: [] };
-// (liest, A20a (2)) DER ORT EINER SPROSSE: die Bücher der Linie, die `_sprosse("<leiter>", n)` rufen (stamm/, Kerne, Studios) — EIN
-// `git grep` an der Spitze, gemerkt, solange sie steht → Map Leiter → [Datei]
-let cOrteGemerkt = { spitze: null, m: null };
-function cOrteVon(root, spitze) {
-    if (spitze && cOrteGemerkt.spitze === spitze && cOrteGemerkt.m) return cOrteGemerkt.m;
-    const m = new Map();
-    try {
-        const out = require("child_process").execFileSync("git", ["-C", root, "grep", "-o", "-E", '_sprosse\\(\\s*"[a-z]+(\\.[a-z-]+)+"', spitze || "origin/welt", "--", "stamm/", "*-core.js", "worlds/"], { encoding: "utf8", windowsHide: true, maxBuffer: 1 << 24, stdio: ["ignore", "pipe", "ignore"] }); // prettier-ignore
+// (platz7 10.12., A21) DAS GEDÄCHTNIS DER SCHLANGE IST EINE FUNKTION DER SPITZE (Satz 8): die Köpfe der Linie, die eine Zeile tragen, und
+// die Orte der Sprossen (`_sprosse("<leiter>", n)` in stamm/, Kernen, Studios) liegen je Spitzen-sha im gemeinsamen git-Verzeichnis — jeder
+// Prozess liest sie (Hand, Wächter, node-Ruf); eine neue Spitze rechnet nur den Schritt alt...neu (EIN git log mit Dateien, git grep nur der
+// geänderten Bücher), ein Kopf links der neuen Spitze (die Linie sprang zurück) rechnet ganz neu. Band: Stolee 2019 (git commit-graph:
+// log -10 6 s → 9 ms, gelaufen wird nur, was der Ausgabe fehlt). Bis hier lebte das Gedächtnis nur im Prozess: jeder Brief der Hand lud
+// die Bücher frisch und rechnete git log + git grep der ganzen Linie (Glied Daneben 2,9 s, brief werkbank 5,8 s)
+const SCHLANGE_GREP = /^(SCHLANGE|LEHRE|GLIED|HALB|URTEIL|NUTZWERT|GRIFF) [^ ]+: /m;
+const SPROSSE_ORT = (d) => d.startsWith("stamm/") || d.startsWith("worlds/") || /-core\.js$/.test(d);
+let schlangeGemerkt = { spitze: null, koepfe: [], dateien: {} };
+function schlangeGedaechtnis(root, spitze) {
+    if (schlangeGemerkt.spitze === spitze) return schlangeGemerkt;
+    const cp = require("child_process");
+    const git = (...a) => cp.execFileSync("git", ["-C", root, ...a], { encoding: "utf8", windowsHide: true, maxBuffer: 1 << 26, stdio: ["ignore", "pipe", "ignore"] }); // prettier-ignore
+    const datei = path.join(gemeinsamerKlon(root), "anazh-schlange-gedaechtnis.json");
+    const seit = Date.now() - SCHLANGE_TAGE * 864e5;
+    const koepfeVon = (out) => out.split("\x01").filter(Boolean).map((b) => { const [m, h, ct, rumpf, rest] = b.split("\x02"); return { m: m.trim(), h: h.trim(), ms: Number(ct) * 1000, rumpf, pfade: String(rest || "").split("\n").map((x) => x.trim()).filter(Boolean) }; }); // prettier-ignore
+    // die Orte: `git grep -o` → { datei: [leiter] }; ohne Treffer endet git mit 1 (kein Fehler), jeder andere Ausgang wirft
+    const orteVon = (pfade) => {
+        const o = {};
+        let out = "";
+        try {
+            out = git("grep", "-o", "-E", '_sprosse\\(\\s*"[a-z]+(\\.[a-z-]+)+"', spitze, "--", ...pfade);
+        } catch (e) {
+            if (e.status !== 1) throw e;
+        }
         for (const z of out.split("\n")) {
             const r = /^[^:]+:([^:]+):_sprosse\(\s*"([^"]+)"/.exec(z);
-            if (r && !(m.get(r[2]) || []).includes(r[1])) m.set(r[2], [...(m.get(r[2]) || []), r[1]]);
+            if (r && !(o[r[1]] || []).includes(r[2])) (o[r[1]] = o[r[1]] || []).push(r[2]);
         }
+        return o;
+    };
+    let alt = null;
+    try {
+        alt = JSON.parse(fs.readFileSync(datei, "utf8"));
     } catch {}
-    cOrteGemerkt = { spitze, m };
+    let G = null;
+    if (alt && alt.spitze === spitze && alt.tage === SCHLANGE_TAGE) G = alt;
+    else if (alt && alt.spitze && alt.tage === SCHLANGE_TAGE) {
+        // der Schritt alt...neu: links (<) = die Linie sprang zurück → ganz neu; rechts (>) die neuen Köpfe mit ihren Dateien
+        let schritt = null;
+        try {
+            schritt = koepfeVon(git("log", "--no-merges", "--left-right", `${alt.spitze}...${spitze}`, "--format=%x01%m%x02%H%x02%ct%x02%B%x02", "--name-only")); // prettier-ignore
+        } catch {}
+        if (schritt && !schritt.some((k) => k.m === "<")) {
+            const neu = schritt.filter((k) => SCHLANGE_GREP.test(k.rumpf || "")).map(({ h, ms, rumpf }) => ({ h, ms, rumpf: `${rumpf}\n` })); // prettier-ignore
+            G ={ spitze, tage: SCHLANGE_TAGE, koepfe: [...neu, ...alt.koepfe].filter((k) => k.ms >= seit), dateien: { ...alt.dateien } };
+            const pfade = [...new Set(schritt.flatMap((k) => k.pfade))].filter(SPROSSE_ORT);
+            if (pfade.length) {
+                const o = orteVon(pfade);
+                for (const p of pfade) delete G.dateien[p];
+                Object.assign(G.dateien, o);
+            }
+        }
+    }
+    if (!G) {
+        const out = git("log", spitze, "--no-merges", `--since=${SCHLANGE_TAGE} days ago`, "-E", "--grep=^(SCHLANGE|LEHRE|GLIED|HALB|URTEIL|NUTZWERT|GRIFF) [^ ]+: ", "--format=%x01%H%x02%ct%x02%B"); // prettier-ignore
+        const koepfe = out.split("\x01").filter(Boolean).map((b) => { const [h, ct, rumpf] = b.split("\x02"); return { h: h.trim(), ms: Number(ct) * 1000, rumpf }; }); // prettier-ignore
+        G = { spitze, tage: SCHLANGE_TAGE, koepfe, dateien: orteVon(["stamm/", "*-core.js", "worlds/"]) };
+    }
+    if (G !== alt) {
+        try {
+            const tmp = `${datei}.${process.pid}.tmp`;
+            fs.writeFileSync(tmp, JSON.stringify(G));
+            fs.renameSync(tmp, datei);
+        } catch {}
+    }
+    schlangeGemerkt = G;
+    return G;
+}
+// (liest, A20a (2)) DER ORT EINER SPROSSE: die Bücher der Linie, die `_sprosse("<leiter>", n)` rufen → Map Leiter → [Datei] (in der
+// Reihenfolge von git grep: die Pfade sortiert)
+function cOrteVon(G) {
+    const m = new Map();
+    for (const d of Object.keys(G.dateien || {}).sort()) for (const l of G.dateien[d]) m.set(l, [...(m.get(l) || []), d]);
     return m;
 }
 function schlangeHier(root, o = {}) {
@@ -1595,15 +1654,12 @@ function schlangeHier(root, o = {}) {
     // und fürs Erbe die Köpfe, die ihren Macher nennen, mit den Briefen des Wort-Stroms (wort.cjs BRIEFE_ORT)
     // das Gedächtnis trägt die Spitze der Linie im Schlüssel (die Wache fragt jede Minute, `werkSchlange`): steht sie, kein zweiter git log
     let koepfe = [];
+    let G = { koepfe: [], dateien: {} };
     let briefe = null;
     try {
-        const git = (...a) => require("child_process").execFileSync("git", ["-C", root, ...a], { encoding: "utf8", windowsHide: true, maxBuffer: 1 << 26, stdio: ["ignore", "pipe", "ignore"] }); // prettier-ignore
-        const spitze = (batch["origin/welt"] && batch["origin/welt"].sha) || git("rev-parse", "origin/welt").trim();
-        if (schlangeKoepfeGemerkt.spitze !== spitze) {
-            const out = git("log", spitze, "--no-merges", `--since=${SCHLANGE_TAGE} days ago`, "-E", "--grep=^(SCHLANGE|LEHRE|GLIED|HALB|URTEIL|NUTZWERT|GRIFF) [^ ]+: ", "--format=%x01%H%x02%ct%x02%B"); // prettier-ignore
-            schlangeKoepfeGemerkt = { spitze, koepfe: out.split("\x01").filter(Boolean).map((b) => { const [h, ct, rumpf] = b.split("\x02"); return { h: h.trim(), ms: Number(ct) * 1000, rumpf }; }) }; // prettier-ignore
-        }
-        koepfe = schlangeKoepfeGemerkt.koepfe;
+        const spitze = (batch["origin/welt"] && batch["origin/welt"].sha) || require("child_process").execFileSync("git", ["-C", root, "rev-parse", "origin/welt"], { encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"] }).trim(); // prettier-ignore
+        G = schlangeGedaechtnis(root, spitze);
+        koepfe = G.koepfe;
     } catch {}
     try {
         briefe = JSON.parse(fs.readFileSync(WL.BRIEFE_ORT, "utf8"));
@@ -1624,7 +1680,7 @@ function schlangeHier(root, o = {}) {
         lebend = Object.entries((wb && wb.baeume) || {}).map(([p, B]) => ({ pfad: path.resolve(p), ...B }));
     } catch {}
     const ortHalt = (x) => (ortBelegt({ dateien: String(x.ort || "").match(ORT_DATEI) || [], neu: null, baum: "\0", gefragt, lebend, leben }).map((h) => macherVon(h.wer))[0] || null); // prettier-ignore
-    const S = schlangeLesen(zeig("origin/koordination:PLAN.md"), worte, plaetze, WL.GERAETE[WL.geraetHier()] || WL.geraetHier(), koepfe, briefe, null, ortHalt, FW ? [...FW.worte.values()] : [], cOrteVon(root, schlangeKoepfeGemerkt.spitze)); // prettier-ignore
+    const S = schlangeLesen(zeig("origin/koordination:PLAN.md"), worte, plaetze, WL.GERAETE[WL.geraetHier()] || WL.geraetHier(), koepfe, briefe, null, ortHalt, FW ? [...FW.worte.values()] : [], cOrteVon(G)); // prettier-ignore
     Object.defineProperty(S, "quellen", { enumerable: false, value: { koepfe, briefe: briefe || {}, leben, lebend, ende, F: FW, plaetze } });
     if (o.ohneGrok) return S;
     try {
@@ -1719,13 +1775,7 @@ async function brief(buch, ctx) {
     const konf = werkKonfig(gemein);
     const port = ctx.port || Number(konf.get("welt")) || 0;
     const heimFrage = ctx.aktVon && port ? tuerenFragen({ aktVon: ctx.aktVon, port }) : null; // läuft neben Runde 1
-    const hauptBaum = path.dirname(gemein);
-    const vorlage = ctx.blaetter || konf.get("blaetter") || `${hauptBaum.replace(/\\/g, "/")}/artifacts/meister-{tag}`;
-    const vorlageQuelle = ctx.blaetter ? "--blaetter (gesetzt in git config werkbank.blaetter)" : konf.has("blaetter") ? "git config werkbank.blaetter" : "ohne Wort: <Hauptbaum>/artifacts/meister-{tag} — ein Gerät mit anderem Ort setzt einmal `--blaetter <ordner mit {tag}>`"; // prettier-ignore
-    const baumVon = zweigBaeume(gemein);
-    const zweige = refLogs(path.join(gemein, "logs", "refs", "heads"), zweigRe).map((z) => ({ ...z, n: Number(zweigRe.exec(z.name)[1] || 0), baum: baumVon.get(z.name) || null })); // prettier-ignore
-    zweige.sort((a, b) => b.n - a.n || b.ms - a.ms);
-    const fernAlle = refLogs(path.join(gemein, "logs", "refs", "remotes", "origin"), null, jetzt - BRIEF.zweigH * 3600e3).filter((z) => !STAMM_ZWEIGE.test(z.name)); // prettier-ignore
+    glied("Fuenf");
 
     // ── Runde 1: die Linie mit Betreff, Rumpf und Dateien · die Wortliste und der Stand der Karte · das Bruch-Buch der Welt ──
     // (platz7, A21) DIE RUNDE RECHNET, DER FADEN LIEST DANEBEN: was nicht aus ihr folgt (Ref-Logs, Wunden-Blatt, Übergabe-Blätter, die
@@ -1741,7 +1791,18 @@ async function brief(buch, ctx) {
         git(root, "show", "origin/welt:.claude/agents/champion.md"),
         git(root, "log", "-1", "--date=format:%d.%m. %H:%M", "--format=%h · %ad · %s", "origin/welt", "--", ".claude/agents/champion.md"),
     ]);
-    const reflogRoh = zweige.map((zw) => ({ zw, taten: reflogTaten(path.join(gemein, "logs", "refs", "heads", zw.name)) }));
+    glied("Runde-Start");
+    // (platz7, A21) die Ref-Logs der Zweige (≈ 4 500 Dateien, 534 Bäume, 10.12.: 0,9 s im Faden) liest der Faden NACH dem Start der Runde,
+    // während git rechnet — bis hier standen sie davor und die Runde wartete auf sie
+    const hauptBaum = path.dirname(gemein);
+    const vorlage = ctx.blaetter || konf.get("blaetter") || `${hauptBaum.replace(/\\/g, "/")}/artifacts/meister-{tag}`;
+    const vorlageQuelle = ctx.blaetter ? "--blaetter (gesetzt in git config werkbank.blaetter)" : konf.has("blaetter") ? "git config werkbank.blaetter" : "ohne Wort: <Hauptbaum>/artifacts/meister-{tag} — ein Gerät mit anderem Ort setzt einmal `--blaetter <ordner mit {tag}>`"; // prettier-ignore
+    const baumVon = zweigBaeume(gemein);
+    const zweige = refLogs(path.join(gemein, "logs", "refs", "heads"), zweigRe).map((z) => ({ ...z, n: Number(zweigRe.exec(z.name)[1] || 0), baum: baumVon.get(z.name) || null })); // prettier-ignore
+    zweige.sort((a, b) => b.n - a.n || b.ms - a.ms);
+    const fernAlle = refLogs(path.join(gemein, "logs", "refs", "remotes", "origin"), null, jetzt - BRIEF.zweigH * 3600e3).filter((z) => !STAMM_ZWEIGE.test(z.name)); // prettier-ignore
+    glied("Zweige");
+    const reflogRoh =zweige.map((zw) => ({ zw, taten: reflogTaten(path.join(gemein, "logs", "refs", "heads", zw.name)) }));
     const buchBaeume = [...new Set(zweige.filter((z) => z.baum).map((z) => z.baum))];
     const baum = baumArg || buchBaeume[0] || path.resolve(root);
 
@@ -1768,6 +1829,7 @@ async function brief(buch, ctx) {
     blaetter.sort((a, b) => b.n - a.n || b.ms - a.ms);
     const vorgaenger = blaetter[0] || null;
     const blattText = vorgaenger ? fs.readFileSync(vorgaenger.pfad, "utf8") : "";
+    glied("Blaetter");
     const nr = Math.max(0, ...zweige.map((z) => z.n), ...blaetter.map((b) => b.n)) + 1;
     // DER NAME DES MACHERS IST EINGABE (werk19; Wort des Koordinators 7.12.: „`brief` nimmt den Namen des Machers als Eingabe statt
     // max + 1 aus dem Zweig“): der Koordinator nennt ihn (`--name`), der Brief zählt nur vor, welcher frei wäre — nie still gezählt
@@ -1783,12 +1845,14 @@ async function brief(buch, ctx) {
     // offen, endet der Brief beim Namen; nennt Zeile 1 sie nicht, schreibt der Brief „<id> der Schlange“ vor das Gesetz (der Brief im Wort-Strom
     // trägt sie so an jedes Gerät, `zeileVon`)
     const zeileF = fuenf ? zeile : null;
-    const belegt = (() => { try { S0 = schlangeHier(root, { ohneGrok: true, wundenBlatt: ctx.wundenBlatt }); return briefZeilen(fuenf && fuenf.fuenf && fuenf.fuenf.gesetz, S0, buch, null, zeileF); } catch { return { zeilen: [], schluessel: [], fremd: [] }; } })(); // prettier-ignore
+    glied("Daneben");
+    const belegt =(() => { try { S0 = schlangeHier(root, { ohneGrok: true, wundenBlatt: ctx.wundenBlatt }); return briefZeilen(fuenf && fuenf.fuenf && fuenf.fuenf.gesetz, S0, buch, null, zeileF); } catch { return { zeilen: [], schluessel: [], fremd: [] }; } })(); // prettier-ignore
     if (belegt.widerspruch) throw new Absage(`brief --zeile ${zeileF}: Zeile 1 der fünf nennt ${belegt.widerspruch.join(", ")} — der Brief zieht nie eine andere Zeile als die genannte; schreibe „${zeileF} der Schlange“ in Zeile 1`); // prettier-ignore
     if (zeileF && !belegt.zeilen.includes(zeileF)) throw new Absage(`brief --zeile ${zeileF}: die Zeile steht nicht offen in der SCHLANGE (zu, oder nicht in PLAN.md) — \`brief --zeile ${zeileF} --name ${ctx.name || "<macher>"}\` nennt den Grund`); // prettier-ignore
     if (zeileF && !zeileVon(fuenf.fuenf.gesetz).includes(zeileF)) fuenf.fuenf.gesetz = `${zeileF} der Schlange · ${fuenf.fuenf.gesetz}`;
+    glied("Schlange");
     const refVorrat = require("./referenz.cjs").briefVorrat(root);
-    glied("Daneben");
+    glied("Vorrat");
     const [linie, worte, stand, tuer, gesetzLinie, gesetzZuletzt] = await runde1;
     glied("Linie");
     const gelandet = new Map();
