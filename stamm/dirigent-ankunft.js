@@ -2033,7 +2033,8 @@ AnazhRealm._vorhangSelbsttest = function () {
     if (AnazhRealm._horizontWaechstZuLang(0, 4900, V.deckelS) || AnazhRealm._horizontWaechstZuLang(null, 4900, V.deckelS)) bruch.push("horizontWaechstZuLang: ein Ring in der Frist (oder ohne Uhr) feuert"); // prettier-ignore
     if (!AnazhRealm._ringBahnenRuhen(4800, [200, 300, 200, 2000, 26], 5)) bruch.push("ringBahnenRuhen: ein Ring, der 4,8 s bei 2,7 s Faden-Zeit auf 5 Bahnen wuchs, weckt den Nerv nicht"); // prettier-ignore
     if (AnazhRealm._ringBahnenRuhen(2400, [200, 300, 200, 9900, 26], 5) || AnazhRealm._ringBahnenRuhen(800, [0, 0, 0, 100, 1], 5) || AnazhRealm._ringBahnenRuhen(4800, null, 5)) bruch.push("ringBahnenRuhen: ein Ring, dessen Bahnen zugleich rechneten (oder unter 1 s, oder ohne Uhr), feuert"); // prettier-ignore
-    if (AnazhRealm.fernRingBahnenVon(12) !== 6 || AnazhRealm.fernRingBahnenVon(24) !== 8 || AnazhRealm.fernRingBahnenVon(8) !== 4 || AnazhRealm.fernRingBahnenVon(undefined) !== 3) bruch.push("fernRingBahnenVon: 12 · 24 · 8 · ohne Kerne geben nicht 6 · 8 · 4 · 3"); // prettier-ignore
+    // die Masche und die Bahnen des Rings sind Gesetz im Kern (gelaende-core `fernMaschenSelbsttest`), der Stamm fragt nur nach
+    for (const f of globalThis.__gelaendeCore.fernMaschenSelbsttest()) bruch.push(`fernMaschen: ${f}`);
     const W = AnazhRealm.TEILUNG_WARTEN_MS;
     if (!AnazhRealm._teilungWartetZuLang([1600, 4, 1], W)) bruch.push("teilungWartetZuLang: eine Teilung, die 1,6 s vor ihrem Faden wartete, weckt den Nerv nicht"); // prettier-ignore
     if (AnazhRealm._teilungWartetZuLang([3, 900, 1], W) || AnazhRealm._teilungWartetZuLang(null, W)) bruch.push("teilungWartetZuLang: eine Teilung, die rechnete statt wartete (oder ohne Uhr), feuert"); // prettier-ignore
@@ -2072,7 +2073,7 @@ AnazhRealm._ringBahnenRuhen = function (wandMs, uhr, bahnen) {
     if (!uhr || !(wandMs > 1000) || !(bahnen > 0)) return null;
     const summe = uhr[0] + uhr[1] + uhr[2] + uhr[3];
     if (!(wandMs > (2 * summe) / bahnen)) return null;
-    return `DIE BAHNEN DES RINGS RUHEN: der Fern-Ring wuchs ${(wandMs / 1000).toFixed(1)} s bei ${(summe / 1000).toFixed(1)} s Faden-Zeit in ${uhr[4] | 0} Scheiben auf ${bahnen} Bahnen — mehr als das Doppelte der geteilten Zeit (${((2 * summe) / bahnen / 1000).toFixed(1)} s; Täter: stamm/gelaende-fern.js fernRingBahnenVon)`; // prettier-ignore
+    return `DIE BAHNEN DES RINGS RUHEN: der Fern-Ring wuchs ${(wandMs / 1000).toFixed(1)} s bei ${(summe / 1000).toFixed(1)} s Faden-Zeit in ${uhr[4] | 0} Scheiben auf ${bahnen} Bahnen — mehr als das Doppelte der geteilten Zeit (${((2 * summe) / bahnen / 1000).toFixed(1)} s; Täter: gelaende-core.js fernRingBahnenVon)`; // prettier-ignore
 };
 AnazhRealm.RUNDBLICK_BILDER = 120;
 // Der Takt der Stufen-Wahl in der Ankunft (`_tickArchitectureLOD`, `_tickScatterLod`, vor dem Weltbild): Wechsel der Bauten,

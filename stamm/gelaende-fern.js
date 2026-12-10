@@ -3027,9 +3027,11 @@ class AnazhRealm_gelaende_fern {
                     fr.einhaengen.push({ von, antwort });
                     // die Uhr der Scheibe (voxel-worker `fernAuftrag`): ms je Glied des Punkts, je Ring summiert — der Halter des
                     // Horizonts nennt sie (`_horizontHalter`), der Nerv liest sie, wenn der Ring ganz steht
-                    const U = fr._fadenMs || (fr._fadenMs = [0, 0, 0, 0, 0]);
+                    const U = fr._fadenMs || (fr._fadenMs = [0, 0, 0, 0, 0, 0, 0]);
                     for (let i = 0; i < 4; i++) U[i] += antwort.uhr[i];
                     U[4]++;
+                    U[5] += antwort.uhr[4] || 0; // Knoten der Masche gerechnet (gelaende-core `fernMaschenGitter`)
+                    U[6] += antwort.uhr[5] || 0; // Punkte des Rings gefärbt
                     if (!fr.flug && fr.auftrag >= fr.totalVerts) fr._alleDaT = performance.now(); // die letzte Antwort (der Halter)
                 })
                 .catch((e) => {
@@ -3252,7 +3254,7 @@ class AnazhRealm_gelaende_fern {
             fr.ready = true;
             fr._bereitT = performance.now(); // seit wann er ganz steht (der Halter des Horizonts, `_horizontHalter`)
             if (AnazhRealm._horizontWaechstZuLang(fr._bestelltT, fr._bereitT, AnazhRealm.ANKUNFT_VORHANG.deckelS)) {
-                const U = fr._fadenMs || [0, 0, 0, 0, 0];
+                const U = fr._fadenMs || [0, 0, 0, 0, 0, 0, 0];
                 this._bruchMelden(`HORIZONT WÄCHST LÄNGER ALS DER VORHANG: ${((fr._bereitT - fr._bestelltT) / 1000).toFixed(1)} s über ${AnazhRealm.ANKUNFT_VORHANG.deckelS} s, Faden ms Boden ${Math.round(U[0])} · Krone ${Math.round(U[1])} · Nass+Fluss ${Math.round(U[2])} · Farbe+Dach ${Math.round(U[3])} in ${U[4]} Scheiben (Täter: voxel-worker.js fernAuftrag)`); // prettier-ignore
             }
             // nur Bahnen, die vor der Bestellung geboren waren (die erste nach dem Laden wärmt ihre Fäden, keiner ruht)
@@ -3260,6 +3262,10 @@ class AnazhRealm_gelaende_fern {
             const warm = AnazhRealm.fernRingBahnen().every((n) => F && F.get(n) && F.get(n).geboren < fr._bestelltT);
             const ruht = AnazhRealm._ringBahnenRuhen(fr._bereitT - fr._bestelltT, fr._fadenMs, warm ? AnazhRealm.FERN_RING.bahnen : 0); // prettier-ignore
             if (ruht) this._bruchMelden(ruht);
+            // die Masche des Rings (gelaende-core `fernMascheZuTeuer`): Proben je gefärbtem Punkt über dem Band der Teilung
+            const UM = fr._fadenMs;
+            const teuer = UM ? globalThis.__gelaendeCore.fernMascheZuTeuer(UM[5] || 0, UM[6] || 0) : null;
+            if (teuer) this._bruchMelden(teuer);
             // der Ring steht: er nimmt seinen Raum (die Ecken sind Welt-Koordinaten) und zeichnet als Bürger
             for (const m of fr.meshes) {
                 delete m.__vorbauGast;
@@ -3415,10 +3421,8 @@ AnazhRealm.FERN_SCHNEE_LEER = Object.freeze([0, 0]);
 // integriert der Haupt-Faden bis 50 ms je Bild): die Hälfte der Arbeiter trägt den Horizont, die andere Boden, Wald, Streu, Ort, Feld,
 // Kamm und Teilung — nie unter drei, nie über acht (26 Scheiben: ab acht Bahnen trägt die letzte Runde eine Scheibe). Bis hier
 // rechnete jedes Gerät auf drei Bahnen: die OMEN (12 Kerne) ließ den Ring 4,8 s wachsen bei 10,6 s Faden-Zeit, der Horizont hielt
-// das erste Bild 4,5–4,7 s; die Radeon (24 Kerne) ließ 20 ihrer Kerne liegen.
-AnazhRealm.fernRingBahnenVon = function (kerne) {
-    return Math.max(3, Math.min(8, Math.floor((kerne | 0) / 2)));
-};
+// das erste Bild 4,5–4,7 s; die Radeon (24 Kerne) ließ 20 ihrer Kerne liegen. Das Gesetz ist der Kern (gelaende-core
+// `fernRingBahnenVon`), der Stamm fädelt es ein.
 AnazhRealm.FERN_RING = Object.freeze({
     winkel: 192,
     seite: 3,
@@ -3442,8 +3446,10 @@ AnazhRealm.FERN_RING = Object.freeze({
     scheibe: 512,
     scheibenImFlug: 3,
     // die Fäden, auf denen die Scheiben zugleich rechnen (`_fernRingBahn`): der Fern-Faden und die Ring-Bahnen „fern-2“ … — so viele,
-    // wie das Gerät neben Boden, Feld, Wald, Streu, Ort und Kamm frei trägt (`fernRingBahnenVon`: Radeon 24 Kerne → 8, OMEN 12 → 5, GTX-Klasse 8 → 3)
-    bahnen: AnazhRealm.fernRingBahnenVon(globalThis.navigator ? globalThis.navigator.hardwareConcurrency : 0),
+    // wie das Gerät neben Boden, Feld, Wald, Streu, Ort und Kamm frei trägt (gelaende-core `fernRingBahnenVon`: Radeon 24 Kerne → 8, OMEN 12 → 6, GTX-Klasse 8 → 4)
+    bahnen: globalThis.__gelaendeCore.fernRingBahnenVon(
+        globalThis.navigator ? globalThis.navigator.hardwareConcurrency : 0
+    ),
 });
 // DIE TEILE DES JAHRS EINES NASSEN PUNKTS (w21-laub-jahr-fern, `_fernRingSchreibe`): Wasser trägt keine Krone — kein Laub, kein Holz,
 // kein Herbst (die Länge phyto-core `KRONE_JAHR.teile`).

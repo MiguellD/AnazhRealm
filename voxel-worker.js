@@ -5683,12 +5683,7 @@ function fernFlurBoden(h, out) {
 function fernFarbeTeile(x, y, z, out, fuss, fussM, schutt, jahr, dicht, schnee) {
     if (schutt == null) schutt = fernSchutthangAt(x, z);
     if (fuss)
-        return fernFlussTeil(
-            x,
-            z,
-            fernFarbeMasche(x, y, z, out, fuss, schutt, jahr, dicht, schnee),
-            Math.max(fuss.ht, fuss.hr)
-        );
+        return fernFlussTeil(x, z, fernFarbeMasche(x, z, out, fuss, jahr, dicht, schnee), Math.max(fuss.ht, fuss.hr));
     if (fussM === undefined)
         return fernFlussTeil(x, z, fernFarbeTeile(x, y, z, out, null, 0, schutt, jahr, dicht, schnee), 0);
     const core = self.__phytoCore;
@@ -5773,70 +5768,122 @@ function fernFarbeTeile(x, y, z, out, fuss, fussM, schutt, jahr, dicht, schnee) 
     return out;
 }
 
-// DER FUSSABDRUCK DER FERN-FARBE (K16): das Mittel der Masche (`fuss` = { ax, az, ht, hr }) aus 3 × 3 Abtastungen, isotrop über
-// die längere Maschen-Seite × 1,5; exakt für jede Saison (Deckung ā = ⟨a⟩, Krone ⟨k·a⟩/ā, Boden (⟨c⟩ − ⟨c·a⟩)/(1 − ā)) — die
-// Teile des Jahrs je Einheit Deckung wie die Krone (⟨j·a⟩/ā).
-const FERN_MASCHE_T = new Float32Array(8);
+// DER FUSSABDRUCK DER FERN-FARBE (K16): das Mittel der Masche (`fuss` = { ax, az, ht, hr }) als Kasten über die längere
+// Maschen-Seite × 1,5 auf dem GEMEINSAMEN Gitter des Kerns (gelaende-core `fernMaschenGitter`, Crow 1984: der Kasten aus
+// Knoten-Werten statt aus eigenen Proben) — jeder Knoten wird einmal gerechnet und von allen Maschen gelesen, die ihn decken
+// (vorher 9 eigene Proben je Punkt); exakt für jede Saison (Deckung ā = ⟨a⟩, Krone ⟨k·a⟩/ā, Boden (⟨c⟩ − ⟨c·a⟩)/(1 − ā)) —
+// die Teile des Jahrs je Einheit Deckung wie die Krone (⟨j·a⟩/ā).
 const FERN_JAHR_T = self.__phytoCore.KRONE_JAHR.teile; // die Zahlen der Teile des Jahrs je Punkt (`kroneJahrTeile`)
-const FERN_MASCHE_J = new Float32Array(FERN_JAHR_T);
 const FERN_MASCHE_S = new Float64Array(10);
 const FERN_MASCHE_JS = new Float64Array(FERN_JAHR_T);
-const FERN_MASCHE_D = new Float32Array(5);
 const FERN_MASCHE_DS = new Float64Array(5);
-const FERN_MASCHE_SN = new Float32Array(2);
 const FERN_MASCHE_SNS = new Float64Array(4);
-const FERN_U = [-2 / 3, 0, 2 / 3];
-function fernFarbeMasche(x, y, z, out, fuss, schutt, jahr, dicht, schnee) {
-    const t = FERN_MASCHE_T;
+const FERN_GITTER_OUT = {
+    stufe: 0,
+    L: 0,
+    ix0: 0,
+    iz0: 0,
+    nx: 0,
+    nz: 0,
+    wx: new Float64Array(8),
+    wz: new Float64Array(8),
+};
+const FERN_KNOTEN_AUS = { hang: 0, schutt: 0, wand: 0 };
+// DAS GEDÄCHTNIS DER KNOTEN (ein Gedächtnis einer Funktion: der Schlüssel trägt Knoten und Stufe, die Saat, die Orte, die Rodung
+// und die Generation des Rings leeren es); `proben` zählt die gerechneten Knoten — die Uhr der Scheibe liest sie (Nerv
+// `fernMascheZuTeuer`).
+let fernGitterMemo = { neu: new Map(), alt: new Map(), seed: null, gen: -1, orte: null, rodung: null };
+let fernGitterProben = 0;
+let fernRingGefaerbt = 0;
+let fernGitterGen = -1;
+function fernGitterKnoten(ix, iz, L, stufe) {
+    const M = fernGitterMemo;
+    if (M.seed !== state.seed || M.gen !== fernGitterGen || M.orte !== state.orte || M.rodung !== state.rodung)
+        fernGitterMemo = {
+            neu: new Map(),
+            alt: new Map(),
+            seed: state.seed,
+            gen: fernGitterGen,
+            orte: state.orte,
+            rodung: state.rodung,
+        };
+    const G2 = fernGitterMemo;
+    const key = (stufe * 4194304 + ix + 2097152) * 4194304 + iz + 2097152;
+    let f = G2.neu.get(key);
+    if (f) return f;
+    if (!(f = G2.alt.get(key))) {
+        const x = ix * L;
+        const z = iz * L;
+        // die Höhe des Knotens mit seinem Fuß (2 L): Ebenen des Netzes unter der Kante der Box trägt der Knoten nicht (`netzStufe`)
+        const y = G.hoehe(state, x, z, false, FERN_KNOTEN_AUS, 2 * L);
+        const J = 8 + FERN_JAHR_T;
+        f = new Float32Array(J + 7);
+        fernFarbeTeile(
+            x,
+            y,
+            z,
+            f.subarray(0, 8),
+            null,
+            2 * L,
+            fernSchutthang(FERN_KNOTEN_AUS),
+            f.subarray(8, J),
+            f.subarray(J, J + 5),
+            f.subarray(J + 5, J + 7)
+        );
+        fernGitterProben++;
+    }
+    if (G2.neu.size >= fernK().memo) {
+        G2.alt = G2.neu;
+        G2.neu = new Map();
+    }
+    G2.neu.set(key, f);
+    return f;
+}
+function fernFarbeMasche(x, z, out, fuss, jahr, dicht, schnee) {
     const S = FERN_MASCHE_S;
-    const tj = jahr ? FERN_MASCHE_J : null;
     const SJ = FERN_MASCHE_JS;
-    const td = dicht ? FERN_MASCHE_D : null;
     const SD = FERN_MASCHE_DS;
-    const tn = schnee ? FERN_MASCHE_SN : null;
     const SN = FERN_MASCHE_SNS;
     S.fill(0);
     SJ.fill(0);
     SD.fill(0);
     SN.fill(0);
-    const dx = x - fuss.ax;
-    const dz = z - fuss.az;
-    const d = Math.hypot(dx, dz) || 1;
-    const rx = dx / d;
-    const rz = dz / d;
-    const h = 1.5 * Math.max(fuss.ht, fuss.hr);
-    const fussM = 2 * Math.max(fuss.ht, fuss.hr);
-    for (let i = 0; i < 3; i++)
-        for (let j = 0; j < 3; j++) {
-            const ur = FERN_U[i] * h;
-            const ut = FERN_U[j] * h;
-            fernFarbeTeile(x + rx * ur - rz * ut, y, z + rz * ur + rx * ut, t, null, fussM, schutt, tj, td, tn);
+    const g = G.fernMaschenGitter(x, z, fuss.ht, fuss.hr, FERN_GITTER_OUT);
+    const J = 8 + FERN_JAHR_T;
+    for (let i = 0; i < g.nx; i++) {
+        const wx = g.wx[i];
+        if (wx <= 0) continue;
+        for (let j = 0; j < g.nz; j++) {
+            const w = wx * g.wz[j];
+            if (w <= 0) continue;
+            const t = fernGitterKnoten(g.ix0 + i, g.iz0 + j, g.L, g.stufe);
             const a = t[6];
-            // der Schnee des Grunds im Mittel wie seine Farbe (je Probe das Gewicht ihres freien Bodens, 1 − Deckung)
-            if (tn)
-                for (let c = 0; c < 2; c++) {
-                    SN[c] += tn[c] * (1 - a);
-                    SN[2 + c] += tn[c];
-                }
-            for (let c = 0; c < 3; c++) {
-                S[c] += t[c];
-                S[3 + c] += t[c] * a;
-                S[6 + c] += t[3 + c] * a;
+            // der Schnee des Grunds im Mittel wie seine Farbe (je Knoten das Gewicht seines freien Bodens, 1 − Deckung)
+            for (let c = 0; c < 2; c++) {
+                SN[c] += w * t[J + 5 + c] * (1 - a);
+                SN[2 + c] += w * t[J + 5 + c];
             }
-            S[9] += a;
-            if (tj) for (let c = 0; c < FERN_JAHR_T; c++) SJ[c] += tj[c] * a;
-            if (td) for (let c = 0; c < 5; c++) SD[c] += td[c];
+            for (let c = 0; c < 3; c++) {
+                S[c] += w * t[c];
+                S[3 + c] += w * t[c] * a;
+                S[6 + c] += w * t[3 + c] * a;
+            }
+            S[9] += w * a;
+            for (let c = 0; c < FERN_JAHR_T; c++) SJ[c] += w * t[8 + c] * a;
+            for (let c = 0; c < 5; c++) SD[c] += w * t[J + c];
         }
-    const a = S[9] / 9;
-    const frei = 9 - S[9];
+    }
+    // die Gewichte summieren zu 1 (der Selbsttest des Kerns): ⟨·⟩ ist die gewichtete Summe
+    const a = S[9];
+    const frei = 1 - a;
     for (let c = 0; c < 3; c++) {
-        out[c] = frei > 1e-6 ? (S[c] - S[3 + c]) / frei : S[c] / 9;
-        out[3 + c] = S[9] > 1e-6 ? S[6 + c] / S[9] : 0;
+        out[c] = frei > 1e-6 ? (S[c] - S[3 + c]) / frei : S[c];
+        out[3 + c] = a > 1e-6 ? S[6 + c] / a : 0;
     }
     out[6] = a;
-    if (jahr) for (let c = 0; c < FERN_JAHR_T; c++) jahr[c] = S[9] > 1e-6 ? SJ[c] / S[9] : 0;
-    if (dicht) for (let c = 0; c < 5; c++) dicht[c] = SD[c] / 9;
-    if (schnee) for (let c = 0; c < 2; c++) schnee[c] = frei > 1e-6 ? SN[c] / frei : SN[2 + c] / 9;
+    if (jahr) for (let c = 0; c < FERN_JAHR_T; c++) jahr[c] = a > 1e-6 ? SJ[c] / a : 0;
+    if (dicht) for (let c = 0; c < 5; c++) dicht[c] = SD[c];
+    if (schnee) for (let c = 0; c < 2; c++) schnee[c] = frei > 1e-6 ? SN[c] / frei : SN[2 + c];
     return out;
 }
 
@@ -5873,6 +5920,7 @@ function fernRingTeile(x, z, law, fuss, schutt, gen) {
             f.subarray(J, J + 5),
             f.subarray(J + 5, J + 7)
         );
+        fernRingGefaerbt++;
     }
     if (fernMemo.neu.size >= fernK().memo) {
         fernMemo.alt = fernMemo.neu;
@@ -6256,8 +6304,12 @@ function fernAuftrag(msg) {
         const deck = msg.deckZoneRad;
         const kronen = new Map();
         // DIE UHR DER SCHEIBE (ankunft2 B1b, der Halter des Horizonts): ms je Glied des Punkts — Boden · Krone · Nass und Fluss · Farbe
-        // und Dach — die Antwort trägt sie, der Wirt summiert sie je Ring (`fr._fadenMs`)
-        const uhr = new Float64Array(4);
+        // und Dach — die Antwort trägt sie, der Wirt summiert sie je Ring (`fr._fadenMs`); [4] die gerechneten Knoten des Gitters,
+        // [5] die gefärbten Punkte (der Nerv `fernMascheZuTeuer` liest beide)
+        const uhr = new Float64Array(6);
+        fernGitterGen = msg.memo | 0;
+        const proben0 = fernGitterProben;
+        const punkte0 = fernRingGefaerbt;
         let tu = performance.now();
         const lap = (i) => {
             const t = performance.now();
@@ -6320,6 +6372,8 @@ function fernAuftrag(msg) {
             if (!zone && dd[1] < dachTol[0]) dachTol[0] = dd[1];
             lap(3);
         }
+        uhr[4] = fernGitterProben - proben0;
+        uhr[5] = fernRingGefaerbt - punkte0;
         const antwort = {
             uhr,
             law,
@@ -6512,7 +6566,7 @@ function fernTeile(msg, n, p, wl, aus, nass) {
                 fuss.hr = msg.hr[k];
             }
             const sh = fernSchutthang(aus);
-            if (msg.roh && fuss) fernFarbeMasche(x, y, z, t, fuss, sh, tj);
+            if (msg.roh && fuss) fernFarbeMasche(x, z, t, fuss, tj);
             else if (msg.roh) fernFarbeTeile(x, y, z, t, null, 0, sh, tj);
             else fernFarbeTeile(x, y, z, t, fuss, undefined, sh, tj);
             teile.set(t, k * 8);

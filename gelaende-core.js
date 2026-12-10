@@ -2722,6 +2722,87 @@
         return t > 0 ? t * schneeOffen(L, y, x, z, versatz, offen) : 0;
     }
 
+    // DAS MITTEL DER MASCHE AUF EINEM GETEILTEN GITTER (ankunft2 10.12., B1b — das Glied Ankunft/Bild): die Farbe einer Masche des
+    // Fern-Rings ist das Mittel eines Kastens (Halbbreite 1,5 × die längere Seite) über das Feld; bis hier zog jeder Punkt 3 × 3
+    // eigene Proben, 92 % der Zeit des Rings. Jetzt trägt ein Welt-Gitter der Weite L = 2^round(log2 Seite) die Proben, jeder Punkt
+    // wägt die Knoten, die sein Kasten über ihrem Zelt (bilinear) exakt deckt — je Achse getrennt, Σ = 1, stetig im Ort: kein Sprung.
+    // Ein Knoten ist eine Funktion von (ix, iz, Stufe) — das Gedächtnis des Fadens teilt ihn zwischen den Nachbarn.
+    // Crow 1984 (SIGGRAPH 18(3) S. 207–212, Summed-Area Tables): ein Kasten jeder Größe kostet 4 Zugriffe, nie seine Fläche.
+    // GLIED Ankunft/Bild
+    const FERN_GITTER_KNOTEN = 8; // je Achse höchstens 2h/L + 3 = 3·√2 + 3 < 8 Knoten
+    function fernGitterZelt(s) {
+        if (s <= -1) return 0;
+        if (s <= 0) return 0.5 * (s + 1) * (s + 1);
+        if (s < 1) return 1 - 0.5 * (1 - s) * (1 - s);
+        return 1;
+    }
+    function fernGitterAchse(m, h, L, w) {
+        const i0 = Math.floor((m - h) / L);
+        const i1 = Math.ceil((m + h) / L);
+        const n = Math.min(FERN_GITTER_KNOTEN, i1 - i0 + 1);
+        for (let k = 0; k < n; k++) {
+            const i = i0 + k;
+            w[k] = (L * (fernGitterZelt((m + h - i * L) / L) - fernGitterZelt((m - h - i * L) / L))) / (2 * h);
+        }
+        return { i0, n };
+    }
+    function fernMaschenGitter(x, z, ht, hr, out) {
+        const seite = Math.max(1, ht, hr);
+        const stufe = Math.round(Math.log2(seite));
+        const L = Math.pow(2, stufe);
+        const h = 1.5 * seite;
+        const o = out || { stufe: 0, L: 0, ix0: 0, iz0: 0, nx: 0, nz: 0, wx: new Float64Array(FERN_GITTER_KNOTEN), wz: new Float64Array(FERN_GITTER_KNOTEN) }; // prettier-ignore
+        const ax = fernGitterAchse(x, h, L, o.wx);
+        const az = fernGitterAchse(z, h, L, o.wz);
+        o.stufe = stufe;
+        o.L = L;
+        o.ix0 = ax.i0;
+        o.nx = ax.n;
+        o.iz0 = az.i0;
+        o.nz = az.n;
+        return o;
+    }
+    // DIE BAHNEN DES FERN-RINGS (ankunft2 10.12., B1b): so viele Fäden, wie das Gerät Kerne trägt — die Hälfte, nie unter 3 (Haupt,
+    // Teilung, Chunks behalten ihre), nie über 8 (der Speicher je Faden). Eine Zahl von Fäden ist eine Funktion des Geräts.
+    function fernRingBahnenVon(kerne) {
+        return Math.max(3, Math.min(8, Math.floor((kerne | 0) / 2)));
+    }
+    // DER NERV „DIE MASCHE IST ZU TEUER“ (die Ratsche des Gitters): nach Crow 1984 kostet ein Kasten 4 Zugriffe — zieht ein Ring
+    // mehr als 4 neue Proben je gefärbten Punkt (Werte, die die Uhr der Scheibe ohnehin zählt), teilt das Gitter nicht (eine Stufe
+    // springt, das Gedächtnis leert sich je Scheibe). O(1), still unter 256 Punkten (der Rand eines kleinen Auftrags).
+    const FERN_MASCHE_ZUGRIFFE = 4;
+    function fernMascheZuTeuer(proben, punkte) {
+        if (!(punkte >= 256) || !(proben >= 0)) return null;
+        const je = proben / punkte;
+        if (je <= FERN_MASCHE_ZUGRIFFE) return null;
+        return `MASCHE ZU TEUER: ${je.toFixed(2)} Proben je Punkt des Fern-Rings über ${FERN_MASCHE_ZUGRIFFE} (Crow 1984: ein Kasten kostet 4 Zugriffe), ${proben} Proben für ${punkte} Punkte (Täter: voxel-worker.js fernFarbeMasche)`; // prettier-ignore
+    }
+    function fernMaschenSelbsttest() {
+        const f = [];
+        for (const [x, z, ht, hr] of [[0.3, -7.1, 3, 2], [1003.7, 55.2, 40, 9], [-88, 12.5, 6, 6], [5, 5, 0.4, 0.2]]) {
+            const g = fernMaschenGitter(x, z, ht, hr);
+            let sx = 0;
+            let sz = 0;
+            let mx = 0;
+            for (let k = 0; k < g.nx; k++) (sx += g.wx[k]), (mx += g.wx[k] * (g.ix0 + k) * g.L);
+            for (let k = 0; k < g.nz; k++) sz += g.wz[k];
+            if (Math.abs(sx - 1) > 1e-9 || Math.abs(sz - 1) > 1e-9) f.push(`die Gewichte der Masche (${x}, ${z}) summieren nicht zu 1`);
+            if (Math.abs(mx - x) > 1e-6) f.push(`der Schwerpunkt der Masche (${x}) wandert nach ${mx}`); // ein lineares Feld bleibt exakt
+            if (g.L > Math.max(1, ht, hr) * Math.SQRT2 + 1e-9 || g.L < Math.max(1, ht, hr) / Math.SQRT2 - 1e-9) f.push(`die Stufe ${g.L} passt nicht zur Seite ${Math.max(ht, hr)}`); // prettier-ignore
+        }
+        // stetig im Ort: ein Schritt von 1 mm ändert kein Gewicht um mehr als 1e-3
+        const a = fernMaschenGitter(10, 0, 8, 8);
+        const wa = Array.from(a.wx.subarray(0, a.nx));
+        const b = fernMaschenGitter(10.001, 0, 8, 8);
+        if (b.ix0 === a.ix0) for (let k = 0; k < a.nx; k++) if (Math.abs(b.wx[k] - wa[k]) > 1e-3) f.push("das Gewicht springt im Ort");
+        if (fernRingBahnenVon(16) !== 8 || fernRingBahnenVon(8) !== 4 || fernRingBahnenVon(2) !== 3 || fernRingBahnenVon(NaN) !== 3)
+            f.push("die Bahnen folgen den Kernen nicht (16 → 8, 8 → 4, 2 → 3)");
+        if (!fernMascheZuTeuer(9 * 1000, 1000)) f.push("der Nerv schweigt bei 9 Proben je Punkt");
+        if (fernMascheZuTeuer(1400, 1000)) f.push("der Nerv feuert bei 1,4 Proben je Punkt");
+        if (fernMascheZuTeuer(900, 100)) f.push("der Nerv feuert am Rand eines kleinen Auftrags");
+        return f;
+    }
+
     // DER PEGEL (stoffe.K3-2 — die Schmelze speist ihn; wetter.K3: der Regen der Welt-Uhr, `pegelLauf`): der Hub des Spiegels
     // der Binnen-Gewässer (See und Fluss, nie das Meer) über ihren Ruhe-Spiegel — eine Funktion der Höhe y ihres Spiegels und der
     // Saison auf dem Temperatur-Feld (`feld(traegTage)`, die Naht des Wirts), dazu je LAUF (seine Lag-Klasse j) des Regens, der
@@ -12606,6 +12687,10 @@
         schneeStandAm: schneeStandAm,
         schneeStandHaelt: schneeStandHaelt,
         schneeStandSelbsttest: schneeStandSelbsttest,
+        fernMaschenGitter: fernMaschenGitter,
+        fernRingBahnenVon: fernRingBahnenVon,
+        fernMascheZuTeuer: fernMascheZuTeuer,
+        fernMaschenSelbsttest: fernMaschenSelbsttest,
         unterDeckeGesetz: unterDeckeGesetz,
         offenUnter: offenUnter,
         schneeOffen: schneeOffen,
