@@ -122,7 +122,10 @@ function gangRatschen(vor) {
     const KL = (typeof AnazhRealm !== "undefined" ? AnazhRealm : r.constructor)._leibTakt(); // eslint-disable-line no-undef
     const [A, N, p] = [r._leibAntwortZahl || {}, r._leibAmBodenZahl || {}, st.playerMesh.position]; // eslint-disable-line no-undef
     const L = (x) => (Array.isArray(x) ? x.slice() : []);
-    const j = { hist: L(A.hist), warten: L(A.warten), zeichnen: L(A.zeichnen), erst: (A.bilder || [])[1] || 0, n: A.n || 0, ohne: A.ohne || 0, fuss: L(N.hist), fussN: N.fuss || 0, fussBruch: N.fussBruch || 0, kamera: N.kamera || 0, kameraBruch: N.kameraBruch || 0, lage: [p.x, p.y, p.z] }; // prettier-ignore
+    // die Glieder der Antwort (platz8): in Bildern (`A.inBildern`), je Buch die ms (`A.glied`); die Bewohner: ihr Fuß am Boden
+    // (`_leibAmBodenZahl.bewohner`) und ihr Gleiten (`_fussGleitenZahl.bewohner`) — dieselben Ratschen, ihr eigenes Fach
+    const [NB, GB] = [N.bewohner || {}, ((r._fussGleitenZahl || {}).bewohner) || {}]; // eslint-disable-line no-undef
+    const j = { hist: L(A.hist), warten: L(A.warten), zeichnen: L(A.zeichnen), inBildern: L(A.inBildern), glied: { ...(A.glied || {}) }, gliedTop: { ...(A.gliedTop || {}) }, erst: (A.bilder || [])[1] || 0, n: A.n || 0, ohne: A.ohne || 0, fuss: L(N.hist), fussN: N.fuss || 0, fussBruch: N.fussBruch || 0, kamera: N.kamera || 0, kameraBruch: N.kameraBruch || 0, bewFuss: L(NB.hist), bewFussN: NB.fuss || 0, bewSchritte: GB.schritte || 0, bewGleiten: GB.gleiten || 0, bewGleitenMaxM: GB.maxM || 0, lage: [p.x, p.y, p.z] }; // prettier-ignore
     if (!vor) return j;
     const d = (k) => j[k].map((v, i) => v - (vor[k][i] || 0));
     const q = (H, b) => {
@@ -131,7 +134,9 @@ function gangRatschen(vor) {
     };
     const n = j.n - vor.n;
     const fb = KL.LEIB_ANTWORT_BILD.fachMs;
-    return { bild_leib_antwort_p95_ms: q(d("hist"), fb), n, ohne: j.ohne - vor.ohne, im_ersten_bild: n ? +((j.erst - vor.erst) / n).toFixed(2) : null, warten_p95_ms: q(d("warten"), fb), zeichnen_p95_ms: q(d("zeichnen"), fb), fuss_p95_cm: q(d("fuss"), 0.5), fuss_n: j.fussN - vor.fussN, fuss_bruch: j.fussBruch - vor.fussBruch, bilder_kamera_im_fels: j.kameraBruch - vor.kameraBruch, kamera_bilder: j.kamera - vor.kamera, weg_m: +Math.hypot(j.lage[0] - vor.lage[0], j.lage[2] - vor.lage[2]).toFixed(2) }; // prettier-ignore
+    const dO = (k) => Object.fromEntries(Object.keys(j[k]).map((b) => [b, j[k][b] - (vor[k][b] || 0)]));
+    const glieder = KL.leibAntwortGlieder(dO("glied"), dO("gliedTop"), n, 3).map((g) => `${g.buch} ${g.ms} ms/${g.top}×`).join(", "); // prettier-ignore
+    return { bild_leib_antwort_p95_ms: q(d("hist"), fb), antwort_bilder_p95: q(d("inBildern"), KL.LEIB_ANTWORT_BILD.bildFach), glieder, bewohner_fuss_p95_cm: q(d("bewFuss"), 0.5), bewohner_fuss_n: j.bewFussN - vor.bewFussN, bewohner_schritte: j.bewSchritte - vor.bewSchritte, bewohner_gleiten: j.bewGleiten - vor.bewGleiten, bewohner_gleiten_max_cm: +(100 * j.bewGleitenMaxM).toFixed(1), n, ohne: j.ohne - vor.ohne, im_ersten_bild: n ? +((j.erst - vor.erst) / n).toFixed(2) : null, warten_p95_ms: q(d("warten"), fb), zeichnen_p95_ms: q(d("zeichnen"), fb), fuss_p95_cm: q(d("fuss"), 0.5), fuss_n: j.fussN - vor.fussN, fuss_bruch: j.fussBruch - vor.fussBruch, bilder_kamera_im_fels: j.kameraBruch - vor.kameraBruch, kamera_bilder: j.kamera - vor.kamera, weg_m: +Math.hypot(j.lage[0] - vor.lage[0], j.lage[2] - vor.lage[2]).toFixed(2) }; // prettier-ignore
 }
 // die Tasten eines Schritts: der Loop läuft, jede Taste aus der Ruhe bis zur Probe → { gedrueckt, treffer, ohne, unruhe }
 async function gangTasten(T, g, k) {
@@ -166,7 +171,7 @@ async function gangTasten(T, g, k) {
 // die Zeile des Gangs (der Rufer druckt das Maß der Fahrt; die Wörter der Sprosse beim Namen)
 const gangZeile = (g) => {
     const M = g.mass || {};
-    return `GANG ${g.tasten} Tasten (W/S): ${g.treffer} Proben · ${g.ohne} ohne Antwort · ${g.unruhe} ohne Ruhe · bild_leib_antwort_p95_ms ${M.bild_leib_antwort_p95_ms ?? "—"} (n ${M.n ?? 0}, Soll ≤ 50; im ersten Bild ${M.im_ersten_bild ?? "—"}, Warten p95 ${M.warten_p95_ms ?? "—"} ms, Zeichnen p95 ${M.zeichnen_p95_ms ?? "—"} ms) · fuss_p95_cm ${M.fuss_p95_cm ?? "—"} (${M.fuss_n ?? 0} Füße, ${M.fuss_bruch ?? 0} über 3 cm) · bilder_kamera_im_fels ${M.bilder_kamera_im_fels ?? "—"} von ${M.kamera_bilder ?? 0} · Netto-Weg ${M.weg_m ?? "—"} m · je Taste Antwort ms/Bilder/längster Abstand ms/Bild in der Ruhe davor ms ${(g.je || []).join(" ")}`; // prettier-ignore
+    return `GANG ${g.tasten} Tasten (W/S): ${g.treffer} Proben · ${g.ohne} ohne Antwort · ${g.unruhe} ohne Ruhe · bild_leib_antwort_p95_ms ${M.bild_leib_antwort_p95_ms ?? "—"} (n ${M.n ?? 0}, Soll ≤ 50; in Bildern p95 ${typeof M.antwort_bilder_p95 === "number" ? M.antwort_bilder_p95.toFixed(1) : M.antwort_bilder_p95 ?? "—"}, Soll ≤ 3 nach West 2008; Glieder ${M.glieder || "—"}; im ersten Bild ${M.im_ersten_bild ?? "—"}, Warten p95 ${M.warten_p95_ms ?? "—"} ms, Zeichnen p95 ${M.zeichnen_p95_ms ?? "—"} ms) · fuss_p95_cm ${M.fuss_p95_cm ?? "—"} (${M.fuss_n ?? 0} Füße, ${M.fuss_bruch ?? 0} über 3 cm) · Bewohner: Fuß p95 ${M.bewohner_fuss_p95_cm ?? "—"} cm (${M.bewohner_fuss_n ?? 0} Füße), Gleiten ${M.bewohner_gleiten ?? "—"} von ${M.bewohner_schritte ?? 0} Schritten (max ${M.bewohner_gleiten_max_cm ?? "—"} cm) · bilder_kamera_im_fels ${M.bilder_kamera_im_fels ?? "—"} von ${M.kamera_bilder ?? 0} · Netto-Weg ${M.weg_m ?? "—"} m · je Taste Antwort ms/Bilder/längster Abstand ms/Bild in der Ruhe davor ms ${(g.je || []).join(" ")}`; // prettier-ignore
 };
 // das Auge im Abstand `x` vor dem Ding, über dem Boden (am Hang lag die Linie zum Ding unter dem Grund) → die Pose des Bilds
 async function augeAuf(T, von, ding, x) {
@@ -306,8 +311,11 @@ async function fahrt(T, b) {
     let nichtGefahren = [];
     try {
         if (gang) {
+            // (platz8) nur ein Zeiger, der noch frei ist, braucht den Klick: mit gefangenem Zeiger ist der Klick des Spielers die Tat
+            // (abbauen, stamm/dirigent-ankunft.js mousedown) — drei Fahrten am Hang gruben drei Krater r 3,5 m (andon 10.12., Akt 1370–1372)
+            const frei = await T.page.evaluate(() => !document.pointerLockElement); // eslint-disable-line no-undef
             const vp = (T.page.viewport && T.page.viewport()) || { width: 640, height: 360 };
-            for (const type of ["mousePressed", "mouseReleased"]) await gang.cdp.send("Input.dispatchMouseEvent", { type, x: vp.width / 2, y: vp.height / 2, button: "left", clickCount: 1 }); // prettier-ignore
+            if (frei) for (const type of ["mousePressed", "mouseReleased"]) await gang.cdp.send("Input.dispatchMouseEvent", { type, x: vp.width / 2, y: vp.height / 2, button: "left", clickCount: 1 }); // prettier-ignore
             gang.vor = await T.page.evaluate(gangRatschen, null);
         }
         for (const [i, x] of werte.entries()) {

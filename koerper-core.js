@@ -10153,7 +10153,10 @@
     // p95 ≤ 50 ms (Claypool & Claypool 2006, CACM 49(11) Tab. 1: Avatar in eigener Sicht 100 ms — das ist die Schwelle des NETZES). Die Zahl zählt je `fachMs` ein Fach (das letzte: darüber); das p95 ist eine Lesung der
     // Fächer. Nur die Anfahrt aus der Ruhe (der Leib stand im Bild davor, < `ruheM`) ist eine Probe: im Gang bewegt sich der Leib
     // ohnehin. Antwortet er binnen `ohneMs` nicht (Wand, freie Sicht, Schublade), war es keine Antwort, die das Bild schuldet.
-    var LEIB_ANTWORT_BILD = Object.freeze({ msMax: 50, wegM: 0.01, ruheM: 0.001, fachMs: 1, faecher: 200, nMin: 20, frischMs: 250, ohneMs: 500, erstesMin: 0.9 }); // prettier-ignore
+    // DIE ANTWORT IN BILDERN (platz8): West 2008 (Game Developer, „Measuring Responsiveness“): die schnellsten Spiele antworten in
+    // 3 Bildern bei 60/s (50 ms), 30-Hz-Spiele ideal in 6/60 = 100 ms → `bilderMax` 3, gezählt je `bildFach` 0,1 Bild bis `bilderFaecher`.
+    // Die Fächer der ms reichen 500 (die `ohneMs`): das p95 ist eine Zahl, nie mehr „über dem letzten Fach“
+    var LEIB_ANTWORT_BILD = Object.freeze({ msMax: 50, wegM: 0.01, ruheM: 0.001, fachMs: 1, faecher: 500, nMin: 20, frischMs: 250, ohneMs: 500, erstesMin: 0.9, bilderMax: 3, bildFach: 0.1, bilderFaecher: 100 }); // prettier-ignore
     // DAS QUANTIL VON FÄCHERN (die Lesung jeder Ratsche, die je Wert ein Fach zählt — der Fuß je 0,5 cm, die Antwort je 1 ms): die
     // obere Kante des Fachs, in dem der Anteil `q` (0,95) erreicht ist; das letzte Fach zählt alles darüber → Infinity. → die Zahl
     // in Einheiten der Breite, NaN ohne Probe
@@ -10185,8 +10188,11 @@
     // die Bilder bis zur Antwort (Fach 1 = das erste Bild nach der Taste) und `A.erstMm` den Weg, den das erste Bild zeigt (je mm) —
     // `A.nimmtBilder` dasselbe für die Proben, deren Takt die Tafel in den vorauslaufenden Schritt nahm: steht die Antwort im ersten
     // Bild, hängt ihr p95 an der Bildzeit; im zweiten, am Weg des Leibs. `A.warten` (Taste → der Takt, der sie nahm) und `A.zeichnen`
-    // (dieser Takt → das Bild steht) zählen je 1 ms wie `A.hist`: ihre Summe ist die Antwort
-    function leibAntwortBild(A, t, x, y, z, F) {
+    // (dieser Takt → das Bild steht) zählen je 1 ms wie `A.hist`: ihre Summe ist die Antwort. DIE GLIEDER (platz8): `bildMs` der
+    // Abstand der gezeichneten Bilder → `A.inBildern` zählt die Antwort in Bildern (je `bildFach`); `teile` die ms je Teil des
+    // laufenden Takts bis zu diesem Bild (die Buch-Uhr, `U.bild`) und `buchVon` Teil → Buch → nur an der Antwort (selten, O(Teile))
+    // summiert `A.glied[buch]` die ms und `A.gliedTop[buch]` zählt, wie oft das Buch das längste Glied der Antwort war
+    function leibAntwortBild(A, t, x, y, z, F, bildMs, teile, buchVon) {
         F = F || LEIB_ANTWORT_BILD;
         var H = A.hist,
             ms = null;
@@ -10212,12 +10218,45 @@
                     A.zeichnen[Math.min(F.faecher, Math.max(0, Math.floor((t - A.tTakt) / F.fachMs)))]++;
                 }
                 if (A.nimmt) A.nimmtBilder[Math.min(8, A.k)]++;
+                if (bildMs > 0) {
+                    if (!A.inBildern) for (A.inBildern = [], j = 0; j <= F.bilderFaecher; j++) A.inBildern.push(0);
+                    A.inBildern[Math.min(F.bilderFaecher, Math.floor(ms / bildMs / F.bildFach + 1e-9))]++;
+                }
+                if (teile) leibAntwortGlied(A, teile, buchVon);
                 [A.n, A.letzt, A.t0] = [(A.n || 0) + 1, ms, NaN];
             } else if (t - A.t0 > F.ohneMs) [A.ohne, A.t0] = [(A.ohne || 0) + 1, NaN];
         }
         A.still = Number.isFinite(A.px) && Math.hypot(x - A.px, y - A.py, z - A.pz) < F.ruheM;
         [A.px, A.py, A.pz] = [x, y, z];
         return ms;
+    }
+    // DAS GLIED DER ANTWORT: die ms je Teil des Takts (`teile`, Teil → ms) nach Buch (`buchVon`, Teil → Buch, ohne: der Teil) in
+    // `A.glied` summiert, das längste Buch in `A.gliedTop` gezählt. → das längste Buch dieser Antwort
+    function leibAntwortGlied(A, teile, buchVon) {
+        var je = {},
+            top = null,
+            k;
+        for (k in teile) {
+            var b = (buchVon && buchVon(k)) || k;
+            je[b] = (je[b] || 0) + (+teile[k] || 0);
+        }
+        A.glied = A.glied || {};
+        A.gliedTop = A.gliedTop || {};
+        for (k in je) {
+            A.glied[k] = (A.glied[k] || 0) + je[k];
+            if (top === null || je[k] > je[top]) top = k;
+        }
+        if (top !== null) A.gliedTop[top] = (A.gliedTop[top] || 0) + 1;
+        return top;
+    }
+    // DIE GLIEDER ALS ZEILE: die `k` Bücher mit den meisten ms je Antwort über `n` Antworten → [{ buch, ms, top }]
+    function leibAntwortGlieder(glied, gliedTop, n, k) {
+        var L = [];
+        for (var b in glied || {}) L.push({ buch: b, ms: n ? Math.round(glied[b] / n) : 0, top: (gliedTop && gliedTop[b]) || 0 });
+        L.sort(function (a, c) {
+            return c.ms - a.ms;
+        });
+        return L.slice(0, k || 3);
     }
     // DER NERV DER ANTWORT IM BILD (die Ratsche der Zelle): gerufen, wenn eine Probe fällt — O(Fächer), selten. Ab `nMin` Proben
     // ist das p95 der Fächer das Wort der Sprosse. DER TÄTER AUS DER ZERLEGUNG (platz6): steht die Antwort in ≥ `erstesMin` der
@@ -10236,7 +10275,9 @@
         var erstes = alle ? B[1] / alle : NaN;
         var warten = A.warten ? faecherP(A.warten, F.fachMs, 0.95) : NaN,
             zeichnen = A.zeichnen ? faecherP(A.zeichnen, F.fachMs, 0.95) : NaN;
-        return { ms: p, schwelle: F.msMax, n: A.n, erstes: erstes, warten: warten, zeichnen: zeichnen, taeter: erstes >= F.erstesMin ? "bild" : "leib" }; // prettier-ignore
+        var bilder = A.inBildern ? faecherP(A.inBildern, F.bildFach, 0.95) : NaN;
+        if (Number.isFinite(bilder)) bilder = Math.round(bilder * 10) / 10;
+        return { ms: p, schwelle: F.msMax, n: A.n, erstes: erstes, warten: warten, zeichnen: zeichnen, bilder: bilder, bilderMax: F.bilderMax, glieder: leibAntwortGlieder(A.glied, A.gliedTop, A.n, 3), taeter: erstes >= F.erstesMin ? "bild" : "leib" }; // prettier-ignore
     }
     // DER SELBSTTEST: ein Leib, der still steht; die Taste kommt, die Tafel trägt Weg im Takt 5 ms danach, das Bild nach 16 ms zeigt
     // 5 mm (keine Antwort), das nach 33 ms 2 cm → 33 ms. Zwanzig solche Proben: der Nerv schweigt (p95 34 ms); zwanzig zu 80 ms
@@ -10273,12 +10314,19 @@
             for (var k2 = 0; k2 < 3; k2++) leibAntwortBild(E, (te += 16), 0, 0, 0);
             leibAntwortTaste(E, te, te, false);
             leibAntwortTaste(E, te + 1, te + 5, true, null, true);
-            leibAntwortBild(E, te + 81, 0.02, 0, 0);
+            // die Glieder: 81 ms bei 40 ms je Bild → 2,0 Bilder (Fach 20 → p95 2,1); der Takt trug 50 ms Leute, 20 + 11 ms Bild
+            var teile = { leuteLap: 50, bildA: 20, bildB: 11 };
+            leibAntwortBild(E, te + 81, 0.02, 0, 0, null, 40, teile, function (k) {
+                return k === "leuteLap" ? "siedlung-bewohner" : "bild-kosten";
+            });
             te += 81;
         }
         var UE = leibAntwortSpaet(E);
         if (!UE || UE.taeter !== "bild" || UE.erstes !== 1 || UE.zeichnen !== 77 || UE.warten !== 5 || E.nimmtBilder[1] !== 20 || E.erstMm[20] !== 20)
             v.push("die Antwort im ersten Bild nennt nicht das Bild: " + JSON.stringify(UE));
+        else if (UE.bilder !== 2.1 || UE.glieder.length !== 2 || UE.glieder[0].buch !== "siedlung-bewohner" || UE.glieder[0].ms !== 50 || UE.glieder[0].top !== 20 || UE.glieder[1].ms !== 31) // prettier-ignore
+            v.push("die Glieder der Antwort irren: " + JSON.stringify(UE.glieder) + " in Bildern " + UE.bilder);
+        if (!U || !Number.isNaN(U.bilder) || U.glieder.length !== 0) v.push("ohne Bildzeit und Teile zählt die Antwort Glieder");
         var B = {};
         leibAntwortBild(B, 0, 0, 0, 0);
         leibAntwortBild(B, 16, 0.1, 0, 0); // der Leib geht
@@ -18905,6 +18953,8 @@
         leibAntwortTaste: leibAntwortTaste,
         leibAntwortBild: leibAntwortBild,
         leibAntwortSpaet: leibAntwortSpaet,
+        leibAntwortGlied: leibAntwortGlied,
+        leibAntwortGlieder: leibAntwortGlieder,
         leibAntwortBildSelbsttest: leibAntwortBildSelbsttest,
         leibAufholen: leibAufholen,
         leibZeugenTempo: leibZeugenTempo,

@@ -3654,14 +3654,21 @@ class AnazhRealm_dirigent_takt {
         if (!A || !pm) return;
         const KL = AnazhRealm._leibTakt();
         const p = pm.position;
-        if (KL.leibAntwortBild(A, performance.now(), p.x, p.y, p.z) == null) return;
+        // die Glieder (platz8): der Abstand der Bilder zählt die Antwort in Bildern, die Buch-Uhr des laufenden Takts (`U.bild`, bis
+        // hier) nennt an der Antwort das Buch, das am längsten zwischen Taste und Bild stand
+        const Ur = this._uhr;
+        const bildMs = Ur && Ur.letzt ? Ur.letzt.frameMs : 0;
+        const buchVon = this._buchVonFn || (this._buchVonFn = (k) => this._buchVon(k));
+        if (KL.leibAntwortBild(A, performance.now(), p.x, p.y, p.z, null, bildMs, Ur && Ur.bild, buchVon) == null)
+            return;
         const U = KL.leibAntwortSpaet(A);
         if (!U) return;
         // der Täter aus der Zerlegung (platz6): steht die Antwort im ersten Bild, ist es die Bildzeit der Welt, nie der Eingabe-Pfad
-        const zl = `im ersten Bild ${Math.round(100 * U.erstes)} %, Warten p95 ${U.warten} ms, Zeichnen p95 ${U.zeichnen} ms`;
+        const gl = U.glieder.map((g) => `${g.buch} ${g.ms} ms (längstes ${g.top}×)`).join(", ");
+        const zl = `im ersten Bild ${Math.round(100 * U.erstes)} %, ${U.bilder} Bilder p95 (Soll ≤ ${U.bilderMax}, West 2008), Warten p95 ${U.warten} ms, Zeichnen p95 ${U.zeichnen} ms`; // prettier-ignore
         const wer =
             U.taeter === "bild"
-                ? "die Bildzeit der Welt (der Abstand der gezeichneten Bilder und das Zeichnen, leiter same.preis.takt)"
+                ? `die Bildzeit der Welt, je Antwort die Glieder ${gl} (leiter same.preis.takt)`
                 : "stamm/koerper-bewegung.js _loopPlayerMovement · stamm/dirigent-takt.js _loopFixedStep (der Leib braucht mehr als ein Bild bis 1 cm)";
         this._bruchMelden(`LEIB: die Antwort des Leibs im Bild bricht koerper leibAntwortSpaet — p95 ${U.ms} ms über ${U.schwelle} ms in ${U.n} Proben, ${zl} · Täter: ${wer} (praesenz4 · platz6)`); // prettier-ignore
     }
