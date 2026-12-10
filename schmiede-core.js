@@ -281,9 +281,51 @@
         if (fam === "sechs") return e <= flat ? ht : ht * (1 - (e - flat) / (1 - flat)); // Sechskant — Flach + Fase (vielseitig)
         return ht * (1 - Math.pow(e, 8)); // 'flach' — Barren, scharf abfallende Kante (Basis für tiefe Hohlkehle)
     }
+    // DAS WEIDENBLATT (rein): die Breite je Länge t (0 Heft … 1 Spitze) über der Breite am Heft — gerade Verjüngung mal Bauch
+    function blattProfil(t, wTip, a) {
+        return (1 - (1 - wTip) * t) * (a > 0 ? 1 + a * Math.pow(Math.sin(Math.PI * t * t), 2) : 1);
+    }
+    // DER KENNWERT DES BLATTS (rein, 41 Stiche): Bauch = größte Breite ab t 0,3, Taille = schmalste Stelle zwischen Heft und Bauch
+    function blattBauch(wTip, a) {
+        let bauch = 0,
+            tB = 0.3;
+        for (let i = 12; i <= 40; i++) {
+            const w = blattProfil(i / 40, wTip, a);
+            if (w > bauch) (bauch = w), (tB = i / 40);
+        }
+        let taille = Infinity;
+        for (let i = 0; i <= 40 && i / 40 <= tB; i++) taille = Math.min(taille, blattProfil(i / 40, wTip, a));
+        return { bauchTaille: bauch / taille, tBauch: tB, breit: Math.max(1, bauch) };
+    }
+    // Nachbau Naue II (Klinge 61 cm, Taille 41 mm, Bauch 49 mm → 1,20; BM G 1897,0401.963: 4,7 cm): Bauch/Taille = 1 + 0,20 · blatt
+    const BLATT_BAUCH = 0.2,
+        BLATT_BAND = [1.15, 1.3],
+        BLATT_LB = 12;
+    // die Höhe des Bauchs, die bei dieser Verjüngung das Band trifft (Bisektion, 24 Schritte, einmal je Gestalt)
+    function blattAmplitude(wTip, blatt) {
+        if (!(blatt > 0)) return 0;
+        const soll = 1 + BLATT_BAUCH * blatt;
+        let lo = 0,
+            hi = 8;
+        for (let k = 0; k < 24; k++) {
+            const m = (lo + hi) / 2;
+            if (blattBauch(wTip, m).bauchTaille < soll) lo = m;
+            else hi = m;
+        }
+        return (lo + hi) / 2;
+    }
+    // DER NERV (die Ratsche): ein volles Blatt (blatt ≥ 0,99) trägt Bauch/Taille im Band der Profis, ein Teilblatt nie mehr als 1,30
+    // → null | { wert, band }
+    function blattBauchBruch(P) {
+        if (!(P.blatt > 0)) return null;
+        const v = blattBauch(P.wTip, P.blattA).bauchTaille;
+        const lo = P.blatt >= 0.99 ? BLATT_BAND[0] : 1;
+        return v < lo - 1e-3 || v > BLATT_BAND[1] + 1e-3 ? { wert: v, band: [lo, BLATT_BAND[1]] } : null;
+    }
     function sectionAt(t, P) {
-        // das Weidenblatt (gestaltDerZeit `blatt`, Naue II): der Bauch sin²(π t²) trägt die größte Breite bei t ≈ 0,7, Heft und Spitze bleiben
-        const w = P.w0 * (1 - (1 - P.wTip) * t) * (P.blatt > 0 ? 1 + P.blatt * Math.pow(Math.sin(Math.PI * t * t), 2) : 1),
+        // das Weidenblatt (gestaltDerZeit `blatt`, Naue II): der Bauch sin²(π t²) trägt die größte Breite bei t ≈ 0,7, Heft und Spitze bleiben;
+        // seine Höhe `blattA` legt shapeByTradition aus dem Band der Profis (blattAmplitude), nie ein fester Faktor
+        const w = P.w0 * blattProfil(t, P.wTip, P.blatt > 0 ? P.blattA : 0),
             th = P.th0 * (1 - (1 - P.thTip) * t),
             hw = w / 2,
             ht = th / 2;
@@ -2811,11 +2853,16 @@
             P.blatt = 0;
             if (Number.isFinite(P.jahr) && P._parierB !== undefined) {
                 const z = gestaltDerZeit(P.jahr, P.region);
+                P.blatt = z.blatt;
+                P.blattA = blattAmplitude(P.wTip, P.blatt);
+                P.klinge = Math.min(P.klinge, z.klingeMax);
+                // das gegossene Blatt ist breit (Nachbau Naue II 610/49 mm → Klinge L/B 12,4; BM G 1897,0401.963 427/47 → 9,1): die
+                // größte Breite folgt der Länge mit L/B 12, gemischt mit dem Blatt — die geschmiedete Klinge (blatt 0) bleibt byte-gleich
+                const breit = blattBauch(P.wTip, P.blattA).breit;
+                P.w0 = Math.max(P.w0, P.w0 + (P.klinge / (BLATT_LB * breit) - P.w0) * P.blatt);
                 const hw = P.w0 * 0.5 * 1.2; // die Heftschultern umfassen die Klinge (Naue II)
                 P.parier = z.kreuz >= 1 ? P._parierB : hw + (Math.max(hw, P._parierB) - hw) * z.kreuz;
                 if (z.kreuz < 0.5) P.zeitGuard = "heft";
-                P.blatt = z.blatt;
-                P.klinge = Math.min(P.klinge, z.klingeMax);
                 if (P._griffB !== undefined) P.griff = Math.min(P._griffB, z.griffMax);
                 P._zeitParier = P.parier;
                 P._zeitGriff = P.griff;
@@ -6387,6 +6434,9 @@
         werkstoffZeitBruch: werkstoffZeitBruch,
         gestaltDerZeit: gestaltDerZeit,
         gestaltZeitBruch: gestaltZeitBruch,
+        blattBauch: blattBauch,
+        blattAmplitude: blattAmplitude,
+        blattBauchBruch: blattBauchBruch,
         // Gattungs-/Traditions-Fläche (die Shell-UI liest DIESE Daten)
         GATTUNGEN: GATTUNGEN,
         OAKESHOTT_TYPES: OAKESHOTT_TYPES,

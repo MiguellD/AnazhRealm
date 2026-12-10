@@ -132,17 +132,23 @@ function arenaFall(c) {
                 const xs = SC.sectionAt(t, P).map((p) => p[0]);
                 return Math.max(...xs) - Math.min(...xs);
             };
-            const bauch = breite(0.65) / breite(0.25);
-            return { P, quer: P.parier / (P.w0 / 2), lang: P.klinge + P.griff, bauch };
+            const k = SC.blattBauch(P.wTip, P.blattA || 0);
+            let bmax = 0;
+            for (let i = 0; i <= 40; i++) bmax = Math.max(bmax, breite(i / 40));
+            return { P, quer: P.parier / (P.w0 / 2), lang: P.klinge + P.griff, bauch: k.bauchTaille, lb: P.klinge / bmax };
         };
         const ohne = form(),
             spaet = form(1400),
-            bronze = form(-1500);
+            bronze = form(-1500),
+            uebergang = form(-500);
         const gleich = ["parier", "griff", "klinge", "w0", "wTip"].every((k) => ohne.P[k] === spaet.P[k]) && !spaet.P.zeitGuard;
+        // das Blatt der Profis (Nachbau Naue II 49/41 mm → 1,20; Klinge L/B 9–14): der Nerv still am Werk, feuert am vollen Faktor 2
+        const bStill = SC.blattBauchBruch(bronze.P) === null && SC.blattBauchBruch(uebergang.P) === null;
+        const bFeuert = !!SC.blattBauchBruch(Object.assign({}, bronze.P, { blattA: 1.6 }));
         check(
-            `Gestalt der Zeit: −1500 Kreuz/Halbbreite ${bronze.quer.toFixed(2)} (≤ 1,3) · Länge ${bronze.lang.toFixed(2)} m (0,60–0,85) · Blatt ${bronze.bauch.toFixed(2)} (≥ 1,15) · 1400 gleich ${gleich} · Nerv still/feuert`,
-            bronze.quer <= 1.3 && bronze.lang >= 0.6 && bronze.lang <= 0.85 && bronze.bauch >= 1.15 && gleich && gStill && gFeuert,
-            `still ${gStill} · feuert ${gFeuert} · 1400 Kreuz/Halbbreite ${spaet.quer.toFixed(2)}`
+            `Gestalt der Zeit: −1500 Kreuz/Halbbreite ${bronze.quer.toFixed(2)} (≤ 1,3) · Länge ${bronze.lang.toFixed(2)} m (0,60–0,85) · Bauch/Taille ${bronze.bauch.toFixed(3)} (1,15–1,30, der feste Faktor 1 gäbe ${SC.blattBauch(bronze.P.wTip, 1).bauchTaille.toFixed(3)}) · Klinge L/B ${bronze.lb.toFixed(1)} (9–14) · −500 ${uebergang.bauch.toFixed(3)} · 1400 gleich ${gleich} · Nerven still/feuert`,
+            bronze.quer <= 1.3 && bronze.lang >= 0.6 && bronze.lang <= 0.85 && bronze.bauch >= 1.15 && bronze.bauch <= 1.3 && bronze.lb >= 9 && bronze.lb <= 14 && gleich && gStill && gFeuert && bStill && bFeuert, // prettier-ignore
+            `still ${gStill}/${bStill} · feuert ${gFeuert}/${bFeuert} · 1400 Kreuz/Halbbreite ${spaet.quer.toFixed(2)} · blattA ${bronze.P.blattA}`
         );
     }
 

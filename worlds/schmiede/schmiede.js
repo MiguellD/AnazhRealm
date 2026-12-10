@@ -350,7 +350,10 @@ function zeitSetzen(s){zeitStand=s;const b=SC.werkstoffZeitBruch(s.region);
   const g=SC.gestaltZeitBruch(s.region);
   if(g){const text='NERV gestaltZeitBruch: '+s.region+' '+g.jahr+' '+g.was+' '+g.vorher+' → '+g.jetzt+' (Oakeshott 2002: das Kreuz wächst, das Blatt der Bronze schwindet) · Täter schmiede-core gestaltDerZeit';
     const wirt=BUEHNE&&BUEHNE.wirt;if(wirt&&typeof wirt._bruchMelden==='function')wirt._bruchMelden(text);else console.error(text);}
-  applyTrad(currentTrad,true);}
+  applyTrad(currentTrad,true);
+  const bb=SC.blattBauchBruch(P);
+  if(bb){const text='NERV blattBauchBruch: '+s.region+' '+s.jahr+' Bauch/Taille '+bb.wert.toFixed(3)+' ausser '+bb.band.join('–')+' (Nachbau Naue II 49/41 mm → 1,20) · Täter schmiede-core blattAmplitude';
+    const wirt=BUEHNE&&BUEHNE.wirt;if(wirt&&typeof wirt._bruchMelden==='function')wirt._bruchMelden(text);else console.error(text);}}
 function buildSliders(){
   regler=AnazhHuelle.studio({welt:'schmiede',buehne:BUEHNE,kern:SC,parameter:(P.modus==='wucht')?PARAMS_IMPACT:PARAMS_BLADE,
     zeit:{ort:document.getElementById('epocheOrt'),jahr:[ZEIT_SPANNE[0],ZEIT_SPANNE[1],zeitStand.jahr],region:zeitStand.region,
