@@ -1302,7 +1302,14 @@ class AnazhRealm_dirigent_ankunft {
         // die Lücken je Bild (`_ankunftStufenTakt`), bis hier stand ihr ganzer Preis als EIN Glied (Markt 4496 7.12.: 4,8 ms je Bild)
         const uhr = this._imTakt === true;
         if (uhr) this._perfSenseLap("_weltbildLuecken");
-        const p = pm.position;
+        // DAS TOR FRAGT AM ORT, DER LÄDT (ankunft2 10.12., B1b; Epic 2022, UE World Partition: der Player Controller IST die Streaming
+        // Source, der Ladezustand jeder Zelle folgt allein ihr): jeder Streamer baut am Auge, das zeichnet (`_daseinAuge`, in der freien
+        // Sicht die Kamera) — das Tor zählt seine Lücken am selben Ort. Bis hier zählte es am Leib: Radeon 10.12. in freier Sicht, reise
+        // 600 −650, der Leib am Ziel, das Auge 1 768 m daheim — 6 Streu-Regionen „fehlt“, die kein Streamer je baute, bis zum Deckel 10 s
+        const p = this._daseinAuge() || pm.position;
+        const weicht = AnazhRealm._torOrtWeicht(p, this._streuQuelle, AnazhRealm.SCATTER.regionM);
+        if (weicht && !this._torOrtGemeldet) this._bruchMelden(weicht);
+        this._torOrtGemeldet = !!weicht;
         const R = Number.isFinite(st.architectureCullingRadius) ? st.architectureCullingRadius : 150;
         this._stufenVorlaufWahl(p, R, imBlick);
         let ungebaut = 0;
@@ -2021,7 +2028,18 @@ AnazhRealm._vorhangSelbsttest = function () {
     const W = AnazhRealm.TEILUNG_WARTEN_MS;
     if (!AnazhRealm._teilungWartetZuLang([1600, 4, 1], W)) bruch.push("teilungWartetZuLang: eine Teilung, die 1,6 s vor ihrem Faden wartete, weckt den Nerv nicht"); // prettier-ignore
     if (AnazhRealm._teilungWartetZuLang([3, 900, 1], W) || AnazhRealm._teilungWartetZuLang(null, W)) bruch.push("teilungWartetZuLang: eine Teilung, die rechnete statt wartete (oder ohne Uhr), feuert"); // prettier-ignore
+    if (!AnazhRealm._torOrtWeicht({ x: 600, z: -650 }, { x: -1168, z: -652 }, 256)) bruch.push("torOrtWeicht: Tor am Leib, Streu am Auge 1 768 m fern, weckt den Nerv nicht"); // prettier-ignore
+    if (AnazhRealm._torOrtWeicht({ x: 0, z: 0 }, { x: 200, z: 0 }, 256) || AnazhRealm._torOrtWeicht({ x: 0, z: 0 }, null, 256)) bruch.push("torOrtWeicht: ein Ort in der Region (oder ohne Streamer) feuert"); // prettier-ignore
     return bruch;
+};
+// DER NERV „DAS TOR FRAGT AM FREMDEN ORT“ (ankunft2 B1b, die Ratsche von `_weltbildLuecken`): das Tor zählt seine Lücken am Ort, an
+// dem der Streu-Streamer baut (`_streuQuelle`, der Ort seines letzten Takts) — liegen beide weiter als eine Region (SCATTER.regionM)
+// auseinander, wartet das Tor auf Regionen, die kein Streamer baut, bis zum Deckel. O(1) je Frage, still, solange beide ein Ort sind.
+AnazhRealm._torOrtWeicht = function (tor, strom, regionM) {
+    if (!tor || !strom) return null;
+    const d = Math.hypot(tor.x - strom.x, tor.z - strom.z);
+    if (!(d > regionM)) return null;
+    return `TOR FRAGT AM FREMDEN ORT: das erste Weltbild zählt bei ${Math.round(tor.x)} ${Math.round(tor.z)}, die Streu baut bei ${Math.round(strom.x)} ${Math.round(strom.z)} — ${Math.round(d)} m, Schwelle eine Region ${regionM} m (Epic 2022: geladen ist, was die Streaming Source hat; Täter: stamm/dirigent-ankunft.js _weltbildLuecken)`; // prettier-ignore
 };
 // DER NERV „TEILUNG WARTET“ (ankunft2 B1b, die Ratsche des Teilungs-Fadens `_teilungAuftrag`): in seinem Faden wartet nichts vor
 // der Teilung der Schale 0 — wartete sie länger als die Grenze des Flusses (Nielsen 1993: 1 s), kam ein anderer Auftrag hinein.

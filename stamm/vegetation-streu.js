@@ -2184,6 +2184,9 @@ class AnazhRealm_vegetation_streu {
     }
     _tickScatterStreaming(playerPos, deadlineMs) {
         if (!playerPos) return 0;
+        // der Ort, an dem die Streu baut (die Streaming Source, `_daseinAuge`) — das Tor des ersten Weltbilds fragt am selben
+        // (`_torOrtWeicht`, ankunft2 B1b): eine Referenz, kein gehaltener Wert, sie folgt dem Auge von selbst
+        this._streuQuelle = playerPos;
         this._saftmalSprosse();
         this._meerFerneSprosse();
         this._riffSprosse();
