@@ -2031,6 +2031,9 @@ AnazhRealm._vorhangSelbsttest = function () {
     if (!AnazhRealm._vorhangUrteil(["boden 1"], NaN, V.deckelS).faellt) bruch.push("vorhangUrteil: eine Uhr ohne Zahl hält den Vorhang für immer"); // prettier-ignore
     if (!AnazhRealm._horizontWaechstZuLang(0, 10500, V.deckelS)) bruch.push("horizontWaechstZuLang: ein Ring, der 10,5 s wuchs, weckt den Nerv nicht"); // prettier-ignore
     if (AnazhRealm._horizontWaechstZuLang(0, 4900, V.deckelS) || AnazhRealm._horizontWaechstZuLang(null, 4900, V.deckelS)) bruch.push("horizontWaechstZuLang: ein Ring in der Frist (oder ohne Uhr) feuert"); // prettier-ignore
+    if (!AnazhRealm._ringBahnenRuhen(4800, [200, 300, 200, 2000, 26], 5)) bruch.push("ringBahnenRuhen: ein Ring, der 4,8 s bei 2,7 s Faden-Zeit auf 5 Bahnen wuchs, weckt den Nerv nicht"); // prettier-ignore
+    if (AnazhRealm._ringBahnenRuhen(2400, [200, 300, 200, 9900, 26], 5) || AnazhRealm._ringBahnenRuhen(800, [0, 0, 0, 100, 1], 5) || AnazhRealm._ringBahnenRuhen(4800, null, 5)) bruch.push("ringBahnenRuhen: ein Ring, dessen Bahnen zugleich rechneten (oder unter 1 s, oder ohne Uhr), feuert"); // prettier-ignore
+    if (AnazhRealm.fernRingBahnenVon(12) !== 6 || AnazhRealm.fernRingBahnenVon(24) !== 8 || AnazhRealm.fernRingBahnenVon(8) !== 4 || AnazhRealm.fernRingBahnenVon(undefined) !== 3) bruch.push("fernRingBahnenVon: 12 · 24 · 8 · ohne Kerne geben nicht 6 · 8 · 4 · 3"); // prettier-ignore
     const W = AnazhRealm.TEILUNG_WARTEN_MS;
     if (!AnazhRealm._teilungWartetZuLang([1600, 4, 1], W)) bruch.push("teilungWartetZuLang: eine Teilung, die 1,6 s vor ihrem Faden wartete, weckt den Nerv nicht"); // prettier-ignore
     if (AnazhRealm._teilungWartetZuLang([3, 900, 1], W) || AnazhRealm._teilungWartetZuLang(null, W)) bruch.push("teilungWartetZuLang: eine Teilung, die rechnete statt wartete (oder ohne Uhr), feuert"); // prettier-ignore
@@ -2060,6 +2063,16 @@ AnazhRealm._teilungWartetZuLang = function (uhr, schwelleMs) {
 // Gemessen an der OMEN (Sprung 600 −650): 4,7–9,8 s gewachsen, die Farbe trug 93 % der Faden-Zeit.
 AnazhRealm._horizontWaechstZuLang = function (bestelltT, bereitT, deckelS) {
     return Number.isFinite(bestelltT) && Number.isFinite(bereitT) && (bereitT - bestelltT) / 1000 > deckelS;
+};
+// DER NERV „DIE BAHNEN DES RINGS RUHEN“ (ankunft2 10.12., B1b, die Ratsche von `fernRingBahnenVon`): wuchs der Ring länger als das
+// Doppelte seiner Faden-Zeit geteilt durch seine Bahnen (`uhr` = `fr._fadenMs`, die Summe je Glied, [4] die Scheiben) und länger als die
+// Grenze des Flusses (Nielsen 1993: 1 s), rechneten die Bahnen nicht zugleich — die Kerne trugen andere Arbeit, oder eine Bahn
+// stand. O(1) je Ring, Werte, die die Uhr der Scheibe ohnehin rechnet. Vorher (3 Bahnen, OMEN): 4,8 s gewachsen bei 10,6 s Faden-Zeit.
+AnazhRealm._ringBahnenRuhen = function (wandMs, uhr, bahnen) {
+    if (!uhr || !(wandMs > 1000) || !(bahnen > 0)) return null;
+    const summe = uhr[0] + uhr[1] + uhr[2] + uhr[3];
+    if (!(wandMs > (2 * summe) / bahnen)) return null;
+    return `DIE BAHNEN DES RINGS RUHEN: der Fern-Ring wuchs ${(wandMs / 1000).toFixed(1)} s bei ${(summe / 1000).toFixed(1)} s Faden-Zeit in ${uhr[4] | 0} Scheiben auf ${bahnen} Bahnen — mehr als das Doppelte der geteilten Zeit (${((2 * summe) / bahnen / 1000).toFixed(1)} s; Täter: stamm/gelaende-fern.js fernRingBahnenVon)`; // prettier-ignore
 };
 AnazhRealm.RUNDBLICK_BILDER = 120;
 // Der Takt der Stufen-Wahl in der Ankunft (`_tickArchitectureLOD`, `_tickScatterLod`, vor dem Weltbild): Wechsel der Bauten,

@@ -481,7 +481,12 @@ class AnazhRealm_vegetation_streu {
     _scatterRegionWork(region, regX, regZ, key, deadlineMs, playerPos) {
         this._weltRegt(); // jede Scheibe setzt Streu-Zellen: die Stand-Wache weckt die Fege-Takte
         region._scheiben = (region._scheiben | 0) + 1;
-        region._frist = deadlineMs == null ? null : deadlineMs - performance.now();
+        const t0 = performance.now();
+        region._frist = deadlineMs == null ? null : deadlineMs - t0;
+        // die Fristen der Scheiben (der Halter `_streuScheibeStand` nennt die kleinste und die Arbeit in ihnen)
+        if (Number.isFinite(region._frist))
+            ((region._fristN = (region._fristN | 0) + 1),
+                (region._fristMin = Math.min(region._fristMin == null ? Infinity : region._fristMin, region._frist)));
         const [vorher, ort] = [this._zusagenSammler, this._wartendOrt];
         this._zusagenSammler = region._zusagen || (region._zusagen = new Map());
         this._wartendOrt = null;
@@ -490,6 +495,7 @@ class AnazhRealm_vegetation_streu {
             if (!region._cont && region._deferredFoundry) this._streuWeckerSpannen(region);
             return r;
         } finally {
+            region._arbeitMs = (region._arbeitMs || 0) + performance.now() - t0;
             [this._zusagenSammler, this._wartendOrt] = [vorher, ort];
         }
     }
@@ -1746,7 +1752,7 @@ class AnazhRealm_vegetation_streu {
         const jetzt = performance.now();
         const s = (t) => ((jetzt - t) / 1000).toFixed(1);
         const f = reg._frist;
-        const alt = `${reg._t0 != null ? `, Region ${s(reg._t0)} s alt` : ""}, ${reg._scheiben | 0} Scheiben in ${(this._streuTakt | 0) - (reg._takt0 | 0)} Takten der Streu, Frist ${f == null ? "keine" : Number.isFinite(f) ? `${f.toFixed(1)} ms` : "∞"}`; // prettier-ignore
+        const alt = `${reg._t0 != null ? `, Region ${s(reg._t0)} s alt` : ""}, ${reg._scheiben | 0} Scheiben in ${(this._streuTakt | 0) - (reg._takt0 | 0)} Takten der Streu, Frist ${f == null ? "keine" : Number.isFinite(f) ? `${f.toFixed(1)} ms` : "∞"}, Arbeit ${(reg._arbeitMs || 0).toFixed(0)} ms, ${reg._fristN | 0} Scheiben mit Frist${reg._fristN ? ` (kleinste ${reg._fristMin.toFixed(1)} ms)` : ""}`; // prettier-ignore
         if (!C.darts) return C.flug ? `Würfe im Faden seit ${s(C.flugT0)} s${alt}` : `Auftrag wartet auf Hydro${alt}`;
         const li = C.layerIdx | 0;
         const S = reg._schicht[li];
