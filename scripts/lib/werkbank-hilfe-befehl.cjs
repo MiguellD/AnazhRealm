@@ -1,0 +1,88 @@
+"use strict";
+// werkbank-hilfe-befehl.cjs — ein Teil der Werkbank (scripts/werkbank.cjs lädt die Teile der Reihe nach, jeder legt seine Namen in
+// werkbank-namen.cjs und bindet die der anderen, bevor ein Griff läuft): hilfeBefehl · frageProbe · FRAGE_NIE · frageBefehle · FRAGE
+const WERKBANK_NAMEN = require("./werkbank-namen.cjs");
+let { Absage, SELBST, SKRIPTE, STAPEL_ZEILE, WERKBANK, ausDatei, endeMit, fangAntwort, fangSelbsttest, hilfeZu, http, path, root, selbsttestEnde } = WERKBANK_NAMEN; // prettier-ignore
+
+// DIE PROBE DER FRAGEN (werk 8; Schöpfer 7.12. 04:10 „werkzeuge geschärft und gut untereinander geteilt, einheitlich“): jeder Befehl
+// dieser Datei (`cmd === "<name>"`) einmal OHNE Argument an einer toten Tür (ein Port, an dem eben noch die Probe selbst lauschte),
+// ohne Namen (WERKBANK_AUTOR=unbenannt: kein Wort quittiert) und als CI (kein Wächter geweckt) — gezählt die Antworten mit Stapel.
+// Nie gerufen, beim Grund: wer ohne Argument schreibt, eine Welt, einen Browser oder einen Dienst hebt, oder auf ein Urteil wartet
+const FRAGE_NIE = Object.freeze({
+    start: "hebt die Welt",
+    folge: "folgt der Linie und schreibt",
+    lande: "landet",
+    reload: "lädt die Welt neu",
+    eval: "ein Akt, der schreibt",
+    tausch: "tauscht",
+    uebergabe: "übergibt die Tür",
+    nerv: "feuert die Glieder",
+    erwachen: "hebt die Dienste des Geräts",
+    abdruck: "fährt einen Browser",
+    reflex: "feuert die Glieder der geänderten Bücher",
+    urteil: "wartet auf das Urteil des HEAD",
+    studio: "fragt die Türen 4470–4479",
+    stop: "hält eine Tür an",
+    "gpu-tod": "liest das System-Log des Geräts (Windows)",
+});
+const FRAGE = Object.freeze({ fristMs: 20e3, zugleich: 2, stapel: STAPEL_ZEILE });
+const frageBefehle = () => [...new Set([...ausDatei(WERKBANK).matchAll(/cmd === "([a-z][a-z-]*)"/g)].map((m) => m[1]))].filter((c) => c !== "hilfe" && !FRAGE_NIE[c]).sort(); // prettier-ignore
+async function frageProbe(befehle = frageBefehle()) {
+    const tot = await new Promise((ja) => {
+        const s = http.createServer();
+        s.listen(0, "127.0.0.1", () => {
+            const p = s.address().port;
+            s.close(() => ja(p));
+        });
+    });
+    const env = { ...process.env, CI: "1", WERKBANK_AUTOR: "unbenannt" };
+    const eins = (c) =>
+        new Promise((ja) => {
+            const t0 = Date.now();
+            const k = require("child_process").spawn(process.execPath, [WERKBANK, c, "--port", String(tot)], { cwd: root, env, windowsHide: true });
+            let aus = "";
+            k.stdout.on("data", (d) => (aus += d));
+            k.stderr.on("data", (d) => (aus += d));
+            const frist = setTimeout(() => k.kill(), FRAGE.fristMs);
+            k.on("close", (code) => (clearTimeout(frist), ja({ c, code, aus, ms: Date.now() - t0, stapel: FRAGE.stapel.test(aus), frist: code === null }))); // prettier-ignore
+        });
+    const reihe = [...befehle];
+    const aus = [];
+    await Promise.all(Array.from({ length: FRAGE.zugleich }, async () => { while (reihe.length) aus.push(await eins(reihe.shift())); })); // prettier-ignore
+    return { tot, aus: aus.sort((x, y) => (x.c < y.c ? -1 : 1)) };
+}
+async function hilfeBefehl(a) {
+    if (!SELBST) {
+        const h = hilfeZu(a[0]);
+        return endeMit(h || `hilfe: „${a[0]}“ trägt keine Zeile im Kopf von scripts/werkbank.cjs — \`hilfe\` nennt alle`, !!h);
+    }
+    const t0 = Date.now();
+    // 1 der Fang (rein) und seine Mutanten: ein Fang, der jede Absage als ABSTURZ druckt, und einer, der jeden Fehler als Absage druckt
+    const f = fangSelbsttest();
+    if (!fangSelbsttest((e, s) => ({ text: `${s} ABSTURZ: ${e.stack}`, exit: 2 })).length) f.push("Mutante (jede Absage ein ABSTURZ mit Stapel) blieb grün");
+    if (!fangSelbsttest((e) => ({ text: e.message, exit: 1 })).length) f.push("Mutante (jeder Fehler eine Absage ohne Stapel) blieb grün");
+    if (fangAntwort(new Absage("x", { hilfe: "" }), "w").exit !== 1) f.push("fangAntwort: die Absage endet nicht mit Exit 1");
+    // 2 der oberste Fang im eigenen Prozess (welt-boot.cjs `hauptLauf`): die Absage eine Zeile + Hilfe und Exit 1, der echte Fehler ABSTURZ mit
+    // Stapel und Exit 2
+    const fang = (wurf) => require("child_process").spawnSync(process.execPath, ["-e", `const W = require(${JSON.stringify(path.join(SKRIPTE, "lib", "welt-boot.cjs"))}); W.hauptLauf(async () => { throw ${wurf}; }, undefined, () => "  node scripts/werkbank.cjs schritt <I|P|E|R|K|A> …")`], { cwd: root, env: { ...process.env, CI: "1" }, encoding: "utf8", windowsHide: true, timeout: FRAGE.fristMs }); // prettier-ignore
+    const fa = fang('new W.Absage("schritt: der Buchstabe fehlt")');
+    if (fa.status !== 1 || STAPEL_ZEILE.test(fa.stderr) || !/^schritt: der Buchstabe fehlt\r?\n {2}node scripts\/werkbank\.cjs schritt/.test(fa.stderr)) f.push(`hauptLauf: die Absage antwortet Exit ${fa.status}: ${JSON.stringify(String(fa.stderr).slice(0, 160))}`); // prettier-ignore
+    const fe = fang('new TypeError("echt")');
+    if (fe.status !== 2 || !STAPEL_ZEILE.test(fe.stderr) || !/ABSTURZ: TypeError: echt/.test(fe.stderr)) f.push(`hauptLauf: der echte Fehler antwortet Exit ${fe.status} ohne ABSTURZ mit Stapel: ${JSON.stringify(String(fe.stderr).slice(0, 160))}`); // prettier-ignore
+    // 3 die Probe der Fragen: jeder Befehl ohne Argument an der toten Tür, dazu `schritt` beim Namen (Fund Radeon 7.12. 08:06)
+    const p = await frageProbe();
+    const mit = p.aus.filter((r) => r.stapel || r.frist);
+    for (const r of p.aus) console.log(`${r.stapel ? "STAPEL" : r.frist ? "FRIST " : "eine  "} ${r.c.padEnd(11)} Exit ${r.code} · ${r.ms} ms · ${(r.aus.trim().split("\n").find((z) => z.trim() && !/^(WUNDEN|\s)/.test(z)) || "").slice(0, 150)}`); // prettier-ignore
+    console.log(`FRAGEN ohne Argument an der toten Tür :${p.tot}: ${p.aus.length} Befehle, ${mit.length} Antworten mit Stapel oder Frist · ${Date.now() - t0} ms (nie gerufen: ${Object.keys(FRAGE_NIE).join(", ")})`); // prettier-ignore
+    f.push(...mit.map((r) => `${r.c} ohne Argument: ${r.frist ? "Frist" : "Stapel"}`));
+    // jeder Befehl trägt seine Hilfe im Kopf dieser Datei — die Absage nennt sie (ein Befehl ohne Zeile sagte nur, was fehlt)
+    f.push(...[...frageBefehle(), ...Object.keys(FRAGE_NIE), "hilfe"].filter((c) => !hilfeZu(c)).map((c) => `${c}: keine Zeile im Kopf von scripts/werkbank.cjs (\`hilfe ${c}\` leer)`)); // prettier-ignore
+    const s = require("child_process").spawnSync(process.execPath, [WERKBANK, "schritt", "--port", String(p.tot)], { cwd: root, env: { ...process.env, CI: "1", WERKBANK_AUTOR: "hilfe-probe" }, encoding: "utf8", windowsHide: true, timeout: FRAGE.fristMs }); // prettier-ignore
+    const sz = String(s.stdout + s.stderr).split("\n").filter((z) => z.trim() && !/^(WUNDEN|WORTE|\s)/.test(z));
+    if (s.status !== 1 || STAPEL_ZEILE.test(s.stderr) || !/^schritt: der Buchstabe fehlt/.test(sz[0] || "")) f.push(`schritt ohne Argument beim Namen: Exit ${s.status}, „${(sz[0] || "").slice(0, 120)}“${STAPEL_ZEILE.test(s.stderr) ? " MIT Stapel" : ""}`); // prettier-ignore
+    else console.log(`schritt ohne Argument beim Namen: Exit 1 · ${sz[0]}`);
+    return selbsttestEnde(f, `eine Frage ohne Argument bekommt nie einen Stapel (${p.aus.length} Befehle an der toten Tür, schritt beim Namen eine Zeile und Exit 1), der echte Fehler bleibt ABSTURZ mit Stapel und Exit 2; die Mutanten des Fangs fallen`); // prettier-ignore
+}
+
+Object.assign(WERKBANK_NAMEN, { FRAGE_NIE, FRAGE, frageBefehle, frageProbe, hilfeBefehl }); // prettier-ignore
+module.exports = { binden: () => { ({ Absage, SELBST, SKRIPTE, STAPEL_ZEILE, WERKBANK, ausDatei, endeMit, fangAntwort, fangSelbsttest, hilfeZu, http, path, root, selbsttestEnde } = WERKBANK_NAMEN); } }; // prettier-ignore

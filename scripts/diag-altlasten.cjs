@@ -3294,7 +3294,11 @@ function gateDateien(root) {
     for (const d of ["scripts", "scripts/lib"])
         for (const f of fs.readdirSync(path.join(root, d)))
             if (/\.cjs$/.test(f)) aus.push([d + "/" + f, ausDatei(path.join(root, d, f))]);
-    return aus;
+    // die Teile der Werkbank (scripts/lib/werkbank-*.cjs, platz8 A24a) sind EINE Datei mit ihrem Eingang: jede Wand liest sie als scripts/werkbank.cjs
+    const teil = ([n]) => /^scripts\/lib\/werkbank-[\w-]+\.cjs$/.test(n);
+    const werk = aus.find(([n]) => n === "scripts/werkbank.cjs");
+    if (werk) werk[1] += aus.filter(teil).map(([, s]) => "\n{\n" + s + "\n}\n").join(""); // je Teil ein Block: seine Namen bleiben seine
+    return aus.filter((e) => !teil(e));
 }
 
 // DIE LINSEN TRAGEN DIE WAND MIT: eine Linse in scripts/lib ruft die Stamm-Methoden in der Seite — ein
@@ -3305,7 +3309,7 @@ function linsenDateien(root) {
     const d = path.join(root, "scripts", "lib");
     return fs
         .readdirSync(d)
-        .filter((f) => /\.c?js$/.test(f))
+        .filter((f) => /\.c?js$/.test(f) && !/^werkbank-[\w-]+\.cjs$/.test(f)) // die Teile der Werkbank sind keine Linsen (gateDateien)
         .map((f) => path.join(d, f));
 }
 

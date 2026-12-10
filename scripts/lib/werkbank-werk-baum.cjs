@@ -1,0 +1,515 @@
+"use strict";
+// werkbank-werk-baum.cjs — ein Teil der Werkbank (scripts/werkbank.cjs lädt die Teile der Reihe nach, jeder legt seine Namen in
+// werkbank-namen.cjs und bindet die der anderen, bevor ein Griff läuft): werkBaum · werkOffenSelbsttest · werkBaumStand · andonWorte · bildLebt · bildNervSelbsttest
+const WERKBANK_NAMEN = require("./werkbank-namen.cjs");
+let { Absage, PORT, WERK, WERK_EIGEN_TAT, WL, buchVon, fernHost, fs, klonWert, opt, path, root, werkBlob, werkLinieAusFetch, werkRegung, werkbankRuf } = WERKBANK_NAMEN; // prettier-ignore
+
+// `seitVorher` (netz1, das Auschecken): Datei → der Augenblick, seit dem sie in diesem Baum offen ist — aus dem Wunden-Blatt des vorigen
+// Wächters; ein neu offenes Speichern trägt seine Zeit, eine Datei, die zur Linie zurückkehrt, fällt aus der Karte (die Geschichte endet)
+function werkBaum(pfad, manifest, admin = null, seitVorher = null) {
+    const g = (...a) => new Promise((ja) => require("child_process").execFile("git", ["--no-optional-locks", "-C", pfad, ...a], { encoding: "utf8", maxBuffer: 1 << 26, windowsHide: true }, (e, out) => ja(e ? "" : out))); // prettier-ignore
+    const seit = new Map(seitVorher || []);
+    const seitFolgen = (B) => {
+        for (const [d, um] of B.offen) if (!seit.has(d)) seit.set(d, Math.min(Date.now(), um || Date.now()));
+        for (const d of [...seit.keys()]) if (!B.offen.has(d)) seit.delete(d);
+        B.seit = seit;
+    };
+    // offen: Datei → mtime; kenn: Datei → {mt, blob}; alt: Datei → { h: die jüngste Landung an ihr, blobs: ihre Stände VOR den Landungen };
+    // zurueck: Datei → die Landung, die ihr Stand zurückdrehen würde (DIE GEGENPROBE)
+    // vor: Datei → { h, wer } die jüngste FREMDE Landung der Linie seit der Basis an einer offenen Datei; gelandet: die eigenen Köpfe
+    // des Baums (sein Ref-Log: commit · rebase-pick, ≤ WERK.eigenMs alt) mit ihren Dateien — beides nur für den Wunden-Kopf am Gerät
+    const B = { zweig: null, basis: null, blobs: new Map(), offen: new Map(), kenn: new Map(), alt: new Map(), zurueck: new Map(), vor: new Map(), gelandet: [] }; // prettier-ignore
+    const datei = async (d, neuSehen = true) => {
+        const voll = path.join(pfad, d);
+        let st = null;
+        try {
+            st = fs.statSync(voll);
+        } catch {
+            /* gelöscht */
+        }
+        if (st && !st.isFile()) return;
+        const basisBlob = B.blobs.get(d);
+        if (!st) return basisBlob ? B.offen.set(d, null) : B.offen.delete(d); // gelöscht: offen, wenn die Basis sie trug
+        if (!basisBlob) {
+            // neu gegen die Basis: offen, wenn git sie sieht (nicht ignoriert) — EIN Ruf nur für eine unbekannte Datei
+            if (!B.kenn.has(d) && neuSehen && (await g("check-ignore", "--", d)).trim()) return;
+            B.kenn.set(d, { mt: st.mtimeMs, gleich: false });
+            return B.offen.set(d, Math.round(st.mtimeMs));
+        }
+        const k = B.kenn.get(d);
+        const blob = k && k.mt === st.mtimeMs && k.blob ? k.blob : werkBlob(fs.readFileSync(voll));
+        B.kenn.set(d, { mt: st.mtimeMs, blob });
+        const a = blob !== basisBlob && B.alt.get(d);
+        if (a && a.blobs.has(blob)) B.zurueck.set(d, a.h);
+        else B.zurueck.delete(d);
+        if (blob === basisBlob) B.offen.delete(d);
+        else B.offen.set(d, Math.round(st.mtimeMs));
+    };
+    const voll = async () => {
+        // DIE BASIS IST DIE JÜNGSTE LINIE, DIE DER BAUM KENNT (brief2 6.12.; Falsch-Rot 01:40: zehn Konflikt-Zeilen „doppelt offen“):
+        // `lande` und die Folge holen die Linie in den EIGENEN FETCH_HEAD (`--refmap=`, kein Schloss am geteilten Ref) — origin/welt
+        // des Klons bleibt alt, und gegen ihn stand jede seither gelandete fremde Datei im rebasten Baum „offen“. Die Basis ist der
+        // gemeinsame Vorfahr von HEAD mit origin/welt UND der Linie im FETCH_HEAD des Baums (git merge-base A B C: A gegen B ∪ C)
+        let fetch = null;
+        try {
+            fetch = werkLinieAusFetch(fs.readFileSync(path.join(admin || path.join(pfad, ".git"), "FETCH_HEAD"), "utf8"));
+        } catch {
+            /* der Baum holte nie */
+        }
+        // Zweig und Kopf ohne eigenen Prozess (werk 4): HEAD des Baums nennt den Zweig („ref: refs/heads/<zweig>“) oder losgelöst die Kennung
+        // selbst; den Kopf des Zweigs nennt das Glied des KLONS (`gitFrage` im gemeinsamen git-Verzeichnis — die Zweige teilen alle Bäume,
+        // und kein Prozess steht in einem Baum, den sein Macher entfernt) — der volle Blick startet zwei git-Prozesse weniger
+        const [zweig, kopfFrage] = (() => {
+            let h = "";
+            try {
+                h = fs.readFileSync(path.join(admin || path.join(pfad, ".git"), "HEAD"), "utf8").trim();
+            } catch {
+                return ["", Promise.resolve("")];
+            }
+            const ref = /^ref: (refs\/heads\/(.+))$/.exec(h);
+            if (!ref) return ["HEAD", Promise.resolve(/^[0-9a-f]{40}$/.test(h) ? h : "")];
+            const GF = require("./git-frage.cjs");
+            return [ref[2], GF.gitFrage(GF.gemeinVon(pfad) || pfad).kennung(ref[1]).then((k) => k || "", () => "")];
+        })();
+        const [basis, kopf] = await Promise.all([g("merge-base", "HEAD", "origin/welt", ...(fetch ? [fetch] : [])), kopfFrage]);
+        if (!basis.trim()) return false;
+        B.zweig = zweig.trim() === "HEAD" ? null : zweig.trim();
+        B.kopf = kopf.trim();
+        if (B.basis !== basis.trim()) {
+            B.basis = basis.trim();
+            B.blobs = new Map();
+            B.kenn.clear();
+            // -z: Pfade roh, ohne die Anführung, die git Umlauten gibt
+            for (const z of (await g("ls-tree", "-r", "-z", "--full-tree", B.basis)).split("\0")) {
+                const m = /^100\d+ blob ([0-9a-f]{40})\t(.+)$/s.exec(z);
+                if (m) B.blobs.set(m[2], m[1]);
+            }
+            // ein gescheiterter Ruf ist keine leere Basis (sonst stünde jede Datei offen): der nächste Blick fragt neu
+            if (!B.blobs.size) return (B.basis = null), false;
+        }
+        // der volle Blick fragt git (es kennt die unveränderten Dateien aus dem Index, ohne sie zu lesen); die Blobs der Basis tragen
+        // danach jedes einzelne Speichern
+        // dazu der INDEX (werk10): ein gestufter Stand, dessen Arbeitsbaum der Basis gleicht (relief 1: der Index fremder Dateien stand vor
+        // deren Landung), sieht `diff <basis>` nicht — `diff --cached` sieht ihn, die Gegenprobe unten prüft ihn
+        const [geaendert, neu, gestuft] = await Promise.all([g("diff", "--name-only", "-z", B.basis), g("ls-files", "-z", "-o", "--exclude-standard"), g("diff", "--cached", "--name-only", "-z", B.basis)]); // prettier-ignore
+        B.offen.clear();
+        for (const d of [...new Set([...geaendert.split("\0"), ...neu.split("\0"), ...gestuft.split("\0")])].filter(Boolean)) {
+            let um = null;
+            try {
+                um = Math.round(fs.statSync(path.join(pfad, d)).mtimeMs);
+            } catch {
+                /* gelöscht: offen ohne Zeit */
+            }
+            B.offen.set(d, um);
+            if (!B.blobs.has(d)) B.kenn.set(d, { mt: um, gleich: false });
+        }
+        // DIE GEGENPROBE (OMEN 5.12.: zweimal stand der Index eines Baums für FREMDE Dateien auf dem Stand vor deren Landung — sein
+        // Commit hätte sie zurückgedreht): trägt eine offene Datei (Arbeitsbaum oder Index) einen Stand, den sie VOR einer Landung der
+        // Linie hatte, steht beim Buch die jüngste Landung an ihr — „würde <hash> zurückdrehen“. Zwei git-Rufe je vollem Blick
+        B.alt = new Map();
+        B.zurueck.clear();
+        const kand = [...B.offen.keys()].filter((d) => B.blobs.has(d)).slice(0, 40);
+        if (kand.length) {
+            const [gesch, index] = await Promise.all([g("log", "-n", "300", "--format=%x01%h", "--raw", "--no-abbrev", B.basis, "--", ...kand), g("diff", "--cached", "--raw", "--no-abbrev", B.basis, "--", ...kand)]); // prettier-ignore
+            let h = null;
+            for (const z of gesch.split("\n")) {
+                if (z.startsWith("\x01")) h = z.slice(1).trim();
+                const m = h && /^:\d+ \d+ ([0-9a-f]{40}) [0-9a-f]{40} \w+\t(.+)$/.exec(z);
+                if (m) (B.alt.get(m[2]) || B.alt.set(m[2], { h, blobs: new Set() }).get(m[2])).blobs.add(m[1]);
+            }
+            const imIndex = new Map();
+            for (const z of index.split("\n")) {
+                const m = /^:\d+ \d+ [0-9a-f]{40} ([0-9a-f]{40}) \w+\t(.+)$/.exec(z);
+                if (m) imIndex.set(m[2], m[1]);
+            }
+            for (const d of kand) {
+                const a = B.alt.get(d);
+                if (!a) continue;
+                let wb = null;
+                try {
+                    wb = werkBlob(fs.readFileSync(path.join(pfad, d)));
+                } catch {
+                    /* gelöscht */
+                }
+                if (wb) B.kenn.set(d, { mt: fs.statSync(path.join(pfad, d)).mtimeMs, blob: wb });
+                if (a.blobs.has(wb) || a.blobs.has(imIndex.get(d))) B.zurueck.set(d, a.h);
+            }
+        }
+        // DIE WUNDEN DER HAND (werk10): fremde Landungen seit der Basis an den offenen Dateien (der Rückbau, BEVOR er entsteht) und die
+        // eigenen Köpfe mit ihren Dateien (das Rot der Folge an ihnen) — zwei git-Rufe je vollem Blick, gelesen vom Wunden-Kopf
+        const offenDa = [...B.offen.keys()].slice(0, 40);
+        const [linie, reflog] = await Promise.all([offenDa.length ? g("log", "--format=%x01%h%x09%s", "--name-only", `${B.basis}..origin/welt`, "--", ...offenDa) : "", g("log", "-g", "-n", "30", "--format=%x01%h%x09%ct%x09%gs", "--name-only", "HEAD")]); // prettier-ignore
+        B.vor = new Map();
+        for (const k of linie.split("\x01").slice(1)) {
+            const [kopf, ...dat] = k.split("\n");
+            const [h, betreff] = kopf.split("\t");
+            for (const d of dat.filter(Boolean)) if (!B.vor.has(d)) B.vor.set(d, { h, wer: (/^([\w-]+):/.exec(betreff || "") || [])[1] || "?" }); // prettier-ignore
+        }
+        B.gelandet = [];
+        let zuletztEigen = null; // die jüngste Regung des Ref-Logs (ohne Start und Ende eines Rebase): eine eigene Tat?
+        for (const k of reflog.split("\x01").slice(1)) {
+            const [kopf, ...dat] = k.split("\n");
+            const [h, ct, gs] = kopf.split("\t");
+            if (zuletztEigen === null && !/^(rebase|pull)\b[^:]*\((start|finish)\)/.test(gs || "")) zuletztEigen = WERK_EIGEN_TAT.test(gs || ""); // prettier-ignore
+            if (Date.now() - Number(ct) * 1000 > WERK.eigenMs || !WERK_EIGEN_TAT.test(gs || "")) continue;
+            if (!B.gelandet.some((x) => x.h === h)) B.gelandet.push({ h, um: Number(ct) * 1000, dateien: dat.filter(Boolean) });
+        }
+        B.ende = werkBaumEnde({ offen: B.offen.size, zuletztEigen, kopf: B.kopf, basis: B.basis, um: B.gelandet[0] && B.gelandet[0].um }); // prettier-ignore
+        return true;
+    };
+    return { voll, datei, stand: () => (B.basis ? (seitFolgen(B), werkBaumStand(pfad, manifest, B)) : null) };
+}
+function werkBaumStand(pfad, manifest, B) {
+    const je = new Map();
+    const seitJe = new Map(); // Buch → der früheste Augenblick, seit dem eine seiner Dateien offen ist (das Auschecken, netz1)
+    for (const [d, um] of B.offen) {
+        const b = buchVon(d, manifest);
+        je.set(b, Math.max(je.get(b) || 0, um || 0) || null);
+        const s = B.seit && B.seit.get(d);
+        if (Number.isFinite(s)) seitJe.set(b, Math.min(seitJe.get(b) ?? s, s));
+    }
+    const zweig = B.zweig || "HEAD";
+    const zj = new Map();
+    for (const [d, h] of B.zurueck) if (!zj.has(buchVon(d, manifest))) zj.set(buchVon(d, manifest), h);
+    // der letzte Zug des Studios dieses Baums (der Halter schreibt `artifacts/werkbank/studio-<tür>.zug.json`): Zug · Urteil · Sekunden
+    let reiter = null;
+    const ab = path.join(pfad, "artifacts", "werkbank");
+    try {
+        const z = fs.readdirSync(ab).filter((f) => /^studio-\d+\.zug\.json$/.test(f)).map((f) => ({ f, um: fs.statSync(path.join(ab, f)).mtimeMs })).sort((a, b) => b.um - a.um)[0]; // prettier-ignore
+        if (z && Date.now() - z.um < WERK.arbeitMs) {
+            const o = JSON.parse(fs.readFileSync(path.join(ab, z.f), "utf8"));
+            const rot = o.urteil === "ROT" || (Array.isArray(o.fehler) && o.fehler.length) || o.massRot || /ROT/.test(o.lastZeile || "");
+            reiter = { studio: o.studio || null, tuer: +/\d+/.exec(z.f)[0], zug: o.nr ?? null, urteil: o.urteil || (rot ? "ROT" : "GRÜN"), s: o.speichernBisBildS ?? null, blatt: o.bild ? path.basename(o.bild) : null, um: Math.round(z.um) }; // prettier-ignore
+        }
+    } catch {
+        /* kein Studio an diesem Baum */
+    }
+    // DAS BILD DES ARBEITERS (die Kachel der Werkstatt): das Blatt seines Zugs, sonst sein letztes Bild der Welt in seinem Baum
+    // (das letzte Blatt eines Studios, `schirm`/`bild`/`blick` unter artifacts/werkbank — jedes Alter: ein Arbeiter, der sich regt, zeigt
+    // sein letztes Bild) — der Wächter reist es verkleinert (`werk-blatt`)
+    let bild = null;
+    try {
+        const kand = reiter && reiter.blatt ? [reiter.blatt] : fs.readdirSync(ab).filter((f) => /^(studio-\d+\.jpg|(schirm|bild|blick)\b.*\.(png|jpe?g))$/i.test(f) && !/\.maske\./.test(f)); // prettier-ignore
+        for (const f of kand) {
+            const st = fs.statSync(path.join(ab, f));
+            if (!bild || st.mtimeMs > bild.um) bild = { pfad: path.join(ab, f), um: Math.round(st.mtimeMs), groesse: st.size }; // prettier-ignore
+        }
+    } catch {
+        /* ohne Ablage kein Bild */
+    }
+    const S = { zweig: zweig === "HEAD" ? null : zweig, buecher: [...je].map(([buch, um]) => ({ buch, um, ...(seitJe.has(buch) ? { seit: seitJe.get(buch) } : {}), ...(zj.has(buch) ? { zurueck: zj.get(buch) } : {}) })).sort((a, b) => (b.um || 0) - (a.um || 0)), reiter, bild }; // prettier-ignore
+    // was am Gerät bleibt (nie im Raum): die Dateien des Baums mit Rückbau und fremder Landung, seine eigenen Köpfe — der Wunden-Kopf
+    Object.defineProperty(S, "ende", { enumerable: false, value: B.ende || null }); // `werkBaumEnde`: gelandet und ruhig
+    Object.defineProperty(S, "lokal", { enumerable: false, value: { offen: [...B.offen.keys()].slice(0, 200).map((d) => ({ d, buch: buchVon(d, manifest), ...(B.seit && Number.isFinite(B.seit.get(d)) ? { seit: B.seit.get(d) } : {}), ...(B.zurueck.has(d) ? { zurueck: B.zurueck.get(d) } : {}), ...(B.vor.has(d) ? { vor: B.vor.get(d) } : {}) })), gelandet: B.gelandet.slice(0, 12) } }); // prettier-ignore
+    return S;
+}
+// die gespürten Dateien eines Baums `b` ({ regung, admin, baum }): regte sich git, urteilt der volle Blick, sonst jede Datei (`gespuert`)
+async function werkSpuer(b, dateien) {
+    const r = b.admin ? werkRegung(b.admin) : b.regung;
+    if (r !== b.regung) (b.regung = r), await b.baum.voll();
+    else for (const d of dateien) await b.baum.datei(d);
+    return b.baum.stand();
+}
+// OFFEN IST NUR DIE UNGELANDETE EIGENE ÄNDERUNG (Selbsttest, brief2 6.12.) an einem Wegwerf-Klon: (a) ein Baum, rebast auf die Linie im
+// eigenen FETCH_HEAD bei altem origin/welt, hält nur seine Datei offen — nie die fremde Landung dazwischen; (b) ein checkout über eine
+// fremde Landung hält nichts offen; (c) zwei Bäume mit derselben ungelandeten Datei halten sie BEIDE offen (der echte Doppel-Schnitt)
+async function werkOffenSelbsttest() {
+    const f = [];
+    const tmp = fs.mkdtempSync(path.join(require("os").tmpdir(), "werk-offen-"));
+    const git = (cwd, ...a) => require("child_process").execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "core.autocrlf=false", "-C", cwd, ...a], { encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }); // prettier-ignore
+    const schreib = (cwd, d, t) => fs.writeFileSync(path.join(cwd, d), t);
+    try {
+        const O = path.join(tmp, "o.git");
+        const K = path.join(tmp, "k");
+        const X = path.join(tmp, "x");
+        git(tmp, "init", "-q", "--bare", O);
+        git(tmp, "clone", "-q", O, K);
+        git(K, "checkout", "-q", "-b", "welt");
+        for (const d of ["a.txt", "b.txt", "c.txt"]) schreib(K, d, d + "\n");
+        git(K, "add", ".");
+        git(K, "commit", "-q", "-m", "c0");
+        git(K, "push", "-q", "origin", "welt");
+        git(K, "fetch", "-q", "origin", "welt");
+        const c0 = git(K, "rev-parse", "HEAD").trim();
+        // die fremde Landung c1 (c.txt) aus einem anderen Klon — origin/welt in K bleibt c0
+        git(tmp, "clone", "-q", "-b", "welt", O, X);
+        schreib(X, "c.txt", "fremd\n");
+        git(X, "commit", "-q", "-am", "c1");
+        git(X, "push", "-q", "origin", "welt");
+        const baum = (name, rev) => {
+            const p = path.join(tmp, name);
+            git(K, "worktree", "add", "-q", "--detach", p, rev);
+            return { p, admin: path.resolve(K, git(p, "rev-parse", "--git-dir").trim()) };
+        };
+        const offen = async (T) => {
+            const W = werkBaum(T.p, [], T.admin);
+            if (!(await W.voll())) return null;
+            return W.stand().buecher.map((x) => x.buch).sort();
+        };
+        // (a) T1 holt die Linie wie `lande` (`--refmap=` → nur FETCH_HEAD), schneidet a.txt und rebast auf sie
+        const T1 = baum("t1", c0);
+        schreib(T1.p, "a.txt", "eigen1\n");
+        git(T1.p, "commit", "-q", "-am", "eigen1");
+        git(T1.p, "fetch", "-q", "--refmap=", "origin", "+refs/heads/welt");
+        git(T1.p, "rebase", "-q", "FETCH_HEAD");
+        if (git(K, "rev-parse", "origin/welt").trim() !== c0) f.push("der Wegwerf-Klon rückte origin/welt — der Fall (a) prüft nichts");
+        const a = await offen(T1);
+        if (JSON.stringify(a) !== JSON.stringify(["a.txt"])) f.push(`(a) rebast auf FETCH_HEAD bei altem origin/welt: offen ${JSON.stringify(a)} statt ["a.txt"] (die fremde Landung c.txt zählt mit)`); // prettier-ignore
+        // (b) T2 auf c0, ein checkout über die fremde Landung (FETCH_HEAD) — gespürt wie im Wächter
+        const T2 = baum("t2", c0);
+        const W2 = { regung: werkRegung(T2.admin), admin: T2.admin, baum: werkBaum(T2.p, [], T2.admin) };
+        await W2.baum.voll();
+        git(T2.p, "fetch", "-q", "--refmap=", "origin", "+refs/heads/welt");
+        git(T2.p, "checkout", "-q", "--detach", "FETCH_HEAD");
+        const b = (await werkSpuer(W2, ["c.txt"])).buecher.map((x) => x.buch);
+        if (b.length) f.push(`(b) ein checkout über eine fremde Landung hält ${JSON.stringify(b)} offen`);
+        // (c) T2 schneidet a.txt ungelandet wie T1: beide halten a.txt
+        schreib(T2.p, "a.txt", "eigen2\n");
+        const c = (await werkSpuer(W2, ["a.txt"])).buecher.map((x) => x.buch);
+        if (!c.includes("a.txt") || !(a || []).includes("a.txt")) f.push(`(c) der echte Doppel-Schnitt an a.txt steht nicht in beiden Bäumen (T1 ${JSON.stringify(a)}, T2 ${JSON.stringify(c)})`); // prettier-ignore
+    } catch (e) {
+        f.push(`der Wegwerf-Klon fiel: ${String(e.message).split("\n")[0]}`);
+    } finally {
+        await require("./git-frage.cjs").gitFrageAus(path.join(tmp, "k", ".git")); // das Glied des Wegwerf-Klons tritt ab, bevor er fällt
+        try {
+            fs.rmSync(tmp, { recursive: true, force: true });
+        } catch {
+            /* Windows hält eine Datei: das Temp räumt sie */
+        }
+    }
+    return f;
+}
+// DAS ENDE EINES MACHERS (rein; fluss 24, Fund des Schöpfers 5.12.: „omen hat noch geöffnete Kacheln, aber kein Arbeiter mehr“ — drei
+// Einträge 10 · 13 · 18 min alt standen als Arbeiter mit Kachel): GELANDET heißt kein offenes Buch, die jüngste Regung des Ref-Logs ist
+// eine eigene Tat (kein Checkout, kein Reset) und der Kopf liegt auf der Linie (merge-base = HEAD) — der Baum eines frisch begonnenen
+// Machers (Checkout, noch keine Tat) ist nie „beendet“
+function werkBaumEnde({ offen, zuletztEigen, kopf, basis, um }) {
+    return !offen && zuletztEigen === true && kopf && kopf === basis ? { kopf: kopf.slice(0, 10), um: um || null } : null;
+}
+// LEBT DER ARBEITER? Sein Herzschlag ist die jüngste seiner Regungen (Ref-Log und Index des Baums, ein gespeichertes Buch, ein Akt an
+// der Tür, ein Zug seines Studios); schweigt er WERK.stillMs, lebt er nicht. Band: Slack setzt „away“ nach 10 min ohne Regung im
+// Client (Slack Developer Docs, user presence) — ein Macher der Linie `welt` tauscht im 10-s-Takt; 10 min = 40 Erneuerungen à 15 s
+// ohne einen Laut. Was nicht lebt, reist als EINE Zeile („beendet · Kopf …“ / „still seit …“), nie als Arbeiter, nie als Kachel
+function werkArbeiterEnde(aktivUm, ende, jetzt = Date.now()) {
+    // nach der Landung: was in WERK.landeMs folgt, ist die Landung selbst (Rebase, Haken, Schub, das Bild danach); ein späterer Laut
+    // (ein Akt, ein Zug) heißt, er arbeitet weiter
+    if (ende && (!ende.um || aktivUm <= ende.um + WERK.landeMs)) return { grund: "beendet", kopf: ende.kopf };
+    if (jetzt - aktivUm > WERK.stillMs) return { grund: "still", kopf: ende ? ende.kopf : null };
+    return null;
+}
+// DIE ROTE KACHEL SPRICHT (werk 14; Schöpfer 6.12. ≈ 20:52: „10 min in einem schritt rot und der zuständige koordinator des lokalen
+// gerät wird benachrichtigt, erinnert ihn an den brief und das arbeitsvorgehen“): je Abgleich des Wächters EIN Wort je rotem Macher
+// dieses Geräts (scripts/lib/schritt.cjs `kachelWort`) an ihn selbst (lauf1, DIE ZWEI TORE: nie mehr an `koordinator@<gerät>`, der sieht die Kachel) — die Kennung folgt aus dem Stillstand,
+// ein zweiter Abgleich legt nichts nach; `wort --warte` am Koordinator wacht davon auf. → die Zahl der neuen Worte
+// (werk 16) der Stoß spricht erst im BAUEN (`kachelWort` → null in I · P · E); dazu DIE ZWISCHENPRÄSENTATION (`praesentWort`: EIN Wort je
+// Aufgabe, sobald der Macher R, K oder „A?“ betritt — Ort, Forderungen, Pfad, Sieger, oder das fehlende Blatt beim Namen) und am Meister
+// DAS ROTE GERÄT (`geraete`: die Kacheln, die `buchWache` je gehörtem Gerät rechnet — EIN Wort je rotem Anlass an den Koordinator hier)
+// DIE MAPPE EINES MACHERS (scripts/lib/mappe.cjs): der Stand der Tür (`/akt` → schritte) → die Seite im Blatt-Ort, das PNG zeichnet die
+// Tür in einem Reiter neben der Welt (`/mappe`); ohne Tür steht die Seite allein, laut → die Zeile MAPPE (`mappeLesen` dazu den Stand
+// des Machers und die Seite: aus ihnen bucht `lande` die Karte, `karteAusMappe`)
+const mappeGriff = (wer, port = null, kopf = "") => mappeLesen(wer, port, kopf).then((x) => x.zeile);
+// (platz6, A22) DIE MAPPE ZEICHNET AM HEIM (Koordinator 9.12.: „lande zeichnet die Mappe eines Machers mit fernem Heim an SEINEM Heim …
+// nie als Akt /mappe an :4496“ — bis hier hielt jede Landung eines OMEN-Platzes die Meister-Welt 2,7 s für einen Reiter, Akt 4642): der
+// Wächter am Heim nimmt die reisende Seite (`{ seite }`, die Bilder eingebettet, mappe.cjs `seite()`), legt sie in SEINEM Ablage-Ordner ab
+// und reicht seiner Tür den Pfad — die Tür zeichnet wie am Ort, das PNG reist mit der Antwort zurück (wort.cjs `rufAntwort`) → die Last
+// für die Tür, oder null (kein Weg der Mappe als Seite)
+function mappeSeiteFern(weg, last, wer, ordner) {
+    if (weg !== "/mappe" || !last || typeof last.seite !== "string") return null;
+    fs.mkdirSync(ordner, { recursive: true });
+    const html = path.join(ordner, `${String((wer && wer.autor) || "fern").replace(/[^\w.-]/g, "") || "fern"}-mappe.html`);
+    fs.writeFileSync(html, last.seite);
+    return { html, datei: html.replace(/\.html$/, ".png") };
+}
+async function mappeLesen(wer, port = null, kopf = "") {
+    if (!wer) throw new Absage("mappe <macher> — oder WERKBANK_AUTOR=<name>");
+    const tuer = port || Number(klonWert("werkbank.welt")) || PORT;
+    const M = require("./mappe.cjs");
+    // DIE MAPPE LIEST DORT, WO DER MACHER SCHRIEB (tuer3; Fund d895457108 patina6: `lande` fand „MAPPE fehlt“ — die Schritte standen an
+    // der Heim-Tür OMEN, die Landung hatte die Heim-Datei schon geschlossen und fragte :4496): die Heim-Tür, dann dieses Gerät, dann
+    // jedes andere Gerät des Raums — der erste Stand unter seinem Namen; die Blätter liegen am Gerät
+    const W = WL();
+    const lesen = (wahl) => werkbankRuf(tuer, "/akt", undefined, undefined, null, wahl).then((o) => ((o && o.schritte) || {})[wer], () => null);
+    // (A22) wo der Stand stand, ist das Heim: der Weg ohne Flag (die Heim-Tür, solange sie offen ist), sonst das Gerät, an dem er gefunden wurde
+    let s = await lesen(undefined), heim = s ? fernHost() : null; // prettier-ignore
+    if (!s) s = await lesen({ hier: true });
+    for (const host of Object.keys(W.GERAETE).filter((h) => W.geraetAufloesen(h))) if (!s && (s = await lesen({ host }))) heim = String(W.geraetAufloesen(host)).toLowerCase() === String(W.geraetHier()).toLowerCase() ? null : host; // prettier-ignore
+    if (!s) throw new Absage(`mappe: ${wer} nannte der Tür :${tuer} keinen Schritt (\`werkbank.cjs schritte\`)`);
+    // (A18) das Foto der INDEX-Zeile des I liegt im Speicher des Geräts, bevor die Mappe es neben das Nachher legt (`referenz hole`, sha256)
+    const RF = require("./referenz.cjs");
+    const zR = s.blaetter && s.blaetter.I && s.blaetter.I.referenz ? RF.refZeile(root, s.blaetter.I.referenz) : null;
+    if (zR) await RF.hole(root, zR.name).catch((e) => console.log(`REFERENZ ${zR.name}: der Griff holt das Foto nicht — ${String((e && e.message) || e).slice(0, 160)}`)); // prettier-ignore
+    const m = M.mappeSchreiben(root, wer, s, { kopf });
+    const zeichne = Number(opt("--zeichne", 0));
+    const b = await (heim && !zeichne ? werkbankRuf(tuer, "/mappe", { seite: m.seite(), datei: m.png }, undefined, null, { host: heim }) : werkbankRuf(zeichne || tuer, "/mappe", { html: m.html, datei: m.png })).catch((e) => ({ fehler: e.message })); // prettier-ignore
+    const zeile = b && b.datei ? M.mappeZeile(m) : `${M.mappeZeile(m).replace(/^MAPPE \S+/, `MAPPE ${m.html.replace(/\\/g, "/")}`)} · das PNG fehlt (${(b && b.fehler) || "die Tür zeichnete nicht"})`; // prettier-ignore
+    return { zeile, s, m, tuer };
+}
+function andonWorte(schritte, jetzt, geraete = []) {
+    const W = WL();
+    const S = require("./schritt.cjs");
+    const geraet = W.geraetHier();
+    const F = W.wortLesen(jetzt);
+    const neu = [];
+    // derselbe Anlass = dieselbe Zeit des Worts mit demselben Merkmal im Text (der Text wächst mit den Minuten, die Zeit nicht)
+    // die Präsentation (werk 18): EINE je Aufgabe — gleich ist jedes Wort mit ihrem Merkmal seit dem Beginn der Aufgabe (`aufgabeUm`), die
+    // Zeit des Worts ist der Eintritt ins Bauen
+    const schon = (um, merk, ab = null) => [...F.worte.values()].some((x) => x.von === "andon" && x.geraet === geraet && (ab != null ? x.um >= ab : x.um === um) && merk(x)); // prettier-ignore
+    const lege = (k, merk) => {
+        if (!k || schon(k.um, merk, Number.isFinite(k.aufgabeUm) ? k.aufgabeUm : null)) return;
+        const w = W.wortNeu({ von: "andon", geraet, an: k.an, text: k.text, stoss: k.stoss }, k.um);
+        if (w) neu.push({ w });
+        return !!w;
+    };
+    const M = require("./mappe.cjs");
+    for (const [autor, s] of Object.entries(schritte || {})) {
+        if (!/\d$/.test(autor) || !s) continue;
+        // die Präsentation trägt den Pfad der Mappe (statt des abgeschnittenen Texts): die Seite entsteht im Augenblick des Worts
+        // (der Blatt-Ort kostet zwei git-Rufe: nur, wenn das Wort neu ist)
+        const merk = (x) => x.text.includes(`PRÄSENTATION ${autor} → `);
+        const k0 = S.praesentWort(autor, s, geraet);
+        let mappe = null;
+        if (k0 && !schon(k0.um, merk, Number.isFinite(k0.aufgabeUm) ? k0.aufgabeUm : null)) {
+            try {
+                mappe = path.join(M.mappeOrdner(root, jetzt), `${autor}-mappe.html`);
+            } catch {}
+        }
+        if (lege(S.praesentWort(autor, s, geraet, mappe), merk) && mappe) {
+            try {
+                M.mappeSchreiben(root, autor, s, { jetzt });
+            } catch (e) {
+                console.log(`[wache] MAPPE ${autor} fiel: ${e.message}`);
+            }
+        }
+        // (lauf1) DAS ZWEITE TOR: die Abschlusspräsentation bei A, EINE je Aufgabe, mit dem Pfad der Mappe (sie entsteht im Augenblick des Worts)
+        const merkA = (x) => x.text.startsWith(`ABSCHLUSSPRÄSENTATION ${autor} `);
+        const a0 = S.abschlussWort(autor, s, geraet);
+        if (a0 && !schon(a0.um, merkA, a0.aufgabeUm)) {
+            let mp = null;
+            try {
+                mp = M.mappeSchreiben(root, autor, s, { jetzt }).html;
+            } catch (e) {
+                console.log(`[wache] MAPPE ${autor} fiel: ${e.message}`);
+            }
+            lege(S.abschlussWort(autor, s, geraet, mp), merkA);
+        }
+        if (s.kachel && s.kachel.stufe === "rot") lege(S.kachelWort(autor, s, geraet), (x) => x.an.includes(autor) && /^ROT /.test(x.text)); // prettier-ignore
+    }
+    for (const g of geraete) for (const k of S.geraetWort(g, geraet)) lege(k, (x) => x.text.startsWith(`GERÄT ${g.name} ROT — ${k.text.split(" — ")[1].split(" ")[0]}`)); // prettier-ignore
+    // (ankunft2, A15) RENTE FIEL: das Ende eines Agenten meldet sein Ergebnis dem Koordinator, der ihn startete (9 von 9 RENTE der Stunde
+    // 19:13–20:13 waren dieses Doppel, auch nach `lande` und nach seinem Stopp); der freie Platz, den der Haushalt trägt, ist „GERÄT … unter
+    // Deckel“ oben (die Kachel drosselt mit dem Haushalt, scripts/lib/schritt.cjs `geraetKachel`)
+    W.wortAnhaengen(neu);
+    return neu.length;
+}
+// ═══ DER BRUCH MELDET SICH SELBST (wache1; Schöpfer 9.12. ≈ 00:3x: „evt. automatisch 1x alle 30min … oder hilft das nicht und weckt dich nur
+// unnötig?“ — Radeon 8.12. 23:26:40 stand „DAS BILD IST TOT … Täter-Kandidat 2: der letzte Tausch, Akt 3211 (licht6)“ nur im Log und in
+// den Antworten der Akte, die Welt blieb schwarz, bis der schirm des Koordinators sie fand) ═══ Kein Takt, der den Koordinator weckt: ein
+// Ereignis-Nerv in der Wache, die die Tür ohnehin im eigenen Takt liest (WERK.erneuernMs = 15 s, `/akt`). Tot ist das Bild, das der Herzschlag
+// der Tür tot nennt (`bild.tot`, `tot`: steht, 0 Zeichen-Rufe, verlorenes Gerät, drei Heilungen) oder dessen Mitte schwarz ist bei
+// Zeichen-Rufen (`schwarz`, `schwarzBuchen`: zwei Bilder ≥ 95 % Luma 0); ein Wort mit Stoß geht erst, wenn ZWEI Lesungen mit je neuem Beleg
+// in Folge tot sind (Prometheus Alerting Rules `for:` — ein Ausschlag ist Rauschen), dann EINMAL je Täter und Fall an den Autor des Akts,
+// der es zuerst sah, an den Autor des letzten Tauschs (mit dem Griff zurück) und an `koordinator@<Gerät>`; das Ende des Falls sagt
+// GEHEILT ohne Stoß. Band: Prometheus Alertmanager (group_wait 30 s: vom ersten Signal bis zur Benachrichtigung ≤ 30 s); Google SRE Book
+// 2016 Kap. 6 (Beyer et al., „Monitoring Distributed Systems“: der Alarm am SYMPTOM, nie ein Mensch, der periodisch schaut)
+const BILD_NERV = Object.freeze({ folge: 2 });
+const nervMacher = (n) => typeof n === "string" && /^[a-z][\w-]*\d$/i.test(n);
+// (rein) `/akt` der Tür → die Lesung { tot, beleg, fall, grund, akt, tausch } | { ruht } | null (die Tür schwieg — keine Lesung)
+function bildLesung(t, jetzt) {
+    if (!t || typeof t !== "object") return null;
+    if (t.heilt) return { ruht: "die Welt heilt" };
+    const b = t.bild || null;
+    const sw = t.schwarz && t.schwarz.tot ? t.schwarz : null;
+    const herz = t.tot || (b && b.tot) || null;
+    const liste = Array.isArray(t.tausch) ? t.tausch : [];
+    const n = Math.max(0, ...liste.map((x) => x.nr || 0));
+    const letzt = n ? { nr: n, autor: liste.find((x) => x.nr === n).autor, dateien: liste.filter((x) => x.nr === n).map((x) => x.datei) } : null; // prettier-ignore
+    // (wache1) jeder Autor eines fremden Blobs, der an der Welt lebt (nicht gelandet): auch er ist Täter-Kandidat des toten Bilds (Radeon 9.12. 00:53:
+    // die Tür nannte den letzten Tausch, leistung4 — licht6 tauschte davor drei Dateien, die seit 20 min fremd lebten)
+    const fremd = [...new Set(liste.filter((x) => x.gebucht === false).map((x) => x.autor))].filter(nervMacher);
+    if (!herz && !sw) return { tot: null, beleg: jetzt };
+    if (sw) return { tot: sw.tot, art: "schwarz", beleg: sw.um, fall: sw.seit || sw.um, akt: sw.akt || null, tausch: sw.tausch || letzt, luma: sw.luma, schwarz: sw.schwarz, fremd }; // prettier-ignore
+    return { tot: String(herz), art: "bild", beleg: jetzt, fall: Math.round((jetzt - 1000 * ((b && b.seitS) || 0)) / 60000) * 60000, akt: null, tausch: letzt, fremd }; // prettier-ignore
+}
+// (rein) der Nerv: `v` der Zustand der letzten Lesungen, `l` die neue Lesung, `o` = { tuer, geraet } → { zustand, worte: [{ an, text, stoss }] }
+function bildLebt(v, l, o, B = BILD_NERV) {
+    const z0 = v || { folge: 0, beleg: null, fall: null, gemeldet: [], seit: null };
+    if (!l || l.ruht) return { zustand: z0, worte: [] };
+    const koord = `koordinator@${o.geraet}`;
+    if (!l.tot) {
+        const geheilt = z0.gemeldet.length ? [{ an: z0.gemeldet, fall: WL().fallSchluessel({ klasse: "geheilt", tuer: o.tuer, seit: z0.seit }), text: `GEHEILT WELT :${o.tuer} — das Bild lebt wieder nach ${Math.round((l.beleg - z0.seit) / 1000)} s (Fall ${o.tuer}·${z0.fall}); die Wache meldete ${z0.gemeldet.join(", ")}`, stoss: false }] : []; // prettier-ignore
+        return { zustand: { folge: 0, beleg: null, fall: null, gemeldet: [], seit: null }, worte: geheilt };
+    }
+    if (l.beleg === z0.beleg) return { zustand: z0, worte: [] }; // derselbe Beleg ist keine zweite Lesung
+    const z = { ...z0, folge: Math.max(z0.folge + 1, l.folge || 0), beleg: l.beleg, fall: l.fall, art: l.art, seit: z0.seit || l.fall || l.beleg }; // prettier-ignore
+    if (z.folge < B.folge) return { zustand: z, worte: [] };
+    const taeter = [...new Set([l.akt && l.akt.autor, l.tausch && l.tausch.autor, ...(l.fremd || [])].filter(nervMacher))];
+    const an = [...taeter, koord].filter((x) => !z0.gemeldet.includes(x));
+    if (!an.length) return { zustand: z, worte: [] };
+    z.gemeldet = [...z0.gemeldet, ...an];
+    const sah = l.akt ? ` · zuerst gesehen am Ende von Akt ${l.akt.nr} (${l.akt.autor} · ${String(l.akt.was).slice(0, 60)})` : "";
+    const zurueck = !l.tausch ? " · kein Tausch seit dem Laden der Seite" : ` · der letzte Tausch: Akt ${l.tausch.nr} (${l.tausch.autor}) ${l.tausch.dateien.join(", ")} — zurück: \`tausch ${l.tausch.dateien.join(" ")} --zurueck\` (${l.tausch.autor})`; // prettier-ignore
+    const fremdZ = (l.fremd || []).filter((x) => !l.tausch || x !== l.tausch.autor).length ? ` · fremd lebend von ${l.fremd.filter((x) => !l.tausch || x !== l.tausch.autor).join(", ")}` : ""; // prettier-ignore
+    const text = `ROT WELT :${o.tuer} — DAS BILD IST TOT seit ${Math.round((l.beleg - z.seit) / 1000)} s, ${z.folge} Lesungen der Wache in Folge: ${String(l.tot).slice(0, 200)}${sah}${zurueck}${fremdZ} (Fall ${o.tuer}·${z.fall}, einmal je Täter)`; // prettier-ignore
+    // DER FALL (bruch1, scripts/lib/wort.cjs `fallSchluessel`): Klasse · Tür · Beginn — jede Ablösung des Wächters, die ihn noch einmal sieht, findet ihn im Protokoll
+    return { zustand: z, worte: [{ an, text, stoss: true, fall: WL().fallSchluessel({ klasse: "bild", tuer: o.tuer, seit: z.seit }) }] }; // prettier-ignore
+}
+// der Selbsttest am Fall der Radeon 8.12. 23:26:40 (Akt 3214 sah es, Akt 3211 licht6 tauschte): eine Lesung schweigt, die zweite mit neuem
+// Beleg feuert genau EIN Wort an licht6 und den Koordinator, dieselbe Lesung noch einmal nichts, die nächste nichts (einmal je Täter),
+// die lebende Welt sagt GEHEILT; reines Rauschen (lebt · ein schwarzes Bild · lebt) und eine heilende Welt feuern nie
+function bildNervSelbsttest(mutante = null) {
+    const f = [];
+    const o = { tuer: 4496, geraet: "MiguellD" };
+    const B = mutante === "eine" ? { folge: 1 } : BILD_NERV;
+    const tausch = [{ nr: 3211, autor: "licht6", datei: "welt-licht.js" }, { nr: 3211, autor: "licht6", datei: "stamm/dirigent-kern.js" }];
+    const akt = (um, tot) => ({ bild: { bilder: 9, rufe: 1880229, seitS: 0, tot: null }, tausch, schwarz: { tot: tot ? "das Bild ist schwarz bei 1880229 Zeichen-Rufen (Luma 0 auf 99 % der Mitte, 2 Bilder in Folge)" : null, luma: tot ? 0 : 41, schwarz: tot ? 99 : 3, um, akt: { nr: 3214, autor: "licht6", was: "bild" }, seit: tot ? 1000 : null } }); // prettier-ignore
+    const lauf = (reihe) => {
+        let z = null;
+        return reihe.map((t, i) => {
+            const r = bildLebt(z, bildLesung(t, 1000 + i * 15000), o, B);
+            z = r.zustand;
+            return r.worte;
+        });
+    };
+    const echt = lauf([akt(1000, true), akt(11000, true), akt(11000, true), akt(21000, true), akt(31000, false)]);
+    const n = echt.map((w) => w.length).join(" ");
+    if (n !== "0 1 0 0 1") f.push(`der Fall 3211: Worte je Lesung ${n}, Soll 0 1 0 0 1`);
+    const rot = echt[1][0];
+    if (rot && (!rot.stoss || rot.an.join(",") !== "licht6,koordinator@MiguellD" || !/tausch welt-licht\.js stamm\/dirigent-kern\.js --zurueck/.test(rot.text) || !/Akt 3214/.test(rot.text))) f.push(`das Wort trägt Täter, Griff und Akt nicht: ${JSON.stringify(rot)}`); // prettier-ignore
+    if (echt[4][0] && (echt[4][0].stoss || !/^GEHEILT/.test(echt[4][0].text))) f.push(`das Ende des Falls: ${JSON.stringify(echt[4][0])}`);
+    const rauschen = lauf([akt(1000, false), akt(11000, true), akt(21000, false), { heilt: { grund: "x", seitS: 3 } }, { heilt: { grund: "x", seitS: 18 } }, null, null]); // prettier-ignore
+    if (rauschen.some((w) => w.length)) f.push(`Rauschen feuerte: ${JSON.stringify(rauschen.flat())}`);
+    const herz = lauf([{ tot: null, bild: { tot: "kein neues Bild seit 21 s bei bereiter Welt", seitS: 21 }, tausch }, { bild: { tot: "kein neues Bild seit 36 s bei bereiter Welt", seitS: 36 }, tausch }]); // prettier-ignore
+    if (herz.map((w) => w.length).join(" ") !== "0 1") f.push(`der stehende Herzschlag: ${herz.map((w) => w.length).join(" ")}, Soll 0 1`);
+    return f;
+}
+// DIE ÜBRIGEN NERVEN DER WACHE (wache1), derselbe Takt, dasselbe `/akt`, je EINE reine Funktion (v, t, o) → { zustand, worte }; `o` = { tuer,
+// geraet, jetzt, lebend: Set der lebenden Macher, halter(buch) → [Macher] }. Jedes Wort einmal je Täter und Fall (`Fall …` im Text, die Wache
+// prüft das Protokoll vor dem Anhängen).
+// DER BODEN (`erdbauLebt`; Schöpfer 9.12. 00:3x: „ein macher hat bei der omen evt. ausversehen abgebaut, ein loch in der aktuellen position
+// gemacht“ — die Grube am OMEN-Markt, Urheber unbekannt): jeder Akt eines Machers, der die Geschichte des Bodens änderte (`/akt` → `erdbau`,
+// die Tür bucht die Edits je Akt), wird ein Wort an ihn und an den Koordinator, mit Ort, Menge und dem Griff zurück; ein Akt, der kein
+// `erdbau` ist, stößt (das Versehen), der gewollte Erdbau spricht ohne Stoß. Der Spieler des Schöpfers gräbt nie in einem Akt.
+const NERV_WACHE = Object.freeze({ verwaistMs: 10 * 60e3, frischMs: 60e3, scheibeFolge: 2 });
+function erdbauLebt(v, t, o) {
+    const liste = t && Array.isArray(t.erdbau) ? t.erdbau : null;
+    if (!liste) return { zustand: v, worte: [] };
+    const bis = v ? v.bis : 0;
+    const neu = liste.filter((e) => e && e.nr > bis && (v || o.jetzt - e.um < NERV_WACHE.frischMs) && nervMacher(e.autor)).reverse();
+    const zustand = { bis: Math.max(bis, ...liste.map((e) => (e && e.nr) || 0)) };
+    const worte = neu.map((e) => {
+        const n = Math.abs(e.nach - e.vor);
+        const k = (e.neu || [])[0] || null;
+        const arten = [...new Set((e.neu || []).map((x) => ({ carve: "graben", fill: "füllen", ebne: "ebnen" })[x.mode] || x.mode))].join(", ");
+        // der Rückweg ist die Rücknahme des Ereignisses (vorlauf2), nie ein Gegen-Ereignis (Aufschütten ist ein drittes und lässt eine
+        // Schüttung über dem Gesetz); ohne Kennung (eine Seite vor vorlauf2) nennt `erdbau zeige` sie am Ort
+        const L = e.neu || [];
+        const zurueck = k ? ` — zurück: ${L.every((x) => x.kennung) ? L.map((x) => `\`erdbau zurueck ${x.kennung}\``).join(" · ") : `\`erdbau zeige ${k.x} ${k.z}\` nennt die Kennungen, dann \`erdbau zurueck <kennung>\``} (das Ereignis fällt aus der Geschichte)` : ""; // prettier-ignore
+        const ohne = L.filter((x) => x.kennung && !x.autor).length;
+        const gewollt = /^erdbau\b/.test(e.was);
+        return { an: [e.autor, `koordinator@${o.geraet}`], fall: WL().fallSchluessel({ klasse: "erdbau", tuer: o.tuer, taeter: [e.autor], blobs: [String(e.nr)] }), stoss: !gewollt, text: `${gewollt ? "ERDBAU" : "ROT ERDBAU"} WELT :${o.tuer} — Akt ${e.nr} (${e.autor} · ${e.was}) änderte den Boden bleibend: ${n} Edit${n === 1 ? "" : "s"} (${arten || "?"})${k ? ` bei ${k.x} ${k.z}, r ${k.r}` : ""}${gewollt ? "" : " — kein Erdbau-Akt, ein Versehen?"}${ohne ? ` — ${ohne} ohne Autor` : ""}${zurueck} (Fall Erdbau ${o.tuer}·${e.nr})` }; // prettier-ignore
+    });
+    return { zustand, worte };
+}
+
+Object.assign(WERKBANK_NAMEN, { werkBaum, werkBaumStand, werkSpuer, werkOffenSelbsttest, werkBaumEnde, werkArbeiterEnde, mappeGriff, mappeSeiteFern, mappeLesen, andonWorte, BILD_NERV, nervMacher, bildLesung, bildLebt, bildNervSelbsttest, NERV_WACHE, erdbauLebt }); // prettier-ignore
+module.exports = { binden: () => { ({ Absage, PORT, WERK, WERK_EIGEN_TAT, WL, buchVon, fernHost, fs, klonWert, opt, path, root, werkBlob, werkLinieAusFetch, werkRegung, werkbankRuf } = WERKBANK_NAMEN); } }; // prettier-ignore

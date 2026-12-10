@@ -1,0 +1,503 @@
+"use strict";
+// werkbank-blick-befehl.cjs — ein Teil der Werkbank (scripts/werkbank.cjs lädt die Teile der Reihe nach, jeder legt seine Namen in
+// werkbank-namen.cjs und bindet die der anderen, bevor ein Griff läuft): blickBefehl · teilenBefehl · BLICK_SPIELER · browserAnschluss · blickSelbsttest · schubUrteil
+const WERKBANK_NAMEN = require("./werkbank-namen.cjs");
+let { AA, ABNAHME_WEG, Absage, FREMD_FENSTER_MS, PORT, WERK_CODE, WERK_LIB, WL, abnahmeBasis, abnahmeBuchen, abnahmePatch, autorName, ergebnis, fs, gitDa, gitRuf, hat, jsonAb, opt, ordnerFuer, path, root, rufe, saisonWort, schauDruck, sleep, sprossenWechsel, stimmeNeu, stundeWort, stundeZeile, tuerOrt, werkBlob, werkbankRuf, zeitAblage } = WERKBANK_NAMEN; // prettier-ignore
+
+function schubUrteil(vor, nach, leitern, rotGesehen = null, seit = 0, jetzt = Date.now()) {
+    const V = new Map(vor.sprossen || []), N = new Map(nach.sprossen || []); // prettier-ignore
+    const JV = new Map(vor.sprossenJe || []), JN = new Map(nach.sprossenJe || []); // prettier-ignore
+    const rotW = (w) => (w && !/^STILL: /.test(w) ? String(w).split(", ") : null);
+    const urteil = new Map();
+    const richte = (id) => {
+        if (urteil.has(id)) return urteil.get(id);
+        const v = rotW(V.get(id)), n = rotW(N.get(id)), jv = JV.get(id), jn = JN.get(id); // prettier-ignore
+        // je Wort der schlechteste Wert vor ↔ nach (`[wort, wert, richtung, soll]`): schlechter heißt weiter vom Soll in seiner Richtung
+        const schlechter = (jn?.masse || []).filter(([w, x, r]) => { const a = (jv?.masse || []).find((m) => m[0] === w); return a && x !== null && a[1] !== null && (r === "≤" || r === "<" ? x > a[1] : x < a[1]); }).map(([w, x]) => `${w} ${(jv.masse.find((m) => m[0] === w) || [])[1]} → ${x}`); // prettier-ignore
+        const rotOrte = (jn?.orte || []).filter(([, w]) => w).map(([o]) => o);
+        const kannte = new Set((jv?.orte || []).map(([o]) => o));
+        const zuletzt = rotGesehen ? rotGesehen.get(id) : null;
+        let u = null;
+        if (leitern.has(id.replace(/ S\d+$/, ""))) u = null;
+        else if (v && n && n.every((w) => v.includes(w)) && !schlechter.length) u = `stand vor deinem Tausch schon ROT (${v.join(", ")}), kein Wert schlechter`; // prettier-ignore
+        else if (jv && rotOrte.length && rotOrte.every((o) => !kannte.has(o))) u = `reißt nur an Orten, die die Welt erst nach dem Tausch sah (${rotOrte.slice(0, 3).join(", ")}) — sie kippt am Ort des Spielers, nicht an deinem Kopf`; // prettier-ignore
+        else if (!schlechter.length && zuletzt != null && zuletzt < seit && seit - zuletzt <= FREMD_FENSTER_MS) u = `die Welt trug sie ROT vor deinem Kopf (zuletzt vor ${Math.round((jetzt - zuletzt) / 1000)} s)`; // prettier-ignore
+        const r = { eigen: !u, grund: u && `${u}, dein Kopf trägt die Leiter nicht`, schlechter };
+        urteil.set(id, r);
+        return r;
+    };
+    const aus = { eigen: [], fremd: [] };
+    const nimm = (z, id) => {
+        const r = richte(id);
+        if (r.eigen) aus.eigen.push(r.schlechter.length ? `${z} — schlechter: ${r.schlechter.join(", ")}` : z);
+        else aus.fremd.push(`${z} — ${r.grund}`);
+    };
+    for (const z of stimmeNeu(vor, nach, true)) {
+        const m = /^Bruch-Buch: SPROSSE (\S+ S\d+) ROT: /.exec(z);
+        if (m) nimm(z, m[1]);
+        else aus.eigen.push(z);
+    }
+    for (const z of sprossenWechsel(vor.sprossen, nach.sprossen)) if (/: GRÜN → ROT/.test(z)) nimm(z, z.replace(/^SPROSSE (.+?): .*$/, "$1"));
+    return aus;
+}
+
+// DIE HELLIGKEIT EINES PNG (`pngHelle(puffer)` → { mittel, max, n } in Luma 0–255, Rec. 709): 8 bit, RGB oder RGBA, ohne Zeilensprung
+// — der kleine Schnappschuss der Leinwand-Mitte, an dem der Blick ein schwarzes Bild beim Namen nennt (kein Dekoder im Baum). `aus`
+// [x0, y0, x1, y1] (Pixel, x1/y1 ausschließlich): nur dieser Ausschnitt zählt — die Mitte im ganzen Bild des Compositors (`leinwandMitte`)
+function pngHelle(png, aus = null) {
+    if (png.readUInt32BE(0) !== 0x89504e47) throw new Error("pngHelle: kein PNG");
+    let o = 8, W = 0, H = 0, typ = 0, tiefe = 0; // prettier-ignore
+    const idat = [];
+    while (o < png.length) {
+        const len = png.readUInt32BE(o), art = png.toString("latin1", o + 4, o + 8); // prettier-ignore
+        if (art === "IHDR") (W = png.readUInt32BE(o + 8)), (H = png.readUInt32BE(o + 12)), (tiefe = png[o + 16]), (typ = png[o + 17]);
+        if (art === "IDAT") idat.push(png.subarray(o + 8, o + 8 + len));
+        o += 12 + len;
+    }
+    const bpp = typ === 6 ? 4 : typ === 2 ? 3 : 0;
+    if (tiefe !== 8 || !bpp) throw new Error(`pngHelle: Farbtyp ${typ} · ${tiefe} bit wird nicht gelesen`);
+    const roh = require("zlib").inflateSync(Buffer.concat(idat));
+    const z = W * bpp;
+    const [x0, y0, x1, y1] = aus ? [Math.max(0, aus[0]), Math.max(0, aus[1]), Math.min(W, aus[2]), Math.min(H, aus[3])] : [0, 0, W, H];
+    if (!(x1 > x0 && y1 > y0)) throw new Error(`pngHelle: der Ausschnitt ${JSON.stringify(aus)} liegt nicht im Bild ${W} × ${H}`);
+    let vor = Buffer.alloc(z), summe = 0, max = 0, nullN = 0; // prettier-ignore
+    for (let y = 0; y < y1; y++) {
+        const f = roh[y * (z + 1)];
+        const zl = Buffer.from(roh.subarray(y * (z + 1) + 1, (y + 1) * (z + 1)));
+        for (let i = 0; i < z; i++) {
+            const a = i >= bpp ? zl[i - bpp] : 0, b = vor[i], c = i >= bpp ? vor[i - bpp] : 0; // prettier-ignore
+            const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c); // prettier-ignore
+            zl[i] = (zl[i] + [0, a, b, (a + b) >> 1, pa <= pb && pa <= pc ? a : pb <= pc ? b : c][f]) & 255;
+        }
+        if (y >= y0)
+            for (let x = x0; x < x1; x++) {
+                const l = 0.2126 * zl[x * bpp] + 0.7152 * zl[x * bpp + 1] + 0.0722 * zl[x * bpp + 2];
+                (summe += l), (max = Math.max(max, l)), (nullN += l < 0.5 ? 1 : 0);
+            }
+        vor = zl;
+    }
+    const n = (x1 - x0) * (y1 - y0);
+    return { mittel: +(summe / n).toFixed(2), max: Math.round(max), n, nullN }; // (`nullN`: die Pixel mit Luma 0, `schwarzUrteil`)
+}
+// DIE MITTE DER LEINWAND OHNE AUSSCHNITT (treiber 4; die Seite der 4851 stand 7.12. 05:04–05:20 Z auf 32 × 18 px): `Page.captureScreenshot`
+// mit `clip` stellt in Chrome die ANSICHT selbst um — content/browser/devtools/protocol/page_handler.cc `CaptureScreenshot`: im Zweig
+// `if (clip)` `widget_host->GetView()->SetSize(clip × scale)`, die alte Größe kommt erst in `ScreenshotCaptured` zurück, und das nur,
+// solange der Handler lebt (gebunden an `weak_factory_.GetWeakPtr()`). Ohne Sperre gegen zwei Aufnahmen und ohne Rückweg nach dem Ende
+// der Sitzung: zwei, die sich überlappen, merken sich die kleine Größe als die alte; eine Sitzung, die mitten in der Aufnahme geht,
+// lässt die kleine stehen. Belegt am Log der 4851: Akt 65 (die Übergabe 05:03:49 Z) hielt 2,0 s statt 0,7 s, die alte Tür löste den
+// Browser, während ihr Schnappschuss (32 px breit) lief — ab Akt 68 war jeder Blick 1 KB, und kein `clearDeviceMetricsOverride` erreicht
+// die Größe der Ansicht. Darum fragt NIE wieder ein Weg der Werkbank einen Ausschnitt: das kleine Bild kommt aus `Page.startScreencast`
+// mit `maxWidth`/`maxHeight` (derselbe page_handler.cc: `DetermineSnapshotSize` → `video_consumer_->SetMinAndMaxFrameSize`, der
+// Compositor skaliert, die Ansicht bleibt; `Disable` beim Ende der Sitzung stoppt ihn), die Mitte schneidet `pngHelle` aus.
+// (rein) `breite` die Breite der Mitte in Pixeln → { methode, params } des EINEN Aufrufs, den der Selbsttest gegen Chrome stellt
+const mitteWeg = (breite) => ({ methode: "Page.startScreencast", params: { format: "png", maxWidth: 2 * breite, maxHeight: 2 * breite, everyNthFrame: 1 } }); // prettier-ignore
+// (rein) die Mitte der Leinwand `l` [x, y, w, h] (CSS-Pixel) im Bild `W` × `H` des Compositors, dessen Ansicht `meta` (deviceWidth,
+// deviceHeight in CSS-Pixeln) trägt → [x0, y0, x1, y1] für `pngHelle`
+const mitteAus = ([x, y, w, h], meta, W, H) => {
+    const fx = W / (meta && meta.deviceWidth > 0 ? meta.deviceWidth : W), fy = H / (meta && meta.deviceHeight > 0 ? meta.deviceHeight : H); // prettier-ignore
+    return [Math.floor((x + w / 4) * fx), Math.floor((y + h / 4) * fy), Math.max(Math.floor((x + w / 4) * fx) + 1, Math.round((x + (3 * w) / 4) * fx)), Math.max(Math.floor((y + h / 4) * fy) + 1, Math.round((y + (3 * h) / 4) * fy))]; // prettier-ignore
+};
+// das kleine Bild der Mitte, bis zu `folge` Bilder nacheinander (ein weiteres nur, solange `weiter(hh)` es will), jedes höchstens `fristMs`
+// — `s.send(methode, params)` und `s.auf(h)` (der Hörer der Bilder, gibt seinen Abschied zurück) sind die Sitzung (puppeteer oder roh)
+// → [{ mittel, max, n, nullN }] | null (kein Bild binnen der Frist: ungelesen, nie ein Urteil)
+async function leinwandMitte(s, l, { breite, folge = 1, fristMs, weiter = () => false }) {
+    const bilder = [];
+    let weck = null;
+    const ab = s.auf((f) => {
+        void s.send("Page.screencastFrameAck", { sessionId: f.sessionId }).catch(() => {});
+        bilder.push(f);
+        if (weck) weck();
+    });
+    const naechstes = () => (bilder.length ? Promise.resolve(bilder.shift()) : Promise.race([new Promise((ja) => (weck = ja)).then(() => bilder.shift()), sleep(fristMs).then(() => null)])); // prettier-ignore
+    const w = mitteWeg(breite);
+    try {
+        await s.send(w.methode, w.params);
+        const hs = [];
+        for (let i = 0; i < folge; i++) {
+            const f = await naechstes();
+            if (!f) return null;
+            const png = Buffer.from(f.data, "base64");
+            const hh = pngHelle(png, mitteAus(l, f.metadata, png.readUInt32BE(16), png.readUInt32BE(20)));
+            hs.push(hh);
+            if (!weiter(hh)) break;
+        }
+        return hs;
+    } finally {
+        ab();
+        await s.send("Page.stopScreencast").catch(() => {});
+    }
+}
+// DAS SCHWARZE BILD IST KEIN ERFOLG (4851 4.12.: über der Leinwand stand `#webgpu-gate`, obwohl die Welt in WebGPU zeichnete; ohne
+// das Tor war die Leinwand im Schnappschuss schwarz — der Blick meldete es als Bild): ein sichtbares Tor oder eine Mitte der Leinwand
+// unter BLICK_SCHWARZ (die Luma eines unbeleuchteten Bildschirms; die dunkelste Nacht trägt Himmel, Sterne, Lichter darüber) wirft
+const BLICK_SCHWARZ = Object.freeze({ mittel: 2, max: 12 });
+// DER ANSCHLUSS AN DEN BROWSER EINER WERKBANK (die EINE Naht für den Bild-Posten der Folge und den Slave des Studios): `/status` der
+// Tür nennt das Profil der Sitzung (frei an der Tür), sein `DevToolsActivePort` den Browser-Endpunkt (der Endpunkt einer Seite weist
+// eine zweite Verbindung ab). Rohes CDP, flach: wer hier spricht, hängt sich NUR an Ziele, die er selbst nennt — kein Auto-Anhängen,
+// kein Halt neuer Ziele (puppeteer 24 `connect` setzt beides am ganzen Browser und fragt seinen Ziel-Filter erst NACH dem Anhängen:
+// cdp/TargetManager.js `initialize` · `#onAttachedToTarget`). → { cdp(methode, parameter, sitzung), hoere(f), ende(), profil }
+// EIN STUDIO HAT KEIN FENSTER (takt 11; Schöpfer 6.12. ≈ 19:00: „ihr habt das system wieder umgangen statt es robuster zu machen,
+// dadurch wieder parallelprozesse“): ein Studio zieht im Reiter der Werkstatt der Welt (`studio --halter`, werkstatt-hud `R.rahmen`)
+// und stirbt mit seinem Halter (`schluss` → `_werkstattSchliesse`). Jede Seite unter `/__baum/` als eigenes Fenster im Browser der
+// Hauptwerkbank stammt aus b915a76f (`Target.createTarget {newWindow}`, gefallen) — die Folge, die die Tür hält, schließt sie je Takt
+// und nennt sie beim Namen. → wie viele fielen
+async function studioFensterFallen(sag, port = PORT) {
+    const B = await browserAnschluss(port, "folge");
+    try {
+        const { targetInfos } = await B.cdp("Target.getTargets");
+        const weg = targetInfos.filter((t) => t.type === "page" && /^https?:\/\/[^/]+\/__baum\//.test(t.url));
+        for (const t of weg) await B.cdp("Target.closeTarget", { targetId: t.targetId }).catch(() => {});
+        if (weg.length) sag(`${weg.length} Studio-Fenster neben der Welt fiel${weg.length > 1 ? "en" : ""} (${weg.map((t) => new URL(t.url).pathname.split("/").slice(2, 5).join("/")).join(", ")}) — ein Studio zieht im Reiter der Werkstatt, nie in einem eigenen Fenster`); // prettier-ignore
+        return weg.length;
+    } finally {
+        B.ende();
+    }
+}
+async function browserAnschluss(port, wer) {
+    const s = await werkbankRuf(port, "/status");
+    const profil = s && s.boot && s.boot.profil;
+    if (!profil) throw new Error(`${wer}: die Werkbank :${port} nennt kein Profil — ${JSON.stringify(s).slice(0, 160)}`);
+    let dt;
+    try {
+        dt = fs.readFileSync(path.join(profil, "DevToolsActivePort"), "utf8").split(/\r?\n/);
+    } catch (e) {
+        throw new Error(`${wer}: das Profil ${profil} trägt keinen DevTools-Port — ${e.message}`);
+    }
+    const ws = new WebSocket(`ws://127.0.0.1:${dt[0]}${dt[1]}`);
+    const offen = new Map();
+    const hoerer = new Set();
+    let nr = 0;
+    let zu = null; // der Grund, sobald die Verbindung riss
+    // DIE FRAGE AN EINER TOTEN VERBINDUNG FÄLLT SOFORT, JEDE FRAGE HAT EINE FRIST (studio1 6.12.: `WebSocket.send` an einer
+    // geschlossenen Verbindung verwirft still — WHATWG, undici —, die Frage stand ewig offen: der Halter :4472 hing im `schluss`, seine
+    // Tür lebte weiter, der Ruf `studio terrain reihe` wartete ohne Ende). Band: puppeteer 24 `Connection.send` wirft nach dem Schließen
+    // sofort „Connection closed.“, jede Frage endet nach `protocolTimeout` (Vorgabe 180 000 ms) — hier CDP_FRIST_MS, die Frist des Rufers
+    const cdp = (method, params, sessionId, frist = CDP_FRIST_MS) =>
+        new Promise((ja, nein) => {
+            if (zu || ws.readyState !== 1) return nein(new Error(`${wer}: ${method} an einer toten Verbindung — ${zu || "der Browser der Werkbank :" + port + " ist nicht verbunden"}`)); // prettier-ignore
+            const id = ++nr;
+            const uhr = setTimeout(() => offen.delete(id) && nein(new Error(`${wer}: ${method} — der Browser antwortete nicht binnen ${frist / 1000} s`)), frist); // prettier-ignore
+            uhr.unref?.();
+            offen.set(id, { ja: (x) => (clearTimeout(uhr), ja(x)), nein: (e) => (clearTimeout(uhr), nein(e)), method });
+            ws.send(JSON.stringify({ id, method, params: params || {}, ...(sessionId ? { sessionId } : {}) }));
+        });
+    ws.onmessage = (m) => {
+        const d = JSON.parse(m.data);
+        if (d.id === undefined) return hoerer.forEach((h) => h(d));
+        const o = offen.get(d.id);
+        if (!o) return;
+        offen.delete(d.id);
+        if (d.error) o.nein(new Error(`${wer}: ${o.method} — ${d.error.message}`));
+        else o.ja(d.result);
+    };
+    await new Promise((ja, nein) => ((ws.onopen = ja), (ws.onerror = (e) => nein(new Error(`${wer}: der DevTools-Port ${dt[0]} nahm die Verbindung nicht — ${e.message || "Fehler"}`))))); // prettier-ignore
+    // reißt die Verbindung, fällt jede offene Frage beim Namen, und die Hörer erfahren es (`__zu`)
+    ws.onclose = () => {
+        zu = `der Browser der Werkbank :${port} schloss die Verbindung`;
+        for (const o of offen.values()) o.nein(new Error(`${wer}: ${zu} (${o.method})`));
+        offen.clear();
+        hoerer.forEach((h) => h({ method: "__zu" }));
+    };
+    return { cdp, hoere: (h) => hoerer.add(h), ende: () => ws.close(), profil, offen: () => !zu };
+}
+// die Frist EINER Frage an den Browser (ms): darüber ist sie ein Fehler beim Namen, nie ein Hänger (der Rufer des Studios wird nach
+// STUDIO_STUMM_MS laut — die Frage endet davor)
+const CDP_FRIST_MS = 25000;
+// die Seite der Welt im Browser einer Werkbank (rein): `index.html` an der Wurzel des Servers, nie ein Studio unter /worlds/
+const istWeltSeite = (url) => /^https?:\/\/[^/]+\/index\.html(?:[?#]|$)/.test(String(url || ""));
+
+// ── DER BLICK DES SPIELERS (`blick [--gier <rad>] [--nick <rad>] [--datei f.jpg]`, fluss 5.12. nach der Vorlage der GTX
+// `koordination:bericht/0512-werkzeug/blick-spieler.cjs`): ein Bild der Welt ist erst ein Befund, wenn seine Kamera bekannt ist und
+// die Welt steht (DENKWEISE, Rückfall-Zeichen der GTX und Radeon). EIN Akt über `/akt` und `/eval` der Tür, kein Neustart der
+// Werkbank: die Kamera der ersten Person mit Gier und Nick (ohne Angabe die des Spielers), nach BLICK_BILDER Bildern der Frame
+// NACH dem letzten Pass auf die Leinwand (≤ 1280 × 720, JPEG) — Pose, Alter seit dem Laden, `_weltOffen()` und die Tür in der Antwort
+// und in `<bild>.abnahme.json`. VERWEIGERT, solange ein Feld von `_weltOffen()` nicht 0 ist: kein Bild, die offenen Felder beim Namen;
+// das Warten liegt beim Rufer, nie in der eval. Sicht, Gier und Nick stehen nach dem Bild wieder, wie der Spieler sie trug.
+// Profis: Playwright `toHaveScreenshot` nimmt ein Bild erst, wenn zwei Bilder nacheinander gleich sind (Animationen aus, Schwelle
+// 0,2 je Pixel) — feste Kamera und stehende Szene vor dem Vergleich; die Welt weht und lebt, ihr „steht“ ist `_weltOffen()` = 0
+const BLICK_BILDER = 20;
+// DIE KURZE SPANNE (fluss 25, Koordinator 5.12. 23:31): an der lebenden Meister-Welt steht `_weltOffen()` nie auf 0 — `leute` wuchs
+// 1 274 → 1 431 in einer Minute (gelesen 23:35–23:38), der Blick wartete 120 s und fiel ohne Bild. Gewartet wird höchstens BLICK_WARTE.s
+// auf die Felder, die das Bild an der Pose braucht (alle außer BLICK_HINTERGRUND — die Leute wachsen im Hintergrund nach); danach
+// nimmt der Blick das Bild TROTZDEM (`trotz`) und schreibt die offenen Felder in Antwort und Abnahme. Band: Playwright
+// `toHaveScreenshot` wartet 5 s auf zwei gleiche Bilder und urteilt dann, es wartet nie unbegrenzt
+const BLICK_WARTE = Object.freeze({ s: 20, alleMs: 1000 });
+const BLICK_HINTERGRUND = ["leute"];
+const BLICK_SPIELER = (gier, nick, bilder = BLICK_BILDER, trotz = false) => `const st = r.state, TH = T || window.THREE;
+    const o = typeof r._weltOffen === "function" ? r._weltOffen() || {} : null, offen = {};
+    const alter = { seitLadenS: +(performance.now() / 1000).toFixed(1), spielZeit: +(+st.spielZeit || 0).toFixed(1), uhr: typeof st.timeOfDay === "number" ? +((((st.timeOfDay % 1) + 1) % 1) * 24).toFixed(2) : null, saison: st.season ?? null };
+    if (!o) return { verweigert: "die Welt trägt kein _weltOffen()", offen, alter };
+    for (const k in o) if (o[k]) offen[k] = o[k];
+    const weltOffen = { ...o };
+    if (Object.keys(offen).length && !${!!trotz}) return { verweigert: "die Welt baut noch", offen, weltOffen, alter };
+    const R = st.renderer, cam = st.camera;
+    if (!R || !cam) return { verweigert: "die Welt trägt keinen Renderer oder keine Kamera", offen, weltOffen, alter };
+    const vor = { modus: st.cameraMode, gier: st.yaw, nick: st.pitch };
+    const soll = { modus: "first", gier: ${gier == null ? "vor.gier" : +gier}, nick: ${nick == null ? "vor.nick" : +nick} };
+    const orig = R.render;
+    let n = 0, fang = false, kand = null, bild = null, pk = null, pose = null;
+    const haltePose = () => { cam.updateMatrixWorld(true); const p = cam.getWorldPosition(new TH.Vector3()), d = cam.getWorldDirection(new TH.Vector3());
+        const L = st.playerMesh && st.playerMesh.position;
+        return { modus: st.cameraMode, gier: +(+st.yaw).toFixed(3), nick: +(+st.pitch).toFixed(3), fov: cam.fov, kamera: p.toArray().map((v) => +v.toFixed(2)),
+            blick: d.toArray().map((v) => +v.toFixed(3)), spieler: L ? [L.x, L.y, L.z].map((v) => +v.toFixed(2)) : null }; };
+    try {
+        if (vor.modus !== soll.modus) r.setCameraMode(soll.modus);
+        st.yaw = soll.gier; st.pitch = soll.nick;
+        if (vor.modus !== soll.modus || vor.gier !== soll.gier || vor.nick !== soll.nick) await new Promise((ok) => setTimeout(ok, 1500));
+        R.render = function (szene, kamera, ...x) {
+            if (kamera === cam) { if (kand && !bild) (bild = kand), (pose = pk); if (++n === ${+bilder}) fang = true; }
+            const v = orig.call(this, szene, kamera, ...x);
+            // nur ein Pass auf die Leinwand zählt (nie ein Ziel wie Schatten oder Spiegel); der letzte vor dem nächsten Spieler-Pass gilt
+            if (fang && !bild && !(R.getRenderTarget && R.getRenderTarget())) {
+                const L = R.domElement, s = Math.min(1, 1280 / L.width, 720 / L.height), c = document.createElement("canvas");
+                [c.width, c.height] = [Math.round(L.width * s), Math.round(L.height * s)];
+                c.getContext("2d").drawImage(L, 0, 0, c.width, c.height);
+                kand = c.toDataURL("image/jpeg", 0.9); pk = pk || haltePose();
+            }
+            return v; };
+        const t0 = performance.now();
+        // ruht die Welt unter einem Studio der Werkstatt (ihre Schleife steht), tickt der Blick sie selbst — er stirbt nie an ihr
+        const ruht = () => r._werkstatt && r._werkstatt.ruhe;
+        while (!bild && performance.now() - t0 < 20000) { if (ruht()) r._gameLoopTick(performance.now()); await new Promise((ok) => setTimeout(ok, ruht() ? 16 : 50)); }
+    } finally {
+        R.render = orig;
+        [st.yaw, st.pitch] = [vor.gier, vor.nick];
+        if (st.cameraMode !== vor.modus) r.setCameraMode(vor.modus);
+    }
+    const zurueck = st.cameraMode === vor.modus && st.yaw === vor.gier && st.pitch === vor.nick;
+    // DER DAUMEN DES BILDS (platz7 9.12.): die Luma auf 64 × 36, dasselbe Maß wie „das Bild zeigt nichts“ — das Urteil der Serie
+    // (fahrt.cjs blickSerie) liest ihn in node, ohne das JPEG zu entschlüsseln
+    let daumen = null;
+    if (bild) {
+        const im = new Image(); im.src = bild; await im.decode();
+        const k = document.createElement("canvas"); [k.width, k.height] = [64, 36];
+        const g = k.getContext("2d", { willReadFrequently: true }); g.drawImage(im, 0, 0, 64, 36);
+        const d = g.getImageData(0, 0, 64, 36).data; daumen = [];
+        for (let i = 0; i < d.length; i += 4) daumen.push(Math.round(10 * (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2])) / 10);
+    }
+    return { bild, n, pose, weltOffen, alter, zurueck, vor, daumen, ...(${!!trotz} && { offen, trotz: true }) };`;
+// DER BEFUND EINER ANTWORT (rein, der Selbsttest liest ihn): Bild nur aus einer Antwort ohne offenes Feld, sonst der Grund beim Namen
+function blickBefund(a) {
+    const e = (a && a.ergebnis) || null;
+    if (!e) return { bild: null, grund: `die Tür gab kein Ergebnis — ${String((a && a.fehler) || JSON.stringify(a)).slice(0, 200)}` };
+    const offen = Object.entries(e.offen || {}).filter(([, v]) => v);
+    if (e.verweigert || (offen.length && !e.trotz))
+        return { bild: null, grund: `VERWEIGERT: ${e.verweigert || "die Welt baut noch"}${offen.length ? ` — offen ${offen.map(([k, v]) => `${k} ${v}`).join(" · ")}` : ""}`, offen: Object.fromEntries(offen), e }; // prettier-ignore
+    if (!e.bild) return { bild: null, grund: `kein Frame binnen 20 s (${e.n || 0} Bilder der Spieler-Kamera) — läuft der Loop der Welt?`, e };
+    return { bild: Buffer.from(String(e.bild).split(",")[1] || "", "base64"), grund: null, e, ...(offen.length && { offen: Object.fromEntries(offen) }) };
+}
+// DER VERDACHT (rein, platz7 9.12.): wann ein Einzelbild lügen kann — eine Fläche (σ des Daumens unter BLICK_SERIE.flaecheSigma), eine Welt
+// jünger als BLICK_VERDACHT.weltS (die Ankunft baut), ein Tausch jünger als BLICK_VERDACHT.tauschS (die Welt leitet neu ab) → [Grund]
+const BLICK_VERDACHT = Object.freeze({ weltS: 120, tauschS: 10 });
+const blickTauschS = (tausch) => Math.min(Infinity, ...(tausch || []).map((t) => (Number.isFinite(t.seitS) ? t.seitS : Infinity)));
+function blickVerdacht({ e, tausch, flaeche }) {
+    const g = [];
+    if (flaeche && flaeche.leer) g.push(`Fläche (σ ${flaeche.sigma} Luma)`);
+    if (e && e.alter && e.alter.seitLadenS < BLICK_VERDACHT.weltS) g.push(`Welt seit ${e.alter.seitLadenS} s`);
+    const ts = blickTauschS(tausch);
+    if (ts < BLICK_VERDACHT.tauschS) g.push(`Tausch vor ${ts} s`);
+    return g;
+}
+async function blickBefehl() {
+    const t0 = Date.now();
+    const zahl = (k) => (opt(k) == null ? null : Number(opt(k)));
+    const [gier, nick] = [zahl("--gier"), zahl("--nick")];
+    if ([gier, nick].some((v) => v !== null && !Number.isFinite(v))) throw new Absage("blick: --gier und --nick nehmen Radiant (Zahl)");
+    const akt = await rufe("/akt").catch((e) => ({ fehler: e.message, absage: e instanceof Absage }));
+    if (akt.fehler) throw new (akt.absage ? Absage : Error)(`blick: die Tür ${tuerOrt("/eval")} antwortet nicht — ${akt.fehler}`, { hilfe: "" });
+    const tuer = { welt: akt.welt ? String(akt.welt).slice(0, 10) : null, halter: akt.halter || null, ungebucht: (akt.tausch || []).filter((t) => !t.gebucht).map((t) => `${t.nr} ${t.autor} ${t.datei}`) }; // prettier-ignore
+    // DER BLICK WARTET LESEND, NIE ABGEWIESEN (fluss 24; Meister 5.12.: ein Blick fiel 35-mal „die Welt baut noch“ — jeder Versuch ein
+    // Akt in der Reihe): solange `_weltOffen()` ein Feld trägt, fragt der Rufer neben der Reihe (`/lesen`, je BLICK_WARTE.alleMs) und
+    // nimmt die Tür erst, wenn die Welt steht; bis `--warte` s (BLICK_WARTE.s). Band: Kubernetes readiness — der Verkehr geht erst an
+    // einen Dienst, der bereit IST, die Probe fragt, nie der Auftrag
+    const warteBis = t0 + 1000 * Number(opt("--warte", BLICK_WARTE.s));
+    let B = null, abgewiesen = 0, gesagt = 0; // prettier-ignore
+    for (;;) {
+        const w = await rufe("/lesen", { code: `const o = typeof r._weltOffen === 'function' ? r._weltOffen() || {} : {}; return Object.fromEntries(Object.entries(o).filter((e) => e[1] && !${JSON.stringify(BLICK_HINTERGRUND)}.includes(e[0])));`, name: "blick-steht" }).catch((e) => ({ fehler: e.message })); // prettier-ignore
+        const offen = w && w.ergebnis && Object.keys(w.ergebnis).length ? w.ergebnis : null;
+        const trotz = Date.now() > warteBis;
+        if (!offen || trotz) {
+            // `gier`/`nick` reisen beim Namen mit: über den Raum baut der Wächter dort den Code aus ihnen (tuer1, RAUM_RUF.evalNamen)
+            const roh = await rufe("/eval", { code: BLICK_SPIELER(gier, nick, BLICK_BILDER, true), name: "blick-spieler", stunde: stundeWort(), saison: saisonWort(), gier, nick }); // prettier-ignore
+            B = Object.assign(blickBefund(roh), { stunde: (roh && roh.stunde) || null });
+            if (B.bild || !B.offen || trotz) break;
+            abgewiesen++;
+        } else if (Date.now() - gesagt > 15000) {
+            console.error(`BLICK ${tuerOrt("/eval")} wartet lesend auf die stehende Welt — offen ${Object.entries(offen).map(([k, v]) => `${k} ${v}`).join(" · ")} (seit ${Math.round((Date.now() - t0) / 1000)} s, bis ${Math.round((warteBis - t0) / 1000)} s)`); // prettier-ignore
+            gesagt = Date.now();
+        }
+        await sleep(BLICK_WARTE.alleMs);
+    }
+    if (abgewiesen) console.error(`BLICK ${tuerOrt("/eval")}: ${abgewiesen}× nach dem Lesen doch offen (die Welt regte sich zwischen Lesen und Akt)`);
+    const e = B.e || {};
+    const al = e.alter ? `Welt seit ${e.alter.seitLadenS} s geladen, Spielzeit ${e.alter.spielZeit} s` : "Alter unbekannt";
+    const tz = `Tür: Welt ${tuer.welt || "?"}${tuer.halter ? ` · hielt Akt ${tuer.halter.nr} ${tuer.halter.autor} · ${tuer.halter.was}` : ""}${tuer.ungebucht.length ? ` · ungebucht ${tuer.ungebucht.join(", ")}` : " · kein ungebuchter Tausch"}`; // prettier-ignore
+    if (!B.bild) {
+        console.log(`BLICK ${tuerOrt("/eval")} ${B.grund} · ${al} · ${tz} — erneut rufen, wenn die Welt steht`);
+        process.exitCode = 2;
+        return;
+    }
+    const datei = zeitAblage(opt("--datei", ""), "blick", "jpg");
+    ordnerFuer(datei);
+    fs.writeFileSync(datei, B.bild);
+    const p = e.pose || {};
+    // DER BLICK ALS SERIE BEI VERDACHT (platz7 9.12., fahrt.cjs `blickSerie`): zeigt das Bild eine Fläche, ist die Welt jung oder ein
+    // Tausch frisch, nimmt der Griff dieselbe Pose noch zweimal über ≥ 2 s und einmal die Gegenrichtung (Gier + π) — ein gesunder Blick
+    // bleibt EIN Bild. Bis hier ging die braune Fläche an der OMEN (17:21–17:34, Gier −0,92) als „Schleier der Blende“ an einen Macher
+    const FS = require("./fahrt.cjs");
+    const verdacht = blickVerdacht({ e, tausch: akt.tausch, flaeche: FS.flaeche(e.daumen) });
+    let serie = null;
+    if (hat("serie")) verdacht.push("--serie");
+    if (verdacht.length && !hat("einzeln")) {
+        const nimm = async (g, n) => blickBefund(await rufe("/eval", { code: BLICK_SPIELER(g, n, BLICK_BILDER, true), name: "blick-spieler", stunde: stundeWort(), saison: saisonWort(), gier: g, nick: n })); // prettier-ignore
+        const bilder = [{ b: B, t: Date.now() }];
+        while (bilder.length < FS.BLICK_SERIE.n) {
+            await sleep(1000);
+            const b = await nimm(p.gier, p.nick);
+            if (!b.bild) break;
+            bilder.push({ b, t: Date.now() });
+        }
+        // der Gegen-Blick spiegelt die Sicht durch das Auge: Gier + π, Nick − (der Himmel über dir ↔ der Boden unter dir)
+        const gegen = await nimm(+(((p.gier + Math.PI + Math.PI) % (2 * Math.PI)) - Math.PI).toFixed(3), -p.nick || 0);
+        const vorn = datei.replace(/\.(jpe?g|png)$/i, "");
+        const dateien = bilder.slice(1).map((x, i) => (fs.writeFileSync(`${vorn}-s${i + 2}.jpg`, x.b.bild), `${vorn}-s${i + 2}.jpg`));
+        if (gegen.bild) fs.writeFileSync(`${vorn}-gegen.jpg`, gegen.bild), dateien.push(`${vorn}-gegen.jpg`); // prettier-ignore
+        const u = FS.blickSerie({ serie: bilder.map((x) => (x.b.e || {}).daumen), gegen: gegen.bild ? (gegen.e || {}).daumen : null, dauerS: (bilder[bilder.length - 1].t - bilder[0].t) / 1000 }); // prettier-ignore
+        serie = { verdacht, urteil: u.urteil, zeile: u.zeile, dBild: u.dBild, sigma: u.flaechen.map((f) => f && f.sigma), gegenSigma: u.gegen && u.gegen.sigma, dateien }; // prettier-ignore
+    }
+    // DER BELEG DES BILDS (werk 2, das Abnahme-Buch): was die Welt von diesem Autor trug (`/akt` tausch, je Datei der jüngste Blob) und
+    // der Code, mit dem dieser Akt lief — die Werkbank und ihre Bibliothek, dazu jede Datei des Baums, die vom Kopf der Welt abweicht
+    const traegt = {};
+    for (const t of akt.tausch || []) if (t.autor === autorName() && t.blob) traegt[t.datei] = t.blob;
+    const code = { "scripts/werkbank.cjs": WERK_CODE, ...Object.fromEntries(WERK_LIB()) };
+    const ab = akt.welt ? gitDa("diff", "--name-only", "--no-renames", String(akt.welt)) : null;
+    // die Änderung je Datei gegen die Linie unter dem Baum (`abnahmeBasis`: der Ref des Baums aus `lande`, origin/welt, FETCH_HEAD, der
+    // Kopf der Welt) — sie trägt das Bild über ein Umsetzen auf eine weitergelaufene Linie (`landeAbnahme`). JEDE Datei der eigenen
+    // Änderung steht im Code des Bilds (werk 5): kennt der Klon den Kopf der Welt nicht, fiel sie bis hier aus dem Beleg
+    const basis = abnahmeBasis({ welt: akt.welt });
+    const eigen = basis ? gitRuf("diff", "--name-only", "--no-renames", basis).stdout.split("\n").filter(Boolean) : [];
+    for (const d of [...(ab && ab.status === 0 ? ab.stdout.split("\n").filter(Boolean) : []), ...eigen]) code[d] = fs.existsSync(path.join(root, d)) ? werkBlob(fs.readFileSync(path.join(root, d))) : ABNAHME_WEG; // prettier-ignore
+    const zeile ={ bild: datei, wann: new Date().toISOString(), port: PORT, autor: autorName(), pose: p, alter: e.alter, weltOffen: e.weltOffen, ...(B.offen && { offen: B.offen }), zurueck: e.zurueck, vor: e.vor, tuer, bilder: e.n, ...(B.stunde && { stunde: B.stunde }), ...(serie && { serie }), traegt, code }; // prettier-ignore
+    const abnahme = datei.replace(/\.(jpe?g|png)$/i, "") + ".abnahme.json";
+    jsonAb(abnahme, zeile);
+    const patch = abnahmePatch(basis, eigen);
+    abnahmeBuchen({ art: "blick", tuer: PORT, welt: tuer.welt, bild: datei, abnahme, traegt, code, patch });
+    console.log(`BLICK ${tuerOrt("/eval")} ${datei} (${Math.round(B.bild.length / 1024)} KB, ${Date.now() - t0} ms) · Pose ${p.modus} Gier ${p.gier} Nick ${p.nick} fov ${p.fov} · Kamera ${(p.kamera || []).join(",")} → ${(p.blick || []).join(",")} · Spieler ${(p.spieler || []).join(",")}`); // prettier-ignore
+    const of = Object.entries(B.offen || {}).map(([k, v]) => `${k} ${v}`).join(" · ");
+    console.log(`  ${al} · ${of ? `TROTZ OFFEN nach ${Math.round((warteBis - t0) / 1000)} s: ${of}` : `_weltOffen() alle 0 (${Object.keys(e.weltOffen || {}).length} Felder)`} · Sicht ${e.zurueck ? "zurück wie vorher" : "NICHT zurück"} (${e.vor.modus}, Gier ${(+e.vor.gier).toFixed(3)}, Nick ${(+e.vor.nick).toFixed(3)}) · ${tz}`); // prettier-ignore
+    stundeZeile(B);
+    // DIE SERIE SPRICHT ZULETZT: LEER ist ein Bruch (Exit 1), IM ÜBERGANG kein Befund (Exit 2, erneut blicken), VERDECKT ein Ding vor dem Auge
+    if (serie) console.log(`  ${serie.zeile} · Verdacht: ${serie.verdacht.join(" · ")} · Bilder ${serie.dateien.map((d) => path.basename(d)).join(", ")}`); // prettier-ignore
+    else if (e.daumen) console.log(`  EIN BILD (kein Verdacht: σ ${(FS.flaeche(e.daumen) || {}).sigma}, Welt ${e.alter ? e.alter.seitLadenS : "?"} s, jüngster Tausch ${blickTauschS(akt.tausch)} s) — --einzeln nimmt nie eine Serie`); // prettier-ignore
+    else console.log("  OHNE DAUMEN: die Tür baut den Blick aus einem älteren Code (kein daumen) — kein Urteil der Serie");
+    if (!e.zurueck || (B.stunde && !B.stunde.ok) || (serie && serie.urteil === "LEER")) process.exitCode = 1;
+    else if (serie && serie.urteil === "IM ÜBERGANG") process.exitCode = 2;
+}
+function blickSelbsttest() {
+    const f = [];
+    const a = blickBefund({ ergebnis: { verweigert: "die Welt baut noch", offen: { chunks: 3, wald: 1 }, bild: "data:image/jpeg;base64,AAAA" } });
+    if (a.bild || !/chunks 3/.test(a.grund) || !/wald 1/.test(a.grund)) f.push(`ein offenes Feld gab ${a.bild ? "ein Bild" : "keinen Namen"}: ${a.grund}`);
+    const b = blickBefund({ ergebnis: { offen: { karten: 2 }, bild: "data:image/jpeg;base64,AAAA" } });
+    if (b.bild || !/karten 2/.test(b.grund)) f.push(`ein offenes Feld ohne Wort gab ein Bild: ${b.grund}`);
+    const c = blickBefund({ ergebnis: { offen: {}, bild: "data:image/jpeg;base64,/9j/AA==", n: 21 } });
+    if (!c.bild || c.bild[0] !== 0xff || c.grund) f.push("die stehende Welt gab kein Bild");
+    const d = blickBefund({ ergebnis: { offen: { leute: 1403, chunks: 2 }, trotz: true, bild: "data:image/jpeg;base64,/9j/AA==", n: 21 } });
+    if (!d.bild || !d.offen || d.offen.leute !== 1403) f.push("nach der kurzen Spanne gab die offene Welt kein Bild oder verschwieg ihre Felder");
+    if (blickBefund({ fehler: "eval brach" }).bild) f.push("ein Fehler der Tür gab ein Bild");
+    if (blickBefund({ ergebnis: { offen: {}, bild: null, n: 0 } }).bild) f.push("eine Antwort ohne Frame gab ein Bild");
+    // DER VERDACHT (platz7 9.12.): die Fläche der OMEN (σ 1,44), die junge Welt und der frische Tausch rufen die Serie, die stehende Welt nie
+    const alt = { alter: { seitLadenS: 1409.6 } };
+    if (blickVerdacht({ e: alt, tausch: [{ seitS: 575 }], flaeche: { leer: true, sigma: 1.44 } }).length !== 1) f.push("die Fläche der OMEN rief keine Serie");
+    if (blickVerdacht({ e: alt, tausch: [{ seitS: 575 }], flaeche: { leer: false, sigma: 39 } }).length) f.push("die stehende Welt rief eine Serie");
+    if (!blickVerdacht({ e: { alter: { seitLadenS: 30 } }, tausch: [], flaeche: null }).length) f.push("die junge Welt rief keine Serie");
+    if (!blickVerdacht({ e: alt, tausch: [{ seitS: 575 }, { seitS: 3 }], flaeche: null }).length) f.push("der frische Tausch rief keine Serie");
+    // die Welt-Seite, nie ein Studio-Slave im selben Browser
+    if (!istWeltSeite("http://localhost:4396/index.html") || !istWeltSeite("http://127.0.0.1:4490/index.html?welt=1")) f.push("istWeltSeite erkennt die Welt nicht");
+    if (istWeltSeite("http://127.0.0.1:53766/worlds/portale/index.html") || istWeltSeite("about:blank")) f.push("istWeltSeite nahm ein Studio oder eine leere Seite");
+    try {
+        new Function("r", "T", "return (async () => {" + BLICK_SPIELER(0.5, -0.1) + "\n})()");
+        new Function("r", "T", "return (async () => {" + BLICK_SPIELER(null, null) + "\n})()");
+        new Function("r", "T", "return (async () => {" + BLICK_SPIELER(null, null, BLICK_BILDER, true) + "\n})()");
+    } catch (e) {
+        f.push(`der Code des Blicks lässt sich nicht lesen: ${e.message}`);
+    }
+    return f;
+}
+
+// ── DAS TEILEN AN DER ZWEITEN SEITE (`teilen [<bauplan>] [--an <gerät>] [--provoziere] [--datei f.jpg]`, platz6, Schlange B10a;
+// scripts/lib/teilen.cjs): A (diese Tür) baut in der Werkstatt einen eigenen Bauplan aus <bauplan> + einem Teil und teilt ihn
+// (`teileWerk`), B (`--an omen`: die Tür des Geräts über den Raum, sonst dieselbe Tür) empfängt den Code mit der Geste des Empfängers
+// (`empfangeWerk`) und nimmt das erste Bild mit dem Werk und dasselbe ohne — Abdruck A = B, Pixel des Werks, Teilen → Bild; beide
+// Seiten nehmen Werk und Bauplan danach fort. `--provoziere` signiert bei A den Abdruck von Same + 1: der Nerv out of sync bei B feuert.
+// DAS BILDPAAR (`--paar --uhr <h> [--gier-a rad]`, platz6, Schlange B10a zweiter Lauf; Karte 2 erleben.schoepfen.teilen#2 „Bildpaar A ↔ B gleich ±
+// Rauschen“): beide Seiten zur selben Stunde (die Tür stellt die Welt-Uhr im Akt, UHR_WEG); B nimmt im Ich-Blick das erste ganze Bild,
+// dann empfängt A denselben Code und stellt sein freies Auge in B's Lage relativ zum Fuß des Werks (teilen.cjs `paar`) — dieselbe Pose an
+// zwei Türen, ohne einen Spieler zu versetzen. Urteil des Paars: Δ Lage des Auges zum Werk (cm), Δ Blick (°), das Werk ganz im Rahmen.
+const TEILEN_LIB = () => require("./teilen.cjs");
+async function teilenBefehl(a) {
+    const T = TEILEN_LIB(), WL = require("./wort.cjs");
+    const an = opt("--an", null);
+    const host = an ? Object.keys(WL.GERAETE).find((h) => h === an || WL.GERAETE[h].toLowerCase() === String(an).toLowerCase()) : null;
+    if (an && !host) throw new Absage(`teilen --an ${an}: kein Gerät dieses Namens (${Object.values(WL.GERAETE).join(" · ")})`);
+    if (host && host === WL.geraetHier()) throw new Absage(`teilen --an ${an}: das ist dieses Gerät — ohne --an empfängt dieselbe Tür`);
+    const quelle = a[1] && !String(a[1]).startsWith("--") ? a[1] : undefined;
+    const t0 = Date.now();
+    const A = ergebnis(await rufe("/eval", { code: T.teilenCodeA({ quelle, provoziere: hat("provoziere") }), name: "werk-teilen" }));
+    const msA = Date.now() - t0;
+    if (!A.ok) {
+        console.log(`TEILEN A ${tuerOrt("/eval")}: teilt nicht — ${A.grund || A.fehler}`);
+        process.exitCode = 1;
+        return;
+    }
+    console.log(`TEILEN A ${tuerOrt("/eval")} · Bauplan ${A.name} (${A.quelle} + 1 Teil = ${A.teile} Teile, Autor ${A.autor}) · Code ${A.laenge} Zeichen · Gestalt ${A.gestalt || "—"} · Abdruck ${A.abdruck} · ${A.ms} ms in der Seite, ${msA} ms Ruf`); // prettier-ignore
+    const gierB = opt("--gier", null) == null ? null : Number(opt("--gier"));
+    const stunde = stundeWort(), uhr = stunde == null ? {} : { stunde };
+    if (hat("paar") && !host) throw new Absage("teilen --paar: das Paar braucht die zweite Tür (--an omen)");
+    const tB = Date.now();
+    const rb = host ? await werkbankRuf(PORT, "/eval", { name: "werk-empfang", werkCode: A.code, gier: gierB, ...uhr }, undefined, null, { host }) : await rufe("/eval", { code: T.teilenCodeB(A.code, gierB), name: "werk-empfang", werkCode: A.code, gier: gierB, ...uhr }); // prettier-ignore
+    const wandB = Date.now() - tB;
+    const B = ergebnis(rb);
+    const wo = host ? `${WL.GERAETE[host]} über den Raum` : tuerOrt("/eval");
+    // Teilen → Bild: die Geste bei A bis zum ersten Bild mit Werk bei B — die Geste in der Seite von A (ohne die Reihe der Tür davor), der Weg zu B und zurück ganz (wandB − Dauer in der
+    // Seite von B), dazu die Zeit in B bis zum Bild: eine obere Schranke
+    // DER WEG DES SPIELS (platz6, B10a zweiter Lauf): über den Raum trägt die Schranke auch die Buchführung der fernen Tür vor und nach
+    // dem Akt (Wirkung, Uhr setzen und zurück: an der OMEN 0,7–3,8 s je Ruf, gemessen 9.12.) — sie ist das Messgerät, nie das Teilen.
+    // Gerichtet wird der Weg, den das Werk im Spiel geht: die Geste bei A, Hin und Rück des Raums (Wand des Rufers − Zeit der Tür dort,
+    // `fern.ms`), die Zeit in B vom Empfang bis zum ganzen Bild; ohne Raum (dieselbe Tür) ist der Weg 0
+    const msSchranke = B.ok && B.ganz ? A.ms + Math.max(0, wandB - B.dauer) + B.ganz.ms : null;
+    const msWeg = host ? (rb && rb.fern && Number.isFinite(rb.fern.ms) ? Math.max(0, wandB - rb.fern.ms) : null) : 0;
+    const msTeilen = B.ok && B.ganz && msWeg != null ? A.ms + msWeg + B.ganz.ms : msSchranke;
+    const u = T.teilenUrteil({ a: A, b: B, msTeilen });
+    let datei = null;
+    if (B.bild) {
+        datei = zeitAblage(opt("--datei", ""), "teilen", "jpg");
+        ordnerFuer(datei);
+        fs.writeFileSync(datei, Buffer.from(String(B.bild).split(",")[1] || "", "base64"));
+        jsonAb(datei.replace(/\.(jpe?g|png)$/i, "") + ".abnahme.json", { bild: datei, wann: new Date().toISOString(), autor: autorName(), a: { ...A, code: undefined, teileRoh: undefined }, b: { ...B, bild: undefined }, msTeilen, msWeg, msSchranke, wo, urteil: u }); // prettier-ignore
+    }
+    if (!B.ok) console.log(`TEILEN B ${wo}: empfängt nicht — ${B.grund || B.fehler} (${wandB} ms)`);
+    else console.log(`TEILEN B ${wo} · Empfang ${B.msEmpfang} ms · erstes Bild mit Werk: ${B.erstes ? `Bild ${B.erstes.bild} nach ${B.erstes.ms} ms` : `keines in ${B.bilder} Bildern`} · ganz: ${B.ganz ? `Bild ${B.ganz.bild} nach ${B.ganz.ms} ms (${B.ganz.zug})` : "nie"} · Rahmen ${(B.rahmen || []).join(",")} · Werk-Pixel ${B.pixel} (${B.anteil == null ? "?" : (100 * B.anteil).toFixed(2)} %, Rauschen ohne Werk ${B.rausch}) · Abdruck A ${A.abdruck} → B ${B.abdruck} (gesehen ${B.gesehen}${B.abdruck !== A.abdruck ? `` : ""}) · Teile A ≠ B ${T.teileAbweichung(A, B).length}${T.teileAbweichung(A, B).length ? ` (${T.teileAbweichung(A, B).slice(0, 4).join(" · ")})` : ""} · Gestalt B ${(B.empfangen && B.empfangen.gestalt) || "—"} · Ort ${(B.ort || []).join(",")} · Spur ${B.spur ? `${B.spur.baupl} Baupläne, ${B.spur.werke} Werke` : "?"} · Sicht ${B.zurueck ? "zurück" : "NICHT zurück"}${datei ? ` · Bild ${datei}` : ""}`); // prettier-ignore
+    console.log(`TEILEN → BILD ${msTeilen == null ? "—" : `${Math.round(msTeilen)} ms`} (Soll ≤ ${T.TEILEN.sollMs}; Geste ${A.ms} · Raum hin und rück ${msWeg == null ? "?" : msWeg} · Empfang bis ganz ${B.ganz ? B.ganz.ms : "—"} ms; Schranke mit der Buchführung der Tür ${msSchranke == null ? "—" : Math.round(msSchranke)} ms) · ${u.gruen ? "GRÜN" : `ROT: ${u.rot.join(" · ")}`}`); // prettier-ignore
+    if (!u.gruen || !B.zurueck) process.exitCode = 1;
+    if (!hat("paar") || !B.ok) return;
+    // DAS PAAR: A empfängt denselben Code zur selben Stunde, sein Auge in B's Lage zum Werk
+    const P = T.paarVon(B);
+    if (!P) return console.log(`PAAR: B nennt keine Pose oder keinen Ort des Werks — kein Paar`), (process.exitCode = 1);
+    // `--gier-a`: wohin A sich zum Empfang wendet (sein Werk braucht einen tragenden Ort vor ihm; die Pose des Paars nimmt das freie Auge)
+    const gierA = opt("--gier-a", null) == null ? gierB : Number(opt("--gier-a"));
+    // am Welt-Ort des Werks von B (Akt /schau: der Spieler von A geht hin, die Kopie steht auf B's Ort, der Akt bringt ihn heim) — dasselbe
+    // Licht fällt nur am selben Ort zur selben Stunde; der Spieler von A bleibt danach, wo er stand
+    const sA = await rufe("/schau", { x: B.pose.kamera[0], z: B.pose.kamera[2], warteS: opt("--warte", 30), stufen: null, innen: { weg: "/eval", last: { code: T.teilenCodeB(A.code, gierA, P), name: "werk-empfang", werkCode: A.code, gier: gierA, ...uhr } }, ...uhr }); // prettier-ignore
+    if (!sA || sA.fehler || !sA.innen) schauDruck(sA || {}, "eval");
+    const AA = sA && sA.innen ? ergebnis(sA.innen) : { ok: false, grund: `der Akt /schau am Ort von B trug nicht: ${(sA && sA.fehler) || "keine innere Antwort"}` };
+    console.log(`PAAR-ORT A ging ${sA && sA.schauS != null ? sA.schauS + " s" : "?"} an B's Ort ${B.pose.kamera[0]},${B.pose.kamera[2]} und heim · Kopie auf ${(AA.ort || []).join(",")} · Werk B ${(B.ort || []).join(",")}`); // prettier-ignore
+    const pu = T.paarUrteil({ b: B, a: AA, paar: P });
+    const paarDatei = datei ? datei.replace(/\.(jpe?g|png)$/i, "") + "-paar-a.jpg" : zeitAblage("", "teilen-paar-a", "jpg");
+    if (AA.paarBild) ordnerFuer(paarDatei), fs.writeFileSync(paarDatei, Buffer.from(String(AA.paarBild).split(",")[1] || "", "base64"));
+    if (datei) jsonAb(datei.replace(/\.(jpe?g|png)$/i, "") + ".abnahme.json", { bild: datei, paar: { a: AA.paarBild ? paarDatei : null, b: datei, stunde, pose: { a: AA.paarPose, b: B.pose }, ort: { a: AA.ort, b: B.ort }, drehung: { a: AA.drehung, b: B.drehung == null ? null : B.drehung }, rahmen: { a: AA.paarRahmen, b: B.rahmen }, urteil: pu }, wann: new Date().toISOString(), autor: autorName(), a: { ...A, code: undefined, teileRoh: undefined }, b: { ...B, bild: undefined }, aa: { ...AA, bild: undefined, paarBild: undefined }, msTeilen, msWeg, msSchranke, wo, urteil: u }); // prettier-ignore
+    console.log(`PAAR ${tuerOrt("/eval")} ↔ ${wo} · Stunde ${stunde == null ? "— (jede Seite ihre)" : stunde} · Werk-Ort Δ ${pu.ortCm} cm waagrecht, Fuß Δ ${pu.fussCm} cm · Pixel gleich ${AA.pixelTest && AA.pixelTest.anteil != null ? AA.pixelTest.anteil : "—"}, Größe ${AA.pixelTest && AA.pixelTest.groesse != null ? AA.pixelTest.groesse : "—"} · Auge zum Werk Δ ${pu.lageCm} cm · Blick Δ ${pu.blickGrad}° · Drehung A ${AA.drehung} / B ${B.drehung == null ? "?" : B.drehung} · Rahmen A ${(AA.paarRahmen && AA.paarRahmen.roh || []).join(",")} · B ${(B.rahmen || []).join(",")} · Werk A: Abdruck ${AA.abdruck}, Teile A ≠ A' ${T.teileAbweichung(A, AA).length} · Bild A ${AA.paarBild ? paarDatei : "—"} · ${pu.gruen ? "GRÜN" : `ROT: ${pu.rot.join(" · ")}`}`); // prettier-ignore
+    if (!pu.gruen) process.exitCode = 1;
+}
+
+Object.assign(WERKBANK_NAMEN, { schubUrteil, pngHelle, mitteWeg, mitteAus, leinwandMitte, BLICK_SCHWARZ, studioFensterFallen, browserAnschluss, CDP_FRIST_MS, istWeltSeite, BLICK_BILDER, BLICK_WARTE, BLICK_HINTERGRUND, BLICK_SPIELER, blickBefund, BLICK_VERDACHT, blickTauschS, blickVerdacht, blickBefehl, blickSelbsttest, TEILEN_LIB, teilenBefehl }); // prettier-ignore
+module.exports = { binden: () => { ({ AA, ABNAHME_WEG, Absage, FREMD_FENSTER_MS, PORT, WERK_CODE, WERK_LIB, WL, abnahmeBasis, abnahmeBuchen, abnahmePatch, autorName, ergebnis, fs, gitDa, gitRuf, hat, jsonAb, opt, ordnerFuer, path, root, rufe, saisonWort, schauDruck, sleep, sprossenWechsel, stimmeNeu, stundeWort, stundeZeile, tuerOrt, werkBlob, werkbankRuf, zeitAblage } = WERKBANK_NAMEN); } }; // prettier-ignore

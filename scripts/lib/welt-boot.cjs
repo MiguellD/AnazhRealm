@@ -3336,7 +3336,8 @@ async function selbsttest() {
         .map((f) => f.replace(/\\/g, "/"))
         .filter((f) => /\.cjs$/.test(f) && f !== "lib/welt-boot.cjs")
         .sort()
-        .map((f) => [f, ohneKommentare(ausDatei("scripts/" + f))]);
+        .map((f) => [f, ohneKommentare(ausDatei("scripts/" + f))])
+        .map(([f, c]) => [/^lib\/werkbank-[\w-]+\.cjs$/.test(f) ? "werkbank.cjs" : f, c]); // die Teile der Werkbank (platz8, A24a) heißen wie ihr Eingang
     const zwillinge = code.filter(([f, c]) => f !== "werkbank.cjs" && /\.on\("pageerror"/.test(c)).map(([f]) => f);
     // DIE NAMENS-WAND: die Namen der Seiten-Werkzeuge (`CODE_OF_SEITE`) gehören welt-boot — setzt ein Skript einen selbst, nimmt es
     // der Seite das Werkzeug oder liest das Werkzeug als seinen Schalter (diag-mp-sync hielt die Pumpe an `window.__ruht`, die
@@ -3349,7 +3350,7 @@ async function selbsttest() {
     // (Gebot 10, w13-gtx-proben): die Träger gegen die FREMD-Liste, eine leere Seite als „keiner“ — nach der Heilung von ci-kopf.cjs las
     // die Wand nur „ (FREMD ci-kopf.cjs)“, ohne zu sagen, dass der Träger fehlt und der Eintrag fällt; ein neuer Träger steht mit Datei
     const wand = (name, zw, fremd, gepflanzt, sauber) => {
-        const t = code.flatMap(([f, c]) => (zw(c) ? [f] : [])).join(", ");
+        const t = [...new Set(code.flatMap(([f, c]) => (zw(c) ? [f] : [])))].join(", ");
         const n = gepflanzt.filter(zw).length;
         return [t === fremd && n === 2 && !zw(sauber), `${name}: Träger ${t || "keiner"} statt FREMD ${fremd || "keiner"} · gepflanzt ${n}/2 gefasst`];
     };

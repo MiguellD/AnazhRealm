@@ -1,0 +1,478 @@
+"use strict";
+// werkbank-studio-befehl.cjs — ein Teil der Werkbank (scripts/werkbank.cjs lädt die Teile der Reihe nach, jeder legt seine Namen in
+// werkbank-namen.cjs und bindet die der anderen, bevor ein Griff läuft): studioBefehl · kopfBefehl · studioFern · studioAenderung · praegeBefehl · studioAbloesen
+const WERKBANK_NAMEN = require("./werkbank-namen.cjs");
+let { Absage, FAHRT_LIB, KOPF_NACH, PORT, RB_LIB, STUDIO_GLIED_MS, STUDIO_REITER, STUDIO_STUMM_MS, STUDIO_TUER, STUDIO_TUEREN, WERKBANK, WL, ablage, argv, ausDatei, autorName, fernHost, fleckZeile, fs, gitRuf, gitText, hat, jsonLesen, jsonSchreiben, opt, ordnerFuer, path, raumZugBuchen, raumZugNerv, root, rufe, sleep, stammLib, studioBildArt, studioCode, studioDrei, studioFelder, studioMeister, studioPoseZeile, studioSeite, studioSichten, studioWeltAkt, wacheBefehl, werkbankRuf, worteKopf, wundenKopf, zeitAblage } = WERKBANK_NAMEN; // prettier-ignore
+
+// DER WEG EINES ZUGS (rein): „getauscht in n ms“ mit den Namensräumen, oder „lud die Seite in n ms“ mit JEDER kalten Datei und ihrem
+// Grund (huelle `tausch`) — die fehlende Fähigkeit steht beim Namen in der Zeile, nie ein stilles Laden
+function studioWegZeile(o) {
+    const d = (o.getauscht || []).join(", ") || "nichts";
+    if (o.weg === "steht") return "die Seite stand (kein Buch geändert) — neu geschossen, nicht geladen";
+    if (o.weg === "brach") return `der Tausch brach (${d}) — die Seite steht mit dem alten Buch, nicht geladen`;
+    if (o.weg === "tausch") return `getauscht in ${o.tauschMs} ms: ${d}${o.tauschNs && o.tauschNs.length ? ` (${o.tauschNs.join(", ")} neu, die Seite stand)` : ""}${o.stehtMs != null ? ` · die Bühne zeichnete nach ${o.stehtMs} ms` : ""}`; // prettier-ignore
+    const k = (o.kalt || []).map((x) => (x.datei === "-" ? x.grund : `${x.datei}: ${x.grund}`)).join(" · ");
+    return `lud die Seite${o.ladeMs != null ? ` in ${o.ladeMs} ms` : ""}${o.getauscht && o.getauscht.length ? ` (geändert ${d})` : ""} — KALT ${k || "ohne Grund"}`; // prettier-ignore
+}
+// DIE ZEILEN EINES ZUGS (rein, `sieh` · `reihe` · `tausch`): Kopf · LAST · MASS · FEHLER · BILD
+function studioZugZeilen(o) {
+    if (!o) return ["STUDIO: noch kein Zug — erst `studio <name> reihe …`"];
+    return [
+        `STUDIO ${o.studio} · Zug ${o.nr} (${o.grund}${o.vorherZug ? `, Vorher = Zug ${o.vorherZug}` : ""}) · Speichern → Bild ${o.speichernBisBildS} s${o.schritte ? ` (${Object.entries(o.schritte).map(([k, v]) => `${k} ${(v / 1000).toFixed(1)}`).join(" · ")})` : ""} · ${studioWegZeile(o)} · Baum ${o.baum}${o.schmutzig && o.schmutzig.length ? " + " + o.schmutzig.join(", ") : ""}`, // prettier-ignore
+        ...(o.gleich && o.gleich.zeile ? ["  " + o.gleich.zeile] : []),
+        ...(o.weltWarten ? [`  WELT LUD: der Zug wartete ${o.weltWarten.s} s, bis die Welt stand${o.weltWarten.grund ? ` — ${o.weltWarten.grund}` : ""}`] : []), // prettier-ignore
+        ...(o.lastZeile ? ["  " + o.lastZeile] : []),
+        ...(o.massZeile ? ["  " + o.massZeile] : []),
+        ...(o.referenz || []).map((r) => `  ${RB_LIB().zeile(r)} · ${r.ms} ms · Werk: ${r.werkVon}`),
+        ...(o.korn || []).map((k) => `  KORN ${k.reihe} · ${k.zelle} · ${k.feld}: ${k.dE00 == null ? "" : `ΔE00 zur Ref ${k.dE00} (L* ${k.ton[0].toFixed(1)}) · `}${k.e20 == null ? "" : `E20 ${k.e20} %${k.zuRef == null ? "" : ` = ${k.zuRef} % der Referenz`} · `}${k.anteil} % ${k.hell ? "hell" : "dunkel"} · ΔE ${k.dE} · ΔL* ${k.dL} · σC* ${k.sdC} · Streckung ${k.streckung} · rund ${k.rund} · n ${k.n}`),
+        ...(o.strom || []).slice(0, 4).map((z) => `  STROM ${z}`),
+        ...(o.fahrt ? [`  ${o.fahrt.zeile}`, ...Object.entries(o.fahrt.dZahl || {}).map(([k, d]) => `    Δ${k} je Übergang ${d.map((x) => (x == null ? "—" : x)).join(" · ")}`), `    STREIFEN ${o.fahrt.bild || "keiner"}`] : []), // prettier-ignore
+        ...(o.fehler && o.fehler.length ? [`  FEHLER ${o.fehler.slice(0, 3).join(" | ")}`] : []),
+        `  BILD ${o.bild || "KEINS (der Bogen brach)"}`,
+        ...(o.welt ? o.welt.zeilen.map((z) => "  " + z.text) : []),
+    ];
+}
+// DER KOPF EINES KERNS (`kopf <kern>`, Schöpfer 5.12.: versteckte Prüfschleifen benennen und abbauen): ein Kopf an einem Kern mit
+// Goldens brauchte drei Griffe von Hand (Vertrag rot → MINT_FORCE → Umschlag rot → MINT_NUR_DATEN → beide noch einmal, ≈ 2 min am
+// vehicle-core). Ein Rot, das immer nur neu geprägt wird, ist ein Ritual: der Griff prägt beides in EINEM Lauf und nennt, WELCHE
+// Fälle gegen HEAD anders sind — der Macher liest, ob genau die Fälle seines Kopfs darin stehen. Für jeden Kern: trägt er einen
+// eigenen Vertrag mit Goldens (`scripts/diag-<kern>-contract.cjs`), prägt der ihn; der Umschlag (Rezepte · Welt-Parameter ·
+// Render-Konfig aller Kerne) folgt immer
+function kopfAnders(alt, neu) {
+    if (alt === neu) return null;
+    let A, N;
+    try {
+        A = alt ? JSON.parse(alt) : {};
+        N = JSON.parse(neu);
+    } catch {
+        return { von: null, namen: [] };
+    }
+    const feld = (j) => (j && j.cases && typeof j.cases === "object" ? j.cases : j && j.files && typeof j.files === "object" ? j.files : j || {});
+    const a = feld(A), n = feld(N); // prettier-ignore
+    return { von: Object.keys(n).length, namen: [...new Set([...Object.keys(a), ...Object.keys(n)])].filter((k) => JSON.stringify(a[k]) !== JSON.stringify(n[k])) };
+}
+// DAS PRÄGEN DER GENANNTEN FÄLLE (`praege <fall|muster> … --port <tür>`, fluss 27): die Seite des Workers aus DIESEM Baum, gebaut im
+// offenen Browser der stehenden Tür (`/praege`), geprägt mit derselben Lib wie mint-asset-goldens (`fingerprintMeshes`, der Winter auf
+// seinem Sommer, `stammLib.sha` ins Manifest) — byte-gleich zum eigenen Browser, ohne ihn. Ein Fall heißt wie seine Datei
+// (`birke-s7-L0-summer`), `*` trägt jedes Stück (`birke-*-L1-*`) über die Fälle des Manifests; ein Winter prägt seinen Sommer mit
+const PRAEGE_DIR = () => path.join(root, "spec", "asset-contract", "v1", "golden");
+function praegeFaelle(muster, vorhanden) {
+    const aus = new Set();
+    for (const m of muster) {
+        if (m.includes("*")) {
+            const re = new RegExp("^" + m.split("*").map((s) => s.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*") + "$");
+            for (const v of vorhanden) if (re.test(v)) aus.add(v);
+        } else if (/^[a-z]+-s\d+-L\d-(summer|winter)$/.test(m)) aus.add(m);
+        else throw new Absage(`praege: „${m}“ ist kein Fall (<art>-s<saat>-L<stufe>-<summer|winter>, \`*\` als Muster)`);
+    }
+    for (const f of [...aus]) if (f.endsWith("-winter")) aus.add(f.replace(/-winter$/, "-summer")); // der Winter trägt seinen Sommer als Index
+    const fall = (f) => { const [, presetId, seed, lod, season] = /^([a-z]+)-s(\d+)-L(\d)-(summer|winter)$/.exec(f); return { presetId, seed: +seed, lod: +lod, season }; }; // prettier-ignore
+    return [...aus].sort((x, y) => (x.endsWith("-summer") ? 0 : 1) - (y.endsWith("-summer") ? 0 : 1) || x.localeCompare(y)).map((f) => ({ f, c: fall(f) }));
+}
+async function praegeBefehl(a) {
+    const dir = PRAEGE_DIR();
+    const manifest = jsonLesen(path.join(dir, "manifest.json"));
+    const liste = praegeFaelle(a.filter((x) => !x.startsWith("--") && !/^\d+$/.test(x)), Object.keys(manifest.files).filter((f) => /-(summer|winter)\.json$/.test(f)).map((f) => f.slice(0, -5))); // prettier-ignore
+    if (!liste.length) throw new Absage("praege: kein Fall genannt — `praege birke-s7-L0-summer … --port <tür>`");
+    const H = require("./asset-worker-harness.cjs");
+    const t0 = Date.now();
+    const seite = await H.awSeite(4541 + (process.pid % 400));
+    let r;
+    try {
+        r = await rufe("/praege", { url: seite.url, faelle: liste.map((x) => x.c) });
+    } finally {
+        seite.close();
+    }
+    // die Tür nennt ihren Grund (GTX 6.12.: der erste Ruf nach dem Neustart der Tür brach mit „reading '0'“ ab — sie heilte noch)
+    if (!r || !Array.isArray(r.faelle) || r.faelle.length !== liste.length) throw new Error(`praege: die Tür :${PORT} prägte nicht — ${(r && r.fehler) || `${r && Array.isArray(r.faelle) ? r.faelle.length : "keine"} von ${liste.length} Fällen in der Antwort`}`); // prettier-ignore
+    const sommerVon = {};
+    const zeilen = [];
+    liste.forEach(({ f, c }, i) => {
+        const a2 = r.faelle[i];
+        if (!a2 || !a2.meshes || !a2.meshes.length) throw new Error(`praege: 0 Meshes für ${f}`);
+        const voll = { cv: 1, presetId: a2.presetId, seed: a2.seed, lod: a2.lod, meshes: H.fingerprintMeshes(a2.meshes) };
+        const sommer = c.season === "winter" ? sommerVon[f.replace(/-winter$/, "-summer")] : null;
+        if (c.season === "summer") sommerVon[f] = voll;
+        const json = JSON.stringify(sommer ? H.winterAufSommer(voll, sommer) : voll);
+        const datei = path.join(dir, f + ".json");
+        const alt = fs.existsSync(datei) ? ausDatei(datei) : null;
+        fs.writeFileSync(datei, json + "\n");
+        manifest.files[f + ".json"] = stammLib.sha(json);
+        zeilen.push(`  ${alt === json + "\n" ? "=" : alt == null ? "+ neu" : "✔ anders"} ${f}.json (${voll.meshes.length} Meshes)`);
+    });
+    jsonSchreiben(path.join(dir, "manifest.json"), manifest, 2, "\n");
+    console.log(`PRÄGE ${liste.length} Fälle im Browser der Tür :${PORT} · Bau ${((r.ms || 0) / 1000).toFixed(1)} s · gesamt ${((Date.now() - t0) / 1000).toFixed(1)} s · ${zeilen.filter((z) => !/^ {2}=/.test(z)).length} anders`); // prettier-ignore
+    console.log(zeilen.join("\n"));
+}
+function kopfBefehl(a) {
+    const kern = String(a[0] || "").replace(/-core(\.js)?$/, "");
+    const kerne = fs.readdirSync(root).filter((d) => /-core\.js$/.test(d)).map((d) => d.replace(/-core\.js$/, "")); // prettier-ignore
+    if (!kerne.includes(kern)) throw new Absage(`kopf: „${a[0] || ""}“ ist kein Kern dieses Baums — ${kerne.join(" · ")}`);
+    const t0 = Date.now();
+    const lauf = (datei, env) => {
+        const t = Date.now();
+        const r = require("child_process").spawnSync(process.execPath, [path.join("scripts", datei)], { cwd: root, env: { ...process.env, ...env }, encoding: "utf8", maxBuffer: 1 << 26, windowsHide: true }); // prettier-ignore
+        const alle = ((r.stdout || "") + (r.stderr || "")).trim().split("\n");
+        return { datei, exit: r.status, s: ((Date.now() - t) / 1000).toFixed(1), ende: alle.slice(-4), alle };
+    };
+    const vertrag = `diag-${kern}-contract.cjs`;
+    const eigen = fs.existsSync(path.join(root, "scripts", vertrag)) && /MINT_FORCE|goldenWand/.test(ausDatei(path.join(root, "scripts", vertrag)));
+    const laeufe = [];
+    if (eigen) laeufe.push(lauf(vertrag, { MINT_FORCE: "1" }));
+    // DIE MESH-GOLDENS FOLGEN DEM SCHNITT (phyto1, Fund 0880d69b1e): der Umschlag UND die Goldens des Asset-Vertrags der Arten, deren
+    // Wuchs der Kopf gegen die Linie erreicht (mint-asset-goldens `mintFolgt`; der Mint baut im Kanal der Brücke im Node-vm, kein
+    // Browser neben der offenen Welt). Bis hier prägte `kopf phyto` nur den Umschlag — der laubMantel-Kopf ließ die Mesh-Goldens der
+    // Birke alt, die Wand des Vertrags fiel erst in der CI.
+    const linie = gitRuf("merge-base", "HEAD", "origin/welt").stdout.trim();
+    const mint = lauf("mint-asset-goldens.cjs", { MINT_FORCE: "1", MINT_FOLGT: "1", MINT_BASIS: linie || "HEAD" });
+    laeufe.push(mint);
+    const folgt = (mint.alle.find((z) => /^MINT FOLGT:/.test(z)) || "").replace(/^MINT FOLGT: /, "");
+    const anders = gitText("status", "--porcelain", "--untracked-files=all", "--", "spec")
+        .split("\n")
+        .map((z) => z.trim().replace(/^\S+\s+/, ""))
+        .filter((d) => /golden\/.*\.json$/.test(d))
+        .map((d) => ({ d, x: kopfAnders(gitRuf("show", `HEAD:${d}`).stdout || "", ausDatei(path.join(root, d))) }))
+        .filter((e) => e.x);
+    // die Mesh-Goldens je Art in EINER Zeile (`<art>-s<same>-L<stufe>-<jahreszeit>.json`)
+    const meshJe = new Map();
+    for (const { d } of anders) {
+        const m = /^([a-z]+)-s\d+-L\d-(summer|winter)\.json$/.exec(path.basename(d));
+        if (m) meshJe.set(m[1], (meshJe.get(m[1]) || 0) + 1);
+    }
+    const teile = anders
+        .filter(({ d }) => !/^[a-z]+-s\d+-L\d-(summer|winter)\.json$/.test(path.basename(d)))
+        .map(({ d, x }) => {
+            const n = x.namen;
+            return `${path.basename(d)} ${n.length}${x.von != null ? " von " + x.von : ""} (${n.slice(0, 8).join(", ")}${n.length > 8 ? ", … +" + (n.length - 8) : ""})`;
+        });
+    if (meshJe.size) teile.push(`Mesh-Goldens ${[...meshJe].map(([art, n]) => `${art} ${n}`).join(", ")}`);
+    const rot = laeufe.filter((l) => l.exit !== 0);
+    console.log(`KOPF ${kern} · ${teile.length ? "anders gegen HEAD: " + teile.join(" · ") : "kein Fall anders gegen HEAD — der Kopf ändert keinen Vertrag"} · ${laeufe.map((l) => `${l.datei.replace(/\.cjs$/, "")} ${l.exit === 0 ? "GRÜN" : "ROT"} ${l.s} s`).join(" · ")} · geprägt: ${folgt || "?"}${eigen ? "" : " · kein eigener Vertrag des Kerns"} · ${((Date.now() - t0) / 1000).toFixed(1)} s`); // prettier-ignore
+    for (const l of rot) console.log(`  ROT ${l.datei} (Exit ${l.exit}):\n    ${l.ende.join("\n    ")}`);
+    process.exitCode = rot.length ? 1 : 0;
+}
+// das Lebenszeichen eines Halters (`/akt`, frei an seiner Tür) — mit Frist: eine stumme Tür ist `null`, nie ein Hänger
+// die Tür eines Halters steht an DIESEM Gerät — ihr Ruf reist nie an die Heim-Tür des Baums (tuer3; patina3: `studioAkt` aus einem OMEN-Heim fragte die Welt der OMEN)
+const STUDIO_HIER = Object.freeze({ hier: true });
+const studioAkt = (tuer, ms = 3000) => werkbankRuf(tuer, "/akt", {}, AbortSignal.timeout(ms), null, STUDIO_HIER).catch(() => null);
+// die letzte Zeile des Halters in seinem Protokoll (`[studio] <zeit> …`) — der Grund, mit dem er schloss oder riss
+function studioLetzteZeile(baum, tuer, muster = /\[studio\] /) {
+    try {
+        const d = path.join(path.dirname(root), baum, "artifacts", "werkbank", `studio-${tuer}.log`);
+        const z = fs.readFileSync(d, "utf8").split(/\r?\n/).filter((x) => muster.test(x));
+        return z.length ? z[z.length - 1].replace(/^\[studio\] /, "") : null;
+    } catch {
+        return null;
+    }
+}
+// DER ZUSTAND EINES SLAVES (rein, die Zeile von `studio` und der Rufer): aus seinem `/akt` und der letzten Zeile seines Protokolls →
+// { tot, text } — TOT ist der Halter, dessen Protokoll „schließt“ sagt, während seine Tür antwortet (die Leiche vor dem 6.12.: sein
+// `schluss` hing an einer Frage an die tote Verbindung), und der, dessen Glied länger als STUDIO_GLIED_MS läuft; SUCHT der, dessen
+// Verbindung riss (er sucht sie STUDIO_WIEDER_MS lang); ALT der ohne Lebenszeichen der Verbindung (Code vor dem 6.12.)
+function studioZustand(s, letzte) {
+    if (s.zu) return { tot: true, text: "SCHLIESST" };
+    if (letzte && /schließt: /.test(letzte)) return { tot: true, text: `TOT seit ${letzte.split(" ")[0]} (${letzte.replace(/^\S+ schließt: /, "")}) — die Tür antwortet noch, der Halter arbeitet nie mehr` }; // prettier-ignore
+    if (s.glied && s.glied.seitS * 1000 > STUDIO_GLIED_MS) return { tot: true, text: `HÄNGT: das Glied „${s.glied.was}“ läuft seit ${s.glied.seitS} s (Grenze ${STUDIO_GLIED_MS / 1000} s)` }; // prettier-ignore
+    if (s.verbindung && !s.verbindung.steht) return { tot: false, text: `SUCHT die Welt-Seite seit ${s.verbindung.seitS} s (${s.verbindung.grund})` };
+    if (!s.verbindung) return { tot: false, text: "ALT (Code ohne Lebenszeichen der Verbindung — sein nächster Ruf löst ihn ab)" };
+    return { tot: false, text: s.glied ? `arbeitet: ${s.glied.was} seit ${s.glied.seitS} s` : "" };
+}
+// DAS ABLÖSEN EINES SLAVES (studio1 6.12.: `ende` stand hinter dem hängenden Zug in der Kette, der Rufer wartete mit — der Halter
+// :4472 lebte als Leiche weiter, sein Rufer hing seit 10:05): `ende` mit Frist; antwortet die Tür nach STUDIO_STUMM_MS noch mit
+// DEMSELBEN Halter, beendet die Werkbank seinen Prozess (er hält keinen Browser — nur seine Tür und seinen Statik-Server; die Welt
+// und ihr Browser gehören der Hauptwerkbank) und schließt seinen Reiter in der Welt per Akt. → { war, wie, ms } oder null (nichts offen)
+async function studioAbloesen(tuer, grund) {
+    const s = await studioAkt(tuer);
+    if (!s) return null;
+    const t0 = Date.now();
+    await werkbankRuf(tuer, "/studio", { verb: "ende", grund }, AbortSignal.timeout(3000), null, STUDIO_HIER).catch(() => {});
+    // gezählte Blicke à 250 ms (gate:altlasten Warte-Wand): STUDIO_STUMM_MS auf das Verschwinden der Tür
+    for (let n = 0; n * 250 < STUDIO_STUMM_MS; n++) {
+        if (!(await studioAkt(tuer, 1000))) return { war: s, wie: "schloss auf ende", ms: Date.now() - t0 };
+        await sleep(250);
+    }
+    const noch = await studioAkt(tuer, 1000);
+    if (!noch) return { war: s, wie: "schloss auf ende", ms: Date.now() - t0 };
+    if (noch.pid !== s.pid) throw new Error(`studio: an der Tür :${tuer} steht inzwischen der Halter ${noch.pid} (statt ${s.pid}) — die Werkbank beendet keinen fremden`); // prettier-ignore
+    try {
+        process.kill(s.pid);
+    } catch (e) {
+        if (e.code !== "ESRCH") throw new Error(`studio: der Halter ${s.pid} an der Tür :${tuer} ließ sich nicht beenden — ${e.message}`);
+    }
+    for (let n = 0; n < 20 && (await studioAkt(tuer, 1000)); n++) await sleep(250);
+    if (await studioAkt(tuer, 1000)) throw new Error(`studio: der Halter ${s.pid} an der Tür :${tuer} lebt nach dem Beenden weiter`);
+    if (s.meister) await werkbankRuf(s.meister, "/eval", { code: `return typeof r._werkstattSchliesse === "function" ? (r._werkstattSchliesse(${JSON.stringify(STUDIO_REITER(tuer))}), true) : false;`, name: "studio-abloesen" }, AbortSignal.timeout(20000), null, STUDIO_HIER).catch(() => {}); // prettier-ignore
+    return { war: s, wie: `antwortete ${STUDIO_STUMM_MS / 1000} s nicht auf ende — die Werkbank beendete den Prozess`, ms: Date.now() - t0 };
+}
+// DER RUF AN DEN HALTER MIT LEBENSZEICHEN (studio1 6.12.: `studio terrain reihe` hing 47 min an einem Halter, dessen Verbindung tot
+// war): neben der Antwort liest der Rufer alle 2 s `/akt` — schweigt die Tür STUDIO_STUMM_MS, steht sie TOT oder HÄNGT ihr Glied, fällt
+// der Ruf laut mit dem Grund aus dem Protokoll des Halters; sucht der Halter die Welt-Seite, sagt der Rufer es auf stderr
+function studioRuf(tuer, weg, b) {
+    const ab = new AbortController();
+    let grund = null;
+    let gesagt = "";
+    let stumm = 0;
+    const wache = setInterval(async () => {
+        const s = await studioAkt(tuer, 1500);
+        if (!s) {
+            stumm += 2000;
+            if (stumm >= STUDIO_STUMM_MS) (grund = `der Halter an der Tür :${tuer} antwortet seit ${stumm / 1000} s nicht${(() => { const l = studioLetzteZeile(path.basename(root), tuer); return l ? ` — seine letzte Zeile: ${l}` : ""; })()}`), ab.abort(); // prettier-ignore
+            return;
+        }
+        stumm = 0;
+        const zs = studioZustand(s, studioLetzteZeile(s.baum || path.basename(root), tuer));
+        if (zs.tot) return void ((grund = `der Halter ${s.pid} an der Tür :${tuer}: ${zs.text} — \`studio ${s.studio || "<name>"} ende --tuer ${tuer}\` löst ihn ab`), ab.abort()); // prettier-ignore
+        if (/^SUCHT/.test(zs.text) && zs.text.replace(/\d+ s/, "") !== gesagt) (console.error(`[studio :${tuer}] ${zs.text}`), (gesagt = zs.text.replace(/\d+ s/, ""))); // prettier-ignore
+    }, 2000);
+    // jeder Ruf trägt den Namen seines Rufers: der Halter spricht danach unter IHM an der Tür (ein Macher mit neuem Namen erbt den Halter)
+    return werkbankRuf(tuer, weg, { ...b, ...(autorName() ? { autor: autorName() } : {}) }, ab.signal, null, STUDIO_HIER)
+        .catch((e) => {
+            throw grund ? new Error(`studio: ${grund}`) : /ECONNRESET|ECONNREFUSED|schloss ohne Antwort/.test(e.message) ? new Error(`studio: der Halter an der Tür :${tuer} endete während des Rufs — ${studioLetzteZeile(path.basename(root), tuer) || e.message}`) : e; // prettier-ignore
+        })
+        .finally(() => clearInterval(wache));
+}
+// DAS STUDIO AN DER GPU, DIE FREI IST (tuer3 8.12.; Schöpfer ≈ 16:00: „ein macher von hier aus, die studios und welt über die omen verteilen
+// kann“): bis hier öffnete jede Studio-Seite im Browser DIESES Geräts — aus einem Baum mit OMEN-Heim fragte `studioAkt` die Studio-Tür
+// über den Raum (die Antwort kam von der Welt der OMEN, der Rufer hielt sie für einen Halter und stürzte, Fund patina3), der Umweg hieß
+// `WERKBANK_PORT=4496`, und die Radeon trug Meister-Welt UND Studios (p95 50,5 ms), während die OMEN 0 Studios trug. Jetzt fährt `studio`
+// aus einem Baum, der an einem anderen Gerät arbeitet, als EIN Befehl an dessen Wächter (`/befehl`, wie `dort`): mit ihm reist die
+// Änderung des Baums gegen die Linie (`studioAenderung`, als Hunks wie der Tausch, `tauschAenderung`), der Wächter legt sie in den
+// Gast-Baum des Machers an SEINEM Gerät (`studioGastBaum`, ein Arbeitsbaum am Stand der Linie des Rufers), der Halter dort lädt die
+// Seite in den Browser SEINER Welt, und das Blatt des Zugs kommt als Datei zurück an dieselbe Stelle wie hier
+// (`artifacts/werkbank/studio-<tür>.jpg`). Speichern → `studio <name> sieh` trägt jede Änderung mit — der Halter dort sieht die
+// geschriebenen Dateien und fährt EINEN Zug. Band: VS Code Remote-SSH (die Oberfläche hier, der Server und die Werkzeuge dort, über die
+// Leitung nur, was sich änderte); rsync (Tridgell & Mackerras 1996): nur die Differenz reist, 24 MB → 2,26 MB
+const STUDIO_GAST = Object.freeze({ dateiMax: 4 << 20, nie: /^(artifacts|node_modules)\//, manifest: "gast-texte.json" });
+// (bis aufs Lesen) die Änderung des Baums gegen die Linie: { stand, texte: { datei: text | null (gelöscht) }, ohne: [binär oder zu groß] }
+async function studioAenderung() {
+    // drei Fragen an git zugleich (nacheinander 2,9 s an der Radeon, der größte Teil des Wegs Speichern → Bild vor dem Zug)
+    const frage = (...x) => new Promise((ja, nein) => require("child_process").execFile("git", x, { cwd: root, windowsHide: true, maxBuffer: 1 << 26 }, (e, o) => (e ? nein(new Error(`git ${x.join(" ")}: ${e.message}`)) : ja(String(o).trim())))); // prettier-ignore
+    // der Stand ist die Gabel des Baums mit der Linie (`merge-base`), nie ihr Kopf: zog die Linie weiter, trüge sonst jeder Ruf die Köpfe
+    // der anderen als Änderung mit, und der Gast-Baum spränge (gemessen 8.12.: 10 statt 5 Dateien, `checkout -f` 9,8 s im Weg Speichern → Bild)
+    // (Runde 3) EIN Gang über die Platte statt zwei: `status` nennt Geändertes und Neues gegen HEAD zugleich mit der Gabel, der Rest ist
+    // Baum gegen Baum ohne Platte (gemessen an der belasteten Radeon: merge-base 1,5 s, danach diff 2,0 s ‖ ls-files 0,8 s = 3,5 s)
+    // (`status -z` ungeschnitten: „ M <pfad>“ — die erste Spalte ist ein Leerzeichen, `frage` schnitte es)
+    const platteRoh = () => new Promise((ja, nein) => require("child_process").execFile("git", ["status", "--porcelain", "-z", "-uall", "--no-renames"], { cwd: root, windowsHide: true, maxBuffer: 1 << 26 }, (e, o) => (e ? nein(new Error(`git status: ${e.message}`)) : ja(String(o))))); // prettier-ignore
+    const [stand, platte] = await Promise.all([frage("merge-base", "HEAD", "origin/welt"), platteRoh()]);
+    const gebucht = await frage("diff", "--name-only", stand, "HEAD");
+    const [geaendert, neu] = [gebucht, platte.split("\0").filter((z) => z.length > 3).map((z) => z.slice(3)).join("\n")];
+    const namen = [...geaendert.split("\n"), ...neu.split("\n")].map((d) => d.trim()).filter((d) => d && !STUDIO_GAST.nie.test(d));
+    const texte = {};
+    const ohne = [];
+    for (const d of new Set(namen)) {
+        const p = path.join(root, d);
+        if (!fs.existsSync(p)) {
+            texte[d] = null;
+            continue;
+        }
+        const st = fs.statSync(p);
+        if (!st.isFile()) continue;
+        const b = st.size <= STUDIO_GAST.dateiMax ? fs.readFileSync(p) : null;
+        // ein Text ist, was als UTF-8 verlustfrei hin und zurück geht (werkbank.cjs selbst trägt ein NUL im Text)
+        const t = b && b.toString("utf8");
+        if (!b || !Buffer.from(t, "utf8").equals(b)) ohne.push(`${d} (${b ? "binär" : `${st.size} B`})`);
+        else texte[d] = t;
+    }
+    return { stand, texte, ohne };
+}
+// DER RUFER AM ANDEREN GERÄT: `studio <name> <verb> …` → `/befehl` an den Wächter von `host` (oder `--gast-hier`: derselbe Weg an DIESEM
+// Gerät, ohne Raum — der Vorversuch des Wegs an der eigenen Welt), Ausgabe und Ausgang wie hier, das Bild an seiner Stelle
+async function studioFern(host, a) {
+    const t0 = Date.now();
+    const [name, verb = "oeffne"] = a;
+    const { stand, texte, ohne } = await studioAenderung();
+    const bild = verb === "bild" ? zeitAblage(opt("--datei", ""), `studio-${name}`, "png") : ablage(`studio-${STUDIO_TUER}.jpg`);
+    const weg = (x, i, l) => !["--geraet", "--port", "--datei"].includes(x) && !["--geraet", "--port", "--datei"].includes(l[i - 1]) && x !== "--gast-hier";
+    // ohne Namen (`studio`: die Slaves jenes Geräts) reist nur der Befehl, kein Gast-Baum
+    const argv = [...process.argv.slice(2).filter(weg), ...(name ? ["--gast", path.basename(root), "--stand", stand] : [])];
+    if (!name) Object.keys(texte).forEach((d) => delete texte[d]);
+    const ort = host ? `${WL().GERAETE[host] || host} über den Raum` : "dieses Gerät (--gast-hier)";
+    const zahl = Object.keys(texte).length;
+    console.error(`STUDIO ${name} ${verb} → ${ort} (der Ruf stand ${process.uptime().toFixed(1)} s nach dem Start des Prozesses): ${zahl} Datei${zahl === 1 ? "" : "en"} des Baums gegen die Linie ${stand.slice(0, 10)}${ohne.length ? ` · bleiben hier: ${ohne.join(", ")}` : ""}`); // prettier-ignore
+    const o = host
+        ? await werkbankRuf(PORT, WL().RAUM_RUF.befehl, { argv, texte, datei: bild }, undefined, null, { host })
+        : await wacheBefehl({ last: { argv, texte }, wer: { autor: autorName() || "studio", baum: `${path.basename(root)}@hier` }, port: studioMeister(), sag: (z) => console.error(z) }); // prettier-ignore
+    if (!o || !o.befehl) throw new Absage(`studio ${name} ${verb} an ${ort}: keine Ausführung — ${String((o && (o.fehler || JSON.stringify(o))) || "keine Antwort").slice(0, 300)}`, { hilfe: "" }); // prettier-ignore
+    const b = o.befehl;
+    if (b.aus) process.stdout.write(b.aus);
+    if (b.err) process.stderr.write(b.err);
+    // DER ZUG DORT BUCHT HIER (platz8, FUND 7a1561faa9): die Zeile des Zugs im Gast-Baum geht ins EINE Buch dieses Baums, das `lande` liest
+    const gebucht = raumZugBuchen(b.abnahme, host ? WL().GERAETE[host] || host : WL().geraetHier());
+    if (gebucht) console.log(gebucht);
+    // der Nerv (O(1), still bis zum Bruch): trug der Rufer Bücher unter stamm/ oder worlds/ in den Gast-Baum und kam keine Zeile zurück,
+    // bliebe der Zug in keinem Buch — laut, mit dem Täter (ein Wächter älteren Codes dort, `wacheBefehl`)
+    const ungebucht = ["sieh", "reihe"].includes(verb) ? raumZugNerv(b, Object.keys(texte)) : "";
+    if (ungebucht) console.log(ungebucht), (process.exitCode = 1);
+    // das Bild: über den Raum schrieb `raumRuf` es an `bild`; am selben Gerät liegt es im Gast-Baum
+    if (!host && o.datei && fs.existsSync(o.datei)) (fs.mkdirSync(path.dirname(bild), { recursive: true }), fs.copyFileSync(o.datei, bild));
+    const da = fs.existsSync(bild) && fs.statSync(bild).mtimeMs >= t0 - 1000;
+    console.log(`STUDIO AN ${ort.toUpperCase()} · ${b.gast || "ohne Gast-Baum"} · Ausgang ${b.code} · ${((Date.now() - t0) / 1000).toFixed(1)} s, davon dort ${(b.ms / 1000).toFixed(1)} s${da ? ` · BILD hier ${bild}` : " · kein neues Bild"}`); // prettier-ignore
+    process.exitCode = b.code;
+    // der Kopf des Rufers kommt NACH dem Bild (`KOPF_NACH`): Wunden und Worte stehen in derselben Antwort, nur hinter dem Bild
+    if (KOPF_NACH.an) (wundenKopf(), worteKopf());
+}
+// DER RUFER (`studio <name> [verb] …`): weckt den Halter, wenn die Tür nicht antwortet, und spricht EINEN Akt; `studio` ohne Namen nennt
+// je Slave des Geräts eine Zeile
+async function studioBefehl(a) {
+    // DAS STUDIO WANDERT MIT DER WELT (tuer3): arbeitet der Baum an einem anderen Gerät (Heim-Tür oder `--geraet`), öffnet es dort
+    const fern = fernHost();
+    if (fern || hat("gast-hier")) return studioFern(fern, a);
+    const [name, verb = "oeffne"] = a;
+    const lebtAn = (t) => studioAkt(t);
+    // der Zug am Werktisch ist Kontakt des Machers (fluss 31, `prozessWunden` „baut an der Welt statt am Werktisch“): EIN freier Ruf an die
+    // Hauptwerkbank (`/schritt` steht in TUER_FREI, nie in der Reihe), ohne zu warten
+    if (name && ["reihe", "tausch", "sieh"].includes(verb) && autorName())
+        try {
+            werkbankRuf(studioMeister(), "/schritt", { studio: name, ...(verb === "sieh" ? { sieh: true } : {}) }, AbortSignal.timeout(2000)).catch(() => {}); // prettier-ignore
+        } catch (e) {
+            /* ohne Hauptwerkbank: der Werktisch arbeitet trotzdem */
+        }
+    if (!name) {
+        const z = [];
+        for (let t = STUDIO_TUEREN.von; t <= STUDIO_TUEREN.bis; t++) {
+            const s = await lebtAn(t);
+            if (!s) continue;
+            const zs = studioZustand(s, studioLetzteZeile(s.baum || "", t));
+            z.push(`STUDIO :${t} ${s.studio || "-"} · Baum ${s.baum || "?"} · Zug ${s.zug}${s.alterS != null ? ` vor ${s.alterS} s` : ""}${s.fehler ? ` · ${s.fehler} FEHLER: ${s.ersterFehler}` : ""}${zs.text ? ` · ${zs.text}` : ""} · Halter ${s.pid} · Slave der Werkbank :${s.meister}${zs.tot ? ` — \`studio ${s.studio || "<name>"} ende --tuer ${t}\` löst ihn ab` : ""}`); // prettier-ignore
+        }
+        // DIESELBE Liste aus der Seite (die Leiste der Werkstatt): jeder Reiter, auch der des Spielers — neben der Reihe der Tür (`/lesen`)
+        let meister = null;
+        try {
+            meister = studioMeister();
+        } catch {}
+        const l = meister ? await werkbankRuf(meister, "/lesen", { code: "return typeof r._werkstattListe === 'function' ? r._werkstattListe() : null" }).catch((e) => ({ fehler: e.message })) : null; // prettier-ignore
+        if (l && Array.isArray(l.ergebnis)) for (const x of l.ergebnis) z.push(`REITER :${meister} ${x.name} · ${x.baum ? (x.macher ? x.macher + " · " : "") + x.baum : "Welt"} · Zug ${x.zug ?? "-"} · ${x.urteil || "ohne Urteil"}${x.sek != null ? " " + x.sek + " s" : ""}${x.vorn ? " · VORN" : ""}${x.lebt ? "" : " · ruht (Rahmen frei)"}`); // prettier-ignore
+        else if (meister) z.push(`REITER :${meister} — die Liste der Werkstatt kam nicht (${(l && (l.fehler || JSON.stringify(l.ergebnis))) || "?"})`);
+        return console.log(z.length ? z.join("\n") : "STUDIO: kein Slave an den Türen 4470–4479");
+    }
+    const ruf = (b) => studioRuf(STUDIO_TUER, "/studio", b);
+    const lebt = () => lebtAn(STUDIO_TUER);
+    if (verb === "ende") {
+        // den Slave eines ANDEREN Baums löst nur ab, wer ihn tot findet (TOT · HÄNGT) — ein lebender gehört seinem Macher
+        const s = await lebt();
+        const zs = s ? studioZustand(s, studioLetzteZeile(s.baum || "", STUDIO_TUER)) : null;
+        if (s && s.baum && s.baum !== path.basename(root) && !zs.tot) throw new Absage(`studio ${name} ende: die Tür :${STUDIO_TUER} hält das lebende Studio ${s.studio || "-"} des Baums ${s.baum} (Halter ${s.pid}${zs.text ? ", " + zs.text : ""}) — es gehört seinem Macher`); // prettier-ignore
+        const x = await studioAbloesen(STUDIO_TUER, `ende vom Rufer ${process.pid}${zs && zs.tot ? " — " + zs.text : ""}`);
+        if (!x) return console.log(`STUDIO: an der Tür :${STUDIO_TUER} hält kein Halter — nichts offen`);
+        return console.log(`STUDIO ${x.war.studio || "-"} geschlossen (Halter ${x.war.pid} ${x.wie}, ${(x.ms / 1000).toFixed(1)} s; sein Reiter in der Werkstatt der Welt schließt; die Welt bleibt)`); // prettier-ignore
+    }
+    if (!["oeffne", "reihe", "sieh", "eval", "lesen", "bild", "tausch", "welt"].includes(verb)) throw new Absage(`studio: das Verb „${verb}“ kennt der Griff nicht — oeffne · reihe · sieh · welt · eval · lesen · bild · tausch · ende`); // prettier-ignore
+    studioSeite(name);
+    const t0 = Date.now();
+    // `sieh [--ohne-welt]`: der Zug und das Urteil der Welt · `welt`: der Impuls von Hand (auch ein Kern des Bodens, nie ein kaltes Buch)
+    if (verb === "sieh" || verb === "welt") {
+        if (!(await lebt())) throw new Absage(`studio ${name} ${verb}: an der Tür :${STUDIO_TUER} hält kein Halter — erst \`studio ${name} reihe …\``);
+        const o = verb === "welt" ? await studioRuf(STUDIO_TUER, "/welt", {}) : await studioRuf(STUDIO_TUER, "/sieh", { ...(opt("--seit") != null ? { seit: Number(opt("--seit")) } : {}), ohneWelt: hat("ohne-welt") }); // prettier-ignore
+        if (o.fehler && typeof o.fehler === "string") throw new Error(`studio ${name} ${verb}: ${o.fehler}`);
+        console.log(studioZugZeilen(o.zug).join("\n") + (o.offen ? `\n  NOCH OFFEN nach ${Math.round(o.gewartetMs / 1000)} s: ein Zug fährt oder eine Änderung steht an — erneut \`sieh\`` : "") + (o.weltOffen ? "\n  DIE WELT URTEILT NOCH — erneut `sieh`" : "")); // prettier-ignore
+        if (!o.zug || (o.zug.fehler && o.zug.fehler.length) || o.offen || (o.zug.welt && o.zug.welt.rot)) process.exitCode = 1;
+        return;
+    }
+    const vorher = await lebt();
+    // die Tür eines ANDEREN Baums ist nicht meine: sie gehört dem Macher, der dort arbeitet (sein Slave, sein Zug) — eine freie Tür nehmen
+    if (vorher && vorher.baum && vorher.baum !== path.basename(root)) throw new Absage(`studio: an der Tür :${STUDIO_TUER} hält der Baum ${vorher.baum} sein Studio ${vorher.studio || "-"} (Halter ${vorher.pid}) — nimm eine freie Tür (\`--tuer 4470…4479\`, \`studio\` nennt die besetzten)`); // prettier-ignore
+    const zs = vorher ? studioZustand(vorher, studioLetzteZeile(path.basename(root), STUDIO_TUER)) : null;
+    if (vorher && (vorher.code !== studioCode() || zs.tot)) {
+        console.log(`STUDIO: der Halter ${vorher.pid} ${zs.tot ? zs.text : `fährt einen älteren Code als der Baum (${vorher.code || "ohne Stand"} ↔ ${studioCode()})`} — er wird abgelöst, ein neuer wacht`); // prettier-ignore
+        const x = await studioAbloesen(STUDIO_TUER, zs.tot ? zs.text : "älterer Code");
+        if (x) console.log(`STUDIO: Halter ${x.war.pid} ${x.wie} (${(x.ms / 1000).toFixed(1)} s)`);
+    }
+    if (!(await lebt())) {
+        // der Slave braucht die Hauptwerkbank: steht sie nicht, EIN Satz mit der Start-Zeile — kein eigener Browser, kein Rückfall
+        const meister = studioMeister();
+        const s = await werkbankRuf(meister, "/status").catch(() => null);
+        // eine Tür, die antwortet, ist eine Tür — auch wenn ihre Welt lädt (`statusSeite`); „keine Hauptwerkbank“ nur, wo keine antwortet
+        if (s && !(s.boot && s.boot.profil)) throw new Error(`studio: die Tür :${meister} antwortet, nennt aber kein Profil ihres Browsers — ${JSON.stringify(s).slice(0, 200)}`); // prettier-ignore
+        if (!s) throw new Absage(`studio: an der Tür :${meister} steht keine Hauptwerkbank — das Studio öffnet nur als Fenster in ihrem Browser; sie steht mit \`node scripts/werkbank.cjs start --echt --port ${meister}\``); // prettier-ignore
+        const log = ablage(`studio-${STUDIO_TUER}.log`);
+        ordnerFuer(log);
+        const fd = fs.openSync(log, "a");
+        // der Halter trägt den Namen des Rufers (`werkbankAutor`): sein Impuls steht an der Tür des Meisters als dessen Akt — ohne Namen
+        // startet er nicht (studio3 6.12.: der Rückfall „studio“ stand an der GTX 3,0 h als Geist auf „K“)
+        const halterAutor = autorName();
+        if (!halterAutor) throw new Absage("studio: der Rufer trägt keinen Namen (weder `--autor` noch WERKBANK_AUTOR noch ein Zweig außerhalb der Linie) — der Halter spräche an der Tür als Geist; `WERKBANK_AUTOR=<dein name> node scripts/werkbank.cjs studio …`"); // prettier-ignore
+        const kind = require("child_process").spawn(process.execPath, [WERKBANK, "studio", "--halter", "--tuer", String(STUDIO_TUER), "--meister", String(meister)], { cwd: root, detached: true, stdio: ["ignore", fd, fd], windowsHide: true, env: { ...process.env, WERKBANK_AUTOR: halterAutor } }); // prettier-ignore
+        kind.unref();
+        let tot = null;
+        kind.once("exit", (c) => (tot = c));
+        for (let n = 0; !(await lebt()); n++) {
+            if (tot !== null || n > 360) throw new Error(`studio: der Halter stand nicht an der Tür :${STUDIO_TUER} (${tot !== null ? "endete mit " + tot : "90 s"}) — ${log}`); // prettier-ignore
+            await sleep(250);
+        }
+    }
+    // nur genannte Parameter reisen (`--query`, `--wort a,b`, `--werk '{"kind","preset","seed","ov"}'`); `--werk null` nimmt das Werk zurück
+    const b = { name, verb };
+    if (opt("--query") != null) b.query = String(opt("--query"));
+    if (opt("--wort") != null) b.worte = String(opt("--wort")).split(",").filter(Boolean);
+    if (opt("--werk") != null) b.werk = JSON.parse(opt("--werk"));
+    if (verb === "eval" || verb === "lesen") b.code = a[2] || "";
+    const fov = () => {
+        if (opt("--fov") == null) return undefined;
+        const f = Number(opt("--fov"));
+        if (!(f > 1 && f < 170)) throw new Absage(`studio: --fov in Grad (1–170) — „${opt("--fov")}“`);
+        return f;
+    };
+    // DIE REFERENZ BEIM NAMEN (fluss 34, scripts/lib/referenz.cjs): `--neben <ordner>/<datei>` aus einem INDEX holt der Griff (Speicher
+    // mit geprüftem sha256, sonst GET der freien Datei) — der Macher fasst keinen Pfad an
+    const bildDatei = async (d) => {
+        if (require("./referenz.cjs").istName(d)) return (await require("./referenz.cjs").hole(root, d)).pfad;
+        const p = path.resolve(d);
+        if (!studioBildArt(p)) throw new Absage(`studio: ${d} ist kein Bild (png, jpg, webp)`);
+        if (!fs.existsSync(p)) throw new Absage(`studio: die Referenz ${p} fehlt`);
+        return p;
+    };
+    if (verb === "reihe") {
+        // DIE REIHE steht einmal: --nach (nach JEDEM Laden in der Seite) · --sichten · --fov · --neben (eine Referenz je Sicht oder eine
+        // für alle) · --mass (Kennwerte { name: zahl | { wert, band } })
+        if (opt("--nach") != null) b.nach = String(opt("--nach"));
+        // das Maß trägt einen Namen (`massPlan` prüft hier, bevor der Halter es liest): `@name` aus der Bibliothek oder `name=<code>`
+        if (opt("--mass") != null) require("./referenz-bogen.cjs").massPlan((b.mass = String(opt("--mass"))));
+        b.rahmen = require("./referenz-bogen.cjs").rahmen(opt("--rahmen"));
+        b.kopf = require("./referenz-bogen.cjs").kopf(opt("--kopf"));
+        if (hat("sicht-neu")) b.sichtNeu = true; // die Sicht der Referenz neu suchen und im Gedächtnis überschreiben (werk30)
+        // DER IMPULS ZUM MEISTER (`studioWeltAkt`): nach jedem Zug der innere Akt in der Hauptwerkbank — die Form steht vor der Tür
+        if (opt("--welt") != null) studioWeltAkt((b.welt = String(opt("--welt"))), "x.png");
+        b.sichten = studioSichten(opt("--sichten", ""));
+        b.fov = fov();
+        b.neben = opt("--neben") ? await Promise.all(String(opt("--neben")).split(",").map(bildDatei)) : [];
+        b.feld = studioFelder(opt("--feld", ""));
+        // DIE FAHRT (fahrt1): `--fahrt "<achse>=<von>><bis>:<n>"` — die Achse prüft der Rufer, bevor der Halter sie fährt
+        if (opt("--fahrt") != null) {
+            const fa = (() => { try { return FAHRT_LIB().achse((b.fahrt = String(opt("--fahrt")))); } catch (e) { throw new Absage(`studio reihe --fahrt: ${e.message}`); } })(); // prettier-ignore
+            if (opt("--stelle") != null) b.stelle = String(opt("--stelle"));
+            if (fa.art === "stelle" && !b.stelle) throw new Absage(`studio reihe --fahrt ${fa.name}: die Achse ist kein Regler, kein Takt, kein Abstand — \`--stelle "<code mit x>"\` stellt sie (gibt er den alten Wert zurück, steht er danach wieder)`); // prettier-ignore
+        }
+    }
+    if (verb === "bild") {
+        b.datei = zeitAblage(opt("--datei", ""), `studio-${name}`, "png");
+        if (opt("--neben")) b.neben = await bildDatei(opt("--neben"));
+        // DIE POSE (`--kamera x,y,z --ziel x,y,z [--fov f]`, beide oder keins) und die SICHT der Seite (`--sicht <Knopf>`)
+        if (opt("--sicht") != null) b.sicht = String(opt("--sicht"));
+        if ((opt("--kamera") != null) !== (opt("--ziel") != null)) throw new Absage("studio bild: --kamera und --ziel nur zusammen (Ort und Blickpunkt in Metern)");
+        if (opt("--kamera") != null) Object.assign(b, { kamera: studioDrei(opt("--kamera"), "--kamera"), ziel: studioDrei(opt("--ziel"), "--ziel") });
+        b.fov = fov();
+    }
+    const o = await ruf(b);
+    if (verb === "reihe" || verb === "tausch") {
+        if (o.fehler && typeof o.fehler === "string") throw new Error(`studio ${name} ${verb}: ${o.fehler}`);
+        console.log(studioZugZeilen(o.zug).join("\n") + `\n  (${Date.now() - t0} ms) — ab jetzt: Edit → \`studio ${name} sieh\` → Bild lesen`);
+        if (o.zug && o.zug.fehler.length) process.exitCode = 1;
+        return;
+    }
+    const werkZeile = o.werk && !o.werk.fehler ? `${o.werk.kind} ${o.werk.preset} Same ${o.werk.seed}` : "ohne Werk";
+    const massZeile = o.mass && o.mass.buehne ? ` · Maß Bühne ${o.mass.buehne.join("×")} m ↔ Welt ${o.mass.welt.join("×")} m ${o.urteil && o.urteil.length ? "ROT" : "GRÜN"}` : "";
+    const saat = o.gereicht && !o.reise ? ` · SAAT NICHT GELESEN: die Brücke des Studios trägt kein reise() — das gereichte Werk (Same ${o.gereicht.seed}) fällt still` : ""; // prettier-ignore
+    const kopf = `STUDIO ${name} ${verb}${o.zug ? ` · Zug ${o.zug.nr} (${o.zug.grund}) in ${o.zug.zugMs} ms${o.zug.getauscht.length ? " (Tausch: " + o.zug.getauscht.join(", ") + ")" : ""}` : o.seitLadenS != null ? ` · Seite steht seit ${o.seitLadenS} s` : ` · die Seite steht NICHT — der Akt brach, bevor sie ihr Stehen nannte${o.fehler ? ": " + String(o.fehler).slice(0, 160) : ""}`} · ${werkZeile}${massZeile}${o.pose && o.pose.ort ? ` · ${studioPoseZeile(o.pose)}` : ""} · ${Date.now() - t0} ms${saat}`; // prettier-ignore
+    console.log(kopf);
+    if (o.zug && o.zug.lastZeile) console.log("  " + o.zug.lastZeile);
+    if (o.bild) console.log(`  BILD ${o.bild}${o.schwarz ? " — ROT: " + o.schwarz : ""}${o.unruhig ? " — UNRUHIG: " + o.unruhig : ` · steht nach ${o.gleichNach} Bildern`} · Abnahme ${o.bild.replace(/\.png$/i, "")}.abnahme.json`); // prettier-ignore
+    if (o.bild && typeof o.bild === "string") fleckZeile(o.bild);
+    if (o.sichten && o.sichten.length) console.log(`  SICHTEN der Seite (--sicht): ${o.sichten.join(" · ")}`);
+    if ("ergebnis" in o) console.log(JSON.stringify(o.ergebnis, null, 1));
+    if (o.fehler && o.fehler.length) console.log(`  FEHLER der Seite: ${[].concat(o.fehler).join(" | ")}`);
+    if (o.urteil && o.urteil.length) console.log(`  MASS ROT: ${o.urteil.join(" | ")}`);
+    if (typeof o.fehler === "string" || o.schwarz) process.exitCode = 1;
+}
+
+Object.assign(WERKBANK_NAMEN, { studioWegZeile, studioZugZeilen, kopfAnders, PRAEGE_DIR, praegeFaelle, praegeBefehl, kopfBefehl, STUDIO_HIER, studioAkt, studioLetzteZeile, studioZustand, studioAbloesen, studioRuf, STUDIO_GAST, studioAenderung, studioFern, studioBefehl }); // prettier-ignore
+module.exports = { binden: () => { ({ Absage, FAHRT_LIB, KOPF_NACH, PORT, RB_LIB, STUDIO_GLIED_MS, STUDIO_REITER, STUDIO_STUMM_MS, STUDIO_TUER, STUDIO_TUEREN, WERKBANK, WL, ablage, argv, ausDatei, autorName, fernHost, fleckZeile, fs, gitRuf, gitText, hat, jsonLesen, jsonSchreiben, opt, ordnerFuer, path, raumZugBuchen, raumZugNerv, root, rufe, sleep, stammLib, studioBildArt, studioCode, studioDrei, studioFelder, studioMeister, studioPoseZeile, studioSeite, studioSichten, studioWeltAkt, wacheBefehl, werkbankRuf, worteKopf, wundenKopf, zeitAblage } = WERKBANK_NAMEN); } }; // prettier-ignore

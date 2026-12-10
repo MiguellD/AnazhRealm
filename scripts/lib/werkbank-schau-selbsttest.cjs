@@ -1,0 +1,488 @@
+"use strict";
+// werkbank-schau-selbsttest.cjs — ein Teil der Werkbank (scripts/werkbank.cjs lädt die Teile der Reihe nach, jeder legt seine Namen in
+// werkbank-namen.cjs und bindet die der anderen, bevor ein Griff läuft): schauSelbsttest · fahrtBefehl · reiseBefehl · zugOrdnung · speicherReise · speicherHalter
+const WERKBANK_NAMEN = require("./werkbank-namen.cjs");
+let { AA, AU, Absage, FAHRT_LIB, SCHAU_DING_TEXT, SCHAU_RUHT, ankunftGedaechtnis, argv, autorName, fehlerText, fs, jsonAb, jsonLesen, kaltVorab, lebewesenSelbsttest, opt, path, root, rufe, schauGlieder, schauHalter, schauHeim, schauOrt, schauVerlauf, tuerOrt, umzugReihe, zugReiheLesen } = WERKBANK_NAMEN; // prettier-ignore
+
+// ── DIE FAHRT UND DIE REISE IN DER WELT (fahrt1 8.12., scripts/lib/fahrt.cjs; reise1 8.12.: je EIN Akt, ihre Wege lädt die Tür heiß,
+// scripts/lib/tuer-wege.cjs) ── der Rufer stellt nur das Wort und legt die Ablage: `fahrt abstand=300>2:5 --auf x,y,z --von x,y,z`
+// (die Kamera auf der Linie Ziel → Ort), `fahrt uhr=6>20:5 --auf … --von …` (dieselbe Pose zu n Stunden, die Uhr kommt zurück),
+// `fahrt takt=0>4:6 --auf x,y,z --ziel "tier hirsch"` (die Welt läuft je Schritt ihre Spiel-Zeit, die Kamera steht am Ding: die Fahrt
+// folgt seiner Bahn, Muybridge). Ein ferner Ort fährt als EINE Schau. Das Maß (ΔBild, Sprung) rechnet der Rufer mit derselben reinen
+// Funktion wie das Studio; der Streifen (`<macher>-fahrt-welt-<achse>.png` + `.json`) liegt im Blatt-Ort, die Mappe zeigt ihn
+async function fahrtBefehl(a) {
+    const F = FAHRT_LIB();
+    let ax;
+    try {
+        ax = F.achse(a[0]);
+    } catch (e) {
+        throw new Absage(e.message);
+    }
+    const ordner = require("./mappe.cjs").mappeOrdner(root);
+    fs.mkdirSync(ordner, { recursive: true });
+    const stamm = path.join(ordner, `${autorName() || "fahrt"}-fahrt-welt-${ax.name}`);
+    const t0 = Date.now();
+    const o = await rufe("/fahrt", { achse: a[0], auf: opt("--auf"), von: opt("--von"), ziel: opt("--ziel") || undefined, w: Number(opt("--w", 640)), h: Number(opt("--h", 360)), deckelS: Number(opt("--deckel", F.FAHRT.tuerS)), ...(opt("--warte") != null ? { warteS: Number(opt("--warte")) } : {}), ...(stundeWort() != null ? { stunde: stundeWort() } : {}), ...(saisonWort() ? { saison: saisonWort() } : {}) }); // prettier-ignore
+    const aktS = +((Date.now() - t0) / 1000).toFixed(1);
+    if (!o.fahrt) {
+        console.log(`FAHRT DER WELT ${tuerOrt("/fahrt")} ROT: ${o.fehler || JSON.stringify(o).slice(0, 400)}${o.schau ? ` · Schau ${o.schau.glieder || ""}${o.schau.fehler ? ` ROT ${o.schau.fehler}` : ""}` : ""}`); // prettier-ignore
+        return void (process.exitCode = 1);
+    }
+    const W = o.fahrt;
+    // DAS MASS RECHNETE DIE TÜR, an der die Bilder liegen (FUND f79a9167fc, wort.cjs `bildVon`): der Streifen kam als EINE Datei mit
+    const m = W.mass || { dBild: [], spruenge: [], zeile: "ROT: die Tür gab kein Maß", fehlen: W.schritte.length };
+    const zeilen = W.schritte.map((s, i) => (s.fehler ? `  ROT ${s.fehler}` : `  Schritt ${i + 1} ${ax.name} ${s.x}${ax.name === "abstand" ? " m" : ax.name === "uhr" ? " h" : " s"}: Kamera ${s.kamera.join(" ")}${s.ding ? ` · Ding ${s.ding.lage.join(" ")} (${s.ding.weg}${s.ding.nah ? ", nah" : ""})${s.ding.fuss ? ` · Fuß im Grund ${s.ding.fuss.d.join(" / ")} cm (Gefälle ${s.ding.fuss.g})` : ""}` : ""} · ${s.s} s · ${s.datei || s.dort ? `${s.datei || s.dort} an ${s.tuer}` : "kein Bild"}${s.rot ? ` · die Abnahme der Tür: ${s.rot}` : ""}`)); // prettier-ignore
+    const tuerZeile = `TÜR EIN Akt ${aktS} s (die Fahrt ${W.s} s, Deckel ${W.deckelS} s)${W.nichtGefahren.length ? ` · nicht gefahren ${W.nichtGefahren.join(" · ")}` : ""}${o.wirkung ? ` · ${o.wirkung}` : ""}${o.schau ? ` · eine Schau: ${o.schau.glieder || "—"}` : ""}`; // prettier-ignore
+    const bahn = W.bahn ? `  BAHN ${W.bahn.name || W.bahn.ziel} (${W.bahn.id}): ${W.bahn.lage.map((p) => p.join(" ")).join(" → ")} · Weg je Schritt ${W.bahn.wegM.join(" · ")} m · Spiel-Zeit je Schritt ${W.bahn.takt.join(" · ")} s` : null; // prettier-ignore
+    // (platz8, B3d) DER FUSS IM BILD: die vier Stellen des Doppelschritts je Bild, in dem das Ding als Zeile geht → p95 über alle (cm)
+    const fussD = W.schritte.flatMap((s) => (s.ding && s.ding.fuss ? s.ding.fuss.d.map(Math.abs) : [])).sort((x, y) => x - y);
+    if (bahn && fussD.length) console.log(`  FUSS IM BILD ${W.schritte.filter((s) => s.ding && s.ding.fuss).length} von ${W.schritte.length} Bildern als Zeile · |Sohle − Grund| p95 ${fussD[Math.min(fussD.length - 1, Math.ceil(0.95 * fussD.length) - 1)]} cm · max ${fussD[fussD.length - 1]} cm (Soll ≤ 3 cm, Prášák 2011: 21 mm sichtbar)`); // prettier-ignore
+    if (o.datei) fs.copyFileSync(o.datei, stamm + ".png");
+    jsonAb(stamm + ".json", { wo: `welt ${tuerOrt("/fahrt")}`, tuer: o.tuer || null, wann: new Date().toISOString(), auf: W.auf, von: W.von, achse: ax, werte: W.werte, dBild: m.dBild, spruenge: m.spruenge, zeile: m.zeile, tuer: { s: aktS, akte: 1, deckelS: W.deckelS, nichtGefahren: W.nichtGefahren }, ...(W.bahn ? { bahn: W.bahn } : {}), ...(o.stunde ? { stunde: o.stunde.zeile } : {}) }); // prettier-ignore
+    console.log([`FAHRT DER WELT an ${o.tuer || tuerOrt("/fahrt")} · ${ax.name} ${ax.von} → ${ax.bis} · Ziel ${(W.auf || []).join(" ")}${W.von ? ` · Kamera von ${W.von.join(" ")}` : ""}`, ...zeilen, ...(bahn ? [bahn] : []), "  " + m.zeile, "  " + tuerZeile, ...(o.stunde ? ["  " + o.stunde.zeile] : []), o.datei ? `  STREIFEN ${stamm}.png (Sprung rot umrandet, von ${o.tuer}) · ${stamm}.json` : `  STREIFEN ROT: ${o.dateiFehlt || "die Tür legte keinen"} · ${stamm}.json`, `  WEGE DER TÜR ${o.tuerWege ? `${o.tuerWege.wege.join(" ")} · geladen ${o.tuerWege.ladungen}× seit ${o.tuerWege.geladenUm}${o.tuerWege.fremd.length ? ` · fremd ${o.tuerWege.fremd.map((x) => `${x.datei} von ${x.autor}`).join(", ")}` : ""}` : "—"}`].join("\n")); // prettier-ignore
+    if (!o.datei || m.fehlen) process.exitCode = 1;
+}
+// DIE REISE (Satz 8 der Denkweise als Fähigkeit: „nach einem SPRUNG der Uhr, des Orts … steht die Welt im ersten Bild so, wie sie dort
+// kalt geladen stünde“): `reise <x> <z> [--uhr h] [--saison <wort>] [--warte s]` — EIN Akt: die Tür stellt Stunde und Jahreszeit
+// (`uhrHin`), springt an den Ort (EINE Schau), nimmt das erste Bild gleich nach der Ankunft und das gestandene nach dem Warten (beide
+// ohne HUD) und stellt Ort und Zeit zurück. Das gestandene Bild vertritt das kalt geladene; ΔBild ist die Zahl des Sprungs, was im
+// ersten Bild offen war, steht beim Namen seiner Stufe, der Halter der Ankunft beim Namen seines Buchs
+async function reiseBefehl(a) {
+    const [x, z] = [Number(a[0]), Number(a[1])];
+    if (!Number.isFinite(x) || !Number.isFinite(z)) throw new Absage("reise <x> <z> [--uhr h] [--saison <wort>] [--warte s] — der Ort fehlt oder ist keine Zahl; die Welt bleibt unberührt"); // prettier-ignore
+    const F = FAHRT_LIB(), st = stundeWort(), sa = saisonWort(); // prettier-ignore
+    const ordner = require("./mappe.cjs").mappeOrdner(root);
+    fs.mkdirSync(ordner, { recursive: true });
+    const stamm = path.join(ordner, `${autorName() || "reise"}-reise-${Math.round(x)}-${Math.round(z)}${st != null ? `-${st}h` : ""}${sa ? `-${sa}` : ""}`); // prettier-ignore
+    const t0 = Date.now();
+    const o = await rufe("/reise", { x, z, ...(opt("--warte") != null ? { warteS: Number(opt("--warte")) } : {}), ...(st != null ? { stunde: st } : {}), ...(sa ? { saison: sa } : {}) }); // prettier-ignore
+    const aktS = +((Date.now() - t0) / 1000).toFixed(1);
+    const R = o.reise;
+    if (!R) {
+        console.log(`REISE ROT: ${o.fehler || JSON.stringify(o).slice(0, 400)}`);
+        return void (process.exitCode = 1);
+    }
+    // DAS BILD VON DER TÜR DER REISE (FUND f79a9167fc, wort.cjs `bildVon`): ΔBild rechnete die Tür aus IHREN Bildern, der Streifen (erst ·
+    // gestanden) kam als EINE Datei mit — kein Bild dieses Geräts geht in die Zahl; was nicht mitkam, steht mit der Tür, an der es blieb
+    const dB = R.dBild ?? null;
+    const offen = (q) => Object.entries(q || {}).map(([k, n]) => `${k} ${n}`).join(", ") || "nichts";
+    const sprung = !!R.sprung;
+    const zeit = [st != null ? `zur Stunde ${st}` : "", sa ? `im ${sa}` : ""].filter(Boolean).join(" ");
+    const zeile = `REISE an ${o.tuer || tuerOrt("/reise")} · ${R.heim || "?"} → ${x} ${z}${zeit ? ` ${zeit}` : ""} in EINEM Akt (${aktS} s) · erstes Bild nach ${R.erst.s ?? "?"} s (offen: ${offen(R.erst.offen)}) ↔ gestanden nach ${R.steht.wartS ?? "?"} s${R.steht.deckel ? " (am Deckel)" : ""} (offen: ${offen(R.steht.offen)}) · ΔBild ${dB ?? "—"} (Boden ${F.FAHRT.bodenBild}) — ${dB == null ? `ROT: ein Bild fehlt an der Tür ${o.tuer || "?"}` : sprung ? "die Welt steht im ersten Bild NICHT, wie sie dort steht: was nachzieht, ist die fehlende Funktion des Orts" : "das erste Bild steht wie das gestandene (Satz 8)"}`; // prettier-ignore
+    if (o.datei) fs.copyFileSync(o.datei, stamm + ".png");
+    jsonAb(stamm + ".json", { wo: `welt ${tuerOrt("/reise")}`, tuer: o.tuer || null, wann: new Date().toISOString(), ort: [x, z], stunde: st, saison: sa, akte: 1, aktS, vergleich: "gestanden (die Schau wartete, bis Boden und Bauten tragen) vertritt das kalt geladene Bild", dBild: dB, erst: R.erst, steht: R.steht, halter: R.halter, glieder: R.glieder, uhr: o.stunde ? o.stunde.zeile : null, fehler: R.fehler, zurueckRot: R.zurueckRot, zeile }); // prettier-ignore
+    console.log([zeile, ...R.halter.map((h) => `  hielt ${h}`), `  Glieder: ${R.glieder || "—"}`, ...(o.stunde ? [`  ${o.stunde.zeile}`] : []), ...(R.fehler ? [`  ROT ${R.fehler}`] : []), ...(R.zurueckRot ? [`  ROT ${R.zurueckRot}`] : []), `  erst: ${R.erst.datei || R.erst.dort ? `${R.erst.datei || R.erst.dort} an ${R.erst.tuer}` : `ROT ${R.erst.fehler || "kein Bild"}`}`, `  gestanden: ${R.steht.datei || R.steht.dort ? `${R.steht.datei || R.steht.dort} an ${R.steht.tuer}` : `ROT ${R.steht.fehler || "kein Bild"}`}`, o.datei ? `  STREIFEN ${stamm}.png (erst · gestanden, von ${o.tuer}) · ${stamm}.json` : `  STREIFEN ROT: ${o.dateiFehlt || "die Tür legte keinen"} · ${stamm}.json`, ...(o.wirkung ? [`  ${o.wirkung}`] : [])].join("\n")); // prettier-ignore
+    if (dB == null || !o.datei || R.fehler || R.zurueckRot) process.exitCode = 1;
+}
+function schauSelbsttest() {
+    // der EINE Finder der Lebewesen (jede Art in jedem Weg, der Bewohner zur Stunde), und das Ding der Schau trägt ihn als Text in die Seite
+    const f = [...lebewesenSelbsttest().map((x) => "Finder: " + x), ...AA.wahlReiheSelbsttest().map((x) => "Blick-Wahl: " + x)];
+    if (typeof (0, eval)("(" + SCHAU_DING_TEXT + ")") !== "function") f.push("das Ding der Schau wird als Text in der Seite keine Funktion");
+    // die Sichtung reist als Text in die Seite: jede ihrer Bindungen wird dort eine Funktion (werk 33)
+    {
+        const w = {};
+        new Function("window", require("./lebewesen.cjs").LEBEWESEN_INSTALL)(w);
+        const fehlt = ["__lebewesen", "__lebewesenPose", "__sichtungSchatten", "__sichtungTeilen", "__sichtungKern", "__sichtungBlock", "__sichtungUrteil", "__sichtungAbnahme", "__sichtung"].filter((n) => typeof w[n] !== "function"); // prettier-ignore
+        if (fehlt.length) f.push(`die Sichtung trägt in der Seite keine Funktion ${fehlt.join(", ")}`);
+        else if (w.__sichtungUrteil([], 1280, 720, "tier reh").soll !== 200 || w.__sichtungUrteil([], 1280, 720, null).block !== 8) f.push("das Urteil der Sichtung in der Seite kennt sein Maß nicht");
+    }
+    // das Plateau: leer trägt sofort, ein fallendes Offenes wartet, ein stehendes trägt nach ruheMs, ein neues Minimum stellt die Uhr neu
+    const m = {};
+    if (SCHAU_RUHT(m, { boden: 0, bauten: 5 }, 0, 8000).join() !== "bauten") f.push("leere Stufe wartet oder volle trägt sofort");
+    if (SCHAU_RUHT(m, { boden: 0, bauten: 3 }, 5000, 8000).join() !== "bauten") f.push("fallendes Offenes trägt zu früh");
+    if (SCHAU_RUHT(m, { boden: 0, bauten: 4 }, 12000, 8000).join() !== "bauten") f.push("ohne neues Minimum vor ruheMs getragen");
+    if (SCHAU_RUHT(m, { boden: 0, bauten: 3 }, 13001, 8000).length) f.push("Plateau 8 s ohne neues Minimum wartet weiter");
+    if (SCHAU_RUHT(m, { boden: 2, bauten: 3 }, 13002, 8000).join() !== "boden") f.push("eine wieder geöffnete Stufe (boden 0 → 2) trägt ohne neue Ruhe"); // prettier-ignore
+    // ein steigendes Offenes (der Ring nach dem Sprung) ist keine Ruhe: 5 → 30 → 60 in 9 s trägt nicht nach 9,5 s (Akt 580 an Nami)
+    const s = {};
+    for (const [t, n] of [[0, 5], [4000, 30], [9000, 60]]) SCHAU_RUHT(s, { boden: n }, t, 8000);
+    if (SCHAU_RUHT(s, { boden: 60 }, 9500, 8000).join() !== "boden") f.push("ein steigendes Offenes trägt nach 9,5 s wie ein Plateau");
+    // der Ort: die beiden Bilder vom 6.12. 18:06/18:13 (Auge −20,6 −3,0, Blick nach −z, der Wagen 6 m hinter ihm) fallen; am Ding mit Blick nicht
+    const w = schauOrt({ auge: [-20.6, 91.2, -3], vorn: [0, 0, -1], ziel: [-20.6, 90, 3], grenzeM: 30 });
+    if (!w.wurf || !(w.blickGrad > 150)) f.push(`der Wagen hinter dem Auge ist kein Wurf: ${JSON.stringify(w)}`);
+    const g = schauOrt({ auge: [-20.6, 91.2, -3], vorn: [0, -0.19, 0.98], ziel: [-20.6, 90, 3], grenzeM: 30 });
+    if (g.wurf) f.push(`der Blick auf den Wagen fällt: ${g.wurf}`);
+    if (!schauOrt({ auge: [-20.6, 91, -3], vorn: null, ziel: [-54, 0, -181], grenzeM: 30 }).wurf) f.push("das Auge 181 m neben dem Ort ist kein Wurf");
+    if (schauOrt({ auge: [-54, 91, -181], vorn: null, ziel: [-54, 0, -181], grenzeM: 30 }).wurf) f.push("das Auge am Ort fällt");
+    const z = schauGlieder({ hin: { umstellenS: 3, wartS: 12.1 }, innenWeg: "bild", innenS: 6.2, zurueck: { umstellenS: 2.3, wartS: 8.4 }, schauS: 32 });
+    if (z !== "hin 3 · warten 12.1 · bild 6.2 · zurück 2.3 · warten 8.4 = 32 s") f.push(`die Glieder lesen sich nicht: ${z}`);
+    // der Halter je Stufe (ankunft1): die Stufe wald nennt ihren Term mit Sekunde und Halter; ohne `halter` keine Zeile (die Mutante:
+    // eine Antwort ohne Halter darf keine erfundene Zeile tragen)
+    const h = schauHalter({ ankunft: { halter: { wald: { term: "pflanzung", s: 20.2, max: 73, halter: "Plan 41 Zellen im Blick" } } } });
+    if (h.join() !== "hielt wald: pflanzung bis 20.2 s (max 73) — Plan 41 Zellen im Blick") f.push(`der Halter liest sich nicht: ${h.join()}`);
+    if (schauHalter({ ankunft: { stufen: { wald: 3 } } }).length || schauHalter(null).length) f.push("ohne Halter steht eine Halter-Zeile");
+    // das Gedächtnis der Ankünfte (ankunft2): der Halt nennt Ort, Art, Frist und je Buch seine Zahlen samt MB; eine abgelöste Ankunft
+    // heißt abgelöst, nie „steht“ (die Mutante: eine Uhr, die ein Tausch ablöste, darf nicht als stehend gelesen werden)
+    const ge = ankunftGedaechtnis({ gehalten: { ort: [-54, -181], art: "sprung", restS: 97.5, je: { "gelaende-chunks": { chunks: 24, mb: 31.2 }, "vegetation-streu": { regionen: 6, plaetze: 900, mb: 0.1 } }, mb: 31.3 }, letzte: [{ art: "tausch", was: "stamm/x.js", um: "2026-12-07T06:59:00.000Z", ort: [-54, -181], steht: null, abgeloest: 3.2, hielt: { wald: "streu 3.1 s" } }] }); // prettier-ignore
+    if (ge[0] !== "hält -54 -181 (sprung, noch 97.5 s): gelaende-chunks 24 chunks 31.2 MB · vegetation-streu 6 regionen 900 plaetze 0.1 MB = 31.3 MB") f.push(`der Halt liest sich nicht: ${ge[0]}`); // prettier-ignore
+    if (ge[1] !== "davor tausch stamm/x.js 06:59:00 an -54 -181: abgelöst nach 3.2 s · hielt wald streu 3.1 s") f.push(`die abgelöste Ankunft liest sich nicht: ${ge[1]}`); // prettier-ignore
+    if (ankunftGedaechtnis({ stufen: {} }).length || ankunftGedaechtnis(null).length) f.push("ohne Halt und Gedächtnis steht eine Zeile");
+    // der Verlauf der Glieder (ankunft3): ein Glied liest sich mit seinen Proben, die letzte bleibt; ein Term ohne Glied (die Mutante:
+    // `pflanzung` selbst) trägt keine Zeile, 30 Proben werden höchstens 10
+    const v = schauVerlauf({ ankunft: { verlauf: { pflanzung: [[0, 5]], "pflanzung.gesetzt": [[4, 940], [10, 600], [22, 0]] } } });
+    if (v.join("|") !== "pflanzung.gesetzt 940 @4 · 600 @10 · 0 @22") f.push(`der Verlauf liest sich nicht: ${v.join("|")}`);
+    const v30 = schauVerlauf({ ankunft: { verlauf: { "pflanzung.plan": Array.from({ length: 30 }, (_, i) => [i, 30 - i]) } } });
+    if (!v30[0] || v30[0].split(" · ").length !== 10 || !v30[0].endsWith("1 @29")) f.push(`30 Proben lesen sich nicht als 10 mit der letzten: ${v30[0]}`); // prettier-ignore
+    // das Heim nach der Reise (ankunft7): gehalten ↔ neu gebaut und die höchste Lesung des Speichers mit ihrem Glied; die Mutante —
+    // ein Halt ohne Heim-Bild — darf nie „gehalten“ lesen
+    const hz = schauHeim({ heimHalt: { r: 216, bauten: { vorher: 40, gehalten: 38, neu: 2 }, leiber: { vorher: 25, jetzt: 24, gehalten: 22 } }, hin: { speicher: { vorMb: 1500, nachMb: 2100 } }, zurueck: { speicher: { vorMb: 2100, nachMb: 1700 } } }); // prettier-ignore
+    if (hz !== "Heim gehalten 38 von 40 Bauten · neu gebaut 2 · Leiber 25 → 24 (gehalten 22) im Ring 216 m · Speicher höchstens 2100 MB (hin)") f.push(`das Heim liest sich nicht: ${hz}`); // prettier-ignore
+    if (/gehalten \d/.test(schauHeim({ heimHalt: { fehlt: "ohne Bild" } })) || /gehalten \d/.test(schauHeim({}))) f.push("ein Halt ohne Heim-Bild liest sich als gehalten");
+    return f;
+}
+// DAS BILD VOR DEM TAUSCH (`--vorher <bild.png>`, abnahme-urteil `himmelUrteil`): sein oberes Drittel, gegen das der Schuss urteilt —
+// gelesen hier, wo die Datei liegt; eine fehlende Datei bricht laut, bevor die Tür etwas tut
+const vorherHimmel = (f) => {
+    if (!f) return null;
+    const datei = path.resolve(String(f).replace(/\.abnahme\.json$/i, ".png"));
+    if (!fs.existsSync(datei)) throw new Absage(`--vorher ${f}: kein Bild an ${datei} — die Welt bleibt unberührt`);
+    const px = AU.pngLesen(fs.readFileSync(datei));
+    return { datei, oben: AU.drittelLuma(px.u8, px.W, px.H)[0] };
+};
+// DIE STUNDE DES BLICKS (werk21): `--uhr <h>` ist die Stunde 0–24 (`--uhr 12`, `--uhr 22,5`); ein Wert ≤ 1 bleibt der Bruch des Tags, wie
+// `bild --uhr 0,755` ihn seit w4-himmel-uhr schreibt (die Bühne) — die Tür stellt die Welt-Uhr im Akt auf sie und danach zurück (`UHR_WEG`)
+// DIE JAHRESZEIT DES BLICKS (reise1): `--saison <wort>` — ein Wort der Welt (frühling · frühsommer · sommer · herbst · winter), dieselbe
+// Eingabe des Akts wie die Stunde an jedem lesenden Weg (`UHR_WEG`), zurück mit ihr
+const saisonWort = (v = opt("--saison")) => (v == null || v === true || v === "" ? null : String(v));
+const stundeWort = (v = opt("--uhr")) => {
+    if (v == null || v === true || v === "") return null;
+    const x = Number(String(v).replace(",", "."));
+    if (!Number.isFinite(x) || x < 0 || x > 24) throw new Absage(`--uhr ${v}: die Stunde gilt von 0 bis 24`);
+    return x <= 1 ? +(x * 24).toFixed(4) : x;
+};
+const stundeZeile = (o) => o && o.stunde && o.stunde.zeile && console.log(o.stunde.zeile);
+const bildLast = (a) => ({
+        vorher: vorherHimmel(opt("--vorher")),
+        px: a[0],
+        py: a[1],
+        pz: a[2],
+        lx: a[3],
+        ly: a[4],
+        lz: a[5],
+        datei: opt("--datei"),
+        uhr: stundeWort() == null ? null : stundeWort() / 24,
+        stunde: stundeWort(),
+        saison: saisonWort(),
+        wetter: opt("--wetter"),
+        saison: opt("--saison"),
+        w: Number(opt("--w", 640)),
+        h: Number(opt("--h", 360)),
+        ziel: opt("--ziel"),
+        wahl: opt("--wahl"),
+        klasse: opt("--klasse"),
+        arten: argv.includes("--arten") || undefined,
+        ort: opt("--ort"),
+        spieler: argv.includes("--spieler"),
+        abstand: argv.includes("--abstand"),
+        kanten: opt("--kanten") ? opt("--kanten").split(",").map(Number) : null,
+        gesicht: opt("--gesicht"),
+        arm: opt("--arm"),
+        ist: opt("--ist"),
+        fov: opt("--fov"),
+        fuss: opt("--fuss"),
+        zeit: opt("--zeit") && Number(opt("--zeit")),
+        bewegung: opt("--bewegung"),
+        regler: opt("--regler"),
+        // die Folge (`--folge "<Rumpf wie lies>" [--seitlich m] [--hoehe m]`): die Pose aus dem Ziel im Akt des Bilds
+        folge: opt("--folge"),
+        seitlich: opt("--seitlich"),
+        hoehe: opt("--hoehe"),
+    });
+// DER LOOP GEHT MIT DEM HALTER (rein, fluss 30, Leser `tuerAus`): verlässt der HALTER die Welt — gleich wie: Ende, Frist, verwaist —,
+// läuft der Loop der lebenden Welt wieder; ein zweiter Ruf für denselben Akt (er hält nicht mehr) gibt nichts, er träfe den Nächsten
+const loopGabe = (lebt, akt, halter) => !!lebt && !!akt && halter === akt;
+// DER SPEICHER MIT NAMEN (rein, fluss 30; Koordinator 6.12.: „Speicher 3 100 MB in 9 Isolaten“ nannte keinen Faden — wer wuchs, blieb
+// ungesagt): je Isolat sein Name — die Seite, jeder Faden nach seiner Datei (ohne ?v=), ein Faden aus einem Blob nach `self.name`,
+// gleiche Namen gezählt (`gelaende-worker.js #2`). Band: Chrome DevTools Memory → „JavaScript VM instance“ nennt je Isolat Ziel und Heap
+const fadenNamen = (urls, selbst = []) => {
+    const schon = new Map();
+    return urls.map((u, i) => {
+        const roh = /^blob:/.test(String(u || "")) ? selbst[i] || "blob" : String(u || "").split(/[?#]/)[0].split("/").pop() || selbst[i] || "faden"; // prettier-ignore
+        const k = (schon.get(roh) || 0) + 1;
+        schon.set(roh, k);
+        return k > 1 ? `${roh} #${k}` : roh;
+    });
+};
+// die Bücher eines Zuwachses (rein, takt 11; Leser die Zeile des Akts und `/akt` speicher.je): Map Buch → Zahl (geteilt durch `teiler`
+// in MB) → „gelaende-core +8 · bild-hoehle -3“, die drei größten ab 1 MB
+const buchZeile = (m, teiler = 1) =>
+    [...m]
+        .map(([b, x]) => [b, x / teiler])
+        .filter(([, x]) => Math.abs(x) >= 1)
+        .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
+        .slice(0, 3)
+        .map(([b, x]) => `${b} ${x >= 0 ? "+" : ""}${Math.round(x)}`)
+        .join(" · ");
+// die Karte Name → Buch für die Rahmen eines heiß getauschten Buchs (ein Blob trägt keine Datei; takt 11, Leser `heapBuecher`): die
+// Glieder des Stamms aus seiner Modul-Karte (`_buchKarteLaden`, dieselbe Quelle wie die Uhr der Bücher), die Funktionen jedes Kerns
+// aus seinen Dateien (cores.manifest.json) — einmal je Prozess gelesen; ein Name zweier Bücher bleibt beim ersten
+WERKBANK_NAMEN.BUCH_NAMEN = null;
+const buchNamen = () => {
+    if (WERKBANK_NAMEN.BUCH_NAMEN) return WERKBANK_NAMEN.BUCH_NAMEN;
+    const K = new Map();
+    try {
+        for (const [modul, namen] of Object.entries(jsonLesen(path.join(root, "spec", "stamm", "modul-karte.json")).module))
+            for (const n of namen) if (!n.startsWith("AnazhRealm.") && !K.has(n)) K.set(n, modul.toLowerCase().replace("/", "-"));
+        for (const z of jsonLesen(path.join(root, "cores.manifest.json")))
+            for (const d of z.scripts || [])
+                for (const m of fs.readFileSync(path.join(root, d), "utf8").matchAll(/\bfunction\s+([A-Za-z_$][\w$]*)\s*\(/g))
+                    if (!K.has(m[1])) K.set(m[1], path.basename(d, ".js"));
+    } catch (e) {
+        console.log(`[tür] die Karte der Bücher für die Stichprobe fehlt zum Teil (${fehlerText(e).split("\n")[0]}) — ein Blob ohne Namen heißt „blob“`); // prettier-ignore
+    }
+    return (WERKBANK_NAMEN.BUCH_NAMEN = K);
+};
+// die Falte eines Tauschs (rein): die Lesungen von vor dem ersten Griff bis nach dem ersten Takt → { vorMb, spitzeMb, nachMb, lesungen,
+// isolate (die letzte Lesung, je Name, die größten zuerst) } — der Zuwachs eines Tauschs steht in SEINER Antwort, nicht im nächsten Akt
+// DIE ZEILE JEDES TAUSCHS (takt 12, `zeile`; Leser: die Antwort des Machers und die Zeile der Folge an jedem Gerät): was die Naht vorher
+// hergab (`abschied` { vorMb, nachMb, ms }, `tauschAbschied`), der Stand danach, die Spitze und die Isolate, die sie trugen (`hub`: je
+// Isolat sein höchster Stand über seiner ersten Lesung, ab SPEICHER_HUB_MB, die größten zuerst), der Stand nach dem ersten Takt
+const SPEICHER_HUB_MB = 20;
+const speicherFalte = (L, abschied = null) => {
+    const l = (L || []).filter((x) => x && Number.isFinite(x.mb));
+    if (!l.length) return null;
+    const r = (x) => Math.round(x);
+    const erst = new Map((l[0].isolate || []).map((x) => [x.name, x.mb || 0]));
+    const hoch = new Map();
+    for (const x of l) for (const i of x.isolate || []) if (Number.isFinite(i.mb)) hoch.set(i.name, Math.max(hoch.get(i.name) ?? -Infinity, i.mb)); // prettier-ignore
+    const hub = [...hoch].map(([name, m]) => ({ name, mb: r(m - (erst.get(name) || 0)) })).filter((x) => x.mb >= SPEICHER_HUB_MB).sort((a, b) => b.mb - a.mb).slice(0, 4); // prettier-ignore
+    const F = { vorMb: r(l[0].mb), spitzeMb: r(Math.max(...l.map((x) => x.mb))), nachMb: r(l[l.length - 1].mb), lesungen: l.length, isolate: (l[l.length - 1].isolate || []).map((x) => ({ name: x.name, mb: x.mb == null ? null : r(x.mb) })).sort((a, b) => (b.mb ?? -1) - (a.mb ?? -1)), hub }; // prettier-ignore
+    if (abschied) F.abschied = abschied;
+    F.zeile = `Speicher ${abschied ? `${abschied.vorMb} → hergegeben ${abschied.vorMb - abschied.nachMb} in ${abschied.ms} ms → ` : ""}${F.vorMb} → Spitze ${F.spitzeMb}${hub.length ? ` (${hub.map((x) => `${x.name} +${x.mb}`).join(", ")})` : ""} → ${F.nachMb} MB`; // prettier-ignore
+    return F;
+};
+// DIE REISE DES SPEICHERS (rein, takt 7, Leser `/umstellen` und `/akt` speicher.orte): `vor` und `nach` die gehaltenen Lesungen
+// ({ mb, isolate }) am verlassenen und am neuen Ort, `orte` die Ankünfte davor (die jüngste zuletzt) → { von, ort, vorMb, nachMb,
+// entfaltetMb (was die Isolate zulegten), zurueckMb (was sie fallen ließen), faeden (die größten Änderungen je Isolat), rueckkehr
+// (war der Ort schon da: seine erste Ankunft ↔ jetzt, `restMb` was die Reise dazwischen liegen ließ) }. Band: eine Streaming-Welt
+// hält, was der Schirm braucht — zurück am selben Ort trägt sie denselben Speicher (der Rest ist 0 ± dem Rauschen des Collectors)
+// DER ORT IST SEINE LAGE (takt 8; Meister 6.12. 14:01: die Rückkehr zum Markt nannte `rueckkehr: null`): eine freie Stelle heißt nach
+// ihren gerundeten Metern („-54 -181“), der Abschied nach dem Ort des Spielers — dieselbe Stelle, um einen Schritt gewandert, ist
+// derselbe Ort, solange sie binnen ORT_GLEICH_M liegt (ein Chunk); ein Ort der Spec heißt nach seiner id
+const ORT_GLEICH_M = 32;
+const ortGleich = (a, b) => {
+    if (a === b) return true;
+    const xz = (s) => (/^(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)$/.exec(String(s || "")) || []).slice(1).map(Number);
+    const [p, q] = [xz(a), xz(b)];
+    return p.length === 2 && q.length === 2 && Math.hypot(p[0] - q[0], p[1] - q[1]) <= ORT_GLEICH_M;
+};
+// die Lesung der Seite für den Halter (`speicherGehalten`, im Browser): die Herkunft der Seite (`performance.timeOrigin` — jede Ladung
+// eine neue) und die GPU je Art in Bytes aus r184 `renderer.info.memory` (die Ziele zählt r184 unter den Texturen)
+const SPEICHER_SEITE = () => {
+    const R = window.anazhRealm && window.anazhRealm.state && window.anazhRealm.state.renderer;
+    const M = R && R.info && R.info.memory;
+    const gpu = M && Number.isFinite(M.total) ? { texturen: M.texturesSize || 0, puffer: (M.attributesSize || 0) + (M.indexAttributesSize || 0), speicher: (M.storageAttributesSize || 0) + (M.indirectStorageAttributesSize || 0) + (M.readbackBuffersSize || 0), programme: M.programsSize || 0 } : null; // prettier-ignore
+    return { herkunft: Math.round(performance.timeOrigin), gpu };
+};
+// der Stand eines Orts (rein): je Isolat, je Buch (Map Buch → Bytes) und je GPU-Art in MB auf ein Zehntel, dazu die Herkunft der Seite
+const speicherStand = (L) => {
+    if (!L || !Number.isFinite(L.mb)) return null;
+    const z = (x) => Math.round(x * 10) / 10;
+    const isolate = Object.fromEntries((L.isolate || []).filter((x) => Number.isFinite(x.mb)).map((x) => [x.name, z(x.mb)]));
+    const buecher = L.buecher ? Object.fromEntries([...L.buecher].map(([b, x]) => [b, z(x / 1048576)]).filter(([, x]) => Math.abs(x) >= 0.1)) : null; // prettier-ignore
+    const gpu = L.gpu ? Object.fromEntries(Object.entries(L.gpu).map(([k, x]) => [k, z(x / 1048576)])) : null;
+    // die Stellen ab 1 MB, höchstens SPEICHER_STELLEN (die Stichprobe zählt in Schritten von 4 MiB — eine kleinere Stelle ist Rauschen)
+    const stellen = L.stellen ? Object.fromEntries([...L.stellen].map(([k, x]) => [k, z(x / 1048576)]).filter(([, x]) => x >= 1).sort((a, b) => b[1] - a[1]).slice(0, SPEICHER_STELLEN)) : null; // prettier-ignore
+    return { herkunft: L.herkunft ?? null, stich: L.stich ?? null, isolate, buecher, gpu, stellen };
+};
+const SPEICHER_STELLEN = 80;
+// WER DEN REST HÄLT (rein, fluss 52): der Stand beim ersten Mal ↔ jetzt → je Isolat (der Haufen), je Buch und je GPU-Art die Änderung
+// in MB (die größten Halter zuerst, ab 1 MB), die Summen und die Zeile „Haufen +536 (feld +300 · seite +200) · Bücher gelaende-chunks
+// +250 · … · GPU +120 (texturen +100)“ — ein Buch, das beim Abschied nicht losließ, steht dort beim Namen
+const SPEICHER_HALTER_MB = 1;
+const speicherHalter = (a, b) => {
+    if (!a || !b) return null;
+    const diff = (x, y) =>
+        [...new Set([...Object.keys(x), ...Object.keys(y)])]
+            .map((k) => ({ name: k, mb: Math.round((y[k] || 0) - (x[k] || 0)) }))
+            .filter((v) => Math.abs(v.mb) >= SPEICHER_HALTER_MB)
+            .sort((p, q) => q.mb - p.mb || p.name.localeCompare(q.name));
+    const summe = (l) => l.reduce((s, v) => s + v.mb, 0);
+    const haufen = diff(a.isolate || {}, b.isolate || {});
+    // Bücher und Stellen nur aus DERSELBEN Stichprobe (`stich`, der Prozess der Tür — jede Tür beginnt sie neu)
+    const gleich = (a.stich ?? null) === (b.stich ?? null);
+    const buecher = gleich && a.buecher && b.buecher ? diff(a.buecher, b.buecher) : null;
+    const stellen = gleich && a.stellen && b.stellen ? diff(a.stellen, b.stellen) : null;
+    const gpu = a.gpu && b.gpu ? diff(a.gpu, b.gpu) : null;
+    const gpuMb = a.gpu && b.gpu ? Math.round(Object.values(b.gpu).reduce((s, x) => s + x, 0) - Object.values(a.gpu).reduce((s, x) => s + x, 0)) : null; // prettier-ignore
+    const vz = (x) => `${x >= 0 ? "+" : ""}${x}`;
+    const drei = (l) => l.filter((v) => v.mb > 0).slice(0, 3).map((v) => `${v.name} ${vz(v.mb)}`).join(" · ");
+    const zeile = [
+        `Haufen ${vz(summe(haufen))}${drei(haufen) ? ` (${drei(haufen)})` : ""}`,
+        buecher ? (drei(buecher) ? `Bücher ${drei(buecher)}` : "kein Buch hält") : gleich ? "Bücher ungelesen" : "Bücher aus einer früheren Tür (die nächste Rückkehr nennt sie)", // prettier-ignore
+        ...(stellen && drei(stellen) ? [`Stellen ${drei(stellen)}`] : []),
+        gpuMb == null ? "GPU ungelesen" : `GPU ${vz(gpuMb)}${drei(gpu) ? ` (${drei(gpu)})` : ""}`,
+    ].join(" · ");
+    return { haufen: haufen.slice(0, 6), buecher: buecher && buecher.slice(0, 6), stellen: stellen && stellen.slice(0, 6), gpuMb, gpu, zeile }; // prettier-ignore
+};
+const speicherReise = (vor, nach, von, ort, orte = []) => {
+    if (!vor || !nach || !Number.isFinite(vor.mb) || !Number.isFinite(nach.mb)) return null;
+    const r = (x) => Math.round(x);
+    const je = new Map();
+    for (const x of vor.isolate || []) je.set(x.name, { name: x.name, vor: x.mb || 0, nach: 0 });
+    for (const x of nach.isolate || []) (je.get(x.name) || je.set(x.name, { name: x.name, vor: 0, nach: 0 }).get(x.name)).nach = x.mb || 0; // prettier-ignore
+    const d = [...je.values()].map((x) => ({ name: x.name, vorMb: r(x.vor), nachMb: r(x.nach), d: x.nach - x.vor }));
+    const stand = speicherStand(nach);
+    // der Stand des Orts beim ersten Mal: seine Ankunft, sonst sein Abschied (der Ort, an dem die Reihe begann, kam nie an) — nur in
+    // DERSELBEN Seite: nach einer Ladung ist jede frühere Ankunft eine andere Welt (`speicherSeite`)
+    const erste = speicherSeite(orte, nach.herkunft).find((o) => ortGleich(o.ort, ort) && Number.isFinite(o.ankunftMb ?? o.abschiedMb));
+    const halter = erste ? speicherHalter(erste.stand, stand) : null;
+    const gpuMb = (s) => (s && s.gpu ? r(Object.values(s.gpu).reduce((a, x) => a + x, 0)) : null);
+    return {
+        von,
+        ort,
+        herkunft: nach.herkunft ?? null,
+        vorMb: r(vor.mb),
+        nachMb: r(nach.mb),
+        gpuVorMb: gpuMb(speicherStand(vor)),
+        gpuNachMb: gpuMb(stand),
+        entfaltetMb: r(d.reduce((s, x) => s + Math.max(0, x.d), 0)),
+        zurueckMb: r(d.reduce((s, x) => s + Math.max(0, -x.d), 0)),
+        faeden: d.filter((x) => Math.abs(x.d) >= 1).sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 6).map((x) => ({ name: x.name, vorMb: x.vorMb, nachMb: x.nachMb })), // prettier-ignore
+        // die Knoten des Netzes je Isolat nach der Ankunft (`heapLesen` gehalten), die größten zuerst
+        knoten: (nach.isolate || []).filter((x) => x.netz).map((x) => ({ name: x.name, knoten: x.netz.knoten, summe: x.netz.knoten.reduce((a, q) => a + q, 0), erneuert: x.netz.erneuert })).sort((p, q) => q.summe - p.summe).slice(0, 6), // prettier-ignore
+        rueckkehr: erste ? { ersteMb: erste.ankunftMb ?? erste.abschiedMb, jetztMb: r(nach.mb), restMb: r(nach.mb - (erste.ankunftMb ?? erste.abschiedMb)), restGpuMb: halter ? halter.gpuMb : null, halter } : null, // prettier-ignore
+        stand,
+        standVon: speicherStand(vor),
+    };
+};
+// die Orte DERSELBEN Seite (rein): ein Eintrag aus einer anderen Ladung (oder ohne Herkunft, gelesen vor fluss 52) fällt — so verglich
+// die Rückkehr am 7.12. den Speicher einer Seite mit dem einer neu geladenen. Ohne Herkunft der Lesung bleibt das Buch, wie es ist
+const speicherSeite = (orte, herkunft) => (herkunft == null ? orte : orte.filter((o) => o.stand && o.stand.herkunft === herkunft));
+// das Buch der Orte (rein, Leser `/akt` speicher.orte): die Reise trägt den Abschied des verlassenen und die Ankunft des neuen Orts
+// ein, je Ort EIN Eintrag (sein erster Stand bleibt — an ihm misst die Rückkehr, `stand` trägt ihn je Isolat, Buch und GPU-Art),
+// höchstens `max` Orte, die ältesten fallen; die Orte einer anderen Seite fallen zuerst
+const speicherOrte = (orte, R, max = 12) => {
+    if (!R) return orte;
+    const o = speicherSeite(orte, R.herkunft).map((x) => ({ ...x }));
+    const von = o.find((x) => ortGleich(x.ort, R.von)) || (o.push({ ort: R.von, ankunftMb: null, abschiedMb: null }), o[o.length - 1]);
+    if (von.abschiedMb == null) von.abschiedMb = R.vorMb;
+    if (!von.stand && R.standVon) von.stand = R.standVon;
+    // eine neue Tür (eine neue Stichprobe): die Bücher des Orts beginnen bei seiner ersten Lesung durch sie — der Haufen bleibt beim
+    // ersten Stand, die Bücher messen ab hier
+    const neuStich = (x, s) => x.stand && s && s.stich != null && x.stand.stich !== s.stich && (x.stand = { ...x.stand, buecher: s.buecher, stellen: s.stellen, stich: s.stich }); // prettier-ignore
+    neuStich(von, R.standVon);
+    const an = o.find((x) => ortGleich(x.ort, R.ort)) || (o.push({ ort: R.ort, ankunftMb: null, abschiedMb: null }), o[o.length - 1]);
+    if (an.ankunftMb == null && an.abschiedMb == null) [an.ankunftMb, an.stand] = [R.nachMb, R.stand];
+    else neuStich(an, R.stand);
+    an.zuletztMb = R.nachMb;
+    if (R.knoten && R.knoten.length) an.knoten = R.knoten; // die Netz-Knoten je Isolat der letzten Ankunft (fluss 54)
+    if (R.rueckkehr) Object.assign(an, { restMb: R.rueckkehr.restMb, restGpuMb: R.rueckkehr.restGpuMb, halter: R.rueckkehr.halter ? R.rueckkehr.halter.zeile : null }); // prettier-ignore
+    return o.slice(-max);
+};
+// die Reise und das Buch der Orte für den Leser (`/umstellen`, `/akt`): ohne die Stände je Buch (sie trägt nur die Rechnung)
+const ohneStand = (x) => {
+    if (!x || typeof x !== "object") return x;
+    const { stand, standVon, ...rest } = x;
+    return rest;
+};
+// DER LESER WARTET NIE OHNE ANTWORT (rein, fluss 30; Koordinator 6.12.: Lese-Rufe hingen hinter einem Tausch, bis sein Umzug endete —
+// ohne ein Wort): hält ein Umzug die Tür (`weg` nach UMZUG_WEG), liest ein freier Leser (`/lesen`) neben ihm, solange die Seite binnen
+// LESE_NEBEN_MS antwortet, sonst hört er sofort „Tausch läuft seit n s (Akt x)“; ein Leser, der sich als Akt einreiht (`/schirm`, ein
+// eval mit `art: "liest"`), hört es, statt hinter dem Umzug zu warten. Ein ändernder Akt reiht sich weiter ein
+const LESE_NEBEN_MS = 1500;
+const leserHoertUmzug = (halter, weg, art, umzugWeg) => !!(halter && umzugWeg.test(halter.weg || "") && (weg === "/lesen" || weg === "/schirm" || art === "liest")); // prettier-ignore
+const umzugLaeuftZeile = (h, jetzt = Date.now()) => `Tausch läuft seit ${Math.round((jetzt - (h.seit || h.ankunft || jetzt)) / 1000)} s (Akt ${h.nr} · ${h.autor} · ${h.was}) — der Leser wartet nicht stumm dahinter; frag nach dem Umzug neu`; // prettier-ignore
+// DIE HEILUNG FRAGT DEN LOOP ZUERST (rein, fluss 30; GTX 4490 6.12.: 93 min Ladeschirm bei `getAnimationLoop()` null, die Heilung lud
+// zweimal neu und kreiste — der Griff „der Loop läuft wieder“ galt nur beim Urteil „kein neues Bild“): steht der Loop einer lebenden
+// Welt aus und hält kein Akt sie, ist das KEIN Urteil über die Welt — er läuft wieder, das nächste Schlagen urteilt. `s` die Lesung der Seite
+const loopVorUrteil = (s, lebt, ruht) => !!(s && s.loop === false && lebt && !ruht);
+// DIE REIHE DER TÜR (rein): ein Akt der Folge tritt vor jeden wartenden Akt, der nicht selbst die Folge ist; jeder andere hinten an
+const tuerEinreihen = (reihe, akt) => {
+    // die Übergabe der Tür tritt vor alle (fluss 23): hinter ihr wartet jeder Akt nur die Lücke von 1–4 ms, vor ihr stirbt sie
+    if (akt.autor === "uebergabe") return reihe.unshift(akt), reihe;
+    const vorne = akt.autor === "folge" ? reihe.findIndex((x) => x.autor !== "folge") : -1;
+    if (vorne < 0) reihe.push(akt);
+    else reihe.splice(vorne, 0, akt);
+    return reihe;
+};
+// WER ALS NÄCHSTER DIE WELT HÄLT (rein, fluss 24; Meister 5.12.: einheit4 wartete 18–28 s auf Lese-Akte von 0,3 s, während die Folge
+// zweimal vor ihm eintrat): kein Autor zweimal nacheinander, solange ein anderer wartet — die Reihe sonst wie `tuerEinreihen` sie legt
+// (Übergabe und Heilung vorn, die Folge vor den Machern). Band: Deficit Round Robin (Shreedhar & Varghese, SIGCOMM 1995) mit dem
+// Quantum EIN Akt je Runde — die Wartezeit eines Autors ist höchstens ein Akt je anderem wartenden Autor. → der Index in `reihe`
+const TUER_IMMER_VORN = new Set(["uebergabe", "werkbank"]);
+const tuerWahl = (reihe, letzter) => {
+    if (!reihe.length) return -1;
+    if (TUER_IMMER_VORN.has(reihe[0].autor) || !letzter) return 0;
+    const i = reihe.findIndex((a) => a.autor !== letzter);
+    return i < 0 ? 0 : i;
+};
+// WER DEN UMZUG HÄLT (OMEN D 4.12.: `umstellen --ort hochhaus-dach` hielt die Welt 442 s, und nur das Ende sagte „Welt steht nicht
+// nach 8400 Takten“): der Umzug läuft zu Ende (ein halber zerbricht die Welt), doch je TUER_HALT_MS nennt die Welt beim Namen, worauf
+// er wartet — die Schleife (`__wartet` des EINEN Deckels, welt-boot `deckel`) und das Offene der Welt (`_weltOffen`: chunks = der
+// Strom, foundry/dorf = die Bauten, huellen = die Hülle …), dazu was die Ruhe zuletzt brach (`_weltStand`). Rein: die Seite reicht
+// ihre drei Lesungen, die Zeile entsteht hier
+const umzugHalter = (offen, wartet, stand, wechsel) =>
+    `${wechsel && wechsel.was ? `der Welt-Wechsel wartet seit ${wechsel.s} s: ${wechsel.was} · ` : ""}${wartet ? `${wartet.name} seit Takt ${wartet.n}` : "keine wartende Schleife"} · offen: ${Object.entries(offen || {}).filter(([, v]) => v).map(([k, v]) => (v === true ? k : `${k} ${v}`)).join(" · ") || "nichts"}${stand && stand.grund ? ` · die Ruhe brach zuletzt: ${stand.grund}` : ""}`; // prettier-ignore
+// EIN BUCH DES STAMMS (heiss-tausch-2): es tauscht heiß (`stammTausch`), nie lädt seine Landung die Seite neu
+const STAMM_BUCH = /^stamm\/[\w-]+\.js$/;
+// DIE NAHT DES TAUSCHS (`stammTausch`, `kernTausch`): trägt ein Kopf sie mit anderen Büchern, tauscht SIE zuerst — jeder weitere Griff
+// läuft im neuen Text (fluss 2, 4.12.: der Schub dc267ebb tauschte dienst.js vor studio-bruecke.js, und die alte Naht urteilte ROT an
+// dem, was die neue heilte). Eine Regel für Schub, Probe, Folge und Tür: `zugReihe`
+const TAUSCH_NAHT = "stamm/studio-bruecke.js";
+const HUELLE_GESETZ = "worlds/huelle/huelle.js"; // das Gesetz der Naht (Umzug, Bindung der Seite) — es reist vor ihr (`zugOrdnung`)
+const KERN_BUCH = "stamm/dirigent-kern.js"; // die Klasse selbst (stamm/studio-bruecke.js `AnazhRealm.KERN_BUCH`, `_kernZone`)
+// DIE REIHE EINES ZUGS (rein; fluss 26 — Meister 6.12. 01:0x: der heiße Tausch nach sechs nachgeholten Köpfen lud fachwerk VOR samen,
+// „fachwerk-core.js:3878 samenKern(...).samenOrt.knuth is not a function — das alte Buch bleibt“, am OMEN 4851 hing die Welt dafür an
+// d4276af2; die Folge reihte die Kerne nach dem Diff, also nach dem Alphabet): die Naht zuerst, dann die Kerne in der Folge ihres
+// Lesens — jeder nach den Kernen, die er beim Namen liest (cores.manifest.json `liest`, transitiv), und nach der ersten Zeile des
+// Manifests (der Samen-Baum: jeder Kern zieht aus ihm, welt-boot `studioKern`/`fadenQuellen`), bei Gleichstand die Zeile des Manifests;
+// dann jedes andere Buch, wie gegeben. Ein Glied der Reihe ist ein Pfad oder { kern } / { datei }. Band: Kahn, CACM 1962 (topologische
+// Ordnung eines DAG in O(V+E)); webpack HMR wendet ein Update von den Blättern des Abhängigkeitsgraphen zu ihren Lesern an
+function kernRang(manifest) {
+    const M = Array.isArray(manifest) ? manifest : [];
+    const je = new Map(M.map((c) => [c.id, c]));
+    const rang = new Map();
+    const kreis = new Set();
+    const im = new Set();
+    const besuche = (id) => {
+        if (rang.has(id) || !je.has(id)) return;
+        if (im.has(id)) return void kreis.add(id);
+        im.add(id);
+        for (const d of new Set([...(M[0] && id !== M[0].id ? [M[0].id] : []), ...(je.get(id).liest || [])])) besuche(d);
+        im.delete(id);
+        rang.set(id, rang.size);
+    };
+    for (const c of M) besuche(c.id);
+    return { rang, kreis: [...kreis] };
+}
+function zugReihe(liste, manifest, datei = (x) => (typeof x === "string" ? x : x && x.datei), kern = (x) => x && x.kern, stand = null) {
+    return zugOrdnung(liste, manifest, { datei, kern, stand }).reihe;
+}
+// DIE ORDNUNG EINES ZUGS AUS KERN UND BUCH (rein; zug1 9.12., Wort des Koordinators: „diese Klasse hat heute Nacht dreimal die
+// Meister-Welt getötet“ — ankunft1 02:24 stadt-core + Buch, 37 min stumm; tiere1 04:00 tetrapoda-core.js + stamm/kreatur-leben.js als zwei
+// Akte, dazwischen nahm SCHWARZ HEILT den Kern zurück und das Buch warf TypeError TC.gangFussfall, schwarz; veg1 phyto): ein Zug ist EINE
+// Reihe — die Naht und die Klasse vorn, dann die Kerne in der Folge ihres Lesens, dann die PFLICHT (das Glied, an dem die Tür prüft, dass
+// jeder Kern des Zugs steht und kein Halter des Wirts das alte Buch trägt), dann die Bücher, die ihn lesen (unter ihnen gibt der Geber vor
+// dem Nehmer, `umzugReihe`). Kein Buch läuft je vor dem Kern, den es liest; fällt ein Glied, fällt der ganze Zug (die Tür). Band: webpack
+// HMR API 2024 („abort: the system is still in its previous state“ — 0 von N Modulen), Kubernetes Deployment maxUnavailable 0.
+// → { reihe, pflicht (Index des ersten Buchs nach den Kernen), kerne, buecher, kalt (Kerne des Zugs, die nur kalt reisen: `kaltVorab`) }.
+// Mutante „buch vor kern“: die Bücher stehen vor den Kernen (der Fall der Nacht) — der Selbsttest wird rot
+// (ankunft2, A23) `zurueck` — DER RÜCKWEG IST DIE REIHE RÜCKWÄRTS (platz5 9.12.: `tausch vehicle-core.js stamm/siedlung-verkehr.js
+// --zurueck` warf, der Kern ging zuerst zurück und nahm `leibAusscheren`, das das neue Buch noch las; heil nur „erst stamm --zurueck,
+// dann vehicle-core“ von Hand): erst die Bücher (sie hören auf, den neuen Namen zu lesen; unter ihnen gibt der Geber vor dem Nehmer,
+// `umzugReihe` am Stand des Rückwegs), dann die Kerne gegen die Folge ihres Lesens, zuletzt die Naht und die Hülle — keine Pflicht
+// dazwischen. Band: Erlang/OTP appup (2024) — DepMods laden vor Mod beim Upgrade, „and conversely when downgrading“. Mutante
+// „zurück wie hin“: die Reihe bis A23
+function zugOrdnung(liste, manifest, { datei = (x) => (typeof x === "string" ? x : x && x.datei), kern = (x) => x && x.kern, stand = null, texte = null, zurueck = false, mutante = null } = {}) {
+    const M = Array.isArray(manifest) ? manifest : [];
+    const r = zugReiheLesen(liste || [], M, datei, kern);
+    const id = (x) => kern(x) || (M.find((c) => (c.scripts || []).includes(datei(x))) || {}).id || null;
+    // DIE HÜLLE VOR DER NAHT (giesserei1 9.12., Akt 3596: „phyto: der heiße Weg warf — H.seiteLexikalisch is not a function — 0 von 3
+    // zurück“): die Naht liest ihr Gesetz aus der Hülle (stamm/studio-bruecke.js `_huelleGesetz`, fail-closed) — trägt ein Zug beide, tauscht
+    // die Hülle zuerst, sonst ruft die neue Naht ein Gesetz, das die alte Hülle nicht trägt
+    const vorn = [...r.filter((x) => !id(x) && datei(x) === HUELLE_GESETZ), ...r.filter((x) => !id(x) && (datei(x) === TAUSCH_NAHT || datei(x) === KERN_BUCH))]; // prettier-ignore
+    const kerne = r.filter((x) => id(x));
+    const rest = r.filter((x) => !id(x) && !vorn.includes(x));
+    const buecher = stand ? umzugReihe(rest, stand, datei) : rest;
+    const kalt = texte ? [...new Set(kerne.map(id))].filter((k) => kaltVorab(Object.fromEntries(Object.entries(texte).filter(([d]) => ((M.find((c) => c.id === k) || {}).scripts || []).includes(d))), M)) : []; // prettier-ignore
+    if (zurueck && mutante !== "zurück wie hin") {
+        const reiheZ = [...buecher, ...kerne.slice().reverse(), ...vorn.slice().reverse()];
+        return { reihe: reiheZ, pflicht: reiheZ.length, kerne, buecher, kalt, zurueck: true };
+    }
+    const reihe = mutante === "buch vor kern" ? [...vorn, ...buecher, ...kerne] : [...vorn, ...kerne, ...buecher];
+    return { reihe, pflicht: mutante === "buch vor kern" ? vorn.length + buecher.length + kerne.length : vorn.length + kerne.length, kerne, buecher, kalt };
+}
+
+Object.assign(WERKBANK_NAMEN, { fahrtBefehl, reiseBefehl, schauSelbsttest, vorherHimmel, saisonWort, stundeWort, stundeZeile, bildLast, loopGabe, fadenNamen, buchZeile, buchNamen, SPEICHER_HUB_MB, speicherFalte, ORT_GLEICH_M, ortGleich, SPEICHER_SEITE, speicherStand, SPEICHER_STELLEN, SPEICHER_HALTER_MB, speicherHalter, speicherReise, speicherSeite, speicherOrte, ohneStand, LESE_NEBEN_MS, leserHoertUmzug, umzugLaeuftZeile, loopVorUrteil, tuerEinreihen, TUER_IMMER_VORN, tuerWahl, umzugHalter, STAMM_BUCH, TAUSCH_NAHT, HUELLE_GESETZ, KERN_BUCH, kernRang, zugReihe, zugOrdnung }); // prettier-ignore
+module.exports = { binden: () => { ({ AA, AU, Absage, FAHRT_LIB, SCHAU_DING_TEXT, SCHAU_RUHT, ankunftGedaechtnis, argv, autorName, fehlerText, fs, jsonAb, jsonLesen, kaltVorab, lebewesenSelbsttest, opt, path, root, rufe, schauGlieder, schauHalter, schauHeim, schauOrt, schauVerlauf, tuerOrt, umzugReihe, zugReiheLesen } = WERKBANK_NAMEN); } }; // prettier-ignore

@@ -102,7 +102,9 @@ function leserIn(text) {
 function quelltextBefund(dateien, tafel) {
     const errs = [];
     const ist = new Map();
-    for (const { pfad, text } of dateien) if (pfad !== HEIM && leserIn(text).length) ist.set(pfad, leserIn(text));
+    // die Teile der Werkbank (scripts/lib/werkbank-*.cjs, platz8 A24a) zählen unter ihrem Buch, der Befund nennt den Teil
+    const buch = (p) => (/^scripts\/lib\/werkbank-[\w-]+\.cjs$/.test(p) ? "scripts/werkbank.cjs" : p);
+    for (const { pfad, text } of dateien) if (pfad !== HEIM) for (const x of leserIn(text)) ist.set(buch(pfad), [...(ist.get(buch(pfad)) || []), { ...x, pfad }]); // prettier-ignore
     const L = tafel.liste || {},
         R = tafel.ratsche || {};
     for (const pfad of new Set([...ist.keys(), ...Object.keys(L), ...Object.keys(R)])) {
@@ -118,7 +120,7 @@ function quelltextBefund(dateien, tafel) {
             if (da.length > s)
                 for (const x of da)
                     errs.push(
-                        `QUELLTEXT-WAND: ${pfad}:${x.zeile} liest Quelltext (${art} ${da.length} > ${s}: ${x.was}) — eine Absenz ` +
+                        `QUELLTEXT-WAND: ${x.pfad}:${x.zeile} liest Quelltext (${art} ${da.length} > ${s}: ${x.was}) — eine Absenz ` +
                             `liest über __fehlt / stammLib.fehlt, ein Struktur-Leser steht mit Zweck in der Liste, Präsenz beweist Konsum`
                     );
             else if (da.length < s)
