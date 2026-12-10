@@ -1159,7 +1159,8 @@ function validateManifest(m, kern) {
             check("SELBST-TEST: 0,5 m Dichte an der Fläche feuert flaecheHaelt beim Namen", /0\.5000 statt 0/.test(flRiss || ""), String(flRiss)); // prettier-ignore
             // C8 — DIE HAUT DER LAVA (gelaende-core `lava`, Hon et al. 1994 GSA Bull. 106:351: 303 °C nach 1 h): der Selbsttest ist leer;
             // eine Haut über der Schmelze MUSS den Nerv beim Namen feuern.
-            check("gelaende-core.js: die Haut der Lava folgt Hon 1994 (lavaSelbsttest leer)", G.lavaSelbsttest().length === 0, G.lavaSelbsttest().join(" · ")); // prettier-ignore
+            const lvHon = G.lavaGegenHon({ stein: { rho: 2650, c: 790, tSchmelz: 1500 } });
+            check("gelaende-core.js: die Haut der Lava folgt Hon 1994 (lavaSelbsttest leer)", G.lavaSelbsttest().length === 0, G.lavaSelbsttest().join(" · ") + " · Kurve " + lvHon.abwPct.toFixed(1) + " % · Glut-Ende " + lvHon.glutEndeS.toFixed(0) + " s"); // prettier-ignore
             const lvRiss = G.lavaHautHaelt({ haut: 1600, luftK: 300, inneresK: 1500, kruste: 0.1 });
             check("SELBST-TEST: eine Haut von 1600 K über der Schmelze feuert lavaHautHaelt beim Namen", /1600\.0 K/.test(lvRiss || ""), String(lvRiss)); // prettier-ignore
             check("gelaende-core.js: unter einer Decke ist die Decke des Schnees 0 (schneeOffen mit offen 0)", G.schneeOffen({}, 0, 0, 0, 0, () => 0) === 0, "schneeOffen ≠ 0"); // prettier-ignore

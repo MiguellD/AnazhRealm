@@ -3234,10 +3234,17 @@
     // Die Haut steht im Gleichgewicht: Leitung durch die Kruste k·(T_schmelz − T)/C = ε·σ·(T⁴ − T_Luft⁴) + h·(T − T_Luft)
     // (Keszthelyi & Denlinger 1996: Basalt ε 0,95, k ≈ 1 W/(m·K), freie Konvektion ~ 20 W/(m²·K); am Wasser Filmsieden ~ 1 000).
     // Bis hier lief die ganze Decke als EIN Newton-Körper (τ = ρ·c·d/α ≈ 3,9 h): die Haut glühte 3,8 h statt 93 s.
+    // DIE KRUSTE IST EIN DATUM: Hons C ist die Tiefe der 1070-°C-Isotherme, die Leitung durch sie endet dort, nie am Schmelzpunkt
+    // des Stoffs; ihr oberster Zentimeter ist die blasige Haut (Keszthelyi & Denlinger 1996: mm- bis cm-Haut, poröse Flächen kühlen
+    // schneller; Thordarson & Self 1998: Oberkruste 20–35 Vol.-% Blasen), die nach Maxwell-Eucken (1873/1932) mit
+    // k·(1 − φ)/(1 + φ/2) leitet und in Reihe vor der dichten Kruste liegt. Ohne beides glühte die Haut 294 s statt 93 s.
     const LAVA = Object.freeze({
         ueberhitzung: 150,
         dicke: 1,
         kruste: 0.0779 / 60,
+        krusteBasis: 1070 + 273.15,
+        haut: 0.01,
+        poren: 0.2,
         leitung: 1,
         emission: 0.95,
         luft: 20,
@@ -3252,7 +3259,7 @@
         if (!(C > 0) || !(TiK > TuK)) return TiK;
         const V = LAVA;
         const es = V.emission * STEFAN_BOLTZMANN;
-        const g = V.leitung / C;
+        const g = 1 / lavaKrusteWiderstand(C);
         let T = TiK;
         for (let i = 0; i < 12; i++) {
             const f = es * (T ** 4 - TuK ** 4) + h * (T - TuK) - g * (TiK - T);
@@ -3261,6 +3268,12 @@
             if (Math.abs(d) < 0.01) break;
         }
         return Math.min(TiK, Math.max(TuK, T));
+    }
+    // DER WIDERSTAND der Kruste `C` (m²·K/W): die blasige Haut (`LAVA.haut`, Maxwell-Eucken) in Reihe vor der dichten Kruste.
+    function lavaKrusteWiderstand(C) {
+        const V = LAVA;
+        const kHaut = (V.leitung * (1 - V.poren)) / (1 + V.poren / 2);
+        return C <= V.haut ? C / kHaut : V.haut / kHaut + (C - V.haut) / V.leitung;
     }
     // DER NERV DER HAUT: die Haut liegt zwischen Luft und Schmelze, die Kruste wächst nie rückwärts — still bis zum Bruch.
     // → null oder der Riss als Text; `z` = { haut, luftK, inneresK (K), kruste (m) }.
@@ -3296,7 +3309,7 @@
         const kruste = Math.min(halb, V.kruste * Math.sqrt(t));
         const tauPlatte = (d * d * S.rho * S.c) / (Math.PI * Math.PI * V.leitung);
         const innen = t < fest ? t0 : waermeGang(tu, Math.min(t0, S.tSchmelz), t - fest, tauPlatte);
-        const haut = lavaHaut(kruste > 0 ? Math.min(innen, S.tSchmelz) : innen, tu, kruste, amWasser ? V.wasser : V.luft);
+        const haut = lavaHaut(kruste > 0 ? Math.min(innen, S.tSchmelz, V.krusteBasis) : innen, tu, kruste, amWasser ? V.wasser : V.luft);
         return {
             temperatur: haut - 273.15,
             innen: innen - 273.15,
@@ -3317,9 +3330,34 @@
         // Hon 1994: 1 h → 303 °C ±30 % über der Luft; die Glut der Haut endet nach Minuten, nie nach Stunden
         const h1 = lava(3600, false, 20, st).temperatur;
         if (Math.abs(h1 - 20 - 283) > 0.3 * 283) f.push("1 h trägt " + h1.toFixed(0) + " °C statt 303 ±30 %");
-        if (lava(30, false, 20, st).glut <= 0 || lava(600, false, 20, st).glut > 0) f.push("Glut-Ende zwischen 30 und 600 s");
         if (lava(3600, true, 20, st).temperatur >= h1) f.push("am Wasser kälter");
+        const g = lavaGegenHon(st);
+        if (g.abwPct > 30) f.push("die Kurve weicht " + g.abwPct.toFixed(1) + " % von Hon 1994 ab (Soll ≤ 30 %)");
+        if (Math.abs(g.glutEndeS - 93) > 0.3 * 93) f.push("Glut-Ende " + g.glutEndeS.toFixed(0) + " s statt 93 ±30 %");
         return f;
+    }
+    // DIE HAUT GEGEN HON 1994 (der Kennwert der Zeile C8): die größte Abweichung (%) der Haut über der Luft (20 °C) von
+    // 303 − 140·log10(t/h) °C an 36 s · 6 min · 1 h · 6 h · 24 h, und das Glut-Ende (s) — Hon trifft den Draper-Punkt (525 °C) nach 93 s.
+    function lavaGegenHon(stoff) {
+        let abwPct = 0;
+        for (const t of [36, 360, 3600, 21600, 86400]) {
+            const soll = 303 - 140 * Math.log10(t / 3600) - 20;
+            const ist = lava(t, false, 20, stoff).temperatur - 20;
+            abwPct = Math.max(abwPct, (100 * Math.abs(ist - soll)) / soll);
+        }
+        return { abwPct, glutEndeS: lavaGlutEnde(20, stoff) };
+    }
+    // DAS GLUT-ENDE (s): wann die Haut der Lava an der Luft `luftC` unter den Draper-Punkt fällt — die Glut verlischt im Bild.
+    function lavaGlutEnde(luftC, stoff, dicke) {
+        let a = 0;
+        let b = 86400;
+        if (lava(b, false, luftC, stoff, dicke).glut > 0) return Infinity;
+        for (let i = 0; i < 40; i++) {
+            const m = (a + b) / 2;
+            if (lava(m, false, luftC, stoff, dicke).glut > 0) a = m;
+            else b = m;
+        }
+        return b;
     }
 
     // DIE STUFE DES FRAGERS (w28-feld-fuss): ein Frager nennt die Weite seiner Masche `fuss` (m, die Wurzel ihrer Fläche) und
@@ -12903,6 +12941,8 @@
         lavaHaut: lavaHaut,
         lavaHautHaelt: lavaHautHaelt,
         lavaSelbsttest: lavaSelbsttest,
+        lavaGlutEnde: lavaGlutEnde,
+        lavaGegenHon: lavaGegenHon,
         grossform: grossformAus,
         LANDMARKE: LANDMARKE,
         landmarke: landmarke,
