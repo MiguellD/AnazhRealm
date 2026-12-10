@@ -558,8 +558,19 @@ function schaleText(sc) {
 // wuchs mit jedem Tag). → { f, ms } | null
 const TRANSKRIPT = Object.freeze({ lebenMs: 24 * 3600e3 }); // das längste Leben eines Agenten, für das ein Ordner noch zählt
 function transkriptSuche(autor, { sitzung = process.env.CLAUDE_CODE_SESSION_ID, wurzel = path.join(require("os").homedir(), ".claude", "projects"), fensterMs = Infinity, jetzt = Date.now() } = {}) { // prettier-ignore
+    // (platz7, A21) `autor` als Liste: EIN Gang für alle Namen → Map name → { f, ms, gelesen } (der Brief fragte je Macher einzeln, 0,5 s im Faden)
+    if (Array.isArray(autor)) {
+        const offen = new Set(autor.map((a) => String(a || "").toLowerCase()).filter(Boolean));
+        return offen.size ? transkriptGang(offen, new Map(), { sitzung, wurzel, fensterMs, jetzt }) : new Map();
+    }
     const soll = String(autor || "").toLowerCase();
     if (!soll) return null;
+    const karte = transkriptGang(new Set([soll]), new Map(), { sitzung, wurzel, fensterMs, jetzt });
+    return karte.get(soll) || null;
+}
+// der Gang über die Transkripte: zuerst die eigene Sitzung (`sitzung`), sonst alle frischen Ordner; je Name in `offen` die jüngste Datei,
+// deren .meta.json ihn trägt — gefundene Namen fallen aus `offen`, der Gang endet, wenn keiner mehr offen ist
+function transkriptGang(offen, karte, { sitzung, wurzel, fensterMs, jetzt }) {
     const ls = (d) => { try { return fs.readdirSync(d); } catch { return []; } }; // prettier-ignore
     const projekte = ls(wurzel);
     let gelesen = 0;
@@ -576,16 +587,20 @@ function transkriptSuche(autor, { sitzung = process.env.CLAUDE_CODE_SESSION_ID, 
         for (const x of a.sort((p, q) => q.ms - p.ms))
             try {
                 gelesen++;
-                if (haushaltName(JSON.parse(fs.readFileSync(x.f.replace(/\.jsonl$/, ".meta.json"), "utf8")).description, "").toLowerCase() === soll) return x; // prettier-ignore
+                const n = haushaltName(JSON.parse(fs.readFileSync(x.f.replace(/\.jsonl$/, ".meta.json"), "utf8")).description, "").toLowerCase(); // prettier-ignore
+                if (offen.has(n)) {
+                    offen.delete(n);
+                    karte.set(n, { ...x, gelesen });
+                    if (!offen.size) return;
+                }
             } catch {}
-        return null;
     };
-    const eigen = sitzung && /^[\w-]{8,80}$/.test(sitzung) ? jungZuerst(projekte.map((p) => path.join(wurzel, p, sitzung, "subagents"))) : null; // prettier-ignore
+    if (sitzung && /^[\w-]{8,80}$/.test(sitzung)) jungZuerst(projekte.map((p) => path.join(wurzel, p, sitzung, "subagents")));
     // über alle Projekte mit Fenster: ein Ordner, in dem seit Fenster + einem Agenten-Leben (TRANSKRIPT.lebenMs) keine Datei entstand,
     // trägt kein Transkript, das im Fenster schrieb — er fällt mit EINEM stat statt mit einem je Datei
     const frisch = (S) => fensterMs === Infinity || (() => { try { return jetzt - fs.statSync(S).mtimeMs <= fensterMs + TRANSKRIPT.lebenMs; } catch { return false; } })(); // prettier-ignore
-    const x = eigen || jungZuerst(projekte.flatMap((p) => ls(path.join(wurzel, p)).map((s) => path.join(wurzel, p, s, "subagents"))).filter(frisch));
-    return x && { ...x, gelesen };
+    if (offen.size) jungZuerst(projekte.flatMap((p) => ls(path.join(wurzel, p)).map((s) => path.join(wurzel, p, s, "subagents"))).filter(frisch)); // prettier-ignore
+    return karte;
 }
 // → der Pfad der jüngsten Datei oder null
 const transkriptVon = (autor, wurzel, o = {}) => (transkriptSuche(autor, { ...o, ...(wurzel ? { wurzel } : {}) }) || {}).f || null;

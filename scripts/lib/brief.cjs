@@ -370,10 +370,10 @@ function heimDeckel(k, kand = []) {
 // Macher, dessen Schritte aus DEMSELBEN Baum kommen (`baum` der Name, wie ihn `x-baum` trägt)
 // ═══ DER PLATZ LEBT NUR MIT SEINEM MACHER ═══ das Urteil tot/lebt steht in scripts/lib/platz-leben.cjs (platz7 A21: der Kopf jeder Antwort
 // fragt es ohne dieses Buch); hier reicht es weiter, mit den Briefen JETZT (`briefeJetzt`) und den Zeilen eines Briefs (`zeileVon`)
-const { PLATZ, transkriptEndet, platzLebt, platzVon, platzTot, briefeJetzt, zeileVon } = require("./platz-leben.cjs");
+const { PLATZ, transkriptEndet, platzLebt, platzVon, platzeVorab, platzTot, briefeJetzt, zeileVon } = require("./platz-leben.cjs");
 // (liest) die Plätze des Geräts in der Form, die `heimWahl` liest ({ macher: { um, heim } }): `um` ist das jüngere aus Brief und letzter
 // Zeile des Agenten — ein Platz, dessen Agent arbeitet, ist jung; der tote fällt an `tot`
-const plaetzeBriefe = (jetzt) => Object.fromEntries(require("./welt-boot.cjs").plaetzeLesen().map((h) => [h.macher, { um: Math.max(h.um || 0, (platzVon(h.macher, jetzt) || {}).ms || 0), heim: { geraet: h.geraet, port: h.port } }])); // prettier-ignore
+const plaetzeBriefe = (jetzt, P = require("./welt-boot.cjs").plaetzeLesen()) => (platzeVorab(P.map((h) => h.macher), jetzt), Object.fromEntries(P.map((h) => [h.macher, { um: Math.max(h.um || 0, (platzVon(h.macher, jetzt) || {}).ms || 0), heim: { geraet: h.geraet, port: h.port } }]))); // prettier-ignore
 // ═══ DIE TÜR IST EINE FUNKTION DES ORTS (brief1 8.12.; Koordinator 23:1x, Nachtrag zu bf613b43b3: leistung2/3 — Markt Daetert an 4496 —
 // bekamen die OMEN, baum2 — Eiche am OMEN-Markt — die Radeon; Schritte an der einen Tür, Tausch und Bild an der anderen, die Mappe an
 // keinem Gerät ganz, die Kachel wanderte) ═══ Die Fächer des Briefs nennen die Tür der Arbeit: zuerst ein Gerät MIT seiner Tür („Abnahme
@@ -852,16 +852,17 @@ function zeileArg(ctx = {}, argv = process.argv) {
 const zeilenAlle = (S, mutante = null) => [...((S && S.A) || []), ...((S && S.B) || []), ...(mutante === "Deckel schneidet" ? [] : (S && S.jenseits) || []), ...(mutante === "ohne C" ? [] : [...((S && S.C) || []), ...((S && S.cWeiter) || [])])]; // prettier-ignore
 // die Ein- und Ausgabe um `heimWahl`: beide Türen fragen (`aktVon`, welt-boot.cjs), das Schloss als Absage, die Wahl in den Baum
 // (platz1) `pruef(gefragt)` läuft mit den Antworten der Türen VOR der Heim-Datei — wirft sie, belegt der Platz nichts
-async function heimBestimmen({ aktVon, port, baum, neu, jetzt, ohneOrt = false, buch = null, belegt = null, fuenf = null, pruef = null }) {
-    const WL = require("./wort.cjs");
-    const hierName = WL.GERAETE[WL.geraetHier()] || WL.geraetHier();
-    const kand = [{ geraet: hierName, host: null, port }, ...Object.entries(HEIM.geraete).filter(([g]) => g !== hierName && HEIM.geraete[hierName]).map(([g, p]) => ({ geraet: g, host: Object.keys(WL.GERAETE).find((h) => WL.GERAETE[h] === g), port: p }))]; // prettier-ignore
+// (platz7, A21) `gefragtVorab`: die Frage an beide Türen (`tuerenFragen`), die der Brief neben der Linie stellt
+async function heimBestimmen({ aktVon, port, baum, neu, jetzt, ohneOrt = false, buch = null, belegt = null, fuenf = null, pruef = null, gefragtVorab = null, glied = () => {} }) {
     if (!port) return null;
-    const gefragt = await Promise.all(kand.map((k) => aktVon(k.host, k.port, HEIM.aktMs).then((akt) => ({ ...k, akt }), (e) => ({ ...k, fehler: e.message }))));
+    const gefragt = await (gefragtVorab || tuerenFragen({ aktVon, port }));
+    glied("Heim-Frage");
     if (pruef) pruef(gefragt);
     const briefe = plaetzeBriefe(jetzt);
+    glied("Heim-Briefe");
     const ortTuer = tuerVomOrt(fuenf, gefragt, path.basename(baum)); // (brief1) die Tür des Orts vor der Last
     const r = heimWahl(gefragt, briefe, neu, path.basename(baum), jetzt, (a) => platzTot(a, jetzt), ortTuer);
+    glied("Heim-Wahl");
     if (r.schloss.length) {
         const s = r.schloss[0];
         throw new Absage(`brief: den Baum ${path.basename(baum)} hält ${s.autor} (${s.buchstabe}, seit ${Math.round(s.seitS / 60)} min) — zwei Macher in einem Baum tauschen und landen einander fremde Blobs; ein freier Baum mit \`--baum <pfad>\`, oder ${s.autor} endet erst (\`schritt A\`)`); // prettier-ignore
@@ -1610,6 +1611,9 @@ function landeSchluessel(root, autor) {
 async function brief(buch, ctx) {
     const t0 = Date.now();
     const { root, leiterWort } = ctx;
+    // (platz7, A21) die Glieder des Briefs in der Zeile ZEIT (werkbank-band-einschwingen.cjs `rufGlied`) — bis hier hieß alles „Ende“
+    const glied = typeof ctx.glied === "function" ? ctx.glied : () => {};
+    glied("Vorlauf");
     // (platz1) die Schlange ohne Buch fragt die Türen wie der Brief: wer nur über seinen Schritt an einer Tür lebt oder dort einen Blob
     // hält, hält seine Zeile und ihren Ort — bis hier zeigte die Schlange „frei“, wo der Brief verweigerte (A9 9.12., karte2)
     // (platz6) DER ZUG: mit dem Namen eines Platzes (`ctx.autor`, WERKBANK_AUTOR) zieht `brief` ohne Buch atomar (`zugZiehen`); die trockene
@@ -1629,8 +1633,11 @@ async function brief(buch, ctx) {
             if (!kann) return macherText(Object.assign(S1, { zug: zugZiehen(S1, { neu, hier, baum: baumZ }) }));
         }
         const gefragt = ctx.aktVon ? await tuerenFragen({ ...ctx, port: portZ }).catch(() => []) : [];
+        glied("Türen");
         const S = schlangeHier(root, { ohneGrok: !!neu, wundenBlatt: ctx.wundenBlatt, gefragt });
+        glied("Schlange");
         if (neu) S.zug = zugZiehen(S, { neu, gefragt, hier, zeile, auf, baum: baumZ });
+        glied("Zug");
         // (platz8, A24a) nach dem Schloss: der Ort aus dem Erbe der Zeile (zwei git-Rufe), damit EIN Read je Spanne reicht
         if (S.zug && S.zug.x) S.zug.ort = ortDesZugs(root, S.zug.x);
         // (platz8, A20) beim Namen zählt nur der Zug: die Tafel der Schlange las der Platz nie (17 Zeilen, ≈ 6 k Zeichen vor dem I)
@@ -1670,6 +1677,7 @@ async function brief(buch, ctx) {
     const gemein = gemeinsamerKlon(root);
     const konf = werkKonfig(gemein);
     const port = ctx.port || Number(konf.get("welt")) || 0;
+    const heimFrage = ctx.aktVon && port ? tuerenFragen({ aktVon: ctx.aktVon, port }) : null; // läuft neben Runde 1
     const hauptBaum = path.dirname(gemein);
     const vorlage = ctx.blaetter || konf.get("blaetter") || `${hauptBaum.replace(/\\/g, "/")}/artifacts/meister-{tag}`;
     const vorlageQuelle = ctx.blaetter ? "--blaetter (gesetzt in git config werkbank.blaetter)" : konf.has("blaetter") ? "git config werkbank.blaetter" : "ohne Wort: <Hauptbaum>/artifacts/meister-{tag} — ein Gerät mit anderem Ort setzt einmal `--blaetter <ordner mit {tag}>`"; // prettier-ignore
@@ -1679,12 +1687,16 @@ async function brief(buch, ctx) {
     const fernAlle = refLogs(path.join(gemein, "logs", "refs", "remotes", "origin"), null, jetzt - BRIEF.zweigH * 3600e3).filter((z) => !STAMM_ZWEIGE.test(z.name)); // prettier-ignore
 
     // ── Runde 1: die Linie mit Betreff, Rumpf und Dateien · die Wortliste und der Stand der Karte · das Bruch-Buch der Welt ──
-    const [linie, worte, stand, tuer] = await Promise.all([
+    const [linie, worte, stand, tuer, gesetzLinie, gesetzZuletzt] = await Promise.all([
         git(root, "log", "origin/welt", "--no-merges", `--since=${BRIEF.linieTage} days ago`, "--format=%x01%H%x02%ct%x02%s%x02%b%x02", "--name-only"), // prettier-ignore
         git(root, "show", "origin/punkte-maschine:plan/worte.json"),
         git(root, "show", "origin/punkte-maschine:vision/karte-2-stand.json"),
         port ? ctx.lies(port, tuerCode, BRIEF.tuerMs).then((r) => (r && r.ergebnis ? { zeilen: r.ergebnis } : { fehler: (r && r.fehler) || "leer" }), (e) => ({ fehler: e.message })) : Promise.resolve({ fehler: "kein Port (git config werkbank.welt)" }), // prettier-ignore
+        // (platz7, A21) das Gesetz der Macher an der Linie und sein letzter Kopf in derselben Runde — bis hier zwei sync Prozesse im Druck (0,5 s)
+        git(root, "show", "origin/welt:.claude/agents/champion.md"),
+        git(root, "log", "-1", "--date=format:%d.%m. %H:%M", "--format=%h · %ad · %s", "origin/welt", "--", ".claude/agents/champion.md"),
     ]);
+    glied("Linie");
     const gelandet = new Map();
     for (const blk of linie.out.split("\x01").filter(Boolean)) {
         const [h, t, s, b, rest] = blk.split("\x02");
@@ -1763,8 +1775,9 @@ async function brief(buch, ctx) {
             if (!(briefe[neu] && zeileVon(briefe[neu].fuenf && briefe[neu].fuenf.gesetz).join() === belegt.zeilen.join() && j - briefe[neu].um < BELEGT.lebenMs)) require("./wort.cjs").wortAnhaengen([{ b: { macher: neu, um: j, studio: null, fuenf: fuenf.fuenf } }]); // prettier-ignore
         });
     };
-    const heim = ctx.aktVon ? await heimBestimmen({ aktVon: ctx.aktVon, port, baum, neu, jetzt, buch, belegt, fuenf: fuenf && fuenf.fuenf, ohneOrt: !baumArg && path.resolve(baum) === path.resolve(root), pruef }) : null; // prettier-ignore
+    const heim = ctx.aktVon ? await heimBestimmen({ aktVon: ctx.aktVon, port, baum, neu, jetzt, buch, belegt, fuenf: fuenf && fuenf.fuenf, ohneOrt: !baumArg && path.resolve(baum) === path.resolve(root), pruef, gefragtVorab: heimFrage, glied }) : null; // prettier-ignore
     if (!geprueft) pruef([]);
+    glied("Heim");
 
     // die Dateien des Buchs: was seine Köpfe an der Linie trugen und was seine Bäume offen halten
     const dateien = new Map(); // Datei → Zahl der Köpfe des Buchs, die sie trugen
@@ -1803,6 +1816,7 @@ async function brief(buch, ctx) {
         ...mitOffen.map((x) => git(x.wo, "diff", "-U0", "--merge-base", "origin/welt", "--", ...x.offen)),
         ...fernLies.map((z) => git(root, "diff", "-U0", `origin/welt...${z.h}`)),
     ]);
+    glied("Baum", `${2 + mitOffen.length + fernLies.length} git`);
     mitOffen.forEach((x, i) => (x.bereiche = diffBereiche(zeilen[i].out)));
     const fernTreffer = [];
     fernLies.forEach((z, i) => {
@@ -1872,6 +1886,7 @@ async function brief(buch, ctx) {
     // Buchs fielen mit A14: jedes E steht auf der Basis, scripts/lib/schritt.cjs NUTZWERT_BASIS)
     const ortDateien = [...new Set([...((fuenf && String(fuenf.fuenf.ort || "").match(ORT_DATEI)) || []), ...dateien.keys()])].filter((d) => fs.existsSync(path.join(root, d))); // prettier-ignore
     const ow = await ortWissen(root, ortDateien, W);
+    glied("Ort");
 
     // ── der Druck ──
     const leise = (z) => String(z).replace(/[❌⛔]\s*/g, "").replace(/(?<![A-Za-zÄÖÜäöüß])ROT(?![A-Za-zÄÖÜäöüß])/g, "rot"); // ein Vermerk heißt nie ROT (urteil-zeile)
@@ -1884,7 +1899,8 @@ async function brief(buch, ctx) {
     {
         const ziel = path.join(hauptBaum, ".claude", "agents", "champion.md");
         try {
-            const linie = require("child_process").execFileSync("git", ["-C", root, "show", "origin/welt:.claude/agents/champion.md"], { encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"] }); // prettier-ignore
+            if (!gesetzLinie.ok) throw new Error("git show origin/welt:.claude/agents/champion.md scheiterte");
+            const linie = gesetzLinie.out;
             const da = fs.existsSync(ziel) ? fs.readFileSync(ziel, "utf8") : "";
             if (linie && linie.replace(/\r\n/g, "\n") !== da.replace(/\r\n/g, "\n")) {
                 const alt = da ? fs.statSync(ziel).mtime : null;
@@ -1893,12 +1909,13 @@ async function brief(buch, ctx) {
             }
             // EIN GESETZ GILT ERST VERKÜNDET (werk 16): der Brief nennt den Kopf, der das Gesetz zuletzt änderte — der Macher weiß, wessen
             // Regel er liest, der Koordinator, welche Verkündung (`lande` → `wort`, scripts/lib/wort.cjs `verkuendung`) er gelesen haben muss
-            const zuletzt = require("child_process").execFileSync("git", ["-C", root, "log", "-1", "--date=format:%d.%m. %H:%M", "--format=%h · %ad · %s", "origin/welt", "--", ".claude/agents/champion.md"], { encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"] }).trim(); // prettier-ignore
+            const zuletzt = gesetzZuletzt.ok ? gesetzZuletzt.out.trim() : "";
             if (zuletzt) p(`**Dein Gesetz zuletzt geändert:** ${zuletzt.slice(0, 200)}`);
         } catch (e) {
             p(`**Das Gesetz der Macher ist alt:** \`${ziel.replace(/\\/g, "/")}\` ließ sich nicht erneuern (${e.message.slice(0, 120)}) — der Macher lädt ein anderes Gesetz als die Linie.`); // prettier-ignore
         }
     }
+    glied("Gesetz");
     // (kette1) DIE KETTE OBEN (scripts/lib/kette.cjs): die Domäne des Buchs (das Glied aus Zeile 1, sonst sein Name, sonst die Betreffe
     // seiner Köpfe) mit jedem Glied und seinem Stand aus Kern, Welt-Dateien und Linie — und der KREIS-Nerv über dieselbe Linie, die der Brief
     // schon las (kein zweiter git-log); ein Kreis der Kette steht beim Namen, die übrigen gezählt
@@ -1914,6 +1931,7 @@ async function brief(buch, ctx) {
         // (platz8, A24a) die Kreise anderer Ketten gezählt, nie beim Namen — sie liest ihr eigener Macher (≈ 200 Zeichen in jedem Ruf)
         p(`- die Linie trägt ${kreise.length} KREIS${kreise.length === 1 ? "" : "E"}${fremdK.length ? ` (${fremdK.length} in anderen Ketten)` : ""} · Kette und Nerv ${Date.now() - tK} ms`); // prettier-ignore
     }
+    glied("Kette");
     p();
     // (a) der Baum
     const st = baumStatus.out.split("\n").filter(Boolean);
@@ -2088,7 +2106,9 @@ async function brief(buch, ctx) {
     if (/^\s*ohne Studio\b/i.test(fach("werktisch"))) fachP("werktisch");
     else p(`${selbst ? "**Werktisch:** " : FACH_KOPF.werktisch + fach("werktisch") + " — "}öffnen EINMAL: \`node scripts/werkbank.cjs studio ${studio || "<name>"} oeffne --tuer <frei>\`, danach nur speichern (\`sieh\` zeigt den Zug): das Studio tauscht heiß, seine Wache stößt dir jede Turbulenz als Wort (STROM …) · die Welt ist Abnahme, nie Werktisch`); // prettier-ignore
     // DIE LEHREN DER ANDEREN (werk20, Koordinator 12:5x): die letzten LEHRE_N Lehren aller Geräte (`lehrenZeilen`)
+    glied("Fächer");
     for (const z of lehrenZeilen(null, ow.lehren)) p(z);
+    glied("Lehren");
     fachP("referenz");
     // DIE REFERENZ AUS DEM SYSTEM (fluss 34, scripts/lib/referenz.cjs; Schöpfer 6.12. ≈ 15:07 „briefe aus dem system“): die Ordner und
     // Wissens-Tafeln zum Buch, jede ungebrückte Lieferung des Eingangs mit Alter, Offenes und Gebrücktes des Buchs in der Reihe bei Grok
@@ -2096,6 +2116,7 @@ async function brief(buch, ctx) {
     // (recherche1) dazu die Sprossen am Ort: je Sprosse die gebrückten Zeilen (der Ordner, der sie richtet, seine Zeilen mit MASS) und ihre
     // Lieferung in der Reihe — vorher nannte der Brief nur Leitern des Buchs (Buch referenz: „kein Ordner“, obwohl der Ort leben.pflanzen.dichte S1 trug)
     for (const z of require("./referenz.cjs").briefZeilen(root, { leitern: [...new Set([...sprossen.map((x) => x.l), ...ow.sprossen.map((a) => a.leiter)])], buch, sprossen: [...sprossen.map((x) => ({ leiter: x.l, n: x.n })), ...ow.sprossen.map((a) => ({ leiter: a.leiter, n: a.n }))], text: [...belegt.zeilen.map((id) => (zeilenAlle(S0).find((x) => x.id === id) || {}).titel || ""), String((fuenf && fuenf.fuenf && fuenf.fuenf.gesetz) || "").slice(0, 400)].join(" ") })) p(z); // prettier-ignore
+    glied("Referenz");
     fachP("werkzeug");
     fachP("ort");
     p();

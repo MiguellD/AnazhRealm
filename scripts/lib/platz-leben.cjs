@@ -51,9 +51,18 @@ const platzGemerkt = new Map();
 function platzVon(name, jetzt = Date.now()) {
     const m = platzGemerkt.get(name);
     if (m && jetzt - m.um < PLATZ.merkeMs) return m.v;
+    return platzMerken(name, require("./haushalt.cjs").transkriptSuche(name, { fensterMs: PLATZ.fensterMs, jetzt }), jetzt);
+}
+// (platz7, A21) die Transkripte vieler Macher in EINEM Gang (`transkriptSuche` mit Liste) — danach antwortet `platzVon` aus dem Gemerkten
+function platzeVorab(namen, jetzt = Date.now()) {
+    const offen = namen.filter((n) => { const m = platzGemerkt.get(n); return !(m && jetzt - m.um < PLATZ.merkeMs); }); // prettier-ignore
+    if (!offen.length) return;
+    const karte = require("./haushalt.cjs").transkriptSuche(offen, { fensterMs: PLATZ.fensterMs, jetzt });
+    for (const n of offen) platzMerken(n, karte.get(String(n).toLowerCase()) || null, jetzt);
+}
+function platzMerken(name, t, jetzt) {
     let v = null;
     try {
-        const t = require("./haushalt.cjs").transkriptSuche(name, { fensterMs: PLATZ.fensterMs, jetzt });
         const f = t && t.f;
         if (f) {
             const st = fs.statSync(f);
@@ -100,4 +109,4 @@ function zeileVon(gesetz, mutante = null) {
     for (const m of t.matchAll(re)) for (const id of String(m[1] || m[2]).match(/[ABC]\d{1,4}[a-z]?/g) || []) if (!ids.includes(id)) ids.push(id);
     return ids;
 }
-module.exports = { PLATZ, transkriptEndet, platzLebt, platzVon, platzTot, briefeJetzt, zeileVon };
+module.exports = { PLATZ, transkriptEndet, platzLebt, platzVon, platzeVorab, platzTot, briefeJetzt, zeileVon };
