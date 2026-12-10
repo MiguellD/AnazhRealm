@@ -2627,6 +2627,13 @@
         const rest = A.max(A.k(0), A.sub(A.k(1), A.mul(h || deckeTiefe(A, f), A.k(1 / tiefeM))));
         return A.sub(A.k(1), A.mul(f, A.sub(A.k(1), rest)));
     }
+    // DAS KORN UNTER DER DECKE (B13 platz8): das Korn der Albedo (`_mikroStoff`, 1 + korn · h) ist ein Relief OHNE Tiefe — der Grenzwert
+    // von `reliefUnterDecke` für tiefeM → 0: jede Decke begräbt es auf ihrem Teil f, offen bleibt (1 − f), dieselbe Maske wie die Farbe.
+    // Warren 1982 (Rev. Geophys. 20, 67): die sichtbare Albedo reinen Schnees hängt nicht an seiner Korngröße, ab ≈ 10 cm scheint der
+    // Grund nicht mehr durch — das Korn der Erde trägt unter dem Weiß nichts. → das Gewicht des Korns 0…1
+    function kornUnterDecke(A, f) {
+        return A.sub(A.k(1), A.min(A.max(f, A.k(0)), A.k(1)));
+    }
     const RELIEF_ZAHLEN = Object.freeze({
         k: (v) => v,
         add: (a, b) => a + b,
@@ -2687,6 +2694,9 @@
         if (!/1 von 3 Kipps/.test(reliefUnterDeckeHaelt(3, 2, 0, 0.0084) || "")) f.push("ein Kipp ohne Decke feuert den Nerv nicht beim Namen"); // prettier-ignore
         if (!/Gewicht 1\.000/.test(reliefUnterDeckeHaelt(3, 3, 1, 0.0084) || "")) f.push("das Pflaster unter voller Decke mit Gewicht 1 feuert den Nerv nicht"); // prettier-ignore
         if (reliefUnterDeckeHaelt(3, 3, stein, 0.0084)) f.push("das Gesetz selbst feuert den Nerv: " + reliefUnterDeckeHaelt(3, 3, stein, 0.0084)); // prettier-ignore
+        // das Korn (B13 platz8): unter voller Decke 0, offen 1, bei f 0,5 die Hälfte — der Grenzwert eines Reliefs ohne Tiefe
+        if (kornUnterDecke(Z, 1) !== 0 || kornUnterDecke(Z, 0) !== 1) f.push("das Korn der Erde trägt unter voller Decke " + kornUnterDecke(Z, 1) + " statt 0 oder offen " + kornUnterDecke(Z, 0) + " statt 1"); // prettier-ignore
+        if (Math.abs(kornUnterDecke(Z, 0.5) - reliefUnterDecke(Z, 0.5, 1e-6)) > 1e-6) f.push("das Korn ist nicht der Grenzwert des Reliefs ohne Tiefe: " + kornUnterDecke(Z, 0.5) + " gegen " + reliefUnterDecke(Z, 0.5, 1e-6)); // prettier-ignore
         return f;
     }
     // DER NERV DES STANDS (A12): wo ein Körper auf die Decke gesetzt wird, liegt seine Unterkante höchstens `standM` (2 cm) unter
@@ -12739,6 +12749,7 @@
         RELIEF_UNTER_SCHNEE: RELIEF_UNTER_SCHNEE,
         deckeTiefe: deckeTiefe,
         RELIEF_ZAHLEN: RELIEF_ZAHLEN,
+        kornUnterDecke: kornUnterDecke,
         reliefUnterDecke: reliefUnterDecke,
         reliefUnterDeckeHaelt: reliefUnterDeckeHaelt,
         WOLKE: WOLKE,

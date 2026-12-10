@@ -2401,7 +2401,7 @@ class AnazhRealm_stoff_material {
                         // DER SCHNEE BEGRÄBT DAS RELIEF DES GRUNDS (B13, gelaende-core `reliefUnterDecke`, Niu & Yang 2007: die Tiefe der
                         // Decke aus ihrer Deckung, f 0,5 → 3,4 cm): jeder Kipp der Normale — die Kante des Pflasters (Fase × Fall des
                         // Kopfsteins, 8,4 mm), die Furche des Ackers (`woelbung.minM`), Klumpen und Kiesel der Erde (Neigung / 2π·Frequenz)
-                        // — trägt unter der Decke nur, was ihre Tiefe von ihm lässt; das Korn in der Albedo (`_mikroStoff`) bleibt. Bis
+                        // — trägt unter der Decke nur, was ihre Tiefe von ihm lässt; das Korn in der Albedo (`_mikroStoff`) trägt 1 − f (unten). Bis
                         // hier deckte der Schnee nur die FARBE des Belags: am Markt stand unter dem Weiß das Segmentbogen-Pflaster in
                         // Schuppen (Auge des Koordinators 9.12. 18:08 „Moiré-Ringe“, Blick der Meister-Welt :4496)
                         const _gk = globalThis.__gelaendeCore;
@@ -2441,6 +2441,13 @@ class AnazhRealm_stoff_material {
                         // die Form des Ackers, ohne die Blende des Mikro-Reliefs — unter dünnem Schnee bleibt die Furche lesbar
                         if (_ackerKipp)
                             _baseN = _baseN.add(_begrabe(_ackerKipp, globalThis.__flurCore.FLUR_GESETZ.woelbung.minM));
+                        // DAS KORN DER ERDE (B13 platz8, gelaende-core `kornUnterDecke`, Warren 1982): die Albedo-Blende des Mikro-Reliefs
+                        // (`_mikroStoff`) ist ein Kanal derselben Schicht — unter der Decke trägt sie (1 − f) wie die Farbe; bis hier lag das
+                        // Korn der Erde über dem Weiß (Mulden im Platz des Schnees ΔL* 5,1 nah)
+                        _kipps++;
+                        const _mkKorn = _hDecke
+                            ? (_begrabene++, _mkK.mul(_gk.kornUnterDecke(_AT, _schneeDecke)))
+                            : _mkK;
                         // DER NERV (B13): jeder Kipp lief durch die Decke, und das Pflaster trägt unter voller Decke kein Gewicht —
                         // sonst meldet der Bau den Bruch beim Namen (einmal je Stoff, O(1) auf den Zahlen des Baus)
                         if (_hDecke) {
@@ -2452,7 +2459,7 @@ class AnazhRealm_stoff_material {
                             );
                             if (_bruch) this._bruchMelden("SCHNEE-RELIEF (stamm/stoff-material.js, B13): " + _bruch);
                         }
-                        _mikroH = [_mk.hoehe, _mkK];
+                        _mikroH = [_mk.hoehe, _mkKorn];
                     }
                     // DIE PFÜTZE (wetter.K2, `_pfuetzeKnoten`): ihr Spiegel steht waagrecht über der Mulde, im Regen kippen ihn die
                     // Ringe der Tropfen — die Normale des Bodens geht mit ihrer Deckung in die des Wassers über
