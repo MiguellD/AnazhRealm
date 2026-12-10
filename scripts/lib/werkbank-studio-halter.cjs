@@ -1065,6 +1065,13 @@ async function studioHalter() {
         let o = {};
         if (v === "tausch" || neu || ab.length || !z.geladen) o.zug = await zug(v === "tausch" ? "tausch" : neu || !z.geladen ? "öffnen" : "Änderung", ab);
         o.seitLadenS = +((Date.now() - z.geladen) / 1000).toFixed(1);
+        // DIE TAT DER WELT (`--op`, B13a): die Op läuft durch `dslRun` des Bühnen-Wirts (derselbe Stamm wie die Welt), die Uhr springt
+        // um `--alter` s, und der Takt der Wege-Karte malt die Taten (Lava, Asche) an der Mitte der Bühne — dann steht das Bild
+        if (b.op) {
+            const op = JSON.stringify(b.op);
+            const alter = Number.isFinite(b.alter) ? b.alter : 0;
+            o.ergebnis = await werte(`(async () => { const B = ((window.__studio || {}).buehnen || []).filter((b) => b && typeof b.engine === "function").pop(); if (!B) throw new Error("die Seite trägt keine Bühne mit Wirt (window.__studio.buehnen)"); const w = await B.engine(); const r = w.dslRun(${op}, { source: "studio" }); w.state.spielZeit = (w.state.spielZeit || 0) + ${alter}; w._lavaTaktT = -Infinity; w._lavaListe = undefined; const st = w.state.wegeKarte && w.state.wegeKarte.stufen[0]; const o = Array.isArray(${op}) ? ${op} : []; w._tickWegeKarte(st && st.zentriert ? { x: st.mitteX, y: 0, z: st.mitteZ } : { x: +o[1] || 0, y: 0, z: +o[3] || 0 }); if (window.__studio.wecke) window.__studio.wecke(); return { ok: r.ok, log: r.log.slice(0, 6), spielZeit: +w.state.spielZeit.toFixed(1), taten: ((w.state.worldMeta && w.state.worldMeta.taten) || []).length }; })()`, 60000).catch((e) => ({ fehler: fehlerText(e).split("\n")[0] })); // prettier-ignore
+        }
         if (v === "eval" || v === "lesen") {
             const t0 = Date.now();
             try {

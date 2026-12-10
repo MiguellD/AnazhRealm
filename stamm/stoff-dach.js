@@ -80,7 +80,8 @@ class AnazhRealm_stoff_dach {
         for (let i = 0; i < nah.length && offen; i++)
             if (nah[i]._hausHuelle || nah[i]._dachKasten) offen = K.offenUnter(this._deckenVon(nah[i]), x, y, z);
         nah.length = 0;
-        return offen;
+        // der Grund über 0 °C trägt keine Decke (B13a, `_lavaWarmAt`: die warme Haut der Lava, wie der Boden-Stoff sie liest)
+        return offen && offen * (1 - this._lavaWarmAt(x, z));
     }
 
     // DER SCHATTEN DER HÄUSER (Karte 2 planet.kopplung.stadtklima#1 — „Schatten kühlt, die Pfütze trocknet im Schatten später“):

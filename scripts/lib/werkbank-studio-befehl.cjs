@@ -484,6 +484,11 @@ async function studioBefehl(a) {
     if (opt("--wort") != null) b.worte = String(opt("--wort")).split(",").filter(Boolean);
     if (opt("--werk") != null) b.werk = JSON.parse(opt("--werk"));
     if (verb === "eval" || verb === "lesen") b.code = a[2] || "";
+    // DIE TAT DER WELT AUF DER BÜHNE (B13a): `--op '["lava",8,0,8]'` führt eine Feld-DSL-Op über den Leser des Spiels aus
+    // (`dslRun`, stamm/feld-dsl.js) — die Klasse lava · berg · höhle wirkt im Studio als dieselbe Tat wie in der Welt, nie als
+    // Zwilling des Werktischs; `--alter s` springt die Uhr der Bühne danach um s (die Tat altert wie nach einem Sprung der Welt)
+    if (opt("--op") != null) b.op = JSON.parse(opt("--op"));
+    if (opt("--alter") != null) b.alter = Number(opt("--alter"));
     const fov = () => {
         if (opt("--fov") == null) return undefined;
         const f = Number(opt("--fov"));

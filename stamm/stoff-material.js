@@ -1257,7 +1257,7 @@ class AnazhRealm_stoff_material {
                     // die Geologie liest die gedeckte Farbe (unter Schnee kein Halm der Schattierung, kein Grün der Treiber). Bis
                     // hier mischte er VOR der Wege-Karte: ihr Belag malte über ihn, im Dorf (134 m) lag im Winter grüner Rasen und
                     // graues Kopfstein unter weißen Hügeln (OMEN, schnee7-omen-winter-wiese).
-                    const _schneeW = opts.geomorph
+                    let _schneeW = opts.geomorph
                         ? this._bodenStufenKnoten().schnee
                         : opts.schneeVertex
                           ? this._schneeDecke(_Ta, _Ta.positionGeometry.y, opts.schneeVertex.x, opts.schneeVertex.y)
@@ -1312,6 +1312,15 @@ class AnazhRealm_stoff_material {
                                       opts.geomorph ? this._bodenStufenKnoten().randDecke : null
                                   )
                                 : null;
+                        // DER GRUND OHNE SCHNEE (B13a): auf Lava, deren Haut über 0 °C liegt (`aus.warm`, das Byte A des Kerns
+                        // `lava`), liegt keine Decke — Edwards et al. 2015 (Nat. Commun. 5:5666): Schnee unter frischer Lava
+                        // schmilzt binnen 24 h; dieselbe Wärme nimmt `_offenAm` den Schnee der Tritte
+                        if (_weg.warm && _schneeW) _schneeDecke = _schneeW = _schneeW.mul(_Ta.float(1).sub(_weg.warm));
+                        // DER NASSE GRUND des Schmelzsaums (B13a, `aus.nass`): das Schmelzwasser dunkelt die Erde neben der Lava auf
+                        // ≈ die Hälfte (Idso et al. 1975, J. Appl. Meteor. 14: Albedo nackter Erde trocken 0,30 → nass 0,14)
+                        const _grundVc = _weg.nass
+                            ? (_bodenVc || albedoNode).mul(_Ta.mix(_Ta.float(1), _Ta.float(0.5), _weg.nass))
+                            : _bodenVc || albedoNode;
                         // die Asche des Brands (w28-brand-bild): die Geologie hält auf ihr Rauheit und Farbe ihrer Zeile
                         if (_weg.asche) {
                             _terrRough.asche = _weg.asche;
@@ -1319,10 +1328,11 @@ class AnazhRealm_stoff_material {
                         }
                         // die trockene Erde von Acker und Weg (flur S2): kein Glanz der nassen Niederung auf ihr
                         if (_weg.erde) _terrRough.erde = _weg.erde;
+                        if (_weg.kruste) _terrRough.kruste = _weg.kruste;
                         if (_weg.acker) _ackerKipp = _weg.acker.kipp;
                         let _geo = this._terrainGeologyAlbedo(
                             _Ta,
-                            _schneeUeberBelag(_bodenVc || albedoNode),
+                            _schneeUeberBelag(_grundVc),
                             _Ta.positionWorld,
                             _terrRough,
                             opts.felsImVertex === true
@@ -4200,7 +4210,11 @@ class AnazhRealm_stoff_material {
             const _wet1 = _asche ? _wet0.mul(_T.float(1.0).sub(_asche.deckung)) : _wet0;
             // DIE ERDE IST KEINE NASSE NIEDERUNG (flur S2, `roughOut.erde` aus `_wegeBodenFarbe`): der gewendete Acker (Y 0,047 unter
             // `mossDampLo`) glänzte wie nasser Fels — auf der Decke aus Acker und Weg steht der Treiber
-            const _wetDrive = roughOut && roughOut.erde ? _wet1.mul(_T.float(1.0).sub(roughOut.erde.deckung)) : _wet1;
+            const _wet2 = roughOut && roughOut.erde ? _wet1.mul(_T.float(1.0).sub(roughOut.erde.deckung)) : _wet1;
+            // DIE KRUSTE IST KEINE NASSE NIEDERUNG (B13a/C8): der Basalt (Albedo ≤ 0,1) lag unter `mossDampLo` und trug Rauheit
+            // 0,94 − 0,4 = 0,54, nasses Blech — auf der Decke der Lava steht der Treiber, wie auf Asche und Acker
+            const _wetDrive =
+                roughOut && roughOut.kruste ? _wet2.mul(_T.float(1.0).sub(roughOut.kruste.deckung)) : _wet2;
             // (Die „trockenen braun-gelben Flecken" — Albedo × (1,32 · 1,12 · 0,6) auf jedem nicht-grünen, nicht-
             // feuchten Boden — sind gefallen: sie färbten die Laubstreu orange, Farben außerhalb der Palette.)
             // DER WIESEN-GRUND liegt im Gesetz (K53, `_bodenFarbeAt` · `attachFieldColors`, `WIESEN_GRUND`): der Vertex trägt das
@@ -4325,8 +4339,14 @@ class AnazhRealm_stoff_material {
             // Kavität des Erdreichs bleiben zu `BRAND.ascheKorn` (das Pulver liegt auf dem Boden, es ist kein Geröll)
             const _aR = _asche ? globalThis.__schmiedeCore.STOFF_GESETZ.zeile("asche").rauheit : 0;
             if (_asche && !Number.isFinite(_aR)) AnazhRealm._kernPflichtBruch("schmiede:STOFF_GESETZ asche.rauheit");
-            if (roughOut && _r.roughNode)
-                roughOut.node = _asche ? _T.mix(_r.roughNode, _T.float(_aR), _asche.deckung) : _r.roughNode;
+            // die Kruste der Lava (B13a/C8): auf ihrer Decke die Rauheit der Zeile `stein` (Basalt, 0,85), nie der Glanz der Niederung
+            const _kruste = roughOut && roughOut.kruste ? roughOut.kruste : null;
+            const _kR = _kruste ? globalThis.__schmiedeCore.STOFF_GESETZ.zeile("stein").rauheit : 0;
+            if (_kruste && !Number.isFinite(_kR)) AnazhRealm._kernPflichtBruch("schmiede:STOFF_GESETZ stein.rauheit");
+            if (roughOut && _r.roughNode) {
+                const _rA = _asche ? _T.mix(_r.roughNode, _T.float(_aR), _asche.deckung) : _r.roughNode;
+                roughOut.node = _kruste ? _T.mix(_rA, _T.float(_kR), _kruste.deckung) : _rA;
+            }
             // der Bestand der Wiese (`_green`, derselbe Treiber wie Moos und Halm-Schicht): der Grund der Wiese liest ihn (`_wieseGrund`)
             if (roughOut) roughOut.gruen = _green;
             return _asche

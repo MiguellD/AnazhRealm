@@ -294,8 +294,12 @@
     // Rand der Narbe (`_brandNarbeFn`), die Haut des Kerns je Dicke (`_lavaFlaeche` → gelaende-core `lava`, Hon 1994) in der
     // Kronen-Karte jeder Wege-Stufe; der Stoff des Chunk-Bodens zeichnet Schollen, Risse und Glut (`_lavaKruste`). `lava(s)` spult
     // die Uhr: das Alter des Gusses in s (0 Ausbruch · 30 · 109 Draper-Punkt der Haut · 600). Die Sicht: lava=8,1.6,-1>8,0,7
-    const LAVA_ORT = Object.freeze({ x: 8, z: 8, luftC: 20 });
-    const lava = (wirt, s) => {
+    // `ort` (B13a): der Guss anderswo und in anderer Luft — `{ x: -260, z: 96, luftC: -5 }` legt ihn auf den Platz im Schnee
+    // (`PLATZ`, Sicht nah), mit `phase("winter")` der Werktisch des Grunds ohne Schnee über 0 °C (Edwards 2015)
+    const LAVA_HEIM = Object.freeze({ x: 8, z: 8, luftC: 20 });
+    let LAVA_ORT = LAVA_HEIM;
+    const lava = (wirt, s, ort) => {
+        if (ort) LAVA_ORT = Object.freeze({ ...LAVA_HEIM, ...ort });
         const wk = wirt._wegeKarteEnsure();
         const cs = wirt.constructor.LIFE_FIELD.cell;
         const [lx, lz] = [Math.floor(LAVA_ORT.x / cs), Math.floor(LAVA_ORT.z / cs)];
@@ -314,7 +318,7 @@
         const G = globalThis.__gelaendeCore;
         const L = G.lava(alter, false, LAVA_ORT.luftC, st);
         const H = G.lavaGegenHon(st);
-        stand.lava = { s: alter, gemalt: aus, haut: +L.temperatur.toFixed(0), riss: +L.riss.toFixed(0), kruste: +L.kruste.toFixed(4), glut: +L.glut.toFixed(3), rissGlut: +L.rissGlut.toFixed(3), honAbwPct: +H.abwPct.toFixed(1), glutEndeS: +H.glutEndeS.toFixed(0) }; // prettier-ignore
+        stand.lava = { s: alter, ort: [LAVA_ORT.x, LAVA_ORT.z, LAVA_ORT.luftC], warm: +wirt._lavaWarmAt(LAVA_ORT.x, LAVA_ORT.z).toFixed(3), gemalt: aus, haut: +L.temperatur.toFixed(0), riss: +L.riss.toFixed(0), kruste: +L.kruste.toFixed(4), glut: +L.glut.toFixed(3), rissGlut: +L.rissGlut.toFixed(3), honAbwPct: +H.abwPct.toFixed(1), glutEndeS: +H.glutEndeS.toFixed(0) }; // prettier-ignore
         STUDIO.wecke();
         return stand.lava;
     };
@@ -526,7 +530,8 @@
         // die Phase des Jahrs: eine Zahl (0 die Gleiche des Frühlings) oder ein Name aus `HANG.phasen`
         phase: (p) => STUDIO.buehne.engine().then((wirt) => phase(wirt, typeof p === "string" ? HANG.phasen[p] : p)),
         // die Lava der Bühne (`lava`): ein Guss an `LAVA_ORT`, `s` Sekunden alt
-        lava: (s) => (gelegt || STUDIO.buehne.engine()).then(() => STUDIO.buehne.engine()).then((wirt) => lava(wirt, s)),
+        lava: (s, ort) =>
+            (gelegt || STUDIO.buehne.engine()).then(() => STUDIO.buehne.engine()).then((wirt) => lava(wirt, s, ort)),
         // DIE ZUNGE AUF DER GPU (schnee7 8.12.): die WGSL-Texte des Schnees (`_schneeZungeTexte`, Leser Halm und Panorama) roh am Gerät
         // der Bühne über n × n Orten (±r m um den Ursprung) gegen den Kern `schneeZunge` an denselben f32-Orten — die Vorprobe jedes
         // Schnitts an der Zunge: größte und mittlere Abweichung in m (Soll ≤ 0,1 m, eine Ecke des Rauschens weit daneben zeigt Meter)

@@ -1173,6 +1173,8 @@ function validateManifest(m, kern) {
             check("gelaende-core.js: die Haut der Lava folgt Hon 1994 (lavaSelbsttest leer)", G.lavaSelbsttest().length === 0, G.lavaSelbsttest().join(" · ") + " · Kurve " + lvHon.abwPct.toFixed(1) + " % · Glut-Ende " + lvHon.glutEndeS.toFixed(0) + " s"); // prettier-ignore
             const lvRiss = G.lavaHautHaelt({ haut: 1600, luftK: 300, inneresK: 1500, kruste: 0.1 });
             check("SELBST-TEST: eine Haut von 1600 K über der Schmelze feuert lavaHautHaelt beim Namen", /1600\.0 K/.test(lvRiss || ""), String(lvRiss)); // prettier-ignore
+            const lvGrund = G.lavaGrundHaelt({ haut: 300, byte: 0 });
+            check("SELBST-TEST: eine Haut von 26,9 °C mit Byte 0 feuert lavaGrundHaelt, Byte 1 und 0 °C schweigen (B13a)", /26\.9 °C/.test(lvGrund || "") && !G.lavaGrundHaelt({ haut: 300, byte: 1 }) && !G.lavaGrundHaelt({ haut: 273.15, byte: 0 }), String(lvGrund)); // prettier-ignore
             check("gelaende-core.js: unter einer Decke ist die Decke des Schnees 0 (schneeOffen mit offen 0)", G.schneeOffen({}, 0, 0, 0, 0, () => 0) === 0, "schneeOffen ≠ 0"); // prettier-ignore
         })();
         (function mengeBaender() {

@@ -51,8 +51,11 @@ class AnazhRealm_feld_brand {
             if (Math.abs(o - 0.5) < N.band / 2 + amp * rand)
                 for (let k = 0; k < N.lambda.length; k++)
                     r += N.amp[k] * R(x / N.lambda[k], z / N.lambda[k], L + 7 * k);
+            // q ungeklemmt: der Rand liegt bei q = 0, außen fällt q stetig — q/|∇q| ist der Abstand zum Rand (der Schmelzsaum, B13a)
+            const q = (o - 0.5 + r * rand) / N.band + 0.5;
             return {
-                m: Math.min(1, Math.max(0, (o - 0.5 + r * rand) / N.band + 0.5)),
+                m: Math.min(1, Math.max(0, q)),
+                q,
                 asche: as / o,
                 busch: bu / o,
                 wald: wa / o,

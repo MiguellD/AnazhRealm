@@ -3288,6 +3288,59 @@
         if (Number.isFinite(z.haut) && z.haut >= z.luftK - 0.01 && z.haut <= z.inneresK + 0.01 && z.kruste >= 0) return null;
         return "die Haut der Lava trägt " + (+z.haut).toFixed(1) + " K außerhalb [Luft " + z.luftK.toFixed(1) + ", Schmelze " + z.inneresK.toFixed(1) + "] (Hon 1994: Haut zwischen Luft und Schmelze)";
     }
+    // DER NERV DES GRUNDS (B13a, O(1), still bis zum Bruch): eine Haut über 0 °C (`haut` K) trägt im Byte der Decke (`byte`, A der
+    // Kronen-Karte) die Wärme ≥ 1 — sonst läge Schnee auf ihr (Edwards et al. 2015, Nat. Commun. 5:5666: unter frischer Lava schmilzt
+    // die Decke binnen 24 h, sie liegt nur auf Grund ≤ 273,15 K). null, solange das gilt, sonst der Satz des Bruchs.
+    function lavaGrundHaelt(z) {
+        if (!(z.haut > 273.15) || z.byte >= 1) return null;
+        return "die Haut der Lava trägt " + (z.haut - 273.15).toFixed(1) + " °C, ihr Byte " + z.byte + " < 1 — Schnee läge auf warmer Lava (Edwards 2015: Decke nur ≤ 0 °C)";
+    }
+    // DER SCHMELZSAUM (B13a): neben der Decke schmilzt der Schnee mit dem Abstand zur Wärme, nie an einer Kante. Die Front der Lava
+    // (Höhe h) strahlt ε·σ·(T⁴ − T_Luft⁴) auf den Grund im Abstand x mit dem Sichtfaktor einer Wand F = (1 − x/√(x² + h²))/2
+    // (Stefan-Boltzmann; Howell, A Catalog of Radiation Heat Transfer Configuration Factors, B-11); die Decke ist frei, wo F·E ihre
+    // Schmelzwärme ρ·d·L_f deckt (0,3 m · 300 kg/m³ · 334 kJ/kg ≈ 30 MJ/m²). Edwards et al. 2015 (Nat. Commun. 5:5666, Tolbachik):
+    // unter der Lava schmelzen 1–4 m Schnee binnen 12–24 h — am Rand ergibt das Gesetz bei 1 m Front nach 24 h einen Saum ≈ 2–3 m.
+    const SCHMELZ_SAUM = Object.freeze({ rho: 300, lf: 334e3, schnee: 0.3, schritte: 16 });
+    // E (J/m²): die Strahlung der Haut seit dem Guss, ∫ ε·σ·(T⁴ − T_Luft⁴) dt über die Haut des Kerns (`lava`, Hon 1994) auf
+    // geometrisch gestaffelten Zeiten (1 s … alterS, Trapez) — dieselbe Haut, die das Byte der Decke trägt, kein zweites Abkühlen.
+    function lavaStrahlung(alterS, amWasser, luftC, stoff, dicke) {
+        const [n, TuK, es] = [SCHMELZ_SAUM.schritte, luftC + 273.15, LAVA.emission * STEFAN_BOLTZMANN];
+        const q = (t) => Math.max(0, es * ((lava(t, amWasser, luftC, stoff, dicke).temperatur + 273.15) ** 4 - TuK ** 4));
+        if (!(alterS > 0)) return 0;
+        let [E, t0, q0] = [0, 0, q(0)];
+        for (let i = 1; i <= n; i++) {
+            const t = alterS <= 1 ? (alterS * i) / n : alterS ** (i / n);
+            const q1 = q(t);
+            E += ((q0 + q1) / 2) * (t - t0);
+            [t0, q0] = [t, q1];
+        }
+        return E;
+    }
+    // → der Anteil der Decke, der im Abstand `abstandM` von der Front (`hoeheM`) unter der Strahlung `waerme` (J/m², `lavaStrahlung`)
+    // geschmolzen ist, [0, 1]; `schneeM` die Decke (m, sonst 0,3).
+    function lavaSchmelzFrei(z) {
+        const h = Math.max(1e-3, z.hoeheM);
+        const x = Math.max(0, z.abstandM);
+        const M = SCHMELZ_SAUM.rho * (z.schneeM > 0 ? z.schneeM : SCHMELZ_SAUM.schnee) * SCHMELZ_SAUM.lf;
+        return Math.min(1, Math.max(0, (((1 - x / Math.hypot(x, h)) / 2) * z.waerme) / M));
+    }
+    // → die Breite W (m), bis zu der die Decke ganz frei ist (geschlossen aus F(W) = M/E): W = h·(1 − 2f)/√(1 − (1 − 2f)²).
+    function lavaSchmelzSaum(z) {
+        const M = SCHMELZ_SAUM.rho * (z.schneeM > 0 ? z.schneeM : SCHMELZ_SAUM.schnee) * SCHMELZ_SAUM.lf;
+        const f = M / Math.max(1e-9, z.waerme);
+        if (f >= 0.5) return 0;
+        const u = 1 - 2 * f;
+        return (Math.max(1e-3, z.hoeheM) * u) / Math.sqrt(1 - u * u);
+    }
+    // DER NERV DES SAUMS (O(1), still bis zum Bruch): der gemalte Anteil `frei` am Abstand `abstandM` liegt in [0, 1], ist ganz frei
+    // nur innerhalb der geschlossenen Breite (`lavaSchmelzSaum`) und unter ihr nie schneebedeckt — zwei Formen desselben Gesetzes.
+    function lavaSaumHaelt(z) {
+        const W = lavaSchmelzSaum(z);
+        const tol = 0.02 + 1 / 255;
+        const ok = z.frei >= 0 && z.frei <= 1 && !(z.frei >= 1 && z.abstandM > W + tol) && !(z.abstandM < W - tol && z.frei < 1 - tol);
+        if (ok) return null;
+        return "der Saum trägt frei " + (+z.frei).toFixed(3) + " bei " + (+z.abstandM).toFixed(2) + " m, die Breite des Gesetzes ist " + W.toFixed(2) + " m (Stefan-Boltzmann x Sichtfaktor / Schmelzwärme)";
+    }
     // DER WÄRME-GANG (Newton): die Temperatur (K) eines Körpers, der von `vonK` nach `s` Sekunden gegen `zielK` strebt (τ s) —
     // geschlossen, darum auch der exakte Schritt eines Takts gegen ein Ziel, das über den Schritt steht.
     function waermeGang(zielK, vonK, s, tau) {
@@ -13496,6 +13549,11 @@
         lava: lava,
         lavaHaut: lavaHaut,
         lavaHautHaelt: lavaHautHaelt,
+        lavaGrundHaelt: lavaGrundHaelt,
+        lavaStrahlung: lavaStrahlung,
+        lavaSchmelzFrei: lavaSchmelzFrei,
+        lavaSchmelzSaum: lavaSchmelzSaum,
+        lavaSaumHaelt: lavaSaumHaelt,
         lavaSelbsttest: lavaSelbsttest,
         lavaGlutEnde: lavaGlutEnde,
         lavaGegenHon: lavaGegenHon,

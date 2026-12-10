@@ -542,10 +542,26 @@ class AnazhRealm_siedlung_wege {
     // Die Temperatur der Lava-Tat `a` in ihrer Spanne (`_lavaSpanne`) ∈ [0, 1]: 0 am Draper-Punkt und darunter (sie glüht nicht
     // mehr), 1 beim Ausbruch — im Innern der Decke das Byte A der Kronen-Karte; ändert es sich, malt der Takt neu (`_lavaTakt`).
     _lavaWaerme(a) {
-        const [td, t0] = this._lavaSpanne();
         const L = this._lavaZustand(a);
-        // 1/255, solange das Innere flüssig ist (der Riss glüht, `_lavaFlaeche`): sein Erstarren malt die Zelle neu
-        return Math.min(1, Math.max(L.erstarrt ? 0 : 1 / 255, (L.temperatur + 273.15 - td) / (t0 - td)));
+        // das Byte der Decke (`_lavaByte`): sein Erstarren und sein Gang unter 0 °C malen die Zelle neu
+        return this._lavaByte(L.temperatur + 273.15, !L.erstarrt) / 255;
+    }
+
+    // DAS BYTE A DER LAVA (B13a): die HAUT des Kerns (`lava().temperatur`, K) ab dem Gefrierpunkt — 0 kalt (≤ 0 °C: dort liegt
+    // der Schnee, Edwards et al. 2015, Nat. Commun. 5:5666: Schnee unter frischer Lava schmilzt binnen 24 h), 1 warm unter dem
+    // Draper-Punkt (kein Schnee, kein Leuchten), ab 2 die Spanne der Glut (`_lavaSpanne`, 254 Stufen; ≥ 2, solange das Innere
+    // flüssig ist, `flues`: der Riss glüht). Bis hier endete A am Draper-Punkt bei 0: der Schnee lag auf 500 °C heißer Kruste.
+    _lavaByte(TK, flues) {
+        if (!(TK > 273.15) && !flues) return 0;
+        const [td, t0] = this._lavaSpanne();
+        return 1 + Math.max(flues ? 1 : 0, Math.round(Math.min(1, Math.max(0, (TK - td) / (t0 - td))) * 254));
+    }
+
+    // DER GRUND OHNE SCHNEE (B13a): die Decke der Lava an (x, z), wo ihre Haut über 0 °C liegt (das Byte A ≥ 1) — dieselben Bytes,
+    // die der Boden-Stoff liest (`aus.warm`, `_wegeBodenFarbe`); Leser: `_offenAm` (Tritt, Stand und Boden-Leser des Schnees).
+    _lavaWarmAt(x, z) {
+        const L = this._lavaDeckeAt(x, z);
+        return L > 0 ? Math.min(1, L * 255) * Math.min(1, this._bodenDeckeAt(x, z, "glut") * 255) : 0;
     }
 
     // DAS LEUCHTEN DER LAVA (TSL, Leser `_lavaKruste`) aus der Temperatur `w` ihrer Oberfläche in der Spanne: beim Ausbruch t0
@@ -603,8 +619,7 @@ class AnazhRealm_siedlung_wege {
     // Rückgabe: 2, wenn sich eine Decke änderte, 1 nur ein Leuchten, sonst 0.
     _lavaFlaeche(stufe, x0, z0, x1, z1, zelle) {
         const [B, A, rand] = [stufe.kronen.lava, stufe.kronen.glut, this._brandNarbeFn(zelle)];
-        const [td, t0] = this._lavaSpanne();
-        const G = globalThis.__gelaendeCore;
+        const [G, t0] = [globalThis.__gelaendeCore, this._lavaSpanne()[1]];
         const st = { stein: this._stoff("stein") };
         const [M, flues] = [new Map(), new Set()];
         let hk = "";
@@ -627,15 +642,38 @@ class AnazhRealm_siedlung_wege {
             }
             return T;
         };
+        // DER SCHMELZSAUM (B13a): außerhalb der Decke trägt A den Anteil des geschmolzenen Schnees (`lavaSchmelzFrei`, Kern) am
+        // Abstand zum Rand q/|∇q| der Narbe — die Strahlung der Front je Zelle EINMAL (`lavaStrahlung`, dieselbe Haut des Kerns)
+        const [hoeheM, E] = [G.LAVA.dicke, new Map()];
+        const strahlung = (n) => {
+            const sk = Math.round(n.asche) + "," + Math.round(n.busch) + "," + (n.wald > 0.5);
+            let e = E.get(sk);
+            if (e === undefined) E.set(sk, (e = G.lavaStrahlung(Math.round(n.asche), n.wald > 0.5, Math.round(n.busch), st, hoeheM))); // prettier-ignore
+            return e;
+        };
+        const saum = (n, x, z) => {
+            const qd = (dx, dz) => (rand(x + dx, z + dz) || { q: n.q - 1 }).q;
+            const gq = Math.hypot(qd(0.5, 0) - qd(-0.5, 0), qd(0, 0.5) - qd(0, -0.5));
+            if (!(gq > 1e-6) || !(n.q < 0.5)) return 0;
+            const waerme = strahlung(n);
+            const abstandM = Math.max(0, -n.q / gq);
+            const b = Math.round(G.lavaSchmelzFrei({ abstandM, hoeheM, waerme }) * 255);
+            // DER NERV DES SAUMS (still bis zum Bruch): das gemalte Byte folgt der geschlossenen Breite des Gesetzes
+            const riss = b > 0 && G.lavaSaumHaelt({ frei: b / 255, abstandM, hoeheM, waerme });
+            if (riss)
+                this._bruchMelden(`LAVA: ${riss} · Täter: stamm/siedlung-wege.js (_lavaFlaeche)`, new Error("saum"));
+            return b;
+        };
         return this._deckeTexel(stufe, x0, z0, x1, z1, (k, x, z) => {
             const n = rand(x, z);
             const d = n ? Math.round(n.m * 255) : 0;
             const T = d > 0 ? haut(d, n) : 0;
-            // A ≥ 1, solange das Innere flüssig ist (der Riss liest es, `_lavaKruste`); 0 erst die erstarrte Decke
-            const g =
-                d > 0
-                    ? Math.max(flues.has(hk) ? 1 : 0, Math.round(Math.min(1, Math.max(0, (T - td) / (t0 - td))) * 255))
-                    : 0;
+            // A (`_lavaByte`): 0 die kalte Decke (≤ 0 °C, der Schnee liegt), 1 warm, ≥ 2 die Glut und das flüssige Innere; außen der Saum
+            const g = d > 0 ? this._lavaByte(T, flues.has(hk)) : n ? saum(n, x, z) : 0;
+            // DER NERV DES GRUNDS (B13a, still bis zum Bruch): über 0 °C trägt das Byte die Wärme, sonst läge Schnee auf der Haut
+            const grund = d > 0 && G.lavaGrundHaelt({ haut: T, byte: g });
+            if (grund)
+                this._bruchMelden(`LAVA: ${grund} · Täter: stamm/siedlung-wege.js (_lavaByte)`, new Error("grund"));
             const aus = d !== B[k] ? 2 : g !== A[k] ? 1 : 0;
             [B[k], A[k]] = [d, g];
             return aus;
@@ -717,7 +755,10 @@ class AnazhRealm_siedlung_wege {
         const cs = AnazhRealm.LIFE_FIELD.cell;
         const [neu, zelle] = [new Set(), this._lavaJeZelle()];
         for (const a of I.lava) {
-            const g = Math.round(this._lavaWaerme(a) * 255);
+            // der Saum wächst mit der gestrahlten Wärme (`lavaStrahlung`, monoton im Alter): seine Stufe ist ein Viertel-Oktav des Alters
+            const alterS = (this._weltStunde() - a.h) * AnazhRealm.WELT_GESETZ_ERDE.kalender.stundeS;
+            const g =
+                Math.round(this._lavaWaerme(a) * 255) + 256 * Math.round(4 * Math.log2(1 + Math.max(0, alterS) / 60));
             if (gemalt.get(a) === g) continue;
             gemalt.set(a, g);
             const [cx, cz] = [Math.floor(a.x / cs), Math.floor(a.z / cs)];
@@ -1623,8 +1664,25 @@ class AnazhRealm_siedlung_wege {
         // Stein (`aus.stein`: das Stein-Gesetz unter ihr, die Kanten der Schollen kippen die Normale) und die Glut als sein
         // Leuchten (`aus.glut`). Nur auf Begehbarem (die Decke fließt vom Hang, sie haftet nicht an der Wand).
         const _lava = _T.mix(dFern.b, dNah.b, innen).mul(_begehbar).mul(imFenster);
-        const kruste = this._lavaKruste(_T, _laubFeld, _T.mix(dFern.a, dNah.a, innen), _lava);
+        // A (`_lavaByte`): 0 kalt, 1/255 warm, ab 2/255 die Glut — die Kruste liest die Glut ab 0, der Schnee die Wärme
+        const wA = _T.mix(dFern.a, dNah.a, innen);
+        // die Glut nur IN der Decke: am Rand mischt der Filter den Schmelzsaum (A draußen = geschmolzener Anteil) in die Glut —
+        // die halbe Zelle am Rand trägt sie erst ab der halben Deckung (Welt :4851 Paar: ein glühender Treppenrand ohne Kruste)
+        const glutIn = _T
+            .max(wA.sub(1 / 255), 0)
+            .mul(255 / 254)
+            .mul(_T.smoothstep(0.5, 1, _lava));
+        const kruste = this._lavaKruste(_T, _laubFeld, glutIn, _lava);
         if (aus) {
+            // DER GRUND OHNE SCHNEE (B13a, Edwards 2015: Schnee unter frischer Lava schmilzt binnen 24 h): wo die Haut über 0 °C
+            // liegt, nimmt der Boden-Stoff die Schneedecke von der Lava (`_wegeBodenFarbe` → `_schneeW`)
+            // — über der GANZEN Decke, auch am dünnen Rand (die Byte-Stufe, `_lavaWarmAt`): die warme Zunge taut ihren Saum
+            // DER SCHMELZSAUM daneben (B13a, `lavaSchmelzFrei`): außerhalb der Decke trägt A den geschmolzenen Anteil der Decke
+            // am Abstand zur Front — der Schnee nimmt ab, wie die Strahlung der Wand fällt, und der Grund darunter liegt NASS
+            // (Idso et al. 1975: die Albedo nackter Erde fällt nass auf ≈ 0,5 der trockenen)
+            const aufLava = _T.min(_lava.mul(255), 1);
+            aus.warm = _T.mix(wA, _T.min(wA.mul(255), 1), aufLava);
+            aus.nass = aus.warm.mul(_T.float(1).sub(aufLava));
             // EIN Belag aus Stein: das Pflaster, wo keine Decke liegt, darüber die Kruste — Farbe und Kipp je Deckung gewichtet
             // (die Deckung pflaster · (1 − lava) + lava, der Anteil der Kruste an ihr `k`)
             const deckung = _T.mix(_pflaster, _T.float(1), _lava);
@@ -1640,8 +1698,16 @@ class AnazhRealm_siedlung_wege {
             // dunkel und nicht grün — der Boden-Stoff las sie als nasse kahle Niederung und legte ihren Glanz auf (das grau-weiße
             // Feld der Flur im flachen Licht, Dorf 400/20). `aus.erde` nennt ihm die Decke aus trockener Erde: auf ihr steht der
             // Treiber der Nässe nicht, die Nässe des Regens legt `_naesseImStoff` weiter darüber
+            // DIE KRUSTE IST KEIN NASSES BLECH (B13a/C8): der Basalt der Decke ist trocken und dunkel — der Treiber las ihn als
+            // nasse Niederung und legte den Glanz auf; die Decke der Lava zählt zur trockenen Decke (Idso et al. 1975: nur nass
+            // fällt die Albedo auf ≈ 0,5 — trocken steht der Fels matt, sein Glanz kommt allein aus dem Regen)
             aus.erde = {
-                deckung: _erde.add(_acker).clamp(0.0, 1.0).mul(_T.float(1).sub(_pflaster)).mul(_T.float(1).sub(_lava)),
+                deckung: _erde
+                    .add(_acker)
+                    .clamp(0.0, 1.0)
+                    .mul(_T.float(1).sub(_pflaster))
+                    .mul(_T.float(1).sub(_lava))
+                    .add(_lava),
             };
             // DER KIPP DES ACKERS (flur28, `_ackerFurche`): der Wölbacker und die Kämme des Pflugs kippen die Licht-Normale des Bodens
             // (unter Pflaster und Lava nicht)
@@ -1658,6 +1724,9 @@ class AnazhRealm_siedlung_wege {
                     .mul(_T.float(1).sub(_erde.add(_acker).add(_pflaster).clamp(0.0, 1.0)))
                     .mul(_T.float(1).sub(_lava)),
             };
+            // DIE KRUSTE TRÄGT DIE RAUHEIT IHRES STOFFS (B13a/C8): die Decke der Lava ist Basalt, der Boden-Stoff hält auf ihr die
+            // Zeile `stein` des Stoff-Gesetzes statt der Rauheit der Niederung (Essack et al. 2020: rauer Basalt diffus, Albedo ≤ 0,1)
+            aus.kruste = { deckung: _lava };
         }
         return _T.mix(_T.mix(mitAcker, pflaster, _pflaster), kruste.farbe, _lava);
     }
