@@ -2233,6 +2233,8 @@ if (require.main !== module && isMainThread) { /* als Modul geladen: nur Exporte
     U.push({ name: 'Zeit-Sprung: planetBiom bei Saison 0,6 = meereisDicke der Phase', urteil: sprung === 0 ? 'GRÜN' : 'ROT', wert: sprung, schwelle: '0' });
     const p1 = P.meereisHaelt(-0.5, -30, 0), p2 = P.meereisHaelt(0.5, 4, 12), p0 = P.meereisHaelt(P.meereisDicke(-30, 2, Math.PI, 365), -30, 2);
     U.push({ name: 'Nerv meereisHaelt feuert provoziert (Dicke −0,5 m, Eis über +4 °C), ohne Bruch still', urteil: p1 && p2 && !p0 && still === 0 ? 'GRÜN' : 'ROT', wert: (p1 || 'still') + ' · ' + (p2 || 'still') + ' · ' + (p0 || 'still') + ' · Welt ' + still });
+    const gang = Array.from({ length: 96 }, (_, j) => P.meereisDicke(-30, 2, (2 * Math.PI * j) / 96, 365)), schm = Math.max(...gang) - Math.min(...gang);
+    U.push({ name: 'Sommer-Schmelze Zentral-Arktis (tW −30, tS +2 °C), Jahres-Max − Jahres-Min', urteil: Math.abs(schm / 1.26 - 1) <= 0.3 ? 'GRÜN' : 'ROT', wert: schm.toFixed(2) + ' m (Abw ' + (100 * Math.abs(schm / 1.26 - 1)).toFixed(1) + ' %)', schwelle: 'SHEBA 1,26 m ± 30 % (Perovich 2003)' });
     U.push({ name: 'Dicke Zentral-Arktis (tW −30, tS +2 °C): Mittwinter · Ende Winter · Sommer-Minimum', urteil: 'GRÜN', wert: [0, Math.PI / 2, 0.95 * Math.PI].map((p) => P.meereisDicke(-30, 2, p, 365).toFixed(2)).join(' · ') + ' m · ' + ((ns() - a) / 1e6 / n).toFixed(3) + ' ms je Meer-Ort', schwelle: 'SHEBA ≈ 2 m' });
     drucken('Meereis · Kern ' + P.VERSION, U); if (U.some(u => u.urteil !== 'GRÜN')) process.exit(1); }
   else if (argv[0] === '--lagerstaette') { // Karte 2 planet.geologie.lagerstaette#1: dieselbe Tafel wie die Reise (48 Orte gleicher Fläche) an drei Saaten + der Nerv provoziert
