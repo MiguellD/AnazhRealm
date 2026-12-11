@@ -1099,10 +1099,11 @@ class AnazhRealm_dirigent_ankunft {
     // Karten), nimmt zuerst, was der Schirm am neuen Ort zeigt. Nur der Rang, nie die Lücke: was außer Blick liegt, wartet nicht
     // (`_blickDerAnkunft` bleibt rundum). Bis hier reihte nach dem ersten Weltbild jede Schlange rundum nah zuerst: an −2600 −7300
     // (7.12.) setzte die Pflanzung 1 587 Bäume rundum, während 865 im Blick warteten.
-    _blickRang(x, z) {
+    // `r` (optional, B1c): der Radius des Dings — der Pflanz-Chunk, auf den eine Zelle des Walds wartet (`_waldHalterBlick`)
+    _blickRang(x, z, r) {
         const E = AnazhRealm.ERSTER_BLICK;
         const nurBlick = !this.state._weltbildDa || !!this._sprungVorhang || this._ankunftWaldOffen();
-        return !nurBlick || this._imErstenBlick(x, z, E.dingM) ? 0 : E.ausserD2;
+        return !nurBlick || this._imErstenBlick(x, z, r > 0 ? r : E.dingM) ? 0 : E.ausserD2;
     }
     // Gilt ein Ding (Mitte x/z, Radius r) für die Ankunft JETZT? Bis das erste Weltbild steht nur im Blick, danach rundum —
     // die EINE Frage hinter dem Rang der Schlange und der Pflanzung (Lehre 14/25): die Saat eines Chunks (`_foliageChunkInRadius`),

@@ -3685,7 +3685,9 @@ class AnazhRealm_vegetation_wiese {
 
     // Der Plan des Walds im Zell-Kasten ga…gb · ha…hb (inklusiv): true = jede Zelle steht im Dart-Gedächtnis des Stands;
     // sonst bestellt er die fehlenden in der Schlange des Walds (`_tickWaldPlan`), merkt sie in `fehlt` (optional) → false.
-    _waldPlanKasten(ga, ha, gb, hb, fehlt) {
+    // `halter` (optional, B1c): der Schlüssel des Pflanz-Chunks, der auf den Kasten wartet — die Zelle erbt seinen Blick im Rang
+    // (`_waldPlanListe`, `_waldHalterBlick`); der jüngste Halter gilt.
+    _waldPlanKasten(ga, ha, gb, hb, fehlt, halter) {
         const memo = this._forestDartMemo;
         if (!memo) return false;
         const Q = this._waldPlanSchlange || (this._waldPlanSchlange = new Map());
@@ -3696,9 +3698,21 @@ class AnazhRealm_vegetation_wiese {
                 if (memo.has(k)) continue;
                 steht = false;
                 if (fehlt) fehlt.push(k);
-                if (!Q.has(k)) Q.set(k, [gx, gz]);
+                const g = Q.get(k);
+                if (!g) Q.set(k, halter ? [gx, gz, halter] : [gx, gz]);
+                else if (halter) g[2] = halter;
             }
         return steht;
+    }
+
+    // Der Blick des Pflanz-Chunks `ck` („cx,cz“) JETZT als Schlüssel des Rangs (`_blickRang` über seinen Kasten): 0 im Blick,
+    // ERSTER_BLICK.ausserD2 außer Blick, Infinity, wenn er nicht mehr wartet (`_waldPflanzWarten`) — dann rangt die Zelle allein.
+    _waldHalterBlick(ck) {
+        if (!this._waldPflanzWarten || !this._waldPflanzWarten.has(ck)) return Infinity;
+        const { span } = this._voxelChunkConfig();
+        const i = ck.indexOf(",");
+        const [cx, cz] = [Number(ck.slice(0, i)), Number(ck.slice(i + 1))];
+        return this._blickRang((cx + 0.5) * span, (cz + 0.5) * span, span * Math.SQRT1_2);
     }
 
     // Der Zell-Kasten, den der Pflanz-Gang eines Chunks liest: seine Zellen — ihr Bestand trägt das Urteil schon (bis
@@ -3768,11 +3782,17 @@ class AnazhRealm_vegetation_wiese {
         const memo = this._forestDartMemo;
         const C = AnazhRealm.FOREST.cell;
         const liste = [];
+        const halter = new Map(); // der Blick je wartendem Chunk, einmal je Liste (`_waldHalterBlick`)
         for (const [k, g] of Q) {
             if (memo.has(k)) Q.delete(k);
             else if (!flug || !flug.has(k)) {
                 const [x, z] = [(g[0] + 0.5) * C, (g[1] + 0.5) * C];
-                liste.push([this._spielerD2(x, z) + this._blickRang(x, z), k, g]);
+                let h = Infinity;
+                if (g[2]) {
+                    h = halter.get(g[2]);
+                    if (h === undefined) halter.set(g[2], (h = this._waldHalterBlick(g[2])));
+                }
+                liste.push([AnazhRealm.waldZellRang(this._spielerD2(x, z), this._blickRang(x, z), h), k, g, h === 0]);
             }
         }
         liste.sort((a, b) => a[0] - b[0]);
@@ -3889,6 +3909,15 @@ class AnazhRealm_vegetation_wiese {
                 zellen.push(g[0], g[1]);
             }
             if (!zellen.length) continue;
+            // der Nerv des Rangs (`waldRangHaelt`): ein Auftrag mit einer Zelle eines wartenden Chunks im Blick reist im Blick
+            const grund = AnazhRealm.waldRangHaelt(
+                liste[a][0],
+                aus,
+                liste.slice(a, bis).some((l) => l[3])
+            );
+            if (grund && this._waldRangRiss !== grund)
+                this._bruchMelden(`WALD: ${grund} — Täter: stamm/vegetation-wiese.js (_waldPlanListe, der Rang der Schlange)`, new Error("wald-rang")); // prettier-ignore
+            this._waldRangRiss = grund;
             const nr = ++U.nr;
             U.auftraege.set(nr, performance.now());
             this._voxelWorkerWaldDarts(new Int32Array(zellen), seedInt, extras, liste[a][0], stand).then(
@@ -4147,6 +4176,31 @@ AnazhRealm.WALD_PLAN = Object.freeze({
     // die ältesten (`_waldGeborenRaum`)
     geboren: 16384,
 });
+// DER RANG GILT DEM JETZT (B1c, Cesium 2019 „Faster 3D Tiles“: Rang nach Blick-Mitte, was den Blick verließ, fällt zurück —
+// die Szene steht in der halben Zeit): eine Zelle der Schlange trägt den Abstand d2 und den kleineren Blick-Schlüssel aus ihrer
+// Mitte und dem Chunk, der auf sie wartet (`blickHalter`, ERSTER_BLICK.ausserD2 außer Blick, Infinity ohne Halter) — die
+// Rand-Zelle eines Pflanz-Chunks im Blick geht mit ihm vor. Bis B1c rang sie allein aus ihrer Mitte: am Rand des Schirms lag
+// sie außer Blick, und der Chunk im Blick wartete hinter jeder Zelle des Blicks (OMEN, Sprung nach −1168 −652: Pflanz-Gang 16
+// Chunks bis 21 s). → der Rang (kleiner = früher).
+AnazhRealm.waldZellRang = function (d2, blickZelle, blickHalter) {
+    return d2 + Math.min(blickZelle, blickHalter);
+};
+// DER NERV DES RANGS (B1c): ein Auftrag an den Wald-Faden, der eine Zelle eines wartenden Chunks im Blick trägt, reist mit dem
+// Rang des Blicks (< ausserD2) — sonst rechnet ihn der Faden nach jeder Zelle des Blicks, und der Chunk im Schirm steht leer.
+// → "" (hält) oder der Grund.
+AnazhRealm.waldRangHaelt = function (rang, ausserD2, halterImBlick) {
+    return halterImBlick && !(rang < ausserD2)
+        ? `ein Auftrag mit Zellen eines Pflanz-Chunks im Blick reist mit Rang ${rang} ≥ ${ausserD2} (außer Blick)`
+        : "";
+};
+if (
+    AnazhRealm.waldZellRang(9, 1e12, 0) !== 9 ||
+    AnazhRealm.waldZellRang(9, 1e12, Infinity) !== 9 + 1e12 ||
+    !AnazhRealm.waldRangHaelt(1e12 + 9, 1e12, true) ||
+    AnazhRealm.waldRangHaelt(9, 1e12, true) ||
+    AnazhRealm.waldRangHaelt(1e12 + 9, 1e12, false)
+)
+    throw new Error("vegetation-wiese: der Selbsttest des Wald-Rangs (waldZellRang/waldRangHaelt) bricht");
 // DIE SCHRANKE DER GEBORENEN (w14-strom-tempo): trägt `karte` mehr als `cap` Zellen, fallen die ältesten (die Reihe der Map ist
 // die Reihe der Geburt — die Fahrt ließ sie hinter sich) bis auf drei Viertel; der Plan um den Spieler bleibt. Der Wald-Faden
 // trägt dieselbe Schranke (voxel-worker `geborenRaum`). Bis w14-strom-tempo fiel das ganze Gedächtnis. → die Zahl der gefallenen.
