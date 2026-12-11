@@ -1,0 +1,32 @@
+{
+ "abgerufen": "2026-12-10",
+ "datensaetze": {
+  "off24": {
+   "bilder": 618,
+   "zeitraum": "2024-05-11 bis 2024-07-01",
+   "ereignis": "Eis-ab am 30. Juni 2024 (erster Verlust der geschlossenen Eisdecke 13. Mai 2024)",
+   "zipbytes": 1336191028,
+   "zipstand": "Sat, 31 May 2025 10:25:34 GMT",
+   "seite": "https://bolin.su.se/data/tarfala-kirchner-2025-ice-off-2024",
+   "zip": "https://bolin.su.se/data/uploads/tarfala-kirchner-2025-ice-off-2024-1.zip",
+   "doi": "10.17043/tarfala-kirchner-2025-ice-off-2024-1",
+   "lizenzzeile": "Creative Commons Attribution 4.0 International License (CC BY 4.0)",
+   "kamera": "Hunter Orion Trail Camera 4G, 1,8 m ueber dem Boden, Bild alle 2 Stunden, etwa 67,9 N 18,6 O, 1220 m",
+   "zeit_im_bild": "Sommerzeit UTC+2 laut Seite"
+  },
+  "on24": {
+   "bilder": 443,
+   "zeitraum": "2024-09-24 bis 2024-10-31",
+   "ereignis": "Eis-an am 9. Oktober 2024",
+   "zipbytes": 1037685511,
+   "zipstand": "Sat, 31 May 2025 13:51:17 GMT",
+   "seite": "https://bolin.su.se/data/tarfala-kirchner-2025-ice-on-2024",
+   "zip": "https://bolin.su.se/data/uploads/tarfala-kirchner-2025-ice-on-2024-1.zip",
+   "doi": "10.17043/tarfala-kirchner-2025-ice-on-2024-1",
+   "lizenzzeile": "Creative Commons Attribution 4.0 International License (CC BY 4.0)",
+   "kamera": "Hunter Orion Trail Camera 4G, 1,8 m ueber dem Boden, Bild alle 2 Stunden, etwa 67,9 N 18,6 O, 1220 m",
+   "zeit_im_bild": "Sommerzeit UTC+2 laut Seite"
+  }
+ },
+ "zeit_im_bild_gelesen": "alle 24 Aufdrucke von mir gelesen: Fruehjahr gleich dem Dateistempel im Zip, Herbst 1 Stunde frueher als der Dateistempel"
+}

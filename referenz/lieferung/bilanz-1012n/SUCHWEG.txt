@@ -1,0 +1,17 @@
+Suchweg Runde 22 (1012n), Box. Auftrag: freie Reihe mit fester Kamera an einem See mit Schnee oder Eis im Jahreslauf als Ersatz fuer Limnopolar und Crater Lake; je Quelle Einzelangabe am Datensatz lesen und mit der PhenoCam-Standortliste vergleichen, die strengere Angabe gilt.
+
+1. Websuche nach Zeitraffer-Kameras an Seen mit Eis und Schnee (Photi-LakeIce, Pyrenaeen, Finnland Monimet, Antarktis). Ergebnis: nichts mit klarer freier Lizenz, bis auf die Bolin-Centre-Datensaetze zu Lake Tarfala (Kebnekaise).
+2. Datensatzseiten der Bolin Centre Database (curl mit gewoehnlicher Browser-Kennung, 200): Eis-ab 2024, Eis-an 2024, Eis-ab 2025, Eis-ab 2026, Eis-an 2021; Lizenzzeile je Seite CC BY 4.0. Die Sammelseite gab 403 und wurde nicht weiter versucht.
+3. DataCite fuer die beiden gewaehlten DOIs: rightsList leer, also keine strengere Angabe.
+4. PhenoCam-Standortliste: naechster Standort vindeln2, 410 km; kein Standort bei Tarfala oder Abisko.
+5. Zip-Archive (1,3 GB und 1,0 GB) nur per Bereichsanfrage gelesen, 24 Bilder gezogen; je Sollwert das klarste Bild aus 3 Tagen und 11 bis 15 Uhr.
+6. Aufdruck im Bild aller 24 Bilder gelesen; eigene Messung der Kamerafestigkeit (SIFT).
+
+Suchprotokoll (Zeilen dieser Runde):
+2026-12-10 19:47:12	Websuche	lake ice webcam image dataset St. Moritz Sils Silvaplana Zenodo license CC BY	Photi-LakeIce (GitHub prs-eth, 4017 Bilder, README ohne Lizenzangabe, Beschnitt, Kamera dreht) und Pyrenaeen-Studie LIMS-TL (nur Artikel)
+2026-12-10 19:47:12	Websuche	lake time-lapse camera daily images year dataset ice snow open data	Finnisch-Lappland 10 Seen (Zenodo 15666188, schon frueher geliefert, WFL54 und WFL29 laut Team nicht betroffen), PERMATHERMAL Antarktis (gesperrt)
+2026-12-10 20:03:28	Websuche	Lake Tarfala Darfaljavri time-lapse ice-on ice-off Bolin Centre Database	Bolin-Datensaetze Eis-an und Eis-ab 2020 bis 2026 (Kamera 1220 m, Kebnekaise, alle Seiten CC BY 4.0), feste Kamera, Bild alle 2 h
+2026-12-10 20:03:28	Bolin Centre (curl, Browser-Kennung)	Datensatzseiten tarfala-kirchner-2025-ice-off-2024, -ice-on-2024, -ice-off-2025, 2026-ice-off-2026, 2023-ice-on-2021	200 OK; Lizenzzeile je Seite CC BY 4.0; Sammelseite ?k= gab 403 (nicht weiter versucht); Zip-Dateien per Range gelesen
+2026-12-10 20:03:28	DataCite	10.17043 tarfala-kirchner-2025-ice-off-2024-1 und ice-on-2024-1	rightsList leer, Datensatzseite CC BY 4.0 -> keine strengere Angabe
+2026-12-10 20:03:28	PhenoCam-Netz (Standortliste, nur lesen)	Abstand Tarfala 67,9 N 18,6 O	naechster Standort vindeln2 410 km; kein Standort Tarfala oder Abisko
+2026-12-10 20:03:28	Bolin Centre Zip (Range)	24 Bilder aus 2 Zips (Fruehjahr 2024 618 Bilder, Herbst 2024 443 Bilder)	je Sollwert klarstes Bild aus 3 Tagen und 11 bis 15 Uhr; Versatz aller 24 Bilder kette <= 0,5 %; Aufdruck im Bild gelesen: Herbst 1 h frueher als Dateistempel im Zip

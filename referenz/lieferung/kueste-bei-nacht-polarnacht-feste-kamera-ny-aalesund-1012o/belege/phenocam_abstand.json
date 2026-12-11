@@ -1,0 +1,24 @@
+{
+ "quelle": "https://phenocam.nau.edu/api/cameras/?format=json (nur Standortliste gelesen)",
+ "abgerufen": "2026-12-10",
+ "bezugspunkt": "Zeppelin-Observatorium, etwa 78,906 N, 11,889 O (Naeherung)",
+ "naechste_standorte_km": [
+  [
+   1650,
+   "vindeln2"
+  ],
+  [
+   1942,
+   "siikanevabog"
+  ],
+  [
+   1942,
+   "siikanevabogintermediate"
+  ]
+ ],
+ "standorte_noerdlich_von_70_grad": [
+  "barrow",
+  "NEON.D18.BARR.DP1.00033",
+  "NEON.D18.BARR.DP1.00042"
+ ]
+}

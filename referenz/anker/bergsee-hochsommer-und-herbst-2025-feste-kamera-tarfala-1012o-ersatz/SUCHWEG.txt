@@ -1,0 +1,14 @@
+Suchweg 1012o-ersatz (Korrektur zu Runde 23), Box, Laptop offline.
+
+Anlass: Michael hat in Runde 23 gesehen, dass drei Herbstbilder 2025 in bergsee-hochsommer-und-herbst-2025-feste-kamera-tarfala-ergaenzung-1012o (19.09., 27.09., 02.10.2025) einen anderen Blick zeigen als die Tarfala-Kamera vom 2. Oktober 2024 aus 1012n.
+
+Vorgehen:
+1. Alle 498 Bilder des Zips tarfala-ice-on-2025 (Bolin Centre Database, Eis-an 2025, CC BY 4.0) lagen schon auf der Box (per HTTP-Range aus dem Zip gelesen, Ordner cand/tarfala/on25all). Nichts neu heruntergeladen.
+2. Kontaktboegen mit Beschriftung (Index und Aufdruckzeit) fuer alle Abschnitte gebaut und mit dem Auge angesehen: Anfang 15.09., 22. bis 24.09., 25.09. bis 04.10., 04. bis 06.10. (Nebel), 06.10. bis 26.10.
+3. Zusaetzlich eigene Messung: SIFT-Merkmale, Aehnlichkeitstransformation (Massstab und Drehung geprueft), gegen vier Bezugsbilder (Sommer 2024 01.07., Sommer 2025 01.08., Herbst 2024 02.10., Herbst 2025 21.10.). Kantenueberlagerung (rot = Bezug, cyan = Bild) zur Sichtpruefung.
+4. Die 24 Bilder von 1012n (Fruehjahr und Herbst 2024) ebenfalls angesehen und gegen beide Bezugsbilder gemessen.
+5. Auswahl der Herbstbilder 2025 mit Blick B: Tagesbilder mit gutem Licht und klarem Gipfel, verteilt vom 8. bis 24. Oktober, mit dem 21. Oktober (Eis-an) darin. Verworfen: 25. und 26.10. (Nebel, Blaustich), die fruehen B-Episoden vom 22. und 23./24.09. (kurz, teils neblig), Nacht- und Nebelbilder.
+
+Ergebnis Blickwechsel: siehe ANTWORT.md, Tabelle.
+
+Keine neue Quellensuche, keine neue Lizenzpruefung noetig: gleiche Datensaetze wie 1012o (Eis-ab 2025, Eis-an 2025, CC BY 4.0).

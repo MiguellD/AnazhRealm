@@ -1,0 +1,24 @@
+{
+ "quelle": "https://api.datacite.org/dois/10.21334/npolar.2013.9fd6dae0",
+ "abgerufen": "2026-12-10",
+ "rightsList": [
+  {
+   "rights": "Creative Commons Attribution 4.0 International",
+   "rightsUri": "https://creativecommons.org/licenses/by/4.0/legalcode",
+   "schemeUri": "https://spdx.org/licenses/",
+   "rightsIdentifier": "cc-by-4.0",
+   "rightsIdentifierScheme": "SPDX"
+  }
+ ],
+ "titel": [
+  {
+   "title": "Zeppelin Webcamera Time Series"
+  }
+ ],
+ "jahr": 2013,
+ "urheber": [
+  "Pedersen, Christina",
+  "Norwegian Polar Institute"
+ ],
+ "datensatzseite": "https://data.npolar.no/dataset/9fd6dae0-863b-11e2-8036-005056ad0004 nennt: This work is licensed under CC BY 4.0; strukturierte Daten auf data.npolar.no nennen CC0 (Lieferung bleibt bei der strengeren Angabe CC BY 4.0)"
+}

@@ -1,0 +1,34 @@
+{
+ "quelle": "https://api.datacite.org/dois/10.17043/<doi>",
+ "abgerufen": "2026-12-10",
+ "hinweis": "rightsList leer; die Datensatzseite nennt Creative Commons Attribution 4.0 International License (CC BY 4.0); keine strengere Angabe gefunden",
+ "datensaetze": {
+  "off24": {
+   "doi": "10.17043/tarfala-kirchner-2025-ice-off-2024-1",
+   "titel": "Time lapse imagery of the ice-off event at Darfáljávri (Lake Tarfala), Kebnekaise mountains, northern Sweden, summer 2024",
+   "urheber": [
+    "Kirchner, Nina",
+    "Dahlkvist, Johanna",
+    "Barnett, Jamie",
+    "Lillieroth, Daniella",
+    "Hernqvist, Carl"
+   ],
+   "jahr": 2025,
+   "rightsList": [],
+   "datensatzseite": "https://bolin.su.se/data/tarfala-kirchner-2025-ice-off-2024"
+  },
+  "on24": {
+   "doi": "10.17043/tarfala-kirchner-2025-ice-on-2024-1",
+   "titel": "Time lapse imagery of the ice-on event at Darfáljávri (Lake Tarfala), Kebnekaise mountains, northern Sweden, autumn 2024",
+   "urheber": [
+    "Kirchner, Nina",
+    "Dahlkvist, Johanna",
+    "Barnett, Jamie",
+    "Lillieroth, Daniella"
+   ],
+   "jahr": 2025,
+   "rightsList": [],
+   "datensatzseite": "https://bolin.su.se/data/tarfala-kirchner-2025-ice-on-2024"
+  }
+ }
+}

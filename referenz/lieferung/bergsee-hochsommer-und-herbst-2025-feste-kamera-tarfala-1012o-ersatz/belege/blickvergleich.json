@@ -1,0 +1,234 @@
+{
+ "herbst_blickB_gegen_2024_10_02": [
+  [
+   "tarfala-see-herbst-2025-blick-2okt2024_01_20251008.jpg",
+   {
+    "merkmale": 23,
+    "dx_prozent": 0.01,
+    "dy_prozent": -0.78,
+    "massstab": 0.9994,
+    "drehung_grad": 0.1
+   }
+  ],
+  [
+   "tarfala-see-herbst-2025-blick-2okt2024_02_20251012.jpg",
+   {
+    "merkmale": 93,
+    "dx_prozent": 0.08,
+    "dy_prozent": -0.58,
+    "massstab": 0.9976,
+    "drehung_grad": 0.03
+   }
+  ],
+  [
+   "tarfala-see-herbst-2025-blick-2okt2024_03_20251017.jpg",
+   {
+    "merkmale": 33,
+    "dx_prozent": -0.15,
+    "dy_prozent": -0.11,
+    "massstab": 0.9987,
+    "drehung_grad": -0.19
+   }
+  ],
+  [
+   "tarfala-see-herbst-2025-blick-2okt2024_04_20251019.jpg",
+   {
+    "merkmale": 114,
+    "dx_prozent": -0.04,
+    "dy_prozent": -0.16,
+    "massstab": 0.9971,
+    "drehung_grad": -0.12
+   }
+  ],
+  [
+   "tarfala-see-herbst-2025-blick-2okt2024_05_20251020.jpg",
+   {
+    "merkmale": 108,
+    "dx_prozent": 0.09,
+    "dy_prozent": -0.08,
+    "massstab": 0.9949,
+    "drehung_grad": -0.12
+   }
+  ],
+  [
+   "tarfala-see-herbst-2025-blick-2okt2024_06_20251021.jpg",
+   {
+    "merkmale": 91,
+    "dx_prozent": 0.0,
+    "dy_prozent": -0.1,
+    "massstab": 0.9958,
+    "drehung_grad": -0.15
+   }
+  ],
+  [
+   "tarfala-see-herbst-2025-blick-2okt2024_07_20251022.jpg",
+   {
+    "merkmale": 67,
+    "dx_prozent": 0.03,
+    "dy_prozent": -0.2,
+    "massstab": 0.9965,
+    "drehung_grad": -0.12
+   }
+  ],
+  [
+   "tarfala-see-herbst-2025-blick-2okt2024_08_20251023.jpg",
+   {
+    "merkmale": 161,
+    "dx_prozent": -0.11,
+    "dy_prozent": -0.38,
+    "massstab": 0.999,
+    "drehung_grad": -0.12
+   }
+  ],
+  [
+   "tarfala-see-herbst-2025-blick-2okt2024_09_20251024.jpg",
+   {
+    "merkmale": 91,
+    "dx_prozent": -0.11,
+    "dy_prozent": -0.21,
+    "massstab": 0.998,
+    "drehung_grad": -0.17
+   }
+  ]
+ ],
+ "herbst_blickB_nachbarn": [
+  [
+   "tarfala-see-herbst-2025-blick-2okt2024_01_20251008.jpg",
+   "tarfala-see-herbst-2025-blick-2okt2024_02_20251012.jpg",
+   {
+    "merkmale": 398,
+    "dx_prozent": 0.03,
+    "dy_prozent": 0.09,
+    "massstab": 0.9993,
+    "drehung_grad": -0.02
+   }
+  ],
+  [
+   "tarfala-see-herbst-2025-blick-2okt2024_02_20251012.jpg",
+   "tarfala-see-herbst-2025-blick-2okt2024_03_20251017.jpg",
+   {
+    "merkmale": 502,
+    "dx_prozent": -0.12,
+    "dy_prozent": 0.25,
+    "massstab": 1.0003,
+    "drehung_grad": -0.07
+   }
+  ],
+  [
+   "tarfala-see-herbst-2025-blick-2okt2024_03_20251017.jpg",
+   "tarfala-see-herbst-2025-blick-2okt2024_04_20251019.jpg",
+   {
+    "merkmale": 661,
+    "dx_prozent": -0.02,
+    "dy_prozent": 0.08,
+    "massstab": 1.0,
+    "drehung_grad": -0.05
+   }
+  ],
+  [
+   "tarfala-see-herbst-2025-blick-2okt2024_04_20251019.jpg",
+   "tarfala-see-herbst-2025-blick-2okt2024_05_20251020.jpg",
+   {
+    "merkmale": 2096,
+    "dx_prozent": 0.06,
+    "dy_prozent": 0.06,
+    "massstab": 0.9987,
+    "drehung_grad": -0.01
+   }
+  ],
+  [
+   "tarfala-see-herbst-2025-blick-2okt2024_05_20251020.jpg",
+   "tarfala-see-herbst-2025-blick-2okt2024_06_20251021.jpg",
+   {
+    "merkmale": 2041,
+    "dx_prozent": -0.04,
+    "dy_prozent": -0.04,
+    "massstab": 1.0005,
+    "drehung_grad": -0.01
+   }
+  ],
+  [
+   "tarfala-see-herbst-2025-blick-2okt2024_06_20251021.jpg",
+   "tarfala-see-herbst-2025-blick-2okt2024_07_20251022.jpg",
+   {
+    "merkmale": 110,
+    "dx_prozent": -0.05,
+    "dy_prozent": -0.17,
+    "massstab": 1.0018,
+    "drehung_grad": 0.04
+   }
+  ],
+  [
+   "tarfala-see-herbst-2025-blick-2okt2024_07_20251022.jpg",
+   "tarfala-see-herbst-2025-blick-2okt2024_08_20251023.jpg",
+   {
+    "merkmale": 169,
+    "dx_prozent": -0.12,
+    "dy_prozent": -0.15,
+    "massstab": 1.0023,
+    "drehung_grad": -0.0
+   }
+  ],
+  [
+   "tarfala-see-herbst-2025-blick-2okt2024_08_20251023.jpg",
+   "tarfala-see-herbst-2025-blick-2okt2024_09_20251024.jpg",
+   {
+    "merkmale": 500,
+    "dx_prozent": 0.01,
+    "dy_prozent": 0.12,
+    "massstab": 0.9991,
+    "drehung_grad": -0.01
+   }
+  ]
+ ],
+ "abweichende_1012o_bilder": {
+  "19.09.2025": {
+   "gegen_sommer2025_0108": {
+    "merkmale": 219,
+    "dx_prozent": 0.11,
+    "dy_prozent": 0.12,
+    "massstab": 0.9985,
+    "drehung_grad": -0.01
+   },
+   "gegen_herbst2024_0210": {
+    "merkmale": 4,
+    "dx_prozent": 73.82,
+    "dy_prozent": 33.34,
+    "massstab": 0.0,
+    "drehung_grad": 0.0
+   }
+  },
+  "27.09.2025": {
+   "gegen_sommer2025_0108": {
+    "merkmale": 342,
+    "dx_prozent": 0.03,
+    "dy_prozent": -0.01,
+    "massstab": 1.0001,
+    "drehung_grad": 0.04
+   },
+   "gegen_herbst2024_0210": {
+    "merkmale": 10,
+    "dx_prozent": -0.38,
+    "dy_prozent": -0.99,
+    "massstab": 1.0057,
+    "drehung_grad": 0.07
+   }
+  },
+  "02.10.2025": {
+   "gegen_sommer2025_0108": {
+    "merkmale": 148,
+    "dx_prozent": 0.19,
+    "dy_prozent": 0.09,
+    "massstab": 0.9972,
+    "drehung_grad": 0.03
+   },
+   "gegen_herbst2024_0210": {
+    "merkmale": 3,
+    "dx_prozent": -10.95,
+    "dy_prozent": 51.4,
+    "massstab": 1.0567,
+    "drehung_grad": -56.83
+   }
+  }
+ }
+}

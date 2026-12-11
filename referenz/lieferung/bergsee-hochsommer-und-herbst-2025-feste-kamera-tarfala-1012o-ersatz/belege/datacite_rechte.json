@@ -1,0 +1,31 @@
+{
+ "quelle": "https://api.datacite.org/dois/10.17043/<doi>",
+ "abgerufen": "2026-12-10",
+ "hinweis": "rightsList leer; die Datensatzseiten nennen Creative Commons Attribution 4.0 International License (CC BY 4.0); keine strengere Angabe gefunden. Hinweis: zur Eis-ab-Seite 2023 (tarfala-kirchner-2023-ice-off-2023-1) gab es einen aelteren Suchtreffer mit Open Data Commons Attribution License (ODC-By), die aktuelle Seite nennt CC BY 4.0; Widerspruch, strengere Angabe gilt, nicht verwendet.",
+ "datensaetze": {
+  "off25": {
+   "doi": "10.17043/tarfala-kirchner-2025-ice-off-2025-1",
+   "titel": "Time lapse imagery of the ice-off event at Darfáljávri (Lake Tarfala), Kebnekaise mountains, northern Sweden, summer 2025",
+   "urheber": [
+    "Kirchner, Nina",
+    "Dahlkvist, Johanna",
+    "staff, Tarfala Research Station"
+   ],
+   "jahr": 2025,
+   "rightsList": [],
+   "datensatzseite": "https://bolin.su.se/data/tarfala-kirchner-2025-ice-off-2025"
+  },
+  "on25": {
+   "doi": "10.17043/tarfala-dahlkvist-2026-ice-on-2025-1",
+   "titel": "Time lapse imagery of the ice-on event at Darfáljávri (Lake Tarfala), Kebnekaise mountains, northern Sweden, autumn 2025",
+   "urheber": [
+    "Dahlkvist, Johanna",
+    "Kirchner, Nina",
+    "staff, Tarfala Research Station"
+   ],
+   "jahr": 2026,
+   "rightsList": [],
+   "datensatzseite": "https://bolin.su.se/data/tarfala-dahlkvist-2026-ice-on-2025"
+  }
+ }
+}

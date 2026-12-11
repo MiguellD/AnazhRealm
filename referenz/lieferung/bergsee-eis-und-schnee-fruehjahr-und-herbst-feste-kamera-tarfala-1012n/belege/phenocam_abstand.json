@@ -1,0 +1,29 @@
+{
+ "quelle": "https://phenocam.nau.edu/api/cameras/?format=json (nur Standortliste gelesen)",
+ "abgerufen": "2026-12-10",
+ "bezugspunkt": "Darfaljavri, etwa 67,9 N 18,6 O",
+ "anzahl_standorte": 1095,
+ "naechste_standorte_km": [
+  [
+   410,
+   "vindeln2"
+  ],
+  [
+   723,
+   "siikanevabog"
+  ],
+  [
+   723,
+   "siikanevabogintermediate"
+  ],
+  [
+   723,
+   "siikanevabogforest"
+  ],
+  [
+   794,
+   "jadraas"
+  ]
+ ],
+ "standort_tarfala_oder_abisko": "keiner"
+}
