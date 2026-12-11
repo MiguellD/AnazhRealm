@@ -2154,10 +2154,11 @@ if (require.main !== module && isMainThread) { /* als Modul geladen: nur Exporte
     // Krater (verwittert, komplex) gegen das Maß über die einfachen frischen, die das Wort nennt; der Nerv `kraterHaelt` still am Gesetz, provoziert feuernd
     // das Mass liest den gelegten Napf wie der Satz krater (planet-core kraterMass am Relief des Gesetzes), nie tiefeM/dM des Gesetzes selbst
     const hubVon = (k) => (x, z) => P.kraterNapf(k, Math.hypot(x - (k.x || 0), z - (k.z || 0)) / (k.dM / 2), Math.atan2(z - (k.z || 0), x - (k.x || 0)));
-    const U = [], abw = (k) => Math.abs((k.komplex || k.frisch < P.KRATER.frischWahl ? k.tiefeM / k.dM : P.kraterMass(k, hubVon(k)).dD) / 0.2 - 1) * 100; let alle = 0, napf = 0, nAlle = 0, nNapf = 0, bruch = 0, tOrte = 0, tVorher = 0, tNachher = 0, tSprung = 0, tVoll = null; const a = ns();
+    const U = [], abw = (k) => Math.abs((k.komplex || k.frisch < P.KRATER.frischWahl ? k.tiefeM / k.dM : P.kraterMass(k, hubVon(k)).dD) / 0.2 - 1) * 100; let alle = 0, napf = 0, nAlle = 0, nNapf = 0, bruch = 0, tOrte = 0, tVorher = 0, tNachher = 0, tSprung = 0, tVoll = null, zLeer = 0, zKlemm = 0; const zD = [], a = ns();
     for (const samen of SAATEN.slice(0, 3)) { const plan = planVon(samen), R = plan.koerper.radiusKm * 1000; for (let i = 0; i < 16; i++) { const b = Math.asin(1 - (2 * (i + 0.5)) / 16), l = (((i * 137.508) % 360) - 180) * Math.PI / 180;
       // wie die Reise (voxel-worker `planet-krater`): der nächste wählbare Napf, dann die Kachel um ihn
-      const z = P.planetKraterNaechst(plan, b, l, 0, 12800, P.KRATER.zielWahl); if (!z) continue;
+      const z = P.planetKraterNaechst(plan, b, l, 0, 12800, P.KRATER.zielWahl); if (!z) { zLeer++; continue; }
+      zD.push(z.dM); if (z.tiefeM - z.randM > 112) zKlemm++; // B17: der Boden der Welt trägt unter der Ebene base − 112 (gelaende-core kraterY)
       const bz = b - z.z / R, lz = l + z.x / (R * Math.max(1e-3, Math.cos(b)));
       // B17: der Teil am Napf liest seine Krater als Funktion (kraterDesOrts) — vorher las er das Δ der Geburt, das einer Welt vor dem
       // Gesetz fehlte (0 Krater); der Sprung der Uhr (t 0 → 40 Ma) rechnet im ersten Ruf, was kalt dort stünde
@@ -2172,6 +2173,9 @@ if (require.main !== module && isMainThread) { /* als Modul geladen: nur Exporte
     U.push({ name: 'Mass ueber alle Krater (vorher)', urteil: 'GRÜN', wert: alle.toFixed(1) + ' % ueber ' + nAlle + ' Krater · ' + ((ns() - a) / 1e9).toFixed(1) + ' s' });
     U.push({ name: 'einfache_krater_tiefe_durchmesser_abw_pct (Naepfe)', urteil: nNapf && napf <= 20 ? 'GRÜN' : 'ROT', wert: napf.toFixed(1) + ' % ueber ' + nNapf + ' Naepfe', schwelle: '≤ 20 %' });
     U.push({ name: 'Nerv still', urteil: bruch === 0 ? 'GRÜN' : 'ROT', wert: bruch });
+    // B17 der Ziel-Napf der Reise (planetKraterNaechst mit zielWahl) gegen Meteor Crater D 1,19 km — und kein Napf, den der Boden der Welt kappt
+    zD.sort((p, q) => p - q); const zMed = zD.length ? zD[zD.length >> 1] / 1000 : 0;
+    U.push({ name: 'B17 Ziel-Napf D km (Median · min · max, gekappt unter der Ebene > 112 m, leer)', urteil: zD.length && zKlemm === 0 && !zLeer ? 'GRÜN' : 'ROT', wert: zMed.toFixed(2) + ' · ' + (zD[0] / 1000).toFixed(2) + ' · ' + (zD[zD.length - 1] / 1000).toFixed(2) + ' km · gekappt ' + zKlemm + ' · leer ' + zLeer + ' von 48', schwelle: 'gekappt 0 · leer 0 · D gegen Meteor 1,19' });
     // C34: das Profil des Napfs (planet-core kraterNapf) gegen Meteor Crater 3DEP, daneben die frühere Parabel
     // am gelegten Pike-Napf mit Relief und Grundriss, gemessen wie der Satz (Kamm je Strahl), drei Saaten des Orts
     const FN = P.kraterForm(1170, 9.81), pN = Math.max(...[[0, 0], [1234, -777], [5000, 3000]].map(([x, z]) => { const k = { x, z, dM: 1170, tiefeM: FN.tiefeM, randM: FN.randM, komplex: 0, frisch: 1 }; return P.kraterMass(k, hubVon(k)).profil; }));
