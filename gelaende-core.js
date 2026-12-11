@@ -7333,6 +7333,16 @@
         // des Simses (`FELS.moosLambda` 3,4 m) läge auf der Erde nur als sein Mittel, ein grüner Schleier statt Polstern
         lambda: 8,
         gitterMax: 12, // Punkte je Achse höchstens (die groben Stufen)
+        // DAS POLSTER (C51 platz5 10.12.): der Teppich ist kein flacher Fleck — sein Rand läuft weich aus (Streu durchsetzt ihn), sein
+        // Inneres wölbt sich zur Kuppe (Federmoos-Teppich 3–10 cm, USDA FEIS Pleurozium schreberi; Foto Halling 2013, geograph 3694361:
+        // die Kuppe gelbgrün im Licht, die Fuge dunkel). `rand` die Schwelle der Deckung auf dem Rauschen des Flecks (um dieselbe Mitte
+        // so verschoben, dass das Mittel der Deckung wie bis 10.12. bei [0,45, 0,7] steht: bodenAnteile Moos 26,8/22,5/2,2 %), `kuppe`
+        // die Schwelle der Wölbung im Inneren, `hell` der Faktor der Moos-Farbe von der Fuge zur Kuppe (Mittel 1: der Anteil nach
+        // Bartels bleibt), `gelb` die Verschiebung der Kuppe nach Gelb.
+        rand: Object.freeze([0.356, 0.806]),
+        kuppe: Object.freeze([0.55, 0.85]),
+        hell: Object.freeze([0.62, 1.38]),
+        gelb: 0.18,
     });
     function moosKlima(L) {
         const O = ortDer(L);
@@ -7530,12 +7540,25 @@
         const p = 1.2207440846057596;
         let s = 0;
         for (let k = 0; k < 65536; k++)
-            s += glatt(0.45, 0.7, wert3(((0.5 + k / p) % 1) * 4096, ((0.5 + k / (p * p)) % 1) * 64, ((0.5 + k / (p * p * p)) % 1) * 4096, FELS_SAAT ^ 0xa3));
+            s += glatt(MOOS.rand[0], MOOS.rand[1], wert3(((0.5 + k / p) % 1) * 4096, ((0.5 + k / (p * p)) % 1) * 64, ((0.5 + k / (p * p * p)) % 1) * 4096, FELS_SAAT ^ 0xa3));
         return (MOOS_FLECK_MITTEL = s / 65536);
     }
     function moosFleck(x, y, z, tm, lm) {
-        return (tm > 0 ? tm * glatt(0.45, 0.7, wert3(x / lm, y / lm, z / lm, FELS_SAAT ^ 0xa3)) : 0) + (1 - tm) * moosFleckMittel();
+        return (tm > 0 ? tm * glatt(MOOS.rand[0], MOOS.rand[1], wert3(x / lm, y / lm, z / lm, FELS_SAAT ^ 0xa3)) : 0) + (1 - tm) * moosFleckMittel();
     }
+    // Die Farbe des Polsters am Punkt (`MOOS.kuppe/hell/gelb`): aus DEMSELBEN Rauschen wie der Fleck — wo er dicht ist, wölbt er sich
+    // zur hellen Kuppe, am Rand liegt die dunkle Fuge; wo das Netz die Welle nicht trägt (tm → 0), das Mittel (Faktor 1). → `out`.
+    function moosPolsterFarbe(x, y, z, tm, lm, out) {
+        const b = (tm > 0 ? tm * glatt(MOOS.kuppe[0], MOOS.kuppe[1], wert3(x / lm, y / lm, z / lm, FELS_SAAT ^ 0xa3)) : 0) + (1 - tm) * 0.5;
+        const f = MOOS.hell[0] + (MOOS.hell[1] - MOOS.hell[0]) * b;
+        const M = FELS.moos;
+        const g = MOOS.gelb * (b - 0.5);
+        out[0] = M[0] * f * (1 + g);
+        out[1] = M[1] * f;
+        out[2] = M[2] * f * (1 - 2 * g);
+        return out;
+    }
+    const _moosPolster = [0, 0, 0];
     // Das Mittel des Stoffs (die Ferne, wo kein Netz eine Bank trägt): ein senkrechter Fels unter dem Himmel.
     function felsMittel(B, feucht) {
         return felsFarbe(B, 0, 0, 0, 0, 0, 1, 0, 1, feucht != null ? feucht : 0.3, 1e9, [0, 0, 0], 0, FELS_GEO_HEIMAT);
@@ -9660,7 +9683,7 @@
                 F[j * nx + i] = f > 0 ? f : 0;
             }
         const tm = traegt(MOOS.lambda, fuss);
-        const M = FELS.moos;
+        const M = [0, 0, 0];
         let zahl = 0;
         for (let i = 0; i < n; i++) {
             const ny = N[3 * i + 1];
@@ -9683,6 +9706,7 @@
                 md *
                 moosUeberSohle(L, P[3 * i], P[3 * i + 1], P[3 * i + 2]);
             if (!(wm > 0)) continue;
+            moosPolsterFarbe(P[3 * i], P[3 * i + 1], P[3 * i + 2], tm, MOOS.lambda, M);
             C[3 * i] += (M[0] - C[3 * i]) * wm;
             C[3 * i + 1] += (M[1] - C[3 * i + 1]) * wm;
             C[3 * i + 2] += (M[2] - C[3 * i + 2]) * wm;
@@ -9818,12 +9842,10 @@
         const km = moosKlima(L);
         const fe = feuchte(x, z, y);
         const md = moosDeckung(fe, km, nz < 0 ? -nz : 0, ny);
-        const wm =
-            md > 0
-                ? FELS.moosDeckung * moosFleck(x, y, z, traegt(MOOS.lambda, o.fuss), MOOS.lambda) * md * moosUeberSohle(L, x, y, z)
-                : 0;
+        const tmP = traegt(MOOS.lambda, o.fuss);
+        const wm = md > 0 ? FELS.moosDeckung * moosFleck(x, y, z, tmP, MOOS.lambda) * md * moosUeberSohle(L, x, y, z) : 0;
         if (wm > 0) {
-            const M = FELS.moos;
+            const M = moosPolsterFarbe(x, y, z, tmP, MOOS.lambda, _moosPolster);
             C[0] += (M[0] - C[0]) * wm;
             C[1] += (M[1] - C[1]) * wm;
             C[2] += (M[2] - C[2]) * wm;
