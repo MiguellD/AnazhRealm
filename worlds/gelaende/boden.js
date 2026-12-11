@@ -404,7 +404,7 @@
             const dz = K.felsWandZ(G, x, y, z0, teil);
             if (dz < lo) lo = dz;
             if (dz > hi) hi = dz;
-            p.setXYZ(i, x, y, z0 + 3 * dz);
+            p.setXYZ(i, x, y, z0 + dz);
             krumm[i] = 4 * teil.bank; // die Rippe ist konvex, die Kehle konkav — die Farbe liest die Krümmung
         }
         geo.computeVertexNormals();
