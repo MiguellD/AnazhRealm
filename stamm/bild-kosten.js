@@ -112,12 +112,16 @@ class AnazhRealm_bild_kosten {
     // DAS LOCH IM GRUND (C61 platz6 R2): der Grund der Bühne (`boden`, huelle `B.grund()` — eine Ebene bis an den Rand der Sicht)
     // lag über dem Becken, das Wasser stand 0,1 m über einer grünen Platte (Weg 0,1 m: klar wie Glas, kein Spiegel, r 0,34); über
     // dem Becken verwirft er sein Fragment (`maskNode`), der See sieht in seine Tiefe
-    _buehneWasser(halb, x = 0, z = 0, ueber = 0, tiefe = 3, teilung = 64, boden = null) {
+    // DER BACH DER BÜHNE (werkzeug1 11.12., Schlange C76): mit `gefaelle` [Sx, Sz] (m/m) fließt das Wasser — aFlow je Ecke = die
+    // Richtung des Gefälles × die Strömung des Gesetzes (`flowSpeed` = WASSER_GESETZ.wellen.adv, dieselbe Zeile wie `_waterFlowAt`)
+    // × centerness (die Bank-Rampe quer zum Bett: 0 am Ufer, 1 ab einem Viertel der Breite); der Spiegel sinkt stromab um S je Meter.
+    // Ohne Gefälle steht der See (aFlow 0). Mehrere Wasser schneiden je ein Loch in den Grund (die Masken greifen UND)
+    _buehneWasser(halb, x = 0, z = 0, ueber = 0, tiefe = 3, teilung = 64, boden = null, gefaelle = null) {
         const T = this.constructor.THREE || window.THREE;
         if (boden) {
             const { positionWorld, vec2, abs, max } = T.TSL;
-            const d = abs(positionWorld.xz.sub(vec2(x, z)));
-            boden.material.maskNode = max(d.x, d.y).greaterThan(halb);
+            const d = abs(positionWorld.xz.sub(vec2(x, z))), loch = max(d.x, d.y).greaterThan(halb); // prettier-ignore
+            boden.material.maskNode = boden.material.maskNode ? boden.material.maskNode.and(loch) : loch;
             boden.material.needsUpdate = true;
         }
         const grund = this.state.grundDerBuehne;
@@ -133,14 +137,26 @@ class AnazhRealm_bild_kosten {
         geo.translate(x, y, z);
         const n = geo.attributes.position.count;
         const eins = (k, v) => geo.setAttribute(k, new T.BufferAttribute(new Float32Array(n).fill(v), 1));
-        geo.setAttribute("aFlow", new T.BufferAttribute(new Float32Array(2 * n), 2));
+        const stoff = this._ensureHydroSurfaceMaterial(), fl = new Float32Array(2 * n); // prettier-ignore
+        const S = gefaelle ? Math.hypot(gefaelle[0], gefaelle[1]) : 0;
+        if (S > 0) {
+            const [ex, ez] = [gefaelle[0] / S, gefaelle[1] / S], adv = this.state.hydroSurfaceUniforms.flowSpeed.value; // prettier-ignore
+            const p = geo.attributes.position;
+            for (let i = 0; i < n; i++) {
+                const [dx, dz] = [p.getX(i) - x, p.getZ(i) - z], quer = Math.abs(-ez * dx + ex * dz); // prettier-ignore
+                const c = Math.max(0, Math.min(1, (halb - quer) / (0.25 * halb)));
+                [fl[2 * i], fl[2 * i + 1]] = [ex * adv * c, ez * adv * c];
+                p.setY(i, p.getY(i) - S * (ex * dx + ez * dz));
+            }
+        }
+        geo.setAttribute("aFlow", new T.BufferAttribute(fl, 2));
         // ein stehender See: keine Dünung der offenen See, die Kräuselung trägt `uLakeRipple`
         eins("aWave", 0);
         eins("aStreich", 1);
         eins("aDepth", tiefe);
-        eins("aSlope", 0);
+        eins("aSlope", S);
         eins("aMeer", 0);
-        const m = new T.Mesh(geo, this._ensureHydroSurfaceMaterial());
+        const m = new T.Mesh(geo, stoff);
         m.renderOrder = 1;
         m.userData = { chunkSatz: "wasser", isHydrosphere: true, hydroKind: "chunk-water-satz" };
         // DAS BECKEN (C61 platz6 R1): ein See liegt in einer Mulde, nie über der Leere — ohne Grund las das Material keinen Weg durchs

@@ -423,7 +423,7 @@
         gelegt = S.buehne.engine().then((wirt) => {
             malen(wirt);
             // ein heißer Tausch dieser Datei legt neu: Feld und Hang des alten Laufs fallen (sonst stünden sie doppelt)
-            for (const name of ["boden-feld", "boden-hang", "boden-hang-fern", "boden-platz", "boden-aufschluss", "boden-graben", "boden-see"])
+            for (const name of ["boden-feld", "boden-hang", "boden-hang-fern", "boden-platz", "boden-aufschluss", "boden-graben", "boden-see", "boden-bach"])
                 for (let o; (o = S.szene.getObjectByName(name)); ) {
                     S.szene.remove(o);
                     o.geometry.dispose();
@@ -442,6 +442,12 @@
             see.userData.werk = { kind: "wasser", preset: "see", seed: 1 }; // das Werk der Reihe (`--nach`), der Guss der Bühne findet es
             stand.seePegel = +see.geometry.attributes.position.getY(0).toFixed(2);
             S.szene.add(see);
+            // DER BACH (werkzeug1 11.12., Schlange C76): Wasser mit Gefälle 0,3 % nach +x, −z — die Fläche fließt längs des Betts
+            // (aFlow aus dem Gefälle, `_buehneWasser`), das Maß `@stroemung` liest den optischen Fluss zweier Bilder 0,5 s auseinander
+            const bach = wirt._buehneWasser(15, -45, 60, 0.1, 1.5, 64, S.buehne.grund && S.buehne.grund(), [0.0024, -0.0018]);
+            bach.name = "boden-bach";
+            bach.userData.werk = { kind: "wasser", preset: "bach", seed: 1 }; // das Werk der Reihe C76 (`--nach "wasser/bach"`)
+            S.szene.add(bach);
             // die Phase der Adresse (`?jahr=`) oder der Heimat, die die Bühne schon trägt — sonst der Sommer
             const j = S.buehne.jahrIst();
             return phase(wirt, Number.isFinite(j) ? j : HANG.phasen.sommer);
