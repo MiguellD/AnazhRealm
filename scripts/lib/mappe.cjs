@@ -41,11 +41,15 @@ function studioBildDesLaufs(baum, seit, o = {}) {
 function mappeBilder(s, dateien = [], refFoto = null, baum = BAUM_DES_MODULS, o = {}) {
     const A = (s && s.blaetter && s.blaetter.A) || null;
     // ein relativer Pfad des Blatts gilt im Baum des Rufers (`baum`), nie im Ort des Prozesses, der die Mappe schreibt
-    const karte = (A && Array.isArray(A.bilder) ? A.bilder : []).map((p, i) => ({ pfad: path.resolve(baum, String(p)), name: path.basename(p), rolle: MAPPE.rollen[i] || "" })); // prettier-ignore
+    // (platz5 A41) jedes Bild des Blatts geht durch den EINEN Finder; was nirgends steht, trägt `fehlt` (die gesuchten Orte) — die Mappe
+    // nennt es rot beim Namen, statt am fehlenden Bild abzustürzen (ENOENT 2 -> 0)
+    const karte = (A && Array.isArray(A.bilder) ? A.bilder : []).map((p, i) => { const g = karteBildFinden(p, { ...o, baum }); return { pfad: g.pfad || path.resolve(baum, String(p)), name: path.basename(String(p)), rolle: MAPPE.rollen[i] || "", ...(g.pfad ? {} : { fehlt: g.gesucht }) }; }); // prettier-ignore
     const st = typeof o.seit === "number" ? studioBildDesLaufs(baum, o.seit, o) : null;
     if (st && !karte.some((b) => path.resolve(b.pfad).toLowerCase() === path.resolve(st.pfad).toLowerCase())) karte.push(st);
     // (A18) das Foto der INDEX-Zeile zuerst, das Nachher (sonst das neueste eigene Bild) unmittelbar daneben — der Vergleich ohne Blättern
-    const aus = refFoto ? [{ pfad: refFoto, name: path.basename(refFoto), rolle: MAPPE.refRolle }, ...karte.filter((b) => b.rolle === "nachher"), ...karte.filter((b) => b.rolle !== "nachher")] : karte; // prettier-ignore
+    // (platz5 A41) eine INDEX-Zeile ohne Foto an jedem Ort des Finders steht als rotes REF mit den gesuchten Orten (`o.refFehlt`)
+    const rf = o.refFehlt && !refFoto ? { pfad: o.refFehlt.gesucht[0] || path.join(baum, "referenz", o.refFehlt.name), name: o.refFehlt.name, rolle: MAPPE.refRolle, fehlt: o.refFehlt.gesucht.length ? o.refFehlt.gesucht : [o.refFehlt.name] } : null; // prettier-ignore
+    const aus = refFoto || rf ? [refFoto ? { pfad: refFoto, name: path.basename(refFoto), rolle: MAPPE.refRolle } : rf, ...karte.filter((b) => b.rolle === "nachher"), ...karte.filter((b) => b.rolle !== "nachher")] : karte; // prettier-ignore
     const da = new Set(aus.map((b) => path.resolve(b.pfad).toLowerCase()));
     for (const d of [...dateien].sort((a, b) => b.ms - a.ms)) {
         if (!MAPPE.endung.test(d.pfad) || /-mappe\./.test(d.pfad) || da.has(path.resolve(d.pfad).toLowerCase())) continue;
@@ -111,12 +115,19 @@ function karteBildFinden(p, o = {}) {
     const rel = path.relative(baum, voll).replace(/\\/g, "/").replace(/^referenz\/anker\//, "");
     const gesucht = [voll];
     if (/^[^/.][^/]*\/[^/]+$/.test(rel)) {
+        // (platz5 A41) der Baum trägt Referenzen unter referenz/anker/<ordner> UND referenz/<ordner> (B15: moos-deckung-feuchte lag unter
+        // referenz/, die Mappe suchte im Baum-Kopf und stürzte) — EIN Finder für Karte und INDEX, vor dem Speicher des Geräts
+        for (const imBaum of [path.join(baum, "referenz", "anker", ...rel.split("/")), path.join(baum, "referenz", ...rel.split("/"))]) {
+            if (imBaum === voll) continue;
+            if (steht(imBaum)) return { pfad: imBaum, aus: "baum", gesucht: [...gesucht, imBaum], abnahme: false };
+            gesucht.push(imBaum);
+        }
         let sp = null;
         if ("speicher" in o) sp = o.speicher;
         else try { sp = require("./referenz.cjs").speicherOrt(); } catch { sp = null; } // prettier-ignore
         if (sp) {
             const imSpeicher = path.join(sp, ...rel.split("/"));
-            if (steht(imSpeicher)) return { pfad: imSpeicher, aus: "speicher", gesucht: [voll, imSpeicher], abnahme: false };
+            if (steht(imSpeicher)) return { pfad: imSpeicher, aus: "speicher", gesucht: [...gesucht, imSpeicher], abnahme: false };
             gesucht.push(imSpeicher);
         } else gesucht.push(`Speicher des Geräts (ungenannt: \`referenz ort <ordner>\`)/${rel}`);
     }
@@ -163,9 +174,10 @@ function refVon(root, I) {
     const R = require("./referenz.cjs");
     let zeile = null;
     try { zeile = R.refZeile(root, I.referenz); } catch { zeile = null; } // prettier-ignore
-    let foto = null;
-    try { const p = zeile && path.join(R.speicherOrt(), zeile.ordner, zeile.datei); foto = p && fs.existsSync(p) ? p : null; } catch { foto = null; } // prettier-ignore
-    return { zeile, foto };
+    // (platz5 A41) das Foto über den EINEN Finder: Baum referenz/anker · Baum referenz · Speicher des Geräts — `gesucht` nennt die Orte
+    let foto = null, gesucht = []; // prettier-ignore
+    try { const g = zeile ? karteBildFinden(`referenz/anker/${zeile.ordner}/${zeile.datei}`, { baum: root }) : null; foto = (g && g.pfad) || null; gesucht = (g && !g.pfad && g.gesucht) || []; } catch { foto = null; } // prettier-ignore
+    return { zeile, foto, ...(gesucht.length ? { gesucht } : {}) };
 }
 // (rein) DIE ZEILE REF: das I nennt eine Zeile eines INDEX (Ordner/Datei mit URL, Lizenz, Maß) UND wie Weltklasse es löst (PROFI mit Jahr)
 function refZeileMappe(I, ref) {
@@ -713,14 +725,19 @@ function serieSektion(soll, rel) {
 // in einem Skript am Ende, das sie vor dem Laden setzt
 function mappeSeiteEingebettet(autor, s, mit) {
     const eins = new Map();
-    const html = mappeHtml(autor, s, { ...mit, relVon: (p) => `data:,b${eins.has(p) ? eins.get(p) : eins.set(p, eins.size).size - 1}` });
-    const daten = [...eins.keys()].map((p) => `data:image/${/\.png$/i.test(p) ? "png" : "jpeg"};base64,${fs.readFileSync(p).toString("base64")}`);
-    return html.replace("</body>", `<script>const B=${JSON.stringify(daten)};for(const i of document.images){const m=/^data:,b(\\d+)$/.exec(i.getAttribute("src")||"");if(m)i.src=B[m[1]];}</script>\n</body>`); // prettier-ignore
+    // (platz5 A41) ein Bild, das nicht steht, ist eine rote Zeile mit seinem Pfad, nie ein ENOENT, das die ganze Mappe nimmt (B15: 2 Abstürze)
+    const steht = mit.steht || ((p) => fs.existsSync(p));
+    const bilder = (mit.bilder || []).map((b) => (b.fehlt || steht(b.pfad) ? b : { ...b, fehlt: [b.pfad] }));
+    const html = mappeHtml(autor, s, { ...mit, bilder, relVon: (p) => `data:,b${eins.has(p) ? eins.get(p) : eins.set(p, eins.size).size - 1}` }); // prettier-ignore
+    const daten = [...eins.keys()].map((p) => (steht(p) ? `data:image/${/\.png$/i.test(p) ? "png" : "jpeg"};base64,${fs.readFileSync(p).toString("base64")}` : "")); // prettier-ignore
+    return html.replace("</body>", `<script>const B=${JSON.stringify(daten)};for(const i of document.images){const m=/^data:,b(\\d+)$/.exec(i.getAttribute("src")||"");if(m&&B[m[1]])i.src=B[m[1]];}</script>\n</body>`); // prettier-ignore
 }
 function mappeHtml(autor, s, { bilder = [], rumpf = null, soll = mappeSoll(s, bilder, rumpf), ordner = "", geraet = "", jetzt = Date.now(), kopf = "", relVon = null } = {}) {
     const B = (s && s.blaetter) || {};
     const relPfad = (p) => { const r = path.relative(ordner || ".", p); return (r.startsWith("..") || path.isAbsolute(r) ? "file:///" + path.resolve(p) : r).replace(/\\/g, "/"); }; // prettier-ignore
     const rel = relVon || relPfad;
+    // (platz5 A41) ein Bild mit `fehlt` steht rot beim Namen und mit jedem gesuchten Ort — nie ein leerer Rahmen, nie ein Absturz
+    const bild = (b) => (b.fehlt ? `<p class="rot">fehlt: ${esc(b.name)} — gesucht: ${esc(b.fehlt.join(" · "))}</p>` : `<img src="${esc(rel(b.pfad))}">`); // prettier-ignore
     const zeit = new Date(jetzt).toTimeString().slice(0, 5);
     const name = { I: "Pflichtenheft", P: "Morphkasten", E: "Nutzwert", K: "Soll-Ist", A: "Karte" };
     const blatt = (b) => {
@@ -752,9 +769,9 @@ figcaption{color:#aab;font-size:12px}.kopf{color:#aab}
 <table><tr><th>Soll aus dem Brief</th><th>Ist</th></tr>${soll.map((z) => `<tr><td>${esc(z.soll)}</td><td class="${z.ohne ? "ohne" : z.ok ? "gut" : "rot"}">${esc(z.ist)}</td></tr>`).join("")}</table></section>
 ${["I", "P", "E", "K", "A"].map(blatt).join("\n")}
 ${karteKopf}
-${bilder[0] && bilder[0].rolle === MAPPE.refRolle ? `<section><h2>Referenz (INDEX) ↔ ${esc(bilder[1] ? bilder[1].rolle || "das neueste eigene Bild" : "kein Bild")} <small>nebeneinander, ISO 3664</small></h2><div class="paar">${bilder.slice(0, 2).map((b) => `<figure><img src="${esc(rel(b.pfad))}"><figcaption>${esc(`${b.rolle ? `${b.rolle} · ` : ""}${b.name}`)}</figcaption></figure>`).join("")}</div></section>` : ""}
+${bilder[0] && bilder[0].rolle === MAPPE.refRolle ? `<section><h2>Referenz (INDEX) ↔ ${esc(bilder[1] ? bilder[1].rolle || "das neueste eigene Bild" : "kein Bild")} <small>nebeneinander, ISO 3664</small></h2><div class="paar">${bilder.slice(0, 2).map((b) => `<figure>${bild(b)}<figcaption>${esc(`${b.rolle ? `${b.rolle} · ` : ""}${b.name}`)}</figcaption></figure>`).join("")}</div></section>` : ""}
 ${serieSektion(soll, rel)}
-<section><h2>Bilder <small>${bilder.length}</small></h2><div class="bilder">${bilder.map((b) => `<figure${/^(Fahrt|Reise)$/.test(b.rolle) ? ' class="fahrt"' : ""}><img src="${esc(rel(b.pfad))}"><figcaption>${esc(b.rolle ? `${b.rolle} · ${b.name}` : b.name)}${b.fahrt ? ` · ${esc(b.fahrt)}` : ""}</figcaption></figure>`).join("") || '<p class="rot">kein Bild</p>'}</div></section>
+<section><h2>Bilder <small>${bilder.length}</small></h2><div class="bilder">${bilder.map((b) => `<figure${/^(Fahrt|Reise)$/.test(b.rolle) ? ' class="fahrt"' : ""}>${bild(b)}<figcaption>${esc(b.rolle ? `${b.rolle} · ${b.name}` : b.name)}${b.fahrt ? ` · ${esc(b.fahrt)}` : ""}</figcaption></figure>`).join("") || '<p class="rot">kein Bild</p>'}</div></section>
 </body></html>`;
 }
 
@@ -768,7 +785,7 @@ function mappeSchreiben(root, autor, s, o = {}) {
     const seit = o.seit !== undefined ? o.seit : laufSeit(autor, s);
     const dateien = fs.readdirSync(ordner).filter((n) => n.startsWith(`${autor}-`)).map((n) => { const p = path.join(ordner, n); return { pfad: p, ms: fs.statSync(p).mtimeMs, ...(MAPPE.fahrt.test(n) && MAPPE.endung.test(n) ? { fahrt: fahrtBlatt(p), streifen: streifenVon(p) } : {}) }; }).filter((d) => !(d.ms < seit)); // prettier-ignore
     const ref = o.ref !== undefined ? o.ref : refVon(root, s && s.blaetter && s.blaetter.I);
-    const bilder = mappeBilder(s, dateien, ref.foto, root, { seit });
+    const bilder = mappeBilder(s, dateien, ref.foto, root, { seit, ...(ref.zeile && !ref.foto ? { refFehlt: { name: ref.zeile.datei, gesucht: ref.gesucht || [] } } : {}) }); // prettier-ignore
     // der Kopf: der von `lande`, sonst der, den die Tür als gelandet nennt (`gelandet: <hash>` in der Zeile des Stands) — ein Macher, dessen
     // Zweig an diesem Gerät anders heißt (schnee3 im Baum diaet), steht so nie „kommt mit dem Kopf“, wenn er längst gelandet ist
     const kopfH = o.kopf || (/gelandet: ([0-9a-f]{7,40})\b/.exec(String((s && s.zeile) || "")) || [])[1] || "";
@@ -1533,6 +1550,18 @@ function mappeSelbsttest() {
         if (s7.aus !== "speicher" || s7.pfad !== fotoSp) f.push(`karteBildFinden: das Foto am Ort von referenz hole wird nicht gefunden (${JSON.stringify(s7)})`); // prettier-ignore
         const s8 = karteBildFinden("kimm-hoehe/001_fehlt.png", { baum: B, speicher: SP, steht: () => false, liste: () => [] });
         if (s8.pfad !== null || !s8.gesucht.includes(path.join(SP, "kimm-hoehe", "001_fehlt.png"))) f.push(`karteBildFinden: ein fehlendes Foto nennt den Speicher nicht beim Namen (${JSON.stringify(s8)})`); // prettier-ignore
+        // (platz5 A41) Referenz ohne referenz/anker: die B15-Zeile lag unter <baum>/referenz/<ordner> → gefunden, vor dem Speicher
+        const imRef = path.join(B, "referenz", "moos-deckung-feuchte", "002_m.jpg");
+        const s9 = karteBildFinden("moos-deckung-feuchte/002_m.jpg", { baum: B, speicher: SP, steht: (x) => x === imRef, liste: () => [] });
+        if (s9.pfad !== imRef || s9.aus !== "baum") f.push(`karteBildFinden: die Referenz unter referenz/<ordner> wird nicht gefunden (${JSON.stringify(s9)})`); // prettier-ignore
+        // (platz5 A41) Bild fehlt: das Blatt nennt ein Bild, das nirgends steht → `fehlt` mit den Orten, die Seite steht und nennt es rot
+        const mf = mappeBilder({ blaetter: { A: { bilder: ["artifacts/werkbank/weg.jpg"] } } }, [], null, B, { speicher: SP, steht: () => false, liste: () => [] }); // prettier-ignore
+        if (!mf[0] || !Array.isArray(mf[0].fehlt) || !mf[0].fehlt.length) f.push(`mappeBilder: ein fehlendes Bild trägt kein fehlt (${JSON.stringify(mf[0])})`); // prettier-ignore
+        let seiteF = "";
+        try { seiteF = mappeSeiteEingebettet("p5", { blaetter: {} }, { bilder: [{ pfad: path.join(B, "weg.jpg"), name: "weg.jpg", rolle: MAPPE.refRolle }, ...mf], rumpf: null, soll: [], ordner: B, steht: () => false }); } catch (e) { seiteF = `WIRFT ${e.message}`; } // prettier-ignore
+        if (!/fehlt: weg\.jpg — gesucht: /.test(seiteF) || /WIRFT/.test(seiteF)) f.push(`mappeSeiteEingebettet: ein fehlendes Bild nimmt die Mappe (${seiteF.slice(0, 120)})`); // prettier-ignore
+        const rfB = mappeBilder({}, [], null, B, { refFehlt: { name: "002_m.jpg", gesucht: [imRef] } });
+        if (!rfB[0] || rfB[0].rolle !== MAPPE.refRolle || !rfB[0].fehlt) f.push(`mappeBilder: ein INDEX ohne Foto steht nicht rot als REF (${JSON.stringify(rfB[0])})`); // prettier-ignore
         const mb = mappeBilder({ blaetter: { A: { bilder: ["artifacts/werkbank/studio-4477.jpg"] } } }, [], null, B);
         if (mb[0].pfad !== path.join(B, "artifacts", "werkbank", "studio-4477.jpg")) f.push(`mappeBilder: ein relatives Bild des Blatts liegt nicht im Baum des Rufers (${mb[0].pfad})`); // prettier-ignore
         // (platz6, Rot zuerst C34) DAS STUDIO-BILD DES LAUFS: eines dieses Laufs → gefunden und „Studio-Bild neben Referenz“ steht; ein
