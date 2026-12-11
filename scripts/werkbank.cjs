@@ -538,6 +538,9 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             if (u && B0 === "K") console.log(u.urteil === "GRÜN" ? `ZUM SCHLUSS DER ZEILE: nichts fehlt — GRÜN (${u.grund}); \`schritt A\`, dann \`lande\`` : S.schlussZeile(u)); // prettier-ignore
             const tor = S.torLuecken(B0, (u && u.fehlt) || []);
             if (tor.length) throw new Absage(`TOR ${B0} (Shingo 1986: die Lücke hält an der Station, an der sie entsteht) — ${tor.length} Lücke${tor.length === 1 ? "" : "n"}, dasselbe Urteil wie \`lande\`; das Blatt steht, reiche nach: ${tor.join(" · ")}`, { hilfe: "" }); // prettier-ignore
+            // (platz1 A45 Punkt 2) das bestandene E legt sein Vorher als Geschichte in den Baum — das Nachher erbt es (`blickMitVorher`)
+            const vf = B0 === "E" && o.schritt ? require("./lib/mappe.cjs").vorherFest(root, autor, o.schritt) : null;
+            if (vf) console.log(`VORHER DES LAUFS: ${vf} — jedes \`blick\` ohne eigene Pose nimmt es als --wie (Uhr, Pose, Welt-Ort)`);
         }
         // (tuer3) A schließt den Platz des Baums: die Heim-Datei fällt, die Heim-Tür eines anderen Geräts trägt A für seinen Gast
         if (String(a[0]).toUpperCase() === "A") {
@@ -664,7 +667,15 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
     if (cmd === "dsl") return WERKBANK_NAMEN.dslBefehl(a);
     if (cmd === "satz") return WERKBANK_NAMEN.satzBefehl(a);
     if (cmd === "blick" && SELBST) return selbsttestEnde(blickSelbsttest(),"der Blick gibt kein Bild, solange ein Feld von _weltOffen() offen ist (die Felder beim Namen), ein Bild nur aus der stehenden Welt, und sein Code liest sich"); // prettier-ignore
-    if (cmd === "blick") return blickBefehl();
+    if (cmd === "blick") {
+        // (platz1 A45 Punkt 2) das Nachher eines Laufs erbt das Vorher seines E — dieselbe Funktion wie die Hand (scripts/lib/mappe.cjs `blickMitVorher`)
+        const M = require("./lib/mappe.cjs");
+        const au = autorName();
+        const v = M.blickMitVorher(process.argv.slice(2), { autor: au, baum: root, seit: M.laufSeit(au, null) });
+        if (v.argv !== process.argv.slice(2)) process.argv.splice(2, Infinity, ...v.argv);
+        if (v.vorher) console.log(`BLICK wie das Vorher deines E: ${v.vorher} (Uhr, Pose, Welt-Ort; \`--frei\` blickt ohne)`);
+        return blickBefehl();
+    }
     if (cmd === "teilen" && SELBST) return selbsttestEnde(teilenSelbsttestGanz(), "das Urteil des Teilens nennt out of sync, ein Werk ohne Pixel, Teilen → Bild über 5 s und jede Spur beim Namen; der Empfang nimmt nur einen Werk-Code als JSON-Text, und beide Codes lesen sich"); // prettier-ignore
     if (cmd === "teilen") return teilenBefehl(a);
     if (cmd === "karte" && hat("buche")) throw new Absage("karte --buche fiel (buch8 8.12.): die Karte bucht bei `lande` aus der Mappe — für einen gelandeten Kopf `karte --mappe <macher> [--kopf <hash>]`"); // prettier-ignore
