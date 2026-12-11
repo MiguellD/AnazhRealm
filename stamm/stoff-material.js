@@ -4411,9 +4411,14 @@
                 // DIE DECKE HAT HÖCKER (B15a): unter den Kissen liegt die Unterlage aus Wurzel, Stein und Totholz als Höcker von
                 // ~1 m² (0,5/m, λ 2 m) — EINE Höhe trägt Kipp und Hohlschatten, die Decke fließt über die Kiesel statt sie zu färben
                 const _moosHoeckerN = _moosProbe(AnazhRealm.MOOS_POLSTER.hoecker.frequenz, 43);
-                const _moosHoeckerHf = AnazhRealm.MOOS_POLSTER.hoecker.hoehe / (AnazhRealm.MOOS_POLSTER.hoecker.spanne * _ra.streu);
+                const _moosHoeckerHf =
+                    AnazhRealm.MOOS_POLSTER.hoecker.hoehe / (AnazhRealm.MOOS_POLSTER.hoecker.spanne * _ra.streu);
                 let _moosG = null;
-                for (const [e, f, hf] of [..._moosOkt.map(([e, f, w]) => [e, f, _moosHf * w]), [_moosHoeckerN, AnazhRealm.MOOS_POLSTER.hoecker.frequenz, _moosHoeckerHf]]) { // prettier-ignore
+                for (const [e, f, hf] of [
+                    ..._moosOkt.map(([e, f, w]) => [e, f, _moosHf * w]),
+                    [_moosHoeckerN, AnazhRealm.MOOS_POLSTER.hoecker.frequenz, _moosHoeckerHf],
+                ]) {
+                    // prettier-ignore
                     const s = _T
                         .float(1.0)
                         .sub(_T.smoothstep(_moosFF[0], _moosFF[1], _pxM.mul(f)))
@@ -4428,7 +4433,11 @@
                         hoeckerM: AnazhRealm.MOOS_POLSTER.hoecker.spanne * _ra.streu * _moosHoeckerHf,
                     };
                 // die Mulde zwischen den Höckern sieht weniger Himmel (Hohlschatten 0,5 … 1 von −2σ bis +1σ der Höcker)
-                const _moosMulde = _T.smoothstep(_T.float(-2.0 * _ra.streu), _T.float(1.0 * _ra.streu), _moosHoeckerN.x);
+                const _moosMulde = _T.smoothstep(
+                    _T.float(-2.0 * _ra.streu),
+                    _T.float(1.0 * _ra.streu),
+                    _moosHoeckerN.x
+                );
                 const _fuge = _T
                     .smoothstep(_T.float(-0.45), _T.float(0.15), _polster)
                     .mul(0.85)
