@@ -421,7 +421,7 @@ async function eErbeNein(autor, tuer) {
     const ids = b && b.fuenf ? BR.zeileVon(b.fuenf.gesetz) : [];
     if (!ids.length) return null;
     const Q = BR.schlangeHier(root, { ohneGrok: true });
-    const s = ((await werkbankRuf(tuer, "/akt").catch(() => ({}))) || {}).schritte?.[autor];
+    const s = ((await werkbankRuf(tuer, "/akt", undefined, undefined, null, { stand: true }).catch(() => ({}))) || {}).schritte?.[autor];
     const pfad = S.pfadAus((s && s.blaetter) || {});
     // (platz7, A20a) keine Zeile ruht: der Zähler der Läufe nennt ihr Soll heute und sperrt nie (scripts/lib/brief.cjs `laeufeVon`) — wer
     // die Zeile im Brief bekam, passiert mit ihr jedes Tor; die Familie (`familie`) trägt jede ihrer Kennungen
@@ -441,7 +441,8 @@ async function urteilVon(autor, tuer, rotZuerst = null, stand = null) {
     const S = require("./schritt.cjs");
     const M = require("./mappe.cjs");
     // (platz3) DIE STUMME TÜR IST KEIN PASSIERSCHEIN (`urteilDerTuer`): ohne Antwort oder ohne Stand HALT beim Namen, nie null
-    let akt = stand || (await werkbankRuf(tuer, "/akt").catch((e) => ({ fehlerTuer: String((e && e.message) || e).slice(0, 160) })));
+    // (A39c) der Stand an der Tür seines Schreibers (`wahl.stand` → Weg `/schritt`), nie an der Tausch-Tür (Terry et al. 1994 Read Your Writes)
+    let akt = stand || (await werkbankRuf(tuer, "/akt", undefined, undefined, null, { stand: true }).catch((e) => ({ fehlerTuer: String((e && e.message) || e).slice(0, 160) })));
     // (platz5 A35) HEIM STUMM: der Spiegel des Baums trägt die Blätter (`spiegelSchritt`); ein Tausch dieses Laufs lebt an der stummen
     // Tür, die ihn nie zurücknimmt — dann bleibt es HALT beim Namen (`spiegelStand`), sonst urteilt `lande` laut „Heim stumm seit …“
     const stumm = akt && akt.fehlerTuer && S.heimStumm(akt.fehlerTuer);

@@ -2294,6 +2294,9 @@ function schrittSelbsttest() {
     // DER SPRUNG FÄLLT AN DER QUELLE (werk 7): die drei Fälle grün, jede ihrer Mutanten rot
     f.push(...sprungSelbsttest());
     for (const m of SPRUNG_MUTANTEN) if (!sprungSelbsttest(m).length) f.push(`Mutante „${m}“ blieb grün — der Selbsttest des Sprungs sieht sie nicht`);
+    // DER STAND LIEST, WO ER GESCHRIEBEN WURDE (A39c): vier Heime grün, die Mutante „stand-reist“ rot
+    f.push(...standWegSelbsttest());
+    for (const m of STAND_MUTANTEN) if (!standWegSelbsttest(m).length) f.push(`Mutante „${m}“ blieb grün — der Selbsttest des Stand-Wegs sieht sie nicht`);
     // DER VERERBTE MACHER (schloss1, der Fall 14:55): patina3 erbt patina2 („ERBE: lies zuerst …/uebergabe-patina2.md“), schnee3 erbt schnee2
     // („… Arbeit von schnee2“) — patina2 steht als A mit „vererbt an patina3“, klein, ohne Prozess; patina3 und ein Brief ohne ERBE stehen wie bisher
     {
@@ -2505,6 +2508,33 @@ function sprungSelbsttest(m = null) {
 // DIE FÄLLE DES WECKENS (werk 6; Fund Radeon 7.12.: 4 Weckungen durch das „still“ der GTX in 1,5 h, werk5 zweimal falsch rot) — `m` die
 // Mutante: „fremd-still“ (fremd erreicht jeder Anlass, wie bis 7.12.), „taub-stumm“ (fremd erreicht nur offline), „baum-blind“ (der Wächter
 // reicht die Regung im Baum nicht in die Kachel, wie bis 7.12.)
+// (A39c) DER STAND LIEST, WO ER GESCHRIEBEN WURDE (welt-boot.cjs `wegDesRufs`, Terry et al. 1994 Read Your Writes): vier Heime, je der
+// Leser des Stands (`/akt` mit `wahl.stand`) am selben Ziel wie sein Schreiber `/schritt`; die Mutante „stand-reist“ (der Leser fragt wie
+// ein Welt-Weg die Tausch-Tür) bricht den Fall Meister und weckt den Nerv `stand-reist`
+const STAND_MUTANTEN = ["stand-reist"];
+function standWegSelbsttest(m = null) {
+    const WB = require("./welt-boot.cjs");
+    const f = [];
+    const weg = m === "stand-reist" ? (w) => w : (w, wahl) => WB.wegDesRufs(w, wahl);
+    const ziel = (z, w, wahl) => { const x = WB.zielDesWegs(z, weg(w, wahl)); return { host: x.host || null, port: x.port ?? null }; }; // prettier-ignore
+    const faelle = [
+        ["Heim Meister", WB.heimZiel([], {}, { geraet: "Radeon", port: 4496 }, "MiguellD"), { host: null, port: 4496 }],
+        ["Heim OMEN", WB.heimZiel([], {}, { geraet: "OMEN", port: 4851 }, "MiguellD"), { host: "LAPTOP-4BN3RL0L", port: 4851 }],
+        ["ohne Heim", WB.heimZiel([], {}, null, "MiguellD"), { host: null, port: null }],
+        ["--geraet omen", WB.heimZiel(["node", "werkbank.cjs", "schritt", "--geraet", "omen"], {}, { geraet: "Radeon", port: 4496 }, "MiguellD"), { host: "LAPTOP-4BN3RL0L", port: null }], // prettier-ignore
+    ];
+    for (const [name, z, soll] of faelle) {
+        const s = ziel(z, "/schritt", null), l = ziel(z, "/akt", { stand: true }); // prettier-ignore
+        if (s.host !== soll.host || s.port !== soll.port || l.host !== s.host || l.port !== s.port) f.push(`${name}: Stand geschrieben an ${s.host} :${s.port}, gelesen an ${l.host} :${l.port} (Soll ${soll.host} :${soll.port})`); // prettier-ignore
+        const nerv = WB.standReist(z, l);
+        if (!m && nerv) f.push(`${name}: der Nerv stand-reist feuert ohne Bruch (${nerv.slice(0, 120)})`);
+        if (m && nerv) f.push(`${name}: ${nerv.slice(0, 120)}`);
+    }
+    // der Welt-Weg bleibt an der Tausch-Tür: `/akt` ohne Stand am Meister-Heim geht an die OMEN :4851
+    const w = ziel(faelle[0][1], "/akt", null);
+    if (w.host !== "LAPTOP-4BN3RL0L" || w.port !== 4851) f.push(`Heim Meister: der Welt-Weg /akt ging an ${w.host} :${w.port} (Soll LAPTOP-4BN3RL0L :4851)`);
+    return f;
+}
 const GERAET_MUTANTEN = ["fremd-still", "taub-stumm", "baum-blind", "tod-stumm"];
 function geraetWeckSelbsttest(m = null) {
     const f = [];
