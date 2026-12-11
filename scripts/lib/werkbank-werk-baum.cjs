@@ -353,9 +353,16 @@ function andonWorte(schritte, jetzt, geraete = []) {
     // derselbe Anlass = dieselbe Zeit des Worts mit demselben Merkmal im Text (der Text wächst mit den Minuten, die Zeit nicht)
     // die Präsentation (werk 18): EINE je Aufgabe — gleich ist jedes Wort mit ihrem Merkmal seit dem Beginn der Aufgabe (`aufgabeUm`), die
     // Zeit des Worts ist der Eintritt ins Bauen
-    const schon = (um, merk, ab = null) => [...F.worte.values()].some((x) => x.von === "andon" && x.geraet === geraet && (ab != null ? x.um >= ab : x.um === um) && merk(x)); // prettier-ignore
+    // (werkzeug1, A39e) EIN ANLASS, EIN WORT IM GANZEN RAUM: gleich ist das Wort jedes Wächters, nicht nur das dieses Geräts (am 11.12.
+    // meldete das zweite Gerät das Tor von platz5 12:25 um 12:37 noch einmal, die Landung c0f00d24c3 um 12:47). Band: EEMUA 191 / ISA-18.2
+    // (ein Alarm ohne neue Handlung ist ein Störalarm — Soll 0 Wiederholungen)
+    const schon = (um, merk, ab = null) => [...F.worte.values()].some((x) => x.von === "andon" && (ab != null ? x.um >= ab : x.um === um) && merk(x)); // prettier-ignore
+    // der Leser von koordinator@<dieses Gerät> sitzt hier oder am Meister — nur hier öffnet sich der Pfad der Mappe (mappeFuerLeser)
+    const leserHier = W.leserAmGeraet(F, geraet, jetzt);
     const lege = (k, merk) => {
         if (!k || schon(k.um, merk, Number.isFinite(k.aufgabeUm) ? k.aufgabeUm : null)) return;
+        const nerv = S.pfadReist(k.text, leserHier || !k.an.some((a) => /^koordinator@/i.test(a)), geraet);
+        if (nerv) console.log(`[wache] ${nerv}`);
         const w = W.wortNeu({ von: "andon", geraet, an: k.an, text: k.text, stoss: k.stoss }, k.um);
         if (w) neu.push({ w });
         return !!w;
@@ -373,7 +380,7 @@ function andonWorte(schritte, jetzt, geraete = []) {
                 mappe = path.join(M.mappeOrdner(root, jetzt), `${autor}-mappe.html`);
             } catch {}
         }
-        if (lege(S.praesentWort(autor, s, geraet, mappe), merk) && mappe) {
+        if (lege(S.praesentWort(autor, s, geraet, mappe, leserHier), merk) && mappe) {
             try {
                 M.mappeSchreiben(root, autor, s, { jetzt });
             } catch (e) {
@@ -390,7 +397,7 @@ function andonWorte(schritte, jetzt, geraete = []) {
             } catch (e) {
                 console.log(`[wache] MAPPE ${autor} fiel: ${e.message}`);
             }
-            lege(S.abschlussWort(autor, s, geraet, mp), merkA);
+            lege(S.abschlussWort(autor, s, geraet, mp, leserHier), merkA);
         }
         if (s.kachel && s.kachel.stufe === "rot") lege(S.kachelWort(autor, s, geraet), (x) => x.an.includes(autor) && /^ROT /.test(x.text)); // prettier-ignore
     }

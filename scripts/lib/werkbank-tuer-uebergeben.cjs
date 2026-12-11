@@ -467,7 +467,10 @@ async function tuerUebergeben(sag = (z) => console.log(z), { port = PORT } = {})
     if (auf && s.tot) {
         sag(`die Tür :${port} ist tot (${String(s.tot).slice(0, 160)}) — sie startet ihren Nachfolger mit dem Code ihres Baums selbst`);
         const t0 = Date.now();
-        const n0 = await ruf("/neustart", {});
+        // (werkzeug1, A39e) DER NEUSTART AM GERÄT, DESSEN LOG DER RUFER LIEST: `/status` antwortete hier (sonst trug er `fern`), also geht
+        // `/neustart` nie über den Raum (`GERAET_HIER`) — Log und Schein, die er nennt, liegen an diesem Gerät (Waldo et al. 1994: 0 fremde Pfade)
+        const n0 = await werkbankRuf(port, "/neustart", {}, undefined, null, require("./welt-boot.cjs").GERAET_HIER).catch((e) => ({ fehler: e.message })); // prettier-ignore
+        if (n0 && n0.fern) throw new Absage(`der Neustart der toten Tür :${port} reiste an ${n0.fern.geraet} — sein Log liegt dort, nie hier`, { hilfe: "" }); // prettier-ignore
         if (!n0 || !n0.neustart) throw new Absage(`die tote Tür :${port} nahm den Neustart nicht: ${String((n0 && n0.fehler) || JSON.stringify(n0)).slice(0, 300)}`, { hilfe: "" }); // prettier-ignore
         // gezählte Blicke à 250 ms bis „bereit“, höchstens die Frist einer Ladung ohne Gedächtnis (TREPPE.ohneMs, 600 s)
         let nach = null;

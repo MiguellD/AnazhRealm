@@ -91,7 +91,16 @@ const BAUEN = /^(R|K|A\?)$/;
 const PRAESENT = Object.freeze({ zelleMax: 60, textMax: 900 });
 // die Summen der Blätter in einer Zeile („I 2 M · 1 W · P Pfad 2·1 aus 4 Kombinationen · E I 420 ↔ II 360“) — neben der Mappe
 const I_P_E_SUMMEN = (B) => ["I", "P", "E"].filter((b) => B[b]).map((b) => `${b} ${B[b].summe}`).join(" · ");
-function praesentWort(autor, s, geraet, mappe = null) {
+// (werkzeug1, A39e) WAS EIN GERÄT DEM ANDEREN NENNT, ÖFFNET SICH BEIM LESER (11 von 13 Stößen an den Koordinator der Radeon, 11.12.
+// 12:35–12:50, nannten eine Mappe unter C:/Users/…/AnazhRealm-OMEN/…): der Wächter, der die Präsentation rechnet, nennt den Pfad seiner
+// Mappe nur, wenn ihr Leser an seinem Gerät sitzt (`leserAmGeraet`, wort.cjs); sonst den Griff, der sie an jedem Gerät holt
+// (`mappeLesen`). Band: Waldo, Wyant, Wollrath, Kendall 1994 (Sun TR-94-29: ein entfernter Verweis ist kein lokaler — 0 fremde Pfade)
+const mappeFuerLeser = (mappe, autor, leserHier) => (!mappe ? null : leserHier ? `Mappe ${String(mappe).split("\\").join("/")}` : `Mappe \`werkbank.cjs mappe ${autor}\``); // prettier-ignore
+// Nerv pfad-reist (rein, O(1) je Wort): ein Wort an einen Leser an einem anderen Gerät nennt einen Pfad dieses Geräts → Zeile beim Namen
+const PFAD_ABS = /(?:^|[\s„"'`(])(?:[A-Za-z]:[\\/]|\/(?:home|Users|mnt)\/)/;
+const pfadReist = (text, leserHier, geraet) =>
+    leserHier || !PFAD_ABS.test(String(text || "")) ? null : `NERV pfad-reist: ein Wort an koordinator@${geraet} nennt einen Pfad dieses Geräts, sein Leser sitzt an einem anderen (Schwelle 0 fremde Pfade, Waldo et al. 1994) · Täter scripts/lib/schritt.cjs mappeFuerLeser · „${String(text).slice(0, 120)}“`; // prettier-ignore
+function praesentWort(autor, s, geraet, mappe = null, leserHier = true) {
     if (!/\d$/.test(autor) || !s || !BAUEN.test(String(s.buchstabe)) || !Number.isFinite(s.aufgabeUm)) return null;
     const B = s.blaetter || {};
     const z = (v) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, PRAESENT.zelleMax);
@@ -109,7 +118,7 @@ function praesentWort(autor, s, geraet, mappe = null) {
     // DIE MAPPE STATT DES ABGESCHNITTENEN TEXTS (netz1 8.12.; Schöpfer ≈ 11:55: „bei der zwischenpräsentation ebenfalls … die automatische
     // bündelung und übersicht fehlt“): trägt das Wort den Pfad der Mappe (scripts/lib/mappe.cjs — alle Blätter als Tabellen, die Bilder,
     // Soll aus dem Brief ↔ Ist), fallen die gekürzten Blatt-Teile: der Ort und die Summen bleiben, die Seite trägt den Rest ganz
-    const mitte = mappe ? [I_P_E_SUMMEN(B), `Mappe ${String(mappe).replace(/\\/g, "/")}`].filter(Boolean) : teile;
+    const mitte = mappe ? [I_P_E_SUMMEN(B), mappeFuerLeser(mappe, autor, leserHier)].filter(Boolean) : teile;
     const rumpf = `ZWISCHENPRÄSENTATION ${autor} → ${s.buchstabe} (${s.verlauf || s.buchstabe}) · ${ort}${mitte.length ? ` · ${mitte.join(" · ")}` : ""}`; // prettier-ignore
     const platz = PRAESENT.textMax - fuss.length;
     const text = (rumpf.length > platz ? rumpf.slice(0, platz - 1) + "…" : rumpf) + fuss;
@@ -124,11 +133,11 @@ function praesentWort(autor, s, geraet, mappe = null) {
 // (`praesentWort`) und die Abschlusspräsentation bei A (`abschlussWort`); die Einzelschritte zeigt die Kachel, ihr Stoß (`kachelWort`)
 // geht nur an den Macher. Band: Cooper 1990 (Stage-Gate: das Urteil fällt an Toren, nie je Schritt); ISA-18.2 / EEMUA 191 (ein Alarm, der
 // vom Empfänger keine Handlung verlangt, ist ein Störalarm — ≤ 1 je 10 min je Bediener). (rein) → { an, text, um, aufgabeUm, stoss } | null
-function abschlussWort(autor, s, geraet, mappe = null) {
+function abschlussWort(autor, s, geraet, mappe = null, leserHier = true) {
     if (!/\d$/.test(autor) || !s || s.buchstabe !== "A" || !Number.isFinite(s.aufgabeUm) || !/E/.test(String(s.verlauf || ""))) return null;
     const B = s.blaetter || {};
     const fuss = ` — frag nach: \`wort --an ${autor} "…"\``;
-    const rumpf = `ABSCHLUSSPRÄSENTATION ${autor} (${s.verlauf}) · ${String(s.zeile || "").replace(/\s+/g, " ").trim().slice(0, 300) || "ohne Zeile"}${B.K ? ` · K ${B.K.summe}` : " · ohne Soll-Ist"}${mappe ? ` · Mappe ${String(mappe).split("\\").join("/")}` : ""}`; // prettier-ignore
+    const rumpf = `ABSCHLUSSPRÄSENTATION ${autor} (${s.verlauf}) · ${String(s.zeile || "").replace(/\s+/g, " ").trim().slice(0, 300) || "ohne Zeile"}${B.K ? ` · K ${B.K.summe}` : " · ohne Soll-Ist"}${mappe ? ` · ${mappeFuerLeser(mappe, autor, leserHier)}` : ""}`; // prettier-ignore
     const platz = PRAESENT.textMax - fuss.length;
     const um = Number.isFinite(s.schrittUm) ? Math.max(s.schrittUm, s.aufgabeUm) : s.aufgabeUm;
     return { an: [`koordinator@${geraet}`], text: (rumpf.length > platz ? rumpf.slice(0, platz - 1) + "…" : rumpf) + fuss, um, aufgabeUm: s.aufgabeUm, stoss: true }; // prettier-ignore
@@ -2159,6 +2168,13 @@ function schrittSelbsttest() {
             const sA = { buchstabe: "A", zeile: "gelandet: c453c55338", verlauf: "IPERKA", aufgabeUm: t, schrittUm: t + 9, blaetter: { K: blattNorm("K", kz(1)).blatt } };
             const aw = abschlussWort("p1", sA, "RADEON", "C:\\m\\p1-mappe.html");
             if (!aw || aw.an.join() !== "koordinator@RADEON" || !/^ABSCHLUSSPRÄSENTATION p1 \(IPERKA\) · gelandet: c453c55338 · K 1 von 1 im Soll · Mappe C:\/m\/p1-mappe\.html — frag nach/.test(aw.text) || abschlussWort("p1", { ...sA, buchstabe: "K" }, "R") || abschlussWort("p1", { ...sA, verlauf: "A" }, "R")) f.push(`die Abschlusspräsentation: ${JSON.stringify(aw)}`); // prettier-ignore
+            // (A39e) der Pfad öffnet sich beim Leser: sitzt er an einem anderen Gerät, trägt das Wort den Griff, nie den Pfad; Mutante „der Pfad reist“
+            const awF = abschlussWort("p1", sA, "OMEN", "C:\\m\\p1-mappe.html", false);
+            if (!awF || /C:\//.test(awF.text) || !awF.text.includes("Mappe `werkbank.cjs mappe p1`")) f.push(`pfad-reist: die Abschlusspräsentation an einen fernen Leser nannte den Pfad: ${awF && awF.text}`); // prettier-ignore
+            if (pfadReist(awF.text, false, "OMEN") !== null || pfadReist(aw.text, true, "RADEON") !== null) f.push("der Nerv pfad-reist feuerte ohne fremden Pfad");
+            const reist = `ABSCHLUSSPRÄSENTATION p1 · Mappe ${"C:\\m\\p1-mappe.html".split("\\").join("/")}`; // die Mutante: der Pfad reist zum fernen Leser
+            if (!pfadReist(reist, false, "OMEN") || !pfadReist("· Mappe /home/x/p1-mappe.html", false, "GTX")) f.push("der Nerv pfad-reist schwieg am fremden Pfad");
+            if (mappeFuerLeser(null, "p1", false) !== null || mappeFuerLeser("C:\\m\\a.html", "p1", true) !== "Mappe C:/m/a.html") f.push("mappeFuerLeser: Pfad am eigenen Gerät oder ohne Mappe");
             // der verworfene Pfad: dieselben Lösungen in anderer Reihenfolge und unter anderem Sieger-Namen treffen, eine andere Lösung nie
             const V = ["verworfen: Sieger II · Urteil: Halb-Wand · Erbe: Datei weil keine Zahl besser: x 3 → 3 (Soll ≤ 1) 0 % des Wegs"];
             if (!pfadVerworfen("Sieger I · Erbe: Datei · Urteil: Halb-Wand", V) || pfadVerworfen("Sieger I · Urteil: reine Funktion · Erbe: Datei", V) || pfadVerworfen("ohne Morphkasten", V)) f.push("pfadVerworfen trifft den verworfenen Pfad nicht oder einen anderen"); // prettier-ignore
@@ -2220,6 +2236,8 @@ function schrittSelbsttest() {
     // (netz1) mit der Mappe trägt das Wort ihren Pfad und die Summen — die gekürzten Zeilen der Blätter fallen
     const pwm = praesentWort("p1", schrittBild(pm, {}, t + 5e3, {}, brief).p1, "RADEON", "C:\\m\\p1-mappe.html");
     if (!pwm || !/ · I 1 M · 1 W · P Pfad 2 aus 2 Kombinationen · E I 8.85 ↔ II 4.23, Sieger I · Mappe C:\/m\/p1-mappe\.html — frag nach/.test(pwm.text) || /Bild je Buch/.test(pwm.text)) f.push(`die Präsentation mit Mappe: ${pwm && pwm.text}`); // prettier-ignore
+    const pwF = praesentWort("p1", schrittBild(pm, {}, t + 5e3, {}, brief).p1, "OMEN", "C:\\m\\p1-mappe.html", false); // (A39e) der Leser sitzt am Meister
+    if (!pwF || /C:\//.test(pwF.text) || !/ · Mappe `werkbank\.cjs mappe p1` — frag nach/.test(pwF.text) || pfadReist(pwF.text, false, "OMEN")) f.push(`pfad-reist: die Präsentation an einen fernen Leser: ${pwF && pwF.text}`); // prettier-ignore
     // (werk 7) ohne Blatt kommt kein Macher ins BAUEN: I → Bild bleibt I, ein Tausch ohne Eintrag bleibt „?“ — die Präsentation schweigt
     if (pw2 || pw3 || pm.get("p2").buchstabe !== "I" || pm.get("p3").buchstabe !== "?") f.push(`die Präsentation ohne Blatt spricht noch: ${JSON.stringify([pw2, pw3, pm.get("p2").buchstabe, pm.get("p3").buchstabe])}`); // prettier-ignore
     const lang = praesentWort("p4", { buchstabe: "K", verlauf: "IPEK", aufgabeUm: t, ort: "x".repeat(300), blaetter: { I: { summe: "9 M", zeilen: Array.from({ length: 30 }, (_, i) => ["M", `Forderung ${i} `.repeat(6), "≥ 1"]) } } }, "RADEON"); // prettier-ignore
@@ -2822,4 +2840,4 @@ async function ratscheSelbsttest() {
     return f;
 }
 
-module.exports = { RATSCHE, ratscheFaellig, ratschePflege, ratscheNeue, ratscheGelandet, ratscheLegen, ratscheAuflegen, heimStumm, spiegelSchritt, spiegelLies, spiegelStand, ratscheSelbsttest, karteBilder, briefSicht, briefAnWelt, KARTE, erdbauDesPlatzes,sollPosten, sollOhneK, kAusUrteil, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseText, kOhneSprosse, OHNE_SPROSSE, nutzwertZeile, rumpfMitNutzwert, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, geraetKachel, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, landeUrteil, schlussZeile, urteilHaelt, urteilDerTuer, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, LAUF_ENDE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, rotText }; // prettier-ignore
+module.exports = { RATSCHE, ratscheFaellig, ratschePflege, ratscheNeue, ratscheGelandet, ratscheLegen, ratscheAuflegen, heimStumm, spiegelSchritt, spiegelLies, spiegelStand, ratscheSelbsttest, karteBilder, briefSicht, briefAnWelt, KARTE, erdbauDesPlatzes,sollPosten, sollOhneK, kAusUrteil, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseText, kOhneSprosse, OHNE_SPROSSE, nutzwertZeile, rumpfMitNutzwert, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, mappeFuerLeser, pfadReist, geraetKachel, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, landeUrteil, schlussZeile, urteilHaelt, urteilDerTuer, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, LAUF_ENDE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, rotText }; // prettier-ignore
