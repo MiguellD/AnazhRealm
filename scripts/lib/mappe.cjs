@@ -1281,7 +1281,7 @@ function mappeSelbsttest() {
     // tuer1 (ohne Studio, kein Tausch-Ort im Kasten, K 5 von 6 mit einer Größe ohne Zahl, Rumpf mit allen vier): Studio und Fahrt fallen,
     // der Werktisch steht, K steht ROT (nicht n von n), die Karte des Kopfs steht aus dem Rumpf
     const K56 = S.blattNorm("K", S.blattText("K", "a | ≤ 1 | 2 | 0 ; b | ≤ 1 | 2 | ? ").roh).blatt;
-    const sT = { ort: "scripts/lib/wort.cjs", werktisch: "ohne Studio: das Werk ist der Weg der Werkbank selbst", blaetter: { I, P: S.blattNorm("P", S.blattText("P", "Heim | *Datei | Env").roh).blatt, E, K: K56 } }; // prettier-ignore
+    const sT = { ort: "scripts/lib/wort.cjs", werktisch: "ohne Studio: das Werk ist der Weg der Werkbank selbst", blaetter: { I, P: S.blattNorm("P", S.blattText("P", "Heim | *Datei | Env ; Vorversuch | Heim | node").roh).blatt, E, K: K56 } }; // prettier-ignore
     const rumpfT = "Betreff\n\nQuelle: Tridgell & Mackerras 1996: 9,4 %\nLEHRE tuer1: Der Weg war blind\nGLIED tuer1: Ankunft/Schlange\nGRIFF tuer1: werkbank-heim.json\nGriff `akt`. Gemessen: 1 300 000 B"; // prettier-ignore
     const [h1, h2, hf] = ["a".repeat(40), "b".repeat(40), "f".repeat(40)];
     const kT = kopfAus([h1, h2],`\x01${h2}\x02Quelle und Band: Perforce 2025\n\x02\x01${hf}\x02LEHRE fremd: nie\nGLIED x: y\n\x02\x01${h1}\x02${rumpfT}\x02`); // prettier-ignore
@@ -1469,7 +1469,7 @@ function mappeSelbsttest() {
     if (!/<th>K1<\/th><th>K2<\/th>/.test(hr) || !/<td class="rot">2<\/td><td class="gut">0<\/td><td class="gut">besser<\/td>/.test(hr) || !/Runde 2 · /.test(hr)) f.push("die Runden stehen nicht als Spalten K1 · K2 mit Urteil je Zahl und der Richtung"); // prettier-ignore
     // (lauf1) die K-Tafel kommt aus der Seite zurück, mit der letzten Runde als nachher — das Urteil am Bestand liest sie so
     if (JSON.stringify(mappeK(hr)) !== JSON.stringify([["Neustarts", "≤ 0", "1", "0"]]) || JSON.stringify(mappeK(h)) !== JSON.stringify([["Bild B", "≥ 1000000", "0", "1300000"], ["Neustarts", "≤ 0", "1", "2"]]) || mappeK("<p>") !== null) f.push(`mappeK: ${JSON.stringify([mappeK(hr), mappeK(h)])}`); // prettier-ignore
-    const P = (stern) => S.blattNorm("P", S.blattText("P", `Tausch-Ort | ${stern ? "*" : ""}Studio x | ${stern ? "" : "*"}Welt 4496`).roh).blatt;
+    const P = (stern) => S.blattNorm("P", S.blattText("P", `Tausch-Ort | ${stern ? "*" : ""}Studio x | ${stern ? "" : "*"}Welt 4496 ; Vorversuch | Tausch-Ort | Studio x`).roh).blatt;
     const wt = (p) => werktischZeile({ werktisch: "2. WERKTISCH: worlds/x neben der Referenz" }, p)[2];
     if (wt(P(false)) !== false || wt(P(true)) !== true) f.push(`Werktisch ↔ Tausch-Ort: Welt ${wt(P(false))}, Studio ${wt(P(true))} (Soll false, true)`);
     // (kette1) GLIED und STÜTZE: mit Kopf urteilt der Rumpf, vor dem Kopf der Brief (ohne Brief OHNE, ein Brief ohne Glied ROT, ein Glied
