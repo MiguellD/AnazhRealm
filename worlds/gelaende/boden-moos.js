@@ -75,6 +75,9 @@ function bodenMoosStart() {
         geo.computeBoundingSphere();
         const m = new T.Mesh(geo, wirt._getVoxelChunkMaterial());
         m.receiveShadow = true;
+        // der Körper der Decke (B15a, `_moosSchalen`): die Schalen derselben Geometrie über dem Teppich
+        const schale = A._moosSchalen(geo);
+        if (schale) m.add(schale);
         return { m, anteil: sum / n, geschlossen: voll / n, pos: p.array, moosW };
     };
     // DIE DECKE (B15a): das Gesetz selbst (`schuttKorn`, `moosDecke` über ZAHL — dasselbe Rechenwerk wie der Stoff) an 3-cm-Punkten in
@@ -154,7 +157,8 @@ function bodenMoosStart() {
         const S = window.__gelaendeStudio;
         const AR = S && S.klasse ? S.klasse() : null;
         const R = AR && AR.moosReliefHaelt;
-        const relief = !!R && !!R({ hoeheM: 0.01 }, true) && !!R({ hoeheM: 0.065 }, false) && !R({ hoeheM: 0.065 }, true) && !R(null, false); // prettier-ignore
+        // dazu die Höcker der Decke (Diamond 2019, 0,2–0,4 m): eine flache Unterlage (5 cm) feuert, 25 cm schweigen
+        const relief = !!R && !!R({ hoeheM: 0.01, hoeckerM: 0.25 }, true) && !!R({ hoeheM: 0.065, hoeckerM: 0.25 }, false) && !!R({ hoeheM: 0.065, hoeckerM: 0.05 }, true) && !R({ hoeheM: 0.065, hoeckerM: 0.25 }, true) && !R(null, false); // prettier-ignore
         const nerv = !!K.moosDeckeHaelt(1, 0.2, 0.2) && !K.moosDeckeHaelt(1, 0.2, 1) && !K.moosDeckeHaelt(0, 0.2, 0.2); // prettier-ignore
         return { fenster: orte.length, punkte: zl.punkte, grenzeAufFuge: [pct(zl.altK, zl.kante), pct(zl.neuK, zl.kante)], fugeUnterDecke: [pct(zl.altF, zl.fuge), pct(zl.neuF, zl.fuge)], nerv, relief: AR ? relief : null, bruch: zl.bruch }; // prettier-ignore
     };

@@ -2911,6 +2911,9 @@ class AnazhRealm_stoff_material {
             return `MOOS-RELIEF: die Höhe des Polsters ${AnazhRealm.MOOS_POLSTER.hoehe} m → ${polster.hoeheM} m · Schwelle ${lo}–${hi} m (Tesky 1992) · Täter stamm/stoff-material.js _terrainGeologyAlbedo`;
         if (!normaleLiest)
             return "MOOS-RELIEF: der Kipp des Polsters liegt nicht in der Normale — Kissen vorher plastisch → jetzt flacher Stoff · Schwelle 3–10 cm (Tesky 1992) · Täter stamm/stoff-material.js";
+        const hk = AnazhRealm.MOOS_POLSTER.hoecker;
+        if (!(polster.hoeckerM >= hk.band[0] && polster.hoeckerM <= hk.band[1]))
+            return `MOOS-RELIEF: die Höcker der Decke ${hk.hoehe} m → ${polster.hoeckerM} m · Schwelle ${hk.band[0]}–${hk.band[1]} m (Diamond 2019) · Täter stamm/stoff-material.js _terrainGeologyAlbedo`;
         return null;
     }
 
@@ -4405,12 +4408,21 @@ class AnazhRealm_stoff_material {
                 const _moosSig = _ra.streu * Math.hypot(..._moosOkt.map((o) => o[2]));
                 const _moosHf = AnazhRealm.MOOS_POLSTER.hoehe / (4 * _moosSig);
                 const _moosFF = AnazhRealm.FEIN_FUSS;
+                // DIE DECKE HAT HÖCKER (B15a): unter den Kissen liegt die Unterlage aus Wurzel, Stein und Totholz als Höcker von
+                // ~1 m² (0,5/m, λ 2 m) — EINE Höhe trägt Kipp und Hohlschatten, die Decke fließt über die Kiesel statt sie zu färben
+                const _moosHoeckerN = _moosProbe(AnazhRealm.MOOS_POLSTER.hoecker.frequenz, 43);
+                const _moosHoeckerHf =
+                    AnazhRealm.MOOS_POLSTER.hoecker.hoehe / (AnazhRealm.MOOS_POLSTER.hoecker.spanne * _ra.streu);
                 let _moosG = null;
-                for (const [e, f, w] of _moosOkt) {
+                for (const [e, f, hf] of [
+                    ..._moosOkt.map(([e, f, w]) => [e, f, _moosHf * w]),
+                    [_moosHoeckerN, AnazhRealm.MOOS_POLSTER.hoecker.frequenz, _moosHoeckerHf],
+                ]) {
+                    // prettier-ignore
                     const s = _T
                         .float(1.0)
                         .sub(_T.smoothstep(_moosFF[0], _moosFF[1], _pxM.mul(f)))
-                        .mul(-_moosHf * w * f);
+                        .mul(-hf * f);
                     _moosG = _moosG ? _moosG.add(e.yz.mul(s)) : e.yz.mul(s);
                 }
                 if (roughOut)
@@ -4418,8 +4430,19 @@ class AnazhRealm_stoff_material {
                         kipp: _T.vec3(_moosG.x, 0.0, _moosG.y).mul(_moosK),
                         deckung: _moosK,
                         hoeheM: 4 * _moosSig * _moosHf,
+                        hoeckerM: AnazhRealm.MOOS_POLSTER.hoecker.spanne * _ra.streu * _moosHoeckerHf,
                     };
-                const _fuge = _T.smoothstep(_T.float(-0.45), _T.float(0.15), _polster).mul(0.85).add(0.15);
+                // die Mulde zwischen den Höckern sieht weniger Himmel (Hohlschatten 0,5 … 1 von −2σ bis +1σ der Höcker)
+                const _moosMulde = _T.smoothstep(
+                    _T.float(-2.0 * _ra.streu),
+                    _T.float(1.0 * _ra.streu),
+                    _moosHoeckerN.x
+                );
+                const _fuge = _T
+                    .smoothstep(_T.float(-0.45), _T.float(0.15), _polster)
+                    .mul(0.85)
+                    .add(0.15)
+                    .mul(_moosMulde.mul(0.5).add(0.5));
                 // die Spitzen der Sprosse fangen das Licht (+1 Blende im Mittel, Foto L* 51 gegen den Grund 32)
                 const _korn = _T.exp2(
                     _kissen
@@ -5046,7 +5069,63 @@ AnazhRealm.LICHT_POOL = Object.freeze({ plaetze: 4, umkreisM: 56, wahlS: 0.25, w
 AnazhRealm.FEIN_FUSS = Object.freeze([0.7, 1.4]);
 // DIE HÖHE DES MOOS-POLSTERS (B15a; Tesky 1992, USDA FEIS Pleurozium schreberi: Teppich 3–10 cm): ±2σ der Oktaven-Summe
 // (Buckel · Kissen · Wedel · Spross) spannen `hoehe` m, `band` hält der Nerv `moosReliefHaelt`
-AnazhRealm.MOOS_POLSTER = Object.freeze({ hoehe: 0.065, band: Object.freeze([0.03, 0.1]) });
+// Höcker der Unterlage: Diamond et al. 2019 (HESS 23:5069) Bult-Höhe 0,31 ± 0,06 m, Fleck ~1 m² → 0,31 m Bult über Schlenke = 2,5 σ des Felds bei 0,5/m, Band 0,2–0,4 m
+AnazhRealm.MOOS_POLSTER = Object.freeze({
+    hoehe: 0.065,
+    band: Object.freeze([0.03, 0.1]),
+    hoecker: Object.freeze({ hoehe: 0.31, spanne: 2.5, frequenz: 0.5, band: Object.freeze([0.2, 0.4]) }),
+    // DER KÖRPER (Entwurf Moos Gesetz 1 + 4: der Trieb ist ein Körper, das Polster ein Klon zur Halbkugel): `lagen` Schalen bis
+    // `hoehe` m (Tesky 1992: 3–10 cm), je `zelle` m ein Klon, Triebe je `trieb` m, Licht e^(−k·Tiefe) (Beer-Lambert), ab Gewicht `ab`
+    schale: Object.freeze({ lagen: 12, hoehe: 0.08, zelle: 0.22, trieb: 0.007, k: 2.2, ab: 0.35 }),
+});
+// DIE GESTALT DER DECKE (B15a): N Schalen DERSELBEN Geometrie (eine Instanz je Lage, die Normale hebt sie um h); ein Fragment der
+// Lage steht, wo die Halbkugel seines Klons (Saat je Zelle: Lage, Radius, Wuchs) über h reicht und ein Trieb dort wurzelt — so
+// trägt die Decke Umriss und Relief statt eines Flecks. Farbe des Fotos (moos-deckung-feuchte/002, Lab 50,2/−20,2/45,5 → linear),
+// oben jung und gelber (Gesetz 3), innen dunkel mit der Tiefe unter der Hülle (Gesetz 2). Ohne Moos über `ab` kein Körper (null).
+AnazhRealm._moosSchalen = function (geo) {
+    const S = AnazhRealm.MOOS_POLSTER.schale;
+    const a = geo.getAttribute("aMoos");
+    if (!a) throw new Error("_moosSchalen: die Geometrie trägt kein aMoos (gelaende-core felsStoff moosW)");
+    let max = 0;
+    for (let i = 0; i < a.count; i++) if (a.array[i] > max) max = a.array[i];
+    if (max < S.ab) return null;
+    let m = AnazhRealm._moosSchaleStoff;
+    if (!m) {
+        const _T = THREE.TSL;
+        m = new THREE.MeshStandardNodeMaterial({ roughness: 0.92, metalness: 0 });
+        const lage = _T.float(_T.instanceIndex).add(1).div(S.lagen);
+        m.positionNode = _T.positionLocal.add(_T.normalLocal.mul(lage.mul(S.hoehe)));
+        const lv = _T.varying(lage);
+        const w = _T.attribute("aMoos", "float");
+        const hash = (v, k) => _T.fract(_T.sin(_T.dot(v, _T.vec2(k, 311.7))).mul(43758.5453));
+        // zwei Gitter der Klone (Zelle × 1 und × 1,37, versetzt), je Ort die höhere Kuppel: kein Raster im Bild
+        const klon = (zelle, ver) => {
+            const z = _T.positionWorld.xz.add(ver).div(zelle);
+            const zi = z.floor();
+            const h1 = hash(zi, 127.1);
+            const h2 = hash(zi, 269.5);
+            const d = z.fract().sub(0.5).sub(_T.vec2(h1, h2).sub(0.5).mul(0.5)).length().div(h1.mul(0.22).add(0.26));
+            return [_T.float(1).sub(d.mul(d)).max(0).sqrt().mul(h2.mul(0.5).add(0.5)), h1];
+        };
+        const [k1, h1a] = klon(S.zelle, _T.vec2(0, 0));
+        const [k2, h1b] = klon(S.zelle * 1.37, _T.vec2(0.61, 0.29));
+        const h1 = _T.select(k1.greaterThan(k2), h1a, h1b);
+        const kuppel = k1.max(k2).mul(_T.smoothstep(S.ab, 1, w));
+        const t = _T.positionWorld.xz.div(S.trieb);
+        const th = hash(t.floor(), 183.3);
+        const trieb = t.fract().sub(0.5).length().lessThan(lv.oneMinus().mul(0.3).add(0.2));
+        m.opacityNode = _T.select(kuppel.mul(th.mul(0.2).add(0.9)).greaterThan(lv).and(trieb), 1, 0);
+        m.alphaTest = 0.5;
+        const tiefe = kuppel.sub(lv).max(0).div(kuppel.max(0.05));
+        const gruen = _T.mix(_T.vec3(0.152, 0.211, 0.016), _T.vec3(0.24, 0.3, 0.02), lv.mul(lv));
+        m.colorNode = _T.mix(_T.vec3(0.05, 0.04, 0.018), gruen.mul(h1.mul(0.3).add(0.85)), _T.exp(tiefe.mul(-S.k)));
+        AnazhRealm._moosSchaleStoff = m;
+    }
+    const s = new THREE.InstancedMesh(geo, m, S.lagen);
+    s.receiveShadow = true;
+    s.userData = { moosSchale: true };
+    return s;
+};
 // DIE LICHT-KARTE (nacht-lichter-2, `_lichtKarteTakt`, `_lichtKarteTerm`): jede Quelle im Umkreis, die keinen Platz des Pools
 // hält (× 1 − ihre Blende, solange sie ein- oder ausblendet), schreibt ihre Bestrahlung als VEKTOR (Σ E · Richtung zur Quelle,
 // Luma) in ein Gitter von `texel`² Zellen à `zelleM` um das Auge — je Zelle in zwei Lagen über dem Boden (`lagenM`, die Höhe des
