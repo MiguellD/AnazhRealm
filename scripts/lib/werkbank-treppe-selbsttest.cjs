@@ -2,7 +2,7 @@
 // werkbank-treppe-selbsttest.cjs — ein Teil der Werkbank (scripts/werkbank.cjs lädt die Teile der Reihe nach, jeder legt seine Namen in
 // werkbank-namen.cjs und bindet die der anderen, bevor ein Griff läuft): treppeSelbsttest · geschichteSelbsttest · BILD_DES_AKTS · WACHE · STICH_SEITE · stichSeiteZeile
 const WERKBANK_NAMEN = require("./werkbank-namen.cjs");
-let { BILD_ART, TAUSCH_BAND, TREPPE, TREPPE_UHR, WERKBANK, ableitungOffenSeite, ankunftTaeter, bildNachAbleitung, fs, geschichteWahl, gitKennung, taktVorZeile, tauschRueckGrund, tauschRueckzug, treppeBlind, treppeFrist, treppeHaelt, treppeRuht, treppeSchritt, treppeStapel, treppeStieg, treppeVomSchein, treppeVon, treppeWortVon, tuerAufrufErbe, tuerFristVorbei, wacheGleichesSelbsttest, wacheNachAbleitung } = WERKBANK_NAMEN; // prettier-ignore
+let { BILD_ART, TAUSCH_BAND, TREPPE, TREPPE_UHR, WERKBANK, ableitungOffenSeite, ankunftTaeter, bildNachAbleitung, fs, geschichteWahl, gitKennung, taktVorZeile, tauschRueckGrund, tauschRueckzug, treppeBlind, treppeEile, treppeFrist, treppeHaelt, treppeRuht, treppeSchritt, treppeStapel, treppeStieg, treppeVomSchein, treppeVon, treppeWortVon, tuerAufrufErbe, tuerFristVorbei, wacheGleichesSelbsttest, wacheNachAbleitung } = WERKBANK_NAMEN; // prettier-ignore
 
 function treppeSelbsttest() {
     const f = [];
@@ -112,6 +112,29 @@ function treppeSelbsttest() {
     const kh = halbLauf();
     if (kh !== "heilen@130·halb,sperre@380") f.push(`(k) die halbe Welt nach dem kalten Kopf: ${kh} (Soll heilen@130·halb,sperre@380 — die geheilte Seite antwortet)`);
     if (halbLauf("halb wie ganz") === kh) f.push("(k) die Mutante „halb wie ganz“ stieg wie das Gesetz — der Fall misst nichts");
+    // (l) DIE UHR DER STUFE BEGINNT MIT IHRER TAT (A2, tuer-4496 9.12. 15:35): die Heilung der halben Welt wartet hinter einem Akt (dort
+    // 56 s), ihre Ladung beginnt erst dann (`lade` stellt `ab`) und kommt 70 s später an — bis dahin fällt keine Sperre, der Nerv schweigt.
+    // Die Mutante „Frist ab der alten Ladung“ (die Regel bis A2) sperrt 10–20 s nach der Tat — ROT, und der Nerv `treppeEile` nennt es
+    const tatLauf = (mutante) => {
+        const t = neu({ halb: true, dauern: [70] });
+        const z = [];
+        let heilS = null;
+        let eile = null;
+        for (let s = 0; s <= 600; s += TREPPE.taktMs / 1000) {
+            if (heilS != null && s === heilS + 60) Object.assign(t, { ab: D + s * 1000, ruhtMs: 0, halb: false });
+            if (heilS != null && s >= heilS + 130) break;
+            const r = treppeSchritt(t, S({ lade: true, ankunft: { steht: null, grund: "bauten", stufen: { weltbild: null } } }), D + s * 1000, heilS == null, mutante); // prettier-ignore
+            if (r.tat === "heilen") heilS = s;
+            if (r.eile) eile = r.eile;
+            if (r.tat) z.push(`${r.tat}@${s}`);
+        }
+        return { z: z.join(), eile };
+    };
+    const kl = tatLauf();
+    const klm = tatLauf("Frist ab der alten Ladung");
+    if (!/^heilen@\d+$/.test(kl.z) || kl.eile) f.push(`(l) die Heilung hinter einem Akt: ${kl.z}${kl.eile ? ` · ${kl.eile}` : ""} (Soll heilen@… allein — die Frist der Stufe 1 zählt ab ihrer Tat)`); // prettier-ignore
+    if (!/sperre/.test(klm.z) || !klm.eile) f.push(`(l) die Mutante „Frist ab der alten Ladung“: ${klm.z}, Nerv ${klm.eile ? "feuerte" : "schwieg"} (Soll sperre und der Nerv feuert) — der Fall misst nichts`); // prettier-ignore
+    if (!treppeEile({ tatAb: D, frist: 140000, stufe: 3 }, "sperre", D + 20000) || treppeEile({ tatAb: D, frist: 140000, stufe: 3 }, "sperre", D + 140000) || treppeEile({ tatAb: D, frist: 140000 }, "heilen", D)) f.push("(l) der Nerv der eilenden Treppe an seinen Kanten"); // prettier-ignore
     // die reine Funktion an ihren Kanten: Ladestufe × Zeit, ohne Stand
     const tv = (stufe, o, m) => treppeVon(stufe, { dauern: [65, 70, 123], kann: true, ladeS: null, wurfS: null, ...o }, m);
     const kanten = [
@@ -297,7 +320,7 @@ function treppeSelbsttest() {
     if (!/Stufen offen: wald · es hält: Plan 5 Zellen .* · offen in der Seite: foundry 1 seit 5 s/.test(mH)) f.push(`(m) der Halter im Wort: ${mH}`);
     console.log(`  WECHSEL AM ORT UNTER DREI BLICKEN (Fall OMEN 18:15): angekommen an ${mW.s} s nach drei ruhenden Takten, Nerv ${mW.nerv ? "FEUERT" : "still"} · Mutante „Ruhe schiebt den Beginn“ → ${mA.tat} an ${mA.s} s, Nerv ${mA.nerv ? "feuert" : "STILL"}`); // prettier-ignore
     console.log(`  ANKUNFT HÄNGT (Fall OMEN 9.12.): erbende Tür → ${erbe.tat} nach ${erbe.s} s, an junger Seite nach ${erbeJung.s} s (bis platz2: Sperre nach 1 800 s, ohne Wort) · frischer Fall ${kurz(lf)} (Mutante „im Kreis“ ${kurz(lk)}) · Gift ${gift.treppe.dauern.length} Dauern → ${lG.dauern.length}, Frist 1 800 → ${lG.frist / 1000} s · Wort: ${lw ? lw.text.slice(0, 420) : "—"}`); // prettier-ignore
-    console.log(`  TREPPE (gestellt): (a) stumm → Neustart nach ${a.s} s, Nachfolger steht nach ${a2.s} s · (b) Term → Sperre nach ${b.s} + ${b2.s} s · (c) keine Marke → Neustart nach ${c.s} s · (f) Wurf je Bild → ganze Seite nach ${fw.s} s (Mutante „ohne Wurf“ ${fm.s} s) · (k) halbe Welt nach dem kalten Kopf → ${kh} (Mutante „halb wie ganz“ ${halbLauf("halb wie ganz")}), treppeVon an ${kanten.length} Kanten, Nerv der Treppe feuert am provozierten Sprung`); // prettier-ignore
+    console.log(`  TREPPE (gestellt): (a) stumm → Neustart nach ${a.s} s, Nachfolger steht nach ${a2.s} s · (b) Term → Sperre nach ${b.s} + ${b2.s} s · (c) keine Marke → Neustart nach ${c.s} s · (f) Wurf je Bild → ganze Seite nach ${fw.s} s (Mutante „ohne Wurf“ ${fm.s} s) · (k) halbe Welt nach dem kalten Kopf → ${kh} (Mutante „halb wie ganz“ ${halbLauf("halb wie ganz")}), treppeVon an ${kanten.length} Kanten, Nerv der Treppe feuert am provozierten Sprung · (l) Heilung 60 s hinter einem Akt → ${kl.z}, bis zur Ankunft keine Sperre (Mutante „Frist ab der alten Ladung“ ${klm.z}, Nerv der eilenden Treppe ${klm.eile ? "feuert" : "schweigt"})`); // prettier-ignore
     return f;
 }
 // DIE GESCHICHTE AM TÄTER (tuer4, `start --selbsttest`, ohne Welt): die echten Blobs von 658ae726 aus git — ein fremder welt-licht.js,
@@ -402,4 +425,4 @@ const stichSeiteZeile = (s, B = STICH_SEITE) => {
 const stichSeiteNerv = ({ wahl, ms } = {}, B = STICH_SEITE) => (wahl && wahl.lesen && Number.isFinite(wahl.wuchs) && wahl.wuchs < B.bandByte && ms > B.langMs ? `NERV stichSeite: die Lesung des Buchs der Seite hielt die Welt ${Math.round(ms)} ms (> ${B.langMs} ms, voller Sammler) bei ${(wahl.wuchs / 1048576).toFixed(1)} MB Wachsen unter dem Band ${B.bandByte / 1048576} MB — Täter stichLesen (werkbank.cjs)` : null); // prettier-ignore
 
 Object.assign(WERKBANK_NAMEN, { treppeSelbsttest, geschichteSelbsttest, WACHE, WACHE_WECHSEL, BILD_DES_AKTS, WIRKUNG_LESEN_MS, STICH_SEITE, stichSeiteWahl, stichSeiteZeile, stichSeiteNerv }); // prettier-ignore
-module.exports = { binden: () => { ({ BILD_ART, TAUSCH_BAND, TREPPE, TREPPE_UHR, WERKBANK, ableitungOffenSeite, ankunftTaeter, bildNachAbleitung, fs, geschichteWahl, gitKennung, taktVorZeile, tauschRueckGrund, tauschRueckzug, treppeBlind, treppeFrist, treppeHaelt, treppeRuht, treppeSchritt, treppeStapel, treppeStieg, treppeVomSchein, treppeVon, treppeWortVon, tuerAufrufErbe, tuerFristVorbei, wacheGleichesSelbsttest, wacheNachAbleitung } = WERKBANK_NAMEN); } }; // prettier-ignore
+module.exports = { binden: () => { ({ BILD_ART, TAUSCH_BAND, TREPPE, TREPPE_UHR, WERKBANK, ableitungOffenSeite, ankunftTaeter, bildNachAbleitung, fs, geschichteWahl, gitKennung, taktVorZeile, tauschRueckGrund, tauschRueckzug, treppeBlind, treppeEile, treppeFrist, treppeHaelt, treppeRuht, treppeSchritt, treppeStapel, treppeStieg, treppeVomSchein, treppeVon, treppeWortVon, tuerAufrufErbe, tuerFristVorbei, wacheGleichesSelbsttest, wacheNachAbleitung } = WERKBANK_NAMEN); } }; // prettier-ignore

@@ -104,7 +104,7 @@ function treppeSchritt(t, s, jetzt, kannHeilen, mutante = null, fremd = []) {
         // (A17) die Ladung der Tür, deren Seite am Ort wechselte: ihr Weltbild zählt ab dem Wechsel — die kalte Dauer ist die Uhr der Ladung
         const dauer = t.tuerLadung && s.wechsel ? seitS : Number.isFinite(s.weltbild) && mutante !== "Alter als Dauer" ? Math.round(s.weltbild) : t.fremd && mutante !== "Alter als Dauer" ? null : seitS; // prettier-ignore
         if (dauer != null && !(t.wechsel && mutante !== "Wechsel als Ladung") && (dauer * 1000 <= TREPPE.maxMs || mutante === "Alter als Dauer")) t.dauern = [...t.dauern, dauer].slice(-TREPPE.ankuenfte); // prettier-ignore
-        Object.assign(t, { ab: null, ruhtMs: 0, seite: null, wechsel: false, tuerLadung: false, stufe: 0, frist: treppeFrist(t.dauern), wurfAb: null, fremd: false });
+        Object.assign(t, { ab: null, ruhtMs: 0, seite: null, wechsel: false, tuerLadung: false, stufe: 0, frist: treppeFrist(t.dauern), wurfAb: null, fremd: false, tatAb: null });
         return { tat: "angekommen", text: war ? `DIE TREPPE: die Welt kam auf Stufe ${war} an — nach ${seitS} s, die Treppe steht wieder auf 0` : null }; // prettier-ignore
     }
     // EINE ANKUNFT, DIE IN JEDEM TAKT WIRFT, SCHLIESST NIE (tuer4; OMEN 8.12. 18:53: `belichtungDerStunde is not a function` in jedem Bild
@@ -120,14 +120,33 @@ function treppeSchritt(t, s, jetzt, kannHeilen, mutante = null, fremd = []) {
     const zeile = ankunftHaengtZeile(s, seitS, V.warum === "wurf");
     const wurf = `warf in ${TREPPE.wurfTakte} Takten in Folge (${s && s.wurf} Würfe der Fehler-Grenze des Loops)`;
     if (V.tat === "heilen" && V.warum === "wurf")
-        return (t.stufe = 1), (t.wurfAb = null), { tat: "heilen", taeter: ankunftTaeter(s, true), text: `DIE TREPPE 1: ${zeile} — die Welt kam ${seitS} s nach ihrer Ladung nicht an und ${wurf}, sie schließt nie: die ganze Seite lädt am Ort neu, ohne die Frist abzuwarten, Fracht und Geschichte fallen — einmal je Fall` }; // prettier-ignore
+        return (t.stufe = 1), (t.wurfAb = null), tatUhr(t, jetzt, mutante), { tat: "heilen", taeter: ankunftTaeter(s, true), text: `DIE TREPPE 1: ${zeile} — die Welt kam ${seitS} s nach ihrer Ladung nicht an und ${wurf}, sie schließt nie: die ganze Seite lädt am Ort neu, ohne die Frist abzuwarten, Fracht und Geschichte fallen — einmal je Fall` }; // prettier-ignore
     if (V.tat === "sperre" && V.warum === "wurf")
         return (t.stufe = 3), (t.wurfAb = null), { tat: "sperre", taeter: ankunftTaeter(s, true), text: `DIE TREPPE 3 — GESPERRT: ${zeile} — die geheilte Seite antwortet und ${wurf}: der Fehler steht im Code der Welt, kein zweites Laden desselben Falls (Stufe ${vor} → 3), der Täter ist dran` }; // prettier-ignore
     const kopf = `${zeile} — die ${V.halb ? "halbe " : ""}Welt kam ${seitS} s nach ihrer Ladung nicht an (Frist dieses Geräts ${Math.round(t.frist / 1000)} s${t.dauern.length ? ` = ${V.halb ? 1 : TREPPE.faktor} × ${Math.max(...t.dauern)} s, die langsamste der letzten ${t.dauern.length} Ankünfte${V.halb ? " — sie trägt fremde Fracht oder Geschichte, steht sie nicht im Band des Geräts, ist die Fracht der Verdacht" : ""}` : `, ohne Ankunft im Gedächtnis: ${TREPPE.ohneMs / 1000} s = 3 × die langsamste kalte Ankunft der Linie`})`; // prettier-ignore
     const taeter = ankunftTaeter(s, false);
-    if (V.tat === "heilen") return (t.stufe = 1), { tat: "heilen", taeter, text: `DIE TREPPE 1: ${kopf} — ${V.halb ? "die ganze Seite lädt am Ort neu, Fracht und Geschichte fallen" : "die Welt lädt am Ort neu, Fracht und Geschichte fallen"} — einmal je Fall` }; // prettier-ignore
-    if (V.tat === "neustart") return (t.stufe = 2), { tat: "neustart", taeter, text: `DIE TREPPE 2: ${kopf} — ${s ? "" : "die Seite ist stumm: "}die Tür startet neu mit dem Code ihres Baums` }; // prettier-ignore
-    return (t.stufe = 3), { tat: "sperre", taeter, text: `DIE TREPPE 3 — GESPERRT: ${kopf} — auch nach ${vor >= 2 ? "dem Neustart der Tür" : "der Heilung"}; sie lädt nicht wieder, die Welt hängt an diesem Term (Buch der Terme: stamm/dirigent-ankunft.js), der Täter ist dran` }; // prettier-ignore
+    // (A2) der Nerv liest die Uhr der Stufe, bevor die Tat sie neu stellt: stieg sie vor ihrer eigenen Frist ab der Tat, ist das der Bruch
+    const eile = V.tat !== "heilen" ? treppeEile(t, V.tat, jetzt) : null;
+    const nerv = (x) => (eile ? `${eile} · ${x}` : x);
+    if (V.tat === "heilen") return (t.stufe = 1), tatUhr(t, jetzt, mutante), { tat: "heilen", taeter, text: `DIE TREPPE 1: ${kopf} — ${V.halb ? "die ganze Seite lädt am Ort neu, Fracht und Geschichte fallen" : "die Welt lädt am Ort neu, Fracht und Geschichte fallen"} — einmal je Fall` }; // prettier-ignore
+    if (V.tat === "neustart") return (t.stufe = 2), tatUhr(t, jetzt, mutante), { tat: "neustart", taeter, eile, text: nerv(`DIE TREPPE 2: ${kopf} — ${s ? "" : "die Seite ist stumm: "}die Tür startet neu mit dem Code ihres Baums`) }; // prettier-ignore
+    return (t.stufe = 3), { tat: "sperre", taeter, eile, text: nerv(`DIE TREPPE 3 — GESPERRT: ${kopf} — auch nach ${vor >= 2 ? "dem Neustart der Tür" : "der Heilung"}; sie lädt nicht wieder, die Welt hängt an diesem Term (Buch der Terme: stamm/dirigent-ankunft.js), der Täter ist dran`) }; // prettier-ignore
+}
+// DIE UHR DER STUFE BEGINNT MIT IHRER TAT (A2; tuer-4496 9.12. 15:35: die Heilung der halben Welt wartete 56 s hinter einem Akt, die
+// Frist der Stufe 1 zählte ab der alten Ladung — 13 s blieben, die Treppe 3 sperrte 20 s nach der Tat). Band: Kubernetes Deployment,
+// progressDeadlineSeconds 600 s, zählt ab dem Beginn des Rollouts, ein pausierter Rollout prüft keine Frist. `tatAb` ist GESCHICHTE
+// (die Zeit der Tat), `ab` der Beginn der Uhr; die Ladung der Tat (`lade`) stellt `ab` erneut, wenn sie wirklich beginnt. Rein
+function tatUhr(t, jetzt, mutante = null) {
+    t.tatAb = jetzt;
+    if (mutante !== "Frist ab der alten Ladung") Object.assign(t, { ab: jetzt, ruhtMs: 0 });
+}
+// DER NERV DER EILENDEN TREPPE (A2, O(1) auf den Werten des Schritts): steigt die Treppe nach einer Tat durch die FRIST weiter, bevor
+// seit dieser Tat die Frist ihrer Stufe verging, zählte die Uhr ab etwas anderem als der Tat — der Text des Bruchs, sonst null. Rein
+function treppeEile(t, tat, jetzt) {
+    if (!(tat === "neustart" || tat === "sperre") || !Number.isFinite(t.tatAb) || !Number.isFinite(t.frist)) return null;
+    const seit = jetzt - t.tatAb;
+    if (seit >= t.frist) return null;
+    return `NERV DER EILENDEN TREPPE (A2): Stufe ${t.stufe} → ${tat} ${Math.round(seit / 1000)} s nach ihrer Tat, die Frist der Stufe ist ${Math.round(t.frist / 1000)} s (Kubernetes progressDeadlineSeconds zählt ab dem Beginn des Rollouts) — die Uhr lief ab der alten Ladung · Täter scripts/lib/werkbank-treppe-schritt.cjs tatUhr`; // prettier-ignore
 }
 // DER AUFRUF ERBT (rein, netz1): `eigen` der Aufruf des Nachfolgers, `vor` der des Vorgängers aus der Übergabe → { aufruf, anders } — die
 // Schalter (`--echt`, `--seite`, `--ort`, `--serie` …) sind die des Vorgängers, nur die Datei (der Baum des neuen Codes) die eigene;
@@ -304,5 +323,5 @@ function wacheGleichesSelbsttest() {
     return f;
 }
 
-Object.assign(WERKBANK_NAMEN, { treppeVon, TREPPE_ZIEL, treppeStieg, treppeSchritt, tuerAufrufErbe, treppeVomSchein, tuerFristVorbei, taktVorZeile, wacheGleichesSelbsttest }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { treppeVon, TREPPE_ZIEL, treppeStieg, treppeSchritt, tatUhr, treppeEile, tuerAufrufErbe, treppeVomSchein, tuerFristVorbei, taktVorZeile, wacheGleichesSelbsttest }); // prettier-ignore
 module.exports = { binden: () => { ({ AA, BILD_ART, TAUSCH_BAND, TREPPE, TREPPE_UHR, ankunftHaengtZeile, ankunftTaeter, bildNachAbleitung, bildZeitUrteil, codeDerZeile, tauschRueckGrund, treppeAngekommen, treppeFrist, treppeLadeS, wacheGroesse } = WERKBANK_NAMEN); } }; // prettier-ignore
