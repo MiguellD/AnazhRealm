@@ -6384,7 +6384,7 @@
         flechte: [0.27, 0.26, 0.15], // Krustenflechte, grau-grün-gelb (sRGB 0x8e8c6c)
         flechteDeckung: 0.6,
         flechteLambda: 2.4, // m
-        moos: [0.069, 0.111, 0.019], // Moos (sRGB 0x4a5e26)
+        moos: [0.064, 0.111, 0.0082], // Moos (sRGB 0x475e17) — Halling 2013 (geograph 3694361, Federmoos): Lab 50,2/-20,2/45,5, linear B/G 0,077, R/G 0,71
         moosDeckung: 0.314, // der Flächen-Anteil des Mooses, wo es ganz deckt (`moosTeppich`; Bartels 2018 Tab. 1: Nadelwald 30,99 %)
         moosLambda: 3.4, // m
         grundMax: 0.22, // der Grundton höchstens (Y linear): der Fels bleibt im Natur-Band ≤ 0,30

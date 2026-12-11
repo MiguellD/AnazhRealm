@@ -1193,6 +1193,7 @@ class AnazhRealm_stoff_material {
         let emissiveColor = null;
         let emissiveIntensity = 0;
         let _wieseGrund = null; // der Bestand der Wiese am Boden (`_terrainGeologyAlbedo` → `gruen`), sein Grund liest die Narbe
+        let _moosHohl = null; // der Hohlschatten des Moos-Polsters (`_terrainGeologyAlbedo` → `hohl`), die Himmels-Sicht liest ihn
         let _ascheDecke = null; // die Asche des Brands auf dem Boden (`aus.asche`): unter ihr ruht das Mikro-Relief
         let _steinBelag = null; // der Belag aus Stein auf dem Boden (`_wegeBodenFarbe` → `aus.stein`): unter ihm gilt das Stein-Gesetz
         let _ackerKipp = null; // der Wölbacker und die Furchen des Pflugs (`_wegeBodenFarbe` → `aus.acker`, flur28): sie kippen die Normale
@@ -1385,6 +1386,7 @@ class AnazhRealm_stoff_material {
                             mat.colorNode = _Ta.vec4(_alb, 1.0);
                             if (_terrRough.node) mat.roughnessNode = _terrRough.node;
                             _wieseGrund = _terrRough.gruen || null;
+                            _moosHohl = _terrRough.hohl || null;
                         }
                     } else if (opts.pflanzenStoff) {
                         // Vegetation (Rinde + Laub) trägt die Per-Vertex-Albedo EXPLIZIT als colorNode (VOR der Response) —
@@ -2529,6 +2531,10 @@ class AnazhRealm_stoff_material {
                     );
                     _kontakt = _Tg.max(_kontakt, _Tg.mix(_narbe, _Tg.float(1.0), _ueber).mul(_wieseGrund));
                 }
+                // die Fuge des Moos-Polsters sieht nur einen Teil des Himmels — für Diffus UND Glanz (Lagarde & de Rousiers 2014:
+                // bei Rauheit ≥ 0,9 ist die Spiegel-Verdeckung = AO); im Albedo lag sie nur unter dem Diffus, der Himmels-Glanz
+                // (F0 0,04, neutral-blau) lag ungedämpft über dem Gelb des Polsters (B15a)
+                if (_moosHohl) _kontakt = _kontakt.mul(_moosHohl);
                 mat.aoNode = this._bodenStufenKnoten().himmel.mul(_kontakt);
             }
             if (_mikroH) this._mikroStoff(THREE.TSL, mat, ..._mikroH, "erde");
@@ -4357,8 +4363,11 @@ class AnazhRealm_stoff_material {
                             .add(_wedel.mul(_T.float(2.8)))
                             .add(_spross.mul(_T.float(1.5)))
                             .add(1.2)
-                    )
-                    .mul(_fuge);
+                    );
+                // der Hohlschatten ist Sicht des Himmels, kein Stoff: er geht in die Himmels-Verdeckung (`hohl` → `mat.aoNode`)
+                if (roughOut) roughOut.hohl = _T.mix(_T.float(1.0), _fuge, _moosK);
+                // das Polster ist ein Faser-Volumen ohne Spiegel-Lappen (Rauheit 1, die matte Grenze): `matt` → die Rauheit unten
+                if (roughOut) roughOut.matt = _moosK;
                 // der junge Spross an der Spitze ist gelbgrün (Foto moos-deckung-feuchte/002 b* 45,5 gegen den Grund 35): wo Spross
                 // und Wedel oben liegen, wandert die Farbe ins Gelbe — Blau sinkt, Rot und Grün steigen leicht
                 const _moosSpitze = _T.smoothstep(_T.float(-0.3), _T.float(0.4), _spross.mul(0.6).add(_wedel.mul(0.4)));
@@ -4390,7 +4399,8 @@ class AnazhRealm_stoff_material {
             if (_kruste && !Number.isFinite(_kR)) AnazhRealm._kernPflichtBruch("schmiede:STOFF_GESETZ stein.rauheit");
             if (roughOut && _r.roughNode) {
                 const _rA = _asche ? _T.mix(_r.roughNode, _T.float(_aR), _asche.deckung) : _r.roughNode;
-                roughOut.node = _kruste ? _T.mix(_rA, _T.float(_kR), _kruste.deckung) : _rA;
+                const _rK = _kruste ? _T.mix(_rA, _T.float(_kR), _kruste.deckung) : _rA;
+                roughOut.node = roughOut.matt ? _T.mix(_rK, _T.float(1.0), roughOut.matt) : _rK;
             }
             // der Bestand der Wiese (`_green`, derselbe Treiber wie Moos und Halm-Schicht): der Grund der Wiese liest ihn (`_wieseGrund`)
             if (roughOut) roughOut.gruen = _wiese;
