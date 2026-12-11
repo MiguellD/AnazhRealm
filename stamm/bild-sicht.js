@@ -2044,6 +2044,9 @@ class AnazhRealm_bild_sicht {
             elevMitte: TSL.uniform(0),
             // 1/(2R) des Körpers: der Treffer des Panoramas liegt d²/2R über seinem flachen Bild (C3, `punktKugel`)
             kruemm: TSL.uniform(0),
+            // die Kugel je Pixel (C3, `feldPanorama`): (R, Meer, Feldrand rMax) und ihre Farbe (rgb, Teil mit Schnee) aus dem Bake
+            kimm: TSL.uniform(new THREE.Vector4(0, 0, 0, 0)),
+            kugel: TSL.uniform(new THREE.Vector4(0, 0, 0, 0)),
             nah: TSL.uniform(0.1),
             fern: TSL.uniform(9000),
             fwd: TSL.uniform(new THREE.Vector3(0, 0, -1)),
@@ -2434,14 +2437,37 @@ class AnazhRealm_bild_sicht {
         // DAS PANORAMA (Fragment): Richtung aus invVP → Azimut/Elevation → Panorama-Texel (quadratische Elevation-Umkehr)
         // → Farbe unter dem Licht der Welt; die Luft legt der Pass-Knoten auf. Rückgabe: rgb + Treffer-Distanz (0 =
         // Himmel → verworfen). textureDimensions braucht f32/i32-Casts (WGSL-Spec).
+        // DIE KUGEL (C3): ihre Farbe ist das Mittel des äußersten Rings (der Bake legt sie in `kugel`), der Schnee nach demselben
+        // Gesetz wie im Feld; t = 0 heißt Himmel
+        const kugelFarbe = TSL.wgslFn(
+            "fn kugelFarbe(camPos: vec3<f32>, dir: vec3<f32>, t: f32, kugel: vec4<f32>, band: vec2<f32>, schnee: vec3<f32>, zungeTafel: texture_2d<f32>) -> vec4<f32> {\n" +
+                "    if (t <= 0.0) { return vec4<f32>(0.0); }\n" +
+                "    let treffer = camPos + dir * t;\n" +
+                "    let decke = smoothstep(band.x, band.y, treffer.y + schneeZunge(zungeTafel, treffer.xz)) * kugel.a;\n" +
+                "    return vec4<f32>(mix(kugel.rgb, schnee, decke), t);\n" +
+                "}",
+            [this._schneeZungeFn(TSL)]
+        );
         const panorama = TSL.wgslFn(
-            "fn feldPanorama(ndc: vec2<f32>, camPos: vec3<f32>, invVP: mat4x4<f32>, elevMax: f32, elevMitte: f32, pano: texture_2d<f32>, panoSchnee: texture_2d<f32>, band: vec2<f32>, schnee: vec3<f32>, zungeTafel: texture_2d<f32>) -> vec4<f32> {\n" +
+            "fn feldPanorama(ndc: vec2<f32>, camPos: vec3<f32>, invVP: mat4x4<f32>, elevMax: f32, elevMitte: f32, pano: texture_2d<f32>, panoSchnee: texture_2d<f32>, band: vec2<f32>, schnee: vec3<f32>, zungeTafel: texture_2d<f32>, kimm: vec4<f32>, kugel: vec4<f32>) -> vec4<f32> {\n" +
                 "    let fern4 = invVP * vec4<f32>(ndc.x, ndc.y, 1.0, 1.0);\n" +
                 "    let fernP = fern4.xyz / fern4.w;\n" +
                 "    let dir = normalize(fernP - camPos);\n" +
                 "    let PI = 3.14159265358979;\n" +
+                "    // DIE KUGEL JE PIXEL (C3): jenseits des Felds (t > rMax) trifft der Strahl die Kugel R um den Fuß des Auges im Abstand\n" +
+                "    // t = (R+h)·k/(−dir.y + √(dir.y² − k)), k = h(2R+h)/(R+h)² — die Kimm liegt exakt acos(R/(R+h)) tief, an der lebenden\n" +
+                "    // Kamera, nie aus Bake-Zeilen; bis C3 kam die Strecke bilinear aus Zeilen, ihr Dunst stieg in Stufen\n" +
+                "    var kT = 0.0;\n" +
+                "    let hA = camPos.y - kimm.y;\n" +
+                "    if (kimm.x > 0.0 && hA > 0.0 && dir.y < 0.0) {\n" +
+                "        let Rh = kimm.x + hA;\n" +
+                "        let kK = hA * (2.0 * kimm.x + hA) / (Rh * Rh);\n" +
+                "        let D = dir.y * dir.y - kK;\n" +
+                "        if (D >= 0.0) { kT = Rh * kK / (sqrt(D) - dir.y); }\n" +
+                "    }\n" +
+                "    let kugelT = select(0.0, kT, kT > kimm.z);\n" +
                 "    let e = asin(clamp(dir.y, -1.0, 1.0)) - elevMitte;\n" +
-                "    if (abs(e) > elevMax) { return vec4<f32>(0.0); }\n" +
+                "    if (abs(e) > elevMax) { return kugelFarbe(camPos, dir, kugelT, kugel, band, schnee, zungeTafel); }\n" +
                 "    let dim = textureDimensions(pano, 0);\n" +
                 "    let a = atan2(dir.z, dir.x);\n" +
                 "    let u = clamp(a / (2.0 * PI) + 0.5, 0.0, 0.9999);\n" +
@@ -2470,7 +2496,7 @@ class AnazhRealm_bild_sicht {
                 "    let w01 = (1.0 - tx) * ty * select(0.0, 1.0, p01.a > 0.0);\n" +
                 "    let w11 = tx * ty * select(0.0, 1.0, p11.a > 0.0);\n" +
                 "    let deck = w00 + w10 + w01 + w11;\n" +
-                "    if (deck < 0.5) { return vec4<f32>(0.0); }\n" +
+                "    if (deck < 0.5) { return kugelFarbe(camPos, dir, kugelT, kugel, band, schnee, zungeTafel); }\n" +
                 "    let pT = (p00 * w00 + p10 * w10 + p01 * w01 + p11 * w11) / deck;\n" +
                 "    // DER SCHNEE (schnee4, dasselbe Gesetz wie `_schneeAufFarbe`: glatt(Band, y + Zunge) × frei; die Zunge des Kerns am\n" +
                 "    // Treffer, schnee7 `_schneeZungeFn` — bis hier 0): der Teil, der ihn trägt, an denselben vier Texeln; der Treffer aus seiner Distanz\n" + // prettier-ignore
@@ -2482,7 +2508,7 @@ class AnazhRealm_bild_sicht {
                 "    // die Rampen-Farbe ist Albedo (das Licht der Welt legt der Pass-Knoten auf, die Normale oben)\n" +
                 "    return vec4<f32>(mix(pT.rgb, schnee, decke), tM);\n" +
                 "}",
-            [this._schneeZungeFn(TSL)]
+            [this._schneeZungeFn(TSL), kugelFarbe]
         );
         // Der Schirm-Strahl beider Fragmente: NDC aus dem Pixel, derselbe Strahl (invVP · NDC) wie im WGSL — die Luft
         // dunstet Feld und Panorama mit denselben Knoten wie jedes Mesh (`_luftEnsure`), kein Pass-eigener Nebel.
@@ -2594,6 +2620,8 @@ class AnazhRealm_bild_sicht {
             band: HU.eisSchnee,
             schnee: TSL.vec3(...AnazhRealm.BODEN_FARBE.schnee),
             zungeTafel: TSL.texture(this._schneeZungeTafel()),
+            kimm: U.kimm,
+            kugel: U.kugel,
         });
         mat.outputNode = imDunst(
             TSL.vec4(pano.rgb.mul(WL.at(TSL.vec3(0.0, 1.0, 0.0), punktKugel(pano.a))), pano.a),
@@ -2904,9 +2932,12 @@ class AnazhRealm_bild_sicht {
             // bei 10 km Auge lag die Kimm 14,8° statt 3,21° tief (Dip acos(R/(R+h)), Bowditch 2002 Tab. 22: 1,93′·√h[m])
             "    let hA = camPos.y - S.meer;\n" +
             "    if (S.rPlanet <= 0.0 || dir.y >= 0.0 || hA <= 0.0) { return; }\n" +
-            "    let D = dir.y * dir.y - 2.0 * cosE * cosE * hA / S.rPlanet;\n" +
+            // C3 platz7: die exakte Kugel wie im Fragment (`feldPanorama`), die Parabel fiel — Tangente ⇔ dir.y² = h(2R+h)/(R+h)²
+            "    let Rh = S.rPlanet + hA;\n" +
+            "    let kK = hA * (2.0 * S.rPlanet + hA) / (Rh * Rh);\n" +
+            "    let D = dir.y * dir.y - kK;\n" +
             "    if (D < 0.0) { return; }\n" +
-            "    let tK = 2.0 * hA / (sqrt(D) - dir.y);\n" +
+            "    let tK = Rh * kK / (sqrt(D) - dir.y);\n" +
             // die Farbe der Kugel ist das MITTEL des äußersten Rings (8 Azimute), nie der Ring in Strahlrichtung: der warf Wasser und Eis
             // als Kacheln bis 357 km unter die Kimm (10 km Auge, platz5-C3-v2-10000.png: ein Band aus blauen Blöcken)
             "    let rA = S.rMax * 0.98;\n" +
@@ -2918,7 +2949,8 @@ class AnazhRealm_bild_sicht {
             "        cK = cK + feldAn(relJ, rA).yzw;\n" +
             "        sK = sK + feldSchneeAn(relJ, rA);\n" +
             "    }\n" +
-            "    pano[o] = cK.x * 0.125; pano[o + 1u] = cK.y * 0.125; pano[o + 2u] = cK.z * 0.125; pano[o + 3u] = tK; pano[o + 4u] = sK * 0.125;\n" +
+            // jenseits des Feldrands rechnet das Fragment die Strecke je Pixel: der Texel trägt nur die Farbe (Distanz 0 = kein Feld)
+            "    pano[o] = cK.x * 0.125; pano[o + 1u] = cK.y * 0.125; pano[o + 2u] = cK.z * 0.125; pano[o + 3u] = select(tK, 0.0, tK > S.rMax); pano[o + 4u] = sK * 0.125;\n" +
             "}\n"
         );
     }
@@ -2970,6 +3002,7 @@ class AnazhRealm_bild_sicht {
             uni[15] = uni[13] > 0 ? -Math.acos(uni[13] / (uni[13] + Math.max(cy - uni[14], 1))) : 0;
             fp.U.elevMitte.value = uni[15];
             fp.U.kruemm.value = uni[13] > 0 ? 0.5 / uni[13] : 0;
+            fp.U.kimm.value.set(uni[13], uni[14], P.rMaxM, 0);
             const uniBuf = neu({ size: 64, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
             device.queue.writeBuffer(uniBuf, 0, uni.buffer, 0, 64);
             const feldBuf = neu({
@@ -3045,6 +3078,10 @@ class AnazhRealm_bild_sicht {
                 // je Texel fünf Werte (`_feldPanoWgsl`): Farbe und Distanz ins Panorama, der Teil, der den Schnee trägt, daneben
                 const PD = fp.panoDaten;
                 const PS = fp.panoSchnee;
+                // die Kugel jenseits des Feldrands: Farbe ohne Distanz (`_feldPanoWgsl`) — ihr Mittel wird die Uniform `kugel`, die
+                // höchste Kugel-Zeile unter freiem Himmel der Zeuge der Kimm (`kimmHaelt`)
+                const nAz = AnazhRealm.FELD_PANO.az;
+                let kr = 0, kg = 0, kb = 0, ks = 0, kn = 0, ieKimm = -1; // prettier-ignore
                 for (let k = 0, n = PS.length; k < n; k++) {
                     const o = k * 5;
                     PD[k * 4] = werte[o];
@@ -3052,6 +3089,28 @@ class AnazhRealm_bild_sicht {
                     PD[k * 4 + 2] = werte[o + 2];
                     PD[k * 4 + 3] = werte[o + 3] * 0.001; // km: fp16 endet bei 65 504, die Kimm liegt bis 1 242 km fern
                     PS[k] = werte[o + 4];
+                    if (werte[o + 3] === 0 && werte[o] + werte[o + 1] + werte[o + 2] > 0) {
+                        kr += werte[o];
+                        kg += werte[o + 1];
+                        kb += werte[o + 2];
+                        ks += werte[o + 4];
+                        kn++;
+                        const oO = o + nAz * 5; // der Texel darüber: Himmel (nichts gemalt) → hier liegt die Kimm dieser Spalte
+                        if (oO < werte.length && werte[oO + 3] === 0 && werte[oO] + werte[oO + 1] + werte[oO + 2] === 0)
+                            ieKimm = Math.max(ieKimm, Math.floor(k / nAz));
+                    }
+                }
+                if (kn > 0) fp.U.kugel.value.set(kr / kn, kg / kn, kb / kn, ks / kn);
+                const K = fp.U.kimm.value;
+                if (ieKimm >= 0 && K.x > 0) {
+                    const eZ = AnazhRealm.feldPanoZeileE;
+                    const riss = AnazhRealm.kimmHaelt(
+                        eZ(ieKimm, fp.U.elevMitte.value),
+                        eZ(ieKimm + 1, fp.U.elevMitte.value),
+                        K.x,
+                        cy - K.y
+                    );
+                    if (riss) this._bruchMelden(`KIMM OHNE KUGEL (bild-sicht kimmHaelt, platz7 C3): ${riss}`);
                 }
                 fp.panoTex.needsUpdate = true;
                 fp.panoSchneeTex.needsUpdate = true;
@@ -3472,6 +3531,30 @@ AnazhRealm.FELD_PANO = Object.freeze({
     rebakeDist: 60, // m XZ-Drift bis zum Re-Bake (Parallaxe auf 8 km ≈ 0.4° — unter der Wahrnehmung)
     rebakeHoehe: 12, // m Y-Drift bis zum Re-Bake (Horizont-Verschiebung)
 });
+// die Elevation der Bake-Zeile ie (dieselbe Rechnung wie `_feldPanoWgsl`: quadratisch um die Kimm geballt)
+AnazhRealm.feldPanoZeileE = (ie, elevMitte) => {
+    const P = AnazhRealm.FELD_PANO;
+    const s = ((ie + 0.5) / P.elev) * 2 - 1;
+    return Math.sign(s) * s * s * P.elevMax + elevMitte;
+};
+// DER NERV DER KIMM (C3 platz7; Bowditch 2002 Tab. 22: Kimmtiefe acos(R/(R+h)) = 1,015 / 3,209 / 10,1° bei 1 / 10 / 100 km,
+// Toleranz 0,1°): die höchste Kugel-Zeile des Bakes liegt unter, die Himmels-Zeile darüber über −acos(R/(R+h)). Reißt das, setzt
+// ein Schreiber die Kugel des Bakes neben dem Gesetz (Täter: wer `_feldPanoWgsl` die Strecke zur Kugel anders rechnen lässt)
+AnazhRealm.KIMM_TOL_RAD = (0.1 * Math.PI) / 180;
+AnazhRealm.kimmHaelt = (eKugel, eHimmel, R, h) => {
+    if (!(R > 0 && h > 0 && Number.isFinite(eKugel) && Number.isFinite(eHimmel))) return null;
+    const kimm = -Math.acos(R / (R + h));
+    const T = AnazhRealm.KIMM_TOL_RAD;
+    if (eKugel <= kimm + T && eHimmel >= kimm - T) return null;
+    const g = (x) => ((x * 180) / Math.PI).toFixed(3);
+    return `Kugel bis ${g(eKugel)}°, Himmel ab ${g(eHimmel)}°, die Kimm liegt bei ${g(kimm)}° (h ${Math.round(h)} m, Toleranz 0,1°)`;
+};
+// der Selbsttest des Nervs beim Laden: gereizt (die Kugel 0,5° über der Kimm) feuert er, an der exakten Kimm schweigt er
+{
+    const R = 6371000, h = 10000, k = -Math.acos(R / (R + h)), d = 0.0004; // prettier-ignore
+    if (!AnazhRealm.kimmHaelt(k + 0.0087, k + 0.0091, R, h) || AnazhRealm.kimmHaelt(k - d, k + d, R, h))
+        throw new Error("KIMM-NERV taub oder laut (bild-sicht kimmHaelt): der Selbsttest fiel");
+}
 // DER SPIEGEL DES GESETZES (D10, `_spiegelFeldTakt` · `_spiegelPass`): das Feld n × n Zellen à texel m um das Auge (Höhen
 // RGBA-Halbfloat + Stoff RGBA8, je Gestalt eine von laubFarben Kronen-Farben; neu bei drift m), gebacken im Worker in
 // Streifen von höchstens `zeilen` Zeilen; der Pass in 1/teil der Ausgabe, je Wasser-Pixel `schritte` Schritte: über der Höchsten eines Blocks von `block` × `block` Zellen ein Sprung an seinen Rand,
