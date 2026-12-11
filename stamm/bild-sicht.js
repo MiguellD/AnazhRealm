@@ -2081,6 +2081,9 @@ class AnazhRealm_bild_sicht {
             // die Kugel je Pixel (C3, `feldPanorama`): (R, Meer, Feldrand rMax) und ihre Farbe (rgb, Teil mit Schnee) aus dem Bake
             kimm: TSL.uniform(new THREE.Vector4(0, 0, 0, 0)),
             kugel: TSL.uniform(new THREE.Vector4(0, 0, 0, 0)),
+            // DAS AUGE DES BAKES (B14e): xyz, wo das Panorama gebacken wurde; w = 1, solange das Auge des Bilds im Schlüssel
+            // steht (rebakeDist/rebakeHoehe) — sonst rechnet `feldPanorama` die Kugel-Funktion am Auge des Bilds
+            panoAuge: TSL.uniform(new THREE.Vector4(0, 0, 0, 0)),
             nah: TSL.uniform(0.1),
             fern: TSL.uniform(9000),
             fwd: TSL.uniform(new THREE.Vector3(0, 0, -1)),
@@ -2483,7 +2486,7 @@ class AnazhRealm_bild_sicht {
             [this._schneeZungeFn(TSL)]
         );
         const panorama = TSL.wgslFn(
-            "fn feldPanorama(ndc: vec2<f32>, camPos: vec3<f32>, invVP: mat4x4<f32>, elevMax: f32, elevMitte: f32, pano: texture_2d<f32>, panoSchnee: texture_2d<f32>, band: vec2<f32>, schnee: vec3<f32>, zungeTafel: texture_2d<f32>, kimm: vec4<f32>, kugel: vec4<f32>) -> vec4<f32> {\n" +
+            "fn feldPanorama(ndc: vec2<f32>, camPos: vec3<f32>, invVP: mat4x4<f32>, elevMax: f32, elevMitte: f32, pano: texture_2d<f32>, panoSchnee: texture_2d<f32>, band: vec2<f32>, schnee: vec3<f32>, zungeTafel: texture_2d<f32>, kimm: vec4<f32>, kugel: vec4<f32>, panoAuge: vec4<f32>) -> vec4<f32> {\n" +
                 "    let fern4 = invVP * vec4<f32>(ndc.x, ndc.y, 1.0, 1.0);\n" +
                 "    let fernP = fern4.xyz / fern4.w;\n" +
                 "    let dir = normalize(fernP - camPos);\n" +
@@ -2499,6 +2502,10 @@ class AnazhRealm_bild_sicht {
                 "        let D = dir.y * dir.y - kK;\n" +
                 "        if (D >= 0.0) { kT = Rh * kK / (sqrt(D) - dir.y); }\n" +
                 "    }\n" +
+                "    // DER SPEICHER GILT NUR AM SCHLÜSSEL (B14e): die Strecke des Texels zählt vom Auge des Bakes; steht das Auge des Bilds\n" +
+                "    // außerhalb (Sprung, Flug aus 10 km), trägt jeder Boden-Strahl die Kugel-Funktion mit seinem eigenen Weg — bis B14e\n" +
+                "    // lag der Texel-Weg vom Spieler-Auge am hohen Auge an (16 km Boden mit dem Dunst von 0,4 km), und unter 20° fiel er weg\n" +
+                "    if (panoAuge.w < 0.5) { return kugelFarbe(camPos, dir, kT, kugel, band, schnee, zungeTafel); }\n" +
                 "    let kugelT = select(0.0, kT, kT > kimm.z);\n" +
                 "    let e = asin(clamp(dir.y, -1.0, 1.0)) - elevMitte;\n" +
                 "    if (abs(e) > elevMax) { return kugelFarbe(camPos, dir, kugelT, kugel, band, schnee, zungeTafel); }\n" +
@@ -2656,6 +2663,7 @@ class AnazhRealm_bild_sicht {
             zungeTafel: TSL.texture(this._schneeZungeTafel()),
             kimm: U.kimm,
             kugel: U.kugel,
+            panoAuge: U.panoAuge,
         });
         mat.outputNode = imDunst(
             TSL.vec4(pano.rgb.mul(WL.at(TSL.vec3(0.0, 1.0, 0.0), punktKugel(pano.a))), pano.a),
@@ -3151,6 +3159,26 @@ class AnazhRealm_bild_sicht {
                 fp.panoCamX = cx;
                 fp.panoCamY = cy;
                 fp.panoCamZ = cz;
+                fp.U.panoAuge.value.set(cx, cy, cz, 0); // w setzt `_feldPassKamera` am Bild
+                // DER NERV DER FERNE (werkzeug2 B14e, wolken-core `ferneMonotonHaelt`; Hillaire 2020 τ = ∫β(y)ds): die Treffer der
+                // Spalte 0, gesetzt wie das Bild sie setzt (Auge des Bakes + Strahl·t), tragen nach außen nie weniger Luft — O(Zeilen) je Bake
+                const L = this.state.luft && this.state.luft.U;
+                if (L && L.beta && L.anteilR) {
+                    const bG = L.beta.value * L.spektrum.value.y;
+                    const aG = L.anteilR.value.y;
+                    const lagen = [[bG * aG, L.hoeheR.value], [bG * (1 - aG), L.hoehe.value]]; // prettier-ignore
+                    const punkte = [];
+                    for (let z = 0, n = PS.length / nAz; z < n; z++) {
+                        const t = werte[z * nAz * 5 + 3];
+                        if (!(t > 0)) continue;
+                        const e = AnazhRealm.feldPanoZeileE(z, fp.U.elevMitte.value);
+                        punkte.push([cx - Math.cos(e) * t, cy + Math.sin(e) * t, cz]); // Spalte 0: Azimut −π (`feldPanorama`)
+                    }
+                    const riss = this._luftGlied().ferneMonotonHaelt(lagen, [cx, cy, cz], punkte, L.bezugY.value);
+                    if (riss && fp.ferneBruch !== riss)
+                        this._bruchMelden(`FERNE IN DER SPALTE: der nahe Boden trägt mehr Luft als der ferne — ${riss} · Täter: stamm/bild-sicht.js (feldPanorama)`, new Error("ferne-spalte")); // prettier-ignore
+                    fp.ferneBruch = riss;
+                }
                 fp.panoLaeufe = (fp.panoLaeufe || 0) + 1;
                 fp.mesh.visible = true; // erst mit gebackenem Panorama sichtbar (Panorama und March gemeinsam)
                 fp.march.visible = true;
@@ -3205,6 +3233,12 @@ class AnazhRealm_bild_sicht {
         const cam = this.state.camera;
         if (!fp || !cam || !fp.mesh.visible) return;
         fp.U.camPos.value.copy(cam.position);
+        // der Schlüssel des Panoramas am Bild (B14e): dieselbe Drift, die den Re-Bake ruft, schaltet den Texel ab, bis er gilt
+        const PN = AnazhRealm.FELD_PANO;
+        const pa = fp.U.panoAuge.value;
+        const pdx = cam.position.x - pa.x;
+        const pdz = cam.position.z - pa.z;
+        pa.w = fp.panoLaeufe > 0 && pdx * pdx + pdz * pdz <= PN.rebakeDist * PN.rebakeDist && Math.abs(cam.position.y - pa.y) <= PN.rebakeHoehe ? 1 : 0; // prettier-ignore
         // Stellvertreter und Strahl aus DERSELBEN Matrix (Raster-Deckung == Strahl-Treffer).
         fp.U.vp.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
         fp.U.invVP.value.copy(fp.U.vp.value).invert();
