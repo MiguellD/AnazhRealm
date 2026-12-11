@@ -2018,17 +2018,18 @@ class AnazhRealm_bild_himmel {
     _springNippSprosse() {
         const k = this._kosmosJetzt();
         const hafen = this._gezeitHafen();
-        const schl = k.saat + "|" + hafen;
+        const faktor = this._gezeitFaktor(); // der Takt liegt im Mond, der Hub trägt die Bucht der Welt (C70)
+        const schl = k.saat + "|" + hafen + "|" + faktor;
         if (this._springNippSchl !== schl) {
             this._springNippSchl = schl;
-            this._springNippLauf = this._gang("springNipp", () => this._springNippGang(k, hafen));
+            this._springNippLauf = this._gang("springNipp", () => this._springNippGang(k, hafen, faktor));
         }
         // EIN Schritt je Takt (Gebot 7: der Gang am Stück kostete 44 ms in einem Bild, Radeon): der Mond zweier Tage oder die
         // Anpassung an einer Frequenz — 44 Schritte
         const L = this._springNippLauf;
         if (L && L.next().done) this._springNippLauf = null;
     }
-    _springNippGang(k, hafen) {
+    _springNippGang(k, hafen, faktor) {
         const self = this;
         return (function* () {
             const W = __weltLicht,
@@ -2059,7 +2060,7 @@ class AnazhRealm_bild_himmel {
                     f = tg - j;
                 T[i] = tg;
                 eta[i] = G.gezeitHubStufe(
-                    G.gezeitStufe(tagH * (t0 + tg), mond[j] + (mond[j + 1] - mond[j]) * f, hafen)
+                    G.gezeitStufe(tagH * (t0 + tg), mond[j] + (mond[j + 1] - mond[j]) * f, hafen, faktor)
                 );
             }
             const fS = (2 * tagH) / 24,
@@ -2130,36 +2131,43 @@ class AnazhRealm_bild_himmel {
     // die Saaten des Wirts), ein Schritt des Gangs je Takt.
     // Die Küsten sind die des PLANETEN (C70: das Gelände der Welt reicht 9 km und hält keine Bucht der Fundy-Klasse): der Planet-Faden
     // misst sie um den Anker (`_planetBucht` → gelaende-core `gezeitKuesten`, 32 Strahlen bis 600 km, der Mund am Schelfrand 200 m).
+    // Das Wort der Sprosse misst „20 Küsten aus 5 Saaten“: die Heimat und vier aus ihrer Saat entfaltete Planeten (`samen/1` … `/4`,
+    // eine reine Funktion des Samens, je Saat EIN Auftrag im Planet-Faden) — der Generator trägt die Fundy-Klasse oder nicht, die
+    // eine Küste der Heimat entscheidet es nie (C70: Heimat 4,6 m, die entfalteten bis 14 m; Garrett 1972: Fundy bis 16 m).
     _buchtSprosse() {
         const samen = this._planetSamen();
         if (this._buchtSchl === samen) return;
         this._buchtSchl = samen;
-        this._planetBucht(samen).then(
-            (B) => this._buchtUrteil(samen, B),
+        const saaten = [samen, ...[1, 2, 3, 4].map((i) => samen + "/" + i)];
+        Promise.all(saaten.map((s) => this._planetBucht(s))).then(
+            (alle) => this._buchtUrteil(samen, alle[0], alle),
             (e) =>
                 this._bruchMelden("BUCHT (planet.wasser.gezeiten S3): der Planet-Faden fand keine Küste — " + e.message)
         );
     }
-    _buchtUrteil(samen, B) {
+    _buchtUrteil(samen, B, alleB) {
         const G = globalThis.__gelaendeCore;
         const kuesten = [];
-        for (const b of B.kuesten) {
+        for (const b of alleB.flatMap((x) => x.kuesten)) {
             const riss = G.gezeitResonanzHaelt({ ...b, periodeH: 12.42 });
             if (riss) this._bruchMelden("BUCHT (planet.wasser.gezeiten S3) an " + Math.round(b.x) + "|" + Math.round(b.z) + ": " + riss + " · Täter gelaende-core gezeitKuesten"); // prettier-ignore
-            kuesten.push({ abstandKm: Math.round(b.abstandM / 1e3), laengeKm: Math.round(b.laengeM / 100) / 10, tiefeM: Math.round(b.tiefeM * 10) / 10, a: Math.round(b.verstaerkung * 100) / 100, hubM: Math.round(b.hubM * 100) / 100 }); // prettier-ignore
+            // der Hub, den die Welt an dieser Küste TRÄGT: der Träger der Gezeit mit dem Faktor ihrer Bucht (`gezeitStufe`, Stufen
+            // je Mondtag über einen Spring-Nipp-Takt) — gegen die Vorhersage der Resonanz `hubM`
+            const welt = G.gezeitHubMittel(b.verstaerkung);
+            kuesten.push({ abstandKm: Math.round(b.abstandM / 1e3), laengeKm: Math.round(b.laengeM / 100) / 10, tiefeM: Math.round(b.tiefeM * 10) / 10, a: Math.round(b.verstaerkung * 100) / 100, hubM: Math.round(b.hubM * 100) / 100, weltM: Math.round(welt * 100) / 100 }); // prettier-ignore
         }
         {
             const self = this;
             const saat = samen;
-            const hubWelt = 2 * G.GEZEIT.teile[0].amp; // der Hub, den die Welt an jeder Küste trägt (M2; der Faktor der Bucht fließt noch nicht)
+            const hubWelt = G.gezeitHubMittel(B.faktor); // der Hub, den die Welt an ihrer eigenen Küste trägt (C70: der Träger trägt A)
             const S = self._wirtSammler("_buchtSaaten", () => new Map());
             S.set(saat, kuesten);
             const alle = [...S.values()].flat();
-            const abw = alle.map((k) => (100 * Math.abs(hubWelt - k.hubM)) / k.hubM).sort((a, b) => a - b);
+            const abw = alle.map((k) => (100 * Math.abs(k.weltM - k.hubM)) / k.hubM).sort((a, b) => a - b);
             const p90 = abw.length ? abw[Math.min(abw.length - 1, Math.floor(0.9 * abw.length))] : null;
             const buchten = alle.filter((k) => k.hubM > 8);
             const bauM = alle.reduce((m, k) => Math.max(m, k.hubM), 0);
-            self._sprosse("planet.wasser.gezeiten", 3, [{ wort: "hub_resonanz_vorhersage_abw_pct", richtung: "≤", soll: 30, einheit: "%", wert: p90 }, { wort: "bucht", richtung: "≥", soll: 1, einheit: "", wert: buchten.length }, { wort: "bucht_m", richtung: ">", soll: 8, einheit: "Erd-m", wert: alle.length ? bauM : null }], "", { saaten: S.size, kuesten: alle.length, hubWeltM: Math.round(hubWelt * 100) / 100, faktorHeim: Math.round(B.faktor * 100) / 100, kueste: kuesten.slice(0, 20) }, "welt"); // prettier-ignore
+            self._sprosse("planet.wasser.gezeiten", 3, [{ wort: "hub_resonanz_vorhersage_abw_pct", richtung: "≤", soll: 30, einheit: "%", wert: p90 }, { wort: "bucht", richtung: "≥", soll: 1, einheit: "", wert: buchten.length }, { wort: "bucht_m", richtung: ">", soll: 8, einheit: "Erd-m", wert: alle.length ? bauM : null }], "", { saaten: S.size * alleB.length, kuesten: alle.length, hubWeltM: Math.round(hubWelt * 100) / 100, faktorHeim: Math.round(B.faktor * 100) / 100, kueste: kuesten.slice(0, 20) }, "welt"); // prettier-ignore
         }
     }
 
