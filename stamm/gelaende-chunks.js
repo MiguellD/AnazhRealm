@@ -1532,7 +1532,7 @@ class AnazhRealm_gelaende_chunks {
             this._voxelZustandPost({
                 type: "state-update",
                 delta: {
-                    voxelEditAppend: { x: ed.x, y: ed.y, z: ed.z, r: ed.r, mode: ed.mode, w: ed.w, k: ed.k },
+                    voxelEditAppend: { x: ed.x, y: ed.y, z: ed.z, r: ed.r, mode: ed.mode, w: ed.w, k: ed.k, dx: ed.dx, dz: ed.dz }, // prettier-ignore
                 },
             });
         } catch (e) {
@@ -3352,12 +3352,13 @@ class AnazhRealm_gelaende_chunks {
         const Y_MAX = ceilY + radius + 8;
         if (y < Y_MIN || y > Y_MAX) return false;
         const yClamped = Math.max(floorY - radius, Math.min(ceilY + radius, y));
-        const art = mode === "fill" || mode === "ebne" ? mode : "carve";
+        const art = mode === "fill" || mode === "ebne" || mode === "kegel" ? mode : "carve";
         // DIE STELLE IN DER EINEN FOLGE (mp-folge, gelaende-core `editEinreihen`): der Edit trägt seinen Stempel und Schlüssel und
         // tritt an seine Stelle — auf jeder Seite dieselbe, gleich, wann er ankam
         const F = folge || this._editFolge(null);
         const k = `${F.von}|${String(F.n | 0).padStart(4, "0")}|${art}|${radius}|${x}|${yClamped}|${z}`;
-        const newEdit = { x, y: yClamped, z, r: radius, mode: art, w: F.w, k };
+        // der Kegel trägt seine Achse aus dem Ort (`_kegelAchse`, dieselbe Rechnung wie beim Laden und in `bilanzEdits`)
+        const newEdit = this._kegelMitAchse({ x, y: yClamped, z, r: radius, mode: art, w: F.w, k });
         // DIE HERKUNFT DES EREIGNISSES (vorlauf2; die Grube am Markt Debaunert 9.12., zwei Edits ohne Urheber): der Edit trägt den
         // Autor seines Akts und dessen Nummer (`AnazhRealm.editHerkunft`) — der Nerv am Setzer nennt einen ohne beim Namen
         const akt = globalThis.__werkAkt || null;
@@ -3553,7 +3554,16 @@ class AnazhRealm_gelaende_chunks {
             hiZ = (cz + 2) * span;
         for (let e = 0; e < edits.length; e++) {
             const ed = edits[e];
-            if (ed && ed.mode !== "fill" && ed.x >= loX && ed.x <= hiX && ed.z >= loZ && ed.z <= hiZ) return true;
+            if (
+                ed &&
+                ed.mode !== "fill" &&
+                ed.mode !== "kegel" &&
+                ed.x >= loX &&
+                ed.x <= hiX &&
+                ed.z >= loZ &&
+                ed.z <= hiZ
+            )
+                return true;
         }
         return false;
     }
@@ -3591,7 +3601,8 @@ class AnazhRealm_gelaende_chunks {
     // (`_saeuleVorlaeufig`). Liefert die Zahl der Chunks, deren Netz die Säule trägt.
     _editGestaltVorlaeufig(ed) {
         const vc = this.state.voxelChunks;
-        if (!vc || !vc.size || !(ed.r > 0)) return 0;
+        // die Kegel-Decke (C56) ist keine Säule: sie hebt um Dezimeter, der Neubau trägt sie ab dem nächsten Netz
+        if (!vc || !vc.size || !(ed.r > 0) || ed.mode === "kegel") return 0;
         const { span, step } = this._voxelChunkConfig();
         // das Ebnen legt die Ecken seiner Säule auf die Fläche des Gesetzes (sein y), Graben und Aufschütten an ihren Rand
         const hh = globalThis.__gelaendeCore.editHalbHoch(ed);

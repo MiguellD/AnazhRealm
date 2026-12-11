@@ -1054,6 +1054,8 @@ class AnazhRealm_feld_dsl {
                 const p = this.dslEvalPos(["at", x, y, z], ctx);
                 const r = c(radius, 0.5, 12);
                 const ok = this.carveVoxel(p.x, p.y, p.z, r, this._editFolge(ctx));
+                // das Wasser im Graben gräbt (planet.relief.wandel#1, gelaende-boden `_grabenSpuelt`): dieselbe Folge auf jeder Seite
+                const spuel = ok ? this._grabenSpuelt(p.x, p.y, p.z, r, () => this._editFolge(ctx)) : null;
                 ctx.log.push({
                     event: ok ? "voxel_carved" : "invalid_edit",
                     op: "voxel_carve",
@@ -1061,6 +1063,7 @@ class AnazhRealm_feld_dsl {
                     y: p.y,
                     z: p.z,
                     r,
+                    spuelM: spuel ? +spuel.tiefeM.toFixed(3) : 0,
                 });
             },
             // voxel_ebne(x, y, z, r) (relief4): der dritte Akt des Erdbaus — die Säule führt den Boden an (x, z) zurück an die

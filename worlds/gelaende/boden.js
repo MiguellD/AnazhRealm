@@ -99,6 +99,84 @@
         m.receiveShadow = true;
         return m;
     };
+    // DER GESPÜLTE GRABEN (planet.relief.wandel#1, platz7 C56): zwei Gräben des Spatens nebeneinander am Bach-Gefälle S, je eine
+    // Rinne aus Gruben (r 1,5) im Meter-Schritt über `lang` — links trocken (der Akt allein), rechts mit 0,5 m Wasser 10 min gespült
+    // (`grabenSpuelung`, Meyer-Peter & Müller 1948): die Sohle tiefer, und am Auslauf hangab liegt, was sie verlor, als EIN
+    // Schwemmfächer (`bilanzEdits`, Exner 1925; Kegel-Decke `EDIT_FORM.kegelS` = tan 1,93°, Blair & McPherson 1994; Steinritz 2024 Gebiet 3:
+    // Ablage/Abtrag 0,92). Die Platte des Grabens läuft über `rampe` m auf die Bühne (y ≈ 0) aus, das Wasser ist der Umriss der Rinne.
+    const GRABEN = Object.freeze({ x: 200, z: 0, halb: 32, teilung: 256, S: 0.01, h: 0.5, r: 1.5, lang: 12, abstand: 6, hoch: 2.5, rampe: 8 }); // prettier-ignore
+    const graben = (wirt) => {
+        const T = window.THREE;
+        const G = globalThis.__gelaendeCore;
+        const P = G.SPUEL;
+        const glatt = (a, b, v) => {
+            const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
+            return t * t * (3 - 2 * t);
+        };
+        const grund = (x, z) => {
+            const rand = GRABEN.halb - Math.max(Math.abs(x - GRABEN.x), Math.abs(z - GRABEN.z));
+            return -0.05 + (GRABEN.hoch - GRABEN.S * (x - GRABEN.x) + 0.05) * glatt(0, GRABEN.rampe, rand);
+        };
+        const [zT, zN] = [GRABEN.z - GRABEN.abstand, GRABEN.z + GRABEN.abstand];
+        const rinne = (z, tiefer = 0) => {
+            const out = [];
+            for (let u = -GRABEN.lang / 2; u <= GRABEN.lang / 2; u++) {
+                const x = GRABEN.x + u;
+                out.push({ x, y: grund(x, z) - tiefer, z, r: GRABEN.r, mode: "carve" });
+            }
+            return out;
+        };
+        const sp = G.grabenSpuelung(GRABEN.h, GRABEN.S, P.kornMm, GRABEN.lang + 2 * GRABEN.r);
+        const flaeche = (x, z) => G.editHoehe(grund(x, z), x, z, rinne(zN));
+        const apex = { x: GRABEN.x + GRABEN.lang / 2 + GRABEN.r + 0.5, z: zN, dx: 1, dz: 0 }; // die Mündung: 0,5 m hinter dem Rand der Rinne
+        const B = G.bilanzEdits(flaeche, rinne(zN, sp.tiefeM), apex);
+        const vorEdits = rinne(zT).concat(rinne(zN));
+        const edits = rinne(zT).concat(B.edits);
+        // die Stufe des Fächers: der größte Sprung seiner Decke längs der Achse zwischen 0,25 m-Nachbarn (Soll ≤ 0,05 m)
+        const ohne = B.edits.filter((e) => e.mode !== "kegel" && e.mode !== "fill");
+        const decke = (x) => G.editHoehe(grund(x, zN), x, zN, B.edits) - G.editHoehe(grund(x, zN), x, zN, ohne);
+        const fStufe = G.kegelStufe(decke, apex.x - B.R, apex.x + B.R + 2);
+        const geo = new T.PlaneGeometry(2 * GRABEN.halb, 2 * GRABEN.halb, GRABEN.teilung, GRABEN.teilung);
+        geo.rotateX(-Math.PI / 2);
+        geo.translate(GRABEN.x, 0, GRABEN.z);
+        const p = geo.attributes.position;
+        const farbe = new Float32Array(p.count * 3);
+        const erde = wirt.constructor.BODEN_FARBE.dirt;
+        for (let i = 0; i < p.count; i++) {
+            const [x, z] = [p.getX(i), p.getZ(i)];
+            const g = grund(x, z);
+            const vor = G.editHoehe(g, x, z, vorEdits);
+            const y = G.editHoehe(g, x, z, edits);
+            p.setY(i, y);
+            const d = y - vor; // < 0 gespült (nass, dunkel), > 0 abgelagert (Sand, hell)
+            const f = d < -0.005 ? [0.55, 0.5, 0.45] : d > 0.005 ? [1.45, 1.35, 1.1] : [1, 1, 1];
+            farbe.set([erde[0] * f[0], erde[1] * f[1], erde[2] * f[2]], 3 * i);
+        }
+        geo.setAttribute("color", new T.BufferAttribute(farbe, 3));
+        geo.computeVertexNormals();
+        const m = new T.Mesh(geo, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
+        m.name = "boden-graben";
+        m.receiveShadow = true;
+        // der Spiegel: h über der gespülten Sohle, im Umriss der Rinne (zwei Halbkreise, die Wände senkrecht unter der Kehle)
+        const [a, rw] = [GRABEN.lang / 2, GRABEN.r - 0.02];
+        const form = new T.Shape();
+        form.moveTo(-a, -rw);
+        form.lineTo(a, -rw);
+        form.absarc(a, 0, rw, -Math.PI / 2, Math.PI / 2, false);
+        form.lineTo(-a, rw);
+        form.absarc(-a, 0, rw, Math.PI / 2, (3 * Math.PI) / 2, false);
+        const wgeo = new T.ShapeGeometry(form, 16);
+        wgeo.rotateX(-Math.PI / 2);
+        wgeo.translate(GRABEN.x, 0, zN);
+        const wp = wgeo.attributes.position;
+        for (let i = 0; i < wp.count; i++) wp.setY(i, grund(wp.getX(i), zN) - GRABEN.r - sp.tiefeM + GRABEN.h);
+        wgeo.computeVertexNormals();
+        const w = new T.Mesh(wgeo, new T.MeshStandardMaterial({ color: 0x3d6f8c, transparent: true, opacity: 0.55, roughness: 0.1 }));
+        w.name = "boden-graben";
+        const fills = B.edits.filter((e) => e.mode === "kegel");
+        stand.graben = { x: GRABEN.x, zTrocken: zT, zGespuelt: zN, S: GRABEN.S, tauStern: +sp.tauStern.toFixed(2), sohleM: +sp.tiefeM.toFixed(3), minuten5cm: +sp.minuten.toFixed(2), A: +B.A.toFixed(2), D: +B.D.toFixed(2), DA: +(B.D / Math.max(1e-9, B.A)).toFixed(3), faecher: fills.length, faecherStufe: +fStufe.toFixed(3), faecherR: +B.R.toFixed(2), faecherWinkel: G.faecherMass(fills[0]).grad, hinterM: G.faecherMass(fills[0]).hinterM,faecherGrad: +((Math.atan2(B.m, B.R) * 180) / Math.PI).toFixed(2), kamera: [GRABEN.x - 16, GRABEN.hoch + 10, GRABEN.z + 14], ziel: [GRABEN.x + 6, GRABEN.hoch - 1, GRABEN.z] }; // prettier-ignore
+        return [m, w];
+    };
     // DER HANG DER JAHRESZEIT (schnee3): eine Rampe hinter dem Feld (x −60 … 60, z −40 … −380), die das Band der Schneegrenze über
     // jede Phase des Jahrs schneidet — vom Beginn des Bands zur tiefsten Phase (`HANG.phasen`, Kern `schneeVersatz`) bis über seine
     // volle Decke im Sommer. Er trägt den Stoff des Chunk-Bodens mit der Zunge je Ecke (`aZunge`); die Phase schreibt NUR das Band
@@ -328,7 +406,7 @@
         gelegt = S.buehne.engine().then((wirt) => {
             malen(wirt);
             // ein heißer Tausch dieser Datei legt neu: Feld und Hang des alten Laufs fallen (sonst stünden sie doppelt)
-            for (const name of ["boden-feld", "boden-hang", "boden-hang-fern", "boden-platz", "boden-aufschluss"])
+            for (const name of ["boden-feld", "boden-hang", "boden-hang-fern", "boden-platz", "boden-aufschluss", "boden-graben"])
                 for (let o; (o = S.szene.getObjectByName(name)); ) {
                     S.szene.remove(o);
                     o.geometry.dispose();
@@ -339,7 +417,8 @@
             S.szene.add(h);
             S.szene.add(fernHang(wirt, h));
             for (const w of aufschluss(wirt)) S.szene.add(w);
-            standEl.textContent = `DER BODEN · Stoff des Chunk-Bodens der Welt\nStreifen ${stand.klassen.join(" · ")} (je 8 m, x −16 … 16) · Hang der Jahreszeit (z −40 … −380)\nAufschluss x ${AUF.x} (0 · Eisenhut · Quarzgang · Bänder): ${stand.aufschluss.map((a) => `${a.art}: L* ${a.L} C* ${a.C} h ${a.h}° ΔL* ${a.dL90} L*1/99 ${a.L01}/${a.L99} Rost ${a.rost} % (Mulde ${a.rostMulde} · Kuppe ${a.rostKuppe})${a.nerv ? " NERV " + a.nerv : ""}`).join(" | ")}`;
+            for (const w of graben(wirt)) S.szene.add(w);
+            standEl.textContent = `DER BODEN · Stoff des Chunk-Bodens der Welt\nGraben x ${GRABEN.x}: Sohle ${stand.graben.sohleM} m in ${stand.graben.minuten5cm} min bis 5 cm · Ablage/Abtrag ${stand.graben.DA}\nStreifen ${stand.klassen.join(" · ")} (je 8 m, x −16 … 16) · Hang der Jahreszeit (z −40 … −380)\nAufschluss x ${AUF.x} (0 · Eisenhut · Quarzgang · Bänder): ${stand.aufschluss.map((a) => `${a.art}: L* ${a.L} C* ${a.C} h ${a.h}° ΔL* ${a.dL90} L*1/99 ${a.L01}/${a.L99} Rost ${a.rost} % (Mulde ${a.rostMulde} · Kuppe ${a.rostKuppe})${a.nerv ? " NERV " + a.nerv : ""}`).join(" | ")}`;
             // die Phase der Adresse (`?jahr=`) oder der Heimat, die die Bühne schon trägt — sonst der Sommer
             const j = S.buehne.jahrIst();
             return phase(wirt, Number.isFinite(j) ? j : HANG.phasen.sommer);

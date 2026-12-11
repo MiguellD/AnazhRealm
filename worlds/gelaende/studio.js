@@ -316,6 +316,29 @@ body.gelaende-studio-an #statusbar,body.gelaende-studio-an #fps{display:none!imp
     // DAS SCHNITT-PROFIL (relief4, gelaende-core `schnittProfil`): am Spieler Gesetz · Feld · Δ und der Stoff der Sohle, die
     // Schichten im Titel — und das WERK des Ebnens an derselben Stelle: eine Grube des Spatens (r 3,5, `_erdbauAkt`) und ein
     // Ebnen danach, je Stand des Baums (Band Δ ≤ 0,05 m). Gesetz und Lage der Welt des Studios, ihre Edits am Punkt.
+    // DIE SPÜLUNG (planet.relief.wandel#1, gelaende-core `grabenSpuelung` + `bilanzEdits`): dieselbe Grube am Spieler, Wasser 0,5 m
+    // in ihr über dem Gefälle der Saat — die Sohle sinkt nach Meyer-Peter & Müller 1948, der Auslauf trägt, was sie verlor (Band
+    // Ablage/Abtrag 1 ± 10 %, Steinritz 2024: 0,92; sichtbar 5 cm ≤ 10 min)
+    function spuelZeile(r, G, p, grube, m) {
+        if (!G.grabenSpuelung || typeof r._terrainSaatY !== "function") return ["Spülung (Werk)", "…", null, "kein Gesetz der Spülung"];
+        const P = G.SPUEL;
+        const e = 2;
+        const gx = r._terrainSaatY(p.x + e, p.z) - r._terrainSaatY(p.x - e, p.z);
+        const gz = r._terrainSaatY(p.x, p.z + e) - r._terrainSaatY(p.x, p.z - e);
+        const gl = Math.hypot(gx, gz) || 1e-9;
+        const sp = G.grabenSpuelung(0.5, gl / (2 * e), P.kornMm, 2 * grube.r);
+        const flaeche = (x, z) => G.editHoehe(r._terrainSaatY(x, z), x, z, [grube]);
+        const [fx, fz, L] = [-gx / gl, -gz / gl, grube.r + 1];
+        const B = G.bilanzEdits(flaeche, [{ ...grube, y: grube.y - sp.tiefeM }], { x: p.x + fx * L, z: p.z + fz * L, dx: fx, dz: fz });
+        const q = B.A > 0 ? B.D / B.A : 0;
+        return [
+            "Spülung (Werk)",
+            `S ${kzahl(gl / (2 * e), 3)} · τ* ${kzahl(sp.tauStern, 2)} · Sohle −${m(sp.tiefeM)} in 10 min · 5 cm nach ${kzahl(sp.minuten, 2)} min · Ablage/Abtrag ${kzahl(q, 3)} (${kzahl(B.D, 1)} / ${kzahl(B.A, 1)} m³)`,
+            B.A > 0 ? Math.abs(q - 1) <= G.BILANZ.band && sp.minuten <= 10 : null,
+            "Grube r 3,5 mit 0,5 m Wasser, Sand 0,5 mm; Band Ablage/Abtrag 1 ± 10 % (Exner 1925), 5 cm ≤ 10 min",
+        ];
+    }
+    const kzahl = (v, n) => (Number.isFinite(v) ? v.toFixed(n).replace(".", ",") : "∞");
     function schnittZeilen(kz) {
         const r = st.realm;
         const p = r && r.state && r.state.playerMesh && r.state.playerMesh.position;
@@ -353,6 +376,7 @@ body.gelaende-studio-an #statusbar,body.gelaende-studio-an #fps{display:none!imp
                 Math.abs(B.delta) <= 0.05,
                 "Spaten r 3,5 am Spieler, danach EIN Ebnen (gelaende-core editForm \"ebne\"): Band Feld ↔ Gesetz ≤ 0,05 m",
             ],
+            spuelZeile(r, G, p, grube, m),
             [
                 "Boden-Leser (Werk)",
                 `Sohle der Grube ${m(sohleA.tief)} tief: ${sohleA.horizont} · Decke ${kz(sohleA.decke)} · Stoff ${sohleA.stoff} — Wand ${wand}`,

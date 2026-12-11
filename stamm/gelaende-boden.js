@@ -1135,39 +1135,12 @@ class AnazhRealm_gelaende_boden {
             c.fest = true;
             return false;
         }
-        // das Gitter der Messung (1 m) über Abriss und Fuß: die Fläche vor dem Abgang, einmal gefragt
-        const L = q + H.rutschR + H.ablageR + 1;
+        // die Ablagerung: EIN Schwemmfächer ab dem Fuß des Abrisses hangab; er trägt, was der Abriss nahm — EINE Bilanz (gelaende-core
+        // `bilanzEdits`, Exner 1925) über die gemeinsame Fläche, dieselbe wie die der Spülung im Graben (`_grabenSpuelt`)
+        const L = q + H.rutschR + 1;
         const fuss = [c.x + fx * L, c.z + fz * L];
-        const gitter = [];
-        for (const [mx, mz, rr] of [
-            [c.x, c.z, q + H.rutschR],
-            [fuss[0], fuss[1], H.ablageR * 1.8],
-        ])
-            for (let x = Math.ceil(mx - rr); x <= mx + rr; x++)
-                for (let z = Math.ceil(mz - rr); z <= mz + rr; z++) {
-                    const h = flaeche(x, z);
-                    if (Number.isFinite(h)) gitter.push([x, z, h]);
-                }
-        let V = 0;
-        for (const [x, z, h] of gitter) V += Math.max(0, h - G.editHoehe(h, x, z, abriss));
-        // die Ablagerung: drei Füllungen quer am Fuß, ihre Krone so hoch, dass sie das Volumen trägt (Halbierung über der Fläche)
-        const quer = [-fz, fx];
-        const ablage = [-1, 0, 1].map((k) => [fuss[0] + quer[0] * k * H.ablageR, fuss[1] + quer[1] * k * H.ablageR]);
-        const hFuss = flaeche(fuss[0], fuss[1]);
-        const fuelle = (krone) => ablage.map(([x, z]) => ({ x, y: krone - H.ablageR, z, r: H.ablageR, mode: "fill" }));
-        let [lo, hi] = [hFuss, hFuss + 4 * Math.max(0.5, tiefe)];
-        for (let it = 0; it < 24 && Number.isFinite(hFuss); it++) {
-            const m = (lo + hi) / 2;
-            const F = fuelle(m);
-            let v = 0;
-            for (const [x, z, h] of gitter) v += Math.max(0, G.editHoehe(h, x, z, F) - h);
-            if (v < V) lo = m;
-            else hi = m;
-        }
-        const edits = abriss.slice();
-        if (Number.isFinite(hFuss) && V > 0) edits.push(...fuelle((lo + hi) / 2));
-        // die Rutschung trägt, was die Edit-Karte nahm (`_addVoxelEdit` verwirft außerhalb des Höhen-Bands)
-        const gelegt = edits.filter((ed, n) => this._addVoxelEdit(ed.x, ed.y, ed.z, ed.r, ed.mode, { w, von, n }));
+        const { edits, A: V, D } = G.bilanzEdits(flaeche, abriss, { x: fuss[0], z: fuss[1], dx: fx, dz: fz, achse: (qx, qz) => this._kegelAchse(qx, qz) }); // prettier-ignore
+        const gelegt = this._bilanzLegen(edits, V, D, (n) => ({ w, von, n }), `hang ${von}`);
         const rutsch = { x: c.x, z: c.z, V, tiefe, fuss, edits: gelegt, t: w };
         Z.rutsche.push(rutsch);
         c.fest = true;
@@ -1176,6 +1149,66 @@ class AnazhRealm_gelaende_boden {
         for (const n of Z.zellen.values())
             if (!n.fest && abriss.some((a) => Math.hypot(a.x - n.x, a.z - n.z) <= a.r)) n.fest = true;
         return true;
+    }
+
+    // DIE BILANZ LEGT (Rutschung und Spülung): die Edits in die Karte, jede mit ihrer Folge; DER NERV (Exner 1925, Steinritz 2024
+    // Gebiet 3: Ablage/Abtrag 0,92, Band ± 10 %) — still, solange die Bilanz hält und die Karte jede Edit nahm, sonst Ort, D/A und Täter
+    _bilanzLegen(edits, A, D, folge, ort) {
+        const G = globalThis.__gelaendeCore;
+        const gelegt = edits.filter((ed, n) => this._addVoxelEdit(ed.x, ed.y, ed.z, ed.r, ed.mode, folge(n)));
+        const riss = G.bilanzHaelt(A, D);
+        if (riss || gelegt.length !== edits.length)
+            this._bruchMelden(
+                `bilanz ${ort}: Ablage/Abtrag ${riss ? riss.wert.toFixed(2) : (D / Math.max(1e-9, A)).toFixed(2)} (Band 1 ± ${G.BILANZ.band}), Edits ${edits.length} → gelegt ${gelegt.length} · Täter gelaende-core bilanzEdits (platz7 C56)`
+            );
+        return gelegt;
+    }
+
+    // DAS WASSER IM GRABEN GRÄBT (planet.relief.wandel#1): ein Graben (`voxel_carve`), dessen Sohle unter dem Spiegel der Stelle liegt
+    // (`_waterLevelAt`, eine Funktion von Saat und Ort), führt Wasser der Tiefe h über das Gefälle S der Saat; die Schubspannung trägt
+    // nach Meyer-Peter & Müller 1948 Korn aus (gelaende-core `grabenSpuelung`), die Sohle sinkt um Δη nach `SPUEL.dauerS`, und was sie
+    // verlor, liegt am Auslauf hangab (`bilanzEdits`). Eine GESCHICHTE am Edit des Grabens: auf jeder Seite derselbe Akt in derselben
+    // Folge (`folge(n)` des DSL-Akts), danach gilt wieder die Edit-Karte. → { tiefeM, minuten, A, D } oder null (trocken, flach).
+    _grabenSpuelt(x, y, z, r, folge) {
+        const G = globalThis.__gelaendeCore;
+        const P = G && G.SPUEL;
+        if (!P || typeof this._waterLevelAt !== "function") return null;
+        const spiegel = this._waterLevelAt(x, z);
+        const h = Number(spiegel) - (y - r);
+        if (!Number.isFinite(h) || h <= 0) return null;
+        const { dx: fx, dz: fz, S } = this._kegelAchse(x, z);
+        if (!(S > 0)) return null;
+        const sp = G.grabenSpuelung(Math.min(h, r), S, P.kornMm, 2 * r);
+        if (!(sp.tiefeM > 0.005)) return null;
+        const K = this._voxelEditKarte();
+        const flaeche = (qx, qz) => G.editHoehe(this._terrainSaatY(qx, qz), qx, qz, G.editsAm(K, qx, qz) || []);
+        const abriss = [{ x, y: y - sp.tiefeM, z, r, mode: "carve" }];
+        const { edits, A, D } = G.bilanzEdits(flaeche, abriss, {
+            x: x + fx * (r + 1),
+            z: z + fz * (r + 1),
+            dx: fx,
+            dz: fz,
+            achse: (qx, qz) => this._kegelAchse(qx, qz),
+        });
+        this._bilanzLegen(edits, A, D, () => folge(), `graben ${Math.round(x)},${Math.round(z)}`);
+        return { tiefeM: sp.tiefeM, minuten: sp.minuten, A, D, tauStern: sp.tauStern };
+    }
+
+    // DIE ACHSE DES FÄCHERS (C56): hangab der Saat am Ort, −∇ über ±2 m — eine FUNKTION von Saat und Ort, kein gehaltener Wert:
+    // der Kegel-Edit trägt sie beim Setzen, nach dem Laden und im Worker aus derselben Rechnung (`kegelDicke` legt den Sektor
+    // um sie). → { dx, dz (Einheit, 0 auf ebener Saat), S (Gefälle) }
+    _kegelAchse(x, z) {
+        const e = 2;
+        const gx = this._terrainSaatY(x + e, z) - this._terrainSaatY(x - e, z);
+        const gz = this._terrainSaatY(x, z + e) - this._terrainSaatY(x, z - e);
+        const gl = Math.hypot(gx, gz);
+        return gl > 0 ? { dx: -gx / gl, dz: -gz / gl, S: gl / (2 * e) } : { dx: 0, dz: 0, S: 0 };
+    }
+    // der Kegel-Edit mit seiner Achse (eine Kopie; andere Edits unverändert)
+    _kegelMitAchse(e) {
+        if (!e || e.mode !== "kegel") return e;
+        const { dx, dz } = this._kegelAchse(e.x, e.z);
+        return { ...e, dx, dz };
     }
 
     // DIE RUTSCHUNG WIRKT (der Feld-Akt „hang", `_feldAktWirkt`, zu seinem Stempel `w` in der EINEN Folge): am Grund der Zelle unter
@@ -2213,6 +2246,10 @@ class AnazhRealm_gelaende_boden {
         const edits = meta && Array.isArray(meta.voxelEdits) ? meta.voxelEdits : null;
         const G = globalThis.__gelaendeCore;
         if (G.editKarteSteht(this._editKarte, edits)) return this._editKarte;
+        // ein geladener Kegel (der Stand trägt x, y, z, r) nimmt seine Achse aus dem Ort, bevor ein Leser ihn sieht
+        for (let i = 0; edits && i < edits.length; i++)
+            if (edits[i] && edits[i].mode === "kegel" && edits[i].dx === undefined)
+                edits[i] = this._kegelMitAchse(edits[i]);
         const gen = this._editGen || (this._editGen = () => (this._editGenZaehler = (this._editGenZaehler || 0) + 1));
         const span = this._voxelChunkConfig().span;
         return (this._editKarte = G.editKarte(this._editKarte, edits, span, gen));
@@ -4081,12 +4118,17 @@ class AnazhRealm_gelaende_boden {
         for (const e of eds) zelle.set(schluessel(e.x, e.z), (zelle.get(schluessel(e.x, e.z)) || []).concat(e));
         if (eds.length)
             wmU.voxelEdits = eds.map((e) => {
+                if (e.mode === "kegel") return { ...this._kegelMitAchse(e), y: this._terrainMacroSurfaceY(e.x, e.z) }; // y = Grund am Scheitel
                 const fuellt = e.mode === "fill";
                 let ref = e.y;
                 for (let i = -4; i <= 4; i += 4)
                     for (let j = -4; j <= 4; j += 4)
                         for (const f of zelle.get(schluessel(e.x + i, e.z + j)) || [])
-                            if ((f.mode === "fill") === fuellt && Math.hypot(f.x - e.x, f.z - e.z) < f.r)
+                            if (
+                                f.mode !== "kegel" &&
+                                (f.mode === "fill") === fuellt &&
+                                Math.hypot(f.x - e.x, f.z - e.z) < f.r
+                            )
                                 ref = fuellt ? Math.min(ref, f.y) : Math.max(ref, f.y);
                 return { ...e, y: this._terrainMacroSurfaceY(e.x, e.z) + e.y - ref };
             });

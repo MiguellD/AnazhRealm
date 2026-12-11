@@ -2928,9 +2928,9 @@ AnazhRealm._editPacken = function (P, j, e) {
     P.xyzr[j * 4] = e.x;
     P.xyzr[j * 4 + 1] = e.y;
     P.xyzr[j * 4 + 2] = e.z;
-    // das Ebnen (relief4) reist mit negativem Maß — das Bit des Modus kennt nur Graben und Aufschütten
-    P.xyzr[j * 4 + 3] = e.mode === "ebne" ? -e.r : e.r;
-    P.modus[j] = e.mode === "fill" ? 1 : 0;
+    // das Ebnen (relief4) reist mit negativem Maß und Bit 0, die Kegel-Decke (C56) mit negativem Maß und Bit 1
+    P.xyzr[j * 4 + 3] = e.mode === "ebne" || e.mode === "kegel" ? -e.r : e.r;
+    P.modus[j] = e.mode === "fill" || e.mode === "kegel" ? 1 : 0;
     // ein Edit ohne Autor (gesetzt vor der Herkunft, in einer Sitzung, die seither nie lud) reist ohne — der Leser nennt ihn
     P.wer[j] = typeof e.autor === "string" ? e.autor : "";
     P.akt[j] = P.wer[j] && Number.isInteger(e.akt) && e.akt > 0 ? e.akt : 0;
@@ -2956,7 +2956,7 @@ AnazhRealm._editsAusStand = function (k) {
             y: f(1),
             z: f(2),
             r: Math.abs(r),
-            mode: r < 0 ? "ebne" : modus[i >> 3] & (1 << (i & 7)) ? "fill" : "carve",
+            mode: modus[i >> 3] & (1 << (i & 7)) ? (r < 0 ? "kegel" : "fill") : r < 0 ? "ebne" : "carve",
         };
         const nr = h ? h.getUint16(i * 6, true) : AnazhRealm.EDIT_OHNE_HERKUNFT;
         if (nr !== AnazhRealm.EDIT_OHNE_HERKUNFT) {
