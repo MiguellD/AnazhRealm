@@ -2182,6 +2182,11 @@ if (require.main !== module && isMainThread) { /* als Modul geladen: nur Exporte
     const hPike = 40, hAbw = Math.abs(kP.randM / hPike - 1) * 100; let rDecke = 1, kl = new Set(); // Meteor 3DEP: der Rand 40 m über der Ebene
     for (let i = 0; i <= 400; i++) { const r = i / 100, G = P.kraterGrund(kP, r); if (r > 1 && G.auswurf >= 1) rDecke = r; kl.add(r > 1 ? (G.auswurf >= 0.5 ? 'auswurf' : 'ebene') : G.fels >= 0.5 ? 'fels' : 'brekzie'); }
     U.push({ name: 'Rand und Decke (Pike-Napf D 1170 m)', urteil: hAbw <= 25 && Math.abs(rDecke - 2) <= 0.5 && kl.size >= 4 ? 'GRÜN' : 'ROT', wert: 'Rand ' + kP.randM.toFixed(1) + ' m gegen Meteor 3DEP ' + hPike.toFixed(1) + ' m (' + hAbw.toFixed(1) + ' %) · Decke geschlossen bis ' + rDecke.toFixed(2) + ' R · Stoff-Klassen ' + kl.size, schwelle: '≤ 25 % · 2 ± 0,5 R · ≥ 4' });
+    // C34 der Schutt der Welt (planet-core kraterSchutt, den gelaende-core kraterY in aus.schutt legt): Anteil der Punkte mit Schutt ≥ 0,5
+    // (die Schwelle, ab der der Chunk Schutt zeigt) im Ring 1–2 R über den Grundriss (Melosh 1989: Decke geschlossen 1–2 R über den Rand) und jenseits 3 R
+    const sR = (von, bis) => { let n = 0, s = 0; for (let i = 0; i < 360; i++) for (let j = 0; j < 20; j++) { const a = (i * Math.PI) / 180, r = von + ((bis - von) * (j + 0.5)) / 20, k = Object.assign({ x: 0, z: 0 }, kP); n++; if (P.kraterSchutt(k, r * P.kraterUmriss(k, a), a) >= 0.5) s++; } return (100 * s) / n; };
+    const s12 = sR(1.02, 2), s3 = sR(3, 4), sB = sR(0, 0.5);
+    U.push({ name: 'Schutt der Welt (kraterSchutt, Pike-Napf D 1170 m)', urteil: s12 >= 80 && s3 === 0 ? 'GRÜN' : 'ROT', wert: 'Ring 1-2 R ' + s12.toFixed(1) + ' % · jenseits 3 R ' + s3.toFixed(1) + ' % · Boden 0-0,5 R ' + sB.toFixed(1) + ' %', schwelle: '≥ 80 % · 0 %' });
     // C34 das Relief aus der Saat (Shoemaker 1963 eckiger Grundriss, Melosh 1989 Hügel-Decke): Rand max/min 1,5 … 2,5, Decke bei 1,2 R
     // streut ≥ 10 %, der Wall aus Augenhöhe 1,7 m bei 2,6 R steht über der Ebene: Meteor Rand 45 m / 936 m = 2,75 Grad ± 25 % (Kring 2007)
     const kR = Object.assign({ x: 0, z: 0 }, kP), az = (r) => Array.from({ length: 360 }, (_, i) => P.kraterNapf(kR, r * P.kraterUmriss(kR, (i * Math.PI) / 180), (i * Math.PI) / 180)); // rho über dem Grundriss (C34)

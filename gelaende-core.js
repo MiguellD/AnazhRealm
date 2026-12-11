@@ -5708,7 +5708,7 @@
             if (aus && h2 !== h) aus.hang = aus.schutt = 0;
             h = h2;
         }
-        return kraterY(L, x, z, h);
+        return kraterY(L, x, z, h, aus);
     }
     // DER KRATER AN DER HÖHE (Karte 2 planet.geologie.einschlag#1): die Krater der Kachel einer Reise-Welt (planet-core `planetKrater`,
     // das Δ `krater` ihres Teils `ort`: x Ost, z Süd vom Ort, Durchmesser, Tiefe Rand–Boden, Rand, Zentralberg in m, schon um ihr Alter
@@ -5720,13 +5720,17 @@
     // (kein Teil) und eine Welt, die vor dem Gesetz geboren wurde (ihr Δ schrieb die Geburt EINMAL, ohne `krater`), tragen keinen Krater.
     const KRATER_GRUND = new WeakMap();
     let kraterRuhe = false;
-    function kraterY(L, x, z, h) {
+    // Den STOFF des Napfs (Blockschutt der Decke bis ≈ 2 R, Brekzie unter der Wand) legt planet-core `kraterSchutt` in `aus.schutt` —
+    // Chunk und `felsStoffPunkt` lesen ihn wie jeden Schutt (Melosh 1989: Decke geschlossen 1–2 R über den Rand, Dicke ~ (r/R)^-3).
+    function kraterY(L, x, z, h, aus) {
         if (kraterRuhe) return h;
         const T = ortDer(L).teil;
         const K = T && T.delta.krater;
         if (!K || !K.length) return h;
+        const PC = globalThis.__planetCore;
         let y = h;
         let hub = 0;
+        let schutt = 0;
         for (let i = 0; i < K.length; i++) {
             const k = K[i];
             const R = k.dM / 2;
@@ -5750,8 +5754,11 @@
                 }
                 y += (1 - glatt(1, 1.5, rho)) * (hc - y);
             }
-            hub += globalThis.__planetCore.kraterNapf(k, rho, Math.atan2(dz, dx)); // die Form trägt planet-core (C34: Napf nach Meteor Crater 3DEP, Relief aus der Saat)
+            const a = Math.atan2(dz, dx);
+            hub += PC.kraterNapf(k, rho, a); // die Form trägt planet-core (C34: Napf nach Meteor Crater 3DEP, Relief aus der Saat)
+            if (aus) schutt = Math.max(schutt, PC.kraterSchutt(k, rho, a));
         }
+        if (aus && schutt > aus.schutt) aus.schutt = schutt;
         y += hub;
         const boden = Math.min(h, L.baseHeight - 112);
         return y < boden ? boden - 8 * Math.tanh((boden - y) / 8) : y;
