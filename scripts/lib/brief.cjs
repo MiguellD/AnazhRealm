@@ -821,8 +821,15 @@ function wahlReihe(S, mutante = null) {
     if (mutante === "B zuerst") return [...B, ...A, ...C];
     if (mutante === "Apparat zuerst") return [...A, ...B, ...C];
     const AB = [...A, ...B];
-    return [...AB.filter(istWelt), ...C, ...AB.filter((x) => !istWelt(x))];
+    const o = mutante === "halb hinten" ? (L) => L : halbVorn;
+    return [...o(AB.filter(istWelt)), ...o(C), ...o(AB.filter((x) => !istWelt(x)))];
 }
+// (platz1, A56) ERST FERTIG MACHEN, DANN ANFANGEN: in jeder Klasse (Welt, C, Apparat) steht eine halbe Zeile (gelandet STUFE, offen) vor
+// jeder freien, eine ruhende (`ruhtVon`) hinter allen; sonst gilt die Reihe von PLAN.md. Bis hier wusste die Wahl nichts von halb: am
+// 11.12. standen 94 Stufen offen bei 2 gebuchten Sprossen, die halben hinter dem Deckel zog nur noch ihr Name. Anderson 2010 (Kanban:
+// „stop starting, start finishing“), Little 1961 (W = L / λ: halbe Ware im Lauf verlängert jede Durchlaufzeit). (rein, stabil)
+const halbRang = (x) => (x.ruht ? 2 : x.halb ? 0 : 1);
+const halbVorn = (L) => L.map((x, i) => [x, i]).sort(([a, i], [b, j]) => halbRang(a) - halbRang(b) || i - j).map(([x]) => x);
 function zugWahl(S, { neu, briefe = {}, leben = new Map(), koepfe = [], hier = null, zeile = null, ende = null }, jetzt = Date.now(), mutante = null) {
     // (platz7, A20a) eine Familie ist EINE Zeile: ein Platz, der irgendeine ihrer Kennungen nennt, hält sie
     const ids = (x) => x.familie || [x.id];
@@ -838,6 +845,9 @@ function zugWahl(S, { neu, briefe = {}, leben = new Map(), koepfe = [], hier = n
         const schon = !!(mein && mein.fuenf && jetzt - mein.um < BELEGT.lebenMs && meinLebt(ende, neu, mein, mutante) && zeileVon(mein.fuenf.gesetz).some((id) => ids(x).includes(id)));
         // (platz7, A20a) der Zähler der Läufe sperrt nie: die Zeile kommt mit ihrem Soll heute (`laeufe.hindernis`); Mutante „Zähler sperrt“
         if (mutante === "Zähler sperrt" && x.laeufe && !schon) return { nein: `${zeile} ruht` };
+        // (platz1, A56) DER VIERTE LAUF BRAUCHT EINEN NEUEN AUFTRAG: eine ruhende Zeile zieht auch ihr Name nicht — bis der Koordinator sie
+        // neu fasst (ein Wort mit ihrer Kennung oder ein freier Entwurf im INDEX); Mutante „Ruhe überhört“
+        if (x.ruht && !schon && mutante !== "Ruhe überhört") return { nein: `${zeile} ruht: ${x.ruht.n} Läufe ohne GRÜN in Folge (jüngster ${x.ruht.kopf || "verworfen"}) — neu fassen: ein freier Entwurf, dessen ${ENTWURF.ordner}/${ENTWURF.index} ${zeile} nennt, oder der Koordinator \`node scripts/werkbank.cjs wort "${zeile} neu: <Hindernis>" --an alle\`` }; // prettier-ignore
         return { x, schon };
     }
     const mein = briefe[neu];
@@ -846,17 +856,17 @@ function zugWahl(S, { neu, briefe = {}, leben = new Map(), koepfe = [], hier = n
             const x = offen.find((y) => ids(y).includes(id));
             if (x && frei(x)) return { x, schon: true };
         }
-    const ok = (y) => !y.ortHalter && !(mutante === "Zähler sperrt" && y.laeufe) && (!hier || y.geraet === "beide" || y.geraet === hier) && (mutante === "blind ziehen" ? !y.halter : frei(y)); // prettier-ignore
+    const ok = (y) => !y.ortHalter && !(mutante === "Zähler sperrt" && y.laeufe) && !(y.ruht && mutante !== "Ruhe überhört") && (!hier || y.geraet === "beide" || y.geraet === hier) && (mutante === "blind ziehen" ? !y.halter : frei(y)); // prettier-ignore
     const x = offen.find(ok);
     if (!x) return null;
     // der Zeuge des Nervs `wahlReihe`, am Wert, den der Zug setzt: ruht x, hält sie ein lebender Platz (ohne Mutante gefragt), oder steht
     // in der Reihe A → B → C eine freie Zeile vor ihr — es fragt nur die Zeilen VOR x, ohne Bruch kostet es nichts als diesen Gang
     const freiRein = (y) => !zeileBelegt({ ids: ids(y), neu, briefe, leben, koepfe, ende }, jetzt).length;
-    const okRein = (y) => !y.ortHalter && (!hier || y.geraet === "beide" || y.geraet === hier) && freiRein(y);
-    const R = wahlReihe(S, mutante);
+    const okRein = (y) => !y.ortHalter && !y.ruht && (!hier || y.geraet === "beide" || y.geraet === hier) && freiRein(y);
+    const R = wahlReihe(S, mutante === "halb hinten" ? null : mutante); // (A56) der Zeuge fragt die reine Reihe: halb vor frei
     const vorher = R.slice(0, Math.max(0, R.indexOf(x))).find(okRein);
     const h = freiRein(x) ? null : zeileBelegt({ ids: ids(x), neu, briefe, leben, koepfe, ende }, jetzt)[0];
-    const bruch = h ?`${h.wer} hält sie lebend` : vorher ? `die Reihe A → B → C gibt ${vorher.id} vor ihr frei` : R.includes(x) ? null : "sie steht nicht in der Reihe"; // prettier-ignore
+    const bruch = h ?`${h.wer} hält sie lebend` : x.ruht ? `sie ruht (${x.ruht.n} Läufe ohne GRÜN, jüngster ${x.ruht.kopf || "verworfen"})` : vorher ? `die Reihe A → B → C gibt ${vorher.id}${vorher.halb ? " (halb)" : ""} vor ihr frei` : R.includes(x) ? null : "sie steht nicht in der Reihe"; // prettier-ignore
     return { x, schon: false, ...(bruch ? { bruch } : {}) };
 }
 // der vorläufige Brief des Zugs: EIN Ereignis im Wort-Strom (es legt sich ins Brief-Buch und reist mit dem Wächter) — die fünf Zeilen folgen
@@ -1452,6 +1462,22 @@ function laeufeVon(laeufe, mutante = null) {
     const ohne = (laeufe || []).filter((l) => l.urteil !== "GRÜN");
     return ohne.length >= LAEUFE.soll && !(laeufe || []).some((l) => l.urteil === "GRÜN") ? { n: ohne.length, hindernis: hindernisVon(ohne.slice(0, LAEUFE.soll)) } : null; // prettier-ignore
 }
+// (platz1, A56) DIE RUHE NACH DEM DRITTEN LAUF: sind die jüngsten RUHE.laeufe Läufe einer Zeile alle ohne GRÜN und fasste sie seither
+// niemand neu, ruht sie — die Wahl zieht sie nicht, ihr Name auch nicht. Neu fasst sie ein WECKER, jünger als ihr jüngster Lauf: ein Wort
+// des Koordinators mit dem Griff „<id> neu“ (`wort "<id> neu: <Hindernis>"` — ein Wächter, der eine Zwischenpräsentation mit Kennungen
+// trägt, weckt nie) oder ein freier Entwurf (INDEX-Zeile mit bild.jpg), der ihre Kennung nennt. Bis hier lief B1d achtmal und B17 fünfmal
+// ohne GRÜN am selben Hang (11.12.). Band: Russell & Norvig 2010 (Neustart nach dem Plateau), Geduld 3 Läufe ≈ 3 Stunden. Funktion der
+// Linie (Erbe der SCHLANGE-Köpfe, Worte, Datum des Entwurfs), kein Zähler. (rein) `weck` [{ ms, text, griff }] → { n, kopf, seit } | null
+const RUHE = Object.freeze({ laeufe: 3 });
+const ruhendeVon = (S) => [...((S && S.A) || []), ...((S && S.B) || []), ...((S && S.jenseits) || [])].filter((x) => x.ruht);
+function ruhtVon(erbe, weck = [], ids = [], mutante = null) {
+    if (mutante === "ruht nie") return null;
+    const L = (erbe || []).slice(0, RUHE.laeufe);
+    if (L.length < RUHE.laeufe || L.some((l) => l.urteil === "GRÜN")) return null;
+    const seit = Number(L[0].ms) || 0;
+    const re = (griff) => new RegExp(`(?:^|[^\\w])(?:${ids.map((i) => String(i).replace(/[^\w]/g, "")).join("|")})(?!\\w)${griff ? "\\s+neu\\b" : ""}`); // prettier-ignore
+    return (weck || []).some((w) => Number(w.ms) > seit && re(w.griff).test(String(w.text || ""))) ? null : { n: L.length, kopf: L[0].kopf, seit };
+}
 const ZERLEGT_AUS = /\b(?:zerlegt )?aus ([AB]\d{1,4}[a-z]?)\b/;
 // (platz7, A20a; Koordinator 9.12. 21:3x: „Mutter und Teilzeilen fallen in der Liste zu EINER zusammen (A22/A22a, A20/A20a/A20b, B3/B3a/B3b
 // …): die jüngste offene trägt das Soll“) DIE FAMILIE EINER ZEILE: die Kennung ohne Buchstaben (A20b → A20), eine Zeile der Hand „zerlegt aus
@@ -1528,7 +1554,7 @@ function notizSchluss(x, koepfe = [], mutante = null) {
     const macher = (/^(?:LEHRE|GLIED|HALB|URTEIL|NUTZWERT|GRIFF) ([\w-]+\d): /m.exec(String(k.rumpf || "")) || [])[1] || "?";
     return { schluss: { schluessel: null, id: x.id, macher, kopf: k.h, halb, ms: Number(k.ms) || 0, notiz: true }, bruch: null };
 }
-function schlangeLesen(plan, worte, plaetze = [], geraet = null, koepfe = [], briefe = null, mutante = null, ortHalt = null, strom = [], cOrte = null) {
+function schlangeLesen(plan, worte, plaetze = [], geraet = null, koepfe = [], briefe = null, mutante = null, ortHalt = null, strom = [], cOrte = null, entwurf = []) {
     const S = { A: [], B: [], C: [], jenseits: [], zu: [], fehlt: [], vor: null };
     const zeilen = String(plan || "").split(/\r?\n/);
     const ab = zeilen.findIndex((z) => /^## SCHLANGE\b/.test(z));
@@ -1548,6 +1574,8 @@ function schlangeLesen(plan, worte, plaetze = [], geraet = null, koepfe = [], br
         return [s1, s2, s3].filter(Boolean).sort((a, b) => a.halb - b.halb || Number(b.ms) - Number(a.ms))[0] || null; // zu vor halb, dann der jüngste
     };
     const EI = erbeIndex(koepfe, briefe, strom);
+    // (A56) die Wecker einer ruhenden Zeile: Worte des Koordinators mit dem Griff „<id> neu“ und freie Entwürfe mit Bild (`entwurfIndexLesen`)
+    const weck = [...(strom || []).filter((w) => w && String(w.von || "") === "koordinator").map((w) => ({ ms: Number(w.um) || 0, text: String(w.text || ""), griff: true })), ...(entwurf || []).filter((e) => e.bild).map((e) => ({ ms: Number(e.ms) || 0, text: (e.zeilen || []).join(" ") }))]; // prettier-ignore
     // `basis` (C): eine Sprosse der Karte — sie trägt ihr Erbe, nie eine Familie, und liegt in der Tafel (S.C) oder dahinter (S.cWeiter)
     // (platz7, A20a) `M` die Glieder EINER Familie (Mutter und Zeilen der Hand, `familieWurzel`): je Glied der Schluss; die Familie liegt
     // als EINE Zeile — das jüngste offene Glied (`familieRang`) mit Kennung, Titel und Schlüssel, `familie` nennt alle Kennungen; ein Platz,
@@ -1579,13 +1607,10 @@ function schlangeLesen(plan, worte, plaetze = [], geraet = null, koepfe = [], br
         const oh = !h && ortHalt && x.ort ? ortHalt(x) : null;
         const erbe = erbeVon(x, EI, briefe);
         const lf = blk !== "C" ? laeufeVon(erbe, mutante) : null;
-        const y = { ...x, halter: h, ...(ids.length > 1 ? { familie: ids } : {}), ...(oh ? { ortHalter: oh } : {}), ...(s ? { halb: { kopf: s.kopf, macher: s.macher } } : {}), ...(erbe.length ? { erbe } : {}), ...(lf ? { laeufe: lf } : {}) }; // prettier-ignore
+        const ru = ruhtVon(erbe, weck, ids, mutante);
+        const y = { ...x, halter: h, ...(ids.length > 1 ? { familie: ids } : {}), ...(oh ? { ortHalter: oh } : {}), ...(s ? { halb: { kopf: s.kopf, macher: s.macher } } : {}), ...(erbe.length ? { erbe } : {}), ...(lf ? { laeufe: lf } : {}), ...(ru ? { ruht: ru } : {}) }; // prettier-ignore
         if (blk === "C") return void (S.C.length < SCHLANGE.C ? S.C : S.cWeiter).push(y);
-        // (platz8, Schlange A20) DER DECKEL GILT DER WAHL, NIE DEM NAMEN: eine Zeile jenseits des WIP-Limits liegt in `S.jenseits` — die
-        // oberste freie und die Tafel sehen sie nicht, `brief --zeile <id>` nimmt sie beim Namen
-        const voll = S[blk].length >= SCHLANGE[blk];
-        if (voll && mutante === "Deckel schneidet") return;
-        (voll ? S.jenseits : S[blk]).push(y);
+        S[blk].push(y); // der Deckel fällt nach der Ordnung (unten)
     };
     Object.defineProperty(S, "cWeiter", { enumerable: false, writable: true, value: [] });
     Object.defineProperty(S, "zuFalsch", { enumerable: false, writable: true, value: [] }); // (platz8, A24a) GRÜN ohne gemessenes Soll der Zeile
@@ -1612,6 +1637,15 @@ function schlangeLesen(plan, worte, plaetze = [], geraet = null, koepfe = [], br
         fam.get(w).M.push(x);
     }
     for (const { M, blk } of fam.values()) lege(M, blk);
+    // (platz8, Schlange A20) DER DECKEL GILT DER WAHL, NIE DEM NAMEN: eine Zeile jenseits des WIP-Limits liegt in `S.jenseits` — die
+    // oberste freie und die Tafel sehen sie nicht, `brief --zeile <id>` nimmt sie beim Namen. (platz1, A56) Er fällt NACH der Ordnung
+    // halb → frei → ruht (`halbVorn`): bis hier fiel er in der Reihe von PLAN.md, und eine halbe Zeile spät im Plan lag jenseits — offen,
+    // von keiner Wahl gesehen; Mutante „halb hinten“
+    for (const blk of ["A", "B"]) {
+        const L = mutante === "halb hinten" ? S[blk] : halbVorn(S[blk]);
+        S[blk] = L.slice(0, SCHLANGE[blk]);
+        if (mutante !== "Deckel schneidet") S.jenseits.push(...L.slice(SCHLANGE[blk]));
+    }
     // (platz8, A20a (2)) C IST ZIEHBAR: jede nächste ungebuchte Sprosse der Wortliste (die mit Maß-Wort zuerst) ist eine Zeile mit fester
     // Kennung (`cZeile`: C<Stelle in plan/worte.json>), Buch, Wort und Ort — als oberste freie und beim Namen. Bis hier trug C weder Buch
     // noch Ort, und `--zeile C1` wurde abgewiesen: kein freier Platz buchte je eine Sprosse aus der Schlange
@@ -1623,7 +1657,7 @@ function schlangeLesen(plan, worte, plaetze = [], geraet = null, koepfe = [], br
     for (const { s, i } of [...sp.filter(({ s }) => (s.woerter || []).length), ...sp.filter(({ s }) => !(s.woerter || []).length)]) lege([cZeile(s, i, buchJe, cOrte)], "C"); // prettier-ignore
     const hier = geraetVon(geraet);
     // (A20a (1)) der Vorschlag ist der Zug ohne Namen: dieselbe Reihe A → B → C, die oberste, die kein lebender Platz hält
-    S.vor = wahlReihe(S, mutante).find((x) => !x.halter && !x.ortHalter && (!hier || x.geraet === "beide" || x.geraet === hier)) || null; // prettier-ignore
+    S.vor = wahlReihe(S, mutante).find((x) => !x.halter && !x.ortHalter && !x.ruht && (!hier || x.geraet === "beide" || x.geraet === hier)) || null; // prettier-ignore
     // (A20a (7)) EINE Zahl: offen sind die Zeilen A und B (unter dem Deckel und jenseits), je Familie eine, ohne geschlossene
     S.offen = schlangeZahl(S).offen;
     return S;
@@ -1715,7 +1749,9 @@ const schlangeText = (S) =>
         // (A20a (7)) EINE Zahl vorn: offen n (A und B je Familie eine, ohne geschlossene), dazu die Reihe, nach der gezogen wird
         `  OFFEN ${S.offen ?? "?"} (zu ${(S.zu || []).length} · Karte ${((S.C || []).length + ((S.cWeiter || []).length))} Sprossen ziehbar) · Reihe A → B → C, die oberste, die kein lebender Platz hält${sollLesbar(S)}`, // prettier-ignore
         ...["A", "B", "C"].flatMap((b) => [`  ${b} (${S[b].length}/${SCHLANGE[b]})`, ...S[b].map((x) => `    ${x.ref ? x.ref + " " : ""}${x.id} · ${x.halter || (x.ortHalter ? `Ort hält ${x.ortHalter}` : "frei")}${x.halb ? ` · halb ${String(x.halb.kopf).slice(0, 8)} (${x.halb.macher})` : ""}${x.familie ? ` · Familie ${x.familie.join("/")}` : ""}${x.laeufe ? ` · ${x.laeufe.n} Läufe ohne GRÜN — SOLL HEUTE ${x.laeufe.hindernis || "ohne Zahl (das K des jüngsten Laufs)"}` : ""} ·${x.buch ? x.buch + " · " : ""}${x.titel}${x.ort ? ` · Ort ${x.ort}` : ""}${x.sprosse ? ` · Sprosse ${x.sprosse}` : ""} · ${x.geraet}`)]), // prettier-ignore
-        ...((S.jenseits || []).length ? [`  JENSEITS DES DECKELS (${S.jenseits.length}, nie die oberste freie, nur beim Namen \`brief --zeile <id> --name <macher>\`): ${S.jenseits.map((x) => `${x.id}${x.halter ? ` (${x.halter})` : ""}`).join(" · ")}`] : []), // prettier-ignore
+        ...((S.jenseits || []).some((x) => !x.ruht) ? [`  JENSEITS DES DECKELS (${S.jenseits.filter((x) => !x.ruht).length}, nie die oberste freie, nur beim Namen \`brief --zeile <id> --name <macher>\`): ${S.jenseits.filter((x) => !x.ruht).map((x) => `${x.id}${x.halter ? ` (${x.halter})` : ""}`).join(" · ")}`] : []), // prettier-ignore
+        // (A56) eine ruhende Zeile verschwindet nie: sie steht beim Namen mit ihren Läufen und dem EINEN Weck-Griff — Ruhe ist eine Funktion der Linie, kein Streichen
+        ...(ruhendeVon(S).length ? [`  RUHT (${ruhendeVon(S).length}, ${RUHE.laeufe} Läufe ohne GRÜN; wecken: \`node scripts/werkbank.cjs wort "<id> neu: <Hindernis>" --an alle\` als Koordinator oder ein freier Entwurf, dessen ${ENTWURF.ordner}/${ENTWURF.index} sie nennt): ${ruhendeVon(S).map((x) => `${x.id} (${x.ruht.n} Läufe, jüngster ${String(x.ruht.kopf || "verworfen").slice(0, 10)})`).join(" · ")}`] : []), // prettier-ignore
         ...(S.grok ? [`  GROK: offen ${S.grok.offen} · geliefert ${S.grok.geliefert} · letzte Lieferung ${S.grok.letzte || "–"} · ohne Bestellung an der Linie ${S.grok.fehlen}${S.grok.wort ? ` · Wort: ${S.grok.wort.text.slice(0, 100)}` : ""} · nächste: ${(S.grok.naechste || []).map((n) => n.punkt).join(", ")}`] : []), // prettier-ignore
         ...((S.zu || []).length ? [`  ZU (${S.zu.length}, geschlossen von der Landung): ${S.zu.map((x) => `${x.id} ${String(x.kopf).slice(0, 8)} (${x.macher})`).join(" · ")}`] : []), // prettier-ignore
         ...((S.zuFalsch || []).length ? [`  GRÜN OHNE SOLL DER ZEILE (${S.zuFalsch.length}, offen, halb): ${S.zuFalsch.map((x) => `${x.id} ${String(x.kopf).slice(0, 8)} (${x.macher}) fehlt ${x.offen.length}: ${x.offen[0].slice(0, 70)}`).join(" · ")}`] : []), // prettier-ignore
@@ -1867,7 +1903,7 @@ function schlangeHier(root, o = {}) {
         lebend = Object.entries((wb && wb.baeume) || {}).map(([p, B]) => ({ pfad: path.resolve(p), ...B }));
     } catch {}
     const ortHalt = (x) => (ortBelegt({ dateien: String(x.ort || "").match(ORT_DATEI) || [], neu: null, baum: "\0", gefragt, lebend, leben }).map((h) => macherVon(h.wer))[0] || null); // prettier-ignore
-    const S = schlangeLesen(zeig("origin/koordination:PLAN.md"), worte, plaetze, WL.GERAETE[WL.geraetHier()] || WL.geraetHier(), koepfe, briefe, null, ortHalt, FW ? [...FW.worte.values()] : [], cOrteVon(G)); // prettier-ignore
+    const S = schlangeLesen(zeig("origin/koordination:PLAN.md"), worte, plaetze, WL.GERAETE[WL.geraetHier()] || WL.geraetHier(), koepfe, briefe, null, ortHalt, FW ? [...FW.worte.values()] : [], cOrteVon(G), entwurfIndexLesen(path.dirname(gemeinsamerKlon(root)))); // prettier-ignore
     Object.defineProperty(S, "quellen", { enumerable: false, value: { koepfe, briefe: briefe || {}, leben, lebend, ende, F: FW, plaetze } });
     if (o.ohneGrok) return S;
     try {
@@ -2533,7 +2569,9 @@ function entwurfIndexLesen(klon) {
     let t = "";
     try { t = fs.readFileSync(path.join(o, ENTWURF.index), "utf8"); } catch { /* kein INDEX: nur die Ordner */ } // prettier-ignore
     const bild = (g) => fs.existsSync(path.join(o, g, "bild.jpg"));
-    const aus = t.split(/\r?\n/).map((z) => z.split(" · ").map((s) => s.trim())).filter((s) => s.length >= 2 && /^[a-z0-9][\w-]*$/.test(s[0]) && /\b[ABC]\d+/.test(s[1])).map((s) => ({ gegenstand: s[0], zeilen: s[1].split(/\s+/).filter((w) => /^[ABC]\d+[a-z]?$/.test(w)), datum: s[2] || null, bild: bild(s[0]) })); // prettier-ignore
+    // (A56) `ms` die Zeit des Bilds: ein Entwurf, jünger als der jüngste Lauf einer ruhenden Zeile, weckt sie (`ruhtVon`)
+    const ms = (g) => { try { return fs.statSync(path.join(o, g, "bild.jpg")).mtimeMs; } catch { return 0; } }; // prettier-ignore
+    const aus = t.split(/\r?\n/).map((z) => z.split(" · ").map((s) => s.trim())).filter((s) => s.length >= 2 && /^[a-z0-9][\w-]*$/.test(s[0]) && /\b[ABC]\d+/.test(s[1])).map((s) => ({ gegenstand: s[0], zeilen: s[1].split(/\s+/).filter((w) => /^[ABC]\d+[a-z]?$/.test(w)), datum: s[2] || null, bild: bild(s[0]), ms: ms(s[0]) })); // prettier-ignore
     let ord = [];
     try { ord = fs.readdirSync(o, { withFileTypes: true }).filter((d) => d.isDirectory() && bild(d.name)).map((d) => d.name); } catch { /* kein Ordner */ } // prettier-ignore
     for (const g of ord) if (!aus.some((e) => e.gegenstand === g)) aus.push({ gegenstand: g, zeilen: [], datum: null, bild: true });
@@ -2786,7 +2824,7 @@ function schlangeGesetzSelbsttest(worte = null) {
     const koepfe = [{ h: "b2b2b2b2c3", rumpf: `brief: …\n\nHALB brief2: 2 von 3 im Soll · offen: …\nSCHLANGE brief2: ${kA10}\n\nCo-Authored-By: x` }, { h: "29bf41b5dd", rumpf: `werkbank: Treppe\n\nSCHLANGE treppe1: ${kA2}` }, { h: "0ld0ld0ld0", rumpf: "alt\n\nSCHLANGE tuer4: S-A11-000000" }]; // prettier-ignore
     const SK = (m) => schlangeLesen(planH, worte, pl, "Radeon", koepfe, null, m);
     const sk = SK();
-    if (sk.zu.map((x) => `${x.id}:${x.kopf}`).join() !== "A2:29bf41b5dd" || sk.A.map((x) => x.id).join() !== "A1,A10,A11" || !sk.A[1].halb || sk.A[1].halb.kopf !== "b2b2b2b2c3" || !/ZU \(1, geschlossen von der Landung\): A2 29bf41b5 \(treppe1\)/.test(schlangeText(sk)) || !/A10 · brief2 · halb b2b2b2b2 \(brief2\)/.test(schlangeText(sk))) f.push(`Schlange A10: Schluss zu ${sk.zu.map((x) => x.id)} · offen ${sk.A.map((x) => x.id)} (Soll zu A2 · offen A1,A10 halb,A11)`); // prettier-ignore
+    if (sk.zu.map((x) => `${x.id}:${x.kopf}`).join() !== "A2:29bf41b5dd" || sk.A.map((x) => x.id).join() !== "A10,A1,A11" || !sk.A[0].halb || sk.A[0].halb.kopf !== "b2b2b2b2c3" || !/ZU \(1, geschlossen von der Landung\): A2 29bf41b5 \(treppe1\)/.test(schlangeText(sk)) || !/A10 · brief2 · halb b2b2b2b2 \(brief2\)/.test(schlangeText(sk))) f.push(`Schlange A10: Schluss zu ${sk.zu.map((x) => x.id)} · offen ${sk.A.map((x) => x.id)} (Soll zu A2 · offen A10 halb,A1,A11 — A56: halb vor frei)`); // prettier-ignore
     // (platz8, A24a, Rot zuerst) DER SCHLUSS AM SOLL: 1364f3189f schloss A24a GRÜN mit acht K-Zeilen der vierten Wand und keiner zum
     // Soll der Zeile (Rufe ≤ 100 · Ruf 40 ≤ 110 k · Ruf 80 ≤ 150 k an zwei Läufen anderer Plätze) — die Zeile bleibt offen, halb;
     // Mutante „Schluss blind“ schließt sie wie vorher
@@ -3009,7 +3047,30 @@ function wahlSelbsttest(worte) {
     const P3 = ["## SCHLANGE", ...Array.from({ length: 11 }, (_, i) => `- A${i + 1} · werkbank · Zeile ${i + 1} · Ort scripts/z${i + 1}.cjs · Gerät beide`)].join("\n"); // prettier-ignore
     const k3 = [1, 2].map((i) => ({ h: `ruh${i}00000000`, ms: J - i, rumpf: `werkbank: Lauf ${i} · SCHLANGE A3 stufe\n\nURTEIL p${i}: STUFE · 1 von 2 im Soll` })); // prettier-ignore
     const S3 = (m) => schlangeLesen(P3, worte, [], "Radeon", k3, null, m);
-    if (!((S3().A.find((x) => x.id === "A3") || {}).laeufe || {}).n || S3().A.map((x) => x.id).join() !== "A1,A2,A3,A4,A5,A6,A7,A8,A9,A10" || S3().jenseits.map((x) => x.id).join() !== "A11" || !/^ {2}A \(10\/10\)$/m.test(schlangeText(S3()))) f.push(`A20a (3): A3 mit zwei Läufen — A ${S3().A.map((x) => x.id)} · jenseits ${S3().jenseits.map((x) => x.id)}`); // prettier-ignore
+    if (!((S3().A.find((x) => x.id === "A3") || {}).laeufe || {}).n || S3().A.map((x) => x.id).join() !== "A3,A1,A2,A4,A5,A6,A7,A8,A9,A10" || S3().jenseits.map((x) => x.id).join() !== "A11" || !/^ {2}A \(10\/10\)$/m.test(schlangeText(S3()))) f.push(`A20a (3): A3 mit zwei Läufen — A ${S3().A.map((x) => x.id)} · jenseits ${S3().jenseits.map((x) => x.id)}`); // prettier-ignore
+    // (3b, platz1 A56) ERST FERTIG MACHEN: A11 landete STUFE (halb) — sie steht unter dem Deckel vor jeder freien, A10 rückt jenseits;
+    // die Wahl ohne Namen zieht A11, die Mutante „halb hinten“ legt sie jenseits und zieht A1 — der Zeuge nennt A11 (halb) vor ihr
+    const k3b = [{ h: "halb1100000", ms: J - 1, rumpf: "werkbank: Lauf · SCHLANGE A11 stufe\n\nURTEIL p1: STUFE · 1 von 2 im Soll" }];
+    const S3b = (m) => schlangeLesen(P3, { sprossen: [] }, [], "Radeon", k3b, null, m); // ohne C: die Apparat-Zeilen stehen oben (A21)
+    const z3b = zw(S3b()), z3h = zw(S3b("halb hinten"), {}, "halb hinten");
+    if (S3b().A[0].id !== "A11" || S3b().jenseits.map((x) => x.id).join() !== "A10" || (z3b.x || {}).id !== "A11" || wahlNerv(z3b, "p9")) f.push(`A56: halb vor frei — A ${S3b().A.map((x) => x.id)} · jenseits ${S3b().jenseits.map((x) => x.id)} · Zug ${(z3b.x || {}).id} · Nerv ${wahlNerv(z3b, "p9") || "still"}`); // prettier-ignore
+    if ((z3h.x || {}).id === "A11" || !S3b("halb hinten").jenseits.some((x) => x.id === "A11")) f.push("A56: die Mutante „halb hinten“ blieb grün"); // prettier-ignore
+    // (3c, A56) A3 lief DREIMAL ohne GRÜN: sie ruht (jenseits) — die Wahl zieht A2 (tuer4 hält A1), ihr Name wird abgewiesen; ein Wort des Koordinators oder ein
+    // freier Entwurf mit A3, jünger als ihr Lauf, weckt sie; ein Wort eines Machers weckt nicht; Mutante „ruht nie“
+    const k3c = [1, 2, 3].map((i) => ({ h: `ruh${i}00000000`, ms: J - i, rumpf: `werkbank: Lauf ${i} · SCHLANGE A3 stufe\n\nURTEIL p${i}: STUFE · 1 von 2 im Soll` })); // prettier-ignore
+    const S3c = (m, strom = [], ent = []) => schlangeLesen(P3, { sprossen: [] }, [], "Radeon", k3c, null, m, null, strom, null, ent);
+    const nein3 = zw(S3c(), { zeile: "A3" }).nein || "";
+    const wach = [S3c(null, [{ von: "koordinator", um: J, text: "A3 neu fassen: das Hindernis ist die Kante" }]), S3c(null, [], [{ gegenstand: "kante", zeilen: ["A3"], bild: true, ms: J }])].map((S) => (S.A.find((x) => x.id === "A3") || {}).ruht); // prettier-ignore
+    const schlaf = [S3c(null, [{ von: "p7", um: J, text: "A3 lief" }]), S3c(null, [{ von: "koordinator", um: J - 5, text: "A3 alt" }]), S3c(null, [{ von: "koordinator", um: J, text: "A33 neu" }]), S3c(null, [{ von: "koordinator", um: J, text: "Tor 1: A3 steht hinter A2" }]), S3c(null, [{ von: "andon", um: J, text: "ZWISCHENPRÄSENTATION p9: A3 neu" }])].map((S) => !!S.jenseits.concat(S.A).find((x) => x.id === "A3").ruht); // prettier-ignore
+    const t3c = schlangeText(S3c());
+    if (!/^ {2}RUHT \(1, .*wort "<id> neu: <Hindernis>".*\): A3 \(3 Läufe, jüngster /m.test(t3c) || /JENSEITS DES DECKELS[^\n]*A3/.test(t3c)) f.push(`A56: die ruhende A3 verschwand aus der Tafel oder steht ohne Weck-Griff: ${t3c.split("\n").filter((l) => /A3\b|RUHT|JENSEITS/.test(l)).join(" | ")}`); // prettier-ignore
+    if (!/^A3 ruht: 3 Läufe ohne GRÜN/.test(nein3) || (zw(S3c()).x || {}).id !== "A2" || S3c().vor.id !== "A1" || S3c().jenseits.map((x) => x.id).join() !== "A3" || wach.some(Boolean) || schlaf.join() !== "true,true,true,true,true") f.push(`A56: A3 ruht nach drei Läufen — Name ${nein3 || "gezogen"} · Zug ${(zw(S3c()).x || {}).id} · jenseits ${S3c().jenseits.map((x) => x.id)} · geweckt ${wach} · schläft ${schlaf}`); // prettier-ignore
+    if ((zw(S3c("ruht nie"), { zeile: "A3" }, "ruht nie").x || {}).id !== "A3" || (zw(S3c(), { zeile: "A3" }, "Ruhe überhört").x || {}).id !== "A3") f.push("A56: die Mutante „ruht nie“ oder „Ruhe überhört“ blieb grün"); // prettier-ignore
+    // der Nerv wahlReihe: zieht die Mutante „Ruhe überhört“ die ruhende A3 (allein in der Schlange, ohne C), feuert er; ohne Mutante zieht
+    // der Platz nichts
+    const S3s = schlangeLesen(["## SCHLANGE", "- A3 · werkbank · Zeile 3 · Ort scripts/z3.cjs · Gerät beide"].join("\n"), { sprossen: [] }, [], "Radeon", k3c); // prettier-ignore
+    const n3s = wahlNerv(zw(S3s, {}, "Ruhe überhört"), "p9") || "";
+    if (!/^NERV wahlReihe: p9 zog A3 — sie ruht/.test(n3s) || zugWahl(S3s, { neu: "p9", briefe: br, leben: lb(br), hier: "radeon" }, J + 10)) f.push(`A56: der Nerv wahlReihe an der ruhenden A3 — provoziert ${n3s || "still"}`); // prettier-ignore
     // (4) p5 hält B1, lebt nach dem Wort, aber sein Platz schloss nach dem Brief (Heim-Ende J+5): er hält nichts; ein Ende vor dem Brief zählt nicht
     const b4 = { p5: { um: J, fuenf: { gesetz: "B1 der Schlange" } } };
     const zb = (ende, m = null) => zeileBelegt({ briefe: b4, leben: lb(b4), ende }, J + 10, m).map((x) => x.id).join();
