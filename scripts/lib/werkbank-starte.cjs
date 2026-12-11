@@ -63,7 +63,7 @@ async function starte() {
     // DIE ÜBERGABE: das Profil des lebenden Browsers nennt die alte Tür (`/status` · `boot.profil`) — die erste Geburt übernimmt ihn
     let uebernimm = null;
     if (UEBERGABE) {
-        const alt = await werkbankRuf(PORT, "/status").catch((e) => ({ fehler: e.message }));
+        const alt = await require("./welt-boot.cjs").geraetStatus(PORT).catch((e) => ({ fehler: e.message })); // (A39d) Profil = Pfad dieses Geräts
         if (!alt.boot || !alt.boot.profil) throw new Error(`start --uebergabe: die Tür :${PORT} nennt kein Profil — ${String(alt.fehler || JSON.stringify(alt)).slice(0, 300)}`); // prettier-ignore
         // ein Browser, den die alte Tür als Kind startete (ihr Code vor der Übergabe), stürbe mit ihrem Ende (der Job des Prozesses unter
         // Windows) — die Welt fiele: dann KEINE Übergabe, sondern das Wort, was zuerst geschehen muss

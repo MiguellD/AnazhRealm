@@ -154,9 +154,11 @@ async function studioFensterFallen(sag, port = PORT) {
     }
 }
 async function browserAnschluss(port, wer) {
-    const s = await werkbankRuf(port, "/status");
+    const s = await require("./welt-boot.cjs").geraetStatus(port); // (A39d) das Profil ist ein Pfad DIESES Geräts: gefragt wird seine Tür
     const profil = s && s.boot && s.boot.profil;
     if (!profil) throw new Error(`${wer}: die Werkbank :${port} nennt kein Profil — ${JSON.stringify(s).slice(0, 160)}`);
+    const fremd = require("./welt-boot.cjs").profilHier(profil, fs.existsSync, port);
+    if (fremd) throw new Absage(`${wer}: ${fremd}`, { hilfe: "" });
     let dt;
     try {
         dt = fs.readFileSync(path.join(profil, "DevToolsActivePort"), "utf8").split(/\r?\n/);
@@ -466,6 +468,15 @@ function blickSelbsttest() {
     } catch (e) {
         f.push(`der Code des Blicks lässt sich nicht lesen: ${e.message}`);
     }
+    // (A39d) der Pfad eines Geräts wird an seinem Gerät gelesen: `/status` mit `GERAET_HIER` bleibt an jedem Heim hier (null); die Mutante
+    // „das Profil reist“ (ohne Wahl) geht am Meister-Heim an die Tausch-Tür und muss feuern; der Nerv geraet-reist feuert am fremden Pfad
+    const WB = require("./welt-boot.cjs");
+    const tausch = { host: "LAPTOP-OMEN", port: 4851 };
+    const heime = { "Heim Meister": { host: null, port: 4496, quelle: "Heim Radeon", tausch }, "Heim OMEN": { host: "LAPTOP-OMEN", port: 4851, quelle: "Heim OMEN" }, "ohne Heim": { host: null, port: 4496, quelle: "Standard" }, "--geraet": { host: "LAPTOP-OMEN", port: 4851, quelle: "--geraet", tausch } }; // prettier-ignore
+    for (const [name, z] of Object.entries(heime)) if (WB.fernDesRufs(() => z, "/status", WB.GERAET_HIER, null) !== null) f.push(`geraet-reist: /status mit GERAET_HIER verließ das Gerät (${name})`);
+    if (WB.fernDesRufs(() => heime["Heim Meister"], "/status", null, null) !== "LAPTOP-OMEN") f.push("Mutante „das Profil reist“ feuert nicht: /status ohne Wahl blieb am Meister-Heim hier — der Fall prüft nichts");
+    if (!WB.profilHier("X:/nirgends/profil", () => false, 4496)) f.push("der Nerv geraet-reist schwieg am fremden Profil");
+    if (WB.profilHier("C:/hier/profil", () => true, 4496) !== null) f.push("der Nerv geraet-reist feuerte am eigenen Profil");
     return f;
 }
 

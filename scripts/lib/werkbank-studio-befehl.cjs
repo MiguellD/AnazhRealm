@@ -502,7 +502,7 @@ async function studioBefehl(a) {
         try {
             meister = studioMeister();
         } catch {}
-        const l = meister ? await werkbankRuf(meister, "/lesen", { code: "return typeof r._werkstattListe === 'function' ? r._werkstattListe() : null" }).catch((e) => ({ fehler: e.message })) : null; // prettier-ignore
+        const l = meister ? await werkbankRuf(meister, "/lesen", { code: "return typeof r._werkstattListe === 'function' ? r._werkstattListe() : null" }, undefined, null, STUDIO_HIER).catch((e) => ({ fehler: e.message })) : null; // prettier-ignore
         if (l && Array.isArray(l.ergebnis)) for (const x of l.ergebnis) z.push(`REITER :${meister} ${x.name} · ${x.baum ? (x.macher ? x.macher + " · " : "") + x.baum : "Welt"} · Zug ${x.zug ?? "-"} · ${x.urteil || "ohne Urteil"}${x.sek != null ? " " + x.sek + " s" : ""}${x.vorn ? " · VORN" : ""}${x.lebt ? "" : " · ruht (Rahmen frei)"}`); // prettier-ignore
         else if (meister) z.push(`REITER :${meister} — die Liste der Werkstatt kam nicht (${(l && (l.fehler || JSON.stringify(l.ergebnis))) || "?"})`);
         return console.log(z.length ? z.join("\n") : "STUDIO: kein Slave an den Türen 4470–4479");
@@ -545,7 +545,10 @@ async function studioBefehl(a) {
     if (!(await lebt())) {
         // der Slave braucht die Hauptwerkbank: steht sie nicht, EIN Satz mit der Start-Zeile — kein eigener Browser, kein Rückfall
         const meister = studioMeister();
-        const s = await werkbankRuf(meister, "/status").catch(() => null);
+        // (A39d) das Profil ist ein Pfad DIESES Geräts: gefragt wird seine Tür (`geraetStatus`), ein fremder Pfad ist sofort eine Absage
+        const s = await require("./welt-boot.cjs").geraetStatus(meister).catch(() => null);
+        const fremd = s && s.boot && s.boot.profil ? require("./welt-boot.cjs").profilHier(s.boot.profil, fs.existsSync, meister) : null;
+        if (fremd) throw new Absage(`studio: ${fremd} — der Halter fände dort keinen Browser`);
         // eine Tür, die antwortet, ist eine Tür — auch wenn ihre Welt lädt (`statusSeite`); „keine Hauptwerkbank“ nur, wo keine antwortet
         if (s && !(s.boot && s.boot.profil)) throw new Error(`studio: die Tür :${meister} antwortet, nennt aber kein Profil ihres Browsers — ${JSON.stringify(s).slice(0, 200)}`); // prettier-ignore
         if (!s) throw new Absage(`studio: an der Tür :${meister} steht keine Hauptwerkbank — das Studio öffnet nur als Fenster in ihrem Browser; sie steht mit \`node scripts/werkbank.cjs start --echt --port ${meister}\``); // prettier-ignore
