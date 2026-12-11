@@ -1404,7 +1404,8 @@ function halterGesetz(ich, andere, jetzt) {
                 continue;
             }
             const s = baumStart(A);
-            if (Number.isFinite(s) && baumVor({ s, wer: A.wer }, mein)) halter.push({ d, wer: A.wer, geraet: A.geraet, baum: A.baum, seit: s, meinSeit: Number.isFinite(baumStart(ich)) ? mein.s : null, ichWer: mein.wer }); // prettier-ignore
+            const meine = M.hunks.filter((m) => oh.some((h) => hunksStossen(h, m)));
+            if (Number.isFinite(s) && baumVor({ s, wer: A.wer }, mein)) halter.push({ d, wer: A.wer, geraet: A.geraet, baum: A.baum, seit: s, meinSeit: Number.isFinite(baumStart(ich)) ? mein.s : null, ichWer: mein.wer, seine: oh, meine, basis: A.basis || (A.T && A.T.basis) || null, meinBasis: (ich && ich.basis) || null }); // prettier-ignore
         }
     }
     return { halter, gefallen: [...gefallen.values()] };
@@ -1535,19 +1536,48 @@ function halterTatsachen(blatt, baum, dateien, auchIch = false, jetzt = Date.now
 // den Baum) und VON HAUS AUS die eigene Kennung des Rufers — über die Hand tut ein Macher seine Tat im Gast-Baum am Heim, sein eigener
 // Baum am Gerät hält dieselben Bücher früher offen; vorher sperrte er sich selbst und musste sich mit `--auf <sich>` übernehmen
 const halterAuf = (aufText, ich, vererbt = []) => new Set([...String(aufText || "").split(","), ...vererbt, ich || ""].map((x) => String(x).trim().toLowerCase()).filter(Boolean)); // prettier-ignore
+// (rein bis auf `ich.git`) ein fremder Arbeiter aus dem Raum → ein Eintrag für `halterGesetz`: seine Hunks [[lo, hi]] (1e9 = bis ans Ende)
+// der Tat-Dateien auf die Basis des Rufers abgebildet durch `git diff -U0 <seine Basis> <meine>`; kennt der Rufer seine Basis nicht (nicht
+// geholt, git warf) oder fehlt eine Basis, hält jede seiner Tat-Dateien ganz — nie still offen
+function fremdAbbilden(A, ich, dateien) {
+    const roh = Object.fromEntries(dateien.filter((d) => Array.isArray(A.roh[d]) && A.roh[d].length).map((d) => [d, A.roh[d].map(([lo, hi]) => [lo, hi >= 1e9 ? Infinity : hi, A.start])])); // prettier-ignore
+    const gleich = A.basis && ich.basis && A.basis === ich.basis;
+    let ab = gleich ? {} : null;
+    if (!gleich && A.basis && ich.basis && typeof ich.git === "function" && Object.keys(roh).length) {
+        const diff = ich.git("diff", "-U0", "--no-color", "--no-ext-diff", "--no-renames", A.basis, ich.basis, "--", ...Object.keys(roh));
+        if (diff != null) ab = hunksVoll(diff);
+    }
+    const D = {};
+    for (const [d, hs] of Object.entries(roh)) D[d] = { seit: A.start, hunks: ab ? (ab[d] ? hs.map((h) => [...bereichAbbilden(h, ab[d]), h[2]]) : hs) : [[1, Infinity, A.start]] }; // prettier-ignore
+    return { baum: A.baum, wer: A.wer, geraet: A.geraet, lebt: A.lebt, basis: A.basis, start: A.start, dateien: D, ganz: !ab };
+}
 // `blatt` das Wunden-Blatt, `baum` der Pfad des Rufers, `buecher` [{ d, buch }] die Dateien der Tat, `tatsachen` (blatt, baum, dateien, auchIch, jetzt) →
 // { ich, andere } (der Selbsttest legt sie rein hinein) → [{ d, buch, wer, geraet, baum, seit, meinSeit }]; `.gefallen` nennt die Toten
 // mit ihrem Patch
 function halterVon(blatt, baum, buecher, jetzt, stillMs = 120e3, tatsachen = halterTatsachen, wortLog = WORT_LOG) {
     if (!blatt || !buecher.length) return [];
     const buchVon = new Map(buecher.map((x) => [x.d, x.buch]));
-    // fremde Geräte: der Raum trägt nur ihre Bücher — dort hält das Buch, wer gehört wurde und früher öffnete (die eigene erste Änderung
-    // liest dann auch git, sonst stünde der Rufer nach jedem Rebase wieder hinten)
+    // FREMDE GERÄTE HALTEN AN DER BERÜHRUNG, NIE AM BUCH (werkzeug2 11.12., Schlange A57; der Fall 11.12.: platz1 im Gast-Baum der OMEN an Basis
+    // 283efa3e78 mit Hunks 6442 · 7098 · 7270 · 14017 in gelaende-core.js, platz5@MiguellD an Basis 1a0c7d572e mit 2522 · 2541 · 14138 —
+    // kein Hunk näher als 100 Zeilen, git hätte sauber gemischt, das Buch verweigerte doch): der Raum trägt je Arbeiter seine Basis und seine
+    // Hunks (werkbank-werk-baum `dateien`), sie gehen auf die Basis des Rufers abgebildet durch DASSELBE Gesetz wie ein Baum des eigenen
+    // Geräts — es lebt, wer gehört wurde und nicht im Ende-Blatt steht. Ein alter Stand ohne Hunks hält noch am Buch, beim Namen „nach dem
+    // Buch“; der Rang ist das früheste seiner Bücher (platz6 10.12.)
     const fremd = [];
-    for (const { d, buch } of buecher)
-        for (const [g, F] of Object.entries(blatt.fremd || {}))
-            if (F && jetzt - F.gehoert < stillMs) for (const a of F.arbeiter || []) if ((a.buecher || []).includes(buch) && Number.isFinite(a.seit && a.seit[buch])) fremd.push({ d, buch, wer: a.name, geraet: g, baum: a.baum || null, seit: a.seit[buch] }); // prettier-ignore
-    const { ich, andere } = tatsachen(blatt, baum, buecher.map((x) => x.d), fremd.length > 0, jetzt);
+    const fremdAndere = [];
+    for (const [g, F] of Object.entries(blatt.fremd || {})) {
+        if (!F || !(jetzt - F.gehoert < stillMs)) continue;
+        const tot = new Set((F.beendet || []).map((b) => b && b.name));
+        for (const a of F.arbeiter || []) {
+            const treffen = buecher.filter(({ buch }) => (a.buecher || []).includes(buch) && Number.isFinite(a.seit && a.seit[buch]));
+            if (!treffen.length) continue;
+            const start = Math.min(...Object.values(a.seit).filter(Number.isFinite));
+            if (a.dateien && typeof a.dateien === "object") fremdAndere.push({ baum: a.baum || null, wer: a.name, geraet: g, lebt: !tot.has(a.name), basis: a.basis || null, start, roh: a.dateien }); // prettier-ignore
+            else for (const { d, buch } of treffen) fremd.push({ d, buch, wer: a.name, geraet: g, baum: a.baum || null, seit: a.seit[buch], nachBuch: true }); // prettier-ignore
+        }
+    }
+    const { ich, andere } = tatsachen(blatt, baum, buecher.map((x) => x.d), fremd.length + fremdAndere.length > 0, jetzt);
+    for (const A of fremdAndere) andere.push(fremdAbbilden(A, ich, buecher.map((x) => x.d)));
     const G = halterGesetz(ich, andere, jetzt);
     const aus = G.halter.map((h) => ({ ...h, buch: buchVon.get(h.d) }));
     const gefallen = G.gefallen.map((g) => {
@@ -1558,7 +1588,7 @@ function halterVon(blatt, baum, buecher, jetzt, stillMs = 120e3, tatsachen = hal
             return { ...g, patch: null, fehler: `der Patch fiel nicht: ${e.message}` };
         }
     });
-    // fremde Geräte: der Rang ist das früheste ihrer Bücher, derselbe Platz in derselben Ordnung der Bäume (platz6 10.12.)
+    // ein alter fremder Stand ohne Hunks: der Rang ist das früheste seiner Bücher, derselbe Platz in derselben Ordnung der Bäume
     const m = baumStart(ich);
     const mein = { s: Number.isFinite(m) ? m : jetzt, wer: ich.wer };
     for (const x of fremd) {
@@ -1577,7 +1607,12 @@ function halterZeile(tat, h) {
     const je = new Map();
     for (const x of h) je.set(x.d, [...(je.get(x.d) || []), x]);
     const wer = [...new Set(h.map((x) => x.wer))];
-    return `AUSGECHECKT — ${tat} verweigert: ${[...je].map(([d, l]) => `${d} hält ${[...new Set(l.map((x) => `${x.wer}@${x.geraet}${x.baum ? ` (Baum ${x.baum})` : ""} seit ${t(x.seit)}`))].join(" · ")}`).join(" · ")} — ${h.some((x) => Number.isFinite(x.meinSeit)) ? `dein Baum begann ${t(Math.min(...h.filter((x) => Number.isFinite(x.meinSeit)).map((x) => x.meinSeit)))}` : "dein Baum hält nichts offen"}; seine Zeilen berühren die deines Zugs (git xdiff, Abstand 0) und sein Platz lebt. REIHENFOLGE an der Datei (die Bäume nach ihrer ersten Änderung, wait-die): 1. ${wer.join(" · ")} landet · 2. du setzt danach vorwärts auf (\`git fetch origin; git rebase origin/welt\`) und rufst erneut — seine Landung nimmt seine Zeilen aus dem Spiel, die Linie sagt es, warte auf kein Wort; vorher frei nur, wenn er seine Änderung zurücknimmt (\`git checkout -- <datei>\` in seinem Baum)${h.nerv ? ` · ${h.nerv}` : ""}`; // prettier-ignore
+    // die Berührung beim Namen: seine Zeilen und deine, je an ihrer Basis (der Täter liest, WO zwei Züge sich treffen, nie nur DASS)
+    const zr = ([lo, hi]) => (hi === Infinity ? `${Math.max(1, Math.floor(lo))}–Ende` : lo % 1 ? `nach ${Math.floor(lo)}` : lo === hi ? `${lo}` : `${lo}–${hi}`); // prettier-ignore
+    const bs = (b) => (b ? String(b).slice(0, 10) : "?");
+    const wo = h.filter((x) => x.seine && x.meine).map((x) => `${x.d}: seine ${x.seine.map(zr).join(", ")} (Basis ${bs(x.basis)}) an deinen ${x.meine.map(zr).join(", ")} (Basis ${bs(x.meinBasis)})`); // prettier-ignore
+    const buch = [...new Set(h.filter((x) => x.nachBuch).map((x) => `${x.wer}@${x.geraet}`))];
+    return `AUSGECHECKT — ${tat} verweigert: ${[...je].map(([d, l]) => `${d} hält ${[...new Set(l.map((x) => `${x.wer}@${x.geraet}${x.baum ? ` (Baum ${x.baum})` : ""} seit ${t(x.seit)}`))].join(" · ")}`).join(" · ")} — ${h.some((x) => Number.isFinite(x.meinSeit)) ? `dein Baum begann ${t(Math.min(...h.filter((x) => Number.isFinite(x.meinSeit)).map((x) => x.meinSeit)))}` : "dein Baum hält nichts offen"}; ${h.some((x) => !x.nachBuch) ? `seine Zeilen berühren die deines Zugs (git xdiff, Abstand 0${wo.length ? ` — ${wo.join(" · ")}` : ""}) und sein Platz lebt` : "sein Platz lebt"}${buch.length ? `; ${buch.join(" · ")} hält NACH DEM BUCH — sein Stand trägt keine Hunks (ein alter Wächter an seinem Gerät), die Berührung ist dort nicht lesbar` : ""}. REIHENFOLGE an der Datei (die Bäume nach ihrer ersten Änderung, wait-die): 1. ${wer.join(" · ")} landet · 2. du setzt danach vorwärts auf (\`git fetch origin; git rebase origin/welt\`) und rufst erneut — seine Landung nimmt seine Zeilen aus dem Spiel, die Linie sagt es, warte auf kein Wort; vorher frei nur, wenn er seine Änderung zurücknimmt (\`git checkout -- <datei>\` in seinem Baum)${h.nerv ? ` · ${h.nerv}` : ""}`; // prettier-ignore
 }
 // DER NERV DER ORDNUNG (platz6 10.12., Schlange A21; rein, O(1) je Halter, auf den Werten, die das Gesetz ohnehin rechnet): ein Halter,
 // dessen Baum NICHT vor dem des Rufers steht, ist ein möglicher Kreis — Coffman, Elphick, Shoshani 1971 (Computing Surveys 3(2) 70):
@@ -1905,7 +1940,7 @@ function ohrSelbsttest(mutante = null) {
 // dieselben drei Zeilen 15412–15415 ungelandet, seit 01:35) → scheibe1 landet SOFORT, tuer10 fällt beim Namen, tuer9 (kein Zeilen-
 // Kontakt) bleibt ungenannt. Die Mutanten: „tote-halten“ (der Platz zählt nicht), „je-datei“ (jede Zeile berührt jede), „rebase-uhr“ (die
 // erste Änderung ist der Augenblick nach dem Rebase; dazu der Letzte, der verhungert: reise1 berührt scheibe1s Zeilen ab 01:50)
-const HALTER_MUTANTEN = Object.freeze(["tote-halten", "je-datei", "rebase-uhr", "datei-ordnung"]);
+const HALTER_MUTANTEN = Object.freeze(["tote-halten", "je-datei", "rebase-uhr", "datei-ordnung", "buch-haelt"]);
 function halterSelbsttest(mutante = null) {
     const f = [];
     const N = (hm) => Date.parse(`2026-12-09T${hm}:00`);
@@ -1944,6 +1979,29 @@ function halterSelbsttest(mutante = null) {
     if (!hunksStossen([5, 5], [6, 6]) || hunksStossen([5, 5], [7, 7]) || !hunksStossen([5.5, 5.5], [5.5, 5.5]) || hunksStossen([5.5, 5.5], [7, 7])) f.push("hunksStossen: anstoßen (Abstand 0) ist ein Konflikt, eine trennende Zeile nicht"); // prettier-ignore
     const ab = [[0, 0, 1, 3], [20, 2, 23, 1]];
     if (bereichAbbilden([10, 12], ab).join() !== "13,15" || bereichAbbilden([21, 21], ab).join() !== "23,23" || bereichAbbilden([30, 30], ab).join() !== "32,32") f.push(`bereichAbbilden: ${[bereichAbbilden([10, 12], ab), bereichAbbilden([21, 21], ab), bereichAbbilden([30, 30], ab)].join(" · ")}`); // prettier-ignore
+    // DER FALL 11.12. (werkzeug2, A57; Fund d42fe824be): platz1 im Gast-Baum der OMEN (Basis 283efa3e78, Hunks 6442 · 7098 · 7270 · 14017
+    // in gelaende-core.js) tauscht, platz5@MiguellD (Basis 1a0c7d572e, Hunks 2522 · 2541 · 14138, früher) hält dasselbe Buch — zwischen
+    // den Basen fügte die Linie 30 Zeilen nach 100 ein. Kein Hunk berührt → 0 Halter; ein Hunk an 13980–13988 (abgebildet 14010–14018) → hält,
+    // die Absage nennt beide Zeilen und beide Basen; im Ende-Blatt → 0 Halter; die Basis unbekannt → die Datei hält ganz. Die Mutante
+    // „buch-haelt“: der Stand trägt keine Hunks (der Raum vor A57) — dann hält das Buch, und der Fall 11.12. verweigert wieder
+    const E = (hm) => Date.parse(`2026-12-11T${hm}:00`);
+    const B1 = `1a0c7d572e${"0".repeat(30)}`;
+    const B2 = `283efa3e78${"0".repeat(30)}`;
+    const linie = `diff --git a/${GK} b/${GK}\n--- a/${GK}\n+++ b/${GK}\n@@ -100,0 +101,30 @@\n`;
+    const elf = (extra, ende, gitAus = linie) => {
+        const a = { name: "platz5", baum: "AnazhRealm-platz5", buecher: ["werkbank"], seit: { werkbank: E("18:00") }, basis: B1, dateien: { [GK]: [[2522, 2525], [2541, 2541], [14138, 14140], ...extra] } }; // prettier-ignore
+        if (mutante === "buch-haelt") delete a.dateien;
+        const blatt = { fremd: { MiguellD: { gehoert: E("19:30"), arbeiter: [a], beendet: ende ? [{ name: "platz5" }] : [] } } };
+        const ich = { basis: B2, wer: "platz1", git: () => gitAus, dateien: { [GK]: { hunks: [[6442, 6450, E("19:00")], [7098, 7098, E("19:00")], [7270, 7275, E("19:00")], [14017, 14020, E("19:00")]], seit: E("19:00") } } }; // prettier-ignore
+        return halterVon(blatt, "C:/gast", [{ d: GK, buch: "werkbank" }], E("19:31"), 120e3, () => ({ ich, andere: [] }));
+    };
+    const frei = elf([], false);
+    const haelt = elf([[13980, 13988]], false);
+    const ende = elf([[13980, 13988]], true);
+    const blind = elf([], false, null);
+    const zA = halterZeile("tausch", haelt);
+    if (frei.length || haelt.length !== 1 || ende.length || ende.gefallen.length !== 1 || blind.length !== 1) f.push(`der Fall 11.12.: ohne Berührung ${frei.length} Halter (Soll 0), mit Berührung ${haelt.length} (Soll 1), im Ende-Blatt ${ende.length} (Soll 0, gefallen 1), unbekannte Basis ${blind.length} (Soll 1)`); // prettier-ignore
+    else if (!/seine 14010–14018 \(Basis 1a0c7d572e\) an deinen 14017–14020 \(Basis 283efa3e78\)/.test(zA)) f.push(`der Fall 11.12.: die Absage nennt Zeilen und Basen nicht: ${zA}`); // prettier-ignore
     return f;
 }
 // DAS SCHLOSS AN ECHTEN BÄUMEN (git, ein Wegwerf-Klon mit fünf Bäumen): scheibe1 ändert Zeile 10 (eine Tat sieht es um T1), reise1 Zeile 11

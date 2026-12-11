@@ -138,7 +138,10 @@ function werkBaum(pfad, manifest, admin = null, seitVorher = null) {
         // DIE WUNDEN DER HAND (werk10): fremde Landungen seit der Basis an den offenen Dateien (der Rückbau, BEVOR er entsteht) und die
         // eigenen Köpfe mit ihren Dateien (das Rot der Folge an ihnen) — zwei git-Rufe je vollem Blick, gelesen vom Wunden-Kopf
         const offenDa = [...B.offen.keys()].slice(0, 40);
-        const [linie, reflog] = await Promise.all([offenDa.length ? g("log", "--format=%x01%h%x09%s", "--name-only", `${B.basis}..origin/welt`, "--", ...offenDa) : "", g("log", "-g", "-n", "30", "--format=%x01%h%x09%ct%x09%gs", "--name-only", "HEAD")]); // prettier-ignore
+        // DIE HUNKS (werkzeug2 11.12., A57): `diff -U0 <basis>` der offenen Dateien — der Raum trägt sie, ein fremdes Gerät hält am Tausch
+        // an der Berührung (git xdiff, Abstand 0), nie am Buch; git warf → kein Feld, der fremde Halter liest dann das Buch beim Namen
+        const [linie, reflog, hunkDiff] = await Promise.all([offenDa.length ? g("log", "--format=%x01%h%x09%s", "--name-only", `${B.basis}..origin/welt`, "--", ...offenDa) : "", g("log", "-g", "-n", "30", "--format=%x01%h%x09%ct%x09%gs", "--name-only", "HEAD"), offenDa.length ? (async () => g("diff", "-U0", "--no-color", "--no-ext-diff", "--no-renames", B.basis, "--", ...offenDa))().catch(() => null) : ""]); // prettier-ignore
+        B.hunks = hunkDiff == null ? null : werkHunks(hunkDiff, offenDa);
         B.vor = new Map();
         for (const k of linie.split("\x01").slice(1)) {
             const [kopf, ...dat] = k.split("\n");
@@ -158,6 +161,22 @@ function werkBaum(pfad, manifest, admin = null, seitVorher = null) {
         return true;
     };
     return { voll, datei, stand: () => (B.basis ? (seitFolgen(B), werkBaumStand(pfad, manifest, B)) : null) };
+}
+// (rein) die Hunks eines `diff -U0 <basis>` auf der Seite der Basis → { [datei]: [[lo, hi]] } (ein Einfügen nach s ist s + ½, eine
+// Binärdatei und eine neue, ungezählte Datei halten ganz [0, 1e9]); über 24 Hunks je Datei trägt der Rest seine Hülle (weiter, nie enger)
+function werkHunks(diff, offen) {
+    const aus = {};
+    let d = null;
+    for (const z of String(diff).split("\n")) {
+        const k = /^diff --git a\/.+ b\/(.+)$/.exec(z);
+        if (k) (d = k[1]), (aus[d] = aus[d] || []);
+        else if (d && /^Binary files /.test(z)) aus[d].push([0, 1e9]);
+        const m = d && /^@@ -(\d+)(?:,(\d+))? \+\d+(?:,\d+)? @@/.exec(z);
+        if (m) aus[d].push(m[2] === "0" ? [+m[1] + 0.5, +m[1] + 0.5] : [+m[1], +m[1] + (m[2] == null ? 1 : +m[2]) - 1]);
+    }
+    for (const o of offen) if (!aus[o]) aus[o] = [[0, 1e9]];
+    for (const [x, hs] of Object.entries(aus)) if (hs.length > 24) aus[x] = [...hs.slice(0, 23), [hs[23][0], Math.max(...hs.slice(23).map((h) => h[1]))]]; // prettier-ignore
+    return aus;
 }
 function werkBaumStand(pfad, manifest, B) {
     const je = new Map();
@@ -197,7 +216,7 @@ function werkBaumStand(pfad, manifest, B) {
     } catch {
         /* ohne Ablage kein Bild */
     }
-    const S = { zweig: zweig === "HEAD" ? null : zweig, buecher: [...je].map(([buch, um]) => ({ buch, um, ...(seitJe.has(buch) ? { seit: seitJe.get(buch) } : {}), ...(zj.has(buch) ? { zurueck: zj.get(buch) } : {}) })).sort((a, b) => (b.um || 0) - (a.um || 0)), reiter, bild }; // prettier-ignore
+    const S = { zweig: zweig === "HEAD" ? null : zweig, buecher: [...je].map(([buch, um]) => ({ buch, um, ...(seitJe.has(buch) ? { seit: seitJe.get(buch) } : {}), ...(zj.has(buch) ? { zurueck: zj.get(buch) } : {}) })).sort((a, b) => (b.um || 0) - (a.um || 0)), reiter, bild, ...(B.hunks ? { basis: B.basis, dateien: B.hunks } : {}) }; // prettier-ignore
     // was am Gerät bleibt (nie im Raum): die Dateien des Baums mit Rückbau und fremder Landung, seine eigenen Köpfe — der Wunden-Kopf
     Object.defineProperty(S, "ende", { enumerable: false, value: B.ende || null }); // `werkBaumEnde`: gelandet und ruhig
     Object.defineProperty(S, "lokal", { enumerable: false, value: { offen: [...B.offen.keys()].slice(0, 200).map((d) => ({ d, buch: buchVon(d, manifest), ...(B.seit && Number.isFinite(B.seit.get(d)) ? { seit: B.seit.get(d) } : {}), ...(B.zurueck.has(d) ? { zurueck: B.zurueck.get(d) } : {}), ...(B.vor.has(d) ? { vor: B.vor.get(d) } : {}) })), gelandet: B.gelandet.slice(0, 12) } }); // prettier-ignore
