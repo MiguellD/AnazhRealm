@@ -2018,6 +2018,7 @@ class AnazhRealm_bild_himmel {
     _springNippSprosse() {
         const k = this._kosmosJetzt();
         const hafen = this._gezeitHafen();
+        const faktor = this._gezeitFaktor(); // der Takt liegt im Mond, der Hub trägt die Bucht der Welt (C70)
         const schl = k.saat + "|" + hafen;
         if (this._springNippSchl !== schl) {
             this._springNippSchl = schl;
@@ -2059,7 +2060,7 @@ class AnazhRealm_bild_himmel {
                     f = tg - j;
                 T[i] = tg;
                 eta[i] = G.gezeitHubStufe(
-                    G.gezeitStufe(tagH * (t0 + tg), mond[j] + (mond[j + 1] - mond[j]) * f, hafen)
+                    G.gezeitStufe(tagH * (t0 + tg), mond[j] + (mond[j + 1] - mond[j]) * f, hafen, faktor)
                 );
             }
             const fS = (2 * tagH) / 24,
@@ -2146,16 +2147,19 @@ class AnazhRealm_bild_himmel {
         for (const b of B.kuesten) {
             const riss = G.gezeitResonanzHaelt({ ...b, periodeH: 12.42 });
             if (riss) this._bruchMelden("BUCHT (planet.wasser.gezeiten S3) an " + Math.round(b.x) + "|" + Math.round(b.z) + ": " + riss + " · Täter gelaende-core gezeitKuesten"); // prettier-ignore
-            kuesten.push({ abstandKm: Math.round(b.abstandM / 1e3), laengeKm: Math.round(b.laengeM / 100) / 10, tiefeM: Math.round(b.tiefeM * 10) / 10, a: Math.round(b.verstaerkung * 100) / 100, hubM: Math.round(b.hubM * 100) / 100 }); // prettier-ignore
+            // der Hub, den die Welt an dieser Küste TRÄGT: der Träger der Gezeit mit dem Faktor ihrer Bucht (`gezeitStufe`, Stufen
+            // je Mondtag über einen Spring-Nipp-Takt) — gegen die Vorhersage der Resonanz `hubM`
+            const welt = G.gezeitHubMittel(b.verstaerkung);
+            kuesten.push({ abstandKm: Math.round(b.abstandM / 1e3), laengeKm: Math.round(b.laengeM / 100) / 10, tiefeM: Math.round(b.tiefeM * 10) / 10, a: Math.round(b.verstaerkung * 100) / 100, hubM: Math.round(b.hubM * 100) / 100, weltM: Math.round(welt * 100) / 100 }); // prettier-ignore
         }
         {
             const self = this;
             const saat = samen;
-            const hubWelt = 2 * G.GEZEIT.teile[0].amp; // der Hub, den die Welt an jeder Küste trägt (M2; der Faktor der Bucht fließt noch nicht)
+            const hubWelt = G.gezeitHubMittel(B.faktor); // der Hub, den die Welt an ihrer eigenen Küste trägt (C70: der Träger trägt A)
             const S = self._wirtSammler("_buchtSaaten", () => new Map());
             S.set(saat, kuesten);
             const alle = [...S.values()].flat();
-            const abw = alle.map((k) => (100 * Math.abs(hubWelt - k.hubM)) / k.hubM).sort((a, b) => a - b);
+            const abw = alle.map((k) => (100 * Math.abs(k.weltM - k.hubM)) / k.hubM).sort((a, b) => a - b);
             const p90 = abw.length ? abw[Math.min(abw.length - 1, Math.floor(0.9 * abw.length))] : null;
             const buchten = alle.filter((k) => k.hubM > 8);
             const bauM = alle.reduce((m, k) => Math.max(m, k.hubM), 0);

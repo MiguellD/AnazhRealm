@@ -12057,7 +12057,9 @@
         const erreicht = Uint8Array.from(isOcean);
         let offen = [];
         for (let idx = 0; idx < n; idx++) if (isOcean[idx]) offen.push(idx);
-        const K = Math.ceil(GEZEIT.hoch / GEZEIT.stufe);
+        // bis zur Springflut der höchsten Bucht (C70: der Träger hebt das Meer der Bucht A-mal, `gezeitStufe`; Fundy 8 m über dem
+        // Mittel) — die Schwelle hängt nur am Grund, die Kappe ist die Zahl des Bytes (255 Stufen = 12,75 m)
+        const K = 255;
         for (let k = 1; k <= K && offen.length; k++) {
             const schwelle = waterLevel + k * GEZEIT.stufe;
             const stapel = offen;
@@ -13356,13 +13358,25 @@
         GEZEIT.teile.forEach((p, i) => ([re, im] = [re + p.amp * Math.cos(w[i]), im + p.amp * Math.sin(w[i])]));
         return Math.atan2(im, re) - Math.PI / 2;
     }
-    // der Hub η des Meers in Stufen (ganze Zahl) zur Stunde `t` unter dem Mond `mond` an der Hafenzeit `hafen` (rad)
-    function gezeitStufe(t, mond, hafen) {
+    // der Hub η des Meers in Stufen (ganze Zahl) zur Stunde `t` unter dem Mond `mond` an der Hafenzeit `hafen` (rad) an der Küste
+    // mit dem Faktor `faktor` ihrer Bucht (C70: die Verstärkung A der Viertelwelle, `gezeitKuesten(...).faktor`; Garrett 1972 —
+    // Fundy trägt den Hub des Atlantiks ×5 bis 16 m; die offene Küste A = 1): η = A · Σ A_i · cos(2H − g − κ)
+    function gezeitStufe(t, mond, hafen, faktor) {
         const w = gezeitWinkel(t, mond, "gezeitStufe");
         if (!Number.isFinite(hafen)) throw new Error("gelaende-core gezeitStufe: DIE HAFENZEIT fehlt (`gezeitHafen` der Geburt der Welt)");
+        if (!(faktor > 0 && Number.isFinite(faktor)))
+            throw new Error("gelaende-core gezeitStufe: DER FAKTOR DER BUCHT fehlt (`gezeitKuesten(...).faktor`, die offene Küste 1) — " + faktor);
         let eta = 0;
         GEZEIT.teile.forEach((p, i) => (eta += p.amp * Math.cos(w[i] - hafen)));
-        return Math.round(eta / GEZEIT.stufe);
+        return Math.round((faktor * eta) / GEZEIT.stufe);
+    }
+    // DER NERV DES TRÄGERS (C70): die Stufe, die der Träger setzt, bleibt binnen der Spring-Amplitude seiner Bucht —
+    // |k · stufe| ≤ A · Σ A_i + stufe/2 (Doodson 1921: die Summe der Teile ist die Springflut). O(1) auf dem Wert, den der Träger
+    // ohnehin trägt; "" = hält, sonst der Riss mit vorher → jetzt und Schwelle.
+    function gezeitTraegerHaelt(g) {
+        const spring = g.faktor * GEZEIT.teile.reduce((s, p) => s + p.amp, 0) + GEZEIT.stufe / 2;
+        const hub = Math.abs(g.k * GEZEIT.stufe);
+        return hub <= spring ? "" : `der Träger hebt das Meer ${hub.toFixed(2)} m über die Springflut ${spring.toFixed(2)} m seiner Bucht (A ${g.faktor})`;
     }
     // der Hub des Meers über seinem Ruhe-Spiegel (m) zur Stufe k — der EINE Term (die Zelle des Meers `koerperY`, der Spiegel
     // `spiegelZurStufe`); `gezeitHub` ist er an der Lage, 0 ohne Träger
@@ -13373,10 +13387,31 @@
         const g = L.gezeit;
         return g ? gezeitHubStufe(g.k) : 0;
     }
-    // der Träger der Gezeit zur Stunde `t` unter dem Mond `mond` an der Hafenzeit `hafen`: { stunde, mond, hafen, k } — der Wirt
-    // legt ihn in die Lage, der Faden bekommt ihn im Stand
-    function gezeitStand(t, mond, hafen) {
-        return Object.freeze({ stunde: t, mond, hafen, k: gezeitStufe(t, mond, hafen) });
+    // der Träger der Gezeit zur Stunde `t` unter dem Mond `mond` an der Hafenzeit `hafen` an der Bucht mit dem Faktor `faktor`:
+    // { stunde, mond, hafen, faktor, k } — der Wirt legt ihn in die Lage, der Faden bekommt ihn im Stand
+    function gezeitStand(t, mond, hafen, faktor) {
+        return Object.freeze({ stunde: t, mond, hafen, faktor, k: gezeitStufe(t, mond, hafen, faktor) });
+    }
+    // der mittlere Tidenhub (m), den der TRÄGER an der Bucht mit dem Faktor `faktor` setzt: die Spanne seiner Stufen je Mondtag
+    // (24,84 h, zwei Fluten), gemittelt über einen Spring-Nipp-Takt (14 Mondtage) — der Hub der Welt, den die Sprosse
+    // planet.wasser.gezeiten#3 gegen die Resonanz-Vorhersage 2 · A · A_M2 hält (NOAA: der mittlere Hub ist die Spanne MHW − MLW)
+    function gezeitHubMittel(faktor) {
+        let summe = 0;
+        for (let d = 0; d < 14; d++) {
+            let [lo, hi] = [Infinity, -Infinity];
+            for (let h = 0; h <= 25; h += 0.25) {
+                const t = d * 24.84 + h;
+                const k = gezeitStufe(t, (2 * Math.PI * t) / (29.53 * 24), 0, faktor);
+                [lo, hi] = [Math.min(lo, k), Math.max(hi, k)];
+            }
+            summe += hi - lo;
+        }
+        return (summe / 14) * GEZEIT.stufe;
+    }
+    // das höchste Hochwasser über dem Ruhe-Spiegel (m) an der Bucht mit dem Faktor `faktor` (die Springflut A · `hoch`)
+    function gezeitHoch(faktor) {
+        if (!(faktor > 0 && Number.isFinite(faktor))) throw new Error("gelaende-core gezeitHoch: DER FAKTOR DER BUCHT fehlt — " + faktor);
+        return faktor * GEZEIT.hoch;
     }
     // DIE RESONANZ DER BUCHT (planet.wasser.gezeiten, C70; Garrett 1972, Nature 238:441: Golf von Maine und Fundy schwingen frei mit
     // 13,3 h gegen M2 12,42 h — darum der Hub bis 16 m): eine Bucht der Länge `laengeM` und Tiefe `tiefeM`, an ihrem Mund vom offenen
@@ -13455,6 +13490,17 @@
         if (!(b.hubM > 8 && b.verstaerkung > fu.verstaerkung)) f.push("die Kanal-Bucht trägt " + b.hubM.toFixed(2) + " m bei " + b.verstaerkung.toFixed(2) + "× (Fundy " + fu.verstaerkung.toFixed(2) + "×) statt > 8 m");
         const offen = gezeitBucht((x, z) => (z > 0 ? -300 : 20), 0, 1e3, 0);
         if (Math.abs(offen.verstaerkung - 1) > 0.05) f.push("die offene Küste verstärkt " + offen.verstaerkung.toFixed(2) + "× statt 1");
+        // DER TRÄGER TRÄGT DIE BUCHT: über einen Spring-Nipp-Takt (15 d, je Stunde) hebt die Kanal-Bucht das Meer A-mal so hoch wie
+        // die offene Küste (±1 Stufe), und der Nerv des Trägers bleibt still; ein Träger über der Springflut seiner Bucht feuert
+        let [hubB, hubO] = [0, 0];
+        for (let h = 0; h < 360; h++) {
+            const mond = (2 * Math.PI * h) / (29.53 * 24);
+            const [gb, go] = [gezeitStand(h, mond, 0, b.verstaerkung), gezeitStand(h, mond, 0, 1)];
+            if (gezeitTraegerHaelt(gb) || gezeitTraegerHaelt(go)) f.push("der Nerv des Trägers feuert ohne Bruch zur Stunde " + h);
+            [hubB, hubO] = [Math.max(hubB, Math.abs(gb.k)), Math.max(hubO, Math.abs(go.k))];
+        }
+        if (Math.abs(hubB - b.verstaerkung * hubO) > 1.5) f.push("der Träger hebt die Bucht " + hubB + " Stufen statt A · " + hubO);
+        if (!gezeitTraegerHaelt({ faktor: 1, k: 60 })) f.push("der Nerv des Trägers schweigt über der Springflut");
         return f;
     }
     // DIE BUCHT AN DER KÜSTE (C70): die Geometrie, die `gezeitResonanz` braucht, aus der Funktion des Geländes `hoeheAt(x, z)` am
@@ -13463,7 +13509,9 @@
     // tiefer als der Schelfrand (200 m) fällt (Garrett 1972: Fundy und der Golf von Maine schwingen EINS bis zum Schelfrand) — die Länge ist der Weg, die Tiefe
     // das Mittel der Achse. Die offene Küste (kein Kopf) hat Länge 0 und folgt dem Meer (A = 1). Der Mund treibt mit A_M2 der Welt.
     // Ein Generator (`gezeitBuchtLauf`, je Strahl und Achsen-Schritt ein `yield`), damit ein Gang ihn über Bilder verteilt.
-    const GEZEIT_BUCHT = Object.freeze({ strahlen: 16, schritt: 2e3, weit: 300e3, schelfRandM: 200 });
+    // Die Achse endet am Schelfrand, nie an einer Kappe: `weit` 600 km wie die Küsten-Suche (Garrett 1972: der Golf von Maine und
+    // Fundy schwingen als EIN System bis zum Schelfrand, Viertelwelle 374 km bei 100 m; bis C70 kappten 300 km die Buchten davor).
+    const GEZEIT_BUCHT = Object.freeze({ strahlen: 16, schritt: 2e3, weit: 600e3, schelfRandM: 200 });
     function* gezeitBuchtLauf(hoeheAt, x, z, meerY) {
         const B = GEZEIT_BUCHT;
         const nass = (px, pz) => hoeheAt(px, pz) < meerY;
@@ -13739,10 +13787,13 @@
     // das TIEFSTE Niedrigwasser (Springebbe, −`hoch`): der Träger, an dem eine Probe das trockene Watt liest
     const GEZEIT_TIEF = Object.freeze({ stunde: null, mond: null, hafen: null, k: -Math.round(GEZEIT.hoch / GEZEIT.stufe) });
     const LAGE_HOCHWASSER = new WeakMap();
+    // An der Bucht ist es die Springflut ihres Faktors (`gezeitHoch`), die offene Küste trägt `GEZEIT_HOCH`.
     function lageHochwasser(L) {
         if (!L.gezeit) return L;
         let v = LAGE_HOCHWASSER.get(L);
-        if (!v) LAGE_HOCHWASSER.set(L, (v = Object.create(L, { gezeit: { value: GEZEIT_HOCH } })));
+        const f = L.gezeit.faktor;
+        const hoch = f > 0 && f !== 1 ? Object.freeze({ ...GEZEIT_HOCH, faktor: f, k: Math.round(gezeitHoch(f) / GEZEIT.stufe) }) : GEZEIT_HOCH;
+        if (!v) LAGE_HOCHWASSER.set(L, (v = Object.create(L, { gezeit: { value: hoch } })));
         return v;
     }
     function landSpiegel(L, x, z, terrainTopY, aus) {
@@ -13762,8 +13813,8 @@
     // Funktion seiner Saat am selben Tag) an der Hafenzeit `hafen` (`gezeitHafen` seiner Geburt): der Träger, den der Wirt seiner
     // Lage gibt (`gezeitStand`), für eine Lage ohne Uhr — die Saat einer fremden Welt (`lageAus`), der Export, jede Linse, die die
     // Gezeit an einer Stunde liest. Ohne Mond oder Hafenzeit wirft sie beim Namen.
-    function lageZurStunde(L, t, mond, hafen) {
-        return Object.create(L, { gezeit: { value: gezeitStand(t, mond, hafen) } });
+    function lageZurStunde(L, t, mond, hafen, faktor) {
+        return Object.create(L, { gezeit: { value: gezeitStand(t, mond, hafen, faktor) } });
     }
     // DER BEZUG DER UFER-BÄNDER (Strand, Schlick, Pfad, Höhen-Feuchte; die Boden-Farbe in Wirt und Faden, das Blatt der Ferne):
     // der Spiegel der Gewässer in Ruhe (`wasserSpiegel` an `lageRuhe`)
@@ -14341,6 +14392,9 @@
         gezeitStand: gezeitStand,
         gezeitResonanz: gezeitResonanz,
         gezeitResonanzHaelt: gezeitResonanzHaelt,
+        gezeitTraegerHaelt: gezeitTraegerHaelt,
+        gezeitHoch: gezeitHoch,
+        gezeitHubMittel: gezeitHubMittel,
         gezeitGegenFundy: gezeitGegenFundy,
         gezeitResonanzSelbsttest: gezeitResonanzSelbsttest,
         gezeitBucht: gezeitBucht,

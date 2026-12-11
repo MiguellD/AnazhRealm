@@ -417,10 +417,30 @@ class AnazhRealm_wasser_hydro {
     // Stunde der Gezeit (`_gezeitStunde`), k die Stufe des Hubs. Der Träger wechselt nur mit der Stufe (`_pegelTakt`: je Sekunde
     // der Welt-Uhr gefragt); die Lage liest ihn (`_gelaende().gezeit`), der Faden bekommt ihn im Stand.
     _gezeitStand() {
-        const [t, mond, hafen] = [this._gezeitStunde(), this._gezeitMond(), this._gezeitHafen()];
+        const G = globalThis.__gelaendeCore;
+        const [t, mond, hafen, faktor] = [this._gezeitStunde(), this._gezeitMond(), this._gezeitHafen(), this._gezeitFaktor()];
         const alt = this._gezeitTraeger;
-        if (alt && alt.k === globalThis.__gelaendeCore.gezeitStufe(t, mond, hafen)) return alt;
-        return globalThis.__gelaendeCore.gezeitStand(t, mond, hafen);
+        if (alt && alt.faktor === faktor && alt.k === G.gezeitStufe(t, mond, hafen, faktor)) return alt;
+        const neu = G.gezeitStand(t, mond, hafen, faktor);
+        const riss = G.gezeitTraegerHaelt(neu);
+        if (riss) this._bruchMelden("GEZEIT (planet.wasser.gezeiten C70): " + riss + " · vorher k " + (alt ? alt.k : "–") + " → jetzt " + neu.k + " · Täter gelaende-core gezeitStufe"); // prettier-ignore
+        return neu;
+    }
+    // DER FAKTOR DER BUCHT (C70, Garrett 1972: Fundy und der Golf von Maine schwingen mit 13,3 h gegen M2 12,42 h, der Hub steigt
+    // bis 16 m): die Verstärkung A der nächsten Küste der Heimat auf ihrem Planeten (`_planetBucht` → gelaende-core
+    // `gezeitKuesten`), ein GEDÄCHTNIS je Samen — eine reine Funktion des Samens, im Planet-Faden gerechnet. Bis seine Antwort
+    // steht, trägt die Welt das offene Meer (A = 1); die Antwort ist das Ereignis, der Takt der Gezeit (`_pegelTakt`, je Sekunde)
+    // hebt danach genau die Chunks, deren Stufe wechselt. Der Faden, der keine Küste findet, meldet sich beim Namen.
+    _gezeitFaktor() {
+        const samen = this._planetSamen();
+        const je = this._gezeitFaktorJe || (this._gezeitFaktorJe = new Map());
+        if (je.has(samen)) return je.get(samen) ?? 1;
+        je.set(samen, null);
+        this._planetBucht(samen).then(
+            (B) => je.set(samen, B.faktor),
+            (e) => this._bruchMelden("GEZEIT (C70): der Faktor der Bucht fehlt, die Welt trägt das offene Meer — " + e.message)
+        );
+        return 1;
     }
     // DIE EINE UHR DER GEZEIT (planet.wasser.gezeiten #2): der Tag der Prozesse (`_weltTag`: die Kalender-Zeit samt dem Null-Punkt
     // `tagNull` — die Welt-Uhr, sie reist mit dem Stand, geht nie zurück, stetig über den Regler der Tag-Länge) trägt BEIDE
