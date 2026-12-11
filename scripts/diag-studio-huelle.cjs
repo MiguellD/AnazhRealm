@@ -611,7 +611,43 @@ function selbsttest() {
         h14ok = /^NERV tauschHeiss: foundry-core\.js/.test(feuert || "") && still.every((x) => x === null);
         console.log(`${h14ok ? "✅" : "❌"} SELBST-TEST H14 Nerv tauschHeiss: provoziert → ${feuert ? "feuert" : "still"}, ohne Bruch → ${still.every((x) => x === null) ? "still" : "feuert"}`); // prettier-ignore
     } else console.log("❌ SELBST-TEST H14 die Hülle trägt den Nerv tauschHeiss nicht");
-    return ok && h9ok && h14ok && !gangBasis.length;
+    // DER NAMENSRAUM DER OBERSTEN EBENE (platz1 A52, huelle `namensraumVon`): ein verschachteltes `window.__g =` vor dem Namensraum
+    // (boden.js 491 vor 724) nimmt nie den Namen; ohne Namensraum → null (die Mutante bleibt kalt beim Namen); dazu die Klasse über
+    // jedes Buch unter worlds/: wie viele nannten mit dem ersten Treffer einen anderen Namen als die oberste Ebene
+    const H16 = /    function namensraumVon\(text\) \{[\s\S]*?\n    \}\n/.exec(echt["worlds/huelle/huelle.js"] || "");
+    let h16ok = false;
+    if (H16) {
+        const nsRoh = require("vm").runInNewContext(H16[0] + "; namensraumVon", {});
+        const ns = (t) => {
+            try {
+                return nsRoh(t);
+            } catch (e) {
+                return `ROT ${e.message}`;
+            }
+        };
+        const faelle = [
+            ["(function(){\n    window.__a = {};\n    window.__b = {};\n})();", "ROT zwei Namensräume auf der obersten Ebene: Zeile 2 „__a“ · Zeile 3 „__b“"],
+            ["(function(){\n    _r = window.__x = [];\n    window.__y = {};\n})();", "__y"],
+            ["(function(){\n    window.__a = window.__a || {};\n    window.__a = {};\n        window.__c = 1;\n})();", "__a"],
+            ["(function(){\n    function f(){\n        window.__g = fleck;\n    }\n    window.__boden = { f };\n})();", "__boden"],
+            ["(function(){\n        window.__g = g;\n    window.__bodenMoos = {};\n})();", "__bodenMoos"],
+            ["var __kern = {};\nfunction f(){ window.__g = 1; }", "__kern"],
+            ["// window.__alt = 1\n(function(root){\n    root.__neu = {};\n})(window);", "__neu"],
+            ["(function(){ const a = 1; if (window.__x == a) return; })();", null],
+        ];
+        const falsch = faelle.filter(([t, soll]) => ns(t) !== soll).map(([, soll]) => String(soll));
+        const erst = /(?:^var |\b(?:root|self|globalThis|window)\.)(__\w+)\s*=(?!=)/m;
+        const klasse = [];
+        for (const w of fs.readdirSync(path.join(ROOT, "worlds"), { withFileTypes: true }).filter((e) => e.isDirectory()))
+            for (const f of fs.readdirSync(path.join(ROOT, "worlds", w.name)).filter((f) => /\.js$/.test(f))) {
+                const t = fs.readFileSync(path.join(ROOT, "worlds", w.name, f), "utf8");
+                const a = (erst.exec(t) || [])[1] || null;
+                if (a !== ns(t)) klasse.push(`${w.name}/${f}: ${a} → ${ns(t)}`);
+            }
+        h16ok = !falsch.length;
+        console.log(`${h16ok ? "✅" : "❌"} SELBST-TEST H16 namensraumVon: ${faelle.length - falsch.length} von ${faelle.length} Fällen${falsch.length ? " — falsch: " + falsch.join(", ") : ""} · die Klasse: ${klasse.length} Bücher nannten mit dem ersten Treffer einen falschen Namensraum (${klasse.join(" · ") || "-"})`); // prettier-ignore
+    } else console.log("❌ SELBST-TEST H16 die Hülle trägt namensraumVon nicht");
+    return ok && h9ok && h14ok && h16ok && !gangBasis.length;
 }
 
 // ── DER GANG (`--engine`, Rezept linse: lokal die GPU, CI swiftshader): je Seite der Hülle EIN Besuch im echten Browser —
