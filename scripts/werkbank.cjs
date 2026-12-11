@@ -378,6 +378,9 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
     // DIE MAPPE (scripts/lib/mappe.cjs): `mappe [<macher>]` — EINE Seite aus dem Stand der Tür (HTML + PNG im Blatt-Ort), je IPERKA-Buchstabe
     // das Blatt als Tabelle, die Bilder, „Soll aus dem Brief ↔ Ist“ (was fehlt, steht ROT, nie eine Weigerung)
     if (cmd === "mappe" && SELBST) return selbsttestEnde(require("./lib/mappe.cjs").mappeSelbsttest(), "die Mappe zeichnet Σ G × E mit dem Sieger, das Soll-Ist rot je Zahl, ein fehlendes Blatt und jede fehlende Forderung des Briefs ROT, die Bilder neueste zuerst ohne die Mappe selbst, keine Zeile des Machers roh"); // prettier-ignore
+    // (platz1 A45b) `mappe --gegenstand <foto>,<vorher>,<nachher> [--soll "Blindpaar <Gegenstand> gegen Foto"]` — die K-Zeile
+    // „<Gegenstand> im Welt-Paar am Ort“ eines Paars VOR dem Landen (dieselbe Funktion wie das Urteil, `weltPaarGegenstand`), mit der Kachel-Karte
+    if (cmd === "mappe" && hat("gegenstand")) return console.log(require("./lib/mappe.cjs").weltPaarText(String(opt("--gegenstand", "")).split(","), String(opt("--soll", "") || "Blindpaar Gegenstand gegen Foto"))); // prettier-ignore
     if (cmd === "mappe") return console.log(await mappeGriff(a[0] || autor, hat("port") ? PORT : null));
     if (cmd === "schritt" || cmd === "schritte") {
         rufGlied("Wunden-Kopf");

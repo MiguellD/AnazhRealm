@@ -449,6 +449,110 @@ function bildVon(p, baum = BAUM_DES_MODULS) {
     if (!g || !g.pfad || !fs.existsSync(g.pfad)) return { fehlt: "steht nicht" };
     try { return require("./referenz-pose.cjs").bildLesen(fs.readFileSync(g.pfad)) || { fehlt: "leer" }; } catch (e) { return { fehlt: e.message }; } // prettier-ignore
 }
+// (rein; werkzeug2 A45b) DER GEGENSTAND IM WELT-PAAR ALS ZAHL: drei Paare schlossen ihre Form (Abnahme, Serie STEHT, gleiche Pose) und
+// zeigten den Gegenstand nicht (B15a Moos auf dem Schotterkegel, C14 Felswand ohne Wand, B1d Dorf als See mit Stamm). Je Kachel des
+// Nachher (Raster 8 × 6) fragt derselbe Ideal-Beobachter wie das Blindpaar (referenz-bogen.cjs `zweiwahl`) gegen den Stoff des Fotos (seine
+// Mitte 50 % × 50 %), ob er die Kachel vom Foto trennt; der Anteil der Kacheln mit Pc ≤ Schwelle ist die Zahl. Quelle: Swain & Ballard 1991
+// (Color Indexing: das Farbmodell des Gegenstands, rückprojiziert, findet ihn im Bild) · Green & Swets 1966 (2AFC Pc 85 % ↔ d′ 1,47)
+const GEGENSTAND = Object.freeze({ nx: 8, ny: 6, pc: 85, punkte: 24, foto: 96, werk: 1 });
+function gegenstandImPaar(N, R, pc = GEGENSTAND.pc, V = null) {
+    if (!N || !N.rgb || !(N.w * N.h > 0) || !R || !R.rgb || !(R.w * R.h > 0)) return null;
+    const { lab, de00 } = require("./referenz-bogen.cjs").KERN();
+    // ein Lab-Feld aus dem Rechteck [x0, x1) × [y0, y1) von B, höchstens m × m Punkte
+    const feld = (B, x0, x1, y0, y1, m) => {
+        const w = Math.max(1, Math.min(m, x1 - x0)), h = Math.max(1, Math.min(m, y1 - y0)), L = new Float32Array(w * h * 3); // prettier-ignore
+        for (let j = 0; j < h; j++)
+            for (let i = 0; i < w; i++) {
+                const x = Math.min(B.w - 1, Math.floor(x0 + ((i + 0.5) * (x1 - x0)) / w)), y = Math.min(B.h - 1, Math.floor(y0 + ((j + 0.5) * (y1 - y0)) / h)), q = 3 * (y * B.w + x); // prettier-ignore
+                L.set(lab(B.rgb[q], B.rgb[q + 1], B.rgb[q + 2]), 3 * (j * w + i));
+            }
+        return { L, w, h };
+    };
+    const F = feld(R, Math.floor(R.w / 4), Math.ceil((3 * R.w) / 4), Math.floor(R.h / 4), Math.ceil((3 * R.h) / 4), GEGENSTAND.foto); // prettier-ignore
+    // der Stoff des Fotos: seine 4 × 4 Kacheln (Mittel-Lab, Korn σ_L*), die Einheit ihre eigene Streuung — wie `zweiwahl`, doch die Kachel des
+    // Werks misst sich an der NÄCHSTEN Kachel des Stoffs, nie am Mittel eines gemischten Fotos (Swain & Ballard: das Modell des Gegenstands)
+    const stat = (L, w, x0, x1, y0, y1) => {
+        const s = [0, 0, 0];
+        let n = 0, q = 0; // prettier-ignore
+        // die Gestalt: Kanten-Energie je Richtung 0° · 45° · 90° · 135° (Sobel auf L*), verteilt — Dalal & Triggs 2005 (HOG), Oliva & Torralba 2001
+        const o = [0, 0, 0, 0];
+        for (let y = y0; y < y1; y++)
+            for (let x = x0; x < x1; x++) {
+                const i = 3 * (y * w + x);
+                s[0] += L[i]; s[1] += L[i + 1]; s[2] += L[i + 2]; q += L[i] * L[i]; n++; // prettier-ignore
+                if (x <= x0 || y <= y0 || x >= x1 - 1 || y >= y1 - 1) continue;
+                const P = (dx, dy) => L[3 * ((y + dy) * w + x + dx)];
+                const gx = P(1, -1) + 2 * P(1, 0) + P(1, 1) - P(-1, -1) - 2 * P(-1, 0) - P(-1, 1), gy = P(-1, 1) + 2 * P(0, 1) + P(1, 1) - P(-1, -1) - 2 * P(0, -1) - P(1, -1); // prettier-ignore
+                const a = ((Math.atan2(gy, gx) + Math.PI) % Math.PI) / (Math.PI / 4), k = Math.floor(a) % 4, f = a - Math.floor(a), g = Math.hypot(gx, gy); // prettier-ignore
+                o[k] += g * (1 - f), o[(k + 1) % 4] += g * f; // prettier-ignore
+            }
+        const m = s.map((v) => v / n), og = o[0] + o[1] + o[2] + o[3]; // prettier-ignore
+        return { lab: m, sL: Math.sqrt(Math.max(0, q / n - m[0] * m[0])), kante: og > 0 ? o.map((v) => v / og) : [0.25, 0.25, 0.25, 0.25] };
+    };
+    const kd = (a, b) => a.kante.reduce((s, v, i) => s + Math.abs(v - b.kante[i]), 0) / 2; // Gesamtvariation der Richtungen, 0 … 1
+    const ganz = stat(F.L, F.w, 0, F.w, 0, F.h), stoff = []; // prettier-ignore
+    for (let ky = 0; ky < 4; ky++) for (let kx = 0; kx < 4; kx++) stoff.push(stat(F.L, F.w, Math.floor((kx * F.w) / 4), Math.floor(((kx + 1) * F.w) / 4), Math.floor((ky * F.h) / 4), Math.floor(((ky + 1) * F.h) / 4))); // prettier-ignore
+    const rms = (v) => Math.sqrt(v.reduce((s, x) => s + x * x, 0) / v.length);
+    const mS = stoff.reduce((s, t) => s + t.sL, 0) / stoff.length;
+    const sigFarbe = Math.max(1, rms(stoff.map((t) => de00(t.lab, ganz.lab)))), sigKorn = Math.max(1, rms(stoff.map((t) => t.sL - mS))), sigKante = Math.max(0.05, rms(stoff.map((t) => kd(t, ganz)))); // prettier-ignore
+    // Φ über erf (Abramowitz & Stegun 7.1.26) — Pc = Φ(d′/√2), Green & Swets 1966
+    const phi = (x) => { const t = 1 / (1 + 0.3275911 * Math.abs(x)); const e = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return 0.5 * (1 + Math.sign(x) * e); }; // prettier-ignore
+    const je = (X) => {
+        const p = [];
+        for (let ky = 0; ky < GEGENSTAND.ny; ky++)
+            for (let kx = 0; kx < GEGENSTAND.nx; kx++) {
+                const W = feld(X, Math.floor((kx * X.w) / GEGENSTAND.nx), Math.floor(((kx + 1) * X.w) / GEGENSTAND.nx), Math.floor((ky * X.h) / GEGENSTAND.ny), Math.floor(((ky + 1) * X.h) / GEGENSTAND.ny), GEGENSTAND.punkte); // prettier-ignore
+                const w = stat(W.L, W.w, 0, W.w, 0, W.h);
+                const d = Math.hypot(de00(w.lab, ganz.lab) / sigFarbe, Math.abs(w.sL - mS) / sigKorn, kd(w, ganz) / sigKante); // prettier-ignore
+                p.push(100 * phi(d / 2)); // Φ(d′/√2) mit erf(x/√2): phi(x) oben ist erf-basiert über x/√2 → d/2
+            }
+        return p;
+    };
+    const pn = je(N), pv = V && V.rgb && V.w * V.h > 0 ? je(V) : null; // prettier-ignore
+    // (platz1 A45b) die Faltung mit der Scheibe der Objektgröße (Swain & Ballard 1991, §4 Backprojection: das Rückprojektions-Bild gefaltet
+    // mit der Scheibe des Gegenstands, dann der Gipfel): ein Gegenstand füllt ≥ 2 × 2 Kacheln — eine Kachel trägt ihn nur in einem Fenster,
+    // dessen MITTEL Pc ≤ pc liegt (und das Werk es senkte); die eine Kachel 79 % der C14-Felswand zwischen 88 · 91 · 94 % fällt so
+    const nx = GEGENSTAND.nx, ny = pn.length / nx, mit = (p, i) => (p[i] + p[i + 1] + p[i + nx] + p[i + nx + 1]) / 4; // prettier-ignore
+    const hit = pn.map(() => false);
+    for (let j = 0; j + 1 < ny; j++)
+        for (let k = 0; k + 1 < nx; k++) {
+            const i = j * nx + k;
+            if (mit(pn, i) <= pc && (!pv || mit(pv, i) - mit(pn, i) >= GEGENSTAND.werk)) for (const q of [i, i + 1, i + nx, i + nx + 1]) hit[q] = true; // prettier-ignore
+        }
+    const treffer = hit.filter(Boolean).length;
+    const kacheln = pn.length;
+    return { anteil: Math.round((1000 * treffer) / kacheln) / 10, treffer, kacheln, pcMin: Math.round(Math.min(...pn) * 10) / 10, pc, pn, pv, hit };
+}
+// (rein über `o.lies`/`o.abn`; werkzeug2 A45b) DIE ZEILE „K <Gegenstand> im Welt-Paar am Ort“: trägt das Soll der Zeile (`landeSoll`) ein
+// Blindpaar gegen ein Foto, misst `gegenstandImPaar` das Nachher der Karte A gegen ihr Foto → { soll, ist (% Kacheln), grund } — `grund`
+// nennt Ort und Pose, wenn die Zahl fehlt oder 0 ist (das Urteil wird dann höchstens STUFE, schritt.cjs `urteilDerTuer`); null ohne Posten
+function weltPaarGegenstand(A, sollZeile, baum = BAUM_DES_MODULS, o = {}) {
+    const p = (sollZeile || []).find((x) => x && /Blindpaar/i.test(`${x.name} ${x.soll}`) && /Foto/i.test(`${x.name} ${x.soll}`));
+    if (!p) return null;
+    const t = `${p.name} ${p.soll || ""}`;
+    const wort = ((/Blindpaar\s+(.+?)\s+gegen\b/i.exec(t) || /Blindpaar\s+(\S+)/i.exec(t) || [])[1] || "Gegenstand").replace(/[„“"]/g, "");
+    const schwelle = Number(String((/2AFC\s*≤\s*(\d+(?:[.,]\d+)?)/i.exec(t) || [])[1] || "").replace(",", ".")) || GEGENSTAND.pc; // prettier-ignore
+    const soll = `K ${wort} im Welt-Paar am Ort`;
+    const b = (A && Array.isArray(A.bilder) ? A.bilder : []).map(String);
+    const n = o.abn !== undefined ? o.abn : b[2] ? abnahmeNeben(b[2], baum) : null;
+    const zahl = (v) => (Array.isArray(v) ? v.map(zahl).join("/") : typeof v === "number" ? (Math.round(v * 10) / 10).toString() : v && typeof v === "object" ? Object.values(v).map(zahl).join("/") : String(v)); // prettier-ignore
+    const wo = `am Ort ${(n && n.alter && n.alter.welt && String(n.alter.welt).split("@").pop()) || "(ohne Abnahme)"}, Pose ${n && n.pose ? `kamera ${zahl(n.pose.kamera)} blick ${zahl(n.pose.blick)}` : "(ohne Abnahme)"}`; // prettier-ignore
+    if (b.length < 3) return { soll, ist: null, grund: `${soll} ungemessen: Karte A trägt nicht Foto · vorher · nachher — ${wo}` };
+    const lies = o.lies || ((q) => bildVon(q, baum));
+    const R = lies(b[0]), N = lies(b[2]), V = lies(b[1]); // prettier-ignore
+    const g = gegenstandImPaar(N, R, schwelle, V && !V.fehlt ? V : null);
+    if (!g) return { soll, ist: null, grund: `${soll} ungemessen: ${path.basename((!R || R.fehlt ? b[0] : b[2]) || "")} liest sich nicht — ${wo}` };
+    return { soll, ist: g.anteil, g, grund: g.anteil > 0 ? "" : `${soll} 0 %: keine der ${g.kacheln} Kacheln des Nachher trägt den ${wort} des Fotos (Ideal-Beobachter Pc ≤ ${schwelle} %, die nächste ${g.pcMin} %; Swain & Ballard 1991) — ${wo}` }; // prettier-ignore
+}
+// (platz1 A45b) der Griff `mappe --gegenstand <foto>,<vorher>,<nachher> --soll "…"`: die K-Zeile eines Paars vor dem Landen, dazu die Karte der Pc je
+// Kachel (Zeilen oben → unten, `*` trägt den Gegenstand) — derselbe Rechner wie das Urteil, nie ein zweiter
+function weltPaarText(bilder, soll, baum = BAUM_DES_MODULS) {
+    const w = weltPaarGegenstand({ bilder }, [{ name: "", soll }], baum);
+    if (!w) return `mappe --gegenstand: das Soll „${soll}“ trägt kein Blindpaar gegen ein Foto`;
+    const g = w.g, nx = GEGENSTAND.nx; // prettier-ignore
+    const karte = g ? Array.from({ length: g.kacheln / nx }, (_, j) => g.pn.slice(j * nx, (j + 1) * nx).map((x, i) => `${Math.round(x)}${g.hit && g.hit[j * nx + i] ? "*" : " "}`.padStart(4)).join("")).join("\n") : ""; // prettier-ignore
+    return `${w.soll} ${w.ist == null ? "ungemessen" : `${w.ist} %`} (Soll > 0)${w.grund ? ` · ${w.grund}` : ""}${g ? ` · Treffer ${g.treffer}/${g.kacheln}, Pc min ${g.pcMin} %\n${karte}` : ""}`; // prettier-ignore
+}
 const bildDaumen = ({ w, h, rgb }) => require("./fahrt.cjs").daumen(Float32Array.from({ length: w * h * 4 }, (_, i) => (i % 4 === 3 ? 255 : rgb[(i >> 2) * 3 + (i % 4)])), w, h); // prettier-ignore
 // der Unterschied zweier Seiten eines Paars: 0 bei gleichem Pfad, gleichen Bytes oder ΔBild 0, sonst ΔBild (Luma), null wenn ungelesen
 function seitenDelta(p1, p2, baum = BAUM_DES_MODULS, lies = (p) => bildVon(p, baum)) {
@@ -890,6 +994,9 @@ function mappeUrteil(root, autor, s, o = {}) {
     }
     // (platz6, A21a) GRÜN schließt nur, was das Bild der Welt zeigt: der Grund gegen das Motiv der Karte A
     u.motiv = motivDerWelt(s.blaetter && s.blaetter.A, undefined, root);
+    // (werkzeug2 A45b) ein Blindpaar gegen ein Foto im Soll der Zeile: das Welt-Paar trägt seinen Gegenstand als Zahl, sonst höchstens STUFE
+    const wp = weltPaarGegenstand(s.blaetter && s.blaetter.A, u.sollZeile, root);
+    if (wp) (u.weltPaar = wp.grund), (u.weltPaarZeile = `${wp.soll} ${wp.ist == null ? "ungemessen" : `${wp.ist} %`} (Soll > 0)`);
     return S.urteilDerTuer(akt, autor, o.tuer, rot, null, u);
 }
 const urteilText = (u) => (u ? `${u.urteil} · ${u.grund || ""}${u.fehlt && u.fehlt.length ? ` · fehlt: ${u.fehlt.join(" · ")}` : ""}${u.offen && u.offen.length ? ` · offen: ${u.offen.join(" · ")}` : ""}` : "kein Urteil (das Erbe trägt die Klasse)"); // prettier-ignore
@@ -1740,6 +1847,29 @@ function mappeSelbsttest() {
         const flach = (r, g, b) => ({ w: 16, h: 9, rgb: Uint8Array.from({ length: 16 * 9 * 3 }, (_, i) => [r, g, b][i % 3]) });
         const farbe = { "r.jpg": flach(200, 60, 60), "v.jpg": flach(128, 128, 128), "n.jpg": flach(128, 128, 128), "z.jpg": flach(190, 70, 70), "w.jpg": flach(40, 40, 220), "k.jpg": { fehlt: "kaputt" } }; // prettier-ignore
         for (const [n, grund] of [["n.jpg", true], ["z.jpg", false], ["w.jpg", true], ["k.jpg", true]]) { const g = motivDerWelt({ bilder: ["r.jpg", "v.jpg", n] }, [ab(14), steht], undefined, { lies: (p) => farbe[p] }); if (!!g !== grund) f.push(`Motiv-Inhalt ${n}: „${g}“ (Soll ${grund ? "Grund" : "leer"})`); } // prettier-ignore
+        // (werkzeug2 A45b) der Gegenstand im Welt-Paar: das Nachher mit dem Stoff des Fotos trägt Kacheln (> 0), eines ohne ihn 0 % mit Ort und Pose,
+        // ein unlesbares Nachher ist ungemessen, eine Zeile ohne Blindpaar-Posten trägt keine Welt-Paar-Zeile
+        const streif = (w, h, a, b) => ({ w, h, rgb: Uint8Array.from({ length: w * h * 3 }, (_, i) => ((Math.floor(i / 3) % w) % 4 < 2 ? a : b)[i % 3]) }); // prettier-ignore
+        const gp = { "f.jpg": streif(100, 63, [70, 120, 40], [30, 70, 20]), "v.jpg": flach(128, 128, 128), "m.jpg": streif(160, 90, [70, 120, 40], [30, 70, 20]), "o.jpg": flach(180, 150, 110), "k.jpg": { fehlt: "kaputt" } }; // prettier-ignore
+        const gpSoll = [{ name: "Moos", soll: "Blindpaar Moos gegen das Foto 2AFC ≤ 85 %" }];
+        const gpAbn = { alter: { welt: "anazh-realm-seed@22.49_-139.20_0" }, pose: { kamera: [2.29, 118.96, -0.52], blick: [0, 0, 1] } };
+        const gpW = (n, soll = gpSoll) => weltPaarGegenstand({ bilder: ["f.jpg", "v.jpg", n] }, soll, undefined, { lies: (p) => gp[p], abn: gpAbn }); // prettier-ignore
+        const gm = gpW("m.jpg"), go = gpW("o.jpg"), gk = gpW("k.jpg"), gx = gpW("m.jpg", [{ name: "Moos", soll: "Fläche ≥ 40 %" }]); // prettier-ignore
+        if (!gm || !(gm.ist > 0) || gm.grund) f.push(`Welt-Paar mit Gegenstand: ${gm && gm.ist} % „${gm && gm.grund}“ (Soll > 0, ohne Grund)`);
+        if (!go || go.ist !== 0 || !/Moos/.test(go.grund) || !/22\.49_-139\.20/.test(go.grund) || !/Pose kamera/.test(go.grund)) f.push(`Welt-Paar ohne Gegenstand: ${go && go.ist} % „${go && go.grund}“ (Soll 0 mit Ort und Pose)`); // prettier-ignore
+        if (!gk || gk.ist !== null || !/ungemessen/.test(gk.grund)) f.push(`Welt-Paar unlesbar: ${gk && gk.ist} „${gk && gk.grund}“ (Soll ungemessen)`);
+        if (gx !== null) f.push(`Welt-Paar ohne Blindpaar-Posten: ${JSON.stringify(gx && gx.soll)} (Soll null)`);
+        // (platz1 A45b) EINE Kachel mit dem Stoff des Fotos im grauen Bild ist kein Gegenstand (die C14-Felswand, 79 % zwischen 88 · 91 · 94 %):
+        // die Faltung mit der Scheibe 2 × 2 hält sie 0; derselbe Stoff über 2 × 2 Kacheln trägt ihn
+        const insel = (n) => { const B = { w: 160, h: 90, rgb: new Uint8Array(160 * 90 * 3).fill(128) }, S = gp["m.jpg"]; for (let y = 15; y < 15 + 15 * n; y++) for (let x = 20; x < 20 + 20 * n; x++) for (let c = 0; c < 3; c++) B.rgb[3 * (y * 160 + x) + c] = S.rgb[3 * (y * 160 + x) + c]; return B; }; // prettier-ignore
+        gp["i1.jpg"] = insel(1), gp["i2.jpg"] = insel(2); // prettier-ignore
+        const gi1 = gpW("i1.jpg"), gi2 = gpW("i2.jpg");
+        if (!gi1 || gi1.ist !== 0 || !gi2 || !(gi2.ist > 0)) f.push(`Welt-Paar mit einer Insel-Kachel ${gi1 && gi1.ist} % (Soll 0), mit 2 × 2 Kacheln ${gi2 && gi2.ist} % (Soll > 0)`); // prettier-ignore
+        // (platz1 A45b, Koordinator: C26 — die beige Hauswand gegen den hellen gebänderten Fels) dieselbe MITTEL-Farbe ohne Korn und Kante trägt
+        // den Gegenstand nicht: das zweite Glied (σL*, Richtungen) trennt, wo die Farbe allein träfe
+        gp["fh.jpg"] = streif(100, 63, [200, 190, 170], [160, 150, 130]), gp["wb.jpg"] = { w: 160, h: 90, rgb: Uint8Array.from({ length: 160 * 90 * 3 }, (_, i) => [180, 170, 150][i % 3]) }; // prettier-ignore
+        const gb = weltPaarGegenstand({ bilder: ["fh.jpg", "v.jpg", "wb.jpg"] }, gpSoll, undefined, { lies: (p) => gp[p], abn: gpAbn });
+        if (!gb || gb.ist !== 0) f.push(`Welt-Paar beige Wand gegen hellen Fels gleicher Mittel-Farbe: ${gb && gb.ist} % (Soll 0)`);
         // (platz3) der Werktisch eines Kern-Briefs: die gewählte Lösung trägt ein Wort der Zeile 2 → grün; ein fremdes Wort rot; ein Studio-Brief
         // verlangt weiter sein Studio
         const P0 = (los) => ({ zeilen: [["Tausch-Ort", "Welt 4496", los]], mark: [[0, 2]] });
@@ -1881,4 +2011,4 @@ function mappeSelbsttest() {
     return f;
 }
 
-module.exports = { vorherFest, blickMitVorher, vorherDatei, verlorenImLauf, sollSchluessel, richterTeile, teileOhneWort, blindWoerter, kJe, woerterLesen, wortGanz, worteHeilen, wortAusPflicht, pflichtAus, wortSetzen, wortInsBuch,REFZAHL,REFZAHL_SOLL, LUECKE_IST, lueckeMitIst, massZahlen, kSollAusRef, APPARAT_BUECHER, zeileApparat, gegenstandDraussen, wirklichkeitKarte, wirklichkeitText, refZahlZeile, ACHSEN, GEDAECHTNIS, gegenstandText, achsenDesGegenstands, streifenAchse, streifenUrteil, serieZeilen, serieHaelt, serieGriff, karteDerMappe, PAAR, paarGleich, weltOrt, abnahmeNeben, karteBildFinden, motivDerWelt, motivInhalt, MOTIV, bildOhneMotiv, VORHER_SOLL, vorherZeile, seitenDelta, refVon, refZeileMappe, paarZeile, MAPPE, mappeK, mappeI, laufSeit, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, buchungTag, buchungRumpfZeile, BUCHUNG_RUMPF, BUCHUNG_FAELLE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeUrteil, mappeZeile, mappeSelbsttest };
+module.exports = { gegenstandImPaar, weltPaarGegenstand, weltPaarText, GEGENSTAND, vorherFest,blickMitVorher, vorherDatei, verlorenImLauf, sollSchluessel, richterTeile, teileOhneWort, blindWoerter, kJe, woerterLesen, wortGanz, worteHeilen, wortAusPflicht, pflichtAus, wortSetzen, wortInsBuch,REFZAHL,REFZAHL_SOLL, LUECKE_IST, lueckeMitIst, massZahlen, kSollAusRef, APPARAT_BUECHER, zeileApparat, gegenstandDraussen, wirklichkeitKarte, wirklichkeitText, refZahlZeile, ACHSEN, GEDAECHTNIS, gegenstandText, achsenDesGegenstands, streifenAchse, streifenUrteil, serieZeilen, serieHaelt, serieGriff, karteDerMappe, PAAR, paarGleich, weltOrt, abnahmeNeben, karteBildFinden, motivDerWelt, motivInhalt, MOTIV, bildOhneMotiv, VORHER_SOLL, vorherZeile, seitenDelta, refVon, refZeileMappe, paarZeile, MAPPE, mappeK, mappeI, laufSeit, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, buchungTag, buchungRumpfZeile, BUCHUNG_RUMPF, BUCHUNG_FAELLE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeUrteil, mappeZeile, mappeSelbsttest };
