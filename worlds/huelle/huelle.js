@@ -2172,7 +2172,35 @@
         setTimeout(h.los, 0); // die Leiste misst in einer eigenen Aufgabe, nie in der Antwort an den Halter
         return true;
     }
+    // DER ZUG IST GANZ BIS ZUM ERSTEN BILD (platz5 A41; Vercel 2020 Fast Refresh: die letzte gute Fassung läuft weiter, die Behebung
+    // steht ohne Laden — 0 Neu-Laden): bis hier hieß ein Zug, dessen Stoff erst im Bild warf, „getauscht“, und die Seite stand schwarz;
+    // ein Zug mit der Behebung (Gestalt gleich) baute keinen Stoff neu — schwarz bis zum Laden. Jetzt weckt der Zug jede Bühne, wartet
+    // drei Bilder und nennt jeden Fehler, den `B.bild` fing, als FEHLER STOFF (der Wächter antwortet mit Code 1); stand einer, als der
+    // Zug kam, baut er jeden Stoff der Szene neu (`B.stoffNeu`) und die Seite nimmt ihn an wie eine neue Gestalt
     async function tausch(dateien) {
+        var brach = Array.from(buehnen).filter((B) => B.stoffFehler);
+        var o = await tauschZug(dateien);
+        if (o.kalt.length) return o;
+        var t1 = jetzt();
+        for (var B of brach) o.stoffNeu = (o.stoffNeu || 0) + B.stoffNeu();
+        if (brach.length && o.annahme && tauschAnnahme)
+            try {
+                await tauschAnnahme({ dateien: o.getauscht.map((x) => x.datei), ns: ["AnazhRealm"], kerne: [] });
+            } catch (e) {
+                o.fehler.push("die Annahme der Seite warf: " + ((e && e.message) || e));
+            }
+        for (B of buehnen) if (B.wecke) B.wecke();
+        await new Promise((fertig) => {
+            var n = 3;
+            var bild = () => (--n > 0 ? wurzel.requestAnimationFrame(bild) : fertig());
+            wurzel.requestAnimationFrame(bild);
+            setTimeout(fertig, 400); // eine Seite ohne Bild (verdeckt) wartet nicht länger
+        });
+        for (B of buehnen) if (B.stoffFehler) o.fehler.push(B.stoffFehler);
+        o.schritte.bild = Math.round(jetzt() - t1);
+        return o;
+    }
+    async function tauschZug(dateien) {
         var t0 = jetzt();
         zugHalten();
         var basis = new URL(weltBasis());
@@ -3253,6 +3281,7 @@
             .then(() => {
                 const d = R.backend && R.backend.device;
                 if (d && software(d.adapterInfo)) R._samples = 0;
+                if (d) d.addEventListener("uncapturederror", (ev) => ev.error instanceof wurzel.GPUValidationError && B.stoffWarf("die GPU verwarf ein Programm", ev.error)); // prettier-ignore
                 const z = lichtAn();
                 kalt("licht")();
                 return z;
@@ -3703,12 +3732,29 @@
         // Bild mit Wartenden gilt nicht, und der Vorbau baut, was wartete (Raten von LADE_TAKT_MS, bis kein Bau mehr wartet), bevor
         // das nächste gilt. `B.luecke` nennt die Wartenden des letzten Bilds { n, zeuge }. Band: Epic 2024, Unreal Movie Render Queue
         // — „Engine Warm Up Count“ 32 Bilder: aufgenommen wird erst, wenn PSO-Bau und Streaming das Bild ganz machten.
+        // DER STOFF, DER BRICHT, HÄLT DAS BILD (platz5 A41; W3C WebGPU 2024 §22: ein ungültiges Programm macht 1 von 1 Befehlspuffer
+        // ungültig — das Bild schwarz): bis hier warf ein Stoff im Takt jedes Bild neu und stumm. Jetzt steht sein Fehler als
+        // `B.stoffFehler` (der Wurf hier, der Fehler der GPU im Ohr von `B.steht`), die Bühne zeichnet nicht, bis ein Zug ihn heilt
+        // (`stoffNeu`, Zug `tausch`) — der Zug nennt ihn als FEHLER STOFF
+        B.stoffFehler = null;
+        B.stoffWarf = (wie, e) => (B.stoffFehler = B.stoffFehler || "FEHLER STOFF: " + wie + " — " + String((e && e.message) || e).split("\n")[0].slice(0, 300)); // prettier-ignore
+        B.stoffNeu = () => {
+            let n = 0;
+            B.stoffFehler = null;
+            szene.traverse((x) => [].concat(x.material || []).forEach((m) => ((m.needsUpdate = true), n++)));
+            return n;
+        };
         B.bild = (K) => {
-            if (!B.darf(K)) return false;
+            if (!B.darf(K) || B.stoffFehler) return false;
             // DIE KETTE DER WELT (studio11 7.12.): die Bühne mit Stamm zeichnet durch die Post-Kette ihres Wirts (`_buehneBild`) —
             // Vor-Belichtung, Glühen, Auge der Nacht, örtliche Adaption und Tonkurve wie die Welt
             B.wirt._erstZeichnungStand().bildWartet.clear();
-            B.wirt._buehneBild(szene, K, B.welt);
+            try {
+                B.wirt._buehneBild(szene, K, B.welt);
+            } catch (e) {
+                console.error(B.stoffWarf("ein Stoff warf im Bild", e));
+                return false;
+            }
             if (!B.bildN++) B.kalt.bild = Math.round(jetzt() - t0Kalt);
             const l = (B.luecke = B.wirt._bildWartet());
             if (l.n > 0) {
@@ -5370,7 +5416,7 @@
         const OBEN = new T.Vector3(0, 1, 0);
         orbit.enableDamping = true;
         let [wach, poseAlt, t0, fertig] = [3, "", 0, null];
-        S.wecke = () => (wach = 3);
+        S.wecke = B.wecke = () => (wach = 3);
         // DER RAUM EINES WERKS NEBEN DEM OFEN (das Anatomie-Haus des Labors): seine Decken (haus-lokal, fachwerk `deckenZeile`) am
         // Rahmen `obj`, null nimmt es zurück. Es trägt den Raum, solange es gezeigt wird; sonst das Werk des Ofens mit der Hülle
         // seiner Lieferung (`_huelle`, `B.werk`) — gewählt je Bild (`B.raumQuelle`), nie das Haus, das unsichtbar daneben liegt.

@@ -10,6 +10,7 @@ function studioWegZeile(o) {
     const d = (o.getauscht || []).join(", ") || "nichts";
     if (o.weg === "steht") return "die Seite stand (kein Buch geändert) — neu geschossen, nicht geladen";
     if (o.weg === "brach") return `der Tausch brach (${d}) — die Seite steht mit dem alten Buch, nicht geladen`;
+    if (o.weg === "stoff") return `getauscht in ${o.tauschMs} ms: ${d} — aber ein Stoff warf im Bild (FEHLER STOFF): die Bühne hält das letzte gute Bild, der nächste Zug baut jeden Stoff neu`; // prettier-ignore
     if (o.weg === "tausch") return `getauscht in ${o.tauschMs} ms${o.gewollt ? ` (${(o.getauscht || []).length} von ${o.gewollt})` : ""}: ${d}${o.tauschNs && o.tauschNs.length ? ` (${o.tauschNs.join(", ")} neu, die Seite stand)` : ""}${o.stehtMs != null ? ` · die Bühne zeichnete nach ${o.stehtMs} ms` : ""}`; // prettier-ignore
     const k = (o.kalt || []).map((x) => (x.datei === "-" ? x.grund : `${x.datei}: ${x.grund}`)).join(" · ");
     return `lud die Seite${o.ladeMs != null ? ` in ${o.ladeMs} ms` : ""}${o.getauscht && o.getauscht.length ? ` (geändert ${d})` : ""} — KALT ${k || "ohne Grund"}`; // prettier-ignore
