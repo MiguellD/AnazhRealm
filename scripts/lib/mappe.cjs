@@ -1268,6 +1268,24 @@ function buchungZeile(b) {
     if (b.sprossen.length) return "BUCHUNG keine — " + b.sprossen.map((s) => `${s.id}: ${s.grund}`).join(" · ");
     return "BUCHUNG keine — " + (b.ohne ? `ohne Sprosse: ${b.ohne}` : "das K nennt keine Sprosse (eine Zelle `<leiter>#<n> <wort der Liste>`)");
 }
+// DIE BUCHUNG WIRD GESCHICHTE (platz1, A1; Shingo 1986 Poka-Yoke: der Fehler wird am Ort seiner Entstehung sichtbar, 0 Prüfung von Hand;
+// Cooper 1990 Stage-Gate: jedes Tor hinterlässt sein Urteil): `lande` schreibt die Zeile BUCHUNG mit der Sprosse der Plan-Zeile in den
+// Rumpf, statt sie nur zu drucken — aus den Rümpfen eines Tages zählt diese reine Funktion, was bis 11.12. niemand zählte (0 von 15)
+const BUCHUNG_RUMPF = /^BUCHUNG /m;
+const PLAN_SPROSSE = / · PLAN-SPROSSE (\S+)\s*$/;
+function buchungRumpfZeile(zeile, planSprosse) {
+    return `${String(zeile || "BUCHUNG keine — die Lesung trug nichts").replace(/\s+/g, " ").trim()} · PLAN-SPROSSE ${planSprosse || "keine"}`;
+}
+// (rein) rumpfe = die Texte der Köpfe eines Tages; eine Landung trägt SCHLANGE oder URTEIL — n von m tragen BUCHUNG, und von denen, deren
+// Plan-Zeile eine Sprosse nennt, trägt das K sie (die Sprosse steht im Urteil vor PLAN-SPROSSE)
+function buchungTag(rumpfe) {
+    const L = (rumpfe || []).map(String).filter((r) => /^(?:SCHLANGE|URTEIL) /m.test(r));
+    const z = L.map((r) => (/^BUCHUNG .*$/m.exec(r) || [""])[0]);
+    const plan = z.map((b) => (PLAN_SPROSSE.exec(b) || [])[1]).filter((p) => p && p !== "keine");
+    const imK = z.filter((b) => { const p = (PLAN_SPROSSE.exec(b) || [])[1]; return p && p !== "keine" && b.slice(0, b.length - (" · PLAN-SPROSSE " + p).length).split(/[\s:]/).includes(p); }).length; // prettier-ignore
+    const mit = z.filter(Boolean).length;
+    return { landungen: L.length, mitBuchung: mit, mitPlan: plan.length, planImK: imK, zeile: `BUCHUNG HEUTE: Urteil im Kopf ${mit} von ${L.length} · Plan-Sprosse im K ${imK} von ${plan.length}` }; // prettier-ignore
+}
 // die Fälle der Nacht vom 9.12. (die Mappen in artifacts/meister-0912, das K so, wie die Tür es hält: Zellen ≤ 40 Zeichen) und ihre Liste
 const BUCHUNG_FAELLE = Object.freeze({
     worte: { sprossen: [
@@ -1531,6 +1549,14 @@ function mappeSelbsttest() {
     const wl = [[["planet.wetter.fremde-atmosphaeren#2 farb", "≤ 10", "14", "6"]], [["erleben.bild.kamera#1 luecke menschen %", "≤ 2", "5", "1"]], [["planet.geologie.platten#6 superkontinent", "≥ 1", "0", "1"], ["planet.geologie.platten#6 superkontinent", "≥ 30", "0", "40"]], [["a.b#1 x", "≤ 0", "1", "0"]]].map((zeilen) => buchtAus({ zeilen }, WL, { bild: "b.png" }).sprossen.map((s) => s.urteil || s.grund.slice(0, 30)).join()).join(" | "); // prettier-ignore
     if (wl !== "GRÜN | GRÜN | GRÜN | die Wortliste trägt ein Wort o") f.push(`die Liste, wie sie liegt: ${wl} (Soll GRÜN | GRÜN | GRÜN | ein Wort ohne Namen)`);
     for (const [k, z] of Object.entries(soll1)) if (!buchungZeile(b(k)).startsWith(z)) f.push(`Zeile 1 von ${k}: ${buchungZeile(b(k))} (Soll: ${z}…)`);
+    // (platz1, A1) DIE BUCHUNG IM RUMPF: drei Landungen — eine trägt ihre Plan-Sprosse im K, eine nennt eine andere, eine ohne Zeile
+    // (die Mutante: so lagen die 15 Köpfe vom 11.12.) — und ein Kopf des Koordinators ohne SCHLANGE zählt nicht
+    const r1 = `x\n\nSCHLANGE A1 zu\n${buchungRumpfZeile(buchungZeile(l1), "erleben.bild.ferne#1")}`;
+    const r2 = `y\n\nURTEIL p: STUFE\n${buchungRumpfZeile("BUCHUNG keine — planet.relief.boden#2: außer Soll", "planet.relief.boden#1")}`;
+    const bt = buchungTag([r1, r2, "z\n\nSCHLANGE C14 stufe", "plan: Zeile A2"]);
+    if (bt.zeile !== "BUCHUNG HEUTE: Urteil im Kopf 2 von 3 · Plan-Sprosse im K 1 von 2") f.push(`buchungTag: ${bt.zeile} (Soll Urteil im Kopf 2 von 3 · Plan-Sprosse im K 1 von 2)`); // prettier-ignore
+    if (buchungTag(["a\n\nSCHLANGE A1 zu"]).mitBuchung !== 0) f.push("buchungTag: ein Kopf ohne BUCHUNG zählt als gebucht (die Mutante schweigt)");
+    if (!/ · PLAN-SPROSSE keine$/.test(buchungRumpfZeile("BUCHUNG keine — x\n  y", null)) || /\n/.test(buchungRumpfZeile("a\nb", "c#1"))) f.push("buchungRumpfZeile: die Zeile bricht oder verliert PLAN-SPROSSE"); // prettier-ignore
     // (platz8) EIN UNGEMESSENES WORT NIMMT NIE — die Mappe von ankunft2 (0 | 0) und „– | 0“ nehmen nicht, „4 | 1“ nimmt; der Mutant ohne
     // die Regel liest die Nacht wieder als Gegen-Akte
     const an = ["ankunft2", "ankunft2Ohne", "ankunft2Verlust"].map((k) => b(k).sprossen[0]).map((s) => s.urteil || s.grund.split(" — ")[0]).join(); // prettier-ignore
@@ -1796,4 +1822,4 @@ function mappeSelbsttest() {
     return f;
 }
 
-module.exports = { vorherFest, blickMitVorher, vorherDatei, verlorenImLauf, sollSchluessel, richterTeile, teileOhneWort, blindWoerter, kJe, woerterLesen, wortGanz, worteHeilen, wortAusPflicht, pflichtAus, wortSetzen, wortInsBuch,REFZAHL,REFZAHL_SOLL, LUECKE_IST, lueckeMitIst, massZahlen, kSollAusRef, APPARAT_BUECHER, zeileApparat, gegenstandDraussen, wirklichkeitKarte, wirklichkeitText, refZahlZeile, ACHSEN, GEDAECHTNIS, gegenstandText, achsenDesGegenstands, streifenAchse, streifenUrteil, serieZeilen, serieHaelt, serieGriff, karteDerMappe, PAAR, paarGleich, weltOrt, abnahmeNeben, karteBildFinden, motivDerWelt, motivInhalt, MOTIV, bildOhneMotiv, VORHER_SOLL, vorherZeile, seitenDelta, refVon, refZeileMappe, paarZeile, MAPPE, mappeK, mappeI, laufSeit, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, BUCHUNG_FAELLE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeZeile, mappeSelbsttest };
+module.exports = { vorherFest, blickMitVorher, vorherDatei, verlorenImLauf, sollSchluessel, richterTeile, teileOhneWort, blindWoerter, kJe, woerterLesen, wortGanz, worteHeilen, wortAusPflicht, pflichtAus, wortSetzen, wortInsBuch,REFZAHL,REFZAHL_SOLL, LUECKE_IST, lueckeMitIst, massZahlen, kSollAusRef, APPARAT_BUECHER, zeileApparat, gegenstandDraussen, wirklichkeitKarte, wirklichkeitText, refZahlZeile, ACHSEN, GEDAECHTNIS, gegenstandText, achsenDesGegenstands, streifenAchse, streifenUrteil, serieZeilen, serieHaelt, serieGriff, karteDerMappe, PAAR, paarGleich, weltOrt, abnahmeNeben, karteBildFinden, motivDerWelt, motivInhalt, MOTIV, bildOhneMotiv, VORHER_SOLL, vorherZeile, seitenDelta, refVon, refZeileMappe, paarZeile, MAPPE, mappeK, mappeI, laufSeit, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, buchungTag, buchungRumpfZeile, BUCHUNG_RUMPF, BUCHUNG_FAELLE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeZeile, mappeSelbsttest };
