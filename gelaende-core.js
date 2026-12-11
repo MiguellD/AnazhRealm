@@ -13386,8 +13386,8 @@
         const fu = gezeitGegenFundy();
         if (gezeitResonanzHaelt({ ...fu, periodeH: 12.42 })) f.push("der Nerv feuert an Fundy");
         if (fu.abwPct > 30) f.push("Fundy trägt " + fu.hubM.toFixed(1) + " m Hub statt 16 ±30 %");
-        // DIE BUCHT IM GELÄNDE: ein Kanal 270 km × 60 km, 75 m tief, im Land, der Mund offen — die Strahlen finden Fundy
-        const meer = (x, z) => (z > 0 && z < 270e3 && Math.abs(x) < 30e3) || z >= 270e3 ? -75 : 20;
+        // DIE BUCHT IM GELÄNDE: ein Kanal 270 km × 60 km, 75 m tief, im Land, der Mund am Schelfrand (dahinter 3 km Tiefsee)
+        const meer = (x, z) => (z >= 270e3 ? -3000 : z > 0 && Math.abs(x) < 30e3 ? -75 : 20);
         const b = gezeitBucht(meer, 0, 2e3, 0);
         if (Math.abs(b.laengeM - 270e3) > 8e3 || Math.abs(b.tiefeM - 75) > 1) f.push("die Strahlen messen die Kanal-Bucht " + (b.laengeM / 1e3).toFixed(0) + " km × " + b.tiefeM.toFixed(0) + " m statt 270 km × 75 m");
         // der Mund treibt mit A_M2 der Welt (1,505 m) statt Fundys 2,1 m — weniger Strom, weniger Reibung: die Bucht trägt > 8 m
@@ -13398,8 +13398,8 @@
     }
     // DIE BUCHT AN DER KÜSTE (C70): die Geometrie, die `gezeitResonanz` braucht, aus der Funktion des Geländes `hoeheAt(x, z)` am
     // Punkt (x, z) des Meers unter dem Ruhe-Spiegel `meerY` — gemessen, nie gesetzt. 16 Strahlen (Schritt 2 km, bis 300 km) suchen das
-    // Land; der weiteste Strahl ist der Mund, sein Gegenstrahl führt an den Kopf. Von dort läuft die Achse zum Mund, bis beide Seiten
-    // 30 km offen stehen (die Bucht öffnet ins Meer, Garrett 1972: der Mund liegt am Schelfrand) — die Länge ist der Weg, die Tiefe
+    // Land; der weiteste Strahl ist der Mund, sein Gegenstrahl führt an den Kopf. Von dort läuft die Achse zum Mund, bis das Meer
+    // tiefer als der Schelfrand (200 m) fällt (Garrett 1972: Fundy und der Golf von Maine schwingen EINS bis zum Schelfrand) — die Länge ist der Weg, die Tiefe
     // das Mittel der Achse. Die offene Küste (kein Kopf) hat Länge 0 und folgt dem Meer (A = 1). Der Mund treibt mit A_M2 der Welt.
     // Ein Generator (`gezeitBuchtLauf`, je Strahl und Achsen-Schritt ein `yield`), damit ein Gang ihn über Bilder verteilt.
     const GEZEIT_BUCHT = Object.freeze({ strahlen: 16, schritt: 2e3, weit: 300e3, schelfRandM: 200 });
@@ -13430,11 +13430,10 @@
             for (let s = B.schritt; s <= B.weit; s += B.schritt) {
                 const [px, pz] = [kx + ux * s, kz + uz * s];
                 const h = hoeheAt(px, pz);
-                if (!(h < meerY)) break;
+                if (!(h < meerY) || meerY - h > B.schelfRandM) break;
                 tiefe += meerY - h;
                 n++;
                 laenge = s;
-                if (meerY - h > B.schelfRandM) break;
                 yield;
             }
         }
