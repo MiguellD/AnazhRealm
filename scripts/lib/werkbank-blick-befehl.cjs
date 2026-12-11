@@ -227,7 +227,7 @@ const BLICK_WARTE = Object.freeze({ s: 20, alleMs: 1000 });
 const BLICK_HINTERGRUND = ["leute"];
 const BLICK_SPIELER = (gier, nick, bilder = BLICK_BILDER, trotz = false) => `const st = r.state, TH = T || window.THREE;
     const o = typeof r._weltOffen === "function" ? r._weltOffen() || {} : null, offen = {};
-    const alter = { seitLadenS: +(performance.now() / 1000).toFixed(1), spielZeit: +(+st.spielZeit || 0).toFixed(1), uhr: typeof st.timeOfDay === "number" ? +((((st.timeOfDay % 1) + 1) % 1) * 24).toFixed(2) : null, saison: st.season ?? null, phase: typeof st.seasonPhase === "number" ? +st.seasonPhase.toFixed(4) : null };
+    const alter = { seitLadenS: +(performance.now() / 1000).toFixed(1), spielZeit: +(+st.spielZeit || 0).toFixed(1), uhr: typeof st.timeOfDay === "number" ? +((((st.timeOfDay % 1) + 1) % 1) * 24).toFixed(2) : null, saison: st.season ?? null, phase: typeof st.seasonPhase === "number" ? +st.seasonPhase.toFixed(4) : null, welt: typeof r._weltMetaDa === "function" ? String(r._weltMetaDa().seed || "") || null : null };
     if (!o) return { verweigert: "die Welt trägt kein _weltOffen()", offen, alter };
     for (const k in o) if (o[k]) offen[k] = o[k];
     const weltOffen = { ...o };
@@ -315,7 +315,15 @@ function blickWie(ab) {
     const al = (ab && ab.alter) || {}, p = (ab && ab.pose) || {}; // prettier-ignore
     if (typeof al.uhr !== "number") return { grund: "die Abnahme trägt keine Uhr (alter.uhr)" };
     if (!Number.isFinite(+p.gier) || !Number.isFinite(+p.nick) || !Array.isArray(p.spieler)) return { grund: "die Abnahme trägt keine Pose (gier, nick, spieler)" }; // prettier-ignore
-    return { stunde: al.uhr, saison: al.saison || null, phase: al.phase ?? null, gier: +p.gier, nick: +p.nick, spieler: p.spieler };
+    return { stunde: al.uhr, saison: al.saison || null, phase: al.phase ?? null, gier: +p.gier, nick: +p.nick, spieler: p.spieler, welt: al.welt || null }; // prettier-ignore
+}
+// (werkzeug1 A45, rein) DAS NACHHER STEHT AM WELT-ORT DES VORHER: trägt das Vorher Saat@Ort und steht die Welt der Tür an einem
+// anderen, nimmt `blick --wie` KEIN Bild — Absage mit beiden Orten und dem Halter des jüngsten Akts (11.12. ≈ 16:08: die OMEN reiste per
+// „Satz krater“, ein Paar maß danach zwei Welten). Ein Vorher ohne Ort (vor A45) oder eine Tür ohne `_weltMetaDa` urteilt `paarGleich`
+function blickWieOrt(wie, jetzt, halter) {
+    const v = wie && wie.welt, j = jetzt && jetzt.welt; // prettier-ignore
+    if (!v || !j || v === j) return null;
+    return `die Welt der Tür steht am Welt-Ort ${j}, das Vorher am Welt-Ort ${v}${halter ? ` (jüngster Akt ${halter.nr} ${halter.autor} · ${halter.was})` : ""} — erst \`reise\` an den Ort des Vorher, oder ein neues Vorher hier`; // prettier-ignore
 }
 const blickWieAkt = (wie, jetzt) => ({ stunde: wie.stunde, ...(wie.saison && jetzt && jetzt.saison !== wie.saison && { saison: wie.saison }) }); // prettier-ignore
 // das Urteil des Paars ist `paarGleich` der Mappe (Schwellen PAAR: Kamera 0,5 m, Blick 0,035 rad, Uhr 0,1 h) — hier nur die Zahlen dazu
@@ -339,7 +347,9 @@ async function blickBefehl() {
     const akt = await rufe("/akt").catch((e) => ({ fehler: e.message, absage: e instanceof Absage }));
     if (akt.fehler) throw new (akt.absage ? Absage : Error)(`blick: die Tür ${tuerOrt("/eval")} antwortet nicht — ${akt.fehler}`, { hilfe: "" });
     // die Saison reist nur, wenn sie wechselt: `setSeason` springt die Phase in die Mitte der Jahreszeit (bild-himmel setSeason)
-    const jetzt = wie ? ((await rufe("/lesen", { code: "return { saison: r.state.season ?? null };", name: "blick-wie" }).catch(() => null)) || {}).ergebnis || {} : null; // prettier-ignore
+    const jetzt = wie ? ((await rufe("/lesen", { code: "return { saison: r.state.season ?? null, welt: typeof r._weltMetaDa === 'function' ? String(r._weltMetaDa().seed || '') || null : null };", name: "blick-wie" }).catch(() => null)) || {}).ergebnis || {} : null; // prettier-ignore
+    const fremd = wie ? blickWieOrt(wie, jetzt, akt.halter) : null;
+    if (fremd) throw new Absage(`blick --wie ${wieDatei}: ${fremd}`, { hilfe: "" });
     const uhrAkt = wie ? blickWieAkt(wie, jetzt) : { stunde: stundeWort(), saison: saisonWort() };
     const tuer = { welt: akt.welt ? String(akt.welt).slice(0, 10) : null, halter: akt.halter || null, ungebucht: (akt.tausch || []).filter((t) => !t.gebucht).map((t) => `${t.nr} ${t.autor} ${t.datei}`) }; // prettier-ignore
     // DER BLICK WARTET LESEND, NIE ABGEWIESEN (fluss 24; Meister 5.12.: ein Blick fiel 35-mal „die Welt baut noch“ — jeder Versuch ein
@@ -451,6 +461,11 @@ function blickSelbsttest() {
     const gut = blickPaar(V, { alter: { ...V.alter, uhr: 0.02 }, pose: { ...V.pose, gier: 3.1 - 2 * Math.PI } });
     const lief = blickPaar(V, { alter: { ...V.alter, uhr: 23.98 + 0.1 }, pose: { ...V.pose, kamera: [10, 6.6, 21] } });
     if (!gut.ok || lief.ok || !/ΔUhr 6 min/.test(lief.zeile) || !/Kamera 1.00 m/.test(lief.zeile) || gut.dUhr !== 2.4) f.push(`das Paar-Urteil irrte: ${gut.zeile} | ${lief.zeile}`); // prettier-ignore
+    // (werkzeug1 A45) der Welt-Ort: --wie am Kraterort gegen ein Vorher der Heimat sagt ab, am selben Ort und ohne Ort nie; das Paar fällt
+    const VH = { ...V, alter: { ...V.alter, welt: "anazh-realm-seed" } }, kr = "anazh-realm-seed@8.64_-126.46_0"; // prettier-ignore
+    const ab1 = blickWieOrt(blickWie(VH), { welt: kr }, { nr: 7, autor: "platz6", was: "reise" });
+    if (!ab1 || !/Welt-Ort anazh-realm-seed@8/.test(ab1) || !/platz6/.test(ab1) || blickWieOrt(blickWie(VH), { welt: "anazh-realm-seed" }) || blickWieOrt(blickWie(V), { welt: kr })) f.push(`--wie am fremden Welt-Ort: ${ab1}`); // prettier-ignore
+    if (blickPaar(VH, { ...VH, alter: { ...VH.alter, welt: kr } }).ok) f.push("das Paar über zwei Welt-Orte stand gültig");
     if (blickBefund({ ergebnis: { offen: {}, bild: null, n: 0 } }).bild) f.push("eine Antwort ohne Frame gab ein Bild");
     // DER VERDACHT (platz7 9.12.): die Fläche der OMEN (σ 1,44), die junge Welt und der frische Tausch rufen die Serie, die stehende Welt nie
     const alt = { alter: { seitLadenS: 1409.6 } };
