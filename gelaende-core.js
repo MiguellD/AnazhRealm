@@ -471,7 +471,7 @@
     // trägt sie, `erbgutNormal` klemmt sie, `felsGeologie` liest sie.
     const ORT_GEOLOGIE = Object.freeze([
         { id: "faltung", min: 0, max: 1, def: 0, law: "Faltung der Bänke (Schenkel bis 60°)" },
-        // der Fels der Lagerstätte (C26): 0 keine · 1 Eisenhut über Sulfid · 2 Quarzgang · 3 gebänderte Eisen-Lage · 4 Chromitit-Schliere (`felsLagerStoff`)
+        // der Fels der Lagerstätte (C26): 0 keine · 1 Eisenhut über Sulfid · 2 Glimmerschiefer mit Quarz-Boudins · 3 gebänderte Eisen-Lage · 4 Chromitit-Schliere (`felsLagerStoff`)
         { id: "lager", min: 0, max: 3, def: 0, law: "Fels der Lagerstätte aus der Genese des Orts (planet-core planetLagerstaette)" },
     ]);
     // Die Spline-Stützpunkte der Großform (monoton, Fritsch–Carlson): C → OFFSET m über der Basis (der Meeresspiegel liegt
@@ -7395,8 +7395,8 @@
         return out;
     }
     // DER FELS DER LAGERSTÄTTE (C26): die Genese des Orts (planet-core `planetLagerstaette`) färbt den anstehenden Stein —
-    // 1 Eisenhut (Gossan) über Sulfid: schwarzbraune Kruste, Goethit-Ocker in Poren und Nischen · 2 Quarzgang: steile, weiße
-    // Gänge quer zum Streichen, schwellend, mit dunklem Salband und gebleichtem Hof · 3 gebänderte Eisen-Lage: rotbraune Bänder im hellen Mergel längs der Bank.
+    // 1 Eisenhut (Gossan) über Sulfid: schwarzbraune Kruste, Goethit-Ocker in Poren und Nischen · 2 Glimmerschiefer (metamorph):
+    // gefaltete Schieferung mit milchigen Quarz-Boudins im Biotit-Saum · 3 gebänderte Eisen-Lage: rotbraune Bänder im hellen Mergel längs der Bank.
     // Farben linear sRGB aus Munsell (Purdue Diss. AAI8423380, 1984: Goethit 7.5YR 5/10–10YR 7/10, Hämatit 7.5R 3/3–2.5YR 4/11).
     const LAGER_FELS = Object.freeze({
         goethit: [0.515, 0.223, 0.026],
@@ -7405,18 +7405,22 @@
         grund: [0.091, 0.06, 0.037], // schwarzbraune Limonit-Kruste, Munsell 10YR 3/2 (das Foto: L* ≈ 34)
         quarz: [0.56, 0.55, 0.52],
         quarzGrau: [0.4, 0.4, 0.39], // der durchscheinende Quarz zwischen dem Milchigen
-        salband: [0.035, 0.03, 0.025], // dunkle Hülle aus Biotit, Ton und Sulfid
-        hof: [0.3, 0.29, 0.24], // der gebleichte Hof (Serizit)
+        salband: [0.06, 0.058, 0.052], // dunkler Biotit-Saum um den Boudin
         bandRot: [0.262, 0.061, 0.026],
         bandHell: [0.305, 0.283, 0.223],
         ton: 1.2, // m, die Schwankung Limonit/Hämatit im Grund (weich, nie ein Fleck mit Rand)
         pore: 0.3, // m, die Zelle des Boxworks, in der der Goethit sitzt
-        gangAbstand: 4, // m
-        gangBreite: 0.25, // m (× 0,6–1,4 je Gang, × 0,4–1,6 längs: pinch and swell)
-        schwell: 3, // m, die Wellenlänge des Schwellens längs des Gangs
-        rand: 0.05, // m, die Unruhe des Salbands
-        salbandBreite: 0.06, // m (× 0,7–1,3 je Gang)
-        hofBreite: 0.3, // m, gebleichter Hof (phyllisch 0,1–1 m)
+        // 2 der Glimmerschiefer (GSA Rock-Color Chart: N5–N6, L* 51–61, kaum bunt) mit Quarz-Boudins (Goscombe 2004: L/D 2–4)
+        schieferDunkel: [0.16, 0.162, 0.152], // Glimmer-Lamelle, L* ≈ 47
+        schieferHell: [0.3, 0.295, 0.275], // Quarz-Feldspat-Lamelle, L* ≈ 61
+        lamelle: 0.35, // m, die Lagen-Bänderung (mm–dm in der Natur; ≥ 2 Punkte des Netzes je Lage, sonst Moiré statt Schiefer)
+        faltA: 0.25, // m, die Amplitude der Falten
+        faltL: 1.8, // m, ihre Wellenlänge längs des Streichens
+        boudAbstand: 1.3, // m von Boudin-Lage zu Lage
+        boudL: 1.4, // m je Glied der Kette (× 0,7–1,3 je Lage)
+        boudVoll: 0.8, // der Anteil des Glieds, den die Linse füllt (der Rest ist Hals)
+        boudDichte: 0.75, // der Anteil der Glieder mit Linse
+        salbandBreite: 0.12, // m, der Biotit-Saum (Salband 0,1–1 m, referenz lagerstaette/003)
         bandDicke: 0.5, // m je Bandpaar
         // 4 die Schliere der geschichteten Intrusion (Barnes 2025, UG1 Dwars River: schwarze Chromitit-Lagen dm bis 2 m in grauem
         // Anorthosit, gegabelt und auskeilend; das Foto Commons Walsh 2006: Chromitit L* ≈ 25, Anorthosit L* ≈ 70)
@@ -7432,14 +7436,14 @@
         band: Object.freeze([
             null,
             { l: [25, 45], h: [30, 80], c: 12 },
-            { l: 70, c: 10, dl: 30 },
+            { l: [45, 62], c: 12, kern: 70, kc: 10, dl: 20 },
             { l: [25, 70], dl: 15 },
             { dunkel: 32, hell: 60, dl: 35 },
         ]),
     });
     const LAGER_SAAT = 0x1a6e5;
-    // die Form der Genese (planet-core LAGER_SETTING) → die Art des Felses: Stockwerk und Linse (hydrothermal) tragen Sulfid unter
-    // dem Eisenhut · der Gang trägt Quarz · das Lager (sedimentär) trägt die Bänder des Eisenooliths · die Schliere (magmatisch)
+    // die Form der Genese (planet-core LAGER_SETTING) → die Art des Felses: Stockwerk und Linse (magmatisch, Porphyr/Basalt) tragen
+    // Sulfid unter dem Eisenhut · der Gang (metamorph) trägt den Glimmerschiefer mit Quarz-Boudins · das Lager (sedimentär) trägt die Bänder des Eisenooliths · die Schliere (magmatisch)
     // trägt schwarze Chromitit-Lagen im hellen Wirt · keine Genese keinen
     function lagerArt(form) {
         return form === "stockwerk" || form === "linse" ? 1 : form === "gang" ? 2 : form === "lager" ? 3 : form === "schliere" ? 4 : 0;
@@ -7469,24 +7473,31 @@
             return P.deckung[1];
         }
         if (art === 2) {
-            // der Gang quer zum Streichen: er schwillt und schnürt längs (pinch and swell), sein Salband ist unruhig und dunkel,
-            // dahinter der gebleichte Hof; der Quarz selbst ist milchig mit durchscheinenden Schlieren
-            const v = -x * sn + z * cs + 0.3 * sy,
-                u = x * cs + z * sn,
-                i = Math.floor(v / P.gangAbstand),
-                schwell = Math.min(1.6, Math.max(0.4, 1 + 2 * (wert3(u / P.schwell, sy / P.schwell, i * 7.3, LAGER_SAAT ^ 0x55) - 0.5))),
-                hb = 0.5 * P.gangBreite * (0.6 + 0.8 * zufall(LAGER_SAAT, i, 0, 0)) * schwell,
-                sb = P.salbandBreite * (0.7 + 0.6 * zufall(LAGER_SAAT, i, 1, 0)),
-                d = Math.abs(v - (i + 0.5) * P.gangAbstand) + P.rand * (2 * wert3(u / 0.6, sy / 0.6, v / 0.6, LAGER_SAAT ^ 0x33) - 1),
-                gang = 1 - glatt(hb, hb + 0.02, d),
-                salband = (1 - gang) * (1 - glatt(hb + sb, hb + sb + 0.03, d)),
-                hof = 0.6 * (1 - gang - salband) * (1 - glatt(hb + sb, hb + sb + P.hofBreite, d)),
-                w = gang + salband + hof;
-            if (!(w > 0)) return 0;
-            const q = 0.4 * glatt(0.4, 0.75, wert3(u / 0.15, sy / 0.15, v / 0.15, LAGER_SAAT ^ 0x99));
-            for (let j = 0; j < 3; j++)
-                out[j] = (gang * (P.quarz[j] + (P.quarzGrau[j] - P.quarz[j]) * q) + salband * P.salband[j] + hof * P.hof[j]) / w;
-            return w;
+            // der Glimmerschiefer des Orogens (metamorph): die Schieferung liegt längs der Bank (sy), gefaltet längs des Streichens
+            // (u), fein gebändert — Glimmer-Lamellen dunkel, Quarz-Feldspat-Lamellen hell; in ihr die Quarz-Boudins: je Lage eine
+            // Kette milchiger Linsen, Länge/Dicke 2–4 (Goscombe et al. 2004), an den Hälsen abgeschnürt, umhüllt vom Biotit-Salband
+            const u = x * cs + z * sn,
+                f = P.faltA * Math.sin((TAU * u) / P.faltL + 2 * wert3(u / (3 * P.faltL), sy / P.faltL, 0, LAGER_SAAT ^ 0x55)),
+                s = sy + f,
+                lam = glatt(0.3, 0.7, 0.5 + 0.5 * Math.sin((TAU * s) / P.lamelle + 2 * wert3(u / 1.5, s / 1.5, z / 1.5, LAGER_SAAT ^ 0x33))),
+                i = Math.floor(s / P.boudAbstand),
+                si = (i + 0.3 + 0.4 * zufall(LAGER_SAAT, i, 0, 0)) * P.boudAbstand,
+                bl = P.boudL * (0.7 + 0.6 * zufall(LAGER_SAAT, i, 1, 0)),
+                pu = u / bl + zufall(LAGER_SAAT, i, 2, 0),
+                k = Math.floor(pu),
+                hl = 0.5 * P.boudVoll * bl,
+                a = (pu - k - 0.5) * bl,
+                seite = Math.max(0, 1 - (a / hl) * (a / hl)),
+                hd = (hl / (2 + 2 * zufall(LAGER_SAAT, i, k, 3))) * Math.pow(seite, 0.6) * (zufall(LAGER_SAAT, i, k, 4) < P.boudDichte ? 1 : 0),
+                d = Math.abs(s - si) + 0.01 * (2 * wert3(u / 0.2, s / 0.2, 0, LAGER_SAAT ^ 0x99) - 1),
+                quarz = hd > 0.01 ? 1 - glatt(hd, hd + 0.01, d) : 0,
+                saum = hd > 0.01 ? (1 - quarz) * (1 - glatt(hd + P.salbandBreite, hd + P.salbandBreite + 0.05, d)) : 0,
+                q = 0.4 * glatt(0.4, 0.75, wert3(u / 0.15, s / 0.15, z / 0.15, LAGER_SAAT ^ 0x77));
+            for (let j = 0; j < 3; j++) {
+                const fels = P.schieferDunkel[j] + (P.schieferHell[j] - P.schieferDunkel[j]) * lam;
+                out[j] = fels + (P.salband[j] - fels) * saum + (P.quarz[j] + (P.quarzGrau[j] - P.quarz[j]) * q - fels) * quarz;
+            }
+            return P.deckung[2];
         }
         if (art === 3) {
             const q = sy / P.bandDicke;
@@ -7533,7 +7544,7 @@
         return { l: 116 * fy - 16, c: Math.hypot(A, B), h };
     }
     // DER NERV DES LAGER-FELSES (C26): je NEUER Geologie einmal — 24 feste Proben des Gesetzes, ihr gedecktes Mittel im
-    // Munsell-Band der Quelle (Eisenhut L* 25–45, h_ab 30–80°, C* ≥ 12 · Quarzgang Kern L* ≥ 70, C* ≤ 10, Salband ΔL* ≥ 30 ·
+    // Munsell-Band der Quelle (Eisenhut L* 25–45, h_ab 30–80°, C* ≥ 12 · Glimmerschiefer L* 45–62, C* ≤ 12 mit Boudin-Quarz L* ≥ 70 ·
     // Bänder L* 25–70, ΔL* ≥ 15 · Schliere Chromitit L* ≤ 32 gegen Wirt L* ≥ 60, ΔL* ≥ 35).
     // → null (hält) oder der Grund
     function lagerFelsHaelt(G, stoff) {
@@ -7550,16 +7561,20 @@
             W = 0,
             lMin = 101,
             lMax = -1;
-        // der Gang: 96 Proben quer zum Streichen über zwei Gänge (Schritt 8 cm) — der hellste ist der Kern, der dunkelste das Salband
-        let hell = null;
-        // die Schliere: 96 Proben längs der Bank über acht Lagen (Schritt 8 cm) — die dunkelste ist der Chromitit, die hellste der Wirt
+        // der Schiefer und die Schliere: 96 Proben längs der Bank über acht Lagen (Schritt 8 cm) — die hellste ist der Boudin-Quarz
+        // bzw. der Wirt, die dunkelste Glimmer bzw. Chromitit; der Schiefer allein (L* < 66) trägt das Grau der Quelle
+        let hell = null,
+            sr = 0,
+            sg = 0,
+            sb = 0,
+            sW = 0;
         for (let i = 0, n = art === 2 || art === 4 ? 96 : 24; i < n; i++) {
             const v = i * 0.0833,
-                x = art === 2 ? -v * sn : art === 4 ? (i * 0.37) % 3 : (i * 1.37) % 9,
-                sy = art === 2 ? 0 : art === 4 ? v : (i * 0.173) % 2,
-                z = art === 2 ? v * cs : (i * 2.11) % 7;
+                x = art === 2 || art === 4 ? (i * 0.37) % 3 : (i * 1.37) % 9,
+                sy = art === 2 || art === 4 ? v : (i * 0.173) % 2,
+                z = (i * 2.11) % 7;
             const w = fn(art, x, sy, z, cs, sn, o, ((i % 5) - 2) * 0.25);
-            if (!(w > (art === 2 ? 0.8 : 0.5))) continue;
+            if (!(w > 0.5)) continue;
             r += o[0];
             g += o[1];
             b += o[2];
@@ -7568,14 +7583,18 @@
                 const lab = linLab(o[0], o[1], o[2]);
                 if (lab.l < lMin) lMin = lab.l;
                 if (lab.l > lMax) (lMax = lab.l), (hell = lab);
+                if (art === 2 && lab.l < 66) (sr += o[0]), (sg += o[1]), (sb += o[2]), sW++;
             }
         }
         if (!W) return `LAGER-FELS ${art}: keine Probe gedeckt`;
+        if (art === 2) {
+            const S = sW ? linLab(sr / sW, sg / sW, sb / sW) : null;
+            if (!S || !(S.l >= Bd.l[0] && S.l <= Bd.l[1] && S.c <= Bd.c && hell.l >= Bd.kern && hell.c <= Bd.kc && lMax - lMin >= Bd.dl))
+                return `LAGER-FELS (C26 felsLagerStoff) Glimmerschiefer L* ${S ? S.l.toFixed(0) : "–"} C* ${S ? S.c.toFixed(0) : "–"}, Boudin-Quarz L* ${hell.l.toFixed(0)} C* ${hell.c.toFixed(0)}, ΔL* ${(lMax - lMin).toFixed(0)} außerhalb L* ${Bd.l[0]}–${Bd.l[1]}, C* ≤ ${Bd.c} · Quarz L* ≥ ${Bd.kern}, C* ≤ ${Bd.kc} · ΔL* ≥ ${Bd.dl} (GSA N5–N6)`;
+        }
         const L = linLab(r / W, g / W, b / W);
         if (art === 1 && !(L.l >= Bd.l[0] && L.l <= Bd.l[1] && L.h >= Bd.h[0] && L.h <= Bd.h[1] && L.c >= Bd.c))
             return `LAGER-FELS (C26 felsLagerStoff) Eisenhut L* ${L.l.toFixed(0)} h_ab ${L.h.toFixed(0)}° C* ${L.c.toFixed(0)} außerhalb L* ${Bd.l[0]}–${Bd.l[1]}, ${Bd.h[0]}–${Bd.h[1]}°, C* ≥ ${Bd.c} (Munsell 10YR 3/2 + 7.5YR 5/10)`;
-        if (art === 2 && !(hell.l >= Bd.l && hell.c <= Bd.c && lMax - lMin >= Bd.dl))
-            return `LAGER-FELS (C26 felsLagerStoff) Quarzgang Kern L* ${hell.l.toFixed(0)} C* ${hell.c.toFixed(0)}, Salband ΔL* ${(lMax - lMin).toFixed(0)} außerhalb L* ≥ ${Bd.l}, C* ≤ ${Bd.c}, ΔL* ≥ ${Bd.dl}`;
         if (art === 3 && !(L.l >= Bd.l[0] && L.l <= Bd.l[1] && lMax - lMin >= Bd.dl))
             return `LAGER-FELS (C26 felsLagerStoff) Bänder L* ${L.l.toFixed(0)} ΔL* ${(lMax - lMin).toFixed(0)} außerhalb ${Bd.l[0]}–${Bd.l[1]}, ΔL* ≥ ${Bd.dl}`;
         if (art === 4 && !(lMin <= Bd.dunkel && lMax >= Bd.hell && lMax - lMin >= Bd.dl))
@@ -7589,10 +7608,11 @@
             G = (lager) => ({ ...FELS_GEO_HEIMAT, lager }),
             grau = (a, x, y, z, c, s, o) => ((o[0] = o[1] = o[2] = 0.2), 1);
         if (!lagerFelsHaelt(G(1), grau)) v.push("grauer Eisenhut feuert nicht");
-        if (!lagerFelsHaelt(G(2), (a, x, y, z, c, s, o) => ((o[0] = 0.5), (o[1] = 0.2), (o[2] = 0.03), 1))) v.push("rostiger Quarz feuert nicht");
+        if (!lagerFelsHaelt(G(2), (a, x, y, z, c, s, o) => ((o[0] = 0.5), (o[1] = 0.2), (o[2] = 0.03), 1))) v.push("rostiger Schiefer feuert nicht");
+        if (!lagerFelsHaelt(G(2), (a, x, y, z, c, s, o) => ((o[0] = o[1] = o[2] = 0.23), 1))) v.push("Schiefer ohne Boudin feuert nicht");
         if (!lagerFelsHaelt(G(3), grau)) v.push("Bänder ohne Kontrast feuern nicht");
         if (!lagerFelsHaelt(G(1), (a, x, y, z, c, s, o) => ((o[0] = 0.5), (o[1] = 0.25), (o[2] = 0.05), 1))) v.push("heller Eisenhut feuert nicht");
-        if (!lagerFelsHaelt(G(2), (a, x, y, z, c, s, o) => ((o[0] = o[1] = o[2] = 0.55), 1))) v.push("Gang ohne Salband feuert nicht");
+        if (!lagerFelsHaelt(G(2), (a, x, y, z, c, s, o) => ((o[0] = o[1] = o[2] = 0.55), 1))) v.push("Quarz ohne Schiefer feuert nicht");
         if (!lagerFelsHaelt(G(4), grau)) v.push("Schliere ohne Lagen feuert nicht");
         if (lagerArt("schliere") !== 4 || lagerArt("linse") !== 1) v.push("die magmatische Genese fällt nicht auf die Schliere");
         for (const a of [1, 2, 3, 4]) if (lagerFelsHaelt(G(a))) v.push(`das Gesetz ${a} feuert: ${lagerFelsHaelt(G(a))}`);

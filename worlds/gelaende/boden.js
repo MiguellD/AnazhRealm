@@ -283,7 +283,7 @@
     };
     // DER AUFSCHLUSS DER LAGERSTÄTTE (C26): fünf Wände nebeneinander (x `AUF.x` ± …, Ebene z 0, Blick von +z) im Fels-Stoff des
     // Kerns (`felsFarbe` mit der Basis der Welt), je eine Art des Lager-Felses (`felsLagerStoff`): 0 der Fels ohne Lagerstätte ·
-    // 1 Eisenhut (hydrothermal) · 2 Quarzgang · 3 gebänderte Eisen-Lage (sedimentär) · 4 Chromitit-Schliere (magmatisch). Der
+    // 1 Eisenhut (magmatisch, Sulfid) · 2 Glimmerschiefer mit Quarz-Boudins (metamorph) · 3 gebänderte Eisen-Lage (sedimentär) · 4 Chromitit-Schliere (magmatisch). Der
     // Stand nennt je Wand L*, C*, h_ab (Median der Vertices) — das Band der Quelle (Munsell: Goethit 7.5YR 5/10–10YR 7/10, Hämatit
     // 7.5R 3/3–2.5YR 4/11; Chromitit L* ≤ 32 im Anorthosit L* ≥ 60) steht neben dem Bild. Sicht: aufschluss=400,5,40>400,5,0
     const AUF = Object.freeze({ x: 400, breite: 14, hoehe: 10, abstand: 16, nx: 84, ny: 60, relief: 0.7 });
@@ -535,7 +535,7 @@
             S.szene.add(fernHang(wirt, h));
             for (const w of aufschluss(wirt)) S.szene.add(w);
             for (const w of graben(wirt)) S.szene.add(w);
-            standEl.textContent = `DER BODEN · Stoff des Chunk-Bodens der Welt\nGraben x ${GRABEN.x}: Sohle ${stand.graben.sohleM} m in ${stand.graben.minuten5cm} min bis 5 cm · Ablage/Abtrag ${stand.graben.DA}\nStreifen ${stand.klassen.join(" · ")} (je 8 m, x −16 … 16) · Hang der Jahreszeit (z −40 … −380)\nAufschluss x ${AUF.x} (0 · Eisenhut · Quarzgang · Bänder): ${stand.aufschluss.map((a) => `${a.art}: L* ${a.L} C* ${a.C} h ${a.h}° ΔL* ${a.dL90} L*1/99 ${a.L01}/${a.L99} Rost ${a.rost} % (Mulde ${a.rostMulde} · Kuppe ${a.rostKuppe})${a.nerv ? " NERV " + a.nerv : ""}`).join(" | ")}`;
+            standEl.textContent = `DER BODEN · Stoff des Chunk-Bodens der Welt\nGraben x ${GRABEN.x}: Sohle ${stand.graben.sohleM} m in ${stand.graben.minuten5cm} min bis 5 cm · Ablage/Abtrag ${stand.graben.DA}\nStreifen ${stand.klassen.join(" · ")} (je 8 m, x −16 … 16) · Hang der Jahreszeit (z −40 … −380)\nAufschluss x ${AUF.x} (0 · Eisenhut · Schiefer · Bänder · Schliere): ${stand.aufschluss.map((a) => `${a.art}: L* ${a.L} C* ${a.C} h ${a.h}° ΔL* ${a.dL90} L*1/99 ${a.L01}/${a.L99} Rost ${a.rost} % (Mulde ${a.rostMulde} · Kuppe ${a.rostKuppe})${a.nerv ? " NERV " + a.nerv : ""}`).join(" | ")}`;
             // DER SEE (C61 platz6 10.12.): Wasser im Stoff der Welt vor dem Hang, der Spiegel des Wirts zeichnet den Hang hinein
             const see = wirt._buehneWasser(20, -45, 0, 0.1, 3, 64, S.buehne.grund && S.buehne.grund());
             see.name = "boden-see";
