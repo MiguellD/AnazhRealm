@@ -4041,7 +4041,9 @@ class AnazhRealm_stoff_material {
             // DAS MOOS IST NIE WIESE (B15): das Gewicht des Teppichs reist vom Gesetz je Ecke (`aMoos`, gelaende-core `felsStoff`
             // `moosW`); Halm, Krone und Wiesen-Grund lesen Grün × (1 − Moos). Bis hier hielt `_green` jedes grüne Polster für Gras
             // und legte die Halme mit 0,95 darüber — keine Farbe des Moos-Gesetzes erreichte das Fragment. Die Ferne trägt kein Moos-Gewicht.
-            const _keinMoos = felsImVertex ? _T.float(1.0).sub(this._bodenStufenKnoten().moos.clamp(0.0, 1.0)) : _T.float(1.0);
+            const _keinMoos = felsImVertex
+                ? _T.float(1.0).sub(this._bodenStufenKnoten().moos.clamp(0.0, 1.0))
+                : _T.float(1.0);
             // DER SCHUTT liegt, wo das Schicht-Gesetz den Schutthang legt — das Gewicht trägt der Vertex (`aSchutt`, `_felsStoff`
             // aus gelaende-core `hoehe(…, aus).schutt`), nie die Steile der Masche: bis zur Nachbesserung 2 lag er ab 28° auf
             // jedem Hang (der grüne Hügel grau, der 42°-Dorfhang zu 85 % Schutt), und das 28°–34°-Band streifte die 30°-Rampe in
@@ -4188,11 +4190,9 @@ class AnazhRealm_stoff_material {
                             .float(1.0)
                             .sub(_T.smoothstep(_T.float(_NW.fern.bis * 0.4), _T.float(_NW.fern.bis * 0.8), _camW))
                     );
-                const _gW = _T.smoothstep(
-                    _T.float(0.0),
-                    _T.float(G.gruenSchwelle),
-                    albedo.y.sub(albedo.x.add(albedo.z).mul(0.5))
-                ).mul(_keinMoos);
+                const _gW = _T
+                    .smoothstep(_T.float(0.0), _T.float(G.gruenSchwelle), albedo.y.sub(albedo.x.add(albedo.z).mul(0.5)))
+                    .mul(_keinMoos);
                 _out = _out.mul(
                     _T.mix(_T.float(1.0), _T.float(1 / AnazhRealm.FERN_FARBE.halmSchatten), _gW.mul(_kroneW).mul(_flat))
                 );
@@ -4335,7 +4335,14 @@ class AnazhRealm_stoff_material {
                 const _spross = _ra.ebene(_T.vec2(wp.x.mul(_T.float(40.0)), wp.z.mul(_T.float(40.0))), 29, "y");
                 const _fuge = _T.smoothstep(_T.float(-0.55), _T.float(-0.05), _kissen).mul(0.75).add(0.25);
                 // die Spitzen der Sprosse fangen das Licht (+1 Blende im Mittel, Foto L* 51 gegen den Grund 32)
-                const _korn = _T.exp2(_kissen.mul(_T.float(2.2)).add(_spross.mul(_T.float(1.5))).add(1.0)).mul(_fuge);
+                const _korn = _T
+                    .exp2(
+                        _kissen
+                            .mul(_T.float(2.2))
+                            .add(_spross.mul(_T.float(1.5)))
+                            .add(1.0)
+                    )
+                    .mul(_fuge);
                 _out = _T.mix(_out, _out.mul(_korn), _moosK);
             }
             // Die Geologie treibt die Bruch-Struktur: wo Fels/Geröll durchbricht (`rockW`+`screeW`), bricht der
