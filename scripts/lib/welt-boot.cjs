@@ -2662,11 +2662,24 @@ const heimGilt = (argv, env) => !HEIM_OHNE.includes(argv[2]) && !argv.includes("
 // die Heim-Tür nimmt JEDEN Weg der Welt (wort.cjs `wegReist`, tuer3: `reise` und `fahrt` fielen bis hier still an dieses Gerät); der Stand
 // des Machers (`/schritt`, `/mappe`, `/wort` …) bleibt an der Tür seines Geräts, wo sein Koordinator ihn liest — `--geraet` schickt alles
 let fernZiel;
-const fernGeraet = (weg) => {
+const fernZielVon = () => {
     // (tuer3) ein geschlossener Platz öffnet sich wieder, wenn SEIN Macher aus dem Baum ruft (`heimWieder`)
     if (fernZiel === undefined) fernZiel = heimZiel(process.argv, process.env, heimGilt(process.argv, process.env) ? (heimWieder(ROOT, werkbankAutor()), heimLesen()) : null, require("./wort.cjs").geraetHier()); // prettier-ignore
-    return fernZiel.quelle === "--geraet" || require("./wort.cjs").wegReist(weg) ? zielDesWegs(fernZiel, weg).host : null;
+    return fernZiel;
 };
+// (rein, A39d) das Gerät eines Rufs — null heißt dieses Gerät: der Kopf und `wahl.hier` bleiben hier, `wahl.host` nennt es, sonst wählt
+// das Heim (`zielVon` erst dann, wenn kein Wort der Wahl entscheidet) — die EINE Wahl, die `werkbankRuf` und `fernGeraet` fahren
+const fernDesRufs = (zielVon, weg, wahl, kopfVon) => (kopfVon || (wahl && wahl.hier) ? null : wahl && wahl.host ? wahl.host : ((z) => (z.quelle === "--geraet" || require("./wort.cjs").wegReist(weg) ? zielDesWegs(z, weg).host : null))(zielVon())); // prettier-ignore
+const fernGeraet = (weg) => fernDesRufs(fernZielVon, weg, null, null);
+// (A39d) DER PFAD EINES GERÄTS WIRD AN SEINEM GERÄT GELESEN (Waldo, Wyant, Wollrath, Kendall 1994, Sun TR-94-29: fern und lokal sind
+// nicht transparent, ein Pfad gilt nur im Adressraum seines Lesers — Schwelle 0 fremde Pfade): wer aus `/status` einen Pfad oder eine pid
+// dieses Geräts liest (`boot.profil`, `boot.pid`), fragt die Tür DIESES Geräts (`wahl.hier`), nie die Heim-Tür (gesehen 11.12.: `studio
+// reihe` an der Radeon bekam das Profil der OMEN und stürzte 3 von 3 nach 92 s)
+const GERAET_HIER = Object.freeze({ hier: true });
+const geraetStatus = (port, signal) => werkbankRuf(port, "/status", {}, signal, null, GERAET_HIER);
+// Nerv geraet-reist (rein, O(1)): das Profil, das die Tür nennt, gibt es an diesem Gerät nicht → Zeile beim Namen, sonst null
+const profilHier = (profil, existiert, port) =>
+    existiert(profil) ? null : `NERV geraet-reist: die Tür :${port} nennt das Profil ${profil}, an diesem Gerät gibt es es nicht (Schwelle 0 fremde Pfade, Waldo et al. 1994) · Täter scripts/lib/welt-boot.cjs geraetStatus/fernDesRufs`; // prettier-ignore
 // (tuer3) das Gerät, an dem dieser Baum ohne Flag arbeitet — der Rechnername oder null (dieses Gerät): `studio` fährt dorthin als Befehl
 const fernHost = () => (fernGeraet("/akt"), fernZiel.host);
 // DER WEG NENNT SICH WAHR (reise1; tuer1 8.12.: `blick` und `tausch` eines Baums mit Heim-Tür OMEN nannten „:4496“, gerufen war die
@@ -2698,7 +2711,7 @@ function werkbankRuf(port, weg, nutzlast, signal, kopfVon = null, wahl = null) {
     const nein = selbsttestTuer(port);
     if (nein) return Promise.reject(Object.assign(new Error(nein), { selbsttest: true }));
     const rw = wegDesRufs(weg, wahl); // (A39c) der Leser des Stands geht den Weg seines Schreibers
-    const fern = kopfVon || (wahl && wahl.hier) ? null : wahl && wahl.host ? wahl.host : fernGeraet(rw);
+    const fern = fernDesRufs(fernZielVon, rw, wahl, kopfVon);
     if (fern) {
         const WL = require("./wort.cjs");
         const t0 = Date.now();
@@ -3017,6 +3030,10 @@ module.exports = {
     STAND_WEG,
     wegDesRufs,
     standReist,
+    fernDesRufs,
+    GERAET_HIER,
+    geraetStatus,
+    profilHier,
     rufOrt,
     fernHost,
     rufAls,
