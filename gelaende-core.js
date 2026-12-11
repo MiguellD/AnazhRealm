@@ -7540,6 +7540,11 @@
         kuppe: 0.3,
         hell: Object.freeze([0.62, 1.38]),
         gelb: 0.18,
+        // DAS KORN (C51 platz7 11.12.): im geschlossenen Teppich wechseln Höcker (Licht) und Mulden (Schatten) — das Foto (Halling 2013)
+        // trägt im Stoff σL* 20, der Teppich ohne sie 8,8 (2AFC 96,4 %, Soll ≤ 85 % ⇔ d′ ≤ 1,466, Green & Swets 1966); `hoecker` die
+        // Welle (m, die halbe des Flecks), `mulde` der Hub der Helligkeit um die Kuppe (Höcker × 1 + mulde, Mulde × 1 − mulde; ihr Mittel bleibt).
+        hoecker: 8,
+        mulde: 0.5,
     });
     function moosKlima(L) {
         const O = ortDer(L);
@@ -7791,11 +7796,16 @@
     }
     // Die Farbe des Polsters am Punkt (`MOOS.kuppe/hell/gelb`): aus DEMSELBEN Rauschen wie der Teppich bei DEMSELBEN Anteil D — ab
     // der Schwelle wölbt er sich zur hellen Kuppe, am Rand liegt die dunkle Fuge; wo das Netz die Welle nicht trägt (tm → 0), das
-    // Mittel (Faktor 1). → `out`.
-    function moosPolsterFarbe(x, y, z, tm, lm, D, out) {
+    // Mittel (Faktor 1). Im geschlossenen Teppich (b → 1) wechseln Höcker und Mulden (`MOOS.hoecker`) um ± `mulde` der Helligkeit, wo das
+    // Netz die Höcker-Welle trägt (`th2` = traegt(hoecker, fuss), sonst ihr Mittel). → `out`.
+    function moosPolsterFarbe(x, y, z, tm, lm, D, out, th2) {
         const th = moosSchwelle(D > 0 ? (D < 1 ? D : 1) : 0);
         const b = (tm > 0 ? tm * glatt(th, th + MOOS.kuppe, wert3(x / lm, y / lm, z / lm, FELS_SAAT ^ 0xa3)) : 0) + (1 - tm) * 0.5;
-        const f = MOOS.hell[0] + (MOOS.hell[1] - MOOS.hell[0]) * b;
+        let f = MOOS.hell[0] + (MOOS.hell[1] - MOOS.hell[0]) * b;
+        if (th2 > 0) {
+            const lh = MOOS.hoecker;
+            f *= 1 + MOOS.mulde * th2 * b * (2 * glatt(0.4, 0.6, wert3(x / lh, y / lh, z / lh, FELS_SAAT ^ 0x5c)) - 1);
+        }
         const M = FELS.moos;
         const g = MOOS.gelb * (b - 0.5);
         out[0] = M[0] * f * (1 + g);
@@ -9927,7 +9937,8 @@
                 const f = feuchte(gx, gz, hoehe(L, gx, gz, false));
                 F[j * nx + i] = f > 0 ? f : 0;
             }
-        const tm = traegt(MOOS.lambda, fuss);
+        const tm = traegt(MOOS.lambda, fuss),
+            tk = traegt(MOOS.hoecker, fuss);
         const M = [0, 0, 0];
         let zahl = 0;
         for (let i = 0; i < n; i++) {
@@ -9950,7 +9961,7 @@
                 moosTeppich(P[3 * i], P[3 * i + 1], P[3 * i + 2], tm, MOOS.lambda, D) *
                 moosUeberSohle(L, P[3 * i], P[3 * i + 1], P[3 * i + 2]);
             if (!(wm > 0)) continue;
-            moosPolsterFarbe(P[3 * i], P[3 * i + 1], P[3 * i + 2], tm, MOOS.lambda, D, M);
+            moosPolsterFarbe(P[3 * i], P[3 * i + 1], P[3 * i + 2], tm, MOOS.lambda, D, M, tk);
             C[3 * i] += (M[0] - C[3 * i]) * wm;
             C[3 * i + 1] += (M[1] - C[3 * i + 1]) * wm;
             C[3 * i + 2] += (M[2] - C[3 * i + 2]) * wm;
@@ -10090,7 +10101,7 @@
         const D = FELS.moosDeckung * md;
         const wm = md > 0 ? moosTeppich(x, y, z, tmP, MOOS.lambda, D) * moosUeberSohle(L, x, y, z) : 0;
         if (wm > 0) {
-            const M = moosPolsterFarbe(x, y, z, tmP, MOOS.lambda, D, _moosPolster);
+            const M = moosPolsterFarbe(x, y, z, tmP, MOOS.lambda, D, _moosPolster, traegt(MOOS.hoecker, o.fuss));
             C[0] += (M[0] - C[0]) * wm;
             C[1] += (M[1] - C[1]) * wm;
             C[2] += (M[2] - C[2]) * wm;

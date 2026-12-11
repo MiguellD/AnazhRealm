@@ -19,7 +19,7 @@ function bodenMoosStart() {
     // Chunk), sodass das Feuchte-Gitter von `moosErde` keine Grenze verwischt, und 5 × 20 Wellen des Flecks (`MOOS.lambda` 8 m) breit,
     // sodass sein Mittel steht. Die Farbe je Vertex aus dem EINEN Gesetz der Welt (gelaende-core `felsStoff` → `moosErde`: Deckung,
     // Klima, Fleck, Polster); der Anteil je Vertex genau aus dem Unterschied zum trockenen Lauf derselben Ecke (fe 0 → kein Moos):
-    // wm = (C − C₀)·(M − C₀) / |M − C₀|², gegen Bartels et al. 2018 (Front. Plant Sci. 9:858: 31,0 / 19,8 / 2,8 % nass · feucht · trocken).
+    // wm = 1 − (C − C½)·E / (C₀ − C₀½)·E (C½ derselbe Lauf auf halber Erde E), gegen Bartels et al. 2018 (Front. Plant Sci. 9:858: 31,0 / 19,8 / 2,8 % nass · feucht · trocken).
     // Die Höhe 88 m liegt über dem Grund (86,4 m).
     const BEET = Object.freeze({ x0: -320, breite: 40, z0: 125, laenge: 160, y: 88 });
     const feuchte = (x) => Math.min(1, Math.max(0, (x - BEET.x0) / (3 * BEET.breite)));
@@ -36,15 +36,19 @@ function bodenMoosStart() {
         const erde = A.BODEN_FARBE.dirt;
         const N = new Float32Array(3 * n);
         for (let i = 0; i < n; i++) N[3 * i + 1] = 1;
-        const lauf = (fe) => {
+        const lauf = (fe, e) => {
             const C = new Float32Array(3 * n);
-            for (let i = 0; i < n; i++) C.set(erde, 3 * i);
+            for (let i = 0; i < n; i++) C.set(e, 3 * i);
             K.felsStoff(L, A.FELS_STOFF.basis, A.FELS_STOFF.netz, p.array, N, geo.index.array, null, C, n, fe);
             return C;
         };
-        const C = lauf(feuchte),
-            C0 = lauf(() => 0);
-        const M = K.FELS.moos;
+        // der Anteil je Vertex aus der Deckung selbst, nie aus der Farbe (C51 platz7: die Mulde des Polsters ist dunkles Moos, keine Erde):
+        // derselbe Lauf auf halber Erde — der Rest der Erde (1 − w) ist (C − C½)·E / (½|E|²), das Polster fällt heraus
+        const halb = [erde[0] * 0.5, erde[1] * 0.5, erde[2] * 0.5];
+        const C = lauf(feuchte, erde),
+            C0 = lauf(feuchte, halb),
+            C00 = lauf(() => 0, erde),
+            C0h = lauf(() => 0, halb);
         let sum = 0,
             voll = 0;
         const farbe = new Float32Array(4 * n);
@@ -54,11 +58,10 @@ function bodenMoosStart() {
             let zl = 0,
                 nn = 0;
             for (let c = 0; c < 3; c++) {
-                const d = M[c] - C0[3 * i + c];
-                zl += (C[3 * i + c] - C0[3 * i + c]) * d;
-                nn += d * d;
+                zl += (C[3 * i + c] - C0[3 * i + c]) * erde[c];
+                nn += (C00[3 * i + c] - C0h[3 * i + c]) * erde[c];
             }
-            const w = nn > 0 ? zl / nn : 0;
+            const w = nn > 0 ? 1 - zl / nn : 0;
             sum += w;
             if (w >= 0.9) voll++;
             stoff[i] = w > 0 ? (w < 1 ? w : 1) : 0;
