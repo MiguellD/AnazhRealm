@@ -336,44 +336,6 @@ function eisEinsatz(wirt, G) {
     return { fehler: f[0] || null, zahl };
 }
 
-// N3 DAS FREIBORD (B18): am See 1816/−6168 der Tag mit dem dicksten Eis des Jahres (`_eisDickeAt`), dort die Oberkante des Körpers
-// (`_eisAt`) über dem Spiegel gegen die Dicke — Soll f/h 0,083 ± 20 % (Süßwasser, Archimedes); das Meer am Kern f/h 0,108 ± 20 %
-// (EOS-80 1981); der Nerv feuert an f = 0. → { fehler, zahl }
-function freibordUrteil(r, G) {
-    const S = [1816, -6168];
-    const st = r.state;
-    const spiegel = r._koerperWasser(S[0], S[1], -Infinity);
-    const tiefe = spiegel - r._voxelSurfaceY(S[0], S[1]);
-    const alt = st.seasonPhase;
-    let best = { h: 0, d: 0 };
-    let oben = null;
-    try {
-        for (let d = 0; d < 365; d += 5) {
-            st.seasonPhase = d / 365;
-            const h = r._eisDickeAt(spiegel, tiefe);
-            if (h > best.h) best = { h, d };
-        }
-        st.seasonPhase = best.d / 365;
-        best.h = r._eisDickeAt(spiegel, tiefe);
-        oben = r._eisAt(S[0], S[1]);
-    } finally {
-        st.seasonPhase = alt;
-        r._eisLinien();
-    }
-    const stoff = r._wasserStoff();
-    const wl = r._gelaende().waterLevel;
-    const see = oben === null ? NaN : (oben - spiegel) / best.h;
-    const meer = G.eisFreibord(r._gelaende(), wl, G.EIS.meerSchicht, stoff, 1);
-    const nerv = [G.freibordHaelt(0, 1), G.freibordHaelt(0.1, 1)];
-    const zahl = { tag: best.d, h: +best.h.toFixed(3), freibord: oben === null ? null : +(oben - spiegel).toFixed(4), seeFh: +see.toFixed(4), meerFh: +meer.toFixed(4) }; // prettier-ignore
-    const f = [];
-    if (oben === null) f.push("das Eis trägt am dicksten Tag nicht " + JSON.stringify(zahl));
-    else if (!(Math.abs(see - 0.083) <= 0.2 * 0.083)) f.push(`der Körper steht ${zahl.freibord} m über dem Spiegel auf ${zahl.h} m Eis = ${zahl.seeFh} h (Soll 0,083 h ± 20 %, Archimedes)`); // prettier-ignore
-    if (!(Math.abs(meer - 0.108) <= 0.2 * 0.108)) f.push(`das Meer trägt ${zahl.meerFh} h (Soll 0,108 h ± 20 %, EOS-80 1981)`);
-    if (!nerv[0] || nerv[1]) f.push(`der Nerv freibordHaelt: f = 0 → ${nerv[0] || "still"} · f = 0,1 h → ${nerv[1] || "still"}`);
-    return { fehler: f[0] || null, zahl };
-}
-
 // Das Urteil über einen Befund: Liste der Verstöße (leer = grün). Rein — im Selbsttest wie im Lauf. Jeder Verstoß nennt den
 // Täter beim Namen (Klasse und Wort) und trägt die Zahlen seines Befunds (`rot`: der Name und das Stück des Befunds, das ihn trägt).
 function urteil(b) {
@@ -1690,14 +1652,6 @@ function selbsttest() {
         const ok2 = !n2.fehler && !!m2.fehler && !!m3.fehler;
         console.log(`  ${ok2 ? "✅" : "❌"} N2 EIS an der Quelle: ${n2.fehler || "das Eis trägt nach der Feldregel " + JSON.stringify(n2.zahl)} · Mutante Summe von H = 20 (L × 0,695) → ${m2.fehler || "blieb grün"} · Mutante Summe des Stefan ohne Übergang (L × 0,22) → ${m3.fehler || "blieb grün"}`);
         if (!ok2) fehler.push("N2 EIS (gelaende-core eisDicke · _eisAt): " + (n2.fehler || "die Mutante fiel nicht"));
-        // N3 DIE SCHOLLE SCHWIMMT (B18): der Körper steht am dicksten Tag des Sees auf der Oberkante, f/h am See 0,083 ± 20 %, am
-        // Meer 0,108 ± 20 % (Archimedes, UNESCO EOS-80 1981: ρ 917 / 1000 / 1028 kg/m³); die Mutante „Körper im Spiegel“ (main bis
-        // B18) fällt beim Namen, der Nerv `freibordHaelt` feuert an f = 0 und schweigt am Gesetz
-        const n3 = freibordUrteil(r, G);
-        const m4 = freibordUrteil(Object.assign(Object.create(r), { _eisAt: (x, z) => (r._eisAt(x, z) === null ? null : r._koerperWasser(x, z, -Infinity)) }), G); // prettier-ignore
-        const ok3 = !n3.fehler && !!m4.fehler;
-        console.log(`  ${ok3 ? "✅" : "❌"} N3 FREIBORD an der Quelle: ${n3.fehler || "die Scholle schwimmt " + JSON.stringify(n3.zahl)} · Mutante Körper im Spiegel → ${m4.fehler || "blieb grün"}`); // prettier-ignore
-        if (!ok3) fehler.push("N3 FREIBORD (gelaende-core eisFreibord · _eisAt): " + (n3.fehler || "die Mutante fiel nicht"));
         // N4 DAS SCHOLLEN-FELD (B18): die Maske des Wasser-Stoffs (wasser-hydro `_eisDeckung`, dieselbe Rechnung in node) lässt an
         // 160 000 Orten die Lücke `meerSchollen` offen (± 35 %); Pfannkuchen, Jungeis, Packeis; der Nerv feuert an Packeis mit 10 % Rinnen
         const PK = require("./lib/welt-boot.cjs").fadenScope(["planet-core.js"]).__planetCore;

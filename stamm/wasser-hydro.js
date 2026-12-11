@@ -1096,14 +1096,10 @@ class AnazhRealm_wasser_hydro {
         // zwei Tage nach dem Gesetz (die Linie 1,74 m über der wahren am Tag 275, an 1,5 m Säule 2,03 m).
         // die Linien tragen das Süßwasser: am Meer-Anteil (unter wl + brack) urteilt immer die Dicke (B18, `meerEis`)
         const K = globalThis.__gelaendeCore;
-        const h = this._eisDickeAt(spiegel, spiegel - g);
-        if (!((spiegel >= E.voll[3] && spiegel >= E.wl + K.EIS.brack[1]) || h >= K.EIS.traegt)) return null;
-        // DIE SCHOLLE SCHWIMMT (B18): der Körper steht auf der Oberkante des Eises, f = h · (1 − ρ_Eis/ρ_Wasser) über dem
-        // Spiegel (gelaende-core `eisFreibord`, Archimedes · EOS-80: See 0,083 h, Meer 0,108 h) — bis B18 stand er im Spiegel.
-        const f = K.eisFreibord(this._gelaende(), spiegel, spiegel - g, this._wasserStoff(), h);
-        const bruch = K.freibordHaelt(f, h);
-        if (bruch) this._bruchMelden("FREIBORD (B18) an " + Math.round(x) + "|" + Math.round(z) + ": " + bruch + " · Täter gelaende-core eisFreibord"); // prettier-ignore
-        return spiegel + f;
+        return (spiegel >= E.voll[3] && spiegel >= E.wl + K.EIS.brack[1]) ||
+            this._eisDickeAt(spiegel, spiegel - g) >= globalThis.__gelaendeCore.EIS.traegt
+            ? spiegel
+            : null;
     }
 
     // DIE DICKE DES EISES über der Säule `tiefe` am Spiegel `y` (m): das Gesetz des Kerns (`eisDicke`) zur Stunde der Linien
