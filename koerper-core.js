@@ -9810,11 +9810,14 @@
             u = Math.max(-H.uMax, Math.min(H.uMax, g0 / (Math.abs(g0) + H.knie)));
         return Math.round(Math.max(0, Number.isFinite(k) ? k : 0) * H.stufen) + 0.5 + 0.5 * u;
     }
-    // DAS LESEN (EIN Gesetz über einer Algebra: `A` die Zahlen der CPU oder TSL des Stoffs — k · add · mul · div · abs · floor) → { k, g }
+    // DAS LESEN (EIN Gesetz über einer Algebra: `A` die Zahlen der CPU oder TSL des Stoffs — k · add · mul · div · abs · floor · min · max)
+    // → { k, g }. TOTAL über jeden Bruch [0, 1) (platz6, B2): u klemmt auf ±uMax wie beim Schreiben — die leere Zeile (aWeg 0, jeder
+    // Sitzende und Stehende) las u = −1, g = −0,5/0 = −∞, und der Stoff rechnete 0 · −∞ = NaN in jede Ecke (IEEE 754-2019 §7.2): die
+    // Bänke am Mahl standen leer, während die CPU zehn Sitzende hielt. Jede geschriebene Zeile liest unverändert (|u| ≤ uMax)
     function wegZeileLesen(A, w, H) {
         H = H || WEG_HUB;
         var K = A.floor(w),
-            u = A.mul(A.add(A.add(w, A.mul(K, A.k(-1))), A.k(-0.5)), A.k(2));
+            u = A.max(A.min(A.mul(A.add(A.add(w, A.mul(K, A.k(-1))), A.k(-0.5)), A.k(2)), A.k(H.uMax)), A.k(-H.uMax));
         return { k: A.mul(K, A.k(1 / H.stufen)), g: A.div(A.mul(u, A.k(H.knie)), A.add(A.k(1), A.mul(A.abs(u), A.k(-1)))) };
     }
     var WEG_HUB_ZAHLEN = Object.freeze({
@@ -9840,9 +9843,11 @@
     // Höhe) → null (still) oder { m, schwelle } (so weit steht der Leib am Ende seines Stücks neben dem Grund)
     function wegHubHaelt(w, g, halb, m, H) {
         H = H || WEG_HUB;
+        var L = wegZeileLesen(WEG_HUB_ZAHLEN, Math.fround(w), H);
+        // (B2) zuerst: liest die Zeile endlich? Eine unendliche Zahl wird im Stoff mit d = 0 zu NaN und der Leib fällt aus dem Bild
+        if (!Number.isFinite(L.g) || !Number.isFinite(L.k)) return { m: Infinity, schwelle: H.schwelleM, unendlich: true };
         if (!Number.isFinite(g) || !(halb > 0)) return null;
-        var L = wegZeileLesen(WEG_HUB_ZAHLEN, Math.fround(w), H),
-            d = Math.abs(L.g - g) * halb * (m > 0 ? m : 1);
+        var d = Math.abs(L.g - g) * halb * (m > 0 ? m : 1);
         return d > H.schwelleM || !Number.isFinite(d) ? { m: d, schwelle: H.schwelleM } : null;
     }
     // DER SELBSTTEST: die Zeile am 10-%-Hang (k 0,71, Stück 6 Einheiten) trägt Gefälle und Zyklen (Hub ≤ 1 mm am Ende, Phase ≤ 0,1 %
@@ -9867,6 +9872,11 @@
         if (wegHubHaelt(wegZeileW(0.71, 0), 0, 3, 1)) v.push("der Nerv feuert bei der ebenen Zeile");
         if (!wegHubHaelt(wegZeileW(0.71, 1e4), 1e4, 0.5, 1)) v.push("der Nerv schweigt beim Gefälle jenseits des Lesbaren");
         if (wegHubHaelt(0, NaN, 0, 1)) v.push("der Nerv feuert bei der leeren Zeile");
+        // (B2) die leere Zeile liest endlich und neutral genug, dass d = 0 sie nicht bewegt; das alte Gesetz (u ungeklemmt) liest −∞ — der Nerv feuert
+        var leer = wegZeileLesen(WEG_HUB_ZAHLEN, 0);
+        if (!Number.isFinite(leer.g) || 0 * leer.g !== 0 || leer.k !== 0) v.push("die leere Zeile liest g = " + leer.g + " (0 · g = " + 0 * leer.g + ")");
+        var altH = Object.assign({}, WEG_HUB, { uMax: 1 });
+        if (!wegHubHaelt(0, NaN, 0, 1, altH)) v.push("der Nerv schweigt beim alten Gesetz, das die leere Zeile als −∞ liest");
         return v;
     }
     // DER HANG UNTER DEN FÜSSEN (platz5, B3c der Schlange — GLIED Mensch/Bewegung, Sprosse erleben.spieler.praesenz#1): der Gang des

@@ -307,11 +307,19 @@ class AnazhRealm_stoff_gang {
         a.setXYZW(i, x, 2 * stand + Math.min(1, w), zeilen ? zeilen[0] : 0, (zeilen ? zeilen[1] : 0) + t);
         const wA = m.geometry.attributes.aWeg;
         if (!wA) return;
-        if (!weg) return void wA.setXYZW(i, 0, 0, 0, 0);
+        const KC = window.__koerperCore;
+        if (!weg) {
+            // (platz6, B2) die leere Zeile: der Nerv fragt, ob der Stoff sie endlich liest — las er −∞, rechnete der Knoten 0 · −∞ = NaN
+            // in jede Ecke, und jeder Sitzende und Stehende fiel aus dem Bild
+            wA.setXYZW(i, 0, 0, 0, 0);
+            const leer = KC.wegHubHaelt(0, NaN, 0, 1);
+            if (leer && globalThis.anazhRealm)
+                globalThis.anazhRealm._bruchMelden(`WEG-ZEILE: die leere Zeile liest unendlich — ${m.name || "Satz"} stellt jeden Stehenden als NaN ins Bild (Gefälle vorher endlich → jetzt ${leer.m}, Schwelle: endlich, IEEE 754-2019) · Täter: koerper-core.js (wegZeileLesen) · stamm/stoff-gang.js (_gangSatzInstanz)`); // prettier-ignore
+            return;
+        }
         // DER HUB REIST IN DER ZEILE (platz4, B3; koerper `wegZeileW`): die vierte Zahl trägt die Gang-Zyklen je Einheit als Stufe und
         // das Gefälle (`weg[4]`, Höhe je Einheit der Tiefe) im Bruch — bis hier fiel der fünfte Wert, und jeder Gehende stand am Hang
         // auf der Höhe der Mitte seines Stücks. Der Nerv fragt am Schreiben, ob der Stoff den Hub liest, den das Gesetz gab
-        const KC = window.__koerperCore;
         const w4 = KC.wegZeileW(weg[3], weg[4]);
         wA.setXYZW(i, weg[0], weg[1], weg[2], w4);
         const riss = KC.wegHubHaelt(w4, weg[4], weg[2] / 2, Math.abs(m4.elements[5]));
