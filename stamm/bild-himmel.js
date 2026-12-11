@@ -4274,25 +4274,42 @@ class AnazhRealm_bild_himmel {
             // die optische Tiefe des Wegs zur Sonne am Boden je Art (Rayleigh, Mie; Leuchtdichte) — `_luftSonneTakt`
             sonneR: () => T.uniform(0),
             sonneM: () => T.uniform(0),
+            // der Radius des Körpers (m): die Dichte fällt mit der Höhe über der KUGEL (planet-core `luftWegKugel`, B14b)
+            radius: () => T.uniform(globalThis.__planetCore.PLANET_ERDE.radiusKm * 1000),
         };
         const U = st.luftUniformen || {};
         for (const [k, neu] of Object.entries(satz)) if (!(k in U)) U[k] = neu();
         st.luftUniformen = this._uniformHeimatTeilen(U);
         const HG =
             AnazhRealm.Gesetz("terrain:HIMMEL_GESETZ", null) || AnazhRealm._kernPflichtBruch("terrain:HIMMEL_GESETZ");
+        // DIE HÖHE ÜBER DER KUGEL (planet-core `luftWegKugel`, B14b; Chapman 1931 / Kasten & Young 1989: der Weg am Horizont ab Meer
+        // ist H·√(πR/2H), 100·H bei H 1 km): der Punkt p des geraden Strahls liegt um |p.xz − auge.xz|²/2R höher über der Kugel unter dem
+        // Fuß des Auges als über der Ebene — die Dichte las bis hier die Welt-y der Bühne: der Weg zur Kimm aus 10 km trug 3 876× sein Integral
+        const hKugel = (auge, p) => {
+            const r = p.xz.sub(auge.xz);
+            return p.y.sub(U.bezugY).add(r.dot(r).div(U.radius.mul(2)));
+        };
+        const luftStuecke = 4; // 4 Stücke: der Weg zur Kimm aus 10 km 0,92 des feinen Integrals, 8 Stücke 0,99 um 4 exp mehr je Pixel
+        // der Weg in Metern Luft der Dichte am Meer, die Strecke in `luftStuecke` gleiche Stücke, je Stück exakt Beer-Lambert (Höhe linear)
         const faktor = T.Fn(([auge, punkt]) => {
-            const v = punkt.sub(auge);
-            const d = v.length();
-            const k = v.y.div(U.hoehe);
-            const klein = k.abs().lessThan(1e-3);
-            const kSicher = T.select(klein, T.float(1e-3), k);
-            const fk = T.select(
-                klein,
-                T.float(1).sub(k.mul(0.5)),
-                T.float(1).sub(T.exp(kSicher.negate())).div(kSicher)
-            );
-            const hoehenTerm = T.exp(auge.y.sub(U.bezugY).div(U.hoehe).negate());
-            const tau = U.beta.mul(U.spektrum).mul(hoehenTerm).mul(d).mul(fk);
+            const v = punkt.sub(auge).toVar();
+            const ds = v.length().div(luftStuecke).toVar();
+            const ha = hKugel(auge, auge).toVar();
+            const weg = T.float(0).toVar();
+            T.Loop(luftStuecke, ({ i }) => {
+                const hb = hKugel(auge, auge.add(v.mul(T.float(i).add(1).div(luftStuecke)))).toVar();
+                const k = hb.sub(ha).div(U.hoehe);
+                const klein = k.abs().lessThan(1e-3);
+                const kSicher = T.select(klein, T.float(1e-3), k);
+                const fk = T.select(
+                    klein,
+                    T.float(1).sub(k.mul(0.5)),
+                    T.float(1).sub(T.exp(kSicher.negate())).div(kSicher)
+                );
+                weg.addAssign(ds.mul(T.exp(ha.div(U.hoehe).negate())).mul(fk));
+                ha.assign(hb);
+            });
+            const tau = U.beta.mul(U.spektrum).mul(weg);
             return T.vec3(1).sub(T.exp(tau.negate()));
         });
         // DIE IN-STREUUNG ist der Himmel selbst (D3): die Himmels-Sicht der EINEN Atmosphäre in Blickrichtung — zur Sonne hin
@@ -4327,7 +4344,8 @@ class AnazhRealm_bild_himmel {
             const [tau, summe, licht] = [T.float(0).toVar(), T.float(0).toVar(), T.float(0).toVar()];
             T.Loop(n, ({ i }) => {
                 const p = auge.add(v.mul(T.float(i).add(0.5).div(n))).toVar();
-                const dtau = b.mul(T.exp(p.y.sub(U.bezugY).div(U.hoehe).negate())).toVar();
+                const hp = hKugel(auge, p).toVar();
+                const dtau = b.mul(T.exp(hp.div(U.hoehe).negate())).toVar();
                 // DER ANTEIL DES ABSCHNITTS exakt nach Beer-Lambert: e^{−τ}·(1 − e^{−Δτ}) = e^{−τ}·Δτ·φ(Δτ), φ(x) = (1 − e^{−x})/x,
                 // x→0: 1 − x/2 (wie `fk`); die Summe ist 1 − e^{−τ}. Die Mittelpunkt-Regel Δτ·e^{−τ−Δτ/2} fiel in dichter Luft unter
                 // die Klemme der Summe (1e-12, ab Δτ ≈ 63 je Abschnitt): die Sicht 0, die Luft verlor ihre ganze einfache Streuung
@@ -4339,7 +4357,7 @@ class AnazhRealm_bild_himmel {
                     T.float(1).sub(T.exp(dtau.negate())).div(T.max(dtau, 1e-3))
                 );
                 const w = T.exp(tau.negate()).mul(dtau).mul(phi).toVar();
-                const sonne = T.exp(inTafel.sub(tauSonne(T.max(p.y.sub(U.bezugY).mul(0.001), 0.001))));
+                const sonne = T.exp(inTafel.sub(tauSonne(T.max(hp.mul(0.001), 0.001))));
                 tau.addAssign(dtau);
                 summe.addAssign(w);
                 licht.addAssign(w.mul(this._horizontSicht(p)).mul(sonne));
@@ -4436,6 +4454,23 @@ class AnazhRealm_bild_himmel {
             const L = AnazhRealm.LUFT;
             const U = luft.U;
             U.bezugY.value = Number.isFinite(this.state.waterLevel) ? this.state.waterLevel : 0;
+            const Rk = this._sonnenAnker && this._sonnenAnker.koerper.radiusKm;
+            if (Rk > 0) U.radius.value = Rk * 1000;
+            // DER NERV „LUFT DICHTER ALS IHR DICHTESTER PUNKT“ (planet-core `luftWegHaelt`, B14b; O(1) je neuer Augenhöhe auf 10 m): der
+            // Weg zur Kimm, gerechnet mit dem Radius der Luft (`U.radius`), gegen den tiefsten Punkt dieses Strahls über der Kugel des
+            // Körpers — trägt die Luft einen anderen Boden als der Planet, liegt die Kimm in ihr unter dem Meer und der Weg reißt
+            const hA = cam ? Math.max(1, cam.position.y - U.bezugY.value) : 0;
+            const nervSchl = Rk > 0 && Math.round(hA / 10) + "|" + Rk;
+            if (nervSchl && this._luftNervSchl !== nervSchl && !kameraUnterWasser) {
+                this._luftNervSchl = nervSchl;
+                const P = globalThis.__planetCore,
+                    Rm = Rk * 1000,
+                    H = U.hoehe.value;
+                const mu = -Math.sin(P.horizontSenkung(Rm, hA)),
+                    d = Math.sqrt(hA * (2 * Rm + hA));
+                const riss = P.luftWegHaelt(P.luftWegKugel(hA, mu, d, H, U.radius.value), hA, mu, d, H, Rm);
+                if (riss) this._bruchMelden(`LUFT UNTER DEM MEER (planet-core luftWegHaelt, werkzeug2 B14b): ${riss}`);
+            }
             this._luftSonneTakt(U);
             U.unterWasser.value = kameraUnterWasser ? 1 : 0;
             if (kameraUnterWasser) {
