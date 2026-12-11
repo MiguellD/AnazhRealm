@@ -2,7 +2,7 @@
 // werkbank-tausch-aus.cjs — ein Teil der Werkbank (scripts/werkbank.cjs lädt die Teile der Reihe nach, jeder legt seine Namen in
 // werkbank-namen.cjs und bindet die der anderen, bevor ein Griff läuft): tauschAus · tauschAusSelbsttest · kaltTauschSelbsttest · geschichteWahl · horizontZeile · zugGanz
 const WERKBANK_NAMEN = require("./werkbank-namen.cjs");
-let { AU, Absage, BILD_ART, GL, HL, PORT, TAUSCH_BAND, TAUSCH_NAHT, ableitungFortschritt, ableitungOffenSeite, ableitungZeile, bildNachAbleitung, wacheNachAbleitung, abnahmeBuchLesen, abnahmeBuchen, abnahmePatchGetauscht, argv, ausDatei, autorName, baumAnders, fremdLebt, fremdZeile, fs, gitKennung, halterGriff, halterSperre, halterSperreZeile, hat, http, jsonLesen, kaltBuecher, kaltFrachtLaden, kaltFrachtSetzen, kaltNein, kaltVorab, landeAbnahme, opt, path, reflexStart, root, rufGlied, rufe, schrittText, seitenTeile, stromKann, studioAkt, studioRuf, studioZugZeilen, tauschArgs, tauschAusBaum, tauschDiff, tauschRueckGrund, traegtVon, tuerOrt, unterStimme, urteilLeitern, weltStudioSeiten, werkBlob, zugGliedLesen, zugGliedNerv, zugGliedText, zugGliedUrteil, zugKaltText, zugKaltUrteil, zugMischstand, zugOrdnung } = WERKBANK_NAMEN; // prettier-ignore
+let { AU, Absage, BILD_ART, GL, HL, PORT, STUDIO_TUEREN, TAUSCH_BAND, TAUSCH_NAHT, ableitungFortschritt, ableitungOffenSeite, ableitungZeile, bildNachAbleitung, wacheNachAbleitung, abnahmeBuchLesen, abnahmeBuchen, abnahmePatchGetauscht, argv, ausDatei, autorName, baumAnders, fremdLebt, fremdZeile, fs, gitKennung, halterGriff, halterSperre, halterSperreZeile, hat, http, jsonLesen, kaltBuecher, kaltFrachtLaden, kaltFrachtSetzen, kaltNein, kaltVorab, landeAbnahme, opt, path, reflexStart, root, rufGlied, rufe, schrittText, seitenTeile, stromKann, studioAkt, studioRuf, studioZugZeilen, tauschArgs, tauschAusBaum, tauschDiff, tauschRueckGrund, traegtVon, tuerOrt, unterStimme, urteilLeitern, weltStudioSeiten, werkBlob, zugGliedLesen, zugGliedNerv, zugGliedText, zugGliedUrteil, zugKaltText, zugKaltUrteil, zugMischstand, zugOrdnung } = WERKBANK_NAMEN; // prettier-ignore
 
 // DIE GESCHICHTE GEHORCHT DER REGEL DER FRACHT (tuer4; OMEN 8.12. 18:53 nach 658ae726: die Folge tauschte bild-himmel heiß, welt-licht.js
 // sagte neuLaden, die Seite lud GANZ — und die Geschichte spielte danach einen fremden welt-licht-Blob mit den Exporten von 658ae726^
@@ -276,7 +276,7 @@ function tauschAusSelbsttest(mutante = null) {
     return f;
 }
 // `tausch <datei|kern> --aus <baum>` · `tausch <datei|kern> --zurueck` (der Rufer, `/tausch` mit `texte` bzw. `zurueck`): der Inhalt aus
-// dem Baum geht heiß in die Welt der Tür und bleibt; danach dasselbe im Studio dieses Baums (seine Tür 4470–4479, `studio … tausch`:
+// dem Baum geht heiß in die Welt der Tür und bleibt; danach dasselbe im Studio dieses Baums (seine Tür STUDIO_TUEREN, `studio … tausch`:
 // der Halter liest den Baum selbst), und das Abnahme-Buch trägt den Tausch — das Bild danach (`blick`, `bild`, `schau -- bild`) belegt
 // ihn für `lande` (`traegtVon`), aus dem laufenden Spiel statt aus der Probe
 // DIE ÜBERNAHME BEIM NAMEN (schloss1, `halterSperre`): `--auf <halter>[,<halter>]` — der Griff überschreibt den lebenden Blob dieses Halters
@@ -399,11 +399,11 @@ async function tauschAus({ buch, zeile, akt0, weltKopf, mit = [], wort = null, z
     // DAS STUDIO DIESES BAUMS tauscht mit (sein Halter liest den Baum selbst; ein Rücktausch der Welt lässt es beim Baum)
     if (quelle && !zurueck) {
         let studio = null;
-        for (let t = 4470; t <= 4479 && !studio; t++) {
+        for (let t = STUDIO_TUEREN.von; t <= STUDIO_TUEREN.bis && !studio; t++) {
             const s = await studioAkt(t, 1500);
             if (s && s.baum === baum && s.studio) studio = { tuer: t, name: s.studio };
         }
-        if (!studio) console.log(`  STUDIO: kein Studio des Baums ${baum} an den Türen 4470–4479 — die Welt allein trägt den Tausch`);
+        if (!studio) console.log(`  STUDIO: kein Studio des Baums ${baum} an den Türen ${STUDIO_TUEREN.von}–${STUDIO_TUEREN.bis} — die Welt allein trägt den Tausch`);
         else {
             const so = await studioRuf(studio.tuer, "/studio", { name: studio.name, verb: "tausch" }).catch((e) => ({ fehler: e.message }));
             if (typeof so.fehler === "string") console.log(`  STUDIO :${studio.tuer} ${studio.name}: der Tausch fiel — ${so.fehler}`);
@@ -551,4 +551,4 @@ async function bildBeleg(o, pose = null) {
 }
 
 Object.assign(WERKBANK_NAMEN, { geschichteWahl, zugGanz, zugHalbNerv, kaltFrachtWandle, zurueckDateien, tauschBeleg, kaltTauschSelbsttest, tauschAusSelbsttest, aufWort, kaltWort, tauschAus, nahtZeile, fleckZeile, bildPoseLesen, horizontZeile, horizontKanteKm, kimmFarbe, bildBeleg }); // prettier-ignore
-module.exports = { binden: () => { ({ AU, Absage, BILD_ART, GL, HL, PORT, TAUSCH_BAND, TAUSCH_NAHT, ableitungFortschritt, ableitungOffenSeite, ableitungZeile, bildNachAbleitung, wacheNachAbleitung, abnahmeBuchLesen, abnahmeBuchen, abnahmePatchGetauscht, argv, ausDatei, autorName, baumAnders, fremdLebt, fremdZeile, fs, gitKennung, halterGriff, halterSperre, halterSperreZeile, hat, http, jsonLesen, kaltBuecher, kaltFrachtLaden, kaltFrachtSetzen, kaltNein, kaltVorab, landeAbnahme, opt, path, reflexStart, root, rufGlied, rufe, schrittText, seitenTeile, stromKann, studioAkt, studioRuf, studioZugZeilen, tauschArgs, tauschAusBaum, tauschDiff, tauschRueckGrund, traegtVon, tuerOrt, unterStimme, urteilLeitern, weltStudioSeiten, werkBlob, zugGliedLesen, zugGliedNerv, zugGliedText, zugGliedUrteil, zugKaltText, zugKaltUrteil, zugMischstand, zugOrdnung } = WERKBANK_NAMEN); } }; // prettier-ignore
+module.exports = { binden: () => { ({ AU, Absage, BILD_ART, GL, HL, PORT, STUDIO_TUEREN, TAUSCH_BAND, TAUSCH_NAHT, ableitungFortschritt, ableitungOffenSeite, ableitungZeile, bildNachAbleitung, wacheNachAbleitung, abnahmeBuchLesen, abnahmeBuchen, abnahmePatchGetauscht, argv, ausDatei, autorName, baumAnders, fremdLebt, fremdZeile, fs, gitKennung, halterGriff, halterSperre, halterSperreZeile, hat, http, jsonLesen, kaltBuecher, kaltFrachtLaden, kaltFrachtSetzen, kaltNein, kaltVorab, landeAbnahme, opt, path, reflexStart, root, rufGlied, rufe, schrittText, seitenTeile, stromKann, studioAkt, studioRuf, studioZugZeilen, tauschArgs, tauschAusBaum, tauschDiff, tauschRueckGrund, traegtVon, tuerOrt, unterStimme, urteilLeitern, weltStudioSeiten, werkBlob, zugGliedLesen, zugGliedNerv, zugGliedText, zugGliedUrteil, zugKaltText, zugKaltUrteil, zugMischstand, zugOrdnung } = WERKBANK_NAMEN); } }; // prettier-ignore

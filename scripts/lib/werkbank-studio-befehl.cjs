@@ -534,7 +534,7 @@ async function studioBefehl(a) {
         const l = meister ? await werkbankRuf(meister, "/lesen", { code: "return typeof r._werkstattListe === 'function' ? r._werkstattListe() : null" }, undefined, null, STUDIO_HIER).catch((e) => ({ fehler: e.message })) : null; // prettier-ignore
         if (l && Array.isArray(l.ergebnis)) for (const x of l.ergebnis) z.push(`REITER :${meister} ${x.name} · ${x.baum ? (x.macher ? x.macher + " · " : "") + x.baum : "Welt"} · Zug ${x.zug ?? "-"} · ${x.urteil || "ohne Urteil"}${x.sek != null ? " " + x.sek + " s" : ""}${x.vorn ? " · VORN" : ""}${x.lebt ? "" : " · ruht (Rahmen frei)"}`); // prettier-ignore
         else if (meister) z.push(`REITER :${meister} — die Liste der Werkstatt kam nicht (${(l && (l.fehler || JSON.stringify(l.ergebnis))) || "?"})`);
-        return console.log(z.length ? z.join("\n") : "STUDIO: kein Slave an den Türen 4470–4479");
+        return console.log(z.length ? z.join("\n") : `STUDIO: kein Slave an den Türen ${STUDIO_TUEREN.von}–${STUDIO_TUEREN.bis}`);
     }
     const ruf = (b) => studioRuf(STUDIO_TUER, "/studio", b);
     const lebt = () => lebtAn(STUDIO_TUER);
@@ -564,7 +564,7 @@ async function studioBefehl(a) {
     }
     const vorher = await lebt();
     // die Tür eines ANDEREN Baums ist nicht meine: sie gehört dem Macher, der dort arbeitet (sein Slave, sein Zug) — eine freie Tür nehmen
-    if (vorher && vorher.baum && vorher.baum !== path.basename(root)) throw new Absage(`studio: an der Tür :${STUDIO_TUER} hält der Baum ${vorher.baum} sein Studio ${vorher.studio || "-"} (Halter ${vorher.pid}) — nimm eine freie Tür (\`--tuer 4470…4479\`, \`studio\` nennt die besetzten)`); // prettier-ignore
+    if (vorher && vorher.baum && vorher.baum !== path.basename(root)) throw new Absage(`studio: an der Tür :${STUDIO_TUER} hält der Baum ${vorher.baum} sein Studio ${vorher.studio || "-"} (Halter ${vorher.pid}) — nimm eine freie Tür (\`--tuer ${STUDIO_TUEREN.von}…${STUDIO_TUEREN.bis}\`, \`studio\` nennt die besetzten)`); // prettier-ignore
     const zs = vorher ? studioZustand(vorher, studioLetzteZeile(path.basename(root), STUDIO_TUER)) : null;
     if (vorher && (vorher.code !== studioCode() || zs.tot)) {
         console.log(`STUDIO: der Halter ${vorher.pid} ${zs.tot ? zs.text : `fährt einen älteren Code als der Baum (${vorher.code || "ohne Stand"} ↔ ${studioCode()})`} — er wird abgelöst, ein neuer wacht`); // prettier-ignore
