@@ -296,6 +296,9 @@ async function folgeSchritt(von, w = {}) {
         if (n.fehlt) return { n };
         const su = folgeSchwundUrteil(vor, n, n.gewartetMs);
         if (n.gewartetMs >= 1000) o.tat.push(`die Welt baute ${wo} noch ${Math.round(n.gewartetMs / 1000)} s — erst danach urteilte der Schwund`); // prettier-ignore
+        // DAS ENDE DER ANKUNFT AM ORT (A2b, `_ankunftZuletzt` aus `_ankunftUrteil`): geurteilt wird an ihrem Ereignis, die Zeile nennt es
+        if (n.ankunft && n.ankunft.ueberholt) o.tat.push(`die Ankunft am Ort (${n.ankunft.id}) wurde von ${n.ankunft.ueberholt} überholt, die trägt ihr Soll`); // prettier-ignore
+        else if (n.ankunft && /am Ort neu angekommen/.test(o.tat.join(" "))) o.tat.push(`die Ankunft am Ort (${n.ankunft.id}) endete ${n.ankunft.s} s nach dem Tausch, Leute im Blick ${n.ankunft.leute.join(" → ")} — ${wo} geurteilt an ihrem Ende`); // prettier-ignore
         if (su.rot) o.rot.push(su.rot);
         if (su.wich) o.tat.push(`die Welt im Blick schwand ${wo}: ${su.wich}`);
         return { n, schwund: su.schwund || null };
