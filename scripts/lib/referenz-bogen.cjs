@@ -1165,6 +1165,20 @@ async function spiegelMassSeite() {
     // um 0,3 (7:12) stand die Sonne je Lauf über oder unter dem Grat, r 0,410 ↔ 0,877; das Maß misst im Sommer der Bühne (0,375)
     const JAHR = 0.375, jahrAlt = typeof U.jahrIst === "function" ? U.jahrIst() : null; // prettier-ignore
     if (typeof U.jahr === "function") await U.jahr(JAHR);
+    // (B16 platz5) DIE GESCHICHTE DES WETTERS STEHT IM WORT: die Nässe der Welt (`_naesseTakt`, stamm/bild-himmel.js) läuft
+    // auf der Welt-Uhr zu ihrem Fixpunkt, die Regen-Stempel des Pegels (`_regenWeg`, stamm/wasser-hydro.js) und `nassTage`
+    // wachsen mit jedem Wort — die Pose 0,45/sunny nach 0,3/rainy stand auf der Nässe ihres Vorgängers, foggy/rainy streuten
+    // r 0,177 je Pose zwischen zwei kalten Läufen (JCGM 100:2008: Wiederholbarkeit heißt jede Eingabe gleich). Die Pose steht
+    // auf dem Fixpunkt ihres Worts (Nässe 1 im Regen, 0 sonst), der Pegel und die Tage auf dem Stand vor der ersten Pose.
+    const K0 = R.constructor, wm0 = S.worldMeta, nass0 = wm0 ? wm0.nassTage : undefined, naesse0 = S.naesse; // prettier-ignore
+    const stempel0 = Array.isArray(S.regenStempel) ? S.regenStempel.slice() : null, nVor = []; // prettier-ignore
+    const naesseNimm = (wt) => {
+        const vor = Number.isFinite(S.naesse) ? S.naesse : 0, wf = R._weatherFieldFor(wt), ziel = wf.rain > K0.NAESSE.regenAb ? 1 : 0; // prettier-ignore
+        [S.naesse, R._naesseUhr, R._naesseWeg] = [ziel, S.spielZeit, ziel ? 0 : 1 / K0._trockenAnteil(wf) + 1];
+        if (wm0) wm0.nassTage = nass0;
+        if (stempel0) [S.regenStempel, R._regenGen] = [stempel0.slice(), (R._regenGen | 0) + 1];
+        return vor;
+    };
     await ruhe(); // die erste Pose nach dem Tausch fand den scenePass ohne Tiefe (0 Blöcke, Zug 27)
     // DAS BILD DER REIHE GEGEN DAS BILD DES MASSES (B16 platz7): bei Uhr und Wetter der Reihe, vor dem ersten Umstellen — die Sicht
     // `see` der Reihe (STUDIO_POSE `merke`, `__studioSicht.see`) und der erste Abzug des Maßes, Luma im Mittel in Punkten (0–100)
@@ -1184,6 +1198,8 @@ async function spiegelMassSeite() {
             await scheibe();
             window.__spiegelSchritt = `${u}/${wt} Wetter`;
             await wetterSetzen(wt);
+            const nv = naesseNimm(wt);
+            nVor.push(nv);
             await scheibe();
             window.__spiegelSchritt = `${u}/${wt} Ruhe`;
             const st = await ruhe();
@@ -1194,14 +1210,18 @@ async function spiegelMassSeite() {
             if (e.r != null) rs.push(e.r);
             if (e.steht) steht++;
             if (e.steht) ws.push(e.wasser);
-            zeilen.push(`${u}/${wt}:${e.steht ? (st ? "" : "Ruhe>8s ") : `steht nicht (${e.zeuge || "Ruhe 8 s"}) `}${e.r == null ? "-" : e.r.toFixed(3)}/${Math.round(e.wasser * 100)}%/${e.bloecke}/${w.wetter}@${w.ms.toFixed(1)}ms/F${e.fresnel == null ? "-" : e.fresnel.toFixed(2)}${e.steht && e.phasen < PHASEN ? `/Phasen ${e.phasen} von ${PHASEN}` : ""}`); // prettier-ignore
+            zeilen.push(`${u}/${wt}:${e.steht ? (st ? "" : "Ruhe>8s ") : `steht nicht (${e.zeuge || "Ruhe 8 s"}) `}${e.r == null ? "-" : e.r.toFixed(3)}/${Math.round(e.wasser * 100)}%/${e.bloecke}/${w.wetter}@${w.ms.toFixed(1)}ms/F${e.fresnel == null ? "-" : e.fresnel.toFixed(2)}${e.steht && e.phasen < PHASEN ? `/Phasen ${e.phasen} von ${PHASEN}` : ""}/N${nv.toFixed(2)}>${S.naesse}`); // prettier-ignore
         }
     // DER ENTSCHEID-ZUG: Mittag, klar (Wind des Worts klar ≈ 1 m/s, Cox-Munk σ² 0,008) — spiegelt das Wasser hier, trägt das
     // Kräuseln aus dem Wind; Fresnel null heißt: kein Himmel im Spiegel (ROT)
     await uhrSetzen(0.5);
     await wetterSetzen("sunny");
+    naesseNimm("sunny");
     await ruhe();
     const ent = await pose(), wEnt = ist(); // prettier-ignore
+    [S.naesse, R._naesseUhr] = [naesse0, S.spielZeit];
+    if (wm0) wm0.nassTage = nass0;
+    if (stempel0) [S.regenStempel, R._regenGen] = [stempel0, (R._regenGen | 0) + 1];
     K.position.copy(alt[0]);
     ku.target.copy(alt[1]);
     [ku.minDistance, ku.maxDistance] = [alt[2], alt[3]];
@@ -1209,12 +1229,13 @@ async function spiegelMassSeite() {
     U.heimat = heimatAlt;
     if (Number.isFinite(jahrAlt) && jahrAlt !== JAHR) await U.jahr(jahrAlt);
     uhrFrei();
-    return {
+    // das Ergebnis bleibt an der Seite (`__spiegelMass`): schneidet die Frist des Rufers (120 s) den Lauf, liest `eval` es nach
+    return (window.__spiegelMass = {
         spiegel_min: { wert: rs.length ? +Math.min(...rs).toFixed(3) : null, band: [0.6, 1] },
         spiegel_mittel: rs.length ? +(rs.reduce((a, b) => a + b, 0) / rs.length).toFixed(3) : null,
         posen_gemessen: { wert: rs.length, band: [12, 12] },
         phasen_je_pose: `${PHASEN} je ${PHASE_S} s ab Bild-Uhr ${T_HALT.toFixed(1)} s`,
-        bedingung: `Wolken-Uhr ${W_HALT.toFixed(1)} s · Zug 0,0 · Bild-Uhr ${T_HALT.toFixed(1)} s · Sicht see · Jahr ${JAHR} · Heimat stumm (${heimatStumm} Stöße gehalten)`,
+        bedingung: `Wolken-Uhr ${W_HALT.toFixed(1)} s · Zug 0,0 · Bild-Uhr ${T_HALT.toFixed(1)} s · Sicht see · Jahr ${JAHR} · Heimat stumm (${heimatStumm} Stöße gehalten) · Nässe des Worts (vorher ${nVor.length ? `${Math.min(...nVor).toFixed(2)}–${Math.max(...nVor).toFixed(2)}` : "-"}) · Pegel-Stempel ${stempel0 ? stempel0.length : "keine"} gehalten`,
         posen_steht: { wert: steht, band: [12, 12] },
         wasser_min_pct: { wert: ws.length ? +(100 * Math.min(...ws)).toFixed(1) : null, band: [40, 100] },
         wasser_bild_pct: e0.steht ? +(100 * e0.wasser).toFixed(1) : null,
@@ -1229,7 +1250,7 @@ async function spiegelMassSeite() {
         mittag_steht: ent.steht ? "ja" : `nein (${ent.zeuge})`,
         fresnel_80: { wert: ent.fresnel == null ? null : +ent.fresnel.toFixed(3), band: [0.3, 1] },
         posen: zeilen.join(" "),
-    };
+    });
 }
 // DER OPTISCHE FLUSS (LSPIV, Fujita, Muste & Kruger 1998: zwei Bilder auf die Ebene des Wassers entzerrt, je Block der Versatz mit
 // der kleinsten Summe der Abstands-Beträge, Subzelle per Parabel) — rein: zwei Gitter n × n (NaN = nicht gesehen) → je Block der

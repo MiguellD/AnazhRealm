@@ -360,12 +360,14 @@ function studioHilfe(name, wurzel = root) {
     if (!name || !alle.includes(name)) return `studio hilfe: „${name || ""}“ ist kein Studio — die Studios: ${alle.join(" · ")} (\`studio <name> hilfe\`)`;
     const dir = path.join(welten, name);
     const dateien = fs.readdirSync(dir).filter((d) => /\.(js|html|json|cjs|mjs)$/.test(d)).sort();
-    const kerne = new Set();
+    const kerne = new Set(), sichten = new Map(); // prettier-ignore
     const flaeche = [];
     for (const d of dateien) {
         const zeilen = fs.readFileSync(path.join(dir, d), "utf8").split("\n");
         zeilen.forEach((z, i) => {
             for (const m of z.matchAll(/([\w-]+-core\.js)/g)) kerne.add(m[1]);
+            // DIE SICHTEN (B16 platz5): ein Kommentar `name=x,y,z>x,y,z` ist ein Blick des Studios (`--sichten`, `__studioSicht`)
+            if (/^\s*(\/\/|\*)/.test(z)) for (const m of z.matchAll(/(\w+)=(-?[\d.]+(?:,-?[\d.]+){2}>-?[\d.]+(?:,-?[\d.]+){2})/g)) if (!sichten.has(m[1])) sichten.set(m[1], `${m[1]}=${m[2]}`); // prettier-ignore
             const w = /^\s*(?:globalThis|self|window)\.(__?\w+)\s*=\s*(.*)$/.exec(z);
             if (!w || flaeche.length >= 12) return;
             // ein Objekt über mehrere Zeilen: seine Schlüssel sind die Zeilen eine Stufe tiefer als die Zuweisung
@@ -394,6 +396,7 @@ function studioHilfe(name, wurzel = root) {
         ...(flaeche.length ? flaeche : ["  keine `window.__x` — das Studio zeigt nur sein Bild"]),
         ...(bedZ ? [`BEDIENUNG (${json("bedienung.json") ? "bedienung.json" : "manifest.json"}): ${bedZ.slice(0, 300)}`] : []),
         `VERBEN: \`${st("oeffne --tuer 447x")}\` EINMAL · \`${st('reihe --tuer 447x --neben <ordner>/<datei> --mass "@kasten"')}\` (die Sicht der Referenz sucht sich, --fahrt <achse>=a>b:n legt den Streifen) · \`${st("sieh")}\` nach jedem Speichern, das Bild artifacts/werkbank/studio-<tür>.jpg (Vorher · Nachher · Referenz, UMRISS · MASSE · FARBE ΔE00) · lesen · eval · bild · welt · tausch · ende`, // prettier-ignore
+        `SICHTEN (--sichten "name=ort>ziel", die Reihe und das Maß lesen sie beim Namen): ${[...sichten.values()].join(" · ") || "keine — ein Kommentar name=x,y,z>x,y,z im Studio legt eine"}`, // prettier-ignore
         `MASSE des Bogens (--mass "@name"): ${masse.join(" · ") || "-"}`,
         `WO DU BAUST, WAS FEHLT: das Gesetz als reine Funktion in seinem Kern (${kern || `ein neuer ${name}-core.js`}), die Fähigkeit des Studios als Funktion an seiner Oberfläche in worlds/${name}/${haupt}, ein Maß, das dich besser machte, in scripts/lib/referenz-bogen.cjs MASSE — dann \`${st("sieh")}\``, // prettier-ignore
     ].join("\n");
