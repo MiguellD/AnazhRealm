@@ -284,7 +284,44 @@ function KERN() {
             }
         return alle > 0 ? ueber / alle : 0;
     };
-    return { lab, de00, otsu, flaeche, groesste, fuellen, oeffnen, segmentiere, deckung, deckungGestalt, feld, masse, vergleich, spektrumUeber };
+    // DAS BLINDPAAR (werkzeug2 C51, planet.relief.boden#1 „Blindpaar Ego-Bild gegen Foto, 2AFC ≤ 85 %“): der Ideal-Beobachter sieht vom
+    // Stoff je Seite die Farbe (Lab-Mittel) und das Korn (RMS-Kontrast σ_L*) und wählt im 2AFC richtig mit Pc = Φ(d′/√2) — Green & Swets
+    // 1966; 85 % liegt bei d′ 1,47. Die Einheit von d′ ist die Streuung, die das Foto selbst trägt: 4 × 4 Kacheln seines Stoff-Rechtecks
+    // (Farbe als RMS ΔE00 der Kachel zum Ganzen, Korn als Streuung der Kachel-σ_L*), nie kleiner als 1 (ΔE00 ≈ 1 eben merklich, Sharma
+    // 2005). W: Lab-Tripel des Werk-Stoffs, F: Lab-Feld fw × fh des Foto-Stoffs → { pc %, d, dFarbe, dKorn, sigFarbe, sigKorn, korn[2] }
+    const zweiwahl = (W, F, fw, fh, kacheln = 4) => {
+        const stat = (A, jede) => {
+            const s = [0, 0, 0];
+            let n = 0, q = 0; // prettier-ignore
+            jede((i) => ((s[0] += A[3 * i]), (s[1] += A[3 * i + 1]), (s[2] += A[3 * i + 2]), (q += A[3 * i] * A[3 * i]), n++));
+            if (!n) return null;
+            const m = s.map((v) => v / n);
+            return { lab: m, sL: Math.sqrt(Math.max(0, q / n - m[0] * m[0])) };
+        };
+        const feld_ = (x0, x1, y0, y1) => (f) => {
+            for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) f(y * fw + x);
+        };
+        const w = stat(W, (f) => { for (let i = 0; i < W.length / 3; i++) f(i); }), r = stat(F, feld_(0, fw, 0, fh)); // prettier-ignore
+        if (!w || !r) return null;
+        const kt = [];
+        for (let ky = 0; ky < kacheln; ky++)
+            for (let kx = 0; kx < kacheln; kx++) {
+                const t = stat(F, feld_(Math.floor((kx * fw) / kacheln), Math.floor(((kx + 1) * fw) / kacheln), Math.floor((ky * fh) / kacheln), Math.floor(((ky + 1) * fh) / kacheln))); // prettier-ignore
+                if (t) kt.push(t);
+            }
+        const rms = (v) => Math.sqrt(v.reduce((s, x) => s + x * x, 0) / v.length);
+        const mS = kt.reduce((s, t) => s + t.sL, 0) / kt.length;
+        const sigFarbe = Math.max(1, rms(kt.map((t) => de00(t.lab, r.lab)))), sigKorn = Math.max(1, rms(kt.map((t) => t.sL - mS))); // prettier-ignore
+        const dFarbe = de00(w.lab, r.lab) / sigFarbe, dKorn = Math.abs(w.sL - r.sL) / sigKorn, d = Math.hypot(dFarbe, dKorn); // prettier-ignore
+        // Φ über erf (Abramowitz & Stegun 7.1.26, Fehler < 1,5e−7)
+        const phi = (x) => {
+            const t = 1 / (1 + (0.3275911 * Math.abs(x)) / Math.SQRT2);
+            const e = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp((-x * x) / 2); // prettier-ignore
+            return 0.5 * (1 + Math.sign(x) * e);
+        };
+        return { pc: 100 * phi(d / Math.SQRT2), d, dFarbe, dKorn, sigFarbe, sigKorn, korn: [w.sL, r.sL] };
+    };
+    return { lab, de00, otsu, flaeche, groesste, fuellen, oeffnen, segmentiere, deckung, deckungGestalt, feld, masse, vergleich, spektrumUeber, zweiwahl }; // prettier-ignore
 }
 
 // ── DAS WERK IN DER SZENE (läuft im Rahmen) — für jedes Studio gleich: `window.__g` (die Reihe goss es mit `--nach`), sonst die
@@ -515,8 +552,8 @@ async function EINPASSEN(a, K, finde) {
         const k = Math.min(1, 256 / Math.max(sw, sh)), cw2 = Math.max(4, Math.round(sw * k)), ch2 = Math.max(4, Math.round(sh * k)); // prettier-ignore
         const g2 = new OffscreenCanvas(cw2, ch2).getContext("2d", { willReadFrequently: true });
         g2.drawImage(bm, st[0] * bm.width, st[1] * bm.height, sw, sh, 0, 0, cw2, ch2);
-        const px = g2.getImageData(0, 0, cw2, ch2).data, s = [0, 0, 0]; // prettier-ignore
-        for (let i = 0; i < cw2 * ch2; i++) K.lab(px[4 * i], px[4 * i + 1], px[4 * i + 2]).forEach((v, c) => (s[c] += v));
+        const px = g2.getImageData(0, 0, cw2, ch2).data, s = [0, 0, 0], foto = new Float32Array(3 * cw2 * ch2); // prettier-ignore
+        for (let i = 0; i < cw2 * ch2; i++) K.lab(px[4 * i], px[4 * i + 1], px[4 * i + 2]).forEach((v, c) => ((s[c] += v), (foto[3 * i + c] = v))); // prettier-ignore
         const schwarz = new T.MeshBasicMaterial({ color: 0x000000, side: T.DoubleSide }), mats = [], alt = []; // prettier-ignore
         let traeger = 0;
         klon.traverse((o) => {
@@ -538,7 +575,7 @@ async function EINPASSEN(a, K, finde) {
         alt.forEach(([o, g, m]) => ((o.geometry = g), (o.material = m)));
         mats.forEach((m) => m.dispose());
         schwarz.dispose();
-        stoff = { ref: s.map((v) => v / (cw2 * ch2)), maske: SM && SM.m, traeger };
+        stoff = { ref: s.map((v) => v / (cw2 * ch2)), maske: SM && SM.m, traeger, foto, fw: cw2, fh: ch2 };
     }
     // vorher: die Kamera des Studios, Gestalt gegen Gestalt (Maßstab und Lage angeglichen) — so liest der Macher, wie weit seine Sicht trägt
     q.kamera.updateMatrixWorld(true);
@@ -620,9 +657,12 @@ function ZEICHNEN(a, K) {
     // der Stoff gegen den Stoff (EINPASSEN `stoff`): die Pixel des Werks mit Stoff-Gewicht ≥ 0,9 gegen das Rechteck im Foto, Kanal für Kanal
     if (Z.stoff) {
         const sm = Z.stoff.maske, wl = sm && mittel(pw, sm, 0, w), r1 = (v) => +v.toFixed(1); // prettier-ignore
-        let n = 0;
-        if (sm) for (let i = 0; i < sm.length; i++) n += sm[i];
-        farbe.stoff = { dE00: de(wl, Z.stoff.ref), werk: wl && wl.map(r1), ref: Z.stoff.ref.map(r1), n, traeger: Z.stoff.traeger };
+        const wlab = [];
+        if (sm) for (let i = 0; i < sm.length; i++) if (sm[i]) wlab.push(...K.lab(pw[4 * i], pw[4 * i + 1], pw[4 * i + 2]));
+        const n = wlab.length / 3;
+        // das Blindpaar (KERN `zweiwahl`): Farbe und Korn des Werk-Stoffs gegen die Streuung der Kacheln im Foto-Stoff
+        const zw = n && Z.stoff.foto ? K.zweiwahl(wlab, Z.stoff.foto, Z.stoff.fw, Z.stoff.fh) : null;
+        farbe.stoff = { dE00: de(wl, Z.stoff.ref), werk: wl && wl.map(r1), ref: Z.stoff.ref.map(r1), n, traeger: Z.stoff.traeger, zweiwahl: zw && { pc: r1(zw.pc), d: +zw.d.toFixed(2), dFarbe: +zw.dFarbe.toFixed(2), dKorn: +zw.dKorn.toFixed(2), sigFarbe: r1(zw.sigFarbe), sigKorn: r1(zw.sigKorn), korn: zw.korn.map(r1) } }; // prettier-ignore
     }
     // die Zellen: der Umriss des anderen als Linie (Rand des Felds), das Feld der größten Abweichung als roter Rahmen
     const zelle = (bild, m, farbe_) => {
@@ -774,7 +814,7 @@ function zeile(r) {
         `2 UMRISS ${p(r.deckung)} gedeckt (Gestalt aus der Sicht des Studios ${p(r.deckungStudio)})${r.feld ? ` · am meisten ${r.feld.fehlt >= r.feld.zuviel ? "FEHLT" : "ZU VIEL"} ${r.feld.name} (${p(r.feld.anteil)} des Felds)` : ""}`, // prettier-ignore
         m ? `3 MASSE L/H ${z(m.streckung[0])} ↔ ${z(m.streckung[1])} · Oberlinie Δ ${z(m.ober.d)} H bei ${zehntel(m.ober.bei)} · Füllung Δ ${z(m.fuell.d)} bei ${zehntel(m.fuell.bei)} (Werk − Referenz, von links)` : "3 MASSE —", // prettier-ignore
         `4 FARBE ΔE00 ${f.gesamt == null ? "—" : z(f.gesamt)} (Drittel ${(f.drittel || []).map((v) => (v == null ? "—" : z(v))).join(" · ")}; L* ${z(f.werkL)} ↔ ${z(f.refL)})`, // prettier-ignore
-        f.stoff ? `4b STOFF ΔE00 ${f.stoff.dE00 == null ? "—" : z(f.stoff.dE00)} (Lab ${f.stoff.werk ? f.stoff.werk.map(z).join("/") : "—"} ↔ ${f.stoff.ref.map(z).join("/")}; ${f.stoff.n} Px, ${f.stoff.traeger} Träger)` : "", // prettier-ignore
+        f.stoff ? `4b STOFF ΔE00 ${f.stoff.dE00 == null ? "—" : z(f.stoff.dE00)} (Lab ${f.stoff.werk ? f.stoff.werk.map(z).join("/") : "—"} ↔ ${f.stoff.ref.map(z).join("/")}; ${f.stoff.n} Px, ${f.stoff.traeger} Träger)${f.stoff.zweiwahl ? ` · 2AFC ${z(f.stoff.zweiwahl.pc)} % (Soll ≤ 85; d′ ${f.stoff.zweiwahl.d} = Farbe ${f.stoff.zweiwahl.dFarbe} ⊕ Korn ${f.stoff.zweiwahl.dKorn}, σ ${f.stoff.zweiwahl.sigFarbe}/${f.stoff.zweiwahl.sigKorn}, σL* ${f.stoff.zweiwahl.korn.join("/")})` : ""}` : "", // prettier-ignore
         lichtZeile(r),
     ]
         .filter(Boolean)
@@ -1148,6 +1188,10 @@ function selbsttest() {
     for (let k = 1; k < 128; k++) for (let i = 0; i < rosa.length; i++) rosa[i] += Math.sin((2 * Math.PI * k * (i % 256)) / 256 + k * 2.3) / k;
     const sr = K.spektrumUeber(rosa, 256, 256);
     if (!(sr > 0.01 && sr < 0.06)) f.push(`Spektrum 1/f längs der Breite: ${sr.toFixed(3)} (Soll 0,01 … 0,06: Σ 1/k² über 20 ÷ Σ 1/k²)`);
+    // das Blindpaar: gleiche Seiten → 50 %; ein graues Foto (σ fällt auf 1 ΔE00) gegen ein Werk 1,466 L* heller → d′ 1,466 → 85 %; 10 L* → ≥ 99,9 %
+    const grau = (n, L) => Float32Array.from({ length: 3 * n }, (_, i) => (i % 3 ? 0 : L));
+    const zg = K.zweiwahl(grau(256, 50), grau(256, 50), 16, 16), z85 = K.zweiwahl(grau(64, 51.466), grau(256, 50), 16, 16), z10 = K.zweiwahl(grau(64, 60), grau(256, 50), 16, 16); // prettier-ignore
+    if (!(Math.abs(zg.pc - 50) < 0.1 && Math.abs(z85.pc - 85) < 0.1 && z10.pc > 99.9)) f.push(`Blindpaar 2AFC: gleich ${zg.pc.toFixed(2)} (Soll 50), d′ 1,466 ${z85.pc.toFixed(2)} (Soll 85), 10 L* ${z10.pc.toFixed(2)} (Soll > 99,9)`); // prettier-ignore
     try {
         massPlan("return { a: 1 }");
         f.push("ein Maß ohne Namen ging durch");
