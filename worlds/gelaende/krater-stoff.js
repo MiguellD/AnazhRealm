@@ -20,7 +20,7 @@
             const z0 = P.planetKraterNaechst(P.kraterPlan(samen, 9.81), 0.3, 0.2, 0, 12800, {
                 frischMin: P.KRATER.frischWahl,
                 dMinM: dM,
-                tiefeMaxM: 1e9,
+                unterEbeneMaxM: P.KRATER.zielWahl.unterEbeneMaxM, // der Boden der Welt, wie die Reise (B17)
             });
             if (!z0) throw new Error("krater-stoff: kein Napf ≥ " + dM + " m auf dem Planeten " + samen);
             const teil = { samen, version: P.VERSION, breite: z0.breite * rad, laenge: z0.laenge * rad, zeitMa: 0, delta: T0 && T0.delta };

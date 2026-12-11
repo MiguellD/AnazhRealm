@@ -4272,8 +4272,10 @@
     auswurfR: 3, luftLM: 50, eisenAnteil: 0.05, abtragNassMJeMa: 30, abtragTrockenMJeMa: 0.3, kachelKm: 16, frischWahl: 0.95, ddBand: 0.2,
     // DIE WAHL DES ZIELS (B17): der Satz `krater` reist an den nächsten einfachen frischen Napf, den ein Auge aus der Luft als Krater
     // liest — D ≥ 400 m (ein Drittel von Meteor Crater, D 1,186 km, USGS 2013: Rand und Decke bis 3 R tragen dann 2,4 km im Bild),
-    // Tiefe ≤ 100 m (was der Boden der Welt bis base − 112 trägt, Pike 1977 d = 0,196·D^1,01 → D ≤ 515 m). EIN Gesetz für Faden und Studio
-    zielWahl: Object.freeze({ frischMin: 0.95, dMinM: 400, tiefeMaxM: 100 }),
+    // der Raum unter der Ebene ≤ 112 m (der Boden der Welt trägt bis base − 112, gelaende-core kraterY): gemessen wie die scheinbare Tiefe
+    // unter der alten Oberfläche (Melosh 1989, Kap. 8), Pike 1977 d − h = 0,160·D^1,01 km → D ≤ 0,70 km; im ersten Ring mit Näpfen der größte.
+    // EIN Gesetz für Faden und Studio
+    zielWahl: Object.freeze({ frischMin: 0.95, dMinM: 600, unterEbeneMaxM: 112 }),
     // DER NAPF (C34): USGS 3DEP West-Ost durch Meteor Crater (D 1170 m, d 163 m) trägt bei r/R 0,25 · 0,5 · 0,75 den Anteil
     // 0,008 · 0,074 · 0,363 der Tiefe (`profilMeteor`). Der Boden ist flach, weil eine FÜLLUNG im wahren Napf liegt: die Brekzien-Linse
     // reicht 190 m unter den Boden (Ackermann et al. 1975, Seismik; Bohrung 220 m), darauf 30 m Seesediment (Shoemaker & Kieffer 1974)
@@ -4384,16 +4386,20 @@
     return out;
   }
   // DER NÄCHSTE NAPF (der Satz `krater`): je Klasse die Zellen in Ringen um den Ort (50 km, verdoppelt bis `maxKm`) — der nächste
-  // einfache Krater, frisch ≥ `wahl.frischMin`, Durchmesser ≥ `wahl.dMinM`, Tiefe ≤ `wahl.tiefeMaxM` (was der Boden der Welt trägt)
+  // einfache Krater, frisch ≥ `wahl.frischMin`, Durchmesser ≥ `wahl.dMinM`, unter der Ebene ≤ `wahl.unterEbeneMaxM` (was der Boden der
+  // Welt trägt) — im ersten Ring, der Näpfe trägt, der größte (bei gleichem D der nächste)
   function planetKraterNaechst(plan, breite, laenge, zeitMa, maxKm, wahl) {
-    if (!wahl || ![wahl.frischMin, wahl.dMinM, wahl.tiefeMaxM].every(Number.isFinite)) throw new Error('planetKraterNaechst: die Wahl fehlt');
+    if (!wahl || ![wahl.frischMin, wahl.dMinM, wahl.unterEbeneMaxM].every(Number.isFinite)) throw new Error('planetKraterNaechst: die Wahl fehlt');
     let best = null;
     for (let r = 50; r <= maxKm && !best; r *= 2)
       for (const k of planetKrater(plan, breite, laenge, zeitMa, r))
-        if (k.frisch >= wahl.frischMin && !k.komplex && k.dM >= wahl.dMinM && k.tiefeM <= wahl.tiefeMaxM &&
-          (!best || k.x * k.x + k.z * k.z < best.x * best.x + best.z * best.z)) best = k;
+        if (k.frisch >= wahl.frischMin && !k.komplex && k.dM >= wahl.dMinM && kraterUnterEbene(k) <= wahl.unterEbeneMaxM &&
+          (!best || k.dM > best.dM || (k.dM === best.dM && k.x * k.x + k.z * k.z < best.x * best.x + best.z * best.z))) best = k;
     return best;
   }
+  // DER RAUM UNTER DER EBENE eines Napfs (Melosh 1989: die scheinbare Tiefe unter der alten Oberfläche) — Tiefe Rand–Boden minus Rand;
+  // Pike 1977: 0,196 − 0,036 = 0,160·D^1,01 km. Das Maß, gegen das der Boden der Welt (base − 112) einen Napf kappt oder trägt
+  function kraterUnterEbene(k) { return k.tiefeM - k.randM; }
   // DIE KRATER DES ORTS (B17, Satz 8 FUNKTION): die Liste einer Reise-Welt ist eine Funktion ihres Teils `ort` (Samen, Lage in Grad,
   // Zeit, Schwere `g` — fehlt sie, die der Erde) und ihr Gedächtnis hängt am Teil (WeakMap, der Schlüssel trägt jede Eingabe) — nie
   // ein Δ, das die Geburt EINMAL schrieb (vor dem Gesetz geborene Welten trugen keines). `planetKrater` liest vom Plan nur `k` und
