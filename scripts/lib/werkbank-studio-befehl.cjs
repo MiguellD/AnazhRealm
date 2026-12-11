@@ -398,6 +398,66 @@ function studioHilfe(name, wurzel = root) {
 }
 // die Worte, die `studio <name> reihe` liest (die Reihe hier, Tür und Gerät der Werkbank) — jedes andere verweigert beim Namen
 const REIHE_WORTE = new Set(["tuer", "geraet", "gast-hier", "query", "wort", "werk", "fov", "nach", "mass", "rahmen", "stoff", "kopf", "sicht-neu", "uhr", "jahr", "welt", "sichten", "neben", "feld", "fahrt", "stelle", "port", "datei", "gast", "stand", "meister"]); // prettier-ignore
+// DAS STUDIO AM FREIEN GERÄT (werkzeug1, Schöpfer 11.12.: „immer noch alle Macher auf der OMEN … die Last über die beiden Geräte
+// verteilt“): bis hier fuhr jedes Studio blind an die Heim-Tür (fernHost), die Radeon trug 0 Halter, die OMEN 108 s je sieh, p95 1 575 ms.
+// Die Wahl ist eine reine Funktion der Last beider Geräte: Studio-Halter + Bildzeit/33 ms; gleich → das Gerät des Rufers.
+// Band: Azar, Broder, Karlin & Upfal 1999 / Mitzenmacher 2001 — der leichtere Behälter: Maximallast log n/log log n → log log n/log 2 + O(1)
+const STUDIO_ORT = Object.freeze({ bildMs: 33, oeffnen: Object.freeze(["oeffne", "reihe"]), merkMs: 3 * 3600e3 });
+const studioLastZahl = (l) => (l ? (l.studios || 0) + (Number.isFinite(l.p95) ? l.p95 / STUDIO_ORT.bildMs : 0) : Infinity);
+// (rein) erzwungen: Rechner (--geraet) | null (--gast-hier) | undefined · heim: Rechner der Heim-Tür | null · verb · eigenHier: ein Halter
+// dieses Baums steht hier · heimHatte: das Studio wurde an der Heim-Tür geöffnet (Geschichte) · last {hier, heim} → { fern, grund }
+// fern: undefined = der Weg ohne Heim (die Tür dieses Geräts) · null = Gast-Baum an diesem Gerät · Rechner = über den Raum dorthin
+function studioGeraetWahl({ erzwungen, heim, verb, eigenHier, heimHatte, last }) {
+    if (erzwungen !== undefined) return { fern: erzwungen, grund: erzwungen ? `--geraet ${erzwungen}` : "--gast-hier" };
+    if (!heim) return { fern: undefined, grund: "die Heim-Tür steht an diesem Gerät" };
+    if (eigenHier) return { fern: null, grund: "der Halter des Baums steht hier — seine Tür bleibt" };
+    if (heimHatte) return { fern: heim, grund: `der Halter wurde an ${heim} geöffnet — seine Tür bleibt` };
+    const h = studioLastZahl(last && last.hier), f = studioLastZahl(last && last.heim); // prettier-ignore
+    const zahl = `Last hier ${Number.isFinite(h) ? h.toFixed(1) : "?"} · ${heim} ${Number.isFinite(f) ? f.toFixed(1) : "?"}`;
+    if (!STUDIO_ORT.oeffnen.includes(verb)) return { fern: null, grund: `kein Halter an ${heim} gemerkt, ${verb} sucht ihn hier · ${zahl}` }; // prettier-ignore
+    return f < h ? { fern: heim, grund: `${heim} ist freier · ${zahl}` } : { fern: null, grund: `dieses Gerät ist frei${f === h ? " (gleich → das Gerät des Rufers)" : ""} · ${zahl}` }; // prettier-ignore
+}
+function studioGeraetWahlSelbsttest() {
+    const f = [], W = (x) => studioGeraetWahl({ heim: "OMEN", verb: "reihe", eigenHier: false, heimHatte: false, ...x });
+    const frei = { studios: 0, p95: 20 }, voll = { studios: 3, p95: 60 };
+    if (W({ last: { hier: frei, heim: voll } }).fern !== null) f.push("studioGeraetWahl: Radeon frei, OMEN voll → nicht Radeon");
+    if (W({ last: { hier: voll, heim: frei } }).fern !== "OMEN") f.push("studioGeraetWahl: Radeon voll, OMEN frei → nicht OMEN");
+    if (W({ erzwungen: "OMEN", last: { hier: frei, heim: voll } }).fern !== "OMEN" || W({ erzwungen: null, last: { hier: voll, heim: frei } }).fern !== null) f.push("studioGeraetWahl: --geraet/--gast-hier zwingt nicht"); // prettier-ignore
+    if (W({ last: { hier: frei, heim: frei } }).fern !== null) f.push("studioGeraetWahl: gleich → nicht das Gerät des Rufers");
+    if (W({ last: { hier: frei, heim: null } }).fern !== null) f.push("studioGeraetWahl: Heim-Last unbekannt → nicht hier");
+    if (W({ heimHatte: true, last: { hier: frei, heim: voll } }).fern !== "OMEN" || W({ eigenHier: true, last: { hier: voll, heim: frei } }).fern !== null) f.push("studioGeraetWahl: die Tür eines Halters wandert"); // prettier-ignore
+    if (W({ heim: null, last: {} }).fern !== undefined) f.push("studioGeraetWahl: ohne fremde Heim-Tür nicht der Weg dieses Geräts");
+    return f;
+}
+// die Geschichte der Wahl: ein Öffnen an der Heim-Tür ist ein Ereignis mit Zeit, danach fahren sieh/tausch/ende seines Baums dorthin
+const studioOrtDatei = () => path.join(require("os").tmpdir(), `werkbank-studio-ort-${path.basename(root)}.json`);
+// die Last beider Geräte: hier die Halter an den Studio-Türen und die Bildzeit der Welt, an der Heim-Tür ihr Gedächtnis im Wunden-Blatt
+async function studioLastLesen(heim) {
+    const meinGast = `gast-${path.basename(root)}`, tueren = []; // der Gast-Baum, den studioGastBaum (werkbank-reflex-start.cjs) für diesen Baum anlegt
+    for (let t = STUDIO_TUEREN.von; t <= STUDIO_TUEREN.bis; t++) tueren.push(t);
+    const [halter, welt] = await Promise.all([Promise.all(tueren.map((t) => studioAkt(t, 800))), studioAkt(studioMeister(), 1500)]);
+    const leben = halter.filter((h) => h && h.studio);
+    const eigenHier = leben.some((h) => [meinGast, path.basename(root)].includes(path.basename(String(h.baum || ""))));
+    let g = null;
+    try { g = JSON.parse(fs.readFileSync(path.join(require("os").tmpdir(), require("./brief.cjs").TUER_GED.blatt), "utf8")).fremd || {}; } catch {} // prettier-ignore
+    const dort = g && g[heim] ? require("./brief.cjs").tuerAusGedaechtnis(g[heim].akt, Date.now(), heim).akt : null;
+    const gaeste = dort ? new Set((dort.fremd || []).map((x) => String((x && x.baum) || "")).filter((b) => /^gast-/.test(b) && b !== meinGast)).size : 0; // prettier-ignore
+    const p95 = (a) => (a && a.leistung && Number.isFinite(a.leistung.p95) ? a.leistung.p95 : null);
+    return { eigenHier, last: { hier: { studios: leben.length, p95: p95(welt) }, heim: dort ? { studios: gaeste, p95: p95(dort) } : null } };
+}
+async function studioGeraetWaehlen(verb) {
+    const erzwungen = hat("gast-hier") ? null : argv.includes("--geraet") ? fernHost() || undefined : undefined;
+    const heim = erzwungen === undefined ? fernHost() : null;
+    if (erzwungen !== undefined || !heim) return studioGeraetWahl({ erzwungen, heim });
+    let gemerkt = null;
+    try { gemerkt = JSON.parse(fs.readFileSync(studioOrtDatei(), "utf8")); } catch {} // prettier-ignore
+    const heimHatte = !!(gemerkt && gemerkt.host === heim && Date.now() - gemerkt.um < STUDIO_ORT.merkMs) && !STUDIO_ORT.oeffnen.includes(verb);
+    const { eigenHier, last } = await studioLastLesen(heim);
+    const w = studioGeraetWahl({ heim, verb, eigenHier, heimHatte, last });
+    if (STUDIO_ORT.oeffnen.includes(verb) && w.fern) fs.writeFileSync(studioOrtDatei(), JSON.stringify({ host: w.fern, um: Date.now() }));
+    else if ((STUDIO_ORT.oeffnen.includes(verb) && w.fern === null) || (verb === "ende" && w.fern)) fs.rmSync(studioOrtDatei(), { force: true }); // prettier-ignore
+    return w;
+}
 async function studioBefehl(a) {
     // (A21) `studio <name> hilfe` ist Text aus den Dateien, an jedem Gerät, vor jeder Tür
     if (a[1] === "hilfe") return console.log(studioHilfe(a[0]));
@@ -414,8 +474,11 @@ async function studioBefehl(a) {
         a[2] = fs.readFileSync(path.resolve(a[2]), "utf8");
         if (i >= 0) process.argv[i] = a[2];
     }
-    const fern = fernHost();
-    if (fern || hat("gast-hier")) return studioFern(fern, a);
+    if (a[0] && a[1] !== "hilfe") {
+        const w = await studioGeraetWaehlen(a[1] || "oeffne");
+        if (w.fern !== undefined) console.error(`STUDIO-ORT ${w.fern || "dieses Gerät"} · ${w.grund}`);
+        if (w.fern !== undefined) return studioFern(w.fern, a);
+    } else if (fernHost() || hat("gast-hier")) return studioFern(fernHost(), a); // die Liste der Halter bleibt an der Heim-Tür
     const [name, verb = "oeffne"] = a;
     const lebtAn = (t) => studioAkt(t);
     // der Zug am Werktisch ist Kontakt des Machers (fluss 31, `prozessWunden` „baut an der Welt statt am Werktisch“): EIN freier Ruf an die
@@ -612,5 +675,5 @@ function studioHorizontZeile(datei, pose) {
     console.log(`  HORIZONT bei Auge ${g(hKm, 3)} km über der Kugel (R ${R} km, Sichtfeld ${pose.fov}°, Achse ${g(nick, 2)}°): im Bild ${L ? g(L.grad) : "—"}° (Zeile ${L ? g(L.zeile, 1) : "—"}, Streuung ${L ? g(L.streuungGrad, 3) : "—"}° über ${L ? L.baender : 0} Bänder) · Gesetz acos(R/(R+h)) ${g(soll)}° · horizont_senkung_bild_abw_grad ${L ? g(Math.abs(L.grad - soll)) : "—"} (Soll ≤ 0,1)`); // prettier-ignore
 }
 
-Object.assign(WERKBANK_NAMEN, { studioWegZeile, studioZugZeilen, kopfAnders, PRAEGE_DIR, praegeFaelle, praegeBefehl, kopfBefehl, STUDIO_HIER, studioAkt, studioLetzteZeile, studioZustand, studioAbloesen, studioRuf, STUDIO_GAST, studioAenderung, studioCodeDatei, studioFern, studioBefehl, studioHilfe }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { studioWegZeile, studioZugZeilen, kopfAnders, PRAEGE_DIR, praegeFaelle, praegeBefehl, kopfBefehl, STUDIO_HIER, studioAkt, studioLetzteZeile, studioZustand, studioAbloesen, studioRuf, STUDIO_GAST, studioAenderung, studioCodeDatei, studioFern, studioBefehl, studioHilfe, studioGeraetWahl, studioGeraetWahlSelbsttest }); // prettier-ignore
 module.exports = { binden: () => { ({ AU, Absage, FAHRT_LIB, KOPF_NACH, PORT, RB_LIB, STUDIO_GLIED_MS, STUDIO_REITER, STUDIO_STUMM_MS, STUDIO_TUER, STUDIO_TUEREN, WERKBANK, WL, ablage, argv, ausDatei, autorName, fernHost, fleckZeile, fs, gitRuf, gitText, hat, jsonLesen, jsonSchreiben, opt, ordnerFuer, path, raumZugBuchen, raumZugNerv, root, rufe, sleep, stammLib, studioBildArt, studioCode, studioDrei, studioFelder, studioMeister, studioPoseZeile, studioSeite, studioSichten, studioWeltAkt, wacheBefehl, werkbankRuf, worteKopf, wundenKopf, zeitAblage } = WERKBANK_NAMEN); } }; // prettier-ignore
