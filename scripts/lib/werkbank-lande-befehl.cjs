@@ -136,7 +136,15 @@ async function landeBefehl() {
     }
     if (index) {
         console.log(index);
-        const c = datF ? gs("commit", "-q", "-m", textF) : gs("commit", "-q", "-m", betreff);
+        // (platz9, A44) DAS WORT IM BETREFF RECHNET DAS URTEIL (scripts/lib/brief.cjs `betreffAmUrteil`): „SCHLANGE <id> zu“ nur bei GRÜN,
+        // sonst „stufe“, jede gehaltene Zeile genannt — der Macher wählt es nicht
+        let ids = [];
+        try {
+            if (/\d$/.test(String(autor))) ids = require("./brief.cjs").landeSchluessel(root, autor).schluessel.map((s) => s.split("-")[1]);
+        } catch {}
+        const amU = (t) => (/\d$/.test(String(autor)) ? require("./brief.cjs").betreffAmUrteil(t, urteil && urteil.urteil, ids) : t);
+        const zF = datF ? textF.split(/\r?\n/) : [];
+        const c = datF ? gs("commit", "-q", "-m", [amU(zF[0]), ...zF.slice(1)].join("\n")) : gs("commit", "-q", "-m", amU(betreff));
         if (c.status !== 0) rot(landeSchlossZeile(c) || `der Kopf entsteht nicht: ${gitZeile(c)}`);
         gemacht = g("log", "-1", "--format=%s").stdout.trim();
     }

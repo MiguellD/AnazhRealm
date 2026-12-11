@@ -189,7 +189,7 @@ const deinWeg = ({ neu, zeile, studio, ohneStudio, ref, baum, fern }) => {
         ohneStudio
             ? `- R (ohne Studio): Edit → der Selbsttest deines Buchs → der echte Griff; ${g('schritt R "<zeile>"')}`
             : `- R im Werktisch \`worlds/${s}\`: ${st("hilfe")} (was es kann, wo du baust, was fehlt) → EINMAL ${st(`reihe --tuer ${tuer}${ref ? ` --neben ${ref}` : " --neben <ordner>/<datei>"} --mass "@kasten"`)} (die Sicht der Referenz sucht sich) → nur speichern, ${st("sieh")}, lies \`artifacts/werkbank/studio-${tuer}.jpg\``,
-        `- A: ${g(`tausch <dateien> --aus ${String(baum || "<baum>").replace(/\\/g, "/")}`)} → ${g("blick --serie")} → ${g(`lande -m "<Klasse · Zahl vorher → nachher> · SCHLANGE ${zeile || "<zeile>"} zu|stufe"`)} · nicht besser: ${g("tausch <dateien> --zurueck")}`,
+        `- A: ${g(`tausch <dateien> --aus ${String(baum || "<baum>").replace(/\\/g, "/")}`)} → ${g("blick --serie")} → ${g(`lande -m "<Klasse · Zahl vorher → nachher> · SCHLANGE ${zeile || "<zeile>"} zu|stufe"`)} (das Wort setzt \`lande\` aus dem Urteil: zu nur bei GRÜN) · nicht besser: ${g("tausch <dateien> --zurueck")}`,
     ];
 };
 // DIE HAND (platz6 9.12., Schlange A22): ein Baum mit Heim an einem anderen Gerät ruft jeden Griff der Welt ohne Prozess an diesem Gerät
@@ -1467,8 +1467,29 @@ function schlussVon(koepfe, briefe = null, mutante = null) {
 function schlussAmSoll(x, s, mutante = null) {
     if (!s || s.halb || !s.urteil || mutante === "Schluss blind") return s;
     const S = require("./schritt.cjs");
-    const offen = S.sollOhneK(S.sollPosten(x && x.titel), S.kAusUrteil(s.urteil), null, s.macher);
+    const offen = S.sollOhneK(postenDerZeile(x, mutante), S.kAusUrteil(s.urteil), null, s.macher);
     return offen.length ? { ...s, halb: true, falsch: offen } : s;
+}
+// (platz9, A44; Koordinator 11.12.: „jedes `blind` der Sprosse ist ein Posten“ — b446baea3c schloss C83 „zu“, der Richter von planet.wasser.eis
+// S3 trägt „Blindpaar Scholle (2AFC ≤ 75 %)“, nie gemessen) DIE POSTEN EINER ZEILE: die Zahlen ihres Titels (`sollPosten`) und jedes `blind`
+// ihrer Sprosse (`cZeile` trägt es) — ein Blindpaar ohne K-Zeile hält den Schluss wie eine ungemessene Zahl. Band: Cooper 1990 (Must-meet
+// = Knockout). Mutante „Blind blind“ (der Stand bis hier). (rein)
+function postenDerZeile(x, mutante = null) {
+    const S = require("./schritt.cjs");
+    const blind = mutante === "Blind blind" ? [] : ((x && x.blind) || []).map((b) => ({ ...(S.postenAus(b) || { name: String(b), soll: "gemessen" }), blind: true })); // prettier-ignore
+    return [...S.sollPosten(x && x.titel), ...blind];
+}
+// (platz9, A44) DAS WORT IM BETREFF RECHNET DAS URTEIL: „SCHLANGE <id> zu“ nur bei GRÜN, sonst „stufe“ — der Macher wählt es nicht (b446baea3c
+// und a2841fcc66 schrieben „zu“ gegen das Wort „lande als STUFE“); fehlt eine gehaltene Zeile, hängt sie an. Mutante „Betreff frei“ (der Stand
+// bis hier: der Betreff, wie der Macher ihn schrieb). (rein)
+function betreffAmUrteil(betreff, urteil, ids = [], mutante = null) {
+    const b = String(betreff || "");
+    if (mutante === "Betreff frei") return b;
+    const wort = urteil === "GRÜN" ? "zu" : "stufe";
+    let neu = b.replace(/\bSCHLANGE ([ABC]\d{1,4}[a-z]?) (?:zu\|stufe|stufe\|zu|zu|stufe)\b/g, (_, id) => `SCHLANGE ${id} ${wort}`);
+    const fehlt = (ids || []).filter((id) => !new RegExp(`SCHLANGE\\s+${id}\\b`).test(neu));
+    if (fehlt.length) neu += fehlt.map((id) => ` · SCHLANGE ${id} ${wort}`).join("");
+    return neu;
 }
 function schlangeLesen(plan, worte, plaetze = [], geraet = null, koepfe = [], briefe = null, mutante = null, ortHalt = null, strom = [], cOrte = null) {
     const S = { A: [], B: [], C: [], jenseits: [], zu: [], fehlt: [], vor: null };
@@ -1592,6 +1613,8 @@ function cZeile(s, i, buchJe = new Map(), cOrte = null) {
     const buch = buchJe.get(s.leiter) || String(s.leiter || "").split(".").pop().toLowerCase().replace(/[^a-z-]/g, "") || "karte";
     const x = { id: `C${i + 1}`, buch, titel: `${String(s.richter || "").slice(0, 160)}${w.length ? ` · Wort ${w.join(" · ")}` : ""}`, ort: ((cOrte && cOrte.get(s.leiter)) || []).slice(0, 2).join(" ") || null, sprosse: `${s.leiter} S${s.n}`, geraet: "beide", notiz: null }; // prettier-ignore
     x.schluessel = schlangeSchluessel({ id: x.id, titel: `${s.leiter} S${s.n} ${s.richter || ""}` });
+    // (platz9, A44) das `blind` der Sprosse („Blindpaar Scholle (2AFC ≤ 75 %)“) reist mit der Zeile — es ist ein Posten ihres Solls
+    if (Array.isArray(s.blind) && s.blind.length) x.blind = s.blind.map(String);
     return x;
 }
 // rein: DIE LEISTUNGS-ZEILE des K-Blatts (brief2, Schlange A10; scheibe1 3be45d42 `AnazhRealm.buchScheibeVon`): außerhalb des Buchs
@@ -1617,7 +1640,7 @@ function briefZeilen(gesetz, S, buch, mutante = null, zeile = null) {
     return { zeilen: da.map((x) => x.id), schluessel: da.map((x) => x.schluessel), fremd: ids.filter((id) => !da.some((x) => x.id === id)), soll: sollDerZeilen(da) }; // prettier-ignore
 }
 // (platz8, A24a) das Soll der Zeilen als Posten (scripts/lib/schritt.cjs `sollPosten`) — der Brief nennt sie, `lande` urteilt an ihnen (rein)
-const sollDerZeilen = (zeilen) => (zeilen || []).flatMap((x) => require("./schritt.cjs").sollPosten(x.titel).map((p) => ({ ...p, id: x.id })));
+const sollDerZeilen = (zeilen) => (zeilen || []).flatMap((x) => postenDerZeile(x).map((p) => ({ ...p, id: x.id })));
 // (liest) das Soll der Zeilen, die der Platz hält — `lande` (scripts/werkbank.cjs `urteilVon`) gibt es dem Urteil
 // (platz3, A22b) DAS SOLL IST DAS DES LAUFS: der Brief legt es mit den Schlüsseln in die Heim-Datei (`heimBestimmen`), `schritt K` und
 // `lande` lesen es dort — ein Gedächtnis, dessen Schlüssel der Lauf ist (ein Brief, ein Leben, eine Zeile); bis hier rechnete jedes K die
@@ -1637,7 +1660,7 @@ function landeSoll(root, autor) {
 // (platz8, A24a) wie viele Zeilen A · B · C ihr Soll als Posten tragen — die ohne beim Namen (die Hand schreibt sie als „<Name> ≤ x“)
 const sollLesbar = (S) => {
     const z = ["A", "B", "C"].flatMap((b) => (S && S[b]) || []);
-    const ohne = z.filter((x) => !require("./schritt.cjs").sollPosten(x.titel).length).map((x) => x.id);
+    const ohne = z.filter((x) => !postenDerZeile(x).length).map((x) => x.id);
     return z.length ? ` · Soll als Posten ${z.length - ohne.length} von ${z.length}${ohne.length ? ` (ohne: ${ohne.join(" ")})` : ""}` : "";
 };
 // die Schlange als Text (`brief` ohne Buch, jedes Ende eines Platzes): je Block die Zeilen mit Halter oder „frei“, vorn die oberste freie
@@ -2663,6 +2686,15 @@ function schlangeGesetzSelbsttest(worte = null) {
     const s1364 = { kopf: "1364f3189f", macher: "platz8", halb: false, urteil: "URTEIL platz8: GRÜN · K Buchungen auf halbem Richter-Satz 1 → 0 (Soll 0) · Ruf 40 – → 82 (Soll ≤ 110 k) · Rufe – → 64 (Soll ≤ 100)" }; // prettier-ignore
     const a1364 = schlussAmSoll(x24, s1364);
     if (!a1364.halb || !a1364.falsch || a1364.falsch.length !== 3 || schlussAmSoll(x24, s1364, "Schluss blind").halb) f.push(`Schlange A24a: der Schluss von 1364f3189f ohne Soll der Zeile hält ${a1364.halb ? "halb" : "zu"} · offen ${(a1364.falsch || []).length} (Soll halb · 3, Mutante zu)`); // prettier-ignore
+    // (platz9, A44) DAS BLIND IST EIN POSTEN: b446baea3c schloss C83 (planet.wasser.eis S3, `blind` „Blindpaar Scholle (2AFC ≤ 75 %)“) GRÜN
+    // ohne K-Zeile zum Blindpaar — halb; Mutante „Blind blind“ schließt wie vorher. Das Wort im Betreff rechnet das Urteil
+    const x83 = cZeile({ leiter: "planet.wasser.eis", n: 3, richter: "Meereis-Dicke und -Fläche im Jahresgang am Band NSIDC/SHEBA", blind: ["Blindpaar Scholle (2AFC ≤ 75 %)"] }, 82); // prettier-ignore
+    const s83 = { kopf: "b446baea3c", macher: "platz5", halb: false, urteil: "URTEIL platz5: GRÜN · 8 von 8 im Soll · K verhaeltnis_winter_sommer_arktis_abw_pct 23,6 → 22,4 (Soll ≤ 30, im Soll) · Sommer-Schmelze Zentral-Arktis Abw zu SH 79,4 → 20,0 (Soll ≤ 30, im Soll) · Zeit-Sprung 0 → 0 (Soll 0, im Soll)" }; // prettier-ignore
+    const a83 = schlussAmSoll(x83, s83);
+    const a83b = schlussAmSoll(x83, { ...s83, urteil: `${s83.urteil} · Blindpaar Scholle 2AFC Treffer – → 61 % (Soll ≤ 75 %, im Soll)` });
+    if (x83.id !== "C83" || !a83.halb || !/Blindpaar Scholle/.test((a83.falsch || []).join()) || schlussAmSoll(x83, s83, "Blind blind").halb || a83b.halb || !/Blindpaar/.test(sollLesbar({ C: [x83] }) + JSON.stringify(sollDerZeilen([x83])))) f.push(`Schlange C83: das Blindpaar der Sprosse ohne K-Zeile hält ${a83.halb ? "halb" : "zu"} ${JSON.stringify(a83.falsch)} (Soll halb, Blindpaar) · Mutante „Blind blind“ ${schlussAmSoll(x83, s83, "Blind blind").halb ? "halb" : "zu"} (Soll zu) · gemessen ${a83b.halb ? "halb" : "zu"} (Soll zu)`); // prettier-ignore
+    const bU = (u, m) => betreffAmUrteil("brief: x · 2 -> 0 · SCHLANGE A44 zu|stufe", u, ["A44", "B9"], m);
+    if (bU("GRÜN") !== "brief: x · 2 -> 0 · SCHLANGE A44 zu · SCHLANGE B9 zu" || bU("STUFE") !== "brief: x · 2 -> 0 · SCHLANGE A44 stufe · SCHLANGE B9 stufe" || betreffAmUrteil("x · SCHLANGE C83 zu", "STUFE") !== "x · SCHLANGE C83 stufe" || bU("STUFE", "Betreff frei") !== "brief: x · 2 -> 0 · SCHLANGE A44 zu|stufe") f.push(`das Wort im Betreff rechnet das Urteil nicht: GRÜN „${bU("GRÜN")}“ · STUFE „${bU("STUFE")}“ · Mutante „Betreff frei“ „${bU("STUFE", "Betreff frei")}“`); // prettier-ignore
     // (platz8, A24a) der ziehende Platz liest die Schlange als Kennungen: A10 mit Halter und halb, kein Titel, kürzer als die Tafel
     const mk = macherText(sk);
     if (!/^ {2}A: .*A10 brief2 halb/m.test(mk) || sk.A.some((x) => x.titel && mk.includes(x.titel)) || mk.length >= schlangeText(sk).length) f.push(`A24a: die Schlange des ziehenden Platzes trägt Titel oder keine Kennung — ${mk.slice(0, 160)}`); // prettier-ignore
@@ -3230,7 +3262,7 @@ function briefSelbsttest() {
     return f;
 }
 
-module.exports = { zweigeDerZeile, zweigErbeZeilen, deklSpannen, ortBloecke, woSpannen, woBefehl, BLOCK, ortKarte, ortAusErbe, ortDesZugs, ortZeilen, wahlReihe, familieWurzel, schlangeZahl, cZeile, standZeilen, startZeilen, freiePlaetzeLesen, endeVon, brief, briefeJetzt, laufAuftrag, ortWissen, gitLos, ORT_DATEI, schlangeLesen, schlangeHier, schlangeText, SCHLANGE, zeileVon, schliesseZeile, schlussVon, briefZeilen, schlangeSchluessel, schlangeRumpfZeile, rumpfMitSchlange, leistungsZeile, landeSchluessel, briefFuenf, landeSoll, lastTafel, heimWahl, HEIM, PLATZ, platzLebt, platzVon, platzTot, transkriptEndet, briefKoordinator, koordinatorPunkte, journalBlock, lehrenZeilen, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF, lebenszeichen, lebtVon, BELEGT, TUER_GED, tuerGedaechtnis, tuerAusGedaechtnis, tuerGedaechtnisSelbsttest };
+module.exports = { postenDerZeile, betreffAmUrteil, schlussAmSoll, zweigeDerZeile,zweigErbeZeilen, deklSpannen, ortBloecke, woSpannen, woBefehl, BLOCK, ortKarte, ortAusErbe, ortDesZugs, ortZeilen, wahlReihe, familieWurzel, schlangeZahl, cZeile, standZeilen, startZeilen, freiePlaetzeLesen, endeVon, brief, briefeJetzt, laufAuftrag, ortWissen, gitLos, ORT_DATEI, schlangeLesen, schlangeHier, schlangeText, SCHLANGE, zeileVon, schliesseZeile, schlussVon, briefZeilen, schlangeSchluessel, schlangeRumpfZeile, rumpfMitSchlange, leistungsZeile, landeSchluessel, briefFuenf, landeSoll, lastTafel, heimWahl, HEIM, PLATZ, platzLebt, platzVon, platzTot, transkriptEndet, briefKoordinator, koordinatorPunkte, journalBlock, lehrenZeilen, baumZeile, BETRIEB, FACH_KOPF, briefSelbsttest, rolleSelbsttest, ROLLE_MUTANTEN, diffBereiche, blattOrdner, reflogTaten, BRIEF, lebenszeichen, lebtVon, BELEGT, TUER_GED, tuerGedaechtnis, tuerAusGedaechtnis, tuerGedaechtnisSelbsttest };
 // (platz6) DIE PROBE DES SCHLOSSES (Selbsttest „Zug A13“ (4)): ein Kind wartet bis zur gemeinsamen ms, zieht aus dem Buch die erste freie
 // Zeile, hält sie 150 ms zwischen Lesen und Schreiben (das Fenster des Briefs, gestaucht) und nennt sie — mit `ohne` am Schloss vorbei
 if (require.main === module && process.env.ANAZH_ZUG_PROBE) {
