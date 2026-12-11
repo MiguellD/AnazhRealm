@@ -3060,6 +3060,13 @@ class AnazhRealm_siedlung_bewohner {
         const pm = st.playerMesh;
         const alle = this._bewohnerSiedlungen;
         if (!pm || !alle || !alle.size || !st.scene) return;
+        // die Hüllen der Leute im Leerlauf (`_bewohnerHuellenVorab`): einmal ab der ersten Siedlung und einmal nach jedem Tausch (O(1): die
+        // Zahl der Urteile `_tauschZeichnet` wuchs) — der Leerlauf prüft das Gedächtnis an den Texten und rechnet es nur neu, wo eines fiel
+        const nTausch = this._tauschZeichnet ? this._tauschZeichnet.length : 0;
+        if (this._huellenVorabTausch !== nTausch) {
+            this._huellenVorabTausch = nTausch;
+            this._bewohnerHuellenVorab();
+        }
         const LB = this._leuteBudgetBeginn(); // die Scheibe der Leute (`LEUTE_BUDGET`): verteilt am Ende des Takts
         const lap = (n) => this._leuteLap(n); // DIE UHR NENNT DIE TEILE DES TAKTS (wie `_tickVerkehr`): je Glied sein Schnitt
         this._bewohnerOffenMemo = null; // (der Takt ändert, wen der Blick offen hält: `_bewohnerBlickOffen` zählt neu)
@@ -9524,18 +9531,19 @@ class AnazhRealm_siedlung_bewohner {
         if (id === "koerper" && tx != null) {
             const ex = AnazhRealm.exportGlieder(AnazhRealm._buchGlieder(tx).rumpf, kc);
             uhr.buch = performance.now() - uhr.t0;
-            const St = AnazhRealm._stammTexte();
-            const text = (k) => (St.has(k) ? St.get(k) : St.has("AnazhRealm." + k) ? St.get("AnazhRealm." + k) : null);
+            const text = AnazhRealm.stammTextLeser(AnazhRealm._stammTexte());
             // (die Namen der Hülle sind selbst ein Gedächtnis: ihr Schlüssel sind NUR die Texte der Methoden, die sie las — ein Tausch des
             // Körper-Buchs, auch mit neuem Export, schneidet die gemerkten Namen mit seinen Exporten in Millisekunden, statt 126 ms die Rufe
             // zu suchen, OMEN 9.12.; bis 11.12. trug der Schlüssel die Exporte mit, und der Tausch mit neuem Export lief die Hülle ganz)
             uhr.stamm = performance.now() - uhr.t0 - uhr.buch;
             const M = AnazhRealm._bewohnerHuellenMemo;
             uhr.anders = !M ? "kein Gedächtnis" : !M.namen ? "alte Form" : ([...M.gelesen].find(([k, t]) => text(k) !== t) || [""])[0]; // prettier-ignore
+            // (gefüllt im Leerlauf ab der ersten Siedlung, `_bewohnerHuellenVorab`; kalt läuft hier nur, wer vor dem Leerlauf tauschte)
+            const V = this._huellenVorab;
+            uhr.vorab = V ? (V.fertig ? `vorab ${V.scheiben} Scheiben ≤ ${Math.round(V.max * 10) / 10} ms, Stamm ${Math.round(V.stamm * 10) / 10} ms` : `vorab offen nach ${V.scheiben} Scheiben`) : "ohne Vorab"; // prettier-ignore
+            this._huellenVorab = V && V.fertig ? V : null;
             const H =
-                M && M.namen && !uhr.anders
-                    ? M
-                    : ((gelesen) => ({ gelesen, namen: Object.fromEntries(Object.entries(AnazhRealm.BEWOHNER_GEDAECHTNIS).map(([n, w]) => [n, AnazhRealm.gedaechtnisNamen(text, w, gelesen)])) }))(new Map()); // prettier-ignore
+                M && M.namen && !uhr.anders ? M : ((L) => (L.schritt(), L.H))(AnazhRealm.bewohnerHuellenLauf(text));
             AnazhRealm._bewohnerHuellenMemo = H;
             uhr.huelle = performance.now() - uhr.t0 - uhr.buch - uhr.stamm;
             huellen = Object.fromEntries(
@@ -9619,7 +9627,41 @@ class AnazhRealm_siedlung_bewohner {
         const nerv = AnazhRealm.tauschBautNeuBruch(`KERN-TAUSCH ${id} → die Leute`, g ? anders : gebaut, gebaut, "_bewohnerKoerperAlle"); // prettier-ignore
         if (nerv) this._bruchMelden(nerv);
         const r1 = (x) => Math.round(x * 10) / 10;
-        return `${bleiben} Leiber stehen, ${gebaut} neu gebaut (Schlüssel anders: ${anders}), ${abgeleitet} Köpfe im Schirm leiten am Ort in Schritten ab, ${spaeter} bei ihrem Eintritt · Leser ${r1(performance.now() - uhr.t0)} ms (Hüllen ${r1(uhr.huellen)}: Buch ${r1(uhr.buch)} · Stamm ${r1(uhr.stamm)} · Namen ${r1(uhr.huelle)}${uhr.anders ? " neu gelesen, " + uhr.anders : " gemerkt"} · Gestalten ${r1(uhr.gestalten)} · Reihe ${r1(uhr.reihe)})${g ? "" : " — ohne Gießer-Urteil"}`; // prettier-ignore
+        return `${bleiben} Leiber stehen, ${gebaut} neu gebaut (Schlüssel anders: ${anders}), ${abgeleitet} Köpfe im Schirm leiten am Ort in Schritten ab, ${spaeter} bei ihrem Eintritt · Leser ${r1(performance.now() - uhr.t0)} ms (Hüllen ${r1(uhr.huellen)}: Buch ${r1(uhr.buch)} · Stamm ${r1(uhr.stamm)} · Namen ${r1(uhr.huelle)}${uhr.anders ? " neu gelesen, " + uhr.anders : " gemerkt"}${uhr.vorab ? ", " + uhr.vorab : ""} · Gestalten ${r1(uhr.gestalten)} · Reihe ${r1(uhr.reihe)})${g ? "" : " — ohne Gießer-Urteil"}`; // prettier-ignore
+    }
+    // DIE HÜLLE IM LEERLAUF (platz7 11.12., Schlange B2): ab der ersten Siedlung und nach jedem Tausch (`_tickBewohner`) rechnet der Leerlauf des Haupt-Fadens
+    // (`_imLeerlauf`) die Namen der Hüllen in Scheiben unter HUELLE_SCHEIBE_MS vor — der erste Tausch des Körper-Buchs findet sie gemerkt.
+    // Bis hier lief er kalt im Tausch-Bild (Namen 180,9 ms von 218 ms, OMEN 11.12.; W3C Long Tasks 2017: lang ab 50 ms). Ein Gedächtnis,
+    // kein gehaltener Wert: sein Schlüssel sind die gelesenen Texte, der Leser prüft sie (`uhr.anders`) und liest neu, wo einer fiel
+    _bewohnerHuellenVorab() {
+        if ((this._huellenVorab && !this._huellenVorab.fertig) || typeof this._imLeerlauf !== "function") return;
+        const lauf = (this._huellenVorab = { L: null, scheiben: 0, max: 0, fertig: 0 });
+        const takt = (frei) => {
+            if (this._huellenVorab !== lauf) return;
+            const t0 = performance.now();
+            // (die Texte des Stamms liest eine eigene erste Scheibe, nie der Takt — ihre ms nennt der Leser als `stamm`; steht das
+            // Gedächtnis auf genau diesen Texten, ist es gültig und der Lauf endet hier, sonst rechnet er es neu)
+            if (!lauf.L) {
+                const text = AnazhRealm.stammTextLeser(AnazhRealm._stammTexte());
+                const M = AnazhRealm._bewohnerHuellenMemo;
+                lauf.stamm = performance.now() - t0;
+                if (M && M.gelesen && [...M.gelesen].every(([k, v]) => text(k) === v))
+                    return void (lauf.fertig = performance.now());
+                lauf.L = AnazhRealm.bewohnerHuellenLauf(text);
+                return this._imLeerlauf(takt, 1000);
+            }
+            const L = lauf.L;
+            const rest = frei && typeof frei.timeRemaining === "function" ? frei.timeRemaining() : 0;
+            const ganz = L.schritt(t0 + Math.max(1, Math.min(rest, AnazhRealm.HUELLE_SCHEIBE_MS - 1)));
+            const ms = performance.now() - t0;
+            [lauf.scheiben, lauf.max] = [lauf.scheiben + 1, Math.max(lauf.max, ms)];
+            const nerv = AnazhRealm.huelleScheibeBruch(ms);
+            if (nerv) this._bruchMelden(nerv);
+            if (!ganz) return this._imLeerlauf(takt, 1000);
+            AnazhRealm._bewohnerHuellenMemo = L.H;
+            lauf.fertig = performance.now();
+        };
+        this._imLeerlauf(takt, 1000);
     }
     // DIE REIHE DER ABLEITUNG LEGEN (platz5, A16; beide Wege eines Tauschs von koerper-core: dieselben Vorlagen im Leser, andere in
     // `_bewohnerKoerperNeu`): der Stand des Körper-Buchs steigt (`S.ableitStand`), die Reihe trägt nur den Schirm (ein Rig oder
@@ -9944,7 +9986,10 @@ AnazhRealm.BEWOHNER_GEDAECHTNIS = Object.freeze({
 // Zwei Glieder (platz6 11.12., Schlange B2): die NAMEN der Hülle (`gedaechtnisNamen`) hängen nur an den Texten der Methoden, die sie las —
 // die Exporte des Buchs schneiden erst danach hinein (`gedaechtnisSchnitt`); so liest ein Tausch des Körper-Buchs die gemerkten Namen,
 // statt 126 ms die Rufe neu zu suchen
-AnazhRealm.gedaechtnisNamen = (text, wurzeln, gelesen = null) => {
+// DER LAUF IN SCHEIBEN (rein, platz7 11.12., Schlange B2): derselbe Lauf, `schritt(frist)` liest Methode um Methode und kehrt zurück,
+// sobald `performance.now()` die Frist erreicht (false: offen, true: ganz; je Schritt mindestens eine Methode) — so füllt der Leerlauf
+// das Gedächtnis, nie ein Bild. Quelle: React Scheduler 2019 (frameYieldMs 5 ms: Arbeit in Scheiben, Abgabe nach 5 ms)
+AnazhRealm.gedaechtnisNamenLauf = (text, wurzeln, gelesen = null) => {
     const ruf = /\b(?:this|AnazhRealm|r|A)\.([A-Za-z_$][\w$]*)/g;
     const namen = /(?<![\w$])[A-Za-z_$][\w$]*/g;
     // (je Methode ein Gedächtnis ihres Texts — Namen und Rufe —, nach einem Tausch des Stamms liest nur die geänderte neu; was der
@@ -9952,25 +9997,66 @@ AnazhRealm.gedaechtnisNamen = (text, wurzeln, gelesen = null) => {
     const T = AnazhRealm._gedaechtnisTexte || (AnazhRealm._gedaechtnisTexte = new Map());
     if (T.size > 12000) T.clear();
     const [huelle, aus, offen] = [new Set(), new Set(), [...(wurzeln || [])]];
-    while (offen.length) {
-        const k = offen.pop();
-        if (huelle.has(k)) continue;
-        const t = text(k);
-        if (gelesen) gelesen.set(k, t);
-        if (t == null) continue;
-        huelle.add(k);
-        const s = String(t);
-        let z = T.get(s);
-        if (!z) {
-            const code = s.replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm, "$1");
-            z = { namen: new Set(code.match(namen)), rufe: [...new Set(Array.from(code.matchAll(ruf), (m) => m[1]))] };
-            T.set(s, z);
+    const schritt = (frist = Infinity) => {
+        while (offen.length) {
+            const k = offen.pop();
+            if (huelle.has(k)) continue;
+            const t = text(k);
+            if (gelesen) gelesen.set(k, t);
+            if (t == null) continue;
+            huelle.add(k);
+            const s = String(t);
+            let z = T.get(s);
+            if (!z) {
+                const code = s.replace(/\/\*[\s\S]*?\*\/|(^|\s)\/\/.*$/gm, "$1");
+                z = {
+                    namen: new Set(code.match(namen)),
+                    rufe: [...new Set(Array.from(code.matchAll(ruf), (m) => m[1]))],
+                };
+                T.set(s, z);
+            }
+            for (const n of z.namen) aus.add(n);
+            for (const r of z.rufe) if (!huelle.has(r)) offen.push(r);
+            if (frist !== Infinity && offen.length && performance.now() >= frist) return false;
         }
-        for (const n of z.namen) aus.add(n);
-        for (const r of z.rufe) if (!huelle.has(r)) offen.push(r);
-    }
-    return aus;
+        return true;
+    };
+    return { aus, schritt };
 };
+AnazhRealm.gedaechtnisNamen = (text, wurzeln, gelesen = null) => {
+    const L = AnazhRealm.gedaechtnisNamenLauf(text, wurzeln, gelesen);
+    L.schritt();
+    return L.aus;
+};
+// der Text einer Methode des Stamms (`St` aus `_stammTexte`; die statischen unter `AnazhRealm.<name>`) oder null
+AnazhRealm.stammTextLeser = (St) => (k) =>
+    St.has(k) ? St.get(k) : St.has("AnazhRealm." + k) ? St.get("AnazhRealm." + k) : null;
+// DIE HÜLLEN DER LEUTE ALS EIN LAUF (rein, platz7, B2): je Gedächtnis (`BEWOHNER_GEDAECHTNIS`) die Namen seiner Hülle, alle über EINE
+// Map `gelesen` (der Schlüssel von `_bewohnerHuellenMemo`) → { H: { gelesen, namen }, schritt(frist) → ganz }
+AnazhRealm.bewohnerHuellenLauf = (text, wurzeln = AnazhRealm.BEWOHNER_GEDAECHTNIS) => {
+    const [gelesen, namen, offen] = [new Map(), {}, Object.entries(wurzeln)];
+    let [L, n] = [null, null];
+    const schritt = (frist = Infinity) => {
+        for (;;) {
+            if (!L) {
+                if (!offen.length) return true;
+                const [m, w] = offen.shift();
+                [L, n] = [AnazhRealm.gedaechtnisNamenLauf(text, w, gelesen), m];
+            }
+            if (!L.schritt(frist)) return false;
+            [namen[n], L] = [L.aus, null];
+            if (offen.length && performance.now() >= frist) return false;
+        }
+    };
+    return { H: { gelesen, namen }, schritt };
+};
+// DER NERV DER SCHEIBE (rein, O(1); die Ratsche „die Hülle hält ein Bild“): eine Scheibe der Füllung im Leerlauf über dem Band hielt
+// den Haupt-Faden länger, als der Leerlauf ihr gab. Schwelle 5 ms (React Scheduler 2019, frameYieldMs) → null | die Zeile des Bruchs
+AnazhRealm.HUELLE_SCHEIBE_MS = 5;
+AnazhRealm.huelleScheibeBruch = (ms) =>
+    ms > AnazhRealm.HUELLE_SCHEIBE_MS
+        ? `NERV HÜLLE IM LEERLAUF: eine Scheibe der Namen hielt ${Math.round(ms * 10) / 10} ms > ${AnazhRealm.HUELLE_SCHEIBE_MS} ms — Täter: stamm/siedlung-bewohner.js _bewohnerHuellenVorab (gedaechtnisNamenLauf)` // prettier-ignore
+        : null;
 AnazhRealm.gedaechtnisSchnitt = (namen, exporte) => {
     const glieder = new Set();
     for (const n of namen) if (exporte.has(n)) for (const g of exporte.get(n)) glieder.add(g);
@@ -10049,6 +10135,18 @@ AnazhRealm._bewohnerGedaechtnisSelbsttest = () => {
     // die Namen der Hülle tragen kein Export: ein neuer Export schneidet dieselben Namen anders; die Zerlegung eines Texts ist sein Gedächtnis
     const N = AnazhRealm.gedaechtnisNamen((k) => T.get(k) || null, ["wurzel"]);
     if (AnazhRealm.gedaechtnisSchnitt(N, new Map([["hilf", ["hilf"]], ["leibGriff", ["neu"]]])).join() !== "hilf,neu") f.push("gedaechtnisSchnitt: ein neuer Export trifft die gemerkten Namen nicht"); // prettier-ignore
+    // der Lauf in Scheiben (Frist schon vorbei: eine Methode je Schritt) trägt dieselben Namen und dieselben gelesenen Texte wie am Stück
+    const HL = AnazhRealm.bewohnerHuellenLauf((k) => T.get(k) || null, { a: ["wurzel"], b: ["fremd"] });
+    let schritte = 1;
+    while (!HL.schritt(0)) schritte++;
+    const HG = AnazhRealm.bewohnerHuellenLauf((k) => T.get(k) || null, { a: ["wurzel"], b: ["fremd"] });
+    HG.schritt();
+    const zeig = (H) => Object.entries(H.namen).map(([n, s]) => n + ":" + [...s].sort().join()).join("|") + "|" + [...H.gelesen.keys()].sort().join(); // prettier-ignore
+    if (schritte < 3 || zeig(HL.H) !== zeig(HG.H)) f.push(`bewohnerHuellenLauf: in ${schritte} Scheiben ${zeig(HL.H)} statt am Stück ${zeig(HG.H)}`); // prettier-ignore
+    if (!AnazhRealm.huelleScheibeBruch(AnazhRealm.HUELLE_SCHEIBE_MS + 1))
+        f.push("NERV huelleScheibeBruch: provoziert still");
+    if (AnazhRealm.huelleScheibeBruch(AnazhRealm.HUELLE_SCHEIBE_MS - 1))
+        f.push("NERV huelleScheibeBruch: feuert ohne Bruch");
     const bt = "const a = 1;\nconst b = 2;\n";
     if (AnazhRealm._buchGlieder(bt) !== AnazhRealm._buchGlieder(bt) || AnazhRealm._buchGlieder(bt, 4) === AnazhRealm._buchGlieder(bt) || AnazhRealm._buchGlieder(bt).g.size !== 2) f.push("_buchGlieder: derselbe Text zerlegt zweimal oder eine andere Ebene trifft ihn"); // prettier-ignore
     const S = AnazhRealm.gedaechtnisSchluessel;
