@@ -2646,6 +2646,16 @@ function heimZiel(argv, env, heim, hier) {
 }
 // (rein, A39) das Ziel eines Wegs aus `heimZiel`: Welt-Wege an die Tausch-Tür, der Stand (`/schritt`) und `--geraet` an das Heim
 const zielDesWegs = (ziel, weg) => (ziel.quelle !== "--geraet" && ziel.tausch && require("./wort.cjs").wegTauscht(weg) ? ziel.tausch : ziel); // prettier-ignore
+// (A39c) DER STAND LIEST, WO ER GESCHRIEBEN WURDE (Terry et al. 1994, Session Guarantees: Read Your Writes, 0 Lesungen ohne das eigene
+// Schreiben): ein Leser des Stands (`wahl.stand`: Urteil, `lande`, Mappe, `schritte`) nimmt den Weg seines Schreibers `/schritt`, nie die Tausch-Tür
+const STAND_WEG = "/schritt";
+const wegDesRufs = (weg, wahl) => (wahl && wahl.stand ? STAND_WEG : weg);
+// Nerv stand-reist (rein, O(1)): das gewählte Ziel { host, port } eines Stand-Lesers ist nicht das Ziel seines Schreibers → Zeile, sonst null
+const standReist = (ziel, gewaehlt) => {
+    const soll = zielDesWegs(ziel, STAND_WEG);
+    if ((soll.host || null) === (gewaehlt.host || null) && (soll.port ?? null) === (gewaehlt.port ?? null)) return null;
+    return `NERV stand-reist: der Stand wird an ${gewaehlt.host || "diesem Gerät"} :${gewaehlt.port ?? "?"} gelesen, geschrieben an ${soll.host || "diesem Gerät"} :${soll.port ?? "?"} (Schwelle 0 fremde Tafeln, Terry et al. 1994 Read Your Writes) · Täter scripts/lib/welt-boot.cjs werkbankRuf/wegDesRufs`; // prettier-ignore
+};
 // wer eine Welt startet, stoppt, lädt oder übergibt, und jeder Selbsttest, fragt nie die Heim-Tür (werkbank.cjs PORT_OHNE_FLAG ebenso)
 const HEIM_OHNE = Object.freeze(["start", "stop", "reload", "folge", "uebergabe", "erwachen", "abdruck"]);
 const heimGilt = (argv, env) => !HEIM_OHNE.includes(argv[2]) && !argv.includes("--selbsttest") && !env.CI;
@@ -2687,11 +2697,15 @@ function aktVon(host, port, ms) {
 function werkbankRuf(port, weg, nutzlast, signal, kopfVon = null, wahl = null) {
     const nein = selbsttestTuer(port);
     if (nein) return Promise.reject(Object.assign(new Error(nein), { selbsttest: true }));
-    const fern = kopfVon || (wahl && wahl.hier) ? null : wahl && wahl.host ? wahl.host : fernGeraet(weg);
+    const rw = wegDesRufs(weg, wahl); // (A39c) der Leser des Stands geht den Weg seines Schreibers
+    const fern = kopfVon || (wahl && wahl.hier) ? null : wahl && wahl.host ? wahl.host : fernGeraet(rw);
     if (fern) {
         const WL = require("./wort.cjs");
         const t0 = Date.now();
-        return WL.raumRuf({ broker: raumBroker(), host: fern, weg, nutzlast, autor: werkbankAutor(), baum: path.basename(ROOT), ablage: path.join(ROOT, "artifacts", "werkbank"), basenVon: basenDerLinie, port: wahl && wahl.host ? null : zielDesWegs(fernZiel, weg).port }).then((o) => { // prettier-ignore
+        const zp = wahl && wahl.host ? null : zielDesWegs(fernZiel, rw).port;
+        const nerv = wahl && wahl.stand && !wahl.host ? standReist(fernZiel, { host: fern, port: zp }) : null;
+        if (nerv) console.error(nerv);
+        return WL.raumRuf({ broker: raumBroker(), host: fern, weg, nutzlast, autor: werkbankAutor(), baum: path.basename(ROOT), ablage: path.join(ROOT, "artifacts", "werkbank"), basenVon: basenDerLinie, port: zp }).then((o) => { // prettier-ignore
             console.error(`FERN · ${weg} an ${WL.GERAETE[fern] || fern} über den Raum (${o.fern.wache}${o.halter ? `, Sockel seit ${new Date(o.halter.seit).toLocaleTimeString("de-DE")}${o.halter.waechter ? `, ${o.halter.waechter}. Wächter dahinter` : ""}, ${o.halter.abbrueche} Abbrüche${o.halter.tod ? `, der Wächter davor starb ${new Date(o.halter.tod.um).toLocaleTimeString("de-DE").slice(0, 5)} — ${o.halter.tod.grund}: „${o.halter.tod.zeile}“` : ""}` : ""})${o.fern.wieder ? ` · WIEDERHOLT ${o.fern.wieder}× nach einem Abbruch — derselbe Ruf, dort einmal gefahren` : ""} · ${Date.now() - t0} ms, davon die Tür dort ${o.fern.ms} ms${o.fern.glieder ? ` (${o.fern.glieder.text}, vor dem Raum ${Date.now() - t0 - o.fern.glieder.ganz} ms)` : ""}${o.fern.hin ? ` · hin ${o.fern.hin.zeichen} Zeichen in ${o.fern.hin.stuecke} Stück${o.fern.hin.stuecke === 1 ? "" : "en"}, her ${o.fern.her}` : ""}${o.raum ? ` · ${o.raum.aenderung} Datei${o.raum.aenderung === 1 ? "" : "en"} als Änderung, ${o.raum.ganz} ganz` : ""}${o.fernDatei ? ` · Datei ${o.fernDatei.bytes} B → ${o.fernDatei.hier}` : ""}`); // prettier-ignore
             return antwortLesen(o);
         }, (e) => Promise.reject(new Absage(e.message, { hilfe: "" }))); // die fremde Tür, die nicht antwortet, ist EINE Zeile beim Namen (werk 8)
@@ -3000,6 +3014,9 @@ module.exports = {
     plaetzeLesen,
     heimZiel,
     zielDesWegs,
+    STAND_WEG,
+    wegDesRufs,
+    standReist,
     rufOrt,
     fernHost,
     rufAls,

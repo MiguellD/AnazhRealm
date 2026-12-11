@@ -381,7 +381,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         rufGlied("Wunden-Kopf");
         const tuer = hat("port") ? PORT : Number(klonWert("werkbank.welt")) || PORT;
         const S = require("./lib/schritt.cjs");
-        if (cmd === "schritte") return console.log(S.schritteTafel((await werkbankRuf(tuer, "/akt")).schritte)); // prettier-ignore
+        if (cmd === "schritte") return console.log(S.schritteTafel((await werkbankRuf(tuer, "/akt", undefined, undefined, null, { stand: true })).schritte)); // prettier-ignore (A39c)
         if (!autor) throw new Absage("schritt: WERKBANK_AUTOR=<name> — der Stand gehört einem Macher");
         if (hat("an")) return wortGriff("wort", a, autor); // die Zeile an einen Macher IST das Wort (über alle Geräte, quittiert)
         // der Buchstabe urteilt beim Rufer, vor jeder Tür (werk 8; Fund Radeon 7.12. 08:06: ohne Argument fragte der Ruf die Tür und stürzte

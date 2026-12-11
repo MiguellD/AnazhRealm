@@ -330,7 +330,7 @@ async function mappeLesen(wer, port = null, kopf = "") {
     const W = WL();
     const lesen = (wahl) => werkbankRuf(tuer, "/akt", undefined, undefined, null, wahl).then((o) => ((o && o.schritte) || {})[wer], () => null);
     // (A22) wo der Stand stand, ist das Heim: der Weg ohne Flag (die Heim-Tür, solange sie offen ist), sonst das Gerät, an dem er gefunden wurde
-    let s = await lesen(undefined), heim = s ? fernHost() : null; // prettier-ignore
+    let s = await lesen({ stand: true }), heim = s ? fernHost() : null; // prettier-ignore (A39c: die Stand-Tür, nie die Tausch-Tür)
     if (!s) s = await lesen({ hier: true });
     for (const host of Object.keys(W.GERAETE).filter((h) => W.geraetAufloesen(h))) if (!s && (s = await lesen({ host }))) heim = String(W.geraetAufloesen(host)).toLowerCase() === String(W.geraetHier()).toLowerCase() ? null : host; // prettier-ignore
     if (!s) throw new Absage(`mappe: ${wer} nannte der Tür :${tuer} keinen Schritt (\`werkbank.cjs schritte\`)`);
