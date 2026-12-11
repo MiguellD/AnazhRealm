@@ -1,0 +1,199 @@
+{
+ "quelle": "https://api.waterdata.usgs.gov/nims/v0/cameras",
+ "abgerufen": "2026-12-11 07:54 Zuercher Zeit",
+ "kameras_gesamt": 1459,
+ "auswahl": [
+  {
+   "camId": "NJ_Shark_River_at_Belmar",
+   "camName": "Shark River at Belmar",
+   "camDesc": "Shark River at Belmar, NJ",
+   "lat": "40.18555556",
+   "lng": "-74.0261111",
+   "tz": "US/Eastern",
+   "createdDate": "2024-06-19T17:46:48.964Z",
+   "newestImageDT": "2026-12-11T06:48:21.000Z",
+   "hideCam": false,
+   "ingest": {
+    "period": "247",
+    "intr": 12,
+    "specificArr": []
+   },
+   "overlayDir": "https://usgs-nims-images.s3.amazonaws.com/overlay/NJ_Shark_River_at_Belmar/"
+  },
+  {
+   "camId": "ID_South_Fork_Coeur_d_Alene_River_above_Placer_Creek_at_Wallace",
+   "camName": "South Fork Coeur d Alene River above Placer Creek at Wallace",
+   "camDesc": "South Fork Coeur d'Alene River above Placer Creek at Wallace, ID",
+   "lat": "47.47518056",
+   "lng": "-115.9284444",
+   "tz": "US/Mountain",
+   "createdDate": "2024-06-25T13:22:40.234Z",
+   "newestImageDT": "2026-12-10T23:00:05.000Z",
+   "hideCam": false,
+   "ingest": {
+    "period": "daylight",
+    "intr": 60,
+    "specificArr": []
+   },
+   "overlayDir": "https://usgs-nims-images.s3.amazonaws.com/overlay/ID_South_Fork_Coeur_d_Alene_River_above_Placer_Creek_at_Wallace/"
+  },
+  {
+   "camId": "NY_MOHAWK_RIVER_AT_COHOES_NY",
+   "camName": "MOHAWK RIVER AT COHOES NY",
+   "camDesc": "Mohawk River at Cohoes, NY",
+   "lat": "42.78538889",
+   "lng": "-73.70777778",
+   "tz": "US/Eastern",
+   "createdDate": "2024-06-29T22:32:25.626Z",
+   "newestImageDT": "2026-12-10T21:00:05.000Z",
+   "hideCam": false,
+   "ingest": {
+    "period": "daylight",
+    "intr": 60,
+    "specificArr": []
+   },
+   "overlayDir": "https://usgs-nims-images.s3.amazonaws.com/overlay/NY_MOHAWK_RIVER_AT_COHOES_NY/"
+  },
+  {
+   "camId": "NY_Lake_Champlain_at_Port_Henry",
+   "camName": "Lake Champlain at Port Henry",
+   "camDesc": "Lake Champlain at Port Henry, NY",
+   "lat": "44.05275",
+   "lng": "-73.4535",
+   "tz": "US/Eastern",
+   "createdDate": "2022-11-16T17:16:37.598Z",
+   "newestImageDT": "2026-12-11T06:00:03.000Z",
+   "hideCam": false,
+   "ingest": {
+    "period": "247",
+    "intr": 60,
+    "specificArr": []
+   },
+   "overlayDir": "https://usgs-nims-images.s3.amazonaws.com/overlay/NY_Lake_Champlain_at_Port_Henry/"
+  },
+  {
+   "camId": "MA_Marconi_Beach_near_Wellfleet_CAMERA_1",
+   "camName": "Marconi Beach near Wellfleet CAMERA 1",
+   "camDesc": "CoastCam - Marconi Beach near Wellfleet, MA - Camera 1 - CACO-02 C1",
+   "lat": "41.892648",
+   "lng": "-69.96318",
+   "tz": "US/Eastern",
+   "createdDate": "2023-04-30T22:15:34.678Z",
+   "newestImageDT": "2026-12-10T22:00:03.000Z",
+   "hideCam": false,
+   "ingest": {
+    "period": "daylight",
+    "intr": 30,
+    "specificArr": [],
+    "daylightStartOffset": -30,
+    "daylightEndOffset": 30
+   },
+   "overlayDir": "https://usgs-nims-images.s3.amazonaws.com/overlay/MA_Marconi_Beach_near_Wellfleet_CAMERA_1/"
+  },
+  {
+   "camId": "CA_Santa_Cruz_Dream_Inn_C1",
+   "camName": "Santa Cruz Dream Inn C1",
+   "camDesc": "Dream Inn, Santa Cruz, CA\n\nEvaluation of coastal change, beach slope. CAMERA 1\n\nMaintained by USGS Pacific Coastal and Marine Science Center, Santa Cruz, CA",
+   "lat": "36.9621",
+   "lng": "-122.0242",
+   "tz": "America/Los_Angeles",
+   "createdDate": "2026-08-27T18:12:35.735Z",
+   "newestImageDT": "2026-12-11T01:30:02.000Z",
+   "hideCam": false,
+   "ingest": {
+    "period": "247",
+    "intr": 30,
+    "hourlyStart": true,
+    "specificArr": []
+   },
+   "overlayDir": "https://usgs-nims-images.s3.amazonaws.com/overlay/CA_Santa_Cruz_Dream_Inn_C1/"
+  },
+  {
+   "camId": "FL_Madeira_Beach",
+   "camName": "Madeira Beach",
+   "camDesc": "CoastCam - Madeira Beach, FL",
+   "lat": "27.7962",
+   "lng": "-82.7961",
+   "tz": "US/Eastern",
+   "createdDate": "2023-04-04T23:20:46.134Z",
+   "newestImageDT": "2026-12-10T22:00:13.000Z",
+   "hideCam": false,
+   "ingest": {
+    "period": "start-end",
+    "intr": 30,
+    "specificArr": [],
+    "periodStart": "12:00",
+    "periodEnd": "23:05"
+   },
+   "overlayDir": "https://usgs-nims-images.s3.amazonaws.com/overlay/FL_Madeira_Beach/"
+  },
+  {
+   "camId": "MN_Pigeon_River_at_Middle_Falls_nr_Grand_Portage",
+   "camName": "Pigeon River at Middle Falls nr Grand Portage",
+   "camDesc": "Pigeon River at Middle Falls nr Grand Portage",
+   "lat": "48.01210765",
+   "lng": "-89.6161984",
+   "tz": "US/Central",
+   "createdDate": "2023-12-12T21:03:01.570Z",
+   "newestImageDT": "2026-12-09T16:00:13.000Z",
+   "hideCam": false,
+   "ingest": {
+    "period": "daylight",
+    "intr": 60,
+    "specificArr": []
+   },
+   "overlayDir": "https://usgs-nims-images.s3.amazonaws.com/overlay/MN_Pigeon_River_at_Middle_Falls_nr_Grand_Portage/"
+  },
+  {
+   "camId": "WI_Big_Rib_River_at_Rib_Falls",
+   "camName": "Big Rib River at Rib Falls",
+   "camDesc": "Big Rib River at Rib Falls, WI",
+   "lat": "44.9725",
+   "lng": "-89.9052778",
+   "tz": "US/Central",
+   "createdDate": "2022-10-25T03:22:09.453Z",
+   "newestImageDT": "2026-12-09T22:00:12.000Z",
+   "hideCam": false,
+   "ingest": {
+    "period": "daylight",
+    "intr": 60,
+    "specificArr": [],
+    "periodStart": "06:00",
+    "periodEnd": "20:05"
+   },
+   "overlayDir": "https://usgs-nims-images.s3.amazonaws.com/overlay/WI_Big_Rib_River_at_Rib_Falls/"
+  }
+ ],
+ "kameras_mit_fall_im_namen": [
+  "AK_LOWE_R_AT_RUDLESTON_FALLS_NR_VALDEZ_AK",
+  "AZ_BRIGHT_ANGEL_CR_1_BLW_RIBBON_FALLS_TR_IN_GCNP_US",
+  "AZ_BRIGHT_ANGEL_CR_BLW_RIBBON_FALLS_TR_IN_GCNP_DS",
+  "AZ_Bright_Angel_Creek_below_Ribbon_Falls_in_Gcnp_DS",
+  "AZ_Bright_Angel_Creek_below_Ribbon_Falls_in_Gcnp_US",
+  "GA_Chattahoochee_River_below_Morgan_Falls_Dam",
+  "KY_RRD_Stilling_Basin_nr_Falls_of_Rough",
+  "MD_Gunpowder_Falls_at_Glencoe",
+  "MN_Big_Fork_River_at_Big_Falls",
+  "MN_CLEARWATER_RIVER_AT_RED_LAKE_FALLS_MN",
+  "MN_Cannon_River_at_9th_St_Bridge_in_Cannon_Falls",
+  "MN_Minnesota_River_at_Hwy_212_in_Granite_Falls",
+  "MN_Otter_Tail_River_below_Orwell_Dam_nr_Fergus_Falls",
+  "MN_Pigeon_River_at_Middle_Falls_nr_Grand_Portage",
+  "MN_Rainy_River_at_Boat_Landing_below_International_Falls",
+  "MN_Rainy_River_at_Voyageur_WY_International_Falls",
+  "MN_Redwood_River_near_Redwood_Falls",
+  "MN_Thief_River_near_Thief_River_Falls",
+  "NJ_Passaic_River_abv_Beatties_Dam_at_Little_Falls",
+  "NY_Beaver_Kill_Cooks_Falls",
+  "NY_East_Branch_Croton_River_near_Croton_Falls",
+  "NY_West_Branch_Croton_River_near_Croton_Falls",
+  "OH_Baker_Creek_at_Olmsted_Falls",
+  "OH_Outfall_1_Channel_near_Springfield_St_near_Dayton",
+  "OH_Unnamed_Trib_To_W_B_Rocky_R_near_Olmsted_Falls",
+  "OR_Willamette_River_below_Falls_at_Oregon_City",
+  "WI_Big_Rib_River_at_Rib_Falls",
+  "WI_Chippewa_River_at_Chippewa_Falls",
+  "WI_Kinnickinnic_River_near_River_Falls_RIVER",
+  "WI_Kinnickinnic_River_near_River_Falls_SECCHI"
+ ]
+}

@@ -1,0 +1,150 @@
+{
+ "quelle": "Zenodo 15666188, Ice_Pictures.zip (12 606 806 419 Byte), nur das Zip-Verzeichnis per HTTP-Bereichsabruf gelesen (1 677 882 Byte), keine Bilder geladen",
+ "eintraege_im_verzeichnis": 12450,
+ "ordner": [
+  {
+   "ordner": "WFL11/ice_off_2022*",
+   "dateien": 109,
+   "erstes_datum_dateiname": "2022-05-18",
+   "letztes_datum_dateiname": "2022-05-31"
+  },
+  {
+   "ordner": "WFL11/ice_on_2020",
+   "dateien": 222,
+   "erstes_datum_dateiname": "2020-10-12",
+   "letztes_datum_dateiname": "2020-10-30"
+  },
+  {
+   "ordner": "WFL11/ice_on_2021",
+   "dateien": 125,
+   "erstes_datum_dateiname": "2021-10-10",
+   "letztes_datum_dateiname": "2021-10-21"
+  },
+  {
+   "ordner": "WFL12/ice_on_2020",
+   "dateien": 113,
+   "erstes_datum_dateiname": "2020-10-15",
+   "letztes_datum_dateiname": "2020-10-24"
+  },
+  {
+   "ordner": "WFL13/ice_off_2021",
+   "dateien": 215,
+   "erstes_datum_dateiname": "2021-05-15",
+   "letztes_datum_dateiname": "2021-06-01"
+  },
+  {
+   "ordner": "WFL13/ice_off_2022*",
+   "dateien": 189,
+   "erstes_datum_dateiname": "2022-05-13",
+   "letztes_datum_dateiname": "2022-05-30"
+  },
+  {
+   "ordner": "WFL13/ice_on_2020",
+   "dateien": 126,
+   "erstes_datum_dateiname": "2020-10-15",
+   "letztes_datum_dateiname": "2020-10-24"
+  },
+  {
+   "ordner": "WFL13/ice_on_2021",
+   "dateien": 190,
+   "erstes_datum_dateiname": "2021-10-06",
+   "letztes_datum_dateiname": "2021-10-23"
+  },
+  {
+   "ordner": "WFL29/ice_off_2021",
+   "dateien": 297,
+   "erstes_datum_dateiname": "2021-05-10",
+   "letztes_datum_dateiname": "2021-06-03"
+  },
+  {
+   "ordner": "WFL29/ice_off_2022",
+   "dateien": 304,
+   "erstes_datum_dateiname": "2022-05-05",
+   "letztes_datum_dateiname": "2022-05-30"
+  },
+  {
+   "ordner": "WFL29/ice_on_2020",
+   "dateien": 180,
+   "erstes_datum_dateiname": "2020-10-15",
+   "letztes_datum_dateiname": "2020-10-30"
+  },
+  {
+   "ordner": "WFL29/ice_on_2021",
+   "dateien": 127,
+   "erstes_datum_dateiname": "2021-10-12",
+   "letztes_datum_dateiname": "2021-10-23"
+  },
+  {
+   "ordner": "WFL30/ice_off_2021*",
+   "dateien": 208,
+   "erstes_datum_dateiname": "2021-05-15",
+   "letztes_datum_dateiname": "2021-06-02"
+  },
+  {
+   "ordner": "WFL30/ice_on_2020",
+   "dateien": 183,
+   "erstes_datum_dateiname": "2020-10-15",
+   "letztes_datum_dateiname": "2020-10-30"
+  },
+  {
+   "ordner": "WFL30/ice_on_2021",
+   "dateien": 184,
+   "erstes_datum_dateiname": "2021-10-06",
+   "letztes_datum_dateiname": "2021-10-21"
+  },
+  {
+   "ordner": "WFL5/ice_off_2022*",
+   "dateien": 183,
+   "erstes_datum_dateiname": "2022-05-15",
+   "letztes_datum_dateiname": "2022-05-31"
+  },
+  {
+   "ordner": "WFL5/ice_on_2020",
+   "dateien": 190,
+   "erstes_datum_dateiname": "2020-10-15",
+   "letztes_datum_dateiname": "2020-10-30"
+  },
+  {
+   "ordner": "WFL54/ice_off_2022",
+   "dateien": 331,
+   "erstes_datum_dateiname": "2022-05-24",
+   "letztes_datum_dateiname": "2022-06-23"
+  },
+  {
+   "ordner": "WFL54/ice_on_2021",
+   "dateien": 613,
+   "erstes_datum_dateiname": "2021-09-09",
+   "letztes_datum_dateiname": "2021-10-30"
+  },
+  {
+   "ordner": "WFL55/ice_on_2020",
+   "dateien": 481,
+   "erstes_datum_dateiname": "2020-09-17",
+   "letztes_datum_dateiname": "2020-10-26"
+  },
+  {
+   "ordner": "WFL55/ice_on_2021*",
+   "dateien": 263,
+   "erstes_datum_dateiname": "2021-09-07",
+   "letztes_datum_dateiname": "2021-09-29"
+  },
+  {
+   "ordner": "WFL56/ice_off_2021*",
+   "dateien": 572,
+   "erstes_datum_dateiname": "2021-05-18",
+   "letztes_datum_dateiname": "2021-07-09"
+  },
+  {
+   "ordner": "WFL56/ice_on_2020",
+   "dateien": 574,
+   "erstes_datum_dateiname": "2020-09-17",
+   "letztes_datum_dateiname": "2020-10-27"
+  },
+  {
+   "ordner": "WFL6/ice_on_2020",
+   "dateien": 216,
+   "erstes_datum_dateiname": "2020-10-15",
+   "letztes_datum_dateiname": "2020-11-01"
+  }
+ ]
+}
