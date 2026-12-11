@@ -771,7 +771,8 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         const t = await rufe("/akt");
         // `tuer` (tuer10): der Prozess der Tür, der Kopf und Stempel des Codes, den er trägt, und seine letzte Übernahme — ob eine Übergabe den
         // neuen Code brachte, steht hier, nicht nur im Log des fremden Geräts (eine Tür vor tuer10 nennt nur die Übernahme)
-        o = { halter: t.halter || null, reihe: t.reihe || [], welt: t.welt || null, tuer: { ...(t.tuer || {}), uebernahme: t.uebernahme || null }, lebt: !!t.lebt, bild: t.bild || null, tausch: (t.tausch || []).slice(-5), ...(t.fern ? { fern: t.fern } : {}) }; // prettier-ignore
+        // `glied` (A48b): das offene Paar der Tür (`gliedBild`: Halter, Akte, Rest in s) — zwischen zwei Akten ist `halter` leer und die Tür doch nicht frei
+        o = { halter: t.halter || null, glied: t.glied || null, reihe: t.reihe || [], welt: t.welt || null, tuer: { ...(t.tuer || {}), uebernahme: t.uebernahme || null }, lebt: !!t.lebt, bild: t.bild || null, tausch: (t.tausch || []).slice(-5), ...(t.fern ? { fern: t.fern } : {}) }; // prettier-ignore
         // DIE HEILUNG DER TÜR (platz2, A5): Treppe, stehender Ladeschirm, die hängende Ankunft und das Gedächtnis des Falls — wer die Welt
         // jetzt heilt oder warum keiner, in derselben Antwort
         o.heilung = { treppe: t.treppe || null, ladeschirm: (t.ladeschirm && t.ladeschirm.jetzt) || null, heilt: t.heilt || null, tot: t.tot || null, ankunftHaengt: t.ankunftHaengt || null, fall: t.schwarzHeil || null }; // prettier-ignore
@@ -1064,6 +1065,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
             if (!tauschAusSelbsttest("landet nie").length) f.push("die Mutante „landet nie“ (ein gelandeter Blob bleibt fremd) bleibt grün — der Fall misst nichts"); // prettier-ignore
             if (!tauschAusSelbsttest("Rücktausch blind").length) f.push("die Mutante „Rücktausch blind“ (ein Rücktausch beim Namen nimmt den fremden lebenden Blob mit) bleibt grün — der Fall misst nichts"); // prettier-ignore
             if (!tauschAusSelbsttest("überschreibt").length) f.push("die Mutante „überschreibt“ (die Tür sieht keinen lebenden Halter) bleibt grün — der Fall misst nichts"); // prettier-ignore
+            if (!tauschAusSelbsttest("bodenblind").length) f.push("die Mutante „bodenblind“ (die Wache sieht die Chunks und den Fern-Ring nicht als Ableitung) bleibt grün — der Fall misst nichts"); // prettier-ignore
             // DER ZUG AUS KERN UND BUCH (zug1, `zugOrdnung`): Kerne → Pflicht → Bücher; die Mutante „buch vor kern“ (der Fall der Nacht) fällt
             f.push(...zugOrdnungSelbsttest().map((x) => "ZUG: " + x));
             if (!zugOrdnungSelbsttest("buch vor kern").length) f.push("die Mutante „buch vor kern“ (das Buch läuft vor dem Kern, den es liest) bleibt grün — der Fall misst nichts"); // prettier-ignore
