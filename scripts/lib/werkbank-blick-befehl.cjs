@@ -546,16 +546,19 @@ async function teilenBefehl(a) {
         datei = zeitAblage(opt("--datei", ""), "teilen", "jpg");
         ordnerFuer(datei);
         fs.writeFileSync(datei, Buffer.from(String(B.bild).split(",")[1] || "", "base64"));
-        jsonAb(datei.replace(/\.(jpe?g|png)$/i, "") + ".abnahme.json", { bild: datei, wann: new Date().toISOString(), autor: autorName(), a: { ...A, code: undefined, teileRoh: undefined }, b: { ...B, bild: undefined }, msTeilen, msWeg, msSchranke, wo, urteil: u }); // prettier-ignore
+        jsonAb(datei.replace(/\.(jpe?g|png)$/i, "") + ".abnahme.json", { bild: datei, wann: new Date().toISOString(), autor: autorName(), a: { ...A, code: undefined, teileRoh: undefined }, b: { ...B, bild: undefined, grundBild: undefined }, msTeilen, msWeg, msSchranke, wo, urteil: u }); // prettier-ignore
     }
+    // --grund: das Werk auf dem Grund nach der Wiederkehr, dieselbe Pose wie das Bild davor (das Paar vorher · nachher)
+    const grundDatei = datei && B.grundBild ? datei.replace(/\.(jpe?g|png)$/i, "") + "-grund.jpg" : null;
+    if (grundDatei) fs.writeFileSync(grundDatei, Buffer.from(String(B.grundBild).split(",")[1] || "", "base64"));
     if (!B.ok) console.log(`TEILEN B ${wo}: empfängt nicht — ${B.grund || B.fehler} (${wandB} ms)`);
     else console.log(`TEILEN B ${wo} · Empfang ${B.msEmpfang} ms · erstes Bild mit Werk: ${B.erstes ? `Bild ${B.erstes.bild} nach ${B.erstes.ms} ms` : `keines in ${B.bilder} Bildern`} · ganz: ${B.ganz ? `Bild ${B.ganz.bild} nach ${B.ganz.ms} ms (${B.ganz.zug})` : "nie"} · Rahmen ${(B.rahmen || []).join(",")} · Werk-Pixel ${B.pixel} (${B.anteil == null ? "?" : (100 * B.anteil).toFixed(2)} %, Rauschen ohne Werk ${B.rausch}) · Abdruck A ${A.abdruck} → B ${B.abdruck} (gesehen ${B.gesehen}${B.abdruck !== A.abdruck ? `` : ""}) · Teile A ≠ B ${T.teileAbweichung(A, B).length}${T.teileAbweichung(A, B).length ? ` (${T.teileAbweichung(A, B).slice(0, 4).join(" · ")})` : ""} · Gestalt B ${(B.empfangen && B.empfangen.gestalt) || "—"} · Ort ${(B.ort || []).join(",")} · Spur ${B.spur ? `${B.spur.baupl} Baupläne, ${B.spur.werke} Werke` : "?"} · Sicht ${B.zurueck ? "zurück" : "NICHT zurück"}${datei ? ` · Bild ${datei}` : ""}`); // prettier-ignore
     console.log(`TEILEN → BILD ${msTeilen == null ? "—" : `${Math.round(msTeilen)} ms`} (Soll ≤ ${T.TEILEN.sollMs}; Geste ${A.ms} · Raum hin und rück ${msWeg == null ? "?" : msWeg} · Empfang bis ganz ${B.ganz ? B.ganz.ms : "—"} ms; Schranke mit der Buchführung der Tür ${msSchranke == null ? "—" : Math.round(msSchranke)} ms) · ${u.gruen ? "GRÜN" : `ROT: ${u.rot.join(" · ")}`}`); // prettier-ignore
     if (!u.gruen || !B.zurueck) process.exitCode = 1;
     if (grund) {
         const g = T.grundUrteil(B.grundGang);
-        console.log(`GRUND B ${wo}: ${g.satz}`);
-        if (!g.gruen) process.exitCode = 1;
+        console.log(`GRUND B ${wo}: ${g.satz} · Bild nach der Wiederkehr ${grundDatei || "KEINES"}`);
+        if (!g.gruen || !grundDatei) process.exitCode = 1;
     }
     if (!hat("paar") || !B.ok) return;
     // DAS PAAR: A empfängt denselben Code zur selben Stunde, sein Auge in B's Lage zum Werk
