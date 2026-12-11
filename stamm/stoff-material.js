@@ -4153,14 +4153,21 @@ class AnazhRealm_stoff_material {
                 _felsFn(wp.x, wp.y, wp.z, _welle, _geo.te, _geo.cs, _geo.sn, _geo.amp, _geo.k),
                 _gate
             );
-            const _fein = _T.mix(_T.float(1), _feinV.x, _nahB).mul(_T.mix(_T.float(1), _feinV.y, _nahF));
+            // die Decke (B15a, `GK.moosDecke`): unter dem Moos gehen Bank/Kante des Felsens und das Korn des Gerölls zur 1 — der
+            // Teppich liegt über Fuge und Kiesel, seine Grenze folgt dem Fleck, nie der Zelle (vorher Stein × Polster, doppelt)
+            const _deckeM = _T.float(1).sub(_keinMoos);
+            const _fein = GK.moosDecke(
+                _O,
+                _deckeM,
+                _T.mix(_T.float(1), _feinV.x, _nahB).mul(_T.mix(_T.float(1), _feinV.y, _nahF))
+            );
             const _felsGrund = felsImVertex ? albedo : _T.vec3(FS.mittel[0], FS.mittel[1], FS.mittel[2]);
             const _rockCol = _felsGrund.mul(_fein);
             // Der Schutthang trägt sein Korn mit dem Gewicht des Schutts im Vertex (`aSchutt`, `_felsStoff`); der Fels dominiert.
             // Wo der Pixel den Stein nicht trägt, bleibt das Mittel des Gerölls (`schuttMittel`: es wirft Schatten in sich).
             // Die Steine liegen, wo das Gesetz Schutt sagt, ganz (`aSchutt` / `schutt`): die 15 % Boden im Ton des Vertex tragen
             // kein eigenes Korn — mit dem Gewicht des Tons (0,85) fehlte dem Hang ein Sechstel seiner Streuung.
-            const _kornFern = _T.mix(_T.float(GK.schuttMittel()), _feinV.z, _kornSicht);
+            const _kornFern = GK.moosDecke(_O, _deckeM, _T.mix(_T.float(GK.schuttMittel()), _feinV.z, _kornSicht));
             const _kornW = _screeW.div(G.schutt).clamp(0, 1).mul(_gRock);
             // der Schutt des Steilen der Ferne (`_hangFern`): der Ton des Stoffs mit seinem Gewicht und das Mittel seines Korns —
             // den Schutt des Schicht-Gesetzes, den Fächer und den Anschnitt trägt der Fern-Vertex (`felsStoffPunkt` mit `fern`)

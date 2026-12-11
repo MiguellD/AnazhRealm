@@ -1347,6 +1347,13 @@ const MASSE = {
         wozu: "Moos % nass · feucht · trocken (Soll 31,0 / 19,8 / 2,8 ± 20 %), Abweichung der Anteile (Soll ≤ 10 %), geschlossen % je Drittel (Soll nass ≥ 20)",
         code: "const B = globalThis.__bodenMoos; if (!B) return { fehlt: 'kein Beet (__bodenMoos)' }; let s = B.stand(); for (let i = 0; i < 80 && !s.moos && !s.fehler; i++) { await new Promise((ok) => setTimeout(ok, 100)); s = B.stand(); } if (!s.moos) return { fehlt: s.fehler || 'das Beet legte sich nicht' }; const m = s.moos; return { moos_nass: { wert: m.moos[0], band: [24.8, 37.2] }, moos_feucht: { wert: m.moos[1], band: [15.8, 23.8] }, moos_trocken: { wert: m.moos[2], band: [0, 5] }, anteile_abw_pct: { wert: m.anteileAbwPct, band: [0, 10] }, geschlossen_nass: { wert: m.geschlossen ? m.geschlossen[0] : null, band: [20, 100] }, geschlossen_feucht: m.geschlossen ? m.geschlossen[1] : null, bruch: m.bruch ? 1 : 0 };", // prettier-ignore
     },
+    // DIE DECKE (B15a platz5 11.12., Tesky 1992 USDA FEIS: der Federmoos-Teppich 3–10 cm deckt Fuge und Kante): am Rand der Teppiche
+    // springt der Faktor des Bilds nicht mehr auf der Zellkante des Schutts, unter geschlossenem Moos bleibt keine Fuge dunkel —
+    // gerechnet mit dem Gesetz selbst (`schuttKorn`, `moosDecke` über ZAHL, worlds/gelaende/boden-moos.js `decke`), dazu der Nerv
+    moosDecke: {
+        wozu: "Grenze auf Zellfuge % (Soll ≤ 40) · Fuge unter geschlossenem Moos sichtbar % (Soll ≤ 20) · je alt (Korn × Polster) und neu · Nerv moosDeckeHaelt",
+        code: "const B = globalThis.__bodenMoos; if (!B) return { fehlt: 'kein Beet (__bodenMoos)' }; let s = B.stand(); for (let i = 0; i < 80 && !s.moos && !s.fehler; i++) { await new Promise((ok) => setTimeout(ok, 100)); s = B.stand(); } const d = s.moos && s.moos.decke; if (!d) return { fehlt: s.fehler || 'das Beet trägt keine Decke' }; return { grenze_auf_fuge_pct: { wert: d.grenzeAufFuge[1], band: [0, 40] }, grenze_alt_pct: d.grenzeAufFuge[0], fuge_unter_decke_pct: { wert: d.fugeUnterDecke[1], band: [0, 20] }, fuge_alt_pct: d.fugeUnterDecke[0], punkte: d.punkte, nerv_probe: d.nerv ? 1 : 0, bruch: d.bruch ? 1 : 0 };", // prettier-ignore
+    },
     // DIE FERNE AUS β UND s (luft1 9.12., erleben.bild.ferne#1; Koschmieder 1924, Hansen & Travis 1974): der Wirt der Bühne trägt die
     // Luft der Welt (`_luftBeta`, `_luftSpektrum`) — je Wetter der Welt an V/4, V/2, V der Restkontrast je Kanal, den das Bild trägt,
     // gegen e^{−β(λ)s} des Kerns (wolken-core `LUFT_GLIED.ferneTafel`), die Sicht des Bilds gegen die des Gesetzes, der Selbsttest des Nervs
