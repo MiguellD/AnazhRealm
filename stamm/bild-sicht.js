@@ -1908,7 +1908,7 @@ class AnazhRealm_bild_sicht {
             sunCol: uSunCol,
             sunDir: uSunDir,
             light: uLight,
-            eis: this._eisDeckung(TSL, eisU, vWorldPos.y, aDepthV),
+            eis: this._eisDeckung(TSL, eisU, vWorldPos.y, aDepthV, vWorldPos.xz),
             eisSchnee: this._eisSchneeDeckung(TSL, eisU, vWorldPos.y),
         });
         const fw = foamD.mul(0.7);
