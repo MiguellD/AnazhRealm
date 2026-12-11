@@ -31,6 +31,7 @@ async function landeBefehl() {
     const autor = autorName();
     if (!autor) rot("der Macher trägt keinen Namen — WERKBANK_AUTOR=<name>");
     let eBlatt = null; // (tuer5) das Nutzwert-Blatt des Machers, wie die Tür es zur Landung nennt — es wird die Zeile NUTZWERT im Rumpf
+    let vierQuelle = null; // (platz5, A42) Blätter der Tür und fünf Zeilen des Briefs — LEHRE · GLIED · QUELLE · GRIFF im Rumpf
     let rotZuerstT = null; // (platz3) der Täter des Rot-Kopfs: sein eigener Weg durch das Urteil (`urteilDerTuer` o.rotZuerst)
     // DER NERV VOR DER LANDUNG (werkbank1): die Zeile der Welt und die Prozesse neben der Tür, bevor der Zug sie berührt
     {
@@ -49,6 +50,13 @@ async function landeBefehl() {
         const st = await werkbankRuf(tuer, "/schritt", { landet: true, ...(rotZuerst ? { rot: rotZuerst } : {}) }, AbortSignal.timeout(2000)).catch(() => null);
         if (st && st.fehler) rot(st.fehler);
         eBlatt = (st && st.schritt && st.schritt.blaetter && st.schritt.blaetter.E) || null;
+        // DIE VIER BLÄTTER HALTEN VOR DEM SCHUB (platz5, A42; Shingo 1986 Poka-Yoke — 4 Halte NACH dem Schub, weil LEHRE · GLIED · QUELLE ·
+        // GRIFF nur im Schritt standen): der Rumpf erbt sie aus den Blättern der Tür und dem Brief; fehlt eins, hält `lande` hier beim Namen
+        if (/\d$/.test(autor) && !rotZuerst && st && st.schritt) {
+            vierQuelle = { blaetter: st.schritt.blaetter || {}, fuenf: require("./brief.cjs").briefFuenf(autor) };
+            const v = require("./schritt.cjs").rumpfVier(autor, vierQuelle.blaetter, vierQuelle.fuenf, rotT);
+            if (v.fehlt.length) rot(`der Rumpf erbt nicht alle vier Blätter — es fehlt ${v.fehlt.map((x) => `${x.feld}: ${x.griff}`).join(" · ")}`);
+        }
         // ZEILE 1 DER LANDUNG (buchung1 9.12.): welche Sprosse dieser Kopf trägt und ob sie bucht, mit dem Wort — vor allem anderen
         try {
             console.log(`LANDE · ${landeBuchungZeile(autor, st && st.schritt && st.schritt.blaetter, st && st.schritt)}`);
@@ -153,13 +161,16 @@ async function landeBefehl() {
         const RH = require("./raum-halter.cjs");
         const proz = RH.PROZESSE_RUMPF.test(rumpf) ? null : (() => { try { return RH.prozesseLande(root, autor); } catch (e) { console.log(`LANDE · PROZESSE: die Zahl rechnet nicht (${String((e && e.message) || e).slice(0, 120)}) — der Rumpf trägt keine`); return null; } })(); // prettier-ignore
         if (proz) console.log(`LANDE · ${proz.zeile}${proz.nerv ? `\nLANDE · ${proz.nerv}` : ""}`);
-        const neu = S.rumpfMit(BR.rumpfMitSchlange(S.rumpfMit(S.rumpfMitNutzwert(rumpf, zeile), urteil && urteil.zeile, S.URTEIL_ZEILE), schlZ), proz && proz.zeile, RH.PROZESSE_RUMPF); // prettier-ignore
+        // (platz5, A42) und die vier Blätter LEHRE · GLIED · QUELLE · GRIFF, die -m nicht schon trägt — dasselbe amend
+        const vier = vierQuelle ? S.rumpfVier(autor, vierQuelle.blaetter, vierQuelle.fuenf, rumpf).zeilen : [];
+        if (vier.length) console.log(`LANDE · der Rumpf erbt ${vier.map((z) => z.split(" ")[0]).join(" · ")} aus Schritt und Brief`);
+        const neu = S.rumpfMitVier(S.rumpfMit(BR.rumpfMitSchlange(S.rumpfMit(S.rumpfMitNutzwert(rumpf, zeile), urteil && urteil.zeile, S.URTEIL_ZEILE), schlZ), proz && proz.zeile, RH.PROZESSE_RUMPF), vier); // prettier-ignore
         if (neu !== rumpf && gitDa("merge-base", "--is-ancestor", "HEAD", "origin/welt").status !== 0) {
             const tmp = path.join(require("os").tmpdir(), `lande-nutzwert-${autor}.txt`);
             fs.writeFileSync(tmp, neu + "\n");
             const c = gs("commit", "-q", "--amend", "-F", tmp);
             fs.rmSync(tmp, { force: true });
-            if (c.status !== 0) rot(landeSchlossZeile(c) || `die Zeilen NUTZWERT · URTEIL · SCHLANGE kamen nicht in den Rumpf: ${gitZeile(c)}`);
+            if (c.status !== 0) rot(landeSchlossZeile(c) || `die Zeilen NUTZWERT · URTEIL · SCHLANGE · LEHRE · GLIED · QUELLE · GRIFF kamen nicht in den Rumpf: ${gitZeile(c)}`);
             if (zeile && !/^NUTZWERT /m.test(rumpf)) console.log(`LANDE · ${zeile.slice(0, 200)}`);
             if (proz) RH.prozesseLande(root, autor, { marke: true });
         }
