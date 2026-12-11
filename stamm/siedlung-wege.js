@@ -1992,9 +1992,13 @@ class AnazhRealm_siedlung_wege {
                     const cf = r.x.abs();
                     const riss = _T.float(1).sub(_T.min(_T.smoothstep(_T.float(0), o.add(aa), c), _T.smoothstep(_T.float(0), o.mul(K.fein).add(_T.fwidth(cf)), cf))); // prettier-ignore
                     // die Temperatur der Oberfläche als `kalt`: die Scholle ist die HAUT des Kerns (`lava`, Hon 1994: über der
-                    // Kruste C ∝ √t), der Riss die Schmelze darunter (`wr`)
+                    // Kruste C ∝ √t), der Riss die Schmelze darunter (`wr`). DIE HAUT IST GESTRECKT (C8 platz7): ihre Dicke wechselt
+                    // im cm-Maß (Keszthelyi & Denlinger 1996, Bull. Volcanol. 58:5: mm–cm-Texturen der ersten Minuten), C·f mit dem
+                    // Streckfeld f = 1 + streck·r.x (Mittel 1: im Mittel Hons C); die Leitung trägt den Abfall der Basis zur Haut
+                    // proportional zur Dicke (Fourier) — dünne Haut glüht nahe der Basis, dicke ist dunkel
+                    const wh = wr.sub(wr.sub(w).mul(r.x.mul(K.streck).add(1).max(0))).max(0);
                     const T = _T
-                        .mix(w, wr, riss)
+                        .mix(wh, wr, riss)
                         .mul(t0 - td)
                         .add(td);
                     const kalt = _T.float(k7(1 / t0)).sub(_T.float(1).div(T));
@@ -5293,6 +5297,7 @@ AnazhRealm.LAVA_KRUSTE = Object.freeze({
     fugeTon: 0.45,
     ton: 0.25,
     relief: 0.06,
+    streck: 3,
 });
 // DIE LAUB-STREU UNTER DEN KRONEN (`_kronenStreuNeu`, Welle 5 Boden): je Wege-Stufe eine R8-Karte im selben Fenster — `texelM` je Stufe
 // (nah 1 m, fern 4 m: 512² = 256 KB je Stufe); eine Krone legt `dichte` Laubstreu bis `kern` × Kronen-Radius, weich
