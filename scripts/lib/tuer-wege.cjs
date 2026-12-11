@@ -512,7 +512,115 @@ async function satz(T, b) {
     return Object.assign({ satz: e }, zeuge ? { fehler: `satz: ${zeuge}` } : {});
 }
 
-const WEGE = Object.freeze({ "/reise": reise, "/reise-erst": reiseErst, "/reise-steht": reiseSteht, "/fahrt": fahrt, "/dsl": dsl, "/satz": satz }); // prettier-ignore
+// DIE PACHT DER TÜR (A48, GLIED D9/Schlange): das Paar eines Machers — Vorher, Tausch, Ankunft, Nachher, Zurück — ist EIN Glied der
+// Reihe. Bis hier wählte `tuerWahl` je AKT, also trat zwischen Tausch und Nachher ein fremder Tausch oder Sprung ein (11.12. 17:10–17:40:
+// drei verlorene Nachher — 139 Würfe in fremder Blickrichtung, 1785 Würfe nach fremdem Sprung, ein Bild 12,8 s im fremden Kaltaufbau).
+// Tausch, Sprung oder `paar auf` eines Machers öffnen die Pacht, jeder eigene Akt verlängert sie um die Gnade, `tausch --zurueck`,
+// `paar zu` oder die Frist schließen sie; ein fremder Akt wartet dahinter und liest Halter und Rest (`/akt` glied, die Wache).
+// Quelle: Gray & Cheriton 1989 (SOSP, Leases): ein Schreiber wartet höchstens die Frist der Pacht, kurze Fristen (10 s) nahezu optimal.
+const PAAR_BAND = Object.freeze({ gnadeS: 90, fristS: 240, wartenMittelS: 120, verlorenJeStunde: 0 });
+const GLIED_MACHER = /^[a-z][a-z-]*\d+[a-z]?$/i; // platz6, werkzeug1, tuer11 — nie folge, uebergabe, werkbank, koordinator
+const GLIED_IMMER = new Set(["uebergabe", "werkbank"]); // dieselben wie TUER_IMMER_VORN: die Tür selbst geht nie hinter ein Paar
+const gliedOffen = (g, jetzt) => !!g && jetzt < g.bis;
+const gliedAendert = (a) => a.weg === "/tausch" || /^\/reise/.test(a.weg || "");
+// das Glied NACH dem Ende eines Akts (eine reine Funktion: altes Glied, der Akt { autor, weg, zurueck, zu }, die Uhr in ms)
+function gliedNach(glied, akt, jetzt, band = PAAR_BAND) {
+    const g = gliedOffen(glied, jetzt) ? glied : null;
+    const autor = akt && akt.autor;
+    if (!autor || akt.tuer) return g; // ein Tausch am Code der Tür (`b.tuer`) ändert die Welt nicht
+    if (g && g.autor === autor) {
+        if (akt.zu || (akt.weg === "/tausch" && akt.zurueck)) return null;
+        return { ...g, bis: Math.min(g.seit + band.fristS * 1000, jetzt + band.gnadeS * 1000), akte: g.akte + 1 };
+    }
+    const oeffnet = GLIED_MACHER.test(autor) && !akt.zu && !akt.zurueck && (gliedAendert(akt) || akt.weg === "/paar");
+    return !g && oeffnet ? { autor, seit: jetzt, bis: jetzt + band.gnadeS * 1000, akte: 1, weg: akt.weg } : g;
+}
+// die Wahl des Nächsten: offen tritt nur der Halter (und die Tür selbst) ein, sonst wählt die Reihe wie bisher (`wahl` = tuerWahl);
+// -1 heißt: die Tür wartet bis `glied.bis` (der Rufer stellt die Uhr)
+function gliedWahl(reihe, letzter, glied, jetzt, wahl) {
+    if (!reihe.length) return -1;
+    if (!gliedOffen(glied, jetzt)) return wahl(reihe, letzter);
+    return reihe.findIndex((a) => !a.autor || a.autor === glied.autor || GLIED_IMMER.has(a.autor));
+}
+const gliedBild = (g, jetzt) => (gliedOffen(g, jetzt) ? { autor: g.autor, weg: g.weg, akte: g.akte, seitS: Math.round((jetzt - g.seit) / 1000), restS: Math.ceil((g.bis - jetzt) / 1000) } : null); // prettier-ignore
+// NERV gliedHaelt (O(1), am Eintritt jedes Akts): ein fremder Akt tritt in eine offene Pacht — die Wahl brach das Paar
+function gliedHaelt(glied, akt, jetzt) {
+    if (!gliedOffen(glied, jetzt) || !akt || !akt.autor || akt.autor === glied.autor || GLIED_IMMER.has(akt.autor)) return null;
+    return `NERV gliedHaelt: Akt ${akt.nr || "?"} (${akt.autor} · ${akt.weg || "?"}) trat in das offene Paar von ${glied.autor} (Rest ${Math.ceil((glied.bis - jetzt) / 1000)} s, Frist ≤ ${PAAR_BAND.fristS} s, Gray & Cheriton 1989) — sein Nachher sieht eine fremde Welt · Täter scripts/lib/werkbank-starte.cjs tuerWeiter (gliedWahl, scripts/lib/tuer-wege.cjs)`; // prettier-ignore
+}
+// der Weg `/paar` (auf | zu): die Pacht selbst hält die Tür (`gliedNach` am Ende des Akts), der Weg nennt ihren Stand
+async function paar(k, b) {
+    return { paar: b && b.zu ? "zu" : "auf", autor: (k.akt && k.akt.autor) || null };
+}
+// DER WERKTISCH (node, ms): die Reihe vom 11.12. 17:10–17:40 nachgespielt — drei Macher, Denkzeit zwischen ihren Akten; ohne Pacht
+// tritt ein fremder Tausch oder Sprung zwischen Tausch (Sprung) und Nachher, mit Pacht nie, und der Wartende wartet im Mittel ≤ 120 s
+function paarSpiel(macher, mitPacht, denkS = 20, wahlMutante = false) {
+    const wahl = (reihe, letzter) => { const i = letzter ? reihe.findIndex((a) => a.autor !== letzter) : 0; return i < 0 ? 0 : i; }; // prettier-ignore
+    const lauf = [], reihe = [], weiter = macher.map((m) => ({ m, i: 0, kommt: m.abS })); // prettier-ignore
+    let t = 0, glied = null, letzter = null, nerv = 0; // prettier-ignore
+    for (let schritt = 0; schritt < 999; schritt++) {
+        for (const w of weiter) if (w.kommt != null && w.kommt <= t) reihe.push({ autor: w.m.autor, weg: w.m.akte[w.i][0], s: w.m.akte[w.i][1], zurueck: w.m.akte[w.i][2] === "zurueck", ankunft: w.kommt, w }), (w.kommt = null); // prettier-ignore
+        const jetzt = t * 1000;
+        const i = !mitPacht || wahlMutante ? (reihe.length ? wahl(reihe, letzter) : -1) : gliedWahl(reihe, letzter, glied, jetzt, wahl);
+        if (i < 0) {
+            const naechst = Math.min(...weiter.filter((w) => w.kommt != null).map((w) => w.kommt), gliedOffen(glied, jetzt) && reihe.length ? glied.bis / 1000 : Infinity); // prettier-ignore
+            if (!isFinite(naechst)) break;
+            t = Math.max(t, naechst);
+            continue;
+        }
+        const a = reihe.splice(i, 1)[0];
+        if (mitPacht && gliedHaelt(glied, a, jetzt)) nerv++;
+        lauf.push({ autor: a.autor, weg: a.weg, von: t, bis: t + a.s, warten: t - a.ankunft });
+        t += a.s;
+        letzter = a.autor;
+        if (mitPacht) glied = gliedNach(glied, a, t * 1000);
+        a.w.i++;
+        a.w.kommt = a.w.i < a.w.m.akte.length ? t + denkS : null;
+    }
+    // ein Nachher ist verloren, wenn zwischen dem eigenen Tausch/Sprung und dem nächsten eigenen Bild ein fremder Tausch/Sprung lief
+    let verloren = 0;
+    for (const m of macher) {
+        const eigen = lauf.filter((x) => x.autor === m.autor);
+        eigen.forEach((x, n) => {
+            if (!gliedAendert(x)) return;
+            const bild = eigen.slice(n + 1).find((y) => /^\/(bild|blick)/.test(y.weg));
+            if (bild && lauf.some((y) => y.autor !== m.autor && gliedAendert(y) && y.von >= x.bis && y.von < bild.von)) verloren++;
+        });
+    }
+    const paarWarten = macher.map((m) => lauf.filter((x) => x.autor === m.autor).reduce((s, x) => s + x.warten, 0));
+    return { verloren, nerv, wartenMittelS: paarWarten.reduce((s, x) => s + x, 0) / paarWarten.length, wartenMaxS: Math.max(...lauf.map((x) => x.warten)), dauerS: t }; // prettier-ignore
+}
+// 11.12. 17:10–17:40: werkzeug1 C76 (Tausch, Blick), platz9 B1d (Sprung, Bild), platz6 B17 (Tausch planet-core.js, Kaltaufbau, Bild)
+const PAAR_REIHE_1112 = Object.freeze([
+    { autor: "werkzeug1", abS: 0, akte: [["/bild", 4], ["/tausch", 8], ["/blick", 4], ["/tausch", 6, "zurueck"]] },
+    { autor: "platz9", abS: 6, akte: [["/bild", 4], ["/reise", 6], ["/bild", 4], ["/reise", 6], ["/bild", 4]] },
+    { autor: "platz6", abS: 3, akte: [["/bild", 4], ["/tausch", 30], ["/bild", 13], ["/tausch", 8, "zurueck"]] },
+]); // prettier-ignore
+function paarSelbsttest() {
+    const f = [];
+    const ohne = paarSpiel(PAAR_REIHE_1112, false);
+    const mit = paarSpiel(PAAR_REIHE_1112, true);
+    const mutante = paarSpiel(PAAR_REIHE_1112, true, 20, true);
+    if (ohne.verloren < 3) f.push(`ohne Pacht kein verlorenes Nachher (${ohne.verloren}) — die Reihe spielt den 11.12. nicht nach`);
+    if (mit.verloren !== PAAR_BAND.verlorenJeStunde) f.push(`mit Pacht ${mit.verloren} verlorene Nachher (Soll 0)`);
+    if (mit.wartenMittelS > PAAR_BAND.wartenMittelS) f.push(`Wartezeit eines Paars im Mittel ${mit.wartenMittelS} s > ${PAAR_BAND.wartenMittelS} s`); // prettier-ignore
+    if (mit.nerv) f.push(`der Nerv gliedHaelt feuerte ohne Bruch (${mit.nerv})`);
+    if (!mutante.nerv) f.push("die Mutante (die Wahl übergeht die Pacht) und der Nerv schweigt");
+    // die Frist: ein Halter, der geht, hält die Tür höchstens die Gnade — danach tritt der Fremde ein
+    const g = gliedNach(null, { autor: "platz6", weg: "/tausch" }, 0);
+    const reihe = [{ autor: "platz9", weg: "/reise" }];
+    const w = (r) => (r.length ? 0 : -1);
+    if (gliedWahl(reihe, "platz6", g, 1000, w) !== -1) f.push("in offener Pacht trat der Fremde ein");
+    if (gliedWahl(reihe, "platz6", g, PAAR_BAND.gnadeS * 1000 + 1, w) !== 0) f.push("nach der Gnade wartet der Fremde weiter");
+    let h = g;
+    for (let s = 60; s <= 600; s += 60) h = gliedNach(h, { autor: "platz6", weg: "/bild" }, s * 1000) || h;
+    if (h.bis > PAAR_BAND.fristS * 1000) f.push(`die Pacht wuchs über die Frist (${h.bis / 1000} s > ${PAAR_BAND.fristS} s)`);
+    if (gliedNach(g, { autor: "platz6", weg: "/tausch", zurueck: true }, 5000) !== null) f.push("tausch --zurueck schloss die Pacht nicht");
+    if (gliedNach(null, { autor: "folge", weg: "/tausch" }, 0)) f.push("die Folge öffnete eine Pacht");
+    return { ok: !f.length, fehler: f, ohne, mit, mutante };
+}
+
+const WEGE = Object.freeze({ "/reise": reise, "/reise-erst": reiseErst, "/reise-steht": reiseSteht, "/fahrt": fahrt, "/dsl": dsl, "/satz": satz, "/paar": paar }); // prettier-ignore
 
 // DER SELBSTTEST (node, Millisekunden): die Wege gegen eine gestellte Tür — die Reise ist EINE Schau mit zwei Schirmen ohne HUD, die
 // Fahrt am Ort je Schritt EIN Bild im Akt und keine Schau, am fernen Ort EINE Schau mit der Fahrt in ihr; das Ding der Bahn ist Text,
@@ -683,4 +791,4 @@ async function satzSelbsttest(welt) {
     return { f, faelle: 5 + SYSTEM.length + 1 + 1 + 5 + 5, system: SYSTEM.length - offenSys.length, ohneTor };
 }
 
-module.exports = { WEGE, WEGE_BAND, BAHN_DING, wegeSelbsttest, dslAusWorten, dslProgrammPruefen, satzPruefen, satzSelbsttest, SATZ_BAND };
+module.exports = { WEGE, WEGE_BAND, BAHN_DING, wegeSelbsttest, dslAusWorten, dslProgrammPruefen, satzPruefen, satzSelbsttest, SATZ_BAND, PAAR_BAND, PAAR_REIHE_1112, gliedNach, gliedWahl, gliedBild, gliedHaelt, gliedOffen, paarSpiel, paarSelbsttest }; // prettier-ignore

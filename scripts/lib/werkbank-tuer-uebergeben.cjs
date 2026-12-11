@@ -130,6 +130,8 @@ function tuerWegeLader(dir = root, Mod = require("module")) {
         for (const d of dateien) zurueck ? fremd.delete(d) : fremd.set(d, { text: String(texte[d]), sha: tuerHeissSha(texte[d]), autor, baum, seit: Date.now() }); // prettier-ignore
         try {
             const m = laden();
+            // die Tür wählt ihren Nächsten aus dieser Fassung (`gliedWahl`, A48): ein Text ohne Pacht fällt, die vorige Fassung bleibt
+            if (typeof m.gliedWahl !== "function" || typeof m.gliedNach !== "function") throw new Error("der Text trägt die Pacht der Tür nicht (gliedWahl, gliedNach — A48)"); // prettier-ignore
             return { tuer: true, zurueck: !!zurueck, wege: Object.keys(m.WEGE), bauten: dateien.map((d) => ({ datei: d, sha: fremd.has(d) ? fremd.get(d).sha : "platte" })), ...bild() }; // prettier-ignore
         } catch (e) {
             fremd.clear();
@@ -137,7 +139,7 @@ function tuerWegeLader(dir = root, Mod = require("module")) {
             return { fehler: `tausch der Tür: ${e.message}` };
         }
     };
-    return { wege: () => laden().WEGE, tausche, bild, signatur };
+    return { wege: () => laden().WEGE, modul: () => laden(), tausche, bild, signatur };
 }
 WERKBANK_NAMEN.TUER_WEGE = null;
 const tuerWege = () => WERKBANK_NAMEN.TUER_WEGE || (WERKBANK_NAMEN.TUER_WEGE = tuerWegeLader());
@@ -149,7 +151,7 @@ function tuerWegeSelbsttest() {
     const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "tuer-wege-"));
     const lib = path.join(dir, "scripts", "lib");
     const schreib = (n, t, um) => (fs.writeFileSync(path.join(lib, n), t), um && fs.utimesSync(path.join(lib, n), um, um));
-    const weg = (w) => `const F = require("./fahrt.cjs"); module.exports = { WEGE: { "/x": () => ({ v: F.v, w: ${w} }) } };`;
+    const weg = (w) => `const F = require("./fahrt.cjs"); module.exports = { WEGE: { "/x": () => ({ v: F.v, w: ${w} }) }, gliedWahl: () => 0, gliedNach: () => null };`; // prettier-ignore
     try {
         fs.mkdirSync(lib, { recursive: true });
         fs.writeFileSync(path.join(dir, "scripts", "werkbank.cjs"), "// die Tür");
