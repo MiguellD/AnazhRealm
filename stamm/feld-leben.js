@@ -1463,11 +1463,11 @@ class AnazhRealm_feld_leben {
                                         this._bruchMelden(
                                             `KRATER OHNE GEDÄCHTNIS (planet-core kraterOrtHaelt, platz6): ${vergessen}`
                                         );
+                                    // das ZIEL wählt der Faden (zielWahl.frischMin 0,70 wie Meteor 0,73), der NERV des Napfs misst nur
+                                    // die unverwitterten (frischWahl 0,95, Pike 1977 d/D 0,2): ein Ort ohne sie bucht #1 nicht, er steht
                                     const kr = alle.filter((c) => !c.komplex && c.frisch >= PC.KRATER.frischWahl);
-                                    if (!kr.length)
-                                        throw new Error(
-                                            "der Ort trägt keinen einfachen frischen Krater (kraterDesOrts leer)"
-                                        );
+                                    if (!alle.length)
+                                        throw new Error("der Ort trägt keinen Krater (kraterDesOrts leer)");
                                     const h = (x, y) => K.hoehe(L, x, y, true);
                                     // das Mass des Napfs ist EINE Funktion im Kern (planet-core kraterMass: Kamm je Strahl wie am
                                     // Höhenmodell, Profil gegen Meteor 3DEP), dieselbe, die der Kern am Relief des Gesetzes liest
@@ -1504,12 +1504,14 @@ class AnazhRealm_feld_leben {
                                             e: z(k.energieMt * 1000, 0),
                                             mx: (ziel.x < 0 ? "−" : "") + z(ziel.x, 0),
                                             mz: (ziel.z < 0 ? "−" : "") + z(ziel.z, 0),
-                                            auge: z(2 * ziel.dM, 0),
+                                            // der BODEN der Mitte aus derselben Höhe-Funktion: das Luftbild zielt auf ihn, nie unter ihn
+                                            my: (h(ziel.x, ziel.z) < 0 ? "−" : "") + z(h(ziel.x, ziel.z), 0),
+                                            auge: z(h(ziel.x, ziel.z) + 2 * ziel.dM, 0),
                                         },
                                     ]);
                                     const bau = { samen, krater: k, naepfe: je };
                                     // die Wörter des Buchs (punkte.cjs worte): die GRÖSSTE Abweichung über die Näpfe, nie ihr Median
-                                    this._sprosse("planet.geologie.einschlag", 1, [
+                                    if (je.length) this._sprosse("planet.geologie.einschlag", 1, [
                                         { wort: "einfache_krater_tiefe_durchmesser_abw_pct", wert: Math.max(...je.map((q) => Math.abs(q.dD / 0.2 - 1) * 100)), richtung: "≤", soll: 20, einheit: "%" },
                                         { wort: "profil_reale_krater_pct", wert: Math.max(...je.map((q) => q.profil)), richtung: "≤", soll: 15, einheit: "%" },
                                     ], samen, bau, "welt"); // prettier-ignore

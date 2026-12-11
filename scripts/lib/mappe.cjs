@@ -904,8 +904,9 @@ function mappeSchreiben(root, autor, s, o = {}) {
     const seit = o.seit !== undefined ? o.seit : laufSeit(autor, s);
     const dateien = fs.readdirSync(ordner).filter((n) => n.startsWith(`${autor}-`)).map((n) => { const p = path.join(ordner, n); return { pfad: p, ms: fs.statSync(p).mtimeMs, ...(MAPPE.fahrt.test(n) && MAPPE.endung.test(n) ? { fahrt: fahrtBlatt(p), streifen: streifenVon(p) } : {}) }; }).filter((d) => !(d.ms < seit)); // prettier-ignore
     const ref = o.ref !== undefined ? o.ref : refVon(root, s && s.blaetter && s.blaetter.I);
-    // (platz5, A51) das Zielbild der Zeile aus artifacts/entwurf/INDEX.txt des Haupt-Klons (brief.cjs entwurfDerZeile)
-    const entwurf = (() => { const B = require("./brief.cjs"); const f = B.briefFuenf(autor); const ids = f && f.gesetz ? String(f.gesetz).match(/\b[ABC]\d+[a-z]?\b/g) || [] : []; const e = ids.length && WB.klonOrt(root) ? B.entwurfDerZeile(path.dirname(WB.klonOrt(root)), ids) : null; return e && fs.existsSync(e.bild) ? e.bild : null; })(); // prettier-ignore
+    // (platz5, A51) das Zielbild der Zeile aus artifacts/entwurf/INDEX.txt des Haupt-Klons (brief.cjs entwurfDerZeile); WB hier im eigenen
+    // Bereich (werkzeug2, Fund 3861ea3941: WB stand nur in einer anderen Funktion, mappe und lande warfen bei jeder Kennung A/B/C im Brief)
+    const entwurf = (() => { const B = require("./brief.cjs"), WB = require("./welt-boot.cjs"); const f = B.briefFuenf(autor); const ids = f && f.gesetz ? String(f.gesetz).match(/\b[ABC]\d+[a-z]?\b/g) || [] : []; const e = ids.length && WB.klonOrt(root) ? B.entwurfDerZeile(path.dirname(WB.klonOrt(root)), ids) : null; return e && fs.existsSync(e.bild) ? e.bild : null; })(); // prettier-ignore
     const bilder = mappeBilder(s, dateien, ref.foto, root, { seit, entwurf, ...(ref.zeile && !ref.foto ? { refFehlt: { name: ref.zeile.datei, gesucht: ref.gesucht || [] } } : {}) }); // prettier-ignore
     // der Kopf: der von `lande`, sonst der, den die Tür als gelandet nennt (`gelandet: <hash>` in der Zeile des Stands) — ein Macher, dessen
     // Zweig an diesem Gerät anders heißt (schnee3 im Baum diaet), steht so nie „kommt mit dem Kopf“, wenn er längst gelandet ist
