@@ -2500,21 +2500,27 @@ async function ratscheVereint(baum, kopf, spitze) {
     const m = await ratscheGit(baum, ["merge-tree", "--write-tree", spitze, kopf]);
     return m.ok ? m.out.split("\n")[0].trim() : null;
 }
-// das Tor: Zweig = der Ast des Baums `<platz>-<zeile>` → { art: werk|steht|ohne|rot, kopf, zweig, ms, text } — sperrt nie, schweigt nie
-async function ratscheLegen(root, autor, buchstabe, notiz = "", spitze = RATSCHE.spitze) {
+// das Tor: Zweig = der Ast des Baums `<platz>-<zeile>` → { art: werk|ohne|rot, kopf, zweig, ms, text } — sperrt nie, schweigt nie. Der Schub
+// zum Ursprung (≈ 3 s Netz + Haken, 11.12.) läuft neben dem Griff (`warte` = false, E R K): sein Bescheid steht im nächsten Tor desselben
+// Baums, ein roter beim Namen; A wartet auf ihn (danach kommt kein Tor mehr)
+const RATSCHE_SCHUB = new Map();
+async function ratscheLegen(root, autor, buchstabe, notiz = "", spitze = RATSCHE.spitze, warte = true) {
     const t0 = Date.now();
-    const aus = (art, text, x = {}) => ({ art, ms: Date.now() - t0, ...x, text: `RATSCHE ${buchstabe} · ${text} (${Date.now() - t0} ms)` });
-    const [ast, rp] = await Promise.all([ratscheGit(root, ["symbolic-ref", "--short", "-q", "HEAD"]), ratscheGit(root, ["rev-parse", "HEAD", `${spitze}^{tree}`, "--git-path", "index"])]); // prettier-ignore
+    const vorig = RATSCHE_SCHUB.has(root) ? await RATSCHE_SCHUB.get(root) : null;
+    RATSCHE_SCHUB.delete(root);
+    const vorText = vorig && vorig.art === "rot" ? ` · ROT der vorige Schub: ${vorig.text}` : "";
+    const aus = (art, text, x = {}) => ({ art, ms: Date.now() - t0, ...x, text: `RATSCHE ${buchstabe} · ${text} (${Date.now() - t0} ms)${vorText}` });
+    const [ast, rp] = await Promise.all([ratscheGit(root, ["symbolic-ref", "--short", "-q", "HEAD"]), ratscheGit(root, ["rev-parse", "HEAD", "HEAD^{tree}", `${spitze}^{tree}`, "--git-path", "index"])]); // prettier-ignore
     const t = RATSCHE.zweig.exec(ast.out);
     if (!t || t[1] !== autor) return aus("ohne", `der Baum steht auf „${ast.out || "ohne Ast"}“, nicht auf ${autor}-<zeile> — kein Zweig, kein Kopf (\`git switch -C ${autor}-<zeile>\`)`); // prettier-ignore
-    const [head, linie, idx] = rp.out.split("\n").map((s) => s.trim());
+    const [head, headBaum, linie, idx] = rp.out.split("\n").map((s) => s.trim());
     if (!rp.ok || !idx) return aus("rot", `ROT — rev-parse: ${rp.err} — der Stand liegt nur im Baum`);
     const fs = require("fs"), os = require("os"), path = require("path"); // prettier-ignore
     const tmp = path.join(os.tmpdir(), `anazh-ratsche-${process.pid}-${t0}.idx`);
     try {
         fs.copyFileSync(path.resolve(root, idx), tmp);
         const env = { GIT_INDEX_FILE: tmp };
-        const [u, neu] = await Promise.all([ratscheGit(root, ["add", "-u"], env), ratscheGit(root, ["ls-files", "-z", "--others", "--exclude-standard"])]); // prettier-ignore
+        const [u, neu, vorR] = await Promise.all([ratscheGit(root, ["add", "-u"], env), ratscheGit(root, ["ls-files", "-z", "--others", "--exclude-standard"]), ratscheGit(root, ["rev-parse", "-q", "--verify", `refs/remotes/origin/${t[0]}`])]); // prettier-ignore
         if (!u.ok) return aus("rot", `ROT — add -u: ${u.err} — der Stand liegt nur im Baum`);
         const D = ratscheNeue(neu.out).filter((d) => { try { return fs.statSync(path.join(root, d)).size <= RATSCHE.bytesMax; } catch { return false; } }); // prettier-ignore
         for (let i = 0; i < D.length; i += 200) {
@@ -2525,15 +2531,17 @@ async function ratscheLegen(root, autor, buchstabe, notiz = "", spitze = RATSCHE
         if (!w.ok) return aus("rot", `ROT — write-tree: ${w.err} — der Stand liegt nur im Baum`);
         const msg = `RATSCHE ${autor} ${t[2]} · Tor ${buchstabe}\n\n${String(notiz || "").slice(0, 1500)}`;
         // die Blätter reisen als Kette: liegt der vorige Kopf des Zweigs über HEAD, ist er der Vater (jedes Tor eine Zeile im Log des Zweigs)
-        const vor = (await ratscheGit(root, ["rev-parse", "-q", "--verify", `refs/remotes/origin/${t[0]}`])).out;
+        // ohne Werk: der Stand ist HEAD, und HEAD steht auf der Linie (ein Ruf, 0,05 s — merge-tree kostete 1,1 s je Tor)
+        if (w.out === headBaum && (await ratscheGit(root, ["merge-base", "--is-ancestor", head, spitze])).ok) return aus("ohne", `ohne Werk — der Stand steht auf ${spitze}, kein Kopf`, { zweig: t[0] }); // prettier-ignore
+        const vor = vorR.out;
         const vater = /^[0-9a-f]{40}$/.test(vor) && vor !== head && (await ratscheGit(root, ["merge-base", "--is-ancestor", head, vor])).ok ? vor : head; // prettier-ignore
         const kopf = (await ratscheGit(root, ["commit-tree", w.out, "-p", vater, "-m", msg])).out;
         if (!/^[0-9a-f]{40}$/.test(kopf)) return aus("rot", "ROT — commit-tree ohne Kopf — der Stand liegt nur im Baum");
-        if (ratscheGelandet(await ratscheVereint(root, kopf, spitze), linie)) return aus("ohne", `ohne Werk — der Stand steht auf ${spitze}, kein Kopf`, { zweig: t[0] }); // prettier-ignore
-        const p = await ratscheGit(root, ["push", "-q", "origin", `+${kopf}:refs/heads/${t[0]}`]);
-        if (!p.ok) return aus("rot", `ROT — push origin ${t[0]}: ${p.err} — der Stand liegt nur im Baum`, { kopf, zweig: t[0] });
-        await ratscheGit(root, ["update-ref", `refs/remotes/origin/${t[0]}`, kopf]);
-        return aus("werk", `Kopf ${kopf.slice(0, 10)} → origin/${t[0]} (${D.length} neue Datei${D.length === 1 ? "" : "en"} mit)`, { kopf, zweig: t[0] }); // prettier-ignore
+        const was = `Kopf ${kopf.slice(0, 10)} → origin/${t[0]} (${D.length} neue Datei${D.length === 1 ? "" : "en"} mit)`;
+        const schub = ratscheGit(root, ["push", "-q", "origin", `+${kopf}:refs/heads/${t[0]}`]).then(async (p) => { if (p.ok) await ratscheGit(root, ["update-ref", `refs/remotes/origin/${t[0]}`, kopf]); return p.ok ? { art: "werk", text: was } : { art: "rot", text: `push origin ${t[0]}: ${p.err} — der Stand liegt nur im Baum` }; }); // prettier-ignore
+        if (!warte) return RATSCHE_SCHUB.set(root, schub), aus("werk", `${was}, der Schub läuft neben dem Griff — sein Bescheid steht im nächsten Tor`, { kopf, zweig: t[0] }); // prettier-ignore
+        const p = await schub;
+        return aus(p.art, p.art === "rot" ? `ROT — ${p.text}` : was, { kopf, zweig: t[0] });
     } catch (e) {
         return aus("rot", `ROT — ${String((e && e.message) || e).split("\n")[0]} — der Stand liegt nur im Baum`);
     } finally {

@@ -390,7 +390,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
         // DER NERV LÄUFT NEBEN DEM GRIFF (platz6, A21): Tür und Prozesse lesen sich, während Blatt, Journal und Brief rechnen
         const nervLos = nervLesen(tuer);
         // (platz5, A32) DIE RATSCHE LÄUFT NEBEN DEM NERV: E · R · K · A legen den berührten Stand als Kopf in `origin/<platz>-<zeile>`
-        const ratscheLos = "ERKA".includes(String(a[0]).toUpperCase()) ? S.ratscheLegen(root, autor, String(a[0]).toUpperCase(), String(opt("--blatt", null) || a[1] || "")) : null; // prettier-ignore
+        const ratscheLos = "ERKA".includes(String(a[0]).toUpperCase()) ? S.ratscheLegen(root, autor, String(a[0]).toUpperCase(), String(opt("--blatt", null) || a[1] || ""), undefined, String(a[0]).toUpperCase() === "A") : null; // prettier-ignore
         // (platz3, A22b) DAS WISSEN AM ORT LÄUFT NEBEN DEM NERV: ein K mit Blatt liest die Dateien seines Orts (Zeile 5 des Briefs und was
         // der Baum über der Linie ändert, EIN git-Ruf `diff --merge-base`) und ihre Köpfe async, während Tür und Prozesse antworten — bis
         // hier standen vier git-Rufe sync nach dem Blatt und hielten den Faden (das Glied Blatt 0,9–1,4 s, der Sockel des Nervs mit ihm)
