@@ -2157,7 +2157,7 @@ if (require.main !== module && isMainThread) { /* als Modul geladen: nur Exporte
     const U = [], abw = (k) => Math.abs((k.komplex || k.frisch < P.KRATER.frischWahl ? k.tiefeM / k.dM : P.kraterMass(k, hubVon(k)).dD) / 0.2 - 1) * 100; let alle = 0, napf = 0, nAlle = 0, nNapf = 0, bruch = 0, tOrte = 0, tVorher = 0, tNachher = 0, tSprung = 0, tVoll = null, zLeer = 0, zKlemm = 0; const zD = [], a = ns();
     for (const samen of SAATEN.slice(0, 3)) { const plan = planVon(samen), R = plan.koerper.radiusKm * 1000; for (let i = 0; i < 16; i++) { const b = Math.asin(1 - (2 * (i + 0.5)) / 16), l = (((i * 137.508) % 360) - 180) * Math.PI / 180;
       // wie die Reise (voxel-worker `planet-krater`): der nächste wählbare Napf, dann die Kachel um ihn
-      const z = P.planetKraterNaechst(plan, b, l, 0, 12800, P.KRATER.zielWahl); if (!z) { zLeer++; continue; }
+      const z = P.planetKraterNaechst(plan, b, l, 0, Math.PI * plan.koerper.radiusKm, P.KRATER.zielWahl); if (!z) { zLeer++; continue; }
       zD.push(z.dM); if (z.tiefeM - z.randM > 112) zKlemm++; // B17: der Boden der Welt trägt unter der Ebene base − 112 (gelaende-core kraterY)
       const bz = b - z.z / R, lz = l + z.x / (R * Math.max(1e-3, Math.cos(b)));
       // B17: der Teil am Napf liest seine Krater als Funktion (kraterDesOrts) — vorher las er das Δ der Geburt, das einer Welt vor dem
