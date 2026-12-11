@@ -4191,6 +4191,20 @@ class AnazhRealm_bild_himmel {
         );
     }
 
+    // DER ANTEIL DER RAYLEIGH-STREUUNG je Kanal an β·s (wolken-core `rayleighAnteil`): er fällt mit `rayleighH` (8 km), der Rest mit
+    // `skalenHoeheM` (1 km) — `faktor`, `luftSicht`, `_luftOrt` und `_luftSichtM` lesen ihn; unter Wasser 0 (das Wasser hat keine Höhe).
+    _luftAnteil(beta, wasser, out) {
+        if (wasser) return out.set(0, 0, 0);
+        const [G, R, E] = [this._atmoGesetz(), this._luftGlied(), this._luftErde()];
+        const M = R.luftMedium(G, beta);
+        const l = G.wellenNm;
+        return out.set(
+            R.rayleighAnteil(G, M, l[0], E),
+            R.rayleighAnteil(G, M, l[1], E),
+            R.rayleighAnteil(G, M, l[2], E)
+        );
+    }
+
     // DER NERV DER FERNE (luft1 9.12., wolken-core `LUFT_GLIED.ferneTraegtLuft`): wo die Luft gesetzt wird, trägt das Bild den Durchlass
     // e^{−β·Spektrum·V} je Kanal an der Sichtweite V — gegen den Durchlass des Gesetzes für das Wetter, das die Welt JETZT trägt
     // (`luftWetter` → `luftBeta`). Außerhalb 0,8–1,2 (erleben.bild.ferne#1) → der Grund, sonst null. O(1): drei Exponenten je
@@ -4218,7 +4232,10 @@ class AnazhRealm_bild_himmel {
         const sicht = (beta) => this._luftGlied().sichtweite(this._atmoGesetz(), beta);
         if (!luft) return sicht(this._luftBeta());
         const U = luft.U;
-        const beta = U.beta.value * Math.exp(-(y - U.bezugY.value) / U.hoehe.value);
+        // die Dichte beider Schichten (`faktor`), grün: der Rayleigh-Anteil fällt mit `hoeheR`, der Rest mit `hoehe`
+        const dy = y - U.bezugY.value;
+        const [a, m] = [U.anteilR.value.y, Math.exp(-dy / U.hoehe.value)];
+        const beta = U.beta.value * (a * Math.exp(-dy / U.hoeheR.value) + (1 - a) * m);
         return beta > 0 ? sicht(beta) : Infinity;
     }
 
@@ -4235,7 +4252,10 @@ class AnazhRealm_bild_himmel {
     // lesen ihn; bis hier las die Kuppel den Ort der Wolke (bis 53 km) und die Stoffe die Mitte des Wegs: das Band über dem Horizont.
     _luftOrt(auge, v, U) {
         const T = THREE.TSL;
-        const sigma = U.beta.mul(U.spektrum.y).mul(T.exp(auge.y.sub(U.bezugY).div(U.hoehe).negate()));
+        const dy = auge.y.sub(U.bezugY);
+        const m = T.exp(dy.div(U.hoehe).negate());
+        const dichte = U.anteilR.y.mul(T.exp(dy.div(U.hoeheR).negate()).sub(m)).add(m);
+        const sigma = U.beta.mul(U.spektrum.y).mul(dichte);
         const x = sigma.mul(v.length()).toVar();
         const f = T.select(
             x.lessThan(1e-3),
@@ -4247,25 +4267,25 @@ class AnazhRealm_bild_himmel {
         return auge.xz.add(v.xz.mul(f));
     }
 
-    _luftEnsure() {
+    // DER SATZ DER UNIFORMEN ÜBERLEBT DEN NEUBAU DER KNOTEN (`_luftFaden`, fernost5 7.12.): Feld, Panorama, Schacht und Takt lesen
+    // dieselben Uniforms — ein Satz, der schon steht (ein heißer Tausch), nimmt neue Glieder in sich auf, jeder Leser behält seine
+    // Bindung (wie `_frontUniformen`)
+    _luftSatz() {
         const st = this.state;
-        if (st.luft) return st.luft;
-        if (typeof THREE === "undefined" || !st.scene) return null;
         const T = THREE.TSL;
-        // Die Luft ist Pflicht jeder Szene: fehlen die TSL-Organe, ist der Vendor alt — laut, nie ein stiller Klar-Himmel
-        // ohne Luft (und ohne Feld-Pass, der dieselben Knoten liest).
-        if (!T || !T.output || !T.Fn || !T.uniform || !T.positionWorld || !T.cameraPosition)
-            throw new Error("Die Luft: THREE.TSL trägt output/Fn/uniform/positionWorld/cameraPosition nicht (Vendor)");
         const L = AnazhRealm.LUFT;
-        const A = this._atmoLutBau();
         const klar = this._luftBeta(AnazhRealm.WEATHER_FIELD.sunny);
-        // DER SATZ DER UNIFORMEN ÜBERLEBT DEN NEUBAU DER KNOTEN (`_luftFaden`, fernost5 7.12.): Feld, Panorama, Schacht und Takt lesen
-        // dieselben Uniforms — ein Satz, der schon steht (ein heißer Tausch), nimmt neue Glieder in sich auf, jeder Leser behält seine
-        // Bindung (wie `_frontUniformen`)
         const satz = {
             beta: () => T.uniform(klar),
             spektrum: () => T.uniform(this._luftSpektrum(klar, null, new THREE.Vector3())),
             hoehe: () => T.uniform(L.skalenHoeheM),
+            // DIE TEILUNG DER LUFT (werkzeug2 11.12., B14d): der Anteil der Rayleigh-Streuung an β·s je Kanal und ihre Skalenhöhe
+            // (`rayleighH` des Gesetzes, 8 km) — der Rest (Dunst, Tropfen) trägt `hoehe` (1 km); unter Wasser ist der Anteil 0
+            anteilR: () => T.uniform(this._luftAnteil(klar, null, new THREE.Vector3())),
+            hoeheR: () => T.uniform(this._atmoGesetz().rayleighH),
+            // der Rahmen der Stoffe: 1/(2R), wo die Szene auf einer echten Kugel steht (Studio kimm), sonst 0 — die Probe hebt sich um d²/2R
+            // auf ihre Höhe über dem Meer wie das Panorama der Welt (bild-sicht `punktKugel`)
+            kruemm: () => T.uniform(0),
             bezugY: () => T.uniform(0),
             farbe: () => T.uniform(new THREE.Color(0, 0, 0)),
             unterWasser: () => T.uniform(0),
@@ -4278,12 +4298,39 @@ class AnazhRealm_bild_himmel {
         const U = st.luftUniformen || {};
         for (const [k, neu] of Object.entries(satz)) if (!(k in U)) U[k] = neu();
         st.luftUniformen = this._uniformHeimatTeilen(U);
+        return st.luftUniformen;
+    }
+
+    _luftEnsure() {
+        const st = this.state;
+        // ein Satz aus dem Buch vor einem heißen Tausch nimmt die neuen Glieder auf, bevor ein Faden (Kuppel vor Luft) sie liest
+        if (st.luft) return st.luft.U.kruemm ? st.luft : ((st.luft.U = this._luftSatz()), st.luft);
+        if (typeof THREE === "undefined" || !st.scene) return null;
+        const T = THREE.TSL;
+        // Die Luft ist Pflicht jeder Szene: fehlen die TSL-Organe, ist der Vendor alt — laut, nie ein stiller Klar-Himmel
+        // ohne Luft (und ohne Feld-Pass, der dieselben Knoten liest).
+        if (!T || !T.output || !T.Fn || !T.uniform || !T.positionWorld || !T.cameraPosition)
+            throw new Error("Die Luft: THREE.TSL trägt output/Fn/uniform/positionWorld/cameraPosition nicht (Vendor)");
+        const A = this._atmoLutBau();
+        const U = this._luftSatz();
         const HG =
             AnazhRealm.Gesetz("terrain:HIMMEL_GESETZ", null) || AnazhRealm._kernPflichtBruch("terrain:HIMMEL_GESETZ");
-        const faktor = T.Fn(([auge, punkt]) => {
-            const v = punkt.sub(auge);
-            const d = v.length();
-            const k = v.y.div(U.hoehe);
+        // DIE SCHICHTEN DER LUFT (werkzeug2 11.12., B14d; Hillaire 2020: Rayleigh H 8 km, Mie 1,2 km je Art; wolken-core `luftTiefe`): je
+        // Art ihre Dichte e^{−(y−y0)/H}, gemischt mit dem Anteil der Rayleigh-Streuung je Kanal (`anteilR`). Bis hier trug die ganze
+        // Extinktion die Höhe des Dunsts (1 km): aus 10 km an den Boden in 211 km τ 1,52 statt 2,67, der dunkle Boden schien zu 22 % durch.
+        const dichte = (y) => {
+            const dy = y.sub(U.bezugY);
+            const m = T.exp(dy.div(U.hoehe).negate());
+            return U.anteilR.mul(T.exp(dy.div(U.hoeheR).negate()).sub(m)).add(m);
+        };
+        // die Probe im Rahmen der Welt: gehoben um d²/2R, wo die Stoffe auf einer echten Kugel stehen (`kruemm`; die Welt 0)
+        const gehoben = (auge, punkt) => {
+            const w = punkt.xz.sub(auge.xz);
+            return punkt.add(T.vec3(0, w.dot(w).mul(U.kruemm), 0));
+        };
+        // ∫ Dichte längs der Geraden ÷ Weg für EINE Schicht der Höhe H: e^{−(yA−y0)/H}·(1 − e^{−k})/k, k = Δy/H (k → 0: 1 − k/2)
+        const schicht = (auge, vy, H) => {
+            const k = vy.div(H);
             const klein = k.abs().lessThan(1e-3);
             const kSicher = T.select(klein, T.float(1e-3), k);
             const fk = T.select(
@@ -4291,8 +4338,14 @@ class AnazhRealm_bild_himmel {
                 T.float(1).sub(k.mul(0.5)),
                 T.float(1).sub(T.exp(kSicher.negate())).div(kSicher)
             );
-            const hoehenTerm = T.exp(auge.y.sub(U.bezugY).div(U.hoehe).negate());
-            const tau = U.beta.mul(U.spektrum).mul(hoehenTerm).mul(d).mul(fk);
+            return T.exp(auge.y.sub(U.bezugY).div(H).negate()).mul(fk);
+        };
+        const faktor = T.Fn(([auge, punkt]) => {
+            const v = gehoben(auge, punkt).sub(auge);
+            const d = v.length();
+            const m = schicht(auge, v.y, U.hoehe);
+            const weg = U.anteilR.mul(schicht(auge, v.y, U.hoeheR).sub(m)).add(m);
+            const tau = U.beta.mul(U.spektrum).mul(weg).mul(d);
             return T.vec3(1).sub(T.exp(tau.negate()));
         });
         // DIE IN-STREUUNG ist der Himmel selbst (D3): die Himmels-Sicht der EINEN Atmosphäre in Blickrichtung — zur Sonne hin
@@ -4321,13 +4374,13 @@ class AnazhRealm_bild_himmel {
             U.sonneR.mul(T.exp(hKm.div(A.U.HR).negate())).add(U.sonneM.mul(T.exp(hKm.div(A.U.HM).negate())));
         const luftSicht = T.Fn(([auge, punkt]) => {
             const n = AnazhRealm.HORIZONT_KARTE.luftProben;
-            const v = punkt.sub(auge).toVar();
+            const v = gehoben(auge, punkt).sub(auge).toVar();
             const b = U.beta.mul(U.spektrum.y).mul(v.length().div(n)).toVar();
             const inTafel = tauSonne(A.U.hKm).toVar();
             const [tau, summe, licht] = [T.float(0).toVar(), T.float(0).toVar(), T.float(0).toVar()];
             T.Loop(n, ({ i }) => {
                 const p = auge.add(v.mul(T.float(i).add(0.5).div(n))).toVar();
-                const dtau = b.mul(T.exp(p.y.sub(U.bezugY).div(U.hoehe).negate())).toVar();
+                const dtau = b.mul(dichte(p.y).y).toVar();
                 // DER ANTEIL DES ABSCHNITTS exakt nach Beer-Lambert: e^{−τ}·(1 − e^{−Δτ}) = e^{−τ}·Δτ·φ(Δτ), φ(x) = (1 − e^{−x})/x,
                 // x→0: 1 − x/2 (wie `fk`); die Summe ist 1 − e^{−τ}. Die Mittelpunkt-Regel Δτ·e^{−τ−Δτ/2} fiel in dichter Luft unter
                 // die Klemme der Summe (1e-12, ab Δτ ≈ 63 je Abschnitt): die Sicht 0, die Luft verlor ihre ganze einfache Streuung
@@ -4484,6 +4537,7 @@ class AnazhRealm_bild_himmel {
             } else {
                 U.beta.value = this._luftBeta();
                 U.hoehe.value = L.skalenHoeheM;
+                U.hoeheR.value = this._atmoGesetz().rayleighH;
             }
             // das Spektrum je neuem β und Medium (eine Rechnung des Mediums je Wechsel, nie je Anwendung; unter Wasser je Körper) — und
             // je neuem Gesetz (luft1 9.12.): sein Schlüssel trägt das Glied der Luft, ein getauschter Kern rechnet es im ersten Bild neu
@@ -4500,6 +4554,14 @@ class AnazhRealm_bild_himmel {
                 if (grund && luft.bruch !== grund)
                     this._bruchMelden(`LUFT: die Ferne trägt keine Luftperspektive — ${grund} · Täter: stamm/bild-himmel.js (_luftBeta, _luftSpektrum)`, new Error("luft")); // prettier-ignore
                 luft.bruch = grund;
+                // DER NERV DER TEILUNG (werkzeug2 11.12., wolken-core `teilungHaelt`): der Rayleigh-Teil von β·s·Anteil ist der Kanal des
+                // Gesetzes (±1 %), jeder Anteil in 0…1 — ein Anteil von Hand, ein Spektrum ohne seinen Anteil reißen ihn; O(1) je neuem β
+                this._luftAnteil(U.beta.value, wasser, U.anteilR.value);
+                const R = this._luftGlied();
+                const teil = wasser ? null : R.teilungHaelt(this._atmoGesetz(), U.beta.value, U.spektrum.value.toArray(), U.anteilR.value.toArray(), this._luftErde()); // prettier-ignore
+                if (teil && luft.teilBruch !== teil)
+                    this._bruchMelden(`TEILUNG: die Schichten der Luft folgen nicht aus dem Gesetz — ${teil} · Täter: stamm/bild-himmel.js (_luftAnteil, _luftSpektrum)`, new Error("teilung")); // prettier-ignore
+                luft.teilBruch = teil;
             }
             // der Nerv der Ferne je neuem Paar (β, Wetter) — nie unter Wasser
             const wf = wasser ? null : this._weatherFieldFor();
@@ -4563,6 +4625,9 @@ class AnazhRealm_bild_himmel {
         U.beta.value = s.beta;
         U.spektrum.value.fromArray(s.spektrum);
         U.hoehe.value = s.hoehe;
+        // die Teilung ist eine Funktion von β und Gesetz (`_luftAnteil`), nie ein getragener Wert: der Stand einer älteren Welt trägt sie nicht
+        this._luftAnteil(s.beta, null, U.anteilR.value);
+        U.hoeheR.value = this._atmoGesetz().rayleighH;
         U.bezugY.value = 0;
         U.unterWasser.value = 0;
         U.sonneR.value = s.sonneR;
