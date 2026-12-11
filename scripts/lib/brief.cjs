@@ -1418,14 +1418,17 @@ function erbeVon(x, koepfe = [], briefe = null, worte = []) {
 }
 // (rein) DAS GRÖSSTE GEMESSENE HINDERNIS aus den Läufen (die Zeilen URTEIL · HALB · VERWORFEN): die Größe außer Soll, die am wenigsten Weg
 // ging (schlechter zählt 0 %) → „<Größe> <vorher> → <nachher> (Soll …)“ | null
-const K_STUECK = /([^·:]+?) (\S+) → (\S+) \(Soll ([^,)]+)(?:, (besser|gleich|schlechter) (\d+) %|, (im Soll))?\)(?: (\d+) % des Wegs)?/g;
+// (werkzeug2 B10c) die K-Stücke liest EIN Leser (scripts/lib/schritt.cjs `kStuecke`) — der eigene Regex hier verlor jedes Soll mit
+// Dezimal-Komma und jedes Nachher als Reihe; der Name beginnt nach dem letzten „: “ (VERWORFEN … weil keine Zahl besser: <Größe>)
+const kName = (k) => k.roh.replace(/^.*:\s+/, "").replace(/^(?:K|offen)\s+/, "").trim();
+const kStuecke = (t) => require("./schritt.cjs").kStuecke(t);
 function hindernisVon(laeufe) {
     let best = null;
     for (const l of laeufe || [])
-        for (const m of String(l.zeile || "").matchAll(K_STUECK)) {
-            if (m[7]) continue;
-            const weg = m[6] != null ? Number(m[6]) : m[8] != null ? Number(m[8]) : 0;
-            if (!best || weg < best.weg) best = { weg, text: `${m[1].replace(/^(?:K|offen|weil keine Zahl besser|weil eine Zeile ist schlechter als vorher)\s*/, "").trim()} ${m[2]} → ${m[3]} (Soll ${m[4]})` }; // prettier-ignore
+        for (const k of kStuecke(l.zeile)) {
+            if (k.imSoll) continue;
+            const weg = k.weg != null ? k.weg : k.desWegs != null ? k.desWegs : 0;
+            if (!best || weg < best.weg) best = { weg, text: `${kName(k)} ${k.vorher} → ${k.nachher} (Soll ${k.soll})` };
         }
     return best ? best.text : null;
 }
@@ -1439,7 +1442,7 @@ function laufAuftrag(erbe, id, mutante = null) {
     const l = (erbe || []).find((x) => x.urteil !== "VERWORFEN");
     const tempo = `- TEMPO: lande in Stufen, den ersten Kopf nach spätestens ${LAUF.erstKopfMin} min; fehlt dir im Brief etwas, das du brauchst, ist genau das dein Fund — bau es in den Brief oder \`fund scripts/lib/brief.cjs "…"\`, nie eine Frage an den Koordinator`; // prettier-ignore
     if (!l || mutante === "Auftrag von Hand") return [`DEIN LAUF ${id}: der erste — das Gesetz der Zeile steht oben`, tempo];
-    const aus = [...String(l.zeile || "").matchAll(K_STUECK)].filter((m) => !m[7]).map((m) => `${m[1].trim().replace(/^(?:K|offen)\s+/, "")} ${m[3]} (Soll ${m[4]}, vorher ${m[2]})`); // prettier-ignore
+    const aus = kStuecke(l.zeile).filter((k) => !k.imSoll).map((k) => `${kName(k)} ${k.nachher} (Soll ${k.soll}, vorher ${k.vorher})`); // prettier-ignore
     return [
         `DEIN LAUF ${id} (der Auftrag, gerechnet aus dem jüngsten Lauf ${l.kopf || "?"} von ${l.macher} · ${l.urteil} — sein Nachher ist dein Vorher):`,
         ...(aus.length ? [`- die Zahlen außer Soll: ${aus.join(" · ")}`] : []),
