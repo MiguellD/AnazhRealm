@@ -1157,8 +1157,9 @@ async function stroemungMassSeite(optischerFluss) {
     const B = window.__boden, R = B && B.studio && B.studio.buehne && B.studio.buehne.wirt, S = R && R.state; // prettier-ignore
     const see = B && B.studio.szene.getObjectByName("boden-bach"), HU = S && S.hydroSurfaceUniforms; // prettier-ignore
     if (!S || !see || !HU || !HU.time) return { laengs_quer: null, grund: "ohne Bühne, Bach (boden-bach) oder Uhr des Wassers" };
-    see.geometry.computeBoundingBox();
-    const bb = see.geometry.boundingBox, pegel = bb.max.y, T3 = window.THREE, mitte = bb.getCenter(new T3.Vector3()); // prettier-ignore
+    // die Hülle in der WELT (Box3.setFromObject): als Werk der Reihe steht der Bach im Rahmen der Hülle, nicht an seiner Geometrie —
+    // die Hülle der Geometrie allein legte das Gitter neben das Wasser (12 von 12 Posen 0 Blöcke)
+    const T3 = window.THREE, bb = new T3.Box3().setFromObject(see), pegel = bb.max.y, mitte = bb.getCenter(new T3.Vector3()); // prettier-ignore
     const scheibe = window.__scheibe || (() => new Promise((ok) => setTimeout(ok, 0)));
     const zeichne = () => B.studio.buehne.bild(B.studio.kamera) === true;
     const bildGanz = async () => { for (let i = 0; i < 30; i++) { await new Promise((ok) => requestAnimationFrame(ok)); if (zeichne()) return true; } return false; }; // prettier-ignore
@@ -1177,7 +1178,8 @@ async function stroemungMassSeite(optischerFluss) {
         g.drawImage(S.renderer.domElement, 0, 0, W, H);
         const px = g.getImageData(0, 0, W, H).data, L = new Float32Array(W * H), out = new Float32Array(n * n).fill(NaN); // prettier-ignore
         for (let p = 0; p < W * H; p++) L[p] = 0.2126 * px[p * 4] + 0.7152 * px[p * 4 + 1] + 0.0722 * px[p * 4 + 2];
-        const cam = S.camera;
+        // die Kamera, mit der `bild` zeichnet (B.studio.kamera): mit einem Werk der Reihe stand S.camera anderswo, das Gitter fiel neben das Bild
+        const cam = B.studio.kamera;
         cam.updateMatrixWorld(true);
         const M = new T3.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements;
         for (let j = 0; j < n; j++)

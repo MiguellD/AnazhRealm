@@ -472,7 +472,9 @@
             // (aFlow aus dem Gefälle, `_buehneWasser`), das Maß `@stroemung` liest den optischen Fluss zweier Bilder 0,5 s auseinander
             const bach = wirt._buehneWasser(15, -45, 60, 0.1, 1.5, 64, S.buehne.grund && S.buehne.grund(), [0.0024, -0.0018]);
             bach.name = "boden-bach";
-            bach.userData.werk = { kind: "wasser", preset: "bach", seed: 1 }; // das Werk der Reihe C76 (`--nach "wasser/bach"`)
+            bach.userData.werk = { kind: "wasser", preset: "bach", seed: 1 }; // das Werk der Reihe C76 (`--nach 'return window.__boden.see(''boden-bach'')'`)
+            // derselbe Stoff wie der See: ohne seine Bücher baute `stoff` ihn vor dem Maß neu, die Uhr des Wassers stand still (12 von 12 Posen 0 Blöcke)
+            bach.userData.stoffBauer = see.userData.stoffBauer;
             S.szene.add(bach);
             // die Phase der Adresse (`?jahr=`) oder der Heimat, die die Bühne schon trägt — sonst der Sommer
             const j = S.buehne.jahrIst();
