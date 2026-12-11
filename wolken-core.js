@@ -374,7 +374,37 @@
         }
         return f;
     }
-    const LUFT_GLIED = Object.freeze({ rayleighKanal, luftWetter, luftMedium, luftBeta, luftDurchlass, sichtweite, FERNE_BAND, ferneTraegtLuft, ferneTafel, ferneProbe, luftTiefe, rayleighAnteil, teilungHaelt, teilungProbe }); // prettier-ignore
+    // DER NERV DER FERNE IN DER SPALTE (werkzeug2 11.12., B14e; Hillaire 2020: τ = ∫β(y)ds, je Schicht e^{−(y−y0)/H}): von EINEM Auge
+    // trägt ein ferner Punkt, der nicht höher liegt als ein naher, nie weniger Luft — der nahe Boden trägt nie mehr Luft als der ferne.
+    // `punkte` = Treffer [[x, y, z], …], `auge` [x, y, z]; je Paar (fern weiter UND nicht höher als 1 m über nah) muss τ steigen → der
+    // Grund am ersten Riss, sonst null. O(Punkte); der Punkt liegt, wo das Bild ihn setzt
+    function ferneMonotonHaelt(schichten, auge, punkte, y0 = 0) {
+        let vor = null;
+        for (const p of punkte) {
+            const d = Math.hypot(p[0] - auge[0], p[1] - auge[1], p[2] - auge[2]);
+            const tau = luftTiefe(schichten, auge[1], p[1], d, y0);
+            if (!Number.isFinite(tau) || tau < 0) return `τ ${tau} in ${(d / 1000).toFixed(1)} km`;
+            if (vor && d > vor.d && p[1] <= vor.y + 1 && tau < vor.tau * (1 - 1e-6))
+                return `${(d / 1000).toFixed(1)} km trägt τ ${tau.toFixed(4)} < ${vor.tau.toFixed(4)} in ${(vor.d / 1000).toFixed(1)} km`; // prettier-ignore
+            if (!vor || d > vor.d) vor = { d, y: p[1], tau };
+        }
+        return null;
+    }
+    // der Selbsttest: aus 100 m, 1 km und 10 km auf flachen Boden an 12 · 16 · 25 · 50 · 100 km still; ein Anteil −1 (der Dunst wird
+    // negativ) und ein NaN feuern → die Liste der Fehler (leer = grün)
+    function ferneMonotonProbe(G, klar, sturm) {
+        const M = luftMedium(G, luftWetter(G, klar, klar, sturm));
+        const b = luftBeta(G, M, G.wellenNm[1]);
+        const a = rayleighAnteil(G, M, G.wellenNm[1]);
+        const lagen = (q) => [[b * q, G.rayleighH], [b * (1 - q), G.luft.skalenHoeheM]];
+        const spalte = (h) => [12, 16, 25, 50, 100].map((km) => [-Math.sqrt(Math.max(0, km * km * 1e6 - h * h)), 0, 0]);
+        const f = [];
+        for (const h of [100, 1000, 10000]) if (ferneMonotonHaelt(lagen(a), [0, h, 0], spalte(h)) !== null) f.push(`Gesetz aus ${h} m feuert`);
+        if (ferneMonotonHaelt(lagen(-1), [0, 10000, 0], spalte(10000)) === null) f.push("Anteil -1 still");
+        if (ferneMonotonHaelt([[NaN, 8000]], [0, 10000, 0], spalte(10000)) === null) f.push("NaN still");
+        return f;
+    }
+    const LUFT_GLIED = Object.freeze({ rayleighKanal, luftWetter, luftMedium, luftBeta, luftDurchlass, sichtweite, FERNE_BAND, ferneTraegtLuft, ferneTafel, ferneProbe, luftTiefe, rayleighAnteil, teilungHaelt, teilungProbe, ferneMonotonHaelt, ferneMonotonProbe }); // prettier-ignore
 
     function selbsttest(W = WOLKE) {
         const bruch = [];
