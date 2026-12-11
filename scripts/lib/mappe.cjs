@@ -148,6 +148,10 @@ function paarGleich(a, b) {
     // ein Vergleich über zwei Plattformen findet 0-mal statt
     const wa = weltOrt(a), wb = weltOrt(b); // prettier-ignore
     if (wa && wb && wa !== wb) g.push(`Welt-Ort ${wa} ↔ ${wb}`);
+    // DAS WETTER (Koordinator 11.12., A46 von platz9: Vorher klarer Mittag, Nachher Nebel, beide am Kraterort, das Paar stand gleich):
+    // der Blick legt `alter.wetter`, das Welt-Bild `buehne.wetter`; zwei genannte Wetter, die sich unterscheiden, fallen
+    const xa = (a.alter && a.alter.wetter) ?? (a.buehne && a.buehne.wetter), xb = (b.alter && b.alter.wetter) ?? (b.buehne && b.buehne.wetter); // prettier-ignore
+    if (xa != null && xb != null && xa !== xb) g.push(`Wetter ${xa} ↔ ${xb}`);
     const ka = pa.kamera || pa.ort, kb = pb.kamera || pb.ort; // prettier-ignore — (platz6) das Studio-Bild nennt die Kamera `pose.ort`
     if (!Array.isArray(ka) || !Array.isArray(kb)) g.push("ohne Pose");
     else if (Number.isFinite(pa.ueberBoden) && Number.isFinite(pb.ueberBoden)) {
@@ -1550,6 +1554,11 @@ function mappeSelbsttest() {
         const wo = (welt) => ({ ...ab(14), alter: { uhr: 14, saison: "winter", welt } });
         const [heim, krater] = ["anazh-realm-seed", "anazh-realm-seed@8.64_-126.46_0"];
         pf.push([wo(heim), wo(krater), false], [wo(krater), wo(krater), true], [ab(14), wo(krater), true]);
+        // (A45, A46 von platz9) Wetter: klar ↔ Nebel am selben Welt-Ort fällt, gleiches Wetter und ein Beleg ohne Wetter bleiben gleich;
+        // das Welt-Bild (`buehne.wetter`) gegen den Blick (`alter.wetter`) fällt ebenso
+        const wx = (wetter) => ({ ...ab(14), alter: { uhr: 14, saison: "winter", welt: krater, wetter } });
+        pf.push([wx("sunny"), wx("foggy"), false], [wx("sunny"), wx("sunny"), true], [wo(krater), wx("foggy"), true], [{ ...ab(14), buehne: { uhr: 14 / 24, saison: "winter", wetter: "sunny" } }, wx("foggy"), false]); // prettier-ignore
+        if (!/Wetter sunny ↔ foggy/.test(paarGleich(wx("sunny"), wx("foggy")).grund)) f.push(`das Wetter steht nicht im Grund: ${paarGleich(wx("sunny"), wx("foggy")).grund}`); // prettier-ignore
         if (!/Welt-Ort anazh-realm-seed ↔ anazh-realm-seed@8/.test(paarGleich(wo(heim), wo(krater)).grund) || !/Welt-Ort am vorher ungenannt/.test(paarGleich(ab(14), wo(krater)).grund)) f.push(`der Welt-Ort steht nicht im Grund: ${paarGleich(wo(heim), wo(krater)).grund}`); // prettier-ignore
         for (const [a, b, soll] of pf) if (paarGleich(a, b).gleich !== soll) f.push(`das Paar ${JSON.stringify([a && a.alter, b && b.alter])}: ${paarGleich(a, b).grund} (Soll ${soll ? "gleich" : "ungleich"})`); // prettier-ignore
         // (platz6, A21a) das Motiv der Welt: C8 (Nachher ohne Serie) nennt einen Grund, Serie LEER ebenso, ein Studio-Paar ebenso; das Paar
