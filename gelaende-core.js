@@ -2898,6 +2898,41 @@
         if (Math.abs(kornUnterDecke(Z, 0.5) - reliefUnterDecke(Z, 0.5, 1e-6)) > 1e-6) f.push("das Korn ist nicht der Grenzwert des Reliefs ohne Tiefe: " + kornUnterDecke(Z, 0.5) + " gegen " + reliefUnterDecke(Z, 0.5, 1e-6)); // prettier-ignore
         return f;
     }
+    // DAS WASSER EINES KASTENS (B1d; Cesium 2019 „Faster 3D Tiles“: nur die Kacheln des Ziels laden, 3D-Bauten 5,5× schneller): die
+    // Hydro-Kacheln (Schlüssel „rx,rz“, Kante `size`, die Mitte 0,0 trägt die Heimat) im Kasten um x/z mit Umkreis r — der EINE Raster
+    // jedes Lesers, der auf Wasser wartet; `hat(key)` sagt, ob die Kachel liegt. → die fehlenden Schlüssel (rein)
+    function hydroKastenLuecke(hat, size, x, z, r) {
+        const half = size / 2;
+        const [r0x, r1x] = [Math.floor((x - r + half) / size), Math.floor((x + r + half) / size)];
+        const [r0z, r1z] = [Math.floor((z - r + half) / size), Math.floor((z + r + half) / size)];
+        const aus = [];
+        for (let rx = r0x; rx <= r1x; rx++)
+            for (let rz = r0z; rz <= r1z; rz++) if ((rx || rz) && !hat(rx + "," + rz)) aus.push(rx + "," + rz);
+        return aus;
+    }
+    // DER NERV DES KASTENS: kam das Versprechen der `bestellt` Kacheln eines Kastens, fehlt dort keine mehr (`fehlt`, gezählt mit
+    // `hydroKastenLuecke`). O(Kacheln des Kastens) auf den Schlüsseln, die der Leser ohnehin fragt. Schwelle 0 (Cesium 2019: das Ziel
+    // steht, wenn SEINE Kacheln stehen). → null (hält) oder der Grund
+    function hydroKastenHaelt(fehlt, bestellt) {
+        if (!Number.isFinite(fehlt) || !Number.isFinite(bestellt)) return "Wasser-Kasten ohne endliche Zahl (" + fehlt + " fehlen, " + bestellt + " bestellt)"; // prettier-ignore
+        if (fehlt > 0) return fehlt + " von " + bestellt + " bestellten Kacheln des Kastens fehlen, nachdem ihr Versprechen kam";
+        return null;
+    }
+    // (rein) der Selbsttest des Kastens → [] oder die Fehler beim Namen: der Kasten um die Heimat zählt die Heimat nie, ein Kasten
+    // 1 577 m fern (das Dorf -778 | 1 365) nennt nur seine eigenen Kacheln, nie die der Welt; ein Kasten mit fehlenden Kacheln feuert
+    // den Nerv beim Namen, ein gekachelter hält still
+    function hydroKastenSelbsttest() {
+        const f = [];
+        const S = new Set(["1,0", "-1,0"]);
+        const hat = (k) => S.has(k);
+        const heim = hydroKastenLuecke(hat, 512, 0, 0, 300);
+        if (heim.length !== 6 || heim.includes("0,0") || heim.includes("1,0")) f.push("der Kasten um die Heimat nennt " + heim.join(" ") + " statt der 6 fehlenden ohne 0,0"); // prettier-ignore
+        const fern = hydroKastenLuecke(hat, 512, -778, 1365, 100);
+        if (fern.join(" ") !== "-2,2 -2,3 -1,2 -1,3") f.push("der ferne Kasten nennt " + fern.join(" ") + " statt -2,2 -2,3 -1,2 -1,3");
+        if (!/2 von 3 bestellten/.test(hydroKastenHaelt(2, 3) || "")) f.push("ein Kasten mit fehlenden Kacheln feuert den Nerv nicht beim Namen"); // prettier-ignore
+        if (hydroKastenHaelt(0, 3)) f.push("ein gekachelter Kasten feuert: " + hydroKastenHaelt(0, 3));
+        return f;
+    }
     // DER NERV DES STANDS (A12): wo ein Körper auf die Decke gesetzt wird, liegt seine Unterkante höchstens `standM` (2 cm) unter
     // der Fläche, die das Bild zeichnet — `sinkt` (m unter der gezeichneten Fläche), `bild` (die gezeichnete Dicke dort, m). O(1)
     // auf dem Wert, den der Setzer ohnehin rechnet. → null (hält) oder der Grund
@@ -13943,6 +13978,9 @@
         schneeOffen: schneeOffen,
         ueberdachungHaelt: ueberdachungHaelt,
         ueberdachungSelbsttest: ueberdachungSelbsttest,
+        hydroKastenLuecke: hydroKastenLuecke,
+        hydroKastenHaelt: hydroKastenHaelt,
+        hydroKastenSelbsttest: hydroKastenSelbsttest,
         RELIEF_UNTER_SCHNEE: RELIEF_UNTER_SCHNEE,
         deckeTiefe: deckeTiefe,
         RELIEF_ZAHLEN: RELIEF_ZAHLEN,

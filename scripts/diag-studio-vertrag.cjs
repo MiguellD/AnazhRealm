@@ -1160,6 +1160,8 @@ function validateManifest(m, kern) {
             // A12, zweite Hälfte — DIE ÜBERDACHUNG (gelaende-core `unterDeckeGesetz`, EN 1991-1-3: unter einer Decke trägt der Grund
             // keinen Schnee): der Selbsttest ist leer; eine Reihe mit mehr Decken im Umkreis als Plätzen MUSS den Nerv beim Namen feuern.
             check("gelaende-core.js: unter einer Decke liegt kein Schnee (ueberdachungSelbsttest leer)", G.ueberdachungSelbsttest().length === 0, G.ueberdachungSelbsttest().join(" · ")); // prettier-ignore
+            // B1d — DAS WASSER EINES KASTENS (Cesium 2019: nur die Kacheln des Ziels): der Selbsttest ist leer, ein Kasten mit fehlenden Kacheln feuert den Nerv
+            check("gelaende-core.js: ein Leser wartet auf das Wasser seines Kastens (hydroKastenSelbsttest leer)", G.hydroKastenSelbsttest().length === 0, G.hydroKastenSelbsttest().join(" · ")); // prettier-ignore
             const voll = G.ueberdachungHaelt(40, 32);
             check("SELBST-TEST: 40 Decken im Umkreis bei 32 Plätzen feuern ueberdachungHaelt beim Namen", /8 von 40 Decken/.test(voll || ""), String(voll)); // prettier-ignore
             // B1b — DIE FLÄCHE IST FUNKTION (gelaende-core `flaecheDerSpalte`, Epic 2020 MIN_FLOOR_DIST 1,9 cm): der Selbsttest ist leer;
