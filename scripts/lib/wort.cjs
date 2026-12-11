@@ -424,6 +424,9 @@ function geraetSitzt(F, geraet, jetzt = Date.now()) {
     for (const m of F.gelesen.values()) for (const [k, um] of m) if (k.toLowerCase().endsWith(hier) && jetzt - um < WORT_SITZT_MS && istKoordinator({ autor: k.split("@")[0] })) return true; // prettier-ignore
     return false;
 }
+// (werkzeug1, A39e) DER LESER SITZT AM GERÄT (rein): hört der Koordinator von `koordinator@<gerät>` an diesem Gerät — das Gerät ist der
+// Meister oder hat eine Sitzung — oder vertritt ihn der Meister an einem anderen? Nur im ersten Fall öffnet sich ein Pfad dieses Geräts beim Leser
+const leserAmGeraet = (F, geraet, jetzt = Date.now()) => istMeisterGeraet(geraet) || geraetSitzt(F, geraet, jetzt);
 // die Geräte, deren Worte an den Koordinator der Meister hört (rein): jedes adressierte `koordinator@<gerät>` ohne Sitzung
 function wortVertritt(F, jetzt = Date.now()) {
     const g = new Set();
@@ -888,11 +891,31 @@ const rufDatei = (o) => { const t = rufDateiTraeger(o); return t && /\.(png|jpe?
 // Bilder liegen, über den Raum reisen die Zahl und EIN Bild. → die Zahl der gefallenen Pfade (rein bis auf die Träger der Antwort)
 const BILD_VON = Object.freeze({ tiefe: 4, breite: 64 });
 const tuerGleich = (a, b) => { const [x, y] = [a, b].map((t) => /^(\S+)(?: :(\d+))?/.exec(String(t || "")) || []); return !!x[1] && x[1].toLowerCase() === String(y[1] || "").toLowerCase() && (!x[2] || !y[2] || x[2] === y[2]); }; // prettier-ignore
-function bildVon(o, { tuer, kam = false, kamPfad = null } = {}) {
+// (werkzeug1, A39e) DER PFAD IM TEXT GILT NUR AM GERÄT SEINES LESERS (FUND 11793f170f: `satz`, `schirm`, `bild --geraet omen` nannten
+// der Radeon D:/omen/wt/offen/artifacts/werkbank/…, `dort` druckte die Ausgabe der OMEN roh): jeder absolute Pfad in einem Text einer
+// fernen Antwort wird der Pfad hier, wenn seine Datei mitreiste (`kamDort` → `kamPfad`), sonst sein Ort im Baum mit der Tür, an der er
+// liegt — nie ein Pfad, der hier ins Leere zeigt. Band: Waldo, Wyant, Wollrath, Kendall 1994 (Sun TR-94-29) — Schwelle 0 fremde Pfade. (rein)
+const PFAD_IM_TEXT = /(?<![\w/\\.])(?:[A-Za-z]:[\\/]|\/(?:home|Users|mnt)\/)[^\s"'`„“|,;()[\]<>]*[^\s"'`„“|,;()[\]<>.:…]/g;
+const pfadEins = (p) => String(p || "").split("\\").join("/");
+function pfadeAmLeser(s, { tuer, kamPfad = null, kamDort = null }) {
+    return String(s).replace(PFAD_IM_TEXT, (p) => {
+        const q = pfadEins(p);
+        // nur der Pfad einer DATEI (Bild, Seite, Log, Stand) — ein Baum ohne Endung ist ein Name des Geräts (`baum`, Heim), kein Leseort
+        if (!/\.[A-Za-z0-9]{2,5}$/.test(q) || (kamPfad && q === pfadEins(kamPfad))) return p;
+        if (kamDort && kamPfad && q === pfadEins(kamDort)) return pfadEins(kamPfad);
+        const r = /\/((?:artifacts|scripts|worlds|referenz|vision|docs|ablage)\/.*)$/.exec(q);
+        return `${r ? r[1] : q.split("/").pop()} (an ${tuer})`;
+    });
+}
+function bildVon(o, { tuer, kam = false, kamPfad = null, kamDort = null } = {}) {
     let fiel = 0;
+    const text = (v) => (!kam && typeof v === "string" && v.length < 200000 ? pfadeAmLeser(v, { tuer, kamPfad, kamDort }) : v);
     const geh = (x, t) => {
         if (!x || typeof x !== "object" || t > BILD_VON.tiefe) return;
-        if (Array.isArray(x)) return void x.slice(0, BILD_VON.breite).forEach((y) => geh(y, t + 1));
+        if (Array.isArray(x)) {
+            for (let i = 0; i < Math.min(x.length, BILD_VON.breite); i++) if (typeof x[i] === "string") x[i] = text(x[i]);
+            return void x.slice(0, BILD_VON.breite).forEach((y) => geh(y, t + 1));
+        }
         if (typeof x.datei === "string" && /\.(png|jpe?g|json)$/i.test(x.datei)) {
             const selbst = typeof x.tuer === "string" ? x.tuer : null;
             const grund = !(kam || (kamPfad && x.datei === kamPfad)) ? `das Bild blieb an der Tür ${tuer} (${x.datei}) — hier liegt es nicht, gelesen wird es nie` : selbst && !tuerGleich(selbst, tuer) ? `NERV bildVon: das Bild nennt die Tür ${selbst}, gerufen war ${tuer}` : null; // prettier-ignore
@@ -902,7 +925,11 @@ function bildVon(o, { tuer, kam = false, kamPfad = null } = {}) {
             }
             if (x.tuer === undefined) x.tuer = tuer;
         }
-        for (const [k, v] of Object.entries(x)) if (k !== "fern" && v && typeof v === "object") geh(v, t + 1);
+        for (const [k, v] of Object.entries(x)) {
+            if (k === "fern" || k === "fernDatei" || k === "dort" || k === "fracht") continue; // die Fracht trägt Pfade dort als SCHLÜSSEL, raum-halter bildet sie auf hier ab
+            if (typeof v === "string") x[k] = text(v);
+            else if (v && typeof v === "object") geh(v, t + 1);
+        }
     };
     geh(o, 0);
     return fiel;
@@ -923,6 +950,16 @@ function bildVonSelbsttest() {
     if (bildVon(v, { tuer: "OMEN :4851", kam: true }) !== 1 || v.datei !== null || !/^NERV bildVon/.test(v.dateiFehlt)) f.push(`der Nerv feuert nicht: ${JSON.stringify(v)}`); // prettier-ignore
     const s = { datei: "x.png", tuer: "OMEN :4851" };
     if (bildVon(s, { tuer: "OMEN", kam: true }) !== 0 || s.datei !== "x.png") f.push(`der Nerv feuert ohne Bruch: ${JSON.stringify(s)}`);
+    // (A39e) der Pfad im TEXT einer fernen Antwort: die mitgereiste Datei wird der Pfad hier, jeder andere nennt Ort im Baum und Tür,
+    // ein Baum ohne Endung bleibt; lokal bleibt alles — die Mutante „der Pfad reist“ (der Text ungefiltert) feuert
+    const tx = { aus: "BILD D:\\omen\\wt\\offen\\artifacts\\werkbank\\schirm-4851.jpg · Seite D:/omen/wt/offen/artifacts/meister/m.html.", zeilen: ["Mappe C:/Users/x/AnazhRealm-OMEN/AnazhRealm-mess/artifacts/a-mappe.html", "Baum D:/omen/wt/offen"], b: "D:/omen/wt/offen/artifacts/werkbank/s.png", fernDatei: { dort: "D:/omen/wt/offen/artifacts/werkbank/s.png", hier: "C:/hier/fern-omen-s.png" } }; // prettier-ignore
+    bildVon(tx, { tuer: "OMEN :4851", kamPfad: "C:/hier/fern-omen-s.png", kamDort: "D:/omen/wt/offen/artifacts/werkbank/s.png" });
+    const fremd = (v) => /[A-Za-z]:[\\/](?!hier\/)/.test(v.replace("Baum D:/omen/wt/offen", ""));
+    if (fremd(tx.aus) || !tx.aus.includes("artifacts/werkbank/schirm-4851.jpg (an OMEN :4851)") || !/artifacts\/meister\/m\.html \(an OMEN :4851\)\.$/.test(tx.aus)) f.push(`pfad-reist: der Text der fernen Antwort nennt einen Pfad dort: ${tx.aus}`); // prettier-ignore
+    if (fremd(tx.zeilen.join(" ")) || tx.zeilen[1] !== "Baum D:/omen/wt/offen" || tx.b !== "C:/hier/fern-omen-s.png" || tx.fernDatei.dort !== "D:/omen/wt/offen/artifacts/werkbank/s.png") f.push(`pfad-reist: Zeilen, Baum oder mitgereiste Datei: ${JSON.stringify(tx)}`); // prettier-ignore
+    const lo = { aus: "BILD D:/omen/wt/offen/artifacts/werkbank/x.jpg" };
+    if (bildVon(lo, { tuer: "Radeon :4496", kam: true }) !== 0 || lo.aus !== "BILD D:/omen/wt/offen/artifacts/werkbank/x.jpg") f.push(`pfad-reist: lokal wurde der Text umgeschrieben: ${lo.aus}`); // prettier-ignore
+    if (!fremd("BILD D:/omen/wt/offen/artifacts/werkbank/x.jpg")) f.push("die Mutante „der Pfad reist“ blieb still");
     return f;
 }
 
@@ -1059,7 +1096,7 @@ function raumRufEinmal({ broker, host, weg, nutzlast, autor, baum, ablage, port 
             }
             o.fern = { geraet: host, wache: m.peerId, quittiert, ms: w.ms, hin, her: korb.n || 1, glieder: rundwegGlieder({ ...uhr, ende: Date.now() }), ...(wieder ? { wieder } : {}) }; // prettier-ignore
             // das Bild gilt hier nur, wenn es mitreiste (`bildVon`, FUND f79a9167fc): jeder andere Pfad der Antwort ist ein Pfad der Tür dort
-            bildVon(o, { tuer: `${GERAETE[host] || host}${port ? ` :${port}` : ""}`, kamPfad: o.fernDatei ? o.fernDatei.hier : null });
+            bildVon(o, { tuer: `${GERAETE[host] || host}${port ? ` :${port}` : ""}`, kamPfad: o.fernDatei ? o.fernDatei.hier : null, kamDort: o.fernDatei ? o.fernDatei.dort : null }); // prettier-ignore
             return ende(null, o);
             });
         };
@@ -1996,4 +2033,4 @@ function briefReiseSelbsttest(mutante = null) {
     return f;
 }
 
-module.exports = { RAUM_RUF, wegReist, wegTauscht, HEIM_TUEREN, istMeister, heimTausch, TUER_LAEDT, tuerWegAbsage, rufReist, blobKennung, hunksAus, hunksAnwenden, tauschAenderung, tauschZusammen, gitBlobe, catFileTeilen, GERAETE, geraetAufloesen, wacheVon, rufPacken, rufSammeln, rufDatei, bildVon, bildVonSelbsttest, raumRuf, rundwegGlieder, rufAntwort, rufBedienen, raumRufSelbsttest, halterVon, halterAuf, halterZeile, halterGesetz, hunksDerBasis, bereichAbbilden, hunksStossen, HALTER, halterSelbsttest, halterGitSelbsttest, HALTER_MUTANTEN, GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, leserGeraet, leserGeist, wortTaub, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortFuerDoppel, wortFlut, koordKlasse, koordStoss, koordGriff, stossZeile, stossTeile, stossEreignisse, ohrLehenNimm, ohrLehenHaelt, ohrLehenDatei, stossFaellig, stossLetzt, lebenSeit, LEBEN, KOORD, istKoordinator, wortOhr, wortErbe, wortZuLang, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer, FALL, fallSchluessel, fallOffen, BRIEF_REISE, BRIEFE_ORT, briefSieben, briefeLegen, briefeProjizieren }; // prettier-ignore
+module.exports = { RAUM_RUF, wegReist, wegTauscht, HEIM_TUEREN, istMeister, heimTausch, TUER_LAEDT, tuerWegAbsage, rufReist, blobKennung, hunksAus, hunksAnwenden, tauschAenderung, tauschZusammen, gitBlobe, catFileTeilen, GERAETE, geraetAufloesen, wacheVon, rufPacken, rufSammeln, rufDatei, bildVon, bildVonSelbsttest, raumRuf, rundwegGlieder, rufAntwort, rufBedienen, raumRufSelbsttest, halterVon, halterAuf, halterZeile, halterGesetz, hunksDerBasis, bereichAbbilden, hunksStossen, HALTER, halterSelbsttest, halterGitSelbsttest, HALTER_MUTANTEN, GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, leserAmGeraet, leserGeraet, leserGeist, wortTaub, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortFuerDoppel, wortFlut, koordKlasse, koordStoss, koordGriff, stossZeile, stossTeile, stossEreignisse, ohrLehenNimm, ohrLehenHaelt, ohrLehenDatei, stossFaellig, stossLetzt, lebenSeit, LEBEN, KOORD, istKoordinator, wortOhr, wortErbe, wortZuLang, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer, FALL, fallSchluessel, fallOffen, BRIEF_REISE, BRIEFE_ORT, briefSieben, briefeLegen, briefeProjizieren }; // prettier-ignore
