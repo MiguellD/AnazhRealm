@@ -340,8 +340,8 @@ function folgeSchwundUrteil(vor, nach, gewartetMs = 0) {
 // intensity 1 in period 5 s, darüber eskaliert der Supervisor statt zu kreisen: EIN Abgleich je Schwund, dann ROT
 const ABGLEICH = Object.freeze([
     Object.freeze({ familien: ["bewohner", "bewohner-satz", "tafel-gedeckn"], leser: "_bewohnerFortAlle", was: "die Leute der wachen Orte" }), // prettier-ignore
-    Object.freeze({ familien: ["_verkehrGespannTakt", "wagen"], leser: "_verkehrWagenNeu", was: "die Wagen der Orte" }),
-    Object.freeze({ familien: ["tier", "vogel", "fisch"], leser: "_tiereNeu", was: "die Tiere" }),
+    Object.freeze({ familien: ["_verkehrGespannTakt", "_tickVerkehr", "wagen"], leser: "_verkehrWagenNeu", was: "die Wagen der Orte" }),
+    Object.freeze({ familien: ["tier", "tier-satz", "vogel", "fisch"], leser: "_tiereNeu", was: "die Tiere" }),
     Object.freeze({ familien: ["spieler"], leser: "_spielerLeibNeu", was: "der Leib des Spielers" }),
     Object.freeze({ familien: ["voxelChunk", "bodenSatz", "wasserSatz"], leser: "_bodenNeu", was: "der Boden am Ort" }),
     // die gebaute Welt: Bauten (Foundry, Karten, Streu, Host-Bauplan), die Arena ihrer Instanzen, Wiese, Ferne, Rauch, Tore
@@ -368,8 +368,11 @@ function abgleichPlan(fehlt) {
         else (je.get(z) || je.set(z, []).get(z)).push(k);
     }
     const welt = [...je.keys()].find((z) => z.leser === "_kernWeltAmOrt");
-    const bauer = (welt ? [welt] : [...je.keys()]).map((z) => ({ leser: z.leser, was: z.was, klassen: welt ? [...je.values()].flat() : je.get(z) })); // prettier-ignore
-    return { bauer, ohne };
+    // ruft der Plan die gebaute Welt am Ort, trägt ihr Abschied und ihre Ankunft JEDE Klasse des Orts — auch eine ohne eigene Zeile
+    // (Folge :4496 11.12. 14:54: „kein Bauer für tier-satz“ ROT neben „die Welt ist ganz“); Richter bleibt das Urteil nach dem Bauer.
+    // Erlang/OTP one_for_one (Armstrong 2003): ein Neustart, der trägt, ist kein Fehler — erst der Schwund danach eskaliert
+    if (welt) return { bauer: [{ leser: welt.leser, was: welt.was, klassen: [...je.values()].flat().concat(ohne) }], ohne: [] };
+    return { bauer: [...je.keys()].map((z) => ({ leser: z.leser, was: z.was, klassen: je.get(z) })), ohne };
 }
 const fehltZeile = (fehlt) => fehlt.slice(0, 5).map(([k, v, n]) => `${k} ${v} → ${n}`).join(", ") + (fehlt.length > 5 ? ` … ${fehlt.length}` : ""); // prettier-ignore
 // der Bauer in der Seite (ein Akt `/eval`): je Leser des Plans sein Ruf, seine Zeile zurück; ein Leser, den der Stamm nicht trägt, ist
