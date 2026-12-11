@@ -1,0 +1,17 @@
+Suchweg 1012r, Luecke 1: Bergsee im tiefen Winter mit fester Kamera (11.12.2026, 08:56 bis etwa 09:30 Zuercher Zeit)
+
+Vorgabe: /workspace voll, alle Downloads und Arbeitsdateien unter /var/tmp/koordi-arbeit/1012r. Nichts geloescht.
+
+1. Bekannt und ausgeschlossen: Tarfala (Bolin Centre, CC BY 4.0, nur Mai bis Oktober beziehungsweise ice-on/ice-off im Herbst, https://bolin.su.se/data/v7/?k=Ice-off+Ice-on), Zenodo 15666188 (nur ice_on/ice_off), Photi-LakeIce (keine Lizenz, https://arxiv.org/abs/2002.07875).
+2. Websuche nach weiteren Seekamera- und Gletscherkamera-Datensaetzen (Zenodo, PANGAEA, Figshare, Dryad, EnviDat): LI-CCR (nur MODIS-Daten), Figshare 19424801 (Phaenologiedaten ohne Bilder), Zenodo-Schneeindex 3966998 (nur CSV), Monimet-Kameras Finnland (Zenodo, CC BY, aber Wald- und Kuestenansichten, kein Bergsee). Kein weiterer freier Datensatz mit Seebildern ueber den Winter gefunden.
+3. USGS-NIMS-Kameras (API api.waterdata.usgs.gov/nims/v0): Kameraliste (1459 Kameras) nach Seen, Stauseen und Hochgebirge durchsucht, aktuelle Vorschaubilder gesichtet:
+   - CO_Grand_Lake_Outlet_Blw_Chipmunk_Ln_at_Grand_Lk: Kamera erst seit 30.10.2026, nur Nov/Dez 2026, kein Zufrieren und Aufbrechen ueber einen Winter, nicht brauchbar.
+   - MT_Lake_Koocanusa_at_International_Boundary: erst seit 05.11.2026, Stausee, nicht brauchbar.
+   - AK_Tyee_Lake_Outlet_near_Wrangell: Kamera seit 02.11.2022, ein Bild pro Tag, Winter 2023/24 mit Zufrieren, Schnee auf dem Eis und Aufbruch. TREFFER.
+4. Tyee Lake: Dateiliste je Monat November 2022 bis November 2026 (1468 Eintraege), Stichproben alle 30 Tage mit HTTP-HEAD auf Abrufbarkeit (belege/verfuegbarkeit_alle_30_tage_tyee.txt), Vorschau Winter 2023/24 und Winter 2022/23 (Winter 2022/23 verworfen: beschlagene Linse, Gegenlicht).
+5. Alle 202 Tagesbilder vom 01.11.2023 bis 20.05.2024 in voller Groesse geladen (rund 14 MB), je Bild Helligkeit gemessen und Wiederholungen erkannt (96 verschiedene Bilder, Stillstand 18.11.2023 bis 08.01.2024).
+6. Auswahl: 24 Bilder, je erster Tag eines Bildblocks, dichter um das Zufrieren (13., 17., 18., 19., 20.01.2024) und um den Aufbruch (17.04. bis 05.05.2024), sonst etwa alle 1 bis 2 Wochen; Kontaktbogen und Einzelansichten gesichtet.
+7. Blickpruefung: ORB + RANSAC von Bild zu Bild, Kette aufsummiert; Schritt November 2023 nach Januar 2024 ueber Zwischenbilder (ANTWORT.md).
+8. Lizenz: USGS Copyrights and Credits (Kopie in belege), mit demselben Vorbehalt wie in den frueheren USGS-Lieferungen.
+
+Nicht getan: keine Logins, Captchas oder Browser-Pruefseiten umgangen. Nichts zugestellt.

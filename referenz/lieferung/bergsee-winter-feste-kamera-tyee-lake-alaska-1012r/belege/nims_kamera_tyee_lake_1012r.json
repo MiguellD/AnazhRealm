@@ -1,0 +1,30 @@
+{
+ "camId": "AK_Tyee_Lake_Outlet_near_Wrangell",
+ "nwisId": "15019990",
+ "camName": "Tyee Lake Outlet near Wrangell",
+ "camDesc": "Tyee Lake Outlet near Wrangell, AK\n\nMonitoring location 15019990 is associated with a STREAM in CITY AND BOROUGH OF WRANGELL, ALASKA. Current conditions of DCP BATTERY VOLTAGE and GAGE HEIGHT are available. Water data back to 1979 are available online.\n\nThis camera is telemetered by satellite and updates at approximately 19:00 UTC (+/- 60 minutes) each day. ",
+ "lat": "56.1996415",
+ "lng": "-131.5083622",
+ "stateAbrv": "AK",
+ "tz": "US/Alaska",
+ "defaultPCode": "00065",
+ "createdDate": "2022-11-02T20:13:45.925Z",
+ "modifiedDate": "2026-11-24T21:32:19.982Z",
+ "newestImageDT": "2026-11-23T20:00:03.000Z",
+ "TL_enabled": true,
+ "TL_lastGeneratedDT": "2026-11-23T20:00:47.589Z",
+ "TL_lastImageUsedDT": "2026-11-23T20:00:03.000Z",
+ "hideCam": false,
+ "overlayDir": "https://usgs-nims-images.s3.amazonaws.com/overlay/AK_Tyee_Lake_Outlet_near_Wrangell/",
+ "thumbDir": "https://usgs-nims-images.s3.amazonaws.com/thumbnail/AK_Tyee_Lake_Outlet_near_Wrangell/",
+ "smallDir": "https://usgs-nims-images.s3.amazonaws.com/720/AK_Tyee_Lake_Outlet_near_Wrangell/",
+ "tlDir": "https://usgs-nims-images.s3.amazonaws.com/timelapse/AK_Tyee_Lake_Outlet_near_Wrangell/",
+ "ingest": {
+  "period": "247",
+  "intr": 61,
+  "specificArr": [
+   "20:00"
+  ]
+ },
+ "locus": "aws"
+}

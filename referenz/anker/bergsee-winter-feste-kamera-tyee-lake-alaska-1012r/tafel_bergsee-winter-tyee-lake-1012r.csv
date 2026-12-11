@@ -1,0 +1,25 @@
+datum_utc;ortszeit;zeitstempel_utc;datei;aufloesung;helligkeit_mittel_eigene_messung;helligkeit_std_eigene_messung;ueberbelichtet_prozent_eigene_messung;seezustand_sichtung
+2023-11-01;12:00 AKDT;2023-11-01T20-00-02Z;AK_Tyee_Lake_Outlet_near_Wrangell___2023-11-01T20-00-02Z.jpg;1296x960;93.4;75.3;11.2;offen, spiegelnd, kein Schnee am Ufer, Bergflanken braun-gruen
+2023-11-06;11:00 AKST;2023-11-06T20-00-02Z;AK_Tyee_Lake_Outlet_near_Wrangell___2023-11-06T20-00-02Z.jpg;1296x960;94.4;70.8;11.3;offen, Dunst, kein Schnee am Ufer, Berge mit Wolken
+2023-11-18;11:00 AKST;2023-11-18T20-00-22Z;AK_Tyee_Lake_Outlet_near_Wrangell___2023-11-18T20-00-22Z.jpg;1296x960;96.8;71.8;9.8;"offen, Neuschnee auf den Bergflanken und am Ufer; letztes Bild vor dem Stillstand der Kamera (siehe ANTWORT.md)"
+2024-01-13;11:00 AKST;2024-01-13T20-00-06Z;AK_Tyee_Lake_Outlet_near_Wrangell___2024-01-13T20-00-06Z.jpg;1296x960;94.6;75.7;11.3;offen, Sonne spiegelt im Wasser, Schnee auf Dach und Ufer, Berge verschneit
+2024-01-17;11:00 AKST;2024-01-17T20-00-07Z;AK_Tyee_Lake_Outlet_near_Wrangell___2024-01-17T20-00-07Z.jpg;1296x960;97.5;76.7;9.6;offen mit Gegenlicht, am Ufer erste Eisbildung moeglich (Gegenlicht erschwert die Sicht), tiefer Schnee auf Dach
+2024-01-18;11:00 AKST;2024-01-18T20-00-07Z;AK_Tyee_Lake_Outlet_near_Wrangell___2024-01-18T20-00-07Z.jpg;1296x960;97.5;65.6;7.3;Wasser mit hellen Eisschollen und Eisflaechen, Schnee am Ufer
+2024-01-19;11:00 AKST;2024-01-19T20-00-15Z;AK_Tyee_Lake_Outlet_near_Wrangell___2024-01-19T20-00-15Z.jpg;1296x960;93.3;49.9;0.0;Eisdecke mit Rissen, Schnee darauf, Ufer weiss
+2024-01-20;11:00 AKST;2024-01-20T20-00-03Z;AK_Tyee_Lake_Outlet_near_Wrangell___2024-01-20T20-00-03Z.jpg;1296x960;94.0;47.0;0.0;ganze Seeflaeche weiss, Schnee auf dem Eis
+2024-02-07;11:00 AKST;2024-02-07T20-00-02Z;AK_Tyee_Lake_Outlet_near_Wrangell___2024-02-07T20-00-02Z.jpg;1296x960;111.5;78.8;10.0;weisse Eisflaeche mit Schnee, Gegenlicht
+2024-02-13;11:00 AKST;2024-02-13T20-00-03Z;AK_Tyee_Lake_Outlet_near_Wrangell___2024-02-13T20-00-03Z.jpg;1296x960;91.4;65.9;5.9;geschlossene weisse Eisflaeche, Sonne tief
+2024-02-20;11:00 AKST;2024-02-20T20-00-02Z;AK_Tyee_Lake_Outlet_near_Wrangell___2024-02-20T20-00-02Z.jpg;1296x960;110.2;78.7;6.5;geschlossene weisse Eisflaeche, Dach mit weniger Schnee
+2024-02-26;11:00 AKST;2024-02-26T20-00-02Z;AK_Tyee_Lake_Outlet_near_Wrangell___2024-02-26T20-00-02Z.jpg;1296x960;106.1;76.4;3.1;geschlossene weisse Eisflaeche mit Schneeresten auf dem Dach
+2024-03-04;11:00 AKST;2024-03-04T20-00-08Z;AK_Tyee_Lake_Outlet_near_Wrangell___2024-03-04T20-00-08Z.jpg;1296x960;101.3;74.2;5.8;Eisflaeche weiss, Schnee auf Dach
+2024-03-16;12:00 AKDT;2024-03-16T20-00-02Z;AK_Tyee_Lake_Outlet_near_Wrangell___2024-03-16T20-00-02Z.jpg;1296x960;109.3;74.9;9.7;Eisflaeche weiss, Schnee am Ufer schmilzt, Dach aper
+2024-03-22;12:00 AKDT;2024-03-22T20-00-16Z;AK_Tyee_Lake_Outlet_near_Wrangell___2024-03-22T20-00-16Z.jpg;1296x960;118.9;85.7;15.3;Eisflaeche weiss, Ufer teils aper
+2024-03-28;12:00 AKDT;2024-03-28T20-00-13Z;AK_Tyee_Lake_Outlet_near_Wrangell___2024-03-28T20-00-13Z.jpg;1296x960;118.8;84.7;14.0;Eisflaeche weiss, Ufer aper
+2024-04-04;12:00 AKDT;2024-04-04T20-00-02Z;AK_Tyee_Lake_Outlet_near_Wrangell___2024-04-04T20-00-02Z.jpg;1296x960;114.4;86.2;11.3;Eisflaeche hell, Ufer aper, Bergflanken verschneit
+2024-04-11;12:00 AKDT;2024-04-11T20-00-02Z;AK_Tyee_Lake_Outlet_near_Wrangell___2024-04-11T20-00-02Z.jpg;1296x960;121.0;78.5;7.8;Eisflaeche hell/grau, Ufer aper
+2024-04-17;12:00 AKDT;2024-04-17T20-00-05Z;AK_Tyee_Lake_Outlet_near_Wrangell___2024-04-17T20-00-05Z.jpg;1296x960;121.3;88.1;18.0;Eisflaeche hell, Randbereich dunkler (Aufweichen)
+2024-04-23;12:00 AKDT;2024-04-23T20-00-02Z;AK_Tyee_Lake_Outlet_near_Wrangell___2024-04-23T20-00-02Z.jpg;1296x960;107.6;75.3;6.5;Eisflaeche grau, Wasser am Rand sichtbar (Aufbruch beginnt)
+2024-04-29;12:00 AKDT;2024-04-29T20-00-02Z;AK_Tyee_Lake_Outlet_near_Wrangell___2024-04-29T20-00-02Z.jpg;1296x960;110.1;80.7;13.8;dunkle offene Wasserflaeche, Eisfeld rechts am Ufer
+2024-05-05;12:00 AKDT;2024-05-05T20-00-02Z;AK_Tyee_Lake_Outlet_near_Wrangell___2024-05-05T20-00-02Z.jpg;1296x960;103.7;68.7;7.1;offenes Wasser, dunkel, Dunst, Schnee auf hoeheren Flanken
+2024-05-11;12:00 AKDT;2024-05-11T20-00-02Z;AK_Tyee_Lake_Outlet_near_Wrangell___2024-05-11T20-00-02Z.jpg;1296x960;101.4;77.4;13.9;offenes Wasser, blau, Schnee auf hoeheren Flanken
+2024-05-17;12:00 AKDT;2024-05-17T20-00-02Z;AK_Tyee_Lake_Outlet_near_Wrangell___2024-05-17T20-00-02Z.jpg;1296x960;94.1;77.6;13.5;offenes Wasser, dunkel, Reste Schnee auf den Bergen

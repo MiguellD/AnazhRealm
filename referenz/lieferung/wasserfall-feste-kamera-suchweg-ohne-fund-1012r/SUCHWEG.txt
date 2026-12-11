@@ -1,0 +1,18 @@
+Suchweg 1012r, Luecke 2: klarer Bergwasserfall ueber die Jahreszeiten mit fester Kamera (11.12.2026, 08:56 bis 09:08 Zuercher Zeit)
+Ergebnis: KEIN freier Fund. Kein Lieferordner gebaut.
+
+1. USGS NIMS (API api.waterdata.usgs.gov/nims/v0, Kameraliste 1459 Kameras, 1013 mit Bildern seit 01.11.2026):
+   a) Namen mit Falls/Cascade/Spillway/Dam/Rapids/Gorge gesichtet (Vorschaubilder): MN_Pigeon_River_at_Middle_Falls_nr_Grand_Portage (Pegelblick auf Fluss mit Pegelhaus, kein Wasserfall; Blick wechselt zwischen den Jahreszeiten), MN_Big_Fork_River_at_Big_Falls (ruhiger Fluss), WI_Big_Rib_River_at_Rib_Falls (Wiese und Bruecke), OR_Willamette_River_below_Falls_at_Oregon_City (Innenraum mit Zimmerdecke), SD_Spearfish_Creek_at_Spearfish (Bachweg bei Nacht), MN_CLEARWATER_RIVER_AT_RED_LAKE_FALLS_MN (Nebel), AK_LOWE_R_AT_RUDLESTON_FALLS (Fluss an der Bruecke), AZ_Bright_Angel_Creek ... Ribbon Falls (dunkler Bach), AK_Glacial_Lake_SPILLWAY_VIEW und AK_Suicide_Basin_Spillway (Fels und Eisflaeche), NY_Beaver_Kill_Cooks_Falls, OH_Baker_Creek_at_Olmsted_Falls, NJ_Passaic_River_abv_Beatties_Dam_at_Little_Falls, NJ_Pequannock_River_at_Macopin_Intake_Dam (alle schon frueher als nicht passend oder bekannt eingestuft).
+   b) Alle 206 Kameras in den Gebirgsstaaten AK, CO, CA, ID, OR, WA, UT, MT, NV, NM, AZ, WY, NH, VT, ME, HI mit Bild von gestern gegen 12 Uhr Ortszeit in 6 Kontaktboegen gesichtet (wfscan_0.jpg bis wfscan_5.jpg, Liste wfscan_ids.json): keine Kamera zeigt einen Wasserfall oder eine Kaskade; nur Fluesse, Pegelbruecken, Wehre, Bergbaeche ohne Absturz (OR_North_Santiam_River_Down_stream zeigt eine Stromschnelle, aber ohne Fall).
+2. Websuche: Zenodo, Commons, NPS, NVE.
+   - Yosemite-Falls-Webcam (https://www.nps.gov/yose/photosmultimedia/webcams.htm): Bild kommt von der Yosemite Conservancy, laut Seite "courtesy of"; kein Archiv, Erlaubnis noetig, nicht frei.
+   - Wikimedia Commons "Frozen waterfalls" (https://commons.wikimedia.org/wiki/Category:Frozen_waterfalls): Einzelbilder verschiedener Autoren und Standpunkte, keine feste Kamera.
+   - Zenodo 18321323 (Waterfalls Worldwide): nur Koordinaten und Hoehen.
+   - Zenodo 4537700 (Weierbach, Luxemburg, Bachkamera Dez. 2020 bis Jul. 2022, Hyp. Proc. e15026): Bach am Pegel, kein Wasserfall; Lizenz am Datensatz nicht geprueft, weil der Inhalt nicht passt.
+   - HESS 28, 4085 (Fang et al. 2024, CC BY 4.0, Gebirgsbach in Suedchina, 20.07. bis 27.09.2022): nur 2,5 Sommermonate, keine Bilder als Datensatz verlinkt, kein Wasserfall.
+   - NVE (Varsom-Webkameras Isforhold, https://www.varsom.no/is/isvarsling/webkamera-isforhold): Seite liefert ohne Skript keinen Inhalt, kein Archiv und keine Lizenz am Bild gefunden. Nicht aufgenommen.
+   - PICRYL / NYPL: historische Drucke von Kaaterskill Falls und Multnomah Falls (gemeinfrei), aber keine Zeitreihe von fester Kamera.
+3. Beste bekannte Kandidaten, bereits frueher geliefert (nicht neu): Cohoes Falls 1012h (dunstig, 1280x800), Upper-Yosemite-Falls-Paar, Steelhead Falls (BLM-Zeitraffer).
+4. Naechste Ideen (nicht mehr in dieser Runde): Anfrage an die Yosemite Conservancy um Erlaubnis; PhenoCam-Standorte mit Wasserfall im Bild einzeln sichten; USGS-Hawaii- und Cascades-Kameras; einen Wasserfall mit eigenem Zeitraffer ueber den Winter selbst aufbauen (Kamera von NIMS faengt erst ab jetzt an) ist keine freie Fremdquelle.
+
+Nicht getan: keine Logins, Captchas oder Browser-Pruefseiten umgangen. Nichts zugestellt, nichts geloescht.
