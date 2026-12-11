@@ -880,6 +880,9 @@ function rufSammeln(korb, s) {
 const rufDateiTraeger = (o) => [o, o && o.ergebnis, o && o.innen].find((x) => x && typeof x === "object" && typeof x.datei === "string") || null; // prettier-ignore
 // (rein) die Datei, die ein Akt schrieb — nur ein Bild oder JSON dieses Akts reist mit
 const rufDatei = (o) => { const t = rufDateiTraeger(o); return t && /\.(png|jpe?g|json)$/i.test(t.datei) ? t.datei : null; }; // prettier-ignore
+// (rein, werkzeug1 A43) DER BELEG EINES BILDS — `<bild>.abnahme.json` neben jedem png UND jpg; EINE Regel für beide Enden des Raums und
+// die Hand. Gray & Reuter 1993 (Transaction Processing): ein Ergebnis ohne seinen Beleg ist nicht übergeben — 0 Bilder ohne Beleg
+const bildBelegPfad = (p) => (typeof p === "string" && /\.(jpe?g|png)$/i.test(p) ? p.replace(/\.(jpe?g|png)$/i, "") + ".abnahme.json" : null);
 // DAS BILD VON SEINER TÜR (reise1 9.12., FUND f79a9167fc: `reise --geraet omen` rechnete ΔBild aus Bildern, die am Gerät des RUFERS
 // lagen — die Tür dort schrieb ihre an Pfade, die nur dort gelten, über den Raum reist je Antwort EINE Datei). Ein Bild gilt beim Rufer
 // nur, wenn es von der Tür kam, an der sein Akt lief: an diesem Gerät (`kam` true) liegt die Datei der Tür hier; über den Raum nur die
@@ -1090,9 +1093,12 @@ function raumRufEinmal({ broker, host, weg, nutzlast, autor, baum, ablage, port 
                 fs.writeFileSync(aus, Buffer.from(w.datei.b64, "base64"));
                 const traeger = rufDateiTraeger(o);
                 if (traeger) traeger.datei = aus;
-                o.fernDatei = { dort: w.datei.name, hier: aus, bytes: w.datei.bytes };
-                // der Beleg des Bilds (`<bild>.abnahme.json`, werkbank.cjs `bildBeleg`) liegt neben ihm — so trägt `lande` ein Bild der fernen Tür
-                if (w.beleg && typeof w.beleg.b64 === "string" && /\.png$/i.test(aus)) fs.writeFileSync(aus.replace(/\.png$/i, "") + ".abnahme.json", Buffer.from(w.beleg.b64, "base64")); // prettier-ignore
+                // der Beleg des Bilds liegt neben ihm (`bildBelegPfad`, jpg wie png) — so trägt `lande` ein Bild der fernen Tür; kam keiner,
+                // nennt `fernDatei.beleg` null und der Griff sagt es in derselben Antwort (raum-halter.cjs `handBelegZeile`)
+                const belegHier = bildBelegPfad(aus);
+                const belegKam = !!(belegHier && w.beleg && typeof w.beleg.b64 === "string");
+                if (belegKam) fs.writeFileSync(belegHier, Buffer.from(w.beleg.b64, "base64"));
+                o.fernDatei = { dort: w.datei.name, hier: aus, bytes: w.datei.bytes, ...(belegHier ? { beleg: belegKam ? belegHier : null } : {}) }; // prettier-ignore
             }
             o.fern = { geraet: host, wache: m.peerId, quittiert, ms: w.ms, hin, her: korb.n || 1, glieder: rundwegGlieder({ ...uhr, ende: Date.now() }), ...(wieder ? { wieder } : {}) }; // prettier-ignore
             // das Bild gilt hier nur, wenn es mitreiste (`bildVon`, FUND f79a9167fc): jeder andere Pfad der Antwort ist ein Pfad der Tür dort
@@ -1114,7 +1120,7 @@ function rufAntwort(o, fehler, ms) {
             if (st.size <= RAUM_RUF.dateiMax) w.datei = { name: d, bytes: st.size, b64: fs.readFileSync(d).toString("base64") };
             else w.o.fernDateiZuGross = `${d}: ${st.size} B über ${RAUM_RUF.dateiMax} B — sie bleibt am Gerät`;
             // (tuer1) der Beleg eines Bilds reist mit ihm: bis hier lag `<bild>.abnahme.json` nur am Gerät der Tür, `lande` sah kein fernes Bild
-            const beleg = /\.png$/i.test(d) ? d.replace(/\.png$/i, "") + ".abnahme.json" : null;
+            const beleg = bildBelegPfad(d);
             if (w.datei && beleg && fs.existsSync(beleg)) w.beleg = { b64: fs.readFileSync(beleg).toString("base64") };
         } catch {
             /* der Akt nannte eine Datei, die nicht da ist: die Antwort reist ohne sie */
@@ -2033,4 +2039,4 @@ function briefReiseSelbsttest(mutante = null) {
     return f;
 }
 
-module.exports = { RAUM_RUF, wegReist, wegTauscht, HEIM_TUEREN, istMeister, heimTausch, TUER_LAEDT, tuerWegAbsage, rufReist, blobKennung, hunksAus, hunksAnwenden, tauschAenderung, tauschZusammen, gitBlobe, catFileTeilen, GERAETE, geraetAufloesen, wacheVon, rufPacken, rufSammeln, rufDatei, bildVon, bildVonSelbsttest, raumRuf, rundwegGlieder, rufAntwort, rufBedienen, raumRufSelbsttest, halterVon, halterAuf, halterZeile, halterGesetz, hunksDerBasis, bereichAbbilden, hunksStossen, HALTER, halterSelbsttest, halterGitSelbsttest, HALTER_MUTANTEN, GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, leserAmGeraet, leserGeraet, leserGeist, wortTaub, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortFuerDoppel, wortFlut, koordKlasse, koordStoss, koordGriff, stossZeile, stossTeile, stossEreignisse, ohrLehenNimm, ohrLehenHaelt, ohrLehenDatei, stossFaellig, stossLetzt, lebenSeit, LEBEN, KOORD, istKoordinator, wortOhr, wortErbe, wortZuLang, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer, FALL, fallSchluessel, fallOffen, BRIEF_REISE, BRIEFE_ORT, briefSieben, briefeLegen, briefeProjizieren }; // prettier-ignore
+module.exports = { RAUM_RUF, bildBelegPfad, wegReist, wegTauscht, HEIM_TUEREN, istMeister, heimTausch, TUER_LAEDT, tuerWegAbsage, rufReist, blobKennung, hunksAus, hunksAnwenden, tauschAenderung, tauschZusammen, gitBlobe, catFileTeilen, GERAETE, geraetAufloesen, wacheVon, rufPacken, rufSammeln, rufDatei, bildVon, bildVonSelbsttest, raumRuf, rundwegGlieder, rufAntwort, rufBedienen, raumRufSelbsttest, halterVon, halterAuf, halterZeile, halterGesetz, hunksDerBasis, bereichAbbilden, hunksStossen, HALTER, halterSelbsttest, halterGitSelbsttest, HALTER_MUTANTEN, GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, leserAmGeraet, leserGeraet, leserGeist, wortTaub, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortFuerDoppel, wortFlut, koordKlasse, koordStoss, koordGriff, stossZeile, stossTeile, stossEreignisse, ohrLehenNimm, ohrLehenHaelt, ohrLehenDatei, stossFaellig, stossLetzt, lebenSeit, LEBEN, KOORD, istKoordinator, wortOhr, wortErbe, wortZuLang, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer, FALL, fallSchluessel, fallOffen, BRIEF_REISE, BRIEFE_ORT, briefSieben, briefeLegen, briefeProjizieren }; // prettier-ignore
