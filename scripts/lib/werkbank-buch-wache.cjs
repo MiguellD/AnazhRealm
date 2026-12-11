@@ -15,7 +15,7 @@ async function buchWache() {
     const seit = Date.now();
     const manifest = JSON.parse(fs.readFileSync(path.join(root, "cores.manifest.json"), "utf8"));
     const baeume = new Map(); // pfad → { regung, stand, wacht, frist }
-    let ws = null, offen = false, gesendet = "", je = {}; // prettier-ignore
+    let ws = null, offen = false, gesendet = "", je = {}, gehoert = false, raumUm = null; // prettier-ignore
     // die Teilnehmer des Raums, wie der Dienst sie DIESEM Wächter nennt (welcome · peer-join · peer-leave), und die letzte Wunde des Raums
     const imRaum = new Set();
     let raumWunde = null;
@@ -486,7 +486,7 @@ async function buchWache() {
     // `werkbank.cjs <argv>` an seinem Gerät aus (`wacheBefehl`, der Code seines Baums, außerhalb jeder Sitzung); jeder andere Weg an seine Tür
     // (platz8) jede Antwort trägt den Halter des Raums (Name, seit wann, die wievielte Generation des Wächters, Abbrüche) — die FERN-Zeile des
     // Rufers zeigt, dass der Sockel über Landungen hinweg derselbe blieb
-    const halterKurz = () => { const h = HALTER_LIB().halterLesen(HALTER_LIB().halterDatei(broker)); return h && h.name ? { name: h.name, seit: h.seit, waechter: Number.isInteger(h.waechter) ? h.waechter : null, abbrueche: (h.abbrueche || []).length, code: h.code } : null; }; // prettier-ignore
+    const halterKurz = () => { const h = HALTER_LIB().halterLesen(HALTER_LIB().halterDatei(broker)); return h && h.name ? { name: h.name, seit: h.seit, waechter: Number.isInteger(h.waechter) ? h.waechter : null, abbrueche: (h.abbrueche || []).length, code: h.code, ...(wacheTod() ? { tod: wacheTod() } : {}) } : null; }; // prettier-ignore
     const tuerRufFern = (weg, last, wer) => Promise.resolve(weg === WL().RAUM_RUF.befehl ? wacheBefehl({ last: last || {}, wer, port: ort.tuer, sag }) : werkbankRuf(ort.tuer, weg, mappeSeiteFern(weg, last, wer, path.join(root, "artifacts", "werkbank", "mappe-fern")) || fernLast(weg, last), undefined, wer)).then((o) => (o && typeof o === "object" && !Array.isArray(o) ? Object.assign(o, { halter: halterKurz() }) : o)); // prettier-ignore
     // (platz8) jeder laufende Ruf zählt, bis seine Antwort ging — `gehe` wartet auf null
     const rufVonFern = (s, von) => {
@@ -502,7 +502,7 @@ async function buchWache() {
         // dieser Wächter wechselt seinen Code, ohne dass der Raum ihn gehen sieht (vorher 39 Wechsel der OMEN an einem Tag, je Landung einer)
         ws = HALTER_LIB().raumSockel(broker, { sag });
         ws.addEventListener("open", () => {
-            offen = true;
+            (offen = true), (gehoert = false);
             ws.send(JSON.stringify({ type: "join", room: WERK.raum, peerId: `wache-${require("os").hostname().slice(0, 20)}-${process.pid}` })); // prettier-ignore
             sag(`im Raum ${WERK.raum} am ${broker}`);
             sende(true);
@@ -517,6 +517,7 @@ async function buchWache() {
             } catch {
                 /* Daten, keine Befehle */
             }
+            if (m) (gehoert = true), (raumUm = Date.now()); // der Raum antwortet (A38: das Herz des Wächters, `wacheGesund`)
             if (m && m.type === "welcome" && Array.isArray(m.peers)) (imRaum.clear(), m.peers.slice(0, 64).forEach((p) => typeof p === "string" && imRaum.add(p))); // prettier-ignore
             if (m && m.type === "peer-join" && typeof m.peerId === "string") imRaum.add(m.peerId);
             // (tuer5) der Nachfolger ist im Raum (sein Stand kommt nach seinem ersten Abgleich, mit dem Beitritt): jetzt erst geht dieser
@@ -560,7 +561,7 @@ async function buchWache() {
             }
         });
         ws.addEventListener("close", () => {
-            offen = false;
+            (offen = false), (gehoert = false);
             imRaum.clear();
             setTimeout(verbinde, 1000); // der Halter lebt weiter oder startet neu — 1 s genügt
         });
@@ -589,7 +590,15 @@ async function buchWache() {
     } catch (e) {
         sag(`die Linie ohne Wache (${e.message}) — sie folgt dem Abgleich`);
     }
-    setInterval(() => sende(true), WERK.erneuernMs);
+    // DAS HERZ (A38): im Takt der Erneuerung, nur der Wächter des Zeichens — raumUm rückt, solange der Sockel offen ist und der Raum ihm seit
+    // dem Öffnen antwortete; die Folge (`wacheDa` → `wacheGesund`) hebt ihn, wenn es 45 s steht, obwohl sein Prozess lebt
+    const herzSchlag = () => {
+        if (offen && gehoert) raumUm = Date.now();
+        try {
+            if (JSON.parse(fs.readFileSync(WERK_ZEICHEN, "utf8")).pid === process.pid) fs.writeFileSync(WACHE_HERZ, JSON.stringify({ pid: process.pid, um: Date.now(), raumUm }));
+        } catch {}
+    };
+    setInterval(() => (sende(true), herzSchlag()), WERK.erneuernMs);
     // DER NERV DES BILDS (wache1, `bildLebt`): im Takt der Erneuerung EIN `/akt` der eigenen Tür — nur der sprechende Wächter, nie der
     // abgelöste; das Wort reist mit den Worten des Geräts (`sendeWorte`), der Koordinator wacht an `wort --warte` nur bei Rot auf
     let nerven = { bild: null, erdbau: null, verwaist: null, scheibe: null }, nervLaeuft = false; // prettier-ignore
