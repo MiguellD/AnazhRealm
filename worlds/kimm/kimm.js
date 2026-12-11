@@ -138,6 +138,18 @@
                 else w._sichtDerLuftmasse = (K) => (zustand.sichtM = w._atmoRechnung().sichtDerLuftmasse(K, zustand.lage, 0));
                 return STUDIO.buehne.wetter(STUDIO.buehne.wetterIst() || "sunny");
             }),
+        // DIE LUFT DER WELT (B14b): die Sichtweite in Metern, wie `lies` sie an der stehenden Welt nennt (β = 3,912 / Sicht, Koschmieder
+        // 1924) — das Studio rechnet die Luft mit DERSELBEN Zahl wie die Welt am selben Strahl, ohne den Umweg über eine Lage; null gibt
+        // dem Wirt sein eigenes Wetter zurück
+        sicht: (m) =>
+            op(() => {
+                const w = STUDIO.buehne.wirt;
+                if (!w || typeof w._atmoRechnung !== "function") throw new Error("DIE KIMM: die Bühne trägt keinen Wirt mit dem Gesetz der Sicht");
+                zustand.lage = null;
+                if (m == null) delete w._sichtDerLuftmasse, (zustand.sichtM = null);
+                else w._sichtDerLuftmasse = () => (zustand.sichtM = Number(m));
+                return STUDIO.buehne.wetter(STUDIO.buehne.wetterIst() || "sunny");
+            }),
     };
     AnazhHuelle.bruecke({
         welt: "kimm",
