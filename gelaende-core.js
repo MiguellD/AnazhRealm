@@ -8879,7 +8879,7 @@
         let nV = 0;
         for (let k = 2; k < kanten.length; k += 3) nV += kanten[k] ? 8 : 4;
         const [P, N, C, NZ, FZ, MT] = Array.from({ length: 6 }, () => new Float32Array(nV * 3));
-        const [MW, HS, SC, MU, ZU] = Array.from({ length: 5 }, () => new Float32Array(nV));
+        const [MW, HS, SC, MU, ZU, MO] = Array.from({ length: 6 }, () => new Float32Array(nV));
         // der Index in der Form, die `setIndex` aus einer Liste wählte (Uint16 bis 65 535 Ecken)
         const I = nV - 1 >= 65535 ? new Uint32Array((nV / 4) * 6) : new Uint16Array((nV / 4) * 6);
         let o = 0,
@@ -8890,6 +8890,7 @@
             sA = r.sch,
             mA = r.mul,
             zA = r.zun,
+            moA = r.moo,
             nZ = r.nZ,
             fZ = r.fZ;
         // die Ecke o: Lage, Quell-Vertex v (Farbe, Himmel, Schutt, die Normale außer am Vorhang); `morph`: Ziel, Code, Ziel-Normale
@@ -8917,6 +8918,7 @@
             SC[o] = sA[v];
             MU[o] = vorhang ? 0 : mA[v]; // der Vorhang steht senkrecht: keine Pfütze
             ZU[o] = zA[v];
+            MO[o] = vorhang ? 0 : moA[v]; // das Moos des Gesetzes (B15); der Vorhang steht senkrecht: kein Moos-Teppich
             o++;
         };
         const quad = () => {
@@ -8950,7 +8952,7 @@
             ecke(tax, tay - SKIRT, taz, a, false, true);
             quad();
         }
-        return { P, N, C, NZ, FZ, MT, MW, HS, SC, MU, ZU, I };
+        return { P, N, C, NZ, FZ, MT, MW, HS, SC, MU, ZU, MO, I };
     }
 
     // DIE VORLAGE EINES BODEN-BEREICHS IM SATZ (aus dem Stamm `_chunkSatzLege` · `_chunkSatzViertel` · `_chunkSatzHuelle`): je
@@ -9237,7 +9239,9 @@
         // wie der Schutthang), der Schatten aus der Normale, der Fleck wie am Sims — vor dem Fels: wo Fels und Schutt liegen, deckt
         // ihr Gewicht die Erde und ihr Moos.
         const km = moosKlima(L);
-        const moos = moosErde(L, P, N, H, C, n, feuchte, km, o.fuss);
+        // `moosW` je Vertex: das Gewicht des Teppichs × (1 − Fels), wie `felsStoffPunkt` `aus.moos` (der Kanal `aMoos`, B15)
+        const moosW = new Float32Array(n);
+        const moos = moosErde(L, P, N, H, C, n, feuchte, km, o.fuss, moosW);
         const W = new Float32Array(n);
         const KM = new Uint8Array(n);
         let EA = null;
@@ -9260,6 +9264,7 @@
             if (ea > 0) (EA || (EA = new Float32Array(n)))[i] = ea;
             const w = Math.max(H ? 1 - H[i] : 0, wr + ws);
             if (!(w > 0)) continue;
+            moosW[i] *= w < 1 ? 1 - w : 0;
             W[i] = w;
             jeder++;
             if (wr > 0 || (H && H[i] < 1)) {
@@ -9273,7 +9278,7 @@
                 sn++;
             }
         }
-        if (!jeder) return { schutt: SW, feuchte: undefined, moos };
+        if (!jeder) return { schutt: SW, feuchte: undefined, moos, moosW };
         const K = kante ? felsKruemmung(P, N, I, n, null, KM) : null;
         const fe = sn ? feuchte(sx / sn, sz / sn, sy / sn) : 0;
         const t = [0, 0, 0];
@@ -9295,7 +9300,7 @@
                 C[3 * i + 2] += (E[2] - t[2]) * e;
             }
         }
-        return { schutt: SW, feuchte: fe, moos };
+        return { schutt: SW, feuchte: fe, moos, moosW };
     }
     // DER BODEN UNTER DER DECKE (relief4, Wort des Schöpfers 5.12.: „beim Graben wird einfach das darübergelegte Pflaster wieder
     // drauf gelegt, nicht der echte Boden darunter"): wo ein Edit die Fläche des Gesetzes öffnet oder überschüttet, liegt das
@@ -9945,8 +9950,8 @@
     }
     // Das Moos der Erde eines Netzes (aus `felsStoff`): C ← Moos nach `moosDeckung` je Vertex unter dem Himmel (H ≥ 1). Die Feuchte
     // liest `feuchte(x, z, y)` auf dem Gitter über den Vertices (höchstens `MOOS.gitterMax`² Rufe), bilinear. → die Zahl der Vertices
-    // mit Moos.
-    function moosErde(L, P, N, H, C, n, feuchte, km, fuss) {
+    // mit Moos; `MW[i]` ← das Gewicht wm des Teppichs je Vertex (der Kanal `aMoos`, B15: die Wiese des Stoffs liest Grün × (1 − Moos)).
+    function moosErde(L, P, N, H, C, n, feuchte, km, fuss, MW) {
         let x0 = Infinity,
             x1 = -Infinity,
             z0 = Infinity,
@@ -9996,6 +10001,7 @@
                 moosTeppich(P[3 * i], P[3 * i + 1], P[3 * i + 2], tm, MOOS.lambda, D) *
                 moosUeberSohle(L, P[3 * i], P[3 * i + 1], P[3 * i + 2]);
             if (!(wm > 0)) continue;
+            if (MW) MW[i] = wm > 1 ? 1 : wm;
             moosPolsterFarbe(P[3 * i], P[3 * i + 1], P[3 * i + 2], tm, MOOS.lambda, D, M);
             C[3 * i] += (M[0] - C[3 * i]) * wm;
             C[3 * i + 1] += (M[1] - C[3 * i + 1]) * wm;

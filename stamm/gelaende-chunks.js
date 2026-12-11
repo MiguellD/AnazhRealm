@@ -64,6 +64,8 @@ class AnazhRealm_gelaende_chunks {
                                 mulde: new Float32Array(msg.mulde),
                                 // die Zunge der Schneegrenze je Vertex (gelaende-core `schneeZunge`, schnee2): `aZunge`
                                 zunge: new Float32Array(msg.zunge),
+                                // das Moos des Gesetzes je Vertex (gelaende-core `felsStoff` moosW, B15): `aMoos`
+                                moos: new Float32Array(msg.moos),
                                 // die Boden-Karte des Netzes (w4-b-boden, gelaende-core `bodenKarte` im Faden): undefined heißt,
                                 // der Faden lieferte keine (der Einbau bricht laut), null: das Netz trägt kein Dreieck
                                 karte:
@@ -1298,16 +1300,20 @@ class AnazhRealm_gelaende_chunks {
             !meshData.mulde ||
             meshData.mulde.length !== nV ||
             !meshData.zunge ||
-            meshData.zunge.length !== nV
+            meshData.zunge.length !== nV ||
+            !meshData.moos ||
+            meshData.moos.length !== nV
         )
             throw new Error(
-                `_buildVoxelChunkDataFromWorkerMesh(${cx},${cz}): der Worker liefert keinen Stoff (Himmels-Sicht · Schutt · Mulde · Zunge)`
+                `_buildVoxelChunkDataFromWorkerMesh(${cx},${cz}): der Worker liefert keinen Stoff (Himmels-Sicht · Schutt · Mulde · Zunge · Moos)`
             );
         geom.setAttribute("aHimmel", attr(meshData.himmel, 1));
         geom.setAttribute("aSchutt", attr(meshData.schutt, 1));
         geom.setAttribute("aMulde", attr(meshData.mulde, 1));
         // die Zunge der Schneegrenze (schnee2): der Stoff legt den Schnee mit dem Band der Welt über sie (`_bodenStufenKnoten`)
         geom.setAttribute("aZunge", attr(meshData.zunge, 1));
+        // das Moos des Gesetzes je Ecke (B15, gelaende-core `felsStoff` moosW): der Stoff legt dort kein Gras (`_wiese`)
+        geom.setAttribute("aMoos", attr(meshData.moos, 1));
         if (meshData.felsFeuchte !== undefined) geom.userData.felsFeuchte = meshData.felsFeuchte;
         // Der CPU-Körper des Chunks (gezeichnet wird er als Bereich im Boden-Satz, `_chunkSatzEin`).
         const mat = this._getVoxelChunkMaterial();
@@ -2025,6 +2031,8 @@ class AnazhRealm_gelaende_chunks {
                 him: k(A.aHimmel.array),
                 sch: k(A.aSchutt.array),
                 mul: k(A.aMulde.array),
+                zun: k(A.aZunge.array),
+                moo: k(A.aMoos.array),
                 nZ: k(A.aNormalZiel.array),
                 fZ: k(A.aFarbeZiel.array),
                 karte: karte(naht.lage),
@@ -2159,6 +2167,7 @@ class AnazhRealm_gelaende_chunks {
         bg.setAttribute("aSchutt", at(band.SC, 1));
         bg.setAttribute("aMulde", at(band.MU, 1));
         bg.setAttribute("aZunge", at(band.ZU, 1)); // die Zunge der Schneegrenze ihrer Quell-Vertices (schnee2)
+        bg.setAttribute("aMoos", at(band.MO, 1)); // das Moos des Gesetzes ihrer Quell-Vertices (B15)
         bg.setIndex(at(band.I, 1));
         bg.userData.satzVorlage = band.satz;
         bg.userData.ausFaden = true; // sein Satz kommt fertig (`_chunkSatzEin` wacht darüber)
@@ -3743,6 +3752,7 @@ class AnazhRealm_gelaende_chunks {
         g.setAttribute("aNormalZiel", attr(new Float32Array(N), 3));
         g.setAttribute("aFarbeZiel", attr(new Float32Array(g.attributes.color.array), 3));
         g.setAttribute("aMulde", attr(new Float32Array(nV), 1)); // die Krone ist gebaut, keine Senke des Gesetzes (wetter.K2)
+        g.setAttribute("aMoos", attr(new Float32Array(nV), 1)); // frisch geschüttet: kein Moos (B15)
         const S = this.state.saeulenVorlaeufig || (this.state.saeulenVorlaeufig = Object.assign(new Map(), { n: 0 }));
         const key = `saeule:${++S.n}`;
         this._chunkSatzEin("boden", key, g, ck);
@@ -3862,7 +3872,7 @@ AnazhRealm.CHUNK_IDB_MAX = 600;
 // ein alter Chunk trüge die Welle aus dem Wert-Rauschen; seit der Karte hydro-faden legt der Faden seinen rohen Reply ab (die
 // Puffer, das Morph-Ziel als eigene Kopie): ein alter Eintrag trüge die Typ-Arrays des Mains ohne Morph-Ziel; seit w4-b-boden2
 // trägt der Reply Naht und Satz-Vorlage (`naht`, `satz`): ein alter Eintrag ließe den Einbau sie im Haupt-Faden nachrechnen.
-AnazhRealm.CHUNK_IDB_FORM = "faden-reply-zunge";
+AnazhRealm.CHUNK_IDB_FORM = "faden-reply-moos";
 // FERN_FARBE (`fernFarbeTeile` im Fern-Faden, linear): das Kronendach des Waldes aus der Ferne = die Studio-Laubfarbe der Arten
 // am Ort × `kronenSchatten` (die Krone beschattet sich selbst: die Eiche, Blatt-Grün 0,195, trägt so 0,062 — die
 // Satelliten-Bänder geschlossener Laubwald-Kronen im Sommer, grün ~0,05–0,07); die Saison multipliziert der Leser

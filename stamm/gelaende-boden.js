@@ -3393,6 +3393,8 @@ class AnazhRealm_gelaende_boden {
                   )
                 : null;
         geom.setAttribute("aSchutt", new THREE.Float32BufferAttribute(S.schutt, 1));
+        // das Moos des Gesetzes je Ecke (B15): der Stoff legt dort kein Gras (`_wiese`, stoff-material)
+        geom.setAttribute("aMoos", new THREE.Float32BufferAttribute(S.moosW, 1));
         col.needsUpdate = true;
     }
 

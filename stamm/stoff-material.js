@@ -2691,6 +2691,9 @@ class AnazhRealm_stoff_material {
             normalWelt: T.normalize(T.modelNormalMatrix.mul(nLokal)),
             himmel: nZ4.w,
             schutt: fZ4.w,
+            // das Moos des Gesetzes je Ecke (gelaende-core `felsStoff` `moosW` = Teppich × (1 − Fels), B15): die Wiese liest
+            // Grün × (1 − Moos) — das grüne Polster ist nie Gras
+            moos: T.attribute("aMoos", "float"),
             // die Mulde des Gesetzes (wetter.K2, gelaende-core `muldeEcken`) in der vierten Komponente der Normale
             mulde: normal4.w,
             // die Decke (relief4, relief5): 1 auf der Fläche des Gesetzes, 0 im Schnitt eines Edits ab 12 cm Tiefe
@@ -4035,6 +4038,12 @@ class AnazhRealm_stoff_material {
             const _rockSteil = _T.smoothstep(_T.float(G.rockLo), _T.float(G.rockHi), _steep);
             // im Schnitt eines Edits nur im R (`felsProfil`, relief6): der Chunk trägt das Profil, die Ferne kein Edit
             const _rockW = felsImVertex ? _rockSteil.mul(this._bodenStufenKnoten().felsProfil) : _rockSteil;
+            // DAS MOOS IST NIE WIESE (B15): das Gewicht des Teppichs reist vom Gesetz je Ecke (`aMoos`, gelaende-core `felsStoff`
+            // `moosW`); Halm, Krone und Wiesen-Grund lesen Grün × (1 − Moos). Bis hier hielt `_green` jedes grüne Polster für Gras
+            // und legte die Halme mit 0,95 darüber — keine Farbe des Moos-Gesetzes erreichte das Fragment. Die Ferne trägt kein Moos-Gewicht.
+            const _keinMoos = felsImVertex
+                ? _T.float(1.0).sub(this._bodenStufenKnoten().moos.clamp(0.0, 1.0))
+                : _T.float(1.0);
             // DER SCHUTT liegt, wo das Schicht-Gesetz den Schutthang legt — das Gewicht trägt der Vertex (`aSchutt`, `_felsStoff`
             // aus gelaende-core `hoehe(…, aus).schutt`), nie die Steile der Masche: bis zur Nachbesserung 2 lag er ab 28° auf
             // jedem Hang (der grüne Hügel grau, der 42°-Dorfhang zu 85 % Schutt), und das 28°–34°-Band streifte die 30°-Rampe in
@@ -4181,11 +4190,9 @@ class AnazhRealm_stoff_material {
                             .float(1.0)
                             .sub(_T.smoothstep(_T.float(_NW.fern.bis * 0.4), _T.float(_NW.fern.bis * 0.8), _camW))
                     );
-                const _gW = _T.smoothstep(
-                    _T.float(0.0),
-                    _T.float(G.gruenSchwelle),
-                    albedo.y.sub(albedo.x.add(albedo.z).mul(0.5))
-                );
+                const _gW = _T
+                    .smoothstep(_T.float(0.0), _T.float(G.gruenSchwelle), albedo.y.sub(albedo.x.add(albedo.z).mul(0.5)))
+                    .mul(_keinMoos);
                 _out = _out.mul(
                     _T.mix(_T.float(1.0), _T.float(1 / AnazhRealm.FERN_FARBE.halmSchatten), _gW.mul(_kroneW).mul(_flat))
                 );
@@ -4194,6 +4201,8 @@ class AnazhRealm_stoff_material {
             const _rb2 = _out.x.add(_out.z).mul(0.5);
             const _lum2 = _out.x.mul(0.3).add(_out.y.mul(0.59)).add(_out.z.mul(0.11));
             const _green = _T.smoothstep(_T.float(0.0), _T.float(G.gruenSchwelle), _g2.sub(_rb2));
+            // die Wiese: das Grün ohne das Moos des Gesetzes (B15) — die Nässe liest weiter das ganze Grün (Moos bleibt matt)
+            const _wiese = _green.mul(_keinMoos);
             const _damp = _T.float(1.0).sub(_T.smoothstep(_T.float(G.mossDampLo), _T.float(G.mossDampHi), _lum2));
             // DAS MOOS IST GESETZ (boden#1): der Vertex trägt es — am Chunk `felsStoff`, im Fern-Ring `felsStoffPunkt` mit `fern`
             // (gelaende-core `moosDeckung`: Feuchte, Klima, Schatten, Steile; fern das Mittel des Flecks). Der Shader legt kein
@@ -4311,7 +4320,7 @@ class AnazhRealm_stoff_material {
                     ),
                     _relief
                 );
-                const _halmW = _green
+                const _halmW = _wiese
                     .mul(_flat.mul(_T.float(1.0).sub(_rockW)))
                     .mul(_nah)
                     // Wo die Gewichte Wiese sagen, BESITZT das Gras den Pixel (0.95) — ein niedrigerer Deckel gibt
@@ -4319,6 +4328,25 @@ class AnazhRealm_stoff_material {
                     .mul(_T.float(0.95))
                     .clamp(0.0, 1.0);
                 _out = _T.mix(_out, _halmCol, _halmW);
+                // DAS KORN DES MOOSES (B15): wo das Gesetz Moos legt (`aMoos`), trägt der Teppich statt des Halms sein Polster —
+                // Kissen ~25 cm (4/m) mit lichtlosen Fugen, Sprosse ~2,5 cm (40/m); Foto moos-deckung-feuchte/002 σL* 20 (Band 14–26).
+                const _moosK = _T.float(1.0).sub(_keinMoos).mul(_nah).clamp(0.0, 1.0);
+                const _kissen = _ra.ebene(_T.vec2(wp.x.mul(_T.float(4.0)), wp.z.mul(_T.float(4.0))), 23, "y");
+                // die Wedel (~8 cm, 12/m) zwischen Kissen und Spross: das Korn, das im Ego-Blick auf 3–10 m noch auflöst
+                const _wedel = _ra.ebene(_T.vec2(wp.x.mul(_T.float(12.0)), wp.z.mul(_T.float(12.0))), 31, "y");
+                const _spross = _ra.ebene(_T.vec2(wp.x.mul(_T.float(40.0)), wp.z.mul(_T.float(40.0))), 29, "y");
+                const _fuge = _T.smoothstep(_T.float(-0.5), _T.float(0.0), _kissen).mul(0.85).add(0.15);
+                // die Spitzen der Sprosse fangen das Licht (+1 Blende im Mittel, Foto L* 51 gegen den Grund 32)
+                const _korn = _T
+                    .exp2(
+                        _kissen
+                            .mul(_T.float(3.3))
+                            .add(_wedel.mul(_T.float(2.8)))
+                            .add(_spross.mul(_T.float(1.5)))
+                            .add(1.2)
+                    )
+                    .mul(_fuge);
+                _out = _T.mix(_out, _out.mul(_korn), _moosK);
             }
             // Die Geologie treibt die Bruch-Struktur: wo Fels/Geröll durchbricht (`rockW`+`screeW`), bricht der
             // Boden karstig (hardDrive); die flache Wiese bleibt weich (Basis-härte 0.36). Kein neuer Noise.
@@ -4348,7 +4376,7 @@ class AnazhRealm_stoff_material {
                 roughOut.node = _kruste ? _T.mix(_rA, _T.float(_kR), _kruste.deckung) : _rA;
             }
             // der Bestand der Wiese (`_green`, derselbe Treiber wie Moos und Halm-Schicht): der Grund der Wiese liest ihn (`_wieseGrund`)
-            if (roughOut) roughOut.gruen = _green;
+            if (roughOut) roughOut.gruen = _wiese;
             return _asche
                 ? _T.mix(_r.albedo, _asche.farbe, _asche.deckung.mul(1 - AnazhRealm.BRAND.ascheKorn))
                 : _r.albedo;
