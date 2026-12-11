@@ -270,6 +270,7 @@ hauptLauf(async () => {
     if (cmd === "buch") return hat("wache") ? buchWache() : buchBefehl();
     // DER BRIEF ALS GRIFF (scripts/lib/brief.cjs, brief1 5.12.): der stehende Teil eines Briefs aus den Quellen, die fünf Fächer leer
     if (cmd === "wo") return require("./lib/brief.cjs").woBefehl(root, argv.slice(1)); // (ankunft2, A24a) ein Wort → sein Block: EIN Read statt Grep + geratenes limit
+    if (cmd === "ort") return require("./lib/werkbank-ort.cjs").ortBefehl(argv.slice(1), { selbsttestEnde }); // der Ort des Gegenstands aus der Funktion des Kerns (A58)
     if (cmd === "referenz") return require("./lib/referenz.cjs").referenzBefehl(argv.slice(1), { root, selbsttestEnde }); // die Quelle als Zeile, das Bild im Speicher des Geräts (fluss 34)
     if (cmd === "brief" && SELBST) return selbsttestEnde(require("./lib/brief.cjs").briefSelbsttest(), "die Baum-Zeile nennt bei Arbeit nie den Wechsel (brief-takt, brief-werk, brief-fluss; Mutante wechsel-immer fällt), der Betrieb trägt jede seiner Regeln (11 seit werk19: Selbsttest-Pflicht und „kaltes Laden ist nie Abnahme“ fielen); die Rolle, nie das Wort (werk 11): die Fünfzeiler werk9/werk10/werk11 gelten ohne ROTE Fach-Zeile, 2 Abnahmen mit Neu-Laden fallen, 3 ROT-Urteile zählen, 2 Prosa-Zeilen nie, 4 Mutanten fallen"); // prettier-ignore
     if (cmd === "brief") {
