@@ -48,7 +48,19 @@ function mappeBilder(s, dateien = [], refFoto = null, baum = BAUM_DES_MODULS) {
 // neben dem Nachher, und das Paar vorher ↔ nachher nur mit gleicher Pose und gleicher Welt-Uhr (`<bild>.abnahme.json`, `blick`).
 // Die Schwellen des Paars: die Kamera ≤ 0,5 m, Gier und Nick ≤ 2° (0,035 rad), die Uhr ≤ 0,1 h (die Sonne wandert 1,5°), dieselbe Saison
 const PAAR = Object.freeze({ kameraM: 0.5, winkelRad: 0.035, uhrH: 0.1 });
-const abnahmeNeben = (pfad) => { try { return JSON.parse(fs.readFileSync(String(pfad).replace(/\.(jpe?g|png|webp)$/i, "") + ".abnahme.json", "utf8")); } catch { return null; } }; // prettier-ignore
+// DIE ABNAHME EINES BILDS DER KARTE liest im BAUM DES RUFERS über denselben Finder wie das Bild (`karteBildFinden`: steht · Abnahme der
+// fremden Tür ≤ 120 s · fern beim Namen), nie im Ort des Prozesses — im Faden des Wächters las sie in AnazhRealm-mp, das Paar 12 ↔ 12,01 h
+// stand „ohne Abnahme“ und `schritt A` hielt (die dritte Wurzel nach mappeBilder und karteBildFinden, 5e759db489). `o` wie dort.
+function abnahmeNeben(pfad, baum = BAUM_DES_MODULS, o = {}) {
+    const lies = o.lies || ((x) => JSON.parse(fs.readFileSync(x, "utf8")));
+    try {
+        const g = karteBildFinden(pfad, { ...o, baum });
+        const quelle = g.abnahmeVon || (g.pfad && g.abnahme ? g.pfad.replace(/\.(jpe?g|png|webp)$/i, "") + ".abnahme.json" : null);
+        return quelle ? lies(quelle) : null;
+    } catch {
+        return null;
+    }
+}
 // DAS BILD DER FREMDEN TÜR (platz6 A21a, Fund 8): `blick` an fremder Tür legt sein Bild als `fern-<gerät>-<name>` samt
 // `fern-<gerät>-<name ohne Endung>.abnahme.json` in `<baum>/artifacts/werkbank`, nie am Pfad, den der Macher nannte. Ein Pfad der Karte,
 // der nicht steht, wird das jüngste solche Bild beim selben Namen — seine Abnahme liest `abnahmeNeben` dort, ohne Kopie.
@@ -241,11 +253,11 @@ function refZahlZeile(s, ref, mutante = null, R = require("./referenz.cjs")) {
 }
 // (rein) DIE ZEILE PAAR: vorher (A.bilder[1]) ↔ nachher (A.bilder[2]) mit ihren Abnahmen; zwei Bilder einer Studio-Reihe stehen in
 // derselben Sicht (die Reihe hält sie) — ohne A kommt die Zeile mit A
-function paarZeile(A, abn) {
+function paarZeile(A, abn, baum = BAUM_DES_MODULS) {
     const soll = "Paar vorher ↔ nachher: gleiche Pose und Welt-Uhr (<bild>.abnahme.json)";
     const b = (A && Array.isArray(A.bilder) ? A.bilder : []).map(String);
     if (b.length < 3) return [soll, "kommt mit A (Referenz · vorher · nachher · Sicht)", "ohne"];
-    const [a, n] = abn || [abnahmeNeben(b[1]), abnahmeNeben(b[2])];
+    const [a, n] = abn || [abnahmeNeben(b[1], baum), abnahmeNeben(b[2], baum)];
     if (!a && !n && /studio/i.test(path.basename(b[1])) && /studio/i.test(path.basename(b[2]))) return [soll, "Studio: dieselbe Sicht der Reihe", "ohne"]; // prettier-ignore
     const p = paarGleich(a, n);
     return [soll, `${path.basename(b[1])} ↔ ${path.basename(b[2])}: ${p.grund}`, p.gleich];
@@ -253,10 +265,10 @@ function paarZeile(A, abn) {
 // (rein; platz6, A21a, Fund 5) DAS MOTIV DER WELT: der Grund, warum das Nachher der Karte A das Motiv NICHT im Bild der Welt zeigt — leer,
 // wenn A Referenz · vorher · nachher trägt, das Nachher eine Abnahme der Welt ist (blick, `serie.urteil` STEHT) und das Paar gleich steht.
 // Das Urteil liest ihn (schritt.cjs motivStufe): GRÜN schließt nur, was das Bild zeigt. Quelle: Zhang 2018 (BAPPS) — Menschen 73,9 %, L2 63,2 %
-function motivDerWelt(A, abn) {
+function motivDerWelt(A, abn, baum = BAUM_DES_MODULS) {
     const b = (A && Array.isArray(A.bilder) ? A.bilder : []).map(String);
     if (b.length < 3) return "Karte A ohne Referenz · vorher · nachher";
-    const [a, n] = abn || [abnahmeNeben(b[1]), abnahmeNeben(b[2])];
+    const [a, n] = abn || [abnahmeNeben(b[1], baum), abnahmeNeben(b[2], baum)];
     if (!n) return `das Nachher ${path.basename(b[2])} ist kein Bild der Welt (keine Abnahme von blick)`;
     const u = n.serie && n.serie.urteil;
     if (u !== "STEHT") return `das Nachher ${path.basename(b[2])} steht nicht (Serie ${u || "fehlt"} — blick --serie)`;
@@ -470,7 +482,7 @@ function mappeSoll(s, bilder = [], kopf = null, glied = undefined, o = {}) {
         refZahlZeile(s, ref, o.mutante),
         // (platz3) das Paar ist eines der WELT (Pose und Welt-Uhr): ein Brief ohne Studio und ohne Ort der Welt (die Werkbank selbst) hat keins —
         // bis hier stand es dort rot und hielt mit HALT jeden Kopf der Werkbank
-        art === "ohneStudio" && !anWelt ? ["Paar vorher ↔ nachher: gleiche Pose und Welt-Uhr (<bild>.abnahme.json)", "ohne Studio und ohne Ort der Welt — kein Paar der Welt", "ohne"] : paarZeile(B.A, o.abnahme), // prettier-ignore
+        art === "ohneStudio" && !anWelt ? ["Paar vorher ↔ nachher: gleiche Pose und Welt-Uhr (<bild>.abnahme.json)", "ohne Studio und ohne Ort der Welt — kein Paar der Welt", "ohne"] : paarZeile(B.A, o.abnahme, o.root), // prettier-ignore
     ];
     return z.map(([soll, ist, st, extra]) => ({ soll, ist: ist ? String(ist) : "fehlt", ok: st === true, ...(st === "ohne" ? { ok: true, ohne: true } : {}), ...(extra ? { serie: extra } : {}) })); // prettier-ignore
 }
@@ -1378,6 +1390,32 @@ function mappeSelbsttest() {
         if (!s6.gesucht[0].toLowerCase().startsWith(BAUM_DES_MODULS.toLowerCase())) f.push(`karteBildFinden: ohne baum sucht er im Ort des Prozesses (${s6.gesucht[0]})`); // prettier-ignore
         const mb = mappeBilder({ blaetter: { A: { bilder: ["artifacts/werkbank/studio-4477.jpg"] } } }, [], null, B);
         if (mb[0].pfad !== path.join(B, "artifacts", "werkbank", "studio-4477.jpg")) f.push(`mappeBilder: ein relatives Bild des Blatts liegt nicht im Baum des Rufers (${mb[0].pfad})`); // prettier-ignore
+    }
+    // (platz6, Rot zuerst) DIE ABNAHME IM BAUM DES RUFERS bei FREMDEM cwd: ein echter Baum mit Paar 12 ↔ 12,01 h, Kamera 0,21 m (in der
+    // Toleranz) — aus einem fremden Ort gerufen steht das Paar gleich; im Baum selbst gerufen, aber ohne `baum`, liest sie nie den cwd
+    {
+        const os = require("os");
+        const T = fs.mkdtempSync(path.join(os.tmpdir(), "mappe-baum-"));
+        const F = fs.mkdtempSync(path.join(os.tmpdir(), "mappe-fremd-"));
+        const W = path.join(T, "artifacts", "werkbank");
+        const vorCwd = process.cwd();
+        try {
+            fs.mkdirSync(W, { recursive: true });
+            const ab = (x, uhr) => ({ pose: { kamera: [x, 0, 0], blick: [1, 0, 0] }, alter: { uhr, saison: 0 }, serie: { urteil: "STEHT" } });
+            for (const [n, j] of [["v", ab(0, 12)], ["n", ab(0.21, 12.01)]]) fs.writeFileSync(path.join(W, `${n}.png`), "x"), fs.writeFileSync(path.join(W, `${n}.abnahme.json`), JSON.stringify(j)); // prettier-ignore
+            const A = { bilder: ["r.png", "artifacts/werkbank/v.png", "artifacts/werkbank/n.png", "s.png"] };
+            process.chdir(F);
+            const pz = paarZeile(A, undefined, T);
+            if (pz[2] !== true) f.push(`paarZeile: aus fremdem cwd steht das Paar im Baum des Rufers nicht gleich (${pz[1]})`);
+            if (motivDerWelt(A, undefined, T) !== "") f.push(`motivDerWelt: aus fremdem cwd „${motivDerWelt(A, undefined, T)}“ (Soll leer)`);
+            if ((mappeSoll({ ort: "Tür 4496", werktisch: "worlds/x", blaetter: { A } }, [], null, "", { ref: { zeile: null }, root: T }).find((z) => /^Paar/.test(z.soll)) || {}).ok !== true) f.push("mappeSoll: die Zeile Paar liest die Abnahme nicht im Baum `root`"); // prettier-ignore
+            process.chdir(T);
+            if (abnahmeNeben("artifacts/werkbank/v.png") !== null) f.push("abnahmeNeben: ohne baum las sie im Ort des Prozesses");
+        } finally {
+            process.chdir(vorCwd);
+            fs.rmSync(T, { recursive: true, force: true });
+            fs.rmSync(F, { recursive: true, force: true });
+        }
     }
     return f;
 }
