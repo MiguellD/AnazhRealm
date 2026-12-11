@@ -1531,7 +1531,8 @@ class AnazhRealm_bild_sicht {
         // V18.17 (Phase 3 sichtbar) — der See-Wellen-FLOOR: auch See/Fluss (aWave=0) bekommen
         // diesen Anteil der Wellen-Amplitude → SICHTBARES sanftes Kräuseln (Default 0.2 statt der
         // zu subtilen 0.06; 0 = flach, 1 = wie Ozean). Ein persistierter Slider-Wert wird respektiert.
-        const uLakeRipple = uniform(Number.isFinite(atmoW.waterLakeRipple) ? atmoW.waterLakeRipple : 0.2);
+        // C61: die Kräusel-Stärke aus dem Wind (`kraeuselAusWind`), Schreiber `_wasserWindTakt` je Bild in Welt und Bühne
+        const uLakeRipple = uniform(0);
         // DER WIND BEWEGT DAS WASSER (W-R3): die Wind-Zeile des Gesetzes (WASSER_GESETZ.wind, Amplitude × (w0 + w1·Wind))
         // skaliert Kräuselung, Dünung und Glitzer — `uWind` ist der Wind des Wetters (0 ruhig … 1 Sturm, Schreiber
         // `_dayNightApplyWaterMaterials`). Bis V18.531 las die Welt die Zeile nicht: Sturm und Sonne zeigten denselben See.
@@ -1651,10 +1652,12 @@ class AnazhRealm_bild_sicht {
         // Wind) auch in der Flaute: an der Tafel (Wind 0,06) bis ±0,75 m Hub auf 14 m Welle — der Fresnel des streifenden
         // Blicks (1–5°) sprang mit Neigung und Hub je Pixel und zerlegte das Spiegelbild in dunkle Flecken (spiegelTreue Ego
         // 0,463 → 0,563, Third 0,545 → 0,563). Die Hülle `_wasserHubM` liest denselben Treiber.
+        // C61: der Wind-Anteil ist die Neigung nach Cox & Munk (`uLakeRipple` = `kraeuselAusWind`, je Bild `_wasserWindTakt`),
+        // nie mehr ein gehaltener Regler × Wind (der See kräuselte ∝ Regler · U statt ∝ √U)
         const kraeuselWind = float(AnazhRealm.WASSER_WELLE.treiber[0])
             .mul(flowMix)
-            .add(uWind.mul(AnazhRealm.WASSER_WELLE.treiber[1]));
-        const rippleAmt = uLakeRipple
+            .add(uLakeRipple.mul(AnazhRealm.WASSER_WELLE.treiber[1]));
+        const rippleAmt = float(AnazhRealm.WASSER_WELLE.kraeuselDecke)
             .mul(float(0.3).add(smoothstep(float(0.4), float(4.0), aDepthV).mul(float(0.7))))
             .mul(kraeuselWind);
         // EINE Displace-Quelle (Ozean-Gerstner + organische Kräuselung) für alle 3 Normal-Samples.
@@ -3546,3 +3549,16 @@ AnazhRealm.WASSER_WELLE = (() => {
         return AnazhRealm._kernPflichtBruch("terrain:WASSER_GESETZ.welle");
     return W;
 })();
+// DAS KRÄUSELN AUS DEM WIND (C61 platz6 11.12.; Cox & Munk 1954: Neigungs-Varianz σ² = 0,003 + 5,12·10⁻³ · U [m/s], der Anteil
+// des Winds wächst linear in U; WMO Beaufort 0: unter 0,3 m/s „spiegelglatt“): die Kräusel-Stärke des stehenden Wassers (0 … 1,
+// `uLakeRipple`) ist die Neigung des Winds σ ∝ √(U − U0) über der des Sturms (`WIND_FELD.sturmMS`) — eine Funktion von Wind und
+// Ort, kein Regler (bis C61 hielt `setLakeRipple` 0,65 und konnte 0 nie setzen: `Number(v) || 0.06`)
+AnazhRealm.KRAEUSEL_STILL_MS = 0.3;
+AnazhRealm.kraeuselAusWind = (ms, sturmMS) => {
+    const u0 = AnazhRealm.KRAEUSEL_STILL_MS;
+    return Math.min(1, Math.sqrt(Math.max(0, ms - u0) / Math.max(1e-6, sturmMS - u0)));
+};
+// DER NERV DES KRÄUSELNS (die Ratsche, O(1) am Schreiber): unter U0 steht das Wasser still (0), sonst 0 < r ≤ 1 — reißt das, liest
+// ein Schreiber einen anderen Wind als das Gesetz (Täter: wer `lakeRipple` neben `_wasserWindTakt` setzt)
+AnazhRealm.kraeuselHaelt = (ms, r) =>
+    Number.isFinite(r) && r >= 0 && r <= 1 && (ms < AnazhRealm.KRAEUSEL_STILL_MS ? r === 0 : r > 0);

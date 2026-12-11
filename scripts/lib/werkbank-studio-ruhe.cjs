@@ -296,7 +296,7 @@ function STUDIO_LAST(a) {
     const S = window.__studio || {}, b = S.bruecke; // prettier-ignore
     const art = (x) => (x && typeof x === "object" && (x.kind || x.art) && (x.preset || x.rezept) ? { kind: x.kind || x.art, preset: x.preset || x.rezept, seed: Number.isInteger(x.seed) ? x.seed : null, ov: x.ov, lod: x.lod | 0 } : null); // prettier-ignore
     let w = null, von = "Brücke"; // prettier-ignore
-    const G = a && a.reihe ? window.__g : null;
+    let G = a && a.reihe ? window.__g : null;
     if (a && a.reihe) {
         w = art(a.nach) || art(G && G.userData && G.userData.werk);
         von = art(a.nach) ? "--nach" : "window.__g";
@@ -313,7 +313,23 @@ function STUDIO_LAST(a) {
         .map((n) => window[n])
         .filter((k) => k && k.PARAMS_BY_KIND && k.PARAMS_BY_KIND[w.kind] && typeof k.buildInstance === "function")[0];
     if (!K || w.seed == null) {
-        if (!G || typeof G.traverse !== "function") return a && a.reihe ? { werk: name, von, unbekannt: `kein Kern baut die Art ${w.kind} (buildInstance) und keine Gruppe window.__g` } : null; // prettier-ignore
+        // der Guss der Bühne: baut kein Kern die Art, legt die Bühne sie (huelle `_buehneWasser` → `boden-see`) — die gegossene
+        // Gruppe mit `userData.werk` der Art von --nach IST das Werk der Reihe und wird `window.__g`, so rahmen Seite und Referenz sie
+        let guss = null, buehnen = 0; // prettier-ignore
+        if (a && a.reihe && (!G || typeof G.traverse !== "function")) {
+            // die jüngste Bühne zuerst: ein Tausch von worlds/<studio> lässt die alte neben der neuen in `S.buehnen`
+            for (const B of [...(S.buehnen || [])].reverse()) {
+                buehnen += B && B.szene ? 1 : 0;
+                if (guss || !B || !B.szene || typeof B.szene.traverse !== "function") continue;
+                B.szene.traverse((o) => {
+                    const x = !guss && o.userData && art(o.userData.werk);
+                    if (x && x.kind === w.kind && x.preset === w.preset) guss = o;
+                });
+            }
+            if (guss) G = window.__g = guss;
+        }
+        if (!G || typeof G.traverse !== "function") return a && a.reihe ? { werk: name, von, unbekannt: `kein Kern baut die Art ${w.kind} (buildInstance), keine Gruppe window.__g und kein Guss mit userData.werk ${w.kind} ${w.preset} in ${buehnen} Bühnen` } : null; // prettier-ignore
+        if (guss) von += " · Guss der Bühne";
         const z = { stufe: w.lod, zeile: null, ms: null, buehne: true, tris: 0, meshes: 0 };
         G.traverse((o) => {
             if (!o.isMesh || !o.geometry) return;
@@ -400,6 +416,19 @@ function jahrDerReihe(wort, zeilen) {
         if (m) return { jahr: jahrAusDatum(+m[1], +m[2], +m[3]), grund: `die Referenz, aufgenommen ${m[1]}-${m[2]}-${m[3]}` };
     }
     return { jahr: JAHR_WORTE.sommer, grund: "Vorgabe Hochsommer (weder --jahr noch ein Aufnahme-Tag der Referenz)" };
+}
+// (rein; platz6, C61) DIE STUNDE DER REIHE: die Bühne stand in der Stunde der Heimat-Welt (nachts → die Seite schwarz, der Spiegel misst
+// Rauschen). Die Reihe steht in der Stunde des Rufers (`--uhr`, 0..1), sonst in der Uhr der Sonne ihrer Referenz (`uhrDerSonne`: die
+// Höhe el der Spalte LICHT auf der Bahn der Bühne, SONNEN_UHR_CODE), sonst am Mittag; see-spiegel/001 el 42° → { uhr, grund }
+function stundeDerReihe(uhr, licht, uhrDerSonne) {
+    if (uhr != null && uhr !== "") {
+        if (!(uhr >= 0 && uhr <= 1)) throw new Absage(`studio reihe --uhr „${uhr}“ — erwartet 0..1 oder eine Stunde 0..24`);
+        return { uhr: +uhr, grund: "--uhr" };
+    }
+    const el = licht && Number.isFinite(licht.el) ? licht.el : null;
+    if (el != null && Number.isFinite(uhrDerSonne) && uhrDerSonne >= 0 && uhrDerSonne <= 1)
+        return { uhr: +uhrDerSonne.toFixed(4), grund: `die Sonne der Referenz, el ${el}°` };
+    return { uhr: 0.5, grund: el == null ? "Vorgabe Mittag (weder --uhr noch eine Sonnenhöhe der Referenz)" : "Vorgabe Mittag (die Seite rechnet keine Uhr der Sonne)" }; // prettier-ignore
 }
 function jahrInAdresse(query, jahr) {
     const q = String(query || "");
@@ -675,5 +704,5 @@ function studioPoseZeile(p) {
 // und welt-boot.cjs beim Start; weicht er vom Stand auf der Platte ab, schließt der Rufer den Halter und weckt einen neuen
 const studioCode = () => [WERKBANK, ...WERKBANK_NAMEN.WERKBANK_TEILE, path.join(SKRIPTE, "lib", "welt-boot.cjs"), path.join(SKRIPTE, "lib", "referenz-bogen.cjs"), path.join(SKRIPTE, "lib", "fahrt.cjs")].map((d) => Math.round(fs.statSync(d).mtimeMs)).join(",");
 
-Object.assign(WERKBANK_NAMEN, { teilenSelbsttestGanz, STUDIO_TUER, HERZ_MS, STUDIO_RUHE_MS, STUDIO_TAKT_MS, STUDIO_STILL_MS, STUDIO_LUECKE_MS, STUDIO_BILDTAKT_MS, STUDIO_SCHEIBE, STUDIO_LEER_SPANNE, INHALT_SCHATTEN_PP, STUDIO_WELT_MS, STUDIO_WIEDER_TAKT_MS, STUDIO_WIEDER_MS, STUDIO_SCHLUSS_MS, STUDIO_STUMM_MS, STUDIO_GLIED_MS, RB_LIB, FAHRT_LIB, STUDIO_SICHT_DATEI, studioSichtGedaechtnis, STUDIO_UHR, STUDIO_REISE, studioSeite, studioGeaendert, studioGelesenNach, studioTakt, studioSichten, studioFelder, studioMassZeile, studioCdpFehler, STUDIO_INSTALL, STUDIO_STAND, STUDIO_LAST, studioLastZeile, studioOhneWerk, studioEingepasstOhneWerk, jahrDerReihe, jahrInAdresse, studioSeiteDesWerks, STUDIO_SEITE_OHNE_WERK, STUDIO_RUHE, STUDIO_STEHT, STUDIO_POSE, STUDIO_SICHT, STUDIO_DAUMEN, STUDIO_REGLER, studioPoseZeile, studioCode }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { teilenSelbsttestGanz, STUDIO_TUER, HERZ_MS, STUDIO_RUHE_MS, STUDIO_TAKT_MS, STUDIO_STILL_MS, STUDIO_LUECKE_MS, STUDIO_BILDTAKT_MS, STUDIO_SCHEIBE, STUDIO_LEER_SPANNE, INHALT_SCHATTEN_PP, STUDIO_WELT_MS, STUDIO_WIEDER_TAKT_MS, STUDIO_WIEDER_MS, STUDIO_SCHLUSS_MS, STUDIO_STUMM_MS, STUDIO_GLIED_MS, RB_LIB, FAHRT_LIB, STUDIO_SICHT_DATEI, studioSichtGedaechtnis, STUDIO_UHR, STUDIO_REISE, studioSeite, studioGeaendert, studioGelesenNach, studioTakt, studioSichten, studioFelder, studioMassZeile, studioCdpFehler, STUDIO_INSTALL, STUDIO_STAND, STUDIO_LAST, studioLastZeile, studioOhneWerk, studioEingepasstOhneWerk, jahrDerReihe, stundeDerReihe, jahrInAdresse, studioSeiteDesWerks, STUDIO_SEITE_OHNE_WERK, STUDIO_RUHE, STUDIO_STEHT, STUDIO_POSE, STUDIO_SICHT, STUDIO_DAUMEN, STUDIO_REGLER, studioPoseZeile, studioCode }); // prettier-ignore
 module.exports = { binden: () => { ({ Absage, SKRIPTE, TEILEN_LIB, WERKBANK, fs, opt, path, root, studioDrei } = WERKBANK_NAMEN); } }; // prettier-ignore

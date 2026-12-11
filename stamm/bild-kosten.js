@@ -103,6 +103,77 @@ class AnazhRealm_bild_kosten {
     }
     // … und das Bild der Bühne durch sie (huelle `B.bild`): der Zustand des Renderers vor dem Bild kehrt bei einem Wurf zurück, wie
     // in `_loopRender`; das Szenen-Ziel trägt danach L × dieses k (`kBild`)
+    // DAS WASSER DER BÜHNE (C61 platz6 10.12.): eine Fläche im Stoff des Wassers der Welt (`_ensureHydroSurfaceMaterial`, dieselben
+    // Attribute wie der wasserSatz der Chunks) — `halb` m um die Mitte (x, z), Pegel `y`, Tiefe `tiefe` m; der Spiegel-Leser steht mit
+    // ihr. Welt-verankert wie der Satz der Chunks: mesh.position = 0, positionLocal IST die Welt (der Vertrag des Materials).
+    // DER PEGEL (C61 platz6 R2): ein stehender See liegt auf dem Grund der Bühne (`state.grundDerBuehne`, huelle `B.stelle` — derselbe
+    // Grund, den die Licht-Karte liest) plus `ueber`; nie auf dem Gesetz der Saat (`_terrainMacroSurfaceY` an (-45, 0): 91,8 m über
+    // dem Grund, der See lag unsichtbar über dem Auge) und nie auf einer Hand-Höhe
+    // DAS LOCH IM GRUND (C61 platz6 R2): der Grund der Bühne (`boden`, huelle `B.grund()` — eine Ebene bis an den Rand der Sicht)
+    // lag über dem Becken, das Wasser stand 0,1 m über einer grünen Platte (Weg 0,1 m: klar wie Glas, kein Spiegel, r 0,34); über
+    // dem Becken verwirft er sein Fragment (`maskNode`), der See sieht in seine Tiefe
+    _buehneWasser(halb, x = 0, z = 0, ueber = 0, tiefe = 3, teilung = 64, boden = null) {
+        const T = this.constructor.THREE || window.THREE;
+        if (boden) {
+            const { positionWorld, vec2, abs, max } = T.TSL;
+            const d = abs(positionWorld.xz.sub(vec2(x, z)));
+            boden.material.maskNode = max(d.x, d.y).greaterThan(halb);
+            boden.material.needsUpdate = true;
+        }
+        const grund = this.state.grundDerBuehne;
+        if (typeof grund !== "number")
+            throw new Error(
+                `DAS WASSER DER BÜHNE: die Bühne nennt keinen Grund (state.grundDerBuehne) an (${x}, ${z})`
+            );
+        const y = grund + ueber;
+        const geo = new T.PlaneGeometry(2 * halb, 2 * halb, teilung, teilung);
+        // die Wicklung der Iso-Fläche zeigt nach INNEN (das Material zeichnet BackSide): die Ebene liegt mit der Normale nach unten,
+        // so steht sie von oben (dem Auge über dem Grund) — die Drehung war kein Symptom, die Höhe war es
+        geo.rotateX(Math.PI / 2);
+        geo.translate(x, y, z);
+        const n = geo.attributes.position.count;
+        const eins = (k, v) => geo.setAttribute(k, new T.BufferAttribute(new Float32Array(n).fill(v), 1));
+        geo.setAttribute("aFlow", new T.BufferAttribute(new Float32Array(2 * n), 2));
+        // ein stehender See: keine Dünung der offenen See, die Kräuselung trägt `uLakeRipple`
+        eins("aWave", 0);
+        eins("aStreich", 1);
+        eins("aDepth", tiefe);
+        eins("aSlope", 0);
+        eins("aMeer", 0);
+        const m = new T.Mesh(geo, this._ensureHydroSurfaceMaterial());
+        m.renderOrder = 1;
+        m.userData = { chunkSatz: "wasser", isHydrosphere: true, hydroKind: "chunk-water-satz" };
+        // DAS BECKEN (C61 platz6 R1): ein See liegt in einer Mulde, nie über der Leere — ohne Grund las das Material keinen Weg durchs
+        // Wasser (die Szenen-Tiefe hinter ihm fehlte), Ufer und Körper standen nicht. Das elliptische Paraboloid der Limnologie
+        // (Hutchinson 1957: mittlere ÷ größte Tiefe 0,5) über dem Quadrat des Sees (s = max |Δ| ÷ halb): `tiefe` m in der Mitte, die
+        // Uferlinie genau am Rand des Wassers, dahinter steigt das Ufer `ufer` m über den Pegel auf `rand` m Breite
+        const rand = 0.25 * halb, ufer = 0.5; // prettier-ignore
+        const bg = new T.PlaneGeometry(2 * (halb + rand), 2 * (halb + rand), teilung, teilung);
+        bg.rotateX(-Math.PI / 2);
+        const bp = bg.attributes.position;
+        for (let i = 0; i < bp.count; i++) {
+            const s = Math.max(Math.abs(bp.getX(i)), Math.abs(bp.getZ(i))) / halb;
+            bp.setY(i, s < 1 ? -tiefe * (1 - s * s) : ufer * Math.min(1, ((s - 1) * halb) / rand));
+        }
+        bg.translate(x, y, z);
+        bg.computeVertexNormals();
+        // der nasse Grund: die Erde der Welt (BODEN_FARBE.dirt), nass halb so hell (Twomey, Bohren & Mergenthaler 1986: Albedo
+        // nass ≈ ½ trocken), das Ufer trocken
+        const erde = this.constructor.BODEN_FARBE.dirt;
+        const farbe = new Float32Array(3 * bp.count);
+        for (let i = 0; i < bp.count; i++) {
+            const k = bp.getY(i) < y + 0.05 ? 0.5 : 1;
+            farbe.set([erde[0] * k, erde[1] * k, erde[2] * k], 3 * i);
+        }
+        bg.setAttribute("color", new T.BufferAttribute(farbe, 3));
+        const becken = new T.Mesh(bg, this._buildToonNodeMaterial({ vertexColors: true }));
+        becken.name = "boden-see-becken";
+        becken.receiveShadow = true;
+        m.add(becken);
+        this._spiegelLeser();
+        return m;
+    }
+
     _buehneBild(szene, K, L) {
         const pp = this._buehneKette(szene, K, L);
         // DIE LICHTGLOCKE DER WELT AM HIMMEL DER BÜHNE (nacht7 8.12., Gesetz „das Studio trägt den selben Himmel und das Licht der
@@ -112,11 +183,16 @@ class AnazhRealm_bild_kosten {
         // baut nach einem Tausch von welt-licht das Licht im Gesetz von jetzt. Bis hier rechnete die Bühne die Nacht ohne die Glocke
         // (`_atmoGlocke` null): das Studio zeigte nie, was die Welt zeigt
         L.glockeSetzen(this._atmoGlockeJetzt().rgb);
+        // der Wind der Welt am Wasser der Bühne (C61): derselbe Schreiber wie im Takt des Himmels der Welt
+        this._wasserWindTakt();
         const R = this.state.renderer;
         const vor = this._renderZustandVor(R);
         this._leinwandWeg(false);
         try {
             pp.render();
+            // DER SPIEGEL DER BÜHNE (C61 platz6 10.12.; Fresnel n = 1,333, R0 0,020 — Hecht 2017): wie `_loopRender` der Welt nach
+            // dem Bild der Kette — trägt die Bühne kein Wasser, schweigt der Pass (`spiegelLeser` fehlt)
+            this._spiegelPassZeichne();
         } catch (e) {
             this._renderZustandZurueck(R, vor);
             throw e;

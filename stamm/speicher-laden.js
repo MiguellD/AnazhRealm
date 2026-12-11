@@ -605,8 +605,6 @@ class AnazhRealm_speicher_laden {
             if (!this.state.atmosphere) this.state.atmosphere = { waterCull: 0.0025 };
             const wc = Number(state.atmosphere.waterCull);
             if (Number.isFinite(wc)) this.state.atmosphere.waterCull = Math.max(0.0, Math.min(0.05, wc));
-            const lr = Number(state.atmosphere.waterLakeRipple);
-            if (Number.isFinite(lr)) this.setLakeRipple(Math.max(0.0, Math.min(1.0, lr)));
             // V18.14 M1/M3 — die Makro-Kontext-Regler (vor dem Hydrosphäre-Mesh-Bau setzen,
             // (waterfallSteep-Restore V18.111 gefallen — A4)
             const df = Number(state.atmosphere.waterDepthFoam);

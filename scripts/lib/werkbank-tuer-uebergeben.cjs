@@ -457,6 +457,10 @@ function wacheBefehlArgv(argv, port) {
     const ohne = argv.filter((x, i) => x !== "--geraet" && argv[i - 1] !== "--geraet");
     return { argv: ohne.includes("--port") ? ohne : [...ohne, "--port", String(port)] };
 }
+// DAS KIND SCHWEIGT NIE STILL (platz6, C61; FUND 4fd46908dc · 7cec16d480 · e29a92eeb3): das Gedächtnis des Gesagten (haushalt.cjs
+// gesagtAnlegen) gilt nur am Rufer — das Kind des Wächters trug es unter dem Namen des Rufers an SEINEM Gerät über Läufe hinweg und
+// strich Ergebnis und FEHLER eines `studio eval` als „schon gesagt“, Ausgang 1 ohne Antwort (2 von 2 gleichen Rufen); (rein) → env
+const wacheKindEnv = (env, wer) => ({ ...env, WERKBANK_AUTOR: wer.autor, WERKBANK_PORT: "", WERKBANK_BAUM: String(wer.baum || ""), WERKBANK_GESAGT: "1" }); // prettier-ignore
 async function wacheBefehl({ last, wer, port, sag }) {
     const z = wacheBefehlArgv(last.argv, port);
     if (z.fehler) throw new Error(z.fehler);
@@ -502,7 +506,7 @@ async function wacheBefehl({ last, wer, port, sag }) {
     const H = HALTER_LIB();
     const frachtVor = !studio && H.HAND.griffe.includes(argv[0]) ? H.handFrachtVor(g ? g.pfad : root) : null;
     // WERKBANK_BAUM (platz6, A22): das Kind nennt der Tür den Baum des RUFERS (`<baum>@<gerät>`, wie jeder Ruf über den Raum), nie den Gast-Baum
-    const r = await new Promise((ja) => require("child_process").execFile(process.execPath, [datei, ...argv], { cwd: g ? g.pfad : root, windowsHide: true, maxBuffer: 1 << 25, env: { ...process.env, WERKBANK_AUTOR: wer.autor, WERKBANK_PORT: "", WERKBANK_BAUM: String(wer.baum || "") } }, (e, aus, err) => ja({ code: e ? (Number.isInteger(e.code) ? e.code : 1) : 0, aus: String(aus || ""), err: String(err || "") }))); // prettier-ignore
+    const r = await new Promise((ja) => require("child_process").execFile(process.execPath, [datei, ...argv], { cwd: g ? g.pfad : root, windowsHide: true, maxBuffer: 1 << 25, env: wacheKindEnv(process.env, wer) }, (e, aus, err) => ja({ code: e ? (Number.isInteger(e.code) ? e.code : 1) : 0, aus: String(aus || ""), err: String(err || "") }))); // prettier-ignore
     const ms = Date.now() - t0;
     sag(`BEFEHL für ${wer.autor}: werkbank.cjs ${argv.join(" ").slice(0, 160)}${g ? ` · ${g.zeile}` : ""} · Ausgang ${r.code} · ${ms} ms`);
     const k = 512 * 1024; // das Ende jeder Ausgabe (der Raum trägt Stücke, die Antwort bleibt unter RAUM_RUF.dateiMax)
@@ -516,5 +520,5 @@ async function wacheBefehl({ last, wer, port, sag }) {
     return { befehl: { argv, code: r.code, ms, aus: r.aus.slice(-k), err: r.err.slice(-k), ...(g ? { gast: g.zeile } : {}), ...(abnahme ? { abnahme } : {}), ...(fracht ? { fracht } : {}) }, ...(bildDatei ? { datei: bildDatei } : {}) }; // prettier-ignore
 }
 
-Object.assign(WERKBANK_NAMEN, { TUER_UEBERGABE_WARTE_MS, LINIE_STOSS, STOSS_BLICK_MS, linieStossen, linieStossLesen, folgeSchlaf, tuerFreiAbwarten, werkzeugStempel, TUER_HEISS, tuerHeissSha, tuerWegeLader, tuerWege, tuerWegeSelbsttest, BERICHTE, berichtEin, totenschein, TUER_SCHEIN_MS, tuerScheinLesen, berichtVon, TUER_WIEDERKEHR, scheinVorBoot, UEBERGABE_LUECKE_MS, tuerScheinLebt, tuerDa, raumWiederkehr, raumDa, tuerUebergeben, wacheBefehlArgv, wacheBefehl }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { TUER_UEBERGABE_WARTE_MS, LINIE_STOSS, STOSS_BLICK_MS, linieStossen, linieStossLesen, folgeSchlaf, tuerFreiAbwarten, werkzeugStempel, TUER_HEISS, tuerHeissSha, tuerWegeLader, tuerWege, tuerWegeSelbsttest, BERICHTE, berichtEin, totenschein, TUER_SCHEIN_MS, tuerScheinLesen, berichtVon, TUER_WIEDERKEHR, scheinVorBoot, UEBERGABE_LUECKE_MS, tuerScheinLebt, tuerDa, raumWiederkehr, raumDa, tuerUebergeben, wacheBefehlArgv, wacheKindEnv, wacheBefehl }); // prettier-ignore
 module.exports = { binden: () => { ({ Absage, HALTER_LIB, PORT, STUDIO_HIER, TREPPE, WERKBANK, ablage, argv, autorName, dortBefehl, folgeHueterLebt, fs, gastZugAbnahme, path, root, rufe, sleep, studioAkt, studioGastBaum, studioZugZeilen, tuerFristVorbei, wacheGastArgv, STUDIO_TUEREN, tuerDesGasts, tuerFremd, werkBroker, werkbankRuf } = WERKBANK_NAMEN); } }; // prettier-ignore

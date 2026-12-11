@@ -601,6 +601,20 @@ function ZEICHNEN(a, K) {
     return { farbe };
 }
 
+// die Uhr einer Sonnenhöhe (rein, im Rahmen): die Stunden des hellen Tags, an denen die Bahn `bahn` der Bühne die Höhe `el` kreuzt,
+// die nächste an `nahe`; über dem Mittag der Bahn ihr Mittag — EIN Gesetz für den Licht-Zug und die Stunde der Reihe (stundeDerReihe)
+function UHR_DER_SONNE(el, nahe, bahn, L) {
+    const hoehe = (u) => (Math.asin(Math.max(-1, Math.min(1, L.sonnenRichtung(L.sonnenWinkel(u), bahn)[1]))) * 180) / Math.PI;
+    const kand = [];
+    let uMax = 0.5, hMax = -90; // prettier-ignore
+    for (let i = 0, h0 = hoehe(0); i < 1440; i++) {
+        const u1 = (i + 1) / 1440, h1 = hoehe(u1); // prettier-ignore
+        if (h1 > hMax) (hMax = h1), (uMax = u1);
+        if ((h0 - el) * (h1 - el) <= 0 && h0 !== h1) kand.push(i / 1440 + (el - h0) / (h1 - h0) / 1440);
+        h0 = h1;
+    }
+    return { uhr: kand.length ? kand.sort((x, y) => Math.abs(x - nahe) - Math.abs(y - nahe))[0] : uMax, mittagHoehe: hMax, ueberMittag: !kand.length }; // prettier-ignore
+}
 // ── DAS LICHT DER REFERENZ AUF DER BÜHNE (pose1 8.12.; Schöpfer 8.12. ≈ 14:30: „der macher hätte für bessere ergebnisse das objekt
 // besser im raum gedreht“): die Spalte `licht` der Referenz (Sonne relativ zur Kamera: az 0 im Rücken des Fotografen, +90 rechts, ±180
 // Gegenlicht; el über dem Horizont; die Art) wird die Bühne der Hülle — wie ein Fotograf: die Höhe der Sonne gibt die Uhr ihrer Bahn
@@ -610,7 +624,7 @@ function ZEICHNEN(a, K) {
 // der Bühne, der Umriss des Werks im Bild bleibt derselbe (dieselbe Sicht, gedreht). Band: Debevec 1998 (das Licht der Aufnahme als
 // Datum, das Objekt darunter); Lookdev-Bühnen in Unreal/Unity: Kamera und Sonne der Referenz, dann das Werk. BUEHNE_ZURUECK stellt
 // Werk, Uhr und Wetter zurück, bevor der Zug weiterläuft — nichts bleibt. → { ort, ziel, sonne { az, el } zur Kamera, uhr, dreh, wetter }
-async function BUEHNE_LICHT(a, finde) {
+async function BUEHNE_LICHT(a, finde, uhrDerSonne) {
     const S = window.__studio || {}, br = S.bruecke; // prettier-ignore
     const q = br && br.panorama ? await br.panorama() : null;
     const T = (q && q.THREE) || window.THREE;
@@ -625,20 +639,10 @@ async function BUEHNE_LICHT(a, finde) {
     const wort = { sonne: "sunny", bedeckt: "cloudy", nebel: "foggy", regen: "rainy", daemmerung: "sunny", nacht: "sunny" }[a.licht.art];
     let wetter = null;
     if (wort && B.wetter && alt.wetter && alt.wetter !== wort) (await B.wetter(wort), (wetter = wort));
-    // die Uhr: Stunden des hellen Tags, an denen die Bahn der Bühne die Höhe el kreuzt
-    const bahn = B.welt.bahn;
-    const hoehe = (u) => Math.asin(Math.max(-1, Math.min(1, L.sonnenRichtung(L.sonnenWinkel(u), bahn)[1]))) * G;
-    const kand = [];
-    let uMax = 0.5, hMax = -90; // prettier-ignore
-    for (let i = 0, h0 = hoehe(0); i < 1440; i++) {
-        const u1 = (i + 1) / 1440, h1 = hoehe(u1); // prettier-ignore
-        if (h1 > hMax) (hMax = h1), (uMax = u1);
-        if ((h0 - a.licht.el) * (h1 - a.licht.el) <= 0 && h0 !== h1) kand.push(i / 1440 + ((a.licht.el - h0) / (h1 - h0)) / 1440);
-        h0 = h1;
-    }
     // (pose2) ein Licht ohne Höhe (bedeckt, Nebel: „el ?“) lässt die Uhr stehen, eines ohne Richtung („az ?“) dreht nichts
     const ohneEl = !Number.isFinite(a.licht.el);
-    const uhr = ohneEl ? alt.uhr : kand.length ? kand.sort((x, y) => Math.abs(x - alt.uhr) - Math.abs(y - alt.uhr))[0] : uMax;
+    const US = ohneEl ? { uhr: alt.uhr, mittagHoehe: NaN, ueberMittag: false } : uhrDerSonne(a.licht.el, alt.uhr, B.welt.bahn, L);
+    const uhr = US.uhr;
     await B.uhr(+uhr.toFixed(5));
     // die Sonne, wie sie steht (die Richtung der Bühne, nach ihrer Drehung der Bahn), und die Kamera der eingepassten Sicht
     const d = B.welt.richtung;
@@ -661,7 +665,7 @@ async function BUEHNE_LICHT(a, finde) {
     w.updateMatrixWorld(true);
     const r1 = (v) => +v.toFixed(1);
     const kAz2 = Math.atan2(ort[0] - z[0], ort[2] - z[2]) * G;
-    return { ort: ort.map((v) => +v.toFixed(3)), ziel: z, fov: a.fov, uhr: +uhr.toFixed(4), uhrVor: alt.uhr, mittagHoehe: r1(hMax), ueberMittag: !ohneEl && !kand.length, dreh: r1(dreh), wetter, werkVon: W0.von, sonne: { az: r1(((((sAz - kAz2) % 360) + 540) % 360) - 180), el: r1(sEl) } }; // prettier-ignore
+    return { ort: ort.map((v) => +v.toFixed(3)), ziel: z, fov: a.fov, uhr: +uhr.toFixed(4), uhrVor: alt.uhr, mittagHoehe: Number.isFinite(US.mittagHoehe) ? r1(US.mittagHoehe) : null, ueberMittag: US.ueberMittag, dreh: r1(dreh), wetter, werkVon: W0.von, sonne: { az: r1(((((sAz - kAz2) % 360) + 540) % 360) - 180), el: r1(sEl) } }; // prettier-ignore
 }
 // die Bühne wie vor BUEHNE_LICHT: Werk, Uhr, Wetter
 async function BUEHNE_ZURUECK() {
@@ -681,7 +685,10 @@ async function BUEHNE_ZURUECK() {
 // die Seiten-Funktionen als Text für `ruf` des Halters (der Kern reist mit, kein zweiter Ort)
 const EINPASSEN_CODE = `(async (a) => (${EINPASSEN})(a, (${KERN})(), ${WERK_FINDEN}))`;
 const ZEICHNEN_CODE = `((a) => (${ZEICHNEN})(a, (${KERN})()))`;
-const LICHT_CODE = `(async (a) => (${BUEHNE_LICHT})(a, ${WERK_FINDEN}))`;
+const LICHT_CODE = `(async (a) => (${BUEHNE_LICHT})(a, ${WERK_FINDEN}, ${UHR_DER_SONNE}))`;
+// die Stunde der Reihe aus der Sonne der Referenz (stundeDerReihe): { el } → die Uhr der Bahn der Bühne, die nähere am Morgen-Mittag
+// | null ohne Bühne — nur gerechnet, nichts gestellt
+const SONNEN_UHR_CODE = `(async (a) => { const S = window.__studio || {}, B = (S.buehnen || [])[0], L = window.__weltLicht; return B && B.welt && L && Number.isFinite(a.el) ? (${UHR_DER_SONNE})(a.el, a.nahe, B.welt.bahn, L).uhr : null; })`; // prettier-ignore
 const ZURUECK_CODE = `(async () => (${BUEHNE_ZURUECK})())`;
 
 // DER RAHMEN DER REFERENZ (`--rahmen x0,y0,x1,y1` in Bruchteilen des Bilds, GrabCut): eine Referenz mit mehreren Motiven (die Tafel
@@ -821,6 +828,163 @@ function bedingungZeile(b, ab, vorZug) {
 // ── DAS BENANNTE MASS (`--mass @name[,@name]` oder `--mass "name=<code>"`): ein Maß, das einen Macher besser machte, liegt HIER mit
 // Namen und steht jedem Studio offen; der Bogen nennt, welche Maße der Zug nutzte. Code läuft im Rahmen mit `w` (das Werk, wie
 // EINPASSEN es findet), `T` (THREE) und gibt { name: zahl | { wert, band: [lo, hi] } } — wer ein freies Maß hebt, trägt es hier ein ──
+// läuft IN der Seite (`@spiegel`): je Pose Uhr und Wetter über die Schreiber der Welt, acht Bilder Ruhe, dann das Bild der Leinwand
+// (192 × 108) und die Tiefe des scenePass; Wasser = Welt-Punkt binnen 0,12 m am Pegel des Sees der Bühne. Der Wirt ist die Bühne
+// (`__boden.studio.buehne.wirt`, worlds/gelaende), nie `window.anazhRealm` — im Studio steht keine Welt, das Maß las null
+async function spiegelMassSeite() {
+    const B = window.__boden, R = B && B.studio && B.studio.buehne && B.studio.buehne.wirt, S = R && R.state; // prettier-ignore
+    const see = B && B.studio.szene.getObjectByName("boden-see");
+    if (see) see.geometry.computeBoundingBox();
+    const pegel = see ? see.geometry.boundingBox.max.y : null, bb = see && see.geometry.boundingBox; // prettier-ignore
+    if (!S || !S.scenePass || typeof pegel !== "number") return { spiegel_min: null, grund: "ohne Bühne, scenePass oder See (boden-see)" }; // prettier-ignore
+    globalThis.aufsteigend = globalThis.aufsteigend || ((a, b) => a - b);
+    globalThis.rang = globalThis.rang || ((s, q = 0.5) => s[Math.min(s.length - 1, Math.floor(q * s.length))]);
+    // die Bühne zeichnet nur, wenn man sie weckt (huelle `S.wecke`): ohne Wecken stand an 10 Posen dasselbe Bild (r 0,607, Zug 35)
+    // — und sie zeichnet nur mit einem Werk (huelle `wach > 0 && S.wurzel`): die Reihe ohne Werk (Wahl Vorgabe, f17725824a) hielt
+    // ein Bild über 12 Posen (r 0,363 bei Sonne, Nebel und Regen, Zug 56); das Maß zeichnet darum selbst (`buehne.bild(K)`)
+    // DAS STEHENDE BILD: `buehne.bild` gibt false, solange ein Bau oder eine Pipeline wartet (huelle `B.bild`), die Leinwand bleibt dann
+    // beim Bild der Pose davor — 12 Posen trugen paarweise denselben Wert (0,6/foggy = 0,6/rainy = 0,75/sunny r 0,866, C61 platz6
+    // 11.12.); gemessen wird erst nach DREI stehenden Bildern in Folge, sonst heißt die Pose „steht nicht“ und trägt keinen Wert (8 s)
+    const zeichne = () => B.studio.buehne.bild(B.studio.kamera) === true;
+    const ruhe = () => (B.studio.wecke && B.studio.wecke(), new Promise((ok) => { let [n, aus] = [0, false]; const ende = (v) => aus || ((aus = true), ok(v)); const t = () => { if (aus) return; n = zeichne() ? n + 1 : 0; if (n >= 3) ende(true); else requestAnimationFrame(t); }; requestAnimationFrame(t); setTimeout(() => ende(false), 8000); })); // prettier-ignore
+    const [W, H] = [192, 108], cv = Object.assign(document.createElement("canvas"), { width: W, height: H }); // prettier-ignore
+    const g = cv.getContext("2d", { willReadFrequently: true }), TSL = window.THREE.TSL, T3 = window.THREE; // prettier-ignore
+    const scheibe = window.__scheibe || (() => new Promise((ok) => setTimeout(ok, 0))); // das Studio trägt den Griff der Tür nicht
+    let lese = null;
+    const pose = async () => {
+        // gelesen wird die Leinwand im selben Bild, das `bild` als ganz meldete (die Bühne darf ein Bild verweigern, wenn ihr Takt es
+        // schon zeichnete oder die Leine hält: dann das nächste, ≤ 30 Bilder)
+        let ganz = false;
+        for (let i = 0; i < 30 && !ganz; i++) (await new Promise((ok) => requestAnimationFrame(ok))), (ganz = zeichne());
+        if (!ganz) return { r: null, wasser: 0, bloecke: 0, fresnel: null, steht: false, zeuge: String(((B.studio.buehne.luecke || {}).zeuge || "darf nicht")).slice(0, 60) }; // prettier-ignore
+        g.drawImage(S.renderer.domElement, 0, 0, W, H);
+        const px = g.getImageData(0, 0, W, H).data, L = new Float32Array(W * H); // prettier-ignore
+        for (let p = 0; p < W * H; p++) L[p] = 0.2126 * px[p * 4] + 0.7152 * px[p * 4 + 1] + 0.0722 * px[p * 4 + 2];
+        await scheibe();
+        const q = S.scenePass.getTextureNode("depth").value, [tw, th] = [q.image.width, q.image.height]; // prettier-ignore
+        // EIN Rechen-Knoten für alle Posen: je Pose ein neuer kompilierte die Pipeline am Haupt-Faden neu (1,8 s, Zug 31)
+        if (!lese || lese.tw !== tw || lese.th !== th) {
+            const a = TSL.instancedArray(tw * th, "float"), i = TSL.instanceIndex; // prettier-ignore
+            lese = { tw, th, a, k: TSL.Fn(() => a.element(i).assign(TSL.texture(q).load(TSL.ivec2(TSL.int(i.mod(tw)), TSL.int(i.div(tw)))).r))().compute(tw * th) }; // prettier-ignore
+        }
+        S.renderer.compute(lese.k);
+        await scheibe();
+        const tiefe = new Float32Array(await S.renderer.getArrayBufferAsync(lese.a.value));
+        const cam = S.camera;
+        cam.updateMatrixWorld(true);
+        const vp = new T3.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), ivp = vp.clone().invert(); // prettier-ignore
+        const auge = new T3.Vector3().setFromMatrixPosition(cam.matrixWorld).toArray(), I = ivp.elements, M = vp.elements; // prettier-ignore
+        // Wasser ist, wo der Sehstrahl die Ebene des Pegels über dem See trifft, bevor er auf Festes stößt: der Tiefen-Puffer des
+        // scenePass trägt nur das Feste (den Grund 3 m tiefer, das Gras 0,1 m unter dem Glas) — binnen 0,12 m am Pegel zählte das
+        // Gras am Feld als Wasser (70 % des Bilds, Zug 28), im Becken fand das Maß kein Wasser (0 %, Zug 37). Der Wasser-Pixel
+        // trägt darum die Tiefe seines Punkts auf der Ebene, so spiegelt `spiegelPartner` an der Fläche statt am Grund.
+        const tiefeW = new Float32Array(W * H), m = new Uint8Array(W * H); // prettier-ignore
+        let nw = 0;
+        for (let p = 0; p < W * H; p++) {
+            const x = p % W, y = (p - x) / W, z = tiefe[((((y + 0.5) * th) / H) | 0) * tw + ((((x + 0.5) * tw) / W) | 0)]; // prettier-ignore
+            tiefeW[p] = z;
+            const v = [((x + 0.5) / W) * 2 - 1, 1 - ((y + 0.5) / H) * 2, Math.min(z, 0.99999)];
+            const ww = I[3] * v[0] + I[7] * v[1] + I[11] * v[2] + I[15];
+            const d = [0, 1, 2].map((k) => (I[k] * v[0] + I[k + 4] * v[1] + I[k + 8] * v[2] + I[k + 12]) / ww - auge[k]);
+            const t = (pegel - auge[1]) / d[1];
+            if (!(d[1] < 0 && t <= 1.0001)) continue;
+            const q = [auge[0] + t * d[0], pegel, auge[2] + t * d[2]];
+            if (q[0] < bb.min.x || q[0] > bb.max.x || q[2] < bb.min.z || q[2] > bb.max.z) continue;
+            tiefeW[p] = (M[2] * q[0] + M[6] * q[1] + M[10] * q[2] + M[14]) / (M[3] * q[0] + M[7] * q[1] + M[11] * q[2] + M[15]); // prettier-ignore
+            ((m[p] = 1), nw++);
+        }
+        const s = { tiefe: tiefeW, tw: W, th: H, vp: M, ivp: I, auge };
+        await scheibe(); // je Stück ≤ 40 ms am Haupt-Faden (der Griff der Tür): 12 Posen am Stück hielten ihn 1,8 s (Zug 30)
+        const pa = nw ? window.spiegelPartner(m, W, H, s).partner : null, sp = [0, 0, 0, 0, 0, 0]; // prettier-ignore
+        await scheibe();
+        for (let y0 = 0; pa && y0 + 8 <= H; y0 += 8) {
+            const zz = [0, 0, 0, 0, 0, 0];
+            bloecke: for (let x0 = 0; x0 + 8 <= W; x0 += 8) {
+                let [sa, sb, k] = [0, 0, 0];
+                for (let j = 0; j < 8; j++)
+                    for (let i2 = 0, p = (y0 + j) * W + x0; i2 < 8; i2++, p++) {
+                        if (m[p] !== 1) continue bloecke;
+                        if (pa[p] >= 0) [sa, sb, k] = [sa + L[p], sb + L[pa[p]], k + 1];
+                    }
+                if (k >= 32) [1, sa / k, sb / k, (sa / k) ** 2, (sb / k) ** 2, (sa * sb) / (k * k)].forEach((v, i3) => (zz[i3] += v)); // prettier-ignore
+            }
+            const [xx, yy, xy] = [zz[3] - (zz[1] * zz[1]) / zz[0], zz[4] - (zz[2] * zz[2]) / zz[0], zz[5] - (zz[1] * zz[2]) / zz[0]]; // prettier-ignore
+            if (!(zz[0] >= 2 && yy > 1e-6)) continue;
+            [sp[0], sp[3], sp[4]] = [sp[0] + zz[0], sp[3] + yy, sp[4] + yy];
+            if (xx > 1e-6) sp[5] += yy * (xy / Math.sqrt(xx * yy));
+        }
+        // DIE FRESNEL-ZEILE (Schlick 1994, n 1,333: R(θ) = 0,02 + 0,98·(1 − cos θ)^5, R(80°) ≈ 0,40): das Wasser trägt linear den
+        // Anteil R des Himmels, den es spiegelt — Wasser-Pixel, deren Partner Himmel ist (Tiefe am fernen Rand); ohne Himmel null
+        const lin = (v) => (v / 255) ** 2.2;
+        let [fw, fh] = [0, 0];
+        for (let p = 0; pa && p < W * H; p++) if (m[p] === 1 && pa[p] >= 0 && m[pa[p]] !== 1 && tiefeW[pa[p]] >= 0.9999) [fw, fh] = [fw + lin(L[p]), fh + lin(L[pa[p]])]; // prettier-ignore
+        return { r: window.spiegelPearson(sp), wasser: nw / (W * H), bloecke: sp[0], fresnel: fh > 0 ? fw / fh : null, steht: true };
+    };
+    // DER EINE SCHREIBER DES WETTERS DER BÜHNE (huelle `B.wetter`): er hält das Wort gegen die Heimat (die laufende Welt reicht
+    // ihr Wetter je Takt, `B.heimat` → `state.weather`) — `_setWeather` am Wirt allein stand dagegen: 12 Posen im Regen der
+    // Heimat bei 5,9 m/s (C61); der Wind der Bühne ist das Feld des Worts (`_windAt` → `_wetterFeldAm`), er folgt dem Wort
+    const U = B.studio.buehne, see0 = see.geometry.boundingBox.getCenter(new T3.Vector3()); // prettier-ignore
+    const wetterSetzen = (w) => (U && typeof U.wetter === "function" ? U.wetter(w) : R._setWeather(w, "human"));
+    const ist = () => ({ wetter: S.weather, ms: R._windAt(see0.x, see0.z, R._bildZeit || 0).ms });
+    // DER EINE SCHREIBER DER UHR DER BÜHNE (huelle `B.uhr`): er hält die Stunde gegen die Adresse — `setTimeOfDay` am Wirt allein
+    // stand dagegen: die Reihe hielt `uhr=0.8699` in der Adresse, 12 Posen in der Nacht, spiegel_min 0,378 → −0,114 (C61 platz6 11.12.)
+    const uhrSetzen = (u) => U.uhr(u);
+    let folgt = 0, uhrFolgt = 0; // prettier-ignore
+    const zeilen = [], rs = [], ws = []; // prettier-ignore
+    // der Blick über den See: 2 m über dem Wasser am nahen Ufer, flach auf die Fläche zum fernen Ufer und zum Hang. Die Pose lebte
+    // im Orbit des Werks der Reihe (huelle `S.rahmen`: maxDistance = 14 × Radius, am Lagerfeuer 13,96 m) — die Kamera 40 m vor dem
+    // Ziel stand 14 m davor, im Bild 5 % Wasser (C61 platz6 11.12.); das Maß gibt den Orbit für seine Posen frei und dann zurück
+    const K = B.studio.kamera, ku = B.studio.kugel, alt = [K.position.clone(), ku.target.clone(), ku.minDistance, ku.maxDistance]; // prettier-ignore
+    [ku.minDistance, ku.maxDistance] = [0, Infinity];
+    K.position.set(see0.x, pegel + 2, bb.max.z - 1);
+    ku.target.set(see0.x, pegel, bb.min.z + 4);
+    if (ku.update) ku.update();
+    let steht = 0;
+    await ruhe(); // die erste Pose nach dem Tausch fand den scenePass ohne Tiefe (0 Blöcke, Zug 27)
+    for (const u of [0.3, 0.45, 0.6, 0.75])
+        for (const wt of ["sunny", "foggy", "rainy"]) {
+            window.__spiegelSchritt = `${u}/${wt} Uhr`;
+            await uhrSetzen(u);
+            await scheibe();
+            window.__spiegelSchritt = `${u}/${wt} Wetter`;
+            await wetterSetzen(wt);
+            await scheibe();
+            window.__spiegelSchritt = `${u}/${wt} Ruhe`;
+            const st = await ruhe();
+            window.__spiegelSchritt = `${u}/${wt} Pose`;
+            const e = await pose(), w = ist(); // prettier-ignore
+            if (w.wetter === wt) folgt++;
+            if (Math.abs(U.uhrIst() - u) < 0.01) uhrFolgt++;
+            if (e.r != null) rs.push(e.r);
+            if (e.steht) steht++;
+            if (e.steht) ws.push(e.wasser);
+            zeilen.push(`${u}/${wt}:${e.steht ? (st ? "" : "Ruhe>8s ") : `steht nicht (${e.zeuge || "Ruhe 8 s"}) `}${e.r == null ? "-" : e.r.toFixed(3)}/${Math.round(e.wasser * 100)}%/${e.bloecke}/${w.wetter}@${w.ms.toFixed(1)}ms/F${e.fresnel == null ? "-" : e.fresnel.toFixed(2)}`); // prettier-ignore
+        }
+    // DER ENTSCHEID-ZUG: Mittag, klar (Wind des Worts klar ≈ 1 m/s, Cox-Munk σ² 0,008) — spiegelt das Wasser hier, trägt das
+    // Kräuseln aus dem Wind; Fresnel null heißt: kein Himmel im Spiegel (ROT)
+    await uhrSetzen(0.5);
+    await wetterSetzen("sunny");
+    await ruhe();
+    const ent = await pose(), wEnt = ist(); // prettier-ignore
+    K.position.copy(alt[0]);
+    ku.target.copy(alt[1]);
+    [ku.minDistance, ku.maxDistance] = [alt[2], alt[3]];
+    if (ku.update) ku.update();
+    return {
+        spiegel_min: { wert: rs.length ? +Math.min(...rs).toFixed(3) : null, band: [0.6, 1] },
+        spiegel_mittel: rs.length ? +(rs.reduce((a, b) => a + b, 0) / rs.length).toFixed(3) : null,
+        posen_gemessen: { wert: rs.length, band: [12, 12] },
+        posen_steht: { wert: steht, band: [12, 12] },
+        wasser_min_pct: { wert: ws.length ? +(100 * Math.min(...ws)).toFixed(1) : null, band: [40, 100] },
+        wetter_folgt: { wert: folgt, band: [12, 12] },
+        uhr_folgt: { wert: uhrFolgt, band: [12, 12] },
+        spiegel_mittag_klar: { wert: ent.r == null ? null : +ent.r.toFixed(3), band: [0.6, 1] },
+        wind_mittag_klar_ms: +wEnt.ms.toFixed(2),
+        mittag_steht: ent.steht ? "ja" : `nein (${ent.zeuge})`,
+        fresnel_80: { wert: ent.fresnel == null ? null : +ent.fresnel.toFixed(3), band: [0.3, 1] },
+        posen: zeilen.join(" "),
+    };
+}
 const MASSE = {
     // die Kosten der geteilten Gruppen am Renderer der Welt (worlds/bild, `buehne({ stamm: true })`): je gezeichnetem Bild der Bühne
     // die geladenen geteilten Gruppen (bild-diaet `_diaetGruppeLaden`), die Abschnitte der Ansicht und ihre Glieder — Band: EIN
@@ -855,6 +1019,17 @@ const MASSE = {
     lavaSchnee: {
         wozu: "Schnee auf der Lava der Bühne (B13a, Edwards 2015: über 0 °C liegt keine Decke): Haut °C, Texel der Decke in den Kronen-Karten, Anteil warm (Byte A ≥ 1), je Texel die Haut SEINER Dicke (der dünne Rand kühlt früher): Schnee auf warmer Haut (Soll 0 %), kalte Haut bedeckt (Soll 100 %); das Vorher am selben Bild: das Byte bis B13a endete am Draper-Punkt mit 0 (heute A ≤ 1), dort lag Schnee auf warmer Haut",
         code: "const e = globalThis.__boden && __boden.studio.buehne.wirt; const st = (globalThis.__boden && __boden.stand().lava) || null; if (!e || !st) return { fehlt: 'keine Lava auf der Bühne (__boden.lava)' }; const G = globalThis.__gelaendeCore, sto = { stein: e._stoff('stein') }, H = new Map(); const haut = (b) => { let T = H.get(b); if (T === undefined) H.set(b, (T = G.lava(st.s, false, st.ort[2], sto, (b / 255) * G.LAVA.dicke).temperatur)); return T; }; let d = 0, m = 0, nw = 0, sw = 0, al = 0, kb = 0; for (const s of (e.state.wegeKarte || { stufen: [] }).stufen) { const [B, A] = [s.kronen.lava, s.kronen.glut]; for (let k = 0; k < B.length; k++) if (B[k] > 0) { d++; if (A[k] > 0) m++; if (haut(B[k]) > 0) { nw++; if (A[k] === 0) sw++; if (A[k] <= 1) al++; } else if (A[k] === 0) kb++; } } return { hautC: st.haut, krusteM: st.kruste, glutEndeS: st.glutEndeS, lavaTexel: d, warmTexel: nw, warmPct: d ? +((100 * m) / d).toFixed(1) : 0, schneeAufWarmPct: nw ? +((100 * sw) / nw).toFixed(1) : 0, schneeAufWarmVorherPct: nw ? +((100 * al) / nw).toFixed(1) : 0, kaltBedecktPct: d > nw ? +((100 * kb) / (d - nw)).toFixed(1) : null };", // prettier-ignore
+    },
+    // DIE SPIEGEL-TREUE IM STUDIO (platz6 10.12., Schlange C61): die Welt der Bühne (`window.anazhRealm`, worlds/gelaende) mit
+    // Wasser und Spiegel-Pass an 12 Posen (4 Uhren × 3 Wetter) — Block-Luma des Wassers gegen den idealen Spiegel-Partner aus der
+    // Tiefe der Aufnahme, Pearson je Block-Zeile (die EINE Achse `spiegelPartner`/`spiegelPearson` der Abnahme); Soll ≥ 0,6
+    // (Llyn Padarn r 0,922 als Bild der Realität)
+    spiegel: {
+        wozu: "spiegelTreue des Wassers an 12 Posen (4 Uhren × 3 Wetter, Soll ≥ 0,6), kleinste und Mittel, Wasser-Anteil des Bilds",
+        get code() {
+            const { ABNAHME_INSTALL } = require("./abnahme-urteil.cjs");
+            return `if (!window.__klassenMasse) (0, eval)(${JSON.stringify(ABNAHME_INSTALL)}); return await (${spiegelMassSeite})();`;
+        },
     },
     kasten: {
         wozu: "Länge × Breite × Höhe des Werks in Metern, im eigenen Rahmen (ohne seine Drehung in der Szene) — die Elle der Blaupause",
@@ -953,7 +1128,7 @@ function selbsttest() {
     const lz = lichtZeile({ pose: { zumWerk: 282.5, el: 5 }, poseRef: pr, farbe: { gesamt: 18.4, werkL: 40 }, farbeBuehne: { gesamt: 26.9, werkL: 16 }, licht: { sonne: { az: 15, el: 49.8 }, uhr: 0.41, dreh: 120, ueberMittag: false } }); // prettier-ignore
     if (!/das Licht trug 8,5/.test(lz) || !/Sicht zum Werk 282,5°/.test(lz)) f.push(`die Zeile der Pose: ${lz}`);
     if (!/referenz pose o\/r\.jpg --licht/.test(lichtZeile({ pose: { zumWerk: 0, el: 0 }, poseRef: { name: "o/r.jpg", licht: null, blick: null } }))) f.push("ein fehlendes Licht nennt den Griff nicht"); // prettier-ignore
-    for (const c of [EINPASSEN_CODE, ZEICHNEN_CODE, LICHT_CODE, ZURUECK_CODE, massPlan("@kasten,@streckung,@schwebe,@dreiecke").code]) {
+    for (const c of [EINPASSEN_CODE, ZEICHNEN_CODE, LICHT_CODE, SONNEN_UHR_CODE, ZURUECK_CODE, massPlan("@kasten,@streckung,@schwebe,@dreiecke").code]) {
         try {
             new Function(`return (async () => { return ${c.startsWith("(") ? c : "(async () => {" + c + "\n})"} })`);
         } catch (e) {
@@ -963,4 +1138,4 @@ function selbsttest() {
     return f;
 }
 
-module.exports = { selbsttest, KERN, WERK_FINDEN, EINPASSEN_CODE, ZEICHNEN_CODE, LICHT_CODE, ZURUECK_CODE, lichtZeile, rahmen, kopf, zeile, MASSE, massPlan, sichtSchluessel, sichtGilt, SICHT_DECKUNG_MIN, uhrInAdresse, bedingungVergleich, bedingungZeile, lichtBedingung }; // prettier-ignore
+module.exports = { selbsttest, KERN, WERK_FINDEN, EINPASSEN_CODE, ZEICHNEN_CODE, LICHT_CODE, SONNEN_UHR_CODE, ZURUECK_CODE, lichtZeile, rahmen, kopf, zeile, MASSE, massPlan, sichtSchluessel, sichtGilt, SICHT_DECKUNG_MIN, uhrInAdresse, bedingungVergleich, bedingungZeile, lichtBedingung }; // prettier-ignore

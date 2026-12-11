@@ -2,7 +2,7 @@
 // werkbank-studio-selbsttest.cjs — ein Teil der Werkbank (scripts/werkbank.cjs lädt die Teile der Reihe nach, jeder legt seine Namen in
 // werkbank-namen.cjs und bindet die der anderen, bevor ein Griff läuft): studioSelbsttest · werkStandSelbsttest · urteilVon · raumUrteilSelbsttest · geraetHierSelbsttest · eErbeNein
 const WERKBANK_NAMEN = require("./werkbank-namen.cjs");
-let { Absage, HERZ_MS, RB_LIB, STUDIO_BOGEN_CODE, STUDIO_GLIED_MS, STUDIO_INSTALL, STUDIO_LUECKE_MS, TAUSCH_NAHT, WUNDE_STILL_MS, autorName, fs, gitRuf, jsonLesen, kernVon, klonWert, opt, path, root, rufNeben, seitenTeile, studioDrei, studioGeaendert, studioGelesenNach, studioLastZeile, studioMassZeile, studioOhneWerk, studioEingepasstOhneWerk, jahrDerReihe, jahrInAdresse, studioSeiteDesWerks, studioPoseZeile, studioSeite, studioSichten, studioTakt, studioWeltAkt, studioWeltPlan, studioWeltZeilen, studioZustand, werkArbeiterEnde, werkBaumEnde, werkbankRuf, wundenZeilen } = WERKBANK_NAMEN; // prettier-ignore
+let { Absage, HERZ_MS, RB_LIB, STUDIO_BOGEN_CODE, STUDIO_GLIED_MS, STUDIO_INSTALL, STUDIO_LAST, STUDIO_LUECKE_MS, TAUSCH_NAHT, WUNDE_STILL_MS, autorName, fs, gitRuf, jsonLesen, kernVon, klonWert, opt, path, root, rufNeben, seitenTeile, studioDrei, studioGeaendert, studioGelesenNach, studioLastZeile, studioMassZeile, studioOhneWerk, studioEingepasstOhneWerk, jahrDerReihe, stundeDerReihe, jahrInAdresse, studioSeiteDesWerks, studioPoseZeile, studioSeite, studioSichten, studioTakt, studioWeltAkt, studioWeltPlan, studioWeltZeilen, studioZustand, werkArbeiterEnde, werkBaumEnde, werkbankRuf, wundenZeilen } = WERKBANK_NAMEN; // prettier-ignore
 
 function studioSelbsttest() {
     const f = [];
@@ -75,7 +75,28 @@ function studioSelbsttest() {
     {
         const jd = jahrDerReihe(null, ["", "002_x.jpg;u;l;w;aufgenommen 2013-10-05 Forest of Dean"]).jahr;
         let bricht = false;
-        try { jahrDerReihe("matsch", []); } catch (e) { bricht = true; } // prettier-ignore
+        let uBricht = false;
+    try { stundeDerReihe(1.5, null, null); } catch (e) { uBricht = true; } // prettier-ignore
+    const su = [stundeDerReihe(0.3, { el: 42 }, 0.4).uhr, stundeDerReihe(null, { el: 42 }, 0.4).uhr, stundeDerReihe(null, { el: null }, 0.4).uhr, stundeDerReihe(null, { el: 42 }, null).uhr]; // prettier-ignore
+    if (su.join() !== "0.3,0.4,0.5,0.5" || !uBricht) f.push(`stundeDerReihe: Rufer → Sonne der Referenz → Mittag ergab ${su.join()} statt 0.3,0.4,0.5,0.5, oder --uhr 1,5 nicht verweigert`); // prettier-ignore
+    // DER GUSS DER BÜHNE (C61): ein Werk, das die Bühne gießt (userData.werk), wird ohne `window.__g` das Werk der Reihe — ein Kern-Werk nie
+    {
+        const fenster = globalThis.window, nach = { kind: "wasser", preset: "see", seed: 1 }; // prettier-ignore
+        const see = { isMesh: true, geometry: { index: null, attributes: { position: { count: 6 } } }, userData: { werk: nach }, traverse(fn) { fn(this); } }; // prettier-ignore
+        const buehnen = [{ szene: { userData: {}, traverse(fn) { fn(this); see.traverse(fn); } } }]; // prettier-ignore
+        try {
+            globalThis.window = { __studio: { buehnen } };
+            const r = STUDIO_LAST({ reihe: true, nach });
+            if (globalThis.window.__g !== see || !r || !r.stufen || r.stufen[0].tris !== 2) f.push(`STUDIO_LAST: das Werk der Bühne (wasser see) wurde nicht window.__g — ${JSON.stringify(r)}`); // prettier-ignore
+            globalThis.window = { __studio: { buehnen }, __wasserCore: { PARAMS_BY_KIND: { wasser: {} }, buildInstance: () => ({ traverse() {} }) } }; // prettier-ignore
+            STUDIO_LAST({ reihe: true, nach });
+            if (globalThis.window.__g !== undefined) f.push("STUDIO_LAST: ein Kern-Werk legte den Guss der Bühne als window.__g"); // prettier-ignore
+        } finally {
+            if (fenster === undefined) delete globalThis.window;
+            else globalThis.window = fenster;
+        }
+    }
+    try { jahrDerReihe("matsch", []); } catch (e) { bricht = true; } // prettier-ignore
         if (Math.abs(jd - 0.54) > 0.01 || jahrDerReihe("winter", ["aufgenommen 2013-10-05"]).jahr !== 0.875 || jahrDerReihe("0,2", []).jahr !== 0.2 || jahrDerReihe(null, ["x"]).jahr !== 0.375 || !bricht) f.push(`jahrDerReihe: Phase des 5.10. ${jd} statt 0,54 ±0,01, oder Wort/Vorgabe/Verweigerung falsch`); // prettier-ignore
         if (jahrInAdresse("uhr=0.5", 0.54) !== "uhr=0.5&jahr=0.54" || jahrInAdresse("jahr=0.1", 0.54) !== "jahr=0.1" || jahrInAdresse("", null) !== "") f.push("jahrInAdresse legt das Jahr nicht genau einmal in die Adresse"); // prettier-ignore
         try { new Function(`return ${studioSeiteDesWerks(50)}`); } catch (e) { f.push(`studioSeiteDesWerks: kein gültiger Code — ${e.message}`); } // prettier-ignore
@@ -424,7 +445,8 @@ async function urteilVon(autor, tuer, rotZuerst = null, stand = null) {
         // Studio-Bild, wenn der Brief selbst „ohne Studio“ sagt (reise1 8.12.: das Werk ist ein Weg der Tür — die Runde forderte ein Bild,
         // das der Brief ausschloss, und hielt den Kopf bis K3; der Werktisch steht dann im Morphkasten, `werktischZeile`)
         const ohneStudio = /ohne Studio/i.test(String(s.werktisch || ""));
-        rot = M.mappeSoll(s, M.mappeBilder(s, dateien)).filter((z) => !z.ok && !/^(A Karte|LEHRE|K Soll-Ist|R Fahrt)/.test(z.soll) && !(ohneStudio && /^Studio-Bild/.test(z.soll))).map((z) => `fehlt: ${z.soll}`); // prettier-ignore
+        // (platz6 C61) Bilder des Blatts und die Referenz liest `lande` im Baum des Rufers wie die Mappe selbst (5e759db489), nie im Ort des Wächters
+        rot = M.mappeSoll(s, M.mappeBilder(s, dateien, null, root), null, undefined, { root }).filter((z) => !z.ok && !/^(A Karte|LEHRE|K Soll-Ist|R Fahrt)/.test(z.soll) && !(ohneStudio && /^Studio-Bild/.test(z.soll))).map((z) => `fehlt: ${z.soll}`); // prettier-ignore
     } catch (e) {
         rot = [`fehlt: die Mappe liest sich nicht (${String((e && e.message) || e).slice(0, 120)}) — \`mappe\` nennt den Grund`]; // (platz3) nie still leer
     }
@@ -522,4 +544,4 @@ function fetchZweig(g, zweig) {
 }
 
 Object.assign(WERKBANK_NAMEN, { studioSelbsttest, WERK, RAUM_SEITE, raumUrteil, geraetHierSelbsttest, werkStandSelbsttest, raumUrteilSelbsttest, WERK_EIGEN_TAT, WERK_WUNDEN, WERK_PROZESS, WERK_BRIEFE, briefAnnehmen, briefDesRufers, kOrtLos, WL, HALTER_LIB, SW_LIB, prozessSchreiben, geraetStillSelbsttest, arbeiterName, prozessJetzt, WERK_HL, werkJson, werkHaushaltStand, buchVon, eErbeNein, urteilVon, halterNein, werkBroker, werkRegung, werkBaeume, blobRoh, werkBlob, werkLinieAusFetch, fetchZweig }); // prettier-ignore
-module.exports = { binden: () => { ({ Absage, HERZ_MS, RB_LIB, STUDIO_BOGEN_CODE, STUDIO_GLIED_MS, STUDIO_INSTALL, STUDIO_LUECKE_MS, TAUSCH_NAHT, WUNDE_STILL_MS, autorName, fs, gitRuf, jsonLesen, kernVon, klonWert, opt, path, root, rufNeben, seitenTeile, studioDrei, studioGeaendert, studioGelesenNach, studioLastZeile, studioMassZeile, studioOhneWerk, studioEingepasstOhneWerk, jahrDerReihe, jahrInAdresse, studioSeiteDesWerks, studioPoseZeile, studioSeite, studioSichten, studioTakt, studioWeltAkt, studioWeltPlan, studioWeltZeilen, studioZustand, werkArbeiterEnde, werkBaumEnde, werkbankRuf, wundenZeilen } = WERKBANK_NAMEN); } }; // prettier-ignore
+module.exports = { binden: () => { ({ Absage, HERZ_MS, RB_LIB, STUDIO_BOGEN_CODE, STUDIO_GLIED_MS, STUDIO_INSTALL, STUDIO_LAST, STUDIO_LUECKE_MS, TAUSCH_NAHT, WUNDE_STILL_MS, autorName, fs, gitRuf, jsonLesen, kernVon, klonWert, opt, path, root, rufNeben, seitenTeile, studioDrei, studioGeaendert, studioGelesenNach, studioLastZeile, studioMassZeile, studioOhneWerk, studioEingepasstOhneWerk, jahrDerReihe, stundeDerReihe, jahrInAdresse, studioSeiteDesWerks, studioPoseZeile, studioSeite, studioSichten, studioTakt, studioWeltAkt, studioWeltPlan, studioWeltZeilen, studioZustand, werkArbeiterEnde, werkBaumEnde, werkbankRuf, wundenZeilen } = WERKBANK_NAMEN); } }; // prettier-ignore
