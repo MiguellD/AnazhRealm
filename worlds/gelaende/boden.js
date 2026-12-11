@@ -396,7 +396,10 @@
     // (`PLATZ`, Sicht nah), mit `phase("winter")` der Werktisch des Grunds ohne Schnee über 0 °C (Edwards 2015)
     const LAVA_HEIM = Object.freeze({ x: 8, z: 8, luftC: 20 });
     let LAVA_ORT = LAVA_HEIM;
-    const LAVA_ZEH_HALB = 0.505; // halbe Zehenlänge (m), Crown & Baloga 1999: 101 cm Mittel aus 445 Zehen
+    const LAVA_ZEH_HALB = 0.505; // das Raster des Flecks (m, halbe Seite) — die Gestalt legt `LAVA_ZEH_FOTO` darauf
+    // DER ZEH DES FOTOS (C8 platz5): ein Einzelner aus der Verteilung (Crown & Baloga 1999: Mittel 101 × 74 × 19 cm aus 445 Zehen,
+    // „deutliche Streuung je Ort“), im Maß des Referenz-Zehs 001 vermessen (L/H im Bild 2,8): länger und flacher als das Mittel
+    const LAVA_ZEH_FOTO = Object.freeze({ laenge: 1.8, breite: 1.0, hoehe: 0.25 });
     const lava = (wirt, s, ort) => {
         if (ort) LAVA_ORT = Object.freeze({ ...LAVA_HEIM, ...ort });
         const wk = wirt._wegeKarteEnsure();
@@ -431,13 +434,13 @@
         fleck.name = "boden-lava";
         fleck.position.y = 0.004;
         {
-            const [pos, nor, Z] = [fleck.geometry.attributes.position, fleck.geometry.attributes.normal, G.LAVA_ZEH];
+            const [pos, nor, Z] = [fleck.geometry.attributes.position, fleck.geometry.attributes.normal, LAVA_ZEH_FOTO];
             for (let i = 0; i < pos.count; i++) {
                 const [x, z] = [(pos.getX(i) - LAVA_ORT.x) / LAVA_ZEH_HALB, (pos.getZ(i) - LAVA_ORT.z) / LAVA_ZEH_HALB];
                 const [u, v] = [x * Math.sqrt(1 - (z * z) / 2) * (Z.laenge / 2) * 0.999, z * Math.sqrt(1 - (x * x) / 2) * (Z.breite / 2) * 0.999]; // prettier-ignore
-                const k = G.lavaZeh(u, v);
+                const k = G.lavaZeh(u, v, Z);
                 // DER NERV DES ZEHS (`lavaZehHaelt`, still bis zum Bruch)
-                const bruch = G.lavaZehHaelt(k);
+                const bruch = G.lavaZehHaelt(k, Z);
                 if (bruch) wirt._bruchMelden(`LAVA: ${bruch} · Täter: gelaende-core.js (lavaZeh)`, new Error("zeh"));
                 pos.setXYZ(i, LAVA_ORT.x + u, k.h, LAVA_ORT.z + v);
                 nor.setXYZW(i, k.nx, k.ny, k.nz, 0);
