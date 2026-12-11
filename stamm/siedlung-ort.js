@@ -3887,6 +3887,8 @@ class AnazhRealm_siedlung_ort {
         // der Plan und seine Ort-Wahl rechnen, solange die Zelle naht (`_dorfBereiten`) — so lange gilt der Export als
         // unterwegs (der Zug beginnt keine zweite Zelle, die Messung schwingt nicht ein)
         this._autoSettlementPendingKey = key;
+        // der Ort des Plans und seit wann (B1d): der Term „dorf“ der Ankunft hält nur für einen Ort im Blick (`_weltbildLuecken`)
+        this._autoSettlementPendingOrt = { x: i2.x, z: i2.z, nH: i2.nH, seit: performance.now() };
         return this._dorfBereiten(key, i2).then((b) => {
             if (this._dorfWeltGing(st, "Zelle " + key)) return null; // die Zelle und ihr Zug gehören der Welt, die sie rief
             this._autoSettlementPendingKey = null;
@@ -5108,7 +5110,9 @@ class AnazhRealm_siedlung_ort {
         const wk = !this._stlWegePending && this._dorfWiederkehrZelle(playerPos);
         if (wk) {
             const [k, c] = wk;
-            this._stlWegePending = true; // Instanz-Feld (die _editSaveTimer-Klasse)
+            // Instanz-Feld (die _editSaveTimer-Klasse): der Ort, der unterwegs ist, und seit wann — der Term „dorf“ der Ankunft
+            // hält nur für ihn, wenn er im Blick liegt (`_weltbildLuecken`, B1d)
+            this._stlWegePending = { x: c.x, z: c.z, nH: c.nH, seit: performance.now() };
             const anker = { x: c.x, z: c.z };
             const wieder = (plan2) =>
                 plan2 &&
@@ -5233,7 +5237,16 @@ class AnazhRealm_siedlung_ort {
             const key = cx + "," + cz;
             if ((cells && cells[key]) || this._autoSettlementRejected.has(key)) return;
             const info = this._autoSettlementCellInfo(cx, cz);
-            reihe.push([info ? this._spielerD2(info.x, info.z) : 0, cx, cz]);
+            reihe.push([
+                info
+                    ? AnazhRealm.dorfOrtRang(
+                          this._spielerD2(info.x, info.z),
+                          this._blickRang(info.x, info.z, cellM / 2)
+                      )
+                    : 0,
+                cx,
+                cz,
+            ]);
         };
         for (let dz = -ringe; dz <= ringe; dz++) for (let dx = -ringe; dx <= ringe; dx++) frage(pcx + dx, pcz + dz);
         lap("_autoSettlementCellInfo");
@@ -5949,6 +5962,10 @@ class AnazhRealm_siedlung_ort {
     _dorfWiederkehrZelle(p) {
         const wm = this.state.worldMeta || {};
         const cells = wm.settlementCells && typeof wm.settlementCells === "object" ? wm.settlementCells : null;
+        // der fällige Ort mit dem kleinsten Rang (`dorfOrtRang`, B1d): im Blick zuerst, dann nah — bis B1d der erste der Reihe des
+        // Gedächtnisses, und eine Zelle außer Blick hielt den EINEN Roundtrip, während das Dorf im Blick wartete
+        let best = null;
+        let bestRang = Infinity;
         for (const k in cells || {}) {
             const c = cells[k];
             if (!c || typeof c !== "object" || !Number.isFinite(c.x) || !Number.isFinite(c.seed)) continue;
@@ -5983,9 +6000,12 @@ class AnazhRealm_siedlung_ort {
             if (this._stlWegeKeys && this._stlWegeKeys.has(k) && !(S && S.schlaeft)) continue; // die Kachel, die schlief, kehrt wieder (`_kachelSchlafTakt`)
             // die Stadt ab ihrem Rand (siedlung.K2), die Kachel einer Stadt am Schirm (`_ortAmSchirm`)
             const [qx, qz, nahW] = this._ortAmSchirm(k, c.x, c.z, this._siedlungMehrM(c.nH), p);
-            if ((qx - p.x) ** 2 + (qz - p.z) ** 2 <= nahW * nahW) return [k, c];
+            const d2 = (qx - p.x) ** 2 + (qz - p.z) ** 2;
+            if (d2 > nahW * nahW) continue;
+            const rang = AnazhRealm.dorfOrtRang(d2, this._blickRang(c.x, c.z, this._siedlungMehrM(c.nH)));
+            if (rang < bestRang) [best, bestRang] = [[k, c], rang];
         }
-        return null;
+        return best;
     }
     // DER ORT DES WORTS VERDRÄNGT WIE DER RANG (siedlung, die Breite der Stadt): das Rang-Gesetz der Zellen (fachwerk
     // `siedlungsZelle`: ein Ort steht nur, wo kein höherer, der steht, in Reichweite liegt — die Summe beider `siedlungsReich`)
@@ -7183,6 +7203,41 @@ AnazhRealm._vorlaufMutanten = function () {
         f.push("das alte Tor (es zählt die fallenden) bestand");
     return f;
 };
+// DER ORT IM BLICK ZUERST (B1d; Cesium 2019 „Faster 3D Tiles“: Rang nach Abstand zur Blick-Mitte, was außer Blick liegt, reiht
+// hinten — 50 % weniger Zeit bis zum ersten Bild): der Rang eines Orts der Schlange (Wiederkehr `_dorfWiederkehrZelle`, Vorrat
+// `_dorfVorlauf`) ist sein Abstand d2 und der Blick-Schlüssel `_blickRang` (0 im Blick, ERSTER_BLICK.ausserD2 außer Blick, nach dem
+// ersten Weltbild ohne Sprung 0) — dasselbe Gesetz wie der Wald (`waldZellRang`). Bis B1d kehrte der Ort in der Reihe des
+// Gedächtnisses wieder, und eine Zelle außer Blick hielt das Dorf im Blick an. → der Rang (kleiner = früher).
+AnazhRealm.dorfOrtRang = (d2, blickRang) => d2 + blickRang;
+// DER NERV DES PLANS (B1d): ein Plan eines Orts (geplant · kehrt wieder) hält die Ankunft nur, wenn sein Ort im Blick liegt — ein Plan
+// außer Blick, der länger als `DORF_PLAN.haltS` (3 s: die Ankunft am Ort steht in ≤ 3 s, das Soll von B1d; Cesium 2019 halbiert
+// die Zeit bis zum ersten Bild) unterwegs ist, während die Ankunft offen steht, hält den Ort im Blick hinter sich an (EIN Roundtrip
+// zur Zeit). → "" (hält) oder der Grund.
+AnazhRealm.DORF_PLAN = Object.freeze({ haltS: 3 });
+AnazhRealm.dorfPlanHaelt = function (imBlick, wartetS, haltS = AnazhRealm.DORF_PLAN.haltS) {
+    return imBlick || !(wartetS > haltS)
+        ? ""
+        : `der Plan eines Orts außer Blick ist ${wartetS.toFixed(1)} s unterwegs (Schwelle ${haltS} s) — der Ort im Blick wartet dahinter`;
+};
+// der Selbsttest (rein) → die Fehler: im Blick vor nah außer Blick, nah vor fern in derselben Hälfte; der Nerv feuert für einen
+// Plan außer Blick über der Schwelle und schweigt im Blick wie unter ihr. Der Mutant: der alte Rang (nur der Abstand) bricht ihn.
+AnazhRealm._dorfRangSelbsttest = function (rang = AnazhRealm.dorfOrtRang) {
+    const f = [];
+    const aus = AnazhRealm.ERSTER_BLICK.ausserD2;
+    const orte = [
+        ["nah außer Blick", rang(40 * 40, aus)],
+        ["fern im Blick", rang(400 * 400, 0)],
+        ["nah im Blick", rang(100 * 100, 0)],
+    ].sort((a, b) => a[1] - b[1]);
+    const reihe = orte.map((o) => o[0]).join(" → ");
+    if (reihe !== "nah im Blick → fern im Blick → nah außer Blick") f.push(`die Reihe ${reihe}`);
+    if (!AnazhRealm.dorfPlanHaelt(false, 4)) f.push("der Nerv: ein Plan außer Blick 4 s feuerte nicht");
+    if (AnazhRealm.dorfPlanHaelt(true, 30)) f.push("der Nerv: ein Plan im Blick feuerte");
+    if (AnazhRealm.dorfPlanHaelt(false, 2)) f.push("der Nerv: ein Plan unter der Schwelle feuerte");
+    return f;
+};
+AnazhRealm._dorfRangMutanten = () =>
+    AnazhRealm._dorfRangSelbsttest((d2) => d2).length ? [] : ["der alte Rang (nur der Abstand) bestand"];
 // DER EINE SIEDLUNGS-GESETZ-LESER (Zensus 17.07.): das Memo setzt der Buch-Ingest (`_foundryIngestSiedlung`, validiert
 // ganz-oder-gar-nicht); kaltes Buch → null: ohne Gesetz entsteht kein Dorf (fail-closed, die Leser prüfen), nie ein
 // Ersatz-Gesetz.
