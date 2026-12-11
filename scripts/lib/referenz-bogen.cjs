@@ -1022,7 +1022,7 @@ async function spiegelMassSeite() {
     // um s/√N): die Kräuselung des Sees ist Rauschen, das mit 0,02 Zellen/s treibt (bild-sicht `kraeuselLage`) — ein Bild je Pose
     // an der Ladezeit war eine Stichprobe ihrer Phase, r derselben Pose sprang zwischen zwei Läufen um 0,27 (0,6/rainy 0,737 ↔
     // 0,469). Die Pose zählt ihre Blöcke über PHASEN Bilder im Abstand PHASE_S (100 s = zwei Zellen des Rauschens)
-    const [PHASEN, PHASE_S, AUFWAERM] = [8, 12.5, 16]; // AUFWAERM: Bilder je Aufnahme, ein halber Halton-Zyklus (31)
+    const [PHASEN, PHASE_S] = [8, 12.5];
     let tJetzt = T_HALT;
     Object.defineProperty(R, "_bildZeit", { configurable: true, enumerable: true, get: () => tJetzt, set() {} });
     // (B16 werkzeug1) DER HIMMEL IST EINE FUNKTION DER POSE (JCGM 200:2012 VIM 2.20: Wiederholbedingung heißt jede Eingabe gleich):
@@ -1044,23 +1044,12 @@ async function spiegelMassSeite() {
     const pose = async () => {
         // gelesen wird die Leinwand im selben Bild, das `bild` als ganz meldete (die Bühne darf ein Bild verweigern, wenn ihr Takt es
         // schon zeichnete oder die Leine hält: dann das nächste, ≤ 30 Bilder)
-        // (B16 platz7) DIE GESCHICHTE IST EINE FUNKTION DER AUFNAHME (Epic Movie Render Queue 2020: je Schuss verworfene
-        // Aufwärm-Bilder, bis die zeitliche Geschichte steht): die Zeit-Auflösung mittelt seit ihrem Neubeginn über die Halton-Folge
-        // (bild-kosten `_anlauf`, vendor TRAANode `_jitterIndex`) — die Aufnahme las, was die Phasen davor und der Takt hinterließen,
-        // und dieselbe Pose trug in Nebel und Regen zwischen zwei kalten Läufen r 0,177 auseinander (Sonne glatt ≤ 0,065). Jede
-        // Aufnahme beginnt die Geschichte neu, zieht Halton ab 0 und liest das Bild, das genau AUFWAERM Versätze trägt
+        // (B16 platz7) die Rest-Spanne in Nebel und Regen (r 0,177 je Pose zwischen zwei kalten Läufen) ist NICHT die Geschichte der
+        // Zeit-Auflösung: je Aufnahme neu begonnen, Halton ab 0 und genau 16 Bilder (Epic Movie Render Queue 2020, Aufwärm-Bilder)
+        // trug 0,3/rainy 0,681 ↔ 0,315 (Spanne 0,366), Sonne ≤ 0,047 — verworfen; die ungehaltene Eingabe liegt im Wetter selbst
         const lies = async () => {
-            const z = S.traaNode, neu = () => (S._traaR && (S._traaR.neu = true), z && (z._jitterIndex = 0)); // prettier-ignore
             let ganz = false;
-            neu();
-            for (let i = 0; i < 30 + 4 * AUFWAERM; i++) {
-                await new Promise((ok) => requestAnimationFrame(ok));
-                ganz = zeichne();
-                const j = z ? z._jitterIndex : AUFWAERM;
-                if (ganz && j === AUFWAERM) break;
-                if (j > AUFWAERM) neu(); // der Takt zeichnete über das Fenster hinaus: neu beginnen
-                ganz = false;
-            }
+            for (let i = 0; i < 30 && !ganz; i++) (await new Promise((ok) => requestAnimationFrame(ok))), (ganz = zeichne());
             if (!ganz) return null;
             g.drawImage(S.renderer.domElement, 0, 0, W, H);
             const px = g.getImageData(0, 0, W, H).data, L = new Float32Array(W * H); // prettier-ignore
@@ -1230,7 +1219,7 @@ async function spiegelMassSeite() {
         spiegel_mittel: rs.length ? +(rs.reduce((a, b) => a + b, 0) / rs.length).toFixed(3) : null,
         posen_gemessen: { wert: rs.length, band: [12, 12] },
         phasen_je_pose: `${PHASEN} je ${PHASE_S} s ab Bild-Uhr ${T_HALT.toFixed(1)} s`,
-        bedingung: `Wolken-Uhr ${W_HALT.toFixed(1)} s · Zug 0,0 · Bild-Uhr ${T_HALT.toFixed(1)} s · Sicht see · Geschichte neu + ${AUFWAERM} Bilder · Jahr ${JAHR} · Heimat stumm (${heimatStumm} Stöße gehalten)`,
+        bedingung: `Wolken-Uhr ${W_HALT.toFixed(1)} s · Zug 0,0 · Bild-Uhr ${T_HALT.toFixed(1)} s · Sicht see · Jahr ${JAHR} · Heimat stumm (${heimatStumm} Stöße gehalten)`,
         posen_steht: { wert: steht, band: [12, 12] },
         wasser_min_pct: { wert: ws.length ? +(100 * Math.min(...ws)).toFixed(1) : null, band: [40, 100] },
         wasser_bild_pct: e0.steht ? +(100 * e0.wasser).toFixed(1) : null,

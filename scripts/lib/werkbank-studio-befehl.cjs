@@ -368,7 +368,7 @@ function studioHilfe(name, wurzel = root) {
     for (const d of dateien) {
         const zeilen = fs.readFileSync(path.join(dir, d), "utf8").split("\n");
         zeilen.forEach((z, i) => {
-            for (const m of z.matchAll(/\b([a-z]\w*)=(-?[\d.]+,-?[\d.]+,-?[\d.]+>-?[\d.]+,-?[\d.]+,-?[\d.]+)/g)) if (!sichten.has(m[1])) sichten.set(m[1], `${m[1]} ${m[2]} (worlds/${name}/${d}:${i + 1})`); // prettier-ignore
+            for (const m of z.matchAll(/\b([a-z]\w*)=(-?[\d.]+,-?[\d.]+,-?[\d.]+>-?[\d.]+,-?[\d.]+,-?[\d.]+)/g)) if (!sichten.has(m[1])) sichten.set(m[1], `"${m[1]}=${m[2]}" (worlds/${name}/${d}:${i + 1})`); // prettier-ignore
             for (const m of z.matchAll(/([\w-]+-core\.js)/g)) kerne.add(m[1]);
             const w = /^\s*(?:globalThis|self|window)\.(__?\w+)\s*=\s*(.*)$/.exec(z);
             if (!w || flaeche.length >= 12) return;
@@ -396,7 +396,7 @@ function studioHilfe(name, wurzel = root) {
         `KERNE (die Gesetze, die es lädt): ${[...kerne].join(" · ") || "keiner"}`,
         `OBERFLÄCHE (was \`studio ${name} lesen\`/\`eval\` ruft):`,
         ...(flaeche.length ? flaeche : ["  keine `window.__x` — das Studio zeigt nur sein Bild"]),
-        `SICHTEN (\`${st("reihe … --sichten <name>")}\`, die Pose Auge > Ziel): ${[...sichten.values()].join(" · ") || "keine benannte — die Reihe sucht die Sicht der Referenz"}`, // prettier-ignore
+        `SICHTEN (\`${st("reihe … --sichten")} <Zeile>\` wörtlich, die Pose Auge > Ziel): ${[...sichten.values()].join(" · ") || "keine benannte — die Reihe sucht die Sicht der Referenz"}`, // prettier-ignore
         ...(bedZ ? [`BEDIENUNG (${json("bedienung.json") ? "bedienung.json" : "manifest.json"}): ${bedZ.slice(0, 300)}`] : []),
         `VERBEN: \`${st("oeffne --tuer 447x")}\` EINMAL · \`${st('reihe --tuer 447x --neben <ordner>/<datei> --mass "@kasten"')}\` (die Sicht der Referenz sucht sich, --fahrt <achse>=a>b:n legt den Streifen) · \`${st("sieh")}\` nach jedem Speichern, das Bild artifacts/werkbank/studio-<tür>.jpg (Vorher · Nachher · Referenz, UMRISS · MASSE · FARBE ΔE00) · lesen · eval · bild · welt · tausch · ende`, // prettier-ignore
         `MASSE des Bogens (--mass "@name"): ${masse.join(" · ") || "-"}`,
