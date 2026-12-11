@@ -25,10 +25,25 @@ function mappeOrdner(root, jetzt = Date.now()) {
 // (rein) die Bilder der Mappe: die vier der Karte (A) zuerst mit ihrer Rolle, dann die eigenen Bilder des Machers im Blatt-Ort
 // (`<macher>-*.png|jpg`, die neuesten zuerst, ohne die Mappe selbst) — `dateien` [{ pfad, ms }] → [{ pfad, name, rolle }]
 const BAUM_DES_MODULS = path.resolve(__dirname, "../..");
-function mappeBilder(s, dateien = [], refFoto = null, baum = BAUM_DES_MODULS) {
+// DAS STUDIO-BILD DES LAUFS (platz6 11.12., Rot zuerst: C34 hielt dreimal „fehlt: Studio-Bild neben Referenz“, obwohl `studio … sieh` es
+// geschrieben hatte): `sieh` legt `studio-<tür>.jpg` (Vorher · Nachher · Referenz) in `<baum des Rufers>/artifacts/werkbank`, nie in den
+// Mappe-Ordner — das jüngste dort, geschrieben ab dem Beginn des Laufs (`seit`, `laufSeit`), ist das Studio-Bild; ein älteres gehört dem
+// vorigen Leben, ein fremder Baum nie. Kein Kopieren von Hand. `o.liste`, `o.zeit` ersetzen das Dateisystem im Selbsttest.
+function studioBildDesLaufs(baum, seit, o = {}) {
+    const ordner = path.join(baum, "artifacts", "werkbank");
+    const liste = o.liste || ((d) => { try { return fs.readdirSync(d); } catch { return []; } }); // prettier-ignore
+    const zeit = o.zeit || ((x) => { try { return fs.statSync(x).mtimeMs; } catch { return 0; } }); // prettier-ignore
+    const da = liste(ordner).filter((n) => /^studio-\d{4}\.jpe?g$/i.test(n)).map((n) => ({ pfad: path.join(ordner, n), ms: zeit(path.join(ordner, n)) })); // prettier-ignore
+    const jung = da.filter((d) => d.ms >= seit).sort((a, b) => b.ms - a.ms)[0];
+    return jung ? { pfad: jung.pfad, name: path.basename(jung.pfad), ms: jung.ms, rolle: "Studio" } : null;
+}
+// `o.seit` (der Beginn des Laufs) schaltet die Suche nach dem Studio-Bild des Laufs ein — beide Leser (Mappe, `lande`) geben ihn
+function mappeBilder(s, dateien = [], refFoto = null, baum = BAUM_DES_MODULS, o = {}) {
     const A = (s && s.blaetter && s.blaetter.A) || null;
     // ein relativer Pfad des Blatts gilt im Baum des Rufers (`baum`), nie im Ort des Prozesses, der die Mappe schreibt
     const karte = (A && Array.isArray(A.bilder) ? A.bilder : []).map((p, i) => ({ pfad: path.resolve(baum, String(p)), name: path.basename(p), rolle: MAPPE.rollen[i] || "" })); // prettier-ignore
+    const st = typeof o.seit === "number" ? studioBildDesLaufs(baum, o.seit, o) : null;
+    if (st && !karte.some((b) => path.resolve(b.pfad).toLowerCase() === path.resolve(st.pfad).toLowerCase())) karte.push(st);
     // (A18) das Foto der INDEX-Zeile zuerst, das Nachher (sonst das neueste eigene Bild) unmittelbar daneben — der Vergleich ohne Blättern
     const aus = refFoto ? [{ pfad: refFoto, name: path.basename(refFoto), rolle: MAPPE.refRolle }, ...karte.filter((b) => b.rolle === "nachher"), ...karte.filter((b) => b.rolle !== "nachher")] : karte; // prettier-ignore
     const da = new Set(aus.map((b) => path.resolve(b.pfad).toLowerCase()));
@@ -669,7 +684,7 @@ function mappeSchreiben(root, autor, s, o = {}) {
     const seit = o.seit !== undefined ? o.seit : laufSeit(autor, s);
     const dateien = fs.readdirSync(ordner).filter((n) => n.startsWith(`${autor}-`)).map((n) => { const p = path.join(ordner, n); return { pfad: p, ms: fs.statSync(p).mtimeMs, ...(MAPPE.fahrt.test(n) && MAPPE.endung.test(n) ? { fahrt: fahrtBlatt(p), streifen: streifenVon(p) } : {}) }; }).filter((d) => !(d.ms < seit)); // prettier-ignore
     const ref = o.ref !== undefined ? o.ref : refVon(root, s && s.blaetter && s.blaetter.I);
-    const bilder = mappeBilder(s, dateien, ref.foto, root);
+    const bilder = mappeBilder(s, dateien, ref.foto, root, { seit });
     // der Kopf: der von `lande`, sonst der, den die Tür als gelandet nennt (`gelandet: <hash>` in der Zeile des Stands) — ein Macher, dessen
     // Zweig an diesem Gerät anders heißt (schnee3 im Baum diaet), steht so nie „kommt mit dem Kopf“, wenn er längst gelandet ist
     const kopfH = o.kopf || (/gelandet: ([0-9a-f]{7,40})\b/.exec(String((s && s.zeile) || "")) || [])[1] || "";
@@ -1390,6 +1405,16 @@ function mappeSelbsttest() {
         if (!s6.gesucht[0].toLowerCase().startsWith(BAUM_DES_MODULS.toLowerCase())) f.push(`karteBildFinden: ohne baum sucht er im Ort des Prozesses (${s6.gesucht[0]})`); // prettier-ignore
         const mb = mappeBilder({ blaetter: { A: { bilder: ["artifacts/werkbank/studio-4477.jpg"] } } }, [], null, B);
         if (mb[0].pfad !== path.join(B, "artifacts", "werkbank", "studio-4477.jpg")) f.push(`mappeBilder: ein relatives Bild des Blatts liegt nicht im Baum des Rufers (${mb[0].pfad})`); // prettier-ignore
+        // (platz6, Rot zuerst C34) DAS STUDIO-BILD DES LAUFS: eines dieses Laufs → gefunden und „Studio-Bild neben Referenz“ steht; ein
+        // älteres → nicht; eines aus einem fremden Baum → nicht
+        const F = path.join(path.sep, "fremd");
+        const ls = (d) => (d === path.join(B, "artifacts", "werkbank") ? ["studio-4476.jpg", "studio-4476.referenz-0.jpg", "studio-4476.log"] : d === path.join(F, "artifacts", "werkbank") ? ["studio-4477.jpg"] : []); // prettier-ignore
+        const sS = { ort: "worlds/gelaende", werktisch: "worlds/gelaende" };
+        const st1 = mappeBilder(sS, [], null, B, { seit: 500, liste: ls, zeit: () => 900 });
+        const z1 = mappeSoll(sS, st1, null, "", { ref: { zeile: null } }).find((z) => /^Studio-Bild/.test(z.soll));
+        if (!st1.some((b) => b.rolle === "Studio" && b.name === "studio-4476.jpg") || !z1 || !z1.ok) f.push(`mappeBilder: das Studio-Bild dieses Laufs fehlt (${JSON.stringify(st1.map((b) => b.name))})`); // prettier-ignore
+        if (mappeBilder(sS, [], null, B, { seit: 1000, liste: ls, zeit: () => 900 }).some((b) => b.rolle === "Studio")) f.push("mappeBilder: ein Studio-Bild vor dem Beginn des Laufs zählt"); // prettier-ignore
+        if (mappeBilder(sS, [], null, path.join(path.sep, "leer"), { seit: 0, liste: ls, zeit: () => 900 }).some((b) => b.rolle === "Studio")) f.push("mappeBilder: das Studio-Bild eines fremden Baums zählt"); // prettier-ignore
     }
     // (platz6, Rot zuerst) DIE ABNAHME IM BAUM DES RUFERS bei FREMDEM cwd: ein echter Baum mit Paar 12 ↔ 12,01 h, Kamera 0,21 m (in der
     // Toleranz) — aus einem fremden Ort gerufen steht das Paar gleich; im Baum selbst gerufen, aber ohne `baum`, liest sie nie den cwd
