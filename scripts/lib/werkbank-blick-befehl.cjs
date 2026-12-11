@@ -512,8 +512,24 @@ async function teilenBefehl(a) {
     if (an && !host) throw new Absage(`teilen --an ${an}: kein Gerät dieses Namens (${Object.values(WL.GERAETE).join(" · ")})`);
     if (host && host === WL.geraetHier()) throw new Absage(`teilen --an ${an}: das ist dieses Gerät — ohne --an empfängt dieselbe Tür`);
     const quelle = a[1] && !String(a[1]).startsWith("--") ? a[1] : undefined;
+    const gierB = opt("--gier", null) == null ? null : Number(opt("--gier"));
+    const stunde = stundeWort(), uhr = stunde == null ? {} : { stunde };
+    // `--grund` (platz1, B10b): B lässt den Orts-Grund unter dem empfangenen Werk fallen und wiederkommen — der Fuß über Grund dreimal
+    const grund = hat("grund");
+    // DER WEG ZUM GRUND (werkzeug1, B10c): ein Lese-Ruf nennt die freie Stelle des Orts-Grunds (teilen.cjs `grundOrtCode`), der Akt `/schau`
+    // trägt den Spieler hin, die Seite rechnet DORT (der Grund wechselt, wo er steht), der Akt bringt ihn heim — wie das Paar unten.
+    // A geht denselben Weg: ein `/eval` mit Code reist nie über den Raum (wort.cjs RAUM_RUF.evalNamen), der Akt trägt ihn als seinen
+    // inneren Griff — so misst der Gang an einer fernen Tür (OMEN) aus dem Baum des Machers, VOR der Landung (11.12.: 0 von 2 Seiten)
+    const gw = grund && !host ? ergebnis(await rufe("/lesen", { code: T.grundOrtCode() })) : null;
+    if (gw) console.log(`GRUND WEG ${tuerOrt("/lesen")}: ${gw.ok ? `${gw.ort} · Stelle ${gw.x}, ${gw.z} · ${gw.abstandM} m vom Spieler · ${gw.imUmkreis} freie Stellen im Umkreis ${T.TEILEN.hubUmkreis} m (von ${gw.stellen})` : `keiner — ${gw.grund || gw.fehler}`}`); // prettier-ignore
+    const amGrund = async (last) => {
+        const s = await rufe("/schau", { x: gw.x, z: gw.z, warteS: opt("--warte", 30), stufen: null, innen: { weg: "/eval", last }, ...uhr });
+        if (!s || s.fehler || !s.innen) schauDruck(s || {}, "eval");
+        return s && s.innen ? s.innen : { ergebnis: { ok: false, grund: `--grund: der Akt /schau am Orts-Grund trug nicht: ${(s && s.fehler) || "keine innere Antwort"}` } }; // prettier-ignore
+    };
     const t0 = Date.now();
-    const A = ergebnis(await rufe("/eval", { code: T.teilenCodeA({ quelle, provoziere: hat("provoziere") }), name: "werk-teilen" }));
+    const lastA = { code: T.teilenCodeA({ quelle, provoziere: hat("provoziere") }), name: "werk-teilen" };
+    const A = ergebnis(gw && gw.ok ? await amGrund(lastA) : await rufe("/eval", lastA));
     const msA = Date.now() - t0;
     if (!A.ok) {
         console.log(`TEILEN A ${tuerOrt("/eval")}: teilt nicht — ${A.grund || A.fehler}`);
@@ -521,13 +537,9 @@ async function teilenBefehl(a) {
         return;
     }
     console.log(`TEILEN A ${tuerOrt("/eval")} · Bauplan ${A.name} (${A.quelle} + 1 Teil = ${A.teile} Teile, Autor ${A.autor}) · Code ${A.laenge} Zeichen · Gestalt ${A.gestalt || "—"} · Abdruck ${A.abdruck} · ${A.ms} ms in der Seite, ${msA} ms Ruf`); // prettier-ignore
-    const gierB = opt("--gier", null) == null ? null : Number(opt("--gier"));
-    const stunde = stundeWort(), uhr = stunde == null ? {} : { stunde };
     if (hat("paar") && !host) throw new Absage("teilen --paar: das Paar braucht die zweite Tür (--an omen)");
     const tB = Date.now();
-    // `--grund` (platz1, B10b): B lässt den Orts-Grund unter dem empfangenen Werk fallen und wiederkommen — der Fuß über Grund dreimal
-    const grund = hat("grund");
-    const rb = host ? await werkbankRuf(PORT, "/eval", { name: "werk-empfang", werkCode: A.code, gier: gierB, grund, ...uhr }, undefined, null, { host }) : await rufe("/eval", { code: T.teilenCodeB(A.code, gierB, null, grund), name: "werk-empfang", werkCode: A.code, gier: gierB, grund, ...uhr }); // prettier-ignore
+    const rb = gw && gw.ok ? await amGrund({ code: T.teilenCodeB(A.code, gierB, null, gw.ort || true), name: "werk-empfang", werkCode: A.code, gier: gierB, grund, ...uhr }) : host ? await werkbankRuf(PORT, "/eval", { name: "werk-empfang", werkCode: A.code, gier: gierB, grund, ...uhr }, undefined, null, { host }) : await rufe("/eval", { code: T.teilenCodeB(A.code, gierB, null, grund), name: "werk-empfang", werkCode: A.code, gier: gierB, grund, ...uhr }); // prettier-ignore
     const wandB = Date.now() - tB;
     const B = ergebnis(rb);
     const wo = host ? `${WL.GERAETE[host]} über den Raum` : tuerOrt("/eval");
