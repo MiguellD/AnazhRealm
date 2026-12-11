@@ -631,7 +631,9 @@ class AnazhRealm_gelaende_boden {
     // des Stands im Kasten der Splats (samt `ERDBAU.reichweiteM`) seine Höhe über Grund (`_ueberGrund`, das Maß des Saves), VOR
     // dem Wechsel; danach steht jeder, dessen Höhe über Grund sich änderte, in ihr neu auf (`removeArchitecture` und
     // `_bauAusStand`, der Weg des Rückspielens). → die Merkliste [{ e, u }] oder null (kein Bau im Kasten)
-    _bautenAmGrund(splats) {
+    // `nurWerk`: nur die Werke eines Worts (`werk`), ohne Wagen und freie Körper (sie stehen nach ihrem eigenen Gesetz neu,
+    // `_wagenStandNeuIn`, `_freiWeckenIn`) — der Weg jedes Erdbaus, der in eine stehende Welt fällt (`_erdbauSetzen`)
+    _bautenAmGrund(splats, nurWerk) {
         const L = this._standBauten();
         if (!L.length || !splats.length) return null;
         const R = globalThis.__gelaendeCore.ERDBAU.reichweiteM;
@@ -650,6 +652,7 @@ class AnazhRealm_gelaende_boden {
         for (const e of L) {
             const p = e && e.position;
             if (!p || p.x < x0 - R || p.x > x1 + R || p.z < z0 - R || p.z > z1 + R) continue;
+            if (nurWerk && (e.werk !== true || e._frei || e._fahrAchseX)) continue;
             const u = this._ueberGrund(p);
             if (Number.isFinite(u)) merk.push({ e, u });
         }
@@ -658,6 +661,11 @@ class AnazhRealm_gelaende_boden {
     // → die Zahl der Bauten, die neu aufstanden
     _bautenFolgenDemGrund(merk) {
         if (!merk) return 0;
+        if (!AnazhRealm._werkFussGeprueft) {
+            AnazhRealm._werkFussGeprueft = true;
+            const f = AnazhRealm._werkFussSelbsttest();
+            if (f.length) this._bruchMelden(`ERDBAU: der Nerv werkFussHaelt trägt nicht — ${f.join(" · ")}`);
+        }
         const art = this._standTafel().find(([k]) => k === "architectures")[2];
         let n = 0;
         for (const { e, u } of merk) {
@@ -667,10 +675,34 @@ class AnazhRealm_gelaende_boden {
             const g = art.glied(e);
             g.position.y += u - jetzt;
             this.removeArchitecture(e, { still: true });
-            if (this._bauAusStand(g, { herkunft: 1 }, null)) n++;
-            else this._bruchMelden(`GENESIS-ORT: ${g.type} ${g.id} stand auf dem Grund des Plans nicht wieder auf`);
+            const neu = this._bauAusStand(g, { herkunft: 1 }, null);
+            if (!neu) {
+                this._bruchMelden(`ERDBAU: ${g.type} ${g.id} stand auf dem neuen Grund nicht wieder auf`);
+                continue;
+            }
+            n++;
+            // DER NERV (B10a, Ratsche): der Bau steht nach dem Folgen in SEINER Höhe über Grund — still, bis er reißt
+            const riss = AnazhRealm._werkFussHaelt(u, this._ueberGrund(neu.position));
+            if (riss) this._bruchMelden(`ERDBAU: ${g.type} ${g.id} ${riss} · Täter: stamm/gelaende-boden.js (_bautenFolgenDemGrund)`); // prettier-ignore
         }
         return n;
+    }
+    // (rein) HÄLT DER FUSS? Ein Werk steht in der Höhe über Grund, in der es gesetzt wurde — A und B, vor und nach jedem Erdbau,
+    // tragen dasselbe Werk am selben Fuß (Bettner & Terrano 2001, „1500 Archers on a 28.8“: gleiche Eingaben, gleiche
+    // Simulation, 0 Abweichungen, sonst out of sync); Toleranz 3 cm = `TEILEN.paarLageCm`. → null (hält) oder der Riss als Satz
+    static _werkFussHaelt(uVor, uJetzt, tolM = 0.03) {
+        if (!Number.isFinite(uVor) || !Number.isFinite(uJetzt)) return null;
+        const d = uJetzt - uVor;
+        return Math.abs(d) <= tolM ? null : `Fuß über Grund ${uVor.toFixed(3)} → ${uJetzt.toFixed(3)} m (Δ ${(d * 100).toFixed(1)} cm > ${(tolM * 100).toFixed(0)} cm)`; // prettier-ignore
+    }
+    // (rein) DER SELBSTTEST DES NERVS: provoziert (der Fuß der Kopie ohne Folgen, 0,5 → 0,09 m: 41 cm) feuert er, gefolgt (0,5 →
+    // 0,51) und ohne Grund (NaN) schweigt er. → [] oder die Liste der Fehler
+    static _werkFussSelbsttest() {
+        const f = [];
+        if (!AnazhRealm._werkFussHaelt(0.5, 0.09)) f.push("41 cm Riss feuert nicht");
+        if (AnazhRealm._werkFussHaelt(0.5, 0.51)) f.push("1 cm feuert");
+        if (AnazhRealm._werkFussHaelt(NaN, 0.5)) f.push("ohne Grund feuert");
+        return f;
     }
 
     // DIE ANKUNFT AM GENESIS-ORT (Pflicht F): der Spieler steht an der Mitte des Plans auf dem Grund (das EINE Boden-Gesetz samt
@@ -1441,10 +1473,18 @@ class AnazhRealm_gelaende_boden {
         const G = globalThis.__gelaendeCore;
         // gefragt VOR dem Eintrag: ändert dieser Erdbau den Grund an gezeichnetem Wasser? (`_erdbauAmWasser`)
         const amWasser = nass === undefined ? this._erdbauAmWasser(G.erdbauNormal(splats)) : nass;
+        // DIE WERKE FOLGEN IHREM GRUND (B10a, Satz 8): ein Werk ist Fuß über Grund, nie ein gehaltenes y — fällt ein Erdbau unter ein
+        // stehendes Werk (das Dorf erwacht NACH dem geteilten Werk an seinem Ort), steht es in seiner Höhe über Grund neu, wie es
+        // kalt geladen stünde. Bis hier folgten nur Wagen und freie Körper (`_erdbauWirkt`): die Kopie bei B stand 36–45 cm
+        // anders als bei A. Nur der Grund eines Orts (`ort:`) fällt unter Fremdes; der Genesis-Ort nimmt seine Bauten selbst mit,
+        // der Grund eines Hauses (`haus:`, `alt:`) steigt zu seinem Haus, das bleibt.
+        const folgen = /^ort:/.test(key) ? this._bautenAmGrund(splats, true) : null;
         wm.erdbau[key] = splats; // der Faden bekommt ihn je Schlüssel ganz (`_erdbauReist`) und reiht ihn selbst nach dem Gesetz
         if (ausGesetz) (this._erdbauAusGesetz || (this._erdbauAusGesetz = new WeakSet())).add(splats);
         this._ortRandSetzen(key); // eine Siedlung legt mit ihrem Grund ihren Rand (die Waldgrenze am Siedlungsrand)
         this._erdbauWirkt(splats, amWasser, true);
+        const gefolgt = this._bautenFolgenDemGrund(folgen);
+        if (gefolgt) this.log(`ERDBAU ${key}: ${gefolgt} Werke folgen ihrem Grund.`, "INFO");
         this._ortFremdPruefen(key, splats); // ein gesetztes Haus im Ortsradius: die Gasse weicht ihm (bauen.K2 Staffel 2)
         return true;
     }

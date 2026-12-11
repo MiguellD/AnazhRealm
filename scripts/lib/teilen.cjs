@@ -36,6 +36,8 @@ const TEILEN = Object.freeze({
     // das Paar (Bettner & Terrano 2001: dieselben Befehle, dasselbe Bild): das Auge von A steht zum Werk wie das von B — die Antwort
     // rundet Lage auf cm (zwei Stellen, je Achse ≤ 0,5 cm, über Auge und Fuß ≤ 1,8 cm) und den Blick auf 1/1000 (≤ 0,1°)
     paarLageCm: 3,
+    // eine Welt: am Ort derselbe Grund bis auf die Rundung der Antwort (cm) — mehr ist eine andere Saat oder eine andere Erdbau-Geschichte
+    paarGrundCm: 1,
     paarBlickGrad: 0.5,
     // der Pixel-Test des Paars (Lin et al. 2014, COCO detection-eval: Überdeckung 0,75 ist die strenge Gleichheit): so viel der Werk-Pixel
     // von A trägt bei B dieselbe Farbe, so nah sind die Größen der Masken
@@ -229,7 +231,10 @@ function teilenCodeB(werkCode, gier = null, paar = null) {
     if (!vorBp.has(res.name) && st.blueprints[res.name] && !st.blueprints[res.name].builtIn) r.deleteBlueprint(res.name);
     const spur = { baupl: Object.keys(st.blueprints).filter((k) => !vorBp.has(k)).length, werke: st.architectures.filter((a) => a && a.id === res.id).length };
     const drehung = e && Number.isFinite(e.rotationY) ? +(+e.rotationY).toFixed(4) : null;
-    return { ok: true, id: res.id, name: res.name, drehung, paarBild, paarPose, paarRahmen, paarZug, pixelTest, abdruck: res.abdruck, gesehen: res.gesehen, empfangen, msEmpfang, erstes, ganz, rahmen, bilder: n, pixel, rausch, anteil: pixel == null || !rahmen ? null : +(pixel / Math.max(1, (rahmen[2] - rahmen[0]) * (rahmen[3] - rahmen[1]))).toFixed(4), ort, pose, bild: jpeg, spur, abgerissen: !!(weg && weg.log && weg.log.some((x) => x.event === "removed_architecture")), zurueck: st.cameraMode === vor.modus && st.yaw === vor.gier && st.pitch === vor.nick, dauer: +(performance.now() - t0).toFixed(1) };`;
+    // der Fuß ist Geschichte (Höhe über dem Grund, '_ueberGrund'), die Welt ist ihre Saat: zwei Türen vergleichen ihn nur in derselben Welt
+    const u = e && e.position && typeof r._ueberGrund === "function" ? r._ueberGrund(e.position) : null;
+    const saat = typeof r._weltMetaDa === "function" ? String(r._weltMetaDa().seed || "") || null : null;
+    return { ok: true, id: res.id, name: res.name, drehung, u: Number.isFinite(u) ? u : null, grund: Number.isFinite(u) && ort ? +(ort[1] - u).toFixed(2) : null, saat,paarBild, paarPose, paarRahmen, paarZug, pixelTest, abdruck: res.abdruck, gesehen: res.gesehen, empfangen, msEmpfang, erstes, ganz, rahmen, bilder: n, pixel, rausch, anteil: pixel == null || !rahmen ? null : +(pixel / Math.max(1, (rahmen[2] - rahmen[0]) * (rahmen[3] - rahmen[1]))).toFixed(4), ort, pose, bild: jpeg, spur, abgerissen: !!(weg && weg.log && weg.log.some((x) => x.event === "removed_architecture")), zurueck: st.cameraMode === vor.modus && st.yaw === vor.gier && st.pitch === vor.nick, dauer: +(performance.now() - t0).toFixed(1) };`;
 }
 
 // (rein) DIE ABWEICHUNG DER TEILE eines eigenen Bauplans: je Teil und Feld, was A trug (`teileRoh`) und B speichert, dazu die Gestalt
@@ -271,7 +276,7 @@ function teilenUrteil({ a, b, msTeilen }) {
 function paarVon(b) {
     const k = b && b.pose && b.pose.kamera, d = b && b.pose && b.pose.blick, o = b && b.ort;
     if (![k, d, o].every((v) => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite))) return null;
-    return { versatz: k.map((v, i) => +(v - o[i]).toFixed(3)), blick: d.slice(), drehung: Number.isFinite(b.drehung) ? b.drehung : null, bild: typeof b.bild === "string" ? b.bild : null, pixel: Number.isFinite(b.pixel) ? b.pixel : null, ort: o.slice() }; // prettier-ignore
+    return { versatz: k.map((v, i) => +(v - o[i]).toFixed(3)), blick: d.slice(), drehung: Number.isFinite(b.drehung) ? b.drehung : null, bild: typeof b.bild === "string" ? b.bild : null, pixel: Number.isFinite(b.pixel) ? b.pixel : null, ort: o.slice(), u: Number.isFinite(b.u) ? b.u : null, grund: Number.isFinite(b.grund) ? b.grund : null, saat: typeof b.saat === "string" ? b.saat : null }; // prettier-ignore
 }
 // (rein) DAS URTEIL DES PAARS: das Auge von A steht zum Werk wie das von B (Δ Lage ≤ `paarLageCm`, Δ Blick ≤ `paarBlickGrad` — die
 // Rundung der Antwort auf cm und 1/1000), und das Werk steht an beiden Seiten GANZ im Bild (sein Kasten im Rahmen, nie am Rand
@@ -279,7 +284,7 @@ function paarVon(b) {
 function paarUrteil({ b, a, paar }) {
     const rot = [];
     const [W, H] = TEILEN.vergleich;
-    let lageCm = null, blickGrad = null, ortCm = null, fussCm = null;
+    let lageCm = null, blickGrad = null, ortCm = null, fussCm = null, uCm = null, grundCm = null, welt = null;
     if (!a || !a.ok) rot.push(`A empfängt nicht: ${(a && a.grund) || "kein Ergebnis"}`);
     else if (!a.paarBild || !a.paarPose || !Array.isArray(a.ort)) rot.push("A nahm kein Bild des Paars");
     else {
@@ -290,6 +295,14 @@ function paarUrteil({ b, a, paar }) {
             ortCm = +(100 * Math.hypot(a.ort[0] - paar.ort[0], a.ort[2] - paar.ort[2])).toFixed(1);
             fussCm = +(100 * Math.abs(a.ort[1] - paar.ort[1])).toFixed(1);
             if (!(ortCm <= TEILEN.paarLageCm)) rot.push(`die Kopie bei A steht ${ortCm} cm vom Werk-Ort von B (Soll ≤ ${TEILEN.paarLageCm}) — anderes Licht`);
+            // DIE WELT DES PAARS (Bettner & Terrano 2001, Lockstep: gleiche Eingaben auf GLEICHEM Stand geben gleichen Zustand): der Fuß
+            // ist Geschichte, u = Höhe über dem Grund; er reist gleich, wenn u_A = u_B (≤ paarLageCm). Das absolute y vergleicht nur, wer
+            // dieselbe Welt trägt — gleiche Saat UND am Ort derselbe Grund (≤ paarGrundCm); sonst misst fussCm den Unterschied der Welten
+            if (Number.isFinite(a.u) && Number.isFinite(paar.u)) uCm = +(100 * Math.abs(a.u - paar.u)).toFixed(1);
+            if (Number.isFinite(a.grund) && Number.isFinite(paar.grund)) grundCm = +(100 * Math.abs(a.grund - paar.grund)).toFixed(1);
+            welt = a.saat && paar.saat ? (a.saat === paar.saat && grundCm != null && grundCm <= TEILEN.paarGrundCm ? "eine" : "zwei") : null;
+            if (uCm != null && !(uCm <= TEILEN.paarLageCm)) rot.push(`der Fuß über dem Grund weicht ab: A ${a.u} m, B ${paar.u} m (Δ ${uCm} cm, Soll ≤ ${TEILEN.paarLageCm})`);
+            if (welt === "zwei") rot.push(`A und B tragen zwei Welten (Saat ${a.saat} ↔ ${paar.saat}, Grund am Ort Δ ${grundCm} cm, Soll ≤ ${TEILEN.paarGrundCm}) — das Paar vergleicht Fuß und Licht nur in einer`);
         }
         const dd = paar.drehung == null || !Number.isFinite(a.drehung) ? 0 : a.drehung - paar.drehung, c = Math.cos(dd), s = Math.sin(dd);
         const um = ([x, y, z]) => [x * c + z * s, y, -x * s + z * c];
@@ -316,7 +329,7 @@ function paarUrteil({ b, a, paar }) {
     }
     const rb = b && b.rahmen;
     if (!rb || rb[0] <= 0 || rb[1] <= 0 || rb[2] >= W || rb[3] >= H) rot.push(`das Werk steht bei B nicht ganz im Bild (Rahmen ${rb ? rb.join(",") : "—"} von ${W}×${H})`);
-    return { rot, gruen: !rot.length, lageCm, blickGrad, ortCm, fussCm };
+    return { rot, gruen: !rot.length, lageCm, blickGrad, ortCm, fussCm, uCm, grundCm, welt };
 }
 
 function teilenSelbsttest() {
@@ -332,6 +345,15 @@ function teilenSelbsttest() {
     if (weit.gruen || !weit.rot.some((r) => r.includes("anderes Licht"))) f.push(`eine Kopie 1 300 m vom Werk-Ort von B blieb ohne Nerv: ${JSON.stringify(weit)}`);
     const nah = paarUrteil({ b: bP, a: { ...aP, ort: [10.02, 2, 10], paarPose: { ...aP.paarPose, kamera: [10.02, 3.7, 4] } }, paar: pP }); // prettier-ignore
     if (!nah.gruen) f.push(`eine Kopie 2 cm neben dem Werk-Ort von B ist nicht grün: ${JSON.stringify(nah)}`);
+    // die Welt des Paars: eine Saat, derselbe Grund, derselbe Fuß → grün; der Fuß 36 cm höher über DEMSELBEN Grund (FUND 10.12.) feuert;
+    // eine andere Saat mit 22 m anderem Grund (11.12.: :4496 ↔ OMEN) feuert „zwei Welten“, auch wenn u gleich ist
+    const pW = paarVon({ ...bP, u: 0.5, grund: 1.5, saat: "s1" }), aW = { ...aP, u: 0.5, grund: 1.5, saat: "s1" };
+    const eine = paarUrteil({ b: bP, a: aW, paar: pW });
+    if (!eine.gruen || eine.welt !== "eine" || eine.uCm !== 0) f.push(`ein Paar einer Welt mit gleichem Fuß ist nicht grün: ${JSON.stringify(eine)}`);
+    const hoch = paarUrteil({ b: bP, a: { ...aW, u: 0.86 }, paar: pW });
+    if (hoch.gruen || hoch.uCm !== 36 || !hoch.rot.some((r) => r.includes("über dem Grund"))) f.push(`ein Fuß 36 cm höher über demselben Grund blieb grün: ${JSON.stringify(hoch)}`);
+    const zwei = paarUrteil({ b: bP, a: { ...aW, grund: 23.78, saat: "s2" }, paar: pW });
+    if (zwei.gruen || zwei.welt !== "zwei" || zwei.grundCm !== 2228) f.push(`zwei Welten blieben ohne Nerv: ${JSON.stringify(zwei)}`);
     const fuss = paarUrteil({ b: bP, a: { ...aP, ort: [10, 2.36, 10], paarPose: { ...aP.paarPose, kamera: [10, 4.06, 4] } }, paar: pP }); // prettier-ignore
     if (!fuss.gruen || fuss.fussCm !== 36) f.push(`ein Fuß 36 cm über dem von B ist Boden, kein Licht — grün mit fussCm 36: ${JSON.stringify(fuss)}`);
     if (paarUrteil({ b: { ...bP, rahmen: [271, 49, 320, 105] }, a: aP, paar: pP }).gruen) f.push("ein Werk am Rand des Bilds von B (der erste Versuch an der OMEN) blieb grün");
