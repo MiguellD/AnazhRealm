@@ -623,6 +623,85 @@ function poseSetzen(root, name, f = {}) {
     return { index: idx, zeile, ...neu_ };
 }
 
+// ── DIE AUFNAHME (werkzeug2, A26): Ort und Tag der Kamera aus den Metadaten der Quelle, EINMAL geholt, als Gedächtnis im INDEX ──
+// (rein) der Titel einer Commons-Datei aus ihrer Adresse (wiki/File:, wiki/Datei:, upload.wikimedia.org …/thumb/…) — sonst null
+function commonsTitel(url) {
+    const u = String(url || "");
+    let m = /commons\.wikimedia\.org\/wiki\/(?:File|Datei|Image):([^?#]+)/i.exec(u);
+    if (!m) m = /upload\.wikimedia\.org\/wikipedia\/commons\/(?:thumb\/)?[0-9a-f]\/[0-9a-f]{2}\/([^/?#]+)/i.exec(u);
+    if (!m) return null;
+    try {
+        return decodeURIComponent(m[1]).replace(/_/g, " ");
+    } catch {
+        return m[1].replace(/_/g, " ");
+    }
+}
+// (rein) extmetadata einer Datei → „aufgenommen JJJJ-MM-TT[ HH:MM] Ort B N|S L E|W“ (die Uhr ist die Kamera-Uhr, Zonenzeit) oder { fehlt }
+function aufnahmeAusCommons(meta) {
+    const w = (k) => String((meta && meta[k] && meta[k].value) || "").replace(/<[^>]*>/g, "").trim();
+    const b = parseFloat(w("GPSLatitude"));
+    const l = parseFloat(w("GPSLongitude"));
+    const d = /(\d{4})[-:](\d{2})[-:](\d{2})(?:[ T](\d{1,2}):(\d{2}))?/.exec(w("DateTimeOriginal"));
+    if (!d || +d[1] < 1900) return { fehlt: "ohne Sonne: kein Aufnahmetag in den Metadaten" };
+    if (!Number.isFinite(b) || !Number.isFinite(l) || Math.abs(b) > 90 || Math.abs(l) > 180) return { fehlt: "ohne Sonne: kein Ort in den Metadaten" }; // prettier-ignore
+    const uhr = d[4] != null ? ` ${d[4].padStart(2, "0")}:${d[5]}` : "";
+    return { text: `aufgenommen ${d[1]}-${d[2]}-${d[3]}${uhr} Ort ${Math.abs(b).toFixed(4)} ${b < 0 ? "S" : "N"} ${Math.abs(l).toFixed(4)} ${l < 0 ? "W" : "E"}` }; // prettier-ignore
+}
+// die Spalte „aufnahme“ eines Satzes setzen — der Kopf wächst wie bei der Pose, die anderen Sätze bleiben Byte für Byte
+function aufnahmeSetzen(root, ordner, datei, text) {
+    const idx = path.join(ankerOrdner(root), ordner, "INDEX.csv");
+    const t = fs.readFileSync(idx, "utf8");
+    const ss = csvTafel(idx, t);
+    const kopf = ss[0].felder.map((k) => k.trim());
+    const kopfNeu = kopf.includes("aufnahme") ? kopf : kopf.concat("aufnahme");
+    const iD = kopf.indexOf("datei");
+    const s = ss.slice(1).find((x) => (x.felder[iD] || "").trim() === datei);
+    if (!s) throw new Absage(`referenz aufnahme: ${datei} steht nicht in ${ordner}/INDEX.csv`);
+    const felder = s.felder.slice();
+    while (felder.length < kopfNeu.length) felder.push("");
+    felder[kopfNeu.indexOf("aufnahme")] = text;
+    const zeile = felder.map(csvFeld).join(";");
+    const kopfZeile = kopfNeu.length > kopf.length ? t.slice(0, ss[0].ende) + ";aufnahme" : t.slice(0, ss[0].ende);
+    fs.writeFileSync(idx, kopfZeile + t.slice(ss[0].ende, s.start) + zeile + t.slice(s.ende));
+    return zeile;
+}
+// `referenz aufnahme <ordner>[/<datei>]`: je 50 Commons-Titel EINE Anfrage (imageinfo/extmetadata), jede Antwort wird Gedächtnis —
+// auch „ohne Sonne: <Grund>“, damit keine Reihe zweimal fragt; Sätze, die schon eine Aufnahme tragen, fragen nie
+async function aufnahmenHolen(root, name, { neu = false } = {}) {
+    const [ordner, nur] = String(name || "").split("/");
+    const idx = path.join(ankerOrdner(root), ordner || "-", "INDEX.csv");
+    if (!ordner || !fs.existsSync(idx)) throw new Absage(`referenz aufnahme: „${name}“ — erwartet <ordner>[/<datei>] eines INDEX`);
+    const ss = csvTafel(idx, fs.readFileSync(idx, "utf8"));
+    const kopf = ss[0].felder.map((k) => k.trim());
+    const [iD, iU, iA] = ["datei", "url", "aufnahme"].map((k) => kopf.indexOf(k));
+    const offen = [];
+    for (const s of ss.slice(1)) {
+        const datei = (s.felder[iD] || "").trim();
+        if (!datei || (nur && datei !== nur)) continue;
+        if (!neu && iA >= 0 && (s.felder[iA] || "").trim()) continue;
+        const titel = commonsTitel(s.felder[iU]);
+        if (titel) offen.push({ datei, titel });
+    }
+    const aus = { gefragt: offen.length, mitSonne: 0, ohne: 0, zeilen: [] };
+    for (let i = 0; i < offen.length; i += 50) {
+        const teil = offen.slice(i, i + 50);
+        const q = `https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=extmetadata&iiextmetadatafilter=GPSLatitude|GPSLongitude|DateTimeOriginal&titles=${encodeURIComponent(teil.map((x) => "File:" + x.titel).join("|"))}`; // prettier-ignore
+        const r = await fetch(q, { headers: { "User-Agent": AGENT }, signal: AbortSignal.timeout(20000) });
+        if (!r.ok) throw new Absage(`referenz aufnahme: Commons antwortet ${r.status}`);
+        const j = await r.json();
+        const norm = new Map(((j.query && j.query.normalized) || []).map((n) => [n.from, n.to]));
+        const seiten = new Map(Object.values((j.query && j.query.pages) || {}).map((p) => [p.title, p]));
+        for (const x of teil) {
+            const p = seiten.get(norm.get("File:" + x.titel) || "File:" + x.titel);
+            const a = p && p.imageinfo ? aufnahmeAusCommons(p.imageinfo[0].extmetadata) : { fehlt: "ohne Sonne: Commons kennt die Datei nicht" }; // prettier-ignore
+            aufnahmeSetzen(root, ordner, x.datei, a.text || a.fehlt);
+            aus[a.text ? "mitSonne" : "ohne"]++;
+            aus.zeilen.push(`${x.datei}: ${a.text || a.fehlt}`);
+        }
+    }
+    return aus;
+}
+
 // ── DIE POSEN ALLER REFERENZEN (pose2): je Zeile die Pose von Hand und die Schätzung aus den Bytes im Speicher des Geräts ──
 function posenRechnen(root, zeilen, o = {}) {
     const RP = require("./referenz-pose.cjs");
@@ -1876,6 +1955,11 @@ async function referenzBefehl(argv, ctx) {
         const r = await neu(root, rest[0], rest[1], { lizenz: optAus(argv, "--lizenz"), mass: optAus(argv, "--mass"), beleg: optAus(argv, "--beleg"), wahrheit: optAus(argv, "--wahrheit"), licht: optAus(argv, "--licht"), blick: optAus(argv, "--blick") }); // prettier-ignore
         return console.log(`NEU ${r.name} · sha256 ${r.sha.slice(0, 16)}… · Bild ${r.pfad}\n  Zeile in ${path.relative(root, r.index).replace(/\\/g, "/")} (${Buffer.byteLength(r.zeile)} Byte) — sie landet mit deinem Kopf`); // prettier-ignore
     }
+    if (verb === "aufnahme") {
+        if (!rest[0]) throw new Absage("referenz aufnahme: <ordner>[/<datei>] fehlt — holt Ort und Tag der Kamera aus Commons ins INDEX (Spalte aufnahme)"); // prettier-ignore
+        const a = await aufnahmenHolen(root, rest[0], { neu: argv.includes("--neu") });
+        return console.log(`AUFNAHME ${rest[0]}: ${a.gefragt} gefragt · ${a.mitSonne} mit Ort und Tag · ${a.ohne} ohne Sonne\n${a.zeilen.slice(0, 12).map((z) => "  " + z).join("\n")}`); // prettier-ignore
+    }
     if (verb === "pose") {
         if (!rest[0]) throw new Absage('referenz pose: <ordner>/<datei> fehlt — `referenz pose <ordner>/<datei> --licht "az … el … sonne — …" --blick "az … el … — …"`'); // prettier-ignore
         if (optAus(argv, "--licht") || optAus(argv, "--blick")) {
@@ -1952,6 +2036,14 @@ async function referenzBefehl(argv, ctx) {
 // ── der Selbsttest: ein Baum, ein Speicher und ein Server an 127.0.0.1 ──
 async function referenzSelbsttest() {
     const f = [];
+    // (werkzeug2, A26) die Aufnahme: der Titel aus jeder Commons-Form, Ort und Tag aus extmetadata, ohne Ort ein Grund statt einer Sonne
+    {
+        const t = [commonsTitel("https://commons.wikimedia.org/wiki/File:Meteor_Crater_in_Arizona_(441917596).jpg"), commonsTitel("https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Tswaing%2001.jpg/800px-Tswaing%2001.jpg"), commonsTitel("https://example.org/x.jpg")].join("|"); // prettier-ignore
+        const m = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { value: v }]));
+        const a = aufnahmeAusCommons(m({ GPSLatitude: "35.028", GPSLongitude: "-111.0237", DateTimeOriginal: "2007-03-25 12:41:09" }));
+        const b = aufnahmeAusCommons(m({ DateTimeOriginal: "2010:07:07" }));
+        if (t !== "Meteor Crater in Arizona (441917596).jpg|Tswaing 01.jpg|" || a.text !== "aufgenommen 2007-03-25 12:41 Ort 35.0280 N 111.0237 W" || !/kein Ort/.test(b.fehlt || "")) f.push(`aufnahme: Titel ${t}, Meteor „${a.text}“, ohne Ort „${b.fehlt}“`); // prettier-ignore
+    }
     // (platz8, A24a) der Anker teilt mit der Zeile zwei ganze Worte: ein geteiltes Wort („stehend“ ⊃ „stehen“, Porsche) zieht keinen
     // fremden Anker in den Brief; Ordner und MASS mit zwei Worten der Zeile treffen
     {
@@ -2325,7 +2417,7 @@ zwei Zeilen";Museum;ok`,
 // `--neben <ordner>/<datei>`: ein Name aus einem INDEX (kein Laufwerk, kein Pfad nach oben), den es als Datei nicht gibt
 const istName = (d) => /^[a-z0-9][a-z0-9._-]*\/[^/\\:]+$/i.test(String(d)) && !fs.existsSync(path.resolve(String(d)));
 
-module.exports = { refZeile, ankerFuer, ankerText, refNein, ANKER, POSE_SPALTEN, poseLesen, poseText, poseForm, poseVon, poseZumBild, poseSetzen, posenRechnen, posenPruefen, csvTafel, REFERENZ, BILDPAAR, bildpaar, bildpaarBand, bildpaarNaehe, referenzBefehl, referenzSelbsttest, indexLesen, suche, hole, neu, bruecke, raeumen, ortSetzen, speicherOrt, lizenzFrei, abrufUrl, ordnerFuerLeitern, lieferungenOffen, briefZeilen, briefVorrat, vorratNerv, reiheLesen, reiheFrisch, reiheAusBacklog, grokBlock, einholen, einholenFaellig, einholenAnstossen, pulsText, GROK_ZEICHEN, bestelle, streiche, istName, csvSaetze, BILDKARTE, bildkarte, bildkarteText, bildkarteBestellen, bildkartePlatz, bildkarteOrdner, karteHaelt, gegenstandWirklich, lieferungLizenz, lizenzUnfrei }; // prettier-ignore
+module.exports = { refZeile, ankerFuer, ankerText, refNein, ANKER, POSE_SPALTEN, poseLesen, poseText, poseForm, poseVon, poseZumBild, poseSetzen, commonsTitel, aufnahmeAusCommons, aufnahmeSetzen, aufnahmenHolen, posenRechnen, posenPruefen, csvTafel, REFERENZ, BILDPAAR, bildpaar, bildpaarBand, bildpaarNaehe, referenzBefehl, referenzSelbsttest, indexLesen, suche, hole, neu, bruecke, raeumen, ortSetzen, speicherOrt, lizenzFrei, abrufUrl, ordnerFuerLeitern, lieferungenOffen, briefZeilen, briefVorrat, vorratNerv, reiheLesen, reiheFrisch, reiheAusBacklog, grokBlock, einholen, einholenFaellig, einholenAnstossen, pulsText, GROK_ZEICHEN, bestelle, streiche, istName, csvSaetze, BILDKARTE, bildkarte, bildkarteText, bildkarteBestellen, bildkartePlatz, bildkarteOrdner, karteHaelt, gegenstandWirklich, lieferungLizenz, lizenzUnfrei }; // prettier-ignore
 
 // das Kind der Wache (`einholenAnstossen`): `node scripts/lib/referenz.cjs einholen` im Baum der Wache — eine Zeile ins Log
 if (require.main === module && process.argv[2] === "einholen") {
