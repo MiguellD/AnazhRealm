@@ -2165,7 +2165,9 @@ if (require.main !== module && isMainThread) { /* als Modul geladen: nur Exporte
       // der Plan des Fadens (voxel-worker `planetPlanVon`: der Körper der Erde) — der Teil trägt kein g, also das der Erde
       const pe = P.planetPlan(samen, P.PLANET_ERDE), nennt = P.planetKrater(pe, bz, lz, 0, P.KRATER.kachelKm).length, sprung = Object.assign({}, teil, { zeitMa: 40 });
       if (nennt) { tVoll = teil; tOrte++; tVorher++; if (P.kraterDesOrts(teil).length !== nennt) tNachher++; }
-      if (P.kraterDesOrts(sprung).length !== P.planetKrater(pe, bz, lz, 40, P.KRATER.kachelKm).length || P.kraterOrtHaelt(sprung)) tSprung++;
+      // der Sprung an einem NEUEN Teil-Objekt und am SELBEN (die Uhr springt am Objekt, dessen Gedächtnis schon t 0 hält)
+      const n40 = P.planetKrater(pe, bz, lz, 40, P.KRATER.kachelKm).length, selb = Object.assign({}, teil); P.kraterDesOrts(selb); selb.zeitMa = 40;
+      if (P.kraterDesOrts(sprung).length !== n40 || P.kraterOrtHaelt(sprung) || P.kraterDesOrts(selb).length !== n40 || P.kraterOrtHaelt(selb)) tSprung++;
       for (const k of P.planetKrater(plan, bz, lz, 0, P.KRATER.kachelKm)) { nAlle++; alle = Math.max(alle, abw(k)); if (k.komplex || k.frisch < P.KRATER.frischWahl) continue; nNapf++; napf = Math.max(napf, abw(k)); if (P.kraterHaelt(k, P.kraterMass(k, hubVon(k)).tiefeM)) bruch++; } } }
     U.push({ name: 'Mass ueber alle Krater (vorher)', urteil: 'GRÜN', wert: alle.toFixed(1) + ' % ueber ' + nAlle + ' Krater · ' + ((ns() - a) / 1e9).toFixed(1) + ' s' });
     U.push({ name: 'einfache_krater_tiefe_durchmesser_abw_pct (Naepfe)', urteil: nNapf && napf <= 20 ? 'GRÜN' : 'ROT', wert: napf.toFixed(1) + ' % ueber ' + nNapf + ' Naepfe', schwelle: '≤ 20 %' });
@@ -2205,7 +2207,7 @@ if (require.main !== module && isMainThread) { /* als Modul geladen: nur Exporte
     const p0 = P.kraterHaelt(k0, F.tiefeM); // ohne Bruch still: Tiefe und Grundriss (Ecke zu Seite 1,12 im Band 1,05–1,2) des Gesetzes
     U.push({ name: 'Nerv feuert provoziert (Boden halb, Gesetz 0,3), ohne Bruch still', urteil: p1 && p2 && !p0 ? 'GRÜN' : 'ROT', wert: (p1 || 'still') + ' · ' + (p2 || 'still') + ' · ' + (p0 || 'still') });
     U.push({ name: 'B17 Teile ohne Liste, obwohl planetKrater einen nennt (Δ der Geburt vorher → Funktion nachher)', urteil: tOrte && tNachher === 0 ? 'GRÜN' : 'ROT', wert: tVorher + ' → ' + tNachher + ' von ' + tOrte, schwelle: '0' });
-    U.push({ name: 'B17 Sprung der Uhr 0 → 40 Ma: Gedächtnis = kalt', urteil: tSprung === 0 ? 'GRÜN' : 'ROT', wert: tSprung, schwelle: '0' });
+    U.push({ name: 'B17 Sprung der Uhr 0 → 40 Ma (neues und selbes Teil-Objekt): Gedächtnis = kalt', urteil: tSprung === 0 ? 'GRÜN' : 'ROT', wert: tSprung, schwelle: '0' });
     const tN = tVoll || { samen: 'nerv', version: P.VERSION, breite: 20, laenge: 10, zeitMa: 0 }, lN = P.kraterDesOrts(tN);
     const q1 = P.kraterOrtHaelt(tN, lN.concat([{ x: 0, z: 0, dM: 400 }])), q2 = lN.length ? P.kraterOrtHaelt(tN, lN.map((c, i) => (i ? c : Object.assign({}, c, { dM: c.dM * 1.1 })))) : 'leer', q0 = P.kraterOrtHaelt(tN);
     U.push({ name: 'B17 Nerv kraterOrtHaelt feuert provoziert (ein Krater zu viel, D +10 %), ohne Bruch still', urteil: q1 && q2 && !q0 ? 'GRÜN' : 'ROT', wert: (q1 || 'still') + ' · ' + (q2 || 'still') + ' · ' + (q0 || 'still') });

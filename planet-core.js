@@ -4358,10 +4358,14 @@
     return planetKrater(kraterPlan(teil.samen, g), teil.breite * rad, teil.laenge * rad, teil.zeitMa, KRATER.kachelKm).map((k) => ({
       x: k.x, z: k.z, dM: k.dM, tiefeM: k.tiefeM, randM: k.randM, bergM: k.bergM, komplex: k.komplex ? 1 : 0, frisch: k.frisch }));
   }
+  // der Schlüssel des Gedächtnisses trägt JEDE Eingabe (Samen, Lage, Zeit, Schwere; die Kachel ist das Gesetz `KRATER.kachelKm`):
+  // springt die Uhr am selben Teil-Objekt, rechnet der nächste Ruf neu — fünf Vergleiche, O(1)
   function kraterDesOrts(teil) {
-    let L = KRATER_ORT.get(teil);
-    if (!L) { L = Object.freeze(kraterDesOrtsKalt(teil)); KRATER_ORT.set(teil, L); }
-    return L;
+    const M = KRATER_ORT.get(teil);
+    if (M && M.samen === teil.samen && M.breite === teil.breite && M.laenge === teil.laenge && M.zeitMa === teil.zeitMa && M.g === teil.g) return M.liste;
+    const liste = Object.freeze(kraterDesOrtsKalt(teil));
+    KRATER_ORT.set(teil, { samen: teil.samen, breite: teil.breite, laenge: teil.laenge, zeitMa: teil.zeitMa, g: teil.g, liste });
+    return liste;
   }
   // DER NERV DES GEDÄCHTNISSES (B17): das Gedächtnis des Teils ist dieselbe Liste, die der Teil jetzt kalt rechnet (Zahl, Lage und
   // Durchmesser je Krater auf 1 mm) — ein Gedächtnis ist wegwerfbar und nie falsch (Satz 8); O(n) einmal je Satz, nie je Bild
