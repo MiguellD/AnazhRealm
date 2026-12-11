@@ -205,10 +205,10 @@
    "summe": {
     "kriterien": 26,
     "sprossen": 180,
-    "heute": 20,
+    "heute": 21,
     "kern": 0,
     "kernDazu": 0,
-    "anteilHeute": 9.2,
+    "anteilHeute": 9.5,
     "anteilKern": 0
    },
    "perspektiven": [
@@ -784,7 +784,7 @@
        "richter": "1 000 Welten: Kraterdichte gegen Kleinkörper-Dichte und Atmosphäre Rang ≥ 0,8"
       }
      ],
-     "heute": 0,
+     "heute": 1,
      "kern": 0,
      "fuss": "ungemessen",
      "beleg": "Stand 0: „Krater“ im Code sind Grab-Edits des Spielers.",
@@ -20102,7 +20102,7 @@
  "summe": {
   "kriterien": 253,
   "sprossen": 1718,
-  "heute": 215,
+  "heute": 216,
   "davonKopplungen": 33,
   "kern": 1,
   "kernDazu": 1,
@@ -20117,7 +20117,7 @@
   },
   "gliederLeitern": 9,
   "beide": 88,
-  "nachwache": 127
+  "nachwache": 128
  },
  "zusammengelegt": [
   {

@@ -1,0 +1,45 @@
+{
+ "leiter": "planet.geologie.einschlag",
+ "sprosse": 1,
+ "sha": "7ec6db52903e1acbc702d73f3098bd7866ea28ff",
+ "datum": "2026-12-11T02:30:46.216Z",
+ "soll": "einfache Krater Tiefe/Durchmesser 1:5 ±20 %; Profil gegen reale Krater ≤ 15 %",
+ "geraete": [
+  {
+   "geraet": "radeon",
+   "richter": {
+    "wert": "einfache_krater_tiefe_durchmesser_abw_pct 8.1 % (≤ 20) · profil_reale_krater_pct 8.3 % (≤ 15)",
+    "urteil": "GRÜN"
+   },
+   "preis": {
+    "fehlt": "die Mappe trägt keinen Preis — der Preis ist die Leiter same.preis"
+   }
+  }
+ ],
+ "nerv": {
+  "art": "GRÜN",
+  "quelle": "mappe: das K des Machers bei lande (scripts/lib/mappe.cjs buchtAus → tafel-akte.cjs mappeAkten)",
+  "autor": "platz5",
+  "tuer": 4496,
+  "mappe": "artifacts/meister-1112/platz5-mappe.html",
+  "bild": "../AnazhRealm-teile/artifacts/werkbank/fern-laptop-4bn3rl0l-blick-1796956073433.jpg",
+  "woerter": [
+   {
+    "wort": "einfache_krater_tiefe_durchmesser_abw_pct",
+    "vorher": 8.1,
+    "wert": 8.1,
+    "richtung": "≤",
+    "soll": 20,
+    "einheit": "%"
+   },
+   {
+    "wort": "profil_reale_krater_pct",
+    "vorher": 14.3,
+    "wert": 8.3,
+    "richtung": "≤",
+    "soll": 15,
+    "einheit": "%"
+   }
+  ]
+ }
+}
