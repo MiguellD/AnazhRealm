@@ -17,11 +17,9 @@
             const T0 = L0.ort.teil;
             const samen = (T0 && T0.samen) || "studio";
             const rad = 180 / Math.PI;
-            const z0 = P.planetKraterNaechst(P.kraterPlan(samen, 9.81), 0.3, 0.2, 0, 12800, {
-                frischMin: P.KRATER.frischWahl,
-                dMinM: dM,
-                unterEbeneMaxM: P.KRATER.zielWahl.unterEbeneMaxM, // der Boden der Welt, wie die Reise (B17)
-            });
+            // DIESELBE Wahl wie die Reise (B17: frisch, unter der Ebene, im Trockenen P/PET ≤ 0,2) auf dem Plan mit Klima, nur D ≥ dM
+            const plan = P.planetPlan(samen, P.PLANET_ERDE); // der Körper der Erde wie der Faden (voxel-worker `planetPlanVon`)
+            const z0 = P.planetKraterNaechst(plan, 0.3, 0.2, 0, Math.PI * plan.koerper.radiusKm, Object.assign({}, P.KRATER.zielWahl, { dMinM: dM }));
             if (!z0) throw new Error("krater-stoff: kein Napf ≥ " + dM + " m auf dem Planeten " + samen);
             const teil = { samen, version: P.VERSION, breite: z0.breite * rad, laenge: z0.laenge * rad, zeitMa: 0, delta: T0 && T0.delta };
             const k = P.kraterDesOrts(teil).reduce((a, c) => (Math.hypot(c.x, c.z) < Math.hypot(a.x, a.z) ? c : a));
