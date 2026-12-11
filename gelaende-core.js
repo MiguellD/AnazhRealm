@@ -5767,6 +5767,54 @@
         const boden = Math.min(h, L.baseHeight - 112);
         return y < boden ? boden - 8 * Math.tanh((boden - y) / 8) : y;
     }
+    // DAS BAULAND DES KRATERS (B17): Napf und geschlossene Decke tragen keinen Bau — der Napf ist eine Senke mit Füllung (Meteor
+    // Crater: 30 m Seesediment, Shoemaker & Kieffer 1974), die Decke Blockschutt, geschlossen 1–2 R über den Rand (Melosh 1989; die
+    // Hälfte des Auswurfs liegt binnen 1 R) — mit dem Alter (`frisch` 1 → 0) sinkt die Sperre auf den Napf. Bis B17 nahm die Siedlung
+    // den flachen Napfboden als Bauland, und aus der Luft stand ein Dorf statt eines Kraters. Leser: `_autoSettlementSiteOk` (jeder
+    // Dorf-Ort, Start und Auto) und der Nerv `kraterBauHaelt` am gesetzten Dorf-Ort. → 1 trägt Bau · 0 nicht
+    const KRATER_BAU = Object.freeze({ deckeR: 1 }); // die geschlossene Decke eines frischen Napfs in R über den Rand (Melosh 1989: 1–2 R)
+    function kraterBauReich(k) {
+        return (k.dM / 2) * (1 + KRATER_BAU.deckeR * Math.min(1, Math.max(0, k.frisch)));
+    }
+    // (rein) der Krater der Liste `K`, dessen Napf oder Decke (x, z) trägt → der Krater · null
+    function kraterUeberBau(K, x, z) {
+        if (!K) return null;
+        for (let i = 0; i < K.length; i++) {
+            const k = K[i];
+            const r = kraterBauReich(k);
+            const dx = x - k.x;
+            const dz = z - k.z;
+            if (dx * dx + dz * dz < r * r) return k;
+        }
+        return null;
+    }
+    function kraterBauland(L, x, z) {
+        return kraterUeberBau(kraterDerLage(L), x, z) ? 0 : 1;
+    }
+    // DER NERV DES BAULANDS: am gesetzten Dorf-Ort (x, z) steht kein Napf und keine geschlossene Decke — O(K) je Dorf, auf der Liste,
+    // die `kraterY` ohnehin liest. → null (hält) oder der Grund beim Namen (Melosh 1989: Decke bis R·(1 + frisch))
+    function kraterBauHaelt(K, x, z) {
+        const k = kraterUeberBau(K, x, z);
+        if (!k) return null;
+        const rho = Math.hypot(x - k.x, z - k.z) / (k.dM / 2);
+        return "Dorf-Ort " + x.toFixed(0) + "/" + z.toFixed(0) + " liegt bei rho " + rho.toFixed(2) + " im Krater D " + k.dM.toFixed(0) + " m (Bau erst ab rho " + (kraterBauReich(k) / (k.dM / 2)).toFixed(2) + ", Melosh 1989)"; // prettier-ignore
+    }
+    function kraterBauHaeltDer(L, x, z) {
+        return kraterBauHaelt(kraterDerLage(L), x, z);
+    }
+    // (rein) der Selbsttest des Baulands → [] oder die Fehler beim Namen: das Dorf im Napf und auf der Decke feuert, außerhalb still,
+    // ein abgetragener Napf sperrt nur noch sich selbst
+    function kraterBauSelbsttest() {
+        const f = [];
+        const K = [{ x: 0, z: 0, dM: 445, frisch: 1 }];
+        if (!kraterBauHaelt(K, 0, 0)) f.push("das Dorf in der Mitte des Napfs feuert den Nerv nicht");
+        if (!kraterBauHaelt(K, 400, 0)) f.push("das Dorf auf der Decke (rho 1,8) feuert den Nerv nicht");
+        if (kraterBauHaelt(K, 460, 0)) f.push("das Dorf jenseits der Decke (rho 2,07) feuert: " + kraterBauHaelt(K, 460, 0));
+        if (kraterBauHaelt(null, 0, 0)) f.push("die Heimat (keine Krater) feuert");
+        if (!kraterUeberBau([{ x: 0, z: 0, dM: 445, frisch: 0 }], 200, 0)) f.push("der abgetragene Napf trägt Bau in sich");
+        if (kraterUeberBau([{ x: 0, z: 0, dM: 445, frisch: 0 }], 300, 0)) f.push("der abgetragene Napf sperrt seine Decke noch");
+        return f;
+    }
 
     // DIE HÖHLEN-MÜNDUNG (K16, C21): die Höhlen-Decke liegt 16 m unter dem Boden (die Höhle bricht nie als Grube durch die
     // Wiese); der Mund ist ein ORT der Saat (`muendungDerZelle`), nie jede Flanke: bis C21 hob jede Flanke ab 40° die Decke
@@ -13809,6 +13857,11 @@
         schneeBand: schneeBand,
         schneeJahr: schneeJahr,
         DECKE: DECKE,
+        KRATER_BAU: KRATER_BAU,
+        kraterBauland: kraterBauland,
+        kraterBauHaelt: kraterBauHaelt,
+        kraterBauHaeltDer: kraterBauHaeltDer,
+        kraterBauSelbsttest: kraterBauSelbsttest,
         schneeTiefe: schneeTiefe,
         schneeTritt: schneeTritt,
         schneeTafel: schneeTafel,

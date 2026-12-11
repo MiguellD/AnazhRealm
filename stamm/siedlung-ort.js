@@ -3436,6 +3436,8 @@ class AnazhRealm_siedlung_ort {
         const um = Math.max(...AnazhRealm.AUTO_SETTLEMENT.siteProbeR) * AnazhRealm._siedlungGesetz().cellM;
         if (i && k !== "start" && this._ensureHydroTilesAround(i.x, i.z, um)) return undefined;
         const s = i && (k === "start" ? i : this._autoSettlementFindSite(i));
+        const bauBruch = s && globalThis.__gelaendeCore.kraterBauHaeltDer(this._gelaende(), s.x, s.z); // der Nerv des Baulands (B17)
+        if (bauBruch) this._bruchMelden("SIEDLUNG: " + bauBruch + " · Täter gelaende-core kraterBauland ← _autoSettlementSiteOk");
         const o = s ? { key: k, x: s.x, z: s.z, nH: i.nH, ...(i.stadt ? { stadt: i.stadt } : null) } : null; // `stadt`: das Viertel nennt seine Stadt (`_wegenetzNachbarn`)
         M.set(k, o);
         return o;
@@ -3538,6 +3540,7 @@ class AnazhRealm_siedlung_ort {
         // Spieler im Ring der Sicht (420 m) statt am Wunsch (460 m).
         const saat = (px, pz) => this._terrainSaatY(px, pz);
         if (!SG || this._slopeAt(x, z, saat) > globalThis.__gelaendeCore.ERDBAU.boeschung) return false;
+        if (!globalThis.__gelaendeCore.kraterBauland(this._gelaende(), x, z)) return false; // Napf und Decke (B17, Melosh 1989)
         return this._ortNaehrt(x, z, SG, mehrM);
     }
     // DER HOF-BAUM WÄCHST, WO DAS KLIMA DES ORTS IHN TRÄGT (Reise, w28-reise-ort: gelaende-core `ortBaum`, die Heimat 1): sein Rang
