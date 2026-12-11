@@ -281,10 +281,11 @@
         m.receiveShadow = true;
         return m;
     };
-    // DER AUFSCHLUSS DER LAGERSTÄTTE (C26): vier Wände nebeneinander (x `AUF.x` ± …, Ebene z 0, Blick von +z) im Fels-Stoff des
+    // DER AUFSCHLUSS DER LAGERSTÄTTE (C26): fünf Wände nebeneinander (x `AUF.x` ± …, Ebene z 0, Blick von +z) im Fels-Stoff des
     // Kerns (`felsFarbe` mit der Basis der Welt), je eine Art des Lager-Felses (`felsLagerStoff`): 0 der Fels ohne Lagerstätte ·
-    // 1 Eisenhut · 2 Quarzgang · 3 gebänderte Eisen-Lage. Der Stand nennt je Wand L*, C*, h_ab (Median der Vertices) — das Band der
-    // Quelle (Munsell: Goethit 7.5YR 5/10–10YR 7/10, Hämatit 7.5R 3/3–2.5YR 4/11) steht neben dem Bild. Sicht: aufschluss=400,5,26>400,5,0
+    // 1 Eisenhut (hydrothermal) · 2 Quarzgang · 3 gebänderte Eisen-Lage (sedimentär) · 4 Chromitit-Schliere (magmatisch). Der
+    // Stand nennt je Wand L*, C*, h_ab (Median der Vertices) — das Band der Quelle (Munsell: Goethit 7.5YR 5/10–10YR 7/10, Hämatit
+    // 7.5R 3/3–2.5YR 4/11; Chromitit L* ≤ 32 im Anorthosit L* ≥ 60) steht neben dem Bild. Sicht: aufschluss=400,5,40>400,5,0
     const AUF = Object.freeze({ x: 400, breite: 14, hoehe: 10, abstand: 16, nx: 84, ny: 60, relief: 0.7 });
     const linLab = (r, g, b) => {
         const f = (u) => (u > 0.008856 ? Math.cbrt(u) : 7.787 * u + 16 / 116);
@@ -302,9 +303,9 @@
         const B = K.felsBasis(BF.rock, null, null, BF.dirt);
         const waende = [];
         stand.aufschluss = [];
-        for (let art = 0; art <= 3; art++) {
+        for (let art = 0; art <= 4; art++) {
             const G = Object.freeze({ ...K.FELS_GEO_HEIMAT, lager: art });
-            const cx = AUF.x + (art - 1.5) * AUF.abstand;
+            const cx = AUF.x + (art - 2) * AUF.abstand;
             const geo = new T.PlaneGeometry(AUF.breite, AUF.hoehe, AUF.nx, AUF.ny);
             const p = geo.attributes.position;
             const n = p.count;
