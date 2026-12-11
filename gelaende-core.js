@@ -7102,7 +7102,9 @@
     // tritt als Kehle zurück (Ramsay 1974: Kompetenz-Kontrast; Kante gerundet in `kante`), Störungen zerlegen die Wand in Schollen
     // (Breite `scholle`, gegeneinander versetzt und gekippt), an ihrer Grenze schneidet die Rinne ein. Eine Funktion aus (x, y, z)
     // und der Geologie G, gelesen von der Felswand des Studios; die Normale der Wand gibt den Rest. → der Versatz senkrecht zur Wand (m)
-    const WAND = Object.freeze({ rippe: 0.45, kehle: 0.22, kante: 0.12, scholle: 17, versatz: 1.4, kipp: 0.06, stoerFall: 0.3, rinne: [1.2, 3.5], rinneBreite: 1.6 }); // prettier-ignore
+    // Die Spanne ist die der Kliffwand am Meer, nicht die des Handstücks: erst der dreifache Versatz trägt den Schatten in den
+    // Kontrast des Fotos (Millook Haven, σL* 20; Vorversuch C14: × 1 → 9,8, × 3 → 13,4 bei 2AFC 98,1 → 96 %).
+    const WAND = Object.freeze({ rippe: 1.35, kehle: 0.66, kante: 0.12, scholle: 17, versatz: 4.2, kipp: 0.18, stoerFall: 0.3, rinne: [3.6, 10.5], rinneBreite: 4.8 }); // prettier-ignore
     const WAND_SPANNE = Object.freeze([
         WAND.rippe + WAND.kehle,
         WAND.rippe + WAND.kehle + 2 * WAND.versatz + WAND.kipp * WAND.scholle + WAND.rinne[1],
@@ -7138,11 +7140,11 @@
         if (!(sp <= WAND_SPANNE[1] + 1e-6)) return `Relief ${sp.toFixed(2)} m über ${WAND_SPANNE[1].toFixed(2)} m`;
         return null;
     }
-    // DER SELBSTTEST: die Platte (0 m) und der Absturz (20 m) feuern, die Wand des Gesetzes bleibt still. → [] oder die Verstöße
+    // DER SELBSTTEST: die Platte (0 m) und der Absturz (30 m) feuern, die Wand des Gesetzes bleibt still. → [] oder die Verstöße
     function felsWandHaeltSelbsttest() {
         const v = [];
         if (!felsWandHaelt(0, 0)) v.push("die Platte feuert nicht");
-        if (!felsWandHaelt(-15, 5)) v.push("20 m feuern nicht");
+        if (!felsWandHaelt(-25, 5)) v.push("30 m feuern nicht");
         if (felsWandHaelt(-WAND.rinne[1] - WAND.versatz, WAND.rippe + WAND.versatz)) v.push("das Gesetz feuert");
         return v;
     }
