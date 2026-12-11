@@ -2625,10 +2625,9 @@ class AnazhRealm_bild_sicht {
             kimm: U.kimm,
             kugel: U.kugel,
         });
-        mat.outputNode = imDunst(
-            TSL.vec4(pano.rgb.mul(WL.at(TSL.vec3(0.0, 1.0, 0.0), punktKugel(pano.a))), pano.a),
-            punktKugel
-        );
+        // die Luft nimmt den WAHREN Punkt der Kugel: sie rechnet die Höhe über ihr selbst (bild-himmel `hKugel`, B14b) — das flache
+        // Bild des Punkts gab ihr einen geraden Weg vom Auge zur Kimm, 0,36× des Chapman-Wegs
+        mat.outputNode = imDunst(TSL.vec4(pano.rgb.mul(WL.at(TSL.vec3(0.0, 1.0, 0.0), punktKugel(pano.a))), pano.a));
         const geo = new THREE.BufferGeometry();
         geo.setAttribute(
             "position",
