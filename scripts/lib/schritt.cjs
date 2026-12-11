@@ -656,8 +656,9 @@ function blattNorm(buchstabe, roh, o = {}) {
         // darin — bei 7 wies es 21 von 38 Läufen ab und der Macher strich eine Zeile, die das Urteil braucht
         const kzu = (n) => (n > BLATT.kZeilenMax ? `schritt --blatt: ${n} Größen — das Soll-Ist trägt ${BLATT.kZeilenMax}` : null);
         if (!zeilen.length || kzu(zeilen.length)) return { fehler: kzu(zeilen.length) || 'schritt --blatt K: {"zeilen":[["<Größe>","≤ 33 ms","48","31"]]}' }; // prettier-ignore
-        const ok = zeilen.map((z) => sollErfuellt(z[1], z[3]));
-        b = { art, kopf: ["Größe", "Soll", "vorher", "nachher"], zeilen: zeilen.map((z) => [Z(z[0]), Z(z[1]), Z(z[2]), Z(z[3])]), mark: ok.map((o, i) => (o === true ? [i, 3] : null)).filter(Boolean), rot: ok.map((o, i) => (o === false ? [i, 3] : null)).filter(Boolean) }; // prettier-ignore
+        const zk = kSollErben(zeilen, o.I, kSollMutante);
+        const ok = zk.map((z) => sollErfuellt(z[1], z[3]));
+        b = { art, kopf: ["Größe", "Soll", "vorher", "nachher"], zeilen: zk.map((z) => [Z(z[0]), Z(z[1]), Z(z[2]), Z(z[3])]), mark: ok.map((o, i) => (o === true ? [i, 3] : null)).filter(Boolean), rot: ok.map((o, i) => (o === false ? [i, 3] : null)).filter(Boolean) }; // prettier-ignore
         b.summe = `${ok.filter((o) => o === true).length} von ${zeilen.length} im Soll`;
     }
     const n = Buffer.byteLength(JSON.stringify(b));
@@ -1264,10 +1265,36 @@ function urteilHaelt(u) {
     const n = (u.fehlt || []).length + (u.ohneK || []).length;
     return n ? `NERV URTEIL-LÜCKE: ${u.urteil} mit ${n} Lücke${n === 1 ? "" : "n"} (Schwelle 0) — ${[...(u.fehlt || []), ...(u.ohneK || [])].slice(0, 3).join(" · ")} · Täter scripts/lib/schritt.cjs landeUrteil` : ""; // prettier-ignore
 }
+// (platz5, A35 dritter Lauf) DAS SOLL DER K-ZEILE IST DAS SOLL IHRER FORDERUNG (ecd866a658 blieb STUFE „4 von 5“: das I trug „≤ 2 s“,
+// die K-Zeile „2“ — ohne Vergleich heißt „= 2“, und 0,7 s stand außer Soll, eine Schranke als Ziel gelesen). Eine K-Zeile mit blankem Soll
+// (kein ≤ ≥ < > =) erbt Vergleich und Soll der Forderung (M) ihres I mit denselben Worten und derselben Zahl; ein geschriebener Vergleich
+// bleibt. Band: Pahl & Beitz 2007 (Anforderungsliste: Forderung mit Kennwert UND Vergleich, sie ist der Vertrag jeder Prüfung) · Cooper
+// 1990 (Must-meet = Knockout am Tor). (rein) → die Zeilen; Mutante „K-Soll eigen“ (der Stand bis hier: die blanke Abschrift urteilt)
+let kSollMutante = null;
+const kForderungen = (I) => (I && Array.isArray(I.zeilen) ? I.zeilen : []).filter((z) => Array.isArray(z) && z[0] === "M").map((z) => ({ w: kWorte(z[1]), soll: String(z[2] || ""), t: sollTeile(z[2]) })).filter((f) => /[≤≥<>]/.test(f.t.v) && Number.isFinite(f.t.a)); // prettier-ignore
+function kSollQuelle(z, M) {
+    if (!Array.isArray(z) || /[≤≥<>=]/.test(zeichenHeil(z[1]))) return null;
+    const a = sollTeile(z[1]).a;
+    const w = kWorte(z[0]);
+    if (!Number.isFinite(a) || !w.length) return null;
+    return M.find((f) => f.t.a === a && f.w.filter((y) => w.some((x) => x.startsWith(y) || y.startsWith(x))).length >= Math.min(2, f.w.length)) || null; // prettier-ignore
+}
+function kSollErben(zeilen, I, mutante = null) {
+    const M = mutante === "K-Soll eigen" ? [] : kForderungen(I);
+    return M.length ? zeilen.map((z) => { const f = kSollQuelle(z, M); return f ? [z[0], f.soll, z[2], z[3]] : z; }) : zeilen; // prettier-ignore
+}
+// (rein, O(1) je Zeile) DER NERV K-SOLL: keine gespeicherte K-Zeile trägt ein blankes Soll, wo ihre Forderung eine Schranke nennt (Schwelle 0,
+// Pahl & Beitz 2007) — "" still, sonst der Bruch mit Zeile, Soll vorher → Forderung und Täter
+function kSollHaelt(Z, I) {
+    const M = kForderungen(I);
+    const z = M.length ? (Z || []).find((x) => kSollQuelle(x, M)) : null;
+    return z ? `NERV K-SOLL: „${z[0]}“ urteilt am blanken Soll ${z[1]}, ihre Forderung sagt ${kSollQuelle(z, M).soll} (Schwelle 0, Pahl & Beitz 2007) · Täter scripts/lib/schritt.cjs blattNorm K (kSollErben)` : ""; // prettier-ignore
+}
 function landeUrteil(s, autor = "", pfad = "", rot = [], mutante = null, sollZeile = []) {
     const K = s && s.blaetter && s.blaetter.K;
     if (!K || !Array.isArray(K.zeilen)) return null;
-    const Z = K.zeilen.filter(Array.isArray);
+    const nervK = kSollHaelt(K.zeilen, s.blaetter.I);
+    const Z = kSollErben(K.zeilen.filter(Array.isArray), s.blaetter.I, kSollMutante);
     const r = richtungK(Z);
     const je = Z.map((z, i) => [z, r.je[i]]).filter(([, x]) => x);
     const tafel = je.map(([z, x]) => `${z[0]} ${z[2]} → ${z[3]} (Soll ${z[1]}${x.imSoll ? ", im Soll" : `, ${x.richtung} ${Math.floor(x.weg * 100)} %`})`).join(" · "); // prettier-ignore
@@ -1293,7 +1320,7 @@ function landeUrteil(s, autor = "", pfad = "", rot = [], mutante = null, sollZei
     const urteil = ganz && !ohneSoll.length ? "GRÜN" : "STUFE";
     const serie = zeuge.length ? ` · SERIE offen (Zeuge, hält nicht): ${zeuge.map(lueckeMitGriff).join(" · ")}` : "";
     const sollT = ohneSoll.length ? ` · SOLL DER ZEILE ohne K-Zeile (${ohneSoll.length} von ${sollZeile.length}, die Zeile bleibt offen): ${ohneSoll.join(" · ")}` : ""; // prettier-ignore
-    return { urteil, ohneK, ohneSoll, ganz, fehlt, offen: [...r.offen, ...ohneSoll.map((x) => `Soll der Zeile ${x}`)], grund: grundK, ...(zeuge.length ? { serie: zeuge } : {}), zeile: `URTEIL ${autor || "?"}: ${urteil} · ${r.imSoll} von ${r.gezaehlt} im Soll, ${besser} besser${sollT} · Pfad ${P} · K ${tafel}${serie}`.slice(0, URTEIL.zeileMax) }; // prettier-ignore
+    return { urteil, ohneK, ohneSoll, ganz, fehlt, offen: [...r.offen, ...ohneSoll.map((x) => `Soll der Zeile ${x}`)], grund: grundK, ...(zeuge.length ? { serie: zeuge } : {}), ...(nervK ? { nervK } : {}), zeile: `URTEIL ${autor || "?"}: ${urteil} · ${r.imSoll} von ${r.gezaehlt} im Soll, ${besser} besser${sollT} · Pfad ${P} · K ${tafel}${serie}`.slice(0, URTEIL.zeileMax) }; // prettier-ignore
 }
 // DAS ENDE DES LAUFS (lauf1 9.12.; der Lauf: „Höchstens DREI Runden“ · „Nach A gehst du in Rente (du endest)“): die Weigerung der vierten
 // Runde (`schrittFortRoh`) und der Satz nach A (`schritt A`, `lande`) — ein Macher, ein Leben, eine Zeile, ein Lauf
@@ -1335,7 +1362,7 @@ function schrittFortRoh(e, ev, jetzt, dauern, macher = false, innen = false) {
         // (`schritt P --blatt "…"` aus R heraus ist kein Rückschritt nach P)
         const i = SCHRITT.buchstaben.indexOf(b);
         if (e && !frisch && ev.blatt !== undefined && !String(ev.zeile || "").trim() && i < SCHRITT.buchstaben.indexOf(String(e.buchstabe).charAt(0))) {
-            const n = blattNorm(b, mitM(b, ev.blatt, e.blaetter), { karte: ev.karte });
+            const n = blattNorm(b, mitM(b, ev.blatt, e.blaetter), { karte: ev.karte, I: (e.blaetter || {}).I });
             if (!n.fehler) n.blatt = blattZeit(b, n.blatt, (e.blaetter || {})[b], jetzt);
             return n.fehler ? { fehler: n.fehler } : { e: { ...e, blaetter: { ...(e.blaetter || {}), [b]: n.blatt }, ...(b === "K" ? kRundeSetzen(e, n.blatt) : {}) } }; // prettier-ignore
         }
@@ -1350,7 +1377,7 @@ function schrittFortRoh(e, ev, jetzt, dauern, macher = false, innen = false) {
         if (sprung) return { fehler: sprungText(b, sprung) };
         if (e && b === e.buchstabe) Object.assign(x, { seit: e.seit, versuche: e.versuche }); // derselbe Buchstabe: nur die Zeile
         if (ev.blatt !== undefined) {
-            const n = blattNorm(b, mitM(b, ev.blatt, x.blaetter), { karte: ev.karte });
+            const n = blattNorm(b, mitM(b, ev.blatt, x.blaetter), { karte: ev.karte, I: (x.blaetter || {}).I });
             if (n.fehler) return { fehler: n.fehler };
             n.blatt = blattZeit(b, n.blatt, (x.blaetter || {})[b], jetzt);
             x.blaetter = { ...x.blaetter, [b]: n.blatt };
@@ -1675,6 +1702,22 @@ function schrittSelbsttest() {
     if (!spiegelStand(sp0, "platz5", "stumm", buch0, t).spiegel.fremd) f.push("der Spiegel landet einen Lauf, dessen Tausch an der stummen Tür lebt");
     if (spiegelStand(sp0, "platz5", "stumm", buch0, t, "Tür egal").spiegel.fremd || spiegelStand(sp0, "platz5", "stumm", [{ autor: "platz5", art: "tausch", um: t - 9e3 }], t).spiegel.fremd) f.push("der Spiegel hält einen Lauf ohne Tausch an (fremder Platz oder früherer Lauf)"); // prettier-ignore
     if (!spiegelStand(sp0, "platz5", "stumm", [], t).schritte.platz5) f.push("der Spiegel trägt den Stand des Machers nicht");
+    // (platz5 A35) K-SOLL: die blanke „2“ erbt „≤ 2 s“ der Forderung und 0,7 steht im Soll; „= 2“ und eine fremde Zahl bleiben; die Mutante urteilt blank, der Nerv feuert dort
+    {
+        const kI = { zeilen: [["M", "Sekunden bis zur Absage eines Griffs der Welt", "≤ 2 s"]] };
+        const kz = (s) => blattNorm("K", { zeilen: [["Sekunden bis zur Absage eines Griffs", s, "15", "0,7"]] }, { I: kI }).blatt;
+        const kE = kz("2"), kG = kz("= 2"), kF = kz("3"); // prettier-ignore
+        if (!kE || kE.zeilen[0][1] !== "≤ 2 s" || !/^1 von 1/.test(kE.summe)) f.push(`K-Soll: die blanke 2 erbt die Forderung ≤ 2 s nicht (${kE && kE.zeilen[0][1]} · ${kE && kE.summe})`); // prettier-ignore
+        if (!kG || kG.zeilen[0][1] !== "= 2" || !kF || kF.zeilen[0][1] !== "3") f.push("K-Soll: ein geschriebenes „= 2“ oder eine fremde Zahl erbt die Forderung");
+        kSollMutante = "K-Soll eigen";
+        const kM = kz("2");
+        kSollMutante = null;
+        if (!kM || kM.zeilen[0][1] !== "2") f.push("K-Soll: die Mutante „K-Soll eigen“ erbt doch");
+        const kRoh = [["Sekunden bis zur Absage eines Griffs", "2", "15", "0,7"]];
+        if (!/^NERV K-SOLL/.test(kSollHaelt(kRoh, kI)) || kSollHaelt([["Sekunden bis zur Absage eines Griffs", "≤ 2 s", "15", "0,7"]], kI) || kSollHaelt(kRoh, {})) f.push("der Nerv K-SOLL feuert nicht am blanken Soll oder ohne Bruch"); // prettier-ignore
+        const kU = landeUrteil({ blaetter: { I: kI, K: { zeilen: kRoh } }, kRunden: [1] }, "p1", "Sieger II");
+        if (!kU || !kU.nervK || !/1 von 1 im Soll/.test(kU.zeile || "")) f.push(`K-Soll: landeUrteil urteilt am blanken Soll (${kU && kU.zeile})`);
+    }
     if (!fort("x", { buchstabe: "Q" }).fehler) f.push("Q gilt als Buchstabe");
     schrittAn(m, "x", "nimm die Kehle mit", "radeon", t);
     if (schrittAbholen(m, "x").length !== 1 || schrittAbholen(m, "x").length !== 0) f.push("die Zeile des Koordinators kommt nicht genau einmal");
