@@ -2277,9 +2277,9 @@ class AnazhRealm_siedlung_bauten {
     // (Slot-Alloc/-Free · instanceMatrix/instanceColor · Fassade · count) muss hierher; sonst No-op.
     _archMeshBundleTouch(mesh) {
         const p = mesh ? mesh.parent : null;
-        if (p && p.isBundleGroup) p.needsUpdate = true;
+        AnazhRealm.buendelMarke(mesh); // jedes Bündel über dem Netz, nicht nur der Eltern (bild-sicht, A31b)
         // Welle 6 — eine Satz-Gruppe zeichnet als Bereich im Satz ihres Stoffs: der Bereich legt sich neu.
-        else if (mesh && mesh.userData.bauSatz)
+        if (!(p && p.isBundleGroup) && mesh && mesh.userData.bauSatz)
             this._bauSatzMarke(mesh.userData.archInstanceKey, mesh.userData.bauSatz);
     }
 
