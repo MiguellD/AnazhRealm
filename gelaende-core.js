@@ -6400,6 +6400,10 @@
         bankStreu: 0.85, // die Grenze einer Bank wandert um ± bankStreu/2 Bänke (gleich verteilt)
         bankKontrast: 0.22, // Helligkeit je Bank ±
         akzentAnteil: 0.25, // Anteil der hellen (sandigen) Bänke
+        // Die harte Sandbank trägt ganz ihren grau-gelben Ton, der weiche Schiefer bleibt Grundton (Ramsay & Huber 1987: Kompetenz-
+        // Kontrast; Millook Haven, Crackington-Turbidite im Licht des Fotos: σL* 19,5 bei L* 36 — vorher 0,6 × [1,35 1,28 1,18]: σL* 13,4)
+        sandMisch: 1,
+        sandTon: Object.freeze([1.85, 1.8, 1.72]),
         fugeWelle: 0.25, // ± Bänke: jede Fuge wellt für sich (zwei Sinus, im Streichen und quer dazu)
         fugeLambda: [3.5, 12], // ihre Wellenlänge (m), je Fuge gezogen
         // Die Fuge ist eine KANTE, kein Strich: unter ihr die gerundete Oberkante der Bank (die Rinde, hell), über ihr die
@@ -6439,7 +6443,9 @@
         // Gesetz (`felsLage`), relativ zum Mittel, das der Vertex trägt (`felsMittelWerte`). EINE Probe im Rausch-Atlas (`rausch`,
         // σ × `rausch` ≈ 0,37) wellt die Schichten im Großen: `xz` je m, `y` je Bank, ± `welle` Bänke; das Auge blendet aus,
         // was der Pixel nicht trägt (Bänke und Klüfte `fern` m, Kanten `fugeFern` m).
-        fein: Object.freeze({ xz: 0.05, y: 0.35, welle: 1.2, rausch: 1.4, fern: [120, 260], fugeFern: [30, 80] }),
+        // Die Welle bleibt steigend in der Höhe (Steno 1669, Überlagerung: keine Bank liegt über sich selbst): ∂s/∂y = 1 + welle ×
+        // rausch × y × ∂r ≥ 1 − 0,17 · |∂r| — bei `y` 0,35 schloss sich die Bank zu Ringen (das Moiré der Felswand, C14).
+        fein: Object.freeze({ xz: 0.05, y: 0.1, welle: 1.2, rausch: 1.4, fern: [120, 260], fugeFern: [30, 80] }),
         // Der Schutthang (Geröll = halb Fels) trägt im Detail-Term statt der Bänke den Schutt: Steine der Kante `korn` (m), je
         // Stein ± `kontrast` und je Stein sein Maß `groesse`, eine Kuppe `kuppe`, `offen` der Fugen klafft (`spalt` der Kante, um `tiefe`
         // dunkel) — sein Mittel `schuttMittel()` < 1: das Geröll wirft Schatten in sich, nah wie fern (`schuttKornO`). Die
@@ -6588,7 +6594,7 @@
             erde: erde ? Object.freeze({ dirt: Object.freeze([erde[0], erde[1], erde[2]]) }) : null,
             basis: b,
             dunkel: dunkel ? [dunkel[0] * f, dunkel[1] * f, dunkel[2] * f] : [b[0] * 0.45, b[1] * 0.45, b[2] * 0.45],
-            akzent: akzent ? [akzent[0] * f, akzent[1] * f, akzent[2] * f] : [b[0] * 1.35, b[1] * 1.28, b[2] * 1.18],
+            akzent: akzent ? [akzent[0] * f, akzent[1] * f, akzent[2] * f] : [b[0] * FELS.sandTon[0], b[1] * FELS.sandTon[1], b[2] * FELS.sandTon[2]], // prettier-ignore
         });
     }
     // DAS RAUSCH-GESETZ (Welle G; K17-2 Nachbesserung 1 aus dem Stamm in den Kern): das EINE Gradienten-Rauschen der Boden-
@@ -7096,11 +7102,61 @@
         const sy = bankYO(o, G, y, o.add(o.mul(x, G.cs), o.mul(z, G.sn)));
         return o.mul(F.fein.rausch, o.rausch(o.mul(x, F.fein.xz), o.div(o.mul(sy, F.fein.y), F.bank), o.mul(z, F.fein.xz)));
     }
+    // DER KÖRPER DER FELSWAND (C14): die Wand steht nicht als Platte — die harte (sandige) Bank steht als Rippe vor, die weiche
+    // tritt als Kehle zurück (Ramsay 1974: Kompetenz-Kontrast; Kante gerundet in `kante`), Störungen zerlegen die Wand in Schollen
+    // (Breite `scholle`, gegeneinander versetzt und gekippt), an ihrer Grenze schneidet die Rinne ein. Eine Funktion aus (x, y, z)
+    // und der Geologie G, gelesen von der Felswand des Studios; die Normale der Wand gibt den Rest. → der Versatz senkrecht zur Wand (m)
+    // Die Spanne ist die der Kliffwand am Meer, nicht die des Handstücks: erst der dreifache Versatz trägt den Schatten in den
+    // Kontrast des Fotos (Millook Haven, σL* 20; Vorversuch C14: × 1 → 9,8, × 3 → 13,4 bei 2AFC 98,1 → 96 %).
+    const WAND = Object.freeze({ rippe: 1.35, kehle: 0.66, kante: 0.12, scholle: 17, versatz: 4.2, kipp: 0.18, stoerFall: 0.3, rinne: [3.6, 10.5], rinneBreite: 4.8 }); // prettier-ignore
+    const WAND_SPANNE = Object.freeze([
+        WAND.rippe + WAND.kehle,
+        WAND.rippe + WAND.kehle + 2 * WAND.versatz + WAND.kipp * WAND.scholle + WAND.rinne[1],
+    ]);
+    function felsWandZO(o, G, x, y, z, aus) {
+        const F = FELS;
+        const L = felsLageO(o, x, y, z, felsWelleO(o, x, y, z, G), {}, G);
+        const hart = o.fest(o.sub(1, o.step(F.akzentAnteil, fzO(o, L.paket, L.bank, 5))));
+        const rand = o.glatt(0, WAND.kante, o.min(L.unten, L.oben));
+        const bank = o.fest(o.mul(rand, o.sub(o.mul(hart, WAND.rippe + WAND.kehle), WAND.kehle)));
+        const xs = o.div(o.add(x, o.mul(WAND.stoerFall, y)), WAND.scholle);
+        const b = o.fest(o.floor(xs)),
+            f = o.fest(o.sub(xs, b));
+        const scholle = o.add(
+            o.mul(o.sub(o.mul(2, fzO(o, b, 61, 0)), 1), WAND.versatz),
+            o.mul(o.mul(o.sub(o.mul(2, fzO(o, b, 67, 0)), 1), WAND.kipp * WAND.scholle), o.sub(f, 0.5))
+        );
+        const grenze = o.add(b, o.step(0.5, f)),
+            tief = o.add(WAND.rinne[0], o.mul(WAND.rinne[1] - WAND.rinne[0], fzO(o, grenze, 71, 0)));
+        const rinne = o.mul(tief, o.sub(1, o.glatt(0, WAND.rinneBreite, o.mul(o.min(f, o.sub(1, f)), WAND.scholle))));
+        if (aus) {
+            aus.bank = bank;
+            aus.hart = hart;
+        }
+        return o.sub(o.add(bank, scholle), rinne);
+    }
+    const felsWandZ = (G, x, y, z, aus) => felsWandZO(ZAHL, G, x, y, z, aus);
+    // DER NERV DER WAND (C14): trägt die gesetzte Wand Körper? Die Spanne ihres Versatzes (hi − lo, m) liegt zwischen Rippe +
+    // Kehle (darunter ist sie die flache Platte, Ramsay 1974) und dem Höchsten aus Bank, Scholle und Rinne. → null oder der Grund
+    function felsWandHaelt(lo, hi) {
+        const sp = hi - lo;
+        if (!(sp >= WAND_SPANNE[0])) return `Relief ${sp.toFixed(2)} m unter ${WAND_SPANNE[0].toFixed(2)} m — die Wand ist eine Platte`;
+        if (!(sp <= WAND_SPANNE[1] + 1e-6)) return `Relief ${sp.toFixed(2)} m über ${WAND_SPANNE[1].toFixed(2)} m`;
+        return null;
+    }
+    // DER SELBSTTEST: die Platte (0 m) und der Absturz (30 m) feuern, die Wand des Gesetzes bleibt still. → [] oder die Verstöße
+    function felsWandHaeltSelbsttest() {
+        const v = [];
+        if (!felsWandHaelt(0, 0)) v.push("die Platte feuert nicht");
+        if (!felsWandHaelt(-25, 5)) v.push("30 m feuern nicht");
+        if (felsWandHaelt(-WAND.rinne[1] - WAND.versatz, WAND.rippe + WAND.versatz)) v.push("das Gesetz feuert");
+        return v;
+    }
     function felsFeinO(o, B, x, y, z, welle, G) {
         const F = FELS;
         const FM = felsMittelWerte();
         const Yl = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-        const aRel = 0.6 * (Yl(B.akzent) / Yl(B.basis) - 1);
+        const aRel = F.sandMisch * (Yl(B.akzent) / Yl(B.basis) - 1);
         const dRel = 1 - Yl(B.dunkel) / Yl(B.basis);
         const w = welle === undefined ? felsWelleO(o, x, y, z, G) : welle;
         const L = felsLageO(o, x, y, z, w, {}, G);
@@ -7224,9 +7280,9 @@
             b = B.basis[2] * m;
         // Bänke: die helle Bank und ihre Helligkeit.
         const akz = (tb > 0 ? tb * (fz(L.paket, L.bank, 5) < F.akzentAnteil ? 1 : 0) : 0) + (1 - tb) * M.akzent;
-        r += (B.akzent[0] - r) * akz * 0.6;
-        g += (B.akzent[1] - g) * akz * 0.6;
-        b += (B.akzent[2] - b) * akz * 0.6;
+        r += (B.akzent[0] - r) * akz * F.sandMisch;
+        g += (B.akzent[1] - g) * akz * F.sandMisch;
+        b += (B.akzent[2] - b) * akz * F.sandMisch;
         const hell = (tb > 0 ? tb * (1 + F.bankKontrast * (2 * fz(L.paket, L.bank, 3) - 1)) : 0) + (1 - tb) * M.hell;
         r *= hell;
         g *= hell;
@@ -7267,8 +7323,7 @@
         const sy = bankYO(ZAHL, G, y, x * G.cs + z * G.sn);
         let L = null;
         if (T.tb > 0 || T.tf > 0 || T.tj > 0) {
-            const w = F.fein.rausch * rauschRaum(x * F.fein.xz, (sy * F.fein.y) / F.bank, z * F.fein.xz);
-            L = felsLage(x, y, z, w, _lage, G);
+            L = felsLage(x, y, z, felsWelleO(ZAHL, x, y, z, G), _lage, G);
         }
         // Bank-Pakete (grob) — ihr Mittel ist 1.
         const m = T.tp > 0 ? 1 + T.tp * F.paketKontrast * (2 * fz(L ? L.paket : paketAn(sy), 11, 0) - 1) : 1;
@@ -14056,6 +14111,10 @@
         felsGeologie,
         felsGeoFalte,
         felsBankY,
+        felsWandZ,
+        felsWandHaelt,
+        felsWandHaeltSelbsttest,
+        FELS_WAND: WAND,
         KNICK,
         felsEinfall,
         felsFalte,
