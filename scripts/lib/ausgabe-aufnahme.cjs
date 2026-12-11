@@ -860,20 +860,12 @@ function erstRuhe(frame, opt, wer) {
             // von 0 ms schob Frames schneller in den GPU-Prozess, als swiftshader sie rastert — die Rückmeldung jedes
             // asynchronen Pipeline-Baus wartete hinter dem Rückstau (Erst-Zeichnungs-Wand: Rückstau bis 63 s, ein unbeleuchteter
             // Würfel 46 s; mit Gegendruck Rückstau ≤ 3,8 s, die Probe 68 → 4 s)
-            // DIE FRIST GILT AUCH IM WARTEN (werkzeug2 B14a, Akt 2985: der Schuss aus 10 km hielt die Tür 180 s „seit Takt 0“ — das
-            // Versprechen der GPU kam nie, die Frist wurde erst NACH ihm gefragt): an der lebenden Welt läuft das Warten gegen
-            // `__bildBisUm` (W3C WebGPU 2024 §21.2: onSubmittedWorkDone hat keine Frist, ein verlorenes Gerät löst es nie)
-            const gpu = st.renderer?.backend?.device?.queue?.onSubmittedWorkDone?.();
-            if (gpu && window.__standFrist) {
-                globalThis.__wartet = { name: `${wer || "die Aufnahme"}: die GPU gibt Takt ${k} nicht ab (offen ${E.offen.size})`, n: k }; // prettier-ignore
-                let uhr;
-                const frist = new Promise((ok) => {
-                    const sieh = () => (window.__bildBisUm ? ok() : (uhr = setTimeout(sieh, 100)));
-                    sieh();
-                });
-                await Promise.race([gpu, frist]);
-                clearTimeout(uhr);
-            } else await gpu;
+            // DIE ABGABE UNTER DER FRIST (werkzeug1 11.12., B14a): bis hier stand dieses Warten VOR beiden Fristen — ein Frame, den die
+            // GPU nie abgab, hielt den Schuss aus 10 km 180 s an der Wand der Tür („Erst-Zeichnung seit Takt 0“, Akt 2985), die 8 s des
+            // Schusses und die 120 s ohne Fortschritt fragte niemand; jetzt endet es an der ersten Frist, laut
+            const fristMs = opt?.erstFristMs > 0 ? opt.erstFristMs : 120000;
+            const gab = await window.__abgabeRennen(st.renderer?.backend?.device?.queue?.onSubmittedWorkDone?.(), () => (window.__standFrist && window.__bildBisUm) || performance.now() - tFort > fristMs || performance.now() - tE > 5 * fristMs); // prettier-ignore
+            if (!gab) E.abgabeOffen = { takt: k, s: Math.round((performance.now() - tE) / 1000) };
             await sleep(0);
             // der Blick steht, wenn ein Frame nichts baut, nichts verschiebt, kein Draw auf seine Pipeline wartet
             // und kein Bundle ohne einen Bürger versiegelt ist (der wartende Draw zählt auf jedem Backend)
@@ -902,12 +894,35 @@ function erstRuhe(frame, opt, wer) {
                     `ERST-ZEICHNUNG OFFEN — ${wer || "die Aufnahme"} bricht ab: offen ${E.offen.size} nach ${Math.round(
                         (jetzt - tE) / 1000
                     )} s (davon ${Math.round((jetzt - tFort) / 1000)} s ohne Fortschritt), Bauten ${E.bauN - b0} und ` +
-                        `verschoben ${E.verschoben - v0} im letzten Frame; offene Pipelines: ${namen.slice(0, 12).join(" · ") || "-"}${wartet}`
+                        `verschoben ${E.verschoben - v0} im letzten Frame; offene Pipelines: ${namen.slice(0, 12).join(" · ") || "-"}${wartet}` +
+                        (E.abgabeOffen ? `; die GPU gab Frame ${E.abgabeOffen.takt} nicht ab (seit ${E.abgabeOffen.s} s)` : "")
                 );
             }
         }
-        return { offen: E.offen.size, warteMs: Math.round(performance.now() - tE), ...(anFrist && { anFrist }) };
+        return { offen: E.offen.size, warteMs: Math.round(performance.now() - tE), ...(anFrist && { anFrist }), ...(E.abgabeOffen && { abgabeOffen: E.abgabeOffen }) }; // prettier-ignore
     })();
+}
+
+// DAS RENNEN DER ABGABE (rein; werkzeug1 11.12., B14a): `abgabe` (das Versprechen der GPU, null ohne Gerät) gegen `frei()` (eine
+// Frist ist um) — wahr, wenn die GPU abgab, falsch, wenn die Frist zuerst kam; je `schrittMs` gefragt, O(1). Jedes Fence-Warten
+// trägt eine Zeitgrenze (Microsoft 2024, TDR: TdrDelay 2 s gilt als Hang), nie endlos
+function abgabeRennen(abgabe, frei, schrittMs = 100) {
+    if (!abgabe || typeof abgabe.then !== "function") return Promise.resolve(true);
+    return new Promise((ja) => {
+        let aus = false;
+        const ende = (w) => !aus && ((aus = true), clearInterval(uhr), ja(w));
+        const uhr = setInterval(() => frei() && ende(false), schrittMs);
+        abgabe.then(() => ende(true), () => ende(true));
+    });
+}
+async function abgabeRennenSelbsttest() {
+    const nie = new Promise(() => {});
+    const t0 = Date.now();
+    const a = await abgabeRennen(nie, () => Date.now() - t0 > 30, 5); // die GPU gibt nie ab → die Frist gewinnt
+    const b = await abgabeRennen(Promise.resolve(), () => false, 5); // die GPU gibt ab → wahr, ohne Frist
+    const c = await abgabeRennen(undefined, () => false, 5); // kein Gerät → wahr
+    const fehler = [a !== false && "Frist gewann nicht", b !== true && "Abgabe zählte nicht", c !== true && "ohne Gerät"].filter(Boolean); // prettier-ignore
+    return { ok: !fehler.length, fehler, ms: Date.now() - t0 };
 }
 
 // DIE ABNAHME DES BLICKS (K32, scripts/lib/abnahme-urteil.cjs): was die Aufnahme über ihr Bild weiß, ohne Pixel — Stand aus dem
@@ -2885,6 +2900,8 @@ module.exports = {
     reglerSelbsttest,
     reglerAbweichung,
     ersterTaktSelbsttest,
+    abgabeRennen,
+    abgabeRennenSelbsttest,
     tagHalten,
     AUSGABE_INSTALL:
         KAMERA_NAH_INSTALL +
@@ -2898,7 +2915,7 @@ module.exports = {
         // DIE TIEFE DES BILDS an der Kamera (EIN Bild nach dem Neubeginn, `opt.tiefe` der Aufnahme): die Blick-Wahl und der Arm
         `window.__zielMessen = ${zielMessen};` +
         `(${seitenfehlerZaehlen})();` +
-        `window.__erstRuhe = ${erstRuhe};` +
+        `window.__abgabeRennen = ${abgabeRennen}; window.__erstRuhe = ${erstRuhe};` +
         `window.__schussHeilen = ${schussHeilen}; window.__reglerHeilen = ${reglerHeilen}; window.__ausgabeAufnahme = ${ausgabeAufnahme};` +
         `window.__spielStapel = ${spielStapel};` +
         `window.__weltaktSpion = ${weltaktSpion};` +
