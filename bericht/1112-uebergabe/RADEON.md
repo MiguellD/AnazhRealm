@@ -1,6 +1,6 @@
 ---
 name: uebergabe-1112
-description: "Übergabe des Koordinators der Radeon an das nächste Konto, Stand 11.12.2026 22:35 — kein Macher läuft, Karte 217, drei erste Züge, was auf der Linie liegt und was ich daran gesehen habe, ungelandete Patches, Lage der Geräte, meine Fehler"
+description: "Übergabe des Koordinators der Radeon an das nächste Konto, Stand 11.12.2026 22:15 — kein Macher läuft, Karte 217, drei erste Züge, was auf der Linie liegt und was ich daran gesehen habe, ungelandete Patches, Lage der Geräte, meine Fehler"
 metadata:
   node_type: memory
   type: project
@@ -8,11 +8,11 @@ metadata:
   modified: 2026-12-11T21:13:19.392Z
 ---
 
-Stand 11.12.2026 22:35 (neu gefasst; die Chronik des Abends steht im Transkript und in `git log origin/welt`). Davor: [[uebergabe-1012]]. Seine Worte und Grenzen: [[fach1-denkweise-worte]]. **Zuerst [[weitsicht-1112]] lesen — dort steht, WARUM die Züge unten in dieser Reihenfolge stehen.**
+Stand 11.12.2026 22:15 (neu gefasst; die Chronik des Abends steht im Transkript und in `git log origin/welt`). Davor: [[uebergabe-1012]]. Seine Worte und Grenzen: [[fach1-denkweise-worte]]. **Zuerst [[weitsicht-1112]] lesen — dort steht, WARUM die Züge unten in dieser Reihenfolge stehen.**
 
 ## Der Stand in vier Zeilen
 
-- **Es läuft KEIN Macher**, alle sieben Plätze frei seit ≈ 21:47. Wochenverbrauch 96 % (22:20), Reset 16.12. 07:00; mit sieben Machern ≈ 4,5 %/h.
+- **Es läuft KEIN Macher**, alle sieben Plätze frei seit ≈ 21:47. Wochenverbrauch 96 % (22:10), Reset 16.12. 07:00; mit sieben Machern ≈ 4,5 %/h.
 - **Karte 2 gebucht: 217 von 1 718** (punkte-maschine 5a284197e6, seit 18:23). Heute 152 Köpfe auf der Linie, 2 Sprossen.
 - **Kopf der Linie:** 5d06acc55b (C14, 21:40). welt = main.
 - **Niemand kann gerade am Bild abnehmen:** das Gelände-Studio gab nach einem Tausch kein Bild frei (Fund a6b45c47e2), die Welt der OMEN steht in der Wüste (`anazh-realm-seed@22.49_-139.20`; mit Moos stand sie an `8.64_-126.46`, x 12, z 0). Den Griff, der die Adresse stellt, habe ich NICHT gefunden.

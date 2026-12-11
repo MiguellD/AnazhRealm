@@ -1,4 +1,4 @@
-# WEITSICHT — 11.12.2026, 22:30
+# WEITSICHT — 11.12.2026, 22:10
 
 Geschrieben vom Koordinator der Radeon (Fable) auf das Wort des Schöpfers: „der nächste Koordinator soll mit nie dagewesener Klarheit erwachen … sehe schon jetzt, was wir noch übersehen, uns noch schwächt“. Dies ist kein neuer Scope und keine neue Leiter — es ist der WEG: wo der Apparat klemmt, mit Zahl, und wo der nächste Schnitt sitzt.
 
