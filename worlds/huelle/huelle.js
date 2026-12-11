@@ -2138,20 +2138,31 @@
         if (!blob || !/Top-Level-Bindungen/.test(String(grund || ""))) return null;
         return "NERV tauschHeiss: " + datei + " lädt kalt an seinen Bindungen (const · let · class), obwohl der Umzug (klassischPlan) sie heiß trägt — Täter: der kalte Zweig des Tauschs (worlds/huelle/huelle.js tausch)"; // prettier-ignore
     }
-    // DER NAMENSRAUM EINES BUCHS (rein; platz1 A52, Fund a6b45c47e2): das `window.__x =` der OBERSTEN Ebene (geringste Einrückung, bei
-    // Gleichstand das erste), nie der erste Treffer — boden.js setzt `window.__g = fleck` in Zeile 491 mitten in einer Funktion, sein
+    // DER NAMENSRAUM EINES BUCHS (rein; platz1 A52, Fund a6b45c47e2): das `window.__x =` der OBERSTEN Ebene (geringste Einrückung),
+    // nie der erste Treffer — boden.js setzt `window.__g = fleck` in Zeile 491 mitten in einer Funktion, sein
     // Namensraum `window.__boden` steht in 724; der erste Treffer hieß `__g`, der Zug brach „nicht angekommen“ und gab kein Bild.
+    // Zwei VERSCHIEDENE Namen auf der geringsten Einrückung sind rot beim Namen (beide Zeilen), nie still der erste.
     // Kommentar-Zeilen tragen keinen. Band (Vite HMR 2024, vite.dev/guide/api-hmr): die Grenze eines Moduls ist seine oberste Ebene.
-    // → "__x" | null (kein Namensraum: das Buch lädt kalt beim Namen)
+    // → "__x" | null (kein Namensraum: das Buch lädt kalt beim Namen) · wirft beim Gleichstand
     function namensraumVon(text) {
-        var t = String(text || ""), re = /(?:^var |\b(?:root|self|globalThis|window)\.)(__\w+)\s*=(?!=)/gm, m, best = null, tief = Infinity; // prettier-ignore
+        var t = String(text || ""), re = /(?:^var |\b(?:root|self|globalThis|window)\.)(__\w+)\s*=(?!=)/gm, m, best = null, tief = Infinity, nr = 0, gleich = null, bestRein = false; // prettier-ignore
         while ((m = re.exec(t))) {
             var zeile = t.slice(t.lastIndexOf("\n", m.index - 1) + 1, m.index);
             var ein = /^\s*/.exec(zeile)[0].length;
-            if (/^\s*(\/\/|\*|\/\*)/.test(zeile) || ein >= tief) continue;
+            if (/^\s*(\/\/|\*|\/\*)/.test(zeile) || ein > tief) continue;
+            var z = t.slice(0, m.index).split("\n").length, rein = /^\s*$/.test(zeile); // prettier-ignore
+            if (ein === tief) {
+                // Gleichstand zählt nur zwischen zwei Zeilen, die MIT der Zuweisung beginnen (`_r = window.__x =` steht in einem Ausdruck)
+                if (rein && bestRein && m[1] !== best && !gleich) gleich = "Zeile " + nr + " „" + best + "“ · Zeile " + z + " „" + m[1] + "“";
+                if (!rein || bestRein) continue;
+            }
             best = m[1];
             tief = ein;
+            nr = z;
+            bestRein = rein;
+            gleich = null;
         }
+        if (gleich) throw new Error("zwei Namensräume auf der obersten Ebene: " + gleich);
         return best;
     }
     var nervGemeldet = new Set();
@@ -2321,8 +2332,14 @@
                     else kalt.push({ datei: d, grund: "ein Buch des Stamms — die Klasse der Welt, die die Bühne mit der Seite lädt" }); // prettier-ignore
                 }
                 else {
-                    var ns2 = namensraumVon((await lies(d)).text);
-                    if (!ns2) kalt.push({ datei: d, grund: "kein Namensraum (`var __x =` · `root.__x =`) — sie läuft beim Laden der Seite" }); // prettier-ignore
+                    var ns2 = null, nsFehler = null, nsText = (await lies(d)).text; // prettier-ignore
+                    try {
+                        ns2 = namensraumVon(nsText);
+                    } catch (e) {
+                        nsFehler = e.message;
+                    }
+                    if (nsFehler) kalt.push({ datei: d, grund: nsFehler });
+                    else if (!ns2) kalt.push({ datei: d, grund: "kein Namensraum (`var __x =` · `root.__x =`) — sie läuft beim Laden der Seite" }); // prettier-ignore
                     else await nimm(d, ns2);
                 }
             }
@@ -3732,11 +3749,16 @@
         // darf dieses Bild gezeichnet werden? (der Vorbau steht, das Licht liegt, die Bühne ist treu, die Leine ist frei)
         B.darf = (K) => {
             if (nacktAn) kleiden();
+            // DER HALTER BEIM NAMEN (platz1 11.12.): jedes Tor, das das Bild hält, schreibt `B.haelt` — der Wurf des ersten Bilds nennt ihn
+            B.haelt = "bauWenn (der Vorbau baut noch)";
             if (bauWenn(K)) return false;
             // ein Licht nach dem Tausch von welt-licht trägt neue Tafeln: die Luft folgt ihnen im selben Bild
             if (B.wirt && B.welt && B.wirt.state.atmoLut !== B.welt.tafeln) luftLegen();
             raumTakt(K);
-            return wurzel.__weltLicht.buehneZeichnet(B.welt, szene, R);
+            const L = B.welt;
+            if (wurzel.__weltLicht.buehneZeichnet(L, szene, R)) return !(B.haelt = null);
+            B.haelt = `buehneZeichnet: ${!L ? "kein Licht" : L.halb && L.halb.size && !L.erbt ? `halbes Licht (${L.halb.size} Teile: ${[...L.halb].slice(0, 3).map(String).join(", ")})` : L.belichtung == null ? "die Belichtung leer" : `${L.imFlug} Bilder im Flug oder ein Licht-Tausch ohne Erbe`}`; // prettier-ignore
+            return false;
         };
         // DAS BILD GILT NUR GANZ (studio17 7.12.; Fund himmel1 3b21d47eba „Studio bild zeichnet Grund und Himmel schwarz“): `B.bild` ist
         // das EINE Tor jedes Lesers (der Takt, das erste Bild von `S.bau`, die Warter und Posen der Werkbank) — es meldete „gezeichnet“,
@@ -3753,7 +3775,7 @@
         // `B.stoffFehler` (der Wurf hier, der Fehler der GPU im Ohr von `B.steht`), die Bühne zeichnet nicht, bis ein Zug ihn heilt
         // (`stoffNeu`, Zug `tausch`) — der Zug nennt ihn als FEHLER STOFF
         B.stoffFehler = null;
-        B.stoffWarf = (wie, e) => (B.stoffFehler = B.stoffFehler || "FEHLER STOFF: " + wie + " — " + String((e && e.message) || e).split("\n")[0].slice(0, 300)); // prettier-ignore
+        B.stoffWarf = (wie, e) => (B.stoffFehler = B.stoffFehler || "FEHLER STOFF: " + wie + " — " + String((e && e.message) || e).split("\n").map((z) => z.trim()).filter(Boolean).slice(0, 4).join(" ⏎ ").slice(0, 600)); // prettier-ignore (die Zeile des Programms, an der die GPU brach, steht im Wurf)
         B.stoffNeu = () => {
             let n = 0;
             B.stoffFehler = null;
@@ -3761,7 +3783,8 @@
             return n;
         };
         B.bild = (K) => {
-            if (!B.darf(K) || B.stoffFehler) return false;
+            if (!B.darf(K)) return false;
+            if (B.stoffFehler) return !(B.haelt = `stoffFehler: ${String(B.stoffFehler.message || B.stoffFehler).split("\n")[0]}`);
             // DIE KETTE DER WELT (studio11 7.12.): die Bühne mit Stamm zeichnet durch die Post-Kette ihres Wirts (`_buehneBild`) —
             // Vor-Belichtung, Glühen, Auge der Nacht, örtliche Adaption und Tonkurve wie die Welt
             B.wirt._erstZeichnungStand().bildWartet.clear();
@@ -5550,7 +5573,7 @@
                 let versuche = 1;
                 for (const tErst = jetzt(); nr === bauNr && !B.bild(K); versuche++) {
                     if (jetzt() - tErst > VORBAU_RATEN_MS)
-                        throw new Error(`DIE BÜHNE: das erste Bild des Werks blieb ${VORBAU_RATEN_MS / 1000} s halb — ${B.luecke && B.luecke.n ? `${B.luecke.n} Bürger warten, zuerst ${B.luecke.zeuge && B.luecke.zeuge.programm}` : "der Vorbau, das Licht oder die Leine hält es"}`); // prettier-ignore
+                        throw new Error(`DIE BÜHNE: das erste Bild des Werks blieb ${VORBAU_RATEN_MS / 1000} s halb — es hält ${B.haelt ? B.haelt : B.luecke && B.luecke.n ? `Bürger warten: ${B.luecke.n}, zuerst ${B.luecke.zeuge && B.luecke.zeuge.programm}` : "kein Tor, und kein Bürger wartet"}`); // prettier-ignore
                     await new Promise((ok) => setTimeout(ok, 50));
                 }
                 if (nr !== bauNr) return fuehrend;

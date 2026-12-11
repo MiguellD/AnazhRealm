@@ -757,7 +757,7 @@ async function STUDIO_POSE({ ort, ziel, fov, merke }) {
     for (; n < 12; n++) {
         let ok = false;
         for (let j = 0; j < 120 && !(ok = zeichne()); j++) await takt();
-        if (!ok) return { fehlt: "die Bühne gab binnen 120 Takten kein Bild frei (B.darf)" };
+        if (!ok) return { fehlt: `die Bühne gab binnen 120 Takten kein Bild frei — es hält ${(B && B.haelt) || (B && B.luecke && B.luecke.n ? `Bürger warten: ${B.luecke.n}` : "kein Tor")}` }; // prettier-ignore
         bild = fang();
         const d = daumen(bild);
         if (alt && d.length === alt.length && d.every((v, i) => v === alt[i])) break;

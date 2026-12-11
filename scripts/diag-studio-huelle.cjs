@@ -617,8 +617,18 @@ function selbsttest() {
     const H16 = /    function namensraumVon\(text\) \{[\s\S]*?\n    \}\n/.exec(echt["worlds/huelle/huelle.js"] || "");
     let h16ok = false;
     if (H16) {
-        const ns = require("vm").runInNewContext(H16[0] + "; namensraumVon", {});
+        const nsRoh = require("vm").runInNewContext(H16[0] + "; namensraumVon", {});
+        const ns = (t) => {
+            try {
+                return nsRoh(t);
+            } catch (e) {
+                return `ROT ${e.message}`;
+            }
+        };
         const faelle = [
+            ["(function(){\n    window.__a = {};\n    window.__b = {};\n})();", "ROT zwei Namensräume auf der obersten Ebene: Zeile 2 „__a“ · Zeile 3 „__b“"],
+            ["(function(){\n    _r = window.__x = [];\n    window.__y = {};\n})();", "__y"],
+            ["(function(){\n    window.__a = window.__a || {};\n    window.__a = {};\n        window.__c = 1;\n})();", "__a"],
             ["(function(){\n    function f(){\n        window.__g = fleck;\n    }\n    window.__boden = { f };\n})();", "__boden"],
             ["(function(){\n        window.__g = g;\n    window.__bodenMoos = {};\n})();", "__bodenMoos"],
             ["var __kern = {};\nfunction f(){ window.__g = 1; }", "__kern"],
