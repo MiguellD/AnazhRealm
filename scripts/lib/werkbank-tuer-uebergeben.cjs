@@ -415,6 +415,12 @@ function wacheTod(jetzt = Date.now(), datei = WACHE_TOD) {
         return null;
     }
 }
+// (A38) Armstrong 2003: jeder Ausgang eines Kindes erreicht den Aufseher MIT Grund — gleich WER den Wächter hebt (Folge, Wunde, Hand), der
+// Tod des alten Zeichens wird am EINEN Start-Ort Geschichte; liegt sein Zettel schon (wacheDa, gleiche pid), entsteht keiner doppelt
+function wacheTodGefunden(z, zettel, lebt, jetzt, zeile, mutante = null) {
+    if (mutante === "Wecken stumm" || !z || !(z.pid > 0) || lebt(z.pid) || (zettel && zettel.pid === z.pid)) return null;
+    return { um: jetzt, pid: z.pid, grund: "sein Prozess endete (gefunden beim Wecken)", zeile: String(zeile || "(sein Log schweigt)").slice(0, 160) }; // prettier-ignore
+}
 async function wacheDa(sag, o = {}) {
     const N = WERKBANK_NAMEN;
     const json = (d) => { try { return JSON.parse(fs.readFileSync(d, "utf8")); } catch { return null; } }; // prettier-ignore
@@ -583,5 +589,5 @@ async function wacheBefehl({ last, wer, port, sag }) {
     return { befehl: { argv, code: r.code, ms, aus: r.aus.slice(-k), err: r.err.slice(-k), ...(g ? { gast: g.zeile } : {}), ...(abnahme ? { abnahme } : {}), ...(fracht ? { fracht } : {}) }, ...(bildDatei ? { datei: bildDatei } : {}) }; // prettier-ignore
 }
 
-Object.assign(WERKBANK_NAMEN, { TUER_UEBERGABE_WARTE_MS, LINIE_STOSS, STOSS_BLICK_MS, linieStossen, linieStossLesen, folgeSchlaf, tuerFreiAbwarten, werkzeugStempel, TUER_HEISS, tuerHeissSha, tuerWegeLader, tuerWege, tuerWegeSelbsttest, BERICHTE, berichtEin, totenschein, TUER_SCHEIN_MS, tuerScheinLesen, berichtVon, TUER_WIEDERKEHR, scheinVorBoot, UEBERGABE_LUECKE_MS, tuerScheinLebt, tuerDa, raumWiederkehr, raumDa, wacheWiederkehr, WACHE_HERZ, WACHE_TOD, wacheGesund, wacheLetzteZeile, wacheTod, wacheDa, tuerUebergeben, wacheBefehlArgv, wacheKindEnv, wacheBefehl }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { TUER_UEBERGABE_WARTE_MS, LINIE_STOSS, STOSS_BLICK_MS, linieStossen, linieStossLesen, folgeSchlaf, tuerFreiAbwarten, werkzeugStempel, TUER_HEISS, tuerHeissSha, tuerWegeLader, tuerWege, tuerWegeSelbsttest, BERICHTE, berichtEin, totenschein, TUER_SCHEIN_MS, tuerScheinLesen, berichtVon, TUER_WIEDERKEHR, scheinVorBoot, UEBERGABE_LUECKE_MS, tuerScheinLebt, tuerDa, raumWiederkehr, raumDa, wacheWiederkehr, WACHE_HERZ, WACHE_TOD, wacheGesund, wacheLetzteZeile, wacheTod, wacheTodGefunden, wacheDa, tuerUebergeben, wacheBefehlArgv, wacheKindEnv, wacheBefehl }); // prettier-ignore
 module.exports = { binden: () => { ({ Absage, HALTER_LIB, PORT, STUDIO_HIER, TREPPE, WERKBANK, ablage, argv, autorName, dortBefehl, folgeHueterLebt, fs, gastZugAbnahme, path, root, rufe, sleep, studioAkt, studioGastBaum, studioZugZeilen, tuerFristVorbei, wacheGastArgv, STUDIO_TUEREN, tuerDesGasts, tuerFremd, werkBroker, werkbankRuf } = WERKBANK_NAMEN); } }; // prettier-ignore
