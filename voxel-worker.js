@@ -2090,8 +2090,7 @@ function planetOrtAuftrag(msg) {
             // der Fels der Lagerstätte (C26, gelaende-core `lagerArt`): die Form der Genese wird der Stein des Orts — die Heimat trägt
             // keinen (def 0), das Δ ist der Wert selbst; Leser gelaende-core `felsGeologie` → `felsLagerStoff`
             wildnis: Object.assign({}, d.wildnis, { lager: G.lagerArt(lagerstaette.form) }),
-            // die Krater der Kachel (planet-core `planetKrater`; Leser gelaende-core `kraterY` an der Höhe der Reise-Welt)
-            krater: d.krater.map((k) => Object.assign({}, k)),
+            // die Krater trägt das Δ nicht: sie sind eine Funktion des Teils (planet-core `kraterDesOrts`, B17)
         },
         // DER KOHLENSTOFF DER PFLANZEN am Ort (karte2.leben.oeko.stoffe#3, planet-core `pflanzenKohlenstoff`): t C je Hektar, die
         // Produktion (g Trockenmasse je m² und Jahr) und ihre Verweilzeit — der Satz der Reise nennt ihn

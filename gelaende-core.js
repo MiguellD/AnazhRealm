@@ -5710,22 +5710,26 @@
         }
         return kraterY(L, x, z, h, aus);
     }
-    // DER KRATER AN DER HÖHE (Karte 2 planet.geologie.einschlag#1): die Krater der Kachel einer Reise-Welt (planet-core `planetKrater`,
-    // das Δ `krater` ihres Teils `ort`: x Ost, z Süd vom Ort, Durchmesser, Tiefe Rand–Boden, Rand, Zentralberg in m, schon um ihr Alter
-    // abgetragen) legen ihre Form auf den Grund. Der Einschlag räumt den Grund im Napf bis auf die Höhe seiner Mitte vor dem Schlag
+    // DER KRATER AN DER HÖHE (Karte 2 planet.geologie.einschlag#1): die Krater der Kachel einer Reise-Welt (planet-core `kraterDesOrts`,
+    // eine Funktion ihres Teils `ort` — Samen, Lage, Zeit, Schwere —, gemerkt am Teil: x Ost, z Süd vom Ort, Durchmesser, Tiefe
+    // Rand–Boden, Rand, Zentralberg in m, schon um ihr Alter abgetragen) legen ihre Form auf den Grund. Der Einschlag räumt den Grund im Napf bis auf die Höhe seiner Mitte vor dem Schlag
     // (`KRATER_GRUND`, je Krater einmal gefragt) und blendet über den Rand bis 1,5 R zurück; darauf einfach (Pike 1977) innen die Parabel
     // h_r − d·(1 − ρ²), außen die Decke des Auswurfs h_r·(ρ^−3 − 1/27)/(1 − 1/27) bis 3 R (McGetchin et al. 1973); komplex der flache
     // Boden bis 0,4 R mit dem Zentralberg (Hale & Grieve 1982). Die Form trägt ihr wahres Seitenverhältnis (der Napf vor dem Foto), nie
-    // die Stauchung des Klimas; was unter den Boden der Welt reichte, legt der Kern weich auf base − 112 (wie die Tiefsee). Die Heimat
-    // (kein Teil) und eine Welt, die vor dem Gesetz geboren wurde (ihr Δ schrieb die Geburt EINMAL, ohne `krater`), tragen keinen Krater.
+    // die Stauchung des Klimas; was unter den Boden der Welt reichte, legt der Kern weich auf base − 112 (wie die Tiefsee). Jede
+    // Reise-Welt trägt ihre Krater, auch die vor dem Gesetz geborene (B17: vorher las sie ein Δ der Geburt, das ihr fehlte); die
+    // Heimat (kein Teil) liest den Planeten nie.
     const KRATER_GRUND = new WeakMap();
     let kraterRuhe = false;
+    function kraterDerLage(L) {
+        const T = ortDer(L).teil;
+        return T ? globalThis.__planetCore.kraterDesOrts(T) : null;
+    }
     // Den STOFF des Napfs (Blockschutt der Decke bis ≈ 2 R, Brekzie unter der Wand) legt planet-core `kraterSchutt` in `aus.schutt` —
     // Chunk und `felsStoffPunkt` lesen ihn wie jeden Schutt (Melosh 1989: Decke geschlossen 1–2 R über den Rand, Dicke ~ (r/R)^-3).
     function kraterY(L, x, z, h, aus) {
         if (kraterRuhe) return h;
-        const T = ortDer(L).teil;
-        const K = T && T.delta.krater;
+        const K = kraterDerLage(L);
         if (!K || !K.length) return h;
         const PC = globalThis.__planetCore;
         let y = h;
@@ -9113,8 +9117,7 @@
     // Korn auf), feuchte (womit das Moos gerechnet wurde; undefined ohne Fels) }.
     // Der Kasten [x0, x1, z0, z1] aller Vertices unter dem Himmel, wenn der Kasten (3 R) eines Kraters des Teils ihn berührt — sonst null
     function kraterImKasten(L, P, H, n) {
-        const T = ortDer(L).teil;
-        const K = T && T.delta.krater;
+        const K = kraterDerLage(L);
         if (!K || !K.length) return null;
         let x0 = Infinity,
             x1 = -Infinity,
@@ -10655,6 +10658,7 @@
         if (typeof teil.samen !== "string" || !teil.samen) nein("kein Samen des Planeten");
         if (typeof teil.version !== "string" || !teil.version) nein("keine VERSION des Planeten");
         for (const k of ["breite", "laenge", "zeitMa"]) if (!Number.isFinite(teil[k])) nein(`${k} ist keine Zahl`);
+        if (teil.g !== undefined && !(teil.g > 0 && teil.g <= 30)) nein(`die Schwere g ${teil.g} liegt nicht in 0–30 m/s²`);
         const d = teil.delta;
         if (!d || typeof d !== "object") nein("kein Δ");
         for (const g of Object.keys(ORT_FELDER))
