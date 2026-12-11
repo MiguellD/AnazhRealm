@@ -1977,7 +1977,7 @@ class AnazhRealm_siedlung_wege {
         const fn =
             this._lavaKrusteFn ||
             (this._lavaKrusteFn = _T
-                .Fn(([s, r, w, L, xz]) => {
+                .Fn(([s, r, w, L, xz, ny, m]) => {
                     const n = s.add(r.x.mul(K.rissAnteil));
                     const c = n.abs();
                     const aa = _T.fwidth(c);
@@ -1999,8 +1999,9 @@ class AnazhRealm_siedlung_wege {
                     // Kruste C ∝ √t), der Riss die Schmelze darunter (`wr`). DIE HAUT IST GESTRECKT (C8 platz7): ihre Dicke wechselt
                     // im cm-Maß (Keszthelyi & Denlinger 1996, Bull. Volcanol. 58:5: mm–cm-Texturen der ersten Minuten), C·f mit dem
                     // Streckfeld f = 1 + streck·r.x (Mittel 1: im Mittel Hons C); die Leitung trägt den Abfall der Basis zur Haut
-                    // proportional zur Dicke (Fourier) — dünne Haut glüht nahe der Basis, dicke ist dunkel
-                    const wh = wr.sub(wr.sub(w).mul(r.x.mul(K.streck).add(1).max(0))).max(0);
+                    // proportional zur Dicke (Fourier) — dünne Haut glüht nahe der Basis, dicke ist dunkel. DIE AUFBLÄHUNG (C8
+                    // platz5, Hon 1994; Kern `lavaZeh`): die Haut, die flach erstarrte, liegt auf 1/n_y ihrer Fläche — Dicke · n_y
+                    const wh = wr.sub(wr.sub(w).mul(m.mul(K.streck).add(1).max(0).mul(ny))).max(0);
                     const T = _T
                         .mix(wh, wr, riss)
                         .mul(t0 - td)
@@ -2044,9 +2045,13 @@ class AnazhRealm_siedlung_wege {
                         { name: "w", type: "float" },
                         { name: "L", type: "float" },
                         { name: "xz", type: "vec2" },
+                        { name: "ny", type: "float" },
+                        { name: "m", type: "float" },
                     ],
                 }));
-        const q = fn(schollen, n2, w, decke, _T.positionWorld.xz);
+        // das Streckfeld im cm-Maß (Keszthelyi & Denlinger 1996: mm–cm): dieselbe Probe bei `K.netz`·freq2 (λ ≈ 9 cm)
+        const m = this._mikroFestProbe(_T, _T.positionWorld, f2 * K.netz).x;
+        const q = fn(schollen, n2, w, decke, _T.positionWorld.xz, _T.normalWorldGeometry.y.max(0), m);
         const b = AnazhRealm.BODEN_FARBE.kruste.map(k7);
         return {
             farbe: _T.vec3(b[0], b[1], b[2]).mul(q.x),
@@ -5301,7 +5306,8 @@ AnazhRealm.LAVA_KRUSTE = Object.freeze({
     fugeTon: 0.45,
     ton: 0.25,
     relief: 0.06,
-    streck: 4.5, // Keszthelyi & Denlinger 1996: Hautdicke mm–cm — f = 1 + 4,5·r.x (Blindpaar 86,5 → 85,6 %, σL* 13,5 → 13,7)
+    streck: 4.5, // Keszthelyi & Denlinger 1996: Hautdicke mm–cm — f = 1 + 4,5·m (Blindpaar 86,5 → 85,6 %, σL* 13,5 → 13,7)
+    netz: 4, // das Streckfeld m bei 4·freq2 (λ ≈ 9 cm statt 37 cm): Keszthelyi & Denlinger 1996, Texturen mm–cm
     rissK: 1140 + 273.15, // das Innere, das der Riss zeigt (K): Helz & Thornber 1987, Kilauea-Schmelze 1140 °C
 });
 // DER NERV DES RISSES (rein, O(1)): der Riss zeigt die Schmelze — nie kälter als die Basis der Kruste (Hon 1994: 1070 °C), nie
