@@ -381,7 +381,7 @@
     // Gesetz, das die Welt an jedem Ort mit `faltung` > 0 liest (Currie, Patnode & Trump 1962: λ ≈ 27 Bankdicken, Schenkel ≤ 60°).
     // Die harten Bänke stehen als Rippen vor (Ramsay & Huber 1987: Kompetenz-Kontrast), die Wand trägt `aStoff` 1 — das Blindpaar
     // misst sie gegen die Chevron-Falten im Foto. Sicht: falte=600,25,105>600,25,0 · `falte(0)` die Heimat ohne Falte (das Vorher)
-    const FALTE = Object.freeze({ x: 600, z: 0, breite: 120, hoehe: 50, nx: 300, ny: 125, rippe: 0.22, wellung: 1.4 });
+    const FALTE = Object.freeze({ x: 600, z: 0, breite: 120, hoehe: 50, nx: 300, ny: 125, rippe: 0.3, wellung: 1.4, neige: 0.45 });
     const falte = (wirt, faltung) => {
         const T = window.THREE;
         const K = globalThis.__gelaendeCore;
@@ -399,7 +399,8 @@
             const h1 = x * G.cs + FALTE.z * G.sn;
             const sy = y + G.te * h1 + G.amp * Math.sin(G.k * h1); // die Bank-Fläche, dieselbe Summe wie `bankYO`
             const w = 0.045 * x + 0.06 * y;
-            p.setXYZ(i, x, y, FALTE.z + FALTE.rippe * Math.sin(kb * sy) + FALTE.wellung * Math.sin(w) * Math.cos(0.7 * w));
+            // die Klippe lehnt zurück (Böschung ≈ 66°, `neige` = cot), wie die Küstenwand im Licht des Fotos
+            p.setXYZ(i, x, y, FALTE.z - FALTE.neige * y + FALTE.rippe * Math.sin(kb * sy) + FALTE.wellung * Math.sin(w) * Math.cos(0.7 * w));
             krumm[i] = 0.5 * FALTE.rippe * kb * kb * Math.sin(kb * sy);
         }
         geo.computeVertexNormals();
@@ -407,7 +408,7 @@
         const farbe = new Float32Array(n * 3);
         const out = [0, 0, 0];
         for (let i = 0; i < n; i++) {
-            K.felsFarbe(B, p.getX(i), p.getY(i), p.getZ(i), N.getX(i), N.getY(i), N.getZ(i), krumm[i], 1, 0.2, 0.25, out, 0, G);
+            K.felsFarbe(B, p.getX(i), p.getY(i), p.getZ(i), N.getX(i), N.getY(i), N.getZ(i), krumm[i], 1, 0, 0.25, out, 0, G);
             farbe.set(out, i * 3);
         }
         const vier = (q, w) => {
