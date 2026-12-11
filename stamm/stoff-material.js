@@ -4332,15 +4332,18 @@ class AnazhRealm_stoff_material {
                 // Kissen ~25 cm (4/m) mit lichtlosen Fugen, Sprosse ~2,5 cm (40/m); Foto moos-deckung-feuchte/002 σL* 20 (Band 14–26).
                 const _moosK = _T.float(1.0).sub(_keinMoos).mul(_nah).clamp(0.0, 1.0);
                 const _kissen = _ra.ebene(_T.vec2(wp.x.mul(_T.float(4.0)), wp.z.mul(_T.float(4.0))), 23, "y");
+                // die Wedel (~8 cm, 12/m) zwischen Kissen und Spross: das Korn, das im Ego-Blick auf 3–10 m noch auflöst
+                const _wedel = _ra.ebene(_T.vec2(wp.x.mul(_T.float(12.0)), wp.z.mul(_T.float(12.0))), 31, "y");
                 const _spross = _ra.ebene(_T.vec2(wp.x.mul(_T.float(40.0)), wp.z.mul(_T.float(40.0))), 29, "y");
-                const _fuge = _T.smoothstep(_T.float(-0.55), _T.float(-0.05), _kissen).mul(0.75).add(0.25);
+                const _fuge = _T.smoothstep(_T.float(-0.5), _T.float(0.0), _kissen).mul(0.85).add(0.15);
                 // die Spitzen der Sprosse fangen das Licht (+1 Blende im Mittel, Foto L* 51 gegen den Grund 32)
                 const _korn = _T
                     .exp2(
                         _kissen
-                            .mul(_T.float(2.2))
+                            .mul(_T.float(3.3))
+                            .add(_wedel.mul(_T.float(2.8)))
                             .add(_spross.mul(_T.float(1.5)))
-                            .add(1.0)
+                            .add(1.2)
                     )
                     .mul(_fuge);
                 _out = _T.mix(_out, _out.mul(_korn), _moosK);
