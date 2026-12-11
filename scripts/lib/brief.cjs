@@ -1498,6 +1498,24 @@ function betreffAmUrteil(betreff, urteil, ids = [], mutante = null) {
     if (fehlt.length) neu += fehlt.map((id) => ` · SCHLANGE ${id} ${wort}`).join("");
     return neu;
 }
+// (werkzeug1, A4; die Zeile „Übergabe der OMEN-Tür stürzt ab“ stand seit 63af7dd5 (9.12.) erfüllt und wurde am 11.12. trotzdem als freie
+// Zeile vergeben — die Hand schrieb „erfüllt <kopf>“, die Schlange las die Notiz nie, und der Kopf kam vor dem Wort SCHLANGE; ebenso A6 A8
+// A9) DIE NOTIZ IST EIN VERWEIS, NIE EIN STAND: „erfüllt <hex>“ schließt die Zeile nur, wenn ein Kopf der Linie (binnen SCHLANGE_TAGE) mit
+// dem Hex beginnt — der Kopf ist die Landung, die Notiz nur ihr Zeiger. Die strengere Behauptung gilt: „offen“ in der Notiz oder HALB /
+// URTEIL STUFE am Kopf hält halb. Nennt die Notiz „erfüllt“ ohne Kopf der Linie, sagt `bruch` es beim Namen (S.fehlt) — der Nerv.
+// Band: GitHub Docs 2024 „Linking a pull request to an issue“ (von Hand verknüpft, bis 10 Issues je PR; zu erst beim Merge in den
+// Standard-Zweig). Mutante „Notiz blind“ (der Stand bis hier). (rein) → { schluss: { schluessel, id, macher, kopf, halb, ms, notiz } | null, bruch }
+function notizSchluss(x, koepfe = [], mutante = null) {
+    const n = String((x && x.notiz) || "");
+    if (mutante === "Notiz blind" || !/(?:^|\s)erfüllt(?=[\s:—-]|$)/.test(n)) return { schluss: null, bruch: null };
+    const hexe = [...new Set(n.match(/\b[0-9a-f]{7,40}\b/g) || [])].filter((h) => /[a-f]/.test(h));
+    const treffer = (koepfe || []).filter((k) => k && k.h && hexe.some((h) => String(k.h).startsWith(h)));
+    if (!treffer.length) return { schluss: null, bruch: `${x.id}: die Notiz „erfüllt${hexe.length ? ` ${hexe.join(" + ")}` : ""}“ nennt keinen Kopf der Linie (${SCHLANGE_TAGE} Tage) — schließe die Zeile mit einer Landung „SCHLANGE ${x.id} zu“ oder nenne ihren Kopf` }; // prettier-ignore
+    const k = [...treffer].sort((a, b) => Number(b.ms) - Number(a.ms))[0];
+    const halb = /\boffen\b/i.test(n) || treffer.some((t) => /^(?:HALB \S+: |URTEIL \S+: STUFE\b)/m.test(String(t.rumpf || "")));
+    const macher = (/^(?:LEHRE|GLIED|HALB|URTEIL|NUTZWERT|GRIFF) ([\w-]+\d): /m.exec(String(k.rumpf || "")) || [])[1] || "?";
+    return { schluss: { schluessel: null, id: x.id, macher, kopf: k.h, halb, ms: Number(k.ms) || 0, notiz: true }, bruch: null };
+}
 function schlangeLesen(plan, worte, plaetze = [], geraet = null, koepfe = [], briefe = null, mutante = null, ortHalt = null, strom = [], cOrte = null) {
     const S = { A: [], B: [], C: [], jenseits: [], zu: [], fehlt: [], vor: null };
     const zeilen = String(plan || "").split(/\r?\n/);
@@ -1513,7 +1531,9 @@ function schlangeLesen(plan, worte, plaetze = [], geraet = null, koepfe = [], br
     const schlussVonX = (x) => {
         const s1 = mutante === "ohne Titel" ? [...schluss.values()].find((v) => v.id === x.id && v.schluessel) : schluss.get(x.schluessel);
         const s2 = schluss.get(`id:${x.id}`); // das Erbe: an die Kennung gebunden
-        return [s1, s2].filter(Boolean).sort((a, b) => a.halb - b.halb || Number(b.ms) - Number(a.ms))[0] || null; // zu vor halb, dann der jüngste
+        const { schluss: s3, bruch } = notizSchluss(x, koepfe, mutante); // der Verweis der Hand auf einen Kopf der Linie
+        if (bruch) S.fehlt.push(bruch);
+        return [s1, s2, s3].filter(Boolean).sort((a, b) => a.halb - b.halb || Number(b.ms) - Number(a.ms))[0] || null; // zu vor halb, dann der jüngste
     };
     const EI = erbeIndex(koepfe, briefe, strom);
     // `basis` (C): eine Sprosse der Karte — sie trägt ihr Erbe, nie eine Familie, und liegt in der Tafel (S.C) oder dahinter (S.cWeiter)
@@ -2758,7 +2778,17 @@ function schlangeGesetzSelbsttest(worte = null) {
     const briefe = { tuer10: { um: 100, fuenf: { gesetz: "GLIED: D9/Bild. A4 der Schlange: Die Übergabe" } }, spur2: { um: 100, fuenf: { gesetz: "GLIED: D8/Stufe. A0 der Schlange: die SPUR" } }, menge2: { um: 90, fuenf: { gesetz: "B2 der Schlange" } } }; // prettier-ignore
     const kE = [{ h: "63af7dd5aa", ms: 200, rumpf: "tuer: Übergabe\n\nLEHRE tuer10: …\nGLIED tuer10: D9/Bild" }, { h: "8c802ef7aa", ms: 200, rumpf: "huelle: Spur\n\nHALB spur2: 3 von 4 im Soll\nLEHRE spur2: …" }, { h: "32a1c763aa", ms: 50, rumpf: "menge\n\nLEHRE menge2: …" }]; // prettier-ignore
     const sE = schlangeLesen(planE, worte, [], "Radeon", kE, briefe);
-    if (sE.zu.map((x) => `${x.id}:${x.macher}`).join() !== "A4:tuer10" || sE.A.map((x) => `${x.id}:${x.halb ? x.halb.macher : "-"}`).join() !== "A0:spur2" || sE.B.map((x) => x.id).join() !== "B2" || schlangeLesen(planE, worte, [], "Radeon", kE).zu.length) f.push(`Schlange A10: das Erbe — zu ${sE.zu.map((x) => x.id)} · A ${sE.A.map((x) => x.id + (x.halb ? " halb" : ""))} · B ${sE.B.map((x) => x.id)} (Soll zu A4 · A0 halb · B2 offen; ohne Briefe nichts zu)`); // prettier-ignore
+    if (sE.zu.map((x) => `${x.id}:${x.macher}`).join() !== "A4:tuer10" || sE.A.map((x) => `${x.id}:${x.halb ? x.halb.macher : "-"}`).join() !== "A0:spur2" || sE.B.map((x) => x.id).join() !== "B2" || schlangeLesen(planE, worte, [], "Radeon", kE, null, "Notiz blind").zu.length) f.push(`Schlange A10: das Erbe — zu ${sE.zu.map((x) => x.id)} · A ${sE.A.map((x) => x.id + (x.halb ? " halb" : ""))} · B ${sE.B.map((x) => x.id)} (Soll zu A4 · A0 halb · B2 offen; ohne Briefe nichts zu)`); // prettier-ignore
+    // (werkzeug1, A4) DIE NOTIZ VERWEIST AUF DEN KOPF — die vier Zeilen der Linie vom 11.12. ohne Briefe: A4 und A8 zu (ihr Kopf steht),
+    // A6 halb („offen nur …“), A9 halb (ihr Kopf trägt HALB), A7 nennt keinen Kopf → der Nerv in S.fehlt, A3 ohne Notiz frei; „Notiz blind“ schließt keine
+    const planV = ["## SCHLANGE", "- A3 · werkbank · ohne Notiz · Ort scripts/werkbank.cjs · Gerät beide", "- A4 · werkbank · Übergabe der OMEN-Tür stürzt ab · Ort scripts/lib/welt-boot.cjs · erfüllt 63af7dd5 (tuer10): Sperre je Tür · Gerät omen", "- A6 · werkbank · reise an fremder Tür · Ort scripts/werkbank.cjs · erfüllt e46069d4 + e03cc04d (reise1): bildVon; offen nur: bild/schirm nennen die Tür nicht · Gerät omen", "- A7 · werkbank · ein Hex ohne Landung · Ort scripts/werkbank.cjs · erfüllt deadbeef0 (niemand) · Gerät beide", "- A8 · stoff · stoff tauscht heiß · Ort stamm/studio-bruecke.js · erfüllt — stoff-gang tauscht heiß (Akt 3254, 6ffd80d3) · Gerät beide", "- A9 · stoff · Gedächtnis von _karteRechner · Ort stamm/stoff-karte.js · erfüllt — die feste Scheibe, Konto 0c28c7fd (karte1) · Gerät beide"].join("\n"); // prettier-ignore
+    const kV = [{ h: "63af7dd59b11", ms: 100, rumpf: "uebergabe\n\nGLIED tuer10: Ankunft/Bild" }, { h: "e46069d48a11", ms: 110, rumpf: "werkbank\n\nLEHRE reise1: …" }, { h: "e03cc04dbf11", ms: 120, rumpf: "werkbank\n\nLEHRE reise1: …" }, { h: "6ffd80d36511", ms: 90, rumpf: "stoff\n\nLEHRE stoff1: …" }, { h: "0c28c7fd1711", ms: 95, rumpf: "stoff-karte\n\nLEHRE karte1: …\nHALB karte1: 4 von 5 Zeilen im Soll" }]; // prettier-ignore
+    const sV = schlangeLesen(planV, worte, [], "Radeon", kV);
+    const sVB = schlangeLesen(planV, worte, [], "Radeon", kV, null, "Notiz blind");
+    const zuV = sV.zu.map((x) => `${x.id}:${x.macher}`).sort().join();
+    const halbV = sV.A.filter((x) => x.halb).map((x) => `${x.id}:${x.halb.macher}:${String(x.halb.kopf).slice(0, 8)}`).join();
+    if (zuV !== "A4:tuer10,A8:stoff1" || halbV !== "A6:reise1:e03cc04d,A9:karte1:0c28c7fd" || !sV.A.some((x) => x.id === "A3" && !x.halb) || sV.fehlt.filter((t) => /^A7: die Notiz „erfüllt deadbeef0“ nennt keinen Kopf/.test(t)).length !== 1 || sV.fehlt.length !== 1) f.push(`Schlange A4: die Notiz „erfüllt <kopf>“ — zu ${zuV} · halb ${halbV} · fehlt ${sV.fehlt.join(" | ")} (Soll zu A4 A8 · halb A6 A9 · A7 im Nerv)`); // prettier-ignore
+    if (sVB.zu.length || sVB.fehlt.length) f.push(`Schlange A4: die Mutante „Notiz blind“ blieb grün — zu ${sVB.zu.map((x) => x.id)} · fehlt ${sVB.fehlt.length}`); // prettier-ignore
     // der Rumpf: lande setzt die Zeile vor die Fußzeile, einmal
     const r1 =rumpfMitSchlange("Betreff\n\nRumpf\n\nCo-Authored-By: C", schlangeRumpfZeile("brief2", [kA10]));
     if (!new RegExp(`Rumpf\\nSCHLANGE brief2: ${kA10}\\n\\nCo-Authored-By: C$`).test(r1) || rumpfMitSchlange(r1, "SCHLANGE x: S-A1-aaaaaa") !== r1 || schlangeRumpfZeile("x", []) !== null) f.push(`Schlange A10: der Rumpf trägt die Zeile SCHLANGE nicht einmal vor der Fußzeile: ${JSON.stringify(r1)}`); // prettier-ignore
