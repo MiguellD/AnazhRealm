@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // SELBSTTEST DES NERVS LEUTE (A2b): die reinen Gesetze der Ankunft am Ort (`AnazhRealm.ankunftLeuteSchuld`, `ankunftLeuteHaelt` in
-// stamm/dirigent-takt.js) — provoziert feuert er, ohne Bruch bleibt er still. Band: Kubernetes RollingUpdate maxUnavailable 25 %.
+// stamm/dirigent-takt.js) — provoziert feuert er, ohne Bruch bleibt er still. Band: Gray & Reuter 1993 · Satz 8, nachher ≥ vorher.
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -30,9 +30,9 @@ S.get("b").lebt = true;
 pruefe(AnazhRealm.ankunftLeuteSchuld(orte, S, 0, 0, 300) === 0, "alle im Ring leben: Schuld 0");
 pruefe(AnazhRealm.ankunftLeuteSchuld(orte, null, 9000, 0, 300) === 0, "der Spieler verließ den Ring: Schuld 0");
 pruefe(AnazhRealm.ankunftLeuteHaelt(10, 0, 0) !== null, "provoziert 10 → 0: der Nerv feuert");
-pruefe(AnazhRealm.ankunftLeuteHaelt(10, 7, 0) !== null, "10 → 7 unter 75 %: der Nerv feuert");
-pruefe(AnazhRealm.ankunftLeuteHaelt(10, 8, 1) !== null, "Schuld 1 am Urteil: der Nerv feuert");
-pruefe(AnazhRealm.ankunftLeuteHaelt(10, 8, 0) === null, "10 → 8: still");
+pruefe(AnazhRealm.ankunftLeuteHaelt(10, 9, 0) !== null, "10 → 9 unter vorher: der Nerv feuert");
+pruefe(AnazhRealm.ankunftLeuteHaelt(10, 10, 1) !== null, "Schuld 1 am Urteil: der Nerv feuert");
+pruefe(AnazhRealm.ankunftLeuteHaelt(10, 10, 0) === null, "10 → 10: still");
 pruefe(AnazhRealm.ankunftLeuteHaelt(0, 0, 0) === null, "ohne Leute: still");
 if (fehler.length) {
     console.error("SELBSTTEST ankunft-leute ROT:\n  " + fehler.join("\n  "));

@@ -4256,9 +4256,11 @@ AnazhRealm.ankunftLeuteSchuld = (orte, S, px, pz, nah, imBlick) => {
     }
     return n;
 };
-// DER NERV LEUTE (rein; Kubernetes RollingUpdate 2025: maxUnavailable 25 % — nach dem Wechsel stehen ≥ 75 % der Leute, die davor
-// standen): die Gesehenen vorher/nachher und die Schuld am Urteil → null (hält) oder der Grund
-AnazhRealm.ANKUNFT_LEUTE_HALTEN = 0.75;
+// DER NERV LEUTE (rein; Gray & Reuter 1993: nach dem Ende-Ereignis gilt der ganze Zustand, 0 % halb — und Satz 8: nach dem
+// getauschten Buch steht die Welt wie kalt geladen, also stehen nachher ≥ 100 % der Leute, die davor standen; Koordinator Tor 1
+// 11.12.: ein Rollout darf ein Viertel fehlen lassen, eine Welt nicht): die Gesehenen vorher/nachher und die Schuld am Urteil →
+// null (hält) oder der Grund
+AnazhRealm.ANKUNFT_LEUTE_HALTEN = 1;
 AnazhRealm.ankunftLeuteHaelt = (vorher, nachher, schuld) =>
     schuld > 0
         ? `${schuld} Siedlungen im Ring leben nicht wieder`
