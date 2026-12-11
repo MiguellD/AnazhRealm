@@ -56,7 +56,7 @@
 //       (`HANG_SCHUTT_ST` in `_terrainGeologyAlbedo`) trägt keine Sonde (die Quelltext-Wand verbietet die Präsenz). DER FÄCHER UNTER DER WAND (am Wirt): um den Ursprung legt das Gesetz
 //       Schutt unter die Wand (`schuttFaecher`: der Schatten 27,5° ihrer Krone, Evans & Hungr 1993), und jeder solche Punkt
 //       trägt ihn im Punkt-Stoff (`felsStoffPunkt` `aus.schutt`, der Leser des Auges und der Nah-Wiese).
-//   (q) DAS MITTEL DES MOOS-FLECKS — am Gesetz (gelaende-core `moosFleck`, ohne Browser): wo eine Masche den Fleck nicht trägt
+//   (q) DAS MITTEL DES MOOS-FLECKS — am Gesetz (gelaende-core `moosTeppich`, ohne Browser): wo eine Masche den Fleck nicht trägt
 //       (die Ferne, `traegt` 0), steht sein Mittel; es trifft das Mittel derselben Flecken in der Nähe an 16 384 Punkten je λ (Erde
 //       `MOOS.lambda`, Sims `FELS.moosLambda`) auf ± 3 %. Bis 28.11. stand das Mittel fest auf 0,32, das Gesetz trägt 0,35 — das
 //       Moos des Fern-Rings lag 9 % unter dem Moos der Nähe (die Naht des Mooses, boden#1).
@@ -374,14 +374,14 @@ function urteil(b) {
     // (q) DAS MITTEL DES MOOS-FLECKS: die Ferne trägt das Mittel der Nähe
     const mf = b.moosFleck;
     if (!mf || !(mf.lambdas && mf.lambdas.length))
-        v.push("LEER: (q) Mittel des Moos-Flecks: das Gesetz trägt keinen Moos-Fleck (gelaende-core `moosFleck` fehlt)");
+        v.push("LEER: (q) Mittel des Moos-Flecks: das Gesetz trägt keinen Moos-Fleck (gelaende-core `moosTeppich` fehlt)");
     else
         for (const q of mf.lambdas)
             if (!(Math.abs(q.fern / q.nah - 1) <= MOOS_FLECK_TOL))
                 v.push(
                     `MOOS-FLECK OHNE MITTEL: an λ ${q.lambda} m trägt die Ferne ${q.fern}, die Nähe im Mittel ${q.nah} ` +
                         `(${(q.fern / q.nah).toFixed(3)}, ± ${MOOS_FLECK_TOL}) — das Mittel der Masche, die den Fleck nicht ` +
-                        "trägt, ist nicht das Mittel seines Gesetzes (gelaende-core `moosFleckMittel`)"
+                        "trägt, ist nicht das Mittel seines Gesetzes (gelaende-core `moosTeppich`)"
                 );
     // (p) DIE ERDE IN DER FARBE IHRES KLIMAS: die Heimat byte-gleich, der Ort färbt, die Leser rufen das Gesetz
     const oe = b.ortErde;
@@ -2153,7 +2153,7 @@ const server = statikServer();
     // Ferne (`traegt` 0: sein Mittel) an denselben Punkten
     try {
         const GKn = globalThis.__gelaendeCore;
-        if (GKn && typeof GKn.moosFleck === "function") {
+        if (GKn && typeof GKn.moosTeppich === "function") {
             const lambdas = [];
             for (const lambda of [GKn.MOOS.lambda, GKn.FELS.moosLambda]) {
                 let nah = 0,
@@ -2163,8 +2163,8 @@ const server = statikServer();
                     const x = ((k * 7919) % 16384) * 3.07 - 25000,
                         y = ((k * 104729) % 211) * 1.93,
                         z = Math.floor(k / 128) * 23.9 + ((k * 15485863) % 101) * 0.37 - 1500;
-                    nah += GKn.moosFleck(x, y, z, 1, lambda);
-                    fern += GKn.moosFleck(x, y, z, 0, lambda);
+                    nah += GKn.moosTeppich(x, y, z, 1, lambda, GKn.FELS.moosDeckung);
+                    fern += GKn.moosTeppich(x, y, z, 0, lambda, GKn.FELS.moosDeckung);
                 }
                 const r3 = (q) => Math.round(q * 1000) / 1000;
                 lambdas.push({ lambda, nah: r3(nah / n), fern: r3(fern / n) });

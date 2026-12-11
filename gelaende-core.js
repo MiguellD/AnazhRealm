@@ -6091,7 +6091,7 @@
         flechteDeckung: 0.6,
         flechteLambda: 2.4, // m
         moos: [0.069, 0.111, 0.019], // Moos (sRGB 0x4a5e26)
-        moosDeckung: 0.75,
+        moosDeckung: 0.314, // der Flächen-Anteil des Mooses, wo es ganz deckt (`moosTeppich`; Bartels 2018 Tab. 1: Nadelwald 30,99 %)
         moosLambda: 3.4, // m
         grundMax: 0.22, // der Grundton höchstens (Y linear): der Fels bleibt im Natur-Band ≤ 0,30
         korn: 0.12, // ± je Korn (Vertex-Hash, wo das Netz es trägt: die Gestalten)
@@ -6976,7 +6976,7 @@
             // das Moos am Sims nach dem EINEN Gesetz der Deckung (`moosDeckung`: Feuchte, Klima `km`, Schatten, Steile)
             const md = moosDeckung(fe, km > 0 ? km : 0, -nz, ny);
             if (md > 0) {
-                const wm = F.moosDeckung * moosFleck(x, y, z, T.tm, F.moosLambda) * h * md;
+                const wm = moosTeppich(x, y, z, T.tm, F.moosLambda, F.moosDeckung * h * md);
                 r += (F.moos[0] - r) * wm;
                 g += (F.moos[1] - g) * wm;
                 b += (F.moos[2] - b) * wm;
@@ -7326,21 +7326,24 @@
         schatten: 0.5,
         // die Nässe, ab der das Moos deckt, bis es voll deckt — geeicht an Bartels et al. (2018, Front. Plant Sci. 9:858, Tab. 1: Deckung
         // je Waldtyp entlang des Depth-to-Water-Gradienten, Nadel am nassen Ende 31,0 % · Misch 19,8 % · Laub am trockenen Ende 2,8 %,
-        // `BODEN_ANTEILE`); bis 10.12. [0,35, 0,8] ohne Quelle: feucht 13,2 % (−33 %)
-        nass: Object.freeze([0.2, 0.7]),
+        // `BODEN_ANTEILE`; je Drittel der Feuchte über das Drittel gemittelt, in der Farbe des Beets (worlds/gelaende/boden-moos.js)
+        // gemessen: [0,2, 0,82] 31,1 / 18,4 / 4,1 %, [0,25, 0,75] → 31 / 19,8 / 3 % bei `FELS.moosDeckung` 0,314);
+        // bis 10.12. [0,35, 0,8] ohne Quelle: feucht 13,2 % (−33 %), bis 11.12. [0,2, 0,7] an der Mitte des Drittels: 26,8 / 22,5 / 2,2 %
+        nass: Object.freeze([0.25, 0.75]),
         gitter: 5.4, // m: die Feuchte der Erde je Chunk auf diesem Gitter (wie der Schutt, `FELS_STOFF.netz.schuttGitter`)
         // m: der Teppich der Erde — das Netz der Nähe (Kante 1,8 m) trägt erst Flecken ab 2 × 1,8 m halber Welle (`traegt`): der Fleck
         // des Simses (`FELS.moosLambda` 3,4 m) läge auf der Erde nur als sein Mittel, ein grüner Schleier statt Polstern
         lambda: 8,
         gitterMax: 12, // Punkte je Achse höchstens (die groben Stufen)
-        // DAS POLSTER (C51 platz5 10.12.): der Teppich ist kein flacher Fleck — sein Rand läuft weich aus (Streu durchsetzt ihn), sein
-        // Inneres wölbt sich zur Kuppe (Federmoos-Teppich 3–10 cm, USDA FEIS Pleurozium schreberi; Foto Halling 2013, geograph 3694361:
-        // die Kuppe gelbgrün im Licht, die Fuge dunkel). `rand` die Schwelle der Deckung auf dem Rauschen des Flecks (um dieselbe Mitte
-        // so verschoben, dass das Mittel der Deckung wie bis 10.12. bei [0,45, 0,7] steht: bodenAnteile Moos 26,8/22,5/2,2 %), `kuppe`
-        // die Schwelle der Wölbung im Inneren, `hell` der Faktor der Moos-Farbe von der Fuge zur Kuppe (Mittel 1: der Anteil nach
-        // Bartels bleibt), `gelb` die Verschiebung der Kuppe nach Gelb.
-        rand: Object.freeze([0.356, 0.806]),
-        kuppe: Object.freeze([0.55, 0.85]),
+        // DAS POLSTER (C51 platz5 10.12./11.12.): der Teppich ist kein blasser Fleck — er liegt geschlossen, wo er liegt (Bartels 2018
+        // zählen die Deckung als Anteil der Plot-Fläche, Nadelwald 30,99 %, einzelne 2-m-Plots bis 93,2 %), sein Rand läuft schmal aus
+        // (Streu durchsetzt ihn), sein Inneres wölbt sich zur Kuppe (Federmoos-Teppich 3–10 cm, USDA FEIS Pleurozium schreberi; Foto
+        // Halling 2013, geograph 3694361: die Kuppe gelbgrün im Licht, die Fuge dunkel). `rand` die halbe Breite des Rands im Rauschen
+        // des Flecks um die Schwelle (`moosTeppich`; bis 11.12. ein Alpha über [0,356, 0,806]: blasse Flecken), `kuppe` die Breite der
+        // Wölbung innen ab der Schwelle, `hell` der Faktor der Moos-Farbe von der Fuge zur Kuppe, `gelb` die Verschiebung der Kuppe
+        // nach Gelb.
+        rand: 0.05,
+        kuppe: 0.3,
         hell: Object.freeze([0.62, 1.38]),
         gelb: 0.18,
     });
@@ -7460,8 +7463,9 @@
         const A = BODEN_ANTEILE,
             N = posen > 0 ? posen : A.posen,
             s = saatHash("boden-anteile");
+        // der Teppich trägt im Mittel genau seinen Anteil (`moosTeppich`), die Feuchte je Drittel an 4 Stellen über das Drittel
         const km = moosKlima(L),
-            fm = FELS.moosDeckung * moosFleckMittel();
+            fm = FELS.moosDeckung / 4;
         const M = [0, 0, 0];
         let punkte = 0,
             flach = 0,
@@ -7487,7 +7491,8 @@
                         steil++;
                         sSteil += hs;
                     }
-                    for (let k = 0; k < 3; k++) M[k] += fm * moosDeckung(A.fe[k], km, gz * ny, ny);
+                    for (let k = 0; k < 3; k++)
+                        for (let j = 0; j < 4; j++) M[k] += fm * moosDeckung(1 - (k + (j + 0.5) / 4) / 3, km, gz * ny, ny);
                     punkte++;
                 }
         }
@@ -7525,31 +7530,77 @@
         if (!bodenAnteileHaelt({ moos: [0.1, 0.2, 0.3], schuttFlach: 0 })) f.push("umgekehrtes Moos feuert nicht");
         if (!bodenAnteileHaelt({ moos: [0.3, 0.2, 0.1], schuttFlach: 0.1 })) f.push("Schutt am Flachen feuert nicht");
         if (bodenAnteileHaelt({ moos: [0.3, 0.2, 0.03], schuttFlach: 0 })) f.push("Band ohne Bruch feuert");
+        // der Teppich trägt seinen Anteil als Fläche: das Mittel an 4 096 Punkten ≈ D, innen geschlossen (Gewicht 1)
+        for (const D of [0.03, 0.2, 0.31]) {
+            let s = 0,
+                voll = 0;
+            for (let k = 0; k < 4096; k++) {
+                const w = moosTeppich((k * 7.31) % 977, 0, ((k * 13.7) % 1013) + k * 0.01, 1, 1, D);
+                s += w;
+                if (w > 0.999) voll++;
+            }
+            if (!(Math.abs(s / 4096 - D) < 0.02 && voll > 0)) f.push(`Teppich D ${D}: Mittel ${(s / 4096).toFixed(3)}, geschlossen ${voll}`);
+        }
         return f;
     }
-    // Der Fleck des Mooses (λ `lm`: der Sims `FELS.moosLambda`, die Erde `MOOS.lambda`): wo das Netz ihn trägt (`tm`), sonst sein
-    // Mittel — Fels und Erde teilen die Form. DAS MITTEL IST DAS MITTEL SEINES GESETZES (`moosFleckMittel`): der Erwartungswert von
-    // glatt(0,45, 0,7, wert3) an 65 536 gestreuten Punkten des Rauschens (die Folge R3), einmal gerechnet am selben
-    // Hash — nie eine Zahl daneben. Bis 28.11. stand 0,32 fest, das Gesetz trägt 0,358 (eine Million Punkte, ± 0,0004): die Masche,
-    // die den Fleck nicht trägt, lag 11 % unter der Nähe. Ein Gitter mit festen Schritten traf 0,367 (es tastet das Rauschen in
-    // Mustern); die Linse gate:hoehlen-sicht (q) misst das Fern-Mittel gegen das Nah-Mittel an 16 384 Punkten je λ.
-    let MOOS_FLECK_MITTEL = 0;
-    function moosFleckMittel() {
-        if (MOOS_FLECK_MITTEL > 0) return MOOS_FLECK_MITTEL;
+    // Der Fleck des Mooses: wo das Netz ihn trägt (`tm`), sonst sein Mittel — Fels und Erde teilen die Form; die Linse
+    // gate:hoehlen-sicht (q) misst das Fern-Mittel gegen das Nah-Mittel an 16 384 Punkten je λ (bis 28.11. lag die Ferne 11 % darunter).
+    // DIE DECKUNG IST FLÄCHE (C51 platz5 11.12.): Bartels et al. (2018, Tab. 1) zählen den Anteil der Plot-Fläche, den Moos deckt —
+    // wo der Teppich liegt, ist er geschlossen. `moosTeppich` legt den Anteil D darum als Fläche: die Schwelle θ des Fleck-Rauschens
+    // n steht so, dass E[glatt(θ − rand, θ + rand, n)] = D (`moosSchwelle`, die Umkehr der Verteilung von wert3, EINMAL an 16 384
+    // Punkten der Folge R3 auf 65 Stufen von θ gerechnet) — innen Gewicht 1, außen 0. Wo das Netz die Welle nicht trägt (tm → 0),
+    // steht D selbst: Nähe und Ferne tragen dasselbe Mittel. Bis 11.12. lag das Moos als Alpha 0,75 × Fleck × Deckung — blasse
+    // Flecken, im Nassen gedeckelt bei 0,75 × 0,358 = 26,9 %.
+    let MOOS_VERTEILUNG = null;
+    function moosVerteilung() {
+        if (MOOS_VERTEILUNG) return MOOS_VERTEILUNG;
         // die Folge R3 (Roberts 2018: k · (1/φ₃, 1/φ₃², 1/φ₃³) mod 1, φ₃ die Plastik-Zahl) — gestreut ohne Gitter, ohne Generator
-        const p = 1.2207440846057596;
-        let s = 0;
-        for (let k = 0; k < 65536; k++)
-            s += glatt(MOOS.rand[0], MOOS.rand[1], wert3(((0.5 + k / p) % 1) * 4096, ((0.5 + k / (p * p)) % 1) * 64, ((0.5 + k / (p * p * p)) % 1) * 4096, FELS_SAAT ^ 0xa3));
-        return (MOOS_FLECK_MITTEL = s / 65536);
+        const p = 1.2207440846057596,
+            K = 16384,
+            J = 64,
+            r = MOOS.rand;
+        const n = new Float64Array(K);
+        for (let k = 0; k < K; k++) n[k] = wert3(((0.5 + k / p) % 1) * 4096, ((0.5 + k / (p * p)) % 1) * 64, ((0.5 + k / (p * p * p)) % 1) * 4096, FELS_SAAT ^ 0xa3); // prettier-ignore
+        const T = new Float64Array(J + 1);
+        for (let j = 0; j <= J; j++) {
+            const th = -r + (j * (1 + 2 * r)) / J;
+            let s = 0;
+            for (let k = 0; k < K; k++) s += glatt(th - r, th + r, n[k]);
+            T[j] = s / K;
+        }
+        return (MOOS_VERTEILUNG = T);
     }
-    function moosFleck(x, y, z, tm, lm) {
-        return (tm > 0 ? tm * glatt(MOOS.rand[0], MOOS.rand[1], wert3(x / lm, y / lm, z / lm, FELS_SAAT ^ 0xa3)) : 0) + (1 - tm) * moosFleckMittel();
+    // (rein) die Schwelle θ des Flecks, über der der Anteil D der Fläche liegt (die Tafel fällt in θ; linear zwischen ihren Stufen)
+    function moosSchwelle(D) {
+        const T = moosVerteilung(),
+            J = T.length - 1,
+            r = MOOS.rand;
+        if (!(D > 0)) return 1 + r;
+        if (D >= T[0]) return -r;
+        let lo = 0,
+            hi = J;
+        while (hi - lo > 1) {
+            const m = (lo + hi) >> 1;
+            if (T[m] >= D) lo = m;
+            else hi = m;
+        }
+        const d = T[lo] - T[hi];
+        return -r + ((lo + (d > 0 ? (T[lo] - D) / d : 0)) * (1 + 2 * r)) / J;
     }
-    // Die Farbe des Polsters am Punkt (`MOOS.kuppe/hell/gelb`): aus DEMSELBEN Rauschen wie der Fleck — wo er dicht ist, wölbt er sich
-    // zur hellen Kuppe, am Rand liegt die dunkle Fuge; wo das Netz die Welle nicht trägt (tm → 0), das Mittel (Faktor 1). → `out`.
-    function moosPolsterFarbe(x, y, z, tm, lm, out) {
-        const b = (tm > 0 ? tm * glatt(MOOS.kuppe[0], MOOS.kuppe[1], wert3(x / lm, y / lm, z / lm, FELS_SAAT ^ 0xa3)) : 0) + (1 - tm) * 0.5;
+    // (rein) das Gewicht des Teppichs am Punkt bei dem Flächen-Anteil D (λ `lm`: der Sims `FELS.moosLambda`, die Erde `MOOS.lambda`)
+    function moosTeppich(x, y, z, tm, lm, D) {
+        if (!(D > 0)) return 0;
+        const d = D < 1 ? D : 1;
+        if (!(tm > 0)) return d;
+        const th = moosSchwelle(d);
+        return tm * glatt(th - MOOS.rand, th + MOOS.rand, wert3(x / lm, y / lm, z / lm, FELS_SAAT ^ 0xa3)) + (1 - tm) * d;
+    }
+    // Die Farbe des Polsters am Punkt (`MOOS.kuppe/hell/gelb`): aus DEMSELBEN Rauschen wie der Teppich bei DEMSELBEN Anteil D — ab
+    // der Schwelle wölbt er sich zur hellen Kuppe, am Rand liegt die dunkle Fuge; wo das Netz die Welle nicht trägt (tm → 0), das
+    // Mittel (Faktor 1). → `out`.
+    function moosPolsterFarbe(x, y, z, tm, lm, D, out) {
+        const th = moosSchwelle(D > 0 ? (D < 1 ? D : 1) : 0);
+        const b = (tm > 0 ? tm * glatt(th, th + MOOS.kuppe, wert3(x / lm, y / lm, z / lm, FELS_SAAT ^ 0xa3)) : 0) + (1 - tm) * 0.5;
         const f = MOOS.hell[0] + (MOOS.hell[1] - MOOS.hell[0]) * b;
         const M = FELS.moos;
         const g = MOOS.gelb * (b - 0.5);
@@ -9700,13 +9751,12 @@
             const b = F[(iv + 1) * nx + iu] + (F[(iv + 1) * nx + iu + 1] - F[(iv + 1) * nx + iu]) * fu;
             const md = moosDeckung(a + (b - a) * fv, km, -N[3 * i + 2], ny);
             if (!(md > 0)) continue;
+            const D = FELS.moosDeckung * md;
             const wm =
-                FELS.moosDeckung *
-                moosFleck(P[3 * i], P[3 * i + 1], P[3 * i + 2], tm, MOOS.lambda) *
-                md *
+                moosTeppich(P[3 * i], P[3 * i + 1], P[3 * i + 2], tm, MOOS.lambda, D) *
                 moosUeberSohle(L, P[3 * i], P[3 * i + 1], P[3 * i + 2]);
             if (!(wm > 0)) continue;
-            moosPolsterFarbe(P[3 * i], P[3 * i + 1], P[3 * i + 2], tm, MOOS.lambda, M);
+            moosPolsterFarbe(P[3 * i], P[3 * i + 1], P[3 * i + 2], tm, MOOS.lambda, D, M);
             C[3 * i] += (M[0] - C[3 * i]) * wm;
             C[3 * i + 1] += (M[1] - C[3 * i + 1]) * wm;
             C[3 * i + 2] += (M[2] - C[3 * i + 2]) * wm;
@@ -9843,9 +9893,10 @@
         const fe = feuchte(x, z, y);
         const md = moosDeckung(fe, km, nz < 0 ? -nz : 0, ny);
         const tmP = traegt(MOOS.lambda, o.fuss);
-        const wm = md > 0 ? FELS.moosDeckung * moosFleck(x, y, z, tmP, MOOS.lambda) * md * moosUeberSohle(L, x, y, z) : 0;
+        const D = FELS.moosDeckung * md;
+        const wm = md > 0 ? moosTeppich(x, y, z, tmP, MOOS.lambda, D) * moosUeberSohle(L, x, y, z) : 0;
         if (wm > 0) {
-            const M = moosPolsterFarbe(x, y, z, tmP, MOOS.lambda, _moosPolster);
+            const M = moosPolsterFarbe(x, y, z, tmP, MOOS.lambda, D, _moosPolster);
             C[0] += (M[0] - C[0]) * wm;
             C[1] += (M[1] - C[1]) * wm;
             C[2] += (M[2] - C[2]) * wm;
@@ -13349,7 +13400,8 @@
         bodenAnteile: bodenAnteile,
         bodenAnteileHaelt: bodenAnteileHaelt,
         bodenAnteileSelbsttest: bodenAnteileSelbsttest,
-        moosFleck: moosFleck, // Leser: gate:hoehlen-sicht (q) — das Fern-Mittel gegen das Nah-Mittel
+        moosTeppich: moosTeppich, // Leser: gate:hoehlen-sicht (q) — das Fern-Mittel gegen das Nah-Mittel
+        moosSchwelle: moosSchwelle,
         hangSchuttAnteil: hangSchuttAnteil,
         hangSchutt: hangSchutt,
         SCHUTT_FAECHER: SCHUTT_FAECHER,

@@ -687,6 +687,7 @@ fn haupt(@builtin(global_invocation_id) g: vec3<u32>) {
                     f.material.dispose();
                     f.material = fernStoff(wirt);
                 }
+                if (window.__bodenMoos) window.__bodenMoos.legen(); // das Beet des Waldbodens trägt die Farbe des neuen Gesetzes
                 return stand.phase ? phase(wirt, stand.phase.p) : STUDIO.wecke(); // der neue Stoff liest dasselbe Band
             }),
         panorama: () => ({ THREE: window.THREE, renderer: STUDIO.buehne.renderer, scene: STUDIO.szene, kamera: STUDIO.kamera }),
