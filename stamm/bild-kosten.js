@@ -148,6 +148,16 @@ class AnazhRealm_bild_kosten {
                 [fl[2 * i], fl[2 * i + 1]] = [ex * adv * c, ez * adv * c];
                 p.setY(i, p.getY(i) - S * (ex * dx + ez * dz));
             }
+            // NERV bach-bergab (C76): Wasser fliesst bergab (Leopold & Maddock 1953: v waechst mit dem Gefaelle) — die Hoehe faellt
+            // laengs aFlow der Mitte; steigt sie, traegt die Flaeche eine Stroemung gegen das Bett (Taeter: _buehneWasser)
+            const i0 = 0, lang = (i) => Math.abs((p.getX(i) - p.getX(i0)) * ex + (p.getZ(i) - p.getZ(i0)) * ez); // prettier-ignore
+            let i1 = 0;
+            for (let i = 1; i < n; i++) if (lang(i) > lang(i1)) i1 = i;
+            const fall = (p.getY(i0) - p.getY(i1)) * ((p.getX(i1) - p.getX(i0)) * ex + (p.getZ(i1) - p.getZ(i0)) * ez); // prettier-ignore
+            if (!(fall > 0) && typeof this._bruchMelden === "function")
+                this._bruchMelden(
+                    `NERV bach-bergab: die Hoehe steigt laengs aFlow (${fall.toFixed(4)} <= 0, Schwelle 0) — stamm/bild-kosten.js _buehneWasser`
+                );
         }
         geo.setAttribute("aFlow", new T.BufferAttribute(fl, 2));
         // ein stehender See: keine Dünung der offenen See, die Kräuselung trägt `uLakeRipple`
