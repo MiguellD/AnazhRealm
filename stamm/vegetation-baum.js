@@ -1286,14 +1286,16 @@ class AnazhRealm_vegetation_baum {
             // Bilder ohne Bild in den Sichtkegel (streaming.K1, Null-Renderer: Karten in 186–246 m, `var` null).
             const [ga, ha, gb, hb] = this._waldPflanzKasten(cx, cz);
             const R = AnazhRealm.WALD_PLAN.reich;
-            this._waldPlanKasten(ga - R, ha - R, gb + R, hb + R);
+            // die Zellen erben den Blick des Chunks im Rang der Schlange (B1c, `_waldHalterBlick`): sein Rand am Schirm-Rand wartet
+            // nicht hinter jeder Zelle des Blicks
+            this._waldPlanKasten(ga - R, ha - R, gb + R, hb + R, null, ck);
             const S = AnazhRealm.UNDERGROWTH.saumZellen; // das Licht des Saums liest den Plan um den Chunk (`_waldLichtFeld`)
             // DER ORT LIEGT VOR SEINEM WALD (w28-ort-vor-wald): erreicht der Saum eines Orts in Arbeit den Chunk (`_ortInArbeit`:
             // sein Grund liegt noch nicht), wartet der Gang wie auf seinen Plan — der Grund legt den Rand, und der Chunk pflanzt am
             // Plan mit ihm. Bis hier pflanzte er vorher, und der Saum räumte den Wald nach dem Bild (`_saumRaeumen`; GTX 1050,
             // Sprung an die Mess-Wiese: 264 Bäume im Laub-Rand)
             // der Ort, auf den der Chunk wartet, steht beim Namen in den Akten des Offenen (`_weltOffenAkte`: „am Ort …")
-            const ort = this._waldPlanKasten(ga - S, ha - S, gb + S, hb + S)
+            const ort = this._waldPlanKasten(ga - S, ha - S, gb + S, hb + S, null, ck)
                 ? this._ortInArbeit(ox, oz, ox + span, oz + span)
                 : false;
             if (ort !== null) {
