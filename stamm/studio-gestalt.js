@@ -1447,7 +1447,9 @@ class AnazhRealm_studio_gestalt {
         );
     }
     // `ohneAuge`: der Guss ohne das Detail am Bild (die Höhen-Stufe des Baums, `_foundryBaumHoehe`: seine Höhe ist die des Kanons)
-    _foundryFlattenFor(entry, preset, lodOverride, ohneAuge) {
+    // `rang` (optional, ein Rang-Datensatz `_foundryRang`): der Besteller trägt seinen eigenen Vorrang — die grobe Stufe eines kalten
+    // Baus im Blick (`_rebuildArchitectureMesh`, B1c) geht mit n > 1 vor die feinen Stufen; ohne ihn rangiert der Ort des Eintrags.
+    _foundryFlattenFor(entry, preset, lodOverride, ohneAuge, rang) {
         const f = this._ensureAssetFoundry();
         if (!f) return null;
         const variant = this._foundryGestaltFor(entry, preset);
@@ -1486,7 +1488,7 @@ class AnazhRealm_studio_gestalt {
         const group = this._foundryCacheGet(key);
         if (group === undefined) {
             // der Rang: der Ort des Eintrags, sonst der Rang seines Bestellers (`wo`, die Streu-Zelle, R1) — ohne beides Vorrat
-            this._foundryZug(key, preset, variant, lod, entryOv, entry.position || entry.wo, {
+            this._foundryZug(key, preset, variant, lod, entryOv, rang || entry.position || entry.wo, {
                 // Wirft die Stufe mit einer ANDEREN Gestalt (Budget `schatten`: der L0-Baum wirft seine L1), reist diese
                 // im selben Zug davor — sonst stellte sie sich erst nach der Ankunft ans Ende der Worker-Schlange, und die
                 // Stufe wartete doppelt.
