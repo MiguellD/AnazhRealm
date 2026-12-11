@@ -1453,7 +1453,11 @@ function urteilDerTuer(akt, autor, tuer, rot = [], mutante = null, o = {}) {
     // (platz5, A21a) eine Zeile ohne Gegenstand draußen (der Werktisch ist die Werkbank, das Pflichtenheft nennt kein Ding der Wirklichkeit)
     // trägt kein Motiv der Welt — ihr GRÜN hielt bis hier nur das fehlende Weltbild (platz9 f7bbd7807d: 8 von 8 im Soll, STUFE)
     const motiv = o && o.motiv && mutante !== "Werkbank ohne Welt" && !require("./mappe.cjs").gegenstandDraussen(s).ja ? "" : o && o.motiv;
-    return motivStufe(landeUrteil(s, autor, pfadAus(s.blaetter), rot, mutante, (o && o.sollZeile) || []), motiv, mutante);
+    // (werkzeug2 A45b) das Welt-Paar einer Zeile mit Blindpaar gegen ein Foto trägt seinen Gegenstand als Zahl (mappe.cjs `weltPaarGegenstand`):
+    // fehlt sie oder ist sie 0, schließt GRÜN nicht — der Grund nennt Ort und Pose (Mutante „Welt-Paar blind“: der Stand bis hier)
+    const wp = o && o.weltPaar && mutante !== "Welt-Paar blind" ? String(o.weltPaar) : "";
+    const u = motivStufe(landeUrteil(s, autor, pfadAus(s.blaetter), rot, mutante, (o && o.sollZeile) || []), [wp, motiv].filter(Boolean).join(" · "), mutante); // prettier-ignore
+    return u && u.zeile && !wp && o && o.weltPaarZeile ? { ...u, zeile: `${u.zeile} · ${o.weltPaarZeile}`.slice(0, URTEIL.zeileMax) } : u; // prettier-ignore
 }
 // (platz6, A21a; Fund 5: die Mappe C8 schloss GRÜN aus Studio-Zahlen, ihr Weltbild zeigte Schnee auf der Lava) GRÜN SCHLIESST NUR, WAS DAS
 // BILD DER WELT ZEIGT: `motiv` ist der Grund aus `motivDerWelt` (scripts/lib/mappe.cjs) — leer, wenn das Nachher der Karte A eine Abnahme
@@ -2237,6 +2241,15 @@ function schrittSelbsttest() {
         if (!mo || mo.urteil !== "STUFE" || !/MOTIV ohne Bild der Welt/.test(mo.zeile) || urteilHaelt(mo)) f.push(`Motiv: ${mo && mo.urteil} (Soll STUFE mit MOTIV, Nerv still)`); // prettier-ignore
         if (!moBlind || moBlind.urteil !== "GRÜN" || !/ohne Bild der Welt/.test(urteilHaelt(moBlind) || "")) f.push(`Mutante „Motiv schließt“: ${moBlind && moBlind.urteil} (Soll GRÜN und Nerv feuert)`); // prettier-ignore
         if (!moLeer || moLeer.urteil !== "GRÜN" || urteilHaelt(moLeer)) f.push(`Motiv leer: ${moLeer && moLeer.urteil} (Soll GRÜN, Nerv still)`);
+        // (werkzeug2 A45b) das Welt-Paar ohne Gegenstand (0 % mit Ort und Pose) hält GRÜN auf STUFE; mit Gegenstand trägt die Zeile die Zahl und bleibt GRÜN;
+        // die Mutante „Welt-Paar blind“ (der Stand bis hier) schließt GRÜN trotz 0 % — der Nerv urteilHaelt feuert
+        const wp0 = { weltPaar: "K Moos im Welt-Paar am Ort 0 %: … — am Ort 22.49_-139.20_0, Pose kamera 2.3/119/-0.5 blick 0/0/1", motiv: "" };
+        const wpS = urteilDerTuer({ schritte: { p1: sKs } }, "p1", 1, [], null, wp0);
+        const wpB = urteilDerTuer({ schritte: { p1: sKs } }, "p1", 1, [], "Welt-Paar blind", wp0);
+        const wpG = urteilDerTuer({ schritte: { p1: sKs } }, "p1", 1, [], null, { weltPaar: "", weltPaarZeile: "K Moos im Welt-Paar am Ort 6.3 % (Soll > 0)", motiv: "" }); // prettier-ignore
+        if (!wpS || wpS.urteil !== "STUFE" || !/am Ort 22\.49/.test(wpS.zeile) || urteilHaelt(wpS)) f.push(`Welt-Paar 0 %: ${wpS && wpS.urteil} (Soll STUFE mit Ort, Nerv still)`); // prettier-ignore
+        if (!wpB || wpB.urteil !== "GRÜN") f.push(`Mutante „Welt-Paar blind“: ${wpB && wpB.urteil} (Soll GRÜN — der Stand bis hier)`);
+        if (!wpG || wpG.urteil !== "GRÜN" || !/Welt-Paar am Ort 6\.3 %/.test(wpG.zeile) || urteilHaelt(wpG)) f.push(`Welt-Paar mit Gegenstand: ${wpG && wpG.urteil} „${wpG && wpG.zeile}“ (Soll GRÜN mit Zahl)`); // prettier-ignore
         const vorig = urteilDerTuer({ schritte: { p1: sK1000(sK) } }, "p1", 1, [], null, { briefUm: 2000 });
         const vorigBlind = urteilDerTuer({ schritte: { p1: sK1000(sK) } }, "p1", 1, [], "Lauf blind", { briefUm: 2000 });
         // das Bild der Tür (`/akt`) trägt `aufgabeUm`, nie `aufgabe` (platz3s eigener Lauf stand HALT: „Aufgabe 01:00“)
