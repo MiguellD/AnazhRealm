@@ -3227,6 +3227,11 @@ class AnazhRealm_bild_sicht {
     _tickFeldPass(fr) {
         const st = this.state;
         let fp = st.feldPass;
+        // Ein Pass aus dem Buch vor dem Tausch trägt den Bake-Schlüssel nicht — er fällt und steht neu wie kalt geladen (B14e).
+        if (fp && !fp.U.panoAuge) {
+            this._feldPassDispose();
+            fp = null;
+        }
         if (!fp) fp = this._feldPassEnsure(fr);
         if (!fp) return;
         // Neu malen bei Anker-Wechsel ODER wenn die Saison seit dem letzten Bild um mehr als `saisonDrift` (je Kanal)
