@@ -389,7 +389,9 @@ const studioGastIst = (baum = root) => fs.existsSync(path.join(baum, "artifacts"
 // (rein) die Zeile eines Studio-Zugs `o` an der Tür `tuer` mit Code (Datei → Blob) und Kennung je Datei, oder null ohne Datei
 function studioZugZeile(o, tuer, code, patch) {
     if (!code || !Object.keys(code).length) return null;
-    return { art: "studio", studio: o.studio, tuer, zug: o.nr, wann: o.wann, lebt: o.urteil === "GRÜN" && !!o.bild, studioCode: code, patch: patch || {} }; // prettier-ignore
+    // LANGSAM IST NICHT TOT (A27; C56: ein Zug von 108 s MIT Bild hieß „lebte NICHT“): tot ist ein Zug ohne Bild oder mit Fehler, ein
+    // ROT aus Last oder Maß bleibt eine Zahl im Bericht. Kubernetes Probes 2024: liveness ≠ startup, Startfenster 30 × 10 s = 300 s
+    return { art: "studio", studio: o.studio, tuer, zug: o.nr, wann: o.wann, lebt: !!o.bild && !(o.fehler || []).length, urteil: o.urteil || null, zugMs: o.zugMs ?? null, studioCode: code, patch: patch || {} }; // prettier-ignore
 }
 // (rein) die Zeile eines fernen Zugs gegen das Buch des Rufers → was er bucht (mit dem Gerät des Zugs) oder null: keine Zeile, keine Datei
 // unter stamm/ oder worlds/ mit Blob, oder derselbe Zug (Studio · Tür · Zeit des Zugs) steht schon. `mutante` „nur-dort“: der Rufer bucht
@@ -398,7 +400,7 @@ function raumZugBuchung(z, buch, geraet, mutante = null) {
     if (mutante === "nur-dort" || !z || z.art !== "studio" || !z.wann || !z.studioCode || typeof z.studioCode !== "object") return null;
     const code = Object.entries(z.studioCode).filter(([d, b]) => STUDIO_PFLICHT.test(d) && /^[0-9a-f]{40}$/.test(String(b)));
     if (!code.length || buch.some((x) => x.art === "studio" && x.wann === z.wann && x.tuer === z.tuer && x.studio === z.studio)) return null;
-    return { art: "studio", studio: String(z.studio), tuer: z.tuer, zug: z.zug, wann: String(z.wann), lebt: z.lebt === true, studioCode: Object.fromEntries(code), patch: z.patch && typeof z.patch === "object" ? z.patch : {}, geraet: String(geraet || "?") }; // prettier-ignore
+    return { art: "studio", studio: String(z.studio), tuer: z.tuer, zug: z.zug, wann: String(z.wann), lebt: z.lebt === true, urteil: z.urteil || null, zugMs: Number.isFinite(z.zugMs) ? z.zugMs : null, studioCode: Object.fromEntries(code), patch: z.patch && typeof z.patch === "object" ? z.patch : {}, geraet: String(geraet || "?") }; // prettier-ignore
 }
 // der Rufer bucht den fernen Zug im Buch seines Baums → die Zeile der Antwort an den Macher oder ""
 function raumZugBuchen(z, geraet) {
@@ -407,7 +409,7 @@ function raumZugBuchen(z, geraet) {
     if (!autor) return `ABNAHME-BUCH: Zug ${z.zug} des Studios ${z.studio} an ${geraet} — ohne WERKBANK_AUTOR bucht ihn kein Buch, \`lande\` sieht ihn nicht`; // prettier-ignore
     const n = raumZugBuchung(z, abnahmeBuchLesen(autor), geraet);
     if (n) abnahmeBuchen(n);
-    return n ? `ABNAHME-BUCH: Zug ${n.zug} des Studios ${n.studio} an ${geraet} gebucht hier (${Object.keys(n.studioCode).length} Datei${Object.keys(n.studioCode).length === 1 ? "" : "en"}, Bild ${n.lebt ? "lebte" : "lebte NICHT"}) — \`lande\` liest ihn` : ""; // prettier-ignore
+    return n ? `ABNAHME-BUCH: Zug ${n.zug} des Studios ${n.studio} an ${geraet} gebucht hier (${Object.keys(n.studioCode).length} Datei${Object.keys(n.studioCode).length === 1 ? "" : "en"}, Bild ${n.lebt ? "lebte" : "lebte NICHT"}${n.zugMs == null ? "" : `, Zug ${Math.round(n.zugMs / 1000)} s ${n.urteil || ""}`}) — \`lande\` liest ihn` : ""; // prettier-ignore
 }
 // (rein) DER NERV DES FERNEN ZUGS: die Antwort `b` eines Befehls mit Gast-Baum, die getragenen Dateien → die rote Zeile oder "" — ein
 // Gast-Zug mit Büchern unter stamm/ oder worlds/ ohne Abnahme-Zeile in der Antwort stünde in keinem Buch (`lande` hielte ihn „nie getauscht“)

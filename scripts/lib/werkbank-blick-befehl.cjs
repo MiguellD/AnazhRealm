@@ -225,7 +225,7 @@ const BLICK_WARTE = Object.freeze({ s: 20, alleMs: 1000 });
 const BLICK_HINTERGRUND = ["leute"];
 const BLICK_SPIELER = (gier, nick, bilder = BLICK_BILDER, trotz = false) => `const st = r.state, TH = T || window.THREE;
     const o = typeof r._weltOffen === "function" ? r._weltOffen() || {} : null, offen = {};
-    const alter = { seitLadenS: +(performance.now() / 1000).toFixed(1), spielZeit: +(+st.spielZeit || 0).toFixed(1), uhr: typeof st.timeOfDay === "number" ? +((((st.timeOfDay % 1) + 1) % 1) * 24).toFixed(2) : null, saison: st.season ?? null };
+    const alter = { seitLadenS: +(performance.now() / 1000).toFixed(1), spielZeit: +(+st.spielZeit || 0).toFixed(1), uhr: typeof st.timeOfDay === "number" ? +((((st.timeOfDay % 1) + 1) % 1) * 24).toFixed(2) : null, saison: st.season ?? null, phase: typeof st.seasonPhase === "number" ? +st.seasonPhase.toFixed(4) : null };
     if (!o) return { verweigert: "die Welt trägt kein _weltOffen()", offen, alter };
     for (const k in o) if (o[k]) offen[k] = o[k];
     const weltOffen = { ...o };
@@ -301,13 +301,44 @@ function blickVerdacht({ e, tausch, flaeche }) {
     if (ts < BLICK_VERDACHT.tauschS) g.push(`Tausch vor ${ts} s`);
     return g;
 }
+// DAS PAAR UNTER GLEICHER UHR (A27; 11.12.: zwei Paare ungültig, die Welt-Uhr lief ≈ 3 min zwischen den Bildern, Nacht → Dämmerung):
+// `blick --wie <vorher.jpg>` liest `<vorher>.abnahme.json` und stellt Uhr, Saison und Blick des Vorher im Akt (UHR_WEG), dann richtet
+// `blickPaar` das Paar. Playwright 2024, page.clock.setFixedTime: Bilder vergleicht man nur unter gefrorener Uhr, Drift 0.
+function blickWieLies(datei) {
+    const a = path.resolve(root, datei.replace(/\.(jpe?g|png)$/i, "").replace(/\.abnahme\.json$/i, "") + ".abnahme.json");
+    if (!fs.existsSync(a)) throw new Absage(`blick --wie: ${path.relative(root, a)} fehlt — nur ein Bild mit Abnahme ist ein Vorher`, { hilfe: "" }); // prettier-ignore
+    return JSON.parse(fs.readFileSync(a, "utf8"));
+}
+function blickWie(ab) {
+    const al = (ab && ab.alter) || {}, p = (ab && ab.pose) || {}; // prettier-ignore
+    if (typeof al.uhr !== "number") return { grund: "die Abnahme trägt keine Uhr (alter.uhr)" };
+    if (!Number.isFinite(+p.gier) || !Number.isFinite(+p.nick) || !Array.isArray(p.spieler)) return { grund: "die Abnahme trägt keine Pose (gier, nick, spieler)" }; // prettier-ignore
+    return { stunde: al.uhr, saison: al.saison || null, phase: al.phase ?? null, gier: +p.gier, nick: +p.nick, spieler: p.spieler };
+}
+const blickWieAkt = (wie, jetzt) => ({ stunde: wie.stunde, ...(wie.saison && jetzt && jetzt.saison !== wie.saison && { saison: wie.saison }) }); // prettier-ignore
+// das Urteil des Paars ist `paarGleich` der Mappe (Schwellen PAAR: Kamera 0,5 m, Blick 0,035 rad, Uhr 0,1 h) — hier nur die Zahlen dazu
+function blickPaar(vorher, nachher) {
+    const { paarGleich, PAAR } = require("./mappe.cjs");
+    const u = paarGleich(vorher, nachher), ua = ((vorher || {}).alter || {}).uhr, ub = ((nachher || {}).alter || {}).uhr; // prettier-ignore
+    const d = Math.abs(ub - ua) % 24, dUhr = Number.isFinite(d) ? Math.round(Math.min(d, 24 - d) * 600) / 10 : null; // prettier-ignore
+    const pa = ((vorher || {}).alter || {}).phase, pb = ((nachher || {}).alter || {}).phase; // prettier-ignore
+    const dPhase = Number.isFinite(pa) && Number.isFinite(pb) ? +Math.abs(pb - pa).toFixed(4) : null;
+    return { ok: !!u.gleich, dUhr, dPhase, grund: u.grund || null, zeile: `PAAR ${u.gleich ? "gültig" : "UNGÜLTIG"} · ΔUhr ${dUhr} min (Band ${PAAR.uhrH * 60} min)${dPhase == null ? "" : ` · ΔPhase ${dPhase}`}${u.gleich ? "" : ` · ${u.grund}`}` }; // prettier-ignore
+}
 async function blickBefehl() {
     const t0 = Date.now();
     const zahl = (k) => (opt(k) == null ? null : Number(opt(k)));
-    const [gier, nick] = [zahl("--gier"), zahl("--nick")];
+    const wieDatei = opt("--wie");
+    const vorher = wieDatei ? blickWieLies(wieDatei) : null;
+    const wie = vorher ? blickWie(vorher) : null;
+    if (wie && wie.grund) throw new Absage(`blick --wie ${wieDatei}: ${wie.grund} — das Paar kann die Uhr nicht halten`, { hilfe: "" });
+    const [gier, nick] = [zahl("--gier") ?? (wie && wie.gier), zahl("--nick") ?? (wie && wie.nick)];
     if ([gier, nick].some((v) => v !== null && !Number.isFinite(v))) throw new Absage("blick: --gier und --nick nehmen Radiant (Zahl)");
     const akt = await rufe("/akt").catch((e) => ({ fehler: e.message, absage: e instanceof Absage }));
     if (akt.fehler) throw new (akt.absage ? Absage : Error)(`blick: die Tür ${tuerOrt("/eval")} antwortet nicht — ${akt.fehler}`, { hilfe: "" });
+    // die Saison reist nur, wenn sie wechselt: `setSeason` springt die Phase in die Mitte der Jahreszeit (bild-himmel setSeason)
+    const jetzt = wie ? ((await rufe("/lesen", { code: "return { saison: r.state.season ?? null };", name: "blick-wie" }).catch(() => null)) || {}).ergebnis || {} : null; // prettier-ignore
+    const uhrAkt = wie ? blickWieAkt(wie, jetzt) : { stunde: stundeWort(), saison: saisonWort() };
     const tuer = { welt: akt.welt ? String(akt.welt).slice(0, 10) : null, halter: akt.halter || null, ungebucht: (akt.tausch || []).filter((t) => !t.gebucht).map((t) => `${t.nr} ${t.autor} ${t.datei}`) }; // prettier-ignore
     // DER BLICK WARTET LESEND, NIE ABGEWIESEN (fluss 24; Meister 5.12.: ein Blick fiel 35-mal „die Welt baut noch“ — jeder Versuch ein
     // Akt in der Reihe): solange `_weltOffen()` ein Feld trägt, fragt der Rufer neben der Reihe (`/lesen`, je BLICK_WARTE.alleMs) und
@@ -321,7 +352,7 @@ async function blickBefehl() {
         const trotz = Date.now() > warteBis;
         if (!offen || trotz) {
             // `gier`/`nick` reisen beim Namen mit: über den Raum baut der Wächter dort den Code aus ihnen (tuer1, RAUM_RUF.evalNamen)
-            const roh = await rufe("/eval", { code: BLICK_SPIELER(gier, nick, BLICK_BILDER, true), name: "blick-spieler", stunde: stundeWort(), saison: saisonWort(), gier, nick }); // prettier-ignore
+            const roh = await rufe("/eval", { code: BLICK_SPIELER(gier, nick, BLICK_BILDER, true), name: "blick-spieler", ...uhrAkt, gier, nick }); // prettier-ignore
             B = Object.assign(blickBefund(roh), { stunde: (roh && roh.stunde) || null });
             if (B.bild || !B.offen || trotz) break;
             abgewiesen++;
@@ -352,7 +383,7 @@ async function blickBefehl() {
     let serie = null;
     if (hat("serie")) verdacht.push("--serie");
     if (verdacht.length && !hat("einzeln")) {
-        const nimm = async (g, n) => blickBefund(await rufe("/eval", { code: BLICK_SPIELER(g, n, BLICK_BILDER, true), name: "blick-spieler", stunde: stundeWort(), saison: saisonWort(), gier: g, nick: n })); // prettier-ignore
+        const nimm = async (g, n) => blickBefund(await rufe("/eval", { code: BLICK_SPIELER(g, n, BLICK_BILDER, true), name: "blick-spieler", ...uhrAkt, gier: g, nick: n })); // prettier-ignore
         const bilder = [{ b: B, t: Date.now() }];
         while (bilder.length < FS.BLICK_SERIE.n) {
             await sleep(1000);
@@ -381,6 +412,8 @@ async function blickBefehl() {
     const eigen = basis ? WERKBANK_NAMEN.baumAenderung(basis) : []; // mit den NEUEN Dateien der Platte (platz5 C51)
     for (const d of [...(ab && ab.status === 0 ? ab.stdout.split("\n").filter(Boolean) : []), ...eigen]) code[d] = fs.existsSync(path.join(root, d)) ? werkBlob(fs.readFileSync(path.join(root, d))) : ABNAHME_WEG; // prettier-ignore
     const zeile ={ bild: datei, wann: new Date().toISOString(), port: PORT, autor: autorName(), pose: p, alter: e.alter, weltOffen: e.weltOffen, ...(B.offen && { offen: B.offen }), zurueck: e.zurueck, vor: e.vor, tuer, bilder: e.n, ...(B.stunde && { stunde: B.stunde }), ...(serie && { serie }), traegt, code }; // prettier-ignore
+    const paar = vorher ? blickPaar(vorher, zeile) : null;
+    if (paar) zeile.wie = { vorher: wieDatei, ...paar };
     const abnahme = datei.replace(/\.(jpe?g|png)$/i, "") + ".abnahme.json";
     jsonAb(abnahme, zeile);
     const patch = abnahmePatch(basis, eigen);
@@ -389,11 +422,12 @@ async function blickBefehl() {
     const of = Object.entries(B.offen || {}).map(([k, v]) => `${k} ${v}`).join(" · ");
     console.log(`  ${al} · ${of ? `TROTZ OFFEN nach ${Math.round((warteBis - t0) / 1000)} s: ${of}` : `_weltOffen() alle 0 (${Object.keys(e.weltOffen || {}).length} Felder)`} · Sicht ${e.zurueck ? "zurück wie vorher" : "NICHT zurück"} (${e.vor.modus}, Gier ${(+e.vor.gier).toFixed(3)}, Nick ${(+e.vor.nick).toFixed(3)}) · ${tz}`); // prettier-ignore
     stundeZeile(B);
+    if (paar) console.log(`  ${paar.zeile} · Vorher ${wieDatei}`);
     // DIE SERIE SPRICHT ZULETZT: LEER ist ein Bruch (Exit 1), IM ÜBERGANG kein Befund (Exit 2, erneut blicken), VERDECKT ein Ding vor dem Auge
     if (serie) console.log(`  ${serie.zeile} · Verdacht: ${serie.verdacht.join(" · ")} · Bilder ${serie.dateien.map((d) => path.basename(d)).join(", ")}`); // prettier-ignore
     else if (e.daumen) console.log(`  EIN BILD (kein Verdacht: σ ${(FS.flaeche(e.daumen) || {}).sigma}, Welt ${e.alter ? e.alter.seitLadenS : "?"} s, jüngster Tausch ${blickTauschS(akt.tausch)} s) — --einzeln nimmt nie eine Serie`); // prettier-ignore
     else console.log("  OHNE DAUMEN: die Tür baut den Blick aus einem älteren Code (kein daumen) — kein Urteil der Serie");
-    if (!e.zurueck || (B.stunde && !B.stunde.ok) || (serie && serie.urteil === "LEER")) process.exitCode = 1;
+    if (!e.zurueck || (B.stunde && !B.stunde.ok) || (paar && !paar.ok) || (serie && serie.urteil === "LEER")) process.exitCode = 1;
     else if (serie && serie.urteil === "IM ÜBERGANG") process.exitCode = 2;
 }
 function blickSelbsttest() {
@@ -407,6 +441,14 @@ function blickSelbsttest() {
     const d = blickBefund({ ergebnis: { offen: { leute: 1403, chunks: 2 }, trotz: true, bild: "data:image/jpeg;base64,/9j/AA==", n: 21 } });
     if (!d.bild || !d.offen || d.offen.leute !== 1403) f.push("nach der kurzen Spanne gab die offene Welt kein Bild oder verschwieg ihre Felder");
     if (blickBefund({ fehler: "eval brach" }).bild) f.push("ein Fehler der Tür gab ein Bild");
+    // --wie (A27): die Uhr des Vorher reist, die gleiche Saison nicht (Phase), ohne Uhr verweigert; das Paar 3 min daneben bricht
+    const V = { alter: { uhr: 23.98, saison: "winter", phase: 0.81 }, pose: { gier: 3.1, nick: -0.2, spieler: [10, 5, 20], kamera: [10, 6.6, 20] } };
+    const w1 = blickWie(V), k1 = blickWieAkt(w1, { saison: "winter" }), k2 = blickWieAkt(w1, { saison: "summer" }); // prettier-ignore
+    if (k1.stunde !== 23.98 || "saison" in k1 || k2.saison !== "winter" || w1.gier !== 3.1) f.push(`--wie stellte die Uhr des Vorher nicht: ${JSON.stringify([k1, k2])}`); // prettier-ignore
+    if (!blickWie({ pose: V.pose }).grund || !blickWie({ alter: V.alter }).grund) f.push("--wie nahm eine Abnahme ohne Uhr oder Pose");
+    const gut = blickPaar(V, { alter: { ...V.alter, uhr: 0.02 }, pose: { ...V.pose, gier: 3.1 - 2 * Math.PI } });
+    const lief = blickPaar(V, { alter: { ...V.alter, uhr: 23.98 + 0.1 }, pose: { ...V.pose, kamera: [10, 6.6, 21] } });
+    if (!gut.ok || lief.ok || !/ΔUhr 6 min/.test(lief.zeile) || !/Kamera 1.00 m/.test(lief.zeile) || gut.dUhr !== 2.4) f.push(`das Paar-Urteil irrte: ${gut.zeile} | ${lief.zeile}`); // prettier-ignore
     if (blickBefund({ ergebnis: { offen: {}, bild: null, n: 0 } }).bild) f.push("eine Antwort ohne Frame gab ein Bild");
     // DER VERDACHT (platz7 9.12.): die Fläche der OMEN (σ 1,44), die junge Welt und der frische Tausch rufen die Serie, die stehende Welt nie
     const alt = { alter: { seitLadenS: 1409.6 } };

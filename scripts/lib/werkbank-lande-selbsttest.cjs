@@ -156,6 +156,9 @@ function landeSelbsttest() {
                 const G = "worlds/garage/garage.js";
                 const zug = { nr: 16, studio: "garage", wann: new Date(J - 3e5).toISOString(), urteil: "GRÜN", bild: "studio-4473.jpg" };
                 zug.abnahme = studioZugZeile(zug, 4473, { [G]: b1 }, { [G]: b2 });
+                // LANGSAM IST NICHT TOT (A27): GRÜN mit Bild lebt · ROT aus Last nach 108 s mit Bild lebt, die Zeit steht als Zahl · ein Fehler oder kein Bild ist tot
+                const Lz = (o) => studioZugZeile({ ...zug, ...o }, 4473, { [G]: b1 }, {});
+                if (!Lz({}).lebt || !Lz({ urteil: "ROT", zugMs: 108000, fehler: [] }).lebt || Lz({ urteil: "ROT", zugMs: 108000 }).zugMs !== 108000 || Lz({ fehler: ["eval brach"] }).lebt || Lz({ bild: null }).lebt) f.push("der Studio-Zug lebt nach dem Urteil statt nach Bild und Fehler — ein langsamer Zug mit Bild hiess tot (C56)"); // prettier-ignore
                 fs.mkdirSync(path.join(gast, "artifacts", "werkbank"), { recursive: true });
                 if (studioGastIst(gast)) f.push("ein Baum ohne Gast-Blatt gilt als Gast-Baum — sein Halter bucht nie bei sich");
                 fs.writeFileSync(path.join(gast, "artifacts", "werkbank", STUDIO_GAST.manifest), JSON.stringify([G]));
