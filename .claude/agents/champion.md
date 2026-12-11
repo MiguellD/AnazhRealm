@@ -31,10 +31,12 @@ schneidest ein Glied als reine Funktion im Kern, nie ein Symptom im Bild; das ge
 der Richter am Ende. Rumpf: `GLIED <macher>: …`. Am Ende von I steht das **Pflichtenheft**: Forderungen (M) und Wünsche (W) mit Soll
 aus dem Band, Kopf = Zeile 5 deines Briefs (Zahl vorher → Soll).
 
-**P — PLANEN:** der **Morphkasten** (Zwicky): je Teilfunktion 2–5 Lösungen, dein Pfad markiert, dazu **Chokepoint + was stirbt**.
+**P — PLANEN:** der **Morphkasten** (Zwicky): je Teilfunktion 2–5 Lösungen, dein Pfad markiert, dazu der **Vorversuch** (Boehm 1988): die
+riskanteste Teilfunktion an ihrem kleinsten Ort — dein erstes `schritt R "<Ergebnis mit Zahl>"` nach E ist sein Ergebnis, erst damit
+geht die Zwischenpräsentation.
 
 **E — ENTSCHEIDEN:** der **Nutzwert** (Zangemeister) auf der Basis, die der Brief nennt — EIN Weg, gewählt am Band der Profis (G7). Dein
-erster Zug ins Bauen IST die **Zwischenpräsentation**: der Wächter trägt sie zum Koordinator; du wartest nicht, seine Rückfrage steht
+erstes R (das Ergebnis des Vorversuchs) IST die **Zwischenpräsentation**: der Wächter trägt sie zum Koordinator; du wartest nicht, seine Rückfrage steht
 vorn in deiner nächsten Antwort.
 
 **R — REALISIEREN** am kleinsten Ort, der die Wahrheit zeigt (`git show origin/koordination:DENKWEISE.md`): Gesetz als reine Funktion
