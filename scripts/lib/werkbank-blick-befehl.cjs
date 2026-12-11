@@ -361,7 +361,18 @@ function poseUnten(p) {
     return u > 0 ? null : `die Kamera steht ${(-u).toFixed(2)} m unter dem Träger`;
 }
 // der Welt-Ort, den der Brief der Zeile trägt (Felder Welt/Pose der Schlange, A53) — null ohne Brief oder ohne Feld
+// `--wo <bedingung>` geht vor dem Brief: der Ort des Gegenstands aus der Funktion des Kerns (werkbank-ort, A58), einmal je Prozess
+let _woOrt = null;
 function briefOrt() {
+    const wo = opt("--wo");
+    if (wo) {
+        if (!_woOrt) {
+            const r = require("./werkbank-ort.cjs").ortFinde(wo);
+            console.log(`ORT --wo ${wo}: Welt ${r.welt} · Pose ${r.pose} · ${r.mass} · ${r.ms} ms`);
+            _woOrt = { welt: r.welt, pose: r.pose };
+        }
+        return _woOrt;
+    }
     try {
         const f = require("./brief.cjs").briefFuenf(autorName());
         return { welt: (f && f.welt) || null, pose: (f && f.pose) || null };
