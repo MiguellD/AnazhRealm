@@ -386,8 +386,17 @@ function journalNach(J, kopfMs, autor = "", jetzt = Date.now()) {
         const namen = [...new Set(nach.filter((x) => x[g] != null).map((x) => x.name))];
         return `${n} ${namen.join(" ") || "kein Lauf"} | ${soll} | ${wert(g, hoch(vor, g))} | ${wert(g, hoch(nach, g))}`;
     }); // prettier-ignore
-    return { nach, vor, zeilen };
+    // (werkzeug2, A45) der Endpunkt: beendete Läufe ohne Landung, weil dem Schluss das Paar fehlte — je Seite die 7 dem Kopf nächsten
+    const fertig = (j) => jetzt - j.ms > TAKT.jungMs && j.ausgang !== undefined;
+    const naechste = (A, ab) => A.filter(fertig).sort((a, b) => (ab ? beginn(a) - beginn(b) : beginn(b) - beginn(a))).slice(0, AUSGANG_FENSTER); // prettier-ignore
+    const pV = naechste(fremd.filter((j) => beginn(j) < kopfMs), false);
+    const pN = naechste(fremd.filter((j) => beginn(j) >= kopfMs), true);
+    const paar = (A) => (A.length ? String(A.filter((j) => j.ausgang === "paar").length) : "–");
+    zeilen.push(`Läufe ohne Landung wegen fehlendem Paar je ${AUSGANG_FENSTER} beendete ${pN.map((j) => `${j.name}:${j.ausgang || "offen"}`).join(" ") || "kein Lauf"} | ≤ 0 | ${paar(pV)} | ${paar(pN)}`); // prettier-ignore
+    const nerv = pN.filter((j) => j.ausgang === "paar").map((j) => `NERV paar-halt: ${j.name} endete nach dem Kopf ohne Landung, die letzte Antwort von lande: HALT, es fehlt das Paar (Schwelle 0 je ${AUSGANG_FENSTER} Läufe, Fleming & DeMets 1996) · Täter scripts/lib/mappe.cjs paarZeile`).join("\n"); // prettier-ignore
+    return { nach, vor, zeilen, nerv };
 }
+const AUSGANG_FENSTER = 7;
 // (Gerät) der Fuß EINER Antwort an den Macher `autor`: das Gedächtnis `alt` ({ f, …Zustand des Takts }) trägt sein Transkript; ist es
 // nicht mehr jung (TAKT.jungMs), sucht `transkriptSuche` es beim Namen neu. Liest nur die Bytes ab dem Versatz → { takt, text } (text
 // leer ohne neuen Ruf; „NERV …“, wenn der Takt brach oder kein Transkript den Namen trägt)
@@ -658,8 +667,23 @@ function journaleJuengste(n = 6, wurzel = path.join(require("os").homedir(), ".c
         }
     return alle.sort((a, b) => b.ms - a.ms).slice(0, n).map((x) => {
         const z = fs.readFileSync(x.f, "utf8").split("\n");
-        return { name: x.name, ms: x.ms, stufen: journalAus(z), last: kontextLast(z) };
+        return { name: x.name, ms: x.ms, stufen: journalAus(z), last: kontextLast(z), ausgang: laufAusgang(z) };
     });
+}
+// (werkzeug2, A45) DER AUSGANG EINES LAUFS (rein, eine Zeile von hinten): die letzte Antwort von `lande` im Transkript entscheidet —
+// „gelandet“ (der Schub auf welt), „paar“ (HALT, dem Schluss der Zeile fehlt das Paar), „halt“ (HALT aus anderem Grund), sonst null
+// Fleming & DeMets 1996: der Endpunkt (gelandet?) zählt, nicht das Surrogat (ein grünes Blatt) — CAST: Surrogat gut, Tod 4,5 % ↔ 1,2 %
+const AUSGANG_LANDE = /Kopf\/Köpfe auf welt, Kopf [0-9a-f]{6}/;
+const AUSGANG_HALT = /ZUM SCHLUSS DER ZEILE FEHLT \(HALT\):(.{0,400})/;
+function laufAusgang(z) {
+    for (let i = (z || []).length - 1; i >= 0; i--) {
+        const s = z[i];
+        if (!s || s.indexOf('"tool_result"') < 0) continue;
+        if (AUSGANG_LANDE.test(s)) return "gelandet";
+        const h = AUSGANG_HALT.exec(s);
+        if (h) return /Paar/.test(h[1]) ? "paar" : "halt";
+    }
+    return null;
 }
 // die Summe über Macher (rein): Anteil je Stufe an Minuten und Dollar, die längsten Wartezeiten beim Namen
 function journalSumme(J) {
@@ -1027,6 +1051,15 @@ function haushaltSelbsttest() {
         // (platz7, A21) die K-Zeile Bash: die Summe der Schale je Lauf, der höchste Lauf je Seite; ohne Schale „kein Lauf“
         const jb = journalNach([["platz5", [{ von: 500, schale: { bash: 2 } }, { von: 600, schale: { bash: 1 } }]], ["platz6", [{ von: 700, schale: { bash: 0 } }]], ["platz4", [{ von: 100, schale: { bash: 4 } }]], ["platz3", [{ von: 800 }]]].map(([name, stufen]) => ({ name, ms: 2000, stufen, last: { rufe: 1 } })), 400, "platz8", 1e7); // prettier-ignore
         if (jb.zeilen[3] !== "Bash-Rufe je Macher-Lauf platz5 platz6 | = 0 | 4 | 3" || journalNach([], 400).zeilen[3] !== "Bash-Rufe je Macher-Lauf kein Lauf | = 0 | – | –") f.push(`A21: journalNach Bash ${JSON.stringify(jb.zeilen[3])}`); // prettier-ignore
+        // (werkzeug2, A45) der Ausgang von hinten: HALT-Paar nach dem Schub → paar · Schub nach HALT-Paar → gelandet · nur im Text des
+        // Machers (kein tool_result) → null · HALT ohne Paar → halt; die Zeile zählt nur beendete Läufe mit Ausgang, je Seite höchstens 7
+        const tr = (s) => JSON.stringify({ type: "user", message: { content: [{ type: "tool_result", content: s }] } });
+        const hP = tr("ZUM SCHLUSS DER ZEILE FEHLT (HALT): fehlt: Paar vorher ↔ nachher: gleiche Pose und Welt-Uhr");
+        const sL = tr("LANDE · 1 Kopf/Köpfe auf welt, Kopf 0f7adc3dc5 über 1234abcd · platz1 · 9.0 s");
+        const la = [[sL, hP], [hP, sL], [JSON.stringify({ type: "assistant", text: "ZUM SCHLUSS DER ZEILE FEHLT (HALT): Paar" })], [tr("ZUM SCHLUSS DER ZEILE FEHLT (HALT): Forderung ohne K-Zeile: Boot-Zeit")]].map(laufAusgang); // prettier-ignore
+        const Ja = [["a1", 100, "paar"], ["a2", 200, "gelandet"], ["a3", 500, "paar"], ["a4", 600, "gelandet"], ["a5", 700, "paar", 1e7], ["a6", 800, null]].map(([name, von, ausgang, ms]) => ({ name, ms: ms || 2000, stufen: [{ von }], last: { rufe: 9 }, ausgang })); // prettier-ignore
+        const ja = journalNach(Ja, 400, "", 1e7);
+        if (la.join() !== "paar,gelandet,,halt" || ja.zeilen[4] !== "Läufe ohne Landung wegen fehlendem Paar je 7 beendete a3:paar a4:gelandet a6:offen | ≤ 0 | 1 | 1" || !/^NERV paar-halt: a3 endete/.test(ja.nerv) || journalNach(Ja.slice(0, 2), 400, "", 1e7).nerv || !/\| ≤ 0 \| 1 \| –$/.test(journalNach(Ja.slice(0, 2), 400, "", 1e7).zeilen[4])) f.push(`A45: laufAusgang ${la.join()} · ${ja.zeilen[4]} · ${ja.nerv}`); // prettier-ignore
         if (jn.zeilen[0] !== "Rufe platz5 ankunft2 | ≤ 100 | 112 | 92" || !/^Ruf 40 platz5 ankunft2 platz6 \| ≤ 110 k \| 104 k \| 96 k$/.test(jn.zeilen[1]) || !/^Ruf 80 platz5 ankunft2 \|/.test(jn.zeilen[2])) f.push(`A24a: journalNach ${JSON.stringify(jn.zeilen)}`); // prettier-ignore
         // der Fuß an der Datei: zuerst alles (Ruf 4), ein neuer Ruf → Ruf 5, ohne neuen Ruf still, ersetzt → Nerv und neu gezählt,
         // kein Transkript beim Namen → Nerv
@@ -1202,4 +1235,4 @@ function haushaltSelbsttest() {
     if (!m.brach || !/gesagtHaelt/.test(m.brach)) f.push(`Mutante „Absage fällt“: der Nerv gesagtHaelt schwieg (aus ${m.aus})`);
     return f;
 }
-module.exports = { gesagtBlock, lastZeile, LAST_SOLL, nurNeu, GESAGT, gesagtAnlegen, kontextLast, LAST, journaleJuengste, journalNach, zielLinie, journalSumme, JOURNAL, journalAus, journalZeile, journalKurz,transkriptVon, transkriptSuche, journalVon, HAUSHALT, HAUSHALT_BLATT, HAUSHALT_EICHE, eicheReset, eicheWoche, DECKEL, deckelVon, haushaltTafel, haushaltKopf, PREISE, haushaltZeile, haushaltName, haushaltFenster, haushaltFalte, haushaltRechnung, haushaltSoll, haushaltEiche, eicheJeProzent, haushaltLeser, usdText, haushaltSelbsttest }; // prettier-ignore
+module.exports = { gesagtBlock, lastZeile, LAST_SOLL, nurNeu, GESAGT, gesagtAnlegen, kontextLast, LAST, journaleJuengste, laufAusgang, journalNach, zielLinie, journalSumme, JOURNAL, journalAus, journalZeile, journalKurz,transkriptVon, transkriptSuche, journalVon, HAUSHALT, HAUSHALT_BLATT, HAUSHALT_EICHE, eicheReset, eicheWoche, DECKEL, deckelVon, haushaltTafel, haushaltKopf, PREISE, haushaltZeile, haushaltName, haushaltFenster, haushaltFalte, haushaltRechnung, haushaltSoll, haushaltEiche, eicheJeProzent, haushaltLeser, usdText, haushaltSelbsttest }; // prettier-ignore

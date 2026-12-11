@@ -331,7 +331,8 @@ hauptLauf(async () => {
                 const r = require("child_process").spawnSync("git", ["log", "-1", "--format=%ct", kopf], { encoding: "utf8" });
                 const kopfMs = Number(String(r.stdout || "").trim()) * 1000;
                 if (!/^[\w./-]+$/.test(kopf) || !(kopfMs > 0)) throw new Absage(`haushalt journal --nach <kopf>: „${kopf}“ ist kein Kopf dieses Baums`);
-                const N = HL.journalNach(HL.journaleJuengste(24), kopfMs, process.env.WERKBANK_AUTOR || "");
+                const N = HL.journalNach(HL.journaleJuengste(40), kopfMs, process.env.WERKBANK_AUTOR || "");
+                if (N.nerv) console.log(N.nerv);
                 console.log(`HAUSHALT · Läufe anderer Plätze nach ${kopf.slice(0, 10)} (${new Date(kopfMs).toTimeString().slice(0, 5)}): ${N.nach.map((x) => `${x.name} ab ${new Date(x.beginn).toTimeString().slice(0, 5)} Rufe ${x.rufe == null ? "läuft" : x.rufe}`).join(" · ") || "keiner"} · davor ${N.vor.length}`); // prettier-ignore
                 console.log(`K-Zeilen des Zeilen-Solls (je Größe der höchste Wert, vorher = die Läufe davor) — \`schritt K --blatt "${N.zeilen.join(" ; ")}"\``);
                 return null;
