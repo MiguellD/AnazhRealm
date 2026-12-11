@@ -1597,7 +1597,8 @@ class AnazhRealm_speicher_laden {
             const d = Object.getOwnPropertyDescriptor(P, k);
             return "value" in d && typeof d.value !== "function";
         });
-        if (stand.length) throw new Error(`der Prototyp trägt Stand (${stand.join(", ")}) — der Abschied hält, die Welt bleibt ganz`);
+        if (stand.length)
+            throw new Error(`der Prototyp trägt Stand (${stand.join(", ")}) — der Abschied hält, die Welt bleibt ganz`);
         const alt = this.state;
         const G = AnazhRealm.WELT_GRENZE;
         const S = this._seite;
