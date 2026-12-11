@@ -3890,9 +3890,22 @@ class AnazhRealm_vegetation_wiese {
             }
             if (!zellen.length) continue;
             const nr = ++U.nr;
-            U.auftraege.set(nr, performance.now());
+            const gesendet = performance.now(),
+                imBlick = liste[a][0] < aus;
+            U.auftraege.set(nr, gesendet);
             this._voxelWorkerWaldDarts(new Int32Array(zellen), seedInt, extras, liste[a][0], stand).then(
-                (r) => (U.auftraege.delete(nr), this._waldDartsAn(memo, zellen, r, erd)),
+                (r) => {
+                    U.auftraege.delete(nr);
+                    // DER NERV DER BAHNEN (platz7 B1c): still, solange ein Auftrag im Blick binnen der Frist zurückkommt
+                    const grund = AnazhRealm._waldBahnNerv(performance.now() - gesendet, imBlick, 10000);
+                    if (grund) {
+                        const n = (this._nebenFaeden && this._nebenFaeden.size) || 0;
+                        this._bruchMelden(
+                            `WALD-BAHNEN: ${grund} — ${zellen.length / 2} Zellen, ${n} Neben-Fäden, Bahnen ${AnazhRealm.WALD_PLAN.bahnen} (Täter stamm/vegetation-baum.js _waldBahn)`
+                        ); // prettier-ignore
+                    }
+                    this._waldDartsAn(memo, zellen, r, erd);
+                },
                 (e) => {
                     U.auftraege.delete(nr);
                     this._waldDartsAn(memo, zellen, null, erd); // die Zellen bleiben in der Schlange, der Takt schickt neu
@@ -4135,7 +4148,27 @@ AnazhRealm.STAND_RAND_M = 0.25;
 // darüber, w16-wald-innen — die Kacheln dieser Nachbarn stehen vor jeder Bestellung). Ohne
 // Wald-Faden plant der Takt frische Zellen höchstens `ms` lang, mit ihm reist jede bestellte Zelle sofort, in Aufträgen von
 // `faden` Zellen, alle im Flug (`_waldFadenSchicken`). Bis w4-b-pflanzen las die Gestalt ±6 (das Urteil im Haupt-Faden).
+// DIE BAHNEN DES WALD-PLANS (platz7 B1c): der Plan rechnet auf `bahnen` Fäden derselben Quelle („wald“, „wald-2“ …), je Auftrag die
+// Bahn mit den wenigsten offenen (`_waldBahn`) — ein Viertel der Kerne, 1 bis 6. Bis hier rechnete EIN Wald-Faden 44 Zellen/s
+// (Radeon, Meister-Welt, Sprung 600 m an ein Dorf, Auge 700 m: 2 276 Zellen in 51,7 s, 1 047 im Blick); die Schnellreise der
+// Profis steht in 1,33–2 s (Spider-Man 2, IGN 2023), der Fehler des Bilds unter 16 px (Cesium 3D Tiles 2019).
+AnazhRealm.waldBahnenVon = (kerne) => Math.max(1, Math.min(6, Math.floor((kerne | 0) / 4)));
+// DER NERV DER BAHNEN (die Ratsche, O(1) je Antwort): ein Auftrag IM BLICK, der länger als `fristMs` im Flug war, sagt, dass die
+// Bahnen den Blick nicht tragen (Nielsen 1993: 10 s) → der Grund, sonst null
+AnazhRealm._waldBahnNerv = (ms, imBlick, fristMs) =>
+    imBlick && ms > fristMs ? `ein Auftrag im Blick war ${(ms / 1000).toFixed(1)} s im Flug (Frist ${fristMs / 1000} s, Nielsen 1993)` : null; // prettier-ignore
+// der Selbsttest beim Laden: provoziert feuert der Nerv, im Takt und außer Blick schweigt er; die Bahnen bleiben in 1…6
+if (
+    !AnazhRealm._waldBahnNerv(12000, true, 10000) ||
+    AnazhRealm._waldBahnNerv(3000, true, 10000) ||
+    AnazhRealm._waldBahnNerv(12000, false, 10000) ||
+    AnazhRealm.waldBahnenVon(12) !== 3 ||
+    AnazhRealm.waldBahnenVon(0) !== 1 ||
+    AnazhRealm.waldBahnenVon(64) !== 6
+)
+    throw new Error("WALD-BAHNEN: der Selbsttest des Nervs reißt (stamm/vegetation-wiese.js _waldBahnNerv)");
 AnazhRealm.WALD_PLAN = Object.freeze({
+    bahnen: AnazhRealm.waldBahnenVon(globalThis.navigator ? globalThis.navigator.hardwareConcurrency : 0),
     reich: 4,
     urteil: globalThis.__phytoCore.FOREST_URTEIL_REICH,
     ms: 3,
