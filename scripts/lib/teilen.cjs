@@ -42,12 +42,14 @@ const TEILEN = Object.freeze({
     // der Pixel-Test des Paars (Lin et al. 2014, COCO detection-eval: Überdeckung 0,75 ist die strenge Gleichheit): so viel der Werk-Pixel
     // von A trägt bei B dieselbe Farbe, so nah sind die Größen der Masken
     paarGleich: 0.75,
-    // --grund (B10c): das Werk steht an der Splat-Mitte des nächsten Orts-Grunds, wo der Grund am meisten wechselt (an der OMEN Median
+    // --grund (B10c): das Werk steht im Rand eines Splats des nächsten Orts-Grunds, wo der Grund am meisten wechselt (an der OMEN Median
     // 257 cm, höchstens 2 576 cm an 286 Mitten) — im Umkreis des Empfängers, frei von Bauten; Soll Hub ≥ hubSollCm, n ≥ aussenN draußen
     hubUmkreis: 150,
     hubFrei: 5,
-    // je Grund-Lauf höchstens so viele Mitten (die nächsten): Fallen + Setzen + 2·n Strahlen bleiben unter der Grenze der Tür (1,75 s)
-    hubKandidaten: 16,
+    // die Stellen je Splat: 8 Richtungen auf diesen Anteilen seiner Reichweite (ex, ez im Rahmen phi), die Trasse 3 × 2 neben der Achse
+    hubRing: [0.35, 0.8],
+    // je Grund-Lauf höchstens so viele Stellen (die nächsten): Fallen + Setzen + 2·n Höhen (eine Funktion je Stelle, keine Strahlen)
+    hubKandidaten: 400,
     hubSollCm: 100,
     aussenN: 100,
 });
@@ -148,7 +150,10 @@ function teilenCodeB(werkCode, gier = null, paar = null, grund = false) {
             if (!key) wahl = { ort: null, grund: "kein Orts-Grund in der Welt" };
             else {
                 const splats = E[key], nass = r._erdbauAmWasser(globalThis.__gelaendeCore.erdbauNormal(splats)), ausGesetz = !!(r._erdbauAusGesetz && r._erdbauAusGesetz.has(splats));
-                const mitten = splats.map((p) => (p.art === "trasse" ? [(p.x0 + p.x1) / 2, (p.z0 + p.z1) / 2] : [p.cx, p.cz])).filter(([x, z]) => Number.isFinite(x) && Number.isFinite(z) && Math.hypot(x - Pp.x, z - Pp.z) <= ${TEILEN.hubUmkreis} && !st.architectures.some((a) => a && a.position && Math.hypot(a.position.x - x, a.position.z - z) < ${TEILEN.hubFrei})).sort((p, q) => Math.hypot(p[0] - Pp.x, p[1] - Pp.z) - Math.hypot(q[0] - Pp.x, q[1] - Pp.z)).slice(0, ${TEILEN.hubKandidaten});
+                // B10c: die Stellen liegen im RAND jedes Splats, nie an seiner Mitte — an der Mitte eines Haus-Grunds liest '_ueberGrund' den
+                // Boden OHNE Erdbau (die eigen-Regel, speicher-laden.js), dort zeigte jede Haus-Mitte 0 cm Hub (die Linie: 84 cm an 16 Mitten)
+                const ring = (p) => p.art === "trasse" ? [0.25, 0.5, 0.75].flatMap((t) => { const x = p.x0 + (p.x1 - p.x0) * t, z = p.z0 + (p.z1 - p.z0) * t, l = Math.hypot(p.x1 - p.x0, p.z1 - p.z0) || 1, o = 0.35 * (p.w || 4); return [[x + (o * (p.z1 - p.z0)) / l, z - (o * (p.x1 - p.x0)) / l], [x - (o * (p.z1 - p.z0)) / l, z + (o * (p.x1 - p.x0)) / l]]; }) : ${JSON.stringify(TEILEN.hubRing)}.flatMap((f) => [0, 1, 2, 3, 4, 5, 6, 7].map((k) => { const c = Math.cos(p.phi || 0), s = Math.sin(p.phi || 0), lx = f * (p.ex || 4) * Math.cos((k * Math.PI) / 4), lz = f * (p.ez || 4) * Math.sin((k * Math.PI) / 4); return [p.cx + lx * c + lz * s, p.cz - lx * s + lz * c]; })); // prettier-ignore
+                const mitten = splats.flatMap(ring).filter(([x, z]) => Number.isFinite(x) && Number.isFinite(z) && Math.hypot(x - Pp.x, z - Pp.z) <= ${TEILEN.hubUmkreis} && !st.architectures.some((a) => a && a.position && Math.hypot(a.position.x - x, a.position.z - z) < ${TEILEN.hubFrei})).sort((p, q) => Math.hypot(p[0] - Pp.x, p[1] - Pp.z) - Math.hypot(q[0] - Pp.x, q[1] - Pp.z)).slice(0, ${TEILEN.hubKandidaten});
                 const h0 = mitten.map(([x, z]) => boden(x, z));
                 r._ortGrundFaellt(key, nass);
                 const h1 = mitten.map(([x, z]) => boden(x, z));
