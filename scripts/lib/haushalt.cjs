@@ -84,7 +84,6 @@ const HAND_RE = /scripts[\\/]hand\.ps1\s+[a-z]/;
 // DER BLICK DES LAUFS (werkzeug2 11.12., Schlange A55; arXiv 2611.24073, 3D GameDev Arena 2026: die Sieger sahen in 8–11 % ihrer Rufe
 // ins Bild und brauchten 20–30 % weniger Rufe): ein Blick ist ein Read auf ein Bild, eine Antwort mit Bild oder ein Bild-Griff der
 // Werkbank; WERK ist ein Edit am Code, PAPIER ein Blatt, eine Mappe, ein Wort oder eine Notiz
-const BLICK_RE = /(?:werkbank\.cjs|hand\.ps1)\s+(?:bild|blick|schau|paar)\b|\bstudio\s+\S+\s+sieh\b/;
 const PAPIER_RE = /(?:werkbank\.cjs|hand\.ps1)\s+(?:schritt|mappe|wort|fund|referenz)\b/;
 const BILD_DATEI_RE = /\.(?:png|jpe?g|webp)$/i;
 const WERK_DATEI_RE = /\.(?:c?js|mjs|ts|json|glsl|wgsl|html|css)$/i;
@@ -132,7 +131,7 @@ function journalAus(zeilen) {
                 rufe.push({ ts, id: c.id, art: c.name, hand: HAND_RE.test(cmd), was: inp.file_path || inp.pattern || (g ? "werkbank " + g[1] : String(inp.description || cmd.split(/\s+/).slice(0, 2).join(" "))), stufe: st ? st[1] : null, lande: LANDE_RE.test(cmd), brief: BRIEF_RE.test(cmd), lesen: c.name === "Read" ? String(inp.file_path || "").replace(/\\/g, "/").split("/").slice(-2).join("/") : null }); // prettier-ignore
                 const pfad = String(inp.file_path || "");
                 const r = rufe[rufe.length - 1];
-                r.blick = (c.name === "Read" && BILD_DATEI_RE.test(pfad)) || BLICK_RE.test(cmd);
+                r.blick = c.name === "Read" && BILD_DATEI_RE.test(pfad); // ein Blick ist ein GELESENES Bild (Koordinator, Tor 1 A55), nie der blosse Griff
                 r.fremdBild = c.name === "Read" && FREMD_BILD_RE.test(pfad);
                 r.werk = /^(?:Edit|Write|NotebookEdit)$/.test(c.name) && WERK_DATEI_RE.test(pfad) && !/[\\/]artifacts[\\/]/.test(pfad);
                 r.papier = PAPIER_RE.test(cmd) || (/^(?:Edit|Write)$/.test(c.name) && /\.(?:md|txt)$/i.test(pfad));
@@ -1164,10 +1163,10 @@ function haushaltSelbsttest() {
         if (journalAus(z.map((l) => l.replace("schritt I", "schritt --an w2 I"))).some((x) => x.b === "I")) f.push("eine Zeile an einen anderen Macher (`schritt --an`) schnitt eine Stufe");
         // die Schale (A21): zwei Bash-Rufe in I, einer wartete 35 s — dieselben Rufe über PowerShell zählen dort, Bash 0
         if (!/ · Bash 2 Rufe 35 s \(Mittel 17,5 s\)/.test(journalZeile(J[1]))) f.push(`die Schale der Stufe fehlt: ${journalZeile(J[1])}`);
-        // (A55) der Blick des Laufs: `blick` ist Ruf 3, zwei Blätter sind Papier; ein Read auf referenz/ ist ein Blick, aber kein
+        // (A55) der Blick des Laufs: der Griff `blick` (Ruf 3) ohne gelesenes Bild ist KEIN Blick, zwei Blätter sind Papier; ein Read auf referenz/ ist ein Blick, aber kein
         // eigenes Bild, eine Antwort mit Bild ist einer; die Schale steht nicht mehr in der Summe; wer über das Soll rief, ohne zu landen
         const su = journalSumme([{ name: "w1", stufen: J, last: { rufe: LAST_SOLL.rufe + 1 }, ausgang: "halt" }, { name: "w2", stufen: J, last: { rufe: LAST_SOLL.rufe + 1 }, ausgang: "gelandet" }]); // prettier-ignore
-        if (su.blicke.split(" | ")[0] !== "w1 4 Rufe · 1 Blick (25 %) · erstes eigenes Bild Ruf 3 · Werk 0 : Papier 2" || "schale" in su || su.aufgebraucht.join() !== "w1") f.push(`der Blick der Summe: ${su.blicke} · aufgebraucht ${su.aufgebraucht}`); // prettier-ignore
+        if (su.blicke.split(" | ")[0] !== "w1 4 Rufe · 0 Blicke (0 %) · erstes eigenes Bild keins · Werk 0 : Papier 2" || "schale" in su || su.aufgebraucht.join() !== "w1") f.push(`der Blick der Summe: ${su.blicke} · aufgebraucht ${su.aufgebraucht}`); // prettier-ignore
         const zr = z.map((l) => l.replace("C:/x/scripts/lib/brief.cjs", "C:/x/referenz/anker/a.png").replace("node scripts/werkbank.cjs blick --port 4496", "node scripts/x.cjs")); // prettier-ignore
         zr.push(JSON.stringify({ type: "user", timestamp: t(96), message: { content: [{ type: "tool_result", tool_use_id: "s2", content: [{ type: "image" }] }] } })); // prettier-ignore
         const Lr = journalAus(zr).lauf;

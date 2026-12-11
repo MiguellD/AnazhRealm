@@ -434,7 +434,20 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
                 if (t.fehler) throw new Absage(t.fehler);
                 blatt = t.roh;
             }
-            const n = S.blattNorm(B, blatt, B === "A" ? { karte: S.karteBilder(S.briefSicht(briefDesRufers(autor))) } : {}); // das Urteil vor dem Ruf: der Fehler steht beim Macher, nie still an der Tür; (platz7 A29) die Karte A aus dem Brief
+            // (werkzeug2 A55) DIE KARTE FÜLLT SICH: „auto“ oder eine leere Karte der Welt → Referenz (das Foto des I) · vorher (`vorherFest`) ·
+            // nachher (das jüngste LEBENDE Bild im Abnahme-Buch des Machers — ein schwarzes füllt als kein Bild, nie als Beleg); der Macher
+            // tippt nur, was nur er weiß — ein getipptes Bild bleibt
+            const karteN = B === "A" ? S.karteBilder(S.briefSicht(briefDesRufers(autor))) : 0;
+            if (B === "A" && blatt && typeof blatt === "object") {
+                const fs = require("fs"), path = require("path"), M = require("./lib/mappe.cjs"); // prettier-ignore
+                const sp = S.spiegelLies(root, autor);
+                let ref = null, vor = null, nach = null; // prettier-ignore
+                try { ref = M.refVon(root, sp && sp.e && sp.e.blaetter ? sp.e.blaetter.I : null).foto; } catch { ref = null; } // prettier-ignore
+                try { const j = JSON.parse(fs.readFileSync(M.vorherDatei(root, autor), "utf8")); vor = j && j.bild ? path.join(root, j.bild) : null; } catch { vor = null; } // prettier-ignore
+                try { const z = require("./lib/werkbank-lande-abnahme.cjs").abnahmeBuchLesen(autor).filter((x) => x.bild && x.abnahme && x.lebt !== false && x.schwarz !== true).pop(); const s = z ? String(z.abnahme).replace(/\.abnahme\.json$/, "") : ""; nach = [s, `${s}.jpg`, `${s}.png`].find((p) => p && /\.(?:jpe?g|png)$/i.test(p) && fs.existsSync(p)) || null; } catch { nach = null; } // prettier-ignore
+                blatt = { ...blatt, bilder: S.karteFuellen(blatt.bilder, [ref, vor, nach, null], karteN) };
+            }
+            const n = S.blattNorm(B, blatt, B === "A" ? { karte: karteN } : {}); // das Urteil vor dem Ruf: der Fehler steht beim Macher, nie still an der Tür; (platz7 A29) die Karte A aus dem Brief
             if (n.fehler) throw new Absage(n.fehler);
             // K OHNE SPROSSE WEIGERT SICH (tuer5, `kOhneSprosse`): der Ort des Kopfs — Zeile 5 seines Briefs und was sein Baum über der Linie
             // ändert — berührt Sprossen der Wortliste (`ortWissen`); nennt das Soll-Ist keine davon (und keine Zeile „ohne Sprosse | <Grund>“),
