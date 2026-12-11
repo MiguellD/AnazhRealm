@@ -759,6 +759,18 @@ function karteBilder(s) {
     if (!s || (s.ort === undefined && s.werktisch === undefined)) return KARTE.welt;
     return /ohne Studio/i.test(String(s.werktisch || "")) && !briefAnWelt(s) ? KARTE.werkbank : KARTE.welt;
 }
+// (rein; werkzeug2 11.12., Schlange A55) DIE KARTE FÜLLT DIE WERKBANK: die vier Bilder der Karte kennt die Werkbank — die Referenz aus
+// dem I (`refVon`), das Vorher aus `vorherFest`, Nachher und Sicht aus dem Abnahme-Buch; der Macher tippt nur, was nur er weiß (Note,
+// Lehre). `bilder` die Zellen der Zeile B, `q` = [referenz, vorher, nachher, sicht] (null = unbekannt): eine Zelle „auto“ oder „-“
+// nimmt ihr Bild, „B | auto“ alle vier, eine Karte an der Welt ohne B ebenso; ein getippter Pfad gewinnt immer, ein unbekanntes
+// bleibt leer (blattNorm nennt es). arXiv 2604.22750 (2026): die Eingabe trägt 97–99 % der Tokens — jede getippte Zelle zahlt jeder Ruf
+const KARTE_AUTO = /^(?:auto|-)$/i;
+function karteFuellen(bilder, q, karte = KARTE.welt) {
+    const b = Array.isArray(bilder) ? bilder.map((p) => String(p || "").trim()) : [];
+    const alle = (b.length === 1 && KARTE_AUTO.test(b[0])) || (!b.length && karte === KARTE.welt);
+    if (!alle && !b.some((p) => KARTE_AUTO.test(p))) return b;
+    return (alle ? ["auto", "auto", "auto", "auto"] : b).map((p, i) => (KARTE_AUTO.test(p) ? String((q || [])[i] || "") : p));
+}
 // das Blatt des Machers (rein) → { blatt } oder { fehler }: `roh` ist die Eingabe je Buchstabe (siehe `werkbank.cjs schritt --blatt`);
 // `o.karte` die Zahl der Bilder aus dem Brief (`karteBilder`)
 function blattNorm(buchstabe, roh, o = {}) {
@@ -1886,6 +1898,13 @@ function schritteTafel(s) {
 const NUTZWERT_BEISPIEL = "I | II ; T1 | 1/1 | 0/1 ; T5 | 5 | 20 ; T2 | 1 | 2 ; T3 | 0 | 0,5 ; W4 | 3 | 1 ; W1 | 3 | 1 ; T4 | 0 | 1 ; W2 | 1 | 0 ; W3 | 60 | 30 ; Kacheln je Gerät | zu 0/9 | P 2 | 9 | 6 ; Tür-ms | ab 0/100 | P 1 | 20 | 50 ; Zeilen | opt 0/7/14 | P 0 | 7 | 10 ; MUSS | - | -"; // prettier-ignore
 function schrittSelbsttest() {
     const f = [...standUmschlagSelbsttest()];
+    // (A55) die Karte füllt die Werkbank: „B | auto“ nimmt alle vier, ein getippter Pfad gewinnt, ein Unbekanntes bleibt leer, die
+    // Werkbank selbst ohne B bleibt ohne Bild
+    {
+        const q = ["r.jpg", "v.jpg", "n.jpg", null];
+        const kf = (b, k) => karteFuellen(b, q, k).join(",");
+        if (kf(["auto"]) !== "r.jpg,v.jpg,n.jpg," || kf(["x.jpg", "-", "auto", "s.jpg"]) !== "x.jpg,v.jpg,n.jpg,s.jpg" || kf([]) !== "r.jpg,v.jpg,n.jpg," || kf([], KARTE.werkbank) !== "" || kf(["a", "b", "c", "d"]) !== "a,b,c,d") f.push(`die Karte füllt falsch: ${kf(["auto"])} · ${kf(["x.jpg", "-", "auto", "s.jpg"])} · ${kf([], KARTE.werkbank)}`); // prettier-ignore
+    }
     const d = {};
     const m = new Map();
     let t = Date.parse("2026-12-05T10:00:00Z");
@@ -3137,4 +3156,4 @@ async function ratscheSelbsttest() {
     return f;
 }
 
-module.exports = { RATSCHE, ratscheFaellig, ratschePflege, ratscheNeue, ratscheGelandet, ratscheLegen, ratscheAuflegen, heimStumm, spiegelSchritt, spiegelLies, spiegelStand, ratscheSelbsttest, karteBilder, briefSicht, briefAnWelt, KARTE, erdbauDesPlatzes,sollPosten, postenAus,sollOhneK, kAusUrteil, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseDerZeile, sprosseText, kOhneSprosse, OHNE_SPROSSE, nutzwertZeile, rumpfMitNutzwert, rumpfVier, rumpfMitVier, RUMPF_VIER, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, vorversuchHaelt, mappeFuerLeser, pfadReist, geraetKachel, standUmschlag, standUmschlagHaelt, standUmschlagSelbsttest, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, landeUrteil, schlussZeile, urteilHaelt, urteilDerTuer, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, LAUF_ENDE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, rotText }; // prettier-ignore
+module.exports = { karteFuellen, RATSCHE,ratscheFaellig, ratschePflege, ratscheNeue, ratscheGelandet, ratscheLegen, ratscheAuflegen, heimStumm, spiegelSchritt, spiegelLies, spiegelStand, ratscheSelbsttest, karteBilder, briefSicht, briefAnWelt, KARTE, erdbauDesPlatzes,sollPosten, postenAus,sollOhneK, kAusUrteil, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseDerZeile, sprosseText, kOhneSprosse, OHNE_SPROSSE, nutzwertZeile, rumpfMitNutzwert, rumpfVier, rumpfMitVier, RUMPF_VIER, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, vorversuchHaelt, mappeFuerLeser, pfadReist, geraetKachel, standUmschlag, standUmschlagHaelt, standUmschlagSelbsttest, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, landeUrteil, schlussZeile, urteilHaelt, urteilDerTuer, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, LAUF_ENDE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, rotText }; // prettier-ignore
