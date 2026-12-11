@@ -823,6 +823,16 @@ function geraetAufloesen(name, hier = geraetHier()) {
     if (!host) throw new Error(`--geraet „${name}“: kein Gerät (${Object.entries(GERAETE).map(([h, g]) => `${g.toLowerCase()} = ${h}`).join(", ")})`); // prettier-ignore
     return host.toLowerCase() === String(hier).toLowerCase() ? null : host;
 }
+// (A39) DAS HEIM TRÄGT ZWEI TÜREN — Schott statt Ausschluss (Nygard 2007, Bulkhead; Mitzenmacher 2001: zwei Wahlen → Höchstlast
+// ln ln n / ln 2 statt ln n / ln ln n): die STAND-Tür (Brief, Schritte, Mappe, Studio) ist das gewählte Heim, die Meister-Radeon
+// eingeschlossen; die TAUSCH-Tür (tausch, probe, bild, blick) ist an der Meister-Tür immer die Tausch-Welt — die Meister-Welt tauscht nie
+const HEIM_TUEREN = Object.freeze({ meister: "Radeon", tausch: Object.freeze({ geraet: "OMEN", port: 4851 }) });
+// (rein) ist das Gerät (Anzeige- oder Rechnername) die Meister-Radeon?
+const istMeister = (geraet) => [String(geraet || ""), GERAETE[geraet] || ""].some((g) => g.toLowerCase() === HEIM_TUEREN.meister.toLowerCase()); // prettier-ignore
+// (rein) die Tausch-Tür eines Heims { geraet, port } → { geraet, port }: am Meister die Tausch-Welt, sonst das Heim selbst; ohne Heim null
+const heimTausch = (heim) => (!heim || !heim.geraet ? null : istMeister(heim.geraet) ? { ...HEIM_TUEREN.tausch } : { geraet: heim.geraet, port: heim.port }); // prettier-ignore
+// (rein) geht ein reisender Weg an die Tausch-Tür? jeder Weg der Welt außer dem Stand des Machers (`/schritt` bleibt an der Stand-Tür)
+const wegTauscht = (weg) => wegReist(weg) && weg !== "/schritt";
 // (rein) der Wächter jenes Geräts unter den Teilnehmern des Raums (`wache-<Rechner 20>-<pid>`, buchWache): der jüngste (zuletzt beigetreten)
 const wacheVon = (host, peers) => [...peers].reverse().find((p) => typeof p === "string" && p.startsWith(`wache-${String(host).slice(0, 20)}-`)) || null; // prettier-ignore
 // (rein) PACKEN: ein Wert → Stücke { i, n, z } (deflateRaw · base64), jedes ≤ RAUM_RUF.stueckZ; SAMMELN: die Stücke einer Kennung → der Wert
@@ -1940,4 +1950,4 @@ function briefReiseSelbsttest(mutante = null) {
     return f;
 }
 
-module.exports = { RAUM_RUF, wegReist, rufReist, blobKennung, hunksAus, hunksAnwenden, tauschAenderung, tauschZusammen, gitBlobe, catFileTeilen, GERAETE, geraetAufloesen, wacheVon, rufPacken, rufSammeln, rufDatei, bildVon, bildVonSelbsttest, raumRuf, rundwegGlieder, rufAntwort, rufBedienen, raumRufSelbsttest, halterVon, halterAuf, halterZeile, halterGesetz, hunksDerBasis, bereichAbbilden, hunksStossen, HALTER, halterSelbsttest, halterGitSelbsttest, HALTER_MUTANTEN, GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, wortTaub, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortFuerDoppel, wortFlut, koordKlasse, koordStoss, koordGriff, stossZeile, stossTeile, stossEreignisse, ohrLehenNimm, ohrLehenHaelt, ohrLehenDatei, stossFaellig, stossLetzt, lebenSeit, LEBEN, KOORD, istKoordinator, wortOhr, wortErbe, wortZuLang, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer, FALL, fallSchluessel, fallOffen, BRIEF_REISE, BRIEFE_ORT, briefSieben, briefeLegen, briefeProjizieren }; // prettier-ignore
+module.exports = { RAUM_RUF, wegReist, wegTauscht, HEIM_TUEREN, istMeister, heimTausch, rufReist, blobKennung, hunksAus, hunksAnwenden, tauschAenderung, tauschZusammen, gitBlobe, catFileTeilen, GERAETE, geraetAufloesen, wacheVon, rufPacken, rufSammeln, rufDatei, bildVon, bildVonSelbsttest, raumRuf, rundwegGlieder, rufAntwort, rufBedienen, raumRufSelbsttest, halterVon, halterAuf, halterZeile, halterGesetz, hunksDerBasis, bereichAbbilden, hunksStossen, HALTER, halterSelbsttest, halterGitSelbsttest, HALTER_MUTANTEN, GESETZ_DATEIEN, verkuendung, WORT, WORT_LOG, geraetHier, wortTaub, wortNeu, wortSieben, wortFalten, wortLesen, wortAnhaengen, wortVerdichten, wortStand, wortMischen, wortFuer, wortFuerDoppel, wortFlut, koordKlasse, koordStoss, koordGriff, stossZeile, stossTeile, stossEreignisse, ohrLehenNimm, ohrLehenHaelt, ohrLehenDatei, stossFaellig, stossLetzt, lebenSeit, LEBEN, KOORD, istKoordinator, wortOhr, wortErbe, wortZuLang, wortGesetze, wortZeile, wortLeitstand, wortSelbsttest, wer, FALL, fallSchluessel, fallOffen, BRIEF_REISE, BRIEFE_ORT, briefSieben, briefeLegen, briefeProjizieren }; // prettier-ignore
