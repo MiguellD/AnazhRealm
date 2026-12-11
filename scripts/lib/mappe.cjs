@@ -105,12 +105,27 @@ function karteBildFinden(p, o = {}) {
             .sort((a, b) => a.ab - b.ab)[0];
         return { pfad: voll, aus: "steht", gesucht: [voll], abnahme: !!nah, ...(nah ? { abnahmeVon: nah.d } : {}) };
     }
+    // DAS FOTO DER REFERENZ LIEGT, WO `referenz hole` ES LEGT (platz7 Rot zuerst): im EINEN Speicher des Geräts (`speicherOrt`,
+    // scripts/lib/referenz.cjs) als <ordner>/<datei> der INDEX-Zeile, nie im Baum — ein Bild der Karte „referenz/anker/<ordner>/<datei>“
+    // oder „<ordner>/<datei>“ fragt dort; die Hand-Kopie `fern-platz7-*.png` in den Baum fällt. `o.speicher` ersetzt den Ort im Selbsttest.
+    const rel = path.relative(baum, voll).replace(/\\/g, "/").replace(/^referenz\/anker\//, "");
+    const gesucht = [voll];
+    if (/^[^/.][^/]*\/[^/]+$/.test(rel)) {
+        let sp = null;
+        if ("speicher" in o) sp = o.speicher;
+        else try { sp = require("./referenz.cjs").speicherOrt(); } catch { sp = null; } // prettier-ignore
+        if (sp) {
+            const imSpeicher = path.join(sp, ...rel.split("/"));
+            if (steht(imSpeicher)) return { pfad: imSpeicher, aus: "speicher", gesucht: [voll, imSpeicher], abnahme: false };
+            gesucht.push(imSpeicher);
+        } else gesucht.push(`Speicher des Geräts (ungenannt: \`referenz ort <ordner>\`)/${rel}`);
+    }
     const name = path.basename(voll);
     const treffer = liste(ordner)
         .filter((d) => d.startsWith("fern-") && d.endsWith("-" + name))
         .map((d) => path.join(ordner, d))
         .sort((a, b) => zeit(b) - zeit(a));
-    const gesucht = [voll, path.join(ordner, `fern-*-${name}`)];
+    gesucht.push(path.join(ordner, `fern-*-${name}`));
     if (!treffer.length) return { pfad: null, aus: null, gesucht, abnahme: false };
     return { pfad: treffer[0], aus: "fern", gesucht, abnahme: steht(treffer[0].replace(/\.(jpe?g|png|webp)$/i, "") + ".abnahme.json") }; // prettier-ignore
 }
@@ -1413,6 +1428,13 @@ function mappeSelbsttest() {
         // (platz7 C56) DER BAUM DES RUFERS: ohne `baum` gilt der Baum des Moduls, nie process.cwd(); ein relatives Bild des Blatts liegt im Baum
         const s6 = karteBildFinden("artifacts/werkbank/x.jpg", { steht: () => false, liste: () => [] });
         if (!s6.gesucht[0].toLowerCase().startsWith(BAUM_DES_MODULS.toLowerCase())) f.push(`karteBildFinden: ohne baum sucht er im Ort des Prozesses (${s6.gesucht[0]})`); // prettier-ignore
+        // (platz7 Rot zuerst) DAS FOTO DER REFERENZ am Ort von `referenz hole`: nur im Speicher → gefunden; nirgends → beim Namen verweigert
+        const SP = path.resolve("/speicher");
+        const fotoSp = path.join(SP, "kimm-hoehe", "001_k.png");
+        const s7 = karteBildFinden("referenz/anker/kimm-hoehe/001_k.png", { baum: B, speicher: SP, steht: (x) => x === fotoSp, liste: () => [] }); // prettier-ignore
+        if (s7.aus !== "speicher" || s7.pfad !== fotoSp) f.push(`karteBildFinden: das Foto am Ort von referenz hole wird nicht gefunden (${JSON.stringify(s7)})`); // prettier-ignore
+        const s8 = karteBildFinden("kimm-hoehe/001_fehlt.png", { baum: B, speicher: SP, steht: () => false, liste: () => [] });
+        if (s8.pfad !== null || !s8.gesucht.includes(path.join(SP, "kimm-hoehe", "001_fehlt.png"))) f.push(`karteBildFinden: ein fehlendes Foto nennt den Speicher nicht beim Namen (${JSON.stringify(s8)})`); // prettier-ignore
         const mb = mappeBilder({ blaetter: { A: { bilder: ["artifacts/werkbank/studio-4477.jpg"] } } }, [], null, B);
         if (mb[0].pfad !== path.join(B, "artifacts", "werkbank", "studio-4477.jpg")) f.push(`mappeBilder: ein relatives Bild des Blatts liegt nicht im Baum des Rufers (${mb[0].pfad})`); // prettier-ignore
         // (platz6, Rot zuerst C34) DAS STUDIO-BILD DES LAUFS: eines dieses Laufs → gefunden und „Studio-Bild neben Referenz“ steht; ein
