@@ -4335,18 +4335,28 @@ class AnazhRealm_stoff_material {
                 // die Wedel (~8 cm, 12/m) zwischen Kissen und Spross: das Korn, das im Ego-Blick auf 3–10 m noch auflöst
                 const _wedel = _ra.ebene(_T.vec2(wp.x.mul(_T.float(12.0)), wp.z.mul(_T.float(12.0))), 31, "y");
                 const _spross = _ra.ebene(_T.vec2(wp.x.mul(_T.float(40.0)), wp.z.mul(_T.float(40.0))), 29, "y");
-                const _fuge = _T.smoothstep(_T.float(-0.5), _T.float(0.0), _kissen).mul(0.85).add(0.15);
+                // DAS POLSTER HAT HÖHE (Kissen 3–10 cm): die Höhe ist die Summe der Oktaven, die Fuge liegt in ihrem Hohlschatten —
+                // tiefe Stellen zwischen Kissen UND Wedeln sehen nur einen Teil des Himmels (Hohlschatten 0,15 … 1 über der Höhe)
+                // dazu der Buckel (~80 cm, 1,25/m) über Wurzel und Stein, auf dem die Kissen sitzen: hell oben, dunkel in der Mulde
+                const _buckel = _ra.ebene(_T.vec2(wp.x.mul(_T.float(1.25)), wp.z.mul(_T.float(1.25))), 37, "y");
+                const _polster = _buckel.mul(0.3).add(_kissen.mul(0.45)).add(_wedel.mul(0.2)).add(_spross.mul(0.05));
+                const _fuge = _T.smoothstep(_T.float(-0.45), _T.float(0.15), _polster).mul(0.85).add(0.15);
                 // die Spitzen der Sprosse fangen das Licht (+1 Blende im Mittel, Foto L* 51 gegen den Grund 32)
                 const _korn = _T
                     .exp2(
                         _kissen
                             .mul(_T.float(3.3))
+                            .add(_buckel.mul(_T.float(1.6)))
                             .add(_wedel.mul(_T.float(2.8)))
                             .add(_spross.mul(_T.float(1.5)))
                             .add(1.2)
                     )
                     .mul(_fuge);
-                _out = _T.mix(_out, _out.mul(_korn), _moosK);
+                // der junge Spross an der Spitze ist gelbgrün (Foto moos-deckung-feuchte/002 b* 45,5 gegen den Grund 35): wo Spross
+                // und Wedel oben liegen, wandert die Farbe ins Gelbe — Blau sinkt, Rot und Grün steigen leicht
+                const _moosSpitze = _T.smoothstep(_T.float(-0.3), _T.float(0.4), _spross.mul(0.6).add(_wedel.mul(0.4)));
+                const _gelb = _T.mix(_T.vec3(1.0, 1.0, 1.0), _T.vec3(1.1, 1.12, 0.35), _moosSpitze);
+                _out = _T.mix(_out, _out.mul(_korn).mul(_gelb), _moosK);
             }
             // Die Geologie treibt die Bruch-Struktur: wo Fels/Geröll durchbricht (`rockW`+`screeW`), bricht der
             // Boden karstig (hardDrive); die flache Wiese bleibt weich (Basis-härte 0.36). Kein neuer Noise.
