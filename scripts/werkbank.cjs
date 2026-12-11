@@ -132,7 +132,7 @@
 //   node scripts/werkbank.cjs studio <name> [eval|lesen "<code>" | bild [--neben r] [--datei f.png] [--kamera x,y,z --ziel x,y,z [--fov f]]
 //                                                           [--sicht <Knopf>] | tausch | ende] [--wort a,b] [--werk '<json>'|null] [--query q]
 //                                                           [--tuer 4470] [--meister <tür der Hauptwerkbank>, sonst git config werkbank.welt]
-//   node scripts/werkbank.cjs studio                        je Slave des Geräts (Türen 4470–4479) eine Zeile: Studio · Baum · Zug · Alter · Fehler
+//   node scripts/werkbank.cjs studio                        je Slave des Geräts (Türen STUDIO_TUEREN 4470–4489) eine Zeile: Studio · Baum · Zug · Alter · Fehler
 //   node scripts/werkbank.cjs kopf <kern>                    DER VERTRAGS-AKT EINES KERNS in EINEM Griff (`kopfBefehl`): prägt die Goldens seines Vertrags
 //                                                           (diag-<kern>-contract, MINT_FORCE), den Umschlag und die Mesh-Goldens der Arten, deren Wuchs
 //                                                           der Kopf gegen die Linie erreicht (mint-asset-goldens MINT_FOLGT, im Node-vm), neu und

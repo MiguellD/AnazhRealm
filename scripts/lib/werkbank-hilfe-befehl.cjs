@@ -21,7 +21,7 @@ const FRAGE_NIE = Object.freeze({
     abdruck: "fährt einen Browser",
     reflex: "feuert die Glieder der geänderten Bücher",
     urteil: "wartet auf das Urteil des HEAD",
-    studio: "fragt die Türen 4470–4479",
+    studio: "fragt die Türen 4470–4489 (STUDIO_TUEREN)",
     stop: "hält eine Tür an",
     "gpu-tod": "liest das System-Log des Geräts (Windows)",
 });

@@ -23,7 +23,7 @@ function teilenSelbsttestGanz() {
 // `studio <name> [reihe|sieh|eval|lesen|bild|tausch|ende]`: die leichte Seite `worlds/<name>/index.html` DIESES Baums als SLAVE der
 // Hauptwerkbank des Geräts — ein REITER in der Werkstatt ihrer Welt (Schöpfer 5.12. 15:24: „oben im ui ein studio tab … wie in einem
 // browser mehrere tabs“; rohes CDP über `browserAnschluss`, ihre Tür aus `git config werkbank.welt`), gehalten von EINEM Halter-Prozess
-// an der Studio-Tür (`--tuer`, 4470–4479). Kein eigener Browser, kein Fenster neben der Welt (bis 5.12. eines je Studio); verdeckt
+// an der Studio-Tür (`--tuer`, STUDIO_TUEREN 4470–4489). Kein eigener Browser, kein Fenster neben der Welt (bis 5.12. eines je Studio); verdeckt
 // zeichnet der Rahmen nur im Zug, vorn ruht die Welt (stamm/werkstatt-hud.js `_werkstattStand`); der Halter fasst NUR seinen Reiter an
 // und schließt beim Ende nur ihn. Das Studio prüft das Werk (Gestalt, Maß, Gesetz), die Welt prüft das Bild (DENKWEISE Satz 3).
 // ECHTZEIT: der Halter kennt jede Datei, die die Seite las (Pfad und Stand), prüft sie im Takt STUDIO_TAKT_MS und fährt, sobald eine
@@ -161,6 +161,15 @@ function studioZugWeg(t) {
     const fehler = (t && t.fehler) || [];
     if (!(t && t.getauscht && t.getauscht.length)) return fehler.length ? "brach" : "steht";
     return fehler.some((f) => /^FEHLER STOFF/.test(String(f))) ? "stoff" : "tausch";
+}
+// DER GEBROCHENE TAUSCH LÄDT DAS STUDIO (rein; platz1 A52, Vite HMR 2024: ein Update, das kein Modul annimmt, endet im vollen Neu-Laden —
+// nie im stehenden Alt-Bild): `brach` hieß bis hier der Zug ohne Bild (gelaende :4475 11.12., boden.js — 0 von 2 Zügen mit Bild). Rein:
+// tauschte die Hülle nichts und nannte einen Fehler, wird jede gewollte Datei kalt mit dem Grund — der Halter lädt die STUDIO-Seite neu
+function studioBruchKalt(gewollt, t) {
+    if (!t || (t.kalt && t.kalt.length) || (t.getauscht && t.getauscht.length) || !(t.fehler && t.fehler.length)) return [];
+    const grund = `der Tausch brach — ${String(t.fehler[0]).split("\n")[0]}`;
+    const d = (gewollt || []).map(String);
+    return (d.length ? d : ["-"]).map((datei) => ({ datei, grund }));
 }
 // DER TAKT DER ECHTZEIT (rein): `abdruck` = die geänderten Dateien mit Stand (leer = nichts geändert). Ein Zug fährt erst, wenn der
 // Abdruck seit `still` ms gleich blieb — ein Macher, der drei Dateien speichert, bekommt EINEN Zug, nicht drei halbe
@@ -826,5 +835,5 @@ function studioPoseZeile(p) {
 // und welt-boot.cjs beim Start; weicht er vom Stand auf der Platte ab, schließt der Rufer den Halter und weckt einen neuen
 const studioCode = () => [WERKBANK, ...WERKBANK_NAMEN.WERKBANK_TEILE, path.join(SKRIPTE, "lib", "welt-boot.cjs"), path.join(SKRIPTE, "lib", "referenz-bogen.cjs"), path.join(SKRIPTE, "lib", "fahrt.cjs")].map((d) => Math.round(fs.statSync(d).mtimeMs)).join(",");
 
-Object.assign(WERKBANK_NAMEN, { teilenSelbsttestGanz, STUDIO_NACH_VOR, sonneDerReferenz, zoneAm, sonnenZeitAusUhr, sonnenZeitNerv, STUDIO_SONNE_DER_REFERENZ, STUDIO_TUER, HERZ_MS, STUDIO_RUHE_MS, STUDIO_TAKT_MS, STUDIO_STILL_MS, STUDIO_LUECKE_MS, STUDIO_BILDTAKT_MS, STUDIO_SCHEIBE, STUDIO_LEER_SPANNE, INHALT_SCHATTEN_PP, STUDIO_WELT_MS, STUDIO_WIEDER_TAKT_MS, STUDIO_WIEDER_MS, STUDIO_SCHLUSS_MS, STUDIO_STUMM_MS, STUDIO_GLIED_MS, RB_LIB, FAHRT_LIB, STUDIO_SICHT_DATEI, studioSichtGedaechtnis, STUDIO_UHR, STUDIO_REISE, studioSeite, studioGeaendert, studioGelesenNach, studioZugGanz, studioZugWeg, studioTakt, studioSichten, studioFelder, studioMassZeile, studioCdpFehler, STUDIO_INSTALL, STUDIO_STAND, STUDIO_LAST, studioLastZeile, studioOhneWerk, studioEingepasstOhneWerk, jahrDerReihe, stundeDerReihe, jahrInAdresse, studioSeiteDesWerks, STUDIO_SEITE_OHNE_WERK, STUDIO_RUHE, STUDIO_STEHT, STUDIO_POSE, STUDIO_SICHT, STUDIO_DAUMEN, STUDIO_REGLER, studioPoseZeile, studioCode }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { teilenSelbsttestGanz, STUDIO_NACH_VOR, sonneDerReferenz, zoneAm, sonnenZeitAusUhr, sonnenZeitNerv, STUDIO_SONNE_DER_REFERENZ, STUDIO_TUER, HERZ_MS, STUDIO_RUHE_MS, STUDIO_TAKT_MS, STUDIO_STILL_MS, STUDIO_LUECKE_MS, STUDIO_BILDTAKT_MS, STUDIO_SCHEIBE, STUDIO_LEER_SPANNE, INHALT_SCHATTEN_PP, STUDIO_WELT_MS, STUDIO_WIEDER_TAKT_MS, STUDIO_WIEDER_MS, STUDIO_SCHLUSS_MS, STUDIO_STUMM_MS, STUDIO_GLIED_MS, RB_LIB, FAHRT_LIB, STUDIO_SICHT_DATEI, studioSichtGedaechtnis, STUDIO_UHR, STUDIO_REISE, studioSeite, studioGeaendert, studioGelesenNach, studioZugGanz, studioZugWeg, studioBruchKalt, studioTakt, studioSichten, studioFelder, studioMassZeile, studioCdpFehler, STUDIO_INSTALL, STUDIO_STAND, STUDIO_LAST, studioLastZeile, studioOhneWerk, studioEingepasstOhneWerk, jahrDerReihe, stundeDerReihe, jahrInAdresse, studioSeiteDesWerks, STUDIO_SEITE_OHNE_WERK, STUDIO_RUHE, STUDIO_STEHT, STUDIO_POSE, STUDIO_SICHT, STUDIO_DAUMEN, STUDIO_REGLER, studioPoseZeile, studioCode }); // prettier-ignore
 module.exports = { binden: () => { ({ Absage, SKRIPTE, TEILEN_LIB, WERKBANK, fs, opt, path, root, studioDrei } = WERKBANK_NAMEN); } }; // prettier-ignore
