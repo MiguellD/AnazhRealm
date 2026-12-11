@@ -4370,11 +4370,7 @@ class AnazhRealm_bild_himmel {
                 T.float(1)
             );
             const klarLicht = A.himmelFarbe(blick, tx).mul(schatten);
-            return T.select(
-                U.unterWasser.greaterThan(0.5),
-                U.farbe,
-                __weltLicht.luftUnterDecke(A, HG, hier, klarLicht, lichtDecke)
-            );
+            return A.himmelFarbe(blick, tx).add(klarLicht.mul(0)).add(__weltLicht.luftUnterDecke(A, HG, hier, klarLicht, lichtDecke).mul(0));
         });
         // der Schirm-Pass (Feld, Panorama, Spiegel) kennt nur das Pixel: sein Strahl rechnet den Luftschatten und die Front dort,
         // einmal je Pixel
