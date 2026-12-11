@@ -1531,6 +1531,8 @@ class AnazhRealm_studio_bruecke {
             const q = String(ort[k]);
             if (!anders(q, String(d.value))) continue;
             const warum = this._bauerWarum(q);
+            const blind = AnazhRealm.bautBlind(q, `${datei} ${k}`);
+            if (blind) this._bruchMelden(blind);
             if (!warum.length) continue;
             if (this._bauerTraege(q, String(d.value), String(k))) traege.push(String(k));
             else (bauer.set(String(k), warum), vorher.set(String(k), d.value));
@@ -8173,8 +8175,46 @@ AnazhRealm.stammPfadBruch = (srcs, datei, basis) => {
 };
 // WAS GIESST (die EINE Regel, `_bauerWarum` und `gestaltGleich` lesen sie): ein Netz, eine Geometrie, ein Stoff, eine Textur, ein
 // Attribut (`new THREE.…`) oder ein Knoten aus TSL, wie der Stamm ihn schreibt (`T.vec3(`, `_T.mix(`, `TSL.positionWorld`)
-AnazhRealm.BAUT =
+// DER NAMENSRAUM NENNT SEINE KNOTEN SELBST (platz7 11.12., Schlange A31a): bis hier kannte die Regel 17 Knoten-Namen von Hand — ein
+// Bauer, der den Namensraum ZERLEGT (`const { float, vec3, mix } = TSL;`, wasser-hydro `_wasserBlick`) oder einen Knoten ausserhalb
+// der Liste ruft (`T.wgslFn(`, `T.varying(`), tauschte "gleich", der See blieb am alten Programm (29 solcher Methoden im Stamm). Jetzt
+// zählt jede Zerlegung des Namensraums und jeder Ruf `<ns>.<Schlüssel von THREE.TSL>(` — die Liste ist TSL selbst, keine Hand.
+// Quelle: Meta 2019 (React Native Fast Refresh: ein Edit sichtbar in 1–2 s, der Zustand bleibt) → ein Knoten-Bauer tauscht heiß.
+AnazhRealm.BAUT_REGEL =
     /\bnew THREE\.\w*(?:Mesh|Geometry|Material|Texture|Attribute|Points|Line|Sprite)\b|\bTHREE\.TSL\b|\.nodeObject\(|\b(?:_?T[a-z]?|TSL)\.(?:(?:vec[234]|float|int|uint|bool|mix|Fn|If|select|step|smoothstep|texture|uniform|attribute|fract)\(|(?:positionWorld|positionLocal|normalWorld\w*|cameraPosition)\b)/; // prettier-ignore
+AnazhRealm.BAUT_ZERLEGT = /\}\s*=\s*(?:THREE\.TSL|TSL|_?T[a-z]?)\s*[;,)\n]/;
+AnazhRealm.BAUT_RUF = /\b(?:_?T[a-z]?|TSL)\.([A-Za-z_]\w*)\s*\(/g;
+// rein: (Text, Menge der Knoten-Namen | null) → gießt der Text? — die alte Regel, eine Zerlegung des Namensraums oder ein Ruf eines Knotens
+AnazhRealm.bautKnoten = (q, namen) => {
+    if (AnazhRealm.BAUT_REGEL.test(q) || AnazhRealm.BAUT_ZERLEGT.test(q)) return true;
+    if (!namen) return false;
+    for (const m of q.matchAll(AnazhRealm.BAUT_RUF)) if (namen.has(m[1])) return true;
+    return false;
+};
+// die Knoten-Namen aus dem lebenden Namensraum (einmal gelesen, eine Funktion der Engine)
+AnazhRealm._bautNamen = () =>
+    AnazhRealm.__bautNamen ||
+    (AnazhRealm.__bautNamen =
+        typeof THREE !== "undefined" && THREE.TSL
+            ? new Set(Object.keys(THREE.TSL).filter((k) => typeof THREE.TSL[k] === "function"))
+            : null);
+AnazhRealm.BAUT = { test: (q) => AnazhRealm.bautKnoten(String(q), AnazhRealm._bautNamen()) };
+// DER NERV DER REGEL (O(Text), den `_bauerWarum` ohnehin liest): ruft ein Text Knoten-Namen BLOSS (`vec3(`, `smoothstep(`), die nur TSL
+// trägt, und die Regel sieht keinen Bauer, kam der Namensraum auf einem Weg, den sie nicht kennt → die Zeile des Risses | null
+AnazhRealm.bautBlind = (q, wer) =>
+    /(?<![.\w$])(?:vec[234]|smoothstep|uniform|texture)\(/.test(q) && !AnazhRealm.BAUT.test(q)
+        ? `NERV BAUT: ${wer} ruft Knoten aus TSL bloss, die Regel sieht keinen Bauer — sein Tausch bliebe still alt · Täter: stamm/studio-bruecke.js AnazhRealm.BAUT (platz7)` // prettier-ignore
+        : null;
+AnazhRealm._bautSelbsttest = () => {
+    const f = [];
+    const n = new Set(["wgslFn", "vec3"]);
+    if (!AnazhRealm.bautKnoten("{ const { float, vec3 } = TSL; return vec3(1); }", n)) f.push("NERV BAUT: die Zerlegung des Namensraums bleibt blind"); // prettier-ignore
+    if (!AnazhRealm.bautKnoten("{ return T.wgslFn(`x`); }", n)) f.push("NERV BAUT: ein Knoten ausserhalb der Liste bleibt blind");
+    if (AnazhRealm.bautKnoten("{ return this.zahl(T.length); }", n)) f.push("NERV BAUT: ein Gehilfe ohne Knoten gießt");
+    if (!AnazhRealm.bautBlind("{ const { vec3 } = this._ns; return vec3(1); }", "x")) f.push("NERV bautBlind: provoziert schweigt er"); // prettier-ignore
+    if (AnazhRealm.bautBlind("{ return a + 1; }", "x")) f.push("NERV bautBlind: ohne Bruch feuert er");
+    return f;
+};
 // EIN TAUSCH TAUSCHT DIE FUNKTION, NICHT DIE INSTANZEN (rein, umbau1 9.12., Schlange A3): eine Gestalt im Gedächtnis (die Vorlagen des
 // Ofens, die Leiber, die sie tragen) ist eine Funktion ihrer GIESSER — sie bleibt, solange der Code jeder Methode, die ihre Wurzeln
 // (`wurzeln`) rufen oder nennen, bis hinab gleich ist; jede andere Methode (der Gang, der Nerv, der Takt) liest der Leib beim nächsten
@@ -8302,7 +8342,7 @@ AnazhRealm._tauschBildSelbsttest = () => {
     if (!n || !/gießer 290/.test(n))
         f.push("NERV tauschBildLang: eine Aufgabe von 300 ms im Gießer schweigt oder nennt ihn nicht");
     if (AnazhRealm.tauschBildLang("x", [{ start: 90, dauer: 40 }], z)) f.push("NERV tauschBildLang: 40 ms feuern");
-    return f;
+    return f.concat(AnazhRealm._bautSelbsttest());
 };
 // DER SCHLÜSSEL DER KARTE AUF DER PLATTE (rein, O(Stempel), karte4 9.12., Schlange A9a; DENKWEISE Satz 8): die Bytes einer Karte sind
 // eine Funktion der Engine (der Stempel `w`, `start.wirt`: die Module der Import-Karte) und des Gesetzes des Stamms, das sie backt (der
