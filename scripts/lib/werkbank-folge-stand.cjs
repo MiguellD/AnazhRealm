@@ -314,6 +314,18 @@ function blickWich(vor, nach) {
     const dot = Math.abs(a[3] * b[3] + a[4] * b[4] + a[5] * b[5] + a[6] * b[6]);
     return m > SCHWUND_BLICK.m || dot < SCHWUND_BLICK.dreh ? `das Auge wich ${m.toFixed(1)} m, Drehung ${((2 * Math.acos(Math.min(1, dot)) * 180) / Math.PI).toFixed(0)}°` : null; // prettier-ignore
 }
+// DAS ENDE DER ANKUNFT AM ORT (rein; platz9 A2b, `_ankunftZuletzt` aus `_ankunftUrteil` in stamm/studio-bruecke.js): die Lesung vorher ↔
+// nachher (`.ankunft`) → { zeile, rot } — nur ein NEUES Ende spricht (eine andere Kennung, Sekunde oder Leute-Zahl als vorher); seine
+// Zeile nennt Kennung, Sekunden nach dem Tausch und die Leute im Blick vorher → am Urteil; ROT, wenn weniger Leute stehen als vorher.
+// Band: Gray & Reuter 1993 — ein Wechsel ist erst mit seinem Ende-Ereignis sichtbar, 0 % halb; die Welt danach steht wie kalt geladen
+function ankunftEnde(vor, nach) {
+    const a = nach && nach.ankunft, v = vor && vor.ankunft; // prettier-ignore
+    if (!a || !a.id || (v && v.id === a.id && v.s === a.s && String(v.leute) === String(a.leute))) return { zeile: null, rot: null };
+    if (a.ueberholt) return { zeile: `Ankunft am Ort (${a.id}) überholt von ${a.ueberholt}, die trägt ihr Soll`, rot: null };
+    const [lv, ln] = Array.isArray(a.leute) ? a.leute.map(Number) : [NaN, NaN];
+    const zeile = `Ankunft am Ort (${a.id}) endete ${a.s} s nach dem Tausch, Leute im Blick ${Number.isFinite(lv) ? lv : "?"} → ${Number.isFinite(ln) ? ln : "?"}`; // prettier-ignore
+    return { zeile, rot: Number.isFinite(lv) && Number.isFinite(ln) && ln < lv ? `die Ankunft am Ort (${a.id}) endete mit weniger Leuten im Blick: ${lv} → ${ln} (Soll nachher ≥ vorher)` : null }; // prettier-ignore
+}
 function folgeSchwundUrteil(vor, nach, gewartetMs = 0) {
     const s = vor && nach && !nach.fehlt ? folgeSchwund(vor, nach) : null;
     if (!s) return {};
@@ -480,5 +492,5 @@ if (typeof THREE === "undefined") return { ...roh, ohneThree: true };
 if (!R || !R.info || !R.info.render) return { ...roh, nein: "der Stamm lebt nicht" };
 return { ...roh, bilder: R.info.render.calls, rufe: R._isHeadlessNull ? null : R.info.render.drawCalls, bereit: st.rendererReady === true, lade: typeof r._ladeschirmSteht === "function" && r._ladeschirmSteht(), tausch: !!r._weltTausch, loop: typeof R.getAnimationLoop === "function" ? !!R.getAnimationLoop() : null, verloren: !!st._deviceLost, verdeckt: document.visibilityState === "hidden", leistung: typeof r._leistung === "function" ? r._leistung() : null, glieder: (${gliederDerSeite})(r, ${STROM.glieder}), werkzeug: window.__werkzeugStempel || null, wurf: st._loopErrorCount | 0, wurfWo: typeof r !== "undefined" && r && r._bruchBuch ? [...r._bruchBuch].filter(([t, e]) => /^Loop-Frame-Fehler/.test(t) && e && e.wo).sort((a, b) => b[1].n - a[1].n).slice(0, 3).map(([, e]) => String(e.wo).slice(0, 300)) : [], wurfWas: typeof r !== "undefined" && r && r._bruchBuch ? [...r._bruchBuch].filter(([t, e]) => /^Loop-Frame-Fehler/.test(t) && e && e.wo).sort((a, b) => b[1].n - a[1].n).slice(0, 1).map(([t]) => String(t).slice(0, 400)) : [], weltbild: st._weltbildDa > 0 && st._weltbildDa >= anfang ? +((st._weltbildDa - anfang) / 1000).toFixed(1) : null }; })()`; // prettier-ignore
 
-Object.assign(WERKBANK_NAMEN, { manifestForm, manifestFormWechsel, seiteNennt, dienstVon, folgePlan, folgeLadeGrund, gitRuf, klonWert, GIT_OHNE_HOLEN, gitDa, tauschDiff, blobLegen, gitKennung, GL_FRAGE, EXISTENZ_FRAGE, EXISTENZ_SPERRE, existenzOhneSperre, EXISTENZ_DATEIEN, FRAGE_JE_PROZESS, frageJeProzess, gitZeile, gitBlob, gitObjekte, tauschGebuchtJe, gitText, ladeTafel, folgeGeaendert, blickKlassen, FOLGE_STAND, SCHWUND, folgeSchwund, SCHWUND_BLICK, blickWich, folgeSchwundUrteil, ABGLEICH, schwundFehlt, abgleichPlan, fehltZeile, ABGLEICH_SEITE, folgeStand, BILD_PULS, TUER_WERKZEUGE, werkzeugeFehlen, heilKreist, BILD_NACHWIRKUNG_MS, bildGriff, BILD_PULS_SEITE }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { manifestForm, manifestFormWechsel, seiteNennt, dienstVon, folgePlan, folgeLadeGrund, gitRuf, klonWert, GIT_OHNE_HOLEN, gitDa, tauschDiff, blobLegen, gitKennung, GL_FRAGE, EXISTENZ_FRAGE, EXISTENZ_SPERRE, existenzOhneSperre, EXISTENZ_DATEIEN, FRAGE_JE_PROZESS, frageJeProzess, gitZeile, gitBlob, gitObjekte, tauschGebuchtJe, gitText, ladeTafel, folgeGeaendert, blickKlassen, FOLGE_STAND, SCHWUND, folgeSchwund, SCHWUND_BLICK, blickWich, ankunftEnde, folgeSchwundUrteil, ABGLEICH, schwundFehlt, abgleichPlan, fehltZeile, ABGLEICH_SEITE, folgeStand, BILD_PULS, TUER_WERKZEUGE, werkzeugeFehlen, heilKreist, BILD_NACHWIRKUNG_MS, bildGriff, BILD_PULS_SEITE }); // prettier-ignore
 module.exports = { binden: () => { ({ ANKUNFT_FRIST_S, BRUCH_STAND_JS, FOLGE_BEREIT, FOLGE_OHNE_WELT, REITER_SEITE, STAMM_BUCH, STIMME_BLICK, STROM, TAUSCH_NAHT, ableitungZu, blobRoh, fadenBuch, folgeBereit, fs, gliederDerSeite, kaltBuecher, kernVon, leseRuf, path, root, seitenTeile, sleep, stammLib, stromSeite, weltStudioSeiten, wurzelBuecher } = WERKBANK_NAMEN); } }; // prettier-ignore

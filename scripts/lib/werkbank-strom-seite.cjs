@@ -2,7 +2,7 @@
 // werkbank-strom-seite.cjs — ein Teil der Werkbank (scripts/werkbank.cjs lädt die Teile der Reihe nach, jeder legt seine Namen in
 // werkbank-namen.cjs und bindet die der anderen, bevor ein Griff läuft): stromSeite · unterStimme · ableitungUrteil · stromUrteil · STROM · nachreichImpuls
 const WERKBANK_NAMEN = require("./werkbank-namen.cjs");
-let { ANKUNFT_FRIST_S, BRUCH_STAND_JS, PORT, SCHWUND, SPROSSE_BRUCH, WL, attrappeAn, autorName, blickKlassen, folgeUrteil, kopfKann, masseWechsel, nebenRuf, reflexEnde, rufGlied, rufTuer, rufe, selbsttestTuer, sleep, sprossenWechsel, stimmeNeu, werkbankRuf, zeugenBuchen } = WERKBANK_NAMEN; // prettier-ignore
+let { ANKUNFT_FRIST_S, BRUCH_STAND_JS, ankunftEnde, PORT, SCHWUND, SPROSSE_BRUCH, WL, attrappeAn, autorName, blickKlassen, folgeUrteil, kopfKann, masseWechsel, nebenRuf, reflexEnde, rufGlied, rufTuer, rufe, selbsttestTuer, sleep, sprossenWechsel, stimmeNeu, werkbankRuf, zeugenBuchen } = WERKBANK_NAMEN; // prettier-ignore
 
 // je Grund EINE Zeile (rein): die Zahl der Meldungen und die erste
 const bruchFremdZeilen = (l) => { const je = new Map(); for (const [g, z] of l) (je.get(g) || je.set(g, []).get(g)).push(z); return [...je].map(([g, zs]) => `der Betrieb (${g}), nicht der Kopf: ${zs.length} Meldung${zs.length > 1 ? "en" : ""} — ${zs[0].replace(/^Bruch-Buch: /, "").slice(0, 160)}`); }; // prettier-ignore
@@ -222,7 +222,7 @@ const weltStimme = async (gewartetMs = 0) => {
     return a.ergebnis;
 };
 const weltStimmeLesen = async () => {
-    const a = await nebenRuf(`const ableitung = await (${ableitungZu})(0, ${JSON.stringify(SCHWUND.baut)}); return { ...${BRUCH_STAND_JS}, ableitung, wurf: window.__werkWurf || null, sprossen: [...(r._sprossenStand || new Map())].map(([id, s]) => [id, s.schweigt ? 'STILL: ' + s.schweigt : s.rot.join(', ')]), masse: [...(r._sprossenStand || new Map())].map(([id, s]) => [id, (s.masse || []).map((m) => [m.wort, m.wert, m.einheit || ''])]), strom: await (${stromSeite})(${STROM.bilder}, ${STROM.fensterMs}, ${blickKlassen}, null, ${gliederDerSeite}).catch((e) => ({ fehlt: 'die Lesung warf: ' + String(e && e.message || e).slice(0, 160) })) };`); // prettier-ignore
+    const a = await nebenRuf(`const ableitung = await (${ableitungZu})(0, ${JSON.stringify(SCHWUND.baut)}); return { ...${BRUCH_STAND_JS}, ableitung, ankunft: r._ankunftZuletzt || null, wurf: window.__werkWurf || null, sprossen: [...(r._sprossenStand || new Map())].map(([id, s]) => [id, s.schweigt ? 'STILL: ' + s.schweigt : s.rot.join(', ')]), masse: [...(r._sprossenStand || new Map())].map(([id, s]) => [id, (s.masse || []).map((m) => [m.wort, m.wert, m.einheit || ''])]), strom: await (${stromSeite})(${STROM.bilder}, ${STROM.fensterMs}, ${blickKlassen}, null, ${gliederDerSeite}).catch((e) => ({ fehlt: 'die Lesung warf: ' + String(e && e.message || e).slice(0, 160) })) };`); // prettier-ignore
     return a;
 };
 // DAS DELTA DER STRÖMUNG (rein): zwei Lesungen `stromSeite` (vor, nach) und der Tausch (`o`: `neuGeladen`, `neuLaden` der Grund) →
@@ -322,6 +322,10 @@ function tauschUrteil(vor, nach, o, kann, eigen, ich, spaet = false) {
     const steht = (x) => x.startsWith("das Bild nach dem Tausch");
     if (ab.imBau) (strom.zeilen.push(...strom.rot.filter((x) => !steht(x)).map((x) => "  OFFEN (an einer Welt im Bau) " + x)), (strom.rot = strom.rot.filter(steht))); // prettier-ignore
     if (ab.rot) strom.rot.push(ab.rot);
+    // (platz9, A2b) das Ende der Ankunft am Ort steht in der Antwort des Tauschs, mit Leuten im Blick vorher → am Urteil; weniger ist ROT
+    const an = ankunftEnde(vor, nach);
+    if (an.zeile) strom.zeilen.splice(2, 0, "  " + an.zeile);
+    if (an.rot) strom.rot.push(an.rot);
     return { strom, ab, rot: [...alle.filter((z) => !fremdAkt(z)), ...strom.rot], fremd: alle.filter(fremdAkt) };
 }
 // (ankunft2, A23) vor dem Rot-Ende der Strömung: das Rot steht am Zug (`stimmeRot`), und `vorEnde` (der Beleg des Rufers) läuft, bevor der
@@ -492,4 +496,4 @@ async function nervSelbsttest() {
 }
 
 Object.assign(WERKBANK_NAMEN, { bruchFremdZeilen, stimmeOffen, STROM, gliederDerSeite, stromSeite, inhaltZeile, seitenStimmeSeite, STIMME_BLICK, ableitungZu, ABLEITUNG_BLICK, WACHE_SCHNITT, ableitungWarten, ableitungAbwarten, weltStimme, weltStimmeLesen, stromDerTuer, stromKann, stromGlieder, stromUrteil, ableitungUrteil, tauschUrteil, stimmeRotEnde, unterStimme, nachreichImpuls, nachreichZeilen, nachreichLauf, nachreichRot, nervGlied, grenzName, nervZeilen, nervWo, nervDateien, nervEigen, nervBefehlszeile, nervSelbsttest }); // prettier-ignore
-module.exports = { binden: () => { ({ ANKUNFT_FRIST_S, BRUCH_STAND_JS, PORT, SCHWUND, SPROSSE_BRUCH, WL, attrappeAn, autorName, blickKlassen, folgeUrteil, kopfKann, masseWechsel, nebenRuf, reflexEnde, rufGlied, rufTuer, rufe, selbsttestTuer, sleep, sprossenWechsel, stimmeNeu, werkbankRuf, zeugenBuchen } = WERKBANK_NAMEN); } }; // prettier-ignore
+module.exports = { binden: () => { ({ ANKUNFT_FRIST_S, BRUCH_STAND_JS, ankunftEnde, PORT, SCHWUND, SPROSSE_BRUCH, WL, attrappeAn, autorName, blickKlassen, folgeUrteil, kopfKann, masseWechsel, nebenRuf, reflexEnde, rufGlied, rufTuer, rufe, selbsttestTuer, sleep, sprossenWechsel, stimmeNeu, werkbankRuf, zeugenBuchen } = WERKBANK_NAMEN); } }; // prettier-ignore

@@ -1591,12 +1591,13 @@ class AnazhRealm_speicher_laden {
     // mit dem Prototyp als `this`, sein Speicher `_dslPositionsCache` rief nach dem Tausch `far_player` auf einem Zustand, den es
     // nicht gibt (Selbsttest blind). Trägt er Stand, bricht der Tausch beim Namen, bevor die alte Welt geht.
     _weltAbschied() {
+        // Gray & Reuter 1993: ein Wechsel gilt erst an seinem Ende-Ereignis, 0 % halb — die Ankunft danach endet mit ihren Leuten im Blick
         const P = AnazhRealm.prototype;
         const stand = Object.getOwnPropertyNames(P).filter((k) => {
             const d = Object.getOwnPropertyDescriptor(P, k);
             return "value" in d && typeof d.value !== "function";
         });
-        if (stand.length) throw new Error(`der Prototyp trägt Stand (${stand.join(", ")})`);
+        if (stand.length) throw new Error(`der Prototyp trägt Stand (${stand.join(", ")}) — der Abschied hält, die Welt bleibt ganz`);
         const alt = this.state;
         const G = AnazhRealm.WELT_GRENZE;
         const S = this._seite;
