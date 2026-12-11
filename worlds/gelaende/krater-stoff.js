@@ -12,12 +12,21 @@
             const P = globalThis.__planetCore;
             const A = wirt.constructor;
             const L0 = wirt._gelaende();
-            const F = P.kraterForm(dM, 9.81);
-            const k = { x: 0, z: 0, dM, tiefeM: F.tiefeM, randM: F.randM, bergM: F.bergM || 0, komplex: F.komplex ? 1 : 0, frisch: 1 };
+            // die Lage wie der Satz `krater`: der nächste einfache frische Napf ≥ dM auf dem Planeten, der Teil steht auf ihm und
+            // seine Krater rechnet derselbe Kern (planet-core `kraterDesOrts`, B17) — nie eine gelegte Liste
             const T0 = L0.ort.teil;
-            const teil = Object.assign({}, T0, { delta: Object.assign({}, T0 && T0.delta, { krater: [k] }) });
+            const samen = (T0 && T0.samen) || "studio";
+            const rad = 180 / Math.PI;
+            const z0 = P.planetKraterNaechst(P.kraterPlan(samen, 9.81), 0.3, 0.2, 0, 12800, {
+                frischMin: P.KRATER.frischWahl,
+                dMinM: dM,
+                tiefeMaxM: 1e9,
+            });
+            if (!z0) throw new Error("krater-stoff: kein Napf ≥ " + dM + " m auf dem Planeten " + samen);
+            const teil = { samen, version: P.VERSION, breite: z0.breite * rad, laenge: z0.laenge * rad, zeitMa: 0, delta: T0 && T0.delta };
+            const k = P.kraterDesOrts(teil).reduce((a, c) => (Math.hypot(c.x, c.z) < Math.hypot(a.x, a.z) ? c : a));
             const L = Object.assign(Object.create(Object.getPrototypeOf(L0)), L0, { ort: Object.assign({}, L0.ort, { teil }) });
-            const R = dM / 2;
+            const R = k.dM / 2;
             const kachel = 32;
             const m = 17;
             const n = m * m;
@@ -45,13 +54,13 @@
             let kacheln = 0;
             for (const [ux, uz] of [[1, 0], [0, 1], [-1, 0], [0, -1]])
                 for (let d = 0; d < 4 * R; d += kachel) {
-                    const x0 = ux * (d + kachel / 2) - kachel / 2;
-                    const z0 = uz * (d + kachel / 2) - kachel / 2;
-                    const { Pp, s } = lauf(L, x0, z0, 0);
-                    const o = lauf(L0, x0, z0, 1).s;
+                    const x0 = k.x + ux * (d + kachel / 2) - kachel / 2;
+                    const zk = k.z + uz * (d + kachel / 2) - kachel / 2;
+                    const { Pp, s } = lauf(L, x0, zk, 0);
+                    const o = lauf(L0, x0, zk, 1).s;
                     kacheln++;
                     for (let i = 0; i < n; i++) {
-                        const rho = Math.hypot(Pp[3 * i], Pp[3 * i + 2]) / R;
+                        const rho = Math.hypot(Pp[3 * i] - k.x, Pp[3 * i + 2] - k.z) / R;
                         // Ringe: 0 innen (< 1 R) · 1 die Decke 1–2 R · 2 der Saum 2–3 R · 3 jenseits 3 R · 4 jenseits verändert · 5 ohne Krater
                         const b = rho < 1 ? 0 : rho < 2 ? 1 : rho < 3 ? 2 : 3;
                         ring[b]++;
@@ -62,7 +71,7 @@
                 }
             const pct = (b, z) => +((100 * voll[b]) / z).toFixed(1);
             const alle = ring[0] + ring[1] + ring[2] + ring[3];
-            return { dM, kacheln, innen: pct(0, ring[0]), ring1bis2: pct(1, ring[1]), ring2bis3: pct(2, ring[2]), jenseits3: pct(3, ring[3]), jenseits3veraendert: pct(4, ring[3]), ohneKrater: pct(5, alle), msJeKachel: +(zeit[0] / kacheln).toFixed(2), msOhneKrater: +(zeit[1] / kacheln).toFixed(2) }; // prettier-ignore
+            return { dM: +k.dM.toFixed(0), kacheln, innen: pct(0, ring[0]), ring1bis2: pct(1, ring[1]), ring2bis3: pct(2, ring[2]), jenseits3: pct(3, ring[3]), jenseits3veraendert: pct(4, ring[3]), ohneKrater: pct(5, alle), msJeKachel: +(zeit[0] / kacheln).toFixed(2), msOhneKrater: +(zeit[1] / kacheln).toFixed(2) }; // prettier-ignore
         });
     }
     window.__kraterStoff = Object.freeze({ stoff });
