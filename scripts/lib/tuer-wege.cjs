@@ -449,7 +449,58 @@ async function dsl(T, b) {
     return Object.assign({ dsl: Object.assign({ program: p }, e) }, e.fehler ? { fehler: `dsl: ${e.fehler}` } : {});
 }
 
-const WEGE = Object.freeze({ "/reise": reise, "/reise-erst": reiseErst, "/reise-steht": reiseSteht, "/fahrt": fahrt, "/dsl": dsl });
+// ── /satz ── (A40): ein Satz des Spiels als Griff — durch das EINE Tor des Chats (`chatSatzReise`, dieselbe Wahl wie
+// `_chatDispatchLegacyCommand`), nur wenn sein Muster `reise: true` trägt; ob ein Satz reist, sagt der Satz, hier steht keine Liste.
+// Der Text kommt nie als Code in die Seite: eine Zeile, ≤ 200 Zeichen, die Muster des Spiels sind die Erlaubt-Liste (OWASP 2021).
+const SATZ_BAND = Object.freeze({ zeichen: 200, laufS: 25, standM: 1 });
+function satzPruefen(satz) {
+    if (typeof satz !== "string") return "der Satz ist kein Text";
+    const t = satz.trim();
+    if (!t) return "der Satz ist leer";
+    if (/[\r\n]/.test(t)) return "der Satz trägt mehr als eine Zeile";
+    if (t.length > SATZ_BAND.zeichen) return `der Satz trägt ${t.length} Zeichen > ${SATZ_BAND.zeichen}`;
+    return null;
+}
+// in der Seite: Lage vorher, der Satz durch das Tor (seine Chat-Zeilen gesammelt und übersetzt), sein Lauf bis zur Frist, Lage nachher
+const SATZ_LAUF = async ([satz, laufMs]) => {
+    const R = typeof r !== "undefined" ? r : null; // eslint-disable-line no-undef
+    if (!R || typeof R.chatSatzReise !== "function") return { fehler: "die Seite trägt das Tor des Satzes nicht (chatSatzReise)" };
+    const lage = () => { const p = st.playerMesh.position; return [+p.x.toFixed(1), +p.y.toFixed(1), +p.z.toFixed(1)]; }; // eslint-disable-line no-undef
+    const zeilen = [];
+    const append = (z) => zeilen.push(Array.isArray(z) ? { k: z[0], t: R.constructor._tIn("de", z[0], z[1]) } : { t: String(z) });
+    const vorher = lage();
+    const t0 = performance.now();
+    const w = R.chatSatzReise(satz, append);
+    if (w.fehler) return { fehler: w.fehler, satz: w.satz || null };
+    let frist = false;
+    if (w.lauf && typeof w.lauf.then === "function")
+        await Promise.race([w.lauf.catch(() => null), new Promise((ja) => setTimeout(() => ja((frist = true)), laufMs))]);
+    return { satz: w.satz, zeilen: zeilen.slice(0, 24), vorher, nachher: lage(), laufS: +((performance.now() - t0) / 1000).toFixed(1), frist };
+};
+// der Zeuge der Reise: ein Satz mit `reise: true`, der ohne Absage antwortet und den Spieler doch nicht bewegt, reist nicht
+function satzReisteNicht(e) {
+    const absage = (e.zeilen || []).some((z) => /ohne-ort|fehler/.test(z.k || ""));
+    const weg = Math.hypot(e.nachher[0] - e.vorher[0], e.nachher[2] - e.vorher[2]);
+    return !absage && !e.frist && weg < SATZ_BAND.standM ? `der Satz „${e.satz}“ reist nicht (Weg ${weg.toFixed(1)} m < ${SATZ_BAND.standM} m, keine Absage)` : null; // prettier-ignore
+}
+async function satz(T, b) {
+    const nein = satzPruefen(b.satz);
+    if (nein) return { fehler: `satz: ${nein}` };
+    const t0 = Date.now();
+    const e = (await T.page.evaluate(SATZ_LAUF, [b.satz.trim(), 1000 * SATZ_BAND.laufS]).catch((x) => ({ fehler: String(x.message).split("\n")[0] }))) || { fehler: "die Seite antwortete nicht" }; // prettier-ignore
+    if (e.fehler) {
+        T.log(`satz „${b.satz}“ → VERWEIGERT ${e.fehler}`);
+        return { satz: e, fehler: `satz: ${e.fehler}` };
+    }
+    const absage = (e.zeilen || []).find((z) => /ohne-ort|fehler/.test(z.k || ""));
+    const steht = absage ? null : await reiseSteht(T, { datei: b.datei, warteS: Math.max(1, WEGE_BAND.warteMaxS - e.laufS) });
+    Object.assign(e, { stehtS: +((Date.now() - t0) / 1000).toFixed(1), offen: steht ? steht.offen : null, bild: steht ? steht.datei || null : null }); // prettier-ignore
+    const zeuge = absage ? `das Spiel sagte ab: ${absage.t}` : satzReisteNicht(e);
+    T.log(`satz „${b.satz}“ → ${e.satz} · ${e.vorher.join(",")} → ${e.nachher.join(",")} · steht nach ${e.stehtS} s${zeuge ? ` · ROT ${zeuge}` : ""}`); // prettier-ignore
+    return Object.assign({ satz: e }, zeuge ? { fehler: `satz: ${zeuge}` } : {});
+}
+
+const WEGE = Object.freeze({ "/reise": reise, "/reise-erst": reiseErst, "/reise-steht": reiseSteht, "/fahrt": fahrt, "/dsl": dsl, "/satz": satz }); // prettier-ignore
 
 // DER SELBSTTEST (node, Millisekunden): die Wege gegen eine gestellte Tür — die Reise ist EINE Schau mit zwei Schirmen ohne HUD, die
 // Fahrt am Ort je Schritt EIN Bild im Akt und keine Schau, am fernen Ort EINE Schau mit der Fahrt in ihr; das Ding der Bahn ist Text,
@@ -587,4 +638,34 @@ async function wegeSelbsttest() {
     return f;
 }
 
-module.exports = { WEGE, WEGE_BAND, BAHN_DING, wegeSelbsttest, dslAusWorten, dslProgrammPruefen };
+// DER SELBSTTEST DES SATZES (A40, node): die ECHTE Tafel des Tors aus dem Stamm (`welt` = ein Spiel aus `stammLib.ladeKlasse`) — die
+// Reise-Sätze wählen ein Muster mit Marke, jeder System-Akt wird vor seinem Lauf verweigert, ein falscher Text fällt vor der Seite, der
+// Weg nennt Ort und Akt, der Zeuge sieht einen Satz, der nicht reist; die Mutante „jeder Satz reist“ MUSS rot werden.
+async function satzSelbsttest(welt) {
+    const f = [];
+    const tafel = welt.chatSystemPatterns;
+    const reist = (t, T = tafel) => !welt.chatSatzReise(t, null, T).fehler;
+    for (const t of ["krater", "Krater", "reise 47 8", "reise 47 N 8 O 2 ma", "​krater "]) if (!reist(t)) f.push(`„${t}“ reist nicht`);
+    const SYSTEM = ["speichere zustand", "lade zustand", "lade datei x", "wechsle zu x", "lösche welt x", "optimiere physik", "behebe physik-tunneling", "reise heim", "aktiviere version 2", "spawne neue welt", "liste welten"]; // prettier-ignore
+    const offenSys = SYSTEM.filter((t) => welt._chatSatzWahl(welt._chatSatzNorm(t), tafel) && reist(t));
+    if (offenSys.length) f.push(`System-Akte über den Griff: ${offenSys.join(" · ")}`);
+    const ohneTor = SYSTEM.filter((t) => !welt._chatSatzWahl(welt._chatSatzNorm(t), tafel));
+    if (ohneTor.length > 3) f.push(`${ohneTor.length} System-Sätze treffen das Tor gar nicht (die Probe misst nichts): ${ohneTor.join(" · ")}`);
+    if (tafel.filter((p) => p.reise === true).length !== 2) f.push(`Muster mit Marke ${tafel.filter((p) => p.reise === true).length} ≠ 2`);
+    const mutante = tafel.map((p) => Object.assign({}, p, { reise: true }));
+    if (!SYSTEM.some((t) => reist(t, mutante))) f.push("die Mutante „jeder Satz reist“ blieb still");
+    for (const m of [42, "", "  ", "krater\nspeichere zustand", "x".repeat(SATZ_BAND.zeichen + 1)]) if (!satzPruefen(m)) f.push(`die Mutante ${JSON.stringify(m).slice(0, 30)} fiel nicht`); // prettier-ignore
+    const rufe = [];
+    const stub = (antwort) => ({ log: () => {}, abgebrochen: () => false, innen: async (w, b) => (rufe.push(w), { datei: b.datei }), page: { evaluate: async (fn) => (fn === SATZ_LAUF ? antwort : {}) } }); // prettier-ignore
+    const gut = await satz(stub({ satz: "krater", zeilen: [{ k: "chat.befehl.krater.weg", t: "Krater 3 km" }], vorher: [0, 0, 0], nachher: [9000, 40, 120], laufS: 4, frist: false }), { satz: "krater" }); // prettier-ignore
+    if (gut.fehler || gut.satz.stehtS == null || rufe[0] !== "/schirm") f.push(`satz krater: ${JSON.stringify(gut).slice(0, 160)}`);
+    const still = await satz(stub({ satz: "krater", zeilen: [], vorher: [5, 0, 5], nachher: [5, 0, 5], laufS: 1, frist: false }), { satz: "krater" }); // prettier-ignore
+    if (!/reist nicht/.test(still.fehler || "")) f.push(`der Zeuge schwieg: ${JSON.stringify(still).slice(0, 120)}`);
+    const ab = await satz(stub({ satz: "krater", zeilen: [{ k: "chat.befehl.reise.ohne-ort", t: "kein Krater" }], vorher: [5, 0, 5], nachher: [5, 0, 5], laufS: 1 }), { satz: "krater" }); // prettier-ignore
+    if (!/sagte ab/.test(ab.fehler || "") || rufe.length !== 2) f.push(`die Absage: ${JSON.stringify(ab).slice(0, 120)}`);
+    const nein = await satz(stub({ fehler: "x" }), { satz: "krater\nx" });
+    if (!/eine Zeile/.test(nein.fehler || "")) f.push(`der Text vor der Seite: ${JSON.stringify(nein)}`);
+    return { f, faelle: 5 + SYSTEM.length + 1 + 1 + 5 + 4, system: SYSTEM.length - offenSys.length, ohneTor };
+}
+
+module.exports = { WEGE, WEGE_BAND, BAHN_DING, wegeSelbsttest, dslAusWorten, dslProgrammPruefen, satzPruefen, satzSelbsttest, SATZ_BAND };

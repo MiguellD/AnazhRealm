@@ -752,12 +752,7 @@ class AnazhRealm_feld_leben {
         // Chat-Naht: ZWSP/BOM/Weird-Spaces killen sonst exakte Patterns
         // (Sonde: „werde wolf" → Unbekannt, Suggest aber „werde wolf").
         // Suffix-Müll nach kanonischem Suggest: siehe Legacy-Dispatch (hierblwv).
-        command = String(command || "")
-            .normalize("NFC")
-            .replace(/[\u200B-\u200D\uFEFF]/g, "")
-            .replace(/[\u00A0\u202F\u2007]/g, " ")
-            .replace(/\s+/g, " ")
-            .trim();
+        command = this._chatSatzNorm(command);
         const parts = command.toLowerCase().split(" ");
         const chatInput = document.getElementById("chat-input");
         const appendChatOutput = (zeile) => this._chatEcho(zeile);
@@ -1127,18 +1122,55 @@ class AnazhRealm_feld_leben {
     // berührt das System-IO nie.
     _chatDispatchLegacyCommand(command, parts, appendChatOutput) {
         void parts;
-        const t = String(command || "").trim();
-        for (const p of this.chatSystemPatterns) {
-            const m = t.match(p.re);
-            if (!m) continue;
-            try {
-                this._chatBefehlLauf(p, p.run(m, appendChatOutput));
-            } catch (err) {
-                appendChatOutput(["chat.fehler.system", { fehler: err.message || err }]);
-            }
-            return;
-        }
+        const w = this._chatSatzWahl(command);
+        if (w) return void this._chatSatzLauf(w, appendChatOutput);
         this._chatHandleConversationalFallback(command, appendChatOutput);
+    }
+
+    /** Die Naht jedes Satzes: ZWSP/BOM/Weird-Spaces fallen, Leerraum wird einer — der Chat und der Griff `satz` teilen sie. */
+    _chatSatzNorm(s) {
+        return String(s || "")
+            .normalize("NFC")
+            .replace(/[​-‍﻿]/g, "")
+            .replace(/[   ]/g, " ")
+            .replace(/\s+/g, " ")
+            .trim();
+    }
+
+    /** Die EINE Wahl des Tors (Fowler 2002, Front Controller: ein Handler je Anfrage): das erste Muster der Tafel, das trifft. */
+    _chatSatzWahl(command, tafel = this.chatSystemPatterns) {
+        const t = String(command || "").trim();
+        for (const p of tafel) {
+            const m = t.match(p.re);
+            if (m) return { p, m };
+        }
+        return null;
+    }
+
+    _chatSatzLauf({ p, m }, append) {
+        try {
+            const lauf = p.run(m, append);
+            this._chatBefehlLauf(p, lauf);
+            return lauf;
+        } catch (err) {
+            append(["chat.fehler.system", { fehler: err.message || err }]);
+            return null;
+        }
+    }
+
+    /**
+     * Der Griff `satz` (A40): ein Satz des Spiels von der Werkbank, durch DIESELBE Wahl wie der Chat. Er läuft nur, wenn sein
+     * Muster `reise: true` trägt — die Erlaubt-Liste steht am Satz selbst (OWASP Injection Prevention 2021: allow-list, nie
+     * deny-list); Welt-Wechsel, Datei-IO, Rollback und Physik tragen keine Marke und bleiben dem Griff verschlossen.
+     */
+    chatSatzReise(command, append, tafel = this.chatSystemPatterns) {
+        const satz = this._chatSatzNorm(command);
+        const w = this._chatSatzWahl(satz, tafel);
+        if (!w) return { fehler: `„${satz}“ trifft kein Muster des Tors` };
+        if (w.p.reise !== true)
+            return { fehler: `„${w.p.example}“ ist ein Akt des Systems — der Griff satz reist nur`, satz: w.p.example };
+        if (append) append(`> ${satz}`);
+        return { satz: w.p.example, lauf: append ? this._chatSatzLauf(w, append) : null };
     }
 
     // Ein System-Befehl darf asynchron laufen (die Gewähr wartet auf grantCapability): sein Promise bricht nie still — das
@@ -1381,6 +1413,7 @@ class AnazhRealm_feld_leben {
                 // Sprosse 2 nennt die Pi-Skalierung an Meteor Crater, Ries und Chicxulub (`kraterVorbildAbw`).
                 example: "krater",
                 re: /^krater$/i,
+                reise: true,
                 run: (m, append) => {
                     const teil = this._gelaende().ort.teil;
                     const samen = this._planetSamen();
@@ -1672,6 +1705,7 @@ class AnazhRealm_feld_leben {
                 // DIE ZEIT IN JAHREN (Karte 2 planet.zeit.klimageschichte#1): die Zeit trägt eine Einheit — „a“ Jahre, „ka“ Jahrtausende,
                 // ohne oder „ma“ Millionen Jahre („reise 47 8 100 a“: derselbe Ort nach hundert Jahren der Treibhaus-Drift)
                 example: "reise <Breite> <Länge> [<Zeit in Ma | n a | n ka>]",
+                reise: true,
                 re: /^reise\s+(-?\d{1,3}(?:[.,]\d+)?)\s*°?\s*([NS])?\s+(-?\d{1,3}(?:[.,]\d+)?)\s*°?\s*([OEW])?(?:\s+([+-]?\d{1,9})\s*(a|ka|ma)?)?$/i,
                 run: (m, append) => {
                     const zahl = (s) => Number(String(s).replace(",", "."));
