@@ -4242,6 +4242,29 @@ AnazhRealm.ankunftNachUrteil = (A, offen, s) => {
     for (const k in offen) if (offen[k] > 0 && A.nach[k] == null && !G[k]) ((G[k] = true), raus.push(k));
     return raus;
 };
+// DIE SCHULD DER LEUTE (A2b, rein, O(Orte)): `orte` die Siedlungen, deren Leute vor einer Ankunft am Ort lebten ({ key, ox, oz }),
+// `S` ihre Karte jetzt (Map oder null), der Spieler bei `px`/`pz`, `nah` der Nah-Ring → wie viele davon im Ring noch nicht wieder
+// leben. Die Ankunft ist erst mit ihrem Ende-Ereignis da (Gray & Reuter 1993); verlässt der Spieler den Ring, fällt die Schuld mit ihm.
+// `imBlick(s)` (optional): eine wieder registrierte Siedlung, deren Plan nicht im Blick steht, schuldet nichts — ihr Werk geht nur am
+// Tor des Blicks (`BAUER_BLICK.bewohner`), sonst hielte eine Siedlung im Rücken die Ankunft ohne Ende offen
+AnazhRealm.ankunftLeuteSchuld = (orte, S, px, pz, nah, imBlick) => {
+    let n = 0;
+    for (const o of orte) {
+        if ((o.ox - px) ** 2 + (o.oz - pz) ** 2 > nah * nah) continue;
+        const s = S && S.get(o.key);
+        if (!s || (!s.lebt && (!imBlick || imBlick(s)))) n++;
+    }
+    return n;
+};
+// DER NERV LEUTE (rein; Kubernetes RollingUpdate 2025: maxUnavailable 25 % — nach dem Wechsel stehen ≥ 75 % der Leute, die davor
+// standen): die Gesehenen vorher/nachher und die Schuld am Urteil → null (hält) oder der Grund
+AnazhRealm.ANKUNFT_LEUTE_HALTEN = 0.75;
+AnazhRealm.ankunftLeuteHaelt = (vorher, nachher, schuld) =>
+    schuld > 0
+        ? `${schuld} Siedlungen im Ring leben nicht wieder`
+        : nachher < AnazhRealm.ANKUNFT_LEUTE_HALTEN * vorher
+          ? `Gesehene ${vorher} → ${nachher} (Soll ≥ ${Math.ceil(AnazhRealm.ANKUNFT_LEUTE_HALTEN * vorher)})`
+          : null;
 AnazhRealm.ANKUNFT_GEDAECHTNIS = 6;
 // DIE ART EINER NEUEN ANKUNFT (rein; platz4 9.12., B1 „Ankunft 46 bis 133 s“): die letzte Ankunft `U` ({ art, welt, steht }) und der
 // Takt ({ weltbildDa, welt, sprung, tausch }) → "laden" · "welt" · "sprung" · "tausch" oder null (dieselbe Ankunft läuft). Ein Tausch

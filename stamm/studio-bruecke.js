@@ -241,6 +241,11 @@ class AnazhRealm_studio_bruecke {
         // der Zähler der render()-Aufrufe nur über die EINE Marke (gate:pipeline-constitution G7, bild-kosten `_gpuKehrausMarke`)
         const marke = () => this._gpuKehrausMarke();
         let [frame, bilder, rufe, blicke] = [marke(), 0, 0, 0];
+        // KAM WÄHREND DER NAHT EINE ANKUNFT AM ORT (A2b, OMEN 11.12.: der Zug dirigent-takt · siedlung-bewohner · studio-bruecke ·
+        // speicher-laden stand „Naht studio-bruecke HALB · Boden 43 → 0“ — das letzte Buch des Zugs nahm die Welt, die Naht des
+        // ersten urteilte ihren Boden), gehört der Boden ihr: sie hat Frist und Urteil (`_ankunftUrteil`), die Naht urteilt nur Bilder
+        const ankunft = () => this._ankunftSoll || this._ankunftZuletzt || null;
+        const ankunftVor = ankunft();
         const blick = () => {
             const f = marke();
             if (f !== frame) {
@@ -260,7 +265,7 @@ class AnazhRealm_studio_bruecke {
                 ? null
                 : !rufe
                   ? `0 Zeichen-Rufe in ${bilder} Bildern`
-                  : bodenVor > 0 && !boden
+                  : bodenVor > 0 && !boden && ankunft() === ankunftVor
                     ? `kein Chunk des Bodens (vorher ${bodenVor})`
                     : null;
             // DIE LEUTE STEHEN GANZ (bewohner22, `_bewohnerHalb`): stehen nach dem Tausch mehr Leute mit Füßen oder Hüfte im Boden als
@@ -3981,11 +3986,39 @@ class AnazhRealm_studio_bruecke {
         // DER STAND REIST GANZ (fluss17): dieselbe Welt kommt an — was ihr Stand an Bauten trug (`_standBauten`), trägt er danach.
         // Gemerkt je Bau Art und Ort, VOR dem Abschied; geurteilt im ersten ruhigen Takt der neuen Ankunft (`_ankunftUrteil`,
         // `_weltStandTakt`) — ein Verlust ist ein Bruch beim Namen. Das Feld entsteht nach dem Abschied (er nimmt jedes Feld am Wirt).
-        const soll = this._standBauten().map((e) => AnazhRealm._standBauWort(e));
+        // DIE ÜBERHOLTE ANKUNFT (A2b, OMEN 11.12.: drei Macher tauschen an einer Tür, die Ankunft „planet“ kam 40 s in die von
+        // speicher-laden und maß Leute 0 → 3 statt der Welt davor): ist eine Ankunft noch offen, trägt die neue ihr Soll weiter —
+        // Bauten und Leute der Welt VOR beiden (Gray & Reuter 1993: eine abgebrochene Transaktion hinterlässt den Zustand davor)
+        const offen = this._ankunftSoll && this._ankunftSoll.leute ? this._ankunftSoll : null;
+        const soll = offen ? offen.soll : this._standBauten().map((e) => AnazhRealm._standBauWort(e));
+        // DIE LEUTE REISEN MIT (A2b): die Siedlungen, deren Leute lebten, und die Gesehenen — die Ankunft endet erst, wenn sie
+        // wieder leben (`ankunftLeuteSchuld` hält `_bewohnerBlickOffen` und damit den ruhigen Takt offen), das Urteil misst sie
+        const orte = [];
+        for (const S of this._bewohnerSiedlungen ? this._bewohnerSiedlungen.values() : [])
+            if (S.lebt) orte.push({ key: S.key, ox: S.ox, oz: S.oz });
+        const leute = offen ? offen.leute : { orte, vorher: this._bewohnerGesehen() };
+        const zuletzt = offen ? { id: offen.id, ueberholt: id } : this._ankunftZuletzt || null;
+        const t0 = performance.now();
         this.saveState();
         await this._weltWechsel(w, id);
-        this._ankunftSoll = { id, soll };
+        // (der Abschied nimmt jedes Feld am Wirt: das letzte Urteil reist mit, die Folge liest es)
+        if (zuletzt) this._ankunftZuletzt = zuletzt;
+        this._ankunftSoll = { id, soll, leute, t0 };
         return w;
+    }
+    // die Schuld der Leute der laufenden Ankunft am Ort (0 ohne sie)
+    _ankunftLeuteSchuld() {
+        const A = this._ankunftSoll;
+        const p = this.state.playerMesh && this.state.playerMesh.position;
+        if (!A || !A.leute || !A.leute.orte.length || !p) return 0;
+        return AnazhRealm.ankunftLeuteSchuld(
+            A.leute.orte,
+            this._bewohnerSiedlungen,
+            p.x,
+            p.z,
+            AnazhRealm.AUTO_SETTLEMENT.nearM,
+            (s) => !s.plan || this._bewohnerPlanImBlick(s) // (ohne Plan ist sie nicht ganz registriert: sie schuldet)
+        );
     }
     // Art und Ort eines Baus des Stands (auf den Dezimeter: die Kennung wechselt mit jedem Laden, der Ort nie)
     static _standBauWort(e) {
@@ -3995,8 +4028,20 @@ class AnazhRealm_studio_bruecke {
     // Bruch beim Namen (Art, Ort) — gerufen im ersten ruhigen Takt nach ihr (`_weltStandTakt`), einmal je Ankunft.
     _ankunftUrteil() {
         const A = this._ankunftSoll;
-        this._ankunftSoll = null;
         if (!A) return 0;
+        const schuld = this._ankunftLeuteSchuld();
+        this._ankunftSoll = null;
+        if (A.leute) {
+            const nachher = this._bewohnerGesehen();
+            this._ankunftZuletzt = {
+                id: A.id,
+                s: Math.round(performance.now() - A.t0) / 1000,
+                leute: [A.leute.vorher, nachher],
+            };
+            const grund = AnazhRealm.ankunftLeuteHaelt(A.leute.vorher, nachher, schuld);
+            if (grund)
+                this._bruchMelden(`LEUTE: die Ankunft am Ort (${A.id}) — ${grund} (studio-bruecke _kernWeltAmOrt)`);
+        }
         const ist = new Map();
         for (const e of this._standBauten()) {
             const k = AnazhRealm._standBauWort(e);
