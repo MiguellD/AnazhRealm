@@ -6367,6 +6367,13 @@ class AnazhRealm_studio_bruecke {
                 i = k;
             }
         }
+        const L = this._ankuenfte,
+            U = L && L[L.length - 1];
+        const t0 = U && (U.art === "sprung" || U.art === "welt") ? U.t0 : -Infinity;
+        const Z = halter.wahlSeit && halter.wahlSeit.t0 === t0 ? halter.wahlSeit : (halter.wahlSeit = { t0, z: 0, h: 0, hv: 0, v: 0 });
+        Z.z++;
+        if (q[i].t < t0) Z.v++;
+        if (alt) (Z.h++, q[i].t < t0 && Z.hv++);
         return i;
     }
     // Freigabe-Tick (EIN Aufruf je Frame), sekunden-normalisiert: n = round(INGEST_RATE_PER_S·dt),
