@@ -620,6 +620,13 @@ const kopfNach = (koepfe, m, um) => (koepfe || []).find((k) => k.ms > um && new 
 // Marke `werkbank-heim-ende.json`, die Wache legt sie, sobald sein Agent endete, `lande` und `schritt A` ebenso; oder sein Schritt A an
 // einer Tür), hält keine Zeile, auch wenn sein letztes Wort jünger als BELEGT.lebenMs ist (9.12. 19:50: B3b hielt karte4, der 19:3x
 // endete). Mutante „Tote halten“
+// (platz6, 11.12.; Koordinator: „der Brief hat B2 ZWEIMAL vergeben“ — platz6 zog B2 03:03:39, platz5 03:04:16) DER FRÜHERE ZUG EINES
+// BEENDETEN ZÄHLT AUCH FÜR SEINEN ERBEN NICHT: der neue Macher am selben Platz trägt denselben Namen — bis hier gewann sein toter Brief
+// (02:44, Platz schloss danach) als „früherer Zug“ gegen den lebenden Zug des Nachbarn, und beide hielten B2. Jetzt zählt der eigene Brief
+// nur, solange sein Platz nach ihm nicht schloss (geweckt hebt das Ende auf). Band: Gray & Cheriton 1989 (Leases, SOSP: nach Ablauf
+// trägt ein Lease kein Recht mehr, der Server vergibt neu); Kleppmann 2016 (Fencing: Token 33 nach Token 34 wird abgewiesen) — Soll
+// Doppelbelegung 0 von 2 Reihenfolgen. Mutante „Erbe gewinnt“
+const meinLebt = (ende, neu, b, mutante = null) => mutante === "Erbe gewinnt" || !endete(ende, neu, b.um);
 const endete = (ende, m, um) => !!ende && (ende.get(m) ?? -Infinity) >= um;
 // (platz7, A20a; Koordinator 9.12. 20:40: „ein Macher, den ich nach seinem Ende mit seinem Wissen WECKE, zählt im Brief nicht als lebend —
 // platz1, platz6, platz3, karte4, platz2, platz4 arbeiten, der Brief zeigt 4 lebend und nennt B3b ‚oberste freie‘“) DER GEWECKTE HÄLT
@@ -654,7 +661,7 @@ function endeGeweckt(E, W, mutante = null) {
 }
 function zeileBelegt({ ids = null, neu = null, briefe = {}, leben = new Map(), koepfe = [], auf = [], ende = null }, jetzt = Date.now(), mutante = null) {
     const o = [];
-    const mein = neu && briefe && briefe[neu] && briefe[neu].fuenf && briefe[neu].um <= jetzt && jetzt - briefe[neu].um < BELEGT.lebenMs && !kopfNach(koepfe, neu, briefe[neu].um) ? briefe[neu] : null; // prettier-ignore
+    const mein = neu && briefe && briefe[neu] && briefe[neu].fuenf && briefe[neu].um <= jetzt && jetzt - briefe[neu].um < BELEGT.lebenMs && !kopfNach(koepfe, neu, briefe[neu].um) && meinLebt(ende, neu, briefe[neu], mutante) ? briefe[neu] : null; // prettier-ignore
     const meins = mein && mutante !== "später gewinnt" ? zeileVon(mein.fuenf.gesetz) : [];
     for (const [m, b] of Object.entries(briefe || {})) {
         if (!/\d$/.test(m) || m === neu || auf.includes(m) || !b || !b.fuenf || !(b.um <= jetzt)) continue;
@@ -816,13 +823,13 @@ function zugWahl(S, { neu, briefe = {}, leben = new Map(), koepfe = [], hier = n
         const h = zeileBelegt({ ids: ids(x), neu, briefe, leben, koepfe, ende }, jetzt, mutante)[0];
         if (h) return { nein: `${zeile} hält ${h.wer} (Brief ${new Date(h.um).toTimeString().slice(0, 5)}, lebt) — übernimm beim Namen mit \`--auf ${h.wer}\`` }; // prettier-ignore
         const mein = briefe[neu];
-        const schon = !!(mein && mein.fuenf && jetzt - mein.um < BELEGT.lebenMs && zeileVon(mein.fuenf.gesetz).some((id) => ids(x).includes(id)));
+        const schon = !!(mein && mein.fuenf && jetzt - mein.um < BELEGT.lebenMs && meinLebt(ende, neu, mein, mutante) && zeileVon(mein.fuenf.gesetz).some((id) => ids(x).includes(id)));
         // (platz7, A20a) der Zähler der Läufe sperrt nie: die Zeile kommt mit ihrem Soll heute (`laeufe.hindernis`); Mutante „Zähler sperrt“
         if (mutante === "Zähler sperrt" && x.laeufe && !schon) return { nein: `${zeile} ruht` };
         return { x, schon };
     }
     const mein = briefe[neu];
-    if (mein && mein.fuenf && jetzt - mein.um < BELEGT.lebenMs && !kopfNach(koepfe, neu, mein.um))
+    if (mein && mein.fuenf && jetzt - mein.um < BELEGT.lebenMs && !kopfNach(koepfe, neu, mein.um) && meinLebt(ende, neu, mein, mutante))
         for (const id of zeileVon(mein.fuenf.gesetz)) {
             const x = offen.find((y) => ids(y).includes(id));
             if (x && frei(x)) return { x, schon: true };
@@ -2796,6 +2803,21 @@ function wahlSelbsttest(worte) {
     if (zw4("R") !== "B1" || plaetzeJetzt({ briefe: b4, leben: lb(b4), koepfe: k4, ende: E4("R") }, null, [], J + 10).length !== 1) f.push(`A20a (4b): der geweckte Platz hält seine Zeile nicht (${zw4("R") || "nichts"}) oder fehlt unter den Plätzen`); // prettier-ignore
     if (zw4("A") !== "") f.push("A20a (4b): ein Platz, dessen Tür bei A blieb, hält nach Ende und Landung wieder");
     if (zw4("R", "Geweckte ruhen") !== "") f.push("A20a (4b): die Mutante „Geweckte ruhen“ blieb grün");
+    // (4c, platz6 11.12.) ZWEI ZÜGE IN DERSELBEN MS, EINER AM PLATZ EINES BEENDETEN: der Vorgänger von p5 nannte B2 (J−1000), sein Platz
+    // schloss (J−500); p6 und der neue p5 ziehen zur Zeit J — in beiden Reihenfolgen zwei verschiedene Zeilen; Mutante „Erbe gewinnt“
+    {
+        const zc = (id) => ({ id, buch: "menge", titel: `t${id}`, ort: "scripts/c.cjs", geraet: "beide", schluessel: `S-${id}-cccccc` });
+        const S4c = { A: [], B: [zc("B2"), zc("B3")] };
+        const alt = { p5: { um: J - 1000, fuenf: { gesetz: "B2 der Schlange (S-B2-cccccc) — gezogen" } } };
+        const zug = (neu, br, m) => zugWahl(S4c, { neu, briefe: br, leben: lb(br), ende: new Map([["p5", J - 500]]), hier: "radeon" }, J, m);
+        const paar = (a, b, m = null) => {
+            const w1 = zug(a, alt, m);
+            const w2 = w1 && w1.x ? zug(b, { ...alt, [a]: { um: J, fuenf: zugBrief(a, w1.x, J).b.fuenf } }, m) : null;
+            return [w1, w2].map((w) => (w && w.x ? w.x.id : "-")).join();
+        };
+        if (paar("p6", "p5") !== "B2,B3" || paar("p5", "p6") !== "B2,B3") f.push(`A20a (4c): zwei Züge derselben ms ziehen ${paar("p6", "p5")} · ${paar("p5", "p6")} (Soll B2,B3 in beiden Reihenfolgen — der tote Brief des Vorgängers gewann als früherer Zug)`); // prettier-ignore
+        if (paar("p6", "p5", "Erbe gewinnt") !== "B2,B2") f.push("A20a (4c): die Mutante „Erbe gewinnt“ blieb grün");
+    }
     // (5) „SCHLANGE A2 zu“ im Betreff schließt A2, gleich wie ihr Titel lautet (kein Schlüssel im Rumpf); „stufe“ hält sie offen
     const k5 = (w) => [{ h: "betreff5000", ms: J, rumpf: `werkbank: neuer Titel · 3 → 0 · SCHLANGE A2 ${w}\n\nLEHRE p3: y` }];
     const S5 = (w, m = null) => schlangeLesen(P, worte, [], "Radeon", k5(w), null, m);
