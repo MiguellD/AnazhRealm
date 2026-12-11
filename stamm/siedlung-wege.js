@@ -2001,10 +2001,7 @@ class AnazhRealm_siedlung_wege {
                     // Streckfeld f = 1 + streck·r.x (Mittel 1: im Mittel Hons C); die Leitung trägt den Abfall der Basis zur Haut
                     // proportional zur Dicke (Fourier) — dünne Haut glüht nahe der Basis, dicke ist dunkel. DIE AUFBLÄHUNG (C8
                     // platz5, Hon 1994; Kern `lavaZeh`): die Haut, die flach erstarrte, liegt auf 1/n_y ihrer Fläche — Dicke · n_y
-                    // die Streckung ist lognormal (Keszthelyi & Denlinger 1996: Dicke = 1/Streckung, mm–cm = Faktor 10): f = e^(streck·m),
-                    // nie gekappt — kein Plateau nackter Glut, keine schwarze Platte, das Volumen im Mittel erhalten
-                    const fm = Math.exp((K.streck * 0.2) ** 2 / 2); // das Mittel von e^(s·m) bei σ_m 0,2 (Perlin): Volumen 1
-                    const wh = wr.sub(wr.sub(w).mul(m.mul(K.streck).exp().mul(ny).div(fm))).max(0);
+                    const wh = wr.sub(wr.sub(w).mul(m.mul(K.streck).add(1).max(0).mul(ny))).max(0);
                     const T = _T
                         .mix(wh, wr, riss)
                         .mul(t0 - td)
@@ -5309,7 +5306,7 @@ AnazhRealm.LAVA_KRUSTE = Object.freeze({
     fugeTon: 0.45,
     ton: 0.25,
     relief: 0.06,
-    streck: 4.6, // Keszthelyi & Denlinger 1996: Hautdicke mm–cm — f = e^(4,6·m), lognormal, σ_m 0,2 → 95 % von f in 0,16…6,3
+    streck: 4.5, // Keszthelyi & Denlinger 1996: Hautdicke mm–cm — f = 1 + 4,5·m (Blindpaar 86,5 → 85,6 %, σL* 13,5 → 13,7)
     netz: 4, // das Streckfeld m bei 4·freq2 (λ ≈ 9 cm statt 37 cm): Keszthelyi & Denlinger 1996, Texturen mm–cm
     rissK: 1140 + 273.15, // das Innere, das der Riss zeigt (K): Helz & Thornber 1987, Kilauea-Schmelze 1140 °C
 });
