@@ -1832,7 +1832,20 @@ class AnazhRealm_bild_sicht {
         // schäumen bis doppelt), nie Schaum, wo das Gesetz keinen hat; 0 = das Bild des Gesetzes. Bis K16 legte die Stimmung
         // + 0,25 · uEmotion über JEDES Wasser — der ruhige Fluss trug bei der Boot-Stimmung 0,9 ein Schaum-Grau (Makro 300 m
         // Luma 0,387 gegen den Ring 0,106), das der Blick des Wassers (`_wasserBlick`) nicht kennt.
-        const foamD = clamp(max(max(foam, depthFoam).mul(detailFade), whitewater).mul(uEmotion.add(1.0)), 0.0, 1.0);
+        // Schaumflocken treiben mit dem Strom (Fujita, Muste & Kruger 1998 LSPIV: Oberflaechen-Tracer tragen den Fluss im Bild,
+        // diffus weiss, aus jeder Richtung sichtbar); dieselben zwei Lagen der Fluss-Phase, Flecken ≈ 0,4 m, 0 im See
+        // (gemessen: Posen mit ≥ 6 Blöcken 6 → 11 von 12; Flecken ≈ 1,7 m glätten das Korn, 10 von 12)
+        const fleck = (q) => vnoise(q.mul(1.3).add(41.7));
+        const flocken = smoothstep(0.7, 0.8, mix(fleck(advA), fleck(advB), phaseBlend))
+            .mul(smoothstep(0.1, 0.4, fmag))
+            .mul(detailFade)
+            .mul(fluessig)
+            .mul(0.7);
+        const foamD = clamp(
+            max(max(max(foam, depthFoam).mul(detailFade), whitewater), flocken).mul(uEmotion.add(1.0)),
+            0.0,
+            1.0
+        );
 
         // Flow-ausgerichtete Mikro-Kräuselung der NORMALE (Fragment-Stage): das Sonnen-Glitzern wandert
         // stromab. Bewusst KEIN Vertex-Displacement (Narben-Wand: kein Querschnitt, keine Naht).
