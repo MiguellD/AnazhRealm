@@ -1334,15 +1334,48 @@ function sollOhneK(posten = [], Z = [], mutante = null, autor = "") {
 // ein Wort vor „(Soll“, verlor jede K-Zeile mit Einheit oder Zusatz, und GRÜN-Köpfe (fc284e8a47 A24a: Ruf 40 · Ruf 80; e31cd7f88a B3d:
 // Fuß p95) hielten ihre Zeile halb. Ein Wert mit Ziffer darf EINE Einheit (≤ 6 Zeichen, nicht mit Ziffer) oder EINE Klammer tragen.
 // Band: NIST SP 811 (2008) §7.2 / SI-Broschüre (2019) §5.4.3 — Zahl, EIN Leerzeichen, Einheit. Mutante „Einheit blind“ (der Stand bis hier)
-const K_WERT = String.raw`(?:\S*\d\S*(?: \((?!Soll\b)[^()]*\)| [^\s\d()·→–—-][^\s()·→]{0,5})?|\S+)`; // „–“ ist das ungemessene Vorher, nie eine Einheit
-const K_IN_URTEIL = new RegExp(String.raw`([^·]+?) (${K_WERT}) → (${K_WERT}) \(Soll ([^)]+?)(?:, [^,)]*)?\)`, "g");
-const K_IN_URTEIL_BLIND = /([^·]+?) (\S+) → (\S+) \(Soll ([^)]+?)(?:, [^,)]*)?\)/g;
+// (werkzeug2 B10c) EIN LESER DER K-STÜCKE — EINE Grammatik für den Schreiber (`landeUrteil`, die Tafel) und jeden Leser (`kAusUrteil` ·
+// scripts/lib/brief.cjs `hindernisVon` · `laufAuftrag`): bis hier lasen zwei Regexe dasselbe Format verschieden — kAusUrteil verlor das
+// Nachher als Reihe („– → 0 / 0“: GRÜN fdb0837da1 hielt B10c halb) und mit Datei („0 → 1 teilen-….jpg“), der Leser des Briefs jedes Soll
+// mit Dezimal-Komma („Soll ≤ 0,02“). Das Nachher ist alles zwischen „→“ und „(Soll“ (die Grenze, die der Schreiber setzt), das Vorher eine
+// Zahl-Reihe „a / b“ mit Einheit oder Klammer. Band: Sassaman, Patterson, Bratus 2013 · Ali & Smith 2023 (LangSec: zwei Leser eines
+// Formats sind ein Parser-Differential, Soll 0 Differenz; Rundlauf lesen(schreiben(x)) = x). Mutante „Reihe blind“ (der Stand bis hier)
+const K_ZAHL = String.raw`\S*\d\S*(?: / \S*\d\S*)*`;
+const K_WERT = String.raw`(?:${K_ZAHL}(?: \((?!Soll\b)[^()]*\)| [^\s\d()·→–—-][^\s()·→]{0,5})?|\S+)`; // „–“ ist das ungemessene Vorher, nie eine Einheit
+const K_NACH = String.raw`[^·→()]*?[^\s·→()](?: \((?!Soll\b)[^()]*\))?`;
+const K_STUECK = new RegExp(String.raw`([^·]+?) (${K_WERT}) → (${K_NACH}) \(Soll ([^)]+?)(?:, ([^,)]*))?\)(?: (\d+) % des Wegs)?`, "g");
+const K_WERT_ALT = String.raw`(?:\S*\d\S*(?: \((?!Soll\b)[^()]*\)| [^\s\d()·→–—-][^\s()·→]{0,5})?|\S+)`;
+const K_STUECK_ALT = new RegExp(String.raw`([^·]+?) (${K_WERT_ALT}) → (${K_WERT_ALT}) \(Soll ([^)]+?)(?:, ([^,)]*))?\)()`, "g");
+const K_STUECK_BLIND = /([^·]+?) (\S+) → (\S+) \(Soll ([^)]+?)(?:, ([^,)]*))?\)()/g;
+const kNameNorm = (n) => String(n || "").trim().replace(/^[KMW]\s+/, ""); // die Art (K · M · W) vor dem Namen; das erste Stück trägt dazu „K “ der Tafel
+// (rein) jedes K-Stück eines Texts →[{ roh, name, vorher, nachher, soll, imSoll, richtung, weg, desWegs }] (`weg` und `desWegs` in %)
+function kStuecke(text, mutante = null) {
+    const re = mutante === "Einheit blind" ? K_STUECK_BLIND : mutante === "Reihe blind" ? K_STUECK_ALT : K_STUECK;
+    return [...String(text || "").matchAll(re)].map((m) => {
+        const rest = String(m[5] || "").trim();
+        const r = /^(besser|gleich|schlechter|neu) (\d+) %$/.exec(rest);
+        return { roh: m[1].trim(), name: kNameNorm(m[1].replace(/^\s*K\s+(?=[KMW]\s)/, "")), vorher: m[2], nachher: m[3], soll: m[4].trim(), imSoll: rest === "im Soll", richtung: r ? r[1] : null, weg: r ? Number(r[2]) : null, desWegs: m[6] ? Number(m[6]) : null }; // prettier-ignore
+    });
+}
 function kAusUrteil(zeile, mutante = null) {
     const t = String(zeile || "");
     const ab = t.search(/ · K /);
     if (ab < 0) return [];
-    return [...t.slice(ab + 3).matchAll(mutante === "Einheit blind" ? K_IN_URTEIL_BLIND : K_IN_URTEIL)].map((m) => [m[1].trim().replace(/^[KMW]\s+/, ""), m[4].trim(), m[2], m[3]]); // prettier-ignore
+    return kStuecke(t.slice(ab + 3), mutante).map((k) => [k.name, k.soll, k.vorher, k.nachher]);
 }
+// (rein, O(n) über die ≤ 9 Zeilen der Tafel) DER NERV URTEIL-RUNDLAUF: jedes K-Stück, das `landeUrteil` schreibt, liest `kAusUrteil` als
+// genau dieses Stück zurück (Schwelle 0 Differenzen, Sassaman et al. 2013) — "" still, sonst der Bruch mit Stück, Soll und gelesen
+function urteilRundlauf(Z, stuecke, mutante = null) {
+    for (let i = 0; i < stuecke.length; i++) {
+        const z = Z[i] || [];
+        const soll = [kNameNorm(z[0]), String(z[1] || "").trim(), String(z[2]), String(z[3])].join(" | ");
+        const k = kAusUrteil(`URTEIL ? · K ${stuecke[i]}`, mutante);
+        const ist = k.length === 1 ? k[0].join(" | ") : `${k.length} Stücke`;
+        if (ist !== soll) return `NERV URTEIL-RUNDLAUF: das K-Stück „${String(stuecke[i]).slice(0, 90)}“ liest der Schluss als ${ist.slice(0, 90)}, geschrieben ${soll.slice(0, 90)} (Schwelle 0 Differenzen, Sassaman et al. 2013) — der GRÜN-Kopf hielte seine Zeile halb · Täter scripts/lib/schritt.cjs kStuecke`; // prettier-ignore
+    }
+    return "";
+}
+let rundMutante = null; // „Reihe blind“: der Leser vor B10c — der Selbsttest muss den Nerv feuern sehen
 // (platz3, Schlange A13 zweiter Lauf) DAS VIERTE URTEIL: HALT (Schöpfer 9.12. ≈ 20:0x zu den offenen A-Zeilen: „sind diese punkte endlich
 // erledigt, viele sind essenziell das du nicht driftest“ — am 9.12. trugen 30 Köpfe der Schlange ein URTEIL, 13 davon landeten mit offener
 // Mappe oder ungemessener Forderung, 2 davon GRÜN: die Zeile schloss, während ihr Blatt fehlte; das Kappen zur STUFE (A18) und die STUFE
@@ -1487,6 +1520,7 @@ function urteilHaelt(u) {
     const leck = (u && u.urteil === "HALT" && u.leck) || [];
     if (leck.length) return `NERV TOR-LECK: lande hält an ${leck.length} Lücke${leck.length === 1 ? "" : "n"}, die das Tor ihrer Station nennt (Schwelle 0, Shingo 1986) — ${leck.slice(0, 2).map((x) => `${torDerLuecke(x)}: ${String(x).slice(0, 80)}`).join(" · ")} · Täter scripts/werkbank.cjs schritt (Tor) oder der Lauf ging über seine Absage`; // prettier-ignore
     if (!u || (u.urteil !== "GRÜN" && u.urteil !== "STUFE")) return "";
+    if (u.nervRund) return u.nervRund; // (werkzeug2 B10c) der Schluss liest die geschriebene Tafel nicht zurück
     // (platz8, A24a) ein GRÜN schließt die Zeile — es trägt nie einen ungemessenen Posten ihres Solls (Schwelle 0)
     // (platz6, A21a) ein GRÜN trägt nie einen Grund gegen das Motiv: das Nachher der Karte A ist ein Bild der Welt (Schwelle 0, Zhang 2018)
     if (u.urteil === "GRÜN" && u.motiv) return `NERV URTEIL-LÜCKE: GRÜN ohne Bild der Welt (Schwelle 0) — ${u.motiv} · Täter scripts/lib/schritt.cjs motivStufe`; // prettier-ignore
@@ -1527,7 +1561,9 @@ function landeUrteil(s, autor = "", pfad = "", rot = [], mutante = null, sollZei
     const Z = kSollErben(K.zeilen.filter(Array.isArray), s.blaetter.I, kSollMutante);
     const r = richtungK(Z);
     const je = Z.map((z, i) => [z, r.je[i]]).filter(([, x]) => x);
-    const tafel = je.map(([z, x]) => `${z[0]} ${z[2]} → ${z[3]} (Soll ${z[1]}${x.imSoll ? ", im Soll" : `, ${x.richtung} ${Math.floor(x.weg * 100)} %`})`).join(" · "); // prettier-ignore
+    const stuecke = je.map(([z, x]) => `${z[0]} ${z[2]} → ${z[3]} (Soll ${z[1]}${x.imSoll ? ", im Soll" : `, ${x.richtung} ${Math.floor(x.weg * 100)} %`})`); // prettier-ignore
+    const tafel = stuecke.join(" · ");
+    const nervRund = urteilRundlauf(je.map(([z]) => z), stuecke, rundMutante);
     const besser = je.filter(([, x]) => x.richtung === "besser").length;
     const P = String(pfad || "ohne Morphkasten").replace(/\s+/g, " ");
     // (platz7 A29) die Lücken rechnet EINE Funktion — dieselbe, mit der das Tor jeder Station hält; auch ein VERWORFEN trägt sie (das Tor
@@ -1556,7 +1592,7 @@ function landeUrteil(s, autor = "", pfad = "", rot = [], mutante = null, sollZei
     const urteil = ganz && !ohneSoll.length ? "GRÜN" : "STUFE";
     const serie = zeuge.length ? ` · SERIE offen (Zeuge, hält nicht): ${zeuge.map(lueckeMitGriff).join(" · ")}` : "";
     const sollT = ohneSoll.length ? ` · SOLL DER ZEILE ohne K-Zeile (${ohneSoll.length} von ${sollZeile.length}, die Zeile bleibt offen): ${ohneSoll.join(" · ")}` : ""; // prettier-ignore
-    return { urteil, ohneK, ohneSoll, ganz, fehlt, offen: [...r.offen, ...ohneSoll.map((x) => `Soll der Zeile ${x}`)], grund: grundK, ...(zeuge.length ? { serie: zeuge } : {}), ...(nervK ? { nervK } : {}), zeile: `URTEIL ${autor || "?"}: ${urteil} · ${r.imSoll} von ${r.gezaehlt} im Soll, ${besser} besser${sollT} · Pfad ${P} · K ${tafel}${serie}`.slice(0, URTEIL.zeileMax) }; // prettier-ignore
+    return { urteil, ohneK, ohneSoll, ganz, fehlt, offen: [...r.offen, ...ohneSoll.map((x) => `Soll der Zeile ${x}`)], grund: grundK, ...(zeuge.length ? { serie: zeuge } : {}), ...(nervK ? { nervK } : {}), ...(nervRund ? { nervRund } : {}), zeile: `URTEIL ${autor || "?"}: ${urteil} · ${r.imSoll} von ${r.gezaehlt} im Soll, ${besser} besser${sollT} · Pfad ${P} · K ${tafel}${serie}`.slice(0, URTEIL.zeileMax) }; // prettier-ignore
 }
 // DAS ENDE DES LAUFS (lauf1 9.12.; der Lauf: „Höchstens DREI Runden“ · „Nach A gehst du in Rente (du endest)“): die Weigerung der vierten
 // Runde (`schrittFortRoh`) und der Satz nach A (`schritt A`, `lande`) — ein Macher, ein Leben, eine Zeile, ein Lauf
@@ -2330,6 +2366,21 @@ function schrittSelbsttest() {
         const o1364b = sollOhneK(p24a, k1364, "Prüfstand blind", "platz8");
         const oFremd = sollOhneK(p24a, [["Ruf 40 ankunft2 platz7", "≤ 110 k", "174", "98"], ["Ruf 80 ankunft2 platz7", "≤ 150 k", "243", "140"], ["Rufe ankunft2 platz7", "≤ 100", "348", "90"]], null, "platz8"); // prettier-ignore
         if (p24a.map((p) => p.fremd).join() !== "2,2,2" || k1364.length !== 5 || k1364[2].join("|") !== "Ruf 40|≤ 110 k|–|82" || o1364.length !== 3 || o1364b.length || oFremd.length) f.push(`der Prüfstand des Solls am Kopf 1364f3189f: Posten ${JSON.stringify(p24a)} · K ${JSON.stringify(k1364)} · offen ${o1364.length} (Soll 3) · Mutante „Prüfstand blind“ ${o1364b.length} (Soll 0) · fremd gemessen ${oFremd.length} (Soll 0)`); // prettier-ignore
+        // (werkzeug2 B10c) die Zeile URTEIL von fdb0837da1: das Nachher als Reihe („– → 0 / 0“) und mit Datei — EIN Leser deckt alle 4 Posten
+        // des Solls der Zeile, die Mutante „Reihe blind“ (der Leser bis hier) verliert 2 Stücke und lässt den Fuß ungedeckt; der Nerv
+        // URTEIL-RUNDLAUF feuert unter ihr an einer geschriebenen Tafel und steht ohne sie still
+        const uB10c = "URTEIL werkzeug1: GRÜN · 7 von 7 im Soll, 4 besser · Pfad Sieger II · Ort des Gangs: Lese-Ruf grundOrtCode + Akt /schau am Gr · K Hub am Fuss cm (Betrag) 0 (A reiste nicht) → 188 (Soll ≥ 100, im Soll) · Fuss ueber Grund vor/gefallen/wieder cm - → 0 / 0 (Soll ≤ 3, im Soll) · Werke ausserhalb gezaehlt 0 → 2240 (Soll ≥ 100, im Soll) · bewegt ausserhalb - → 0 (Soll 0, im Soll) · Bild nach Wiederkehr 0 → 1 teilen-1797014654257-grund.jpg (Soll 1, im Soll) · Neu-Laden - → 0 (Soll 0, im Soll)"; // prettier-ignore
+        const pB10c = sollPosten("B10c · Soll: Hub am Fuß ≥ 100 cm; Fuß über Grund vor ↔ gefallen ↔ wieder ≤ 3 cm; Werke außerhalb des Kastens n ≥ 100 gezählt, 0 bewegt; EIN Bild des Werks auf dem Grund nach der Wiederkehr; kein Neu-Laden · Ort scripts/lib/teilen.cjs"); // prettier-ignore
+        const kB10 = kAusUrteil(uB10c);
+        const kB10a = kAusUrteil(uB10c, "Reihe blind");
+        const oB10 = sollOhneK(pB10c, kB10, null, "werkzeug1");
+        const oB10a = sollOhneK(pB10c, kB10a, null, "werkzeug1");
+        const zR = [["Fuss vor/gefallen/wieder cm", "≤ 3", "-", "0 / 0"], ["M Ruf 40", "≤ 110 k", "94 k", "104 k"], ["Soll ≤ 0,02", "≤ 0,02", "0,0235", "0,0082"]];
+        const sR = zR.map((z) => `${z[0]} ${z[2]} → ${z[3]} (Soll ${z[1]}, im Soll)`);
+        const nR = urteilRundlauf(zR, sR);
+        const nRa = urteilRundlauf(zR, sR, "Reihe blind");
+        const hB = kStuecke("VERWORFEN m5 A10: verworfen: Sieger II · Leib: Takt weil keine Zahl besser: Leiber im Schirm 90 → 90 (Soll ≤ 0,4) 0 % des Wegs · K Bildzeit 41 → 38 (Soll ≤ 33 ms, besser 37 %)"); // prettier-ignore
+        if (kB10.length !== 6 || kB10[1].join("|") !== "Fuss ueber Grund vor/gefallen/wieder cm|≤ 3|-|0 / 0" || kB10a.length !== 4 || oB10.length || oB10a.length !== 1 || nR || !/NERV URTEIL-RUNDLAUF/.test(nRa) || hB.length !== 2 || hB[0].soll !== "≤ 0,4" || hB[0].desWegs !== 0 || hB[1].weg !== 37) f.push(`EIN Leser der K-Stücke am Kopf fdb0837da1: ${kB10.length} Stücke (Soll 6), ${JSON.stringify(kB10[1])} · Mutante „Reihe blind“ ${kB10a.length} (Soll 4) · Posten ohne K ${oB10.length} (Soll 0), unter der Mutante ${oB10a.length} (Soll 1) · Nerv still ${JSON.stringify(nR)}, unter der Mutante ${nRa ? "feuert" : "still"} (Soll feuert) · Brief-Leser ${JSON.stringify(hB)}`); // prettier-ignore
         // die Zeile URTEIL von 2f6b60ff (B6a): Dezimal-Komma im Soll, Doppelpunkt im Namen, die Art M davor; der Soll in Worten (A18a) ist keine Zahl
         const kB6a = kAusUrteil("URTEIL platz7: GRÜN · 7 von 7 im Soll · K planet#1 sprung_e 0,0235 → 0,0082 (Soll ≤ 0,1, im Soll) · M Sprung je Uhrschritt über die ganze Ba 0,0235 → 0,0082 (Soll ≤ 0,02, im Soll) · M Banner neue Brüche BLENDE an :4496 nac 2 → 0 (Soll = 0, im Soll)"); // prettier-ignore
         const oB6a = sollOhneK(sollPosten("das Jahr springt · Soll: Sprung je Uhrschritt über die ganze Bahn ≤ 0,02 EV, Banner-Brüche BLENDE 2 → 0"), kB6a); // prettier-ignore
@@ -3156,4 +3207,4 @@ async function ratscheSelbsttest() {
     return f;
 }
 
-module.exports = { karteFuellen, RATSCHE,ratscheFaellig, ratschePflege, ratscheNeue, ratscheGelandet, ratscheLegen, ratscheAuflegen, heimStumm, spiegelSchritt, spiegelLies, spiegelStand, ratscheSelbsttest, karteBilder, briefSicht, briefAnWelt, KARTE, erdbauDesPlatzes,sollPosten, postenAus,sollOhneK, kAusUrteil, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseDerZeile, sprosseText, kOhneSprosse, OHNE_SPROSSE, nutzwertZeile, rumpfMitNutzwert, rumpfVier, rumpfMitVier, RUMPF_VIER, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, vorversuchHaelt, mappeFuerLeser, pfadReist, geraetKachel, standUmschlag, standUmschlagHaelt, standUmschlagSelbsttest, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, landeUrteil, schlussZeile, urteilHaelt, urteilDerTuer, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, LAUF_ENDE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, rotText }; // prettier-ignore
+module.exports = { karteFuellen, RATSCHE,ratscheFaellig, ratschePflege, ratscheNeue, ratscheGelandet, ratscheLegen, ratscheAuflegen, heimStumm, spiegelSchritt, spiegelLies, spiegelStand, ratscheSelbsttest, karteBilder, briefSicht, briefAnWelt, KARTE, erdbauDesPlatzes,sollPosten, postenAus,sollOhneK, kAusUrteil, kStuecke, urteilRundlauf, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseDerZeile, sprosseText, kOhneSprosse, OHNE_SPROSSE, nutzwertZeile, rumpfMitNutzwert, rumpfVier, rumpfMitVier, RUMPF_VIER, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, vorversuchHaelt, mappeFuerLeser, pfadReist, geraetKachel, standUmschlag, standUmschlagHaelt, standUmschlagSelbsttest, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, landeUrteil, schlussZeile, urteilHaelt, urteilDerTuer, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, LAUF_ENDE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, rotText }; // prettier-ignore
