@@ -959,9 +959,17 @@ async function spiegelMassSeite() {
     const [PHASEN, PHASE_S] = [8, 12.5];
     let tJetzt = T_HALT;
     Object.defineProperty(R, "_bildZeit", { configurable: true, enumerable: true, get: () => tJetzt, set() {} });
-    const uhrFrei = () => (delete R._bildZeit, Object.defineProperty(R, "_bildZeit", bz || { configurable: true, enumerable: true, writable: true, value: T_HALT })); // prettier-ignore
+    // (B16 werkzeug1) DER HIMMEL IST EINE FUNKTION DER POSE (JCGM 200:2012 VIM 2.20: Wiederholbedingung heißt jede Eingabe gleich):
+    // der Spiegel zeigt die Wolken, und ihr Feld lief mit der Wolken-Uhr `_wolkenZeit` (Spielzeit + Saat, der Loop schreibt sie je
+    // Takt in die Tafel der Bühne, bild-kosten `_buehneKette`) und dem Zug der Heimat — bei Deckung 0,9 im Regen trug dieselbe Pose
+    // zwischen zwei kalten Läufen r 0,17 auseinander. Das Maß hält beide: die Wolken-Uhr auf 12,5 s + Saat der Welt (wie die
+    // Aufnahme, ausgabe-aufnahme `_wolkenZeit`), den Zug auf der stehenden Bühne [0, 0]; die Bedingung steht im Ergebnis
+    const W_HALT = 12.5 + (typeof R._wolkenSaat === "function" ? R._wolkenSaat() : 0), wz = Object.getOwnPropertyDescriptor(R, "_wolkenZeit"); // prettier-ignore
+    Object.defineProperty(R, "_wolkenZeit", { configurable: true, enumerable: true, get: () => W_HALT, set() {} });
+    const uhrFrei = () => (delete R._bildZeit, Object.defineProperty(R, "_bildZeit", bz || { configurable: true, enumerable: true, writable: true, value: T_HALT }), delete R._wolkenZeit, Object.defineProperty(R, "_wolkenZeit", wz || { configurable: true, enumerable: true, writable: true, value: W_HALT })); // prettier-ignore
+    const himmelHalt = (H = S.skyboxUniforms) => H && (H.time && (H.time.value = W_HALT), H.zug && H.zug.value.set(0, 0));
     const wortSteht = (z = S.weatherTransition && S.weatherTransition.to) => z && ((S.weatherTransition = null), R.requestWeatherTransition(z, 0, z)); // prettier-ignore
-    const zeichne = () => (wortSteht(), S.hydroSurfaceUniforms && (S.hydroSurfaceUniforms.time.value = tJetzt), B.studio.buehne.bild(B.studio.kamera) === true); // prettier-ignore
+    const zeichne = () => (wortSteht(), himmelHalt(), S.hydroSurfaceUniforms && (S.hydroSurfaceUniforms.time.value = tJetzt), B.studio.buehne.bild(B.studio.kamera) === true); // prettier-ignore
     const ruhe = () => (B.studio.wecke && B.studio.wecke(), new Promise((ok) => { let [n, aus] = [0, false]; const ende = (v) => aus || ((aus = true), ok(v)); const t = () => { if (aus) return; n = zeichne() ? n + 1 : 0; if (n >= 3) ende(true); else requestAnimationFrame(t); }; requestAnimationFrame(t); setTimeout(() => ende(false), 8000); })); // prettier-ignore
     const [W, H] = [192, 108], cv = Object.assign(document.createElement("canvas"), { width: W, height: H }); // prettier-ignore
     const g = cv.getContext("2d", { willReadFrequently: true }), TSL = window.THREE.TSL, T3 = window.THREE; // prettier-ignore
@@ -1081,6 +1089,16 @@ async function spiegelMassSeite() {
     ku.target.set(sv.ziel[0], sv.ziel[1], sv.ziel[2]);
     if (ku.update) ku.update();
     let steht = 0;
+    // (B16 werkzeug1) DIE HEIMAT SCHWEIGT, SOLANGE DAS MASS MISST: ohne `uhr` in der Adresse setzt jeder Stoß der laufenden Welt
+    // (huelle `B.heimat`, `stundeDerWelt`) Stunde, Himmel, Luft und Leuchten der Bühne auf die der Heimat — zwei kalte Läufe trafen
+    // die Stunde der Pose 9 und 10 von 12 Mal, 0,3/sunny trug r 0,156 ↔ 0,791; der Stoß geht nach der letzten Pose wieder durch
+    const heimatAlt = U.heimat;
+    let heimatStumm = 0;
+    U.heimat = () => (heimatStumm++, Promise.resolve(U));
+    // das Jahr der Pose: ohne Hand trug die Bahn der Sonne das Datum der Heimat beim Laden (huelle `mitWetter` → `bahnImJahr`) —
+    // um 0,3 (7:12) stand die Sonne je Lauf über oder unter dem Grat, r 0,410 ↔ 0,877; das Maß misst im Sommer der Bühne (0,375)
+    const JAHR = 0.375, jahrAlt = typeof U.jahrIst === "function" ? U.jahrIst() : null; // prettier-ignore
+    if (typeof U.jahr === "function") await U.jahr(JAHR);
     await ruhe(); // die erste Pose nach dem Tausch fand den scenePass ohne Tiefe (0 Blöcke, Zug 27)
     // DAS BILD DER REIHE GEGEN DAS BILD DES MASSES (B16 platz7): bei Uhr und Wetter der Reihe, vor dem ersten Umstellen — die Sicht
     // `see` der Reihe (STUDIO_POSE `merke`, `__studioSicht.see`) und der erste Abzug des Maßes, Luma im Mittel in Punkten (0–100)
@@ -1122,12 +1140,15 @@ async function spiegelMassSeite() {
     ku.target.copy(alt[1]);
     [ku.minDistance, ku.maxDistance] = [alt[2], alt[3]];
     if (ku.update) ku.update();
+    U.heimat = heimatAlt;
+    if (Number.isFinite(jahrAlt) && jahrAlt !== JAHR) await U.jahr(jahrAlt);
     uhrFrei();
     return {
         spiegel_min: { wert: rs.length ? +Math.min(...rs).toFixed(3) : null, band: [0.6, 1] },
         spiegel_mittel: rs.length ? +(rs.reduce((a, b) => a + b, 0) / rs.length).toFixed(3) : null,
         posen_gemessen: { wert: rs.length, band: [12, 12] },
         phasen_je_pose: `${PHASEN} je ${PHASE_S} s ab Bild-Uhr ${T_HALT.toFixed(1)} s`,
+        bedingung: `Wolken-Uhr ${W_HALT.toFixed(1)} s · Zug 0,0 · Bild-Uhr ${T_HALT.toFixed(1)} s · Sicht see · Jahr ${JAHR} · Heimat stumm (${heimatStumm} Stöße gehalten)`,
         posen_steht: { wert: steht, band: [12, 12] },
         wasser_min_pct: { wert: ws.length ? +(100 * Math.min(...ws)).toFixed(1) : null, band: [40, 100] },
         wasser_bild_pct: e0.steht ? +(100 * e0.wasser).toFixed(1) : null,
