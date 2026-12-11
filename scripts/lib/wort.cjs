@@ -231,7 +231,7 @@ const wer = (autor, geraet) => `${T(autor, 40) || "?"}@${T(geraet, 40) || "?"}`;
 // jedes Anhängen legt ihn in das Brief-Buch des Geräts (`BRIEFE_ORT`, das eine Register, das Kachel, Prozess-Wunde, Erbe und Last lesen) —
 // ein älterer überschreibt nie einen jüngeren, der volle Eintrag des bauenden Geräts nie durch seine gesiebte Reise. Reisend je Fach
 // höchstens `fachZ` Zeichen (die Kachel liest Ort und Werktisch, das Erbe das Wort „ERBE:“ vorn), die jüngsten `max` binnen `lebenMs`
-const BRIEF_REISE = Object.freeze({ lebenMs: 6 * 3600e3, max: 8, fachZ: 600, faecher: Object.freeze(["gesetz", "werktisch", "referenz", "werkzeug", "ort"]) }); // prettier-ignore
+const BRIEF_REISE = Object.freeze({ lebenMs: 6 * 3600e3, max: 8, fachZ: 600, faecher: Object.freeze(["gesetz", "werktisch", "referenz", "werkzeug", "ort", "sprosse"]) }); // prettier-ignore
 const BRIEFE_ORT = path.join(os.tmpdir(), "anazh-werk-briefe.json");
 // (rein) ein Brief aus dem Raum oder vom Rand des Protokolls → { macher, um, studio, heim?, fuenf?, ort? } | null
 function briefSieben(b) {
