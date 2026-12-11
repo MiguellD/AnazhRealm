@@ -109,6 +109,13 @@ const paarLesen = (paar) => {
 // (`grundOrtCode`): im RAND jedes Splats (`hubRing` seiner Halbachsen, 8 Richtungen), an einer Trasse links und rechts der Achse
 const grundRingQuelle = () =>
     `(p) => p.art === "trasse" ? [0.25, 0.5, 0.75].flatMap((t) => { const x = p.x0 + (p.x1 - p.x0) * t, z = p.z0 + (p.z1 - p.z0) * t, l = Math.hypot(p.x1 - p.x0, p.z1 - p.z0) || 1, o = 0.35 * (p.w || 4); return [[x + (o * (p.z1 - p.z0)) / l, z - (o * (p.x1 - p.x0)) / l], [x - (o * (p.z1 - p.z0)) / l, z + (o * (p.x1 - p.x0)) / l]]; }) : ${JSON.stringify(TEILEN.hubRing)}.flatMap((f) => [0, 1, 2, 3, 4, 5, 6, 7].map((k) => { const c = Math.cos(p.phi || 0), s = Math.sin(p.phi || 0), lx = f * (p.ex || 4) * Math.cos((k * Math.PI) / 4), lz = f * (p.ez || 4) * Math.sin((k * Math.PI) / 4); return [p.cx + lx * c + lz * s, p.cz - lx * s + lz * c]; }))`; // prettier-ignore
+// (rein) die Frage „frei von Bauten“ als Quelltext der Seite — EINE Quelle für den Gang und den Weg: die Bauten in Zellen von
+// `hubFrei`, frei ist eine Frage an 3×3 Zellen, nie an jeden Bau (OMEN 11.12.: 46 000 Stellen × 1 307 Bauten hielten den Faden 2,0 s,
+// die Tür schnitt bei 1,75 s); setzt `st` voraus, definiert `frei([x, z])`
+const grundFreiQuelle = () =>
+    `const F = ${TEILEN.hubFrei}, G = new Map(), zk = (i, j) => i + "," + j;
+        for (const a of st.architectures) if (a && a.position) { const k = zk(Math.floor(a.position.x / F), Math.floor(a.position.z / F)); (G.get(k) || G.set(k, []).get(k)).push(a.position); }
+        const frei = ([x, z]) => { const i = Math.floor(x / F), j = Math.floor(z / F); for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) for (const p of G.get(zk(i + di, j + dj)) || []) if (Math.hypot(p.x - x, p.z - z) < F) return false; return true; };`; // prettier-ignore
 // DER WEG ZUM GRUND (werkzeug1, B10c; Bettner & Terrano 2001, „1500 Archers on a 28.8“: jede Abweichung zweier Seiten heißt out of
 // sync — gemessen wird dort, wo die Welt wechselt): der Grund-Gang stand nur, wenn ein Orts-Grund binnen `hubUmkreis` beim Spieler lag
 // (OMEN 11.12.: der nächste 1 089 m fern, 0 Stellen im Umkreis — kein Fall gestellt). Ein LESE-Ruf (`/lesen`) nennt die freie Stelle des
@@ -120,11 +127,7 @@ function grundOrtCode() {
         const key = Object.keys(E).filter((k) => /^ort:/.test(k) && Array.isArray(E[k]) && E[k].length).sort((a, b) => ab(r._erdbauKasten(E[a])) - ab(r._erdbauKasten(E[b])))[0] || null;
         if (!key) return { ok: false, grund: "kein Orts-Grund in der Welt" };
         const K = r._erdbauKasten(E[key]), mx = (K[0] + K[1]) / 2, mz = (K[2] + K[3]) / 2, ring = ${grundRingQuelle()};
-        // die Bauten in Zellen von hubFrei: frei ist eine Frage an 3×3 Zellen, nie an jeden Bau (OMEN: 119 000 Stellen × 1 307 Bauten
-        // überliefen die 2 s des Lese-Rufs)
-        const F = ${TEILEN.hubFrei}, G = new Map(), zk = (i, j) => i + "," + j;
-        for (const a of st.architectures) if (a && a.position) { const k = zk(Math.floor(a.position.x / F), Math.floor(a.position.z / F)); (G.get(k) || G.set(k, []).get(k)).push(a.position); }
-        const frei = ([x, z]) => { const i = Math.floor(x / F), j = Math.floor(z / F); for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) for (const p of G.get(zk(i + di, j + dj)) || []) if (Math.hypot(p.x - x, p.z - z) < F) return false; return true; }; // prettier-ignore
+        ${grundFreiQuelle()}
         const P = E[key].flatMap(ring).filter(([x, z]) => Number.isFinite(x) && Number.isFinite(z)).map(([x, z]) => [x, z, Math.hypot(x - mx, z - mz)]).sort((p, q) => p[2] - q[2]);
         const s = P.find(frei);
         if (!s) return { ok: false, ort: key, grund: "keine Stelle des Orts-Grunds frei von Bauten (" + E[key].length + " Splats)" };
@@ -168,6 +171,7 @@ function teilenCodeB(werkCode, gier = null, paar = null, grund = false) {
         // DER ORT DES HUBS (--grund, platz1, Schlange B10c): der nächste Orts-Grund fällt EINMAL ('_ortGrundFaellt') und kommt wieder
         // ('_erdbauSetzen'); gemessen ist der Grund an jeder Splat-Mitte im Umkreis ${TEILEN.hubUmkreis} m, frei von Bauten (${TEILEN.hubFrei} m) — das Werk
         // steht dort, wo er am meisten wechselt, auf dem Grund; die freie Sicht schaut aus 9 m auf die Stelle
+        const scheibe = window.__scheibe || (() => new Promise((ok) => setTimeout(ok, 0))); // der EINE Griff der Tür (≤ 40 ms), das Studio trägt ihn nicht
         const Rw = globalThis.__gelaendeCore.ERDBAU.reichweiteM, boden = (x, z) => { const u = r._ueberGrund(new T.Vector3(x, 0, z)); return Number.isFinite(u) ? -u : null; };
         if (${grund === true}) {
             const E = r._weltMetaDa().erdbau || {}, Pp = cam.getWorldPosition(new T.Vector3());
@@ -179,11 +183,16 @@ function teilenCodeB(werkCode, gier = null, paar = null, grund = false) {
                 // B10c: die Stellen liegen im RAND jedes Splats, nie an seiner Mitte — an der Mitte eines Haus-Grunds liest '_ueberGrund' den
                 // Boden OHNE Erdbau (die eigen-Regel, speicher-laden.js), dort zeigte jede Haus-Mitte 0 cm Hub (die Linie: 84 cm an 16 Mitten)
                 const ring = ${grundRingQuelle()};
-                const mitten = splats.flatMap(ring).filter(([x, z]) => Number.isFinite(x) && Number.isFinite(z) && Math.hypot(x - Pp.x, z - Pp.z) <= ${TEILEN.hubUmkreis} && !st.architectures.some((a) => a && a.position && Math.hypot(a.position.x - x, a.position.z - z) < ${TEILEN.hubFrei})).sort((p, q) => Math.hypot(p[0] - Pp.x, p[1] - Pp.z) - Math.hypot(q[0] - Pp.x, q[1] - Pp.z)).slice(0, ${TEILEN.hubKandidaten});
+                ${grundFreiQuelle()}
+                // erst der Umkreis (billig), dann frei (Zellen); zwischen den schweren Gliedern gibt der Gang den Faden ab (die Scheibe der Tür)
+                const mitten = splats.flatMap(ring).filter(([x, z]) => Number.isFinite(x) && Number.isFinite(z) && Math.hypot(x - Pp.x, z - Pp.z) <= ${TEILEN.hubUmkreis}).filter(frei).sort((p, q) => Math.hypot(p[0] - Pp.x, p[1] - Pp.z) - Math.hypot(q[0] - Pp.x, q[1] - Pp.z)).slice(0, ${TEILEN.hubKandidaten}); // prettier-ignore
+                await scheibe();
                 const h0 = mitten.map(([x, z]) => boden(x, z));
                 r._ortGrundFaellt(key, nass);
                 const h1 = mitten.map(([x, z]) => boden(x, z));
+                await scheibe();
                 r._erdbauSetzen(key, splats, nass, ausGesetz);
+                await scheibe();
                 let b = -1;
                 mitten.forEach((m, i) => { if (h0[i] != null && h1[i] != null && (b < 0 || Math.abs(h0[i] - h1[i]) > Math.abs(h0[b] - h1[b]))) b = i; });
                 wahl = { ort: key, mitten: splats.length, kandidaten: mitten.length, splats, nass, ausGesetz, stelle: b < 0 ? null : [mitten[b][0], h0[b], mitten[b][1]], hubCm: b < 0 ? null : +((h0[b] - h1[b]) * 100).toFixed(1), abstandM: b < 0 ? null : +Math.hypot(mitten[b][0] - Pp.x, mitten[b][1] - Pp.z).toFixed(1) };
@@ -248,9 +257,13 @@ function teilenCodeB(werkCode, gier = null, paar = null, grund = false) {
                 const fuss = () => { const w = werkJetzt(), u = w ? r._ueberGrund(w.position) : NaN; return Number.isFinite(u) ? [+u.toFixed(3), +(w.position.y - u).toFixed(3)] : [null, null]; };
                 const cm = (a, b) => (a == null || b == null ? null : +((b - a) * 100).toFixed(1));
                 const draussen = st.architectures.filter((a) => a && a.position && a.id !== res.id && (a.position.x < K[0] - Rw || a.position.x > K[1] + Rw || a.position.z < K[2] - Rw || a.position.z > K[3] + Rw)).map((a) => [a, a.position.x, a.position.y, a.position.z]);
+                await scheibe();
                 const f0 = fuss(); r._ortGrundFaellt(key, nass);
-                const f1 = fuss(); r._erdbauSetzen(key, splats, nass, ausGesetz);
+                const f1 = fuss();
+                await scheibe();
+                r._erdbauSetzen(key, splats, nass, ausGesetz);
                 const f2 = fuss(); e = werkJetzt() || e;
+                await scheibe();
                 const da = new Set(st.architectures), bewegt = draussen.filter(([a, x, y, z]) => !da.has(a) || Math.hypot(a.position.x - x, a.position.y - y, a.position.z - z) > 0.005).length;
                 grundGang = { ort: key, wahl: { mitten: wahl.mitten, kandidaten: wahl.kandidaten, hubCm: wahl.hubCm, abstandM: wahl.abstandM }, u: [f0[0], f1[0], f2[0]], grund: [f0[1], f1[1], f2[1]], hubCm: cm(f1[1], f0[1]), gefallenCm: cm(f0[0], f1[0]), wiederCm: cm(f0[0], f2[0]), zurueck: r._weltMetaDa().erdbau[key] === splats, aussen: { n: draussen.length, bewegt } };
                 // das Bild nach der Wiederkehr: dieselbe Pose wie das erste, 'ruhig' Kamera-Pässe, sobald das Werk wieder gezeichnet ist
@@ -261,8 +274,10 @@ function teilenCodeB(werkCode, gier = null, paar = null, grund = false) {
                 // DIE MUTANTE: der Weg der Folge fehlt (nur der Wechsel selbst) — der Fuß muss dann um den Hub schweben, sonst misst der Gang nichts
                 const eigen = Object.prototype.hasOwnProperty.call(r, "_grundWechselt"), alt = r._grundWechselt;
                 let m0 = [null], m1 = [null], m2 = [null];
+                await scheibe();
                 r._grundWechselt = (k, s, w) => (w(), 0);
-                try { m0 = fuss(); r._ortGrundFaellt(key, nass); m1 = fuss(); r._erdbauSetzen(key, splats, nass, ausGesetz); m2 = fuss(); } finally { if (eigen) r._grundWechselt = alt; else delete r._grundWechselt; } // prettier-ignore
+                // je Wechsel ≈ 1 s an der OMEN: Fall und Wiederkehr in EINER Aufgabe hielten den Faden 2,1 s — die Scheibe trennt sie
+                try { m0 = fuss(); r._ortGrundFaellt(key, nass); m1 = fuss(); await scheibe(0); r._erdbauSetzen(key, splats, nass, ausGesetz); m2 = fuss(); } finally { if (eigen) r._grundWechselt = alt; else delete r._grundWechselt; } // prettier-ignore
                 grundGang.mutante = { u: [m0[0], m1[0], m2[0]], gefallenCm: cm(m0[0], m1[0]), wiederCm: cm(m0[0], m2[0]), zurueck: r._weltMetaDa().erdbau[key] === splats };
                 e = werkJetzt() || e;
             }
@@ -534,6 +549,10 @@ function teilenSelbsttest() {
     const g1 = lauf(welt({ "ort:1:0,0": [splat(0, 0), splat(20, 0), splat(-20, 0)], "pfad:x": [splat(990, 0)] }, [{ position: { x: 0, z: 0 } }]));
     if (!g1.ok || g1.ort !== "ort:1:0,0" || !(g1.abstandM > 900) || g1.imUmkreis !== 32 || Math.hypot(g1.x, g1.z) < TEILEN.hubFrei) f.push(`der Weg zum Grund findet die freie Stelle im Rand nicht: ${JSON.stringify(g1)}`); // prettier-ignore
     if (lauf(welt({ "pfad:x": [splat(990, 0)] }, [])).ok) f.push("ohne Orts-Grund nennt der Weg zum Grund eine Stelle");
+    // die Abgabe (OMEN 11.12.: je Wechsel ≈ 1 s, die Tür schneidet bei 1,75 s): zwischen jedem Fall und seiner Wiederkehr gibt der Gang
+    // den Faden ab — nie zwei Wechsel in EINER Aufgabe
+    const gang = teilenCodeB("WERK", null, null, true).split("r._ortGrundFaellt(").slice(1);
+    if (gang.length < 3 || gang.some((s) => !/await scheibe\(/.test(s.split("r._erdbauSetzen(")[0]))) f.push(`ein Grund-Wechsel ohne Scheibe vor seiner Wiederkehr (${gang.length} Fälle)`); // prettier-ignore
     if (lauf(welt({ "ort:1:0,0": [splat(0, 0)] }, [{ position: { x: 0, z: 0 } }, { position: { x: 4, z: 0 } }, { position: { x: -4, z: 0 } }, { position: { x: 0, z: 4 } }, { position: { x: 0, z: -4 } }])).ok) f.push("ein ganz verbauter Orts-Grund nennt eine freie Stelle"); // prettier-ignore
     if (!teilenCodeB("anazh-werk:abc", null, null, true).includes(grundRingQuelle())) f.push("der Gang und der Weg zum Grund lesen nicht DENSELBEN Rand");
     return f;
