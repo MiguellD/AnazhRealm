@@ -4603,6 +4603,42 @@
     const ok = faelle.laden === 'Ankunft des Mediums' && faelle.sonne === 'Ankunft der Sonne' && faelle.stufe === null && faelle.gang === null && faelle.buehne === null && faelle.anker === null && faelle.reise === 'Sprung des Auges' && faelle.uhr === 'Sprung des Himmels' && faelle.erstes === 'erstes Bild';
     return { ok, faelle };
   }
+  // GLIED D7/Luft — DER LUFTWEG ÜBER DER KUGEL (werkzeug2 B14b): die Dichte der Luft fällt mit der Höhe über der KUGEL, nie mit der Welt-y
+  // der flachen Bühne — ein Punkt der Kugel d km fern liegt d²/2R unter dem Meer der Bühne, die flache Formel gab ihm e^{+d²/2RH}: der Weg
+  // zur Kimm aus 10 km trug 3 876× sein Integral. Die Höhe des Strahls vom Auge (hA über dem Meer, Richtung μ = dir.y) über der Kugel unter
+  // seinem Fuß ist h(s) = hA + μs + (1 − μ²)s²/2(R + hA); die Strecke d in n gleiche Stücke, je Stück exakt Beer-Lambert (Höhe linear):
+  // Δs·e^{−h_i/H}·(1 − e^{−Δh/H})/(Δh/H). Chapman 1931 / Kasten & Young 1989: der Weg am Horizont ab Meer ist H·√(πR/2H) — 100,0·H bei
+  // H 1 km (Luftmasse 38 bei H 8,4 km). Alles in Metern → der Weg in Metern Luft der Dichte am Meer
+  function luftWegKugel(hA, mu, d, H, R, n = 4) {
+    if (!(H > 0 && R > 0 && d >= 0 && n >= 1)) throw new Error('luftWegKugel: H ' + H + ' · R ' + R + ' · d ' + d + ' tragen keinen Weg');
+    const kap = (1 - mu * mu) / (2 * (R + hA)), ds = d / n;
+    let w = 0, ha = hA;
+    for (let i = 1; i <= n; i++) {
+      const s = ds * i, hb = hA + mu * s + kap * s * s, k = (hb - ha) / H;
+      w += ds * kexp(-ha / H) * (Math.abs(k) < 1e-3 ? 1 - k / 2 : (1 - kexp(-k)) / k);
+      ha = hb;
+    }
+    return w;
+  }
+  // DER NERV „LUFT DICHTER ALS IHR DICHTESTER PUNKT“ (O(1), wo die Welt die Luft der Kugel setzt): der Weg w über die Strecke d kann
+  // nie mehr tragen als d bei der Dichte seines tiefsten Punkts (hMin über der Kugel, der Scheitel der Parabel oder ein Ende) — reißt
+  // es (der Kugelpunkt fiel unter das Meer der Bühne: der flache Weg), → der Grund | null
+  function luftWegHaelt(w, hA, mu, d, H, R) {
+    const kap = (1 - mu * mu) / (2 * (R + hA)), sS = kap > 0 ? -mu / (2 * kap) : -1;
+    const hEnd = hA + mu * d + kap * d * d, hMin = Math.min(hA, hEnd, sS > 0 && sS < d ? hA + mu * sS + kap * sS * sS : Infinity);
+    const grenze = d * kexp(-hMin / H);
+    return w >= 0 && w <= grenze * (1 + 1e-6) + 1e-9 ? null : 'Luftweg ' + (+w).toExponential(3) + ' m über ' + (d / 1000).toFixed(1) + ' km dichter als sein tiefster Punkt (' + hMin.toFixed(0) + ' m über der Kugel, Grenze ' + grenze.toExponential(3) + ' m)';
+  }
+  // DIE PROBE (rein): waagrecht ab Meer 2 000 km gegen Chapman H·√(πR/2H) (±5 %), der Weg zur Kimm aus 10 km in 8 Stücken gegen das feine
+  // Integral (±5 %), der flache Weg (Mutant: Kugelpunkt bei Welt-y) reißt den Nerv, der Kugel-Weg schweigt → { chapman, kimm, nervFeuert, nervStill }
+  function luftWegProbe(R = PLANET_ERDE.radiusKm * 1000, H = 1000) {
+    const fein = (hA, mu, d) => { let s = 0; const n = 20000, r = R + hA; for (let i = 0; i < n; i++) { const t = (i + 0.5) / n * d; s += kexp(-(Math.sqrt(r * r + 2 * r * mu * t + t * t) - R) / H) * d / n; } return s; };
+    const chapman = luftWegKugel(0, 0, 2e6, H, R, 64) / (H * Math.sqrt(PI * R / (2 * H)));
+    const hA = 1e4, mu = -ksin(horizontSenkung(R, hA)), d = Math.sqrt((R + hA) * (R + hA) - R * R);
+    const kimm = luftWegKugel(hA, mu, d, H, R) / fein(hA, mu, d);
+    const k = mu * d / H, flach = kexp(-hA / H) * d * (1 - kexp(-k)) / k;
+    return { chapman, kimm, nervFeuert: !!luftWegHaelt(flach, hA, mu, d, H, R), nervStill: !luftWegHaelt(luftWegKugel(hA, mu, d, H, R), hA, mu, d, H, R) };
+  }
   function scheibeBytes(S) {
     let n = 0; for (const key of ['sw', 'sm', 'sr', 'sAus', 'sgrp', 'qS', 'pz', 'pom', 'rho', 'nbStart', 'nbList', 'ketten', 'kettenIdx', 'nahtAmp', 'randTafel', 'zKopf', 'zListe', 'zLB', 'zF', 'kKopf', 'kAnz', 'kListe', 'sKopf', 'sListe', 'paarTafel', 'paarZeilen']) if (S[key]) n += S[key].byteLength;
     return n + 128;
@@ -4616,7 +4652,7 @@
     PLANET_WASSER_N: WASSER_N, planetWasserGitter, planetWasserR,
     MAGNET_GESETZ, planetMagnetfeld, planetFeldProbe, polarlichtStaerke, MEER_WAERME, planetMeerWaerme, TREIBHAUS, planetKuesteDerZeit, KRATER, planetKrater, planetKraterNaechst, kraterForm, kraterAusEinschlag, kraterVorbildAbw, kraterHaelt, kraterNapf, kraterUmriss, kraterNapfN, kraterWandGrad, kraterFuellRho, kraterGrund, kraterProfilAbw, kraterMass, UMPOL, planetPolaritaet, planetStreifenProbe, ERDE_HYPS, PLATTEN, planetPlattenSaat, planetPlattenProbe,
     planetAnker, planetFlaeche, planetKarteVon, planetOrt, planetGrossFeld, GROSS, ortEisZeit, EIS_ZEITEN, planetOrtDerZeit, planetLagerstaette, lagerstaetteHaelt, lagerstaettePasst, lagerstaetteJury, LAGER, LAGER_SETTING, NACHKLANG_MA, sternEpoche,
-    horizontSenkung, horizontImBild, horizontHaelt, horizontProbe, blendeBeginntNeu, blendeBeginntNeuProbe,
+    horizontSenkung, horizontImBild, horizontHaelt, horizontProbe, blendeBeginntNeu, blendeBeginntNeuProbe, luftWegKugel, luftWegHaelt, luftWegProbe,
     _intern: Object.freeze({ terme, planBytes, scheibeBytes, abschnitt, acosF, gdh1, fib, biomFarbe, wasserZellen, wasserLauf, guertelP, scheibeKern, tempoAbl, abschnittIndex,
       bahnElemente, tagesEinstrahlung, bahnKoerper, eisZustand, eisMeerM, klimaStrahlung, EIS_BAHN }),
   });
