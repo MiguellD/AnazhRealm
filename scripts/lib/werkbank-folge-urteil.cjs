@@ -224,7 +224,7 @@ function rauschSelbsttest(mutante = null) {
     if (!jung.rot.some((x) => /ohne Geschichte des Buchs/.test(x))) f.push(`ohne Geschichte: ${JSON.stringify(jung).slice(0, 300)}`);
     return f;
 }
-// DER STEHENDE BRUCH AN SEINEM HALTER (A54; werk26 zählte hier „falsche Rot je Zeuge“ — 400 in 14 Tagen, 89 davon das Lese-Buch, und
+// DER STEHENDE BRUCH AN SEINEM HALTER (A54; werk26 zählte hier „falsche Rot je Zeuge“ — 400 in 14 Tagen, 109 davon das Lese-Buch, und
 // schickte „Gebot 10: die Wand fällt“ an die Bücher, deren Glied im Band lag). Seit das Band still urteilt (folgeUrteil, gliedRiss),
 // bleibt nur EINE Art Zeile: der Bruch, der vor dem Kopf schon stand (`stimmeSteht` „steht seit …“, der Reflex „stand schon vorher“) —
 // er ist kein Rot eines Kopfs und nie falsches Rot, er ist ein offener Bruch seines Buchs und geht mit seiner Datei an dessen Halter.
@@ -292,7 +292,7 @@ function zeugenFort(alt, zeilen, quelle, jetzt, gleichMs = ZEUGE.gleichMs) {
     const funde = Object.fromEntries(Object.entries((alt && alt.funde) || {}).filter(([, um]) => jetzt - um < ZEUGE.fensterMs));
     return { e: e.slice(-ZEUGE.max), funde, neu };
 }
-// das Bild je Zeuge (rein, `/akt` → `zeugen`): die meisten falschen Rot zuerst — [Zeuge, Zahl in 14 Tagen, Wand, Datei, vor s, Leser, der
+// das Bild je Zeuge (rein, `/akt` → `zeugen`): die meisten stehenden Brüche zuerst — [Zeuge, Zahl in 14 Tagen, Wand, Datei, vor s, Leser, der
 // jüngste Satz, Fund gesandt vor s oder null]
 function zeugenBild(g, jetzt) {
     const je = new Map();
@@ -306,7 +306,7 @@ function zeugenBild(g, jetzt) {
     const s = (ms) => Math.round((jetzt - ms) / 1000);
     return [...je].sort((a, b) => b[1].n - a[1].n || b[1].x.um - a[1].x.um).map(([id, b]) => [id, b.n, b.x.wand, b.x.datei, s(b.x.um), [...b.quellen].join("+"), b.x.satz.slice(0, 160), g.funde && g.funde[id] ? s(g.funde[id]) : null]); // prettier-ignore
 }
-// die Funde (rein): je Zeuge mit ZEUGE.fundAb falschen Rot in 14 Tagen, dessen Fund älter als ZEUGE.fundMs ist → [{ id, n, wand, datei, satz }]
+// die Funde (rein): je stehendem Bruch (ab ZEUGE.fundAb in 14 Tagen), dessen Fund älter als ZEUGE.fundMs ist → [{ id, n, wand, datei, satz }]
 const zeugenFunde = (g, jetzt) => zeugenBild(g, jetzt).filter((z) => z[1] >= ZEUGE.fundAb && (z[7] == null || z[7] * 1000 >= ZEUGE.fundMs)).map(([id, n, wand, datei, , , satz]) => ({ id, n, wand, datei, satz })); // prettier-ignore
 // das Gedächtnis buchen und die Funde melden (die eine Stelle mit Platte und Wort): → die Zeilen der Antwort, je fälligem Fund eine; der
 // Fund geht als Wort an den Halter seiner Datei (`halterVon`, derselbe Weg wie `werkbank.cjs fund`), einmal je ZEUGE.fundMs
@@ -347,7 +347,7 @@ function zeugenSchreiben(n) {
         return `ZEUGEN: das Gedächtnis schreibt nicht — ${String((e && e.message) || e).slice(0, 120)}`;
     }
 }
-// `werkbank.cjs zeugen [--aus <folge-*.log>[,…]]`: die Tafel der falschen Rot je Zeuge (dieselbe wie `/akt` → zeugen); `--aus` legt die
+// `werkbank.cjs zeugen [--aus <folge-*.log>[,…]]`: die Tafel der stehenden Brüche je Buch (dieselbe wie `/akt` → zeugen); `--aus` legt die
 // Geschichte, die die Folge schon schrieb, ins Gedächtnis — ein Gerät beginnt nie bei null
 function zeugenGriff() {
     let g = werkJson(ZEUGEN_FALSCH) || {};

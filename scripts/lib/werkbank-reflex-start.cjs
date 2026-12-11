@@ -491,7 +491,7 @@ async function reflexEnde(was, reflex, vor, nach) {
     });
     if (zeilen.length) await nebenRuf(`for (const z of ${JSON.stringify(zeilen)}) r._bruchMelden(z); return true;`).catch((e) => console.log(`REFLEX: das Bruch-Buch der Welt an Port ${PORT} nahm die Zeilen nicht — ${String(e.message).slice(0, 120)}`)); // prettier-ignore
     // DAS ROT, DAS SCHON VORHER STAND (werk26): ein Glied, dessen NERV-Zeile das Bruch-Buch schon vor dem Tausch trug, feuert nicht über
-    // diesen Tausch — ein falsches Rot seines Zeugen (`zeugenBuchen`), gezählt, nie still
+    // diesen Tausch — ein offener Bruch seines Buchs (`zeugenBuchen`, A54), an den Halter seiner Datei, nie still
     const nervVor = new Set(((vor && vor.bruch) || []).map((b) => (/^NERV ([\w./-]+)[: ]/.exec(String(b)) || [])[1]).filter(Boolean));
     const vorher = zeilen.filter((z) => nervVor.has((/^NERV ([\w./-]+)/.exec(z) || [])[1])).map((z) => `${z.slice(0, 200)} — stand schon vorher (im Bruch-Buch vor dem Tausch)`); // prettier-ignore
     if (vorher.length) zeugenBuchen(vorher, "reflex");
