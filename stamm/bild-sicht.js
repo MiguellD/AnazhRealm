@@ -1839,19 +1839,21 @@ class AnazhRealm_bild_sicht {
         // Schaumflocken treiben mit dem Strom (Fujita, Muste & Kruger 1998 LSPIV: Oberflaechen-Tracer tragen den Fluss im Bild,
         // diffus weiss, aus jeder Richtung sichtbar); dieselben zwei Lagen der Fluss-Phase, 0 im See. Die Dichte ist das Gesetz
         // `WASSER_TRACER` (Keane & Adrian 1992: N_I ≥ 5 je Fenster); die Schwelle greift JE LAGE, dann blendet die Phase —
-        // vor der Schwelle gemischt fiel die Varianz bei der halben Blende auf 1/√2 und die Flocken starben im Takt der Phase
+        // vor der Schwelle gemischt fiel die Varianz bei der halben Blende auf 1/√2 und die Flocken starben im Takt der Phase.
+        // Die Flocke ist OPAK (Schaum ist Luft im Film, er deckt den Spiegel): ihre Deckung ist die Fläche, ihr Weiß `TR.hell` —
+        // bis hier mischte sie 0,42 über den Spiegel, im Sonnenglanz trug sie keine Textur (210°/9 m: 3 von 12 Blöcken)
         const TR = AnazhRealm.WASSER_TRACER;
         const fleck = (q) => smoothstep(TR.schwelle, TR.schwelle + 0.1, vnoise(q.mul(TR.frequenz).add(41.7)));
-        const flocken = mix(fleck(advA), fleck(advB), phaseBlend)
-            .mul(smoothstep(0.1, 0.4, fmag))
-            .mul(detailFade)
-            .mul(fluessig)
-            .mul(TR.hell);
-        const foamD = clamp(
-            max(max(max(foam, depthFoam).mul(detailFade), whitewater), flocken).mul(uEmotion.add(1.0)),
+        const flockDeck = clamp(
+            mix(fleck(advA), fleck(advB), phaseBlend)
+                .mul(smoothstep(0.1, 0.4, fmag))
+                .mul(detailFade)
+                .mul(fluessig)
+                .mul(uEmotion.add(1.0)),
             0.0,
             1.0
         );
+        const foamD = clamp(max(max(foam, depthFoam).mul(detailFade), whitewater).mul(uEmotion.add(1.0)), 0.0, 1.0);
 
         // Flow-ausgerichtete Mikro-Kräuselung der NORMALE (Fragment-Stage): das Sonnen-Glitzern wandert
         // stromab. Bewusst KEIN Vertex-Displacement (Narben-Wand: kein Querschnitt, keine Naht).
@@ -1920,8 +1922,16 @@ class AnazhRealm_bild_sicht {
                 .mul(pow(float(1.0).sub(sonneN), float(5.0)))
         );
         const grundDurch = float(1.0).sub(fSonne).div(wn.mul(wn));
-        const alpha = float(1.0).sub(T.mul(grundDurch).mul(float(1.0).sub(fres)).mul(float(1.0).sub(fw)));
-        const farbe = mix(eigen, uFoam.mul(licht), fw).div(max(alpha, float(1e-3)));
+        // die Flocken liegen als eigene Lage ÜBER Spiegel und Schaum: C·α = d·hell·Schaum + (1−d)·(fw·Schaum + (1−fw)·eigen)
+        const alpha = float(1.0).sub(
+            T.mul(grundDurch)
+                .mul(float(1.0).sub(fres))
+                .mul(float(1.0).sub(fw))
+                .mul(float(1.0).sub(flockDeck))
+        );
+        const farbe = mix(mix(eigen, uFoam.mul(licht), fw), uFoam.mul(licht).mul(TR.hell), flockDeck).div(
+            max(alpha, float(1e-3))
+        );
 
         // Die Luft legt der EINE Luft-Knoten auf (`scene.fogNode`, mat.fog) — kein eigener Wasser-Nebel.
 
