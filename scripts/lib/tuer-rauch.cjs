@@ -17,8 +17,14 @@ const RAUCH = Object.freeze({ fristMs: 7000, ports: [4581, 4599], blickMs: 120, 
 const RAUCH_BUECHER = /^scripts\/(werkbank\.cjs|lib\/[^/]+\.cjs)$/;
 const rauchNoetig = (buecher) => (buecher || []).some((d) => RAUCH_BUECHER.test(d));
 
-// ein Port P, an dem P und P − 1 (der Seiten-Server der Tür) frei sind
-const frei = (p) => new Promise((ja) => { const s = net.createServer(); s.once("error", () => ja(false)); s.listen(p, "127.0.0.1", () => s.close(() => ja(true))); }); // prettier-ignore
+// ein Port P, an dem P und P − 1 (der Seiten-Server der Tür) frei sind — frei heißt frei an der Wildcard (`::`, ohne Host) UND an
+// 127.0.0.1: am 11.12. lauschte ein fremder Hilfs-Server auf :::4581, die Probe nur an 127.0.0.1 hielt den Port für frei (Windows
+// bindet beide nebeneinander), der Rauch traf ihn (200, leerer Rumpf) und hielt jede Landung des Geräts
+const frei1 = (p, host) => new Promise((ja) => { const s = net.createServer(); s.once("error", () => ja(false)); s.listen(host ? { port: p, host, exclusive: true } : { port: p, exclusive: true }, () => s.close(() => ja(true))); }); // prettier-ignore
+const frei = async (p) => (await frei1(p)) && (await frei1(p, "127.0.0.1"));
+// (rein) antwortet an /status etwas, das nicht die eigene Tür ist (leerer oder fremder Rumpf, JSON ohne `boot` und ohne `fehler`) →
+// die Zeile beim Namen, sonst null
+const fremderLauscher = (s, port) => (s && !s.json && /^keine JSON-Antwort/.test(s.fehler || "")) || (s && s.json && typeof s.json === "object" && !("boot" in s.json) && !s.json.fehler) ? `fremder Lauscher an :${port} (Antwort ${s.code ?? "?"} ohne die Tür: ${String(s.fehler || JSON.stringify(s.json)).slice(0, 80)})` : null; // prettier-ignore
 async function freierPort([von, bis] = RAUCH.ports) {
     for (let p = von; p <= bis; p += 2) if ((await frei(p)) && (await frei(p - 1))) return p;
     return null;
@@ -82,6 +88,8 @@ async function tuerRauch({ cwd = path.resolve(__dirname, "../.."), fristMs = RAU
         if (!s.fehler || !/ECONNREFUSED|ECONNRESET/.test(s.fehler)) break;
         await schlaf(RAUCH.blickMs);
     }
+    const fremd = tot == null ? fremderLauscher(s, port) : null;
+    if (fremd) s = { fehler: fremd };
     if (tot == null && !s.fehler) {
         // (reise1) die heißen Wege der Tür (`tuerWegeLader`): sie leben ohne Übergabe — ein Weg, der nicht lädt, hält den Kopf hier, nie
         // erst am ersten Ruf eines Machers
@@ -124,11 +132,24 @@ function selbsttest() {
     soll(u({ tot: null, antworten: [{ weg: "/status" }, { weg: "/akt" }, { weg: "/status" }] }), "GRÜN", "drei Antworten, die Tür lebt");
     soll(u({ tot: null, antworten: [{ weg: "/status" }, { weg: "/akt", fehler: "unbekannter Weg" }] }), "ROT", "eine Fehl-Antwort hält");
     soll(u({ tot: null, ueberFrist: true, antworten: [{ weg: "/status", fehler: "keine Antwort binnen 1500 ms" }] }), "OFFEN", "über der Frist hält nie");
-    if (f.length) {
-        console.error("❌ SELBSTTEST ROT — " + f.join(" · "));
-        process.exit(1);
-    }
-    console.log("✅ SELBSTTEST GRÜN — der Rauch läuft nur für Werkbank und Bibliothek; eine Tür, die an einer Antwort ohne Akt stirbt oder sie verweigert, ist ROT, drei Antworten und ein lebender Prozess GRÜN, über der Frist OFFEN");
+    // (11.12.) der fremde Lauscher: leerer Rumpf und JSON ohne `boot` heißen beim Namen, die eigene Tür und ihr Fehler nie
+    soll(!!fremderLauscher({ code: 200, fehler: "keine JSON-Antwort: " }, 4581), true, "leerer Rumpf an /status ist ein fremder Lauscher");
+    soll(!!fremderLauscher({ code: 200, json: { ok: 1 } }, 4581), true, "JSON ohne boot ist ein fremder Lauscher");
+    soll(fremderLauscher({ code: 200, json: { boot: {}, wege: {} } }, 4581), null, "die eigene Tür ist kein fremder Lauscher");
+    soll(fremderLauscher({ code: 500, json: { fehler: "x" } }, 4581), null, "der Fehler der eigenen Tür bleibt ihr Fehler");
+    // der Port, an dem schon jemand an der Wildcard lauscht, ist nie frei (die Probe nur an 127.0.0.1 hielt ihn für frei)
+    const w = net.createServer();
+    w.listen({ port: 0 }, async () => {
+        const p = w.address().port;
+        soll(await frei(p), false, `ein Port mit Lauscher an der Wildcard (:${p}) ist frei`);
+        w.close();
+        soll(await frei(p), true, `derselbe Port ohne Lauscher (:${p}) ist nicht frei`);
+        if (f.length) {
+            console.error("❌ SELBSTTEST ROT — " + f.join(" · "));
+            process.exit(1);
+        }
+        console.log("✅ SELBSTTEST GRÜN — der Rauch läuft nur für Werkbank und Bibliothek; eine Tür, die an einer Antwort ohne Akt stirbt oder sie verweigert, ist ROT, drei Antworten und ein lebender Prozess GRÜN, über der Frist OFFEN; ein Port mit Lauscher an der Wildcard ist nie frei, ein fremder Lauscher an /status heißt beim Namen");
+    });
 }
 
 if (require.main === module) {
@@ -139,4 +160,4 @@ if (require.main === module) {
             process.exit(r.urteil === "ROT" ? 1 : 0);
         });
 }
-module.exports = { RAUCH, RAUCH_BUECHER, rauchNoetig, rauchUrteil, tuerRauch, freierPort };
+module.exports = { RAUCH, RAUCH_BUECHER, rauchNoetig, rauchUrteil, tuerRauch, freierPort, fremderLauscher };
