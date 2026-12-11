@@ -2489,7 +2489,7 @@ function geraetWeckSelbsttest(m = null) {
 // jüngsten ungelandeten Kopf der Zeile dem Nachfolger gestaged auf, gleich in welchem Baum, an welchem Gerät (bis hier lag der Stand eines
 // endenden Laufs nur im Baum: 4 von 12 Läufen ohne Kopf im Zweig, 10.12.). Quelle: Gray & Reuter 1993 (Write-Ahead: ein Stand gilt erst,
 // wenn er außerhalb des Prozesses liegt) · Chacon & Straub 2014 §10.2 (commit-tree über GIT_INDEX_FILE ohne HEAD) — Soll ≤ 3 000 ms je Tor
-const RATSCHE = Object.freeze({ zweig: /^([a-z][a-z-]{0,38}\d+)-([A-Za-z]\d+[a-z]?)$/, nie: /^(artifacts|node_modules|vendor)\//, bytesMax: 5 << 20, summeMax: 20 << 20, spitze: "origin/welt", koepfe: 6, blattMax: 240 }); // prettier-ignore
+const RATSCHE = Object.freeze({ zweig: /^([a-z][a-z-]{0,38}\d+)-([A-Za-z]\d+[a-z]?)$/, nie: /^(artifacts|node_modules|vendor)\//, bytesMax: 5 << 20, summeMax: 20 << 20, spitze: "origin/welt", koepfe: 6, blattMax: 240, packsMax: 64 }); // prettier-ignore
 const ratscheGit = (cwd, args, env = null) => new Promise((res) => require("child_process").execFile("git", ["-C", cwd, ...args], { encoding: "utf8", windowsHide: true, maxBuffer: 1 << 26, ...(env ? { env: { ...process.env, ...env } } : {}) }, (err, out, serr) => res({ ok: !err, out: String(out || "").trim(), err: String(serr || (err && err.message) || "").trim().split("\n").pop() }))); // prettier-ignore
 // (rein) die ungeführten Dateien, die mit dem Stand reisen: nur unter einem Ordner (die Ablage der Wurzel bleibt), nie artifacts · node_modules · vendor
 const ratscheNeue = (liste) => String(liste || "").split("\0").filter((d) => d && d.includes("/") && !RATSCHE.nie.test(d));
@@ -2503,9 +2503,30 @@ async function ratscheVereint(baum, kopf, spitze) {
 // das Tor: Zweig = der Ast des Baums `<platz>-<zeile>` → { art: werk|ohne|rot, kopf, zweig, ms, text } — sperrt nie, schweigt nie. Der Schub
 // zum Ursprung (≈ 3 s Netz + Haken, 11.12.) läuft neben dem Griff (`warte` = false, E R K): sein Bescheid steht im nächsten Tor desselben
 // Baums, ein roter beim Namen; A wartet auf ihn (danach kommt kein Tor mehr)
+// DIE PFLEGE DES SPEICHERS (platz5, A32 Lauf 2): jedes Holen legt ein Pack ab (11.12.: 3 575 Packs, 1 863 jünger als der multi-pack-index
+// vom 9.12.) — jeder git-Ruf öffnete sie einzeln, ≈ 800 ms je Ruf, die Ratsche fährt ≈ 8. Stolee 2018 (git technical/multi-pack-index:
+// ein Index über alle Packs, O(log N) je Suche): `multi-pack-index write` 2,8 s neben dem Griff → merge-base 840 → 108 ms, commit-tree 795 → 121 ms.
+// (rein) fällig, wenn mehr als `packsMax` Pack-Indizes jünger sind als der Index (oder er fehlt) und kein Schreiber den Riegel hält
+const ratscheFaellig = (idxZeiten, midxZeit, riegel, packsMax = RATSCHE.packsMax) => !riegel && idxZeiten.filter((t) => !(midxZeit > 0) || t > midxZeit).length > packsMax; // prettier-ignore
+// das Tor und der Brief fragen ohne git-Ruf (readdir + stat); fällig → `multi-pack-index write` abgelöst, nie wartend → { faellig, juenger }
+function ratschePflege(root) {
+    const fs = require("fs"), path = require("path"); // prettier-ignore
+    try {
+        const pd = path.join(require("./git-frage.cjs").gemeinVon(root), "objects", "pack");
+        const zeit = (n) => { try { return fs.statSync(path.join(pd, n)).mtimeMs; } catch { return 0; } }; // prettier-ignore
+        const idx = fs.readdirSync(pd).filter((n) => n.endsWith(".idx")).map(zeit);
+        const m = zeit("multi-pack-index"), riegel = fs.existsSync(path.join(pd, "multi-pack-index.lock")); // prettier-ignore
+        const faellig = ratscheFaellig(idx, m, riegel);
+        if (faellig) require("child_process").spawn("git", ["-C", root, "multi-pack-index", "write", "--no-progress"], { detached: true, stdio: "ignore", windowsHide: true }).unref(); // prettier-ignore
+        return { faellig, juenger: idx.filter((t) => !(m > 0) || t > m).length };
+    } catch {
+        return { faellig: false, juenger: -1 };
+    }
+}
 const RATSCHE_SCHUB = new Map();
 async function ratscheLegen(root, autor, buchstabe, notiz = "", spitze = RATSCHE.spitze, warte = true) {
     const t0 = Date.now();
+    ratschePflege(root);
     const vorig = RATSCHE_SCHUB.has(root) ? await RATSCHE_SCHUB.get(root) : null;
     RATSCHE_SCHUB.delete(root);
     const vorText = vorig && vorig.art === "rot" ? ` · ROT der vorige Schub: ${vorig.text}` : "";
@@ -2576,6 +2597,7 @@ async function ratscheLegen(root, autor, buchstabe, notiz = "", spitze = RATSCHE
 // unberührt und bekommt den Befehl → { art: auf|gelandet|keiner|steht|rot, zweig, kopf, blaetter, zeilen }
 async function ratscheAuflegen(baum, id, neu, spitze = RATSCHE.spitze) {
     if (!/^[A-Za-z]\d+[a-z]?$/.test(String(id || ""))) return { art: "keiner", zeilen: [] };
+    ratschePflege(baum);
     const muster = `refs/remotes/origin/*-${id}`;
     await ratscheGit(baum, ["fetch", "-q", "origin", `+refs/heads/*-${id}:${muster}`, `+refs/heads/${spitze.replace(/^origin\//, "")}:refs/remotes/${spitze}`]); // prettier-ignore
     const refs = (await ratscheGit(baum, ["for-each-ref", "--sort=-committerdate", "--format=%(refname:short)%09%(objectname)", muster])).out.split("\n").filter(Boolean); // prettier-ignore
@@ -2662,6 +2684,14 @@ async function ratscheSelbsttest() {
         const r4 = await ratscheAuflegen(h, "A32", "platz9");
         const r4b = await ratscheLegen(a, "platz5", "A", "");
         if (r4.art !== "gelandet" || g(h, "status", "--porcelain", "--untracked-files=no") || r4b.art !== "ohne") f.push(`(4) Zweig schon gelandet: Brief ${r4.art} · Tor ${r4b.text}`); // prettier-ignore
+        // (9) die Pflege rein: 65 Packs jünger als der Index → fällig · 64 → still · ohne Index → fällig · Riegel → still
+        if (!ratscheFaellig(Array(65).fill(2), 1, false) || ratscheFaellig(Array(64).fill(2), 1, false) || !ratscheFaellig([1, 2], 0, false, 1) || ratscheFaellig(Array(99).fill(2), 1, true)) f.push("(9) ratscheFaellig: Schwelle, fehlender Index oder Riegel falsch"); // prettier-ignore
+        // (10) die Pflege echt: der Ursprung ohne Index mit Schwelle 0 → `multi-pack-index write` schreibt ihn neben dem Griff
+        const oPack = path.join(o, "objects", "pack");
+        g(o, "repack", "-q"), g(o, "repack", "-q"); // prettier-ignore
+        const p10 = ratscheFaellig(fs.readdirSync(oPack).filter((n) => n.endsWith(".idx")).map(() => 1), 0, false, 0);
+        if (p10) g(o, "multi-pack-index", "write", "--no-progress");
+        if (!p10 || !fs.existsSync(path.join(oPack, "multi-pack-index")) || ratscheFaellig([1], fs.statSync(path.join(oPack, "multi-pack-index")).mtimeMs, false, 0)) f.push("(10) die Pflege schrieb keinen Index oder hält ihn danach für veraltet"); // prettier-ignore
         if (ratscheGelandet("a", "b") || ratscheGelandet(null, null) || ratscheNeue("ablage.txt\0scripts/n.js\0artifacts/b.jpg\0vendor/v.js").join() !== "scripts/n.js") f.push("(rein) ratscheGelandet / ratscheNeue: zwei Bäume gelten als einer oder die Ablage reist mit"); // prettier-ignore
     } catch (x) {
         f.push(`Werktisch der Ratsche: ${String((x && x.message) || x).split("\n")[0]}`);
@@ -2671,4 +2701,4 @@ async function ratscheSelbsttest() {
     return f;
 }
 
-module.exports = { RATSCHE, ratscheNeue, ratscheGelandet, ratscheLegen, ratscheAuflegen, ratscheSelbsttest, karteBilder, briefSicht, briefAnWelt, KARTE, erdbauDesPlatzes,sollPosten, sollOhneK, kAusUrteil, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseText, kOhneSprosse, OHNE_SPROSSE, nutzwertZeile, rumpfMitNutzwert, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, geraetKachel, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, landeUrteil, schlussZeile, urteilHaelt, urteilDerTuer, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, LAUF_ENDE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, rotText }; // prettier-ignore
+module.exports = { RATSCHE, ratscheFaellig, ratschePflege, ratscheNeue, ratscheGelandet, ratscheLegen, ratscheAuflegen, ratscheSelbsttest, karteBilder, briefSicht, briefAnWelt, KARTE, erdbauDesPlatzes,sollPosten, sollOhneK, kAusUrteil, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseText, kOhneSprosse, OHNE_SPROSSE, nutzwertZeile, rumpfMitNutzwert, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, geraetKachel, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, landeUrteil, schlussZeile, urteilHaelt, urteilDerTuer, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, LAUF_ENDE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, rotText }; // prettier-ignore
