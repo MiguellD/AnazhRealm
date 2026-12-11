@@ -1,7 +1,7 @@
 "use strict";
 // DIE FRAGE AN GIT IN EINEM PROZESS (werk 4, 7.12.; Schöpfer 6.12. „Kosten an der Änderung, nie an der Weltgröße“, 7.12. 04:10
 // „werkzeuge geschärft und gut untereinander geteilt, einheitlich“; gemessen von werk 1 an der GTX: `gitDa` 1,2–2,7 s je Ruf im
-// Teil-Klon m924 — der Prozess-Start, nie die Frage): EIN langlebiges `git cat-file --batch-command` je Klon beantwortet jede
+// Teil-Klon m924 — der Prozess-Start, nie die Frage): EIN langlebiges `git cat-file --batch` je Klon beantwortet jede
 // Existenz- und Kopf-Frage der Werkbank — kennst du den Namen, welche Kennung trägt er (`info <name>`). `<rev>:<pfad>` fragt nie den
 // Blob selbst (im Teil-Klon blob:none fehlt er, `info` meldete „missing“ oder holte ihn): es liest den Baum des Ordners (`contents
 // <rev>:<ordner>`, Bäume liegen immer im Klon) und nimmt die Kennung des Eintrags. Die Frage holt nie (GIT_NO_LAZY_FETCH: „unbekannt“
@@ -11,26 +11,18 @@
 // Kosten an der Änderung; ein Holen (`tmp_pack_*`) lässt ihn stehen, git findet neue Packs selbst. Zwei Gesichter, EIN Kern:
 // `gitFrage(cwd)` antwortet als Promise (der Wächter, kein Takt steht still); `gitFrageSync(cwd)` antwortet synchron über einen
 // Worker mit demselben Kern (Atomics.wait, hart FRAGE.fristMs) — für die Rufer der Werkbank, die mitten im Gang fragen.
-// Band: git-cat-file(1) „--batch-command: … the info command followed by an object will print information about the object the same
-// way --batch-check would, and the contents command … the same way --batch would“, „<object> SP missing LF“ — ein Prozess für
-// beliebig viele Fragen; Soll (Übergabe GTX 7.12.): das Auge des Wächters < 50 ms je Frage
+// Band: git-cat-file(1) „--batch: print object information and contents for each object provided on stdin“, „<object> SP missing
+// LF“ — ein Prozess für beliebig viele Fragen, auf jedem git seit 1.6; Soll (Übergabe GTX 7.12.): das Auge des Wächters < 50 ms je Frage
 const cp = require("child_process");
 
-// ALTES GIT (OMEN 7.12.: git 2.30.1, `--batch-command` kam erst mit git 2.36 — die Tür starb beim Start mit Ausgang 129): unter 2.36
-// fragt derselbe Kern über `--batch` (git-cat-file(1): „<object> LF“ → Kopf + Inhalt, „<object> SP missing LF“); `info` liest dann
-// den Kopf und überspringt den Inhalt. Ein Ruf von `git version` je Prozess, danach gemerkt.
-let gitAltWert = null;
-function gitAlt() {
-    if (gitAltWert !== null) return gitAltWert;
-    try {
-        const m = /(\d+)\.(\d+)/.exec(cp.execFileSync("git", ["version"], { windowsHide: true, encoding: "utf8", timeout: 10000 }));
-        gitAltWert = !!m && (+m[1] < 2 || (+m[1] === 2 && +m[2] < 36));
-    } catch {
-        gitAltWert = false;
-    }
-    return gitAltWert;
-}
-const catArt = () => (gitAlt() ? "--batch" : "--batch-command");
+// DIE FÄHIGKEIT, NIE DIE VERSION (platz7, Schlange A30; GNU Autoconf 2.72, 2023: „test for features, not versions“ — 0 Versionsproben):
+// `--batch-command` kam erst mit git 2.36 (2022), die OMEN trägt 2.30.1; `--batch` trägt jede Frage seit git 1.6 (2008). Bis hier wählte
+// `git version` (Frist 10 s) den Weg und merkte jeden Fehlschlag als „neu“ — unter der Last von vier Machern riss die Frist, der Prozess
+// startete `--batch-command` und die Studio-Tür starb 2 von 2 Zügen mit Ausgang 129. Jetzt fragt derselbe Kern auf JEDEM git über
+// `--batch` („<object> LF“ → Kopf + Inhalt, „<object> SP missing LF“); `info` liest den Kopf und überspringt den Inhalt. Es gibt keine
+// Wahl mehr, die reißen kann. Endet cat-file dennoch mit 129 (git kennt die Option nicht), ist das ein Bruch mit Täter in EINER Zeile.
+const CAT_ART = "--batch";
+const NERV_129 = (art, err) => `git-frage: NERV git cat-file ${art} endete 129 (git kennt die Option nicht, git-cat-file(1)) — Täter scripts/lib/git-frage.cjs kern · ${err}`; // prettier-ignore
 
 // fristMs: hart je Frage an einem laufenden Prozess; startMs: die Frage, die Worker oder git erst startet (an der GTX unter Last
 // gemessen > 10 s für Worker + git-Start, 7.12. — `spawnSync` wartete dort ohne Grenze)
@@ -83,10 +75,10 @@ function pfadFrage(name) {
 }
 
 // DER KERN: ein Prozess, eine Reihe offener Fragen in der Reihenfolge des Schreibens, der Leser trennt die Antworten am Kopf
-function kern(cwd, starte = () => cp.spawn("git", ["cat-file", catArt()], { cwd, windowsHide: true, stdio: ["pipe", "pipe", "pipe"], env: { ...process.env, GIT_NO_LAZY_FETCH: "1", GIT_OPTIONAL_LOCKS: "0" } })) { // prettier-ignore
+function kern(cwd, starte = () => cp.spawn("git", ["cat-file", CAT_ART], { cwd, windowsHide: true, stdio: ["pipe", "pipe", "pipe"], env: { ...process.env, GIT_NO_LAZY_FETCH: "1", GIT_OPTIONAL_LOCKS: "0" } })) { // prettier-ignore
     let p = null, puffer = Buffer.alloc(0), ruhe = null, kennungB = 20; // prettier-ignore
     const reihe = [];
-    const stats = { prozesse: 0, fragen: 0, abgetreten: 0, ersteMs: null };
+    const stats = { prozesse: 0, fragen: 0, abgetreten: 0, ersteMs: null, tod129: 0, art: null };
     let abtreten = false, packWache = null; // prettier-ignore
     const offenZu = new Set(); // je gestarteter Prozess sein Ende
     const ende = (fehler) => {
@@ -120,12 +112,6 @@ function kern(cwd, starte = () => cp.spawn("git", ["cat-file", catArt()], { cwd,
             const m = /^([0-9a-f]{40,64}) (\w+) (\d+)$/.exec(kopf);
             if (!m) return ende(new Error(`git-frage: unlesbare Antwort „${kopf.slice(0, 120)}“ auf ${q.cmd} ${q.name}`));
             kennungB = m[1].length / 2;
-            if (q.cmd === "info" && !gitAlt()) {
-                puffer = puffer.subarray(nl + 1);
-                reihe.shift();
-                q.ja({ kennung: m[1], art: m[2], groesse: +m[3] });
-                continue;
-            }
             const n = +m[3];
             if (puffer.length < nl + 1 + n + 1) return; // der Inhalt ist noch unterwegs
             const inhalt = Buffer.from(puffer.subarray(nl + 1, nl + 1 + n));
@@ -143,6 +129,7 @@ function kern(cwd, starte = () => cp.spawn("git", ["cat-file", catArt()], { cwd,
         offenZu.add(zu);
         zu.then(() => offenZu.delete(zu));
         stats.prozesse++;
+        stats.art = ((p.spawnargs || []).find((a) => /^--batch/.test(a))) || null;
         const ich = p;
         p.stdout.on("data", (d) => {
             if (ich !== p) return;
@@ -152,7 +139,7 @@ function kern(cwd, starte = () => cp.spawn("git", ["cat-file", catArt()], { cwd,
         let err = "";
         p.stderr.on("data", (d) => (err = (err + d).slice(-400)));
         p.on("error", (e) => ich === p && ende(e));
-        p.on("exit", (c) => ich === p && ende(new Error(`git-frage: git cat-file endete (${c}) ${err.trim()}`)));
+        p.on("exit", (c) => ich === p && (c === 129 && stats.tod129++, ende(new Error(c === 129 ? NERV_129(stats.art, err.trim()) : `git-frage: git cat-file endete (${c}) ${err.trim()}`)))); // prettier-ignore
         p.stdin.on("error", () => {});
         // DIE PACKS ÄNDERN SICH: der laufende Prozess tritt ab, sobald seine offenen Fragen beantwortet sind
         if (!packWache) {
@@ -179,7 +166,7 @@ function kern(cwd, starte = () => cp.spawn("git", ["cat-file", catArt()], { cwd,
             stats.fragen++;
             reihe.push({ cmd, name, ja, nein });
             halte(true);
-            pr.stdin.write(gitAlt() ? `${name}\n` : `${cmd} ${name}\n`);
+            pr.stdin.write(`${name}\n`);
         }).finally(() => {
             if (reihe.length) return;
             if (abtreten) return ende();
@@ -326,9 +313,36 @@ async function selbsttest(cwd, n = 8) {
     if (K.stats.prozesse !== 1) f.push(`${2 * Math.min(n, namen.length)} Fragen kosteten ${K.stats.prozesse} Prozesse statt 1`);
     // die Mutante: ein Kern, der je Frage neu startet (der alte Weg) — der Zähler muss sie sehen
     let starts = 0;
-    const M = kern(cwd, () => (starts++, cp.spawn("git", ["cat-file", catArt()], { cwd, windowsHide: true, env: { ...process.env, GIT_NO_LAZY_FETCH: "1" } }))); // prettier-ignore
+    const M = kern(cwd, () => (starts++, cp.spawn("git", ["cat-file", CAT_ART], { cwd, windowsHide: true, env: { ...process.env, GIT_NO_LAZY_FETCH: "1" } }))); // prettier-ignore
     for (const x of namen.slice(0, 2)) (await M.kennung(x), M.ende());
     if (M.stats.prozesse !== 2 || starts !== 2) f.push(`Mutante „Prozess je Frage“ nicht gezählt (${M.stats.prozesse})`);
+    // A30 — DIE FÄHIGKEIT, NIE DIE VERSION, drei Fälle: (1) neues git: der Kern startet `--batch` (oben antwortete er wie rev-parse);
+    // (2) die Frist von `git version` reißt (die Last der OMEN, 11.12.): ein Kern, dessen `git version` wirft, fragt sie nie und
+    // antwortet richtig; (3) altes git: ein cat-file, das die Option nicht kennt, endet 129 — die Frage scheitert laut mit Täter in
+    // einer Zeile (die Mutante „--batch-command auf git 2.30“, an jedem git nachgestellt über eine unbekannte Option)
+    if (K.stats.art !== CAT_ART) f.push(`neues git: der Kern startete ${K.stats.art} statt ${CAT_ART}`);
+    const exAlt = cp.execFileSync;
+    let versionen = 0;
+    cp.execFileSync = (...a) => (/^git/.test(a[0]) && (a[1] || [])[0] === "version" ? (versionen++, (() => { throw Object.assign(new Error("spawnSync git ETIMEDOUT"), { code: "ETIMEDOUT" }); })()) : exAlt(...a)); // prettier-ignore
+    const V = kern(cwd);
+    try {
+        if ((await V.kennung("HEAD")) !== alt[0] || versionen !== 0 || V.stats.art !== CAT_ART) f.push(`Frist gerissen: ${versionen} Rufe von git version, Weg ${V.stats.art}`); // prettier-ignore
+    } catch (e) {
+        f.push(`Frist gerissen: die Frage starb (${String(e.message).slice(0, 120)})`);
+    } finally {
+        cp.execFileSync = exAlt;
+        V.ende();
+    }
+    const A = kern(cwd, () => cp.spawn("git", ["cat-file", "--batch-command-a30-mutante"], { cwd, windowsHide: true }));
+    let tod = "";
+    try {
+        await A.kennung("HEAD");
+    } catch (e) {
+        tod = String(e.message);
+    }
+    await A.ende();
+    if (A.stats.tod129 !== 1 || !/NERV .* endete 129 .*Täter scripts\/lib\/git-frage\.cjs/.test(tod) || /\n/.test(tod.split(" · ")[0])) f.push(`altes git: Ausgang 129 nicht als Bruch mit Täter genannt (${A.stats.tod129}: ${tod.slice(0, 120)})`); // prettier-ignore
+    const faelle = { versionen, tod129: A.stats.tod129, art: K.stats.art };
     const S = gitFrageSync(cwd);
     if (S.kennung("HEAD:scripts/werkbank.cjs") !== alt[2]) f.push("das synchrone Gesicht antwortet anders als rev-parse");
     if (S.da("0123456789abcdef0123456789abcdef01234567^{commit}")) f.push("das synchrone Gesicht kennt einen erfundenen Kopf");
@@ -374,7 +388,7 @@ async function selbsttest(cwd, n = 8) {
             f.push(`der Wegwerf-Klon bleibt gehalten: ${e.code}`);
         }
     }
-    return { f, msAlt: +msAlt.toFixed(1), msNeu: +msNeu.toFixed(1), msWarm: +msWarm.toFixed(2), msErste };
+    return { f, msAlt: +msAlt.toFixed(1), msNeu: +msNeu.toFixed(1), msWarm: +msWarm.toFixed(2), msErste, faelle };
 }
 
 module.exports = { FRAGE, gitFrage, gitFrageAus, gitFrageSync, gemeinVon, baumEintraege, pfadFrage, selbsttest };
@@ -382,6 +396,7 @@ module.exports = { FRAGE, gitFrage, gitFrageAus, gitFrageSync, gemeinVon, baumEi
 if (require.main === module && process.argv.includes("--selftest"))
     selbsttest(process.cwd()).then((r) => {
         console.log(`git-frage: ms je Frage — ein Prozess je Frage ${r.msAlt} · EIN Prozess kalt ${r.msNeu} (die erste ${r.msErste}) · warm ${r.msWarm}`);
+        console.log(`git-frage A30: Weg ${r.faelle.art} auf jedem git · Rufe von git version ${r.faelle.versionen} · Tod 129 der Mutante als Bruch ${r.faelle.tod129}`); // prettier-ignore
         if (r.f.length) (console.log("ROT: " + r.f.join(" | ")), (process.exitCode = 1));
         else console.log("GRÜN");
     });

@@ -110,7 +110,7 @@ function blobLegen(buf) {
 }
 // DIE KOPF- UND EXISTENZ-FRAGE IN EINEM PROZESS (werk 4, scripts/lib/git-frage.cjs; gemessen an der GTX: ein Prozess je Frage ≈ 1,2 s,
 // das Glied warm ≈ 17 ms): die Kennung eines Namens — Ref, `X^{commit}`, `<rev>:<pfad>` — oder "" (unbekannt), beantwortet von EINEM
-// langlebigen `git cat-file --batch-command` je Prozess der Werkbank; holt nie (wie `gitDa`), `<rev>:<pfad>` liest den Baum seines
+// langlebigen `git cat-file --batch` je Prozess der Werkbank; holt nie (wie `gitDa`), `<rev>:<pfad>` liest den Baum seines
 // Ordners, nie den Blob (die Tafel fragte `cat-file -e <ref>:<pfad>` und holte im Teil-Klon den ganzen Blob). `gitDa` bleibt für die
 // Fragen, die kein Name beantwortet (Vorfahr, Abstand). Linse: `frageJeProzess` in `lande`
 const gitKennung = (name, cwd = root) => require("./git-frage.cjs").gitFrageSync(cwd).kennung(name) || "";
