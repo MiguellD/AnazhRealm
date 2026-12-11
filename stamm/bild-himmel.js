@@ -2878,17 +2878,55 @@ class AnazhRealm_bild_himmel {
         const K = AnazhRealm.Gesetz("terrain:ATMO_GESETZ", null) || AnazhRealm._kernPflichtBruch("terrain:ATMO_GESETZ");
         const H = AnazhRealm._weltGesetz(this.state.worldMeta).himmel;
         const W = __weltLicht;
-        const m = this._atmoWelt;
+        const m = this._atmoWeltJeSicht;
         // DER BODEN DER LUFT IST DER EINE RADIUS DES PLANETEN (horizont1 9.12.): erdeM aus dem Körper der Welt (`_sonnenAnker`), der Rand
         // um die Dicke der Luft des Kerns darüber — bis der Anker antwortet, der Boden des Kerns (die Ankunft wartet auf ihn, Term „licht“)
         const R = this._sonnenAnker ? this._sonnenAnker.koerper.radiusKm : null;
-        if (m && m.K === K && m.H === H && m.W === W && m.R === R) return m.G;
+        // DIE KLARE SICHT IST DIE DER LUFTMASSE am Spieler (C3, `_sichtDerLuftmasse`): je Stufe EIN Gesetz, gemerkt — die truebe
+        // Luft traegt byte-genau das Gesetz des Kerns, die frische polare die weite Sicht, aus der die Kimm aus der Hoehe steht
+        const V = this._sichtDerLuftmasse(K);
+        if (!(m && m.K === K && m.H === H && m.W === W && m.R === R))
+            this._atmoWeltJeSicht = { K, H, W, R, je: new Map() };
+        const je = this._atmoWeltJeSicht.je;
+        if (je.has(V)) return je.get(V);
         const boden = R > 0 ? { erdeM: R * 1000, randM: R * 1000 + (K.randM - K.erdeM) } : {};
+        const luft = V === K.luft.sichtKlarM ? {} : { luft: Object.freeze({ ...K.luft, sichtKlarM: V }) };
         const G = W.luftGesetz(
-            Object.freeze({ ...K, rayleighTiefe: Object.freeze(H.rayleighTiefe.slice()), ...boden })
+            Object.freeze({ ...K, rayleighTiefe: Object.freeze(H.rayleighTiefe.slice()), ...boden, ...luft })
         );
-        this._atmoWelt = { K, H, W, G, R };
+        je.set(V, G);
         return G;
+    }
+
+    // DIE SICHT DER LUFTMASSE am Spieler (m; foundry-core `sichtDerLuftmasse` über die Lage und den Block der Front, phyto-core
+    // `wetterAt` — derselbe Ort und dieselbe Uhr des Zugs, aus denen `_wetterZugZiehen` das Wort zieht). Gemerkt je Gesetz, Zug und
+    // Zelle des Spielers (der Schlüssel trägt jede Eingabe). Der Nerv `sichtHaelt` prüft den gesetzten Wert, O(1), still bis zum Bruch.
+    _sichtDerLuftmasse(K) {
+        const st = this.state;
+        const pm = st.playerMesh;
+        const Z = AnazhRealm.WETTER_ZUG_SEK;
+        const zug = Math.floor((st.spielZeit || 0) / Z);
+        const zx = pm ? Math.round(pm.position.x / 256) : 0;
+        const zz = pm ? Math.round(pm.position.z / 256) : 0;
+        const m = this._sichtLuftmasse;
+        if (m && m.K === K && m.zug === zug && m.zx === zx && m.zz === zz) return m.V;
+        const t = zug * Z;
+        const w = globalThis.__phytoCore.wetterAt(
+            AnazhRealm._saatVon(st.worldMeta || {}),
+            zx * 256,
+            zz * 256,
+            t,
+            this._gelaende().ort.wetter,
+            this._kalenderZeit(t) / this._kalender().jahrK
+        );
+        const A = this._atmoRechnung();
+        const V = A.sichtDerLuftmasse(K, w.lage, w.block);
+        if (!A.sichtHaelt(K, V))
+            this._bruchMelden(
+                `SICHT DER LUFTMASSE reisst: ${m ? Math.round(m.V) : "-"} -> ${Math.round(V)} m bei Lage ${w.lage.toFixed(3)}, Block ${w.block.toFixed(2)} — Band ${K.luft.sichtKlarM}..${K.luft.luftmasse.sichtPolarM} m unter der Rayleigh-Grenze (Koschmieder 1924) · Täter foundry-core.js sichtDerLuftmasse (platz5)`
+            );
+        this._sichtLuftmasse = { K, zug, zx, zz, V };
+        return V;
     }
 
     _atmoRechnung() {

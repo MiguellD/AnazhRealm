@@ -342,7 +342,13 @@ var ATMO_GESETZ = {
     ozon: { mitteM: 25000, halbM: 15000 },
     // DIE LUFT (V18.530): beobachtbare Sichtweiten — ein klarer Sommertag traegt Gelaende-Silhouetten 20 km weit, Starkregen
     // 1,5 km; reine Luft = Rayleigh bei 550 nm auf Meereshoehe (1,16e-5/m); der Dunst sitzt in der Grenzschicht (1 km)
-    luft: { sichtKlarM: 20000, sichtSturmM: 1500, betaRayleigh: 1.16e-5, kontrast: 0.02, skalenHoeheM: 1000 },
+    // DIE SICHT DER LUFTMASSE (C3): sichtKlarM ist die gealterte, kontinental-truebe Luft (Hoch nach Tagen, Warmsektor, Block);
+    // die frische maritim-polare Luft hinter der Kaltfront traegt sichtPolarM (Koschmieder 1924 V = 3,912/beta; WMO-No. 8 2018
+    // Kap. 9: MOR > 70 km; arktisch-rein bis 240 km, Rayleigh-Grenze ~300 km). Ihr Alter misst die Lage des Durchzugs (phyto
+    // WETTER_LAGE.folge): frisch ab der Rueckseite (frischLage), polar bis polarBis, gealtert bis gealtertBis, trueb bis truebBis,
+    // danach waescht die Kaltfront aus; der Block altert sie sofort. ln V in Stufen (stufe): das Gesetz der Luft wechselt selten.
+    luft: { sichtKlarM: 20000, sichtSturmM: 1500, betaRayleigh: 1.16e-5, kontrast: 0.02, skalenHoeheM: 1000,
+        luftmasse: { sichtPolarM: 150000, frischLage: 0.65, polarBis: 0.15, gealtertBis: 0.575, truebBis: 0.925, stufe: 0.25 } },
     // unter dem Horizont: der Farbton wandert ueber nacht.skala (sin Hoehe) zum Mond-Hue (Purkinje 0x9fb8dc), die Menge zu nacht.lum.
     // DAS STERNEN-LICHT (D3-2): der Nachthimmel leuchtet selbst (Airglow und das Licht der Sterne) aus einer Schicht glutHoeheM
     // ueber dem Boden; himmel = seine Leuchtdichte im Zenit (linear, Welt-Einheiten, in der Eichung der Nacht auf dem Deckel 1,0,
@@ -369,6 +375,21 @@ var ATMO_RECHNUNG = {
     },
     betaKlar: function (G) {
         return -Math.log(G.luft.kontrast) / G.luft.sichtKlarM;
+    },
+    // DIE KLARE SICHT DER LUFTMASSE (m): eine reine Funktion der Lage des Durchzugs (wetterAt `lage`, 0..1) und des Blocks (0..1)
+    // ueber dem Gesetz K (sichtKlarM = trueb, luftmasse.sichtPolarM = frisch). Die truebe Luft ist byte-genau sichtKlarM.
+    sichtDerLuftmasse: function (K, lage, block) {
+        var L = K.luft, M = L.luftmasse;
+        var s = (((lage - M.frischLage) % 1) + 1) % 1;
+        var a = s <= M.polarBis ? 1 : s <= M.gealtertBis ? 1 - (s - M.polarBis) / (M.gealtertBis - M.polarBis) : s <= M.truebBis ? 0 : (s - M.truebBis) / (1 - M.truebBis); // prettier-ignore
+        a *= 1 - Math.min(1, Math.max(0, block || 0));
+        return L.sichtKlarM * Math.exp(Math.round((a * Math.log(M.sichtPolarM / L.sichtKlarM)) / M.stufe) * M.stufe);
+    },
+    // DER NERV DER SICHT (O(1), am Wert, den das Gesetz setzt): V liegt im Band der Luftmassen (trueb .. frisch, je eine halbe
+    // Stufe) und unter der Rayleigh-Grenze -ln(kontrast)/betaRayleigh (reine Luft kann nicht weiter tragen; Koschmieder 1924).
+    sichtHaelt: function (K, V) {
+        var L = K.luft, M = L.luftmasse, h = Math.exp(M.stufe / 2);
+        return Number.isFinite(V) && V >= L.sichtKlarM / h && V <= Math.min(M.sichtPolarM * h, -Math.log(L.kontrast) / L.betaRayleigh); // prettier-ignore
     },
     medium: function (G, betaLuft, albedo) {
         var HR = G.rayleighH / 1000;
