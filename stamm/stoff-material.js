@@ -2538,6 +2538,10 @@ class AnazhRealm_stoff_material {
                 if (_moosHohl) _kontakt = _kontakt.mul(_moosHohl);
                 _moosHohlGelesen = !!_moosHohl;
                 mat.aoNode = this._bodenStufenKnoten().himmel.mul(_kontakt);
+            } else if (_moosHohl) {
+                // ein Stoff ohne Himmels-Sicht der Stufen trägt die Fuge des Polsters doch: sie allein verdeckt den Himmel
+                mat.aoNode = mat.aoNode ? mat.aoNode.mul(_moosHohl) : _moosHohl;
+                _moosHohlGelesen = true;
             }
             const _hohlBruch = AnazhRealm.moosHohlHaelt(_moosHohl, _moosHohlGelesen);
             if (_hohlBruch) this._bruchMelden(_hohlBruch);
