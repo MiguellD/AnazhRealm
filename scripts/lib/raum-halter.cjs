@@ -507,7 +507,8 @@ function handZeile({ argv, autor, baum } = {}, { heim = null, hier = null, auflo
     if (stand) return { argv: [...argv], stand: true, host: hier, ziel: null, dateien: [] };
     const ig = argv.indexOf("--geraet");
     const id = argv.indexOf("--datei");
-    const name = ig > 0 ? argv[ig + 1] : heim && heim.geraet;
+    // (A39) ein Griff der Welt geht an die TAUSCH-Tür des Heims: am Meister-Heim die Tausch-Welt, nie die Meister-Welt (wort.cjs heimTausch)
+    const name = ig > 0 ? argv[ig + 1] : heim && (require("./wort.cjs").heimTausch(heim) || {}).geraet;
     let host = null;
     try {
         host = name ? aufloesen(name) : null;
@@ -1143,6 +1144,9 @@ async function handSelbsttest() {
     const bl = z(["blick", "--gier", "30", "--datei", "x/b.jpg"]);
     if (bl.fehler || bl.ziel !== path.join(B, "x", "b.jpg") || bl.argv.includes("--datei") || bl.dateien.length) f.push(`blick --datei: ${JSON.stringify(bl)}`);
     if (z(["akt", "--geraet", "RADEON"]).fehler == null) f.push("ein Griff an dieses Gerät ging über die Hand");
+    // (A39) ein Baum mit Heim an der Meister-Radeon tauscht über die Hand an der OMEN, nie an der Meister-Welt
+    const mr = z(["tausch", "stamm/x.js"], { heim: { geraet: "Radeon", port: 4496 } });
+    if (mr.fehler || mr.host !== "LAPTOP") f.push(`tausch am Meister-Heim: ${JSON.stringify(mr).slice(0, 200)} (Soll an LAPTOP)`);
     for (const x of [["studio", "x", "sieh"], ["start", "--echt"], ["-e", "x"], [], "akt"]) if (!z(x).fehler) f.push(`die Hand nahm ${JSON.stringify(x)}`);
     // (A22b) ein Griff des Stands bleibt an diesem Gerät, reist nie und trägt keine Datei — auch ohne fernes Heim
     for (const x of [["lande", "-m", "x"], ["schritt", "K", "stamm/x.js"]]) { const s = z(x); if (!s.stand || s.host !== "RADEON" || s.dateien.length || s.argv.join(" ") !== x.join(" ")) f.push(`der Stand-Griff ${x[0]} über die Hand: ${JSON.stringify(s)}`); } // prettier-ignore

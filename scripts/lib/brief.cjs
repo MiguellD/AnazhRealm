@@ -523,7 +523,8 @@ function heimWahl(kand, briefe, neu, baum, jetzt, tot = () => false, ortTuer = n
     // gilt vor der Zuteilung, nie danach
     // sind alle voll, wählt zuerst ein Gerät, dessen Welt noch in der Bildzeit zeichnet (über dem Deckel wartet ein Macher, über der
     // Bildzeit warten alle — die vier Plätze des Abends fielen an die OMEN bei p95 425–1554 ms, die Radeon zeichnete 76 ms)
-    const alle = lasten.filter((k) => Number.isFinite(k.last) && !heimMeister(k, meister)); // (A21) die Meister-Tür zählt, wählt nie
+    // (A39) die Meister-Tür wählt wie jede nach Last, Deckel und Bildzeit: ihr Heim trägt Stand und Studio, getauscht wird an ihrer Tausch-Tür (wort.cjs heimTausch)
+    const alle = lasten.filter((k) => Number.isFinite(k.last));
     const bildOk = alle.filter((k) => !(k.p95 != null && k.p95 > HEIM.p95Max));
     const offen = alle.some((k) => !k.voll) ? alle.filter((k) => !k.voll) : bildOk.length ? bildOk : alle;
     // DIE LAST VOR DEM TEXT DES ORTS (platz6 9.12., Schlange A22 Lauf 3; gemessen an den Heim-Dateien der Radeon 9.12.: 4 von 11 Plätzen
@@ -544,8 +545,10 @@ const heimGrund = (r, ortTuer) => (r.amOrt ? `nach dem Ort: ${ortTuer.grund} · 
 // DER NERV DER WAHL (platz6, A22 Lauf 3; rein, auf den Zahlen, die `heimWahl` ohnehin trägt): die gewählte Tür trägt höchstens die kleinste
 // Last — außer ein lebender Blob des Baums hält sie (`ortTuer.blob`). Still bis zum Bruch → Text | null
 function heimNerv(r, ortTuer = null) {
-    if (r && r.wahl && heimMeister(r.wahl, r.meister)) return `NERV heim: die Wahl ist die Meister-Tür ${r.wahl.geraet} :${r.wahl.port} — sie ist nie ein Heim (HEIM.meister; ${heimLastText(r.lasten)}) — Täter scripts/lib/brief.cjs heimWahl`; // prettier-ignore
-    const alle = ((r && r.lasten) || []).filter((k) => Number.isFinite(k.last) && !heimMeister(k, r && r.meister));
+    // (A39) die Tausch-Tür der Wahl ist nie die Meister-Tür — tauscht ein Heim an der Meister-Welt, bricht ihr Schott (Nygard 2007, Bulkhead)
+    const tausch = r && r.wahl ? require("./wort.cjs").heimTausch(r.wahl) : null;
+    if (tausch && heimMeister(tausch, r.meister)) return `NERV heim: die Tausch-Tür der Wahl ${r.wahl.geraet} :${r.wahl.port} ist die Meister-Tür ${tausch.geraet} :${tausch.port} — die Meister-Welt tauscht nie (HEIM.meister; ${heimLastText(r.lasten)}) — Täter scripts/lib/wort.cjs heimTausch`; // prettier-ignore
+    const alle = ((r && r.lasten) || []).filter((k) => Number.isFinite(k.last));
     if (!r || !r.wahl || !alle.length) return null;
     // (A22a) über dem Deckel oder der Bildzeit wählt nie ein Gerät, solange ein anderes Platz hat — auch kein Blob (Lokalität kostet dort Warten)
     const frei = alle.filter((k) => !k.voll);
@@ -558,7 +561,7 @@ function heimNerv(r, ortTuer = null) {
     return r.wahl.last > min ? `NERV heim: die Wahl ${r.wahl.geraet} trägt Last ${r.wahl.last}, die kleinste ist ${min} (${heimLastText(r.lasten)}) — ohne lebenden Blob wählt die Last; Täter scripts/lib/brief.cjs heimWahl` : null; // prettier-ignore
 }
 const heimMeister = (k, m = HEIM.meister) => !!k && !!m && String(k.geraet).toLowerCase() === String(m).toLowerCase();
-const heimLastText = (L) => L.map((k) => `${k.geraet} :${k.port}${heimMeister(k) ? " (Meister, nie Heim)" : ""} ${k.fehler ? `stumm (${String(k.fehler).slice(0, 80)})` : `${k.last} (${k.macher.length} Macher${k.macher.length ? ` ${k.macher.join(" · ")}` : ""} · Reihe ${k.reihe}${k.deckel !== undefined ? ` · Deckel ${k.deckel ?? "?"}` : ""}${k.p95 != null ? ` · p95 ${Math.round(k.p95)} ms` : ""}${k.voll ? " · VOLL" : ""})`}`).join(" · "); // prettier-ignore
+const heimLastText = (L) => L.map((k) => `${k.geraet} :${k.port}${heimMeister(k) ? ` (Meister, Tausch an ${require("./wort.cjs").heimTausch(k).geraet} :${require("./wort.cjs").heimTausch(k).port})` : ""} ${k.fehler ? `stumm (${String(k.fehler).slice(0, 80)})` : `${k.last} (${k.macher.length} Macher${k.macher.length ? ` ${k.macher.join(" · ")}` : ""} · Reihe ${k.reihe}${k.deckel !== undefined ? ` · Deckel ${k.deckel ?? "?"}` : ""}${k.p95 != null ? ` · p95 ${Math.round(k.p95)} ms` : ""}${k.voll ? " · VOLL" : ""})`}`).join(" · "); // prettier-ignore
 // DIE HALTER AM ORT (schloss1 8.12., rein; der Fall 14:08: der Brief von patina2 nannte in Zeile 5 stamm/stoff-material.js, während der
 // Blob 55213231 von schnee3 an der 4496 lebte — die „Nachbarn“ prüften nur die Dateien des Buchs, nie den Ort): jede Datei, die Zeile 5
 // nennt, gegen (1) die lebenden fremden Blobs beider Türen (`fremd` jeder Antwort von `/akt`, werkbank.cjs `lebendeHalter`), (2) die Bäume
@@ -978,13 +981,14 @@ async function heimBestimmen({ aktVon, port, baum, neu, jetzt, ohneOrt = false, 
         const s = r.schloss[0];
         throw new Absage(`brief: den Baum ${path.basename(baum)} hält ${s.autor} (${s.buchstabe}, seit ${Math.round(s.seitS / 60)} min) — zwei Macher in einem Baum tauschen und landen einander fremde Blobs; ein freier Baum mit \`--baum <pfad>\`, oder ${s.autor} endet erst (\`schritt A\`)`); // prettier-ignore
     }
-    if (!r.wahl) return { wahl: null, gefragt, text: `keine Tür der Macher antwortet (die Meister-Tür ${HEIM.meister} ist nie ein Heim) — ${heimLastText(r.lasten)}` }; // prettier-ignore
+    if (!r.wahl) return { wahl: null, gefragt, text: `keine Tür antwortet —${heimLastText(r.lasten)}` }; // prettier-ignore
     const wahl = { geraet: r.wahl.geraet, port: r.wahl.port, um: jetzt, macher: neu, ...(buch ? { buch } : {}), ...(belegt && belegt.zeilen.length ? { zeile: belegt.zeilen[0], zeilen: belegt.zeilen, schluessel: belegt.schluessel, ...(Array.isArray(belegt.soll) ? { soll: belegt.soll } : {}) } : {}), grund: heimGrund(r, ortTuer).slice(0, 400) }; // `buch` (tuer4): der Halter einer Zeile der Schlange
     // (tuer3) ein Brief ohne `--baum` aus dem Baum des Koordinators legt keinen Platz: dort arbeitet kein Macher (der Test-Brief des
     // Koordinators 8.12. stand als „Macher ohne Brief“ an der Tür, seine Heim-Datei im Folge-Baum AnazhRealm-mp)
     const ort = ohneOrt ? null : require("./welt-boot.cjs").heimSchreiben(baum, wahl);
     const nerv = heimNerv(r, ortTuer);
-    return { wahl, ort, gefragt, fern: !!r.wahl.host, text: heimGrund(r, ortTuer) + (nerv ? ` · ${nerv}` : ""), amOrt: r.amOrt };
+    // (A39) fern heißt: die Griffe der Welt gehen über die Hand — an ein anderes Gerät oder an die Tausch-Tür des Meister-Heims
+    return { wahl, ort, gefragt, fern: !!r.wahl.host || require("./wort.cjs").heimTausch(r.wahl).geraet !== r.wahl.geraet, text: heimGrund(r, ortTuer) + (nerv ? ` · ${nerv}` : ""), amOrt: r.amOrt };
 }
 
 // DIE LAST OHNE BRIEF (tuer3; `werkbank.cjs brief last`): dieselbe Frage an beide Türen wie der Brief, ohne Platz und ohne Eintrag —
@@ -2190,7 +2194,7 @@ async function brief(buch, ctx) {
     if (heim && heim.wahl && heim.fern) p(handGriffZeile(neu));
     // (platz6, A22 Lauf 3) die Zeile der fernen Tür nennt die Griffe der Welt nur als Hand — node verweigert sie dort (raum-halter.cjs `handPflicht`)
     if (heim && heim.wahl)
-        p(`**Deine Tür:** ${heim.wahl.geraet} :${heim.wahl.port}${heim.fern ? " über den Raum (der Wächter dort ruft sie; ein Tausch reist als Änderung gegen den Blob der Linie)" : " an diesem Gerät"} — gewählt ${heim.text}. ${heim.fern ? `Die Griffe der Welt gehen über die Hand (oben) an diese Tür, \`studio\` öffnet seine Seite dort.` : `Jeder Griff aus deinem Baum ohne Flag geht dorthin (jeder Weg der Welt: \`akt\` · \`tausch\` · \`bild\` · \`schau\` · \`blick\` · \`lies\` · \`reise\` · \`fahrt\` · \`probe\` — und \`studio\` öffnet seine Seite dort), \`schritt\` und \`lande\` bleiben am Gerät; \`--port\`/\`--geraet\` übersteuern.`} ${heim.ort ? `Liegt in \`${String(heim.ort).replace(/\\/g, "/")}\`; der Platz endet mit \`lande\`, \`schritt A\` oder dem Ende deines Agenten.` : "KEIN PLATZ: der Brief nannte keinen Baum (`--baum <pfad>`), die Wahl liegt nirgends."}`); // prettier-ignore
+        p(`**Deine Tür:** ${heim.wahl.geraet} :${heim.wahl.port}${((tt) => (tt.geraet !== heim.wahl.geraet ? ` trägt Stand und Studio, die Griffe der Welt tauschen an ${tt.geraet} :${tt.port} (A39: die Meister-Welt tauscht nie)` : ""))(require("./wort.cjs").heimTausch(heim.wahl))}${heim.fern ? " über den Raum (der Wächter dort ruft sie; ein Tausch reist als Änderung gegen den Blob der Linie)" : " an diesem Gerät"} — gewählt ${heim.text}. ${heim.fern ? `Die Griffe der Welt gehen über die Hand (oben) an diese Tür, \`studio\` öffnet seine Seite dort.` : `Jeder Griff aus deinem Baum ohne Flag geht dorthin (jeder Weg der Welt: \`akt\` · \`tausch\` · \`bild\` · \`schau\` · \`blick\` · \`lies\` · \`reise\` · \`fahrt\` · \`probe\` — und \`studio\` öffnet seine Seite dort), \`schritt\` und \`lande\` bleiben am Gerät; \`--port\`/\`--geraet\` übersteuern.`} ${heim.ort ? `Liegt in \`${String(heim.ort).replace(/\\/g, "/")}\`; der Platz endet mit \`lande\`, \`schritt A\` oder dem Ende deines Agenten.` : "KEIN PLATZ: der Brief nannte keinen Baum (`--baum <pfad>`), die Wahl liegt nirgends."}`); // prettier-ignore
     else if (heim) p(`**Deine Tür:** ${heim.text} — die Griffe gehen an die Welt des Geräts (\`git config werkbank.welt\`)`);
     // (brief2) DIE ZEILE DER SCHLANGE: belegt, weil Zeile 1 sie nennt (`briefZeilen`) — `lande` schreibt ihre Schlüssel in den Rumpf und
     // schließt sie damit (`schliesseZeile`); PLAN.md führt dabei niemand von Hand
@@ -2956,19 +2960,51 @@ function briefSelbsttest() {
     const s = (b, baum, sek = 60) => ({ buchstabe: b, seitSchritt: sek, ...(baum ? { baum } : {}) });
     const radeon = { geraet: "Radeon", host: null, port: 4496, akt: { schritte: { nah1: s("R", "AnazhRealm-a"), schnee1: s("K", "AnazhRealm-b"), huelle12: s("R", "AnazhRealm-objekt"), fahrt1: s("E"), meister: s("R"), alt3: s("A") }, reihe: [{ nr: 1 }], halter: { nr: 2 } } }; // prettier-ignore
     const omen = { geraet: "OMEN", host: "LAPTOP-4BN3RL0L", port: 4851, akt: { schritte: {}, reihe: [] } };
-    // (platz6 10.12., A21) DIE MEISTER-TÜR IST NIE EIN HEIM: leer gegen eine volle, langsame OMEN → OMEN; die OMEN stumm → keine Wahl (kein
-    // Rückfall an :4496); der Nerv feuert an der Wahl Radeon und nennt sie in der Tafel. Die Fälle der Last darunter rechnen ohne Meister
-    // (`heimWahlB`, der Parameter `meister` = null), damit ihr Gesetz für jedes Gerät der Tafel geprüft bleibt
+    // (werkzeug1 11.12., A39) DAS HEIM TRÄGT ZWEI TÜREN: die Meister-Radeon wählt nach Last wie jede (leer gegen eine volle, langsame
+    // OMEN → Radeon; die OMEN stumm → Radeon, der Platz arbeitet weiter); ihre Tausch-Tür ist die OMEN :4851 (wort.cjs heimTausch). Fünf
+    // Plätze nacheinander an zwei leeren Türen verteilen sich (Mitzenmacher 2001: zwei Wahlen), ohne Radeon fielen alle fünf an die OMEN
+    // (vorher 0 ↔ 5, 5 über Deckel 3). Die Mutante „Heim = Tausch-Tür“ lässt den Nerv feuern. Die Fälle der Last darunter rechnen ohne
+    // Meister (`heimWahlB`, `meister` = null), damit ihr Gesetz für jedes Gerät der Tafel geprüft bleibt
     const heimWahlB = (k, b, n, bm, j, t = () => false, o = null) => heimWahl(k, b, n, bm, j, t, o, null);
     {
+        const WT = require("./wort.cjs");
         const leerR = { ...radeon, akt: { schritte: {}, reihe: [] } };
         const omenSchwer = { ...omen, akt: { schritte: { b1: s("R"), b2: s("K"), b3: s("E"), b4: s("I") }, reihe: [{ nr: 1 }], leistung: { p95: 425 } } }; // prettier-ignore
         const m1 = heimWahl([leerR, omenSchwer], {}, "neu9", "x", J);
         const m2 = heimWahl([leerR, { ...omen, akt: undefined, fehler: "stumm" }], {}, "neu9", "x", J);
         const mo = heimWahl([leerR, omen], {}, "leistung3", "x", J, () => false, { geraet: "Radeon", grund: "Text", blob: true });
-        if (!m1.wahl || m1.wahl.geraet !== "OMEN" || m2.wahl || !mo.wahl || mo.wahl.geraet !== "OMEN" || heimNerv(m1)) f.push(`Meister: Radeon leer gegen OMEN 4/Reihe/p95 425 → ${m1.wahl && m1.wahl.geraet}, OMEN stumm → ${m2.wahl && m2.wahl.geraet}, Blob an der Radeon → ${mo.wahl && mo.wahl.geraet} (Soll OMEN · keine · OMEN), Nerv ${heimNerv(m1)}`); // prettier-ignore
-        if (!/^NERV heim: die Wahl ist die Meister-Tür Radeon :4496/.test(heimNerv({ ...m1, wahl: m1.lasten[0] }) || "") || !/Radeon :4496 \(Meister, nie Heim\)/.test(heimLastText(m1.lasten))) f.push(`Meister: der Nerv schwieg an der Wahl Radeon (${heimNerv({ ...m1, wahl: m1.lasten[0] })})`); // prettier-ignore
-        if (heimWahlB([leerR, omenSchwer], {}, "neu9", "x", J).wahl.geraet !== "Radeon") f.push("Meister: die Mutante „ohne Meister“ wählte nicht die Radeon — der Fall unterscheidet nicht");
+        const t1 = m1.wahl && WT.heimTausch(m1.wahl);
+        if (!m1.wahl || m1.wahl.geraet !== "Radeon" || !m2.wahl || m2.wahl.geraet !== "Radeon" || !mo.wahl || mo.wahl.geraet !== "Radeon" || heimNerv(m1) || heimNerv(m2)) f.push(`Meister: Radeon leer gegen OMEN 4/Reihe/p95 425 → ${m1.wahl && m1.wahl.geraet}, OMEN stumm → ${m2.wahl && m2.wahl.geraet}, Blob an der Radeon → ${mo.wahl && mo.wahl.geraet} (Soll Radeon · Radeon · Radeon), Nerv ${heimNerv(m1)}`); // prettier-ignore
+        if (!t1 || t1.geraet !== "OMEN" || t1.port !== 4851 || !/Radeon :4496 \(Meister, Tausch an OMEN :4851\)/.test(heimLastText(m1.lasten))) f.push(`Tausch-Tür: das Heim Radeon :4496 tauscht an ${t1 && `${t1.geraet} :${t1.port}`} (Soll OMEN :4851), Tafel ${heimLastText(m1.lasten)}`); // prettier-ignore
+        const tO = WT.heimTausch({ geraet: "OMEN", port: 4851 });
+        const tH = WT.heimTausch({ geraet: "MiguellD", port: 4496 });
+        if (!tO || tO.geraet !== "OMEN" || tO.port !== 4851 || !tH || tH.geraet !== "OMEN" || WT.heimTausch(null) !== null || WT.wegTauscht("/schritt") || !WT.wegTauscht("/tausch") || WT.wegTauscht("/studio")) f.push(`Tausch-Tür: OMEN → ${tO && tO.geraet}, MiguellD → ${tH && tH.geraet}, ohne Heim → ${WT.heimTausch(null)}, /schritt tauscht ${WT.wegTauscht("/schritt")} (Soll OMEN · OMEN · null · false)`); // prettier-ignore
+        // der Weg an der Radeon (welt-boot.cjs heimZiel): `tausch` reist an die OMEN :4851, `schritt` bleibt an der Stand-Tür dieses Geräts
+        const WB = require("./welt-boot.cjs");
+        const hz = WB.heimZiel([], {}, { geraet: "Radeon", port: 4496 }, "MiguellD");
+        const zT = WB.zielDesWegs(hz, "/tausch");
+        const zS = WB.zielDesWegs(hz, "/schritt");
+        if (zT.host !== "LAPTOP-4BN3RL0L" || zT.port !== 4851 || zS.host !== null || zS.port !== 4496) f.push(`Weg am Meister-Heim: tausch → ${zT.host} :${zT.port}, schritt → ${zS.host} :${zS.port} (Soll LAPTOP-4BN3RL0L :4851 · null :4496)`); // prettier-ignore
+        // die Mutante „Heim = Tausch-Tür“: die Tausch-Tür der Meister-Radeon ist sie selbst → der Nerv feuert beim Namen
+        const echt = WT.heimTausch;
+        WT.heimTausch = (h) => (h && h.geraet ? { geraet: h.geraet, port: h.port } : null);
+        const mut = heimNerv(m1);
+        WT.heimTausch = echt;
+        if (!/^NERV heim: die Tausch-Tür der Wahl Radeon :4496 ist die Meister-Tür Radeon :4496/.test(mut || "")) f.push(`Mutante „Heim = Tausch-Tür“: der Nerv schwieg (${mut})`); // prettier-ignore
+        // fünf Plätze nacheinander, Deckel Radeon 4 · OMEN 3 aus dem Haushalt der Radeon
+        const haushalt = { ich: "MiguellD", geraete: { MiguellD: { deckel: 4 }, "LAPTOP-4BN3RL0L": { deckel: 3 } } };
+        const fuenfPlaetze = (kand) => {
+            const br = {};
+            for (const p of ["p1", "p2", "p3", "p4", "p5"]) {
+                const w = heimWahl(kand, br, p, "x", J).wahl;
+                br[p] = { heim: { geraet: w ? w.geraet : "-" }, um: J };
+            }
+            const n = (g) => Object.values(br).filter((v) => v.heim.geraet === g).length;
+            return { R: n("Radeon"), O: n("OMEN") };
+        };
+        const zwei = fuenfPlaetze([{ ...leerR, akt: { ...leerR.akt, haushalt } }, omen]);
+        const ohne = fuenfPlaetze([omen, { ...leerR, akt: { ...leerR.akt, haushalt } }].slice(0, 1));
+        if (Math.abs(zwei.R - zwei.O) > 1 || zwei.R < 2 || zwei.R > 4 || zwei.O > 3 || ohne.O !== 5) f.push(`fünf Plätze: Radeon ${zwei.R} ↔ OMEN ${zwei.O} (Soll Differenz ≤ 1, Radeon ≥ 2, keiner über dem Deckel), nur OMEN ${ohne.O} (Soll 5)`); // prettier-ignore
     }
     const w1 = heimWahlB([radeon, omen], {}, "tuer1", "AnazhRealm-nerv", J);
     if (!w1.wahl || w1.wahl.geraet !== "OMEN" || w1.lasten[0].last !== 6 || w1.schloss.length) f.push(`Heim: 4 Macher + Reihe 2 an der Radeon, OMEN leer → ${w1.wahl && w1.wahl.geraet} (Last ${w1.lasten.map((k) => k.last).join("/")})`); // prettier-ignore
