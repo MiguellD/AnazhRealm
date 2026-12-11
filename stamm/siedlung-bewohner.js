@@ -371,6 +371,7 @@ class AnazhRealm_siedlung_bewohner {
                     melde(k, this._ortDp(k, c), c); // der Eingang des Gedächtnisses wie `_dorfAkt`
             }
             let offen = false;
+            const warten = [];
             for (let dz = -R; dz <= R; dz++)
                 for (let dx = -R; dx <= R; dx++) {
                     const k = cx + dx + "," + (cz + dz);
@@ -379,13 +380,13 @@ class AnazhRealm_siedlung_bewohner {
                     const info = this._autoSettlementCellInfo(cx + dx, cz + dz);
                     // die Stelle liegt in ihrer Zelle: ein Zellpunkt jenseits der Reichweite und einer Zelle bestellt kein Wasser
                     if (!info || Math.hypot(info.x - origin.x, info.z - origin.z) > maxM + SG.cellM || this._wortOrtVerdraengt(info)) continue; // prettier-ignore
-                    const o = this._zellOrt(k); // undefined: das Wasser der Stelle ist bestellt
+                    const o = this._zellOrt(k, warten); // undefined: das Wasser der Stelle ist bestellt
                     if (o === undefined) offen = true;
                     else if (o) melde(k, { seed: info.seed, nH: info.nH, ...this._zellEingang(k, info.seed), ort: { x: o.x, z: o.z } }, o); // prettier-ignore
                 }
             // eine offene Stelle wartet auf ihr Wasser und fragt neu (wie `_wegenetzAnschluss`)
             if (offen && runde < 8)
-                Promise.all([...this._hydroBestellt.values()].map((e) => e.zusage)).then(() => nachbarn(runde + 1));
+                Promise.all(warten).then(() => nachbarn(runde + 1)); // nur das Wasser der eigenen Stellen (B1d)
             else if (offen) this._bruchMelden(`ORT: die Nachbarn von ${key} bleiben offen — ihr Wasser kam nicht`);
         };
         nachbarn(0);
