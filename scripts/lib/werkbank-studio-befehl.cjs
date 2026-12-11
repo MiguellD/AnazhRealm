@@ -10,7 +10,7 @@ function studioWegZeile(o) {
     const d = (o.getauscht || []).join(", ") || "nichts";
     if (o.weg === "steht") return "die Seite stand (kein Buch geändert) — neu geschossen, nicht geladen";
     if (o.weg === "brach") return `der Tausch brach (${d}) — die Seite steht mit dem alten Buch, nicht geladen`;
-    if (o.weg === "tausch") return `getauscht in ${o.tauschMs} ms: ${d}${o.tauschNs && o.tauschNs.length ? ` (${o.tauschNs.join(", ")} neu, die Seite stand)` : ""}${o.stehtMs != null ? ` · die Bühne zeichnete nach ${o.stehtMs} ms` : ""}`; // prettier-ignore
+    if (o.weg === "tausch") return `getauscht in ${o.tauschMs} ms${o.gewollt ? ` (${(o.getauscht || []).length} von ${o.gewollt})` : ""}: ${d}${o.tauschNs && o.tauschNs.length ? ` (${o.tauschNs.join(", ")} neu, die Seite stand)` : ""}${o.stehtMs != null ? ` · die Bühne zeichnete nach ${o.stehtMs} ms` : ""}`; // prettier-ignore
     const k = (o.kalt || []).map((x) => (x.datei === "-" ? x.grund : `${x.datei}: ${x.grund}`)).join(" · ");
     return `lud die Seite${o.ladeMs != null ? ` in ${o.ladeMs} ms` : ""}${o.getauscht && o.getauscht.length ? ` (geändert ${d})` : ""} — KALT ${k || "ohne Grund"}`; // prettier-ignore
 }
@@ -27,6 +27,7 @@ function studioZugZeilen(o) {
         ...(o.korn || []).map((k) => `  KORN ${k.reihe} · ${k.zelle} · ${k.feld}: ${k.dE00 == null ? "" : `ΔE00 zur Ref ${k.dE00} (L* ${k.ton[0].toFixed(1)}) · `}${k.e20 == null ? "" : `E20 ${k.e20} %${k.zuRef == null ? "" : ` = ${k.zuRef} % der Referenz`} · `}${k.anteil} % ${k.hell ? "hell" : "dunkel"} · ΔE ${k.dE} · ΔL* ${k.dL} · σC* ${k.sdC} · Streckung ${k.streckung} · rund ${k.rund} · n ${k.n}`),
         ...(o.strom || []).slice(0, 4).map((z) => `  STROM ${z}`),
         ...(o.fahrt ? [`  ${o.fahrt.zeile}`, ...Object.entries(o.fahrt.dZahl || {}).map(([k, d]) => `    Δ${k} je Übergang ${d.map((x) => (x == null ? "—" : x)).join(" · ")}`), `    STREIFEN ${o.fahrt.bild || "keiner"}`] : []), // prettier-ignore
+        ...(o.halb && o.halb.length ? [`  NERV zug-halb: ${o.getauscht.length} von ${o.gewollt} Büchern getauscht — fehlt ${o.halb.map((h) => h.datei).join(", ")} (das Bild zeigt das alte Buch)`] : []), // prettier-ignore
         ...(o.fehler && o.fehler.length ? [`  FEHLER ${o.fehler.slice(0, 3).join(" | ")}`] : []),
         `  BILD ${o.bild || "KEINS (der Bogen brach)"}`,
         ...(o.welt ? o.welt.zeilen.map((z) => "  " + z.text) : []),

@@ -5507,7 +5507,23 @@
         // Albedo-Tafel) — die Bühne zeichnet dann kein Bild unter dem Licht der Messung
         // DIE BÜCHER DES TAKTS (spur2, `spurFach`): je Bild die ms der Seite, des Lichts und des Bilds — sechs Lesungen der Wanduhr
         const buecher = { [o.welt || "seite"]: 0, "welt-licht": 0, "bild-kosten": 0 };
+        // DER STOFF, DER WIRFT, HÄLT DEN TAKT NICHT AN (platz5 A41; Next.js Fast Refresh: ein Wurf behält die letzte gute Fassung, 0 Neu-Laden):
+        // bis hier riss ein Wurf im Takt (das Buch der Seite, `B.bild`) den Loop des Renderers — three ruft rAF erst NACH dem Rückruf —, die
+        // Seite stand schwarz bis zur nächsten Reihe. Jetzt: EINE Zeile je Wurf in die Konsole (der Halter liest sie als FEHLER des Zugs),
+        // der Takt der Seite fällt auf das letzte gute Buch zurück, der Loop läuft weiter
+        let taktGut = null;
+        let wurfAlt = "";
         const takt = (t) => {
+            try {
+                taktKern(t);
+            } catch (e) {
+                const m = String((e && e.message) || e).slice(0, 200);
+                if (m !== wurfAlt) console.error(`STOFF WIRFT: der Takt der Seite warf — ${m}${taktGut && taktGut !== o.takt ? " — das letzte gute Buch zeichnet weiter" : ""}`); // prettier-ignore
+                wurfAlt = m;
+                if (taktGut && o.takt !== taktGut) o.takt = taktGut;
+            }
+        };
+        const taktKern = (t) => {
             const dt = Math.max(0, Math.min(0.1, (t - t0) / 1000 || 0)); // ein Schritt von Hand (`S.schritt`) eilte der Uhr voraus: nie zurück
             t0 = t;
             orbit.update();
@@ -5520,6 +5536,7 @@
             const haelt = !!(S.spur && S.spur.haelt());
             const t1 = jetzt();
             if (!haelt && o.takt && o.takt(dt, S)) wach = Math.max(wach, 1);
+            if (!haelt && o.takt) taktGut = o.takt;
             const t2 = jetzt();
             const p = K.matrixWorld.elements;
             const pose = p[12].toFixed(4) + p[13].toFixed(4) + p[14].toFixed(4) + p[0].toFixed(5) + p[5].toFixed(5) + p[10].toFixed(5);
