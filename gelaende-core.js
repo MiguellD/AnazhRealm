@@ -471,7 +471,7 @@
     // trägt sie, `erbgutNormal` klemmt sie, `felsGeologie` liest sie.
     const ORT_GEOLOGIE = Object.freeze([
         { id: "faltung", min: 0, max: 1, def: 0, law: "Faltung der Bänke (Schenkel bis 60°)" },
-        // der Fels der Lagerstätte (C26): 0 keine · 1 Eisenhut über Sulfid · 2 Quarzgang · 3 gebänderte Eisen-Lage (`felsLagerStoff`)
+        // der Fels der Lagerstätte (C26): 0 keine · 1 Eisenhut über Sulfid · 2 Quarzgang · 3 gebänderte Eisen-Lage · 4 Chromitit-Schliere (`felsLagerStoff`)
         { id: "lager", min: 0, max: 3, def: 0, law: "Fels der Lagerstätte aus der Genese des Orts (planet-core planetLagerstaette)" },
     ]);
     // Die Spline-Stützpunkte der Großform (monoton, Fritsch–Carlson): C → OFFSET m über der Basis (der Meeresspiegel liegt
@@ -6511,7 +6511,7 @@
         const t0 = L.erbgut.terme && L.erbgut.terme[0];
         const faltung = t0 && typeof t0.faltung === "number" ? t0.faltung : 0; // das Feld der Geologie (ORT_GEOLOGIE), kein Regler
         const m = Math.hypot(P.streichC, P.streichS);
-        const lager = t0 && t0.lager >= 1 && t0.lager <= 3 ? Math.round(t0.lager) : 0; // der Fels der Lagerstätte (C26)
+        const lager = t0 && t0.lager >= 1 && t0.lager <= 4 ? Math.round(t0.lager) : 0; // der Fels der Lagerstätte (C26)
         if (!(faltung > 0) && !(m > 0) && !lager) G = FELS_GEO_HEIMAT;
         else if (!(faltung > 0) && !(m > 0)) G = Object.freeze({ ...FELS_GEO_HEIMAT, lager });
         else G = felsGeoFalte(faltung, m > 0 ? Math.atan2(P.streichS, P.streichC) / 2 + Math.PI / 2 : FELS.streichen, lager);
@@ -7363,14 +7363,31 @@
         salbandBreite: 0.06, // m (× 0,7–1,3 je Gang)
         hofBreite: 0.3, // m, gebleichter Hof (phyllisch 0,1–1 m)
         bandDicke: 0.5, // m je Bandpaar
-        deckung: [0, 1, 1, 0.85],
-        band: Object.freeze([null, { l: [25, 45], h: [30, 80], c: 12 }, { l: 70, c: 10, dl: 30 }, { l: [25, 70], dl: 15 }]),
+        // 4 die Schliere der geschichteten Intrusion (Barnes 2025, UG1 Dwars River: schwarze Chromitit-Lagen dm bis 2 m in grauem
+        // Anorthosit, gegabelt und auskeilend; das Foto Commons Walsh 2006: Chromitit L* ≈ 25, Anorthosit L* ≈ 70)
+        chromit: [0.038, 0.043, 0.05], // blauschwarz, L* ≈ 24
+        anorthosit: [0.39, 0.4, 0.385], // hellgrau, L* ≈ 69
+        pyroxen: [0.2, 0.2, 0.18], // die Gabbro-Sprenkel im Wirt
+        schlierAbstand: 1.1, // m von Lage zu Lage
+        schlierDicke: 0.45, // m (× 0,4–1,6 je Lage)
+        welle: 0.12, // m, die Wellung der Lage
+        welleL: 4, // m, ihre Wellenlänge längs des Streichens
+        keilL: 6, // m, auf dieser Länge keilt eine Lage aus oder gabelt sich
+        deckung: [0, 1, 1, 0.85, 1],
+        band: Object.freeze([
+            null,
+            { l: [25, 45], h: [30, 80], c: 12 },
+            { l: 70, c: 10, dl: 30 },
+            { l: [25, 70], dl: 15 },
+            { dunkel: 32, hell: 60, dl: 35 },
+        ]),
     });
     const LAGER_SAAT = 0x1a6e5;
-    // die Form der Genese (planet-core LAGER_SETTING) → die Art des Felses: Stockwerk, Linse, Schliere tragen Sulfid unter dem
-    // Eisenhut · der Gang trägt Quarz · das Lager trägt die Bänder des Eisenooliths · keine Genese keinen
+    // die Form der Genese (planet-core LAGER_SETTING) → die Art des Felses: Stockwerk und Linse (hydrothermal) tragen Sulfid unter
+    // dem Eisenhut · der Gang trägt Quarz · das Lager (sedimentär) trägt die Bänder des Eisenooliths · die Schliere (magmatisch)
+    // trägt schwarze Chromitit-Lagen im hellen Wirt · keine Genese keinen
     function lagerArt(form) {
-        return form === "stockwerk" || form === "linse" || form === "schliere" ? 1 : form === "gang" ? 2 : form === "lager" ? 3 : 0;
+        return form === "stockwerk" || form === "linse" ? 1 : form === "gang" ? 2 : form === "lager" ? 3 : form === "schliere" ? 4 : 0;
     }
     // → Deckung w ∈ [0, 1]; out ← die Farbe des Lager-Felses (linear). x, z Welt (m), sy die Bank-Koordinate, cs/sn das Streichen,
     // krumm die mittlere Krümmung (1/m, < 0 die Mulde) — der Rost des Eisenhuts sitzt in Poren und Nischen (Blanchard 1968: der
@@ -7424,6 +7441,24 @@
             for (let j = 0; j < 3; j++) out[j] = a[j] + (c[j] - a[j]) * t;
             return P.deckung[3];
         }
+        if (art === 4) {
+            // die Schliere: Lagen längs der Bank (sy), gewellt längs des Streichens (u); je Lage eine eigene Dicke, sie keilt
+            // auf keilL aus, und wo das zweite Rauschen steigt, teilt ein Anorthosit-Keil sie in zwei (die Gabelung der UG1)
+            const u = x * cs + z * sn,
+                s = sy + P.welle * (2 * wert3(u / P.welleL, sy / P.welleL, 0, LAGER_SAAT ^ 0x4c) - 1),
+                i = Math.floor(s / P.schlierAbstand),
+                d = Math.abs(s - (i + 0.5) * P.schlierAbstand) + 0.02 * (2 * wert3(u / 0.4, s / 0.4, i, LAGER_SAAT ^ 0x4d) - 1),
+                keil = glatt(0.3, 0.45, wert3(u / P.keilL, i * 3.1, 0, LAGER_SAAT ^ 0x21)),
+                hb = 0.5 * P.schlierDicke * (0.4 + 1.2 * zufall(LAGER_SAAT, i, 2, 0)) * keil,
+                gb = 0.4 * hb * glatt(0.5, 0.65, wert3(u / P.keilL, i * 5.7, 1, LAGER_SAAT ^ 0x2f)),
+                lage = (1 - glatt(hb, hb + 0.015, d)) * (gb > 0.01 ? glatt(gb, gb + 0.015, d) : 1),
+                sp = 0.35 * glatt(0.55, 0.8, wert3(x / 0.35, s / 0.35, z / 0.35, LAGER_SAAT ^ 0x6b));
+            for (let j = 0; j < 3; j++) {
+                const wirt = P.anorthosit[j] + (P.pyroxen[j] - P.anorthosit[j]) * sp;
+                out[j] = wirt + (P.chromit[j] - wirt) * lage;
+            }
+            return P.deckung[4];
+        }
         return 0;
     }
     const _lagerFarbe = [0, 0, 0];
@@ -7444,7 +7479,7 @@
     }
     // DER NERV DES LAGER-FELSES (C26): je NEUER Geologie einmal — 24 feste Proben des Gesetzes, ihr gedecktes Mittel im
     // Munsell-Band der Quelle (Eisenhut L* 25–45, h_ab 30–80°, C* ≥ 12 · Quarzgang Kern L* ≥ 70, C* ≤ 10, Salband ΔL* ≥ 30 ·
-    // Bänder L* 25–70, ΔL* ≥ 15).
+    // Bänder L* 25–70, ΔL* ≥ 15 · Schliere Chromitit L* ≤ 32 gegen Wirt L* ≥ 60, ΔL* ≥ 35).
     // → null (hält) oder der Grund
     function lagerFelsHaelt(G, stoff) {
         const art = G && G.lager;
@@ -7462,10 +7497,11 @@
             lMax = -1;
         // der Gang: 96 Proben quer zum Streichen über zwei Gänge (Schritt 8 cm) — der hellste ist der Kern, der dunkelste das Salband
         let hell = null;
-        for (let i = 0, n = art === 2 ? 96 : 24; i < n; i++) {
+        // die Schliere: 96 Proben längs der Bank über acht Lagen (Schritt 8 cm) — die dunkelste ist der Chromitit, die hellste der Wirt
+        for (let i = 0, n = art === 2 || art === 4 ? 96 : 24; i < n; i++) {
             const v = i * 0.0833,
-                x = art === 2 ? -v * sn : (i * 1.37) % 9,
-                sy = art === 2 ? 0 : (i * 0.173) % 2,
+                x = art === 2 ? -v * sn : art === 4 ? (i * 0.37) % 3 : (i * 1.37) % 9,
+                sy = art === 2 ? 0 : art === 4 ? v : (i * 0.173) % 2,
                 z = art === 2 ? v * cs : (i * 2.11) % 7;
             const w = fn(art, x, sy, z, cs, sn, o, ((i % 5) - 2) * 0.25);
             if (!(w > (art === 2 ? 0.8 : 0.5))) continue;
@@ -7487,6 +7523,8 @@
             return `LAGER-FELS (C26 felsLagerStoff) Quarzgang Kern L* ${hell.l.toFixed(0)} C* ${hell.c.toFixed(0)}, Salband ΔL* ${(lMax - lMin).toFixed(0)} außerhalb L* ≥ ${Bd.l}, C* ≤ ${Bd.c}, ΔL* ≥ ${Bd.dl}`;
         if (art === 3 && !(L.l >= Bd.l[0] && L.l <= Bd.l[1] && lMax - lMin >= Bd.dl))
             return `LAGER-FELS (C26 felsLagerStoff) Bänder L* ${L.l.toFixed(0)} ΔL* ${(lMax - lMin).toFixed(0)} außerhalb ${Bd.l[0]}–${Bd.l[1]}, ΔL* ≥ ${Bd.dl}`;
+        if (art === 4 && !(lMin <= Bd.dunkel && lMax >= Bd.hell && lMax - lMin >= Bd.dl))
+            return `LAGER-FELS (C26 felsLagerStoff) Schliere Chromitit L* ${lMin.toFixed(0)}, Wirt L* ${lMax.toFixed(0)} außerhalb L* ≤ ${Bd.dunkel} gegen ≥ ${Bd.hell}, ΔL* ≥ ${Bd.dl} (Barnes 2025 UG1)`;
         return null;
     }
     // DER SELBSTTEST: ein grauer Eisenhut feuert, ein rostiger Quarz feuert, ungebänderte Bänder feuern; das Gesetz und die
@@ -7500,7 +7538,9 @@
         if (!lagerFelsHaelt(G(3), grau)) v.push("Bänder ohne Kontrast feuern nicht");
         if (!lagerFelsHaelt(G(1), (a, x, y, z, c, s, o) => ((o[0] = 0.5), (o[1] = 0.25), (o[2] = 0.05), 1))) v.push("heller Eisenhut feuert nicht");
         if (!lagerFelsHaelt(G(2), (a, x, y, z, c, s, o) => ((o[0] = o[1] = o[2] = 0.55), 1))) v.push("Gang ohne Salband feuert nicht");
-        for (const a of [1, 2, 3]) if (lagerFelsHaelt(G(a))) v.push(`das Gesetz ${a} feuert: ${lagerFelsHaelt(G(a))}`);
+        if (!lagerFelsHaelt(G(4), grau)) v.push("Schliere ohne Lagen feuert nicht");
+        if (lagerArt("schliere") !== 4 || lagerArt("linse") !== 1) v.push("die magmatische Genese fällt nicht auf die Schliere");
+        for (const a of [1, 2, 3, 4]) if (lagerFelsHaelt(G(a))) v.push(`das Gesetz ${a} feuert: ${lagerFelsHaelt(G(a))}`);
         if (lagerFelsHaelt(FELS_GEO_HEIMAT)) v.push("die Heimat feuert");
         return v;
     }
