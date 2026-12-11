@@ -557,6 +557,8 @@ async function buchWache() {
                     const unter = zeug.haushalt && Number.isInteger(zeug.haushalt.deckel) && Number.isFinite(zeug.plaetze) && zeug.plaetze < zeug.haushalt.deckel; // prettier-ignore
                     fremd.set(s.geraet.slice(0, 40), { zeug, akt: s.akt && typeof s.akt === "object" && Number.isFinite(s.akt.um) ? s.akt : null, unterSeit: unter ? (vorher && vorher.unterSeit) || Date.now() : null, gehoert: Date.now(), haushalt: s.haushalt && typeof s.haushalt === "object" && Number.isFinite(s.haushalt.usd) ? s.haushalt : null, wunden: folgeWundenSieben(s.wunden), beendet: (Array.isArray(s.beendet) ? s.beendet : []).slice(0, 8).filter((b) => b && typeof b.name === "string" && Number.isFinite(b.um)).map((b) => ({ name: b.name.slice(0, 40), grund: String(b.grund || "").slice(0, 80), um: b.um })), arbeiter: s.arbeiter.slice(0, 16).map((a) => { const bs = (Array.isArray(a.buecher) ? a.buecher : []).slice(0, 48).filter((b) => b && typeof b.buch === "string"); return { name: String(a.name || "?").slice(0, 40), baum: typeof a.baum === "string" ? a.baum.slice(0, 60) : null, buecher: bs.map((b) => b.buch.slice(0, 100)).filter(Boolean), seit: Object.fromEntries(bs.filter((b) => Number.isFinite(b.seit)).map((b) => [b.buch.slice(0, 100), b.seit])) }; }) }); // prettier-ignore
                     schreibeWunden();
+                    // (A38) Nygard 2007: ein neuer Tod eines Wächters wartet nicht auf den 60-s-Takt — Kachel und Stoß gleich beim Hören
+                    if (zeug.tod && (!vorher || !vorher.zeug.tod || vorher.zeug.tod.um !== zeug.tod.um)) Promise.resolve(laeuft).then(gleicheAb); // prettier-ignore
                 }
             }
         });

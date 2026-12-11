@@ -657,6 +657,16 @@ async function folgeBefehl() {
                     const zaeh = await wd({ pid: 7, seit: T - 3600e3 }, true, T + 1, { herz: () => ({ pid: 7, um: T, raumUm: T - 600e3 }), toete: () => {}, warte: async () => {} }); // prettier-ignore
                     WERKBANK_NAMEN.wacheWiederkehr.length = 0;
                     const stapel = WERKBANK_NAMEN.wacheLetzteZeile("bereit\nC:\\x\\buch-wache.cjs:12\n    throw e;\nError: Sockel zu\n    at a (x.js:1:1)\n    at b (y.js:2:2)\n\nNode.js v22.1.0\n"); // prettier-ignore
+                    // (A38) der Tod wird am Start-Ort Geschichte, gleich WER hebt (Wunde, Hand): totes Zeichen ohne Zettel → Zettel mit seiner pid und
+                    // letzten Zeile, der bis zum Stand reist; liegt sein Zettel schon (wacheDa) oder lebt er → keiner; Mutante „Wecken stumm“ → keiner
+                    const wtg = (z, ztl, l, m) => WERKBANK_NAMEN.wacheTodGefunden(z, ztl, () => l, 9e6, "Error: Sockel zu", m);
+                    const g1 = wtg({ pid: 7 }, null, false), gm = wtg({ pid: 7 }, null, false, "Wecken stumm");
+                    const gtmp = path.join(require("os").tmpdir(), `anazh-wache-tod-probe-${process.pid}.json`);
+                    fs.writeFileSync(gtmp, JSON.stringify(g1 || {}));
+                    const gst = require("./schritt.cjs").geraetAusStand({ tod: WERKBANK_NAMEN.wacheTod(9e6 + 1, gtmp) });
+                    fs.rmSync(gtmp, { force: true });
+                    if (!g1 || g1.pid !== 7 || g1.um !== 9e6 || g1.zeile !== "Error: Sockel zu" || !/^sein Prozess endete/.test(g1.grund) || wtg({ pid: 7 }, { pid: 7 }, false) !== null || wtg({ pid: 7 }, null, true) !== null || (wtg({ pid: 7 }, { pid: 5 }, false) || {}).pid !== 7 || wtg(null, null, false) !== null || !gst.tod || gst.tod.um !== 9e6 || gst.tod.zeile !== "Error: Sockel zu") f.push(`(A38) der Tod am Start-Ort: ${JSON.stringify([g1, gst.tod])}`); // prettier-ignore
+                    if (gm !== null) f.push("(A38) Mutante „Wecken stumm“ blieb grün — ein Tod, den die Wunde hebt, bliebe ohne Zettel"); // prettier-ignore
                     if (!/krank \(Prozess 7: .*\) und endet nicht/.test(String(zaeh)) || getoetet.length !== 2 || stapel !== "Error: Sockel zu" || WERKBANK_NAMEN.wacheLetzteZeile("\n\n") !== null) f.push(`(A38) der zähe Kranke oder die letzte Zeile: ${zaeh} · ${stapel}`); // prettier-ignore
                 }
                 // DIE REISE DES SPEICHERS (takt 7): Markt → Nami → Markt — die Rückkehr nennt den Rest am Abschied des Markts

@@ -32,6 +32,12 @@ const WERK_ZEICHEN = path.join(require("os").tmpdir(), "anazh-werk-wache.json");
 // des Rufers — im Job-Objekt der Sitzung, die ihn weckte (jede Macher-Antwort weckt ihn im Wunden-Kopf); jetzt ohne Ahn, sein Log im Baum
 function werkWacheStarte(datei, broker) {
     const baum = path.resolve(path.dirname(datei), "..");
+    // (A38) der Tod des alten Zeichens wird hier Geschichte, bevor sein Zeichen und sein Log weichen (Armstrong 2003: kein stiller Ausgang)
+    const N = WERKBANK_NAMEN, json = (d) => { try { return JSON.parse(fs.readFileSync(d, "utf8")); } catch { return null; } }; // prettier-ignore
+    const alt = json(WERK_ZEICHEN), altLog = alt && alt.baum ? path.join(path.resolve(baum, "..", String(alt.baum)), "artifacts", "werkbank", "buch-wache.log") : null; // prettier-ignore
+    const letzte = () => { try { return N.wacheLetzteZeile(fs.readFileSync(altLog, "utf8").slice(-8192)); } catch { return null; } }; // prettier-ignore
+    const tod = N.wacheTodGefunden(alt, json(N.WACHE_TOD), require("./erwachen.cjs").lebt, Date.now(), alt ? letzte() : null);
+    if (tod) fs.writeFileSync(N.WACHE_TOD, JSON.stringify(tod));
     const kind = require("./erwachen.cjs").dienstStarten({ datei, argv: ["buch", "--wache", "--port", String(PORT), "--broker", broker], cwd: baum, env: { WERKBANK_AUTOR: "buch" }, log: path.join(baum, "artifacts", "werkbank", "buch-wache.log") }); // prettier-ignore
     fs.writeFileSync(WERK_ZEICHEN, JSON.stringify({ pid: kind.pid, broker, baum: path.basename(path.resolve(path.dirname(datei), "..")), code: werkBlob(fs.readFileSync(datei)), seit: Date.now() })); // prettier-ignore
     return kind;
