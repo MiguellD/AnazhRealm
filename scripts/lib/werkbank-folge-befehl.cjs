@@ -364,6 +364,11 @@ async function folgeBefehl() {
             }
             const gegen = abgleichPlan(schwundFehlt({ klassen: { "UNBENANNT:Mesh": [120, 9000], bewohner: [60, 1000] } }, { klassen: { bewohner: [1, 10] } })); // prettier-ignore
             if (gegen.ohne.join() !== "UNBENANNT:Mesh" || gegen.bauer.map((z) => z.leser).join() !== "_bewohnerFortAlle") f.push(`ABGLEICH Gegenfall: ohne ${gegen.ohne}, Bauer ${gegen.bauer.map((z) => z.leser)} — Soll die Klasse ohne Bauer beim Namen (ROT), die Leute trotzdem gebaut`); // prettier-ignore
+            // Fall Folge :4496 11.12. 14:54 (planet): „kein Bauer für tier-satz“ ROT neben „die Welt ist ganz“ — ruft der Plan die Welt am
+            // Ort, trägt sie auch die Klasse ohne Zeile (ohne leer, die Klasse in ihrem Bauer); die Mutante „ohne neben der Welt“ fällt rot
+            const ort = abgleichPlan(schwundFehlt({ klassen: { "geometrie-arena": [42, 9000], "UNBENANNT:Mesh": [4, 900], "tier-satz": [4, 800] } }, { klassen: { "geometrie-arena": [19, 4000] } })); // prettier-ignore
+            if (ort.ohne.length || ort.bauer.map((z) => z.leser).join() !== "_kernWeltAmOrt" || ort.bauer[0].klassen.length !== 3) f.push(`ABGLEICH 14:54 (Welt am Ort + Klasse ohne Zeile): Bauer ${ort.bauer.map((z) => z.leser)}, ohne ${ort.ohne}, getragen ${ort.bauer[0] && ort.bauer[0].klassen.length} von 3 — Soll die Welt am Ort trägt alle, kein „kein Bauer“-ROT`); // prettier-ignore
+            if (abgleichPlan([["tier-satz", 4, 0]]).bauer.map((z) => z.leser).join() !== "_tiereNeu") f.push("ABGLEICH tier-satz: Soll Bauer _tiereNeu (die Tiere am Ort)"); // prettier-ignore
             if (/rufe\("\/reload", \{ grund: \{ klasse: "Schwund/.test(folgeSchritt.toString())) f.push("folgeSchritt: der Schwund lädt die Seite (Mutante „Schwund nach dem Tausch“ → /reload) — Soll der Abgleich am Ort"); // prettier-ignore
             // das verlorene Schloss: Ref vorwärts → weiter; Ref still oder rückwärts (Netz, Zwang) → hält; ein ganzer Fetch hält nie
             {
