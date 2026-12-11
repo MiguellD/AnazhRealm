@@ -847,7 +847,7 @@ function zugWahl(S, { neu, briefe = {}, leben = new Map(), koepfe = [], hier = n
         if (mutante === "Zähler sperrt" && x.laeufe && !schon) return { nein: `${zeile} ruht` };
         // (platz1, A56) DER VIERTE LAUF BRAUCHT EINEN NEUEN AUFTRAG: eine ruhende Zeile zieht auch ihr Name nicht — bis der Koordinator sie
         // neu fasst (ein Wort mit ihrer Kennung oder ein freier Entwurf im INDEX); Mutante „Ruhe überhört“
-        if (x.ruht && !schon && mutante !== "Ruhe überhört") return { nein: `${zeile} ruht: ${x.ruht.n} Läufe ohne GRÜN in Folge (jüngster ${x.ruht.kopf || "verworfen"}) — neu fassen: ein freier Entwurf, dessen ${ENTWURF.ordner}/${ENTWURF.index} ${zeile} nennt, oder ein Wort des Koordinators mit ${zeile}` }; // prettier-ignore
+        if (x.ruht && !schon && mutante !== "Ruhe überhört") return { nein: `${zeile} ruht: ${x.ruht.n} Läufe ohne GRÜN in Folge (jüngster ${x.ruht.kopf || "verworfen"}) — neu fassen: ein freier Entwurf, dessen ${ENTWURF.ordner}/${ENTWURF.index} ${zeile} nennt, oder der Koordinator \`node scripts/werkbank.cjs wort "${zeile} neu: <Hindernis>" --an alle\`` }; // prettier-ignore
         return { x, schon };
     }
     const mein = briefe[neu];
@@ -1464,17 +1464,19 @@ function laeufeVon(laeufe, mutante = null) {
 }
 // (platz1, A56) DIE RUHE NACH DEM DRITTEN LAUF: sind die jüngsten RUHE.laeufe Läufe einer Zeile alle ohne GRÜN und fasste sie seither
 // niemand neu, ruht sie — die Wahl zieht sie nicht, ihr Name auch nicht. Neu fasst sie ein WECKER, jünger als ihr jüngster Lauf: ein Wort
-// eines Nicht-Machers (Name ohne Ziffer, der Koordinator) oder ein freier Entwurf (INDEX-Zeile mit bild.jpg), der ihre Kennung nennt. Bis
-// hier lief B1d achtmal und B17 fünfmal ohne GRÜN am selben Hang (11.12.). Band: Russell & Norvig 2010 (Neustart nach dem Plateau), Geduld
-// 3 Läufe ≈ 3 Stunden. (rein) `weck` [{ ms, text }] → { n, kopf, seit } | null; Mutante „ruht nie“
+// des Koordinators mit dem Griff „<id> neu“ (`wort "<id> neu: <Hindernis>"` — ein Wächter, der eine Zwischenpräsentation mit Kennungen
+// trägt, weckt nie) oder ein freier Entwurf (INDEX-Zeile mit bild.jpg), der ihre Kennung nennt. Bis hier lief B1d achtmal und B17 fünfmal
+// ohne GRÜN am selben Hang (11.12.). Band: Russell & Norvig 2010 (Neustart nach dem Plateau), Geduld 3 Läufe ≈ 3 Stunden. Funktion der
+// Linie (Erbe der SCHLANGE-Köpfe, Worte, Datum des Entwurfs), kein Zähler. (rein) `weck` [{ ms, text, griff }] → { n, kopf, seit } | null
 const RUHE = Object.freeze({ laeufe: 3 });
+const ruhendeVon = (S) => [...((S && S.A) || []), ...((S && S.B) || []), ...((S && S.jenseits) || [])].filter((x) => x.ruht);
 function ruhtVon(erbe, weck = [], ids = [], mutante = null) {
     if (mutante === "ruht nie") return null;
     const L = (erbe || []).slice(0, RUHE.laeufe);
     if (L.length < RUHE.laeufe || L.some((l) => l.urteil === "GRÜN")) return null;
     const seit = Number(L[0].ms) || 0;
-    const re = new RegExp(`(?:^|[^\\w])(?:${ids.map((i) => String(i).replace(/[^\w]/g, "")).join("|")})(?!\\w)`);
-    return (weck || []).some((w) => Number(w.ms) > seit && re.test(String(w.text || ""))) ? null : { n: L.length, kopf: L[0].kopf, seit };
+    const re = (griff) => new RegExp(`(?:^|[^\\w])(?:${ids.map((i) => String(i).replace(/[^\w]/g, "")).join("|")})(?!\\w)${griff ? "\\s+neu\\b" : ""}`); // prettier-ignore
+    return (weck || []).some((w) => Number(w.ms) > seit && re(w.griff).test(String(w.text || ""))) ? null : { n: L.length, kopf: L[0].kopf, seit };
 }
 const ZERLEGT_AUS = /\b(?:zerlegt )?aus ([AB]\d{1,4}[a-z]?)\b/;
 // (platz7, A20a; Koordinator 9.12. 21:3x: „Mutter und Teilzeilen fallen in der Liste zu EINER zusammen (A22/A22a, A20/A20a/A20b, B3/B3a/B3b
@@ -1572,8 +1574,8 @@ function schlangeLesen(plan, worte, plaetze = [], geraet = null, koepfe = [], br
         return [s1, s2, s3].filter(Boolean).sort((a, b) => a.halb - b.halb || Number(b.ms) - Number(a.ms))[0] || null; // zu vor halb, dann der jüngste
     };
     const EI = erbeIndex(koepfe, briefe, strom);
-    // (A56) die Wecker einer ruhenden Zeile: Worte von Nicht-Machern (Name ohne Ziffer) und freie Entwürfe mit Bild (`entwurfIndexLesen`)
-    const weck = [...(strom || []).filter((w) => w && /^[a-z]+$/.test(String(w.von || ""))).map((w) => ({ ms: Number(w.um) || 0, text: String(w.text || "") })), ...(entwurf || []).filter((e) => e.bild).map((e) => ({ ms: Number(e.ms) || 0, text: (e.zeilen || []).join(" ") }))]; // prettier-ignore
+    // (A56) die Wecker einer ruhenden Zeile: Worte des Koordinators mit dem Griff „<id> neu“ und freie Entwürfe mit Bild (`entwurfIndexLesen`)
+    const weck = [...(strom || []).filter((w) => w && String(w.von || "") === "koordinator").map((w) => ({ ms: Number(w.um) || 0, text: String(w.text || ""), griff: true })), ...(entwurf || []).filter((e) => e.bild).map((e) => ({ ms: Number(e.ms) || 0, text: (e.zeilen || []).join(" ") }))]; // prettier-ignore
     // `basis` (C): eine Sprosse der Karte — sie trägt ihr Erbe, nie eine Familie, und liegt in der Tafel (S.C) oder dahinter (S.cWeiter)
     // (platz7, A20a) `M` die Glieder EINER Familie (Mutter und Zeilen der Hand, `familieWurzel`): je Glied der Schluss; die Familie liegt
     // als EINE Zeile — das jüngste offene Glied (`familieRang`) mit Kennung, Titel und Schlüssel, `familie` nennt alle Kennungen; ein Platz,
@@ -1747,7 +1749,9 @@ const schlangeText = (S) =>
         // (A20a (7)) EINE Zahl vorn: offen n (A und B je Familie eine, ohne geschlossene), dazu die Reihe, nach der gezogen wird
         `  OFFEN ${S.offen ?? "?"} (zu ${(S.zu || []).length} · Karte ${((S.C || []).length + ((S.cWeiter || []).length))} Sprossen ziehbar) · Reihe A → B → C, die oberste, die kein lebender Platz hält${sollLesbar(S)}`, // prettier-ignore
         ...["A", "B", "C"].flatMap((b) => [`  ${b} (${S[b].length}/${SCHLANGE[b]})`, ...S[b].map((x) => `    ${x.ref ? x.ref + " " : ""}${x.id} · ${x.halter || (x.ortHalter ? `Ort hält ${x.ortHalter}` : "frei")}${x.halb ? ` · halb ${String(x.halb.kopf).slice(0, 8)} (${x.halb.macher})` : ""}${x.familie ? ` · Familie ${x.familie.join("/")}` : ""}${x.laeufe ? ` · ${x.laeufe.n} Läufe ohne GRÜN — SOLL HEUTE ${x.laeufe.hindernis || "ohne Zahl (das K des jüngsten Laufs)"}` : ""} ·${x.buch ? x.buch + " · " : ""}${x.titel}${x.ort ? ` · Ort ${x.ort}` : ""}${x.sprosse ? ` · Sprosse ${x.sprosse}` : ""} · ${x.geraet}`)]), // prettier-ignore
-        ...((S.jenseits || []).length ? [`  JENSEITS DES DECKELS (${S.jenseits.length}, nie die oberste freie, nur beim Namen \`brief --zeile <id> --name <macher>\`): ${S.jenseits.map((x) => `${x.id}${x.halter ? ` (${x.halter})` : ""}`).join(" · ")}`] : []), // prettier-ignore
+        ...((S.jenseits || []).some((x) => !x.ruht) ? [`  JENSEITS DES DECKELS (${S.jenseits.filter((x) => !x.ruht).length}, nie die oberste freie, nur beim Namen \`brief --zeile <id> --name <macher>\`): ${S.jenseits.filter((x) => !x.ruht).map((x) => `${x.id}${x.halter ? ` (${x.halter})` : ""}`).join(" · ")}`] : []), // prettier-ignore
+        // (A56) eine ruhende Zeile verschwindet nie: sie steht beim Namen mit ihren Läufen und dem EINEN Weck-Griff — Ruhe ist eine Funktion der Linie, kein Streichen
+        ...(ruhendeVon(S).length ? [`  RUHT (${ruhendeVon(S).length}, ${RUHE.laeufe} Läufe ohne GRÜN; wecken: \`node scripts/werkbank.cjs wort "<id> neu: <Hindernis>" --an alle\` als Koordinator oder ein freier Entwurf, dessen ${ENTWURF.ordner}/${ENTWURF.index} sie nennt): ${ruhendeVon(S).map((x) => `${x.id} (${x.ruht.n} Läufe, jüngster ${String(x.ruht.kopf || "verworfen").slice(0, 10)})`).join(" · ")}`] : []), // prettier-ignore
         ...(S.grok ? [`  GROK: offen ${S.grok.offen} · geliefert ${S.grok.geliefert} · letzte Lieferung ${S.grok.letzte || "–"} · ohne Bestellung an der Linie ${S.grok.fehlen}${S.grok.wort ? ` · Wort: ${S.grok.wort.text.slice(0, 100)}` : ""} · nächste: ${(S.grok.naechste || []).map((n) => n.punkt).join(", ")}`] : []), // prettier-ignore
         ...((S.zu || []).length ? [`  ZU (${S.zu.length}, geschlossen von der Landung): ${S.zu.map((x) => `${x.id} ${String(x.kopf).slice(0, 8)} (${x.macher})`).join(" · ")}`] : []), // prettier-ignore
         ...((S.zuFalsch || []).length ? [`  GRÜN OHNE SOLL DER ZEILE (${S.zuFalsch.length}, offen, halb): ${S.zuFalsch.map((x) => `${x.id} ${String(x.kopf).slice(0, 8)} (${x.macher}) fehlt ${x.offen.length}: ${x.offen[0].slice(0, 70)}`).join(" · ")}`] : []), // prettier-ignore
@@ -3057,8 +3061,10 @@ function wahlSelbsttest(worte) {
     const S3c = (m, strom = [], ent = []) => schlangeLesen(P3, { sprossen: [] }, [], "Radeon", k3c, null, m, null, strom, null, ent);
     const nein3 = zw(S3c(), { zeile: "A3" }).nein || "";
     const wach = [S3c(null, [{ von: "koordinator", um: J, text: "A3 neu fassen: das Hindernis ist die Kante" }]), S3c(null, [], [{ gegenstand: "kante", zeilen: ["A3"], bild: true, ms: J }])].map((S) => (S.A.find((x) => x.id === "A3") || {}).ruht); // prettier-ignore
-    const schlaf = [S3c(null, [{ von: "p7", um: J, text: "A3 lief" }]), S3c(null, [{ von: "koordinator", um: J - 5, text: "A3 alt" }]), S3c(null, [{ von: "koordinator", um: J, text: "A33 neu" }])].map((S) => !!S.jenseits.concat(S.A).find((x) => x.id === "A3").ruht); // prettier-ignore
-    if (!/^A3 ruht: 3 Läufe ohne GRÜN/.test(nein3) || (zw(S3c()).x || {}).id !== "A2" || S3c().vor.id !== "A1" || S3c().jenseits.map((x) => x.id).join() !== "A3" || wach.some(Boolean) || schlaf.join() !== "true,true,true") f.push(`A56: A3 ruht nach drei Läufen — Name ${nein3 || "gezogen"} · Zug ${(zw(S3c()).x || {}).id} · jenseits ${S3c().jenseits.map((x) => x.id)} · geweckt ${wach} · schläft ${schlaf}`); // prettier-ignore
+    const schlaf = [S3c(null, [{ von: "p7", um: J, text: "A3 lief" }]), S3c(null, [{ von: "koordinator", um: J - 5, text: "A3 alt" }]), S3c(null, [{ von: "koordinator", um: J, text: "A33 neu" }]), S3c(null, [{ von: "koordinator", um: J, text: "Tor 1: A3 steht hinter A2" }]), S3c(null, [{ von: "andon", um: J, text: "ZWISCHENPRÄSENTATION p9: A3 neu" }])].map((S) => !!S.jenseits.concat(S.A).find((x) => x.id === "A3").ruht); // prettier-ignore
+    const t3c = schlangeText(S3c());
+    if (!/^ {2}RUHT \(1, .*wort "<id> neu: <Hindernis>".*\): A3 \(3 Läufe, jüngster /m.test(t3c) || /JENSEITS DES DECKELS[^\n]*A3/.test(t3c)) f.push(`A56: die ruhende A3 verschwand aus der Tafel oder steht ohne Weck-Griff: ${t3c.split("\n").filter((l) => /A3\b|RUHT|JENSEITS/.test(l)).join(" | ")}`); // prettier-ignore
+    if (!/^A3 ruht: 3 Läufe ohne GRÜN/.test(nein3) || (zw(S3c()).x || {}).id !== "A2" || S3c().vor.id !== "A1" || S3c().jenseits.map((x) => x.id).join() !== "A3" || wach.some(Boolean) || schlaf.join() !== "true,true,true,true,true") f.push(`A56: A3 ruht nach drei Läufen — Name ${nein3 || "gezogen"} · Zug ${(zw(S3c()).x || {}).id} · jenseits ${S3c().jenseits.map((x) => x.id)} · geweckt ${wach} · schläft ${schlaf}`); // prettier-ignore
     if ((zw(S3c("ruht nie"), { zeile: "A3" }, "ruht nie").x || {}).id !== "A3" || (zw(S3c(), { zeile: "A3" }, "Ruhe überhört").x || {}).id !== "A3") f.push("A56: die Mutante „ruht nie“ oder „Ruhe überhört“ blieb grün"); // prettier-ignore
     // der Nerv wahlReihe: zieht die Mutante „Ruhe überhört“ die ruhende A3 (allein in der Schlange, ohne C), feuert er; ohne Mutante zieht
     // der Platz nichts
