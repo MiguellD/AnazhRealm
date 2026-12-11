@@ -620,6 +620,21 @@ async function folgeBefehl() {
                     if (r1 !== null || r2 !== null || gesagt.length !== 1 || !/Signal-Dienst :\d+ war tot .* wieder da/.test(gesagt[0])) f.push(`raumDa: ${JSON.stringify([r1, r2, gesagt])}`); // prettier-ignore
                     if ((await raumDa(() => f.push("raumDa weckte einen fremden Broker"), "ws://10.255.255.1:4313")) !== null) f.push("raumDa: der fremde Broker antwortet nicht mit null"); // prettier-ignore
                 }
+                // DER WÄCHTER KOMMT WIEDER (A36, `wacheDa`): ohne Zeichen und lebend kein Ruf · tot EIN Satz je Hebung · der vierte Tod binnen
+                // 10 min bleibt liegen und sagt es · nach dem Fenster hebt sie wieder · ohne Baum der Linie wirft sie beim Namen
+                {
+                    const gesagt = [], geweckt = []; // prettier-ignore
+                    const wd = (zeichen, lebt, t) => WERKBANK_NAMEN.wacheDa((z) => gesagt.push(z), { linie: "/linie", zeichen: () => zeichen, lebt: () => lebt, wecke: (l) => (geweckt.push(l), { tot: 7, pid: 9, baum: "linie" }), jetzt: t }).catch((e) => e.message); // prettier-ignore
+                    WERKBANK_NAMEN.wacheWiederkehr.length = 0;
+                    const w0 = [await wd(null, false, 1e6), await wd({ pid: 7 }, true, 1e6)];
+                    const w1 = [await wd({ pid: 7 }, false, 1e6), await wd({ pid: 7 }, false, 1e6 + 1), await wd({ pid: 7 }, false, 1e6 + 2)];
+                    const w4 = await wd({ pid: 7 }, false, 1e6 + 3);
+                    const w5 = await wd({ pid: 7 }, false, 1e6 + 600e3 + 3);
+                    const ohne = await WERKBANK_NAMEN.wacheDa(() => {}, { zeichen: () => ({ pid: 7 }), lebt: () => false, wecke: () => null, jetzt: 3e6 }).catch((e) => e.message); // prettier-ignore
+                    WERKBANK_NAMEN.wacheWiederkehr.length = 0;
+                    if (w0.some((x) => x !== null) || w1.some((x) => x !== null) || w5 !== null || geweckt.length !== 4 || geweckt[0] !== "/linie" || gesagt.length !== 4 || !/Wächter des Geräts war tot \(Prozess 7.*gehoben: Prozess 9 aus dem Baum linie/.test(gesagt[0])) f.push(`wacheDa: ${JSON.stringify([w0, w1, w5, geweckt.length, gesagt[0]])}`); // prettier-ignore
+                    if (!/starb 4-mal binnen 10 min — er bleibt liegen/.test(String(w4)) || !/kam nicht wieder/.test(String(ohne))) f.push(`wacheDa hält die Grenze nicht oder schweigt ohne Baum: ${w4} · ${ohne}`); // prettier-ignore
+                }
                 // DIE REISE DES SPEICHERS (takt 7): Markt → Nami → Markt — die Rückkehr nennt den Rest am Abschied des Markts
                 const sA = { mb: 1400, isolate: [{ name: "seite", mb: 500 }, { name: "feld", mb: 900 }] };
                 const sB = { mb: 1700, isolate: [{ name: "seite", mb: 450 }, { name: "feld", mb: 1250 }] };
@@ -1129,7 +1144,7 @@ async function folgeBefehl() {
         }
     };
     let bildWort = null;
-    const wiederRot = { tuer: null, raum: null }; // der Grund, warum die tote Tür (`tuerDa`) oder der tote Raum (`raumDa`) nicht wiederkam — EINMAL je Wortlaut im Log
+    const wiederRot = { tuer: null, raum: null, wache: null }; // der Grund, warum die tote Tür (`tuerDa`), der tote Raum (`raumDa`) oder der tote Wächter (`wacheDa`) nicht wiederkam — EINMAL je Wortlaut im Log
     const wiederRotAn = (was) => (e) => { const w = String(e.message || e).slice(0, 400); if (w !== wiederRot[was]) console.log(`FOLGE ${uhr()} ROT: ${w}`); wiederRot[was] = w; return null; };
     let stossUm = (linieStossLesen() || {}).um || 0; // der letzte Stoß der Linie, den diese Folge sah (`folgeSchlaf`)
     let werkN = null; // das Mal der Werkzeuge der Tür, das diese Folge zuletzt nannte (`werkzeugZeile`)
@@ -1166,6 +1181,8 @@ async function folgeBefehl() {
             tuerBild = await tuerDa((z) => console.log(`FOLGE ${uhr()}: ${z}`)).then(() => ((wiederRot.tuer = null), rufe("/akt").catch(() => null)), wiederRotAn("tuer")); // prettier-ignore
         // der Raum aller Geräte (takt 11, `raumDa`): hält dieses Gerät den Signal-Dienst und schweigt er, kommt er wieder
         if (eigen) await raumDa((z) => console.log(`FOLGE ${uhr()}: ${z}`)).then(() => (wiederRot.raum = null), wiederRotAn("raum"));
+        // der Wächter des Geräts (A36, `wacheDa`): lebt sein Prozess nicht, hebt ihn die Folge — ein Gerät ohne Sitzung hat keinen anderen Aufseher
+        if (eigen) await WERKBANK_NAMEN.wacheDa((z) => console.log(`FOLGE ${uhr()}: ${z}`)).then(() => (wiederRot.wache = null), wiederRotAn("wache"));
         if (eigen) await studioFensterFallen((z) => console.log(`FOLGE ${uhr()}: ${z}`)).catch(() => 0);
         uebergabe = await folgeUebergabeTakt(uebergabe, meinCode, tuerBild, (z) => console.log(`FOLGE ${uhr()}: ${z}`));
         if (lebt && tuerBild && tuerBild.lebt === false) {

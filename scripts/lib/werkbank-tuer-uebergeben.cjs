@@ -377,6 +377,28 @@ async function raumDa(sag, broker = werkBroker()) {
         if (aus != null || n > 120) throw new Error(`der Signal-Dienst :${port} ist tot und kam nicht wieder (${aus != null ? aus : "30 s ohne „lauscht“"}): ${neu.trim().split("\n").slice(-2).join(" | ").slice(0, 300)}`); // prettier-ignore
     }
 }
+// DER WÄCHTER KOMMT WIEDER (A36, Koordinator 11.12.; der Wächter der OMEN fiel 09:51 mit der Landung A32 aus dem Raum, 60 min hob ihn
+// niemand: `werkWacheWecken` weckt ihn mit der nächsten ANTWORT der Werkbank am Gerät — ein Gerät ohne Sitzung gibt keine, `erwachen` rief
+// dort niemand; fünf Plätze mit Heim OMEN standen, jeder Griff über den Raum wurde abgesagt): die Folge ist der eine Dienst, der an jedem
+// Gerät mit einer Welt immer läuft und Tür und Signal-Dienst schon hält (`tuerDa`, `raumDa`) — sie hält auch den Wächter. Je Takt EIN Blick
+// auf das Zeichen des Geräts (eine Datei, ein Signal 0 an den Prozess — kein Ruf, kein Prozess): lebt sein Prozess nicht, hebt sie ihn aus
+// dem Baum der Linie (`werkWacheWecken`, derselbe Weg wie jede Antwort), nennt es in EINEM Satz und hält dieselbe Grenze wie die Tür
+// (`TUER_WIEDERKEHR`: 3 je 10 min, dann liegen und sagen). Der LEBENDE löst sich weiter selbst ab (`abgleich`) — die Folge rührt ihn nie.
+// Band: Armstrong 2003 (Making reliable distributed systems in the presence of software errors, Kap. 5: der Aufseher startet das gefallene
+// Kind neu, `one_for_one`, höchstens MaxR Neustarts je MaxT Sekunden — darüber gibt er auf und sagt es). → null oder wirft
+const wacheWiederkehr = [];
+async function wacheDa(sag, o = {}) {
+    const N = WERKBANK_NAMEN;
+    const { linie = root, zeichen = () => { try { return JSON.parse(fs.readFileSync(N.WERK_ZEICHEN, "utf8")); } catch { return null; } }, lebt = require("./erwachen.cjs").lebt, wecke = (l) => N.werkWacheWecken(l), jetzt = Date.now() } = o; // prettier-ignore
+    const z = zeichen();
+    if (!z || !(z.pid > 0) || lebt(z.pid)) return null; // ohne Zeichen lief hier nie ein Wächter (ein Gerät ohne Werkstatt bleibt ohne)
+    while (wacheWiederkehr.length && jetzt - wacheWiederkehr[0] >= TUER_WIEDERKEHR.fensterMs) wacheWiederkehr.shift();
+    if (wacheWiederkehr.length >= TUER_WIEDERKEHR.n) throw new Error(`der Wächter des Geräts starb ${wacheWiederkehr.length + 1}-mal binnen 10 min — er bleibt liegen, die Hand ist dran (kein Gerät erreicht dieses über den Raum; Log artifacts/werkbank/buch-wache.log im Baum der Linie)`); // prettier-ignore
+    wacheWiederkehr.push(jetzt);
+    const r = wecke(linie);
+    if (!r || !(r.pid > 0)) throw new Error(`der Wächter des Geräts ist tot (Prozess ${z.pid}) und kam nicht wieder: kein Baum der Linie trägt scripts/werkbank.cjs (Wunden-Blatt ohne \`linie\`, \`git config werkbank.weltbaum\` leer)`); // prettier-ignore
+    return sag(`der Wächter des Geräts war tot (Prozess ${z.pid}: kein Gerät erreichte dieses über den Raum, jeder Griff mit Heim hier wurde abgesagt) — er ist gehoben: Prozess ${r.pid} aus dem Baum ${r.baum} (Log artifacts/werkbank/buch-wache.log)`), null; // prettier-ignore
+}
 // DIE ÜBERGABE STARTET AM GERÄT DER TÜR (tuer2 8.12.; `uebergabe --geraet omen` fiel an „Win32_Process.Create fiel“: `/status` reiste
 // über den Raum, der Nachfolger aber startete HIER mit dem Pfad der OMEN, D:\omen\wt\offen): antwortet die Tür über den Raum (`fern`),
 // ist die Übergabe EIN Befehl am Gerät der Tür (`dortBefehl` → `/befehl uebergabe` an seinen Wächter, der sie dort mit dem Code seines
@@ -520,5 +542,5 @@ async function wacheBefehl({ last, wer, port, sag }) {
     return { befehl: { argv, code: r.code, ms, aus: r.aus.slice(-k), err: r.err.slice(-k), ...(g ? { gast: g.zeile } : {}), ...(abnahme ? { abnahme } : {}), ...(fracht ? { fracht } : {}) }, ...(bildDatei ? { datei: bildDatei } : {}) }; // prettier-ignore
 }
 
-Object.assign(WERKBANK_NAMEN, { TUER_UEBERGABE_WARTE_MS, LINIE_STOSS, STOSS_BLICK_MS, linieStossen, linieStossLesen, folgeSchlaf, tuerFreiAbwarten, werkzeugStempel, TUER_HEISS, tuerHeissSha, tuerWegeLader, tuerWege, tuerWegeSelbsttest, BERICHTE, berichtEin, totenschein, TUER_SCHEIN_MS, tuerScheinLesen, berichtVon, TUER_WIEDERKEHR, scheinVorBoot, UEBERGABE_LUECKE_MS, tuerScheinLebt, tuerDa, raumWiederkehr, raumDa, tuerUebergeben, wacheBefehlArgv, wacheKindEnv, wacheBefehl }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { TUER_UEBERGABE_WARTE_MS, LINIE_STOSS, STOSS_BLICK_MS, linieStossen, linieStossLesen, folgeSchlaf, tuerFreiAbwarten, werkzeugStempel, TUER_HEISS, tuerHeissSha, tuerWegeLader, tuerWege, tuerWegeSelbsttest, BERICHTE, berichtEin, totenschein, TUER_SCHEIN_MS, tuerScheinLesen, berichtVon, TUER_WIEDERKEHR, scheinVorBoot, UEBERGABE_LUECKE_MS, tuerScheinLebt, tuerDa, raumWiederkehr, raumDa, wacheWiederkehr, wacheDa, tuerUebergeben, wacheBefehlArgv, wacheKindEnv, wacheBefehl }); // prettier-ignore
 module.exports = { binden: () => { ({ Absage, HALTER_LIB, PORT, STUDIO_HIER, TREPPE, WERKBANK, ablage, argv, autorName, dortBefehl, folgeHueterLebt, fs, gastZugAbnahme, path, root, rufe, sleep, studioAkt, studioGastBaum, studioZugZeilen, tuerFristVorbei, wacheGastArgv, STUDIO_TUEREN, tuerDesGasts, tuerFremd, werkBroker, werkbankRuf } = WERKBANK_NAMEN); } }; // prettier-ignore
