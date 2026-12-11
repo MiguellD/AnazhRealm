@@ -17,7 +17,7 @@ const net = require("net");
 const path = require("path");
 const crypto = require("crypto");
 
-const HALTER = Object.freeze({ raum: "werkstatt", wiederMs: Object.freeze([250, 500, 1000, 2000]), heilMs: 10e3, leerMs: 120e3, ersterMs: 30e3, reiheMax: 4000, idMs: 15 * 60e3, sucheBlicke: 40, blickMs: 125 }); // prettier-ignore
+const HALTER = Object.freeze({ raum: "werkstatt", wiederMs: Object.freeze([250, 500, 1000, 2000]), heilMs: 10e3, gnadeMs: 10e3, leerMs: 120e3, ersterMs: 30e3, reiheMax: 4000, idMs: 15 * 60e3, sucheBlicke: 40, blickMs: 125 }); // prettier-ignore
 
 // die Datei des Halters je Broker (rein bis auf os): `anazh-raum-halter-<host>-<port>.json` im Temp des Geräts
 function halterDatei(broker, tmp = os.tmpdir()) {
@@ -49,6 +49,13 @@ function halterNerv({ erster, name, abbruchUm = null, jetzt = Date.now(), heilMs
 }
 
 // (rein) der Ruf eines Fremden an den Wächter: `{ type: "subworld-net", data }` mit `werk-ruf` → seine Kennung, sonst null
+// (rein) ein Ruf an einen Halter OHNE Wächter: binnen `gnadeMs` nach dem Abgang null (er wartet auf den Nachfolger — ein Neustart bleibt
+// durchsichtig), danach die Absage, die der Halter selbst an den Rufer sendet: Nygard 2007 (Release It!, Circuit Breaker: absagen statt
+// bis zur Frist warten — vorher 15–37 s still bis `quittungMs`, Soll ≤ 2 s) · `m.peerId` ist der Rufer, wie der Broker ihn stempelt
+function halterStumm(m, id, ohneSeit, jetzt, gnadeMs, name) {
+    if (!id || ohneSeit == null || jetzt - ohneSeit < gnadeMs || !m || typeof m.peerId !== "string") return null;
+    return JSON.stringify({ type: "subworld-net", worldId: m.worldId || HALTER.raum, an: m.peerId, data: JSON.stringify({ type: "werk-antwort", pv: 1, id, stumm: { seit: ohneSeit, name } }) }); // prettier-ignore
+}
 function rufKennung(m) {
     if (!m || m.type !== "subworld-net" || typeof m.data !== "string" || m.data.indexOf('"werk-ruf"') < 0) return null;
     try {
@@ -61,12 +68,22 @@ function rufKennung(m) {
 
 // DER LAUF DES HALTERS (der Prozess `node scripts/lib/raum-halter.cjs --broker <url> --datei <json>`, oder im Selbsttest in diesem Prozess)
 // → { stand(), stop() }. `sag` schreibt ins Log; `ende` endet den Prozess (im Selbsttest nichts)
-function halterLauf({ broker, datei = halterDatei(broker), sag = (z) => console.log(`[halter ${new Date().toLocaleTimeString("de-DE")}] ${z}`), ende = (c) => process.exit(c), WS = globalThis.WebSocket }) { // prettier-ignore
+function halterLauf({ broker, datei = halterDatei(broker), sag = (z) => console.log(`[halter ${new Date().toLocaleTimeString("de-DE")}] ${z}`), ende = (c) => process.exit(c), WS = globalThis.WebSocket, gnadeMs = HALTER.gnadeMs }) { // prettier-ignore
     const klienten = new Set(); // { sock, peerId, nr }
     let nr = 0, bediener = null, name = null, ws = null, offen = false, welcome = null, abbruchUm = null, versuch = 0, gestoppt = false; // prettier-ignore
     const peers = new Set();
     const reihe = []; // was die Wächter senden, während der Broker fort ist
     const idZu = new Map(); // Kennung eines Rufs → { k, um }: die Wiederholung desselben Rufs geht an denselben Wächter
+    const gehalten = []; // Rufe ohne Wächter binnen der Gnade: der Nachfolger bekommt sie, nach der Gnade sagt der Halter sie ab
+    let ohneSeit = null, gnadeUhr = null; // prettier-ignore
+    const gnadeTakt = () => {
+        if (gnadeUhr || ohneSeit == null) return;
+        gnadeUhr = setTimeout(() => {
+            gnadeUhr = null;
+            for (const g of gehalten.splice(0)) { const st = halterStumm(JSON.parse(g.text), g.id, ohneSeit, Date.now(), gnadeMs, name); if (st) zumBroker(st); } // prettier-ignore
+        }, Math.max(0, ohneSeit + gnadeMs - Date.now()));
+        gnadeUhr.unref && gnadeUhr.unref();
+    };
     const stand = { pid: process.pid, broker, code: codeVon(), seit: Date.now(), name: null, port: null, abbrueche: [], nerv: null, klienten: 0, waechter: 0 }; // prettier-ignore
     const schreib = () => {
         if (gestoppt) return;
@@ -131,7 +148,13 @@ function halterLauf({ broker, datei = halterDatei(broker), sag = (z) => console.
             if (id) {
                 const alt = idZu.get(id);
                 const k = alt && klienten.has(alt.k) ? alt.k : bediener;
-                if (!k) return; // kein Wächter verbunden: der Rufer wiederholt, sobald einer da ist
+                if (!k) {
+                    // kein Wächter verbunden: binnen der Gnade wartet der Ruf auf den Nachfolger, danach sagt der Halter selbst ab (A35)
+                    const st = halterStumm(m, id, ohneSeit, Date.now(), gnadeMs, name);
+                    if (st) return void zumBroker(st);
+                    if (!gehalten.some((g) => g.id === id)) gehalten.push({ id, text, um: Date.now() }), gehalten.length > HALTER.reiheMax && gehalten.shift(); // prettier-ignore
+                    return void gnadeTakt();
+                }
                 idZu.set(id, { k, um: Date.now() });
                 return void an(k, text);
             }
@@ -188,6 +211,8 @@ function halterLauf({ broker, datei = halterDatei(broker), sag = (z) => console.
                     if (!name) (name = k.peerId), verbinde();
                     for (const x of klienten) if (x !== k && k.peerId !== name) an(x, JSON.stringify({ type: "peer-join", peerId: k.peerId }));
                     bediener = k;
+                    ohneSeit = stand.ohneSeit = null; // der Nachfolger kam: die gehaltenen Rufe gehen an ihn, der Neustart bleibt durchsichtig
+                    for (const g of gehalten.splice(0)) (idZu.set(g.id, { k, um: Date.now() }), an(k, g.text));
                     stand.waechter++; // die Generationen des Wächters hinter diesem Sockel (die FERN-Zeile nennt sie)
                     if (welcome) an(k, JSON.stringify({ ...welcome, peers: [...peers] }));
                     sag(`Wächter ${k.peerId} (#${k.nr}) verbunden — er bedient die neuen Rufe${klienten.size > 1 ? `, ${klienten.size - 1} andere leeren ihre` : ""}`); // prettier-ignore
@@ -200,7 +225,8 @@ function halterLauf({ broker, datei = halterDatei(broker), sag = (z) => console.
         const weg = () => {
             if (!klienten.delete(k)) return;
             if (bediener === k) bediener = [...klienten].filter((x) => x.peerId).pop() || null;
-            sag(`Wächter ${k.peerId || "?"} (#${k.nr}) getrennt — ${klienten.size} verbunden`);
+            if (!bediener && ohneSeit == null) ohneSeit = stand.ohneSeit = Date.now();
+            sag(`Wächter ${k.peerId || "?"} (#${k.nr}) getrennt — ${klienten.size} verbunden${bediener ? "" : `, Gnade ${gnadeMs / 1000} s, dann sagt der Halter jeden Ruf ab`}`); // prettier-ignore
             schreib();
             leerPruefen();
         };
@@ -330,6 +356,12 @@ async function halterSelbsttest() {
     if (halterNerv({ erster: "wache-A-1", name: "wache-A-1", abbruchUm: 0, jetzt: 4000 }) !== null) f.push("der Nerv feuert ohne Bruch");
     if (!/wechselte/.test(halterNerv({ erster: "wache-A-1", name: "wache-A-2" }) || "")) f.push("der Nerv schweigt beim Wechsel des Namens");
     if (!/heilte erst nach 12\.0 s/.test(halterNerv({ erster: "wache-A-1", name: "wache-A-1", abbruchUm: 0, jetzt: 12000 }) || "")) f.push("der Nerv schweigt bei 12 s Heilung"); // prettier-ignore
+    // die Absage ohne Wächter (rein): binnen der Gnade still (Mutante Gnade 0 → der Neustart verlöre seinen Ruf), danach an den Rufer
+    const ruf0 = { type: "subworld-net", worldId: "werkstatt", peerId: "w-rufer", data: "{}" };
+    if (halterStumm(ruf0, "id1", 1000, 1500, 700, "wache-A-1") !== null) f.push("der Halter sagt binnen der Gnade ab");
+    if (halterStumm(ruf0, "id1", null, 99e3, 700, "wache-A-1") !== null) f.push("der Halter sagt ab, während ein Wächter da ist");
+    const st0 = JSON.parse(halterStumm(ruf0, "id1", 1000, 1800, 700, "wache-A-1") || "{}");
+    if (st0.an !== "w-rufer" || !/"stumm":\{"seit":1000/.test(st0.data || "")) f.push(`der Halter sagt nach der Gnade nicht ab: ${JSON.stringify(st0).slice(0, 160)}`); // prettier-ignore
     const WL = require("./wort.cjs");
     const port = 47000 + (process.pid % 2000);
     process.env.ANAZH_SIGNALING_PORT = String(port);
@@ -340,7 +372,8 @@ async function halterSelbsttest() {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "raum-halter-"));
     const datei = path.join(tmp, "halter.json");
     const log = [];
-    const H = halterLauf({ broker, datei, sag: (z) => log.push(z), ende: () => {} });
+    const GNADE = 700; // die Gnade des Selbsttests (der Dienst: HALTER.gnadeMs)
+    const H = halterLauf({ broker, datei, sag: (z) => log.push(z), ende: () => {}, gnadeMs: GNADE });
     const raum = []; // was der Spion vom Raum hört: [join|leave, peerId]
     let spion = null;
     const spionAuf = () =>
@@ -411,7 +444,23 @@ async function halterSelbsttest() {
         halterSelbsttest.zahl = { heilMs: ab.length ? ab[ab.length - 1].ms : null, wechsel: raum.slice(raum0).length, gefahren: gefahren.get("drei") || 0 }; // die Zahlen des letzten Laufs (K der Mappe)
         if (!ab.length || ab[ab.length - 1].ms > HALTER.heilMs) f.push(`der Abbruch heilte nicht in ${HALTER.heilMs / 1000} s: ${JSON.stringify(ab)}`);
         if (H.stand().nerv) f.push(`der Nerv feuerte ohne Bruch: ${H.stand().nerv.text}`);
-        B3.ws.close();
+        // (5) A35: alle Wächter gehen, ein Ruf binnen der Gnade, dann tritt der Nachfolger bei → die Antwort kommt von ihm (0 Rufe verloren)
+        for (const w of [B, B3]) w.ws.close();
+        await warte(150);
+        const r5 = ruf("fuenf");
+        await warte(250);
+        const W4 = waechter(4, { langsamMs: 50 });
+        const o5 = await r5.catch((e) => ({ fehler: e.message }));
+        if (o5.fehler || o5.gen !== 4) f.push(`der Ruf binnen der Gnade kam nicht vom Nachfolger: ${JSON.stringify(o5).slice(0, 200)}`);
+        // (4) A35: der letzte Wächter geht, die Gnade verstreicht → der Halter sagt den Ruf selbst ab, ≤ 2 s, mit der Minute des Abgangs
+        W4.ws.close();
+        await warte(GNADE + 200);
+        const t4 = Date.now();
+        const o4 = await ruf("vier").then((o) => ({ fehler: `kam an: ${JSON.stringify(o).slice(0, 80)}` }), (e) => ({ stumm: e.message })); // prettier-ignore
+        const absageMs = Date.now() - t4;
+        if (!/HEIM STUMM seit \d\d:\d\d/.test(o4.stumm || "") || absageMs > 2000) f.push(`der Ruf ohne Wächter wurde nicht in ≤ 2 s abgesagt (${absageMs} ms): ${o4.fehler || o4.stumm}`); // prettier-ignore
+        halterSelbsttest.zahl.absageMs = absageMs;
+        console.log(`HALTER-ZAHL: Absage ohne Wächter nach der Gnade ${absageMs} ms (Soll ≤ 2000, vorher still bis zur Frist 15 s) · Ruf binnen der Gnade beim Nachfolger ${o5.gen === 4 ? 1 : 0}/1`); // prettier-ignore
     } catch (e) {
         f.push(`der Halter am echten Dienst warf: ${e.message}`);
     } finally {

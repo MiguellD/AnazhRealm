@@ -1003,6 +1003,8 @@ function raumRufEinmal({ broker, host, weg, nutzlast, autor, baum, ablage, port 
             }
             if (!s || s.type !== "werk-antwort" || s.id !== id) return;
             if (s.quittung) return (quittiert = true), (uhr.quittung = uhr.quittung || Date.now()), clearTimeout(frist);
+            // A35: der Halter sagt selbst ab — hinter seinem Sockel steht seit der Gnade kein Wächter (raum-halter.cjs `halterStumm`)
+            if (s.stumm) return ende(new Error(`--geraet ${host}: HEIM STUMM seit ${new Date(s.stumm.seit || 0).toTimeString().slice(0, 5)} — hinter dem Sockel ${s.stumm.name || m.peerId} steht kein Wächter mehr; der Griff ${weg} ist abgesagt, nichts lief dort`)); // prettier-ignore
             let w;
             try {
                 w = rufSammeln(korb, s);
