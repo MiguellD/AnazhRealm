@@ -4572,10 +4572,7 @@ class AnazhRealm_bild_himmel {
         // Die Uniforms leben in state.hydroSurfaceUniforms.
         const applyToTSL = (uniforms) => {
             if (!uniforms) return;
-            if (uniforms.sunDir) uniforms.sunDir.value.copy(lightDir);
-            if (uniforms.light) uniforms.light.value = lightVal;
-            if (uniforms.sunCol) uniforms.sunCol.value.copy(dl.color);
-            this._wasserWindTakt();
+            this._wasserLichtTakt(lightDir, lightVal, dl.color);
             // DAS EIS (stoffe.K3): die Linien des Gesetzes je Knoten der Säule (`_eisLinien`) — dieselben, die den Körper tragen
             if (uniforms.eisNull) {
                 const E = this._eisLinien();
@@ -4593,6 +4590,18 @@ class AnazhRealm_bild_himmel {
     // Himmels) und der Bühne (`_buehneBild` — sie trägt kein Richtungs-Licht, der Takt des Himmels kehrt dort vor dem Wasser um: bis
     // C61 stand ihr Wind auf 0,06, ihr Kräuseln auf dem Regler 0,65). Der Wind am Auge (`_windAt`): `staerke` (0 … 1) für Dünung und
     // Glitzer, `ms` für das Kräuseln (`kraeuselAusWind`, Cox & Munk 1954)
+    // DIE SONNE AM WASSER (C61 platz6/platz7 11.12.): der EINE Schreiber von Richtung, Licht und Farbe des aktiven Himmelskörpers jedes
+    // Wasser-Stoffs, je Bild der Welt (das Richtlicht der Welt) und der Bühne (`_buehneBild`, ihr Richtlicht `L.sonne` an `L.richtung`).
+    // Bis hier stand der See der Bühne auf der Vorgabe (Sonne 0,577 · Licht 1): Fresnel R(80°) gemessen 0,001 (Schlick 1994, n 1,333: 0,40)
+    _wasserLichtTakt(richtung, licht, farbe) {
+        const U = this.state.hydroSurfaceUniforms;
+        if (!U) return;
+        if (U.sunDir) U.sunDir.value.copy(richtung);
+        if (U.light) U.light.value = licht;
+        if (U.sunCol) U.sunCol.value.copy(farbe);
+        this._wasserWindTakt();
+    }
+
     _wasserWindTakt() {
         const U = this.state.hydroSurfaceUniforms;
         const cam = this.state.camera;
