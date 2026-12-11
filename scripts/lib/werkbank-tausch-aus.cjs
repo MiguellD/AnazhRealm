@@ -2,7 +2,7 @@
 // werkbank-tausch-aus.cjs — ein Teil der Werkbank (scripts/werkbank.cjs lädt die Teile der Reihe nach, jeder legt seine Namen in
 // werkbank-namen.cjs und bindet die der anderen, bevor ein Griff läuft): tauschAus · tauschAusSelbsttest · kaltTauschSelbsttest · geschichteWahl · horizontZeile · zugGanz
 const WERKBANK_NAMEN = require("./werkbank-namen.cjs");
-let { AU, Absage, BILD_ART, GL, HL, PORT, TAUSCH_BAND, TAUSCH_NAHT, ableitungOffenSeite, ableitungZeile, bildNachAbleitung, abnahmeBuchLesen, abnahmeBuchen, abnahmePatchGetauscht, argv, ausDatei, autorName, baumAnders, fremdLebt, fremdZeile, fs, gitKennung, halterGriff, halterSperre, halterSperreZeile, hat, http, jsonLesen, kaltBuecher, kaltFrachtLaden, kaltFrachtSetzen, kaltNein, kaltVorab, landeAbnahme, opt, path, reflexStart, root, rufGlied, rufe, schrittText, seitenTeile, stromKann, studioAkt, studioRuf, studioZugZeilen, tauschArgs, tauschAusBaum, tauschDiff, tauschRueckGrund, traegtVon, tuerOrt, unterStimme, urteilLeitern, weltStudioSeiten, werkBlob, zugGliedLesen, zugGliedNerv, zugGliedText, zugGliedUrteil, zugKaltText, zugKaltUrteil, zugMischstand, zugOrdnung } = WERKBANK_NAMEN; // prettier-ignore
+let { AU, Absage, BILD_ART, GL, HL, PORT, TAUSCH_BAND, TAUSCH_NAHT, ableitungFortschritt, ableitungOffenSeite, ableitungZeile, bildNachAbleitung, wacheNachAbleitung, abnahmeBuchLesen, abnahmeBuchen, abnahmePatchGetauscht, argv, ausDatei, autorName, baumAnders, fremdLebt, fremdZeile, fs, gitKennung, halterGriff, halterSperre, halterSperreZeile, hat, http, jsonLesen, kaltBuecher, kaltFrachtLaden, kaltFrachtSetzen, kaltNein, kaltVorab, landeAbnahme, opt, path, reflexStart, root, rufGlied, rufe, schrittText, seitenTeile, stromKann, studioAkt, studioRuf, studioZugZeilen, tauschArgs, tauschAusBaum, tauschDiff, tauschRueckGrund, traegtVon, tuerOrt, unterStimme, urteilLeitern, weltStudioSeiten, werkBlob, zugGliedLesen, zugGliedNerv, zugGliedText, zugGliedUrteil, zugKaltText, zugKaltUrteil, zugMischstand, zugOrdnung } = WERKBANK_NAMEN; // prettier-ignore
 
 // DIE GESCHICHTE GEHORCHT DER REGEL DER FRACHT (tuer4; OMEN 8.12. 18:53 nach 658ae726: die Folge tauschte bild-himmel heiß, welt-licht.js
 // sagte neuLaden, die Seite lud GANZ — und die Geschichte spielte danach einen fremden welt-licht-Blob mit den Exporten von 658ae726^
@@ -243,6 +243,36 @@ function tauschAusSelbsttest(mutante = null) {
     const nb = bildNachAbleitung(d, ende);
     const kern = tauschRueckGrund(reihe(29.6, 12), Object.assign({}, gut, { bildMs: nb.ms, reihe: d.slice(nb.ab), ableitung: { ende, endeMs: 14000, ms: 15000, offen: "chunks 40" } }), hell); // prettier-ignore
     if (kern !== null) f.push(`der Kern-Tausch des Bodens (29,6 → 65,9 ms nur während der Ableitung) zog sich zurück: ${kern}`);
+    // DIE FRIST AB DEM LETZTEN FORTSCHRITT (A48c, 11.12. 20:05 OMEN: der B17-Zug zog sich zweimal SELBST zurück, 28,8 → 60,6 ms, Boden 15
+    // und Wald 488 offen, der Gelände-Arbeiter startete neu; Kubernetes progressDeadlineSeconds). Die Uhr des Fortschritts je Blick:
+    // ein Feld sinkt → ein Stück fertig; Wachsen allein (die Mutante „wachsen zählt“ nennt jede Änderung Fortschritt) ist keiner
+    const fort = mutante === "wachsen zählt" ? (a, b) => JSON.stringify(a) !== JSON.stringify(b) : ableitungFortschritt;
+    const uhrFort = (blicke) => blicke.reduce((s, o, i) => (i && fort(blicke[i - 1], o) ? [i, s[1] + 1] : s), [0, 0]);
+    const b17 = Array.from({ length: 80 }, (_, i) => ({ chunks: Math.max(0, 60 - i), wald: 900 - 5 * i })); // 80 Blicke à 250 ms = 20 s
+    const stumm = Array.from({ length: 80 }, (_, i) => ({ chunks: 15, wald: 488 + (i >> 3) })); // der Arbeiter antwortet nie, Aufträge wachsen
+    const [[b17Letzt, b17N], [stummLetzt, stummN]] = [uhrFort(b17), uhrFort(stumm)];
+    if (!(b17N > 0 && b17Letzt === 79)) f.push(`die sinkende Ableitung des B17-Zugs zählte ${b17N} Fortschritte, der letzte in Blick ${b17Letzt} (Soll 79)`);
+    if (stummN !== 0) f.push(`der stumme Arbeiter (chunks 15 stehen, Wald wächst) zählte ${stummN} Fortschritte (Soll 0)`);
+    const abl = (letzt, n, offen) => ({ ende: null, endeMs: null, ms: 20000, offen, zuletzt: offen, stillMs: Math.round((79 - letzt) * 250 + 250), schritte: n }); // prettier-ignore
+    const aB17 = abl(b17Letzt, b17N, "chunks 15, wald 488");
+    const aStumm = abl(stummLetzt, stummN, "chunks 15, wald 488");
+    const starr = mutante === "starr" ? (a) => Object.assign({}, a, { stillMs: undefined }) : (a) => a; // die Frist ab dem Start (vor A48c)
+    // (1) der B17-Zug: die Bilder der offenen Ableitung kosten 60,6 ms, sie schreitet fort — kein Rückzug, die Antwort nennt das Warten
+    const wB17 = Object.assign({}, gut, reihe(60.6, 20), { ableitung: starr(aB17) });
+    const gB17 = tauschRueckGrund(reihe(28.8, 12), wB17, hell);
+    if (gB17 !== null) f.push(`der B17-Zug (28,8 → 60,6 ms, die Ableitung schreitet fort) zog sich SELBST zurück: ${gB17}`);
+    const zB17 = ableitungZeile(wB17.ableitung);
+    if (!/schritt nach 20 s noch fort/.test(zB17) || !/wald 488/.test(zB17) || !/vor 0\.\d s/.test(zB17)) f.push(`die Antwort nennt nicht, worauf die Wache wartete und wie lange: „${zB17}“`); // prettier-ignore
+    // (2) die Mutante der Welt „stumm“: der Arbeiter antwortet nie — 20 s ohne ein fertiges Stück, die Bildzeit urteilt und zieht zurück
+    const gStumm = tauschRueckGrund(reihe(28.8, 12), Object.assign({}, gut, reihe(60.6, 20), { ableitung: aStumm }), hell);
+    if (!/stieg über das Band.*stand 20\.0 s still/.test(gStumm || "")) f.push(`der stumme Arbeiter (20 s ohne Fortschritt, 28,8 → 60,6 ms) blieb stehen oder nannte den Stillstand nicht: ${gStumm}`); // prettier-ignore
+    // (3) die geschlossene Ableitung urteilt wie bisher: gesund bleibt, teuer zieht zurück; ein Wurf zieht auch während des Wartens zurück
+    if (tauschRueckGrund(reihe(28.8, 12), Object.assign({}, gut, reihe(29.5, 20), { ableitung: { ende: 10, endeMs: 3000, ms: 9000, offen: "chunks 4" } }), hell) !== null) f.push("die geschlossene gesunde Ableitung zog sich zurück"); // prettier-ignore
+    if (!/warf 1-mal/.test(tauschRueckGrund(reihe(28.8, 12), Object.assign({}, wB17, { wurf: 1 }), hell) || "")) f.push("ein Wurf während der fortschreitenden Ableitung blieb stehen"); // prettier-ignore
+    // (4) der Nerv wache-stillstand: still am B17-Zug, er feuert, wenn die Wache 20 s ohne ein fertiges Stück wartete
+    const nB17 = wacheNachAbleitung(Object.assign({ urteilAb: 40 }, wB17));
+    if (nB17) f.push(`der Nerv wache-stillstand feuerte am B17-Zug: ${nB17}`);
+    if (!/NERV wache-stillstand/.test(wacheNachAbleitung({ ableitung: { ende: null, ms: 20000, stillMs: 3000, schritte: 0, offen: "chunks 15" }, urteilAb: 40 }) || "")) f.push("der Nerv wache-stillstand schwieg an 20 s Warten ohne Fortschritt"); // prettier-ignore
     return f;
 }
 // `tausch <datei|kern> --aus <baum>` · `tausch <datei|kern> --zurueck` (der Rufer, `/tausch` mit `texte` bzw. `zurueck`): der Inhalt aus
@@ -521,4 +551,4 @@ async function bildBeleg(o, pose = null) {
 }
 
 Object.assign(WERKBANK_NAMEN, { geschichteWahl, zugGanz, zugHalbNerv, kaltFrachtWandle, zurueckDateien, tauschBeleg, kaltTauschSelbsttest, tauschAusSelbsttest, aufWort, kaltWort, tauschAus, nahtZeile, fleckZeile, bildPoseLesen, horizontZeile, horizontKanteKm, kimmFarbe, bildBeleg }); // prettier-ignore
-module.exports = { binden: () => { ({ AU, Absage, BILD_ART, GL, HL, PORT, TAUSCH_BAND, TAUSCH_NAHT, ableitungOffenSeite, ableitungZeile, bildNachAbleitung, abnahmeBuchLesen, abnahmeBuchen, abnahmePatchGetauscht, argv, ausDatei, autorName, baumAnders, fremdLebt, fremdZeile, fs, gitKennung, halterGriff, halterSperre, halterSperreZeile, hat, http, jsonLesen, kaltBuecher, kaltFrachtLaden, kaltFrachtSetzen, kaltNein, kaltVorab, landeAbnahme, opt, path, reflexStart, root, rufGlied, rufe, schrittText, seitenTeile, stromKann, studioAkt, studioRuf, studioZugZeilen, tauschArgs, tauschAusBaum, tauschDiff, tauschRueckGrund, traegtVon, tuerOrt, unterStimme, urteilLeitern, weltStudioSeiten, werkBlob, zugGliedLesen, zugGliedNerv, zugGliedText, zugGliedUrteil, zugKaltText, zugKaltUrteil, zugMischstand, zugOrdnung } = WERKBANK_NAMEN); } }; // prettier-ignore
+module.exports = { binden: () => { ({ AU, Absage, BILD_ART, GL, HL, PORT, TAUSCH_BAND, TAUSCH_NAHT, ableitungFortschritt, ableitungOffenSeite, ableitungZeile, bildNachAbleitung, wacheNachAbleitung, abnahmeBuchLesen, abnahmeBuchen, abnahmePatchGetauscht, argv, ausDatei, autorName, baumAnders, fremdLebt, fremdZeile, fs, gitKennung, halterGriff, halterSperre, halterSperreZeile, hat, http, jsonLesen, kaltBuecher, kaltFrachtLaden, kaltFrachtSetzen, kaltNein, kaltVorab, landeAbnahme, opt, path, reflexStart, root, rufGlied, rufe, schrittText, seitenTeile, stromKann, studioAkt, studioRuf, studioZugZeilen, tauschArgs, tauschAusBaum, tauschDiff, tauschRueckGrund, traegtVon, tuerOrt, unterStimme, urteilLeitern, weltStudioSeiten, werkBlob, zugGliedLesen, zugGliedNerv, zugGliedText, zugGliedUrteil, zugKaltText, zugKaltUrteil, zugMischstand, zugOrdnung } = WERKBANK_NAMEN); } }; // prettier-ignore
