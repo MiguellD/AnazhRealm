@@ -302,6 +302,8 @@ const gastTuerAusArgv = (argv) => {
     const i = Array.isArray(argv) ? argv.lastIndexOf("--tuer") : -1;
     return i >= 0 && /^\d+$/.test(String(argv[i + 1])) ? Number(argv[i + 1]) : null;
 };
+// (Datei-Probe) trägt `studio <n> eval|lesen <x>` statt Code den Pfad einer .js-Datei? → bool
+const studioCodeDatei = (x) => typeof x === "string" && x.length < 400 && /\.(c?js|mjs)$/i.test(x.trim()) && !/[\n;{}()]/.test(x) && fs.existsSync(path.resolve(x)); // prettier-ignore
 async function studioFern(host, a) {
     const t0 = Date.now();
     const [name, verb = "oeffne"] = a;
@@ -327,7 +329,8 @@ async function studioFern(host, a) {
         if (host && fs.existsSync(bild) && fs.statSync(bild).mtimeMs >= t0 - 1000) fs.renameSync(bild, neu);
         bild = neu;
     }
-    if (b.aus) process.stdout.write(b.aus);
+    // die Antwort von eval|lesen ist neu je Ruf — sie steht ganz, am Gedächtnis des Gesagten vorbei (`gesagtAnlegen` hüllt nur stdout.write)
+    if (b.aus) ["eval", "lesen"].includes(verb) ? fs.writeSync(1, b.aus) : process.stdout.write(b.aus);
     if (b.err) process.stderr.write(b.err);
     // DER ZUG DORT BUCHT HIER (platz8, FUND 7a1561faa9): die Zeile des Zugs im Gast-Baum geht ins EINE Buch dieses Baums, das `lande` liest
     const gebucht = raumZugBuchen(b.abnahme, host ? WL().GERAETE[host] || host : WL().geraetHier());
@@ -403,6 +406,14 @@ async function studioBefehl(a) {
     const fremd = a[1] !== "reihe" ? [] : argv.filter((s) => /^--[a-z]/.test(s)).map((s) => s.slice(2).split("=")[0]).filter((k) => !REIHE_WORTE.has(k)); // prettier-ignore
     if (fremd.length) throw new Absage(`studio reihe: --${fremd.join(", --")} kennt die Reihe nicht — sie nimmt ${[...REIHE_WORTE].map((k) => "--" + k).join(" · ")}`); // prettier-ignore
     // DAS STUDIO WANDERT MIT DER WELT (tuer3): arbeitet der Baum an einem anderen Gerät (Heim-Tür oder `--geraet`), öffnet es dort
+    // DER CODE AUS DER DATEI (platz6, C61; FUND 4fd46908dc · 7cec16d480 · e29a92eeb3): Windows PowerShell 5.1 streicht jedes " in einem
+    // Argument an ein natives Programm — `studio <n> eval 'x = "a"'` kam als SyntaxError an, jeder schreibende Code mit Text fiel;
+    // `eval|lesen <datei.js>` liest ihn hier, bevor er an Tür oder Raum reist
+    if ((a[1] === "eval" || a[1] === "lesen") && studioCodeDatei(a[2])) {
+        const i = process.argv.indexOf(a[2]);
+        a[2] = fs.readFileSync(path.resolve(a[2]), "utf8");
+        if (i >= 0) process.argv[i] = a[2];
+    }
     const fern = fernHost();
     if (fern || hat("gast-hier")) return studioFern(fern, a);
     const [name, verb = "oeffne"] = a;
@@ -572,10 +583,10 @@ async function studioBefehl(a) {
     if (o.bild && typeof o.bild === "string") fleckZeile(o.bild);
     if (o.sichten && o.sichten.length) console.log(`  SICHTEN der Seite (--sicht): ${o.sichten.join(" · ")}`);
     if ("ergebnis" in o) console.log(JSON.stringify(o.ergebnis, null, 1));
-    if (o.fehler && o.fehler.length) console.log(`  FEHLER der Seite: ${[].concat(o.fehler).join(" | ")}`);
+    if (o.fehler && o.fehler.length) console.log(`  FEHLER der Seite: ${[].concat(o.fehler).join(" | ")}${/SyntaxError/.test(String(o.fehler)) && (verb === "eval" || verb === "lesen") ? ` — PowerShell 5.1 streicht " in Argumenten: den Code in eine Datei, \`studio ${name} ${verb} <datei.js>\`` : ""}`); // prettier-ignore
     if (o.urteil && o.urteil.length) console.log(`  MASS ROT: ${o.urteil.join(" | ")}`);
     if (typeof o.fehler === "string" || o.schwarz) process.exitCode = 1;
 }
 
-Object.assign(WERKBANK_NAMEN, { studioWegZeile, studioZugZeilen, kopfAnders, PRAEGE_DIR, praegeFaelle, praegeBefehl, kopfBefehl, STUDIO_HIER, studioAkt, studioLetzteZeile, studioZustand, studioAbloesen, studioRuf, STUDIO_GAST, studioAenderung, studioFern, studioBefehl, studioHilfe }); // prettier-ignore
+Object.assign(WERKBANK_NAMEN, { studioWegZeile, studioZugZeilen, kopfAnders, PRAEGE_DIR, praegeFaelle, praegeBefehl, kopfBefehl, STUDIO_HIER, studioAkt, studioLetzteZeile, studioZustand, studioAbloesen, studioRuf, STUDIO_GAST, studioAenderung, studioCodeDatei, studioFern, studioBefehl, studioHilfe }); // prettier-ignore
 module.exports = { binden: () => { ({ Absage, FAHRT_LIB, KOPF_NACH, PORT, RB_LIB, STUDIO_GLIED_MS, STUDIO_REITER, STUDIO_STUMM_MS, STUDIO_TUER, STUDIO_TUEREN, WERKBANK, WL, ablage, argv, ausDatei, autorName, fernHost, fleckZeile, fs, gitRuf, gitText, hat, jsonLesen, jsonSchreiben, opt, ordnerFuer, path, raumZugBuchen, raumZugNerv, root, rufe, sleep, stammLib, studioBildArt, studioCode, studioDrei, studioFelder, studioMeister, studioPoseZeile, studioSeite, studioSichten, studioWeltAkt, wacheBefehl, werkbankRuf, worteKopf, wundenKopf, zeitAblage } = WERKBANK_NAMEN); } }; // prettier-ignore

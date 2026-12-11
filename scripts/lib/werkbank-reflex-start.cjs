@@ -2,7 +2,7 @@
 // werkbank-reflex-start.cjs — ein Teil der Werkbank (scripts/werkbank.cjs lädt die Teile der Reihe nach, jeder legt seine Namen in
 // werkbank-namen.cjs und bindet die der anderen, bevor ein Griff läuft): reflexStart · wacheBefehlSelbsttest · studioGastBaum · REFLEX · reflexPlan · reflexEnde
 const WERKBANK_NAMEN = require("./werkbank-namen.cjs");
-let { Absage, FOLGE_OHNE_WELT, GIT_OHNE_HOLEN, HALTER_LIB, PORT, STUDIO_GAST, WERKBANK, WL, argv, fs, gitKennung, gitRuf, gitText, jsonAb, jsonLesen, mappeSeiteFern, nebenRuf, path, root, rufNeben, rufe, stammLib, studioAbloesen, studioAkt, tuerUebergeben, wacheBefehlArgv, werkbankRuf, zeugenBuchen } = WERKBANK_NAMEN; // prettier-ignore
+let { Absage, FOLGE_OHNE_WELT, GIT_OHNE_HOLEN, HALTER_LIB, PORT, STUDIO_GAST, WERKBANK, WL, argv, fs, gitKennung, gitRuf, gitText, jsonAb, jsonLesen, mappeSeiteFern, nebenRuf, path, root, rufNeben, rufe, stammLib, studioAbloesen, studioAkt, tuerUebergeben, wacheBefehlArgv, wacheKindEnv, studioCodeDatei, werkbankRuf, zeugenBuchen } = WERKBANK_NAMEN; // prettier-ignore
 
 // DAS ENDE EINES PLATZES (tuer3, scripts/lib/brief.cjs PLATZ — `lande`, `schritt A`, der Wächter beim toten Agenten): die Heim-Datei des
 // Baums fällt ZUERST (kein zweiter Takt endet ihn noch einmal); liegt die Heim-Tür an einem anderen Gerät, trägt sie A für ihren Gast
@@ -156,6 +156,19 @@ function wacheBefehlSelbsttest() {
     if (j(["akt", "--geraet", "omen"]) !== JSON.stringify({ argv: ["akt", "--port", "4851"] })) f.push(`ohne --geraet, mit der Tür: ${j(["akt", "--geraet", "omen"])}`); // prettier-ignore
     if (j(["uebergabe", "--port", "4496"]) !== JSON.stringify({ argv: ["uebergabe", "--port", "4496"] })) f.push(`die genannte Tür bleibt: ${j(["uebergabe", "--port", "4496"])}`); // prettier-ignore
     for (const a of [["start", "--echt"], ["folge"], ["-e", "x"], [], "akt", [1]]) if (!wacheBefehlArgv(a, 4851).fehler) f.push(`/befehl nahm ${JSON.stringify(a)}`); // prettier-ignore
+    // (platz6, C61) das Kind des Wächters streicht nie „schon gesagt“ (es trägt WERKBANK_GESAGT), und der Code reist aus einer Datei
+    const ke = wacheKindEnv({ WERKBANK_GANZ: "", PATH: "p" }, { autor: "platz6", baum: "b@x" });
+    if (ke.WERKBANK_GESAGT !== "1" || ke.WERKBANK_AUTOR !== "platz6" || ke.PATH !== "p" || ke.WERKBANK_PORT !== "") f.push(`das Kind des Wächters trägt das Gedächtnis des Gesagten: ${JSON.stringify(ke)}`); // prettier-ignore
+    {
+        const d = fs.mkdtempSync(path.join(require("os").tmpdir(), "anazh-studio-code-"));
+        try {
+            const js = path.join(d, "probe.js");
+            fs.writeFileSync(js, 'return "x";');
+            if (!studioCodeDatei(js) || studioCodeDatei('return "a.js";') || studioCodeDatei(path.join(d, "fehlt.js")) || studioCodeDatei(undefined)) f.push("studioCodeDatei erkennt die Code-Datei nicht oder hält Code für eine Datei"); // prettier-ignore
+        } finally {
+            fs.rmSync(d, { recursive: true, force: true });
+        }
+    }
     const W = require("./wort.cjs");
     if (W.wegReist("/befehl")) f.push("/befehl ist zugleich ein Weg der Tür");
     // (tuer3) jeder Weg der Welt reist an die Heim-Tür, der Schritt mit ihm; nur die Zeichnung der Mappe und die Dienste des Geräts bleiben
@@ -615,4 +628,4 @@ function weltFassung(traegt, d, ladeKopf, show) {
 }
 
 Object.assign(WERKBANK_NAMEN, { platzEnde, PLATZ_PULS_MS, PLATZ_PULS, platzPuls, STUDIO_TUEREN, studioHalterFallen, HALTER_FALLEN, wacheGastArgv, tuerDesGasts, tuerFremd, studioGastBaum, gastZugAbnahme, dortBefehl, wacheBefehlSelbsttest, folgeUebergabeTakt, FOLGE_NEU, folgeHueter, folgeHueterLebt, eigenerCode, MACHER_LINIE, LEITER_WORT, macherDerLinie, frontBereich, frontenLesen, REFLEX, GL, reflexZeiten, reflexPlan, BEFEHL_JS, befehlArgv, reflexStart, reflexEnde, gliedName, leiternAmBuch, karteStand, EINFLUSS_BUECHER, funktionenImSchnitt, leserVon, einflussZeilen, sprossenWechsel, MASSE_WECHSEL, masseWechsel, FREMD_FENSTER_MS, weltFassung }); // prettier-ignore
-module.exports = { binden: () => { ({ Absage, FOLGE_OHNE_WELT, GIT_OHNE_HOLEN, HALTER_LIB, PORT, STUDIO_GAST, WERKBANK, WL, argv, fs, gitKennung, gitRuf, gitText, jsonAb, jsonLesen, mappeSeiteFern, nebenRuf, path, root, rufNeben, rufe, stammLib, studioAbloesen, studioAkt, tuerUebergeben, wacheBefehlArgv, werkbankRuf, zeugenBuchen } = WERKBANK_NAMEN); } }; // prettier-ignore
+module.exports = { binden: () => { ({ Absage, FOLGE_OHNE_WELT, GIT_OHNE_HOLEN, HALTER_LIB, PORT, STUDIO_GAST, WERKBANK, WL, argv, fs, gitKennung, gitRuf, gitText, jsonAb, jsonLesen, mappeSeiteFern, nebenRuf, path, root, rufNeben, rufe, stammLib, studioAbloesen, studioAkt, tuerUebergeben, wacheBefehlArgv, wacheKindEnv, studioCodeDatei, werkbankRuf, zeugenBuchen } = WERKBANK_NAMEN); } }; // prettier-ignore
