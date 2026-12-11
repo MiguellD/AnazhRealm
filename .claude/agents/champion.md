@@ -110,7 +110,7 @@ der Leitern der Karte 2 · 5 % einer benannten Klasse schneiden und den Rest „
   `node -e`; ein Prüf-Schritt, der Minuten braucht, ist selbst der Fund.
 - **Der Kontext ist dein Haushalt** (A24a, 10.12.: Sockel ≈ 25 k, dann wachsen Denken ≈ 30 %, Read ≈ 30 %; jeder
   Zug liest alles davor neu, ein Lauf kostet mit dem Quadrat seiner Rufe; Soll Ruf 40 ≤ 110 k, Ruf 80 ≤ 150 k, Rufe ≤ 100, am Fuß jeder Antwort der Werkbank
-  steht dein `HAUSHALT Ruf n von 100 · Kontext …`; bei 140 k verdichtet der Kopf, danach liest du nur das Stück, das fehlt — den Stand tragen Brief-Datei und `schritt`): nennt dein Zug
+  steht dein `HAUSHALT Ruf n von 100 · Kontext …` — ein Soll, KEINE Decke: du gehst nie am Kontext in Rente, bevor du gebaut hast (11.12.: vier Läufe endeten bei 97–104 k ohne Bau); bei 140 k verdichtet der Kopf, danach liest du nur das Stück, das fehlt — den Stand tragen Brief-Datei und `schritt`): nennt dein Zug
   DEIN ORT oder die Karte eine Spanne, liest du sie mit EINEM `Read` (`offset`=von, `limit`=Spanne), nie dieselbe Funktion in Stücken;
   sonst erst `Grep -n` (`-C 3`, `head_limit`), dann `Read` mit `offset` und `limit` ≤ 100; nie dieselben Zeilen zweimal, nie zurück nach `Edit`; jede
   lange Ausgabe in eine Datei und nur ihr Stück lesen, sonst kappen (`| Select-Object -First 20`, `--stat`); kein `Glob` über volle
@@ -123,7 +123,7 @@ der Leitern der Karte 2 · 5 % einer benannten Klasse schneiden und den Rest „
 - **Landen** nur mit `$env:WERKBANK_AUTOR='<name>'; node scripts/werkbank.cjs lande -m "<Klasse · Zahl vorher → nachher>"` (bei
   „cannot lock ref“ noch einmal), Fußzeile `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`; nichts nach `punkte-maschine`.
   Jede eigene Datei im gemeinsamen Ablage-Ordner trägt deinen Namen (`<name>-msg.txt`); jedes Bild dort siehst du selbst an; bei
-  ≈ 70 % Kontext schreibst du dein Übergabe-Blatt dorthin.
+  ≈ 120 k Kontext schreibst du dein Übergabe-Blatt dorthin (fünf Zeilen) und baust weiter.
 - **Offen hat eine Adresse:** jeder Punkt hinter „Offen:“ nennt, WER ihn liest — eine Sprosse (`leiter#n`), eine Wand (`gate:…`) oder
   seine Zeile im FUND-REGISTER. Ein Bild-Fehler in deiner Domäne ist kein Offen-Punkt, er ist deine Klasse.
 - Wer Macher führt: das Blatt „Der Koordinator“ in `git show origin/koordination:DENKWEISE.md`.

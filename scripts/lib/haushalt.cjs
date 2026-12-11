@@ -355,7 +355,7 @@ function haushaltTakt(z, buf, groesse) {
     s.gemeldet = s.rufe;
     const soll = s.rufe <= LAST.ruf[0] ? LAST_SOLL.k40 : LAST_SOLL.k80;
     const stufe = s.vorI ? ` · Stufe ${s.stufe} (I bei Ruf ${s.vorI})` : s.rufe > TAKT.vorI ? ` · I fällig seit Ruf ${TAKT.vorI} (champion.md: ein Zehntel) — \`schritt I\` jetzt, dann bauen` : ""; // prettier-ignore
-    const zeile = `HAUSHALT Ruf ${s.rufe} von ${LAST_SOLL.rufe} · Kontext ${kTok(s.kontext)} von ${kTok(soll)}${stufe}${zielLinie(s.rufe, s.stufe)}`; // prettier-ignore
+    const zeile = `HAUSHALT Ruf ${s.rufe} von ${LAST_SOLL.rufe} · Kontext ${kTok(s.kontext)} (Soll Ruf ${s.rufe <= LAST.ruf[0] ? LAST.ruf[0] : LAST.ruf[1]} ≤ ${kTok(soll)} — keine Decke, der Kopf verdichtet und du baust weiter)${stufe}${zielLinie(s.rufe, s.stufe)}`; // prettier-ignore
     return { zustand: s, zeile, brach };
 }
 // (platz8, A24a) DIE ZIELLINIE DES LAUFS (Liu et al. 2025, BATS arXiv 2511.17006: das Verbleibende in jeder Antwort, −40,4 % Suchrufe):
@@ -1008,7 +1008,7 @@ function haushaltSelbsttest() {
         }
         const Lt = kontextLast(Tt.split("\n"));
         if (z.rufe !== Lt.rufe || z.kontext !== Lt.ende || zeilen.length !== Lt.rufe || nerv) f.push(`A24a: Takt ${z.rufe} Rufe ${z.kontext} ≠ kontextLast ${Lt.rufe} ${Lt.ende} · Zeilen ${zeilen.length} · Nerv ${nerv}`); // prettier-ignore
-        if (!/^HAUSHALT Ruf 4 von 100 · Kontext 41 k von 110 k$/.test(zeilen[zeilen.length - 1] || "")) f.push(`A24a: Zeile des Takts „${zeilen[zeilen.length - 1]}“`); // prettier-ignore
+        if (!/^HAUSHALT Ruf 4 von 100 · Kontext 41 k \(Soll Ruf 40 ≤ 110 k — keine Decke, der Kopf verdichtet und du baust weiter\)$/.test(zeilen[zeilen.length - 1] || "")) f.push(`A24a: Zeile des Takts „${zeilen[zeilen.length - 1]}“`); // prettier-ignore
         if (haushaltTakt(z, Buffer.alloc(0), z.versatz).zeile) f.push("A24a: der Takt sprach ohne neuen Ruf");
         if (!/haushaltTaktHaelt/.test(haushaltTakt(z, Buffer.alloc(0), 10).brach || "")) f.push("A24a: der Nerv haushaltTaktHaelt schwieg am geschrumpften Transkript");
         // (ankunft2, Lauf 2) die Stufe: 11 Rufe ohne Stempel → der Fuß nennt den Verzug; der Ruf über die Hand, der `schritt I` stempelt
@@ -1039,7 +1039,7 @@ function haushaltSelbsttest() {
         fs.writeFileSync(D, zug("n1", 9000, 5, []) + "\n");
         const a4 = haushaltAmFuss("x", a3.takt, Date.now(), su), a5 = haushaltAmFuss("y", null, Date.now(), () => null); // prettier-ignore
         const fz = [a1, a2, a3, a4, a5].map((a) => a.text.trim()).join(" | ");
-        if (fz !== "HAUSHALT Ruf 4 von 100 · Kontext 41 k von 110 k | HAUSHALT Ruf 5 von 100 · Kontext 52 k von 110 k |  | " + `NERV haushaltTaktHaelt: Transkript ${a3.takt.versatz} → ${fs.statSync(D).size} Bytes, Schwelle: es wächst nur (Täter scripts/lib/haushalt.cjs haushaltAmFuss)\nHAUSHALT Ruf 1 von 100 · Kontext 9 k von 110 k | NERV haushaltTaktHaelt: kein Transkript trägt den Namen y (Täter scripts/lib/haushalt.cjs transkriptSuche)`) f.push(`A24a: der Fuß „${fz}“`); // prettier-ignore
+        if (fz !== "HAUSHALT Ruf 4 von 100 · Kontext 41 k (Soll Ruf 40 ≤ 110 k — keine Decke, der Kopf verdichtet und du baust weiter) | HAUSHALT Ruf 5 von 100 · Kontext 52 k (Soll Ruf 40 ≤ 110 k — keine Decke, der Kopf verdichtet und du baust weiter) |  | " + `NERV haushaltTaktHaelt: Transkript ${a3.takt.versatz} → ${fs.statSync(D).size} Bytes, Schwelle: es wächst nur (Täter scripts/lib/haushalt.cjs haushaltAmFuss)\nHAUSHALT Ruf 1 von 100 · Kontext 9 k (Soll Ruf 40 ≤ 110 k — keine Decke, der Kopf verdichtet und du baust weiter) | NERV haushaltTaktHaelt: kein Transkript trägt den Namen y (Täter scripts/lib/haushalt.cjs transkriptSuche)`) f.push(`A24a: der Fuß „${fz}“`); // prettier-ignore
         fs.rmSync(path.dirname(D), { recursive: true, force: true });
     }
     {
