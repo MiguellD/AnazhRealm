@@ -108,7 +108,10 @@ function bodenMoosStart() {
                 S.szene.remove(o);
                 o.traverse((t) => t.geometry && t.geometry.dispose());
             }
-            S.szene.add(beet(wirt));
+            // das Beet ist das Werk der Reihe (`studio gelaende reihe --stoff`): es nennt sich selbst als window.__g, wo es gelegt wird
+            const g = beet(wirt);
+            S.szene.add(g);
+            window.__g = g;
             S.wecke();
             return stand.moos;
         });
