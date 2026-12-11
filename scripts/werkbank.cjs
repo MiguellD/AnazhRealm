@@ -430,7 +430,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
                 if (t.fehler) throw new Absage(t.fehler);
                 blatt = t.roh;
             }
-            const n = S.blattNorm(B, blatt); // das Urteil vor dem Ruf: der Fehler steht beim Macher, nie still an der Tür
+            const n = S.blattNorm(B, blatt, B === "A" ? { karte: S.karteBilder(S.briefSicht(briefDesRufers(autor))) } : {}); // das Urteil vor dem Ruf: der Fehler steht beim Macher, nie still an der Tür; (platz7 A29) die Karte A aus dem Brief
             if (n.fehler) throw new Absage(n.fehler);
             // K OHNE SPROSSE WEIGERT SICH (tuer5, `kOhneSprosse`): der Ort des Kopfs — Zeile 5 seines Briefs und was sein Baum über der Linie
             // ändert — berührt Sprossen der Wortliste (`ortWissen`); nennt das Soll-Ist keine davon (und keine Zeile „ohne Sprosse | <Grund>“),
@@ -477,7 +477,7 @@ ${new Date(r.ev.t).toISOString()} · ${r.art}
                 // selben Namen in den Baum legte, samt seiner Abnahme — die Hand-Kopie Bild + Abnahme fällt
                 const gefunden = n.blatt.bilder.map((p) => require("./lib/mappe.cjs").karteBildFinden(p, { baum: root }));
                 const fehlt = gefunden.filter((g) => !g.pfad);
-                if (fehlt.length) throw new Absage(`schritt A --blatt: ${fehlt.length} von 4 Bildern der Karte stehen nicht — gesucht: ${fehlt.map((g) => g.gesucht.join(" und ")).join(" · ")}`); // prettier-ignore
+                if (fehlt.length) throw new Absage(`schritt A --blatt: ${fehlt.length} von ${gefunden.length} Bildern der Karte stehen nicht — gesucht: ${fehlt.map((g) => g.gesucht.join(" und ")).join(" · ")}`); // prettier-ignore
                 for (const g of gefunden) if (g.aus === "fern") console.log(`  KARTE nimmt das Bild der fremden Tür: ${g.pfad}${g.abnahme ? " (mit Abnahme)" : " (ohne Abnahme)"}`); // prettier-ignore
                 for (const g of gefunden.filter((x) => x.abnahmeVon)) {
                     fs.copyFileSync(g.abnahmeVon, g.pfad.replace(/\.(jpe?g|png|webp)$/i, "") + ".abnahme.json");

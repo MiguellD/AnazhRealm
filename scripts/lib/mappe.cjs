@@ -9,7 +9,7 @@
 const fs = require("fs");
 const path = require("path");
 
-const MAPPE = Object.freeze({ bildMax: 9, bildPx: 380, endung: /\.(png|jpe?g|webp)$/i, rollen: ["Referenz", "vorher", "nachher", "Sicht der Referenz"], refRolle: "Referenz (INDEX)", fahrt: /^[\w.-]+?-(fahrt|reise)-/, serie: /-(s\d|gegen)\.jpe?g$/i, weltOrt: /eingef(ä|ae)delt|spawn|markt|dorf|t(ü|ue)r\s*\d{4}|:\d{4}\b|\bomen\b|radeon|an der welt/i }); // prettier-ignore
+const MAPPE = Object.freeze({ bildMax: 9, bildPx: 380, endung: /\.(png|jpe?g|webp)$/i, rollen: ["Referenz", "vorher", "nachher", "Sicht der Referenz"], refRolle: "Referenz (INDEX)", fahrt: /^[\w.-]+?-(fahrt|reise)-/, serie: /-(s\d|gegen)\.jpe?g$/i }); // prettier-ignore
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); // prettier-ignore
 const tagVon = (jetzt) => { const d = new Date(jetzt); return String(d.getDate()).padStart(2, "0") + String(d.getMonth() + 1).padStart(2, "0"); }; // prettier-ignore
 
@@ -499,6 +499,13 @@ function karteDerMappe(root, text) {
 // DIE ART DES BRIEFS (rein; mappe2 8.12., Schöpfer: „war mappe wirklich fertig, schien noch rote felder zu haben“): jede Zeile der Mappe ist
 // eine Funktion von Brief und Kopf, nie eine feste Farbe — `s.ort`/`s.werktisch` fehlen ganz, wenn an dieser Tür kein Brief liegt
 // (scripts/lib/schritt.cjs `schrittBild`), "" heißt ein Brief ohne fünf Zeilen → "ohne" | "leer" | "ohneStudio" | "studio"
+// (rein) die Zeile der Karte A gegen die Zahl der Bilder aus dem Brief (`karteBilder`, scripts/lib/schritt.cjs): 4 — genau vier; 0 — die
+// Werkbank selbst, kein Bild oder vier echte
+function karteZeile(A, soll) {
+    const n = A ? (A.bilder || []).length : 0;
+    const ist = A && (n ? `${n} Bilder · ${A.summe}` : `die Werkbank selbst trägt kein Weltbild · ${A.summe}`);
+    return [`A Karte: ${soll ? "Referenz · vorher · nachher · Sicht" : "Noten und Lehre (die Werkbank selbst, kein Weltbild)"}`, ist, !!A && (n === 4 || (soll === 0 && n === 0))]; // prettier-ignore
+}
 function briefArt(s) {
     if (!s || (s.ort === undefined && s.werktisch === undefined)) return "ohne";
     if (/ohne Studio/i.test(String(s.werktisch || ""))) return "ohneStudio";
@@ -522,7 +529,7 @@ function mappeSoll(s, bilder = [], kopf = null, glied = undefined, o = {}) {
     // Studio einen Ort der Welt (Zeile 2 oder 5: eingefädelt, Tür, Spawn, Markt …), gilt die Serie wie im Studio — (platz3) und sie ist die
     // Serie DER ACHSE des Gegenstands (`serieZeilen`); der Streifen, dem der Rufer kein Blatt mitgab (`urteilVon`), liest es hier
     // (platz3, A18) ein Werktisch „die Werkbank selbst“ hat keinen Ort der Welt, auch wenn sein Ort von „der Mappe jedes Laufs an der Welt“ spricht
-    const anWelt = art === "ohneStudio" && !/die werkbank selbst/i.test(s.werktisch || "") && MAPPE.weltOrt.test(`${s.werktisch || ""} ${s.ort || ""}`); // prettier-ignore
+    const anWelt = art === "ohneStudio" && require("./schritt.cjs").briefAnWelt(s); // (platz7 A29) die EINE Regel des Briefs, scripts/lib/schritt.cjs
     const mitStreifen = bilder.map((b) => (/^(Fahrt|Reise)$/.test(b.rolle) && b.streifen === undefined ? { ...b, streifen: streifenVon(b.pfad) } : b)); // prettier-ignore
     const serie = art === "studio" || art === "leer" || anWelt ? serieZeilen(gegenstandText(s), mitStreifen, o.karte || null, o.mutante) : [];
     const nerv = serieHaelt(serie, mitStreifen);
@@ -545,7 +552,8 @@ function mappeSoll(s, bilder = [], kopf = null, glied = undefined, o = {}) {
         // DIE SERIE DER ACHSE (fahrt1 8.12.: ein Übergang zeigt sich als Serie über EINE Achse mit gezählten Sprüngen; platz3 A18: die Achse
         // des GEGENSTANDS, im R der Streifen, im K sein Urteil — `studio <name> reihe --fahrt …`, `fahrt …`, `reise …` legen ihn ab)
         ...serie,
-        ["A Karte: Referenz · vorher · nachher · Sicht", B.A && `${(B.A.bilder || []).length} Bilder · ${B.A.summe}`, !!B.A && (B.A.bilder || []).length === 4],
+        // (platz7 A29) die Zahl der Bilder ist eine Funktion des Briefs (`karteBilder`): die Werkbank selbst trägt kein Weltbild, ein Ort der Welt vier
+        karteZeile(B.A, require("./schritt.cjs").karteBilder(art === "ohne" ? null : s)),
         // DIE KARTE DES KOPFS: LEHRE · GLIED · QUELLE · GRIFF stehen EINMAL, im Commit-Rumpf (`kopfRumpf`) — vor dem ersten Kopf OHNE
         kopf
             ? ["LEHRE · GLIED · QUELLE · GRIFF (Commit-Rumpf)", RUMPF.felder.map((k) => `${k.toUpperCase()} ${F[k] ? "✓" : "fehlt"}`).join(" · ") + ` · ${kopf.koepfe.map((h) => h.slice(0, 10)).join(" ")}`, RUMPF.felder.every((k) => F[k])] // prettier-ignore
@@ -1223,8 +1231,12 @@ function mappeSelbsttest() {
         const zT0 = mappeSoll({ ort: "scripts/lib/mappe.cjs", werktisch: "ohne Studio: die Werkbank", blaetter: { I: { zeilen: [["M", "Sprung der Uhr", "≤ 0"]] } } }, [], null, "", { ref: { zeile: null } }); // prettier-ignore
         if (zT0.some((z) => /Serie/.test(z.soll))) f.push("die Werkbank selbst verlangt eine Serie");
         // … auch wenn ihr Ort von „der Mappe jedes Laufs an der Welt“ spricht (die Zeile 5 von platz3 A18): kein Paar, keine Serie
-        const zT1 = mappeSoll({ ort: "die Mappe jedes Laufs an der Welt (mappeSoll)", werktisch: "ohne Studio: die Werkbank selbst — reine Funktionen", blaetter: { I: { zeilen: [["M", "Gedächtnis ohne verlangten Sprung der Uhr", "≤ 0"]] }, A: { bilder: ["r.png", "v.png", "n.png", "s.png"] } } }, [], null, "", { ref: { zeile: null } }); // prettier-ignore
+        const zT1 = mappeSoll({ ort: "die Mappe jedes Laufs an der Welt (mappeSoll)", werktisch: "ohne Studio: die Werkbank selbst — reine Funktionen", blaetter: { I: { zeilen: [["M", "Gedächtnis ohne verlangten Sprung der Uhr", "≤ 0"]] }, A: { bilder: [], summe: "Note 8" } } }, [], null, "", { ref: { zeile: null } }); // prettier-ignore
         if (zT1.some((z) => /Serie|Sprung der Uhr/.test(z.soll) || (/^Paar/.test(z.soll) && !z.ohne))) f.push(`die Werkbank selbst mit „an der Welt“ im Ort: ${zT1.filter((z) => /Serie|Sprung|Paar/.test(z.soll)).map((z) => `${z.soll.slice(0, 30)}=${z.ok}`).join(" | ")} (Soll: kein Paar, keine Serie)`); // prettier-ignore
+        // (platz7 A29) ... und keine erfundenen Bilder: ihre Karte A steht ohne Bild gruen, eine Karte der Welt ohne Bild rot
+        const kT1 = zT1.find((z) => /^A Karte/.test(z.soll));
+        const kW0 = mappeSoll({ ...sW, blaetter: { ...sW.blaetter, A: { bilder: [], summe: "Note 8" } } }, [], null, "", { ref: { zeile: null } }).find((z) => /^A Karte/.test(z.soll));
+        if (!kT1 || !kT1.ok || !kW0 || kW0.ok) f.push(`die Karte A ohne Bild: Werkbank selbst ${kT1 && kT1.ok} (Soll true) · Welt ${kW0 && kW0.ok} (Soll false)`); // prettier-ignore
         // ein Streifen zählt nie in den Deckel der Bilder (zwölf Bilder des Laufs, der Streifen das älteste)
         const viele = mappeBilder(s, [...Array.from({ length: 12 }, (_, i) => ({ pfad: `/b/n1-${i}.png`, ms: 100 + i })), { pfad: "/b/n1-fahrt-welt-abstand.png", ms: 1 }]); // prettier-ignore
         if (!viele.some((b) => b.rolle === "Fahrt") || viele.length !== MAPPE.bildMax + 1) f.push(`der Streifen fällt aus dem Deckel der Bilder: ${viele.length} Bilder`);

@@ -3606,7 +3606,7 @@ async function starte() {
                     if (lebt) tuer.schritte.set(von, { ...e, kontakt: Date.now() });
                     return send({ puls: lebt });
                 }
-                const r = SCHRITT_LIB.schrittFort(tuer.schritte.get(von), b.lande !== undefined ? { lande: String(b.lande) } : b.landet ? { art: "landet", ...(b.rot ? { rot: String(b.rot).slice(0, 200) } : {}) } : b.studio ? { art: b.sieh ? "sieh" : "studio" } : { buchstabe: b.buchstabe, zeile: b.zeile, ...(b.blatt !== undefined ? { blatt: b.blatt } : {}), ...(b.brief && Number.isFinite(b.brief.um) ? { briefUm: b.brief.um } : {}) }, Date.now(), tuer.dauern, von); // prettier-ignore
+                const r = SCHRITT_LIB.schrittFort(tuer.schritte.get(von), b.lande !== undefined ? { lande: String(b.lande) } : b.landet ? { art: "landet", ...(b.rot ? { rot: String(b.rot).slice(0, 200) } : {}) } : b.studio ? { art: b.sieh ? "sieh" : "studio" } : { buchstabe: b.buchstabe, zeile: b.zeile, ...(b.blatt !== undefined ? { blatt: b.blatt } : {}), ...(b.brief && Number.isFinite(b.brief.um) ? { briefUm: b.brief.um } : {}), ...(b.brief && typeof b.brief === "object" ? { karte: SCHRITT_LIB.karteBilder(SCHRITT_LIB.briefSicht(b.brief)) } : {}) }, Date.now(), tuer.dauern, von); // prettier-ignore
                 if (r.fehler) return send({ fehler: r.fehler });
                 if (b.brief && typeof b.brief === "object") briefAnnehmen(von, b.brief);
                 // EIN GELANDETER HALTER HÄLT NICHTS (tuer3, Koordinator 17:35: die OMEN nannte nach der Landung von patina5 noch FREMD LEBT für

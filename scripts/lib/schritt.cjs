@@ -264,8 +264,14 @@ function sollTeile(soll) {
         const [lo, hi] = [blattZahl(band[1]), blattZahl(band[2])].sort((x, y) => x - y);
         return { v: "∈", a: lo, b: hi, zahl: blattZahl };
     }
-    const v = /^(≤|<|≥|>|=)?/.exec(s)[1] || "=";
-    const rest = s.replace(/^(≤|<|≥|>|=)\s*/, "");
+    // (platz7 A29) DER VERGLEICH STEHT, WO ER STEHT: „Abw ≤ 0,1 Grad“ (C3, b51ca5cdfd) las sich als „= 0,1“ — 0,117 → 0,055 hieß
+    // „schlechter“; gilt ist der erste Vergleicher, vor dem nur Worte stehen (keine Zahl, kein Pfeil). Band: Shingo 1986 (Poka-yoke: der
+    // Fehler hält an der Station, an der er entsteht). Mutante „Wort davor blind“ (der Stand bis hier): nur der Vergleicher am Anfang
+    const m = /(≤|≥|<|>|=)/.exec(s);
+    const vor = m ? s.slice(0, m.index) : "";
+    const gilt = m && (m.index === 0 || (richtungMutante !== "Wort davor blind" && !/\d|[-–]\s*$/.test(vor)));
+    const v = gilt ? m[1] : "=";
+    const rest = gilt ? s.slice(m.index + 1).trim() : s;
     const zahl = Number.isFinite(sollBool(rest)) ? sollBool : blattZahl;
     return { v, a: zahl(rest), zahl };
 }
@@ -535,8 +541,29 @@ function kVorlage(E, n = BLATT.zeilenMax - 2) {
 }
 // der Name einer INDEX-Zeile („<ordner>/<datei>“, kein Laufwerk, kein Pfad nach oben) — die Form, die REF trägt (A18)
 const REF_NAME = /^[A-Za-z0-9][\w.-]*\/[^/\\:]+$/;
-// das Blatt des Machers (rein) → { blatt } oder { fehler }: `roh` ist die Eingabe je Buchstabe (siehe `werkbank.cjs schritt --blatt`)
-function blattNorm(buchstabe, roh) {
+// (platz7 A29) DIE KARTE IST EINE FUNKTION DES BRIEFS: ein Brief „ohne Studio“, der keinen Ort der Welt nennt (die Werkbank selbst),
+// hat kein Weltbild — bis hier forderten das Tor (`blattNorm` A) und die Mappe genau vier Bilder, und ein Apparat-Kopf erfand sie
+// (Selbsttest der Mappe: r/v/n/s.png) oder hielt mit HALT. Band: Shingo 1986 (Zero Quality Control, Poka-yoke: 0 Fehlteile, weil die
+// Prüfung an der Station steht, an der der Fehler entsteht — eine Regel, gelesen am Tor, an der Tür und in der Mappe)
+const KARTE = Object.freeze({ welt: 4, werkbank: 0, weltOrt: /eingef(ä|ae)delt|spawn|markt|dorf|t(ü|ue)r\s*\d{4}|:\d{4}\b|\bomen\b|radeon|an der welt/i }); // prettier-ignore
+let karteMutante = null; // „vier immer“: die Karte fordert vier Bilder wie bis hier — der Selbsttest muss sie sehen
+// der Brief des Rufers (`briefVon`, `briefDesRufers`) → { ort, werktisch } — die Sicht, die schrittBild, Tor und Mappe lesen
+function briefSicht(br) {
+    return br && !br.fremd ? { ort: (br.fuenf && br.ort) || "", werktisch: (br.fuenf && br.fuenf.werktisch) || br.studio || "" } : null;
+}
+// (rein) nennt ein Brief ohne Studio einen Ort der Welt (Zeile 2 oder 5: eingefädelt, Tür, Spawn, Markt …)? „die Werkbank selbst“ nie
+function briefAnWelt(s) {
+    const w = String((s && s.werktisch) || "");
+    return /ohne Studio/i.test(w) && !/die werkbank selbst/i.test(w) && KARTE.weltOrt.test(`${w} ${(s && s.ort) || ""}`);
+}
+// (rein) die Zahl der Bilder, die die Karte A trägt: 0 für die Werkbank selbst (ohne Studio, ohne Ort der Welt), sonst 4 — ohne Brief 4
+function karteBilder(s) {
+    if (!s || (s.ort === undefined && s.werktisch === undefined)) return KARTE.welt;
+    return /ohne Studio/i.test(String(s.werktisch || "")) && !briefAnWelt(s) ? KARTE.werkbank : KARTE.welt;
+}
+// das Blatt des Machers (rein) → { blatt } oder { fehler }: `roh` ist die Eingabe je Buchstabe (siehe `werkbank.cjs schritt --blatt`);
+// `o.karte` die Zahl der Bilder aus dem Brief (`karteBilder`)
+function blattNorm(buchstabe, roh, o = {}) {
     const art = BLATT.arten[buchstabe];
     if (!art) return { fehler: `schritt --blatt: ${buchstabe} zeigt das Bild (R das Studio-Auge) — ein Blatt tragen I · P · E · K · A` }; // prettier-ignore
     if (!roh || typeof roh !== "object") return { fehler: "schritt --blatt: das Blatt ist kein Objekt" };
@@ -608,7 +635,10 @@ function blattNorm(buchstabe, roh) {
         // Blatt A und stand ROT); die Mappe, der Brief des Nachfolgers und der Koordinator lesen sie dort (scripts/lib/mappe.cjs `kopfRumpf`)
         if (REFLEXION.some((k) => String((roh.reflexion || {})[k] || "").trim())) return { fehler: `schritt --blatt A: ${REFLEXION.filter((k) => String((roh.reflexion || {})[k] || "").trim()).map((k) => k.toUpperCase()).join(" · ")} stehen im Commit-Rumpf des Kopfs (\`UMWEG <macher>: …\` · \`Quelle: …\` · \`GRIFF <macher>: …\`), nie im Blatt A — die Mappe liest sie dort` }; // prettier-ignore
         const form = "schritt --blatt A: „B | <Referenz> | <vorher> | <nachher> | <Sicht der Referenz> ; N <Forderung> | <Note> | <Ist> ; LEHRE | <Satz>“ (UMWEG · QUELLE · GRIFF im Commit-Rumpf)"; // prettier-ignore
-        if (bilder.length !== 4 || bilder.some((p) => !p)) return { fehler: `${form} — die Karte trägt genau vier Bilder (${bilder.filter(Boolean).length} genannt)` }; // prettier-ignore
+        // (platz7 A29) die Zahl der Bilder ist eine Funktion des Briefs (`karteBilder`): an der Welt genau vier, die Werkbank selbst keins
+        // oder vier — ohne Brief (o.karte fehlt) gilt die Welt
+        const soll = o.karte === KARTE.werkbank && karteMutante !== "vier immer" ? [KARTE.werkbank, KARTE.welt] : [KARTE.welt];
+        if (!soll.includes(bilder.length) || bilder.some((p) => !p)) return { fehler: `${form} — die Karte trägt ${soll.length > 1 ? "kein Bild oder genau vier Bilder (die Werkbank selbst)" : "genau vier Bilder (ein Ort der Welt)"} (${bilder.filter(Boolean).length} genannt)` }; // prettier-ignore
         if (!noten.length || noten.length + 2 > BLATT.zeilenMax) return { fehler: `${form} — 1 bis ${BLATT.zeilenMax - 2} Forderungen mit Note` };
         if (noten.some((n) => !(Number(n[1]) >= 0 && Number(n[1]) <= BLATT.notenMax))) return { fehler: `schritt --blatt A: jede Note von 0 bis ${BLATT.notenMax}` }; // prettier-ignore
         if (!lehre) return { fehler: `${form} — die Lehre fehlt (ein Satz, den der nächste Macher liest)` };
@@ -617,7 +647,7 @@ function blattNorm(buchstabe, roh) {
         // (kachel1) das Journal der Stufen mit Tokens, wenn der Rufer es aus dem Transkript las (scripts/lib/haushalt.cjs `journalVon`):
         // [Buchstabe, s, Tokens aus] je Stufe — die Kachel zeichnet es als Streifen; ohne es zeichnet sie die Uhr der Tür (`stufen`)
         const journal = (Array.isArray(roh.journal) ? roh.journal : []).filter((j) => Array.isArray(j) && SCHRITT.buchstaben.includes(String(j[0]))).slice(0, 6).map((j) => [String(j[0]), Math.max(0, Math.round(Number(j[1]) || 0)), Math.max(0, Math.round(Number(j[2]) || 0))]); // prettier-ignore
-        b = { art, ...(journal.length ? { journal } : {}), kopf: ["", "Forderung", "Note", "Ist"], zeilen: [["B", ...bilder.map((p) => Z(name(p)))], ...noten.map((n) => ["N", Z(n[0]), String(Number(n[1])), Z(n[2])]), ["LEHRE", Z(lehre)]], bilder: bilder.map((p) => p.slice(0, 260)), lehre, mark: [], rot: noten.map((n, i) => (Number(n[1]) < 5 ? [i + 1, 2] : null)).filter(Boolean) }; // prettier-ignore
+        b = { art, ...(journal.length ? { journal } : {}), kopf: ["", "Forderung", "Note", "Ist"], zeilen: [["B", ...(bilder.length ? bilder.map((p) => Z(name(p))) : ["die Werkbank selbst trägt kein Weltbild"])], ...noten.map((n) => ["N", Z(n[0]), String(Number(n[1])), Z(n[2])]), ["LEHRE", Z(lehre)]], bilder: bilder.map((p) => p.slice(0, 260)), lehre, mark: [], rot: noten.map((n, i) => (Number(n[1]) < 5 ? [i + 1, 2] : null)).filter(Boolean) }; // prettier-ignore
         b.summe = `Note ${Math.round((noten.reduce((s, n) => s + Number(n[1]), 0) / noten.length) * 10) / 10} über ${noten.length} Forderung(en)`;
     } else {
         // [Größe, Soll, vorher, nachher] — die Tür rechnet, ob „nachher“ im Soll steht (grün) oder nicht (rot); ohne Zahl kein Urteil
@@ -1304,7 +1334,7 @@ function schrittFortRoh(e, ev, jetzt, dauern, macher = false, innen = false) {
         // (`schritt P --blatt "…"` aus R heraus ist kein Rückschritt nach P)
         const i = SCHRITT.buchstaben.indexOf(b);
         if (e && !frisch && ev.blatt !== undefined && !String(ev.zeile || "").trim() && i < SCHRITT.buchstaben.indexOf(String(e.buchstabe).charAt(0))) {
-            const n = blattNorm(b, mitM(b, ev.blatt, e.blaetter));
+            const n = blattNorm(b, mitM(b, ev.blatt, e.blaetter), { karte: ev.karte });
             if (!n.fehler) n.blatt = blattZeit(b, n.blatt, (e.blaetter || {})[b], jetzt);
             return n.fehler ? { fehler: n.fehler } : { e: { ...e, blaetter: { ...(e.blaetter || {}), [b]: n.blatt }, ...(b === "K" ? kRundeSetzen(e, n.blatt) : {}) } }; // prettier-ignore
         }
@@ -1319,7 +1349,7 @@ function schrittFortRoh(e, ev, jetzt, dauern, macher = false, innen = false) {
         if (sprung) return { fehler: sprungText(b, sprung) };
         if (e && b === e.buchstabe) Object.assign(x, { seit: e.seit, versuche: e.versuche }); // derselbe Buchstabe: nur die Zeile
         if (ev.blatt !== undefined) {
-            const n = blattNorm(b, mitM(b, ev.blatt, x.blaetter));
+            const n = blattNorm(b, mitM(b, ev.blatt, x.blaetter), { karte: ev.karte });
             if (n.fehler) return { fehler: n.fehler };
             n.blatt = blattZeit(b, n.blatt, (x.blaetter || {})[b], jetzt);
             x.blaetter = { ...x.blaetter, [b]: n.blatt };
@@ -1583,7 +1613,7 @@ function schrittBild(map, dauern, jetzt, je = {}, briefe = {}, warten = {}, nurP
             o[autor] = { buchstabe: "A", zeile: `vererbt an ${an} · ${e.buchstabe} ${e.zeile || ""}`.slice(0, SCHRITT.zeileMax), vererbtAn: an, seitSchritt: Math.round(im / 1000), seitAufgabe: Math.round((jetzt - e.aufgabe) / 1000), versuche: e.versuche || 0, lang: false, alt: false, prozess: [], verlauf: e.verlauf || "", blaetter: e.blaetter || {}, stufen: stufenJetzt(e, jetzt), fehlt: "", kontakt: kontaktVon(e, je, autor), tuer: tuerSumme(e, jetzt), schrittUm: e.seit, aufgabeUm: e.aufgabe, kachel: kachelStufe({ ...e, buchstabe: "A" }, jetzt) }; // prettier-ignore
             continue;
         }
-        o[autor] = { ...(o[autor] || {}), buchstabe: e.buchstabe, zeile, seitSchritt: Math.round(im / 1000), seitAufgabe: Math.round((jetzt - e.aufgabe) / 1000), versuche: e.versuche || 0, lang, alt: lang, prozess, verlauf: e.verlauf || "", blaetter: e.blaetter || {}, stufen: stufenJetzt(e, jetzt), fehlt: /\d$/.test(autor) ? blattFehlt(e) : "", ...(br && !br.fremd ? { ort: (br.fuenf && br.ort) || "", werktisch: (br.fuenf && br.fuenf.werktisch) || br.studio || "" } : {}), ...(e.kRunden ? { kRunden: e.kRunden } : {}), kontakt: kontaktVon(e, je, autor), tuer: tuerSumme(e, jetzt), ...(e.baum ? { baum: e.baum } : {}), schrittUm: e.seit, aufgabeUm: e.aufgabe, kachel: kachelStufe(e, jetzt, (warten && (warten[autor] || warten["*"])) || null) }; // prettier-ignore
+        o[autor] = { ...(o[autor] || {}), buchstabe: e.buchstabe, zeile, seitSchritt: Math.round(im / 1000), seitAufgabe: Math.round((jetzt - e.aufgabe) / 1000), versuche: e.versuche || 0, lang, alt: lang, prozess, verlauf: e.verlauf || "", blaetter: e.blaetter || {}, stufen: stufenJetzt(e, jetzt), fehlt: /\d$/.test(autor) ? blattFehlt(e) : "", ...(briefSicht(br) || {}), ...(e.kRunden ? { kRunden: e.kRunden } : {}), kontakt: kontaktVon(e, je, autor), tuer: tuerSumme(e, jetzt), ...(e.baum ? { baum: e.baum } : {}), schrittUm: e.seit, aufgabeUm: e.aufgabe, kachel: kachelStufe(e, jetzt, (warten && (warten[autor] || warten["*"])) || null) }; // prettier-ignore
     }
     return o;
 }
@@ -1766,6 +1796,24 @@ function schrittSelbsttest() {
     const tK = tx("K", "Kacheln | ≥ 9 | 0 | 9 ; p95 | ≤ 33 ms | 48 | 41,5").blatt;
     if (!tI || tI.summe !== "1 M · 1 W" || !tP || JSON.stringify(tP.mark) !== JSON.stringify(P.mark) || !tE || tE.zeilen[4].slice(2).join() !== "8.85,4.23" || !tK || JSON.stringify([tK.mark, tK.rot]) !== "[[[0,3]],[[1,3]]]") f.push(`das Blatt als Text: I ${tI && tI.summe} · P ${tP && JSON.stringify(tP.mark)} · E ${tE && tE.zeilen[4]} · K ${tK && JSON.stringify([tK.mark, tK.rot])}`); // prettier-ignore
     if (!tx("P", "Form | Zeile | Tabelle").fehler || !blattText("K", " ; ").fehler) f.push("ein Kasten ohne Stern oder ein leerer Text gilt als Blatt");
+    // (platz7 A29) DIE KARTE AUS DEM BRIEF: die Werkbank selbst (Brief von platz7 A29) trägt kein Bild, ein Ort der Welt genau vier, ohne Brief vier
+    {
+        const wb = karteBilder({ ort: "scripts/lib/schritt.cjs blattNorm", werktisch: "ohne Studio: Apparat der Werkbank" });
+        const welt = karteBilder({ ort: "eingefädelt am Markt", werktisch: "ohne Studio: Tür 4851" });
+        const kA = (bilder, karte) => blattNorm("A", { bilder, noten: [["F", 8, "x"]], lehre: "l" }, { karte });
+        const fall = [!kA([], wb).fehler, !kA(["a", "b", "c", "d"], wb).fehler, !!kA(["a", "b", "c"], welt).fehler, !!kA([], welt).fehler, !!kA([], undefined).fehler, wb === 0 && welt === 4 && karteBilder({ ort: "x", werktisch: "ohne Studio: die Werkbank selbst, Tür 4496" }) === 0 && karteBilder(null) === 4 && karteBilder({ ort: "x", werktisch: "Studio baum" }) === 4]; // prettier-ignore
+        karteMutante = "vier immer";
+        const mutant = !!kA([], wb).fehler;
+        karteMutante = null;
+        if (fall.some((x) => !x) || !mutant) f.push(`die Karte ist keine Funktion des Briefs: Fälle ${fall.map((x) => (x ? 1 : 0)).join("")} (Soll 111111) · Mutante „vier immer“ ${mutant ? "rot" : "still"} (Soll rot)`); // prettier-ignore
+        // der Vergleich mit einem Wort davor (C3 b51ca5cdfd „Abw ≤ 0,1 Grad“, 0,117 → 0,055): im Soll und besser; Mutante „Wort davor blind“ schlechter
+        const c3 = richtungZeile(["Kimm", "Abw ≤ 0,1 Grad", "0,117", "0,055"]) || {};
+        const pfeil = sollTeile("4 -> 0");
+        richtungMutante = "Wort davor blind";
+        const c3m = richtungZeile(["Kimm", "Abw ≤ 0,1 Grad", "0,117", "0,055"]) || {};
+        richtungMutante = null;
+        if (!(c3.imSoll && c3.richtung === "besser") || c3m.richtung !== "schlechter" || pfeil.v !== "=") f.push(`das Soll mit Wort davor: ${c3.richtung}/${c3.imSoll} (Soll besser/true) · Mutante ${c3m.richtung} (Soll schlechter) · „4 -> 0“ ${pfeil.v} (Soll =)`); // prettier-ignore
+    }
     // (kachel1) die Quelle steht am Pflichtenheft, das Referenzbild als Name — ohne Quelle, ohne Jahr oder ohne Zahl kein I-Blatt
     if (!tI || JSON.stringify([tI.quelle, tI.referenz, tI.zeilen.length]) !== '[["Few 2006","2–5 Bereiche"],"haus/bullet.png",2]') f.push(`die Quelle am Pflichtenheft: ${JSON.stringify(tI && [tI.quelle, tI.referenz, tI.zeilen.length])}`); // prettier-ignore
     for (const s of ["M a | ≥ 1", "M a | ≥ 1 ; Q Few | 3 Bereiche", "M a | ≥ 1 ; Q Few 2006 | viele"]) if (!tx("I", s).fehler) f.push(`„${s}“ gilt als Pflichtenheft (Quelle ohne Jahr oder Zahl)`); // prettier-ignore
@@ -2436,4 +2484,4 @@ function geraetWeckSelbsttest(m = null) {
     return f;
 }
 
-module.exports = { erdbauDesPlatzes, sollPosten, sollOhneK, kAusUrteil, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseText, kOhneSprosse, OHNE_SPROSSE, nutzwertZeile, rumpfMitNutzwert, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, geraetKachel, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, landeUrteil, schlussZeile, urteilHaelt, urteilDerTuer, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, LAUF_ENDE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, rotText }; // prettier-ignore
+module.exports = { karteBilder, briefSicht, briefAnWelt, KARTE, erdbauDesPlatzes,sollPosten, sollOhneK, kAusUrteil, pruefstandAus, landeLaeuft, LANDE_LAEUFT_MS, ORT,sprossenAmOrt, sprosseText, kOhneSprosse, OHNE_SPROSSE, nutzwertZeile, rumpfMitNutzwert, NUTZWERT_BASIS, BASIS_G, paarGewichte, erfuellung, kurveAus, kVorlage, nutzwertRechnen, NUTZWERT_BEISPIEL, vererbtVon, REFLEXION, tuerGedaechtnis, gedaechtnisNimm, GEDAECHTNIS_FELDER, briefVon, BAUEN, BLATT_FORM, sprungFehlt, sprungText, sprungSelbsttest, SPRUNG_MUTANTEN, GERAET, praesentWort, geraetKachel, geraetAusStand, geraetWort, geraetMass, kachelImBaum, geraetWeckSelbsttest, SCHRITT, BLATT, BLATT_NAME, FUENF, PROZESS, KACHEL, kachelStufe, kachelWort, blattNorm, blattText, blattFehlt, fehltText, fuenfLesen, sollErfuellt, richtungZeile, richtungK, landeUrteil, schlussZeile, urteilHaelt, urteilDerTuer, sollGleich, laufLuecken, torDerLuecke, torLuecken, TOR_LUECKE, pfadAus, pfadVerworfen, URTEIL, URTEIL_ZEILE, LAUF_ENDE, RENTE, abschlussWort, rumpfMit, kRundeSetzen, zeichenHeil, schrittFort, schrittAltern, schrittBaum, schrittAn, schrittAbholen, schrittBild, schritteTafel, schrittSelbsttest, prozessWunden, nervSetzen, tuerAkt, tuerSumme, blaetterDesLaufs, rotText }; // prettier-ignore
