@@ -2201,20 +2201,6 @@ class AnazhRealm_siedlung_ort {
     // Spieler) kehrte keine Wiederkehr der Nachbarn je wieder, `dorf` 1 ohne Ende (Welt 4851, 140 s Takt). → ob er beiseite trat.
     _dorfZugWartet(q) {
         if (!q || !q.spielerSperrt || q.gang) return false;
-        return this._dorfZugBeiseite(q);
-    }
-    // Liegt ein offenes Haus des Zugs im Blick (`_blickRang`, B1d)? → 0 oder ERSTER_BLICK.ausserD2. Nach dem ersten Weltbild ist
-    // der Blick rundum (0): der Zug weicht nur in der Ankunft.
-    _dorfZugBlick(q) {
-        const S = q.plan.slots;
-        for (let i = q.idx; i < S.length; i++) {
-            const s = S[q.reihe[i]];
-            if (s && this._blickRang(q.origin.x + s.x, q.origin.z + s.z) === 0) return 0;
-        }
-        return AnazhRealm.ERSTER_BLICK.ausserD2;
-    }
-    // der Zug tritt beiseite (der Wartesaal je Zelle, er gehört der Welt, in der er wartet) und gibt den EINEN Platz frei
-    _dorfZugBeiseite(q) {
         if (!this._dorfZugWartend || this._dorfZugWartend.welt !== this.state)
             this._dorfZugWartend = Object.assign(new Map(), { welt: this.state }); // Instanz-Feld (die _editSaveTimer-Klasse)
         this._dorfZugWartend.set(q.cellKey, q);
@@ -5071,43 +5057,14 @@ class AnazhRealm_siedlung_ort {
         // (je 8 Takte ein Haus), davor kehrte er über dem Budget um (60 von 60 Proben: das Start-Dorf entstand nie).
         // DER ZUG, DER AM SPIELER WARTET, HÄLT NUR SEINEN ORT (`_dorfZugWartet`, unten): ist der Platz frei, tritt er wieder an
         // (er gehört der Welt, in der er wartete: nach einem Welt-Wechsel fällt der Wartesaal mit ihr)
-        // DAS DORF IM BLICK VOR DEM, WAS NAHT (B1d, `dorfZugWeicht`): trägt die Reihe vorn eine Zelle im Blick, tritt der Zug, dessen
-        // offene Häuser alle außer Blick liegen, beiseite — der EINE Platz und das Tor des Vorlaufs gehören dem Dorf im Schirm; der
-        // Zug, der beiseite wartet, tritt erst wieder an, wenn kein Export unterwegs ist und er nicht wieder weichen müsste
-        const aus = AnazhRealm.ERSTER_BLICK.ausserD2;
-        const q0 = this._autoSettlementQueue;
-        let vornRang = reihe && reihe.length ? reihe[0][0] : Number.MAX_VALUE;
-        // … auch der Ort aus dem Gedächtnis, der im Blick wiederkehrt (`_dorfWiederkehrZelle`): sein Zug tritt nur in einen leeren Takt
-        const wkBlick = (q0 || (this._dorfZugWartend && this._dorfZugWartend.size)) && !this._stlWegePending && this._dorfWiederkehrZelle(playerPos); // prettier-ignore
-        if (wkBlick) vornRang = Math.min(vornRang, AnazhRealm.dorfZellRang(this._spielerD2(wkBlick[1].x, wkBlick[1].z), this._blickRang(wkBlick[1].x, wkBlick[1].z, AnazhRealm.AUTO_SETTLEMENT.nearM / 2))); // prettier-ignore
-        if (
-            q0 &&
-            q0.plan &&
-            vornRang < aus &&
-            AnazhRealm.dorfZugWeicht(this._dorfZugBlick(q0), vornRang, aus, !!q0.gang)
-        )
-            this._dorfZugBeiseite(q0);
         const W = this._dorfZugWartend;
         if (W && W.welt !== st) this._dorfZugWartend = null;
-        else if (
-            !this._autoSettlementQueue &&
-            !this._autoSettlementPendingKey &&
-            !this._stlWegePending &&
-            W &&
-            W.size
-        ) {
+        else if (!this._autoSettlementQueue && W && W.size) {
             const [k, w] = W.entries().next().value;
-            if (!(vornRang < aus) || !AnazhRealm.dorfZugWeicht(this._dorfZugBlick(w), vornRang, aus, !!w.gang)) {
-                W.delete(k);
-                this._autoSettlementQueue = w;
-            }
+            W.delete(k);
+            this._autoSettlementQueue = w;
         }
         const q = this._autoSettlementQueue;
-        // der Nerv (die Ratsche): kein Zug außer Blick hält den Platz, solange vorn das Dorf im Blick steht
-        if (q && q.plan && vornRang < aus) {
-            const grund = AnazhRealm.dorfRangHaelt(this._dorfZugBlick(q), vornRang, aus, !!q.gang);
-            if (grund) this._bruchMelden(`DORF IM BLICK WARTET: Zelle ${q.cellKey} — ${grund} (Täter: stamm/siedlung-ort.js _tickAutoSettlement, dorfZugWeicht)`); // prettier-ignore
-        }
         // der Zug eines Dorfs, dessen Zelle Kachel einer Stadt wurde (`_unterDerStadt`), endet: was er hob, fällt im Schlaf
         // (`_kachelSchlafTakt`) — headless an „dorf 7 10000“ wartete der Zug der Zelle 3,1 ohne Ende auf die Lose unter dem Spieler
         if (q && q.plan && this._unterDerStadt(q.cellKey, q.plan)) {
@@ -5271,9 +5228,7 @@ class AnazhRealm_siedlung_ort {
             const key = cx + "," + cz;
             if ((cells && cells[key]) || this._autoSettlementRejected.has(key)) return;
             const info = this._autoSettlementCellInfo(cx, cz);
-            // der Rang trägt den Blick (B1d, `dorfZellRang`): eine Zelle ohne Ort (kein Dorf) rangiert ganz hinten, nie vorn
-            if (!info) return void reihe.push([Number.MAX_VALUE, cx, cz]);
-            reihe.push([AnazhRealm.dorfZellRang(this._spielerD2(info.x, info.z), this._blickRang(info.x, info.z, cellM / 2)), cx, cz]); // prettier-ignore
+            reihe.push([info ? this._spielerD2(info.x, info.z) : 0, cx, cz]);
         };
         for (let dz = -ringe; dz <= ringe; dz++) for (let dx = -ringe; dx <= ringe; dx++) frage(pcx + dx, pcz + dz);
         lap("_autoSettlementCellInfo");
@@ -7177,32 +7132,6 @@ AnazhRealm.vorratFall = function (faellt, grund, rate) {
 // rein: zählt der Vorrat im Tor des nächsten (die Zeit des Vorlaufs, die vor einem neuen Vorrat liegt)? Nur, wer bleibt — ein
 // fallender gehört dem Ort, den der Spieler verließ; nach dem Sprung steht das Tor wie kalt geladen
 AnazhRealm.vorratImTor = (w) => !w.faellt;
-// DAS DORF IM BLICK VOR DEM, WAS NAHT (B1d; Cesium 2019 „Faster 3D Tiles“: Rang nach Blick-Mitte, Kamerafahrt −67 %, Bauten 5,5×):
-// die Zelle der Reihe rangiert mit ihrem Abstand d2 und dem Blick-Schlüssel ihres Orts (`_blickRang`: 0 im Blick, außer Blick
-// ERSTER_BLICK.ausserD2) — das Dorf im Schirm geht vor jeder näheren Zelle hinter dem Spieler. → der Rang (kleiner = früher).
-AnazhRealm.dorfZellRang = (d2, blick) => d2 + blick;
-// rein: weicht der offene Zug? Er tritt beiseite (`_dorfZugWartend`), wenn keins seiner offenen Häuser im Blick liegt (`zugBlick` > 0),
-// die Reihe vorn eine Zelle im Blick trägt (`vornRang` < ausserD2) und kein Gang seines Erwachens geht (`gang`: der Merker wäre alt).
-// Bis B1d hielt der EINE Platz den Zug des verlassenen Orts: nach dem Sprung (OMEN, 0 0 → −1168 700) baute er außer Blick, und das
-// Dorf im Schirm wartete auf seinen Plan bis 18,7 s.
-AnazhRealm.dorfZugWeicht = (zugBlick, vornRang, ausserD2, gang) => !gang && zugBlick > 0 && vornRang < ausserD2;
-// DER NERV DES RANGS (B1d, die Ratsche): nach dem Akt des Takts baut kein Zug außer Blick, während vorn eine Zelle im Blick steht —
-// → "" (hält) oder der Grund
-AnazhRealm.dorfRangHaelt = (zugBlick, vornRang, ausserD2, gang) =>
-    AnazhRealm.dorfZugWeicht(zugBlick, vornRang, ausserD2, gang)
-        ? `der Zug baut außer Blick (Schlüssel ${zugBlick}), vorn steht eine Zelle im Blick (Rang ${vornRang} < ${ausserD2})`
-        : "";
-if (
-    AnazhRealm.dorfZellRang(9, 1e12) !== 9 + 1e12 ||
-    AnazhRealm.dorfZellRang(9e4, 0) !== 9e4 ||
-    !AnazhRealm.dorfZugWeicht(1e12, 9, 1e12, false) ||
-    AnazhRealm.dorfZugWeicht(1e12, 9, 1e12, true) ||
-    AnazhRealm.dorfZugWeicht(0, 9, 1e12, false) ||
-    AnazhRealm.dorfZugWeicht(1e12, 1e12 + 9, 1e12, false) ||
-    !AnazhRealm.dorfRangHaelt(1e12, 9, 1e12, false) ||
-    AnazhRealm.dorfRangHaelt(0, 9, 1e12, false)
-)
-    throw new Error("siedlung-ort: der Selbsttest des Dorf-Rangs (dorfZellRang/dorfZugWeicht/dorfRangHaelt) bricht");
 // der Selbsttest (rein) → die Fehler. DER PRÜFSTEIN (DENKWEISE Satz 8): nach dem Sprung fallen alle Vorräte des verlassenen Orts —
 // das Tor zählt im ersten Takt keinen (wie kalt geladen), je Takt fällt höchstens EIN Grund, und nach so vielen Takten, wie Gründe
 // lagen, ist keiner mehr da. Die Mutanten: der alte Fall (jeder Grund im Takt des Sprungs) und das alte Tor (es zählt die fallenden).
