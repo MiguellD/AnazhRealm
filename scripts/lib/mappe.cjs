@@ -287,6 +287,11 @@ function refZahlZeile(s, ref, mutante = null, R = require("./referenz.cjs")) {
     if (t.length) return [REFZAHL_SOLL, `K „${t[0].groesse.slice(0, 40)}“ Soll ${t[0].soll} ${t[0].band ? "aus dem Band um" : "="} ${t[0].zahl} aus ${name} (${t[0].text})`, true]; // prettier-ignore
     return [REFZAHL_SOLL, `${g} steht draußen, kein Soll in K ist eine Zahl der REF ${name} — MASS ${zahlen.slice(0, 3).map((z) => `${z.zahl} (${z.text})`).join(" · ")}`, false]; // prettier-ignore
 }
+// (rein, werkzeug2 A33) DIE LÜCKE TRÄGT IHR IST: jede rote Zeile der Mappe sagt, was sie FORDERT und was sie LAS (rustc dev guide, Diagnostics:
+// „expected … found …“ in EINER Meldung; Nielsen 1994 Heuristik 9) — platz6 hielt viermal an „fehlt: Soll aus der Referenz“, das Ist (die REF,
+// ihre Zahlen) rechnete `refZahlZeile` schon und keiner druckte es. Die Mappe, `lande` und das Tor lesen EINE Form: `fehlt: <soll> — IST <ist>`
+const LUECKE_IST = " — IST ";
+const lueckeMitIst = (z) => `fehlt: ${z.soll}${z.ist && z.ist !== "fehlt" ? `${LUECKE_IST}${String(z.ist).replace(/\s+/g, " ").slice(0, 200)}` : ""}`; // prettier-ignore
 // (rein) DIE ZEILE PAAR: vorher (A.bilder[1]) ↔ nachher (A.bilder[2]) mit ihren Abnahmen; zwei Bilder einer Studio-Reihe stehen in
 // derselben Sicht (die Reihe hält sie) — ohne A kommt die Zeile mit A
 function paarZeile(A, abn, baum = BAUM_DES_MODULS) {
@@ -1130,7 +1135,7 @@ const BUCHUNG_FAELLE = Object.freeze({
     tuer9: [["ohne Sprosse", "das Buch werkbank berührt keine Sprosse", "—"], ["Mutanten rot", "2", "0", "2"]],
 });
 
-const mappeZeile = (m) => `MAPPE ${m.png.replace(/\\/g, "/")} · Soll aus dem Brief ↔ Ist ${m.soll.length - m.fehl - m.soll.filter((z) => z.ohne).length} von ${m.soll.length - m.soll.filter((z) => z.ohne).length}${m.fehl ? ` (fehlt: ${m.soll.filter((z) => !z.ok).map((z) => z.soll).join(" · ")})` : ""} · ${m.bilder} Bilder`; // prettier-ignore
+const mappeZeile = (m) => `MAPPE ${m.png.replace(/\\/g, "/")} · Soll aus dem Brief ↔ Ist ${m.soll.length - m.fehl - m.soll.filter((z) => z.ohne).length} von ${m.soll.length - m.soll.filter((z) => z.ohne).length}${m.fehl ? ` (${m.soll.filter((z) => !z.ok).map(lueckeMitIst).join(" · ")})` : ""} · ${m.bilder} Bilder`; // prettier-ignore
 
 function mappeSelbsttest() {
     const f = [];
@@ -1273,6 +1278,16 @@ function mappeSelbsttest() {
         if (ohneZ[2] !== false || !/trägt keine Zahl/.test(ohneZ[1])) f.push(`eine REF ohne Zahl am Gegenstand draußen steht nicht rot: ${ohneZ[1]}`);
         if (prog[2] !== "ohne" || wbank[2] !== "ohne") f.push(`das Programm (${prog[2]}) oder die Werkbank selbst (${wbank[2]}) verlangt eine Zahl der REF`);
         if (blind[2] !== "ohne") f.push("Mutante „Referenz blind“ blieb ohne Wirkung");
+        // (A33) die rote Zeile trägt ihr IST — REF ohne Zahl · REF mit Zahl, K ohne · eine Zeile ohne Ist · die Mutante „nur das Soll“
+        const lz = (r) => lueckeMitIst({ soll: r[0], ist: r[1], ok: r[2] });
+        const lOhneZ = lz(ohneZ);
+        const lOhne = lz(ohne);
+        if (!lOhneZ.startsWith(`fehlt: ${REFZAHL_SOLL}${LUECKE_IST}`) || !/die REF schneegrenze\/x\.jpg trägt keine Zahl/.test(lOhneZ)) f.push(`REF ohne Zahl: die Lücke nennt ihr IST nicht: ${lOhneZ.slice(-120)}`); // prettier-ignore
+        if (!/IST .*kein Soll in K ist eine Zahl der REF schneegrenze\/x\.jpg — MASS 8/.test(lOhne)) f.push(`REF mit Zahl, K ohne: die Lücke nennt die Zahl der REF nicht: ${lOhne.slice(-120)}`); // prettier-ignore
+        if (lueckeMitIst({ soll: "Bild I", ist: "fehlt", ok: false }) !== "fehlt: Bild I") f.push("eine Lücke ohne Ist trägt ein erfundenes IST");
+        const mz1 = mappeZeile({ png: "x.png", soll: [{ soll: REFZAHL_SOLL, ist: ohne[1], ok: false }], fehl: 1, bilder: 0 });
+        const nurSoll = (z) => `fehlt: ${z.soll}`;
+        if (!mz1.includes(LUECKE_IST + ohne[1].slice(0, 40)) || nurSoll({ soll: "a", ist: "b" }).includes(LUECKE_IST)) f.push(`die Zeile MAPPE trägt das IST der Lücke nicht: ${mz1.slice(-100)}`); // prettier-ignore
         if (rz("worlds/bild — die Karte im Schirm", IS([["M", "Karten im Schirm unter altem Gesetz", "0"]], "Pflaster 10 cm"), kOhne)[2] !== "ohne") f.push("das Studio des Bilds (Programm) verlangt eine Zahl der REF"); // prettier-ignore
         if (werk[2] !== false || werkMit[2] !== true) f.push(`ein Werk im Studio ist kein Gegenstand draußen: ohne ${werk[2]} · mit 0,6 s ${werkMit[2]}`);
         if (!/`schritt K --blatt "<Größe> \(REF\) \| <die Zahl aus dem MASS>/.test(REFZAHL_SOLL)) f.push("die Zeile trägt ihren Griff nicht");
@@ -1540,4 +1555,4 @@ function mappeSelbsttest() {
     return f;
 }
 
-module.exports = { verlorenImLauf, sollSchluessel, richterTeile, teileOhneWort, wortGanz, worteHeilen, wortAusPflicht, pflichtAus, wortSetzen, wortInsBuch,REFZAHL,REFZAHL_SOLL, massZahlen, kSollAusRef, gegenstandDraussen, wirklichkeitKarte, wirklichkeitText, refZahlZeile, ACHSEN, GEDAECHTNIS, gegenstandText, achsenDesGegenstands, streifenAchse, streifenUrteil, serieZeilen, serieHaelt, serieGriff, karteDerMappe, PAAR, paarGleich, abnahmeNeben, karteBildFinden, motivDerWelt, motivInhalt, MOTIV, seitenDelta, refVon, refZeileMappe, paarZeile, MAPPE, mappeK, mappeI, laufSeit, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, BUCHUNG_FAELLE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeZeile, mappeSelbsttest };
+module.exports = { verlorenImLauf, sollSchluessel, richterTeile, teileOhneWort, wortGanz, worteHeilen, wortAusPflicht, pflichtAus, wortSetzen, wortInsBuch,REFZAHL,REFZAHL_SOLL, LUECKE_IST, lueckeMitIst, massZahlen, kSollAusRef, gegenstandDraussen, wirklichkeitKarte, wirklichkeitText, refZahlZeile, ACHSEN, GEDAECHTNIS, gegenstandText, achsenDesGegenstands, streifenAchse, streifenUrteil, serieZeilen, serieHaelt, serieGriff, karteDerMappe, PAAR, paarGleich, abnahmeNeben, karteBildFinden, motivDerWelt, motivInhalt, MOTIV, seitenDelta, refVon, refZeileMappe, paarZeile, MAPPE, mappeK, mappeI, laufSeit, SPROSSE_NAME, zahlIn, wortNorm, richtungHaelt, buchtAus, buchungZeile, BUCHUNG_FAELLE, RUMPF, gliedZeile, stuetzeZeile, gliedDesBriefs, briefArt, rumpfFelder, kopfAus, kopfRumpf, mappeOrdner, mappeBilder, mappeSoll, mappeHtml, mappeSchreiben, mappeZeile, mappeSelbsttest };

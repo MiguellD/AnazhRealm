@@ -81,6 +81,7 @@ async function hilfeBefehl(a) {
     const f = [...fangSelbsttest(), ...f0];
     if (!fangSelbsttest((e, s) => ({ text: `${s} ABSTURZ: ${e.stack}`, exit: 2 })).length) f.push("Mutante (jede Absage ein ABSTURZ mit Stapel) blieb grün");
     if (!fangSelbsttest((e) => ({ text: e.message, exit: 1 })).length) f.push("Mutante (jeder Fehler eine Absage ohne Stapel) blieb grün");
+    if (!fangSelbsttest((e, s, h) => (e instanceof Absage ? { text: e.message + "\n" + (e.hilfe != null ? e.hilfe : h(e)), exit: 1 } : { text: `${s} ABSTURZ: ${e.stack}`, exit: 2 })).length) f.push("Mutante (A33: der Grund nur vorn, die ganze Hilfe darunter) blieb grün"); // prettier-ignore
     if (fangAntwort(new Absage("x", { hilfe: "" }), "w").exit !== 1) f.push("fangAntwort: die Absage endet nicht mit Exit 1");
     // 2 der oberste Fang im eigenen Prozess (welt-boot.cjs `hauptLauf`): die Absage eine Zeile + Hilfe und Exit 1, der echte Fehler ABSTURZ mit
     // Stapel und Exit 2

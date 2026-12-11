@@ -19,10 +19,25 @@ class Absage extends Error {
 // DIE ANTWORT DES OBERSTEN FANGS (rein): `e` der Wurf, `skript` der Name des Werkzeugs, `hilfe(e)` die Hilfe seines Befehls (nur, wenn die
 // Absage keine eigene trägt) → { text, exit, stapel }. Die Absage: ihre Zeile, die Hilfe darunter, Exit 1, kein Stapel; sonst ABSTURZ mit
 // Stapel, Exit 2
+// (werkzeug2, A33) DIE ABSAGE TRÄGT IHR IST AM ENDE (FUND cba8f94b73: `tausch --aus` endete zweimal Exit 1, der Macher sah „nur Hilfe“; FUND
+// 38c4b7ee09: die Absage von `wort` über der Grenze las sich als stumm — der Grund stand oben, ≥ 10 Zeilen Hilfe darunter, der Leser liest
+// das Ende). Band: rustc dev guide, Diagnostics (eine Meldung: error, darunter höchstens kurze help-Zeilen) · Nielsen 1994 Heuristik 9 (das
+// Problem genau, die Lösung daneben): die Hilfe des Befehls höchstens ABSAGE.hilfeMax Zeilen, der Rest ein Verweis, der Grund steht nach der
+// Hilfe noch einmal als letzte Zeile. Eine eigene Tafel (`{ hilfe }`) bleibt ganz — ihr Autor wählte sie —, der Grund steht auch nach ihr
+const ABSAGE = Object.freeze({ hilfeMax: 3, grundVor: "ABSAGE: " });
+function hilfeKurz(h, grund, skript) {
+    const z = String(h).split("\n");
+    if (z.length <= ABSAGE.hilfeMax) return z;
+    const befehl = (/^([a-zäöü][\w-]*)[\s:]/i.exec(grund) || [])[1];
+    return [...z.slice(0, ABSAGE.hilfeMax - 1), `  … ${z.length - ABSAGE.hilfeMax + 1} Zeilen Hilfe mehr: \`node scripts/${skript} hilfe${befehl ? ` ${befehl}` : ""}\``];
+}
 function fangAntwort(e, skript, hilfe = () => "") {
     if (e instanceof Absage) {
-        const h = e.hilfe != null ? e.hilfe : hilfe(e) || "";
-        return { text: e.message.split("\n")[0] + (h ? "\n" + h : ""), exit: 1, stapel: false };
+        const grund = e.message.split("\n")[0];
+        const eigen = e.hilfe != null;
+        const h = eigen ? e.hilfe : hilfe(e) || "";
+        if (!h) return { text: grund, exit: 1, stapel: false };
+        return { text: [grund, ...(eigen ? String(h).split("\n") : hilfeKurz(h, grund, skript)), ABSAGE.grundVor + grund].join("\n"), exit: 1, stapel: false }; // prettier-ignore
     }
     return { text: `${skript} ABSTURZ: ${(e && e.stack) || e}`, exit: 2, stapel: true };
 }
@@ -36,6 +51,14 @@ function fangSelbsttest(fang = fangAntwort) {
         f.push(`die Absage „schritt ohne Buchstabe“ antwortet Exit ${a.exit} ${STAPEL_ZEILE.test(a.text) ? "MIT Stapel" : "ohne Stapel"}: ${JSON.stringify(a.text.slice(0, 120))}`); // prettier-ignore
     const k = fang(new Absage("KALT tausch: x.js tauscht nur kalt", { hilfe: "" }), "werkbank.cjs", () => "HILFE");
     if (k.exit !== 1 || k.text !== "KALT tausch: x.js tauscht nur kalt") f.push(`die kalte Absage trägt „${k.text.slice(0, 80)}“ (Exit ${k.exit}) statt ihrer einen Zeile`); // prettier-ignore
+    // (A33) der Grund ist die LETZTE Zeile, die Hilfe des Befehls höchstens 3 Zeilen — auch bei einem Wort über der Grenze (Mutante: der alte Fang)
+    const lang = "wort: das Wort trägt 950 Zeichen — der Strom trägt höchstens 900 (WORT.textMax)";
+    const h12 = Array.from({ length: 12 }, (_, i) => `  hilfe ${i}`).join("\n");
+    for (const [fall, w, eigen] of [["Absage mit Hilfe", "tausch --aus: der Baum x trägt keine Änderung", null], ["Text über der Grenze", lang, null], ["eigene Tafel", "schritt: der Buchstabe fehlt", h12]]) {
+        const r = fang(new Absage(w, eigen ? { hilfe: eigen } : {}), "werkbank.cjs", () => h12).text.split("\n");
+        const hilfeN = r.filter((z) => /^ {2}hilfe \d/.test(z)).length;
+        if (!r[r.length - 1].includes(w) || r[0] !== w || (eigen ? hilfeN !== 12 : r.length > ABSAGE.hilfeMax + 2)) f.push(`${fall}: letzte Zeile „${r[r.length - 1].slice(0, 60)}“, ${r.length} Zeilen, Hilfe ${hilfeN} (Soll: der Grund zuerst und zuletzt, die Absage ≤ ${ABSAGE.hilfeMax + 2} Zeilen samt Verweis, eine eigene Tafel ganz)`); // prettier-ignore
+    }
     const e = fang(new TypeError("Cannot read properties of undefined (reading 'x')"), "werkbank.cjs", () => "HILFE");
     if (e.exit !== 2 || !STAPEL_ZEILE.test(e.text) || !/^werkbank\.cjs ABSTURZ: TypeError/.test(e.text) || /HILFE/.test(e.text))
         f.push(`der echte Fehler antwortet Exit ${e.exit} ${STAPEL_ZEILE.test(e.text) ? "mit" : "OHNE"} Stapel: ${JSON.stringify(e.text.slice(0, 80))}`); // prettier-ignore
