@@ -2539,8 +2539,26 @@
             traegTage: ((saeule + (E.meerSchicht - saeule) * meer) * (W.rho * W.c)) / E.kopplung / 86400,
         };
     }
+    // DAS EIS DES KÖRPERS (B18): am Meer-Anteil das Meereis des Planeten (planet-core `meereisDicke`, C83: Stefan + Grad-Tag oben,
+    // Mischschicht und Ozean-Grund unten; Perovich 2003 SHEBA: 1,9 m Ende Winter, 1,26 m Sommer-Schmelze), am Süßwasser Ashton —
+    // das Brack mischt nach dem Meer-Anteil. EINE Quelle je Wasser: bis B18 fror das Meer hier als 50-m-Schicht nach Ashton zu.
     function eisDicke(L, y, saison, tiefe, feld, stoff) {
         if (!Number.isFinite(saison)) throw new Error("gelaende-core eisDicke: die Saison fehlt");
+        const meer = wasserKoerper(L, y, tiefe, stoff).meer;
+        const see = meer < 1 ? seeEisDicke(L, y, saison, tiefe, feld, stoff) : 0;
+        return meer > 0 ? (1 - meer) * see + meer * Math.min(tiefe, meerEis(L, y, saison, feld).h) : see;
+    }
+    // Das Meereis am Spiegel y (m) aus dem Gang der Luft T(ψ) = m − a·cos ψ, ψ = 0 im Mittwinter: {h, tW, tS} — der Nerv
+    // `meereisHaelt` liest dieselben drei (der Wirt meldet ihn am Setzer, `_eisLinien`).
+    function meerEis(L, y, saison, feld) {
+        const luft = (feld || ((tr) => temperaturFeld(L, y, tr)))(0);
+        const m = luft.mittel - luft.kuehlung;
+        const a = luft.jahr.amp;
+        const psi = 2 * Math.PI * (saison - luft.jahr.gipfel) - luft.jahr.spaet + Math.PI;
+        const h = _planet().meereisDicke(m - a, m + a, psi, TEMPERATUR.jahrTage);
+        return { h, tW: m - a, tS: m + a };
+    }
+    function seeEisDicke(L, y, saison, tiefe, feld, stoff) {
         const E = EIS;
         const K = wasserKoerper(L, y, tiefe, stoff);
         const k = stoff.eis.k;
@@ -13871,6 +13889,8 @@
         EIS: EIS,
         wasserKoerper: wasserKoerper,
         eisDicke: eisDicke,
+        meerEis: meerEis,
+        seeEisDicke: seeEisDicke,
         SCHMELZE: SCHMELZE,
         NIEDERSCHLAG: NIEDERSCHLAG,
         schneePegel: schneePegel,
